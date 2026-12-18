@@ -10,7 +10,6 @@ so (sum m r)^2 ≤ (number of distances) * (sum m r ^ 2).
 
 open scoped Classical in
 theorem OMA.solution : OMA.R_Erdos89_erdos_89_variants_n_dvd_log_n_R1.H2 := by
-  unfold OMA.R_Erdos89_erdos_89_variants_n_dvd_log_n_R1.H2
   intro S P
   have hmaps : ∀ z ∈ P, (fun z : _ × _ => dist z.1 z.2) z ∈ distanceSet S :=
     fun z hz => Finset.mem_image_of_mem _ hz

@@ -1,13 +1,5 @@
 import OMAStatements.S_oeis_a088212
 
-/-!
-Source: https://oeis.org/A088212
-
-For a prescribed least index m, force each earlier n + k² to be a proper
-multiple of its own prime. The Chinese remainder theorem gives one progression
-for n + m², and Dirichlet's theorem supplies a large prime in that progression.
--/
-
 open scoped BigOperators
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a088212.main := by
@@ -17,33 +9,22 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a088212.main := by
   let q (k : ℕ) := Nat.nth Nat.Prime (m ^ 2 + 1 + k)
   have qprime (k : ℕ) : (q k).Prime :=
     Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime _
-  have qlarge (k : ℕ) : m ^ 2 < q k := by
-    have h : m ^ 2 + 1 + k ≤ q k :=
-      (Nat.nth_strictMono Nat.infinite_setOfPred_prime).id_le (m ^ 2 + 1 + k)
-    exact (show m ^ 2 < m ^ 2 + 1 + k by omega).trans_le h
+  have qlarge (k : ℕ) : m ^ 2 < q k :=
+    (show m ^ 2 < m ^ 2 + 1 + k by omega).trans_le ((Nat.nth_strictMono Nat.infinite_setOfPred_prime).id_le _)
   have qmono : StrictMono q :=
     (Nat.nth_strictMono Nat.infinite_setOfPred_prime).comp
       (fun _ _ h => Nat.add_lt_add_left h _)
-  have qcoprime : Set.Pairwise (↑indices : Set ℕ) (Function.onFun Nat.Coprime q) := by
-    intro i _ j _ hij
-    exact (Nat.coprime_primes (qprime i) (qprime j)).mpr (qmono.injective.ne hij)
+  have qcoprime : Set.Pairwise (↑indices : Set ℕ) (Function.onFun Nat.Coprime q) :=
+    fun i _ j _ hij => (Nat.coprime_primes (qprime i) (qprime j)).mpr (qmono.injective.ne hij)
   let modulus := ∏ k ∈ indices, q k
   have hmodulus : 0 < modulus :=
     Finset.prod_pos (fun k _ => (qprime k).pos)
   obtain ⟨a, ha⟩ := Nat.chineseRemainderOfFinset (fun k => m ^ 2 - k ^ 2) q indices
     (fun k _ => (qprime k).ne_zero) qcoprime
-  have residue_coprime : a.Coprime modulus := by
-    apply Nat.Coprime.prod_right
-    intro k hk
-    have hkm : k < m := (Finset.mem_Ico.mp hk).2
-    have hsq : k ^ 2 < m ^ 2 := Nat.pow_lt_pow_left hkm (by decide)
-    have hpos : 0 < m ^ 2 - k ^ 2 := Nat.sub_pos_of_lt hsq
-    have hlt : m ^ 2 - k ^ 2 < q k := (Nat.sub_le _ _).trans_lt (qlarge k)
-    apply Nat.Coprime.symm
-    apply (qprime k).coprime_iff_not_dvd.mpr
-    intro hd
-    have hd' := ((ha k hk).dvd_iff (dvd_refl (q k))).mp hd
-    exact hlt.not_ge (Nat.le_of_dvd hpos hd')
+  have residue_coprime : a.Coprime modulus := Nat.Coprime.prod_right fun k hk =>
+    ((qprime k).coprime_iff_not_dvd.mpr fun hd => ((Nat.sub_le _ _).trans_lt (qlarge k)).not_ge
+      (Nat.le_of_dvd (Nat.sub_pos_of_lt (Nat.pow_lt_pow_left (Finset.mem_Ico.mp hk).2 (by decide)))
+        (((ha k hk).dvd_iff dvd_rfl).mp hd))).symm
   obtain ⟨p, hplarge, hp, hpa⟩ :=
     Nat.forall_exists_prime_gt_and_modEq (m ^ 2 + modulus) hmodulus.ne' residue_coprime
   let n := p - m ^ 2
@@ -52,9 +33,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a088212.main := by
   have hin : m ∈ {k : ℕ | 1 < k ∧ (n + k ^ 2).Prime} := ⟨hm, by simpa only [hnp] using hp⟩
   refine ⟨n, by omega, ?_⟩
   change sInf {k : ℕ | 1 < k ∧ (n + k ^ 2).Prime} = m
-  refine le_antisymm (Nat.sInf_le hin) ?_
-  apply le_csInf ⟨m, hin⟩
-  intro k hk
+  refine le_antisymm (Nat.sInf_le hin) (le_csInf ⟨m, hin⟩ fun k hk => ?_)
   change 1 < k ∧ (n + k ^ 2).Prime at hk
   by_contra! hkm
   have hki : k ∈ indices := Finset.mem_Ico.mpr ⟨hk.1, hkm⟩

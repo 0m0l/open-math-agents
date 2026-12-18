@@ -3,10 +3,7 @@ import Mathlib
 
 open OMA.S_mo_92083
 
-namespace Proof_mo_92083
-
-theorem main : ∀ n : ℕ, 0 < answer n ∧ ∀ t : ℕ,
-    (∀ (α : Type) (s : Fin n → α), reorder^[t] s = s) ↔ answer n ∣ t := by
+theorem OMA.solution : type_of% @OMA.S_mo_92083.main := by
   intro n
   have iter {α : Type} (t : ℕ) (s : Fin n → α) (i : Fin n) :
       (reorder^[t] s) i = s (((indices n)^t) i) := by
@@ -27,6 +24,3 @@ theorem main : ∀ n : ℕ, 0 < answer n ∧ ∀ t : ℕ,
     funext i
     simp [iter,h]
 
-end Proof_mo_92083
-
-theorem OMA.solution : type_of% @OMA.S_mo_92083.main := Proof_mo_92083.main

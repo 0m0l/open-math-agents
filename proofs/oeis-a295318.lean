@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a295318
 import Mathlib
 
+open OMA.S_oeis_a295318
+
 /-!
 # A295318: Barker's recurrence
 
@@ -33,8 +35,8 @@ theorem partialSum (n m : ℕ) (hm : m ≤ n) :
       rw [e]
       ring
 
-theorem closed (x : ℕ) : (OMA.S_oeis_a295318.a x : ℚ) = ((x : ℕ) : ℚ) * (((((x) - 1) / 2) / 2 : ℕ) : ℚ) * ((((((x) - 1) / 2) / 2 : ℕ) : ℚ) + 1) - 2 * (((((x) - 1) / 2) / 2 : ℕ) : ℚ) * ((((((x) - 1) / 2) / 2 : ℕ) : ℚ) + 1) * (2 * (((((x) - 1) / 2) / 2 : ℕ) : ℚ) + 1) / 3 := by
-  unfold OMA.S_oeis_a295318.a
+theorem closed (x : ℕ) : (a x : ℚ) = ((x : ℕ) : ℚ) * (((((x) - 1) / 2) / 2 : ℕ) : ℚ) * ((((((x) - 1) / 2) / 2 : ℕ) : ℚ) + 1) - 2 * (((((x) - 1) / 2) / 2 : ℕ) : ℚ) * ((((((x) - 1) / 2) / 2 : ℕ) : ℚ) + 1) * (2 * (((((x) - 1) / 2) / 2 : ℕ) : ℚ) + 1) / 3 := by
+  unfold a
   exact partialSum x ((x - 1) / 2) (by omega)
 
 end PA295318
@@ -43,13 +45,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a295318.main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 13 := ⟨n - 13, by omega⟩
   simp only [Nat.reduceSubDiff]
-  have key : ((OMA.S_oeis_a295318.a (m + 13) : ℤ) : ℚ) = (((OMA.S_oeis_a295318.a (m + 12) : ℤ) + 3 * OMA.S_oeis_a295318.a (m + 9) -
-      3 * OMA.S_oeis_a295318.a (m + 8) - 3 * OMA.S_oeis_a295318.a (m + 5) + 3 * OMA.S_oeis_a295318.a (m + 4) + OMA.S_oeis_a295318.a (m + 1) -
-      OMA.S_oeis_a295318.a m : ℤ) : ℚ) := by
+  have key : ((a (m + 13) : ℤ) : ℚ) = (((a (m + 12) : ℤ) + 3 * a (m + 9) -
+      3 * a (m + 8) - 3 * a (m + 5) + 3 * a (m + 4) + a (m + 1) -
+      a m : ℤ) : ℚ) := by
     push_cast
-    rw [PA295318.closed, PA295318.closed, PA295318.closed, PA295318.closed, PA295318.closed, PA295318.closed, PA295318.closed,
-      PA295318.closed]
-    rw [show (((m + 13) - 1) / 2) / 2 = (((m + 1) - 1) / 2) / 2 + 3 by omega,
+    simp only [PA295318.closed, show (((m + 13) - 1) / 2) / 2 = (((m + 1) - 1) / 2) / 2 + 3 by omega,
       show (((m + 9) - 1) / 2) / 2 = (((m + 1) - 1) / 2) / 2 + 2 by omega,
       show (((m + 5) - 1) / 2) / 2 = (((m + 1) - 1) / 2) / 2 + 1 by omega,
       show (((m + 12) - 1) / 2) / 2 = (((m) - 1) / 2) / 2 + 3 by omega,

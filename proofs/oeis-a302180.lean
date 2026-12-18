@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a302180
+-- oeis-a302180: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 namespace OMA.S_oeis_a302180
 
@@ -82,26 +84,6 @@ lemma AB_neg_one (k : ℕ) (y : ℤ) : AB k (-1) y = 0 := by
 
 /-- The 2D walks of type ab of length 2i: C(2i, i)^2 - C(2i, i+1)^2 = Cat(i) C(2i+1, i). -/
 def w (i : ℕ) : ℤ := ((2 * i).choose i : ℤ) ^ 2 - ((2 * i).choose (i + 1) : ℤ) ^ 2
-
-lemma AB_even (i : ℕ) : AB (2 * i) 0 0 = w i := by
-  have h0 : bin1 (2 * i) 0 = (2 * i).choose i := by
-    have := bin1_choose (2 * i) i
-    rwa [show ((2 * i : ℕ) : ℤ) - 2 * (i : ℤ) = 0 by push_cast; ring] at this
-  have h2 : bin1 (2 * i) 2 = (2 * i).choose (i + 1) := by
-    have := bin1_choose (2 * i) (i + 1)
-    rwa [show ((2 * i : ℕ) : ℤ) - 2 * ((i + 1 : ℕ) : ℤ) = -2 by push_cast; ring, bin1_neg] at this
-  simp only [AB, P, w, add_zero, sub_zero, zero_add, h0, h2]
-  ring
-
-lemma AB_odd (i : ℕ) : AB (2 * i + 1) 0 0 = 0 := by
-  have h0 : bin1 (2 * i + 1) 0 = 0 := by
-    have := bin1_odd (2 * i + 1) i
-    rwa [show ((2 * i + 1 : ℕ) : ℤ) - 2 * (i : ℤ) - 1 = 0 by push_cast; ring] at this
-  have h2 : bin1 (2 * i + 1) 2 = 0 := by
-    have := bin1_odd (2 * i + 1) (i - 1)
-    rwa [show ((2 * i + 1 : ℕ) : ℤ) - 2 * ((i : ℤ) - 1) - 1 = 2 by push_cast; ring] at this
-  simp only [AB, P, add_zero, sub_zero, zero_add, h0, h2]
-  ring
 
 lemma sum_even (g : ℕ → ℤ) (hg : ∀ i, g (2 * i + 1) = 0) :
     ∀ N : ℕ, ∑ k ∈ Finset.range (2 * N), g k = ∑ i ∈ Finset.range N, g (2 * i)
@@ -468,20 +450,6 @@ theorem conjecture :
   simp only [c0, c1, c2, c3] at h
   push_cast
   linear_combination h
-
-/-- Controls: the entry's data a(0..27). -/
-theorem controls :
-    a 0 = 1 ∧ a 1 = 1 ∧ a 2 = 3 ∧ a 3 = 7 ∧ a 4 = 23 ∧ a 5 = 71 ∧ a 6 = 251 ∧ a 7 = 883 ∧ a 8 = 3305
-    ∧ a 9 = 12505 ∧ a 10 = 48895 ∧ a 11 = 193755 ∧ a 12 = 783355 ∧ a 13 = 3205931 ∧ a 14 = 13302329
-    ∧ a 15 = 55764413 ∧ a 16 = 236174933 ∧ a 17 = 1008773269 ∧ a 18 = 4343533967 ∧ a 19 =
-    18834033443 ∧ a 20 = 82201462251 ∧ a 21 = 360883031291 ∧ a 22 = 1592993944723 ∧ a 23 =
-    7066748314147 ∧ a 24 = 31493800133173 ∧ a 25 = 140953938878821 ∧ a 26 = 633354801073571 ∧ a 27 =
-    2856369029213263 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-  ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals
-    rw [← Int.natCast_inj, a_eq_S]
-    decide +kernel
 
 end OMA.S_oeis_a302180
 

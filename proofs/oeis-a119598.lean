@@ -9,10 +9,9 @@ theorem OMA.S_oeis_a119598_aux.ofDigits_replicate (b d k : ℕ) :
   induction k with
   | zero => simp
   | succ k ih =>
-    have h : ∑ i ∈ Finset.range k, b ^ (i + 1) = b * ∑ i ∈ Finset.range k, b ^ i := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl (fun i _ => pow_succ' b i)
-    rw [List.replicate_succ, Nat.ofDigits_cons, ih, Finset.sum_range_succ', pow_zero, h]
+    rw [List.replicate_succ, Nat.ofDigits_cons, ih, Finset.sum_range_succ']
+    simp_rw [pow_succ' b]
+    rw [← Finset.mul_sum, pow_zero]
     ring
 
 /-- A prime that is Brazilian in base `b` is `1 + b + ... + b^(m-1)` for some `m ≥ 3`: its digits
@@ -47,19 +46,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a119598.main := by
   intro hG
   refine ⟨⟨by norm_num, by norm_num⟩, fun p => ⟨?_, ?_⟩⟩
   · rintro ⟨hp, b, c, hbc, hb, hc⟩
+    wlog h : b < c generalizing b c
+    · exact this c b hbc.symm hc hb (by omega)
     obtain ⟨m, hm, hpm⟩ := OMA.S_oeis_a119598_aux.repunit_of_brazilian hp hb
     obtain ⟨n, hn, hpn⟩ := OMA.S_oeis_a119598_aux.repunit_of_brazilian hp hc
-    rcases Nat.lt_or_gt_of_ne hbc with h | h
-    · rcases hG c b n m hb.1 h (by omega) (by omega) (hpn.symm.trans hpm) with
-        ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
-      · exact Or.inl (hpn.trans (by decide))
-      · exact Or.inr (hpn.trans (by decide))
-    · rcases hG b c m n hc.1 h (by omega) (by omega) (hpm.symm.trans hpn) with
-        ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
-      · exact Or.inl (hpm.trans (by decide))
-      · exact Or.inr (hpm.trans (by decide))
+    rcases hG c b n m hb.1 h hn hm (hpn.symm.trans hpm) with
+      ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
+    · exact Or.inl (hpn.trans (by decide))
+    · exact Or.inr (hpn.trans (by decide))
   · rintro (rfl | rfl)
-    · refine ⟨by norm_num, 2, 5, by norm_num, ⟨by norm_num, by norm_num, ?_⟩,
-        ⟨by norm_num, by norm_num, ?_⟩⟩ <;> norm_num
-    · refine ⟨by norm_num, 2, 90, by norm_num, ⟨by norm_num, by norm_num, ?_⟩,
-        ⟨by norm_num, by norm_num, ?_⟩⟩ <;> norm_num
+    · refine ⟨?_, 2, 5, ?_, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩⟩ <;> norm_num
+    · refine ⟨?_, 2, 90, ?_, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩⟩ <;> norm_num

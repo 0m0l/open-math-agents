@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a000425
 
+-- This proof uses permutation bijections from commit 2cba2303ff9b83791d9577e12c977af976bb24ef.
+
 namespace A425W
 
 open Finset Equiv
@@ -14,21 +16,20 @@ theorem ext_sa {n : ℕ} (r c : Fin (n+1)) (q : Perm (Fin n)) (j : Fin n) :
     ext r c q (r.succAbove j) = c.succAbove (q j) := by
   simp [ext, Perm.mul_apply, Perm.decomposeFin_symm_apply_succ]
 
+theorem decompose_fst {n : ℕ} (p : Perm (Fin (n+1))) :
+    (Perm.decomposeFin p).1 = p 0 := by
+  simpa using
+    (Perm.decomposeFin_symm_apply_zero (Perm.decomposeFin p).1 (Perm.decomposeFin p).2).symm
+
 theorem ext_surj {n : ℕ} (r c : Fin (n+1)) (p : Perm (Fin (n+1))) (hp : p r = c) :
     ∃ q, ext r c q = p := by
-  set X : Perm (Fin (n+1)) := c.cycleRange * p * r.cycleRange.symm with hX
-  have hX0 : X 0 = 0 := by simp [hX, Perm.mul_apply, hp, Fin.cycleRange_self]
-  refine ⟨(Perm.decomposeFin X).2, ?_⟩
-  have h1 : (Perm.decomposeFin X).1 = 0 := by
-    have := Perm.decomposeFin_symm_apply_zero (Perm.decomposeFin X).1 (Perm.decomposeFin X).2
-    rw [Prod.mk.eta, Equiv.symm_apply_apply] at this
-    rw [← this, hX0]
-  have h2 : Perm.decomposeFin.symm (0, (Perm.decomposeFin X).2) = X := by
-    rw [← h1, Prod.mk.eta, Equiv.symm_apply_apply]
-  apply Equiv.ext
-  intro x
-  simp only [ext, Perm.mul_apply, h2]
-  simp [hX, Perm.mul_apply]
+  let q := c.cycleRange * p * r.cycleRange.symm
+  have h : (Perm.decomposeFin q).1 = 0 := by
+    rw [decompose_fst]
+    simp [q, Perm.mul_apply, hp, Fin.cycleRange_self]
+  refine ⟨(Perm.decomposeFin q).2, ?_⟩
+  rw [ext, ← h, Prod.mk.eta, Equiv.symm_apply_apply]
+  simp [q, ← Perm.inv_def, ← mul_assoc]
 
 theorem remove_card {n : ℕ} (r c : Fin (n+1)) (F : Fin (n+1) → Fin (n+1) → Prop)
     [DecidableRel F] :
@@ -97,14 +98,7 @@ theorem fcard_congr {α : Type*} [Fintype α] (P Q : α → Prop) [DecidablePred
 
 theorem sa_val {n : ℕ} (k : Fin (n+1)) (i : Fin n) :
     (k.succAbove i : ℕ) = if (i : ℕ) < k then (i : ℕ) else (i : ℕ) + 1 := by
-  rcases lt_or_ge (Fin.castSucc i) k with h | h
-  · rw [Fin.succAbove_of_castSucc_lt _ _ h]
-    rw [Fin.lt_def, Fin.val_castSucc] at h
-    simp [h]
-  · rw [Fin.succAbove_of_le_castSucc _ _ h]
-    rw [Fin.le_def, Fin.val_castSucc] at h
-    simp only [Fin.val_succ]
-    split_ifs <;> omega
+  simp [Fin.succAbove, Fin.lt_def, apply_ite Fin.val]
 
 theorem W_split (m : ℕ) (k : Fin m) : W m k = U m + T m k := by
   unfold W U T
@@ -120,30 +114,15 @@ theorem W_split (m : ℕ) (k : Fin m) : W m k = U m + T m k := by
     · intro h; exact ⟨fun x _ => h x, h k⟩
   · apply fcard_congr
     intro e
-    constructor
-    · rintro ⟨h1, h2⟩; exact ⟨not_not.mp h2, h1⟩
-    · rintro ⟨h1, h2⟩; exact ⟨h2, not_not.mpr h1⟩
+    simp [and_comm]
 
 theorem T_split (m : ℕ) (k : Fin m) : T m k = T0 m k + Tm m k := by
   unfold T T0 Tm
   rw [split_card _ (fun e : Perm (Fin m) => e k = k)]
-  congr 1
-  · apply fcard_congr
-    intro e
-    constructor
-    · rintro ⟨⟨_, h2⟩, h3⟩; exact ⟨h3, h2⟩
-    · rintro ⟨h1, h2⟩; exact ⟨⟨Or.inl (by rw [h1]), h2⟩, h1⟩
-  · apply fcard_congr
-    intro e
-    constructor
-    · rintro ⟨⟨h1, h2⟩, h3⟩
-      refine ⟨?_, h2⟩
-      rcases h1 with h1 | h1
-      · exact absurd (Fin.ext h1) h3
-      · exact h1
-    · rintro ⟨h1, h2⟩
-      refine ⟨⟨Or.inr h1, h2⟩, ?_⟩
-      intro h; rw [h] at h1; omega
+  congr 1 <;> apply fcard_congr <;> intro e <;> simp only [Bd, Fin.ext_iff]
+  · tauto
+  · have : (e k : ℕ) + 1 = k → (e k : ℕ) ≠ k := by omega
+    tauto
 
 theorem Tm_zero (m : ℕ) (k : Fin m) (hk : (k : ℕ) = 0) : Tm m k = 0 := by
   unfold Tm
@@ -151,97 +130,61 @@ theorem Tm_zero (m : ℕ) (k : Fin m) (hk : (k : ℕ) = 0) : Tm m k = 0 := by
   intro e _ h
   omega
 
+/-- Relaxing one row condition adds exactly the permutations whose only hit is in that row
+and has an allowed image. -/
+theorem relax_count {m : ℕ} (F : Fin m → Fin m → Prop) [DecidableRel F] (r : Fin m)
+    (S : Fin m → Prop) [DecidablePred S] (hS : ∀ v, S v → F r v) :
+    (univ.filter (fun p : Perm (Fin m) => ∀ i, ¬ (F i (p i) ∧ ¬ (i = r ∧ S (p i))))).card =
+      (univ.filter (fun p : Perm (Fin m) => ∀ i, ¬ F i (p i))).card +
+      (univ.filter (fun p : Perm (Fin m) => S (p r) ∧ ∀ i, i ≠ r → ¬ F i (p i))).card := by
+  rw [split_card _ (fun p : Perm (Fin m) => ∀ i, ¬ F i (p i))]
+  congr 1
+  · exact fcard_congr _ _ (fun p => ⟨And.right, fun h => ⟨fun i hi => h i hi.1, h⟩⟩)
+  · apply fcard_congr
+    intro p
+    constructor
+    · rintro ⟨h, hit⟩
+      push Not at hit
+      obtain ⟨i, hi⟩ := hit
+      have hr : i = r ∧ S (p i) := by
+        by_contra hn
+        exact h i ⟨hi, hn⟩
+      exact ⟨hr.1 ▸ hr.2, fun j hj hF => h j ⟨hF, fun he => hj he.1⟩⟩
+    · rintro ⟨hs, h⟩
+      refine ⟨fun i hi => ?_, fun clean => clean r (hS _ hs)⟩
+      by_cases he : i = r
+      · exact hi.2 ⟨he, he.symm ▸ hs⟩
+      · exact h i he hi.1
+
 theorem R0_fin (m : ℕ) (k : Fin m) : R0 m k = U m + Tm m k := by
   unfold R0 U Tm
-  rw [split_card _ (fun e : Perm (Fin m) => ∀ x, ¬ Bd x (e x))]
-  congr 1
-  · apply fcard_congr
-    intro e
-    constructor
-    · exact fun h => h.2
-    · intro h
-      refine ⟨fun i hi => h i ?_, h⟩
-      unfold Bd; omega
-  · apply fcard_congr
-    intro e
-    constructor
-    · rintro ⟨h1, h2⟩
-      have hk : (e k : ℕ) + 1 = k := by
-        by_contra hc
-        apply h2
-        intro x
-        unfold Bd
-        have := h1 x
-        by_cases hx : x = k
-        · subst hx; omega
-        · have : (x : ℕ) ≠ k := fun h => hx (Fin.ext h)
-          omega
-      refine ⟨hk, fun x hx => ?_⟩
-      have := h1 x
-      have : (x : ℕ) ≠ k := fun h => hx (Fin.ext h)
-      unfold Bd; omega
-    · rintro ⟨h1, h2⟩
-      refine ⟨fun i => ?_, fun h => ?_⟩
-      · by_cases hi : i = k
-        · subst hi; omega
-        · have := h2 i hi
-          unfold Bd at this; omega
-      · have := h k; unfold Bd at this; omega
+  rw [← relax_count Bd k (fun v => (v : ℕ) + 1 = k) (fun _ h => Or.inr h)]
+  apply fcard_congr
+  intro p
+  apply forall_congr'
+  intro i
+  simp only [Bd, Fin.ext_iff]
+  omega
 
-theorem R0_zero (m : ℕ) : R0 m 0 = U m := by
+theorem R0_boundary (m k : ℕ) (hk : k = 0 ∨ m ≤ k) : R0 m k = U m := by
   unfold R0 U
   apply fcard_congr
-  intro e
-  unfold Bd
-  constructor
-  · intro h x; have := h x; omega
-  · intro h x; have := h x; omega
-
-theorem R0_top (m : ℕ) : R0 m m = U m := by
-  unfold R0 U
-  apply fcard_congr
-  intro e
-  unfold Bd
-  constructor
-  · intro h x; have := h x; have := x.2; omega
-  · intro h x; have := h x; have := x.2; omega
+  intro p
+  apply forall_congr'
+  intro i
+  have hi := i.isLt
+  dsimp [Bd]
+  omega
 
 theorem R1_fin (m : ℕ) (k : Fin m) : R1 m k = U m + T0 m k := by
   unfold R1 U T0
-  rw [split_card _ (fun e : Perm (Fin m) => ∀ x, ¬ Bd x (e x))]
-  congr 1
-  · apply fcard_congr
-    intro e
-    constructor
-    · exact fun h => h.2
-    · intro h
-      refine ⟨fun i hi => h i ?_, h⟩
-      unfold Bd; omega
-  · apply fcard_congr
-    intro e
-    constructor
-    · rintro ⟨h1, h2⟩
-      have hk : (e k : ℕ) = k := by
-        by_contra hc
-        apply h2
-        intro x
-        unfold Bd
-        have := h1 x
-        by_cases hx : x = k
-        · subst hx; omega
-        · have : (x : ℕ) ≠ k := fun h => hx (Fin.ext h)
-          omega
-      refine ⟨Fin.ext hk, fun x hx => ?_⟩
-      have := h1 x
-      have : (x : ℕ) ≠ k := fun h => hx (Fin.ext h)
-      unfold Bd; omega
-    · rintro ⟨h1, h2⟩
-      refine ⟨fun i => ?_, fun h => ?_⟩
-      · by_cases hi : i = k
-        · subst hi; rw [h1]; omega
-        · have := h2 i hi
-          unfold Bd at this; omega
-      · have := h k; unfold Bd at this; rw [h1] at this; omega
+  rw [← relax_count Bd k (fun v => v = k) (fun _ h => Or.inl (congrArg Fin.val h))]
+  apply fcard_congr
+  intro p
+  apply forall_congr'
+  intro i
+  simp only [Bd, Fin.ext_iff]
+  omega
 
 theorem T0_rem (n : ℕ) (k : Fin (n+1)) : T0 (n+1) k = R0 n k := by
   unfold T0 R0
@@ -285,84 +228,63 @@ theorem contr_iff {m : ℕ} (c : Fin m) (e : Perm (Fin m)) :
   rw [Fin.forall_fin_succ]
   simp only [Perm.decomposeFin_symm_apply_zero, Perm.decomposeFin_symm_apply_succ]
   have h0 : ¬ Bd (0 : Fin (m+1)) c.succ := by
-    unfold Bd; simp only [Fin.val_succ, Fin.val_zero]; omega
-  have key : ∀ y : Fin m, (¬ Bd y.succ (swap 0 c.succ (e y).succ)) ↔
-      ((e y = c → (y : ℕ) ≠ 0) ∧ (e y ≠ c → ¬ Bd y (e y))) := by
-    intro y
-    by_cases hc : e y = c
-    · rw [hc, swap_apply_right]
-      unfold Bd
-      simp only [Fin.val_succ, Fin.val_zero]
-      constructor
-      · intro h; exact ⟨fun _ => by omega, fun h' => absurd rfl h'⟩
-      · intro h; have := h.1 (by trivial); omega
-    · rw [swap_apply_of_ne_of_ne (Fin.succ_ne_zero _) (fun h => hc (Fin.succ_injective _ h))]
-      unfold Bd
-      simp only [Fin.val_succ]
-      constructor
-      · intro h; exact ⟨fun h' => absurd h' hc, fun _ => by omega⟩
-      · intro h; have := h.2 hc; omega
-  simp only [key]
-  exact ⟨fun h => h.2, fun h => ⟨h0, h⟩⟩
+    simp [Bd] <;> omega
+  rw [and_iff_right h0]
+  apply forall_congr'
+  intro y
+  by_cases hc : e y = c
+  · rw [hc, swap_apply_right]
+    simp [Bd] <;> omega
+  · rw [swap_apply_of_ne_of_ne (Fin.succ_ne_zero _) (fun h => hc (Fin.succ_injective _ h))]
+    simp [Bd, hc] <;> omega
 
-theorem contr (m : ℕ) : U (m+1) = ∑ e : Perm (Fin m),
-    (univ.filter (fun k : Fin m => (k : ℕ) ≠ 0 ∧ ∀ x, x ≠ k → ¬ Bd x (e x))).card := by
-  have h1 : U (m+1) = (univ.filter (fun ce : Fin m × Perm (Fin m) =>
-      ∀ y : Fin m, (ce.2 y = ce.1 → (y : ℕ) ≠ 0) ∧ (ce.2 y ≠ ce.1 → ¬ Bd y (ce.2 y)))).card := by
+theorem contr_row {m : ℕ} (k : Fin m) (e : Perm (Fin m)) :
+    (∀ x : Fin (m+1), ¬ Bd x (Perm.decomposeFin.symm ((e k).succ, e) x)) ↔
+      (k : ℕ) ≠ 0 ∧ ∀ x, x ≠ k → ¬ Bd x (e x) := by
+  rw [contr_iff]
+  refine ⟨fun h => ⟨(h k).1 rfl, fun x hx => (h x).2 (fun he => hx (e.injective he))⟩, ?_⟩
+  rintro ⟨hk, h⟩ x
+  exact ⟨fun he => (e.injective he).symm ▸ hk, fun he => h x (fun hx => he (congrArg e hx))⟩
+
+/-- The decomposition of a permutation at zero marks the row where its smaller
+permutation may violate the board condition. -/
+theorem contr (m : ℕ) : U (m+1) = ∑ k : Fin m, if (k : ℕ) = 0 then 0 else W m k := by
+  have h : U (m+1) = (univ.filter (fun ke : Fin m × Perm (Fin m) =>
+      (ke.1 : ℕ) ≠ 0 ∧ ∀ x, x ≠ ke.1 → ¬ Bd x (ke.2 x))).card := by
     unfold U
     symm
-    apply Finset.card_bij (fun ce _ => Perm.decomposeFin.symm (ce.1.succ, ce.2))
-    · intro ce hce
-      simp only [mem_filter, mem_univ, true_and] at hce ⊢
-      exact (contr_iff ce.1 ce.2).2 hce
-    · intro a _ b _ h
-      have := Perm.decomposeFin.symm.injective h
-      simp only [Prod.mk.injEq] at this
-      exact Prod.ext (Fin.succ_injective _ this.1) this.2
-    · intro σ hσ
-      simp only [mem_filter, mem_univ, true_and] at hσ
-      have hD : Perm.decomposeFin.symm (Perm.decomposeFin σ) = σ := Equiv.symm_apply_apply _ _
-      have h0 : (Perm.decomposeFin σ).1 = σ 0 := by
-        have := Perm.decomposeFin_symm_apply_zero (Perm.decomposeFin σ).1 (Perm.decomposeFin σ).2
-        rw [Prod.mk.eta, Equiv.symm_apply_apply] at this
-        exact this.symm
-      have hne : σ 0 ≠ 0 := by
-        intro h; apply hσ 0; unfold Bd; rw [h]; simp
-      rw [← h0] at hne
-      obtain ⟨c, hc⟩ := Fin.exists_succ_eq.mpr hne
-      refine ⟨(c, (Perm.decomposeFin σ).2), ?_, ?_⟩
-      · simp only [mem_filter, mem_univ, true_and]
-        apply (contr_iff c _).1
-        rw [hc, Prod.mk.eta, hD]; exact hσ
-      · simp only; rw [hc, Prod.mk.eta, hD]
-  rw [h1, card_filter, Fintype.sum_prod_type_right]
+    apply Finset.card_bij (fun ke _ => Perm.decomposeFin.symm ((ke.2 ke.1).succ, ke.2))
+    · intro ke hke
+      simpa only [mem_filter, mem_univ, true_and, contr_row] using hke
+    · rintro ⟨k, e⟩ _ ⟨l, f⟩ _ he
+      have h := Perm.decomposeFin.symm.injective he
+      simp only [Prod.mk.injEq] at h
+      obtain ⟨hkl, rfl⟩ := h
+      exact Prod.ext (e.injective (Fin.succ_injective _ hkl)) rfl
+    · intro p hp
+      simp only [mem_filter, mem_univ, true_and] at hp
+      have hn : (Perm.decomposeFin p).1 ≠ 0 := by
+        rw [decompose_fst]
+        intro he
+        simpa [Bd, he] using hp 0
+      obtain ⟨c, hc⟩ := Fin.exists_succ_eq.mpr hn
+      let e := (Perm.decomposeFin p).2
+      have he : Perm.decomposeFin.symm ((e (e.symm c)).succ, e) = p := by
+        simp only [apply_symm_apply, e]
+        rw [hc, Prod.mk.eta, Equiv.symm_apply_apply]
+      refine ⟨(e.symm c, e), ?_, he⟩
+      simp only [mem_filter, mem_univ, true_and, ← contr_row, he]
+      exact hp
+  rw [h, card_filter, Fintype.sum_prod_type]
   apply sum_congr rfl
-  intro e _
-  rw [← card_filter]
-  symm
-  apply Finset.card_equiv e
-  intro k
-  simp only [mem_filter, mem_univ, true_and, EmbeddingLike.apply_eq_iff_eq]
-  constructor
-  · rintro ⟨h0, h⟩ y; exact ⟨fun hy => hy ▸ h0, fun hy => h y (fun h' => hy (h' ▸ rfl))⟩
-  · intro h; exact ⟨(h k).1 rfl, fun x hx => (h x).2 (fun h' => hx (e.injective h'))⟩
+  intro k _
+  by_cases hk : (k : ℕ) = 0
+  · simp [hk]
+  · simp only [W, card_filter, ne_eq, hk, not_false_eq_true, true_and, if_false]
 
 theorem recA (n : ℕ) : U (n+2) = n * U (n+1) + ∑ j : Fin n, T (n+1) j.succ := by
-  rw [contr]
-  simp only [card_filter]
-  rw [Finset.sum_comm, Fin.sum_univ_succ]
-  have h0 : (∑ e : Perm (Fin (n+1)),
-      if ((0 : Fin (n+1)) : ℕ) ≠ 0 ∧ ∀ x, x ≠ 0 → ¬ Bd x (e x) then 1 else 0) = 0 := by
-    apply sum_eq_zero; intro e _; simp
-  have hs : ∀ j : Fin n, (∑ e : Perm (Fin (n+1)),
-      if ((j.succ : Fin (n+1)) : ℕ) ≠ 0 ∧ ∀ x, x ≠ j.succ → ¬ Bd x (e x) then 1 else 0) =
-      U (n+1) + T (n+1) j.succ := by
-    intro j
-    rw [← W_split, W, card_filter]
-    apply sum_congr rfl
-    intro e _
-    simp
-  rw [h0, zero_add, sum_congr rfl (fun j _ => hs j), sum_add_distrib, sum_const, card_univ,
+  simp only [contr (n+1), Fin.sum_univ_succ, Fin.val_zero, Fin.val_succ, Nat.succ_ne_zero,
+    if_true, if_false, zero_add, W_split, sum_add_distrib, sum_const, card_univ,
     Fintype.card_fin, smul_eq_mul]
 
 def E (m : ℕ) : ℕ := ∑ k : Fin m, T m k
@@ -373,7 +295,8 @@ theorem recB (n : ℕ) : ∑ j : Fin n, T (n+1) j.succ = 2 * n * U n + E n := by
   have h2 : ∑ j : Fin n, R0 n ((j : ℕ) + 1) = ∑ j : Fin n, R0 n j := by
     rw [Fin.sum_univ_eq_sum_range (fun j => R0 n (j+1)), Fin.sum_univ_eq_sum_range (fun j => R0 n j)]
     have := Finset.sum_range_succ' (fun j => R0 n j) n
-    rw [Finset.sum_range_succ, R0_top, R0_zero] at this
+    rw [Finset.sum_range_succ, R0_boundary _ _ (Or.inr le_rfl),
+      R0_boundary _ _ (Or.inl rfl)] at this
     omega
   rw [sum_congr rfl (fun j _ => h1 j), sum_add_distrib, h2]
   unfold E
@@ -383,7 +306,8 @@ theorem recB (n : ℕ) : ∑ j : Fin n, T (n+1) j.succ = 2 * n * U n + E n := by
 
 theorem recC (n : ℕ) : E (n+1) = U n + ∑ j : Fin n, T (n+1) j.succ := by
   unfold E
-  rw [Fin.sum_univ_succ, T_split, T0_rem, Tm_zero _ _ (by simp), Fin.val_zero, R0_zero, add_zero]
+  rw [Fin.sum_univ_succ, T_split, T0_rem, Tm_zero _ _ (by simp), Fin.val_zero,
+    R0_boundary _ _ (Or.inl rfl), add_zero]
 
 theorem U_rec (n : ℕ) : U (n+3) = (n+2) * U (n+2) + (n+2) * U (n+1) + U n := by
   have a1 := recA (n+1)
@@ -437,8 +361,7 @@ theorem a_sum (m : ℕ) :
     obtain ⟨k0, hk0⟩ := card_eq_one.mp h
     have : univ.filter (fun k => one s k) = {k0} := by
       ext k
-      simp only [mem_filter, mem_univ, true_and, mem_singleton, hone, hk0, singleton_inj]
-      exact eq_comm
+      simp [hone, hk0, eq_comm]
     rw [this, card_singleton]
   · rw [if_neg h, eq_comm, card_eq_zero, filter_eq_empty_iff]
     intro k _ hk
@@ -521,36 +444,28 @@ theorem part2 (m : ℕ) : (univ.filter (fun p : Perm (Fin (m+1)) => p (Fin.last 
   simp only [Fin.val_castSucc, Fin.val_succ]
   omega
 
+theorem one_iff {m : ℕ} (s : Perm (Fin (m+1))) (k : Fin (m+1)) :
+    one s k ↔ Hc k (s k) ∧ ∀ i, i ≠ k → ¬ Hc i (s i) := by
+  change (∀ i, Hc i (s i) ↔ i = k) ↔ _
+  constructor
+  · exact fun h => ⟨(h k).2 rfl, fun i hi hh => hi ((h i).1 hh)⟩
+  · rintro ⟨hh, h⟩ i
+    exact ⟨fun hi => by_contra (fun hne => h i hne hi), fun he => he.symm ▸ hh⟩
+
 theorem one_last (m : ℕ) (hm : 1 ≤ m) :
     (univ.filter (fun s : Perm (Fin (m+1)) => one s (Fin.last m))).card = A000271 m + U m := by
   have hl0 : Fin.last m ≠ 0 := by
-    intro h; rw [Fin.ext_iff, Fin.val_last, Fin.val_zero] at h; omega
-  have hl1 : Fin.last m + 1 = 0 := Fin.last_add_one m
+    intro h
+    have := congrArg Fin.val h
+    simp at this
+    omega
   rw [split_card _ (fun s : Perm (Fin (m+1)) => s (Fin.last m) = Fin.last m), ← part1, ← part2]
-  congr 1
-  · apply fcard_congr
-    intro s
-    unfold one Hc
-    constructor
-    · rintro ⟨h1, h2⟩
-      exact ⟨h2, fun i hi h => hi ((h1 i).1 h)⟩
-    · rintro ⟨h1, h2⟩
-      refine ⟨fun i => ⟨fun h => ?_, fun h => ?_⟩, h1⟩
-      · by_contra hc; exact h2 i hc h
-      · subst h; exact Or.inl h1
-  · apply fcard_congr
-    intro s
-    unfold one Hc
-    constructor
-    · rintro ⟨h1, h2⟩
-      have h3 := (h1 (Fin.last m)).2 rfl
-      rw [hl1] at h3
-      exact ⟨h3.resolve_left h2, fun i hi h => hi ((h1 i).1 h)⟩
-    · rintro ⟨h1, h2⟩
-      refine ⟨fun i => ⟨fun h => ?_, fun h => ?_⟩, ?_⟩
-      · by_contra hc; exact h2 i hc h
-      · subst h; rw [hl1]; exact Or.inr h1
-      · rw [h1]; exact fun h => hl0 h.symm
+  congr 1 <;> apply fcard_congr <;> intro s <;>
+    simp only [one_iff, Hc, Fin.last_add_one]
+  · tauto
+  · have : s (Fin.last m) = 0 → s (Fin.last m) ≠ Fin.last m :=
+      fun h he => hl0 (he.symm.trans h)
+    tauto
 
 theorem a_formula (n : ℕ) (hn : 1 ≤ n) : a n = 2 * n * A000271 (n - 1) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
@@ -565,15 +480,10 @@ theorem a_formula (n : ℕ) (hn : 1 ≤ n) : a n = 2 * n * A000271 (n - 1) := by
       Fintype.card_fin, smul_eq_mul, one_last m hm, UA, Nat.add_sub_cancel]
     ring
 
-theorem A_rec (k : ℕ) : A000271 (k+3) = (k+2) * A000271 (k+2) + (k+2) * A000271 (k+1) + A000271 k := by
-  simp only [← UA]
-  exact U_rec k
+end A425W
 
-theorem final : (∀ n : ℕ, 4 ≤ n →
-      ((n : ℤ) - 1) * ((n : ℤ) - 3) * a n - (n : ℤ) * ((n : ℤ) - 2) * ((n : ℤ) - 3) * a (n - 1)
-        - (n : ℤ) * ((n : ℤ) - 1) * ((n : ℤ) - 3) * a (n - 2)
-        - (n : ℤ) * ((n : ℤ) - 1) * a (n - 3) = 0) ∧
-    (∀ n : ℕ, 1 ≤ n → a n = 2 * n * A000271 (n - 1)) := by
+open A425W OMA.S_oeis_a000425 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a000425.main := by
   refine ⟨?_, a_formula⟩
   intro n hn
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
@@ -585,11 +495,8 @@ theorem final : (∀ n : ℕ, 4 ≤ n →
   have h5 : k + 3 - 1 = k + 2 := by omega
   have h6 : k + 1 - 1 = k := by omega
   simp only [h1, h2, h3, h4, h5, h6]
-  have hr := A_rec k
+  have hr := U_rec k
+  simp only [UA] at hr
   zify at hr
   push_cast
   linear_combination (2 * ((k:ℤ) + 4) * ((k:ℤ) + 3) * ((k:ℤ) + 1)) * hr
-
-end A425W
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a000425.main := A425W.final

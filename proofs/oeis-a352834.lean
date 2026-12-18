@@ -3,18 +3,11 @@ import OMAStatements.S_oeis_a352834
 open scoped BigOperators
 open Filter OMA.S_oeis_a352834
 
-private theorem succ_le_two_pow (e : ℕ) : e + 1 ≤ 2 ^ e := by
-  induction e with
-  | zero => simp
-  | succ e ih =>
-    rw [pow_succ]
-    omega
-
 private theorem prime_power_bound {p : ℕ} (hp : 2 ≤ p) (e : ℕ) :
     (e + 1) ^ 4 ≤ (if p < 16 then 256 else 1) * p ^ e := by
   split_ifs with h
   · have he : e + 1 ≤ 4 * 2 ^ (e / 4) := by
-      have := succ_le_two_pow (e / 4)
+      have := Nat.succ_le_of_lt (e / 4).lt_two_pow_self
       omega
     have hpow : 2 ^ (e / 4 * 4) ≤ p ^ e :=
       (Nat.pow_le_pow_left hp _).trans (Nat.pow_le_pow_right (by omega) (by omega))
@@ -24,7 +17,7 @@ private theorem prime_power_bound {p : ℕ} (hp : 2 ≤ p) (e : ℕ) :
       _ ≤ 256 * p ^ e := Nat.mul_le_mul_left _ hpow
   · simp only [one_mul]
     calc
-      (e + 1) ^ 4 ≤ (2 ^ e) ^ 4 := Nat.pow_le_pow_left (succ_le_two_pow e) _
+      (e + 1) ^ 4 ≤ (2 ^ e) ^ 4 := Nat.pow_le_pow_left (Nat.succ_le_of_lt e.lt_two_pow_self) _
       _ = 16 ^ e := by rw [← pow_mul, mul_comm e 4, pow_mul]; norm_num
       _ ≤ p ^ e := Nat.pow_le_pow_left (by omega) _
 
@@ -53,7 +46,7 @@ private theorem dvd_divisor_count {n k : ℕ} (hn : 0 < n) (hk : 0 < k)
     k ∣ (k * n).divisors.card := by
   let q : ℚ := ((k * n).divisors.card : ℚ) / ((k * n : ℕ) : ℚ)
   have hq : q.den = n := hden
-  have hnq : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
+  have hnq : (n : ℚ) ≠ 0 := by exact_mod_cast (ne_of_gt hn)
   have hkq : (k : ℚ) ≠ 0 := by exact_mod_cast hk.ne'
   have heq : ((k * n).divisors.card : ℚ) / k = (q.num : ℚ) := calc
     _ = q * n := by dsimp [q]; push_cast; field_simp
@@ -66,26 +59,22 @@ private theorem dvd_divisor_count {n k : ℕ} (hn : 0 < n) (hk : 0 < k)
 theorem OMA.solution : type_of% @OMA.S_oeis_a352834.main := by
   apply Asymptotics.IsBigO.of_bound ((256 : ℝ) ^ 16)
   filter_upwards [eventually_ge_atTop (1 : ℕ)] with n hn
-  have hnpos : 0 < n := hn
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (Nat.cast_nonneg (a n) : 0 ≤ (a n : ℝ)),
-    abs_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) _)]
+  rw [Real.norm_of_nonneg (Nat.cast_nonneg _),
+    Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) _)]
   by_cases hk : a n = 0
   · rw [hk, Nat.cast_zero]
     positivity
   have hkpos : 0 < a n := Nat.pos_of_ne_zero hk
   have hmem := Nat.sInf_mem (Nat.nonempty_of_pos_sInf hkpos)
-  have hd := dvd_divisor_count hnpos hmem.1 hmem.2
-  have hm : a n * n ≠ 0 := mul_ne_zero hk hnpos.ne'
+  have hd := dvd_divisor_count hn hmem.1 hmem.2
+  have hm : a n * n ≠ 0 := mul_ne_zero hk (ne_of_gt hn)
   have hle : a n ≤ (a n * n).divisors.card :=
     Nat.le_of_dvd (Finset.card_pos.mpr ⟨1, Nat.one_mem_divisors.mpr hm⟩) hd
   have hfour := (Nat.pow_le_pow_left hle 4).trans
     (divisors_pow_bound hm)
   have hcube : a n ^ 3 ≤ 256 ^ 16 * n := by
     apply Nat.le_of_mul_le_mul_left _ hkpos
-    calc
-      a n * a n ^ 3 = a n ^ 4 := by ring
-      _ ≤ 256 ^ 16 * (a n * n) := hfour
-      _ = a n * (256 ^ 16 * n) := by ring
+    nlinarith [hfour]
   have hreal : (a n : ℝ) ^ 3 ≤ (256 : ℝ) ^ 16 * (n : ℝ) := by exact_mod_cast hcube
   have hrpow : ((n : ℝ) ^ ((1 : ℝ) / 3)) ^ (3 : ℕ) = n := by
     rw [← Real.rpow_mul_natCast (Nat.cast_nonneg n)]

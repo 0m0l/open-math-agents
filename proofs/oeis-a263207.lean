@@ -171,22 +171,6 @@ theorem product_comparison (k : ℕ) (d g : ℕ → ℕ)
     (by exact_mod_cast den_pos' g hg)).mp hl
   exact_mod_cast h
 
-theorem comparison_rigid (k : ℕ) (d g : ℕ → ℕ)
-    (hd : ∀ i < k, 0 < d i) (hg : ∀ i < k, 0 < g i)
-    (hs : ∀ i, i+1 < k → d i ≤ d (i+1))
-    (hpre : ∀ j < k, num d j * den g j ≤ num g j * den d j)
-    (hfull : num g k * den d k ≤ num d k * den g k)
-    (he : den d k = den g k) : ∀ i < k, d i = g i := by
-  intro i hi
-  by_contra hne
-  have hw := weighted_crossing k d g hd hg hs hpre hfull
-  have ht := Finset.sum_lt_sum (s := Finset.range k) (fun j hj =>
-    tangent (d j) (g j) (hd j (Finset.mem_range.mp hj)) (hg j (Finset.mem_range.mp hj)))
-    ⟨i, Finset.mem_range.mpr hi, tangent_strict (d i) (g i) (hd i hi) (hg i hi) hne⟩
-  have hsum := lt_of_le_of_lt hw ht
-  rw [← Finset.mul_sum, Finset.sum_sub_distrib, ← log_den g hg, ← log_den d hd, he] at hsum
-  linarith
-
 theorem den_succ (d : ℕ → ℕ) (k : ℕ) : den d (k + 1) = den d k * d k :=
   Finset.prod_range_succ _ _
 
@@ -350,67 +334,6 @@ theorem upper (k : ℕ) (c : ℕ → ℕ) (h : Balanced (k + 1) c) :
   have he := offset k (Nat.lt_succ_self k)
   rw [cutSeq_eq]
   nlinarith only [bound, shifted, he, Nat.sub_add_cancel (by omega : 1 ≤ 4 * D k)]
-
-/-- Equality in the last-coordinate bound determines every preceding cut. -/
-theorem unique_extremizer (k : ℕ) (c : ℕ → ℕ) (h : Balanced (k + 1) c)
-    (he : c k = cutSeq k - 1) : ∀ i, i ≤ k → c i = greedyCuts k i := by
-  obtain ⟨hc, hmono, hbal⟩ := h
-  let d := fun i => c i - 1
-  have hd (i) (hi : i < k) : 0 < d i := by
-    dsimp [d]
-    have := hc i (by omega)
-    omega
-  have hs (i) (hi : i + 1 < k) : d i ≤ d (i + 1) :=
-    Nat.sub_le_sub_right (hmono i (by omega)) 1
-  have offset (i) (hi : i < k + 1) : d i + 2 = c i + 1 := by
-    dsimp [d]
-    have := hc i hi
-    omega
-  have bal : num d (k + 1) = 2 * den d (k + 1) := by
-    unfold num den
-    rw [Finset.prod_congr rfl (fun i hi => offset i (Finset.mem_range.mp hi))]
-    exact hbal
-  rw [num_succ, den_succ, ← Nat.mul_assoc] at bal
-  have hD := D_pos k
-  have pred : 2 * D k - 1 + 1 = 2 * D k := by omega
-  have last : d k + 2 = 4 * D k := by
-    dsimp [d]
-    rw [he, cutSeq_eq]
-    omega
-  have last' : d k = 2 * (2 * D k - 1) := by omega
-  rw [last, last'] at bal
-  have cross : num d k * D k = (2 * D k - 1) * den d k := by
-    nlinarith only [bal]
-  have hp := congrArg (· * den d k) pred
-  simp only [Nat.add_mul, Nat.one_mul] at hp
-  have pd : 0 < den d k := Finset.prod_pos (fun i hi => hd i (Finset.mem_range.mp hi))
-  have below : num d k < 2 * den d k := by
-    by_contra! hge
-    have hh := Nat.mul_le_mul_right (D k) hge
-    nlinarith only [hh, cross, hp, pd]
-  have hpre (j : ℕ) (hj : j < k) : num d j * den g j ≤ num g j * den d j := by
-    rw [den_g, num_g]
-    exact prefix_bound d j (fun i hi => hd i (hi.trans hj)) (fun i hi => hs i (hi.trans hj))
-      (earlier_below d k j hj.le below)
-  have hfull : num g k * den d k ≤ num d k * den g k := by
-    rw [num_g, den_g, cross]
-  have hdg := product_comparison k d g hd (fun i _ => g_pos i) hs hpre hfull
-  have heq : den d k = den g k := by
-    apply Nat.le_antisymm hdg
-    rw [den_g]
-    have gap := Nat.mul_le_mul_right (D k) (Nat.succ_le_of_lt below)
-    rw [Nat.succ_mul] at gap
-    nlinarith only [gap, cross, hp]
-  have unique := comparison_rigid k d g hd (fun i _ => g_pos i) hs hpre hfull heq
-  intro i hi
-  rcases Nat.eq_or_lt_of_le hi with rfl | hlt
-  · simpa [greedyCuts] using he
-  · have same := unique i hlt
-    dsimp [d, g] at same
-    have := hc i (by omega)
-    have := D_pos i
-    rw [greedyCuts, if_neg hlt.ne, cutSeq_eq]
-    omega
 
 end OMA.Hyper
 

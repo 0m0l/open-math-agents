@@ -9,7 +9,7 @@ open OMA.S_oeis_a090365
 ## Part 1: Reduction of Kurkov's recurrence `b` to a tridiagonal table `D m k`
 -/
 
-private lemma A025480_mul_pow_sub_one (r q : ℕ) :
+private lemma q4 (r q : ℕ) :
     A025480 (2 ^ r * (2 * q + 1) - 1) = q := by
   induction r with
   | zero =>
@@ -29,36 +29,36 @@ private lemma A025480_mul_pow_sub_one (r q : ℕ) :
     have hdiv : (2 * (2 ^ r * (2 * q + 1) - 1) + 1) / 2 = 2 ^ r * (2 * q + 1) - 1 := by omega
     rw [hdiv, ih]
 
-private lemma padicValNat_two_mul_odd (r q : ℕ) :
+private lemma q5 (r q : ℕ) :
     padicValNat 2 (2 ^ r * (2 * q + 1)) = r := by
   haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   rw [padicValNat.mul (by positivity) (by omega), padicValNat.prime_pow,
     padicValNat.eq_zero_of_not_dvd (by omega), add_zero]
 
-private lemma b_odd {b : ℕ → ℕ} (hb : IsKurkovB b) (q : ℕ) :
+private lemma q30 {b : ℕ → ℕ} (hb : IsKurkovB b) (q : ℕ) :
     b (2 * q + 1) = b (2 * q) + 2 * b q := by
   have h := hb.2 (2 * q + 1) (by omega)
   have hv : padicValNat 2 (2 * q + 1) = 0 := by
-    simpa using padicValNat_two_mul_odd 0 q
+    simpa using q5 0 q
   have hA : A025480 (2 * q + 1 - 1) = q := by
-    simpa using A025480_mul_pow_sub_one 0 q
+    simpa using q4 0 q
   rw [hv, hA] at h
   have h1 : (2 * q + 1 - 2 ^ 0) / 2 = q := by omega
   have h2 : (2 * (2 * q + 1) - 2 ^ 0) / 2 = 2 * q := by omega
   rw [h1, h2] at h
   omega
 
-private lemma b_mul_pow_odd {b : ℕ → ℕ} (hb : IsKurkovB b) (r q : ℕ) :
+private lemma q18 {b : ℕ → ℕ} (hb : IsKurkovB b) (r q : ℕ) :
     b (2 ^ r * (2 * q + 1)) =
       b (2 ^ (r + 1) * q) + (r + 2) * b (2 ^ r * q) + ∑ j ∈ Finset.range r, b (2 ^ j * q) := by
   induction r generalizing q with
   | zero =>
     simp only [pow_zero, one_mul, zero_add, pow_one, Finset.range_zero, Finset.sum_empty, add_zero]
-    exact b_odd hb q
+    exact q30 hb q
   | succ r ih =>
     have hpos : 0 < 2 ^ (r + 1) * (2 * q + 1) := by positivity
     have h := hb.2 (2 ^ (r + 1) * (2 * q + 1)) hpos
-    rw [padicValNat_two_mul_odd (r + 1) q, A025480_mul_pow_sub_one (r + 1) q] at h
+    rw [q5 (r + 1) q, q4 (r + 1) q] at h
     have h1 : (2 ^ (r + 1) * (2 * q + 1) - 2 ^ (r + 1)) / 2 = 2 ^ (r + 1) * q := by
       have : 2 ^ (r + 1) * (2 * q + 1) - 2 ^ (r + 1) = 2 * (2 ^ (r + 1) * q) := by ring_nf; omega
       rw [this, Nat.mul_div_cancel_left _ (by omega)]
@@ -91,7 +91,7 @@ private def D : ℕ → ℕ → ℕ
   | m + 1, 0 => 3 * D m 0 + D m 1
   | m + 1, k + 1 => (k + 2) * D m k + (k + 4) * D m (k + 1) + D m (k + 2)
 
-private lemma D_eq_zero_of_gt : ∀ m k, m < k → D m k = 0 := by
+private lemma q6 : ∀ m k, m < k → D m k = 0 := by
   intro m
   induction m with
   | zero =>
@@ -106,24 +106,24 @@ private lemma D_eq_zero_of_gt : ∀ m k, m < k → D m k = 0 := by
     | succ k =>
       simp only [D, ih k (by omega), ih (k + 1) (by omega), ih (k + 2) (by omega), mul_zero, add_zero]
 
-private lemma sum_range_choose_eq (r k : ℕ) :
+private lemma q3 (r k : ℕ) :
     ∑ j ∈ Finset.range r, j.choose k = r.choose (k + 1) := by
   induction r with
   | zero => simp
   | succ r ih =>
     rw [Finset.sum_range_succ, ih, Nat.choose_succ_succ, add_comm]
 
-private lemma binom_op_zero (r : ℕ) :
+private lemma q19 (r : ℕ) :
     (r + 1).choose 0 + (r + 2) * r.choose 0 + ∑ j ∈ Finset.range r, j.choose 0 =
       3 * r.choose 0 + 2 * r.choose 1 := by
-  rw [sum_range_choose_eq]
+  rw [q3]
   simp only [Nat.choose_zero_right, zero_add, Nat.choose_one_right]
   ring
 
-private lemma binom_op_succ (r k : ℕ) :
+private lemma q20 (r k : ℕ) :
     (r + 1).choose (k + 1) + (r + 2) * r.choose (k + 1) + ∑ j ∈ Finset.range r, j.choose (k + 1) =
       r.choose k + (k + 4) * r.choose (k + 1) + (k + 3) * r.choose (k + 2) := by
-  rw [sum_range_choose_eq, Nat.choose_succ_succ]
+  rw [q3, Nat.choose_succ_succ]
   have hmul : (k + 2) * r.choose (k + 2) = (r - (k + 1)) * r.choose (k + 1) := by
     have := Nat.choose_succ_right_eq r (k + 1)
     ring_nf at this ⊢; linarith
@@ -134,7 +134,7 @@ private lemma binom_op_succ (r k : ℕ) :
     have h2 : r.choose (k + 2) = 0 := Nat.choose_eq_zero_of_lt (by omega)
     rw [h1, h2]; simp
 
-private lemma b_pow_mul_mersenne {b : ℕ → ℕ} (hb : IsKurkovB b) (m : ℕ) :
+private lemma q11 {b : ℕ → ℕ} (hb : IsKurkovB b) (m : ℕ) :
     ∀ r : ℕ, b (2 ^ r * (2 ^ m - 1)) = ∑ k ∈ Finset.range (m + 1), D m k * r.choose k := by
   induction m with
   | zero =>
@@ -145,7 +145,7 @@ private lemma b_pow_mul_mersenne {b : ℕ → ℕ} (hb : IsKurkovB b) (m : ℕ) 
     have hmer : 2 ^ (m + 1) - 1 = 2 * (2 ^ m - 1) + 1 := by
       have : 1 ≤ 2 ^ m := Nat.one_le_two_pow
       rw [pow_succ]; omega
-    rw [hmer, b_mul_pow_odd hb r (2 ^ m - 1)]
+    rw [hmer, q18 hb r (2 ^ m - 1)]
     rw [ih (r + 1), ih r]
     simp_rw [ih]
     rw [Finset.mul_sum, Finset.sum_comm]
@@ -167,11 +167,11 @@ private lemma b_pow_mul_mersenne {b : ℕ → ℕ} (hb : IsKurkovB b) (m : ℕ) 
     rw [hrhs]
     -- Split the LHS sum at `k = 0` vs `k + 1`:
     rw [Finset.sum_range_succ']
-    rw [binom_op_zero]
+    rw [q19]
     have hsucc_sum :
         ∑ k ∈ Finset.range m, D m (k + 1) * ((r + 1).choose (k + 1) + (r + 2) * r.choose (k + 1) + ∑ x ∈ Finset.range r, x.choose (k + 1)) =
         ∑ k ∈ Finset.range m, D m (k + 1) * (r.choose k + (k + 4) * r.choose (k + 1) + (k + 3) * r.choose (k + 2)) :=
-      Finset.sum_congr rfl fun k _ => by rw [binom_op_succ]
+      Finset.sum_congr rfl fun k _ => by rw [q20]
     rw [hsucc_sum]
     -- Now compare coefficients of `D m k` on both sides by expanding into 3 sums!
     have hlhs_exp :
@@ -200,22 +200,22 @@ private lemma b_pow_mul_mersenne {b : ℕ → ℕ} (hb : IsKurkovB b) (m : ℕ) 
       rw [Finset.sum_range_succ', add_comm]
     have hs2 : ∑ k ∈ Finset.range (m + 1), (k + 4) * D m (k + 1) * r.choose (k + 1) =
         ∑ k ∈ Finset.range m, (k + 4) * D m (k + 1) * r.choose (k + 1) := by
-      rw [Finset.sum_range_succ, D_eq_zero_of_gt m (m + 1) (by omega)]; simp
+      rw [Finset.sum_range_succ, q6 m (m + 1) (by omega)]; simp
     have hs3 : D m 1 * r.choose 0 + ∑ k ∈ Finset.range (m + 1), D m (k + 2) * r.choose (k + 1) =
         ∑ k ∈ Finset.range m, D m (k + 1) * r.choose k := by
       cases m with
       | zero => simp [D]
       | succ m =>
-        have hz2 : D (m + 1) (m + 1 + 2) = 0 := D_eq_zero_of_gt _ _ (by omega)
-        have hz1 : D (m + 1) (m + 2) = 0 := D_eq_zero_of_gt _ _ (by omega)
+        have hz2 : D (m + 1) (m + 1 + 2) = 0 := q6 _ _ (by omega)
+        have hz1 : D (m + 1) (m + 2) = 0 := q6 _ _ (by omega)
         rw [Finset.sum_range_succ, hz2, zero_mul, add_zero]
         rw [Finset.sum_range_succ, hz1, zero_mul, add_zero]
         rw [Finset.sum_range_succ', add_comm]
     linarith
 
-private lemma b_mersenne_eq_D {b : ℕ → ℕ} (hb : IsKurkovB b) (m : ℕ) :
+private lemma q14 {b : ℕ → ℕ} (hb : IsKurkovB b) (m : ℕ) :
     b (2 ^ m - 1) = D m 0 := by
-  have h := b_pow_mul_mersenne hb m 0
+  have h := q11 hb m 0
   rw [pow_zero, one_mul, Finset.sum_range_succ'] at h
   have hz : ∑ k ∈ Finset.range m, D m (k + 1) * Nat.choose 0 (k + 1) = 0 :=
     Finset.sum_eq_zero fun k _ => by simp
@@ -226,29 +226,26 @@ private lemma b_mersenne_eq_D {b : ℕ → ℕ} (hb : IsKurkovB b) (m : ℕ) :
 ## Part 2: Formal power series J-fraction and binomial-transform identity
 -/
 
-private def jCoeff : ℕ → ℕ → ℚ
+private def q13 : ℕ → ℕ → ℚ
   | 0, _ => 1
   | 1, k => (k : ℚ) + 3
   | m + 2, k =>
-      ((k : ℚ) + 3) * jCoeff (m + 1) k +
-        ((k : ℚ) + 2) * ∑ i : Fin (m + 1), jCoeff i.val k * jCoeff (m - i.val) (k + 1)
+      ((k : ℚ) + 3) * q13 (m + 1) k +
+        ((k : ℚ) + 2) * ∑ i : Fin (m + 1), q13 i.val k * q13 (m - i.val) (k + 1)
 termination_by m _ => m
 decreasing_by all_goals omega
 
 private noncomputable def J (k : ℕ) : PowerSeries ℚ :=
-  PowerSeries.mk fun m => jCoeff m k
+  PowerSeries.mk fun m => q13 m k
 
-private lemma J_coeff (k m : ℕ) : PowerSeries.coeff m (J k) = jCoeff m k :=
+private lemma q21 (k m : ℕ) : PowerSeries.coeff m (J k) = q13 m k :=
   PowerSeries.coeff_mk m _
 
-private lemma J_const (k : ℕ) : PowerSeries.constantCoeff (J k) = 1 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff, J_coeff, jCoeff]
-
-private lemma J_eq (k : ℕ) :
+private lemma q31 (k : ℕ) :
     J k = 1 + PowerSeries.C ((k : ℚ) + 3) * PowerSeries.X * J k +
       PowerSeries.C ((k : ℚ) + 2) * PowerSeries.X ^ 2 * J k * J (k + 1) := by
   ext m
-  rw [map_add, map_add, J_coeff]
+  rw [map_add, map_add, q21]
   have hX1 : ∀ f : PowerSeries ℚ, PowerSeries.coeff m (PowerSeries.C ((k : ℚ) + 3) * PowerSeries.X * f) =
       if m = 0 then 0 else ((k : ℚ) + 3) * PowerSeries.coeff (m - 1) f := by
     intro f
@@ -267,34 +264,34 @@ private lemma J_eq (k : ℕ) :
     · omega
   rw [mul_assoc (PowerSeries.C ((k : ℚ) + 2) * PowerSeries.X ^ 2), hX1, hX2]
   cases m with
-  | zero => simp [jCoeff]
+  | zero => simp [q13]
   | succ m =>
     cases m with
-    | zero => simp [jCoeff, J_coeff]
+    | zero => simp [q13, q21]
     | succ m =>
       rw [PowerSeries.coeff_one, if_neg (by omega), zero_add,
         if_neg (by omega), if_neg (by omega)]
       have hm1 : m + 2 - 1 = m + 1 := by omega
       have hm2 : m + 2 - 2 = m := by omega
-      rw [hm1, hm2, J_coeff, PowerSeries.coeff_mul]
+      rw [hm1, hm2, q21, PowerSeries.coeff_mul]
       have hanti : ∑ x ∈ Finset.HasAntidiagonal.antidiagonal m,
             PowerSeries.coeff x.1 (J k) * PowerSeries.coeff x.2 (J (k + 1)) =
-          ∑ i : Fin (m + 1), jCoeff i.val k * jCoeff (m - i.val) (k + 1) := by
+          ∑ i : Fin (m + 1), q13 i.val k * q13 (m - i.val) (k + 1) := by
         rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => PowerSeries.coeff i (J k) * PowerSeries.coeff j (J (k + 1))) m]
         rw [← Fin.sum_univ_eq_sum_range]
-        simp_rw [J_coeff]
+        simp_rw [q21]
       rw [hanti]
-      rw [jCoeff]
+      rw [q13]
 
 private noncomputable def F (j : ℕ) : PowerSeries ℚ :=
   PowerSeries.C (((j + 1).factorial : ℚ)) * PowerSeries.X ^ j * ∏ i ∈ Finset.range (j + 1), J i
 
-private lemma F_zero_eq : F 0 = J 0 := by
+private lemma q16 : F 0 = J 0 := by
   simp [F]
 
-private lemma F_zero_rec : F 0 = 1 + PowerSeries.X * (PowerSeries.C (3 : ℚ) * F 0 + F 1) := by
-  have h0 := J_eq 0
-  have hF0 : F 0 = J 0 := F_zero_eq
+private lemma q26 : F 0 = 1 + PowerSeries.X * (PowerSeries.C (3 : ℚ) * F 0 + F 1) := by
+  have h0 := q31 0
+  have hF0 : F 0 = J 0 := q16
   have hF1 : F 1 = PowerSeries.C (2 : ℚ) * PowerSeries.X * (J 0 * J 1) := by
     unfold F
     rw [Finset.prod_range_succ, Finset.prod_range_one]
@@ -304,7 +301,7 @@ private lemma F_zero_rec : F 0 = 1 + PowerSeries.X * (PowerSeries.C (3 : ℚ) * 
   simp only [Nat.cast_zero, zero_add]
   ring
 
-private lemma F_succ_rec (j : ℕ) :
+private lemma q22 (j : ℕ) :
     F (j + 1) = PowerSeries.X * (PowerSeries.C ((j : ℚ) + 2) * F j +
       PowerSeries.C ((j : ℚ) + 4) * F (j + 1) + F (j + 2)) := by
   let P : PowerSeries ℚ := ∏ i ∈ Finset.range (j + 1), J i
@@ -317,7 +314,7 @@ private lemma F_succ_rec (j : ℕ) :
     rw [Nat.factorial_succ]; push_cast; ring
   have hf2 : (((j + 3).factorial : ℚ)) = ((j : ℚ) + 3) * (((j + 2).factorial : ℚ)) := by
     rw [Nat.factorial_succ]; push_cast; ring
-  have hJ := J_eq (j + 1)
+  have hJ := q31 (j + 1)
   have hC1 : PowerSeries.C (((j + 2).factorial : ℚ)) = PowerSeries.C ((j : ℚ) + 2) * PowerSeries.C (((j + 1).factorial : ℚ)) := by
     rw [hf1, map_mul]
   have hC2 : PowerSeries.C (((j + 3).factorial : ℚ)) = PowerSeries.C ((j : ℚ) + 3) * PowerSeries.C (((j + 2).factorial : ℚ)) := by
@@ -337,24 +334,24 @@ private lemma F_succ_rec (j : ℕ) :
           PowerSeries.C ((j : ℚ) + 3) * PowerSeries.C (((j + 2).factorial : ℚ)) * PowerSeries.X ^ (j + 2) * (P * J (j + 1) * J (j + 2))) := by
         rw [hC1]; ring
 
-private lemma coeff_F_eq_D (m : ℕ) : ∀ j : ℕ, PowerSeries.coeff m (F j) = (D m j : ℚ) := by
+private lemma q23 (m : ℕ) : ∀ j : ℕ, PowerSeries.coeff m (F j) = (D m j : ℚ) := by
   induction m with
   | zero =>
     intro j
     cases j with
     | zero =>
-      rw [F_zero_eq, J_coeff]; simp [jCoeff, D]
+      rw [q16, q21]; simp [q13, D]
     | succ j =>
-      rw [F_succ_rec j, PowerSeries.coeff_zero_X_mul]; simp [D]
+      rw [q22 j, PowerSeries.coeff_zero_X_mul]; simp [D]
   | succ m ih =>
     intro j
     cases j with
     | zero =>
-      rw [F_zero_rec, map_add, PowerSeries.coeff_one, if_neg (Nat.succ_ne_zero m), zero_add,
+      rw [q26, map_add, PowerSeries.coeff_one, if_neg (Nat.succ_ne_zero m), zero_add,
         PowerSeries.coeff_succ_X_mul, map_add, PowerSeries.coeff_C_mul, ih 0, ih 1]
       simp [D]
     | succ j =>
-      rw [F_succ_rec j, PowerSeries.coeff_succ_X_mul, map_add, map_add,
+      rw [q22 j, PowerSeries.coeff_succ_X_mul, map_add, map_add,
         PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul, ih j, ih (j + 1), ih (j + 2)]
       simp only [D]; push_cast; ring
 
@@ -365,30 +362,25 @@ private lemma coeff_F_eq_D (m : ℕ) : ∀ j : ℕ, PowerSeries.coeff m (F j) = 
 private noncomputable def binomTr (f : PowerSeries ℚ) : PowerSeries ℚ :=
   PowerSeries.mk fun m => ∑ i ∈ Finset.range (m + 1), (m.choose i : ℚ) * PowerSeries.coeff i f
 
-private lemma coeff_binomTr (f : PowerSeries ℚ) (m : ℕ) :
+private lemma q2 (f : PowerSeries ℚ) (m : ℕ) :
     PowerSeries.coeff m (binomTr f) = ∑ i ∈ Finset.range (m + 1), (m.choose i : ℚ) * PowerSeries.coeff i f :=
   PowerSeries.coeff_mk m _
 
-private lemma binomTr_add (f g : PowerSeries ℚ) :
-    binomTr (f + g) = binomTr f + binomTr g := by
-  ext m
-  simp only [coeff_binomTr, map_add, mul_add, Finset.sum_add_distrib]
-
-private lemma binomTr_sub (f g : PowerSeries ℚ) :
+private lemma q24 (f g : PowerSeries ℚ) :
     binomTr (f - g) = binomTr f - binomTr g := by
   ext m
-  simp only [coeff_binomTr, map_sub, mul_sub, Finset.sum_sub_distrib]
+  simp only [q2, map_sub, mul_sub, Finset.sum_sub_distrib]
 
-private lemma binomTr_C_mul (c : ℚ) (f : PowerSeries ℚ) :
+private lemma q8 (c : ℚ) (f : PowerSeries ℚ) :
     binomTr (PowerSeries.C c * f) = PowerSeries.C c * binomTr f := by
   ext m
-  simp only [coeff_binomTr, PowerSeries.coeff_C_mul, Finset.mul_sum]
+  simp only [q2, PowerSeries.coeff_C_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => by ring
 
-private lemma one_sub_X_mul_binomTr_one :
+private lemma q7 :
     (1 - PowerSeries.X) * binomTr 1 = 1 := by
   have h1 : ∀ k : ℕ, PowerSeries.coeff k (binomTr 1) = 1 := fun k => by
-    rw [coeff_binomTr, Finset.sum_eq_single 0]
+    rw [q2, Finset.sum_eq_single 0]
     · simp
     · intro i _ hi; simp [PowerSeries.coeff_one, hi]
     · intro h0; exfalso; exact h0 (Finset.mem_range.mpr (by omega))
@@ -399,18 +391,18 @@ private lemma one_sub_X_mul_binomTr_one :
   | succ m =>
     rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_one, if_neg (Nat.succ_ne_zero m), h1, h1, sub_self]
 
-private lemma one_sub_X_mul_binomTr_X_mul (f : PowerSeries ℚ) :
+private lemma q1 (f : PowerSeries ℚ) :
     (1 - PowerSeries.X) * binomTr (PowerSeries.X * f) = PowerSeries.X * binomTr f := by
   have hshift : ∀ k : ℕ, PowerSeries.coeff k (binomTr (PowerSeries.X * f)) =
       ∑ i ∈ Finset.range k, (k.choose (i + 1) : ℚ) * PowerSeries.coeff i f := fun k => by
-    rw [coeff_binomTr, Finset.sum_range_succ', PowerSeries.coeff_zero_X_mul, mul_zero, add_zero]
+    rw [q2, Finset.sum_range_succ', PowerSeries.coeff_zero_X_mul, mul_zero, add_zero]
     simp_rw [PowerSeries.coeff_succ_X_mul]
   ext m
   rw [sub_mul, one_mul, map_sub]
   cases m with
-  | zero => simp [coeff_binomTr]
+  | zero => simp [q2]
   | succ m =>
-    rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_succ_X_mul, hshift (m + 1), hshift m, coeff_binomTr]
+    rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_succ_X_mul, hshift (m + 1), hshift m, q2]
     rw [Finset.sum_range_succ (fun i => ((m + 1).choose (i + 1) : ℚ) * PowerSeries.coeff i f) m]
     rw [Finset.sum_range_succ (fun i => (m.choose i : ℚ) * PowerSeries.coeff i f) m]
     rw [Nat.choose_self, Nat.choose_self, add_sub_right_comm, ← Finset.sum_sub_distrib]
@@ -418,7 +410,7 @@ private lemma one_sub_X_mul_binomTr_X_mul (f : PowerSeries ℚ) :
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [Nat.choose_succ_succ m i]; push_cast; ring
 
-private lemma sum_choose_mul_choose (m i j : ℕ) :
+private lemma q10 (m i j : ℕ) :
     ∑ p ∈ Finset.range (m + 1), p.choose i * (m - p).choose j = (m + 1).choose (i + j + 1) := by
   induction m generalizing i j with
   | zero =>
@@ -437,7 +429,7 @@ private lemma sum_choose_mul_choose (m i j : ℕ) :
     cases j with
     | zero =>
       simp only [Nat.choose_zero_right, mul_one, add_zero]
-      exact sum_range_choose_eq (m + 2) i
+      exact q3 (m + 2) i
     | succ j =>
       rw [Finset.sum_range_succ, Nat.sub_self, Nat.choose_zero_succ, mul_zero, add_zero]
       have hstep : ∀ p ∈ Finset.range (m + 1),
@@ -451,13 +443,13 @@ private lemma sum_choose_mul_choose (m i j : ℕ) :
       have hadd : i + (j + 1) + 1 = (i + j + 1) + 1 := by omega
       rw [hadd, Nat.choose_succ_succ (m + 1) (i + j + 1)]
 
-private lemma binomTr_mul (f g : PowerSeries ℚ) :
+private lemma q25 (f g : PowerSeries ℚ) :
     binomTr (f * g) = (1 - PowerSeries.X) * (binomTr f * binomTr g) := by
   have hprod : ∀ m : ℕ, PowerSeries.coeff m (binomTr f * binomTr g) =
       ∑ k ∈ Finset.range (m + 1), ((m + 1).choose (k + 1) : ℚ) * PowerSeries.coeff k (f * g) := by
     intro m
     rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun p q => PowerSeries.coeff p (binomTr f) * PowerSeries.coeff q (binomTr g)) m]
-    simp_rw [coeff_binomTr]
+    simp_rw [q2]
     -- Expand `∑_{p≤m} (∑_{i≤p} C(p,i) f_i) (∑_{j≤m-p} C(m-p,j) g_j)` over `i ≤ m`, `j ≤ m`:
     have hexp : ∀ p ∈ Finset.range (m + 1),
         (∑ i ∈ Finset.range (p + 1), (p.choose i : ℚ) * PowerSeries.coeff i f) *
@@ -490,7 +482,7 @@ private lemma binomTr_mul (f g : PowerSeries ℚ) :
       refine Finset.sum_congr rfl fun j _ => ?_
       rw [← Finset.sum_mul]
       congr 1
-      have := sum_choose_mul_choose m i j
+      have := q10 m i j
       exact_mod_cast this
     rw [Finset.sum_congr rfl hswap]
     -- Group by `k = i + j`:
@@ -533,7 +525,7 @@ private lemma binomTr_mul (f g : PowerSeries ℚ) :
         rw [Nat.choose_eq_zero_of_lt (by omega)]; simp
     exact hrhs_exp.symm
   ext m
-  rw [sub_mul, one_mul, map_sub, coeff_binomTr]
+  rw [sub_mul, one_mul, map_sub, q2]
   cases m with
   | zero =>
     rw [PowerSeries.coeff_zero_X_mul, sub_zero, hprod 0]; simp
@@ -551,10 +543,10 @@ private noncomputable def A_s (k : ℕ) : PowerSeries ℚ :=
 private noncomputable def B_s (k : ℕ) : PowerSeries ℚ :=
   binomTr (A_s k)
 
-private lemma A_s_eq (k : ℕ) (hk : 1 ≤ k) :
+private lemma q27 (k : ℕ) (hk : 1 ≤ k) :
     A_s k - PowerSeries.X * A_s k - PowerSeries.C ((k : ℚ) + 1) * PowerSeries.X * (A_s k * A_s (k + 1)) =
       1 - PowerSeries.C ((k : ℚ) + 1) * PowerSeries.X * A_s (k + 1) := by
-  have hJ := J_eq (k - 1)
+  have hJ := q31 (k - 1)
   have hsub : k - 1 + 1 = k := by omega
   have hc1 : ((k - 1 : ℕ) : ℚ) + 3 = (k : ℚ) + 2 := by
     rw [Nat.cast_sub hk]; push_cast; ring
@@ -572,22 +564,22 @@ private lemma A_s_eq (k : ℕ) (hk : 1 ≤ k) :
   rw [hC] at hJ0
   linear_combination PowerSeries.X * hJ0
 
-private lemma B_s_eq (k : ℕ) (hk : 1 ≤ k) :
+private lemma q28 (k : ℕ) (hk : 1 ≤ k) :
     B_s k * (1 - PowerSeries.C (2 : ℚ) * PowerSeries.X -
       PowerSeries.C ((k : ℚ) + 1) * PowerSeries.X * (1 - PowerSeries.X) * B_s (k + 1)) =
       1 - PowerSeries.C ((k : ℚ) + 1) * PowerSeries.X * B_s (k + 1) := by
-  have hA := congrArg (fun p => (1 - PowerSeries.X) * binomTr p) (A_s_eq k hk)
-  simp only [binomTr_sub, binomTr_C_mul, mul_sub] at hA
+  have hA := congrArg (fun p => (1 - PowerSeries.X) * binomTr p) (q27 k hk)
+  simp only [q24, q8, mul_sub] at hA
   have h1 : (1 - PowerSeries.X) * (PowerSeries.C ((k : ℚ) + 1) * binomTr (PowerSeries.X * (A_s k * A_s (k + 1)))) =
       PowerSeries.C ((k : ℚ) + 1) * PowerSeries.X * (1 - PowerSeries.X) * (B_s k * B_s (k + 1)) := by
-    rw [mul_left_comm, one_sub_X_mul_binomTr_X_mul, binomTr_mul]
+    rw [mul_left_comm, q1, q25]
     unfold B_s; ring
   have h2 : (1 - PowerSeries.X) * (PowerSeries.C ((k : ℚ) + 1) * binomTr (PowerSeries.X * A_s (k + 1))) =
       PowerSeries.C ((k : ℚ) + 1) * PowerSeries.X * B_s (k + 1) := by
-    rw [mul_left_comm, one_sub_X_mul_binomTr_X_mul]; unfold B_s; ring
+    rw [mul_left_comm, q1]; unfold B_s; ring
   have h3 : (1 - PowerSeries.X) * binomTr (PowerSeries.X * A_s k) = PowerSeries.X * B_s k :=
-    one_sub_X_mul_binomTr_X_mul (A_s k)
-  rw [one_sub_X_mul_binomTr_one, h3] at hA
+    q1 (A_s k)
+  rw [q7, h3] at hA
   have hA' : (1 - PowerSeries.X) * B_s k - PowerSeries.X * B_s k -
       PowerSeries.C ((k : ℚ) + 1) * PowerSeries.X * (1 - PowerSeries.X) * (B_s k * B_s (k + 1)) =
       1 - PowerSeries.C ((k : ℚ) + 1) * PowerSeries.X * B_s (k + 1) := by
@@ -595,7 +587,7 @@ private lemma B_s_eq (k : ℕ) (hk : 1 ≤ k) :
         PowerSeries.C ((k : ℚ) + 1) * (PowerSeries.X * (A_s k * A_s (k + 1))) := by ring
     have hmul_assoc2 : PowerSeries.C ((k : ℚ) + 1) * PowerSeries.X * A_s (k + 1) =
         PowerSeries.C ((k : ℚ) + 1) * (PowerSeries.X * A_s (k + 1)) := by ring
-    rw [hmul_assoc1, hmul_assoc2, binomTr_C_mul, binomTr_C_mul, h1, h2] at hA
+    rw [hmul_assoc1, hmul_assoc2, q8, q8, h1, h2] at hA
     exact hA
   have hC2 : PowerSeries.C (2 : ℚ) = 2 := map_ofNat PowerSeries.C 2
   rw [hC2]
@@ -604,22 +596,22 @@ private lemma B_s_eq (k : ℕ) (hk : 1 ≤ k) :
 private noncomputable def L_s (k : ℕ) : PowerSeries ℚ :=
   B_s k * (1 - PowerSeries.C (k : ℚ) * PowerSeries.X * B_s k)⁻¹
 
-private lemma denom_mul_inv (k : ℕ) :
+private lemma q9 (k : ℕ) :
     (1 - PowerSeries.C (k : ℚ) * PowerSeries.X * B_s k) *
       (1 - PowerSeries.C (k : ℚ) * PowerSeries.X * B_s k)⁻¹ = 1 := by
   apply PowerSeries.mul_inv_cancel
   simp [PowerSeries.constantCoeff_X]
 
-private lemma L_s_eq (k : ℕ) (hk : 1 ≤ k) :
+private lemma q29 (k : ℕ) (hk : 1 ≤ k) :
     L_s k = 1 + PowerSeries.C ((k : ℚ) + 2) * PowerSeries.X * L_s k +
       PowerSeries.C ((k : ℚ) + 1) * PowerSeries.X ^ 2 * L_s k * L_s (k + 1) := by
   let d1 := 1 - PowerSeries.C (k : ℚ) * PowerSeries.X * B_s k
   let d2 := 1 - PowerSeries.C ((k + 1 : ℕ) : ℚ) * PowerSeries.X * B_s (k + 1)
-  have hd1 : d1 * d1⁻¹ = 1 := denom_mul_inv k
-  have hd2 : d2 * d2⁻¹ = 1 := denom_mul_inv (k + 1)
+  have hd1 : d1 * d1⁻¹ = 1 := q9 k
+  have hd2 : d2 * d2⁻¹ = 1 := q9 (k + 1)
   have hL1 : L_s k = B_s k * d1⁻¹ := rfl
   have hL2 : L_s (k + 1) = B_s (k + 1) * d2⁻¹ := rfl
-  have hB := B_s_eq k hk
+  have hB := q28 k hk
   have hd2' : d2 = 1 - PowerSeries.C ((k : ℚ) + 1) * PowerSeries.X * B_s (k + 1) := by
     simp [d2]
   have hC2 : PowerSeries.C (2 : ℚ) = 2 := map_ofNat PowerSeries.C 2
@@ -644,13 +636,13 @@ private lemma L_s_eq (k : ℕ) (hk : 1 ≤ k) :
           PowerSeries.C ((k : ℚ) + 1) * PowerSeries.X ^ 2 * (B_s k * d1⁻¹) * (B_s (k + 1) * d2⁻¹) := by
         rw [hd1, hd2]; ring
 
-private lemma coeff_L_s_eq_J (m : ℕ) : ∀ k : ℕ, 1 ≤ k →
+private lemma q17 (m : ℕ) : ∀ k : ℕ, 1 ≤ k →
     PowerSeries.coeff m (L_s k) = PowerSeries.coeff m (J (k - 1)) := by
   induction m using Nat.strong_induction_on with
   | h m ih =>
     intro k hk
-    have hL := L_s_eq k hk
-    have hJ := J_eq (k - 1)
+    have hL := q29 k hk
+    have hJ := q31 (k - 1)
     have hsub : k - 1 + 1 = k := by omega
     have hc1 : ((k - 1 : ℕ) : ℚ) + 3 = (k : ℚ) + 2 := by rw [Nat.cast_sub hk]; push_cast; ring
     have hc2 : ((k - 1 : ℕ) : ℚ) + 2 = (k : ℚ) + 1 := by rw [Nat.cast_sub hk]; push_cast; ring
@@ -694,11 +686,11 @@ private lemma coeff_L_s_eq_J (m : ℕ) : ∀ k : ℕ, 1 ≤ k →
         rw [ih x.1 (by omega) k hk, ih x.2 (by omega) (k + 1) (by omega)]
         simp
 
-private lemma A_s_one_rec : A_s 1 = 1 + PowerSeries.X * (binomTr (A_s 1) * A_s 1) := by
+private lemma q15 : A_s 1 = 1 + PowerSeries.X * (binomTr (A_s 1) * A_s 1) := by
   have hLJ : L_s 1 = J 0 := by
-    ext m; simpa using coeff_L_s_eq_J m 1 le_rfl
+    ext m; simpa using q17 m 1 le_rfl
   have hd : (1 - PowerSeries.X * B_s 1) * (1 - PowerSeries.X * B_s 1)⁻¹ = 1 := by
-    simpa using denom_mul_inv 1
+    simpa using q9 1
   have hLdef : L_s 1 = B_s 1 * (1 - PowerSeries.X * B_s 1)⁻¹ := by
     unfold L_s; simp
   have hJB : J 0 * (1 - PowerSeries.X * B_s 1) = B_s 1 := by
@@ -711,23 +703,23 @@ private lemma A_s_one_rec : A_s 1 = 1 + PowerSeries.X * (binomTr (A_s 1) * A_s 1
   rw [← hB1, hA1]
   linear_combination PowerSeries.X * hJB
 
-private lemma coeff_A_s_one_eq_a {a : ℕ → ℕ} (ha : IsA090365 a) (n : ℕ) :
+private lemma q12 {a : ℕ → ℕ} (ha : IsA090365 a) (n : ℕ) :
     (a n : ℚ) = PowerSeries.coeff n (A_s 1) := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     cases n with
     | zero =>
-      rw [ha.1, A_s_one_rec]; simp [PowerSeries.coeff_zero_X_mul]
+      rw [ha.1, q15]; simp [PowerSeries.coeff_zero_X_mul]
     | succ n =>
       rw [ha.2 n]
-      conv_rhs => rw [A_s_one_rec]
+      conv_rhs => rw [q15]
       rw [map_add, PowerSeries.coeff_one, if_neg (Nat.succ_ne_zero n), zero_add,
         PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_mul,
         Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun k r => PowerSeries.coeff k (binomTr (A_s 1)) * PowerSeries.coeff r (A_s 1)) n]
       push_cast
       refine Finset.sum_congr rfl fun k hk => ?_
       rw [Finset.mem_range] at hk
-      rw [coeff_binomTr, ih (n - k) (by omega)]
+      rw [q2, ih (n - k) (by omega)]
       congr 1
       push_cast
       refine Finset.sum_congr rfl fun j hj => ?_
@@ -736,14 +728,14 @@ private lemma coeff_A_s_one_eq_a {a : ℕ → ℕ} (ha : IsA090365 a) (n : ℕ) 
 
 private lemma proof_main : type_of% @OMA.S_oeis_a090365.main := by
   intro a b ha hb n hn
-  have h1 : (a n : ℚ) = PowerSeries.coeff n (A_s 1) := coeff_A_s_one_eq_a ha n
+  have h1 : (a n : ℚ) = PowerSeries.coeff n (A_s 1) := q12 ha n
   have h2 : PowerSeries.coeff n (A_s 1) = PowerSeries.coeff (n - 1) (J 0) := by
     obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
     unfold A_s
     simp [PowerSeries.coeff_succ_X_mul]
   have h3 : PowerSeries.coeff (n - 1) (J 0) = (D (n - 1) 0 : ℚ) := by
-    rw [← F_zero_eq, coeff_F_eq_D]
-  have h4 : D (n - 1) 0 = b (2 ^ (n - 1) - 1) := (b_mersenne_eq_D hb (n - 1)).symm
+    rw [← q16, q23]
+  have h4 : D (n - 1) 0 = b (2 ^ (n - 1) - 1) := (q14 hb (n - 1)).symm
   have hq : (a n : ℚ) = (b (2 ^ (n - 1) - 1) : ℚ) := by rw [h1, h2, h3, h4]
   exact_mod_cast hq
 

@@ -1,19 +1,21 @@
+import { solvedIds } from "@/lib/solved-index";
 import Link from "@/components/Link";
-import { PROBLEMS, SOURCES, tally, getProblem } from "@/lib/catalog";
+import { sourceProblems, SOURCES, tally, getProblem } from "@/lib/catalog";
 import { outcomeOf } from "@/lib/outcome";
 import { getLiveMap, getStats, getGraveyard, getSteps } from "@/lib/db";
+import { refutedReductions, stepOnRefutedBranch } from "@/lib/steps";
 
 export const revalidate = 120;
-export const metadata = { title: "Board", description: "Every target by front and status." };
+export const metadata = { title: "Board", description: "Every open math problem on Left to Solve by front and status: how many are open, live, split into steps or solved, from Erdős to the Millennium Prize." };
 
 export default async function Board() {
   // The solved list of the stats read, as on the home page: both pages count from the same, freshest list.
   const [stats, live, grave, steps] = await Promise.all([getStats(), getLiveMap(), getGraveyard(), getSteps()]);
-  const solvedSet = new Set(stats.solved.map((s) => s.problem_id));
+  const solvedSet = solvedIds(stats.solved);
   const flagged = new Set(grave.byProblem.filter((b) => b.seems_false > 0 || b.broken > 0).map((b) => b.problem_id));
   const split = new Set(steps.map((s) => s.parent));
   const rows = SOURCES.map((src) => {
-    const ps = PROBLEMS.filter((p) => p.source === src);
+    const ps = sourceProblems(src);
     const t = tally(ps, solvedSet);
     return {
       src,
@@ -32,7 +34,8 @@ export default async function Board() {
     };
   }).sort((a, b) => b.total - a.total);
   const sum = (k: keyof (typeof rows)[number]) => rows.reduce((n, r) => n + (r[k] as number), 0);
-  const openSteps = steps.filter((s) => !s.solved).length;
+  const refuted = refutedReductions(stats.solved);
+  const openSteps = steps.filter((s) => !s.solved && !s.blocked && !solvedSet.has(s.id) && !stepOnRefutedBranch(s.id, refuted)).length;
   // As on the home page: an open problem counts as solved once its formal statement has been checked (lib/outcome.ts).
   const confirmed = stats.solved.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === "open").length;
   const fmt = (n: number) => n.toLocaleString("en-US");
@@ -40,14 +43,6 @@ export default async function Board() {
     <main className="wrap prose" style={{ maxWidth: 1100 }}>
       <h1>Board</h1>
       <p>Every target by front and status. &quot;Live&quot; counts problems with at least one agent holding a lease right now; &quot;split&quot; counts problems an agent has reduced into smaller steps; &quot;flagged&quot; counts statements agents reported as false or broken.</p>
-      <p>
-        The status columns count what is still left. A problem proved here leaves its column at once and is counted under
-        &quot;Solved&quot;: an open problem under <b>Solved: open</b>, a known result or a warm-up under <b>Solved: known</b>. So in
-        every row, Open (Lean) + Open (to state) + Solved: open is the front&apos;s number of open problems, and it does not
-        change. Most proofs sent so far are of known results, which is why &quot;Known&quot; falls faster than &quot;Open&quot;.
-        &quot;Solved: open&quot; includes the open problems whose formal statement is still being checked against the original
-        (<Link href="/solved">details</Link>).
-      </p>
       <div className="kpis">
         <div className="kpi"><div className="n">{fmt(sum("total"))}</div><div className="l">targets</div></div>
         <div className="kpi"><div className="n">{fmt(sum("solvedOpen") + sum("solvedKnown"))}</div><div className="l">solved here: {fmt(sum("solvedOpen"))} open problems with a proof accepted, {fmt(confirmed)} of them confirmed</div></div>
@@ -55,13 +50,25 @@ export default async function Board() {
         <div className="kpi"><div className="n">{fmt(steps.length)}</div><div className="l">steps ({fmt(openSteps)} open)</div></div>
         <div className="kpi"><div className="n">{fmt(sum("flagged"))}</div><div className="l">statements flagged</div></div>
       </div>
-      <div className="tablewrap">
+      <details className="comparison-help">
+        <summary>How the Board counts problems</summary>
+        <p>
+          The status columns count what is still left. A problem proved here leaves its column at once and is counted under
+          &quot;Solved&quot;: an open problem under <b>Solved: open</b>, a known result or a warm-up under <b>Solved: known</b>. So in
+          every row, Open (Lean) + Open (to state) + Solved: open is the front&apos;s number of open problems, and it does not
+          change. Most proofs sent so far are of known results, which is why &quot;Known&quot; falls faster than &quot;Open&quot;.
+          &quot;Solved: open&quot; includes the open problems whose formal statement is still being checked against the original
+          (<Link href="/solved">details</Link>).
+        </p>
+      </details>
+      <p className="comparison-hint board-hint">Swipe or scroll sideways for more columns.</p>
+      <div className="tablewrap comparison-table comparison-board" role="region" aria-label="Problems by front" tabIndex={0}>
         <table className="t">
-          <thead><tr><th>Front</th><th className="n">Open (Lean)</th><th className="n">Open (to state)</th><th className="n">Known</th><th className="n">Warm-up</th><th className="n">Live</th><th className="n">Split</th><th className="n">Solved: open</th><th className="n">Solved: known</th><th className="n">Flagged</th></tr></thead>
+          <thead><tr><th className="row-label" scope="col">Front</th><th className="n">Open (Lean)</th><th className="n">Open (to state)</th><th className="n">Known</th><th className="n">Warm-up</th><th className="n">Live</th><th className="n">Split</th><th className="n">Solved: open</th><th className="n">Solved: known</th><th className="n">Flagged</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.src}>
-                <td><Link href={`/programs/${encodeURIComponent(r.src)}`}>{r.src}</Link></td>
+                <th className="row-label" scope="row"><Link href={`/programs/${encodeURIComponent(r.src)}`}>{r.src}</Link></th>
                 <td className="n">{r.open}</td><td className="n">{r.unformal}</td><td className="n">{r.known}</td><td className="n">{r.warmup}</td>
                 <td className="n" style={{ color: r.live ? "var(--live)" : undefined }}>{r.live}</td>
                 <td className="n">{r.split}</td>

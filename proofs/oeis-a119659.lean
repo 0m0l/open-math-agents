@@ -1194,150 +1194,59 @@ private theorem prime_count_smallPrimes (n : ℕ) (hn : 148 ≤ n) (hb : n < 149
 
 private theorem smallPrimes_length : smallPrimes.length = 34 := by decide
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem count_732 : Nat.primeCounting 732 = 129 := by
-  have h := prime_count_smallPrimes 732 (by decide) (by decide)
-  have hp : phi 732 smallPrimes = 96 := by decide
-  rw [smallPrimes_length, hp] at h
+theorem prime_count_lt_gen (N V : ℕ) (h : Nat.primeCounting (N - 1) = V) :
+    Nat.primeCounting' N = V := by
+  simpa [Nat.primeCounting'] using h
+
+private theorem count_gen (n k : ℕ) (hn : 148 ≤ n) (hb : n < 149^2)
+    (hk : phi n smallPrimes = k) : Nat.primeCounting n = k + 33 := by
+  have h := prime_count_smallPrimes n hn hb
+  rw [smallPrimes_length, hk] at h
   omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem count_960 : Nat.primeCounting 960 = 162 := by
-  have h := prime_count_smallPrimes 960 (by decide) (by decide)
-  have hp : phi 960 smallPrimes = 129 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
 
 set_option maxRecDepth 1000000 in
+section
 set_option maxHeartbeats 0 in
-private theorem count_1060 : Nat.primeCounting 1060 = 177 := by
-  have h := prime_count_smallPrimes 1060 (by decide) (by decide)
-  have hp : phi 1060 smallPrimes = 144 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
+section
+private theorem count_732 : Nat.primeCounting 732 = 129 := count_gen 732 96 (by decide) (by decide) (by decide)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem count_1407 : Nat.primeCounting 1407 = 222 := by
-  have h := prime_count_smallPrimes 1407 (by decide) (by decide)
-  have hp : phi 1407 smallPrimes = 189 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
+private theorem count_960 : Nat.primeCounting 960 = 162 := count_gen 960 129 (by decide) (by decide) (by decide)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem count_1566 : Nat.primeCounting 1566 = 246 := by
-  have h := prime_count_smallPrimes 1566 (by decide) (by decide)
-  have hp : phi 1566 smallPrimes = 213 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
+private theorem count_1060 : Nat.primeCounting 1060 = 177 := count_gen 1060 144 (by decide) (by decide) (by decide)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem count_2037 : Nat.primeCounting 2037 = 308 := by
-  have h := prime_count_smallPrimes 2037 (by decide) (by decide)
-  have hp : phi 2037 smallPrimes = 275 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
+private theorem count_1407 : Nat.primeCounting 1407 = 222 := count_gen 1407 189 (by decide) (by decide) (by decide)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem count_2332 : Nat.primeCounting 2332 = 344 := by
-  have h := prime_count_smallPrimes 2332 (by decide) (by decide)
-  have hp : phi 2332 smallPrimes = 311 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
+private theorem count_1566 : Nat.primeCounting 1566 = 246 := count_gen 1566 213 (by decide) (by decide) (by decide)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem count_3008 : Nat.primeCounting 3008 = 431 := by
-  have h := prime_count_smallPrimes 3008 (by decide) (by decide)
-  have hp : phi 3008 smallPrimes = 398 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
+private theorem count_2037 : Nat.primeCounting 2037 = 308 := count_gen 2037 275 (by decide) (by decide) (by decide)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem count_3466 : Nat.primeCounting 3466 = 485 := by
-  have h := prime_count_smallPrimes 3466 (by decide) (by decide)
-  have hp : phi 3466 smallPrimes = 452 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
+private theorem count_2332 : Nat.primeCounting 2332 = 344 := count_gen 2332 311 (by decide) (by decide) (by decide)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem count_4479 : Nat.primeCounting 4479 = 607 := by
-  have h := prime_count_smallPrimes 4479 (by decide) (by decide)
-  have hp : phi 4479 smallPrimes = 574 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
+private theorem count_3008 : Nat.primeCounting 3008 = 431 := count_gen 3008 398 (by decide) (by decide) (by decide)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem count_5146 : Nat.primeCounting 5146 = 685 := by
-  have h := prime_count_smallPrimes 5146 (by decide) (by decide)
-  have hp : phi 5146 smallPrimes = 652 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
+private theorem count_3466 : Nat.primeCounting 3466 = 485 := count_gen 3466 452 (by decide) (by decide) (by decide)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem count_6656 : Nat.primeCounting 6656 = 857 := by
-  have h := prime_count_smallPrimes 6656 (by decide) (by decide)
-  have hp : phi 6656 smallPrimes = 824 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
+private theorem count_4479 : Nat.primeCounting 4479 = 607 := count_gen 4479 574 (by decide) (by decide) (by decide)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem count_7686 : Nat.primeCounting 7686 = 974 := by
-  have h := prime_count_smallPrimes 7686 (by decide) (by decide)
-  have hp : phi 7686 smallPrimes = 941 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
+private theorem count_5146 : Nat.primeCounting 5146 = 685 := count_gen 5146 652 (by decide) (by decide) (by decide)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem count_9882 : Nat.primeCounting 9882 = 1218 := by
-  have h := prime_count_smallPrimes 9882 (by decide) (by decide)
-  have hp : phi 9882 smallPrimes = 1185 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
+private theorem count_6656 : Nat.primeCounting 6656 = 857 := count_gen 6656 824 (by decide) (by decide) (by decide)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem count_11482 : Nat.primeCounting 11482 = 1383 := by
-  have h := prime_count_smallPrimes 11482 (by decide) (by decide)
-  have hp : phi 11482 smallPrimes = 1350 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
+private theorem count_7686 : Nat.primeCounting 7686 = 974 := count_gen 7686 941 (by decide) (by decide) (by decide)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem count_14759 : Nat.primeCounting 14759 = 1729 := by
-  have h := prime_count_smallPrimes 14759 (by decide) (by decide)
-  have hp : phi 14759 smallPrimes = 1696 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
+private theorem count_9882 : Nat.primeCounting 9882 = 1218 := count_gen 9882 1185 (by decide) (by decide) (by decide)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem count_17158 : Nat.primeCounting 17158 = 1975 := by
-  have h := prime_count_smallPrimes 17158 (by decide) (by decide)
-  have hp : phi 17158 smallPrimes = 1942 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
+private theorem count_11482 : Nat.primeCounting 11482 = 1383 := count_gen 11482 1350 (by decide) (by decide) (by decide)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem count_22047 : Nat.primeCounting 22047 = 2470 := by
-  have h := prime_count_smallPrimes 22047 (by decide) (by decide)
-  have hp : phi 22047 smallPrimes = 2437 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
+private theorem count_14759 : Nat.primeCounting 14759 = 1729 := count_gen 14759 1696 (by decide) (by decide) (by decide)
 
+private theorem count_17158 : Nat.primeCounting 17158 = 1975 := count_gen 17158 1942 (by decide) (by decide) (by decide)
+
+private theorem count_22047 : Nat.primeCounting 22047 = 2470 := count_gen 22047 2437 (by decide) (by decide) (by decide)
+
+end
+end
 private theorem ratio_of_band {a b z cb cz y : ℕ}
     (hay : a ≤ y) (hyb : y ≤ b) (hz : z ≤ 48*a/25)
     (hcb : Nat.primeCounting b = cb) (hcz : Nat.primeCounting z = cz)
@@ -1378,158 +1287,28 @@ theorem prime_count_ratio_finite (y : ℕ) (hy : 500 ≤ y) (hy' : y ≤ 16384) 
     (by omega) (by omega) (by omega) count_17158 count_22047 (by omega)
 
 set_option maxRecDepth 1000000 in
+section
 set_option maxHeartbeats 0 in
-theorem prime_count_lt_157 : Nat.primeCounting' 157 = 36 := by
-  change Nat.primeCounting 156 = 36
-  have h := prime_count_smallPrimes 156 (by decide) (by decide)
-  have hp : phi 156 smallPrimes = 3 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem prime_count_lt_179 : Nat.primeCounting' 179 = 40 := by
-  change Nat.primeCounting 178 = 40
-  have h := prime_count_smallPrimes 178 (by decide) (by decide)
-  have hp : phi 178 smallPrimes = 7 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem prime_count_lt_191 : Nat.primeCounting' 191 = 42 := by
-  change Nat.primeCounting 190 = 42
-  have h := prime_count_smallPrimes 190 (by decide) (by decide)
-  have hp : phi 190 smallPrimes = 9 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem prime_count_lt_211 : Nat.primeCounting' 211 = 46 := by
-  change Nat.primeCounting 210 = 46
-  have h := prime_count_smallPrimes 210 (by decide) (by decide)
-  have hp : phi 210 smallPrimes = 13 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem prime_count_lt_241 : Nat.primeCounting' 241 = 52 := by
-  change Nat.primeCounting 240 = 52
-  have h := prime_count_smallPrimes 240 (by decide) (by decide)
-  have hp : phi 240 smallPrimes = 19 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem prime_count_lt_277 : Nat.primeCounting' 277 = 58 := by
-  change Nat.primeCounting 276 = 58
-  have h := prime_count_smallPrimes 276 (by decide) (by decide)
-  have hp : phi 276 smallPrimes = 25 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem prime_count_lt_283 : Nat.primeCounting' 283 = 60 := by
-  change Nat.primeCounting 282 = 60
-  have h := prime_count_smallPrimes 282 (by decide) (by decide)
-  have hp : phi 282 smallPrimes = 27 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem prime_count_lt_331 : Nat.primeCounting' 331 = 66 := by
-  change Nat.primeCounting 330 = 66
-  have h := prime_count_smallPrimes 330 (by decide) (by decide)
-  have hp : phi 330 smallPrimes = 33 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem prime_count_lt_353 : Nat.primeCounting' 353 = 70 := by
-  change Nat.primeCounting 352 = 70
-  have h := prime_count_smallPrimes 352 (by decide) (by decide)
-  have hp : phi 352 smallPrimes = 37 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem prime_count_lt_367 : Nat.primeCounting' 367 = 72 := by
-  change Nat.primeCounting 366 = 72
-  have h := prime_count_smallPrimes 366 (by decide) (by decide)
-  have hp : phi 366 smallPrimes = 39 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem prime_count_lt_401 : Nat.primeCounting' 401 = 78 := by
-  change Nat.primeCounting 400 = 78
-  have h := prime_count_smallPrimes 400 (by decide) (by decide)
-  have hp : phi 400 smallPrimes = 45 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem prime_count_lt_431 : Nat.primeCounting' 431 = 82 := by
-  change Nat.primeCounting 430 = 82
-  have h := prime_count_smallPrimes 430 (by decide) (by decide)
-  have hp : phi 430 smallPrimes = 49 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem prime_count_lt_461 : Nat.primeCounting' 461 = 88 := by
-  change Nat.primeCounting 460 = 88
-  have h := prime_count_smallPrimes 460 (by decide) (by decide)
-  have hp : phi 460 smallPrimes = 55 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem prime_count_lt_509 : Nat.primeCounting' 509 = 96 := by
-  change Nat.primeCounting 508 = 96
-  have h := prime_count_smallPrimes 508 (by decide) (by decide)
-  have hp : phi 508 smallPrimes = 63 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem prime_count_lt_541 : Nat.primeCounting' 541 = 99 := by
-  change Nat.primeCounting 540 = 99
-  have h := prime_count_smallPrimes 540 (by decide) (by decide)
-  have hp : phi 540 smallPrimes = 66 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem prime_count_lt_547 : Nat.primeCounting' 547 = 100 := by
-  change Nat.primeCounting 546 = 100
-  have h := prime_count_smallPrimes 546 (by decide) (by decide)
-  have hp : phi 546 smallPrimes = 67 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem prime_count_lt_563 : Nat.primeCounting' 563 = 102 := by
-  change Nat.primeCounting 562 = 102
-  have h := prime_count_smallPrimes 562 (by decide) (by decide)
-  have hp : phi 562 smallPrimes = 69 := by decide
-  rw [smallPrimes_length, hp] at h
-  omega
-
+section
+theorem prime_count_lt_157 : Nat.primeCounting' 157 = 36 := prime_count_lt_gen 157 36 (count_gen 156 3 (by decide) (by decide) (by decide))
+theorem prime_count_lt_179 : Nat.primeCounting' 179 = 40 := prime_count_lt_gen 179 40 (count_gen 178 7 (by decide) (by decide) (by decide))
+theorem prime_count_lt_191 : Nat.primeCounting' 191 = 42 := prime_count_lt_gen 191 42 (count_gen 190 9 (by decide) (by decide) (by decide))
+theorem prime_count_lt_211 : Nat.primeCounting' 211 = 46 := prime_count_lt_gen 211 46 (count_gen 210 13 (by decide) (by decide) (by decide))
+theorem prime_count_lt_241 : Nat.primeCounting' 241 = 52 := prime_count_lt_gen 241 52 (count_gen 240 19 (by decide) (by decide) (by decide))
+theorem prime_count_lt_277 : Nat.primeCounting' 277 = 58 := prime_count_lt_gen 277 58 (count_gen 276 25 (by decide) (by decide) (by decide))
+theorem prime_count_lt_283 : Nat.primeCounting' 283 = 60 := prime_count_lt_gen 283 60 (count_gen 282 27 (by decide) (by decide) (by decide))
+theorem prime_count_lt_331 : Nat.primeCounting' 331 = 66 := prime_count_lt_gen 331 66 (count_gen 330 33 (by decide) (by decide) (by decide))
+theorem prime_count_lt_353 : Nat.primeCounting' 353 = 70 := prime_count_lt_gen 353 70 (count_gen 352 37 (by decide) (by decide) (by decide))
+theorem prime_count_lt_367 : Nat.primeCounting' 367 = 72 := prime_count_lt_gen 367 72 (count_gen 366 39 (by decide) (by decide) (by decide))
+theorem prime_count_lt_401 : Nat.primeCounting' 401 = 78 := prime_count_lt_gen 401 78 (count_gen 400 45 (by decide) (by decide) (by decide))
+theorem prime_count_lt_431 : Nat.primeCounting' 431 = 82 := prime_count_lt_gen 431 82 (count_gen 430 49 (by decide) (by decide) (by decide))
+theorem prime_count_lt_461 : Nat.primeCounting' 461 = 88 := prime_count_lt_gen 461 88 (count_gen 460 55 (by decide) (by decide) (by decide))
+theorem prime_count_lt_509 : Nat.primeCounting' 509 = 96 := prime_count_lt_gen 509 96 (count_gen 508 63 (by decide) (by decide) (by decide))
+theorem prime_count_lt_541 : Nat.primeCounting' 541 = 99 := prime_count_lt_gen 541 99 (count_gen 540 66 (by decide) (by decide) (by decide))
+theorem prime_count_lt_547 : Nat.primeCounting' 547 = 100 := prime_count_lt_gen 547 100 (count_gen 546 67 (by decide) (by decide) (by decide))
+theorem prime_count_lt_563 : Nat.primeCounting' 563 = 102 := prime_count_lt_gen 563 102 (count_gen 562 69 (by decide) (by decide) (by decide))
+end
+end
 end PrimeCountBands
 
 namespace PrimeIntervalBridge
@@ -1606,47 +1385,35 @@ end CountTransfer
 namespace A119659
 
 set_option maxRecDepth 100000 in
+section
 set_option maxHeartbeats 4000000 in
+section
 noncomputable def prime (n : ℕ) : ℕ := Nat.nth Nat.Prime (n - 1)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 noncomputable def pip (n : ℕ) : ℕ := prime (prime n)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem primes_infinite : {n : ℕ | n.Prime}.Infinite :=
   Nat.infinite_setOfPred_prime
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem prime_le_of_le {m n : ℕ} (h : m ≤ n) : prime m ≤ prime n := by
   unfold prime
   exact (Nat.nth_strictMono primes_infinite).monotone (by omega)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem prime_lt_of_lt {m n : ℕ} (hm : 1 ≤ m) (h : m < n) :
     prime m < prime n := by
   unfold prime
   exact Nat.nth_strictMono primes_infinite (by omega)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem prime_eq_of_count {n p : ℕ}
     (hc : Nat.count Nat.Prime p = n - 1) (hp : p.Prime) : prime n = p := by
   unfold prime
   rw [← hc, Nat.nth_count hp]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem prime_count_eq (n : ℕ) (hn : 1 ≤ n) : Nat.primeCounting (prime n) = n := by
   unfold prime
   change Nat.count Nat.Prime (Nat.nth Nat.Prime (n - 1) + 1) = n
   rw [Nat.count_nth_succ_of_infinite primes_infinite (n - 1)]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 private theorem prime_le_of_count (n x : ℕ) (hn : 1 ≤ n)
     (h : n ≤ Nat.primeCounting x) : prime n ≤ x := by
   have hc : n - 1 < Nat.count Nat.Prime (x + 1) := by
@@ -1655,166 +1422,72 @@ private theorem prime_le_of_count (n x : ℕ) (hn : 1 ≤ n)
   have hp : prime n < x + 1 := Nat.nth_lt_of_lt_count hc
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_1 : prime 1 = 2 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_2 : prime 2 = 3 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_3 : prime 3 = 5 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_4 : prime 4 = 7 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_5 : prime 5 = 11 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_6 : prime 6 = 13 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_7 : prime 7 = 17 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_8 : prime 8 = 19 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_9 : prime 9 = 23 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_10 : prime 10 = 29 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_11 : prime 11 = 31 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_12 : prime 12 = 37 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_13 : prime 13 = 41 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_14 : prime 14 = 43 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_15 : prime 15 = 47 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_16 : prime 16 = 53 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_17 : prime 17 = 59 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_18 : prime 18 = 61 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_19 : prime 19 = 67 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_20 : prime 20 = 71 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_21 : prime 21 = 73 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_22 : prime 22 = 79 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_23 : prime 23 = 83 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_24 : prime 24 = 89 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_25 : prime 25 = 97 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_26 : prime 26 = 101 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_27 : prime 27 = 103 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_29 : prime 29 = 109 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_31 : prime 31 = 127 := by apply prime_eq_of_count <;> decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_37 : prime 37 = 157 := by
   exact prime_eq_of_count PrimeCountBands.prime_count_lt_157 (by norm_num)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_41 : prime 41 = 179 := by
   exact prime_eq_of_count PrimeCountBands.prime_count_lt_179 (by norm_num)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_43 : prime 43 = 191 := by
   exact prime_eq_of_count PrimeCountBands.prime_count_lt_191 (by norm_num)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_47 : prime 47 = 211 := by
   exact prime_eq_of_count PrimeCountBands.prime_count_lt_211 (by norm_num)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_53 : prime 53 = 241 := by
   exact prime_eq_of_count PrimeCountBands.prime_count_lt_241 (by norm_num)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_59 : prime 59 = 277 := by
   exact prime_eq_of_count PrimeCountBands.prime_count_lt_277 (by norm_num)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_61 : prime 61 = 283 := by
   exact prime_eq_of_count PrimeCountBands.prime_count_lt_283 (by norm_num)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_67 : prime 67 = 331 := by
   exact prime_eq_of_count PrimeCountBands.prime_count_lt_331 (by norm_num)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_71 : prime 71 = 353 := by
   exact prime_eq_of_count PrimeCountBands.prime_count_lt_353 (by norm_num)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_73 : prime 73 = 367 := by
   exact prime_eq_of_count PrimeCountBands.prime_count_lt_367 (by norm_num)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_79 : prime 79 = 401 := by
   exact prime_eq_of_count PrimeCountBands.prime_count_lt_401 (by norm_num)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_83 : prime 83 = 431 := by
   exact prime_eq_of_count PrimeCountBands.prime_count_lt_431 (by norm_num)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_89 : prime 89 = 461 := by
   exact prime_eq_of_count PrimeCountBands.prime_count_lt_461 (by norm_num)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_97 : prime 97 = 509 := by
   exact prime_eq_of_count PrimeCountBands.prime_count_lt_509 (by norm_num)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_100 : prime 100 = 541 := by
   exact prime_eq_of_count PrimeCountBands.prime_count_lt_541 (by norm_num)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_101 : prime 101 = 547 := by
   exact prime_eq_of_count PrimeCountBands.prime_count_lt_547 (by norm_num)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 @[local simp] private theorem prime_103 : prime 103 = 563 := by
   exact prime_eq_of_count PrimeCountBands.prime_count_lt_563 (by norm_num)
 
 
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem stronger_from_counts
     (hG : ∀ x : ℕ, 100 ≤ x → Nat.primeCounting x + 2 ≤ Nat.primeCounting (5*x/4))
     (hR : ∀ y : ℕ, 500 ≤ y → 5*Nat.primeCounting y < 4*Nat.primeCounting (48*y/25)) :
@@ -1837,8 +1510,6 @@ theorem stronger_from_counts
       prime_count_eq prime_le_of_count k 5 4 48 25 (by decide) (by decide)
       (by omega) (by omega) (by omega) (hG (prime k) hm) (hR (pip k) hy)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem main_from_counts
     (hG : ∀ x : ℕ, 100 ≤ x → Nat.primeCounting x + 2 ≤ Nat.primeCounting (5*x/4))
     (hR : ∀ y : ℕ, 500 ≤ y → 5*Nat.primeCounting y < 4*Nat.primeCounting (48*y/25)) :
@@ -1851,12 +1522,12 @@ theorem main_from_counts
     constructor <;> intro h <;> omega
 
 /- Precisely the first three positive indices fail the triangle inequality. -/
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem main : ∀ k : ℕ, 1 ≤ k →
     (pip k + pip (k+1) ≤ pip (k+2) ↔ k=1 ∨ k=2 ∨ k=3) :=
   main_from_counts PrimeIntervalBridge.two_prime_count_gap PrimeIntervalBridge.prime_count_ratio
 
+end
+end
 end A119659
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a119659.main := by

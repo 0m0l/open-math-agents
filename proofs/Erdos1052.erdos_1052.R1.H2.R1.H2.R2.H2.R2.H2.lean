@@ -11,11 +11,9 @@ import Mathlib
 Credit: @DPS0340
 -/
 
-namespace ProofR1H2R1H2R2H2R2H2
-
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1
 
-theorem h2 : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R2_H2_R2.H2 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R2_H2_R2.H2 := by
   intro n hn ha4 S _
   dsimp only
   set P := (n.primeFactors.erase 2) \ S
@@ -69,8 +67,3 @@ theorem h2 : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R2_H2_R2.H2 := by
       have hle := (Nat.prime_two.pow_dvd_iff_le_factorization (by omega : p + 1 ≠ 0)).mp hpow1
       omega
     · exact (Nat.minFac_dvd _).trans ⟨2 ^ (p + 1).factorization 2, by rw [mul_comm, hm_eq]⟩
-
-end ProofR1H2R1H2R2H2R2H2
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R2_H2_R2.H2 :=
-  ProofR1H2R1H2R2H2R2H2.h2

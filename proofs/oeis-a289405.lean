@@ -19,20 +19,6 @@ lemma state_swap (t : ℕ) : ∀ x y : ℤ, state t y x = state t x y := by
     rw [ih y x, ih (y - 1) x, ih (y + 1) x, ih y (x - 1), ih y (x + 1)]
     congr 1; omega
 
-lemma state_neg (t : ℕ) : ∀ x y : ℤ, state t (-x) (-y) = state t x y := by
-  induction t with
-  | zero => intro x y; simp only [state, neg_eq_zero]
-  | succ t ih =>
-    intro x y
-    change step (state t) (-x) (-y) = step (state t) x y
-    unfold step
-    have h1 : -x - 1 = -(x + 1) := by omega
-    have h2 : -x + 1 = -(x - 1) := by omega
-    have h3 : -y - 1 = -(y + 1) := by omega
-    have h4 : -y + 1 = -(y - 1) := by omega
-    rw [h1, h2, h3, h4, ih x y, ih (x + 1) y, ih (x - 1) y, ih x (y + 1), ih x (y - 1)]
-    congr 1; omega
-
 lemma abs_step_lb (z : ℤ) : |z| - 1 ≤ |z - 1| ∧ |z| - 1 ≤ |z + 1| := by
   cases abs_cases z <;> cases abs_cases (z - 1) <;> cases abs_cases (z + 1) <;> omega
 
@@ -152,13 +138,13 @@ lemma closed (n : ℕ) : 9 * a n = 10 ^ (n + 1) - 10 ^ (n - n / 2) := by
     omega]
   exact partial10 n (n / 2) (by omega)
 
-lemma ev (m : ℕ) (_hm : 0 ≤ m) : (a (2 * m) : ℚ) = (10 ^ (2 * m + 1) - 10 ^ m) / 9 := by
+lemma ev (m : ℕ) : (a (2 * m) : ℚ) = (10 ^ (2 * m + 1) - 10 ^ m) / 9 := by
   have h := closed (2 * m)
   rw [show 2 * m - 2 * m / 2 = m by omega] at h
   have hq : (9 * a (2 * m) : ℚ) = 10 ^ (2 * m + 1) - 10 ^ m := by exact_mod_cast h
   linarith
 
-lemma od (m : ℕ) (_hm : 0 ≤ m) : (a (2 * m + 1) : ℚ) = (10 ^ (2 * m + 2) - 10 ^ (m + 1)) / 9 := by
+lemma od (m : ℕ) : (a (2 * m + 1) : ℚ) = (10 ^ (2 * m + 2) - 10 ^ (m + 1)) / 9 := by
   have h := closed (2 * m + 1)
   rw [show 2 * m + 1 - (2 * m + 1) / 2 = m + 1 by omega, show 2 * m + 1 + 1 = 2 * m + 2 by omega] at h
   have hq : (9 * a (2 * m + 1) : ℚ) = 10 ^ (2 * m + 2) - 10 ^ (m + 1) := by exact_mod_cast h
@@ -169,40 +155,29 @@ private lemma recurrence (n : ℕ) (hn : 2 < n) :
   rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
   · obtain ⟨p, rfl⟩ : ∃ p, m = p + 2 := ⟨m - 2, by omega⟩
     rw [show 2 * (p + 2) - 1 = 2 * (p + 1) + 1 by omega, show 2 * (p + 2) - 2 = 2 * (p + 1) by omega, show 2 * (p + 2) - 3 = 2 * (p + 0) + 1 by omega]
-    rw [ev (p + 2) (by omega), od (p + 1) (by omega), ev (p + 1) (by omega), od (p + 0) (by omega)]
+    rw [ev (p + 2), od (p + 1), ev (p + 1), od (p + 0)]
     ring
   · obtain ⟨p, rfl⟩ : ∃ p, m = p + 1 := ⟨m - 1, by omega⟩
     rw [show 2 * (p + 1) + 1 - 1 = 2 * (p + 1) by omega, show 2 * (p + 1) + 1 - 2 = 2 * (p + 0) + 1 by omega, show 2 * (p + 1) + 1 - 3 = 2 * (p + 0) by omega]
-    rw [od (p + 1) (by omega), ev (p + 1) (by omega), od (p + 0) (by omega), ev (p + 0) (by omega)]
+    rw [od (p + 1), ev (p + 1), od (p + 0), ev (p + 0)]
     ring
 
-private lemma v0 : (a 0 : ℚ) = 1 := by have h := ev 0 (by norm_num); norm_num at h; exact_mod_cast h
-private lemma v1 : (a 1 : ℚ) = 10 := by have h := od 0 (by norm_num); norm_num at h; exact_mod_cast h
-private lemma v2 : (a 2 : ℚ) = 110 := by have h := ev 1 (by norm_num); norm_num at h; exact_mod_cast h
 
-private lemma recD (m : ℕ) : (1 : ℚ) * (a (m + 3) : ℚ) + (-10 : ℚ) * (a (m + 2) : ℚ) + (-10 : ℚ) * (a (m + 1) : ℚ) + (100 : ℚ) * (a m : ℚ) = 0 := by
+private lemma hr (m : ℕ) : (a (m + 3) : ℚ) = 10 * a (m + 2) + 10 * a (m + 1) - 100 * a m := by
   have h := recurrence (m + 3) (by omega)
-  rw [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega, show m + 3 - 3 = m by omega] at h
+  simp only [Nat.reduceSubDiff] at h
   linarith
 
 set_option maxHeartbeats 0 in
 private lemma generating_function : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - 10 * X) * (1 - 10 * X ^ 2) : PowerSeries ℚ) = 1 := by
-  have el : ∀ S : PowerSeries ℚ, S * ((1 - 10 * X) * (1 - 10 * X ^ 2) : PowerSeries ℚ) = PowerSeries.C (1 : ℚ) * (S * X ^ 0) + PowerSeries.C (-10 : ℚ) * (S * X ^ 1) + PowerSeries.C (-10 : ℚ) * (S * X ^ 2) + PowerSeries.C (100 : ℚ) * (S * X ^ 3) := by
-    intro S
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  have er : (1 : PowerSeries ℚ) = (X ^ 0 : PowerSeries ℚ) * PowerSeries.C (1 : ℚ) := by
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  rw [el, er]
-  ext n
-  simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_mk]
-  rcases Nat.lt_or_ge n 3 with h | h
-  · interval_cases n <;> norm_num [v0, v1, v2]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-    have hr := recD m
-    simp
-    linarith
+  have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : PowerSeries ℚ), PowerSeries.coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * PowerSeries.coeff k p :=
+    fun c _ k p => by rw [← map_ofNat PowerSeries.C, PowerSeries.coeff_C_mul]
+  obtain ⟨h0, h1, h2⟩ : (a 0 : ℚ) = 1 ∧ (a 1 : ℚ) = 10 ∧ (a 2 : ℚ) = 110 := by
+    exact_mod_cast (show a 0 = 1 ∧ a 1 = 10 ∧ a 2 = 110 by decide)
+  ext k
+  rw [show ∀ g : PowerSeries ℚ, g * ((1 - 10 * X) * (1 - 10 * X ^ 2) : PowerSeries ℚ) = g - 10 * (g * X ^ 1) - 10 * (g * X ^ 2) + 100 * (g * X ^ 3) by intro; ring]
+  rcases k with _|_|_|k <;> simp [e, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_X, h0, h1, h2, hr,
+    -PowerSeries.coeff_zero_eq_constantCoeff] <;> (try norm_num) <;> ring
 
 end Rule566Proof
 

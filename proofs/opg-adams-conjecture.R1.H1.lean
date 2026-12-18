@@ -19,51 +19,40 @@ namespace OpgAdamsConjectureR1H1Proof
 
 open OMA.S_opg_adams_conjecture
 
-private lemma mem_zip_rotate_incoming {α : Type*} {l : List α} {p : α × α}
+private lemma mem_zip_rotate_both {α : Type*} {l : List α} {p : α × α}
     (hp : p ∈ l.zip (l.rotate 1)) :
-    ∃ q ∈ l.zip (l.rotate 1), q.2 = p.1 := by
+    (∃ q ∈ l.zip (l.rotate 1), q.2 = p.1) ∧ ∃ q ∈ l.zip (l.rotate 1), q.1 = p.2 := by
   rw [List.mem_iff_getElem] at hp
   obtain ⟨i, hi, hpi⟩ := hp
-  have hlen_rot : (l.rotate 1).length = l.length := List.length_rotate l 1
   have hlen : (l.zip (l.rotate 1)).length = l.length := by
-    rw [List.length_zip, hlen_rot, min_self]
-  have hi_l : i < l.length := by omega
+    rw [List.length_zip, List.length_rotate, min_self]
   have hpos : 0 < l.length := by omega
+  have hi_l : i < l.length := by omega
   have hp1 : p.1 = l[i]'hi_l := by
     have := congrArg Prod.fst hpi
     simpa [List.getElem_zip] using this.symm
-  let j : ℕ := (i + l.length - 1) % l.length
-  have hj_l : j < l.length := Nat.mod_lt _ hpos
-  have hj_zip : j < (l.zip (l.rotate 1)).length := by omega
-  refine ⟨(l.zip (l.rotate 1))[j]'hj_zip, List.getElem_mem hj_zip, ?_⟩
-  rw [List.getElem_zip, List.getElem_rotate, hp1]
-  dsimp only
-  congr 1
-  have hmod : (j + 1) % l.length = i := by
-    dsimp [j]
-    rw [Nat.mod_add_mod]
-    have hadd : i + l.length - 1 + 1 = i + l.length := by omega
-    rw [hadd, Nat.add_mod_right, Nat.mod_eq_of_lt hi_l]
-  exact hmod
-
-private lemma mem_zip_rotate_outgoing {α : Type*} {l : List α} {p : α × α}
-    (hp : p ∈ l.zip (l.rotate 1)) :
-    ∃ q ∈ l.zip (l.rotate 1), q.1 = p.2 := by
-  rw [List.mem_iff_getElem] at hp
-  obtain ⟨i, hi, hpi⟩ := hp
-  have hlen_rot : (l.rotate 1).length = l.length := List.length_rotate l 1
-  have hlen : (l.zip (l.rotate 1)).length = l.length := by
-    rw [List.length_zip, hlen_rot, min_self]
-  have hi_l : i < l.length := by omega
-  have hpos : 0 < l.length := by omega
   have hp2 : p.2 = l[(i + 1) % l.length]'(Nat.mod_lt _ hpos) := by
     have := congrArg Prod.snd hpi
     simpa [List.getElem_zip, List.getElem_rotate] using this.symm
-  let j : ℕ := (i + 1) % l.length
-  have hj_l : j < l.length := Nat.mod_lt _ hpos
-  have hj_zip : j < (l.zip (l.rotate 1)).length := by omega
-  refine ⟨(l.zip (l.rotate 1))[j]'hj_zip, List.getElem_mem hj_zip, ?_⟩
-  rw [List.getElem_zip, hp2]
+  constructor
+  · let j : ℕ := (i + l.length - 1) % l.length
+    have hj_l : j < l.length := Nat.mod_lt _ hpos
+    have hj_zip : j < (l.zip (l.rotate 1)).length := by omega
+    refine ⟨(l.zip (l.rotate 1))[j]'hj_zip, List.getElem_mem hj_zip, ?_⟩
+    rw [List.getElem_zip, List.getElem_rotate, hp1]
+    dsimp only
+    congr 1
+    have hmod : (j + 1) % l.length = i := by
+      dsimp [j]
+      rw [Nat.mod_add_mod]
+      have hadd : i + l.length - 1 + 1 = i + l.length := by omega
+      rw [hadd, Nat.add_mod_right, Nat.mod_eq_of_lt hi_l]
+    exact hmod
+  · let j : ℕ := (i + 1) % l.length
+    have hj_l : j < l.length := Nat.mod_lt _ hpos
+    have hj_zip : j < (l.zip (l.rotate 1)).length := by omega
+    refine ⟨(l.zip (l.rotate 1))[j]'hj_zip, List.getElem_mem hj_zip, ?_⟩
+    rw [List.getElem_zip, hp2]
 
 end OpgAdamsConjectureR1H1Proof
 
@@ -86,13 +75,13 @@ theorem OMA.solution : OMA.R_opg_adams_conjecture_R1.H1 := by
       refine ⟨l, hnd, hlen, fun q hq => ?_, rfl⟩
       rcases harcs q hq with ⟨hqa, _⟩ | ⟨hq1, hq2⟩
       · exact hqa
-      · obtain ⟨r, hr, hr2⟩ := OpgAdamsConjectureR1H1Proof.mem_zip_rotate_incoming hq
+      · obtain ⟨r, hr, hr2⟩ := (OpgAdamsConjectureR1H1Proof.mem_zip_rotate_both hq).1
         have hrb : r.2 = b := hr2.trans hq1
         exact absurd (hrb ▸ harcs r hr) (hno_in r.1)
     have hC_notin : C ∉ cycles (reverse adj a b) := by
       rintro ⟨l, _, _, harcs, hCeq⟩
       rw [hCeq, List.mem_toFinset] at hpC
-      obtain ⟨r, hr, hr2⟩ := OpgAdamsConjectureR1H1Proof.mem_zip_rotate_incoming hpC
+      obtain ⟨r, hr, hr2⟩ := (OpgAdamsConjectureR1H1Proof.mem_zip_rotate_both hpC).1
       have hrb : r.2 = b := hr2.trans hpb
       exact hno_in r.1 (hrb ▸ harcs r hr)
     have hssub : cycles (reverse adj a b) ⊂ cycles adj :=
@@ -113,7 +102,7 @@ theorem OMA.solution : OMA.R_opg_adams_conjecture_R1.H1 := by
       refine ⟨l, hnd, hlen, fun q hq => ?_, rfl⟩
       rcases harcs q hq with ⟨hqa, _⟩ | ⟨hq1, hq2⟩
       · exact hqa
-      · obtain ⟨r, hr, hr1⟩ := OpgAdamsConjectureR1H1Proof.mem_zip_rotate_outgoing hq
+      · obtain ⟨r, hr, hr1⟩ := (OpgAdamsConjectureR1H1Proof.mem_zip_rotate_both hq).2
         have hrb : r.1 = b := hr1.trans hq2
         exact absurd (hrb ▸ harcs r hr) (hno_out r.2)
     have hC_notin : C ∉ cycles (reverse adj b c) := by

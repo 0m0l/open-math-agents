@@ -8,34 +8,18 @@ Formal statement by @KoaOkano. Proof by @grp06.
 
 open scoped BigOperators
 open OMA.S_oeis_a096121
-
-namespace OMA.A096121Proof
-
-private theorem card_starPositions (slots stars : ℕ) :
+lemma Z1 (slots stars : ℕ) :
     Fintype.card (StarPositions slots stars) = slots.choose stars := by
-  classical
-  let subsets := (Finset.univ : Finset (Fin slots)).powersetCard stars
-  let e : StarPositions slots stars ≃ ↥subsets :=
-    { toFun := fun s => ⟨s.val, Finset.mem_powersetCard.mpr
-        ⟨Finset.subset_univ _, s.property⟩⟩
-      invFun := fun s => ⟨s.val, (Finset.mem_powersetCard.mp s.property).2⟩
-      left_inv := fun s => Subtype.ext rfl
-      right_inv := fun s => Subtype.ext rfl }
-  calc
-    Fintype.card (StarPositions slots stars) = Fintype.card ↥subsets :=
-      Fintype.card_congr e
-    _ = subsets.card := Fintype.card_coe _
-    _ = slots.choose stars := by
-      simp only [subsets, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
+  simpa using Fintype.card_finset_len (α := Fin slots) stars
 
-private def rookNumber (a b k : ℕ) : ℕ :=
+def Z2 (a b k : ℕ) : ℕ :=
   k.factorial * a.choose k * b.choose k
 
-private theorem rook_pascal (a b k : ℕ) (ha : k ≤ a) (hb : k ≤ b) :
-    rookNumber (a + 1) (b + 1) (k + 1) =
-      rookNumber a b (k + 1) + (a + b - k + 1) * rookNumber a b k := by
-  have hcoeff : a + b - k + 1 = (a - k) + (b - k) + (k + 1) := by omega
-  unfold rookNumber
+lemma Z3 (a b k : ℕ) (ha : k ≤ a) (hb : k ≤ b) :
+    Z2 (a + 1) (b + 1) (k + 1) =
+      Z2 a b (k + 1) + (a + b - k + 1) * Z2 a b k := by
+  have w2 : a + b - k + 1 = (a - k) + (b - k) + (k + 1) := by omega
+  unfold Z2
   calc
     _ = (k + 1).factorial * a.choose (k + 1) * b.choose (k + 1) +
         (a.choose (k + 1) * (k + 1)) * k.factorial * b.choose k +
@@ -44,91 +28,81 @@ private theorem rook_pascal (a b k : ℕ) (ha : k ≤ a) (hb : k ≤ b) :
           rw [Nat.choose_succ_succ' a k, Nat.choose_succ_succ' b k, Nat.factorial_succ k]
           ring
     _ = _ := by
-      rw [Nat.choose_succ_right_eq a k, Nat.choose_succ_right_eq b k, hcoeff]
+      rw [Nat.choose_succ_right_eq a k, Nat.choose_succ_right_eq b k, w2]
       ring
 
-private def term (m k : ℕ) : ℕ :=
-  rookNumber ((m + k + 1) / 2) ((m + k) / 2) k
+def Z4 (m k : ℕ) : ℕ :=
+  Z2 ((m + k + 1) / 2) ((m + k) / 2) k
 
-private def normalized (m : ℕ) : ℕ :=
-  ∑ k ∈ Finset.range (m + 1), term m k
+def Z5 (m : ℕ) : ℕ :=
+  ∑ k ∈ Finset.range (m + 1), Z4 m k
 
-private theorem card_walk (m : ℕ) :
-    Fintype.card (RookWalk m) = (2 * (m + 1).factorial) * normalized m := by
+lemma Z6 (m : ℕ) :
+    Fintype.card (RookWalk m) = (2 * (m + 1).factorial) * Z5 m := by
   classical
   rw [Fintype.card_sigma]
   simp_rw [Fintype.card_prod, Fintype.card_bool, Fintype.card_perm, Fintype.card_fin,
-    card_starPositions]
+    Z1]
   calc
-    _ = ∑ k : Fin (m + 1), (2 * (m + 1).factorial) * term m k.val := by
+    _ = ∑ k : Fin (m + 1), (2 * (m + 1).factorial) * Z4 m k.val := by
       apply Finset.sum_congr rfl
       intro k _
-      unfold term rookNumber
+      unfold Z4 Z2
       ring
-    _ = (2 * (m + 1).factorial) * normalized m := by
-      rw [← Finset.mul_sum, Fin.sum_univ_eq_sum_range (term m) (m + 1)] <;> rfl
+    _ = (2 * (m + 1).factorial) * Z5 m := by
+      rw [← Finset.mul_sum, Fin.sum_univ_eq_sum_range (Z4 m) (m + 1)] <;> rfl
 
-private theorem term_zero (m : ℕ) : term m 0 = 1 := by
-  simp [term, rookNumber]
+lemma Z7 (m : ℕ) : Z4 m 0 = 1 := by
+  simp [Z4, Z2]
 
-private theorem term_outside (m k : ℕ) (h : m < k) : term m k = 0 := by
+lemma Z8 (m k : ℕ) (h : m < k) : Z4 m k = 0 := by
   have hlt : (m + k) / 2 < k := by omega
-  simp [term, rookNumber, Nat.choose_eq_zero_of_lt hlt]
+  simp [Z4, Z2, Nat.choose_eq_zero_of_lt hlt]
 
-private theorem term_step (m k : ℕ) (hk : k ≤ m + 1) :
-    term (m + 2) (k + 1) = term m (k + 1) + (m + 2) * term (m + 1) k := by
+lemma Z9 (m k : ℕ) (hk : k ≤ m + 1) :
+    Z4 (m + 2) (k + 1) = Z4 m (k + 1) + (m + 2) * Z4 (m + 1) k := by
   let a := (m + 1 + k + 1) / 2
   let b := (m + 1 + k) / 2
   have ha : k ≤ a := by dsimp [a]; omega
   have hb : k ≤ b := by dsimp [b]; omega
-  have hsum : a + b = m + 1 + k := by dsimp [a, b]; omega
-  have hcoeff : a + b - k + 1 = m + 2 := by omega
-  have hleft₁ : (m + 2 + (k + 1) + 1) / 2 = a + 1 := by dsimp [a]; omega
-  have hleft₂ : (m + 2 + (k + 1)) / 2 = b + 1 := by dsimp [b]; omega
-  have hright₁ : (m + (k + 1) + 1) / 2 = a := by dsimp [a]; omega
-  have hright₂ : (m + (k + 1)) / 2 = b := by dsimp [b]; omega
-  unfold term
-  rw [hleft₁, hleft₂, hright₁, hright₂, rook_pascal a b k ha hb, hcoeff]
+  have w3 : a + b = m + 1 + k := by dsimp [a, b]; omega
+  have w2 : a + b - k + 1 = m + 2 := by omega
+  have w4 : (m + 2 + (k + 1) + 1) / 2 = a + 1 := by dsimp [a]; omega
+  have w5 : (m + 2 + (k + 1)) / 2 = b + 1 := by dsimp [b]; omega
+  have w6 : (m + (k + 1) + 1) / 2 = a := by dsimp [a]; omega
+  have w7 : (m + (k + 1)) / 2 = b := by dsimp [b]; omega
+  unfold Z4
+  rw [w4, w5, w6, w7, Z3 a b k ha hb, w2]
 
-private theorem normalized_step (m : ℕ) :
-    normalized (m + 2) = (m + 2) * normalized (m + 1) + normalized m := by
-  have hsum :
-      (∑ k ∈ Finset.range (m + 2), term (m + 2) (k + 1)) =
-        ∑ k ∈ Finset.range (m + 2), (term m (k + 1) + (m + 2) * term (m + 1) k) := by
+lemma Z10 (m : ℕ) :
+    Z5 (m + 2) = (m + 2) * Z5 (m + 1) + Z5 m := by
+  have w3 :
+      (∑ k ∈ Finset.range (m + 2), Z4 (m + 2) (k + 1)) =
+        ∑ k ∈ Finset.range (m + 2), (Z4 m (k + 1) + (m + 2) * Z4 (m + 1) k) := by
     apply Finset.sum_congr rfl
     intro k hk
-    exact term_step m k (by have := Finset.mem_range.mp hk; omega)
-  have hshift : (∑ k ∈ Finset.range (m + 2), term m (k + 1)) + 1 = normalized m := by
-    rw [Finset.sum_range_succ (fun k => term m (k + 1)) (m + 1),
-      term_outside m (m + 1 + 1) (by omega), add_zero,
-      Finset.sum_range_succ (fun k => term m (k + 1)) m,
-      term_outside m (m + 1) (by omega), add_zero]
-    simpa only [normalized, term_zero] using (Finset.sum_range_succ' (term m) m).symm
+    exact Z9 m k (by have := Finset.mem_range.mp hk; omega)
+  have w8 : (∑ k ∈ Finset.range (m + 2), Z4 m (k + 1)) + 1 = Z5 m := by
+    rw [Finset.sum_range_succ (fun k => Z4 m (k + 1)) (m + 1),
+      Z8 m (m + 1 + 1) (by omega), add_zero,
+      Finset.sum_range_succ (fun k => Z4 m (k + 1)) m,
+      Z8 m (m + 1) (by omega), add_zero]
+    simpa only [Z5, Z7] using (Finset.sum_range_succ' (Z4 m) m).symm
   calc
-    normalized (m + 2) = (∑ k ∈ Finset.range (m + 2), term (m + 2) (k + 1)) + 1 := by
-      simpa only [normalized, term_zero] using (Finset.sum_range_succ' (term (m + 2)) (m + 2))
-    _ = (m + 2) * normalized (m + 1) +
-          ((∑ k ∈ Finset.range (m + 2), term m (k + 1)) + 1) := by
-      rw [hsum, Finset.sum_add_distrib, ← Finset.mul_sum]
-      unfold normalized
+    Z5 (m + 2) = (∑ k ∈ Finset.range (m + 2), Z4 (m + 2) (k + 1)) + 1 := by
+      simpa only [Z5, Z7] using (Finset.sum_range_succ' (Z4 (m + 2)) (m + 2))
+    _ = (m + 2) * Z5 (m + 1) +
+          ((∑ k ∈ Finset.range (m + 2), Z4 m (k + 1)) + 1) := by
+      rw [w3, Finset.sum_add_distrib, ← Finset.mul_sum]
+      unfold Z5
       ac_rfl
-    _ = _ := by rw [hshift]
+    _ = _ := by rw [w8]
 
-private theorem normalized_eq_continuant : ∀ m : ℕ, normalized m = continuant (m + 1)
-  | 0 => by
-    first
-    | rfl
-    | norm_num [normalized, Finset.sum_range_succ, term, rookNumber, continuant, Nat.choose]
-  | 1 => by
-    first
-    | rfl
-    | norm_num [normalized, Finset.sum_range_succ, term, rookNumber, continuant, Nat.choose]
+lemma Z11 : ∀ m : ℕ, Z5 m = continuant (m + 1)
+  | 0 | 1 => by first | rfl | norm_num [Z5, Finset.sum_range_succ, Z4, Z2, continuant, Nat.choose]
   | m + 2 => by
-    rw [normalized_step, normalized_eq_continuant (m + 1), normalized_eq_continuant m] <;>
+    rw [Z10, Z11 (m + 1), Z11 m] <;>
       simp only [continuant]
-
-end OMA.A096121Proof
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a096121.main := by
   intro m
-  rw [OMA.A096121Proof.card_walk, OMA.A096121Proof.normalized_eq_continuant]
+  rw [Z6, Z11]

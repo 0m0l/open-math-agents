@@ -1,30 +1,35 @@
 import OMAStatements.S_oeis_a177197
 
+/-
+OEIS A177197, recurrence of R. J. Mathar. Shortening by @science-prince.
+Left to Solve, Copyright 2026 Guillaume Baud and the Left to Solve contributors.
+SPDX-License-Identifier: Apache-2.0
+All PR numbers refer to https://github.com/lefttosolve2/open-math-agents .
+Statement and first formalization: PRs #14011 and #22275.
+Earlier shortenings: #36424, #61317 and #128005. The coefficient extraction
+also uses the simplifications in the proposed replacement #269797.
+This version takes the second difference of the convolution defect directly.
+-/
 open OMA.S_oeis_a177197 PowerSeries Finset
 
-noncomputable def A : ℤ⟦X⟧ := mk a
-noncomputable def T : ℤ⟦X⟧ := mk fun n => -n-1
-
-lemma hA : A = 1 + C 5*X + X*(A*A) + X^2*T := by
-  ext (_|_|n) <;> simp [-eq_intCast, A, a, T, coeff_X_pow_mul', coeff_mul _ (mk a), Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_range, sum_add_distrib]
-  ring
-
-lemma hT : T - C 2*(X*T) + X^2*T = -1 := by
-  ext (_|_|n) <;> simp [-eq_intCast, T, coeff_X_pow_mul']
-  ring
-
-lemma hB : (1-X-C 2*X*(1-X)*A)^2 = 1-C 6*X-C 11*X^2+C 40*X^3-C 20*X^4 := by
-  linear_combination (norm := simp only [map_ofNat] <;> ring1) -4*X*(1-X)^2*hA - 4*X^3*hT
-
-lemma hO : C 4 * ((X - C 7*X^2 - C 5*X^3 + C 51*X^4 - C 60*X^5 + C 20*X^6) * d⁄dX ℤ A + (1 - C 5*X + C 9*X^2 - C 9*X^3) * A - (1 + C 7*X - C 30*X^2 + C 30*X^3 - C 10*X^4)) = 0 := by
-  have h := congrArg (d⁄dX ℤ) hB
-  simp [-eq_intCast, Derivation.leibniz] at h
-  linear_combination (norm := simp only [map_ofNat] <;> ring1) 2*(-1 - 2*(1-2*X)*A - 2*X*(1-X)*d⁄dX ℤ A)*hB - (1 - X - 2*X*(1-X)*A)*h
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a177197.main := by
-  rintro (_|_|_|_|_|_|m) h
+  rintro (_ | _ | _ | _ | _ | _ | m) h
   any_goals omega
   · decide +kernel
-  have := congrArg (coeff (m+6)) hO
-  simp [-eq_intCast, add_mul, sub_mul, mul_assoc, coeff_X_pow_mul', coeff_derivative, A] at this ⊢
+  let A := mk a
+  let B := 1 - X - 2*X*(1-X)*A
+  let G : ℤ⟦X⟧ := 1 - 6*X - 11*X^2 + 40*X^3 - 20*X^4
+  -- The coefficients of A - X A² from degree two on are 1 - n.
+  have e : (1 - 2*X + X^2)*(A - X*(A*A)) = 1 + 3*X - 10*X^2 + 5*X^3 := by
+    ext (_ | _ | _ | _ | k) <;>
+      simp [← map_ofNat C, -eq_intCast, A, a, add_mul, sub_mul, mul_assoc,
+        coeff_X_pow_mul', coeff_mul _ (mk a), Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+        sum_add_distrib, sum_range] <;> ring
+  -- Complete the square, then differentiate without dividing by B.
+  have t := congrArg (coeff (m+6)) (show 2*G*d⁄dX ℤ B = d⁄dX ℤ G * B by
+    rw [← show B*B = G by unfold B G; linear_combination -4*X*e]
+    simp
+    ring)
+  simp [← map_ofNat C, A, B, G, add_mul, sub_mul, mul_assoc, coeff_X_pow_mul',
+    coeff_derivative, coeff_X, -eq_intCast] at t ⊢
   linarith

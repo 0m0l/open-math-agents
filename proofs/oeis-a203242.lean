@@ -13,8 +13,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a203242.main := by
       ((n : ℚ) ^ 2 + 3 * n) / 2 := fun n => congrArg Prod.snd (h n)
   refine ⟨fun n hn => ?_, ?_⟩
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-    simp only [show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega,
-      show k + 4 - 3 = k + 1 by omega, show k + 4 - 4 = k by omega, e, pow_add]
+    simp [e, pow_add]
     push_cast
     ring
   rw [show (1 - X : ℚ⟦X⟧) ^ 3 * (1 - C 2 * X) ^ 2 * (1 - C 4 * X) = 1 - C 11 * X ^ 1 +

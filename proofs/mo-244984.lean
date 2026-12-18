@@ -1,271 +1,211 @@
 import OMAStatements.S_mo_244984
 
-section
-open Real Finset OMA.S_mo_244984
+namespace OMA.S_mo_244984
+open Real Finset
 
-lemma mo_per_sum (g : ℕ → ℝ) (n : ℕ) (hg : ∀ i, g (i+n) = g i) (j : ℕ) :
-    ∑ i ∈ range n, g (i+j) = ∑ i ∈ range n, g i := by
+private theorem shift_sum (n : ℕ) (f : ℕ → ℝ) (h : f n=f 0) :
+    ∑ i ∈ range n,f (i+1) = ∑ i ∈ range n,f i := by
+  have h1 := sum_range_succ' f n
+  have h2 := sum_range_succ f n
+  rw [h2,h] at h1
+  linarith
+
+/-- The sharp adjacency bound on a path, with endpoint values zero. -/
+theorem path_sine_bound (n : ℕ) (hn : 3 ≤ n) (x : ℕ → ℝ) (h0 : x 0=0) (hend : x n=0) :
+    ∑ i ∈ range n,x i*x (i+1) ≤ cos (π/n)*∑ i ∈ range n,(x i)^2 := by
+  let θ := π/n
+  let v (i : ℕ) := sin (i*θ)
+  let y (i : ℕ) := x i/v i
+  have hnr : (0:ℝ)<n := by exact_mod_cast (by omega : 0 < n)
+  have vt0 : v 0=0 := by simp [v]
+  have vtn : v n=0 := by
+    change sin ((n:ℝ)*(π/n))=0
+    rw [show (n:ℝ)*(π/n)=π by field_simp, sin_pi]
+  have vpos {i : ℕ} (hi : 0 < i) (hin : i < n) : 0 < v i := by
+    apply sin_pos_of_pos_of_lt_pi
+    · dsimp [θ]; positivity
+    · change (i:ℝ)*(π/n)<π
+      rw [← mul_div_assoc,div_lt_iff₀ hnr]
+      have hh : (i:ℝ)<n := by exact_mod_cast hin
+      nlinarith [mul_pos (sub_pos.mpr hh) pi_pos]
+  have vnn {i : ℕ} (hi : i≤n) : 0≤v i := by
+    rcases eq_or_lt_of_le hi with rfl|hh
+    · rw [vtn]
+    · by_cases h : i=0
+      · simp [h,vt0]
+      · exact (vpos (by omega) hh).le
+  have xy {i : ℕ} (hi : i≤n) : x i=v i*y i := by
+    by_cases h : i=0
+    · simp [h,h0,vt0]
+    by_cases hN : i=n
+    · simp [hN,hend,vtn]
+    dsimp [y]
+    field_simp [(vpos (by omega : 0 < i) (by omega : i < n)).ne']
+  have vrec (k : ℕ) : v (k+2)+v k=2*cos θ*v (k+1) := by
+    dsimp [v]
+    push_cast
+    rw [show ((k:ℝ)+2)*θ=((k:ℝ)+1)*θ+θ by ring,
+        show (k:ℝ)*θ=((k:ℝ)+1)*θ-θ by ring,sin_add,sin_sub]
+    ring
+  let A (i : ℕ) := v i*v (i+1)*(y i)^2
+  let B (i : ℕ) := v (i-1)*v i*(y i)^2
+  have hshift : ∑ i ∈ range n,B (i+1) = ∑ i ∈ range n,B i := shift_sum n B (by simp [B,vtn,vt0])
+  have he (i : ℕ) (hi : i < n) : 2*(x i*x (i+1)) ≤ A i+B (i+1) := by
+    rw [xy (by omega : i≤n),xy (by omega : i+1≤n)]
+    simp only [A,B,Nat.add_sub_cancel]
+    nlinarith only [mul_nonneg (mul_nonneg (vnn (by omega : i≤n)) (vnn (by omega : i+1≤n)))
+      (sq_nonneg (y i-y (i+1)))]
+  have hc (i : ℕ) (hi : i < n) : A i+B i=2*cos θ*(x i)^2 := by
+    rw [xy (by omega : i≤n)]
+    cases i with
+    | zero => simp [A,B,vt0]
+    | succ k =>
+      simp only [A,B,Nat.add_sub_cancel]
+      linear_combination v (k+1)*(y (k+1))^2*vrec k
+  have hh := sum_le_sum (s := range n) fun i hi => he i (mem_range.mp hi)
+  rw [← mul_sum,sum_add_distrib,hshift,← sum_add_distrib] at hh
+  have hh' := sum_congr (s₁ := range n) rfl fun i hi => hc i (mem_range.mp hi)
+  rw [hh',← mul_sum] at hh
+  change _ ≤ cos θ*_
+  linarith
+
+private theorem rotate_sum (f : ℕ → ℝ) (n j : ℕ) (hf : ∀ i,f (i+n)=f i) :
+    (∑ i ∈ range n,f (j+i))=∑ i ∈ range n,f i := by
   induction j with
   | zero => simp
   | succ j ih =>
-    have h1 : ∑ i ∈ range n, g (i + (j+1)) = ∑ i ∈ range n, g ((i+1) + j) := by
-      apply sum_congr rfl; intro i _; congr 1; ring
-    have h2 := sum_range_succ' (fun i => g (i + j)) n
-    have h3 := sum_range_succ (fun i => g (i + j)) n
-    have h4 : g (n + j) = g (0 + j) := by
-      rw [show n + j = j + n by ring, hg]; simp
-    rw [h1]
-    linarith
+    rw [← ih]
+    simpa [Nat.succ_eq_add_one,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using
+      shift_sum n (fun i => f (j+i)) (by simpa using hf j)
 
-lemma mo_path (n : ℕ) (hn : 3 ≤ n) (y : ℕ → ℝ) (h0 : y 0 = 0) (hn' : y n = 0) :
-    ∑ k ∈ range n, y k * y (k+1) ≤ cos (π/n) * ∑ k ∈ range n, y k ^ 2 := by
-  have hnpos : (0:ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-  set c := cos (π/n) with hc
-  set s : ℕ → ℝ := fun k => sin (k*π/n) with hs
-  have hrec : ∀ m, s (m+2) + s m = 2*c*s (m+1) := by
-    intro m
-    simp only [hs, hc]
-    have e1 : ((m+2:ℕ):ℝ)*π/n = ((m+1:ℕ):ℝ)*π/n + π/n := by
-      push_cast; field_simp; ring
-    have e2 : ((m:ℕ):ℝ)*π/n = ((m+1:ℕ):ℝ)*π/n - π/n := by
-      push_cast; field_simp; ring
-    rw [e1, e2, sin_add, sin_sub]; ring
-  have hs0 : s 0 = 0 := by simp [hs]
-  have hsn : s n = 0 := by
-    simp only [hs]
-    rw [show (n:ℝ)*π/n = π by field_simp]; exact sin_pi
-  have hspos : ∀ k, 0 < k → k < n → 0 < s k := by
-    intro k hk1 hk2
-    simp only [hs]
-    apply sin_pos_of_pos_of_lt_pi
-    · positivity
-    · rw [div_lt_iff₀ hnpos]
-      have : (k:ℝ) < n := by exact_mod_cast hk2
-      nlinarith [pi_pos]
-  set S : ℕ → ℝ := fun m => ∑ k ∈ range m, (c * y k ^ 2 - y k * y (k+1)) with hS
-  have key : ∀ m, m + 2 ≤ n → 0 ≤ 2 * s (m+1) * S (m+1) + s m * y (m+1) ^ 2 := by
-    intro m
-    induction m with
-    | zero =>
-      intro _
-      simp [hS, hs0, h0]
-    | succ m ih =>
-      intro hm
-      have ih' := ih (by omega)
-      have p1 : 0 < s (m+1) := hspos _ (by omega) (by omega)
-      have p2 : 0 < s (m+2) := hspos _ (by omega) (by omega)
-      have hr := hrec m
-      have hSs : S (m+2) = S (m+1) + (c * y (m+1) ^ 2 - y (m+1) * y (m+1+1)) := by
-        simp only [hS]; rw [sum_range_succ]
-      have e : s (m+1) * (2 * s (m+1+1) * S (m+1+1) + s (m+1) * y (m+1+1) ^ 2)
-          = s (m+2) * (2 * s (m+1) * S (m+1) + s m * y (m+1) ^ 2)
-            + (s (m+2) * y (m+1) - s (m+1) * y (m+1+1)) ^ 2 := by
-        rw [show m+1+1 = m+2 by ring, hSs]
-        have : c = (s (m+2) + s m) / (2 * s (m+1)) := by
-          field_simp; linarith
-        rw [this]
-        field_simp
-        ring
-      have : 0 ≤ s (m+1) * (2 * s (m+1+1) * S (m+1+1) + s (m+1) * y (m+1+1) ^ 2) := by
-        rw [e]; positivity
-      exact nonneg_of_mul_nonneg_right this p1 |> fun h => by simpa using h
-  obtain ⟨N, hN⟩ : ∃ N, n = N + 2 := ⟨n - 2, by omega⟩
-  have hy : y (N+2) = 0 := hN ▸ hn'
-  have hs2 : s (N+2) = 0 := hN ▸ hsn
-  have hk := key N (by omega)
-  have hr := hrec N
-  have hp : 0 < s (N+1) := hspos _ (by omega) (by omega)
-  have hSs : S (N+2) = S (N+1) + (c * y (N+1) ^ 2 - y (N+1) * y (N+2)) := by
-    simp only [hS]; rw [sum_range_succ]
-  have h2 : 0 ≤ 2 * s (N+1) * S (N+2) := by
-    rw [hSs, hy]
-    rw [hs2] at hr
-    nlinarith
-  have h3 : 0 ≤ S (N+2) := by
-    by_contra hneg
-    rw [not_le] at hneg
-    nlinarith
-  have hSn : S (N+2) = c * ∑ k ∈ range (N+2), y k ^ 2 - ∑ k ∈ range (N+2), y k * y (k+1) := by
-    simp only [hS]; rw [sum_sub_distrib, mul_sum]
-  rw [hN]; linarith
+private theorem tangent_period (a : ℝ) (P) : tangentDist (a+2*π) P=tangentDist a P := by
+  simp [tangentDist,projection]
+private theorem chord_period (a b : ℝ) (P) :
+    chordDist (a+2*π) (b+2*π) P=chordDist a b P := by
+  unfold chordDist
+  rw [show (b+2*π-(a+2*π))/2=(b-a)/2 by ring,
+    show (a+2*π+(b+2*π))/2=(a+b)/2+2*π by ring]
+  simp [projection]
 
-lemma mo_tan (a b : ℝ) : tangentDist a (vertex b) = 2 * sin ((a-b)/2) ^ 2 := by
-  unfold tangentDist projection vertex
-  have h1 := cos_two_mul ((a-b)/2)
-  have h2 := sin_sq_add_cos_sq ((a-b)/2)
-  rw [show 2*((a-b)/2) = a-b by ring] at h1
-  have h3 := cos_sub a b
-  simp only
-  nlinarith
+private theorem tangent_vertex (a t : ℝ) :
+    tangentDist a (vertex t)=2*sin ((a-t)/2)^2 := by
+  change 1-(cos t*cos a+sin t*sin a)=_
+  rw [show cos t*cos a+sin t*sin a=cos (a-t) by rw [cos_sub]; ring,
+    show a-t=2*((a-t)/2) by ring, cos_two_mul_eq_one_sub]
+  ring_nf
 
-lemma mo_chord (a b tj : ℝ) :
-    chordDist a b (vertex tj) = 2 * sin ((a-tj)/2) * sin ((b-tj)/2) := by
-  unfold chordDist projection vertex
-  have h1 : (b-a)/2 = (b-tj)/2 - (a-tj)/2 := by ring
-  have h2 : (a+b)/2 - tj = (b-tj)/2 + (a-tj)/2 := by ring
-  simp only
-  rw [h1, cos_sub]
-  have h3 : cos tj * cos ((a+b)/2) + sin tj * sin ((a+b)/2) = cos ((b-tj)/2 + (a-tj)/2) := by
-    rw [← h2, cos_sub]; ring
-  rw [h3, cos_add]; ring
-
-lemma mo_vertex (n : ℕ) (t : ℕ → ℝ) (j : ℕ) :
-    cos (π/n) * ∑ i ∈ range n, tangentDist (t i) (vertex (t j))
-      - ∑ i ∈ range n, chordDist (t i) (t (i+1)) (vertex (t j))
-    = 2 * (cos (π/n) * ∑ i ∈ range n, sin ((t i - t j)/2) ^ 2
-      - ∑ i ∈ range n, sin ((t i - t j)/2) * sin ((t (i+1) - t j)/2)) := by
-  simp only [mo_tan, mo_chord, mul_assoc, ← mul_sum]
+private theorem chord_vertex (a b t : ℝ) :
+    chordDist a b (vertex t)=2*sin ((a-t)/2)*sin ((b-t)/2) := by
+  change cos ((b-a)/2)-(cos t*cos ((a+b)/2)+sin t*sin ((a+b)/2))=_
+  rw [show cos t*cos ((a+b)/2)+sin t*sin ((a+b)/2)=cos ((a+b)/2-t) by rw [cos_sub]; ring,cos_sub_cos,
+    show ((b-a)/2+((a+b)/2-t))/2=(b-t)/2 by ring,
+    show ((b-a)/2-((a+b)/2-t))/2= -((a-t)/2) by ring,sin_neg]
   ring
 
+private theorem at_vertex (n : ℕ) (hn : 3 ≤ n) (t : ℕ → ℝ) (ht : ∀ i,t (i+n)=t i+2*π) (j : ℕ) :
+    ∑ i ∈ range n,chordDist (t i) (t (i+1)) (vertex (t j)) ≤
+      cos (π/n)*∑ i ∈ range n,tangentDist (t i) (vertex (t j)) := by
+  let f i := chordDist (t i) (t (i+1)) (vertex (t j))
+  let g i := tangentDist (t i) (vertex (t j))
+  let s i := sin ((t (j+i)-t j)/2)
+  have hper (i) : f (i+n)=f i := by
+    dsimp [f]
+    rw [show i+n+1=(i+1)+n by omega,ht,ht,chord_period]
+  have hgper (i) : g (i+n)=g i := by dsimp [g]; rw [ht,tangent_period]
+  have hbound := path_sine_bound n hn s (by simp [s]) (by simp [s,ht])
+  change (∑ i ∈ range n,f i) ≤ cos (π/n)*∑ i ∈ range n,g i
+  rw [← rotate_sum f n j hper,← rotate_sum g n j hgper]
+  have h1 (i) : f (j+i)=2*(s i*s (i+1)) := by simp only [f,s,chord_vertex,Nat.add_assoc]; ring
+  have h2 (i) : g (j+i)=2*(s i)^2 := tangent_vertex _ _
+  simp only [h1,h2,← mul_sum]
+  linarith
 
-lemma mo_affine (n : ℕ) (t w : ℕ → ℝ) (hw : ∑ i ∈ range n, w i = 1) :
-    cos (π/n) * ∑ i ∈ range n, tangentDist (t i) (point n t w)
-      - ∑ i ∈ range n, chordDist (t i) (t (i+1)) (point n t w)
-    = ∑ j ∈ range n, w j * (cos (π/n) * ∑ i ∈ range n, tangentDist (t i) (vertex (t j))
-      - ∑ i ∈ range n, chordDist (t i) (t (i+1)) (vertex (t j))) := by
-  have hp : ∀ a, projection a (point n t w) = ∑ j ∈ range n, w j * projection a (vertex (t j)) := by
-    intro a
-    unfold projection point vertex
-    simp only
-    rw [sum_mul, sum_mul, ← sum_add_distrib]
-    apply sum_congr rfl; intro i _; ring
-  have e1 : ∀ a, tangentDist a (point n t w)
-      = ∑ j ∈ range n, w j * tangentDist a (vertex (t j)) := by
-    intro a
-    unfold tangentDist
-    rw [hp]
-    simp only [mul_sub, sum_sub_distrib, mul_one, hw]
-  have e2 : ∀ a b, chordDist a b (point n t w)
-      = ∑ j ∈ range n, w j * chordDist a b (vertex (t j)) := by
-    intro a b
-    unfold chordDist
-    rw [hp]
-    simp only [mul_sub, sum_sub_distrib, ← sum_mul, hw, one_mul]
-  simp only [e1, e2, mul_sub, sum_sub_distrib, mul_sum]
-  rw [sum_comm (f := fun i j => cos (π/n) * (w j * tangentDist (t i) (vertex (t j)))),
-    sum_comm (f := fun i j => w j * chordDist (t i) (t (i+1)) (vertex (t j)))]
-  congr 1
-  · apply sum_congr rfl; intro j _; apply sum_congr rfl; intro i _; ring
+private lemma at_point (n : ℕ) (t w : ℕ → ℝ) (_hw : ∑ i ∈ range n,w i=1) (a : ℝ) :
+    projection a (point n t w)= ∑ j ∈ range n,w j*projection a (vertex (t j)) := by
+  unfold point vertex projection
+  simp only [Finset.sum_mul,← Finset.sum_add_distrib]
+  apply sum_congr rfl
+  intro i hi
+  ring
 
-lemma mo_vertex_nonneg (n : ℕ) (hn : 3 ≤ n) (t : ℕ → ℝ) (ht : ∀ i, t (i+n) = t i + 2*π) (j : ℕ) :
-    0 ≤ cos (π/n) * ∑ i ∈ range n, tangentDist (t i) (vertex (t j))
-      - ∑ i ∈ range n, chordDist (t i) (t (i+1)) (vertex (t j)) := by
-  rw [mo_vertex]
-  set u : ℕ → ℝ := fun i => sin ((t i - t j)/2) with hu
-  have hper : ∀ i, u (i+n) = - u i := by
-    intro i
-    simp only [hu]
-    rw [ht i, show (t i + 2*π - t j)/2 = (t i - t j)/2 + π by ring, sin_add_pi]
-  have g1 : ∀ i, (fun i => u i ^ 2) (i+n) = (fun i => u i ^ 2) i := by
-    intro i; simp only [hper]; ring
-  have g2 : ∀ i, (fun i => u i * u (i+1)) (i+n) = (fun i => u i * u (i+1)) i := by
-    intro i
-    simp only
-    rw [show i + n + 1 = (i+1) + n by ring, hper, hper]; ring
-  have s1 := mo_per_sum (fun i => u i ^ 2) n g1 j
-  have s2 := mo_per_sum (fun i => u i * u (i+1)) n g2 j
-  have := mo_path n hn (fun k => u (k+j)) (by simp [hu]) (by
-    simp only [hu]
-    rw [show n + j = j + n by ring, ht j, show (t j + 2*π - t j)/2 = π by ring]; exact sin_pi)
-  have e : ∀ k, u (k + 1 + j) = u (k + j + 1) := fun k => by rw [Nat.add_right_comm]
-  simp only [e] at this
-  simp only [hu] at s1 s2 this ⊢
-  rw [s1, s2] at this
-  nlinarith
+private theorem affine_distances (n : ℕ) (t w : ℕ → ℝ) (hw : ∑ i ∈ range n,w i=1) (a b : ℝ) :
+    chordDist a b (point n t w) = ∑ j ∈ range n,w j*chordDist a b (vertex (t j)) ∧
+    tangentDist a (point n t w) = ∑ j ∈ range n,w j*tangentDist a (vertex (t j)) := by
+  constructor <;> simp only [chordDist,tangentDist,at_point n t w hw,mul_sub,
+    sum_sub_distrib,← sum_mul,hw,one_mul,mul_one]
 
-lemma mo_roots (n : ℕ) (hn : 3 ≤ n) (x : ℝ) :
-    ∑ i ∈ range n, cos (x + i*(2*π/n)) = 0 ∧ ∑ i ∈ range n, sin (x + i*(2*π/n)) = 0 := by
-  have hnpos : (0:ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-  set h := 2*π/n with hh
-  have hS : 0 < sin (h/2) := by
-    apply sin_pos_of_pos_of_lt_pi
-    · positivity
-    · rw [hh, show 2*π/n/2 = π/n by ring, div_lt_iff₀ hnpos]
-      have : (3:ℝ) ≤ n := by exact_mod_cast hn
-      nlinarith [pi_pos]
-  have hnh : (n:ℝ) * h = 2*π := by rw [hh]; field_simp
-  constructor
-  · have tel := sum_range_sub (fun i : ℕ => sin (x + i*h - h/2)) n
-    have e : ∀ i : ℕ, sin (x + ((i+1:ℕ):ℝ)*h - h/2) - sin (x + i*h - h/2)
-        = 2 * sin (h/2) * cos (x + i*h) := by
-      intro i
-      have a1 : x + ((i+1:ℕ):ℝ)*h - h/2 = (x + i*h) + h/2 := by push_cast; ring
-      have a2 : x + i*h - h/2 = (x + i*h) - h/2 := rfl
-      rw [a1, a2, sin_add, sin_sub]; ring
-    simp only [e] at tel
-    rw [← mul_sum] at tel
-    have : sin (x + n*h - h/2) = sin (x + ((0:ℕ):ℝ)*h - h/2) := by
-      rw [show x + n*h - h/2 = (x + ((0:ℕ):ℝ)*h - h/2) + 2*π by push_cast; rw [← hnh]; ring, sin_add_two_pi]
-    rw [this] at tel
-    simp only [sub_self] at tel
-    have h2 : 2 * sin (h/2) ≠ 0 := by positivity
-    exact (mul_eq_zero.mp tel).resolve_left h2
-  · have tel := sum_range_sub' (fun i : ℕ => cos (x + i*h - h/2)) n
-    have e : ∀ i : ℕ, cos (x + i*h - h/2) - cos (x + ((i+1:ℕ):ℝ)*h - h/2)
-        = 2 * sin (h/2) * sin (x + i*h) := by
-      intro i
-      have a1 : x + ((i+1:ℕ):ℝ)*h - h/2 = (x + i*h) + h/2 := by push_cast; ring
-      rw [a1, cos_add, show x + i*h - h/2 = (x + i*h) - h/2 from rfl, cos_sub]; ring
-    simp only [e] at tel
-    rw [← mul_sum] at tel
-    have : cos (x + n*h - h/2) = cos (x + ((0:ℕ):ℝ)*h - h/2) := by
-      rw [show x + n*h - h/2 = (x + ((0:ℕ):ℝ)*h - h/2) + 2*π by push_cast; rw [← hnh]; ring, cos_add_two_pi]
-    rw [this] at tel
-    simp only [sub_self] at tel
-    have h2 : 2 * sin (h/2) ≠ 0 := by positivity
-    exact (mul_eq_zero.mp tel).resolve_left h2
+private theorem inequality (n : ℕ) (hn : 3 ≤ n) (t w : ℕ → ℝ) (ht : ∀ i,t (i+n)=t i+2*π)
+    (hw0 : ∀ i < n, 0≤w i) (hw : ∑ i ∈ range n,w i=1) :
+    ∑ i ∈ range n,chordDist (t i) (t (i+1)) (point n t w) ≤
+      cos (π/n)*∑ i ∈ range n,tangentDist (t i) (point n t w) := by
+  simp only [(affine_distances n t w hw _ _).1,(affine_distances n t w hw _ 0).2]
+  rw [sum_comm (f := fun i j => w j*chordDist (t i) (t (i+1)) (vertex (t j))),
+      sum_comm (f := fun i j => w j*tangentDist (t i) (vertex (t j))),mul_sum]
+  apply sum_le_sum
+  intro j hj
+  rw [←mul_sum,←mul_sum,mul_left_comm]
+  exact mul_le_mul_of_nonneg_left (at_vertex n hn t ht j) (hw0 j (mem_range.mp hj))
 
+/-- The oriented unit-normal formulas are nonnegative throughout the closed polygon. -/
+theorem distances_nonnegative (n : ℕ) (t w : ℕ → ℝ) (hmono : Monotone t)
+    (ht : ∀ i,t (i+n)=t i+2*π) (hw0 : ∀ i < n,0≤w i) (hw : ∑ i ∈ range n,w i=1)
+    (i : ℕ) (hi : i < n) :
+    0 ≤ chordDist (t i) (t (i+1)) (point n t w) ∧
+    0 ≤ tangentDist (t i) (point n t w) := by
+  rw [(affine_distances n t w hw _ _).1,(affine_distances n t w hw (t i) 0).2]
+  constructor <;> apply sum_nonneg <;> intro j hj <;> apply mul_nonneg (hw0 j (mem_range.mp hj))
+  · rw [chord_vertex]
+    have hjn := mem_range.mp hj
+    have hs (a b : ℕ) (hab : a≤b) (hba : b≤a+n) : 0 ≤ sin ((t b-t a)/2) := by
+      apply sin_nonneg_of_nonneg_of_le_pi
+      · linarith [hmono hab]
+      · have h := hmono hba; rw [ht] at h; linarith
+    by_cases hji : j ≤ i
+    · have h1 := hs j i hji (by omega)
+      have h2 := hs j (i+1) (by omega) (by omega)
+      positivity
+    · have h1 := hs i j (by omega) (by omega)
+      have h2 := hs (i+1) j (by omega) (by omega)
+      rw [show (t i-t j)/2= -((t j-t i)/2) by ring,
+          show (t (i+1)-t j)/2= -((t j-t (i+1))/2) by ring,sin_neg,sin_neg]
+      nlinarith [mul_nonneg h1 h2]
+  · rw [tangent_vertex]; positivity
 
-lemma mo_main (n : ℕ) (t w : ℕ → ℝ) (hn : 3 ≤ n) (ht : ∀ i, t (i+n)=t i+2*π)
-    (hw0 : ∀ i < n, 0 ≤ w i) (hw : ∑ i ∈ range n,w i=1) :
-    ∑ i ∈ range n, chordDist (t i) (t (i+1)) (point n t w)
-      ≤ cos (π/n) * ∑ i ∈ range n, tangentDist (t i) (point n t w) ∧
-    ((∀ i, t (i+1)=t i+2*π/n) →
-      ∑ i ∈ range n, chordDist (t i) (t (i+1)) (point n t w)
-        = cos (π/n) * ∑ i ∈ range n, tangentDist (t i) (point n t w)) := by
-  have hnpos : (0:ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-  constructor
-  · have h1 := mo_affine n t w hw
-    have h2 : 0 ≤ ∑ j ∈ range n, w j * (cos (π/n) * ∑ i ∈ range n, tangentDist (t i) (vertex (t j))
-      - ∑ i ∈ range n, chordDist (t i) (t (i+1)) (vertex (t j))) := by
-      apply sum_nonneg
-      intro j hj
-      exact mul_nonneg (hw0 j (mem_range.mp hj)) (mo_vertex_nonneg n hn t ht j)
-    linarith
-  · intro hs
-    have ht0 : ∀ i : ℕ, t i = t 0 + i*(2*π/n) := by
-      intro i
-      induction i with
-      | zero => simp
-      | succ i ih => rw [hs i, ih]; push_cast; ring
-    set P := point n t w with hP
-    have hT : ∑ i ∈ range n, tangentDist (t i) P
-        = n - (P.1 * ∑ i ∈ range n, cos (t i) + P.2 * ∑ i ∈ range n, sin (t i)) := by
-      simp only [tangentDist, projection, sum_sub_distrib, sum_add_distrib, ← mul_sum]
-      simp
-    have hC : ∑ i ∈ range n, chordDist (t i) (t (i+1)) P
-        = n * cos (π/n) - (P.1 * ∑ i ∈ range n, cos ((t i + t (i+1))/2)
-            + P.2 * ∑ i ∈ range n, sin ((t i + t (i+1))/2)) := by
-      have e : ∀ i, (t (i+1) - t i)/2 = π/n := by
-        intro i; rw [hs i]; ring
-      simp only [chordDist, projection, e, sum_sub_distrib, sum_add_distrib, ← mul_sum]
-      simp
-    obtain ⟨r1, r2⟩ := mo_roots n hn (t 0)
-    obtain ⟨r3, r4⟩ := mo_roots n hn (t 0 + (π/n))
-    have q1 : ∑ i ∈ range n, cos (t i) = 0 := by
-      rw [← r1]; apply sum_congr rfl; intro i _; rw [← ht0 i]
-    have q2 : ∑ i ∈ range n, sin (t i) = 0 := by
-      rw [← r2]; apply sum_congr rfl; intro i _; rw [← ht0 i]
-    have e3 : ∀ i : ℕ, (t i + t (i+1))/2 = t 0 + π/n + i*(2*π/n) := by
-      intro i; rw [hs i, ht0 i]; ring
-    have q3 : ∑ i ∈ range n, cos ((t i + t (i+1))/2) = 0 := by
-      rw [← r3]; apply sum_congr rfl; intro i _; rw [e3 i]
-    have q4 : ∑ i ∈ range n, sin ((t i + t (i+1))/2) = 0 := by
-      rw [← r4]; apply sum_congr rfl; intro i _; rw [e3 i]
-    rw [hC, hT, q1, q2, q3, q4]; ring
+private theorem regular (n : ℕ) (hn : 3 ≤ n) (t : ℕ → ℝ) (P : ℝ × ℝ)
+    (ht : ∀ i,t (i+1)=t i+2*π/n) :
+    ∑ i ∈ range n,chordDist (t i) (t (i+1)) P = cos (π/n)*∑ i ∈ range n,tangentDist (t i) P := by
+  let a : ℝ := 2*π/n
+  have hnr : 1 < (n:ℝ) := by exact_mod_cast (by omega : 1 < n)
+  have hha : a/2=π/n := by dsimp [a]; ring
+  have hpos : sin (a/2)≠0 := by
+    rw [hha]; apply (sin_pos_of_pos_of_lt_pi (by positivity) _).ne'
+    rw [div_lt_iff₀ (by positivity)]; nlinarith [mul_pos (sub_pos.mpr hnr) pi_pos]
+  have hper : (n:ℝ)*a/2=π := by dsimp [a]; field_simp
+  have hproj (b : ℝ) : ∑ i ∈ range n,projection (a*i+b) P=0 := by
+    have hc := sin_mul_sum_cos n a b
+    have hs := sin_mul_sum_sin n a b
+    rw [hper,sin_pi,zero_mul] at hc hs
+    have hc' := (mul_eq_zero.mp hc).resolve_left hpos
+    have hs' := (mul_eq_zero.mp hs).resolve_left hpos
+    simp only [projection,sum_add_distrib,← mul_sum,hc',hs',mul_zero,add_zero]
+  have ht' (i : ℕ) : t i=a*i+t 0 := by
+    induction i with
+    | zero => simp
+    | succ i ih => rw [ht i,ih]; push_cast; dsimp [a]; ring
+  have hdiff (i : ℕ) : (t (i+1)-t i)/2=π/n := by rw [ht i]; ring
+  have hmid (i : ℕ) : (t i+t (i+1))/2=a*i+(t 0+a/2) := by
+    rw [ht i,ht' i]; dsimp [a]; ring
+  simp only [chordDist,tangentDist,hdiff,hmid,sum_sub_distrib,hproj,sub_zero,
+    sum_const,card_range,nsmul_eq_mul,mul_one]
+  rw [show (∑ i ∈ range n,projection (t i) P)=0 by
+    convert hproj (t 0) using 2
+    rename_i i hi
+    rw [← ht' i]]
+  ring
 
-end
+end OMA.S_mo_244984
+open OMA.S_mo_244984
 
 theorem OMA.solution : type_of% @OMA.S_mo_244984.main := by
   intro n t w hn _ ht hw0 hw
-  exact mo_main n t w hn ht hw0 hw
+  exact ⟨inequality n hn t w ht hw0 hw,regular n hn t (point n t w)⟩

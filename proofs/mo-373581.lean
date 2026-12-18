@@ -1,141 +1,88 @@
 import OMAStatements.S_mo_373581
 import Mathlib
 
-/-!
-Proof for MathOverflow 373581. With `m = 2n + 1` and `g(x) = |m - 2|x||`, two values `g(u), g(v)`
-with `|u|, |v| < m` agree exactly when `m` divides `u - v` or `u + v`. Counting coincidences
-between `{g(c₁ + c₂), g(c₁ - c₂)}` and `{g(c₃ + c₄), g(c₃ - c₄)}` shows that `fₙ + 4` is the number
-of sign choices `(e₂, e₃, e₄)` with `m ∣ c₁ + e₂ c₂ + e₃ c₃ + e₄ c₄`, and half the count over all
-sixteen sign vectors is visibly invariant under permuting the `cᵢ`.
--/
-
-namespace OMA.P373581
-
 open OMA.S_mo_373581
 
-def g (m x : ℤ) : ℤ := abs (m - 2 * |x|)
+private def g (m x : ℤ) : ℤ := abs (m - 2 * |x|)
+private def T (m x : ℤ) : ℤ := if m ∣ x then 1 else 0
 
-lemma geq {m x y : ℤ} (hx : |x| < m) (hy : |y| < m) :
-    g m x = g m y ↔ (x = y ∨ x = -y ∨ x - y = m ∨ y - x = m ∨ x + y = m ∨ x + y = -m) := by
-  unfold g
-  rw [abs_eq_abs]
-  rcases le_total 0 x with h1 | h1 <;> rcases le_total 0 y with h2 | h2
+private lemma geq {m x y : ℤ} (hx : |x| < m) (hy : |y| < m) :
+    g m x = g m y ↔ x = y ∨ x = -y ∨ x - y = m ∨ y - x = m ∨ x + y = m ∨ x + y = -m := by
+  unfold g; rw [abs_eq_abs]
+  rcases le_total 0 x with h1 | h1 <;> [rcases le_total 0 y with h2 | h2; rcases le_total 0 y with h2 | h2]
   · rw [abs_of_nonneg h1] at hx ⊢; rw [abs_of_nonneg h2] at hy ⊢; omega
   · rw [abs_of_nonneg h1] at hx ⊢; rw [abs_of_nonpos h2] at hy ⊢; omega
   · rw [abs_of_nonpos h1] at hx ⊢; rw [abs_of_nonneg h2] at hy ⊢; omega
   · rw [abs_of_nonpos h1] at hx ⊢; rw [abs_of_nonpos h2] at hy ⊢; omega
 
-def T (m x : ℤ) : ℤ := if m ∣ x then 1 else 0
-
-lemma Tlin {m x : ℤ} (hx : -2 * m < x) (hx' : x < 2 * m) :
-    T m x = if x = 0 ∨ x = m ∨ x = -m then 1 else 0 := by
-  unfold T
-  congr 1
-  apply propext
-  constructor
-  · rintro ⟨k, rfl⟩
-    have h1 : -2 < k := by nlinarith
-    have h2 : k < 2 := by nlinarith
-    interval_cases k <;> simp
-  · rintro (h | h | h) <;> subst h <;> simp
-
-lemma Tneg (m x : ℤ) : T m (-x) = T m x := by
-  unfold T; simp [Int.dvd_neg]
-
-lemma card4 (w x y z : ℤ) (h1 : w ≠ y) (h2 : x ≠ z) :
-    ((({w, x, y, z} : Finset ℤ)).card : ℤ) =
-      4 - ((if w = x then 1 else 0) + (if w = z then 1 else 0) +
-        (if y = x then 1 else 0) + (if y = z then 1 else 0)) := by
+private lemma hc4 (w x y z : ℤ) (hw : w ≠ y) (hx : x ≠ z) :
+    (({w, x, y, z} : Finset ℤ).card : ℤ) = 4 - ((if w = x then 1 else 0) +
+      (if w = z then 1 else 0) + (if y = x then 1 else 0) + (if y = z then 1 else 0)) := by
   simp only [Finset.card_insert_eq_ite, Finset.mem_insert, Finset.mem_singleton,
-    Finset.card_singleton]
-  split_ifs <;> simp_all <;> omega
+    Finset.card_singleton]; split_ifs <;> simp_all
 
-def M (m : ℤ) (c : Fin 4 → ℤ) : ℤ :=
-  T m (c 0 + c 1 + c 2 + c 3) +
-    T m (-(c 0 + c 1 + c 2 + c 3)) +
-    T m (c 0 + c 1 + c 2 - c 3) +
-    T m (-(c 0 + c 1 + c 2 - c 3)) +
-    T m (c 0 + c 1 - c 2 + c 3) +
-    T m (-(c 0 + c 1 - c 2 + c 3)) +
-    T m (c 0 + c 1 - c 2 - c 3) +
-    T m (-(c 0 + c 1 - c 2 - c 3)) +
-    T m (c 0 - c 1 + c 2 + c 3) +
-    T m (-(c 0 - c 1 + c 2 + c 3)) +
-    T m (c 0 - c 1 + c 2 - c 3) +
-    T m (-(c 0 - c 1 + c 2 - c 3)) +
-    T m (c 0 - c 1 - c 2 + c 3) +
-    T m (-(c 0 - c 1 - c 2 + c 3)) +
-    T m (c 0 - c 1 - c 2 - c 3) +
-    T m (-(c 0 - c 1 - c 2 - c 3))
-
-def N (m a b c d : ℤ) : ℤ :=
-  T m (a + b - (c + d)) + T m (a + b + (c + d)) + T m (a + b - (c - d)) + T m (a + b + (c - d)) +
-    T m (a - b - (c + d)) + T m (a - b + (c + d)) + T m (a - b - (c - d)) + T m (a - b + (c - d))
-
-lemma ind {m u v : ℤ} (hodd : m % 2 = 1) (hu : |u| < m) (hv : |v| < m) :
+private lemma ind {m u v : ℤ} (ho : m % 2 = 1) (hu : |u| < m) (hv : |v| < m) :
     (if g m u = g m v then (1 : ℤ) else 0) + (if u = 0 ∧ v = 0 then 1 else 0) =
       T m (u - v) + T m (u + v) := by
-  have hu' := abs_lt.mp hu
-  have hv' := abs_lt.mp hv
-  rw [Tlin (x := u - v) (by omega) (by omega), Tlin (x := u + v) (by omega) (by omega)]
-  simp only [geq hu hv]
-  split_ifs <;> omega
+  have tlin {x : ℤ} (h1 : -2 * m < x) (h2 : x < 2 * m) :
+      T m x = if x = 0 ∨ x = m ∨ x = -m then 1 else 0 := by
+    unfold T; congr 1; apply propext; constructor
+    · rintro ⟨k, rfl⟩
+      have : -2 < k := by nlinarith
+      have : k < 2 := by nlinarith
+      interval_cases k <;> simp
+    · rintro (rfl | rfl | rfl) <;> simp
+  have := abs_lt.mp hu; have := abs_lt.mp hv
+  rw [tlin (by omega) (by omega), tlin (by omega) (by omega)]
+  simp only [geq hu hv]; split_ifs <;> omega
 
-lemma key (n : ℕ) (c : Fin 4 → ℤ) (hc : ∀ i, 1 ≤ c i ∧ c i ≤ n) :
-    f n c + 4 = N (2 * n + 1) (c 0) (c 1) (c 2) (c 3) := by
-  have h0 := hc 0
-  have h1 := hc 1
-  have h2 := hc 2
-  have h3 := hc 3
-  set m : ℤ := 2 * n + 1 with hm
-  have bd : ∀ x : ℤ, -n ≤ x → x ≤ 2 * n → |x| < m := fun x h h' =>
-    abs_lt.mpr ⟨by omega, by omega⟩
-  have e1 := ind (by omega) (bd (c 0 + c 1) (by omega) (by omega)) (bd (c 2 + c 3) (by omega) (by omega))
-  have e2 := ind (by omega) (bd (c 0 + c 1) (by omega) (by omega)) (bd (c 2 - c 3) (by omega) (by omega))
-  have e3 := ind (by omega) (bd (c 0 - c 1) (by omega) (by omega)) (bd (c 2 + c 3) (by omega) (by omega))
-  have e4 := ind (by omega) (bd (c 0 - c 1) (by omega) (by omega)) (bd (c 2 - c 3) (by omega) (by omega))
-  have n1 : g m (c 0 + c 1) ≠ g m (c 0 - c 1) := by
-    rw [Ne, geq (bd _ (by omega) (by omega)) (bd _ (by omega) (by omega))]; omega
-  have n2 : g m (c 2 + c 3) ≠ g m (c 2 - c 3) := by
-    rw [Ne, geq (bd _ (by omega) (by omega)) (bd _ (by omega) (by omega))]; omega
+private def eq4 : (Bool × Bool × Bool × Bool) ≃ (Fin 4 → Bool) where
+  toFun b | 0 => b.1 | 1 => b.2.1 | 2 => b.2.2.1 | 3 => b.2.2.2
+  invFun s := (s 0, s 1, s 2, s 3)
+  left_inv _ := rfl
+  right_inv s := by ext i; fin_cases i <;> rfl
+
+private def M (m : ℤ) (c : Fin 4 → ℤ) : ℤ :=
+  ∑ s : Fin 4 → Bool, T m (∑ i, if s i then c i else -c i)
+
+private lemma key (n : ℕ) (c : Fin 4 → ℤ) (hc : ∀ i, 1 ≤ c i ∧ c i ≤ n) :
+    2 * (f n c + 4) = M (2 * n + 1) c := by
+  have := hc 0; have := hc 1; have := hc 2; have := hc 3
+  set m : ℤ := 2 * n + 1
+  let u1 := c 0 + c 1; let u2 := c 0 - c 1; let v1 := c 2 + c 3; let v2 := c 2 - c 3
+  have b1 : |u1| < m := abs_lt.mpr ⟨by omega, by omega⟩
+  have b2 : |u2| < m := abs_lt.mpr ⟨by omega, by omega⟩
+  have b3 : |v1| < m := abs_lt.mpr ⟨by omega, by omega⟩
+  have b4 : |v2| < m := abs_lt.mpr ⟨by omega, by omega⟩
+  have e1 := ind (by omega) b1 b3; have e2 := ind (by omega) b1 b4
+  have e3 := ind (by omega) b2 b3; have e4 := ind (by omega) b2 b4
+  have n1 : g m u1 ≠ g m u2 := by rw [Ne, geq b1 b2]; omega
+  have n2 : g m v1 ≠ g m v2 := by rw [Ne, geq b3 b4]; omega
   have hf : f n c = (if c 0 = c 1 then 1 else 0) * (if c 2 = c 3 then 1 else 0) -
-      ((({g m (c 0 + c 1), g m (c 2 + c 3), g m (c 0 - c 1), g m (c 2 - c 3)} : Finset ℤ)).card : ℤ) := by
-    simp only [f, Finset.image_insert, Finset.image_singleton, g, hm]
-  rw [hf, card4 _ _ _ _ n1 n2]
-  unfold N
-  rw [if_neg (show ¬(c 0 + c 1 = 0 ∧ c 2 + c 3 = 0) by omega)] at e1
-  rw [if_neg (show ¬(c 0 + c 1 = 0 ∧ c 2 - c 3 = 0) by omega)] at e2
-  rw [if_neg (show ¬(c 0 - c 1 = 0 ∧ c 2 + c 3 = 0) by omega)] at e3
+      (({g m u1, g m v1, g m u2, g m v2} : Finset ℤ).card : ℤ) := by
+    simp only [f, Finset.image_insert, Finset.image_singleton, g]; rfl
+  rw [if_neg (show ¬(u1 = 0 ∧ v1 = 0) by omega)] at e1
+  rw [if_neg (show ¬(u1 = 0 ∧ v2 = 0) by omega)] at e2
+  rw [if_neg (show ¬(u2 = 0 ∧ v1 = 0) by omega)] at e3
   have hd : (if c 0 = c 1 then (1 : ℤ) else 0) * (if c 2 = c 3 then 1 else 0) =
-      if c 0 - c 1 = 0 ∧ c 2 - c 3 = 0 then 1 else 0 := by
-    split_ifs <;> first | rfl | omega | simp
-  rw [hd]
-  linarith
+      if u2 = 0 ∧ v2 = 0 then 1 else 0 := by dsimp [u2, v2]; split_ifs <;> first | rfl | omega
+  have tn (x : ℤ) : T m (-x) = T m x := by simp [T]
+  have hm_exp : M m c = 2 * (T m (u1 - v1) + T m (u1 + v1) + T m (u1 - v2) + T m (u1 + v2) +
+      T m (u2 - v1) + T m (u2 + v1) + T m (u2 - v2) + T m (u2 + v2)) := by
+    unfold M; rw [← eq4.sum_comp]
+    simp only [Fintype.sum_prod_type, Fintype.sum_bool, Fin.sum_univ_four]
+    dsimp [eq4, u1, u2, v1, v2]; simp only [← sub_eq_add_neg]
+    rw [← tn (-c 0 + c 1 + c 2 + c 3), ← tn (-c 0 + c 1 + c 2 - c 3),
+      ← tn (-c 0 + c 1 - c 2 + c 3), ← tn (-c 0 + c 1 - c 2 - c 3),
+      ← tn (-c 0 - c 1 + c 2 + c 3), ← tn (-c 0 - c 1 + c 2 - c 3),
+      ← tn (-c 0 - c 1 - c 2 + c 3), ← tn (-c 0 - c 1 - c 2 - c 3)]
+    ring_nf
+  rw [hf, hc4 _ _ _ _ n1 n2, hd, hm_exp]; linarith
 
-lemma MN (m : ℤ) (c : Fin 4 → ℤ) : M m c = 2 * N m (c 0) (c 1) (c 2) (c 3) := by
-  simp only [M, N, Tneg]
-  ring_nf
-
-lemma Mswap (m : ℤ) (c : Fin 4 → ℤ) (x y : Fin 4) : M m (c ∘ Equiv.swap x y) = M m c := by
-  fin_cases x <;> fin_cases y <;> simp [M, Equiv.swap_apply_def] <;> ring_nf
-
-lemma Mperm (m : ℤ) (σ : Equiv.Perm (Fin 4)) : ∀ c : Fin 4 → ℤ, M m (c ∘ σ) = M m c := by
-  induction σ using Equiv.Perm.swap_induction_on with
-  | one => intro c; rfl
-  | swap_mul f x y _ ih =>
-    intro c
-    rw [Equiv.Perm.coe_mul, ← Function.comp_assoc, ih, Mswap]
-
-theorem solution' : ∀ n : ℕ, 1 ≤ n → ∀ c : Fin 4 → ℤ, (∀ i, 1 ≤ c i ∧ c i ≤ n) →
-    ∀ σ : Equiv.Perm (Fin 4), f n (c ∘ σ) = f n c := by
+theorem OMA.solution : type_of% @OMA.S_mo_373581.main := by
   intro n _ c hc σ
-  have k1 := key n c hc
-  have k2 := key n (c ∘ σ) (fun i => hc (σ i))
-  have h := Mperm (2 * n + 1) σ c
-  rw [MN, MN] at h
-  simp only [Function.comp_apply] at k2 h
-  linarith
-
-end OMA.P373581
-
-theorem OMA.solution : type_of% @OMA.S_mo_373581.main := OMA.P373581.solution'
+  have hm : M (2 * n + 1) (c ∘ σ) = M (2 * n + 1) c := by
+    unfold M; rw [← (Equiv.arrowCongr σ.symm (.refl Bool)).sum_comp]
+    exact Finset.sum_congr rfl fun s _ => congrArg (T _) <| by
+      simpa [Equiv.arrowCongr] using (Equiv.sum_comp σ fun i => if s i then c i else -c i)
+  linarith [key n c hc, key n (c ∘ σ) (fun i => hc (σ i)), hm]

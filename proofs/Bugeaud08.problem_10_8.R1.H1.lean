@@ -26,23 +26,17 @@ theorem notBad : ∀ (ξ : ℝ) (p : ℕ), p.Prime →
       x = q * padicNorm p q * distToNearestInt (q * ξ)}, 0 ≤ x := by
     rintro x ⟨q, _, rfl⟩
     exact mul_nonneg (mul_nonneg (Nat.cast_nonneg q) (hnn q)) (distToNearestInt_nonneg _)
-  have hbdd : BddBelow {x : ℝ | ∃ q : ℕ, 1 ≤ q ∧
-      x = q * padicNorm p q * distToNearestInt (q * ξ)} := ⟨0, hpos⟩
-  have hne : {x : ℝ | ∃ q : ℕ, 1 ≤ q ∧
-      x = q * padicNorm p q * distToNearestInt (q * ξ)}.Nonempty := ⟨_, 1, le_refl 1, rfl⟩
   apply le_antisymm
   · apply le_of_forall_pos_le_add
     intro ε hε
     rw [zero_add]
     obtain ⟨q, hq1, hq⟩ := h ε hε
-    refine (csInf_le hbdd ⟨q, hq1, rfl⟩).trans (le_trans ?_ hq.le)
-    have h1 : (q : ℝ) * ((padicNorm p q : ℚ) : ℝ) ≤ (q : ℝ) * 1 :=
-      mul_le_mul_of_nonneg_left (hle q) (Nat.cast_nonneg q)
+    refine (csInf_le (⟨0, hpos⟩) ⟨q, hq1, rfl⟩).trans (le_trans ?_ hq.le)
     calc (q : ℝ) * ((padicNorm p q : ℚ) : ℝ) * distToNearestInt (q * ξ)
         ≤ (q : ℝ) * 1 * distToNearestInt (q * ξ) :=
-          mul_le_mul_of_nonneg_right h1 (distToNearestInt_nonneg _)
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hle q) (Nat.cast_nonneg q)) (distToNearestInt_nonneg _)
       _ = q * distToNearestInt (q * ξ) := by ring
-  · exact le_csInf hne hpos
+  · exact le_csInf (⟨_, 1, le_refl 1, rfl⟩) hpos
 
 end F2Bug
 

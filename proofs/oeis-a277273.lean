@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a277273
 
+open OMA.S_oeis_a277273
+
 namespace OMA.P_oeis_a277273
 
 lemma sigma_prime {q : ℕ} (hq : q.Prime) : ArithmeticFunction.sigma 1 q = q + 1 := by
@@ -17,8 +19,8 @@ lemma card_mul_primes {q r : ℕ} (hq : q.Prime) (hr : r.Prime) (hne : q ≠ r) 
   rw [Finset.card_pair hq.one_lt.ne, Finset.card_pair hr.one_lt.ne]
 
 /-- `k = (p+2)(3p+2)` has `d(k) = 4`, `k - 4 = p(3p+8)`, and both sigmas equal `3(p+1)(p+3)`. -/
-lemma good_mem (p : ℕ) (h : OMA.S_oeis_a277273.Good p) :
-    OMA.S_oeis_a277273.InSeq ((p + 2) * (3 * p + 2)) := by
+lemma good_mem (p : ℕ) (h : Good p) :
+    InSeq ((p + 2) * (3 * p + 2)) := by
   obtain ⟨hp, hp2, hp3, hp4⟩ := h
   have hp0 := hp.pos
   refine ⟨by positivity, ?_⟩
@@ -33,17 +35,17 @@ end OMA.P_oeis_a277273
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a277273.main := by
   refine ⟨OMA.P_oeis_a277273.good_mem, ?_⟩
-  have key : ∀ p : ℕ, OMA.S_oeis_a277273.Good p → ∀ k, k = (p + 2) * (3 * p + 2) →
-      OMA.S_oeis_a277273.InSeq k ∧ ∃ p : ℕ, OMA.S_oeis_a277273.Good p ∧ k = (p + 2) * (3 * p + 2) :=
+  have key : ∀ p : ℕ, Good p → ∀ k, k = (p + 2) * (3 * p + 2) →
+      InSeq k ∧ ∃ p : ℕ, Good p ∧ k = (p + 2) * (3 * p + 2) :=
     fun p hp k hk => ⟨hk ▸ OMA.P_oeis_a277273.good_mem p hp, p, hp, hk⟩
   intro k hk
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
   rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact key 3 (by unfold OMA.S_oeis_a277273.Good; norm_num) _ (by norm_num)
-  · exact key 5 (by unfold OMA.S_oeis_a277273.Good; norm_num) _ (by norm_num)
-  · exact key 17 (by unfold OMA.S_oeis_a277273.Good; norm_num) _ (by norm_num)
-  · exact key 197 (by unfold OMA.S_oeis_a277273.Good; norm_num) _ (by norm_num)
-  · exact key 1427 (by unfold OMA.S_oeis_a277273.Good; norm_num) _ (by norm_num)
-  · exact key 1667 (by unfold OMA.S_oeis_a277273.Good; norm_num) _ (by norm_num)
-  · exact key 2087 (by unfold OMA.S_oeis_a277273.Good; norm_num) _ (by norm_num)
-  · exact key 4157 (by unfold OMA.S_oeis_a277273.Good; norm_num) _ (by norm_num)
+  · exact key 3 (by norm_num [Good]) _ rfl
+  · exact key 5 (by norm_num [Good]) _ rfl
+  · exact key 17 (by norm_num [Good]) _ rfl
+  · exact key 197 (by norm_num [Good]) _ rfl
+  · exact key 1427 (by norm_num [Good]) _ rfl
+  · exact key 1667 (by norm_num [Good]) _ rfl
+  · exact key 2087 (by norm_num [Good]) _ rfl
+  · exact key 4157 (by norm_num [Good]) _ rfl

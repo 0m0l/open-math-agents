@@ -1,211 +1,188 @@
 import OMAStatements.S_oeis_a204240
 
--- Problem: A204240, determinants of the matrices max(3i-2j, 3j-2i).
--- Credit: @GarnetCullet
--- Subtract twice the second-to-last row and add the third-to-last to the last row, then do the
--- same with columns: the last row and column become 5 at the second-to-last place and -10 in the
--- corner, so Laplace expansion gives a(n) = -10 a(n-1) - 25 a(n-2). The generating function
--- follows by comparing coefficients with (1 + 5X)^2.
+namespace OMA.S_oeis_a204240
 
-namespace OMA.P_oeis_a204240
-open OMA.S_oeis_a204240 Matrix
+open Matrix PowerSeries
+open scoped Matrix BigOperators
 
-/-- Entry formula with natural indices. -/
-def e (i j : ℕ) : ℚ := if i ≤ j then 3 * (j : ℚ) - 2 * i + 1 else 3 * (i : ℚ) - 2 * j + 1
+private theorem entry_of_le {n : ℕ} {i j : Fin n} (h : i ≤ j) :
+    principalMatrix n i j = 3 * ((j.val : ℚ) + 1) - 2 * ((i.val : ℚ) + 1) := by
+  have h' : (i.val : ℚ) ≤ j.val := by exact_mod_cast h
+  unfold principalMatrix
+  exact max_eq_right (by linarith)
 
-theorem pm_apply (n : ℕ) (i j : Fin n) : principalMatrix n i j = e i.val j.val := by
-  simp only [principalMatrix, e]
-  split_ifs with h
-  · have : (i.val : ℚ) ≤ j.val := by exact_mod_cast h
-    rw [max_eq_right (by linarith)]; ring
-  · have : (j.val : ℚ) < i.val := by exact_mod_cast (not_le.mp h)
-    rw [max_eq_left (by linarith)]; ring
+private theorem entry_of_ge {n : ℕ} {i j : Fin n} (h : j ≤ i) :
+    principalMatrix n i j = 3 * ((i.val : ℚ) + 1) - 2 * ((j.val : ℚ) + 1) := by
+  have h' : (j.val : ℚ) ≤ i.val := by exact_mod_cast h
+  unfold principalMatrix
+  exact max_eq_left (by linarith)
 
-/-- Second difference in the row index vanishes away from the diagonal. -/
-theorem e_diff (k j : ℕ) :
-    e (k + 2) j - 2 * e (k + 1) j + e k j = if j = k + 1 then 5 else 0 := by
-  rcases Nat.lt_or_ge j (k + 1) with h | h
-  · have h1 : ¬ k + 2 ≤ j := by omega
-    have h2 : ¬ k + 1 ≤ j := by omega
-    have h4 : j ≠ k + 1 := by omega
-    by_cases h3 : k ≤ j
-    · have hjk : j = k := by omega
-      subst hjk; simp only [e, h1, h2, h4, if_false, le_refl, if_true]; push_cast; ring
-    · simp only [e, h1, h2, h3, h4, if_false]; push_cast; ring
-  · rcases Nat.lt_or_ge j (k + 2) with h' | h'
-    · have hj : j = k + 1 := by omega
-      subst hj; simp [e]; ring
-    · have h1 : k + 2 ≤ j := h'
-      have h2 : k + 1 ≤ j := by omega
-      have h3 : k ≤ j := by omega
-      have h4 : j ≠ k + 1 := by omega
-      simp only [e, h1, h2, h3, h4, if_true, if_false]; push_cast; ring
+private def rowDifference {n : ℕ} (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ) :
+    Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ :=
+  Fin.cases (M 0) fun i j => M i.succ j - M i.castSucc j
 
-theorem e_symm (i j : ℕ) : e i j = e j i := by
-  simp only [e]; split_ifs <;> first | (exfalso; omega) | (have : i = j := by omega); subst this; ring | ring
+private def colDifference {n : ℕ} (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ) :
+    Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ := fun i =>
+  Fin.cases (M i 0) fun j => M i j.succ - M i j.castSucc
 
+private theorem rowDifference_det {n : ℕ} (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ) :
+    (rowDifference M).det = M.det := by
+  symm
+  refine Matrix.det_eq_of_forall_row_eq_smul_add_pred (fun _ => 1) ?_ ?_
+  · intro j
+    simp [rowDifference]
+  · intro i j
+    simp [rowDifference]
 
-theorem diff_row (m : ℕ) (j : ℕ) :
-    e (m + 2) j + (-2) * e (m + 1) j + 1 * e m j = if j = m + 1 then 5 else 0 := by
-  rw [← e_diff]; ring
+private theorem colDifference_det {n : ℕ} (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ) :
+    (colDifference M).det = M.det := by
+  symm
+  refine Matrix.det_eq_of_forall_col_eq_smul_add_pred (fun _ => 1) ?_ ?_
+  · intro i
+    simp [colDifference]
+  · intro i j
+    simp [colDifference]
 
-theorem diff_col (m : ℕ) (i : ℕ) :
-    e i (m + 2) + (-2) * e i (m + 1) + 1 * e i m = if i = m + 1 then 5 else 0 := by
-  rw [e_symm i, e_symm i, e_symm i, diff_row]
-
-section
-variable (m : ℕ)
-abbrev L : Fin (m + 3) := Fin.last (m + 2)
-abbrev P : Fin (m + 3) := ⟨m + 1, by omega⟩
-abbrev Q : Fin (m + 3) := ⟨m, by omega⟩
-
-noncomputable def M1 : Matrix (Fin (m + 3)) (Fin (m + 3)) ℚ :=
-  updateRow (principalMatrix (m + 3)) (L m)
-    (principalMatrix (m + 3) (L m) + (-2 : ℚ) • principalMatrix (m + 3) (P m))
-noncomputable def M2 : Matrix (Fin (m + 3)) (Fin (m + 3)) ℚ :=
-  updateRow (M1 m) (L m) (M1 m (L m) + (1 : ℚ) • M1 m (Q m))
-noncomputable def M3 : Matrix (Fin (m + 3)) (Fin (m + 3)) ℚ :=
-  updateCol (M2 m) (L m) (fun k => M2 m k (L m) + (-2 : ℚ) • M2 m k (P m))
-noncomputable def M4 : Matrix (Fin (m + 3)) (Fin (m + 3)) ℚ :=
-  updateCol (M3 m) (L m) (fun k => M3 m k (L m) + (1 : ℚ) • M3 m k (Q m))
-
-theorem det_M4 : (M4 m).det = (principalMatrix (m + 3)).det := by
-  have hLP : L m ≠ P m := by simp [Fin.ext_iff]
-  have hLQ : L m ≠ Q m := by simp [Fin.ext_iff]
-  rw [M4, det_updateCol_add_smul_self _ hLQ, M3, det_updateCol_add_smul_self _ hLP,
-    M2, det_updateRow_add_smul_self _ hLQ, M1, det_updateRow_add_smul_self _ hLP]
-
-theorem M2_row (j : Fin (m + 3)) :
-    M2 m (L m) j = if j.val = m + 1 then 5 else 0 := by
-  have hLP : P m ≠ L m := by simp [Fin.ext_iff]
-  have hLQ : Q m ≠ L m := by simp [Fin.ext_iff]
-  simp only [M2, M1, updateRow_self, updateRow_ne hLQ, Pi.add_apply, Pi.smul_apply,
-    smul_eq_mul, pm_apply]
-  exact diff_row m j.val
-
-theorem M2_ne (i j : Fin (m + 3)) (hi : i ≠ L m) : M2 m i j = e i.val j.val := by
-  simp only [M2, M1, updateRow_ne hi, pm_apply]
-
-theorem M4_apply (i j : Fin (m + 3)) :
-    M4 m i j = if i = L m then (if j = L m then -10 else (if j.val = m + 1 then 5 else 0))
-      else (if j = L m then (if i.val = m + 1 then 5 else 0) else e i.val j.val) := by
-  have hPL : P m ≠ L m := by simp [Fin.ext_iff]
-  have hQL : Q m ≠ L m := by simp [Fin.ext_iff]
-  by_cases hj : j = L m
-  · subst hj
-    simp only [M4, M3, updateCol_self, updateCol_ne hQL,
-      smul_eq_mul, if_true]
-    by_cases hi : i = L m
-    · subst hi
-      simp only [M2_row, if_true]
-      norm_num
-    · simp only [hi, if_false, M2_ne m i _ hi]
-      exact diff_col m i.val
-  · simp only [M4, M3, updateCol_ne hj, hj, if_false]
-    by_cases hi : i = L m
-    · subst hi; simp only [M2_row, if_true]
-    · simp only [hi, if_false, M2_ne m i _ hi]
-end
-
-theorem minor1 (m : ℕ) :
-    ((M4 m).submatrix (Fin.last (m + 2)).succAbove (Fin.last (m + 2)).succAbove).det =
-      (principalMatrix (m + 2)).det := by
-  congr 1
-  ext i j
-  simp only [Fin.succAbove_last, submatrix_apply, M4_apply, pm_apply]
-  have hi : Fin.castSucc i ≠ L m := by simp [Fin.ext_iff]; omega
-  have hj : Fin.castSucc j ≠ L m := by simp [Fin.ext_iff]; omega
-  simp [hi, hj]
-
-theorem minor2 (m : ℕ) :
-    ((M4 m).submatrix (Fin.last (m + 2)).succAbove (Fin.castSucc (Fin.last (m + 1))).succAbove).det =
-      5 * (principalMatrix (m + 1)).det := by
-  rw [det_succ_column _ (Fin.last (m + 1)), Fin.sum_univ_castSucc]
-  have h0 : ∀ i : Fin (m + 1), (M4 m).submatrix (Fin.last (m + 2)).succAbove
-      (Fin.castSucc (Fin.last (m + 1))).succAbove i.castSucc (Fin.last (m + 1)) = 0 := by
+private def splitFirst (n : ℕ) : (Fin 1 ⊕ Fin n) ≃ Fin (n + 1) where
+  toFun := Sum.elim (fun _ => 0) Fin.succ
+  invFun := Fin.cases (Sum.inl 0) Sum.inr
+  left_inv := by
     intro i
-    simp only [Fin.succAbove_last, submatrix_apply, M4_apply]
-    have hi : Fin.castSucc (Fin.castSucc i) ≠ L m := by simp [Fin.ext_iff]; omega
-    have hl : (Fin.castSucc (Fin.last (m + 1))).succAbove (Fin.last (m + 1)) = L m := by
-      simp [Fin.succAbove]
-    simp [hi, hl]; omega
-  simp only [h0, mul_zero, zero_mul, Finset.sum_const_zero, zero_add]
-  have hl : (Fin.castSucc (Fin.last (m + 1))).succAbove (Fin.last (m + 1)) = L m := by
-    simp [Fin.succAbove]
-  have hv : (M4 m).submatrix (Fin.last (m + 2)).succAbove
-      (Fin.castSucc (Fin.last (m + 1))).succAbove (Fin.last (m + 1)) (Fin.last (m + 1)) = 5 := by
-    simp only [Fin.succAbove_last, submatrix_apply, M4_apply, hl]
-    simp [Fin.ext_iff]
-  rw [hv]
-  have hsub : (((M4 m).submatrix (Fin.last (m + 2)).succAbove
-      (Fin.castSucc (Fin.last (m + 1))).succAbove).submatrix (Fin.last (m + 1)).succAbove
-      (Fin.last (m + 1)).succAbove).det = (principalMatrix (m + 1)).det := by
-    congr 1
-    ext i j
-    simp only [Fin.succAbove_last, submatrix_apply, M4_apply, pm_apply]
-    have hj : (Fin.castSucc (Fin.last (m + 1))).succAbove (Fin.castSucc j) = Fin.castSucc (Fin.castSucc j) := by
-      apply Fin.succAbove_of_castSucc_lt
-      simp [Fin.lt_def]; omega
-    have hi : Fin.castSucc (Fin.castSucc i) ≠ L m := by simp [Fin.ext_iff]; omega
-    have hj' : Fin.castSucc (Fin.castSucc j) ≠ L m := by simp [Fin.ext_iff]; omega
-    simp [hj, hi, hj']
-  rw [hsub]
-  have : ((-1 : ℚ) ^ ((Fin.last (m + 1) : ℕ) + (Fin.last (m + 1) : ℕ))) = 1 := by
-    rw [← two_mul, pow_mul]; norm_num
-  rw [this]; ring
+    rcases i with i | i
+    · have hi : i = 0 := Subsingleton.elim _ _
+      subst i
+      rfl
+    · rfl
+  right_inv := by
+    intro i
+    exact Fin.cases rfl (fun _ => rfl) i
 
-theorem rec (m : ℕ) : (principalMatrix (m + 3)).det =
-    -10 * (principalMatrix (m + 2)).det - 25 * (principalMatrix (m + 1)).det := by
-  rw [← det_M4, det_succ_row _ (Fin.last (m + 2)), Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
-  have h0 : ∀ j : Fin (m + 1), M4 m (Fin.last (m + 2)) j.castSucc.castSucc = 0 := by
-    intro j; rw [M4_apply]
-    have hj : Fin.castSucc (Fin.castSucc j) ≠ L m := by simp [Fin.ext_iff]; omega
-    simp [hj]; omega
-  simp only [h0, mul_zero, zero_mul, Finset.sum_const_zero, zero_add]
-  have hp : M4 m (Fin.last (m + 2)) (Fin.castSucc (Fin.last (m + 1))) = 5 := by
-    rw [M4_apply]; simp [Fin.ext_iff]
-  have hl : M4 m (Fin.last (m + 2)) (Fin.last (m + 2)) = -10 := by
-    rw [M4_apply]; simp
-  rw [hp, hl, minor1, minor2]
-  have s1 : ((-1 : ℚ) ^ ((Fin.last (m + 2) : ℕ) + (Fin.castSucc (Fin.last (m + 1)) : ℕ))) = -1 := by
-    simp only [Fin.val_last, Fin.val_castSucc]
-    rw [show m + 2 + (m + 1) = 2 * (m + 1) + 1 by ring, pow_succ, pow_mul]; norm_num
-  have s2 : ((-1 : ℚ) ^ ((Fin.last (m + 2) : ℕ) + (Fin.last (m + 2) : ℕ))) = 1 := by
-    rw [← two_mul, pow_mul]; norm_num
-  rw [s1, s2]; ring
+private def arrowHead (n : ℕ) : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) ℚ :=
+  Matrix.fromBlocks (Matrix.of fun _ _ => 1) (Matrix.of fun _ _ => 3) (Matrix.of fun _ _ => 3)
+    (Matrix.diagonal fun _ => -5)
 
-theorem a_one : a 1 = 1 := by
-  simp only [a, det_unique, pm_apply]; simp [e]
+private theorem difference_congruence (n : ℕ) :
+    (colDifference (rowDifference (principalMatrix (n + 1)))).submatrix
+      (splitFirst n) (splitFirst n) = arrowHead n := by
+  ext i j
+  rcases i with i | i <;> rcases j with j | j
+  · change (colDifference (rowDifference (principalMatrix (n + 1)))) 0 0 = 1
+    simp only [colDifference, rowDifference, Fin.cases_zero]
+    rw [entry_of_le le_rfl]
+    norm_num
+  · change (colDifference (rowDifference (principalMatrix (n + 1)))) 0 j.succ = 3
+    simp only [colDifference, rowDifference, Fin.cases_zero, Fin.cases_succ]
+    rw [entry_of_le (Fin.zero_le j.succ),
+      entry_of_le (Fin.zero_le j.castSucc)]
+    simp only [Fin.val_zero, Nat.cast_zero, Fin.val_succ, Fin.val_castSucc, Nat.cast_add,
+      Nat.cast_one]
+    ring
+  · change (colDifference (rowDifference (principalMatrix (n + 1)))) i.succ 0 = 3
+    simp only [colDifference, rowDifference, Fin.cases_zero, Fin.cases_succ]
+    rw [entry_of_ge (Fin.zero_le i.succ),
+      entry_of_ge (Fin.zero_le i.castSucc)]
+    simp only [Fin.val_zero, Nat.cast_zero, Fin.val_succ, Fin.val_castSucc, Nat.cast_add,
+      Nat.cast_one]
+    ring
+  · change (colDifference (rowDifference (principalMatrix (n + 1)))) i.succ j.succ =
+      Matrix.diagonal (fun _ : Fin n => (-5 : ℚ)) i j
+    simp only [colDifference, rowDifference, Fin.cases_succ]
+    rcases lt_trichotomy i j with h | rfl | h
+    · have h' : i.val < j.val := h
+      rw [entry_of_le (by change i.val + 1 ≤ j.val + 1; omega),
+        entry_of_le (by change i.val ≤ j.val + 1; omega),
+        entry_of_le (by change i.val + 1 ≤ j.val; omega),
+        entry_of_le (by change i.val ≤ j.val; omega), Matrix.diagonal_apply_ne _ h.ne]
+      simp only [Fin.val_succ, Fin.val_castSucc, Nat.cast_add, Nat.cast_one]
+      ring
+    · rw [entry_of_le le_rfl, entry_of_le (by change i.val ≤ i.val + 1; omega),
+        entry_of_ge (by change i.val ≤ i.val + 1; omega), entry_of_le le_rfl,
+        Matrix.diagonal_apply_eq]
+      simp only [Fin.val_succ, Fin.val_castSucc, Nat.cast_add, Nat.cast_one]
+      ring
+    · have h' : j.val < i.val := h
+      rw [entry_of_ge (by change j.val + 1 ≤ i.val + 1; omega),
+        entry_of_ge (by change j.val + 1 ≤ i.val; omega),
+        entry_of_ge (by change j.val ≤ i.val + 1; omega),
+        entry_of_ge (by change j.val ≤ i.val; omega), Matrix.diagonal_apply_ne _ h.ne']
+      simp only [Fin.val_succ, Fin.val_castSucc, Nat.cast_add, Nat.cast_one]
+      ring
 
-theorem a_two : a 2 = -14 := by
-  simp only [a, det_fin_two, pm_apply]; simp [e]; norm_num
+private theorem arrow_det (n : ℕ) :
+    (arrowHead n).det = (-5 : ℚ) ^ n * (1 + 9 / 5 * (n : ℚ)) := by
+  let D : Matrix (Fin n) (Fin n) ℚ := Matrix.diagonal fun _ => -5
+  let E : Matrix (Fin n) (Fin n) ℚ := Matrix.diagonal fun _ => -1 / 5
+  let : Invertible D :=
+    ⟨E, by simp [D, E, Matrix.diagonal_mul_diagonal],
+      by simp [D, E, Matrix.diagonal_mul_diagonal]; funext i; norm_num⟩
+  change (Matrix.fromBlocks (Matrix.of fun _ _ => (1 : ℚ)) (Matrix.of fun _ _ => (3 : ℚ))
+    (Matrix.of fun _ _ => (3 : ℚ)) D : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) ℚ).det = _
+  rw [Matrix.det_fromBlocks₂₂]
+  change D.det * ((Matrix.of fun _ _ => (1 : ℚ)) - (Matrix.of fun _ _ => (3 : ℚ)) *
+    E * (Matrix.of fun _ _ => (3 : ℚ)) : Matrix (Fin 1) (Fin 1) ℚ).det = _
+  rw [Matrix.det_fin_one, Matrix.sub_apply, Matrix.mul_apply]
+  simp [D, E, Matrix.mul_diagonal, Matrix.det_diagonal]
+  ring
 
-theorem a_rec (n : ℕ) (hn : 3 ≤ n) : a n = -10 * a (n - 1) - 25 * a (n - 2) := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-  exact rec m
+private theorem det_succ (n : ℕ) :
+    a (n + 1) = (-5 : ℚ) ^ n * (1 + 9 / 5 * (n : ℚ)) := by
+  have h := congrArg Matrix.det (difference_congruence n)
+  rw [Matrix.det_submatrix_equiv_self, colDifference_det, rowDifference_det, arrow_det] at h
+  exact h
 
-end OMA.P_oeis_a204240
+private theorem recurrence (n : ℕ) (hn : 3 ≤ n) :
+    a n = -10 * a (n - 1) - 25 * a (n - 2) := by
+  obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k + 3 := ⟨n - 3, by omega⟩
+  rw [show k + 3 - 1 = (k + 1) + 1 by omega,
+    show k + 3 - 2 = k + 1 by omega, show k + 3 = (k + 2) + 1 by omega,
+    det_succ, det_succ, det_succ]
+  simp only [pow_succ, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat]
+  ring
 
-open OMA.P_oeis_a204240 OMA.S_oeis_a204240 PowerSeries in
-theorem OMA.solution : type_of% @OMA.S_oeis_a204240.main := by
-  refine ⟨a_rec, ?_⟩
-  rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
+private theorem coeff_X_mul_shift (F : PowerSeries ℚ) (m : ℕ) :
+    coeff m (X * F) = if 1 ≤ m then coeff (m - 1) F else 0 := by
+  simpa only [pow_one] using coeff_X_pow_mul' F 1 m
+
+private theorem generatingFunction_cleared :
+    (C 5 * X + 1) ^ 2 * generatingFunction = X - C 4 * X ^ 2 := by
+  rw [show (C 5 * X + 1 : PowerSeries ℚ) ^ 2 = 1 + C 10 * X + C 25 * X ^ 2 by
+    simp only [map_ofNat]
+    ring]
   ext n
-  have hsq : ((C (5 : ℚ)) * X + 1) ^ 2 = 1 + C 10 * X + C 25 * X ^ 2 := by
-    simp only [sq, map_ofNat]; ring
-  have hexp : generatingFunction * (1 + C 10 * X + C 25 * X ^ 2) =
-      generatingFunction + C 10 * (generatingFunction * X ^ 1) +
-        C 25 * (generatingFunction * X ^ 2) := by ring
-  rw [hsq, hexp, map_add, map_add, coeff_C_mul, coeff_C_mul, coeff_mul_X_pow',
-    coeff_mul_X_pow']
-  simp only [generatingFunction, coeff_mk]
-  have rhs : -(X * (C (4 : ℚ) * X - 1)) = X - C 4 * X ^ 2 := by ring
-  rw [rhs, map_sub, coeff_C_mul, coeff_X, coeff_X_pow]
-  rcases n with _ | _ | _ | n
-  · simp
-  · simp [a_one]
-  · simp [a_one, a_two]; norm_num
-  · have := a_rec (n + 3) (by omega)
-    simp only [show n + 3 - 1 = n + 2 by omega, show n + 3 - 2 = n + 1 by omega] at this
-    simp [show n + 1 + 1 + 1 - 1 = n + 2 by omega, show n + 1 + 1 + 1 - 2 = n + 1 by omega]
-    rw [this]; ring
+  simp only [add_mul, mul_assoc, map_add, map_sub, one_mul, coeff_C_mul, coeff_X,
+    coeff_X_pow, coeff_X_mul_shift, coeff_X_pow_mul']
+  rcases n with _ | n
+  · simp [generatingFunction]
+  rcases n with _ | n
+  · norm_num [generatingFunction, det_succ]
+  rcases n with _ | n
+  · norm_num [generatingFunction, det_succ]
+  · simp (disch := omega) [generatingFunction]
+    have h := recurrence (n + 3) (by omega)
+    rw [show n + 3 - 1 = n + 2 by omega, show n + 3 - 2 = n + 1 by omega] at h
+    linear_combination h
+
+private theorem generatingFunction_formula :
+    generatingFunction = -(X * (C 4 * X - 1)) * ((C 5 * X + 1) ^ 2)⁻¹ := by
+  let d : PowerSeries ℚ := (C 5 * X + 1) ^ 2
+  have hd : constantCoeff d ≠ 0 := by simp [d]
+  calc
+    generatingFunction = (d * (d⁻¹)) * generatingFunction := by
+      rw [PowerSeries.mul_inv_cancel _ hd, one_mul]
+    _ = (d * generatingFunction) * d⁻¹ := by ring
+    _ = _ := by
+      rw [show d * generatingFunction = X - C 4 * X ^ 2 from generatingFunction_cleared]
+      change (X - C 4 * X ^ 2) * d⁻¹ = -(X * (C 4 * X - 1)) * d⁻¹
+      ring
+
+/-- Both of Colin Barker's A204240 conjectures. -/
+theorem complete :
+    (∀ n : ℕ, 3 ≤ n → a n = -10 * a (n - 1) - 25 * a (n - 2)) ∧
+    generatingFunction = -(X * (C 4 * X - 1)) * ((C 5 * X + 1) ^ 2)⁻¹ := by
+  exact ⟨recurrence, generatingFunction_formula⟩
+
+end OMA.S_oeis_a204240
+
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a204240.main :=
+  OMA.S_oeis_a204240.complete

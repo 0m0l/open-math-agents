@@ -1,4 +1,3 @@
--- MSL verified-source transplantation candidate; original proof author retained.
 import OMAReductions.R_Erdos687_erdos_687_parts_iii_R4
 import Mathlib
 
@@ -7,5587 +6,5276 @@ import Mathlib
 
 /-!
 Unconditional proof of `OMA.R_Erdos687_erdos_687_parts_iii_R4.H1`: for all sufficiently large
-`n`, there exists a prime `p` with `n < p` and `(p - n) ^ 3 <= n ^ 2`.
+`n`, there exists a prime `p` with `n < p` and `(p - n) ^ 3  ≤  n ^ 2`.
 
 This adapts the unconditional Ingham (1937) prime-gap proof from `Mills.exists-prime.R1.H1`
 (explicit formula, zero-density estimate, and Vinogradov zero-free region yielding primes in
-`(x, x + C * x ^ theta]` for some `theta < 2 / 3`), and derives `(p - n) ^ 3 <= n ^ 2` for
+`(x, x + C * x ^ theta]` for some `theta < 2 / 3`), and derives `(p - n) ^ 3  ≤  n ^ 2` for
 all sufficiently large `n` from `theta < 2 / 3`.
 -/
 
 open AnalyticOnNhd renaming sum_divisor_le → p8
 open AntitoneOn renaming sum_le_integral → lx
-open ArithmeticFunction renaming moebius → c8, abs_moebius_le_one → gg, LSeries_vonMangoldt_eq_deriv_riemannZeta_div → ka, LSeriesSummable_moebius_iff → mf, vonMangoldt → ph, map_zero → ql
-open Chebyshev renaming theta → j9
-open Complex renaming abs_im_le_norm → a6, norm_real → ba, norm_le_abs_re_add_abs_im → b6, abs_re_le_norm → cm, norm_conj → d4, exp → d6, norm_cpow_eq_rpow_re_of_pos → e9, continuous_re → f0, norm_natCast → gf, cpow_def_of_ne_zero → gq, norm_deriv_le_of_forall_mem_sphere_norm_le → gu, exp_add → jc
-open Complex renaming normSq_apply → jl, normSq_eq_norm_sq → jo, cpow_add → js, summable_one_div_nat_cpow → j7, ofReal_log → j8, exp_eq_one_iff → ke, re → kl, mul_conj' → km, ext → kn, norm_I → kr, norm_exp_ofReal_mul_I → k9, norm_intCast → lf
-open Complex renaming ofReal_cpow → lq, conj_ofReal → lr, I → lu, norm_le_of_forall_mem_frontier_norm_le → me, cpow_ne_zero_iff_of_exponent_ne_zero → mm, exp_zero → m1, exp_conj → m2, ofReal_natCast → m7, conj_I → n1, exp_nat_mul → n9, re_le_norm → ot, ofReal_exp → ou
-open Complex renaming zero_cpow → o7, ofReal_re → o8, borelCaratheodory_zero → pg, norm_exp → p5, cpow_one → p6, re_tsum → qk, reCLM → rl, mem_reProdIm → r9
+open ArithmeticFunction renaming moebius → Ἤ,abs_moebius_le_one → 𝔧,LSeries_vonMangoldt_eq_deriv_riemannZeta_div → ka,LSeriesSummable_moebius_iff → mf,vonMangoldt → ph,map_zero → ql
+open Chebyshev renaming theta → 𝔳
+open Complex renaming abs_im_le_norm → ň,norm_real → Ĺ,norm_le_abs_re_add_abs_im → Ἣ,abs_re_le_norm → ϡ,norm_conj → Ἂ,exp → ϙ,norm_cpow_eq_rpow_re_of_pos → ῠ,continuous_re → ό,norm_natCast → ὴ,cpow_def_of_ne_zero → ΐ,norm_deriv_le_of_forall_mem_sphere_norm_le → gu,exp_add → ῐ
+open Complex renaming normSq_apply → Ή,normSq_eq_norm_sq → 𝔶,cpow_add → ᾯ,summable_one_div_nat_cpow → j7,ofReal_log → ῗ,exp_eq_one_iff → ke,re → Ἲ,mul_conj' → ῦ,ext → Ὥ,norm_I → ᾱ,norm_exp_ofReal_mul_I → k9,norm_intCast → 𝕼
+open Complex renaming ofReal_cpow → 𝕻,conj_ofReal → lr,I → Ὠ,norm_le_of_forall_mem_frontier_norm_le → me,cpow_ne_zero_iff_of_exponent_ne_zero → mm,exp_zero → m1,exp_conj → m2,ofReal_natCast → m7,conj_I → n1,exp_nat_mul → n9,re_le_norm → ot,ofReal_exp → ou
+open Complex renaming zero_cpow → o7,ofReal_re → o8,borelCaratheodory_zero → pg,norm_exp → p5,cpow_one → p6,re_tsum → qk,reCLM → rl,mem_reProdIm → r9
 open Continuous renaming aestronglyMeasurable → kk
-open ContinuousAt renaming continuousWithinAt → ie, mul → p4
-open ContinuousOn renaming intervalIntegrable → el, log → p3
-open DifferentiableAt renaming differentiableWithinAt → c3, div → ld, fun_sum → mj
-open DifferentiableOn renaming diffContOnCl → i2, analyticOnNhd → pe
+open ContinuousAt renaming continuousWithinAt → 𝕰,mul → p4
+open ContinuousOn renaming intervalIntegrable → ᾦ,log → p3
+open DifferentiableAt renaming differentiableWithinAt → ὼ,div → 𝖉,fun_sum → mj
+open DifferentiableOn renaming diffContOnCl → i2,analyticOnNhd → pe
 open DifferentiableWithinAt renaming sub → qr
-open ENat renaming recTopCoe → n0
-open Equiv renaming Perm → jh
-open Filter renaming Eventually → cz, univ_mem → nj
-open Filter.Eventually renaming of_forall → bj
-open Fin renaming castAdd → i0, natAdd → jg, sum_univ_eq_sum_range → md, addCases → ni
-open Finset renaming mem_filter → ah, sum_congr → ai, sum_le_sum → ao, sum_le_sum_of_subset_of_nonneg → aq, mem_Icc → ar, sum_const → a9, mul_sum → bc, range → bk, mem_product → bm, mem_range → bw, mem_coe → b9, card_le_card → cf
-open Finset renaming sum_nonneg → cj, card_le_card_of_injOn → ck, mem_image → cr, sum_add_distrib → cu, sum_fiberwise_of_maps_to → cx, Ico_add_one_right_eq_Icc → cy, sum_range_succ → dk, sum_sub_distrib → dn, sum_Ico_eq_sum_range → dq, mem_image_of_mem → dv, sum_comm → d0, sum_product → ep
-open Finset renaming sum_div → ew, card_le_mul_card_image → e7, card_range → fa, prod_pow_eq_pow_sum → fp, sum_range_succ' → fq, mem_insert → fv, sum_mul_sum → f8, sum_filter_add_sum_filter_not → gm, sum_mul → g3, mem_Ico → g4, sum_insert → ic, prod_ne_zero_iff → ix
-open Finset renaming prod_le_prod → iy, card_product → iz, card_univ → i1, sum_filter → jf, prod_univ_sum → jk, range_subset_range → jn, card_filter → j6, sum_neg_distrib → kc, card_biUnion_le → kd, coe_filter → kj, mem_Ioo → kp, mem_Ioc → kq
-open Finset renaming sum_empty → k8, single_le_sum → lb, prod_nonneg → l1, mem_biUnion → l5, prod_const → mi, prod_mul_distrib → my, mem_univ → ng, card_filter_le → nh, sum_singleton → nw, mem_singleton → nx, filter_filter → ny, induction_on → n7
-open Finset renaming card_eq_zero → n8, prod_insert → os, prod_congr → o6, sum_eq_sum_Ico_succ_bot → pd, sum_image → py, sum_apply → pz, mem_union → p0, filter_eq_empty_iff → qn, card_image_of_injOn → qo, sum_range_reflect → q4, subset_union_left → q5, Icc → q6
-open Finset renaming mem_powersetCard → rk, sum_range_sub' → r0, sum_range_sub → r6, filter_subset → r7, card_union_le → r8, range_eq_Ico → sw, Ioc_eq_empty → s0
-open Fintype renaming piFinset → dz, mem_piFinset → gd, card_fin → jr, card_piFinset → kz, prod_ite_eq' → r5
-open Function renaming Injective → l0, comp → mx, support → m0, mem_support → nv, uncurry → px
-open Int renaming card_Icc → ky, toNat_of_nonneg → ll, fract → ln, toNat_natCast → mh, emod_nonneg → nd, emod_add_mul_ediv → nf, mul_ediv_cancel' → nr, lt_floor_add_one → nt, emod_lt_of_pos → oq, floor_le → pc, eq_zero_of_abs_lt_dvd → qx
-open LSeries renaming term → dt, term_of_ne_zero → rj, norm_term_eq → r4
-open List renaming ofFn → qi
-open MeasureTheory renaming integral_const_mul → ov, setIntegral_const → o5
-open MeromorphicOn renaming divisor → bn, divisor_apply → qh
-open Metric renaming mem_closedBall → dj
+open ENat renaming recTopCoe → 𝖀
+open Equiv renaming Perm → Ἒ
+open Filter renaming univ_mem → 𝔨
+open Filter.Eventually renaming of_forall → Ż
+open Fin renaming castAdd → Ἓ,natAdd → Ἐ,sum_univ_eq_sum_range → md,addCases → Ὲ
+open Finset renaming mem_filter → ú,sum_congr → û,sum_le_sum → đ,sum_le_sum_of_subset_of_nonneg → Ŷ,mem_Icc → ē,sum_const → ķ,mul_sum → Ħ,range → Ĵ,mem_product → Ň,mem_range → ŏ,mem_coe → ŉ,card_le_card → Ž
+open Finset renaming sum_nonneg → ŧ,card_le_card_of_injOn → Ἕ,mem_image → Ŧ,sum_add_distrib → ἁ,sum_fiberwise_of_maps_to → ὢ,Ico_add_one_right_eq_Icc → Ὡ,sum_range_succ → ἱ,sum_sub_distrib → Ἡ,sum_Ico_eq_sum_range → ᾅ,mem_image_of_mem → ὃ,sum_comm → ϱ,sum_product → ἦ
+open Finset renaming sum_div → ϸ,card_le_mul_card_image → ᾭ,card_range → Ἥ,prod_pow_eq_pow_sum → 𝖂,sum_range_succ' → fq,mem_insert → Ἰ,sum_mul_sum → ὕ,sum_filter_add_sum_filter_not → gm,sum_mul → Ἱ,mem_Ico → Ἳ,sum_insert → έ,prod_ne_zero_iff → 𝕬
+open Finset renaming prod_le_prod → 𝕳,card_product → ᾫ,card_univ → ύ,sum_filter → ᾛ,prod_univ_sum → Ῠ,range_subset_range → jn,card_filter → ῌ,sum_neg_distrib → 𝖈,card_biUnion_le → 𝔥,coe_filter → ῂ,mem_Ioo → ᾳ,mem_Ioc → ᾬ
+open Finset renaming sum_empty → ῆ,single_le_sum → 𝖆,prod_nonneg → 𝕯,mem_biUnion → 𝕽,prod_const → 𝕴,prod_mul_distrib → my,mem_univ → 𝔭,card_filter_le → nh,sum_singleton → nw,mem_singleton → nx,filter_filter → ny,induction_on → n7
+open Finset renaming card_eq_zero → n8,prod_insert → os,prod_congr → o6,sum_eq_sum_Ico_succ_bot → pd,sum_image → py,sum_apply → pz,mem_union → p0,filter_eq_empty_iff → qn,card_image_of_injOn → qo,sum_range_reflect → q4,subset_union_left → q5,Icc → 𝔫
+open Finset renaming mem_powersetCard → rk,sum_range_sub' → r0,sum_range_sub → r6,filter_subset → r7,card_union_le → r8,range_eq_Ico → sw,Ioc_eq_empty → s0
+open Fintype renaming piFinset → ϻ,mem_piFinset → ὲ,card_fin → ᾩ,card_piFinset → 𝔪,prod_ite_eq' → r5
+open Function renaming Injective → 𝔤,comp → Ᾰ,support → 𝔯,mem_support → nv,uncurry → px
+open Int renaming card_Icc → ᾴ,toNat_of_nonneg → ll,fract → Ὀ,toNat_natCast → 𝖃,emod_nonneg → 𝖁,emod_add_mul_ediv → nf,mul_ediv_cancel' → nr,lt_floor_add_one → nt,emod_lt_of_pos → oq,floor_le → pc,eq_zero_of_abs_lt_dvd → qx
+open LSeries renaming term → ũ,term_of_ne_zero → rj,norm_term_eq → r4
+open List renaming ofFn → Έ
+open MeasureTheory renaming integral_const_mul → ov,setIntegral_const → o5
+open MeromorphicOn renaming divisor → ş,divisor_apply → qh
+open Metric renaming mem_closedBall → Ἑ
 open Multiset renaming prod_X_sub_X_eq_sum_esymm → oe
-open Nat renaming cast_nonneg → av, eq_zero_or_pos → c7, pow_le_pow_left → ec, log → ed, ceil_lt_add_one → ef, gcd → et, mul_le_mul_left → fu, le_ceil → f9, pow_le_pow_right → ga, mul_le_mul_right → gb, mul_le_mul → gl, mul_div_cancel' → gp
-open Nat renaming le_of_dvd → g1, lt_floor_add_one → g8, cast_sub → il, find → iw, one_le_iff_ne_zero → i8, log_mono_right → ja, floor_le → ju, card_Icc → jv, pos_of_dvd_of_pos → kx, div_le_self → lj, cast_analyticOrderNatAt → lk, one_le_div_iff → lz
-open Nat renaming lcm → mc, cast_zero → mw, mem_divisors → mz, lt_succ_iff → nc, factorial_le_pow → nq, zero_le → n5, pow_log_le_self → n6, exists_prime_lt_and_le_two_mul → od, add_sub_cancel → oo, lt_succ_of_le → o3, gcd_dvd_right → o4, cast_mul → pb
-open Nat renaming gcd_dvd_left → pv, one_le_pow → qv, add_le_add → qw, le_floor → rv, cast_pow → rx, cast_one → ry, card_Ioc → rz, ceil → s9
-open Ne renaming symm → qg
-open Pi renaming zero_apply → om, add_apply → pa, sub_apply → rt, neg_apply → ru
-open Polynomial renaming roots_multiset_prod_X_sub_C → nk, X → rr
-open Prod renaming mk → qf, ext → s7
-open Prod.mk renaming injEq → j5
-open Real renaming log → aa, exp → af, sqrt → ak, rpow_le_rpow_of_exponent_le → al, norm_eq_abs → au, log_le_log → a5, log_nonneg → bd, exp_add → bs, exp_pos → bx, log_le_sub_one_of_pos → bz, exp_le_exp → b4, one_sub_inv_le_log_of_pos → b5
-open Real renaming log_mul → ca, log_pow → cq, add_one_le_exp → cw, rpow_le_rpow_of_nonpos → c1, pi → c2, rpow_add → c6, rpow_def_of_pos → c9, rpow_natCast → da, exp_nat_mul → db, rpow_pos_of_pos → dc, sqrt_nonneg → df, sqrt_le_sqrt → dg
-open Real renaming rpow_le_rpow → dh, pi_pos → du, le_log_iff_exp_le → d5, rpow_mul → d7, rpow_nonneg → ei, sin → en, log_pos → eo, rpow_le_one_of_one_le_of_nonpos → er, one_le_rpow → e5, mul_rpow → e6, rpow_one → fi, sqrt_sq → fk
-open Real renaming exp_log → fl, cos → fo, sqrt_eq_rpow → ft, mul_self_sqrt → f5, log_two_gt_d9 → f6, exp_one_lt_d9 → f7, sin_pos_of_pos_of_lt_pi → gh, summable_nat_rpow → gr, rpow_inv_natCast_pow → g2, log_div → ik, sqrt_pos → iu, rpow_neg → iv
-open Real renaming exp_one_gt_d9 → i9, pi_gt_three → jq, exp_le_one_iff → jt, pi_lt_four → j3, circleAverage → j4, log_exp → kt, le_sqrt_of_sq_le → ku, exp_neg → kv, tsum_le_of_sum_range_le → lh, sq_sqrt → ly, sqrt_mul → mv, log_lt_iff_lt_exp → m6
-open Real renaming log_le_rpow_div → np, one_rpow → oi, log_rpow → oj, rpow_neg_one → o2, pi_ne_zero → qd, one_le_exp → qe, zero_rpow → qu, rpow_sub → rg, log_natCast_nonneg → rh, div_rpow → ri, tendsto_log_atTop → rm, neg_one_le_sin → sv
-open Set renaming Finite → bt, mem_setOf_eq → eh, uIcc_of_le → gj, Icc → i7, indicator_of_notMem → j2, uIcc → ko, Ioc → mb, indicator → mq, Ioc_subset_Icc_self → mr, indicator_of_mem → nn, InjOn → oh, mem_ofPred_eq → o1
-open Set renaming MapsTo → q1, mem_singleton_iff → rq
-open Set.Finite renaming mem_toFinset → an, coe_toFinset → rf
-open Summable renaming of_nonneg_of_le → d9, tsum_le_tsum → ks, of_norm_bounded → q0
-open ZMod renaming intCast_zmod_eq_zero_iff_dvd → fh, natCast_eq_zero_iff → qz
-open intervalIntegral renaming integral_const_mul → cv, integral_of_le → ek, norm_integral_le_of_norm_le → fc, integral_mono_on → ff, norm_integral_le_of_norm_le_const → gs, integral_add_adjacent_intervals → gz, integral_congr → ia, integral_comp_neg → oc, integral_div → pk, integral_add → pl
-alias ab := mul_le_mul_of_nonneg_left
-alias ag := mul_le_mul_of_nonneg_right
-alias aj := pow_le_pow_left₀
-alias aw := norm_nonneg
-alias ax := div_le_div_iff₀
-alias ay := div_le_iff₀
-alias a4 := div_le_div_of_nonneg_right
-alias a7 := abs_of_pos
-alias a8 := mul_le_mul
-alias bb := div_le_div_of_nonneg_left
-alias bf := finsum_mem_eq_finite_toFinset_sum
-alias bg := differentiable_riemannZeta₁
-alias bh := abs_of_nonneg
-alias bl := le_div_iff₀
-alias bo := norm_mul
-alias bq := le_max_left
-alias br := le_trans
-alias bu := differentiableAt_id
-alias b7 := mul_nonneg
-alias b8 := dist_eq_norm
-alias cb := sub_ne_zero
-alias cd := le_max_right
-alias cp := nsmul_eq_mul
-alias ct := riemannZeta_ne_zero_of_one_le_re
-alias c4 := sq_nonneg
-alias c5 := norm_sum_le
-alias de := abs_sub_abs_le_abs_sub
-alias di := mul_one
-alias dm := continuous_const
-alias dr := one_div_le_one_div_of_le
-alias ds := norm_add_le
-alias dw := div_le_one
-alias dx := one_le_pow₀
-alias dy := congrArg
-alias d8 := pow_le_pow_iff_left₀
-alias eg := abs_nonneg
-alias ej := norm_sub_le
-alias ez := continuousOn_const
-alias e8 := add_le_add
-alias fb := pow_pos
-alias fe := div_nonneg
-alias fj := lt_of_lt_of_le
-alias fm := analyticOrderAt_eq_zero
-alias fw := isOpen_compl_singleton
-alias fx := smul_eq_mul
-alias fy := pow_le_pow_right₀
-alias gn := summable_nat_add_iff
-alias gv := mul_assoc
-alias gw := norm_tsum_le_tsum_norm
-alias gx := mul_comm
-alias gy := congrFun
-alias g5 := abs_of_neg
-alias g6 := tendsto_const_nhds
-alias g7 := norm_pos_iff
-alias g9 := logDeriv_apply
-alias ib := integrable_exp_neg_mul_sq
-alias ig := le_or_gt
-alias ij := add_zero
-alias iq := one_mul
-alias i3 := sub_self
-alias i4 := norm_div
-alias i5 := mul_pow
-alias i6 := le_of_eq
-alias jb := mul_div_cancel_left₀
-alias jd := div_eq_mul_one_div
-alias je := differentiableAt_riemannZeta
-alias ji := mul_pos
-alias jj := abs_sub_comm
-alias jm := mul_div_assoc
-alias jw := norm_zero
-alias jx := div_eq_mul_inv
-alias jy := zero_add
-alias jz := one_div
-alias j0 := add_sub_cancel_left
-alias j1 := abs_neg
-alias kb := intervalIntegrable_const
-alias kg := sub_zero
-alias kh := mul_one_div_cancel
-alias ki := div_mul_eq_mul_div
-alias k0 := pow_nonneg
-alias k1 := mul_ne_zero
-alias k5 := measurableSet_Ioi
-alias k6 := le_abs_self
-alias k7 := finsum_eq_sum_of_support_subset
-alias la := norm_pow
-alias lg := le_of_mul_le_mul_left
-alias lv := finsum_nonneg
-alias l6 := tendsto_natCast_atTop_atTop
-alias l7 := pow_ne_zero
-alias l8 := div_pow
-alias l9 := dist_zero_right
-alias ma := continuous_iff_continuousAt
-alias mg := riemannZeta_eq_inv_sub_mul
-alias ml := div_div_eq_mul_div
-alias mn := eq_or_lt_of_le
-alias mo := div_pos
-alias m3 := mem_ball_zero_iff
-alias m4 := isLittleO_log_rpow_atTop
-alias m5 := intervalIntegrable_iff_integrableOn_Ioc_of_le
-alias m8 := mul_one_div
-alias m9 := map_sum
-alias na := lt_div_iff₀
-alias nb := harmonic_le_one_add_log
-alias nm := differentiableAt_const
-alias n2 := isOpen_lt
-alias n3 := closure_ball
-alias n4 := abs_mul
-alias oa := sub_nonneg
-alias ob := pow_succ
-alias og := zeta_eq_tsum_one_div_nat_add_one_cpow
-alias ow := sub_eq_zero
-alias ox := pow_mul
-alias oy := pow_add
-alias oz := logDeriv_congr_nhds
-alias o0 := analyticOrderAt_mul
-alias o9 := tendsto_zero_iff_norm_tendsto_zero
-alias pj := tsum_mul_left
-alias pn := integral_rpow
-alias po := hasDerivAt_id
-alias pq := dist_triangle
-alias ps := continuous_id
-alias p7 := riemannZeta_ne_zero_of_one_lt_re
-alias p9 := neg_div
-alias qa := mul_div_cancel₀
-alias qb := map_mul
-alias qc := div_mul_cancel₀
-alias qj := LSeries_one_mul_Lseries_moebius
-alias qm := one_le_mul_of_one_le_of_one_le
-alias qs := norm_sub_norm_le
-alias qt := measurable_const
-alias qy := hasDerivAt_ofReal_cpow_const
-alias q7 := zero_lt_one
-alias q8 := slope_def_field
-alias q9 := pow_sum_div_card_le_sum_pow
-alias ra := norm_prod
-alias rb := mul_eq_zero
-alias rd := integrableOn_Ioi_rpow_of_lt
-alias rn := LSeries_one_eq_riemannZeta
-alias ro := sub_eq_add_neg
-alias rp := mul_div_assoc'
-alias r2 := neg_abs_le
-alias r3 := div_eq_iff
-alias se := riemannZeta_one_ne_zero
-alias sf := one_pow
-alias sg := neg_zero
-alias sh := mul_lt_mul_of_pos_right
-alias si := lt_or_ge
-alias sj := logDeriv_prod
-alias sm := le_of_forall_pos_le_add
-alias sn := integral_complex_ofReal
-alias ss := div_neg
-alias su := div_le_div₀
-alias s3 := tendsto_rpow_neg_atTop
-alias s4 := convex_halfSpace_re_gt
-alias s5 := analyticOn_riemannZeta
-alias tf := logDeriv_mul
-alias tg := logDeriv_div
-alias th := finsum_mem_coe_finset
-alias ti := dslope_of_ne
-alias ub := tendsto_nhds_unique
-alias uc := one_div_pos
-alias ud := mul_add
-alias ue := abs_pos
-
+open Nat renaming cast_nonneg → Ĝ,eq_zero_or_pos → ό,pow_le_pow_left → ἧ,log → Ī,ceil_lt_add_one → ἳ,gcd → į,mul_le_mul_left → Ὕ,le_ceil → Ϡ,pow_le_pow_right → ᾇ,mul_le_mul_right → ὺ,mul_le_mul → ἴ,mul_div_cancel' → ή
+open Nat renaming le_of_dvd → ἵ,lt_floor_add_one → ᾨ,cast_sub → ὁ,find → ž,one_le_iff_ne_zero → Ὺ,log_mono_right → ᾣ,floor_le → ὦ,card_Icc → Ὤ,pos_of_dvd_of_pos → 𝔰,div_le_self → Ὴ,cast_analyticOrderNatAt → lk,one_le_div_iff → 𝖊
+open Nat renaming lcm → Ἃ,cast_zero → mw,mem_divisors → 𝔷,lt_succ_iff → 𝔴,factorial_le_pow → nq,zero_le → ῑ,pow_log_le_self → n6,exists_prime_lt_and_le_two_mul → od,add_sub_cancel → oo,lt_succ_of_le → o3,gcd_dvd_right → o4,cast_mul → 𝖄
+open Nat renaming gcd_dvd_left → pv,one_le_pow → qv,add_le_add → qw,le_floor → rv,cast_pow → rx,cast_one → ry,card_Ioc → rz,ceil → 𝔵
+open Ne renaming symm → ᾆ
+open Pi renaming zero_apply → om,add_apply → 𝕭,sub_apply → rt,neg_apply → ru
+open Polynomial renaming roots_multiset_prod_X_sub_C → nk,X → rr
+open Prod renaming ext → 𝕺
+open Prod.mk renaming injEq → ὰ
+open Real renaming log → Ñ,exp → Ù,sqrt → å,rpow_le_rpow_of_exponent_le → ĺ,norm_eq_abs → Ě,log_le_log → ĥ,log_nonneg → ĵ,exp_add → Į,exp_pos → ĳ,log_le_sub_one_of_pos → Ϲ,exp_le_exp → Ŏ,one_sub_inv_le_log_of_pos → ἠ
+open Real renaming log_mul → Ļ,log_pow → ń,add_one_le_exp → ϓ,rpow_le_rpow_of_nonpos → Ὗ,pi → Ē,rpow_add → œ,rpow_def_of_pos → ἂ,rpow_natCast → ϊ,exp_nat_mul → Ο,rpow_pos_of_pos → Ἆ,sqrt_nonneg → ϒ,sqrt_le_sqrt → ϝ
+open Real renaming rpow_le_rpow → ϲ,pi_pos → Ŗ,le_log_iff_exp_le → Ὣ,rpow_mul → Ε,rpow_nonneg → Ἀ,sin → ľ,log_pos → ϑ,rpow_le_one_of_one_le_of_nonpos → Ῡ,one_le_rpow → Ἠ,mul_rpow → Ϝ,rpow_one → Ϸ,sqrt_sq → ϰ
+open Real renaming exp_log → ϛ,cos → Ő,sqrt_eq_rpow → Ἵ,mul_self_sqrt → ὧ,log_two_gt_d9 → ὠ,exp_one_lt_d9 → ὣ,sin_pos_of_pos_of_lt_pi → Ὰ,summable_nat_rpow → ᾤ,rpow_inv_natCast_pow → ΰ,log_div → ἥ,sqrt_pos → ὀ,rpow_neg → Ἶ
+open Real renaming exp_one_gt_d9 → ᾢ,pi_gt_three → ᾝ,exp_le_one_iff → ῤ,pi_lt_four → ᾜ,circleAverage → ῖ,log_exp → ᾀ,le_sqrt_of_sq_le → 𝕵,exp_neg → ὸ,tsum_le_of_sum_range_le → lh,sq_sqrt → ᾲ,sqrt_mul → Ὶ,log_lt_iff_lt_exp → m6
+open Real renaming log_le_rpow_div → np,one_rpow → oi,log_rpow → oj,rpow_neg_one → o2,pi_ne_zero → qd,one_le_exp → qe,zero_rpow → qu,rpow_sub → rg,log_natCast_nonneg → rh,div_rpow → ri,tendsto_log_atTop → rm,neg_one_le_sin → sv
+open Set renaming mem_ofPred_eq → Ἄ,uIcc_of_le → Ἷ,Icc → ż,indicator_of_notMem → 𝔲,uIcc → ἇ,Ioc → Ἁ,indicator → Ύ,Ioc_subset_Icc_self → 𝖟,indicator_of_mem → nn,InjOn → ᾪ,mem_ofPred_eq → o1
+open Set renaming MapsTo → 𝔦,mem_singleton_iff → rq
+open Set.Finite renaming mem_toFinset → Ğ,coe_toFinset → rf
+open Summable renaming of_nonneg_of_le → ὖ,tsum_le_tsum → 𝕱,of_norm_bounded → q0
+open ZMod renaming intCast_zmod_eq_zero_iff_dvd → ῒ,natCast_eq_zero_iff → qz
+open intervalIntegral renaming integral_const_mul → ὥ,integral_of_le → ᾟ,norm_integral_le_of_norm_le → 𝕿,integral_mono_on → ᾼ,norm_integral_le_of_norm_le_const → gs,integral_add_adjacent_intervals → gz,integral_congr → 𝕷,integral_comp_neg → oc,integral_div → pk,integral_add → pl
+alias î:=mul_le_mul_of_nonneg_left
+alias ą:=mul_le_mul_of_nonneg_right
+alias Ĉ:=pow_le_pow_left₀
+alias ċ:=norm_nonneg
+alias ħ:=div_le_div_iff₀
+alias ĕ:=div_le_iff₀
+alias ř:=div_le_div_of_nonneg_right
+alias Ċ:=abs_of_pos
+alias Ď:=mul_le_mul
+alias Ş:=div_le_div_of_nonneg_left
+alias Ϛ:=finsum_mem_eq_finite_toFinset_sum
+alias Ξ:=differentiable_riemannZeta₁
+alias ġ:=abs_of_nonneg
+alias Ĥ:=le_div_iff₀
+alias ĉ:=norm_mul
+alias ğ:=le_max_left
+alias ī:=le_trans
+alias ū:=differentiableAt_id
+alias Ģ:=mul_nonneg
+alias Ņ:=dist_eq_norm
+alias İ:=sub_ne_zero
+alias ļ:=le_max_right
+alias Ł:=nsmul_eq_mul
+alias ὅ:=riemannZeta_ne_zero_of_one_le_re
+alias ĩ:=sq_nonneg
+alias ŀ:=norm_sum_le
+alias ἕ:=abs_sub_abs_le_abs_sub
+alias ĝ:=mul_one
+alias Χ:=continuous_const
+alias Ἴ:=one_div_le_one_div_of_le
+alias Ś:=norm_add_le
+alias ō:=div_le_one
+alias Β:=one_le_pow₀
+alias ĸ:=congrArg
+alias ὄ:=pow_le_pow_iff_left₀
+alias Ŕ:=abs_nonneg
+alias Ũ:=norm_sub_le
+alias Ἢ:=continuousOn_const
+alias Ŝ:=add_le_add
+alias Ķ:=pow_pos
+alias Ū:=div_nonneg
+alias ἰ:=lt_of_lt_of_le
+alias ώ:=analyticOrderAt_eq_zero
+alias ᾁ:=isOpen_compl_singleton
+alias ύ:=smul_eq_mul
+alias ὗ:=pow_le_pow_right₀
+alias ά:=summable_nat_add_iff
+alias ϋ:=mul_assoc
+alias ᾡ:=norm_tsum_le_tsum_norm
+alias Ŵ:=mul_comm
+alias ś:=congrFun
+alias Ϟ:=abs_of_neg
+alias ί:=tendsto_const_nhds
+alias Ἧ:=norm_pos_iff
+alias Ὑ:=logDeriv_apply
+alias Ῑ:=integrable_exp_neg_mul_sq
+alias ų:=le_or_gt
+alias ŵ:=add_zero
+alias Œ:=one_mul
+alias Α:=sub_self
+alias ź:=norm_div
+alias ŝ:=mul_pow
+alias ϐ:=le_of_eq
+alias ῢ:=mul_div_cancel_left₀
+alias ᾮ:=div_eq_mul_one_div
+alias 𝔩:=differentiableAt_riemannZeta
+alias Ŭ:=mul_pos
+alias ὂ:=abs_sub_comm
+alias Ὢ:=mul_div_assoc
+alias Ἇ:=norm_zero
+alias ᾃ:=div_eq_mul_inv
+alias ϟ:=zero_add
+alias ώ:=one_div
+alias 𝕾:=add_sub_cancel_left
+alias ſ:=abs_neg
+alias 𝖅:=intervalIntegrable_const
+alias Ϻ:=sub_zero
+alias ῄ:=mul_one_div_cancel
+alias ῇ:=div_mul_eq_mul_div
+alias ἶ:=pow_nonneg
+alias ὤ:=mul_ne_zero
+alias ῡ:=measurableSet_Ioi
+alias ὡ:=le_abs_self
+alias k7:=finsum_eq_sum_of_support_subset
+alias ἲ:=norm_pow
+alias lg:=le_of_mul_le_mul_left
+alias ᾰ:=finsum_nonneg
+alias l6:=tendsto_natCast_atTop_atTop
+alias ᾄ:=pow_ne_zero
+alias ἀ:=div_pow
+alias Ί:=dist_zero_right
+alias ma:=continuous_iff_continuousAt
+alias mg:=riemannZeta_eq_inv_sub_mul
+alias 𝔱:=div_div_eq_mul_div
+alias ῧ:=eq_or_lt_of_le
+alias Ἅ:=div_pos
+alias m3:=mem_ball_zero_iff
+alias m4:=isLittleO_log_rpow_atTop
+alias m5:=intervalIntegrable_iff_integrableOn_Ioc_of_le
+alias ᾥ:=mul_one_div
+alias Ἔ:=map_sum
+alias Ά:=lt_div_iff₀
+alias nb:=harmonic_le_one_add_log
+alias nm:=differentiableAt_const
+alias ᾂ:=isOpen_lt
+alias n3:=closure_ball
+alias Ἦ:=abs_mul
+alias ᾠ:=sub_nonneg
+alias Ὓ:=pow_succ
+alias og:=zeta_eq_tsum_one_div_nat_add_one_cpow
+alias ῃ:=sub_eq_zero
+alias ἷ:=pow_mul
+alias Ὁ:=pow_add
+alias oz:=logDeriv_congr_nhds
+alias o0:=analyticOrderAt_mul
+alias o9:=tendsto_zero_iff_norm_tendsto_zero
+alias 𝕮:=tsum_mul_left
+alias pn:=integral_rpow
+alias 𝔮:=hasDerivAt_id
+alias pq:=dist_triangle
+alias 𝕸:=continuous_id
+alias p7:=riemannZeta_ne_zero_of_one_lt_re
+alias ᾧ:=neg_div
+alias qa:=mul_div_cancel₀
+alias ὶ:=map_mul
+alias qc:=div_mul_cancel₀
+alias qj:=LSeries_one_mul_Lseries_moebius
+alias qm:=one_le_mul_of_one_le_of_one_le
+alias qs:=norm_sub_norm_le
+alias qt:=measurable_const
+alias qy:=hasDerivAt_ofReal_cpow_const
+alias 𝕹:=zero_lt_one
+alias q8:=slope_def_field
+alias q9:=pow_sum_div_card_le_sum_pow
+alias ra:=norm_prod
+alias 𝔬:=mul_eq_zero
+alias rd:=integrableOn_Ioi_rpow_of_lt
+alias rn:=LSeries_one_eq_riemannZeta
+alias ro:=sub_eq_add_neg
+alias rp:=mul_div_assoc'
+alias 𝕲:=neg_abs_le
+alias 𝔣:=div_eq_iff
+alias se:=riemannZeta_one_ne_zero
+alias ᾞ:=one_pow
+alias 𝕶:=neg_zero
+alias sh:=mul_lt_mul_of_pos_right
+alias Ῐ:=lt_or_ge
+alias sj:=logDeriv_prod
+alias sm:=le_of_forall_pos_le_add
+alias sn:=integral_complex_ofReal
+alias 𝖇:=div_neg
+alias su:=div_le_div₀
+alias s3:=tendsto_rpow_neg_atTop
+alias s4:=convex_halfSpace_re_gt
+alias s5:=analyticOn_riemannZeta
+alias tf:=logDeriv_mul
+alias tg:=logDeriv_div
+alias th:=finsum_mem_coe_finset
+alias ti:=dslope_of_ne
+alias ub:=tendsto_nhds_unique
+alias uc:=one_div_pos
+alias Ᾱ:=mul_add
+alias ῥ:=abs_pos
+open ArithmeticFunction renaming vonMangoldt_nonneg → ò
+open Chebyshev renaming psi → Ö
+open Complex renaming ofReal_re → ð,norm_natCast_cpow_of_pos → ó,ofReal_im → ā,continuousAt_ofReal_cpow_const → Ĕ,mem_reProdIm → ė,norm_cpow_eq_rpow_re_of_pos → ě,norm_ofNat → ţ,ofReal_cos → Ť,ofReal_sin → ť
+open Complex.HadamardThreeLines renaming verticalClosedStrip → ß
+open Filter renaming Eventually.of_forall → Û,atTop → Ć,Tendsto → ď,eventually_ge_atTop → Ę
+open Finset renaming range → Ó,mem_sdiff → Ν
+open MeasureTheory renaming Integrable → Þ,integral_const_mul → ù,integral_nonneg → ă,volume → Ė
+open Metric renaming closedBall → Ò,mem_closedBall → á,closedBall_subset_closedBall → í,ball_subset_closedBall → Đ,mem_closedBall_self → ę
+open Nat renaming le_floor_iff → ϶
+open Real renaming log_two_lt_d9 → Μ,log_lt_log → ϵ,pi_lt_d2 → ἔ
+open Set renaming uIcc_of_le → Ā
+open _root_ renaming riemannZeta → Î,analyticOrderNatAt → Ï,riemannZeta₁ → Ð,logDeriv → Ô,analyticOrderAt → Õ,starRingEnd → Ø,isCompact_closedBall → Ü,DifferentiableOn → à,Continuous → â,if_neg → ã,Summable → ä,Differentiable → ç,ContinuousOn → è,sq_abs → é,mul_zero → ê,DifferentiableAt → ë,le_rfl → ì,if_pos → ô,AnalyticOnNhd → õ,abs_le → ö,IntervalIntegrable → ø,circleMap → ü,LSeries → ý,zero_mul → þ,HasDerivAt → ÿ,norm_one → Č,harmonic → č,norm_neg → Τ,ne_of_gt → Υ,abs_lt → Ϙ,abs_two → ἆ
+open intervalIntegral renaming integral_eq_sub_of_hasDerivAt → Ą
 section
-namespace bt.au4
+namespace Ä
 open Finset
-def sig (k s:ℕ) (x:Fin s->ℤ):Fin k->ℤ:=fun j=>∑ i,x i^(j.val+1)
-abbrev tc (s:ℕ) (A:Finset ℤ):Finset (Fin s->ℤ):=dz fun _:Fin s=>A
+def Ú (k s:ℕ) (x:Fin s → ℤ):Fin k → ℤ:=λ j ↦ ∑ i,x i^(j.val+1)
+abbrev ï (s:ℕ) (A:Finset ℤ):Finset (Fin s → ℤ):=ϻ λ _:Fin s ↦ A
 def J (k s:ℕ) (A:Finset ℤ):ℕ:=
- ((tc s A ×ˢ tc s A).filter fun xy=>sig k s xy.1=sig k s xy.2).card
-def Nf (k s:ℕ) (A:Finset ℤ) (h:Fin k->ℤ):ℕ:=((tc s A).filter fun x=>sig k s x=h).card
-lemma aia (k s:ℕ) (A:Finset ℤ) (g:(Fin k->ℤ)->ℕ):
-  ∑ h∈(tc s A).image (sig k s),Nf k s A h*g h=∑ x∈tc s A,g (sig k s x):=by
+ ((ï s A ×ˢ ï s A).filter λ b ↦ Ú k s b.1=Ú k s b.2).card
+def ŗ (k s:ℕ) (A:Finset ℤ) (h:Fin k → ℤ):ℕ:=((ï s A).filter λ x ↦ Ú k s x=h).card
+lemma 𝓒 (k s:ℕ) (A:Finset ℤ) (g:(Fin k → ℤ) → ℕ):
+  ∑ h∈(ï s A).image (Ú k s),ŗ k s A h*g h=∑ x∈ï s A,g (Ú k s x):=by
  classical
- rw[<- cx (s:=tc s A) (t:=(tc s A).image (sig k s))
-  (g:=sig k s) (fun x hx=>dv _ hx)]
- apply ai rfl
+ rw[ ←  ὢ (s:=ï s A) (t:=(ï s A).image (Ú k s))
+  (g:=Ú k s) (λ x d ↦ ὃ _ d)]
+ apply û rfl
  intro h _
- rw[ai rfl (g:=fun _=>g h) (fun x hx=>by rw[(ah.mp hx).2]),
-  a9,fx,Nf]
-lemma ac1 (k s:ℕ) (A:Finset ℤ) (m:Fin k->ℤ):
-  ((tc s A ×ˢ tc s A).filter fun xy=>sig k s xy.1-sig k s xy.2=m).card=
-   ∑ x∈tc s A,Nf k s A (sig k s x-m):=by
+ rw[û rfl (g:=λ _ ↦ g h) (λ x d ↦ by rw[(ú.mp d).2]),
+  ķ,ύ,ŗ]
+lemma 𝓙 (k s:ℕ) (A:Finset ℤ) (m:Fin k → ℤ):
+  ((ï s A ×ˢ ï s A).filter λ j ↦ Ú k s j.1-Ú k s j.2=m).card=
+   ∑ x∈ï s A,ŗ k s A (Ú k s x-m):=by
  classical
- rw[j6,ep]
- apply ai rfl
+ rw[ῌ,ἦ]
+ apply û rfl
  intro x _
- rw[Nf,j6]
- apply ai rfl
+ rw[ŗ,ῌ]
+ apply û rfl
  intro y _
  congr 1
  apply propext
  constructor
- ·intro h; rw[<- h]; abel
+ ·intro h; rw[ ←  h]; abel
  ·intro h; rw[h]; abel
 lemma aq7 (k s:ℕ) (A:Finset ℤ):
-  J k s A=∑ h∈(tc s A).image (sig k s),Nf k s A h^2:=by
- have h1:=ac1 k s A 0
- simp only[kg,ow] at h1
- rw[J,h1,<- aia k s A (fun h=>Nf k s A h)]
- apply ai rfl; intro h _; ring
-lemma am3 {k s:ℕ} {A:Finset ℤ} {h:Fin k->ℤ} (hh:h∉(tc s A).image (sig k s)):
-  Nf k s A h=0:=by
- rw[Nf,n8,qn]
- intro x hx hxh
- exact hh (hxh ▸ dv _ hx)
-theorem x5 (k s:ℕ) (A:Finset ℤ) (m:Fin k->ℤ):
-  ((tc s A ×ˢ tc s A).filter fun xy=>sig k s xy.1-sig k s xy.2=m).card<=J k s A:=by
+  J k s A=∑ h∈(ï s A).image (Ú k s),ŗ k s A h^2:=by
+ have c:=𝓙 k s A 0
+ simp only[Ϻ,ῃ] at c
+ rw[J,c, ←  𝓒 k s A (λ h ↦ ŗ k s A h)]
+ apply û rfl; intro h _; ring
+lemma am3 {k s:ℕ} {A:Finset ℤ} {h:Fin k → ℤ} (f:h∉(ï s A).image (Ú k s)):
+  ŗ k s A h=0:=by
+ rw[ŗ,n8,qn]
+ intro x j d
+ exact f (d ▸ ὃ _ j)
+lemma x5 (k s:ℕ) (A:Finset ℤ) (m:Fin k → ℤ):
+  ((ï s A ×ˢ ï s A).filter λ E ↦ Ú k s E.1-Ú k s E.2=m).card ≤ J k s A:=by
  classical
- set H:=(tc s A).image (sig k s) with hH
- rw[ac1,<- aia k s A (fun h=>Nf k s A (h-m)),aq7]
- have adh:∑ h∈H,Nf k s A (h-m)^2<=∑ h∈H,Nf k s A h^2:=by
-  have hinj:oh (fun h:Fin k->ℤ=>h-m) H:=fun a _ b _ hab=>by
-   simpa using hab
-  rw[<- py (f:=fun h=>Nf k s A h^2) (g:=fun h=>h-m) hinj]
-  calc ∑ h∈H.image (fun h=>h-m),Nf k s A h^2
-    <= ∑ h∈H.image (fun h=>h-m) ∪ H,Nf k s A h^2:=
+ set H:=(ï s A).image (Ú k s) with K
+ rw[𝓙, ←  𝓒 k s A (λ h ↦ ŗ k s A (h-m)),aq7]
+ have G:∑ h∈H,ŗ k s A (h-m)^2 ≤ ∑ h∈H,ŗ k s A h^2:=by
+  have B:ᾪ (λ h:Fin k → ℤ ↦ h-m) H:=λ a _ b _ D ↦ by
+   simpa using D
+  rw[ ←  py (f:=λ h ↦ ŗ k s A h^2) (g:=λ h ↦ h-m) B]
+  calc ∑ h∈H.image (λ h ↦ h-m),ŗ k s A h^2
+     ≤  ∑ h∈H.image (λ h ↦ h-m) ∪ H,ŗ k s A h^2:=
         Finset.sum_le_sum_of_subset q5
-   _ = ∑ h∈H,Nf k s A h^2:=by
+   _ = ∑ h∈H,ŗ k s A h^2:=by
        symm
        apply Finset.sum_subset Finset.subset_union_right
-       intro h _ hh
-       rw[am3 hh]; simp
- have azl:∀ h∈H,2*(Nf k s A h*Nf k s A (h-m))<=
-   Nf k s A h^2+Nf k s A (h-m)^2:=by
+       intro h _ L
+       rw[am3 L]; simp
+ have C:∀ h∈H,2*(ŗ k s A h*ŗ k s A (h-m)) ≤ 
+   ŗ k s A h^2+ŗ k s A (h-m)^2:=by
   intro h _
-  nlinarith[c4 ((Nf k s A h:ℤ)-Nf k s A (h-m))]
- have h2:=ao azl
- rw[<- bc,cu] at h2
- rw[<- hH]
+  nlinarith[ĩ ((ŗ k s A h:ℤ)-ŗ k s A (h-m))]
+ have M:=đ C
+ rw[ ←  Ħ,ἁ] at M
+ rw[ ←  K]
  omega
 section Newton
 variable {F:Type*} [Field F]
-theorem ac9 {k:ℕ} (hk:∀ j:ℕ,0<j->j<=k->(j:F)≠0)
-  {u v:Fin k->F} (h:∀ j:ℕ,0<j->j<=k->∑ i,u i^j=∑ i,v i^j):
+lemma ac9 {k:ℕ} (G:∀ j:ℕ,0<j → j ≤ k → (j:F)≠0)
+  {u v:Fin k → F} (h:∀ j:ℕ,0<j → j ≤ k → ∑ i,u i^j=∑ i,v i^j):
   ∀ j ≤ k,(univ.val.map u).esymm j=(univ.val.map v).esymm j:=by
  intro j
  induction j using Nat.strong_induction_on with
  | _ j ih=>
-  intro hj
-  rcases c7 j with rfl | hj0
+  intro E
+  rcases ό j with rfl | B
   ·simp[Multiset.esymm]
-  have key:∀ w:Fin k->F,(j:F)*(univ.val.map w).esymm j=(-1)^(j+1)*
+  have z:∀ w:Fin k → F,(j:F)*(univ.val.map w).esymm j=(-1)^(j+1)*
     ∑ a∈antidiagonal j with a.1<j,
      (-1)^a.1*(univ.val.map w).esymm a.1*∑ i,w i^a.2:=by
    intro w
-   have:=dy (MvPolynomial.aeval w) (MvPolynomial.mul_esymm_eq_sum (Fin k) F j)
-   simp only[qb,m9,map_pow,map_neg,map_one,map_natCast,
+   have:=ĸ (MvPolynomial.aeval w) (MvPolynomial.mul_esymm_eq_sum (Fin k) F j)
+   simp only[ὶ,Ἔ,map_pow,map_neg,map_one,map_natCast,
     MvPolynomial.aeval_esymm_eq_multiset_esymm,MvPolynomial.psum,MvPolynomial.aeval_X] at this
    exact this
   have e:(j:F)*(univ.val.map u).esymm j=(j:F)*(univ.val.map v).esymm j:=by
-   rw[key u,key v]
+   rw[z u,z v]
    congr 1
-   apply ai rfl
-   intro a ha
-   rw[ah,Finset.HasAntidiagonal.mem_antidiagonal] at ha
-   rw[ih a.1 ha.2 (by omega),h a.2 (by omega) (by omega)]
-  exact mul_left_cancel₀ (hk j hj0 hj) e
-theorem abb {k:ℕ} (hk:∀ j:ℕ,0<j->j<=k->(j:F)≠0)
-  {u v:Fin k->F} (h:∀ j:ℕ,0<j->j<=k->∑ i,u i^j=∑ i,v i^j):
+   apply û rfl
+   intro a D
+   rw[ú,Finset.HasAntidiagonal.mem_antidiagonal] at D
+   rw[ih a.1 D.2 (by omega),h a.2 (by omega) (by omega)]
+  exact mul_left_cancel₀ (G j B E) e
+lemma abb {k:ℕ} (A:∀ j:ℕ,0<j → j ≤ k → (j:F)≠0)
+  {u v:Fin k → F} (h:∀ j:ℕ,0<j → j ≤ k → ∑ i,u i^j=∑ i,v i^j):
   univ.val.map u=univ.val.map v:=by
- have azm:((univ.val.map u).map fun t=>rr-Polynomial.C t).prod=
-   ((univ.val.map v).map fun t=>rr-Polynomial.C t).prod:=by
+ have q:((univ.val.map u).map λ t ↦ rr-Polynomial.C t).prod=
+   ((univ.val.map v).map λ t ↦ rr-Polynomial.C t).prod:=by
   rw[oe,oe]
-  simp only[Multiset.card_map,Finset.card_val,i1,jr]
-  apply ai rfl
-  intro j hj
-  rw[ac9 hk h j (by simpa [nc] using hj)]
- have:=dy Polynomial.roots azm
+  simp only[Multiset.card_map,Finset.card_val,ύ,ᾩ]
+  apply û rfl
+  intro j x
+  rw[ac9 A h j (by simpa [𝔴] using x)]
+ have:=ĸ Polynomial.roots q
  rwa[nk,nk] at this
-theorem v3 {k:ℕ} (hk:∀ j:ℕ,0<j->j<=k->(j:F)≠0)
-  (U:Finset (Fin k->F)) (c:ℕ->F)
-  (hU:∀ u∈U,∀ j:ℕ,0<j->j<=k->∑ i,u i^j=c j):U.card<=k.factorial:=by
+lemma v3 {k:ℕ} (H:∀ j:ℕ,0<j → j ≤ k → (j:F)≠0)
+  (U:Finset (Fin k → F)) (c:ℕ → F)
+  (G:∀ u∈U,∀ j:ℕ,0<j → j ≤ k → ∑ i,u i^j=c j):U.card ≤ k.factorial:=by
  classical
- rcases U.eq_empty_or_nonempty with rfl | ⟨am4,azn⟩
+ rcases U.eq_empty_or_nonempty with rfl | ⟨A,C⟩
  ·simp
- have uj:U.image qi ⊆ (qi am4).permutations.toFinset:=by
-  intro l hl
-  rw[cr] at hl
-  obtain ⟨u,hu,rfl⟩:=hl
-  rw[List.mem_toFinset,List.mem_permutations,<- Multiset.coe_eq_coe,<- Fin.univ_val_map,
-   <- Fin.univ_val_map]
-  exact abb hk
-   (fun j hj0 hj=>(hU u hu j hj0 hj).trans (hU am4 azn j hj0 hj).symm)
- calc U.card=(U.image qi).card:=
+ have K:U.image Έ ⊆ (Έ A).permutations.toFinset:=by
+  intro l E
+  rw[Ŧ] at E
+  obtain ⟨u,J,rfl⟩:=E
+  rw[List.mem_toFinset,List.mem_permutations, ←  Multiset.coe_eq_coe, ←  Fin.univ_val_map,
+    ←  Fin.univ_val_map]
+  exact abb H
+   (λ j B D ↦ (G u J j B D).trans (G A C j B D).symm)
+ calc U.card=(U.image Έ).card:=
        (Finset.card_image_of_injective _ List.ofFn_injective).symm
-  _<=(qi am4).permutations.toFinset.card:=cf uj
-  _<=(qi am4).permutations.length:=List.toFinset_card_le _
+  _ ≤ (Έ A).permutations.toFinset.card:=Ž K
+  _ ≤ (Έ A).permutations.length:=List.toFinset_card_le _
   _=k.factorial:=by rw[List.length_permutations,List.length_ofFn]
 end Newton
 lemma afx (a b:ℤ) (j:ℕ):b^2∣(a+b)^j-a^j-j*a^(j-1)*b:=by
- obtain ⟨q,hq⟩:=Polynomial.binomExpansion (rr^j:Polynomial ℤ) a b
+ obtain ⟨q,k⟩:=Polynomial.binomExpansion (rr^j:Polynomial ℤ) a b
  simp only[Polynomial.eval_pow,Polynomial.eval_X,Polynomial.derivative_X_pow,
-  Polynomial.eval_mul,Polynomial.eval_C] at hq
- exact ⟨q,by rw[hq]; ring⟩
-theorem ali {p:ℕ} (hp:p.Prime) {k:ℕ} (hpk:k<p) {m:ℕ} (hm:1<=m)
-  {u w:Fin k->ℤ} (aat:∀ i j,i≠j->¬ (p:ℤ)∣u i-u j)
-  (hσ:∀ j:ℕ,0<j->j<=k->
+  Polynomial.eval_mul,Polynomial.eval_C] at k
+ exact ⟨q,by rw[k]; ring⟩
+lemma ali {p:ℕ} (hp:p.Prime) {k:ℕ} (X:k<p) {m:ℕ} (hm:1 ≤ m)
+  {u w:Fin k → ℤ} (H:∀ i j,i≠j → ¬ (p:ℤ)∣u i-u j)
+  (hσ:∀ j:ℕ,0<j → j ≤ k → 
    (p:ℤ)^(m+1)∣∑ i,(u i+(p:ℤ)^m*w i)^j-∑ i,u i^j):
   ∀ i,(p:ℤ)∣w i:=by
  have:=Fact.mk hp
- have h1:∀ j:ℕ,0<j->j<=k->(p:ℤ)∣∑ i,(j:ℤ)*u i^(j-1)*w i:=by
-  intro j hj0 hjk
-  have hd:=hσ j hj0 hjk
-  have zr:(p:ℤ)^(m+1)∣∑ i,((u i+(p:ℤ)^m*w i)^j-u i^j-
+ have U:∀ j:ℕ,0<j → j ≤ k → (p:ℤ)∣∑ i,(j:ℤ)*u i^(j-1)*w i:=by
+  intro j J L
+  have R:=hσ j J L
+  have S:(p:ℤ)^(m+1)∣∑ i,((u i+(p:ℤ)^m*w i)^j-u i^j-
     j*u i^(j-1)*((p:ℤ)^m*w i)):=by
    apply Finset.dvd_sum
    intro i _
    refine dvd_trans ?_ (afx (u i) ((p:ℤ)^m*w i) j)
-   rw[i5,<- ox]
+   rw[ŝ, ←  ἷ]
    exact dvd_mul_of_dvd_left (pow_dvd_pow _ (by omega)) _
-  have hsum:∑ i,(u i+(p:ℤ)^m*w i)^j-∑ i,u i^j=
+  have A:∑ i,(u i+(p:ℤ)^m*w i)^j-∑ i,u i^j=
     ∑ i,((u i+(p:ℤ)^m*w i)^j-u i^j-j*u i^(j-1)*((p:ℤ)^m*w i))+
     (p:ℤ)^m*∑ i,(j:ℤ)*u i^(j-1)*w i:=by
-   rw[bc,<- dn,<- cu]
-   apply ai rfl
+   rw[Ħ, ←  Ἡ, ←  ἁ]
+   apply û rfl
    intro i _
    ring
-  rw[hsum] at hd
-  have h3:=(dvd_add_right zr).mp hd
-  rw[ob] at h3
-  exact (mul_dvd_mul_iff_left (l7 m (by exact_mod_cast hp.ne_zero))).mp h3
- have hinj:l0 fun i=>(u i:ZMod p):=by
-  intro i j hij
-  by_contra te
-  apply aat i j te
-  rw[<- fh]
+  rw[A] at R
+  have Q:=(dvd_add_right S).mp R
+  rw[Ὓ] at Q
+  exact (mul_dvd_mul_iff_left (ᾄ m (by exact_mod_cast hp.ne_zero))).mp Q
+ have B:𝔤 λ i ↦ (u i:ZMod p):=by
+  intro i j E
+  by_contra D
+  apply H i j D
+  rw[ ←  ῒ]
   push_cast
-  exact ow.mpr hij
- have h2:∀ e:Fin k,∑ i,(u i:ZMod p)^(e:ℕ)*(w i:ZMod p)=0:=by
+  exact ῃ.mpr E
+ have Y:∀ e:Fin k,∑ i,(u i:ZMod p)^(e:ℕ)*(w i:ZMod p)=0:=by
   intro e
-  have:=h1 (e+1) (by omega) (by omega)
-  rw[<- fh] at this
+  have:=U (e+1) (by omega) (by omega)
+  rw[ ←  ῒ] at this
   push_cast at this
   try simp only[oo] at this
-  have te:((e:ℕ)+1:ZMod p)≠0:=by
-   have h5:(((e:ℕ)+1:ℕ):ZMod p)≠0:=by
+  have D:((e:ℕ)+1:ZMod p)≠0:=by
+   have T:(((e:ℕ)+1:ℕ):ZMod p)≠0:=by
     rw[Ne,qz]
-    intro aq8
-    have:=g1 (by omega) aq8
+    intro G
+    have:=ἵ (by omega) G
     omega
-   exact_mod_cast h5
-  simp_rw[gv] at this
-  rw[<- bc] at this
-  exact (rb.mp this).resolve_left te
- have a3f:(Matrix.vandermonde fun i=>(u i:ZMod p)).transpose.det≠0:=by
+   exact_mod_cast T
+  simp_rw[ϋ] at this
+  rw[ ←  Ħ] at this
+  exact (𝔬.mp this).resolve_left D
+ have C:(Matrix.vandermonde λ i ↦ (u i:ZMod p)).transpose.det≠0:=by
   rw[Matrix.det_transpose,Matrix.det_vandermonde]
-  apply ix.mpr
+  apply 𝕬.mpr
   intro i _
-  apply ix.mpr
-  intro j hj
-  exact cb.mpr (fun h=>(ne_of_gt (Finset.mem_Ioi.mp hj)) (hinj h))
- have hmv:Matrix.mulVec (Matrix.vandermonde fun i=>(u i:ZMod p)).transpose
-   (fun i=>(w i:ZMod p))=0:=by
+  apply 𝕬.mpr
+  intro j W
+  exact İ.mpr (λ h ↦ (Υ (Finset.mem_Ioi.mp W)) (B h))
+ have K:Matrix.mulVec (Matrix.vandermonde λ i ↦ (u i:ZMod p)).transpose
+   (λ i ↦ (w i:ZMod p))=0:=by
   ext e
   simp only[Matrix.mulVec,dotProduct,Matrix.transpose_apply,Matrix.vandermonde_apply,
    om]
-  exact h2 e
- have hz:=Matrix.eq_zero_of_mulVec_eq_zero a3f hmv
+  exact Y e
+ have ñ:=Matrix.eq_zero_of_mulVec_eq_zero C K
  intro i
- have hi:=gy hz i
- simp only[om] at hi
- rwa[fh] at hi
+ have O:=ś ñ i
+ simp only[om] at O
+ rwa[ῒ] at O
 lemma afy (k:ℕ):∑ j:Fin k,(k-1-j.val)=k*(k-1)/2:=by
- rw[md (fun j=>k-1-j) k,q4 (fun j=>j) k,
+ rw[md (λ j ↦ k-1-j) k,q4 (λ j ↦ j) k,
   Finset.sum_range_id]
-theorem ajj {p:ℕ} (hp:p.Prime) {k:ℕ} (hpk:k<p) (I:Finset ℤ)
-  (hI:∀ a∈I,∀ b∈I,(p:ℤ)^k∣a-b->a=b) (c:Fin k->ℤ):
-  ((tc k I).filter fun u=>(∀ i j,i≠j->¬ (p:ℤ)∣u i-u j)∧
-    ∀ j:Fin k,(p:ℤ)^(j.val+1)∣sig k k u j-c j).card<=
+lemma ajj {p:ℕ} (hp:p.Prime) {k:ℕ} (hpk:k<p) (I:Finset ℤ)
+  (hI:∀ a∈I,∀ b∈I,(p:ℤ)^k∣a-b → a=b) (c:Fin k → ℤ):
+  ((ï k I).filter λ u ↦ (∀ i j,i≠j → ¬ (p:ℤ)∣u i-u j)∧
+    ∀ j:Fin k,(p:ℤ)^(j.val+1)∣Ú k k u j-c j).card ≤ 
    k.factorial*p^(k*(k-1)/2):=by
  classical
  have:=Fact.mk hp
  have zc:(0:ℤ)<p:=by exact_mod_cast hp.pos
- set U := (tc k I).filter fun u=>(∀ i j,i≠j->¬ (p:ℤ)∣u i-u j)∧
-       ∀ j:Fin k,(p:ℤ)^(j.val+1)∣sig k k u j-c j with hU
- set e:(Fin k->ℤ)->(Fin k->ℤ):=fun u j=>
-  ((sig k k u j-c j)/(p:ℤ)^(j.val+1)) % (p:ℤ)^(k-1-j.val) with he
- set box:=dz fun j:Fin k=>Finset.Ico (0:ℤ) ((p:ℤ)^(k-1-j.val))
-  with ae7
- have ae8:U.image e ⊆ box:=by
+ set U := (ï k I).filter λ u ↦ (∀ i j,i≠j → ¬ (p:ℤ)∣u i-u j)∧
+       ∀ j:Fin k,(p:ℤ)^(j.val+1)∣Ú k k u j-c j with hU
+ set e:(Fin k → ℤ) → (Fin k → ℤ):=λ u j ↦ 
+  ((Ú k k u j-c j)/(p:ℤ)^(j.val+1)) % (p:ℤ)^(k-1-j.val) with he
+ set H:=ϻ λ j:Fin k ↦ Finset.Ico (0:ℤ) ((p:ℤ)^(k-1-j.val))
+  with O
+ have ae8:U.image e ⊆ H:=by
   intro b hb
-  rw[cr] at hb
+  rw[Ŧ] at hb
   obtain ⟨u,_,rfl⟩:=hb
-  rw[ae7,gd]
+  rw[O,ὲ]
   intro j
-  rw[g4]
-  have hq:(0:ℤ)<(p:ℤ)^(k-1-j.val):=fb zc _
-  exact ⟨nd _ hq.ne',oq _ hq⟩
- have azo:box.card=p^(k*(k-1)/2):=by
-  rw[ae7,kz]
-  simp only[Int.card_Ico,kg]
-  rw[<- afy,<- fp]
+  rw[Ἳ]
+  have hq:(0:ℤ)<(p:ℤ)^(k-1-j.val):=Ķ zc _
+  exact ⟨𝖁 _ hq.ne',oq _ hq⟩
+ have Y:H.card=p^(k*(k-1)/2):=by
+  rw[O,𝔪]
+  simp only[Int.card_Ico,Ϻ]
+  rw[ ←  afy, ←  𝖂]
   apply o6 rfl
   intro j _
-  rw[<- rx,mh]
- have yu:∀ b∈U.image e,(U.filter fun u=>e u=b).card<=k.factorial:=by
+  rw[ ←  rx,𝖃]
+ have yu:∀ b∈U.image e,(U.filter λ u ↦ e u=b).card ≤ k.factorial:=by
   intro b _
-  set Fb:=U.filter fun u=>e u=b with hFb
-  set r:(Fin k->ℤ)->(Fin k->ZMod p):=fun u i=>(u i:ZMod p) with hr
-  have azp:∀ u∈Fb,∀ v∈Fb,∀ j:Fin k,
-    (p:ℤ)^k∣sig k k v j-sig k k u j:=by
-   intro u hu v hv j
-   rw[hFb,ah] at hu hv
-   have hdu:=(ah.mp hu.1).2.2 j
-   have hdv:=(ah.mp hv.1).2.2 j
-   have am5:((sig k k u j-c j)/(p:ℤ)^(j.val+1)) % (p:ℤ)^(k-1-j.val)=
-     ((sig k k v j-c j)/(p:ℤ)^(j.val+1)) % (p:ℤ)^(k-1-j.val):=by
-    have h1:=gy hu.2 j
-    have h2:=gy hv.2 j
+  set S:=U.filter λ u ↦ e u=b with hFb
+  set r:(Fin k → ℤ) → (Fin k → ZMod p):=λ u i ↦ (u i:ZMod p) with hr
+  have azp:∀ u∈S,∀ v∈S,∀ j:Fin k,
+    (p:ℤ)^k∣Ú k k v j-Ú k k u j:=by
+   intro u D v C j
+   rw[hFb,ú] at D C
+   have hdu:=(ú.mp D.1).2.2 j
+   have hdv:=(ú.mp C.1).2.2 j
+   have am5:((Ú k k u j-c j)/(p:ℤ)^(j.val+1)) % (p:ℤ)^(k-1-j.val)=
+     ((Ú k k v j-c j)/(p:ℤ)^(j.val+1)) % (p:ℤ)^(k-1-j.val):=by
+    have h1:=ś D.2 j
+    have h2:=ś C.2 j
     simp only[he] at h1 h2
     rw[h1,h2]
    have hd:=Int.ModEq.dvd am5
-   have hk:(p:ℤ)^k=(p:ℤ)^(j.val+1)*(p:ℤ)^(k-1-j.val):=by
-    rw[<- oy]; congr 1; omega
-   rw[hk]
+   have R:(p:ℤ)^k=(p:ℤ)^(j.val+1)*(p:ℤ)^(k-1-j.val):=by
+    rw[ ←  Ὁ]; congr 1; omega
+   rw[R]
    have e1:=nr hdu
    have e2:=nr hdv
-   have:sig k k v j-sig k k u j=(p:ℤ)^(j.val+1)*
-     ((sig k k v j-c j)/(p:ℤ)^(j.val+1)-
-      (sig k k u j-c j)/(p:ℤ)^(j.val+1)):=by
+   have:Ú k k v j-Ú k k u j=(p:ℤ)^(j.val+1)*
+     ((Ú k k v j-c j)/(p:ℤ)^(j.val+1)-
+      (Ú k k u j-c j)/(p:ℤ)^(j.val+1)):=by
     rw[mul_sub,e1,e2]; ring
    rw[this]
    exact mul_dvd_mul_left _ hd
-  have au6:oh r Fb:=by
-   intro u hu v hv a3g
-   have huU:u∈U:=(ah.mp hu).1
-   have aat:∀ i j,i≠j->¬ (p:ℤ)∣u i-u j:=
-    (ah.mp huU).2.1
-   have azq:∀ i,(p:ℤ)∣v i-u i:=by
+  have V:ᾪ r S:=by
+   intro u D v C a3g
+   have B:u∈U:=(ú.mp D).1
+   have aat:∀ i j,i≠j → ¬ (p:ℤ)∣u i-u j:=
+    (ú.mp B).2.1
+   have X:∀ i,(p:ℤ)∣v i-u i:=by
     intro i
-    have:=gy a3g i
+    have:=ś a3g i
     simp only[hr] at this
-    rw[<- fh]
+    rw[ ←  ῒ]
     push_cast
-    rw[this,i3]
-   have a3h:∀ m:ℕ,1<=m->m<=k->∀ i,(p:ℤ)^m∣v i-u i:=by
+    rw[this,Α]
+   have a3h:∀ m:ℕ,1 ≤ m → m ≤ k → ∀ i,(p:ℤ)^m∣v i-u i:=by
     intro m hm1
     induction m,hm1 using Nat.le_induction with
-    | base=>intro _; simpa using azq
+    | base=>intro _; simpa using X
     | succ m hm ih=>
-     intro hmk
+     intro Q
      have ih':=ih (by omega)
-     set w:Fin k->ℤ:=fun i=>(v i-u i)/(p:ℤ)^m with hw
-     have hvw:∀ i,v i=u i+(p:ℤ)^m*w i:=by
+     set w:Fin k → ℤ:=λ i ↦ (v i-u i)/(p:ℤ)^m with hw
+     have L:∀ i,v i=u i+(p:ℤ)^m*w i:=by
       intro i
       simp only[hw]
       rw[nr (ih' i)]; ring
-     have hσ:∀ j:ℕ,0<j->j<=k->
+     have hσ:∀ j:ℕ,0<j → j ≤ k → 
        (p:ℤ)^(m+1)∣∑ i,(u i+(p:ℤ)^m*w i)^j-∑ i,u i^j:=by
-      intro j hj0 hjk
-      have h:=azp u hu v hv ⟨j-1,by omega⟩
-      simp only[sig] at h
+      intro j J K
+      have h:=azp u D v C ⟨j-1,by omega⟩
+      simp only[Ú] at h
       rw[show j-1+1=j by omega] at h
-      simp_rw[<- hvw]
-      exact dvd_trans (pow_dvd_pow _ hmk) h
-     have hpw:=ali hp hpk (by omega) aat hσ
+      simp_rw[ ←  L]
+      exact dvd_trans (pow_dvd_pow _ Q) h
+     have T:=ali hp hpk (by omega) aat hσ
      intro i
-     rw[hvw i,j0,ob]
-     exact mul_dvd_mul_left _ (hpw i)
+     rw[L i,𝕾,Ὓ]
+     exact mul_dvd_mul_left _ (T i)
    funext i
-   rcases c7 k with hk0 | hk0
-   ·subst hk0; exact Fin.elim0 i
-   have hk:=a3h k hk0 le_rfl i
-   have hui:u i∈I:=gd.mp (ah.mp huU).1 i
-   have hvU:v∈U:=(ah.mp hv).1
-   have hvi:v i∈I:=gd.mp (ah.mp hvU).1 i
-   exact (hI _ hvi _ hui hk).symm
-  rw[<- qo au6]
-  set c':ℕ->ZMod p:=fun j=>if h:j-1<k then (c ⟨j-1,h⟩:ZMod p) else 0 with hc'
+   rcases ό k with G | G
+   ·subst G; exact Fin.elim0 i
+   have R:=a3h k G ì i
+   have W:u i∈I:=ὲ.mp (ú.mp B).1 i
+   have hvU:v∈U:=(ú.mp C).1
+   have hvi:v i∈I:=ὲ.mp (ú.mp hvU).1 i
+   exact (hI _ hvi _ W R).symm
+  rw[ ←  qo V]
+  set c':ℕ → ZMod p:=λ j ↦ if h:j-1<k then (c ⟨j-1,h⟩:ZMod p) else 0 with hc'
   apply v3 (F:=ZMod p) _ _ c'
-  ·intro v hv j hj0 hjk
-   rw[cr] at hv
-   obtain ⟨u,hu,rfl⟩:=hv
-   have huU:u∈U:=(ah.mp hu).1
-   have hd:=(ah.mp huU).2.2 ⟨j-1,by omega⟩
-   have hd1:(p:ℤ)∣sig k k u ⟨j-1,by omega⟩-c ⟨j-1,by omega⟩:=
+  ·intro v C j J K
+   rw[Ŧ] at C
+   obtain ⟨u,D,rfl⟩:=C
+   have B:u∈U:=(ú.mp D).1
+   have hd:=(ú.mp B).2.2 ⟨j-1,by omega⟩
+   have A:(p:ℤ)∣Ú k k u ⟨j-1,by omega⟩-c ⟨j-1,by omega⟩:=
     dvd_trans (dvd_pow_self _ (by omega)) hd
-   rw[<- fh,Int.cast_sub,ow] at hd1
-   simp only[sig] at hd1
-   rw[show j-1+1=j by omega] at hd1
-   push_cast at hd1
+   rw[ ←  ῒ,Int.cast_sub,ῃ] at A
+   simp only[Ú] at A
+   rw[show j-1+1=j by omega] at A
+   push_cast at A
    simp only[hr,hc',dif_pos (show j-1<k by omega)]
-   exact hd1
-  ·intro j hj0 hjk
+   exact A
+  ·intro j J K
    rw[Ne,qz]
    intro aq8
-   have:=g1 hj0 aq8
+   have:=ἵ J aq8
    omega
- calc U.card<=k.factorial*(U.image e).card:=e7 U _ yu
-  _<=k.factorial*box.card:=fu _ (cf ae8)
-  _=k.factorial*p^(k*(k-1)/2):=by rw[azo]
-lemma afz {s:ℕ} (x:Fin s->ℤ) (c:ℤ) (j:ℕ):
-  ∑ i,(x i+c)^j=∑ l∈range (j+1),(∑ i,x i^l)*c^(j-l)*(j.choose l):=by
- simp_rw[add_pow,g3]
- rw[d0]
-lemma aiv {s k:ℕ} {x y:Fin s->ℤ}
-  (h:∀ l:ℕ,0<l->l<=k->∑ i,x i^l=∑ i,y i^l) (c:ℤ):
-  ∀ j:ℕ,j<=k->∑ i,(x i+c)^j=∑ i,(y i+c)^j:=by
- intro j hj
- rw[afz,afz]
- apply ai rfl
- intro l hl
- rw[bw] at hl
- rcases c7 l with rfl | hl0
+ calc U.card ≤ k.factorial*(U.image e).card:=ᾭ U _ yu
+  _ ≤ k.factorial*H.card:=Ὕ _ (Ž ae8)
+  _=k.factorial*p^(k*(k-1)/2):=by rw[Y]
+lemma ῷ {s:ℕ} (x:Fin s → ℤ) (c:ℤ) (j:ℕ):
+  ∑ i,(x i+c)^j=∑ l∈Ó (j+1),(∑ i,x i^l)*c^(j-l)*(j.choose l):=by
+ simp_rw[add_pow,Ἱ]
+ rw[ϱ]
+lemma aiv {s k:ℕ} {x y:Fin s → ℤ}
+  (h:∀ l:ℕ,0<l → l ≤ k → ∑ i,x i^l=∑ i,y i^l) (c:ℤ):
+  ∀ j:ℕ,j ≤ k → ∑ i,(x i+c)^j=∑ i,(y i+c)^j:=by
+ intro j u
+ rw[ῷ,ῷ]
+ apply û rfl
+ intro l q
+ rw[ŏ] at q
+ rcases ό l with rfl | d
  ·simp
- ·rw[h l hl0 (by omega)]
-theorem zi {k s:ℕ} (x y:Fin s->ℤ) (c:ℤ):
-  sig k s (fun i=>x i+c)=sig k s (fun i=>y i+c)↔sig k s x=sig k s y:=by
- have key:∀ (x y:Fin s->ℤ) (c:ℤ),sig k s x=sig k s y->
-   sig k s (fun i=>x i+c)=sig k s (fun i=>y i+c):=by
-  intro x y c tv
+ ·rw[h l d (by omega)]
+lemma zi {k s:ℕ} (x y:Fin s → ℤ) (c:ℤ):
+  Ú k s (λ i ↦ x i+c)=Ú k s (λ i ↦ y i+c)↔Ú k s x=Ú k s y:=by
+ have d:∀ (x y:Fin s → ℤ) (c:ℤ),Ú k s x=Ú k s y → 
+   Ú k s (λ i ↦ x i+c)=Ú k s (λ i ↦ y i+c):=by
+  intro x y c D
   funext j
-  have h:∀ l:ℕ,0<l->l<=k->∑ i,x i^l=∑ i,y i^l:=by
-   intro l hl0 hlk
-   have:=gy tv ⟨l-1,by omega⟩
-   simp only[sig] at this
+  have h:∀ l:ℕ,0<l → l ≤ k → ∑ i,x i^l=∑ i,y i^l:=by
+   intro l B q
+   have:=ś D ⟨l-1,by omega⟩
+   simp only[Ú] at this
    rwa[show l-1+1=l by omega] at this
   exact aiv h c (j.val+1) j.isLt
  constructor
- ·intro hc
-  have:=key _ _ (-c) hc
+ ·intro A
+  have:=d _ _ (-c) A
   simpa using this
- ·exact key x y c
+ ·exact d x y c
 section Fourier
 open Complex
-def phi (k:ℕ) (x:ℤ):Fin k->ℤ:=fun j=>x^(j.val+1)
-lemma abn (k s:ℕ) (x:Fin s->ℤ):sig k s x=∑ i,phi k (x i):=by
+def Ŋ (k:ℕ) (x:ℤ):Fin k → ℤ:=λ j ↦ x^(j.val+1)
+lemma 𝔡 (k s:ℕ) (x:Fin s → ℤ):Ú k s x=∑ i,Ŋ k (x i):=by
  funext j
- simp[sig,phi,pz]
-noncomputable def ch (M:ℕ) {k:ℕ} (a:Fin k->ℕ) (n:Fin k->ℤ):ℂ:=
- d6 (2*c2*I*(((∑ j,(a j:ℤ)*n j:ℤ):ℂ)/M))
-lemma af0 (M:ℕ) {k:ℕ} (a:Fin k->ℕ) (n n':Fin k->ℤ):
-  ch M a (n+n')=ch M a n*ch M a n':=by
- unfold ch
- rw[<- jc]
+ simp[Ú,Ŋ,pz]
+noncomputable def ŋ (M:ℕ) {k:ℕ} (a:Fin k → ℕ) (n:Fin k → ℤ):ℂ:=
+ ϙ (2*Ē*I*(((∑ j,(a j:ℤ)*n j:ℤ):ℂ)/M))
+lemma ὒ (M:ℕ) {k:ℕ} (a:Fin k → ℕ) (n j:Fin k → ℤ):
+  ŋ M a (n+j)=ŋ M a n*ŋ M a j:=by
+ unfold ŋ
+ rw[ ←  ῐ]
  congr 1
- simp only[pa,ud,cu]
+ simp only[𝕭,Ᾱ,ἁ]
  push_cast
  ring
-lemma auc (M:ℕ) {k:ℕ} (a:Fin k->ℕ):ch M a 0=1:=by
- simp[ch]
-lemma au8 (M:ℕ) {k:ℕ} (a:Fin k->ℕ) (n:Fin k->ℤ):
-  ch M a (-n)=(starRingEnd ℂ) (ch M a n):=by
- unfold ch
- rw[<- m2]
+lemma auc (M:ℕ) {k:ℕ} (a:Fin k → ℕ):ŋ M a 0=1:=by
+ simp[ŋ]
+lemma au8 (M:ℕ) {k:ℕ} (a:Fin k → ℕ) (n:Fin k → ℤ):
+  ŋ M a (-n)=(Ø ℂ) (ŋ M a n):=by
+ unfold ŋ
+ rw[ ←  m2]
  congr 1
- simp only[ru,mul_neg,kc,qb,map_div₀,map_natCast,
+ simp only[ru,mul_neg,𝖈,ὶ,map_div₀,map_natCast,
   map_intCast,lr,n1,map_ofNat]
  push_cast
  ring
-lemma au9 (M:ℕ) {k:ℕ} (a:Fin k->ℕ) {ι:Type*} (t:Finset ι) (v:ι->Fin k->ℤ):
-  ch M a (∑ i∈t,v i)=∏ i∈t,ch M a (v i):=by
+lemma au9 (M:ℕ) {k:ℕ} (a:Fin k → ℕ) {ι:Type*} (t:Finset ι) (v:ι → Fin k → ℤ):
+  ŋ M a (∑ i∈t,v i)=∏ i∈t,ŋ M a (v i):=by
  classical
  refine n7 t ?_ ?_
  ·simp[auc]
- ·intro i t hi ih
-  rw[ic hi,os hi,af0,ih]
-lemma alj (M:ℕ) (hM:0<M) (m:ℤ):
-  ∑ b∈range M,d6 (2*c2*I*((((b:ℤ)*m:ℤ):ℂ)/M))=
+ ·intro i t d g
+  rw[έ d,os d,ὒ,g]
+lemma alj (M:ℕ) (N:0<M) (m:ℤ):
+  ∑ b∈Ó M,ϙ (2*Ē*I*((((b:ℤ)*m:ℤ):ℂ)/M))=
    if (M:ℤ)∣m then (M:ℂ) else 0:=by
- have hM':(M:ℂ)≠0:=by exact_mod_cast hM.ne'
- obtain ⟨z,hz⟩:∃ z,z=d6 (2*c2*I*((m:ℂ)/M)):=⟨_,rfl⟩
- have hpow:∀ b:ℕ,d6 (2*c2*I*((((b:ℤ)*m:ℤ):ℂ)/M))=z^b:=by
+ have A:(M:ℂ)≠0:=by exact_mod_cast N.ne'
+ obtain ⟨z,ñ⟩:∃ z,z=ϙ (2*Ē*I*((m:ℂ)/M)):=⟨_,rfl⟩
+ have B:∀ b:ℕ,ϙ (2*Ē*I*((((b:ℤ)*m:ℤ):ℂ)/M))=z^b:=by
   intro b
-  rw[hz,<- n9]
+  rw[ñ, ←  n9]
   congr 1
   push_cast
   ring
- simp_rw[hpow]
- have hpi:(2*c2*I:ℂ)≠0:=by simp[qd,Complex.I_ne_zero]
- split_ifs with hd
- ·obtain ⟨t,rfl⟩:=hd
+ simp_rw[B]
+ have E:(2*Ē*I:ℂ)≠0:=by simp[qd,Complex.I_ne_zero]
+ split_ifs with G
+ ·obtain ⟨t,rfl⟩:=G
   have:z=1:=by
-   rw[hz,ke]
+   rw[ñ,ke]
    refine ⟨t, ?_⟩
    push_cast
-   rw[jb _ hM']
+   rw[ῢ _ A]
    ring
   simp[this]
- ·have yp:z≠1:=by
-   intro h1
-   rw[hz,ke] at h1
-   obtain ⟨t,ht⟩:=h1
-   apply hd
+ ·have J:z≠1:=by
+   intro H
+   rw[ñ,ke] at H
+   obtain ⟨t,O⟩:=H
+   apply G
    refine ⟨t, ?_⟩
-   have h3:(2*c2*I)*((m:ℂ)/M)=(2*c2*I)*t:=by rw[ht]; ring
-   have h4:=mul_left_cancel₀ hpi h3
-   rw[r3 hM'] at h4
-   have h5:((m:ℤ):ℂ)=(((M:ℤ)*t:ℤ):ℂ):=by rw[h4]; push_cast; ring
-   exact_mod_cast h5
-  have hzM:z^M=1:=by
-   rw[hz,<- n9,ke]
+   have K:(2*Ē*I)*((m:ℂ)/M)=(2*Ē*I)*t:=by rw[O]; ring
+   have F:=mul_left_cancel₀ E K
+   rw[𝔣 A] at F
+   have L:((m:ℤ):ℂ)=(((M:ℤ)*t:ℤ):ℂ):=by rw[F]; push_cast; ring
+   exact_mod_cast L
+  have D:z^M=1:=by
+   rw[ñ, ←  n9,ke]
    refine ⟨m, ?_⟩
-   rw[gx,gv,qc _ hM']
+   rw[Ŵ,ϋ,qc _ A]
    ring
-  rw[geom_sum_eq yp,hzM,i3,zero_div]
-lemma aud (M:ℕ) (hM:0<M) {k:ℕ} (n:Fin k->ℤ):
-  ∑ a∈dz (fun _:Fin k=>range M),ch M a n=
+  rw[geom_sum_eq J,D,Α,zero_div]
+lemma aud (M:ℕ) (A:0<M) {k:ℕ} (n:Fin k → ℤ):
+  ∑ a∈ϻ (λ _:Fin k ↦ Ó M),ŋ M a n=
    if ∀ j,(M:ℤ)∣n j then (M:ℂ)^k else 0:=by
- have ai7:∀ a:Fin k->ℕ,ch M a n=
-   ∏ j,d6 (2*c2*I*(((((a j:ℕ):ℤ)*n j:ℤ):ℂ)/M)):=by
+ have q:∀ a:Fin k → ℕ,ŋ M a n=
+   ∏ j,ϙ (2*Ē*I*(((((a j:ℕ):ℤ)*n j:ℤ):ℂ)/M)):=by
   intro a
-  unfold ch
-  rw[<- Complex.exp_sum]
+  unfold ŋ
+  rw[ ←  Complex.exp_sum]
   congr 1
   push_cast
-  rw[ew,bc]
- simp_rw[ai7]
- rw[<- jk (fun _:Fin k=>range M)
-  (fun j b=>d6 (2*c2*I*(((((b:ℕ):ℤ)*n j:ℤ):ℂ)/M)))]
- simp_rw[alj M hM]
+  rw[ϸ,Ħ]
+ simp_rw[q]
+ rw[ ←  Ῠ (λ _:Fin k ↦ Ó M)
+  (λ j b ↦ ϙ (2*Ē*I*(((((b:ℕ):ℤ)*n j:ℤ):ℂ)/M)))]
+ simp_rw[alj M A]
  rw[Fintype.prod_ite_zero]
  split_ifs <;> simp
-def Tc {β:Type*} (k s:ℕ) (U:Finset β) (g:β->Fin k->ℤ) (B:Finset ℤ):ℕ:=
- (((U ×ˢ U) ×ˢ (tc s B ×ˢ tc s B)).filter fun q=>
-  g q.1.1+sig k s q.2.1=g q.1.2+sig k s q.2.2).card
-noncomputable def Fs (M:ℕ) {k:ℕ} {β:Type*} (U:Finset β) (g:β->Fin k->ℤ)
-  (a:Fin k->ℕ):ℂ:=
- ∑ u∈U,ch M a (g u)
-noncomputable def fs (M k:ℕ) (B:Finset ℤ) (a:Fin k->ℕ):ℂ:=∑ x∈B,ch M a (phi k x)
-lemma am6 (M k s:ℕ) (B:Finset ℤ) (a:Fin k->ℕ):
-  ∑ x∈tc s B,ch M a (sig k s x)=fs M k B a^s:=by
- simp_rw[abn,au9]
- rw[fs,<- Fin.prod_const,jk]
-lemma zs {α:Type*} (t:Finset α) (f:α->ℂ):
-  ∑ q∈t ×ˢ t,f q.1*(starRingEnd ℂ) (f q.2)=
-   (∑ x∈t,f x)*(starRingEnd ℂ) (∑ x∈t,f x):=by
- rw[ep,m9,f8]
-lemma ahe (M:ℕ) (hM:0<M) {β:Type*} (k s:ℕ) (U:Finset β)
-  (g:β->Fin k->ℤ) (B:Finset ℤ)
-  (hb:∀ q∈(U ×ˢ U) ×ˢ (tc s B ×ˢ tc s B),∀ j,
-   |(g q.1.1+sig k s q.2.1-(g q.1.2+sig k s q.2.2)) j|<M):
-  (Tc k s U g B:ℂ)*(M:ℂ)^k=
-   ∑ a∈dz (fun _:Fin k=>range M),
-    Fs M U g a*(starRingEnd ℂ) (Fs M U g a)*
-     (fs M k B a^s*(starRingEnd ℂ) (fs M k B a^s)):=by
+def ů {β:Type*} (k s:ℕ) (U:Finset β) (g:β → Fin k → ℤ) (B:Finset ℤ):ℕ:=
+ (((U ×ˢ U) ×ˢ (ï s B ×ˢ ï s B)).filter λ q ↦ 
+  g q.1.1+Ú k s q.2.1=g q.1.2+Ú k s q.2.2).card
+noncomputable def Ὃ (M:ℕ) {k:ℕ} {β:Type*} (U:Finset β) (g:β → Fin k → ℤ)
+  (a:Fin k → ℕ):ℂ:=
+ ∑ u∈U,ŋ M a (g u)
+noncomputable def š (M k:ℕ) (B:Finset ℤ) (a:Fin k → ℕ):ℂ:=∑ x∈B,ŋ M a (Ŋ k x)
+lemma am6 (M k s:ℕ) (B:Finset ℤ) (a:Fin k → ℕ):
+  ∑ x∈ï s B,ŋ M a (Ú k s x)=š M k B a^s:=by
+ simp_rw[𝔡,au9]
+ rw[š, ←  Fin.prod_const,Ῠ]
+lemma zs {α:Type*} (t:Finset α) (f:α → ℂ):
+  ∑ q∈t ×ˢ t,f q.1*(Ø ℂ) (f q.2)=
+   (∑ x∈t,f x)*(Ø ℂ) (∑ x∈t,f x):=by
+ rw[ἦ,Ἔ,ὕ]
+lemma ahe (M:ℕ) (E:0<M) {β:Type*} (k s:ℕ) (U:Finset β)
+  (g:β → Fin k → ℤ) (B:Finset ℤ)
+  (G:∀ q∈(U ×ˢ U) ×ˢ (ï s B ×ˢ ï s B),∀ j,
+   |(g q.1.1+Ú k s q.2.1-(g q.1.2+Ú k s q.2.2)) j|<M):
+  (ů k s U g B:ℂ)*(M:ℂ)^k=
+   ∑ a∈ϻ (λ _:Fin k ↦ Ó M),
+    Ὃ M U g a*(Ø ℂ) (Ὃ M U g a)*
+     (š M k B a^s*(Ø ℂ) (š M k B a^s)):=by
  classical
- have h1:(Tc k s U g B:ℂ)*(M:ℂ)^k=
-   ∑ q∈(U ×ˢ U) ×ˢ (tc s B ×ˢ tc s B),∑ a∈dz (fun _:Fin k=>range M),
-    ch M a (g q.1.1+sig k s q.2.1-(g q.1.2+sig k s q.2.2)):=by
-  rw[Tc,j6]
+ have J:(ů k s U g B:ℂ)*(M:ℂ)^k=
+   ∑ q∈(U ×ˢ U) ×ˢ (ï s B ×ˢ ï s B),∑ a∈ϻ (λ _:Fin k ↦ Ó M),
+    ŋ M a (g q.1.1+Ú k s q.2.1-(g q.1.2+Ú k s q.2.2)):=by
+  rw[ů,ῌ]
   push_cast
-  rw[g3]
-  apply ai rfl
-  intro q hq
-  rw[aud M hM]
-  have avb:(∀ j,(M:ℤ)∣(g q.1.1+sig k s q.2.1-(g q.1.2+sig k s q.2.2)) j)↔
-    g q.1.1+sig k s q.2.1=g q.1.2+sig k s q.2.2:=by
+  rw[Ἱ]
+  apply û rfl
+  intro q H
+  rw[aud M E]
+  have A:(∀ j,(M:ℤ)∣(g q.1.1+Ú k s q.2.1-(g q.1.2+Ú k s q.2.2)) j)↔
+    g q.1.1+Ú k s q.2.1=g q.1.2+Ú k s q.2.2:=by
    constructor
    ·intro h
-    rw[<- ow]
+    rw[ ←  ῃ]
     funext j
-    exact qx (h j) (hb q hq j)
+    exact qx (h j) (G q H j)
    ·intro h j
-    rw[h,i3]
+    rw[h,Α]
     exact dvd_zero _
-  by_cases h:g q.1.1+sig k s q.2.1=g q.1.2+sig k s q.2.2
-  ·rw[if_pos h,if_pos (avb.mpr h),iq]
-  ·rw[if_neg h,if_neg (mt avb.mp h),zero_mul]
- rw[h1,d0]
- apply ai rfl
+  by_cases h:g q.1.1+Ú k s q.2.1=g q.1.2+Ú k s q.2.2
+  ·rw[ô h,ô (A.mpr h),Œ]
+  ·rw[ã h,ã (mt A.mp h),þ]
+ rw[J,ϱ]
+ apply û rfl
  intro a _
- have hD:∀ q∈(U ×ˢ U) ×ˢ (tc s B ×ˢ tc s B),
-   ch M a (g q.1.1+sig k s q.2.1-(g q.1.2+sig k s q.2.2))=
-    (ch M a (g q.1.1)*(starRingEnd ℂ) (ch M a (g q.1.2)))*
-     (ch M a (sig k s q.2.1)*(starRingEnd ℂ) (ch M a (sig k s q.2.2))):=by
+ have C:∀ q∈(U ×ˢ U) ×ˢ (ï s B ×ˢ ï s B),
+   ŋ M a (g q.1.1+Ú k s q.2.1-(g q.1.2+Ú k s q.2.2))=
+    (ŋ M a (g q.1.1)*(Ø ℂ) (ŋ M a (g q.1.2)))*
+     (ŋ M a (Ú k s q.2.1)*(Ø ℂ) (ŋ M a (Ú k s q.2.2))):=by
   intro q _
-  rw[ro,af0,af0,au8,af0,qb]
+  rw[ro,ὒ,ὒ,au8,ὒ,ὶ]
   ring
- rw[ai rfl hD,ep]
+ rw[û rfl C,ἦ]
  simp only[]
- rw[<- f8,
-  zs U (fun u=>ch M a (g u)),
-  zs (tc s B) (fun x=>ch M a (sig k s x)),am6,Fs]
-lemma yq (M:ℕ) (hM:0<M) {β:Type*} (k s:ℕ) (U:Finset β)
-  (g:β->Fin k->ℤ) (B:Finset ℤ)
-  (hb:∀ q∈(U ×ˢ U) ×ˢ (tc s B ×ˢ tc s B),∀ j,
-   |(g q.1.1+sig k s q.2.1-(g q.1.2+sig k s q.2.2)) j|<M):
-  (Tc k s U g B:ℝ)*(M:ℝ)^k=
-   ∑ a∈dz (fun _:Fin k=>range M),
-    ‖Fs M U g a‖^2*‖fs M k B a‖^(2*s):=by
- have h:=ahe M hM k s U g B hb
- simp_rw[km,la] at h
+ rw[ ←  ὕ,
+  zs U (λ u ↦ ŋ M a (g u)),
+  zs (ï s B) (λ x ↦ ŋ M a (Ú k s x)),am6,Ὃ]
+lemma yq (M:ℕ) (d:0<M) {β:Type*} (k s:ℕ) (U:Finset β)
+  (g:β → Fin k → ℤ) (B:Finset ℤ)
+  (z:∀ q∈(U ×ˢ U) ×ˢ (ï s B ×ˢ ï s B),∀ j,
+   |(g q.1.1+Ú k s q.2.1-(g q.1.2+Ú k s q.2.2)) j|<M):
+  (ů k s U g B:ℝ)*(M:ℝ)^k=
+   ∑ a∈ϻ (λ _:Fin k ↦ Ó M),
+    ‖Ὃ M U g a‖^2*‖š M k B a‖^(2*s):=by
+ have h:=ahe M d k s U g B z
+ simp_rw[ῦ,ἲ] at h
  apply Complex.ofReal_injective
  push_cast
  rw[h]
- apply ai rfl
+ apply û rfl
  intro a _
  push_cast
  ring
-theorem ajk {β:Type*} (k s:ℕ) (hs:1<=s) (U:Finset β) (g:β->Fin k->ℤ)
-  (B:Finset ℤ) (p:ℕ) (hp:0<p) (cls:ℤ->ℕ) (aq9:∀ x∈B,cls x<p):
-  Tc k s U g B<=p^(2*s-1)*∑ r∈range p,Tc k s U g (B.filter fun x=>cls x=r):=by
+lemma ajk {β:Type*} (k s:ℕ) (hs:1 ≤ s) (U:Finset β) (g:β → Fin k → ℤ)
+  (B:Finset ℤ) (p:ℕ) (hp:0<p) (z:ℤ → ℕ) (S:∀ x∈B,z x<p):
+  ů k s U g B ≤ p^(2*s-1)*∑ r∈Ó p,ů k s U g (B.filter λ x ↦ z x=r):=by
  classical
- obtain ⟨M,af1⟩:∃ M:ℕ,M=(∑ q∈(U ×ˢ U) ×ˢ (tc s B ×ˢ tc s B),
-   ∑ j,((g q.1.1+sig k s q.2.1-(g q.1.2+sig k s q.2.2)) j).natAbs)+1:=⟨_,rfl⟩
- have hM:0<M:=by rw[af1]; exact Nat.succ_pos _
- have hbB:∀ B' ⊆ B,∀ q∈(U ×ˢ U) ×ˢ (tc s B' ×ˢ tc s B'),∀ j,
-   |(g q.1.1+sig k s q.2.1-(g q.1.2+sig k s q.2.2)) j|<M:=by
-  intro B' hB' q hq j
-  have hqQ:q∈(U ×ˢ U) ×ˢ (tc s B ×ˢ tc s B):=by
-   simp only[bm,gd] at hq ⊢
-   exact ⟨hq.1,fun i=>hB' (hq.2.1 i),fun i=>hB' (hq.2.2 i)⟩
-  have h1:((g q.1.1+sig k s q.2.1-(g q.1.2+sig k s q.2.2)) j).natAbs<=
-    ∑ j,((g q.1.1+sig k s q.2.1-(g q.1.2+sig k s q.2.2)) j).natAbs:=
-   lb
-    (f:=fun j=>((g q.1.1+sig k s q.2.1-(g q.1.2+sig k s q.2.2)) j).natAbs)
-    (fun _ _=>n5 _) (ng j)
-  have h2:=lb
-   (f:=fun q:(β × β) × ((Fin s->ℤ) × (Fin s->ℤ))=>
-    ∑ j,((g q.1.1+sig k s q.2.1-(g q.1.2+sig k s q.2.2)) j).natAbs)
-   (fun _ _=>n5 _) hqQ
+ obtain ⟨M,J⟩:∃ M:ℕ,M=(∑ q∈(U ×ˢ U) ×ˢ (ï s B ×ˢ ï s B),
+   ∑ j,((g q.1.1+Ú k s q.2.1-(g q.1.2+Ú k s q.2.2)) j).natAbs)+1:=⟨_,rfl⟩
+ have P:0<M:=by rw[J]; exact Nat.succ_pos _
+ have C:∀ V ⊆ B,∀ q∈(U ×ˢ U) ×ˢ (ï s V ×ˢ ï s V),∀ j,
+   |(g q.1.1+Ú k s q.2.1-(g q.1.2+Ú k s q.2.2)) j|<M:=by
+  intro V D q E j
+  have G:q∈(U ×ˢ U) ×ˢ (ï s B ×ˢ ï s B):=by
+   simp only[Ň,ὲ] at E ⊢
+   exact ⟨E.1,λ i ↦ D (E.2.1 i),λ i ↦ D (E.2.2 i)⟩
+  have h1:((g q.1.1+Ú k s q.2.1-(g q.1.2+Ú k s q.2.2)) j).natAbs ≤ 
+    ∑ j,((g q.1.1+Ú k s q.2.1-(g q.1.2+Ú k s q.2.2)) j).natAbs:=
+   𝖆
+    (f:=λ j ↦ ((g q.1.1+Ú k s q.2.1-(g q.1.2+Ú k s q.2.2)) j).natAbs)
+    (λ _ _ ↦ ῑ _) (𝔭 j)
+  have h2:=𝖆
+   (f:=λ q:(β × β) × ((Fin s → ℤ) × (Fin s → ℤ)) ↦ 
+    ∑ j,((g q.1.1+Ú k s q.2.1-(g q.1.2+Ú k s q.2.2)) j).natAbs)
+   (λ _ _ ↦ ῑ _) G
   try simp only at h2
   rw[Int.abs_eq_natAbs]
-  have:((g q.1.1+sig k s q.2.1-(g q.1.2+sig k s q.2.2)) j).natAbs<M:=by omega
+  have:((g q.1.1+Ú k s q.2.1-(g q.1.2+Ú k s q.2.2)) j).natAbs<M:=by omega
   exact_mod_cast this
- have hid:=yq M hM k s U g B (hbB B (subset_refl _))
- have a3i:∀ r∈range p,(Tc k s U g (B.filter fun x=>cls x=r):ℝ)*(M:ℝ)^k=
-   ∑ a∈dz (fun _:Fin k=>range M),
-    ‖Fs M U g a‖^2*‖fs M k (B.filter fun x=>cls x=r) a‖^(2*s):=
-  fun r _=>yq M hM k s U g _ (hbB _ (r7 _ _))
- have x6:(0:ℝ)<(p:ℝ)^(2*s-1):=fb (by exact_mod_cast hp) _
- have wu:∀ a:Fin k->ℕ,‖fs M k B a‖^(2*s)<=
-   (p:ℝ)^(2*s-1)*∑ r∈range p,‖fs M k (B.filter fun x=>cls x=r) a‖^(2*s):=by
+ have O:=yq M P k s U g B (C B (subset_refl _))
+ have L:∀ r∈Ó p,(ů k s U g (B.filter λ x ↦ z x=r):ℝ)*(M:ℝ)^k=
+   ∑ a∈ϻ (λ _:Fin k ↦ Ó M),
+    ‖Ὃ M U g a‖^2*‖š M k (B.filter λ x ↦ z x=r) a‖^(2*s):=
+  λ r _ ↦ yq M P k s U g _ (C _ (r7 _ _))
+ have x6:(0:ℝ)<(p:ℝ)^(2*s-1):=Ķ (by exact_mod_cast hp) _
+ have X:∀ a:Fin k → ℕ,‖š M k B a‖^(2*s) ≤ 
+   (p:ℝ)^(2*s-1)*∑ r∈Ó p,‖š M k (B.filter λ x ↦ z x=r) a‖^(2*s):=by
   intro a
-  have u8:fs M k B a=∑ r∈range p,fs M k (B.filter fun x=>cls x=r) a:=by
-   unfold fs
-   exact (cx (g:=cls)
-    (fun x hx=>bw.mpr (aq9 x hx)) _).symm
-  have am7:‖fs M k B a‖<=∑ r∈range p,‖fs M k (B.filter fun x=>cls x=r) a‖:=by
-   rw[u8]; exact c5 _ _
-  have hj:=q9 (s:=range p)
-   (f:=fun r=>‖fs M k (B.filter fun x=>cls x=r) a‖) (fun _ _=>aw _) (2*s-1)
-  rw[fa,show 2*s-1+1=2*s by omega,
-   ay x6] at hj
-  calc ‖fs M k B a‖^(2*s)
-    <= (∑ r∈range p,‖fs M k (B.filter fun x=>cls x=r) a‖)^(2*s):=
-        aj (aw _) am7 _
-   _<=_:=by linarith[hj]
- have hMk:(0:ℝ)<(M:ℝ)^k:=fb (by exact_mod_cast hM) _
- have key:(Tc k s U g B:ℝ)*(M:ℝ)^k<=
-   ((p^(2*s-1)*∑ r∈range p,Tc k s U g (B.filter fun x=>cls x=r):ℕ):ℝ)*
+  have Z:š M k B a=∑ r∈Ó p,š M k (B.filter λ x ↦ z x=r) a:=by
+   unfold š
+   exact (ὢ (g:=z)
+    (λ x hx ↦ ŏ.mpr (S x hx)) _).symm
+  have R:‖š M k B a‖ ≤ ∑ r∈Ó p,‖š M k (B.filter λ x ↦ z x=r) a‖:=by
+   rw[Z]; exact ŀ _ _
+  have W:=q9 (s:=Ó p)
+   (f:=λ r ↦ ‖š M k (B.filter λ x ↦ z x=r) a‖) (λ _ _ ↦ ċ _) (2*s-1)
+  rw[Ἥ,show 2*s-1+1=2*s by omega,
+   ĕ x6] at W
+  calc ‖š M k B a‖^(2*s)
+     ≤  (∑ r∈Ó p,‖š M k (B.filter λ x ↦ z x=r) a‖)^(2*s):=
+        Ĉ (ċ _) R _
+   _ ≤ _:=by linarith[W]
+ have H:(0:ℝ)<(M:ℝ)^k:=Ķ (by exact_mod_cast P) _
+ have K:(ů k s U g B:ℝ)*(M:ℝ)^k ≤ 
+   ((p^(2*s-1)*∑ r∈Ó p,ů k s U g (B.filter λ x ↦ z x=r):ℕ):ℝ)*
     (M:ℝ)^k:=by
-  rw[hid]
-  calc ∑ a∈dz (fun _:Fin k=>range M),‖Fs M U g a‖^2*‖fs M k B a‖^(2*s)
-    ≤ ∑ a∈dz (fun _:Fin k=>range M),‖Fs M U g a‖^2*
+  rw[O]
+  calc ∑ a∈ϻ (λ _:Fin k ↦ Ó M),‖Ὃ M U g a‖^2*‖š M k B a‖^(2*s)
+    ≤ ∑ a∈ϻ (λ _:Fin k ↦ Ó M),‖Ὃ M U g a‖^2*
         ((p:ℝ)^(2*s-1)*
-         ∑ r∈range p,‖fs M k (B.filter fun x=>cls x=r) a‖^(2*s)):=
-        ao (fun a _=>ab (wu a) (by positivity))
-   _ = ∑ a∈dz (fun _:Fin k=>range M),∑ r∈range p,(p:ℝ)^(2*s-1)*
-         (‖Fs M U g a‖^2*‖fs M k (B.filter fun x=>cls x=r) a‖^(2*s)):=by
-       apply ai rfl
+         ∑ r∈Ó p,‖š M k (B.filter λ x ↦ z x=r) a‖^(2*s)):=
+        đ (λ a _ ↦ î (X a) (by positivity))
+   _ = ∑ a∈ϻ (λ _:Fin k ↦ Ó M),∑ r∈Ó p,(p:ℝ)^(2*s-1)*
+         (‖Ὃ M U g a‖^2*‖š M k (B.filter λ x ↦ z x=r) a‖^(2*s)):=by
+       apply û rfl
        intro a _
-       rw[bc,bc]
-       apply ai rfl
+       rw[Ħ,Ħ]
+       apply û rfl
        intro r _
        ring
-   _ = ∑ r∈range p,(p:ℝ)^(2*s-1)*∑ a∈dz (fun _:Fin k=>range M),
-         ‖Fs M U g a‖^2*‖fs M k (B.filter fun x=>cls x=r) a‖^(2*s):=by
-       rw[d0]
-       apply ai rfl
+   _ = ∑ r∈Ó p,(p:ℝ)^(2*s-1)*∑ a∈ϻ (λ _:Fin k ↦ Ó M),
+         ‖Ὃ M U g a‖^2*‖š M k (B.filter λ x ↦ z x=r) a‖^(2*s):=by
+       rw[ϱ]
+       apply û rfl
        intro r _
-       rw[bc]
-   _ = ∑ r∈range p,(p:ℝ)^(2*s-1)*
-         ((Tc k s U g (B.filter fun x=>cls x=r):ℝ)*(M:ℝ)^k):=by
-       apply ai rfl
-       intro r hr
-       rw[a3i r hr]
-   _ = ((p^(2*s-1)*∑ r∈range p,Tc k s U g (B.filter fun x=>cls x=r):ℕ):ℝ)*
+       rw[Ħ]
+   _ = ∑ r∈Ó p,(p:ℝ)^(2*s-1)*
+         ((ů k s U g (B.filter λ x ↦ z x=r):ℝ)*(M:ℝ)^k):=by
+       apply û rfl
+       intro r Y
+       rw[L r Y]
+   _ = ((p^(2*s-1)*∑ r∈Ó p,ů k s U g (B.filter λ x ↦ z x=r):ℕ):ℝ)*
          (M:ℝ)^k:=by
        push_cast
-       rw[bc,g3]
-       apply ai rfl
+       rw[Ħ,Ἱ]
+       apply û rfl
        intro r _
        ring
- have:=le_of_mul_le_mul_right key hMk
+ have:=le_of_mul_le_mul_right K H
  exact_mod_cast this
 end Fourier
-lemma td {s:ℕ} {A:Finset ℤ} {x:Fin s->ℤ}:x∈tc s A↔∀ i,x i∈A:=
- gd
-lemma ajl {s:ℕ} {A B:Finset ℤ} (h:A ⊆ B):tc s A ⊆ tc s B:=
- fun _ hx=>td.mpr fun i=>h (td.mp hx i)
-theorem avc (k s:ℕ) {A B:Finset ℤ} (h:A ⊆ B):J k s A<=J k s B:=by
+lemma Ĩ {s:ℕ} {A:Finset ℤ} {x:Fin s → ℤ}:x∈ï s A↔∀ i,x i∈A:=
+ ὲ
+lemma 𝓺 {s:ℕ} {A B:Finset ℤ} (h:A ⊆ B):ï s A ⊆ ï s B:=
+ λ _ b ↦ Ĩ.mpr λ i ↦ h (Ĩ.mp b i)
+lemma avc (k s:ℕ) {A B:Finset ℤ} (h:A ⊆ B):J k s A ≤ J k s B:=by
  unfold J
- apply cf
+ apply Ž
  apply Finset.filter_subset_filter
- exact Finset.product_subset_product (ajl h) (ajl h)
-theorem aue (k s:ℕ) (A:Finset ℤ) (c:ℤ):J k s (A.image (·+c))=J k s A:=by
+ exact Finset.product_subset_product (𝓺 h) (𝓺 h)
+lemma aue (k s:ℕ) (A:Finset ℤ) (c:ℤ):J k s (A.image (·+c))=J k s A:=by
  classical
  unfold J
  symm
- apply Finset.card_bij (fun xy _=>((fun i=>xy.1 i+c),(fun i=>xy.2 i+c)))
- ·intro xy tv
-  rw[ah,bm] at tv ⊢
-  refine ⟨⟨td.mpr fun i=>dv _ (td.mp tv.1.1 i),
-   td.mpr fun i=>dv _ (td.mp tv.1.2 i)⟩, ?_⟩
-  exact (zi _ _ c).mpr tv.2
- ·intro a _ b _ hab
-  simp only[j5] at hab
+ apply Finset.card_bij (λ C _ ↦ ((λ i ↦ C.1 i+c),(λ i ↦ C.2 i+c)))
+ ·intro C q
+  rw[ú,Ň] at q ⊢
+  refine ⟨⟨Ĩ.mpr λ i ↦ ὃ _ (Ĩ.mp q.1.1 i),
+   Ĩ.mpr λ i ↦ ὃ _ (Ĩ.mp q.1.2 i)⟩, ?_⟩
+  exact (zi _ _ c).mpr q.2
+ ·intro a _ b _ B
+  simp only[ὰ] at B
   ext i
-  ·have:=gy hab.1 i; simpa using this
-  ·have:=gy hab.2 i; simpa using this
- ·intro xy tv
-  rw[ah,bm] at tv
-  have uj:∀ z∈tc s (A.image (·+c)),∀ i,z i-c∈A:=by
-   intro z hz i
-   obtain ⟨a,ha,h⟩:=cr.mp (td.mp hz i)
-   rw[<- h]; simpa using ha
-  refine ⟨((fun i=>xy.1 i-c),(fun i=>xy.2 i-c)), ?_, ?_⟩
-  ·rw[ah,bm]
-   refine ⟨⟨td.mpr (uj _ tv.1.1),td.mpr (uj _ tv.1.2)⟩, ?_⟩
-   rw[<- zi _ _ c]
-   simpa using tv.2
+  ·have:=ś B.1 i; simpa using this
+  ·have:=ś B.2 i; simpa using this
+ ·intro C q
+  rw[ú,Ň] at q
+  have D:∀ z∈ï s (A.image (·+c)),∀ i,z i-c∈A:=by
+   intro z ñ i
+   obtain ⟨a,E,h⟩:=Ŧ.mp (Ĩ.mp ñ i)
+   rw[ ←  h]; simpa using E
+  refine ⟨((λ i ↦ C.1 i-c),(λ i ↦ C.2 i-c)), ?_, ?_⟩
+  ·rw[ú,Ň]
+   refine ⟨⟨Ĩ.mpr (D _ q.1.1),Ĩ.mpr (D _ q.1.2)⟩, ?_⟩
+   rw[ ←  zi _ _ c]
+   simpa using q.2
   ·ext i <;> simp
-theorem alk (k s:ℕ) (a Q:ℤ):J k s (Icc a (a+Q-1))=J k s (Icc 1 Q):=by
+lemma alk (k s:ℕ) (a Q:ℤ):J k s (Icc a (a+Q-1))=J k s (Icc 1 Q):=by
  rw[show Icc a (a+Q-1)=(Icc (1:ℤ) Q).image (·+(a-1)) by
   rw[Finset.image_add_right_Icc]; congr 1 <;> ring,aue]
-theorem adk (k s:ℕ) {B:Finset ℤ} {a Q:ℤ} (h:B ⊆ Icc a (a+Q-1)):
-  J k s B<=J k s (Icc 1 Q):=
+lemma adk (k s:ℕ) {B:Finset ℤ} {a Q:ℤ} (h:B ⊆ Icc a (a+Q-1)):
+  J k s B ≤ J k s (Icc 1 Q):=
  (avc k s h).trans (alk k s a Q).le
-lemma aiw (k:ℕ) {n:ℕ} (x:Fin n->ℤ) (π:jh (Fin n)):
-  sig k n (x∘π)=sig k n x:=by
+lemma aiw (k:ℕ) {n:ℕ} (x:Fin n → ℤ) (π:Ἒ (Fin n)):
+  Ú k n (x∘π)=Ú k n x:=by
  funext j
- simp only[sig,mx]
- exact Equiv.sum_comp π (fun i=>x i^(j.val+1))
-lemma adl {k s:ℕ} (ι:Fin k->Fin (k+s)) (hι:l0 ι):
-  ∃ π:jh (Fin (k+s)),∀ j:Fin k,π (i0 s j)=ι j:=by
+ simp only[Ú,Ᾰ]
+ exact Equiv.sum_comp π (λ i ↦ x i^(j.val+1))
+lemma adl {k s:ℕ} (ι:Fin k → Fin (k+s)) (hι:𝔤 ι):
+  ∃ π:Ἒ (Fin (k+s)),∀ j:Fin k,π (Ἓ s j)=ι j:=by
  classical
- let e1:{x:Fin (k+s) // x.val<k} ≃ Fin k:=
-  {toFun:=fun x=>⟨x.1.val,x.2⟩
-   invFun:=fun j=>⟨i0 s j,by simp⟩
+ let z:{x:Fin (k+s) // x.val<k} ≃ Fin k:=
+  {toFun:=λ x ↦ ⟨x.1.val,x.2⟩
+   invFun:=λ j ↦ ⟨Ἓ s j,by simp⟩
    left_inv:=by intro x; ext; simp
    right_inv:=by intro j; ext; simp }
- let e2:Fin k ≃ {x:Fin (k+s) // x∈Set.range ι}:=Equiv.ofInjective ι hι
- let e:=e1.trans e2
- refine ⟨e.extendSubtype,fun j=>?_⟩
+ let A:Fin k ≃ {x:Fin (k+s) // x∈Set.range ι}:=Equiv.ofInjective ι hι
+ let e:=z.trans A
+ refine ⟨e.extendSubtype,λ j ↦ ?_⟩
  rw[Equiv.extendSubtype_apply_of_mem e _ (by simp)]
- simp[e,e1,e2]
-def vo (p k s:ℕ) (x:Fin (k+s)->ℤ):Prop:=
- ∀ i j:Fin k,i≠j->¬ (p:ℤ)∣x (i0 s i)-x (i0 s j)
-lemma xx {p k s:ℕ} (x:Fin (k+s)->ℤ)
-  (h:k<=(univ.image fun i=>x i % p).card):
-  ∃ π:jh (Fin (k+s)),vo p k s (x∘π):=by
+ simp[e,z,A]
+def Ὅ (p k s:ℕ) (x:Fin (k+s) → ℤ):Prop:=
+ ∀ i j:Fin k,i≠j → ¬ (p:ℤ)∣x (Ἓ s i)-x (Ἓ s j)
+lemma xx {p k s:ℕ} (x:Fin (k+s) → ℤ)
+  (h:k ≤ (univ.image λ i ↦ x i % p).card):
+  ∃ π:Ἒ (Fin (k+s)),Ὅ p k s (x∘π):=by
  classical
- obtain ⟨R,hR,hRc⟩:=Finset.exists_subset_card_eq h
- let eR:Fin k ≃ R:=(R.equivFin.trans (finCongr hRc)).symm
- have azr:∀ j:Fin k,∃ i,x i % p=(eR j:ℤ):=by
+ obtain ⟨R,K,H⟩:=Finset.exists_subset_card_eq h
+ let eR:Fin k ≃ R:=(R.equivFin.trans (finCongr H)).symm
+ have G:∀ j:Fin k,∃ i,x i % p=(eR j:ℤ):=by
   intro j
-  have:=hR (eR j).2
-  rw[cr] at this
-  obtain ⟨i,_,hi⟩:=this
-  exact ⟨i,hi⟩
- choose ι hι using azr
- have hinj:l0 ι:=by
-  intro a b hab
-  have:(eR a:ℤ)=eR b:=by rw[<- hι a,<- hι b,hab]
+  have:=K (eR j).2
+  rw[Ŧ] at this
+  obtain ⟨i,_,L⟩:=this
+  exact ⟨i,L⟩
+ choose ι hι using G
+ have D:𝔤 ι:=by
+  intro a b A
+  have:(eR a:ℤ)=eR b:=by rw[ ←  hι a, ←  hι b,A]
   exact eR.injective (Subtype.ext this)
- obtain ⟨π,hπ⟩:=adl ι hinj
- refine ⟨π,fun a b hab hd=>hab ?_⟩
- simp only[mx,hπ] at hd
- have am5:x (ι a) % p=x (ι b) % p:=by
-  have:=(Int.modEq_iff_dvd.mpr hd)
+ obtain ⟨π,hπ⟩:=adl ι D
+ refine ⟨π,λ a b A J ↦ A ?_⟩
+ simp only[Ᾰ,hπ] at J
+ have B:x (ι a) % p=x (ι b) % p:=by
+  have:=(Int.modEq_iff_dvd.mpr J)
   exact this.symm
- rw[hι a,hι b] at am5
- exact eR.injective (Subtype.ext am5)
-lemma aix (P p:ℕ) (hp:0<p) (r:ℤ):
-  ((Icc (1:ℤ) P).filter fun a:ℤ=>a % (p:ℤ)=r).card<=P/p+1:=by
- have x6:(0:ℤ)<p:=by exact_mod_cast hp
- have ahf:∀ a∈(Icc (1:ℤ) P).filter (fun a:ℤ=>a % (p:ℤ)=r),a/p∈Icc (0:ℤ) ((P/p:ℕ)):=by
-  intro a ha
-  rw[ah,ar] at ha
-  rw[ar]
-  refine ⟨Int.ediv_nonneg (by linarith) x6.le, ?_⟩
+ rw[hι a,hι b] at B
+ exact eR.injective (Subtype.ext B)
+lemma aix (P p:ℕ) (D:0<p) (r:ℤ):
+  ((Icc (1:ℤ) P).filter λ a:ℤ ↦ a % (p:ℤ)=r).card ≤ P/p+1:=by
+ have C:(0:ℤ)<p:=by exact_mod_cast D
+ have A:∀ a∈(Icc (1:ℤ) P).filter (λ a:ℤ ↦ a % (p:ℤ)=r),a/p∈Icc (0:ℤ) ((P/p:ℕ)):=by
+  intro a k
+  rw[ú,ē] at k
+  rw[ē]
+  refine ⟨Int.ediv_nonneg (by linarith) C.le, ?_⟩
   push_cast
-  exact Int.ediv_le_ediv x6 ha.1.2
- have hinj:oh (fun a:ℤ=>a/p) ((Icc (1:ℤ) P).filter fun a:ℤ=>a % (p:ℤ)=r):=by
-  intro a ha b hb hab
-  rw[b9,ah] at ha hb
-  have e1:=nf a p
-  have e2:=nf b p
-  simp only at hab
-  rw[hab,ha.2] at e1
-  rw[hb.2] at e2
+  exact Int.ediv_le_ediv C k.1.2
+ have z:ᾪ (λ a:ℤ ↦ a/p) ((Icc (1:ℤ) P).filter λ a:ℤ ↦ a % (p:ℤ)=r):=by
+  intro a k b B q
+  rw[ŉ,ú] at k B
+  have E:=nf a p
+  have F:=nf b p
+  simp only at q
+  rw[q,k.2] at E
+  rw[B.2] at F
   linarith
- calc ((Icc (1:ℤ) P).filter fun a:ℤ=>a % (p:ℤ)=r).card
-   <= (Icc (0:ℤ) ((P/p:ℕ))).card:=ck _ ahf hinj
+ calc ((Icc (1:ℤ) P).filter λ a:ℤ ↦ a % (p:ℤ)=r).card
+    ≤  (Icc (0:ℤ) ((P/p:ℕ))).card:=Ἕ _ A z
   _ = P/p+1:=by
-      rw[ky,kg,<- ry,<- Nat.cast_add,mh]
-noncomputable def wj (p k s P:ℕ):Finset (Fin (k+s)->ℤ):=
- (tc (k+s) (Icc 1 P)).filter fun x=>(univ.image fun i=>x i % p).card<k
-theorem ahg (p k s P:ℕ) (hp:0<p) (hk:1<=k) (hkp:k-1<=p):
-  (wj p k s P).card<=p.choose (k-1)*((k-1)*(P/p+1))^(k+s):=by
+      rw[ᾴ,Ϻ, ←  ry, ←  Nat.cast_add,𝖃]
+noncomputable def ἑ (p k s P:ℕ):Finset (Fin (k+s) → ℤ):=
+ (ï (k+s) (Icc 1 P)).filter λ x ↦ (univ.image λ i ↦ x i % p).card<k
+lemma ahg (p k s P:ℕ) (L:0<p) (Q:1 ≤ k) (J:k-1 ≤ p):
+  (ἑ p k s P).card ≤ p.choose (k-1)*((k-1)*(P/p+1))^(k+s):=by
  classical
- have uj:wj p k s P ⊆ ((Ico (0:ℤ) p).powersetCard (k-1)).biUnion
-   (fun R=>tc (k+s) ((Icc (1:ℤ) P).filter fun a:ℤ=>a % (p:ℤ)∈R)):=by
-  intro x hx
-  rw[wj,ah] at hx
-  have ae8:(univ.image fun i=>x i % p) ⊆ Ico (0:ℤ) p:=by
-   intro r hr
-   rw[cr] at hr
-   obtain ⟨i,_,rfl⟩:=hr
-   rw[g4]
-   have x6:(0:ℤ)<p:=by exact_mod_cast hp
-   exact ⟨nd _ x6.ne',oq _ x6⟩
-  obtain ⟨R,hR1,hR2,hR3⟩:=Finset.exists_subsuperset_card_eq (n:=k-1) ae8 (by have:=hx.2; omega)
-   (by simpa using hkp)
-  rw[l5]
-  refine ⟨R,rk.mpr ⟨hR2,hR3⟩,td.mpr fun i=>?_⟩
-  rw[ah]
-  exact ⟨td.mp hx.1 i,hR1 (dv _ (ng i))⟩
- refine (cf uj).trans ((kd).trans ?_)
- have hR:∀ R∈(Ico (0:ℤ) p).powersetCard (k-1),
-   (tc (k+s) ((Icc (1:ℤ) P).filter fun a:ℤ=>a % (p:ℤ)∈R)).card<=
+ have O:ἑ p k s P ⊆ ((Ico (0:ℤ) p).powersetCard (k-1)).biUnion
+   (λ R ↦ ï (k+s) ((Icc (1:ℤ) P).filter λ a:ℤ ↦ a % (p:ℤ)∈R)):=by
+  intro x G
+  rw[ἑ,ú] at G
+  have D:(univ.image λ i ↦ x i % p) ⊆ Ico (0:ℤ) p:=by
+   intro r A
+   rw[Ŧ] at A
+   obtain ⟨i,_,rfl⟩:=A
+   rw[Ἳ]
+   have M:(0:ℤ)<p:=by exact_mod_cast L
+   exact ⟨𝖁 _ M.ne',oq _ M⟩
+  obtain ⟨R,H,B,E⟩:=Finset.exists_subsuperset_card_eq (n:=k-1) D (by have:=G.2; omega)
+   (by simpa using J)
+  rw[𝕽]
+  refine ⟨R,rk.mpr ⟨B,E⟩,Ĩ.mpr λ i ↦ ?_⟩
+  rw[ú]
+  exact ⟨Ĩ.mp G.1 i,H (ὃ _ (𝔭 i))⟩
+ refine (Ž O).trans ((𝔥).trans ?_)
+ have z:∀ R∈(Ico (0:ℤ) p).powersetCard (k-1),
+   (ï (k+s) ((Icc (1:ℤ) P).filter λ a:ℤ ↦ a % (p:ℤ)∈R)).card ≤ 
     ((k-1)*(P/p+1))^(k+s):=by
-  intro R hR
-  rw[rk] at hR
-  rw[kz,mi,i1,jr]
-  apply ec
-  calc ((Icc (1:ℤ) P).filter fun a:ℤ=>a % (p:ℤ)∈R).card
-    = (R.biUnion fun r=>(Icc (1:ℤ) P).filter fun a:ℤ=>a % (p:ℤ)=r).card:=by
+  intro R z
+  rw[rk] at z
+  rw[𝔪,𝕴,ύ,ᾩ]
+  apply ἧ
+  calc ((Icc (1:ℤ) P).filter λ a:ℤ ↦ a % (p:ℤ)∈R).card
+    = (R.biUnion λ r ↦ (Icc (1:ℤ) P).filter λ a:ℤ ↦ a % (p:ℤ)=r).card:=by
         congr 1
         ext a
-        simp only[ah,l5]
+        simp only[ú,𝕽]
         constructor
-        ·rintro ⟨h1,h2⟩; exact ⟨_,h2,h1,rfl⟩
-        ·rintro ⟨r,hr,h1,rfl⟩; exact ⟨h1,hr⟩
-   _<=∑ r∈R,((Icc (1:ℤ) P).filter fun a:ℤ=>a % (p:ℤ)=r).card:=kd
-   _<=∑ _r∈R,(P/p+1):=ao fun r _=>aix P p hp r
-   _=(k-1)*(P/p+1):=by rw[a9,hR.2,fx]
+        ·rintro ⟨K,N⟩; exact ⟨_,N,K,rfl⟩
+        ·rintro ⟨r,A,K,rfl⟩; exact ⟨K,A⟩
+   _ ≤ ∑ r∈R,((Icc (1:ℤ) P).filter λ a:ℤ ↦ a % (p:ℤ)=r).card:=𝔥
+   _ ≤ ∑ _r∈R,(P/p+1):=đ λ r _ ↦ aix P p L r
+   _=(k-1)*(P/p+1):=by rw[ķ,z.2,ύ]
  calc ∑ R∈(Ico (0:ℤ) p).powersetCard (k-1),
-       (tc (k+s) ((Icc (1:ℤ) P).filter fun a:ℤ=>a % (p:ℤ)∈R)).card
-   <= ∑ _R∈(Ico (0:ℤ) p).powersetCard (k-1),((k-1)*(P/p+1))^(k+s):=
-       ao hR
+       (ï (k+s) ((Icc (1:ℤ) P).filter λ a:ℤ ↦ a % (p:ℤ)∈R)).card
+    ≤  ∑ _R∈(Ico (0:ℤ) p).powersetCard (k-1),((k-1)*(P/p+1))^(k+s):=
+       đ z
   _ = p.choose (k-1)*((k-1)*(P/p+1))^(k+s):=by
-      rw[a9,Finset.card_powersetCard,fx]
+      rw[ķ,Finset.card_powersetCard,ύ]
       simp
-lemma x7 (k a b:ℕ) (u:Fin a->ℤ) (x:Fin b->ℤ):
-  sig k (a+b) (Fin.append u x)=sig k a u+sig k b x:=by
+lemma 𝓫 (k a b:ℕ) (u:Fin a → ℤ) (x:Fin b → ℤ):
+  Ú k (a+b) (Fin.append u x)=Ú k a u+Ú k b x:=by
  funext j
- simp[sig,Fin.sum_univ_add]
-theorem yv (k s P:ℕ) (c:Fin k->ℤ):
-  ((tc (k+s) (Icc 1 P)).filter fun y=>sig k (k+s) y=c).card<=k.factorial*P^s:=by
+ simp[Ú,Fin.sum_univ_add]
+lemma yv (k s P:ℕ) (c:Fin k → ℤ):
+  ((ï (k+s) (Icc 1 P)).filter λ y ↦ Ú k (k+s) y=c).card ≤ k.factorial*P^s:=by
  classical
- set Y:=(tc (k+s) (Icc 1 P)).filter fun y=>sig k (k+s) y=c with hY
- have ae8:Y.image (fun y=>fun i:Fin s=>y (jg k i)) ⊆ tc s (Icc 1 P):=by
-  intro z hz
-  rw[cr] at hz
-  obtain ⟨y,hy,rfl⟩:=hz
-  exact td.mpr fun i=>td.mp (ah.mp hy).1 _
- have yu:∀ z∈Y.image (fun y=>fun i:Fin s=>y (jg k i)),
-   (Y.filter fun y=>(fun i:Fin s=>y (jg k i))=z).card<=k.factorial:=by
+ set Y:=(ï (k+s) (Icc 1 P)).filter λ y ↦ Ú k (k+s) y=c with U
+ have H:Y.image (λ y ↦ λ i:Fin s ↦ y (Ἐ k i)) ⊆ ï s (Icc 1 P):=by
+  intro z ñ
+  rw[Ŧ] at ñ
+  obtain ⟨y,A,rfl⟩:=ñ
+  exact Ĩ.mpr λ i ↦ Ĩ.mp (ú.mp A).1 _
+ have R:∀ z∈Y.image (λ y ↦ λ i:Fin s ↦ y (Ἐ k i)),
+   (Y.filter λ y ↦ (λ i:Fin s ↦ y (Ἐ k i))=z).card ≤ k.factorial:=by
   intro z _
-  set Fz:=Y.filter fun y=>(fun i:Fin s=>y (jg k i))=z with hFz
-  have hinj:oh (fun y:Fin (k+s)->ℤ=>fun i:Fin k=>((y (i0 s i):ℤ):ℚ))
-    Fz:=by
-   intro y hy y' hy' hyy
-   rw[b9,hFz,ah] at hy hy'
-   have h1:∀ i:Fin k,y (i0 s i)=y' (i0 s i):=by
+  set M:=Y.filter λ y ↦ (λ i:Fin s ↦ y (Ἐ k i))=z with D
+  have E:ᾪ (λ y:Fin (k+s) → ℤ ↦ λ i:Fin k ↦ ((y (Ἓ s i):ℤ):ℚ))
+    M:=by
+   intro y A L G J
+   rw[ŉ,D,ú] at A G
+   have O:∀ i:Fin k,y (Ἓ s i)=L (Ἓ s i):=by
     intro i
-    have:=gy hyy i
+    have:=ś J i
     simp only at this
     exact_mod_cast this
-   have h2:∀ i:Fin s,y (jg k i)=y' (jg k i):=by
+   have Q:∀ i:Fin s,y (Ἐ k i)=L (Ἐ k i):=by
     intro i
-    have:=gy (hy.2.trans hy'.2.symm) i
+    have:=ś (A.2.trans G.2.symm) i
     exact this
    funext i
-   refine ni (fun i=>?_) (fun i=>?_) i
-   ·exact h1 i
-   ·exact h2 i
-  rw[<- qo hinj]
-  apply v3 (F:=ℚ) (fun j hj _=>by exact_mod_cast hj.ne')
-   _ (fun j=>((if h:j-1<k then c ⟨j-1,h⟩ else 0:ℤ):ℚ)-
+   refine Ὲ (λ i ↦ ?_) (λ i ↦ ?_) i
+   ·exact O i
+   ·exact Q i
+  rw[ ←  qo E]
+  apply v3 (F:=ℚ) (λ j C _ ↦ by exact_mod_cast C.ne')
+   _ (λ j ↦ ((if h:j-1<k then c ⟨j-1,h⟩ else 0:ℤ):ℚ)-
     ∑ i:Fin s,((z i:ℤ):ℚ)^j)
-  intro v hv j hj0 hjk
-  rw[cr] at hv
-  obtain ⟨y,hy,rfl⟩:=hv
-  rw[hFz,ah] at hy
-  have avh:=(ah.mp hy.1).2
-  have u8:sig k (k+s) y=sig k k (fun i=>y (i0 s i))+
-    sig k s (fun i=>y (jg k i)):=by
-   rw[<- x7]
+  intro v K j S T
+  rw[Ŧ] at K
+  obtain ⟨y,A,rfl⟩:=K
+  rw[D,ú] at A
+  have B:=(ú.mp A.1).2
+  have N:Ú k (k+s) y=Ú k k (λ i ↦ y (Ἓ s i))+
+    Ú k s (λ i ↦ y (Ἐ k i)):=by
+   rw[ ←  𝓫]
    congr 1
    funext i
-   refine ni (fun i=>?_) (fun i=>?_) i <;> simp
-  rw[u8,hy.2] at avh
-  have hj:=gy avh ⟨j-1,by omega⟩
-  simp only[sig,pa] at hj
-  rw[show j-1+1=j by omega] at hj
-  rw[dif_pos (show j-1<k by omega),<- hj]
+   refine Ὲ (λ i ↦ ?_) (λ i ↦ ?_) i <;> simp
+  rw[N,A.2] at B
+  have C:=ś B ⟨j-1,by omega⟩
+  simp only[Ú,𝕭] at C
+  rw[show j-1+1=j by omega] at C
+  rw[dif_pos (show j-1<k by omega), ←  C]
   push_cast
   ring
- calc Y.card<=k.factorial*(Y.image (fun y=>fun i:Fin s=>y (jg k i))).card:=
-       e7 Y _ yu
-  _<=k.factorial*(tc s (Icc 1 P)).card:=fu _ (cf ae8)
+ calc Y.card ≤ k.factorial*(Y.image (λ y ↦ λ i:Fin s ↦ y (Ἐ k i))).card:=
+       ᾭ Y _ R
+  _ ≤ k.factorial*(ï s (Icc 1 P)).card:=Ὕ _ (Ž H)
   _ = k.factorial*P^s:=by
-      rw[kz,mi,i1,jr]
+      rw[𝔪,𝕴,ύ,ᾩ]
       simp
-lemma aic (k s:ℕ) (y:Fin (k+s)->ℤ):
-  sig k (k+s) y=sig k k (fun i=>y (i0 s i))+
-   sig k s (fun i=>y (jg k i)):=by
+lemma 𝓕 (k s:ℕ) (y:Fin (k+s) → ℤ):
+  Ú k (k+s) y=Ú k k (λ i ↦ y (Ἓ s i))+
+   Ú k s (λ i ↦ y (Ἐ k i)):=by
  funext j
- simp[sig,Fin.sum_univ_add]
-lemma am8 (k a b:ℕ) (u v:Fin a->ℤ) (x y:Fin b->ℤ) (c:ℤ):
-  sig k a u+sig k b x=sig k a v+sig k b y↔
-   sig k a (fun i=>u i+c)+sig k b (fun i=>x i+c)=
-    sig k a (fun i=>v i+c)+sig k b (fun i=>y i+c):=by
- rw[<- x7,<- x7,<- x7,<- x7]
- have e:∀ (w:Fin a->ℤ) (z:Fin b->ℤ),
-   Fin.append (fun i=>w i+c) (fun i=>z i+c)=fun i=>Fin.append w z i+c:=by
+ simp[Ú,Fin.sum_univ_add]
+lemma am8 (k a b:ℕ) (u v:Fin a → ℤ) (x y:Fin b → ℤ) (c:ℤ):
+  Ú k a u+Ú k b x=Ú k a v+Ú k b y↔
+   Ú k a (λ i ↦ u i+c)+Ú k b (λ i ↦ x i+c)=
+    Ú k a (λ i ↦ v i+c)+Ú k b (λ i ↦ y i+c):=by
+ rw[ ←  𝓫, ←  𝓫, ←  𝓫, ←  𝓫]
+ have e:∀ (w:Fin a → ℤ) (z:Fin b → ℤ),
+   Fin.append (λ i ↦ w i+c) (λ i ↦ z i+c)=λ i ↦ Fin.append w z i+c:=by
   intro w z
   funext i
-  refine ni (fun i=>?_) (fun i=>?_) i <;> simp
+  refine Ὲ (λ i ↦ ?_) (λ i ↦ ?_) i <;> simp
  rw[e,e]
  exact (zi _ _ c).symm
-lemma al0 (k s:ℕ) (q:ℤ) (z:Fin s->ℤ) (j:Fin k):
-  sig k s (fun i=>q*z i) j=q^(j.val+1)*sig k s z j:=by
- simp[sig,i5,bc]
+lemma ῼ (k s:ℕ) (q:ℤ) (z:Fin s → ℤ) (j:Fin k):
+  Ú k s (λ i ↦ q*z i) j=q^(j.val+1)*Ú k s z j:=by
+ simp[Ú,ŝ,Ħ]
 lemma alm {k s P p:ℕ} (hp:0<p) (r:ℤ) (B:Finset ℤ)
-  (hB:∀ x∈B,x∈Icc (1:ℤ) P∧x % p=r) (u v:Fin k->ℤ):
-  ((tc s B ×ˢ tc s B).filter fun xy=>sig k k u+sig k s xy.1=sig k k v+sig k s xy.2).card<=
+  (W:∀ x∈B,x∈Icc (1:ℤ) P∧x % p=r) (u v:Fin k → ℤ):
+  ((ï s B ×ˢ ï s B).filter λ A ↦ Ú k k u+Ú k s A.1=Ú k k v+Ú k s A.2).card ≤ 
    if (∀ j:Fin k,(p:ℤ)^(j.val+1)∣
-       sig k k (fun i=>u i-r) j-sig k k (fun i=>v i-r) j)
+       Ú k k (λ i ↦ u i-r) j-Ú k k (λ i ↦ v i-r) j)
    then J k s (Icc 1 ((P/p:ℕ)+1:ℤ)) else 0:=by
  classical
- have x6:(0:ℤ)<p:=by exact_mod_cast hp
- have hxr:∀ x∈B,x=(p:ℤ)*(x/p)+r:=by
-  intro x hx
+ have T:(0:ℤ)<p:=by exact_mod_cast hp
+ have D:∀ x∈B,x=(p:ℤ)*(x/p)+r:=by
+  intro x K
   have:=nf x p
-  rw[(hB x hx).2] at this
+  rw[(W x K).2] at this
   linarith
- have abd:∀ x∈tc s B,∀ y∈tc s B,
-   (sig k k u+sig k s x=sig k k v+sig k s y↔
+ have H:∀ x∈ï s B,∀ y∈ï s B,
+   (Ú k k u+Ú k s x=Ú k k v+Ú k s y↔
     ∀ j : Fin k,(p:ℤ)^(j.val+1)*
-        (sig k s (fun i=>x i/p) j-sig k s (fun i=>y i/p) j)=
-     sig k k (fun i=>v i-r) j-sig k k (fun i=>u i-r) j):=by
-  intro x hx y hy
+        (Ú k s (λ i ↦ x i/p) j-Ú k s (λ i ↦ y i/p) j)=
+     Ú k k (λ i ↦ v i-r) j-Ú k k (λ i ↦ u i-r) j):=by
+  intro x K y hy
   rw[am8 k k s u v x y (-r)]
-  have ex:(fun i=>x i+-r)=fun i=>(p:ℤ)*(x i/p):=by
-   funext i; have:=hxr (x i) (td.mp hx i); linarith
-  have ey:(fun i=>y i+-r)=fun i=>(p:ℤ)*(y i/p):=by
-   funext i; have:=hxr (y i) (td.mp hy i); linarith
-  have eu:(fun i=>u i+-r)=fun i=>u i-r:=by funext i; ring
-  have ev:(fun i=>v i+-r)=fun i=>v i-r:=by funext i; ring
-  rw[ex,ey,eu,ev]
+  have ex:(λ i ↦ x i+-r)=λ i ↦ (p:ℤ)*(x i/p):=by
+   funext i; have:=D (x i) (Ĩ.mp K i); linarith
+  have Y:(λ i ↦ y i+-r)=λ i ↦ (p:ℤ)*(y i/p):=by
+   funext i; have:=D (y i) (Ĩ.mp hy i); linarith
+  have eu:(λ i ↦ u i+-r)=λ i ↦ u i-r:=by funext i; ring
+  have ev:(λ i ↦ v i+-r)=λ i ↦ v i-r:=by funext i; ring
+  rw[ex,Y,eu,ev]
   constructor
   ·intro h j
-   have hj:=gy h j
-   simp only[pa,al0] at hj
+   have V:=ś h j
+   simp only[𝕭,ῼ] at V
    linarith
   ·intro h
    funext j
-   have hj:=h j
-   simp only[pa,al0]
+   have V:=h j
+   simp only[𝕭,ῼ]
    linarith
- split_ifs with aso
- ·obtain ⟨m,hm⟩:∃ m:Fin k->ℤ,m=fun j=>
-    (sig k k (fun i=>v i-r) j-sig k k (fun i=>u i-r) j)/(p:ℤ)^(j.val+1):=
+ split_ifs with O
+ ·obtain ⟨m,X⟩:∃ m:Fin k → ℤ,m=λ j ↦ 
+    (Ú k k (λ i ↦ v i-r) j-Ú k k (λ i ↦ u i-r) j)/(p:ℤ)^(j.val+1):=
    ⟨_,rfl⟩
-  set Z:=B.image (fun x=>x/(p:ℤ)) with hZ
-  have ahf:∀ xy∈(tc s B ×ˢ tc s B).filter
-    (fun xy=>sig k k u+sig k s xy.1=sig k k v+sig k s xy.2),
-    (fun xy:(Fin s->ℤ) × (Fin s->ℤ)=>((fun i=>xy.1 i/(p:ℤ)),
-     (fun i=>xy.2 i/(p:ℤ)))) xy∈
-     (tc s Z ×ˢ tc s Z).filter (fun zz=>sig k s zz.1-sig k s zz.2=m):=by
-   intro xy tv
-   rw[ah,bm] at tv
-   rw[ah,bm]
-   refine ⟨⟨td.mpr fun i=>dv _ (td.mp tv.1.1 i),
-    td.mpr fun i=>dv _ (td.mp tv.1.2 i)⟩, ?_⟩
-   have h:=(abd _ tv.1.1 _ tv.1.2).mp tv.2
+  set Z:=B.image (λ x ↦ x/(p:ℤ)) with hZ
+  have S:∀ A∈(ï s B ×ˢ ï s B).filter
+    (λ A ↦ Ú k k u+Ú k s A.1=Ú k k v+Ú k s A.2),
+    (λ A:(Fin s → ℤ) × (Fin s → ℤ) ↦ ((λ i ↦ A.1 i/(p:ℤ)),
+     (λ i ↦ A.2 i/(p:ℤ)))) A∈
+     (ï s Z ×ˢ ï s Z).filter (λ M ↦ Ú k s M.1-Ú k s M.2=m):=by
+   intro A E
+   rw[ú,Ň] at E
+   rw[ú,Ň]
+   refine ⟨⟨Ĩ.mpr λ i ↦ ὃ _ (Ĩ.mp E.1.1 i),
+    Ĩ.mpr λ i ↦ ὃ _ (Ĩ.mp E.1.2 i)⟩, ?_⟩
+   have h:=(H _ E.1.1 _ E.1.2).mp E.2
    funext j
-   simp only[hm,rt]
-   rw[<- h j,Int.mul_ediv_cancel_left _ (l7 _ x6.ne')]
-  have hinj:oh (fun xy:(Fin s->ℤ) × (Fin s->ℤ)=>((fun i=>xy.1 i/(p:ℤ)),
-    (fun i=>xy.2 i/(p:ℤ))))
-    ((tc s B ×ˢ tc s B).filter
-     (fun xy=>sig k k u+sig k s xy.1=sig k k v+sig k s xy.2)):=by
-   intro a ha b hb hab
-   rw[b9,ah,bm] at ha hb
-   simp only[j5] at hab
+   simp only[X,rt]
+   rw[ ←  h j,Int.mul_ediv_cancel_left _ (ᾄ _ T.ne')]
+  have L:ᾪ (λ A:(Fin s → ℤ) × (Fin s → ℤ) ↦ ((λ i ↦ A.1 i/(p:ℤ)),
+    (λ i ↦ A.2 i/(p:ℤ))))
+    ((ï s B ×ˢ ï s B).filter
+     (λ A ↦ Ú k k u+Ú k s A.1=Ú k k v+Ú k s A.2)):=by
+   intro a R b Q G
+   rw[ŉ,ú,Ň] at R Q
+   simp only[ὰ] at G
    ext i
-   ·rw[hxr _ (td.mp ha.1.1 i),hxr _ (td.mp hb.1.1 i),gy hab.1 i]
-   ·rw[hxr _ (td.mp ha.1.2 i),hxr _ (td.mp hb.1.2 i),gy hab.2 i]
-  calc _<=((tc s Z ×ˢ tc s Z).filter fun zz=>sig k s zz.1-sig k s zz.2=m).card:=
-        ck _ ahf hinj
-   _<=J k s Z:=x5 k s Z m
+   ·rw[D _ (Ĩ.mp R.1.1 i),D _ (Ĩ.mp Q.1.1 i),ś G.1 i]
+   ·rw[D _ (Ĩ.mp R.1.2 i),D _ (Ĩ.mp Q.1.2 i),ś G.2 i]
+  calc _ ≤ ((ï s Z ×ˢ ï s Z).filter λ M ↦ Ú k s M.1-Ú k s M.2=m).card:=
+        Ἕ _ S L
+   _ ≤ J k s Z:=x5 k s Z m
    _ ≤ J k s (Icc 1 ((P/p:ℕ)+1:ℤ)):=by
        apply adk k s (a:=0)
-       intro z hz
-       rw[hZ,cr] at hz
-       obtain ⟨x,hx,rfl⟩:=hz
-       have h1:=(hB x hx).1
-       rw[ar] at h1 ⊢
-       have h2:x/(p:ℤ)<=(P:ℤ)/p:=Int.ediv_le_ediv x6 h1.2
+       intro z ñ
+       rw[hZ,Ŧ] at ñ
+       obtain ⟨x,K,rfl⟩:=ñ
+       have U:=(W x K).1
+       rw[ē] at U ⊢
+       have h2:x/(p:ℤ) ≤ (P:ℤ)/p:=Int.ediv_le_ediv T U.2
        have h3:((P/p:ℕ):ℤ)=(P:ℤ)/p:=Int.natCast_div P p
        constructor
-       ·exact Int.ediv_nonneg (by linarith) x6.le
+       ·exact Int.ediv_nonneg (by linarith) T.le
        ·linarith
  ·rw[Nat.le_zero,n8,qn]
-  intro xy tv h
-  rw[bm] at tv
-  apply aso
+  intro A E h
+  rw[Ň] at E
+  apply O
   intro j
-  have:=(abd _ tv.1 _ tv.2).mp h j
-  exact ⟨-(sig k s (fun i=>xy.1 i/p) j-sig k s (fun i=>xy.2 i/p) j),by linarith⟩
-noncomputable def v5 (p k P:ℕ):Finset (Fin k->ℤ):=
- (tc k (Icc 1 P)).filter fun u=>∀ i j,i≠j->¬ (p:ℤ)∣u i-u j
-lemma aca (s P:ℕ):(tc s (Icc (1:ℤ) P)).card=P^s:=by
- rw[kz,mi,i1,jr]
+  have:=(H _ E.1 _ E.2).mp h j
+  exact ⟨-(Ú k s (λ i ↦ A.1 i/p) j-Ú k s (λ i ↦ A.2 i/p) j),by linarith⟩
+noncomputable def ἡ (p k P:ℕ):Finset (Fin k → ℤ):=
+ (ï k (Icc 1 P)).filter λ u ↦ ∀ i j,i≠j → ¬ (p:ℤ)∣u i-u j
+lemma ὓ (s P:ℕ):(ï s (Icc (1:ℤ) P)).card=P^s:=by
+ rw[𝔪,𝕴,ύ,ᾩ]
  simp
-theorem aln {k s P p:ℕ} (hp:p.Prime) (hpk:k<p) (hPp:P<=p^k) (r:ℤ)
+lemma aln {k s P p:ℕ} (hp:p.Prime) (R:k<p) (V:P ≤ p^k) (r:ℤ)
   (B:Finset ℤ) (hB:∀ x∈B,x∈Icc (1:ℤ) P∧x % p=r):
-  Tc k s (v5 p k P) (sig k k) B<=
+  ů k s (ἡ p k P) (Ú k k) B ≤ 
    P^k*(k.factorial*p^(k*(k-1)/2))*J k s (Icc 1 ((P/p:ℕ)+1:ℤ)):=by
  classical
- set U:=v5 p k P with hU
- set Jq:=J k s (Icc 1 ((P/p:ℕ)+1:ℤ)) with hJq
- set cond:(Fin k->ℤ)->(Fin k->ℤ)->Prop:=fun u v=>∀ j:Fin k,(p:ℤ)^(j.val+1)∣
-     sig k k (fun i=>u i-r) j-sig k k (fun i=>v i-r) j with aso
- have hTc:Tc k s U (sig k k) B=∑ uv∈U ×ˢ U,
-   ((tc s B ×ˢ tc s B).filter fun xy=>
-    sig k k uv.1+sig k s xy.1=sig k k uv.2+sig k s xy.2).card:=by
-  rw[Tc,j6,ep]
-  apply ai rfl
-  intro uv _
-  rw[j6]
- have ara:∀ v:Fin k->ℤ,(U.filter fun u=>cond u v).card<=
+ set U:=ἡ p k P with Y
+ set D:=J k s (Icc 1 ((P/p:ℕ)+1:ℤ)) with hJq
+ set A:(Fin k → ℤ) → (Fin k → ℤ) → Prop:=λ u v ↦ ∀ j:Fin k,(p:ℤ)^(j.val+1)∣
+     Ú k k (λ i ↦ u i-r) j-Ú k k (λ i ↦ v i-r) j with aso
+ have Q:ů k s U (Ú k k) B=∑ z∈U ×ˢ U,
+   ((ï s B ×ˢ ï s B).filter λ C ↦ 
+    Ú k k z.1+Ú k s C.1=Ú k k z.2+Ú k s C.2).card:=by
+  rw[ů,ῌ,ἦ]
+  apply û rfl
+  intro z _
+  rw[ῌ]
+ have G:∀ v:Fin k → ℤ,(U.filter λ u ↦ A u v).card ≤ 
    k.factorial*p^(k*(k-1)/2):=by
   intro v
-  set I:=(Icc (1:ℤ) P).image (·-r) with hI
-  have hIc:∀ a∈I,∀ b∈I,(p:ℤ)^k∣a-b->a=b:=by
+  set I:=(Icc (1:ℤ) P).image (·-r) with Z
+  have H:∀ a∈I,∀ b∈I,(p:ℤ)^k∣a-b → a=b:=by
    intro a ha b hb hd
-   rw[hI,cr] at ha hb
-   obtain ⟨a',ha',rfl⟩:=ha
-   obtain ⟨b',hb',rfl⟩:=hb
-   rw[ar] at ha' hb'
-   have bdi:(P:ℤ)<=(p:ℤ)^k:=by exact_mod_cast hPp
+   rw[Z,Ŧ] at ha hb
+   obtain ⟨a',K,rfl⟩:=ha
+   obtain ⟨b',W,rfl⟩:=hb
+   rw[ē] at K W
+   have bdi:(P:ℤ) ≤ (p:ℤ)^k:=by exact_mod_cast V
    have xj:|a'-r-(b'-r)|<(p:ℤ)^k:=by
-    rw[abs_lt]; constructor <;> linarith
+    rw[Ϙ]; constructor <;> linarith
    have:=qx hd xj
    linarith
-  refine br ?_ (ajj hp hpk I hIc (sig k k (fun i=>v i-r)))
-  apply ck (fun u=>fun i=>u i-r)
-  ·intro u hu
-   rw[b9,ah] at hu
-   rw[b9]
-   have x8:=hu.1
-   rw[hU,v5,ah] at x8
-   rw[ah]
-   refine ⟨td.mpr fun i=>?_,fun i j hij=>?_,fun j=>hu.2 j⟩
-   ·rw[hI]; exact dv _ (td.mp x8.1 i)
+  refine ī ?_ (ajj hp R I H (Ú k k (λ i ↦ v i-r)))
+  apply Ἕ (λ u ↦ λ i ↦ u i-r)
+  ·intro u O
+   rw[ŉ,ú] at O
+   rw[ŉ]
+   have E:=O.1
+   rw[Y,ἡ,ú] at E
+   rw[ú]
+   refine ⟨Ĩ.mpr λ i ↦ ?_,λ i j M ↦ ?_,λ j ↦ O.2 j⟩
+   ·rw[Z]; exact ὃ _ (Ĩ.mp E.1 i)
    ·simp only[sub_sub_sub_cancel_right]
-    exact x8.2 i j hij
-  ·intro a _ b _ hab
+    exact E.2 i j M
+  ·intro a _ b _ S
    funext i
-   have:=gy hab i
+   have:=ś S i
    simp only at this
    linarith
- have apb:∀ uv∈U ×ˢ U,((tc s B ×ˢ tc s B).filter fun xy=>
-   sig k k uv.1+sig k s xy.1=sig k k uv.2+sig k s xy.2).card<=
-    if cond uv.1 uv.2 then Jq else 0:=fun uv _=>
-  alm (Nat.Prime.pos hp) r B hB uv.1 uv.2
- have hUc:U.card<=P^k:=by
-  rw[hU,v5,<- aca k P]
+ have X:∀ z∈U ×ˢ U,((ï s B ×ˢ ï s B).filter λ C ↦ 
+   Ú k k z.1+Ú k s C.1=Ú k k z.2+Ú k s C.2).card ≤ 
+    if A z.1 z.2 then D else 0:=λ z _ ↦ 
+  alm (Nat.Prime.pos hp) r B hB z.1 z.2
+ have L:U.card ≤ P^k:=by
+  rw[Y,ἡ, ←  ὓ k P]
   exact nh _ _
- rw[hTc]
- calc ∑ uv∈U ×ˢ U,((tc s B ×ˢ tc s B).filter fun xy=>
-       sig k k uv.1+sig k s xy.1=sig k k uv.2+sig k s xy.2).card
-   <= ∑ uv∈U ×ˢ U,(if cond uv.1 uv.2 then Jq else 0):=ao apb
-  _ = ∑ v∈U,∑ u∈U,(if cond u v then Jq else 0):=by
-      rw[ep,d0]
-  _ = ∑ v∈U,(U.filter fun u=>cond u v).card*Jq:=by
-      apply ai rfl
+ rw[Q]
+ calc ∑ z∈U ×ˢ U,((ï s B ×ˢ ï s B).filter λ C ↦ 
+       Ú k k z.1+Ú k s C.1=Ú k k z.2+Ú k s C.2).card
+    ≤  ∑ z∈U ×ˢ U,(if A z.1 z.2 then D else 0):=đ X
+  _ = ∑ v∈U,∑ u∈U,(if A u v then D else 0):=by
+      rw[ἦ,ϱ]
+  _ = ∑ v∈U,(U.filter λ u ↦ A u v).card*D:=by
+      apply û rfl
       intro v _
-      rw[<- jf,a9,fx]
-  _ ≤ ∑ _v∈U,(k.factorial*p^(k*(k-1)/2))*Jq:=
-      ao fun v _=>gb _ (ara v)
-  _ = U.card*((k.factorial*p^(k*(k-1)/2))*Jq):=by
-      rw[a9,fx]
-  _<=P^k*((k.factorial*p^(k*(k-1)/2))*Jq):=gb _ hUc
-  _=P^k*(k.factorial*p^(k*(k-1)/2))*Jq:=by ring
-theorem auf (p k s P:ℕ):
-    J k (k+s) (Icc 1 P)<=((k+s).factorial)^2*Tc k s (v5 p k P) (sig k k) (Icc 1 P)+
-      2*((wj p k s P).card*(k.factorial*P^s)):=by
+      rw[ ←  ᾛ,ķ,ύ]
+  _ ≤ ∑ _v∈U,(k.factorial*p^(k*(k-1)/2))*D:=
+      đ λ v _ ↦ ὺ _ (G v)
+  _ = U.card*((k.factorial*p^(k*(k-1)/2))*D):=by
+      rw[ķ,ύ]
+  _ ≤ P^k*((k.factorial*p^(k*(k-1)/2))*D):=ὺ _ L
+  _=P^k*(k.factorial*p^(k*(k-1)/2))*D:=by ring
+lemma auf (p k s P:ℕ):
+    J k (k+s) (Icc 1 P) ≤ ((k+s).factorial)^2*ů k s (ἡ p k P) (Ú k k) (Icc 1 P)+
+      2*((ἑ p k s P).card*(k.factorial*P^s)):=by
   classical
   set A:Finset ℤ:=Icc 1 P with hA
-  set S:=(tc (k+s) A ×ˢ tc (k+s) A).filter
-    (fun xy=>sig k (k+s) xy.1=sig k (k+s) xy.2) with hS
-  set x0:=wj p k s P with ahh
+  set S:=(ï (k+s) A ×ˢ ï (k+s) A).filter
+    (λ z ↦ Ú k (k+s) z.1=Ú k (k+s) z.2) with L
+  set D:=ἑ p k s P with M
   have hJ:J k (k+s) A=S.card:=rfl
-  rw[hJ,<- Finset.card_filter_add_card_filter_not
-    (fun xy:(Fin (k+s)->ℤ) × (Fin (k+s)->ℤ)=>xy.1∉x0∧xy.2∉x0)]
-  set G:=S.filter (fun xy=>vo p k s xy.1∧vo p k s xy.2) with hG
-  have hGT:G.card<=Tc k s (v5 p k P) (sig k k) A:=by
-    unfold Tc
-    apply ck
-      (fun xy=>(((fun i=>xy.1 (i0 s i)),(fun i=>xy.2 (i0 s i))),
-        ((fun i=>xy.1 (jg k i)),(fun i=>xy.2 (jg k i)))))
-    · intro xy tv
-      rw[b9,hG,ah,hS,ah,bm] at tv
-      rw[b9,ah,bm,bm,
-        bm]
-      refine ⟨⟨⟨?_, ?_⟩,td.mpr fun i=>td.mp tv.1.1.1 _,
-        td.mpr fun i=>td.mp tv.1.1.2 _⟩, ?_⟩
-      · rw[v5,ah]
-        exact ⟨td.mpr fun i=>td.mp tv.1.1.1 _,tv.2.1⟩
-      · rw[v5,ah]
-        exact ⟨td.mpr fun i=>td.mp tv.1.1.2 _,tv.2.2⟩
-      · have h:=tv.1.2
-        rw[aic,aic] at h
+  rw[hJ, ←  Finset.card_filter_add_card_filter_not
+    (λ z:(Fin (k+s) → ℤ) × (Fin (k+s) → ℤ) ↦ z.1∉D∧z.2∉D)]
+  set G:=S.filter (λ z ↦ Ὅ p k s z.1∧Ὅ p k s z.2) with hG
+  have W:G.card ≤ ů k s (ἡ p k P) (Ú k k) A:=by
+    unfold ů
+    apply Ἕ
+      (λ z ↦ (((λ i ↦ z.1 (Ἓ s i)),(λ i ↦ z.2 (Ἓ s i))),
+        ((λ i ↦ z.1 (Ἐ k i)),(λ i ↦ z.2 (Ἐ k i)))))
+    · intro z B
+      rw[ŉ,hG,ú,L,ú,Ň] at B
+      rw[ŉ,ú,Ň,Ň,
+        Ň]
+      refine ⟨⟨⟨?_, ?_⟩,Ĩ.mpr λ i ↦ Ĩ.mp B.1.1.1 _,
+        Ĩ.mpr λ i ↦ Ĩ.mp B.1.1.2 _⟩, ?_⟩
+      · rw[ἡ,ú]
+        exact ⟨Ĩ.mpr λ i ↦ Ĩ.mp B.1.1.1 _,B.2.1⟩
+      · rw[ἡ,ú]
+        exact ⟨Ĩ.mpr λ i ↦ Ĩ.mp B.1.1.2 _,B.2.2⟩
+      · have h:=B.1.2
+        rw[𝓕,𝓕] at h
         exact h
-    · intro a _ b _ hab
-      simp only[j5] at hab
+    · intro a _ b _ C
+      simp only[ὰ] at C
       ext i
-      · refine ni (fun i=>?_) (fun i=>?_) i
-        · exact gy hab.1.1 i
-        · exact gy hab.2.1 i
-      · refine ni (fun i=>?_) (fun i=>?_) i
-        · exact gy hab.1.2 i
-        · exact gy hab.2.2 i
-  have avi:∀ xk:jh (Fin (k+s)) × jh (Fin (k+s)),
-      (S.filter fun xy=>vo p k s (xy.1∘xk.1)∧vo p k s (xy.2∘xk.2)).card<=
+      · refine Ὲ (λ i ↦ ?_) (λ i ↦ ?_) i
+        · exact ś C.1.1 i
+        · exact ś C.2.1 i
+      · refine Ὲ (λ i ↦ ?_) (λ i ↦ ?_) i
+        · exact ś C.1.2 i
+        · exact ś C.2.2 i
+  have Z:∀ E:Ἒ (Fin (k+s)) × Ἒ (Fin (k+s)),
+      (S.filter λ z ↦ Ὅ p k s (z.1∘E.1)∧Ὅ p k s (z.2∘E.2)).card ≤ 
         G.card:=by
-    intro xk
-    apply ck (fun xy=>(xy.1∘xk.1,xy.2∘xk.2))
-    · intro xy tv
-      rw[b9,ah,hS,ah,bm] at tv
-      rw[b9,hG,ah,hS,ah,bm]
-      refine ⟨⟨⟨td.mpr fun i=>td.mp tv.1.1.1 _,
-        td.mpr fun i=>td.mp tv.1.1.2 _⟩, ?_⟩,tv.2⟩
+    intro E
+    apply Ἕ (λ z ↦ (z.1∘E.1,z.2∘E.2))
+    · intro z B
+      rw[ŉ,ú,L,ú,Ň] at B
+      rw[ŉ,hG,ú,L,ú,Ň]
+      refine ⟨⟨⟨Ĩ.mpr λ i ↦ Ĩ.mp B.1.1.1 _,
+        Ĩ.mpr λ i ↦ Ĩ.mp B.1.1.2 _⟩, ?_⟩,B.2⟩
       simp only[aiw]
-      exact tv.1.2
-    · intro a _ b _ hab
-      simp only[j5] at hab
+      exact B.1.2
+    · intro a _ b _ C
+      simp only[ὰ] at C
       ext i
-      · have:=gy hab.1 (xk.1.symm i)
+      · have:=ś C.1 (E.1.symm i)
         simpa using this
-      · have:=gy hab.2 (xk.2.symm i)
+      · have:=ś C.2 (E.2.symm i)
         simpa using this
-  have hgg:(S.filter fun xy=>xy.1∉x0∧xy.2∉x0).card<=((k+s).factorial)^2*G.card:=by
-    have uj:(S.filter fun xy=>xy.1∉x0∧xy.2∉x0) ⊆
-        (Finset.univ:Finset (jh (Fin (k+s)) × jh (Fin (k+s)))).biUnion
-          (fun xk=>S.filter fun xy=>
-            vo p k s (xy.1∘xk.1)∧vo p k s (xy.2∘xk.2)):=by
-      intro xy tv
-      rw[ah] at tv
-      have hxS:=tv.1
-      rw[hS,ah,bm] at hxS
-      have hx:k<=(univ.image fun i=>xy.1 i % p).card:=by
+  have X:(S.filter λ z ↦ z.1∉D∧z.2∉D).card ≤ ((k+s).factorial)^2*G.card:=by
+    have uj:(S.filter λ z ↦ z.1∉D∧z.2∉D) ⊆
+        (Finset.univ:Finset (Ἒ (Fin (k+s)) × Ἒ (Fin (k+s)))).biUnion
+          (λ E ↦ S.filter λ z ↦ 
+            Ὅ p k s (z.1∘E.1)∧Ὅ p k s (z.2∘E.2)):=by
+      intro z B
+      rw[ú] at B
+      have K:=B.1
+      rw[L,ú,Ň] at K
+      have H:k ≤ (univ.image λ i ↦ z.1 i % p).card:=by
         by_contra v7
-        apply tv.2.1
-        rw[ahh,wj,ah]
-        exact ⟨hxS.1.1,by omega⟩
-      have hy:k<=(univ.image fun i=>xy.2 i % p).card:=by
+        apply B.2.1
+        rw[M,ἑ,ú]
+        exact ⟨K.1.1,by omega⟩
+      have hy:k ≤ (univ.image λ i ↦ z.2 i % p).card:=by
         by_contra v7
-        apply tv.2.2
-        rw[ahh,wj,ah]
-        exact ⟨hxS.1.2,by omega⟩
-      obtain ⟨π,hπ⟩:=xx xy.1 hx
-      obtain ⟨π',hπ'⟩:=xx xy.2 hy
-      rw[l5]
-      exact ⟨(π,π'),ng _,ah.mpr ⟨tv.1,hπ,hπ'⟩⟩
-    calc _<=_:=cf uj
-      _ ≤ ∑ xk:jh (Fin (k+s)) × jh (Fin (k+s)),
-          (S.filter fun xy=>vo p k s (xy.1∘xk.1)∧
-            vo p k s (xy.2∘xk.2)).card:=kd
-      _ ≤ ∑ bca:jh (Fin (k+s)) × jh (Fin (k+s)),G.card:=
-          ao fun xk _=>avi xk
+        apply B.2.2
+        rw[M,ἑ,ú]
+        exact ⟨K.1.2,by omega⟩
+      obtain ⟨π,hπ⟩:=xx z.1 H
+      obtain ⟨π',hπ'⟩:=xx z.2 hy
+      rw[𝕽]
+      exact ⟨(π,π'),𝔭 _,ú.mpr ⟨B.1,hπ,hπ'⟩⟩
+    calc _ ≤ _:=Ž uj
+      _ ≤ ∑ E:Ἒ (Fin (k+s)) × Ἒ (Fin (k+s)),
+          (S.filter λ z ↦ Ὅ p k s (z.1∘E.1)∧
+            Ὅ p k s (z.2∘E.2)).card:=𝔥
+      _ ≤ ∑ bca:Ἒ (Fin (k+s)) × Ἒ (Fin (k+s)),G.card:=
+          đ λ E _ ↦ Z E
       _ = ((k+s).factorial)^2*G.card:=by
-          rw[a9,i1,Fintype.card_prod,Fintype.card_perm,
-            jr,fx]
+          rw[ķ,ύ,Fintype.card_prod,Fintype.card_perm,
+            ᾩ,ύ]
           ring
-  have hbx:(S.filter fun xy=>xy.1∈x0).card<=x0.card*(k.factorial*P^s):=by
-    refine (e7 (f:=Prod.fst) _ (k.factorial*P^s) ?_).trans ?_
+  have R:(S.filter λ z ↦ z.1∈D).card ≤ D.card*(k.factorial*P^s):=by
+    refine (ᾭ (f:=Prod.fst) _ (k.factorial*P^s) ?_).trans ?_
     · intro x _
-      calc ((S.filter fun xy=>xy.1∈x0).filter fun xy=>xy.1=x).card
-          <= ((tc (k+s) A).filter fun y=>sig k (k+s) y=sig k (k+s) x).card:=by
-            apply ck Prod.snd
-            · intro xy tv
-              rw[b9,ah,ah,hS,ah,
-                bm] at tv
-              rw[b9,ah]
-              exact ⟨tv.1.1.1.2,by rw[<- tv.2]; exact tv.1.1.2.symm⟩
-            · intro a ha b hb hab
-              rw[b9,ah] at ha hb
-              exact s7 (ha.2.trans hb.2.symm) hab
-        _<=k.factorial*P^s:=yv k s P _
+      calc ((S.filter λ z ↦ z.1∈D).filter λ z ↦ z.1=x).card
+           ≤  ((ï (k+s) A).filter λ y ↦ Ú k (k+s) y=Ú k (k+s) x).card:=by
+            apply Ἕ Prod.snd
+            · intro z B
+              rw[ŉ,ú,ú,L,ú,
+                Ň] at B
+              rw[ŉ,ú]
+              exact ⟨B.1.1.1.2,by rw[ ←  B.2]; exact B.1.1.2.symm⟩
+            · intro a Q b O C
+              rw[ŉ,ú] at Q O
+              exact 𝕺 (Q.2.trans O.2.symm) C
+        _ ≤ k.factorial*P^s:=yv k s P _
     · rw[Nat.mul_comm (k.factorial*P^s)]
-      apply gb
-      apply cf
-      intro x hx
-      rw[cr] at hx
-      obtain ⟨xy,tv,rfl⟩:=hx
-      exact (ah.mp tv).2
-  have hby:(S.filter fun xy=>xy.2∈x0).card<=x0.card*(k.factorial*P^s):=by
-    refine (e7 (f:=Prod.snd) _ (k.factorial*P^s) ?_).trans ?_
+      apply ὺ
+      apply Ž
+      intro x H
+      rw[Ŧ] at H
+      obtain ⟨z,B,rfl⟩:=H
+      exact (ú.mp B).2
+  have V:(S.filter λ z ↦ z.2∈D).card ≤ D.card*(k.factorial*P^s):=by
+    refine (ᾭ (f:=Prod.snd) _ (k.factorial*P^s) ?_).trans ?_
     · intro y _
-      calc ((S.filter fun xy=>xy.2∈x0).filter fun xy=>xy.2=y).card
-          <= ((tc (k+s) A).filter fun x=>sig k (k+s) x=sig k (k+s) y).card:=by
-            apply ck Prod.fst
-            · intro xy tv
-              rw[b9,ah,ah,hS,ah,
-                bm] at tv
-              rw[b9,ah]
-              exact ⟨tv.1.1.1.1,
- by rw [← tv.2]; exact tv.1.1.2⟩
-            · intro a ha b hb hab
-              rw[b9,ah] at ha hb
-              exact s7 hab (ha.2.trans hb.2.symm)
-        _<=k.factorial*P^s:=yv k s P _
+      calc ((S.filter λ z ↦ z.2∈D).filter λ z ↦ z.2=y).card
+           ≤  ((ï (k+s) A).filter λ x ↦ Ú k (k+s) x=Ú k (k+s) y).card:=by
+            apply Ἕ Prod.fst
+            · intro z B
+              rw[ŉ,ú,ú,L,ú,
+                Ň] at B
+              rw[ŉ,ú]
+              exact ⟨B.1.1.1.1,
+ by rw [← B.2]; exact B.1.1.2⟩
+            · intro a Q b O C
+              rw[ŉ,ú] at Q O
+              exact 𝕺 C (Q.2.trans O.2.symm)
+        _ ≤ k.factorial*P^s:=yv k s P _
     · rw[Nat.mul_comm (k.factorial*P^s)]
-      apply gb
-      apply cf
-      intro x hx
-      rw[cr] at hx
-      obtain ⟨xy,tv,rfl⟩:=hx
-      exact (ah.mp tv).2
-  have ae9:(S.filter fun xy=>¬(xy.1∉x0∧xy.2∉x0)).card<=
-      (S.filter fun xy=>xy.1∈x0).card+(S.filter fun xy=>xy.2∈x0).card:=by
-    refine br (cf ?_) (r8 _ _)
-    intro xy tv
-    simp only[ah,p0] at tv ⊢
+      apply ὺ
+      apply Ž
+      intro x H
+      rw[Ŧ] at H
+      obtain ⟨z,B,rfl⟩:=H
+      exact (ú.mp B).2
+  have Y:(S.filter λ z ↦ ¬(z.1∉D∧z.2∉D)).card ≤ 
+      (S.filter λ z ↦ z.1∈D).card+(S.filter λ z ↦ z.2∈D).card:=by
+    refine ī (Ž ?_) (r8 _ _)
+    intro z B
+    simp only[ú,p0] at B ⊢
     tauto
-  calc _<=((k+s).factorial)^2*G.card+
-        ((S.filter fun xy=>xy.1∈x0).card+(S.filter fun xy=>xy.2∈x0).card):=
-        qw hgg ae9
-    _ ≤ ((k+s).factorial)^2*Tc k s (v5 p k P) (sig k k) A+
-        (x0.card*(k.factorial*P^s)+x0.card*(k.factorial*P^s)):=
-        qw (fu _ hGT) (qw hbx hby)
+  calc _ ≤ ((k+s).factorial)^2*G.card+
+        ((S.filter λ z ↦ z.1∈D).card+(S.filter λ z ↦ z.2∈D).card):=
+        qw X Y
+    _ ≤ ((k+s).factorial)^2*ů k s (ἡ p k P) (Ú k k) A+
+        (D.card*(k.factorial*P^s)+D.card*(k.factorial*P^s)):=
+        qw (Ὕ _ W) (qw R V)
     _=_:=by ring
-theorem ahi {p k s P:ℕ} (hp:p.Prime) (hpk:k<p) (hPp:P<=p^k) (hs:1<=s):
-  J k (k+s) (Icc 1 P)<=
+lemma ahi {p k s P:ℕ} (E:p.Prime) (A:k<p) (B:P ≤ p^k) (H:1 ≤ s):
+  J k (k+s) (Icc 1 P) ≤ 
    ((k+s).factorial)^2*(p^(2*s-1)*(p*(P^k*(k.factorial*
     p^(k*(k-1)/2))*J k s (Icc 1 ((P/p:ℕ)+1:ℤ)))))+
-   2*((wj p k s P).card*(k.factorial*P^s)):=by
+   2*((ἑ p k s P).card*(k.factorial*P^s)):=by
  classical
- have zc:0<p:=hp.pos
- have x6:(0:ℤ)<p:=by exact_mod_cast zc
- refine (auf p k s P).trans (Nat.add_le_add_right (fu _ ?_) _)
- have aq9:∀ x∈Icc (1:ℤ) P,(x % p).toNat<p:=by
+ have G:0<p:=E.pos
+ have D:(0:ℤ)<p:=by exact_mod_cast G
+ refine (auf p k s P).trans (Nat.add_le_add_right (Ὕ _ ?_) _)
+ have C:∀ x∈Icc (1:ℤ) P,(x % p).toNat<p:=by
   intro x _
-  have h1:=nd x x6.ne'
-  have h2:= oq x x6
+  have K:=𝖁 x D.ne'
+  have L:= oq x D
   omega
- refine (ajk k s hs (v5 p k P) (sig k k) (Icc 1 P) p zc
-  (fun x=>(x % p).toNat) aq9).trans (fu _ ?_)
- calc ∑ r∈range p,Tc k s (v5 p k P) (sig k k) ((Icc (1:ℤ) P).filter
-       fun x=>(x % p).toNat=r)
-   ≤ ∑ _r∈range p,P^k*(k.factorial*p^(k*(k-1)/2))*
+ refine (ajk k s H (ἡ p k P) (Ú k k) (Icc 1 P) p G
+  (λ x ↦ (x % p).toNat) C).trans (Ὕ _ ?_)
+ calc ∑ r∈Ó p,ů k s (ἡ p k P) (Ú k k) ((Icc (1:ℤ) P).filter
+       λ x ↦ (x % p).toNat=r)
+   ≤ ∑ _r∈Ó p,P^k*(k.factorial*p^(k*(k-1)/2))*
        J k s (Icc 1 ((P/p:ℕ)+1:ℤ)):=by
-       apply ao
+       apply đ
        intro r _
-       apply aln hp hpk hPp (r:ℤ)
-       intro x hx
-       rw[ah] at hx
-       refine ⟨hx.1, ?_⟩
-       have h1:=nd x x6.ne'
+       apply aln E A B (r:ℤ)
+       intro x F
+       rw[ú] at F
+       refine ⟨F.1, ?_⟩
+       have K:=𝖁 x D.ne'
        omega
   _ = p*(P^k*(k.factorial*p^(k*(k-1)/2))*J k s (Icc 1 ((P/p:ℕ)+1:ℤ))):=by
-      rw[a9,fa,fx]
-lemma ahj {X Q e:ℝ} (hX:0<X) (h1:X/4<=Q) (h2:Q<=2*X):
-  Q^e<=(4:ℝ)^|e| *X^e:=by
- have hQ:0<Q:=by linarith[mo hX (by norm_num:(0:ℝ)<4)]
- rcases ig 0 e with he | he
- ·rw[bh he]
-  calc Q^e<=(2*X)^e:=dh hQ.le h2 he
-   _=2^e *X^e:=e6 (by norm_num) hX.le
+      rw[ķ,Ἥ,ύ]
+lemma ahj {X Q e:ℝ} (f:0<X) (z:X/4 ≤ Q) (q:Q ≤ 2*X):
+  Q^e ≤ (4:ℝ)^|e| *X^e:=by
+ have k:0<Q:=by linarith[Ἅ f (by norm_num:(0:ℝ)<4)]
+ rcases ų 0 e with d | d
+ ·rw[ġ d]
+  calc Q^e ≤ (2*X)^e:=ϲ k.le q d
+   _=2^e *X^e:=Ϝ (by norm_num) f.le
    _ ≤ 4^e *X^e:=by
-       apply ag _ (ei hX.le _)
-       exact dh (by norm_num) (by norm_num) he
- ·rw[g5 he]
-  calc Q^e<=(X/4)^e:=
-        c1 (mo hX (by norm_num)) h1 he.le
+       apply ą _ (Ἀ f.le _)
+       exact ϲ (by norm_num) (by norm_num) d
+ ·rw[Ϟ d]
+  calc Q^e ≤ (X/4)^e:=
+        Ὗ (Ἅ f (by norm_num)) z d.le
    _ = X^e *(4:ℝ)^(-e):=by
-       rw[ri hX.le (by norm_num),iv (by norm_num),jx]
+       rw[ri f.le (by norm_num),Ἶ (by norm_num),ᾃ]
    _=(4:ℝ)^(-e)*X^e:=by ring
-lemma abo (k P:ℕ) (hk:1<=k) (hP:k^k<=P):
-  ∃ p:ℕ,p.Prime∧k<p∧P<=p^k∧(P:ℝ)^((k:ℝ)⁻¹)<p∧
-   (p:ℝ)<=4*(P:ℝ)^((k:ℝ)⁻¹):=by
+lemma abo (k P:ℕ) (U:1 ≤ k) (T:k^k ≤ P):
+  ∃ p:ℕ,p.Prime∧k<p∧P ≤ p^k∧(P:ℝ)^((k:ℝ)⁻¹)<p∧
+   (p:ℝ) ≤ 4*(P:ℝ)^((k:ℝ)⁻¹):=by
  classical
- have hP1:1<=P:=br (qv _ _ (by omega)) hP
- have hex:∃ n,P<=n^k:=⟨P,Nat.le_self_pow (by omega) P⟩
- have xb:P<=(iw hex)^k:=Nat.find_spec hex
- have t6:iw hex≠0:=by
-  intro h; rw[h,zero_pow (by omega)] at xb; omega
- have hnk:k<=iw hex:=by
+ have E:1 ≤ P:=ī (qv _ _ (by omega)) T
+ have A:∃ n,P ≤ n^k:=⟨P,Nat.le_self_pow (by omega) P⟩
+ have F:P ≤ (ž A)^k:=Nat.find_spec A
+ have M:ž A≠0:=by
+  intro h; rw[h,zero_pow (by omega)] at F; omega
+ have S:k ≤ ž A:=by
   by_contra h
-  push_neg at h
-  have:(iw hex)^k<k^k:=Nat.pow_lt_pow_left h (by omega)
+  push Not at h
+  have:(ž A)^k<k^k:=Nat.pow_lt_pow_left h (by omega)
   omega
- have avl:(iw hex-1)^k<P:=by
-  have:=Nat.find_min hex (show iw hex-1< iw hex by omega)
-  push_neg at this
+ have L:(ž A-1)^k<P:=by
+  have:=Nat.find_min A (show ž A-1< ž A by omega)
+  push Not at this
   exact this
- obtain ⟨p,hp,hnp,hp2⟩:= od (iw hex) t6
- have hk0:k≠0:=by omega
- have avm:((P:ℝ)^((k:ℝ)⁻¹))^k=P:=g2 (av _) hk0
- have am9:0<=(P:ℝ)^((k:ℝ)⁻¹):=ei (av _) _
- have zj:1<=(P:ℝ)^((k:ℝ)⁻¹):=
-  e5 (by exact_mod_cast hP1) (by positivity)
- have bdj:(P:ℝ)^((k:ℝ)⁻¹)<=(iw hex:ℝ):=by
-  have h:(P:ℝ)<=(iw hex:ℝ)^k:=by exact_mod_cast xb
-  rw[<- avm] at h
-  exact le_of_pow_le_pow_left₀ hk0 (av _) h
- have bdk:(iw hex:ℝ)-1<(P:ℝ)^((k:ℝ)⁻¹):=by
+ obtain ⟨p,R,D,H⟩:= od (ž A) M
+ have C:k≠0:=by omega
+ have B:((P:ℝ)^((k:ℝ)⁻¹))^k=P:=ΰ (Ĝ _) C
+ have G:0 ≤ (P:ℝ)^((k:ℝ)⁻¹):=Ἀ (Ĝ _) _
+ have V:1 ≤ (P:ℝ)^((k:ℝ)⁻¹):=
+  Ἠ (by exact_mod_cast E) (by positivity)
+ have Q:(P:ℝ)^((k:ℝ)⁻¹) ≤ (ž A:ℝ):=by
+  have h:(P:ℝ) ≤ (ž A:ℝ)^k:=by exact_mod_cast F
+  rw[ ←  B] at h
+  exact le_of_pow_le_pow_left₀ C (Ĝ _) h
+ have K:(ž A:ℝ)-1<(P:ℝ)^((k:ℝ)⁻¹):=by
   by_contra h
-  push_neg at h
-  have h1:((iw hex-1:ℕ):ℝ)=(iw hex:ℝ)-1:=by
-   rw[il (by omega),ry]
-  have h2:((P:ℝ)^((k:ℝ)⁻¹))^k<=((iw hex-1:ℕ):ℝ)^k:=by
-   rw[h1]; exact aj am9 h k
-  rw[avm] at h2
-  have:P<=(iw hex-1)^k:=by exact_mod_cast h2
+  push Not at h
+  have O:((ž A-1:ℕ):ℝ)=(ž A:ℝ)-1:=by
+   rw[ὁ (by omega),ry]
+  have J:((P:ℝ)^((k:ℝ)⁻¹))^k ≤ ((ž A-1:ℕ):ℝ)^k:=by
+   rw[O]; exact Ĉ G h k
+  rw[B] at J
+  have:P ≤ (ž A-1)^k:=by exact_mod_cast J
   omega
- refine ⟨p,hp,by omega,br xb (ec hnp.le k), ?_, ?_⟩
- ·have:(iw hex:ℝ)<p:=by exact_mod_cast hnp
+ refine ⟨p,R,by omega,ī F (ἧ D.le k), ?_, ?_⟩
+ ·have:(ž A:ℝ)<p:=by exact_mod_cast D
   linarith
- ·have:(p:ℝ)<=2*(iw hex:ℝ):=by exact_mod_cast hp2
+ ·have:(p:ℝ) ≤ 2*(ž A:ℝ):=by exact_mod_cast H
   linarith
-lemma aug (k n P:ℕ):(J k n (Icc 1 (P:ℤ)):ℝ)<=((P:ℝ)^n)^2:=by
- have h:J k n (Icc 1 (P:ℤ))<=(P^n)^2:=by
+lemma aug (k n P:ℕ):(J k n (Icc 1 (P:ℤ)):ℝ) ≤ ((P:ℝ)^n)^2:=by
+ have h:J k n (Icc 1 (P:ℤ)) ≤ (P^n)^2:=by
   unfold J
   refine (nh _ _).trans ?_
-  rw[iz,aca,sq]
+  rw[ᾫ,ὓ,sq]
  exact_mod_cast h
-noncomputable def aau (k s:ℕ) (Δ C:ℝ):ℝ:=
+noncomputable def Ζ (k s:ℕ) (Δ C:ℝ):ℝ:=
  (((k^k:ℕ):ℝ)^(k+s))^2*((k^k:ℕ):ℝ)^
      |2*((k+s:ℕ):ℝ)-k*(k+1)/2+
       max ((1-1/(k:ℝ))*Δ) ((k:ℝ)*(k-1)/2-(s+1)/k)|+
   ((k+s).factorial:ℝ)^2*k.factorial*(4:ℝ)^(2*s+k*(k-1)/2)*
    (C*(4:ℝ)^|2*(s:ℝ)-k*(k+1)/2+Δ|)+
   2*((4:ℝ)^(k-1)*(((k-1:ℕ):ℝ)*2)^(k+s)*k.factorial)
-theorem apc {k s:ℕ} {Δ C:ℝ} (hk:2<=k) (hs:1<=s) (x9:0<=C)
-  (hC:∀ P:ℕ,1<=P->
-   (J k s (Icc 1 (P:ℤ)):ℝ)<=C*(P:ℝ)^(2*(s:ℝ)-k*(k+1)/2+Δ)):
-  ∀ P:ℕ,1<=P->(J k (k+s) (Icc 1 (P:ℤ)):ℝ)<=aau k s Δ C*(P:ℝ)^
+lemma apc {k s:ℕ} {Δ C:ℝ} (hk:2 ≤ k) (hs:1 ≤ s) (x9:0 ≤ C)
+  (hC:∀ P:ℕ,1 ≤ P → 
+   (J k s (Icc 1 (P:ℤ)):ℝ) ≤ C*(P:ℝ)^(2*(s:ℝ)-k*(k+1)/2+Δ)):
+  ∀ P:ℕ,1 ≤ P → (J k (k+s) (Icc 1 (P:ℤ)):ℝ) ≤ Ζ k s Δ C*(P:ℝ)^
    (2*((k+s:ℕ):ℝ)-k*(k+1)/2+
     max ((1-1/(k:ℝ))*Δ) ((k:ℝ)*(k-1)/2-(s+1)/k)):=by
- have hkR:(2:ℝ)<=k:=by exact_mod_cast hk
+ have hkR:(2:ℝ) ≤ k:=by exact_mod_cast hk
  have hk0:(k:ℝ)≠0:=by linarith
- set Δ':=max ((1-1/(k:ℝ))*Δ) ((k:ℝ)*(k-1)/2-(s+1)/k) with ana
+ set Δ':=max ((1-1/(k:ℝ))*Δ) ((k:ℝ)*(k-1)/2-(s+1)/k) with V
  set e:=2*((k+s:ℕ):ℝ)-k*(k+1)/2+Δ' with he
- set es:=2*(s:ℝ)-k*(k+1)/2+Δ with hes
- set xl:ℕ:=k^k with bcb
- have avo:(1:ℝ)<=xl:=by exact_mod_cast qv _ _ (by omega)
- set N1:ℕ:=2*s+k*(k-1)/2 with hN1
- set K0:ℝ:=((xl:ℝ)^(k+s))^2*(xl:ℝ)^|e| with ya
- set K1:ℝ:=((k+s).factorial:ℝ)^2*k.factorial*(4:ℝ)^N1*(C*(4:ℝ)^|es|)
+ set H:=2*(s:ℝ)-k*(k+1)/2+Δ with hes
+ set A:ℕ:=k^k with bcb
+ have avo:(1:ℝ) ≤ A:=by exact_mod_cast qv _ _ (by omega)
+ set E:ℕ:=2*s+k*(k-1)/2 with W
+ set K0:ℝ:=((A:ℝ)^(k+s))^2*(A:ℝ)^|e| with ya
+ set T:ℝ:=((k+s).factorial:ℝ)^2*k.factorial*(4:ℝ)^E*(C*(4:ℝ)^|H|)
   with hK1
  set K2:ℝ:=2*((4:ℝ)^(k-1)*(((k-1:ℕ):ℝ)*2)^(k+s)*k.factorial) with hK2
- have a3j:0<=K0:=by positivity
- have avp:0<=K1:=by positivity
- have avq:0<=K2:=by positivity
- have hsc:aau k s Δ C=K0+K1+K2:=rfl
+ have a3j:0 ≤ K0:=by positivity
+ have Y:0 ≤ T:=by positivity
+ have avq:0 ≤ K2:=by positivity
+ have hsc:Ζ k s Δ C=K0+T+K2:=rfl
  rw[hsc]
  intro P hP
- have hPr:(1:ℝ)<=P:=by exact_mod_cast hP
- have wa:(0:ℝ)<P:=by linarith
- have hPe:0<=(P:ℝ)^e:=ei wa.le _
- rcases si P xl with wz | avs
+ have B:(1:ℝ) ≤ P:=by exact_mod_cast hP
+ have F:(0:ℝ)<P:=by linarith
+ have S:0 ≤ (P:ℝ)^e:=Ἀ F.le _
+ rcases Ῐ P A with wz | avs
  ·
   have h1:=aug k (k+s) P
-  have h2:((P:ℝ)^(k+s))^2<=((xl:ℝ)^(k+s))^2:=by
-   have:(P:ℝ)<=xl:=by exact_mod_cast wz.le
+  have h2:((P:ℝ)^(k+s))^2 ≤ ((A:ℝ)^(k+s))^2:=by
+   have:(P:ℝ) ≤ A:=by exact_mod_cast wz.le
    gcongr
-  have h3:1<=(xl:ℝ)^|e| *(P:ℝ)^e:=by
-   rcases ig 0 e with he0 | he0
-   ·exact qm (e5 avo (eg _))
-     (e5 hPr he0)
-   ·rw[g5 he0]
-    have:(xl:ℝ)^e<=(P:ℝ)^e:=
-     c1 wa (by exact_mod_cast wz.le) he0.le
-    calc (1:ℝ)=(xl:ℝ)^(-e)*(xl:ℝ)^e:=by
-          rw[<- c6 (by linarith)]; simp
-     _ ≤ (xl:ℝ)^(-e)*(P:ℝ)^e:=
-         ab this (ei (by linarith) _)
-  have h4:(J k (k+s) (Icc 1 (P:ℤ)):ℝ)<=K0*(P:ℝ)^e:=by
-   calc (J k (k+s) (Icc 1 (P:ℤ)):ℝ)<=((xl:ℝ)^(k+s))^2:=h1.trans h2
-    _=((xl:ℝ)^(k+s))^2*1:=by ring
-    _ ≤ ((xl:ℝ)^(k+s))^2*((xl:ℝ)^|e| *(P:ℝ)^e):=
-        ab h3 (by positivity)
+  have h3:1 ≤ (A:ℝ)^|e| *(P:ℝ)^e:=by
+   rcases ų 0 e with D | D
+   ·exact qm (Ἠ avo (Ŕ _))
+     (Ἠ B D)
+   ·rw[Ϟ D]
+    have:(A:ℝ)^e ≤ (P:ℝ)^e:=
+     Ὗ F (by exact_mod_cast wz.le) D.le
+    calc (1:ℝ)=(A:ℝ)^(-e)*(A:ℝ)^e:=by
+          rw[ ←  œ (by linarith)]; simp
+     _ ≤ (A:ℝ)^(-e)*(P:ℝ)^e:=
+         î this (Ἀ (by linarith) _)
+  have h4:(J k (k+s) (Icc 1 (P:ℤ)):ℝ) ≤ K0*(P:ℝ)^e:=by
+   calc (J k (k+s) (Icc 1 (P:ℤ)):ℝ) ≤ ((A:ℝ)^(k+s))^2:=h1.trans h2
+    _=((A:ℝ)^(k+s))^2*1:=by ring
+    _ ≤ ((A:ℝ)^(k+s))^2*((A:ℝ)^|e| *(P:ℝ)^e):=
+        î h3 (by positivity)
     _=K0*(P:ℝ)^e:=by rw[ya]; ring
-  linarith[b7 avp hPe,b7 avq hPe]
+  linarith[Ģ Y S,Ģ avq S]
  ·
   obtain ⟨p,hp,hkp,hPp,a3k,hp4⟩:=abo k P (by omega) avs
   set θ:=(P:ℝ)^((k:ℝ)⁻¹) with hθ
-  have zj:1<=θ:=e5 hPr (by positivity)
-  have anb:(0:ℝ)<p:=by linarith
-  have aeg:=ahi hp hkp hPp hs
+  have zj:1 ≤ θ:=Ἠ B (by positivity)
+  have L:(0:ℝ)<p:=by linarith
+  have U:=ahi hp hkp hPp hs
   set Q:ℕ:=P/p+1 with hQ
   have hJQ:J k s (Icc 1 ((P/p:ℕ)+1:ℤ))=J k s (Icc 1 (Q:ℤ)):=by
    rw[hQ]; push_cast; rfl
-  rw[hJQ] at aeg
+  rw[hJQ] at U
   set X:=(P:ℝ)^(1-(k:ℝ)⁻¹) with hX
-  have arb:X=(P:ℝ)/θ:=by
-   rw[hX,rg wa,fi]
-  have bdl:θ<=P:=by
+  have O:X=(P:ℝ)/θ:=by
+   rw[hX,rg F,Ϸ]
+  have bdl:θ ≤ P:=by
    calc θ=(P:ℝ)^((k:ℝ)⁻¹):=rfl
-    _ ≤ (P:ℝ)^(1:ℝ):=al hPr (by
+    _ ≤ (P:ℝ)^(1:ℝ):=ĺ B (by
         rw[inv_le_one₀ (by linarith)]; linarith)
-    _=P:=fi _
-  have hX1:1<=X:=by rw[arb,bl (by linarith)]; linarith
+    _=P:=Ϸ _
+  have hX1:1 ≤ X:=by rw[O,Ĥ (by linarith)]; linarith
   have anc:0<X:=by linarith
-  have azs:X/4<=(Q:ℝ):=by
-   have h1:(P:ℝ)/p<=Q:=by
-    rw[hQ,ay anb]
+  have azs:X/4 ≤ (Q:ℝ):=by
+   have h1:(P:ℝ)/p ≤ Q:=by
+    rw[hQ,ĕ L]
     have:P<p*(P/p+1):=Nat.lt_mul_div_succ P hp.pos
     push_cast
     have h':((P:ℕ):ℝ)<(p:ℝ)*((P/p:ℕ)+1):=by exact_mod_cast this
     linarith
-   have h2:X/4<=(P:ℝ)/p:=by
-    rw[arb,div_div,ax (by positivity) anb]
+   have h2:X/4 ≤ (P:ℝ)/p:=by
+    rw[O,div_div,ħ (by positivity) L]
     nlinarith
    linarith
-  have avt:(Q:ℝ)<=2*X:=by
-   have h1:((P/p:ℕ):ℝ)<=(P:ℝ)/p:=Nat.cast_div_le
-   have h2:(P:ℝ)/p<=X:=by
-    rw[arb]; exact bb (by linarith) (by linarith) a3k.le
+  have Z:(Q:ℝ) ≤ 2*X:=by
+   have h1:((P/p:ℕ):ℝ) ≤ (P:ℝ)/p:=Nat.cast_div_le
+   have h2:(P:ℝ)/p ≤ X:=by
+    rw[O]; exact Ş (by linarith) (by linarith) a3k.le
    rw[hQ]; push_cast; linarith
-  have hQ1:1<=Q:=by rw[hQ]; exact Nat.le_add_left 1 _
-  have hpow:∀ N:ℕ,(p:ℝ)^N<=(4:ℝ)^N*(P:ℝ)^((N:ℝ)/k):=by
+  have hQ1:1 ≤ Q:=by rw[hQ]; exact Nat.le_add_left 1 _
+  have G:∀ N:ℕ,(p:ℝ)^N ≤ (4:ℝ)^N*(P:ℝ)^((N:ℝ)/k):=by
    intro N
-   calc (p:ℝ)^N<=(4*θ)^N:=aj anb.le hp4 N
-    _=(4:ℝ)^N*θ^N:=i5 _ _ _
+   calc (p:ℝ)^N ≤ (4*θ)^N:=Ĉ L.le hp4 N
+    _=(4:ℝ)^N*θ^N:=ŝ _ _ _
     _ = (4:ℝ)^N*(P:ℝ)^((N:ℝ)/k):=by
-        rw[hθ,<- da ((P:ℝ)^((k:ℝ)⁻¹)) N,
-         <- d7 (av _)]
+        rw[hθ, ←  ϊ ((P:ℝ)^((k:ℝ)⁻¹)) N,
+          ←  Ε (Ĝ _)]
         congr 2
         ring
-  have hJs:(J k s (Icc 1 (Q:ℤ)):ℝ)<=C*((4:ℝ)^|es| *(P:ℝ)^((1-(k:ℝ)⁻¹)*es)):=by
-   refine (hC Q hQ1).trans (ab ?_ x9)
-   rw[d7 wa.le,<- hX]
-   exact ahj anc azs avt
+  have hJs:(J k s (Icc 1 (Q:ℤ)):ℝ) ≤ C*((4:ℝ)^|H| *(P:ℝ)^((1-(k:ℝ)⁻¹)*H)):=by
+   refine (hC Q hQ1).trans (î ?_ x9)
+   rw[Ε F.le, ←  hX]
+   exact ahj anc azs Z
   have hkk:((k*(k-1)/2:ℕ):ℝ)=(k:ℝ)*(k-1)/2:=by
-   rw[Nat.cast_div (Nat.even_mul_pred_self k).two_dvd (by norm_num),pb,
-    il (by omega)]
+   rw[Nat.cast_div (Nat.even_mul_pred_self k).two_dvd (by norm_num),𝖄,
+    ὁ (by omega)]
    push_cast; ring
-  have a3l:(N1:ℝ)=2*s+(k:ℝ)*(k-1)/2:=by
-   rw[hN1]; push_cast[hkk]; ring
+  have a3l:(E:ℝ)=2*s+(k:ℝ)*(k-1)/2:=by
+   rw[W]; push_cast[hkk]; ring
   have azt:(((k+s).factorial^2*(p^(2*s-1)*(p*(P^k*(k.factorial*
-    p^(k*(k-1)/2))*J k s (Icc 1 (Q:ℤ))))):ℕ):ℝ)<=
-    K1*(P:ℝ)^(2*((k+s:ℕ):ℝ)-k*(k+1)/2+(1-1/(k:ℝ))*Δ):=by
+    p^(k*(k-1)/2))*J k s (Icc 1 (Q:ℤ))))):ℕ):ℝ) ≤ 
+    T*(P:ℝ)^(2*((k+s:ℕ):ℝ)-k*(k+1)/2+(1-1/(k:ℝ))*Δ):=by
    have hpN:p^(2*s-1)*(p*(P^k*(k.factorial*p^(k*(k-1)/2))*
-     J k s (Icc 1 (Q:ℤ))))=p^N1*P^k*k.factorial*J k s (Icc 1 (Q:ℤ)):=by
+     J k s (Icc 1 (Q:ℤ))))=p^E*P^k*k.factorial*J k s (Icc 1 (Q:ℤ)):=by
     have h2s:p^(2*s-1)*p=p^(2*s):=by
-     rw[<- ob]; congr 1; omega
-    rw[hN1,oy,<- h2s]
+     rw[ ←  Ὓ]; congr 1; omega
+    rw[W,Ὁ, ←  h2s]
     ring
    rw[hpN]
-   simp only[pb,rx]
-   have hPk:(P:ℝ)^k=(P:ℝ)^(k:ℝ):=(da _ _).symm
-   have xm:(N1:ℝ)/k+k+(1-(k:ℝ)⁻¹)*es=
+   simp only[𝖄,rx]
+   have hPk:(P:ℝ)^k=(P:ℝ)^(k:ℝ):=(ϊ _ _).symm
+   have xm:(E:ℝ)/k+k+(1-(k:ℝ)⁻¹)*H=
      2*((k+s:ℕ):ℝ)-k*(k+1)/2+(1-1/(k:ℝ))*Δ:=by
     rw[a3l,hes]; push_cast; field_simp; ring
-   calc ((k+s).factorial:ℝ)^2*((p:ℝ)^N1*(P:ℝ)^k*k.factorial*
+   calc ((k+s).factorial:ℝ)^2*((p:ℝ)^E*(P:ℝ)^k*k.factorial*
          (J k s (Icc 1 (Q:ℤ)):ℝ))
-     ≤ ((k+s).factorial:ℝ)^2*(((4:ℝ)^N1*(P:ℝ)^((N1:ℝ)/k))*
+     ≤ ((k+s).factorial:ℝ)^2*(((4:ℝ)^E*(P:ℝ)^((E:ℝ)/k))*
          (P:ℝ)^(k:ℝ)*k.factorial*
-         (C*((4:ℝ)^|es| *(P:ℝ)^((1-(k:ℝ)⁻¹)*es)))):=by
+         (C*((4:ℝ)^|H| *(P:ℝ)^((1-(k:ℝ)⁻¹)*H)))):=by
          rw[hPk]
          gcongr
-         ·exact hpow N1
-    _ = K1*((P:ℝ)^((N1:ℝ)/k)*(P:ℝ)^(k:ℝ)*
-         (P:ℝ)^((1-(k:ℝ)⁻¹)*es)):=by rw[hK1]; ring
-    _ = K1*(P:ℝ)^(2*((k+s:ℕ):ℝ)-k*(k+1)/2+(1-1/(k:ℝ))*Δ):=by
-        rw[<- c6 wa,<- c6 wa,xm]
-  have ahh:((2*((wj p k s P).card*(k.factorial*P^s)):ℕ):ℝ)<=
+         ·exact G E
+    _ = T*((P:ℝ)^((E:ℝ)/k)*(P:ℝ)^(k:ℝ)*
+         (P:ℝ)^((1-(k:ℝ)⁻¹)*H)):=by rw[hK1]; ring
+    _ = T*(P:ℝ)^(2*((k+s:ℕ):ℝ)-k*(k+1)/2+(1-1/(k:ℝ))*Δ):=by
+        rw[ ←  œ F, ←  œ F,xm]
+  have ahh:((2*((ἑ p k s P).card*(k.factorial*P^s)):ℕ):ℝ) ≤ 
     K2*(P:ℝ)^(2*((k+s:ℕ):ℝ)-k*(k+1)/2+
      ((k:ℝ)*(k-1)/2-(s+1)/k)):=by
    have hb:=ahg p k s P hp.pos (by omega) (by omega)
-   have hb':((wj p k s P).card:ℝ)<=(p.choose (k-1):ℝ)*
+   have hb':((ἑ p k s P).card:ℝ) ≤ (p.choose (k-1):ℝ)*
      (((k-1:ℕ):ℝ)*(Q:ℝ))^(k+s):=by
     rw[hQ] at *
     exact_mod_cast hb
-   have hch:(p.choose (k-1):ℝ)<=(p:ℝ)^(k-1):=by
+   have hch:(p.choose (k-1):ℝ) ≤ (p:ℝ)^(k-1):=by
     have:=Nat.choose_le_pow_div (α:=ℝ) (k-1) p
     refine this.trans (div_le_self (by positivity) ?_)
-    exact_mod_cast i8.mpr (Nat.factorial_ne_zero _)
-   have hQX:(((k-1:ℕ):ℝ)*(Q:ℝ))^(k+s)<=
+    exact_mod_cast Ὺ.mpr (Nat.factorial_ne_zero _)
+   have hQX:(((k-1:ℕ):ℝ)*(Q:ℝ))^(k+s) ≤ 
      (((k-1:ℕ):ℝ)*2)^(k+s)*(P:ℝ)^((1-(k:ℝ)⁻¹)*((k+s:ℕ):ℝ)):=by
-    rw[d7 wa.le,<- hX,da,<- i5,gv]
-    apply aj (by positivity)
-    exact ab avt (av _)
-   have x1:(((k-1:ℕ):ℝ))=(k:ℝ)-1:=by rw[il (by omega),ry]
+    rw[Ε F.le, ←  hX,ϊ, ←  ŝ,ϋ]
+    apply Ĉ (by positivity)
+    exact î Z (Ĝ _)
+   have x1:(((k-1:ℕ):ℝ))=(k:ℝ)-1:=by rw[ὁ (by omega),ry]
    have xm:(((k-1:ℕ):ℝ))/k+(1-(k:ℝ)⁻¹)*((k+s:ℕ):ℝ)+s=
      2*((k+s:ℕ):ℝ)-k*(k+1)/2+((k:ℝ)*(k-1)/2-(s+1)/k):=by
     rw[x1]; push_cast; field_simp; ring
-   have hPs:(P:ℝ)^s=(P:ℝ)^(s:ℝ):=(da _ _).symm
-   simp only[pb,rx,Nat.cast_ofNat]
-   calc 2*((wj p k s P).card*(k.factorial*(P:ℝ)^s))
+   have hPs:(P:ℝ)^s=(P:ℝ)^(s:ℝ):=(ϊ _ _).symm
+   simp only[𝖄,rx,Nat.cast_ofNat]
+   calc 2*((ἑ p k s P).card*(k.factorial*(P:ℝ)^s))
      ≤ 2 * (((p:ℝ)^(k-1)*((((k-1:ℕ):ℝ)*2)^(k+s)*
          (P:ℝ)^((1-(k:ℝ)⁻¹)*((k+s:ℕ):ℝ))))*(k.factorial*(P:ℝ)^s)):=by
          gcongr
-         exact hb'.trans (a8 hch hQX (by positivity) (by positivity))
+         exact hb'.trans (Ď hch hQX (by positivity) (by positivity))
     _ ≤ 2 * ((((4:ℝ)^(k-1)*(P:ℝ)^((((k-1:ℕ):ℝ))/k))*
           ((((k-1:ℕ):ℝ)*2)^(k+s)*
           (P:ℝ)^((1-(k:ℝ)⁻¹)*((k+s:ℕ):ℝ))))*(k.factorial*(P:ℝ)^s)):=by
         gcongr
-        exact hpow (k-1)
+        exact G (k-1)
     _ = K2*((P:ℝ)^((((k-1:ℕ):ℝ))/k)*
          (P:ℝ)^((1-(k:ℝ)⁻¹)*((k+s:ℕ):ℝ))*(P:ℝ)^(s:ℝ)):=by
         rw[hK2,hPs]; ring
-    _=_:=by rw[<- c6 wa,<- c6 wa,xm]
-  have avv:(P:ℝ)^(2*((k+s:ℕ):ℝ)-k*(k+1)/2+(1-1/(k:ℝ))*Δ)<=
+    _=_:=by rw[ ←  œ F, ←  œ F,xm]
+  have avv:(P:ℝ)^(2*((k+s:ℕ):ℝ)-k*(k+1)/2+(1-1/(k:ℝ))*Δ) ≤ 
     (P:ℝ)^e:=
-   al hPr (by
-    have hm:=bq ((1-1/(k:ℝ))*Δ) ((k:ℝ)*(k-1)/2-(s+1)/k)
-    rw[he,ana]
+   ĺ B (by
+    have hm:=ğ ((1-1/(k:ℝ))*Δ) ((k:ℝ)*(k-1)/2-(s+1)/k)
+    rw[he,V]
     linarith)
   have avw:(P:ℝ)^(2*((k+s:ℕ):ℝ)-k*(k+1)/2+
-    ((k:ℝ)*(k-1)/2-(s+1)/k))<=(P:ℝ)^e:=
-   al hPr (by
-    have hm:=cd ((1-1/(k:ℝ))*Δ) ((k:ℝ)*(k-1)/2-(s+1)/k)
-    rw[he,ana]
+    ((k:ℝ)*(k-1)/2-(s+1)/k)) ≤ (P:ℝ)^e:=
+   ĺ B (by
+    have hm:=ļ ((1-1/(k:ℝ))*Δ) ((k:ℝ)*(k-1)/2-(s+1)/k)
+    rw[he,V]
     linarith)
-  have hcast:(J k (k+s) (Icc 1 (P:ℤ)):ℝ)<=
+  have M:(J k (k+s) (Icc 1 (P:ℤ)):ℝ) ≤ 
     (((k+s).factorial^2*(p^(2*s-1)*(p*(P^k*(k.factorial*
      p^(k*(k-1)/2))*J k s (Icc 1 (Q:ℤ))))):ℕ):ℝ)+
-    ((2*((wj p k s P).card*(k.factorial*P^s)):ℕ):ℝ):=by
-   exact_mod_cast aeg
-  have uq:(J k (k+s) (Icc 1 (P:ℤ)):ℝ)<=K1*(P:ℝ)^e+K2*(P:ℝ)^e:=by
-   refine hcast.trans (e8 (azt.trans ?_) (ahh.trans ?_))
-   ·exact ab avv avp
-   ·exact ab avw avq
-  linarith[b7 a3j hPe]
-lemma avx (k P:ℕ):J k k (Icc 1 (P:ℤ))<=k.factorial*P^k:=by
+    ((2*((ἑ p k s P).card*(k.factorial*P^s)):ℕ):ℝ):=by
+   exact_mod_cast U
+  have uq:(J k (k+s) (Icc 1 (P:ℤ)):ℝ) ≤ T*(P:ℝ)^e+K2*(P:ℝ)^e:=by
+   refine M.trans (Ŝ (azt.trans ?_) (ahh.trans ?_))
+   ·exact î avv Y
+   ·exact î avw avq
+  linarith[Ģ a3j S]
+lemma avx (k P:ℕ):J k k (Icc 1 (P:ℤ)) ≤ k.factorial*P^k:=by
  classical
  unfold J
- set S:=(tc k (Icc (1:ℤ) P) ×ˢ tc k (Icc (1:ℤ) P)).filter
-  (fun xy=>sig k k xy.1=sig k k xy.2) with hS
- refine (e7 (f:=Prod.fst) S k.factorial ?_).trans ?_
+ set S:=(ï k (Icc (1:ℤ) P) ×ˢ ï k (Icc (1:ℤ) P)).filter
+  (λ q ↦ Ú k k q.1=Ú k k q.2) with D
+ refine (ᾭ (f:=Prod.fst) S k.factorial ?_).trans ?_
  ·intro x _
-  calc (S.filter fun xy=>xy.1=x).card
-    <= ((tc k (Icc (1:ℤ) P)).filter fun y=>sig k k y=sig k k x).card:=by
-        apply ck Prod.snd
-        ·intro xy tv
-         rw[b9,ah,hS,ah,
-          bm] at tv
-         rw[b9,ah]
-         exact ⟨tv.1.1.2,by rw[<- tv.2]; exact tv.1.2.symm⟩
-        ·intro a ha b hb hab
-         rw[b9,ah] at ha hb
-         exact s7 (ha.2.trans hb.2.symm) hab
+  calc (S.filter λ q ↦ q.1=x).card
+     ≤  ((ï k (Icc (1:ℤ) P)).filter λ y ↦ Ú k k y=Ú k k x).card:=by
+        apply Ἕ Prod.snd
+        ·intro q j
+         rw[ŉ,ú,D,ú,
+          Ň] at j
+         rw[ŉ,ú]
+         exact ⟨j.1.1.2,by rw[ ←  j.2]; exact j.1.2.symm⟩
+        ·intro a A b C z
+         rw[ŉ,ú] at A C
+         exact 𝕺 (A.2.trans C.2.symm) z
    _ ≤ k.factorial:=by
-       have:=yv k 0 P (sig k k x)
+       have:=yv k 0 P (Ú k k x)
        simpa using this
- ·apply fu
-  rw[<- aca k P]
-  apply cf
-  intro x hx
-  rw[cr] at hx
-  obtain ⟨xy,tv,rfl⟩:=hx
-  rw[hS,ah,bm] at tv
-  exact tv.1.1
-noncomputable def wb (k:ℕ):ℕ->ℝ
+ ·apply Ὕ
+  rw[ ←  ὓ k P]
+  apply Ž
+  intro x B
+  rw[Ŧ] at B
+  obtain ⟨q,j,rfl⟩:=B
+  rw[D,ú,Ň] at j
+  exact j.1.1
+noncomputable def ϕ (k:ℕ):ℕ → ℝ
  | 0=>(k:ℝ)*(k-1)/2
- | τ + 1=>max ((1-1/(k:ℝ))*wb k τ)
+ | τ + 1=>max ((1-1/(k:ℝ))*ϕ k τ)
      ((k:ℝ)*(k-1)/2-(((k*(τ+1):ℕ):ℝ)+1)/k)
-lemma aae (k:ℕ) (hk:2<=k):
-  ∀ τ,0<=wb k τ∧wb k τ<=(k:ℝ)*(k-1)/2:=by
- have hkR:(2:ℝ)<=k:=by exact_mod_cast hk
- have t9:0<=1-1/(k:ℝ):=by
-  rw[oa,dw (by linarith)]; linarith
- have hc1:1-1/(k:ℝ)<=1:=by
-  have:0<=1/(k:ℝ):=by positivity
+lemma ᾒ (k:ℕ) (g:2 ≤ k):
+  ∀ τ,0 ≤ ϕ k τ∧ϕ k τ ≤ (k:ℝ)*(k-1)/2:=by
+ have f:(2:ℝ) ≤ k:=by exact_mod_cast g
+ have q:0 ≤ 1-1/(k:ℝ):=by
+  rw[ᾠ,ō (by linarith)]; linarith
+ have j:1-1/(k:ℝ) ≤ 1:=by
+  have:0 ≤ 1/(k:ℝ):=by positivity
   linarith
  intro τ
  induction τ with
  | zero=>
-  simp only[wb]
+  simp only[ϕ]
   constructor
-  ·have:(0:ℝ)<=(k:ℝ)-1:=by linarith
+  ·have:(0:ℝ) ≤ (k:ℝ)-1:=by linarith
    positivity
-  ·exact le_rfl
+  ·exact ì
  | succ τ ih=>
-  simp only[wb]
+  simp only[ϕ]
   constructor
-  ·exact br (b7 t9 ih.1) (bq _ _)
+  ·exact ī (Ģ q ih.1) (ğ _ _)
   ·apply max_le
    ·nlinarith[ih.1,ih.2]
-   ·have:0<=(((k*(τ+1):ℕ):ℝ)+1)/k:=by positivity
+   ·have:0 ≤ (((k*(τ+1):ℕ):ℝ)+1)/k:=by positivity
     linarith
-lemma ane (k:ℕ) (hk:2<=k) (m:ℕ):
-  wb k (s9 ((k:ℝ)*(k-1)/2)+m)<=
+lemma ane (k:ℕ) (j:2 ≤ k) (m:ℕ):
+  ϕ k (𝔵 ((k:ℝ)*(k-1)/2)+m) ≤ 
    (1-1/(k:ℝ))^m*((k:ℝ)*(k-1)/2):=by
- have hkR:(2:ℝ)<=k:=by exact_mod_cast hk
- have t9:0<=1-1/(k:ℝ):=by
-  rw[oa,dw (by linarith)]; linarith
- set τ₀:=s9 ((k:ℝ)*(k-1)/2) with a7r
+ have E:(2:ℝ) ≤ k:=by exact_mod_cast j
+ have D:0 ≤ 1-1/(k:ℝ):=by
+  rw[ᾠ,ō (by linarith)]; linarith
+ set τ₀:=𝔵 ((k:ℝ)*(k-1)/2) with G
  induction m with
- | zero=>simpa using (aae k hk τ₀).2
+ | zero=>simpa using (ᾒ k j τ₀).2
  | succ m ih=>
   rw[show τ₀+(m+1)=(τ₀+m)+1 by ring]
-  simp only[wb]
-  have ae9:(k:ℝ)*(k-1)/2-(((k*(τ₀+m+1):ℕ):ℝ)+1)/k<=
-    (1-1/(k:ℝ))*wb k (τ₀+m):=by
-   have h1:(k:ℝ)*(k-1)/2<=τ₀:=f9 _
-   have h2:(((k*(τ₀+m+1):ℕ):ℝ)+1)/k>=(τ₀:ℝ)+1:=by
-    rw[ge_iff_le,bl (by linarith)]
+  simp only[ϕ]
+  have B:(k:ℝ)*(k-1)/2-(((k*(τ₀+m+1):ℕ):ℝ)+1)/k ≤ 
+    (1-1/(k:ℝ))*ϕ k (τ₀+m):=by
+   have K:(k:ℝ)*(k-1)/2 ≤ τ₀:=Ϡ _
+   have J:(((k*(τ₀+m+1):ℕ):ℝ)+1)/k>=(τ₀:ℝ)+1:=by
+    rw[ge_iff_le,Ĥ (by linarith)]
     push_cast
     nlinarith
-   have h3:=b7 t9 (aae k hk (τ₀+m)).1
+   have H:=Ģ D (ᾒ k j (τ₀+m)).1
    linarith
-  rw[max_eq_left ae9,ob]
-  calc (1-1/(k:ℝ))*wb k (τ₀+m)
-    <= (1-1/(k:ℝ))*((1-1/(k:ℝ))^m*((k:ℝ)*(k-1)/2)):=
-        ab ih t9
+  rw[max_eq_left B,Ὓ]
+  calc (1-1/(k:ℝ))*ϕ k (τ₀+m)
+     ≤  (1-1/(k:ℝ))*((1-1/(k:ℝ))^m*((k:ℝ)*(k-1)/2)):=
+        î ih D
    _=(1-1/(k:ℝ))^m*(1-1/(k:ℝ))*((k:ℝ)*(k-1)/2):=by ring
-end bt.au4
+end Ä
 end
 section
-namespace bt.ZFR
+namespace Å
 open Complex Set Filter Topology
 open scoped ArithmeticFunction.Moebius ArithmeticFunction.vonMangoldt
-lemma ada (x:ℝ):0<=3+4*fo x+fo (2*x):=by
- rw[Real.cos_two_mul]; nlinarith[c4 (1+fo x)]
-lemma wk {n:ℕ} (hn:n≠0) (σ γ:ℝ):
-  (dt (fun n:ℕ=>(Λ n:ℂ)) ((σ:ℂ)+γ*I) n).re=
-   Λ n*af (-σ*aa n)*fo (γ*aa n):=by
- rw[rj hn]
- have v8:(n:ℂ)≠0:=by exact_mod_cast hn
- rw[jx,<- cpow_neg,cpow_def_of_ne_zero v8]
- have ur:Complex.log (n:ℂ)=(aa n:ℂ):=by
-  rw[<- m7,j8 (av n)]
- rw[ur]
- have e:(aa n:ℂ)*-((σ:ℂ)+γ*I)=
-   ((-σ*aa n:ℝ):ℂ)+((-(γ*aa n):ℝ):ℂ)*I:=by push_cast; ring
- rw[e,Complex.exp_add_mul_I,<- ou,<- Complex.ofReal_cos,<- Complex.ofReal_sin]
- simp only[mul_re,ofReal_re,ofReal_im,add_re,I_re,I_im,mul_im,add_im]
+lemma ada (x:ℝ):0 ≤ 3+4*Ő x+Ő (2*x):=by
+ rw[Real.cos_two_mul]; nlinarith[ĩ (1+Ő x)]
+lemma wk {n:ℕ} (q:n≠0) (σ γ:ℝ):
+  (ũ (λ n:ℕ ↦ (Λ n:ℂ)) ((σ:ℂ)+γ*I) n).re=
+   Λ n*Ù (-σ*Ñ n)*Ő (γ*Ñ n):=by
+ rw[rj q]
+ have B:(n:ℂ)≠0:=by exact_mod_cast q
+ rw[ᾃ, ←  cpow_neg,cpow_def_of_ne_zero B]
+ have A:Complex.log (n:ℂ)=(Ñ n:ℂ):=by
+  rw[ ←  m7,ῗ (Ĝ n)]
+ rw[A]
+ have e:(Ñ n:ℂ)*-((σ:ℂ)+γ*I)=
+   ((-σ*Ñ n:ℝ):ℂ)+((-(γ*Ñ n):ℝ):ℂ)*I:=by push_cast; ring
+ rw[e,Complex.exp_add_mul_I, ←  ou, ←  Ť, ←  ť]
+ simp only[mul_re,ð,ā,add_re,I_re,I_im,mul_im,add_im]
  rw[Real.cos_neg]
  ring
-lemma zk {s:ℂ} (hs:1<s.re):Summable (dt (fun n:ℕ=>(Λ n:ℂ)) s):=
- ArithmeticFunction.LSeriesSummable_vonMangoldt hs
-theorem ahk {σ γ:ℝ} (hσ:1<σ):
-  0<=3*(-logDeriv riemannZeta (σ:ℂ)).re+
-   4*(-logDeriv riemannZeta ((σ:ℂ)+γ*I)).re+
-   (-logDeriv riemannZeta ((σ:ℂ)+((2*γ:ℝ):ℂ)*I)).re:=by
- have hL:∀ γ':ℝ,-logDeriv riemannZeta ((σ:ℂ)+γ'*I)=
-   LSeries (fun n:ℕ=>(Λ n:ℂ)) ((σ:ℂ)+γ'*I):=by
+lemma zk {s:ℂ} (f:1<s.re):ä (ũ (λ n:ℕ ↦ (Λ n:ℂ)) s):=
+ ArithmeticFunction.LSeriesSummable_vonMangoldt f
+lemma ahk {σ γ:ℝ} (hσ:1<σ):
+  0 ≤ 3*(-Ô Î (σ:ℂ)).re+
+   4*(-Ô Î ((σ:ℂ)+γ*I)).re+
+   (-Ô Î ((σ:ℂ)+((2*γ:ℝ):ℂ)*I)).re:=by
+ have H:∀ γ':ℝ,-Ô Î ((σ:ℂ)+γ'*I)=
+   ý (λ n:ℕ ↦ (Λ n:ℂ)) ((σ:ℂ)+γ'*I):=by
   intro γ'
-  have hs:1<((σ:ℂ)+γ'*I).re:=by simp; exact hσ
-  rw[ka hs,g9,
-   p9]
- have h0:=hL 0
- simp only[ofReal_zero,zero_mul,ij] at h0
- rw[h0,hL γ,hL (2*γ)]
- have hs:∀ γ':ℝ,1<((σ:ℂ)+γ'*I).re:=fun γ'=>by simp; exact hσ
- have xc:1<(σ:ℂ).re:=by simp; exact hσ
- have af3:=zk xc
- have aeh:=zk (hs γ)
- have ai8:=zk (hs (2*γ))
- unfold LSeries
- rw[qk af3,qk aeh,qk ai8,
-  <- pj,<- pj]
- have sa:Summable fun n=>3*(dt (fun n:ℕ=>(Λ n:ℂ)) (σ:ℂ) n).re:=by
-  simpa using (rl.summable af3).mul_left 3
- have sb:Summable fun n=>4*(dt (fun n:ℕ=>(Λ n:ℂ)) ((σ:ℂ)+γ*I) n).re:=by
-  simpa using (rl.summable aeh).mul_left 4
- have sc:Summable fun n=>(dt (fun n:ℕ=>(Λ n:ℂ)) ((σ:ℂ)+((2*γ:ℝ):ℂ)*I) n).re:=by
-  simpa using (rl.summable ai8)
- have e:∑' n,(3*(dt (fun n:ℕ=>(Λ n:ℂ)) (σ:ℂ) n).re+
-   4*(dt (fun n:ℕ=>(Λ n:ℂ)) ((σ:ℂ)+γ*I) n).re+
-   (dt (fun n:ℕ=>(Λ n:ℂ)) ((σ:ℂ)+((2*γ:ℝ):ℂ)*I) n).re)=
-   ∑' n,3*(dt (fun n:ℕ=>(Λ n:ℂ)) (σ:ℂ) n).re+
-   ∑' n,4*(dt (fun n:ℕ=>(Λ n:ℂ)) ((σ:ℂ)+γ*I) n).re+
-   ∑' n,(dt (fun n:ℕ=>(Λ n:ℂ)) ((σ:ℂ)+((2*γ:ℝ):ℂ)*I) n).re:=by
-  rw[(sa.add sb).tsum_add sc,sa.tsum_add sb]
- rw[<- e]
+  have D:1<((σ:ℂ)+γ'*I).re:=by simp; exact hσ
+  rw[ka D,Ὑ,
+   ᾧ]
+ have K:=H 0
+ simp only[ofReal_zero,þ,ŵ] at K
+ rw[K,H γ,H (2*γ)]
+ have D:∀ γ':ℝ,1<((σ:ℂ)+γ'*I).re:=λ γ' ↦ by simp; exact hσ
+ have P:1<(σ:ℂ).re:=by simp; exact hσ
+ have j:=zk P
+ have C:=zk (D γ)
+ have B:=zk (D (2*γ))
+ unfold ý
+ rw[qk j,qk C,qk B,
+   ←  𝕮, ←  𝕮]
+ have sa:ä λ n ↦ 3*(ũ (λ n:ℕ ↦ (Λ n:ℂ)) (σ:ℂ) n).re:=by
+  simpa using (rl.summable j).mul_left 3
+ have J:ä λ n ↦ 4*(ũ (λ n:ℕ ↦ (Λ n:ℂ)) ((σ:ℂ)+γ*I) n).re:=by
+  simpa using (rl.summable C).mul_left 4
+ have Q:ä λ n ↦ (ũ (λ n:ℕ ↦ (Λ n:ℂ)) ((σ:ℂ)+((2*γ:ℝ):ℂ)*I) n).re:=by
+  simpa using (rl.summable B)
+ have e:∑' n,(3*(ũ (λ n:ℕ ↦ (Λ n:ℂ)) (σ:ℂ) n).re+
+   4*(ũ (λ n:ℕ ↦ (Λ n:ℂ)) ((σ:ℂ)+γ*I) n).re+
+   (ũ (λ n:ℕ ↦ (Λ n:ℂ)) ((σ:ℂ)+((2*γ:ℝ):ℂ)*I) n).re)=
+   ∑' n,3*(ũ (λ n:ℕ ↦ (Λ n:ℂ)) (σ:ℂ) n).re+
+   ∑' n,4*(ũ (λ n:ℕ ↦ (Λ n:ℂ)) ((σ:ℂ)+γ*I) n).re+
+   ∑' n,(ũ (λ n:ℕ ↦ (Λ n:ℂ)) ((σ:ℂ)+((2*γ:ℝ):ℂ)*I) n).re:=by
+  rw[(sa.add J).tsum_add Q,sa.tsum_add J]
+ rw[ ←  e]
  apply tsum_nonneg
  intro n
- rcases eq_or_ne n 0 with rfl | hn
+ rcases eq_or_ne n 0 with rfl | G
  ·simp
- have h0':(dt (fun n:ℕ=>(Λ n:ℂ)) (σ:ℂ) n).re=Λ n*af (-σ*aa n):=by
-  have:=wk hn σ 0
-  simp only[ofReal_zero,zero_mul,ij,Real.cos_zero,di] at this
+ have E:(ũ (λ n:ℕ ↦ (Λ n:ℂ)) (σ:ℂ) n).re=Λ n*Ù (-σ*Ñ n):=by
+  have:=wk G σ 0
+  simp only[ofReal_zero,þ,ŵ,Real.cos_zero,ĝ] at this
   exact this
- rw[h0',wk hn,wk hn]
- have hΛ:0<=Λ n:=ArithmeticFunction.vonMangoldt_nonneg
- have he:0<af (-σ*aa n):=bx _
- have bcc:=ada (γ*aa n)
- rw[show 2*γ*aa n=2*(γ*aa n) by ring]
- have:0<=Λ n*af (-σ*aa n):=b7 hΛ he.le
+ rw[E,wk G,wk G]
+ have hΛ:0 ≤ Λ n:=ArithmeticFunction.vonMangoldt_nonneg
+ have N:0<Ù (-σ*Ñ n):=ĳ _
+ have O:=ada (γ*Ñ n)
+ rw[show 2*γ*Ñ n=2*(γ*Ñ n) by ring]
+ have:0 ≤ Λ n*Ù (-σ*Ñ n):=Ģ hΛ N.le
  nlinarith
-theorem z4:∃ xg > 0,∃ abe:ℝ,∀ η:ℝ,0<η->η<xg->
-  (-logDeriv riemannZeta ((1+η:ℝ):ℂ)).re<=1/η+abe:=by
- obtain ⟨C,hC⟩:=log_deriv_riemannZeta_add_inv_sub_bounded.bound
- rw[eventually_nhdsWithin_iff,Metric.eventually_nhds_iff] at hC
- obtain ⟨ε,hε,af4⟩:=hC
- refine ⟨ε,hε,C,fun η hη azu=>?_⟩
- set s:ℂ:=((1+η:ℝ):ℂ) with hs
- have uu:s≠1:=by
-  intro h; have:=dy re h; simp[hs] at this; linarith
- have hd:dist s 1<ε:=by
-  rw[b8,hs]
+lemma z4:∃ xg > 0,∃ abe:ℝ,∀ η:ℝ,0<η → η<xg → 
+  (-Ô Î ((1+η:ℝ):ℂ)).re ≤ 1/η+abe:=by
+ obtain ⟨C,B⟩:=log_deriv_riemannZeta_add_inv_sub_bounded.bound
+ rw[eventually_nhdsWithin_iff,Metric.eventually_nhds_iff] at B
+ obtain ⟨ε,hε,A⟩:=B
+ refine ⟨ε,hε,C,λ η hη q ↦ ?_⟩
+ set s:ℂ:=((1+η:ℝ):ℂ) with k
+ have G:s≠1:=by
+  intro h; have:=ĸ re h; simp[k] at this; linarith
+ have E:dist s 1<ε:=by
+  rw[Ņ,k]
   have:((1+η:ℝ):ℂ)-1=(η:ℂ):=by push_cast; ring
-  rw[this,ba,au,a7 hη]; exact azu
- have hb:=af4 hd uu
- simp only[norm_one,di] at hb
- set X:ℂ:=deriv riemannZeta s/riemannZeta s+(s-1)⁻¹ with hX
- have hinv:(s-1)⁻¹=((1/η:ℝ):ℂ):=by
-  rw[hs]; push_cast; ring
- have e:-logDeriv riemannZeta s=((1/η:ℝ):ℂ)-X:=by
-  rw[g9,hX,<- hinv]; ring
- rw[e,sub_re,ofReal_re]
- have h1:=cm X
- have h2:=neg_le_abs X.re
+  rw[this,Ĺ,Ě,Ċ hη]; exact q
+ have F:=A E G
+ simp only[Č,ĝ] at F
+ set X:ℂ:=deriv Î s/Î s+(s-1)⁻¹ with D
+ have j:(s-1)⁻¹=((1/η:ℝ):ℂ):=by
+  rw[k]; push_cast; ring
+ have e:-Ô Î s=((1/η:ℝ):ℂ)-X:=by
+  rw[Ὑ,D, ←  j]; ring
+ rw[e,sub_re,ð]
+ have J:=ϡ X
+ have H:=neg_le_abs X.re
  linarith
-lemma ux {a:ℝ} (ha:0<a) (N:ℕ):
-  ∑ n∈bk N,(n:ℝ)^(-(1+a))<=1+1/a:=by
- have u5:∀ M:ℕ,∑ n∈bk (M+2),(n:ℝ)^(-(1+a))<=1+1/a:=by
+lemma ux {a:ℝ} (z:0<a) (N:ℕ):
+  ∑ n∈Ĵ N,(n:ℝ)^(-(1+a)) ≤ 1+1/a:=by
+ have A:∀ M:ℕ,∑ n∈Ĵ (M+2),(n:ℝ)^(-(1+a)) ≤ 1+1/a:=by
   intro M
   rw[fq,fq]
-  have hint:∑ i∈bk M,((i+1+1:ℕ):ℝ)^(-(1+a))<=
+  have k:∑ i∈Ĵ M,((i+1+1:ℕ):ℝ)^(-(1+a)) ≤ 
     ∫ u in (1:ℝ)..1+M,u^(-(1+a)):=by
-   have:=lx (x₀:=1) (a:=M) (f:=fun u:ℝ=>u^(-(1+a)))
+   have:=lx (x₀:=1) (a:=M) (f:=λ u:ℝ ↦ u^(-(1+a)))
     (by
-     intro u hu v _ huv
-     exact c1 (by linarith[hu.1]) huv (by linarith))
-   refine br (i6 ?_) this
-   apply ai rfl
+     intro u B v _ d
+     exact Ὗ (by linarith[B.1]) d (by linarith))
+   refine ī (ϐ ?_) this
+   apply û rfl
    intro i _
    push_cast; ring_nf
-  have hM:(0:ℝ)<=M:=av M
-  have hI:∫ u in (1:ℝ)..1+M,u^(-(1+a))=((1+M)^(-a)-1)/(-a):=by
+  have G:(0:ℝ) ≤ M:=Ĝ M
+  have F:∫ u in (1:ℝ)..1+M,u^(-(1+a))=((1+M)^(-a)-1)/(-a):=by
    rw[pn (Or.inr ⟨by linarith,by
-    rw[gj (by linarith)]; norm_num⟩)]
+    rw[Ἷ (by linarith)]; norm_num⟩)]
    rw[show -(1+a)+1=-a by ring,oi]
-  have tj:0<=(1+(M:ℝ))^(-a):=by positivity
-  have hI':((1+M)^(-a)-1)/(-a)<=1/a:=by
-   rw[ss,<- p9]
-   apply a4 (by linarith) ha.le
-  have h0:((0:ℕ):ℝ)^(-(1+a))=0:=by
+  have H:0 ≤ (1+(M:ℝ))^(-a):=by positivity
+  have C:((1+M)^(-a)-1)/(-a) ≤ 1/a:=by
+   rw[𝖇, ←  ᾧ]
+   apply ř (by linarith) z.le
+  have D:((0:ℕ):ℝ)^(-(1+a))=0:=by
    rw[mw]; exact qu (by linarith)
-  have h1:((0+1:ℕ):ℝ)^(-(1+a))=1:=by simp
-  rw[h0,h1]
+  have E:((0+1:ℕ):ℝ)^(-(1+a))=1:=by simp
+  rw[D,E]
   linarith
- calc ∑ n∈bk N,(n:ℝ)^(-(1+a))
-   <= ∑ n∈bk (N+2),(n:ℝ)^(-(1+a)):=
-       aq (jn.mpr (by omega))
-        (fun _ _ _=>by positivity)
-  _<=1+1/a:=u5 N
-theorem abf {s:ℂ} (hs:1<s.re):(s.re-1)/s.re<=‖riemannZeta s‖:=by
- have hmul:=qj hs
- rw[rn hs] at hmul
- have af5:Summable fun n:ℕ=>‖dt (fun n:ℕ=>(μ n:ℂ)) s n‖:=
-  summable_norm_iff.mpr (mf.mpr hs)
- set a:=s.re-1 with ha
- have ha0:0<a:=by linarith
- have vw:∀ n:ℕ,‖dt (fun n:ℕ=>(μ n:ℂ)) s n‖<=(n:ℝ)^(-(1+a)):=by
+ calc ∑ n∈Ĵ N,(n:ℝ)^(-(1+a))
+    ≤  ∑ n∈Ĵ (N+2),(n:ℝ)^(-(1+a)):=
+       Ŷ (jn.mpr (by omega))
+        (λ _ _ _ ↦ by positivity)
+  _ ≤ 1+1/a:=A N
+lemma abf {s:ℂ} (E:1<s.re):(s.re-1)/s.re ≤ ‖Î s‖:=by
+ have k:=qj E
+ rw[rn E] at k
+ have A:ä λ n:ℕ ↦ ‖ũ (λ n:ℕ ↦ (μ n:ℂ)) s n‖:=
+  summable_norm_iff.mpr (mf.mpr E)
+ set a:=s.re-1 with O
+ have B:0<a:=by linarith
+ have H:∀ n:ℕ,‖ũ (λ n:ℕ ↦ (μ n:ℂ)) s n‖ ≤ (n:ℝ)^(-(1+a)):=by
   intro n
   rw[r4]
-  split_ifs with hn
+  split_ifs with D
   ·positivity
-  ·have v8:(1:ℝ)<=n:=by exact_mod_cast i8.mpr hn
-   have hμ:‖((μ n:ℤ):ℂ)‖<=1:=by
-    rw[lf]; exact_mod_cast gg
-   calc ‖((μ n:ℤ):ℂ)‖/(n:ℝ)^s.re<=1/(n:ℝ)^s.re:=
-         a4 hμ (by positivity)
+  ·have Q:(1:ℝ) ≤ n:=by exact_mod_cast Ὺ.mpr D
+   have hμ:‖((μ n:ℤ):ℂ)‖ ≤ 1:=by
+    rw[𝕼]; exact_mod_cast 𝔧
+   calc ‖((μ n:ℤ):ℂ)‖/(n:ℝ)^s.re ≤ 1/(n:ℝ)^s.re:=
+         ř hμ (by positivity)
     _ = (n:ℝ)^(-(1+a)):=by
-        rw[ha,show -(1+(s.re-1))=-s.re by ring,iv (by linarith),jz]
- have hL:‖LSeries (fun n:ℕ=>(μ n:ℂ)) s‖<=1+1/a:=by
-  calc ‖LSeries (fun n:ℕ=>(μ n:ℂ)) s‖<=∑' n,‖dt (fun n:ℕ=>(μ n:ℂ)) s n‖:=gw af5
+        rw[O,show -(1+(s.re-1))=-s.re by ring,Ἶ (by linarith),ώ]
+ have G:‖ý (λ n:ℕ ↦ (μ n:ℂ)) s‖ ≤ 1+1/a:=by
+  calc ‖ý (λ n:ℕ ↦ (μ n:ℂ)) s‖ ≤ ∑' n,‖ũ (λ n:ℕ ↦ (μ n:ℂ)) s n‖:=ᾡ A
    _ ≤ ∑' n:ℕ,(n:ℝ)^(-(1+a)):=
-       ks vw af5 (gr.mpr (by linarith))
+       𝕱 H A (ᾤ.mpr (by linarith))
    _ ≤ 1+1/a:=
-       lh (fun n=>by positivity) (ux ha0)
- have hn:=dy norm hmul
- rw[bo,norm_one] at hn
- have ug:0<‖LSeries (fun n:ℕ=>(μ n:ℂ)) s‖:=by
-  by_contra h; push_neg at h
-  have:‖LSeries (fun n:ℕ=>(μ n:ℂ)) s‖=0:=le_antisymm h (aw _)
-  rw[this,mul_zero] at hn; exact zero_ne_one hn
- have e1:1+1/a=s.re/a:=by field_simp; ring
- rw[e1] at hL
- have zt:‖riemannZeta s‖=1/‖LSeries (fun n:ℕ=>(μ n:ℂ)) s‖:=by
+       lh (λ n ↦ by positivity) (ux B)
+ have D:=ĸ norm k
+ rw[ĉ,Č] at D
+ have J:0<‖ý (λ n:ℕ ↦ (μ n:ℂ)) s‖:=by
+  by_contra h; push Not at h
+  have:‖ý (λ n:ℕ ↦ (μ n:ℂ)) s‖=0:=le_antisymm h (ċ _)
+  rw[this,ê] at D; exact zero_ne_one D
+ have P:1+1/a=s.re/a:=by field_simp; ring
+ rw[P] at G
+ have K:‖Î s‖=1/‖ý (λ n:ℕ ↦ (μ n:ℂ)) s‖:=by
   field_simp; linarith
- rw[zt,ax (by linarith) ug]
- rw[bl ha0] at hL
+ rw[K,ħ (by linarith) J]
+ rw[Ĥ B] at G
  nlinarith
-end bt.ZFR
-namespace bt.zd
+end Å
+namespace Æ
 open Complex Set Filter Topology Metric
-lemma aew {f:ℂ->ℂ} (hf:Differentiable ℂ f) {ρ:ℂ} (uq:analyticOrderAt f ρ≠⊤):
-  ∃ g:ℂ->ℂ,Differentiable ℂ g∧g ρ≠0∧
-   ∀ z,f z=(z-ρ)^(analyticOrderNatAt f ρ)*g z:=by
- set n:=analyticOrderNatAt f ρ with a7s
- have hn:analyticOrderAt f ρ=n:=(lk uq).symm
- obtain ⟨g0,a3m,azv,hev⟩:=((hf.analyticAt ρ).analyticOrderAt_eq_natCast).mp hn
- set g:ℂ->ℂ:=fun z=>if z=ρ then g0 ρ else f z/(z-ρ)^n with hg
- refine ⟨g, ?_,by simp[hg,azv], ?_⟩
+lemma 𝓻 {f:ℂ → ℂ} (hf:ç ℂ f) {ρ:ℂ} (K:Õ f ρ≠⊤):
+  ∃ g:ℂ → ℂ,ç ℂ g∧g ρ≠0∧
+   ∀ z,f z=(z-ρ)^(Ï f ρ)*g z:=by
+ set n:=Ï f ρ with J
+ have L:Õ f ρ=n:=(lk K).symm
+ obtain ⟨H,a3m,B,hev⟩:=((hf.analyticAt ρ).analyticOrderAt_eq_natCast).mp L
+ set g:ℂ → ℂ:=λ z ↦ if z=ρ then H ρ else f z/(z-ρ)^n with j
+ refine ⟨g, ?_,by simp[j,B], ?_⟩
  ·intro z
-  by_cases hz:z=ρ
-  ·subst hz
-   have:g =ᶠ[𝓝 z] g0:=by
-    filter_upwards[hev] with w hw
-    by_cases zu:w=z
-    ·simp[hg,zu]
-    ·simp only[hg,if_neg zu,hw,fx]
-     rw[jb _ (l7 _ (cb.mpr zu))]
+  by_cases ñ:z=ρ
+  ·subst ñ
+   have:g =ᶠ[𝓝 z] H:=by
+    filter_upwards[hev] with w G
+    by_cases F:w=z
+    ·simp[j,F]
+    ·simp only[j,ã F,G,ύ]
+     rw[ῢ _ (ᾄ _ (İ.mpr F))]
    exact a3m.differentiableAt.congr_of_eventuallyEq this
-  ·have:g =ᶠ[𝓝 z] fun w=>f w/(w-ρ)^n:=by
-    filter_upwards[fw.mem_nhds hz] with w hw
-    simp[hg,show w≠ρ from hw]
+  ·have:g =ᶠ[𝓝 z] λ w ↦ f w/(w-ρ)^n:=by
+    filter_upwards[ᾁ.mem_nhds ñ] with w G
+    simp[j,show w≠ρ from G]
    refine DifferentiableAt.congr_of_eventuallyEq ?_ this
-   exact (hf z).div (by fun_prop) (l7 _ (cb.mpr hz))
+   exact (hf z).div (by fun_prop) (ᾄ _ (İ.mpr ñ))
  ·intro z
-  by_cases hz:z=ρ
-  ·subst hz
+  by_cases ñ:z=ρ
+  ·subst ñ
    have:=hev.self_of_nhds
-   simp only[fx] at this
-   rw[this]; simp[hg]
-  ·simp only[hg,if_neg hz]
-   rw[qa _ (l7 _ (cb.mpr hz))]
-lemma yb {f:ℂ->ℂ} (hf:Differentiable ℂ f) (uq:∀ ρ,analyticOrderAt f ρ≠⊤)
+   simp only[ύ] at this
+   rw[this]; simp[j]
+  ·simp only[j,ã ñ]
+   rw[qa _ (ᾄ _ (İ.mpr ñ))]
+lemma yb {f:ℂ → ℂ} (T:ç ℂ f) (N:∀ ρ,Õ f ρ≠⊤)
   (S:Finset ℂ):
-  ∃ g:ℂ->ℂ,Differentiable ℂ g∧(∀ ρ∈S,g ρ≠0)∧
-   (∀ z,f z=(∏ ρ∈S,(z-ρ)^(analyticOrderNatAt f ρ))*g z)∧
-   ∀ w∉S,analyticOrderAt g w=analyticOrderAt f w:=by
+  ∃ g:ℂ → ℂ,ç ℂ g∧(∀ ρ∈S,g ρ≠0)∧
+   (∀ z,f z=(∏ ρ∈S,(z-ρ)^(Ï f ρ))*g z)∧
+   ∀ w∉S,Õ g w=Õ f w:=by
  classical
  refine n7 S ?_ ?_
- ·exact ⟨f,hf,by simp,by simp,fun _ _=>rfl⟩
- ·intro a S ha ih
-  obtain ⟨g,hg,hgS,hfg,anf⟩:=ih
-  have hga:analyticOrderAt g a=analyticOrderAt f a:=anf a ha
-  obtain ⟨g',hg',a3n,ang⟩:=aew hg (by rw[hga]; exact uq a)
-  have hn:analyticOrderNatAt g a=analyticOrderNatAt f a:=by
-   unfold analyticOrderNatAt; rw[hga]
-  rw[hn] at ang
-  refine ⟨g',hg', ?_, ?_, ?_⟩
-  ·intro ρ s8
-   rw[fv] at s8
-   rcases s8 with rfl | s8
-   ·exact a3n
-   ·intro h0; apply hgS ρ s8; rw[ang ρ,h0,mul_zero]
-  ·intro z; rw[os ha,hfg z,ang z]; ring
-  ·intro w hw
-   rw[fv,not_or] at hw
-   have e:g=(fun z=>(z-a)^(analyticOrderNatAt f a))*g':=funext ang
-   have h1:analyticOrderAt g w=
-     analyticOrderAt (fun z=>(z-a)^(analyticOrderNatAt f a)) w+analyticOrderAt g' w:=by
+ ·exact ⟨f,T,by simp,by simp,λ _ _ ↦ rfl⟩
+ ·intro a S L P
+  obtain ⟨g,Q,E,H,B⟩:=P
+  have k:Õ g a=Õ f a:=B a L
+  obtain ⟨D,hg',G,j⟩:=𝓻 Q (by rw[k]; exact N a)
+  have R:Ï g a=Ï f a:=by
+   unfold Ï; rw[k]
+  rw[R] at j
+  refine ⟨D,hg', ?_, ?_, ?_⟩
+  ·intro ρ C
+   rw[Ἰ] at C
+   rcases C with rfl | C
+   ·exact G
+   ·intro K; apply E ρ C; rw[j ρ,K,ê]
+  ·intro z; rw[os L,H z,j z]; ring
+  ·intro w J
+   rw[Ἰ,not_or] at J
+   have e:g=(λ z ↦ (z-a)^(Ï f a))*D:=funext j
+   have M:Õ g w=
+     Õ (λ z ↦ (z-a)^(Ï f a)) w+Õ D w:=by
     rw[e]; exact o0 (by fun_prop) (hg'.analyticAt w)
-   have h0:analyticOrderAt (fun z=>(z-a)^(analyticOrderNatAt f a)) w=0:=
-    fm.mpr (Or.inr (l7 _ (cb.mpr hw.1)))
-   rw[h0,jy] at h1
-   rw[<- h1,anf w hw.2]
+   have K:Õ (λ z ↦ (z-a)^(Ï f a)) w=0:=
+    ώ.mpr (Or.inr (ᾄ _ (İ.mpr J.1)))
+   rw[K,ϟ] at M
+   rw[ ←  M,B w J.2]
 lemma wc (ρ z:ℂ) (m:ℕ):
-  logDeriv (fun w=>(w-ρ)^m) z=m/(z-ρ):=by
+  Ô (λ w ↦ (w-ρ)^m) z=m/(z-ρ):=by
  rw[logDeriv_fun_pow (by fun_prop) m]
- simp[g9,jx]
-theorem aiy {f:ℂ->ℂ} (hf:Differentiable ℂ f) (uq:∀ ρ,analyticOrderAt f ρ≠⊤)
-  {s6:ℂ} {u:ℝ} (hu:0<u) (ai9:f s6≠0) (S:Finset ℂ)
-  (zl:∀ ρ∈S,ρ∈closedBall s6 (11/5*u))
-  (aaw:∀ ρ∈closedBall s6 (11/5*u),f ρ=0->ρ∈S)
-  {M:ℝ} (hM:1<=M) (hbound:∀ z∈sphere s6 (12/5*u),‖f z‖<=M*‖f s6‖)
-  {z:ℂ} (hz:z∈closedBall s6 (2*u)) (zv:f z≠0):
-  ‖logDeriv f z-∑ ρ∈S,(analyticOrderNatAt f ρ:ℂ)/(z-ρ)‖<=
-   420*(aa M+(∑ ρ∈S,analyticOrderNatAt f ρ)*aa 11+1)/u:=by
+ simp[Ὑ,ᾃ]
+lemma 𝓵 {f:ℂ → ℂ} (hf:ç ℂ f) (uq:∀ ρ,Õ f ρ≠⊤)
+  {k:ℂ} {u:ℝ} (hu:0<u) (ai9:f k≠0) (S:Finset ℂ)
+  (zl:∀ ρ∈S,ρ∈Ò k (11/5*u))
+  (aaw:∀ ρ∈Ò k (11/5*u),f ρ=0 → ρ∈S)
+  {M:ℝ} (hM:1 ≤ M) (R:∀ z∈sphere k (12/5*u),‖f z‖ ≤ M*‖f k‖)
+  {z:ℂ} (ñ:z∈Ò k (2*u)) (zv:f z≠0):
+  ‖Ô f z-∑ ρ∈S,(Ï f ρ:ℂ)/(z-ρ)‖ ≤ 
+   420*(Ñ M+(∑ ρ∈S,Ï f ρ)*Ñ 11+1)/u:=by
  classical
  obtain ⟨g,hg,hgS,hfg,-⟩:=yb hf uq S
- set m:ℂ->ℕ:=fun ρ=>analyticOrderNatAt f ρ with hm
+ set m:ℂ → ℕ:=λ ρ ↦ Ï f ρ with hm
  set N:ℕ:=∑ ρ∈S,m ρ with hN
- set P:ℂ->ℂ:=fun w=>∏ ρ∈S,(w-ρ)^m ρ with hP
- have aaf:∀ w,f w=P w*g w:=hfg
- have acb:∀ w∈closedBall s6 (11/5*u),g w≠0:=by
-  intro w hw h0
-  by_cases hwS:w∈S
-  ·exact hgS w hwS h0
-  ·exact hwS (aaw w hw (by rw[aaf w,h0,mul_zero]))
- have arc:g s6≠0:=acb s6 (mem_closedBall_self (by positivity))
- have afa:∀ w∈sphere s6 (12/5*u),(u/5:ℝ)^N<=‖P w‖:=by
-  intro w hw
-  simp only[hP,ra,la]
-  rw[hN,<- fp]
-  apply iy (fun _ _=>by positivity)
-  intro ρ s8
-  apply aj (by positivity)
-  have h1:=zl ρ s8
-  rw[mem_closedBall,b8] at h1
-  rw[mem_sphere,b8] at hw
-  have:=qs (w-s6) (ρ-s6)
-  have e:(w-s6)-(ρ-s6)=w-ρ:=by ring
+ set P:ℂ → ℂ:=λ w ↦ ∏ ρ∈S,(w-ρ)^m ρ with hP
+ have L:∀ w,f w=P w*g w:=hfg
+ have Q:∀ w∈Ò k (11/5*u),g w≠0:=by
+  intro w G h0
+  by_cases X:w∈S
+  ·exact hgS w X h0
+  ·exact X (aaw w G (by rw[L w,h0,ê]))
+ have arc:g k≠0:=Q k (ę (by positivity))
+ have afa:∀ w∈sphere k (12/5*u),(u/5:ℝ)^N ≤ ‖P w‖:=by
+  intro w G
+  simp only[hP,ra,ἲ]
+  rw[hN, ←  𝖂]
+  apply 𝕳 (λ _ _ ↦ by positivity)
+  intro ρ V
+  apply Ĉ (by positivity)
+  have Z:=zl ρ V
+  rw[á,Ņ] at Z
+  rw[mem_sphere,Ņ] at G
+  have:=qs (w-k) (ρ-k)
+  have e:(w-k)-(ρ-k)=w-ρ:=by ring
   rw[e] at this; linarith
- have ard:‖P s6‖<=(11/5*u:ℝ)^N:=by
-  simp only[hP,ra,la]
-  rw[hN,<- fp]
-  apply iy (fun _ _=>by positivity)
-  intro ρ s8
-  apply aj (aw _)
-  have h1:=zl ρ s8
-  rw[mem_closedBall,b8] at h1
-  rw[norm_sub_rev]; exact h1
- have anh:∀ w∈closedBall s6 (11/5*u),‖g w‖<=M*‖f s6‖/(u/5)^N:=by
-  intro w hw
-  apply me (U:=ball s6 (12/5*u)) isBounded_ball
+ have ard:‖P k‖ ≤ (11/5*u:ℝ)^N:=by
+  simp only[hP,ra,ἲ]
+  rw[hN, ←  𝖂]
+  apply 𝕳 (λ _ _ ↦ by positivity)
+  intro ρ V
+  apply Ĉ (ċ _)
+  have Z:=zl ρ V
+  rw[á,Ņ] at Z
+  rw[norm_sub_rev]; exact Z
+ have anh:∀ w∈Ò k (11/5*u),‖g w‖ ≤ M*‖f k‖/(u/5)^N:=by
+  intro w G
+  apply me (U:=ball k (12/5*u)) isBounded_ball
    hg.diffContOnCl
-  ·intro v hv
-   rw[frontier_ball _ (by positivity)] at hv
-   have hPv:=afa v hv
-   have avy:0<‖P v‖:=fj (by positivity) hPv
-   have hfv:‖f v‖=‖P v‖*‖g v‖:=by rw[aaf,bo]
+  ·intro v J
+   rw[frontier_ball _ (by positivity)] at J
+   have Y:=afa v J
+   have avy:0<‖P v‖:=ἰ (by positivity) Y
+   have hfv:‖f v‖=‖P v‖*‖g v‖:=by rw[L,ĉ]
    calc ‖g v‖=‖f v‖/‖P v‖:=by rw[hfv]; field_simp
-    _ ≤ M*‖f s6‖/(u/5)^N:=
-        su (by positivity) (hbound v hv) (by positivity) hPv
+    _ ≤ M*‖f k‖/(u/5)^N:=
+        su (by positivity) (R v J) (by positivity) Y
   ·rw[n3 _ (by positivity)]
-   exact closedBall_subset_closedBall (by nlinarith) hw
- have ajr:∀ w∈closedBall s6 (11/5*u),‖g w‖<=M*11^N*‖g s6‖:=by
-  intro w hw
-  have a3o:‖f s6‖<=‖g s6‖*(11/5*u)^N:=by
-   rw[aaf,bo,gx]
-   exact ab ard (aw _)
+   exact í (by nlinarith) G
+ have ajr:∀ w∈Ò k (11/5*u),‖g w‖ ≤ M*11^N*‖g k‖:=by
+  intro w G
+  have a3o:‖f k‖ ≤ ‖g k‖*(11/5*u)^N:=by
+   rw[L,ĉ,Ŵ]
+   exact î ard (ċ _)
   have hu5:0<(u/5)^N:=by positivity
   have e:(11/5*u:ℝ)^N/(u/5)^N=11^N:=by
-   rw[<- l8]; congr 1; field_simp
-  calc ‖g w‖<=M*‖f s6‖/(u/5)^N:=anh w hw
-   _<=M*(‖g s6‖*(11/5*u)^N)/(u/5)^N:=by gcongr
-   _=M*‖g s6‖*((11/5*u)^N/(u/5)^N):=by ring
-   _=M*11^N*‖g s6‖:=by rw[e]; ring
- set φ:ℂ->ℂ:=fun w=>deriv g w/g w with abr
- have hφ:DifferentiableOn ℂ φ (ball s6 (11/5*u)):=fun w hw=>
+   rw[ ←  ἀ]; congr 1; field_simp
+  calc ‖g w‖ ≤ M*‖f k‖/(u/5)^N:=anh w G
+   _ ≤ M*(‖g k‖*(11/5*u)^N)/(u/5)^N:=by gcongr
+   _=M*‖g k‖*((11/5*u)^N/(u/5)^N):=by ring
+   _=M*11^N*‖g k‖:=by rw[e]; ring
+ set φ:ℂ → ℂ:=λ w ↦ deriv g w/g w with abr
+ have hφ:à ℂ φ (ball k (11/5*u)):=λ w G ↦ 
   (((hg.analyticAt w).deriv.differentiableAt).div (hg w)
-   (acb w (ball_subset_closedBall hw))).differentiableWithinAt
- obtain ⟨h,hh0,hhd⟩:=(hφ.isExactOn_ball).with_val_at s6 0
- have xm:∀ w∈ball s6 (11/5*u),g w*d6 (-h w)=g s6:=by
-  intro w hw
-  have yc:DifferentiableOn ℂ (fun w=>g w*d6 (-h w)) (ball s6 (11/5*u)):=
-   fun v hv=>((hg v).mul ((hhd v hv).differentiableAt.neg.cexp)).differentiableWithinAt
-  have are:EqOn (deriv fun w=>g w*d6 (-h w)) 0 (ball s6 (11/5*u)):=by
-   intro v hv
-   have hd:HasDerivAt (fun w=>g w*d6 (-h w)) _ v:=
-    (hg v).hasDerivAt.mul ((hhd v hv).neg.cexp)
+   (Q w (Đ G))).differentiableWithinAt
+ obtain ⟨h,hh0,K⟩:=(hφ.isExactOn_ball).with_val_at k 0
+ have xm:∀ w∈ball k (11/5*u),g w*ϙ (-h w)=g k:=by
+  intro w G
+  have yc:à ℂ (λ w ↦ g w*ϙ (-h w)) (ball k (11/5*u)):=
+   λ v J ↦ ((hg v).mul ((K v J).differentiableAt.neg.cexp)).differentiableWithinAt
+  have are:EqOn (deriv λ w ↦ g w*ϙ (-h w)) 0 (ball k (11/5*u)):=by
+   intro v J
+   have hd:ÿ (λ w ↦ g w*ϙ (-h w)) _ v:=
+    (hg v).hasDerivAt.mul ((K v J).neg.cexp)
    rw[hd.deriv]
-   have hgv:=acb v (ball_subset_closedBall hv)
+   have hgv:=Q v (Đ J)
    simp only[abr,om,ru]
    field_simp
    ring
-  have:=(isOpen_ball).is_const_of_deriv_eq_zero (convex_ball s6 _).isPreconnected yc are
-   hw (mem_ball_self (by positivity))
-  rw[this,hh0,sg,m1,di]
- have tu:∀ w∈ball s6 (11/5*u),(h w).re<=aa M+N*aa 11:=by
-  intro w hw
-  have hgw:g w=g s6*d6 (h w):=by
-   rw[<- xm w hw,gv,<- jc,neg_add_cancel,m1,di]
-  have hn:‖g w‖=‖g s6‖*af (h w).re:=by rw[hgw,bo,p5]
-  have hr:=ajr w (ball_subset_closedBall hw)
+  have:=(isOpen_ball).is_const_of_deriv_eq_zero (convex_ball k _).isPreconnected yc are
+   G (mem_ball_self (by positivity))
+  rw[this,hh0,𝕶,m1,ĝ]
+ have tu:∀ w∈ball k (11/5*u),(h w).re ≤ Ñ M+N*Ñ 11:=by
+  intro w G
+  have hgw:g w=g k*ϙ (h w):=by
+   rw[ ←  xm w G,ϋ, ←  ῐ,neg_add_cancel,m1,ĝ]
+  have hn:‖g w‖=‖g k‖*Ù (h w).re:=by rw[hgw,ĉ,p5]
+  have hr:=ajr w (Đ G)
   rw[hn] at hr
-  have ani:0<‖g s6‖:=g7.mpr arc
-  have hle:af (h w).re<=M*11^N:=by
-   have:=hr; rw[gx (M*11^N)] at this
+  have ani:0<‖g k‖:=Ἧ.mpr arc
+  have hle:Ù (h w).re ≤ M*11^N:=by
+   have:=hr; rw[Ŵ (M*11^N)] at this
    exact lg this ani
   have tj:0<M*11^N:=by positivity
-  have:=(d5 tj).mpr hle
-  rw[ca (by positivity) (by positivity),cq] at this
+  have:=(Ὣ tj).mpr hle
+  rw[Ļ (by positivity) (by positivity),ń] at this
   exact this
- set A:ℝ:=aa M+N*aa 11+1 with ajs
+ set A:ℝ:=Ñ M+N*Ñ 11+1 with ajs
  have hA:0<A:=by
-  have h1:=bd hM
-  have h2:0<=(N:ℝ)*aa 11:=
-   b7 (av _) (bd (by norm_num))
+  have Z:=ĵ hM
+  have h2:0 ≤ (N:ℝ)*Ñ 11:=
+   Ģ (Ĝ _) (ĵ (by norm_num))
   linarith
- have hBC:∀ v∈closedBall s6 (21/10*u),‖h v‖<=42*A:=by
-  intro v hv
-  set H:ℂ->ℂ:=fun w=>h (s6+w) with hH
-  have u3:∀ w∈ball (0:ℂ) (11/5*u),s6+w∈ball s6 (11/5*u):=by
-   intro w hw
-   rw[m3] at hw
-   rw[mem_ball,b8,j0]; exact hw
-  have hHd:DifferentiableOn ℂ H (ball 0 (11/5*u)):=fun w hw=>
-   (((hhd (s6+w) (u3 w hw)).differentiableAt).comp w
-    (bu.const_add s6)).differentiableWithinAt
-  have wd:MapsTo H (ball 0 (11/5*u)) {z | z.re<=A}:=by
-   intro w hw
+ have hBC:∀ v∈Ò k (21/10*u),‖h v‖ ≤ 42*A:=by
+  intro v J
+  set H:ℂ → ℂ:=λ w ↦ h (k+w) with hH
+  have u3:∀ w∈ball (0:ℂ) (11/5*u),k+w∈ball k (11/5*u):=by
+   intro w G
+   rw[m3] at G
+   rw[mem_ball,Ņ,𝕾]; exact G
+  have hHd:à ℂ H (ball 0 (11/5*u)):=λ w G ↦ 
+   (((K (k+w) (u3 w G)).differentiableAt).comp w
+    (ū.const_add k)).differentiableWithinAt
+  have wd:MapsTo H (ball 0 (11/5*u)) {z | z.re ≤ A}:=by
+   intro w G
    simp only[o1,hH]
-   have:=tu (s6+w) (u3 w hw)
+   have:=tu (k+w) (u3 w G)
    linarith
   have hH0:H 0=0:=by simp[hH,hh0]
-  rw[mem_closedBall,b8] at hv
-  have hw:v-s6∈ball (0:ℂ) (11/5*u):=by
+  rw[á,Ņ] at J
+  have G:v-k∈ball (0:ℂ) (11/5*u):=by
    rw[m3]; nlinarith
-  have hb:=pg hA hHd wd (by positivity) hw hH0
+  have hb:=pg hA hHd wd (by positivity) G hH0
   simp only[hH,add_sub_cancel] at hb
   refine hb.trans ?_
-  have xo:0<11/5*u-‖v-s6‖:=by nlinarith
-  rw[ay xo]
-  nlinarith[aw (v-s6)]
- have ado:z∈ball s6 (11/5*u):=by
-  rw[mem_closedBall] at hz; rw[mem_ball]; nlinarith
- have ahl:‖deriv h z‖<=42*A/(u/10):=by
+  have xo:0<11/5*u-‖v-k‖:=by nlinarith
+  rw[ĕ xo]
+  nlinarith[ċ (v-k)]
+ have ado:z∈ball k (11/5*u):=by
+  rw[á] at ñ; rw[mem_ball]; nlinarith
+ have ahl:‖deriv h z‖ ≤ 42*A/(u/10):=by
   apply gu (by positivity)
   ·apply i2
    rw[n3 _ (by positivity)]
-   intro v hv
-   apply (hhd v ?_).differentiableAt.differentiableWithinAt
-   rw[mem_closedBall] at hv hz; rw[mem_ball]
-   nlinarith[pq v z s6]
-  ·intro v hv
+   intro v J
+   apply (K v ?_).differentiableAt.differentiableWithinAt
+   rw[á] at J ñ; rw[mem_ball]
+   nlinarith[pq v z k]
+  ·intro v J
    apply hBC
-   rw[mem_sphere] at hv; rw[mem_closedBall] at hz ⊢
-   nlinarith[pq v z s6]
- have hdz:deriv h z=φ z:=(hhd z ado).deriv
- have hPz:P z≠0:=fun h0=>zv (by rw[aaf,h0,zero_mul])
- have hgz:g z≠0:=acb z (ball_subset_closedBall ado)
- have hPd:DifferentiableAt ℂ P z:=by simp only[hP]; fun_prop
- have ur:logDeriv f z=logDeriv P z+logDeriv g z:=by
-  rw[show f=fun w=>P w*g w from funext aaf]
+   rw[mem_sphere] at J; rw[á] at ñ ⊢
+   nlinarith[pq v z k]
+ have hdz:deriv h z=φ z:=(K z ado).deriv
+ have hPz:P z≠0:=λ h0 ↦ zv (by rw[L,h0,þ])
+ have hgz:g z≠0:=Q z (Đ ado)
+ have hPd:ë ℂ P z:=by simp only[hP]; fun_prop
+ have ur:Ô f z=Ô P z+Ô g z:=by
+  rw[show f=λ w ↦ P w*g w from funext L]
   exact tf z hPz hgz hPd (hg z)
- have anj:logDeriv P z=∑ ρ∈S,(m ρ:ℂ)/(z-ρ):=by
-  have te:∀ ρ∈S,(z-ρ)^m ρ≠0:=fun ρ s8=>(ix.mp hPz) ρ s8
-  rw[hP,sj (f:=fun ρ w=>(w-ρ)^m ρ) te (fun ρ _=>by fun_prop)]
-  exact ai rfl (fun ρ _=>wc ρ z (m ρ))
- have ajt:logDeriv f z-∑ ρ∈S,(analyticOrderNatAt f ρ:ℂ)/(z-ρ)=deriv h z:=by
+ have anj:Ô P z=∑ ρ∈S,(m ρ:ℂ)/(z-ρ):=by
+  have te:∀ ρ∈S,(z-ρ)^m ρ≠0:=λ ρ V ↦ (𝕬.mp hPz) ρ V
+  rw[hP,sj (f:=λ ρ w ↦ (w-ρ)^m ρ) te (λ ρ _ ↦ by fun_prop)]
+  exact û rfl (λ ρ _ ↦ wc ρ z (m ρ))
+ have ajt:Ô f z-∑ ρ∈S,(Ï f ρ:ℂ)/(z-ρ)=deriv h z:=by
   rw[hdz,ur,anj]
-  simp only[hm,abr,g9]
+  simp only[hm,abr,Ὑ]
   ring
  rw[ajt]
- calc ‖deriv h z‖<=42*A/(u/10):=ahl
-  _ = 420*(aa M+(∑ ρ∈S,analyticOrderNatAt f ρ)*aa 11+1)/u:=by
+ calc ‖deriv h z‖ ≤ 42*A/(u/10):=ahl
+  _ = 420*(Ñ M+(∑ ρ∈S,Ï f ρ)*Ñ 11+1)/u:=by
       rw[ajs,hN]; push_cast; field_simp; ring
-end bt.zd
-namespace bt.abg
-open Complex Set Filter Topology Metric bt.ZFR bt.zd
-def GB (α A vd:ℝ):Prop:=
- ∀ s:ℂ,vd<=|s.im|->1-aa |s.im|^(-α)<=s.re->s.re<=3->
-  ‖riemannZeta s‖<=aa |s.im|^A
-def ZFR:Prop:=∀ K:ℝ,∃ afb:ℝ,∀ ρ:ℂ,riemannZeta ρ=0->0<ρ.re->afb<=|ρ.im|->
-    ρ.re<=1-K*aa (aa |ρ.im|)/aa |ρ.im|
-lemma tb {s:ℂ} (hs:s≠1):riemannZeta₁ s=(s-1)*riemannZeta s:=by
- rw[mg hs,<- gv,mul_inv_cancel₀ (cb.mpr hs),iq]
-lemma tl (ρ:ℂ):analyticOrderAt riemannZeta₁ ρ≠⊤:=by
- have hA:AnalyticOnNhd ℂ riemannZeta₁ univ:=fun z _=>bg.analyticAt z
- have h2:riemannZeta₁ 2≠0:=by
-  rw[tb (by norm_num)]
-  exact k1 (by norm_num) (p7 (by norm_num))
- have h0:analyticOrderAt riemannZeta₁ 2=0:=fm.mpr (Or.inr h2)
+end Æ
+namespace Ç
+open Complex Set Filter Topology Metric Å Æ
+def ᾶ (α A vd:ℝ):Prop:=
+ ∀ s:ℂ,vd ≤ |s.im| → 1-Ñ |s.im|^(-α) ≤ s.re → s.re ≤ 3 → 
+  ‖Î s‖ ≤ Ñ |s.im|^A
+def Ų:Prop:=∀ K:ℝ,∃ afb:ℝ,∀ ρ:ℂ,Î ρ=0 → 0<ρ.re → afb ≤ |ρ.im| → 
+    ρ.re ≤ 1-K*Ñ (Ñ |ρ.im|)/Ñ |ρ.im|
+lemma ŕ {s:ℂ} (d:s≠1):Ð s=(s-1)*Î s:=by
+ rw[mg d, ←  ϋ,mul_inv_cancel₀ (İ.mpr d),Œ]
+lemma ᾷ (ρ:ℂ):Õ Ð ρ≠⊤:=by
+ have hA:õ ℂ Ð univ:=λ z _ ↦ Ξ.analyticAt z
+ have j:Ð 2≠0:=by
+  rw[ŕ (by norm_num)]
+  exact ὤ (by norm_num) (p7 (by norm_num))
+ have g:Õ Ð 2=0:=ώ.mpr (Or.inr j)
  exact hA.analyticOrderAt_ne_top_of_isPreconnected isPreconnected_univ (mem_univ 2) (mem_univ ρ)
-  (by rw[h0]; exact ENat.zero_ne_top)
-lemma aag {f:ℂ->ℂ} (hf:Differentiable ℂ f) {U:Set ℂ} {ρ:ℂ} (hU:ρ∈U):
-  bn f U ρ=(analyticOrderNatAt f ρ:ℤ):=by
+  (by rw[g]; exact ENat.zero_ne_top)
+lemma 𝔀 {f:ℂ → ℂ} (hf:ç ℂ f) {U:Set ℂ} {ρ:ℂ} (x:ρ∈U):
+  ş f U ρ=(Ï f ρ:ℤ):=by
  have hA:AnalyticAt ℂ f ρ:=hf.analyticAt ρ
- have hM:MeromorphicOn f U:=fun z _=>(hf.analyticAt z).meromorphicAt
- rw[qh hM hU,hA.meromorphicOrderAt_eq]
- unfold analyticOrderNatAt
- generalize analyticOrderAt f ρ=k
- induction k using n0 <;> simp
-lemma aju {f:ℂ->ℂ} (hf:Differentiable ℂ f) {ρ:ℂ} (uq:analyticOrderAt f ρ≠⊤)
-  (h0:f ρ=0):1<=analyticOrderNatAt f ρ:=by
- have tj:analyticOrderAt f ρ≠0:=by
+ have j:MeromorphicOn f U:=λ z _ ↦ (hf.analyticAt z).meromorphicAt
+ rw[qh j x,hA.meromorphicOrderAt_eq]
+ unfold Ï
+ generalize Õ f ρ=k
+ induction k using 𝖀 <;> simp
+lemma aju {f:ℂ → ℂ} (hf:ç ℂ f) {ρ:ℂ} (B:Õ f ρ≠⊤)
+  (z:f ρ=0):1 ≤ Ï f ρ:=by
+ have C:Õ f ρ≠0:=by
   intro h
-  rw[fm] at h
+  rw[ώ] at h
   rcases h with h | h
   ·exact h (hf.analyticAt ρ)
-  ·exact h h0
- by_contra v7
- push_neg at v7
- have:analyticOrderNatAt f ρ=0:=by omega
- apply tj
- rw[<- lk uq,this]; rfl
-lemma zm:aa 11<5/2:=by
+  ·exact h z
+ by_contra d
+ push Not at d
+ have:Ï f ρ=0:=by omega
+ apply C
+ rw[ ←  lk B,this]; rfl
+lemma zm:Ñ 11<5/2:=by
  rw[m6 (by norm_num)]
- have he:=i9
- have h5:(3/2:ℝ)<=af (1/2):=by linarith[cw (1/2:ℝ)]
- have:af (5/2)=af 1*af 1*af (1/2):=by
-  rw[<- bs,<- bs]; norm_num
+ have d:=ᾢ
+ have f:(3/2:ℝ) ≤ Ù (1/2):=by linarith[ϓ (1/2:ℝ)]
+ have:Ù (5/2)=Ù 1*Ù 1*Ù (1/2):=by
+  rw[ ←  Į, ←  Į]; norm_num
  rw[this]
- have:(2.7182818283:ℝ)*2.7182818283*(3/2)<=af 1*af 1*af (1/2):=by
-  apply a8 _ h5 (by norm_num) (by positivity)
-  exact a8 he.le he.le (by norm_num) (by positivity)
+ have:(2.7182818283:ℝ)*2.7182818283*(3/2) ≤ Ù 1*Ù 1*Ù (1/2):=by
+  apply Ď _ f (by norm_num) (by positivity)
+  exact Ď d.le d.le (by norm_num) (by positivity)
  linarith
-theorem aex {t η u B:ℝ} (ht:4<=|t|) (hη:0<η) (ank:η<=1) (hu:0<u)
-  (x8:u<=1/3) (hB:1<=B)
-  (hbd:∀ z∈sphere (((1+η:ℝ):ℂ)+t *I) (12/5*u),‖riemannZeta z‖<=B):
-  (-logDeriv riemannZeta (((1+η:ℝ):ℂ)+t *I)).re<=
-    1+13100*(aa (4*B/η)+1)/u∧
-   ∀ ρ,riemannZeta ρ=0->ρ∈closedBall (((1+η:ℝ):ℂ)+t *I) (11/5*u)->
-    (-logDeriv riemannZeta (((1+η:ℝ):ℂ)+t *I)).re<=
-     1+13100*(aa (4*B/η)+1)/u-(1/((((1+η:ℝ):ℂ)+t *I)-ρ)).re:=by
+lemma 𝓯 {t η u B:ℝ} (ht:4 ≤ |t|) (hη:0<η) (ank:η ≤ 1) (hu:0<u)
+  (x8:u ≤ 1/3) (hB:1 ≤ B)
+  (hbd:∀ z∈sphere (((1+η:ℝ):ℂ)+t *I) (12/5*u),‖Î z‖ ≤ B):
+  (-Ô Î (((1+η:ℝ):ℂ)+t *I)).re ≤ 
+    1+13100*(Ñ (4*B/η)+1)/u∧
+   ∀ ρ,Î ρ=0 → ρ∈Ò (((1+η:ℝ):ℂ)+t *I) (11/5*u) → 
+    (-Ô Î (((1+η:ℝ):ℂ)+t *I)).re ≤ 
+     1+13100*(Ñ (4*B/η)+1)/u-(1/((((1+η:ℝ):ℂ)+t *I)-ρ)).re:=by
  classical
- set s6:ℂ:=((1+η:ℝ):ℂ)+t *I with ai9
- have abt:s6.re=1+η:=by simp[ai9]
- have aei:s6.im=t:=by simp[ai9]
+ set E:ℂ:=((1+η:ℝ):ℂ)+t *I with ai9
+ have Q:E.re=1+η:=by simp[ai9]
+ have T:E.im=t:=by simp[ai9]
  have t8:0< |t|:=by linarith
- have xp:∀ w:ℂ,‖w-s6‖<=12/5*u->w≠1:=by
-  intro w hw h
-  rw[h] at hw
-  have h1:|(1-s6).im|<=‖1-s6‖:=a6 _
-  have h2:(1-s6).im=-t:=by rw[sub_im,one_im,aei,zero_sub]
-  rw[h2,j1] at h1
+ have xp:∀ w:ℂ,‖w-E‖ ≤ 12/5*u → w≠1:=by
+  intro w P h
+  rw[h] at P
+  have Y:|(1-E).im| ≤ ‖1-E‖:=ň _
+  have V:(1-E).im=-t:=by rw[sub_im,one_im,T,zero_sub]
+  rw[V,ſ] at Y
   linarith
- have abu:s6≠1:=xp s6 (by rw[i3,jw]; linarith)
- have auh:riemannZeta s6≠0:=p7 (by rw[abt]; linarith)
- have zv:riemannZeta₁ s6≠0:=by
-  rw[tb abu]; exact k1 (cb.mpr abu) auh
- have aah:|t| *η/2<=‖riemannZeta₁ s6‖:=by
-  rw[tb abu,bo]
-  have h1:|t|<=‖s6-1‖:=by
-   have:=a6 (s6-1)
-   rwa[sub_im,aei,one_im,kg] at this
-  have h2:=abf (s:=s6) (by rw[abt]; linarith)
-  rw[abt] at h2
-  have h3:η/2<=(1+η-1)/(1+η):=by
-   rw[show 1+η-1=η by ring,ax (by norm_num) (by linarith)]; nlinarith
+ have K:E≠1:=xp E (by rw[Α,Ἇ]; linarith)
+ have auh:Î E≠0:=p7 (by rw[Q]; linarith)
+ have zv:Ð E≠0:=by
+  rw[ŕ K]; exact ὤ (İ.mpr K) auh
+ have aah:|t| *η/2 ≤ ‖Ð E‖:=by
+  rw[ŕ K,ĉ]
+  have Y:|t| ≤ ‖E-1‖:=by
+   have:=ň (E-1)
+   rwa[sub_im,T,one_im,Ϻ] at this
+  have V:=abf (s:=E) (by rw[Q]; linarith)
+  rw[Q] at V
+  have h3:η/2 ≤ (1+η-1)/(1+η):=by
+   rw[show 1+η-1=η by ring,ħ (by norm_num) (by linarith)]; nlinarith
   calc |t| *η/2=|t| *(η/2):=by ring
-   _ ≤ ‖s6-1‖*‖riemannZeta s6‖:=
-       a8 h1 (h3.trans h2) (by linarith) (aw _)
- have hup:∀ w∈sphere s6 (12/5*u),‖riemannZeta₁ w‖<=2*|t| *B:=by
-  intro w hw
-  have zu:‖w-s6‖=12/5*u:=by rw[mem_sphere,b8] at hw; exact hw
+   _ ≤ ‖E-1‖*‖Î E‖:=
+       Ď Y (h3.trans V) (by linarith) (ċ _)
+ have hup:∀ w∈sphere E (12/5*u),‖Ð w‖ ≤ 2*|t| *B:=by
+  intro w P
+  have zu:‖w-E‖=12/5*u:=by rw[mem_sphere,Ņ] at P; exact P
   have hw1:w≠1:=xp w zu.le
-  rw[tb hw1,bo]
-  have tu:|w.re-(1+η)|<=12/5*u:=by
-   have:=cm (w-s6); rwa[sub_re,abt,zu] at this
-  have um:|w.im-t|<=12/5*u:=by
-   have:=a6 (w-s6); rwa[sub_im,aei,zu] at this
-  have hn:‖w-1‖<=2*|t|:=by
-   have:=b6 (w-1)
-   have h1:|(w-1).re|<=9/5:=by
-    rw[sub_re,one_re]; rw[abs_le] at tu ⊢; constructor <;> linarith
-   have h2:|(w-1).im|<=|t|+4/5:=by
-    rw[sub_im,one_im,kg]
-    have:=de w.im t; linarith
+  rw[ŕ hw1,ĉ]
+  have tu:|w.re-(1+η)| ≤ 12/5*u:=by
+   have:=ϡ (w-E); rwa[sub_re,Q,zu] at this
+  have um:|w.im-t| ≤ 12/5*u:=by
+   have:=ň (w-E); rwa[sub_im,T,zu] at this
+  have hn:‖w-1‖ ≤ 2*|t|:=by
+   have:=Ἣ (w-1)
+   have Y:|(w-1).re| ≤ 9/5:=by
+    rw[sub_re,one_re]; rw[ö] at tu ⊢; constructor <;> linarith
+   have V:|(w-1).im| ≤ |t|+4/5:=by
+    rw[sub_im,one_im,Ϻ]
+    have:=ἕ w.im t; linarith
    linarith
-  calc ‖w-1‖*‖riemannZeta w‖<=(2*|t|)*B:=
-        a8 hn (hbd w hw) (aw _) (by linarith)
+  calc ‖w-1‖*‖Î w‖ ≤ (2*|t|)*B:=
+        Ď hn (hbd w P) (ċ _) (by linarith)
    _=2*|t| *B:=by ring
  set M:ℝ:=4*B/η with af1
- have w6:1<=M:=by rw[af1,bl hη]; linarith
- have hMf:2*|t| *B<=M*‖riemannZeta₁ s6‖:=by
+ have w6:1 ≤ M:=by rw[af1,Ĥ hη]; linarith
+ have hMf:2*|t| *B ≤ M*‖Ð E‖:=by
   calc 2*|t| *B=M*(|t| *η/2):=by
-        rw[af1,ki,eq_div_iff hη.ne']; ring
-   _<=M*‖riemannZeta₁ s6‖:=ab aah (by linarith)
- have hbound:∀ w∈sphere s6 (12/5*u),‖riemannZeta₁ w‖<=M*‖riemannZeta₁ s6‖:=
-  fun w hw=>(hup w hw).trans hMf
- set Z:Set ℂ:={ρ | riemannZeta ρ=0∧ρ∈closedBall s6 (11/5*u)} with hZ
+        rw[af1,ῇ,eq_div_iff hη.ne']; ring
+   _ ≤ M*‖Ð E‖:=î aah (by linarith)
+ have H:∀ w∈sphere E (12/5*u),‖Ð w‖ ≤ M*‖Ð E‖:=
+  λ w P ↦ (hup w P).trans hMf
+ set Z:Set ℂ:={ρ | Î ρ=0∧ρ∈Ò E (11/5*u)} with hZ
  have azw:Z.Finite:=by
-  apply ((isCompact_closedBall s6 (11/5*u)).inter_riemannZetaZeros_finite).subset
-  rintro ρ ⟨h0,s8⟩
-  exact ⟨s8,h0⟩
+  apply ((Ü E (11/5*u)).inter_riemannZetaZeros_finite).subset
+  rintro ρ ⟨h0,G⟩
+  exact ⟨G,h0⟩
  set S:=azw.toFinset with hS
- have aie:∀ ρ∈closedBall s6 (11/5*u),ρ≠1:=by
-  intro ρ s8; apply xp; rw[mem_closedBall,b8] at s8; linarith
- have zl:∀ ρ∈S,ρ∈closedBall s6 (11/5*u):=by
-  intro ρ s8; rw[hS,an] at s8; exact s8.2
- have av6:∀ ρ∈S,riemannZeta ρ=0:=by
-  intro ρ s8; rw[hS,an] at s8; exact s8.1
- have aaw:∀ ρ∈closedBall s6 (11/5*u),riemannZeta₁ ρ=0->ρ∈S:=by
-  intro ρ s8 h0
-  have yd:=aie ρ s8
-  rw[tb yd] at h0
-  rw[hS,an]
-  exact ⟨(rb.mp h0).resolve_left (cb.mpr yd),s8⟩
- have hS1:∀ ρ∈S,riemannZeta₁ ρ=0:=by
-  intro ρ s8; rw[tb (aie ρ (zl ρ s8)),av6 ρ s8,mul_zero]
- have h11:(0:ℝ)<11/5*u:=by linarith
+ have aie:∀ ρ∈Ò E (11/5*u),ρ≠1:=by
+  intro ρ G; apply xp; rw[á,Ņ] at G; linarith
+ have zl:∀ ρ∈S,ρ∈Ò E (11/5*u):=by
+  intro ρ G; rw[hS,Ğ] at G; exact G.2
+ have av6:∀ ρ∈S,Î ρ=0:=by
+  intro ρ G; rw[hS,Ğ] at G; exact G.1
+ have aaw:∀ ρ∈Ò E (11/5*u),Ð ρ=0 → ρ∈S:=by
+  intro ρ G h0
+  have yd:=aie ρ G
+  rw[ŕ yd] at h0
+  rw[hS,Ğ]
+  exact ⟨(𝔬.mp h0).resolve_left (İ.mpr yd),G⟩
+ have hS1:∀ ρ∈S,Ð ρ=0:=by
+  intro ρ G; rw[ŕ (aie ρ (zl ρ G)),av6 ρ G,ê]
+ have U:(0:ℝ)<11/5*u:=by linarith
  have h12:(0:ℝ)<12/5*u:=by linarith
- have a3p:1<=M*‖riemannZeta₁ s6‖:=by
-  refine br ?_ hMf
-  nlinarith[a8 ht hB (by norm_num) (eg t)]
- have hJ:=p8 (c:=s6) (r:=11/5*u) (R:=12/5*u)
-  (f:=riemannZeta₁) (by rw[a7 h11]; exact h11)
-  (by rw[a7 h11,a7 h12]; linarith) a3p
-  (fun z _=>bg.analyticAt z) zv
-  (by rw[a7 h12]; exact hbound)
- rw[a7 h11] at hJ
- have anl:0<‖riemannZeta₁ s6‖:=g7.mpr zv
+ have a3p:1 ≤ M*‖Ð E‖:=by
+  refine ī ?_ hMf
+  nlinarith[Ď ht hB (by norm_num) (Ŕ t)]
+ have hJ:=p8 (c:=E) (r:=11/5*u) (R:=12/5*u)
+  (f:=Ð) (by rw[Ċ U]; exact U)
+  (by rw[Ċ U,Ċ h12]; linarith) a3p
+  (λ z _ ↦ Ξ.analyticAt z) zv
+  (by rw[Ċ h12]; exact H)
+ rw[Ċ U] at hJ
+ have anl:0<‖Ð E‖:=Ἧ.mpr zv
  have hRr:12/5*u/(11/5*u)=12/11:=by
   rw[mul_div_mul_right _ _ hu.ne']; norm_num
  rw[mul_div_cancel_right₀ M anl.ne',hRr] at hJ
- have xh:m0 (bn riemannZeta₁ (closedBall s6 (11/5*u)))
+ have xh:𝔯 (ş Ð (Ò E (11/5*u)))
    ⊆ ↑S:=by
-  intro w hw
-  have hwB:w∈closedBall s6 (11/5*u):=
-   (bn riemannZeta₁ _).supportWithinDomain hw
-  rw[b9]
+  intro w P
+  have hwB:w∈Ò E (11/5*u):=
+   (ş Ð _).supportWithinDomain P
+  rw[ŉ]
   apply aaw w hwB
-  by_contra hz
-  apply hw
-  rw[aag bg hwB]
-  have:analyticOrderAt riemannZeta₁ w=0:=fm.mpr (Or.inr hz)
-  simp[analyticOrderNatAt,this]
+  by_contra ñ
+  apply P
+  rw[𝔀 Ξ hwB]
+  have:Õ Ð w=0:=ώ.mpr (Or.inr ñ)
+  simp[Ï,this]
  rw[k7 _ xh] at hJ
  push_cast at hJ
- have hlM:0<=aa M:=bd w6
- have hN:((∑ ρ∈S,analyticOrderNatAt riemannZeta₁ ρ:ℕ):ℝ)<=12*aa M:=by
-  have e:((∑ ρ∈S,analyticOrderNatAt riemannZeta₁ ρ:ℕ):ℝ)=
-    ∑ ρ∈S,((bn riemannZeta₁ (closedBall s6 (11/5*u)) ρ:ℤ):ℝ):=by
+ have hlM:0 ≤ Ñ M:=ĵ w6
+ have hN:((∑ ρ∈S,Ï Ð ρ:ℕ):ℝ) ≤ 12*Ñ M:=by
+  have e:((∑ ρ∈S,Ï Ð ρ:ℕ):ℝ)=
+    ∑ ρ∈S,((ş Ð (Ò E (11/5*u)) ρ:ℤ):ℝ):=by
    push_cast
-   apply ai rfl
-   intro ρ s8
-   rw[aag bg (zl ρ s8)]
+   apply û rfl
+   intro ρ G
+   rw[𝔀 Ξ (zl ρ G)]
    norm_cast
   rw[e]
   refine hJ.trans ?_
-  have ur:1/12<=aa (12/11):=by
-   have:=b5 (show (0:ℝ)<12/11 by norm_num)
+  have ur:1/12 ≤ Ñ (12/11):=by
+   have:=ἠ (show (0:ℝ)<12/11 by norm_num)
    norm_num at this ⊢; linarith
-  calc aa M/aa (12/11)<=aa M/(1/12):=
-        bb hlM (by norm_num) ur
-   _=12*aa M:=by ring
+  calc Ñ M/Ñ (12/11) ≤ Ñ M/(1/12):=
+        Ş hlM (by norm_num) ur
+   _=12*Ñ M:=by ring
  obtain ⟨sc,hsc⟩:∃ sc:ℂ,
-   sc=∑ ρ∈S,(analyticOrderNatAt riemannZeta₁ ρ:ℂ)/(s6-ρ):=⟨_,rfl⟩
- have hL:=aiy bg tl hu zv S
-  zl aaw w6 hbound (mem_closedBall_self (by linarith)) zv
- rw[<- hsc] at hL
- have av7:‖logDeriv riemannZeta₁ s6-sc‖<=13100*(aa M+1)/u:=by
-  refine hL.trans (a4 ?_ hu.le)
+   sc=∑ ρ∈S,(Ï Ð ρ:ℂ)/(E-ρ):=⟨_,rfl⟩
+ have hL:=𝓵 Ξ ᾷ hu zv S
+  zl aaw w6 H (ę (by linarith)) zv
+ rw[ ←  hsc] at hL
+ have av7:‖Ô Ð E-sc‖ ≤ 13100*(Ñ M+1)/u:=by
+  refine hL.trans (ř ?_ hu.le)
   have av8:=zm
-  have ast:0<=aa 11:=bd (by norm_num)
-  have:=a8 hN av8.le ast (by linarith)
+  have ast:0 ≤ Ñ 11:=ĵ (by norm_num)
+  have:=Ď hN av8.le ast (by linarith)
   nlinarith
- have hev:riemannZeta =ᶠ[𝓝 s6] fun w=>riemannZeta₁ w/(w-1):=by
-  filter_upwards[fw.mem_nhds abu] with w hw
-  have zu:w≠1:=hw
-  rw[tb zu,jb _ (cb.mpr zu)]
- have hld:logDeriv riemannZeta s6=logDeriv riemannZeta₁ s6-1/(s6-1):=by
+ have hev:Î =ᶠ[𝓝 E] λ w ↦ Ð w/(w-1):=by
+  filter_upwards[ᾁ.mem_nhds K] with w P
+  have zu:w≠1:=P
+  rw[ŕ zu,ῢ _ (İ.mpr zu)]
+ have hld:Ô Î E=Ô Ð E-1/(E-1):=by
   rw[(oz hev).self_of_nhds,
-   tg (f:=riemannZeta₁) (g:=fun w=>w-1) s6 zv
-    (show s6-1≠0 from cb.mpr abu) (bg s6) (by fun_prop)]
+   tg (f:=Ð) (g:=λ w ↦ w-1) E zv
+    (show E-1≠0 from İ.mpr K) (Ξ E) (by fun_prop)]
   congr 1
-  simp[g9]
- have hinv:‖1/(s6-1)‖<=1:=by
-  rw[i4,norm_one,dw (g7.mpr (cb.mpr abu))]
-  have:=a6 (s6-1)
-  rw[sub_im,aei,one_im,kg] at this
+  simp[Ὑ]
+ have hinv:‖1/(E-1)‖ ≤ 1:=by
+  rw[ź,Č,ō (Ἧ.mpr (İ.mpr K))]
+  have:=ň (E-1)
+  rw[sub_im,T,one_im,Ϻ] at this
   linarith
- have aui:sc.re=∑ ρ∈S,(analyticOrderNatAt riemannZeta₁ ρ:ℝ)*(1/(s6-ρ)).re:=by
+ have aui:sc.re=∑ ρ∈S,(Ï Ð ρ:ℝ)*(1/(E-ρ)).re:=by
   rw[hsc,Complex.re_sum]
-  apply ai rfl
+  apply û rfl
   intro ρ _
-  rw[jd,<- m7,Complex.re_ofReal_mul]
- have vw:∀ ρ∈S,0<=(1/(s6-ρ)).re:=by
-  intro ρ s8
+  rw[ᾮ, ←  m7,Complex.re_ofReal_mul]
+ have vw:∀ ρ∈S,0 ≤ (1/(E-ρ)).re:=by
+  intro ρ G
   have yd:ρ.re<1:=by
-   by_contra h; push_neg at h; exact ct h (av6 ρ s8)
-  rw[jz,Complex.inv_re]
-  apply fe _ (Complex.normSq_nonneg _)
-  rw[sub_re,abt]; linarith
- have u5:(-logDeriv riemannZeta s6).re<=1+13100*(aa M+1)/u-
-   ∑ ρ∈S,(analyticOrderNatAt riemannZeta₁ ρ:ℝ)*(1/(s6-ρ)).re:=by
-  rw[hld,neg_sub,sub_re,<- aui]
-  have h1:= ot (1/(s6-1))
-  have h2:=cm (logDeriv riemannZeta₁ s6-sc)
-  rw[abs_le,sub_re] at h2
-  linarith[h2.1]
- have af3:0<=∑ ρ∈S,(analyticOrderNatAt riemannZeta₁ ρ:ℝ)*(1/(s6-ρ)).re:=
-  cj (fun ρ s8=>b7 (av _) (vw ρ s8))
+   by_contra h; push Not at h; exact ὅ h (av6 ρ G)
+  rw[ώ,Complex.inv_re]
+  apply Ū _ (Complex.normSq_nonneg _)
+  rw[sub_re,Q]; linarith
+ have u5:(-Ô Î E).re ≤ 1+13100*(Ñ M+1)/u-
+   ∑ ρ∈S,(Ï Ð ρ:ℝ)*(1/(E-ρ)).re:=by
+  rw[hld,neg_sub,sub_re, ←  aui]
+  have Y:= ot (1/(E-1))
+  have V:=ϡ (Ô Ð E-sc)
+  rw[ö,sub_re] at V
+  linarith[V.1]
+ have af3:0 ≤ ∑ ρ∈S,(Ï Ð ρ:ℝ)*(1/(E-ρ)).re:=
+  ŧ (λ ρ G ↦ Ģ (Ĝ _) (vw ρ G))
  refine ⟨by linarith, ?_⟩
  intro ρ yw ahm
- have arf:ρ∈S:=by rw[hS,an]; exact ⟨yw,ahm⟩
- have hm1:(1:ℝ)<=analyticOrderNatAt riemannZeta₁ ρ:=by
-  exact_mod_cast aju bg (tl ρ)
-   (hS1 ρ arf)
- have a6s:=lb
-  (f:=fun ρ=>(analyticOrderNatAt riemannZeta₁ ρ:ℝ)*(1/(s6-ρ)).re)
-  (fun ρ s8=>b7 (av _) (vw ρ s8)) arf
- have h1:(1/(s6-ρ)).re<=(analyticOrderNatAt riemannZeta₁ ρ:ℝ)*(1/(s6-ρ)).re:=by
-  nlinarith[vw ρ arf]
+ have X:ρ∈S:=by rw[hS,Ğ]; exact ⟨yw,ahm⟩
+ have hm1:(1:ℝ) ≤ Ï Ð ρ:=by
+  exact_mod_cast aju Ξ (ᾷ ρ)
+   (hS1 ρ X)
+ have a6s:=𝖆
+  (f:=λ ρ ↦ (Ï Ð ρ:ℝ)*(1/(E-ρ)).re)
+  (λ ρ G ↦ Ģ (Ĝ _) (vw ρ G)) X
+ have Y:(1/(E-ρ)).re ≤ (Ï Ð ρ:ℝ)*(1/(E-ρ)).re:=by
+  nlinarith[vw ρ X]
  linarith[u5]
-lemma auj {α α' A A' vd anm:ℝ} (h:GB α A vd) (hα:α<=α') (hA:A<=A') (ht:vd<=anm)
-  (ht3:3<=anm):GB α' A' anm:=by
- intro s hs tu arh
- have hs3:3<=|s.im|:=ht3.trans hs
- have hl:1<=aa |s.im|:=by
-  have h1:af 1<=|s.im|:=by have:=f7; linarith
-  have:=a5 (bx 1) h1; rwa[kt] at this
- have h1:aa |s.im|^(-α')<=aa |s.im|^(-α):=
-  al hl (by linarith)
- calc ‖riemannZeta s‖<=aa |s.im|^A:=h s (ht.trans hs) (by linarith) arh
-  _<=aa |s.im|^A':=al hl hA
-lemma adq {α A vd:ℝ} (hGB:GB α A vd) (hA:0<=A) (hα:0<=α) {T t η θ:ℝ}
-  (hT:vd+4<=T) (af6:3<=vd) (htT:T<=|t|) (bdm:|t|<=2*T) (hη:0<η)
-  (bcd:η<=θ/5) (zj:θ<=1) (hθ:θ<=(2*aa T)^(-α)):
+lemma auj {α α' A A' vd anm:ℝ} (h:ᾶ α A vd) (hα:α ≤ α') (z:A ≤ A') (x:vd ≤ anm)
+  (f:3 ≤ anm):ᾶ α' A' anm:=by
+ intro s k C g
+ have B:3 ≤ |s.im|:=f.trans k
+ have p:1 ≤ Ñ |s.im|:=by
+  have q:Ù 1 ≤ |s.im|:=by have:=ὣ; linarith
+  have:=ĥ (ĳ 1) q; rwa[ᾀ] at this
+ have q:Ñ |s.im|^(-α') ≤ Ñ |s.im|^(-α):=
+  ĺ p (by linarith)
+ calc ‖Î s‖ ≤ Ñ |s.im|^A:=h s (x.trans k) (by linarith) g
+  _ ≤ Ñ |s.im|^A':=ĺ p z
+lemma Ῥ {α A vd:ℝ} (q:ᾶ α A vd) (H:0 ≤ A) (hα:0 ≤ α) {T t η θ:ℝ}
+  (O:vd+4 ≤ T) (K:3 ≤ vd) (F:T ≤ |t|) (J:|t| ≤ 2*T) (hη:0<η)
+  (x:η ≤ θ/5) (N:θ ≤ 1) (hθ:θ ≤ (2*Ñ T)^(-α)):
   ∀ z∈sphere (((1+η:ℝ):ℂ)+t *I) (12/5*(θ/3)),
-   ‖riemannZeta z‖<=(2*aa T)^A:=by
- intro z hz
- rw[mem_sphere,b8] at hz
- have tu:|z.re-(1+η)|<=12/5*(θ/3):=by
-  have:=cm (z-(((1+η:ℝ):ℂ)+t *I))
-  rw[hz] at this
+   ‖Î z‖ ≤ (2*Ñ T)^A:=by
+ intro z ñ
+ rw[mem_sphere,Ņ] at ñ
+ have C:|z.re-(1+η)| ≤ 12/5*(θ/3):=by
+  have:=ϡ (z-(((1+η:ℝ):ℂ)+t *I))
+  rw[ñ] at this
   have e:(z-(((1+η:ℝ):ℂ)+t *I)).re=z.re-(1+η):=by simp
   rwa[e] at this
- have um:|z.im-t|<=12/5*(θ/3):=by
-  have:=a6 (z-(((1+η:ℝ):ℂ)+t *I))
-  rw[hz] at this
+ have P:|z.im-t| ≤ 12/5*(θ/3):=by
+  have:=ň (z-(((1+η:ℝ):ℂ)+t *I))
+  rw[ñ] at this
   have e:(z-(((1+η:ℝ):ℂ)+t *I)).im=z.im-t:=by simp
   rwa[e] at this
- have am9:0<=θ:=by linarith
- rw[abs_le] at tu
- have adr:T-1<=|z.im|:=by
-  have:=de t z.im; rw[jj] at this; linarith
- have ahn:|z.im|<=2*T+1:=by
-  have:=de z.im t; linarith
- have ua:0<T:=by linarith
- have al7:0<aa |z.im|:=eo (by linarith)
- have apn:aa |z.im|<=2*aa T:=by
-  calc aa |z.im|<=aa (T^2):=a5 (by linarith) (by nlinarith)
-   _=2*aa T:=by rw[cq]; norm_num
- have hrp:θ<=aa |z.im|^(-α):=
-  hθ.trans (c1 al7 apn (by linarith))
- calc ‖riemannZeta z‖<=aa |z.im|^A:=hGB z (by linarith) (by linarith) (by linarith)
-  _<=(2*aa T)^A:=dh al7.le apn hA
-theorem ari {α A vd:ℝ} (hGB:GB α A vd) (bdn:1/2<=α) (bdo:α<1) (hA:0<=A)
-  (af6:3<=vd):ZFR:=by
- obtain ⟨xg,ajv,abe,azx⟩:=z4
+ have M:0 ≤ θ:=by linarith
+ rw[ö] at C
+ have L:T-1 ≤ |z.im|:=by
+  have:=ἕ t z.im; rw[ὂ] at this; linarith
+ have D:|z.im| ≤ 2*T+1:=by
+  have:=ἕ z.im t; linarith
+ have Q:0<T:=by linarith
+ have g:0<Ñ |z.im|:=ϑ (by linarith)
+ have k:Ñ |z.im| ≤ 2*Ñ T:=by
+  calc Ñ |z.im| ≤ Ñ (T^2):=ĥ (by linarith) (by nlinarith)
+   _=2*Ñ T:=by rw[ń]; norm_num
+ have E:θ ≤ Ñ |z.im|^(-α):=
+  hθ.trans (Ὗ g k (by linarith))
+ calc ‖Î z‖ ≤ Ñ |z.im|^A:=q z (by linarith) (by linarith) (by linarith)
+  _ ≤ (2*Ñ T)^A:=ϲ g.le k H
+lemma ari {α A vd:ℝ} (hGB:ᾶ α A vd) (bdn:1/2 ≤ α) (bdo:α<1) (hA:0 ≤ A)
+  (af6:3 ≤ vd):Ų:=by
+ obtain ⟨xg,ajv,F,azx⟩:=z4
  intro K
  obtain ⟨c,ajw⟩:∃ c:ℝ,c=2000000*(A+4):=⟨_,rfl⟩
  have t9:0<c:=by rw[ajw]; linarith
- have hc5:5<=c:=by rw[ajw]; linarith
- obtain ⟨K',al8⟩:∃ K':ℝ,K'=max K 0:=⟨_,rfl⟩
- have a3q:K<=K':=by rw[al8]; exact bq _ _
- have bdp:0<=K':=by rw[al8]; exact cd _ _
+ have hc5:5 ≤ c:=by rw[ajw]; linarith
+ obtain ⟨Z,al8⟩:∃ Z:ℝ,Z=max K 0:=⟨_,rfl⟩
+ have a3q:K ≤ Z:=by rw[al8]; exact ğ _ _
+ have bdp:0 ≤ Z:=by rw[al8]; exact ļ _ _
  obtain ⟨ε,al9⟩:∃ ε:ℝ,ε=1-α:=⟨_,rfl⟩
  have hε:0<ε:=by rw[al9]; linarith
- obtain ⟨X₀,ann⟩:∃ X₀:ℝ,X₀=max (max 1 (4*(3*|abe|+5))) (2/xg):=⟨_,rfl⟩
- have hX1:1<=X₀:=by rw[ann]; exact br (bq _ _) (bq _ _)
- have hX2:4*(3*|abe|+5)<=X₀:=by rw[ann]; exact br (cd _ _) (bq _ _)
- have hX3:2/xg<=X₀:=by rw[ann]; exact cd _ _
- have e1:∀ᶠ L:ℝ in atTop,X₀<=aa L:=rm.eventually_ge_atTop X₀
- have e2:∀ᶠ L:ℝ in atTop,c*aa L<=L^(1/2:ℝ):=by
+ obtain ⟨X₀,ann⟩:∃ X₀:ℝ,X₀=max (max 1 (4*(3*|F|+5))) (2/xg):=⟨_,rfl⟩
+ have hX1:1 ≤ X₀:=by rw[ann]; exact ī (ğ _ _) (ğ _ _)
+ have hX2:4*(3*|F|+5) ≤ X₀:=by rw[ann]; exact ī (ļ _ _) (ğ _ _)
+ have hX3:2/xg ≤ X₀:=by rw[ann]; exact ļ _ _
+ have e1:∀ᶠ L:ℝ in Ć,X₀ ≤ Ñ L:=rm.eventually_ge_atTop X₀
+ have e2:∀ᶠ L:ℝ in Ć,c*Ñ L ≤ L^(1/2:ℝ):=by
   have h:=(m4 (r:=1/2) (by norm_num)).bound (uc.mpr t9)
-  filter_upwards[h,eventually_ge_atTop (1:ℝ)] with L hL hL1
-  rw[au,au,bh (bd hL1),
-   bh (ei (by linarith) _)] at hL
-  calc c*aa L<=c*(1/c*L^(1/2:ℝ)):=ab hL t9.le
-   _=L^(1/2:ℝ):=by rw[<- gv,kh t9.ne',iq]
- have e3:∀ᶠ L:ℝ in atTop,14*c*K'*aa L^2<=L^ε:=by
-  obtain ⟨d,hd⟩:∃ d:ℝ,d=14*c*K':=⟨_,rfl⟩
-  have hd0:0<=d:=by rw[hd]; positivity
+  filter_upwards[h,Ę (1:ℝ)] with L hL W
+  rw[Ě,Ě,ġ (ĵ W),
+   ġ (Ἀ (by linarith) _)] at hL
+  calc c*Ñ L ≤ c*(1/c*L^(1/2:ℝ)):=î hL t9.le
+   _=L^(1/2:ℝ):=by rw[ ←  ϋ,ῄ t9.ne',Œ]
+ have e3:∀ᶠ L:ℝ in Ć,14*c*Z*Ñ L^2 ≤ L^ε:=by
+  obtain ⟨d,hd⟩:∃ d:ℝ,d=14*c*Z:=⟨_,rfl⟩
+  have hd0:0 ≤ d:=by rw[hd]; positivity
   have h:=(m4 (r:=ε/2) (by linarith)).bound
    (uc.mpr (show (0:ℝ)<d+1 by linarith))
-  filter_upwards[h,eventually_ge_atTop (1:ℝ)] with L hL hL1
-  rw[au,au,bh (bd hL1),
-   bh (ei (by linarith) _)] at hL
+  filter_upwards[h,Ę (1:ℝ)] with L hL W
+  rw[Ě,Ě,ġ (ĵ W),
+   ġ (Ἀ (by linarith) _)] at hL
   have vc:0<L:=by linarith
   have hpow:(L^(ε/2))^2=L^ε:=by
-   rw[<- da,<- d7 vc.le]; congr 1; push_cast; ring
-  have aax:=bd hL1
-  have h2:aa L^2<=(1/(d+1))^2*L^ε:=by
-   rw[<- hpow,<- i5]; exact aj aax hL 2
-  rw[<- hd]
-  have a3r:0<=L^ε:=ei vc.le _
-  have hdd:d*(1/(d+1))^2<=1:=by
-   rw[l8,sf,m8,dw (by positivity)]; nlinarith
-  calc d*aa L^2<=d*((1/(d+1))^2*L^ε):=ab h2 hd0
+   rw[ ←  ϊ, ←  Ε vc.le]; congr 1; push_cast; ring
+  have aax:=ĵ W
+  have h2:Ñ L^2 ≤ (1/(d+1))^2*L^ε:=by
+   rw[ ←  hpow, ←  ŝ]; exact Ĉ aax hL 2
+  rw[ ←  hd]
+  have a3r:0 ≤ L^ε:=Ἀ vc.le _
+  have hdd:d*(1/(d+1))^2 ≤ 1:=by
+   rw[ἀ,ᾞ,ᾥ,ō (by positivity)]; nlinarith
+  calc d*Ñ L^2 ≤ d*((1/(d+1))^2*L^ε):=î h2 hd0
    _=(d*(1/(d+1))^2)*L^ε:=by ring
-   _<=1*L^ε:=ag hdd a3r
-   _=L^ε:=iq _
+   _ ≤ 1*L^ε:=ą hdd a3r
+   _=L^ε:=Œ _
  obtain ⟨L₁,azy⟩:=eventually_atTop.mp (e1.and (e2.and e3))
- refine ⟨max (vd+4) (af L₁),fun ρ yw bcf hT=>?_⟩
+ refine ⟨max (vd+4) (Ù L₁),λ ρ yw bcf hT ↦ ?_⟩
  have bdq:ρ.re<1:=by
-  by_contra h; push_neg at h; exact ct h yw
- obtain ⟨T,aai⟩:∃ T,T=|ρ.im|:=⟨_,rfl⟩
- rw[<- aai] at hT ⊢
- have hT4:vd+4<=T:=(bq _ _).trans hT
- have hTe:af L₁<=T:=(cd _ _).trans hT
+  by_contra h; push Not at h; exact ὅ h yw
+ obtain ⟨T,H⟩:∃ T,T=|ρ.im|:=⟨_,rfl⟩
+ rw[ ←  H] at hT ⊢
+ have hT4:vd+4 ≤ T:=(ğ _ _).trans hT
+ have hTe:Ù L₁ ≤ T:=(ļ _ _).trans hT
  have ua:0<T:=by linarith
- obtain ⟨L,ads⟩:∃ L,L=aa T:=⟨_,rfl⟩
- rw[<- ads]
- have awb:L₁<=L:=by
-  rw[ads]; have:=a5 (bx _) hTe; rwa[kt] at this
+ obtain ⟨L,O⟩:∃ L,L=Ñ T:=⟨_,rfl⟩
+ rw[ ←  O]
+ have awb:L₁ ≤ L:=by
+  rw[O]; have:=ĥ (ĳ _) hTe; rwa[ᾀ] at this
  obtain ⟨hX,hc2,hc3⟩:=azy L awb
- obtain ⟨tz,afc⟩:∃ tz,tz=aa L:=⟨_,rfl⟩
- rw[<- afc] at hX hc2 hc3 ⊢
- have ano:1<=tz:=hX1.trans hX
- have ug:0<L:=by rw[ads]; exact eo (by linarith)
- have hLe:af 1<=L:=by
-  rw[<- fl ug,<- afc]; exact b4.mpr ano
- have hL2:2<=L:=by have:=i9; linarith
- have h2L:1<=2*L:=by linarith
- have af8:0<2*L:=by linarith
- obtain ⟨θ,abv⟩:∃ θ:ℝ,θ=(2*L)^(-α):=⟨_,rfl⟩
- have adt:0<θ:=by rw[abv]; exact dc af8 _
- have zj:θ<=1:=by rw[abv]; exact er h2L (by linarith)
- have awd:1/(2*L)<=θ:=by
-  rw[abv,jz,<- o2]
-  exact al h2L (by linarith)
+ obtain ⟨D,afc⟩:∃ D,D=Ñ L:=⟨_,rfl⟩
+ rw[ ←  afc] at hX hc2 hc3 ⊢
+ have ano:1 ≤ D:=hX1.trans hX
+ have Q:0<L:=by rw[O]; exact ϑ (by linarith)
+ have hLe:Ù 1 ≤ L:=by
+  rw[ ←  ϛ Q, ←  afc]; exact Ŏ.mpr ano
+ have hL2:2 ≤ L:=by have:=ᾢ; linarith
+ have h2L:1 ≤ 2*L:=by linarith
+ have S:0<2*L:=by linarith
+ obtain ⟨θ,M⟩:∃ θ:ℝ,θ=(2*L)^(-α):=⟨_,rfl⟩
+ have P:0<θ:=by rw[M]; exact Ἆ S _
+ have zj:θ ≤ 1:=by rw[M]; exact Ῡ h2L (by linarith)
+ have awd:1/(2*L) ≤ θ:=by
+  rw[M,ώ, ←  o2]
+  exact ĺ h2L (by linarith)
  have ajx:θ=(2:ℝ)^(-α)*L^(-α):=by
-  rw[abv,e6 (by norm_num) ug.le]
- have h2a:(2:ℝ)^(-α)<=1:=er (by norm_num) (by linarith)
- have h2b:(1/2:ℝ)<=(2:ℝ)^(-α):=by
+  rw[M,Ϝ (by norm_num) Q.le]
+ have h2a:(2:ℝ)^(-α) ≤ 1:=Ῡ (by norm_num) (by linarith)
+ have h2b:(1/2:ℝ) ≤ (2:ℝ)^(-α):=by
   rw[show (1/2:ℝ)=(2:ℝ)^(-1:ℝ) by rw[o2]; norm_num]
-  exact al (by norm_num) (by linarith)
- have hLa:L^(-α)<=L^(-(1/2:ℝ)):=
-  al (by linarith) (by linarith)
- have awe:0<L^(-α):=dc ug _
- have auk:c*tz*θ<=1:=by
-  have h1:θ<=L^(-(1/2:ℝ)):=by
+  exact ĺ (by norm_num) (by linarith)
+ have hLa:L^(-α) ≤ L^(-(1/2:ℝ)):=
+  ĺ (by linarith) (by linarith)
+ have awe:0<L^(-α):=Ἆ Q _
+ have auk:c*D*θ ≤ 1:=by
+  have Y:θ ≤ L^(-(1/2:ℝ)):=by
    rw[ajx]
-   calc (2:ℝ)^(-α)*L^(-α)<=1*L^(-α):=ag h2a awe.le
-    _=L^(-α):=iq _
-    _<=L^(-(1/2:ℝ)):=hLa
+   calc (2:ℝ)^(-α)*L^(-α) ≤ 1*L^(-α):=ą h2a awe.le
+    _=L^(-α):=Œ _
+    _ ≤ L^(-(1/2:ℝ)):=hLa
   have h2:L^(1/2:ℝ)*L^(-(1/2:ℝ))=1:=by
-   rw[<- c6 ug]; norm_num
-  calc c*tz*θ<=L^(1/2:ℝ)*L^(-(1/2:ℝ)):=
-        a8 hc2 h1 adt.le (ei ug.le _)
+   rw[ ←  œ Q]; norm_num
+  calc c*D*θ ≤ L^(1/2:ℝ)*L^(-(1/2:ℝ)):=
+        Ď hc2 Y P.le (Ἀ Q.le _)
    _=1:=h2
- have aja:0<c*tz:=ji t9 (by linarith)
- obtain ⟨η,aab⟩:∃ η:ℝ,η=θ/(c*tz):=⟨_,rfl⟩
- have ye:0<η:=by rw[aab]; exact mo adt aja
- have awf:θ^2<=η:=by
-  rw[aab,bl aja]
-  linarith[ab auk adt.le]
- have apr:η<=θ/5:=by
-  rw[aab]
-  exact bb adt.le (by norm_num)
-   (by linarith[a8 hc5 ano (by norm_num) t9.le])
- have aps:η<=1/tz:=by
-  rw[aab,ax aja (by linarith)]
-  linarith[ag zj (by linarith:(0:ℝ)<=tz),
-   ag (by linarith:(1:ℝ)<=c) (by linarith:(0:ℝ)<=tz)]
- have ank:η<=1:=aps.trans (by rw[dw (by linarith)]; exact ano)
+ have V:0<c*D:=Ŭ t9 (by linarith)
+ obtain ⟨η,J⟩:∃ η:ℝ,η=θ/(c*D):=⟨_,rfl⟩
+ have U:0<η:=by rw[J]; exact Ἅ P V
+ have awf:θ^2 ≤ η:=by
+  rw[J,Ĥ V]
+  linarith[î auk P.le]
+ have apr:η ≤ θ/5:=by
+  rw[J]
+  exact Ş P.le (by norm_num)
+   (by linarith[Ď hc5 ano (by norm_num) t9.le])
+ have aps:η ≤ 1/D:=by
+  rw[J,ħ V (by linarith)]
+  linarith[ą zj (by linarith:(0:ℝ) ≤ D),
+   ą (by linarith:(1:ℝ) ≤ c) (by linarith:(0:ℝ) ≤ D)]
+ have ank:η ≤ 1:=aps.trans (by rw[ō (by linarith)]; exact ano)
  have arj:η<xg:=by
-  have h1:2<=tz*xg:=by have:=hX3.trans hX; rwa[ay ajv] at this
-  have h2:1/tz<=xg/2:=by rw[ax (by linarith) (by norm_num)]; linarith
+  have Y:2 ≤ D*xg:=by have:=hX3.trans hX; rwa[ĕ ajv] at this
+  have h2:1/D ≤ xg/2:=by rw[ħ (by linarith) (by norm_num)]; linarith
   linarith
- have bdr:η*(3*|abe|+5)<=1/4:=by
-  have h4:4*(3*|abe|+5)<=tz:=hX2.trans hX
-  calc η*(3*|abe|+5)<=(1/tz)*(3*|abe|+5):=
-        ag aps (by positivity)
-   _<=1/4:=by rw[ki,iq,ay (by linarith)]; linarith
+ have bdr:η*(3*|F|+5) ≤ 1/4:=by
+  have h4:4*(3*|F|+5) ≤ D:=hX2.trans hX
+  calc η*(3*|F|+5) ≤ (1/D)*(3*|F|+5):=
+        ą aps (by positivity)
+   _ ≤ 1/4:=by rw[ῇ,Œ,ĕ (by linarith)]; linarith
  obtain ⟨B,ajy⟩:∃ B:ℝ,B=(2*L)^A:=⟨_,rfl⟩
- have hB1:1<=B:=by rw[ajy]; exact e5 h2L hA
- have asy:θ<=(2*aa T)^(-α):=by rw[<- ads,abv]
- have asz:=adq hGB hA (by linarith) (T:=T) (t:=ρ.im) (η:=η) (θ:=θ) hT4 af6
-  (by rw[aai]) (by rw[aai]; linarith[eg ρ.im]) ye apr zj asy
- have as0:=adq hGB hA (by linarith) (T:=T) (t:=2*ρ.im) (η:=η) (θ:=θ) hT4 af6
-  (by rw[n4,abs_two,<- aai]; linarith) (by rw[n4,abs_two,<- aai])
-  ye apr zj asy
- rw[<- ads,<- ajy] at asz as0
- have yf:0<θ/3:=mo adt (by norm_num)
- have x8:θ/3<=1/3:=by linarith
- have hT7:4<=|ρ.im|:=by rw[<- aai]; linarith
- have h2T:4<=|2*ρ.im|:=by rw[n4,abs_two,<- aai]; linarith
- obtain ⟨hA1,awg⟩:=aex hT7 ye ank yf x8 hB1 asz
- obtain ⟨hA2,-⟩:=aex h2T ye ank yf x8 hB1 as0
- obtain ⟨E,hE⟩:∃ E:ℝ,E=13100*(aa (4*B/η)+1)/(θ/3):=⟨_,rfl⟩
- rw[<- hE] at hA1 awg hA2
- have anp:4*B/η<=4*B*(2*L)^2:=by
-  rw[ay ye]
-  have h1:(1/(2*L))^2<=θ^2:=aj (by positivity) awd 2
+ have hB1:1 ≤ B:=by rw[ajy]; exact Ἠ h2L hA
+ have asy:θ ≤ (2*Ñ T)^(-α):=by rw[ ←  O,M]
+ have asz:=Ῥ hGB hA (by linarith) (T:=T) (t:=ρ.im) (η:=η) (θ:=θ) hT4 af6
+  (by rw[H]) (by rw[H]; linarith[Ŕ ρ.im]) U apr zj asy
+ have as0:=Ῥ hGB hA (by linarith) (T:=T) (t:=2*ρ.im) (η:=η) (θ:=θ) hT4 af6
+  (by rw[Ἦ,ἆ, ←  H]; linarith) (by rw[Ἦ,ἆ, ←  H])
+  U apr zj asy
+ rw[ ←  O, ←  ajy] at asz as0
+ have yf:0<θ/3:=Ἅ P (by norm_num)
+ have x8:θ/3 ≤ 1/3:=by linarith
+ have hT7:4 ≤ |ρ.im|:=by rw[ ←  H]; linarith
+ have h2T:4 ≤ |2*ρ.im|:=by rw[Ἦ,ἆ, ←  H]; linarith
+ obtain ⟨hA1,awg⟩:=𝓯 hT7 U ank yf x8 hB1 asz
+ obtain ⟨hA2,-⟩:=𝓯 h2T U ank yf x8 hB1 as0
+ obtain ⟨E,hE⟩:∃ E:ℝ,E=13100*(Ñ (4*B/η)+1)/(θ/3):=⟨_,rfl⟩
+ rw[ ←  hE] at hA1 awg hA2
+ have anp:4*B/η ≤ 4*B*(2*L)^2:=by
+  rw[ĕ U]
+  have Y:(1/(2*L))^2 ≤ θ^2:=Ĉ (by positivity) awd 2
   have h2:(2*L)^2*(1/(2*L))^2=1:=by
-   rw[<- i5,kh af8.ne',sf]
-  have h3:1<=(2*L)^2*η:=by
+   rw[ ←  ŝ,ῄ S.ne',ᾞ]
+  have h3:1 ≤ (2*L)^2*η:=by
    calc (1:ℝ)=(2*L)^2*(1/(2*L))^2:=h2.symm
-    _<=(2*L)^2*θ^2:=ab h1 (by positivity)
-    _<=(2*L)^2*η:=ab awf (by positivity)
-  linarith[ab h3 (show (0:ℝ)<=4*B by linarith)]
- have anq:aa (4*B/η)+1<=(2*A+8)*tz:=by
-  have h1:aa (4*B/η)<=aa (4*B*(2*L)^2):=
-   a5 (mo (by linarith) ye) anp
-  have h2:aa (4*B*(2*L)^2)=
-    aa 4+A*aa (2*L)+2*aa (2*L):=by
-   rw[ca (ne_of_gt (by linarith:(0:ℝ)<4*B)) (l7 2 af8.ne'),
-    ca (by norm_num) (ne_of_gt (by linarith:(0:ℝ)<B)),ajy,
-    oj af8,cq]
+    _ ≤ (2*L)^2*θ^2:=î Y (by positivity)
+    _ ≤ (2*L)^2*η:=î awf (by positivity)
+  linarith[î h3 (show (0:ℝ) ≤ 4*B by linarith)]
+ have anq:Ñ (4*B/η)+1 ≤ (2*A+8)*D:=by
+  have Y:Ñ (4*B/η) ≤ Ñ (4*B*(2*L)^2):=
+   ĥ (Ἅ (by linarith) U) anp
+  have h2:Ñ (4*B*(2*L)^2)=
+    Ñ 4+A*Ñ (2*L)+2*Ñ (2*L):=by
+   rw[Ļ (Υ (by linarith:(0:ℝ)<4*B)) (ᾄ 2 S.ne'),
+    Ļ (by norm_num) (Υ (by linarith:(0:ℝ)<B)),ajy,
+    oj S,ń]
    push_cast; ring
-  have h3:aa (2*L)=aa 2+tz:=by
-   rw[ca (by norm_num) ug.ne',afc]
-  have h4:aa 4<=3:=by
-   have:=bz (show (0:ℝ)<4 by norm_num); linarith
-  have h5:aa 2<1:=by have:=Real.log_two_lt_d9; linarith
-  have h6:0<=aa 2:=bd (by norm_num)
-  rw[h2,h3] at h1
-  linarith[ab h5.le hA,b7 (by linarith:(0:ℝ)<=A+6)
-   (by linarith:(0:ℝ)<=tz-1)]
- have bds:E*η<=1/20:=by
-  have e:E*η=39300*(aa (4*B/η)+1)/(c*tz):=by
-   rw[hE,aab]; field_simp; ring
-  rw[e,ay aja,ajw]
-  linarith[b7 (by linarith:(0:ℝ)<=A+4) (by linarith:(0:ℝ)<=tz)]
+  have h3:Ñ (2*L)=Ñ 2+D:=by
+   rw[Ļ (by norm_num) Q.ne',afc]
+  have h4:Ñ 4 ≤ 3:=by
+   have:=Ϲ (show (0:ℝ)<4 by norm_num); linarith
+  have h5:Ñ 2<1:=by have:=Μ; linarith
+  have h6:0 ≤ Ñ 2:=ĵ (by norm_num)
+  rw[h2,h3] at Y
+  linarith[î h5.le hA,Ģ (by linarith:(0:ℝ) ≤ A+6)
+   (by linarith:(0:ℝ) ≤ D-1)]
+ have bds:E*η ≤ 1/20:=by
+  have e:E*η=39300*(Ñ (4*B/η)+1)/(c*D):=by
+   rw[hE,J]; field_simp; ring
+  rw[e,ĕ V,ajw]
+  linarith[Ģ (by linarith:(0:ℝ) ≤ A+4) (by linarith:(0:ℝ) ≤ D)]
  have bdt:=ahk (σ:=1+η) (γ:=ρ.im) (by linarith)
- have hX0:=azx η ye arj
+ have hX0:=azx η U arj
  have amb:(((1+η:ℝ):ℂ)+(ρ.im:ℂ)*I)-ρ=((1+η-ρ.re:ℝ):ℂ):=by
-  apply kn <;> simp
+  apply Ὥ <;> simp
  have anr:0<1+η-ρ.re:=by linarith
- have af9:η/7<=1-ρ.re:=by
-  by_cases hin:ρ∈closedBall (((1+η:ℝ):ℂ)+(ρ.im:ℂ)*I) (11/5*(θ/3))
+ have af9:η/7 ≤ 1-ρ.re:=by
+  by_cases hin:ρ∈Ò (((1+η:ℝ):ℂ)+(ρ.im:ℂ)*I) (11/5*(θ/3))
   ·have hb:=awg ρ yw hin
    rw[amb] at hb
    have tu:(1/((1+η-ρ.re:ℝ):ℂ)).re=1/(1+η-ρ.re):=by
-    rw[<- Complex.ofReal_one,<- Complex.ofReal_div,o8]
+    rw[ ←  Complex.ofReal_one, ←  Complex.ofReal_div,o8]
    rw[tu] at hb
-   have bcg:=k6 abe
-   have key:4*(1/(1+η-ρ.re))<=3*(1/η)+3*|abe|+5+5*E:=by
+   have bcg:=ὡ F
+   have key:4*(1/(1+η-ρ.re)) ≤ 3*(1/η)+3*|F|+5+5*E:=by
     linarith
    have hy:(1/(1+η-ρ.re))*(1+η-ρ.re)=1:= one_div_mul_cancel anr.ne'
-   have a75:η*(1/η)=1:=kh ye.ne'
-   have k2:=ab key ye.le
-   have k3:4*η*(1/(1+η-ρ.re))<=7/2:=by linarith
-   have k4:=ag k3 anr.le
-   have hy':η*((1/(1+η-ρ.re))*(1+η-ρ.re))=η:=by rw[hy,di]
+   have a75:η*(1/η)=1:=ῄ U.ne'
+   have k2:=î key U.le
+   have k3:4*η*(1/(1+η-ρ.re)) ≤ 7/2:=by linarith
+   have k4:=ą k3 anr.le
+   have hy':η*((1/(1+η-ρ.re))*(1+η-ρ.re))=η:=by rw[hy,ĝ]
    linarith
-  ·rw[mem_closedBall,b8,not_le] at hin
+  ·rw[á,Ņ,not_le] at hin
    have:‖ρ-(((1+η:ℝ):ℂ)+(ρ.im:ℂ)*I)‖=1+η-ρ.re:=by
-    rw[<- norm_neg,neg_sub,amb,ba,au,a7 anr]
+    rw[ ←  Τ,neg_sub,amb,Ĺ,Ě,Ċ anr]
    rw[this] at hin
    linarith
- have bdu:L^ε/2<=θ*L:=by
+ have bdu:L^ε/2 ≤ θ*L:=by
   rw[ajx]
-  have h1:L^(-α)*L=L^ε:=by
-   rw[al9,show (1-α)=-α+1 by ring,c6 ug,fi]
+  have Y:L^(-α)*L=L^ε:=by
+   rw[al9,show (1-α)=-α+1 by ring,œ Q,Ϸ]
   calc L^ε/2=(1/2)*L^ε:=by ring
-   _<=(2:ℝ)^(-α)*L^ε:=ag h2b (ei ug.le _)
-   _=(2:ℝ)^(-α)*L^(-α)*L:=by rw[gv,h1]
- have uq:K'*tz/L<=η/7:=by
-  rw[ay ug,aab]
-  have:θ/(c*tz)/7*L=θ*L/(7*c*tz):=by ring
-  rw[this,bl (ji (ji (by norm_num) t9) (by linarith))]
+   _ ≤ (2:ℝ)^(-α)*L^ε:=ą h2b (Ἀ Q.le _)
+   _=(2:ℝ)^(-α)*L^(-α)*L:=by rw[ϋ,Y]
+ have uq:Z*D/L ≤ η/7:=by
+  rw[ĕ Q,J]
+  have:θ/(c*D)/7*L=θ*L/(7*c*D):=by ring
+  rw[this,Ĥ (Ŭ (Ŭ (by norm_num) t9) (by linarith))]
   linarith
- have hKK:K*tz/L<=K'*tz/L:=
-  a4 (ag a3q (by linarith)) ug.le
+ have hKK:K*D/L ≤ Z*D/L:=
+  ř (ą a3q (by linarith)) Q.le
  linarith
-theorem apt:(∃ α<1,∃ A vd,GB α A vd)->ZFR:=by
+lemma apt:(∃ α<1,∃ A vd,ᾶ α A vd) → Ų:=by
  rintro ⟨α,hα,A,vd,h⟩
- exact ari (auj h (bq α (1/2)) (bq A 0) (bq vd 3)
-  (cd _ _)) (cd _ _) (max_lt hα (by norm_num)) (cd _ _)
-  (cd _ _)
-end bt.abg
+ exact ari (auj h (ğ α (1/2)) (ğ A 0) (ğ vd 3)
+  (ļ _ _)) (ļ _ _) (max_lt hα (by norm_num)) (ļ _ _)
+  (ļ _ _)
+end Ç
 end
 section
-namespace bt.abw
+namespace È
 open Complex Real Filter Finset
-def abx (T:ℝ):Set ℂ:={ρ | riemannZeta ρ=0∧0<ρ.re∧|ρ.im|<=T}
-lemma ts {ρ:ℂ} (h:riemannZeta ρ=0):ρ.re<1:=by
- by_contra h'
- exact ct (not_lt.mp h') h
-lemma aby (T:ℝ):(abx T).Finite:=by
- apply ((isCompact_closedBall (0:ℂ) (T+1)).inter_riemannZetaZeros_finite).subset
- rintro ρ ⟨h0,tu,um⟩
- refine ⟨?_,h0⟩
- rw[dj,l9]
- have h1:=ts h0
- have:=b6 ρ
- rw[a7 tu] at this
- linarith
-lemma afd (afb:ℝ):∃ xg:ℝ,0<xg∧∀ ρ:ℂ,riemannZeta ρ=0->0<ρ.re->
-  |ρ.im|<=afb->ρ.re<=1-xg:=by
+def Ὄ (T:ℝ):Set ℂ:={ρ | Î ρ=0∧0<ρ.re∧|ρ.im| ≤ T}
+lemma ἄ {ρ:ℂ} (h:Î ρ=0):ρ.re<1:=by by_contra h'; exact ὅ (not_lt.mp h') h
+lemma 𝔠 (T:ℝ):(Ὄ T).Finite:=
+ ((Ü (0:ℂ) (T+1)).inter_riemannZetaZeros_finite).subset λ ρ ⟨c,d,g⟩ ↦
+  ⟨by rw[Ἑ,Ί]; have:=Ἣ ρ; rw[Ċ d] at this; linarith[ἄ c],c⟩
+lemma acd {a b:ℝ} (q:0<a) (j:a ≤ b) {ρ:ℂ} (z:ρ≠0) (B:ρ.re ≤ 1):
+  ‖((b:ℂ)^ρ-(a:ℂ)^ρ)/ρ‖ ≤ (b-a)*a^(ρ.re-1):=by
+ have:=(convex_Icc a b).norm_image_sub_le_of_norm_hasDerivWithin_le
+  (λ u k ↦ by simpa using (hasDerivAt_ofReal_cpow_const' (ἰ q k.1).ne' (r:=ρ-1) (by intro h; apply z; linear_combination h)).hasDerivWithinAt)
+  (λ u k ↦ by rw[ῠ (ἰ q k.1)]; simpa using Ὗ q k.1 (by linarith))
+  (Set.left_mem_Icc.mpr j) (Set.right_mem_Icc.mpr j)
+ rw[← sub_div,Ě,ġ (by linarith)] at this; linarith
+lemma alo (F:Finset ℂ) (m:ℂ → ℝ) (H:∀ ρ,0 ≤ m ρ) {x η:ℝ} (O:1 ≤ x) {J:ℕ} (K:0<J) (B:Ñ x ≤ J)
+  (M:∀ ρ∈F,0 ≤ ρ.re∧ρ.re ≤ 1-η∧ρ.re<1):
+  ∑ ρ∈F,m ρ*x^(ρ.re-1) ≤ Ù 1*∑ j∈(Ó J).filter (λ j:ℕ ↦ (j:ℝ)/J ≤ 1-η),
+   x^((j:ℝ)/J-1)*∑ ρ∈F.filter (λ ρ ↦ (j:ℝ)/J ≤ ρ.re),m ρ:=by
  classical
- set F:=(aby afb).toFinset
- by_cases te:F.Nonempty
- ·obtain ⟨as2,awi,avl⟩:=F.exists_min_image (fun ρ=>1-ρ.re) te
-  have aul:as2∈abx afb:=(an _).mp awi
-  refine ⟨1-as2.re,by linarith[ts aul.1],fun ρ h0 tu um=>?_⟩
-  have:=avl ρ ((an _).mpr ⟨h0,tu,um⟩)
-  linarith
- ·refine ⟨1,one_pos,fun ρ h0 tu um=>?_⟩
-  exact absurd ⟨ρ,(an _).mpr ⟨h0,tu,um⟩⟩ te
-lemma acd {a b:ℝ} (ha:0<a) (hab:a<=b) {ρ:ℂ} (s8:ρ≠0)
-  (tu:ρ.re<=1):
-  ‖((b:ℂ)^ρ-(a:ℂ)^ρ)/ρ‖<=(b-a)*a^(ρ.re-1):=by
- have adu:∀ u∈i7 a b,HasDerivWithinAt (fun y:ℝ=>(y:ℂ)^ρ/ρ)
-   ((u:ℂ)^(ρ-1)) (i7 a b) u:=by
-  intro u hu
-  have yf:u≠0:=(fj ha hu.1).ne'
-  have:=hasDerivAt_ofReal_cpow_const' yf (r:=ρ-1) (by
-   intro h; apply s8; linear_combination h)
-  simp only[sub_add_cancel] at this
-  exact this.hasDerivWithinAt
- have hbound:∀ u∈i7 a b,‖(u:ℂ)^(ρ-1)‖<=a^(ρ.re-1):=by
-  intro u hu
-  have yf:0<u:=fj ha hu.1
-  rw[e9 yf]
-  simp only[sub_re,one_re]
-  exact c1 ha hu.1 (by linarith)
- have:=(convex_Icc a b).norm_image_sub_le_of_norm_hasDerivWithin_le adu hbound
-  (Set.left_mem_Icc.mpr hab) (Set.right_mem_Icc.mpr hab)
- rw[<- sub_div] at this
- rw[au,bh (by linarith)] at this
- linarith
-lemma alo (F:Finset ℂ) (m:ℂ->ℝ) (hm:∀ ρ,0<=m ρ) {x η:ℝ} (hx:1<=x)
-  {J:ℕ} (hJ:0<J) (hJx:aa x<=J)
-  (hF:∀ ρ∈F,0<=ρ.re∧ρ.re<=1-η∧ρ.re<1):
-  ∑ ρ∈F,m ρ*x^(ρ.re-1)<=
-   af 1*∑ j∈(range J).filter (fun j:ℕ=>(j:ℝ)/J<=1-η),
-    x^((j:ℝ)/J-1)*∑ ρ∈F.filter (fun ρ=>(j:ℝ)/J<=ρ.re),m ρ:=by
- classical
- have aga:(0:ℝ)<J:=by exact_mod_cast hJ
- have tp:0<x:=by linarith
- set JF:=(range J).filter (fun j:ℕ=>(j:ℝ)/J<=1-η) with hJF
- set g:ℕ->ℂ->ℝ:=fun j ρ=>
-  if (j:ℝ)/J<=ρ.re then af 1*(x^((j:ℝ)/J-1)*m ρ) else 0 with hg
- have hg0:∀ j ρ,0<=g j ρ:=by
-  intro j ρ; simp only[hg]; split_ifs
-  ·exact b7 (bx 1).le (b7 (by positivity) (hm ρ))
-  ·exact le_refl 0
- have a3s:∀ ρ∈F,m ρ*x^(ρ.re-1)<=∑ j∈JF,g j ρ:=by
-  intro ρ s8
-  obtain ⟨h0,hη,h1⟩:=hF ρ s8
-  set xq:=⌊ρ.re *J⌋₊ with bch
-  have a6t:(xq:ℝ)<=ρ.re *J:=ju (by positivity)
-  have a6u:ρ.re *J<xq+1:=g8 _
-  have awk:xq<J:=by
-   have:(xq:ℝ)<J:=by nlinarith
-   exact_mod_cast this
-  have hσ:(xq:ℝ)/J<=ρ.re:=by rw[ay aga]; linarith
-  have hσ':ρ.re-(xq:ℝ)/J<=1/J:=by
-   rw[sub_le_iff_le_add,<- add_div,bl aga]; linarith
-  have vw:m ρ*x^(ρ.re-1)<=af 1*(x^((xq:ℝ)/J-1)*m ρ):=by
-   have u8:x^(ρ.re-1)=x^(ρ.re-(xq:ℝ)/J)*x^((xq:ℝ)/J-1):=by
-    rw[<- c6 tp]; ring_nf
-   have wz:x^(ρ.re-(xq:ℝ)/J)<=af 1:=by
-    calc x^(ρ.re-(xq:ℝ)/J)<=x^(1/(J:ℝ)):=
-          al hx hσ'
-     _ = af (aa x/J):=by
-         rw[c9 tp]; ring_nf
-     _ ≤ af 1:=by
-         apply b4.mpr
-         rw[dw aga]; exact hJx
-   rw[u8]
-   have h2:0<=x^((xq:ℝ)/J-1)*m ρ:=b7 (by positivity) (hm ρ)
-   have:=ag wz h2
-   linarith
-  have u3:xq∈JF:=by
-   rw[hJF,ah]; exact ⟨bw.mpr awk,br hσ hη⟩
-  have:=lb (fun j _=>hg0 j ρ) u3
-  have hgj:g xq ρ=af 1*(x^((xq:ℝ)/J-1)*m ρ):=by
-   simp only[hg,if_pos hσ]
-  linarith
- calc ∑ ρ∈F,m ρ*x^(ρ.re-1)<=∑ ρ∈F,∑ j∈JF,g j ρ:=ao a3s
-  _=∑ j∈JF,∑ ρ∈F,g j ρ:=d0
-  _=_:=by
-   rw[bc]
-   apply ai rfl
-   intro j _
-   rw[jf,bc,bc]
-   apply ai rfl
-   intro ρ _
-   simp only[hg]
-   split_ifs <;> ring
-lemma aaj {x:ℕ} {y:ℝ} (h:j9 x<j9 y):
-  ∃ p:ℕ,p.Prime∧x<p∧(p:ℝ)<=y:=by
- classical
- by_contra hno
- push_neg at hno
- apply (lt_irrefl _ (fj h _))
- unfold j9
- rw[Nat.floor_natCast]
- apply aq
- ·intro p hp
-  simp only[ah,kq] at hp ⊢
-  refine ⟨⟨hp.1.1, ?_⟩,hp.2⟩
-  by_contra v7
-  push_neg at v7
-  have hpy:(p:ℝ)<=y:=by
-   have h0:(0:ℝ)<=y:=by
-    by_contra hy; push_neg at hy
-    have:⌊y⌋₊=0:=Nat.floor_eq_zero.mpr (by linarith)
-    omega
-   exact (Nat.le_floor_iff h0).mp hp.1.2
-  exact absurd hpy (not_le.mpr (hno p hp.2 v7))
- ·intro p hp _
-  simp only[ah] at hp
-  exact bd (by exact_mod_cast hp.2.one_lt.le)
-export bt.abg (ZFR)
-def ZD:Prop:=∃ A:ℝ,A<3∧∃ B C:ℝ,∀ σ T:ℝ,2<=T->
-    (∑ᶠ ρ∈{ρ:ℂ | riemannZeta ρ=0∧σ<=ρ.re∧0<ρ.re∧|ρ.im|<=T},
-     (analyticOrderNatAt riemannZeta ρ:ℝ))<=C*T^(A*(1-σ))*aa T^B
-def EF:Prop:=∃ C:ℝ,∀ x T:ℝ,2<=x->2<=T->T<=x->
-    ‖((Chebyshev.psi x:ℝ):ℂ)-(x:ℂ)+
-     ∑ᶠ ρ∈{ρ:ℂ | riemannZeta ρ=0∧0<ρ.re∧|ρ.im|<=T},
-      (analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ‖<=C*x*aa x^2/T
-lemma aho (hZ:ZFR) {K:ℝ} (hK:0<=K):∃ ahp:ℝ,∀ T:ℝ,ahp<=T->
-  ∀ ρ∈abx T,ρ.re<=1-K*aa (aa T)/aa T:=by
- obtain ⟨afb,azz⟩:=hZ K
- set ans:=max afb (af (af 1))
- obtain ⟨xg,ajv,aah⟩:=afd ans
- have h0:Tendsto (fun u=>aa u/u) atTop (nhds 0):=by
-  simpa using Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
- have h1:Tendsto (fun T=>K*(aa (aa T)/aa T)) atTop (nhds 0):=by
-  simpa using (h0.comp rm).const_mul K
- obtain ⟨ahp,ant⟩:=((h1.eventually (gt_mem_nhds ajv)).and
-  (eventually_ge_atTop ans)).exists_forall_of_atTop
- refine ⟨ahp,fun T hT ρ s8=>?_⟩
- obtain ⟨v7,hTT⟩:=ant T hT
- obtain ⟨awl,tu,um⟩:=s8
- rw[jm]
- by_cases wz:|ρ.im|<=ans
- ·have:=aah ρ awl tu wz
-  have bdv:K*(aa (aa T)/aa T)<xg:=v7
-  linarith
- ·push_neg at wz
-  have abh:=azz ρ awl tu (br (bq _ _) wz.le)
-  rw[jm] at abh
-  have he:af (af 1)<=|ρ.im|:=br (cd _ _) wz.le
-  have aej:af 1<=aa |ρ.im|:=by
-   rw[d5 (fj (bx _) he)]; exact he
-  have aay:aa |ρ.im|<=aa T:=
-   a5 (fj (bx _) he) um
-  have az0:=Real.log_div_self_antitoneOn (Set.mem_Ici.mpr aej)
-   (Set.mem_Ici.mpr (br aej aay)) aay
-  have:=ab az0 hK
-  simp only at this
-  linarith
-lemma abz {a b:ℝ} (hab:a<b) (c:ℝ):
-  ∀ᶠ x:ℝ in atTop,c*(x^a*aa x^2)<=x^b:=by
- have hr:0<(b-a)/2:=by linarith
- have ho:=(m4 hr).pow (n:=2) two_pos
- have hε:0<1/(|c|+1):=by positivity
- filter_upwards[ho.bound hε,eventually_gt_atTop 0] with x hx tp
- have hxa:0<x^a:=dc tp a
- have hpow:(x^((b-a)/2))^2=x^(b-a):=by
-  rw[<- da,<- d7 tp.le]; ring_nf
- rw[la,la,au,au,sq_abs,sq_abs,hpow] at hx
- have u8:x^b=x^a*x^(b-a):=by rw[<- c6 tp]; ring_nf
- have hl:0<=aa x^2:=c4 _
- have hc:c<=|c|:=k6 c
- have hxb:0<x^(b-a):=dc tp _
- have key:|c| *aa x^2<=x^(b-a):=by
-  have h1:|c| *aa x^2<=|c| *(1/(|c|+1)*x^(b-a)):=
-   ab hx (eg c)
-  have h2:|c| *(1/(|c|+1)*x^(b-a))<=x^(b-a):=by
-   rw[<- gv,m8]
-   have:|c|/(|c|+1)<=1:=by
-    rw[dw (by positivity)]; linarith
-   nlinarith
-  linarith
- rw[u8]
- nlinarith[ag hc (b7 hxa.le hl)]
-lemma anu {x T A θ₁ δ K B σ:ℝ} (hx:1<x) (hT:T=x^(1-θ₁)) (amc:0<=θ₁)
-  (adv:θ₁<1) (uf:δ=1-A*(1-θ₁)) (ab0:0<δ) (hK:δ*K=B+3) (ya:0<=K)
-  (as4:1<=aa T) (hσ:K*aa (aa T)/aa T<=1-σ):
-  x^(σ-1)*T^(A*(1-σ))*aa T^B<=1/aa T^3:=by
- have tp:0<x:=by linarith
- have hlx:0<aa x:=eo hx
- have ua:0<T:=by rw[hT]; exact dc tp _
- have hLT:aa T=(1-θ₁)*aa x:=by rw[hT,oj tp]
- have anv:0<aa T:=by linarith
- set L:=aa (aa T) with hL
- have vc:0<=L:=bd as4
- have az1:af L=aa T:=fl anv
- rw[c9 tp,c9 ua,c9 anv,<- hL,
-  <- bs,<- bs]
- have a3t:1/aa T^3=af (-(3*L)):=by
-  rw[kv,<- az1,<- db]; push_cast; rw[jz]
- rw[a3t,b4]
- have h1:K*L<=(1-σ)*aa T:=by
-  rw[ay anv] at hσ; linarith
- have h2:0<=1-σ:=by
-  have:0<=K*L/aa T:=fe (b7 ya vc) anv.le
-  linarith
- have h3:aa T<=aa x:=by rw[hLT]; nlinarith
- have h4:(1-σ)*aa T<=(1-σ)*aa x:=ab h3 h2
- have h5:δ*(K*L)<=δ*((1-σ)*aa x):=
-  ab (br h1 h4) ab0.le
- have h6:δ*(K*L)=(B+3)*L:=by rw[<- gv,hK]
- rw[hLT,uf] at *
- nlinarith
+ have k:(0:ℝ)<J:=by exact_mod_cast K
+ set A:=(Ó J).filter (λ j:ℕ ↦ (j:ℝ)/J ≤ 1-η)
+ set g:ℕ → ℂ → ℝ:=λ j ρ ↦ if (j:ℝ)/J ≤ ρ.re then Ù 1*(x^((j:ℝ)/J-1)*m ρ) else 0 with E
+ have G:∀ j ρ,0 ≤ g j ρ:=λ j ρ ↦ by
+  simp only[E]; split_ifs
+  ·exact Ģ (ĳ 1).le (Ģ (by positivity) (H ρ))
+  ·rfl
+ have C:∀ ρ∈F,m ρ*x^(ρ.re-1) ≤ ∑ j∈A,g j ρ:=λ ρ L ↦ by
+  obtain ⟨S,hη,T⟩:=M ρ L
+  set q:=⌊ρ.re*J⌋₊
+  have N:(q:ℝ) ≤ ρ.re*J:=ὦ (by positivity)
+  have Q:ρ.re*J<q+1:=ᾨ _
+  have hσ:(q:ℝ)/J ≤ ρ.re:=by rw[ĕ k]; linarith
+  have hσ':ρ.re-(q:ℝ)/J ≤ 1/J:=by rw[sub_le_iff_le_add,← add_div,Ĥ k]; linarith
+  have D:m ρ*x^(ρ.re-1) ≤ g q ρ:=by
+   simp only[E,ô hσ]
+   have P:x^(ρ.re-1)=x^(ρ.re-(q:ℝ)/J)*x^((q:ℝ)/J-1):=by rw[← œ (by linarith)]; ring_nf
+   have R:x^(ρ.re-(q:ℝ)/J) ≤ Ù 1:=(ĺ O hσ').trans (by rw[ἂ (by linarith),mul_one_div,Ŏ,ō k]; exact B)
+   rw[P]; nlinarith[ą R (Ģ (by positivity:0 ≤ x^((q:ℝ)/J-1)) (H ρ))]
+  exact D.trans (𝖆 (λ j _ ↦ G j ρ)
+   (ú.mpr ⟨ŏ.mpr (by exact_mod_cast (show (q:ℝ)<J by nlinarith)),hσ.trans hη⟩))
+ calc ∑ ρ∈F,m ρ*x^(ρ.re-1) ≤ ∑ ρ∈F,∑ j∈A,g j ρ:=đ C
+  _=∑ j∈A,∑ ρ∈F,g j ρ:=ϱ
+  _=_:=by rw[Ħ]; exact û rfl λ j _ ↦ by rw[ᾛ,Ħ,Ħ]; exact û rfl λ ρ _ ↦ by simp only[E]; split_ifs <;> ring
+export Ç (Ų)
+def ZD:Prop:=∃ A:ℝ,A<3∧∃ B C:ℝ,∀ σ T:ℝ,2 ≤ T →
+  (∑ᶠ ρ∈{ρ:ℂ | Î ρ=0∧σ ≤ ρ.re∧0<ρ.re∧|ρ.im| ≤ T},(Ï Î ρ:ℝ)) ≤ C*T^(A*(1-σ))*Ñ T^B
+def EF:Prop:=∃ C:ℝ,∀ x T:ℝ,2 ≤ x → 2 ≤ T → T ≤ x →
+  ‖((Ö x:ℝ):ℂ)-(x:ℂ)+∑ᶠ ρ∈{ρ:ℂ | Î ρ=0∧0<ρ.re∧|ρ.im| ≤ T},
+   (Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ‖ ≤ C*x*Ñ x^2/T
+lemma 𝔞 {a b:ℝ} (z:a<b) (c:ℝ):∀ᶠ x:ℝ in Ć,c*(x^a*Ñ x^2) ≤ x^b:=by
+ filter_upwards[((m4 (by linarith:0<(b-a)/2)).pow (n:=2) two_pos).bound (by positivity:0<1/(|c| +1)),eventually_gt_atTop 0] with x q j
+ have k:(x^((b-a)/2))^2=x^(b-a):=by rw[← ϊ,← Ε j.le]; ring_nf
+ rw[ἲ,ἲ,Ě,Ě,é,é,k] at q
+ have A:|c| *Ñ x^2 ≤ x^(b-a):=(î q (Ŕ c)).trans (by rw[← ϋ,ᾥ]; have:|c| /(|c| +1) ≤ 1:=(ō (by positivity)).mpr (by linarith); nlinarith[Ἆ j (b-a)])
+ rw[show x^b=x^a*x^(b-a) by rw[← œ j]; ring_nf]
+ nlinarith[ą (ὡ c) (Ģ (Ἆ j a).le (ĩ (Ñ x))),Ἆ j a]
 set_option maxHeartbeats 4000000 in
-theorem aen (hZ:ZFR) (hD:ZD) (hE:EF):
-  ∃ θ:ℝ,θ<2/3∧∃ C:ℝ,∀ x:ℕ,2<=x->
-   ∃ p:ℕ,p.Prime∧x<p∧(p:ℝ)<=x+C*(x:ℝ)^θ:=by
+lemma aen (hZ:Ų) (hD:ZD) (hE:EF):
+  ∀ᶠ n:ℕ in Ć,∃ p:ℕ,p.Prime∧n<p∧(p-n)^3 ≤ n^2:=by
  classical
- obtain ⟨aj0,az2,aj1,CD,hCD⟩:=hD
- obtain ⟨CE,hCE⟩:=hE
- set A:=max aj0 2 with as5
- have hA2:2<=A:=cd _ _
- have hA3:A<3:=max_lt az2 (by norm_num)
- set B:=max aj1 0 with bci
- have hB0:0<=B:=cd _ _
- set yg:=max CD 0 with a8a
- set CE':=max CE 0 with a8b
- set a:=1-1/A with ha
- have agb:0<A:=by linarith
- have ha1:1/2<=a:=by
-  have:1/A<=1/2:=by rw[ax agb two_pos]; linarith
+ obtain ⟨A₀,hA₀,B₀,C₀,hCD⟩:=hD
+ obtain ⟨CE₀,hCE⟩:=hE
+ set A:=max A₀ 2; set B:=max B₀ 0; set M:=max C₀ 0; set V:=max CE₀ 0
+ have hA2:2 ≤ A:=ļ _ _; have hA3:A<3:=max_lt hA₀ (by norm_num)
+ set θ₁:=(1-1/A+2/3)/2; set δ:=1-A*(1-θ₁); set K:=(B+3)/δ
+ have hδ:0<δ:=by
+  have:A*(1-θ₁)=(A+3)/6:=by dsimp[θ₁]; field_simp; ring
   linarith
- have ha2:a<2/3:=by
-  have:1/3<1/A:=by rw[div_lt_div_iff₀ (by norm_num) agb]; linarith
-  linarith
- set θ₁:=a+(2/3-a)/3 with adv
- set θ:=a+2*(2/3-a)/3 with hθ
- set δ:=1-A*(1-θ₁) with uf
- have ab0:0<δ:=by
-  have hA1:A*(1-a)=1:=by rw[ha]; field_simp; ring
-  have:A*(1-θ₁)<A*(1-a):=by
-   apply mul_lt_mul_of_pos_left _ agb; rw[adv]; linarith
-  linarith
- set K:=(B+3)/δ with as7
- have ya:0<=K:=fe (by linarith) ab0.le
- have a3u:δ*K=B+3:=by rw[as7]; field_simp
- obtain ⟨ahp,ant⟩:=aho hZ ya
- have amc:0<=θ₁:=by rw[adv]; linarith
- have aum:θ₁<1:=by rw[adv]; linarith
- have ark:θ₁<θ:=by rw[adv,hθ]; linarith
- have aun:1/2<θ:=by rw[hθ]; linarith
- have az3:θ<2/3:=by rw[hθ]; linarith
- have anw:(1:ℝ)-θ₁ > 0:=by linarith
- have ev:=(((eventually_ge_atTop (max 2 (af 1))).and
-  ((tendsto_rpow_atTop anw).eventually_ge_atTop
-   (max (max 2 ahp) (af (24*af 1*yg+1))))).and
-  ((abz ark (64*CE')).and (abz aun 48)))
+ have hθ₁:1/2 ≤ θ₁∧θ₁<2/3:=by
+  have h1:1/A ≤ 1/2:=by rw[ħ (by linarith) two_pos]; linarith
+  have h2:1/3<1/A:=by rw[div_lt_div_iff₀ (by norm_num) (by linarith)]; linarith
+  constructor <;> dsimp[θ₁] <;> linarith
+ have ya:0 ≤ K:=Ū (by linarith[ļ B₀ 0]) hδ.le
+ obtain ⟨afb,azz⟩:=hZ K
+ set U:=max afb (Ù (Ù 1))
+ obtain ⟨xg,ajv,aah⟩:∃ xg:ℝ,0<xg∧∀ ρ∈Ὄ U,ρ.re ≤ 1-xg:=by
+  set F:=(𝔠 U).toFinset
+  by_cases te:F.Nonempty
+  ·obtain ⟨z,ñ,hmin⟩:=F.exists_min_image (λ ρ ↦ 1-ρ.re) te
+   exact ⟨1-z.re,by linarith[ἄ ((Ğ _).mp ñ).1],λ ρ hρ ↦ by linarith[hmin ρ ((Ğ _).mpr hρ)]⟩
+  ·exact ⟨1,one_pos,λ ρ hρ ↦ absurd ⟨ρ,(Ğ _).mpr hρ⟩ te⟩
+ have h1:ď (λ T ↦ K*(Ñ (Ñ T)/Ñ T)) Ć (nhds 0):=by
+  simpa using ((show ď (λ u ↦ Ñ u/u) Ć (nhds 0) by simpa using Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero).comp rm).const_mul K
+ obtain ⟨ahp,ant⟩:=((h1.eventually (gt_mem_nhds ajv)).and (Ę U)).exists_forall_of_atTop
+ have hZ':∀ T ≥ ahp,∀ ρ∈Ὄ T,ρ.re ≤ 1-K*Ñ (Ñ T)/Ñ T:=λ T hT ρ ⟨awl,tu,um⟩ ↦ by
+  obtain ⟨v7,hTT⟩:=ant T hT; rw[Ὢ]
+  by_cases wz:|ρ.im| ≤ U
+  ·linarith[aah ρ ⟨awl,tu,wz⟩]
+  ·push Not at wz
+   have he:Ù (Ù 1) ≤ |ρ.im| :=(ļ _ _).trans wz.le
+   have aej:Ù 1 ≤ Ñ |ρ.im| :=by rw[Ὣ (ἰ (ĳ _) he)]; exact he
+   have aay:Ñ |ρ.im| ≤ Ñ T:=ĥ (ἰ (ĳ _) he) um
+   have:=î (Real.log_div_self_antitoneOn (Set.mem_Ici.mpr aej) (Set.mem_Ici.mpr (aej.trans aay)) aay) ya
+   have abh:=azz ρ awl tu ((ğ _ _).trans wz.le); rw[Ὢ] at abh; linarith
+ have ev:=(((Ę (max 2 (Ù 1))).and
+  ((tendsto_rpow_atTop (by linarith:0<(1:ℝ)-θ₁)).eventually_ge_atTop (max (max 2 ahp) (Ù (24*Ù 1*M+1))))).and
+  ((𝔞 hθ₁.2 (64*V)).and (𝔞 (by norm_num:(1:ℝ)/2<2/3) 48)))
  obtain ⟨X,hX⟩:=ev.exists_forall_of_atTop
- refine ⟨θ,az3,max 1 (⌈X⌉₊:ℝ),fun x hx2=>?_⟩
- have bdw:(2:ℝ)<=x:=by exact_mod_cast hx2
- have tp:(0:ℝ)<x:=by linarith
- have bcj:1<=(x:ℝ)^θ:=e5 (by linarith) (by linarith)
- by_cases hxX:X<=(x:ℝ)
- swap
- ·
-  push_neg at hxX
-  obtain ⟨p,hp,v7,hle⟩:= od x (by omega)
-  refine ⟨p,hp,v7, ?_⟩
-  have hpR:(p:ℝ)<=2*x:=by exact_mod_cast hle
-  have hC:(x:ℝ)<=max 1 (⌈X⌉₊:ℝ):=
-   br (br hxX.le (f9 X)) (cd _ _)
-  have:(x:ℝ)<=max 1 (⌈X⌉₊:ℝ)*(x:ℝ)^θ:=by
-   have h0:0<=max 1 (⌈X⌉₊:ℝ):=br zero_le_one (bq _ _)
-   nlinarith
-  linarith
+ rw[eventually_atTop]; refine ⟨max ⌈X⌉₊ 2,λ x hx ↦ ?_⟩
+ have hxX:X ≤ (x:ℝ):=(Ϡ X).trans (by exact_mod_cast le_trans (le_max_left _ _) hx)
  obtain ⟨⟨hxe,anx⟩,hE3,hE4⟩:=hX (x:ℝ) hxX
- set xr:ℝ:=(x:ℝ) with hxr
- have a3v:2<=xr:=br (bq _ _) hxe
- have a3w:af 1<=xr:=br (cd _ _) hxe
- set T:=xr^(1-θ₁) with ace
- set h:=xr^θ with az4
- have hT2:2<=T:=br (br (bq _ _) (bq _ _)) anx
- have awo:ahp<=T:=br (br (cd _ _) (bq _ _)) anx
- have as8:af (24*af 1*yg+1)<=T:=br (cd _ _) anx
- have anz:1<xr:=by linarith
- have hTx:T<=xr:=by
-  calc T<=xr^(1:ℝ):=al anz.le (by linarith)
-   _=xr:=fi xr
- have hh0:0<h:=dc tp θ
- have hhx:h<=xr:=by
-  calc h<=xr^(1:ℝ):=al anz.le (by linarith)
-   _=xr:=fi xr
+ set k:ℝ:=(x:ℝ); set T:=k^(1-θ₁); set h:=k^((2:ℝ)/3)
+ have a3v:2 ≤ k:=(ğ _ _).trans hxe; have Q:0<k:=by linarith
+ have hT2:2 ≤ T:=((ğ _ _).trans (ğ _ _)).trans anx
+ have awo:ahp ≤ T:=((ļ _ _).trans (ğ _ _)).trans anx
  have ua:0<T:=by linarith
- have a8e:1<=aa xr:=by rw[d5 (by linarith)]; exact a3w
- have as4:24*af 1*yg+1<=aa T:=by
-  rw[d5 ua]; exact as8
- have as9:0<=yg:=cd _ _
- have apv:1<=aa T:=by
-  have:0<=24*af 1*yg:=by positivity
-  linarith
- have hLT:aa T=(1-θ₁)*aa xr:=by rw[ace,oj tp]
- set F:=(aby T).toFinset with hF
- set m:ℂ->ℝ:=fun ρ=>(analyticOrderNatAt riemannZeta ρ:ℝ) with hm
- have hm0:∀ ρ,0<=m ρ:=fun ρ=>av _
- have an0:∀ ρ,ρ∈F↔ρ∈abx T:=fun ρ=>an _
- set η:=K*aa (aa T)/aa T with hη
- have a3x:∀ ρ∈F,0<=ρ.re∧ρ.re<=1-η∧ρ.re<1:=by
-  intro ρ s8
-  have afe:=(an0 ρ).mp s8
-  exact ⟨afe.2.1.le,ant T awo ρ afe,ts afe.1⟩
- set S:=∑ ρ∈F,m ρ*xr^(ρ.re-1) with hS
- set J:=⌈aa xr⌉₊ with hJ
- have aga:0<J:=Nat.ceil_pos.mpr (by linarith)
- have hJx:aa xr<=J:=f9 _
- have a3y:(J:ℝ)<=6*aa T:=by
-  have:(J:ℝ)<aa xr+1:=ef (by linarith)
-  have a3z:1/3<=1-θ₁:=by linarith
-  have h3:=ag a3z (by linarith:(0:ℝ)<=aa xr)
-  rw[hLT]; linarith
- have aj2:=alo F m hm0 anz.le aga hJx a3x
- have hNj:∀ j∈(range J).filter (fun j:ℕ=>(j:ℝ)/J<=1-η),
-   xr^((j:ℝ)/J-1)*∑ ρ∈F.filter (fun ρ=>(j:ℝ)/J<=ρ.re),m ρ<=
-    yg*(1/aa T^3):=by
-  intro j hj
-  rw[ah] at hj
-  set σ:ℝ:=(j:ℝ)/J
-  have abi:σ<=1:=by
-   have:(j:ℝ)<=J:=by exact_mod_cast (bw.mp hj.1).le
-   exact div_le_one_of_le₀ this (by positivity)
-  have arl:{ρ:ℂ | riemannZeta ρ=0∧σ<=ρ.re∧0<ρ.re∧|ρ.im|<=T}=
-    ↑(F.filter (fun ρ=>σ<=ρ.re)):=by
-   ext ρ
-   simp only[o1,kj,an0,abx]
-   tauto
+ have hTx:T ≤ k:=(ĺ (by linarith) (by linarith:1-θ₁ ≤ 1)).trans_eq (Ϸ k)
+ have hhx:h ≤ k:=(ĺ (by linarith) (by norm_num:(2:ℝ)/3 ≤ 1)).trans_eq (Ϸ k)
+ have hh0:0<h:=Ἆ Q _
+ have a8e:1 ≤ Ñ k:=by rw[Ὣ Q]; exact (ļ _ _).trans hxe
+ have as4:24*Ù 1*M+1 ≤ Ñ T:=by rw[Ὣ ua]; exact (ļ _ _).trans anx
+ have as9:0 ≤ M:=ļ _ _
+ have apv:1 ≤ Ñ T:=by linarith[show 0 ≤ 24*Ù 1*M by positivity]
+ have hLT:Ñ T=(1-θ₁)*Ñ k:=oj Q _
+ set F:=(𝔠 T).toFinset with hF; set m:ℂ → ℝ:=λ ρ ↦ (Ï Î ρ:ℝ)
+ set η:=K*Ñ (Ñ T)/Ñ T; set S:=∑ ρ∈F,m ρ*k^(ρ.re-1); set J:=⌈Ñ k⌉₊
+ have a3y:(J:ℝ) ≤ 6*Ñ T:=by rw[hLT]; nlinarith[ἳ (show 0 ≤ Ñ k by linarith),show (1:ℝ)/3 ≤ 1-θ₁ by linarith]
+ have hNj:∀ j∈(Ó J).filter (λ j:ℕ ↦ (j:ℝ)/J ≤ 1-η),
+   k^((j:ℝ)/J-1)*∑ ρ∈F.filter (λ ρ ↦ (j:ℝ)/J ≤ ρ.re),m ρ ≤ M*(1/Ñ T^3):=λ j hj ↦ by
+  rw[ú] at hj; set σ:ℝ:=(j:ℝ)/J
+  have abi:σ ≤ 1:=div_le_one_of_le₀ (by exact_mod_cast (ŏ.mp hj.1).le) (by positivity)
   have hN:=hCD σ T hT2
+  have arl:{ρ:ℂ | Î ρ=0∧σ ≤ ρ.re∧0<ρ.re∧|ρ.im| ≤ T}=↑(F.filter (λ ρ ↦ σ ≤ ρ.re)):=by
+   ext ρ; simp only[o1,ῂ,hF,Ğ,Ὄ,Set.mem_ofPred_eq]; tauto
   rw[arl,th] at hN
-  have hTA:T^(aj0*(1-σ))<=T^(A*(1-σ)):=
-   al (by linarith)
-    (ag (bq _ _) (by linarith))
-  have hTB:aa T^aj1<=aa T^B:=
-   al apv (bq _ _)
-  have az5:0<=T^(aj0*(1-σ)):=by positivity
-  have ata:0<=aa T^aj1:=by positivity
-  have hN':∑ ρ∈F.filter (fun ρ=>σ<=ρ.re),m ρ<=
-    yg*(T^(A*(1-σ))*aa T^B):=by
-   refine br hN ?_
-   calc CD*T^(aj0*(1-σ))*aa T^aj1
-     <= yg*T^(aj0*(1-σ))*aa T^aj1:=by
-         apply ag _ ata
-         exact ag (bq _ _) az5
-    _ ≤ yg*(T^(A*(1-σ))*aa T^B):=by
-        rw[gv]
-        apply ab _ as9
-        exact a8 hTA hTB ata (by positivity)
-  have v7:=anu (x:=xr) (T:=T) (A:=A) (θ₁:=θ₁) (δ:=δ) (K:=K) (B:=B)
-   (σ:=σ) anz rfl amc aum rfl ab0 a3u ya apv (by linarith[hj.2])
-  have a30:0<=xr^(σ-1):=by positivity
-  calc xr^(σ-1)*∑ ρ∈F.filter (fun ρ=>σ<=ρ.re),m ρ
-    <= xr^(σ-1)*(yg*(T^(A*(1-σ))*aa T^B)):=
-        ab hN' a30
-   _=yg*(xr^(σ-1)*T^(A*(1-σ))*aa T^B):=by ring
-   _<=yg*(1/aa T^3):=ab v7 as9
- have bdx:S<=1/4:=by
-  have hsum:=ao hNj
-  rw[a9] at hsum
-  have aa0:((range J).filter (fun j:ℕ=>(j:ℝ)/J<=1-η)).card<=J:=
-   br (nh _ _) (by simp)
-  have awp:(((range J).filter (fun j:ℕ=>(j:ℝ)/J<=1-η)).card:ℝ)<=J:=by
-   exact_mod_cast aa0
-  have hl3:0<aa T^3:=by positivity
-  have hq:0<=yg*(1/aa T^3):=by positivity
-  have hS1:S<=af 1*((J:ℝ)*(yg*(1/aa T^3))):=by
-   refine br aj2 (ab (br hsum ?_) (bx 1).le)
-   rw[cp]; exact ag awp hq
-  have hS2:af 1*((J:ℝ)*(yg*(1/aa T^3)))<=
-    6*af 1*yg/aa T^2:=by
-   have e1:af 1*((J:ℝ)*(yg*(1/aa T^3)))<=
-     af 1*((6*aa T)*(yg*(1/aa T^3))):=by
-    apply ab _ (bx 1).le
-    exact ag a3y hq
-   refine br e1 (i6 ?_)
-   field_simp
-  have hS3:6*af 1*yg/aa T^2<=1/4:=by
-   rw[ay (by positivity)]
-   have:aa T<=aa T^2:=by nlinarith
-   nlinarith[bx 1]
+  have hN':∑ ρ∈F.filter (λ ρ ↦ σ ≤ ρ.re),m ρ ≤ M*(T^(A*(1-σ))*Ñ T^B):=hN.trans (by
+   have hTA:T^(A₀*(1-σ)) ≤ T^(A*(1-σ)):=ĺ (by linarith) (ą (ğ _ _) (by linarith))
+   have hTB:Ñ T^B₀ ≤ Ñ T^B:=ĺ apv (ğ _ _)
+   calc C₀*T^(A₀*(1-σ))*Ñ T^B₀ ≤ M*T^(A₀*(1-σ))*Ñ T^B₀:=ą (ą (ğ _ _) (by positivity)) (by positivity)
+    _ ≤ M*(T^(A*(1-σ))*Ñ T^B):=by rw[ϋ]; exact î (Ď hTA hTB (by positivity) (by positivity)) as9)
+  have anu:k^(σ-1)*T^(A*(1-σ))*Ñ T^B ≤ 1/Ñ T^3:=by
+   set L:=Ñ (Ñ T) with hL
+   have vc:0 ≤ L:=ĵ apv
+   have W:0<Ñ T:=by linarith
+   have a3t:1/Ñ T^3=Ù (-(3*L)):=by rw[ὸ,← ϛ W,← hL,← Ο]; push_cast; rw[ώ]
+   rw[ἂ Q,ἂ ua,ἂ W,← hL,← Į,← Į,a3t,Ŏ]
+   have h1:K*L ≤ (1-σ)*Ñ T:=by
+    have:K*L/Ñ T ≤ 1-σ:=by have:=hj.2; dsimp only[η] at this; rw[← hL] at this; linarith
+    rwa[ĕ W] at this
+   have h2:0 ≤ 1-σ:=by have:=hj.2; dsimp only[η] at this; rw[← hL] at this; linarith[Ū (Ģ ya vc) W.le]
+   have h3:Ñ T ≤ Ñ k:=by rw[hLT]; nlinarith
+   have h5:δ*(K*L) ≤ δ*((1-σ)*Ñ k):=î (h1.trans (î h3 h2)) hδ.le
+   have h6:δ*K=B+3:=by dsimp[K]; field_simp
+   rw[hLT] at *; nlinarith
+  calc k^(σ-1)*∑ ρ∈F.filter (λ ρ ↦ σ ≤ ρ.re),m ρ ≤ k^(σ-1)*(M*(T^(A*(1-σ))*Ñ T^B)):=î hN' (by positivity)
+   _=M*(k^(σ-1)*T^(A*(1-σ))*Ñ T^B):=by ring
+   _ ≤ M*(1/Ñ T^3):=î anu as9
+ have bdx:S ≤ 1/4:=by
+  have hsum:=đ hNj; rw[ķ,Ł] at hsum
+  have awp:(((Ó J).filter (λ j:ℕ ↦ (j:ℝ)/J ≤ 1-η)).card:ℝ) ≤ J:=by exact_mod_cast (nh _ _).trans (by simp)
+  have hS1:S ≤ Ù 1*((J:ℝ)*(M*(1/Ñ T^3))):=
+   (alo F m (λ _ ↦ Ĝ _) (by linarith) (Nat.ceil_pos.mpr (by linarith)) (Ϡ _)
+    (λ ρ s8 ↦ let a:=(Ğ _).mp s8; ⟨a.2.1.le,hZ' T awo ρ a,ἄ a.1⟩)).trans
+   (î (hsum.trans (ą awp (by positivity))) (ĳ 1).le)
+  have hS2:Ù 1*((J:ℝ)*(M*(1/Ñ T^3))) ≤ 6*Ù 1*M/Ñ T^2:=
+   (î (ą a3y (by positivity)) (ĳ 1).le).trans (ϐ (by field_simp))
+  have:6*Ù 1*M/Ñ T^2 ≤ 1/4:=by rw[ĕ (by positivity)]; nlinarith[ĳ 1]
   linarith
- set Z:ℝ->ℂ:=fun y=>∑ ρ∈F,(analyticOrderNatAt riemannZeta ρ:ℂ)*(y:ℂ)^ρ/ρ
-  with az6
- have hEF:∀ y:ℝ,2<=y->T<=y->
-   ‖((Chebyshev.psi y:ℝ):ℂ)-(y:ℂ)+Z y‖<=CE'*y *aa y^2/T:=by
-  intro y hy hTy
+ set Z:ℝ → ℂ:=λ y ↦ ∑ ρ∈F,(Ï Î ρ:ℂ)*(y:ℂ)^ρ/ρ
+ have hEF:∀ y:ℝ,2 ≤ y → T ≤ y → ‖((Ö y:ℝ):ℂ)-(y:ℂ)+Z y‖ ≤ V*y*Ñ y^2/T:=λ y hy hTy ↦ by
   have:=hCE y T hy hT2 hTy
-  have arl:{ρ:ℂ | riemannZeta ρ=0∧0<ρ.re∧|ρ.im|<=T}=↑F:=by
-   rw[hF,rf]; rfl
-  rw[arl,th] at this
-  refine br this ?_
-  apply a4 _ ua.le
-  apply ag _ (c4 _)
-  exact ag (bq _ _) (by linarith)
- have awr:‖Z (xr+h)-Z xr‖<=h*S:=by
-  rw[az6]; simp only
-  rw[<- dn,hS,bc]
-  refine br (c5 _ _) (ao fun ρ s8=>?_)
-  have afe:=(an0 ρ).mp s8
-  have yw:ρ≠0:=fun h0=>by simp[h0] at afe; exact lt_irrefl _ afe.2.1
-  have hb:=acd tp (by linarith:xr<=xr+h) yw
-   (ts afe.1).le
-  have heq:(analyticOrderNatAt riemannZeta ρ:ℂ)*((xr+h:ℝ):ℂ)^ρ/ρ-
-    (analyticOrderNatAt riemannZeta ρ:ℂ)*(xr:ℂ)^ρ/ρ=
-    (analyticOrderNatAt riemannZeta ρ:ℂ)*((((xr+h:ℝ):ℂ)^ρ-(xr:ℂ)^ρ)/ρ):=by
-   ring
-  rw[heq,bo,gf]
-  simp only[j0] at hb
-  calc (analyticOrderNatAt riemannZeta ρ:ℝ)*‖(((xr+h:ℝ):ℂ)^ρ-(xr:ℂ)^ρ)/ρ‖
-    <= (analyticOrderNatAt riemannZeta ρ:ℝ)*(h*xr^(ρ.re-1)):=
-        ab hb (av _)
-   _=h*(m ρ*xr^(ρ.re-1)):=by rw[hm]; ring
- have apw:aa (xr+h)<=2*aa xr:=by
-  have:aa (xr+h)<=aa (xr*xr):=
-   a5 (by linarith) (by nlinarith)
-  rw[ca (by linarith) (by linarith)] at this; linarith
- have aax:0<=aa (xr+h):=bd (by linarith)
- have hxT:xr/T=xr^θ₁:=by
-  rw[ace,r3 (by positivity),<- c6 tp]; norm_num
- have atb:0<=CE':=cd _ _
- have av7:CE'*(xr+h)*aa (xr+h)^2/T+CE'*xr*aa xr^2/T<=
-   h/4:=by
-  have h1:CE'*(xr+h)*aa (xr+h)^2<=CE'*(2*xr)*(2*aa xr)^2:=by
-   apply a8 (ab (by linarith) atb)
-    (aj aax apw 2) (c4 _) (by positivity)
-  have h2:CE'*xr*aa xr^2<=CE'*(2*xr)*(2*aa xr)^2:=by
-   apply a8 (ab (by linarith) atb) (by nlinarith)
-    (c4 _) (by positivity)
-  have h3:CE'*(2*xr)*(2*aa xr)^2/T=
-    8*CE'*(xr^θ₁*aa xr^2):=by
-   rw[<- hxT]; field_simp; ring
-  have h4:=a4 h1 ua.le
-  have h5:=a4 h2 ua.le
-  rw[h3] at h4 h5
-  have:64*CE'*(xr^θ₁*aa xr^2)<=h:=hE3
-  nlinarith
- have bdy:h/2<=Chebyshev.psi (xr+h)-Chebyshev.psi xr:=by
-  have e1:=hEF (xr+h) (by linarith) (by linarith)
-  have e0:=hEF xr a3v hTx
-  set D:=Chebyshev.psi (xr+h)-Chebyshev.psi xr-h
-  have key:((D:ℝ):ℂ)=(((Chebyshev.psi (xr+h):ℝ):ℂ)-((xr+h:ℝ):ℂ)+Z (xr+h))
-    - (((Chebyshev.psi xr:ℝ):ℂ)-(xr:ℂ)+Z xr)-(Z (xr+h)-Z xr):=by
-   simp only[D]; push_cast; ring
-  have hD:|D|<=CE'*(xr+h)*aa (xr+h)^2/T+
-    CE'*xr*aa xr^2/T+h*S:=by
-   rw[<- au,<- ba,key]
-   refine br (ej _ _) ?_
-   refine e8 (br (ej _ _) (e8 e1 e0)) awr
-  have:=r2 D
-  have:h*S<=h/4:=by nlinarith
-  simp only[D] at *
-  linarith
- have wu:Chebyshev.psi (xr+h)-j9 (xr+h)<=h/8:=by
-  refine br (Chebyshev.psi_sub_theta_le (by linarith)) ?_
-  have zr:√(xr+h)<=2*xr^(1/2:ℝ):=by
-   rw[ft]
-   calc (xr+h)^(1/2:ℝ)<=(4*xr)^(1/2:ℝ):=
-         dh (by linarith) (by linarith) (by norm_num)
-    _ = 2*xr^(1/2:ℝ):=by
-        rw[e6 (by norm_num) tp.le]
-        congr 1
-        rw[show (4:ℝ)=2^(2:ℝ) by norm_num,<- d7 (by norm_num)]
-        norm_num
-  have hxh:0<=xr^(1/2:ℝ):=by positivity
-  have:48*(xr^(1/2:ℝ)*aa xr^2)<=h:=hE4
-  have hl:aa xr<=aa xr^2:=by nlinarith
-  calc 2*√(xr+h)*aa (xr+h)<=2*(2*xr^(1/2:ℝ))*(2*aa xr):=by
-        apply a8 (by linarith) apw aax (by positivity)
-   _<=h/8:=by nlinarith
- have awt:j9 (x:ℝ)<j9 (xr+h):=by
-  have:=Chebyshev.theta_le_psi xr
-  linarith
- obtain ⟨p,hp,v7,hle⟩:=aaj awt
- refine ⟨p,hp,v7,br hle ?_⟩
- have:h<=max 1 (⌈X⌉₊:ℝ)*(x:ℝ)^θ:=by
-  have:=bq 1 (⌈X⌉₊:ℝ)
-  rw[az4]; nlinarith
- linarith
-end bt.abw
+  rw[show {ρ:ℂ | Î ρ=0∧0<ρ.re∧|ρ.im| ≤ T}=↑F by rw[rf]; rfl,th] at this
+  exact this.trans (ř (ą (ą (ğ _ _) (by linarith)) (ĩ _)) ua.le)
+ have awr:‖Z (k+h)-Z k‖ ≤ h*S:=by
+  dsimp[Z]; rw[← Ἡ,Ħ]
+  refine (ŀ _ _).trans (đ λ ρ s8 ↦ ?_)
+  have a:=(Ğ _).mp s8
+  have hb:=acd Q (by linarith:k ≤ k+h) (λ h0 ↦ by simp[h0] at a; exact lt_irrefl _ a.2.1) (ἄ a.1).le
+  rw[show (Ï Î ρ:ℂ)*((k+h:ℝ):ℂ)^ρ/ρ-(Ï Î ρ:ℂ)*(k:ℂ)^ρ/ρ=
+   (Ï Î ρ:ℂ)*((((k+h:ℝ):ℂ)^ρ-(k:ℂ)^ρ)/ρ) by ring,ĉ,ὴ]
+  simp only[𝕾] at hb
+  calc (m ρ)*‖(((k+h:ℝ):ℂ)^ρ-(k:ℂ)^ρ)/ρ‖ ≤ m ρ*(h*k^(ρ.re-1)):=î hb (Ĝ _)
+   _=h*(m ρ*k^(ρ.re-1)):=by ring
+ have apw:Ñ (k+h) ≤ 2*Ñ k:=by
+  have:=ĥ (by linarith:0<k+h) (by nlinarith:k+h ≤ k*k); rw[Ļ Q.ne' Q.ne'] at this; linarith
+ have hxT:k/T=k^θ₁:=by rw[𝔣 (by positivity),← œ Q]; norm_num
+ have av7:V*(k+h)*Ñ (k+h)^2/T+V*k*Ñ k^2/T ≤ h/4:=by
+  have h0:0 ≤ Ñ (k+h):=ĵ (by linarith); have hC0:0 ≤ V:=ļ _ _
+  have h3:V*(2*k)*(2*Ñ k)^2/T=8*V*(k^θ₁*Ñ k^2):=by rw[← hxT]; field_simp; ring
+  have h1:=ř (Ď (î (by linarith:k+h ≤ 2*k) hC0) (Ĉ h0 apw 2) (ĩ _) (by positivity)) ua.le
+  have h2:=ř (Ď (î (by linarith:k ≤ 2*k) hC0) (by nlinarith:Ñ k^2 ≤ (2*Ñ k)^2) (ĩ _) (by positivity)) ua.le
+  rw[h3] at h1 h2; linarith
+ have bdy:h/2 ≤ Ö (k+h)-Ö k:=by
+  set D:=Ö (k+h)-Ö k-h
+  have hD:|D| ≤ V*(k+h)*Ñ (k+h)^2/T+V*k*Ñ k^2/T+h*S:=by
+   rw[← Ě,← Ĺ,show ((D:ℝ):ℂ)=(((Ö (k+h):ℝ):ℂ)-((k+h:ℝ):ℂ)+Z (k+h))-(((Ö k:ℝ):ℂ)-(k:ℂ)+Z k)-(Z (k+h)-Z k) by dsimp[D]; push_cast; ring]
+   exact (Ũ _ _).trans (Ŝ ((Ũ _ _).trans (Ŝ (hEF (k+h) (by linarith) (by linarith)) (hEF k a3v hTx))) awr)
+  have:=𝕲 D; nlinarith
+ have wu:Ö (k+h)-𝔳 (k+h) ≤ h/8:=(Chebyshev.psi_sub_theta_le (by linarith)).trans (by
+  have zr:√(k+h) ≤ 2*k^(1/2:ℝ):=by
+   rw[Ἵ]; exact (ϲ (by linarith) (by linarith:k+h ≤ 4*k) (by norm_num)).trans_eq
+    (by rw[Ϝ (by norm_num) Q.le,show (4:ℝ)^(1/2:ℝ)=2 by rw[show (4:ℝ)=2^(2:ℝ) by norm_num,← Ε (by norm_num)]; norm_num])
+  have:2*√(k+h)*Ñ (k+h) ≤ 2*(2*k^(1/2:ℝ))*(2*Ñ k):=Ď (by linarith) apw (ĵ (by linarith)) (by positivity)
+  nlinarith[show 0 ≤ k^(1/2:ℝ) by positivity])
+ have awt:𝔳 (x:ℝ)<𝔳 (k+h):=by linarith[Chebyshev.theta_le_psi k]
+ have ⟨p,Y,hnp,hpy⟩:∃ p:ℕ,p.Prime∧x<p∧(p:ℝ) ≤ k+h:=by
+  by_contra hno; push Not at hno
+  refine lt_irrefl _ (awt.trans_le ?_)
+  unfold 𝔳; rw[Nat.floor_natCast]
+  refine Ŷ (λ p Y ↦ ?_) (λ p Y _ ↦ ĵ (by exact_mod_cast (ú.mp Y).2.one_lt.le))
+  simp only[ú,ᾬ] at Y ⊢
+  refine ⟨⟨Y.1.1,?_⟩,Y.2⟩
+  by_contra v7; push Not at v7
+  exact absurd ((϶ (by linarith)).mp Y.1.2) (not_le.mpr (hno p Y.2 v7))
+ refine ⟨p,Y,hnp,?_⟩
+ have G:((p-x:ℕ):ℝ)^3 ≤ (k^((2:ℝ)/3))^3:=pow_le_pow_left₀ (Ĝ _) (by rw[Nat.cast_sub hnp.le]; linarith) 3
+ rw[← Real.rpow_natCast (k^_),← Ε Q.le] at G
+ norm_num at G; dsimp only[k] at G; exact_mod_cast G
+end È
 end
 section
-namespace bt.ZD
+namespace É
 open Complex Finset
 open scoped Real
-noncomputable def ee (x:ℝ):ℂ:=d6 (((2*π*x:ℝ):ℂ)*I)
-lemma w5 (x:ℝ):‖ee x‖=1:=k9 _
-lemma aj3 (x y:ℝ):ee (x+y)=ee x*ee y:=by
- unfold ee; rw[<- jc]; congr 1; push_cast; ring
-lemma an1 (k:ℤ):ee k=1:=by
- unfold ee
+noncomputable def æ (x:ℝ):ℂ:=ϙ (((2*π*x:ℝ):ℂ)*I)
+lemma Η (x:ℝ):‖æ x‖=1:=k9 _
+lemma Ř (x y:ℝ):æ (x+y)=æ x*æ y:=by
+ unfold æ; rw[ ←  ῐ]; congr 1; push_cast; ring
+lemma Ὂ (k:ℤ):æ k=1:=by
+ unfold æ
  have:(((2*π*(k:ℝ):ℝ):ℂ)*I)=(k:ℂ)*(2*π*I):=by push_cast; ring
  rw[this,Complex.exp_int_mul_two_pi_mul_I]
-lemma ahq (x:ℝ) (k:ℤ):ee (x+k)=ee x:=by
- rw[aj3,an1,di]
-lemma adw (x:ℝ):ee (-x)=(starRingEnd ℂ) (ee x):=by
- unfold ee
- rw[<- m2,qb,lr,n1]
+lemma ahq (x:ℝ) (k:ℤ):æ (x+k)=æ x:=by
+ rw[Ř,Ὂ,ĝ]
+lemma Θ (x:ℝ):æ (-x)=(Ø ℂ) (æ x):=by
+ unfold æ
+ rw[ ←  m2,ὶ,lr,n1]
  congr 1; push_cast; ring
-lemma az7 (d:ℝ):ee d=(fo (2*π*d):ℂ)+(en (2*π*d):ℂ)*I:=by
- unfold ee; rw[Complex.exp_mul_I,<- Complex.ofReal_cos,<- Complex.ofReal_sin]
-lemma aff {x y:ℝ} (hx:0<x) (tv:x<=y) (hy:y<π):
-  fo y/en y<=fo x/en x:=by
- have sx:0<en x:=gh hx (by linarith)
- have sy:0<en y:=gh (by linarith) hy
- rw[ax sy sx]
- have h:=Real.sin_nonneg_of_nonneg_of_le_pi (oa.mpr tv) (by linarith)
+lemma az7 (d:ℝ):æ d=(Ő (2*π*d):ℂ)+(ľ (2*π*d):ℂ)*I:=by
+ unfold æ; rw[Complex.exp_mul_I, ←  Ť, ←  ť]
+lemma ᾎ {x y:ℝ} (d:0<x) (q:x ≤ y) (j:y<π):
+  Ő y/ľ y ≤ Ő x/ľ x:=by
+ have k:0<ľ x:=Ὰ d (by linarith)
+ have c:0<ľ y:=Ὰ (by linarith) j
+ rw[ħ c k]
+ have h:=Real.sin_nonneg_of_nonneg_of_le_pi (ᾠ.mpr q) (by linarith)
  rw[Real.sin_sub] at h
  linarith
-lemma an2 {x:ℝ} (hx:0<x) (hx2:x<=π/2):0<=fo x/en x:=
- fe (Real.cos_nonneg_of_mem_Icc ⟨by linarith,hx2⟩)
-  (gh hx (by linarith[du])).le
-lemma an3 {x:ℝ} (hx:0<x) (hx2:x<=π/2):fo x/en x<=1/x:=by
- have sx:0<en x:=gh hx (by linarith[du])
- rw[ax sx hx]
- rcases mn hx2 with h | h
+lemma an2 {x:ℝ} (j:0<x) (d:x ≤ π/2):0 ≤ Ő x/ľ x:=
+ Ū (Real.cos_nonneg_of_mem_Icc ⟨by linarith,d⟩)
+  (Ὰ j (by linarith[Ŗ])).le
+lemma an3 {x:ℝ} (g:0<x) (j:x ≤ π/2):Ő x/ľ x ≤ 1/x:=by
+ have u:0<ľ x:=Ὰ g (by linarith[Ŗ])
+ rw[ħ u g]
+ rcases ῧ j with h | h
  ·rw[h,Real.cos_pi_div_two]; simp[Real.sin_pi_div_two]
- ·have hc:0<fo x:=Real.cos_pos_of_mem_Ioo ⟨by linarith,h⟩
-  have:=Real.lt_tan hx h
-  rw[Real.tan_eq_sin_div_cos,na hc] at this
+ ·have k:0<Ő x:=Real.cos_pos_of_mem_Ioo ⟨by linarith,h⟩
+  have:=Real.lt_tan g h
+  rw[Real.tan_eq_sin_div_cos,Ά k] at this
   linarith
-lemma ahr {d:ℝ} (hs:en (π*d)≠0):
-  ((-1/2:ℂ)+((-(fo (π*d)/en (π*d))/2:ℝ):ℂ)*I)*(ee d-1)=1:=by
+lemma ahr {d:ℝ} (x:ľ (π*d)≠0):
+  ((-1/2:ℂ)+((-(Ő (π*d)/ľ (π*d))/2:ℝ):ℂ)*I)*(æ d-1)=1:=by
  rw[az7]
- have h2:2*π*d=2*(π*d):=by ring
- rw[h2,Real.cos_two_mul,Real.sin_two_mul]
- set s:=en (π*d)
- set c:=fo (π*d)
- have hsc:s^2+c^2=1:=Real.sin_sq_add_cos_sq _
- apply kn
- ·simp only[mul_re,add_re,sub_re,ofReal_re,I_re,mul_im,ofReal_im,I_im,add_im,sub_im,
+ have k:2*π*d=2*(π*d):=by ring
+ rw[k,Real.cos_two_mul,Real.sin_two_mul]
+ set s:=ľ (π*d)
+ set c:=Ő (π*d)
+ have j:s^2+c^2=1:=Real.sin_sq_add_cos_sq _
+ apply Ὥ
+ ·simp only[mul_re,add_re,sub_re,ð,I_re,mul_im,ā,I_im,add_im,sub_im,
    one_re,one_im,div_ofNat_re,neg_re,div_ofNat_im,neg_im]
   field_simp
   ring
- ·simp only[mul_re,add_re,sub_re,ofReal_re,I_re,mul_im,ofReal_im,I_im,add_im,sub_im,
+ ·simp only[mul_re,add_re,sub_re,ð,I_re,mul_im,ā,I_im,add_im,sub_im,
    one_re,one_im,div_ofNat_re,neg_re,div_ofNat_im,neg_im]
   field_simp
-  linear_combination (-2*c:ℝ)*hsc
-lemma apx (κ:ℕ->ℝ) (z:ℕ->ℂ) (hz:∀ j,‖z j‖=1) (K:ℕ)
-  (u6:∀ j,j+1<K+1->κ j<=κ (j+1)):
-  ‖∑ j∈range (K+1),(κ j:ℂ)*(z (j+1)-z j)-(κ K:ℂ)*z (K+1)+(κ 0:ℂ)*z 0‖
-   <= κ K-κ 0:=by
+  linear_combination (-2*c:ℝ)*j
+lemma apx (κ:ℕ → ℝ) (z:ℕ → ℂ) (ñ:∀ j,‖z j‖=1) (K:ℕ)
+  (k:∀ j,j+1<K+1 → κ j ≤ κ (j+1)):
+  ‖∑ j∈Ó (K+1),(κ j:ℂ)*(z (j+1)-z j)-(κ K:ℂ)*z (K+1)+(κ 0:ℂ)*z 0‖
+    ≤  κ K-κ 0:=by
  induction K with
  | zero=>
-  rw[i3,norm_le_zero_iff,Finset.sum_range_one]; ring
+  rw[Α,norm_le_zero_iff,Finset.sum_range_one]; ring
  | succ K ih=>
-  have ih':=ih (fun j hj=>u6 j (by omega))
-  have hK:=u6 K (by omega)
-  rw[dk]
-  have e:∑ j∈range (K+1),(κ j:ℂ)*(z (j+1)-z j)+
+  have q:=ih (λ j A ↦ k j (by omega))
+  have B:=k K (by omega)
+  rw[ἱ]
+  have e:∑ j∈Ó (K+1),(κ j:ℂ)*(z (j+1)-z j)+
     (κ (K+1):ℂ)*(z (K+1+1)-z (K+1))-(κ (K+1):ℂ)*z (K+1+1)+
     (κ 0:ℂ)*z 0=
-    (∑ j∈range (K+1),(κ j:ℂ)*(z (j+1)-z j)-(κ K:ℂ)*z (K+1)+
+    (∑ j∈Ó (K+1),(κ j:ℂ)*(z (j+1)-z j)-(κ K:ℂ)*z (K+1)+
      (κ 0:ℂ)*z 0)+((κ K-κ (K+1):ℝ):ℂ)*z (K+1):=by
    push_cast; ring
   rw[e]
-  refine (ds _ _).trans ?_
-  rw[bo,hz,di,ba,au,abs_of_nonpos (by linarith)]
+  refine (Ś _ _).trans ?_
+  rw[ĉ,ñ,ĝ,Ĺ,Ě,abs_of_nonpos (by linarith)]
   linarith
-theorem adx (φ:ℕ->ℝ) (K:ℕ) {δ:ℝ} (uf:0<δ) (zn:δ<=1/2)
-  (hd:∀ j<K,δ<=φ (j+1)-φ j∧φ (j+1)-φ j<=1-δ)
-  (u6:∀ j,j+1<K->φ (j+1)-φ j<=φ (j+2)-φ (j+1)):
-  ‖∑ j∈range (K+1),ee (φ j)‖<=1+2*(fo (π*δ)/en (π*δ)):=by
- have hpd:0<π*δ:=ji du uf
- have arn:π*δ<=π/2:=by nlinarith[du]
- have bdz:=an2 hpd arn
- rcases c7 K with rfl | hK
- ·simp[w5]; linarith
- set d:ℕ->ℝ:=fun j=>φ (j+1)-φ j with apy
- set B:ℝ:=fo (π*δ)/en (π*δ)
- set κ:ℕ->ℝ:=fun j=>-(fo (π*d j)/en (π*d j))/2 with hκ
- set z:ℕ->ℂ:=fun j=>ee (φ j) with apz
- have hzn:∀ j,‖z j‖=1:=fun j=>w5 _
- have agc:∀ j<K,π*δ<=π*d j∧π*d j<=π-π*δ:=by
-  intro j hj
-  obtain ⟨h1,h2⟩:=hd j hj
+lemma adx (φ:ℕ → ℝ) (K:ℕ) {δ:ℝ} (X:0<δ) (zn:δ ≤ 1/2)
+  (hd:∀ j<K,δ ≤ φ (j+1)-φ j∧φ (j+1)-φ j ≤ 1-δ)
+  (V:∀ j,j+1<K → φ (j+1)-φ j ≤ φ (j+2)-φ (j+1)):
+  ‖∑ j∈Ó (K+1),æ (φ j)‖ ≤ 1+2*(Ő (π*δ)/ľ (π*δ)):=by
+ have G:0<π*δ:=Ŭ Ŗ X
+ have N:π*δ ≤ π/2:=by nlinarith[Ŗ]
+ have Y:=an2 G N
+ rcases ό K with rfl | hK
+ ·simp[Η]; linarith
+ set d:ℕ → ℝ:=λ j ↦ φ (j+1)-φ j with L
+ set B:ℝ:=Ő (π*δ)/ľ (π*δ)
+ set κ:ℕ → ℝ:=λ j ↦ -(Ő (π*d j)/ľ (π*d j))/2 with hκ
+ set z:ℕ → ℂ:=λ j ↦ æ (φ j) with H
+ have E:∀ j,‖z j‖=1:=λ j ↦ Η _
+ have D:∀ j<K,π*δ ≤ π*d j∧π*d j ≤ π-π*δ:=by
+  intro j q
+  obtain ⟨F,M⟩:=hd j q
   constructor
-  ·exact ab h1 du.le
-  ·have:=ab h2 du.le; linarith
- have aro:∀ j<K,en (π*d j)≠0:=by
-  intro j hj
-  obtain ⟨h1,h2⟩:=agc j hj
-  exact (gh (by linarith) (by linarith)).ne'
- have awv:∀ j<K,-B/2<=κ j∧κ j<=B/2:=by
-  intro j hj
-  obtain ⟨h1,h2⟩:=agc j hj
-  have u1:fo (π*d j)/en (π*d j)<=B:=
-   aff hpd h1 (by linarith)
-  have u2:fo (π-π*δ)/en (π-π*δ)<=
-    fo (π*d j)/en (π*d j):=
-   aff (by linarith) h2 (by linarith)
-  rw[Real.cos_pi_sub,Real.sin_pi_sub,p9] at u2
+  ·exact î F Ŗ.le
+  ·have:=î M Ŗ.le; linarith
+ have S:∀ j<K,ľ (π*d j)≠0:=by
+  intro j q
+  obtain ⟨F,M⟩:=D j q
+  exact (Ὰ (by linarith) (by linarith)).ne'
+ have J:∀ j<K,-B/2 ≤ κ j∧κ j ≤ B/2:=by
+  intro j q
+  obtain ⟨F,M⟩:=D j q
+  have u1:Ő (π*d j)/ľ (π*d j) ≤ B:=
+   ᾎ G F (by linarith)
+  have u2:Ő (π-π*δ)/ľ (π-π*δ) ≤ 
+    Ő (π*d j)/ľ (π*d j):=
+   ᾎ (by linarith) M (by linarith)
+  rw[Real.cos_pi_sub,Real.sin_pi_sub,ᾧ] at u2
   simp only[hκ]
   constructor <;> linarith
- have a31:∀ j,j+1<K->κ j<=κ (j+1):=by
-  intro j hj
-  obtain ⟨h1,_⟩:=agc j (by omega)
-  obtain ⟨_,h2'⟩:=agc (j+1) hj
-  have hm:=u6 j hj
-  have:fo (π*d (j+1))/en (π*d (j+1))<=
-    fo (π*d j)/en (π*d j):=
-   aff (by linarith) (ab (by simpa [apy] using hm)
-    du.le) (by linarith)
+ have O:∀ j,j+1<K → κ j ≤ κ (j+1):=by
+  intro j q
+  obtain ⟨F,_⟩:=D j (by omega)
+  obtain ⟨_,W⟩:=D (j+1) q
+  have hm:=V j q
+  have:Ő (π*d (j+1))/ľ (π*d (j+1)) ≤ 
+    Ő (π*d j)/ľ (π*d j):=
+   ᾎ (by linarith) (î (by simpa [L] using hm)
+    Ŗ.le) (by linarith)
   simp only[hκ]; linarith
- have hzj:∀ j<K,z j=((-1/2:ℂ)+(κ j:ℂ)*I)*(z (j+1)-z j):=by
-  intro j hj
-  have hzz:z (j+1)=z j*ee (d j):=by
-   simp only[apz,apy]; rw[<- aj3]; congr 1; ring
-  rw[hzz,show z j*ee (d j)-z j=z j*(ee (d j)-1) by ring,mul_left_comm,
-   ahr (aro j hj),di]
- obtain ⟨K',rfl⟩:∃ K',K=K'+1:=⟨K-1,by omega⟩
- have hA:∑ j∈range (K'+1),(-1/2:ℂ)*(z (j+1)-z j)=
-   (-1/2:ℂ)*(z (K'+1)-z 0):=by
-  rw[<- bc,r6 (fun j=>z j)]
- have af3:∑ j∈range (K'+1),z j=(-1/2:ℂ)*(z (K'+1)-z 0)+
-   I*∑ j∈range (K'+1),(κ j:ℂ)*(z (j+1)-z j):=by
-  rw[ai rfl (fun j hj=>hzj j (bw.mp hj)),<- hA,bc,
-   <- cu]
-  exact ai rfl (fun j _=>by ring)
- have hsum:∑ j∈range (K'+1+1),z j=
-   z (K'+1)+(-1/2:ℂ)*(z (K'+1)-z 0)+
-    I*∑ j∈range (K'+1),(κ j:ℂ)*(z (j+1)-z j):=by
-  rw[dk,af3]; ring
- have hab:=apx κ z hzn K' (fun j hj=>a31 j hj)
- set T:=∑ j∈range (K'+1),(κ j:ℂ)*(z (j+1)-z j)
- have hT:‖T‖<=(κ K'-κ 0)+|κ K'|+|κ 0|:=by
-  have e:T=(T-(κ K':ℂ)*z (K'+1)+(κ 0:ℂ)*z 0)+(κ K':ℂ)*z (K'+1)-
+ have Q:∀ j<K,z j=((-1/2:ℂ)+(κ j:ℂ)*I)*(z (j+1)-z j):=by
+  intro j q
+  have U:z (j+1)=z j*æ (d j):=by
+   simp only[H,L]; rw[ ←  Ř]; congr 1; ring
+  rw[U,show z j*æ (d j)-z j=z j*(æ (d j)-1) by ring,mul_left_comm,
+   ahr (S j q),ĝ]
+ obtain ⟨k,rfl⟩:∃ k,K=k+1:=⟨K-1,by omega⟩
+ have hA:∑ j∈Ó (k+1),(-1/2:ℂ)*(z (j+1)-z j)=
+   (-1/2:ℂ)*(z (k+1)-z 0):=by
+  rw[ ←  Ħ,r6 (λ j ↦ z j)]
+ have P:∑ j∈Ó (k+1),z j=(-1/2:ℂ)*(z (k+1)-z 0)+
+   I*∑ j∈Ó (k+1),(κ j:ℂ)*(z (j+1)-z j):=by
+  rw[û rfl (λ j q ↦ Q j (ŏ.mp q)), ←  hA,Ħ,
+    ←  ἁ]
+  exact û rfl (λ j _ ↦ by ring)
+ have C:∑ j∈Ó (k+1+1),z j=
+   z (k+1)+(-1/2:ℂ)*(z (k+1)-z 0)+
+    I*∑ j∈Ó (k+1),(κ j:ℂ)*(z (j+1)-z j):=by
+  rw[ἱ,P]; ring
+ have Z:=apx κ z E k (λ j q ↦ O j q)
+ set T:=∑ j∈Ó (k+1),(κ j:ℂ)*(z (j+1)-z j)
+ have hT:‖T‖ ≤ (κ k-κ 0)+|κ k|+|κ 0|:=by
+  have e:T=(T-(κ k:ℂ)*z (k+1)+(κ 0:ℂ)*z 0)+(κ k:ℂ)*z (k+1)-
     (κ 0:ℂ)*z 0:=by ring
   rw[e]
-  refine (ej _ _).trans ?_
-  refine (e8 (ds _ _) le_rfl).trans ?_
-  rw[bo,bo,hzn,hzn,di,di,ba,ba,
-   au,au]
+  refine (Ũ _ _).trans ?_
+  refine (Ŝ (Ś _ _) ì).trans ?_
+  rw[ĉ,ĉ,E,E,ĝ,ĝ,Ĺ,Ĺ,
+   Ě,Ě]
   linarith
- rw[apz] at hsum
- simp only at hsum
- rw[hsum]
- have e2:ee (φ (K'+1))+(-1/2:ℂ)*(ee (φ (K'+1))-ee (φ 0))=
-   (1/2:ℂ)*ee (φ (K'+1))+(1/2:ℂ)*ee (φ 0):=by ring
+ rw[H] at C
+ simp only at C
+ rw[C]
+ have e2:æ (φ (k+1))+(-1/2:ℂ)*(æ (φ (k+1))-æ (φ 0))=
+   (1/2:ℂ)*æ (φ (k+1))+(1/2:ℂ)*æ (φ 0):=by ring
  rw[e2]
- refine (ds _ _).trans ?_
- refine (e8 (ds _ _) le_rfl).trans ?_
- rw[bo,bo,bo,w5,w5,kr]
- have h1:‖(1/2:ℂ)‖=1/2:=by norm_num
- rw[h1]
- obtain ⟨a1,a2⟩:=awv K' (by omega)
- obtain ⟨b1,b2⟩:=awv 0 (by omega)
- have:(κ K'-κ 0)+|κ K'|+|κ 0|<=2*B:=by
-  rcases abs_cases (κ K') with ⟨h,_⟩ | ⟨h,_⟩ <;>
+ refine (Ś _ _).trans ?_
+ refine (Ŝ (Ś _ _) ì).trans ?_
+ rw[ĉ,ĉ,ĉ,Η,Η,ᾱ]
+ have F:‖(1/2:ℂ)‖=1/2:=by norm_num
+ rw[F]
+ obtain ⟨a1,a2⟩:=J k (by omega)
+ obtain ⟨b1,b2⟩:=J 0 (by omega)
+ have:(κ k-κ 0)+|κ k|+|κ 0| ≤ 2*B:=by
+  rcases abs_cases (κ k) with ⟨h,_⟩ | ⟨h,_⟩ <;>
   rcases abs_cases (κ 0) with ⟨h',_⟩ | ⟨h',_⟩ <;> linarith
  linarith
-lemma arp {δ:ℝ} (uf:0<δ) (zn:δ<=1/2):
-  1+2*(fo (π*δ)/en (π*δ))<=2/δ:=by
- have hpd:0<π*δ:=ji du uf
- have arn:π*δ<=π/2:=by nlinarith[du]
- have h:=an3 hpd arn
- have hpi:3<π:=jq
- have h4:1/(π*δ)<=1/(3*δ):=dr (by positivity) (by nlinarith)
- have h5:2/δ-(1+2*(1/(3*δ)))=(4/3-δ)/δ:=by field_simp; ring
- have h6:0<=(4/3-δ)/δ:=fe (by linarith) uf.le
+lemma arp {δ:ℝ} (k:0<δ) (x:δ ≤ 1/2):
+  1+2*(Ő (π*δ)/ľ (π*δ)) ≤ 2/δ:=by
+ have c:0<π*δ:=Ŭ Ŗ k
+ have j:π*δ ≤ π/2:=by nlinarith[Ŗ]
+ have h:=an3 c j
+ have q:3<π:=ᾝ
+ have w:1/(π*δ) ≤ 1/(3*δ):=Ἴ (by positivity) (by nlinarith)
+ have B:2/δ-(1+2*(1/(3*δ)))=(4/3-δ)/δ:=by field_simp; ring
+ have A:0 ≤ (4/3-δ)/δ:=Ū (by linarith) k.le
  linarith
-theorem ac5 (φ:ℕ->ℝ) {A B:ℕ} (hAB:A<=B) {δ:ℝ} (uf:0<δ) (zn:δ<=1/2)
-  (k:ℤ) (hd:∀ n,A<=n->n<B->k+δ<=φ (n+1)-φ n∧φ (n+1)-φ n<=k+1-δ)
-  (u6:∀ n,A<=n->n+1<B->φ (n+1)-φ n<=φ (n+2)-φ (n+1)):
-  ‖∑ n∈Icc A B,ee (φ n)‖<=2/δ:=by
- set ψ:ℕ->ℝ:=fun j=>φ (A+j)-k*(A+j:ℕ)
- have key:=adx ψ (B-A) uf zn
+lemma 𝓿 (φ:ℕ → ℝ) {A B:ℕ} (J:A ≤ B) {δ:ℝ} (F:0<δ) (E:δ ≤ 1/2)
+  (k:ℤ) (K:∀ n,A ≤ n → n<B → k+δ ≤ φ (n+1)-φ n∧φ (n+1)-φ n ≤ k+1-δ)
+  (H:∀ n,A ≤ n → n+1<B → φ (n+1)-φ n ≤ φ (n+2)-φ (n+1)):
+  ‖∑ n∈Icc A B,æ (φ n)‖ ≤ 2/δ:=by
+ set ψ:ℕ → ℝ:=λ j ↦ φ (A+j)-k*(A+j:ℕ)
+ have D:=adx ψ (B-A) F E
   (by
-   intro j hj
-   obtain ⟨h1,h2⟩:=hd (A+j) (by omega) (by omega)
+   intro j G
+   obtain ⟨O,N⟩:=K (A+j) (by omega) (by omega)
    simp only[ψ]; push_cast
    have e:A+(j+1)=A+j+1:=by ring
    rw[e]; constructor <;> linarith)
   (by
-   intro j hj
-   have h:=u6 (A+j) (by omega) (by omega)
+   intro j G
+   have h:=H (A+j) (by omega) (by omega)
    simp only[ψ]; push_cast
-   have e1:A+(j+1)=A+j+1:=by ring
-   have e2:A+(j+2)=A+j+2:=by ring
-   rw[e1,e2]; linarith)
- have hsum:∑ n∈Icc A B,ee (φ n)=∑ j∈range (B-A+1),ee (ψ j):=by
-  rw[<- cy,dq]
+   have L:A+(j+1)=A+j+1:=by ring
+   have M:A+(j+2)=A+j+2:=by ring
+   rw[L,M]; linarith)
+ have C:∑ n∈Icc A B,æ (φ n)=∑ j∈Ó (B-A+1),æ (ψ j):=by
+  rw[ ←  Ὡ,ᾅ]
   rw[show B+1-A=B-A+1 by omega]
-  refine ai rfl (fun j _=>?_)
+  refine û rfl (λ j _ ↦ ?_)
   simp only[ψ]
   rw[ro,show (-( (k:ℝ)*((A+j:ℕ):ℝ)))=(((-(k*(A+j:ℕ)):ℤ)):ℝ) by
    push_cast; ring,ahq]
- rw[hsum]
- exact key.trans (arp uf zn)
-theorem ady (φ:ℕ->ℝ) {A B:ℕ} (hAB:A<=B) {δ:ℝ} (uf:0<δ)
-  (zn:δ<=1/2) (k:ℤ)
-  (hd:∀ n,A<=n->n<B->k+δ<=φ (n+1)-φ n∧φ (n+1)-φ n<=k+1-δ)
-  (u6:∀ n,A<=n->n+1<B->φ (n+2)-φ (n+1)<=φ (n+1)-φ n):
-  ‖∑ n∈Icc A B,ee (φ n)‖<=2/δ:=by
- have key:=ac5 (fun n=>-φ n) hAB uf zn (-k-1)
+ rw[C]
+ exact D.trans (arp F E)
+lemma ady (φ:ℕ → ℝ) {A B:ℕ} (j:A ≤ B) {δ:ℝ} (G:0<δ)
+  (F:δ ≤ 1/2) (k:ℤ)
+  (E:∀ n,A ≤ n → n<B → k+δ ≤ φ (n+1)-φ n∧φ (n+1)-φ n ≤ k+1-δ)
+  (D:∀ n,A ≤ n → n+1<B → φ (n+2)-φ (n+1) ≤ φ (n+1)-φ n):
+  ‖∑ n∈Icc A B,æ (φ n)‖ ≤ 2/δ:=by
+ have g:=𝓿 (λ n ↦ -φ n) j G F (-k-1)
   (by
-   intro n h1 h2
-   obtain ⟨a,b⟩:=hd n h1 h2
+   intro n C q
+   obtain ⟨a,b⟩:=E n C q
    push_cast; constructor <;> linarith)
-  (by intro n h1 h2; have:=u6 n h1 h2; linarith)
- have e:∑ n∈Icc A B,ee (-φ n)=(starRingEnd ℂ) (∑ n∈Icc A B,ee (φ n)):=by
-  rw[m9]; exact ai rfl (fun n _=>adw _)
- rw[e,d4] at key
- exact key
-def dd (φ:ℕ->ℝ) (n:ℕ):ℝ:=φ (n+1)-φ n
-lemma aj4 (φ:ℕ->ℝ) {A B:ℕ} {lam:ℝ}
-  (h2:∀ n,A<=n->n+2<=B->lam<=dd φ (n+1)-dd φ n):
-  ∀ j n,A<=n->n+j+1<=B->(j:ℝ)*lam<=dd φ (n+j)-dd φ n:=by
+  (by intro n C q; have:=D n C q; linarith)
+ have e:∑ n∈Icc A B,æ (-φ n)=(Ø ℂ) (∑ n∈Icc A B,æ (φ n)):=by
+  rw[Ἔ]; exact û rfl (λ n _ ↦ Θ _)
+ rw[e,Ἂ] at g
+ exact g
+def Ă (φ:ℕ → ℝ) (n:ℕ):ℝ:=φ (n+1)-φ n
+lemma ᾏ (φ:ℕ → ℝ) {A B:ℕ} {f:ℝ}
+  (q:∀ n,A ≤ n → n+2 ≤ B → f ≤ Ă φ (n+1)-Ă φ n):
+  ∀ j n,A ≤ n → n+j+1 ≤ B → (j:ℝ)*f ≤ Ă φ (n+j)-Ă φ n:=by
  intro j
  induction j with
  | zero=>intro n _ _; simp
  | succ j ih=>
-  intro n hn hj
-  have h1:=ih n hn (by omega)
-  have h3:=h2 (n+j) (by omega) (by omega)
+  intro n k x
+  have C:=ih n k (by omega)
+  have D:=q (n+j) (by omega) (by omega)
   rw[show n+(j+1)=n+j+1 by ring]
   push_cast; linarith
-lemma zo (G:Finset ℕ) (te:G.Nonempty)
-  (y7:∀ a∈G,∀ b∈G,∀ m,a<=m->m<=b->m∈G):
-  G=Icc (G.min' te) (G.max' te):=by
+lemma zo (G:Finset ℕ) (f:G.Nonempty)
+  (g:∀ a∈G,∀ b∈G,∀ m,a ≤ m → m ≤ b → m∈G):
+  G=Icc (G.min' f) (G.max' f):=by
  ext n
  constructor
- ·intro hn
-  exact ar.mpr ⟨G.min'_le n hn,G.le_max' n hn⟩
- ·intro hn
-  rw[ar] at hn
-  exact y7 _ (G.min'_mem te) _ (G.max'_mem te) n hn.1 hn.2
-lemma uz (s:Finset ℕ) (φ:ℕ->ℝ):‖∑ n∈s,ee (φ n)‖<=s.card:=by
- refine (c5 _ _).trans ?_
- simp[w5]
-lemma aeo (G:Finset ℕ) (c:ℝ) (hc:0<=c)
-  (h:∀ a∈G,∀ b∈G,a<=b->(b:ℝ)-a<=c):(G.card:ℝ)<=c+1:=by
- rcases G.eq_empty_or_nonempty with he | te
- ·rw[he]; simp; linarith
- have hpq:G.min' te<=G.max' te:=G.min'_le _ (G.max'_mem te)
- have uj:G ⊆ Icc (G.min' te) (G.max' te):=fun n hn=>
-  ar.mpr ⟨G.min'_le n hn,G.le_max' n hn⟩
- have h1:=cf uj
- rw[jv] at h1
- have h2:=h _ (G.min'_mem te) _ (G.max'_mem te) hpq
- have h3:((G.max' te+1-G.min' te:ℕ):ℝ)=(G.max' te:ℝ)-G.min' te+1:=by
-  rw[il (by omega)]; push_cast; ring
- have h4:(G.card:ℝ)<=((G.max' te+1-G.min' te:ℕ):ℝ):=by exact_mod_cast h1
+ ·intro d
+  exact ē.mpr ⟨G.min'_le n d,G.le_max' n d⟩
+ ·intro d
+  rw[ē] at d
+  exact g _ (G.min'_mem f) _ (G.max'_mem f) n d.1 d.2
+lemma 𝓤 (s:Finset ℕ) (φ:ℕ → ℝ):‖∑ n∈s,æ (φ n)‖ ≤ s.card:=by
+ refine (ŀ _ _).trans ?_
+ simp[Η]
+lemma aeo (G:Finset ℕ) (c:ℝ) (E:0 ≤ c)
+  (h:∀ a∈G,∀ b∈G,a ≤ b → (b:ℝ)-a ≤ c):(G.card:ℝ) ≤ c+1:=by
+ rcases G.eq_empty_or_nonempty with B | f
+ ·rw[B]; simp; linarith
+ have k:G.min' f ≤ G.max' f:=G.min'_le _ (G.max'_mem f)
+ have C:G ⊆ Icc (G.min' f) (G.max' f):=λ n z ↦ 
+  ē.mpr ⟨G.min'_le n z,G.le_max' n z⟩
+ have A:=Ž C
+ rw[Ὤ] at A
+ have H:=h _ (G.min'_mem f) _ (G.max'_mem f) k
+ have J:((G.max' f+1-G.min' f:ℕ):ℝ)=(G.max' f:ℝ)-G.min' f+1:=by
+  rw[ὁ (by omega)]; push_cast; ring
+ have D:(G.card:ℝ) ≤ ((G.max' f+1-G.min' f:ℕ):ℝ):=by exact_mod_cast A
  linarith
-theorem aa1             (φ : ℕ → ℝ) {A B : ℕ} (hAB : A + 1 ≤ B) {lam δ : ℝ} (vu   : 0 < lam)
+lemma 𝓘             (φ : ℕ → ℝ) {A B : ℕ} (hAB : A + 1 ≤ B) {lam δ : ℝ} (vu   : 0 < lam)
     (uf : 0 < δ) (zn  : δ ≤ 1 / 2)
-    (h2 : ∀ n, A ≤ n → n + 2 ≤ B → lam ≤ dd φ (n + 1) - dd φ n) :
-    ‖∑ n ∈ Icc A B, ee (φ n)‖ ≤
-      1 + (dd φ (B - 1) - dd φ A + 2) * (2 * δ / lam + 1 + 2 / δ) := by
-  obtain ⟨B', rfl⟩ : ∃ B', B = B' + 1 := ⟨B - 1, by omega⟩
+    (Z : ∀ n, A ≤ n → n + 2 ≤ B → lam ≤ Ă φ (n + 1) - Ă φ n) :
+    ‖∑ n ∈ Icc A B, æ (φ n)‖ ≤
+      1 + (Ă φ (B - 1) - Ă φ A + 2) * (2 * δ / lam + 1 + 2 / δ) := by
+  obtain ⟨j, rfl⟩ : ∃ j, B = j + 1 := ⟨B - 1, by omega⟩
   simp only [Nat.add_sub_cancel]
-  have gap := aj4    φ h2
-  have mono : ∀ n m, A ≤ n → n ≤ m → m ≤ B' → dd φ n ≤ dd φ m := by
-    intro n m hn hnm hm
-    have := gap (m - n) n hn (by omega)
+  have R := ᾏ    φ Z
+  have D : ∀ n m, A ≤ n → n ≤ m → m ≤ j → Ă φ n ≤ Ă φ m := by
+    intro n m C O hm
+    have := R (m - n) n C (by omega)
     rw [show n + (m - n) = m by omega] at this
     have : (0 : ℝ) ≤ ((m - n : ℕ) : ℝ) * lam := by positivity
     linarith
-  set κ : ℕ → ℤ := fun n => ⌊dd φ n + δ⌋ with hκ
-  have adz   : ∀ n m, A ≤ n → n ≤ m → m ≤ B' → κ n ≤ κ m := by
-    intro n m hn hnm hm
-    exact Int.floor_le_floor (by linarith [mono n m hn hnm hm])
-  have hfl : ∀ n, (κ n : ℝ) ≤ dd φ n + δ ∧ dd φ n + δ < κ n + 1 := fun n =>
+  set κ : ℕ → ℤ := λ n ↦  ⌊Ă φ n + δ⌋ with hκ
+  have E   : ∀ n m, A ≤ n → n ≤ m → m ≤ j → κ n ≤ κ m := by
+    intro n m C O hm
+    exact Int.floor_le_floor (by linarith [D n m C O hm])
+  have H : ∀ n, (κ n : ℝ) ≤ Ă φ n + δ ∧ Ă φ n + δ < κ n + 1 := λ n ↦ 
     ⟨Int.floor_le _, Int.lt_floor_add_one _⟩
   rw [Finset.sum_Icc_succ_top (by omega), ← Finset.sum_fiberwise_of_maps_to
-    (g := κ) (t := Icc (κ A) (κ B')) (by
-      intro n hn
-      rw [Finset.mem_Icc] at hn ⊢
-      exact ⟨adz   A n le_rfl hn.1 hn.2, adz   n B' hn.1 hn.2 le_rfl⟩)]
+    (g := κ) (t := Icc (κ A) (κ j)) (by
+      intro n C
+      rw [Finset.mem_Icc] at C ⊢
+      exact ⟨E   A n ì C.1 C.2, E   n j C.1 C.2 ì⟩)]
   set W : ℝ := 2 * δ / lam + 1 + 2 / δ
-  have yu   : ∀ k : ℤ, ‖∑ n ∈ Icc A B' with κ n = k, ee (φ n)‖ ≤ W := by
+  have yu   : ∀ k : ℤ, ‖∑ n ∈ Icc A j with κ n = k, æ (φ n)‖ ≤ W := by
     intro k
-    rw [← Finset.sum_filter_add_sum_filter_not _ (fun n => dd φ n < k + δ)]
+    rw [← Finset.sum_filter_add_sum_filter_not _ (λ n ↦  Ă φ n < k + δ)]
     refine (norm_add_le _ _).trans ?_
     rw [Finset.filter_filter, Finset.filter_filter]
-    set Gb := (Icc A B').filter (fun n => κ n = k ∧ dd φ n < k + δ)
-    set Gg := (Icc A B').filter (fun n => κ n = k ∧ ¬ dd φ n < k + δ)
-    have hb : ‖∑ n ∈ Gb, ee (φ n)‖ ≤ 2 * δ / lam + 1 := by
-      refine (uz                  _ _).trans ?_
-      refine aeo               Gb (2 * δ / lam) (by positivity) ?_
-      intro a ha b hb' hab
-      simp only [Gb, Finset.mem_filter, Finset.mem_Icc] at ha hb'
-      have hg := gap (b - a) a ha.1.1 (by omega)
-      rw [show a + (b - a) = b by omega, Nat.cast_sub hab] at hg
-      have x1  := (hfl a).1
-      rw [ha.2.1] at x1 
-      have hk2 := hb'.2.2
+    set Y := (Icc A j).filter (λ n ↦  κ n = k ∧ Ă φ n < k + δ)
+    set Gg := (Icc A j).filter (λ n ↦  κ n = k ∧ ¬ Ă φ n < k + δ)
+    have U : ‖∑ n ∈ Y, æ (φ n)‖ ≤ 2 * δ / lam + 1 := by
+      refine (𝓤                  _ _).trans ?_
+      refine aeo               Y (2 * δ / lam) (by positivity) ?_
+      intro a K b Q X
+      simp only [Y, Finset.mem_filter, Finset.mem_Icc] at K Q
+      have hg := R (b - a) a K.1.1 (by omega)
+      rw [show a + (b - a) = b by omega, Nat.cast_sub X] at hg
+      have x1  := (H a).1
+      rw [K.2.1] at x1 
+      have hk2 := Q.2.2
       rw [le_div_iff₀ vu  ]; linarith
-    have hg : ‖∑ n ∈ Gg, ee (φ n)‖ ≤ 2 / δ := by
-      rcases Gg.eq_empty_or_nonempty with he | te 
+    have hg : ‖∑ n ∈ Gg, æ (φ n)‖ ≤ 2 / δ := by
+      rcases Gg.eq_empty_or_nonempty with he | J 
       · rw [he]; simp; positivity
       have y7    : ∀ a ∈ Gg, ∀ b ∈ Gg, ∀ m, a ≤ m → m ≤ b → m ∈ Gg := by
-        intro a ha b hb m ham hmb
-        simp only [Gg, Finset.mem_filter, Finset.mem_Icc] at ha hb ⊢
+        intro a K b U m M V
+        simp only [Gg, Finset.mem_filter, Finset.mem_Icc] at K U ⊢
         refine ⟨⟨by omega, by omega⟩, ?_, ?_⟩
-        · have := adz   a m ha.1.1 ham (by omega)
-          have := adz   m b (by omega) hmb hb.1.2
+        · have := E   a m K.1.1 M (by omega)
+          have := E   m b (by omega) V U.1.2
           omega
-        · have := mono a m ha.1.1 ham (by omega)
-          intro v7 ; exact ha.2.2 (by linarith)
-      rw [zo            Gg te  y7   ]
-      have hpq : Gg.min' te  ≤ Gg.max' te  := Gg.min'_le _ (Gg.max'_mem te )
-      have u3   : ∀ n, Gg.min' te  ≤ n → n ≤ Gg.max' te  → n ∈ Gg := fun n h1 h2 =>
-        y7    _ (Gg.min'_mem te ) _ (Gg.max'_mem te ) n h1 h2
-      refine ac5           φ hpq uf zn  k ?_ ?_
-      · intro n h1 h2'
-        have hn := u3   n h1 h2'.le
-        simp only [Gg, Finset.mem_filter, Finset.mem_Icc] at hn
-        have := hfl n
-        rw [hn.2.1] at this
-        change k + δ ≤ dd φ n ∧ dd φ n ≤ k + 1 - δ
+        · have := D a m K.1.1 M (by omega)
+          intro v7 ; exact K.2.2 (by linarith)
+      rw [zo            Gg J  y7   ]
+      have S : Gg.min' J  ≤ Gg.max' J  := Gg.min'_le _ (Gg.max'_mem J )
+      have T   : ∀ n, Gg.min' J  ≤ n → n ≤ Gg.max' J  → n ∈ Gg := λ n P Z ↦ 
+        y7    _ (Gg.min'_mem J ) _ (Gg.max'_mem J ) n P Z
+      refine 𝓿           φ S uf zn  k ?_ ?_
+      · intro n P L
+        have C := T   n P L.le
+        simp only [Gg, Finset.mem_filter, Finset.mem_Icc] at C
+        have := H n
+        rw [C.2.1] at this
+        change k + δ ≤ Ă φ n ∧ Ă φ n ≤ k + 1 - δ
         constructor
-        · push Not at hn; exact hn.2.2
+        · push Not at C; exact C.2.2
         · linarith [this.2]
-      · intro n h1 h2'
-        have hn := u3   (n + 1) (by omega) h2'.le
-        simp only [Gg, Finset.mem_filter, Finset.mem_Icc] at hn
-        have := mono n (n + 1) (by have := (u3   n h1 (by omega)); simp only [Gg,
-          Finset.mem_filter, Finset.mem_Icc] at this; exact this.1.1) (by omega) hn.1.2
-        simpa [dd] using this
+      · intro n P L
+        have C := T   (n + 1) (by omega) L.le
+        simp only [Gg, Finset.mem_filter, Finset.mem_Icc] at C
+        have := D n (n + 1) (by have := (T   n P (by omega)); simp only [Gg,
+          Finset.mem_filter, Finset.mem_Icc] at this; exact this.1.1) (by omega) C.1.2
+        simpa [Ă] using this
     linarith
-  have a8l    : (((Icc (κ A) (κ B')).card : ℕ) : ℝ) ≤ dd φ B' - dd φ A + 2 := by
+  have a8l    : (((Icc (κ A) (κ j)).card : ℕ) : ℝ) ≤ Ă φ j - Ă φ A + 2 := by
     rw [Int.card_Icc]
-    have hle : κ A ≤ κ B' := adz   A B' le_rfl (by omega) le_rfl
-    have h0 : (0 : ℤ) ≤ κ B' + 1 - κ A := by omega
-    have : (((κ B' + 1 - κ A).toNat : ℕ) : ℝ) = ((κ B' + 1 - κ A : ℤ) : ℝ) := by
-      have := congrArg (fun z : ℤ => (z : ℝ)) (Int.toNat_of_nonneg h0)
+    have hle : κ A ≤ κ j := E   A j ì (by omega) ì
+    have h0 : (0 : ℤ) ≤ κ j + 1 - κ A := by omega
+    have : (((κ j + 1 - κ A).toNat : ℕ) : ℝ) = ((κ j + 1 - κ A : ℤ) : ℝ) := by
+      have := congrArg (λ z : ℤ ↦  (z : ℝ)) (Int.toNat_of_nonneg h0)
       exact_mod_cast this
     rw [this]; push_cast
-    have a1 := (hfl A).2
-    have a2 := (hfl B').1
+    have a1 := (H A).2
+    have a2 := (H j).1
     linarith
   have hW : 0 ≤ W := by positivity
-  calc ‖∑ k ∈ Icc (κ A) (κ B'), ∑ n ∈ Icc A B' with κ n = k, ee (φ n) + ee (φ (B' + 1))‖
-      ≤ ‖∑ k ∈ Icc (κ A) (κ B'), ∑ n ∈ Icc A B' with κ n = k, ee (φ n)‖ + 1 := by
-        refine (norm_add_le _ _).trans ?_; rw [w5     ]
-    _ ≤ (∑ k ∈ Icc (κ A) (κ B'), W) + 1 := by
+  calc ‖∑ k ∈ Icc (κ A) (κ j), ∑ n ∈ Icc A j with κ n = k, æ (φ n) + æ (φ (j + 1))‖
+      ≤ ‖∑ k ∈ Icc (κ A) (κ j), ∑ n ∈ Icc A j with κ n = k, æ (φ n)‖ + 1 := by
+        refine (norm_add_le _ _).trans ?_; rw [Η     ]
+    _ ≤ (∑ k ∈ Icc (κ A) (κ j), W) + 1 := by
         gcongr
-        exact (norm_sum_le _ _).trans (Finset.sum_le_sum (fun k _ => yu   k))
-    _ = ((Icc (κ A) (κ B')).card : ℝ) * W + 1 := by rw [Finset.sum_const, nsmul_eq_mul]
-    _ ≤ (dd φ B' - dd φ A + 2) * W + 1 := by gcongr
+        exact (norm_sum_le _ _).trans (Finset.sum_le_sum (λ k _ ↦  yu   k))
+    _ = ((Icc (κ A) (κ j)).card : ℝ) * W + 1 := by rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (Ă φ j - Ă φ A + 2) * W + 1 := by gcongr
     _ = _ := by ring
-theorem afg (φ:ℕ->ℝ) {A B:ℕ} (hAB:A+1<=B) {lam:ℝ} (vu:0<lam)
-  (h2:∀ n,A<=n->n+2<=B->lam<=dd φ (n+1)-dd φ n):
-  ‖∑ n∈Icc A B,ee (φ n)‖<=(dd φ (B-1)-dd φ A+2)*(6+4/ak lam):=by
- have hD:0<=dd φ (B-1)-dd φ A:=by
-  have:=aj4 φ h2 (B-1-A) A le_rfl (by omega)
+lemma afg (φ:ℕ → ℝ) {A B:ℕ} (G:A+1 ≤ B) {C:ℝ} (E:0<C)
+  (L:∀ n,A ≤ n → n+2 ≤ B → C ≤ Ă φ (n+1)-Ă φ n):
+  ‖∑ n∈Icc A B,æ (φ n)‖ ≤ (Ă φ (B-1)-Ă φ A+2)*(6+4/å C):=by
+ have U:0 ≤ Ă φ (B-1)-Ă φ A:=by
+  have:=ᾏ φ L (B-1-A) A ì (by omega)
   rw[show A+(B-1-A)=B-1 by omega] at this
-  have:(0:ℝ)<=((B-1-A:ℕ):ℝ)*lam:=by positivity
+  have:(0:ℝ) ≤ ((B-1-A:ℕ):ℝ)*C:=by positivity
   linarith
- have hs:0<ak lam:=iu.mpr vu
- have zr:ak lam^2=lam:=ly vu.le
- have key:∃ δ:ℝ,0<δ∧δ<=1/2∧2*δ/lam+1+2/δ<=5+4/ak lam:=by
-  by_cases hl:lam<=1/4
-  ·refine ⟨ak lam,hs, ?_, ?_⟩
-   ·rw[show (1/2:ℝ)=ak (1/4) by
-     rw[show (1/4:ℝ)=(1/2)^2 by norm_num,fk (by norm_num)]]
-    exact dg hl
-   ·have hm:=f5 vu.le
-    have:2*ak lam/lam=2/ak lam:=by
-     rw[div_eq_div_iff vu.ne' hs.ne']; linear_combination 2*hm
+ have F:0<å C:=ὀ.mpr E
+ have S:å C^2=C:=ᾲ E.le
+ have J:∃ δ:ℝ,0<δ∧δ ≤ 1/2∧2*δ/C+1+2/δ ≤ 5+4/å C:=by
+  by_cases K:C ≤ 1/4
+  ·refine ⟨å C,F, ?_, ?_⟩
+   ·rw[show (1/2:ℝ)=å (1/4) by
+     rw[show (1/4:ℝ)=(1/2)^2 by norm_num,ϰ (by norm_num)]]
+    exact ϝ K
+   ·have Q:=ὧ E.le
+    have:2*å C/C=2/å C:=by
+     rw[div_eq_div_iff E.ne' F.ne']; linear_combination 2*Q
     rw[this]
-    have:4/ak lam=2/ak lam+2/ak lam:=by ring
+    have:4/å C=2/å C+2/å C:=by ring
     linarith
-  ·push Not at hl
-   refine ⟨1/2,by norm_num,le_rfl, ?_⟩
-   have h1:1/ak lam<=4:=by
-    rw[ay hs]
-    have:(1/4:ℝ)<=ak lam:=by
-     rw[show (1/4:ℝ)=ak (1/16) by
-      rw[show (1/16:ℝ)=(1/4)^2 by norm_num,fk (by norm_num)]]
-     exact dg (by linarith)
+  ·push Not at K
+   refine ⟨1/2,by norm_num,ì, ?_⟩
+   have R:1/å C ≤ 4:=by
+    rw[ĕ F]
+    have:(1/4:ℝ) ≤ å C:=by
+     rw[show (1/4:ℝ)=å (1/16) by
+      rw[show (1/16:ℝ)=(1/4)^2 by norm_num,ϰ (by norm_num)]]
+     exact ϝ (by linarith)
     linarith
-   have h2':2*(1/2)/lam=(1/ak lam)*(1/ak lam):=by
-    rw[div_mul_div_comm,iq,f5 vu.le]; ring
-   rw[h2']
-   have:(1/ak lam)*(1/ak lam)<=4*(1/ak lam):=
-    ag h1 (by positivity)
-   have e:4/ak lam=4*(1/ak lam):=by ring
-   have e1:2/(1/2:ℝ)=4:=by norm_num
-   rw[e,e1]; linarith
- obtain ⟨δ,uf,zn,hW⟩:=key
- have:=aa1 φ hAB vu uf zn h2
- have tj:0<=4/ak lam:=by positivity
- calc ‖∑ n∈Icc A B,ee (φ n)‖<=1+(dd φ (B-1)-dd φ A+2)*(2*δ/lam+1+2/δ):=
+   have H:2*(1/2)/C=(1/å C)*(1/å C):=by
+    rw[div_mul_div_comm,Œ,ὧ E.le]; ring
+   rw[H]
+   have:(1/å C)*(1/å C) ≤ 4*(1/å C):=
+    ą R (by positivity)
+   have e:4/å C=4*(1/å C):=by ring
+   have O:2/(1/2:ℝ)=4:=by norm_num
+   rw[e,O]; linarith
+ obtain ⟨δ,P,M,T⟩:=J
+ have:=𝓘 φ G E P M L
+ have V:0 ≤ 4/å C:=by positivity
+ calc ‖∑ n∈Icc A B,æ (φ n)‖ ≤ 1+(Ă φ (B-1)-Ă φ A+2)*(2*δ/C+1+2/δ):=
        this
-  _<=1+(dd φ (B-1)-dd φ A+2)*(5+4/ak lam):=by gcongr
-  _<=_:=by nlinarith
-lemma yx (f:ℕ->ℂ) {A B H r:ℕ} (hHA:H<=A) (hr:r<H)
-  (xh:∀ n,(n<A∨B<n)->f n=0):
+  _ ≤ 1+(Ă φ (B-1)-Ă φ A+2)*(5+4/å C):=by gcongr
+  _ ≤ _:=by nlinarith
+lemma yx (f:ℕ → ℂ) {A B H r:ℕ} (q:H ≤ A) (v:r<H)
+  (k:∀ n,(n<A∨B<n) → f n=0):
   ∑ m∈Icc (A+1-H) B,f (m+r)=∑ n∈Icc A B,f n:=by
- rw[<- cy,<- cy,Finset.sum_Ico_add']
+ rw[ ←  Ὡ, ←  Ὡ,Finset.sum_Ico_add']
  symm
  apply Finset.sum_subset
- ·intro n hn
-  simp only[g4] at hn ⊢
+ ·intro n j
+  simp only[Ἳ] at j ⊢
   omega
- ·intro n _ hn
-  apply xh
-  simp only[g4] at hn
+ ·intro n _ j
+  apply k
+  simp only[Ἳ] at j
   omega
-theorem arq (z:ℕ->ℂ) {A B H:ℕ} (hHA:H<=A)
-  (xh:∀ n,(n<A∨B<n)->z n=0):
-  (H:ℝ)^2*‖∑ n∈Icc A B,z n‖^2<=((B+H-A:ℕ):ℝ)*
-   ∑ r∈range H,∑ r'∈range H,
-    ‖∑ m∈Icc (A+1-H) B,z (m+r)*(starRingEnd ℂ) (z (m+r'))‖:=by
+lemma arq (z:ℕ → ℂ) {A B H:ℕ} (j:H ≤ A)
+  (F:∀ n,(n<A∨B<n) → z n=0):
+  (H:ℝ)^2*‖∑ n∈Icc A B,z n‖^2 ≤ ((B+H-A:ℕ):ℝ)*
+   ∑ r∈Ó H,∑ r'∈Ó H,
+    ‖∑ m∈Icc (A+1-H) B,z (m+r)*(Ø ℂ) (z (m+r'))‖:=by
  set M:=Icc (A+1-H) B
- set v:ℕ->ℂ:=fun m=>∑ r∈range H,z (m+r)
- have hM:M.card=B+1-(A+1-H):=by simp only[M,jv]
- have h1:(H:ℂ)*∑ n∈Icc A B,z n=∑ m∈M,v m:=by
+ set v:ℕ → ℂ:=λ m ↦ ∑ r∈Ó H,z (m+r)
+ have E:M.card=B+1-(A+1-H):=by simp only[M,Ὤ]
+ have J:(H:ℂ)*∑ n∈Icc A B,z n=∑ m∈M,v m:=by
   simp only[v]
-  rw[d0]
-  rw[ai rfl (fun r hr=>yx z hHA (bw.mp hr) xh)]
-  rw[a9,fa,cp]
- have h2:‖∑ m∈M,v m‖^2<=(M.card:ℝ)*∑ m∈M,‖v m‖^2:=by
-  calc ‖∑ m∈M,v m‖^2<=(∑ m∈M,‖v m‖)^2:=by
-        gcongr; exact c5 _ _
-   _<=_:=sq_sum_le_card_mul_sum_sq
- have h3:∀ m,(‖v m‖^2:ℝ)=(∑ r∈range H,∑ r'∈range H,
-   z (m+r)*(starRingEnd ℂ) (z (m+r'))).re:=by
+  rw[ϱ]
+  rw[û rfl (λ r k ↦ yx z j (ŏ.mp k) F)]
+  rw[ķ,Ἥ,Ł]
+ have G:‖∑ m∈M,v m‖^2 ≤ (M.card:ℝ)*∑ m∈M,‖v m‖^2:=by
+  calc ‖∑ m∈M,v m‖^2 ≤ (∑ m∈M,‖v m‖)^2:=by
+        gcongr; exact ŀ _ _
+   _ ≤ _:=sq_sum_le_card_mul_sum_sq
+ have K:∀ m,(‖v m‖^2:ℝ)=(∑ r∈Ó H,∑ r'∈Ó H,
+   z (m+r)*(Ø ℂ) (z (m+r'))).re:=by
   intro m
-  have:v m*(starRingEnd ℂ) (v m)=∑ r∈range H,∑ r'∈range H,
-    z (m+r)*(starRingEnd ℂ) (z (m+r')):=by
-   simp only[v]; rw[m9,f8]
-  rw[<- this,km]
+  have:v m*(Ø ℂ) (v m)=∑ r∈Ó H,∑ r'∈Ó H,
+    z (m+r)*(Ø ℂ) (z (m+r')):=by
+   simp only[v]; rw[Ἔ,ὕ]
+  rw[ ←  this,ῦ]
   norm_cast
- have h4:∑ m∈M,‖v m‖^2<=∑ r∈range H,∑ r'∈range H,
-   ‖∑ m∈M,z (m+r)*(starRingEnd ℂ) (z (m+r'))‖:=by
-  simp_rw[h3]
-  rw[<- Complex.re_sum]
-  rw[d0]
-  simp_rw[d0 (s:=M)]
+ have L:∑ m∈M,‖v m‖^2 ≤ ∑ r∈Ó H,∑ r'∈Ó H,
+   ‖∑ m∈M,z (m+r)*(Ø ℂ) (z (m+r'))‖:=by
+  simp_rw[K]
+  rw[ ←  Complex.re_sum]
+  rw[ϱ]
+  simp_rw[ϱ (s:=M)]
   refine (ot _).trans ?_
-  exact (c5 _ _).trans (ao (fun r _=>c5 _ _))
+  exact (ŀ _ _).trans (đ (λ r _ ↦ ŀ _ _))
  have e:(H:ℝ)^2*‖∑ n∈Icc A B,z n‖^2=‖∑ m∈M,v m‖^2:=by
-  rw[<- h1,bo,i5,gf]
- have hMc:M.card<=B+H-A:=by rw[hM]; omega
+  rw[ ←  J,ĉ,ŝ,ὴ]
+ have D:M.card ≤ B+H-A:=by rw[E]; omega
  rw[e]
- refine h2.trans ?_
- have h0:0<=∑ m∈M,‖v m‖^2:=cj (fun _ _=>by positivity)
- calc (M.card:ℝ)*∑ m∈M,‖v m‖^2<=((B+H-A:ℕ):ℝ)*∑ m∈M,‖v m‖^2:=by
+ refine G.trans ?_
+ have N:0 ≤ ∑ m∈M,‖v m‖^2:=ŧ (λ _ _ ↦ by positivity)
+ calc (M.card:ℝ)*∑ m∈M,‖v m‖^2 ≤ ((B+H-A:ℕ):ℝ)*∑ m∈M,‖v m‖^2:=by
        gcongr
-  _<=_:=by gcongr
-def d2 (φ:ℕ->ℝ) (n:ℕ):ℝ:=dd φ (n+1)-dd φ n
-def d3 (φ:ℕ->ℝ) (n:ℕ):ℝ:=d2 φ (n+1)-d2 φ n
-lemma auo (u:ℕ->ℝ) {A:ℕ} {c:ℝ}:
-  ∀ j,(∀ n,A<=n->n<A+j->u (n+1)-u n<=c)->u (A+j)-u A<=j*c:=by
+  _ ≤ _:=by gcongr
+def Ὦ (φ:ℕ → ℝ) (n:ℕ):ℝ:=Ă φ (n+1)-Ă φ n
+def ἐ (φ:ℕ → ℝ) (n:ℕ):ℝ:=Ὦ φ (n+1)-Ὦ φ n
+lemma auo (u:ℕ → ℝ) {A:ℕ} {c:ℝ}:
+  ∀ j,(∀ n,A ≤ n → n<A+j → u (n+1)-u n ≤ c) → u (A+j)-u A ≤ j*c:=by
  intro j
  induction j with
  | zero=>intro _; simp
  | succ j ih=>
   intro h
-  have h1:=ih (fun n h1 h2=>h n h1 (by omega))
-  have h2:=h (A+j) (by omega) (by omega)
+  have f:=ih (λ n f k ↦ h n f (by omega))
+  have k:=h (A+j) (by omega) (by omega)
   rw[show A+(j+1)=A+j+1 by ring]
   push_cast; linarith
-lemma ae1 (φ:ℕ->ℝ) (h m:ℕ):
-  dd (fun m=>φ (m+h)-φ m) m=∑ j∈range h,d2 φ (m+j):=by
- have:=r6 (fun j=>dd φ (m+j)) h
- have e:∑ j∈range h,d2 φ (m+j)=∑ j∈range h,(dd φ (m+(j+1))-dd φ (m+j)):=by
-  refine ai rfl (fun j _=>?_)
-  simp only[d2]; rw[show m+(j+1)=m+j+1 by ring]
+lemma ῶ (φ:ℕ → ℝ) (h m:ℕ):
+  Ă (λ m ↦ φ (m+h)-φ m) m=∑ j∈Ó h,Ὦ φ (m+j):=by
+ have:=r6 (λ j ↦ Ă φ (m+j)) h
+ have e:∑ j∈Ó h,Ὦ φ (m+j)=∑ j∈Ó h,(Ă φ (m+(j+1))-Ă φ (m+j)):=by
+  refine û rfl (λ j _ ↦ ?_)
+  simp only[Ὦ]; rw[show m+(j+1)=m+j+1 by ring]
  rw[e,this]
- simp only[dd]
+ simp only[Ă]
  rw[show m+1+h=m+h+1 by ring]
- simp only[ij]
+ simp only[ŵ]
  ring
-lemma amj (φ:ℕ->ℝ) (h n:ℕ):
-  dd (fun m=>φ (m+h)-φ m) (n+1)-dd (fun m=>φ (m+h)-φ m) n=
-   ∑ j∈range h,d3 φ (n+j):=by
- rw[ae1,ae1,<- dn]
- refine ai rfl (fun j _=>?_)
- simp only[d3]
+lemma 𝓠 (φ:ℕ → ℝ) (h n:ℕ):
+  Ă (λ m ↦ φ (m+h)-φ m) (n+1)-Ă (λ m ↦ φ (m+h)-φ m) n=
+   ∑ j∈Ó h,ἐ φ (n+j):=by
+ rw[ῶ,ῶ, ←  Ἡ]
+ refine û rfl (λ j _ ↦ ?_)
+ simp only[ἐ]
  rw[show n+1+j=n+j+1 by ring]
-theorem agg (φ:ℕ->ℝ) {A B:ℕ} (hAB:A<=B) {ν κ:ℝ} (hν:0<ν)
-  (ars:ν^2<=1/2) (hκ:1<=κ) (hA:2/ν<=A)
-  (h3:∀ n,A<=n->n+3<=B->ν^4<=d3 φ n∧d3 φ n<=κ*ν^4):
-  ‖∑ n∈Icc A B,ee (φ n)‖^2<=
+lemma agg (φ:ℕ → ℝ) {A B:ℕ} (hAB:A ≤ B) {ν κ:ℝ} (hν:0<ν)
+  (ars:ν^2 ≤ 1/2) (hκ:1 ≤ κ) (hA:2/ν ≤ A)
+  (h3:∀ n,A ≤ n → n+3 ≤ B → ν^4 ≤ ἐ φ n∧ἐ φ n ≤ κ*ν^4):
+  ‖∑ n∈Icc A B,æ (φ n)‖^2 ≤ 
    22*κ*((B-A+1:ℕ):ℝ)^2*ν+22*((B-A+1:ℕ):ℝ)/ν^2:=by
  set N:ℕ:=B-A+1 with hN
- have bd0:ν<=1:=by nlinarith
- have az8:1<=1/ν:=by rw[bl hν]; linarith
- have bck:1<=1/ν^2:=by rw[bl (by positivity)]; nlinarith
- have hN1:(1:ℝ)<=N:=by exact_mod_cast (show 1<=N by omega)
+ have bd0:ν ≤ 1:=by nlinarith
+ have az8:1 ≤ 1/ν:=by rw[Ĥ hν]; linarith
+ have bck:1 ≤ 1/ν^2:=by rw[Ĥ (by positivity)]; nlinarith
+ have hN1:(1:ℝ) ≤ N:=by exact_mod_cast (show 1 ≤ N by omega)
  have agh:((Icc A B).card:ℝ)=N:=by
-  rw[jv,hN,show B+1-A=B-A+1 by omega]
- have hS:‖∑ n∈Icc A B,ee (φ n)‖<=N:=by
-  rw[<- agh]; exact uz _ _
+  rw[Ὤ,hN,show B+1-A=B-A+1 by omega]
+ have hS:‖∑ n∈Icc A B,æ (φ n)‖ ≤ N:=by
+  rw[ ←  agh]; exact 𝓤 _ _
  set H:ℕ:=⌈1/ν⌉₊ with hH
- have hH1:1/ν<=H:=f9 _
- have hH2:(H:ℝ)<=2/ν:=by
-  have:=ef (show 0<=1/ν by positivity)
+ have U:1/ν ≤ H:=Ϡ _
+ have V:(H:ℝ) ≤ 2/ν:=by
+  have:=ἳ (show 0 ≤ 1/ν by positivity)
   have:(2:ℝ)/ν=1/ν+1/ν:=by ring
   linarith
- have bcl:(1:ℝ)<=H:=az8.trans hH1
- have hHA:H<=A:=by exact_mod_cast hH2.trans hA
- by_cases hHN:N<H
+ have bcl:(1:ℝ) ≤ H:=az8.trans U
+ have L:H ≤ A:=by exact_mod_cast V.trans hA
+ by_cases Y:N<H
  ·
-  have h1:(N:ℝ)<1/ν:=Nat.lt_ceil.mp hHN
-  have h2:1/ν<=1/ν^2:=by
-   rw[ax hν (by positivity)]; nlinarith
-  have hp:0<=22*κ*(N:ℝ)^2*ν:=by positivity
-  have h3':(N:ℝ)*(1/ν^2)<=22*N/ν^2:=by
-   rw[m8]; gcongr; linarith
-  have hS2:‖∑ n∈Icc A B,ee (φ n)‖^2<=(N:ℝ)*(N:ℝ):=by
-   rw[sq]; exact a8 hS hS (aw _) (by positivity)
-  have h4:(N:ℝ)*(N:ℝ)<=(N:ℝ)*(1/ν^2):=
-   ab (by linarith) (by positivity)
+  have h1:(N:ℝ)<1/ν:=Nat.lt_ceil.mp Y
+  have h2:1/ν ≤ 1/ν^2:=by
+   rw[ħ hν (by positivity)]; nlinarith
+  have hp:0 ≤ 22*κ*(N:ℝ)^2*ν:=by positivity
+  have h3':(N:ℝ)*(1/ν^2) ≤ 22*N/ν^2:=by
+   rw[ᾥ]; gcongr; linarith
+  have hS2:‖∑ n∈Icc A B,æ (φ n)‖^2 ≤ (N:ℝ)*(N:ℝ):=by
+   rw[sq]; exact Ď hS hS (ċ _) (by positivity)
+  have h4:(N:ℝ)*(N:ℝ) ≤ (N:ℝ)*(1/ν^2):=
+   î (by linarith) (by positivity)
   linarith
- push Not at hHN
- set Bd:ℝ:=10*N*κ*ν+11/ν^2 with hBd
- have bd1:0<=Bd:=by positivity
- set z:ℕ->ℂ:=fun n=>if A<=n∧n<=B then ee (φ n) else 0 with hz
- have xh:∀ n,(n<A∨B<n)->z n=0:=by
-  intro n hn; simp only[hz]; rw[if_neg (by omega)]
- have hS':∑ n∈Icc A B,ee (φ n)=∑ n∈Icc A B,z n:=by
-  refine ai rfl (fun n hn=>?_)
-  rw[ar] at hn; simp only[hz]; rw[if_pos hn]
- set C:ℕ->ℕ->ℂ:=fun r r'=>
-  ∑ m∈Icc (A+1-H) B,z (m+r)*(starRingEnd ℂ) (z (m+r')) with hC
- have ate:∀ r r',r'<r->r<H->
-   C r r'=∑ n∈Icc A (B-(r-r')),ee (φ (n+(r-r'))-φ n):=by
-  intro r r' hrr hr
-  set h:=r-r'
-  have e1:C r r'=∑ m∈Icc (A+1-H) B,
-    (fun n=>z (n+h)*(starRingEnd ℂ) (z n)) (m+r'):=by
-   refine ai rfl (fun m _=>?_)
+ push Not at Y
+ set J:ℝ:=10*N*κ*ν+11/ν^2 with M
+ have bd1:0 ≤ J:=by positivity
+ set z:ℕ → ℂ:=λ n ↦ if A ≤ n∧n ≤ B then æ (φ n) else 0 with ñ
+ have xh:∀ n,(n<A∨B<n) → z n=0:=by
+  intro n G; simp only[ñ]; rw[ã (by omega)]
+ have hS':∑ n∈Icc A B,æ (φ n)=∑ n∈Icc A B,z n:=by
+  refine û rfl (λ n G ↦ ?_)
+  rw[ē] at G; simp only[ñ]; rw[ô G]
+ set C:ℕ → ℕ → ℂ:=λ r E ↦ 
+  ∑ m∈Icc (A+1-H) B,z (m+r)*(Ø ℂ) (z (m+E)) with hC
+ have ate:∀ r E,E<r → r<H → 
+   C r E=∑ n∈Icc A (B-(r-E)),æ (φ (n+(r-E))-φ n):=by
+  intro r E hrr K
+  set h:=r-E
+  have e1:C r E=∑ m∈Icc (A+1-H) B,
+    (λ n ↦ z (n+h)*(Ø ℂ) (z n)) (m+E):=by
+   refine û rfl (λ m _ ↦ ?_)
    simp only
-   rw[show m+r'+h=m+r by omega]
-  rw[e1,yx (fun n=>z (n+h)*(starRingEnd ℂ) (z n)) hHA (by omega)
-   (fun n hn=>by simp only[xh n hn,map_zero,mul_zero])]
+   rw[show m+E+h=m+r by omega]
+  rw[e1,yx (λ n ↦ z (n+h)*(Ø ℂ) (z n)) L (by omega)
+   (λ n G ↦ by simp only[xh n G,map_zero,ê])]
   symm
   apply Finset.sum_subset_zero_on_sdiff
-  ·intro n hn; simp only[ar] at hn ⊢; omega
-  ·intro n hn
-   simp only[Finset.mem_sdiff,ar] at hn
-   rw[xh (n+h) (by omega),zero_mul]
-  ·intro n hn
-   simp only[ar] at hn
-   simp only[hz]
-   rw[if_pos (by omega),if_pos (by omega),<- adw,<- aj3]
+  ·intro n G; simp only[ē] at G ⊢; omega
+  ·intro n G
+   simp only[Ν,ē] at G
+   rw[xh (n+h) (by omega),þ]
+  ·intro n G
+   simp only[ē] at G
+   simp only[ñ]
+   rw[ô (by omega),ô (by omega), ←  Θ, ←  Ř]
    ring_nf
- have az9:∀ r r',C r r'=(starRingEnd ℂ) (C r' r):=by
-  intro r r'
-  simp only[hC,m9,qb,Complex.conj_conj]
-  exact ai rfl (fun m _=>gx _ _)
- have a0a:∀ r,r<H->‖C r r‖<=N:=by
-  intro r hr
-  have:C r r=∑ n∈Icc A B,(fun n=>z n*(starRingEnd ℂ) (z n)) n:=by
-   rw[<- yx (fun n=>z n*(starRingEnd ℂ) (z n)) hHA hr
-    (fun n hn=>by simp only[xh n hn,zero_mul])]
+ have az9:∀ r E,C r E=(Ø ℂ) (C E r):=by
+  intro r E
+  simp only[hC,Ἔ,ὶ,Complex.conj_conj]
+  exact û rfl (λ m _ ↦ Ŵ _ _)
+ have a0a:∀ r,r<H → ‖C r r‖ ≤ N:=by
+  intro r K
+  have:C r r=∑ n∈Icc A B,(λ n ↦ z n*(Ø ℂ) (z n)) n:=by
+   rw[ ←  yx (λ n ↦ z n*(Ø ℂ) (z n)) L K
+    (λ n G ↦ by simp only[xh n G,þ])]
   rw[this]
-  refine (c5 _ _).trans ?_
-  have:∀ n∈Icc A B,‖z n*(starRingEnd ℂ) (z n)‖<=1:=by
-   intro n hn
-   rw[ar] at hn
-   simp only[hz]; rw[if_pos hn,bo,d4,w5]; norm_num
-  refine (ao this).trans ?_
-  rw[a9,cp,di,agh]
- have awx:∀ h,1<=h->h<H->
-   ‖∑ n∈Icc A (B-h),ee (φ (n+h)-φ n)‖<=Bd:=by
+  refine (ŀ _ _).trans ?_
+  have:∀ n∈Icc A B,‖z n*(Ø ℂ) (z n)‖ ≤ 1:=by
+   intro n G
+   rw[ē] at G
+   simp only[ñ]; rw[ô G,ĉ,Ἂ,Η]; norm_num
+  refine (đ this).trans ?_
+  rw[ķ,Ł,ĝ,agh]
+ have Q:∀ h,1 ≤ h → h<H → 
+   ‖∑ n∈Icc A (B-h),æ (φ (n+h)-φ n)‖ ≤ J:=by
   intro h hh1 hhH
-  set g:ℕ->ℝ:=fun m=>φ (m+h)-φ m with hg
-  have bd2:1<=Bd:=by
-   have:0<=10*N*κ*ν:=by positivity
+  set g:ℕ → ℝ:=λ m ↦ φ (m+h)-φ m with hg
+  have bd2:1 ≤ J:=by
+   have:0 ≤ 10*N*κ*ν:=by positivity
    have e:(11:ℝ)/ν^2=11*(1/ν^2):=by ring
-   rw[hBd,e]; linarith
-  by_cases hlen:A+1<=B-h
-  ·have h2:∀ n,A<=n->n+2<=B-h->ν^4<=dd g (n+1)-dd g n:=by
-    intro n hn hn2
-    rw[hg,amj]
-    have:∀ j∈range h,ν^4<=d3 φ (n+j):=fun j hj=>
-     (h3 (n+j) (by omega) (by have:=bw.mp hj; omega)).1
-    have hs:=ao this
-    rw[a9,fa,cp] at hs
-    have:(1:ℝ)<=h:=by exact_mod_cast hh1
-    nlinarith[fb hν 4]
+   rw[M,e]; linarith
+  by_cases P:A+1 ≤ B-h
+  ·have h2:∀ n,A ≤ n → n+2 ≤ B-h → ν^4 ≤ Ă g (n+1)-Ă g n:=by
+    intro n G hn2
+    rw[hg,𝓠]
+    have:∀ j∈Ó h,ν^4 ≤ ἐ φ (n+j):=λ j hj ↦ 
+     (h3 (n+j) (by omega) (by have:=ŏ.mp hj; omega)).1
+    have hs:=đ this
+    rw[ķ,Ἥ,Ł] at hs
+    have:(1:ℝ) ≤ h:=by exact_mod_cast hh1
+    nlinarith[Ķ hν 4]
    have uf:0<ν^2:=by positivity
-   have key:=aa1 g hlen (fb hν 4) uf ars h2
-   have hD:dd g (B-h-1)-dd g A<=N*(2*κ*ν^3):=by
-    have ht:=auo (dd g) (A:=A) (c:=h*(κ*ν^4)) (B-h-1-A) (by
-     intro n hn hn2
-     rw[hg,amj]
-     have:∀ j∈range h,d3 φ (n+j)<=κ*ν^4:=fun j hj=>
-      (h3 (n+j) (by omega) (by have:=bw.mp hj; omega)).2
-     have hs:=ao this
-     rw[a9,fa,cp] at hs
+   have key:=𝓘 g P (Ķ hν 4) uf ars h2
+   have hD:Ă g (B-h-1)-Ă g A ≤ N*(2*κ*ν^3):=by
+    have ht:=auo (Ă g) (A:=A) (c:=h*(κ*ν^4)) (B-h-1-A) (by
+     intro n G hn2
+     rw[hg,𝓠]
+     have:∀ j∈Ó h,ἐ φ (n+j) ≤ κ*ν^4:=λ j hj ↦ 
+      (h3 (n+j) (by omega) (by have:=ŏ.mp hj; omega)).2
+     have hs:=đ this
+     rw[ķ,Ἥ,Ł] at hs
      exact hs)
     rw[show A+(B-h-1-A)=B-h-1 by omega] at ht
-    have hj:((B-h-1-A:ℕ):ℝ)<=N:=by
+    have hj:((B-h-1-A:ℕ):ℝ) ≤ N:=by
      rw[hN]; exact_mod_cast (by omega)
-    have bd3:(h:ℝ)*ν<=2:=by
-     have:(h:ℝ)<=H:=by exact_mod_cast hhH.le
-     have:=(bl hν).mp (this.trans hH2); linarith
-    have hc:0<=(h:ℝ)*(κ*ν^4):=by positivity
-    calc dd g (B-h-1)-dd g A<=((B-h-1-A:ℕ):ℝ)*(h*(κ*ν^4)):=ht
-     _<=N*(h*(κ*ν^4)):=by gcongr
+    have bd3:(h:ℝ)*ν ≤ 2:=by
+     have:(h:ℝ) ≤ H:=by exact_mod_cast hhH.le
+     have:=(Ĥ hν).mp (this.trans V); linarith
+    have hc:0 ≤ (h:ℝ)*(κ*ν^4):=by positivity
+    calc Ă g (B-h-1)-Ă g A ≤ ((B-h-1-A:ℕ):ℝ)*(h*(κ*ν^4)):=ht
+     _ ≤ N*(h*(κ*ν^4)):=by gcongr
      _=N*(κ*ν^3)*(h*ν):=by ring
-     _<=N*(κ*ν^3)*2:=by gcongr
+     _ ≤ N*(κ*ν^3)*2:=by gcongr
      _=_:=by ring
-   have hw:2*ν^2/ν^4+1+2/ν^2<=5/ν^2:=by
+   have hw:2*ν^2/ν^4+1+2/ν^2 ≤ 5/ν^2:=by
     have e:2*ν^2/ν^4=2/ν^2:=by field_simp
     rw[e]
     have e2:(5:ℝ)/ν^2=2/ν^2+2/ν^2+1/ν^2:=by ring
     rw[e2]; linarith
-   have hD0:0<=dd g (B-h-1)-dd g A:=by
-    have:=aj4 g h2 (B-h-1-A) A le_rfl (by omega)
+   have hD0:0 ≤ Ă g (B-h-1)-Ă g A:=by
+    have:=ᾏ g h2 (B-h-1-A) A ì (by omega)
     rw[show A+(B-h-1-A)=B-h-1 by omega] at this
-    have:(0:ℝ)<=((B-h-1-A:ℕ):ℝ)*ν^4:=by positivity
+    have:(0:ℝ) ≤ ((B-h-1-A:ℕ):ℝ)*ν^4:=by positivity
     linarith
-   have hw0:0<=2*ν^2/ν^4+1+2/ν^2:=by positivity
-   calc ‖∑ n∈Icc A (B-h),ee (φ (n+h)-φ n)‖
-     <= 1+(dd g (B-h-1)-dd g A+2)*(2*ν^2/ν^4+1+2/ν^2):=key
-    _<=1+(N*(2*κ*ν^3)+2)*(5/ν^2):=by gcongr
+   have hw0:0 ≤ 2*ν^2/ν^4+1+2/ν^2:=by positivity
+   calc ‖∑ n∈Icc A (B-h),æ (φ (n+h)-φ n)‖
+      ≤  1+(Ă g (B-h-1)-Ă g A+2)*(2*ν^2/ν^4+1+2/ν^2):=key
+    _ ≤ 1+(N*(2*κ*ν^3)+2)*(5/ν^2):=by gcongr
     _=1+10*N*κ*ν+10/ν^2:=by field_simp; ring
-    _<=Bd:=by
-     rw[hBd]
+    _ ≤ J:=by
+     rw[M]
      have e:(11:ℝ)/ν^2=10/ν^2+1/ν^2:=by ring
      rw[e]; linarith
   ·
-   have hc:(Icc A (B-h)).card<=1:=by rw[jv]; omega
-   refine (uz _ _).trans ?_
-   have:((Icc A (B-h)).card:ℝ)<=1:=by exact_mod_cast hc
+   have hc:(Icc A (B-h)).card ≤ 1:=by rw[Ὤ]; omega
+   refine (𝓤 _ _).trans ?_
+   have:((Icc A (B-h)).card:ℝ) ≤ 1:=by exact_mod_cast hc
    linarith
- have hCb:∀ r,r<H->∀ r',r'<H->‖C r r'‖<=(if r'=r then (N:ℝ) else 0)+Bd:=by
-  intro r hr r' hr'
-  rcases lt_trichotomy r' r with v7 | heq | hgt
-  ·rw[if_neg v7.ne,ate r r' v7 hr,jy]
-   exact awx (r-r') (by omega) (by omega)
-  ·rw[if_pos heq,heq]; linarith[a0a r hr]
-  ·rw[if_neg hgt.ne',az9,d4,ate r' r hgt hr',jy]
-   exact awx (r'-r) (by omega) (by omega)
- have a32:∀ r,r<H->∑ r'∈range H,‖C r r'‖<=N+H*Bd:=by
-  intro r hr
-  refine (ao (fun r' hr'=>hCb r hr r' (bw.mp hr'))).trans ?_
-  rw[cu,Finset.sum_ite_eq' (range H) r,if_pos (bw.mpr hr),
-   a9,fa,cp]
- have bd4:∑ r∈range H,∑ r'∈range H,‖C r r'‖<=H*(N+H*Bd):=by
-  refine (ao (fun r hr=>a32 r (bw.mp hr))).trans ?_
-  rw[a9,fa,cp]
- have hW:=arq z hHA xh
- rw[<- hS'] at hW
- have hBH:((B+H-A:ℕ):ℝ)<=2*N:=by
-  have:B+H-A<=2*N:=by omega
+ have hCb:∀ r,r<H → ∀ E,E<H → ‖C r E‖ ≤ (if E=r then (N:ℝ) else 0)+J:=by
+  intro r K E O
+  rcases lt_trichotomy E r with v7 | Z | hgt
+  ·rw[ã v7.ne,ate r E v7 K,ϟ]
+   exact Q (r-E) (by omega) (by omega)
+  ·rw[ô Z,Z]; linarith[a0a r K]
+  ·rw[ã hgt.ne',az9,Ἂ,ate E r hgt O,ϟ]
+   exact Q (E-r) (by omega) (by omega)
+ have a32:∀ r,r<H → ∑ E∈Ó H,‖C r E‖ ≤ N+H*J:=by
+  intro r K
+  refine (đ (λ E O ↦ hCb r K E (ŏ.mp O))).trans ?_
+  rw[ἁ,Finset.sum_ite_eq' (Ó H) r,ô (ŏ.mpr K),
+   ķ,Ἥ,Ł]
+ have bd4:∑ r∈Ó H,∑ E∈Ó H,‖C r E‖ ≤ H*(N+H*J):=by
+  refine (đ (λ r K ↦ a32 r (ŏ.mp K))).trans ?_
+  rw[ķ,Ἥ,Ł]
+ have hW:=arq z L xh
+ rw[ ←  hS'] at hW
+ have hBH:((B+H-A:ℕ):ℝ) ≤ 2*N:=by
+  have:B+H-A ≤ 2*N:=by omega
   exact_mod_cast this
- have u5:(H:ℝ)^2*‖∑ n∈Icc A B,ee (φ n)‖^2<=(2*N)*(H*(N+H*Bd)):=by
+ have u5:(H:ℝ)^2*‖∑ n∈Icc A B,æ (φ n)‖^2 ≤ (2*N)*(H*(N+H*J)):=by
   refine hW.trans ?_
-  have h0:0<=∑ r∈range H,∑ r'∈range H,‖C r r'‖:=
-   cj (fun _ _=>cj (fun _ _=>aw _))
-  calc ((B+H-A:ℕ):ℝ)*∑ r∈range H,∑ r'∈range H,‖C r r'‖
-    <= (2*N)*∑ r∈range H,∑ r'∈range H,‖C r r'‖:=by gcongr
-   _<=_:=by gcongr
+  have h0:0 ≤ ∑ r∈Ó H,∑ E∈Ó H,‖C r E‖:=
+   ŧ (λ _ _ ↦ ŧ (λ _ _ ↦ ċ _))
+  calc ((B+H-A:ℕ):ℝ)*∑ r∈Ó H,∑ E∈Ó H,‖C r E‖
+     ≤  (2*N)*∑ r∈Ó H,∑ E∈Ó H,‖C r E‖:=by gcongr
+   _ ≤ _:=by gcongr
  have hHp:(0:ℝ)<H:=by linarith
- have e:(2*(N:ℝ))*(H*(N+H*Bd))=(H:ℝ)^2*(2*N*(N/H+Bd)):=by
+ have e:(2*(N:ℝ))*(H*(N+H*J))=(H:ℝ)^2*(2*N*(N/H+J)):=by
   field_simp
  rw[e] at u5
  have hX:=lg u5 (by positivity)
- have hNH:(N:ℝ)/H<=N*ν:=by
-  rw[ay hHp]
-  have:=(ay hν).mp hH1
+ have hNH:(N:ℝ)/H ≤ N*ν:=by
+  rw[ĕ hHp]
+  have:=(ĕ hν).mp U
   nlinarith
- calc ‖∑ n∈Icc A B,ee (φ n)‖^2<=2*N*(N/H+Bd):=hX
-  _<=2*N*(N*ν+Bd):=by gcongr
+ calc ‖∑ n∈Icc A B,æ (φ n)‖^2 ≤ 2*N*(N/H+J):=hX
+  _ ≤ 2*N*(N*ν+J):=by gcongr
   _ = 2*(N:ℝ)^2*ν+20*κ*(N:ℝ)^2*ν+22*N/ν^2:=by
-      rw[hBd]; field_simp; ring
+      rw[M]; field_simp; ring
   _ ≤ _:=by
-      have:2*(N:ℝ)^2*ν<=2*κ*(N:ℝ)^2*ν:=by
-       have:0<=(N:ℝ)^2*ν:=by positivity
+      have:2*(N:ℝ)^2*ν ≤ 2*κ*(N:ℝ)^2*ν:=by
+       have:0 ≤ (N:ℝ)^2*ν:=by positivity
        nlinarith
       linarith
-end bt.ZD
-namespace bt.ZD
+end É
+namespace É
 open Complex Finset Filter Topology
 open scoped Real
-noncomputable def cn (s:ℂ) (n:ℕ):ℂ:=
+noncomputable def Ŀ (s:ℂ) (n:ℕ):ℂ:=
  ∫ x in (n:ℝ)..(n+1),((x-n:ℝ):ℂ)*(x:ℂ)^(-s-1)
-lemma ahs {x:ℝ} (hx:0<x) (r:ℂ):(x:ℂ)^(r+1)=x*(x:ℂ)^r:=by
- rw[js _ _ (ofReal_ne_zero.mpr hx.ne'),p6,gx]
-lemma zw (s:ℂ) {n:ℕ} (hn:1<=n):
-  ContinuousOn (fun x:ℝ=>((x-n:ℝ):ℂ)*(x:ℂ)^(-s-1)) (ko (n:ℝ) (n+1)):=by
- have t6:(0:ℝ)<n:=by exact_mod_cast hn
- intro x hx
- rw[gj (by linarith)] at hx
- have tp:0<x:=by linarith[hx.1]
- apply ie
+lemma ahs {x:ℝ} (c:0<x) (r:ℂ):(x:ℂ)^(r+1)=x*(x:ℂ)^r:=by
+ rw[ᾯ _ _ (ofReal_ne_zero.mpr c.ne'),p6,Ŵ]
+lemma zw (s:ℂ) {n:ℕ} (j:1 ≤ n):
+  è (λ x:ℝ ↦ ((x-n:ℝ):ℂ)*(x:ℂ)^(-s-1)) (ἇ (n:ℝ) (n+1)):=by
+ have q:(0:ℝ)<n:=by exact_mod_cast j
+ intro x g
+ rw[Ἷ (by linarith)] at g
+ have k:0<x:=by linarith[g.1]
+ apply 𝕰
  apply p4
- ·exact (continuous_ofReal.comp (ps.sub dm)).continuousAt
- ·exact continuousAt_ofReal_cpow_const x _ (Or.inr tp.ne')
-lemma aij {s:ℂ} (xc:s≠0) (uu:s≠1) {n:ℕ} (hn:1<=n):
-  cn s n=((n+1:ℂ)^(1-s)-(n:ℂ)^(1-s))/(1-s)+
+ ·exact (continuous_ofReal.comp (𝕸.sub Χ)).continuousAt
+ ·exact Ĕ x _ (Or.inr k.ne')
+lemma 𝓴 {s:ℂ} (J:s≠0) (K:s≠1) {n:ℕ} (E:1 ≤ n):
+  Ŀ s n=((n+1:ℂ)^(1-s)-(n:ℂ)^(1-s))/(1-s)+
    n*((n+1:ℂ)^(-s)-(n:ℂ)^(-s))/s:=by
- have t6:(0:ℝ)<n:=by exact_mod_cast hn
- have h1s:(1-s)≠0:=cb.mpr (qg uu)
- set F:ℝ->ℂ:=fun y=>(y:ℂ)^(1-s)/(1-s)+n*(y:ℂ)^(-s)/s with hF
- have adu:∀ x∈ko (n:ℝ) (n+1),HasDerivAt F
+ have N:(0:ℝ)<n:=by exact_mod_cast E
+ have C:(1-s)≠0:=İ.mpr (ᾆ K)
+ set F:ℝ → ℂ:=λ y ↦ (y:ℂ)^(1-s)/(1-s)+n*(y:ℂ)^(-s)/s with H
+ have k:∀ x∈ἇ (n:ℝ) (n+1),ÿ F
    (((x-n:ℝ):ℂ)*(x:ℂ)^(-s-1)) x:=by
-  intro x hx
-  rw[gj (by linarith)] at hx
-  have tp:0<x:=by linarith[hx.1]
-  have d1:=(qy tp.ne' h1s).div_const (1-s)
-  have d2:=((qy tp.ne' (neg_ne_zero.mpr xc)).const_mul
+  intro x G
+  rw[Ἷ (by linarith)] at G
+  have B:0<x:=by linarith[G.1]
+  have d1:=(qy B.ne' C).div_const (1-s)
+  have Ὦ:=((qy B.ne' (neg_ne_zero.mpr J)).const_mul
    (n:ℂ)).div_const s
-  refine (d1.add d2).congr_deriv ?_
-  have e1:(1-s-1:ℂ)=(-s-1)+1:=by ring
-  rw[e1,ahs tp]
+  refine (d1.add Ὦ).congr_deriv ?_
+  have L:(1-s-1:ℂ)=(-s-1)+1:=by ring
+  rw[L,ahs B]
   field_simp
   push_cast
   ring
- have hint:=(zw s hn).intervalIntegrable (μ:=MeasureTheory.volume)
- unfold cn
- rw[intervalIntegral.integral_eq_sub_of_hasDerivAt adu hint]
- simp only[hF]
+ have j:=(zw s E).intervalIntegrable (μ:=MeasureTheory.volume)
+ unfold Ŀ
+ rw[intervalIntegral.integral_eq_sub_of_hasDerivAt k j]
+ simp only[H]
  push_cast
  field_simp
  ring
-lemma acf {s:ℂ} (hs:0<=s.re) {n:ℕ} (hn:1<=n):
-  ‖cn s n‖<=(n:ℝ)^(-s.re-1):=by
- have t6:(0:ℝ)<n:=by exact_mod_cast hn
+lemma ᾚ {s:ℂ} (A:0 ≤ s.re) {n:ℕ} (z:1 ≤ n):
+  ‖Ŀ s n‖ ≤ (n:ℝ)^(-s.re-1):=by
+ have q:(0:ℝ)<n:=by exact_mod_cast z
  have:=gs (a:=(n:ℝ)) (b:=n+1)
   (C:=(n:ℝ)^(-s.re-1))
-  (f:=fun x:ℝ=>((x-n:ℝ):ℂ)*(x:ℂ)^(-s-1)) (by
-   intro x hx
-   rw[Set.uIoc_of_le (by linarith)] at hx
-   have tp:0<x:=by linarith[hx.1]
-   rw[bo,ba,au,norm_cpow_eq_rpow_re_of_pos tp]
-   have h1:|x-n|<=1:=by rw[abs_le]; constructor <;> linarith[hx.1,hx.2]
-   have h2:x^(-s-1).re<=(n:ℝ)^(-s.re-1):=by
+  (f:=λ x:ℝ ↦ ((x-n:ℝ):ℂ)*(x:ℂ)^(-s-1)) (by
+   intro x j
+   rw[Set.uIoc_of_le (by linarith)] at j
+   have k:0<x:=by linarith[j.1]
+   rw[ĉ,Ĺ,Ě,ě k]
+   have D:|x-n| ≤ 1:=by rw[ö]; constructor <;> linarith[j.1,j.2]
+   have B:x^(-s-1).re ≤ (n:ℝ)^(-s.re-1):=by
     have:(-s-1).re=-s.re-1:=by simp
     rw[this]
-    exact c1 t6 hx.1.le (by linarith)
-   calc |x-n| *x^(-s-1).re<=1*(n:ℝ)^(-s.re-1):=by
+    exact Ὗ q j.1.le (by linarith)
+   calc |x-n| *x^(-s-1).re ≤ 1*(n:ℝ)^(-s.re-1):=by
          gcongr
-    _=_:=iq _)
- unfold cn
+    _=_:=Œ _)
+ unfold Ŀ
  simpa using this
-lemma alp {s:ℂ} (hs:0<s.re) {n:ℕ} (hn:1<=n):
-  ‖cn s n‖<=((n:ℝ)^(-s.re)-((n:ℝ)+1)^(-s.re))/s.re:=by
- have t6:(0:ℝ)<n:=by exact_mod_cast hn
- have hle:(n:ℝ)<=n+1:=by linarith
- unfold cn
- refine (intervalIntegral.norm_integral_le_integral_norm hle).trans ?_
- have wv:ContinuousOn (fun x:ℝ=>x^(-s.re-1)) (ko (n:ℝ) (n+1)):=by
-  intro x hx
-  rw[gj hle] at hx
-  exact (Real.continuousAt_rpow_const _ _ (Or.inl (by linarith[hx.1]))).continuousWithinAt
- have u6:∫ x in (n:ℝ)..(n+1),‖((x-n:ℝ):ℂ)*(x:ℂ)^(-s-1)‖<=
+lemma alp {s:ℂ} (E:0<s.re) {n:ℕ} (q:1 ≤ n):
+  ‖Ŀ s n‖ ≤ ((n:ℝ)^(-s.re)-((n:ℝ)+1)^(-s.re))/s.re:=by
+ have F:(0:ℝ)<n:=by exact_mod_cast q
+ have j:(n:ℝ) ≤ n+1:=by linarith
+ unfold Ŀ
+ refine (intervalIntegral.norm_integral_le_integral_norm j).trans ?_
+ have wv:è (λ x:ℝ ↦ x^(-s.re-1)) (ἇ (n:ℝ) (n+1)):=by
+  intro x k
+  rw[Ἷ j] at k
+  exact (Real.continuousAt_rpow_const _ _ (Or.inl (by linarith[k.1]))).continuousWithinAt
+ have C:∫ x in (n:ℝ)..(n+1),‖((x-n:ℝ):ℂ)*(x:ℂ)^(-s-1)‖ ≤ 
    ∫ x in (n:ℝ)..(n+1),x^(-s.re-1):=by
-  apply ff hle
-  ·exact ((zw s hn).norm).intervalIntegrable
+  apply ᾼ j
+  ·exact ((zw s q).norm).intervalIntegrable
   ·exact wv.intervalIntegrable
-  ·intro x hx
-   have tp:0<x:=by linarith[hx.1]
-   rw[bo,ba,au,norm_cpow_eq_rpow_re_of_pos tp]
-   have h1:|x-n|<=1:=by rw[abs_le]; constructor <;> linarith[hx.1,hx.2]
+  ·intro x k
+   have D:0<x:=by linarith[k.1]
+   rw[ĉ,Ĺ,Ě,ě D]
+   have G:|x-n| ≤ 1:=by rw[ö]; constructor <;> linarith[k.1,k.2]
    have:(-s-1).re=-s.re-1:=by simp
    rw[this]
-   calc |x-n| *x^(-s.re-1)<=1*x^(-s.re-1):=by gcongr
-    _=_:=iq _
- refine u6.trans (i6 ?_)
+   calc |x-n| *x^(-s.re-1) ≤ 1*x^(-s.re-1):=by gcongr
+    _=_:=Œ _
+ refine C.trans (ϐ ?_)
  rw[pn (Or.inr ⟨by linarith,by
-  rw[gj hle]; intro h; linarith[h.1]⟩)]
+  rw[Ἷ j]; intro h; linarith[h.1]⟩)]
  have e:-s.re-1+1=-s.re:=by ring
  rw[e]
- have hs':-s.re≠0:=by linarith
+ have B:-s.re≠0:=by linarith
  field_simp
  ring
-lemma aiz {s:ℂ} (xc:s≠0) (uu:s≠1) {M:ℕ} (hM:1<=M):
+lemma aiz {s:ℂ} (F:s≠0) (k:s≠1) {M:ℕ} (A:1 ≤ M):
   1/((M:ℂ)+1)^s=
-   ((M:ℂ)^(1-s)-((M:ℂ)+1)^(1-s))/(s-1)-s*cn s M:=by
- have hM0:(0:ℝ)<M:=by exact_mod_cast hM
- have hMc:(M:ℂ)≠0:=by exact_mod_cast hM0.ne'
- have w6:(M:ℂ)+1≠0:=by
+   ((M:ℂ)^(1-s)-((M:ℂ)+1)^(1-s))/(s-1)-s*Ŀ s M:=by
+ have q:(0:ℝ)<M:=by exact_mod_cast A
+ have j:(M:ℂ)≠0:=by exact_mod_cast q.ne'
+ have H:(M:ℂ)+1≠0:=by
   have:(0:ℝ)<M+1:=by linarith
   exact_mod_cast this.ne'
- have h1s:(1-s)≠0:=cb.mpr (qg uu)
- have aw1:(s-1)≠0:=cb.mpr uu
- have ha:(M:ℂ)^(1-s)=M*(M:ℂ)^(-s):=by
-  rw[show (1-s:ℂ)=-s+1 by ring,js _ _ hMc,p6,gx]
- have hb:((M:ℂ)+1)^(1-s)=((M:ℂ)+1)*((M:ℂ)+1)^(-s):=by
-  rw[show (1-s:ℂ)=-s+1 by ring,js _ _ w6,p6,gx]
- have hc:1/((M:ℂ)+1)^s=((M:ℂ)+1)^(-s):=by
-  rw[Complex.cpow_neg,jz]
- rw[aij xc uu hM,hc,ha,hb]
+ have G:(1-s)≠0:=İ.mpr (ᾆ k)
+ have J:(s-1)≠0:=İ.mpr k
+ have B:(M:ℂ)^(1-s)=M*(M:ℂ)^(-s):=by
+  rw[show (1-s:ℂ)=-s+1 by ring,ᾯ _ _ j,p6,Ŵ]
+ have E:((M:ℂ)+1)^(1-s)=((M:ℂ)+1)*((M:ℂ)+1)^(-s):=by
+  rw[show (1-s:ℂ)=-s+1 by ring,ᾯ _ _ H,p6,Ŵ]
+ have D:1/((M:ℂ)+1)^s=((M:ℂ)+1)^(-s):=by
+  rw[Complex.cpow_neg,ώ]
+ rw[𝓴 F k A,D,B,E]
  field_simp
  ring
-lemma agi {s:ℂ} (xc:s≠0) (uu:s≠1) {N:ℕ} (hN:1<=N) (j:ℕ):
-  ∑ k∈range (N+j),1/((k:ℂ)+1)^s=
-   ∑ k∈range N,1/((k:ℂ)+1)^s+((N:ℂ)^(1-s)-((N+j:ℕ):ℂ)^(1-s))/
-    (s-1)-s*∑ k∈range j,cn s (k+N):=by
+lemma agi {s:ℂ} (q:s≠0) (f:s≠1) {N:ℕ} (v:1 ≤ N) (j:ℕ):
+  ∑ k∈Ó (N+j),1/((k:ℂ)+1)^s=
+   ∑ k∈Ó N,1/((k:ℂ)+1)^s+((N:ℂ)^(1-s)-((N+j:ℕ):ℂ)^(1-s))/
+    (s-1)-s*∑ k∈Ó j,Ŀ s (k+N):=by
  induction j with
  | zero=>simp
  | succ j ih=>
-  rw[show N+(j+1)=(N+j)+1 by ring,dk,ih,dk,
-   aiz xc uu (show 1<=N+j by omega)]
+  rw[show N+(j+1)=(N+j)+1 by ring,ἱ,ih,ἱ,
+   aiz q f (show 1 ≤ N+j by omega)]
   push_cast
   rw[show j+N=N+j by ring]
   ring
-lemma ad0 {s:ℂ} (hs:1<s.re) {N:ℕ} (hN:1<=N):
-  riemannZeta s=∑ k∈range N,1/((k:ℂ)+1)^s+(N:ℂ)^(1-s)/(s-1)-
-   s*∑' k,cn s (k+N):=by
- have xc:s≠0:=by intro h; rw[h] at hs; simp at hs; linarith
- have uu:s≠1:=by intro h; rw[h] at hs; simp at hs
- have aeh:HasSum (fun k:ℕ=>1/((k:ℂ)+1)^s) (riemannZeta s):=by
-  rw[og hs]
-  have:Summable (fun k:ℕ=>1/((k:ℂ)+1)^s):=by
-   have:=(gn 1).mpr (j7.mpr hs)
+lemma ad0 {s:ℂ} (z:1<s.re) {N:ℕ} (C:1 ≤ N):
+  Î s=∑ k∈Ó N,1/((k:ℂ)+1)^s+(N:ℂ)^(1-s)/(s-1)-
+   s*∑' k,Ŀ s (k+N):=by
+ have A:s≠0:=by intro h; rw[h] at z; simp at z; linarith
+ have D:s≠1:=by intro h; rw[h] at z; simp at z
+ have aeh:HasSum (λ k:ℕ ↦ 1/((k:ℂ)+1)^s) (Î s):=by
+  rw[og z]
+  have:ä (λ k:ℕ ↦ 1/((k:ℂ)+1)^s):=by
+   have:=(ά 1).mpr (j7.mpr z)
    simpa using this
   exact this.hasSum
- have ai8:Summable (fun k:ℕ=>cn s (k+N)):=by
-  refine q0 (g:=fun k:ℕ=>((k+N:ℕ):ℝ)^(-s.re-1)) ?_ ?_
-  ·exact (gn N).mpr (gr.mpr (by linarith))
-  ·intro k; exact acf (by linarith) (by omega)
- have t1:Tendsto (fun j=>∑ k∈range (N+j),1/((k:ℂ)+1)^s) atTop
-   (𝓝 (riemannZeta s)):=by
+ have ai8:ä (λ k:ℕ ↦ Ŀ s (k+N)):=by
+  refine q0 (g:=λ k:ℕ ↦ ((k+N:ℕ):ℝ)^(-s.re-1)) ?_ ?_
+  ·exact (ά N).mpr (ᾤ.mpr (by linarith))
+  ·intro k; exact ᾚ (by linarith) (by omega)
+ have E:ď (λ j ↦ ∑ k∈Ó (N+j),1/((k:ℂ)+1)^s) Ć
+   (𝓝 (Î s)):=by
   have:=aeh.tendsto_sum_nat.comp (tendsto_add_atTop_nat N)
-  refine this.congr (fun j=>?_)
-  simp only[mx,add_comm j N]
- have t2:Tendsto (fun j:ℕ=>((N+j:ℕ):ℂ)^(1-s)) atTop (𝓝 0):=by
+  refine this.congr (λ j ↦ ?_)
+  simp only[Ᾰ,add_comm j N]
+ have F:ď (λ j:ℕ ↦ ((N+j:ℕ):ℂ)^(1-s)) Ć (𝓝 0):=by
   rw[o9]
-  have h0:Tendsto (fun j:ℕ=>((N+j:ℕ):ℝ)^(-(s.re-1))) atTop (𝓝 0):=by
+  have h0:ď (λ j:ℕ ↦ ((N+j:ℕ):ℝ)^(-(s.re-1))) Ć (𝓝 0):=by
    have:=(s3 (show 0<s.re-1 by linarith)).comp
     (l6.comp (tendsto_add_atTop_nat N))
-   refine this.congr (fun j=>?_)
-   simp only[mx]; push_cast; ring_nf
-  refine h0.congr (fun j=>?_)
-  have tj:(0:ℝ)<((N+j:ℕ):ℝ):=by exact_mod_cast (show 0<N+j by omega)
+   refine this.congr (λ j ↦ ?_)
+   simp only[Ᾰ]; push_cast; ring_nf
+  refine h0.congr (λ j ↦ ?_)
+  have B:(0:ℝ)<((N+j:ℕ):ℝ):=by exact_mod_cast (show 0<N+j by omega)
   rw[show (((N+j:ℕ):ℂ))=(((N+j:ℕ):ℝ):ℂ) by push_cast; rfl,
-   norm_cpow_eq_rpow_re_of_pos tj]
+   ě B]
   congr 1; simp
- have t3:Tendsto (fun j=>∑ k∈range j,cn s (k+N)) atTop (𝓝 (∑' k,cn s (k+N))):=
+ have G:ď (λ j ↦ ∑ k∈Ó j,Ŀ s (k+N)) Ć (𝓝 (∑' k,Ŀ s (k+N))):=
   ai8.hasSum.tendsto_sum_nat
- have t4:Tendsto (fun j=>∑ k∈range N,1/((k:ℂ)+1)^s+
+ have t4:ď (λ j ↦ ∑ k∈Ó N,1/((k:ℂ)+1)^s+
    ((N:ℂ)^(1-s)-((N+j:ℕ):ℂ)^(1-s))/(s-1)-
-    s*∑ k∈range j,cn s (k+N)) atTop
-   (𝓝 (∑ k∈range N,1/((k:ℂ)+1)^s+((N:ℂ)^(1-s)-0)/(s-1)-
-    s*∑' k,cn s (k+N))):=by
-  refine ((g6.add ((g6.sub t2).div_const _)).sub
-   (g6.mul t3))
- have:=ub t1 (t4.congr (fun j=>(agi xc uu hN j).symm))
- rw[this,kg]
-def vn:Set ℂ:={s | 1/4<s.re∧1<s.im}
-lemma yy:IsOpen vn:=
- (n2 dm f0).inter
-  (n2 dm Complex.continuous_im)
-lemma aht:Convex ℝ vn:=
+    s*∑ k∈Ó j,Ŀ s (k+N)) Ć
+   (𝓝 (∑ k∈Ó N,1/((k:ℂ)+1)^s+((N:ℂ)^(1-s)-0)/(s-1)-
+    s*∑' k,Ŀ s (k+N))):=by
+  refine ((ί.add ((ί.sub F).div_const _)).sub
+   (ί.mul G))
+ have:=ub E (t4.congr (λ j ↦ (agi A D C j).symm))
+ rw[this,Ϻ]
+def ἓ:Set ℂ:={s | 1/4<s.re∧1<s.im}
+lemma yy:IsOpen ἓ:=
+ (ᾂ Χ ό).inter
+  (ᾂ Χ Complex.continuous_im)
+lemma aht:Convex ℝ ἓ:=
  (s4 (1/4)).inter (convex_halfSpace_im_gt 1)
-lemma z5 {s:ℂ} (hs:s∈vn):s≠0∧s≠1:=by
- obtain ⟨_,h2⟩:=hs
- constructor <;> (intro h; rw[h] at h2; simp at h2; try linarith)
-lemma adb (N k:ℕ) (hN:1<=N):
-  DifferentiableOn ℂ (fun s=>cn s (k+N)) vn:=by
- have hn:1<=k+N:=by omega
- have t6:((k+N:ℕ):ℂ)≠0:=by exact_mod_cast (show k+N≠0 by omega)
- have xb:((k+N:ℕ):ℂ)+1≠0:=by
+lemma 𝖋 {s:ℂ} (f:s∈ἓ):s≠0∧s≠1:=by
+ obtain ⟨_,d⟩:=f
+ constructor <;> (intro h; rw[h] at d; simp at d; try linarith)
+lemma adb (N k:ℕ) (G:1 ≤ N):
+  à ℂ (λ s ↦ Ŀ s (k+N)) ἓ:=by
+ have F:1 ≤ k+N:=by omega
+ have E:((k+N:ℕ):ℂ)≠0:=by exact_mod_cast (show k+N≠0 by omega)
+ have C:((k+N:ℕ):ℂ)+1≠0:=by
   have:(0:ℝ)<((k+N:ℕ):ℝ)+1:=by positivity
   exact_mod_cast this.ne'
- refine DifferentiableOn.congr (f:=fun s:ℂ=>
+ refine DifferentiableOn.congr (f:=λ s:ℂ ↦ 
    ((((k+N:ℕ):ℂ)+1)^(1-s)-((k+N:ℕ):ℂ)^(1-s))/(1-s)+
    ((k+N:ℕ):ℂ)*((((k+N:ℕ):ℂ)+1)^(-s)-((k+N:ℕ):ℂ)^(-s))/s) ?_ ?_
- ·intro s hs
-  obtain ⟨h0,h1⟩:=z5 hs
-  have h1s:(1-s)≠0:=cb.mpr (qg h1)
-  apply c3
+ ·intro s j
+  obtain ⟨z,B⟩:=𝖋 j
+  have q:(1-s)≠0:=İ.mpr (ᾆ B)
+  apply ὼ
   apply DifferentiableAt.add
-  ·apply ld _ _ h1s
-   ·exact ((bu.const_sub 1).const_cpow (Or.inl xb)).sub
-     ((bu.const_sub 1).const_cpow (Or.inl t6))
-   ·exact bu.const_sub 1
-  ·apply ld _ bu h0
-   exact (((bu.neg).const_cpow (Or.inl xb)).sub
-    ((bu.neg).const_cpow (Or.inl t6))).const_mul _
- ·intro s hs
-  obtain ⟨h0,h1⟩:=z5 hs
-  show cn s (k+N)=_
-  rw[aij h0 h1 hn]
-theorem ab2 {s:ℂ} (hs:s∈vn) {N:ℕ} (hN:1<=N):
-  riemannZeta s=∑ k∈range N,1/((k:ℂ)+1)^s+(N:ℂ)^(1-s)/(s-1)-
-   s*∑' k,cn s (k+N):=by
- set g:ℂ->ℂ:=fun s=>∑ k∈range N,1/((k:ℂ)+1)^s+(N:ℂ)^(1-s)/(s-1)-
-     s*∑' k,cn s (k+N) with hg
- have hNc:(N:ℂ)≠0:=by exact_mod_cast (show N≠0 by omega)
- have zt:AnalyticOnNhd ℂ riemannZeta vn:=by
+  ·apply 𝖉 _ _ q
+   ·exact ((ū.const_sub 1).const_cpow (Or.inl C)).sub
+     ((ū.const_sub 1).const_cpow (Or.inl E))
+   ·exact ū.const_sub 1
+  ·apply 𝖉 _ ū z
+   exact (((ū.neg).const_cpow (Or.inl C)).sub
+    ((ū.neg).const_cpow (Or.inl E))).const_mul _
+ ·intro s j
+  obtain ⟨z,B⟩:=𝖋 j
+  show Ŀ s (k+N)=_
+  rw[𝓴 z B F]
+lemma 𝓡 {s:ℂ} (B:s∈ἓ) {N:ℕ} (M:1 ≤ N):
+  Î s=∑ k∈Ó N,1/((k:ℂ)+1)^s+(N:ℂ)^(1-s)/(s-1)-
+   s*∑' k,Ŀ s (k+N):=by
+ set g:ℂ → ℂ:=λ s ↦ ∑ k∈Ó N,1/((k:ℂ)+1)^s+(N:ℂ)^(1-s)/(s-1)-
+     s*∑' k,Ŀ s (k+N) with S
+ have H:(N:ℂ)≠0:=by exact_mod_cast (show N≠0 by omega)
+ have zt:õ ℂ Î ἓ:=by
   apply pe _ yy
-  intro s hs
-  exact (je (z5 hs).2).differentiableWithinAt
- have hgd:DifferentiableOn ℂ g vn:=by
-  have a0b:DifferentiableOn ℂ (fun s=>∑' k,cn s (k+N)) vn:=by
+  intro s B
+  exact (𝔩 (𝖋 B).2).differentiableWithinAt
+ have hgd:à ℂ g ἓ:=by
+  have F:à ℂ (λ s ↦ ∑' k,Ŀ s (k+N)) ἓ:=by
    refine differentiableOn_tsum_of_summable_norm
-    (u:=fun k:ℕ=>((k+N:ℕ):ℝ)^(-(5/4:ℝ)))
-    ((gn N).mpr (gr.mpr (by norm_num)))
-    (fun k=>adb N k hN) yy ?_
-   intro k s hs
-   refine (acf (by linarith[hs.1]) (by omega)).trans ?_
-   apply al
-   ·exact_mod_cast (show 1<=k+N by omega)
-   ·linarith[hs.1]
-  intro s hs
-  obtain ⟨h0,h1⟩:=z5 hs
-  have aw1:s-1≠0:=cb.mpr h1
+    (u:=λ k:ℕ ↦ ((k+N:ℕ):ℝ)^(-(5/4:ℝ)))
+    ((ά N).mpr (ᾤ.mpr (by norm_num)))
+    (λ k ↦ adb N k M) yy ?_
+   intro k s B
+   refine (ᾚ (by linarith[B.1]) (by omega)).trans ?_
+   apply ĺ
+   ·exact_mod_cast (show 1 ≤ k+N by omega)
+   ·linarith[B.1]
+  intro s B
+  obtain ⟨Q,R⟩:=𝖋 B
+  have L:s-1≠0:=İ.mpr R
   apply qr
   ·apply DifferentiableWithinAt.add
-   ·apply c3
+   ·apply ὼ
     apply mj
     intro k _
-    have hk:((k:ℂ)+1)≠0:=by
+    have C:((k:ℂ)+1)≠0:=by
      have:(0:ℝ)<(k:ℝ)+1:=by positivity
      exact_mod_cast this.ne'
-    apply ld (nm _) _
-    ·exact mm h0 |>.mpr hk |> fun h=>by
-      simpa using (mm h0).mpr hk
-    ·exact bu.const_cpow (Or.inl hk)
-   ·apply c3
-    exact ((bu.const_sub 1).const_cpow (Or.inl hNc)).div
-     (bu.sub_const 1) aw1
-  ·exact differentiableWithinAt_id.mul (a0b s hs)
- have hgA:AnalyticOnNhd ℂ g vn:=hgd.analyticOnNhd yy
- have hz0:(2+2*I:ℂ)∈vn:=by
+    apply 𝖉 (nm _) _
+    ·exact mm Q |>.mpr C |> λ h ↦ by
+      simpa using (mm Q).mpr C
+    ·exact ū.const_cpow (Or.inl C)
+   ·apply ὼ
+    exact ((ū.const_sub 1).const_cpow (Or.inl H)).div
+     (ū.sub_const 1) L
+  ·exact differentiableWithinAt_id.mul (F s B)
+ have G:õ ℂ g ἓ:=hgd.analyticOnNhd yy
+ have J:(2+2*I:ℂ)∈ἓ:=by
   constructor <;> norm_num
- have hev:riemannZeta =ᶠ[𝓝 (2+2*I)] g:=by
-  have an4:IsOpen {s:ℂ | 1<s.re}:=n2 dm f0
+ have K:Î =ᶠ[𝓝 (2+2*I)] g:=by
+  have an4:IsOpen {s:ℂ | 1<s.re}:=ᾂ Χ ό
   filter_upwards[an4.mem_nhds (show (1:ℝ)<(2+2*I:ℂ).re by norm_num)]
-   with s hs
-  exact ad0 hs hN
- exact zt.eqOn_of_preconnected_of_eventuallyEq hgA aht.isPreconnected hz0 hev hs
-theorem ad1 {s:ℂ} (hs:0<s.re) {N:ℕ} (hN:1<=N):
-  ‖s*∑' k,cn s (k+N)‖<=‖s‖*((N:ℝ)^(-s.re)/s.re):=by
- have hsum:Summable (fun k:ℕ=>‖cn s (k+N)‖):=by
-  refine d9 (fun _=>aw _) (fun k=>acf hs.le (by omega))
-   ((gn N).mpr (gr.mpr (by linarith)))
- rw[bo]
+   with s B
+  exact ad0 B M
+ exact zt.eqOn_of_preconnected_of_eventuallyEq G aht.isPreconnected J K B
+lemma 𝓪 {s:ℂ} (q:0<s.re) {N:ℕ} (A:1 ≤ N):
+  ‖s*∑' k,Ŀ s (k+N)‖ ≤ ‖s‖*((N:ℝ)^(-s.re)/s.re):=by
+ have hsum:ä (λ k:ℕ ↦ ‖Ŀ s (k+N)‖):=by
+  refine ὖ (λ _ ↦ ċ _) (λ k ↦ ᾚ q.le (by omega))
+   ((ά N).mpr (ᾤ.mpr (by linarith)))
+ rw[ĉ]
  gcongr
- refine (gw hsum).trans ?_
- refine hsum.tsum_le_of_sum_range_le (fun j=>?_)
- have hb:∀ k∈range j,‖cn s (k+N)‖<=
+ refine (ᾡ hsum).trans ?_
+ refine hsum.tsum_le_of_sum_range_le (λ j ↦ ?_)
+ have z:∀ k∈Ó j,‖Ŀ s (k+N)‖ ≤ 
    (((k+N:ℕ):ℝ)^(-s.re)-(((k+1+N:ℕ):ℝ))^(-s.re))/s.re:=by
   intro k _
-  refine (alp hs (by omega)).trans (i6 ?_)
+  refine (alp q (by omega)).trans (ϐ ?_)
   push_cast; ring_nf
- refine (ao hb).trans ?_
- rw[<- ew]
- have:=r0 (fun k=>(((k+N:ℕ):ℝ))^(-s.re)) j
+ refine (đ z).trans ?_
+ rw[ ←  ϸ]
+ have:=r0 (λ k ↦ (((k+N:ℕ):ℝ))^(-s.re)) j
  rw[this]
- simp only[jy]
- have:0<=(((j+N:ℕ):ℝ))^(-s.re):=by positivity
+ simp only[ϟ]
+ have:0 ≤ (((j+N:ℕ):ℝ))^(-s.re):=by positivity
  gcongr
  linarith
-end bt.ZD
-namespace bt.ZD
+end É
+namespace É
 open Complex Finset Filter Topology
 open scoped Real
-lemma aw2 {x:ℝ} (hx:0<x):
-  1/(x+1)<=aa (x+1)-aa x∧aa (x+1)-aa x<=1/x:=by
- have x2:0<x+1:=by linarith
- rw[<- ik x2.ne' hx.ne']
- have hr:0<(x+1)/x:=by positivity
+lemma aw2 {x:ℝ} (k:0<x):
+  1/(x+1) ≤ Ñ (x+1)-Ñ x∧Ñ (x+1)-Ñ x ≤ 1/x:=by
+ have q:0<x+1:=by linarith
+ rw[ ←  ἥ q.ne' k.ne']
+ have j:0<(x+1)/x:=by positivity
  constructor
- ·have:=b5 hr
+ ·have:=ἠ j
   have e:1-((x+1)/x)⁻¹=1/(x+1):=by field_simp; ring
   linarith
- ·have:=bz hr
+ ·have:=Ϲ j
   have e:(x+1)/x-1=1/x:=by field_simp; ring
   linarith
-lemma aw3 {x:ℝ} (hx:0<x):
-  1/(x+1)^2<=-(aa (x+2)-2*aa (x+1)+aa x):=by
- have x2:0<x+1:=by linarith
- have hx2:0<x+2:=by linarith
- have e:-(aa (x+2)-2*aa (x+1)+aa x)=
-   aa ((x+1)^2/(x*(x+2))):=by
-  rw[ik (by positivity) (by positivity),ca hx.ne' hx2.ne',cq]
+lemma aw3 {x:ℝ} (q:0<x):
+  1/(x+1)^2 ≤ -(Ñ (x+2)-2*Ñ (x+1)+Ñ x):=by
+ have z:0<x+1:=by linarith
+ have j:0<x+2:=by linarith
+ have e:-(Ñ (x+2)-2*Ñ (x+1)+Ñ x)=
+   Ñ ((x+1)^2/(x*(x+2))):=by
+  rw[ἥ (by positivity) (by positivity),Ļ q.ne' j.ne',ń]
   push_cast; ring
  rw[e]
- have hr:0<(x+1)^2/(x*(x+2)):=by positivity
- have:=b5 hr
- have e2:1-((x+1)^2/(x*(x+2)))⁻¹=1/(x+1)^2:=by field_simp; ring
+ have k:0<(x+1)^2/(x*(x+2)):=by positivity
+ have:=ἠ k
+ have A:1-((x+1)^2/(x*(x+2)))⁻¹=1/(x+1)^2:=by field_simp; ring
  linarith
-lemma aw4 {x:ℝ} (hx:0<x):
-  2/(x+3)^3<=aa (x+3)-3*aa (x+2)+3*aa (x+1)-aa x∧
-  aa (x+3)-3*aa (x+2)+3*aa (x+1)-aa x<=2/x^3:=by
- have x2:0<x+1:=by linarith
- have hx2:0<x+2:=by linarith
- have hx3:0<x+3:=by linarith
- set r:=(x+1)^3*(x+3)/(x*(x+2)^3) with aj8
- have hr:0<r:=by positivity
- have e:aa (x+3)-3*aa (x+2)+3*aa (x+1)-aa x=
-   aa r:=by
-  rw[aj8,ik (by positivity) (by positivity),ca (by positivity)
-   hx3.ne',ca hx.ne' (by positivity),cq,cq]
+lemma aw4 {x:ℝ} (k:0<x):
+  2/(x+3)^3 ≤ Ñ (x+3)-3*Ñ (x+2)+3*Ñ (x+1)-Ñ x∧
+  Ñ (x+3)-3*Ñ (x+2)+3*Ñ (x+1)-Ñ x ≤ 2/x^3:=by
+ have E:0<x+1:=by linarith
+ have D:0<x+2:=by linarith
+ have z:0<x+3:=by linarith
+ set r:=(x+1)^3*(x+3)/(x*(x+2)^3) with q
+ have A:0<r:=by positivity
+ have e:Ñ (x+3)-3*Ñ (x+2)+3*Ñ (x+1)-Ñ x=
+   Ñ r:=by
+  rw[q,ἥ (by positivity) (by positivity),Ļ (by positivity)
+   z.ne',Ļ k.ne' (by positivity),ń,ń]
   push_cast; ring
  rw[e]
- have hr1:r-1=(2*x+3)/(x*(x+2)^3):=by rw[aj8]; field_simp; ring
- have hr2:1-r⁻¹=(2*x+3)/((x+1)^3*(x+3)):=by rw[aj8]; field_simp; ring
+ have B:r-1=(2*x+3)/(x*(x+2)^3):=by rw[q]; field_simp; ring
+ have C:1-r⁻¹=(2*x+3)/((x+1)^3*(x+3)):=by rw[q]; field_simp; ring
  constructor
- ·have:=b5 hr
-  have:2/(x+3)^3<=(2*x+3)/((x+1)^3*(x+3)):=by
-   rw[ax (by positivity) (by positivity)]
-   nlinarith[c4 x,ji hx hx,ji (ji hx hx) hx]
+ ·have:=ἠ A
+  have:2/(x+3)^3 ≤ (2*x+3)/((x+1)^3*(x+3)):=by
+   rw[ħ (by positivity) (by positivity)]
+   nlinarith[ĩ x,Ŭ k k,Ŭ (Ŭ k k) k]
   linarith
- ·have:=bz hr
-  have:(2*x+3)/(x*(x+2)^3)<=2/x^3:=by
-   rw[ax (by positivity) (by positivity)]
-   nlinarith[c4 x,ji hx hx,ji (ji hx hx) hx]
+ ·have:=Ϲ A
+  have:(2*x+3)/(x*(x+2)^3) ≤ 2/x^3:=by
+   rw[ħ (by positivity) (by positivity)]
+   nlinarith[ĩ x,Ŭ k k,Ŭ (Ŭ k k) k]
   linarith
-noncomputable def psi (c:ℝ) (n:ℕ):ℝ:=c*aa n
-lemma aw6 {c:ℝ} (hc:0<=c) {n:ℕ} (hn:1<=n):
-  2*c/((n:ℝ)+3)^3<=d3 (psi c) n∧d3 (psi c) n<=2*c/(n:ℝ)^3:=by
- have hx:(0:ℝ)<n:=by exact_mod_cast hn
- obtain ⟨h1,h2⟩:=aw4 hx
- have e:d3 (psi c) n=c*(aa ((n:ℝ)+3)-3*aa ((n:ℝ)+2)+
-   3*aa ((n:ℝ)+1)-aa n):=by
-  simp only[d3,d2,dd,psi]; push_cast; ring_nf
+noncomputable def Ý (c:ℝ) (n:ℕ):ℝ:=c*Ñ n
+lemma aw6 {c:ℝ} (j:0 ≤ c) {n:ℕ} (q:1 ≤ n):
+  2*c/((n:ℝ)+3)^3 ≤ ἐ (Ý c) n∧ἐ (Ý c) n ≤ 2*c/(n:ℝ)^3:=by
+ have k:(0:ℝ)<n:=by exact_mod_cast q
+ obtain ⟨A,z⟩:=aw4 k
+ have e:ἐ (Ý c) n=c*(Ñ ((n:ℝ)+3)-3*Ñ ((n:ℝ)+2)+
+   3*Ñ ((n:ℝ)+1)-Ñ n):=by
+  simp only[ἐ,Ὦ,Ă,Ý]; push_cast; ring_nf
  rw[e]
  constructor
- ·have:=ab h1 hc
+ ·have:=î A j
   calc 2*c/((n:ℝ)+3)^3=c*(2/((n:ℝ)+3)^3):=by ring
-   _<=_:=this
- ·have:=ab h2 hc
-  calc _<=c*(2/(n:ℝ)^3):=this
+   _ ≤ _:=this
+ ·have:=î z j
+  calc _ ≤ c*(2/(n:ℝ)^3):=this
    _=_:=by ring
-lemma ap2 {c:ℝ} (hc:0<=c) {n:ℕ} (hn:1<=n):
-  c/((n:ℝ)+1)^2<=dd (fun m=>-psi c m) (n+1)-dd (fun m=>-psi c m) n:=by
- have hx:(0:ℝ)<n:=by exact_mod_cast hn
- have h:=aw3 hx
- have e:dd (fun m=>-psi c m) (n+1)-dd (fun m=>-psi c m) n=
-   c*(-(aa ((n:ℝ)+2)-2*aa ((n:ℝ)+1)+aa n)):=by
-  simp only[dd,psi]; push_cast; ring_nf
+lemma ap2 {c:ℝ} (q:0 ≤ c) {n:ℕ} (j:1 ≤ n):
+  c/((n:ℝ)+1)^2 ≤ Ă (λ m ↦ -Ý c m) (n+1)-Ă (λ m ↦ -Ý c m) n:=by
+ have k:(0:ℝ)<n:=by exact_mod_cast j
+ have h:=aw3 k
+ have e:Ă (λ m ↦ -Ý c m) (n+1)-Ă (λ m ↦ -Ý c m) n=
+   c*(-(Ñ ((n:ℝ)+2)-2*Ñ ((n:ℝ)+1)+Ñ n)):=by
+  simp only[Ă,Ý]; push_cast; ring_nf
  rw[e]
- have:=ab h hc
+ have:=î h q
  calc c/((n:ℝ)+1)^2=c*(1/((n:ℝ)+1)^2):=by ring
-  _<=_:=this
-lemma aj9 {c:ℝ} (hc:0<=c) {n:ℕ} (hn:1<=n):
-  c/((n:ℝ)+1)<=dd (psi c) n∧dd (psi c) n<=c/n:=by
- have hx:(0:ℝ)<n:=by exact_mod_cast hn
- obtain ⟨h1,h2⟩:=aw2 hx
- have e:dd (psi c) n=c*(aa ((n:ℝ)+1)-aa n):=by
-  simp only[dd,psi]; push_cast; ring
+  _ ≤ _:=this
+lemma ᾗ {c:ℝ} (f:0 ≤ c) {n:ℕ} (k:1 ≤ n):
+  c/((n:ℝ)+1) ≤ Ă (Ý c) n∧Ă (Ý c) n ≤ c/n:=by
+ have j:(0:ℝ)<n:=by exact_mod_cast k
+ obtain ⟨z,q⟩:=aw2 j
+ have e:Ă (Ý c) n=c*(Ñ ((n:ℝ)+1)-Ñ n):=by
+  simp only[Ă,Ý]; push_cast; ring
  rw[e]
  constructor
- ·have:=ab h1 hc
+ ·have:=î z f
   calc c/((n:ℝ)+1)=c*(1/((n:ℝ)+1)):=by ring
-   _<=_:=this
- ·have:=ab h2 hc
-  calc _<=c*(1/(n:ℝ)):=this
+   _ ≤ _:=this
+ ·have:=î q f
+  calc _ ≤ c*(1/(n:ℝ)):=this
    _=_:=by ring
-lemma alq {c:ℝ} (hc:0<=c) {n:ℕ} (hn:1<=n):
-  dd (psi c) (n+1)<=dd (psi c) n:=by
- have hx:(0:ℝ)<n:=by exact_mod_cast hn
- have e:∀ m:ℕ,1<=m->dd (psi c) m=c*aa (((m:ℝ)+1)/m):=by
-  intro m hm
-  have hm0:(0:ℝ)< m:=by exact_mod_cast hm
-  simp only[dd,psi]; push_cast
-  rw[ik (by positivity) hm0.ne']; ring
- rw[e n hn,e (n+1) (by omega)]
- apply ab _ hc
- apply a5 (by positivity)
+lemma alq {c:ℝ} (k:0 ≤ c) {n:ℕ} (j:1 ≤ n):
+  Ă (Ý c) (n+1) ≤ Ă (Ý c) n:=by
+ have z:(0:ℝ)<n:=by exact_mod_cast j
+ have e:∀ m:ℕ,1 ≤ m → Ă (Ý c) m=c*Ñ (((m:ℝ)+1)/m):=by
+  intro m A
+  have f:(0:ℝ)< m:=by exact_mod_cast A
+  simp only[Ă,Ý]; push_cast
+  rw[ἥ (by positivity) f.ne']; ring
+ rw[e n j,e (n+1) (by omega)]
+ apply î _ k
+ apply ĥ (by positivity)
  push_cast
- rw[ax (by positivity) hx]
+ rw[ħ (by positivity) z]
  nlinarith
-lemma aak {τ:ℝ} (u0:4<=τ):
-  0<τ^5/(2*π)∧τ^5/(2*π)<=τ^5∧τ^5/8<=τ^5/(2*π)∧
-   (16:ℝ)<=τ^2∧(1024:ℝ)<=τ^5:=by
- have hpi:3<π:=jq
- have a33:π<4:=j3
- have vh:0<τ:=by linarith
- have h5:(1024:ℝ)<=τ^5:=by
-  have:=aj (by norm_num) u0 5; norm_num at this; linarith
- refine ⟨by positivity, ?_, ?_,by nlinarith,h5⟩
- ·rw[ay (by positivity)]; nlinarith[fb vh 5]
- ·rw[ax (by norm_num) (by positivity)]; nlinarith[fb vh 5]
-lemma a34 {τ c:ℝ} {P m:ℕ} (hPm:m<2*P) (u0:0<τ) (h1:(P:ℝ)<=τ^2):
-  ‖∑ n∈Icc P m,ee (psi c n)‖^2<=2000*P*τ^2:=by
- have aa0:((Icc P m).card:ℝ)<=P:=by
-  rw[jv]; exact_mod_cast (show m+1-P<=P by omega)
- have aa2:=(uz (Icc P m) (psi c)).trans aa0
- have hP0:(0:ℝ)<=P:=by positivity
- have a1:‖∑ n∈Icc P m,ee (psi c n)‖^2<=(P:ℝ)*(P:ℝ):=by
-  rw[sq]; exact a8 aa2 aa2 (aw _) hP0
- have a2:(P:ℝ)*(P:ℝ)<=(P:ℝ)*τ^2:=ab h1 hP0
- have a3:(P:ℝ)*τ^2<=2000*P*τ^2:=by
-  have:0<=(P:ℝ)*τ^2:=by positivity
+lemma ἢ {τ:ℝ} (g:4 ≤ τ):
+  0<τ^5/(2*π)∧τ^5/(2*π) ≤ τ^5∧τ^5/8 ≤ τ^5/(2*π)∧
+   (16:ℝ) ≤ τ^2∧(1024:ℝ) ≤ τ^5:=by
+ have k:3<π:=ᾝ
+ have d:π<4:=ᾜ
+ have c:0<τ:=by linarith
+ have j:(1024:ℝ) ≤ τ^5:=by
+  have:=Ĉ (by norm_num) g 5; norm_num at this; linarith
+ refine ⟨by positivity, ?_, ?_,by nlinarith,j⟩
+ ·rw[ĕ (by positivity)]; nlinarith[Ķ c 5]
+ ·rw[ħ (by norm_num) (by positivity)]; nlinarith[Ķ c 5]
+lemma a34 {τ c:ℝ} {P m:ℕ} (z:m<2*P) (B:0<τ) (A:(P:ℝ) ≤ τ^2):
+  ‖∑ n∈Icc P m,æ (Ý c n)‖^2 ≤ 2000*P*τ^2:=by
+ have k:((Icc P m).card:ℝ) ≤ P:=by
+  rw[Ὤ]; exact_mod_cast (show m+1-P ≤ P by omega)
+ have f:=(𝓤 (Icc P m) (Ý c)).trans k
+ have j:(0:ℝ) ≤ P:=by positivity
+ have a1:‖∑ n∈Icc P m,æ (Ý c n)‖^2 ≤ (P:ℝ)*(P:ℝ):=by
+  rw[sq]; exact Ď f f (ċ _) j
+ have a2:(P:ℝ)*(P:ℝ) ≤ (P:ℝ)*τ^2:=î A j
+ have C:(P:ℝ)*τ^2 ≤ 2000*P*τ^2:=by
+  have:0 ≤ (P:ℝ)*τ^2:=by positivity
   linarith
  linarith
-lemma a0c {τ c:ℝ} (u0:4<=τ) (hc:c=τ^5/(2*π)) {P m:ℕ} (hP:1<=P)
-  (hPm:P<=m) (hm:m<2*P) (h1:τ^2<P) (h2:(P:ℝ)<=τ^3):
-  ‖∑ n∈Icc P m,ee (psi c n)‖^2<=2000*P*τ^2:=by
- obtain ⟨t9,acg,-,-,bcm⟩:=aak u0
- rw[<- hc] at t9 acg
+lemma a0c {τ c:ℝ} (U:4 ≤ τ) (L:c=τ^5/(2*π)) {P m:ℕ} (hP:1 ≤ P)
+  (G:P ≤ m) (hm:m<2*P) (h1:τ^2<P) (V:(P:ℝ) ≤ τ^3):
+  ‖∑ n∈Icc P m,æ (Ý c n)‖^2 ≤ 2000*P*τ^2:=by
+ obtain ⟨B,C,-,-,bcm⟩:=ἢ U
+ rw[ ←  L] at B C
  have vh:0<τ:=by linarith
- have hP0:(1:ℝ)<=P:=by exact_mod_cast hP
+ have Z:(1:ℝ) ≤ P:=by exact_mod_cast hP
  have wa:(0:ℝ)<P:=by linarith
  set ν:ℝ:=(c/(4*(P:ℝ)^3))^((4:ℕ)⁻¹:ℝ) with a6v
- have hq:0<c/(4*(P:ℝ)^3):=by positivity
- have aw7:0<ν:=dc hq _
- have akb:ν^4=c/(4*(P:ℝ)^3):=g2 hq.le (by norm_num)
- have hP3:τ^6<=(P:ℝ)^3:=by
-  have:=aj (by positivity) h1.le 3
+ have S:0<c/(4*(P:ℝ)^3):=by positivity
+ have z:0<ν:=Ἆ S _
+ have j:ν^4=c/(4*(P:ℝ)^3):=ΰ S.le (by norm_num)
+ have hP3:τ^6 ≤ (P:ℝ)^3:=by
+  have:=Ĉ (by positivity) h1.le 3
   calc τ^6=(τ^2)^3:=by ring
-   _<=_:=this
- have bcn:τ^5<=τ^6:=fy (by linarith) (by norm_num)
- have a8w:ν^4<=1/4:=by
-  rw[akb,ax (by positivity) (by norm_num)]; linarith
- have ars:ν^2<=1/2:=by
+   _ ≤ _:=this
+ have Y:τ^5 ≤ τ^6:=ὗ (by linarith) (by norm_num)
+ have a8w:ν^4 ≤ 1/4:=by
+  rw[j,ħ (by positivity) (by norm_num)]; linarith
+ have H:ν^2 ≤ 1/2:=by
   have e:ν^4=(ν^2)^2:=by ring
-  nlinarith[c4 (ν^2)]
- have bd5:64<=c:=by
-  have a33:π<4:=j3
-  rw[hc,bl (by positivity)]; nlinarith
- have hA:2/ν<=P:=by
-  have h16:(2/ν)^4<=(P:ℝ)^4:=by
-   rw[l8,akb,ay (by positivity)]
+  nlinarith[ĩ (ν^2)]
+ have W:64 ≤ c:=by
+  have a33:π<4:=ᾜ
+  rw[L,Ĥ (by positivity)]; nlinarith
+ have hA:2/ν ≤ P:=by
+  have R:(2/ν)^4 ≤ (P:ℝ)^4:=by
+   rw[ἀ,j,ĕ (by positivity)]
    have e:(P:ℝ)^4*(c/(4*(P:ℝ)^3))=P*c/4:=by field_simp
    rw[e]
-   have:(64:ℝ)<=P*c:=by nlinarith
+   have:(64:ℝ) ≤ P*c:=by nlinarith
    linarith
-  exact (d8 (by positivity) wa.le (by norm_num)).mp h16
- have h3:∀ n,P<=n->n+3<=m->ν^4<=d3 (psi c) n∧d3 (psi c) n<=8*ν^4:=by
+  exact (ὄ (by positivity) wa.le (by norm_num)).mp R
+ have h3:∀ n,P ≤ n → n+3 ≤ m → ν^4 ≤ ἐ (Ý c) n∧ἐ (Ý c) n ≤ 8*ν^4:=by
   intro n hn hn3
-  obtain ⟨a,b⟩:=aw6 t9.le (show 1<=n by omega)
-  have t6:(P:ℝ)<=n:=by exact_mod_cast hn
+  obtain ⟨a,b⟩:=aw6 B.le (show 1 ≤ n by omega)
+  have t6:(P:ℝ) ≤ n:=by exact_mod_cast hn
   have bco:(0:ℝ)<n:=by linarith
-  have hn2:(n:ℝ)+3<=2*P:=by
-   have:n+3<=2*P:=by omega
+  have E:(n:ℝ)+3 ≤ 2*P:=by
+   have:n+3 ≤ 2*P:=by omega
    exact_mod_cast this
-  rw[akb]
+  rw[j]
   constructor
-  ·refine br ?_ a
-   rw[ax (by positivity) (by positivity)]
-   have h:=aj (by positivity) hn2 3
-   have h':=ab h t9.le
+  ·refine ī ?_ a
+   rw[ħ (by positivity) (by positivity)]
+   have h:=Ĉ (by positivity) E 3
+   have h':=î h B.le
    have e:c*(2*(P:ℝ))^3=2*c*(4*(P:ℝ)^3):=by ring
    linarith
   ·refine b.trans ?_
-   have:=aj (by positivity) t6 3
-   rw[ay (by positivity)]
+   have:=Ĉ (by positivity) t6 3
+   rw[ĕ (by positivity)]
    have e:8*(c/(4*(P:ℝ)^3))*(n:ℝ)^3=2*c*((n:ℝ)^3/(P:ℝ)^3):=by
     field_simp; ring
    rw[e]
-   have:1<=(n:ℝ)^3/(P:ℝ)^3:=by rw[bl (by positivity)]; linarith
+   have:1 ≤ (n:ℝ)^3/(P:ℝ)^3:=by rw[Ĥ (by positivity)]; linarith
    nlinarith
- have key:=agg (psi c) hPm aw7 ars (by norm_num) hA h3
- have hN:((m-P+1:ℕ):ℝ)<=P:=by exact_mod_cast (show m-P+1<=P by omega)
- have hN0:(0:ℝ)<=((m-P+1:ℕ):ℝ):=by positivity
- have a35:(P:ℝ)*ν<=τ^2:=by
-  have h4:((P:ℝ)*ν)^4<=(τ^2)^4:=by
-   rw[i5,akb]
+ have key:=agg (Ý c) G z H (by norm_num) hA h3
+ have M:((m-P+1:ℕ):ℝ) ≤ P:=by exact_mod_cast (show m-P+1 ≤ P by omega)
+ have O:(0:ℝ) ≤ ((m-P+1:ℕ):ℝ):=by positivity
+ have F:(P:ℝ)*ν ≤ τ^2:=by
+  have J:((P:ℝ)*ν)^4 ≤ (τ^2)^4:=by
+   rw[ŝ,j]
    have e:(P:ℝ)^4*(c/(4*(P:ℝ)^3))=P*c/4:=by field_simp
-   rw[e,ay (by norm_num)]
-   have:(P:ℝ)*c<=τ^3*τ^5:=a8 h2 acg t9.le (by positivity)
-   have e2:(τ^2)^4=τ^3*τ^5:=by ring
-   have:0<=τ^3*τ^5:=by positivity
+   rw[e,ĕ (by norm_num)]
+   have:(P:ℝ)*c ≤ τ^3*τ^5:=Ď V C B.le (by positivity)
+   have T:(τ^2)^4=τ^3*τ^5:=by ring
+   have:0 ≤ τ^3*τ^5:=by positivity
    linarith
-  exact (d8 (by positivity) (by positivity) (by norm_num)).mp h4
- have aw9:1/ν^2<=6*τ^2:=by
-  have h4:(1/ν^2)^2<=(6*τ^2)^2:=by
+  exact (ὄ (by positivity) (by positivity) (by norm_num)).mp J
+ have Q:1/ν^2 ≤ 6*τ^2:=by
+  have J:(1/ν^2)^2 ≤ (6*τ^2)^2:=by
    have e:(1/ν^2)^2=4*(P:ℝ)^3/c:=by
-    rw[l8,sf,<- ox,akb]; field_simp
-   rw[e,ay t9]
-   have hP9:(P:ℝ)^3<=τ^9:=by
-    have:=aj (by positivity) h2 3
-    calc (P:ℝ)^3<=(τ^3)^3:=this
+    rw[ἀ,ᾞ, ←  ἷ,j]; field_simp
+   rw[e,ĕ B]
+   have hP9:(P:ℝ)^3 ≤ τ^9:=by
+    have:=Ĉ (by positivity) V 3
+    calc (P:ℝ)^3 ≤ (τ^3)^3:=this
      _=τ^9:=by ring
-   have a36:τ^5/8<=c:=(aak u0).2.2.1.trans (i6 hc.symm)
-   have h:=ab a36 (by positivity:(0:ℝ)<=36*τ^4)
-   have e2:(6*τ^2)^2=36*τ^4:=by ring
+   have K:τ^5/8 ≤ c:=(ἢ U).2.2.1.trans (ϐ L.symm)
+   have h:=î K (by positivity:(0:ℝ) ≤ 36*τ^4)
+   have T:(6*τ^2)^2=36*τ^4:=by ring
    have e3:36*τ^4*(τ^5/8)=9/2*τ^9:=by ring
-   rw[e2]
+   rw[T]
    linarith
-  exact (d8 (by positivity) (by positivity) (by norm_num)).mp h4
- have hi:0<=1/ν^2:=by positivity
+  exact (ὄ (by positivity) (by positivity) (by norm_num)).mp J
+ have X:0 ≤ 1/ν^2:=by positivity
  have e1:22*((m-P+1:ℕ):ℝ)/ν^2=22*((m-P+1:ℕ):ℝ)*(1/ν^2):=by
   ring
- have b1:22*8*((m-P+1:ℕ):ℝ)^2*ν<=176*P*τ^2:=by
-  have hNN:((m-P+1:ℕ):ℝ)^2<=(P:ℝ)*P:=by
-   rw[sq]; exact a8 hN hN hN0 (by positivity)
-  have h1':((m-P+1:ℕ):ℝ)^2*ν<=(P:ℝ)*P*ν:=
-   ag hNN aw7.le
-  have h2':(P:ℝ)*P*ν<=P*τ^2:=by
-   rw[gv]; exact ab a35 (by positivity)
+ have b1:22*8*((m-P+1:ℕ):ℝ)^2*ν ≤ 176*P*τ^2:=by
+  have D:((m-P+1:ℕ):ℝ)^2 ≤ (P:ℝ)*P:=by
+   rw[sq]; exact Ď M M O (by positivity)
+  have h1':((m-P+1:ℕ):ℝ)^2*ν ≤ (P:ℝ)*P*ν:=
+   ą D z.le
+  have h2':(P:ℝ)*P*ν ≤ P*τ^2:=by
+   rw[ϋ]; exact î F (by positivity)
   have e:22*8*((m-P+1:ℕ):ℝ)^2*ν=176*(((m-P+1:ℕ):ℝ)^2*ν):=by
    ring
   rw[e]; linarith
- have b2:22*((m-P+1:ℕ):ℝ)*(1/ν^2)<=132*P*τ^2:=by
-  have:((m-P+1:ℕ):ℝ)*(1/ν^2)<=P*(6*τ^2):=
-   a8 hN aw9 hi (by positivity)
+ have b2:22*((m-P+1:ℕ):ℝ)*(1/ν^2) ≤ 132*P*τ^2:=by
+  have:((m-P+1:ℕ):ℝ)*(1/ν^2) ≤ P*(6*τ^2):=
+   Ď M Q X (by positivity)
   have e:22*((m-P+1:ℕ):ℝ)*(1/ν^2)=22*(((m-P+1:ℕ):ℝ)*(1/ν^2)):=by
    ring
   rw[e]; linarith
- have hP2:0<=(P:ℝ)*τ^2:=by positivity
+ have hP2:0 ≤ (P:ℝ)*τ^2:=by positivity
  linarith
-lemma axa {τ c:ℝ} (u0:4<=τ) (hc:c=τ^5/(2*π)) {P m:ℕ} (hP:1<=P)
-  (a37:P+1<=m) (hm:m<2*P) (h2:τ^3<P) (h3:(P:ℝ)<=τ^5):
-  ‖∑ n∈Icc P m,ee (psi c n)‖^2<=2000*P*τ^2:=by
- obtain ⟨t9,acg,ajb,a0d,-⟩:=aak u0
- rw[<- hc] at t9 acg ajb
- have vh:0<τ:=by linarith
- have hP0:(1:ℝ)<=P:=by exact_mod_cast hP
+lemma axa {τ c:ℝ} (u0:4 ≤ τ) (hc:c=τ^5/(2*π)) {P m:ℕ} (O:1 ≤ P)
+  (H:P+1 ≤ m) (hm:m<2*P) (h2:τ^3<P) (h3:(P:ℝ) ≤ τ^5):
+  ‖∑ n∈Icc P m,æ (Ý c n)‖^2 ≤ 2000*P*τ^2:=by
+ obtain ⟨A,F,M,a0d,-⟩:=ἢ u0
+ rw[ ←  hc] at A F M
+ have E:0<τ:=by linarith
+ have U:(1:ℝ) ≤ P:=by exact_mod_cast O
  have wa:(0:ℝ)<P:=by linarith
- set lam:ℝ:=c/(4*(P:ℝ)^2) with vu
- have ajc:0<lam:=by positivity
- have h2':∀ n,P<=n->n+2<=m->lam<=dd (fun k=>-psi c k) (n+1)-
-   dd (fun k=>-psi c k) n:=by
-  intro n hn hn2
-  refine br ?_ (ap2 t9.le (show 1<=n by omega))
-  have xb:(n:ℝ)+1<=2*P:=by
-   have:n+1<=2*P:=by omega
+ set q:ℝ:=c/(4*(P:ℝ)^2) with Q
+ have B:0<q:=by positivity
+ have J:∀ n,P ≤ n → n+2 ≤ m → q ≤ Ă (λ k ↦ -Ý c k) (n+1)-
+   Ă (λ k ↦ -Ý c k) n:=by
+  intro n hn V
+  refine ī ?_ (ap2 A.le (show 1 ≤ n by omega))
+  have T:(n:ℝ)+1 ≤ 2*P:=by
+   have:n+1 ≤ 2*P:=by omega
    exact_mod_cast this
-  rw[vu,ax (by positivity) (by positivity)]
-  have:=aj (by positivity) xb 2
+  rw[Q,ħ (by positivity) (by positivity)]
+  have:=Ĉ (by positivity) T 2
   nlinarith
- have key:=afg (fun k=>-psi c k) a37 ajc h2'
- have hD:dd (fun k=>-psi c k) (m-1)-dd (fun k=>-psi c k) P<=c/P:=by
-  have a1:=(aj9 t9.le (show 1<=m-1 by omega)).1
-  have a2:=(aj9 t9.le hP).2
-  have e1:dd (fun k=>-psi c k) (m-1)=-dd (psi c) (m-1):=by simp only[dd]; ring
-  have e2:dd (fun k=>-psi c k) P=-dd (psi c) P:=by simp only[dd]; ring
-  rw[e1,e2]
-  have:0<=c/(((m-1:ℕ):ℝ)+1):=by positivity
+ have L:=afg (λ k ↦ -Ý c k) H B J
+ have hD:Ă (λ k ↦ -Ý c k) (m-1)-Ă (λ k ↦ -Ý c k) P ≤ c/P:=by
+  have a1:=(ᾗ A.le (show 1 ≤ m-1 by omega)).1
+  have a2:=(ᾗ A.le O).2
+  have Z:Ă (λ k ↦ -Ý c k) (m-1)=-Ă (Ý c) (m-1):=by simp only[Ă]; ring
+  have e2:Ă (λ k ↦ -Ý c k) P=-Ă (Ý c) P:=by simp only[Ă]; ring
+  rw[Z,e2]
+  have:0 ≤ c/(((m-1:ℕ):ℝ)+1):=by positivity
   linarith
- have hS1:‖∑ n∈Icc P m,ee (psi c n)‖<=(c/P+2)*(6+4/ak lam):=by
-  have e:∑ n∈Icc P m,ee (psi c n)=(starRingEnd ℂ) (∑ n∈Icc P m,ee (-psi c n)):=by
-   rw[m9]
-   exact ai rfl (fun n _=>by rw[adw,Complex.conj_conj])
-  rw[e,d4]
-  refine key.trans ?_
-  have:0<=6+4/ak lam:=by positivity
-  exact ag (by linarith) this
- have hX:(c/P+2)^2<=2*(c/P)^2+8:=by nlinarith[c4 (c/P-2)]
- have zr:(4/ak lam)^2=16/lam:=by
-  rw[l8,ly ajc.le]; norm_num
- have hY:(6+4/ak lam)^2<=72+2*(16/lam):=by
-  nlinarith[c4 (6-4/ak lam)]
- have aup:16/lam=64*(P:ℝ)^2/c:=by rw[vu]; field_simp; ring
- have t1:(c/P)^2<=P*τ^2:=by
-  rw[l8,ay (by positivity)]
-  have hP3:τ^9<=(P:ℝ)^3:=by
-   have:=aj (by positivity) h2.le 3
+ have K:‖∑ n∈Icc P m,æ (Ý c n)‖ ≤ (c/P+2)*(6+4/å q):=by
+  have e:∑ n∈Icc P m,æ (Ý c n)=(Ø ℂ) (∑ n∈Icc P m,æ (-Ý c n)):=by
+   rw[Ἔ]
+   exact û rfl (λ n _ ↦ by rw[Θ,Complex.conj_conj])
+  rw[e,Ἂ]
+  refine L.trans ?_
+  have:0 ≤ 6+4/å q:=by positivity
+  exact ą (by linarith) this
+ have R:(c/P+2)^2 ≤ 2*(c/P)^2+8:=by nlinarith[ĩ (c/P-2)]
+ have zr:(4/å q)^2=16/q:=by
+  rw[ἀ,ᾲ B.le]; norm_num
+ have hY:(6+4/å q)^2 ≤ 72+2*(16/q):=by
+  nlinarith[ĩ (6-4/å q)]
+ have N:16/q=64*(P:ℝ)^2/c:=by rw[Q]; field_simp; ring
+ have t1:(c/P)^2 ≤ P*τ^2:=by
+  rw[ἀ,ĕ (by positivity)]
+  have hP3:τ^9 ≤ (P:ℝ)^3:=by
+   have:=Ĉ (by positivity) h2.le 3
    calc τ^9=(τ^3)^3:=by ring
-    _<=_:=this
-  have:c^2<=τ^10:=by
-   have:=aj t9.le acg 2
-   calc c^2<=(τ^5)^2:=this
+    _ ≤ _:=this
+  have:c^2 ≤ τ^10:=by
+   have:=Ĉ A.le F 2
+   calc c^2 ≤ (τ^5)^2:=this
     _=τ^10:=by ring
   have e:(P:ℝ)*τ^2*(P:ℝ)^2=(P:ℝ)^3*τ^2:=by ring
   rw[e]
-  nlinarith[fb vh 9,fb vh 2,fb vh 10]
- have t2:c<=P*τ^2:=by
-  have:τ^3*τ^2<=P*τ^2:=by gcongr
-  nlinarith[fb vh 5]
- have t4:(P:ℝ)^2/c<=P*τ^2:=by
-  rw[ay t9]
-  have:(P:ℝ)<=τ^2*c:=by
-   have:τ^5<=τ^2*(τ^5/8):=by nlinarith[fb vh 5]
+  nlinarith[Ķ E 9,Ķ E 2,Ķ E 10]
+ have t2:c ≤ P*τ^2:=by
+  have:τ^3*τ^2 ≤ P*τ^2:=by gcongr
+  nlinarith[Ķ E 5]
+ have t4:(P:ℝ)^2/c ≤ P*τ^2:=by
+  rw[ĕ A]
+  have:(P:ℝ) ≤ τ^2*c:=by
+   have:τ^5 ≤ τ^2*(τ^5/8):=by nlinarith[Ķ E 5]
    nlinarith
   nlinarith
- have hS2:‖∑ n∈Icc P m,ee (psi c n)‖^2<=
+ have G:‖∑ n∈Icc P m,æ (Ý c n)‖^2 ≤ 
    (2*(c/P)^2+8)*(72+2*(64*(P:ℝ)^2/c)):=by
-  have tj:0<=‖∑ n∈Icc P m,ee (psi c n)‖:=aw _
-  calc ‖∑ n∈Icc P m,ee (psi c n)‖^2<=((c/P+2)*(6+4/ak lam))^2:=
-        aj tj hS1 2
-   _=(c/P+2)^2*(6+4/ak lam)^2:=by ring
-   _ ≤ (2*(c/P)^2+8)*(72+2*(16/lam)):=
-       a8 hX hY (by positivity) (by positivity)
-   _=_:=by rw[aup]
+  have W:0 ≤ ‖∑ n∈Icc P m,æ (Ý c n)‖:=ċ _
+  calc ‖∑ n∈Icc P m,æ (Ý c n)‖^2 ≤ ((c/P+2)*(6+4/å q))^2:=
+        Ĉ W K 2
+   _=(c/P+2)^2*(6+4/å q)^2:=by ring
+   _ ≤ (2*(c/P)^2+8)*(72+2*(16/q)):=
+       Ď R hY (by positivity) (by positivity)
+   _=_:=by rw[N]
  have e:(2*(c/P)^2+8)*(72+2*(64*(P:ℝ)^2/c))=
    144*(c/P)^2+256*c+576+1024*((P:ℝ)^2/c):=by
   field_simp; ring
- rw[e] at hS2
- have t3:(1:ℝ)<=P*τ^2:=by nlinarith
+ rw[e] at G
+ have t3:(1:ℝ) ≤ P*τ^2:=by nlinarith
  linarith
-lemma a0e {τ c:ℝ} (u0:4<=τ) (hc:c=τ^5/(2*π)) {P m:ℕ} (hP:1<=P)
-  (hPm:P<=m) (hm:m<2*P) (h3:τ^5<P) (axb:(P:ℝ)<=2*τ^10):
-  ‖∑ n∈Icc P m,ee (psi c n)‖^2<=2000*P*τ^2:=by
- obtain ⟨t9,acg,ajb,a0d,-⟩:=aak u0
- rw[<- hc] at t9 acg ajb
- have hpi:3<π:=jq
- have vh:0<τ:=by linarith
- have hP0:(1:ℝ)<=P:=by exact_mod_cast hP
- have wa:(0:ℝ)<P:=by linarith
- set δ:ℝ:=c/(2*P) with uf
- have ahu:0<δ:=by positivity
- have zn:δ<=1/2:=by
-  rw[uf,ax (by positivity) (by norm_num)]; nlinarith
- have h15:(3/2)*c<=P:=by
-  have:(3/2)*c<=τ^5:=by
-   rw[hc]
+lemma a0e {τ c:ℝ} (u0:4 ≤ τ) (L:c=τ^5/(2*π)) {P m:ℕ} (Z:1 ≤ P)
+  (E:P ≤ m) (hm:m<2*P) (h3:τ^5<P) (axb:(P:ℝ) ≤ 2*τ^10):
+  ‖∑ n∈Icc P m,æ (Ý c n)‖^2 ≤ 2000*P*τ^2:=by
+ obtain ⟨C,K,A,Y,-⟩:=ἢ u0
+ rw[ ←  L] at C K A
+ have Q:3<π:=ᾝ
+ have H:0<τ:=by linarith
+ have R:(1:ℝ) ≤ P:=by exact_mod_cast Z
+ have M:(0:ℝ)<P:=by linarith
+ set δ:ℝ:=c/(2*P) with B
+ have J:0<δ:=by positivity
+ have X:δ ≤ 1/2:=by
+  rw[B,ħ (by positivity) (by norm_num)]; nlinarith
+ have D:(3/2)*c ≤ P:=by
+  have:(3/2)*c ≤ τ^5:=by
+   rw[L]
    have e:(3/2:ℝ)*(τ^5/(2*π))=τ^5*(3/(4*π)):=by ring
    rw[e]
-   have:3/(4*π)<=1:=by rw[dw (by positivity)]; linarith
-   nlinarith[fb vh 5]
+   have:3/(4*π) ≤ 1:=by rw[ō (by positivity)]; linarith
+   nlinarith[Ķ H 5]
   linarith
- have hd:∀ n,P<=n->n< m->((0:ℤ):ℝ)+δ<=psi c (n+1)-psi c n∧
-   psi c (n+1)-psi c n<=((0:ℤ):ℝ)+1-δ:=by
-  intro n hn hnm
-  obtain ⟨a,b⟩:=aj9 t9.le (show 1<=n by omega)
-  simp only[dd] at a b
-  have t6:(P:ℝ)<=n:=by exact_mod_cast hn
-  have xb:(n:ℝ)+1<=2*P:=by
-   have:n+1<=2*P:=by omega
+ have hd:∀ n,P ≤ n → n< m → ((0:ℤ):ℝ)+δ ≤ Ý c (n+1)-Ý c n∧
+   Ý c (n+1)-Ý c n ≤ ((0:ℤ):ℝ)+1-δ:=by
+  intro n N T
+  obtain ⟨a,b⟩:=ᾗ C.le (show 1 ≤ n by omega)
+  simp only[Ă] at a b
+  have W:(P:ℝ) ≤ n:=by exact_mod_cast N
+  have O:(n:ℝ)+1 ≤ 2*P:=by
+   have:n+1 ≤ 2*P:=by omega
    exact_mod_cast this
-  simp only[Int.cast_zero,jy]
+  simp only[Int.cast_zero,ϟ]
   constructor
-  ·refine br ?_ a
-   rw[uf,ax (by positivity) (by positivity)]; nlinarith
+  ·refine ī ?_ a
+   rw[B,ħ (by positivity) (by positivity)]; nlinarith
   ·refine b.trans ?_
-   have h4:c/n<=c/P:=bb t9.le wa t6
-   have h5:c/P+δ<=1:=by
-    rw[uf]
+   have h4:c/n ≤ c/P:=Ş C.le M W
+   have h5:c/P+δ ≤ 1:=by
+    rw[B]
     have e:c/P+c/(2*P)=(3/2)*c/P:=by field_simp; ring
-    rw[e,dw wa]; exact h15
+    rw[e,ō M]; exact D
    linarith
- have key:=ady (psi c) hPm ahu zn 0 hd (by
-  intro n hn xb
-  have:=alq t9.le (show 1<=n by omega)
-  simpa [dd] using this)
- have hS1:‖∑ n∈Icc P m,ee (psi c n)‖<=4*P/c:=by
-  refine key.trans (i6 ?_)
-  rw[uf]; field_simp; ring
- have hc2:τ^10/64<=c^2:=by
-  have:=aj (by positivity) ajb 2
+ have G:=ady (Ý c) E J X 0 hd (by
+  intro n N O
+  have:=alq C.le (show 1 ≤ n by omega)
+  simpa [Ă] using this)
+ have F:‖∑ n∈Icc P m,æ (Ý c n)‖ ≤ 4*P/c:=by
+  refine G.trans (ϐ ?_)
+  rw[B]; field_simp; ring
+ have V:τ^10/64 ≤ c^2:=by
+  have:=Ĉ (by positivity) A 2
   calc τ^10/64=(τ^5/8)^2:=by ring
-   _<=_:=this
- have tj:0<=‖∑ n∈Icc P m,ee (psi c n)‖:=aw _
- calc ‖∑ n∈Icc P m,ee (psi c n)‖^2<=(4*P/c)^2:=aj tj hS1 2
+   _ ≤ _:=this
+ have U:0 ≤ ‖∑ n∈Icc P m,æ (Ý c n)‖:=ċ _
+ calc ‖∑ n∈Icc P m,æ (Ý c n)‖^2 ≤ (4*P/c)^2:=Ĉ U F 2
   _=16*P*P/c^2:=by ring
   _ ≤ _:=by
-      rw[ay (by positivity)]
-      have:16*(P:ℝ)<=2000*c^2*τ^2:=by
-       nlinarith[fb vh 10,fb vh 12]
+      rw[ĕ (by positivity)]
+      have:16*(P:ℝ) ≤ 2000*c^2*τ^2:=by
+       nlinarith[Ķ H 10,Ķ H 12]
       nlinarith
-theorem abj {τ:ℝ} (u0:4<=τ) {P m:ℕ} (hP:1<=P) (hPm:P<=m) (hm:m<2*P)
-  (axb:(P:ℝ)<=2*τ^10):
-  ‖∑ n∈Icc P m,ee (psi (τ^5/(2*π)) n)‖^2<=2000*P*τ^2:=by
- have vh:0<τ:=by linarith
- by_cases hmP:m=P
- ·have h1:‖∑ n∈Icc P m,ee (psi (τ^5/(2*π)) n)‖=1:=by
-   rw[hmP,Finset.Icc_self,nw,w5]
-  rw[h1]
-  have hP0:(1:ℝ)<=P:=by exact_mod_cast hP
-  have:(16:ℝ)<=τ^2:=(aak u0).2.2.2.1
+lemma ᾙ {τ:ℝ} (p:4 ≤ τ) {P m:ℕ} (q:1 ≤ P) (j:P ≤ m) (z:m<2*P)
+  (A:(P:ℝ) ≤ 2*τ^10):
+  ‖∑ n∈Icc P m,æ (Ý (τ^5/(2*π)) n)‖^2 ≤ 2000*P*τ^2:=by
+ have G:0<τ:=by linarith
+ by_cases B:m=P
+ ·have k:‖∑ n∈Icc P m,æ (Ý (τ^5/(2*π)) n)‖=1:=by
+   rw[B,Finset.Icc_self,nw,Η]
+  rw[k]
+  have E:(1:ℝ) ≤ P:=by exact_mod_cast q
+  have:(16:ℝ) ≤ τ^2:=(ἢ p).2.2.2.1
   nlinarith
- rcases ig (P:ℝ) (τ^2) with h1 | h1
- ·exact a34 hm vh h1
- rcases ig (P:ℝ) (τ^3) with h2 | h2
- ·exact a0c u0 rfl hP hPm hm h1 h2
- rcases ig (P:ℝ) (τ^5) with h3 | h3
- ·exact axa u0 rfl hP (by omega) hm h2 h3
- ·exact a0e u0 rfl hP hPm hm h3 axb
-lemma ai0 (a:ℕ->ℝ) (w:ℕ->ℂ) (P:ℕ) (J:ℕ):
-  ∑ j∈range (J+1),(a (P+j):ℂ)*w (P+j)=
-   (a (P+J):ℂ)*∑ i∈range (J+1),w (P+i)+
-    ∑ j∈range J,((a (P+j)-a (P+j+1):ℝ):ℂ)*∑ i∈range (j+1),w (P+i):=by
+ rcases ų (P:ℝ) (τ^2) with k | k
+ ·exact a34 z G k
+ rcases ų (P:ℝ) (τ^3) with C | C
+ ·exact a0c p rfl q j z k C
+ rcases ų (P:ℝ) (τ^5) with D | D
+ ·exact axa p rfl q (by omega) z C D
+ ·exact a0e p rfl q j z D A
+lemma ai0 (a:ℕ → ℝ) (w:ℕ → ℂ) (P:ℕ) (J:ℕ):
+  ∑ j∈Ó (J+1),(a (P+j):ℂ)*w (P+j)=
+   (a (P+J):ℂ)*∑ i∈Ó (J+1),w (P+i)+
+    ∑ j∈Ó J,((a (P+j)-a (P+j+1):ℝ):ℂ)*∑ i∈Ó (j+1),w (P+i):=by
  induction J with
  | zero=>simp
  | succ J ih=>
-  rw[dk,ih,dk (fun j=>((a (P+j)-a (P+j+1):ℝ):ℂ)*_),
-   dk (fun i=>w (P+i)) (J+1)]
+  rw[ἱ,ih,ἱ (λ j ↦ ((a (P+j)-a (P+j+1):ℝ):ℂ)*_),
+   ἱ (λ i ↦ w (P+i)) (J+1)]
   rw[show P+(J+1)=P+J+1 by ring]
   push_cast
   ring
-theorem agj (a:ℕ->ℝ) (w:ℕ->ℂ) {P Q:ℕ} (hPQ:P<=Q)
-  (ha0:∀ n,P<=n->n<=Q->0<=a n) (ha:∀ n,P<=n->n<Q->a (n+1)<=a n)
-  {K:ℝ} (hW:∀ m,P<=m->m<=Q->‖∑ n∈Icc P m,w n‖<=K):
-  ‖∑ n∈Icc P Q,(a n:ℂ)*w n‖<=a P*K:=by
+lemma 𝓼 (a:ℕ → ℝ) (w:ℕ → ℂ) {P Q:ℕ} (C:P ≤ Q)
+  (q:∀ n,P ≤ n → n ≤ Q → 0 ≤ a n) (D:∀ n,P ≤ n → n<Q → a (n+1) ≤ a n)
+  {K:ℝ} (A:∀ m,P ≤ m → m ≤ Q → ‖∑ n∈Icc P m,w n‖ ≤ K):
+  ‖∑ n∈Icc P Q,(a n:ℂ)*w n‖ ≤ a P*K:=by
  obtain ⟨J,rfl⟩:∃ J,Q=P+J:=⟨Q-P,by omega⟩
- have axc:∀ (f:ℕ->ℂ) (j:ℕ),∑ n∈Icc P (P+j),f n=∑ i∈range (j+1),f (P+i):=by
+ have u:∀ (f:ℕ → ℂ) (j:ℕ),∑ n∈Icc P (P+j),f n=∑ i∈Ó (j+1),f (P+i):=by
   intro f j
-  rw[<- cy,dq]
+  rw[ ←  Ὡ,ᾅ]
   rw[show P+j+1-P=j+1 by omega]
- have hK:0<=K:=(aw _).trans (hW P le_rfl (by omega))
- rw[axc,ai0]
- refine (ds _ _).trans ?_
- have hW':∀ j,j<=J->‖∑ i∈range (j+1),w (P+i)‖<=K:=by
-  intro j hj
-  have:=hW (P+j) (by omega) (by omega)
-  rwa[axc] at this
- have h1:‖(a (P+J):ℂ)*∑ i∈range (J+1),w (P+i)‖<=a (P+J)*K:=by
-  rw[bo,ba,au,bh (ha0 _ (by omega) le_rfl)]
-  exact ab (hW' J le_rfl) (ha0 _ (by omega) le_rfl)
- have h2:‖∑ j∈range J,((a (P+j)-a (P+j+1):ℝ):ℂ)*∑ i∈range (j+1),w (P+i)‖
-   <= ∑ j∈range J,(a (P+j)-a (P+j+1))*K:=by
-  refine (c5 _ _).trans (ao (fun j hj=>?_))
-  have hj:=bw.mp hj
-  have hd:0<=a (P+j)-a (P+j+1):=by
-   have:=ha (P+j) (by omega) (by omega); linarith
-  rw[bo,ba,au,bh hd]
-  exact ab (hW' j hj.le) hd
- have h3:∑ j∈range J,(a (P+j)-a (P+j+1))*K=(a P-a (P+J))*K:=by
-  rw[<- g3]
-  have:=r0 (fun j=>a (P+j)) J
-  simp only[ij] at this
-  rw [show ∑ j∈range J,(a (P+j)-a (P+j+1))=
-      ∑ j∈range J,(a (P+j)-a (P+(j+1))) by rfl,this]
- rw[h3] at h2
+ have G:0 ≤ K:=(ċ _).trans (A P ì (by omega))
+ rw[u,ai0]
+ refine (Ś _ _).trans ?_
+ have k:∀ j,j ≤ J → ‖∑ i∈Ó (j+1),w (P+i)‖ ≤ K:=by
+  intro j z
+  have:=A (P+j) (by omega) (by omega)
+  rwa[u] at this
+ have H:‖(a (P+J):ℂ)*∑ i∈Ó (J+1),w (P+i)‖ ≤ a (P+J)*K:=by
+  rw[ĉ,Ĺ,Ě,ġ (q _ (by omega) ì)]
+  exact î (k J ì) (q _ (by omega) ì)
+ have E:‖∑ j∈Ó J,((a (P+j)-a (P+j+1):ℝ):ℂ)*∑ i∈Ó (j+1),w (P+i)‖
+    ≤  ∑ j∈Ó J,(a (P+j)-a (P+j+1))*K:=by
+  refine (ŀ _ _).trans (đ (λ j z ↦ ?_))
+  have z:=ŏ.mp z
+  have B:0 ≤ a (P+j)-a (P+j+1):=by
+   have:=D (P+j) (by omega) (by omega); linarith
+  rw[ĉ,Ĺ,Ě,ġ B]
+  exact î (k j z.le) B
+ have F:∑ j∈Ó J,(a (P+j)-a (P+j+1))*K=(a P-a (P+J))*K:=by
+  rw[ ←  Ἱ]
+  have:=r0 (λ j ↦ a (P+j)) J
+  simp only[ŵ] at this
+  rw [show ∑ j∈Ó J,(a (P+j)-a (P+j+1))=
+      ∑ j∈Ó J,(a (P+j)-a (P+(j+1))) by rfl,this]
+ rw[F] at E
  have:a (P+J)*K+(a P-a (P+J))*K=a P*K:=by ring
  linarith
-lemma ad3 {n:ℕ} (hn:1<=n) (t:ℝ):
+lemma ῳ {n:ℕ} (z:1 ≤ n) (t:ℝ):
   1/(n:ℂ)^((1/2:ℂ)+t *I)=
-   ((1/ak n:ℝ):ℂ)*ee (-psi (t/(2*π)) n):=by
- have t6:(0:ℝ)<n:=by exact_mod_cast hn
- have hnc:(n:ℂ)≠0:=by exact_mod_cast t6.ne'
- rw[js _ _ hnc]
- have h1:(n:ℂ)^(1/2:ℂ)=((ak n:ℝ):ℂ):=by
-  rw[ft,lq t6.le]; push_cast; ring_nf
- have h2:(n:ℂ)^((t:ℂ)*I)=d6 (((t *aa n:ℝ):ℂ)*I):=by
-  rw[gq hnc,show (n:ℂ)=((n:ℝ):ℂ) by push_cast; rfl,
-   <- j8 t6.le]
+   ((1/å n:ℝ):ℂ)*æ (-Ý (t/(2*π)) n):=by
+ have k:(0:ℝ)<n:=by exact_mod_cast z
+ have j:(n:ℂ)≠0:=by exact_mod_cast k.ne'
+ rw[ᾯ _ _ j]
+ have B:(n:ℂ)^(1/2:ℂ)=((å n:ℝ):ℂ):=by
+  rw[Ἵ,𝕻 k.le]; push_cast; ring_nf
+ have A:(n:ℂ)^((t:ℂ)*I)=ϙ (((t *Ñ n:ℝ):ℂ)*I):=by
+  rw[ΐ j,show (n:ℂ)=((n:ℝ):ℂ) by push_cast; rfl,
+    ←  ῗ k.le]
   congr 1; push_cast; ring
- rw[h1,h2]
- unfold ee psi
- have hs:(ak n:ℂ)≠0:=by
-  exact_mod_cast (iu.mpr t6).ne'
- have e3:(((2*π*-(t/(2*π)*aa n):ℝ):ℂ)*I)=
-   -(((t *aa n:ℝ):ℂ)*I):=by
+ rw[B,A]
+ unfold æ Ý
+ have D:(å n:ℂ)≠0:=by
+  exact_mod_cast (ὀ.mpr k).ne'
+ have q:(((2*π*-(t/(2*π)*Ñ n):ℝ):ℂ)*I)=
+   -(((t *Ñ n:ℝ):ℂ)*I):=by
   push_cast; field_simp
- rw[e3,Complex.exp_neg]
+ rw[q,Complex.exp_neg]
  push_cast
  field_simp
-lemma z6 (N j:ℕ):
-  ∀ n∈(Icc 1 N).filter (fun n=>ed 2 n=j),2^j<=n∧n<2^(j+1):=by
- intro n hn
- simp only[ah,ar] at hn
- obtain ⟨⟨h1,_⟩,h2⟩:=hn
+lemma 𝖛 (N j:ℕ):
+  ∀ n∈(Icc 1 N).filter (λ n ↦ Ī 2 n=j),2^j ≤ n∧n<2^(j+1):=by
+ intro n d
+ simp only[ú,ē] at d
+ obtain ⟨⟨k,_⟩,h2⟩:=d
  constructor
- ·rw[<- h2]; exact n6 2 (by omega)
- ·rw[<- h2]; exact Nat.lt_pow_succ_log_self (by norm_num) n
-theorem ach {τ:ℝ} (u0:4<=τ) {N:ℕ} (hN:(N:ℝ)<=2*τ^10):
-  ‖∑ n∈Icc 1 N,1/(n:ℂ)^((1/2:ℂ)+(τ^5:ℝ)*I)‖<=
-   45*τ*(ed 2 N+1):=by
+ ·rw[ ←  h2]; exact n6 2 (by omega)
+ ·rw[ ←  h2]; exact Nat.lt_pow_succ_log_self (by norm_num) n
+lemma ach {τ:ℝ} (Y:4 ≤ τ) {N:ℕ} (hN:(N:ℝ) ≤ 2*τ^10):
+  ‖∑ n∈Icc 1 N,1/(n:ℂ)^((1/2:ℂ)+(τ^5:ℝ)*I)‖ ≤ 
+   45*τ*(Ī 2 N+1):=by
  set c:=τ^5/(2*π) with hc
- have vh:0<τ:=by linarith
- rw[<- cx (g:=fun n=>ed 2 n) (t:=range (ed 2 N+1))
+ have X:0<τ:=by linarith
+ rw[ ←  ὢ (g:=λ n ↦ Ī 2 n) (t:=Ó (Ī 2 N+1))
   (by
-   intro n hn
-   simp only[ar] at hn
-   exact bw.mpr (o3 (ja hn.2)))]
- refine (c5 _ _).trans ?_
- have yu:∀ j,‖∑ n∈(Icc 1 N).filter (fun n=>ed 2 n=j),
-   1/(n:ℂ)^((1/2:ℂ)+(τ^5:ℝ)*I)‖<=45*τ:=by
+   intro n C
+   simp only[ē] at C
+   exact ŏ.mpr (o3 (ᾣ C.2)))]
+ refine (ŀ _ _).trans ?_
+ have Z:∀ j,‖∑ n∈(Icc 1 N).filter (λ n ↦ Ī 2 n=j),
+   1/(n:ℂ)^((1/2:ℂ)+(τ^5:ℝ)*I)‖ ≤ 45*τ:=by
   intro j
-  set G:=(Icc 1 N).filter (fun n=>ed 2 n=j) with hG
-  rcases G.eq_empty_or_nonempty with he | te
-  ·rw[he,k8,jw]; positivity
-  have y7:∀ a∈G,∀ b∈G,∀ m,a<=m->m<=b->m∈G:=by
-   intro a ha b hb m ham hmb
-   simp only[hG,ah,ar] at ha hb ⊢
+  set G:=(Icc 1 N).filter (λ n ↦ Ī 2 n=j) with M
+  rcases G.eq_empty_or_nonempty with V | k
+  ·rw[V,ῆ,Ἇ]; positivity
+  have Q:∀ a∈G,∀ b∈G,∀ m,a ≤ m → m ≤ b → m∈G:=by
+   intro a W b T m D J
+   simp only[M,ú,ē] at W T ⊢
    refine ⟨⟨by omega,by omega⟩, ?_⟩
-   have:=ja (b:=2) ham
-   have:=ja (b:=2) hmb
+   have:=ᾣ (b:=2) D
+   have:=ᾣ (b:=2) J
    omega
-  rw[zo G te y7]
-  set p:=G.min' te
-  set q:=G.max' te
-  have hp:=z6 N j p (G.min'_mem te)
-  have hq:=z6 N j q (G.max'_mem te)
-  have hpq:p<=q:=G.min'_le _ (G.max'_mem te)
-  have hpG:=G.min'_mem te
-  have hqG:=G.max'_mem te
-  simp only[hG,ah,ar] at hpG hqG
-  have hp1:1<=p:=hpG.1.1
+  rw[zo G k Q]
+  set p:=G.min' k
+  set q:=G.max' k
+  have hp:=𝖛 N j p (G.min'_mem k)
+  have hq:=𝖛 N j q (G.max'_mem k)
+  have E:p ≤ q:=G.min'_le _ (G.max'_mem k)
+  have A:=G.min'_mem k
+  have L:=G.max'_mem k
+  simp only[M,ú,ē] at A L
+  have B:1 ≤ p:=A.1.1
   have hq2:q<2*p:=by
    have:2^(j+1)=2*2^j:=by ring
    omega
-  have hpN:(p:ℝ)<=2*τ^10:=by
-   have:(p:ℝ)<=N:=by exact_mod_cast hpG.1.2
+  have H:(p:ℝ) ≤ 2*τ^10:=by
+   have:(p:ℝ) ≤ N:=by exact_mod_cast A.1.2
    linarith
-  have vw:∀ n∈Icc p q,1/(n:ℂ)^((1/2:ℂ)+(τ^5:ℝ)*I)=
-    ((1/ak n:ℝ):ℂ)*ee (-psi c n):=by
-   intro n hn
-   rw[ar] at hn
-   exact ad3 (by omega) _
-  rw[ai rfl vw]
-  have axd:∀ m,p<=m->m<=q->‖∑ n∈Icc p m,ee (-psi c n)‖<=
-    ak (2000*p*τ^2):=by
-   intro m hm1 hm2
-   have e:∑ n∈Icc p m,ee (-psi c n)=(starRingEnd ℂ) (∑ n∈Icc p m,ee (psi c n)):=by
-    rw[m9]; exact ai rfl (fun n _=>adw _)
-   rw[e,d4]
-   apply ku
-   exact abj u0 hp1 hm1 (by omega) hpN
-  have:=agj (fun n=>1/ak n) (fun n=>ee (-psi c n)) hpq
-   (fun n _ _=>by positivity)
-   (fun n hn _=>by
-    have h1:(0:ℝ)<ak n:=iu.mpr (by exact_mod_cast (show 0<n by omega))
-    apply dr h1
-    exact dg (by push_cast; linarith))
-   axd
+  have R:∀ n∈Icc p q,1/(n:ℂ)^((1/2:ℂ)+(τ^5:ℝ)*I)=
+    ((1/å n:ℝ):ℂ)*æ (-Ý c n):=by
+   intro n C
+   rw[ē] at C
+   exact ῳ (by omega) _
+  rw[û rfl R]
+  have F:∀ m,p ≤ m → m ≤ q → ‖∑ n∈Icc p m,æ (-Ý c n)‖ ≤ 
+    å (2000*p*τ^2):=by
+   intro m K P
+   have e:∑ n∈Icc p m,æ (-Ý c n)=(Ø ℂ) (∑ n∈Icc p m,æ (Ý c n)):=by
+    rw[Ἔ]; exact û rfl (λ n _ ↦ Θ _)
+   rw[e,Ἂ]
+   apply 𝕵
+   exact ᾙ Y B K (by omega) H
+  have:=𝓼 (λ n ↦ 1/å n) (λ n ↦ æ (-Ý c n)) E
+   (λ n _ _ ↦ by positivity)
+   (λ n C _ ↦ by
+    have U:(0:ℝ)<å n:=ὀ.mpr (by exact_mod_cast (show 0<n by omega))
+    apply Ἴ U
+    exact ϝ (by push_cast; linarith))
+   F
   refine this.trans ?_
-  have zc:(0:ℝ)<p:=by exact_mod_cast hp1
-  have hsp:0<ak p:=iu.mpr zc
-  rw[mv (by positivity),mv (by norm_num),fk vh.le]
-  have h45:ak 2000<=45:=by
-   calc ak 2000<=ak (45^2):=dg (by norm_num)
-    _=45:=fk (by norm_num)
-  calc 1/ak p*(ak 2000*ak p*τ)=ak 2000*τ:=by
+  have zc:(0:ℝ)<p:=by exact_mod_cast B
+  have O:0<å p:=ὀ.mpr zc
+  rw[Ὶ (by positivity),Ὶ (by norm_num),ϰ X.le]
+  have S:å 2000 ≤ 45:=by
+   calc å 2000 ≤ å (45^2):=ϝ (by norm_num)
+    _=45:=ϰ (by norm_num)
+  calc 1/å p*(å 2000*å p*τ)=å 2000*τ:=by
         field_simp
-   _<=45*τ:=by gcongr
- calc ∑ j∈range (ed 2 N+1),‖∑ n∈(Icc 1 N).filter (fun n=>ed 2 n=j),
+   _ ≤ 45*τ:=by gcongr
+ calc ∑ j∈Ó (Ī 2 N+1),‖∑ n∈(Icc 1 N).filter (λ n ↦ Ī 2 n=j),
        1/(n:ℂ)^((1/2:ℂ)+(τ^5:ℝ)*I)‖
-   <= ∑ j∈range (ed 2 N+1),45*τ:=ao (fun j _=>yu j)
-  _=_:=by rw[a9,fa,cp]; push_cast; ring
-theorem ade {t:ℝ} (ht:1024<=t):
-  ‖riemannZeta ((1/2:ℂ)+t *I)‖<=
-   45*t^((5:ℕ)⁻¹:ℝ)*(ed 2 ⌈t^2⌉₊+1)+6:=by
- have t8:0<t:=by linarith
- set τ:ℝ:=t^((5:ℕ)⁻¹:ℝ) with a82
- have abk:τ^5=t:=g2 t8.le (by norm_num)
- have vh:0<τ:=dc t8 _
- have afh:4<=τ:=by
-  have:(4:ℝ)^5<=τ^5:=by rw[abk]; norm_num; linarith
-  exact (d8 (by norm_num) vh.le (by norm_num)).mp this
- set N:ℕ:=⌈t^2⌉₊ with an5
- have hN1:t^2<=N:=f9 _
- have hN2:(N:ℝ)<t^2+1:=ef (by positivity)
- have ht2:(1:ℝ)<=t^2:=by nlinarith
- have t7:0<N:=by
+    ≤  ∑ j∈Ó (Ī 2 N+1),45*τ:=đ (λ j _ ↦ Z j)
+  _=_:=by rw[ķ,Ἥ,Ł]; push_cast; ring
+lemma ade {t:ℝ} (Y:1024 ≤ t):
+  ‖Î ((1/2:ℂ)+t *I)‖ ≤ 
+   45*t^((5:ℕ)⁻¹:ℝ)*(Ī 2 ⌈t^2⌉₊+1)+6:=by
+ have q:0<t:=by linarith
+ set τ:ℝ:=t^((5:ℕ)⁻¹:ℝ) with P
+ have j:τ^5=t:=ΰ q.le (by norm_num)
+ have W:0<τ:=Ἆ q _
+ have F:4 ≤ τ:=by
+  have:(4:ℝ)^5 ≤ τ^5:=by rw[j]; norm_num; linarith
+  exact (ὄ (by norm_num) W.le (by norm_num)).mp this
+ set N:ℕ:=⌈t^2⌉₊ with L
+ have C:t^2 ≤ N:=Ϡ _
+ have M:(N:ℝ)<t^2+1:=ἳ (by positivity)
+ have O:(1:ℝ) ≤ t^2:=by nlinarith
+ have B:0<N:=by
   have:(0:ℝ)<N:=by linarith
   exact_mod_cast this
- have hNR:(0:ℝ)<N:=by exact_mod_cast t7
- set s:ℂ:=(1/2:ℂ)+t *I with hs
- have wm:s.re=1/2:=by simp[hs]
- have afi:s.im=t:=by simp[hs]
- have hsU:s∈vn:=⟨by rw[wm]; norm_num,by rw[afi]; linarith⟩
- rw[ab2 hsU t7]
- have hsum:∑ k∈range N,1/((k:ℂ)+1)^s=∑ n∈Icc 1 N,1/(n:ℂ)^s:=by
-  rw[<- cy,dq,
+ have D:(0:ℝ)<N:=by exact_mod_cast B
+ set s:ℂ:=(1/2:ℂ)+t *I with z
+ have H:s.re=1/2:=by simp[z]
+ have G:s.im=t:=by simp[z]
+ have J:s∈ἓ:=⟨by rw[H]; norm_num,by rw[G]; linarith⟩
+ rw[𝓡 J B]
+ have A:∑ k∈Ó N,1/((k:ℂ)+1)^s=∑ n∈Icc 1 N,1/(n:ℂ)^s:=by
+  rw[ ←  Ὡ,ᾅ,
    show N+1-1=N by omega]
-  refine ai rfl (fun k _=>?_)
+  refine û rfl (λ k _ ↦ ?_)
   push_cast; ring_nf
- have u5:‖∑ k∈range N,1/((k:ℂ)+1)^s‖<=45*τ*(ed 2 N+1):=by
-  rw[hsum]
-  have hs':s=(1/2:ℂ)+((τ^5:ℝ):ℂ)*I:=by rw[hs,abk]
-  rw[hs']
-  apply ach afh
-  have:(2:ℝ)*τ^10=2*t^2:=by rw[<- abk]; ring
+ have u5:‖∑ k∈Ó N,1/((k:ℂ)+1)^s‖ ≤ 45*τ*(Ī 2 N+1):=by
+  rw[A]
+  have E:s=(1/2:ℂ)+((τ^5:ℝ):ℂ)*I:=by rw[z,j]
+  rw[E]
+  apply ach F
+  have:(2:ℝ)*τ^10=2*t^2:=by rw[ ←  j]; ring
   rw[this]; linarith
- have a83:ak N<=2*t:=by
-  have:ak N<=ak ((2*t)^2):=dg (by nlinarith)
-  rwa[fk (by linarith)] at this
- have ahv:t<=ak N:=by
-  have:ak (t^2)<=ak N:=dg hN1
-  rwa[fk t8.le] at this
- have yh:‖(N:ℂ)^(1-s)/(s-1)‖<=2:=by
-  rw[i4,norm_natCast_cpow_of_pos t7]
-  have tu:(1-s).re=1/2:=by simp[hs]; norm_num
-  rw[tu,<- ft]
-  have um:t<=‖s-1‖:=by
-   have:=a6 (s-1)
-   have e:(s-1).im=t:=by simp[hs]
-   rw[e,a7 t8] at this; exact this
-  rw[ay (by linarith)]
+ have Q:å N ≤ 2*t:=by
+  have:å N ≤ å ((2*t)^2):=ϝ (by nlinarith)
+  rwa[ϰ (by linarith)] at this
+ have K:t ≤ å N:=by
+  have:å (t^2) ≤ å N:=ϝ C
+  rwa[ϰ q.le] at this
+ have yh:‖(N:ℂ)^(1-s)/(s-1)‖ ≤ 2:=by
+  rw[ź,ó B]
+  have S:(1-s).re=1/2:=by simp[z]; norm_num
+  rw[S, ←  Ἵ]
+  have Z:t ≤ ‖s-1‖:=by
+   have:=ň (s-1)
+   have e:(s-1).im=t:=by simp[z]
+   rw[e,Ċ q] at this; exact this
+  rw[ĕ (by linarith)]
   linarith
- have a0f:‖s*∑' k,cn s (k+N)‖<=4:=by
-  refine (ad1 (by rw[wm]; norm_num) t7).trans ?_
-  rw[wm]
-  have hsn:‖s‖<=2*t:=by
-   rw[hs]
-   refine (ds _ _).trans ?_
-   rw[bo,kr,di,ba,au,
-    a7 t8]
+ have X:‖s*∑' k,Ŀ s (k+N)‖ ≤ 4:=by
+  refine (𝓪 (by rw[H]; norm_num) B).trans ?_
+  rw[H]
+  have T:‖s‖ ≤ 2*t:=by
+   rw[z]
+   refine (Ś _ _).trans ?_
+   rw[ĉ,ᾱ,ĝ,Ĺ,Ě,
+    Ċ q]
    have:‖(1/2:ℂ)‖=1/2:=by norm_num
    rw[this]; linarith
-  have hNi:(N:ℝ)^(-(1/2:ℝ))<=1/t:=by
-   rw[iv hNR.le,<- ft,<- jz]
-   exact dr t8 ahv
-  calc ‖s‖*((N:ℝ)^(-(1/2:ℝ))/(1/2))<=(2*t)*((1/t)/(1/2)):=by
+  have V:(N:ℝ)^(-(1/2:ℝ)) ≤ 1/t:=by
+   rw[Ἶ D.le, ←  Ἵ, ←  ώ]
+   exact Ἴ q K
+  calc ‖s‖*((N:ℝ)^(-(1/2:ℝ))/(1/2)) ≤ (2*t)*((1/t)/(1/2)):=by
         gcongr
    _=4:=by field_simp; ring
- calc ‖∑ k∈range N,1/((k:ℂ)+1)^s+(N:ℂ)^(1-s)/(s-1)-
-       s*∑' k,cn s (k+N)‖
-   <= ‖∑ k∈range N,1/((k:ℂ)+1)^s‖+‖(N:ℂ)^(1-s)/(s-1)‖+
-       ‖s*∑' k,cn s (k+N)‖:=by
-       refine (ej _ _).trans ?_
+ calc ‖∑ k∈Ó N,1/((k:ℂ)+1)^s+(N:ℂ)^(1-s)/(s-1)-
+       s*∑' k,Ŀ s (k+N)‖
+    ≤  ‖∑ k∈Ó N,1/((k:ℂ)+1)^s‖+‖(N:ℂ)^(1-s)/(s-1)‖+
+       ‖s*∑' k,Ŀ s (k+N)‖:=by
+       refine (Ũ _ _).trans ?_
        gcongr
-       exact ds _ _
-  _<=45*τ*(ed 2 N+1)+2+4:=by gcongr
+       exact Ś _ _
+  _ ≤ 45*τ*(Ī 2 N+1)+2+4:=by gcongr
   _=_:=by ring
-theorem agn {t:ℝ} (ht:1024<=t):
-  ‖riemannZeta ((1/2:ℂ)+t *I)‖<=200*t^((5:ℕ)⁻¹:ℝ)*aa t:=by
- have t8:0<t:=by linarith
- have h:=ade ht
- set N:ℕ:=⌈t^2⌉₊ with an5
- have hN2:(N:ℝ)<t^2+1:=ef (by positivity)
- have t7:0<N:=by
-  have:(0:ℝ)<N:=fj (by positivity) (f9 (t^2))
+lemma agn {t:ℝ} (D:1024 ≤ t):
+  ‖Î ((1/2:ℂ)+t *I)‖ ≤ 200*t^((5:ℕ)⁻¹:ℝ)*Ñ t:=by
+ have A:0<t:=by linarith
+ have h:=ade D
+ set N:ℕ:=⌈t^2⌉₊ with E
+ have F:(N:ℝ)<t^2+1:=ἳ (by positivity)
+ have k:0<N:=by
+  have:(0:ℝ)<N:=ἰ (by positivity) (Ϡ (t^2))
   exact_mod_cast this
- have aay:(2:ℝ)/3<aa 2:=by
-  have:=f6; linarith
- have a0g:6<=aa t:=by
-  have h1:af 6<=1024:=by
-   have:=f7
-   have e:af 6=af 1^6:=by rw[<- db]; norm_num
+ have B:(2:ℝ)/3<Ñ 2:=by
+  have:=ὠ; linarith
+ have q:6 ≤ Ñ t:=by
+  have O:Ù 6 ≤ 1024:=by
+   have:=ὣ
+   have e:Ù 6=Ù 1^6:=by rw[ ←  Ο]; norm_num
    rw[e]
-   calc af 1^6<=(2.7182818286:ℝ)^6:=by gcongr
-    _<=1024:=by norm_num
-  rw[d5 t8]; linarith
- have a0h:(ed 2 N:ℝ)*aa 2<=aa 2+2*aa t:=by
-  have hp:2^ed 2 N<=N:=n6 2 t7.ne'
-  have x6:((2:ℝ)^ed 2 N)<=N:=by exact_mod_cast hp
-  have:=a5 (by positivity) x6
-  rw[cq] at this
-  have an6:(N:ℝ)<=2*t^2:=by nlinarith
-  have:=this.trans (a5 (by exact_mod_cast t7) an6)
-  rw[ca (by norm_num) (by positivity),cq] at this
+   calc Ù 1^6 ≤ (2.7182818286:ℝ)^6:=by gcongr
+    _ ≤ 1024:=by norm_num
+  rw[Ὣ A]; linarith
+ have J:(Ī 2 N:ℝ)*Ñ 2 ≤ Ñ 2+2*Ñ t:=by
+  have z:2^Ī 2 N ≤ N:=n6 2 k.ne'
+  have H:((2:ℝ)^Ī 2 N) ≤ N:=by exact_mod_cast z
+  have:=ĥ (by positivity) H
+  rw[ń] at this
+  have f:(N:ℝ) ≤ 2*t^2:=by nlinarith
+  have:=this.trans (ĥ (by exact_mod_cast k) f)
+  rw[Ļ (by norm_num) (by positivity),ń] at this
   push_cast at this; linarith
- have ap3:(ed 2 N:ℝ)+1<=4*aa t:=by
-  have h0:(0:ℝ)<=ed 2 N:=by positivity
-  have:(ed 2 N:ℝ)<=1+3*aa t:=by
-   by_contra hc
-   push Not at hc
-   have:(1+3*aa t)*aa 2<(ed 2 N:ℝ)*aa 2:=
-    sh hc (by linarith)
+ have G:(Ī 2 N:ℝ)+1 ≤ 4*Ñ t:=by
+  have L:(0:ℝ) ≤ Ī 2 N:=by positivity
+  have:(Ī 2 N:ℝ) ≤ 1+3*Ñ t:=by
+   by_contra j
+   push Not at j
+   have:(1+3*Ñ t)*Ñ 2<(Ī 2 N:ℝ)*Ñ 2:=
+    sh j (by linarith)
    nlinarith
   linarith
- have u0:1<=t^((5:ℕ)⁻¹:ℝ):=e5 (by linarith) (by norm_num)
- calc ‖riemannZeta ((1/2:ℂ)+t *I)‖
-   <= 45*t^((5:ℕ)⁻¹:ℝ)*(ed 2 N+1)+6:=h
-  _<=45*t^((5:ℕ)⁻¹:ℝ)*(4*aa t)+6:=by gcongr
-  _<=200*t^((5:ℕ)⁻¹:ℝ)*aa t:=by nlinarith
-end bt.ZD
-namespace bt.ZD
+ have K:1 ≤ t^((5:ℕ)⁻¹:ℝ):=Ἠ (by linarith) (by norm_num)
+ calc ‖Î ((1/2:ℂ)+t *I)‖
+    ≤  45*t^((5:ℕ)⁻¹:ℝ)*(Ī 2 N+1)+6:=h
+  _ ≤ 45*t^((5:ℕ)⁻¹:ℝ)*(4*Ñ t)+6:=by gcongr
+  _ ≤ 200*t^((5:ℕ)⁻¹:ℝ)*Ñ t:=by nlinarith
+end É
+namespace É
 open Complex MeasureTheory Set Metric
 open scoped Real
-lemma aci {α:Type*} [MeasurableSpace α] {μ:Measure α} {f g:α->ℝ}
-  (hf0:∀ x,0<=f x) (hg0:∀ x,0<=g x) (hf:Integrable (fun x=>f x^2) μ)
-  (hg:Integrable (fun x=>g x^2) μ) (hfg:Integrable (fun x=>f x*g x) μ):
-  ∫ x,f x*g x ∂μ<=ak (∫ x,f x^2 ∂μ)*ak (∫ x,g x^2 ∂μ):=by
+lemma aci {α:Type*} [MeasurableSpace α] {μ:Measure α} {f g:α → ℝ}
+  (_:∀ x,0 ≤ f x) (_:∀ x,0 ≤ g x) (V:Þ (λ x ↦ f x^2) μ)
+  (hg:Þ (λ x ↦ g x^2) μ) (N:Þ (λ x ↦ f x*g x) μ):
+  ∫ x,f x*g x ∂μ ≤ å (∫ x,f x^2 ∂μ)*å (∫ x,g x^2 ∂μ):=by
  set A:=∫ x,f x^2 ∂μ
  set B:=∫ x,g x^2 ∂μ
- have hA:0<=A:=integral_nonneg (fun x=>c4 _)
- have hB:0<=B:=integral_nonneg (fun x=>c4 _)
- have key:∀ l:ℝ,0<l->∫ x,f x*g x ∂μ<=(l*A+B/l)/2:=by
+ have X:0 ≤ A:=ă (λ x ↦ ĩ _)
+ have W:0 ≤ B:=ă (λ x ↦ ĩ _)
+ have j:∀ l:ℝ,0<l → ∫ x,f x*g x ∂μ ≤ (l*A+B/l)/2:=by
   intro l hl
-  have h1:∫ x,f x*g x ∂μ<=∫ x,(l*f x^2+g x^2/l)/2 ∂μ:=by
-   apply integral_mono hfg
-   ·exact ((hf.const_mul l).add (hg.div_const l)).div_const 2
+  have U:∫ x,f x*g x ∂μ ≤ ∫ x,(l*f x^2+g x^2/l)/2 ∂μ:=by
+   apply integral_mono N
+   ·exact ((V.const_mul l).add (hg.div_const l)).div_const 2
    ·intro x
-    have:0<=(l*f x-g x)^2/l:=by positivity
+    have:0 ≤ (l*f x-g x)^2/l:=by positivity
     have e:(l*f x^2+g x^2/l)/2-f x*g x=(l*f x-g x)^2/l/2:=by
      field_simp; ring
     simp only
     linarith
-  have h2:∫ x,(l*f x^2+g x^2/l)/2 ∂μ=(l*A+B/l)/2:=by
-   rw[integral_div,integral_add (hf.const_mul l) (hg.div_const l),integral_const_mul,
+  have Y:∫ x,(l*f x^2+g x^2/l)/2 ∂μ=(l*A+B/l)/2:=by
+   rw[integral_div,integral_add (V.const_mul l) (hg.div_const l),ù,
     integral_div]
   linarith
- rcases mn hA with hA0 | agb
+ rcases ῧ X with G | L
  ·
-  rw[<- hA0,Real.sqrt_zero,zero_mul]
-  refine sm (fun ε hε=>?_)
-  have:=key (B/ε+1) (by positivity)
-  rw[<- hA0,mul_zero,jy] at this
-  have h3:B/(B/ε+1)/2<=ε:=by
-   rw[div_div,ay (by positivity)]
-   have:B<=ε*((B/ε+1)*2):=by
+  rw[ ←  G,Real.sqrt_zero,þ]
+  refine sm (λ ε hε ↦ ?_)
+  have:=j (B/ε+1) (by positivity)
+  rw[ ←  G,ê,ϟ] at this
+  have Z:B/(B/ε+1)/2 ≤ ε:=by
+   rw[div_div,ĕ (by positivity)]
+   have:B ≤ ε*((B/ε+1)*2):=by
     have:ε*((B/ε+1)*2)=2*B+2*ε:=by field_simp
     rw[this]; linarith
    exact this
   linarith
- rcases mn hB with hB0 | a0i
- ·rw[<- hB0,Real.sqrt_zero,mul_zero]
-  refine sm (fun ε hε=>?_)
-  have:=key (ε/(A+1)) (by positivity)
-  rw[<- hB0,zero_div,ij] at this
-  have h3:ε/(A+1)*A/2<=ε:=by
-   have:ε/(A+1)*A<=ε:=by
-    rw[ki,ay (by positivity)]; nlinarith
+ rcases ῧ W with H | Q
+ ·rw[ ←  H,Real.sqrt_zero,ê]
+  refine sm (λ ε hε ↦ ?_)
+  have:=j (ε/(A+1)) (by positivity)
+  rw[ ←  H,zero_div,ŵ] at this
+  have Z:ε/(A+1)*A/2 ≤ ε:=by
+   have:ε/(A+1)*A ≤ ε:=by
+    rw[ῇ,ĕ (by positivity)]; nlinarith
    linarith
   linarith
- ·have hA':A=ak A*ak A:=(f5 hA).symm
-  have hB':B=ak B*ak B:=(f5 hB).symm
-  obtain ⟨sa,hsa⟩:∃ x,x=ak A:=⟨_,rfl⟩
-  obtain ⟨sb,hsb⟩:∃ x,x=ak B:=⟨_,rfl⟩
-  rw[<- hsa] at hA' ⊢
-  rw[<- hsb] at hB' ⊢
-  have hsA:0<sa:=by rw[hsa]; exact iu.mpr agb
-  have hsB:0<sb:=by rw[hsb]; exact iu.mpr a0i
-  have:=key (sb/sa) (by positivity)
-  have h1:sb/sa*A=sb*sa:=by
-   rw[ki,r3 hsA.ne',hA']; ring
-  have h2:B/(sb/sa)=sb*sa:=by
-   rw[ml,r3 hsB.ne',hB']; ring
-  rw[h1,h2] at this
+ ·have K:A=å A*å A:=(ὧ X).symm
+  have J:B=å B*å B:=(ὧ W).symm
+  obtain ⟨C,E⟩:∃ x,x=å A:=⟨_,rfl⟩
+  obtain ⟨D,F⟩:∃ x,x=å B:=⟨_,rfl⟩
+  rw[ ←  E] at K ⊢
+  rw[ ←  F] at J ⊢
+  have P:0<C:=by rw[E]; exact ὀ.mpr L
+  have O:0<D:=by rw[F]; exact ὀ.mpr Q
+  have:=j (D/C) (by positivity)
+  have U:D/C*A=D*C:=by
+   rw[ῇ,𝔣 P.ne',K]; ring
+  have Y:B/(D/C)=D*C:=by
+   rw[𝔱,𝔣 O.ne',J]; ring
+  rw[U,Y] at this
   linarith
-lemma afj {x w:ℂ} {r:ℝ} (h:‖x-w‖<=r):w.re-r<=x.re∧x.re<=w.re+r:=by
- have:=cm (x-w)
+lemma ᾈ {x w:ℂ} {r:ℝ} (h:‖x-w‖ ≤ r):w.re-r ≤ x.re∧x.re ≤ w.re+r:=by
+ have:=ϡ (x-w)
  rw[Complex.sub_re] at this
  have:=abs_le.mp (this.trans h)
  constructor <;> linarith[this.1,this.2]
-noncomputable def tq (F:ℂ->ℂ) (σ:ℝ):ℝ:=∫ t:ℝ,‖F (σ+t *I)‖^2
-theorem ahw (F:ℂ->ℂ) {a b δ M:ℝ} (hab:a<b) (uf:0<δ)
-  (hF:DifferentiableOn ℂ F {s | a-δ<s.re∧s.re<b+δ})
-  (hM:∀ s:ℂ,a-δ<s.re->s.re<b+δ->‖F s‖<=M)
-  (hJa:Integrable (fun t:ℝ=>‖F (a+t *I)‖^2))
-  (hJb:Integrable (fun t:ℝ=>‖F (b+t *I)‖^2))
-  {u:ℝ} (x8:a<=u) (hu2:u<=b) (R:ℝ):
-  ∫ t in Icc (-R) R,‖F (u+t *I)‖^2<=
-   tq F a^((b-u)/(b-a))*tq F b^((u-a)/(b-a)):=by
+noncomputable def ģ (F:ℂ → ℂ) (σ:ℝ):ℝ:=∫ t:ℝ,‖F (σ+t *I)‖^2
+lemma ahw (F:ℂ → ℂ) {a b δ M:ℝ} (hab:a<b) (uf:0<δ)
+  (hF:à ℂ F {s | a-δ<s.re∧s.re<b+δ})
+  (hM:∀ s:ℂ,a-δ<s.re → s.re<b+δ → ‖F s‖ ≤ M)
+  (hJa:Þ (λ t:ℝ ↦ ‖F (a+t *I)‖^2))
+  (hJb:Þ (λ t:ℝ ↦ ‖F (b+t *I)‖^2))
+  {u:ℝ} (x8:a ≤ u) (hu2:u ≤ b) (R:ℝ):
+  ∫ t in Icc (-R) R,‖F (u+t *I)‖^2 ≤ 
+   ģ F a^((b-u)/(b-a))*ģ F b^((u-a)/(b-a)):=by
  set D:Set ℂ:={s | a-δ<s.re∧s.re<b+δ} with hD
  have axi:IsOpen D:=
-  (n2 dm f0).inter
-   (n2 f0 dm)
- have hM0:0<=M:=(aw _).trans (hM a (by simp; linarith) (by simp; linarith))
+  (ᾂ Χ ό).inter
+   (ᾂ ό Χ)
+ have hM0:0 ≤ M:=(ċ _).trans (hM a (by simp; linarith) (by simp; linarith))
  set μ:Measure ℝ:=volume.restrict (Icc (-R) R) with hμ
- haveI:IsFiniteMeasure μ:=by rw[hμ]; exact isFiniteMeasure_restrict.mpr measure_Icc_lt_top.ne
- have axj:ContinuousOn F D:=hF.continuousOn
- have ajd:∀ z:ℂ,a-δ<z.re->z.re<b+δ->Continuous (fun t:ℝ=>F (z+t *I)):=by
-  intro z h1 h2
-  have hc:Continuous (fun t:ℝ=>z+(t:ℂ)*I):=by fun_prop
-  refine axj.comp_continuous hc (fun t=>?_)
+ have:IsFiniteMeasure μ:=by rw[hμ]; exact isFiniteMeasure_restrict.mpr measure_Icc_lt_top.ne
+ have axj:è F D:=hF.continuousOn
+ have U:∀ z:ℂ,a-δ<z.re → z.re<b+δ → â (λ t:ℝ ↦ F (z+t *I)):=by
+  intro z X h2
+  have hc:â (λ t:ℝ ↦ z+(t:ℂ)*I):=by fun_prop
+  refine axj.comp_continuous hc (λ t ↦ ?_)
   show z+(t:ℂ)*I∈D
-  simp only[hD,eh,add_re,mul_re,ofReal_re,I_re,mul_zero,ofReal_im,I_im,
-   di,i3,ij]
-  exact ⟨h1,h2⟩
- set g:ℝ->ℂ:=fun t=>(starRingEnd ℂ) (F (u+t *I)) with hg
- have hgc:Continuous g:=by
-  have:=ajd u (by simp; linarith) (by simp; linarith)
+  simp only[hD,Ἄ,add_re,mul_re,ð,I_re,ê,ā,I_im,
+   ĝ,Α,ŵ]
+  exact ⟨X,h2⟩
+ set g:ℝ → ℂ:=λ t ↦ (Ø ℂ) (F (u+t *I)) with hg
+ have hgc:â g:=by
+  have:=U u (by simp; linarith) (by simp; linarith)
   exact continuous_conj.comp this
- have hgM:∀ t,‖g t‖<=M:=by
-  intro t; simp only[hg,d4]
+ have G:∀ t,‖g t‖ ≤ M:=by
+  intro t; simp only[hg,Ἂ]
   exact hM _ (by simp; linarith) (by simp; linarith)
  set K:ℝ:=∫ t,‖F (u+t *I)‖^2 ∂μ with hK
- have ya:0<=K:=integral_nonneg (fun _=>c4 _)
- set Φ:ℂ->ℂ:=fun z=>∫ t,F (z+t *I)*g t ∂μ with hΦ
+ have ya:0 ≤ K:=ă (λ _ ↦ ĩ _)
+ set Φ:ℂ → ℂ:=λ z ↦ ∫ t,F (z+t *I)*g t ∂μ with hΦ
  have a38:Φ u=(K:ℂ):=by
   simp only[hΦ,hK,hg]
-  rw[<- sn]
-  refine integral_congr_ae (bj (fun t=>?_))
+  rw[ ←  sn]
+  refine integral_congr_ae (Ż (λ t ↦ ?_))
   simp only
-  rw[km]; push_cast; ring
- have auq:∀ w:ℂ,a-δ/2<w.re->w.re<b+δ/2->‖deriv F w‖<=M/(δ/4):=by
-  intro w h1 h2
+  rw[ῦ]; push_cast; ring
+ have auq:∀ w:ℂ,a-δ/2<w.re → w.re<b+δ/2 → ‖deriv F w‖ ≤ M/(δ/4):=by
+  intro w X h2
   apply gu (by positivity)
   ·apply i2
    apply hF.mono
-   intro x hx
-   rw[n3 w (show δ/4≠0 by positivity)] at hx
-   rw[mem_closedBall,b8] at hx
-   have:=afj hx
+   intro x E
+   rw[n3 w (show δ/4≠0 by positivity)] at E
+   rw[á,Ņ] at E
+   have:=ᾈ E
    show a-δ<x.re∧x.re<b+δ
    constructor <;> linarith[this.1,this.2]
-  ·intro x hx
-   rw[mem_sphere,b8] at hx
-   have:=afj hx.le
+  ·intro x E
+   rw[mem_sphere,Ņ] at E
+   have:=ᾈ E.le
    exact hM x (by linarith[this.1]) (by linarith[this.2])
- have aur:∀ z:ℂ,a-δ/4<=z.re->z.re<=b+δ/4->DifferentiableAt ℂ Φ z:=by
-  intro z h1 h2
-  have af4:∀ x∈ball z (δ/8),a-δ/2<x.re∧x.re<b+δ/2:=by
-   intro x hx
-   rw[mem_ball,b8] at hx
-   have:=afj hx.le
+ have aur:∀ z:ℂ,a-δ/4 ≤ z.re → z.re ≤ b+δ/4 → ë ℂ Φ z:=by
+  intro z X h2
+  have Z:∀ x∈ball z (δ/8),a-δ/2<x.re∧x.re<b+δ/2:=by
+   intro x E
+   rw[mem_ball,Ņ] at E
+   have:=ᾈ E.le
    constructor <;> linarith[this.1,this.2]
-  have tu:∀ (x:ℂ) (t:ℝ),(x+t *I).re=x.re:=by intro x t; simp
+  have Y:∀ (x:ℂ) (t:ℝ),(x+t *I).re=x.re:=by intro x t; simp
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ:=μ)
-   (F:=fun x t=>F (x+t *I)*g t) (F':=fun x t=>deriv F (x+t *I)*g t)
-   (x₀:=z) (bound:=fun _=>M/(δ/4)*M) (ball_mem_nhds z (by positivity:(0:ℝ)<δ/8))
+   (F:=λ x t ↦ F (x+t *I)*g t) (F':=λ x t ↦ deriv F (x+t *I)*g t)
+   (x₀:=z) (bound:=λ _ ↦ M/(δ/4)*M) (ball_mem_nhds z (by positivity:(0:ℝ)<δ/8))
    ?_ ?_ ?_ ?_ ?_ ?_).2.differentiableAt
-  ·filter_upwards[ball_mem_nhds z (by positivity:(0:ℝ)<δ/8)] with x hx
-   have:=af4 x hx
-   exact ((ajd x (by linarith[this.1]) (by linarith[this.2])).mul hgc).aestronglyMeasurable
+  ·filter_upwards[ball_mem_nhds z (by positivity:(0:ℝ)<δ/8)] with x E
+   have:=Z x E
+   exact ((U x (by linarith[this.1]) (by linarith[this.2])).mul hgc).aestronglyMeasurable
   ·refine Integrable.of_bound (C:=M*M) ?_ ?_
-   ·exact ((ajd z (by linarith) (by linarith)).mul hgc).aestronglyMeasurable
-   ·refine bj (fun t=>?_)
-    rw[bo]
-    exact a8 (hM _ (by rw[tu]; linarith) (by rw[tu]; linarith)) (hgM t)
-     (aw _) hM0
-  ·exact (((measurable_deriv F).comp (by fun_prop:Measurable fun t:ℝ=>z+t *I)).mul
+   ·exact ((U z (by linarith) (by linarith)).mul hgc).aestronglyMeasurable
+   ·refine Ż (λ t ↦ ?_)
+    rw[ĉ]
+    exact Ď (hM _ (by rw[Y]; linarith) (by rw[Y]; linarith)) (G t)
+     (ċ _) hM0
+  ·exact (((measurable_deriv F).comp (by fun_prop:Measurable λ t:ℝ ↦ z+t *I)).mul
     hgc.measurable).aestronglyMeasurable
-  ·refine bj (fun t x hx=>?_)
-   rw[bo]
-   have:=af4 x hx
-   exact a8 (auq _ (by rw[tu]; linarith[this.1]) (by rw[tu]; linarith[this.2]))
-    (hgM t) (aw _) (by positivity)
+  ·refine Ż (λ t x E ↦ ?_)
+   rw[ĉ]
+   have:=Z x E
+   exact Ď (auq _ (by rw[Y]; linarith[this.1]) (by rw[Y]; linarith[this.2]))
+    (G t) (ċ _) (by positivity)
   ·exact integrable_const _
-  ·refine bj (fun t x hx=>?_)
-   have:=af4 x hx
-   have hd:DifferentiableAt ℂ F (x+t *I):=
+  ·refine Ż (λ t x E ↦ ?_)
+   have:=Z x E
+   have hd:ë ℂ F (x+t *I):=
     hF.differentiableAt (axi.mem_nhds (by
-     simp only[hD,mem_setOf_eq,tu]; constructor <;> linarith[this.1,this.2]))
-   have h1:HasDerivAt (fun x=>x+(t:ℂ)*I) 1 x:=(po x).add_const _
-   have h2:=hd.hasDerivAt.comp x h1
-   simp only[di] at h2
+     simp only[hD,mem_ofPred_eq,Y]; constructor <;> linarith[this.1,this.2]))
+   have X:ÿ (λ x ↦ x+(t:ℂ)*I) 1 x:=(𝔮 x).add_const _
+   have h2:=hd.hasDerivAt.comp x X
+   simp only[ĝ] at h2
    exact h2.mul_const (g t)
- have a39:∀ z:ℂ,a-δ/4<=z.re->z.re<=b+δ/4->‖Φ z‖<=M*M*μ.real univ:=by
-  intro z h1 h2
-  refine norm_integral_le_of_norm_le_const (bj (fun t=>?_))
-  rw[bo]
-  have tu:(z+t *I).re=z.re:=by simp
-  exact a8 (hM _ (by rw[tu]; linarith) (by rw[tu]; linarith)) (hgM t)
-   (aw _) hM0
+ have a39:∀ z:ℂ,a-δ/4 ≤ z.re → z.re ≤ b+δ/4 → ‖Φ z‖ ≤ M*M*μ.real univ:=by
+  intro z X h2
+  refine norm_integral_le_of_norm_le_const (Ż (λ t ↦ ?_))
+  rw[ĉ]
+  have Y:(z+t *I).re=z.re:=by simp
+  exact Ď (hM _ (by rw[Y]; linarith) (by rw[Y]; linarith)) (G t)
+   (ċ _) hM0
  have hgK:∫ t,‖g t‖^2 ∂μ=K:=by
-  simp only[hg,d4,hK]
- have atl:∀ (σ:ℝ),(σ=a∨σ=b)->
-   Integrable (fun t:ℝ=>‖F (σ+t *I)‖^2)->∀ z:ℂ,z.re=σ->
-   ‖Φ z‖<=ak (tq F σ)*ak K:=by
-  intro σ hσ hint z hz
+  simp only[hg,Ἂ,hK]
+ have atl:∀ (σ:ℝ),(σ=a∨σ=b) → 
+   Þ (λ t:ℝ ↦ ‖F (σ+t *I)‖^2) → ∀ z:ℂ,z.re=σ → 
+   ‖Φ z‖ ≤ å (ģ F σ)*å K:=by
+  intro σ hσ hint z ñ
   have abi:a-δ<σ:=by rcases hσ with h | h <;> rw[h] <;> linarith
   have an7:σ<b+δ:=by rcases hσ with h | h <;> rw[h] <;> linarith
-  have hzc:Continuous (fun t:ℝ=>F (z+t *I)):=ajd z (by rw[hz]; exact abi)
-   (by rw[hz]; exact an7)
-  have hbF:∀ t:ℝ,‖F (z+t *I)‖<=M:=fun t=>hM _ (by simp[hz]; exact abi)
-   (by simp[hz]; exact an7)
-  have a0j:Integrable (fun t:ℝ=>‖F (z+t *I)‖^2) μ:=
+  have hzc:â (λ t:ℝ ↦ F (z+t *I)):=U z (by rw[ñ]; exact abi)
+   (by rw[ñ]; exact an7)
+  have hbF:∀ t:ℝ,‖F (z+t *I)‖ ≤ M:=λ t ↦ hM _ (by simp[ñ]; exact abi)
+   (by simp[ñ]; exact an7)
+  have a0j:Þ (λ t:ℝ ↦ ‖F (z+t *I)‖^2) μ:=
    Integrable.of_bound (C:=M^2) (hzc.norm.pow 2).aestronglyMeasurable
-    (bj (fun t=>by
-     rw[au,bh (c4 _)]
-     exact aj (aw _) (hbF t) 2))
-  have aje:Integrable (fun t:ℝ=>‖g t‖^2) μ:=
+    (Ż (λ t ↦ by
+     rw[Ě,ġ (ĩ _)]
+     exact Ĉ (ċ _) (hbF t) 2))
+  have aje:Þ (λ t:ℝ ↦ ‖g t‖^2) μ:=
    Integrable.of_bound (C:=M^2) (hgc.norm.pow 2).aestronglyMeasurable
-    (bj (fun t=>by
-     rw[au,bh (c4 _)]
-     exact aj (aw _) (hgM t) 2))
-  have a0k:Integrable (fun t:ℝ=>‖F (z+t *I)‖*‖g t‖) μ:=
+    (Ż (λ t ↦ by
+     rw[Ě,ġ (ĩ _)]
+     exact Ĉ (ċ _) (G t) 2))
+  have a0k:Þ (λ t:ℝ ↦ ‖F (z+t *I)‖*‖g t‖) μ:=
    Integrable.of_bound (C:=M*M) (hzc.norm.mul hgc.norm).aestronglyMeasurable
-    (bj (fun t=>by
-     rw[au,bh (by positivity)]
-     exact a8 (hbF t) (hgM t) (aw _) hM0))
-  have h1:‖Φ z‖<=∫ t:ℝ,‖F (z+t *I)‖*‖g t‖ ∂μ:=by
-   refine (norm_integral_le_integral_norm _).trans (i6 ?_)
-   exact integral_congr_ae (bj (fun t=>bo _ _))
-  have h2:=aci (μ:=μ) (fun t:ℝ=>aw (F (z+t *I)))
-   (fun t:ℝ=>aw (g t)) a0j aje a0k
-  have h3:∫ t:ℝ,‖F (z+t *I)‖^2 ∂μ<=tq F σ:=by
+    (Ż (λ t ↦ by
+     rw[Ě,ġ (by positivity)]
+     exact Ď (hbF t) (G t) (ċ _) hM0))
+  have X:‖Φ z‖ ≤ ∫ t:ℝ,‖F (z+t *I)‖*‖g t‖ ∂μ:=by
+   refine (norm_integral_le_integral_norm _).trans (ϐ ?_)
+   exact integral_congr_ae (Ż (λ t ↦ ĉ _ _))
+  have h2:=aci (μ:=μ) (λ t:ℝ ↦ ċ (F (z+t *I)))
+   (λ t:ℝ ↦ ċ (g t)) a0j aje a0k
+  have h3:∫ t:ℝ,‖F (z+t *I)‖^2 ∂μ ≤ ģ F σ:=by
    have wu:∀ t:ℝ,z+(t:ℂ)*I=σ+((t+z.im:ℝ):ℂ)*I:=by
-    intro t; apply kn <;> simp[hz] <;> ring
-   have adh:(fun t:ℝ=>‖F (z+t *I)‖^2)=
-     (fun t:ℝ=>‖F (σ+((t+z.im:ℝ):ℂ)*I)‖^2):=by
+    intro t; apply Ὥ <;> (simp[ñ]; try ring)
+   have adh:(λ t:ℝ ↦ ‖F (z+t *I)‖^2)=
+     (λ t:ℝ ↦ ‖F (σ+((t+z.im:ℝ):ℂ)*I)‖^2):=by
     funext t; rw[wu t]
-   have a0l:Integrable (fun t:ℝ=>‖F (z+t *I)‖^2):=by
+   have a0l:Þ (λ t:ℝ ↦ ‖F (z+t *I)‖^2):=by
     rw[adh]; exact hint.comp_add_right z.im
-   calc ∫ t:ℝ,‖F (z+t *I)‖^2 ∂μ<=∫ t:ℝ,‖F (z+t *I)‖^2:=
-         setIntegral_le_integral a0l (bj (fun _=>c4 _))
-    _ = tq F σ:=by
-        rw[adh,tq]
-        exact integral_add_right_eq_self (fun t:ℝ=>‖F (σ+t *I)‖^2) z.im
+   calc ∫ t:ℝ,‖F (z+t *I)‖^2 ∂μ ≤ ∫ t:ℝ,‖F (z+t *I)‖^2:=
+         setIntegral_le_integral a0l (Ż (λ _ ↦ ĩ _))
+    _ = ģ F σ:=by
+        rw[adh,ģ]
+        exact integral_add_right_eq_self (λ t:ℝ ↦ ‖F (σ+t *I)‖^2) z.im
   rw[hgK] at h2
-  refine h1.trans (h2.trans ?_)
+  refine X.trans (h2.trans ?_)
   gcongr
- have hz:(u:ℂ)∈HadamardThreeLines.verticalClosedStrip a b:=by
-  simp[HadamardThreeLines.verticalClosedStrip]; exact ⟨x8,hu2⟩
+ have ñ:(u:ℂ)∈ß a b:=by
+  simp[ß]; exact ⟨x8,hu2⟩
  have hdc:DiffContOnCl ℂ Φ (HadamardThreeLines.verticalStrip a b):=by
   apply i2
-  intro z zx
+  intro z N
   have hcl:closure (HadamardThreeLines.verticalStrip a b) ⊆
-    HadamardThreeLines.verticalClosedStrip a b:=
-   closure_minimal (fun x hx=>Ioo_subset_Icc_self hx)
-    (isClosed_Icc.preimage f0)
-  have:=hcl zx
-  simp only[HadamardThreeLines.verticalClosedStrip,mem_preimage,mem_Icc] at this
+    ß a b:=
+   closure_minimal (λ x E ↦ Ioo_subset_Icc_self E)
+    (isClosed_Icc.preimage ό)
+  have:=hcl N
+  simp only[ß,mem_preimage,mem_Icc] at this
   exact (aur z (by linarith[this.1]) (by linarith[this.2])).differentiableWithinAt
- have hB:BddAbove ((norm∘Φ) '' HadamardThreeLines.verticalClosedStrip a b):=by
+ have hB:BddAbove ((norm∘Φ) '' ß a b):=by
   refine ⟨M*M*μ.real univ, ?_⟩
-  rintro _ ⟨z,zx,rfl⟩
-  simp only[HadamardThreeLines.verticalClosedStrip,mem_preimage,mem_Icc] at zx
-  exact a39 z (by linarith[zx.1]) (by linarith[zx.2])
- have h3l:=HadamardThreeLines.norm_le_interp_of_mem_verticalClosedStrip' hab hz hdc hB
-  (fun z zx=>atl a (Or.inl rfl) hJa z zx) (fun z zx=>atl b (Or.inr rfl) hJb z zx)
- rw[a38,ba,au,bh ya] at h3l
- simp only[ofReal_re] at h3l
+  rintro _ ⟨z,N,rfl⟩
+  simp only[ß,mem_preimage,mem_Icc] at N
+  exact a39 z (by linarith[N.1]) (by linarith[N.2])
+ have V:=HadamardThreeLines.norm_le_interp_of_mem_verticalClosedStrip' hab ñ hdc hB
+  (λ z N ↦ atl a (Or.inl rfl) hJa z N) (λ z N ↦ atl b (Or.inr rfl) hJb z N)
+ rw[a38,Ĺ,Ě,ġ ya] at V
+ simp only[ð] at V
  set θ:=(u-a)/(b-a) with hθ
- have hba:b-a≠0:=ne_of_gt (sub_pos.mpr hab)
+ have hba:b-a≠0:=Υ (sub_pos.mpr hab)
  have zj:1-θ=(b-u)/(b-a):=by
   rw[hθ,eq_div_iff hba,sub_mul,qc _ hba]; ring
- rw[<- zj]
- have a4a:0<=tq F a:=integral_nonneg (fun _=>c4 _)
- have a4b:0<=tq F b:=integral_nonneg (fun _=>c4 _)
- have am9:0<=θ:=fe (by linarith) (by linarith)
- have bcp:0<=1-θ:=by rw[zj]; exact fe (by linarith) (by linarith)
- change K<=_
- rcases mn ya with a4c | atm
- ·rw[<- a4c]; positivity
- have e1:(ak (tq F a)*ak K)^(1-θ)*
-   (ak (tq F b)*ak K)^θ=
-   ak K*(ak (tq F a)^(1-θ)*ak (tq F b)^θ):=by
-  rw[e6 (df _) (df _),
-   e6 (df _) (df _)]
-  have:ak K^(1-θ)*ak K^θ=ak K:=by
-   rw[<- c6 (iu.mpr atm)]; simp
-  calc _=(ak K^(1-θ)*ak K^θ)*
-        (ak (tq F a)^(1-θ)*ak (tq F b)^θ):=by ring
+ rw[ ←  zj]
+ have a4a:0 ≤ ģ F a:=ă (λ _ ↦ ĩ _)
+ have a4b:0 ≤ ģ F b:=ă (λ _ ↦ ĩ _)
+ have am9:0 ≤ θ:=Ū (by linarith) (by linarith)
+ have bcp:0 ≤ 1-θ:=by rw[zj]; exact Ū (by linarith) (by linarith)
+ change K ≤ _
+ rcases ῧ ya with a4c | atm
+ ·rw[ ←  a4c]; positivity
+ have e1:(å (ģ F a)*å K)^(1-θ)*
+   (å (ģ F b)*å K)^θ=
+   å K*(å (ģ F a)^(1-θ)*å (ģ F b)^θ):=by
+  rw[Ϝ (ϒ _) (ϒ _),
+   Ϝ (ϒ _) (ϒ _)]
+  have:å K^(1-θ)*å K^θ=å K:=by
+   rw[ ←  œ (ὀ.mpr atm)]; simp
+  calc _=(å K^(1-θ)*å K^θ)*
+        (å (ģ F a)^(1-θ)*å (ģ F b)^θ):=by ring
    _=_:=by rw[this]
- rw[e1] at h3l
- set Q:=ak (tq F a)^(1-θ)*ak (tq F b)^θ with hQ
- have hsK:=iu.mpr atm
- have a4d:K=ak K*ak K:=(f5 ya).symm
- have h4:ak K<=Q:=by
-  have a4e:ak K*ak K<=ak K*Q:=by
-   rw[f5 ya]; exact h3l
+ rw[e1] at V
+ set Q:=å (ģ F a)^(1-θ)*å (ģ F b)^θ with hQ
+ have hsK:=ὀ.mpr atm
+ have a4d:K=å K*å K:=(ὧ ya).symm
+ have h4:å K ≤ Q:=by
+  have a4e:å K*å K ≤ å K*Q:=by
+   rw[ὧ ya]; exact V
   exact lg a4e hsK
- have hQ0:0<=Q:=by positivity
- have h5:K<=Q*Q:=by
-  calc K=ak K*ak K:=a4d
-   _<=Q*Q:=a8 h4 h4 hsK.le hQ0
- have e2:Q*Q=tq F a^(1-θ)*tq F b^θ:=by
+ have hQ0:0 ≤ Q:=by positivity
+ have h5:K ≤ Q*Q:=by
+  calc K=å K*å K:=a4d
+   _ ≤ Q*Q:=Ď h4 h4 hsK.le hQ0
+ have e2:Q*Q=ģ F a^(1-θ)*ģ F b^θ:=by
   rw[hQ]
-  have ea:ak (tq F a)^(1-θ)*ak (tq F a)^(1-θ)=
-    tq F a^(1-θ):=by
-   rw[<- e6 (df _) (df _),f5 a4a]
-  have eb:ak (tq F b)^θ*ak (tq F b)^θ=tq F b^θ:=by
-   rw[<- e6 (df _) (df _),f5 a4b]
-  calc _=(ak (tq F a)^(1-θ)*ak (tq F a)^(1-θ))*
-        (ak (tq F b)^θ*ak (tq F b)^θ):=by ring
+  have ea:å (ģ F a)^(1-θ)*å (ģ F a)^(1-θ)=
+    ģ F a^(1-θ):=by
+   rw[ ←  Ϝ (ϒ _) (ϒ _),ὧ a4a]
+  have eb:å (ģ F b)^θ*å (ģ F b)^θ=ģ F b^θ:=by
+   rw[ ←  Ϝ (ϒ _) (ϒ _),ὧ a4b]
+  calc _=(å (ģ F a)^(1-θ)*å (ģ F a)^(1-θ))*
+        (å (ģ F b)^θ*å (ģ F b)^θ):=by ring
    _=_:=by rw[ea,eb]
- rw[<- e2]; exact h5
-end bt.ZD
-namespace bt.ZD
+ rw[ ←  e2]; exact h5
+end É
+namespace É
 open Complex Finset MeasureTheory
 open scoped Real
-lemma adf (p:ℕ) (hp:1<=p):
-  ∀ j,∑ i∈range j,1/((p+1+i:ℕ):ℝ)^2<=1/(p:ℝ)-1/((p+j:ℕ):ℝ):=by
- have zc:(0:ℝ)<p:=by exact_mod_cast hp
+lemma 𝓾 (p:ℕ) (f:1 ≤ p):
+  ∀ j,∑ i∈Ó j,1/((p+1+i:ℕ):ℝ)^2 ≤ 1/(p:ℝ)-1/((p+j:ℕ):ℝ):=by
+ have C:(0:ℝ)<p:=by exact_mod_cast f
  intro j
  induction j with
  | zero=>simp
  | succ j ih=>
-  rw[dk]
-  have hq:(0:ℝ)<((p+j:ℕ):ℝ):=by exact_mod_cast (show 0<p+j by omega)
-  have h1:1/((p+1+j:ℕ):ℝ)^2<=1/((p+j:ℕ):ℝ)-1/((p+(j+1):ℕ):ℝ):=by
-   have e1:((p+1+j:ℕ):ℝ)=((p+j:ℕ):ℝ)+1:=by push_cast; ring
-   have e2:((p+(j+1):ℕ):ℝ)=((p+j:ℕ):ℝ)+1:=by push_cast; ring
-   rw[e1,e2]
+  rw[ἱ]
+  have B:(0:ℝ)<((p+j:ℕ):ℝ):=by exact_mod_cast (show 0<p+j by omega)
+  have D:1/((p+1+j:ℕ):ℝ)^2 ≤ 1/((p+j:ℕ):ℝ)-1/((p+(j+1):ℕ):ℝ):=by
+   have k:((p+1+j:ℕ):ℝ)=((p+j:ℕ):ℝ)+1:=by push_cast; ring
+   have A:((p+(j+1):ℕ):ℝ)=((p+j:ℕ):ℝ)+1:=by push_cast; ring
+   rw[k,A]
    set q:=((p+j:ℕ):ℝ)
-   rw[div_sub_div _ _ hq.ne' (by positivity),ax (by positivity) (by positivity)]
+   rw[div_sub_div _ _ B.ne' (by positivity),ħ (by positivity) (by positivity)]
    nlinarith
   linarith
-lemma zq (T:Finset ℕ) (p:ℕ) (hp:1<=p) (hT:∀ k∈T,p<k):
-  ∑ k∈T,1/(k:ℝ)^2<=1/(p:ℝ):=by
- rcases T.eq_empty_or_nonempty with he | te
- ·simp[he]
- set M:=T.max' te
- have uj:T ⊆ Icc (p+1) M:=fun k hk=>
-  ar.mpr ⟨hT k hk,T.le_max' k hk⟩
- have hM:p<M:=hT M (T.max'_mem te)
- calc ∑ k∈T,1/(k:ℝ)^2<=∑ k∈Icc (p+1) M,1/(k:ℝ)^2:=
-       aq uj (fun _ _ _=>by positivity)
-  _ = ∑ i∈range (M-p),1/((p+1+i:ℕ):ℝ)^2:=by
-      rw[<- cy,dq,
+lemma 𝖕 (T:Finset ℕ) (p:ℕ) (A:1 ≤ p) (z:∀ k∈T,p<k):
+  ∑ k∈T,1/(k:ℝ)^2 ≤ 1/(p:ℝ):=by
+ rcases T.eq_empty_or_nonempty with C | f
+ ·simp[C]
+ set M:=T.max' f
+ have B:T ⊆ Icc (p+1) M:=λ k d ↦ 
+  ē.mpr ⟨z k d,T.le_max' k d⟩
+ have D:p<M:=z M (T.max'_mem f)
+ calc ∑ k∈T,1/(k:ℝ)^2 ≤ ∑ k∈Icc (p+1) M,1/(k:ℝ)^2:=
+       Ŷ B (λ _ _ _ ↦ by positivity)
+  _ = ∑ i∈Ó (M-p),1/((p+1+i:ℕ):ℝ)^2:=by
+      rw[ ←  Ὡ,ᾅ,
        show M+1-(p+1)=M-p by omega]
-  _<=1/(p:ℝ)-1/((p+(M-p):ℕ):ℝ):=adf p hp _
+  _ ≤ 1/(p:ℝ)-1/((p+(M-p):ℕ):ℝ):=𝓾 p A _
   _ ≤ 1/(p:ℝ):=by
-      have:(0:ℝ)<=1/((p+(M-p):ℕ):ℝ):=by positivity
+      have:(0:ℝ) ≤ 1/((p+(M-p):ℕ):ℝ):=by positivity
       linarith
-lemma ab3 {x:ℝ} (hx:0<x):af (-x)<=1/x:=by
- rw[kv,<- jz]
- apply dr hx
- linarith[cw x]
-noncomputable def gk (Y:ℝ) (m n:ℕ):ℝ:=
- af (-(Y^2*(aa m-aa n)^2/4))
-lemma amo (Y:ℝ) (m n:ℕ):gk Y m n=gk Y n m:=by
- unfold gk; congr 2; ring
-lemma ap7 (Y:ℝ) (m n:ℕ):gk Y m n<=1:=by
- unfold gk; rw[jt]
- have:0<=Y^2*(aa m-aa n)^2/4:=by positivity
+lemma 𝓛 {x:ℝ} (c:0<x):Ù (-x) ≤ 1/x:=by
+ rw[ὸ, ←  ώ]
+ apply Ἴ c
+ linarith[ϓ x]
+noncomputable def ϖ (Y:ℝ) (m n:ℕ):ℝ:=
+ Ù (-(Y^2*(Ñ m-Ñ n)^2/4))
+lemma 𝓑 (Y:ℝ) (m n:ℕ):ϖ Y m n=ϖ Y n m:=by
+ unfold ϖ; congr 2; ring
+lemma ap7 (Y:ℝ) (m n:ℕ):ϖ Y m n ≤ 1:=by
+ unfold ϖ; rw[ῤ]
+ have:0 ≤ Y^2*(Ñ m-Ñ n)^2/4:=by positivity
  linarith
-lemma axm {Y:ℝ} (hY:6<=Y) {m n:ℕ} (hn:1<=n) (hm:2*n< m):
-  gk Y m n<=3/Y*((n:ℝ)^2*(1/(m:ℝ)^2)):=by
- have t6:(0:ℝ)<n:=by exact_mod_cast hn
- have hm0:(0:ℝ)< m:=by exact_mod_cast (show 0< m by omega)
- have hmn:(2:ℝ)*n<=m:=by exact_mod_cast hm.le
- set u:=aa m-aa n with hu
- have ato:u=aa ((m:ℝ)/n):=by rw[ik hm0.ne' t6.ne']
- have hu2:aa 2<=u:=by
-  rw[ato]; apply a5 (by norm_num)
-  rw[bl t6]; linarith
- have hl2:=f6
- have bcq:0<u:=by linarith
- have hYu:4<=Y*u:=by nlinarith
- have h1:Y^2*u^2/4>=Y*u:=by nlinarith
- have a0m:af u=(m:ℝ)/n:=by rw[ato,fl (by positivity)]
- have h2:af (-(2*u))=(n:ℝ)^2*(1/(m:ℝ)^2):=by
-  rw[kv,show 2*u=u+u by ring,bs,a0m]
+lemma axm {Y:ℝ} (M:6 ≤ Y) {m n:ℕ} (C:1 ≤ n) (J:2*n< m):
+  ϖ Y m n ≤ 3/Y*((n:ℝ)^2*(1/(m:ℝ)^2)):=by
+ have A:(0:ℝ)<n:=by exact_mod_cast C
+ have z:(0:ℝ)< m:=by exact_mod_cast (show 0< m by omega)
+ have E:(2:ℝ)*n ≤ m:=by exact_mod_cast J.le
+ set u:=Ñ m-Ñ n with L
+ have j:u=Ñ ((m:ℝ)/n):=by rw[ἥ z.ne' A.ne']
+ have D:Ñ 2 ≤ u:=by
+  rw[j]; apply ĥ (by norm_num)
+  rw[Ĥ A]; linarith
+ have F:=ὠ
+ have G:0<u:=by linarith
+ have B:4 ≤ Y*u:=by nlinarith
+ have N:Y^2*u^2/4>=Y*u:=by nlinarith
+ have k:Ù u=(m:ℝ)/n:=by rw[j,ϛ (by positivity)]
+ have H:Ù (-(2*u))=(n:ℝ)^2*(1/(m:ℝ)^2):=by
+  rw[ὸ,show 2*u=u+u by ring,Į,k]
   field_simp
- have h3:af (-((Y-2)*u))<=3/Y:=by
-  refine (ab3 (by nlinarith)).trans ?_
-  rw[ax (by nlinarith) (by linarith)]
+ have K:Ù (-((Y-2)*u)) ≤ 3/Y:=by
+  refine (𝓛 (by nlinarith)).trans ?_
+  rw[ħ (by nlinarith) (by linarith)]
   nlinarith
- unfold gk
- calc af (-(Y^2*u^2/4))<=af (-(Y*u)):=b4.mpr (by linarith)
-  _ = af (-(2*u))*af (-((Y-2)*u)):=by
-      rw[<- bs]; congr 1; ring
+ unfold ϖ
+ calc Ù (-(Y^2*u^2/4)) ≤ Ù (-(Y*u)):=Ŏ.mpr (by linarith)
+  _ = Ù (-(2*u))*Ù (-((Y-2)*u)):=by
+      rw[ ←  Į]; congr 1; ring
   _ ≤ (n:ℝ)^2*(1/(m:ℝ)^2)*(3/Y):=by
-      rw[h2]; exact ab h3 (by positivity)
+      rw[H]; exact î K (by positivity)
   _=_:=by ring
-lemma an8 {m n:ℕ} (hn:1<=n) (hnm:n< m) (hm:m<=2*n):
-  (((m-n:ℕ):ℝ)/(2*n))<=aa m-aa n:=by
- have t6:(0:ℝ)<n:=by exact_mod_cast hn
- have hm0:(0:ℝ)< m:=by exact_mod_cast (show 0< m by omega)
- rw[<- ik hm0.ne' t6.ne']
- have:=b5 (show (0:ℝ)< m/n by positivity)
- have hmr:(m:ℝ)<=2*n:=by exact_mod_cast hm
+lemma an8 {m n:ℕ} (B:1 ≤ n) (k:n< m) (A:m ≤ 2*n):
+  (((m-n:ℕ):ℝ)/(2*n)) ≤ Ñ m-Ñ n:=by
+ have z:(0:ℝ)<n:=by exact_mod_cast B
+ have j:(0:ℝ)< m:=by exact_mod_cast (show 0< m by omega)
+ rw[ ←  ἥ j.ne' z.ne']
+ have:=ἠ (show (0:ℝ)< m/n by positivity)
+ have q:(m:ℝ) ≤ 2*n:=by exact_mod_cast A
  have e:1-((m:ℝ)/n)⁻¹=((m:ℝ)-n)/m:=by field_simp
  rw[e] at this
- have hc:((m-n:ℕ):ℝ)=(m:ℝ)-n:=by rw[il hnm.le]
- rw[hc]
- refine br ?_ this
- apply bb (by linarith[show (n:ℝ)< m by exact_mod_cast hnm]) hm0 hmr
-lemma akf {m n:ℕ} (hm1:1<=m) (hmn:m<n):
-  (((n-m:ℕ):ℝ)/(2*n))<=aa n-aa m:=by
- have hm0:(0:ℝ)< m:=by exact_mod_cast hm1
- have t6:(0:ℝ)<n:=by exact_mod_cast (show 0<n by omega)
- rw[<- ik t6.ne' hm0.ne']
- have:=b5 (show (0:ℝ)<n/m by positivity)
+ have u:((m-n:ℕ):ℝ)=(m:ℝ)-n:=by rw[ὁ k.le]
+ rw[u]
+ refine ī ?_ this
+ apply Ş (by linarith[show (n:ℝ)< m by exact_mod_cast k]) j q
+lemma akf {m n:ℕ} (q:1 ≤ m) (j:m<n):
+  (((n-m:ℕ):ℝ)/(2*n)) ≤ Ñ n-Ñ m:=by
+ have u:(0:ℝ)< m:=by exact_mod_cast q
+ have z:(0:ℝ)<n:=by exact_mod_cast (show 0<n by omega)
+ rw[ ←  ἥ z.ne' u.ne']
+ have:=ἠ (show (0:ℝ)<n/m by positivity)
  have e:1-((n:ℝ)/m)⁻¹=((n:ℝ)-m)/n:=by field_simp
  rw[e] at this
- have hc:((n-m:ℕ):ℝ)=(n:ℝ)-m:=by rw[il hmn.le]
- rw[hc]
- refine br ?_ this
- have:0<=(n:ℝ)-m:=by linarith[show (m:ℝ)<n by exact_mod_cast hmn]
- rw[ax (by positivity) t6]
+ have A:((n-m:ℕ):ℝ)=(n:ℝ)-m:=by rw[ὁ j.le]
+ rw[A]
+ refine ī ?_ this
+ have:0 ≤ (n:ℝ)-m:=by linarith[show (m:ℝ)<n by exact_mod_cast j]
+ rw[ħ (by positivity) z]
  nlinarith
-lemma ae3 {Y:ℝ} (hY:0<Y) {n k:ℕ} (hn:1<=n) (hk:1<=k) {u:ℝ}
-  (hu:(k:ℝ)/(2*n)<=|u|):
-  af (-(Y^2*u^2/4))<=16*(n:ℝ)^2/Y^2*(1/(k:ℝ)^2):=by
- have t6:(0:ℝ)<n:=by exact_mod_cast hn
- have hk0:(0:ℝ)<k:=by exact_mod_cast hk
- have hu2:((k:ℝ)/(2*n))^2<=u^2:=by
-  rw[<- sq_abs u]; exact aj (by positivity) hu 2
- set x:=Y^2*(k:ℝ)^2/(16*(n:ℝ)^2) with hx
- have tp:0<x:=by positivity
- have bd6:x<=Y^2*u^2/4:=by
-  have e:x=Y^2*((k:ℝ)/(2*n))^2/4:=by rw[hx]; field_simp; ring
+lemma 𝓳 {Y:ℝ} (G:0<Y) {n k:ℕ} (E:1 ≤ n) (q:1 ≤ k) {u:ℝ}
+  (B:(k:ℝ)/(2*n) ≤ |u|):
+  Ù (-(Y^2*u^2/4)) ≤ 16*(n:ℝ)^2/Y^2*(1/(k:ℝ)^2):=by
+ have F:(0:ℝ)<n:=by exact_mod_cast E
+ have D:(0:ℝ)<k:=by exact_mod_cast q
+ have C:((k:ℝ)/(2*n))^2 ≤ u^2:=by
+  rw[ ←  é u]; exact Ĉ (by positivity) B 2
+ set x:=Y^2*(k:ℝ)^2/(16*(n:ℝ)^2) with j
+ have A:0<x:=by positivity
+ have z:x ≤ Y^2*u^2/4:=by
+  have e:x=Y^2*((k:ℝ)/(2*n))^2/4:=by rw[j]; field_simp; ring
   rw[e]; gcongr
- calc af (-(Y^2*u^2/4))<=af (-x):=b4.mpr (by linarith)
-  _<=1/x:=ab3 tp
-  _=_:=by rw[hx]; field_simp
-theorem ap8 (S:Finset ℕ) (hS:∀ m∈S,1<=m) {Y:ℝ} (hY:6<=Y) {n:ℕ}
-  (hn:1<=n):∑ m∈S,gk Y m n<=3+18*n/Y:=by
- have xd:0<Y:=by linarith
- have t6:(0:ℝ)<n:=by exact_mod_cast hn
+ calc Ù (-(Y^2*u^2/4)) ≤ Ù (-x):=Ŏ.mpr (by linarith)
+  _ ≤ 1/x:=𝓛 A
+  _=_:=by rw[j]; field_simp
+lemma ap8 (S:Finset ℕ) (W:∀ m∈S,1 ≤ m) {Y:ℝ} (hY:6 ≤ Y) {n:ℕ}
+  (B:1 ≤ n):∑ m∈S,ϖ Y m n ≤ 3+18*n/Y:=by
+ have P:0<Y:=by linarith
+ have t6:(0:ℝ)<n:=by exact_mod_cast B
  set K:ℕ:=⌈4*(n:ℝ)/Y⌉₊ with hK
- have hK1:1<=K:=i8.mpr (by
+ have z:1 ≤ K:=Ὺ.mpr (by
   rw[hK]; exact (Nat.ceil_pos.mpr (by positivity)).ne')
- have a4f:4*(n:ℝ)/Y<=K:=f9 _
- have bd7:(K:ℝ)<4*(n:ℝ)/Y+1:=ef (by positivity)
- have ya:(0:ℝ)<K:=by exact_mod_cast hK1
- set c:ℝ:=16*(n:ℝ)^2/Y^2 with hc
- have wu:∀ m∈S,gk Y m n<=
+ have C:4*(n:ℝ)/Y ≤ K:=Ϡ _
+ have U:(K:ℝ)<4*(n:ℝ)/Y+1:=ἳ (by positivity)
+ have Z:(0:ℝ)<K:=by exact_mod_cast z
+ set c:ℝ:=16*(n:ℝ)^2/Y^2 with G
+ have R:∀ m∈S,ϖ Y m n ≤ 
    (if 2*n< m then 3/Y*((n:ℝ)^2*(1/(m:ℝ)^2)) else 0)+
-   (if m<=2*n∧m<=n+K∧n<=m+K then 1 else 0)+
-   (if m<=2*n∧n+K< m then c*(1/((m-n:ℕ):ℝ)^2) else 0)+
+   (if m ≤ 2*n∧m ≤ n+K∧n ≤ m+K then 1 else 0)+
+   (if m ≤ 2*n∧n+K< m then c*(1/((m-n:ℕ):ℝ)^2) else 0)+
    (if m+K<n then c*(1/((n-m:ℕ):ℝ)^2) else 0):=by
-  intro m hm
-  have hm1:=hS m hm
-  by_cases h1:2*n< m
-  ·rw[if_pos h1,if_neg (by omega),if_neg (by omega),if_neg (by omega)]
-   have:=axm hY hn h1
+  intro m O
+  have J:=W m O
+  by_cases E:2*n< m
+  ·rw[ô E,ã (by omega),ã (by omega),ã (by omega)]
+   have:=axm hY B E
    linarith
-  rw[if_neg h1]
-  by_cases h2:m<=2*n∧m<=n+K∧n<=m+K
-  ·rw[if_pos h2,if_neg (by omega),if_neg (by omega)]
+  rw[ã E]
+  by_cases Q:m ≤ 2*n∧m ≤ n+K∧n ≤ m+K
+  ·rw[ô Q,ã (by omega),ã (by omega)]
    have:=ap7 Y m n; linarith
-  rw[if_neg h2]
+  rw[ã Q]
   by_cases h3:n+K< m
-  ·rw[if_pos ⟨by omega,h3⟩,if_neg (by omega)]
-   have hg:=an8 (m:=m) (n:=n) hn (by omega) (by omega)
-   have:=ae3 xd hn (show 1<=m-n by omega)
-    (u:=aa m-aa n) (by
-     refine hg.trans (k6 _))
-   unfold gk; rw[hc]; linarith
+  ·rw[ô ⟨by omega,h3⟩,ã (by omega)]
+   have L:=an8 (m:=m) (n:=n) B (by omega) (by omega)
+   have:=𝓳 P B (show 1 ≤ m-n by omega)
+    (u:=Ñ m-Ñ n) (by
+     refine L.trans (ὡ _))
+   unfold ϖ; rw[G]; linarith
   ·have h4:m+K<n:=by omega
-   rw[if_neg (by omega),if_pos h4]
-   have hg:=akf (m:=m) (n:=n) hm1 (by omega)
-   have:=ae3 xd hn (show 1<=n-m by omega)
-    (u:=aa m-aa n) (by
-     rw[jj]; exact hg.trans (k6 _))
-   unfold gk; rw[hc]; linarith
- refine (ao wu).trans ?_
- simp only[cu,<- jf]
- have xp:∑ m∈S.filter (fun m=>2*n< m),3/Y*((n:ℝ)^2*(1/(m:ℝ)^2))
-   <= 3/Y*((n:ℝ)^2*(1/(2*n:ℕ))):=by
-  rw[<- bc,<- bc]
+   rw[ã (by omega),ô h4]
+   have L:=akf (m:=m) (n:=n) J (by omega)
+   have:=𝓳 P B (show 1 ≤ n-m by omega)
+    (u:=Ñ m-Ñ n) (by
+     rw[ὂ]; exact L.trans (ὡ _))
+   unfold ϖ; rw[G]; linarith
+ refine (đ R).trans ?_
+ simp only[ἁ, ←  ᾛ]
+ have xp:∑ m∈S.filter (λ m ↦ 2*n< m),3/Y*((n:ℝ)^2*(1/(m:ℝ)^2))
+    ≤  3/Y*((n:ℝ)^2*(1/(2*n:ℕ))):=by
+  rw[ ←  Ħ, ←  Ħ]
   gcongr
-  exact zq _ (2*n) (by omega) (fun k hk=>(ah.mp hk).2)
+  exact 𝖕 _ (2*n) (by omega) (λ k q ↦ (ú.mp q).2)
  have bcr:3/Y*((n:ℝ)^2*(1/(2*n:ℕ)))=3/2*(n/Y):=by
   push_cast; field_simp
- have yh:∑ m∈S.filter (fun m=>m<=2*n∧m<=n+K∧n<=m+K),(1:ℝ)<=2*K+1:=by
-  rw[a9,cp,di]
-  have uj:S.filter (fun m=>m<=2*n∧m<=n+K∧n<=m+K) ⊆ Icc (n-K) (n+K):=by
-   intro m hm
-   simp only[ah,ar] at hm ⊢
+ have yh:∑ m∈S.filter (λ m ↦ m ≤ 2*n∧m ≤ n+K∧n ≤ m+K),(1:ℝ) ≤ 2*K+1:=by
+  rw[ķ,Ł,ĝ]
+  have V:S.filter (λ m ↦ m ≤ 2*n∧m ≤ n+K∧n ≤ m+K) ⊆ Icc (n-K) (n+K):=by
+   intro m O
+   simp only[ú,ē] at O ⊢
    omega
-  have:=cf uj
-  rw[jv] at this
-  have:(S.filter (fun m=>m<=2*n∧m<=n+K∧n<=m+K)).card<=2*K+1:=by omega
+  have:=Ž V
+  rw[Ὤ] at this
+  have:(S.filter (λ m ↦ m ≤ 2*n∧m ≤ n+K∧n ≤ m+K)).card ≤ 2*K+1:=by omega
   exact_mod_cast this
- have hup:∑ m∈S.filter (fun m=>m<=2*n∧n+K< m),c*(1/((m-n:ℕ):ℝ)^2)
-   <= c*(1/K):=by
-  rw[<- bc]
+ have hup:∑ m∈S.filter (λ m ↦ m ≤ 2*n∧n+K< m),c*(1/((m-n:ℕ):ℝ)^2)
+    ≤  c*(1/K):=by
+  rw[ ←  Ħ]
   gcongr
-  rw[<- py (f:=fun k:ℕ=>1/(k:ℝ)^2) (g:=fun m=>m-n) (by
-   intro a ha b hb hab
-   simp only[kj,eh] at ha hb
-   simp only at hab
+  rw[ ←  py (f:=λ k:ℕ ↦ 1/(k:ℝ)^2) (g:=λ m ↦ m-n) (by
+   intro a H b D A
+   simp only[ῂ,Ἄ] at H D
+   simp only at A
    omega)]
-  apply zq _ K hK1
-  intro k hk
-  simp only[cr,ah] at hk
-  obtain ⟨m,⟨_,_,h⟩,rfl⟩:=hk
+  apply 𝖕 _ K z
+  intro k q
+  simp only[Ŧ,ú] at q
+  obtain ⟨m,⟨_,_,h⟩,rfl⟩:=q
   omega
- have bcs:∑ m∈S.filter (fun m=>m+K<n),c*(1/((n-m:ℕ):ℝ)^2)
-   <= c*(1/K):=by
-  rw[<- bc]
+ have T:∑ m∈S.filter (λ m ↦ m+K<n),c*(1/((n-m:ℕ):ℝ)^2)
+    ≤  c*(1/K):=by
+  rw[ ←  Ħ]
   gcongr
-  rw[<- py (f:=fun k:ℕ=>1/(k:ℝ)^2) (g:=fun m=>n-m) (by
-   intro a ha b hb hab
-   simp only[kj,eh] at ha hb
-   simp only at hab
+  rw[ ←  py (f:=λ k:ℕ ↦ 1/(k:ℝ)^2) (g:=λ m ↦ n-m) (by
+   intro a H b D A
+   simp only[ῂ,Ἄ] at H D
+   simp only at A
    omega)]
-  apply zq _ K hK1
-  intro k hk
-  simp only[cr,ah] at hk
-  obtain ⟨m,⟨_,h⟩,rfl⟩:=hk
+  apply 𝖕 _ K z
+  intro k q
+  simp only[Ŧ,ú] at q
+  obtain ⟨m,⟨_,h⟩,rfl⟩:=q
   omega
- have hcK:c*(1/K)<=4*(n/Y):=by
-  rw[hc,m8,ay ya]
-  have:4*(n:ℝ)/Y*(4*(n/Y))<=K*(4*(n/Y)):=
-   ag a4f (by positivity)
+ have hcK:c*(1/K) ≤ 4*(n/Y):=by
+  rw[G,ᾥ,ĕ Z]
+  have:4*(n:ℝ)/Y*(4*(n/Y)) ≤ K*(4*(n/Y)):=
+   ą C (by positivity)
   have e:16*(n:ℝ)^2/Y^2=4*(n:ℝ)/Y*(4*(n/Y)):=by field_simp; ring
   rw[e]; linarith
- have hKn:2*(K:ℝ)+1<=8*(n/Y)+3:=by
-  have:(K:ℝ)<=4*(n/Y)+1:=by
+ have X:2*(K:ℝ)+1 ≤ 8*(n/Y)+3:=by
+  have:(K:ℝ) ≤ 4*(n/Y)+1:=by
    have e:4*(n:ℝ)/Y=4*(n/Y):=by ring
    linarith
   linarith
- have e18:18*(n:ℝ)/Y=18*(n/Y):=by ring
- rw[e18]
- have:0<=(n:ℝ)/Y:=by positivity
+ have M:18*(n:ℝ)/Y=18*(n/Y):=by ring
+ rw[M]
+ have:0 ≤ (n:ℝ)/Y:=by positivity
  linarith
-lemma art {Y:ℝ} (hY:0<Y) (u:ℝ):
+lemma art {Y:ℝ} (j:0<Y) (u:ℝ):
   ∫ t:ℝ,cexp (-(1/(Y:ℂ)^2)*(t:ℂ)^2+(-(u:ℂ)*I)*t+0)=
-   ((ak π*Y*af (-(Y^2*u^2/4)):ℝ):ℂ):=by
- have hb:(-(1/(Y:ℂ)^2)).re<0:=by
+   ((å π*Y*Ù (-(Y^2*u^2/4)):ℝ):ℂ):=by
+ have k:(-(1/(Y:ℂ)^2)).re<0:=by
   have:(1/(Y:ℂ)^2)=((1/Y^2:ℝ):ℂ):=by push_cast; ring
-  rw[this,<- ofReal_neg,ofReal_re]
+  rw[this, ←  ofReal_neg,ð]
   have:0<1/Y^2:=by positivity
   linarith
- rw[integral_cexp_quadratic hb]
- have h1:(π:ℂ)/ -(-(1/(Y:ℂ)^2))=((π*Y^2:ℝ):ℂ):=by
+ rw[integral_cexp_quadratic k]
+ have z:(π:ℂ)/ -(-(1/(Y:ℂ)^2))=((π*Y^2:ℝ):ℂ):=by
   push_cast; field_simp
- have h2:(1/2:ℂ)=((1/2:ℝ):ℂ):=by push_cast; ring
- rw[h1,h2,<- lq (by positivity),<- ft,
-  mv du.le,fk hY.le]
- have h3:(0:ℂ)-(-(u:ℂ)*I)^2/(4*-(1/(Y:ℂ)^2))=
+ have A:(1/2:ℂ)=((1/2:ℝ):ℂ):=by push_cast; ring
+ rw[z,A, ←  𝕻 (by positivity), ←  Ἵ,
+  Ὶ Ŗ.le,ϰ j.le]
+ have B:(0:ℂ)-(-(u:ℂ)*I)^2/(4*-(1/(Y:ℂ)^2))=
    ((-(Y^2*u^2/4):ℝ):ℂ):=by
   push_cast
-  have:(Y:ℂ)≠0:=by exact_mod_cast hY.ne'
+  have:(Y:ℂ)≠0:=by exact_mod_cast j.ne'
   field_simp
   rw[I_sq]; ring
- rw[h3,<- ou]
+ rw[B, ←  ou]
  push_cast; ring
-noncomputable def yi (t:ℝ) (n:ℕ):ℂ:=cexp (-((t *aa n:ℝ):ℂ)*I)
-theorem aal (S:Finset ℕ) (hS:∀ n∈S,1<=n) (b:ℕ->ℂ) {Y:ℝ}
-  (hY:6<=Y):
-  ∫ t:ℝ,‖∑ n∈S,b n*yi t n‖^2*af (-(1/Y^2)*t^2)<=
-   ak π*∑ n∈S,‖b n‖^2*(3*Y+18*n):=by
- have xd:0<Y:=by linarith
- set w:ℝ->ℝ:=fun t=>af (-(1/Y^2)*t^2) with hw
- set E:ℝ->ℝ->ℂ:=fun u t=>
-  cexp (-(1/(Y:ℂ)^2)*(t:ℂ)^2+(-(u:ℂ)*I)*t+0) with hE
- set G:ℕ->ℕ->ℝ:=fun m n=>ak π*Y*gk Y m n with hG
- have atp:∀ u,Integrable (E u):=by
+noncomputable def ű (t:ℝ) (n:ℕ):ℂ:=cexp (-((t *Ñ n:ℝ):ℂ)*I)
+lemma 𝓨 (S:Finset ℕ) (O:∀ n∈S,1 ≤ n) (b:ℕ → ℂ) {Y:ℝ}
+  (hY:6 ≤ Y):
+  ∫ t:ℝ,‖∑ n∈S,b n*ű t n‖^2*Ù (-(1/Y^2)*t^2) ≤ 
+   å π*∑ n∈S,‖b n‖^2*(3*Y+18*n):=by
+ have P:0<Y:=by linarith
+ set w:ℝ → ℝ:=λ t ↦ Ù (-(1/Y^2)*t^2) with X
+ set E:ℝ → ℝ → ℂ:=λ u t ↦ 
+  cexp (-(1/(Y:ℂ)^2)*(t:ℂ)^2+(-(u:ℂ)*I)*t+0) with N
+ set G:ℕ → ℕ → ℝ:=λ m n ↦ å π*Y*ϖ Y m n with B
+ have D:∀ u,Þ (E u):=by
   intro u
-  have hb:0<(1/(Y:ℂ)^2).re:=by
+  have U:0<(1/(Y:ℂ)^2).re:=by
    have:(1/(Y:ℂ)^2)=((1/Y^2:ℝ):ℂ):=by push_cast; ring
-   rw[this,ofReal_re]; positivity
-  exact integrable_cexp_quadratic hb _ _
- have a4g:∀ m n:ℕ,∫ t,E (aa m-aa n) t=(G m n:ℂ):=by
+   rw[this,ð]; positivity
+  exact integrable_cexp_quadratic U _ _
+ have K:∀ m n:ℕ,∫ t,E (Ñ m-Ñ n) t=(G m n:ℂ):=by
   intro m n
-  simp only[hE,hG,gk]
-  rw[art xd]
- have wu:∀ t:ℝ,((‖∑ n∈S,b n*yi t n‖^2*w t:ℝ):ℂ)=
-   ∑ m∈S,∑ n∈S,b m*(starRingEnd ℂ) (b n)*E (aa m-aa n) t:=by
+  simp only[N,B,ϖ]
+  rw[art P]
+ have Q:∀ t:ℝ,((‖∑ n∈S,b n*ű t n‖^2*w t:ℝ):ℂ)=
+   ∑ m∈S,∑ n∈S,b m*(Ø ℂ) (b n)*E (Ñ m-Ñ n) t:=by
   intro t
-  have e0:((‖∑ n∈S,b n*yi t n‖^2*w t:ℝ):ℂ)=
-    (∑ n∈S,b n*yi t n)*(starRingEnd ℂ) (∑ n∈S,b n*yi t n)*(w t:ℂ):=by
-   rw[km]; push_cast; ring
-  rw[e0,m9,f8,g3]
-  refine ai rfl (fun m _=>?_)
-  rw[g3]
-  refine ai rfl (fun n _=>?_)
-  simp only[hE,hw,yi,qb]
-  rw[<- m2]
-  have e1:(starRingEnd ℂ) (-((t *aa n:ℝ):ℂ)*I)=((t *aa n:ℝ):ℂ)*I:=by
-   rw[qb,map_neg,lr,n1]; ring
-  rw[e1,ou]
-  have e2:b m*cexp (-((t *aa m:ℝ):ℂ)*I)*
-    ((starRingEnd ℂ) (b n)*cexp (((t *aa n:ℝ):ℂ)*I))*
+  have e0:((‖∑ n∈S,b n*ű t n‖^2*w t:ℝ):ℂ)=
+    (∑ n∈S,b n*ű t n)*(Ø ℂ) (∑ n∈S,b n*ű t n)*(w t:ℂ):=by
+   rw[ῦ]; push_cast; ring
+  rw[e0,Ἔ,ὕ,Ἱ]
+  refine û rfl (λ m _ ↦ ?_)
+  rw[Ἱ]
+  refine û rfl (λ n _ ↦ ?_)
+  simp only[N,X,ű,ὶ]
+  rw[ ←  m2]
+  have J:(Ø ℂ) (-((t *Ñ n:ℝ):ℂ)*I)=((t *Ñ n:ℝ):ℂ)*I:=by
+   rw[ὶ,map_neg,lr,n1]; ring
+  rw[J,ou]
+  have L:b m*cexp (-((t *Ñ m:ℝ):ℂ)*I)*
+    ((Ø ℂ) (b n)*cexp (((t *Ñ n:ℝ):ℂ)*I))*
     cexp ((-(1/Y^2)*t^2:ℝ):ℂ)=
-    b m*(starRingEnd ℂ) (b n)*(cexp (-((t *aa m:ℝ):ℂ)*I)*
-     cexp (((t *aa n:ℝ):ℂ)*I)*cexp ((-(1/Y^2)*t^2:ℝ):ℂ)):=by ring
-  rw[e2,<- jc,<- jc]
+    b m*(Ø ℂ) (b n)*(cexp (-((t *Ñ m:ℝ):ℂ)*I)*
+     cexp (((t *Ñ n:ℝ):ℂ)*I)*cexp ((-(1/Y^2)*t^2:ℝ):ℂ)):=by ring
+  rw[L, ←  ῐ, ←  ῐ]
   congr 2
   push_cast; ring
- have hint:∫ t:ℝ,‖∑ n∈S,b n*yi t n‖^2*w t=
-   (∑ m∈S,∑ n∈S,b m*(starRingEnd ℂ) (b n)*(G m n:ℂ)).re:=by
-  have h1:=(sn (μ:=volume)
-   (f:=fun t=>‖∑ n∈S,b n*yi t n‖^2*w t))
-  rw[integral_congr_ae (bj wu)] at h1
-  rw[integral_finset_sum _ (fun m _=>integrable_finset_sum _
-   (fun n _=>(atp _).const_mul _))] at h1
-  have h2:∀ m∈S,∫ t,∑ n∈S,b m*(starRingEnd ℂ) (b n)*E (aa m-aa n) t=
-    ∑ n∈S,b m*(starRingEnd ℂ) (b n)*(G m n:ℂ):=by
+ have z:∫ t:ℝ,‖∑ n∈S,b n*ű t n‖^2*w t=
+   (∑ m∈S,∑ n∈S,b m*(Ø ℂ) (b n)*(G m n:ℂ)).re:=by
+  have H:=(sn (μ:=Ė)
+   (f:=λ t ↦ ‖∑ n∈S,b n*ű t n‖^2*w t))
+  rw[integral_congr_ae (Ż Q)] at H
+  rw[integral_finsetSum _ (λ m _ ↦ integrable_finsetSum _
+   (λ n _ ↦ (D _).const_mul _))] at H
+  have h2:∀ m∈S,∫ t,∑ n∈S,b m*(Ø ℂ) (b n)*E (Ñ m-Ñ n) t=
+    ∑ n∈S,b m*(Ø ℂ) (b n)*(G m n:ℂ):=by
    intro m _
-   rw[integral_finset_sum _ (fun n _=>(atp _).const_mul _)]
-   refine ai rfl (fun n _=>?_)
-   rw[integral_const_mul,a4g]
-  rw[ai rfl h2] at h1
-  rw[h1,o8]
- rw[hint]
- have hG0:∀ m n,0<=G m n:=fun m n=>by simp only[hG,gk]; positivity
- have hb1:(∑ m∈S,∑ n∈S,b m*(starRingEnd ℂ) (b n)*(G m n:ℂ)).re<=
+   rw[integral_finsetSum _ (λ n _ ↦ (D _).const_mul _)]
+   refine û rfl (λ n _ ↦ ?_)
+   rw[ù,K]
+  rw[û rfl h2] at H
+  rw[H,o8]
+ rw[z]
+ have k:∀ m n,0 ≤ G m n:=λ m n ↦ by simp only[B,ϖ]; positivity
+ have j:(∑ m∈S,∑ n∈S,b m*(Ø ℂ) (b n)*(G m n:ℂ)).re ≤ 
    ∑ m∈S,∑ n∈S,(‖b m‖^2+‖b n‖^2)/2*G m n:=by
   refine (ot _).trans ?_
-  refine (c5 _ _).trans (ao (fun m _=>?_))
-  refine (c5 _ _).trans (ao (fun n _=>?_))
-  rw[bo,bo,d4,ba,au,
-   bh (hG0 m n)]
-  apply ag _ (hG0 m n)
-  nlinarith[c4 (‖b m‖-‖b n‖)]
- have u8:∑ m∈S,∑ n∈S,(‖b m‖^2+‖b n‖^2)/2*G m n=
+  refine (ŀ _ _).trans (đ (λ m _ ↦ ?_))
+  refine (ŀ _ _).trans (đ (λ n _ ↦ ?_))
+  rw[ĉ,ĉ,Ἂ,Ĺ,Ě,
+   ġ (k m n)]
+  apply ą _ (k m n)
+  nlinarith[ĩ (‖b m‖-‖b n‖)]
+ have V:∑ m∈S,∑ n∈S,(‖b m‖^2+‖b n‖^2)/2*G m n=
    ∑ m∈S,‖b m‖^2*∑ n∈S,G n m:=by
-  have e1:∑ m∈S,∑ n∈S,(‖b m‖^2+‖b n‖^2)/2*G m n=
+  have J:∑ m∈S,∑ n∈S,(‖b m‖^2+‖b n‖^2)/2*G m n=
     (∑ m∈S,∑ n∈S,‖b m‖^2*G m n)/2+(∑ m∈S,∑ n∈S,‖b n‖^2*G m n)/2:=by
-   rw[ew,ew,<- cu]
-   refine ai rfl (fun m _=>?_)
-   rw[ew,ew,<- cu]
-   refine ai rfl (fun n _=>by ring)
-  have e2:∑ m∈S,∑ n∈S,‖b n‖^2*G m n=∑ m∈S,∑ n∈S,‖b m‖^2*G m n:=by
-   rw[d0]
-   refine ai rfl (fun m _=>ai rfl (fun n _=>?_))
-   simp only[hG]; rw[amo]
-  rw[e1,e2]
-  have e3:∀ m∈S,∑ n∈S,‖b m‖^2*G m n=‖b m‖^2*∑ n∈S,G n m:=by
+   rw[ϸ,ϸ, ←  ἁ]
+   refine û rfl (λ m _ ↦ ?_)
+   rw[ϸ,ϸ, ←  ἁ]
+   refine û rfl (λ n _ ↦ by ring)
+  have L:∑ m∈S,∑ n∈S,‖b n‖^2*G m n=∑ m∈S,∑ n∈S,‖b m‖^2*G m n:=by
+   rw[ϱ]
+   refine û rfl (λ m _ ↦ û rfl (λ n _ ↦ ?_))
+   simp only[B]; rw[𝓑]
+  rw[J,L]
+  have T:∀ m∈S,∑ n∈S,‖b m‖^2*G m n=‖b m‖^2*∑ n∈S,G n m:=by
    intro m _
-   rw[bc]
-   refine ai rfl (fun n _=>?_)
-   simp only[hG]; rw[amo]
-  rw[ai rfl e3]; ring
- rw[u8] at hb1
- refine hb1.trans ?_
- rw[bc]
- refine ao (fun m hm=>?_)
- have hW:∑ n∈S,G n m<=ak π*(3*Y+18*m):=by
-  simp only[hG]
-  rw[<- bc]
-  have:=ap8 S hS hY (hS m hm)
-  calc ak π*Y*∑ n∈S,gk Y n m<=ak π*Y*(3+18*m/Y):=by
+   rw[Ħ]
+   refine û rfl (λ n _ ↦ ?_)
+   simp only[B]; rw[𝓑]
+  rw[û rfl T]; ring
+ rw[V] at j
+ refine j.trans ?_
+ rw[Ħ]
+ refine đ (λ m hm ↦ ?_)
+ have Z:∑ n∈S,G n m ≤ å π*(3*Y+18*m):=by
+  simp only[B]
+  rw[ ←  Ħ]
+  have:=ap8 S O hY (O m hm)
+  calc å π*Y*∑ n∈S,ϖ Y n m ≤ å π*Y*(3+18*m/Y):=by
         gcongr
-   _=ak π*(3*Y+18*m):=by field_simp
- calc ‖b m‖^2*∑ n∈S,G n m<=‖b m‖^2*(ak π*(3*Y+18*m)):=
-       ab hW (by positivity)
+   _=å π*(3*Y+18*m):=by field_simp
+ calc ‖b m‖^2*∑ n∈S,G n m ≤ ‖b m‖^2*(å π*(3*Y+18*m)):=
+       î Z (by positivity)
   _=_:=by ring
-end bt.ZD
-namespace bt.ZD
+end É
+namespace É
 open Complex Finset ArithmeticFunction
 open scoped Real ArithmeticFunction.Moebius
-lemma ad4 {a:ℝ} (ha:0<a) (N:ℕ):
-  ∑ n∈bk N,(n:ℝ)^(-(1+a))<=1+1/a:=by
- have u5:∀ M:ℕ,∑ n∈bk (M+2),(n:ℝ)^(-(1+a))<=1+1/a:=by
-  intro M
-  rw[fq,fq]
-  have hint:∑ i∈bk M,((i+1+1:ℕ):ℝ)^(-(1+a))<=
-    ∫ u in (1:ℝ)..1+M,u^(-(1+a)):=by
-   have:=lx (x₀:=1) (a:=M) (f:=fun u:ℝ=>u^(-(1+a)))
-    (by
-     intro u hu v _ huv
-     exact c1 (by linarith[hu.1]) huv (by linarith))
-   refine br (i6 ?_) this
-   apply ai rfl
-   intro i _
-   push_cast; ring_nf
-  have hM:(0:ℝ)<=M:=av M
-  have hI:∫ u in (1:ℝ)..1+M,u^(-(1+a))=((1+M)^(-a)-1)/(-a):=by
-   rw[pn (Or.inr ⟨by linarith,by
-    rw[gj (by linarith)]; norm_num⟩)]
-   rw[show -(1+a)+1=-a by ring,oi]
-  have tj:0<=(1+(M:ℝ))^(-a):=by positivity
-  have hI':((1+M)^(-a)-1)/(-a)<=1/a:=by
-   rw[ss,<- p9]
-   apply a4 (by linarith) ha.le
-  have h0:((0:ℕ):ℝ)^(-(1+a))=0:=by
-   rw[mw]; exact qu (by linarith)
-  have h1:((0+1:ℕ):ℝ)^(-(1+a))=1:=by simp
-  rw[h0,h1]
-  linarith
- calc ∑ n∈bk N,(n:ℝ)^(-(1+a))
-   <= ∑ n∈bk (N+2),(n:ℝ)^(-(1+a)):=
-       aq (jn.mpr (by omega))
-        (fun _ _ _=>by positivity)
-  _<=1+1/a:=u5 N
-lemma aa4 {σ:ℝ} (hσ:1<σ) (Z:ℕ):
-  ∑ x∈Icc 1 Z,(x:ℝ)^(-σ)<=1+1/(σ-1):=by
+abbrev ad4:=@Å.ux
+lemma ῲ {σ:ℝ} (hσ:1<σ) (Z:ℕ):
+  ∑ x∈Icc 1 Z,(x:ℝ)^(-σ) ≤ 1+1/(σ-1):=by
  have h:=ad4 (a:=σ-1) (by linarith) (Z+1)
  rw[show -(1+(σ-1))=-σ by ring] at h
- refine br ?_ h
- apply aq
- ·intro x hx; simp only[ar,bw] at hx ⊢; omega
+ refine ī ?_ h
+ apply Ŷ
+ ·intro x j; simp only[ē,ŏ] at j ⊢; omega
  ·intro _ _ _; positivity
-lemma ahx {n Z:ℕ} (hn:1<=n) (hnZ:n<=Z):
-  n.divisors.card^2<=(((Icc 1 Z ×ˢ Icc 1 Z) ×ˢ (Icc 1 Z ×ˢ Icc 1 Z)).filter
-   (fun q=>q.1.1*q.1.2*(q.2.1*q.2.2)=n)).card:=by
- rw[sq,<- iz]
+lemma ahx {n Z:ℕ} (hn:1 ≤ n) (j:n ≤ Z):
+  n.divisors.card^2 ≤ (((Icc 1 Z ×ˢ Icc 1 Z) ×ˢ (Icc 1 Z ×ˢ Icc 1 Z)).filter
+   (λ q ↦ q.1.1*q.1.2*(q.2.1*q.2.2)=n)).card:=by
+ rw[sq, ←  ᾫ]
  have t6:n≠0:=by omega
- apply ck (fun p=>((et p.1 p.2,p.1/et p.1 p.2),
-  (p.2/et p.1 p.2,n/mc p.1 p.2)))
- ·intro p hp
-  simp only[Finset.coe_product,Set.mem_prod,b9,mz] at hp
-  obtain ⟨⟨hu,-⟩,⟨hv,-⟩⟩:=hp
+ apply Ἕ (λ p ↦ ((į p.1 p.2,p.1/į p.1 p.2),
+  (p.2/į p.1 p.2,n/Ἃ p.1 p.2)))
+ ·intro p M
+  simp only[Finset.coe_product,Set.mem_prod,ŉ,𝔷] at M
+  obtain ⟨⟨H,-⟩,⟨hv,-⟩⟩:=M
   set u:=p.1; set v:=p.2
-  have yf:0<u:=kx hu (by omega)
-  have hv0:0<v:=kx hv (by omega)
-  have hg0:0<et u v:=Nat.gcd_pos_of_pos_left _ yf
-  have hgu:et u v∣u:=pv u v
-  have hgv:et u v∣v:= o4 u v
-  have hl:mc u v∣n:=Nat.lcm_dvd hu hv
-  have hl0:0< mc u v:=Nat.lcm_pos yf hv0
-  have hun:u<=n:=g1 (by omega) hu
-  have hvn:v<=n:=g1 (by omega) hv
-  have hln:mc u v<=n:=g1 (by omega) hl
-  have h1:1<=u/et u v:=(lz hg0).mpr (g1 yf hgu)
-  have h2:1<=v/et u v:=(lz hg0).mpr (g1 hv0 hgv)
-  have h3:1<=n/mc u v:=(lz hl0).mpr hln
-  have h4:u/et u v<=Z:=(lj _ _).trans (hun.trans hnZ)
-  have h5:v/et u v<=Z:=(lj _ _).trans (hvn.trans hnZ)
-  have h6:n/mc u v<=Z:=(lj _ _).trans hnZ
-  have h7:et u v<=Z:=(g1 yf hgu).trans (hun.trans hnZ)
-  simp only[kj,bm,ar,eh]
-  refine ⟨⟨⟨⟨hg0,h7⟩,h1,h4⟩,⟨h2,h5⟩,h3,h6⟩, ?_⟩
-  have a4h:u*(v/et u v)=mc u v:=by
-   rw[mc,Nat.mul_div_assoc _ hgv]
-  calc et u v*(u/et u v)*(v/et u v*(n/mc u v))
-    = (et u v*(u/et u v))*(v/et u v)*(n/mc u v):=by ring
-   _=mc u v*(n/mc u v):=by rw[gp hgu,a4h]
-   _=n:=gp hl
- ·intro p hp q hq hpq
-  simp only[j5] at hpq
-  obtain ⟨⟨hg,h1⟩,h2,-⟩:=hpq
-  have hpu:p.1=et p.1 p.2*(p.1/et p.1 p.2):=
-   (gp (pv _ _)).symm
-  have hpv:p.2=et p.1 p.2*(p.2/et p.1 p.2):=
-   (gp (o4 _ _)).symm
-  have hqu:q.1=et q.1 q.2*(q.1/et q.1 q.2):=
-   (gp (pv _ _)).symm
-  have hqv:q.2=et q.1 q.2*(q.2/et q.1 q.2):=
-   (gp (o4 _ _)).symm
-  apply s7
-  ·calc p.1=et p.1 p.2*(p.1/et p.1 p.2):=hpu
-    _=et q.1 q.2*(q.1/et q.1 q.2):=by rw[h1,hg]
-    _=q.1:=hqu.symm
-  ·calc p.2=et p.1 p.2*(p.2/et p.1 p.2):=hpv
-    _=et q.1 q.2*(q.2/et q.1 q.2):=by rw[h2,hg]
-    _=q.2:=hqv.symm
-lemma card_div_le {n Z:ℕ} (hn:1<=n) (hnZ:n<=Z):
-  n.divisors.card<=((Icc 1 Z ×ˢ Icc 1 Z).filter (fun q=>q.1*q.2=n)).card:=by
- apply ck (fun x=>(x,n/x))
- ·intro x hx
-  simp only[b9,mz] at hx
-  obtain ⟨hx,-⟩:=hx
-  have tp:0<x:=kx hx (by omega)
-  have hxn:x<=n:=g1 (by omega) hx
-  simp only[kj,bm,ar,eh]
-  refine ⟨⟨⟨by omega,by omega⟩,(lz tp).mpr hxn,
-   (lj _ _).trans hnZ⟩,gp hx⟩
+  have E:0<u:=𝔰 H (by omega)
+  have C:0<v:=𝔰 hv (by omega)
+  have k:0<į u v:=Nat.gcd_pos_of_pos_left _ E
+  have z:į u v∣u:=pv u v
+  have D:į u v∣v:= o4 u v
+  have W:Ἃ u v∣n:=Nat.lcm_dvd H hv
+  have K:0< Ἃ u v:=Nat.lcm_pos E C
+  have B:u ≤ n:=ἵ (by omega) H
+  have R:v ≤ n:=ἵ (by omega) hv
+  have Q:Ἃ u v ≤ n:=ἵ (by omega) W
+  have L:1 ≤ u/į u v:=(𝖊 k).mpr (ἵ E z)
+  have U:1 ≤ v/į u v:=(𝖊 k).mpr (ἵ C D)
+  have h3:1 ≤ n/Ἃ u v:=(𝖊 K).mpr Q
+  have h4:u/į u v ≤ Z:=(Ὴ _ _).trans (B.trans j)
+  have h5:v/į u v ≤ Z:=(Ὴ _ _).trans (R.trans j)
+  have Y:n/Ἃ u v ≤ Z:=(Ὴ _ _).trans j
+  have X:į u v ≤ Z:=(ἵ E z).trans (B.trans j)
+  simp only[ῂ,Ň,ē,Ἄ]
+  refine ⟨⟨⟨⟨k,X⟩,L,h4⟩,⟨U,h5⟩,h3,Y⟩, ?_⟩
+  have J:u*(v/į u v)=Ἃ u v:=by
+   rw[Ἃ,Nat.mul_div_assoc _ D]
+  calc į u v*(u/į u v)*(v/į u v*(n/Ἃ u v))
+    = (į u v*(u/į u v))*(v/į u v)*(n/Ἃ u v):=by ring
+   _=Ἃ u v*(n/Ἃ u v):=by rw[ή z,J]
+   _=n:=ή W
+ ·intro p M q hq A
+  simp only[ὰ] at A
+  obtain ⟨⟨V,L⟩,U,-⟩:=A
+  have G:p.1=į p.1 p.2*(p.1/į p.1 p.2):=
+   (ή (pv _ _)).symm
+  have O:p.2=į p.1 p.2*(p.2/į p.1 p.2):=
+   (ή (o4 _ _)).symm
+  have T:q.1=į q.1 q.2*(q.1/į q.1 q.2):=
+   (ή (pv _ _)).symm
+  have P:q.2=į q.1 q.2*(q.2/į q.1 q.2):=
+   (ή (o4 _ _)).symm
+  apply 𝕺
+  ·calc p.1=į p.1 p.2*(p.1/į p.1 p.2):=G
+    _=į q.1 q.2*(q.1/į q.1 q.2):=by rw[L,V]
+    _=q.1:=T.symm
+  ·calc p.2=į p.1 p.2*(p.2/į p.1 p.2):=O
+    _=į q.1 q.2*(q.2/į q.1 q.2):=by rw[U,V]
+    _=q.2:=P.symm
+lemma Ů {n Z:ℕ} (z:1 ≤ n) (u:n ≤ Z):
+  n.divisors.card ≤ ((Icc 1 Z ×ˢ Icc 1 Z).filter (λ q ↦ q.1*q.2=n)).card:=by
+ apply Ἕ (λ x ↦ (x,n/x))
+ ·intro x j
+  simp only[ŉ,𝔷] at j
+  obtain ⟨j,-⟩:=j
+  have w:0<x:=𝔰 j (by omega)
+  have k:x ≤ n:=ἵ (by omega) j
+  simp only[ῂ,Ň,ē,Ἄ]
+  refine ⟨⟨⟨by omega,by omega⟩,(𝖊 w).mpr k,
+   (Ὴ _ _).trans u⟩,ή j⟩
  ·intro x _ y _ h
-  simp only[j5] at h
+  simp only[ὰ] at h
   exact h.1
-lemma ad5 {α:Type*} [DecidableEq α] (B:Finset α) (pr:α->ℕ) (Z:ℕ)
-  (hpr:∀ q∈B,1<=pr q) (f:ℕ->ℝ) (hf:∀ n,0<=f n):
-  ∑ n∈Icc 1 Z,((B.filter (fun q=>pr q=n)).card:ℝ)*f n<=∑ q∈B,f (pr q):=by
- have h1:∑ n∈Icc 1 Z,((B.filter (fun q=>pr q=n)).card:ℝ)*f n=
-   ∑ q∈B.filter (fun q=>pr q<=Z),f (pr q):=by
-  rw[<- cx (g:=pr) (t:=Icc 1 Z) (by
-   intro q hq
-   simp only[ah] at hq
-   exact ar.mpr ⟨hpr q hq.1,hq.2⟩)]
-  refine ai rfl (fun n hn=>?_)
-  rw[ar] at hn
-  rw[ai rfl (fun q hq=>by rw[(ah.mp hq).2]),
-   a9,cp,ny]
+lemma 𝔃 {α:Type*} [DecidableEq α] (B:Finset α) (j:α → ℕ) (Z:ℕ)
+  (z:∀ q∈B,1 ≤ j q) (f:ℕ → ℝ) (G:∀ n,0 ≤ f n):
+  ∑ n∈Icc 1 Z,((B.filter (λ q ↦ j q=n)).card:ℝ)*f n ≤ ∑ q∈B,f (j q):=by
+ have C:∑ n∈Icc 1 Z,((B.filter (λ q ↦ j q=n)).card:ℝ)*f n=
+   ∑ q∈B.filter (λ q ↦ j q ≤ Z),f (j q):=by
+  rw[ ←  ὢ (g:=j) (t:=Icc 1 Z) (by
+   intro q k
+   simp only[ú] at k
+   exact ē.mpr ⟨z q k.1,k.2⟩)]
+  refine û rfl (λ n A ↦ ?_)
+  rw[ē] at A
+  rw[û rfl (λ q k ↦ by rw[(ú.mp k).2]),
+   ķ,Ł,ny]
   congr 2
   congr 1
   apply Finset.filter_congr
@@ -5595,6750 +5283,6508 @@ lemma ad5 {α:Type*} [DecidableEq α] (B:Finset α) (pr:α->ℕ) (Z:ℕ)
   constructor
   ·intro h; exact ⟨by omega,h⟩
   ·intro h; exact h.2
- rw[h1]
- exact aq (r7 _ _)
-  (fun _ _ _=>hf _)
-theorem ai1 {σ:ℝ} (hσ:1<σ) (Z:ℕ):
-  ∑ n∈Icc 1 Z,(n.divisors.card:ℝ)^2*(n:ℝ)^(-σ)<=(1+1/(σ-1))^4:=by
+ rw[C]
+ exact Ŷ (r7 _ _)
+  (λ _ _ _ ↦ G _)
+lemma ai1 {σ:ℝ} (hσ:1<σ) (Z:ℕ):
+  ∑ n∈Icc 1 Z,(n.divisors.card:ℝ)^2*(n:ℝ)^(-σ) ≤ (1+1/(σ-1))^4:=by
  set A:=Icc 1 Z
  set B:=(A ×ˢ A) ×ˢ (A ×ˢ A)
- set f:ℕ->ℝ:=fun x=>(x:ℝ)^(-σ) with hf
- have hf0:∀ n,0<=f n:=fun n=>by positivity
- have h1:∑ n∈A,(n.divisors.card:ℝ)^2*f n<=
-   ∑ n∈A,((B.filter (fun q=>q.1.1*q.1.2*(q.2.1*q.2.2)=n)).card:ℝ)*f n:=by
-  refine ao (fun n hn=>?_)
-  rw[ar] at hn
-  apply ag _ (hf0 n)
-  exact_mod_cast ahx hn.1 hn.2
- have h2:=ad5 B (fun q=>q.1.1*q.1.2*(q.2.1*q.2.2)) Z (by
-  intro q hq
-  simp only[B,A,bm,ar] at hq
-  have:=gl (gl hq.1.1.1 hq.1.2.1) (gl hq.2.1.1 hq.2.2.1)
-  simpa using this) f hf0
- have h3:∑ q∈B,f (q.1.1*q.1.2*(q.2.1*q.2.2))=(∑ x∈A,f x)^4:=by
+ set f:ℕ → ℝ:=λ x ↦ (x:ℝ)^(-σ) with H
+ have j:∀ n,0 ≤ f n:=λ n ↦ by positivity
+ have J:∑ n∈A,(n.divisors.card:ℝ)^2*f n ≤ 
+   ∑ n∈A,((B.filter (λ q ↦ q.1.1*q.1.2*(q.2.1*q.2.2)=n)).card:ℝ)*f n:=by
+  refine đ (λ n C ↦ ?_)
+  rw[ē] at C
+  apply ą _ (j n)
+  exact_mod_cast ahx C.1 C.2
+ have G:=𝔃 B (λ q ↦ q.1.1*q.1.2*(q.2.1*q.2.2)) Z (by
+  intro q k
+  simp only[B,A,Ň,ē] at k
+  have:=ἴ (ἴ k.1.1.1 k.1.2.1) (ἴ k.2.1.1 k.2.2.1)
+  simpa using this) f j
+ have K:∑ q∈B,f (q.1.1*q.1.2*(q.2.1*q.2.2))=(∑ x∈A,f x)^4:=by
   have e:∀ a b c d:ℕ,f (a*b*(c*d))=f a*f b*(f c*f d):=by
    intro a b c d
-   simp only[hf]; push_cast
-   rw[e6 (by positivity) (by positivity),e6 (by positivity)
-    (by positivity),e6 (by positivity) (by positivity)]
+   simp only[H]; push_cast
+   rw[Ϝ (by positivity) (by positivity),Ϝ (by positivity)
+    (by positivity),Ϝ (by positivity) (by positivity)]
   simp_rw[e]
-  have hP:∑ x∈A ×ˢ A,f x.1*f x.2=(∑ a∈A,f a)^2:=by
-   rw[ep,sq,f8]
-  rw[ep]
-  have h2':∑ x∈A ×ˢ A,∑ y∈A ×ˢ A,f x.1*f x.2*(f y.1*f y.2)=
+  have E:∑ x∈A ×ˢ A,f x.1*f x.2=(∑ a∈A,f a)^2:=by
+   rw[ἦ,sq,ὕ]
+  rw[ἦ]
+  have z:∑ x∈A ×ˢ A,∑ y∈A ×ˢ A,f x.1*f x.2*(f y.1*f y.2)=
     (∑ x∈A ×ˢ A,f x.1*f x.2)*(∑ y∈A ×ˢ A,f y.1*f y.2):=
-   (f8 _ _ _ _).symm
-  rw[h2',hP]; ring
- have h4:∑ x∈A,f x<=1+1/(σ-1):=aa4 hσ Z
- have h5:(∑ x∈A,f x)^4<=(1+1/(σ-1))^4:=
-  aj (cj (fun x _=>hf0 x)) h4 4
+   (ὕ _ _ _ _).symm
+  rw[z,E]; ring
+ have D:∑ x∈A,f x ≤ 1+1/(σ-1):=ῲ hσ Z
+ have F:(∑ x∈A,f x)^4 ≤ (1+1/(σ-1))^4:=
+  Ĉ (ŧ (λ x _ ↦ j x)) D 4
  calc _=∑ n∈A,(n.divisors.card:ℝ)^2*f n:=rfl
-  _<=_:=h1.trans (h2.trans (i6 h3 |>.trans h5))
-theorem an9 {σ:ℝ} (hσ:1<σ) (Z:ℕ):
-  ∑ n∈Icc 1 Z,(n.divisors.card:ℝ)*(n:ℝ)^(-σ)<=(1+1/(σ-1))^2:=by
+  _ ≤ _:=J.trans (G.trans (ϐ K |>.trans F))
+lemma an9 {σ:ℝ} (hσ:1<σ) (Z:ℕ):
+  ∑ n∈Icc 1 Z,(n.divisors.card:ℝ)*(n:ℝ)^(-σ) ≤ (1+1/(σ-1))^2:=by
  set A:=Icc 1 Z
  set B:=A ×ˢ A
- set f:ℕ->ℝ:=fun x=>(x:ℝ)^(-σ) with hf
- have hf0:∀ n,0<=f n:=fun n=>by positivity
- have h1:∑ n∈A,(n.divisors.card:ℝ)*f n<=
-   ∑ n∈A,((B.filter (fun q=>q.1*q.2=n)).card:ℝ)*f n:=by
-  refine ao (fun n hn=>?_)
-  rw[ar] at hn
-  apply ag _ (hf0 n)
-  exact_mod_cast card_div_le hn.1 hn.2
- have h2:=ad5 B (fun q=>q.1*q.2) Z (by
-  intro q hq
-  simp only[B,A,bm,ar] at hq
-  have:=gl hq.1.1 hq.2.1
-  simpa using this) f hf0
- have h3:∑ q∈B,f (q.1*q.2)=(∑ x∈A,f x)^2:=by
+ set f:ℕ → ℝ:=λ x ↦ (x:ℝ)^(-σ) with F
+ have j:∀ n,0 ≤ f n:=λ n ↦ by positivity
+ have G:∑ n∈A,(n.divisors.card:ℝ)*f n ≤ 
+   ∑ n∈A,((B.filter (λ q ↦ q.1*q.2=n)).card:ℝ)*f n:=by
+  refine đ (λ n z ↦ ?_)
+  rw[ē] at z
+  apply ą _ (j n)
+  exact_mod_cast Ů z.1 z.2
+ have E:=𝔃 B (λ q ↦ q.1*q.2) Z (by
+  intro q k
+  simp only[B,A,Ň,ē] at k
+  have:=ἴ k.1.1 k.2.1
+  simpa using this) f j
+ have H:∑ q∈B,f (q.1*q.2)=(∑ x∈A,f x)^2:=by
   have e:∀ a b:ℕ,f (a*b)=f a*f b:=by
-   intro a b; simp only[hf]; push_cast
-   rw[e6 (by positivity) (by positivity)]
+   intro a b; simp only[F]; push_cast
+   rw[Ϝ (by positivity) (by positivity)]
   simp_rw[e]
-  rw[ep,sq,f8]
- have h4:∑ x∈A,f x<=1+1/(σ-1):=aa4 hσ Z
- have h5:(∑ x∈A,f x)^2<=(1+1/(σ-1))^2:=
-  aj (cj (fun x _=>hf0 x)) h4 2
+  rw[ἦ,sq,ὕ]
+ have C:∑ x∈A,f x ≤ 1+1/(σ-1):=ῲ hσ Z
+ have D:(∑ x∈A,f x)^2 ≤ (1+1/(σ-1))^2:=
+  Ĉ (ŧ (λ x _ ↦ j x)) C 2
  calc _=∑ n∈A,(n.divisors.card:ℝ)*f n:=rfl
-  _<=_:=h1.trans (h2.trans (i6 h3 |>.trans h5))
-noncomputable def cX (X n:ℕ):ℝ:=
+  _ ≤ _:=G.trans (E.trans (ϐ H |>.trans D))
+noncomputable def Ź (X n:ℕ):ℝ:=
  (∑ d∈(Icc 1 X).filter (·∣n),((μ d:ℤ):ℝ))-if n=1 then 1 else 0
-noncomputable def MX (X:ℕ) (s:ℂ):ℂ:=∑ d∈Icc 1 X,((μ d:ℤ):ℂ)/(d:ℂ)^s
-lemma acj (n:ℕ) (hn:1<=n):
+noncomputable def ł (X:ℕ) (s:ℂ):ℂ:=∑ d∈Icc 1 X,((μ d:ℤ):ℂ)/(d:ℂ)^s
+lemma acj (n:ℕ) (_:1 ≤ n):
   ∑ d∈n.divisors,((μ d:ℤ):ℝ)=if n=1 then 1 else 0:=by
- have h:=dy (fun f:ArithmeticFunction ℤ=>f n) moebius_mul_coe_zeta
+ have h:=ĸ (λ f:ArithmeticFunction ℤ ↦ f n) moebius_mul_coe_zeta
  simp only[coe_mul_zeta_apply,one_apply] at h
  have:((∑ d∈n.divisors,μ d:ℤ):ℝ)=((if n=1 then 1 else 0:ℤ):ℝ):=by rw[h]
  push_cast at this
  rw[this]
-lemma filter_dvd_eq_divisors {X n:ℕ} (hn:1<=n) (hnX:n<=X):
+lemma Ġ {X n:ℕ} (_:1 ≤ n) (j:n ≤ X):
   (Icc 1 X).filter (·∣n)=n.divisors:=by
  ext d
- simp only[ah,ar,mz]
+ simp only[ú,ē,𝔷]
  constructor
  ·rintro ⟨-,h⟩; exact ⟨h,by omega⟩
  ·rintro ⟨h,-⟩
-  have hd:0<d:=kx h (by omega)
-  exact ⟨⟨hd,(g1 (by omega) h).trans hnX⟩,h⟩
-theorem acn {X n:ℕ} (hn:1<=n) (hnX:n<=X):cX X n=0:=by
- unfold cX
- rw[filter_dvd_eq_divisors hn hnX,acj n hn]; ring
-theorem ad6 {X n:ℕ} (hX:1<=X) (hn:1<=n):|cX X n|<=n.divisors.card:=by
- by_cases h1:n=1
- ·rw[acn hn (by omega)]; simp
- unfold cX
- rw[if_neg h1,kg]
+  have k:0<d:=𝔰 h (by omega)
+  exact ⟨⟨k,(ἵ (by omega) h).trans j⟩,h⟩
+lemma ᾔ {X n:ℕ} (p:1 ≤ n) (k:n ≤ X):Ź X n=0:=by
+ unfold Ź
+ rw[Ġ p k,acj n p]; ring
+lemma ᾓ {X n:ℕ} (B:1 ≤ X) (q:1 ≤ n):|Ź X n| ≤ n.divisors.card:=by
+ by_cases A:n=1
+ ·rw[ᾔ q (by omega)]; simp
+ unfold Ź
+ rw[ã A,Ϻ]
  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
- have uj:(Icc 1 X).filter (·∣n) ⊆ n.divisors:=by
-  intro d hd
-  simp only[ah,ar,mz] at hd ⊢
-  exact ⟨hd.2,by omega⟩
- calc ∑ d∈(Icc 1 X).filter (·∣n),|((μ d:ℤ):ℝ)|<=∑ d∈(Icc 1 X).filter (·∣n),1:=
-       ao (fun d _=>by exact_mod_cast abs_moebius_le_one)
+ have z:(Icc 1 X).filter (·∣n) ⊆ n.divisors:=by
+  intro d k
+  simp only[ú,ē,𝔷] at k ⊢
+  exact ⟨k.2,by omega⟩
+ calc ∑ d∈(Icc 1 X).filter (·∣n),|((μ d:ℤ):ℝ)| ≤ ∑ d∈(Icc 1 X).filter (·∣n),1:=
+       đ (λ d _ ↦ by exact_mod_cast abs_moebius_le_one)
   _=((Icc 1 X).filter (·∣n)).card:=by simp
-  _<=n.divisors.card:=by exact_mod_cast cf uj
-theorem ae4 {s:ℂ} (hs:1<s.re) (X:ℕ):
-  riemannZeta s*MX X s-1=∑' n:ℕ,(cX X n:ℂ)/(n:ℂ)^s:=by
- have xc:s≠0:=by intro h; rw[h] at hs; simp at hs; linarith
- have hsum:Summable (fun m:ℕ=>1/(m:ℂ)^s):=j7.mpr hs
- rw[zeta_eq_tsum_one_div_nat_cpow hs,MX,bc]
- have hd:∀ d∈Icc 1 X,(∑' m:ℕ,1/(m:ℂ)^s)*(((μ d:ℤ):ℂ)/(d:ℂ)^s)=
+  _ ≤ n.divisors.card:=by exact_mod_cast Ž z
+lemma 𝓷 {s:ℂ} (D:1<s.re) (X:ℕ):
+  Î s*ł X s-1=∑' n:ℕ,(Ź X n:ℂ)/(n:ℂ)^s:=by
+ have K:s≠0:=by intro h; rw[h] at D; simp at D; linarith
+ have hsum:ä (λ m:ℕ ↦ 1/(m:ℂ)^s):=j7.mpr D
+ rw[zeta_eq_tsum_one_div_nat_cpow D,ł,Ħ]
+ have G:∀ d∈Icc 1 X,(∑' m:ℕ,1/(m:ℂ)^s)*(((μ d:ℤ):ℂ)/(d:ℂ)^s)=
    ∑' n:ℕ,(if d∣n then ((μ d:ℤ):ℂ)/(n:ℂ)^s else 0):=by
-  intro d hd
-  rw[ar] at hd
-  have hd0:(d:ℂ)≠0:=by exact_mod_cast (show d≠0 by omega)
-  rw[<- tsum_mul_right]
-  have hinj:l0 (fun m:ℕ=>d*m):=fun a b h=>by
+  intro d G
+  rw[ē] at G
+  have J:(d:ℂ)≠0:=by exact_mod_cast (show d≠0 by omega)
+  rw[ ←  tsum_mul_right]
+  have hinj:𝔤 (λ m:ℕ ↦ d*m):=λ a b h ↦ by
    simpa [show d≠0 by omega] using h
-  rw[<- hinj.tsum_eq (f:=fun n:ℕ=>if d∣n then ((μ d:ℤ):ℂ)/(n:ℂ)^s else 0)]
-  ·refine tsum_congr (fun m=>?_)
+  rw[ ←  hinj.tsum_eq (f:=λ n:ℕ ↦ if d∣n then ((μ d:ℤ):ℂ)/(n:ℂ)^s else 0)]
+  ·refine tsum_congr (λ m ↦ ?_)
    simp only[dvd_mul_right,if_true]
    push_cast
    rw[Complex.natCast_mul_natCast_cpow]
    field_simp
-  ·intro n hn
-   simp only[nv,ne_eq,ite_eq_right_iff,Classical.not_imp] at hn
-   obtain ⟨k,rfl⟩:=hn.1
+  ·intro n A
+   simp only[nv,ne_eq,ite_eq_right_iff,Classical.not_imp] at A
+   obtain ⟨k,rfl⟩:=A.1
    exact ⟨k,rfl⟩
- rw[ai rfl hd]
- have atq:∀ d∈Icc 1 X,Summable (fun n:ℕ=>
+ rw[û rfl G]
+ have B:∀ d∈Icc 1 X,ä (λ n:ℕ ↦ 
    if d∣n then ((μ d:ℤ):ℂ)/(n:ℂ)^s else 0):=by
   intro d _
-  refine q0 (g:=fun n:ℕ=>‖1/(n:ℂ)^s‖) hsum.norm (fun n=>?_)
+  refine q0 (g:=λ n:ℕ ↦ ‖1/(n:ℂ)^s‖) hsum.norm (λ n ↦ ?_)
   split_ifs
-  ·rw[jd,bo]
-   have:‖((μ d:ℤ):ℂ)‖<=1:=by
-    rw[lf]; exact_mod_cast abs_moebius_le_one
-   calc _<=1*‖1/(n:ℂ)^s‖:=by gcongr
-    _=_:=iq _
+  ·rw[ᾮ,ĉ]
+   have:‖((μ d:ℤ):ℂ)‖ ≤ 1:=by
+    rw[𝕼]; exact_mod_cast abs_moebius_le_one
+   calc _ ≤ 1*‖1/(n:ℂ)^s‖:=by gcongr
+    _=_:=Œ _
   ·simp
- rw[<- Summable.tsum_finsetSum atq]
- have a4i:(1:ℂ)=∑' n:ℕ,(if n=1 then (1:ℂ) else 0)/(n:ℂ)^s:=by
-  rw[tsum_eq_single 1 (fun n hn=>by simp[hn])]; simp
- have aeh:Summable (fun n:ℕ=>(if n=1 then (1:ℂ) else 0)/(n:ℂ)^s):=
-  (hasSum_single 1 (fun n hn=>by simp[hn])).summable
- rw[a4i,<- (summable_sum atq).tsum_sub aeh]
- refine tsum_congr (fun n=>?_)
- unfold cX
+ rw[ ←  Summable.tsum_finsetSum B]
+ have H:(1:ℂ)=∑' n:ℕ,(if n=1 then (1:ℂ) else 0)/(n:ℂ)^s:=by
+  rw[tsum_eq_single 1 (λ n A ↦ by simp[A])]; simp
+ have E:ä (λ n:ℕ ↦ (if n=1 then (1:ℂ) else 0)/(n:ℂ)^s):=
+  (hasSum_single 1 (λ n A ↦ by simp[A])).summable
+ rw[H, ←  (summable_sum B).tsum_sub E]
+ refine tsum_congr (λ n ↦ ?_)
+ unfold Ź
  push_cast
- rw[sub_div,ew]
+ rw[sub_div,ϸ]
  congr 1
- ·rw[jf]
+ ·rw[ᾛ]
  ·split_ifs <;> simp
-end bt.ZD
-namespace bt.ZD
+end É
+namespace É
 open Complex Finset Metric MeasureTheory MeromorphicOn
 open scoped Real
-lemma aco (p:ℕ) (hp:1<=p):
-  ∀ j,∑ i∈range j,1/((p+1+i:ℕ):ℝ)^2<=1/(p:ℝ)-1/((p+j:ℕ):ℝ):=by
- have zc:(0:ℝ)<p:=by exact_mod_cast hp
- intro j
- induction j with
- | zero=>simp
- | succ j ih=>
-  rw[dk]
-  have hq:(0:ℝ)<((p+j:ℕ):ℝ):=by exact_mod_cast (show 0<p+j by omega)
-  have h1:1/((p+1+j:ℕ):ℝ)^2<=1/((p+j:ℕ):ℝ)-1/((p+(j+1):ℕ):ℝ):=by
-   have e1:((p+1+j:ℕ):ℝ)=((p+j:ℕ):ℝ)+1:=by push_cast; ring
-   have e2:((p+(j+1):ℕ):ℝ)=((p+j:ℕ):ℝ)+1:=by push_cast; ring
-   rw[e1,e2]
-   set q:=((p+j:ℕ):ℝ)
-   rw[div_sub_div _ _ hq.ne' (by positivity),ax (by positivity) (by positivity)]
-   nlinarith
-  linarith
-lemma ahy (T:Finset ℕ) (p:ℕ) (hp:1<=p) (hT:∀ k∈T,p<k):
-  ∑ k∈T,1/(k:ℝ)^2<=1/(p:ℝ):=by
- rcases T.eq_empty_or_nonempty with he | te
- ·simp[he]
- set M:=T.max' te
- have uj:T ⊆ Icc (p+1) M:=fun k hk=>
-  ar.mpr ⟨hT k hk,T.le_max' k hk⟩
- have hM:p<M:=hT M (T.max'_mem te)
- calc ∑ k∈T,1/(k:ℝ)^2<=∑ k∈Icc (p+1) M,1/(k:ℝ)^2:=
-       aq uj (fun _ _ _=>by positivity)
-  _ = ∑ i∈range (M-p),1/((p+1+i:ℕ):ℝ)^2:=by
-      rw[<- cy,dq,
-       show M+1-(p+1)=M-p by omega]
-  _<=1/(p:ℝ)-1/((p+(M-p):ℕ):ℝ):=aco p hp _
-  _ ≤ 1/(p:ℝ):=by
-      have:(0:ℝ)<=1/((p+(M-p):ℕ):ℝ):=by positivity
-      linarith
-noncomputable def fz (X:ℕ) (s:ℂ):ℂ:=riemannZeta s*MX X s-1
-noncomputable def hz (X:ℕ) (s:ℂ):ℂ:=1-fz X s^2
-lemma vx (X:ℕ):Differentiable ℂ (MX X):=by
+abbrev aco:=𝓾
+abbrev ahy:=𝖕
+noncomputable def ć (X:ℕ) (s:ℂ):ℂ:=Î s*ł X s-1
+noncomputable def ñ (X:ℕ) (s:ℂ):ℂ:=1-ć X s^2
+lemma 𝖌 (X:ℕ):ç ℂ (ł X):=by
  intro s
- unfold MX
+ unfold ł
  apply mj
- intro d hd
- rw[ar] at hd
- have hd0:(d:ℂ)≠0:=by exact_mod_cast (show d≠0 by omega)
- have te:(d:ℂ)^s≠0:=by
-  rw[gq hd0]; exact Complex.exp_ne_zero _
- exact (nm _).div (bu.const_cpow (Or.inl hd0)) te
-lemma xt (X:ℕ) {U:Set ℂ} (hU:(1:ℂ)∉U):AnalyticOnNhd ℂ (hz X) U:=by
- have an4:IsOpen ({1}ᶜ:Set ℂ):=fw
- have hd:DifferentiableOn ℂ (hz X) ({1}ᶜ:Set ℂ):=by
-  intro s hs
-  have h1:s≠1:=hs
-  apply c3
-  unfold hz fz
+ intro d A
+ rw[ē] at A
+ have k:(d:ℂ)≠0:=by exact_mod_cast (show d≠0 by omega)
+ have q:(d:ℂ)^s≠0:=by
+  rw[ΐ k]; exact Complex.exp_ne_zero _
+ exact (nm _).div (ū.const_cpow (Or.inl k)) q
+lemma xt (X:ℕ) {U:Set ℂ} (q:(1:ℂ)∉U):õ ℂ (ñ X) U:=by
+ have g:IsOpen ({1}ᶜ:Set ℂ):=ᾁ
+ have hd:à ℂ (ñ X) ({1}ᶜ:Set ℂ):=by
+  intro s j
+  have A:s≠1:=j
+  apply ὼ
+  unfold ñ ć
   exact (nm _).sub
-   ((((je h1).mul (vx X s)).sub_const 1).pow 2)
- exact (hd.analyticOnNhd an4).mono (fun z zx=>by
-  intro h; exact hU (h ▸ zx))
+   ((((𝔩 A).mul (𝖌 X s)).sub_const 1).pow 2)
+ exact (hd.analyticOnNhd g).mono (λ z k ↦ by
+  intro h; exact q (h ▸ k))
 lemma a0n (X:ℕ) (s:ℂ):
-  hz X s=riemannZeta s*(MX X s*(2-riemannZeta s*MX X s)):=by
- unfold hz fz; ring
-theorem aoa {c:ℂ} {r R:ℝ} {g:ℂ->ℂ} (hr:0<r) (ze:r<R)
-  (hg:AnalyticOnNhd ℂ g (closedBall c R)) (hgc:g c≠0):
-  (∑ᶠ u,(bn g (closedBall c r) u:ℝ))*aa (R/r)<=
-   j4 (fun z=>aa ‖g z‖) c R-aa ‖g c‖:=by
- have hR:0<R:=hr.trans ze
- have r_pos:0< |r|:=by rw[a7 hr]; exact hr
- have aqa:|r|< |R|:=by rw[a7 hr,a7 hR]; exact ze
- have agp:AnalyticOnNhd ℂ g (closedBall c |R|):=by rw[a7 hR]; exact hg
- have a9l:=agp.circleAverage_log_norm hR.ne' hgc
- have uq:(m0 (fun u=>(bn g (closedBall c r) u:ℝ))).Finite:=by
-  apply ((bn g (closedBall c r)).finiteSupport (isCompact_closedBall _ _)).subset
-  intro u hu
-  simp only[nv,ne_eq,Int.cast_eq_zero] at hu ⊢
-  exact hu
+  ñ X s=Î s*(ł X s*(2-Î s*ł X s)):=by
+ unfold ñ ć; ring
+lemma aoa {c:ℂ} {r R:ℝ} {g:ℂ → ℂ} (B:0<r) (K:r<R)
+  (Q:õ ℂ g (Ò c R)) (D:g c≠0):
+  (∑ᶠ u,(ş g (Ò c r) u:ℝ))*Ñ (R/r) ≤ 
+   ῖ (λ z ↦ Ñ ‖g z‖) c R-Ñ ‖g c‖:=by
+ have G:0<R:=B.trans K
+ have j:0< |r|:=by rw[Ċ B]; exact B
+ have C:|r|< |R|:=by rw[Ċ B,Ċ G]; exact K
+ have agp:õ ℂ g (Ò c |R|):=by rw[Ċ G]; exact Q
+ have L:=agp.circleAverage_log_norm G.ne' D
+ have U:(𝔯 (λ u ↦ (ş g (Ò c r) u:ℝ))).Finite:=by
+  apply ((ş g (Ò c r)).finiteSupport (Ü _ _)).subset
+  intro u J
+  simp only[nv,ne_eq,Int.cast_eq_zero] at J ⊢
+  exact J
  rw[finsum_mul]
- have key:∑ᶠ u,(bn g (closedBall c r) u:ℝ)*aa (R/r)<=
-   ∑ᶠ u,((bn g (closedBall c |R|)) u)*aa (R*‖c-u‖⁻¹):=by
-  rw[<- a7 hr]
-  refine finsum_le_finsum' ?_ ?_ fun u=>?_
-  ·exact (bn g (closedBall c |r|)).finiteSupport (isCompact_closedBall ..) |>.subset
-    fun _ _=>(by simp_all)
-  ·exact (bn g (closedBall c |R|)).finiteSupport (isCompact_closedBall ..) |>.subset
-    fun _ _=>(by simp_all)
-  ·by_cases h1:u∈closedBall c |R|
-   ·by_cases h2:u∈closedBall c |r|
-    ·simp only[(agp.mono (closedBall_subset_closedBall aqa.le)),h2,
-      AnalyticOnNhd.divisor_apply,agp,h1]
+ have T:∑ᶠ u,(ş g (Ò c r) u:ℝ)*Ñ (R/r) ≤ 
+   ∑ᶠ u,((ş g (Ò c |R|)) u)*Ñ (R*‖c-u‖⁻¹):=by
+  rw[ ←  Ċ B]
+  refine finsum_le_finsum' ?_ ?_ λ u ↦ ?_
+  ·exact (ş g (Ò c |r|)).finiteSupport (Ü ..) |>.subset
+    λ _ _ ↦ (by simp_all)
+  ·exact (ş g (Ò c |R|)).finiteSupport (Ü ..) |>.subset
+    λ _ _ ↦ (by simp_all)
+  ·by_cases H:u∈Ò c |R|
+   ·by_cases E:u∈Ò c |r|
+    ·simp only[(agp.mono (í C.le)),E,
+      AnalyticOnNhd.divisor_apply,agp,H]
      by_cases! h3:u=c
-     ·rw[h3,(agp c (by simp)).analyticOrderAt_eq_zero.mpr hgc]
+     ·rw[h3,(agp c (by simp)).analyticOrderAt_eq_zero.mpr D]
       simp
-     simp +singlePass only[<- Real.log_abs]
+     simp +singlePass only[ ←  Real.log_abs]
      gcongr 2
      ·simp
-     ·have:‖c-u‖≠0:=by simpa [ow] using h3.symm
-      simpa [field,abs_div,r_pos.trans aqa,dist_eq_norm'] using h2
-    ·simp only[h2,not_false_eq_true,Function.locallyFinsuppWithin.apply_eq_zero_of_notMem,
-      Int.cast_zero,zero_mul]
-     refine b7 (mod_cast (AnalyticOnNhd.divisor_nonneg agp) u) ?_
-     apply Real.log_abs _ ▸ bd
-     simp only[mem_closedBall,dist_eq_norm',not_le] at h1 h2
-     have:‖c-u‖≠0:=(r_pos.trans h2).ne'
+     ·have:‖c-u‖≠0:=by simpa [ῃ] using h3.symm
+      simpa [field,abs_div,j.trans C,dist_eq_norm'] using E
+    ·simp only[E,not_false_eq_true,Function.locallyFinsuppWithin.apply_eq_zero_of_notMem,
+      Int.cast_zero,þ]
+     refine Ģ (mod_cast (AnalyticOnNhd.divisor_nonneg agp) u) ?_
+     apply Real.log_abs _ ▸ ĵ
+     simp only[á,dist_eq_norm',not_le] at H E
+     have:‖c-u‖≠0:=(j.trans E).ne'
      simpa [field]
-   ·have:u∉closedBall c |r|:=by
+   ·have:u∉Ò c |r|:=by
      simp_all
      linarith
-    simp[h1,this]
+    simp[H,this]
  linarith
-theorem afk (X:ℕ) {c:ℂ} {r R:ℝ} (ze:r<=R)
-  (h1:(1:ℂ)∉closedBall c R) (hhc:hz X c≠0):
-  ∑ᶠ ρ∈{ρ:ℂ | riemannZeta ρ=0∧ρ∈closedBall c r},(analyticOrderNatAt riemannZeta ρ:ℝ)<=
-   ∑ᶠ u,(bn (hz X) (closedBall c r) u:ℝ):=by
- set B:=closedBall c r with hB
- have h1B:(1:ℂ)∉B:=fun h=>h1 (closedBall_subset_closedBall ze h)
- have uq:{ρ:ℂ | riemannZeta ρ=0∧ρ∈B}.Finite:=by
-  apply ((isCompact_closedBall c r).inter_riemannZetaZeros_finite).subset
-  rintro ρ ⟨h0,s8⟩; exact ⟨s8,h0⟩
- have hA:AnalyticOnNhd ℂ (hz X) (closedBall c R):=xt X h1
- have hAB:AnalyticOnNhd ℂ (hz X) B:=hA.mono (closedBall_subset_closedBall ze)
- have aru:(m0 (fun u=>(bn (hz X) B u:ℝ))).Finite:=by
-  apply ((bn (hz X) B).finiteSupport (isCompact_closedBall _ _)).subset
-  intro u hu
-  simp only[nv,ne_eq,Int.cast_eq_zero] at hu ⊢
-  exact hu
- rw[bf _ uq]
- rw[k7 _ (s:=uq.toFinset ∪ aru.toFinset) (by
-  intro u hu; simp only[Finset.coe_union,rf]; exact Or.inr hu)]
- have ahz:∀ u,0<=(bn (hz X) B u:ℝ):=fun u=>by
-  exact_mod_cast (AnalyticOnNhd.divisor_nonneg hAB) u
- refine br ?_ (aq q5
-  (fun u _ _=>ahz u))
- refine ao (fun ρ s8=>?_)
- rw[an] at s8
- obtain ⟨zt,ahm⟩:=s8
- have yd:ρ≠1:=fun h=>h1B (h ▸ ahm)
- rw[AnalyticOnNhd.divisor_apply hAB ahm]
- have axq:AnalyticAt ℂ riemannZeta ρ:=s5 ρ yd
- have hMA:AnalyticAt ℂ (MX X) ρ:=(vx X).analyticAt ρ
- have hqA:AnalyticAt ℂ (fun s=>MX X s*(2-riemannZeta s*MX X s)) ρ:=
+lemma afk (X:ℕ) {c:ℂ} {r R:ℝ} (J:r ≤ R)
+  (h1:(1:ℂ)∉Ò c R) (hhc:ñ X c≠0):
+  ∑ᶠ ρ∈{ρ:ℂ | Î ρ=0∧ρ∈Ò c r},(Ï Î ρ:ℝ) ≤ 
+   ∑ᶠ u,(ş (ñ X) (Ò c r) u:ℝ):=by
+ set B:=Ò c r with hB
+ have h1B:(1:ℂ)∉B:=λ h ↦ h1 (í J h)
+ have uq:{ρ:ℂ | Î ρ=0∧ρ∈B}.Finite:=by
+  apply ((Ü c r).inter_riemannZetaZeros_finite).subset
+  rintro ρ ⟨h0,K⟩; exact ⟨K,h0⟩
+ have hA:õ ℂ (ñ X) (Ò c R):=xt X h1
+ have G:õ ℂ (ñ X) B:=hA.mono (í J)
+ have Y:(𝔯 (λ u ↦ (ş (ñ X) B u:ℝ))).Finite:=by
+  apply ((ş (ñ X) B).finiteSupport (Ü _ _)).subset
+  intro u L
+  simp only[nv,ne_eq,Int.cast_eq_zero] at L ⊢
+  exact L
+ rw[Ϛ _ uq]
+ rw[k7 _ (s:=uq.toFinset ∪ Y.toFinset) (by
+  intro u L; simp only[Finset.coe_union,rf]; exact Or.inr L)]
+ have U:∀ u,0 ≤ (ş (ñ X) B u:ℝ):=λ u ↦ by
+  exact_mod_cast (AnalyticOnNhd.divisor_nonneg G) u
+ refine ī ?_ (Ŷ q5
+  (λ u _ _ ↦ U u))
+ refine đ (λ ρ K ↦ ?_)
+ rw[Ğ] at K
+ obtain ⟨zt,D⟩:=K
+ have yd:ρ≠1:=λ h ↦ h1B (h ▸ D)
+ rw[AnalyticOnNhd.divisor_apply G D]
+ have axq:AnalyticAt ℂ Î ρ:=s5 ρ yd
+ have hMA:AnalyticAt ℂ (ł X) ρ:=(𝖌 X).analyticAt ρ
+ have hqA:AnalyticAt ℂ (λ s ↦ ł X s*(2-Î s*ł X s)) ρ:=
   hMA.mul (analyticAt_const.sub (axq.mul hMA))
- have heq:hz X=riemannZeta*(fun s=>MX X s*(2-riemannZeta s*MX X s)):=
+ have V:ñ X=Î*(λ s ↦ ł X s*(2-Î s*ł X s)):=
   funext (a0n X)
- have anf:analyticOrderAt (hz X) ρ=analyticOrderAt riemannZeta ρ+
-   analyticOrderAt (fun s=>MX X s*(2-riemannZeta s*MX X s)) ρ:=by
-  rw[heq]; exact o0 axq hqA
- have hr0:0<=r:=by
-  have:=mem_closedBall.mp ahm; exact dist_nonneg.trans this
- have hnt:analyticOrderAt (hz X) ρ≠⊤:=by
+ have Q:Õ (ñ X) ρ=Õ Î ρ+
+   Õ (λ s ↦ ł X s*(2-Î s*ł X s)) ρ:=by
+  rw[V]; exact o0 axq hqA
+ have H:0 ≤ r:=by
+  have:=mem_closedBall.mp D; exact dist_nonneg.trans this
+ have j:Õ (ñ X) ρ≠⊤:=by
   apply hA.analyticOrderAt_ne_top_of_isPreconnected (convex_closedBall c R).isPreconnected
-   (mem_closedBall_self (hr0.trans ze)) (closedBall_subset_closedBall ze ahm)
-  rw[(hA c (mem_closedBall_self (hr0.trans ze))).analyticOrderAt_eq_zero.mpr hhc]
+   (ę (H.trans J)) (í J D)
+  rw[(hA c (ę (H.trans J))).analyticOrderAt_eq_zero.mpr hhc]
   simp
- unfold analyticOrderNatAt
- rw[anf] at hnt ⊢
- generalize analyticOrderAt riemannZeta ρ=a at hnt ⊢
- generalize analyticOrderAt (fun s=>MX X s*(2-riemannZeta s*MX X s)) ρ=b at hnt ⊢
- induction a using n0 with
- | top=>simp at hnt
+ unfold Ï
+ rw[Q] at j ⊢
+ generalize Õ Î ρ=a at j ⊢
+ generalize Õ (λ s ↦ ł X s*(2-Î s*ł X s)) ρ=b at j ⊢
+ induction a using 𝖀 with
+ | top=>simp at j
  | coe m=>
-  induction b using n0 with
-  | top=>simp at hnt
+  induction b using 𝖀 with
+  | top=>simp at j
   | coe k=>
-   rw[<- ENat.coe_add,ENat.toNat_coe]
-   simp only[ENat.map_coe,WithTop.untop₀_coe]
+   rw[ ←  ENat.natCast_add,ENat.toNat_natCast]
+   simp only[ENat.map_natCast,WithTop.untop₀_coe]
    push_cast
-   have:(0:ℝ)<=k:=by positivity
+   have:(0:ℝ) ≤ k:=by positivity
    linarith
-theorem aob {X:ℕ} (hX:1<=X) {s:ℂ} (hs:3<=s.re):‖fz X s‖<=1/(X:ℝ):=by
- have uu:1<s.re:=by linarith
- have xc:s≠0:=by intro h; rw[h] at hs; simp at hs; linarith
- unfold fz
- rw[ae4 uu X]
- set g:ℕ->ℝ:=fun n=>if X<n then 1/(n:ℝ)^2 else 0 with hg
- have hbd:∀ n:ℕ,‖(cX X n:ℂ)/(n:ℂ)^s‖<=g n:=by
+lemma aob {X:ℕ} (D:1 ≤ X) {s:ℂ} (B:3 ≤ s.re):‖ć X s‖ ≤ 1/(X:ℝ):=by
+ have K:1<s.re:=by linarith
+ have J:s≠0:=by intro h; rw[h] at B; simp at B; linarith
+ unfold ć
+ rw[𝓷 K X]
+ set g:ℕ → ℝ:=λ n ↦ if X<n then 1/(n:ℝ)^2 else 0 with C
+ have q:∀ n:ℕ,‖(Ź X n:ℂ)/(n:ℂ)^s‖ ≤ g n:=by
   intro n
-  simp only[hg]
+  simp only[C]
   split_ifs with h
-  ·have xb:1<=n:=by omega
-   have t6:(0:ℝ)<n:=by exact_mod_cast xb
-   rw[i4,norm_natCast_cpow_of_pos (by omega),ba,au]
-   have hc:=ad6 hX xb
-   have hd:(n.divisors.card:ℝ)<=n:=by exact_mod_cast Nat.card_divisors_le_self n
-   have hpow:(n:ℝ)^(3:ℝ)<=(n:ℝ)^s.re:=
-    al (by exact_mod_cast xb) hs
-   have h3:(n:ℝ)^(3:ℝ)=(n:ℝ)^3:=by norm_cast
-   rw[ax (by positivity) (by positivity)]
-   rw[h3] at hpow
-   nlinarith[fb t6 2,fb t6 3]
-  ·rcases c7 n with h0 | tj
-   ·subst h0; simp[o7 xc]
-   ·rw[acn tj (by omega)]; simp
- have aoc:Summable g:=by
-  refine d9 (fun n=>by simp only[hg]; split_ifs <;> positivity)
-   (fun n=>?_) (Real.summable_one_div_nat_pow.mpr (by norm_num:1<2))
-  simp only[hg]; split_ifs
-  ·exact le_rfl
+  ·have A:1 ≤ n:=by omega
+   have E:(0:ℝ)<n:=by exact_mod_cast A
+   rw[ź,ó (by omega),Ĺ,Ě]
+   have O:=ᾓ D A
+   have P:(n.divisors.card:ℝ) ≤ n:=by exact_mod_cast Nat.card_divisors_le_self n
+   have z:(n:ℝ)^(3:ℝ) ≤ (n:ℝ)^s.re:=
+    ĺ (by exact_mod_cast A) B
+   have H:(n:ℝ)^(3:ℝ)=(n:ℝ)^3:=by norm_cast
+   rw[ħ (by positivity) (by positivity)]
+   rw[H] at z
+   nlinarith[Ķ E 2,Ķ E 3]
+  ·rcases ό n with L | M
+   ·subst L; simp[o7 J]
+   ·rw[ᾔ M (by omega)]; simp
+ have aoc:ä g:=by
+  refine ὖ (λ n ↦ by simp only[C]; split_ifs <;> positivity)
+   (λ n ↦ ?_) (Real.summable_one_div_nat_pow.mpr (by norm_num:1<2))
+  simp only[C]; split_ifs
+  ·exact ì
   ·positivity
- have hsum:Summable (fun n:ℕ=>‖(cX X n:ℂ)/(n:ℂ)^s‖):=
-  d9 (fun _=>aw _) hbd aoc
- refine (gw hsum).trans ((hsum.tsum_le_tsum hbd aoc).trans ?_)
- refine aoc.tsum_le_of_sum_le (fun F=>?_)
- rw[<- jf]
- exact ahy _ X hX (fun k hk=>(ah.mp hk).2)
-lemma vq (X:ℕ) {U:Set ℂ} (hU:(1:ℂ)∉U):ContinuousOn (fz X) U:=by
- intro z zx
- have yp:z≠1:=fun h=>hU (h ▸ zx)
- unfold fz
- exact (((je yp).continuousAt.mul
-  (vx X z).continuousAt).sub continuousAt_const).continuousWithinAt
-theorem akh {X:ℕ} (hX:2<=X) {c:ℂ} {r R:ℝ} (hr:0<r) (ze:r<R)
-  (h1:(1:ℂ)∉closedBall c R) (hc:3<=c.re):
-  (∑ᶠ ρ∈{ρ:ℂ | riemannZeta ρ=0∧ρ∈closedBall c r},
-      (analyticOrderNatAt riemannZeta ρ:ℝ))*aa (R/r)<=
-   j4 (fun z=>aa (1+‖fz X z‖^2)) c R+2/(X:ℝ)^2:=by
- have hR:0<R:=hr.trans ze
- have hX0:(2:ℝ)<=X:=by exact_mod_cast hX
- have hfc:=aob (by omega:1<=X) hc
- have hx:‖fz X c‖^2<=1/(X:ℝ)^2:=by
-  rw[jz,<- inv_pow,<- jz]; exact aj (aw _) hfc 2
- have hx4:1/(X:ℝ)^2<=1/4:=by
-  rw[ax (by positivity) (by norm_num)]; nlinarith
- have aki:1-‖fz X c‖^2<=‖hz X c‖:=by
-  unfold hz
-  have:=qs (1:ℂ) (fz X c^2)
-  rw[norm_one,la] at this; linarith
- have hhc:hz X c≠0:=by
-  intro h; rw[h,jw] at aki; linarith
- have ur:0<=aa (R/r):=bd (by rw[bl hr]; linarith)
- have hZ:=afk X ze.le h1 hhc
- have hJ:=aoa hr ze (xt X h1) hhc
- have arv:(1:ℂ)∉sphere c |R|:=by
-  rw[a7 hR]; exact fun h=>h1 (sphere_subset_closedBall h)
- have u6:j4 (fun z=>aa ‖hz X z‖) c R<=
-   j4 (fun z=>aa (1+‖fz X z‖^2)) c R:=by
+ have hsum:ä (λ n:ℕ ↦ ‖(Ź X n:ℂ)/(n:ℂ)^s‖):=
+  ὖ (λ _ ↦ ċ _) q aoc
+ refine (ᾡ hsum).trans ((hsum.tsum_le_tsum q aoc).trans ?_)
+ refine aoc.tsum_le_of_sum_le (λ F ↦ ?_)
+ rw[ ←  ᾛ]
+ exact ahy _ X D (λ k G ↦ (ú.mp G).2)
+lemma 𝓦 (X:ℕ) {U:Set ℂ} (j:(1:ℂ)∉U):è (ć X) U:=by
+ intro z g
+ have k:z≠1:=λ h ↦ j (h ▸ g)
+ unfold ć
+ exact (((𝔩 k).continuousAt.mul
+  (𝖌 X z).continuousAt).sub continuousAt_const).continuousWithinAt
+lemma akh {X:ℕ} (T:2 ≤ X) {c:ℂ} {r R:ℝ} (K:0<r) (N:r<R)
+  (L:(1:ℂ)∉Ò c R) (hc:3 ≤ c.re):
+  (∑ᶠ ρ∈{ρ:ℂ | Î ρ=0∧ρ∈Ò c r},
+      (Ï Î ρ:ℝ))*Ñ (R/r) ≤ 
+   ῖ (λ z ↦ Ñ (1+‖ć X z‖^2)) c R+2/(X:ℝ)^2:=by
+ have H:0<R:=K.trans N
+ have hX0:(2:ℝ) ≤ X:=by exact_mod_cast T
+ have P:=aob (by omega:1 ≤ X) hc
+ have hx:‖ć X c‖^2 ≤ 1/(X:ℝ)^2:=by
+  rw[ώ, ←  inv_pow, ←  ώ]; exact Ĉ (ċ _) P 2
+ have hx4:1/(X:ℝ)^2 ≤ 1/4:=by
+  rw[ħ (by positivity) (by norm_num)]; nlinarith
+ have F:1-‖ć X c‖^2 ≤ ‖ñ X c‖:=by
+  unfold ñ
+  have:=qs (1:ℂ) (ć X c^2)
+  rw[Č,ἲ] at this; linarith
+ have E:ñ X c≠0:=by
+  intro h; rw[h,Ἇ] at F; linarith
+ have S:0 ≤ Ñ (R/r):=ĵ (by rw[Ĥ K]; linarith)
+ have hZ:=afk X N.le L E
+ have W:=aoa K N (xt X L) E
+ have D:(1:ℂ)∉sphere c |R|:=by
+  rw[Ċ H]; exact λ h ↦ L (sphere_subset_closedBall h)
+ have u6:ῖ (λ z ↦ Ñ ‖ñ X z‖) c R ≤ 
+   ῖ (λ z ↦ Ñ (1+‖ć X z‖^2)) c R:=by
   apply Real.circleAverage_mono
   ·apply MeromorphicOn.circleIntegrable_log_norm
-   intro z zx
-   exact (xt X arv z zx).meromorphicAt
-  ·apply ContinuousOn.circleIntegrable hR.le
-   have hc':=vq X (U:=sphere c R)
-    (by rw[a7 hR] at arv; exact arv)
-   exact p3 (ez.add (hc'.norm.pow 2))
-    (fun z _=>by positivity)
+   intro z V
+   exact (xt X D z V).meromorphicAt
+  ·apply ContinuousOn.circleIntegrable H.le
+   have hc':=𝓦 X (U:=sphere c R)
+    (by rw[Ċ H] at D; exact D)
+   exact p3 (Ἢ.add (hc'.norm.pow 2))
+    (λ z _ ↦ by positivity)
   ·intro z _
-   by_cases h0:hz X z=0
-   ·rw[h0,jw,Real.log_zero]; exact bd (by nlinarith[aw (fz X z)])
-   ·apply a5 (g7.mpr h0)
-    unfold hz
-    refine (ej _ _).trans ?_
-    rw[norm_one,la]
- have bd8:-aa ‖hz X c‖<=2/(X:ℝ)^2:=by
-  set x:=‖fz X c‖^2 with aa5
-  have tp:0<=x:=by positivity
-  have tj:0<1-x:=by linarith
-  have h2:aa (1-x)<=aa ‖hz X c‖:=a5 tj aki
-  have h3:=b5 tj
-  have h4:-(2*x)<=1-(1-x)⁻¹:=by
+   by_cases Q:ñ X z=0
+   ·rw[Q,Ἇ,Real.log_zero]; exact ĵ (by nlinarith[ċ (ć X z)])
+   ·apply ĥ (Ἧ.mpr Q)
+    unfold ñ
+    refine (Ũ _ _).trans ?_
+    rw[Č,ἲ]
+ have bd8:-Ñ ‖ñ X c‖ ≤ 2/(X:ℝ)^2:=by
+  set x:=‖ć X c‖^2 with Y
+  have tp:0 ≤ x:=by positivity
+  have G:0<1-x:=by linarith
+  have h2:Ñ (1-x) ≤ Ñ ‖ñ X c‖:=ĥ G F
+  have h3:=ἠ G
+  have h4:-(2*x) ≤ 1-(1-x)⁻¹:=by
    rw[show 1-(1-x)⁻¹=-x/(1-x) by field_simp; ring]
-   rw[bl tj]; nlinarith
-  have:x<=1/(X:ℝ)^2:=hx
+   rw[Ĥ G]; nlinarith
+  have:x ≤ 1/(X:ℝ)^2:=hx
   have e:2/(X:ℝ)^2=2*(1/(X:ℝ)^2):=by ring
   linarith
- calc (∑ᶠ ρ∈{ρ:ℂ | riemannZeta ρ=0∧ρ∈closedBall c r},
-       (analyticOrderNatAt riemannZeta ρ:ℝ))*aa (R/r)
-   <= (∑ᶠ u,(bn (hz X) (closedBall c r) u:ℝ))*aa (R/r):=
-       ag hZ ur
-  _<=_:=hJ
-  _<=_:=by linarith
-lemma ad7 (c:ℂ) (R θ:ℝ):(circleMap c R θ).im=c.im+R*en θ:=by
- simp[circleMap,Complex.exp_ofReal_mul_I_im]
-lemma akj (c:ℂ) (R θ:ℝ):(circleMap c R θ).re=c.re+R*fo θ:=by
- simp[circleMap,Complex.exp_ofReal_mul_I_re]
-lemma agr {a1 a2 γ η:ℝ} (hη:0<=η) (h1:a1<=γ-η) (h2:γ+η<=a2):
-  2*η<=∫ x in a1..a2,(if |γ-x|<=η then (1:ℝ) else 0):=by
- have e:(fun x:ℝ=>if |γ-x|<=η then (1:ℝ) else 0)=
-   mq (i7 (γ-η) (γ+η)) (fun _=>(1:ℝ)):=by
+ calc (∑ᶠ ρ∈{ρ:ℂ | Î ρ=0∧ρ∈Ò c r},
+       (Ï Î ρ:ℝ))*Ñ (R/r)
+    ≤  (∑ᶠ u,(ş (ñ X) (Ò c r) u:ℝ))*Ñ (R/r):=
+       ą hZ S
+  _ ≤ _:=W
+  _ ≤ _:=by linarith
+lemma 𝓭 (c:ℂ) (R θ:ℝ):(ü c R θ).im=c.im+R*ľ θ:=by
+ simp[ü,Complex.exp_ofReal_mul_I_im]
+lemma akj (c:ℂ) (R θ:ℝ):(ü c R θ).re=c.re+R*Ő θ:=by
+ simp[ü,Complex.exp_ofReal_mul_I_re]
+lemma agr {a1 a2 γ η:ℝ} (hη:0 ≤ η) (D:a1 ≤ γ-η) (C:γ+η ≤ a2):
+  2*η ≤ ∫ x in a1..a2,(if |γ-x| ≤ η then (1:ℝ) else 0):=by
+ have e:(λ x:ℝ ↦ if |γ-x| ≤ η then (1:ℝ) else 0)=
+   Ύ (ż (γ-η) (γ+η)) (λ _ ↦ (1:ℝ)):=by
   funext x
-  simp only[mq,Set.mem_Icc]
+  simp only[Ύ,Set.mem_Icc]
   congr 1
   apply propext
-  rw[abs_le]; constructor <;> intro h <;> constructor <;> linarith[h.1,h.2]
- rw[e,ek (by linarith),
+  rw[ö]; constructor <;> intro h <;> constructor <;> linarith[h.1,h.2]
+ rw[e,ᾟ (by linarith),
   MeasureTheory.integral_indicator measurableSet_Icc,Measure.restrict_restrict measurableSet_Icc,
-  o5,fx,di]
- have uj:mb (γ-η) (γ+η) ⊆ i7 (γ-η) (γ+η) ∩ mb a1 a2:=by
-  intro x hx; exact ⟨⟨hx.1.le,hx.2⟩,⟨by linarith[hx.1],by linarith[hx.2]⟩⟩
- have hm:=measure_mono (μ:=volume) uj
- rw[Real.volume_Ioc] at hm
- have uq:volume (i7 (γ-η) (γ+η) ∩ mb a1 a2)≠⊤:=
+  o5,ύ,ĝ]
+ have B:Ἁ (γ-η) (γ+η) ⊆ ż (γ-η) (γ+η) ∩ Ἁ a1 a2:=by
+  intro x k; exact ⟨⟨k.1.le,k.2⟩,⟨by linarith[k.1],by linarith[k.2]⟩⟩
+ have z:=measure_mono (μ:=Ė) B
+ rw[Real.volume_Ioc] at z
+ have A:Ė (ż (γ-η) (γ+η) ∩ Ἁ a1 a2)≠⊤:=
   ne_top_of_le_ne_top (by rw[Real.volume_Icc]; exact ENNReal.ofReal_ne_top)
    (measure_mono Set.inter_subset_left)
- have:=(ENNReal.ofReal_le_iff_le_toReal uq).mp hm
+ have:=(ENNReal.ofReal_le_iff_le_toReal A).mp z
  rw[Measure.real]
  linarith
-theorem afl {X:ℕ} (hX:2<=X) {σ η r R a1 a2 Q:ℝ} (hη:0<η) (hr:0<r)
-  (ze:r<R) (ha:a1<=a2) (ha1:∀ tn∈i7 a1 a2,R+2<=|tn|)
-  (a4j:∀ tn∈i7 a1 a2,∀ ρ:ℂ,riemannZeta ρ=0->σ<=ρ.re->0<ρ.re->
-   |ρ.im-tn|<=η->ρ∈closedBall (3+tn*I) r)
-  (hQ:∀ θ:ℝ,∫ tn in a1..a2,
-   aa (1+‖fz X (circleMap (3+tn*I) R θ)‖^2)<=Q):
-  (∑ᶠ ρ∈{ρ:ℂ | riemannZeta ρ=0∧σ<=ρ.re∧0<ρ.re∧a1+η<=ρ.im∧ρ.im<=a2-η},
-      (analyticOrderNatAt riemannZeta ρ:ℝ))*(2*η)*aa (R/r)<=
+lemma afl {X:ℕ} (hX:2 ≤ X) {σ η r R a1 a2 Q:ℝ} (hη:0<η) (hr:0<r)
+  (ze:r<R) (W:a1 ≤ a2) (N:∀ B∈ż a1 a2,R+2 ≤ |B|)
+  (a4j:∀ B∈ż a1 a2,∀ ρ:ℂ,Î ρ=0 → σ ≤ ρ.re → 0<ρ.re → 
+   |ρ.im-B| ≤ η → ρ∈Ò (3+B*I) r)
+  (hQ:∀ θ:ℝ,∫ B in a1..a2,
+   Ñ (1+‖ć X (ü (3+B*I) R θ)‖^2) ≤ Q):
+  (∑ᶠ ρ∈{ρ:ℂ | Î ρ=0∧σ ≤ ρ.re∧0<ρ.re∧a1+η ≤ ρ.im∧ρ.im ≤ a2-η},
+      (Ï Î ρ:ℝ))*(2*η)*Ñ (R/r) ≤ 
    Q+(a2-a1)*(2/(X:ℝ)^2):=by
  have hR:0<R:=hr.trans ze
- have ur:0<aa (R/r):=eo (by rw[na hr]; linarith)
- set Z:={ρ:ℂ | riemannZeta ρ=0∧σ<=ρ.re∧0<ρ.re∧a1+η<=ρ.im∧ρ.im<=a2-η}
+ have Y:0<Ñ (R/r):=ϑ (by rw[Ά hr]; linarith)
+ set Z:={ρ:ℂ | Î ρ=0∧σ ≤ ρ.re∧0<ρ.re∧a1+η ≤ ρ.im∧ρ.im ≤ a2-η}
  have uq:Z.Finite:=by
-  apply ((isCompact_closedBall (0:ℂ) (|a1|+|a2|+2)).inter_riemannZetaZeros_finite).subset
+  apply ((Ü (0:ℂ) (|a1|+|a2|+2)).inter_riemannZetaZeros_finite).subset
   rintro ρ ⟨h0,-,tu,adr,ahn⟩
   refine ⟨?_,h0⟩
-  rw[mem_closedBall,l9]
+  rw[á,Ί]
   have h1:ρ.re<1:=by
-   by_contra h'; exact ct (not_lt.mp h') h0
-  have:=b6 ρ
-  rw[a7 tu] at this
-  have h2:|ρ.im|<=|a1|+|a2|:=by
-   rw[abs_le]
+   by_contra h'; exact ὅ (not_lt.mp h') h0
+  have:=Ἣ ρ
+  rw[Ċ tu] at this
+  have h2:|ρ.im| ≤ |a1|+|a2|:=by
+   rw[ö]
    constructor
-   ·linarith[r2 a1,eg a2]
-   ·linarith[k6 a2,eg a1]
+   ·linarith[𝕲 a1,Ŕ a2]
+   ·linarith[ὡ a2,Ŕ a1]
   linarith
  set F:=uq.toFinset
- rw[bf _ uq]
- set ind:ℂ->ℝ->ℝ:=fun ρ x=>if |ρ.im-x|<=η then (1:ℝ) else 0 with axs
- set Φ:ℝ->ℝ->ℝ:=fun tn θ=>aa (1+‖fz X (circleMap (3+tn*I) R θ)‖^2)
+ rw[Ϛ _ uq]
+ set D:ℂ → ℝ → ℝ:=λ ρ x ↦ if |ρ.im-x| ≤ η then (1:ℝ) else 0 with H
+ set Φ:ℝ → ℝ → ℝ:=λ B θ ↦ Ñ (1+‖ć X (ü (3+B*I) R θ)‖^2)
   with hΦ
- set A:ℝ->ℝ:=fun tn=>j4 (fun z=>aa (1+‖fz X z‖^2))
-  (3+tn*I) R with hA
- have axt:∀ tn∈i7 a1 a2,(1:ℂ)∉closedBall (3+tn*I) R:=by
-  intro tn xe h
-  rw[mem_closedBall,b8] at h
-  have:=a6 (1-(3+tn*I))
+ set A:ℝ → ℝ:=λ B ↦ ῖ (λ z ↦ Ñ (1+‖ć X z‖^2))
+  (3+B*I) R with hA
+ have axt:∀ B∈ż a1 a2,(1:ℂ)∉Ò (3+B*I) R:=by
+  intro B V h
+  rw[á,Ņ] at h
+  have:=ň (1-(3+B*I))
   simp at this
-  have:=ha1 tn xe
+  have:=N B V
   linarith
- have wu:∀ tn∈i7 a1 a2,
-   ∑ ρ∈F,(analyticOrderNatAt riemannZeta ρ:ℝ)*ind ρ tn<=
-    (A tn+2/(X:ℝ)^2)/aa (R/r):=by
-  intro tn xe
-  have hc:=akh hX hr ze (axt tn xe) (c:=3+tn*I) (by simp)
-  rw[bl ur]
-  refine br ?_ hc
-  apply ag _ ur.le
-  have a0o:{ρ:ℂ | riemannZeta ρ=0∧ρ∈closedBall (3+tn*I) r}.Finite:=by
-   apply ((isCompact_closedBall _ _).inter_riemannZetaZeros_finite).subset
-   rintro ρ ⟨h0,s8⟩; exact ⟨s8,h0⟩
-  rw[bf _ a0o]
-  have e:∑ ρ∈F,(analyticOrderNatAt riemannZeta ρ:ℝ)*ind ρ tn=
-    ∑ ρ∈F.filter (fun ρ=>|ρ.im-tn|<=η),(analyticOrderNatAt riemannZeta ρ:ℝ):=by
-   rw[jf]
-   refine ai rfl (fun ρ _=>?_)
-   simp only[axs]; split_ifs <;> simp
+ have wu:∀ B∈ż a1 a2,
+   ∑ ρ∈F,(Ï Î ρ:ℝ)*D ρ B ≤ 
+    (A B+2/(X:ℝ)^2)/Ñ (R/r):=by
+  intro B V
+  have hc:=akh hX hr ze (axt B V) (c:=3+B*I) (by simp)
+  rw[Ĥ Y]
+  refine ī ?_ hc
+  apply ą _ Y.le
+  have a0o:{ρ:ℂ | Î ρ=0∧ρ∈Ò (3+B*I) r}.Finite:=by
+   apply ((Ü _ _).inter_riemannZetaZeros_finite).subset
+   rintro ρ ⟨h0,E⟩; exact ⟨E,h0⟩
+  rw[Ϛ _ a0o]
+  have e:∑ ρ∈F,(Ï Î ρ:ℝ)*D ρ B=
+    ∑ ρ∈F.filter (λ ρ ↦ |ρ.im-B| ≤ η),(Ï Î ρ:ℝ):=by
+   rw[ᾛ]
+   refine û rfl (λ ρ _ ↦ ?_)
+   simp only[H]; split_ifs <;> simp
   rw[e]
-  apply aq
-  ·intro ρ s8
-   simp only[ah,F,an,Z,eh] at s8
-   rw[an]
-   exact ⟨s8.1.1,a4j tn xe ρ s8.1.1 s8.1.2.1 s8.1.2.2.1 s8.2⟩
+  apply Ŷ
+  ·intro ρ E
+   simp only[ú,F,Ğ,Z,Ἄ] at E
+   rw[Ğ]
+   exact ⟨E.1.1,a4j B V ρ E.1.1 E.1.2.1 E.1.2.2.1 E.2⟩
   ·intro _ _ _; positivity
- have arw:∀ ρ:ℂ,Measurable (ind ρ):=by
+ have arw:∀ ρ:ℂ,Measurable (D ρ):=by
   intro ρ
   apply Measurable.ite _ qt qt
   exact measurableSet_le (by fun_prop) qt
- have amq:∀ ρ:ℂ,IntervalIntegrable (ind ρ) volume a1 a2:=by
+ have P:∀ ρ:ℂ,ø (D ρ) Ė a1 a2:=by
   intro ρ
-  refine (kb (c:=(1:ℝ))).mono_fun' (arw ρ).aestronglyMeasurable
-   (bj (fun x=>?_))
-  simp only[axs]; split_ifs <;> simp
- have acp:ContinuousOn (px Φ) (i7 a1 a2 ×ˢ i7 0 (2*π)):=by
-  have hcm:Continuous (fun p:ℝ × ℝ=>circleMap (3+p.1*I) R p.2):=by
-   unfold circleMap; fun_prop
-  have wd:q1 (fun p:ℝ × ℝ=>circleMap (3+p.1*I) R p.2)
-    (i7 a1 a2 ×ˢ i7 0 (2*π)) ({1}ᶜ:Set ℂ):=by
+  refine (𝖅 (c:=(1:ℝ))).mono_fun' (arw ρ).aestronglyMeasurable
+   (Ż (λ x ↦ ?_))
+  simp only[H]; split_ifs <;> simp
+ have acp:è (px Φ) (ż a1 a2 ×ˢ ż 0 (2*π)):=by
+  have hcm:â (λ p:ℝ × ℝ ↦ ü (3+p.1*I) R p.2):=by
+   unfold ü; fun_prop
+  have wd:𝔦 (λ p:ℝ × ℝ ↦ ü (3+p.1*I) R p.2)
+    (ż a1 a2 ×ˢ ż 0 (2*π)) ({1}ᶜ:Set ℂ):=by
    intro p hp h
-   simp only[Set.mem_compl_iff,rq] at h
-   have:=dy Complex.im h
-   rw[ad7] at this
+   simp only[rq] at h
+   have:=ĸ Complex.im h
+   rw[𝓭] at this
    simp at this
    have hs:=sv p.2
    have hs2:=Real.sin_le_one p.2
-   have hp1:=ha1 p.1 (Set.mem_prod.mp hp).1
+   have hp1:=N p.1 (Set.mem_prod.mp hp).1
    rcases abs_cases p.1 with ⟨h1,_⟩ | ⟨h1,_⟩ <;> nlinarith
-  have hf:=(vq X (U:=({1}ᶜ:Set ℂ)) (by simp)).comp hcm.continuousOn wd
-  exact p3 (ez.add (hf.norm.pow 2)) (fun p _=>by positivity)
- have aje:Integrable (px Φ)
-   ((volume.restrict (mb a1 a2)).prod (volume.restrict (mb 0 (2*π)))):=by
-  rw[Measure.prod_restrict,<- Measure.volume_eq_prod]
+  have hf:=(𝓦 X (U:=({1}ᶜ:Set ℂ)) (by simp)).comp hcm.continuousOn wd
+  exact p3 (Ἢ.add (hf.norm.pow 2)) (λ p _ ↦ by positivity)
+ have aje:Þ (px Φ)
+   ((volume.restrict (Ἁ a1 a2)).prod (volume.restrict (Ἁ 0 (2*π)))):=by
+  rw[Measure.prod_restrict, ←  Measure.volume_eq_prod]
   exact (acp.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
-   (Set.prod_mono mr mr)
- have axv:∀ tn,A tn=(2*π)⁻¹*∫ θ in mb 0 (2*π),Φ tn θ:=by
-  intro tn
-  simp only[hA,Real.circleAverage_def,fx]
-  rw[ek (by positivity)]
- have att:IntervalIntegrable A volume a1 a2:=by
-  rw[m5 ha]
+   (Set.prod_mono 𝖟 𝖟)
+ have K:∀ B,A B=(2*π)⁻¹*∫ θ in Ἁ 0 (2*π),Φ B θ:=by
+  intro B
+  simp only[hA,Real.circleAverage_def,ύ]
+  rw[ᾟ (by positivity)]
+ have att:ø A Ė a1 a2:=by
+  rw[m5 W]
   have:=aje.integral_prod_left
   simp only[px] at this
-  refine (this.const_mul (2*π)⁻¹).congr (bj (fun tn=>?_))
-  simp only; rw[axv]
- have bd9:∫ tn in a1..a2,A tn<=Q:=by
-  rw[ek ha]
-  simp_rw[axv]
+  refine (this.const_mul (2*π)⁻¹).congr (Ż (λ B ↦ ?_))
+  simp only; rw[K]
+ have bd9:∫ B in a1..a2,A B ≤ Q:=by
+  rw[ᾟ W]
+  simp_rw[K]
   rw[ov]
   have hsw:=MeasureTheory.integral_integral_swap aje
   rw[hsw]
-  have hb:∀ θ,∫ tn in mb a1 a2,Φ tn θ<=Q:=by
+  have hb:∀ θ,∫ B in Ἁ a1 a2,Φ B θ ≤ Q:=by
    intro θ
    have:=hQ θ
-   rwa[ek ha] at this
-  have h2:∫ θ in mb 0 (2*π),∫ tn in mb a1 a2,Φ tn θ<=
-    ∫ θ in mb 0 (2*π),Q:=by
+   rwa[ᾟ W] at this
+  have h2:∫ θ in Ἁ 0 (2*π),∫ B in Ἁ a1 a2,Φ B θ ≤ 
+    ∫ θ in Ἁ 0 (2*π),Q:=by
    apply MeasureTheory.integral_mono_of_nonneg
-   ·exact bj (fun θ=>MeasureTheory.setIntegral_nonneg
-     measurableSet_Ioc (fun x _=>bd
-      (by nlinarith[aw (fz X (circleMap (3+x*I) R θ))])))
+   ·exact Ż (λ θ ↦ MeasureTheory.setIntegral_nonneg
+     measurableSet_Ioc (λ x _ ↦ ĵ
+      (by nlinarith[ċ (ć X (ü (3+x*I) R θ))])))
    ·exact integrable_const Q
-   ·exact bj hb
-  rw[o5,Real.volume_real_Ioc_of_le (by positivity),kg,
-   fx] at h2
-  calc (2*π)⁻¹*∫ θ in mb 0 (2*π),∫ tn in mb a1 a2,Φ tn θ
-    <= (2*π)⁻¹*(2*π*Q):=ab h2 (by positivity)
+   ·exact Ż hb
+  rw[o5,Real.volume_real_Ioc_of_le (by positivity),Ϻ,
+   ύ] at h2
+  calc (2*π)⁻¹*∫ θ in Ἁ 0 (2*π),∫ B in Ἁ a1 a2,Φ B θ
+     ≤  (2*π)⁻¹*(2*π*Q):=î h2 (by positivity)
    _=Q:=by field_simp
- have axw:∑ ρ∈F,(analyticOrderNatAt riemannZeta ρ:ℝ)*(2*η)<=
-   ∫ tn in a1..a2,∑ ρ∈F,(analyticOrderNatAt riemannZeta ρ:ℝ)*ind ρ tn:=by
-  rw[intervalIntegral.integral_finset_sum (fun ρ _=>(amq ρ).const_mul _)]
-  refine ao (fun ρ s8=>?_)
-  rw[cv]
-  apply ab _ (by positivity)
-  simp only[F,an,Z,eh] at s8
-  exact agr hη.le (by linarith[s8.2.2.2.1]) (by linarith[s8.2.2.2.2])
- have aus:IntervalIntegrable
-   (fun tn=>∑ ρ∈F,(analyticOrderNatAt riemannZeta ρ:ℝ)*ind ρ tn) volume a1 a2:=by
-  have:=IntervalIntegrable.sum (μ:=volume) (a:=a1) (b:=a2) F
-   (fun ρ _=>(amq ρ).const_mul (analyticOrderNatAt riemannZeta ρ:ℝ))
+ have axw:∑ ρ∈F,(Ï Î ρ:ℝ)*(2*η) ≤ 
+   ∫ B in a1..a2,∑ ρ∈F,(Ï Î ρ:ℝ)*D ρ B:=by
+  rw[intervalIntegral.integral_finsetSum (λ ρ _ ↦ (P ρ).const_mul _)]
+  refine đ (λ ρ E ↦ ?_)
+  rw[ὥ]
+  apply î _ (by positivity)
+  simp only[F,Ğ,Z,Ἄ] at E
+  exact agr hη.le (by linarith[E.2.2.2.1]) (by linarith[E.2.2.2.2])
+ have aus:ø
+   (λ B ↦ ∑ ρ∈F,(Ï Î ρ:ℝ)*D ρ B) Ė a1 a2:=by
+  have:=IntervalIntegrable.sum (μ:=Ė) (a:=a1) (b:=a2) F
+   (λ ρ _ ↦ (P ρ).const_mul (Ï Î ρ:ℝ))
   refine this.congr ?_
-  exact fun x _=>by simp[pz]
- have aqd:∫ tn in a1..a2,∑ ρ∈F,(analyticOrderNatAt riemannZeta ρ:ℝ)*ind ρ tn<=
-   ∫ tn in a1..a2,(A tn+2/(X:ℝ)^2)/aa (R/r):=by
-  apply ff ha aus
-  ·exact (att.add kb).div_const _
+  exact λ x _ ↦ by simp[pz]
+ have L:∫ B in a1..a2,∑ ρ∈F,(Ï Î ρ:ℝ)*D ρ B ≤ 
+   ∫ B in a1..a2,(A B+2/(X:ℝ)^2)/Ñ (R/r):=by
+  apply ᾼ W aus
+  ·exact (att.add 𝖅).div_const _
   ·exact wu
- have heval:∫ tn in a1..a2,(A tn+2/(X:ℝ)^2)/aa (R/r)=
-   ((∫ tn in a1..a2,A tn)+(a2-a1)*(2/(X:ℝ)^2))/aa (R/r):=by
-  rw[pk,pl att kb,
-   intervalIntegral.integral_const,fx]
- rw[heval] at aqd
- have hsum:(∑ ρ∈F,(analyticOrderNatAt riemannZeta ρ:ℝ))*(2*η)=
-   ∑ ρ∈F,(analyticOrderNatAt riemannZeta ρ:ℝ)*(2*η):=g3 _ _ _
- rw[hsum]
- have h3:=axw.trans aqd
- rw[bl ur] at h3
+ have G:∫ B in a1..a2,(A B+2/(X:ℝ)^2)/Ñ (R/r)=
+   ((∫ B in a1..a2,A B)+(a2-a1)*(2/(X:ℝ)^2))/Ñ (R/r):=by
+  rw[pk,pl att 𝖅,
+   intervalIntegral.integral_const,ύ]
+ rw[G] at L
+ have J:(∑ ρ∈F,(Ï Î ρ:ℝ))*(2*η)=
+   ∑ ρ∈F,(Ï Î ρ:ℝ)*(2*η):=Ἱ _ _ _
+ rw[J]
+ have h3:=axw.trans L
+ rw[Ĥ Y] at h3
  linarith
-end bt.ZD
-namespace bt.qf
+end É
+namespace Ê
 open Complex Set Filter Topology MeasureTheory intervalIntegral Asymptotics
 open scoped Real Interval
-noncomputable def pw (v:ℝ):ℝ:=(v^2-v)/2
-lemma akk {v:ℝ} (h0:0<=v) (h1:v<=1):|pw v|<=1/8:=by
- unfold pw; rw[abs_le]; constructor <;> nlinarith[c4 (v-1/2)]
-lemma y0 (u:ℝ):|pw (ln u)|<=1/8:=
- akk (Int.fract_nonneg u) (Int.fract_lt_one u).le
-lemma ae5 {n:ℕ} {u:ℝ} (hu:u∈Icc (n:ℝ) (n+1)):
-  pw (ln u)=pw (u-n):=by
- rcases mn hu.2 with h | h
- ·have:ln u=0:=by
+noncomputable def Ń (v:ℝ):ℝ:=(v^2-v)/2
+lemma 𝓱 {v:ℝ} (g:0 ≤ v) (j:v ≤ 1):|Ń v| ≤ 1/8:=by
+ unfold Ń; rw[ö]; constructor <;> nlinarith[ĩ (v-1/2)]
+lemma y0 (u:ℝ):|Ń (Ὀ u)| ≤ 1/8:=
+ 𝓱 (Int.fract_nonneg u) (Int.fract_lt_one u).le
+lemma 𝓢 {n:ℕ} {u:ℝ} (k:u∈Icc (n:ℝ) (n+1)):
+  Ń (Ὀ u)=Ń (u-n):=by
+ rcases ῧ k.2 with h | h
+ ·have:Ὀ u=0:=by
    rw[h,show ((n:ℝ)+1)=((n+1:ℕ):ℝ) by push_cast; ring]
    exact Int.fract_natCast _
-  rw[this,h]; unfold pw; ring
- ·have hfl:⌊u⌋=(n:ℤ):=by
-   rw[Int.floor_eq_iff]; push_cast; exact ⟨hu.1,h⟩
-  rw[ln,hfl]; push_cast; rfl
-noncomputable def wf (u:ℝ):ℂ:=mq (Ioi 1) (fun u=>((pw (ln u):ℝ):ℂ)) u
-noncomputable def y1 (s:ℂ):ℂ:=mellin wf (-s-1)
-noncomputable def zf (s:ℂ) (u:ℝ):ℂ:=(u:ℂ)^(-s-2)*((pw (ln u):ℝ):ℂ)
-lemma wq:Measurable fun u:ℝ=>((pw (ln u):ℝ):ℂ):=by
+  rw[this,h]; unfold Ń; ring
+ ·have j:⌊u⌋=(n:ℤ):=by
+   rw[Int.floor_eq_iff]; push_cast; exact ⟨k.1,h⟩
+  rw[Ὀ,j]; push_cast; rfl
+noncomputable def ἤ (u:ℝ):ℂ:=Ύ (Ioi 1) (λ u ↦ ((Ń (Ὀ u):ℝ):ℂ)) u
+noncomputable def ἅ (s:ℂ):ℂ:=mellin ἤ (-s-1)
+noncomputable def ἒ (s:ℂ) (u:ℝ):ℂ:=(u:ℂ)^(-s-2)*((Ń (Ὀ u):ℝ):ℂ)
+lemma wq:Measurable λ u:ℝ ↦ ((Ń (Ὀ u):ℝ):ℂ):=by
  apply Complex.measurable_ofReal.comp
- unfold pw
+ unfold Ń
  have:=(measurable_fract (R:=ℝ))
  fun_prop
-lemma acq (s:ℂ) {u:ℝ} (hu:0<u):‖zf s u‖<=1/8*u^(-s.re-2):=by
- unfold zf
- rw[bo,e9 hu,ba,au]
+lemma ᾖ (s:ℂ) {u:ℝ} (j:0<u):‖ἒ s u‖ ≤ 1/8*u^(-s.re-2):=by
+ unfold ἒ
+ rw[ĉ,ῠ j,Ĺ,Ě]
  have:=y0 u
- have h0:0<=u^(-s-2).re:=by positivity
- simp only[sub_re,neg_re,re_ofNat] at h0 ⊢
+ have c:0 ≤ u^(-s-2).re:=by positivity
+ simp only[sub_re,neg_re,re_ofNat] at c ⊢
  nlinarith
-lemma yj {s:ℂ} (hσ:-1<s.re):IntegrableOn (zf s) (Ioi 1):=by
- have hint:IntegrableOn (fun u:ℝ=>1/8*u^(-s.re-2)) (Ioi 1):=
-  (rd (by linarith) q7).const_mul _
+lemma yj {s:ℂ} (hσ:-1<s.re):IntegrableOn (ἒ s) (Ioi 1):=by
+ have hint:IntegrableOn (λ u:ℝ ↦ 1/8*u^(-s.re-2)) (Ioi 1):=
+  (rd (by linarith) 𝕹).const_mul _
  refine hint.mono' ?_ ?_
- ·have hc:ContinuousOn (fun u:ℝ=>(u:ℂ)^(-s-2)) (Ioi 1):=by
-   intro u hu
-   apply ie
-   exact continuousAt_ofReal_cpow_const u (-s-2) (Or.inr (by linarith[mem_Ioi.mp hu]))
-  exact (hc.aestronglyMeasurable k5).mul
+ ·have hc:è (λ u:ℝ ↦ (u:ℂ)^(-s-2)) (Ioi 1):=by
+   intro u k
+   apply 𝕰
+   exact Ĕ u (-s-2) (Or.inr (by linarith[mem_Ioi.mp k]))
+  exact (hc.aestronglyMeasurable ῡ).mul
    wq.aestronglyMeasurable
- ·refine (ae_restrict_iff' k5).mpr (Eventually.of_forall fun u hu=>?_)
-  exact acq s (by linarith[mem_Ioi.mp hu])
-lemma ah0 (s:ℂ):y1 s=∫ u in Ioi 1,zf s u:=by
- unfold y1 mellin wf zf
- have e:∀ t:ℝ,(t:ℂ)^(-s-1-1)•mq (Ioi 1)
-   (fun u=>((pw (ln u):ℝ):ℂ)) t=
-   mq (Ioi 1) (fun u:ℝ=>(u:ℂ)^(-s-2)*((pw (ln u):ℝ):ℂ)) t:=by
+ ·refine (ae_restrict_iff' ῡ).mpr (Û λ u k ↦ ?_)
+  exact ᾖ s (by linarith[mem_Ioi.mp k])
+lemma ᾑ (s:ℂ):ἅ s=∫ u in Ioi 1,ἒ s u:=by
+ unfold ἅ mellin ἤ ἒ
+ have e:∀ t:ℝ,(t:ℂ)^(-s-1-1)•Ύ (Ioi 1)
+   (λ u ↦ ((Ń (Ὀ u):ℝ):ℂ)) t=
+   Ύ (Ioi 1) (λ u:ℝ ↦ (u:ℂ)^(-s-2)*((Ń (Ὀ u):ℝ):ℂ)) t:=by
   intro t
-  by_cases ht:t∈Ioi 1
-  ·rw[nn ht,nn ht,fx]
+  by_cases j:t∈Ioi 1
+  ·rw[nn j,nn j,ύ]
    congr 2; ring
-  ·rw[j2 ht,j2 ht,smul_zero]
+  ·rw[𝔲 j,𝔲 j,smul_zero]
  simp_rw[e]
- rw[setIntegral_indicator k5,Ioi_inter_Ioi,
+ rw[setIntegral_indicator ῡ,Ioi_inter_Ioi,
   show ((0:ℝ) ⊔ 1)=1 by norm_num]
-lemma ad8 {s:ℂ} (hσ:-1<s.re):‖y1 s‖<=1/(8*(s.re+1)):=by
- rw[ah0]
- calc ‖∫ u in Ioi 1,zf s u‖<=∫ u in Ioi (1:ℝ),1/8*u^(-s.re-2):=by
+lemma 𝓜 {s:ℂ} (hσ:-1<s.re):‖ἅ s‖ ≤ 1/(8*(s.re+1)):=by
+ rw[ᾑ]
+ calc ‖∫ u in Ioi 1,ἒ s u‖ ≤ ∫ u in Ioi (1:ℝ),1/8*u^(-s.re-2):=by
        apply MeasureTheory.norm_integral_le_of_norm_le
-       ·exact (rd (by linarith) q7).const_mul _
-       ·refine (ae_restrict_iff' k5).mpr (Eventually.of_forall fun u hu=>?_)
-        exact acq s (by linarith[mem_Ioi.mp hu])
+       ·exact (rd (by linarith) 𝕹).const_mul _
+       ·refine (ae_restrict_iff' ῡ).mpr (Û λ u j ↦ ?_)
+        exact ᾖ s (by linarith[mem_Ioi.mp j])
   _ = 1/(8*(s.re+1)):=by
-      rw[ov,integral_Ioi_rpow_of_lt (by linarith) q7,oi]
+      rw[ov,integral_Ioi_rpow_of_lt (by linarith) 𝕹,oi]
       have:-s.re-2+1=-(s.re+1):=by ring
       rw[this]
       field_simp
-lemma ve (c:ℂ) {u:ℝ} (hu:0<u):
-  HasDerivAt (fun y:ℝ=>(y:ℂ)^c) (c*(u:ℂ)^(c-1)) u:=
- ((Complex.hasStrictDerivAt_cpow_const (ofReal_mem_slitPlane.mpr hu)).hasDerivAt).comp_ofReal
-lemma zy {s:ℂ} (hs:s≠1) {a:ℝ} (ha:0<a):
-  s*(s+1)*∫ u in a..(a+1),(u:ℂ)^(-s-2)*((pw (u-a):ℝ):ℂ)=
+lemma 𝖖 (c:ℂ) {u:ℝ} (b:0<u):
+  ÿ (λ y:ℝ ↦ (y:ℂ)^c) (c*(u:ℂ)^(c-1)) u:=
+ ((Complex.hasStrictDerivAt_cpow_const (ofReal_mem_slitPlane.mpr b)).hasDerivAt).comp_ofReal
+lemma zy {s:ℂ} (M:s≠1) {a:ℝ} (P:0<a):
+  s*(s+1)*∫ u in a..(a+1),(u:ℂ)^(-s-2)*((Ń (u-a):ℝ):ℂ)=
    -((a:ℂ)^(-s)+((a:ℂ)+1)^(-s))/2+
     (((a:ℂ)+1)^(1-s)-(a:ℂ)^(1-s))/(1-s):=by
- have uu:(1:ℂ)-s≠0:=cb.mpr (qg hs)
- set G:ℝ->ℂ:=fun u=>-s*((pw (u-a):ℝ):ℂ)*(u:ℂ)^(-s-1)
-     - (((u-a-1/2:ℝ)):ℂ)*(u:ℂ)^(-s)+(u:ℂ)^(1-s)/(1-s) with hG
- have adu:∀ u∈[[a,a+1]],HasDerivAt G
-   (s*(s+1)*((u:ℂ)^(-s-2)*((pw (u-a):ℝ):ℂ))) u:=by
-  intro u hu
-  rw[uIcc_of_le (by linarith)] at hu
-  have yf:0<u:=by linarith[hu.1]
-  have hpw:HasDerivAt (fun y:ℝ=>((pw (y-a):ℝ):ℂ)) (((u-a-1/2:ℝ)):ℂ) u:=by
-   have:HasDerivAt (fun y:ℝ=>pw (y-a)) (u-a-1/2) u:=by
-    unfold pw
-    have h1:=((po u).sub_const a)
-    have h2:=(h1.pow 2).sub h1
+ have Q:(1:ℂ)-s≠0:=İ.mpr (ᾆ M)
+ set G:ℝ → ℂ:=λ u ↦ -s*((Ń (u-a):ℝ):ℂ)*(u:ℂ)^(-s-1)
+     - (((u-a-1/2:ℝ)):ℂ)*(u:ℂ)^(-s)+(u:ℂ)^(1-s)/(1-s) with N
+ have F:∀ u∈[[a,a+1]],ÿ G
+   (s*(s+1)*((u:ℂ)^(-s-2)*((Ń (u-a):ℝ):ℂ))) u:=by
+  intro u B
+  rw[Ā (by linarith)] at B
+  have j:0<u:=by linarith[B.1]
+  have H:ÿ (λ y:ℝ ↦ ((Ń (y-a):ℝ):ℂ)) (((u-a-1/2:ℝ)):ℂ) u:=by
+   have:ÿ (λ y:ℝ ↦ Ń (y-a)) (u-a-1/2) u:=by
+    unfold Ń
+    have C:=((𝔮 u).sub_const a)
+    have h2:=(C.pow 2).sub C
     have h3:=h2.div_const 2
-    refine (show HasDerivAt (fun y:ℝ=>((y-a)^2-(y-a))/2) _ u from h3).congr_deriv ?_
+    refine (show ÿ (λ y:ℝ ↦ ((y-a)^2-(y-a))/2) _ u from h3).congr_deriv ?_
     first | (norm_num[id]; done) | (norm_num[id]; ring)
    exact this.ofReal_comp
-  have ara:HasDerivAt (fun y:ℝ=>(((y-a-1/2:ℝ)):ℂ)) 1 u:=by
-   have:=(((po u).sub_const a).sub_const (1/2)).ofReal_comp
+  have ara:ÿ (λ y:ℝ ↦ (((y-a-1/2:ℝ)):ℂ)) 1 u:=by
+   have:=(((𝔮 u).sub_const a).sub_const (1/2)).ofReal_comp
    simpa using this
-  have h1:=ve (-s-1) yf
-  have h2:=ve (-s) yf
-  have h3:=ve (1-s) yf
-  have hG':=(((hpw.const_mul (-s)).mul h1).sub (ara.mul h2)).add (h3.div_const (1-s))
-  refine (show HasDerivAt G _ u from hG').congr_deriv ?_
+  have C:=𝖖 (-s-1) j
+  have h2:=𝖖 (-s) j
+  have h3:=𝖖 (1-s) j
+  have D:=(((H.const_mul (-s)).mul C).sub (ara.mul h2)).add (h3.div_const (1-s))
+  refine (show ÿ G _ u from D).congr_deriv ?_
   rw[show -s-1-1=-s-2 by ring,show (1-s-1:ℂ)=-s by ring]
-  have hup:(u:ℂ)^(-s-1)=(u:ℂ)^(-s-2)*(u:ℂ):=by
-   rw[show -s-1=(-s-2)+1 by ring,cpow_add _ _ (by exact_mod_cast yf.ne'),cpow_one]
-  have a4k:(u:ℂ)^(-s)=(u:ℂ)^(-s-2)*(u:ℂ)^2:=by
-   rw[show (u:ℂ)^2=(u:ℂ)^(2:ℂ) by norm_cast,<- cpow_add _ _ (by exact_mod_cast yf.ne')]
+  have K:(u:ℂ)^(-s-1)=(u:ℂ)^(-s-2)*(u:ℂ):=by
+   rw[show -s-1=(-s-2)+1 by ring,cpow_add _ _ (by exact_mod_cast j.ne'),cpow_one]
+  have E:(u:ℂ)^(-s)=(u:ℂ)^(-s-2)*(u:ℂ)^2:=by
+   rw[show (u:ℂ)^2=(u:ℂ)^(2:ℂ) by norm_cast, ←  cpow_add _ _ (by exact_mod_cast j.ne')]
    ring_nf
-  rw[hup,a4k]
-  unfold pw
+  rw[K,E]
+  unfold Ń
   push_cast
   field_simp
   ring
- have hint:IntervalIntegrable
-   (fun u:ℝ=>s*(s+1)*((u:ℂ)^(-s-2)*((pw (u-a):ℝ):ℂ))) volume a (a+1):=by
-  apply el
-  intro u hu
-  rw[uIcc_of_le (by linarith)] at hu
-  have yf:0<u:=by linarith[hu.1]
-  apply ie
+ have q:ø
+   (λ u:ℝ ↦ s*(s+1)*((u:ℂ)^(-s-2)*((Ń (u-a):ℝ):ℂ))) Ė a (a+1):=by
+  apply ᾦ
+  intro u B
+  rw[Ā (by linarith)] at B
+  have j:0<u:=by linarith[B.1]
+  apply 𝕰
   apply p4 continuousAt_const
   apply p4
-  ·exact continuousAt_ofReal_cpow_const u (-s-2) (Or.inr yf.ne')
-  ·unfold pw; fun_prop
- rw[<- cv,integral_eq_sub_of_hasDerivAt adu hint]
- simp only[hG]
- have hpa:pw (a-a)=0:=by unfold pw; ring
- have hpb:pw (a+1-a)=0:=by unfold pw; ring
- rw[hpa,hpb]
+  ·exact Ĕ u (-s-2) (Or.inr j.ne')
+  ·unfold Ń; fun_prop
+ rw[ ←  ὥ,Ą F q]
+ simp only[N]
+ have L:Ń (a-a)=0:=by unfold Ń; ring
+ have J:Ń (a+1-a)=0:=by unfold Ń; ring
+ rw[L,J]
  push_cast
  ring
-lemma yr {s:ℂ} (hs:s≠1) (hσ:-1<s.re) (N:ℕ):
-  s*(s+1)*∫ u in (1:ℝ)..(N+1),zf s u=
-   -(∑ n∈bk (N+1),1/((n:ℂ)+1)^s)+(1+((N:ℂ)+1)^(-s))/2+
+lemma yr {s:ℂ} (C:s≠1) (hσ:-1<s.re) (N:ℕ):
+  s*(s+1)*∫ u in (1:ℝ)..(N+1),ἒ s u=
+   -(∑ n∈Ĵ (N+1),1/((n:ℂ)+1)^s)+(1+((N:ℂ)+1)^(-s))/2+
     (((N:ℂ)+1)^(1-s)-1)/(1-s):=by
- have uu:(1:ℂ)-s≠0:=cb.mpr (qg hs)
+ have H:(1:ℂ)-s≠0:=İ.mpr (ᾆ C)
  induction N with
  | zero=>simp
  | succ N ih=>
-  have hII:∀ a b:ℝ,1<=a->a<=b->IntervalIntegrable (zf s) volume a b:=by
-   intro a b ha hab
-   rw[m5 hab]
-   exact (yj hσ).mono_set (fun u hu=>by
-    simp only[mem_Ioi]; linarith[hu.1])
-  have hN0:(0:ℝ)<=N:=av N
-  rw[<- gz (b:=(N:ℝ)+1)
-   (hII 1 _ le_rfl (by linarith)) (hII _ _ (by linarith) (by push_cast; linarith))]
-  have aeg:∫ u in ((N:ℝ)+1)..(((N+1:ℕ):ℝ)+1),zf s u=
+  have k:∀ a b:ℝ,1 ≤ a → a ≤ b → ø (ἒ s) Ė a b:=by
+   intro a b G B
+   rw[m5 B]
+   exact (yj hσ).mono_set (λ u q ↦ by
+    simp only[mem_Ioi]; linarith[q.1])
+  have F:(0:ℝ) ≤ N:=Ĝ N
+  rw[ ←  gz (b:=(N:ℝ)+1)
+   (k 1 _ ì (by linarith)) (k _ _ (by linarith) (by push_cast; linarith))]
+  have A:∫ u in ((N:ℝ)+1)..(((N+1:ℕ):ℝ)+1),ἒ s u=
     ∫ u in ((N:ℝ)+1)..((N:ℝ)+1+1),
-     (u:ℂ)^(-s-2)*((pw (u-((N:ℝ)+1)):ℝ):ℂ):=by
+     (u:ℂ)^(-s-2)*((Ń (u-((N:ℝ)+1)):ℝ):ℂ):=by
    push_cast
-   apply ia
-   intro u hu
-   rw[uIcc_of_le (by linarith)] at hu
-   unfold zf
-   have:=ae5 (n:=N+1) (u:=u) (by push_cast; exact hu)
+   apply 𝕷
+   intro u q
+   rw[Ā (by linarith)] at q
+   unfold ἒ
+   have:=𝓢 (n:=N+1) (u:=u) (by push_cast; exact q)
    push_cast at this
    rw[this]
-  rw[ud,ih,aeg,zy hs (by linarith)]
-  rw[dk (fun n:ℕ=>1/((n:ℂ)+1)^s) (N+1)]
+  rw[Ᾱ,ih,A,zy C (by linarith)]
+  rw[ἱ (λ n:ℕ ↦ 1/((n:ℂ)+1)^s) (N+1)]
   push_cast
-  have e1:((N:ℂ)+1+1)^(-s)=1/((N:ℂ)+1+1)^s:=by
-   rw[cpow_neg,jz]
-  have e2:((N:ℂ)+1)^(-s)=1/((N:ℂ)+1)^s:=by
-   rw[cpow_neg,jz]
-  rw[e1,e2]
+  have D:((N:ℂ)+1+1)^(-s)=1/((N:ℂ)+1+1)^s:=by
+   rw[cpow_neg,ώ]
+  have E:((N:ℂ)+1)^(-s)=1/((N:ℂ)+1)^s:=by
+   rw[cpow_neg,ώ]
+  rw[D,E]
   ring
-lemma vf {w:ℂ} (hw:w.re<0):
-  Tendsto (fun N:ℕ=>((N:ℂ)+1)^w) atTop (𝓝 0):=by
+lemma vf {w:ℂ} (k:w.re<0):
+  ď (λ N:ℕ ↦ ((N:ℂ)+1)^w) Ć (𝓝 0):=by
  rw[o9]
  have e:∀ N:ℕ,‖((N:ℂ)+1)^w‖=((N:ℝ)+1)^w.re:=by
   intro N
-  have:=norm_natCast_cpow_of_pos (Nat.succ_pos N) w
+  have:=ó (Nat.succ_pos N) w
   push_cast at this; exact this
  simp_rw[e]
- have h1:Tendsto (fun N:ℕ=>(N:ℝ)+1) atTop atTop:=
+ have j:ď (λ N:ℕ ↦ (N:ℝ)+1) Ć Ć:=
   tendsto_atTop_add_const_right _ 1 l6
- have:=(s3 (y:=-w.re) (by linarith)).comp h1
- refine this.congr (fun N=>?_)
- simp only[mx,neg_neg]
+ have:=(s3 (y:=-w.re) (by linarith)).comp j
+ refine this.congr (λ N ↦ ?_)
+ simp only[Ᾰ,neg_neg]
 lemma yk {s:ℂ} (hσ:1<s.re):
-  riemannZeta s=1/(s-1)+1/2-s*(s+1)*y1 s:=by
- have hs:s≠1:=by intro h; rw[h] at hσ; simp at hσ
- have uu:(1:ℂ)-s≠0:=cb.mpr (qg hs)
- have hI:Tendsto (fun N:ℕ=>s*(s+1)*∫ u in (1:ℝ)..(N+1),zf s u) atTop
-   (𝓝 (s*(s+1)*y1 s)):=by
-  rw[ah0]
+  Î s=1/(s-1)+1/2-s*(s+1)*ἅ s:=by
+ have D:s≠1:=by intro h; rw[h] at hσ; simp at hσ
+ have G:(1:ℂ)-s≠0:=İ.mpr (ᾆ D)
+ have hI:ď (λ N:ℕ ↦ s*(s+1)*∫ u in (1:ℝ)..(N+1),ἒ s u) Ć
+   (𝓝 (s*(s+1)*ἅ s)):=by
+  rw[ᾑ]
   apply Tendsto.const_mul
   exact intervalIntegral_tendsto_integral_Ioi 1 (yj (by linarith))
    (tendsto_atTop_add_const_right _ 1 l6)
- have hS:Tendsto (fun N:ℕ=>∑ n∈bk (N+1),1/((n:ℂ)+1)^s) atTop
-   (𝓝 (riemannZeta s)):=by
+ have hS:ď (λ N:ℕ ↦ ∑ n∈Ĵ (N+1),1/((n:ℂ)+1)^s) Ć
+   (𝓝 (Î s)):=by
   rw[og hσ]
-  have hsum:Summable fun n:ℕ=>1/((n:ℂ)+1)^s:=by
-   have:=(gn 1).mpr (j7.mpr hσ)
+  have hsum:ä λ n:ℕ ↦ 1/((n:ℂ)+1)^s:=by
+   have:=(ά 1).mpr (j7.mpr hσ)
    simpa using this
   exact hsum.hasSum.tendsto_sum_nat.comp (tendsto_add_atTop_nat 1)
  have hA:=vf (w:=-s) (by simp; linarith)
  have hB:=vf (w:=1-s) (by simp; linarith)
- have hR:Tendsto (fun N:ℕ=>-(∑ n∈bk (N+1),1/((n:ℂ)+1)^s)+
-   (1+((N:ℂ)+1)^(-s))/2+(((N:ℂ)+1)^(1-s)-1)/(1-s)) atTop
-   (𝓝 (-riemannZeta s+(1+0)/2+(0-1)/(1-s))):=
+ have F:ď (λ N:ℕ ↦ -(∑ n∈Ĵ (N+1),1/((n:ℂ)+1)^s)+
+   (1+((N:ℂ)+1)^(-s))/2+(((N:ℂ)+1)^(1-s)-1)/(1-s)) Ć
+   (𝓝 (-Î s+(1+0)/2+(0-1)/(1-s))):=
   ((hS.neg.add ((hA.const_add 1).div_const 2)).add ((hB.sub_const 1).div_const (1-s)))
- have hEq:=ub (hI.congr (fun N=>yr hs (by linarith) N)) hR
+ have C:=ub (hI.congr (λ N ↦ yr D (by linarith) N)) F
  have:(0-1)/(1-s)=1/(s-1):=by
-  rw[zero_sub,p9,<- ss,neg_sub]
- rw[this] at hEq
- linear_combination hEq
-lemma acr (u:ℝ):‖wf u‖<=1/8:=by
- unfold wf
+  rw[zero_sub,ᾧ, ←  𝖇,neg_sub]
+ rw[this] at C
+ linear_combination C
+lemma ᾌ (u:ℝ):‖ἤ u‖ ≤ 1/8:=by
+ unfold ἤ
  by_cases h:u∈Ioi 1
- ·rw[nn h,ba,au]; exact y0 u
- ·rw[j2 h,jw]; norm_num
-lemma ac7:Measurable wf:=wq.indicator k5
-lemma x3 {s:ℂ} (hσ:-1<s.re):DifferentiableAt ℂ y1 s:=by
- have a4l:LocallyIntegrableOn wf (Ioi 0):=by
+ ·rw[nn h,Ĺ,Ě]; exact y0 u
+ ·rw[𝔲 h,Ἇ]; norm_num
+lemma 𝓖:Measurable ἤ:=wq.indicator ῡ
+lemma x3 {s:ℂ} (hσ:-1<s.re):ë ℂ ἅ s:=by
+ have j:LocallyIntegrableOn ἤ (Ioi 0):=by
   apply LocallyIntegrable.locallyIntegrableOn
-  apply (locallyIntegrable_const (((1/8:ℝ)):ℂ)).mono ac7.aestronglyMeasurable
-  refine Eventually.of_forall (fun u=>?_)
-  rw[ba,au,a7 (by norm_num)]
-  exact acr u
- have a4m:wf =O[atTop] (fun u:ℝ=>u^(-(0:ℝ))):=by
+  apply (locallyIntegrable_const (((1/8:ℝ)):ℂ)).mono 𝓖.aestronglyMeasurable
+  refine Û (λ u ↦ ?_)
+  rw[Ĺ,Ě,Ċ (by norm_num)]
+  exact ᾌ u
+ have q:ἤ =O[Ć] (λ u:ℝ ↦ u^(-(0:ℝ))):=by
   apply IsBigO.of_bound (1/8)
-  refine Eventually.of_forall (fun u=>?_)
-  simp only[sg,Real.rpow_zero,norm_one,di]
-  exact acr u
- have a4n:wf =O[𝓝[>] 0] (fun u:ℝ=>u^(-(-s.re-2))):=by
+  refine Û (λ u ↦ ?_)
+  simp only[𝕶,Real.rpow_zero,Č,ĝ]
+  exact ᾌ u
+ have k:ἤ =O[𝓝[>] 0] (λ u:ℝ ↦ u^(-(-s.re-2))):=by
   apply IsBigO.of_bound 0
-  have:∀ᶠ u in 𝓝[>] (0:ℝ),u<1:=nhdsWithin_le_nhds (Iio_mem_nhds q7)
-  filter_upwards[this] with u hu
-  unfold wf
-  rw[j2 (by simp; linarith)]
+  have:∀ᶠ u in 𝓝[>] (0:ℝ),u<1:=nhdsWithin_le_nhds (Iio_mem_nhds 𝕹)
+  filter_upwards[this] with u D
+  unfold ἤ
+  rw[𝔲 (by simp; linarith)]
   simp
- have hm:=mellin_differentiableAt_of_isBigO_rpow a4l a4m (s:=-s-1) (by simp; linarith)
-  a4n (by simp)
- show DifferentiableAt ℂ (fun s=>mellin wf (-s-1)) s
- exact hm.comp (f:=fun s:ℂ=>-s-1) s (by fun_prop)
-noncomputable def Phi (s:ℂ):ℂ:=1+(s-1)/2-(s-1)*s*(s+1)*y1 s
-lemma x4 {s:ℂ} (hσ:-1<s.re):riemannZeta₁ s=Phi s:=by
- set U:Set ℂ:={s:ℂ | -1<s.re} with a0p
- have hU:IsOpen U:=n2 dm f0
+ have C:=mellin_differentiableAt_of_isBigO_rpow j q (s:=-s-1) (by simp; linarith)
+  k (by simp)
+ show ë ℂ (λ s ↦ mellin ἤ (-s-1)) s
+ exact C.comp (f:=λ s:ℂ ↦ -s-1) s (by fun_prop)
+noncomputable def Κ (s:ℂ):ℂ:=1+(s-1)/2-(s-1)*s*(s+1)*ἅ s
+lemma x4 {s:ℂ} (hσ:-1<s.re):Ð s=Κ s:=by
+ set U:Set ℂ:={s:ℂ | -1<s.re} with B
+ have F:IsOpen U:=ᾂ Χ ό
  have y7:Convex ℝ U:=s4 (-1)
- have h1:AnalyticOnNhd ℂ riemannZeta₁ U:=
-  (bg.differentiableOn).analyticOnNhd hU
- have h2:AnalyticOnNhd ℂ Phi U:=by
-  apply pe _ hU
-  intro z hz
-  have zx:=x3 (s:=z) hz
-  apply c3
-  unfold Phi
+ have h1:õ ℂ Ð U:=
+  (Ξ.differentiableOn).analyticOnNhd F
+ have G:õ ℂ Κ U:=by
+  apply pe _ F
+  intro z ñ
+  have H:=x3 (s:=z) ñ
+  apply ὼ
+  unfold Κ
   fun_prop
- have heq:riemannZeta₁ =ᶠ[𝓝 2] Phi:=by
+ have j:Ð =ᶠ[𝓝 2] Κ:=by
   have:∀ᶠ z in 𝓝 (2:ℂ),1<z.re:=
-   (n2 dm f0).mem_nhds (by norm_num)
-  filter_upwards[this] with z hz
-  have yp:z≠1:=by intro h; rw[h] at hz; simp at hz
-  have a4o:z-1≠0:=cb.mpr yp
-  have h:=yk hz
-  rw[mg yp] at h
-  calc riemannZeta₁ z=(z-1)*((z-1)⁻¹*riemannZeta₁ z):=by
-        rw[<- gv,mul_inv_cancel₀ a4o,iq]
-   _=(z-1)*(1/(z-1)+1/2-z*(z+1)*y1 z):=by rw[h]
-   _=Phi z:=by unfold Phi; field_simp
- exact h1.eqOn_of_preconnected_of_eventuallyEq h2 y7.isPreconnected
-  (by norm_num[a0p]) heq hσ
-theorem ags {s:ℂ} (hσ:-1<s.re) (hs:s≠1):
-  riemannZeta s=1/(s-1)+1/2-s*(s+1)*y1 s:=by
- have uu:s-1≠0:=cb.mpr hs
- rw[mg hs,x4 hσ]
- unfold Phi
+   (ᾂ Χ ό).mem_nhds (by norm_num)
+  filter_upwards[this] with z ñ
+  have D:z≠1:=by intro h; rw[h] at ñ; simp at ñ
+  have A:z-1≠0:=İ.mpr D
+  have h:=yk ñ
+  rw[mg D] at h
+  calc Ð z=(z-1)*((z-1)⁻¹*Ð z):=by
+        rw[ ←  ϋ,mul_inv_cancel₀ A,Œ]
+   _=(z-1)*(1/(z-1)+1/2-z*(z+1)*ἅ z):=by rw[h]
+   _=Κ z:=by unfold Κ; field_simp
+ exact h1.eqOn_of_preconnected_of_eventuallyEq G y7.isPreconnected
+  (by norm_num[B]) j hσ
+lemma 𝓰 {s:ℂ} (hσ:-1<s.re) (c:s≠1):
+  Î s=1/(s-1)+1/2-s*(s+1)*ἅ s:=by
+ have j:s-1≠0:=İ.mpr c
+ rw[mg c,x4 hσ]
+ unfold Κ
  field_simp
-theorem ad9 {s:ℂ} (hσ:-1<s.re) (hs:s≠1):
-  ‖riemannZeta s‖<=1/‖s-1‖+1/2+‖s‖*‖s+1‖/(8*(s.re+1)):=by
- rw[ags hσ hs]
- have hZ:=ad8 hσ
- calc ‖1/(s-1)+1/2-s*(s+1)*y1 s‖
-   <= ‖1/(s-1)‖+‖(1/2:ℂ)‖+‖s*(s+1)*y1 s‖:=by
-       refine (ej _ _).trans ?_
+lemma Ώ {s:ℂ} (hσ:-1<s.re) (d:s≠1):
+  ‖Î s‖ ≤ 1/‖s-1‖+1/2+‖s‖*‖s+1‖/(8*(s.re+1)):=by
+ rw[𝓰 hσ d]
+ have k:=𝓜 hσ
+ calc ‖1/(s-1)+1/2-s*(s+1)*ἅ s‖
+    ≤  ‖1/(s-1)‖+‖(1/2:ℂ)‖+‖s*(s+1)*ἅ s‖:=by
+       refine (Ũ _ _).trans ?_
        gcongr
-       exact ds _ _
+       exact Ś _ _
   _ ≤ 1/‖s-1‖+1/2+‖s‖*‖s+1‖/(8*(s.re+1)):=by
-      rw[i4,norm_one,bo,bo]
+      rw[ź,Č,ĉ,ĉ]
       have:‖(1/2:ℂ)‖=1/2:=by simp
       rw[this]
-      have h0:0<=‖s‖*‖s+1‖:=by positivity
-      calc 1/‖s-1‖+1/2+‖s‖*‖s+1‖*‖y1 s‖
-        <= 1/‖s-1‖+1/2+‖s‖*‖s+1‖*(1/(8*(s.re+1))):=by gcongr
+      have j:0 ≤ ‖s‖*‖s+1‖:=by positivity
+      calc 1/‖s-1‖+1/2+‖s‖*‖s+1‖*‖ἅ s‖
+         ≤  1/‖s-1‖+1/2+‖s‖*‖s+1‖*(1/(8*(s.re+1))):=by gcongr
        _=_:=by ring
-theorem wx {s:ℂ} (h1:-9/10<=s.re) (h2:s.re<=4) (ht:1<=|s.im|):
-  ‖riemannZeta s‖<=40*s.im^2:=by
- have hs:s≠1:=by intro h; rw[h] at ht; simp at ht; linarith
- have hb:=ad9 (by linarith) hs
- have xb:|s.im|<=‖s-1‖:=by
-  have:=a6 (s-1); simpa using this
- have hns:‖s‖<=5*|s.im|:=by
-  have:=b6 s
-  have:|s.re|<=4:=abs_le.mpr ⟨by linarith,h2⟩
+lemma 𝖙 {s:ℂ} (P:-9/10 ≤ s.re) (H:s.re ≤ 4) (B:1 ≤ |s.im|):
+  ‖Î s‖ ≤ 40*s.im^2:=by
+ have C:s≠1:=by intro h; rw[h] at B; simp at B; linarith
+ have N:=Ώ (by linarith) C
+ have L:|s.im| ≤ ‖s-1‖:=by
+  have:=ň (s-1); simpa using this
+ have k:‖s‖ ≤ 5*|s.im|:=by
+  have:=Ἣ s
+  have:|s.re| ≤ 4:=abs_le.mpr ⟨by linarith,H⟩
   linarith
- have a4p:‖s+1‖<=6*|s.im|:=by
-  have hb1:=b6 (s+1)
-  have tu:|(s+1).re|<=5:=by simp; rw[abs_le]; constructor <;> linarith
-  have um:(s+1).im=s.im:=by simp
-  rw[um] at hb1
+ have f:‖s+1‖ ≤ 6*|s.im|:=by
+  have j:=Ἣ (s+1)
+  have K:|(s+1).re| ≤ 5:=by simp; rw[ö]; constructor <;> linarith
+  have E:(s+1).im=s.im:=by simp
+  rw[E] at j
   linarith
- have hi1:1/‖s-1‖<=1:=by
-  rw[dw (by linarith)]; linarith
- have zr:s.im^2=|s.im|^2:=(sq_abs _).symm
- have ai7:‖s‖*‖s+1‖<=30*s.im^2:=by
-  rw[zr]
-  have:=a8 hns a4p (aw _) (by positivity)
+ have G:1/‖s-1‖ ≤ 1:=by
+  rw[ō (by linarith)]; linarith
+ have q:s.im^2=|s.im|^2:=(é _).symm
+ have J:‖s‖*‖s+1‖ ≤ 30*s.im^2:=by
+  rw[q]
+  have:=Ď k f (ċ _) (by positivity)
   nlinarith
- have xo:(8:ℝ)/10<=8*(s.re+1):=by linarith
- have bct:‖s‖*‖s+1‖/(8*(s.re+1))<=38*s.im^2:=by
-  rw[ay (by linarith)]
-  have:0<=s.im^2:=c4 _
+ have O:(8:ℝ)/10 ≤ 8*(s.re+1):=by linarith
+ have D:‖s‖*‖s+1‖/(8*(s.re+1)) ≤ 38*s.im^2:=by
+  rw[ĕ (by linarith)]
+  have:0 ≤ s.im^2:=ĩ _
   nlinarith
- have:1<=s.im^2:=by rw[zr]; nlinarith
+ have:1 ≤ s.im^2:=by rw[q]; nlinarith
  linarith
 open scoped ArithmeticFunction.Moebius
 open Metric
-lemma ux {a:ℝ} (ha:0<a) (N:ℕ):
-  ∑ n∈bk N,(n:ℝ)^(-(1+a))<=1+1/a:=by
- have u5:∀ M:ℕ,∑ n∈bk (M+2),(n:ℝ)^(-(1+a))<=1+1/a:=by
-  intro M
-  rw[fq,fq]
-  have hint:∑ i∈bk M,((i+1+1:ℕ):ℝ)^(-(1+a))<=
-    ∫ u in (1:ℝ)..1+M,u^(-(1+a)):=by
-   have:=lx (x₀:=1) (a:=M) (f:=fun u:ℝ=>u^(-(1+a)))
-    (by
-     intro u hu v _ huv
-     exact c1 (by linarith[hu.1]) huv (by linarith))
-   refine br (i6 ?_) this
-   apply ai rfl
-   intro i _
-   push_cast; ring_nf
-  have hM:(0:ℝ)<=M:=av M
-  have hI:∫ u in (1:ℝ)..1+M,u^(-(1+a))=((1+M)^(-a)-1)/(-a):=by
-   rw[pn (Or.inr ⟨by linarith,by
-    rw[uIcc_of_le (by linarith)]; norm_num⟩)]
-   rw[show -(1+a)+1=-a by ring,oi]
-  have tj:0<=(1+(M:ℝ))^(-a):=by positivity
-  have hI':((1+M)^(-a)-1)/(-a)<=1/a:=by
-   rw[ss,<- p9]
-   apply a4 (by linarith) ha.le
-  have h0:((0:ℕ):ℝ)^(-(1+a))=0:=by
-   rw[mw]; exact qu (by linarith)
-  have h1:((0+1:ℕ):ℝ)^(-(1+a))=1:=by simp
-  rw[h0,h1]
-  linarith
- calc ∑ n∈bk N,(n:ℝ)^(-(1+a))
-   <= ∑ n∈bk (N+2),(n:ℝ)^(-(1+a)):=
-       aq (jn.mpr (by omega))
-        (fun _ _ _=>by positivity)
-  _<=1+1/a:=u5 N
-lemma aam {s:ℂ} (hs:3/2<=s.re):1/3<=‖riemannZeta s‖:=by
- have h1:1<s.re:=by linarith
- have hmul:=qj h1
- rw[rn h1] at hmul
- have af5:Summable fun n:ℕ=>‖dt (fun n:ℕ=>(μ n:ℂ)) s n‖:=
-  summable_norm_iff.mpr (mf.mpr h1)
- have vw:∀ n:ℕ,‖dt (fun n:ℕ=>(μ n:ℂ)) s n‖<=(n:ℝ)^(-(1+1/2:ℝ)):=by
+abbrev ux:=@Å.ux
+lemma ᾕ {s:ℂ} (E:3/2 ≤ s.re):1/3 ≤ ‖Î s‖:=by
+ have A:1<s.re:=by linarith
+ have g:=qj A
+ rw[rn A] at g
+ have k:ä λ n:ℕ ↦ ‖ũ (λ n:ℕ ↦ (μ n:ℂ)) s n‖:=
+  summable_norm_iff.mpr (mf.mpr A)
+ have B:∀ n:ℕ,‖ũ (λ n:ℕ ↦ (μ n:ℂ)) s n‖ ≤ (n:ℝ)^(-(1+1/2:ℝ)):=by
   intro n
   rw[r4]
-  split_ifs with hn
+  split_ifs with z
   ·positivity
-  ·have v8:(1:ℝ)<=n:=by exact_mod_cast i8.mpr hn
-   have hμ:‖((μ n:ℤ):ℂ)‖<=1:=by
-    rw[lf]; exact_mod_cast gg
-   calc ‖((μ n:ℤ):ℂ)‖/(n:ℝ)^s.re<=1/(n:ℝ)^s.re:=
-         a4 hμ (by positivity)
-    _=(n:ℝ)^(-s.re):=by rw[iv (by linarith),jz]
-    _<=(n:ℝ)^(-(1+1/2:ℝ)):=al v8 (by linarith)
- have hL:‖LSeries (fun n:ℕ=>(μ n:ℂ)) s‖<=3:=by
-  calc ‖LSeries (fun n:ℕ=>(μ n:ℂ)) s‖<=∑' n,‖dt (fun n:ℕ=>(μ n:ℂ)) s n‖:=gw af5
+  ·have D:(1:ℝ) ≤ n:=by exact_mod_cast Ὺ.mpr z
+   have hμ:‖((μ n:ℤ):ℂ)‖ ≤ 1:=by
+    rw[𝕼]; exact_mod_cast 𝔧
+   calc ‖((μ n:ℤ):ℂ)‖/(n:ℝ)^s.re ≤ 1/(n:ℝ)^s.re:=
+         ř hμ (by positivity)
+    _=(n:ℝ)^(-s.re):=by rw[Ἶ (by linarith),ώ]
+    _ ≤ (n:ℝ)^(-(1+1/2:ℝ)):=ĺ D (by linarith)
+ have G:‖ý (λ n:ℕ ↦ (μ n:ℂ)) s‖ ≤ 3:=by
+  calc ‖ý (λ n:ℕ ↦ (μ n:ℂ)) s‖ ≤ ∑' n,‖ũ (λ n:ℕ ↦ (μ n:ℂ)) s n‖:=ᾡ k
    _ ≤ ∑' n:ℕ,(n:ℝ)^(-(1+1/2:ℝ)):=
-       ks vw af5 (gr.mpr (by norm_num))
+       𝕱 B k (ᾤ.mpr (by norm_num))
    _ ≤ 1+1/(1/2):=
-       lh (fun n=>by positivity) (ux (by norm_num))
+       lh (λ n ↦ by positivity) (ux (by norm_num))
    _=3:=by norm_num
- have hn:=dy norm hmul
- rw[bo,norm_one] at hn
- by_contra v7
- push_neg at v7
- have h0:0<=‖LSeries (fun n:ℕ=>(μ n:ℂ)) s‖:=aw _
- nlinarith[aw (riemannZeta s)]
-lemma u7 {ρ:ℂ} (s8:ρ≠1):AnalyticAt ℂ riemannZeta ρ:=
- s5 ρ s8
-export bt.abg (tb)
-lemma uw {ρ:ℂ} (s8:ρ≠1):
-  analyticOrderAt riemannZeta₁ ρ=analyticOrderAt riemannZeta ρ:=by
- have hev:riemannZeta₁ =ᶠ[𝓝 ρ] (fun s=>s-1)*riemannZeta:=by
-  filter_upwards[fw.mem_nhds s8] with s hs
-  exact tb hs
- rw[analyticOrderAt_congr hev,o0 (by fun_prop) (u7 s8)]
- have h0:analyticOrderAt (fun s:ℂ=>s-1) ρ=0:=
-  fm.mpr (Or.inr (cb.mpr s8))
- rw[h0,jy]
-lemma vv {U:Set ℂ} {ρ:ℂ} (s8:ρ≠1) (hU:ρ∈U):
-  bn riemannZeta₁ U ρ=(analyticOrderNatAt riemannZeta ρ:ℤ):=by
- have hA:AnalyticAt ℂ riemannZeta₁ ρ:=bg.analyticAt ρ
- have hM:MeromorphicOn riemannZeta₁ U:=
-  fun z _=>(bg.analyticAt z).meromorphicAt
- rw[qh hM hU,hA.meromorphicOrderAt_eq,uw s8]
- unfold analyticOrderNatAt
- generalize analyticOrderAt riemannZeta ρ=k
- induction k using n0 <;> simp
-theorem ab4 {t:ℝ} (ht:4<=|t|):
-  ((∑ᶠ u,bn riemannZeta₁ (closedBall ((3/2:ℂ)+t *I) (11/5)) u:ℤ)
-   : ℝ)<=12*aa (1800*t^2):=by
- set c0:ℂ:=(3/2:ℂ)+t *I with t9
- have aod:c0.re=3/2:=by simp[t9]
- have aoe:c0.im=t:=by simp[t9]
- have t8:0< |t|:=by linarith
- have hc1:c0≠1:=by intro h; have:=dy im h; simp[t9] at this; rw[this] at ht; simp at ht; linarith
- have hfc:|t|/3<=‖riemannZeta₁ c0‖:=by
-  rw[tb hc1,bo]
-  have h1:|t|<=‖c0-1‖:=by
-   have:=a6 (c0-1); simpa [aoe] using this
-  have h2:=aam (s:=c0) (by rw[aod])
+ have z:=ĸ norm g
+ rw[ĉ,Č] at z
+ by_contra C
+ push Not at C
+ have F:0 ≤ ‖ý (λ n:ℕ ↦ (μ n:ℂ)) s‖:=ċ _
+ nlinarith[ċ (Î s)]
+lemma 𝖏 {ρ:ℂ} (b:ρ≠1):AnalyticAt ℂ Î ρ:=
+ s5 ρ b
+export Ç (ŕ)
+lemma Ό {ρ:ℂ} (j:ρ≠1):
+  Õ Ð ρ=Õ Î ρ:=by
+ have k:Ð =ᶠ[𝓝 ρ] (λ s ↦ s-1)*Î:=by
+  filter_upwards[ᾁ.mem_nhds j] with s z
+  exact ŕ z
+ rw[analyticOrderAt_congr k,o0 (by fun_prop) (𝖏 j)]
+ have q:Õ (λ s:ℂ ↦ s-1) ρ=0:=
+  ώ.mpr (Or.inr (İ.mpr j))
+ rw[q,ϟ]
+lemma vv {U:Set ℂ} {ρ:ℂ} (x:ρ≠1) (B:ρ∈U):
+  ş Ð U ρ=(Ï Î ρ:ℤ):=by
+ have hA:AnalyticAt ℂ Ð ρ:=Ξ.analyticAt ρ
+ have j:MeromorphicOn Ð U:=
+  λ z _ ↦ (Ξ.analyticAt z).meromorphicAt
+ rw[qh j B,hA.meromorphicOrderAt_eq,Ό x]
+ unfold Ï
+ generalize Õ Î ρ=k
+ induction k using 𝖀 <;> simp
+lemma 𝓓 {t:ℝ} (H:4 ≤ |t|):
+  ((∑ᶠ u,ş Ð (Ò ((3/2:ℂ)+t *I) (11/5)) u:ℤ)
+   : ℝ) ≤ 12*Ñ (1800*t^2):=by
+ set k:ℂ:=(3/2:ℂ)+t *I with E
+ have K:k.re=3/2:=by simp[E]
+ have P:k.im=t:=by simp[E]
+ have F:0< |t|:=by linarith
+ have U:k≠1:=by intro h; have:=ĸ im h; simp[E] at this; rw[this] at H; simp at H; linarith
+ have O:|t|/3 ≤ ‖Ð k‖:=by
+  rw[ŕ U,ĉ]
+  have Y:|t| ≤ ‖k-1‖:=by
+   have:=ň (k-1); simpa [P] using this
+  have W:=ᾕ (s:=k) (by rw[K])
   calc |t|/3=|t| *(1/3):=by ring
-   _<=‖c0-1‖*‖riemannZeta c0‖:=a8 h1 h2 (by norm_num) (aw _)
- have te:riemannZeta₁ c0≠0:=by
-  intro h; rw[h,jw] at hfc; linarith
- have hbound:∀ z∈sphere c0 |(12/5:ℝ)|,‖riemannZeta₁ z‖<=600*|t|^3:=by
-  intro z hz
-  rw[mem_sphere,a7 (by norm_num),b8] at hz
-  have tu:|z.re-3/2|<=12/5:=by
-   have:=cm (z-c0); simp[t9] at this; rw[hz] at this; exact this
-  have um:|z.im-t|<=12/5:=by
-   have:=a6 (z-c0); simp[t9] at this; rw[hz] at this; exact this
+   _ ≤ ‖k-1‖*‖Î k‖:=Ď Y W (by norm_num) (ċ _)
+ have X:Ð k≠0:=by
+  intro h; rw[h,Ἇ] at O; linarith
+ have C:∀ z∈sphere k |(12/5:ℝ)|,‖Ð z‖ ≤ 600*|t|^3:=by
+  intro z ñ
+  rw[mem_sphere,Ċ (by norm_num),Ņ] at ñ
+  have tu:|z.re-3/2| ≤ 12/5:=by
+   have:=ϡ (z-k); simp[E] at this; rw[ñ] at this; exact this
+  have um:|z.im-t| ≤ 12/5:=by
+   have:=ň (z-k); simp[E] at this; rw[ñ] at this; exact this
   have a4q:=abs_le.mp tu
-  have adr:|t|-12/5<=|z.im|:=by
-   have:=de t z.im; rw[jj] at this; linarith
-  have ahn:|z.im|<=|t|+12/5:=by
-   have:=de z.im t; linarith
-  have yp:z≠1:=by
-   intro h; rw[h] at adr; simp at adr; linarith
-  rw[tb yp,bo]
-  have aof:=wx (s:=z) (by linarith) (by linarith) (by linarith)
-  have arx:‖z-1‖<=|t|+53/10:=by
-   have:=b6 (z-1)
-   have h1:|(z-1).re|<=29/10:=by simp; rw[abs_le]; constructor <;> linarith
-   have h2:(z-1).im=z.im:=by simp
-   rw[h2] at this; linarith
-  have zr:z.im^2<=(|t|+12/5)^2:=by
-   rw[<- sq_abs]; exact aj (eg _) ahn 2
-  have hA:|t|+53/10<=12/5*|t|:=by linarith
-  have hB:|t|+12/5<=12/5*|t|:=by linarith
-  calc ‖z-1‖*‖riemannZeta z‖<=(12/5*|t|)*(40*(12/5*|t|)^2):=by
-        apply a8 (arx.trans hA) _ (aw _) (by positivity)
-        calc ‖riemannZeta z‖<=40*z.im^2:=aof
+  have D:|t|-12/5 ≤ |z.im|:=by
+   have:=ἕ t z.im; rw[ὂ] at this; linarith
+  have G:|z.im| ≤ |t|+12/5:=by
+   have:=ἕ z.im t; linarith
+  have Z:z≠1:=by
+   intro h; rw[h] at D; simp at D; linarith
+  rw[ŕ Z,ĉ]
+  have L:=𝖙 (s:=z) (by linarith) (by linarith) (by linarith)
+  have T:‖z-1‖ ≤ |t|+53/10:=by
+   have:=Ἣ (z-1)
+   have Y:|(z-1).re| ≤ 29/10:=by simp; rw[ö]; constructor <;> linarith
+   have W:(z-1).im=z.im:=by simp
+   rw[W] at this; linarith
+  have zr:z.im^2 ≤ (|t|+12/5)^2:=by
+   rw[ ←  é]; exact Ĉ (Ŕ _) G 2
+  have hA:|t|+53/10 ≤ 12/5*|t|:=by linarith
+  have hB:|t|+12/5 ≤ 12/5*|t|:=by linarith
+  calc ‖z-1‖*‖Î z‖ ≤ (12/5*|t|)*(40*(12/5*|t|)^2):=by
+        apply Ď (T.trans hA) _ (ċ _) (by positivity)
+        calc ‖Î z‖ ≤ 40*z.im^2:=L
          _ ≤ 40*(12/5*|t|)^2:=by
-             have:=aj (by positivity) hB 2
+             have:=Ĉ (by positivity) hB 2
              nlinarith
-   _<=600*|t|^3:=by nlinarith[fb t8 3]
- have w6:(1:ℝ)<=600*|t|^3:=by
-  have:(64:ℝ)<=|t|^3:=by
-   have:=aj (by norm_num) ht 3; norm_num at this; linarith
+   _ ≤ 600*|t|^3:=by nlinarith[Ķ F 3]
+ have w6:(1:ℝ) ≤ 600*|t|^3:=by
+  have:(64:ℝ) ≤ |t|^3:=by
+   have:=Ĉ (by norm_num) H 3; norm_num at this; linarith
   linarith
- have J:=p8 (c:=c0) (r:=11/5) (R:=12/5)
+ have J:=p8 (c:=k) (r:=11/5) (R:=12/5)
   (M:=600*|t|^3) (by norm_num) (by norm_num) w6
-  (fun z _=>bg.analyticAt z) te hbound
- rw[a7 (by norm_num:(0:ℝ)<11/5)] at J
+  (λ z _ ↦ Ξ.analyticAt z) X C
+ rw[Ċ (by norm_num:(0:ℝ)<11/5)] at J
  refine J.trans ?_
- have anl:0<‖riemannZeta₁ c0‖:=g7.mpr te
- have aej:aa (600*|t|^3/‖riemannZeta₁ c0‖)<=aa (1800*t^2):=by
-  apply a5 (by positivity)
-  rw[ay anl,<- sq_abs t]
-  nlinarith[fb t8 2]
- have aay:1/12<=aa (12/5/(11/5)):=by
-  have:=b5 (show (0:ℝ)<12/5/(11/5) by norm_num)
+ have V:0<‖Ð k‖:=Ἧ.mpr X
+ have Q:Ñ (600*|t|^3/‖Ð k‖) ≤ Ñ (1800*t^2):=by
+  apply ĥ (by positivity)
+  rw[ĕ V, ←  é t]
+  nlinarith[Ķ F 2]
+ have N:1/12 ≤ Ñ (12/5/(11/5)):=by
+  have:=ἠ (show (0:ℝ)<12/5/(11/5) by norm_num)
   norm_num at this ⊢; linarith
- have aax:0<=aa (1800*t^2):=bd (by nlinarith[sq_abs t,fb t8 2])
- calc aa (600*|t|^3/‖riemannZeta₁ c0‖)/aa (12/5/(11/5))
-   <= aa (1800*t^2)/aa (12/5/(11/5)):=
-       a4 aej (by linarith)
-  _ ≤ aa (1800*t^2)/(1/12):=
-      bb aax (by norm_num) aay
-  _=12*aa (1800*t^2):=by ring
-theorem z7 {t:ℝ} (ht:4<=|t|):
-  ∑ᶠ ρ∈{ρ:ℂ | riemannZeta ρ=0∧ρ∈closedBall ((3/2:ℂ)+t *I) (11/5)},
-   (analyticOrderNatAt riemannZeta ρ:ℝ)<=12*aa (1800*t^2):=by
- set B:=closedBall ((3/2:ℂ)+t *I) (11/5) with hB
- have h1B:(1:ℂ)∉B:=by
+ have S:0 ≤ Ñ (1800*t^2):=ĵ (by nlinarith[é t,Ķ F 2])
+ calc Ñ (600*|t|^3/‖Ð k‖)/Ñ (12/5/(11/5))
+    ≤  Ñ (1800*t^2)/Ñ (12/5/(11/5)):=
+       ř Q (by linarith)
+  _ ≤ Ñ (1800*t^2)/(1/12):=
+      Ş S (by norm_num) N
+  _=12*Ñ (1800*t^2):=by ring
+lemma 𝖓 {t:ℝ} (K:4 ≤ |t|):
+  ∑ᶠ ρ∈{ρ:ℂ | Î ρ=0∧ρ∈Ò ((3/2:ℂ)+t *I) (11/5)},
+   (Ï Î ρ:ℝ) ≤ 12*Ñ (1800*t^2):=by
+ set B:=Ò ((3/2:ℂ)+t *I) (11/5) with H
+ have j:(1:ℂ)∉B:=by
   intro h
-  rw[hB,dj,b8] at h
-  have:=a6 (1-((3/2:ℂ)+t *I))
+  rw[H,Ἑ,Ņ] at h
+  have:=ň (1-((3/2:ℂ)+t *I))
   simp at this; linarith
- have uq:{ρ:ℂ | riemannZeta ρ=0∧ρ∈B}.Finite:=by
-  apply ((isCompact_closedBall _ _).inter_riemannZetaZeros_finite).subset
+ have A:{ρ:ℂ | Î ρ=0∧ρ∈B}.Finite:=by
+  apply ((Ü _ _).inter_riemannZetaZeros_finite).subset
   rintro ρ ⟨h0,s8⟩
   exact ⟨s8,h0⟩
- rw[bf _ uq]
- have xh:m0 (bn riemannZeta₁ B) ⊆ ↑uq.toFinset:=by
-  intro u hu
-  have huB:u∈B:=(bn riemannZeta₁ B).supportWithinDomain hu
-  have x8:u≠1:=fun h=>h1B (h ▸ huB)
-  rw[b9,an]
-  refine ⟨?_,huB⟩
-  by_contra hz
-  apply hu
-  rw[vv x8 huB]
-  have:analyticOrderAt riemannZeta u=0:=
-   fm.mpr (Or.inr hz)
-  simp[analyticOrderNatAt,this]
- have J:=ab4 ht
- rw[k7 _ xh] at J
+ rw[Ϛ _ A]
+ have G:𝔯 (ş Ð B) ⊆ ↑A.toFinset:=by
+  intro u z
+  have g:u∈B:=(ş Ð B).supportWithinDomain z
+  have E:u≠1:=λ h ↦ j (h ▸ g)
+  rw[ŉ,Ğ]
+  refine ⟨?_,g⟩
+  by_contra ñ
+  apply z
+  rw[vv E g]
+  have:Õ Î u=0:=
+   ώ.mpr (Or.inr ñ)
+  simp[Ï,this]
+ have J:=𝓓 K
+ rw[k7 _ G] at J
  push_cast at J
- refine br (i6 ?_) J
- apply ai rfl
+ refine ī (ϐ ?_) J
+ apply û rfl
  intro ρ s8
- rw[an] at s8
- have yd:ρ≠1:=fun h=>h1B (h ▸ s8.2)
- rw[vv yd s8.2]
+ rw[Ğ] at s8
+ have L:ρ≠1:=λ h ↦ j (h ▸ s8.2)
+ rw[vv L s8.2]
  push_cast; rfl
-end bt.qf
-namespace bt.ZD
+end Ê
+namespace É
 open Complex Finset Metric MeasureTheory
 open scoped Real
-noncomputable def FF (X:ℕ) (Y:ℝ) (s:ℂ):ℂ:=
- (riemannZeta₁ s*MX X s-(s-1))/(s+1)*cexp (s^2/(Y:ℂ)^2)
-lemma aog {X:ℕ} {Y:ℝ} {s:ℂ} (hs:s≠1):
-  FF X Y s=(s-1)/(s+1)*fz X s*cexp (s^2/(Y:ℂ)^2):=by
- unfold FF fz
- rw[bt.qf.tb hs]
+noncomputable def Ĭ (X:ℕ) (Y:ℝ) (s:ℂ):ℂ:=
+ (Ð s*ł X s-(s-1))/(s+1)*cexp (s^2/(Y:ℂ)^2)
+lemma ᾉ {X:ℕ} {Y:ℝ} {s:ℂ} (j:s≠1):
+  Ĭ X Y s=(s-1)/(s+1)*ć X s*cexp (s^2/(Y:ℂ)^2):=by
+ unfold Ĭ ć
+ rw[Ê.ŕ j]
  ring
-lemma vl (X:ℕ) (Y:ℝ) {s:ℂ} (hs:-1<s.re):
-  DifferentiableAt ℂ (FF X Y) s:=by
- have uu:s+1≠0:=by
-  intro h; have:=dy kl h; simp at this; linarith
- have h1:DifferentiableAt ℂ (fun s=>riemannZeta₁ s*MX X s-(s-1)) s:=
-  ((bg s).mul (vx X s)).sub
-   (bu.sub_const 1)
- have h2:DifferentiableAt ℂ (fun s:ℂ=>s+1) s:=bu.add_const 1
- have h3:DifferentiableAt ℂ (fun s:ℂ=>cexp (s^2/(Y:ℂ)^2)) s:=
-  ((bu.pow 2).div_const _).cexp
- exact (h1.div h2 uu).mul h3
-lemma we (Y:ℝ) (s:ℂ):
-  ‖cexp (s^2/(Y:ℂ)^2)‖=af ((s.re^2-s.im^2)/Y^2):=by
+lemma 𝖑 (X:ℕ) (Y:ℝ) {s:ℂ} (k:-1<s.re):
+  ë ℂ (Ĭ X Y) s:=by
+ have f:s+1≠0:=by
+  intro h; have:=ĸ Ἲ h; simp at this; linarith
+ have h1:ë ℂ (λ s ↦ Ð s*ł X s-(s-1)) s:=
+  ((Ξ s).mul (𝖌 X s)).sub
+   (ū.sub_const 1)
+ have g:ë ℂ (λ s:ℂ ↦ s+1) s:=ū.add_const 1
+ have j:ë ℂ (λ s:ℂ ↦ cexp (s^2/(Y:ℂ)^2)) s:=
+  ((ū.pow 2).div_const _).cexp
+ exact (h1.div g f).mul j
+lemma 𝖚 (Y:ℝ) (s:ℂ):
+  ‖cexp (s^2/(Y:ℂ)^2)‖=Ù ((s.re^2-s.im^2)/Y^2):=by
  rw[p5]
  congr 1
  have:s^2/(Y:ℂ)^2=s^2*((1/Y^2:ℝ):ℂ):=by push_cast; ring
- rw[this,Complex.mul_re,o8,Complex.ofReal_im,mul_zero,kg]
+ rw[this,Complex.mul_re,o8,Complex.ofReal_im,ê,Ϻ]
  simp[sq]
  ring
-lemma uy {s:ℂ} (hs:0<=s.re):‖s-1‖<=‖s+1‖:=by
- have h1:‖s-1‖^2=(s.re-1)^2+s.im^2:=by
-  rw[<- jo,jl]; simp; ring
- have h2:‖s+1‖^2=(s.re+1)^2+s.im^2:=by
-  rw[<- jo,jl]; simp; ring
- have:‖s-1‖^2<=‖s+1‖^2:=by rw[h1,h2]; nlinarith
- exact (d8 (aw _) (aw _) (by norm_num)).mp this
-lemma agt {X:ℕ} {s:ℂ} (hs:0<=s.re):‖MX X s‖<=X:=by
- unfold MX
- refine (c5 _ _).trans ?_
- have:∀ d∈Icc 1 X,‖((c8 d:ℤ):ℂ)/(d:ℂ)^s‖<=1:=by
-  intro d hd
-  rw[ar] at hd
-  rw[i4,norm_natCast_cpow_of_pos (by omega),lf]
-  have h1:(1:ℝ)<=(d:ℝ)^s.re:=e5 (by exact_mod_cast hd.1) hs
-  have h2:|((c8 d:ℤ):ℝ)|<=1:=by
-   exact_mod_cast gg
-  rw[dw (by linarith)]; linarith
- refine (ao this).trans ?_
+lemma 𝖘 {s:ℂ} (j:0 ≤ s.re):‖s-1‖ ≤ ‖s+1‖:=by
+ have f:‖s-1‖^2=(s.re-1)^2+s.im^2:=by
+  rw[ ←  𝔶,Ή]; simp; ring
+ have d:‖s+1‖^2=(s.re+1)^2+s.im^2:=by
+  rw[ ←  𝔶,Ή]; simp; ring
+ have:‖s-1‖^2 ≤ ‖s+1‖^2:=by rw[f,d]; nlinarith
+ exact (ὄ (ċ _) (ċ _) (by norm_num)).mp this
+lemma 𝓚 {X:ℕ} {s:ℂ} (k:0 ≤ s.re):‖ł X s‖ ≤ X:=by
+ unfold ł
+ refine (ŀ _ _).trans ?_
+ have:∀ d∈Icc 1 X,‖((Ἤ d:ℤ):ℂ)/(d:ℂ)^s‖ ≤ 1:=by
+  intro d j
+  rw[ē] at j
+  rw[ź,ó (by omega),𝕼]
+  have z:(1:ℝ) ≤ (d:ℝ)^s.re:=Ἠ (by exact_mod_cast j.1) k
+  have q:|((Ἤ d:ℤ):ℝ)| ≤ 1:=by
+   exact_mod_cast 𝔧
+  rw[ō (by linarith)]; linarith
+ refine (đ this).trans ?_
  simp
-lemma ah1 {X:ℕ} {Y:ℝ} {s:ℂ} (h1:0<=s.re) (h2:s.re<=4)
-  (ht:1<=|s.im|):
-  ‖FF X Y s‖<=(40*X*s.im^2+1)*af ((s.re^2-s.im^2)/Y^2):=by
- have uu:s≠1:=by intro h; rw[h] at ht; simp at ht; linarith
- have tj:0<‖s+1‖:=g7.mpr (by
-  intro h; have:=dy kl h; simp at this; linarith)
- unfold FF
- rw[bo,we,i4]
+lemma ah1 {X:ℕ} {Y:ℝ} {s:ℂ} (q:0 ≤ s.re) (A:s.re ≤ 4)
+  (k:1 ≤ |s.im|):
+  ‖Ĭ X Y s‖ ≤ (40*X*s.im^2+1)*Ù ((s.re^2-s.im^2)/Y^2):=by
+ have x:s≠1:=by intro h; rw[h] at k; simp at k; linarith
+ have z:0<‖s+1‖:=Ἧ.mpr (by
+  intro h; have:=ĸ Ἲ h; simp at this; linarith)
+ unfold Ĭ
+ rw[ĉ,𝖚,ź]
  gcongr
- rw[ay tj]
- rw[bt.qf.tb uu]
- have hz:=bt.qf.wx (s:=s) (by linarith) h2 ht
- have hM:=agt (X:=X) h1
- have hr:=uy h1
- calc ‖(s-1)*riemannZeta s*MX X s-(s-1)‖
-   <= ‖s-1‖*‖riemannZeta s‖*‖MX X s‖+‖s-1‖:=by
-       refine (ej _ _).trans ?_; rw[bo,bo]
-  _<=‖s-1‖*(40*s.im^2)*X+‖s-1‖:=by gcongr
+ rw[ĕ z]
+ rw[Ê.ŕ x]
+ have ñ:=Ê.𝖙 (s:=s) (by linarith) A k
+ have C:=𝓚 (X:=X) q
+ have B:=𝖘 q
+ calc ‖(s-1)*Î s*ł X s-(s-1)‖
+    ≤  ‖s-1‖*‖Î s‖*‖ł X s‖+‖s-1‖:=by
+       refine (Ũ _ _).trans ?_; rw[ĉ,ĉ]
+  _ ≤ ‖s-1‖*(40*s.im^2)*X+‖s-1‖:=by gcongr
   _=(40*X*s.im^2+1)*‖s-1‖:=by ring
-  _<=(40*X*s.im^2+1)*‖s+1‖:=by gcongr
-theorem y2 (X:ℕ) {Y:ℝ} (hY:1<=Y):
-  ∃ K:ℝ,0<=K∧∀ s:ℂ,1/4<=s.re->s.re<=2->
-   ‖FF X Y s‖^2<=K*af (-(s.im^2/Y^2)):=by
- have xd:0<Y:=by linarith
- set Kc:Set ℂ:=(i7 (1/4:ℝ) 2) ×ℂ (i7 (-1:ℝ) 1) with hKc
- have a4r:IsCompact Kc:=isCompact_Icc.reProdIm isCompact_Icc
- have wv:ContinuousOn (FF X Y) Kc:=by
-  intro z hz
-  have:z.re∈i7 (1/4:ℝ) 2:=(r9.mp hz).1
-  exact (vl X Y (by linarith[this.1])).continuousAt.continuousWithinAt
- obtain ⟨M0,hM0⟩:=a4r.exists_bound_of_continuousOn wv
- set B:ℝ:=(40*X+1)*af (4/Y^2) with hB
- refine ⟨max (M0^2*af 1) (B^2*(2*Y^4+1)*2),le_max_of_le_left (by positivity),
-  fun s h1 h2=>?_⟩
- rcases ig (|s.im|) 1 with ht | ht
- ·have hsK:s∈Kc:=r9.mpr ⟨⟨h1,h2⟩,abs_le.mp ht⟩
-  have hb:=hM0 s hsK
-  have bea:0<=M0:=(aw _).trans hb
-  have xm:af (-1)<=af (-(s.im^2/Y^2)):=by
-   apply b4.mpr
-   have:s.im^2<=1:=by rw[<- sq_abs]; nlinarith[eg s.im]
-   have:s.im^2/Y^2<=1:=by
-    rw[dw (by positivity)]; nlinarith
+  _ ≤ (40*X*s.im^2+1)*‖s+1‖:=by gcongr
+lemma y2 (X:ℕ) {Y:ℝ} (hY:1 ≤ Y):
+  ∃ K:ℝ,0 ≤ K∧∀ s:ℂ,1/4 ≤ s.re → s.re ≤ 2 → 
+   ‖Ĭ X Y s‖^2 ≤ K*Ù (-(s.im^2/Y^2)):=by
+ have U:0<Y:=by linarith
+ set G:Set ℂ:=(ż (1/4:ℝ) 2) ×ℂ (ż (-1:ℝ) 1) with hKc
+ have a4r:IsCompact G:=isCompact_Icc.reProdIm isCompact_Icc
+ have V:è (Ĭ X Y) G:=by
+  intro z ñ
+  have:z.re∈ż (1/4:ℝ) 2:=(r9.mp ñ).1
+  exact (𝖑 X Y (by linarith[this.1])).continuousAt.continuousWithinAt
+ obtain ⟨j,Q⟩:=a4r.exists_bound_of_continuousOn V
+ set B:ℝ:=(40*X+1)*Ù (4/Y^2) with hB
+ refine ⟨max (j^2*Ù 1) (B^2*(2*Y^4+1)*2),le_max_of_le_left (by positivity),
+  λ s h1 h2 ↦ ?_⟩
+ rcases ų (|s.im|) 1 with J | J
+ ·have H:s∈G:=r9.mpr ⟨⟨h1,h2⟩,abs_le.mp J⟩
+  have k:=Q s H
+  have bea:0 ≤ j:=(ċ _).trans k
+  have xm:Ù (-1) ≤ Ù (-(s.im^2/Y^2)):=by
+   apply Ŏ.mpr
+   have:s.im^2 ≤ 1:=by rw[ ←  é]; nlinarith[Ŕ s.im]
+   have:s.im^2/Y^2 ≤ 1:=by
+    rw[ō (by positivity)]; nlinarith
    linarith
-  calc ‖FF X Y s‖^2<=M0^2:=aj (aw _) hb 2
-   _=M0^2*af 1*af (-1):=by rw[gv,<- bs]; simp
-   _<=M0^2*af 1*af (-(s.im^2/Y^2)):=by gcongr
-   _<=_:=by gcongr; exact bq _ _
- ·have hb:=ah1 (X:=X) (Y:=Y) (by linarith) (by linarith) ht.le
+  calc ‖Ĭ X Y s‖^2 ≤ j^2:=Ĉ (ċ _) k 2
+   _=j^2*Ù 1*Ù (-1):=by rw[ϋ, ←  Į]; simp
+   _ ≤ j^2*Ù 1*Ù (-(s.im^2/Y^2)):=by gcongr
+   _ ≤ _:=by gcongr; exact ğ _ _
+ ·have k:=ah1 (X:=X) (Y:=Y) (by linarith) (by linarith) J.le
   set t:=s.im
-  have ht2:1<=t^2:=by rw[<- sq_abs]; nlinarith
-  have hE:af ((s.re^2-t^2)/Y^2)<=
-    af (4/Y^2)*af (-(t^2/Y^2)):=by
-   rw[<- bs]; apply b4.mpr
-   have:s.re^2<=4:=by nlinarith
+  have Z:1 ≤ t^2:=by rw[ ←  é]; nlinarith
+  have hE:Ù ((s.re^2-t^2)/Y^2) ≤ 
+    Ù (4/Y^2)*Ù (-(t^2/Y^2)):=by
+   rw[ ←  Į]; apply Ŏ.mpr
+   have:s.re^2 ≤ 4:=by nlinarith
    rw[show 4/Y^2+-(t^2/Y^2)=(4-t^2)/Y^2 by ring]
    gcongr
-  have hX:(40*X*t^2+1)<=(40*X+1)*t^2:=by nlinarith[av (α:=ℝ) X]
-  have hF:‖FF X Y s‖<=B*(t^2*af (-(t^2/Y^2))):=by
-   calc ‖FF X Y s‖<=(40*X*t^2+1)*af ((s.re^2-t^2)/Y^2):=hb
-    _ ≤ ((40*X+1)*t^2)*(af (4/Y^2)*af (-(t^2/Y^2))):=by
+  have hX:(40*X*t^2+1) ≤ (40*X+1)*t^2:=by nlinarith[Ĝ (α:=ℝ) X]
+  have hF:‖Ĭ X Y s‖ ≤ B*(t^2*Ù (-(t^2/Y^2))):=by
+   calc ‖Ĭ X Y s‖ ≤ (40*X*t^2+1)*Ù ((s.re^2-t^2)/Y^2):=k
+    _ ≤ ((40*X+1)*t^2)*(Ù (4/Y^2)*Ù (-(t^2/Y^2))):=by
         gcongr
     _=_:=by rw[hB]; ring
-  have hq:(t^2*af (-(t^2/Y^2)))^2<=
-    (2*Y^4+1)*2*af (-(t^2/Y^2)):=by
-   set x:=t^2/Y^2 with aa5
-   have tp:0<=x:=by positivity
-   have hq1:x^2<=2*af x:=by
+  have hq:(t^2*Ù (-(t^2/Y^2)))^2 ≤ 
+    (2*Y^4+1)*2*Ù (-(t^2/Y^2)):=by
+   set x:=t^2/Y^2 with L
+   have tp:0 ≤ x:=by positivity
+   have hq1:x^2 ≤ 2*Ù x:=by
     have:=Real.quadratic_le_exp_of_nonneg tp; nlinarith
-   have hex:af (-x)*af x=1:=by rw[<- bs]; simp
-   have beb:0<af (-x):=bx _
-   have ht4:t^4=Y^4*x^2:=by rw[aa5]; field_simp
-   have h4:t^4*af (-x)<=2*Y^4:=by
-    rw[ht4]
-    have:x^2*af (-x)<=2:=by
-     calc x^2*af (-x)<=2*af x*af (-x):=by gcongr
-      _=2:=by rw[gv,gx (af x),hex,di]
-    nlinarith[k0 xd.le 4]
-   calc (t^2*af (-x))^2=(t^4*af (-x))*af (-x):=by ring
-    _<=(2*Y^4)*af (-x):=by gcongr
-    _<=_:=by nlinarith[k0 xd.le 4]
-  calc ‖FF X Y s‖^2<=(B*(t^2*af (-(t^2/Y^2))))^2:=
-        aj (aw _) hF 2
-   _=B^2*(t^2*af (-(t^2/Y^2)))^2:=by ring
-   _<=B^2*((2*Y^4+1)*2*af (-(t^2/Y^2))):=by gcongr
-   _=B^2*(2*Y^4+1)*2*af (-(t^2/Y^2)):=by ring
-   _<=_:=by gcongr; exact cd _ _
-end bt.ZD
-namespace bt.ZD
+   have D:Ù (-x)*Ù x=1:=by rw[ ←  Į]; simp
+   have beb:0<Ù (-x):=ĳ _
+   have N:t^4=Y^4*x^2:=by rw[L]; field_simp
+   have h4:t^4*Ù (-x) ≤ 2*Y^4:=by
+    rw[N]
+    have:x^2*Ù (-x) ≤ 2:=by
+     calc x^2*Ù (-x) ≤ 2*Ù x*Ù (-x):=by gcongr
+      _=2:=by rw[ϋ,Ŵ (Ù x),D,ĝ]
+    nlinarith[ἶ U.le 4]
+   calc (t^2*Ù (-x))^2=(t^4*Ù (-x))*Ù (-x):=by ring
+    _ ≤ (2*Y^4)*Ù (-x):=by gcongr
+    _ ≤ _:=by nlinarith[ἶ U.le 4]
+  calc ‖Ĭ X Y s‖^2 ≤ (B*(t^2*Ù (-(t^2/Y^2))))^2:=
+        Ĉ (ċ _) hF 2
+   _=B^2*(t^2*Ù (-(t^2/Y^2)))^2:=by ring
+   _ ≤ B^2*((2*Y^4+1)*2*Ù (-(t^2/Y^2))):=by gcongr
+   _=B^2*(2*Y^4+1)*2*Ù (-(t^2/Y^2)):=by ring
+   _ ≤ _:=by gcongr; exact ļ _ _
+end É
+namespace É
 open Complex Finset Metric MeasureTheory
 open scoped Real
-theorem ah2:∃ K:ℝ,1<=K∧∀ t:ℝ,
-  ‖riemannZeta ((1/2:ℂ)+t *I)‖<=K*(|t|+3)^((9:ℝ)/40):=by
- have wv:ContinuousOn (fun t:ℝ=>riemannZeta ((1/2:ℂ)+t *I)) (i7 (-1024) 1024):=by
+lemma ah2:∃ K:ℝ,1 ≤ K∧∀ t:ℝ,
+  ‖Î ((1/2:ℂ)+t *I)‖ ≤ K*(|t|+3)^((9:ℝ)/40):=by
+ have J:è (λ t:ℝ ↦ Î ((1/2:ℂ)+t *I)) (ż (-1024) 1024):=by
   intro t _
-  have te:(1/2:ℂ)+t *I≠1:=by
-   intro h; have:=dy kl h; simp at this
-  have hc:Continuous (fun t:ℝ=>(1/2:ℂ)+t *I):=by fun_prop
-  exact ((je te).continuousAt.comp
-   (f:=fun t:ℝ=>(1/2:ℂ)+t *I) hc.continuousAt).continuousWithinAt
- obtain ⟨K0,ya⟩:=isCompact_Icc.exists_bound_of_continuousOn wv
- have abh:∀ t:ℝ,1024<=t->‖riemannZeta ((1/2:ℂ)+t *I)‖<=
+  have E:(1/2:ℂ)+t *I≠1:=by
+   intro h; have:=ĸ Ἲ h; simp at this
+  have hc:â (λ t:ℝ ↦ (1/2:ℂ)+t *I):=by fun_prop
+  exact ((𝔩 E).continuousAt.comp
+   (f:=λ t:ℝ ↦ (1/2:ℂ)+t *I) hc.continuousAt).continuousWithinAt
+ obtain ⟨k,L⟩:=isCompact_Icc.exists_bound_of_continuousOn J
+ have z:∀ t:ℝ,1024 ≤ t → ‖Î ((1/2:ℂ)+t *I)‖ ≤ 
    8000*(|t|+3)^((9:ℝ)/40):=by
-  intro t ht
-  have t8:0<t:=by linarith
-  have h:=agn ht
-  have ur:aa t<=40*t^((1:ℝ)/40):=by
-   have:=np t8.le (show (0:ℝ)<1/40 by norm_num)
+  intro t D
+  have B:0<t:=by linarith
+  have h:=agn D
+  have N:Ñ t ≤ 40*t^((1:ℝ)/40):=by
+   have:=np B.le (show (0:ℝ)<1/40 by norm_num)
    linarith[show t^((1:ℝ)/40)/(1/40)=40*t^((1:ℝ)/40) by ring]
-  have h5:t^((5:ℕ)⁻¹:ℝ)*t^((1:ℝ)/40)=t^((9:ℝ)/40):=by
-   rw[<- c6 t8]; norm_num
-  have u6:t^((9:ℝ)/40)<=(|t|+3)^((9:ℝ)/40):=by
-   apply dh t8.le _ (by norm_num)
-   rw[a7 t8]; linarith
-  have hp:0<=t^((5:ℕ)⁻¹:ℝ):=by positivity
-  calc ‖riemannZeta ((1/2:ℂ)+t *I)‖<=200*t^((5:ℕ)⁻¹:ℝ)*aa t:=h
-   _<=200*t^((5:ℕ)⁻¹:ℝ)*(40*t^((1:ℝ)/40)):=by gcongr
-   _=8000*t^((9:ℝ)/40):=by rw[<- h5]; ring
-   _<=_:=by gcongr
- refine ⟨max 8000 (max K0 1),by simp,fun t=>?_⟩
- have h1:(1:ℝ)<=(|t|+3)^((9:ℝ)/40):=
-  e5 (by linarith[eg t]) (by norm_num)
- have hK8:(8000:ℝ)<=max 8000 (max K0 1):=bq _ _
- rcases ig t (-1024) with ht | ht
- ·have hc:(1/2:ℂ)+t *I=(starRingEnd ℂ) ((1/2:ℂ)+((-t:ℝ):ℂ)*I):=by
-   apply kn <;> simp
-  rw[hc,riemannZeta_conj,d4]
-  have:=abh (-t) (by linarith)
-  rw[j1] at this
-  calc _<=8000*(|t|+3)^((9:ℝ)/40):=this
-   _<=_:=by gcongr
- rcases ig t 1024 with ht' | ht'
- ·have hb:=ya t ⟨ht.le,ht'⟩
-  have:K0<=max 8000 (max K0 1):=le_max_of_le_right (bq _ _)
-  calc _<=K0:=hb
-   _<=max 8000 (max K0 1):=this
-   _=max 8000 (max K0 1)*1:=(di _).symm
-   _<=_:=by gcongr
- ·calc _<=8000*(|t|+3)^((9:ℝ)/40):=abh t ht'.le
-   _<=_:=by gcongr
-lemma akl {Y:ℝ} (hY:3<=Y) (t:ℝ):
-  (|t|+3)^((9:ℝ)/20)*af (-(t^2/Y^2))<=(2*Y)^((9:ℝ)/20):=by
- have xd:0<Y:=by linarith
- have anw:af (-(t^2/Y^2))<=1:=by
-  rw[jt]; have:0<=t^2/Y^2:=by positivity
+  have F:t^((5:ℕ)⁻¹:ℝ)*t^((1:ℝ)/40)=t^((9:ℝ)/40):=by
+   rw[ ←  œ B]; norm_num
+  have P:t^((9:ℝ)/40) ≤ (|t|+3)^((9:ℝ)/40):=by
+   apply ϲ B.le _ (by norm_num)
+   rw[Ċ B]; linarith
+  have M:0 ≤ t^((5:ℕ)⁻¹:ℝ):=by positivity
+  calc ‖Î ((1/2:ℂ)+t *I)‖ ≤ 200*t^((5:ℕ)⁻¹:ℝ)*Ñ t:=h
+   _ ≤ 200*t^((5:ℕ)⁻¹:ℝ)*(40*t^((1:ℝ)/40)):=by gcongr
+   _=8000*t^((9:ℝ)/40):=by rw[ ←  F]; ring
+   _ ≤ _:=by gcongr
+ refine ⟨max 8000 (max k 1),by simp,λ t ↦ ?_⟩
+ have Q:(1:ℝ) ≤ (|t|+3)^((9:ℝ)/40):=
+  Ἠ (by linarith[Ŕ t]) (by norm_num)
+ have H:(8000:ℝ) ≤ max 8000 (max k 1):=ğ _ _
+ rcases ų t (-1024) with D | D
+ ·have hc:(1/2:ℂ)+t *I=(Ø ℂ) ((1/2:ℂ)+((-t:ℝ):ℂ)*I):=by
+   apply Ὥ <;> simp
+  rw[hc,riemannZeta_conj,Ἂ]
+  have:=z (-t) (by linarith)
+  rw[ſ] at this
+  calc _ ≤ 8000*(|t|+3)^((9:ℝ)/40):=this
+   _ ≤ _:=by gcongr
+ rcases ų t 1024 with q | q
+ ·have G:=L t ⟨D.le,q⟩
+  have:k ≤ max 8000 (max k 1):=le_max_of_le_right (ğ _ _)
+  calc _ ≤ k:=G
+   _ ≤ max 8000 (max k 1):=this
+   _=max 8000 (max k 1)*1:=(ĝ _).symm
+   _ ≤ _:=by gcongr
+ ·calc _ ≤ 8000*(|t|+3)^((9:ℝ)/40):=z t q.le
+   _ ≤ _:=by gcongr
+lemma akl {Y:ℝ} (E:3 ≤ Y) (t:ℝ):
+  (|t|+3)^((9:ℝ)/20)*Ù (-(t^2/Y^2)) ≤ (2*Y)^((9:ℝ)/20):=by
+ have B:0<Y:=by linarith
+ have j:Ù (-(t^2/Y^2)) ≤ 1:=by
+  rw[ῤ]; have:0 ≤ t^2/Y^2:=by positivity
   linarith
- rcases ig (|t|) Y with ht | ht
- ·have h1:(|t|+3)^((9:ℝ)/20)<=(2*Y)^((9:ℝ)/20):=
-   dh (by positivity) (by linarith) (by norm_num)
-  calc _<=(2*Y)^((9:ℝ)/20)*1:=by
-        apply a8 h1 anw (by positivity) (by positivity)
-   _=_:=di _
- ·set x:=|t|/Y with hx
-  have x2:1<x:=by rw[hx,na xd]; linarith
-  have ht2:t^2/Y^2=x^2:=by rw[hx,l8,sq_abs]
-  have h1:|t|+3<=2*Y*x:=by
-   have e:2*Y*x=2*|t|:=by rw[hx]; field_simp
+ rcases ų (|t|) Y with D | D
+ ·have A:(|t|+3)^((9:ℝ)/20) ≤ (2*Y)^((9:ℝ)/20):=
+   ϲ (by positivity) (by linarith) (by norm_num)
+  calc _ ≤ (2*Y)^((9:ℝ)/20)*1:=by
+        apply Ď A j (by positivity) (by positivity)
+   _=_:=ĝ _
+ ·set x:=|t|/Y with q
+  have C:1<x:=by rw[q,Ά B]; linarith
+  have z:t^2/Y^2=x^2:=by rw[q,ἀ,é]
+  have A:|t|+3 ≤ 2*Y*x:=by
+   have e:2*Y*x=2*|t|:=by rw[q]; field_simp
    rw[e]; linarith
-  have h2:(|t|+3)^((9:ℝ)/20)<=(2*Y)^((9:ℝ)/20)*x:=by
-   calc (|t|+3)^((9:ℝ)/20)<=(2*Y*x)^((9:ℝ)/20):=
-         dh (by positivity) h1 (by norm_num)
+  have F:(|t|+3)^((9:ℝ)/20) ≤ (2*Y)^((9:ℝ)/20)*x:=by
+   calc (|t|+3)^((9:ℝ)/20) ≤ (2*Y*x)^((9:ℝ)/20):=
+         ϲ (by positivity) A (by norm_num)
     _ = (2*Y)^((9:ℝ)/20)*x^((9:ℝ)/20):=
-        e6 (by positivity) (by linarith)
+        Ϝ (by positivity) (by linarith)
     _ ≤ (2*Y)^((9:ℝ)/20)*x^(1:ℝ):=by
         gcongr
-        ·exact x2.le
+        ·exact C.le
         ·norm_num
-    _=_:=by rw[fi]
-  have h3:x*af (-(x^2))<=1:=by
-   rw[kv,<- jx,dw (bx _)]
-   have:=cw (x^2)
+    _=_:=by rw[Ϸ]
+  have G:x*Ù (-(x^2)) ≤ 1:=by
+   rw[ὸ, ←  ᾃ,ō (ĳ _)]
+   have:=ϓ (x^2)
    nlinarith
-  rw[ht2]
-  calc (|t|+3)^((9:ℝ)/20)*af (-(x^2))
-    <= (2*Y)^((9:ℝ)/20)*x*af (-(x^2)):=by gcongr
-   _=(2*Y)^((9:ℝ)/20)*(x*af (-(x^2))):=by ring
-   _<=(2*Y)^((9:ℝ)/20)*1:=by gcongr
-   _=_:=di _
-lemma aep (t:ℝ) (n:ℕ):ee (-psi (t/(2*π)) n)=yi t n:=by
- unfold ee psi yi
+  rw[z]
+  calc (|t|+3)^((9:ℝ)/20)*Ù (-(x^2))
+     ≤  (2*Y)^((9:ℝ)/20)*x*Ù (-(x^2)):=by gcongr
+   _=(2*Y)^((9:ℝ)/20)*(x*Ù (-(x^2))):=by ring
+   _ ≤ (2*Y)^((9:ℝ)/20)*1:=by gcongr
+   _=_:=ĝ _
+lemma aep (t:ℝ) (n:ℕ):æ (-Ý (t/(2*π)) n)=ű t n:=by
+ unfold æ Ý ű
  congr 1
  push_cast
  field_simp
-lemma amr (X:ℕ) (t:ℝ):
-  MX X ((1/2:ℂ)+t *I)=
-   ∑ n∈Icc 1 X,(((c8 n:ℤ):ℝ)*(1/ak n):ℝ)*yi t n:=by
- unfold MX
- refine ai rfl (fun n hn=>?_)
- rw[ar] at hn
- rw[jd,ad3 hn.1,aep]
+lemma 𝓬 (X:ℕ) (t:ℝ):
+  ł X ((1/2:ℂ)+t *I)=
+   ∑ n∈Icc 1 X,(((Ἤ n:ℤ):ℝ)*(1/å n):ℝ)*ű t n:=by
+ unfold ł
+ refine û rfl (λ n j ↦ ?_)
+ rw[ē] at j
+ rw[ᾮ,ῳ j.1,aep]
  push_cast; ring
-lemma z0 {Y:ℝ} (hY:0<Y) (c:ℝ) (hc:1<=c):
-  ∫ t:ℝ,af (-(c/Y^2)*t^2)<=2*Y:=by
+lemma z0 {Y:ℝ} (d:0<Y) (c:ℝ) (f:1 ≤ c):
+  ∫ t:ℝ,Ù (-(c/Y^2)*t^2) ≤ 2*Y:=by
  rw[integral_gaussian]
- have:π/(c/Y^2)<=(2*Y)^2:=by
-  rw[ml,ay (by positivity)]
-  have:=j3
-  nlinarith[c4 Y]
- calc ak (π/(c/Y^2))<=ak ((2*Y)^2):=dg this
-  _=2*Y:=fk (by linarith)
-theorem ah3:∃ K:ℝ,0<=K∧∀ (X:ℕ) (Y:ℝ),1<=X->6<=Y->
-  tq (FF X Y) (1/2)<=
-   K*((2*Y)^((9:ℝ)/20)*(3*Y*(1+aa X)+18*X)+Y):=by
- obtain ⟨Kz,bec,hKz⟩:=ah2
- refine ⟨8*ak π*Kz^2+4,by positivity,fun X Y hX hY=>?_⟩
+ have:π/(c/Y^2) ≤ (2*Y)^2:=by
+  rw[𝔱,ĕ (by positivity)]
+  have:=ᾜ
+  nlinarith[ĩ Y]
+ calc å (π/(c/Y^2)) ≤ å ((2*Y)^2):=ϝ this
+  _=2*Y:=ϰ (by linarith)
+lemma ah3:∃ K:ℝ,0 ≤ K∧∀ (X:ℕ) (Y:ℝ),1 ≤ X → 6 ≤ Y → 
+  ģ (Ĭ X Y) (1/2) ≤ 
+   K*((2*Y)^((9:ℝ)/20)*(3*Y*(1+Ñ X)+18*X)+Y):=by
+ obtain ⟨D,bec,hKz⟩:=ah2
+ refine ⟨8*å π*D^2+4,by positivity,λ X Y hX hY ↦ ?_⟩
  have xd:0<Y:=by linarith
- set w:ℝ->ℝ:=fun t=>af (-(1/Y^2)*t^2) with hw
- set Mt:ℝ->ℂ:=fun t=>∑ n∈Icc 1 X,
-  (((c8 n:ℤ):ℝ)*(1/ak n):ℝ)*yi t n with hMt
- have wu:∀ t:ℝ,‖FF X Y ((1/2:ℝ)+t *I)‖^2<=
-   2*(2*Kz^2*(2*Y)^((9:ℝ)/20)*(‖Mt t‖^2*w t))+
-    2*(2*af (-(2/Y^2)*t^2)):=by
+ set w:ℝ → ℝ:=λ t ↦ Ù (-(1/Y^2)*t^2) with hw
+ set B:ℝ → ℂ:=λ t ↦ ∑ n∈Icc 1 X,
+  (((Ἤ n:ℤ):ℝ)*(1/å n):ℝ)*ű t n with hMt
+ have wu:∀ t:ℝ,‖Ĭ X Y ((1/2:ℝ)+t *I)‖^2 ≤ 
+   2*(2*D^2*(2*Y)^((9:ℝ)/20)*(‖B t‖^2*w t))+
+    2*(2*Ù (-(2/Y^2)*t^2)):=by
   intro t
-  set s:ℂ:=((1/2:ℝ):ℂ)+t *I with hs
-  have wm:s.re=1/2:=by simp[hs]
-  have afi:s.im=t:=by simp[hs]
-  have uu:s≠1:=by intro h; have:=dy kl h; rw[wm] at this; simp at this
-  rw[aog uu,bo,bo,we,wm,afi,i4]
-  have w0:(s+1).re=3/2:=by rw[Complex.add_re,wm]; norm_num
-  have tj:0<‖s+1‖:=g7.mpr (fun h=>by rw[h] at w0; norm_num at w0)
-  have ary:‖s-1‖/‖s+1‖<=1:=by
-   rw[dw tj]
-   exact uy (by rw[wm]; norm_num)
-  have hMX:MX X s=Mt t:=by
-   rw[hs,show Mt t=MX X ((1/2:ℂ)+t *I) from (amr X t).symm]
+  set s:ℂ:=((1/2:ℝ):ℂ)+t *I with N
+  have O:s.re=1/2:=by simp[N]
+  have afi:s.im=t:=by simp[N]
+  have uu:s≠1:=by intro h; have:=ĸ Ἲ h; rw[O] at this; simp at this
+  rw[ᾉ uu,ĉ,ĉ,𝖚,O,afi,ź]
+  have w0:(s+1).re=3/2:=by rw[Complex.add_re,O]; norm_num
+  have tj:0<‖s+1‖:=Ἧ.mpr (λ h ↦ by rw[h] at w0; norm_num at w0)
+  have ary:‖s-1‖/‖s+1‖ ≤ 1:=by
+   rw[ō tj]
+   exact 𝖘 (by rw[O]; norm_num)
+  have V:ł X s=B t:=by
+   rw[N,show B t=ł X ((1/2:ℂ)+t *I) from (𝓬 X t).symm]
    congr 1; push_cast; ring
-  have zv:‖fz X s‖^2<=2*(‖riemannZeta s‖^2*‖Mt t‖^2)+2:=by
-   unfold fz
-   rw[hMX]
-   have:=ej (riemannZeta s*Mt t) 1
-   rw[bo,norm_one] at this
-   nlinarith[aw (riemannZeta s*Mt t-1),aw (riemannZeta s),
-    aw (Mt t),c4 (‖riemannZeta s‖*‖Mt t‖-1)]
-  have hz:‖riemannZeta s‖<=Kz*(|t|+3)^((9:ℝ)/40):=by
+  have zv:‖ć X s‖^2 ≤ 2*(‖Î s‖^2*‖B t‖^2)+2:=by
+   unfold ć
+   rw[V]
+   have:=Ũ (Î s*B t) 1
+   rw[ĉ,Č] at this
+   nlinarith[ċ (Î s*B t-1),ċ (Î s),
+    ċ (B t),ĩ (‖Î s‖*‖B t‖-1)]
+  have ñ:‖Î s‖ ≤ D*(|t|+3)^((9:ℝ)/40):=by
    have:=hKz t
-   rwa[show ((1/2:ℂ)+t *I)=s by rw[hs]; push_cast; ring] at this
-  have hz2:‖riemannZeta s‖^2<=Kz^2*(|t|+3)^((9:ℝ)/20):=by
-   have:=aj (aw _) hz 2
-   rw[i5,<- da ((|t|+3)^((9:ℝ)/40)),<- d7
+   rwa[show ((1/2:ℂ)+t *I)=s by rw[N]; push_cast; ring] at this
+  have hz2:‖Î s‖^2 ≤ D^2*(|t|+3)^((9:ℝ)/20):=by
+   have:=Ĉ (ċ _) ñ 2
+   rw[ŝ, ←  ϊ ((|t|+3)^((9:ℝ)/40)), ←  Ε
     (by positivity)] at this
    norm_num at this ⊢
    exact this
-  have hE:af (((1/2)^2-t^2)/Y^2)^2<=2*af (-(2/Y^2)*t^2):=by
-   rw[<- db]
+  have hE:Ù (((1/2)^2-t^2)/Y^2)^2 ≤ 2*Ù (-(2/Y^2)*t^2):=by
+   rw[ ←  Ο]
    have:((2:ℕ):ℝ)*(((1/2)^2-t^2)/Y^2)=1/(2*Y^2)+(-(2/Y^2)*t^2):=by
     push_cast; field_simp; ring
-   rw[this,bs]
+   rw[this,Į]
    gcongr
-   have hl2:=f6
-   have h72:1/(2*Y^2)<=aa 2:=by
-    have:1/(2*Y^2)<=1/72:=by
-     rw[ax (by positivity) (by norm_num)]; nlinarith
+   have hl2:=ὠ
+   have h72:1/(2*Y^2) ≤ Ñ 2:=by
+    have:1/(2*Y^2) ≤ 1/72:=by
+     rw[ħ (by positivity) (by norm_num)]; nlinarith
     linarith
-   calc af (1/(2*Y^2))<=af (aa 2):=b4.mpr h72
-    _=2:=fl (by norm_num)
-  have hW:=akl (by linarith:(3:ℝ)<=Y) t
-  have hw2:af (-(2/Y^2)*t^2)=af (-(t^2/Y^2))*w t:=by
-   rw[hw,<- bs]; congr 1; ring
-  set E2:=af (-(2/Y^2)*t^2)
-  have hE2:0<=E2:=by positivity
-  calc (‖s-1‖/‖s+1‖*‖fz X s‖*af (((1/2)^2-t^2)/Y^2))^2
-    <= (1*‖fz X s‖*af (((1/2)^2-t^2)/Y^2))^2:=by gcongr
-   _=‖fz X s‖^2*af (((1/2)^2-t^2)/Y^2)^2:=by ring
-   _ ≤ (2*(Kz^2*(|t|+3)^((9:ℝ)/20)*‖Mt t‖^2)+2)*(2*E2):=by
-       have a4s:‖fz X s‖^2<=2*(Kz^2*(|t|+3)^((9:ℝ)/20)*‖Mt t‖^2)+2:=by
-        have:=ag hz2 (c4 ‖Mt t‖)
+   calc Ù (1/(2*Y^2)) ≤ Ù (Ñ 2):=Ŏ.mpr h72
+    _=2:=ϛ (by norm_num)
+  have hW:=akl (by linarith:(3:ℝ) ≤ Y) t
+  have hw2:Ù (-(2/Y^2)*t^2)=Ù (-(t^2/Y^2))*w t:=by
+   rw[hw, ←  Į]; congr 1; ring
+  set E2:=Ù (-(2/Y^2)*t^2)
+  have hE2:0 ≤ E2:=by positivity
+  calc (‖s-1‖/‖s+1‖*‖ć X s‖*Ù (((1/2)^2-t^2)/Y^2))^2
+     ≤  (1*‖ć X s‖*Ù (((1/2)^2-t^2)/Y^2))^2:=by gcongr
+   _=‖ć X s‖^2*Ù (((1/2)^2-t^2)/Y^2)^2:=by ring
+   _ ≤ (2*(D^2*(|t|+3)^((9:ℝ)/20)*‖B t‖^2)+2)*(2*E2):=by
+       have a4s:‖ć X s‖^2 ≤ 2*(D^2*(|t|+3)^((9:ℝ)/20)*‖B t‖^2)+2:=by
+        have:=ą hz2 (ĩ ‖B t‖)
         linarith
-       exact a8 a4s hE (by positivity) (by positivity)
-   _ = 2 * (2*Kz^2*(((|t|+3)^((9:ℝ)/20)*af (-(t^2/Y^2)))*
-         (‖Mt t‖^2*w t)))+2*(2*E2):=by rw[hw2]; ring
+       exact Ď a4s hE (by positivity) (by positivity)
+   _ = 2 * (2*D^2*(((|t|+3)^((9:ℝ)/20)*Ù (-(t^2/Y^2)))*
+         (‖B t‖^2*w t)))+2*(2*E2):=by rw[hw2]; ring
    _ ≤ _:=by
-       have h:=ag hW (by positivity:(0:ℝ)<=‖Mt t‖^2*w t)
-       have h2:=ab h (by positivity:(0:ℝ)<=2*(2*Kz^2))
+       have h:=ą hW (by positivity:(0:ℝ) ≤ ‖B t‖^2*w t)
+       have h2:=î h (by positivity:(0:ℝ) ≤ 2*(2*D^2))
        linarith
- have ax0:Integrable (fun t=>‖Mt t‖^2*w t):=by
-  have hbd:∀ t,‖Mt t‖^2<=(X:ℝ)^2:=by
+ have ax0:Þ (λ t ↦ ‖B t‖^2*w t):=by
+  have Z:∀ t,‖B t‖^2 ≤ (X:ℝ)^2:=by
    intro t
-   apply aj (aw _)
-   rw[show Mt t=MX X ((1/2:ℂ)+t *I) from (amr X t).symm]
-   exact agt (by simp)
-  refine Integrable.mono' ((ib (b:=1/Y^2) (by positivity)).const_mul
-   ((X:ℝ)^2)) ?_ (bj (fun t=>?_))
+   apply Ĉ (ċ _)
+   rw[show B t=ł X ((1/2:ℂ)+t *I) from (𝓬 X t).symm]
+   exact 𝓚 (by simp)
+  refine Integrable.mono' ((Ῑ (b:=1/Y^2) (by positivity)).const_mul
+   ((X:ℝ)^2)) ?_ (Ż (λ t ↦ ?_))
   ·apply kk
-   simp only[hMt,hw,yi]
+   simp only[hMt,hw,ű]
    fun_prop
-  ·rw[au,bh (by positivity)]
+  ·rw[Ě,ġ (by positivity)]
    simp only[hw]
-   exact ag (hbd t) (by positivity)
- have a0q:Integrable (fun t:ℝ=>af (-(2/Y^2)*t^2)):=
-  ib (by positivity)
- obtain ⟨K,ya,hK⟩:=y2 X (by linarith:(1:ℝ)<=Y)
- have a0r:Integrable (fun t:ℝ=>‖FF X Y ((1/2:ℝ)+t *I)‖^2):=by
-  refine Integrable.mono' ((ib (b:=1/Y^2) (by positivity)).const_mul K)
-   ?_ (bj (fun t=>?_))
+   exact ą (Z t) (by positivity)
+ have a0q:Þ (λ t:ℝ ↦ Ù (-(2/Y^2)*t^2)):=
+  Ῑ (by positivity)
+ obtain ⟨K,ya,hK⟩:=y2 X (by linarith:(1:ℝ) ≤ Y)
+ have a0r:Þ (λ t:ℝ ↦ ‖Ĭ X Y ((1/2:ℝ)+t *I)‖^2):=by
+  refine Integrable.mono' ((Ῑ (b:=1/Y^2) (by positivity)).const_mul K)
+   ?_ (Ż (λ t ↦ ?_))
   ·apply kk
    apply Continuous.pow
    apply Continuous.norm
-   have:Continuous (fun t:ℝ=>((1/2:ℝ):ℂ)+t *I):=by fun_prop
-   exact ma.mpr (fun t=>(vl X Y (by simp; norm_num)).continuousAt.comp
+   have:â (λ t:ℝ ↦ ((1/2:ℝ):ℂ)+t *I):=by fun_prop
+   exact ma.mpr (λ t ↦ (𝖑 X Y (by simp; norm_num)).continuousAt.comp
     this.continuousAt)
-  ·rw[au,bh (by positivity)]
+  ·rw[Ě,ġ (by positivity)]
    have:=hK ((1/2:ℝ)+t *I) (by simp; norm_num) (by simp; norm_num)
-   simp only[add_im,ofReal_im,mul_im,ofReal_re,I_im,di,I_re,mul_zero,ij,
-    jy] at this
-   calc _<=K*af (-(t^2/Y^2)):=this
+   simp only[add_im,ā,mul_im,ð,I_im,ĝ,I_re,ê,ŵ,
+    ϟ] at this
+   calc _ ≤ K*Ù (-(t^2/Y^2)):=this
     _=_:=by congr 2; ring
- have hmv:=aal (Icc 1 X) (fun n hn=>(ar.mp hn).1)
-  (fun n=>((((c8 n:ℤ):ℝ)*(1/ak n):ℝ):ℂ)) hY
- have bed:∫ t,‖Mt t‖^2*w t<=ak π*(3*Y*(1+aa X)+18*X):=by
+ have hmv:=𝓨 (Icc 1 X) (λ n U ↦ (ē.mp U).1)
+  (λ n ↦ ((((Ἤ n:ℤ):ℝ)*(1/å n):ℝ):ℂ)) hY
+ have bed:∫ t,‖B t‖^2*w t ≤ å π*(3*Y*(1+Ñ X)+18*X):=by
   refine hmv.trans ?_
-  apply ab _ (df _)
-  have hb:∀ n∈Icc 1 X,‖((((c8 n:ℤ):ℝ)*(1/ak n):ℝ):ℂ)‖^2*
-    (3*Y+18*n)<=3*Y*(1/(n:ℝ))+18:=by
-   intro n hn
-   rw[ar] at hn
-   have t6:(0:ℝ)<n:=by exact_mod_cast hn.1
-   rw[ba,au,sq_abs,i5,l8,sf,
-    ly t6.le]
-   have hmu:(((c8 n:ℤ):ℝ))^2<=1:=by
-    have:=gg (n:=n)
-    have h':|((c8 n:ℤ):ℝ)|<=1:=by exact_mod_cast this
-    nlinarith[eg ((c8 n:ℤ):ℝ),sq_abs ((c8 n:ℤ):ℝ)]
-   calc _<=1*(1/(n:ℝ))*(3*Y+18*n):=by gcongr
+  apply î _ (ϒ _)
+  have hb:∀ n∈Icc 1 X,‖((((Ἤ n:ℤ):ℝ)*(1/å n):ℝ):ℂ)‖^2*
+    (3*Y+18*n) ≤ 3*Y*(1/(n:ℝ))+18:=by
+   intro n U
+   rw[ē] at U
+   have t6:(0:ℝ)<n:=by exact_mod_cast U.1
+   rw[Ĺ,Ě,é,ŝ,ἀ,ᾞ,
+    ᾲ t6.le]
+   have hmu:(((Ἤ n:ℤ):ℝ))^2 ≤ 1:=by
+    have:=𝔧 (n:=n)
+    have h':|((Ἤ n:ℤ):ℝ)| ≤ 1:=by exact_mod_cast this
+    nlinarith[Ŕ ((Ἤ n:ℤ):ℝ),é ((Ἤ n:ℤ):ℝ)]
+   calc _ ≤ 1*(1/(n:ℝ))*(3*Y+18*n):=by gcongr
     _=3*Y*(1/(n:ℝ))+18:=by field_simp
-  refine (ao hb).trans (le_of_eq_of_le (by rw[cu,
-   <- bc,a9,jv,cp]) ?_)
-  have hH:∑ n∈Icc 1 X,1/(n:ℝ)<=1+aa X:=by
+  refine (đ hb).trans (le_of_eq_of_le (by rw[ἁ,
+    ←  Ħ,ķ,Ὤ,Ł]) ?_)
+  have hH:∑ n∈Icc 1 X,1/(n:ℝ) ≤ 1+Ñ X:=by
    have h:=nb X
-   have e:((harmonic X:ℚ):ℝ)=∑ n∈Icc 1 X,1/(n:ℝ):=by
-    rw[harmonic,<- cy,dq]
+   have e:((č X:ℚ):ℝ)=∑ n∈Icc 1 X,1/(n:ℝ):=by
+    rw[č, ←  Ὡ,ᾅ]
     push_cast
-    refine ai (by simp) (fun i _=>?_)
-    push_cast; ring
-   rw[<- e]; exact_mod_cast h
+    refine û (by simp) (λ i _ ↦ ?_)
+    ring
+   rw[ ←  e]; exact_mod_cast h
   simp only[oo]
   nlinarith
- set C:=2*Kz^2*(2*Y)^((9:ℝ)/20) with hC
- have hI1:Integrable (fun t=>2*(C*(‖Mt t‖^2*w t))):=(ax0.const_mul C).const_mul 2
- have hI2:Integrable (fun t:ℝ=>2*(2*af (-(2/Y^2)*t^2))):=
+ set C:=2*D^2*(2*Y)^((9:ℝ)/20) with hC
+ have hI1:Þ (λ t ↦ 2*(C*(‖B t‖^2*w t))):=(ax0.const_mul C).const_mul 2
+ have J:Þ (λ t:ℝ ↦ 2*(2*Ù (-(2/Y^2)*t^2))):=
   (a0q.const_mul 2).const_mul 2
- have hint:∫ t:ℝ,‖FF X Y ((1/2:ℝ)+t *I)‖^2<=
-   ∫ t:ℝ,(2*(C*(‖Mt t‖^2*w t))+2*(2*af (-(2/Y^2)*t^2))):=
-  integral_mono a0r (hI1.add hI2) wu
- rw[integral_add hI1 hI2] at hint
- simp only[integral_const_mul] at hint
+ have G:∫ t:ℝ,‖Ĭ X Y ((1/2:ℝ)+t *I)‖^2 ≤ 
+   ∫ t:ℝ,(2*(C*(‖B t‖^2*w t))+2*(2*Ù (-(2/Y^2)*t^2))):=
+  integral_mono a0r (hI1.add J) wu
+ rw[integral_add hI1 J] at G
+ simp only[ù] at G
  have hg:=z0 xd 2 (by norm_num)
- have hL:tq (FF X Y) (1/2)=∫ t:ℝ,‖FF X Y ((1/2:ℝ)+t *I)‖^2:=by
-  unfold tq; push_cast; rfl
+ have hL:ģ (Ĭ X Y) (1/2)=∫ t:ℝ,‖Ĭ X Y ((1/2:ℝ)+t *I)‖^2:=by
+  unfold ģ; push_cast; rfl
  rw[hL]
- refine hint.trans ?_
- have hP:0<=(2*Y)^((9:ℝ)/20):=by positivity
- have hS:=df π
- have a0s:0<=aa X:=rh X
- calc 2*(2*Kz^2*(2*Y)^((9:ℝ)/20)*∫ t,‖Mt t‖^2*w t)+
-       2*(2*∫ t:ℝ,af (-(2/Y^2)*t^2))
-   ≤ 2 * (2*Kz^2*(2*Y)^((9:ℝ)/20)*
-       (ak π*(3*Y*(1+aa X)+18*X)))+2*(2*(2*Y)):=by
+ refine G.trans ?_
+ have hP:0 ≤ (2*Y)^((9:ℝ)/20):=by positivity
+ have hS:=ϒ π
+ have a0s:0 ≤ Ñ X:=rh X
+ calc 2*(2*D^2*(2*Y)^((9:ℝ)/20)*∫ t,‖B t‖^2*w t)+
+       2*(2*∫ t:ℝ,Ù (-(2/Y^2)*t^2))
+   ≤ 2 * (2*D^2*(2*Y)^((9:ℝ)/20)*
+       (å π*(3*Y*(1+Ñ X)+18*X)))+2*(2*(2*Y)):=by
        gcongr
-  _ = (4*ak π*Kz^2)*((2*Y)^((9:ℝ)/20)*(3*Y*(1+aa X)+18*X))
+  _ = (4*å π*D^2)*((2*Y)^((9:ℝ)/20)*(3*Y*(1+Ñ X)+18*X))
         + 8*Y:=by ring
   _ ≤ _:=by
-      have hQ:0<=(2*Y)^((9:ℝ)/20)*(3*Y*(1+aa X)+18*X):=by positivity
-      have bee:1<=ak π:=by
-       rw[show (1:ℝ)=ak 1 by simp]
-       exact dg (by linarith[jq])
-      have hk:1<=Kz^2:=by nlinarith
-      have h1:4*ak π*Kz^2<=8*ak π*Kz^2+4:=by nlinarith
-      have h2:8<=8*ak π*Kz^2+4:=by nlinarith
-      nlinarith[ag h1 hQ,ag h2 xd.le]
-end bt.ZD
-namespace bt.ZD
+      have hQ:0 ≤ (2*Y)^((9:ℝ)/20)*(3*Y*(1+Ñ X)+18*X):=by positivity
+      have bee:1 ≤ å π:=by
+       rw[show (1:ℝ)=å 1 by simp]
+       exact ϝ (by linarith[ᾝ])
+      have hk:1 ≤ D^2:=by nlinarith
+      have h1:4*å π*D^2 ≤ 8*å π*D^2+4:=by nlinarith
+      have h2:8 ≤ 8*å π*D^2+4:=by nlinarith
+      nlinarith[ą h1 hQ,ą h2 xd.le]
+end É
+namespace É
 open Complex Finset Metric MeasureTheory Filter Topology
 open scoped Real
-lemma aqh {n:ℕ} (hn:1<=n) (u t:ℝ):
-  1/(n:ℂ)^((u:ℂ)+t *I)=(((n:ℝ)^(-u):ℝ):ℂ)*yi t n:=by
- have t6:(0:ℝ)<n:=by exact_mod_cast hn
- have hnc:(n:ℂ)≠0:=by exact_mod_cast t6.ne'
- rw[js _ _ hnc]
- have h1:(n:ℂ)^(u:ℂ)=(((n:ℝ)^u:ℝ):ℂ):=by
-  rw[lq t6.le]; push_cast; rfl
- have h2:(n:ℂ)^((t:ℂ)*I)=d6 (((t *aa n:ℝ):ℂ)*I):=by
-  rw[gq hnc,show (n:ℂ)=((n:ℝ):ℂ) by push_cast; rfl,
-   <- j8 t6.le]
+lemma aqh {n:ℕ} (z:1 ≤ n) (u t:ℝ):
+  1/(n:ℂ)^((u:ℂ)+t *I)=(((n:ℝ)^(-u):ℝ):ℂ)*ű t n:=by
+ have k:(0:ℝ)<n:=by exact_mod_cast z
+ have j:(n:ℂ)≠0:=by exact_mod_cast k.ne'
+ rw[ᾯ _ _ j]
+ have B:(n:ℂ)^(u:ℂ)=(((n:ℝ)^u:ℝ):ℂ):=by
+  rw[𝕻 k.le]; push_cast; rfl
+ have A:(n:ℂ)^((t:ℂ)*I)=ϙ (((t *Ñ n:ℝ):ℂ)*I):=by
+  rw[ΐ j,show (n:ℂ)=((n:ℝ):ℂ) by push_cast; rfl,
+    ←  ῗ k.le]
   congr 1; push_cast; ring
- rw[h1,h2,iv t6.le]
- unfold yi
- have hs:((((n:ℝ)^u:ℝ)):ℂ)≠0:=by
-  exact_mod_cast (dc t6 u).ne'
+ rw[B,A,Ἶ k.le]
+ unfold ű
+ have D:((((n:ℝ)^u:ℝ)):ℂ)≠0:=by
+  exact_mod_cast (Ἆ k u).ne'
  rw[neg_mul,Complex.exp_neg]
  push_cast
  field_simp
-theorem aip {X:ℕ} (hX:1<=X) {Y:ℝ} (hY:6<=Y) {u:ℝ} (hu:1<u):
-  Integrable (fun t:ℝ=>‖fz X ((u:ℂ)+t *I)‖^2*af (-(1/Y^2)*t^2))∧
-  ∫ t:ℝ,‖fz X ((u:ℂ)+t *I)‖^2*af (-(1/Y^2)*t^2)<=
-   2*ak π*(18+3*Y/X)*(1+1/(2*u-2))^4+2:=by
+lemma 𝓞 {X:ℕ} (hX:1 ≤ X) {Y:ℝ} (hY:6 ≤ Y) {u:ℝ} (hu:1<u):
+  Þ (λ t:ℝ ↦ ‖ć X ((u:ℂ)+t *I)‖^2*Ù (-(1/Y^2)*t^2))∧
+  ∫ t:ℝ,‖ć X ((u:ℂ)+t *I)‖^2*Ù (-(1/Y^2)*t^2) ≤ 
+   2*å π*(18+3*Y/X)*(1+1/(2*u-2))^4+2:=by
  have xd:0<Y:=by linarith
  have hX0:(0:ℝ)<X:=by exact_mod_cast hX
- set w:ℝ->ℝ:=fun t=>af (-(1/Y^2)*t^2) with hw
- have aoh:Integrable w:=ib (by positivity)
- set D:ℕ->ℝ:=fun n=>(n.divisors.card:ℝ)*(n:ℝ)^(-u) with hD
- have hD0:∀ n,0<=D n:=fun n=>by simp only[hD]; positivity
- have aek:Summable D:=by
-  refine summable_of_sum_range_le hD0 (c:=(1+1/(u-1))^2) (fun Z=>?_)
+ set w:ℝ → ℝ:=λ t ↦ Ù (-(1/Y^2)*t^2) with H
+ have O:Þ w:=Ῑ (by positivity)
+ set D:ℕ → ℝ:=λ n ↦ (n.divisors.card:ℝ)*(n:ℝ)^(-u) with hD
+ have hD0:∀ n,0 ≤ D n:=λ n ↦ by simp only[hD]; positivity
+ have G:ä D:=by
+  refine summable_of_sum_range_le hD0 (c:=(1+1/(u-1))^2) (λ Z ↦ ?_)
   have h:=an9 hu Z
-  calc ∑ n∈range Z,D n<=∑ n∈Icc 1 Z,D n:=by
+  calc ∑ n∈Ó Z,D n ≤ ∑ n∈Icc 1 Z,D n:=by
         rw[sw]
         have:∑ n∈Ico 0 Z,D n=D 0+∑ n∈Ico 1 Z,D n:=by
-         rcases c7 Z with h0 | tj
-         ·subst h0; simp[hD]
-         ·rw[pd tj]
+         rcases ό Z with L | Q
+         ·subst L; simp[hD]
+         ·rw[pd Q]
         rw[this]
         have a4t:D 0=0:=by simp[hD]
-        rw[a4t,jy]
-        exact aq (fun n hn=>by
-         simp only[g4,ar] at hn ⊢; omega) (fun n _ _=>hD0 n)
+        rw[a4t,ϟ]
+        exact Ŷ (λ n E ↦ by
+         simp only[Ἳ,ē] at E ⊢; omega) (λ n _ _ ↦ hD0 n)
    _=_:=rfl
-   _<=_:=h
- set a:ℕ->ℝ->ℂ:=fun n t=>(cX X n:ℂ)/(n:ℂ)^((u:ℂ)+t *I) with ha
- have wm:∀ t:ℝ,1<((u:ℂ)+t *I).re:=fun t=>by simp; exact hu
- have zv:∀ t:ℝ,fz X ((u:ℂ)+t *I)=∑' n,a n t:=fun t=>ae4 (wm t) X
- have haD:∀ n t,‖a n t‖<=D n:=by
+   _ ≤ _:=h
+ set a:ℕ → ℝ → ℂ:=λ n t ↦ (Ź X n:ℂ)/(n:ℂ)^((u:ℂ)+t *I) with ha
+ have wm:∀ t:ℝ,1<((u:ℂ)+t *I).re:=λ t ↦ by simp; exact hu
+ have zv:∀ t:ℝ,ć X ((u:ℂ)+t *I)=∑' n,a n t:=λ t ↦ 𝓷 (wm t) X
+ have B:∀ n t,‖a n t‖ ≤ D n:=by
   intro n t
-  rcases c7 n with h0 | tj
-  ·subst h0
-   have:((u:ℂ)+t *I)≠0:=fun h=>by have:=dy kl h; simp at this; linarith
+  rcases ό n with L | Q
+  ·subst L
+   have:((u:ℂ)+t *I)≠0:=λ h ↦ by have:=ĸ Ἲ h; simp at this; linarith
    simp[ha,o7 this,hD]
   ·simp only[ha,hD]
-   rw[i4,norm_natCast_cpow_of_pos tj,ba,au]
-   have hc:=ad6 hX tj
+   rw[ź,ó Q,Ĺ,Ě]
+   have hc:=ᾓ hX Q
    have tu:((u:ℂ)+t *I).re=u:=by simp
-   rw[tu,iv (by positivity),<- jx]
+   rw[tu,Ἶ (by positivity), ←  ᾃ]
    gcongr
- have a4u:∀ t:ℝ,‖fz X ((u:ℂ)+t *I)‖<=∑' n,D n:=by
+ have a4u:∀ t:ℝ,‖ć X ((u:ℂ)+t *I)‖ ≤ ∑' n,D n:=by
   intro t
   rw[zv]
-  exact (gw (d9 (fun _=>aw _)
-   (fun n=>haD n t) aek)).trans (ks (fun n=>haD n t)
-    (d9 (fun _=>aw _) (fun n=>haD n t) aek) aek)
- have wv:Continuous (fun t:ℝ=>fz X ((u:ℂ)+t *I)):=by
+  exact (ᾡ (ὖ (λ _ ↦ ċ _)
+   (λ n ↦ B n t) G)).trans (𝕱 (λ n ↦ B n t)
+    (ὖ (λ _ ↦ ċ _) (λ n ↦ B n t) G) G)
+ have wv:â (λ t:ℝ ↦ ć X ((u:ℂ)+t *I)):=by
   apply ma.mpr
   intro t
-  have te:(u:ℂ)+t *I≠1:=fun h=>by
-   have:=dy kl h; simp at this; linarith
-  have hc:Continuous (fun t:ℝ=>(u:ℂ)+t *I):=by fun_prop
-  exact (vq X (U:=({1}ᶜ:Set ℂ)) (by simp)).continuousAt
-   (fw.mem_nhds te) |>.comp (f:=fun t:ℝ=>(u:ℂ)+t *I) hc.continuousAt
- have hint:Integrable (fun t:ℝ=>‖fz X ((u:ℂ)+t *I)‖^2*w t):=by
-  refine Integrable.mono' (aoh.const_mul ((∑' n,D n)^2)) ?_
-   (Eventually.of_forall (fun t=>?_))
-  ·exact ((wv.norm.pow 2).mul (by simp only[hw]; fun_prop)).aestronglyMeasurable
-  ·rw[au,bh (by simp only[hw]; positivity)]
-   exact ag (aj (aw _) (a4u t) 2)
-    (by simp only[hw]; positivity)
- refine ⟨hint, ?_⟩
+  have te:(u:ℂ)+t *I≠1:=λ h ↦ by
+   have:=ĸ Ἲ h; simp at this; linarith
+  have hc:â (λ t:ℝ ↦ (u:ℂ)+t *I):=by fun_prop
+  exact (𝓦 X (U:=({1}ᶜ:Set ℂ)) (by simp)).continuousAt
+   (ᾁ.mem_nhds te) |>.comp (f:=λ t:ℝ ↦ (u:ℂ)+t *I) hc.continuousAt
+ have J:Þ (λ t:ℝ ↦ ‖ć X ((u:ℂ)+t *I)‖^2*w t):=by
+  refine Integrable.mono' (O.const_mul ((∑' n,D n)^2)) ?_
+   (Û (λ t ↦ ?_))
+  ·exact ((wv.norm.pow 2).mul (by simp only[H]; fun_prop)).aestronglyMeasurable
+  ·rw[Ě,ġ (by simp only[H]; positivity)]
+   exact ą (Ĉ (ċ _) (a4u t) 2)
+    (by simp only[H]; positivity)
+ refine ⟨J, ?_⟩
  set ε:ℝ:=1/(2*Y) with hε
  have a4v:0<ε:=by positivity
- obtain ⟨Z,hZ⟩:∃ Z:ℕ,∑' k,D (k+Z)<=ε:=by
+ obtain ⟨Z,hZ⟩:∃ Z:ℕ,∑' k,D (k+Z) ≤ ε:=by
   have:=(tendsto_sum_nat_add D).eventually (Iic_mem_nhds a4v)
   obtain ⟨Z,hZ⟩:=this.exists
   exact ⟨Z,hZ⟩
- set P:ℝ->ℂ:=fun t=>∑ n∈Ico 1 Z,((cX X n*(n:ℝ)^(-u):ℝ):ℂ)*yi t n with hP
- have hPa:∀ t:ℝ,P t=∑ n∈range Z,a n t:=by
+ set P:ℝ → ℂ:=λ t ↦ ∑ n∈Ico 1 Z,((Ź X n*(n:ℝ)^(-u):ℝ):ℂ)*ű t n with hP
+ have hPa:∀ t:ℝ,P t=∑ n∈Ó Z,a n t:=by
   intro t
   rw[sw]
-  rcases c7 Z with h0 | tj
-  ·subst h0; simp[hP]
-  rw[pd tj]
-  have h0:a 0 t=0:=by
-   have:((u:ℂ)+t *I)≠0:=fun h=>by have:=dy kl h; simp at this; linarith
+  rcases ό Z with L | Q
+  ·subst L; simp[hP]
+  rw[pd Q]
+  have L:a 0 t=0:=by
+   have:((u:ℂ)+t *I)≠0:=λ h ↦ by have:=ĸ Ἲ h; simp at this; linarith
    simp[ha,o7 this]
-  rw[h0,jy]
-  refine ai rfl (fun n hn=>?_)
-  rw[g4] at hn
+  rw[L,ϟ]
+  refine û rfl (λ n E ↦ ?_)
+  rw[Ἳ] at E
   simp only[ha]
-  rw[jd,aqh hn.1]
+  rw[ᾮ,aqh E.1]
   push_cast; ring
- have yc:∀ t:ℝ,‖fz X ((u:ℂ)+t *I)-P t‖<=ε:=by
+ have yc:∀ t:ℝ,‖ć X ((u:ℂ)+t *I)-P t‖ ≤ ε:=by
   intro t
-  have hsa:Summable (fun n=>a n t):=
-   (d9 (fun _=>aw _) (fun n=>haD n t) aek).of_norm
+  have hsa:ä (λ n ↦ a n t):=
+   (ὖ (λ _ ↦ ċ _) (λ n ↦ B n t) G).of_norm
   have e:=hsa.sum_add_tsum_nat_add Z
-  rw[zv,hPa,<- e,j0]
-  have hsn:Summable (fun k=>‖a (k+Z) t‖):=
-   d9 (fun _=>aw _) (fun k=>haD (k+Z) t)
-    ((gn Z).mpr aek)
-  exact (gw hsn).trans ((hsn.tsum_le_tsum (fun k=>haD (k+Z) t)
-   ((gn Z).mpr aek)).trans hZ)
- have hmv:=aal (Ico 1 Z) (fun n hn=>(g4.mp hn).1)
-  (fun n=>((cX X n*(n:ℝ)^(-u):ℝ):ℂ)) hY
- have a0t:∑ n∈Ico 1 Z,‖((cX X n*(n:ℝ)^(-u):ℝ):ℂ)‖^2*(3*Y+18*n)<=
+  rw[zv,hPa, ←  e,𝕾]
+  have hsn:ä (λ k ↦ ‖a (k+Z) t‖):=
+   ὖ (λ _ ↦ ċ _) (λ k ↦ B (k+Z) t)
+    ((ά Z).mpr G)
+  exact (ᾡ hsn).trans ((hsn.tsum_le_tsum (λ k ↦ B (k+Z) t)
+   ((ά Z).mpr G)).trans hZ)
+ have hmv:=𝓨 (Ico 1 Z) (λ n E ↦ (Ἳ.mp E).1)
+  (λ n ↦ ((Ź X n*(n:ℝ)^(-u):ℝ):ℂ)) hY
+ have a0t:∑ n∈Ico 1 Z,‖((Ź X n*(n:ℝ)^(-u):ℝ):ℂ)‖^2*(3*Y+18*n) ≤ 
    (18+3*Y/X)*(1+1/(2*u-2))^4:=by
-  have hb:∀ n∈Ico 1 Z,‖((cX X n*(n:ℝ)^(-u):ℝ):ℂ)‖^2*(3*Y+18*n)<=
+  have hb:∀ n∈Ico 1 Z,‖((Ź X n*(n:ℝ)^(-u):ℝ):ℂ)‖^2*(3*Y+18*n) ≤ 
     (18+3*Y/X)*((n.divisors.card:ℝ)^2*(n:ℝ)^(-(2*u-1))):=by
-   intro n hn
-   rw[g4] at hn
-   have t6:(0:ℝ)<n:=by exact_mod_cast hn.1
-   rw[ba,au,sq_abs,i5]
-   by_cases hnX:n<=X
-   ·rw[acn hn.1 hnX]; simp; positivity
-   push Not at hnX
-   have hc:=ad6 hX hn.1
-   have hc2:cX X n^2<=(n.divisors.card:ℝ)^2:=by
-    rw[<- sq_abs]; exact aj (eg _) hc 2
-   have hpow:((n:ℝ)^(-u))^2=(n:ℝ)^(-(2*u-1))*(n:ℝ)⁻¹:=by
-    rw[<- da,<- d7 t6.le,<- o2,<- c6 t6]
+   intro n E
+   rw[Ἳ] at E
+   have t6:(0:ℝ)<n:=by exact_mod_cast E.1
+   rw[Ĺ,Ě,é,ŝ]
+   by_cases K:n ≤ X
+   ·rw[ᾔ E.1 K]; simp; positivity
+   push Not at K
+   have hc:=ᾓ hX E.1
+   have hc2:Ź X n^2 ≤ (n.divisors.card:ℝ)^2:=by
+    rw[ ←  é]; exact Ĉ (Ŕ _) hc 2
+   have V:((n:ℝ)^(-u))^2=(n:ℝ)^(-(2*u-1))*(n:ℝ)⁻¹:=by
+    rw[ ←  ϊ, ←  Ε t6.le, ←  o2, ←  œ t6]
     congr 1; push_cast; ring
-   have a4w:(X:ℝ)<n:=by exact_mod_cast hnX
-   have hinv:(n:ℝ)⁻¹*(3*Y+18*n)<=18+3*Y/X:=by
+   have a4w:(X:ℝ)<n:=by exact_mod_cast K
+   have hinv:(n:ℝ)⁻¹*(3*Y+18*n) ≤ 18+3*Y/X:=by
     have e:(n:ℝ)⁻¹*(3*Y+18*n)=3*Y/n+18:=by field_simp
     rw[e]
-    have:3*Y/n<=3*Y/X:=bb (by positivity) hX0 a4w.le
+    have:3*Y/n ≤ 3*Y/X:=Ş (by positivity) hX0 a4w.le
     linarith
-   have zc:0<=(n:ℝ)^(-(2*u-1)):=by positivity
-   calc cX X n^2*((n:ℝ)^(-u))^2*(3*Y+18*n)
-     = cX X n^2*(n:ℝ)^(-(2*u-1))*((n:ℝ)⁻¹*(3*Y+18*n)):=by
-         rw[hpow]; ring
+   have zc:0 ≤ (n:ℝ)^(-(2*u-1)):=by positivity
+   calc Ź X n^2*((n:ℝ)^(-u))^2*(3*Y+18*n)
+     = Ź X n^2*(n:ℝ)^(-(2*u-1))*((n:ℝ)⁻¹*(3*Y+18*n)):=by
+         rw[V]; ring
     _ ≤ (n.divisors.card:ℝ)^2*(n:ℝ)^(-(2*u-1))*(18+3*Y/X):=by
         gcongr
     _=_:=by ring
-  refine (ao hb).trans ?_
-  rw[<- bc]
+  refine (đ hb).trans ?_
+  rw[ ←  Ħ]
   gcongr
   have h:=ai1 (σ:=2*u-1) (by linarith) Z
   rw[show 2*u-1-1=2*u-2 by ring] at h
-  refine br ?_ h
-  exact aq (fun n hn=>by
-   simp only[g4,ar] at hn ⊢; omega) (fun n _ _=>by positivity)
- have a4x:∀ t:ℝ,‖P t‖<=∑ n∈Ico 1 Z,‖((cX X n*(n:ℝ)^(-u):ℝ):ℂ)‖:=by
+  refine ī ?_ h
+  exact Ŷ (λ n E ↦ by
+   simp only[Ἳ,ē] at E ⊢; omega) (λ n _ _ ↦ by positivity)
+ have a4x:∀ t:ℝ,‖P t‖ ≤ ∑ n∈Ico 1 Z,‖((Ź X n*(n:ℝ)^(-u):ℝ):ℂ)‖:=by
   intro t
-  refine (c5 _ _).trans (ao (fun n _=>?_))
-  rw[bo]
-  have:‖yi t n‖=1:=by
-   unfold yi; rw[<- ofReal_neg]; exact k9 _
-  rw[this,di]
- have ax1:Continuous P:=by simp only[hP,yi]; fun_prop
- have a0u:Integrable (fun t=>‖P t‖^2*w t):=by
-  refine Integrable.mono' (aoh.const_mul ((∑ n∈Ico 1 Z,
-   ‖((cX X n*(n:ℝ)^(-u):ℝ):ℂ)‖)^2)) ?_ (Eventually.of_forall (fun t=>?_))
-  ·exact ((ax1.norm.pow 2).mul (by simp only[hw]; fun_prop)).aestronglyMeasurable
-  ·rw[au,bh (by simp only[hw]; positivity)]
-   exact ag (aj (aw _) (a4x t) 2)
-    (by simp only[hw]; positivity)
- have wu:∀ t:ℝ,‖fz X ((u:ℂ)+t *I)‖^2*w t<=2*(‖P t‖^2*w t)+2*ε^2*w t:=by
+  refine (ŀ _ _).trans (đ (λ n _ ↦ ?_))
+  rw[ĉ]
+  have:‖ű t n‖=1:=by
+   unfold ű; rw[ ←  ofReal_neg]; exact k9 _
+  rw[this,ĝ]
+ have ax1:â P:=by simp only[hP,ű]; fun_prop
+ have a0u:Þ (λ t ↦ ‖P t‖^2*w t):=by
+  refine Integrable.mono' (O.const_mul ((∑ n∈Ico 1 Z,
+   ‖((Ź X n*(n:ℝ)^(-u):ℝ):ℂ)‖)^2)) ?_ (Û (λ t ↦ ?_))
+  ·exact ((ax1.norm.pow 2).mul (by simp only[H]; fun_prop)).aestronglyMeasurable
+  ·rw[Ě,ġ (by simp only[H]; positivity)]
+   exact ą (Ĉ (ċ _) (a4x t) 2)
+    (by simp only[H]; positivity)
+ have wu:∀ t:ℝ,‖ć X ((u:ℂ)+t *I)‖^2*w t ≤ 2*(‖P t‖^2*w t)+2*ε^2*w t:=by
   intro t
-  have h1:‖fz X ((u:ℂ)+t *I)‖<=‖P t‖+ε:=by
-   have:=norm_le_insert' (fz X ((u:ℂ)+t *I)) (P t)
+  have h1:‖ć X ((u:ℂ)+t *I)‖ ≤ ‖P t‖+ε:=by
+   have:=norm_le_insert' (ć X ((u:ℂ)+t *I)) (P t)
    linarith[yc t]
-  have hw0:0<=w t:=by simp only[hw]; positivity
-  have h2:‖fz X ((u:ℂ)+t *I)‖^2<=2*‖P t‖^2+2*ε^2:=by
-   nlinarith[aw (fz X ((u:ℂ)+t *I)),aw (P t),c4 (‖P t‖-ε)]
+  have hw0:0 ≤ w t:=by simp only[H]; positivity
+  have h2:‖ć X ((u:ℂ)+t *I)‖^2 ≤ 2*‖P t‖^2+2*ε^2:=by
+   nlinarith[ċ (ć X ((u:ℂ)+t *I)),ċ (P t),ĩ (‖P t‖-ε)]
   nlinarith
- have hI1:Integrable (fun t:ℝ=>2*(‖P t‖^2*w t)):=a0u.const_mul 2
- have hI2:Integrable (fun t:ℝ=>2*ε^2*w t):=aoh.const_mul (2*ε^2)
- have hI:∫ t:ℝ,‖fz X ((u:ℂ)+t *I)‖^2*w t<=
-   ∫ t:ℝ,(2*(‖P t‖^2*w t)+2*ε^2*w t):=integral_mono hint (hI1.add hI2) wu
- rw[integral_add hI1 hI2,integral_const_mul,integral_const_mul] at hI
- have hw2:∫ t:ℝ,w t<=2*Y:=by
-  have:=z0 xd 1 le_rfl
-  simpa [hw] using this
- have bef:2*ε^2*(2*Y)<=1:=by
+ have hI1:Þ (λ t:ℝ ↦ 2*(‖P t‖^2*w t)):=a0u.const_mul 2
+ have W:Þ (λ t:ℝ ↦ 2*ε^2*w t):=O.const_mul (2*ε^2)
+ have hI:∫ t:ℝ,‖ć X ((u:ℂ)+t *I)‖^2*w t ≤ 
+   ∫ t:ℝ,(2*(‖P t‖^2*w t)+2*ε^2*w t):=integral_mono J (hI1.add W) wu
+ rw[integral_add hI1 W,ù,ù] at hI
+ have hw2:∫ t:ℝ,w t ≤ 2*Y:=by
+  have:=z0 xd 1 ì
+  simpa [H] using this
+ have bef:2*ε^2*(2*Y) ≤ 1:=by
   rw[hε]; field_simp; nlinarith
- calc ∫ t:ℝ,‖fz X ((u:ℂ)+t *I)‖^2*w t
-       <= (2*∫ t:ℝ,‖P t‖^2*w t)+2*ε^2*(∫ t:ℝ,w t):=hI
-  _ ≤ 2*(ak π*((18+3*Y/X)*(1+1/(2*u-2))^4))+2*ε^2*(2*Y):=by
+ calc ∫ t:ℝ,‖ć X ((u:ℂ)+t *I)‖^2*w t
+        ≤  (2*∫ t:ℝ,‖P t‖^2*w t)+2*ε^2*(∫ t:ℝ,w t):=hI
+  _ ≤ 2*(å π*((18+3*Y/X)*(1+1/(2*u-2))^4))+2*ε^2*(2*Y):=by
       gcongr
-      exact hmv.trans (ab a0t (df _))
+      exact hmv.trans (î a0t (ϒ _))
   _ ≤ _:=by
-      have:0<=ak π*((18+3*Y/X)*(1+1/(2*u-2))^4):=by positivity
+      have:0 ≤ å π*((18+3*Y/X)*(1+1/(2*u-2))^4):=by positivity
       nlinarith
-end bt.ZD
-namespace bt.ZD
+end É
+namespace É
 open Complex Finset Metric MeasureTheory Filter Topology
 open scoped Real
-lemma y3 {T:ℝ} (hT:1<T):T^(1/aa T)=af 1:=by
- have ua:0<T:=by linarith
- rw[c9 ua]
+lemma y3 {T:ℝ} (j:1<T):T^(1/Ñ T)=Ù 1:=by
+ have k:0<T:=by linarith
+ rw[ἂ k]
  congr 1
- have:aa T≠0:=(eo hT).ne'
+ have:Ñ T≠0:=(ϑ j).ne'
  field_simp
-theorem ah4 {T M J1 J2 u:ℝ} (hT:af 1<=T) (hM:1<=M)
-  (hJ1:0<=J1) (hJ2:0<=J2)
-  (h1:J1<=M*T^((29:ℝ)/20)*aa T^4) (h2:J2<=M*aa T^4)
-  (x8:1/2<=u) (hu2:u<=1+1/aa T):
-  J1^((1+1/aa T-u)/(1+1/aa T-1/2))*
-   J2^((u-1/2)/(1+1/aa T-1/2))<=
-   af 3*M*aa T^4*T^((29:ℝ)/10*(1-u)):=by
- set L:=aa T with hL
- have hT1:1<T:=fj (by have:=cw 1; linarith) hT
- have ua:0<T:=by linarith
- have hL1:1<=L:=by rw[hL,<- kt 1]; exact a5 (bx 1) hT
- set b:=1+1/L with hb
- have hbh : 1 / 2 ≤ b - 1 / 2 := by rw[hb]; have:0<1/L:=by positivity
+lemma ah4 {T M k D u:ℝ} (X:Ù 1 ≤ T) (hM:1 ≤ M)
+  (N:0 ≤ k) (S:0 ≤ D)
+  (h1:k ≤ M*T^((29:ℝ)/20)*Ñ T^4) (h2:D ≤ M*Ñ T^4)
+  (x8:1/2 ≤ u) (V:u ≤ 1+1/Ñ T):
+  k^((1+1/Ñ T-u)/(1+1/Ñ T-1/2))*
+   D^((u-1/2)/(1+1/Ñ T-1/2)) ≤ 
+   Ù 3*M*Ñ T^4*T^((29:ℝ)/10*(1-u)):=by
+ set L:=Ñ T with Z
+ have E:1<T:=ἰ (by have:=ϓ 1; linarith) X
+ have U:0<T:=by linarith
+ have hL1:1 ≤ L:=by rw[Z, ←  ᾀ 1]; exact ĥ (ĳ 1) X
+ set b:=1+1/L with H
+ have hbh : 1 / 2 ≤ b - 1 / 2 := by rw[H]; have:0<1/L:=by positivity
                                     linarith
- set θ1:=(b-u)/(b-1/2) with zj
- set θ2:=(u-1/2)/(b-1/2) with a4y
- have xo:0<b-1/2:=by linarith
- have a0v:0<=θ1:=fe (by linarith) xo.le
- have a0w:0<=θ2:=fe (by linarith) xo.le
- have hsum:θ1+θ2=1:=by
-  rw[zj,a4y,<- add_div,show b-u+(u-1/2)=b-1/2 by ring,div_self xo.ne']
- have hML:0<M*L^4:=by positivity
- have hA:J1^θ1<=(M*L^4)^θ1*(T^((29:ℝ)/20))^θ1:=by
-  rw[<- e6 hML.le (by positivity)]
-  exact dh hJ1 (by linarith[show M*T^((29:ℝ)/20)*L^4=
-   M*L^4*T^((29:ℝ)/20) by ring]) a0v
- have hB:J2^θ2<=(M*L^4)^θ2:=dh hJ2 h2 a0w
- have a0x:θ1<=2*(1-u)+2/L:=by
-  rw[zj,ay xo]
-  have h0:0<=1-u+1/L:=by rw[hb] at hu2; linarith
-  have hp:0<=(1-u+1/L)*(2/L):=b7 h0 (by positivity)
+ set θ1:=(b-u)/(b-1/2) with Y
+ set θ2:=(u-1/2)/(b-1/2) with W
+ have K:0<b-1/2:=by linarith
+ have O:0 ≤ θ1:=Ū (by linarith) K.le
+ have P:0 ≤ θ2:=Ū (by linarith) K.le
+ have q:θ1+θ2=1:=by
+  rw[Y,W, ←  add_div,show b-u+(u-1/2)=b-1/2 by ring,div_self K.ne']
+ have G:0<M*L^4:=by positivity
+ have hA:k^θ1 ≤ (M*L^4)^θ1*(T^((29:ℝ)/20))^θ1:=by
+  rw[ ←  Ϝ G.le (by positivity)]
+  exact ϲ N (by linarith[show M*T^((29:ℝ)/20)*L^4=
+   M*L^4*T^((29:ℝ)/20) by ring]) O
+ have hB:D^θ2 ≤ (M*L^4)^θ2:=ϲ S h2 P
+ have Q:θ1 ≤ 2*(1-u)+2/L:=by
+  rw[Y,ĕ K]
+  have h0:0 ≤ 1-u+1/L:=by rw[H] at V; linarith
+  have hp:0 ≤ (1-u+1/L)*(2/L):=Ģ h0 (by positivity)
   have e:(2*(1-u)+2/L)*(b-1/2)=(1-u+1/L)+(1-u+1/L)*(2/L):=by
-   rw[hb]; ring
+   rw[H]; ring
   rw[e]
-  have e2:b-u=1-u+1/L:=by rw[hb]; ring
+  have e2:b-u=1-u+1/L:=by rw[H]; ring
   rw[e2]; linarith
- have as8:(T^((29:ℝ)/20))^θ1<=af 3*T^((29:ℝ)/10*(1-u)):=by
-  rw[<- d7 ua.le]
-  calc T^((29:ℝ)/20*θ1)<=T^((29:ℝ)/10*(1-u)+(29/10)*(1/L)):=by
-        apply al hT1.le
-        have:=ab a0x (by norm_num:(0:ℝ)<=29/20)
+ have as8:(T^((29:ℝ)/20))^θ1 ≤ Ù 3*T^((29:ℝ)/10*(1-u)):=by
+  rw[ ←  Ε U.le]
+  calc T^((29:ℝ)/20*θ1) ≤ T^((29:ℝ)/10*(1-u)+(29/10)*(1/L)):=by
+        apply ĺ E.le
+        have:=î Q (by norm_num:(0:ℝ) ≤ 29/20)
         have e:(29:ℝ)/20*(2*(1-u)+2/L)=29/10*(1-u)+29/10*(1/L):=by
          ring
         linarith
    _ = T^((29:ℝ)/10*(1-u))*(T^(1/L))^((29:ℝ)/10):=by
-       rw[c6 ua,<- d7 ua.le]; ring_nf
-   _ = T^((29:ℝ)/10*(1-u))*af ((29:ℝ)/10):=by
-       rw[hL,y3 hT1,<- Real.exp_mul]; ring_nf
-   _ ≤ T^((29:ℝ)/10*(1-u))*af 3:=by
+       rw[œ U, ←  Ε U.le]; ring_nf
+   _ = T^((29:ℝ)/10*(1-u))*Ù ((29:ℝ)/10):=by
+       rw[Z,y3 E, ←  Real.exp_mul]; ring_nf
+   _ ≤ T^((29:ℝ)/10*(1-u))*Ù 3:=by
        gcongr; norm_num
    _=_:=by ring
- calc J1^θ1*J2^θ2<=((M*L^4)^θ1*(T^((29:ℝ)/20))^θ1)*(M*L^4)^θ2:=
-       a8 hA hB (by positivity) (by positivity)
+ calc k^θ1*D^θ2 ≤ ((M*L^4)^θ1*(T^((29:ℝ)/20))^θ1)*(M*L^4)^θ2:=
+       Ď hA hB (by positivity) (by positivity)
   _ = (M*L^4)^(θ1+θ2)*(T^((29:ℝ)/20))^θ1:=by
-      rw[c6 hML]; ring
-  _=M*L^4*(T^((29:ℝ)/20))^θ1:=by rw[hsum,fi]
-  _<=M*L^4*(af 3*T^((29:ℝ)/10*(1-u))):=by gcongr
+      rw[œ G]; ring
+  _=M*L^4*(T^((29:ℝ)/20))^θ1:=by rw[q,Ϸ]
+  _ ≤ M*L^4*(Ù 3*T^((29:ℝ)/10*(1-u))):=by gcongr
   _=_:=by ring
-end bt.ZD
-namespace bt.ZD
+end É
+namespace É
 open Complex Finset Metric MeasureTheory Filter Topology
 open scoped Real
-lemma vr (X:ℕ) {Y:ℝ} (hY:1<=Y) {σ:ℝ} (h1:1/4<=σ) (h2:σ<=2):
-  Integrable (fun t:ℝ=>‖FF X Y ((σ:ℂ)+t *I)‖^2):=by
- obtain ⟨K,ya,hK⟩:=y2 X hY
- have xd:0<Y:=by linarith
- refine Integrable.mono' ((ib (b:=1/Y^2) (by positivity)).const_mul K)
-  ?_ (Eventually.of_forall (fun t=>?_))
+lemma 𝖗 (X:ℕ) {Y:ℝ} (q:1 ≤ Y) {σ:ℝ} (E:1/4 ≤ σ) (D:σ ≤ 2):
+  Þ (λ t:ℝ ↦ ‖Ĭ X Y ((σ:ℂ)+t *I)‖^2):=by
+ obtain ⟨K,F,z⟩:=y2 X q
+ have B:0<Y:=by linarith
+ refine Integrable.mono' ((Ῑ (b:=1/Y^2) (by positivity)).const_mul K)
+  ?_ (Û (λ t ↦ ?_))
  ·apply kk
   apply Continuous.pow
   apply Continuous.norm
-  have hc:Continuous (fun t:ℝ=>(σ:ℂ)+t *I):=by fun_prop
-  exact ma.mpr (fun t=>(vl X Y (by simp; linarith)).continuousAt.comp
-   (f:=fun t:ℝ=>(σ:ℂ)+t *I) hc.continuousAt)
- ·rw[au,bh (by positivity)]
-  have:=hK ((σ:ℂ)+t *I) (by simp; linarith) (by simp; linarith)
-  have um:((σ:ℂ)+t *I).im=t:=by simp
-  rw[um] at this
-  calc _<=K*af (-(t^2/Y^2)):=this
+  have hc:â (λ t:ℝ ↦ (σ:ℂ)+t *I):=by fun_prop
+  exact ma.mpr (λ t ↦ (𝖑 X Y (by simp; linarith)).continuousAt.comp
+   (f:=λ t:ℝ ↦ (σ:ℂ)+t *I) hc.continuousAt)
+ ·rw[Ě,ġ (by positivity)]
+  have:=z ((σ:ℂ)+t *I) (by simp; linarith) (by simp; linarith)
+  have j:((σ:ℂ)+t *I).im=t:=by simp
+  rw[j] at this
+  calc _ ≤ K*Ù (-(t^2/Y^2)):=this
    _=_:=by congr 2; ring
-lemma aoi (X:ℕ) {Y:ℝ} (hY:1<=Y):∃ M:ℝ,∀ s:ℂ,1/4<=s.re->s.re<=2->
-  ‖FF X Y s‖<=M:=by
- obtain ⟨K,ya,hK⟩:=y2 X hY
- refine ⟨ak K,fun s h1 h2=>?_⟩
- have h:=hK s h1 h2
- have hle:af (-(s.im^2/Y^2))<=1:=by
-  rw[jt]; have:0<=s.im^2/Y^2:=by positivity
+lemma aoi (X:ℕ) {Y:ℝ} (j:1 ≤ Y):∃ M:ℝ,∀ s:ℂ,1/4 ≤ s.re → s.re ≤ 2 → 
+  ‖Ĭ X Y s‖ ≤ M:=by
+ obtain ⟨K,u,g⟩:=y2 X j
+ refine ⟨å K,λ s q k ↦ ?_⟩
+ have h:=g s q k
+ have d:Ù (-(s.im^2/Y^2)) ≤ 1:=by
+  rw[ῤ]; have:0 ≤ s.im^2/Y^2:=by positivity
   linarith
- have:‖FF X Y s‖^2<=K:=h.trans (by nlinarith)
- exact ku this
-lemma alr {X:ℕ} (hX:1<=X) {Y:ℝ} (hY:6<=Y) {b:ℝ} (hb1:1<b) (hb2:b<=2):
-  tq (FF X Y) b<=2*(2*ak π*(18+3*Y/X)*(1+1/(2*b-2))^4+2):=by
- have xd:0<Y:=by linarith
- obtain ⟨hint,hbd⟩:=aip hX hY hb1
- have wu:∀ t:ℝ,‖FF X Y ((b:ℂ)+t *I)‖^2<=
-   2*(‖fz X ((b:ℂ)+t *I)‖^2*af (-(1/Y^2)*t^2)):=by
+ have:‖Ĭ X Y s‖^2 ≤ K:=h.trans (by nlinarith)
+ exact 𝕵 this
+lemma alr {X:ℕ} (C:1 ≤ X) {Y:ℝ} (L:6 ≤ Y) {b:ℝ} (q:1<b) (B:b ≤ 2):
+  ģ (Ĭ X Y) b ≤ 2*(2*å π*(18+3*Y/X)*(1+1/(2*b-2))^4+2):=by
+ have M:0<Y:=by linarith
+ obtain ⟨j,F⟩:=𝓞 C L q
+ have D:∀ t:ℝ,‖Ĭ X Y ((b:ℂ)+t *I)‖^2 ≤ 
+   2*(‖ć X ((b:ℂ)+t *I)‖^2*Ù (-(1/Y^2)*t^2)):=by
   intro t
-  set s:ℂ:=(b:ℂ)+t *I with hs
-  have wm:s.re=b:=by simp[hs]
-  have afi:s.im=t:=by simp[hs]
-  have uu:s≠1:=by intro h; have:=dy kl h; rw[wm] at this; simp at this; linarith
-  rw[aog uu,bo,bo,we,wm,afi,i4]
-  have w0:0<‖s+1‖:=g7.mpr (fun h=>by
-   have:=dy kl h; simp[hs] at this; linarith)
-  have ary:‖s-1‖/‖s+1‖<=1:=by
-   rw[dw w0]; exact uy (by rw[wm]; linarith)
-  have hE:af ((b^2-t^2)/Y^2)^2<=2*af (-(1/Y^2)*t^2):=by
-   rw[<- db]
+  set s:ℂ:=(b:ℂ)+t *I with k
+  have A:s.re=b:=by simp[k]
+  have z:s.im=t:=by simp[k]
+  have J:s≠1:=by intro h; have:=ĸ Ἲ h; rw[A] at this; simp at this; linarith
+  rw[ᾉ J,ĉ,ĉ,𝖚,A,z,ź]
+  have G:0<‖s+1‖:=Ἧ.mpr (λ h ↦ by
+   have:=ĸ Ἲ h; simp[k] at this; linarith)
+  have H:‖s-1‖/‖s+1‖ ≤ 1:=by
+   rw[ō G]; exact 𝖘 (by rw[A]; linarith)
+  have N:Ù ((b^2-t^2)/Y^2)^2 ≤ 2*Ù (-(1/Y^2)*t^2):=by
+   rw[ ←  Ο]
    have e:((2:ℕ):ℝ)*((b^2-t^2)/Y^2)=
      2*b^2/Y^2+(-(1/Y^2)*t^2+-(t^2/Y^2)):=by
     push_cast; field_simp; ring
-   rw[e,bs,bs]
-   have h1:af (2*b^2/Y^2)<=2:=by
-    have hl2:=f6
-    have:2*b^2/Y^2<=aa 2:=by
-     have:2*b^2/Y^2<=8/36:=by
-      rw[ax (by positivity) (by norm_num)]; nlinarith
+   rw[e,Į,Į]
+   have O:Ù (2*b^2/Y^2) ≤ 2:=by
+    have K:=ὠ
+    have:2*b^2/Y^2 ≤ Ñ 2:=by
+     have:2*b^2/Y^2 ≤ 8/36:=by
+      rw[ħ (by positivity) (by norm_num)]; nlinarith
      linarith
-    calc _<=af (aa 2):=b4.mpr this
-     _=2:=fl (by norm_num)
-   have h2:af (-(t^2/Y^2))<=1:=by
-    rw[jt]; have:0<=t^2/Y^2:=by positivity
+    calc _ ≤ Ù (Ñ 2):=Ŏ.mpr this
+     _=2:=ϛ (by norm_num)
+   have Q:Ù (-(t^2/Y^2)) ≤ 1:=by
+    rw[ῤ]; have:0 ≤ t^2/Y^2:=by positivity
     linarith
-   have h3:=bx (-(1/Y^2)*t^2)
-   calc af (2*b^2/Y^2)*(af (-(1/Y^2)*t^2)*af (-(t^2/Y^2)))
-     <= 2*(af (-(1/Y^2)*t^2)*1):=by gcongr
+   have P:=ĳ (-(1/Y^2)*t^2)
+   calc Ù (2*b^2/Y^2)*(Ù (-(1/Y^2)*t^2)*Ù (-(t^2/Y^2)))
+      ≤  2*(Ù (-(1/Y^2)*t^2)*1):=by gcongr
     _=_:=by ring
-  calc (‖s-1‖/‖s+1‖*‖fz X s‖*af ((b^2-t^2)/Y^2))^2
-    <= (1*‖fz X s‖*af ((b^2-t^2)/Y^2))^2:=by gcongr
-   _=‖fz X s‖^2*af ((b^2-t^2)/Y^2)^2:=by ring
-   _<=‖fz X s‖^2*(2*af (-(1/Y^2)*t^2)):=by gcongr
+  calc (‖s-1‖/‖s+1‖*‖ć X s‖*Ù ((b^2-t^2)/Y^2))^2
+     ≤  (1*‖ć X s‖*Ù ((b^2-t^2)/Y^2))^2:=by gcongr
+   _=‖ć X s‖^2*Ù ((b^2-t^2)/Y^2)^2:=by ring
+   _ ≤ ‖ć X s‖^2*(2*Ù (-(1/Y^2)*t^2)):=by gcongr
    _=_:=by ring
- unfold tq
- calc ∫ t:ℝ,‖FF X Y ((b:ℂ)+t *I)‖^2
-   <= ∫ t:ℝ,2*(‖fz X ((b:ℂ)+t *I)‖^2*af (-(1/Y^2)*t^2)):=
-       integral_mono (vr X (by linarith) (by linarith) hb2) (hint.const_mul 2) wu
-  _ = 2*∫ t:ℝ,‖fz X ((b:ℂ)+t *I)‖^2*af (-(1/Y^2)*t^2):=
-      integral_const_mul _ _
-  _<=_:=by gcongr
-lemma arz {X:ℕ} {Y:ℝ} (hY:0<Y) {s:ℂ} (h0:0<=s.re) (h6:s.re<=6)
-  (ht1:6<=|s.im|) (ht2:|s.im|<=Y):‖fz X s‖^2<=15*‖FF X Y s‖^2:=by
- have uu:s≠1:=by intro h; rw[h] at ht1; simp at ht1; linarith
- rw[aog uu,bo,bo,we,i4]
- have um:6<=‖s-1‖:=by
-  have:=a6 (s-1); simp at this; linarith
- have hp1:0<‖s+1‖:=fj (by linarith) ((uy h0).trans' um)
- have ary:3/4<=‖s-1‖/‖s+1‖:=by
-  rw[bl hp1]
-  have:‖s+1‖<=‖s-1‖+2:=by
+ unfold ģ
+ calc ∫ t:ℝ,‖Ĭ X Y ((b:ℂ)+t *I)‖^2
+    ≤  ∫ t:ℝ,2*(‖ć X ((b:ℂ)+t *I)‖^2*Ù (-(1/Y^2)*t^2)):=
+       integral_mono (𝖗 X (by linarith) (by linarith) B) (j.const_mul 2) D
+  _ = 2*∫ t:ℝ,‖ć X ((b:ℂ)+t *I)‖^2*Ù (-(1/Y^2)*t^2):=
+      ù _ _
+  _ ≤ _:=by gcongr
+lemma arz {X:ℕ} {Y:ℝ} (Q:0<Y) {s:ℂ} (N:0 ≤ s.re) (_:s.re ≤ 6)
+  (k:6 ≤ |s.im|) (D:|s.im| ≤ Y):‖ć X s‖^2 ≤ 15*‖Ĭ X Y s‖^2:=by
+ have L:s≠1:=by intro h; rw[h] at k; simp at k; linarith
+ rw[ᾉ L,ĉ,ĉ,𝖚,ź]
+ have J:6 ≤ ‖s-1‖:=by
+  have:=ň (s-1); simp at this; linarith
+ have A:0<‖s+1‖:=ἰ (by linarith) ((𝖘 N).trans' J)
+ have B:3/4 ≤ ‖s-1‖/‖s+1‖:=by
+  rw[Ĥ A]
+  have:‖s+1‖ ≤ ‖s-1‖+2:=by
    calc ‖s+1‖=‖(s-1)+2‖:=by ring_nf
-    _<=‖s-1‖+‖(2:ℂ)‖:=ds _ _
+    _ ≤ ‖s-1‖+‖(2:ℂ)‖:=Ś _ _
     _=‖s-1‖+2:=by norm_num
   linarith
- have hE:af (-1)<=af ((s.re^2-s.im^2)/Y^2):=by
-  apply b4.mpr
-  have:s.im^2<=Y^2:=by rw[<- sq_abs]; exact aj (eg _) ht2 2
-  rw[bl (by positivity)]; nlinarith[c4 s.re]
- have he:af (-1)*af 1=1:=by rw[<- bs]; simp
- have he1:af 1<2.7182818286:=f7
- have tj:0<af (-1):=bx _
- set q:=‖s-1‖/‖s+1‖*af ((s.re^2-s.im^2)/Y^2)
- have hq:3/4*af (-1)<=q:=a8 ary hE tj.le (by positivity)
- have hq2:1<=15*q^2:=by
-  have h1:(3/4*af (-1))^2<=q^2:=aj (by positivity) hq 2
-  have h2:1<=15*(3/4*af (-1))^2:=by
-   have:af (-1)=1/af 1:=by rw[kv,jz]
+ have H:Ù (-1) ≤ Ù ((s.re^2-s.im^2)/Y^2):=by
+  apply Ŏ.mpr
+  have:s.im^2 ≤ Y^2:=by rw[ ←  é]; exact Ĉ (Ŕ _) D 2
+  rw[Ĥ (by positivity)]; nlinarith[ĩ s.re]
+ have V:Ù (-1)*Ù 1=1:=by rw[ ←  Į]; simp
+ have G:Ù 1<2.7182818286:=ὣ
+ have O:0<Ù (-1):=ĳ _
+ set q:=‖s-1‖/‖s+1‖*Ù ((s.re^2-s.im^2)/Y^2)
+ have P:3/4*Ù (-1) ≤ q:=Ď B H O.le (by positivity)
+ have K:1 ≤ 15*q^2:=by
+  have U:(3/4*Ù (-1))^2 ≤ q^2:=Ĉ (by positivity) P 2
+  have S:1 ≤ 15*(3/4*Ù (-1))^2:=by
+   have:Ù (-1)=1/Ù 1:=by rw[ὸ,ώ]
    rw[this]
-   rw[show 15*(3/4*(1/af 1))^2=135/16/af 1^2 by field_simp; ring]
-   rw[bl (by positivity)]
-   nlinarith[bx 1]
+   rw[show 15*(3/4*(1/Ù 1))^2=135/16/Ù 1^2 by field_simp; ring]
+   rw[Ĥ (by positivity)]
+   nlinarith[ĳ 1]
   linarith
- calc ‖fz X s‖^2<=15*q^2*‖fz X s‖^2:=by nlinarith[c4 ‖fz X s‖]
+ calc ‖ć X s‖^2 ≤ 15*q^2*‖ć X s‖^2:=by nlinarith[ĩ ‖ć X s‖]
   _=_:=by ring
-end bt.ZD
-namespace bt.ZD
+end É
+namespace É
 open Complex Finset Metric MeasureTheory Filter Topology
 open scoped Real
-lemma vs {T:ℝ} (hT:af 8<=T):2980<=T∧8<=aa T:=by
- have h8:(2980:ℝ)<=af 8:=by
-  have:=cw 1
-  have e:af 8=af 1^8:=by rw[<- db]; norm_num
-  have h1:(2.7182818283:ℝ)<af 1:=i9
+lemma Ὧ {T:ℝ} (d:Ù 8 ≤ T):2980 ≤ T∧8 ≤ Ñ T:=by
+ have j:(2980:ℝ) ≤ Ù 8:=by
+  have:=ϓ 1
+  have e:Ù 8=Ù 1^8:=by rw[ ←  Ο]; norm_num
+  have k:(2.7182818283:ℝ)<Ù 1:=ᾢ
   rw[e]
-  calc (2980:ℝ)<=2.7182818283^8:=by norm_num
-   _<=af 1^8:=by gcongr
- refine ⟨h8.trans hT, ?_⟩
- rw[<- kt 8]
- exact a5 (bx 8) hT
-lemma aoj {T:ℝ} (hT:af 8<=T):
-  (2*(T+10))^((9:ℝ)/20)*(3*(T+10)*(1+aa (⌈T⌉₊:ℕ))+18*(⌈T⌉₊:ℕ))
-   + (T+10)<=110*T^((29:ℝ)/20)*aa T^4:=by
- obtain ⟨hT1,hL8⟩:=vs hT
- set L:=aa T
- have ua:0<T:=by linarith
- have hX1:(T:ℝ)<=(⌈T⌉₊:ℕ):=f9 T
- have hX2:((⌈T⌉₊:ℕ):ℝ)<T+1:=ef ua.le
- have anc:(0:ℝ)<(⌈T⌉₊:ℕ):=by linarith
- have a0s:aa (⌈T⌉₊:ℕ)<=2*L:=by
-  have h1:aa (⌈T⌉₊:ℕ)<=aa (T^2):=a5 anc (by nlinarith)
-  rw[cq] at h1; push_cast at h1; linarith
- have hY:2*(T+10)<=4*T:=by linarith
- have hP:(2*(T+10))^((9:ℝ)/20)<=2*T^((9:ℝ)/20):=by
-  calc (2*(T+10))^((9:ℝ)/20)<=(4*T)^((9:ℝ)/20):=
-        dh (by positivity) hY (by norm_num)
-   _=(4:ℝ)^((9:ℝ)/20)*T^((9:ℝ)/20):=e6 (by norm_num) ua.le
+  calc (2980:ℝ) ≤ 2.7182818283^8:=by norm_num
+   _ ≤ Ù 1^8:=by gcongr
+ refine ⟨j.trans d, ?_⟩
+ rw[ ←  ᾀ 8]
+ exact ĥ (ĳ 8) d
+lemma aoj {T:ℝ} (E:Ù 8 ≤ T):
+  (2*(T+10))^((9:ℝ)/20)*(3*(T+10)*(1+Ñ (⌈T⌉₊:ℕ))+18*(⌈T⌉₊:ℕ))
+   + (T+10) ≤ 110*T^((29:ℝ)/20)*Ñ T^4:=by
+ obtain ⟨B,F⟩:=Ὧ E
+ set L:=Ñ T
+ have x:0<T:=by linarith
+ have M:(T:ℝ) ≤ (⌈T⌉₊:ℕ):=Ϡ T
+ have C:((⌈T⌉₊:ℕ):ℝ)<T+1:=ἳ x.le
+ have k:(0:ℝ)<(⌈T⌉₊:ℕ):=by linarith
+ have G:Ñ (⌈T⌉₊:ℕ) ≤ 2*L:=by
+  have A:Ñ (⌈T⌉₊:ℕ) ≤ Ñ (T^2):=ĥ k (by nlinarith)
+  rw[ń] at A; push_cast at A; linarith
+ have H:2*(T+10) ≤ 4*T:=by linarith
+ have D:(2*(T+10))^((9:ℝ)/20) ≤ 2*T^((9:ℝ)/20):=by
+  calc (2*(T+10))^((9:ℝ)/20) ≤ (4*T)^((9:ℝ)/20):=
+        ϲ (by positivity) H (by norm_num)
+   _=(4:ℝ)^((9:ℝ)/20)*T^((9:ℝ)/20):=Ϝ (by norm_num) x.le
    _ ≤ 2*T^((9:ℝ)/20):=by
        gcongr
-       calc (4:ℝ)^((9:ℝ)/20)<=(4:ℝ)^((1:ℝ)/2):=
-             al (by norm_num) (by norm_num)
+       calc (4:ℝ)^((9:ℝ)/20) ≤ (4:ℝ)^((1:ℝ)/2):=
+             ĺ (by norm_num) (by norm_num)
         _ = 2:=by
-            rw[show (4:ℝ)=2^(2:ℝ) by norm_num,<- d7 (by norm_num)]; norm_num
- have hS:3*(T+10)*(1+aa (⌈T⌉₊:ℕ))+18*(⌈T⌉₊:ℕ)<=54*T*L:=by
-  have h0:0<=aa (⌈T⌉₊:ℕ):=rh _
+            rw[show (4:ℝ)=2^(2:ℝ) by norm_num, ←  Ε (by norm_num)]; norm_num
+ have J:3*(T+10)*(1+Ñ (⌈T⌉₊:ℕ))+18*(⌈T⌉₊:ℕ) ≤ 54*T*L:=by
+  have N:0 ≤ Ñ (⌈T⌉₊:ℕ):=rh _
   nlinarith
- have hTT:T^((9:ℝ)/20)*T=T^((29:ℝ)/20):=by
-  rw[<- Real.rpow_add_one ua.ne']; norm_num
- have a4z:T<=T^((29:ℝ)/20):=by
-  calc T=T^(1:ℝ):=(fi T).symm
-   _<=_:=al (by linarith) (by norm_num)
- have hL4:L<=L^4:=by
-  have h3:1<=L^3:=dx (by linarith)
+ have q:T^((9:ℝ)/20)*T=T^((29:ℝ)/20):=by
+  rw[ ←  Real.rpow_add_one x.ne']; norm_num
+ have f:T ≤ T^((29:ℝ)/20):=by
+  calc T=T^(1:ℝ):=(Ϸ T).symm
+   _ ≤ _:=ĺ (by linarith) (by norm_num)
+ have K:L ≤ L^4:=by
+  have Q:1 ≤ L^3:=Β (by linarith)
   nlinarith
- have tj:0<=T^((9:ℝ)/20):=by positivity
- calc _<=2*T^((9:ℝ)/20)*(54*T*L)+2*T:=
-       e8 (a8 hP hS (by positivity) (by positivity)) (by linarith)
+ have O:0 ≤ T^((9:ℝ)/20):=by positivity
+ calc _ ≤ 2*T^((9:ℝ)/20)*(54*T*L)+2*T:=
+       Ŝ (Ď D J (by positivity) (by positivity)) (by linarith)
   _=108*(T^((9:ℝ)/20)*T)*L+2*T:=by ring
   _ ≤ 108*T^((29:ℝ)/20)*L+2*T^((29:ℝ)/20)*L:=by
-      rw[hTT]; nlinarith[a4z,show (1:ℝ)<=L by linarith]
+      rw[q]; nlinarith[f,show (1:ℝ) ≤ L by linarith]
   _=110*T^((29:ℝ)/20)*L:=by ring
-  _<=_:=by gcongr
-lemma aok {L Y X:ℝ} (hL:8<=L) (hX:0<X) (hYX:3*Y/X<=6) (hY:0<=Y):
-  2*(2*ak π*(18+3*Y/X)*(1+L/2)^4+2)<=197*L^4:=by
- have hq4:(1+L/2)^4<=L^4:=aj (by positivity) (by linarith) 4
- have hpi:ak π<=2:=by
-  rw[show (2:ℝ)=ak 4 by rw[show (4:ℝ)=2^2 by norm_num,fk (by norm_num)]]
-  exact dg (by linarith[j3])
- have h1L:1<=L^4:=dx (by linarith)
- have h0:0<=3*Y/X:=by positivity
- have hA:2*ak π*(18+3*Y/X)<=2*2*24:=
-  a8 (by linarith) (by linarith) (by positivity) (by norm_num)
- have hAQ:2*ak π*(18+3*Y/X)*(1+L/2)^4<=(2*2*24)*L^4:=
-  a8 hA hq4 (by positivity) (by norm_num)
+  _ ≤ _:=by gcongr
+lemma aok {L Y X:ℝ} (F:8 ≤ L) (C:0<X) (f:3*Y/X ≤ 6) (E:0 ≤ Y):
+  2*(2*å π*(18+3*Y/X)*(1+L/2)^4+2) ≤ 197*L^4:=by
+ have d:(1+L/2)^4 ≤ L^4:=Ĉ (by positivity) (by linarith) 4
+ have j:å π ≤ 2:=by
+  rw[show (2:ℝ)=å 4 by rw[show (4:ℝ)=2^2 by norm_num,ϰ (by norm_num)]]
+  exact ϝ (by linarith[ᾜ])
+ have z:1 ≤ L^4:=Β (by linarith)
+ have D:0 ≤ 3*Y/X:=by positivity
+ have B:2*å π*(18+3*Y/X) ≤ 2*2*24:=
+  Ď (by linarith) (by linarith) (by positivity) (by norm_num)
+ have g:2*å π*(18+3*Y/X)*(1+L/2)^4 ≤ (2*2*24)*L^4:=
+  Ď B d (by positivity) (by norm_num)
  linarith
 set_option maxHeartbeats 2000000 in
-theorem akp:∃ C0:ℝ,0<C0∧∀ T:ℝ,af 8<=T->∀ u t1 t2:ℝ,
-  1/2<=u->u<=6->t1<=t2->(6<=t1∨t2<=-6)->-(T+4)<=t1->t2<=T+4->
-  ∫ t in t1..t2,‖fz ⌈T⌉₊ ((u:ℂ)+t *I)‖^2<=
-   C0*aa T^4*max 1 (T^((29:ℝ)/10*(1-u))):=by
+lemma akp:∃ C0:ℝ,0<C0∧∀ T:ℝ,Ù 8 ≤ T → ∀ u B P:ℝ,
+  1/2 ≤ u → u ≤ 6 → B ≤ P → (6 ≤ B∨P ≤ -6) → -(T+4) ≤ B → P ≤ T+4 → 
+  ∫ t in B..P,‖ć ⌈T⌉₊ ((u:ℂ)+t *I)‖^2 ≤ 
+   C0*Ñ T^4*max 1 (T^((29:ℝ)/10*(1-u))):=by
  obtain ⟨K1,a40,hK1⟩:=ah3
  set M:ℝ:=110*K1+197 with hM
- have w6:1<=M:=by rw[hM]; linarith
- have a0y:197<=M:=by rw[hM]; linarith
- refine ⟨15*af 3*M+300,by positivity, ?_⟩
- intro T hT u t1 t2 x8 hu2 afm y8 ht1 ht2
- obtain ⟨hT1,hL8⟩:=vs hT
- set L:=aa T with hL
+ have w6:1 ≤ M:=by rw[hM]; linarith
+ have a0y:197 ≤ M:=by rw[hM]; linarith
+ refine ⟨15*Ù 3*M+300,by positivity, ?_⟩
+ intro T hT u B P x8 hu2 G y8 ht1 ht2
+ obtain ⟨hT1,hL8⟩:=Ὧ hT
+ set L:=Ñ T with hL
  set X:ℕ:=⌈T⌉₊ with atu
- set Y:ℝ:=T+10 with agv
+ set Y:ℝ:=T+10 with N
  have ua:0<T:=by linarith
- have hX1:(T:ℝ)<=X:=f9 T
- have hX:1<=X:=by
-  have:(1:ℝ)<=X:=by linarith
+ have hX1:(T:ℝ) ≤ X:=Ϡ T
+ have hX:1 ≤ X:=by
+  have:(1:ℝ) ≤ X:=by linarith
   exact_mod_cast this
- have hY6:6<=Y:=by rw[agv]; linarith
+ have hY6:6 ≤ Y:=by rw[N]; linarith
  have xd:0<Y:=by linarith
  have ug:0<L:=by linarith
- have a0z:1<=max 1 (T^((29:ℝ)/10*(1-u))):=bq _ _
- have hL4:0<=L^4:=by positivity
- have akq:∀ t∈ko t1 t2,6<=|t|∧|t|<=T+4:=by
-  intro t ht
-  rw[gj afm] at ht
+ have a0z:1 ≤ max 1 (T^((29:ℝ)/10*(1-u))):=ğ _ _
+ have hL4:0 ≤ L^4:=by positivity
+ have V:∀ t∈ἇ B P,6 ≤ |t|∧|t| ≤ T+4:=by
+  intro t D
+  rw[Ἷ G] at D
   rcases y8 with h | h
-  ·rw[a7 (by linarith[ht.1])]; constructor <;> linarith[ht.1,ht.2]
-  ·rw[g5 (by linarith[ht.2])]; constructor <;> linarith[ht.1,ht.2]
- have wv:ContinuousOn (fun t:ℝ=>‖fz X ((u:ℂ)+t *I)‖^2) (ko t1 t2):=by
-  have hc:Continuous (fun t:ℝ=>(u:ℂ)+t *I):=by fun_prop
-  have wd:q1 (fun t:ℝ=>(u:ℂ)+t *I) (ko t1 t2) ({1}ᶜ:Set ℂ):=by
-   intro t ht h
-   simp only[Set.mem_compl_iff,rq] at h
-   have:=dy Complex.im h; simp at this
-   have:=(akq t ht).1; rw[‹t=0›] at this; simp at this; linarith
-  exact (((vq X (U:=({1}ᶜ:Set ℂ)) (by simp)).comp hc.continuousOn wd).norm).pow 2
- have atv:IntervalIntegrable (fun t:ℝ=>‖fz X ((u:ℂ)+t *I)‖^2) volume t1 t2:=
+  ·rw[Ċ (by linarith[D.1])]; constructor <;> linarith[D.1,D.2]
+  ·rw[Ϟ (by linarith[D.2])]; constructor <;> linarith[D.1,D.2]
+ have wv:è (λ t:ℝ ↦ ‖ć X ((u:ℂ)+t *I)‖^2) (ἇ B P):=by
+  have hc:â (λ t:ℝ ↦ (u:ℂ)+t *I):=by fun_prop
+  have wd:𝔦 (λ t:ℝ ↦ (u:ℂ)+t *I) (ἇ B P) ({1}ᶜ:Set ℂ):=by
+   intro t D h
+   simp only[rq] at h
+   have:=ĸ Complex.im h; simp at this
+   have:=(V t D).1; rw[‹t=0›] at this; simp at this; linarith
+  exact (((𝓦 X (U:=({1}ᶜ:Set ℂ)) (by simp)).comp hc.continuousOn wd).norm).pow 2
+ have atv:ø (λ t:ℝ ↦ ‖ć X ((u:ℂ)+t *I)‖^2) Ė B P:=
   wv.intervalIntegrable
- rcases ig (1+1/L) u with hub | hub
+ rcases ų (1+1/L) u with Z | Z
  ·
-  obtain ⟨hint,hbd⟩:=aip hX hY6 (show 1<u by
+  obtain ⟨Q,hbd⟩:=𝓞 hX hY6 (show 1<u by
    have:0<1/L:=by positivity
    linarith)
-  have wu:∀ t∈ko t1 t2,‖fz X ((u:ℂ)+t *I)‖^2<=
-    3*(‖fz X ((u:ℂ)+t *I)‖^2*af (-(1/Y^2)*t^2)):=by
-   intro t ht
-   have h:=akq t ht
-   have hw:af (-1)<=af (-(1/Y^2)*t^2):=by
-    apply b4.mpr
-    have:t^2<=Y^2:=by
-     rw[<- sq_abs]; exact aj (eg _) (by rw[agv]; linarith[h.2]) 2
-    have:1/Y^2*t^2<=1:=by
-     rw[ki,iq,dw (by positivity)]; exact this
+  have wu:∀ t∈ἇ B P,‖ć X ((u:ℂ)+t *I)‖^2 ≤ 
+    3*(‖ć X ((u:ℂ)+t *I)‖^2*Ù (-(1/Y^2)*t^2)):=by
+   intro t D
+   have h:=V t D
+   have hw:Ù (-1) ≤ Ù (-(1/Y^2)*t^2):=by
+    apply Ŏ.mpr
+    have:t^2 ≤ Y^2:=by
+     rw[ ←  é]; exact Ĉ (Ŕ _) (by rw[N]; linarith[h.2]) 2
+    have:1/Y^2*t^2 ≤ 1:=by
+     rw[ῇ,Œ,ō (by positivity)]; exact this
     linarith
-   have he:1<=3*af (-1):=by
-    rw[kv]
-    have:=f7
-    rw[<- jx,bl (bx 1)]; linarith
-   nlinarith[c4 ‖fz X ((u:ℂ)+t *I)‖]
-  have h1:∫ t in t1..t2,‖fz X ((u:ℂ)+t *I)‖^2<=
-    ∫ t in t1..t2,3*(‖fz X ((u:ℂ)+t *I)‖^2*af (-(1/Y^2)*t^2)):=
-   ff afm atv ((hint.const_mul 3).intervalIntegrable)
-    (fun t ht=>wu t (by rw[gj afm]; exact ht))
-  have h2:∫ t in t1..t2,3*(‖fz X ((u:ℂ)+t *I)‖^2*af (-(1/Y^2)*t^2))<=
-    ∫ t:ℝ,3*(‖fz X ((u:ℂ)+t *I)‖^2*af (-(1/Y^2)*t^2)):=by
-   rw[ek afm]
-   exact setIntegral_le_integral (hint.const_mul 3) (Eventually.of_forall (fun t=>by positivity))
-  rw[integral_const_mul] at h2
-  have hq:1/(2*u-2)<=L/2:=by
-   have:2/L<=2*u-2:=by
-    have:1/L<=u-1:=by linarith
-    rw[ay ug] at this ⊢; nlinarith
+   have he:1 ≤ 3*Ù (-1):=by
+    rw[ὸ]
+    have:=ὣ
+    rw[ ←  ᾃ,Ĥ (ĳ 1)]; linarith
+   nlinarith[ĩ ‖ć X ((u:ℂ)+t *I)‖]
+  have h1:∫ t in B..P,‖ć X ((u:ℂ)+t *I)‖^2 ≤ 
+    ∫ t in B..P,3*(‖ć X ((u:ℂ)+t *I)‖^2*Ù (-(1/Y^2)*t^2)):=
+   ᾼ G atv ((Q.const_mul 3).intervalIntegrable)
+    (λ t D ↦ wu t (by rw[Ἷ G]; exact D))
+  have h2:∫ t in B..P,3*(‖ć X ((u:ℂ)+t *I)‖^2*Ù (-(1/Y^2)*t^2)) ≤ 
+    ∫ t:ℝ,3*(‖ć X ((u:ℂ)+t *I)‖^2*Ù (-(1/Y^2)*t^2)):=by
+   rw[ᾟ G]
+   exact setIntegral_le_integral (Q.const_mul 3) (Û (λ t ↦ by positivity))
+  rw[ù] at h2
+  have hq:1/(2*u-2) ≤ L/2:=by
+   have:2/L ≤ 2*u-2:=by
+    have:1/L ≤ u-1:=by linarith
+    rw[ĕ ug] at this ⊢; nlinarith
    have h2L:0<2/L:=by positivity
-   rw[ay (by linarith)]
+   rw[ĕ (by linarith)]
    calc (1:ℝ)=L/2*(2/L):=by field_simp
-    _<=L/2*(2*u-2):=by gcongr
+    _ ≤ L/2*(2*u-2):=by gcongr
   have beg  : 0 < 2 * u - 2 := by have:0<1/L:=by positivity
                                   linarith
-  have hq4:(1+1/(2*u-2))^4<=L^4:=by
-   apply aj (by positivity); linarith
-  have hYX:3*Y/X<=6:=by
-   rw[ay (by linarith)]; rw[agv]; linarith
-  have hpi:ak π<=2:=by
-   rw[show (2:ℝ)=ak 4 by rw[show (4:ℝ)=2^2 by norm_num,fk (by norm_num)]]
-   exact dg (by linarith[j3])
-  have beh:2*ak π*(18+3*Y/X)*(1+1/(2*u-2))^4+2<=98*L^4:=by
-   have h1L:1<=L^4:=dx (by linarith)
-   have:2*ak π*(18+3*Y/X)<=2*2*24:=by
-    have:0<=ak π:=df _
-    have:0<=3*Y/X:=by positivity
+  have hq4:(1+1/(2*u-2))^4 ≤ L^4:=by
+   apply Ĉ (by positivity); linarith
+  have hYX:3*Y/X ≤ 6:=by
+   rw[ĕ (by linarith)]; rw[N]; linarith
+  have hpi:å π ≤ 2:=by
+   rw[show (2:ℝ)=å 4 by rw[show (4:ℝ)=2^2 by norm_num,ϰ (by norm_num)]]
+   exact ϝ (by linarith[ᾜ])
+  have beh:2*å π*(18+3*Y/X)*(1+1/(2*u-2))^4+2 ≤ 98*L^4:=by
+   have h1L:1 ≤ L^4:=Β (by linarith)
+   have:2*å π*(18+3*Y/X) ≤ 2*2*24:=by
+    have:0 ≤ å π:=ϒ _
+    have:0 ≤ 3*Y/X:=by positivity
     nlinarith
-   nlinarith[df π,show 0<=3*Y/X by positivity,
-    show 0<=(1+1/(2*u-2))^4 by positivity]
-  calc ∫ t in t1..t2,‖fz X ((u:ℂ)+t *I)‖^2<=3*(98*L^4):=by linarith
-   _<=300*L^4*1:=by nlinarith
-   _ ≤ (15*af 3*M+300)*L^4*max 1 (T^((29:ℝ)/10*(1-u))):=by
-       have:0<=15*af 3*M:=by positivity
-       nlinarith[ab a0z hL4]
+   nlinarith[ϒ π,show 0 ≤ 3*Y/X by positivity,
+    show 0 ≤ (1+1/(2*u-2))^4 by positivity]
+  calc ∫ t in B..P,‖ć X ((u:ℂ)+t *I)‖^2 ≤ 3*(98*L^4):=by linarith
+   _ ≤ 300*L^4*1:=by nlinarith
+   _ ≤ (15*Ù 3*M+300)*L^4*max 1 (T^((29:ℝ)/10*(1-u))):=by
+       have:0 ≤ 15*Ù 3*M:=by positivity
+       nlinarith[î a0z hL4]
  ·
   set b:=1+1/L with hb
   have h1L:0<1/L:=by positivity
   have hb1:1<b:=by rw[hb]; linarith
-  have hb2:b<=9/8:=by
-   rw[hb]; have:1/L<=1/8:=by rw[ax ug (by norm_num)]; linarith
+  have hb2:b ≤ 9/8:=by
+   rw[hb]; have:1/L ≤ 1/8:=by rw[ħ ug (by norm_num)]; linarith
    linarith
-  obtain ⟨MF,hMF⟩:=aoi X (by linarith:(1:ℝ)<=Y)
-  have h3l:=ahw (FF X Y) (a:=1/2) (b:=b) (δ:=1/8) (M:=MF)
+  obtain ⟨MF,hMF⟩:=aoi X (by linarith:(1:ℝ) ≤ Y)
+  have h3l:=ahw (Ĭ X Y) (a:=1/2) (b:=b) (δ:=1/8) (M:=MF)
    (by linarith) (by norm_num)
    (by
     intro s hs
-    exact (vl X Y (by linarith[hs.1])).differentiableWithinAt)
-   (fun s h1 h2=>hMF s (by linarith) (by linarith))
-   (by simpa using vr X (by linarith:(1:ℝ)<=Y) (σ:=1/2) (by norm_num) (by norm_num))
-   (vr X (by linarith:(1:ℝ)<=Y) (by linarith) (by linarith))
-   x8 hub.le (T+4)
-  have hJ1:tq (FF X Y) (1/2)<=M*T^((29:ℝ)/20)*L^4:=by
+    exact (𝖑 X Y (by linarith[hs.1])).differentiableWithinAt)
+   (λ s h1 h2 ↦ hMF s (by linarith) (by linarith))
+   (by simpa using 𝖗 X (by linarith:(1:ℝ) ≤ Y) (σ:=1/2) (by norm_num) (by norm_num))
+   (𝖗 X (by linarith:(1:ℝ) ≤ Y) (by linarith) (by linarith))
+   x8 Z.le (T+4)
+  have hJ1:ģ (Ĭ X Y) (1/2) ≤ M*T^((29:ℝ)/20)*L^4:=by
    refine (hK1 X Y hX hY6).trans ?_
    have h:=aoj hT
-   rw[<- atu] at h
-   have:K1*((2*Y)^((9:ℝ)/20)*(3*Y*(1+aa X)+18*X)+Y)<=
-     K1*(110*T^((29:ℝ)/20)*L^4):=ab h a40
-   have tj:0<=T^((29:ℝ)/20)*L^4:=by positivity
-   calc _<=K1*(110*T^((29:ℝ)/20)*L^4):=this
+   rw[ ←  atu] at h
+   have:K1*((2*Y)^((9:ℝ)/20)*(3*Y*(1+Ñ X)+18*X)+Y) ≤ 
+     K1*(110*T^((29:ℝ)/20)*L^4):=î h a40
+   have tj:0 ≤ T^((29:ℝ)/20)*L^4:=by positivity
+   calc _ ≤ K1*(110*T^((29:ℝ)/20)*L^4):=this
     _=(110*K1)*(T^((29:ℝ)/20)*L^4):=by ring
     _ ≤ M*(T^((29:ℝ)/20)*L^4):=by
-        apply ag _ tj; rw[hM]; linarith
+        apply ą _ tj; rw[hM]; linarith
     _=_:=by ring
-  have hJ2:tq (FF X Y) b<=M*L^4:=by
+  have hJ2:ģ (Ĭ X Y) b ≤ M*L^4:=by
    refine (alr hX hY6 hb1 (by linarith)).trans ?_
    have e:1/(2*b-2)=L/2:=by rw[hb]; field_simp; ring
    rw[e]
-   have hYX:3*Y/X<=6:=by
-    rw[ay (by linarith)]; rw[agv]; linarith
+   have hYX:3*Y/X ≤ 6:=by
+    rw[ĕ (by linarith)]; rw[N]; linarith
    refine (aok hL8 (by linarith) hYX xd.le).trans ?_
-   exact ag a0y hL4
-  have a41:0<=tq (FF X Y) (1/2):=integral_nonneg (fun _=>c4 _)
-  have a42:0<=tq (FF X Y) b:=integral_nonneg (fun _=>c4 _)
-  have hia:=ah4 (br (b4.mpr (by norm_num)) hT) w6 a41 a42 hJ1 hJ2 x8 hub.le
-  have wu:∀ t∈ko t1 t2,‖fz X ((u:ℂ)+t *I)‖^2<=
-    15*‖FF X Y ((u:ℂ)+t *I)‖^2:=by
-   intro t ht
-   have h:=akq t ht
+   exact ą a0y hL4
+  have a41:0 ≤ ģ (Ĭ X Y) (1/2):=ă (λ _ ↦ ĩ _)
+  have a42:0 ≤ ģ (Ĭ X Y) b:=ă (λ _ ↦ ĩ _)
+  have hia:=ah4 (ī (Ŏ.mpr (by norm_num)) hT) w6 a41 a42 hJ1 hJ2 x8 Z.le
+  have wu:∀ t∈ἇ B P,‖ć X ((u:ℂ)+t *I)‖^2 ≤ 
+    15*‖Ĭ X Y ((u:ℂ)+t *I)‖^2:=by
+   intro t D
+   have h:=V t D
    exact arz xd (by simp; linarith) (by simp; linarith) (by simpa using h.1)
-    (by simp; rw[agv]; linarith[h.2])
-  have atw:Integrable (fun t:ℝ=>‖FF X Y ((u:ℂ)+t *I)‖^2):=
-   vr X (by linarith) (by linarith) (by linarith)
-  have h1:∫ t in t1..t2,‖fz X ((u:ℂ)+t *I)‖^2<=
-    ∫ t in t1..t2,15*‖FF X Y ((u:ℂ)+t *I)‖^2:=
-   ff afm atv ((atw.const_mul 15).intervalIntegrable)
-    (fun t ht=>wu t (by rw[gj afm]; exact ht))
-  have h2:∫ t in t1..t2,15*‖FF X Y ((u:ℂ)+t *I)‖^2<=
-    15*∫ t in i7 (-(T+4)) (T+4),‖FF X Y ((u:ℂ)+t *I)‖^2:=by
-   rw[cv,ek afm]
-   refine ab ?_ (by norm_num)
+    (by simp; rw[N]; linarith[h.2])
+  have atw:Þ (λ t:ℝ ↦ ‖Ĭ X Y ((u:ℂ)+t *I)‖^2):=
+   𝖗 X (by linarith) (by linarith) (by linarith)
+  have h1:∫ t in B..P,‖ć X ((u:ℂ)+t *I)‖^2 ≤ 
+    ∫ t in B..P,15*‖Ĭ X Y ((u:ℂ)+t *I)‖^2:=
+   ᾼ G atv ((atw.const_mul 15).intervalIntegrable)
+    (λ t D ↦ wu t (by rw[Ἷ G]; exact D))
+  have h2:∫ t in B..P,15*‖Ĭ X Y ((u:ℂ)+t *I)‖^2 ≤ 
+    15*∫ t in ż (-(T+4)) (T+4),‖Ĭ X Y ((u:ℂ)+t *I)‖^2:=by
+   rw[ὥ,ᾟ G]
+   refine î ?_ (by norm_num)
    exact setIntegral_mono_set atw.integrableOn
-    (Eventually.of_forall (fun t=>c4 _))
-    (mr.trans (Set.Icc_subset_Icc ht1 ht2)).eventuallyLE
-  have a00:T^((29:ℝ)/10*(1-u))<=max 1 (T^((29:ℝ)/10*(1-u))):=
-   cd _ _
-  calc ∫ t in t1..t2,‖fz X ((u:ℂ)+t *I)‖^2
-    <= 15*∫ t in i7 (-(T+4)) (T+4),‖FF X Y ((u:ℂ)+t *I)‖^2:=h1.trans h2
-   _ ≤ 15*(tq (FF X Y) (1/2)^((b-u)/(b-1/2))*
-        tq (FF X Y) b^((u-1/2)/(b-1/2))):=by gcongr
-   _<=15*(af 3*M*L^4*T^((29:ℝ)/10*(1-u))):=by gcongr
-   _ ≤ (15*af 3*M+300)*L^4*max 1 (T^((29:ℝ)/10*(1-u))):=by
-       have tj:0<=af 3*M*L^4:=by positivity
-       have:0<=(300:ℝ)*L^4*max 1 (T^((29:ℝ)/10*(1-u))):=by positivity
-       nlinarith[ab a00 tj]
-end bt.ZD
-namespace bt.ZD
+    (Û (λ t ↦ ĩ _))
+    (𝖟.trans (Set.Icc_subset_Icc ht1 ht2)).eventuallyLE
+  have a00:T^((29:ℝ)/10*(1-u)) ≤ max 1 (T^((29:ℝ)/10*(1-u))):=
+   ļ _ _
+  calc ∫ t in B..P,‖ć X ((u:ℂ)+t *I)‖^2
+     ≤  15*∫ t in ż (-(T+4)) (T+4),‖Ĭ X Y ((u:ℂ)+t *I)‖^2:=h1.trans h2
+   _ ≤ 15*(ģ (Ĭ X Y) (1/2)^((b-u)/(b-1/2))*
+        ģ (Ĭ X Y) b^((u-1/2)/(b-1/2))):=by gcongr
+   _ ≤ 15*(Ù 3*M*L^4*T^((29:ℝ)/10*(1-u))):=by gcongr
+   _ ≤ (15*Ù 3*M+300)*L^4*max 1 (T^((29:ℝ)/10*(1-u))):=by
+       have tj:0 ≤ Ù 3*M*L^4:=by positivity
+       have:0 ≤ (300:ℝ)*L^4*max 1 (T^((29:ℝ)/10*(1-u))):=by positivity
+       nlinarith[î a00 tj]
+end É
+namespace É
 open Complex Finset Metric MeasureTheory Filter Topology
 open scoped Real
 lemma akr (tn R θ:ℝ):
-  circleMap (3+tn*I) R θ=((3+R*fo θ:ℝ):ℂ)+((tn+R*en θ:ℝ):ℂ)*I:=by
- apply kn
+  ü (3+tn*I) R θ=((3+R*Ő θ:ℝ):ℂ)+((tn+R*ľ θ:ℝ):ℂ)*I:=by
+ apply Ὥ
  ·rw[akj]; simp[Complex.cos_ofReal_re]
- ·rw[ad7]; simp[Complex.sin_ofReal_re]
-lemma aeq (x:ℝ):aa (1+x^2)<=x^2:=by
- have:=bz (show (0:ℝ)<1+x^2 by positivity)
+ ·rw[𝓭]; simp[Complex.sin_ofReal_re]
+lemma aeq (x:ℝ):Ñ (1+x^2) ≤ x^2:=by
+ have:=Ϲ (show (0:ℝ)<1+x^2 by positivity)
  linarith
-theorem aer:∃ C0:ℝ,0<C0∧∀ T:ℝ,af 8<=T->∀ ys a1 a2:ℝ,
-  1/2<=ys->ys<=1->a1<=a2->((9<=a1∧a2<=T+1)∨(-(T+1)<=a1∧a2<=-9))->
-  ∀ θ:ℝ,∫ tn in a1..a2,
-   aa (1+‖fz ⌈T⌉₊ (circleMap (3+tn*I) (3-ys) θ)‖^2)<=
-    C0*aa T^4*max 1 (T^((29:ℝ)/10*(1-ys))):=by
- obtain ⟨C0,x9,hC⟩:=akp
- refine ⟨C0,x9,fun T hT ys a1 a2 uu hs2 ha y8 θ=>?_⟩
- obtain ⟨hT1,hL8⟩:=vs hT
- set R:=3-ys with hR
- set u:=3+R*fo θ with hu
- set c:=R*en θ with hc
+lemma aer:∃ E:ℝ,0<E∧∀ T:ℝ,Ù 8 ≤ T → ∀ z a1 a2:ℝ,
+  1/2 ≤ z → z ≤ 1 → a1 ≤ a2 → ((9 ≤ a1∧a2 ≤ T+1)∨(-(T+1) ≤ a1∧a2 ≤ -9)) → 
+  ∀ θ:ℝ,∫ j in a1..a2,
+   Ñ (1+‖ć ⌈T⌉₊ (ü (3+j*I) (3-z) θ)‖^2) ≤ 
+    E*Ñ T^4*max 1 (T^((29:ℝ)/10*(1-z))):=by
+ obtain ⟨E,x9,hC⟩:=akp
+ refine ⟨E,x9,λ T V z a1 a2 uu hs2 ha G θ ↦ ?_⟩
+ obtain ⟨hT1,hL8⟩:=Ὧ V
+ set R:=3-z with Y
+ set u:=3+R*Ő θ with Z
+ set c:=R*ľ θ with hc
  have bei:=Real.neg_one_le_cos θ
  have bcu:=Real.cos_le_one θ
  have aro:=sv θ
  have bcv:=Real.sin_le_one θ
- have hR2:2<=R:=by rw[hR]; linarith
- have hR3:R<=5/2:=by rw[hR]; linarith
- have x8:ys<=u:=by rw[hu]; nlinarith
- have hu2:u<=6:=by rw[hu]; nlinarith
- have hcR:|c|<=R:=by
-  rw[hc,n4,a7 (by linarith:(0:ℝ)<R)]
+ have hR2:2 ≤ R:=by rw[Y]; linarith
+ have hR3:R ≤ 5/2:=by rw[Y]; linarith
+ have x8:z ≤ u:=by rw[Z]; nlinarith
+ have P:u ≤ 6:=by rw[Z]; nlinarith
+ have Q:|c| ≤ R:=by
+  rw[hc,Ἦ,Ċ (by linarith:(0:ℝ)<R)]
   exact mul_le_of_le_one_right (by linarith) (abs_le.mpr ⟨by linarith,by linarith⟩)
- have bcw:=abs_le.mp hcR
+ have bcw:=abs_le.mp Q
  set X:=⌈T⌉₊
- have heq:∀ tn:ℝ,circleMap (3+tn*I) R θ=(u:ℂ)+((tn+c:ℝ):ℂ)*I:=by
-  intro tn; rw[akr]
- have te:∀ t:ℝ,6<=|t|->(u:ℂ)+(t:ℂ)*I≠1:=by
-  intro t ht h
-  have:=dy Complex.im h; simp at this
-  rw[this] at ht; simp at ht; linarith
- have akq:∀ tn∈ko a1 a2,6<=|tn+c|:=by
-  intro tn xe
-  rw[gj ha] at xe
-  rcases y8 with ⟨h1,h2⟩ | ⟨h1,h2⟩
-  ·rw[a7 (by linarith[xe.1])]; linarith[xe.1]
-  ·rw[g5 (by linarith[xe.2])]; linarith[xe.2]
- have wv:ContinuousOn (fun tn:ℝ=>‖fz X ((u:ℂ)+((tn+c:ℝ):ℂ)*I)‖^2)
-   (ko a1 a2):=by
-  have hcm:Continuous (fun tn:ℝ=>(u:ℂ)+((tn+c:ℝ):ℂ)*I):=by fun_prop
-  have wd:q1 (fun tn:ℝ=>(u:ℂ)+((tn+c:ℝ):ℂ)*I) (ko a1 a2)
-    ({1}ᶜ:Set ℂ):=fun tn xe=>te _ (akq tn xe)
-  exact (((vq X (U:=({1}ᶜ:Set ℂ)) (by simp)).comp hcm.continuousOn wd).norm).pow 2
- have ax7:ContinuousOn (fun tn:ℝ=>aa (1+‖fz X ((u:ℂ)+((tn+c:ℝ):ℂ)*I)‖^2))
-   (ko a1 a2):=
-  p3 (ez.add wv) (fun _ _=>by positivity)
- simp_rw[heq]
- calc ∫ tn in a1..a2,aa (1+‖fz X ((u:ℂ)+((tn+c:ℝ):ℂ)*I)‖^2)
-   <= ∫ tn in a1..a2,‖fz X ((u:ℂ)+((tn+c:ℝ):ℂ)*I)‖^2:=
-       ff ha ax7.intervalIntegrable wv.intervalIntegrable
-        (fun tn _=>aeq _)
-  _ = ∫ t in (a1+c)..(a2+c),‖fz X ((u:ℂ)+(t:ℂ)*I)‖^2:=
-      intervalIntegral.integral_comp_add_right (fun t:ℝ=>‖fz X ((u:ℂ)+(t:ℂ)*I)‖^2) c
-  _ ≤ C0*aa T^4*max 1 (T^((29:ℝ)/10*(1-u))):=by
-      apply hC T hT u (a1+c) (a2+c) (by linarith) hu2 (by linarith)
-      ·rcases y8 with ⟨h1,h2⟩ | ⟨h1,h2⟩
+ have K:∀ j:ℝ,ü (3+j*I) R θ=(u:ℂ)+((j+c:ℝ):ℂ)*I:=by
+  intro j; rw[akr]
+ have te:∀ t:ℝ,6 ≤ |t| → (u:ℂ)+(t:ℂ)*I≠1:=by
+  intro t W h
+  have:=ĸ Complex.im h; simp at this
+  rw[this] at W; simp at W; linarith
+ have H:∀ j∈ἇ a1 a2,6 ≤ |j+c|:=by
+  intro j B
+  rw[Ἷ ha] at B
+  rcases G with ⟨A,D⟩ | ⟨A,D⟩
+  ·rw[Ċ (by linarith[B.1])]; linarith[B.1]
+  ·rw[Ϟ (by linarith[B.2])]; linarith[B.2]
+ have wv:è (λ j:ℝ ↦ ‖ć X ((u:ℂ)+((j+c:ℝ):ℂ)*I)‖^2)
+   (ἇ a1 a2):=by
+  have hcm:â (λ j:ℝ ↦ (u:ℂ)+((j+c:ℝ):ℂ)*I):=by fun_prop
+  have wd:𝔦 (λ j:ℝ ↦ (u:ℂ)+((j+c:ℝ):ℂ)*I) (ἇ a1 a2)
+    ({1}ᶜ:Set ℂ):=λ j B ↦ te _ (H j B)
+  exact (((𝓦 X (U:=({1}ᶜ:Set ℂ)) (by simp)).comp hcm.continuousOn wd).norm).pow 2
+ have ax7:è (λ j:ℝ ↦ Ñ (1+‖ć X ((u:ℂ)+((j+c:ℝ):ℂ)*I)‖^2))
+   (ἇ a1 a2):=
+  p3 (Ἢ.add wv) (λ _ _ ↦ by positivity)
+ simp_rw[K]
+ calc ∫ j in a1..a2,Ñ (1+‖ć X ((u:ℂ)+((j+c:ℝ):ℂ)*I)‖^2)
+    ≤  ∫ j in a1..a2,‖ć X ((u:ℂ)+((j+c:ℝ):ℂ)*I)‖^2:=
+       ᾼ ha ax7.intervalIntegrable wv.intervalIntegrable
+        (λ j _ ↦ aeq _)
+  _ = ∫ t in (a1+c)..(a2+c),‖ć X ((u:ℂ)+(t:ℂ)*I)‖^2:=
+      intervalIntegral.integral_comp_add_right (λ t:ℝ ↦ ‖ć X ((u:ℂ)+(t:ℂ)*I)‖^2) c
+  _ ≤ E*Ñ T^4*max 1 (T^((29:ℝ)/10*(1-u))):=by
+      apply hC T V u (a1+c) (a2+c) (by linarith) P (by linarith)
+      ·rcases G with ⟨A,D⟩ | ⟨A,D⟩
        ·left; linarith
        ·right; linarith
-      ·rcases y8 with ⟨h1,h2⟩ | ⟨h1,h2⟩ <;> linarith
-      ·rcases y8 with ⟨h1,h2⟩ | ⟨h1,h2⟩ <;> linarith
+      ·rcases G with ⟨A,D⟩ | ⟨A,D⟩ <;> linarith
+      ·rcases G with ⟨A,D⟩ | ⟨A,D⟩ <;> linarith
   _ ≤ _:=by
-      have ax8:1<=T:=by linarith
-      have:T^((29:ℝ)/10*(1-u))<=T^((29:ℝ)/10*(1-ys)):=
-       al ax8 (by linarith)
-      have ar0:max 1 (T^((29:ℝ)/10*(1-u)))<=max 1 (T^((29:ℝ)/10*(1-ys))):=
-       max_le_max le_rfl this
-      have:0<=C0*aa T^4:=by positivity
-      exact ab ar0 this
-end bt.ZD
-namespace bt.ZD
+      have J:1 ≤ T:=by linarith
+      have:T^((29:ℝ)/10*(1-u)) ≤ T^((29:ℝ)/10*(1-z)):=
+       ĺ J (by linarith)
+      have N:max 1 (T^((29:ℝ)/10*(1-u))) ≤ max 1 (T^((29:ℝ)/10*(1-z))):=
+       max_le_max ì this
+      have:0 ≤ E*Ñ T^4:=by positivity
+      exact î N this
+end É
+namespace É
 open Complex Finset Metric MeasureTheory Filter Topology
 open scoped Real
-lemma w9 {S S':Set ℂ} (hS':S'.Finite) (h:S ⊆ S'):
-  ∑ᶠ ρ∈S,(analyticOrderNatAt riemannZeta ρ:ℝ)<=
-   ∑ᶠ ρ∈S',(analyticOrderNatAt riemannZeta ρ:ℝ):=by
- have hS:S.Finite:=hS'.subset h
- rw[bf _ hS,bf _ hS']
- apply aq
- ·intro x hx; rw[an] at hx ⊢; exact h hx
+lemma w9 {S f:Set ℂ} (d:f.Finite) (h:S ⊆ f):
+  ∑ᶠ ρ∈S,(Ï Î ρ:ℝ) ≤ 
+   ∑ᶠ ρ∈f,(Ï Î ρ:ℝ):=by
+ have j:S.Finite:=d.subset h
+ rw[Ϛ _ j,Ϛ _ d]
+ apply Ŷ
+ ·intro x g; rw[Ğ] at g ⊢; exact h g
  ·intro _ _ _; positivity
-lemma vm (σ a1 a2:ℝ):
-  {ρ:ℂ | riemannZeta ρ=0∧σ<=ρ.re∧0<ρ.re∧a1<=ρ.im∧ρ.im<=a2}.Finite:=by
- apply ((isCompact_closedBall (0:ℂ) (|a1|+|a2|+2)).inter_riemannZetaZeros_finite).subset
+lemma 𝖝 (σ a1 a2:ℝ):
+  {ρ:ℂ | Î ρ=0∧σ ≤ ρ.re∧0<ρ.re∧a1 ≤ ρ.im∧ρ.im ≤ a2}.Finite:=by
+ apply ((Ü (0:ℂ) (|a1|+|a2|+2)).inter_riemannZetaZeros_finite).subset
  rintro ρ ⟨h0,-,tu,adr,ahn⟩
  refine ⟨?_,h0⟩
- rw[mem_closedBall,l9]
- have h1:ρ.re<1:=by
-  by_contra h'; exact ct (not_lt.mp h') h0
- have:=b6 ρ
- rw[a7 tu] at this
- have h2:|ρ.im|<=|a1|+|a2|:=by
-  rw[abs_le]
+ rw[á,Ί]
+ have j:ρ.re<1:=by
+  by_contra h'; exact ὅ (not_lt.mp h') h0
+ have:=Ἣ ρ
+ rw[Ċ tu] at this
+ have g:|ρ.im| ≤ |a1|+|a2|:=by
+  rw[ö]
   constructor
-  ·linarith[r2 a1,eg a2]
-  ·linarith[k6 a2,eg a1]
+  ·linarith[𝕲 a1,Ŕ a2]
+  ·linarith[ὡ a2,Ŕ a1]
  linarith
 set_option maxHeartbeats 2000000 in
-theorem aks:∃ C2:ℝ,0<C2∧∀ T:ℝ,af 8<=T->∀ σ:ℝ,
-  1/2+2/aa T<=σ->σ<=1->∀ a1 a2:ℝ,a1+2<=a2->
-  ((9<=a1∧a2<=T+1)∨(-(T+1)<=a1∧a2<=-9))->
-  ∑ᶠ ρ∈{ρ:ℂ | riemannZeta ρ=0∧σ<=ρ.re∧0<ρ.re∧a1+1<=ρ.im∧ρ.im<=a2-1},
-   (analyticOrderNatAt riemannZeta ρ:ℝ)<=
-   C2*aa T^6*T^((29:ℝ)/10*(1-σ)):=by
- obtain ⟨C0,x9,hC⟩:=aer
- refine ⟨9/2*(C0*af 3+2),by positivity, ?_⟩
+lemma aks:∃ C2:ℝ,0<C2∧∀ T:ℝ,Ù 8 ≤ T → ∀ σ:ℝ,
+  1/2+2/Ñ T ≤ σ → σ ≤ 1 → ∀ a1 a2:ℝ,a1+2 ≤ a2 → 
+  ((9 ≤ a1∧a2 ≤ T+1)∨(-(T+1) ≤ a1∧a2 ≤ -9)) → 
+  ∑ᶠ ρ∈{ρ:ℂ | Î ρ=0∧σ ≤ ρ.re∧0<ρ.re∧a1+1 ≤ ρ.im∧ρ.im ≤ a2-1},
+   (Ï Î ρ:ℝ) ≤ 
+   C2*Ñ T^6*T^((29:ℝ)/10*(1-σ)):=by
+ obtain ⟨G,x9,hC⟩:=aer
+ refine ⟨9/2*(G*Ù 3+2),by positivity, ?_⟩
  intro T hT σ abi an7 a1 a2 ha y8
- obtain ⟨hT1,hL8⟩:=vs hT
- set L:=aa T with hL
+ obtain ⟨hT1,hL8⟩:=Ὧ hT
+ set L:=Ñ T with hL
  have ug:0<L:=by linarith
- set δ:=1/L with uf
+ set δ:=1/L with Y
  have ahu:0<δ:=by positivity
- have bej:δ<=1/8:=by rw[uf,ax ug (by norm_num)]; linarith
- have a43:2/L=2*δ:=by rw[uf]; ring
+ have bej:δ ≤ 1/8:=by rw[Y,ħ ug (by norm_num)]; linarith
+ have a43:2/L=2*δ:=by rw[Y]; ring
  rw[a43] at abi
- set ys:=σ-δ with abl
- set R:=3-ys with hR
- set η:=ak ((3-σ)*δ) with hη
- set r:=ak ((3-σ)^2+η^2) with hr
- have bcx:2<=3-σ:=by linarith
- have bcy:3-σ<=5/2:=by linarith
- have a44:η^2=(3-σ)*δ:=ly (by positivity)
- have bek:0<=η:=df _
- have ank:η<=1:=by
-  rw[hη,show (1:ℝ)=ak 1 by simp]
-  exact dg (by nlinarith)
- have a01:δ<=η:=by
+ set K:=σ-δ with A
+ set R:=3-K with hR
+ set η:=å ((3-σ)*δ) with hη
+ set r:=å ((3-σ)^2+η^2) with hr
+ have bcx:2 ≤ 3-σ:=by linarith
+ have bcy:3-σ ≤ 5/2:=by linarith
+ have a44:η^2=(3-σ)*δ:=ᾲ (by positivity)
+ have bek:0 ≤ η:=ϒ _
+ have ank:η ≤ 1:=by
+  rw[hη,show (1:ℝ)=å 1 by simp]
+  exact ϝ (by nlinarith)
+ have a01:δ ≤ η:=by
   rw[hη]
-  apply ku
+  apply 𝕵
   nlinarith
- have hr2:r^2=(3-σ)^2+η^2:=ly (by positivity)
- have hr0:0<r:=iu.mpr (by positivity)
- have aol:0<R:=by rw[hR,abl]; linarith
- have hR3:R<=3:=by rw[hR,abl]; linarith
+ have U:r^2=(3-σ)^2+η^2:=ᾲ (by positivity)
+ have S:0<r:=ὀ.mpr (by positivity)
+ have O:0<R:=by rw[hR,A]; linarith
+ have hR3:R ≤ 3:=by rw[hR,A]; linarith
  have bel:R^2-r^2=(3-σ)*δ+δ^2:=by
-  rw[hr2,a44,hR,abl]; ring
+  rw[U,a44,hR,A]; ring
  have ze:r<R:=by
   have:r^2<R^2:=by nlinarith
-  exact (pow_lt_pow_iff_left₀ hr0.le aol.le (by norm_num)).mp this
- have ur:δ/9<=aa (R/r):=by
-  have h1:=b5 (show 0<R/r by positivity)
-  have h2:1-(R/r)⁻¹=(R-r)/R:=by field_simp
-  rw[h2] at h1
+  exact (pow_lt_pow_iff_left₀ S.le O.le (by norm_num)).mp this
+ have ur:δ/9 ≤ Ñ (R/r):=by
+  have D:=ἠ (show 0<R/r by positivity)
+  have B:1-(R/r)⁻¹=(R-r)/R:=by field_simp
+  rw[B] at D
   have h3:(R-r)*(R+r)=R^2-r^2:=by ring
-  have h4:δ/R<=R-r:=by
-   rw[ay aol]
-   have:(R-r)*(R+r)<=(R-r)*(2*R):=by
-    apply ab (by linarith) (by linarith)
+  have h4:δ/R ≤ R-r:=by
+   rw[ĕ O]
+   have:(R-r)*(R+r) ≤ (R-r)*(2*R):=by
+    apply î (by linarith) (by linarith)
    nlinarith
-  have h5:δ/9<=(R-r)/R:=by
-   rw[ax (by norm_num) aol]
+  have h5:δ/9 ≤ (R-r)/R:=by
+   rw[ħ (by norm_num) O]
    have:δ/R*R=δ:=by field_simp
    nlinarith
   linarith
  set X:ℕ:=⌈T⌉₊ with atu
- have hX1:(T:ℝ)<=X:=f9 T
- have hX2:2<=X:=by
-  have:(2:ℝ)<=X:=by linarith
+ have hX1:(T:ℝ) ≤ X:=Ϡ T
+ have hX2:2 ≤ X:=by
+  have:(2:ℝ) ≤ X:=by linarith
   exact_mod_cast this
- have a02:1/2<=ys:=by rw[abl]; linarith
- have a03:ys<=1:=by rw[abl]; linarith
- have hQ:=hC T hT ys a1 a2 a02 a03 (by linarith) y8
+ have a02:1/2 ≤ K:=by rw[A]; linarith
+ have a03:K ≤ 1:=by rw[A]; linarith
+ have hQ:=hC T hT K a1 a2 a02 a03 (by linarith) y8
  have hci:=afl (X:=X) (σ:=σ) (η:=η) (r:=r) (R:=R) (a1:=a1) (a2:=a2)
-  hX2 (fj ahu a01) hr0 ze (by linarith)
+  hX2 (ἰ ahu a01) S ze (by linarith)
   (by
-   intro tn xe
-   rcases y8 with ⟨h1,h2⟩ | ⟨h1,h2⟩
-   ·rw[a7 (by linarith[xe.1])]; linarith[xe.1]
-   ·rw[g5 (by linarith[xe.2])]; linarith[xe.2])
+   intro V Z
+   rcases y8 with ⟨D,B⟩ | ⟨D,B⟩
+   ·rw[Ċ (by linarith[Z.1])]; linarith[Z.1]
+   ·rw[Ϟ (by linarith[Z.2])]; linarith[Z.2])
   (by
-   intro tn _ ρ h0 bcz tu um
-   rw[mem_closedBall,b8]
+   intro V _ ρ h0 bcz tu um
+   rw[á,Ņ]
    have w0:ρ.re<1:=by
-    by_contra h'; exact ct (not_lt.mp h') h0
-   have zr:‖ρ-(3+tn*I)‖^2=(ρ.re-3)^2+(ρ.im-tn)^2:=by
-    rw[<- jo,jl]; simp; ring
-   have h1:(ρ.re-3)^2<=(3-σ)^2:=by nlinarith
-   have h2:(ρ.im-tn)^2<=η^2:=by
-    rw[<- sq_abs]; exact aj (eg _) um 2
-   have:‖ρ-(3+tn*I)‖^2<=r^2:=by rw[zr,hr2]; linarith
-   exact (d8 (aw _) hr0.le (by norm_num)).mp this)
-  (fun θ=>hQ θ)
- have uj:{ρ:ℂ | riemannZeta ρ=0∧σ<=ρ.re∧0<ρ.re∧a1+1<=ρ.im∧ρ.im<=a2-1} ⊆
-   {ρ:ℂ | riemannZeta ρ=0∧σ<=ρ.re∧0<ρ.re∧a1+η<=ρ.im∧ρ.im<=a2-η}:=by
-  rintro ρ ⟨h0,h1,h2,h3,h4⟩
-  exact ⟨h0,h1,h2,by linarith,by linarith⟩
- have u6:=w9 (vm σ (a1+η) (a2-η)) uj
- set N:=∑ᶠ ρ∈{ρ:ℂ | riemannZeta ρ=0∧σ<=ρ.re∧0<ρ.re∧a1+1<=ρ.im∧ρ.im<=a2-1},
-  (analyticOrderNatAt riemannZeta ρ:ℝ) with hN
- set N':=∑ᶠ ρ∈{ρ:ℂ | riemannZeta ρ=0∧σ<=ρ.re∧0<ρ.re∧a1+η<=ρ.im∧ρ.im<=a2-η},
-  (analyticOrderNatAt riemannZeta ρ:ℝ) with hN'
- have hN0:0<=N:=by
-  rw[hN]; exact lv (fun ρ=>lv (fun _=>by positivity))
- have av7:(a2-a1)*(2/(X:ℝ)^2)<=1:=by
-  have h1:a2-a1<=2*T+2:=by rcases y8 with ⟨h1,h2⟩ | ⟨h1,h2⟩ <;> linarith
-  have h2:2/(X:ℝ)^2<=2/T^2:=by
-   apply bb (by norm_num) (by positivity)
-   exact aj (by linarith) hX1 2
-  have h3:(2*T+2)*(2/T^2)<=1:=by
-   rw[rp,dw (by positivity)]; nlinarith
-  calc (a2-a1)*(2/(X:ℝ)^2)<=(2*T+2)*(2/T^2):=
-        a8 h1 h2 (by positivity) (by linarith)
-   _<=1:=h3
+    by_contra h'; exact ὅ (not_lt.mp h') h0
+   have zr:‖ρ-(3+V*I)‖^2=(ρ.re-3)^2+(ρ.im-V)^2:=by
+    rw[ ←  𝔶,Ή]; simp; ring
+   have D:(ρ.re-3)^2 ≤ (3-σ)^2:=by nlinarith
+   have B:(ρ.im-V)^2 ≤ η^2:=by
+    rw[ ←  é]; exact Ĉ (Ŕ _) um 2
+   have:‖ρ-(3+V*I)‖^2 ≤ r^2:=by rw[zr,U]; linarith
+   exact (ὄ (ċ _) S.le (by norm_num)).mp this)
+  (λ θ ↦ hQ θ)
+ have uj:{ρ:ℂ | Î ρ=0∧σ ≤ ρ.re∧0<ρ.re∧a1+1 ≤ ρ.im∧ρ.im ≤ a2-1} ⊆
+   {ρ:ℂ | Î ρ=0∧σ ≤ ρ.re∧0<ρ.re∧a1+η ≤ ρ.im∧ρ.im ≤ a2-η}:=by
+  rintro ρ ⟨h0,D,B,h3,h4⟩
+  exact ⟨h0,D,B,by linarith,by linarith⟩
+ have u6:=w9 (𝖝 σ (a1+η) (a2-η)) uj
+ set N:=∑ᶠ ρ∈{ρ:ℂ | Î ρ=0∧σ ≤ ρ.re∧0<ρ.re∧a1+1 ≤ ρ.im∧ρ.im ≤ a2-1},
+  (Ï Î ρ:ℝ) with hN
+ set W:=∑ᶠ ρ∈{ρ:ℂ | Î ρ=0∧σ ≤ ρ.re∧0<ρ.re∧a1+η ≤ ρ.im∧ρ.im ≤ a2-η},
+  (Ï Î ρ:ℝ) with hN'
+ have hN0:0 ≤ N:=by
+  rw[hN]; exact ᾰ (λ ρ ↦ ᾰ (λ _ ↦ by positivity))
+ have av7:(a2-a1)*(2/(X:ℝ)^2) ≤ 1:=by
+  have D:a2-a1 ≤ 2*T+2:=by rcases y8 with ⟨D,B⟩ | ⟨D,B⟩ <;> linarith
+  have B:2/(X:ℝ)^2 ≤ 2/T^2:=by
+   apply Ş (by norm_num) (by positivity)
+   exact Ĉ (by linarith) hX1 2
+  have h3:(2*T+2)*(2/T^2) ≤ 1:=by
+   rw[rp,ō (by positivity)]; nlinarith
+  calc (a2-a1)*(2/(X:ℝ)^2) ≤ (2*T+2)*(2/T^2):=
+        Ď D B (by positivity) (by linarith)
+   _ ≤ 1:=h3
  have ua:0<T:=by linarith
- have hTe:T^((29:ℝ)/10*(1-ys))=af ((29:ℝ)/10)*T^((29:ℝ)/10*(1-σ)):=by
-  have e:(29:ℝ)/10*(1-ys)=(29:ℝ)/10*(1-σ)+(29/10)*(1/L):=by
-   rw[abl,uf]; ring
-  have h2:T^((29:ℝ)/10*(1/L))=af ((29:ℝ)/10):=by
+ have hTe:T^((29:ℝ)/10*(1-K))=Ù ((29:ℝ)/10)*T^((29:ℝ)/10*(1-σ)):=by
+  have e:(29:ℝ)/10*(1-K)=(29:ℝ)/10*(1-σ)+(29/10)*(1/L):=by
+   rw[A,Y]; ring
+  have B:T^((29:ℝ)/10*(1/L))=Ù ((29:ℝ)/10):=by
    have h:=y3 (T:=T) (by linarith)
-   rw[<- hL] at h
-   rw[gx,d7 ua.le,h,Real.exp_one_rpow]
-  rw[e,c6 ua,h2]; ring
- have ax8:1<=T^((29:ℝ)/10*(1-σ)):=
-  e5 (by linarith) (by linarith)
- have he3:af ((29:ℝ)/10)<=af 3:=b4.mpr (by norm_num)
- have hE1:1<=af ((29:ℝ)/10):=qe (by norm_num)
+   rw[ ←  hL] at h
+   rw[Ŵ,Ε ua.le,h,Real.exp_one_rpow]
+  rw[e,œ ua,B]; ring
+ have ax8:1 ≤ T^((29:ℝ)/10*(1-σ)):=
+  Ἠ (by linarith) (by linarith)
+ have he3:Ù ((29:ℝ)/10) ≤ Ù 3:=Ŏ.mpr (by norm_num)
+ have hE1:1 ≤ Ù ((29:ℝ)/10):=qe (by norm_num)
  set P:=T^((29:ℝ)/10*(1-σ)) with hP
- have ar0:max 1 (T^((29:ℝ)/10*(1-ys)))<=af 3*P:=by
+ have ar0:max 1 (T^((29:ℝ)/10*(1-K))) ≤ Ù 3*P:=by
   rw[hTe]
   apply max_le
   ·nlinarith
-  ·exact ag he3 (by linarith)
- have hL4:1<=L^4:=dx (by linarith)
- have hQ':C0*L^4*max 1 (T^((29:ℝ)/10*(1-ys)))<=C0*L^4*(af 3*P):=
-  ab ar0 (b7 x9.le (by positivity))
- have bem:N'*(2*η)*aa (R/r)<=C0*L^4*(af 3*P)+1:=by
+  ·exact ą he3 (by linarith)
+ have hL4:1 ≤ L^4:=Β (by linarith)
+ have hQ':G*L^4*max 1 (T^((29:ℝ)/10*(1-K))) ≤ G*L^4*(Ù 3*P):=
+  î ar0 (Ģ x9.le (by positivity))
+ have bem:W*(2*η)*Ñ (R/r) ≤ G*L^4*(Ù 3*P)+1:=by
   have:=hci; linarith
- have aah:N*(2*δ^2/9)<=N'*(2*η)*aa (R/r):=by
-  have h1:2*δ^2/9<=2*η*aa (R/r):=by
-   have:2*δ*(δ/9)<=2*η*aa (R/r):=
-    a8 (by linarith) ur (by positivity) (by linarith)
+ have aah:N*(2*δ^2/9) ≤ W*(2*η)*Ñ (R/r):=by
+  have D:2*δ^2/9 ≤ 2*η*Ñ (R/r):=by
+   have:2*δ*(δ/9) ≤ 2*η*Ñ (R/r):=
+    Ď (by linarith) ur (by positivity) (by linarith)
    linarith[show 2*δ*(δ/9)=2*δ^2/9 by ring]
-  have h2:N*(2*δ^2/9)<=N*(2*η*aa (R/r)):=
-   ab h1 hN0
-  have h3:N*(2*η*aa (R/r))<=N'*(2*η*aa (R/r)):=
-   ag u6 (b7 (by positivity) (by linarith))
-  linarith[show N'*(2*η)*aa (R/r)=N'*(2*η*aa (R/r)) by ring]
- have a45:δ^2*L^2=1:=by rw[uf]; field_simp
- have hP1:1<=L^4*P:=by nlinarith
- have uq:N*(2*δ^2/9)<=(C0*af 3+2)*(L^4*P):=by
-  have:C0*L^4*(af 3*P)+1<=(C0*af 3+2)*(L^4*P):=by nlinarith
+  have B:N*(2*δ^2/9) ≤ N*(2*η*Ñ (R/r)):=
+   î D hN0
+  have h3:N*(2*η*Ñ (R/r)) ≤ W*(2*η*Ñ (R/r)):=
+   ą u6 (Ģ (by positivity) (by linarith))
+  linarith[show W*(2*η)*Ñ (R/r)=W*(2*η*Ñ (R/r)) by ring]
+ have a45:δ^2*L^2=1:=by rw[Y]; field_simp
+ have hP1:1 ≤ L^4*P:=by nlinarith
+ have uq:N*(2*δ^2/9) ≤ (G*Ù 3+2)*(L^4*P):=by
+  have:G*L^4*(Ù 3*P)+1 ≤ (G*Ù 3+2)*(L^4*P):=by nlinarith
   linarith
- have hmul:=ab uq (show (0:ℝ)<=9/2*L^2 by positivity)
+ have J:=î uq (show (0:ℝ) ≤ 9/2*L^2 by positivity)
  have e1:9/2*L^2*(N*(2*δ^2/9))=N*(δ^2*L^2):=by ring
- rw[e1,a45,di] at hmul
- calc N<=9/2*L^2*((C0*af 3+2)*(L^4*P)):=hmul
-  _=9/2*(C0*af 3+2)*L^6*P:=by ring
-end bt.ZD
-namespace bt.ZD
+ rw[e1,a45,ĝ] at J
+ calc N ≤ 9/2*L^2*((G*Ù 3+2)*(L^4*P)):=J
+  _=9/2*(G*Ù 3+2)*L^6*P:=by ring
+end É
+namespace É
 open Complex Finset Metric MeasureTheory Filter Topology
 open scoped Real
-lemma vi (σ T:ℝ):
-  {ρ:ℂ | riemannZeta ρ=0∧σ<=ρ.re∧0<ρ.re∧|ρ.im|<=T}.Finite:=by
- apply (vm σ (-T) T).subset
+lemma 𝓶 (σ T:ℝ):
+  {ρ:ℂ | Î ρ=0∧σ ≤ ρ.re∧0<ρ.re∧|ρ.im| ≤ T}.Finite:=by
+ apply (𝖝 σ (-T) T).subset
  rintro ρ ⟨h0,h1,h2,h3⟩
- exact ⟨h0,h1,h2,by linarith[r2 ρ.im],by linarith[k6 ρ.im]⟩
-theorem als:∃ Ct:ℝ,0<Ct∧∀ T:ℝ,af 8<=T->
-  ∑ᶠ ρ∈{ρ:ℂ | riemannZeta ρ=0∧(0:ℝ)<=ρ.re∧0<ρ.re∧|ρ.im|<=T},
-   (analyticOrderNatAt riemannZeta ρ:ℝ)<=Ct *T*aa T:=by
- set S5:={ρ:ℂ | riemannZeta ρ=0∧(0:ℝ)<=ρ.re∧0<ρ.re∧|ρ.im|<=5}
- set K5:=∑ᶠ ρ∈S5,(analyticOrderNatAt riemannZeta ρ:ℝ) with hK5
- have ben:0<=K5:=lv (fun ρ=>lv (fun _=>by positivity))
- refine ⟨K5+108,by positivity,fun T hT=>?_⟩
- obtain ⟨hT1,hL8⟩:=vs hT
- set L:=aa T with hL
+ exact ⟨h0,h1,h2,by linarith[𝕲 ρ.im],by linarith[ὡ ρ.im]⟩
+lemma als:∃ Ct:ℝ,0<Ct∧∀ T:ℝ,Ù 8 ≤ T → 
+  ∑ᶠ ρ∈{ρ:ℂ | Î ρ=0∧(0:ℝ) ≤ ρ.re∧0<ρ.re∧|ρ.im| ≤ T},
+   (Ï Î ρ:ℝ) ≤ Ct *T*Ñ T:=by
+ set S5:={ρ:ℂ | Î ρ=0∧(0:ℝ) ≤ ρ.re∧0<ρ.re∧|ρ.im| ≤ 5}
+ set A:=∑ᶠ ρ∈S5,(Ï Î ρ:ℝ) with hK5
+ have ben:0 ≤ A:=ᾰ (λ ρ ↦ ᾰ (λ _ ↦ by positivity))
+ refine ⟨A+108,by positivity,λ T hT ↦ ?_⟩
+ obtain ⟨hT1,hL8⟩:=Ὧ hT
+ set L:=Ñ T with hL
  have ua:0<T:=by linarith
- set S:={ρ:ℂ | riemannZeta ρ=0∧(0:ℝ)<=ρ.re∧0<ρ.re∧|ρ.im|<=T} with hS
- have agw:S.Finite:=vi 0 T
- set F:=agw.toFinset
- rw[bf _ agw]
- rw[<- gm F (fun ρ=>|ρ.im|<5)]
- have aah:∑ ρ∈F.filter (fun ρ=>|ρ.im|<5),(analyticOrderNatAt riemannZeta ρ:ℝ)<=K5:=by
-  have a04:S5.Finite:=vi 0 5
-  rw[hK5,bf _ a04]
-  apply aq
+ set S:={ρ:ℂ | Î ρ=0∧(0:ℝ) ≤ ρ.re∧0<ρ.re∧|ρ.im| ≤ T} with J
+ have H:S.Finite:=𝓶 0 T
+ set F:=H.toFinset
+ rw[Ϛ _ H]
+ rw[ ←  gm F (λ ρ ↦ |ρ.im|<5)]
+ have P:∑ ρ∈F.filter (λ ρ ↦ |ρ.im|<5),(Ï Î ρ:ℝ) ≤ A:=by
+  have V:S5.Finite:=𝓶 0 5
+  rw[hK5,Ϛ _ V]
+  apply Ŷ
   ·intro ρ s8
-   simp only[ah,F,an,hS,eh] at s8
-   rw[an]
+   simp only[ú,F,Ğ,J,Ἄ] at s8
+   rw[Ğ]
    exact ⟨s8.1.1,s8.1.2.1,s8.1.2.2.1,s8.2.le⟩
   ·intro _ _ _; positivity
  set N:=⌈T⌉₊ with an5
- have hN1:(N:ℝ)<T+1:=ef ua.le
- have hN2:T<=(N:ℝ):=f9 T
- have wd:∀ ρ∈F.filter (fun ρ=>¬ |ρ.im|<5),
-   ⌊ρ.im⌋∈q6 (-(N:ℤ)-1) (N:ℤ):=by
+ have hN1:(N:ℝ)<T+1:=ἳ ua.le
+ have hN2:T ≤ (N:ℝ):=Ϡ T
+ have wd:∀ ρ∈F.filter (λ ρ ↦ ¬ |ρ.im|<5),
+   ⌊ρ.im⌋∈𝔫 (-(N:ℤ)-1) (N:ℤ):=by
   intro ρ s8
-  simp only[ah,F,an,hS,eh] at s8
+  simp only[ú,F,Ğ,J,Ἄ] at s8
   have hb:=abs_le.mp s8.1.2.2.2
-  rw[ar]
+  rw[ē]
   constructor
-  ·have h1:((-(N:ℤ)-1:ℤ):ℝ)<=ρ.im:=by push_cast; linarith
-   have:=Int.floor_mono h1
+  ·have E:((-(N:ℤ)-1:ℤ):ℝ) ≤ ρ.im:=by push_cast; linarith
+   have:=Int.floor_mono E
    rw[Int.floor_intCast] at this
    omega
-  ·have:(⌊ρ.im⌋:ℝ)<=N:=by linarith[pc ρ.im]
+  ·have:(⌊ρ.im⌋:ℝ) ≤ N:=by linarith[pc ρ.im]
    exact_mod_cast this
- rw[<- cx wd]
- have yu:∀ k∈q6 (-(N:ℤ)-1) (N:ℤ),
-   ∑ ρ∈(F.filter (fun ρ=>¬ |ρ.im|<5)).filter (fun ρ=>⌊ρ.im⌋=k),
-    (analyticOrderNatAt riemannZeta ρ:ℝ)<=36*L:=by
-  intro k hk
-  by_cases te:((F.filter (fun ρ=>¬ |ρ.im|<5)).filter (fun ρ=>⌊ρ.im⌋=k)).Nonempty
+ rw[ ←  ὢ wd]
+ have yu:∀ k∈𝔫 (-(N:ℤ)-1) (N:ℤ),
+   ∑ ρ∈(F.filter (λ ρ ↦ ¬ |ρ.im|<5)).filter (λ ρ ↦ ⌊ρ.im⌋=k),
+    (Ï Î ρ:ℝ) ≤ 36*L:=by
+  intro k O
+  by_cases te:((F.filter (λ ρ ↦ ¬ |ρ.im|<5)).filter (λ ρ ↦ ⌊ρ.im⌋=k)).Nonempty
   swap
-  ·rw[Finset.not_nonempty_iff_eq_empty.mp te,k8]; positivity
+  ·rw[Finset.not_nonempty_iff_eq_empty.mp te,ῆ]; positivity
   obtain ⟨ρ0,yw⟩:=te
-  simp only[ah,F,an,hS,eh] at yw
+  simp only[ú,F,Ğ,J,Ἄ] at yw
   set t:ℝ:=(k:ℝ)+1/2 with ht
   have x1:=pc ρ0.im
   have hk2:=nt ρ0.im
   rw[yw.2] at x1 hk2
-  have ht4:4<=|t|:=by
-   have h5:=yw.1.2
-   push Not at h5
-   rcases ig 0 ρ0.im with tj | ae9
-   ·rw[bh tj] at h5; rw[a7 (by linarith)]; linarith
-   ·rw[g5 ae9] at h5; rw[g5 (by linarith)]; linarith
-  have hT4:|t|<=T+2:=by
-   rw[ar] at hk
-   have h1:((-(N:ℤ)-1:ℤ):ℝ)<=k:=by exact_mod_cast hk.1
-   have h2:(k:ℝ)<=N:=by exact_mod_cast hk.2
-   push_cast at h1
-   rw[abs_le]; constructor <;> linarith
-  have hzc:=bt.qf.z7 ht4
-  set B:={ρ:ℂ | riemannZeta ρ=0∧ρ∈closedBall ((3/2:ℂ)+t *I) (11/5)}
-  have a05:B.Finite:=by
-   apply ((isCompact_closedBall _ _).inter_riemannZetaZeros_finite).subset
+  have ht4:4 ≤ |t|:=by
+   have Q:=yw.1.2
+   push Not at Q
+   rcases ų 0 ρ0.im with tj | X
+   ·rw[ġ tj] at Q; rw[Ċ (by linarith)]; linarith
+   ·rw[Ϟ X] at Q; rw[Ϟ (by linarith)]; linarith
+  have W:|t| ≤ T+2:=by
+   rw[ē] at O
+   have E:((-(N:ℤ)-1:ℤ):ℝ) ≤ k:=by exact_mod_cast O.1
+   have h2:(k:ℝ) ≤ N:=by exact_mod_cast O.2
+   push_cast at E
+   rw[ö]; constructor <;> linarith
+  have G:=Ê.𝖓 ht4
+  set B:={ρ:ℂ | Î ρ=0∧ρ∈Ò ((3/2:ℂ)+t *I) (11/5)}
+  have U:B.Finite:=by
+   apply ((Ü _ _).inter_riemannZetaZeros_finite).subset
    rintro ρ ⟨h0,s8⟩; exact ⟨s8,h0⟩
-  rw[bf _ a05] at hzc
-  refine br ?_ (hzc.trans ?_)
-  ·apply aq
+  rw[Ϛ _ U] at G
+  refine ī ?_ (G.trans ?_)
+  ·apply Ŷ
    ·intro ρ s8
-    simp only[ah,F,an,hS,eh] at s8
-    rw[an]
+    simp only[ú,F,Ğ,J,Ἄ] at s8
+    rw[Ğ]
     refine ⟨s8.1.1.1, ?_⟩
-    rw[mem_closedBall,b8]
+    rw[á,Ņ]
     have w0:ρ.re<1:=by
-     by_contra h'; exact ct (not_lt.mp h') s8.1.1.1
-    have hf1:=pc ρ.im
+     by_contra h'; exact ὅ (not_lt.mp h') s8.1.1.1
+    have Y:=pc ρ.im
     have hf2:=nt ρ.im
-    rw[s8.2] at hf1 hf2
+    rw[s8.2] at Y hf2
     have zr:‖ρ-((3/2:ℂ)+t *I)‖^2=(ρ.re-3/2)^2+(ρ.im-t)^2:=by
-     rw[<- jo,jl]; simp; ring
-    have h1:(ρ.re-3/2)^2<=9/4:=by nlinarith[s8.1.1.2.2.1]
-    have h2:(ρ.im-t)^2<=1/4:=by rw[ht]; nlinarith
-    have:‖ρ-((3/2:ℂ)+t *I)‖^2<=(11/5)^2:=by rw[zr]; nlinarith
-    exact (d8 (aw _) (by norm_num) (by norm_num)).mp this
+     rw[ ←  𝔶,Ή]; simp; ring
+    have E:(ρ.re-3/2)^2 ≤ 9/4:=by nlinarith[s8.1.1.2.2.1]
+    have h2:(ρ.im-t)^2 ≤ 1/4:=by rw[ht]; nlinarith
+    have:‖ρ-((3/2:ℂ)+t *I)‖^2 ≤ (11/5)^2:=by rw[zr]; nlinarith
+    exact (ὄ (ċ _) (by norm_num) (by norm_num)).mp this
    ·intro _ _ _; positivity
   ·
-   have h1:1800*t^2<=T^3:=by
-    have:t^2<=(T+2)^2:=by
-     rw[<- sq_abs]; exact aj (eg _) hT4 2
+   have E:1800*t^2 ≤ T^3:=by
+    have:t^2 ≤ (T+2)^2:=by
+     rw[ ←  é]; exact Ĉ (Ŕ _) W 2
     nlinarith
-   have h2:aa (1800*t^2)<=3*L:=by
-    have e:aa (T^3)=3*L:=by rw[cq,hL]; push_cast; ring
-    rw[<- e]
+   have h2:Ñ (1800*t^2) ≤ 3*L:=by
+    have e:Ñ (T^3)=3*L:=by rw[ń,hL]; push_cast; ring
+    rw[ ←  e]
     have t8:0<t^2:=by
      have:(0:ℝ)< |t|:=by linarith
-     rw[<- sq_abs]; positivity
-    exact a5 (by positivity) h1
+     rw[ ←  é]; positivity
+    exact ĥ (by positivity) E
    linarith
- have aom:=ao yu
- rw[a9,ky,cp] at aom
+ have D:=đ yu
+ rw[ķ,ᾴ,Ł] at D
  have hc:(((N:ℤ)+1-(-(N:ℤ)-1)).toNat:ℝ)=2*N+2:=by
   have:((N:ℤ)+1-(-(N:ℤ)-1))=((2*N+2:ℕ):ℤ):=by push_cast; ring
-  rw[this,mh]; push_cast; ring
- rw[hc] at aom
- have hTL:1<=T*L:=by nlinarith
- have h3:(2*(N:ℝ)+2)*(36*L)<=108*(T*L):=by nlinarith
- have h4:K5<=K5*(T*L):=by nlinarith
- calc _<=K5+(2*(N:ℝ)+2)*(36*L):=e8 aah aom
-  _<=K5*(T*L)+108*(T*L):=by linarith
-  _=(K5+108)*T*L:=by ring
-end bt.ZD
-namespace bt.ZD
+  rw[this,𝖃]; push_cast; ring
+ rw[hc] at D
+ have hTL:1 ≤ T*L:=by nlinarith
+ have h3:(2*(N:ℝ)+2)*(36*L) ≤ 108*(T*L):=by nlinarith
+ have h4:A ≤ A*(T*L):=by nlinarith
+ calc _ ≤ A+(2*(N:ℝ)+2)*(36*L):=Ŝ P D
+  _ ≤ A*(T*L)+108*(T*L):=by linarith
+  _=(A+108)*T*L:=by ring
+end É
+namespace É
 open Complex Finset Metric MeasureTheory Filter Topology
 open scoped Real
-lemma xu {F:Finset ℂ} {S':Set ℂ} (hS':S'.Finite) (h:∀ ρ∈F,ρ∈S'):
-  ∑ ρ∈F,(analyticOrderNatAt riemannZeta ρ:ℝ)<=
-   ∑ᶠ ρ∈S',(analyticOrderNatAt riemannZeta ρ:ℝ):=by
- rw[bf _ hS']
- apply aq
- ·intro x hx; rw[an]; exact h x hx
+lemma xu {F:Finset ℂ} {f:Set ℂ} (d:f.Finite) (h:∀ ρ∈F,ρ∈f):
+  ∑ ρ∈F,(Ï Î ρ:ℝ) ≤ 
+   ∑ᶠ ρ∈f,(Ï Î ρ:ℝ):=by
+ rw[Ϛ _ d]
+ apply Ŷ
+ ·intro x g; rw[Ğ]; exact h x g
  ·intro _ _ _; positivity
-lemma aes {T σ:ℝ} (hT:af 8<=T) (hσ:σ<1/2+2/aa T):
-  T<=af 6*T^((29:ℝ)/10*(1-σ)):=by
- obtain ⟨hT1,hL8⟩:=vs hT
- have ua:0<T:=by linarith
- set L:=aa T with hL
- have ug:0<L:=by linarith
- have h1:(1:ℝ)-6/L<=(29:ℝ)/10*(1-σ):=by
+lemma aes {T σ:ℝ} (A:Ù 8 ≤ T) (hσ:σ<1/2+2/Ñ T):
+  T ≤ Ù 6*T^((29:ℝ)/10*(1-σ)):=by
+ obtain ⟨k,B⟩:=Ὧ A
+ have j:0<T:=by linarith
+ set L:=Ñ T with F
+ have f:0<L:=by linarith
+ have E:(1:ℝ)-6/L ≤ (29:ℝ)/10*(1-σ):=by
   have:(29:ℝ)/10*(1-σ)>=(29:ℝ)/10*(1/2-2/L):=by nlinarith
-  have h6:6/L<=6/8:=by rw[ax ug (by norm_num)]; linarith
+  have G:6/L ≤ 6/8:=by rw[ħ f (by norm_num)]; linarith
   have e:(29:ℝ)/10*(1/2-2/L)=29/20-(29/5)*(1/L):=by ring
-  have e2:(6:ℝ)/L=6*(1/L):=by ring
-  have h1L:1/L<=1/8:=by rw[ax ug (by norm_num)]; linarith
+  have H:(6:ℝ)/L=6*(1/L):=by ring
+  have C:1/L ≤ 1/8:=by rw[ħ f (by norm_num)]; linarith
   nlinarith[show (0:ℝ)<1/L by positivity]
- have h2:T^((1:ℝ)-6/L)=T*af (-6):=by
-  have hTL:=y3 (T:=T) (by linarith)
-  rw[<- hL] at hTL
-  rw[rg ua,fi,show (6:ℝ)/L=6*(1/L) by ring,gx (6:ℝ),
-   d7 ua.le,hTL,Real.exp_one_rpow,jx,kv]
- have h3:T^((1:ℝ)-6/L)<=T^((29:ℝ)/10*(1-σ)):=
-  al (by linarith) h1
- rw[h2] at h3
- have he:af 6*af (-6)=1:=by rw[<- bs]; simp
- calc T=af 6*(T*af (-6)):=by rw[gx T,<- gv,he,iq]
-  _<=_:=by gcongr
-theorem ar1:∃ A:ℝ,A<3∧∃ B C:ℝ,∀ σ T:ℝ,2<=T->
-  (∑ᶠ ρ∈{ρ:ℂ | riemannZeta ρ=0∧σ<=ρ.re∧0<ρ.re∧|ρ.im|<=T},
-   (analyticOrderNatAt riemannZeta ρ:ℝ))<=C*T^(A*(1-σ))*aa T^B:=by
- obtain ⟨C2,hC2,aya⟩:=aks
- obtain ⟨Ct,hCt,a46⟩:=als
- set S8:={ρ:ℂ | riemannZeta ρ=0∧(0:ℝ)<=ρ.re∧0<ρ.re∧|ρ.im|<=af 8}
- have hS8:S8.Finite:=vi 0 (af 8)
- set K8:=∑ᶠ ρ∈S8,(analyticOrderNatAt riemannZeta ρ:ℝ) with hK8
- have beo:0<=K8:=lv (fun ρ=>lv (fun _=>by positivity))
- refine ⟨29/10,by norm_num,6,10*K8+af 6*Ct+2*C2,fun σ T hT=>?_⟩
- set C:=10*K8+af 6*Ct+2*C2 with hC
- have x9:0<=C:=by positivity
- set S:={ρ:ℂ | riemannZeta ρ=0∧σ<=ρ.re∧0<ρ.re∧|ρ.im|<=T} with hS
- have agw:S.Finite:=vi σ T
+ have D:T^((1:ℝ)-6/L)=T*Ù (-6):=by
+  have d:=y3 (T:=T) (by linarith)
+  rw[ ←  F] at d
+  rw[rg j,Ϸ,show (6:ℝ)/L=6*(1/L) by ring,Ŵ (6:ℝ),
+   Ε j.le,d,Real.exp_one_rpow,ᾃ,ὸ]
+ have q:T^((1:ℝ)-6/L) ≤ T^((29:ℝ)/10*(1-σ)):=
+  ĺ (by linarith) E
+ rw[D] at q
+ have z:Ù 6*Ù (-6)=1:=by rw[ ←  Į]; simp
+ calc T=Ù 6*(T*Ù (-6)):=by rw[Ŵ T, ←  ϋ,z,Œ]
+  _ ≤ _:=by gcongr
+lemma ar1:∃ A:ℝ,A<3∧∃ B C:ℝ,∀ σ T:ℝ,2 ≤ T → 
+  (∑ᶠ ρ∈{ρ:ℂ | Î ρ=0∧σ ≤ ρ.re∧0<ρ.re∧|ρ.im| ≤ T},
+   (Ï Î ρ:ℝ)) ≤ C*T^(A*(1-σ))*Ñ T^B:=by
+ obtain ⟨Q,hC2,Z⟩:=aks
+ obtain ⟨z,hCt,a46⟩:=als
+ set S8:={ρ:ℂ | Î ρ=0∧(0:ℝ) ≤ ρ.re∧0<ρ.re∧|ρ.im| ≤ Ù 8}
+ have V:S8.Finite:=𝓶 0 (Ù 8)
+ set G:=∑ᶠ ρ∈S8,(Ï Î ρ:ℝ) with W
+ have beo:0 ≤ G:=ᾰ (λ ρ ↦ ᾰ (λ _ ↦ by positivity))
+ refine ⟨29/10,by norm_num,6,10*G+Ù 6*z+2*Q,λ σ T hT ↦ ?_⟩
+ set C:=10*G+Ù 6*z+2*Q with hC
+ have x9:0 ≤ C:=by positivity
+ set S:={ρ:ℂ | Î ρ=0∧σ ≤ ρ.re∧0<ρ.re∧|ρ.im| ≤ T} with hS
+ have agw:S.Finite:=𝓶 σ T
  have ua:0<T:=by linarith
- have aax:0<=aa T:=bd (by linarith)
- have hB:aa T^(6:ℝ)=aa T^(6:ℕ):=by
-  rw[show (6:ℝ)=((6:ℕ):ℝ) by norm_num,da]
+ have aax:0 ≤ Ñ T:=ĵ (by linarith)
+ have hB:Ñ T^(6:ℝ)=Ñ T^(6:ℕ):=by
+  rw[show (6:ℝ)=((6:ℕ):ℝ) by norm_num,ϊ]
  rw[hB]
- by_cases abi:1<=σ
+ by_cases U:1 ≤ σ
  ·
   have ayb:S=∅:=by
    ext ρ
-   simp only[hS,eh,Set.mem_empty_iff_false,iff_false]
-   rintro ⟨h0,h1,-,-⟩
-   exact ct (by linarith) h0
+   simp only[hS,Ἄ,Set.mem_empty_iff_false,iff_false]
+   rintro ⟨D,E,-,-⟩
+   exact ὅ (by linarith) D
   rw[ayb,finsum_mem_empty]
   positivity
- push Not at abi
- have hP1:1<=T^((29:ℝ)/10*(1-σ)):=e5 (by linarith) (by linarith)
- rcases si T (af 8) with hTs | hTb
+ push Not at U
+ have hP1:1 ≤ T^((29:ℝ)/10*(1-σ)):=Ἠ (by linarith) (by linarith)
+ rcases Ῐ T (Ù 8) with hTs | H
  ·
-  have h1:∑ᶠ ρ∈S,(analyticOrderNatAt riemannZeta ρ:ℝ)<=K8:=by
-   rw[hK8]
-   apply w9 hS8
-   rintro ρ ⟨h0,h1,h2,h3⟩
-   exact ⟨h0,h2.le,h2,by linarith⟩
-  have hl2:(1:ℝ)/10<=aa T^6:=by
-   have:=f6
-   have h2:aa 2<=aa T:=a5 (by norm_num) hT
-   have:(0.69:ℝ)^6<=aa T^6:=aj (by norm_num) (by linarith) 6
-   have h3:(1:ℝ)/10<=(0.69:ℝ)^6:=by norm_num
+  have E:∑ᶠ ρ∈S,(Ï Î ρ:ℝ) ≤ G:=by
+   rw[W]
+   apply w9 V
+   rintro ρ ⟨D,E,q,M⟩
+   exact ⟨D,q.le,q,by linarith⟩
+  have hl2:(1:ℝ)/10 ≤ Ñ T^6:=by
+   have:=ὠ
+   have q:Ñ 2 ≤ Ñ T:=ĥ (by norm_num) hT
+   have:(0.69:ℝ)^6 ≤ Ñ T^6:=Ĉ (by norm_num) (by linarith) 6
+   have M:(1:ℝ)/10 ≤ (0.69:ℝ)^6:=by norm_num
    linarith
-  have hCK:10*K8<=C:=by rw[hC]; have:=bx 6; nlinarith
-  calc _<=K8:=h1
-   _=10*K8*(1/10):=by ring
-   _ ≤ C*(T^((29:ℝ)/10*(1-σ))*aa T^6):=by
-       apply a8 hCK _ (by norm_num) x9
+  have R:10*G ≤ C:=by rw[hC]; have:=ĳ 6; nlinarith
+  calc _ ≤ G:=E
+   _=10*G*(1/10):=by ring
+   _ ≤ C*(T^((29:ℝ)/10*(1-σ))*Ñ T^6):=by
+       apply Ď R _ (by norm_num) x9
        nlinarith
    _=_:=by ring
- obtain ⟨hT1,hL8⟩:=vs hTb
- set L:=aa T with hL
- have hL6:1<=L^6:=dx (by linarith)
- have hX:1<=L^6*T^((29:ℝ)/10*(1-σ)):=by nlinarith
- rcases si σ (1/2+2/L) with a47 | ayd
+ obtain ⟨hT1,hL8⟩:=Ὧ H
+ set L:=Ñ T with hL
+ have hL6:1 ≤ L^6:=Β (by linarith)
+ have hX:1 ≤ L^6*T^((29:ℝ)/10*(1-σ)):=by nlinarith
+ rcases Ῐ σ (1/2+2/L) with a47 | Y
  ·
-  have h1:∑ᶠ ρ∈S,(analyticOrderNatAt riemannZeta ρ:ℝ)<=
-    ∑ᶠ ρ∈{ρ:ℂ | riemannZeta ρ=0∧(0:ℝ)<=ρ.re∧0<ρ.re∧|ρ.im|<=T},
-     (analyticOrderNatAt riemannZeta ρ:ℝ):=by
-   apply w9 (vi 0 T)
-   rintro ρ ⟨h0,h1,h2,h3⟩
-   exact ⟨h0,h2.le,h2,h3⟩
-  have h2:=a46 T hTb
-  have h3:=aes hTb a47
-  have hLL:L<=L^6:=by
-   have:1<=L^5:=dx (by linarith)
+  have E:∑ᶠ ρ∈S,(Ï Î ρ:ℝ) ≤ 
+    ∑ᶠ ρ∈{ρ:ℂ | Î ρ=0∧(0:ℝ) ≤ ρ.re∧0<ρ.re∧|ρ.im| ≤ T},
+     (Ï Î ρ:ℝ):=by
+   apply w9 (𝓶 0 T)
+   rintro ρ ⟨D,E,q,M⟩
+   exact ⟨D,q.le,q,M⟩
+  have q:=a46 T H
+  have M:=aes H a47
+  have hLL:L ≤ L^6:=by
+   have:1 ≤ L^5:=Β (by linarith)
    nlinarith
-  have h4:Ct *T*L<=(af 6*Ct)*(T^((29:ℝ)/10*(1-σ))*L^6):=by
-   have h5:Ct *T<=Ct *(af 6*T^((29:ℝ)/10*(1-σ))):=
-    ab h3 hCt.le
-   have h6:Ct *T*L<=Ct *(af 6*T^((29:ℝ)/10*(1-σ)))*L^6:=
-    a8 h5 hLL (by linarith) (by positivity)
-   linarith[show Ct *(af 6*T^((29:ℝ)/10*(1-σ)))*L^6=
-    (af 6*Ct)*(T^((29:ℝ)/10*(1-σ))*L^6) by ring]
-  have hCe:af 6*Ct<=C:=by rw[hC]; linarith
-  calc _<=Ct *T*L:=h1.trans h2
-   _<=(af 6*Ct)*(T^((29:ℝ)/10*(1-σ))*L^6):=h4
+  have h4:z *T*L ≤ (Ù 6*z)*(T^((29:ℝ)/10*(1-σ))*L^6):=by
+   have h5:z *T ≤ z *(Ù 6*T^((29:ℝ)/10*(1-σ))):=
+    î M hCt.le
+   have h6:z *T*L ≤ z *(Ù 6*T^((29:ℝ)/10*(1-σ)))*L^6:=
+    Ď h5 hLL (by linarith) (by positivity)
+   linarith[show z *(Ù 6*T^((29:ℝ)/10*(1-σ)))*L^6=
+    (Ù 6*z)*(T^((29:ℝ)/10*(1-σ))*L^6) by ring]
+  have hCe:Ù 6*z ≤ C:=by rw[hC]; linarith
+  calc _ ≤ z *T*L:=E.trans q
+   _ ≤ (Ù 6*z)*(T^((29:ℝ)/10*(1-σ))*L^6):=h4
    _ ≤ C*(T^((29:ℝ)/10*(1-σ))*L^6):=
-       ag hCe (by positivity)
+       ą hCe (by positivity)
    _=_:=by ring
  ·
   set F:=agw.toFinset
-  rw[bf _ agw]
-  rw[<- gm F (fun ρ=>|ρ.im|<10)]
-  rw[<- gm (F.filter (fun ρ=>¬ |ρ.im|<10))
-   (fun ρ=>0<ρ.im)]
-  have u3:∀ ρ∈F,riemannZeta ρ=0∧σ<=ρ.re∧0<ρ.re∧|ρ.im|<=T:=by
-   intro ρ s8; rw[an] at s8; exact s8
-  have aah:∑ ρ∈F.filter (fun ρ=>|ρ.im|<10),(analyticOrderNatAt riemannZeta ρ:ℝ)<=K8:=by
-   rw[hK8]
-   apply xu hS8
+  rw[Ϛ _ agw]
+  rw[ ←  gm F (λ ρ ↦ |ρ.im|<10)]
+  rw[ ←  gm (F.filter (λ ρ ↦ ¬ |ρ.im|<10))
+   (λ ρ ↦ 0<ρ.im)]
+  have u3:∀ ρ∈F,Î ρ=0∧σ ≤ ρ.re∧0<ρ.re∧|ρ.im| ≤ T:=by
+   intro ρ s8; rw[Ğ] at s8; exact s8
+  have aah:∑ ρ∈F.filter (λ ρ ↦ |ρ.im|<10),(Ï Î ρ:ℝ) ≤ G:=by
+   rw[W]
+   apply xu V
    intro ρ s8
-   rw[ah] at s8
-   obtain ⟨h0,h1,h2,h3⟩:=u3 ρ s8.1
-   have:(10:ℝ)<=af 8:=by
-    have:=(vs (le_refl (af 8))).1; linarith
-   exact ⟨h0,h2.le,h2,by linarith[s8.2]⟩
-  have tj:=aya T hTb σ ayd abi.le 9 (T+1) (by linarith) (Or.inl ⟨le_rfl,le_rfl⟩)
-  have ae9:=aya T hTb σ ayd abi.le (-(T+1)) (-9) (by linarith) (Or.inr ⟨le_rfl,le_rfl⟩)
-  have hp:∑ ρ∈(F.filter (fun ρ=>¬ |ρ.im|<10)).filter (fun ρ=>0<ρ.im),
-    (analyticOrderNatAt riemannZeta ρ:ℝ)<=C2*L^6*T^((29:ℝ)/10*(1-σ)):=by
-   refine br (xu (vm σ (9+1) (T+1-1)) ?_) tj
+   rw[ú] at s8
+   obtain ⟨D,E,q,M⟩:=u3 ρ s8.1
+   have:(10:ℝ) ≤ Ù 8:=by
+    have:=(Ὧ (le_refl (Ù 8))).1; linarith
+   exact ⟨D,q.le,q,by linarith[s8.2]⟩
+  have tj:=Z T H σ Y U.le 9 (T+1) (by linarith) (Or.inl ⟨ì,ì⟩)
+  have ae9:=Z T H σ Y U.le (-(T+1)) (-9) (by linarith) (Or.inr ⟨ì,ì⟩)
+  have hp:∑ ρ∈(F.filter (λ ρ ↦ ¬ |ρ.im|<10)).filter (λ ρ ↦ 0<ρ.im),
+    (Ï Î ρ:ℝ) ≤ Q*L^6*T^((29:ℝ)/10*(1-σ)):=by
+   refine ī (xu (𝖝 σ (9+1) (T+1-1)) ?_) tj
    intro ρ s8
-   simp only[ah] at s8
-   obtain ⟨h0,h1,h2,h3⟩:=u3 ρ s8.1.1
-   have h10:=s8.1.2
-   push Not at h10
-   rw[a7 s8.2] at h10 h3
-   exact ⟨h0,h1,h2,by linarith,by linarith⟩
-  have hn:∑ ρ∈(F.filter (fun ρ=>¬ |ρ.im|<10)).filter (fun ρ=>¬ 0<ρ.im),
-    (analyticOrderNatAt riemannZeta ρ:ℝ)<=C2*L^6*T^((29:ℝ)/10*(1-σ)):=by
-   refine br (xu (vm σ (-(T+1)+1) (-9-1)) ?_) ae9
+   simp only[ú] at s8
+   obtain ⟨D,E,q,M⟩:=u3 ρ s8.1.1
+   have J:=s8.1.2
+   push Not at J
+   rw[Ċ s8.2] at J M
+   exact ⟨D,E,q,by linarith,by linarith⟩
+  have hn:∑ ρ∈(F.filter (λ ρ ↦ ¬ |ρ.im|<10)).filter (λ ρ ↦ ¬ 0<ρ.im),
+    (Ï Î ρ:ℝ) ≤ Q*L^6*T^((29:ℝ)/10*(1-σ)):=by
+   refine ī (xu (𝖝 σ (-(T+1)+1) (-9-1)) ?_) ae9
    intro ρ s8
-   simp only[ah] at s8
-   obtain ⟨h0,h1,h2,h3⟩:=u3 ρ s8.1.1
-   have h10:=s8.1.2
-   push Not at h10
-   have a06:ρ.im<=0:=by have:=s8.2; push Not at this; exact this
-   rw[abs_of_nonpos a06] at h10 h3
-   exact ⟨h0,h1,h2,by linarith,by linarith⟩
-  have hCK:K8+2*C2<=C:=by
-   rw[hC]; have:=bx 6; nlinarith
-  calc _<=K8+(C2*L^6*T^((29:ℝ)/10*(1-σ))+
-        C2*L^6*T^((29:ℝ)/10*(1-σ))):=e8 aah (e8 hp hn)
-   _<=(K8+2*C2)*(L^6*T^((29:ℝ)/10*(1-σ))):=by nlinarith
+   simp only[ú] at s8
+   obtain ⟨D,E,q,M⟩:=u3 ρ s8.1.1
+   have J:=s8.1.2
+   push Not at J
+   have a06:ρ.im ≤ 0:=by have:=s8.2; push Not at this; exact this
+   rw[abs_of_nonpos a06] at J M
+   exact ⟨D,E,q,by linarith,by linarith⟩
+  have R:G+2*Q ≤ C:=by
+   rw[hC]; have:=ĳ 6; nlinarith
+  calc _ ≤ G+(Q*L^6*T^((29:ℝ)/10*(1-σ))+
+        Q*L^6*T^((29:ℝ)/10*(1-σ))):=Ŝ aah (Ŝ hp hn)
+   _ ≤ (G+2*Q)*(L^6*T^((29:ℝ)/10*(1-σ))):=by nlinarith
    _ ≤ C*(L^6*T^((29:ℝ)/10*(1-σ))):=
-       ag hCK (by positivity)
+       ą R (by positivity)
    _=_:=by ring
-end bt.ZD
-namespace bt.ZD
-def alu:Prop:=∃ A:ℝ,A<3∧∃ B C:ℝ,∀ σ T:ℝ,2<=T->
-    (∑ᶠ ρ∈{ρ:ℂ | riemannZeta ρ=0∧σ<=ρ.re∧0<ρ.re∧|ρ.im|<=T},
-     (analyticOrderNatAt riemannZeta ρ:ℝ))<=C*T^(A*(1-σ))*aa T^B
-theorem aql:alu:=ar1
-end bt.ZD
+end É
+namespace É
+def alu:Prop:=∃ A:ℝ,A<3∧∃ B C:ℝ,∀ σ T:ℝ,2 ≤ T → 
+    (∑ᶠ ρ∈{ρ:ℂ | Î ρ=0∧σ ≤ ρ.re∧0<ρ.re∧|ρ.im| ≤ T},
+     (Ï Î ρ:ℝ)) ≤ C*T^(A*(1-σ))*Ñ T^B
+lemma aql:alu:=ar1
+end É
 end
 section
-namespace bt.cz.tx
+namespace Á
 open Complex Set Filter Topology intervalIntegral MeasureTheory
 open scoped Interval Real
-noncomputable def va (f:ℂ->ℂ) (a b c d:ℝ):ℂ:=
+noncomputable def ϳ (f:ℂ → ℂ) (a b c d:ℝ):ℂ:=
  (∫ σ:ℝ in a..b,f (σ+c*I))-(∫ σ:ℝ in a..b,f (σ+d*I))
   + I*(∫ t:ℝ in c..d,f (b+t *I))-I*(∫ t:ℝ in c..d,f (a+t *I))
-lemma yl {f:ℂ->ℂ} {a b c d:ℝ}
-  (hf:DifferentiableOn ℂ f ([[a,b]] ×ℂ [[c,d]])):va f a b c d=0:=by
+lemma yl {f:ℂ → ℂ} {a b c d:ℝ}
+  (j:à ℂ f ([[a,b]] ×ℂ [[c,d]])):ϳ f a b c d=0:=by
  have:=integral_boundary_rect_eq_zero_of_differentiableOn f (a+c*I) (b+d*I)
-  (by simpa using hf)
- simpa [va,fx] using this
-lemma agx (z w:ℂ) (t:ℝ):HasDerivAt (fun t:ℝ=>z+t *w) w t:=by
- have:=((po t).ofReal_comp.mul_const w).const_add z
+  (by simpa using j)
+ simpa [ϳ,ύ] using this
+lemma agx (z w:ℂ) (t:ℝ):ÿ (λ t:ℝ ↦ z+t *w) w t:=by
+ have:=((𝔮 t).ofReal_comp.mul_const w).const_add z
  simpa using this
-lemma vy {z w:ℂ} {u v:ℝ} (hs:∀ t∈[[u,v]],z+t *w∈slitPlane):
+lemma 𝖒 {z w:ℂ} {u v:ℝ} (k:∀ t∈[[u,v]],z+t *w∈slitPlane):
   ∫ t in u..v,w/(z+t *w)=log (z+v*w)-log (z+u*w):=by
- have te:∀ t∈[[u,v]],z+t *w≠0:=fun t ht=>slitPlane_ne_zero (hs t ht)
- apply integral_eq_sub_of_hasDerivAt
- ·intro t ht
-  have h1:=(Complex.hasDerivAt_log (hs t ht)).comp t (agx z w t)
-  have h2:w/(z+t *w)=(z+t *w)⁻¹*w:=by rw[div_eq_inv_mul]
-  rw[h2]; exact h1
- ·apply el
-  exact ez.div (by fun_prop) te
+ have B:∀ t∈[[u,v]],z+t *w≠0:=λ t j ↦ slitPlane_ne_zero (k t j)
+ apply Ą
+ ·intro t j
+  have F:=(Complex.hasDerivAt_log (k t j)).comp t (agx z w t)
+  have E:w/(z+t *w)=(z+t *w)⁻¹*w:=by rw[div_eq_inv_mul]
+  rw[E]; exact F
+ ·apply ᾦ
+  exact Ἢ.div (by fun_prop) B
 lemma z8 {z:ℂ} (h:0<z.im):log z-log (-z)=π*I:=by
- apply kn <;> simp[Complex.log_re,Complex.log_im,arg_neg_eq_arg_sub_pi_of_im_pos h]
+ apply Ὥ <;> simp[Complex.log_re,Complex.log_im,arg_neg_eq_arg_sub_pi_of_im_pos h]
 lemma z9 {z:ℂ} (h:z.im<0):log z-log (-z)=-(π*I):=by
- apply kn <;> simp[Complex.log_re,Complex.log_im,arg_neg_eq_arg_add_pi_of_im_neg h]
-lemma agy {a b c d:ℝ} {p:ℂ} (ha:a<p.re) (hb:p.re<b) (hc:c<p.im)
-  (hd:p.im<d):va (fun s=>1/(s-p)) a b c d=2*π*I:=by
- set Z1:ℂ:=a+c*I-p
- set Z2:ℂ:=b+c*I-p
- set Z3:ℂ:=b+d*I-p
- set Z4:ℂ:=a+d*I-p
- have hB:∫ σ:ℝ in a..b,1/((σ:ℂ)+c*I-p)=log Z2-log Z1:=by
-  have:=vy (z:=c*I-p) (w:=1) (u:=a) (v:=b) (fun t _=>by
+ apply Ὥ <;> simp[Complex.log_re,Complex.log_im,arg_neg_eq_arg_add_pi_of_im_neg h]
+lemma agy {a b c d:ℝ} {p:ℂ} (K:a<p.re) (N:p.re<b) (J:c<p.im)
+  (M:p.im<d):ϳ (λ s ↦ 1/(s-p)) a b c d=2*π*I:=by
+ set j:ℂ:=a+c*I-p
+ set q:ℂ:=b+c*I-p
+ set A:ℂ:=b+d*I-p
+ set k:ℂ:=a+d*I-p
+ have F:∫ σ:ℝ in a..b,1/((σ:ℂ)+c*I-p)=log q-log j:=by
+  have:=𝖒 (z:=c*I-p) (w:=1) (u:=a) (v:=b) (λ t _ ↦ by
    rw[mem_slitPlane_iff]; right; simp; intro h; linarith)
-  have e:(fun σ:ℝ=>1/((σ:ℂ)+c*I-p))=fun σ:ℝ=>1/(c*I-p+σ*1):=by
+  have e:(λ σ:ℝ ↦ 1/((σ:ℂ)+c*I-p))=λ σ:ℝ ↦ 1/(c*I-p+σ*1):=by
    funext σ; congr 1; ring
   rw[e,this]
   congr 2 <;> ring
- have hT:∫ σ:ℝ in a..b,1/((σ:ℂ)+d*I-p)=log Z3-log Z4:=by
-  have:=vy (z:=d*I-p) (w:=1) (u:=a) (v:=b) (fun t _=>by
+ have E:∫ σ:ℝ in a..b,1/((σ:ℂ)+d*I-p)=log A-log k:=by
+  have:=𝖒 (z:=d*I-p) (w:=1) (u:=a) (v:=b) (λ t _ ↦ by
    rw[mem_slitPlane_iff]; right; simp; intro h; linarith)
-  have e:(fun σ:ℝ=>1/((σ:ℂ)+d*I-p))=fun σ:ℝ=>1/(d*I-p+σ*1):=by
+  have e:(λ σ:ℝ ↦ 1/((σ:ℂ)+d*I-p))=λ σ:ℝ ↦ 1/(d*I-p+σ*1):=by
    funext σ; congr 1; ring
   rw[e,this]
   congr 2 <;> ring
- have hR:∫ t:ℝ in c..d,1/((b:ℂ)+t *I-p)=-I*(log Z3-log Z2):=by
-  have:=vy (z:=b-p) (w:=I) (u:=c) (v:=d) (fun t _=>by
+ have C:∫ t:ℝ in c..d,1/((b:ℂ)+t *I-p)=-I*(log A-log q):=by
+  have:=𝖒 (z:=b-p) (w:=I) (u:=c) (v:=d) (λ t _ ↦ by
    rw[mem_slitPlane_iff]; left; simp; linarith)
-  have e:(fun t:ℝ=>1/((b:ℂ)+t *I-p))=fun t:ℝ=>-I*(I/(b-p+t *I)):=by
-   funext t; rw[<- jm,neg_mul,I_mul_I,neg_neg]; congr 1; ring
-  rw[e,cv,this]
-  congr 3 <;> simp only[Z1,Z2,Z3,Z4] <;> ring
- have hL:∫ t:ℝ in c..d,1/((a:ℂ)+t *I-p)=-I*(log (-Z4)-log (-Z1)):=by
-  have:=vy (z:=p-a) (w:=-I) (u:=c) (v:=d) (fun t _=>by
+  have e:(λ t:ℝ ↦ 1/((b:ℂ)+t *I-p))=λ t:ℝ ↦ -I*(I/(b-p+t *I)):=by
+   funext t; rw[ ←  Ὢ,neg_mul,I_mul_I,neg_neg]; congr 1; ring
+  rw[e,ὥ,this]
+  congr 3 <;> simp only[q,A] <;> ring
+ have H:∫ t:ℝ in c..d,1/((a:ℂ)+t *I-p)=-I*(log (-k)-log (-j)):=by
+  have:=𝖒 (z:=p-a) (w:=-I) (u:=c) (v:=d) (λ t _ ↦ by
    rw[mem_slitPlane_iff]; left; simp; linarith)
-  have e:(fun t:ℝ=>1/((a:ℂ)+t *I-p))=
-    fun t:ℝ=>-I*(-I/(p-a+t *-I)):=by
+  have e:(λ t:ℝ ↦ 1/((a:ℂ)+t *I-p))=
+    λ t:ℝ ↦ -I*(-I/(p-a+t *-I)):=by
    funext t
-   rw[<- jm,neg_mul_neg,I_mul_I,p9,<- ss]
+   rw[ ←  Ὢ,neg_mul_neg,I_mul_I,ᾧ, ←  𝖇]
    congr 1; ring
-  rw[e,cv,this]
-  congr 3 <;> simp only[Z1,Z2,Z3,Z4] <;> ring
- have h4:log Z4-log (-Z4)=π*I:=z8 (by simp[Z4]; linarith)
- have h1:log Z1-log (-Z1)=-(π*I):=z9 (by simp[Z1]; linarith)
- simp only[va]
- rw[hB,hT,hR,hL]
- linear_combination h4-h1+(log (-Z4)-log (-Z1)-(log Z3-log Z2))*I_mul_I
-lemma aa7 {f g:ℂ->ℂ} {R:Set ℂ} (P:Finset ℂ) (r:ℂ->ℂ) {γ:ℝ->ℂ}
-  (xe:Continuous γ) {u v:ℝ} (ahf:∀ t∈[[u,v]],γ t∈R)
-  (hnot:∀ t∈[[u,v]],∀ p∈P,γ t≠p) (hg:ContinuousOn g R)
-  (hfg:∀ s∈R,s∉P->f s=g s+∑ p∈P,r p/(s-p)):
+  rw[e,ὥ,this]
+  congr 3 <;> simp only[j,k] <;> ring
+ have D:log k-log (-k)=π*I:=z8 (by simp[k]; linarith)
+ have G:log j-log (-j)=-(π*I):=z9 (by simp[j]; linarith)
+ simp only[ϳ]
+ rw[F,E,C,H]
+ linear_combination D-G+(log (-k)-log (-j)-(log A-log q))*I_mul_I
+lemma ὔ {f g:ℂ → ℂ} {R:Set ℂ} (P:Finset ℂ) (r:ℂ → ℂ) {γ:ℝ → ℂ}
+  (xe:â γ) {u v:ℝ} (z:∀ t∈[[u,v]],γ t∈R)
+  (j:∀ t∈[[u,v]],∀ p∈P,γ t≠p) (C:è g R)
+  (B:∀ s∈R,s∉P → f s=g s+∑ p∈P,r p/(s-p)):
   ∫ t in u..v,f (γ t)=(∫ t in u..v,g (γ t))+∑ p∈P,r p*∫ t in u..v,1/(γ t-p):=by
- have h1:∫ t in u..v,f (γ t)=∫ t in u..v,(g (γ t)+∑ p∈P,r p/(γ t-p)):=
-  integral_congr (fun t ht=>hfg _ (ahf t ht) (fun hm=>hnot t ht _ hm rfl))
- have hint:∀ p∈P,IntervalIntegrable (fun t=>r p/(γ t-p)) volume u v:=by
-  intro p hp
-  apply el
-  exact ez.div (xe.continuousOn.sub ez)
-   (fun t ht=>cb.mpr (hnot t ht p hp))
- rw[h1,pl,intervalIntegral.integral_finsetSum hint]
+ have E:∫ t in u..v,f (γ t)=∫ t in u..v,(g (γ t)+∑ p∈P,r p/(γ t-p)):=
+  integral_congr (λ t k ↦ B _ (z t k) (λ D ↦ j t k _ D rfl))
+ have q:∀ p∈P,ø (λ t ↦ r p/(γ t-p)) Ė u v:=by
+  intro p A
+  apply ᾦ
+  exact Ἢ.div (xe.continuousOn.sub Ἢ)
+   (λ t k ↦ İ.mpr (j t k p A))
+ rw[E,pl,intervalIntegral.integral_finsetSum q]
  ·congr 1
-  apply ai rfl
+  apply û rfl
   intro p _
-  rw[<- cv]
-  congr 1; funext t; rw[m8]
- ·exact (hg.comp xe.continuousOn ahf).intervalIntegrable
- ·apply el
+  rw[ ←  ὥ]
+  congr 1; funext t; rw[ᾥ]
+ ·exact (C.comp xe.continuousOn z).intervalIntegrable
+ ·apply ᾦ
   apply continuousOn_finsetSum
-  intro p hp
-  exact ez.div (xe.continuousOn.sub ez)
-   (fun t ht=>cb.mpr (hnot t ht p hp))
-lemma w7 {f g:ℂ->ℂ} {a b c d:ℝ} (P:Finset ℂ) (r:ℂ->ℂ)
-  (hP:∀ p∈P,a<p.re∧p.re<b∧c<p.im∧p.im<d)
-  (hg:ContinuousOn g ([[a,b]] ×ℂ [[c,d]]))
-  (hfg:∀ s∈[[a,b]] ×ℂ [[c,d]],s∉P->f s=g s+∑ p∈P,r p/(s-p)):
-  va f a b c d=va g a b c d+2*π*I*∑ p∈P,r p:=by
- have aqm:∀ τ:ℝ,Continuous fun σ:ℝ=>(σ:ℂ)+τ*I:=fun τ=>by fun_prop
- have aqn:∀ τ:ℝ,Continuous fun t:ℝ=>(τ:ℂ)+t *I:=fun τ=>by fun_prop
- have hB:=aa7 P r (aqm c) (u:=a) (v:=b)
-  (fun t ht=>by simp[mem_reProdIm,ht]) (fun t _ p hp h=>by
-   have:=dy im h; simp at this; linarith[(hP p hp).2.2.1]) hg hfg
- have hT:=aa7 P r (aqm d) (u:=a) (v:=b)
-  (fun t ht=>by simp[mem_reProdIm,ht]) (fun t _ p hp h=>by
-   have:=dy im h; simp at this; linarith[(hP p hp).2.2.2]) hg hfg
- have hR:=aa7 P r (aqn b) (u:=c) (v:=d)
-  (fun t ht=>by simp[mem_reProdIm,ht]) (fun t _ p hp h=>by
-   have:=dy re h; simp at this; linarith[(hP p hp).2.1]) hg hfg
- have hL:=aa7 P r (aqn a) (u:=c) (v:=d)
-  (fun t ht=>by simp[mem_reProdIm,ht]) (fun t _ p hp h=>by
-   have:=dy re h; simp at this; linarith[(hP p hp).1]) hg hfg
- have key:∀ p∈P,(∫ σ:ℝ in a..b,1/((σ:ℂ)+c*I-p))
+  intro p A
+  exact Ἢ.div (xe.continuousOn.sub Ἢ)
+   (λ t k ↦ İ.mpr (j t k p A))
+lemma w7 {f g:ℂ → ℂ} {a b c d:ℝ} (P:Finset ℂ) (r:ℂ → ℂ)
+  (C:∀ p∈P,a<p.re∧p.re<b∧c<p.im∧p.im<d)
+  (G:è g ([[a,b]] ×ℂ [[c,d]]))
+  (x:∀ s∈[[a,b]] ×ℂ [[c,d]],s∉P → f s=g s+∑ p∈P,r p/(s-p)):
+  ϳ f a b c d=ϳ g a b c d+2*π*I*∑ p∈P,r p:=by
+ have A:∀ τ:ℝ,â λ σ:ℝ ↦ (σ:ℂ)+τ*I:=λ τ ↦ by fun_prop
+ have D:∀ τ:ℝ,â λ t:ℝ ↦ (τ:ℂ)+t *I:=λ τ ↦ by fun_prop
+ have O:=ὔ P r (A c) (u:=a) (v:=b)
+  (λ t z ↦ by simp[ė,z]) (λ t _ p j h ↦ by
+   have:=ĸ im h; simp at this; linarith[(C p j).2.2.1]) G x
+ have N:=ὔ P r (A d) (u:=a) (v:=b)
+  (λ t z ↦ by simp[ė,z]) (λ t _ p j h ↦ by
+   have:=ĸ im h; simp at this; linarith[(C p j).2.2.2]) G x
+ have J:=ὔ P r (D b) (u:=c) (v:=d)
+  (λ t z ↦ by simp[ė,z]) (λ t _ p j h ↦ by
+   have:=ĸ re h; simp at this; linarith[(C p j).2.1]) G x
+ have U:=ὔ P r (D a) (u:=c) (v:=d)
+  (λ t z ↦ by simp[ė,z]) (λ t _ p j h ↦ by
+   have:=ĸ re h; simp at this; linarith[(C p j).1]) G x
+ have H:∀ p∈P,(∫ σ:ℝ in a..b,1/((σ:ℂ)+c*I-p))
    - (∫ σ:ℝ in a..b,1/((σ:ℂ)+d*I-p))
    + I*(∫ t:ℝ in c..d,1/((b:ℂ)+t *I-p))
    - I*(∫ t:ℝ in c..d,1/((a:ℂ)+t *I-p))=2*π*I:=by
-  intro p hp
-  obtain ⟨h1,h2,h3,h4⟩:=hP p hp
-  have:=agy h1 h2 h3 h4
-  simpa [va] using this
- simp only[va]
- rw[hB,hT,hR,hL]
- have hsum:(∑ p∈P,r p*∫ σ:ℝ in a..b,1/((σ:ℂ)+c*I-p))
+  intro p j
+  obtain ⟨S,Q,M,K⟩:=C p j
+  have:=agy S Q M K
+  simpa [ϳ] using this
+ simp only[ϳ]
+ rw[O,N,J,U]
+ have E:(∑ p∈P,r p*∫ σ:ℝ in a..b,1/((σ:ℂ)+c*I-p))
    - (∑ p∈P,r p*∫ σ:ℝ in a..b,1/((σ:ℂ)+d*I-p))
    + I*(∑ p∈P,r p*∫ t:ℝ in c..d,1/((b:ℂ)+t *I-p))
    - I*(∑ p∈P,r p*∫ t:ℝ in c..d,1/((a:ℂ)+t *I-p))
    = 2*π*I*∑ p∈P,r p:=by
-  rw[bc,bc,<- dn,<- cu,
-   <- dn,bc]
-  apply ai rfl
-  intro p hp
-  linear_combination r p*key p hp
- linear_combination hsum
-noncomputable def t5 (y c T:ℝ):ℂ:=
+  rw[Ħ,Ħ, ←  Ἡ, ←  ἁ,
+    ←  Ἡ,Ħ]
+  apply û rfl
+  intro p j
+  linear_combination r p*H p j
+ linear_combination E
+noncomputable def Ō (y c T:ℝ):ℂ:=
  ∫ t:ℝ in (-T)..T,(y:ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I)
-lemma zg {y:ℝ} (hy:0<y) (yt:y≠1) (u v:ℝ):
-  ∫ σ in u..v,y^σ=(y^v-y^u)/aa y:=by
- have hL:aa y≠0:=by
+lemma zg {y:ℝ} (j:0<y) (k:y≠1) (u v:ℝ):
+  ∫ σ in u..v,y^σ=(y^v-y^u)/Ñ y:=by
+ have B:Ñ y≠0:=by
   intro h
-  rcases Real.log_eq_zero.mp h with h | h | h <;> [linarith; exact yt h; linarith]
- rw[integral_eq_sub_of_hasDerivAt (f:=fun σ=>y^σ/aa y)]
+  rcases Real.log_eq_zero.mp h with h | h | h <;> [linarith; exact k h; linarith]
+ rw[Ą (f:=λ σ ↦ y^σ/Ñ y)]
  ·ring
  ·intro σ _
-  have:=((Real.hasStrictDerivAt_const_rpow hy σ).hasDerivAt).div_const (aa y)
-  rwa[jm,div_self hL,di] at this
- ·exact (dm.rpow ps fun _=>Or.inl hy.ne').intervalIntegrable _ _
-lemma uo {y:ℝ} (hy:0<y) (s:ℂ) (B:ℝ) (hB:0<B) (hs:B<=‖s‖):
-  ‖(y:ℂ)^s/s‖<=y^s.re/B:=by
- rw[i4,e9 hy]
- exact bb (by positivity) hB hs
-lemma vt {y:ℝ} (hy:0<y) (yt:y≠1) {u v τ:ℝ} (huv:u<=v)
-  (u0:τ≠0):
-  ‖∫ σ:ℝ in u..v,(y:ℂ)^((σ:ℂ)+τ*I)/((σ:ℂ)+τ*I)‖<=
-   (y^v-y^u)/(|τ| *aa y):=by
- have ar2:0< |τ|:=ue.mpr u0
- calc _<=∫ σ in u..v,y^σ/|τ|:=by
-       apply fc huv
-       ·refine Eventually.of_forall (fun σ _=>?_)
-        have:=uo hy ((σ:ℂ)+τ*I) |τ| ar2 (by
-         have:=a6 ((σ:ℂ)+τ*I); simpa using this)
+  have:=((Real.hasStrictDerivAt_const_rpow j σ).hasDerivAt).div_const (Ñ y)
+  rwa[Ὢ,div_self B,ĝ] at this
+ ·exact (Χ.rpow 𝕸 λ _ ↦ Or.inl j.ne').intervalIntegrable _ _
+lemma ᾘ {y:ℝ} (g:0<y) (s:ℂ) (B:ℝ) (f:0<B) (d:B ≤ ‖s‖):
+  ‖(y:ℂ)^s/s‖ ≤ y^s.re/B:=by
+ rw[ź,ῠ g]
+ exact Ş (by positivity) f d
+lemma 𝖍 {y:ℝ} (q:0<y) (C:y≠1) {u v τ:ℝ} (A:u ≤ v)
+  (B:τ≠0):
+  ‖∫ σ:ℝ in u..v,(y:ℂ)^((σ:ℂ)+τ*I)/((σ:ℂ)+τ*I)‖ ≤ 
+   (y^v-y^u)/(|τ| *Ñ y):=by
+ have j:0< |τ|:=ῥ.mpr B
+ calc _ ≤ ∫ σ in u..v,y^σ/|τ|:=by
+       apply 𝕿 A
+       ·refine Û (λ σ _ ↦ ?_)
+        have:=ᾘ q ((σ:ℂ)+τ*I) |τ| j (by
+         have:=ň ((σ:ℂ)+τ*I); simpa using this)
         simpa using this
-       ·exact ((dm.rpow ps fun _=>Or.inl hy.ne').div_const
+       ·exact ((Χ.rpow 𝕸 λ _ ↦ Or.inl q.ne').div_const
          _).intervalIntegrable _ _
-  _ = (y^v-y^u)/(|τ| *aa y):=by
-      rw[pk,zg hy yt]
+  _ = (y^v-y^u)/(|τ| *Ñ y):=by
+      rw[pk,zg q C]
       field_simp
-theorem ab5 {y c T:ℝ} (hy:0<y) (yt:y<1) (hc:0<c) (hT:0<T):
-  ‖t5 y c T‖<=2*y^c/(T*(-aa y)):=by
- have hL:aa y<0:=Real.log_neg hy yt
- set f:ℂ->ℂ:=fun s=>(y:ℂ)^s/s
- have hbound:∀ U,c<U->‖t5 y c T‖<=2*y^c/(T*(-aa y))+2*T/U:=by
-  intro U hU
-  have hU0:0<U:=hc.trans hU
-  have acp:va f c U (-T) T=0:=by
+lemma 𝓣 {y c T:ℝ} (E:0<y) (G:y<1) (Z:0<c) (M:0<T):
+  ‖Ō y c T‖ ≤ 2*y^c/(T*(-Ñ y)):=by
+ have hL:Ñ y<0:=Real.log_neg E G
+ set f:ℂ → ℂ:=λ s ↦ (y:ℂ)^s/s
+ have A:∀ U,c<U → ‖Ō y c T‖ ≤ 2*y^c/(T*(-Ñ y))+2*T/U:=by
+  intro U D
+  have C:0<U:=Z.trans D
+  have F:ϳ f c U (-T) T=0:=by
    apply yl
-   intro s hs
-   rw[mem_reProdIm] at hs
-   have tu:c<=s.re:=by
-    have:=hs.1; rw[uIcc_of_le hU.le] at this; exact this.1
-   have xc:s≠0:=fun h=>by rw[h] at tu; simp at tu; linarith
-   apply c3
-   apply ld _ bu xc
-   exact (bu).const_cpow (Or.inl (by exact_mod_cast hy.ne'))
-  simp only[va,f] at acp
-  have hP:I*t5 y c T=(∫ σ:ℝ in c..U,(y:ℂ)^((σ:ℂ)+(-T:ℝ)*I)/
+   intro s N
+   rw[ė] at N
+   have Q:c ≤ s.re:=by
+    have:=N.1; rw[Ā D.le] at this; exact this.1
+   have W:s≠0:=λ h ↦ by rw[h] at Q; simp at Q; linarith
+   apply ὼ
+   apply 𝖉 _ ū W
+   exact (ū).const_cpow (Or.inl (by exact_mod_cast E.ne'))
+  simp only[ϳ,f] at F
+  have Y:I*Ō y c T=(∫ σ:ℝ in c..U,(y:ℂ)^((σ:ℂ)+(-T:ℝ)*I)/
     ((σ:ℂ)+(-T:ℝ)*I))-(∫ σ:ℝ in c..U,(y:ℂ)^((σ:ℂ)+T*I)/
     ((σ:ℂ)+T*I))+I*∫ t:ℝ in (-T)..T,(y:ℂ)^((U:ℂ)+t *I)/
     ((U:ℂ)+t *I):=by
-   unfold t5; linear_combination -acp
-  have hB:=vt hy yt.ne hU.le (τ:=-T) (by linarith)
-  have z1:=vt hy yt.ne hU.le (τ:=T) (by linarith)
-  have hR:‖∫ t:ℝ in (-T)..T,(y:ℂ)^((U:ℂ)+t *I)/((U:ℂ)+t *I)‖<=
+   unfold Ō; linear_combination -F
+  have hB:=𝖍 E G.ne D.le (τ:=-T) (by linarith)
+  have S:=𝖍 E G.ne D.le (τ:=T) (by linarith)
+  have V:‖∫ t:ℝ in (-T)..T,(y:ℂ)^((U:ℂ)+t *I)/((U:ℂ)+t *I)‖ ≤ 
     1/U*|T-(-T)|:=by
    apply gs
    intro t _
-   have:=uo hy ((U:ℂ)+t *I) U hU0 (by
-    have:=cm ((U:ℂ)+t *I); simp at this
-    rw[a7 hU0] at this; exact this)
+   have:=ᾘ E ((U:ℂ)+t *I) U C (by
+    have:=ϡ ((U:ℂ)+t *I); simp at this
+    rw[Ċ C] at this; exact this)
    refine this.trans ?_
-   simp only[add_re,ofReal_re,mul_re,I_re,mul_zero,ofReal_im,I_im,di,i3,
-    ij]
+   simp only[add_re,ð,mul_re,I_re,ê,ā,I_im,ĝ,Α,
+    ŵ]
    gcongr
-   exact Real.rpow_le_one hy.le yt.le hU0.le
-  have xj:|T-(-T)|=2*T:=by rw[a7 (by linarith)]; ring
-  rw[xj] at hR
-  have acs:‖t5 y c T‖=‖I*t5 y c T‖:=by simp
-  rw[acs,hP]
-  have h1:=ej ((∫ σ:ℝ in c..U,(y:ℂ)^((σ:ℂ)+(-T:ℝ)*I)/
+   exact Real.rpow_le_one E.le G.le C.le
+  have X:|T-(-T)|=2*T:=by rw[Ċ (by linarith)]; ring
+  rw[X] at V
+  have K:‖Ō y c T‖=‖I*Ō y c T‖:=by simp
+  rw[K,Y]
+  have h1:=Ũ ((∫ σ:ℝ in c..U,(y:ℂ)^((σ:ℂ)+(-T:ℝ)*I)/
     ((σ:ℂ)+(-T:ℝ)*I))) (∫ σ:ℝ in c..U,(y:ℂ)^((σ:ℂ)+T*I)/
     ((σ:ℂ)+T*I))
-  have h2:=ds ((∫ σ:ℝ in c..U,(y:ℂ)^((σ:ℂ)+(-T:ℝ)*I)/
+  have h2:=Ś ((∫ σ:ℝ in c..U,(y:ℂ)^((σ:ℂ)+(-T:ℝ)*I)/
     ((σ:ℂ)+(-T:ℝ)*I))-(∫ σ:ℝ in c..U,(y:ℂ)^((σ:ℂ)+T*I)/
     ((σ:ℂ)+T*I))) (I*∫ t:ℝ in (-T)..T,(y:ℂ)^((U:ℂ)+t *I)/
     ((U:ℂ)+t *I))
-  rw[bo,kr,iq] at h2
-  have aon:|(-T)|=T:=by rw[j1,a7 hT]
-  have akt:|T|=T:=a7 hT
-  rw[aon] at hB; rw[akt] at z1
-  have hyU:0<=y^U:=by positivity
-  have e1:(y^U-y^c)/(T*aa y)<=y^c/(T*(-aa y)):=by
-   have hd:0<T*(-aa y):=by nlinarith
-   rw[show (y^U-y^c)/(T*aa y)=(y^c-y^U)/(T*(-aa y)) by
-    rw[<- neg_div_neg_eq]; ring_nf]
-   exact a4 (by linarith) hd.le
-  have e2:2*y^c/(T*(-aa y))=y^c/(T*(-aa y))+
-    y^c/(T*(-aa y)):=by ring
+  rw[ĉ,ᾱ,Œ] at h2
+  have J:|(-T)|=T:=by rw[ſ,Ċ M]
+  have H:|T|=T:=Ċ M
+  rw[J] at hB; rw[H] at S
+  have hyU:0 ≤ y^U:=by positivity
+  have e1:(y^U-y^c)/(T*Ñ y) ≤ y^c/(T*(-Ñ y)):=by
+   have hd:0<T*(-Ñ y):=by nlinarith
+   rw[show (y^U-y^c)/(T*Ñ y)=(y^c-y^U)/(T*(-Ñ y)) by
+    rw[ ←  neg_div_neg_eq]; ring_nf]
+   exact ř (by linarith) hd.le
+  have e2:2*y^c/(T*(-Ñ y))=y^c/(T*(-Ñ y))+
+    y^c/(T*(-Ñ y)):=by ring
   have e3:1/U*(2*T)=2*T/U:=by ring
   linarith
- apply ge_of_tendsto (f:=fun U=>2*y^c/(T*(-aa y))+2*T/U) (x:=atTop)
- ·have:=(g6 (x:=2*y^c/(T*(-aa y)))).add
-   ((g6 (x:=2*T)).div_atTop tendsto_id)
+ apply ge_of_tendsto (f:=λ U ↦ 2*y^c/(T*(-Ñ y))+2*T/U) (x:=Ć)
+ ·have:=(ί (x:=2*y^c/(T*(-Ñ y)))).add
+   ((ί (x:=2*T)).div_atTop tendsto_id)
   simpa using this
- ·filter_upwards[eventually_gt_atTop c] with U hU using hbound U hU
-theorem ab6 {y c T:ℝ} (yt:1<y) (hc:0<c) (hT:0<T):
-  ‖t5 y c T-2*π‖<=2*y^c/(T*aa y):=by
- have hy:0<y:=by linarith
- have hL:0<aa y:=eo yt
- have hy0:(y:ℂ)≠0:=by exact_mod_cast hy.ne'
- set f:ℂ->ℂ:=fun s=>(y:ℂ)^s/s
- set g:ℂ->ℂ:=dslope (fun s=>(y:ℂ)^s) 0
- have hgd:Differentiable ℂ g:=by
-  have:DifferentiableOn ℂ g univ:=(differentiableOn_dslope nj).mpr
-   (fun z _=>((bu).const_cpow (Or.inl hy0)).differentiableWithinAt)
-  exact fun z=>(this z (mem_univ z)).differentiableAt nj
- have hbound:∀ U,0<U->
-   ‖t5 y c T-2*π‖<=2*y^c/(T*aa y)+2*T/U:=by
-  intro U hU0
-  have ah5:=w7 (f:=f) (g:=g) (a:=-U) (b:=c) (c:=-T) (d:=T)
-   {0} (fun _=>1)
+ ·filter_upwards[eventually_gt_atTop c] with U D using A U D
+lemma Ὸ {y c T:ℝ} (G:1<y) (hc:0<c) (H:0<T):
+  ‖Ō y c T-2*π‖ ≤ 2*y^c/(T*Ñ y):=by
+ have F:0<y:=by linarith
+ have hL:0<Ñ y:=ϑ G
+ have V:(y:ℂ)≠0:=by exact_mod_cast F.ne'
+ set f:ℂ → ℂ:=λ s ↦ (y:ℂ)^s/s
+ set g:ℂ → ℂ:=dslope (λ s ↦ (y:ℂ)^s) 0
+ have hgd:ç ℂ g:=by
+  have:à ℂ g univ:=(differentiableOn_dslope 𝔨).mpr
+   (λ z _ ↦ ((ū).const_cpow (Or.inl V)).differentiableWithinAt)
+  exact λ z ↦ (this z (mem_univ z)).differentiableAt 𝔨
+ have C:∀ U,0<U → 
+   ‖Ō y c T-2*π‖ ≤ 2*y^c/(T*Ñ y)+2*T/U:=by
+  intro U E
+  have D:=w7 (f:=f) (g:=g) (a:=-U) (b:=c) (c:=-T) (d:=T)
+   {0} (λ _ ↦ 1)
    (by
-    intro p hp; rw[nx] at hp; subst hp
-    simp only[zero_re,zero_im]; exact ⟨by linarith,hc,by linarith,hT⟩)
+    intro p Y; rw[nx] at Y; subst Y
+    simp only[zero_re,zero_im]; exact ⟨by linarith,hc,by linarith,H⟩)
    hgd.continuous.continuousOn
    (by
-    intro s _ hs
-    rw[nx] at hs
+    intro s _ X
+    rw[nx] at X
     simp only[f,g,nw]
-    rw[ti _ hs,q8,cpow_zero]
-    simp only[kg]
-    rw[<- add_div,sub_add_cancel])
-  have hg0:va g (-U) c (-T) T=0:=yl hgd.differentiableOn
-  rw[hg0,jy,nw] at ah5
-  simp only[va,f] at ah5
+    rw[ti _ X,q8,cpow_zero]
+    simp only[Ϻ]
+    rw[ ←  add_div,sub_add_cancel])
+  have Q:ϳ g (-U) c (-T) T=0:=yl hgd.differentiableOn
+  rw[Q,ϟ,nw] at D
+  simp only[ϳ,f] at D
   set B:=∫ σ:ℝ in (-U)..c,(y:ℂ)^((σ:ℂ)+((-T:ℝ):ℂ)*I)/
       ((σ:ℂ)+((-T:ℝ):ℂ)*I)
-  set Tp:=∫ σ:ℝ in (-U)..c,(y:ℂ)^((σ:ℂ)+(T:ℂ)*I)/((σ:ℂ)+(T:ℂ)*I)
-  set Lf:=∫ t:ℝ in (-T)..T,(y:ℂ)^(((-U:ℝ):ℂ)+t *I)/(((-U:ℝ):ℂ)+t *I)
-  have hP:I*(t5 y c T-2*π)=Tp-B+I*Lf:=by
-   unfold t5; linear_combination ah5
-  have hB:=vt hy yt.ne' (u:=-U) (v:=c) (by linarith) (τ:=-T)
+  set N:=∫ σ:ℝ in (-U)..c,(y:ℂ)^((σ:ℂ)+(T:ℂ)*I)/((σ:ℂ)+(T:ℂ)*I)
+  set M:=∫ t:ℝ in (-T)..T,(y:ℂ)^(((-U:ℝ):ℂ)+t *I)/(((-U:ℝ):ℂ)+t *I)
+  have hP:I*(Ō y c T-2*π)=N-B+I*M:=by
+   unfold Ō; linear_combination D
+  have hB:=𝖍 F G.ne' (u:=-U) (v:=c) (by linarith) (τ:=-T)
    (by linarith)
-  have z1:=vt hy yt.ne' (u:=-U) (v:=c) (by linarith) (τ:=T)
+  have z1:=𝖍 F G.ne' (u:=-U) (v:=c) (by linarith) (τ:=T)
    (by linarith)
-  have hLf:‖Lf‖<=1/U*|T-(-T)|:=by
+  have K:‖M‖ ≤ 1/U*|T-(-T)|:=by
    apply gs
    intro t _
-   have:=uo hy (((-U:ℝ):ℂ)+t *I) U hU0 (by
-    have:=cm (((-U:ℝ):ℂ)+t *I); simp at this
-    rw[a7 hU0] at this; simpa using this)
+   have:=ᾘ F (((-U:ℝ):ℂ)+t *I) U E (by
+    have:=ϡ (((-U:ℝ):ℂ)+t *I); simp at this
+    rw[Ċ E] at this; simpa using this)
    refine this.trans ?_
-   simp only[add_re,ofReal_re,mul_re,I_re,mul_zero,ofReal_im,I_im,di,i3,
-    ij]
+   simp only[add_re,ð,mul_re,I_re,ê,ā,I_im,ĝ,Α,
+    ŵ]
    gcongr
-   exact er yt.le (by linarith)
-  have xj:|T-(-T)|=2*T:=by rw[a7 (by linarith)]; ring
-  rw[xj] at hLf
-  have aon:|(-T)|=T:=by rw[j1,a7 hT]
-  have akt:|T|=T:=a7 hT
-  rw[aon] at hB; rw[akt] at z1
-  have acs:‖t5 y c T-2*π‖=‖I*(t5 y c T-2*π)‖:=by simp
-  rw[acs,hP]
-  have h1:=ej Tp B
-  have h2:=ds (Tp-B) (I*Lf)
-  rw[bo,kr,iq] at h2
+   exact Ῡ G.le (by linarith)
+  have xj:|T-(-T)|=2*T:=by rw[Ċ (by linarith)]; ring
+  rw[xj] at K
+  have R:|(-T)|=T:=by rw[ſ,Ċ H]
+  have J:|T|=T:=Ċ H
+  rw[R] at hB; rw[J] at z1
+  have S:‖Ō y c T-2*π‖=‖I*(Ō y c T-2*π)‖:=by simp
+  rw[S,hP]
+  have h1:=Ũ N B
+  have h2:=Ś (N-B) (I*M)
+  rw[ĉ,ᾱ,Œ] at h2
   have hyU:0<y^(-U):=by positivity
-  have e1:(y^c-y^(-U))/(T*aa y)<=y^c/(T*aa y):=
-   a4 (by linarith) (by positivity)
-  have e2:2*y^c/(T*aa y)=y^c/(T*aa y)+
-    y^c/(T*aa y):=by ring
+  have e1:(y^c-y^(-U))/(T*Ñ y) ≤ y^c/(T*Ñ y):=
+   ř (by linarith) (by positivity)
+  have e2:2*y^c/(T*Ñ y)=y^c/(T*Ñ y)+
+    y^c/(T*Ñ y):=by ring
   have e3:1/U*(2*T)=2*T/U:=by ring
   linarith
- apply ge_of_tendsto (f:=fun U=>2*y^c/(T*aa y)+2*T/U) (x:=atTop)
- ·have:=(g6 (x:=2*y^c/(T*aa y))).add
-   ((g6 (x:=2*T)).div_atTop tendsto_id)
+ apply ge_of_tendsto (f:=λ U ↦ 2*y^c/(T*Ñ y)+2*T/U) (x:=Ć)
+ ·have:=(ί (x:=2*y^c/(T*Ñ y))).add
+   ((ί (x:=2*T)).div_atTop tendsto_id)
   simpa using this
- ·filter_upwards[eventually_gt_atTop 0] with U hU using hbound U hU
-lemma v9 {y c:ℝ} (hy:0<y) (hc:0<c):
-  Continuous fun t:ℝ=>(y:ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I):=by
- have hy0:(y:ℂ)≠0:=by exact_mod_cast hy.ne'
+ ·filter_upwards[eventually_gt_atTop 0] with U Z using C U Z
+lemma v9 {y c:ℝ} (j:0<y) (k:0<c):
+  â λ t:ℝ ↦ (y:ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I):=by
+ have g:(y:ℂ)≠0:=by exact_mod_cast j.ne'
  apply Continuous.div
- ·exact Continuous.const_cpow (by fun_prop) (Or.inl hy0)
+ ·exact Continuous.const_cpow (by fun_prop) (Or.inl g)
  ·fun_prop
  ·intro t h
-  have:=dy re h
+  have:=ĸ re h
   simp at this; linarith
-lemma w1 {y c:ℝ} (hy:0<y) (hc:0<c) (t:ℝ):
-  ‖(y:ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I)‖<=2*y^c/(c+|t|):=by
- have h1:=cm ((c:ℂ)+t *I)
- have h2:=a6 ((c:ℂ)+t *I)
- simp only[add_re,ofReal_re,mul_re,I_re,mul_zero,ofReal_im,I_im,di,i3,
-  ij,add_im,mul_im,jy] at h1 h2
- rw[a7 hc] at h1
- have:=uo hy ((c:ℂ)+t *I) ((c+|t|)/2) (by positivity) (by linarith)
- simp only[add_re,ofReal_re,mul_re,I_re,mul_zero,ofReal_im,I_im,di,i3,
-  ij] at this
- calc _<=y^c/((c+|t|)/2):=this
-  _=2*y^c/(c+|t|):=by rw[ml]; ring
-lemma ym {c T K:ℝ} (hc:0<c) (hT:0<=T):
-  ∫ t in (0:ℝ)..T,K/(c+t)=K*(aa (c+T)-aa c):=by
- rw[integral_eq_sub_of_hasDerivAt (f:=fun t=>K*aa (c+t))]
- ·simp only[ij]; ring
- ·intro t ht
-  rw[uIcc_of_le hT] at ht
-  have h:=(((hasDerivAt_id' t).const_add c).log (by linarith[ht.1])).const_mul K
+lemma w1 {y c:ℝ} (j:0<y) (q:0<c) (t:ℝ):
+  ‖(y:ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I)‖ ≤ 2*y^c/(c+|t|):=by
+ have f:=ϡ ((c:ℂ)+t *I)
+ have k:=ň ((c:ℂ)+t *I)
+ simp only[add_re,ð,mul_re,I_re,ê,ā,I_im,ĝ,Α,
+  ŵ,add_im,mul_im,ϟ] at f k
+ rw[Ċ q] at f
+ have:=ᾘ j ((c:ℂ)+t *I) ((c+|t|)/2) (by positivity) (by linarith)
+ simp only[add_re,ð,mul_re,I_re,ê,ā,I_im,ĝ,Α,
+  ŵ] at this
+ calc _ ≤ y^c/((c+|t|)/2):=this
+  _=2*y^c/(c+|t|):=by rw[𝔱]; ring
+lemma ym {c T K:ℝ} (q:0<c) (k:0 ≤ T):
+  ∫ t in (0:ℝ)..T,K/(c+t)=K*(Ñ (c+T)-Ñ c):=by
+ rw[Ą (f:=λ t ↦ K*Ñ (c+t))]
+ ·simp only[ŵ]; ring
+ ·intro t j
+  rw[Ā k] at j
+  have h:=(((hasDerivAt_id' t).const_add c).log (by linarith[j.1])).const_mul K
   exact h.congr_deriv (by ring)
- ·apply el
-  apply ez.div (by fun_prop)
-  intro t ht
-  rw[uIcc_of_le hT] at ht
-  linarith[ht.1]
-theorem aoo {y c T:ℝ} (hy:0<y) (hc:0<c) (hT:0<=T):
-  ‖t5 y c T‖<=4*y^c*(aa (c+T)-aa c):=by
- set F:ℝ->ℂ:=fun t=>(y:ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I)
- have hF:Continuous F:=v9 hy hc
- have u8:t5 y c T=(∫ t in (0:ℝ)..T,F (-t))+∫ t in (0:ℝ)..T,F t:=by
-  have h1:= oc (a:=0) (b:=T) F
-  simp only[sg] at h1
-  rw[h1]
-  unfold t5
+ ·apply ᾦ
+  apply Ἢ.div (by fun_prop)
+  intro t j
+  rw[Ā k] at j
+  linarith[j.1]
+lemma aoo {y c T:ℝ} (D:0<y) (q:0<c) (C:0 ≤ T):
+  ‖Ō y c T‖ ≤ 4*y^c*(Ñ (c+T)-Ñ c):=by
+ set F:ℝ → ℂ:=λ t ↦ (y:ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I)
+ have hF:â F:=v9 D q
+ have H:Ō y c T=(∫ t in (0:ℝ)..T,F (-t))+∫ t in (0:ℝ)..T,F t:=by
+  have E:= oc (a:=0) (b:=T) F
+  simp only[𝕶] at E
+  rw[E]
+  unfold Ō
   rw[gz (hF.intervalIntegrable _ _)
    (hF.intervalIntegrable _ _)]
- have hbd:∀ G:ℝ->ℂ,(∀ t,0<=t->‖G t‖<=2*y^c/(c+t))->
-   ‖∫ t in (0:ℝ)..T,G t‖<=2*y^c*(aa (c+T)-aa c):=by
-  intro G hG
-  rw[<- ym hc hT]
-  apply fc hT
-  ·exact Eventually.of_forall (fun t ht=>hG t ht.1.le)
-  ·apply el
-   apply ez.div (by fun_prop)
-   intro t ht
-   rw[uIcc_of_le hT] at ht
-   linarith[ht.1]
- have hA:=hbd (fun t=>F (-t)) (fun t ht=>by
-  have:=w1 hy hc (-t)
-  rwa[j1,bh ht] at this)
- have hB:=hbd F (fun t ht=>by
-  have:=w1 hy hc t
-  rwa[bh ht] at this)
- rw[u8]
- calc _<=‖∫ t in (0:ℝ)..T,F (-t)‖+‖∫ t in (0:ℝ)..T,F t‖:=ds _ _
-  _<=_:=by linarith
+ have k:∀ G:ℝ → ℂ,(∀ t,0 ≤ t → ‖G t‖ ≤ 2*y^c/(c+t)) → 
+   ‖∫ t in (0:ℝ)..T,G t‖ ≤ 2*y^c*(Ñ (c+T)-Ñ c):=by
+  intro G J
+  rw[ ←  ym q C]
+  apply 𝕿 C
+  ·exact Û (λ t j ↦ J t j.1.le)
+  ·apply ᾦ
+   apply Ἢ.div (by fun_prop)
+   intro t j
+   rw[Ā C] at j
+   linarith[j.1]
+ have L:=k (λ t ↦ F (-t)) (λ t j ↦ by
+  have:=w1 D q (-t)
+  rwa[ſ,ġ j] at this)
+ have K:=k F (λ t j ↦ by
+  have:=w1 D q t
+  rwa[ġ j] at this)
+ rw[H]
+ calc _ ≤ ‖∫ t in (0:ℝ)..T,F (-t)‖+‖∫ t in (0:ℝ)..T,F t‖:=Ś _ _
+  _ ≤ _:=by linarith
 open ArithmeticFunction
-export bt.qf (ux)
-lemma z2 {a:ℝ} (ha:0<a):Summable fun n:ℕ=>(n:ℝ)^(-(1+a)):=
- gr.mpr (by linarith)
-lemma aku {a:ℝ} (ha:0<a):∑' n:ℕ,(n:ℝ)^(-(1+a))<=1+1/a:=
- lh (fun n=>by positivity) (ux ha)
-lemma w8 {δ:ℝ} (uf:0<δ) (n:ℕ):
-  Λ n*(n:ℝ)^(-(1+δ))<=2/δ*(n:ℝ)^(-(1+δ/2)):=by
- rcases c7 n with rfl | hn
- ·simp only[mw,ql,zero_mul]; positivity
- have v8:(0:ℝ)<n:=by exact_mod_cast hn
- have h1:Λ n<=(n:ℝ)^(δ/2)/(δ/2):=
-  vonMangoldt_le_log.trans (np v8.le (by linarith))
- have h2:(n:ℝ)^(δ/2)*(n:ℝ)^(-(1+δ))=(n:ℝ)^(-(1+δ/2)):=by
-  rw[<- c6 v8]; ring_nf
- calc Λ n*(n:ℝ)^(-(1+δ))<=(n:ℝ)^(δ/2)/(δ/2)*(n:ℝ)^(-(1+δ)):=
-       ag h1 (by positivity)
-  _=2/δ*(n:ℝ)^(-(1+δ/2)):=by rw[<- h2,ml]; ring
-lemma vg {δ:ℝ} (uf:0<δ):
-  Summable fun n:ℕ=>Λ n*(n:ℝ)^(-(1+δ)):=
- d9 (fun n=>b7 vonMangoldt_nonneg (by positivity))
-  (w8 uf) ((z2 (half_pos uf)).mul_left _)
-lemma aan {δ:ℝ} (uf:0<δ):
-  ∑' n:ℕ,Λ n*(n:ℝ)^(-(1+δ))<=2/δ*(1+2/δ):=by
- calc _<=∑' n:ℕ,2/δ*(n:ℝ)^(-(1+δ/2)):=
-       ks (w8 uf) (vg uf)
-        ((z2 (half_pos uf)).mul_left _)
-  _=2/δ*∑' n:ℕ,(n:ℝ)^(-(1+δ/2)):=pj
+export Ê (ux)
+lemma z2 {a:ℝ} (c:0<a):ä λ n:ℕ ↦ (n:ℝ)^(-(1+a)):=
+ ᾤ.mpr (by linarith)
+lemma aku {a:ℝ} (c:0<a):∑' n:ℕ,(n:ℝ)^(-(1+a)) ≤ 1+1/a:=
+ lh (λ n ↦ by positivity) (ux c)
+lemma w8 {δ:ℝ} (B:0<δ) (n:ℕ):
+  Λ n*(n:ℝ)^(-(1+δ)) ≤ 2/δ*(n:ℝ)^(-(1+δ/2)):=by
+ rcases ό n with rfl | k
+ ·simp only[mw,ql,þ]; positivity
+ have j:(0:ℝ)<n:=by exact_mod_cast k
+ have A:Λ n ≤ (n:ℝ)^(δ/2)/(δ/2):=
+  vonMangoldt_le_log.trans (np j.le (by linarith))
+ have z:(n:ℝ)^(δ/2)*(n:ℝ)^(-(1+δ))=(n:ℝ)^(-(1+δ/2)):=by
+  rw[ ←  œ j]; ring_nf
+ calc Λ n*(n:ℝ)^(-(1+δ)) ≤ (n:ℝ)^(δ/2)/(δ/2)*(n:ℝ)^(-(1+δ)):=
+       ą A (by positivity)
+  _=2/δ*(n:ℝ)^(-(1+δ/2)):=by rw[ ←  z,𝔱]; ring
+lemma vg {δ:ℝ} (c:0<δ):
+  ä λ n:ℕ ↦ Λ n*(n:ℝ)^(-(1+δ)):=
+ ὖ (λ n ↦ Ģ ò (by positivity))
+  (w8 c) ((z2 (half_pos c)).mul_left _)
+lemma aan {δ:ℝ} (j:0<δ):
+  ∑' n:ℕ,Λ n*(n:ℝ)^(-(1+δ)) ≤ 2/δ*(1+2/δ):=by
+ calc _ ≤ ∑' n:ℕ,2/δ*(n:ℝ)^(-(1+δ/2)):=
+       𝕱 (w8 j) (vg j)
+        ((z2 (half_pos j)).mul_left _)
+  _=2/δ*∑' n:ℕ,(n:ℝ)^(-(1+δ/2)):=𝕮
   _ ≤ 2/δ*(1+2/δ):=by
-      have:=aku (half_pos uf)
+      have:=aku (half_pos j)
       rw[one_div_div] at this
-      exact ab this (by positivity)
-lemma aas {x:ℝ} (hx:0<=x) (n:ℕ) (s:ℂ):
+      exact î this (by positivity)
+lemma aas {x:ℝ} (j:0 ≤ x) (n:ℕ) (s:ℂ):
   ((x/n:ℝ):ℂ)^s=(x:ℂ)^s/(n:ℂ)^s:=by
- rw[ofReal_div,div_cpow_ofReal_nonneg hx (av n),ofReal_natCast]
-theorem ai2 {x c T:ℝ} (hx:0<x) (hc:1<c):
-  HasSum (fun n:ℕ=>(Λ n:ℂ)*t5 (x/n) c T)
-   (∫ t:ℝ in (-T)..T,LSeries (fun n=>(Λ n:ℂ)) ((c:ℂ)+t *I)*
+ rw[ofReal_div,div_cpow_ofReal_nonneg j (Ĝ n),ofReal_natCast]
+lemma ai2 {x c T:ℝ} (G:0<x) (U:1<c):
+  HasSum (λ n:ℕ ↦ (Λ n:ℂ)*Ō (x/n) c T)
+   (∫ t:ℝ in (-T)..T,ý (λ n ↦ (Λ n:ℂ)) ((c:ℂ)+t *I)*
     ((x:ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I))):=by
- have t9:0<c:=by linarith
- set F:ℕ->ℝ->ℂ:=fun n t=>
-  (Λ n:ℂ)*(((x/n:ℝ):ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I)) with hF
- have hFc:∀ n,Continuous (F n):=by
+ have N:0<c:=by linarith
+ set F:ℕ → ℝ → ℂ:=λ n t ↦ 
+  (Λ n:ℂ)*(((x/n:ℝ):ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I)) with C
+ have J:∀ n,â (F n):=by
   intro n
-  rcases c7 n with rfl | hn
-  ·simp only[hF,ql,ofReal_zero,zero_mul]; exact dm
-  ·exact dm.mul
-    (v9 (mo hx (by exact_mod_cast hn)) t9)
- have hsum:Summable fun n:ℕ=>Λ n*(x/n)^c/c:=by
-  have h1:Summable fun n:ℕ=>Λ n*(n:ℝ)^(-(1+(c-1))):=
+  rcases ό n with rfl | B
+  ·simp only[C,ql,ofReal_zero,þ]; exact Χ
+  ·exact Χ.mul
+    (v9 (Ἅ G (by exact_mod_cast B)) N)
+ have E:ä λ n:ℕ ↦ Λ n*(x/n)^c/c:=by
+  have h1:ä λ n:ℕ ↦ Λ n*(n:ℝ)^(-(1+(c-1))):=
    vg (by linarith)
-  refine (h1.mul_left (x^c/c)).congr (fun n=>?_)
-  rcases c7 n with rfl | hn
+  refine (h1.mul_left (x^c/c)).congr (λ n ↦ ?_)
+  rcases ό n with rfl | B
   ·simp
-  ·have v8:(0:ℝ)<n:=by exact_mod_cast hn
-   rw[ri hx.le v8.le,show -(1+(c-1))=-c by ring,iv v8.le]
+  ·have O:(0:ℝ)<n:=by exact_mod_cast B
+   rw[ri G.le O.le,show -(1+(c-1))=-c by ring,Ἶ O.le]
    field_simp
- have hbound:∀ n:ℕ,∀ t:ℝ,‖F n t‖<=Λ n*(x/n)^c/c:=by
+ have A:∀ n:ℕ,∀ t:ℝ,‖F n t‖ ≤ Λ n*(x/n)^c/c:=by
   intro n t
-  rcases c7 n with rfl | hn
-  ·simp[hF]
-  ·have hy:0<x/n:=mo hx (by exact_mod_cast hn)
-   have:=uo hy ((c:ℂ)+t *I) c t9 (by
-    have:=cm ((c:ℂ)+t *I); simp at this
-    rwa[a7 t9] at this)
-   simp only[add_re,ofReal_re,mul_re,I_re,mul_zero,ofReal_im,I_im,di,i3,
-    ij] at this
-   simp only[hF,bo,ba,au,
-    bh (vonMangoldt_nonneg:0<=Λ n)]
-   rw[jm]
-   exact ab this vonMangoldt_nonneg
- have a48:∀ t:ℝ,HasSum (fun n=>F n t) (LSeries (fun n=>(Λ n:ℂ)) ((c:ℂ)+t *I)*
+  rcases ό n with rfl | B
+  ·simp[C]
+  ·have Q:0<x/n:=Ἅ G (by exact_mod_cast B)
+   have:=ᾘ Q ((c:ℂ)+t *I) c N (by
+    have:=ϡ ((c:ℂ)+t *I); simp at this
+    rwa[Ċ N] at this)
+   simp only[add_re,ð,mul_re,I_re,ê,ā,I_im,ĝ,Α,
+    ŵ] at this
+   simp only[C,ĉ,Ĺ,Ě,
+    ġ (ò:0 ≤ Λ n)]
+   rw[Ὢ]
+   exact î this ò
+ have K:∀ t:ℝ,HasSum (λ n ↦ F n t) (ý (λ n ↦ (Λ n:ℂ)) ((c:ℂ)+t *I)*
        ((x:ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I))):=by
   intro t
-  have hs:1<((c:ℂ)+t *I).re:=by simp; linarith
-  have h:=(LSeriesSummable_vonMangoldt hs).hasSum.mul_right
+  have P:1<((c:ℂ)+t *I).re:=by simp; linarith
+  have h:=(LSeriesSummable_vonMangoldt P).hasSum.mul_right
    ((x:ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I))
-  have e:(fun n=>F n t)=fun i=>dt (fun n=>(Λ n:ℂ)) ((c:ℂ)+t *I) i*
+  have e:(λ n ↦ F n t)=λ i ↦ ũ (λ n ↦ (Λ n:ℂ)) ((c:ℂ)+t *I) i*
     ((x:ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I)):=by
    funext n
-   rcases c7 n with rfl | hn
-   ·simp[hF]
-   ·rw[rj hn.ne',hF]
+   rcases ό n with rfl | B
+   ·simp[C]
+   ·rw[rj B.ne',C]
     simp only
-    rw[aas hx.le]
+    rw[aas G.le]
     ring
   rw[e]; exact h
- have key:=intervalIntegral.hasSum_integral_of_dominated_convergence (μ:=volume)
+ have D:=intervalIntegral.hasSum_integral_of_dominated_convergence (μ:=Ė)
   (a:=-T) (b:=T) (F:=F)
-  (f := fun t=>LSeries (fun n=>(Λ n:ℂ)) ((c:ℂ)+t *I)*
+  (f := λ t ↦ ý (λ n ↦ (Λ n:ℂ)) ((c:ℂ)+t *I)*
       ((x:ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I)))
-  (fun n _=>Λ n*(x/n)^c/c)
-  (fun n=>(hFc n).aestronglyMeasurable)
-  (fun n=>Eventually.of_forall (fun t _=>hbound n t))
-  (Eventually.of_forall (fun t _=>hsum))
-  kb
-  (Eventually.of_forall (fun t _=>a48 t))
- simp only[hF,cv] at key
- exact key
+  (λ n _ ↦ Λ n*(x/n)^c/c)
+  (λ n ↦ (J n).aestronglyMeasurable)
+  (λ n ↦ Û (λ t _ ↦ A n t))
+  (Û (λ t _ ↦ E))
+  𝖅
+  (Û (λ t _ ↦ K t))
+ simp only[C,ὥ] at D
+ exact D
 lemma ab7 (M:ℕ):
-  ∑ k∈bk M,(1:ℝ)/(k+1)<=1+aa M:=by
+  ∑ k∈Ĵ M,(1:ℝ)/(k+1) ≤ 1+Ñ M:=by
  have h:=nb M
- have e:((harmonic M:ℚ):ℝ)=∑ k∈bk M,(1:ℝ)/(k+1):=by
-  simp[harmonic,jz]
+ have e:((č M:ℚ):ℝ)=∑ k∈Ĵ M,(1:ℝ)/(k+1):=by
+  simp[č]
  linarith
-lemma aea (m N:ℕ) (hm:m<=N):
-  ∑ n∈bk (N+1),(1:ℝ)/(|(n:ℝ)-m|+1)<=2*(1+aa (N+1)):=by
- rw[<- Finset.sum_range_add_sum_Ico _ (show m<=N+1 by omega)]
- have hH:=ab7 (N+1)
- have u6:∀ M ≤ N+1,∑ k∈bk M,(1:ℝ)/(k+1)<=
-   ∑ k∈bk (N+1),(1:ℝ)/(k+1):=
-  fun M hM=>aq (jn.mpr hM)
-   (fun _ _ _=>by positivity)
- have h1:∑ n∈bk m,(1:ℝ)/(|(n:ℝ)-m|+1)<=
-   ∑ k∈bk m,(1:ℝ)/(k+1):=by
-  rw[<- q4 (fun n:ℕ=>(1:ℝ)/(|(n:ℝ)-m|+1)) m]
-  apply ao
-  intro j hj
-  rw[bw] at hj
+lemma aea (m N:ℕ) (D:m ≤ N):
+  ∑ n∈Ĵ (N+1),(1:ℝ)/(|(n:ℝ)-m|+1) ≤ 2*(1+Ñ (N+1)):=by
+ rw[ ←  Finset.sum_range_add_sum_Ico _ (show m ≤ N+1 by omega)]
+ have B:=ab7 (N+1)
+ have x:∀ M ≤ N+1,∑ k∈Ĵ M,(1:ℝ)/(k+1) ≤ 
+   ∑ k∈Ĵ (N+1),(1:ℝ)/(k+1):=
+  λ M A ↦ Ŷ (jn.mpr A)
+   (λ _ _ _ ↦ by positivity)
+ have G:∑ n∈Ĵ m,(1:ℝ)/(|(n:ℝ)-m|+1) ≤ 
+   ∑ k∈Ĵ m,(1:ℝ)/(k+1):=by
+  rw[ ←  q4 (λ n:ℕ ↦ (1:ℝ)/(|(n:ℝ)-m|+1)) m]
+  apply đ
+  intro j z
+  rw[ŏ] at z
   have:((m-1-j:ℕ):ℝ)=m-1-j:=by
-   rw[Nat.sub_sub,il (by omega)]; push_cast; ring
-  rw[this,show (m:ℝ)-1-j-m=-(1+j) by ring,j1,
-   bh (by positivity)]
-  apply dr (by positivity); linarith
- have h2:∑ n∈Finset.Ico m (N+1),(1:ℝ)/(|(n:ℝ)-m|+1)=
-   ∑ k∈bk (N+1-m),(1:ℝ)/(k+1):=by
-  rw[dq]
-  apply ai rfl
+   rw[Nat.sub_sub,ὁ (by omega)]; push_cast; ring
+  rw[this,show (m:ℝ)-1-j-m=-(1+j) by ring,ſ,
+   ġ (by positivity)]
+  apply Ἴ (by positivity); linarith
+ have E:∑ n∈Finset.Ico m (N+1),(1:ℝ)/(|(n:ℝ)-m|+1)=
+   ∑ k∈Ĵ (N+1-m),(1:ℝ)/(k+1):=by
+  rw[ᾅ]
+  apply û rfl
   intro k _
   push_cast
-  rw[show (m:ℝ)+k-m=k by ring,bh (av k)]
- have h3:=u6 m (by omega)
- have h4:=u6 (N+1-m) (by omega)
- push_cast at hH
+  rw[show (m:ℝ)+k-m=k by ring,ġ (Ĝ k)]
+ have J:=x m (by omega)
+ have C:=x (N+1-m) (by omega)
+ push_cast at B
  linarith
-lemma aop {x:ℝ} (hx:0<=x) (n:ℕ) (h:1<=|(n:ℝ)-x|):
-  1/|(n:ℝ)-x|<=3/(|(n:ℝ)-⌊x⌋₊|+1):=by
- have h1:=ju hx
- have h2:=g8 x
- have h3:|(n:ℝ)-⌊x⌋₊|<=|(n:ℝ)-x|+1:=by
+lemma aop {x:ℝ} (j:0 ≤ x) (n:ℕ) (h:1 ≤ |(n:ℝ)-x|):
+  1/|(n:ℝ)-x| ≤ 3/(|(n:ℝ)-⌊x⌋₊|+1):=by
+ have q:=ὦ j
+ have k:=ᾨ x
+ have u:|(n:ℝ)-⌊x⌋₊| ≤ |(n:ℝ)-x|+1:=by
   calc |(n:ℝ)-⌊x⌋₊|=|((n:ℝ)-x)+(x-⌊x⌋₊)|:=by ring_nf
-   _<=|(n:ℝ)-x|+|x-⌊x⌋₊|:=abs_add_le _ _
+   _ ≤ |(n:ℝ)-x|+|x-⌊x⌋₊|:=abs_add_le _ _
    _ ≤ |(n:ℝ)-x|+1:=by
-       rw[bh (show (0:ℝ)<=x-⌊x⌋₊ by linarith)]; linarith
- rw[ax (by linarith) (by positivity)]
+       rw[ġ (show (0:ℝ) ≤ x-⌊x⌋₊ by linarith)]; linarith
+ rw[ħ (by linarith) (by positivity)]
  linarith
-noncomputable def u9 (x:ℝ) (n:ℕ):ℂ:=if (n:ℝ)<=x then 2*(π:ℂ) else 0
-lemma aeb (n:ℕ) (P:ℂ) (x:ℝ):
-  ‖(Λ n:ℂ)*P-(Λ n:ℂ)*u9 x n‖=Λ n*‖P-u9 x n‖:=by
- rw[<- mul_sub,bo,ba,au,
-  bh (vonMangoldt_nonneg:0<=Λ n)]
-lemma aye {x c T:ℝ} (hx:0<x) (hc:0<c) (hT:0<T) {n:ℕ} (hn:0<n)
-  (xp:(n:ℝ)<=x/2∨2*x<=n):
-  ‖t5 (x/n) c T-u9 x n‖<=2*(x/n)^c/(T*aa 2):=by
- have v8:(0:ℝ)<n:=by exact_mod_cast hn
- have hl2:0<aa 2:=eo (by norm_num)
- have hy:0<x/n:=mo hx v8
- rcases xp with h | h
- ·have hj:u9 x n=2*(π:ℂ):=by unfold u9; rw[if_pos (by linarith)]
-  have hy2:2<=x/n:=by rw[bl v8]; linarith
-  have ur:aa 2<=aa (x/n):=a5 (by norm_num) hy2
-  rw[hj]
-  refine (ab6 (by linarith) hc hT).trans ?_
-  apply bb (by positivity) (by positivity)
-  exact ab ur hT.le
- ·have hj:u9 x n=0:=by unfold u9; rw[if_neg (by linarith)]
-  have hy2:x/n<=2⁻¹:=by
-   rw[ay v8]; linarith
-  have ur:aa 2<=-aa (x/n):=by
-   have:=a5 hy hy2
+noncomputable def ņ (x:ℝ) (n:ℕ):ℂ:=if (n:ℝ) ≤ x then 2*(π:ℂ) else 0
+lemma 𝓲 (n:ℕ) (P:ℂ) (x:ℝ):
+  ‖(Λ n:ℂ)*P-(Λ n:ℂ)*ņ x n‖=Λ n*‖P-ņ x n‖:=by
+ rw[ ←  mul_sub,ĉ,Ĺ,Ě,
+  ġ (ò:0 ≤ Λ n)]
+lemma aye {x c T:ℝ} (F:0<x) (C:0<c) (q:0<T) {n:ℕ} (H:0<n)
+  (E:(n:ℝ) ≤ x/2∨2*x ≤ n):
+  ‖Ō (x/n) c T-ņ x n‖ ≤ 2*(x/n)^c/(T*Ñ 2):=by
+ have B:(0:ℝ)<n:=by exact_mod_cast H
+ have G:0<Ñ 2:=ϑ (by norm_num)
+ have D:0<x/n:=Ἅ F B
+ rcases E with h | h
+ ·have z:ņ x n=2*(π:ℂ):=by unfold ņ; rw[ô (by linarith)]
+  have k:2 ≤ x/n:=by rw[Ĥ B]; linarith
+  have A:Ñ 2 ≤ Ñ (x/n):=ĥ (by norm_num) k
+  rw[z]
+  refine (Ὸ (by linarith) C q).trans ?_
+  apply Ş (by positivity) (by positivity)
+  exact î A q.le
+ ·have z:ņ x n=0:=by unfold ņ; rw[ã (by linarith)]
+  have k:x/n ≤ 2⁻¹:=by
+   rw[ĕ B]; linarith
+  have A:Ñ 2 ≤ -Ñ (x/n):=by
+   have:=ĥ D k
    rw[Real.log_inv] at this; linarith
-  rw[hj,kg]
-  refine (ab5 hy (by linarith) hc hT).trans ?_
-  apply bb (by positivity) (by positivity)
-  exact ab ur hT.le
-lemma ayf {x c T:ℝ} (hx:0<x) (hc:0<c) (hc2:(2:ℝ)^c<=2*af 1)
-  (hT:0<T) {n:ℕ} (h1:x/2<n) (h2:(n:ℝ)<2*x) (h3:1<=|(n:ℝ)-x|):
-  ‖t5 (x/n) c T-u9 x n‖<=8*af 1*x/(T*|(n:ℝ)-x|):=by
- have v8:(0:ℝ)<n:=by linarith
- have hy:0<x/n:=mo hx v8
- have hd:0< |(n:ℝ)-x|:=by linarith
- have he:0<af 1:=bx 1
- rcases lt_or_gt_of_ne (show (n:ℝ)≠x by intro h; rw[h,i3,abs_zero] at h3; linarith)
+  rw[z,Ϻ]
+  refine (𝓣 D (by linarith) C q).trans ?_
+  apply Ş (by positivity) (by positivity)
+  exact î A q.le
+lemma ayf {x c T:ℝ} (K:0<x) (q:0<c) (G:(2:ℝ)^c ≤ 2*Ù 1)
+  (A:0<T) {n:ℕ} (O:x/2<n) (N:(n:ℝ)<2*x) (L:1 ≤ |(n:ℝ)-x|):
+  ‖Ō (x/n) c T-ņ x n‖ ≤ 8*Ù 1*x/(T*|(n:ℝ)-x|):=by
+ have k:(0:ℝ)<n:=by linarith
+ have B:0<x/n:=Ἅ K k
+ have M:0< |(n:ℝ)-x|:=by linarith
+ have P:0<Ù 1:=ĳ 1
+ rcases lt_or_gt_of_ne (show (n:ℝ)≠x by intro h; rw[h,Α,abs_zero] at L; linarith)
   with v7 | hgt
- ·have hj:u9 x n=2*(π:ℂ):=by unfold u9; rw[if_pos v7.le]
-  have yt:1<x/n:=by rw[na v8]; linarith
-  have hy2:x/n<=2:=by rw[ay v8]; linarith
-  have hyc:(x/n)^c<=2*af 1:=
-   (dh hy.le hy2 hc.le).trans hc2
-  have xj:|(n:ℝ)-x|=x-n:=by rw[jj,a7 (by linarith)]
-  have ur:|(n:ℝ)-x|/x<=aa (x/n):=by
-   have:=b5 hy
+ ·have D:ņ x n=2*(π:ℂ):=by unfold ņ; rw[ô v7.le]
+  have C:1<x/n:=by rw[Ά k]; linarith
+  have J:x/n ≤ 2:=by rw[ĕ k]; linarith
+  have H:(x/n)^c ≤ 2*Ù 1:=
+   (ϲ B.le J q.le).trans G
+  have E:|(n:ℝ)-x|=x-n:=by rw[ὂ,Ċ (by linarith)]
+  have F:|(n:ℝ)-x|/x ≤ Ñ (x/n):=by
+   have:=ἠ B
    rw[inv_div] at this
-   rw[xj]
+   rw[E]
    calc (x-n)/x=1-n/x:=by field_simp
-    _<=_:=this
-  rw[hj]
-  refine (ab6 yt hc hT).trans ?_
-  calc 2*(x/n)^c/(T*aa (x/n))<=2*(x/n)^c/(T*(|(n:ℝ)-x|/x)):=
-        bb (by positivity) (by positivity)
-         (ab ur hT.le)
+    _ ≤ _:=this
+  rw[D]
+  refine (Ὸ C q A).trans ?_
+  calc 2*(x/n)^c/(T*Ñ (x/n)) ≤ 2*(x/n)^c/(T*(|(n:ℝ)-x|/x)):=
+        Ş (by positivity) (by positivity)
+         (î F A.le)
    _=2*(x/n)^c*x/(T*|(n:ℝ)-x|):=by field_simp
-   _ ≤ 8*af 1*x/(T*|(n:ℝ)-x|):=by
-       apply a4 _ (by positivity)
+   _ ≤ 8*Ù 1*x/(T*|(n:ℝ)-x|):=by
+       apply ř _ (by positivity)
        nlinarith
- ·have hj:u9 x n=0:=by unfold u9; rw[if_neg (by linarith)]
-  have yt:x/n<1:=by rw[div_lt_one v8]; linarith
-  have hyc:(x/n)^c<=1:=Real.rpow_le_one hy.le yt.le hc.le
-  have xj:|(n:ℝ)-x|=n-x:=a7 (by linarith)
-  have ur:|(n:ℝ)-x|/(2*x)<=-aa (x/n):=by
-   have:=b5 (mo v8 hx)
+ ·have D:ņ x n=0:=by unfold ņ; rw[ã (by linarith)]
+  have C:x/n<1:=by rw[div_lt_one k]; linarith
+  have H:(x/n)^c ≤ 1:=Real.rpow_le_one B.le C.le q.le
+  have E:|(n:ℝ)-x|=n-x:=Ċ (by linarith)
+  have F:|(n:ℝ)-x|/(2*x) ≤ -Ñ (x/n):=by
+   have:=ἠ (Ἅ k K)
    rw[inv_div] at this
-   have e:aa (n/x)=-aa (x/n):=by
-    rw[<- Real.log_inv,inv_div]
-   rw[xj,<- e]
-   calc ((n:ℝ)-x)/(2*x)<=((n:ℝ)-x)/n:=
-         bb (by linarith) v8 (by linarith)
+   have e:Ñ (n/x)=-Ñ (x/n):=by
+    rw[ ←  Real.log_inv,inv_div]
+   rw[E, ←  e]
+   calc ((n:ℝ)-x)/(2*x) ≤ ((n:ℝ)-x)/n:=
+         Ş (by linarith) k (by linarith)
     _=1-x/n:=by field_simp
-    _<=_:=this
-  rw[hj,kg]
-  refine (ab5 hy yt hc hT).trans ?_
-  calc 2*(x/n)^c/(T*-aa (x/n))<=
+    _ ≤ _:=this
+  rw[D,Ϻ]
+  refine (𝓣 B C q A).trans ?_
+  calc 2*(x/n)^c/(T*-Ñ (x/n)) ≤ 
         2*(x/n)^c/(T*(|(n:ℝ)-x|/(2*x))):=
-        bb (by positivity) (by positivity)
-         (ab ur hT.le)
+        Ş (by positivity) (by positivity)
+         (î F A.le)
    _=4*(x/n)^c*x/(T*|(n:ℝ)-x|):=by field_simp; ring
-   _ ≤ 8*af 1*x/(T*|(n:ℝ)-x|):=by
-       apply a4 _ (by positivity)
-       have:1<=af 1:=by linarith[cw 1]
+   _ ≤ 8*Ù 1*x/(T*|(n:ℝ)-x|):=by
+       apply ř _ (by positivity)
+       have:1 ≤ Ù 1:=by linarith[ϓ 1]
        nlinarith
-lemma auu {x c T:ℝ} (hx:2<=x) (hc:1<=c) (hc2:(2:ℝ)^c<=2*af 1)
-  (hT:0<=T) {n:ℕ} (h:|(n:ℝ)-x|<1):
-  ‖t5 (x/n) c T-u9 x n‖<=8*af 1*aa (c+T)+2*π:=by
- have xj:=abs_lt.mp h
- have v8:(0:ℝ)<n:=by linarith
- have hy:0<x/n:=mo (by linarith) v8
- have hy2:x/n<=2:=by rw[ay v8]; linarith
- have hyc:(x/n)^c<=2*af 1:=
-  (dh hy.le hy2 (by linarith)).trans hc2
- have hP:=aoo hy (by linarith:(0:ℝ)<c) hT
- have hlc:0<=aa c:=bd hc
- have bep:0<=aa (c+T):=bd (by linarith)
- have hj:‖u9 x n‖<=2*π:=by
-  unfold u9; split_ifs
-  ·simp[a7 du]
-  ·simp[du.le]
- calc ‖t5 (x/n) c T-u9 x n‖<=‖t5 (x/n) c T‖+‖u9 x n‖:=ej _ _
-  _<=4*(x/n)^c*(aa (c+T)-aa c)+2*π:=e8 hP hj
-  _ ≤ 8*af 1*aa (c+T)+2*π:=by
-      have h0:0<=(x/n)^c:=by positivity
+lemma auu {x c T:ℝ} (J:2 ≤ x) (C:1 ≤ c) (g:(2:ℝ)^c ≤ 2*Ù 1)
+  (D:0 ≤ T) {n:ℕ} (h:|(n:ℝ)-x|<1):
+  ‖Ō (x/n) c T-ņ x n‖ ≤ 8*Ù 1*Ñ (c+T)+2*π:=by
+ have H:=abs_lt.mp h
+ have q:(0:ℝ)<n:=by linarith
+ have z:0<x/n:=Ἅ (by linarith) q
+ have k:x/n ≤ 2:=by rw[ĕ q]; linarith
+ have G:(x/n)^c ≤ 2*Ù 1:=
+  (ϲ z.le k (by linarith)).trans g
+ have B:=aoo z (by linarith:(0:ℝ)<c) D
+ have F:0 ≤ Ñ c:=ĵ C
+ have E:0 ≤ Ñ (c+T):=ĵ (by linarith)
+ have A:‖ņ x n‖ ≤ 2*π:=by
+  unfold ņ; split_ifs
+  ·simp[Ċ Ŗ]
+  ·simp[Ŗ.le]
+ calc ‖Ō (x/n) c T-ņ x n‖ ≤ ‖Ō (x/n) c T‖+‖ņ x n‖:=Ũ _ _
+  _ ≤ 4*(x/n)^c*(Ñ (c+T)-Ñ c)+2*π:=Ŝ B A
+  _ ≤ 8*Ù 1*Ñ (c+T)+2*π:=by
+      have K:0 ≤ (x/n)^c:=by positivity
       nlinarith
-noncomputable def ui (x:ℝ):ℝ:=1+1/aa x
-lemma aqo {x:ℝ} (hx:0<=x):
-  ∑' n:ℕ,(Λ n:ℂ)*u9 x n=2*π*(Chebyshev.psi x:ℂ):=by
- rw[tsum_eq_sum (s:=q6 0 ⌊x⌋₊)]
+noncomputable def ŭ (x:ℝ):ℝ:=1+1/Ñ x
+lemma aqo {x:ℝ} (k:0 ≤ x):
+  ∑' n:ℕ,(Λ n:ℂ)*ņ x n=2*π*(Ö x:ℂ):=by
+ rw[tsum_eq_sum (s:=𝔫 0 ⌊x⌋₊)]
  ·rw[Chebyshev.psi_eq_sum_Icc]
   push_cast
-  rw[bc]
-  apply ai rfl
-  intro n hn
-  have:(n:ℝ)<=x:=by
-   have:=(ar.mp hn).2
-   exact (Nat.le_floor_iff hx).mp this
-  unfold u9; rw[if_pos this]; ring
- ·intro n hn
-  have:¬ (n:ℝ)<=x:=by
+  rw[Ħ]
+  apply û rfl
+  intro n j
+  have:(n:ℝ) ≤ x:=by
+   have:=(ē.mp j).2
+   exact (϶ k).mp this
+  unfold ņ; rw[ô this]; ring
+ ·intro n j
+  have:¬ (n:ℝ) ≤ x:=by
    intro h
-   apply hn
-   exact ar.mpr ⟨n5 _,rv h⟩
-  unfold u9; rw[if_neg this,mul_zero]
-lemma ayg {L e l2:ℝ} (hL:l2<=L) (hl2:0.6931471803<l2) (he:e<2.7182818286)
-  (he0:0<e):4*e *L*(1+2*L)/l2<=60*L^2:=by
- have vc:0<L:=by linarith
- rw[ay (by linarith)]
- have h1:1<=1.5*L:=by linarith
- have q:L*(1+2*L)<=3.5*L^2:=by nlinarith
- have q2:4*e *(L*(1+2*L))<=4*2.7182818286*(3.5*L^2):=
-  a8 (by linarith) q (by positivity) (by norm_num)
- have q3:60*L^2*0.6931471803<=60*L^2*l2:=
-  ab hl2.le (by positivity)
- have:=c4 L
+   apply j
+   exact ē.mpr ⟨ῑ _,rv h⟩
+  unfold ņ; rw[ã this,ê]
+lemma ayg {L e d:ℝ} (B:d ≤ L) (f:0.6931471803<d) (x:e<2.7182818286)
+  (_:0<e):4*e *L*(1+2*L)/d ≤ 60*L^2:=by
+ have z:0<L:=by linarith
+ rw[ĕ (by linarith)]
+ have A:1 ≤ 1.5*L:=by linarith
+ have q:L*(1+2*L) ≤ 3.5*L^2:=by nlinarith
+ have j:4*e *(L*(1+2*L)) ≤ 4*2.7182818286*(3.5*L^2):=
+  Ď (by linarith) q (by positivity) (by norm_num)
+ have k:60*L^2*0.6931471803 ≤ 60*L^2*d:=
+  î f.le (by positivity)
+ have:=ĩ L
  calc 4*e *L*(1+2*L)=4*e *(L*(1+2*L)):=by ring
-  _<=4*2.7182818286*(3.5*L^2):=q2
-  _<=60*L^2*0.6931471803:=by linarith
-  _<=60*L^2*l2:=q3
-lemma ayh {L e A B:ℝ} (hL:0.69<=L) (he:e<2.7182818286) (hA0:0<=A)
-  (hA:A<=2*L) (hB0:0<=B) (hB:B<=3*L):48*e *A*(1+B)<=1200*L^2:=by
- have h1:A*(1+B)<=2*L*(4.5*L):=a8 hA (by linarith) (by linarith) (by linarith)
- have h2:0<=A*(1+B):=by positivity
- have h3:e *(A*(1+B))<=2.7182818286*(2*L*(4.5*L)):=
-  a8 he.le h1 h2 (by norm_num)
- have:=c4 L
+  _ ≤ 4*2.7182818286*(3.5*L^2):=j
+  _ ≤ 60*L^2*0.6931471803:=by linarith
+  _ ≤ 60*L^2*d:=k
+lemma ayh {L e A B:ℝ} (C:0.69 ≤ L) (d:e<2.7182818286) (f:0 ≤ A)
+  (k:A ≤ 2*L) (j:0 ≤ B) (z:B ≤ 3*L):48*e *A*(1+B) ≤ 1200*L^2:=by
+ have w:A*(1+B) ≤ 2*L*(4.5*L):=Ď k (by linarith) (by linarith) (by linarith)
+ have q:0 ≤ A*(1+B):=by positivity
+ have x:e *(A*(1+B)) ≤ 2.7182818286*(2*L*(4.5*L)):=
+  Ď d.le w q (by norm_num)
+ have:=ĩ L
  calc 48*e *A*(1+B)=48*(e *(A*(1+B))):=by ring
-  _<=48*(2.7182818286*(2*L*(4.5*L))):=by linarith
-  _<=1200*L^2:=by nlinarith
-lemma ayi {L e A C p:ℝ} (hL:0.69<=L) (he:e<2.7182818286) (he0:0<e)
-  (hp:p<3.15) (zc:0<p) (hA0:0<=A) (hA:A<=2*L) (x9:0<=C) (hC:C<=3*L):
-  2*(A*(8*e *C+2*p))<=300*L^2:=by
- have h0:e *C<=2.7182818286*(3*L):=a8 he.le hC x9 (by norm_num)
- have h1:8*e *C+2*p<=75*L:=by nlinarith
- have h2:A*(8*e *C+2*p)<=2*L*(75*L):=
-  a8 hA h1 (by positivity) (by linarith)
+  _ ≤ 48*(2.7182818286*(2*L*(4.5*L))):=by linarith
+  _ ≤ 1200*L^2:=by nlinarith
+lemma ayi {L e A C p:ℝ} (q:0.69 ≤ L) (j:e<2.7182818286) (_:0<e)
+  (k:p<3.15) (_:0<p) (_:0 ≤ A) (f:A ≤ 2*L) (c:0 ≤ C) (d:C ≤ 3*L):
+  2*(A*(8*e *C+2*p)) ≤ 300*L^2:=by
+ have w:e *C ≤ 2.7182818286*(3*L):=Ď j.le d c (by norm_num)
+ have g:8*e *C+2*p ≤ 75*L:=by nlinarith
+ have z:A*(8*e *C+2*p) ≤ 2*L*(75*L):=
+  Ď f g (by positivity) (by linarith)
  nlinarith
 set_option maxHeartbeats 1000000 in
-theorem aoq {x T:ℝ} (hx:2<=x) (hT:2<=T) (hTx:T<=2*x):
-  ‖(∫ t:ℝ in (-T)..T,LSeries (fun n=>(Λ n:ℂ)) ((ui x:ℂ)+t *I)*
-      ((x:ℂ)^((ui x:ℂ)+t *I)/((ui x:ℂ)+t *I)))-
-   2*π*(Chebyshev.psi x:ℂ)‖<=2500*x*aa x^2/T:=by
- set L:=aa x with acu
- have tp:0<x:=by linarith
+lemma aoq {x T:ℝ} (hx:2 ≤ x) (hT:2 ≤ T) (hTx:T ≤ 2*x):
+  ‖(∫ t:ℝ in (-T)..T,ý (λ n ↦ (Λ n:ℂ)) ((ŭ x:ℂ)+t *I)*
+      ((x:ℂ)^((ŭ x:ℂ)+t *I)/((ŭ x:ℂ)+t *I)))-
+   2*π*(Ö x:ℂ)‖ ≤ 2500*x*Ñ x^2/T:=by
+ set L:=Ñ x with acu
+ have Q:0<x:=by linarith
  have ua:0<T:=by linarith
- have aay:0.6931471803<aa 2:=f6
- have hL2:aa 2<=L:=a5 (by norm_num) hx
+ have aay:0.6931471803<Ñ 2:=ὠ
+ have hL2:Ñ 2 ≤ L:=ĥ (by norm_num) hx
  have vc:0<L:=by linarith
- have he:af 1<2.7182818286:=f7
- have he0:0<af 1:=bx 1
- have hpi:π<3.15:=Real.pi_lt_d2
- set c:=ui x with bc0
- have hc:c=1+1/L:=rfl
+ have he:Ù 1<2.7182818286:=ὣ
+ have he0:0<Ù 1:=ĳ 1
+ have hpi:π<3.15:=ἔ
+ set c:=ŭ x with bc0
+ have Y:c=1+1/L:=rfl
  have hiL:0<1/L:=uc.mpr vc
- have ber:1/L<=1.5:=by rw[ay vc]; linarith
- have hc1:1<c:=by rw[hc]; linarith
- have hxc:x^c=af 1*x:=by
-  rw[c9 tp,hc,<- acu,ud,di,kh vc.ne',
-   bs,fl tp]; ring
- have h2c:(2:ℝ)^c<=2*af 1:=by
-  rw[c9 (by norm_num),hc,ud,di,bs,
-   fl (by norm_num)]
+ have ber:1/L ≤ 1.5:=by rw[ĕ vc]; linarith
+ have hc1:1<c:=by rw[Y]; linarith
+ have hxc:x^c=Ù 1*x:=by
+  rw[ἂ Q,Y, ←  acu,Ᾱ,ĝ,ῄ vc.ne',
+   Į,ϛ Q]; ring
+ have h2c:(2:ℝ)^c ≤ 2*Ù 1:=by
+  rw[ἂ (by norm_num),Y,Ᾱ,ĝ,Į,
+   ϛ (by norm_num)]
   gcongr
-  rw[m8,dw vc]; exact hL2
- have hA:=ai2 (T:=T) tp hc1
+  rw[ᾥ,ō vc]; exact hL2
+ have hA:=ai2 (T:=T) Q hc1
  set m:=⌊x⌋₊ with hm
  set N:=⌊2*x⌋₊ with hN
- have hmx:=ju tp.le
- have hxm:=g8 x
- have hN2:(N:ℝ)<=2*x:=ju (by linarith)
- have an6:2*x<N+1:=g8 (2*x)
- have hmN:m<=N:=Nat.floor_le_floor (by linarith)
- set E:ℕ->ℂ:=fun n=>(Λ n:ℂ)*t5 (x/n) c T-(Λ n:ℂ)*u9 x n with hE
- have hJs:Summable fun n:ℕ=>(Λ n:ℂ)*u9 x n:=by
-  apply summable_of_ne_finset_zero (s:=q6 0 m)
-  intro n hn
-  have:¬ (n:ℝ)<=x:=by
+ have hmx:=ὦ Q.le
+ have hxm:=ᾨ x
+ have hN2:(N:ℝ) ≤ 2*x:=ὦ (by linarith)
+ have an6:2*x<N+1:=ᾨ (2*x)
+ have hmN:m ≤ N:=Nat.floor_le_floor (by linarith)
+ set E:ℕ → ℂ:=λ n ↦ (Λ n:ℂ)*Ō (x/n) c T-(Λ n:ℂ)*ņ x n with hE
+ have hJs:ä λ n:ℕ ↦ (Λ n:ℂ)*ņ x n:=by
+  apply summable_of_ne_finset_zero (s:=𝔫 0 m)
+  intro n V
+  have:¬ (n:ℝ) ≤ x:=by
    intro h
-   apply hn
-   exact ar.mpr ⟨n5 _,rv h⟩
-  unfold u9; rw[if_neg this,mul_zero]
- have yc:(∫ t:ℝ in (-T)..T,LSeries (fun n=>(Λ n:ℂ)) ((c:ℂ)+t *I)*
-       ((x:ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I)))-2*π*(Chebyshev.psi x:ℂ)=
+   apply V
+   exact ē.mpr ⟨ῑ _,rv h⟩
+  unfold ņ; rw[ã this,ê]
+ have yc:(∫ t:ℝ in (-T)..T,ý (λ n ↦ (Λ n:ℂ)) ((c:ℂ)+t *I)*
+       ((x:ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I)))-2*π*(Ö x:ℂ)=
    ∑' n,E n:=by
-  rw[<- aqo tp.le,<- hA.tsum_eq]
+  rw[ ←  aqo Q.le, ←  hA.tsum_eq]
   exact (hA.summable.tsum_sub hJs).symm
  rw[yc]
- set K1:ℝ:=2*x^c/(T*aa 2) with hK1
- set b:ℕ->ℝ:=fun n=>K1*(Λ n*(n:ℝ)^(-(1+1/L))) with hb
- set w:ℕ->ℝ:=fun n=>if x/2<n∧(n:ℝ)<2*x then ‖E n‖ else 0 with hw
- have aqp:0<K1:=by positivity
- have hb0:∀ n,0<=b n:=fun n=>
-  b7 aqp.le (b7 vonMangoldt_nonneg (by positivity))
- have hbs:Summable b:=(vg hiL).mul_left K1
- have hws:HasSum w (∑ n∈bk (N+1),w n):=by
+ set W:ℝ:=2*x^c/(T*Ñ 2) with X
+ set b:ℕ → ℝ:=λ n ↦ W*(Λ n*(n:ℝ)^(-(1+1/L))) with hb
+ set w:ℕ → ℝ:=λ n ↦ if x/2<n∧(n:ℝ)<2*x then ‖E n‖ else 0 with hw
+ have Z:0<W:=by positivity
+ have hb0:∀ n,0 ≤ b n:=λ n ↦ 
+  Ģ Z.le (Ģ ò (by positivity))
+ have hbs:ä b:=(vg hiL).mul_left W
+ have hws:HasSum w (∑ n∈Ĵ (N+1),w n):=by
   apply hasSum_sum_of_ne_finset_zero
-  intro n hn
-  rw[bw,not_lt] at hn
-  have:(N:ℝ)+1<=n:=by exact_mod_cast hn
+  intro n V
+  rw[ŏ,not_lt] at V
+  have:(N:ℝ)+1 ≤ n:=by exact_mod_cast V
   simp only[hw]
-  rw[if_neg (by intro h; linarith[h.2])]
- have hle:∀ n,‖E n‖<=b n+w n:=by
+  rw[ã (by intro h; linarith[h.2])]
+ have hle:∀ n,‖E n‖ ≤ b n+w n:=by
   intro n
-  by_cases yh:x/2<n∧(n:ℝ)<2*x
-  ·simp only[hw,if_pos yh]; linarith[hb0 n]
-  ·simp only[hw,if_neg yh,ij]
-   rcases c7 n with rfl | hn
+  by_cases P:x/2<n∧(n:ℝ)<2*x
+  ·simp only[hw,ô P]; linarith[hb0 n]
+  ·simp only[hw,ã P,ŵ]
+   rcases ό n with rfl | V
    ·have:E 0=0:=by simp[hE]
-    rw[this,jw]; exact hb0 0
-   ·have xp:(n:ℝ)<=x/2∨2*x<=n:=by
-     by_cases h:(n:ℝ)<=x/2
+    rw[this,Ἇ]; exact hb0 0
+   ·have xp:(n:ℝ) ≤ x/2∨2*x ≤ n:=by
+     by_cases h:(n:ℝ) ≤ x/2
      ·exact Or.inl h
-     ·right; push_neg at h yh; exact yh h
+     ·right; push Not at h P; exact P h
     simp only[hE]
-    rw[aeb]
-    have hf:=aye (c:=c) tp (by linarith) ua hn xp
-    calc Λ n*‖t5 (x/n) c T-u9 x n‖<=
-          Λ n*(2*(x/n)^c/(T*aa 2)):=
-          ab hf vonMangoldt_nonneg
+    rw[𝓲]
+    have hf:=aye (c:=c) Q (by linarith) ua V xp
+    calc Λ n*‖Ō (x/n) c T-ņ x n‖ ≤ 
+          Λ n*(2*(x/n)^c/(T*Ñ 2)):=
+          î hf ò
      _ = b n:=by
-         simp only[hb,hK1]
-         rw[ri tp.le (av _),<- hc,
-          iv (av _)]
+         simp only[hb,X]
+         rw[ri Q.le (Ĝ _), ←  Y,
+          Ἶ (Ĝ _)]
          field_simp
  have u5:=tsum_of_norm_bounded (hbs.hasSum.add hws) hle
- have hbt:∑' n,b n<=K1*(2/(1/L)*(1+2/(1/L))):=by
+ have hbt:∑' n,b n ≤ W*(2/(1/L)*(1+2/(1/L))):=by
   simp only[hb]
-  rw[pj]
-  exact ab (aan hiL) aqp.le
- set A:=aa (2*x) with as5
- set Cc:=aa (c+T) with bc1
- have hA0:0<A:=eo (by linarith)
- have x9:0<=Cc:=bd (by linarith)
- set M1:ℝ:=24*af 1*x*A/T with w6
- set M2:ℝ:=A*(8*af 1*Cc+2*π) with hM2
- have bae:0<=M1:=by positivity
- have baf:0<=M2:=by have:=du; positivity
- have hwn:∀ n∈bk (N+1),w n<=
-   M1*(1/(|(n:ℝ)-m|+1))+(if |(n:ℝ)-x|<1 then M2 else 0):=by
+  rw[𝕮]
+  exact î (aan hiL) Z.le
+ set A:=Ñ (2*x) with as5
+ set Cc:=Ñ (c+T) with bc1
+ have hA0:0<A:=ϑ (by linarith)
+ have x9:0 ≤ Cc:=ĵ (by linarith)
+ set G:ℝ:=24*Ù 1*x*A/T with w6
+ set U:ℝ:=A*(8*Ù 1*Cc+2*π) with hM2
+ have bae:0 ≤ G:=by positivity
+ have baf:0 ≤ U:=by have:=Ŗ; positivity
+ have hwn:∀ n∈Ĵ (N+1),w n ≤ 
+   G*(1/(|(n:ℝ)-m|+1))+(if |(n:ℝ)-x|<1 then U else 0):=by
   intro n _
-  have bes:0<=(if |(n:ℝ)-x|<1 then M2 else 0):=by split_ifs <;> linarith
-  by_cases yh:x/2<n∧(n:ℝ)<2*x
-  ·simp only[hw,if_pos yh]
-   have v8:(0:ℝ)<n:=by linarith[yh.1]
-   have hΛ:Λ n<=A:=vonMangoldt_le_log.trans (a5 v8 yh.2.le)
+  have bes:0 ≤ (if |(n:ℝ)-x|<1 then U else 0):=by split_ifs <;> linarith
+  by_cases P:x/2<n∧(n:ℝ)<2*x
+  ·simp only[hw,ô P]
+   have v8:(0:ℝ)<n:=by linarith[P.1]
+   have hΛ:Λ n ≤ A:=vonMangoldt_le_log.trans (ĥ v8 P.2.le)
    simp only[hE]
-   rw[aeb]
-   by_cases ael:|(n:ℝ)-x|<1
-   ·rw[if_pos ael]
-    have h1:=auu hx hc1.le h2c ua.le ael
-    have h2:0<=8*af 1*aa (c+T)+2*π:=by
-     have:=du; positivity
-    have h3:Λ n*‖t5 (x/n) c T-u9 x n‖<=M2:=
-     calc _<=Λ n*(8*af 1*aa (c+T)+2*π):=
-           ab h1 vonMangoldt_nonneg
-      _ ≤ A*(8*af 1*aa (c+T)+2*π):=
-          ag hΛ h2
-    have:0<=M1*(1/(|(n:ℝ)-m|+1)):=by positivity
+   rw[𝓲]
+   by_cases D:|(n:ℝ)-x|<1
+   ·rw[ô D]
+    have h1:=auu hx hc1.le h2c ua.le D
+    have h2:0 ≤ 8*Ù 1*Ñ (c+T)+2*π:=by
+     have:=Ŗ; positivity
+    have h3:Λ n*‖Ō (x/n) c T-ņ x n‖ ≤ U:=
+     calc _ ≤ Λ n*(8*Ù 1*Ñ (c+T)+2*π):=
+           î h1 ò
+      _ ≤ A*(8*Ù 1*Ñ (c+T)+2*π):=
+          ą hΛ h2
+    have:0 ≤ G*(1/(|(n:ℝ)-m|+1)):=by positivity
     linarith
-   ·rw[if_neg ael,ij]
-    push_neg at ael
-    have h1:=ayf tp (by linarith) h2c ua yh.1 yh.2 ael
-    have h4:=aop tp.le n ael
+   ·rw[ã D,ŵ]
+    push Not at D
+    have h1:=ayf Q (by linarith) h2c ua P.1 P.2 D
+    have h4:=aop Q.le n D
     have hd:0< |(n:ℝ)-x|:=by linarith
-    calc Λ n*‖t5 (x/n) c T-u9 x n‖<=
-          Λ n*(8*af 1*x/(T*|(n:ℝ)-x|)):=
-          ab h1 vonMangoldt_nonneg
-     _ ≤ A*(8*af 1*x/(T*|(n:ℝ)-x|)):=
-         ag hΛ (by positivity)
-     _=A*8*af 1*x/T*(1/|(n:ℝ)-x|):=by field_simp
-     _ ≤ A*8*af 1*x/T*(3/(|(n:ℝ)-m|+1)):=
-         ab h4 (by positivity)
-     _=M1*(1/(|(n:ℝ)-m|+1)):=by simp only[w6]; field_simp; ring
-  ·simp only[hw,if_neg yh]
-   have:0<=M1*(1/(|(n:ℝ)-m|+1)):=by positivity
+    calc Λ n*‖Ō (x/n) c T-ņ x n‖ ≤ 
+          Λ n*(8*Ù 1*x/(T*|(n:ℝ)-x|)):=
+          î h1 ò
+     _ ≤ A*(8*Ù 1*x/(T*|(n:ℝ)-x|)):=
+         ą hΛ (by positivity)
+     _=A*8*Ù 1*x/T*(1/|(n:ℝ)-x|):=by field_simp
+     _ ≤ A*8*Ù 1*x/T*(3/(|(n:ℝ)-m|+1)):=
+         î h4 (by positivity)
+     _=G*(1/(|(n:ℝ)-m|+1)):=by simp only[w6]; field_simp; ring
+  ·simp only[hw,ã P]
+   have:0 ≤ G*(1/(|(n:ℝ)-m|+1)):=by positivity
    linarith
- have aa0:((bk (N+1)).filter (fun n:ℕ=>|(n:ℝ)-x|<1)).card<=2:=by
-  have uj:(bk (N+1)).filter (fun n:ℕ=>|(n:ℝ)-x|<1) ⊆ {m,m+1}:=by
-   intro n hn
-   rw[ah] at hn
-   have h:=abs_lt.mp hn.2
+ have aa0:((Ĵ (N+1)).filter (λ n:ℕ ↦ |(n:ℝ)-x|<1)).card ≤ 2:=by
+  have uj:(Ĵ (N+1)).filter (λ n:ℕ ↦ |(n:ℝ)-x|<1) ⊆ {m,m+1}:=by
+   intro n V
+   rw[ú] at V
+   have h:=abs_lt.mp V.2
    have h1:m<n+1:=by exact_mod_cast (by linarith:(m:ℝ)<n+1)
    have h2:n< m+2:=by exact_mod_cast (by linarith:(n:ℝ)< m+2)
-   rw[fv,nx]
+   rw[Ἰ,nx]
    omega
-  calc _<=({m,m+1}:Finset ℕ).card:=cf uj
-   _<=({m+1}:Finset ℕ).card+1:=Finset.card_insert_le _ _
+  calc _ ≤ ({m,m+1}:Finset ℕ).card:=Ž uj
+   _ ≤ ({m+1}:Finset ℕ).card+1:=Finset.card_insert_le _ _
    _=2:=by simp
- have a07:∑ n∈bk (N+1),w n<=
-   M1*(2*(1+aa (N+1)))+2*M2:=by
-  calc ∑ n∈bk (N+1),w n<=∑ n∈bk (N+1),
-        (M1*(1/(|(n:ℝ)-m|+1))+(if |(n:ℝ)-x|<1 then M2 else 0)):=
-        ao hwn
-   _ = M1*∑ n∈bk (N+1),(1/(|(n:ℝ)-m|+1))+
-       ((bk (N+1)).filter (fun n:ℕ=>|(n:ℝ)-x|<1)).card*M2:=by
-       rw[cu,<- bc,Finset.sum_ite,Finset.sum_const_zero,
-        ij,a9,cp]
-   _ ≤ M1*(2*(1+aa (N+1)))+2*M2:=by
+ have a07:∑ n∈Ĵ (N+1),w n ≤ 
+   G*(2*(1+Ñ (N+1)))+2*U:=by
+  calc ∑ n∈Ĵ (N+1),w n ≤ ∑ n∈Ĵ (N+1),
+        (G*(1/(|(n:ℝ)-m|+1))+(if |(n:ℝ)-x|<1 then U else 0)):=
+        đ hwn
+   _ = G*∑ n∈Ĵ (N+1),(1/(|(n:ℝ)-m|+1))+
+       ((Ĵ (N+1)).filter (λ n:ℕ ↦ |(n:ℝ)-x|<1)).card*U:=by
+       rw[ἁ, ←  Ħ,Finset.sum_ite,Finset.sum_const_zero,
+        ŵ,ķ,Ł]
+   _ ≤ G*(2*(1+Ñ (N+1)))+2*U:=by
        gcongr
        ·exact aea m N hmN
        ·exact_mod_cast aa0
- have bc2:aa (4*x)=2*aa 2+L:=by
-  rw[ca (by norm_num) tp.ne',show (4:ℝ)=2^2 by norm_num,cq]
+ have bc2:Ñ (4*x)=2*Ñ 2+L:=by
+  rw[Ļ (by norm_num) Q.ne',show (4:ℝ)=2^2 by norm_num,ń]
   push_cast; ring
- have hA2:A<=2*L:=by
-  rw[as5,ca (by norm_num) tp.ne']; linarith
- have hB3:aa (N+1)<=3*L:=by
-  have:=a5 (by positivity) (show (N:ℝ)+1<=4*x by linarith)
+ have hA2:A ≤ 2*L:=by
+  rw[as5,Ļ (by norm_num) Q.ne']; linarith
+ have hB3:Ñ (N+1) ≤ 3*L:=by
+  have:=ĥ (by positivity) (show (N:ℝ)+1 ≤ 4*x by linarith)
   linarith
- have hB0:0<=aa (N+1):=bd (by linarith[(av N:(0:ℝ)<=N)])
- have hC3:Cc<=3*L:=by
-  have:=a5 (by linarith) (show c+T<=4*x by rw[hc]; linarith)
+ have hB0:0 ≤ Ñ (N+1):=ĵ (by linarith[(Ĝ N:(0:ℝ) ≤ N)])
+ have hC3:Cc ≤ 3*L:=by
+  have:=ĥ (by linarith) (show c+T ≤ 4*x by rw[Y]; linarith)
   linarith
  set r:=x/T with hr
  have hr0:0<r:=by positivity
- have hr1:1/2<=r:=by rw[hr,bl ua]; linarith
- have e1:K1*(2/(1/L)*(1+2/(1/L)))=r*(4*af 1*L*(1+2*L)/aa 2):=by
-  simp only[hK1,hr]; rw[hxc]; field_simp; ring
- have e2:M1*(2*(1+aa (N+1)))=r*(48*af 1*A*(1+aa (N+1))):=by
+ have hr1:1/2 ≤ r:=by rw[hr,Ĥ ua]; linarith
+ have e1:W*(2/(1/L)*(1+2/(1/L)))=r*(4*Ù 1*L*(1+2*L)/Ñ 2):=by
+  simp only[X,hr]; rw[hxc]; field_simp; ring
+ have e2:G*(2*(1+Ñ (N+1)))=r*(48*Ù 1*A*(1+Ñ (N+1))):=by
   simp only[w6,hr]; field_simp; ring
  have b1:=ayg hL2 aay he he0
- have b2:=ayh (L:=L) (e:=af 1) (by linarith) he hA0.le hA2 hB0 hB3
- have b3:=ayi (L:=L) (by linarith) he he0 hpi du hA0.le hA2 x9 hC3
+ have b2:=ayh (L:=L) (e:=Ù 1) (by linarith) he hA0.le hA2 hB0 hB3
+ have b3:=ayi (L:=L) (by linarith) he he0 hpi Ŗ hA0.le hA2 x9 hC3
  have af9:2500*x*L^2/T=r*(2500*L^2):=by simp only[hr]; field_simp
  rw[af9]
- have ayk:0<=L^2:=c4 L
- have hrL:1/2*L^2<=r*L^2:=ag hr1 ayk
- calc ‖∑' n,E n‖<=∑' n,b n+∑ n∈bk (N+1),w n:=u5
-  _ ≤ K1*(2/(1/L)*(1+2/(1/L)))+(M1*(2*(1+aa (N+1)))+2*M2):=
-      e8 hbt a07
+ have ayk:0 ≤ L^2:=ĩ L
+ have hrL:1/2*L^2 ≤ r*L^2:=ą hr1 ayk
+ calc ‖∑' n,E n‖ ≤ ∑' n,b n+∑ n∈Ĵ (N+1),w n:=u5
+  _ ≤ W*(2/(1/L)*(1+2/(1/L)))+(G*(2*(1+Ñ (N+1)))+2*U):=
+      Ŝ hbt a07
   _ ≤ r*(60*L^2)+(r*(1200*L^2)+300*L^2):=by
       rw[e1,e2]
-      exact e8 (ab b1 hr0.le)
-       (e8 (ab b2 hr0.le) b3)
-  _<=r*(2500*L^2):=by linarith
-end bt.cz.tx
-namespace bt.cz.vj
+      exact Ŝ (î b1 hr0.le)
+       (Ŝ (î b2 hr0.le) b3)
+  _ ≤ r*(2500*L^2):=by linarith
+end Á
+namespace Ã
 open Complex Set Filter Topology MeasureTheory intervalIntegral Asymptotics
 open scoped Real Interval
-export bt.qf (pw)
-export bt.qf (akk)
-export bt.qf (y0)
-export bt.qf (ae5)
-export bt.qf (wf)
-export bt.qf (y1)
-export bt.qf (zf)
-export bt.qf (wq)
-export bt.qf (acq)
-export bt.qf (yj)
-export bt.qf (ah0)
-export bt.qf (ad8)
-export bt.qf (ve)
-export bt.qf (zy)
-export bt.qf (yr)
-export bt.qf (vf)
-export bt.qf (yk)
-export bt.qf (acr)
-export bt.qf (ac7)
-export bt.qf (x3)
-export bt.qf (Phi)
-export bt.qf (x4)
-export bt.qf (ags)
-export bt.qf (ad9)
-export bt.qf (wx)
+export Ê (Ń)
+export Ê (𝓱)
+export Ê (y0)
+export Ê (𝓢)
+export Ê (ἤ)
+export Ê (ἅ)
+export Ê (ἒ)
+export Ê (wq)
+export Ê (ᾖ)
+export Ê (yj)
+export Ê (ᾑ)
+export Ê (𝓜)
+export Ê (𝖖)
+export Ê (zy)
+export Ê (yr)
+export Ê (vf)
+export Ê (yk)
+export Ê (ᾌ)
+export Ê (𝓖)
+export Ê (x3)
+export Ê (Κ)
+export Ê (x4)
+export Ê (𝓰)
+export Ê (Ώ)
+export Ê (𝖙)
 open scoped ArithmeticFunction.Moebius
 open Metric
-export bt.qf (ux)
-export bt.qf (aam)
-export bt.qf (u7)
-export bt.abg (tb)
-export bt.qf (uw)
-export bt.qf (vv)
-export bt.qf (ab4)
-export bt.qf (z7)
-end bt.cz.vj
-namespace bt.cz.acv
+export Ê (ux)
+export Ê (ᾕ)
+export Ê (𝖏)
+export Ç (ŕ)
+export Ê (Ό)
+export Ê (vv)
+export Ê (𝓓)
+export Ê (𝖓)
+end Ã
+namespace À
 open Complex Set Filter Topology Metric
-export bt.zd (aew)
-export bt.zd (yb)
-export bt.zd (wc)
-theorem ah6 {f:ℂ->ℂ} (hf:Differentiable ℂ f) (uq:∀ ρ,analyticOrderAt f ρ≠⊤)
-  {s6:ℂ} (ai9:f s6≠0) (S:Finset ℂ) (zl:∀ ρ∈S,ρ∈closedBall s6 (11/5))
-  (aaw:∀ ρ∈closedBall s6 (11/5),f ρ=0->ρ∈S)
-  {M:ℝ} (hM:1<=M) (hbound:∀ z∈sphere s6 (12/5),‖f z‖<=M*‖f s6‖)
-  {z:ℂ} (hz:z∈closedBall s6 2) (zv:f z≠0):
-  ‖logDeriv f z-∑ ρ∈S,(analyticOrderNatAt f ρ:ℂ)/(z-ρ)‖<=
-   420*(aa M+(∑ ρ∈S,analyticOrderNatAt f ρ)*aa 11+1):=by
- classical
- obtain ⟨g,hg,hgS,hfg,-⟩:=yb hf uq S
- set m:ℂ->ℕ:=fun ρ=>analyticOrderNatAt f ρ with hm
- set N:ℕ:=∑ ρ∈S,m ρ with hN
- set P:ℂ->ℂ:=fun w=>∏ ρ∈S,(w-ρ)^m ρ with hP
- have aaf:∀ w,f w=P w*g w:=hfg
- have acb:∀ w∈closedBall s6 (11/5),g w≠0:=by
-  intro w hw h0
-  by_cases hwS:w∈S
-  ·exact hgS w hwS h0
-  ·exact hwS (aaw w hw (by rw[aaf w,h0,mul_zero]))
- have arc:g s6≠0:=acb s6 (mem_closedBall_self (by norm_num))
- have afa:∀ w∈sphere s6 (12/5),(1/5:ℝ)^N<=‖P w‖:=by
-  intro w hw
-  simp only[hP,ra,la]
-  rw[hN,<- fp]
-  apply iy (fun _ _=>by positivity)
-  intro ρ s8
-  apply aj (by norm_num)
-  have h1:=zl ρ s8
-  rw[mem_closedBall,b8] at h1
-  rw[mem_sphere,b8] at hw
-  have:=qs (w-s6) (ρ-s6)
-  have e:(w-s6)-(ρ-s6)=w-ρ:=by ring
-  rw[e] at this; linarith
- have ard:‖P s6‖<=(11/5:ℝ)^N:=by
-  simp only[hP,ra,la]
-  rw[hN,<- fp]
-  apply iy (fun _ _=>by positivity)
-  intro ρ s8
-  apply aj (aw _)
-  have h1:=zl ρ s8
-  rw[mem_closedBall,b8] at h1
-  rw[norm_sub_rev]; exact h1
- have anh:∀ w∈closedBall s6 (11/5),‖g w‖<=M*‖f s6‖*5^N:=by
-  intro w hw
-  apply me (U:=ball s6 (12/5)) isBounded_ball
-   hg.diffContOnCl
-  ·intro v hv
-   rw[frontier_ball _ (by norm_num)] at hv
-   have hPv:=afa v hv
-   have avy:0<‖P v‖:=fj (by positivity) hPv
-   have hfv:‖f v‖=‖P v‖*‖g v‖:=by rw[aaf,bo]
-   calc ‖g v‖=‖f v‖/‖P v‖:=by rw[hfv]; field_simp
-    _ ≤ M*‖f s6‖/(1/5)^N:=
-        su (by positivity) (hbound v hv) (by positivity) hPv
-    _=M*‖f s6‖*5^N:=by rw[jz,inv_pow,div_inv_eq_mul]
-  ·rw[n3 _ (by norm_num)]
-   exact closedBall_subset_closedBall (by norm_num) hw
- have ajr:∀ w∈closedBall s6 (11/5),‖g w‖<=M*11^N*‖g s6‖:=by
-  intro w hw
-  have a3o:‖f s6‖<=‖g s6‖*(11/5)^N:=by
-   rw[aaf,bo,gx]
-   exact ab ard (aw _)
-  have e:(11:ℝ)^N=(11/5)^N*5^N:=by rw[<- i5]; norm_num
-  calc ‖g w‖<=M*‖f s6‖*5^N:=anh w hw
-   _<=M*(‖g s6‖*(11/5)^N)*5^N:=by gcongr
-   _=M*11^N*‖g s6‖:=by rw[e]; ring
- set φ:ℂ->ℂ:=fun w=>deriv g w/g w with abr
- have hφ:DifferentiableOn ℂ φ (ball s6 (11/5)):=fun w hw=>
-  (((hg.analyticAt w).deriv.differentiableAt).div (hg w)
-   (acb w (ball_subset_closedBall hw))).differentiableWithinAt
- obtain ⟨h,hh0,hhd⟩:=(hφ.isExactOn_ball).with_val_at s6 0
- have xm:∀ w∈ball s6 (11/5),g w*d6 (-h w)=g s6:=by
-  intro w hw
-  have yc:DifferentiableOn ℂ (fun w=>g w*d6 (-h w)) (ball s6 (11/5)):=
-   fun v hv=>((hg v).mul ((hhd v hv).differentiableAt.neg.cexp)).differentiableWithinAt
-  have are:EqOn (deriv fun w=>g w*d6 (-h w)) 0 (ball s6 (11/5)):=by
-   intro v hv
-   have hd:HasDerivAt (fun w=>g w*d6 (-h w)) _ v:=
-    (hg v).hasDerivAt.mul ((hhd v hv).neg.cexp)
-   rw[hd.deriv]
-   have hgv:=acb v (ball_subset_closedBall hv)
-   simp only[abr,om,ru]
-   field_simp
-   ring
-  have:=(isOpen_ball).is_const_of_deriv_eq_zero (convex_ball s6 _).isPreconnected yc are
-   hw (mem_ball_self (by norm_num))
-  rw[this,hh0,sg,m1,di]
- have tu:∀ w∈ball s6 (11/5),(h w).re<=aa M+N*aa 11:=by
-  intro w hw
-  have hgw:g w=g s6*d6 (h w):=by
-   rw[<- xm w hw,gv,<- jc,neg_add_cancel,m1,di]
-  have hn:‖g w‖=‖g s6‖*af (h w).re:=by rw[hgw,bo,p5]
-  have hr:=ajr w (ball_subset_closedBall hw)
-  rw[hn] at hr
-  have ani:0<‖g s6‖:=g7.mpr arc
-  have hle:af (h w).re<=M*11^N:=by
-   have:=hr; rw[gx (M*11^N)] at this
-   exact lg this ani
-  have tj:0<M*11^N:=by positivity
-  have:=(d5 tj).mpr hle
-  rw[ca (by positivity) (by positivity),cq] at this
-  exact this
- set A:ℝ:=aa M+N*aa 11+1 with ajs
- have hA:0<A:=by
-  have h1:=bd hM
-  have h2:0<=(N:ℝ)*aa 11:=
-   b7 (av _) (bd (by norm_num))
-  linarith
- have hBC:∀ v∈closedBall s6 (21/10),‖h v‖<=42*A:=by
-  intro v hv
-  set H:ℂ->ℂ:=fun u=>h (s6+u) with hH
-  have u3:∀ u∈ball (0:ℂ) (11/5),s6+u∈ball s6 (11/5):=by
-   intro u hu
-   rw[m3] at hu
-   rw[mem_ball,b8,j0]; exact hu
-  have hHd:DifferentiableOn ℂ H (ball 0 (11/5)):=fun u hu=>
-   (((hhd (s6+u) (u3 u hu)).differentiableAt).comp u
-    (bu.const_add s6)).differentiableWithinAt
-  have wd:MapsTo H (ball 0 (11/5)) {z | z.re<=A}:=by
-   intro u hu
-   simp only[o1,hH]
-   have:=tu (s6+u) (u3 u hu)
-   linarith
-  have hH0:H 0=0:=by simp[hH,hh0]
-  rw[mem_closedBall,b8] at hv
-  have hu:v-s6∈ball (0:ℂ) (11/5):=by
-   rw[m3]; linarith
-  have hb:=pg hA hHd wd (by norm_num) hu hH0
-  simp only[hH,add_sub_cancel] at hb
-  refine hb.trans ?_
-  have xo:0<11/5-‖v-s6‖:=by linarith
-  rw[ay xo]
-  nlinarith[aw (v-s6)]
- have ado:z∈ball s6 (11/5):=by
-  rw[mem_closedBall] at hz; rw[mem_ball]; linarith
- have ahl:‖deriv h z‖<=42*A/(1/10):=by
-  apply gu (by norm_num)
-  ·apply i2
-   rw[n3 _ (by norm_num)]
-   intro v hv
-   apply (hhd v ?_).differentiableAt.differentiableWithinAt
-   rw[mem_closedBall] at hv hz; rw[mem_ball]
-   linarith[pq v z s6]
-  ·intro v hv
-   apply hBC
-   rw[mem_sphere] at hv; rw[mem_closedBall] at hz ⊢
-   linarith[pq v z s6]
- have hdz:deriv h z=φ z:=(hhd z ado).deriv
- have hPz:P z≠0:=fun h0=>zv (by rw[aaf,h0,zero_mul])
- have hgz:g z≠0:=acb z (ball_subset_closedBall ado)
- have hPd:DifferentiableAt ℂ P z:=by simp only[hP]; fun_prop
- have ur:logDeriv f z=logDeriv P z+logDeriv g z:=by
-  rw[show f=fun w=>P w*g w from funext aaf]
-  exact tf z hPz hgz hPd (hg z)
- have anj:logDeriv P z=∑ ρ∈S,(m ρ:ℂ)/(z-ρ):=by
-  have te:∀ ρ∈S,(z-ρ)^m ρ≠0:=fun ρ s8=>(ix.mp hPz) ρ s8
-  rw[hP,sj (f:=fun ρ w=>(w-ρ)^m ρ) te (fun ρ _=>by fun_prop)]
-  exact ai rfl (fun ρ _=>wc ρ z (m ρ))
- have ajt:logDeriv f z-∑ ρ∈S,(analyticOrderNatAt f ρ:ℂ)/(z-ρ)=deriv h z:=by
-  rw[hdz,ur,anj]
-  simp only[hm,abr,g9]
-  ring
- rw[ajt]
- calc ‖deriv h z‖<=42*A/(1/10):=ahl
-  _ = 420*(aa M+(∑ ρ∈S,analyticOrderNatAt f ρ)*aa 11+1):=by
-      rw[ajs,hN]; push_cast; ring
-end bt.cz.acv
-namespace bt.cz.vj
-open Complex Set Filter Topology Metric bt.cz.acv
-lemma acw {t:ℝ} (ht:4<=|t|):
-  |t|/3<=‖riemannZeta₁ ((3/2:ℂ)+t *I)‖:=by
- set c0:ℂ:=(3/2:ℂ)+t *I with t9
- have aod:c0.re=3/2:=by simp[t9]
- have aoe:c0.im=t:=by simp[t9]
- have hc1:c0≠1:=by
-  intro h; have:=dy im h; simp[t9] at this; rw[this] at ht; simp at ht; linarith
- rw[tb hc1,bo]
- have h1:|t|<=‖c0-1‖:=by
-  have:=a6 (c0-1); simpa [aoe] using this
- have h2:=aam (s:=c0) (by rw[aod])
+export Æ (𝓻)
+export Æ (yb)
+export Æ (wc)
+lemma ah6 {f:ℂ→ℂ} (J:ç ℂ f) (H:∀ ρ,Õ f ρ≠⊤)
+  {k:ℂ} (B:f k≠0) (S:Finset ℂ) (D:∀ ρ∈S,ρ∈Ò k (11/5))
+  (A:∀ ρ∈Ò k (11/5),f ρ=0→ρ∈S)
+  {M:ℝ} (E:1≤M) (j:∀ z∈sphere k (12/5),‖f z‖≤M*‖f k‖)
+  {z:ℂ} (ñ:z∈Ò k 2) (G:f z≠0):
+  ‖Ô f z-∑ ρ∈S,(Ï f ρ:ℂ)/(z-ρ)‖≤
+   420*(Ñ M+(∑ ρ∈S,Ï f ρ)*Ñ 11+1):=by
+ simpa using Æ.𝓵 J H zero_lt_one B S (by simpa using D) (by simpa using A) E (by simpa using j) (by simpa using ñ) G
+end À
+namespace Ã
+open Complex Set Filter Topology Metric À
+lemma acw {t:ℝ} (z:4 ≤ |t|):
+  |t|/3 ≤ ‖Ð ((3/2:ℂ)+t *I)‖:=by
+ set f:ℂ:=(3/2:ℂ)+t *I with k
+ have q:f.re=3/2:=by simp[k]
+ have x:f.im=t:=by simp[k]
+ have j:f≠1:=by
+  intro h; have:=ĸ im h; simp[k] at this; rw[this] at z; simp at z; linarith
+ rw[ŕ j,ĉ]
+ have B:|t| ≤ ‖f-1‖:=by
+  have:=ň (f-1); simpa [x] using this
+ have A:=ᾕ (s:=f) (by rw[q])
  calc |t|/3=|t| *(1/3):=by ring
-  _<=‖c0-1‖*‖riemannZeta c0‖:=a8 h1 h2 (by norm_num) (aw _)
-lemma acx {t:ℝ} (ht:4<=|t|):
-  ∀ z∈sphere ((3/2:ℂ)+t *I) (12/5),‖riemannZeta₁ z‖<=600*|t|^3:=by
- set c0:ℂ:=(3/2:ℂ)+t *I with t9
- have t8:0< |t|:=by linarith
- intro z hz
- rw[mem_sphere,b8] at hz
- have tu:|z.re-3/2|<=12/5:=by
-  have:=cm (z-c0); simp[t9] at this; rw[hz] at this; exact this
- have um:|z.im-t|<=12/5:=by
-  have:=a6 (z-c0); simp[t9] at this; rw[hz] at this; exact this
- have a4q:=abs_le.mp tu
- have adr:|t|-12/5<=|z.im|:=by
-  have:=de t z.im; rw[jj] at this; linarith
- have ahn:|z.im|<=|t|+12/5:=by
-  have:=de z.im t; linarith
- have yp:z≠1:=by
-  intro h; rw[h] at adr; simp at adr; linarith
- rw[tb yp,bo]
- have aof:=wx (s:=z) (by linarith) (by linarith) (by linarith)
- have arx:‖z-1‖<=|t|+53/10:=by
-  have:=b6 (z-1)
-  have h1:|(z-1).re|<=29/10:=by simp; rw[abs_le]; constructor <;> linarith
-  have h2:(z-1).im=z.im:=by simp
-  rw[h2] at this; linarith
- have hA:|t|+53/10<=12/5*|t|:=by linarith
- have hB:|t|+12/5<=12/5*|t|:=by linarith
- calc ‖z-1‖*‖riemannZeta z‖<=(12/5*|t|)*(40*(12/5*|t|)^2):=by
-       apply a8 (arx.trans hA) _ (aw _) (by positivity)
-       calc ‖riemannZeta z‖<=40*z.im^2:=aof
+  _ ≤ ‖f-1‖*‖Î f‖:=Ď B A (by norm_num) (ċ _)
+lemma acx {t:ℝ} (O:4 ≤ |t|):
+  ∀ z∈sphere ((3/2:ℂ)+t *I) (12/5),‖Ð z‖ ≤ 600*|t|^3:=by
+ set D:ℂ:=(3/2:ℂ)+t *I with E
+ have F:0< |t|:=by linarith
+ intro z ñ
+ rw[mem_sphere,Ņ] at ñ
+ have H:|z.re-3/2| ≤ 12/5:=by
+  have:=ϡ (z-D); simp[E] at this; rw[ñ] at this; exact this
+ have P:|z.im-t| ≤ 12/5:=by
+  have:=ň (z-D); simp[E] at this; rw[ñ] at this; exact this
+ have J:=abs_le.mp H
+ have g:|t|-12/5 ≤ |z.im|:=by
+  have:=ἕ t z.im; rw[ὂ] at this; linarith
+ have k:|z.im| ≤ |t|+12/5:=by
+  have:=ἕ z.im t; linarith
+ have G:z≠1:=by
+  intro h; rw[h] at g; simp at g; linarith
+ rw[ŕ G,ĉ]
+ have C:=𝖙 (s:=z) (by linarith) (by linarith) (by linarith)
+ have j:‖z-1‖ ≤ |t|+53/10:=by
+  have:=Ἣ (z-1)
+  have Q:|(z-1).re| ≤ 29/10:=by simp; rw[ö]; constructor <;> linarith
+  have M:(z-1).im=z.im:=by simp
+  rw[M] at this; linarith
+ have L:|t|+53/10 ≤ 12/5*|t|:=by linarith
+ have K:|t|+12/5 ≤ 12/5*|t|:=by linarith
+ calc ‖z-1‖*‖Î z‖ ≤ (12/5*|t|)*(40*(12/5*|t|)^2):=by
+       apply Ď (j.trans L) _ (ċ _) (by positivity)
+       calc ‖Î z‖ ≤ 40*z.im^2:=C
         _ ≤ 40*(12/5*|t|)^2:=by
-            have h3:z.im^2<=(12/5*|t|)^2:=by
-             rw[<- sq_abs]; exact aj (eg _) (ahn.trans hB) 2
+            have N:z.im^2 ≤ (12/5*|t|)^2:=by
+             rw[ ←  é]; exact Ĉ (Ŕ _) (k.trans K) 2
             linarith
-  _<=600*|t|^3:=by nlinarith[fb t8 3]
-export bt.abg (tl)
-def wg (t:ℝ):Set ℂ:=
- {ρ:ℂ | riemannZeta ρ=0∧ρ∈closedBall ((3/2:ℂ)+t *I) (11/5)}
-lemma ta (t:ℝ):(wg t).Finite:=by
- apply ((isCompact_closedBall _ _).inter_riemannZetaZeros_finite).subset
+  _ ≤ 600*|t|^3:=by nlinarith[Ķ F 3]
+export Ç (ᾷ)
+def ὑ (t:ℝ):Set ℂ:=
+ {ρ:ℂ | Î ρ=0∧ρ∈Ò ((3/2:ℂ)+t *I) (11/5)}
+lemma Ľ (t:ℝ):(ὑ t).Finite:=by
+ apply ((Ü _ _).inter_riemannZetaZeros_finite).subset
  rintro ρ ⟨h0,s8⟩
  exact ⟨s8,h0⟩
-lemma xv {t:ℝ} (ht:4<=|t|) {r:ℝ} (hr:r<=11/5):
-  (1:ℂ)∉closedBall ((3/2:ℂ)+t *I) r:=by
+lemma xv {t:ℝ} (c:4 ≤ |t|) {r:ℝ} (d:r ≤ 11/5):
+  (1:ℂ)∉Ò ((3/2:ℂ)+t *I) r:=by
  intro h
- rw[dj,b8] at h
- have:=a6 (1-((3/2:ℂ)+t *I))
+ rw[Ἑ,Ņ] at h
+ have:=ň (1-((3/2:ℂ)+t *I))
  simp at this; linarith
-export bt.abg (zm)
-theorem adg {t:ℝ} (ht:4<=|t|) {z:ℂ}
-  (hz:z∈closedBall ((3/2:ℂ)+t *I) 2) (a49:riemannZeta z≠0):
-  ‖logDeriv riemannZeta z-∑ ρ∈(ta t).toFinset,
-    (analyticOrderNatAt riemannZeta ρ:ℂ)/(z-ρ)‖<=
-   13100*aa (1800*t^2)+421:=by
+export Ç (zm)
+lemma adg {t:ℝ} (B:4 ≤ |t|) {z:ℂ}
+  (ñ:z∈Ò ((3/2:ℂ)+t *I) 2) (P:Î z≠0):
+  ‖Ô Î z-∑ ρ∈(Ľ t).toFinset,
+    (Ï Î ρ:ℂ)/(z-ρ)‖ ≤ 
+   13100*Ñ (1800*t^2)+421:=by
  classical
- set c0:ℂ:=(3/2:ℂ)+t *I with t9
- set S:=(ta t).toFinset with hS
- have t8:0< |t|:=by linarith
- have yp:z≠1:=fun h=>xv ht (r:=2) (by norm_num) (h ▸ hz)
- have zv:riemannZeta₁ z≠0:=by
-  rw[tb yp]; exact k1 (cb.mpr yp) a49
- have aah:|t|/3<=‖riemannZeta₁ c0‖:=acw ht
- have te:riemannZeta₁ c0≠0:=by
-  intro h; have h':=aah; rw[h,jw] at h'; linarith
- have zl:∀ ρ∈S,ρ∈closedBall c0 (11/5):=by
-  intro ρ s8; rw[hS,an] at s8; exact s8.2
- have aaw:∀ ρ∈closedBall c0 (11/5),riemannZeta₁ ρ=0->ρ∈S:=by
-  intro ρ s8 h0
-  have yd:ρ≠1:=fun h=>xv ht le_rfl (h ▸ s8)
-  rw[tb yd] at h0
-  rw[hS,an]
-  exact ⟨(rb.mp h0).resolve_left (cb.mpr yd),s8⟩
- have hX0:0<=aa (1800*t^2):=
-  bd (by nlinarith[sq_abs t,fb t8 2])
- have hM:(1:ℝ)<=1800*t^2:=by nlinarith[sq_abs t,fb t8 2]
- have hbound:∀ w∈sphere c0 (12/5),‖riemannZeta₁ w‖<=1800*t^2*‖riemannZeta₁ c0‖:=by
-  intro w hw
-  refine (acx ht w hw).trans ?_
-  have:600*|t|^3=1800*t^2*(|t|/3):=by rw[<- sq_abs t]; ring
+ set A:ℂ:=(3/2:ℂ)+t *I with t9
+ set S:=(Ľ t).toFinset with Y
+ have V:0< |t|:=by linarith
+ have G:z≠1:=λ h ↦ xv B (r:=2) (by norm_num) (h ▸ ñ)
+ have Z:Ð z≠0:=by
+  rw[ŕ G]; exact ὤ (İ.mpr G) P
+ have E:|t|/3 ≤ ‖Ð A‖:=acw B
+ have te:Ð A≠0:=by
+  intro h; have h':=E; rw[h,Ἇ] at h'; linarith
+ have W:∀ ρ∈S,ρ∈Ò A (11/5):=by
+  intro ρ k; rw[Y,Ğ] at k; exact k.2
+ have K:∀ ρ∈Ò A (11/5),Ð ρ=0 → ρ∈S:=by
+  intro ρ k h0
+  have J:ρ≠1:=λ h ↦ xv B ì (h ▸ k)
+  rw[ŕ J] at h0
+  rw[Y,Ğ]
+  exact ⟨(𝔬.mp h0).resolve_left (İ.mpr J),k⟩
+ have hX0:0 ≤ Ñ (1800*t^2):=
+  ĵ (by nlinarith[é t,Ķ V 2])
+ have hM:(1:ℝ) ≤ 1800*t^2:=by nlinarith[é t,Ķ V 2]
+ have q:∀ w∈sphere A (12/5),‖Ð w‖ ≤ 1800*t^2*‖Ð A‖:=by
+  intro w O
+  refine (acx B w O).trans ?_
+  have:600*|t|^3=1800*t^2*(|t|/3):=by rw[ ←  é t]; ring
   rw[this]
-  exact ab aah (by positivity)
- have L:=ah6 bg tl te S
-  zl aaw hM hbound hz zv
- have ajf:∀ ρ∈S,analyticOrderNatAt riemannZeta₁ ρ=analyticOrderNatAt riemannZeta ρ:=by
-  intro ρ s8
-  have yd:ρ≠1:=fun h=>xv ht le_rfl (h ▸ zl ρ s8)
-  unfold analyticOrderNatAt; rw[uw yd]
- have a08:∑ ρ∈S,analyticOrderNatAt riemannZeta₁ ρ=∑ ρ∈S,analyticOrderNatAt riemannZeta ρ:=
-  ai rfl ajf
- have a09:∑ ρ∈S,((analyticOrderNatAt riemannZeta₁ ρ:ℕ):ℂ)/(z-ρ)=
-   ∑ ρ∈S,((analyticOrderNatAt riemannZeta ρ:ℕ):ℂ)/(z-ρ):=
-  ai rfl (fun ρ s8=>by rw[ajf ρ s8])
- rw[a09,a08] at L
- have apb:((∑ ρ∈S,analyticOrderNatAt riemannZeta ρ:ℕ):ℝ)<=12*aa (1800*t^2):=by
-  have this:∑ᶠ ρ∈wg t,(analyticOrderNatAt riemannZeta ρ:ℝ)<=
-    12*aa (1800*t^2):=z7 ht
-  rw[bf _ (ta t)] at this
+  exact î E (by positivity)
+ have L:=ah6 Ξ ᾷ te S
+  W K hM q ñ Z
+ have D:∀ ρ∈S,Ï Ð ρ=Ï Î ρ:=by
+  intro ρ k
+  have J:ρ≠1:=λ h ↦ xv B ì (h ▸ W ρ k)
+  unfold Ï; rw[Ό J]
+ have U:∑ ρ∈S,Ï Ð ρ=∑ ρ∈S,Ï Î ρ:=
+  û rfl D
+ have N:∑ ρ∈S,((Ï Ð ρ:ℕ):ℂ)/(z-ρ)=
+   ∑ ρ∈S,((Ï Î ρ:ℕ):ℂ)/(z-ρ):=
+  û rfl (λ ρ k ↦ by rw[D ρ k])
+ rw[N,U] at L
+ have apb:((∑ ρ∈S,Ï Î ρ:ℕ):ℝ) ≤ 12*Ñ (1800*t^2):=by
+  have this:∑ᶠ ρ∈ὑ t,(Ï Î ρ:ℝ) ≤ 
+    12*Ñ (1800*t^2):=𝖓 B
+  rw[Ϛ _ (Ľ t)] at this
   push_cast; exact this
- have hev:riemannZeta =ᶠ[𝓝 z] fun w=>riemannZeta₁ w/(w-1):=by
-  filter_upwards[fw.mem_nhds yp] with w hw
-  have zu:w≠1:=hw
-  rw[tb zu,jb _ (cb.mpr zu)]
- have hld:logDeriv riemannZeta z=logDeriv riemannZeta₁ z-1/(z-1):=by
-  rw[(oz hev).self_of_nhds,
-   tg (f:=riemannZeta₁) (g:=fun w=>w-1) z zv
-    (show z-1≠0 from cb.mpr yp) (bg z) (by fun_prop)]
+ have Q:Î =ᶠ[𝓝 z] λ w ↦ Ð w/(w-1):=by
+  filter_upwards[ᾁ.mem_nhds G] with w O
+  have zu:w≠1:=O
+  rw[ŕ zu,ῢ _ (İ.mpr zu)]
+ have T:Ô Î z=Ô Ð z-1/(z-1):=by
+  rw[(oz Q).self_of_nhds,
+   tg (f:=Ð) (g:=λ w ↦ w-1) z Z
+    (show z-1≠0 from İ.mpr G) (Ξ z) (by fun_prop)]
   congr 1
-  simp[g9]
- have hinv:‖1/(z-1)‖<=1:=by
-  rw[i4,norm_one,dw (g7.mpr (cb.mpr yp))]
-  rw[dj,b8] at hz
-  have h1:=a6 (z-c0)
-  have h2:=a6 (z-1)
+  simp[Ὑ]
+ have H:‖1/(z-1)‖ ≤ 1:=by
+  rw[ź,Č,ō (Ἧ.mpr (İ.mpr G))]
+  rw[Ἑ,Ņ] at ñ
+  have h1:=ň (z-A)
+  have h2:=ň (z-1)
   simp[t9] at h1 h2
-  have:=de t z.im
-  rw[jj] at h1
+  have:=ἕ t z.im
+  rw[ὂ] at h1
   linarith
- rw[hld]
+ rw[T]
  have av8:=zm
- have ast:0<=aa 11:=bd (by norm_num)
- calc ‖logDeriv riemannZeta₁ z-1/(z-1)-∑ ρ∈S,(analyticOrderNatAt riemannZeta ρ:ℂ)/(z-ρ)‖
-   = ‖(logDeriv riemannZeta₁ z-∑ ρ∈S,(analyticOrderNatAt riemannZeta ρ:ℂ)/(z-ρ))
+ have ast:0 ≤ Ñ 11:=ĵ (by norm_num)
+ calc ‖Ô Ð z-1/(z-1)-∑ ρ∈S,(Ï Î ρ:ℂ)/(z-ρ)‖
+   = ‖(Ô Ð z-∑ ρ∈S,(Ï Î ρ:ℂ)/(z-ρ))
        - 1/(z-1)‖:=by ring_nf
-  _ ≤ ‖logDeriv riemannZeta₁ z-∑ ρ∈S,(analyticOrderNatAt riemannZeta ρ:ℂ)/(z-ρ)‖
-       + ‖1/(z-1)‖:=ej _ _
-  _ ≤ 420*(aa (1800*t^2)+(12*aa (1800*t^2))*(5/2)+1)+1:=by
-      refine e8 (L.trans ?_) hinv
+  _ ≤ ‖Ô Ð z-∑ ρ∈S,(Ï Î ρ:ℂ)/(z-ρ)‖
+       + ‖1/(z-1)‖:=Ũ _ _
+  _ ≤ 420*(Ñ (1800*t^2)+(12*Ñ (1800*t^2))*(5/2)+1)+1:=by
+      refine Ŝ (L.trans ?_) H
       gcongr
-  _<=13100*aa (1800*t^2)+421:=by nlinarith
-end bt.cz.vj
-namespace bt.cz.zh
+  _ ≤ 13100*Ñ (1800*t^2)+421:=by nlinarith
+end Ã
+namespace Í.zh
 open Complex Set
 open scoped Real
-theorem u4 {s:ℂ} (h1:-1<s.re) (h2:s.re<=0):
-  riemannZeta s≠0:=by
- by_cases xc:s=0
- ·rw[xc,riemannZeta_zero]; norm_num
- set w:ℂ:=1-s with hw
- have a5a:1<=w.re:=by simp[hw]; linarith
- have bc3:w.re<2:=by simp[hw]; linarith
- have hw1:w≠1:=by intro h; apply xc; rw[hw] at h; linear_combination -h
- have hwn:∀ n:ℕ,w≠-n:=by
+lemma u4 {s:ℂ} (W:-1<s.re) (X:s.re ≤ 0):
+  Î s≠0:=by
+ by_cases N:s=0
+ ·rw[N,riemannZeta_zero]; norm_num
+ set w:ℂ:=1-s with H
+ have J:1 ≤ w.re:=by simp[H]; linarith
+ have O:w.re<2:=by simp[H]; linarith
+ have B:w≠1:=by intro h; apply N; rw[H] at h; linear_combination -h
+ have A:∀ n:ℕ,w≠-n:=by
   intro n h
-  have:=dy re h
+  have:=ĸ re h
   simp at this
-  have:(0:ℝ)<=n:=av n
+  have:(0:ℝ) ≤ n:=Ĝ n
   linarith
- have hFE:=riemannZeta_one_sub hwn hw1
- rw[show 1-w=s by rw[hw]; ring] at hFE
- rw[hFE]
- have hG:Gamma w≠0:=Gamma_ne_zero hwn
- have hz:riemannZeta w≠0:=ct a5a
- have hp:(2*(π:ℂ))^(-w)≠0:=by
+ have D:=riemannZeta_one_sub A B
+ rw[show 1-w=s by rw[H]; ring] at D
+ rw[D]
+ have V:Gamma w≠0:=Gamma_ne_zero A
+ have ñ:Î w≠0:=ὅ J
+ have S:(2*(π:ℂ))^(-w)≠0:=by
   apply (cpow_ne_zero_iff_of_exponent_ne_zero _).mpr
   ·have:(0:ℝ)<2*π:=by positivity
    exact_mod_cast this.ne'
   ·intro h
-   have:=dy re h
+   have:=ĸ re h
    simp at this; linarith
- have hc:Complex.cos (π*w/2)≠0:=by
+ have T:Complex.cos (π*w/2)≠0:=by
   intro h
   rw[Complex.cos_eq_zero_iff] at h
-  obtain ⟨k,hk⟩:=h
-  have hk':w=2*k+1:=by
-   have hpi:(π:ℂ)≠0:=by exact_mod_cast qd
-   field_simp at hk
-   exact hk
-  have tu:=dy re hk'
-  have um:=dy im hk'
-  simp at tu um
-  have hk0:k=0:=by
-   have h1':(0:ℝ)<=k:=by linarith
-   have h2':(k:ℝ)<1/2:=by linarith
-   have:(0:ℤ)<=k:=by exact_mod_cast h1'
+  obtain ⟨k,M⟩:=h
+  have j:w=2*k+1:=by
+   have P:(π:ℂ)≠0:=by exact_mod_cast qd
+   field_simp at M
+   exact M
+  have U:=ĸ re j
+  have R:=ĸ im j
+  simp at U R
+  have K:k=0:=by
+   have L:(0:ℝ) ≤ k:=by linarith
+   have Q:(k:ℝ)<1/2:=by linarith
+   have:(0:ℤ) ≤ k:=by exact_mod_cast L
    have:k<1:=by
     have:(k:ℝ)<1:=by linarith
     exact_mod_cast this
    omega
-  apply hw1
-  rw[hk',hk0]; simp
- exact k1 (k1 (k1 (k1 two_ne_zero hp) hG) hc) hz
-theorem afn (G:Finset ℝ) (T:ℝ):
-  ∃ T'∈Icc T (T+1),∀ γ∈G,1/(2*((G.card:ℝ)+1))<=|T'-γ|:=by
- by_contra aor
- push_neg at aor
- set n:=G.card with hn
- have xb:(0:ℝ)<(n:ℝ)+1:=by positivity
+  apply B
+  rw[j,K]; simp
+ exact ὤ (ὤ (ὤ (ὤ two_ne_zero S) V) T) ñ
+lemma afn (G:Finset ℝ) (T:ℝ):
+  ∃ T'∈Icc T (T+1),∀ γ∈G,1/(2*((G.card:ℝ)+1)) ≤ |T'-γ|:=by
+ by_contra A
+ push Not at A
+ set n:=G.card with W
+ have H:(0:ℝ)<(n:ℝ)+1:=by positivity
  set ε:ℝ:=1/(2*((n:ℝ)+1)) with hε
- set t:ℕ->ℝ:=fun k=>T+k/((n:ℝ)+1) with ht
- have u3:∀ k∈bk (n+1),t k∈Icc T (T+1):=by
-  intro k hk
-  rw[bw] at hk
-  have hk':(k:ℝ)<=n:=by exact_mod_cast nc.mp hk
+ set t:ℕ → ℝ:=λ k ↦ T+k/((n:ℝ)+1) with J
+ have L:∀ k∈Ĵ (n+1),t k∈Icc T (T+1):=by
+  intro k j
+  rw[ŏ] at j
+  have P:(k:ℝ) ≤ n:=by exact_mod_cast 𝔴.mp j
   constructor
-  ·simp only[ht]; have:0<=(k:ℝ)/((n:ℝ)+1):=by positivity
+  ·simp only[J]; have:0 ≤ (k:ℝ)/((n:ℝ)+1):=by positivity
    linarith
-  ·simp only[ht]
-   have:(k:ℝ)/((n:ℝ)+1)<=1:=by rw[dw xb]; linarith
+  ·simp only[J]
+   have:(k:ℝ)/((n:ℝ)+1) ≤ 1:=by rw[ō H]; linarith
    linarith
- have ahh:∀ k∈bk (n+1),∃ γ∈G,|t k-γ|<ε:=
-  fun k hk=>aor (t k) (u3 k hk)
- choose! f hf using ahh
- obtain ⟨x,hx,y,hy,tv,a5b⟩:=Finset.exists_ne_map_eq_of_card_lt_of_maps_to
-  (s:=bk (n+1)) (t:=G) (by simp[hn]) (fun k hk=>(hf k hk).1)
- have h1:=(hf x hx).2
- have h2:=(hf y hy).2
- rw[a5b] at h1
- have am7:|t x-t y|<2*ε:=by
+ have D:∀ k∈Ĵ (n+1),∃ γ∈G,|t k-γ|<ε:=
+  λ k j ↦ A (t k) (L k j)
+ choose! f hf using D
+ obtain ⟨x,Q,y,V,Y,E⟩:=Finset.exists_ne_map_eq_of_card_lt_of_maps_to
+  (s:=Ĵ (n+1)) (t:=G) (by simp[W]) (λ k j ↦ (hf k j).1)
+ have K:=(hf x Q).2
+ have X:=(hf y V).2
+ rw[E] at K
+ have B:|t x-t y|<2*ε:=by
   calc |t x-t y|=|(t x-f y)-(t y-f y)|:=by ring_nf
-   _<=|t x-f y|+|t y-f y|:=abs_sub _ _
-   _<ε+ε:=add_lt_add h1 h2
+   _ ≤ |t x-f y|+|t y-f y|:=abs_sub _ _
+   _<ε+ε:=add_lt_add K X
    _=2*ε:=by ring
- have yc:t x-t y=((x:ℝ)-y)/((n:ℝ)+1):=by simp only[ht]; ring
- have bet:(1:ℝ)<=|(x:ℝ)-y|:=by
-  rcases lt_or_gt_of_ne tv with h | h
-  ·have:(x:ℝ)+1<=y:=by exact_mod_cast h
-   rw[jj,a7 (by linarith)]; linarith
-  ·have:(y:ℝ)+1<=x:=by exact_mod_cast h
-   rw[a7 (by linarith)]; linarith
- rw[yc,abs_div,a7 xb,hε] at am7
+ have O:t x-t y=((x:ℝ)-y)/((n:ℝ)+1):=by simp only[J]; ring
+ have U:(1:ℝ) ≤ |(x:ℝ)-y|:=by
+  rcases lt_or_gt_of_ne Y with h | h
+  ·have:(x:ℝ)+1 ≤ y:=by exact_mod_cast h
+   rw[ὂ,Ċ (by linarith)]; linarith
+  ·have:(y:ℝ)+1 ≤ x:=by exact_mod_cast h
+   rw[Ċ (by linarith)]; linarith
+ rw[O,abs_div,Ċ H,hε] at B
  have:2*(1/(2*((n:ℝ)+1)))=1/((n:ℝ)+1):=by field_simp
- rw[this,div_lt_div_iff_of_pos_right xb] at am7
+ rw[this,div_lt_div_iff_of_pos_right H] at B
  linarith
-end bt.cz.zh
-namespace bt.cz.uk
+end Í.zh
+namespace Â
 open Complex Set Filter Topology Metric
 open scoped Real Interval
-lemma aao {ρ:ℂ} (s8:ρ≠1):analyticOrderAt riemannZeta ρ≠⊤:=by
- rw[<- bt.cz.vj.uw s8]
- exact bt.cz.vj.tl ρ
-lemma one_le_mult {ρ:ℂ} (s8:ρ≠1) (h0:riemannZeta ρ=0):
-  1<=analyticOrderNatAt riemannZeta ρ:=by
- have hA:=bt.cz.vj.u7 s8
- have te:= aao s8
- have tj:analyticOrderAt riemannZeta ρ≠0:=by
+lemma aao {ρ:ℂ} (d:ρ≠1):Õ Î ρ≠⊤:=by
+ rw[ ←  Ã.Ό d]
+ exact Ã.ᾷ ρ
+lemma Ű {ρ:ℂ} (d:ρ≠1) (C:Î ρ=0):
+  1 ≤ Ï Î ρ:=by
+ have B:=Ã.𝖏 d
+ have z:= aao d
+ have D:Õ Î ρ≠0:=by
   intro h
-  rw[fm] at h
+  rw[ώ] at h
   rcases h with h | h
-  ·exact h hA
-  ·exact h h0
- by_contra v7
- push_neg at v7
- have:analyticOrderNatAt riemannZeta ρ=0:=by omega
- apply tj
- rw[<- lk te,this]; rfl
-lemma agz {K:Set ℂ} (Z:Finset ℂ) (h1Z:(1:ℂ)∉Z)
-  (hZK:∀ ρ∈K,ρ≠1->riemannZeta ρ=0->ρ∈Z):
-  ∃ G:ℂ->ℂ,Differentiable ℂ G∧(∀ w∈K,G w≠0)∧
-   ∀ s,s∉Z->s≠1->riemannZeta s≠0->
-    logDeriv riemannZeta s=∑ ρ∈Z,(analyticOrderNatAt riemannZeta ρ:ℂ)/(s-ρ)
-     - 1/(s-1)+logDeriv G s:=by
+  ·exact h B
+  ·exact h C
+ by_contra q
+ push Not at q
+ have:Ï Î ρ=0:=by omega
+ apply D
+ rw[ ←  lk z,this]; rfl
+lemma agz {K:Set ℂ} (Z:Finset ℂ) (L:(1:ℂ)∉Z)
+  (O:∀ ρ∈K,ρ≠1 → Î ρ=0 → ρ∈Z):
+  ∃ G:ℂ → ℂ,ç ℂ G∧(∀ w∈K,G w≠0)∧
+   ∀ s,s∉Z → s≠1 → Î s≠0 → 
+    Ô Î s=∑ ρ∈Z,(Ï Î ρ:ℂ)/(s-ρ)
+     - 1/(s-1)+Ô G s:=by
  classical
- obtain ⟨G,hG,hGZ,hfG,-⟩:=bt.cz.acv.yb bg
-  bt.cz.vj.tl Z
- have ajf:∀ ρ∈Z,analyticOrderNatAt riemannZeta₁ ρ=analyticOrderNatAt riemannZeta ρ:=by
-  intro ρ s8
-  have yd:ρ≠1:=fun h=>h1Z (h ▸ s8)
-  unfold analyticOrderNatAt; rw[bt.cz.vj.uw yd]
- set P:ℂ->ℂ:=fun w=>∏ ρ∈Z,(w-ρ)^analyticOrderNatAt riemannZeta ρ with hP
- have aos:∀ w,riemannZeta₁ w=P w*G w:=by
-  intro w; rw[hfG w,hP]; congr 1
-  exact o6 rfl (fun ρ s8=>by rw[ajf ρ s8])
+ obtain ⟨G,hG,W,H,-⟩:=À.yb Ξ
+  Ã.ᾷ Z
+ have M:∀ ρ∈Z,Ï Ð ρ=Ï Î ρ:=by
+  intro ρ C
+  have yd:ρ≠1:=λ h ↦ L (h ▸ C)
+  unfold Ï; rw[Ã.Ό yd]
+ set P:ℂ → ℂ:=λ w ↦ ∏ ρ∈Z,(w-ρ)^Ï Î ρ with T
+ have k:∀ w,Ð w=P w*G w:=by
+  intro w; rw[H w,T]; congr 1
+  exact o6 rfl (λ ρ C ↦ by rw[M ρ C])
  refine ⟨G,hG, ?_, ?_⟩
- ·intro w hw h0
-  have hz:riemannZeta₁ w=0:=by rw[aos,h0,mul_zero]
-  have hw1:w≠1:=by intro h; rw[h,riemannZeta₁_one] at hz; exact one_ne_zero hz
-  rw[bt.cz.vj.tb hw1] at hz
-  have zt:riemannZeta w=0:=(rb.mp hz).resolve_left (cb.mpr hw1)
-  exact hGZ w (hZK w hw hw1 zt) h0
- ·intro s hsZ uu a5c
-  have hf1:riemannZeta₁ s≠0:=by
-   rw[bt.cz.vj.tb uu]; exact k1 (cb.mpr uu) a5c
-  have hPs:P s≠0:=fun h0=>hf1 (by rw[aos,h0,zero_mul])
-  have hGs:G s≠0:=fun h0=>hf1 (by rw[aos,h0,mul_zero])
-  have hev:riemannZeta =ᶠ[𝓝 s] fun w=>riemannZeta₁ w/(w-1):=by
-   filter_upwards[fw.mem_nhds uu] with w hw
-   have zu:w≠1:=hw
-   rw[bt.cz.vj.tb zu,jb _ (cb.mpr zu)]
-  have hld:logDeriv riemannZeta s=logDeriv riemannZeta₁ s-1/(s-1):=by
-   rw[(oz hev).self_of_nhds,
-    tg (f:=riemannZeta₁) (g:=fun w=>w-1) s hf1
-     (show s-1≠0 from cb.mpr uu) (bg s) (by fun_prop)]
+ ·intro w Q B
+  have ñ:Ð w=0:=by rw[k,B,ê]
+  have A:w≠1:=by intro h; rw[h,riemannZeta₁_one] at ñ; exact one_ne_zero ñ
+  rw[Ã.ŕ A] at ñ
+  have zt:Î w=0:=(𝔬.mp ñ).resolve_left (İ.mpr A)
+  exact W w (O w Q A zt) B
+ ·intro s hsZ E U
+  have q:Ð s≠0:=by
+   rw[Ã.ŕ E]; exact ὤ (İ.mpr E) U
+  have D:P s≠0:=λ B ↦ q (by rw[k,B,þ])
+  have Y:G s≠0:=λ B ↦ q (by rw[k,B,ê])
+  have R:Î =ᶠ[𝓝 s] λ w ↦ Ð w/(w-1):=by
+   filter_upwards[ᾁ.mem_nhds E] with w Q
+   have zu:w≠1:=Q
+   rw[Ã.ŕ zu,ῢ _ (İ.mpr zu)]
+  have V:Ô Î s=Ô Ð s-1/(s-1):=by
+   rw[(oz R).self_of_nhds,
+    tg (f:=Ð) (g:=λ w ↦ w-1) s q
+     (show s-1≠0 from İ.mpr E) (Ξ s) (by fun_prop)]
    congr 1
-   simp[g9]
-  have hPd:DifferentiableAt ℂ P s:=by simp only[hP]; fun_prop
-  have hl1:logDeriv riemannZeta₁ s=logDeriv P s+logDeriv G s:=by
-   rw[show riemannZeta₁=fun w=>P w*G w from funext aos]
-   exact tf s hPs hGs hPd (hG s)
-  have hlP:logDeriv P s=∑ ρ∈Z,(analyticOrderNatAt riemannZeta ρ:ℂ)/(s-ρ):=by
-   have te:∀ ρ∈Z,(s-ρ)^analyticOrderNatAt riemannZeta ρ≠0:=
-    fun ρ s8=>(ix.mp hPs) ρ s8
-   rw[hP,sj (f:=fun ρ w=>(w-ρ)^analyticOrderNatAt riemannZeta ρ) te
-    (fun ρ _=>by fun_prop)]
-   exact ai rfl (fun ρ _=>bt.cz.acv.wc ρ s _)
-  rw[hld,hl1,hlP]; ring
-noncomputable def Ex (x:ℝ) (p:ℂ):ℂ->ℂ:=dslope (fun w:ℂ=>(x:ℂ)^w) p
-lemma akx {x:ℝ} {p s:ℂ} (h:s≠p):Ex x p s=((x:ℂ)^s-(x:ℂ)^p)/(s-p):=by
- unfold Ex; rw[ti _ h,q8]
-lemma z3 {x:ℝ} (hx:0<x) (p:ℂ):Differentiable ℂ (Ex x p):=by
- have tp:(x:ℂ)≠0:=by exact_mod_cast hx.ne'
- have:DifferentiableOn ℂ (Ex x p) univ:=(differentiableOn_dslope nj).mpr
-  (fun z _=>((bu).const_cpow (Or.inl tp)).differentiableWithinAt)
- exact fun z=>(this z (mem_univ z)).differentiableAt nj
-lemma ai3 {x:ℝ} {p s a:ℂ} (hp:p≠0) (hsp:s≠p) (hs:s≠0):
+   simp[Ὑ]
+  have J:ë ℂ P s:=by simp only[T]; fun_prop
+  have N:Ô Ð s=Ô P s+Ô G s:=by
+   rw[show Ð=λ w ↦ P w*G w from funext k]
+   exact tf s D Y J (hG s)
+  have X:Ô P s=∑ ρ∈Z,(Ï Î ρ:ℂ)/(s-ρ):=by
+   have te:∀ ρ∈Z,(s-ρ)^Ï Î ρ≠0:=
+    λ ρ C ↦ (𝕬.mp D) ρ C
+   rw[T,sj (f:=λ ρ w ↦ (w-ρ)^Ï Î ρ) te
+    (λ ρ _ ↦ by fun_prop)]
+   exact û rfl (λ ρ _ ↦ À.wc ρ s _)
+  rw[V,N,X]; ring
+noncomputable def ŷ (x:ℝ) (p:ℂ):ℂ → ℂ:=dslope (λ w:ℂ ↦ (x:ℂ)^w) p
+lemma 𝓹 {x:ℝ} {p s:ℂ} (h:s≠p):ŷ x p s=((x:ℂ)^s-(x:ℂ)^p)/(s-p):=by
+ unfold ŷ; rw[ti _ h,q8]
+lemma z3 {x:ℝ} (j:0<x) (p:ℂ):ç ℂ (ŷ x p):=by
+ have g:(x:ℂ)≠0:=by exact_mod_cast j.ne'
+ have:à ℂ (ŷ x p) univ:=(differentiableOn_dslope 𝔨).mpr
+  (λ z _ ↦ ((ū).const_cpow (Or.inl g)).differentiableWithinAt)
+ exact λ z ↦ (this z (mem_univ z)).differentiableAt 𝔨
+lemma ai3 {x:ℝ} {p s a:ℂ} (q:p≠0) (j:s≠p) (k:s≠0):
   -(a/(s-p))*((x:ℂ)^s/s)=
-   (-(a*(x:ℂ)^p/p))/(s-p)+(a/p)/(s-0)-(a/p)*(Ex x p s-Ex x 0 s):=by
- rw[akx hsp,akx hs,cpow_zero]
- have h1:s-p≠0:=cb.mpr hsp
+   (-(a*(x:ℂ)^p/p))/(s-p)+(a/p)/(s-0)-(a/p)*(ŷ x p s-ŷ x 0 s):=by
+ rw[𝓹 j,𝓹 k,cpow_zero]
+ have t:s-p≠0:=İ.mpr j
  field_simp
  ring
-lemma aky {x:ℝ} (Φ:ℂ->ℂ) {s:ℂ} (hs:s≠0):
+lemma aky {x:ℝ} (Φ:ℂ → ℂ) {s:ℂ} (j:s≠0):
   -Φ s*((x:ℂ)^s/s)=
-   (-Φ 0)/(s-0)-dslope (fun w=>Φ w*(x:ℂ)^w) 0 s:=by
- rw[ti _ hs,q8,cpow_zero]
+   (-Φ 0)/(s-0)-dslope (λ w ↦ Φ w*(x:ℂ)^w) 0 s:=by
+ rw[ti _ j,q8,cpow_zero]
  field_simp
  ring
-lemma afo {x:ℝ} (P':Finset ℂ) (h0:(0:ℂ)∉P') (a Φ:ℂ->ℂ) {s:ℂ}
-  (xc:s≠0) (hsP:s∉P'):
-  -(∑ p∈P',a p/(s-p)+Φ s)*((x:ℂ)^s/s)=
-   (-(∑ p∈P',(a p/p)*(Ex x p s-Ex x 0 s))-
-       dslope (fun w=>Φ w*(x:ℂ)^w) 0 s)+
-    ∑ q∈insert 0 P',(if q=0 then (∑ p∈P',a p/p)-Φ 0
+lemma afo {x:ℝ} (j:Finset ℂ) (D:(0:ℂ)∉j) (a Φ:ℂ → ℂ) {s:ℂ}
+  (G:s≠0) (E:s∉j):
+  -(∑ p∈j,a p/(s-p)+Φ s)*((x:ℂ)^s/s)=
+   (-(∑ p∈j,(a p/p)*(ŷ x p s-ŷ x 0 s))-
+       dslope (λ w ↦ Φ w*(x:ℂ)^w) 0 s)+
+    ∑ q∈insert 0 j,(if q=0 then (∑ p∈j,a p/p)-Φ 0
      else -(a q*(x:ℂ)^q/q))/(s-q):=by
  classical
- rw[ic h0,if_pos rfl]
- have hP:∀ q∈P',(if q=0 then (∑ p∈P',a p/p)-Φ 0 else -(a q*(x:ℂ)^q/q))
+ rw[έ D,ô rfl]
+ have J:∀ q∈j,(if q=0 then (∑ p∈j,a p/p)-Φ 0 else -(a q*(x:ℂ)^q/q))
    / (s-q)=(-(a q*(x:ℂ)^q/q))/(s-q):=by
-  intro q hq
-  rw[if_neg (fun (h:q=0)=>h0 (h ▸ hq))]
- rw[ai rfl hP]
- have vw:∀ p∈P',-(a p/(s-p))*((x:ℂ)^s/s)=
+  intro q L
+  rw[ã (fun (h:q=0)=>D (h ▸ L))]
+ rw[û rfl J]
+ have H:∀ p∈j,-(a p/(s-p))*((x:ℂ)^s/s)=
    (-(a p*(x:ℂ)^p/p))/(s-p)+(a p/p)/(s-0)-
-    (a p/p)*(Ex x p s-Ex x 0 s):=by
-  intro p hp
-  exact ai3 (fun (h:p=0)=>h0 (h ▸ hp)) (fun (h:s=p)=>hsP (h ▸ hp)) xc
- have a5d:=aky (x:=x) Φ xc
- have hsum:-(∑ p∈P',a p/(s-p))*((x:ℂ)^s/s)=
-   ∑ p∈P',((-(a p*(x:ℂ)^p/p))/(s-p)+(a p/p)/(s-0)-
-    (a p/p)*(Ex x p s-Ex x 0 s)):=by
-  rw[neg_mul,g3,<- kc]
-  apply ai rfl
-  intro p hp
-  rw[<- vw p hp]; ring
- have u8:∑ p∈P',((-(a p*(x:ℂ)^p/p))/(s-p)+(a p/p)/(s-0)-
-       (a p/p)*(Ex x p s-Ex x 0 s))=
-   ∑ p∈P',(-(a p*(x:ℂ)^p/p))/(s-p)+(∑ p∈P',a p/p)/(s-0)-
-    ∑ p∈P',(a p/p)*(Ex x p s-Ex x 0 s):=by
-  rw[dn,cu,ew]
- calc -(∑ p∈P',a p/(s-p)+Φ s)*((x:ℂ)^s/s)
-   = -(∑ p∈P',a p/(s-p))*((x:ℂ)^s/s)+-Φ s*((x:ℂ)^s/s):=by ring
+    (a p/p)*(ŷ x p s-ŷ x 0 s):=by
+  intro p A
+  exact ai3 (fun (h:p=0)=>D (h ▸ A)) (fun (h:s=p)=>E (h ▸ A)) G
+ have B:=aky (x:=x) Φ G
+ have z:-(∑ p∈j,a p/(s-p))*((x:ℂ)^s/s)=
+   ∑ p∈j,((-(a p*(x:ℂ)^p/p))/(s-p)+(a p/p)/(s-0)-
+    (a p/p)*(ŷ x p s-ŷ x 0 s)):=by
+  rw[neg_mul,Ἱ, ←  𝖈]
+  apply û rfl
+  intro p A
+  rw[ ←  H p A]; ring
+ have K:∑ p∈j,((-(a p*(x:ℂ)^p/p))/(s-p)+(a p/p)/(s-0)-
+       (a p/p)*(ŷ x p s-ŷ x 0 s))=
+   ∑ p∈j,(-(a p*(x:ℂ)^p/p))/(s-p)+(∑ p∈j,a p/p)/(s-0)-
+    ∑ p∈j,(a p/p)*(ŷ x p s-ŷ x 0 s):=by
+  rw[Ἡ,ἁ,ϸ]
+ calc -(∑ p∈j,a p/(s-p)+Φ s)*((x:ℂ)^s/s)
+   = -(∑ p∈j,a p/(s-p))*((x:ℂ)^s/s)+-Φ s*((x:ℂ)^s/s):=by ring
   _ = _:=by
-      rw[hsum,u8,a5d]
-      have:((∑ p∈P',a p/p)-Φ 0)/(s-0)=
-        (∑ p∈P',a p/p)/(s-0)+(-Φ 0)/(s-0):=by ring
+      rw[z,K,B]
+      have:((∑ p∈j,a p/p)-Φ 0)/(s-0)=
+        (∑ p∈j,a p/p)/(s-0)+(-Φ 0)/(s-0):=by ring
       rw[this]; ring
-end bt.cz.uk
-namespace bt.cz.uk
+end Â
+namespace Â
 open Complex Set Filter Topology Metric
 open scoped Real Interval
-export bt.abw (ts)
-lemma ab8 {ρ:ℂ} (h:riemannZeta ρ=0) (h1:-1<ρ.re):0<ρ.re:=by
- by_contra h'
- exact bt.cz.zh.u4 h1 (not_lt.mp h') h
-lemma y4 {x:ℝ} (hx:1<x):1<bt.cz.tx.ui x:=by
- unfold bt.cz.tx.ui
- have:=eo hx
- have:0<1/aa x:=by positivity
+export È (ἄ)
+lemma ῴ {ρ:ℂ} (h:Î ρ=0) (d:-1<ρ.re):0<ρ.re:=by
+ by_contra f
+ exact Í.zh.u4 d (not_lt.mp f) h
+lemma y4 {x:ℝ} (c:1<x):1<Á.ŭ x:=by
+ unfold Á.ŭ
+ have:=ϑ c
+ have:0<1/Ñ x:=by positivity
  linarith
-theorem ai4 {x T':ℝ} (hx:1<x) (z1:0<T') (Z:Finset ℂ)
-  (akz:∀ ρ∈Z,riemannZeta ρ=0∧0<ρ.re∧|ρ.im|<T')
-  (aot:∀ ρ,riemannZeta ρ=0->0<ρ.re->|ρ.im|<=T'->ρ∈Z):
-  bt.cz.tx.va (fun s=>-logDeriv riemannZeta s*((x:ℂ)^s/s))
-    (-1/2) (bt.cz.tx.ui x) (-T') T'=
-   2*π*I*((x:ℂ)-∑ ρ∈Z,(analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ
-    - logDeriv riemannZeta 0):=by
+lemma ai4 {x L:ℝ} (hx:1<x) (z1:0<L) (Z:Finset ℂ)
+  (Y:∀ ρ∈Z,Î ρ=0∧0<ρ.re∧|ρ.im|<L)
+  (aot:∀ ρ,Î ρ=0 → 0<ρ.re → |ρ.im| ≤ L → ρ∈Z):
+  Á.ϳ (λ s ↦ -Ô Î s*((x:ℂ)^s/s))
+    (-1/2) (Á.ŭ x) (-L) L=
+   2*π*I*((x:ℂ)-∑ ρ∈Z,(Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ
+    - Ô Î 0):=by
  classical
- set c:=bt.cz.tx.ui x with hc
+ set c:=Á.ŭ x with hc
  have hc1:1<c:= y4 hx
  have tp:0<x:=by linarith
- set K:Set ℂ:=[[(-1/2:ℝ),c]] ×ℂ [[-T',T']] with hK
- have atz:∀ s:ℂ,s∈K↔-1/2<=s.re∧s.re<=c∧-T'<=s.im∧s.im<=T':=by
+ set K:Set ℂ:=[[(-1/2:ℝ),c]] ×ℂ [[-L,L]] with hK
+ have atz:∀ s:ℂ,s∈K↔-1/2 ≤ s.re∧s.re ≤ c∧-L ≤ s.im∧s.im ≤ L:=by
   intro s
-  rw[hK,mem_reProdIm,uIcc_of_le (by linarith),uIcc_of_le (by linarith)]
+  rw[hK,ė,Ā (by linarith),Ā (by linarith)]
   simp only[mem_Icc]; tauto
- have h1Z:(1:ℂ)∉Z:=fun h=>se (akz 1 h).1
- have h0Z:(0:ℂ)∉Z:=fun h=>by have:=(akz 0 h).2.1; simp at this
- have hZK:∀ ρ∈K,ρ≠1->riemannZeta ρ=0->ρ∈Z:=by
+ have J:(1:ℂ)∉Z:=λ h ↦ se (Y 1 h).1
+ have h0Z:(0:ℂ)∉Z:=λ h ↦ by have:=(Y 0 h).2.1; simp at this
+ have hZK:∀ ρ∈K,ρ≠1 → Î ρ=0 → ρ∈Z:=by
   intro ρ s8 _ h0
   rw[atz] at s8
-  exact aot ρ h0 (ab8 h0 (by linarith)) (abs_le.mpr ⟨s8.2.2.1,s8.2.2.2⟩)
+  exact aot ρ h0 (ῴ h0 (by linarith)) (abs_le.mpr ⟨s8.2.2.1,s8.2.2.2⟩)
  have h0K:(0:ℂ)∈K:=(atz 0).mpr
-  ⟨by norm_num,by norm_num <;> linarith,by norm_num <;> linarith,by norm_num <;> linarith⟩
- obtain ⟨G,hG,hGK,a5e⟩:=agz Z h1Z hZK
+  ⟨by norm_num,by norm_num; linarith,by norm_num; linarith,by norm_num; linarith⟩
+ obtain ⟨G,hG,hGK,a5e⟩:=agz Z J hZK
  set U:Set ℂ:={w | G w≠0} with hU
- have hUo:IsOpen U:=isOpen_ne_fun hG.continuous dm
- have hKU:K ⊆ U:=fun w hw=>hGK w hw
- set Φ:ℂ->ℂ:=logDeriv G with hΦ
- have a5f:DifferentiableOn ℂ Φ U:=fun w hw=>
-  (((hG.analyticAt w).deriv.differentiableAt).div (hG w) hw).differentiableWithinAt
- set P':Finset ℂ:=insert 1 Z with hP'
- set a:ℂ->ℂ:=fun p=>if p=1 then -1 else (analyticOrderNatAt riemannZeta p:ℂ) with ha
- have aou:(0:ℂ)∉P':=by
-  rw[hP',fv,not_or]; exact ⟨zero_ne_one,h0Z⟩
- have a5g:∀ s∈K,s∉P'->riemannZeta s≠0:=by
-  intro s hs hsP h0
-  rw[hP',fv,not_or] at hsP
-  exact hsP.2 (hZK s hs hsP.1 h0)
- have hld:∀ s∈K,s∉P'->logDeriv riemannZeta s=∑ p∈P',a p/(s-p)+Φ s:=by
-  intro s hs hsP
-  have zt:=a5g s hs hsP
-  rw[hP',fv,not_or] at hsP
-  rw[a5e s hsP.2 hsP.1 zt,hP',ic h1Z]
-  have:∀ ρ∈Z,a ρ/(s-ρ)=(analyticOrderNatAt riemannZeta ρ:ℂ)/(s-ρ):=by
+ have hUo:IsOpen U:=isOpen_ne_fun hG.continuous Χ
+ have X:K ⊆ U:=λ w Q ↦ hGK w Q
+ set Φ:ℂ → ℂ:=Ô G with hΦ
+ have a5f:à ℂ Φ U:=λ w Q ↦ 
+  (((hG.analyticAt w).deriv.differentiableAt).div (hG w) Q).differentiableWithinAt
+ set E:Finset ℂ:=insert 1 Z with H
+ set a:ℂ → ℂ:=λ p ↦ if p=1 then -1 else (Ï Î p:ℂ) with ha
+ have N:(0:ℂ)∉E:=by
+  rw[H,Ἰ,not_or]; exact ⟨zero_ne_one,h0Z⟩
+ have a5g:∀ s∈K,s∉E → Î s≠0:=by
+  intro s hs B h0
+  rw[H,Ἰ,not_or] at B
+  exact B.2 (hZK s hs B.1 h0)
+ have hld:∀ s∈K,s∉E → Ô Î s=∑ p∈E,a p/(s-p)+Φ s:=by
+  intro s hs B
+  have zt:=a5g s hs B
+  rw[H,Ἰ,not_or] at B
+  rw[a5e s B.2 B.1 zt,H,έ J]
+  have:∀ ρ∈Z,a ρ/(s-ρ)=(Ï Î ρ:ℂ)/(s-ρ):=by
    intro ρ s8
-   simp only[ha,if_neg (fun (h:ρ=1)=>h1Z (h ▸ s8))]
-  rw[ai rfl this]
-  simp only[ha,if_pos rfl]
+   simp only[ha,ã (fun (h:ρ=1)=>J (h ▸ s8))]
+  rw[û rfl this]
+  simp only[ha,ô rfl]
   ring
- set g:ℂ->ℂ:=fun s=>-(∑ p∈P',(a p/p)*(Ex x p s-Ex x 0 s))-
-     dslope (fun w=>Φ w*(x:ℂ)^w) 0 s with hg
+ set g:ℂ → ℂ:=λ s ↦ -(∑ p∈E,(a p/p)*(ŷ x p s-ŷ x 0 s))-
+     dslope (λ w ↦ Φ w*(x:ℂ)^w) 0 s with hg
  have a5h:(x:ℂ)≠0:=by exact_mod_cast tp.ne'
- have hDd:DifferentiableOn ℂ (dslope (fun w=>Φ w*(x:ℂ)^w) 0) U:=by
-  have h0U:U∈𝓝 (0:ℂ):=hUo.mem_nhds (hKU h0K)
+ have hDd:à ℂ (dslope (λ w ↦ Φ w*(x:ℂ)^w) 0) U:=by
+  have h0U:U∈𝓝 (0:ℂ):=hUo.mem_nhds (X h0K)
   apply (differentiableOn_dslope h0U).mpr
-  intro w hw
-  exact ((a5f w hw).differentiableAt (hUo.mem_nhds hw) |>.mul
-   ((bu).const_cpow (Or.inl a5h))).differentiableWithinAt
- have hgd:DifferentiableOn ℂ g K:=by
-  intro w hw
+  intro w Q
+  exact ((a5f w Q).differentiableAt (hUo.mem_nhds Q) |>.mul
+   ((ū).const_cpow (Or.inl a5h))).differentiableWithinAt
+ have hgd:à ℂ g K:=by
+  intro w Q
   apply qr
   ·apply DifferentiableWithinAt.neg
-   apply c3
+   apply ὼ
    apply mj
    intro p _
    exact ((z3 tp p w).sub (z3 tp 0 w)).const_mul _
-  ·exact ((hDd w (hKU hw)).differentiableAt (hUo.mem_nhds (hKU hw))).differentiableWithinAt
- set r:ℂ->ℂ:=fun q=>if q=0 then (∑ p∈P',a p/p)-Φ 0
+  ·exact ((hDd w (X Q)).differentiableAt (hUo.mem_nhds (X Q))).differentiableWithinAt
+ set r:ℂ → ℂ:=λ q ↦ if q=0 then (∑ p∈E,a p/p)-Φ 0
      else -(a q*(x:ℂ)^q/q) with hr
- have ah5:=bt.cz.tx.w7
-  (f:=fun s=>-logDeriv riemannZeta s*((x:ℂ)^s/s)) (g:=g)
-  (a:=-1/2) (b:=c) (c:=-T') (d:=T') (insert 0 P') r
+ have ah5:=Á.w7
+  (f:=λ s ↦ -Ô Î s*((x:ℂ)^s/s)) (g:=g)
+  (a:=-1/2) (b:=c) (c:=-L) (d:=L) (insert 0 E) r
   (by
-   intro p hp
-   rw[fv] at hp
-   rcases hp with rfl | hp
-   ·exact ⟨by norm_num,by norm_num <;> linarith,by norm_num <;> linarith,
-     by norm_num <;> linarith⟩
-   rw[hP',fv] at hp
-   rcases hp with rfl | hp
-   ·exact ⟨by norm_num,by norm_num <;> linarith,by norm_num <;> linarith,
-     by norm_num <;> linarith⟩
-   ·obtain ⟨h0,tu,um⟩:=akz p hp
-    have h1:=ts h0
+   intro p V
+   rw[Ἰ] at V
+   rcases V with rfl | V
+   ·exact ⟨by norm_num,by norm_num; linarith,by norm_num; linarith,
+     by norm_num; linarith⟩
+   rw[H,Ἰ] at V
+   rcases V with rfl | V
+   ·exact ⟨by norm_num,by norm_num; linarith,by norm_num; linarith,
+     by norm_num; linarith⟩
+   ·obtain ⟨h0,tu,um⟩:=Y p V
+    have h1:=ἄ h0
     have:=abs_lt.mp um
     exact ⟨by linarith,by linarith,this.1,this.2⟩)
   (hgd.continuousOn)
   (by
-   intro s hs hsP
-   rw[fv,not_or] at hsP
-   rw[hld s hs hsP.2]
-   exact afo P' aou a Φ hsP.1 hsP.2)
- rw[bt.cz.tx.yl hgd,jy] at ah5
+   intro s hs B
+   rw[Ἰ,not_or] at B
+   rw[hld s hs B.2]
+   exact afo E N a Φ B.1 B.2)
+ rw[Á.yl hgd,ϟ] at ah5
  rw[ah5]
- have hl0:logDeriv riemannZeta 0=-(∑ p∈P',a p/p)+Φ 0:=by
-  rw[hld 0 h0K aou]
-  simp only[zero_sub,ss,kc]
- have a1a:∑ q∈insert 0 P',r q=
-   ((∑ p∈P',a p/p)-Φ 0)+∑ q∈P',-(a q*(x:ℂ)^q/q):=by
-  rw[ic aou]
-  simp only[hr,if_pos rfl]
+ have hl0:Ô Î 0=-(∑ p∈E,a p/p)+Φ 0:=by
+  rw[hld 0 h0K N]
+  simp only[zero_sub,𝖇,𝖈]
+ have a1a:∑ q∈insert 0 E,r q=
+   ((∑ p∈E,a p/p)-Φ 0)+∑ q∈E,-(a q*(x:ℂ)^q/q):=by
+  rw[έ N]
+  simp only[hr,ô rfl]
   congr 1
-  apply ai rfl
+  apply û rfl
   intro q hq
-  rw[if_neg (fun (h:q=0)=>aou (h ▸ hq))]
- have ayn:∑ q∈P',-(a q*(x:ℂ)^q/q)=
-   (x:ℂ)-∑ ρ∈Z,(analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ:=by
-  rw[hP',ic h1Z]
-  simp only[ha,if_pos rfl,cpow_one]
-  have:∀ ρ∈Z,-((if ρ=1 then (-1:ℂ) else (analyticOrderNatAt riemannZeta ρ:ℂ))*
-    (x:ℂ)^ρ/ρ)=-((analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ):=by
+  rw[ã (fun (h:q=0)=>N (h ▸ hq))]
+ have ayn:∑ q∈E,-(a q*(x:ℂ)^q/q)=
+   (x:ℂ)-∑ ρ∈Z,(Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ:=by
+  rw[H,έ J]
+  simp only[ha,ô rfl,cpow_one]
+  have:∀ ρ∈Z,-((if ρ=1 then (-1:ℂ) else (Ï Î ρ:ℂ))*
+    (x:ℂ)^ρ/ρ)=-((Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ):=by
    intro ρ s8
-   rw[if_neg (fun (h:ρ=1)=>h1Z (h ▸ s8))]
-  rw[ai rfl this,kc]
+   rw[ã (fun (h:ρ=1)=>J (h ▸ s8))]
+  rw[û rfl this,𝖈]
   ring
  rw[a1a,ayn,hl0]
  ring
-end bt.cz.uk
-namespace bt.cz.uk
-open Complex Set Filter Topology Metric bt.cz.vj
+end Â
+namespace Â
+open Complex Set Filter Topology Metric Ã
 open scoped Real Interval
-lemma ac8 {x:ℝ} (hx:1<x) {τ a b B:ℝ} (u0:τ≠0) (hab:a<=b) (hB:0<=B)
-  (hbound:∀ σ∈Icc a b,‖logDeriv riemannZeta ((σ:ℂ)+τ*I)‖<=B):
-  ‖∫ σ:ℝ in a..b,-logDeriv riemannZeta ((σ:ℂ)+τ*I)*
-      ((x:ℂ)^((σ:ℂ)+τ*I)/((σ:ℂ)+τ*I))‖<=B*x^b/(|τ| *aa x):=by
- have tp:0<x:=by linarith
- have hL:0<aa x:=eo hx
- have ar2:0< |τ|:=ue.mpr u0
- calc _<=∫ σ in a..b,B*(x^σ/|τ|):=by
-       apply fc hab
-       ·refine Eventually.of_forall (fun σ hσ=>?_)
-        rw[bo,norm_neg]
-        have h1:=hbound σ ⟨hσ.1.le,hσ.2⟩
-        have h2:=bt.cz.tx.uo tp ((σ:ℂ)+τ*I) |τ| ar2 (by
-         have:=a6 ((σ:ℂ)+τ*I); simpa using this)
-        simp only[add_re,ofReal_re,mul_re,I_re,mul_zero,ofReal_im,I_im,di,
-         i3,ij] at h2
-        exact a8 h1 h2 (aw _) hB
-       ·exact (((dm.rpow ps fun _=>Or.inl tp.ne').div_const
+lemma 𝔢 {x:ℝ} (F:1<x) {τ a b B:ℝ} (E:τ≠0) (A:a ≤ b) (C:0 ≤ B)
+  (j:∀ σ∈Icc a b,‖Ô Î ((σ:ℂ)+τ*I)‖ ≤ B):
+  ‖∫ σ:ℝ in a..b,-Ô Î ((σ:ℂ)+τ*I)*
+      ((x:ℂ)^((σ:ℂ)+τ*I)/((σ:ℂ)+τ*I))‖ ≤ B*x^b/(|τ| *Ñ x):=by
+ have k:0<x:=by linarith
+ have H:0<Ñ x:=ϑ F
+ have q:0< |τ|:=ῥ.mpr E
+ calc _ ≤ ∫ σ in a..b,B*(x^σ/|τ|):=by
+       apply 𝕿 A
+       ·refine Û (λ σ hσ ↦ ?_)
+        rw[ĉ,Τ]
+        have G:=j σ ⟨hσ.1.le,hσ.2⟩
+        have D:=Á.ᾘ k ((σ:ℂ)+τ*I) |τ| q (by
+         have:=ň ((σ:ℂ)+τ*I); simpa using this)
+        simp only[add_re,ð,mul_re,I_re,ê,ā,I_im,ĝ,
+         Α,ŵ] at D
+        exact Ď G D (ċ _) C
+       ·exact (((Χ.rpow 𝕸 λ _ ↦ Or.inl k.ne').div_const
          _).const_mul B).intervalIntegrable _ _
-  _ = B/|τ| *((x^b-x^a)/aa x):=by
-      rw[<- bt.cz.tx.zg tp (by linarith) a b,
-       <- cv]
+  _ = B/|τ| *((x^b-x^a)/Ñ x):=by
+      rw[ ←  Á.zg k (by linarith) a b,
+        ←  ὥ]
       congr 1; funext σ; ring
-  _ ≤ B*x^b/(|τ| *aa x):=by
-      have:0<=x^a:=by positivity
+  _ ≤ B*x^b/(|τ| *Ñ x):=by
+      have:0 ≤ x^a:=by positivity
       rw[div_mul_div_comm]
-      apply a4 _ (by positivity)
-      exact ab (by linarith) hB
-lemma y9 {t:ℝ} (ht:4<=|t|):
-  ((∑ ρ∈(ta t).toFinset,analyticOrderNatAt riemannZeta ρ:ℕ):ℝ)<=
-   12*aa (1800*t^2):=by
- have h:∑ᶠ ρ∈wg t,(analyticOrderNatAt riemannZeta ρ:ℝ)<=
-   12*aa (1800*t^2):=z7 ht
- rw[bf _ (ta t)] at h
+      apply ř _ (by positivity)
+      exact î (by linarith) C
+lemma 𝖎 {t:ℝ} (d:4 ≤ |t|):
+  ((∑ ρ∈(Ľ t).toFinset,Ï Î ρ:ℕ):ℝ) ≤ 
+   12*Ñ (1800*t^2):=by
+ have h:∑ᶠ ρ∈ὑ t,(Ï Î ρ:ℝ) ≤ 
+   12*Ñ (1800*t^2):=𝖓 d
+ rw[Ϛ _ (Ľ t)] at h
  push_cast; exact h
-lemma xf {t:ℝ} (ht:4<=|t|) {s:ℂ}
-  (hs:s∈closedBall ((3/2:ℂ)+t *I) 2) (zt:riemannZeta s≠0) {δ:ℝ} (uf:0<δ)
-  (hd:∀ ρ∈(ta t).toFinset,δ<=‖s-ρ‖):
-  ‖logDeriv riemannZeta s‖<=12*aa (1800*t^2)/δ+13100*aa (1800*t^2)
+lemma xf {t:ℝ} (q:4 ≤ |t|) {s:ℂ}
+  (A:s∈Ò ((3/2:ℂ)+t *I) 2) (B:Î s≠0) {δ:ℝ} (k:0<δ)
+  (C:∀ ρ∈(Ľ t).toFinset,δ ≤ ‖s-ρ‖):
+  ‖Ô Î s‖ ≤ 12*Ñ (1800*t^2)/δ+13100*Ñ (1800*t^2)
    + 421:=by
- have hL:=adg ht hs zt
- have hsum:‖∑ ρ∈(ta t).toFinset,
-   (analyticOrderNatAt riemannZeta ρ:ℂ)/(s-ρ)‖<=12*aa (1800*t^2)/δ:=by
-  calc _<=∑ ρ∈(ta t).toFinset,‖(analyticOrderNatAt riemannZeta ρ:ℂ)/(s-ρ)‖:=
-        c5 _ _
-   _ ≤ ∑ ρ∈(ta t).toFinset,(analyticOrderNatAt riemannZeta ρ:ℝ)/δ:=by
-       apply ao
+ have D:=adg q A B
+ have j:‖∑ ρ∈(Ľ t).toFinset,
+   (Ï Î ρ:ℂ)/(s-ρ)‖ ≤ 12*Ñ (1800*t^2)/δ:=by
+  calc _ ≤ ∑ ρ∈(Ľ t).toFinset,‖(Ï Î ρ:ℂ)/(s-ρ)‖:=
+        ŀ _ _
+   _ ≤ ∑ ρ∈(Ľ t).toFinset,(Ï Î ρ:ℝ)/δ:=by
+       apply đ
        intro ρ s8
-       rw[i4,gf]
-       exact bb (av _) uf (hd ρ s8)
-   _ = ((∑ ρ∈(ta t).toFinset,analyticOrderNatAt riemannZeta ρ:ℕ):ℝ)/δ:=by
-       rw[<- ew]; push_cast; rfl
-   _ ≤ 12*aa (1800*t^2)/δ:=
-       a4 (y9 ht) uf.le
- calc ‖logDeriv riemannZeta s‖<=‖logDeriv riemannZeta s-∑ ρ∈(ta t).toFinset,
-       (analyticOrderNatAt riemannZeta ρ:ℂ)/(s-ρ)‖+‖∑ ρ∈(ta t).toFinset,
-       (analyticOrderNatAt riemannZeta ρ:ℂ)/(s-ρ)‖:=norm_le_norm_sub_add _ _
-  _<=_:=by linarith
-lemma aa8 {t:ℝ} {ρ:ℂ} (s8:ρ∈wg t):0<ρ.re∧ρ.re<1:=by
- obtain ⟨h0,hb⟩:=s8
- rw[dj,b8] at hb
- have:=cm (ρ-((3/2:ℂ)+t *I))
+       rw[ź,ὴ]
+       exact Ş (Ĝ _) k (C ρ s8)
+   _ = ((∑ ρ∈(Ľ t).toFinset,Ï Î ρ:ℕ):ℝ)/δ:=by
+       rw[ ←  ϸ]; push_cast; rfl
+   _ ≤ 12*Ñ (1800*t^2)/δ:=
+       ř (𝖎 q) k.le
+ calc ‖Ô Î s‖ ≤ ‖Ô Î s-∑ ρ∈(Ľ t).toFinset,
+       (Ï Î ρ:ℂ)/(s-ρ)‖+‖∑ ρ∈(Ľ t).toFinset,
+       (Ï Î ρ:ℂ)/(s-ρ)‖:=norm_le_norm_sub_add _ _
+  _ ≤ _:=by linarith
+lemma 𝓽 {t:ℝ} {ρ:ℂ} (g:ρ∈ὑ t):0<ρ.re∧ρ.re<1:=by
+ obtain ⟨d,f⟩:=g
+ rw[Ἑ,Ņ] at f
+ have:=ϡ (ρ-((3/2:ℂ)+t *I))
  simp at this
- have h1:=(abs_le.mp (this.trans hb)).1
- exact ⟨ab8 h0 (by linarith),ts h0⟩
-lemma ag0 {t:ℝ} {ρ:ℂ} (s8:ρ∈wg t):|ρ.im-t|<=11/5:=by
- obtain ⟨-,hb⟩:=s8
- rw[dj,b8] at hb
- have:=a6 (ρ-((3/2:ℂ)+t *I))
+ have j:=(abs_le.mp (this.trans f)).1
+ exact ⟨ῴ d (by linarith),ἄ d⟩
+lemma ag0 {t:ℝ} {ρ:ℂ} (c:ρ∈ὑ t):|ρ.im-t| ≤ 11/5:=by
+ obtain ⟨-,d⟩:=c
+ rw[Ἑ,Ņ] at d
+ have:=ň (ρ-((3/2:ℂ)+t *I))
  simp at this
  linarith
-lemma afp {t:ℝ} (ht:4<=|t|):
-  ‖logDeriv riemannZeta (((-1/2:ℝ):ℂ)+t *I)‖<=
-   24*aa (1800*t^2)+13100*aa (1800*t^2)+421:=by
- set s:ℂ:=((-1/2:ℝ):ℂ)+t *I with hs
- have hsb:s∈closedBall ((3/2:ℂ)+t *I) 2:=by
-  rw[dj,b8,hs]
+lemma afp {t:ℝ} (q:4 ≤ |t|):
+  ‖Ô Î (((-1/2:ℝ):ℂ)+t *I)‖ ≤ 
+   24*Ñ (1800*t^2)+13100*Ñ (1800*t^2)+421:=by
+ set s:ℂ:=((-1/2:ℝ):ℂ)+t *I with d
+ have j:s∈Ò ((3/2:ℂ)+t *I) 2:=by
+  rw[Ἑ,Ņ,d]
   have:((-1/2:ℝ):ℂ)+t *I-((3/2:ℂ)+t *I)=-2:=by push_cast; ring
   rw[this]; simp
- have zt:riemannZeta s≠0:=
-  bt.cz.zh.u4 (by simp[hs]; norm_num) (by simp[hs]; norm_num)
- have h:=xf ht hsb zt (δ:=1/2) (by norm_num) (by
+ have k:Î s≠0:=
+  Í.zh.u4 (by simp[d]; norm_num) (by simp[d]; norm_num)
+ have h:=xf q j k (δ:=1/2) (by norm_num) (by
   intro ρ s8
-  rw[an] at s8
-  have tu:=(aa8 s8).1
-  have:=cm (s-ρ)
-  have e:(s-ρ).re=-1/2-ρ.re:=by simp[hs]
-  rw[e,g5 (by linarith)] at this
+  rw[Ğ] at s8
+  have A:=(𝓽 s8).1
+  have:=ϡ (s-ρ)
+  have e:(s-ρ).re=-1/2-ρ.re:=by simp[d]
+  rw[e,Ϟ (by linarith)] at this
   linarith)
- have e:12*aa (1800*t^2)/(1/2)=24*aa (1800*t^2):=by ring
+ have e:12*Ñ (1800*t^2)/(1/2)=24*Ñ (1800*t^2):=by ring
  linarith
-lemma afq:∃ uh:ℝ,0<=uh∧∀ t∈Icc (-4:ℝ) 4,
-  ‖logDeriv riemannZeta (((-1/2:ℝ):ℂ)+t *I)‖<=uh:=by
- have wv:ContinuousOn (fun t:ℝ=>‖logDeriv riemannZeta (((-1/2:ℝ):ℂ)+t *I)‖)
+lemma afq:∃ uh:ℝ,0 ≤ uh∧∀ t∈Icc (-4:ℝ) 4,
+  ‖Ô Î (((-1/2:ℝ):ℂ)+t *I)‖ ≤ uh:=by
+ have F:è (λ t:ℝ ↦ ‖Ô Î (((-1/2:ℝ):ℂ)+t *I)‖)
    (Icc (-4) 4):=by
   intro t _
-  apply ie
+  apply 𝕰
   apply ContinuousAt.norm
-  set s:ℂ:=((-1/2:ℝ):ℂ)+t *I with hs
-  have uu:s≠1:=by intro h; have:=dy re h; simp[hs] at this; norm_num at this
-  have zt:riemannZeta s≠0:=
-   bt.cz.zh.u4 (by simp[hs]; norm_num)
-    (by simp[hs]; norm_num)
-  have hA:=u7 uu
-  have hc:ContinuousAt (fun z=>deriv riemannZeta z/riemannZeta z) s:=
-   hA.deriv.continuousAt.div hA.continuousAt zt
-  exact hc.comp (f:=fun t:ℝ=>((-1/2:ℝ):ℂ)+t *I) (by fun_prop)
- obtain ⟨K,hK⟩:=isCompact_Icc.exists_bound_of_continuousOn wv
- refine ⟨max K 0,cd _ _,fun t ht=>?_⟩
- have:=hK t ht
+  set s:ℂ:=((-1/2:ℝ):ℂ)+t *I with g
+  have E:s≠1:=by intro h; have:=ĸ re h; simp[g] at this; norm_num at this
+  have k:Î s≠0:=
+   Í.zh.u4 (by simp[g]; norm_num)
+    (by simp[g]; norm_num)
+  have hA:=𝖏 E
+  have B:ContinuousAt (λ z ↦ deriv Î z/Î z) s:=
+   hA.deriv.continuousAt.div hA.continuousAt k
+  exact B.comp (f:=λ t:ℝ ↦ ((-1/2:ℝ):ℂ)+t *I) (by fun_prop)
+ obtain ⟨K,D⟩:=isCompact_Icc.exists_bound_of_continuousOn F
+ refine ⟨max K 0,ļ _ _,λ t j ↦ ?_⟩
+ have:=D t j
  rw[norm_norm] at this
- exact this.trans (bq _ _)
-lemma ak0 {x T' Bl:ℝ} (hx:1<x) (z1:0<=T') (hBl:0<=Bl)
-  (hbound:∀ t∈Icc (-T') T',‖logDeriv riemannZeta (((-1/2:ℝ):ℂ)+t *I)‖<=Bl):
-  ‖∫ t:ℝ in (-T')..T',-logDeriv riemannZeta (((-1/2:ℝ):ℂ)+t *I)*
-      ((x:ℂ)^(((-1/2:ℝ):ℂ)+t *I)/(((-1/2:ℝ):ℂ)+t *I))‖<=
-   4*Bl*x^(-1/2:ℝ)*(aa (1/2+T')-aa (1/2)):=by
- have tp:0<x:=by linarith
- set K:ℝ:=2*Bl*x^(-1/2:ℝ) with hK
- have ya:0<=K:=by positivity
- set g:ℝ->ℝ:=fun t=>K/(1/2+|t|) with hg
- have hgc:Continuous g:=by
-  apply Continuous.div dm (by fun_prop)
+ exact this.trans (ğ _ _)
+lemma ak0 {x j D:ℝ} (U:1<x) (H:0 ≤ j) (G:0 ≤ D)
+  (A:∀ t∈Icc (-j) j,‖Ô Î (((-1/2:ℝ):ℂ)+t *I)‖ ≤ D):
+  ‖∫ t:ℝ in (-j)..j,-Ô Î (((-1/2:ℝ):ℂ)+t *I)*
+      ((x:ℂ)^(((-1/2:ℝ):ℂ)+t *I)/(((-1/2:ℝ):ℂ)+t *I))‖ ≤ 
+   4*D*x^(-1/2:ℝ)*(Ñ (1/2+j)-Ñ (1/2)):=by
+ have Q:0<x:=by linarith
+ set K:ℝ:=2*D*x^(-1/2:ℝ) with M
+ have S:0 ≤ K:=by positivity
+ set g:ℝ → ℝ:=λ t ↦ K/(1/2+|t|) with J
+ have hgc:â g:=by
+  apply Continuous.div Χ (by fun_prop)
   intro t; positivity
- have wu:∀ t∈Icc (-T') T',‖-logDeriv riemannZeta (((-1/2:ℝ):ℂ)+t *I)*
-   ((x:ℂ)^(((-1/2:ℝ):ℂ)+t *I)/(((-1/2:ℝ):ℂ)+t *I))‖<=g t:=by
-  intro t ht
-  rw[bo,norm_neg]
-  have h1:=cm (((-1/2:ℝ):ℂ)+t *I)
-  have h2:=a6 (((-1/2:ℝ):ℂ)+t *I)
-  simp at h1 h2
-  have h3:=bt.cz.tx.uo tp (((-1/2:ℝ):ℂ)+t *I)
-   ((1/2+|t|)/2) (by positivity) (by norm_num at h1 ⊢; linarith)
-  simp only[add_re,ofReal_re,mul_re,I_re,mul_zero,ofReal_im,I_im,di,i3,
-   ij] at h3
-  calc _<=Bl*(x^(-1/2:ℝ)/((1/2+|t|)/2)):=
-        a8 (hbound t ht) h3 (aw _) hBl
-   _=g t:=by simp only[hg,hK]; field_simp
- have hint:∫ t in (-T')..T',g t=2*(K*(aa (1/2+T')-aa (1/2))):=by
-  rw[<- gz (b:=0) (hgc.intervalIntegrable _ _)
+ have N:∀ t∈Icc (-j) j,‖-Ô Î (((-1/2:ℝ):ℂ)+t *I)*
+   ((x:ℂ)^(((-1/2:ℝ):ℂ)+t *I)/(((-1/2:ℝ):ℂ)+t *I))‖ ≤ g t:=by
+  intro t q
+  rw[ĉ,Τ]
+  have E:=ϡ (((-1/2:ℝ):ℂ)+t *I)
+  have R:=ň (((-1/2:ℝ):ℂ)+t *I)
+  simp at E R
+  have L:=Á.ᾘ Q (((-1/2:ℝ):ℂ)+t *I)
+   ((1/2+|t|)/2) (by positivity) (by norm_num at E ⊢; linarith)
+  simp only[add_re,ð,mul_re,I_re,ê,ā,I_im,ĝ,Α,
+   ŵ] at L
+  calc _ ≤ D*(x^(-1/2:ℝ)/((1/2+|t|)/2)):=
+        Ď (A t q) L (ċ _) G
+   _=g t:=by simp only[J,M]; field_simp
+ have F:∫ t in (-j)..j,g t=2*(K*(Ñ (1/2+j)-Ñ (1/2))):=by
+  rw[ ←  gz (b:=0) (hgc.intervalIntegrable _ _)
    (hgc.intervalIntegrable _ _)]
-  have h1:= oc (a:=0) (b:=T') g
-  simp only[sg] at h1
-  rw[<- h1]
-  have e1:∫ t in (0:ℝ)..T',g (-t)=∫ t in (0:ℝ)..T',K/(1/2+t):=by
-   apply ia
-   intro t ht
-   rw[uIcc_of_le z1] at ht
-   simp only[hg,j1,bh ht.1]
-  have e2:∫ t in (0:ℝ)..T',g t=∫ t in (0:ℝ)..T',K/(1/2+t):=by
-   apply ia
-   intro t ht
-   rw[uIcc_of_le z1] at ht
-   simp only[hg,bh ht.1]
-  rw[e1,e2,bt.cz.tx.ym (by norm_num) z1]
+  have E:= oc (a:=0) (b:=j) g
+  simp only[𝕶] at E
+  rw[ ←  E]
+  have O:∫ t in (0:ℝ)..j,g (-t)=∫ t in (0:ℝ)..j,K/(1/2+t):=by
+   apply 𝕷
+   intro t q
+   rw[Ā H] at q
+   simp only[J,ſ,ġ q.1]
+  have P:∫ t in (0:ℝ)..j,g t=∫ t in (0:ℝ)..j,K/(1/2+t):=by
+   apply 𝕷
+   intro t q
+   rw[Ā H] at q
+   simp only[J,ġ q.1]
+  rw[O,P,Á.ym (by norm_num) H]
   ring
- calc _<=∫ t in (-T')..T',g t:=by
-       apply fc (by linarith)
-       ·exact Eventually.of_forall (fun t ht=>wu t ⟨ht.1.le,ht.2⟩)
+ calc _ ≤ ∫ t in (-j)..j,g t:=by
+       apply 𝕿 (by linarith)
+       ·exact Û (λ t q ↦ N t ⟨q.1.le,q.2⟩)
        ·exact hgc.intervalIntegrable _ _
-  _ = 4*Bl*x^(-1/2:ℝ)*(aa (1/2+T')-aa (1/2)):=by
-      rw[hint,hK]; ring
-lemma ar3 {x T':ℝ} (hx:1<x):
-  ∫ t : ℝ in (-T')..T',-logDeriv riemannZeta ((bt.cz.tx.ui x:ℂ)+t *I)*
-      ((x:ℂ)^((bt.cz.tx.ui x:ℂ)+t *I)/
-       ((bt.cz.tx.ui x:ℂ)+t *I))=
-   ∫ t:ℝ in (-T')..T',LSeries (fun n=>(ph n:ℂ))
-    ((bt.cz.tx.ui x:ℂ)+t *I)*
-    ((x:ℂ)^((bt.cz.tx.ui x:ℂ)+t *I)/
-     ((bt.cz.tx.ui x:ℂ)+t *I)):=by
- apply ia
+  _ = 4*D*x^(-1/2:ℝ)*(Ñ (1/2+j)-Ñ (1/2)):=by
+      rw[F,M]; ring
+lemma ar3 {x f:ℝ} (q:1<x):
+  ∫ t : ℝ in (-f)..f,-Ô Î ((Á.ŭ x:ℂ)+t *I)*
+      ((x:ℂ)^((Á.ŭ x:ℂ)+t *I)/
+       ((Á.ŭ x:ℂ)+t *I))=
+   ∫ t:ℝ in (-f)..f,ý (λ n ↦ (ph n:ℂ))
+    ((Á.ŭ x:ℂ)+t *I)*
+    ((x:ℂ)^((Á.ŭ x:ℂ)+t *I)/
+     ((Á.ŭ x:ℂ)+t *I)):=by
+ apply 𝕷
  intro t _
- have hc:= y4 hx
- have hs:1<((bt.cz.tx.ui x:ℂ)+t *I).re:=by simp; linarith
+ have u:= y4 q
+ have j:1<((Á.ŭ x:ℂ)+t *I).re:=by simp; linarith
  simp only
- rw[ka hs,g9,p9]
-end bt.cz.uk
-namespace bt.cz.uk
-open Complex Set Filter Topology Metric bt.cz.vj
+ rw[ka j,Ὑ,ᾧ]
+end Â
+namespace Â
+open Complex Set Filter Topology Metric Ã
 open scoped Real Interval
 lemma afr (t:ℝ):
-  ((ta t).toFinset.card:ℝ)<=
-   ((∑ ρ∈(ta t).toFinset,analyticOrderNatAt riemannZeta ρ:ℕ):ℝ):=by
- have:(ta t).toFinset.card<=
-   ∑ ρ∈(ta t).toFinset,analyticOrderNatAt riemannZeta ρ:=by
+  ((Ľ t).toFinset.card:ℝ) ≤ 
+   ((∑ ρ∈(Ľ t).toFinset,Ï Î ρ:ℕ):ℝ):=by
+ have:(Ľ t).toFinset.card ≤ 
+   ∑ ρ∈(Ľ t).toFinset,Ï Î ρ:=by
   rw[Finset.card_eq_sum_ones]
-  apply ao
+  apply đ
   intro ρ s8
-  rw[an] at s8
-  have h0:=s8.1
-  have h1:ρ≠1:=fun h=>se (h ▸ h0)
-  exact one_le_mult h1 h0
+  rw[Ğ] at s8
+  have g:=s8.1
+  have j:ρ≠1:=λ h ↦ se (h ▸ g)
+  exact Ű j g
  exact_mod_cast this
-lemma wy {ρ:ℂ} {t:ℝ} (h0:riemannZeta ρ=0) (tu:0<ρ.re) (w0:ρ.re<1)
-  (um:|ρ.im-t|<=1/2):ρ∈wg t:=by
- refine ⟨h0, ?_⟩
- rw[dj,b8]
- have zr:‖ρ-((3/2:ℂ)+t *I)‖^2=(ρ.re-3/2)^2+(ρ.im-t)^2:=by
-  rw[Complex.sq_norm,jl]; simp; ring
- have h1:(ρ.re-3/2)^2<=9/4:=by nlinarith
- have h2:(ρ.im-t)^2<=1/4:=by
-  rw[<- sq_abs]; nlinarith[eg (ρ.im-t)]
- nlinarith[aw (ρ-((3/2:ℂ)+t *I))]
-def ak1 (T:ℝ):Set ℂ:=
- {ρ:ℂ | riemannZeta ρ=0∧0<ρ.re∧T-3<=|ρ.im|∧|ρ.im|<=T+4}
-lemma za (T:ℝ):(ak1 T).Finite:=by
- apply ((isCompact_closedBall (0:ℂ) (T+5)).inter_riemannZetaZeros_finite).subset
+lemma 𝖞 {ρ:ℂ} {t:ℝ} (c:Î ρ=0) (j:0<ρ.re) (A:ρ.re<1)
+  (k:|ρ.im-t| ≤ 1/2):ρ∈ὑ t:=by
+ refine ⟨c, ?_⟩
+ rw[Ἑ,Ņ]
+ have d:‖ρ-((3/2:ℂ)+t *I)‖^2=(ρ.re-3/2)^2+(ρ.im-t)^2:=by
+  rw[Complex.sq_norm,Ή]; simp; ring
+ have D:(ρ.re-3/2)^2 ≤ 9/4:=by nlinarith
+ have B:(ρ.im-t)^2 ≤ 1/4:=by
+  rw[ ←  é]; nlinarith[Ŕ (ρ.im-t)]
+ nlinarith[ċ (ρ-((3/2:ℂ)+t *I))]
+def ἣ (T:ℝ):Set ℂ:=
+ {ρ:ℂ | Î ρ=0∧0<ρ.re∧T-3 ≤ |ρ.im|∧|ρ.im| ≤ T+4}
+lemma 𝖔 (T:ℝ):(ἣ T).Finite:=by
+ apply ((Ü (0:ℂ) (T+5)).inter_riemannZetaZeros_finite).subset
  rintro ρ ⟨h0,tu,-,um⟩
  refine ⟨?_,h0⟩
- rw[dj,l9]
- have h1:=ts h0
- have:=b6 ρ
- rw[a7 tu] at this
+ rw[Ἑ,Ί]
+ have c:=ἄ h0
+ have:=Ἣ ρ
+ rw[Ċ tu] at this
  linarith
-lemma ayp {T:ℝ} (hT:10<=T):
-  ((za T).toFinset.card:ℝ)<=192*aa (1800*(T+4)^2):=by
+lemma ayp {T:ℝ} (hT:10 ≤ T):
+  ((𝖔 T).toFinset.card:ℝ) ≤ 192*Ñ (1800*(T+4)^2):=by
  classical
- set tk:ℕ->ℝ:=fun k=>T-3+k with htk
- set C:Finset ℂ:=(bk 8).biUnion
-  (fun k=>(ta (tk k)).toFinset ∪ (ta (-(tk k))).toFinset) with hC
- have uj:(za T).toFinset ⊆ C:=by
+ set q:ℕ → ℝ:=λ k ↦ T-3+k with z
+ set C:Finset ℂ:=(Ĵ 8).biUnion
+  (λ k ↦ (Ľ (q k)).toFinset ∪ (Ľ (-(q k))).toFinset) with V
+ have X:(𝖔 T).toFinset ⊆ C:=by
   intro ρ s8
-  rw[an] at s8
-  obtain ⟨h0,tu,x8,hu2⟩:=s8
-  have w0:=ts h0
-  set u:=|ρ.im| with hu
+  rw[Ğ] at s8
+  obtain ⟨J,R,x8,hu2⟩:=s8
+  have O:=ἄ J
+  set u:=|ρ.im| with Q
   set v:=u-(T-3)+1/2 with hv
-  have hv0:0<=v:=by linarith
-  set k:=⌊v⌋₊ with hk
-  have x1:(k:ℝ)<=v:=ju hv0
-  have hk2:v<k+1:=g8 v
-  have hk8:k<8:=by
+  have G:0 ≤ v:=by linarith
+  set k:=⌊v⌋₊ with E
+  have x1:(k:ℝ) ≤ v:=ὦ G
+  have hk2:v<k+1:=ᾨ v
+  have K:k<8:=by
    have:v<8:=by linarith
-   exact (Nat.floor_lt hv0).mpr (by exact_mod_cast this)
-  have aat:|u-tk k|<=1/2:=by
-   simp only[htk]; rw[abs_le]; constructor <;> linarith
-  rw[hC,l5]
-  refine ⟨k,bw.mpr hk8, ?_⟩
-  rw[p0,an,an]
-  rcases ig 0 ρ.im with um | um
+   exact (Nat.floor_lt G).mpr (by exact_mod_cast this)
+  have D:|u-q k| ≤ 1/2:=by
+   simp only[z]; rw[ö]; constructor <;> linarith
+  rw[V,𝕽]
+  refine ⟨k,ŏ.mpr K, ?_⟩
+  rw[p0,Ğ,Ğ]
+  rcases ų 0 ρ.im with H | H
   ·left
-   apply wy h0 tu w0
-   rw[hu,bh um] at aat; exact aat
+   apply 𝖞 J R O
+   rw[Q,ġ H] at D; exact D
   ·right
-   apply wy h0 tu w0
-   rw[hu,g5 um] at aat
-   rw[show ρ.im- -tk k=-(-ρ.im-tk k) by ring,j1]; exact aat
- have hL:∀ k∈bk 8,∀ t:ℝ,|t|=tk k->
-   ((ta t).toFinset.card:ℝ)<=12*aa (1800*(T+4)^2):=by
-  intro k hk t ht
-  have hk':(k:ℝ)<=7:=by
-   have:=bw.mp hk; exact_mod_cast nc.mp this
-  have beu:7<=tk k:=by simp only[htk]; have:(0:ℝ)<=k:=av k; linarith
-  have ht4:4<=|t|:=by rw[ht]; linarith
-  refine (afr t).trans ((y9 ht4).trans ?_)
-  have:1800*t^2<=1800*(T+4)^2:=by
-   have h1:t^2=(tk k)^2:=by rw[<- sq_abs,ht]
-   have h2:tk k<=T+4:=by simp only[htk]; linarith
-   rw[h1]; nlinarith
-  have tj:0<1800*t^2:=by
+   apply 𝖞 J R O
+   rw[Q,Ϟ H] at D
+   rw[show ρ.im- -q k=-(-ρ.im-q k) by ring,ſ]; exact D
+ have S:∀ k∈Ĵ 8,∀ t:ℝ,|t|=q k → 
+   ((Ľ t).toFinset.card:ℝ) ≤ 12*Ñ (1800*(T+4)^2):=by
+  intro k E t P
+  have Z:(k:ℝ) ≤ 7:=by
+   have:=ŏ.mp E; exact_mod_cast 𝔴.mp this
+  have beu:7 ≤ q k:=by simp only[z]; have:(0:ℝ) ≤ k:=Ĝ k; linarith
+  have M:4 ≤ |t|:=by rw[P]; linarith
+  refine (afr t).trans ((𝖎 M).trans ?_)
+  have:1800*t^2 ≤ 1800*(T+4)^2:=by
+   have Y:t^2=(q k)^2:=by rw[ ←  é,P]
+   have h2:q k ≤ T+4:=by simp only[z]; linarith
+   rw[Y]; nlinarith
+  have W:0<1800*t^2:=by
    have h:0< |t|:=by linarith
-   have:0<t^2:=by rw[<- sq_abs]; exact fb h 2
+   have:0<t^2:=by rw[ ←  é]; exact Ķ h 2
    linarith
-  have:=a5 tj this
+  have:=ĥ W this
   linarith
- calc ((za T).toFinset.card:ℝ)<=(C.card:ℝ):=by
-       exact_mod_cast cf uj
-  _ ≤ ∑ k∈bk 8,(((ta (tk k)).toFinset ∪
-        (ta (-(tk k))).toFinset).card:ℝ):=by
-      rw[hC]; exact_mod_cast kd
-  _ ≤ ∑ k∈bk 8,(24*aa (1800*(T+4)^2)):=by
-      apply ao
-      intro k hk
-      have hA:=hL k hk (tk k) (a7 (by simp only[htk]; have:(0:ℝ)<=k:=av k; linarith))
-      have hB:=hL k hk (-(tk k)) (by rw[j1]; exact a7 (by simp only[htk]; have:(0:ℝ)<=k:=av k; linarith))
-      have:=r8 (ta (tk k)).toFinset (ta (-(tk k))).toFinset
-      have:(((ta (tk k)).toFinset ∪ (ta (-(tk k))).toFinset).card:ℝ)<=
-        ((ta (tk k)).toFinset.card:ℝ)+((ta (-(tk k))).toFinset.card:ℝ):=by
+ calc ((𝖔 T).toFinset.card:ℝ) ≤ (C.card:ℝ):=by
+       exact_mod_cast Ž X
+  _ ≤ ∑ k∈Ĵ 8,(((Ľ (q k)).toFinset ∪
+        (Ľ (-(q k))).toFinset).card:ℝ):=by
+      rw[V]; exact_mod_cast 𝔥
+  _ ≤ ∑ k∈Ĵ 8,(24*Ñ (1800*(T+4)^2)):=by
+      apply đ
+      intro k E
+      have hA:=S k E (q k) (Ċ (by simp only[z]; have:(0:ℝ) ≤ k:=Ĝ k; linarith))
+      have hB:=S k E (-(q k)) (by rw[ſ]; exact Ċ (by simp only[z]; have:(0:ℝ) ≤ k:=Ĝ k; linarith))
+      have:=r8 (Ľ (q k)).toFinset (Ľ (-(q k))).toFinset
+      have:(((Ľ (q k)).toFinset ∪ (Ľ (-(q k))).toFinset).card:ℝ) ≤ 
+        ((Ľ (q k)).toFinset.card:ℝ)+((Ľ (-(q k))).toFinset.card:ℝ):=by
        exact_mod_cast this
       linarith
-  _=192*aa (1800*(T+4)^2):=by simp; ring
-lemma aqs {T:ℝ} (hT:10<=T):∃ T'∈Icc T (T+1),∀ ρ∈ak1 T,
-  1/(2*(192*aa (1800*(T+4)^2)+1))<=abs (T'-|ρ.im|):=by
+  _=192*Ñ (1800*(T+4)^2):=by simp; ring
+lemma aqs {T:ℝ} (D:10 ≤ T):∃ j∈Icc T (T+1),∀ ρ∈ἣ T,
+  1/(2*(192*Ñ (1800*(T+4)^2)+1)) ≤ abs (j-|ρ.im|):=by
  classical
- set G:Finset ℝ:=(za T).toFinset.image (fun ρ=>|ρ.im|) with hG
- obtain ⟨T',z1,xp⟩:=bt.cz.zh.afn G T
- refine ⟨T',z1,fun ρ s8=>?_⟩
- have u3:|ρ.im|∈G:=cr.mpr ⟨ρ,(an _).mpr s8,rfl⟩
- refine br ?_ (xp _ u3)
- have aa0:(G.card:ℝ)<=192*aa (1800*(T+4)^2):=by
-  refine br ?_ (ayp hT)
+ set G:Finset ℝ:=(𝖔 T).toFinset.image (λ ρ ↦ |ρ.im|) with H
+ obtain ⟨j,C,k⟩:=Í.zh.afn G T
+ refine ⟨j,C,λ ρ A ↦ ?_⟩
+ have B:|ρ.im|∈G:=Ŧ.mpr ⟨ρ,(Ğ _).mpr A,rfl⟩
+ refine ī ?_ (k _ B)
+ have E:(G.card:ℝ) ≤ 192*Ñ (1800*(T+4)^2):=by
+  refine ī ?_ (ayp D)
   exact_mod_cast Finset.card_image_le
- apply dr (by positivity)
+ apply Ἴ (by positivity)
  linarith
-lemma ah7 {T T' t:ℝ} (z1:T'∈Icc T (T+1)) (ht:|t|=T') {ρ:ℂ}
-  (s8:ρ∈wg t):ρ∈ak1 T:=by
- have h1:=ag0 s8
- have h2:=(aa8 s8).1
- refine ⟨s8.1,h2, ?_, ?_⟩
- ·have:=de t ρ.im
-  rw[jj] at h1
-  linarith[z1.1]
- ·have:=de ρ.im t
-  linarith[z1.2]
-lemma acy {T T' δ:ℝ} (hT:10<=T) (z1:T'∈Icc T (T+1)) (uf:0<δ)
-  (xp:∀ ρ∈ak1 T,δ<=abs (T'-|ρ.im|)) {τ:ℝ} (u0:|τ|=T') {σ:ℝ}
-  (abi:-1/2<=σ) (an7:σ<=7/2):
-  ‖logDeriv riemannZeta ((σ:ℂ)+τ*I)‖<=
-   12*aa (1800*τ^2)/δ+13100*aa (1800*τ^2)+421:=by
- have afh:4<=|τ|:=by rw[u0]; linarith[z1.1]
- set s:ℂ:=(σ:ℂ)+τ*I with hs
- have hsb:s∈closedBall ((3/2:ℂ)+τ*I) 2:=by
-  rw[dj,b8]
-  have:s-((3/2:ℂ)+τ*I)=((σ-3/2:ℝ):ℂ):=by rw[hs]; push_cast; ring
-  rw[this,ba,au,abs_le]; constructor <;> linarith
- have hd:∀ ρ∈wg τ,δ<=‖s-ρ‖:=by
-  intro ρ s8
-  have hW:=ah7 z1 u0 s8
-  have h1:=xp ρ hW
-  have h2:=a6 (s-ρ)
-  have e:(s-ρ).im=τ-ρ.im:=by simp[hs]
-  rw[e] at h2
-  have h3:=abs_abs_sub_abs_le_abs_sub τ ρ.im
-  rw[u0] at h3
+lemma ah7 {T k t:ℝ} (j:k∈Icc T (T+1)) (q:|t|=k) {ρ:ℂ}
+  (d:ρ∈ὑ t):ρ∈ἣ T:=by
+ have p:=ag0 d
+ have o:=(𝓽 d).1
+ refine ⟨d.1,o, ?_, ?_⟩
+ ·have:=ἕ t ρ.im
+  rw[ὂ] at p
+  linarith[j.1]
+ ·have:=ἕ ρ.im t
+  linarith[j.2]
+lemma acy {T T' δ:ℝ} (P:10 ≤ T) (B:T'∈Icc T (T+1)) (H:0<δ)
+  (F:∀ ρ∈ἣ T,δ ≤ abs (T'-|ρ.im|)) {τ:ℝ} (A:|τ|=T') {σ:ℝ}
+  (M:-1/2 ≤ σ) (L:σ ≤ 7/2):
+  ‖Ô Î ((σ:ℂ)+τ*I)‖ ≤ 
+   12*Ñ (1800*τ^2)/δ+13100*Ñ (1800*τ^2)+421:=by
+ have q:4 ≤ |τ|:=by rw[A]; linarith[B.1]
+ set s:ℂ:=(σ:ℂ)+τ*I with C
+ have j:s∈Ò ((3/2:ℂ)+τ*I) 2:=by
+  rw[Ἑ,Ņ]
+  have:s-((3/2:ℂ)+τ*I)=((σ-3/2:ℝ):ℂ):=by rw[C]; push_cast; ring
+  rw[this,Ĺ,Ě,ö]; constructor <;> linarith
+ have D:∀ ρ∈ὑ τ,δ ≤ ‖s-ρ‖:=by
+  intro ρ k
+  have K:=ah7 B A k
+  have Q:=F ρ K
+  have O:=ň (s-ρ)
+  have e:(s-ρ).im=τ-ρ.im:=by simp[C]
+  rw[e] at O
+  have N:=abs_abs_sub_abs_le_abs_sub τ ρ.im
+  rw[A] at N
   linarith
- have zt:riemannZeta s≠0:=by
-  intro h0
-  have u3:s∈wg τ:=⟨h0,closedBall_subset_closedBall (by norm_num) hsb⟩
-  have:=hd s u3
-  rw[i3,jw] at this
+ have E:Î s≠0:=by
+  intro J
+  have G:s∈ὑ τ:=⟨J,í (by norm_num) j⟩
+  have:=D s G
+  rw[Α,Ἇ] at this
   linarith
- exact xf afh hsb zt uf (fun ρ s8=>hd ρ ((an _).mp s8))
-lemma alv {x T:ℝ} (hx:1<x) (hT:10<=T) (D:Finset ℂ)
-  (hD:∀ ρ∈D,riemannZeta ρ=0∧0<ρ.re∧T< |ρ.im|∧|ρ.im|<=T+1):
-  ‖∑ ρ∈D,(analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ‖<=
-   24*aa (1800*(T+1/2)^2)*x/T:=by
+ exact xf q j E H (λ ρ k ↦ D ρ ((Ğ _).mp k))
+lemma alv {x T:ℝ} (U:1<x) (Y:10 ≤ T) (D:Finset ℂ)
+  (O:∀ ρ∈D,Î ρ=0∧0<ρ.re∧T< |ρ.im|∧|ρ.im| ≤ T+1):
+  ‖∑ ρ∈D,(Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ‖ ≤ 
+   24*Ñ (1800*(T+1/2)^2)*x/T:=by
  classical
- have tp:0<x:=by linarith
- set A:=(ta (T+1/2)).toFinset
- set B:=(ta (-(T+1/2))).toFinset
- have a5i:D ⊆ A ∪ B:=by
+ have P:0<x:=by linarith
+ set A:=(Ľ (T+1/2)).toFinset
+ set B:=(Ľ (-(T+1/2))).toFinset
+ have E:D ⊆ A ∪ B:=by
   intro ρ s8
-  obtain ⟨h0,tu,h1,h2⟩:=hD ρ s8
-  have w0:=ts h0
-  rw[p0,an,an]
-  rcases ig 0 ρ.im with um | um
-  ·left; apply wy h0 tu w0
-   rw[bh um] at h1 h2; rw[abs_le]; constructor <;> linarith
-  ·right; apply wy h0 tu w0
-   rw[g5 um] at h1 h2; rw[abs_le]; constructor <;> linarith
- have vw:∀ ρ∈D,‖(analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ‖<=
-   (analyticOrderNatAt riemannZeta ρ:ℝ)*(x/T):=by
+  obtain ⟨j,J,k,N⟩:=O ρ s8
+  have z:=ἄ j
+  rw[p0,Ğ,Ğ]
+  rcases ų 0 ρ.im with H | H
+  ·left; apply 𝖞 j J z
+   rw[ġ H] at k N; rw[ö]; constructor <;> linarith
+  ·right; apply 𝖞 j J z
+   rw[Ϟ H] at k N; rw[ö]; constructor <;> linarith
+ have Q:∀ ρ∈D,‖(Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ‖ ≤ 
+   (Ï Î ρ:ℝ)*(x/T):=by
   intro ρ s8
-  obtain ⟨h0,tu,h1,-⟩:=hD ρ s8
-  have w0:=ts h0
-  rw[i4,bo,gf,e9 tp,
-   jm]
-  apply ab _ (av _)
-  have hxr:x^ρ.re<=x:=by
-   calc x^ρ.re<=x^(1:ℝ):=al hx.le w0.le
-    _=x:=fi x
-  have hn:T<=‖ρ‖:=by have:=a6 ρ; linarith
-  exact su tp.le hxr (by linarith) hn
- have hmA:=y9 (t:=T+1/2) (by rw[a7 (by linarith)]; linarith)
- have hmB:=y9 (t:=-(T+1/2)) (by rw[j1,a7 (by linarith)]; linarith)
- rw[neg_sq] at hmB
- have a1b:((∑ ρ∈D,analyticOrderNatAt riemannZeta ρ:ℕ):ℝ)<=
-   24*aa (1800*(T+1/2)^2):=by
-  have h1:∑ ρ∈D,analyticOrderNatAt riemannZeta ρ<=
-    ∑ ρ∈A ∪ B,analyticOrderNatAt riemannZeta ρ:=
-   aq a5i (fun _ _ _=>n5 _)
-  have h2:=Finset.sum_union_inter (s₁:=A) (s₂:=B) (f:=fun ρ=>analyticOrderNatAt riemannZeta ρ)
-  have h3:∑ ρ∈A ∪ B,analyticOrderNatAt riemannZeta ρ<=
-    ∑ ρ∈A,analyticOrderNatAt riemannZeta ρ+∑ ρ∈B,analyticOrderNatAt riemannZeta ρ:=by
+  obtain ⟨j,J,k,-⟩:=O ρ s8
+  have z:=ἄ j
+  rw[ź,ĉ,ὴ,ῠ P,
+   Ὢ]
+  apply î _ (Ĝ _)
+  have L:x^ρ.re ≤ x:=by
+   calc x^ρ.re ≤ x^(1:ℝ):=ĺ U.le z.le
+    _=x:=Ϸ x
+  have W:T ≤ ‖ρ‖:=by have:=ň ρ; linarith
+  exact su P.le L (by linarith) W
+ have V:=𝖎 (t:=T+1/2) (by rw[Ċ (by linarith)]; linarith)
+ have K:=𝖎 (t:=-(T+1/2)) (by rw[ſ,Ċ (by linarith)]; linarith)
+ rw[neg_sq] at K
+ have G:((∑ ρ∈D,Ï Î ρ:ℕ):ℝ) ≤ 
+   24*Ñ (1800*(T+1/2)^2):=by
+  have k:∑ ρ∈D,Ï Î ρ ≤ 
+    ∑ ρ∈A ∪ B,Ï Î ρ:=
+   Ŷ E (λ _ _ _ ↦ ῑ _)
+  have N:=Finset.sum_union_inter (s₁:=A) (s₂:=B) (f:=λ ρ ↦ Ï Î ρ)
+  have X:∑ ρ∈A ∪ B,Ï Î ρ ≤ 
+    ∑ ρ∈A,Ï Î ρ+∑ ρ∈B,Ï Î ρ:=by
    omega
-  have h4:((∑ ρ∈D,analyticOrderNatAt riemannZeta ρ:ℕ):ℝ)<=
-    ((∑ ρ∈A,analyticOrderNatAt riemannZeta ρ:ℕ):ℝ)+
-     ((∑ ρ∈B,analyticOrderNatAt riemannZeta ρ:ℕ):ℝ):=by
-   exact_mod_cast h1.trans h3
+  have Z:((∑ ρ∈D,Ï Î ρ:ℕ):ℝ) ≤ 
+    ((∑ ρ∈A,Ï Î ρ:ℕ):ℝ)+
+     ((∑ ρ∈B,Ï Î ρ:ℕ):ℝ):=by
+   exact_mod_cast k.trans X
   linarith
- calc ‖∑ ρ∈D,(analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ‖
-   <= ∑ ρ∈D,‖(analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ‖:=c5 _ _
-  _<=∑ ρ∈D,(analyticOrderNatAt riemannZeta ρ:ℝ)*(x/T):=ao vw
-  _ = ((∑ ρ∈D,analyticOrderNatAt riemannZeta ρ:ℕ):ℝ)*(x/T):=by
-      rw[<- g3]; push_cast; rfl
-  _ ≤ 24*aa (1800*(T+1/2)^2)*(x/T):=
-      ag a1b (by positivity)
-  _=24*aa (1800*(T+1/2)^2)*x/T:=by ring
-end bt.cz.uk
-namespace bt.cz.uk
-open Complex Set Filter Topology Metric bt.cz.vj
+ calc ‖∑ ρ∈D,(Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ‖
+    ≤  ∑ ρ∈D,‖(Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ‖:=ŀ _ _
+  _ ≤ ∑ ρ∈D,(Ï Î ρ:ℝ)*(x/T):=đ Q
+  _ = ((∑ ρ∈D,Ï Î ρ:ℕ):ℝ)*(x/T):=by
+      rw[ ←  Ἱ]; push_cast; rfl
+  _ ≤ 24*Ñ (1800*(T+1/2)^2)*(x/T):=
+      ą G (by positivity)
+  _=24*Ñ (1800*(T+1/2)^2)*x/T:=by ring
+end Â
+namespace Â
+open Complex Set Filter Topology Metric Ã
 open scoped Real Interval
-def a5j (T:ℝ):Set ℂ:={ρ:ℂ | riemannZeta ρ=0∧0<ρ.re∧|ρ.im|<=T}
-lemma tw (T:ℝ):(a5j T).Finite:=by
- apply ((isCompact_closedBall (0:ℂ) (T+1)).inter_riemannZetaZeros_finite).subset
+def a5j (T:ℝ):Set ℂ:={ρ:ℂ | Î ρ=0∧0<ρ.re∧|ρ.im| ≤ T}
+lemma Ÿ (T:ℝ):(a5j T).Finite:=by
+ apply ((Ü (0:ℂ) (T+1)).inter_riemannZetaZeros_finite).subset
  rintro ρ ⟨h0,tu,um⟩
  refine ⟨?_,h0⟩
- rw[dj,l9]
- have h1:=ts h0
- have:=b6 ρ
- rw[a7 tu] at this
+ rw[Ἑ,Ί]
+ have c:=ἄ h0
+ have:=Ἣ ρ
+ rw[Ċ tu] at this
  linarith
-lemma afs {x:ℝ} (hx:1<=x) (F:Finset ℂ)
-  (hF:∀ ρ∈F,riemannZeta ρ=0∧0<ρ.re):
-  ‖∑ ρ∈F,(analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ‖<=
-   x*∑ ρ∈F,(analyticOrderNatAt riemannZeta ρ:ℝ)/‖ρ‖:=by
- have tp:0<x:=by linarith
- refine (c5 _ _).trans ?_
- rw[bc]
- apply ao
+lemma afs {x:ℝ} (q:1 ≤ x) (F:Finset ℂ)
+  (j:∀ ρ∈F,Î ρ=0∧0<ρ.re):
+  ‖∑ ρ∈F,(Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ‖ ≤ 
+   x*∑ ρ∈F,(Ï Î ρ:ℝ)/‖ρ‖:=by
+ have k:0<x:=by linarith
+ refine (ŀ _ _).trans ?_
+ rw[Ħ]
+ apply đ
  intro ρ s8
- obtain ⟨h0,tu⟩:=hF ρ s8
- have w0:=ts h0
- rw[i4,bo,gf,e9 tp]
- have hxr:x^ρ.re<=x:=by
-  calc x^ρ.re<=x^(1:ℝ):=al hx w0.le
-   _=x:=fi x
- have hn:0<‖ρ‖:=g7.mpr (fun h=>by rw[h] at tu; simp at tu)
- calc (analyticOrderNatAt riemannZeta ρ:ℝ)*x^ρ.re/‖ρ‖
-   <= (analyticOrderNatAt riemannZeta ρ:ℝ)*x/‖ρ‖:=by gcongr
-  _=x*((analyticOrderNatAt riemannZeta ρ:ℝ)/‖ρ‖):=by ring
-lemma ag1 {x:ℝ} (hx:10<=x):2<=aa x:=by
- rw[d5 (by linarith)]
- have he:=f7
- have:af 2=af 1*af 1:=by rw[<- bs]; norm_num
+ obtain ⟨z,d⟩:=j ρ s8
+ have A:=ἄ z
+ rw[ź,ĉ,ὴ,ῠ k]
+ have B:x^ρ.re ≤ x:=by
+  calc x^ρ.re ≤ x^(1:ℝ):=ĺ q A.le
+   _=x:=Ϸ x
+ have C:0<‖ρ‖:=Ἧ.mpr (λ h ↦ by rw[h] at d; simp at d)
+ calc (Ï Î ρ:ℝ)*x^ρ.re/‖ρ‖
+    ≤  (Ï Î ρ:ℝ)*x/‖ρ‖:=by gcongr
+  _=x*((Ï Î ρ:ℝ)/‖ρ‖):=by ring
+lemma 𝓧 {x:ℝ} (d:10 ≤ x):2 ≤ Ñ x:=by
+ rw[Ὣ (by linarith)]
+ have f:=ὣ
+ have:Ù 2=Ù 1*Ù 1:=by rw[ ←  Į]; norm_num
  rw[this]
- have h0:=bx 1
+ have c:=ĳ 1
  nlinarith
-lemma aaq {x y:ℝ} (hx:10<=x) (hy:1<=y) (hyx:y<=2*x):
-  aa (1800*y^2)<=7*aa x:=by
- have hl:=ag1 hx
- have h1:aa (1800*y^2)<=aa (7200*x^2):=
-  a5 (by positivity) (by nlinarith)
- have h2:aa (7200*x^2)=aa 7200+2*aa x:=by
-  rw[ca (by norm_num) (by positivity),cq]; push_cast; ring
- have h3:aa 7200<9:=by
+lemma ᾍ {x y:ℝ} (d:10 ≤ x) (z:1 ≤ y) (f:y ≤ 2*x):
+  Ñ (1800*y^2) ≤ 7*Ñ x:=by
+ have q:=𝓧 d
+ have B:Ñ (1800*y^2) ≤ Ñ (7200*x^2):=
+  ĥ (by positivity) (by nlinarith)
+ have A:Ñ (7200*x^2)=Ñ 7200+2*Ñ x:=by
+  rw[Ļ (by norm_num) (by positivity),ń]; push_cast; ring
+ have k:Ñ 7200<9:=by
   rw[m6 (by norm_num)]
-  have he:=i9
-  have:af 9=af 1^9:=by rw[<- db]; norm_num
+  have j:=ᾢ
+  have:Ù 9=Ù 1^9:=by rw[ ←  Ο]; norm_num
   rw[this]
-  have:(2.7182818283:ℝ)^9<=af 1^9:=aj (by norm_num) he.le 9
+  have:(2.7182818283:ℝ)^9 ≤ Ù 1^9:=Ĉ (by norm_num) j.le 9
   have:(7200:ℝ)<(2.7182818283:ℝ)^9:=by norm_num
   linarith
  linarith
-lemma ag2:aa 5<2:=by
+lemma ag2:Ñ 5<2:=by
  rw[m6 (by norm_num)]
- have he:=i9
- have:af 2=af 1*af 1:=by rw[<- bs]; norm_num
+ have c:=ᾢ
+ have:Ù 2=Ù 1*Ù 1:=by rw[ ←  Į]; norm_num
  rw[this]; nlinarith
-lemma ak2 {x:ℝ} (hx:1<x):
-  x^bt.cz.tx.ui x=af 1*x:=by
- have tp:0<x:=by linarith
- have hL:0<aa x:=eo hx
- unfold bt.cz.tx.ui
- rw[c9 tp,ud,di,kh hL.ne',bs,
-  fl tp]; ring
+lemma ak2 {x:ℝ} (j:1<x):
+  x^Á.ŭ x=Ù 1*x:=by
+ have c:0<x:=by linarith
+ have q:0<Ñ x:=ϑ j
+ unfold Á.ŭ
+ rw[ἂ c,Ᾱ,ĝ,ῄ q.ne',Į,
+  ϛ c]; ring
 set_option maxHeartbeats 4000000 in
-theorem a1c {uh:ℝ} (aa9:0<=uh)
-  (ak3:∀ t∈Icc (-4:ℝ) 4,‖logDeriv riemannZeta (((-1/2:ℝ):ℂ)+t *I)‖<=uh)
-  {x T:ℝ} (hx:2<=x) (hT:10<=T) (hTx:T<=x):
-  ‖((Chebyshev.psi x:ℝ):ℂ)-(x:ℂ)+∑ ρ∈(tw T).toFinset,
-      (analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ‖<=
-   (2700000+8*uh+7*‖logDeriv riemannZeta 0‖)*x*aa x^2/T:=by
+lemma a1c {uh:ℝ} (aa9:0 ≤ uh)
+  (ak3:∀ t∈Icc (-4:ℝ) 4,‖Ô Î (((-1/2:ℝ):ℂ)+t *I)‖ ≤ uh)
+  {x T:ℝ} (hx:2 ≤ x) (hT:10 ≤ T) (hTx:T ≤ x):
+  ‖((Ö x:ℝ):ℂ)-(x:ℂ)+∑ ρ∈(Ÿ T).toFinset,
+      (Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ‖ ≤ 
+   (2700000+8*uh+7*‖Ô Î 0‖)*x*Ñ x^2/T:=by
  classical
- have aov:10<=x:=br hT hTx
+ have aov:10 ≤ x:=ī hT hTx
  have x2:1<x:=by linarith
  have tp:0<x:=by linarith
- set tz:=aa x with ayq
- have ajg:2<=tz:=ag1 aov
+ set G:=Ñ x with ayq
+ have ajg:2 ≤ G:=𝓧 aov
  have ua:0<T:=by linarith
- set Q:ℝ:=x*tz^2/T with hQ
- have hxT:1<=x/T:=by rw[bl ua]; linarith
- have bc4:(4:ℝ)<=tz^2:=by
-  rw[sq]; exact br (by norm_num) (a8 ajg ajg (by norm_num) (by linarith))
- have aqt:2*tz<=tz^2:=by
-  rw[sq]; exact ag ajg (by linarith)
- have hQ1:tz^2<=Q:=by
-  rw[hQ,gx x,jm]
-  have:=ab hxT (c4 tz)
+ set Q:ℝ:=x*G^2/T with hQ
+ have hxT:1 ≤ x/T:=by rw[Ĥ ua]; linarith
+ have bc4:(4:ℝ) ≤ G^2:=by
+  rw[sq]; exact ī (by norm_num) (Ď ajg ajg (by norm_num) (by linarith))
+ have aqt:2*G ≤ G^2:=by
+  rw[sq]; exact ą ajg (by linarith)
+ have hQ1:G^2 ≤ Q:=by
+  rw[hQ,Ŵ x,Ὢ]
+  have:=î hxT (ĩ G)
   linarith
- have hQ4:4<=Q:=by linarith
- obtain ⟨T',ak4,xp⟩:=aqs hT
- set ar4:=aa (1800*(T+4)^2) with bc5
- have bav:0<=ar4:=bd (by
-  have:(1:ℝ)<=(T+4)^2:=dx (by linarith)
+ have hQ4:4 ≤ Q:=by linarith
+ obtain ⟨A,ak4,xp⟩:=aqs hT
+ set ar4:=Ñ (1800*(T+4)^2) with bc5
+ have bav:0 ≤ ar4:=ĵ (by
+  have:(1:ℝ) ≤ (T+4)^2:=Β (by linarith)
   linarith)
  set δ0:ℝ:=1/(2*(192*ar4+1)) with ahu
  have ab0:0<δ0:=by positivity
- have ar5:T<=T':=ak4.1
- have bev:T'<=T+1:=ak4.2
- have ah8:0<T':=by linarith
- set c:=bt.cz.tx.ui x with hc
+ have ar5:T ≤ A:=ak4.1
+ have bev:A ≤ T+1:=ak4.2
+ have U:0<A:=by linarith
+ set c:=Á.ŭ x with hc
  have hc1:1<c:= y4 x2
- have hc2:c<=3/2:=by
-  rw[hc]; unfold bt.cz.tx.ui
-  rw[<- ayq]
-  have:1/tz<=1/2:=dr (by norm_num) ajg
+ have hc2:c ≤ 3/2:=by
+  rw[hc]; unfold Á.ŭ
+  rw[ ←  ayq]
+  have:1/G ≤ 1/2:=Ἴ (by norm_num) ajg
   linarith
- set Z':=(tw T').toFinset with hZ'
- have a1d:∀ ρ:ℂ,riemannZeta ρ=0->0<ρ.re->|ρ.im|≠T':=by
-  intro ρ h0 tu heq
-  have hW:ρ∈ak1 T:=⟨h0,tu,by linarith,by linarith⟩
+ set Z':=(Ÿ A).toFinset with Y
+ have a1d:∀ ρ:ℂ,Î ρ=0 → 0<ρ.re → |ρ.im|≠A:=by
+  intro ρ V tu heq
+  have hW:ρ∈ἣ T:=⟨V,tu,by linarith,by linarith⟩
   have:=xp ρ hW
-  rw[heq,i3,abs_zero] at this
+  rw[heq,Α,abs_zero] at this
   linarith
- have akz:∀ ρ∈Z',riemannZeta ρ=0∧0<ρ.re∧|ρ.im|<T':=by
+ have akz:∀ ρ∈Z',Î ρ=0∧0<ρ.re∧|ρ.im|<A:=by
   intro ρ s8
-  rw[hZ',an] at s8
+  rw[Y,Ğ] at s8
   exact ⟨s8.1,s8.2.1,lt_of_le_of_ne s8.2.2 (a1d ρ s8.1 s8.2.1)⟩
- have aot:∀ ρ,riemannZeta ρ=0->0<ρ.re->|ρ.im|<=T'->ρ∈Z':=by
-  intro ρ h0 tu um
-  rw[hZ',an]; exact ⟨h0,tu,um⟩
- have acp:=ai4 x2 ah8 Z' akz aot
- simp only[bt.cz.tx.va] at acp
- set Bot:=∫ σ:ℝ in (-1/2)..c,-logDeriv riemannZeta ((σ:ℂ)+((-T':ℝ):ℂ)*I)*
-     ((x:ℂ)^((σ:ℂ)+((-T':ℝ):ℂ)*I)/((σ:ℂ)+((-T':ℝ):ℂ)*I)) with bew
- set Top:=∫ σ:ℝ in (-1/2)..c,-logDeriv riemannZeta ((σ:ℂ)+(T':ℂ)*I)*
-     ((x:ℂ)^((σ:ℂ)+(T':ℂ)*I)/((σ:ℂ)+(T':ℂ)*I)) with bex
- set R:=∫ t:ℝ in (-T')..T',-logDeriv riemannZeta ((c:ℂ)+t *I)*
+ have aot:∀ ρ,Î ρ=0 → 0<ρ.re → |ρ.im| ≤ A → ρ∈Z':=by
+  intro ρ V tu um
+  rw[Y,Ğ]; exact ⟨V,tu,um⟩
+ have acp:=ai4 x2 U Z' akz aot
+ simp only[Á.ϳ] at acp
+ set K:=∫ σ:ℝ in (-1/2)..c,-Ô Î ((σ:ℂ)+((-A:ℝ):ℂ)*I)*
+     ((x:ℂ)^((σ:ℂ)+((-A:ℝ):ℂ)*I)/((σ:ℂ)+((-A:ℝ):ℂ)*I)) with bew
+ set O:=∫ σ:ℝ in (-1/2)..c,-Ô Î ((σ:ℂ)+(A:ℂ)*I)*
+     ((x:ℂ)^((σ:ℂ)+(A:ℂ)*I)/((σ:ℂ)+(A:ℂ)*I)) with bex
+ set R:=∫ t:ℝ in (-A)..A,-Ô Î ((c:ℂ)+t *I)*
      ((x:ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I)) with hR
- set Lf:=∫ t:ℝ in (-T')..T',-logDeriv riemannZeta (((-1/2:ℝ):ℂ)+t *I)*
+ set Lf:=∫ t:ℝ in (-A)..A,-Ô Î (((-1/2:ℝ):ℂ)+t *I)*
      ((x:ℂ)^(((-1/2:ℝ):ℂ)+t *I)/(((-1/2:ℝ):ℂ)+t *I)) with hLf
- set wh:=logDeriv riemannZeta 0 with bc6
- set Sz:=∑ ρ∈Z',(analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ with hSz
- have abd:2*(π:ℂ)*(((Chebyshev.psi x:ℝ):ℂ)-(x:ℂ)+Sz)=
-   -(R-2*π*((Chebyshev.psi x:ℝ):ℂ))-2*π*wh+I*Bot-I*Top+Lf:=by
-  linear_combination (-I)*acp+(R-Lf-2*π*((x:ℂ)-Sz-wh))*I_mul_I
- have hL':aa (1800*T'^2)<=7*tz:=aaq aov (by linarith) (by linarith)
- have bey:0<=aa (1800*T'^2):=bd (by
-  have:(1:ℝ)<=T'^2:=dx (by linarith)
+ set J:=Ô Î 0 with bc6
+ set Sz:=∑ ρ∈Z',(Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ with hSz
+ have abd:2*(π:ℂ)*(((Ö x:ℝ):ℂ)-(x:ℂ)+Sz)=
+   -(R-2*π*((Ö x:ℝ):ℂ))-2*π*J+I*K-I*O+Lf:=by
+  linear_combination (-I)*acp+(R-Lf-2*π*((x:ℂ)-Sz-J))*I_mul_I
+ have hL':Ñ (1800*A^2) ≤ 7*G:=ᾍ aov (by linarith) (by linarith)
+ have bey:0 ≤ Ñ (1800*A^2):=ĵ (by
+  have:(1:ℝ) ≤ A^2:=Β (by linarith)
   linarith)
- have bax:ar4<=7*tz:=aaq aov (by linarith) (by linarith)
- have ayr:1/δ0<=2690*tz:=by
+ have bax:ar4 ≤ 7*G:=ᾍ aov (by linarith) (by linarith)
+ have ayr:1/δ0 ≤ 2690*G:=by
   rw[ahu,one_div_one_div]; linarith
- set Bh:ℝ:=12*aa (1800*T'^2)/δ0+13100*aa (1800*T'^2)+421
+ set Bh:ℝ:=12*Ñ (1800*A^2)/δ0+13100*Ñ (1800*A^2)+421
   with hBh
- have ays:0<=Bh:=by positivity
- have ayt:Bh<=320000*tz^2:=by
-  have h1:12*aa (1800*T'^2)/δ0<=12*(7*tz)*(2690*tz):=by
-   rw[jd]
-   apply a8 (by linarith) ayr (by positivity) (by positivity)
+ have ays:0 ≤ Bh:=by positivity
+ have ayt:Bh ≤ 320000*G^2:=by
+  have h1:12*Ñ (1800*A^2)/δ0 ≤ 12*(7*G)*(2690*G):=by
+   rw[ᾮ]
+   apply Ď (by linarith) ayr (by positivity) (by positivity)
   rw[hBh]; linarith
- have ayu:∀ τ:ℝ,|τ|=T'->∀ σ∈Icc (-1/2:ℝ) c,
-   ‖logDeriv riemannZeta ((σ:ℂ)+τ*I)‖<=Bh:=by
+ have ayu:∀ τ:ℝ,|τ|=A → ∀ σ∈Icc (-1/2:ℝ) c,
+   ‖Ô Î ((σ:ℂ)+τ*I)‖ ≤ Bh:=by
   intro τ u0 σ hσ
   have:=acy hT ak4 ab0 xp u0 hσ.1 (by linarith[hσ.2])
-  have e:τ^2=T'^2:=by rw[<- sq_abs,u0]
+  have e:τ^2=A^2:=by rw[ ←  é,u0]
   rw[e] at this; exact this
- have hxc:x^c<=3*x:=by
+ have hxc:x^c ≤ 3*x:=by
   rw[hc,ak2 x2]
-  have:=f7
-  exact ag (by linarith) tp.le
- have at2:∀ τ:ℝ,|τ|=T'->Bh*x^c/(|τ| *tz)<=960000*Q:=by
+  have:=ὣ
+  exact ą (by linarith) tp.le
+ have at2:∀ τ:ℝ,|τ|=A → Bh*x^c/(|τ| *G) ≤ 960000*Q:=by
   intro τ u0
   rw[u0]
-  have baz:0<tz:=by linarith
-  have xo:0<T'*tz:=by positivity
-  have h1:Bh*x^c<=960000*x*tz^2:=by
-   have:=a8 ayt hxc (by positivity) (by positivity)
+  have baz:0<G:=by linarith
+  have xo:0<A*G:=by positivity
+  have h1:Bh*x^c ≤ 960000*x*G^2:=by
+   have:=Ď ayt hxc (by positivity) (by positivity)
    linarith
-  have hxl:960000*x*tz<=960000*x*tz^2:=by
-   have:=ab (show tz<=tz^2 by linarith) tp.le
+  have hxl:960000*x*G ≤ 960000*x*G^2:=by
+   have:=î (show G ≤ G^2 by linarith) tp.le
    linarith
-  calc Bh*x^c/(T'*tz)<=960000*x*tz^2/(T'*tz):=
-        a4 h1 xo.le
-   _=960000*x*tz/T':=by field_simp
-   _<=960000*x*tz/T:=bb (by positivity) ua ar5
-   _<=960000*x*tz^2/T:=a4 hxl ua.le
+  calc Bh*x^c/(A*G) ≤ 960000*x*G^2/(A*G):=
+        ř h1 xo.le
+   _=960000*x*G/A:=by field_simp
+   _ ≤ 960000*x*G/T:=Ş (by positivity) ua ar5
+   _ ≤ 960000*x*G^2/T:=ř hxl ua.le
    _=960000*Q:=by rw[hQ]; ring
- have bc7:‖Bot‖<=960000*Q:=by
-  have:=ac8 x2 (τ:=-T') (a:=-1/2) (b:=c) (B:=Bh) (by linarith)
-   (by linarith) ays (ayu (-T') (by rw[j1,a7 ah8]))
-  exact this.trans (at2 (-T') (by rw[j1,a7 ah8]))
- have bc8:‖Top‖<=960000*Q:=by
-  have:=ac8 x2 (τ:=T') (a:=-1/2) (b:=c) (B:=Bh) (by linarith)
-   (by linarith) ays (ayu T' (a7 ah8))
-  exact this.trans (at2 T' (a7 ah8))
- set Bl:ℝ:=uh+13124*aa (1800*T'^2)+421 with hBl
- have a5k:0<=Bl:=by positivity
- have a1e:∀ t∈Icc (-T') T',‖logDeriv riemannZeta (((-1/2:ℝ):ℂ)+t *I)‖<=Bl:=by
+ have bc7:‖K‖ ≤ 960000*Q:=by
+  have:=𝔢 x2 (τ:=-A) (a:=-1/2) (b:=c) (B:=Bh) (by linarith)
+   (by linarith) ays (ayu (-A) (by rw[ſ,Ċ U]))
+  exact this.trans (at2 (-A) (by rw[ſ,Ċ U]))
+ have bc8:‖O‖ ≤ 960000*Q:=by
+  have:=𝔢 x2 (τ:=A) (a:=-1/2) (b:=c) (B:=Bh) (by linarith)
+   (by linarith) ays (ayu A (Ċ U))
+  exact this.trans (at2 A (Ċ U))
+ set Bl:ℝ:=uh+13124*Ñ (1800*A^2)+421 with hBl
+ have a5k:0 ≤ Bl:=by positivity
+ have a1e:∀ t∈Icc (-A) A,‖Ô Î (((-1/2:ℝ):ℂ)+t *I)‖ ≤ Bl:=by
   intro t ht
   by_cases h4:|t|<4
   ·have:=ak3 t ⟨by linarith[(abs_lt.mp h4).1],by linarith[(abs_lt.mp h4).2]⟩
    linarith
-  ·push_neg at h4
+  ·push Not at h4
    have h1:=afp h4
-   have h2:aa (1800*t^2)<=aa (1800*T'^2):=by
+   have h2:Ñ (1800*t^2) ≤ Ñ (1800*A^2):=by
     apply Real.log_le_log (by have:0< |t|:=by linarith
-                              have:0<t^2:=by rw[<- sq_abs]; exact fb this 2
+                              have:0<t^2:=by rw[ ←  é]; exact Ķ this 2
                               linarith)
-    have:t^2<=T'^2:=by
-     rw[<- sq_abs t]; exact aj (eg _) (abs_le.mpr ⟨ht.1,ht.2⟩) 2
+    have:t^2 ≤ A^2:=by
+     rw[ ←  é t]; exact Ĉ (Ŕ _) (abs_le.mpr ⟨ht.1,ht.2⟩) 2
     linarith
    linarith
- have bez:‖Lf‖<=(4*uh+738312)*Q:=by
-  have h:=ak0 x2 ah8.le a5k a1e
-  have hxh:x^(-1/2:ℝ)<=1:=er x2.le (by norm_num)
-  have ur:aa (1/2+T')-aa (1/2)<=2*tz:=by
-   rw[<- ik (by linarith) (by norm_num)]
-   have h5:aa ((1/2+T')/(1/2))<=aa (5*x):=
-    a5 (by positivity) (by rw[ay (by norm_num)]; linarith)
-   rw[ca (by norm_num) tp.ne'] at h5
+ have bez:‖Lf‖ ≤ (4*uh+738312)*Q:=by
+  have h:=ak0 x2 U.le a5k a1e
+  have hxh:x^(-1/2:ℝ) ≤ 1:=Ῡ x2.le (by norm_num)
+  have ur:Ñ (1/2+A)-Ñ (1/2) ≤ 2*G:=by
+   rw[ ←  ἥ (by linarith) (by norm_num)]
+   have h5:Ñ ((1/2+A)/(1/2)) ≤ Ñ (5*x):=
+    ĥ (by positivity) (by rw[ĕ (by norm_num)]; linarith)
+   rw[Ļ (by norm_num) tp.ne'] at h5
    linarith[ag2]
-  have aax:0<=aa (1/2+T')-aa (1/2):=by
-   rw[<- ik (by linarith) (by norm_num)]
-   exact bd (by rw[bl (by norm_num)]; linarith)
-  have ba1:Bl<=uh+92289*tz:=by rw[hBl]; linarith
-  calc ‖Lf‖<=4*Bl*x^(-1/2:ℝ)*(aa (1/2+T')-aa (1/2)):=h
-   _<=4*Bl*1*(2*tz):=by gcongr
-   _<=4*(uh+92289*tz)*1*(2*tz):=by gcongr
-   _ ≤ (4*uh+738312)*tz^2:=by
-       have:=ab aqt aa9
+  have aax:0 ≤ Ñ (1/2+A)-Ñ (1/2):=by
+   rw[ ←  ἥ (by linarith) (by norm_num)]
+   exact ĵ (by rw[Ĥ (by norm_num)]; linarith)
+  have ba1:Bl ≤ uh+92289*G:=by rw[hBl]; linarith
+  calc ‖Lf‖ ≤ 4*Bl*x^(-1/2:ℝ)*(Ñ (1/2+A)-Ñ (1/2)):=h
+   _ ≤ 4*Bl*1*(2*G):=by gcongr
+   _ ≤ 4*(uh+92289*G)*1*(2*G):=by gcongr
+   _ ≤ (4*uh+738312)*G^2:=by
+       have:=î aqt aa9
        linarith
-   _<=(4*uh+738312)*Q:=ab hQ1 (by positivity)
- have hRP:‖R-2*π*((Chebyshev.psi x:ℝ):ℂ)‖<=2500*Q:=by
-  have h1:R=∫ t:ℝ in (-T')..T',LSeries (fun n=>(ph n:ℂ))
+   _ ≤ (4*uh+738312)*Q:=î hQ1 (by positivity)
+ have hRP:‖R-2*π*((Ö x:ℝ):ℂ)‖ ≤ 2500*Q:=by
+  have h1:R=∫ t:ℝ in (-A)..A,ý (λ n ↦ (ph n:ℂ))
     ((c:ℂ)+t *I)*((x:ℂ)^((c:ℂ)+t *I)/((c:ℂ)+t *I)):=ar3 x2
   rw[h1]
-  have h2:=bt.cz.tx.aoq hx (by linarith) (show T'<=2*x by linarith)
+  have h2:=Á.aoq hx (by linarith) (show A ≤ 2*x by linarith)
   refine h2.trans ?_
-  calc 2500*x*aa x^2/T'<=2500*x*aa x^2/T:=
-        bb (by positivity) ua ar5
+  calc 2500*x*Ñ x^2/A ≤ 2500*x*Ñ x^2/T:=
+        Ş (by positivity) ua ar5
    _=2500*Q:=by rw[hQ,ayq]; ring
- have ba2:‖2*(π:ℂ)*wh‖<=7*‖wh‖*Q:=by
-  rw[bo,bo,Complex.norm_ofNat,ba,au,
-   a7 du]
-  have:=Real.pi_lt_d2
-  have h0:=aw wh
-  have h1:2*π*‖wh‖<=7*‖wh‖:=ag (by linarith) h0
-  have h2:‖wh‖*1<=‖wh‖*Q:=ab (by linarith) h0
+ have ba2:‖2*(π:ℂ)*J‖ ≤ 7*‖J‖*Q:=by
+  rw[ĉ,ĉ,ţ,Ĺ,Ě,
+   Ċ Ŗ]
+  have:=ἔ
+  have V:=ċ J
+  have h1:2*π*‖J‖ ≤ 7*‖J‖:=ą (by linarith) V
+  have h2:‖J‖*1 ≤ ‖J‖*Q:=î (by linarith) V
   linarith
- have uj:(tw T).toFinset ⊆ Z':=by
+ have uj:(Ÿ T).toFinset ⊆ Z':=by
   intro ρ s8
-  rw[an] at s8
-  rw[hZ',an]
-  exact ⟨s8.1,s8.2.1,br s8.2.2 ar5⟩
- set D:=Z' \ (tw T).toFinset with hD
- have ayv:∀ ρ∈D,riemannZeta ρ=0∧0<ρ.re∧T< |ρ.im|∧|ρ.im|<=T+1:=by
+  rw[Ğ] at s8
+  rw[Y,Ğ]
+  exact ⟨s8.1,s8.2.1,ī s8.2.2 ar5⟩
+ set D:=Z' \ (Ÿ T).toFinset with hD
+ have ayv:∀ ρ∈D,Î ρ=0∧0<ρ.re∧T< |ρ.im|∧|ρ.im| ≤ T+1:=by
   intro ρ s8
-  rw[hD,Finset.mem_sdiff,hZ',an,an] at s8
-  obtain ⟨⟨h0,tu,um⟩,hnot⟩:=s8
-  refine ⟨h0,tu, ?_,by linarith⟩
-  by_contra hle; push_neg at hle
-  exact hnot ⟨h0,tu,hle⟩
+  rw[hD,Ν,Y,Ğ,Ğ] at s8
+  obtain ⟨⟨V,tu,um⟩,hnot⟩:=s8
+  refine ⟨V,tu, ?_,by linarith⟩
+  by_contra hle; push Not at hle
+  exact hnot ⟨V,tu,hle⟩
  have hDb:=alv x2 hT D ayv
- have be0:24*aa (1800*(T+1/2)^2)*x/T<=84*Q:=by
-  have h1:aa (1800*(T+1/2)^2)<=7*tz:=aaq aov (by linarith) (by linarith)
-  have h2:24*aa (1800*(T+1/2)^2)*x<=84*(x*tz^2):=by
-   have:=ag h1 tp.le
-   have h3:=ab aqt tp.le
+ have be0:24*Ñ (1800*(T+1/2)^2)*x/T ≤ 84*Q:=by
+  have h1:Ñ (1800*(T+1/2)^2) ≤ 7*G:=ᾍ aov (by linarith) (by linarith)
+  have h2:24*Ñ (1800*(T+1/2)^2)*x ≤ 84*(x*G^2):=by
+   have:=ą h1 tp.le
+   have h3:=î aqt tp.le
    linarith
-  calc 24*aa (1800*(T+1/2)^2)*x/T<=84*(x*tz^2)/T:=
-        a4 h2 ua.le
+  calc 24*Ñ (1800*(T+1/2)^2)*x/T ≤ 84*(x*G^2)/T:=
+        ř h2 ua.le
    _=84*Q:=by rw[hQ]; ring
- have u8:∑ ρ∈(tw T).toFinset,(analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ
-   = Sz-∑ ρ∈D,(analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ:=by
-  rw[hSz,hD,<- Finset.sum_sdiff uj]; ring
- have hE:‖((Chebyshev.psi x:ℝ):ℂ)-(x:ℂ)+Sz‖<=
-   ‖R-2*π*((Chebyshev.psi x:ℝ):ℂ)‖+‖2*(π:ℂ)*wh‖+‖Bot‖+‖Top‖+‖Lf‖:=by
-  have hpi:(1:ℝ)<=‖2*(π:ℂ)‖:=by
-   rw[bo,Complex.norm_ofNat,ba,au,
-    a7 du]
-   have:=jq; linarith
-  have hn:=dy norm abd
-  rw[bo] at hn
-  have hX:‖-(R-2*π*((Chebyshev.psi x:ℝ):ℂ))-2*π*wh+I*Bot-I*Top+Lf‖<=
-    ‖R-2*π*((Chebyshev.psi x:ℝ):ℂ)‖+‖2*(π:ℂ)*wh‖+‖Bot‖+‖Top‖+‖Lf‖:=by
-   have e1:=ds (-(R-2*π*((Chebyshev.psi x:ℝ):ℂ))-2*π*wh+I*Bot
-    - I*Top) Lf
-   have e2:=ej (-(R-2*π*((Chebyshev.psi x:ℝ):ℂ))-2*π*wh+I*Bot)
-    (I*Top)
-   have e3:=ds (-(R-2*π*((Chebyshev.psi x:ℝ):ℂ))-2*π*wh) (I*Bot)
-   have e4:=ej (-(R-2*π*((Chebyshev.psi x:ℝ):ℂ))) (2*π*wh)
-   rw[norm_neg] at e4
-   rw[bo,kr,iq] at e2 e3
+ have u8:∑ ρ∈(Ÿ T).toFinset,(Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ
+   = Sz-∑ ρ∈D,(Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ:=by
+  rw[hSz,hD, ←  Finset.sum_sdiff uj]; ring
+ have hE:‖((Ö x:ℝ):ℂ)-(x:ℂ)+Sz‖ ≤ 
+   ‖R-2*π*((Ö x:ℝ):ℂ)‖+‖2*(π:ℂ)*J‖+‖K‖+‖O‖+‖Lf‖:=by
+  have hpi:(1:ℝ) ≤ ‖2*(π:ℂ)‖:=by
+   rw[ĉ,ţ,Ĺ,Ě,
+    Ċ Ŗ]
+   have:=ᾝ; linarith
+  have hn:=ĸ norm abd
+  rw[ĉ] at hn
+  have hX:‖-(R-2*π*((Ö x:ℝ):ℂ))-2*π*J+I*K-I*O+Lf‖ ≤ 
+    ‖R-2*π*((Ö x:ℝ):ℂ)‖+‖2*(π:ℂ)*J‖+‖K‖+‖O‖+‖Lf‖:=by
+   have e1:=Ś (-(R-2*π*((Ö x:ℝ):ℂ))-2*π*J+I*K
+    - I*O) Lf
+   have e2:=Ũ (-(R-2*π*((Ö x:ℝ):ℂ))-2*π*J+I*K)
+    (I*O)
+   have e3:=Ś (-(R-2*π*((Ö x:ℝ):ℂ))-2*π*J) (I*K)
+   have e4:=Ũ (-(R-2*π*((Ö x:ℝ):ℂ))) (2*π*J)
+   rw[Τ] at e4
+   rw[ĉ,ᾱ,Œ] at e2 e3
    linarith
-  have h0:‖((Chebyshev.psi x:ℝ):ℂ)-(x:ℂ)+Sz‖<=
-    ‖2*(π:ℂ)‖*‖((Chebyshev.psi x:ℝ):ℂ)-(x:ℂ)+Sz‖:=
-   le_mul_of_one_le_left (aw _) hpi
+  have V:‖((Ö x:ℝ):ℂ)-(x:ℂ)+Sz‖ ≤ 
+    ‖2*(π:ℂ)‖*‖((Ö x:ℝ):ℂ)-(x:ℂ)+Sz‖:=
+   le_mul_of_one_le_left (ċ _) hpi
   linarith
- calc ‖((Chebyshev.psi x:ℝ):ℂ)-(x:ℂ)+∑ ρ∈(tw T).toFinset,
-       (analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ‖
-   = ‖(((Chebyshev.psi x:ℝ):ℂ)-(x:ℂ)+Sz)-
-       ∑ ρ∈D,(analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ‖:=by
+ calc ‖((Ö x:ℝ):ℂ)-(x:ℂ)+∑ ρ∈(Ÿ T).toFinset,
+       (Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ‖
+   = ‖(((Ö x:ℝ):ℂ)-(x:ℂ)+Sz)-
+       ∑ ρ∈D,(Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ‖:=by
        rw[u8]; ring_nf
-  _ ≤ ‖((Chebyshev.psi x:ℝ):ℂ)-(x:ℂ)+Sz‖+
-        ‖∑ ρ∈D,(analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ‖:=ej _ _
-  _ ≤ (2500*Q+7*‖wh‖*Q+960000*Q+960000*Q+(4*uh+738312)*Q)+84*Q:=by
+  _ ≤ ‖((Ö x:ℝ):ℂ)-(x:ℂ)+Sz‖+
+        ‖∑ ρ∈D,(Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ‖:=Ũ _ _
+  _ ≤ (2500*Q+7*‖J‖*Q+960000*Q+960000*Q+(4*uh+738312)*Q)+84*Q:=by
       gcongr
       ·linarith
       ·linarith
-  _ ≤ (2700000+8*uh+7*‖logDeriv riemannZeta 0‖)*x*aa x^2/T:=by
-      have e:(2700000+8*uh+7*‖wh‖)*x*tz^2/T=
-        (2700000+8*uh+7*‖wh‖)*Q:=by rw[hQ]; ring
+  _ ≤ (2700000+8*uh+7*‖Ô Î 0‖)*x*Ñ x^2/T:=by
+      have e:(2700000+8*uh+7*‖J‖)*x*G^2/T=
+        (2700000+8*uh+7*‖J‖)*Q:=by rw[hQ]; ring
       rw[e]
-      have:0<=uh*Q:=b7 aa9 (by linarith)
+      have:0 ≤ uh*Q:=Ģ aa9 (by linarith)
       linarith
-end bt.cz.uk
-namespace bt.cz.uk
-open Complex Set Filter Topology Metric bt.cz.vj
+end Â
+namespace Â
+open Complex Set Filter Topology Metric Ã
 open scoped Real Interval
-theorem a1f {x T:ℝ} (hx:2<=x) (hT2:2<=T) (hT:T<10):
-  ‖((Chebyshev.psi x:ℝ):ℂ)-(x:ℂ)+∑ ρ∈(tw T).toFinset,
-      (analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ‖<=
-   30*(7+∑ ρ∈(tw 10).toFinset,(analyticOrderNatAt riemannZeta ρ:ℝ)/‖ρ‖)*
-    x*aa x^2/T:=by
+lemma a1f {x T:ℝ} (J:2 ≤ x) (E:2 ≤ T) (D:T<10):
+  ‖((Ö x:ℝ):ℂ)-(x:ℂ)+∑ ρ∈(Ÿ T).toFinset,
+      (Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ‖ ≤ 
+   30*(7+∑ ρ∈(Ÿ 10).toFinset,(Ï Î ρ:ℝ)/‖ρ‖)*
+    x*Ñ x^2/T:=by
  classical
- have tp:0<x:=by linarith
- have ua:0<T:=by linarith
- set M:=∑ ρ∈(tw 10).toFinset,(analyticOrderNatAt riemannZeta ρ:ℝ)/‖ρ‖ with hM
- have uj:(tw T).toFinset ⊆ (tw 10).toFinset:=by
-  intro ρ s8
-  rw[an] at s8 ⊢
-  exact ⟨s8.1,s8.2.1,br s8.2.2 hT.le⟩
- have ahz:∀ ρ∈(tw 10).toFinset,ρ∉(tw T).toFinset->
-   0<=(analyticOrderNatAt riemannZeta ρ:ℝ)/‖ρ‖:=fun _ _ _=>by positivity
- have hM0:0<=M:=cj (fun _ _=>by positivity)
- have hS:‖∑ ρ∈(tw T).toFinset,
-   (analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ‖<=x*M:=by
-  refine (afs (by linarith) _ (fun ρ s8=>by
-   rw[an] at s8; exact ⟨s8.1,s8.2.1⟩)).trans ?_
-  exact ab (aq uj ahz) tp.le
- have hψ:Chebyshev.psi x<=6*x:=by
-  have h1:=Chebyshev.psi_le_const_mul_self tp.le
-  have h2:aa 4<2:=by
-   rw[show (4:ℝ)=2^2 by norm_num,cq]
-   have:=Real.log_two_lt_d9; push_cast; linarith
+ have B:0<x:=by linarith
+ have H:0<T:=by linarith
+ set M:=∑ ρ∈(Ÿ 10).toFinset,(Ï Î ρ:ℝ)/‖ρ‖ with U
+ have G:(Ÿ T).toFinset ⊆ (Ÿ 10).toFinset:=by
+  intro ρ d
+  rw[Ğ] at d ⊢
+  exact ⟨d.1,d.2.1,ī d.2.2 D.le⟩
+ have q:∀ ρ∈(Ÿ 10).toFinset,ρ∉(Ÿ T).toFinset → 
+   0 ≤ (Ï Î ρ:ℝ)/‖ρ‖:=λ _ _ _ ↦ by positivity
+ have N:0 ≤ M:=ŧ (λ _ _ ↦ by positivity)
+ have O:‖∑ ρ∈(Ÿ T).toFinset,
+   (Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ‖ ≤ x*M:=by
+  refine (afs (by linarith) _ (λ ρ d ↦ by
+   rw[Ğ] at d; exact ⟨d.1,d.2.1⟩)).trans ?_
+  exact î (Ŷ G q) B.le
+ have hψ:Ö x ≤ 6*x:=by
+  have Q:=Chebyshev.psi_le_const_mul_self B.le
+  have X:Ñ 4<2:=by
+   rw[show (4:ℝ)=2^2 by norm_num,ń]
+   have:=Μ; push_cast; linarith
   nlinarith
- have a5l:=Chebyshev.psi_nonneg x
- have acs:‖((Chebyshev.psi x:ℝ):ℂ)-(x:ℂ)+∑ ρ∈(tw T).toFinset,
-   (analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ‖<=x*(7+M):=by
-  have e1:=ds (((Chebyshev.psi x:ℝ):ℂ)-(x:ℂ)) (∑ ρ∈(tw T).toFinset,
-   (analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ)
-  have e2:=ej ((Chebyshev.psi x:ℝ):ℂ) (x:ℂ)
-  rw[ba,au,bh a5l,ba,
-   au,a7 tp] at e2
+ have k:=Chebyshev.psi_nonneg x
+ have A:‖((Ö x:ℝ):ℂ)-(x:ℂ)+∑ ρ∈(Ÿ T).toFinset,
+   (Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ‖ ≤ x*(7+M):=by
+  have P:=Ś (((Ö x:ℝ):ℂ)-(x:ℂ)) (∑ ρ∈(Ÿ T).toFinset,
+   (Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ)
+  have K:=Ũ ((Ö x:ℝ):ℂ) (x:ℂ)
+  rw[Ĺ,Ě,ġ k,Ĺ,
+   Ě,Ċ B] at K
   linarith
- have hl:0.69<aa x:=by
-  have:=a5 (by norm_num) hx
-  have:=f6; linarith
- have hl2:(1:ℝ)<=3*aa x^2:=by nlinarith
- refine acs.trans ?_
- have h3:x*(7+M)<=x*(7+M)*(3*aa x^2):=by
-  have:0<=x*(7+M):=by positivity
+ have W:0.69<Ñ x:=by
+  have:=ĥ (by norm_num) J
+  have:=ὠ; linarith
+ have L:(1:ℝ) ≤ 3*Ñ x^2:=by nlinarith
+ refine A.trans ?_
+ have V:x*(7+M) ≤ x*(7+M)*(3*Ñ x^2):=by
+  have:0 ≤ x*(7+M):=by positivity
   nlinarith
- have h4:x*(7+M)*(3*aa x^2)*1<=x*(7+M)*(3*aa x^2)*(10/T):=
-  ab (by rw[bl ua]; linarith) (by positivity)
- calc x*(7+M)<=x*(7+M)*(3*aa x^2)*(10/T):=by linarith
-  _=30*(7+M)*x*aa x^2/T:=by ring
-theorem ar6:∃ C:ℝ,∀ x T:ℝ,2<=x->2<=T->T<=x->
-  ‖((Chebyshev.psi x:ℝ):ℂ)-(x:ℂ)+
-   ∑ᶠ ρ∈{ρ:ℂ | riemannZeta ρ=0∧0<ρ.re∧|ρ.im|<=T},
-    (analyticOrderNatAt riemannZeta ρ:ℂ)*(x:ℂ)^ρ/ρ‖<=C*x*aa x^2/T:=by
- obtain ⟨uh,aa9,ak3⟩:=afq
- set M:=∑ ρ∈(tw 10).toFinset,(analyticOrderNatAt riemannZeta ρ:ℝ)/‖ρ‖
- set CA:ℝ:=30*(7+M)
- set CB:ℝ:=2700000+8*uh+7*‖logDeriv riemannZeta 0‖
- refine ⟨max CA CB,fun x T hx hT hTx=>?_⟩
- have uq:({ρ:ℂ | riemannZeta ρ=0∧0<ρ.re∧|ρ.im|<=T}:Set ℂ).Finite:=tw T
- rw[bf _ uq]
- have tp:0<x:=by linarith
- have ua:0<T:=by linarith
- have tj:0<=x*aa x^2/T:=by positivity
- have u6:∀ C:ℝ,C<=max CA CB->C*x*aa x^2/T<=max CA CB*x*aa x^2/T:=by
-  intro C hC
-  have:=ag hC tj
-  calc C*x*aa x^2/T=C*(x*aa x^2/T):=by ring
-   _<=max CA CB*(x*aa x^2/T):=this
-   _=max CA CB*x*aa x^2/T:=by ring
- by_cases ar7:T<10
- ·exact (a1f hx hT ar7).trans (u6 CA (bq _ _))
- ·push_neg at ar7
-  exact (a1c aa9 ak3 hx ar7 hTx).trans (u6 CB (cd _ _))
-end bt.cz.uk
+ have R:x*(7+M)*(3*Ñ x^2)*1 ≤ x*(7+M)*(3*Ñ x^2)*(10/T):=
+  î (by rw[Ĥ H]; linarith) (by positivity)
+ calc x*(7+M) ≤ x*(7+M)*(3*Ñ x^2)*(10/T):=by linarith
+  _=30*(7+M)*x*Ñ x^2/T:=by ring
+lemma ar6:∃ C:ℝ,∀ x T:ℝ,2 ≤ x → 2 ≤ T → T ≤ x → 
+  ‖((Ö x:ℝ):ℂ)-(x:ℂ)+
+   ∑ᶠ ρ∈{ρ:ℂ | Î ρ=0∧0<ρ.re∧|ρ.im| ≤ T},
+    (Ï Î ρ:ℂ)*(x:ℂ)^ρ/ρ‖ ≤ C*x*Ñ x^2/T:=by
+ obtain ⟨uh,H,G⟩:=afq
+ set M:=∑ ρ∈(Ÿ 10).toFinset,(Ï Î ρ:ℝ)/‖ρ‖
+ set D:ℝ:=30*(7+M)
+ set E:ℝ:=2700000+8*uh+7*‖Ô Î 0‖
+ refine ⟨max D E,λ x T L P J ↦ ?_⟩
+ have Q:({ρ:ℂ | Î ρ=0∧0<ρ.re∧|ρ.im| ≤ T}:Set ℂ).Finite:=Ÿ T
+ rw[Ϛ _ Q]
+ have V:0<x:=by linarith
+ have W:0<T:=by linarith
+ have U:0 ≤ x*Ñ x^2/T:=by positivity
+ have K:∀ C:ℝ,C ≤ max D E → C*x*Ñ x^2/T ≤ max D E*x*Ñ x^2/T:=by
+  intro C O
+  have:=ą O U
+  calc C*x*Ñ x^2/T=C*(x*Ñ x^2/T):=by ring
+   _ ≤ max D E*(x*Ñ x^2/T):=this
+   _=max D E*x*Ñ x^2/T:=by ring
+ by_cases z:T<10
+ ·exact (a1f L P z).trans (K D (ğ _ _))
+ ·push Not at z
+  exact (a1c H G L z J).trans (K E (ļ _ _))
+end Â
 end
 section
-namespace bt.ar8
-open Complex Finset bt.ZD
+namespace Ë
+open Complex Finset É
 open scoped Real
-def ES (A D:ℕ):Prop:=
- ∃ c:ℝ,0<c∧∃ K:ℝ,∃ w2:ℕ,∃ vd:ℝ,∀ t:ℝ,vd<=t->
-  ∀ N N':ℕ,w2<=N->(N:ℝ)<t->N'<=2*N->
-   ‖∑ n∈Ioc N N',(n:ℂ)^(-((t:ℂ)*I))‖<=
-    af (K/(aa N/aa t)^D)*
-     (N:ℝ)^(1-c*(aa N/aa t)^A)
-lemma ae6 {n:ℕ} (hn:1<=n) (t:ℝ):
-  (n:ℂ)^(-((t:ℂ)*I))=ee (-psi (t/(2*π)) n):=by
- have t6:(0:ℝ)<n:=by exact_mod_cast hn
- have hnc:(n:ℂ)≠0:=by exact_mod_cast t6.ne'
- rw[gq hnc,show (n:ℂ)=((n:ℝ):ℂ) by push_cast; rfl,
-  <- j8 t6.le]
- unfold ee psi
+def 𝖜 (A D:ℕ):Prop:=
+ ∃ c:ℝ,0<c∧∃ K:ℝ,∃ w2:ℕ,∃ vd:ℝ,∀ t:ℝ,vd ≤ t → 
+  ∀ N N':ℕ,w2 ≤ N → (N:ℝ)<t → N' ≤ 2*N → 
+   ‖∑ n∈Ioc N N',(n:ℂ)^(-((t:ℂ)*I))‖ ≤ 
+    Ù (K/(Ñ N/Ñ t)^D)*
+     (N:ℝ)^(1-c*(Ñ N/Ñ t)^A)
+lemma 𝓸 {n:ℕ} (q:1 ≤ n) (t:ℝ):
+  (n:ℂ)^(-((t:ℂ)*I))=æ (-Ý (t/(2*π)) n):=by
+ have k:(0:ℝ)<n:=by exact_mod_cast q
+ have j:(n:ℂ)≠0:=by exact_mod_cast k.ne'
+ rw[ΐ j,show (n:ℂ)=((n:ℝ):ℂ) by push_cast; rfl,
+   ←  ῗ k.le]
+ unfold æ Ý
  congr 1
  push_cast
  field_simp
-lemma ag3 {n:ℕ} (hn:1<=n) (σ t:ℝ):
+lemma ag3 {n:ℕ} (j:1 ≤ n) (σ t:ℝ):
   1/(n:ℂ)^((σ:ℂ)+t *I)=
-   (((n:ℝ)^(-σ):ℝ):ℂ)*ee (-psi (t/(2*π)) n):=by
- have t6:(0:ℝ)<n:=by exact_mod_cast hn
- have hnc:(n:ℂ)≠0:=by exact_mod_cast t6.ne'
- rw[<- ae6 hn,jz,<- Complex.cpow_neg,neg_add,js _ _ hnc,
-  lq t6.le]
+   (((n:ℝ)^(-σ):ℝ):ℂ)*æ (-Ý (t/(2*π)) n):=by
+ have k:(0:ℝ)<n:=by exact_mod_cast j
+ have i:(n:ℂ)≠0:=by exact_mod_cast k.ne'
+ rw[ ←  𝓸 j,ώ, ←  Complex.cpow_neg,neg_add,ᾯ _ _ i,
+  𝕻 k.le]
  push_cast
  rfl
-lemma ai5 (f:ℕ->ℂ) (N:ℕ) {uh:ℝ} (aa9:0<=uh)
-  (h:∀ p q:ℕ,1<=p->p<=q->q<2*p->q<=N->‖∑ n∈Icc p q,f n‖<=uh):
-  ‖∑ n∈Icc 1 N,f n‖<=uh*(ed 2 N+1):=by
- rw[<- cx (g:=fun n=>ed 2 n) (t:=range (ed 2 N+1))
+lemma ai5 (f:ℕ → ℂ) (N:ℕ) {uh:ℝ} (C:0 ≤ uh)
+  (h:∀ p q:ℕ,1 ≤ p → p ≤ q → q<2*p → q ≤ N → ‖∑ n∈Icc p q,f n‖ ≤ uh):
+  ‖∑ n∈Icc 1 N,f n‖ ≤ uh*(Ī 2 N+1):=by
+ rw[ ←  ὢ (g:=λ n ↦ Ī 2 n) (t:=Ó (Ī 2 N+1))
   (by
-   intro n hn
-   simp only[ar] at hn
-   exact bw.mpr (o3 (ja hn.2)))]
- refine (c5 _ _).trans ?_
- have yu:∀ j,‖∑ n∈(Icc 1 N).filter (fun n=>ed 2 n=j),f n‖<=uh:=by
+   intro n H
+   simp only[ē] at H
+   exact ŏ.mpr (o3 (ᾣ H.2)))]
+ refine (ŀ _ _).trans ?_
+ have K:∀ j,‖∑ n∈(Icc 1 N).filter (λ n ↦ Ī 2 n=j),f n‖ ≤ uh:=by
   intro j
-  set G:=(Icc 1 N).filter (fun n=>ed 2 n=j) with hG
-  rcases G.eq_empty_or_nonempty with he | te
-  ·rw[he,k8,jw]; exact aa9
-  have y7:∀ a∈G,∀ b∈G,∀ m,a<=m->m<=b->m∈G:=by
-   intro a ha b hb m ham hmb
-   simp only[hG,ah,ar] at ha hb ⊢
+  set G:=(Icc 1 N).filter (λ n ↦ Ī 2 n=j) with F
+  rcases G.eq_empty_or_nonempty with O | d
+  ·rw[O,ῆ,Ἇ]; exact C
+  have M:∀ a∈G,∀ b∈G,∀ m,a ≤ m → m ≤ b → m∈G:=by
+   intro a J b L m B D
+   simp only[F,ú,ē] at J L ⊢
    refine ⟨⟨by omega,by omega⟩, ?_⟩
-   have:=ja (b:=2) ham
-   have:=ja (b:=2) hmb
+   have:=ᾣ (b:=2) B
+   have:=ᾣ (b:=2) D
    omega
-  rw[zo G te y7]
-  set p:=G.min' te
-  set q:=G.max' te
-  have hp:=z6 N j p (G.min'_mem te)
-  have hq:=z6 N j q (G.max'_mem te)
-  have hpq:p<=q:=G.min'_le _ (G.max'_mem te)
-  have hpG:=G.min'_mem te
-  have hqG:=G.max'_mem te
-  simp only[hG,ah,ar] at hpG hqG
-  refine h p q hpG.1.1 hpq ?_ hqG.1.2
+  rw[zo G d M]
+  set p:=G.min' d
+  set q:=G.max' d
+  have P:=𝖛 N j p (G.min'_mem d)
+  have Q:=𝖛 N j q (G.max'_mem d)
+  have E:p ≤ q:=G.min'_le _ (G.max'_mem d)
+  have k:=G.min'_mem d
+  have A:=G.max'_mem d
+  simp only[F,ú,ē] at k A
+  refine h p q k.1.1 E ?_ A.1.2
   have:2^(j+1)=2*2^j:=by ring
   omega
- calc ∑ j∈range (ed 2 N+1),‖∑ n∈(Icc 1 N).filter (fun n=>ed 2 n=j),f n‖
-   <= ∑ j∈range (ed 2 N+1),uh:=ao (fun j _=>yu j)
-  _=_:=by rw[a9,fa,cp]; push_cast; ring
-lemma y5 {σ:ℝ} (hσ:0<σ) (t:ℝ) {p q:ℕ} (hp:1<=p) (hpq:p<=q) {Kb:ℝ}
-  (hW:∀ m,p<=m->m<=q->‖∑ n∈Icc p m,ee (-psi (t/(2*π)) n)‖<=Kb):
-  ‖∑ n∈Icc p q,1/(n:ℂ)^((σ:ℂ)+t *I)‖<=(p:ℝ)^(-σ)*Kb:=by
- have vw:∀ n∈Icc p q,1/(n:ℂ)^((σ:ℂ)+t *I)=
-   (((n:ℝ)^(-σ):ℝ):ℂ)*ee (-psi (t/(2*π)) n):=by
-  intro n hn
-  rw[ar] at hn
+ calc ∑ j∈Ó (Ī 2 N+1),‖∑ n∈(Icc 1 N).filter (λ n ↦ Ī 2 n=j),f n‖
+    ≤  ∑ j∈Ó (Ī 2 N+1),uh:=đ (λ j _ ↦ K j)
+  _=_:=by rw[ķ,Ἥ,Ł]; push_cast; ring
+lemma y5 {σ:ℝ} (hσ:0<σ) (t:ℝ) {p q:ℕ} (C:1 ≤ p) (j:p ≤ q) {Kb:ℝ}
+  (A:∀ m,p ≤ m → m ≤ q → ‖∑ n∈Icc p m,æ (-Ý (t/(2*π)) n)‖ ≤ Kb):
+  ‖∑ n∈Icc p q,1/(n:ℂ)^((σ:ℂ)+t *I)‖ ≤ (p:ℝ)^(-σ)*Kb:=by
+ have z:∀ n∈Icc p q,1/(n:ℂ)^((σ:ℂ)+t *I)=
+   (((n:ℝ)^(-σ):ℝ):ℂ)*æ (-Ý (t/(2*π)) n):=by
+  intro n k
+  rw[ē] at k
   exact ag3 (by omega) σ t
- rw[ai rfl vw]
- exact agj (fun n=>(n:ℝ)^(-σ)) (fun n=>ee (-psi (t/(2*π)) n)) hpq
-  (fun n _ _=>by positivity)
-  (fun n hn _=>by
-   have h0:(0:ℝ)<n:=by exact_mod_cast (show 0<n by omega)
-   exact c1 h0 (by push_cast; linarith) (by linarith))
-  hW
-lemma alw {A D:ℕ} (hA:1<=A) {c K M ρ lam:ℝ} (hc:0<c) (hK:0<=K)
-  (w6:1<=M) (hMc:2<=c*M) (hMK:2*K<=c*M) (s8:1<=ρ) (hx:M<=ρ*lam):
-  K/lam^D+(ρ/ρ^(A+D+1)-c*lam^A)*(lam*ρ^(A+D+1))<=0:=by
- have yw:0<ρ:=by linarith
+ rw[û rfl z]
+ exact 𝓼 (λ n ↦ (n:ℝ)^(-σ)) (λ n ↦ æ (-Ý (t/(2*π)) n)) j
+  (λ n _ _ ↦ by positivity)
+  (λ n k _ ↦ by
+   have B:(0:ℝ)<n:=by exact_mod_cast (show 0<n by omega)
+   exact Ὗ B (by push_cast; linarith) (by linarith))
+  A
+lemma alw {A D:ℕ} (hA:1 ≤ A) {c K M ρ lam:ℝ} (C:0<c) (T:0 ≤ K)
+  (w6:1 ≤ M) (S:2 ≤ c*M) (L:2*K ≤ c*M) (G:1 ≤ ρ) (Q:M ≤ ρ*lam):
+  K/lam^D+(ρ/ρ^(A+D+1)-c*lam^A)*(lam*ρ^(A+D+1)) ≤ 0:=by
+ have Z:0<ρ:=by linarith
  have vu:0<lam:=by
   by_contra h
   push Not at h
   nlinarith
- have hE:ρ^(A+D+1)≠0:=by positivity
- set x:=ρ*lam with aa5
- have x2:1<=x:=by linarith
- have e1:ρ/ρ^(A+D+1)*(lam*ρ^(A+D+1))=x:=by
-  rw[aa5]; field_simp
- have e2:c*lam^A*(lam*ρ^(A+D+1))=c*x^A*(x*ρ^D):=by
-  rw[aa5]; ring
- have e3:K/lam^D=K*ρ^D/x^D:=by
-  rw[aa5,i5]
+ have V:ρ^(A+D+1)≠0:=by positivity
+ set x:=ρ*lam with j
+ have F:1 ≤ x:=by linarith
+ have O:ρ/ρ^(A+D+1)*(lam*ρ^(A+D+1))=x:=by
+  rw[j]; field_simp
+ have R:c*lam^A*(lam*ρ^(A+D+1))=c*x^A*(x*ρ^D):=by
+  rw[j]; ring
+ have H:K/lam^D=K*ρ^D/x^D:=by
+  rw[j,ŝ]
   have:lam^D≠0:=by positivity
   have:ρ^D≠0:=by positivity
   field_simp
- rw[sub_mul,e1,e2,e3]
- have hxD:1<=x^D:=dx x2
- have a5m:1<=ρ^D:=dx s8
- have hxA:x<=x^A:=le_self_pow₀ x2 (by omega)
- have h1:K*ρ^D/x^D<=K*ρ^D:=div_le_self (by positivity) hxD
- have h4:c*x<=c*x^A:=ab hxA hc.le
- have h4':c*M<=c*x:=ab hx hc.le
+ rw[sub_mul,O,R,H]
+ have B:1 ≤ x^D:=Β F
+ have q:1 ≤ ρ^D:=Β G
+ have z:x ≤ x^A:=le_self_pow₀ F (by omega)
+ have W:K*ρ^D/x^D ≤ K*ρ^D:=div_le_self (by positivity) B
+ have X:c*x ≤ c*x^A:=î z C.le
+ have P:c*M ≤ c*x:=î Q C.le
  set y:=c*x^A
- have hy2:2<=y:=by linarith
- have hyK:2*K<=y:=by linarith
- have ayw:0<=x*ρ^D:=by positivity
- have f1:0<=(y-2)*(x*ρ^D):=b7 (by linarith) ayw
- have f2:0<=(y-2*K)*(x*ρ^D):=b7 (by linarith) ayw
- have f3:0<=K*(x*ρ^D-ρ^D):=b7 hK (by nlinarith)
- have f4:x<=x*ρ^D:=le_mul_of_one_le_right (by linarith) a5m
+ have U:2 ≤ y:=by linarith
+ have J:2*K ≤ y:=by linarith
+ have k:0 ≤ x*ρ^D:=by positivity
+ have f1:0 ≤ (y-2)*(x*ρ^D):=Ģ (by linarith) k
+ have f2:0 ≤ (y-2*K)*(x*ρ^D):=Ģ (by linarith) k
+ have Y:0 ≤ K*(x*ρ^D-ρ^D):=Ģ T (by nlinarith)
+ have f4:x ≤ x*ρ^D:=le_mul_of_one_le_right (by linarith) q
  nlinarith
-lemma aqu {t θ p:ℝ} (ht:1<=t) (hθ:θ<=3/10) (hp:t<=p):
-  p^(θ-1)*ak (2000*p*(t^((5:ℕ)⁻¹:ℝ))^2)<=45:=by
- have t8:0<t:=by linarith
- have zc:0<p:=by linarith
- set τ:=t^((5:ℕ)⁻¹:ℝ) with u0
- have vh:0<τ:=dc t8 _
- rw[mv (by positivity),mv (by norm_num),fk vh.le]
- have h45:ak 2000<=45:=by
-  calc ak 2000<=ak (45^2):=dg (by norm_num)
-   _=45:=fk (by norm_num)
- have e1:p^(θ-1)*ak p=p^(θ-1/2):=by
-  rw[ft,<- c6 zc]; congr 1; ring
- have h2:p^(θ-1/2)<=t^(θ-1/2):=
-  c1 t8 hp (by linarith)
- have h3:t^(θ-1/2)<=t^(-(1/5:ℝ)):=
-  al ht (by linarith)
- have h4:τ*t^(-(1/5:ℝ))=1:=by
-  rw[u0,<- c6 t8]; norm_num
- have tj:0<=p^(θ-1/2):=by positivity
- calc p^(θ-1)*(ak 2000*ak p*τ)
-   = ak 2000*(τ*(p^(θ-1)*ak p)):=by ring
-  _=ak 2000*(τ*p^(θ-1/2)):=by rw[e1]
+lemma aqu {t θ p:ℝ} (C:1 ≤ t) (hθ:θ ≤ 3/10) (A:t ≤ p):
+  p^(θ-1)*å (2000*p*(t^((5:ℕ)⁻¹:ℝ))^2) ≤ 45:=by
+ have d:0<t:=by linarith
+ have D:0<p:=by linarith
+ set τ:=t^((5:ℕ)⁻¹:ℝ) with B
+ have E:0<τ:=Ἆ d _
+ rw[Ὶ (by positivity),Ὶ (by norm_num),ϰ E.le]
+ have f:å 2000 ≤ 45:=by
+  calc å 2000 ≤ å (45^2):=ϝ (by norm_num)
+   _=45:=ϰ (by norm_num)
+ have F:p^(θ-1)*å p=p^(θ-1/2):=by
+  rw[Ἵ, ←  œ D]; congr 1; ring
+ have G:p^(θ-1/2) ≤ t^(θ-1/2):=
+  Ὗ d A (by linarith)
+ have H:t^(θ-1/2) ≤ t^(-(1/5:ℝ)):=
+  ĺ C (by linarith)
+ have k:τ*t^(-(1/5:ℝ))=1:=by
+  rw[B, ←  œ d]; norm_num
+ have J:0 ≤ p^(θ-1/2):=by positivity
+ calc p^(θ-1)*(å 2000*å p*τ)
+   = å 2000*(τ*(p^(θ-1)*å p)):=by ring
+  _=å 2000*(τ*p^(θ-1/2)):=by rw[F]
   _ ≤ 45*(τ*t^(-(1/5:ℝ))):=by
       gcongr
-      exact h2.trans h3
-  _=45:=by rw[h4,di]
-lemma ar9 {A D:ℕ} (hA:1<=A) {c K:ℝ} (hc:0<c) (hK:0<=K) {w2:ℕ} {t:ℝ}
-  (hES:∀ N N':ℕ,w2<=N->1<=N->(N:ℝ)<t->N'<=2*N->
-   ‖∑ n∈Ioc N N',(n:ℂ)^(-((t:ℂ)*I))‖<=
-    af (K/(aa N/aa t)^D)*
-     (N:ℝ)^(1-c*(aa N/aa t)^A))
-  {M ρ σ:ℝ} (w6:1<=M) (hMc:2<=c*M) (hMK:2*K<=c*M) (s8:1<=ρ)
-  (ht:1024<=t) (hL:ρ^(A+D+1)=aa t) (hθ:ρ/aa t<=3/10)
-  (hσ:1-ρ/aa t<=σ) {p q:ℕ} (hp:1<=p) (hpq:p<=q) (hq:q<2*p)
-  (wu:(p:ℝ)<=2*t^2):
-  ‖∑ n∈Icc p q,1/(n:ℂ)^((σ:ℂ)+t *I)‖<=
-   max (max 45 (w2:ℝ)) (af M):=by
+      exact G.trans H
+  _=45:=by rw[k,ĝ]
+lemma ar9 {A D:ℕ} (hA:1 ≤ A) {c K:ℝ} (hc:0<c) (hK:0 ≤ K) {P:ℕ} {t:ℝ}
+  (Y:∀ N N':ℕ,P ≤ N → 1 ≤ N → (N:ℝ)<t → N' ≤ 2*N → 
+   ‖∑ n∈Ioc N N',(n:ℂ)^(-((t:ℂ)*I))‖ ≤ 
+    Ù (K/(Ñ N/Ñ t)^D)*
+     (N:ℝ)^(1-c*(Ñ N/Ñ t)^A))
+  {M ρ σ:ℝ} (w6:1 ≤ M) (hMc:2 ≤ c*M) (hMK:2*K ≤ c*M) (s8:1 ≤ ρ)
+  (ht:1024 ≤ t) (hL:ρ^(A+D+1)=Ñ t) (hθ:ρ/Ñ t ≤ 3/10)
+  (hσ:1-ρ/Ñ t ≤ σ) {p q:ℕ} (H:1 ≤ p) (G:p ≤ q) (hq:q<2*p)
+  (wu:(p:ℝ) ≤ 2*t^2):
+  ‖∑ n∈Icc p q,1/(n:ℂ)^((σ:ℂ)+t *I)‖ ≤ 
+   max (max 45 (P:ℝ)) (Ù M):=by
  have t8:0<t:=by linarith
- have ug:0<aa t:=eo (by linarith)
- have am9:0<=ρ/aa t:=by positivity
- have abl:0<σ:=by linarith
- have zc:(0:ℝ)<p:=by exact_mod_cast hp
- have hp1:(1:ℝ)<=p:=by exact_mod_cast hp
- have hw:(p:ℝ)^(-σ)<=(p:ℝ)^(ρ/aa t-1):=
-  al hp1 (by linarith)
- have h45:(45:ℝ)<=max (max 45 (w2:ℝ)) (af M):=
-  (bq _ _).trans (bq _ _)
- have aa2:‖∑ n∈Icc p q,1/(n:ℂ)^((σ:ℂ)+t *I)‖<=
-   (p:ℝ)^(ρ/aa t):=by
-  have:=y5 abl t hp hpq (Kb:=p) (fun m hm1 hm2=>by
-   refine (uz (Icc p m) (fun n=>-psi (t/(2*π)) n)).trans ?_
-   rw[jv]
-   have:m+1-p<=p:=by omega
+ have ug:0<Ñ t:=ϑ (by linarith)
+ have am9:0 ≤ ρ/Ñ t:=by positivity
+ have O:0<σ:=by linarith
+ have U:(0:ℝ)<p:=by exact_mod_cast H
+ have C:(1:ℝ) ≤ p:=by exact_mod_cast H
+ have hw:(p:ℝ)^(-σ) ≤ (p:ℝ)^(ρ/Ñ t-1):=
+  ĺ C (by linarith)
+ have h45:(45:ℝ) ≤ max (max 45 (P:ℝ)) (Ù M):=
+  (ğ _ _).trans (ğ _ _)
+ have T:‖∑ n∈Icc p q,1/(n:ℂ)^((σ:ℂ)+t *I)‖ ≤ 
+   (p:ℝ)^(ρ/Ñ t):=by
+  have:=y5 O t H G (Kb:=p) (λ m B Q ↦ by
+   refine (𝓤 (Icc p m) (λ n ↦ -Ý (t/(2*π)) n)).trans ?_
+   rw[Ὤ]
+   have:m+1-p ≤ p:=by omega
    exact_mod_cast this)
   refine this.trans ?_
-  calc (p:ℝ)^(-σ)*p<=(p:ℝ)^(ρ/aa t-1)*p:=by gcongr
-   _=(p:ℝ)^(ρ/aa t):=by
-    rw[Real.rpow_sub_one zc.ne']; field_simp
- rcases ig t p with abh | wz
+  calc (p:ℝ)^(-σ)*p ≤ (p:ℝ)^(ρ/Ñ t-1)*p:=by gcongr
+   _=(p:ℝ)^(ρ/Ñ t):=by
+    rw[Real.rpow_sub_one U.ne']; field_simp
+ rcases ų t p with abh | wz
  ·
-  have abk:(t^((5:ℕ)⁻¹:ℝ))^5=t:=g2 t8.le (by norm_num)
-  have vh:0<t^((5:ℕ)⁻¹:ℝ):=dc t8 _
-  have afh:4<=t^((5:ℕ)⁻¹:ℝ):=by
-   have:(4:ℝ)^5<=(t^((5:ℕ)⁻¹:ℝ))^5:=by rw[abk]; norm_num; linarith
-   exact (d8 (by norm_num) vh.le (by norm_num)).mp this
-  have:=y5 abl t hp hpq
-   (Kb:=ak (2000*p*(t^((5:ℕ)⁻¹:ℝ))^2)) (fun m hm1 hm2=>by
-    have e:∑ n∈Icc p m,ee (-psi (t/(2*π)) n)=
-      (starRingEnd ℂ) (∑ n∈Icc p m,ee (psi (t/(2*π)) n)):=by
-     rw[m9]; exact ai rfl (fun n _=>adw _)
-    rw[e,d4]
-    apply ku
-    have hb:=abj afh hp hm1 (by omega) (by
-     rw[show (t^((5:ℕ)⁻¹:ℝ))^10=((t^((5:ℕ)⁻¹:ℝ))^5)^2 by ring,abk]
+  have J:(t^((5:ℕ)⁻¹:ℝ))^5=t:=ΰ t8.le (by norm_num)
+  have vh:0<t^((5:ℕ)⁻¹:ℝ):=Ἆ t8 _
+  have afh:4 ≤ t^((5:ℕ)⁻¹:ℝ):=by
+   have:(4:ℝ)^5 ≤ (t^((5:ℕ)⁻¹:ℝ))^5:=by rw[J]; norm_num; linarith
+   exact (ὄ (by norm_num) vh.le (by norm_num)).mp this
+  have:=y5 O t H G
+   (Kb:=å (2000*p*(t^((5:ℕ)⁻¹:ℝ))^2)) (λ m B Q ↦ by
+    have e:∑ n∈Icc p m,æ (-Ý (t/(2*π)) n)=
+      (Ø ℂ) (∑ n∈Icc p m,æ (Ý (t/(2*π)) n)):=by
+     rw[Ἔ]; exact û rfl (λ n _ ↦ Θ _)
+    rw[e,Ἂ]
+    apply 𝕵
+    have hb:=ᾙ afh H B (by omega) (by
+     rw[show (t^((5:ℕ)⁻¹:ℝ))^10=((t^((5:ℕ)⁻¹:ℝ))^5)^2 by ring,J]
      exact wu)
-    rw[abk] at hb
+    rw[J] at hb
     exact hb)
-  refine this.trans ((ag hw (df _)).trans ?_)
+  refine this.trans ((ą hw (ϒ _)).trans ?_)
   exact (aqu (by linarith) hθ abh).trans h45
- rcases si p w2 with hsm | a1g
+ rcases Ῐ p P with W | V
  ·
-  refine aa2.trans ?_
-  have h1:(p:ℝ)^(ρ/aa t)<=(p:ℝ)^(1:ℝ):=
-   al hp1 (by linarith)
-  rw[fi] at h1
-  have hpN:(p:ℝ)<=w2:=by exact_mod_cast hsm.le
-  exact h1.trans (hpN.trans ((cd _ _).trans (bq _ _)))
- set lam:=aa p/aa t with vu
- have a1h:aa p=lam*ρ^(A+D+1):=by
+  refine T.trans ?_
+  have h1:(p:ℝ)^(ρ/Ñ t) ≤ (p:ℝ)^(1:ℝ):=
+   ĺ C (by linarith)
+  rw[Ϸ] at h1
+  have Z:(p:ℝ) ≤ P:=by exact_mod_cast W.le
+  exact h1.trans (Z.trans ((ļ _ _).trans (ğ _ _)))
+ set j:=Ñ p/Ñ t with vu
+ have X:Ñ p=j*ρ^(A+D+1):=by
   rw[hL,vu]; field_simp
- have ayx:ρ/aa t *aa p=ρ*lam:=by rw[vu]; ring
- rcases si (ρ*lam) M with v7 | hge
+ have ayx:ρ/Ñ t *Ñ p=ρ*j:=by rw[vu]; ring
+ rcases Ῐ (ρ*j) M with v7 | hge
  ·
-  refine aa2.trans ?_
-  rw[c9 zc]
-  refine (b4.mpr ?_).trans (cd _ _)
-  rw[gx,ayx]; exact v7.le
+  refine T.trans ?_
+  rw[ἂ U]
+  refine (Ŏ.mpr ?_).trans (ļ _ _)
+  rw[Ŵ,ayx]; exact v7.le
  ·
-  have a5n:∀ m,p<=m->m<=q->‖∑ n∈Icc p m,ee (-psi (t/(2*π)) n)‖<=
-    1+af (K/lam^D)*(p:ℝ)^(1-c*lam^A):=by
-   intro m hm1 hm2
-   rw[<- Finset.Ioc_insert_left hm1,ic (by simp)]
-   refine (ds _ _).trans (e8 (i6 (w5 _)) ?_)
-   have e:∑ n∈Ioc p m,ee (-psi (t/(2*π)) n)=
+  have a5n:∀ m,p ≤ m → m ≤ q → ‖∑ n∈Icc p m,æ (-Ý (t/(2*π)) n)‖ ≤ 
+    1+Ù (K/j^D)*(p:ℝ)^(1-c*j^A):=by
+   intro m B Q
+   rw[ ←  Finset.Ioc_insert_left B,έ (by simp)]
+   refine (Ś _ _).trans (Ŝ (ϐ (Η _)) ?_)
+   have e:∑ n∈Ioc p m,æ (-Ý (t/(2*π)) n)=
      ∑ n∈Ioc p m,(n:ℂ)^(-((t:ℂ)*I)):=
-    ai rfl (fun n hn=>(ae6 (by simp at hn; omega) t).symm)
+    û rfl (λ n hn ↦ (𝓸 (by simp at hn; omega) t).symm)
    rw[e]
-   exact hES p m a1g hp wz (by omega)
-  have hKb:0<=1+af (K/lam^D)*(p:ℝ)^(1-c*lam^A):=by positivity
-  refine (y5 abl t hp hpq a5n).trans
-   ((ag hw hKb).trans ?_)
+   exact Y p m V H wz (by omega)
+  have hKb:0 ≤ 1+Ù (K/j^D)*(p:ℝ)^(1-c*j^A):=by positivity
+  refine (y5 O t H G a5n).trans
+   ((ą hw hKb).trans ?_)
   have xm:=alw (D:=D) hA hc hK w6 hMc hMK s8 hge
-  rw[<- a1h,hL] at xm
-  have e3:(p:ℝ)^(ρ/aa t-1)*(p:ℝ)^(1-c*lam^A)=
-    af ((ρ/aa t-c*lam^A)*aa p):=by
-   rw[<- c6 zc,c9 zc]; congr 1; ring
-  have h1:(p:ℝ)^(ρ/aa t-1)<=1:=
-   er hp1 (by linarith)
-  calc (p:ℝ)^(ρ/aa t-1)*(1+af (K/lam^D)*(p:ℝ)^(1-c*lam^A))
-    = (p:ℝ)^(ρ/aa t-1)+af (K/lam^D)*
-        ((p:ℝ)^(ρ/aa t-1)*(p:ℝ)^(1-c*lam^A)):=by ring
-   _ = (p:ℝ)^(ρ/aa t-1)+
-         af (K/lam^D+(ρ/aa t-c*lam^A)*aa p):=by
-       rw[e3,bs]
-   _ ≤ 1+af 0:=by
+  rw[ ←  X,hL] at xm
+  have e3:(p:ℝ)^(ρ/Ñ t-1)*(p:ℝ)^(1-c*j^A)=
+    Ù ((ρ/Ñ t-c*j^A)*Ñ p):=by
+   rw[ ←  œ U,ἂ U]; congr 1; ring
+  have h1:(p:ℝ)^(ρ/Ñ t-1) ≤ 1:=
+   Ῡ C (by linarith)
+  calc (p:ℝ)^(ρ/Ñ t-1)*(1+Ù (K/j^D)*(p:ℝ)^(1-c*j^A))
+    = (p:ℝ)^(ρ/Ñ t-1)+Ù (K/j^D)*
+        ((p:ℝ)^(ρ/Ñ t-1)*(p:ℝ)^(1-c*j^A)):=by ring
+   _ = (p:ℝ)^(ρ/Ñ t-1)+
+         Ù (K/j^D+(ρ/Ñ t-c*j^A)*Ñ p):=by
+       rw[e3,Į]
+   _ ≤ 1+Ù 0:=by
        gcongr
-   _<=max (max 45 (w2:ℝ)) (af M):=by rw[Real.exp_zero]; linarith
-theorem ah9 {A D:ℕ} (hA:1<=A) {c K:ℝ} (hc:0<c) (hK:0<=K) {w2:ℕ}
+   _ ≤ max (max 45 (P:ℝ)) (Ù M):=by rw[Real.exp_zero]; linarith
+lemma ah9 {A D:ℕ} (hA:1 ≤ A) {c K:ℝ} (T:0<c) (hK:0 ≤ K) {V:ℕ}
   {t:ℝ}
-  (hES:∀ N N':ℕ,w2<=N->1<=N->(N:ℝ)<t->N'<=2*N->
-   ‖∑ n∈Ioc N N',(n:ℂ)^(-((t:ℂ)*I))‖<=
-    af (K/(aa N/aa t)^D)*
-     (N:ℝ)^(1-c*(aa N/aa t)^A))
-  {M ρ σ:ℝ} (w6:1<=M) (hMc:2<=c*M) (hMK:2*K<=c*M) (s8:4<=ρ)
-  (ht:1024<=t) (hL:ρ^(A+D+1)=aa t) (hσ:1-ρ/aa t<=σ)
-  (be1:σ<=3):
-  ‖riemannZeta ((σ:ℂ)+t *I)‖<=
-   max (max 45 (w2:ℝ)) (af M)*(4*aa t)+5:=by
- have t8:0<t:=by linarith
- have ug:0<aa t:=eo (by linarith)
- have hθ:ρ/aa t<=1/4:=by
-  have h1:ρ<=ρ^(A+D):=le_self_pow₀ (by linarith) (by omega)
-  have h2:ρ^(A+D+1)=ρ^(A+D)*ρ:= ob _ _
-  rw[ay ug,<- hL,h2]; nlinarith
- set uh:=max (max 45 (w2:ℝ)) (af M) with aa9
- have ak5:0<=uh:=br (by norm_num) ((bq 45 (w2:ℝ)).trans (bq _ _))
+  (W:∀ N N':ℕ,V ≤ N → 1 ≤ N → (N:ℝ)<t → N' ≤ 2*N → 
+   ‖∑ n∈Ioc N N',(n:ℂ)^(-((t:ℂ)*I))‖ ≤ 
+    Ù (K/(Ñ N/Ñ t)^D)*
+     (N:ℝ)^(1-c*(Ñ N/Ñ t)^A))
+  {M ρ σ:ℝ} (w6:1 ≤ M) (hMc:2 ≤ c*M) (Y:2*K ≤ c*M) (s8:4 ≤ ρ)
+  (ht:1024 ≤ t) (hL:ρ^(A+D+1)=Ñ t) (hσ:1-ρ/Ñ t ≤ σ)
+  (be1:σ ≤ 3):
+  ‖Î ((σ:ℂ)+t *I)‖ ≤ 
+   max (max 45 (V:ℝ)) (Ù M)*(4*Ñ t)+5:=by
+ have z:0<t:=by linarith
+ have ug:0<Ñ t:=ϑ (by linarith)
+ have hθ:ρ/Ñ t ≤ 1/4:=by
+  have Q:ρ ≤ ρ^(A+D):=le_self_pow₀ (by linarith) (by omega)
+  have P:ρ^(A+D+1)=ρ^(A+D)*ρ:= Ὓ _ _
+  rw[ĕ ug, ←  hL,P]; nlinarith
+ set uh:=max (max 45 (V:ℝ)) (Ù M) with aa9
+ have O:0 ≤ uh:=ī (by norm_num) ((ğ 45 (V:ℝ)).trans (ğ _ _))
  set N:ℕ:=⌈t^2⌉₊ with an5
- have hN1:t^2<=N:=f9 _
- have hN2:(N:ℝ)<t^2+1:=ef (by positivity)
- have ht2:(1:ℝ)<=t^2:=by nlinarith
- have t7:0<N:=by
+ have X:t^2 ≤ N:=Ϡ _
+ have hN2:(N:ℝ)<t^2+1:=ἳ (by positivity)
+ have ht2:(1:ℝ) ≤ t^2:=by nlinarith
+ have B:0<N:=by
   have:(0:ℝ)<N:=by linarith
   exact_mod_cast this
- have hNR:(0:ℝ)<N:=by exact_mod_cast t7
- have ayy:(1:ℝ)<=N:=by exact_mod_cast t7
- set s:ℂ:=(σ:ℂ)+t *I with hs
- have wm:s.re=σ:=by simp[hs]
- have afi:s.im=t:=by simp[hs]
- have bc9:3/4<=σ:=by linarith
- have hsU:s∈vn:=⟨by rw[wm]; linarith,by rw[afi]; linarith⟩
- rw[ab2 hsU t7]
- have hsum:∑ k∈range N,1/((k:ℂ)+1)^s=∑ n∈Icc 1 N,1/(n:ℂ)^s:=by
-  rw[<- cy,dq,
+ have j:(0:ℝ)<N:=by exact_mod_cast B
+ have F:(1:ℝ) ≤ N:=by exact_mod_cast B
+ set s:ℂ:=(σ:ℂ)+t *I with J
+ have wm:s.re=σ:=by simp[J]
+ have afi:s.im=t:=by simp[J]
+ have bc9:3/4 ≤ σ:=by linarith
+ have hsU:s∈ἓ:=⟨by rw[wm]; linarith,by rw[afi]; linarith⟩
+ rw[𝓡 hsU B]
+ have G:∑ k∈Ó N,1/((k:ℂ)+1)^s=∑ n∈Icc 1 N,1/(n:ℂ)^s:=by
+  rw[ ←  Ὡ,ᾅ,
    show N+1-1=N by omega]
-  refine ai rfl (fun k _=>?_)
+  refine û rfl (λ k _ ↦ ?_)
   push_cast; ring_nf
- have u5:‖∑ k∈range N,1/((k:ℂ)+1)^s‖<=uh*(ed 2 N+1):=by
-  rw[hsum]
-  refine ai5 _ N ak5 (fun p q hp hpq hq hqN=>?_)
-  have hpN:(p:ℝ)<=N:=by exact_mod_cast (hpq.trans hqN)
-  exact ar9 hA hc hK hES w6 hMc hMK (by linarith) ht hL (by linarith) hσ hp hpq hq
+ have u5:‖∑ k∈Ó N,1/((k:ℂ)+1)^s‖ ≤ uh*(Ī 2 N+1):=by
+  rw[G]
+  refine ai5 _ N O (λ p q hp H hq hqN ↦ ?_)
+  have hpN:(p:ℝ) ≤ N:=by exact_mod_cast (H.trans hqN)
+  exact ar9 hA T hK W w6 hMc Y (by linarith) ht hL (by linarith) hσ hp H hq
    (by linarith)
- have a0g:6<=aa t:=by
-  have h1:af 6<=1024:=by
-   have:=f7
-   have e:af 6=af 1^6:=by rw[<- db]; norm_num
+ have a0g:6 ≤ Ñ t:=by
+  have Q:Ù 6 ≤ 1024:=by
+   have:=ὣ
+   have e:Ù 6=Ù 1^6:=by rw[ ←  Ο]; norm_num
    rw[e]
-   calc af 1^6<=(2.7182818286:ℝ)^6:=by gcongr
-    _<=1024:=by norm_num
-  rw[d5 t8]; linarith
- have aay:(2:ℝ)/3<aa 2:=by
-  have:=f6; linarith
- have a0h:(ed 2 N:ℝ)*aa 2<=aa 2+2*aa t:=by
-  have hp:2^ed 2 N<=N:=n6 2 t7.ne'
-  have x6:((2:ℝ)^ed 2 N)<=N:=by exact_mod_cast hp
-  have:=a5 (by positivity) x6
-  rw[cq] at this
-  have an6:(N:ℝ)<=2*t^2:=by nlinarith
-  have:=this.trans (a5 hNR an6)
-  rw[ca (by norm_num) (by positivity),cq] at this
+   calc Ù 1^6 ≤ (2.7182818286:ℝ)^6:=by gcongr
+    _ ≤ 1024:=by norm_num
+  rw[Ὣ z]; linarith
+ have aay:(2:ℝ)/3<Ñ 2:=by
+  have:=ὠ; linarith
+ have a0h:(Ī 2 N:ℝ)*Ñ 2 ≤ Ñ 2+2*Ñ t:=by
+  have hp:2^Ī 2 N ≤ N:=n6 2 B.ne'
+  have x6:((2:ℝ)^Ī 2 N) ≤ N:=by exact_mod_cast hp
+  have:=ĥ (by positivity) x6
+  rw[ń] at this
+  have Z:(N:ℝ) ≤ 2*t^2:=by nlinarith
+  have:=this.trans (ĥ j Z)
+  rw[Ļ (by norm_num) (by positivity),ń] at this
   push_cast at this; linarith
- have ap3:(ed 2 N:ℝ)+1<=4*aa t:=by
-  have h0:(0:ℝ)<=ed 2 N:=by positivity
-  have:(ed 2 N:ℝ)<=1+3*aa t:=by
-   by_contra hc
-   push Not at hc
-   have:(1+3*aa t)*aa 2<(ed 2 N:ℝ)*aa 2:=
-    sh hc (by linarith)
+ have ap3:(Ī 2 N:ℝ)+1 ≤ 4*Ñ t:=by
+  have h0:(0:ℝ) ≤ Ī 2 N:=by positivity
+  have:(Ī 2 N:ℝ) ≤ 1+3*Ñ t:=by
+   by_contra T
+   push Not at T
+   have:(1+3*Ñ t)*Ñ 2<(Ī 2 N:ℝ)*Ñ 2:=
+    sh T (by linarith)
    nlinarith
   linarith
- have ahv:t<=ak N:=by
-  have:ak (t^2)<=ak N:=dg hN1
-  rwa[fk t8.le] at this
- have yh:‖(N:ℂ)^(1-s)/(s-1)‖<=1:=by
-  rw[i4,norm_natCast_cpow_of_pos t7]
-  have tu:(1-s).re=1-σ:=by simp[hs]
+ have ahv:t ≤ å N:=by
+  have:å (t^2) ≤ å N:=ϝ X
+  rwa[ϰ z.le] at this
+ have yh:‖(N:ℂ)^(1-s)/(s-1)‖ ≤ 1:=by
+  rw[ź,ó B]
+  have tu:(1-s).re=1-σ:=by simp[J]
   rw[tu]
-  have um:t<=‖s-1‖:=by
-   have:=a6 (s-1)
-   have e:(s-1).im=t:=by simp[hs]
-   rw[e,a7 t8] at this; exact this
-  have h1:(N:ℝ)^(1-σ)<=(N:ℝ)^((3:ℕ)⁻¹:ℝ):=
-   al ayy (by norm_num; linarith)
-  have h2:(N:ℝ)^((3:ℕ)⁻¹:ℝ)<=(t^3)^((3:ℕ)⁻¹:ℝ):=
-   dh hNR.le (by nlinarith) (by norm_num)
-  rw[Real.pow_rpow_inv_natCast t8.le (by norm_num)] at h2
-  rw[ay (by linarith)]; linarith
- have a0f:‖s*∑' k,cn s (k+N)‖<=4:=by
-  refine (ad1 (by rw[wm]; linarith) t7).trans ?_
+  have um:t ≤ ‖s-1‖:=by
+   have:=ň (s-1)
+   have e:(s-1).im=t:=by simp[J]
+   rw[e,Ċ z] at this; exact this
+  have Q:(N:ℝ)^(1-σ) ≤ (N:ℝ)^((3:ℕ)⁻¹:ℝ):=
+   ĺ F (by norm_num; linarith)
+  have P:(N:ℝ)^((3:ℕ)⁻¹:ℝ) ≤ (t^3)^((3:ℕ)⁻¹:ℝ):=
+   ϲ j.le (by nlinarith) (by norm_num)
+  rw[Real.pow_rpow_inv_natCast z.le (by norm_num)] at P
+  rw[ĕ (by linarith)]; linarith
+ have a0f:‖s*∑' k,Ŀ s (k+N)‖ ≤ 4:=by
+  refine (𝓪 (by rw[wm]; linarith) B).trans ?_
   rw[wm]
-  have hsn:‖s‖<=2*t:=by
-   rw[hs]
-   refine (ds _ _).trans ?_
-   rw[bo,kr,di,ba,ba,
-    au,au,a7 t8,a7 (by linarith:0<σ)]
+  have hsn:‖s‖ ≤ 2*t:=by
+   rw[J]
+   refine (Ś _ _).trans ?_
+   rw[ĉ,ᾱ,ĝ,Ĺ,Ĺ,
+    Ě,Ě,Ċ z,Ċ (by linarith:0<σ)]
    linarith
-  have hNi:(N:ℝ)^(-σ)<=1/t:=by
-   have h1:(N:ℝ)^(-σ)<=(N:ℝ)^(-(1/2:ℝ)):=
-    al ayy (by linarith)
-   have h2:(N:ℝ)^(-(1/2:ℝ))<=1/t:=by
-    rw[iv hNR.le,<- ft,<- jz]
-    exact dr t8 ahv
-   exact h1.trans h2
-  calc ‖s‖*((N:ℝ)^(-σ)/σ)<=(2*t)*((1/t)/(3/4)):=by gcongr
+  have hNi:(N:ℝ)^(-σ) ≤ 1/t:=by
+   have Q:(N:ℝ)^(-σ) ≤ (N:ℝ)^(-(1/2:ℝ)):=
+    ĺ F (by linarith)
+   have P:(N:ℝ)^(-(1/2:ℝ)) ≤ 1/t:=by
+    rw[Ἶ j.le, ←  Ἵ, ←  ώ]
+    exact Ἴ z ahv
+   exact Q.trans P
+  calc ‖s‖*((N:ℝ)^(-σ)/σ) ≤ (2*t)*((1/t)/(3/4)):=by gcongr
    _=8/3:=by field_simp; ring
-   _<=4:=by norm_num
- calc ‖∑ k∈range N,1/((k:ℂ)+1)^s+(N:ℂ)^(1-s)/(s-1)-
-       s*∑' k,cn s (k+N)‖
-   <= ‖∑ k∈range N,1/((k:ℂ)+1)^s‖+‖(N:ℂ)^(1-s)/(s-1)‖+
-       ‖s*∑' k,cn s (k+N)‖:=by
-       refine (ej _ _).trans ?_
+   _ ≤ 4:=by norm_num
+ calc ‖∑ k∈Ó N,1/((k:ℂ)+1)^s+(N:ℂ)^(1-s)/(s-1)-
+       s*∑' k,Ŀ s (k+N)‖
+    ≤  ‖∑ k∈Ó N,1/((k:ℂ)+1)^s‖+‖(N:ℂ)^(1-s)/(s-1)‖+
+       ‖s*∑' k,Ŀ s (k+N)‖:=by
+       refine (Ũ _ _).trans ?_
        gcongr
-       exact ds _ _
-  _<=uh*(ed 2 N+1)+1+4:=by gcongr
-  _ ≤ uh*(4*aa t)+5:=by
-      have:=ab ap3 ak5
+       exact Ś _ _
+  _ ≤ uh*(Ī 2 N+1)+1+4:=by gcongr
+  _ ≤ uh*(4*Ñ t)+5:=by
+      have:=î ap3 O
       linarith
-theorem asa {A D:ℕ} (hA:1<=A) (h:ES A D):
-  ∃ α<1,∃ B vd,bt.abg.GB α B vd:=by
- obtain ⟨c,hc,K',w2,vd,hES⟩:=h
+lemma asa {A D:ℕ} (hA:1 ≤ A) (h:𝖜 A D):
+  ∃ α<1,∃ B J,Ç.ᾶ α B J:=by
+ obtain ⟨c,F,K',w2,J,Q⟩:=h
  set K:=max K' 0 with as7
- have hK:0<=K:=cd _ _
+ have hK:0 ≤ K:=ļ _ _
  set M:=max (max 1 (2/c)) (2*K/c) with af1
- have w6:1<=M:=(bq _ _).trans (bq _ _)
- have hMc:2<=c*M:=by
-  have:2/c<=M:=(cd _ _).trans (bq _ _)
-  have:=ab this hc.le
-  rwa[qa _ hc.ne'] at this
- have hMK:2*K<=c*M:=by
-  have:2*K/c<=M:=cd _ _
-  have:=ab this hc.le
-  rwa[qa _ hc.ne'] at this
- set uh:=max (max 45 (w2:ℝ)) (af M) with aa9
+ have w6:1 ≤ M:=(ğ _ _).trans (ğ _ _)
+ have hMc:2 ≤ c*M:=by
+  have:2/c ≤ M:=(ļ _ _).trans (ğ _ _)
+  have:=î this F.le
+  rwa[qa _ F.ne'] at this
+ have X:2*K ≤ c*M:=by
+  have:2*K/c ≤ M:=ļ _ _
+  have:=î this F.le
+  rwa[qa _ F.ne'] at this
+ set uh:=max (max 45 (w2:ℝ)) (Ù M) with aa9
  set E:ℕ:=A+D+1 with hE
  have hE0:(0:ℝ)<(E:ℝ):=by positivity
- set a5o:=max (max vd 1024) (af (max ((4:ℝ)^E) (4*uh+5))) with bda
+ set U:=max (max J 1024) (Ù (max ((4:ℝ)^E) (4*uh+5))) with bda
  refine ⟨1 - 1 / (E : ℝ), by have:0<1/(E:ℝ):=by positivity
-                             linarith,2,a5o, ?_⟩
- intro s hs tu arh
- set t:=|s.im| with at3
- have af6:vd<=t:=((bq _ _).trans (bq _ _)).trans hs
- have ht:1024<=t:=((cd _ _).trans (bq _ _)).trans hs
+                             linarith,2,U, ?_⟩
+ intro s V tu arh
+ set t:=|s.im| with z
+ have af6:J ≤ t:=((ğ _ _).trans (ğ _ _)).trans V
+ have ht:1024 ≤ t:=((ļ _ _).trans (ğ _ _)).trans V
  have t8:0<t:=by linarith
- have at4:max ((4:ℝ)^E) (4*uh+5)<=aa t:=by
-  rw[d5 t8]; exact (cd _ _).trans hs
- have hL4:(4:ℝ)^E<=aa t:=(bq _ _).trans at4
- have hLK:4*uh+5<=aa t:=(cd _ _).trans at4
- have ug:0<aa t:=eo (by linarith)
- set ρ:=aa t^((E:ℝ)⁻¹) with ba9
- have yw:0<=ρ:=ei ug.le _
- have hL:ρ^E=aa t:=g2 ug.le (by omega)
- have a5p:4<=ρ:=by
-  have:(4:ℝ)^E<=ρ^E:=by rw[hL]; exact hL4
-  exact (d8 (by norm_num) yw (by omega)).mp this
- have hθ:aa t^(-(1-1/(E:ℝ)))=ρ/aa t:=by
-  rw[show -(1-1/(E:ℝ))=(E:ℝ)⁻¹-1 by ring,rg ug,fi]
+ have G:max ((4:ℝ)^E) (4*uh+5) ≤ Ñ t:=by
+  rw[Ὣ t8]; exact (ļ _ _).trans V
+ have hL4:(4:ℝ)^E ≤ Ñ t:=(ğ _ _).trans G
+ have hLK:4*uh+5 ≤ Ñ t:=(ļ _ _).trans G
+ have H:0<Ñ t:=ϑ (by linarith)
+ set ρ:=Ñ t^((E:ℝ)⁻¹) with ba9
+ have yw:0 ≤ ρ:=Ἀ H.le _
+ have hL:ρ^E=Ñ t:=ΰ H.le (by omega)
+ have a5p:4 ≤ ρ:=by
+  have:(4:ℝ)^E ≤ ρ^E:=by rw[hL]; exact hL4
+  exact (ὄ (by norm_num) yw (by omega)).mp this
+ have hθ:Ñ t^(-(1-1/(E:ℝ)))=ρ/Ñ t:=by
+  rw[show -(1-1/(E:ℝ))=(E:ℝ)⁻¹-1 by ring,rg H,Ϸ]
  rw[hθ] at tu
- have a5q:∀ N N':ℕ,w2<=N->1<=N->(N:ℝ)<t->N'<=2*N->
-   ‖∑ n∈Ioc N N',(n:ℂ)^(-((t:ℂ)*I))‖<=
-    af (K/(aa N/aa t)^D)*
-     (N:ℝ)^(1-c*(aa N/aa t)^A):=by
-  intro N N' h1 h1' h2 h3
-  refine (hES t af6 N N' h1 h2 h3).trans ?_
-  have hN1:(1:ℝ)<=N:=by exact_mod_cast h1'
-  have hy:0<=(aa N/aa t)^D:=
-   k0 (fe (bd hN1) ug.le) D
-  have:K'/(aa N/aa t)^D<=K/(aa N/aa t)^D:=
-   a4 (bq _ _) hy
-  exact ag (b4.mpr this) (by positivity)
- have hz:=ah9 (D:=D) hA hc hK a5q w6 hMc hMK a5p ht hL tu arh
- have heq:‖riemannZeta s‖=‖riemannZeta ((s.re:ℂ)+t *I)‖:=by
-  rcases ig 0 s.im with um | um
-  ·rw[at3,bh um,Complex.re_add_im]
-  ·have e:(s.re:ℂ)+t *I=(starRingEnd ℂ) s:=by
-    apply kn <;> simp[at3,g5 um]
-   rw[e,riemannZeta_conj,d4]
- rw[heq,Real.rpow_two]
- refine hz.trans ?_
- have ak5:0<=uh:=br (by norm_num) ((bq 45 (w2:ℝ)).trans (bq _ _))
+ have P:∀ N O:ℕ,w2 ≤ N → 1 ≤ N → (N:ℝ)<t → O ≤ 2*N → 
+   ‖∑ n∈Ioc N O,(n:ℂ)^(-((t:ℂ)*I))‖ ≤ 
+    Ù (K/(Ñ N/Ñ t)^D)*
+     (N:ℝ)^(1-c*(Ñ N/Ñ t)^A):=by
+  intro N O h1 h1' h2 h3
+  refine (Q t af6 N O h1 h2 h3).trans ?_
+  have T:(1:ℝ) ≤ N:=by exact_mod_cast h1'
+  have hy:0 ≤ (Ñ N/Ñ t)^D:=
+   ἶ (Ū (ĵ T) H.le) D
+  have:K'/(Ñ N/Ñ t)^D ≤ K/(Ñ N/Ñ t)^D:=
+   ř (ğ _ _) hy
+  exact ą (Ŏ.mpr this) (by positivity)
+ have ñ:=ah9 (D:=D) hA F hK P w6 hMc X a5p ht hL tu arh
+ have Y:‖Î s‖=‖Î ((s.re:ℂ)+t *I)‖:=by
+  rcases ų 0 s.im with W | W
+  ·rw[z,ġ W,Complex.re_add_im]
+  ·have e:(s.re:ℂ)+t *I=(Ø ℂ) s:=by
+    apply Ὥ <;> simp[z,Ϟ W]
+   rw[e,riemannZeta_conj,Ἂ]
+ rw[Y,Real.rpow_two]
+ refine ñ.trans ?_
+ have ak5:0 ≤ uh:=ī (by norm_num) ((ğ 45 (w2:ℝ)).trans (ğ _ _))
  nlinarith
-theorem aqw {A D:ℕ} (hA:1<=A) (h:ES A D):bt.abg.ZFR:=
- bt.abg.apt (asa hA h)
-theorem aft {A D:ℕ} (hA:1<=A) (h:ES A D):bt.abw.ZFR:=
- (show bt.abg.ZFR↔bt.abw.ZFR from Iff.rfl).mp (aqw hA h)
-end bt.ar8
+lemma aqw {A D:ℕ} (b:1 ≤ A) (h:𝖜 A D):Ç.Ų:=
+ Ç.apt (asa b h)
+lemma aft {A D:ℕ} (b:1 ≤ A) (h:𝖜 A D):È.Ų:=
+ (show Ç.Ų↔È.Ų from Iff.rfl).mp (aqw b h)
+end Ë
 end
 section
-namespace bt.aow
-open Finset bt.au4
-noncomputable def vk (x:ℝ):ℝ:=|x-round x|
-lemma zb (x:ℝ):0<=vk x:=eg _
-lemma aec (x:ℝ):vk x<=1/2:=abs_sub_round x
-noncomputable def wt (H θ:ℝ):ℝ:=
- if vk θ=0 then 2*H else min (2*H) (1/(2*vk θ))
-lemma ais (H θ:ℝ):wt H θ<=2*H:=by
- unfold wt
+namespace Ì
+open Finset Ä
+noncomputable def ő (x:ℝ):ℝ:=|x-round x|
+lemma 𝖐 (x:ℝ):0 ≤ ő x:=Ŕ _
+lemma 𝓥 (x:ℝ):ő x ≤ 1/2:=abs_sub_round x
+noncomputable def ĭ (H θ:ℝ):ℝ:=
+ if ő θ=0 then 2*H else min (2*H) (1/(2*ő θ))
+lemma 𝓮 (H θ:ℝ):ĭ H θ ≤ 2*H:=by
+ unfold ĭ
  split_ifs
- ·exact le_rfl
+ ·exact ì
  ·exact min_le_left _ _
-lemma aqx {H θ:ℝ} (h:0<vk θ):wt H θ<=1/(2*vk θ):=by
- unfold wt
- rw[if_neg h.ne']
+lemma aqx {H θ:ℝ} (h:0<ő θ):ĭ H θ ≤ 1/(2*ő θ):=by
+ unfold ĭ
+ rw[ã h.ne']
  exact min_le_right _ _
-lemma aba {H:ℝ} (hH:0<=H) (θ:ℝ):0<=wt H θ:=by
- unfold wt
+lemma ὐ {H:ℝ} (g:0 ≤ H) (θ:ℝ):0 ≤ ĭ H θ:=by
+ unfold ĭ
  split_ifs
  ·linarith
- ·exact le_min (by linarith) (by have:=zb θ; positivity)
-lemma ag4 (S:Finset ℤ) (D:ℝ) (hD:∀ g∈S,∀ g'∈S,|((g-g':ℤ):ℝ)|<=D):
-  S.card<=⌊D⌋₊+1:=by
+ ·exact le_min (by linarith) (by have:=𝖐 θ; positivity)
+lemma ag4 (S:Finset ℤ) (D:ℝ) (J:∀ g∈S,∀ g'∈S,|((g-g':ℤ):ℝ)| ≤ D):
+  S.card ≤ ⌊D⌋₊+1:=by
  classical
- rcases S.eq_empty_or_nonempty with rfl | te
+ rcases S.eq_empty_or_nonempty with rfl | B
  ·simp
- set g₀:=S.min' te with hg₀
- have wd:q1 (fun g:ℤ=>(g-g₀).toNat) S (range (⌊D⌋₊+1)):=by
-  intro g hg
-  rw[b9] at hg
-  rw[b9,bw]
-  have h1:g₀<=g:=S.min'_le g hg
-  have h2:=hD g hg g₀ (S.min'_mem te)
-  have h3:((g-g₀).toNat:ℝ)<=D:=by
+ set g₀:=S.min' B with hg₀
+ have H:𝔦 (λ g:ℤ ↦ (g-g₀).toNat) S (Ó (⌊D⌋₊+1)):=by
+  intro g z
+  rw[ŉ] at z
+  rw[ŉ,ŏ]
+  have L:g₀ ≤ g:=S.min'_le g z
+  have E:=J g z g₀ (S.min'_mem B)
+  have M:((g-g₀).toNat:ℝ) ≤ D:=by
    have e:(((g-g₀).toNat:ℕ):ℤ)=g-g₀:=ll (by omega)
-   have e':(((g-g₀).toNat:ℕ):ℝ)=((g-g₀:ℤ):ℝ):=by exact_mod_cast e
-   rw[e']
-   exact br (k6 _) h2
-  have h4:=rv h3
-  exact o3 h4
- have hinj:oh (fun g:ℤ=>(g-g₀).toNat) S:=by
-  intro a ha b hb hab
-  rw[b9] at ha hb
-  have h1:g₀<=a:=S.min'_le a ha
-  have h2:g₀<=b:=S.min'_le b hb
-  simp only at hab
+   have K:(((g-g₀).toNat:ℕ):ℝ)=((g-g₀:ℤ):ℝ):=by exact_mod_cast e
+   rw[K]
+   exact ī (ὡ _) E
+  have G:=rv M
+  exact o3 G
+ have k:ᾪ (λ g:ℤ ↦ (g-g₀).toNat) S:=by
+  intro a A b C u
+  rw[ŉ] at A C
+  have L:g₀ ≤ a:=S.min'_le a A
+  have E:g₀ ≤ b:=S.min'_le b C
+  simp only at u
   omega
- have:=ck _ wd hinj
- rwa[fa] at this
-lemma ak6 (x:ℝ):|((round x:ℤ):ℝ)|<=|x|+1/2:=by
+ have:=Ἕ _ H k
+ rwa[Ἥ] at this
+lemma ak6 (x:ℝ):|((round x:ℤ):ℝ)| ≤ |x|+1/2:=by
  have h:=abs_sub_round x
- have:=de (round x:ℝ) x
- rw[jj] at h
+ have:=ἕ (round x:ℝ) x
+ rw[ὂ] at h
  linarith
-lemma afu (α:ℝ) (hα:α≠0) (H:ℕ) (a b:ℝ) (hab:a<=b):
-  (((Ioo (-(H:ℤ)) H).filter fun g:ℤ=>a<=vk (α*g)∧vk (α*g)<b).card:ℝ)<=
+lemma afu (α:ℝ) (hα:α≠0) (H:ℕ) (a b:ℝ) (hab:a ≤ b):
+  (((Ioo (-(H:ℤ)) H).filter λ g:ℤ ↦ a ≤ ő (α*g)∧ő (α*g)<b).card:ℝ) ≤ 
    4*(H*|α|+3)*((b-a)/|α|+1):=by
  classical
- have xw:0< |α|:=ue.mpr hα
- set W:=(Ioo (-(H:ℤ)) H).filter fun g:ℤ=>a<=vk (α*g)∧vk (α*g)<b with hW
- set f:ℤ->ℤ × Bool:=fun g=>(round (α*g),decide (0<=α*g-round (α*g))) with hf
- set R:ℤ:=⌈(H:ℝ)*|α|⌉+1 with hR
- have yu:∀ c∈W.image f,(W.filter fun g=>f g=c).card<=⌊(b-a)/|α|⌋₊+1:=by
+ have S:0< |α|:=ῥ.mpr hα
+ set W:=(Ioo (-(H:ℤ)) H).filter λ g:ℤ ↦ a ≤ ő (α*g)∧ő (α*g)<b with Z
+ set f:ℤ → ℤ × Bool:=λ g ↦ (round (α*g),decide (0 ≤ α*g-round (α*g))) with X
+ set R:ℤ:=⌈(H:ℝ)*|α|⌉+1 with U
+ have yu:∀ c∈W.image f,(W.filter λ g ↦ f g=c).card ≤ ⌊(b-a)/|α|⌋₊+1:=by
   intro c _
   apply ag4
-  intro g hg g' hg'
-  rw[ah,hW,ah] at hg hg'
-  have hfe:f g=f g':=hg.2.trans hg'.2.symm
-  simp only[hf,j5,decide_eq_decide] at hfe
-  obtain ⟨hr,hs⟩:=hfe
-  have hga:=hg.1.2.1
-  have hgb:=hg.1.2.2
-  have asb:=hg'.1.2.1
-  have asc:=hg'.1.2.2
-  simp only[vk] at hga hgb asb asc
-  have yc:|α*g-α*g'|<=b-a:=by
-   rw[hr] at hga hgb
-   by_cases h0:0<=α*g-round (α*g')
-   ·have h0':0<=α*g'-round (α*g'):=by
-     have:=hs.mp (by rw[hr] at *; exact h0)
+  intro g D C z
+  rw[ú,Z,ú] at D z
+  have L:f g=f C:=D.2.trans z.2.symm
+  simp only[X,ὰ,decide_eq_decide] at L
+  obtain ⟨O,V⟩:=L
+  have A:=D.1.2.1
+  have j:=D.1.2.2
+  have E:=z.1.2.1
+  have G:=z.1.2.2
+  simp only[ő] at A j E G
+  have yc:|α*g-α*C| ≤ b-a:=by
+   rw[O] at A j
+   by_cases M:0 ≤ α*g-round (α*C)
+   ·have J:0 ≤ α*C-round (α*C):=by
+     have:=V.mp (by rw[O] at *; exact M)
      exact this
-    rw[bh h0] at hga hgb
-    rw[bh h0'] at asb asc
-    rw[abs_le]; constructor <;> linarith
-   ·push_neg at h0
-    have h0':α*g'-round (α*g')<0:=by
-     by_contra hc
-     push_neg at hc
-     apply absurd (hs.mpr hc)
-     rw[hr]
+    rw[ġ M] at A j
+    rw[ġ J] at E G
+    rw[ö]; constructor <;> linarith
+   ·push Not at M
+    have J:α*C-round (α*C)<0:=by
+     by_contra K
+     push Not at K
+     apply absurd (V.mpr K)
+     rw[O]
      linarith
-    rw[g5 h0] at hga hgb
-    rw[g5 h0'] at asb asc
-    rw[abs_le]; constructor <;> linarith
-  have:|α| *|((g-g':ℤ):ℝ)|<=b-a:=by
-   rw[<- n4]; push_cast; rw[mul_sub]; exact yc
-  rw[bl xw]
+    rw[Ϟ M] at A j
+    rw[Ϟ J] at E G
+    rw[ö]; constructor <;> linarith
+  have:|α| *|((g-C:ℤ):ℝ)| ≤ b-a:=by
+   rw[ ←  Ἦ]; push_cast; rw[mul_sub]; exact yc
+  rw[Ĥ S]
   linarith
- have ae8:W.image f ⊆ (Icc (-R) R) ×ˢ (univ:Finset Bool):=by
-  intro c hc
-  rw[cr] at hc
-  obtain ⟨g,hg,rfl⟩:=hc
-  rw[hW,ah,kp] at hg
-  simp only[hf]
-  rw[bm,ar]
-  refine ⟨?_,ng _⟩
-  have h1:=ak6 (α*g)
-  have h2:|α*(g:ℝ)|<=|α| *H:=by
-   rw[n4]
-   apply ab _ (eg _)
-   rw[abs_le]
+ have Q:W.image f ⊆ (Icc (-R) R) ×ˢ (univ:Finset Bool):=by
+  intro c K
+  rw[Ŧ] at K
+  obtain ⟨g,D,rfl⟩:=K
+  rw[Z,ú,ᾳ] at D
+  simp only[X]
+  rw[Ň,ē]
+  refine ⟨?_,𝔭 _⟩
+  have P:=ak6 (α*g)
+  have h2:|α*(g:ℝ)| ≤ |α| *H:=by
+   rw[Ἦ]
+   apply î _ (Ŕ _)
+   rw[ö]
    constructor
-   ·have:(-(H:ℤ):ℝ)<g:=by exact_mod_cast hg.1.1
+   ·have:(-(H:ℤ):ℝ)<g:=by exact_mod_cast D.1.1
     push_cast at this; linarith
-   ·have:(g:ℝ)<(H:ℤ):=by exact_mod_cast hg.1.2
+   ·have:(g:ℝ)<(H:ℤ):=by exact_mod_cast D.1.2
     push_cast at this; linarith
-  have h3:(H:ℝ)*|α|<=⌈(H:ℝ)*|α|⌉:=Int.le_ceil _
-  have h4:|((round (α*g):ℤ):ℝ)|<(R:ℝ):=by
-   rw[hR]; push_cast; linarith
-  have h5:|round (α*g)|<R:=by exact_mod_cast h4
-  rw[abs_lt] at h5
+  have h3:(H:ℝ)*|α| ≤ ⌈(H:ℝ)*|α|⌉:=Int.le_ceil _
+  have Y:|((round (α*g):ℤ):ℝ)|<(R:ℝ):=by
+   rw[U]; push_cast; linarith
+  have h5:|round (α*g)|<R:=by exact_mod_cast Y
+  rw[Ϙ] at h5
   constructor <;> omega
- have asd:((W.image f).card:ℝ)<=2*(2*((H:ℝ)*|α|)+5):=by
-  have h1:=cf ae8
-  rw[iz,ky,i1,Fintype.card_bool] at h1
-  have h2:((R+1- -R).toNat:ℝ)<=2*((H:ℝ)*|α|)+5:=by
-   have h3:(0:ℤ)<=R+1- -R:=by
-    have:(0:ℤ)<=⌈(H:ℝ)*|α|⌉:=Int.ceil_nonneg (by positivity)
+ have T:((W.image f).card:ℝ) ≤ 2*(2*((H:ℝ)*|α|)+5):=by
+  have P:=Ž Q
+  rw[ᾫ,ᾴ,ύ,Fintype.card_bool] at P
+  have h2:((R+1- -R).toNat:ℝ) ≤ 2*((H:ℝ)*|α|)+5:=by
+   have h3:(0:ℤ) ≤ R+1- -R:=by
+    have:(0:ℤ) ≤ ⌈(H:ℝ)*|α|⌉:=Int.ceil_nonneg (by positivity)
     omega
    have e:(((R+1- -R).toNat:ℕ):ℤ)=R+1- -R:=ll h3
    have e':(((R+1- -R).toNat:ℕ):ℝ)=((R+1- -R:ℤ):ℝ):=by exact_mod_cast e
-   rw[e',hR]
+   rw[e',U]
    push_cast
    have:=Int.ceil_lt_add_one ((H:ℝ)*|α|)
    linarith
-  have h4:((W.image f).card:ℝ)<=((R+1- -R).toNat:ℝ)*2:=by exact_mod_cast h1
+  have Y:((W.image f).card:ℝ) ≤ ((R+1- -R).toNat:ℝ)*2:=by exact_mod_cast P
   linarith
- have u5:=e7 W _ yu
- have hfl:((⌊(b-a)/|α|⌋₊:ℕ):ℝ)<=(b-a)/|α|:=
-  ju (fe (by linarith) xw.le)
- calc (W.card:ℝ)<=((⌊(b-a)/|α|⌋₊+1:ℕ):ℝ)*((W.image f).card:ℝ):=by
+ have u5:=ᾭ W _ yu
+ have hfl:((⌊(b-a)/|α|⌋₊:ℕ):ℝ) ≤ (b-a)/|α|:=
+  ὦ (Ū (by linarith) S.le)
+ calc (W.card:ℝ) ≤ ((⌊(b-a)/|α|⌋₊+1:ℕ):ℝ)*((W.image f).card:ℝ):=by
        exact_mod_cast u5
   _ ≤ ((b-a)/|α|+1)*(2*(2*((H:ℝ)*|α|)+5)):=by
-      apply a8 _ asd (av _) (by positivity)
+      apply Ď _ T (Ĝ _) (by positivity)
       push_cast; linarith
   _ ≤ 4*(H*|α|+3)*((b-a)/|α|+1):=by
-      have:0<=(b-a)/|α|+1:=by
-       have:=fe (show 0<=b-a by linarith) xw.le
+      have:0 ≤ (b-a)/|α|+1:=by
+       have:=Ū (show 0 ≤ b-a by linarith) S.le
        linarith
       nlinarith
-theorem aqy (α:ℝ) (ak7:α≠0) (hα:|α|<=1/2) (H:ℕ) (hH:1<=H*|α|):
-    ∑ g∈Ioo (-(H:ℤ)) H,wt H (α*g)<=100*(H:ℝ)^2*|α| *(1+aa (1/|α|)):=by
+lemma aqy (α:ℝ) (E:α≠0) (hα:|α| ≤ 1/2) (H:ℕ) (hH:1 ≤ H*|α|):
+    ∑ g∈Ioo (-(H:ℤ)) H,ĭ H (α*g) ≤ 100*(H:ℝ)^2*|α| *(1+Ñ (1/|α|)):=by
   classical
-  have xw:0< |α|:=ue.mpr ak7
-  have hH0:(0:ℝ)<=H:=av _
+  have C:0< |α|:=ῥ.mpr E
+  have hH0:(0:ℝ) ≤ H:=Ĝ _
   set G:=Ioo (-(H:ℤ)) H with hG
-  set K':=⌊1/(2*|α|)⌋₊ with hK'
-  set ι:ℤ->ℕ:=fun g=>⌊vk (α*g)/|α|⌋₊ with hι
-  have wd:∀ g∈G,ι g∈range (K'+1):=by
+  set A:=⌊1/(2*|α|)⌋₊ with L
+  set ι:ℤ → ℕ:=λ g ↦ ⌊ő (α*g)/|α|⌋₊ with hι
+  have Z:∀ g∈G,ι g∈Ó (A+1):=by
     intro g _
-    rw[bw,nc]
+    rw[ŏ,𝔴]
     apply Nat.floor_le_floor
-    rw[ax xw (by positivity)]
-    have:=aec (α*g)
+    rw[ħ C (by positivity)]
+    have:=𝓥 (α*g)
     nlinarith
-  rw[<- cx wd]
-  have a5r:∀ i:ℕ,(((G.filter fun g=>ι g=i).card:ℝ))<=8*(H*|α|+3):=by
+  rw[ ←  ὢ Z]
+  have M:∀ i:ℕ,(((G.filter λ g ↦ ι g=i).card:ℝ)) ≤ 8*(H*|α|+3):=by
     intro i
-    have uj:G.filter (fun g=>ι g=i) ⊆ G.filter fun g:ℤ=>
-        (i:ℝ)*|α|<=vk (α*g)∧vk (α*g)<((i:ℝ)+1)*|α|:=by
-      intro g hg
-      rw[ah] at hg ⊢
-      refine ⟨hg.1, ?_⟩
-      have h0:0<=vk (α*g)/|α|:=fe (zb _) xw.le
-      have h1:=(Nat.floor_eq_iff h0).mp hg.2
-      rw[bl xw,div_lt_iff₀ xw] at *
-      exact ⟨h1.1,h1.2⟩
-    have h:=afu α ak7 H ((i:ℝ)*|α|) (((i:ℝ)+1)*|α|) (by nlinarith)
+    have W:G.filter (λ g ↦ ι g=i) ⊆ G.filter λ g:ℤ ↦ 
+        (i:ℝ)*|α| ≤ ő (α*g)∧ő (α*g)<((i:ℝ)+1)*|α|:=by
+      intro g D
+      rw[ú] at D ⊢
+      refine ⟨D.1, ?_⟩
+      have B:0 ≤ ő (α*g)/|α|:=Ū (𝖐 _) C.le
+      have J:=(Nat.floor_eq_iff B).mp D.2
+      rw[Ĥ C,div_lt_iff₀ C] at *
+      exact ⟨J.1,J.2⟩
+    have h:=afu α E H ((i:ℝ)*|α|) (((i:ℝ)+1)*|α|) (by nlinarith)
     have e:(((i:ℝ)+1)*|α|-(i:ℝ)*|α|)/|α|+1=2:=by field_simp; ring
     rw[e] at h
-    calc (((G.filter fun g=>ι g=i).card:ℝ))<=((G.filter fun g:ℤ=>
-          (i:ℝ)*|α|<=vk (α*g)∧vk (α*g)<((i:ℝ)+1)*|α|).card:ℝ):=by
-          exact_mod_cast cf uj
-      _<=4*(H*|α|+3)*2:=h
+    calc (((G.filter λ g ↦ ι g=i).card:ℝ)) ≤ ((G.filter λ g:ℤ ↦ 
+          (i:ℝ)*|α| ≤ ő (α*g)∧ő (α*g)<((i:ℝ)+1)*|α|).card:ℝ):=by
+          exact_mod_cast Ž W
+      _ ≤ 4*(H*|α|+3)*2:=h
       _=8*(H*|α|+3):=by ring
-  have aj2:∀ i∈range (K'+1),∑ g∈G.filter (fun g=>ι g=i),wt H (α*g)<=
+  have T:∀ i∈Ó (A+1),∑ g∈G.filter (λ g ↦ ι g=i),ĭ H (α*g) ≤ 
       8*(H*|α|+3)*(if i=0 then 2*(H:ℝ) else 1/(2*i*|α|)):=by
     intro i _
-    have hb:∀ g∈G.filter (fun g=>ι g=i),
-        wt H (α*g)<=(if i=0 then 2*(H:ℝ) else 1/(2*i*|α|)):=by
-      intro g hg
-      split_ifs with hi0
-      · exact ais _ _
-      · rw[ah] at hg
-        have h0:0<=vk (α*g)/|α|:=fe (zb _) xw.le
-        have h1:=(Nat.floor_eq_iff h0).mp hg.2
-        have hi:(1:ℝ)<=i:=by exact_mod_cast i8.mpr hi0
-        have h2:(i:ℝ)*|α|<=vk (α*g):=by
-          have:=h1.1; rwa[bl xw] at this
-        have h3:0<vk (α*g):=fj (by positivity) h2
+    have X:∀ g∈G.filter (λ g ↦ ι g=i),
+        ĭ H (α*g) ≤ (if i=0 then 2*(H:ℝ) else 1/(2*i*|α|)):=by
+      intro g D
+      split_ifs with S
+      · exact 𝓮 _ _
+      · rw[ú] at D
+        have B:0 ≤ ő (α*g)/|α|:=Ū (𝖐 _) C.le
+        have J:=(Nat.floor_eq_iff B).mp D.2
+        have hi:(1:ℝ) ≤ i:=by exact_mod_cast Ὺ.mpr S
+        have h2:(i:ℝ)*|α| ≤ ő (α*g):=by
+          have:=J.1; rwa[Ĥ C] at this
+        have h3:0<ő (α*g):=ἰ (by positivity) h2
         refine (aqx h3).trans ?_
-        rw[ax (by positivity) (by positivity)]
+        rw[ħ (by positivity) (by positivity)]
         nlinarith
-    have a5s:0<=(if i=0 then 2*(H:ℝ) else 1/(2*i*|α|)):=by
+    have P:0 ≤ (if i=0 then 2*(H:ℝ) else 1/(2*i*|α|)):=by
       split_ifs <;> positivity
-    calc ∑ g∈G.filter (fun g=>ι g=i),wt H (α*g)
-        <= ∑ _g∈G.filter (fun g=>ι g=i),(if i=0 then 2*(H:ℝ) else 1/(2*i*|α|)):=
-          ao hb
-      _ = ((G.filter fun g=>ι g=i).card:ℝ)*
+    calc ∑ g∈G.filter (λ g ↦ ι g=i),ĭ H (α*g)
+         ≤  ∑ _g∈G.filter (λ g ↦ ι g=i),(if i=0 then 2*(H:ℝ) else 1/(2*i*|α|)):=
+          đ X
+      _ = ((G.filter λ g ↦ ι g=i).card:ℝ)*
             (if i=0 then 2*(H:ℝ) else 1/(2*i*|α|)):=by
-          rw[a9,cp]
+          rw[ķ,Ł]
       _ ≤ 8*(H*|α|+3)*(if i=0 then 2*(H:ℝ) else 1/(2*i*|α|)):=
-          ag (a5r i) a5s
-  refine (ao aj2).trans ?_
-  rw[<- bc,fq]
+          ą (M i) P
+  refine (đ T).trans ?_
+  rw[ ←  Ħ,fq]
   simp only[Nat.succ_ne_zero,if_false,if_true]
-  have a1i:∑ i∈range K',1/(2*((i+1:ℕ):ℝ)*|α|)=
-      (harmonic K':ℝ)/(2*|α|):=by
-    rw[harmonic,Rat.cast_sum,ew]
-    apply ai rfl
+  have Q:∑ i∈Ó A,1/(2*((i+1:ℕ):ℝ)*|α|)=
+      (č A:ℝ)/(2*|α|):=by
+    rw[č,Rat.cast_sum,ϸ]
+    apply û rfl
     intro i _
     push_cast
     field_simp
-  rw[a1i]
-  have vc:0<=aa (1/|α|):=bd (by rw[bl xw]; linarith)
-  have bdb:aa K'<=aa (1/|α|):=by
-    rcases c7 K' with h0 | h0
-    · rw[h0,mw,Real.log_zero]; exact vc
-    · apply a5 (by exact_mod_cast h0)
-      have:=ju (show 0<=1/(2*|α|) by positivity)
-      rw[<- hK'] at this
-      calc (K':ℝ)<=1/(2*|α|):=this
-        _<=1/|α|:=by
-          apply bb (by norm_num) xw (by linarith)
-  have hh:=nb K'
-  have hinv:1/(2*|α|)<=(H:ℝ)/2:=by
-    rw[ax (by positivity) (by norm_num)]; nlinarith
-  have ayz:0<=(harmonic K':ℝ):=by
-    rw[harmonic]; push_cast; positivity
-  have bbc:(harmonic K':ℝ)/(2*|α|)<=((H:ℝ)/2)*(1+aa (1/|α|)):=by
-    rw[jd,gx]
-    apply a8 hinv (by linarith) ayz (by positivity)
-  have hHa:(H:ℝ)*|α|+3<=4*((H:ℝ)*|α|):=by linarith
-  calc 8*((H:ℝ)*|α|+3)*((harmonic K':ℝ)/(2*|α|)+2*(H:ℝ))
-      <= 8*(4*((H:ℝ)*|α|))*(((H:ℝ)/2)*(1+aa (1/|α|))+2*(H:ℝ)):=by
-        have h0:0<=(harmonic K':ℝ)/(2*|α|)+2*(H:ℝ):=by positivity
-        apply a8 (by linarith) (by linarith) h0 (by positivity)
+  rw[Q]
+  have Y:0 ≤ Ñ (1/|α|):=ĵ (by rw[Ĥ C]; linarith)
+  have bdb:Ñ A ≤ Ñ (1/|α|):=by
+    rcases ό A with B | B
+    · rw[B,mw,Real.log_zero]; exact Y
+    · apply ĥ (by exact_mod_cast B)
+      have:=ὦ (show 0 ≤ 1/(2*|α|) by positivity)
+      rw[ ←  L] at this
+      calc (A:ℝ) ≤ 1/(2*|α|):=this
+        _ ≤ 1/|α|:=by
+          apply Ş (by norm_num) C (by linarith)
+  have hh:=nb A
+  have F:1/(2*|α|) ≤ (H:ℝ)/2:=by
+    rw[ħ (by positivity) (by norm_num)]; nlinarith
+  have O:0 ≤ (č A:ℝ):=by
+    rw[č]; push_cast; positivity
+  have U:(č A:ℝ)/(2*|α|) ≤ ((H:ℝ)/2)*(1+Ñ (1/|α|)):=by
+    rw[ᾮ,Ŵ]
+    apply Ď F (by linarith) O (by positivity)
+  have V:(H:ℝ)*|α|+3 ≤ 4*((H:ℝ)*|α|):=by linarith
+  calc 8*((H:ℝ)*|α|+3)*((č A:ℝ)/(2*|α|)+2*(H:ℝ))
+       ≤  8*(4*((H:ℝ)*|α|))*(((H:ℝ)/2)*(1+Ñ (1/|α|))+2*(H:ℝ)):=by
+        have B:0 ≤ (č A:ℝ)/(2*|α|)+2*(H:ℝ):=by positivity
+        apply Ď (by linarith) (by linarith) B (by positivity)
     _=16*(H:ℝ)^2
- * |α| *(1+aa (1/|α|))+64*(H:ℝ)^2*|α|:=by ring
-    _ ≤ 100*(H:ℝ)^2*|α| *(1+aa (1/|α|)):=by
-        have:0<=(H:ℝ)^2*|α|:=by positivity
+ * |α| *(1+Ñ (1/|α|))+64*(H:ℝ)^2*|α|:=by ring
+    _ ≤ 100*(H:ℝ)^2*|α| *(1+Ñ (1/|α|)):=by
+        have:0 ≤ (H:ℝ)^2*|α|:=by positivity
         nlinarith
-noncomputable def eR (x:ℝ):ℂ:=d6 (lu*((2*c2*x:ℝ):ℂ))
-lemma ab9 (x y:ℝ):eR (x+y)=eR x*eR y:=by
- unfold eR
- rw[<- jc]
- congr 1
- push_cast
- ring
-lemma auv:eR 0=1:=by simp[eR]
-lemma y6 (x:ℝ):‖eR x‖=1:=by
- unfold eR
- rw[gx,k9]
-lemma aqz (x:ℝ):eR (-x)=(starRingEnd ℂ) (eR x):=by
- unfold eR
- rw[<- m2,qb,n1,lr]
- congr 1
- push_cast
- ring
-lemma ay0 (n:ℤ):eR n=1:=by
- unfold eR
- rw[ke]
- exact ⟨n,by push_cast; ring⟩
-lemma aq0 {ι:Type*} (t:Finset ι) (f:ι->ℝ):eR (∑ i∈t,f i)=∏ i∈t,eR (f i):=by
+open É (æ Ř Η Θ Ὂ)
+lemma auv:æ 0=1:=by simpa using Ὂ 0
+lemma 𝔁 {ι:Type*} (t:Finset ι) (f:ι → ℝ):æ (∑ i∈t,f i)=∏ i∈t,æ (f i):=by
  classical
  refine n7 t ?_ ?_
  ·simp[auv]
- ·intro i t hi ih
-  rw[ic hi,os hi,ab9,ih]
-lemma aox (θ:ℝ) (n:ℕ):eR (n*θ)=eR θ^n:=by
- unfold eR
- rw[<- n9]
+ ·intro i t d g
+  rw[έ d,os d,Ř,g]
+lemma aox (θ:ℝ) (n:ℕ):æ (n*θ)=æ θ^n:=by
+ unfold æ
+ rw[ ←  n9]
  congr 1
  push_cast
  ring
-lemma aed (H:ℕ):(Ioo (-(H:ℤ)) H).card=2*H-1:=by
+lemma Ὼ (H:ℕ):(Ioo (-(H:ℤ)) H).card=2*H-1:=by
  rw[Int.card_Ioo]; omega
-lemma aoy (H:ℕ) (f:ℤ->ℂ):
-  ∑ g∈Ioo (-(H:ℤ)) H,f g=∑ j∈range (2*H-1),f ((j:ℤ)-(H-1)):=by
+lemma aoy (H:ℕ) (f:ℤ → ℂ):
+  ∑ g∈Ioo (-(H:ℤ)) H,f g=∑ j∈Ó (2*H-1),f ((j:ℤ)-(H-1)):=by
  symm
- apply Finset.sum_bij' (fun (j:ℕ) _=>(j:ℤ)-(H-1)) (fun (g:ℤ) _=>(g+(H-1)).toNat)
- ·intro j hj; rw[bw] at hj; rw[kp]; omega
- ·intro g hg; rw[kp] at hg; rw[bw]; omega
+ apply Finset.sum_bij' (λ (j:ℕ) _ ↦ (j:ℤ)-(H-1)) (λ (g:ℤ) _ ↦ (g+(H-1)).toNat)
+ ·intro j d; rw[ŏ] at d; rw[ᾳ]; omega
+ ·intro g c; rw[ᾳ] at c; rw[ŏ]; omega
  ·intro j _; omega
- ·intro g hg; rw[kp] at hg; omega
+ ·intro g c; rw[ᾳ] at c; omega
  ·intro j _; rfl
-lemma ak8 (θ:ℝ):4*vk θ<=‖eR θ-1‖:=by
- set x:=θ-round θ with aa5
- have hzx:eR θ=eR x:=by
-  rw[aa5,ro,ab9,
-   show -((round θ:ℤ):ℝ)=((-round θ:ℤ):ℝ) by push_cast; ring,ay0,di]
- have acs:‖eR x-1‖=2*|en (c2*x)|:=by
-  unfold eR
-  rw[Complex.norm_exp_I_mul_ofReal_sub_one,au,n4,abs_two,
-   show 2*c2*x/2=c2*x by ring]
- have hx:|x|<=1/2:=aec θ
- have aro:2*|x|<=|en (c2*x)|:=by
-  have h1:0<=c2*|x|:=by positivity
-  have h2:c2*|x|<=c2/2:=by nlinarith[du]
-  have h3:=Real.mul_le_sin h1 h2
-  have h4:2/c2*(c2*|x|)=2*|x|:=by field_simp
-  rw[h4] at h3
-  rcases ig 0 x with tp | tp
-  ·rw[bh tp] at h3 ⊢
-   rw[bh (by linarith)]
-   exact h3
-  ·rw[g5 tp] at h3 ⊢
-   have e:en (c2*x)=-en (c2*-x):=by
+lemma ak8 (θ:ℝ):4*ő θ ≤ ‖æ θ-1‖:=by
+ set x:=θ-round θ with B
+ have A:æ θ=æ x:=by
+  rw[B,ro,Ř,
+   show -((round θ:ℤ):ℝ)=((-round θ:ℤ):ℝ) by push_cast; ring,Ὂ,ĝ]
+ have q:‖æ x-1‖=2*|ľ (Ē*x)|:=by
+  unfold æ
+  rw[Ŵ,Complex.norm_exp_I_mul_ofReal_sub_one,Ě,Ἦ,ἆ,
+   show 2*Ē*x/2=Ē*x by ring]
+ have J:|x| ≤ 1/2:=𝓥 θ
+ have F:2*|x| ≤ |ľ (Ē*x)|:=by
+  have H:0 ≤ Ē*|x|:=by positivity
+  have G:Ē*|x| ≤ Ē/2:=by nlinarith[Ŗ]
+  have j:=Real.mul_le_sin H G
+  have E:2/Ē*(Ē*|x|)=2*|x|:=by field_simp
+  rw[E] at j
+  rcases ų 0 x with D | D
+  ·rw[ġ D] at j ⊢
+   rw[ġ (by linarith)]
+   exact j
+  ·rw[Ϟ D] at j ⊢
+   have e:ľ (Ē*x)=-ľ (Ē*-x):=by
     rw[mul_neg,Real.sin_neg,neg_neg]
-   rw[e,j1,bh (by linarith)]
-   exact h3
- have:vk θ=|x|:=rfl
- rw[hzx,acs,this]
+   rw[e,ſ,ġ (by linarith)]
+   exact j
+ have:ő θ=|x|:=rfl
+ rw[A,q,this]
  linarith
-theorem ak9 (H:ℕ) (θ:ℝ):‖∑ g∈Ioo (-(H:ℤ)) H,eR (θ*g)‖<=wt H θ:=by
- have aa2:‖∑ g∈Ioo (-(H:ℤ)) H,eR (θ*g)‖<=2*H:=by
-  refine (c5 _ _).trans ?_
-  simp only[y6,a9,cp,di]
-  rw[aed]
-  have:((2*H-1:ℕ):ℝ)<=2*H:=by
-   have:2*H-1<=2*H:=Nat.sub_le _ _
+lemma ak9 (H:ℕ) (θ:ℝ):‖∑ g∈Ioo (-(H:ℤ)) H,æ (θ*g)‖ ≤ ĭ H θ:=by
+ have z:‖∑ g∈Ioo (-(H:ℤ)) H,æ (θ*g)‖ ≤ 2*H:=by
+  refine (ŀ _ _).trans ?_
+  simp only[Η,ķ,Ł,ĝ]
+  rw[Ὼ]
+  have:((2*H-1:ℕ):ℝ) ≤ 2*H:=by
+   have:2*H-1 ≤ 2*H:=Nat.sub_le _ _
    exact_mod_cast this
   exact this
- unfold wt
- split_ifs with h0
- ·exact aa2
- ·refine le_min aa2 ?_
-  have hν:0<vk θ:=lt_of_le_of_ne (zb θ) (qg h0)
+ unfold ĭ
+ split_ifs with E
+ ·exact z
+ ·refine le_min z ?_
+  have hν:0<ő θ:=lt_of_le_of_ne (𝖐 θ) (ᾆ E)
   rw[aoy H]
-  have a5t:∀ j:ℕ,eR (θ*(((j:ℤ)-(H-1):ℤ):ℝ))=
-    eR (θ*(-(H:ℝ)+1))*eR θ^j:=by
+  have A:∀ j:ℕ,æ (θ*(((j:ℤ)-(H-1):ℤ):ℝ))=
+    æ (θ*(-(H:ℝ)+1))*æ θ^j:=by
    intro j
-   rw[<- aox,<- ab9]
+   rw[ ←  aox, ←  Ř]
    congr 1
    push_cast
    ring
-  simp_rw[a5t]
-  rw[<- bc,bo,y6,iq]
-  have hz:=ak8 θ
-  have yp:eR θ≠1:=by
-   intro h; rw[h,i3,jw] at hz; linarith
-  rw[geom_sum_eq yp,i4]
-  have be2:‖eR θ^(2*H-1)-1‖<=2:=by
-   refine (ej _ _).trans ?_
-   rw[la,y6,sf,norm_one]
+  simp_rw[A]
+  rw[ ←  Ħ,ĉ,Η,Œ]
+  have ñ:=ak8 θ
+  have B:æ θ≠1:=by
+   intro h; rw[h,Α,Ἇ] at ñ; linarith
+  rw[geom_sum_eq B,ź]
+  have C:‖æ θ^(2*H-1)-1‖ ≤ 2:=by
+   refine (Ũ _ _).trans ?_
+   rw[ἲ,Η,ᾞ,Č]
    norm_num
-  have xo:0<‖eR θ-1‖:=by linarith
-  rw[ax xo (by positivity)]
+  have D:0<‖æ θ-1‖:=by linarith
+  rw[ħ D (by positivity)]
   nlinarith
-def ip {k:ℕ} (θ:Fin k->ℝ) (v:Fin k->ℤ):ℝ:=∑ j,θ j*(v j:ℝ)
-lemma ay1 {k:ℕ} {ι:Type*} (θ:Fin k->ℝ) (t:Finset ι) (v:ι->Fin k->ℤ):
-  ip θ (∑ i∈t,v i)=∑ i∈t,ip θ (v i):=by
- unfold ip
- simp only[pz,Int.cast_sum,bc]
- rw[d0]
-lemma ay2 {k:ℕ} (θ:Fin k->ℝ) (a b:Fin k->ℤ):ip θ (a-b)=ip θ a-ip θ b:=by
- unfold ip
- simp only[rt,Int.cast_sub,mul_sub,dn]
-noncomputable def W (k:ℕ) (X:Finset ℤ) (θ:Fin k->ℝ):ℂ:=∑ y∈X,eR (ip θ (phi k y))
-lemma a1j (k s:ℕ) (X:Finset ℤ) (θ:Fin k->ℝ):
-  W k X θ^s=∑ x∈tc s X,eR (ip θ (sig k s x)):=by
- simp_rw[abn,ay1,aq0]
- rw[W,<- Fin.prod_const,jk]
-def Dd (k s:ℕ) (q:(Fin s->ℤ) × (Fin s->ℤ)):Fin k->ℤ:=sig k s q.1-sig k s q.2
-lemma ait (k s:ℕ) (X:Finset ℤ) (θ:Fin k->ℝ):
-  ((‖W k X θ‖^(2*s):ℝ):ℂ)=∑ q∈tc s X ×ˢ tc s X,eR (ip θ (Dd k s q)):=by
- have h1:((‖W k X θ‖^(2*s):ℝ):ℂ)=W k X θ^s*(starRingEnd ℂ) (W k X θ^s):=by
-  rw[km,la]
+def Š {k:ℕ} (θ:Fin k → ℝ) (v:Fin k → ℤ):ℝ:=∑ j,θ j*(v j:ℝ)
+lemma ay1 {k:ℕ} {ι:Type*} (θ:Fin k → ℝ) (t:Finset ι) (v:ι → Fin k → ℤ):
+  Š θ (∑ i∈t,v i)=∑ i∈t,Š θ (v i):=by
+ unfold Š
+ simp only[pz,Int.cast_sum,Ħ]
+ rw[ϱ]
+lemma ay2 {k:ℕ} (θ:Fin k → ℝ) (a b:Fin k → ℤ):Š θ (a-b)=Š θ a-Š θ b:=by
+ unfold Š
+ simp only[rt,Int.cast_sub,mul_sub,Ἡ]
+noncomputable def W (k:ℕ) (X:Finset ℤ) (θ:Fin k → ℝ):ℂ:=∑ y∈X,æ (Š θ (Ŋ k y))
+lemma a1j (k s:ℕ) (X:Finset ℤ) (θ:Fin k → ℝ):
+  W k X θ^s=∑ x∈ï s X,æ (Š θ (Ú k s x)):=by
+ simp_rw[𝔡,ay1,𝔁]
+ rw[W, ←  Fin.prod_const,Ῠ]
+def Ţ (k s:ℕ) (q:(Fin s → ℤ) × (Fin s → ℤ)):Fin k → ℤ:=Ú k s q.1-Ú k s q.2
+lemma 𝓔 (k s:ℕ) (X:Finset ℤ) (θ:Fin k → ℝ):
+  ((‖W k X θ‖^(2*s):ℝ):ℂ)=∑ q∈ï s X ×ˢ ï s X,æ (Š θ (Ţ k s q)):=by
+ have d:((‖W k X θ‖^(2*s):ℝ):ℂ)=W k X θ^s*(Ø ℂ) (W k X θ^s):=by
+  rw[ῦ,ἲ]
   push_cast
   ring
- rw[h1,a1j,m9,f8,ep]
- apply ai rfl
+ rw[d,a1j,Ἔ,ὕ,ἦ]
+ apply û rfl
  intro x _
- apply ai rfl
- intro x' _
- rw[<- aqz,<- ab9,Dd,ay2]
+ apply û rfl
+ intro z _
+ rw[ ←  Θ, ←  Ř,Ţ,ay2]
  ring_nf
-noncomputable def Jh (k s:ℕ) (X:Finset ℤ) (h:Fin k->ℤ):ℕ:=
- ((tc s X ×ˢ tc s X).filter fun q=>Dd k s q=h).card
-lemma aee {M:Type*} [AddCommMonoid M] [Module ℕ M] (k s:ℕ) (X:Finset ℤ)
-  (f:(Fin k->ℤ)->M):
-  ∑ q∈tc s X ×ˢ tc s X,f (Dd k s q)=
-   ∑ h∈(tc s X ×ˢ tc s X).image (Dd k s),Jh k s X h•f h:=by
+noncomputable def ϔ (k s:ℕ) (X:Finset ℤ) (h:Fin k → ℤ):ℕ:=
+ ((ï s X ×ˢ ï s X).filter λ q ↦ Ţ k s q=h).card
+lemma ᾊ {M:Type*} [AddCommMonoid M] [Module ℕ M] (k s:ℕ) (X:Finset ℤ)
+  (f:(Fin k → ℤ) → M):
+  ∑ q∈ï s X ×ˢ ï s X,f (Ţ k s q)=
+   ∑ h∈(ï s X ×ˢ ï s X).image (Ţ k s),ϔ k s X h•f h:=by
  classical
- rw[<- cx (g:=Dd k s)
-  (t:=(tc s X ×ˢ tc s X).image (Dd k s)) (fun q hq=>dv _ hq)]
- apply ai rfl
+ rw[ ←  ὢ (g:=Ţ k s)
+  (t:=(ï s X ×ˢ ï s X).image (Ţ k s)) (λ q j ↦ ὃ _ j)]
+ apply û rfl
  intro h _
- rw[ai rfl (g:=fun _=>f h) (fun q hq=>by rw[(ah.mp hq).2]),
-  a9,Jh]
-lemma amz (k s:ℕ) (X:Finset ℤ) (h:Fin k->ℤ):Jh k s X h<=J k s X:=
+ rw[û rfl (g:=λ _ ↦ f h) (λ q j ↦ by rw[(ú.mp j).2]),
+  ķ,ϔ]
+lemma 𝔟 (k s:ℕ) (X:Finset ℤ) (h:Fin k → ℤ):ϔ k s X h ≤ J k s X:=
  x5 k s X h
-def vz {k:ℕ} (α:Fin k->ℝ) (h:Fin k->ℤ):Fin k->ℝ:=fun j=>α j*h j
-theorem ala (k s:ℕ) (X:Finset ℤ) (α:Fin k->ℝ):
-  ∑ m∈X,‖W k X (fun j=>α j*(m:ℝ)^(j.val+1))‖^(2*s)<=
-   ∑ h∈(tc s X ×ˢ tc s X).image (Dd k s),(Jh k s X h:ℝ)*‖W k X (vz α h)‖:=by
- have hip:∀ (m:ℤ) (h:Fin k->ℤ),
-   ip (fun j=>α j*(m:ℝ)^(j.val+1)) h=ip (vz α h) (phi k m):=by
+def Ρ {k:ℕ} (α:Fin k → ℝ) (h:Fin k → ℤ):Fin k → ℝ:=λ j ↦ α j*h j
+lemma ala (k s:ℕ) (X:Finset ℤ) (α:Fin k → ℝ):
+  ∑ m∈X,‖W k X (λ j ↦ α j*(m:ℝ)^(j.val+1))‖^(2*s) ≤ 
+   ∑ h∈(ï s X ×ˢ ï s X).image (Ţ k s),(ϔ k s X h:ℝ)*‖W k X (Ρ α h)‖:=by
+ have z:∀ (m:ℤ) (h:Fin k → ℤ),
+   Š (λ j ↦ α j*(m:ℝ)^(j.val+1)) h=Š (Ρ α h) (Ŋ k m):=by
   intro m h
-  unfold ip vz phi
-  apply ai rfl
+  unfold Š Ρ Ŋ
+  apply û rfl
   intro j _
   push_cast
   ring
- have hC:((∑ m∈X,‖W k X (fun j=>α j*(m:ℝ)^(j.val+1))‖^(2*s):ℝ):ℂ)=
-   ∑ h∈(tc s X ×ˢ tc s X).image (Dd k s),(Jh k s X h:ℂ)*W k X (vz α h):=by
+ have A:((∑ m∈X,‖W k X (λ j ↦ α j*(m:ℝ)^(j.val+1))‖^(2*s):ℝ):ℂ)=
+   ∑ h∈(ï s X ×ˢ ï s X).image (Ţ k s),(ϔ k s X h:ℂ)*W k X (Ρ α h):=by
   push_cast
-  simp_rw[<- Complex.ofReal_pow,ait]
-  rw[d0]
-  simp_rw[hip]
-  have:=aee k s X (fun h=>∑ m∈X,eR (ip (vz α h) (phi k m)))
+  simp_rw[ ←  Complex.ofReal_pow,𝓔]
+  rw[ϱ]
+  simp_rw[z]
+  have:=ᾊ k s X (λ h ↦ ∑ m∈X,æ (Š (Ρ α h) (Ŋ k m)))
   rw[this]
-  apply ai rfl
+  apply û rfl
   intro h _
-  rw[cp,W]
- have a1k:∑ m∈X,‖W k X (fun j=>α j*(m:ℝ)^(j.val+1))‖^(2*s)=
-   ‖∑ h∈(tc s X ×ˢ tc s X).image (Dd k s),(Jh k s X h:ℂ)*W k X (vz α h)‖:=by
-  rw[<- hC,ba,au,bh (by positivity)]
- rw[a1k]
- refine (c5 _ _).trans (i6 ?_)
- apply ai rfl
+  rw[Ł,W]
+ have q:∑ m∈X,‖W k X (λ j ↦ α j*(m:ℝ)^(j.val+1))‖^(2*s)=
+   ‖∑ h∈(ï s X ×ˢ ï s X).image (Ţ k s),(ϔ k s X h:ℂ)*W k X (Ρ α h)‖:=by
+  rw[ ←  A,Ĺ,Ě,ġ (by positivity)]
+ rw[q]
+ refine (ŀ _ _).trans (ϐ ?_)
+ apply û rfl
  intro h _
- rw[bo,gf]
-theorem aoz (k s:ℕ) (X:Finset ℤ) (α:Fin k->ℝ) (Hb:Fin k->ℕ)
-  (ae7:∀ q∈tc s X ×ˢ tc s X,∀ j,|Dd k s q j|<Hb j):
-  ∑ h∈dz (fun j=>Ioo (-(Hb j:ℤ)) (Hb j)),‖W k X (vz α h)‖^(2*s)<=
-   (J k s X:ℝ)*∏ j,∑ g∈Ioo (-(Hb j:ℤ)) (Hb j),wt (Hb j) (α j*g):=by
+ rw[ĉ,ὴ]
+lemma aoz (k s:ℕ) (X:Finset ℤ) (α:Fin k → ℝ) (A:Fin k → ℕ)
+  (L:∀ q∈ï s X ×ˢ ï s X,∀ j,|Ţ k s q j|<A j):
+  ∑ h∈ϻ (λ j ↦ Ioo (-(A j:ℤ)) (A j)),‖W k X (Ρ α h)‖^(2*s) ≤ 
+   (J k s X:ℝ)*∏ j,∑ g∈Ioo (-(A j:ℤ)) (A j),ĭ (A j) (α j*g):=by
  classical
- set Box:=dz (fun j=>Ioo (-(Hb j:ℤ)) (Hb j)) with a5u
- have xm:((∑ h∈Box,‖W k X (vz α h)‖^(2*s):ℝ):ℂ)=
-   ∑ q∈tc s X ×ˢ tc s X,∏ j,∑ g∈Ioo (-(Hb j:ℤ)) (Hb j),
-    eR ((α j*(Dd k s q j:ℝ))*g):=by
+ set D:=ϻ (λ j ↦ Ioo (-(A j:ℤ)) (A j)) with K
+ have O:((∑ h∈D,‖W k X (Ρ α h)‖^(2*s):ℝ):ℂ)=
+   ∑ q∈ï s X ×ˢ ï s X,∏ j,∑ g∈Ioo (-(A j:ℤ)) (A j),
+    æ ((α j*(Ţ k s q j:ℝ))*g):=by
   push_cast
-  simp_rw[<- Complex.ofReal_pow,ait]
-  rw[d0]
-  apply ai rfl
+  simp_rw[ ←  Complex.ofReal_pow,𝓔]
+  rw[ϱ]
+  apply û rfl
   intro q _
-  rw[jk]
-  apply ai rfl
+  rw[Ῠ]
+  apply û rfl
   intro h _
-  unfold ip vz
-  rw[aq0]
+  unfold Š Ρ
+  rw[𝔁]
   apply o6 rfl
   intro j _
   congr 1
   ring
- have hle:∑ h∈Box,‖W k X (vz α h)‖^(2*s)<=
-   ∑ q∈tc s X ×ˢ tc s X,∏ j,wt (Hb j) (α j*(Dd k s q j:ℝ)):=by
-  have h1:∑ h∈Box,‖W k X (vz α h)‖^(2*s)=
-    ‖((∑ h∈Box,‖W k X (vz α h)‖^(2*s):ℝ):ℂ)‖:=by
-   rw[ba,au,bh (by positivity)]
-  rw[h1,xm]
-  refine (c5 _ _).trans (ao fun q _=>?_)
+ have G:∑ h∈D,‖W k X (Ρ α h)‖^(2*s) ≤ 
+   ∑ q∈ï s X ×ˢ ï s X,∏ j,ĭ (A j) (α j*(Ţ k s q j:ℝ)):=by
+  have Q:∑ h∈D,‖W k X (Ρ α h)‖^(2*s)=
+    ‖((∑ h∈D,‖W k X (Ρ α h)‖^(2*s):ℝ):ℂ)‖:=by
+   rw[Ĺ,Ě,ġ (by positivity)]
+  rw[Q,O]
+  refine (ŀ _ _).trans (đ λ q _ ↦ ?_)
   rw[ra]
-  apply iy (fun j _=>aw _)
+  apply 𝕳 (λ j _ ↦ ċ _)
   intro j _
-  exact ak9 (Hb j) _
- refine hle.trans ?_
- have ay4:∀ (j:Fin k) (g:ℤ),0<=wt (Hb j) (α j*g):=
-  fun j g=>aba (av _) _
- rw[aee (M:=ℝ) k s X (fun h=>∏ j,wt (Hb j) (α j*(h j:ℝ)))]
- calc ∑ h∈(tc s X ×ˢ tc s X).image (Dd k s),Jh k s X h•∏ j,wt (Hb j) (α j*(h j:ℝ))
-   <= ∑ h∈(tc s X ×ˢ tc s X).image (Dd k s),(J k s X:ℝ)*∏ j,wt (Hb j) (α j*(h j:ℝ)):=by
-       apply ao
+  exact ak9 (A j) _
+ refine G.trans ?_
+ have E:∀ (j:Fin k) (g:ℤ),0 ≤ ĭ (A j) (α j*g):=
+  λ j g ↦ ὐ (Ĝ _) _
+ rw[ᾊ (M:=ℝ) k s X (λ h ↦ ∏ j,ĭ (A j) (α j*(h j:ℝ)))]
+ calc ∑ h∈(ï s X ×ˢ ï s X).image (Ţ k s),ϔ k s X h•∏ j,ĭ (A j) (α j*(h j:ℝ))
+    ≤  ∑ h∈(ï s X ×ˢ ï s X).image (Ţ k s),(J k s X:ℝ)*∏ j,ĭ (A j) (α j*(h j:ℝ)):=by
+       apply đ
        intro h _
-       rw[cp]
-       apply ag _ (l1 fun j _=>ay4 j _)
-       exact_mod_cast amz k s X h
-  _ ≤ ∑ h∈Box,(J k s X:ℝ)*∏ j,wt (Hb j) (α j*(h j:ℝ)):=by
-      apply aq
-      ·intro h hh
-       rw[cr] at hh
-       obtain ⟨q,hq,rfl⟩:=hh
-       rw[a5u,gd]
+       rw[Ł]
+       apply ą _ (𝕯 λ j _ ↦ E j _)
+       exact_mod_cast 𝔟 k s X h
+  _ ≤ ∑ h∈D,(J k s X:ℝ)*∏ j,ĭ (A j) (α j*(h j:ℝ)):=by
+      apply Ŷ
+      ·intro h N
+       rw[Ŧ] at N
+       obtain ⟨q,P,rfl⟩:=N
+       rw[K,ὲ]
        intro j
-       have:=ae7 q hq j
-       rw[abs_lt] at this
-       rw[kp]
+       have:=L q P j
+       rw[Ϙ] at this
+       rw[ᾳ]
        exact this
       ·intro h _ _
-       exact b7 (av _) (l1 fun j _=>ay4 j _)
-  _ = (J k s X:ℝ)*∏ j,∑ g∈Ioo (-(Hb j:ℤ)) (Hb j),wt (Hb j) (α j*g):=by
-      rw[<- bc,jk]
-theorem ase {ι:Type*} (t:Finset ι) (w a:ι->ℝ) (hw:∀ i∈t,0<=w i)
-  (ha:∀ i∈t,0<=a i) (s:ℕ) (hs:1<=s):
-  (∑ i∈t,w i*a i)^(2*s)<=
+       exact Ģ (Ĝ _) (𝕯 λ j _ ↦ E j _)
+  _ = (J k s X:ℝ)*∏ j,∑ g∈Ioo (-(A j:ℤ)) (A j),ĭ (A j) (α j*g):=by
+      rw[ ←  Ħ,Ῠ]
+lemma ase {ι:Type*} (t:Finset ι) (w a:ι → ℝ) (E:∀ i∈t,0 ≤ w i)
+  (H:∀ i∈t,0 ≤ a i) (s:ℕ) (P:1 ≤ s):
+  (∑ i∈t,w i*a i)^(2*s) ≤ 
    (∑ i∈t,w i)^(2*s-2)*(∑ i∈t,w i^2)*(∑ i∈t,a i^(2*s)):=by
- set Wt:=∑ i∈t,w i with hWt
- have hW0:0<=Wt:=cj hw
- rcases hW0.eq_or_lt with h0 | tj
- ·have hz:∀ i∈t,w i=0:=(Finset.sum_eq_zero_iff_of_nonneg hw).mp h0.symm
-  have:∑ i∈t,w i*a i=0:=Finset.sum_eq_zero fun i hi=>by rw[hz i hi,zero_mul]
+ set k:=∑ i∈t,w i with K
+ have A:0 ≤ k:=ŧ E
+ rcases A.eq_or_lt with L | D
+ ·have ñ:∀ i∈t,w i=0:=(Finset.sum_eq_zero_iff_of_nonneg E).mp L.symm
+  have:∑ i∈t,w i*a i=0:=Finset.sum_eq_zero λ i B ↦ by rw[ñ i B,þ]
   rw[this,zero_pow (by omega)]
-  apply b7 (b7 (k0 hW0 _) (cj fun i _=>c4 _))
-  exact cj fun i hi=>k0 (ha i hi) _
- have hpm:=Real.pow_arith_mean_le_arith_mean_pow t (fun i=>w i/Wt) a
-  (fun i hi=>fe (hw i hi) hW0) (by rw[<- ew,div_self tj.ne'])
-  ha s
- have e1:∑ i∈t,w i/Wt *a i=(∑ i∈t,w i*a i)/Wt:=by
-  rw[ew]; apply ai rfl; intro i _; ring
- have e2:∑ i∈t,w i/Wt *a i^s=(∑ i∈t,w i*a i^s)/Wt:=by
-  rw[ew]; apply ai rfl; intro i _; ring
- rw[e1,e2,l8,ax (fb tj _) tj] at hpm
- have h1:(∑ i∈t,w i*a i)^s<=Wt^(s-1)*∑ i∈t,w i*a i^s:=by
-  have e:Wt^s=Wt^(s-1)*Wt:=by rw[<- ob]; congr 1; omega
-  rw[e] at hpm
-  nlinarith[fb tj (s-1)]
- have hS0:0<=∑ i∈t,w i*a i:=cj fun i hi=>b7 (hw i hi) (ha i hi)
- have hcs:=Finset.sum_mul_sq_le_sq_mul_sq t w (fun i=>a i^s)
+  apply Ģ (Ģ (ἶ A _) (ŧ λ i _ ↦ ĩ _))
+  exact ŧ λ i B ↦ ἶ (H i B) _
+ have C:=Real.pow_arith_mean_le_arith_mean_pow t (λ i ↦ w i/k) a
+  (λ i B ↦ Ū (E i B) A) (by rw[ ←  ϸ,div_self D.ne'])
+  H s
+ have M:∑ i∈t,w i/k *a i=(∑ i∈t,w i*a i)/k:=by
+  rw[ϸ]; apply û rfl; intro i _; ring
+ have N:∑ i∈t,w i/k *a i^s=(∑ i∈t,w i*a i^s)/k:=by
+  rw[ϸ]; apply û rfl; intro i _; ring
+ rw[M,N,ἀ,ħ (Ķ D _) D] at C
+ have O:(∑ i∈t,w i*a i)^s ≤ k^(s-1)*∑ i∈t,w i*a i^s:=by
+  have e:k^s=k^(s-1)*k:=by rw[ ←  Ὓ]; congr 1; omega
+  rw[e] at C
+  nlinarith[Ķ D (s-1)]
+ have G:0 ≤ ∑ i∈t,w i*a i:=ŧ λ i B ↦ Ģ (E i B) (H i B)
+ have J:=Finset.sum_mul_sq_le_sq_mul_sq t w (λ i ↦ a i^s)
  calc (∑ i∈t,w i*a i)^(2*s)=((∑ i∈t,w i*a i)^s)^2:=by ring
-  _ ≤ (Wt^(s-1)*∑ i∈t,w i*a i^s)^2:=
-      aj (k0 hS0 _) h1 2
-  _ = Wt^(2*s-2)*(∑ i∈t,w i*a i^s)^2:=by
-      rw[i5,<- ox]; congr 2; omega
-  _ ≤ Wt^(2*s-2)*((∑ i∈t,w i^2)*∑ i∈t,(a i^s)^2):=
-      ab hcs (k0 hW0 _)
-  _ = Wt^(2*s-2)*(∑ i∈t,w i^2)*(∑ i∈t,a i^(2*s)):=by
-      rw[gv]; congr 2
-      apply ai rfl; intro i _; ring
-lemma aq1 (k s:ℕ) (X:Finset ℤ):
-  ∑ h∈(tc s X ×ˢ tc s X).image (Dd k s),(Jh k s X h:ℝ)=
-   ((tc s X ×ˢ tc s X).card:ℝ):=by
- have:=aee (M:=ℝ) k s X (fun _=>(1:ℝ))
- simp only[cp,di,a9] at this
- rw[<- this]
-theorem asf (k s:ℕ) (hs:1<=s) (X:Finset ℤ) (α:Fin k->ℝ) (Hb:Fin k->ℕ)
-  (ae7:∀ q∈tc s X ×ˢ tc s X,∀ j,|Dd k s q j|<Hb j):
-  (∑ m∈X,‖W k X (fun j=>α j*(m:ℝ)^(j.val+1))‖^(2*s))^(2*s)<=
-   (((tc s X ×ˢ tc s X).card:ℝ))^(2*s-1)*(J k s X:ℝ)^2*
-    ∏ j,∑ g∈Ioo (-(Hb j:ℤ)) (Hb j),wt (Hb j) (α j*g):=by
+  _ ≤ (k^(s-1)*∑ i∈t,w i*a i^s)^2:=
+      Ĉ (ἶ G _) O 2
+  _ = k^(2*s-2)*(∑ i∈t,w i*a i^s)^2:=by
+      rw[ŝ, ←  ἷ]; congr 2; omega
+  _ ≤ k^(2*s-2)*((∑ i∈t,w i^2)*∑ i∈t,(a i^s)^2):=
+      î J (ἶ A _)
+  _ = k^(2*s-2)*(∑ i∈t,w i^2)*(∑ i∈t,a i^(2*s)):=by
+      rw[ϋ]; congr 2
+      apply û rfl; intro i _; ring
+lemma 𝓗 (k s:ℕ) (X:Finset ℤ):
+  ∑ h∈(ï s X ×ˢ ï s X).image (Ţ k s),(ϔ k s X h:ℝ)=
+   ((ï s X ×ˢ ï s X).card:ℝ):=by
+ have:=ᾊ (M:=ℝ) k s X (λ _ ↦ (1:ℝ))
+ simp only[Ł,ĝ,ķ] at this
+ rw[ ←  this]
+lemma asf (k s:ℕ) (R:1 ≤ s) (X:Finset ℤ) (α:Fin k → ℝ) (A:Fin k → ℕ)
+  (D:∀ q∈ï s X ×ˢ ï s X,∀ j,|Ţ k s q j|<A j):
+  (∑ m∈X,‖W k X (λ j ↦ α j*(m:ℝ)^(j.val+1))‖^(2*s))^(2*s) ≤ 
+   (((ï s X ×ˢ ï s X).card:ℝ))^(2*s-1)*(J k s X:ℝ)^2*
+    ∏ j,∑ g∈Ioo (-(A j:ℤ)) (A j),ĭ (A j) (α j*g):=by
  classical
- set Img:=(tc s X ×ˢ tc s X).image (Dd k s) with a5v
- set Ct:=((tc s X ×ˢ tc s X).card:ℝ) with hCt
- have xd:0<=∑ m∈X,‖W k X (fun j=>α j*(m:ℝ)^(j.val+1))‖^(2*s):=
-  cj fun _ _=>by positivity
- have hV4:=ala k s X α
- have hH:=ase Img (fun h=>(Jh k s X h:ℝ)) (fun h=>‖W k X (vz α h)‖)
-  (fun _ _=>av _) (fun _ _=>aw _) s hs
- have hJ2:∑ h∈Img,(Jh k s X h:ℝ)^2<=(J k s X:ℝ)*Ct:=by
-  calc ∑ h∈Img,(Jh k s X h:ℝ)^2<=∑ h∈Img,(J k s X:ℝ)*(Jh k s X h:ℝ):=by
-        apply ao
+ set u:=(ï s X ×ˢ ï s X).image (Ţ k s) with G
+ set B:=((ï s X ×ˢ ï s X).card:ℝ) with U
+ have Q:0 ≤ ∑ m∈X,‖W k X (λ j ↦ α j*(m:ℝ)^(j.val+1))‖^(2*s):=
+  ŧ λ _ _ ↦ by positivity
+ have L:=ala k s X α
+ have S:=ase u (λ h ↦ (ϔ k s X h:ℝ)) (λ h ↦ ‖W k X (Ρ α h)‖)
+  (λ _ _ ↦ Ĝ _) (λ _ _ ↦ ċ _) s R
+ have M:∑ h∈u,(ϔ k s X h:ℝ)^2 ≤ (J k s X:ℝ)*B:=by
+  calc ∑ h∈u,(ϔ k s X h:ℝ)^2 ≤ ∑ h∈u,(J k s X:ℝ)*(ϔ k s X h:ℝ):=by
+        apply đ
         intro h _
         rw[sq]
-        apply ag _ (av _)
-        exact_mod_cast amz k s X h
-   _=(J k s X:ℝ)*Ct:=by rw[<- bc,aq1]
- have a1l:∑ h∈Img,‖W k X (vz α h)‖^(2*s)<=
-   (J k s X:ℝ)*∏ j,∑ g∈Ioo (-(Hb j:ℤ)) (Hb j),wt (Hb j) (α j*g):=by
-  refine br ?_ (aoz k s X α Hb ae7)
-  apply aq
-  ·intro h hh
-   rw[a5v,cr] at hh
-   obtain ⟨q,hq,rfl⟩:=hh
-   rw[gd]
+        apply ą _ (Ĝ _)
+        exact_mod_cast 𝔟 k s X h
+   _=(J k s X:ℝ)*B:=by rw[ ←  Ħ,𝓗]
+ have E:∑ h∈u,‖W k X (Ρ α h)‖^(2*s) ≤ 
+   (J k s X:ℝ)*∏ j,∑ g∈Ioo (-(A j:ℤ)) (A j),ĭ (A j) (α j*g):=by
+  refine ī ?_ (aoz k s X α A D)
+  apply Ŷ
+  ·intro h N
+   rw[G,Ŧ] at N
+   obtain ⟨q,Y,rfl⟩:=N
+   rw[ὲ]
    intro j
-   have:=ae7 q hq j
-   rw[abs_lt] at this
-   rw[kp]
+   have:=D q Y j
+   rw[Ϙ] at this
+   rw[ᾳ]
    exact this
   ·intro _ _ _; positivity
- have hP0:0<=∏ j,∑ g∈Ioo (-(Hb j:ℤ)) (Hb j),wt (Hb j) (α j*g):=
-  l1 fun j _=>cj fun g _=>aba (av _) _
- have a5w:0<=Ct:=av _
- have hJ0:(0:ℝ)<=J k s X:=av _
- calc (∑ m∈X,‖W k X (fun j=>α j*(m:ℝ)^(j.val+1))‖^(2*s))^(2*s)
-   <= (∑ h∈Img,(Jh k s X h:ℝ)*‖W k X (vz α h)‖)^(2*s):=
-       aj xd hV4 _
-  _ ≤ (∑ h∈Img,(Jh k s X h:ℝ))^(2*s-2)*(∑ h∈Img,(Jh k s X h:ℝ)^2)*
-        (∑ h∈Img,‖W k X (vz α h)‖^(2*s)):=hH
-  _ ≤ Ct^(2*s-2)*((J k s X:ℝ)*Ct)*
-       ((J k s X:ℝ)*∏ j,∑ g∈Ioo (-(Hb j:ℤ)) (Hb j),wt (Hb j) (α j*g)):=by
-      rw[aq1]
-      apply a8 (ab hJ2 (k0 a5w _)) a1l
-       (cj fun _ _=>by positivity) (by positivity)
-  _ = Ct^(2*s-1)*(J k s X:ℝ)^2*
-       ∏ j,∑ g∈Ioo (-(Hb j:ℤ)) (Hb j),wt (Hb j) (α j*g):=by
-      rw[show 2*s-1=(2*s-2)+1 by omega,ob]
+ have T:0 ≤ ∏ j,∑ g∈Ioo (-(A j:ℤ)) (A j),ĭ (A j) (α j*g):=
+  𝕯 λ j _ ↦ ŧ λ g _ ↦ ὐ (Ĝ _) _
+ have K:0 ≤ B:=Ĝ _
+ have O:(0:ℝ) ≤ J k s X:=Ĝ _
+ calc (∑ m∈X,‖W k X (λ j ↦ α j*(m:ℝ)^(j.val+1))‖^(2*s))^(2*s)
+    ≤  (∑ h∈u,(ϔ k s X h:ℝ)*‖W k X (Ρ α h)‖)^(2*s):=
+       Ĉ Q L _
+  _ ≤ (∑ h∈u,(ϔ k s X h:ℝ))^(2*s-2)*(∑ h∈u,(ϔ k s X h:ℝ)^2)*
+        (∑ h∈u,‖W k X (Ρ α h)‖^(2*s)):=S
+  _ ≤ B^(2*s-2)*((J k s X:ℝ)*B)*
+       ((J k s X:ℝ)*∏ j,∑ g∈Ioo (-(A j:ℤ)) (A j),ĭ (A j) (α j*g)):=by
+      rw[𝓗]
+      apply Ď (î M (ἶ K _)) E
+       (ŧ λ _ _ ↦ by positivity) (by positivity)
+  _ = B^(2*s-1)*(J k s X:ℝ)^2*
+       ∏ j,∑ g∈Ioo (-(A j:ℤ)) (A j),ĭ (A j) (α j*g):=by
+      rw[show 2*s-1=(2*s-2)+1 by omega,Ὓ]
       ring
-noncomputable def ψ (t x:ℝ):ℝ:=-(t/(2*c2))*aa x
-lemma acz (t:ℝ) {n:ℕ} (hn:1<=n):
-  (n:ℂ)^(-((t:ℂ)*lu))=eR (ψ t n):=by
- have t6:(n:ℂ)≠0:=by exact_mod_cast (show n≠0 by omega)
- rw[gq t6,eR,ψ]
- have ur:Complex.log (n:ℂ)=((aa n:ℝ):ℂ):=by
-  rw[<- m7,j8 (av n)]
- rw[ur]
+noncomputable def ψ (t x:ℝ):ℝ:=-(t/(2*Ē))*Ñ x
+lemma ᾐ (t:ℝ) {n:ℕ} (A:1 ≤ n):
+  (n:ℂ)^(-((t:ℂ)*Ὠ))=æ (ψ t n):=by
+ have z:(n:ℂ)≠0:=by exact_mod_cast (show n≠0 by omega)
+ rw[ΐ z,æ,ψ]
+ have k:Complex.log (n:ℂ)=((Ñ n:ℝ):ℂ):=by
+  rw[ ←  m7,ῗ (Ĝ n)]
+ rw[k]
  congr 1
- have hpi:(c2:ℂ)≠0:=by exact_mod_cast qd
+ have j:(Ē:ℂ)≠0:=by exact_mod_cast qd
  push_cast
  field_simp
-lemma telescope (g:ℕ->ℂ) (N N':ℕ) (h:N<=N'):
-  ∑ n∈Ioc N N',(g n-g (n+1))=g (N+1)-g (N'+1):=by
- induction N',h using Nat.le_induction with
+lemma ϗ (g:ℕ → ℂ) (N f:ℕ) (h:N ≤ f):
+  ∑ n∈Ioc N f,(g n-g (n+1))=g (N+1)-g (f+1):=by
+ induction f,h using Nat.le_induction with
  | base=>simp
  | succ m hm ih=>
   rw[Finset.sum_Ioc_succ_top hm,ih]
   ring
-theorem shift_le (f:ℕ->ℂ) (hf:∀ n,‖f n‖<=1) (N N' y:ℕ):
-  ‖∑ n∈Ioc N N',f n-∑ n∈Ioc N N',f (n+y)‖<=2*y:=by
+lemma ἃ (f:ℕ → ℂ) (k:∀ n,‖f n‖ ≤ 1) (N j y:ℕ):
+  ‖∑ n∈Ioc N j,f n-∑ n∈Ioc N j,f (n+y)‖ ≤ 2*y:=by
  induction y with
  | zero=>simp
  | succ y ih=>
-  have h1:‖∑ n∈Ioc N N',f (n+y)-∑ n∈Ioc N N',f (n+(y+1))‖<=2:=by
-   rcases ig N N' with h | h
-   ·rw[<- dn]
-    have e:∀ n,f (n+y)-f (n+(y+1))=(fun m=>f (m+y)) n-(fun m=>f (m+y)) (n+1):=by
+  have q:‖∑ n∈Ioc N j,f (n+y)-∑ n∈Ioc N j,f (n+(y+1))‖ ≤ 2:=by
+   rcases ų N j with h | h
+   ·rw[ ←  Ἡ]
+    have e:∀ n,f (n+y)-f (n+(y+1))=(λ m ↦ f (m+y)) n-(λ m ↦ f (m+y)) (n+1):=by
      intro n; simp only; ring_nf
     simp_rw[e]
-    rw[telescope _ N N' h]
-    refine (ej _ _).trans ?_
-    linarith[hf (N+1+y),hf (N'+1+y)]
+    rw[ϗ _ N j h]
+    refine (Ũ _ _).trans ?_
+    linarith[k (N+1+y),k (j+1+y)]
    ·rw[s0 (by omega)]
     simp
-  calc ‖∑ n∈Ioc N N',f n-∑ n∈Ioc N N',f (n+(y+1))‖
-    <= ‖∑ n∈Ioc N N',f n-∑ n∈Ioc N N',f (n+y)‖+
-        ‖∑ n∈Ioc N N',f (n+y)-∑ n∈Ioc N N',f (n+(y+1))‖:=
+  calc ‖∑ n∈Ioc N j,f n-∑ n∈Ioc N j,f (n+(y+1))‖
+     ≤  ‖∑ n∈Ioc N j,f n-∑ n∈Ioc N j,f (n+y)‖+
+        ‖∑ n∈Ioc N j,f (n+y)-∑ n∈Ioc N j,f (n+(y+1))‖:=
         norm_sub_le_norm_sub_add_norm_sub _ _ _
-   _<=2*y+2:=e8 ih h1
+   _ ≤ 2*y+2:=Ŝ ih q
    _=2*((y+1:ℕ):ℝ):=by push_cast; ring
-noncomputable def vb (t:ℝ) (k:ℕ) (n:ℝ):Fin k->ℝ:=
- fun j=>-(t/(2*c2))*(-1)^(j.val)/((j.val+1)*n^(j.val+1))
-theorem ao0 (t:ℝ) (k:ℕ) {n y:ℝ} (hn:0<n) (hy:0<=y) (hyn:2*y<=n):
-  |ψ t (n+y)-ψ t n-∑ j:Fin k,vb t k n j*y^(j.val+1)|<=
-   |t|/c2*(y/n)^(k+1):=by
- set x:=-(y/n) with hx
- have hxa:|x|=y/n:=by rw[hx,j1,bh (fe hy hn.le)]
- have hx2:|x|<=1/2:=by rw[hxa,ay hn]; linarith
- have x2:|x|<1:=by linarith
- have hT:=Real.abs_log_sub_add_sum_range_le x2 k
- have ur:aa (n+y)=aa n+aa (1-x):=by
-  rw[<- ca hn.ne' (by rw[hx]; have:=fe hy hn.le; linarith)]
+noncomputable def ı (t:ℝ) (k:ℕ) (n:ℝ):Fin k → ℝ:=
+ λ j ↦ -(t/(2*Ē))*(-1)^(j.val)/((j.val+1)*n^(j.val+1))
+lemma ao0 (t:ℝ) (k:ℕ) {n y:ℝ} (B:0<n) (D:0 ≤ y) (G:2*y ≤ n):
+  |ψ t (n+y)-ψ t n-∑ j:Fin k,ı t k n j*y^(j.val+1)| ≤ 
+   |t|/Ē*(y/n)^(k+1):=by
+ set x:=-(y/n) with A
+ have z:|x|=y/n:=by rw[A,ſ,ġ (Ū D B.le)]
+ have M:|x| ≤ 1/2:=by rw[z,ĕ B]; linarith
+ have H:|x|<1:=by linarith
+ have J:=Real.abs_log_sub_add_sum_range_le H k
+ have E:Ñ (n+y)=Ñ n+Ñ (1-x):=by
+  rw[ ←  Ļ B.ne' (by rw[A]; have:=Ū D B.le; linarith)]
   congr 1
-  rw[hx]; field_simp; ring
- have hsum:∑ j:Fin k,vb t k n j*y^(j.val+1)=
-   (t/(2*c2))*∑ i∈range k,x^(i+1)/(i+1):=by
-  rw[bc,
-   <- md (fun i=>t/(2*c2)*(x^(i+1)/(i+1))) k]
-  apply ai rfl
+  rw[A]; field_simp; ring
+ have q:∑ j:Fin k,ı t k n j*y^(j.val+1)=
+   (t/(2*Ē))*∑ i∈Ó k,x^(i+1)/(i+1):=by
+  rw[Ħ,
+    ←  md (λ i ↦ t/(2*Ē)*(x^(i+1)/(i+1))) k]
+  apply û rfl
   intro i _
-  simp only[vb]
-  rw[hx,neg_pow (y/n),l8 y n]
+  simp only[ı]
+  rw[A,neg_pow (y/n),ἀ y n]
   field_simp
   ring
- have abd:ψ t (n+y)-ψ t n-∑ j:Fin k,vb t k n j*y^(j.val+1)=
-   -(t/(2*c2))*((∑ i∈range k,x^(i+1)/(i+1))+aa (1-x)):=by
-  rw[hsum,ψ,ψ,ur]
+ have C:ψ t (n+y)-ψ t n-∑ j:Fin k,ı t k n j*y^(j.val+1)=
+   -(t/(2*Ē))*((∑ i∈Ó k,x^(i+1)/(i+1))+Ñ (1-x)):=by
+  rw[q,ψ,ψ,E]
   ring
- rw[abd,n4,j1,abs_div,a7 (by positivity:(0:ℝ)<2*c2)]
- have hpi:=du
- have h2:|x|^(k+1)/(1-|x|)<=2*(y/n)^(k+1):=by
-  rw[ay (by linarith),<- hxa]
-  have:0<=|x|^(k+1):=by positivity
+ rw[C,Ἦ,ſ,abs_div,Ċ (by positivity:(0:ℝ)<2*Ē)]
+ have K:=Ŗ
+ have L:|x|^(k+1)/(1-|x|) ≤ 2*(y/n)^(k+1):=by
+  rw[ĕ (by linarith), ←  z]
+  have:0 ≤ |x|^(k+1):=by positivity
   nlinarith
- calc |t|/(2*c2)*|(∑ i∈range k,x^(i+1)/(i+1))+aa (1-x)|
-   <= |t|/(2*c2)*(2*(y/n)^(k+1)):=
-       ab (hT.trans h2) (by positivity)
-  _=|t|/c2*(y/n)^(k+1):=by field_simp
-lemma ag6 (x:ℝ):‖eR x-1‖<=2*c2*|x|:=by
- unfold eR
- have:=Real.norm_exp_I_mul_ofReal_sub_one_le (x:=2*c2*x)
- rw[au,n4,a7 (by positivity:(0:ℝ)<2*c2)] at this
+ calc |t|/(2*Ē)*|(∑ i∈Ó k,x^(i+1)/(i+1))+Ñ (1-x)|
+    ≤  |t|/(2*Ē)*(2*(y/n)^(k+1)):=
+       î (J.trans L) (by positivity)
+  _=|t|/Ē*(y/n)^(k+1):=by field_simp
+lemma ag6 (x:ℝ):‖æ x-1‖ ≤ 2*Ē*|x|:=by
+ unfold æ
+ rw[Ŵ]
+ have:=Real.norm_exp_I_mul_ofReal_sub_one_le (x:=2*Ē*x)
+ rw[Ě,Ἦ,Ċ (by positivity:(0:ℝ)<2*Ē)] at this
  exact this
-theorem ai6 (t:ℝ) (k M:ℕ) {n:ℝ} (hn:0<n) (hM:2*(M:ℝ)^2<=n):
-  ‖∑ m₁∈Icc (1:ℤ) M,∑ m₂∈Icc (1:ℤ) M,eR (ψ t (n+(m₁:ℝ)*m₂))‖<=
-   ∑ m₁∈Icc (1:ℤ) M,‖W k (Icc 1 M) (fun j=>vb t k n j*(m₁:ℝ)^(j.val+1))‖+
+lemma ai6 (t:ℝ) (k M:ℕ) {n:ℝ} (C:0<n) (U:2*(M:ℝ)^2 ≤ n):
+  ‖∑ m₁∈Icc (1:ℤ) M,∑ m₂∈Icc (1:ℤ) M,æ (ψ t (n+(m₁:ℝ)*m₂))‖ ≤ 
+   ∑ m₁∈Icc (1:ℤ) M,‖W k (Icc 1 M) (λ j ↦ ı t k n j*(m₁:ℝ)^(j.val+1))‖+
     (M:ℝ)^2*(2*|t| *((M:ℝ)^2/n)^(k+1)):=by
- set X:=Icc (1:ℤ) M with hX
- have u3:∀ m∈X,(1:ℝ)<=m∧(m:ℝ)<=M:=by
-  intro m hm
-  rw[hX,ar] at hm
-  exact ⟨by exact_mod_cast hm.1,by exact_mod_cast hm.2⟩
- have hR:∀ m₁∈X,∀ m₂∈X,
-   ‖eR (ψ t (n+(m₁:ℝ)*m₂))-eR (ψ t n)*
-    eR (ip (fun j=>vb t k n j*(m₁:ℝ)^(j.val+1)) (phi k m₂))‖<=
+ set X:=Icc (1:ℤ) M with H
+ have J:∀ m∈X,(1:ℝ) ≤ m∧(m:ℝ) ≤ M:=by
+  intro m G
+  rw[H,ē] at G
+  exact ⟨by exact_mod_cast G.1,by exact_mod_cast G.2⟩
+ have O:∀ m₁∈X,∀ m₂∈X,
+   ‖æ (ψ t (n+(m₁:ℝ)*m₂))-æ (ψ t n)*
+    æ (Š (λ j ↦ ı t k n j*(m₁:ℝ)^(j.val+1)) (Ŋ k m₂))‖ ≤ 
     2*|t| *((M:ℝ)^2/n)^(k+1):=by
   intro m₁ h₁ m₂ h₂
-  obtain ⟨a1,a2⟩:=u3 m₁ h₁
-  obtain ⟨b1,b2⟩:=u3 m₂ h₂
-  set y:=(m₁:ℝ)*m₂ with hy
-  have hy0:0<=y:=by positivity
-  have hyM:y<=(M:ℝ)^2:=by rw[hy,sq]; exact a8 a2 b2 (by linarith) (by linarith)
-  have hyn:2*y<=n:=by linarith
-  have hT:=ao0 t k hn hy0 hyn
-  have hip:ip (fun j=>vb t k n j*(m₁:ℝ)^(j.val+1)) (phi k m₂)=
-    ∑ j:Fin k,vb t k n j*y^(j.val+1):=by
-   unfold ip phi
-   apply ai rfl
+  obtain ⟨a1,a2⟩:=J m₁ h₁
+  obtain ⟨V,S⟩:=J m₂ h₂
+  set y:=(m₁:ℝ)*m₂ with K
+  have z:0 ≤ y:=by positivity
+  have A:y ≤ (M:ℝ)^2:=by rw[K,sq]; exact Ď a2 S (by linarith) (by linarith)
+  have D:2*y ≤ n:=by linarith
+  have L:=ao0 t k C z D
+  have B:Š (λ j ↦ ı t k n j*(m₁:ℝ)^(j.val+1)) (Ŋ k m₂)=
+    ∑ j:Fin k,ı t k n j*y^(j.val+1):=by
+   unfold Š Ŋ
+   apply û rfl
    intro j _
-   rw[hy,i5]
+   rw[K,ŝ]
    push_cast
    ring
-  rw[hip,<- ab9]
-  set r:=ψ t (n+y)-ψ t n-∑ j:Fin k,vb t k n j*y^(j.val+1) with hr
-  have e:ψ t (n+y)=(ψ t n+∑ j:Fin k,vb t k n j*y^(j.val+1))+r:=by
-   rw[hr]; ring
-  rw[e,ab9,<- mul_sub_one,bo,y6,iq]
+  rw[B, ←  Ř]
+  set r:=ψ t (n+y)-ψ t n-∑ j:Fin k,ı t k n j*y^(j.val+1) with P
+  have e:ψ t (n+y)=(ψ t n+∑ j:Fin k,ı t k n j*y^(j.val+1))+r:=by
+   rw[P]; ring
+  rw[e,Ř, ←  mul_sub_one,ĉ,Η,Œ]
   refine (ag6 r).trans ?_
-  have a5x:(y/n)^(k+1)<=((M:ℝ)^2/n)^(k+1):=
-   aj (fe hy0 hn.le) (a4 hyM hn.le) _
-  have hpi:=du
-  calc 2*c2*|r|<=2*c2*(|t|/c2*(y/n)^(k+1)):=
-        ab hT (by positivity)
+  have E:(y/n)^(k+1) ≤ ((M:ℝ)^2/n)^(k+1):=
+   Ĉ (Ū z C.le) (ř A C.le) _
+  have N:=Ŗ
+  calc 2*Ē*|r| ≤ 2*Ē*(|t|/Ē*(y/n)^(k+1)):=
+        î L (by positivity)
    _=2*|t| *(y/n)^(k+1):=by field_simp
    _ ≤ 2*|t| *((M:ℝ)^2/n)^(k+1):=
-       ab a5x (by positivity)
- have u8:∑ m₁∈X,∑ m₂∈X,eR (ψ t (n+(m₁:ℝ)*m₂))=
-   eR (ψ t n)*∑ m₁∈X,W k X (fun j=>vb t k n j*(m₁:ℝ)^(j.val+1))+
-   ∑ m₁∈X,∑ m₂∈X,(eR (ψ t (n+(m₁:ℝ)*m₂))-eR (ψ t n)*
-    eR (ip (fun j=>vb t k n j*(m₁:ℝ)^(j.val+1)) (phi k m₂))):=by
-  simp only[W,bc,dn]
+       î E (by positivity)
+ have Q:∑ m₁∈X,∑ m₂∈X,æ (ψ t (n+(m₁:ℝ)*m₂))=
+   æ (ψ t n)*∑ m₁∈X,W k X (λ j ↦ ı t k n j*(m₁:ℝ)^(j.val+1))+
+   ∑ m₁∈X,∑ m₂∈X,(æ (ψ t (n+(m₁:ℝ)*m₂))-æ (ψ t n)*
+    æ (Š (λ j ↦ ı t k n j*(m₁:ℝ)^(j.val+1)) (Ŋ k m₂))):=by
+  simp only[W,Ħ,Ἡ]
   ring
- rw[u8]
- refine (ds _ _).trans (e8 ?_ ?_)
- ·rw[bo,y6,iq]
-  exact c5 _ _
- ·refine (c5 _ _).trans ?_
-  calc ∑ m₁∈X,‖∑ m₂∈X,(eR (ψ t (n+(m₁:ℝ)*m₂))-eR (ψ t n)*
-        eR (ip (fun j=>vb t k n j*(m₁:ℝ)^(j.val+1)) (phi k m₂)))‖
-    <= ∑ m₁∈X,∑ a1m∈X,2*|t| *((M:ℝ)^2/n)^(k+1):=by
-        apply ao
+ rw[Q]
+ refine (Ś _ _).trans (Ŝ ?_ ?_)
+ ·rw[ĉ,Η,Œ]
+  exact ŀ _ _
+ ·refine (ŀ _ _).trans ?_
+  calc ∑ m₁∈X,‖∑ m₂∈X,(æ (ψ t (n+(m₁:ℝ)*m₂))-æ (ψ t n)*
+        æ (Š (λ j ↦ ı t k n j*(m₁:ℝ)^(j.val+1)) (Ŋ k m₂)))‖
+     ≤  ∑ m₁∈X,∑ a1m∈X,2*|t| *((M:ℝ)^2/n)^(k+1):=by
+        apply đ
         intro m₁ h₁
-        refine (c5 _ _).trans (ao fun m₂ h₂=>hR m₁ h₁ m₂ h₂)
+        refine (ŀ _ _).trans (đ λ m₂ h₂ ↦ O m₁ h₁ m₂ h₂)
    _ = (M:ℝ)^2*(2*|t| *((M:ℝ)^2/n)^(k+1)):=by
-       rw[a9,a9,hX,ky,cp,cp]
-       simp only[add_sub_cancel_right,mh]
+       rw[ķ,ķ,H,ᾴ,Ł,Ł]
+       simp only[add_sub_cancel_right,𝖃]
        ring
-noncomputable def Bn (n:ℕ):ℝ:=((4*n:ℕ):ℝ)^(8*n^3)
-lemma aef {n:ℕ} (hn:1<=n):1<=Bn n:=by
- unfold Bn
- apply dx
- exact_mod_cast (by omega:1<=4*n)
-lemma auw {n n':ℕ} (hn:1<=n) (h:n<=n'):Bn n<=Bn n':=by
- unfold Bn
- calc ((4*n:ℕ):ℝ)^(8*n^3)<=((4*n':ℕ):ℝ)^(8*n^3):=
-       aj (av _) (by exact_mod_cast (by omega:4*n<=4*n')) _
-  _ ≤ ((4*n':ℕ):ℝ)^(8*n'^3):=by
-      apply fy (by exact_mod_cast (by omega:1<=4*n'))
-      have:=ec h 3
+noncomputable def Ĳ (n:ℕ):ℝ:=((4*n:ℕ):ℝ)^(8*n^3)
+lemma ᾋ {n:ℕ} (i:1 ≤ n):1 ≤ Ĳ n:=by
+ unfold Ĳ
+ apply Β
+ exact_mod_cast (by omega:1 ≤ 4*n)
+lemma auw {n i:ℕ} (j:1 ≤ n) (h:n ≤ i):Ĳ n ≤ Ĳ i:=by
+ unfold Ĳ
+ calc ((4*n:ℕ):ℝ)^(8*n^3) ≤ ((4*i:ℕ):ℝ)^(8*n^3):=
+       Ĉ (Ĝ _) (by exact_mod_cast (by omega:4*n ≤ 4*i)) _
+  _ ≤ ((4*i:ℕ):ℝ)^(8*i^3):=by
+      apply ὗ (by exact_mod_cast (by omega:1 ≤ 4*i))
+      have:=ἧ h 3
       omega
-lemma a5y (k s:ℕ) (hk:1<=k):
-  ((k^k)^(k+s))^2*(k^k)^(4*(k+s)^2)<=(4*(k+s))^(8*(k+s)^3):=by
+lemma a5y (k s:ℕ) (A:1 ≤ k):
+  ((k^k)^(k+s))^2*(k^k)^(4*(k+s)^2) ≤ (4*(k+s))^(8*(k+s)^3):=by
  have e:((k^k)^(k+s))^2*(k^k)^(4*(k+s)^2)=
    k^(k*(k+s)*2+k*(4*(k+s)^2)):=by
-  rw[<- ox,<- ox,<- ox,<- oy]; ring_nf
+  rw[ ←  ἷ, ←  ἷ, ←  ἷ, ←  Ὁ]; ring_nf
  rw[e]
  calc k^(k*(k+s)*2+k*(4*(k+s)^2))
-   <= (4*(k+s))^(k*(k+s)*2+k*(4*(k+s)^2)):=
-       ec (by omega) _
+    ≤  (4*(k+s))^(k*(k+s)*2+k*(4*(k+s)^2)):=
+       ἧ (by omega) _
   _ ≤ (4*(k+s))^(8*(k+s)^3):=by
-      apply ga (by omega)
-      have h1:k<=k+s:=by omega
-      have h2:1<=k+s:=by omega
-      have h3:k*(k+s)<=(k+s)^2:=by rw[sq]; exact gb _ h1
-      have h4:k*(k+s)^2<=(k+s)^3:=by
+      apply ᾇ (by omega)
+      have d:k ≤ k+s:=by omega
+      have j:1 ≤ k+s:=by omega
+      have C:k*(k+s) ≤ (k+s)^2:=by rw[sq]; exact ὺ _ d
+      have z:k*(k+s)^2 ≤ (k+s)^3:=by
        rw[show (k+s)^3=(k+s)*(k+s)^2 by ring]
-       exact gb _ h1
-      have h5:(k+s)^2<=(k+s)^3:=ga h2 (by norm_num)
+       exact ὺ _ d
+      have B:(k+s)^2 ≤ (k+s)^3:=ᾇ j (by norm_num)
       nlinarith
-lemma a5z (k s:ℕ) (hk:2<=k) (hs:1<=s):
-  ((k+s).factorial)^2*k.factorial*4^(2*s+k*(k-1)/2)*4^(4*(k+s)^2)<=
+lemma a5z (k s:ℕ) (E:2 ≤ k) (H:1 ≤ s):
+  ((k+s).factorial)^2*k.factorial*4^(2*s+k*(k-1)/2)*4^(4*(k+s)^2) ≤ 
    (4*(k+s))^(8*(k+s)^3):=by
- obtain ⟨n,hn⟩:∃ n,n=k+s:=⟨_,rfl⟩
- rw[<- hn]
- have hn3:3<=n:=by omega
- have hf:n.factorial<=(4*n)^n:=
-  (nq n).trans (ec (by omega) _)
- have hkf:k.factorial<=(4*n)^n:=(Nat.factorial_le (by omega)).trans hf
- have h4:∀ a:ℕ,4^a<=(4*n)^a:=fun a=>ec (by omega) a
- have ha:2*s+k*(k-1)/2<=2*n^2:=by
-  have h1:k*(k-1)/2<=k*(k-1):=lj _ _
-  have h2:k*(k-1)<=n*n:=gl (by omega) (by omega)
-  have h3:s<=n:=by omega
-  have h5:2*n<=n*n:=by nlinarith
+ obtain ⟨n,D⟩:∃ n,n=k+s:=⟨_,rfl⟩
+ rw[ ←  D]
+ have j:3 ≤ n:=by omega
+ have A:n.factorial ≤ (4*n)^n:=
+  (nq n).trans (ἧ (by omega) _)
+ have d:k.factorial ≤ (4*n)^n:=(Nat.factorial_le (by omega)).trans A
+ have u:∀ a:ℕ,4^a ≤ (4*n)^a:=λ a ↦ ἧ (by omega) a
+ have B:2*s+k*(k-1)/2 ≤ 2*n^2:=by
+  have K:k*(k-1)/2 ≤ k*(k-1):=Ὴ _ _
+  have J:k*(k-1) ≤ n*n:=ἴ (by omega) (by omega)
+  have G:s ≤ n:=by omega
+  have C:2*n ≤ n*n:=by nlinarith
   rw[sq]; omega
  calc (n.factorial)^2*k.factorial*4^(2*s+k*(k-1)/2)*4^(4*n^2)
-   <= ((4*n)^n)^2*(4*n)^n*(4*n)^(2*n^2)*(4*n)^(4*n^2):=
-       gl (gl (gl (ec hf 2) hkf)
-        ((h4 _).trans (ga (by omega) ha))) (h4 _)
+    ≤  ((4*n)^n)^2*(4*n)^n*(4*n)^(2*n^2)*(4*n)^(4*n^2):=
+       ἴ (ἴ (ἴ (ἧ A 2) d)
+        ((u _).trans (ᾇ (by omega) B))) (u _)
   _ = (4*n)^(n*2+n+2*n^2+4*n^2):=by
-      rw[<- ox,<- oy,<- oy,<- oy]
+      rw[ ←  ἷ, ←  Ὁ, ←  Ὁ, ←  Ὁ]
   _ ≤ (4*n)^(8*n^3):=by
-      apply ga (by omega)
-      have h5:3*n<=n^2:=by nlinarith
-      have h6:3*n^2<=n^3:=by
-       rw[show n^3=n*n^2 by ring]; exact gb _ hn3
+      apply ᾇ (by omega)
+      have C:3*n ≤ n^2:=by nlinarith
+      have F:3*n^2 ≤ n^3:=by
+       rw[show n^3=n*n^2 by ring]; exact ὺ _ j
       nlinarith
-lemma a50 (k s:ℕ) (hk:2<=k) (hs:1<=s):
-  4^(k-1)*((k-1)*2)^(k+s)*k.factorial<=(4*(k+s))^(8*(k+s)^3):=by
- obtain ⟨n,hn⟩:∃ n,n=k+s:=⟨_,rfl⟩
- rw[<- hn]
- have hn3:3<=n:=by omega
- have hf:k.factorial<=(4*n)^n:=
-  (nq k).trans ((ec (by omega) _).trans
-   (ga (by omega) (by omega)))
+lemma a50 (k s:ℕ) (z:2 ≤ k) (A:1 ≤ s):
+  4^(k-1)*((k-1)*2)^(k+s)*k.factorial ≤ (4*(k+s))^(8*(k+s)^3):=by
+ obtain ⟨n,d⟩:∃ n,n=k+s:=⟨_,rfl⟩
+ rw[ ←  d]
+ have j:3 ≤ n:=by omega
+ have x:k.factorial ≤ (4*n)^n:=
+  (nq k).trans ((ἧ (by omega) _).trans
+   (ᾇ (by omega) (by omega)))
  calc 4^(k-1)*((k-1)*2)^n*k.factorial
-   <= (4*n)^n*(4*n)^n*(4*n)^n:=
-       gl (gl
-        ((ec (show 4<=4*n by omega) _).trans
-         (ga (by omega) (show k-1<=n by omega)))
-        (ec (show (k-1)*2<=4*n by omega) n)) hf
-  _=(4*n)^(n+n+n):=by rw[<- oy,<- oy]
+    ≤  (4*n)^n*(4*n)^n*(4*n)^n:=
+       ἴ (ἴ
+        ((ἧ (show 4 ≤ 4*n by omega) _).trans
+         (ᾇ (by omega) (show k-1 ≤ n by omega)))
+        (ἧ (show (k-1)*2 ≤ 4*n by omega) n)) x
+  _=(4*n)^(n+n+n):=by rw[ ←  Ὁ, ←  Ὁ]
   _ ≤ (4*n)^(8*n^3):=by
-      apply ga (by omega)
-      have h5:n<=n^3:=Nat.le_self_pow (by norm_num) n
+      apply ᾇ (by omega)
+      have B:n ≤ n^3:=Nat.le_self_pow (by norm_num) n
       omega
-theorem asg {k s:ℕ} {Δ C:ℝ} (hk:2<=k) (hs:1<=s) (a51:0<=Δ)
-  (hΔ:Δ<=(k:ℝ)^2) (hC:0<=C):aau k s Δ C<=3*Bn (k+s)*(C+1):=by
- have hkR:(2:ℝ)<=k:=by exact_mod_cast hk
- have hsR:(1:ℝ)<=s:=by exact_mod_cast hs
- set n:=k+s with hn
- have hnR:(n:ℝ)=k+s:=by rw[hn]; push_cast; ring
- set Δ':=max ((1-1/(k:ℝ))*Δ) ((k:ℝ)*(k-1)/2-(s+1)/k) with ana
- have t9:0<=1-1/(k:ℝ):=by rw[oa,dw (by linarith)]; linarith
- have hc1:1-1/(k:ℝ)<=1:=by linarith[show (0:ℝ)<=1/(k:ℝ) by positivity]
- have hD0:0<=Δ':=br (b7 t9 a51) (bq _ _)
- have hD1:Δ'<=(k:ℝ)^2:=by
+lemma asg {k s:ℕ} {Δ C:ℝ} (j:2 ≤ k) (H:1 ≤ s) (L:0 ≤ Δ)
+  (hΔ:Δ ≤ (k:ℝ)^2) (Y:0 ≤ C):Ζ k s Δ C ≤ 3*Ĳ (k+s)*(C+1):=by
+ have X:(2:ℝ) ≤ k:=by exact_mod_cast j
+ have T:(1:ℝ) ≤ s:=by exact_mod_cast H
+ set n:=k+s with V
+ have N:(n:ℝ)=k+s:=by rw[V]; push_cast; ring
+ set Δ':=max ((1-1/(k:ℝ))*Δ) ((k:ℝ)*(k-1)/2-(s+1)/k) with E
+ have S:0 ≤ 1-1/(k:ℝ):=by rw[ᾠ,ō (by linarith)]; linarith
+ have Z:1-1/(k:ℝ) ≤ 1:=by linarith[show (0:ℝ) ≤ 1/(k:ℝ) by positivity]
+ have hD0:0 ≤ Δ':=ī (Ģ S L) (ğ _ _)
+ have W:Δ' ≤ (k:ℝ)^2:=by
   apply max_le
   ·nlinarith
-  ·have:0<=((s:ℝ)+1)/k:=by positivity
+  ·have:0 ≤ ((s:ℝ)+1)/k:=by positivity
    nlinarith
- have he:|2*((k+s:ℕ):ℝ)-k*(k+1)/2+Δ'|<=((4*n^2:ℕ):ℝ):=by
+ have Q:|2*((k+s:ℕ):ℝ)-k*(k+1)/2+Δ'| ≤ ((4*n^2:ℕ):ℝ):=by
   push_cast
-  rw[abs_le]
+  rw[ö]
   constructor <;> nlinarith
- have hes:|2*(s:ℝ)-k*(k+1)/2+Δ|<=((4*n^2:ℕ):ℝ):=by
+ have J:|2*(s:ℝ)-k*(k+1)/2+Δ| ≤ ((4*n^2:ℕ):ℝ):=by
   push_cast
-  rw[abs_le]
+  rw[ö]
   constructor <;> nlinarith
- have hP0:(1:ℝ)<=((k^k:ℕ):ℝ):=by exact_mod_cast qv _ _ (by omega)
- have ht1:((k^k:ℕ):ℝ)^|2*((k+s:ℕ):ℝ)-k*(k+1)/2+Δ'|<=
+ have G:(1:ℝ) ≤ ((k^k:ℕ):ℝ):=by exact_mod_cast qv _ _ (by omega)
+ have F:((k^k:ℕ):ℝ)^|2*((k+s:ℕ):ℝ)-k*(k+1)/2+Δ'| ≤ 
    ((k^k:ℕ):ℝ)^(4*n^2):=by
-  rw[<- da _ (4*n^2)]
-  exact al hP0 he
- have ht2:(4:ℝ)^|2*(s:ℝ)-k*(k+1)/2+Δ|<=(4:ℝ)^(4*n^2):=by
-  rw[<- da _ (4*n^2)]
-  exact al (by norm_num) hes
- have hA:(((k^k:ℕ):ℝ)^(k+s))^2*((k^k:ℕ):ℝ)^(4*n^2)<=Bn n:=by
-  unfold Bn
+  rw[ ←  ϊ _ (4*n^2)]
+  exact ĺ G Q
+ have K:(4:ℝ)^|2*(s:ℝ)-k*(k+1)/2+Δ| ≤ (4:ℝ)^(4*n^2):=by
+  rw[ ←  ϊ _ (4*n^2)]
+  exact ĺ (by norm_num) J
+ have hA:(((k^k:ℕ):ℝ)^(k+s))^2*((k^k:ℕ):ℝ)^(4*n^2) ≤ Ĳ n:=by
+  unfold Ĳ
   exact_mod_cast a5y k s (by omega)
- have hB:((k+s).factorial:ℝ)^2*k.factorial*(4:ℝ)^(2*s+k*(k-1)/2)*
-   (4:ℝ)^(4*n^2)<=Bn n:=by
-  unfold Bn
-  exact_mod_cast a5z k s hk hs
- have hCc:(4:ℝ)^(k-1)*(((k-1:ℕ):ℝ)*2)^(k+s)*k.factorial<=Bn n:=by
-  unfold Bn
-  exact_mod_cast a50 k s hk hs
- have hB1:1<=Bn n:=aef (by omega)
- unfold aau
- rw[<- ana]
+ have U:((k+s).factorial:ℝ)^2*k.factorial*(4:ℝ)^(2*s+k*(k-1)/2)*
+   (4:ℝ)^(4*n^2) ≤ Ĳ n:=by
+  unfold Ĳ
+  exact_mod_cast a5z k s j H
+ have M:(4:ℝ)^(k-1)*(((k-1:ℕ):ℝ)*2)^(k+s)*k.factorial ≤ Ĳ n:=by
+  unfold Ĳ
+  exact_mod_cast a50 k s j H
+ have O:1 ≤ Ĳ n:=ᾋ (by omega)
+ unfold Ζ
+ rw[ ←  E]
  have t1:(((k^k:ℕ):ℝ)^(k+s))^2*((k^k:ℕ):ℝ)^
-   |2*((k+s:ℕ):ℝ)-k*(k+1)/2+Δ'|<=Bn n:=
-  br (ab ht1 (by positivity)) hA
+   |2*((k+s:ℕ):ℝ)-k*(k+1)/2+Δ'| ≤ Ĳ n:=
+  ī (î F (by positivity)) hA
  have t2:((k+s).factorial:ℝ)^2*k.factorial*(4:ℝ)^(2*s+k*(k-1)/2)*
-   (C*(4:ℝ)^|2*(s:ℝ)-k*(k+1)/2+Δ|)<=Bn n*C:=by
-  have:=ab ht2
-   (show (0:ℝ)<=((k+s).factorial:ℝ)^2*k.factorial*(4:ℝ)^(2*s+k*(k-1)/2)
+   (C*(4:ℝ)^|2*(s:ℝ)-k*(k+1)/2+Δ|) ≤ Ĳ n*C:=by
+  have:=î K
+   (show (0:ℝ) ≤ ((k+s).factorial:ℝ)^2*k.factorial*(4:ℝ)^(2*s+k*(k-1)/2)
     by positivity)
   calc ((k+s).factorial:ℝ)^2*k.factorial*(4:ℝ)^(2*s+k*(k-1)/2)*
         (C*(4:ℝ)^|2*(s:ℝ)-k*(k+1)/2+Δ|)
     = C*(((k+s).factorial:ℝ)^2*k.factorial*(4:ℝ)^(2*s+k*(k-1)/2)*
         (4:ℝ)^|2*(s:ℝ)-k*(k+1)/2+Δ|):=by ring
-   _<=C*Bn n:=ab (this.trans hB) hC
-   _=Bn n*C:=by ring
+   _ ≤ C*Ĳ n:=î (this.trans U) Y
+   _=Ĳ n*C:=by ring
  nlinarith
-noncomputable def yo (k:ℕ):ℕ->ℝ
+noncomputable def ϴ (k:ℕ):ℕ → ℝ
  | 0=>k.factorial
- | τ+1=>aau k (k*(τ+1)) (wb k τ) (yo k τ)
-lemma alb {k s:ℕ} {Δ C:ℝ} (hC:0<=C):0<=aau k s Δ C:=by
- unfold aau
- apply add_nonneg (add_nonneg (by positivity) (b7 (by positivity)
-  (b7 hC (by positivity)))) (by positivity)
-theorem aiu (k:ℕ) (hk:2<=k):∀ τ:ℕ,0<=yo k τ∧∀ P:ℕ,1<=P->
-  (J k (k*(τ+1)) (Icc 1 (P:ℤ)):ℝ)<=
-   yo k τ*(P:ℝ)^(2*((k*(τ+1):ℕ):ℝ)-k*(k+1)/2+wb k τ):=by
+ | τ+1=>Ζ k (k*(τ+1)) (ϕ k τ) (ϴ k τ)
+lemma alb {k s:ℕ} {Δ C:ℝ} (c:0 ≤ C):0 ≤ Ζ k s Δ C:=by
+ unfold Ζ
+ apply add_nonneg (add_nonneg (by positivity) (Ģ (by positivity)
+  (Ģ c (by positivity)))) (by positivity)
+lemma 𝔂 (k:ℕ) (A:2 ≤ k):∀ τ:ℕ,0 ≤ ϴ k τ∧∀ P:ℕ,1 ≤ P → 
+  (J k (k*(τ+1)) (Icc 1 (P:ℤ)):ℝ) ≤ 
+   ϴ k τ*(P:ℝ)^(2*((k*(τ+1):ℕ):ℝ)-k*(k+1)/2+ϕ k τ):=by
  intro τ
  induction τ with
  | zero=>
-  refine ⟨by simp only[yo]; positivity,fun P _=>?_⟩
+  refine ⟨by simp only[ϴ]; positivity,λ P _ ↦ ?_⟩
   have h:=avx k P
-  simp only[yo,wb,jy,di]
-  have xm:2*(k:ℝ)-k*(k+1)/2+(k:ℝ)*(k-1)/2=(k:ℝ):=by ring
-  rw[xm,da]
+  simp only[ϴ,ϕ,ϟ,ĝ]
+  have q:2*(k:ℝ)-k*(k+1)/2+(k:ℝ)*(k-1)/2=(k:ℝ):=by ring
+  rw[q,ϊ]
   exact_mod_cast h
  | succ τ ih=>
-  obtain ⟨h0,h1⟩:=ih
-  refine ⟨alb h0, ?_⟩
-  have h:=apc hk (by nlinarith) h0 h1
+  obtain ⟨j,B⟩:=ih
+  refine ⟨alb j, ?_⟩
+  have h:=apc A (by nlinarith) j B
   rw[show k+k*(τ+1)=k*(τ+1+1) by ring] at h
   exact h
-lemma auy (k:ℕ) (hk:2<=k):∀ τ:ℕ,
-  yo k τ+1<=(4*Bn (k*(τ+2)))^τ*((k.factorial:ℝ)+1):=by
+lemma auy (k:ℕ) (q:2 ≤ k):∀ τ:ℕ,
+  ϴ k τ+1 ≤ (4*Ĳ (k*(τ+2)))^τ*((k.factorial:ℝ)+1):=by
  intro τ
  induction τ with
- | zero=>simp[yo]
+ | zero=>simp[ϴ]
  | succ τ ih=>
-  have hb:=aae k hk τ
-  have hkR:(2:ℝ)<=k:=by exact_mod_cast hk
-  have a52:wb k τ<=(k:ℝ)^2:=by nlinarith[hb.2]
-  have x9:=(aiu k hk τ).1
-  have hs:=asg (s:=k*(τ+1)) hk (by nlinarith) hb.1 a52 x9
-  rw[show k+k*(τ+1)=k*(τ+2) by ring] at hs
-  have hB1:1<=Bn (k*(τ+2)):=aef (by nlinarith)
-  have u6:Bn (k*(τ+2))<=Bn (k*(τ+1+2)):=auw (by nlinarith) (by nlinarith)
-  have aeg:yo k (τ+1)+1<=4*Bn (k*(τ+2))*(yo k τ+1):=by
-   show aau k (k*(τ+1)) (wb k τ) (yo k τ)+1<=_
+  have E:=ᾒ k q τ
+  have F:(2:ℝ) ≤ k:=by exact_mod_cast q
+  have A:ϕ k τ ≤ (k:ℝ)^2:=by nlinarith[E.2]
+  have D:=(𝔂 k q τ).1
+  have G:=asg (s:=k*(τ+1)) q (by nlinarith) E.1 A D
+  rw[show k+k*(τ+1)=k*(τ+2) by ring] at G
+  have H:1 ≤ Ĳ (k*(τ+2)):=ᾋ (by nlinarith)
+  have K:Ĳ (k*(τ+2)) ≤ Ĳ (k*(τ+1+2)):=auw (by nlinarith) (by nlinarith)
+  have C:ϴ k (τ+1)+1 ≤ 4*Ĳ (k*(τ+2))*(ϴ k τ+1):=by
+   show Ζ k (k*(τ+1)) (ϕ k τ) (ϴ k τ)+1 ≤ _
    nlinarith
-  have hpow:(4*Bn (k*(τ+2)))^τ<=(4*Bn (k*(τ+1+2)))^τ:=
-   aj (by linarith) (by linarith) _
-  have hf:(0:ℝ)<=(k.factorial:ℝ)+1:=by positivity
-  calc yo k (τ+1)+1<=4*Bn (k*(τ+2))*(yo k τ+1):=aeg
-   _ ≤ 4*Bn (k*(τ+1+2))*((4*Bn (k*(τ+1+2)))^τ*((k.factorial:ℝ)+1)):=by
-       apply a8 (by linarith) (ih.trans (ag hpow hf))
-        (by linarith[x9]) (by linarith)
-   _=(4*Bn (k*(τ+1+2)))^(τ+1)*((k.factorial:ℝ)+1):=by ring
-theorem alc (k:ℕ) (hk:2<=k):∃ s:ℕ,∃ C:ℝ,1<=s∧s<=4*k^3∧0<=C∧
-  aa (C+1)<=100000*(k:ℝ)^14∧∀ P:ℕ,1<=P->
-   (J k s (Icc 1 (P:ℤ)):ℝ)<=C*(P:ℝ)^(2*(s:ℝ)-k*(k+1)/2+1):=by
- have hkR:(2:ℝ)<=k:=by exact_mod_cast hk
- have x1:(1:ℝ)<=k:=by linarith
- set D:=(k:ℝ)*(k-1)/2 with hD
- set τ:=s9 D+2*k^2 with u0
- have hDk:D<=((k^2:ℕ):ℝ):=by push_cast; nlinarith
- have bdc:s9 D<=k^2:=Nat.ceil_le.mpr hDk
- have a1n:τ<=3*k^2:=by omega
- have be3:wb k τ<=1:=by
-  have h:=ane k hk (2*k^2)
-  rw[<- hD,<- u0] at h
+  have j:(4*Ĳ (k*(τ+2)))^τ ≤ (4*Ĳ (k*(τ+1+2)))^τ:=
+   Ĉ (by linarith) (by linarith) _
+  have J:(0:ℝ) ≤ (k.factorial:ℝ)+1:=by positivity
+  calc ϴ k (τ+1)+1 ≤ 4*Ĳ (k*(τ+2))*(ϴ k τ+1):=C
+   _ ≤ 4*Ĳ (k*(τ+1+2))*((4*Ĳ (k*(τ+1+2)))^τ*((k.factorial:ℝ)+1)):=by
+       apply Ď (by linarith) (ih.trans (ą j J))
+        (by linarith[D]) (by linarith)
+   _=(4*Ĳ (k*(τ+1+2)))^(τ+1)*((k.factorial:ℝ)+1):=by ring
+lemma alc (k:ℕ) (A:2 ≤ k):∃ s:ℕ,∃ C:ℝ,1 ≤ s∧s ≤ 4*k^3∧0 ≤ C∧
+  Ñ (C+1) ≤ 100000*(k:ℝ)^14∧∀ P:ℕ,1 ≤ P → 
+   (J k s (Icc 1 (P:ℤ)):ℝ) ≤ C*(P:ℝ)^(2*(s:ℝ)-k*(k+1)/2+1):=by
+ have hkR:(2:ℝ) ≤ k:=by exact_mod_cast A
+ have X:(1:ℝ) ≤ k:=by linarith
+ set D:=(k:ℝ)*(k-1)/2 with O
+ set τ:=𝔵 D+2*k^2 with u0
+ have M:D ≤ ((k^2:ℕ):ℝ):=by push_cast; nlinarith
+ have bdc:𝔵 D ≤ k^2:=Nat.ceil_le.mpr M
+ have S:τ ≤ 3*k^2:=by omega
+ have be3:ϕ k τ ≤ 1:=by
+  have h:=ane k A (2*k^2)
+  rw[ ←  O, ←  u0] at h
   refine h.trans ?_
-  have t9:0<=1-1/(k:ℝ):=by rw[oa,dw (by linarith)]; linarith
-  have h1:1-1/(k:ℝ)<=af (-(1/(k:ℝ))):=by
-   have:=cw (-(1/(k:ℝ))); linarith
-  have h2:(1-1/(k:ℝ))^(2*k^2)<=af (-(2*(k:ℝ))):=by
-   calc (1-1/(k:ℝ))^(2*k^2)<=(af (-(1/(k:ℝ))))^(2*k^2):=
-         aj t9 h1 _
-    _=af (((2*k^2:ℕ):ℝ)*(-(1/(k:ℝ)))):=(db _ _).symm
-    _ = af (-(2*(k:ℝ))):=by
+  have t9:0 ≤ 1-1/(k:ℝ):=by rw[ᾠ,ō (by linarith)]; linarith
+  have Z:1-1/(k:ℝ) ≤ Ù (-(1/(k:ℝ))):=by
+   have:=ϓ (-(1/(k:ℝ))); linarith
+  have W:(1-1/(k:ℝ))^(2*k^2) ≤ Ù (-(2*(k:ℝ))):=by
+   calc (1-1/(k:ℝ))^(2*k^2) ≤ (Ù (-(1/(k:ℝ))))^(2*k^2):=
+         Ĉ t9 Z _
+    _=Ù (((2*k^2:ℕ):ℝ)*(-(1/(k:ℝ)))):=(Ο _ _).symm
+    _ = Ù (-(2*(k:ℝ))):=by
         congr 1; push_cast; field_simp
-  have h3:D<=af (2*(k:ℝ)):=by
-   have e1:=cw (k:ℝ)
-   have e2:af (2*(k:ℝ))=af k*af k:=by
-    rw[<- bs]; ring_nf
-   rw[e2,hD]
-   nlinarith[bx (k:ℝ)]
-  have hD0:0<=D:=by rw[hD]; nlinarith
-  calc (1-1/(k:ℝ))^(2*k^2)*D<=af (-(2*(k:ℝ)))*af (2*(k:ℝ)):=
-        a8 h2 h3 hD0 (bx _).le
-   _=1:=by rw[<- bs]; simp
- obtain ⟨x9,hJ⟩:=aiu k hk τ
- refine ⟨k*(τ+1),yo k τ,by nlinarith, ?_,x9, ?_,fun P hP=>?_⟩
- ·have:k*(τ+1)<=k*(3*k^2+1):=fu _ (by omega)
+  have h3:D ≤ Ù (2*(k:ℝ)):=by
+   have e1:=ϓ (k:ℝ)
+   have e2:Ù (2*(k:ℝ))=Ù k*Ù k:=by
+    rw[ ←  Į]; ring_nf
+   rw[e2,O]
+   nlinarith[ĳ (k:ℝ)]
+  have T:0 ≤ D:=by rw[O]; nlinarith
+  calc (1-1/(k:ℝ))^(2*k^2)*D ≤ Ù (-(2*(k:ℝ)))*Ù (2*(k:ℝ)):=
+        Ď W h3 T (ĳ _).le
+   _=1:=by rw[ ←  Į]; simp
+ obtain ⟨Y,hJ⟩:=𝔂 k A τ
+ refine ⟨k*(τ+1),ϴ k τ,by nlinarith, ?_,Y, ?_,λ P hP ↦ ?_⟩
+ ·have:k*(τ+1) ≤ k*(3*k^2+1):=Ὕ _ (by omega)
   nlinarith
  ·
-  have hCs:=auy k hk τ
+  have F:=auy k A τ
   set n:=k*(τ+2) with hn
-  have xb:1<=n:=by nlinarith
-  have hnk:(n:ℝ)<=5*(k:ℝ)^3:=by
-   have:n<=k*(3*k^2+2):=fu _ (by omega)
-   have h':(n:ℝ)<=(k:ℝ)*(3*(k:ℝ)^2+2):=by exact_mod_cast this
+  have xb:1 ≤ n:=by nlinarith
+  have H:(n:ℝ) ≤ 5*(k:ℝ)^3:=by
+   have:n ≤ k*(3*k^2+2):=Ὕ _ (by omega)
+   have h':(n:ℝ) ≤ (k:ℝ)*(3*(k:ℝ)^2+2):=by exact_mod_cast this
    nlinarith
-  have a53:(τ:ℝ)<=3*(k:ℝ)^2:=by exact_mod_cast a1n
-  have hB1:=aef xb
-  have tj:0<(4*Bn n)^τ*((k.factorial:ℝ)+1):=by positivity
-  have aej:aa (yo k τ+1)<=aa ((4*Bn n)^τ*((k.factorial:ℝ)+1)):=
-   a5 (by linarith) hCs
-  rw[ca (by positivity) (by positivity),cq] at aej
-  have a1o:aa (4*Bn n)<=3+20000*(k:ℝ)^12:=by
-   rw[ca (by norm_num) (by linarith),Bn,cq]
-   have h4:aa 4<=3:=by
-    have:=bz (show (0:ℝ)<4 by norm_num); linarith
-   have h4n:aa ((4*n:ℕ):ℝ)<=4*(n:ℝ):=by
-    have:=bz (show (0:ℝ)<((4*n:ℕ):ℝ) by
+  have V:(τ:ℝ) ≤ 3*(k:ℝ)^2:=by exact_mod_cast S
+  have hB1:=ᾋ xb
+  have tj:0<(4*Ĳ n)^τ*((k.factorial:ℝ)+1):=by positivity
+  have L:Ñ (ϴ k τ+1) ≤ Ñ ((4*Ĳ n)^τ*((k.factorial:ℝ)+1)):=
+   ĥ (by linarith) F
+  rw[Ļ (by positivity) (by positivity),ń] at L
+  have K:Ñ (4*Ĳ n) ≤ 3+20000*(k:ℝ)^12:=by
+   rw[Ļ (by norm_num) (by linarith),Ĳ,ń]
+   have h4:Ñ 4 ≤ 3:=by
+    have:=Ϲ (show (0:ℝ)<4 by norm_num); linarith
+   have z:Ñ ((4*n:ℕ):ℝ) ≤ 4*(n:ℝ):=by
+    have:=Ϲ (show (0:ℝ)<((4*n:ℕ):ℝ) by
      exact_mod_cast (by omega:0<4*n))
     push_cast at this ⊢; linarith
-   have t6:(0:ℝ)<=n:=av _
-   have hn4:(n:ℝ)^4<=(5*(k:ℝ)^3)^4:=aj t6 hnk 4
+   have t6:(0:ℝ) ≤ n:=Ĝ _
+   have hn4:(n:ℝ)^4 ≤ (5*(k:ℝ)^3)^4:=Ĉ t6 H 4
    push_cast
-   have:((8*n^3:ℕ):ℝ)*aa ((4*n:ℕ):ℝ)<=32*(n:ℝ)^4:=by
+   have:((8*n^3:ℕ):ℝ)*Ñ ((4*n:ℕ):ℝ) ≤ 32*(n:ℝ)^4:=by
     push_cast
-    have a54:aa (4*(n:ℝ))<=4*(n:ℝ):=by push_cast at h4n; exact h4n
-    have:=ab a54 (show (0:ℝ)<=8*(n:ℝ)^3 by positivity)
+    have E:Ñ (4*(n:ℝ)) ≤ 4*(n:ℝ):=by push_cast at z; exact z
+    have:=î E (show (0:ℝ) ≤ 8*(n:ℝ)^3 by positivity)
     nlinarith
    push_cast at this
    nlinarith
-  have bdd:aa ((k.factorial:ℝ)+1)<=1+(k:ℝ)^2:=by
-   have hf:((k.factorial:ℝ)+1)<=2*(k:ℝ)^k:=by
-    have h1:(k.factorial:ℝ)<=(k:ℝ)^k:=by exact_mod_cast nq k
-    have h2:(1:ℝ)<=(k:ℝ)^k:=dx x1
+  have bdd:Ñ ((k.factorial:ℝ)+1) ≤ 1+(k:ℝ)^2:=by
+   have hf:((k.factorial:ℝ)+1) ≤ 2*(k:ℝ)^k:=by
+    have Z:(k.factorial:ℝ) ≤ (k:ℝ)^k:=by exact_mod_cast nq k
+    have W:(1:ℝ) ≤ (k:ℝ)^k:=Β X
     linarith
-   have hl:=a5 (by positivity) hf
-   rw[ca (by norm_num) (by positivity),cq] at hl
-   have h2:aa 2<=1:=by
-    have:=bz (show (0:ℝ)<2 by norm_num); linarith
-   have hk':aa (k:ℝ)<=k:=by
-    have:=bz (show (0:ℝ)<k by linarith); linarith
-   have:(k:ℝ)*aa k<=(k:ℝ)*k:=ab hk' (by linarith)
+   have hl:=ĥ (by positivity) hf
+   rw[Ļ (by norm_num) (by positivity),ń] at hl
+   have W:Ñ 2 ≤ 1:=by
+    have:=Ϲ (show (0:ℝ)<2 by norm_num); linarith
+   have Q:Ñ (k:ℝ) ≤ k:=by
+    have:=Ϲ (show (0:ℝ)<k by linarith); linarith
+   have:(k:ℝ)*Ñ k ≤ (k:ℝ)*k:=î Q (by linarith)
    nlinarith
-  have ash:(k:ℝ)^2<=(k:ℝ)^14:=fy x1 (by norm_num)
-  have bbk:(τ:ℝ)*aa (4*Bn n)<=3*(k:ℝ)^2*(3+20000*(k:ℝ)^12):=by
-   have hl0:0<=aa (4*Bn n):=bd (by linarith)
-   exact a8 a53 a1o hl0 (by positivity)
+  have ash:(k:ℝ)^2 ≤ (k:ℝ)^14:=ὗ X (by norm_num)
+  have bbk:(τ:ℝ)*Ñ (4*Ĳ n) ≤ 3*(k:ℝ)^2*(3+20000*(k:ℝ)^12):=by
+   have G:0 ≤ Ñ (4*Ĳ n):=ĵ (by linarith)
+   exact Ď V K G (by positivity)
   have e:3*(k:ℝ)^2*(3+20000*(k:ℝ)^12)=9*(k:ℝ)^2+60000*(k:ℝ)^14:=by
    ring
   nlinarith
- ·have hPr:(1:ℝ)<=P:=by exact_mod_cast hP
-  refine (hJ P hP).trans (ab ?_ x9)
-  apply al hPr
+ ·have U:(1:ℝ) ≤ P:=by exact_mod_cast hP
+  refine (hJ P hP).trans (î ?_ Y)
+  apply ĺ U
   linarith
-lemma asi (x:ℝ):eR x=bt.ZD.ee x:=by
- unfold eR bt.ZD.ee
- rw[gx]
-lemma ag7 (t:ℝ) {n:ℕ} (hn:1<=n):
-  (n:ℂ)^(-((t:ℂ)*lu))=
-   (starRingEnd ℂ) (bt.ZD.ee (bt.ZD.psi (t/(2*c2)) n)):=by
- rw[acz t hn,<- asi,<- aqz]
+lemma asi (x:ℝ):æ x=É.æ x:=rfl
+lemma ag7 (t:ℝ) {n:ℕ} (j:1 ≤ n):
+  (n:ℂ)^(-((t:ℂ)*Ὠ))=
+   (Ø ℂ) (É.æ (É.Ý (t/(2*Ē)) n)):=by
+ rw[ᾐ t j, ←  asi, ←  Θ]
  congr 1
- unfold ψ bt.ZD.psi
+ unfold ψ É.Ý
  ring
-theorem ald {t:ℝ} (ht:1024<=t) {N N':ℕ} (hN:1<=N) (hNt:(N:ℝ)<t)
-  (hN':N'<=2*N):
-  ‖∑ n∈Ioc N N',(n:ℂ)^(-((t:ℂ)*lu))‖<=
-   64*ak N*t^((1:ℝ)/5):=by
- have t8:0<t:=by linarith
- set τ:=t^((1:ℝ)/5) with u0
- have abk:τ^5=t:=by
-  rw[u0,<- da,<- d7 t8.le]; norm_num
- have afh:4<=τ:=by
+lemma ald {t:ℝ} (K:1024 ≤ t) {N j:ℕ} (S:1 ≤ N) (Q:(N:ℝ)<t)
+  (L:j ≤ 2*N):
+  ‖∑ n∈Ioc N j,(n:ℂ)^(-((t:ℂ)*Ὠ))‖ ≤ 
+   64*å N*t^((1:ℝ)/5):=by
+ have G:0<t:=by linarith
+ set τ:=t^((1:ℝ)/5) with F
+ have q:τ^5=t:=by
+  rw[F, ←  ϊ, ←  Ε G.le]; norm_num
+ have C:4 ≤ τ:=by
   have:(4:ℝ)=(1024:ℝ)^((1:ℝ)/5):=by
-   rw[show (1024:ℝ)=4^(5:ℝ) by norm_num,<- d7 (by norm_num)]; norm_num
-  rw[this,u0]
-  exact dh (by norm_num) ht (by norm_num)
- have hR0:0<=64*ak N*τ:=by positivity
- rcases ig N' N with hle | v7
+   rw[show (1024:ℝ)=4^(5:ℝ) by norm_num, ←  Ε (by norm_num)]; norm_num
+  rw[this,F]
+  exact ϲ (by norm_num) K (by norm_num)
+ have E:0 ≤ 64*å N*τ:=by positivity
+ rcases ų j N with H | W
  ·rw[s0 (by omega)]
-  simp only[k8,jw]
-  exact hR0
- have a55:Ioc N N'=Icc (N+1) N':=by
-  ext n; simp only[kq,ar]; omega
- rw[a55]
- have a1p:∑ n∈Icc (N+1) N',(n:ℂ)^(-((t:ℂ)*lu))=
-   (starRingEnd ℂ) (∑ n∈Icc (N+1) N',bt.ZD.ee (bt.ZD.psi (τ^5/(2*c2)) n)):=by
-  rw[m9]
-  apply ai rfl
-  intro n hn
-  rw[ar] at hn
-  rw[abk,ag7 t (by omega)]
- rw[a1p,d4]
- have hb:=bt.ZD.abj afh (P:=N+1) (m:=N') (by omega) (by omega) (by omega)
+  simp only[ῆ,Ἇ]
+  exact E
+ have D:Ioc N j=Icc (N+1) j:=by
+  ext n; simp only[ᾬ,ē]; omega
+ rw[D]
+ have A:∑ n∈Icc (N+1) j,(n:ℂ)^(-((t:ℂ)*Ὠ))=
+   (Ø ℂ) (∑ n∈Icc (N+1) j,É.æ (É.Ý (τ^5/(2*Ē)) n)):=by
+  rw[Ἔ]
+  apply û rfl
+  intro n U
+  rw[ē] at U
+  rw[q,ag7 t (by omega)]
+ rw[A,Ἂ]
+ have O:=É.ᾙ C (P:=N+1) (m:=j) (by omega) (by omega) (by omega)
   (by
-   have h2:τ^10=t^2:=by rw[show τ^10=(τ^5)^2 by ring,abk]
-   rw[h2]; push_cast; nlinarith)
- have hN1:(1:ℝ)<=N:=by exact_mod_cast hN
- have hP:(((N+1:ℕ):ℝ))<=2*N:=by push_cast; linarith
- have zr:‖∑ n∈Icc (N+1) N',bt.ZD.ee (bt.ZD.psi (τ^5/(2*c2)) n)‖^2<=
-   (64*ak N*τ)^2:=by
-  refine hb.trans ?_
-  have hs:ak N^2=N:=ly (by linarith)
-  have:(64*ak N*τ)^2=4096*N*τ^2:=by rw[i5,i5,hs]; ring
+   have V:τ^10=t^2:=by rw[show τ^10=(τ^5)^2 by ring,q]
+   rw[V]; push_cast; nlinarith)
+ have J:(1:ℝ) ≤ N:=by exact_mod_cast S
+ have Z:(((N+1:ℕ):ℝ)) ≤ 2*N:=by push_cast; linarith
+ have X:‖∑ n∈Icc (N+1) j,É.æ (É.Ý (τ^5/(2*Ē)) n)‖^2 ≤ 
+   (64*å N*τ)^2:=by
+  refine O.trans ?_
+  have M:å N^2=N:=ᾲ (by linarith)
+  have:(64*å N*τ)^2=4096*N*τ^2:=by rw[ŝ,ŝ,M]; ring
   rw[this]
-  have be4:0<=τ^2:=by positivity
+  have T:0 ≤ τ^2:=by positivity
   nlinarith
- by_contra aor
- push_neg at aor
- have h0:=aw (∑ n∈Icc (N+1) N',bt.ZD.ee (bt.ZD.psi (τ^5/(2*c2)) n))
+ by_contra B
+ push Not at B
+ have Y:=ċ (∑ n∈Icc (N+1) j,É.æ (É.Ý (τ^5/(2*Ē)) n))
  nlinarith
-theorem a56 (t:ℝ) (k M N N':ℕ) (hM:1<=M) (hN':N'<=2*N) (hMN:2*(M:ℝ)^2<=N):
-  ‖∑ n∈Ioc N N',eR (ψ t n)‖<=
-   (∑ n∈Ioc N N',∑ m₁∈Icc (1:ℤ) M,
-    ‖W k (Icc 1 M) (fun j=>vb t k n j*(m₁:ℝ)^(j.val+1))‖)/(M:ℝ)^2+
+lemma a56 (t:ℝ) (k M N A:ℕ) (hM:1 ≤ M) (U:A ≤ 2*N) (hMN:2*(M:ℝ)^2 ≤ N):
+  ‖∑ n∈Ioc N A,æ (ψ t n)‖ ≤ 
+   (∑ n∈Ioc N A,∑ m₁∈Icc (1:ℤ) M,
+    ‖W k (Icc 1 M) (λ j ↦ ı t k n j*(m₁:ℝ)^(j.val+1))‖)/(M:ℝ)^2+
    N*(2*|t| *((M:ℝ)^2/N)^(k+1))+2*(M:ℝ)^2:=by
  classical
- set X:=Icc (1:ℤ) M with hX
- set S:=∑ n∈Ioc N N',eR (ψ t n) with hS
+ set X:=Icc (1:ℤ) M with P
+ set S:=∑ n∈Ioc N A,æ (ψ t n) with hS
  have xi:(0:ℝ)<M:=by exact_mod_cast hM
- have hN0:(0:ℝ)<N:=by nlinarith
- have ag8:X.card=M:=by rw[hX,ky]; simp
- have agh:((Ioc N N').card:ℝ)<=N:=by
-  rw[rz]; exact_mod_cast (by omega:N'-N<=N)
- have u3:∀ m∈X,1<=m∧m<=M:=fun m hm=>by rw[hX,ar] at hm; exact hm
- have adh:∀ m₁∈X,∀ m₂∈X,
-   ‖S-∑ n∈Ioc N N',eR (ψ t ((n:ℝ)+(m₁:ℝ)*m₂))‖<=2*(M:ℝ)^2:=by
+ have J:(0:ℝ)<N:=by nlinarith
+ have B:X.card=M:=by rw[P,ᾴ]; simp
+ have O:((Ioc N A).card:ℝ) ≤ N:=by
+  rw[rz]; exact_mod_cast (by omega:A-N ≤ N)
+ have Q:∀ m∈X,1 ≤ m∧m ≤ M:=λ m R ↦ by rw[P,ē] at R; exact R
+ have F:∀ m₁∈X,∀ m₂∈X,
+   ‖S-∑ n∈Ioc N A,æ (ψ t ((n:ℝ)+(m₁:ℝ)*m₂))‖ ≤ 2*(M:ℝ)^2:=by
   intro m₁ h₁ m₂ h₂
-  obtain ⟨a1,a2⟩:=u3 m₁ h₁
-  obtain ⟨b1,b2⟩:=u3 m₂ h₂
-  have hy0:0<=m₁*m₂:=by positivity
-  have aq3:(((m₁*m₂).toNat:ℕ):ℝ)=(m₁:ℝ)*m₂:=by
-   have:(((m₁*m₂).toNat:ℕ):ℤ)=m₁*m₂:=ll hy0
+  obtain ⟨a1,a2⟩:=Q m₁ h₁
+  obtain ⟨b1,b2⟩:=Q m₂ h₂
+  have K:0 ≤ m₁*m₂:=by positivity
+  have C:(((m₁*m₂).toNat:ℕ):ℝ)=(m₁:ℝ)*m₂:=by
+   have:(((m₁*m₂).toNat:ℕ):ℤ)=m₁*m₂:=ll K
    exact_mod_cast this
-  have h:=shift_le (fun n=>eR (ψ t n)) (fun n=>i6 (y6 _)) N N' (m₁*m₂).toNat
-  have e:∀ n:ℕ,eR (ψ t ((n+(m₁*m₂).toNat:ℕ):ℝ))=
-    eR (ψ t ((n:ℝ)+(m₁:ℝ)*m₂)):=by
-   intro n; push_cast; rw[aq3]
+  have h:=ἃ (λ n ↦ æ (ψ t n)) (λ n ↦ ϐ (Η _)) N A (m₁*m₂).toNat
+  have e:∀ n:ℕ,æ (ψ t ((n+(m₁*m₂).toNat:ℕ):ℝ))=
+    æ (ψ t ((n:ℝ)+(m₁:ℝ)*m₂)):=by
+   intro n; push_cast; rw[C]
   simp only[e] at h
   refine h.trans ?_
-  rw[aq3]
-  have ha:(m₁:ℝ)<=M:=by exact_mod_cast a2
-  have hb:(m₂:ℝ)<=M:=by exact_mod_cast b2
-  have ha1:(1:ℝ)<=m₁:=by exact_mod_cast a1
-  have hb1:(1:ℝ)<=m₂:=by exact_mod_cast b1
-  have:(m₁:ℝ)*m₂<=(M:ℝ)^2:=by
-   rw[sq]; exact a8 ha hb (by linarith) (by linarith)
+  rw[C]
+  have ha:(m₁:ℝ) ≤ M:=by exact_mod_cast a2
+  have V:(m₂:ℝ) ≤ M:=by exact_mod_cast b2
+  have ha1:(1:ℝ) ≤ m₁:=by exact_mod_cast a1
+  have Z:(1:ℝ) ≤ m₂:=by exact_mod_cast b1
+  have:(m₁:ℝ)*m₂ ≤ (M:ℝ)^2:=by
+   rw[sq]; exact Ď ha V (by linarith) (by linarith)
   linarith
- have auz:((M:ℂ)^2)*S=
-   ∑ m₁∈X,∑ m₂∈X,(S-∑ n∈Ioc N N',eR (ψ t ((n:ℝ)+(m₁:ℝ)*m₂)))+
-   ∑ n∈Ioc N N',∑ m₁∈X,∑ m₂∈X,eR (ψ t ((n:ℝ)+(m₁:ℝ)*m₂)):=by
-  have h1:∑ m₁∈X,∑ m₂∈X,∑ n∈Ioc N N',eR (ψ t ((n:ℝ)+(m₁:ℝ)*m₂))=
-    ∑ n∈Ioc N N',∑ m₁∈X,∑ m₂∈X,eR (ψ t ((n:ℝ)+(m₁:ℝ)*m₂)):=by
-   calc ∑ m₁∈X,∑ m₂∈X,∑ n∈Ioc N N',eR (ψ t ((n:ℝ)+(m₁:ℝ)*m₂))
-     = ∑ m₁∈X,∑ n∈Ioc N N',∑ m₂∈X,eR (ψ t ((n:ℝ)+(m₁:ℝ)*m₂)):=
-         ai rfl (fun m₁ _=>d0)
-    _=_:=d0
-  rw[<- h1]
-  simp only[dn,a9,ag8,cp]
+ have G:((M:ℂ)^2)*S=
+   ∑ m₁∈X,∑ m₂∈X,(S-∑ n∈Ioc N A,æ (ψ t ((n:ℝ)+(m₁:ℝ)*m₂)))+
+   ∑ n∈Ioc N A,∑ m₁∈X,∑ m₂∈X,æ (ψ t ((n:ℝ)+(m₁:ℝ)*m₂)):=by
+  have h1:∑ m₁∈X,∑ m₂∈X,∑ n∈Ioc N A,æ (ψ t ((n:ℝ)+(m₁:ℝ)*m₂))=
+    ∑ n∈Ioc N A,∑ m₁∈X,∑ m₂∈X,æ (ψ t ((n:ℝ)+(m₁:ℝ)*m₂)):=by
+   calc ∑ m₁∈X,∑ m₂∈X,∑ n∈Ioc N A,æ (ψ t ((n:ℝ)+(m₁:ℝ)*m₂))
+     = ∑ m₁∈X,∑ n∈Ioc N A,∑ m₂∈X,æ (ψ t ((n:ℝ)+(m₁:ℝ)*m₂)):=
+         û rfl (λ m₁ _ ↦ ϱ)
+    _=_:=ϱ
+  rw[ ←  h1]
+  simp only[Ἡ,ķ,B,Ł]
   ring
- have hE:∀ n∈Ioc N N',‖∑ m₁∈X,∑ m₂∈X,eR (ψ t ((n:ℝ)+(m₁:ℝ)*m₂))‖<=
-   ∑ m₁∈X,‖W k X (fun j=>vb t k n j*(m₁:ℝ)^(j.val+1))‖+
+ have T:∀ n∈Ioc N A,‖∑ m₁∈X,∑ m₂∈X,æ (ψ t ((n:ℝ)+(m₁:ℝ)*m₂))‖ ≤ 
+   ∑ m₁∈X,‖W k X (λ j ↦ ı t k n j*(m₁:ℝ)^(j.val+1))‖+
     (M:ℝ)^2*(2*|t| *((M:ℝ)^2/N)^(k+1)):=by
-  intro n hn
-  rw[kq] at hn
-  have hnN:(N:ℝ)<n:=by exact_mod_cast hn.1
-  have t6:(0:ℝ)<n:=by linarith
-  refine (ai6 t k M t6 (by linarith)).trans ?_
-  apply e8 le_rfl
-  apply ab _ (by positivity)
-  apply ab _ (by positivity)
-  apply aj (by positivity)
-  exact bb (by positivity) hN0 hnN.le
- have u5:(M:ℝ)^2*‖S‖<=(M:ℝ)^2*(2*(M:ℝ)^2)+
-   ((∑ n∈Ioc N N',∑ m₁∈X,‖W k X (fun j=>vb t k n j*(m₁:ℝ)^(j.val+1))‖)+
+  intro n D
+  rw[ᾬ] at D
+  have H:(N:ℝ)<n:=by exact_mod_cast D.1
+  have Y:(0:ℝ)<n:=by linarith
+  refine (ai6 t k M Y (by linarith)).trans ?_
+  apply Ŝ ì
+  apply î _ (by positivity)
+  apply î _ (by positivity)
+  apply Ĉ (by positivity)
+  exact Ş (by positivity) J H.le
+ have u5:(M:ℝ)^2*‖S‖ ≤ (M:ℝ)^2*(2*(M:ℝ)^2)+
+   ((∑ n∈Ioc N A,∑ m₁∈X,‖W k X (λ j ↦ ı t k n j*(m₁:ℝ)^(j.val+1))‖)+
     N*((M:ℝ)^2*(2*|t| *((M:ℝ)^2/N)^(k+1)))):=by
-  have hn:‖((M:ℂ)^2)*S‖=(M:ℝ)^2*‖S‖:=by
-   rw[bo,la,gf]
-  rw[<- hn,auz]
-  refine (ds _ _).trans (e8 ?_ ?_)
-  ·refine (c5 _ _).trans ?_
-   calc ∑ m₁∈X,‖∑ m₂∈X,(S-∑ n∈Ioc N N',eR (ψ t ((n:ℝ)+(m₁:ℝ)*m₂)))‖
-     <= ∑ m₁∈X,∑ a1m∈X,2*(M:ℝ)^2:=by
-         apply ao
+  have D:‖((M:ℂ)^2)*S‖=(M:ℝ)^2*‖S‖:=by
+   rw[ĉ,ἲ,ὴ]
+  rw[ ←  D,G]
+  refine (Ś _ _).trans (Ŝ ?_ ?_)
+  ·refine (ŀ _ _).trans ?_
+   calc ∑ m₁∈X,‖∑ m₂∈X,(S-∑ n∈Ioc N A,æ (ψ t ((n:ℝ)+(m₁:ℝ)*m₂)))‖
+      ≤  ∑ m₁∈X,∑ a1m∈X,2*(M:ℝ)^2:=by
+         apply đ
          intro m₁ h₁
-         exact (c5 _ _).trans (ao fun m₂ h₂=>adh m₁ h₁ m₂ h₂)
+         exact (ŀ _ _).trans (đ λ m₂ h₂ ↦ F m₁ h₁ m₂ h₂)
     _ = (M:ℝ)^2*(2*(M:ℝ)^2):=by
-        simp only[a9,ag8,cp]; ring
-  ·refine (c5 _ _).trans ?_
-   refine (ao hE).trans ?_
-   rw[cu,a9,cp]
-   apply e8 le_rfl
-   apply ag agh (by positivity)
- have hM2:(0:ℝ)<(M:ℝ)^2:=by positivity
- have:‖S‖<=2*(M:ℝ)^2+((∑ n∈Ioc N N',∑ m₁∈X,
-   ‖W k X (fun j=>vb t k n j*(m₁:ℝ)^(j.val+1))‖)/(M:ℝ)^2+
+        simp only[ķ,B,Ł]; ring
+  ·refine (ŀ _ _).trans ?_
+   refine (đ T).trans ?_
+   rw[ἁ,ķ,Ł]
+   apply Ŝ ì
+   apply ą O (by positivity)
+ have L:(0:ℝ)<(M:ℝ)^2:=by positivity
+ have:‖S‖ ≤ 2*(M:ℝ)^2+((∑ n∈Ioc N A,∑ m₁∈X,
+   ‖W k X (λ j ↦ ı t k n j*(m₁:ℝ)^(j.val+1))‖)/(M:ℝ)^2+
    N*(2*|t| *((M:ℝ)^2/N)^(k+1))):=by
-  rw[<- mul_le_mul_iff_of_pos_left hM2]
-  calc (M:ℝ)^2*‖S‖<=_:=u5
-   _ = (M:ℝ)^2*(2*(M:ℝ)^2+((∑ n∈Ioc N N',∑ m₁∈X,
-       ‖W k X (fun j=>vb t k n j*(m₁:ℝ)^(j.val+1))‖)/(M:ℝ)^2+
+  rw[ ←  mul_le_mul_iff_of_pos_left L]
+  calc (M:ℝ)^2*‖S‖ ≤ _:=u5
+   _ = (M:ℝ)^2*(2*(M:ℝ)^2+((∑ n∈Ioc N A,∑ m₁∈X,
+       ‖W k X (λ j ↦ ı t k n j*(m₁:ℝ)^(j.val+1))‖)/(M:ℝ)^2+
        N*(2*|t| *((M:ℝ)^2/N)^(k+1)))):=by
        field_simp
  linarith
-theorem asj (s:ℕ) (hs:1<=s) (I:Finset ℕ) (X:Finset ℤ) (a:ℕ->ℤ->ℝ)
-  (ha:∀ n m,0<=a n m) (Yb:ℝ) (hY:∀ n∈I,∑ m∈X,a n m^(2*s)<=Yb):
-  (∑ n∈I,∑ m∈X,a n m)^(2*s)<=
+lemma asj (s:ℕ) (H:1 ≤ s) (I:Finset ℕ) (X:Finset ℤ) (a:ℕ → ℤ → ℝ)
+  (D:∀ n m,0 ≤ a n m) (Yb:ℝ) (G:∀ n∈I,∑ m∈X,a n m^(2*s) ≤ Yb):
+  (∑ n∈I,∑ m∈X,a n m)^(2*s) ≤ 
    ((I.card:ℝ)*X.card)^(2*s-1)*((I.card:ℝ)*Yb):=by
- rw[<- Finset.sum_product']
- have hj:=q9 (s:=I ×ˢ X) (f:=fun p=>a p.1 p.2)
-  (fun p _=>ha _ _) (2*s-1)
- rw[show 2*s-1+1=2*s by omega,iz] at hj
- push_cast at hj
- rcases (show (0:ℝ)<=(I.card:ℝ)*X.card by positivity).eq_or_lt with h0 | tj
- ·have hc:(I ×ˢ X).card=0:=by
-   rw[iz]; exact_mod_cast h0.symm
-  rw[n8.mp hc,k8,zero_pow (by omega)]
-  rw[<- h0,zero_pow (by omega),zero_mul]
- rw[ay (fb tj _)] at hj
- have hsum:∑ p∈I ×ˢ X,a p.1 p.2^(2*s)<=(I.card:ℝ)*Yb:=by
-  rw[ep]
-  calc ∑ n∈I,∑ m∈X,a n m^(2*s)<=∑ _n∈I,Yb:=ao hY
-   _=(I.card:ℝ)*Yb:=by rw[a9,cp]
- calc (∑ p∈I ×ˢ X,a p.1 p.2)^(2*s)<=
-       (∑ p∈I ×ˢ X,a p.1 p.2^(2*s))*((I.card:ℝ)*X.card)^(2*s-1):=hj
+ rw[ ←  Finset.sum_product']
+ have A:=q9 (s:=I ×ˢ X) (f:=λ p ↦ a p.1 p.2)
+  (λ p _ ↦ D _ _) (2*s-1)
+ rw[show 2*s-1+1=2*s by omega,ᾫ] at A
+ push_cast at A
+ rcases (show (0:ℝ) ≤ (I.card:ℝ)*X.card by positivity).eq_or_lt with B | E
+ ·have C:(I ×ˢ X).card=0:=by
+   rw[ᾫ]; exact_mod_cast B.symm
+  rw[n8.mp C,ῆ,zero_pow (by omega)]
+  rw[ ←  B,zero_pow (by omega),þ]
+ rw[ĕ (Ķ E _)] at A
+ have k:∑ p∈I ×ˢ X,a p.1 p.2^(2*s) ≤ (I.card:ℝ)*Yb:=by
+  rw[ἦ]
+  calc ∑ n∈I,∑ m∈X,a n m^(2*s) ≤ ∑ _n∈I,Yb:=đ G
+   _=(I.card:ℝ)*Yb:=by rw[ķ,Ł]
+ calc (∑ p∈I ×ˢ X,a p.1 p.2)^(2*s) ≤ 
+       (∑ p∈I ×ˢ X,a p.1 p.2^(2*s))*((I.card:ℝ)*X.card)^(2*s-1):=A
   _ ≤ ((I.card:ℝ)*Yb)*((I.card:ℝ)*X.card)^(2*s-1):=
-      ag hsum (by positivity)
+      ą k (by positivity)
   _=_:=by ring
-lemma ay5 (k s M:ℕ) (hs:1<=s):
-  ∀ q∈tc s (Icc (1:ℤ) M) ×ˢ tc s (Icc (1:ℤ) M),∀ j:Fin k,
-   |Dd k s q j|<((s*M^(j.val+1):ℕ):ℤ):=by
- intro q hq j
- rw[bm] at hq
- have hb:∀ x∈tc s (Icc (1:ℤ) M),(s:ℤ)<=sig k s x j∧
-   sig k s x j<=(s:ℤ)*(M:ℤ)^(j.val+1):=by
-  intro x hx
-  have hxi:∀ i,1<=x i∧x i<=M:=fun i=>by
-   have:=td.mp hx i; rw[ar] at this; exact this
-  unfold sig
+lemma ay5 (k s M:ℕ) (C:1 ≤ s):
+  ∀ q∈ï s (Icc (1:ℤ) M) ×ˢ ï s (Icc (1:ℤ) M),∀ j:Fin k,
+   |Ţ k s q j|<((s*M^(j.val+1):ℕ):ℤ):=by
+ intro q z j
+ rw[Ň] at z
+ have A:∀ x∈ï s (Icc (1:ℤ) M),(s:ℤ) ≤ Ú k s x j∧
+   Ú k s x j ≤ (s:ℤ)*(M:ℤ)^(j.val+1):=by
+  intro x D
+  have g:∀ i,1 ≤ x i∧x i ≤ M:=λ i ↦ by
+   have:=Ĩ.mp D i; rw[ē] at this; exact this
+  unfold Ú
   constructor
   ·calc (s:ℤ)=∑ _i:Fin s,(1:ℤ):=by simp
-    _<=∑ i,x i^(j.val+1):=ao fun i _=>dx (hxi i).1
-  ·calc ∑ i,x i^(j.val+1)<=∑ _i:Fin s,(M:ℤ)^(j.val+1):=
-         ao fun i _=>aj (by linarith[(hxi i).1]) (hxi i).2 _
+    _ ≤ ∑ i,x i^(j.val+1):=đ λ i _ ↦ Β (g i).1
+  ·calc ∑ i,x i^(j.val+1) ≤ ∑ _i:Fin s,(M:ℤ)^(j.val+1):=
+         đ λ i _ ↦ Ĉ (by linarith[(g i).1]) (g i).2 _
     _=(s:ℤ)*(M:ℤ)^(j.val+1):=by simp
- obtain ⟨h1,h2⟩:=hb q.1 hq.1
- obtain ⟨h3,h4⟩:=hb q.2 hq.2
- have hs':(1:ℤ)<=s:=by exact_mod_cast hs
- unfold Dd
- rw[rt,abs_lt]
+ obtain ⟨H,G⟩:=A q.1 z.1
+ obtain ⟨J,E⟩:=A q.2 z.2
+ have B:(1:ℤ) ≤ s:=by exact_mod_cast C
+ unfold Ţ
+ rw[rt,Ϙ]
  push_cast
  constructor <;> linarith
 lemma alx (H:ℕ) (α:ℝ):
-  ∑ g∈Ioo (-(H:ℤ)) H,wt H (α*g)<=4*(H:ℝ)^2:=by
- calc ∑ g∈Ioo (-(H:ℤ)) H,wt H (α*g)<=∑ _g∈Ioo (-(H:ℤ)) H,2*(H:ℝ):=
-       ao fun g _=>ais _ _
-  _=((2*H-1:ℕ):ℝ)*(2*H):=by rw[a9,aed,cp]
+  ∑ g∈Ioo (-(H:ℤ)) H,ĭ H (α*g) ≤ 4*(H:ℝ)^2:=by
+ calc ∑ g∈Ioo (-(H:ℤ)) H,ĭ H (α*g) ≤ ∑ _g∈Ioo (-(H:ℤ)) H,2*(H:ℝ):=
+       đ λ g _ ↦ 𝓮 _ _
+  _=((2*H-1:ℕ):ℝ)*(2*H):=by rw[ķ,Ὼ,Ł]
   _ ≤ (2*H)*(2*H):=by
-      apply ag _ (by positivity)
-      have:2*H-1<=2*H:=Nat.sub_le _ _
+      apply ą _ (by positivity)
+      have:2*H-1 ≤ 2*H:=Nat.sub_le _ _
       exact_mod_cast this
   _=4*(H:ℝ)^2:=by ring
-lemma ale (n:ℕ):∑ i∈range n,2*(i+1)=n*(n+1):=by
+lemma ale (n:ℕ):∑ i∈Ó n,2*(i+1)=n*(n+1):=by
  induction n with
  | zero=>simp
- | succ n ih=>rw[dk,ih]; ring
+ | succ n ih=>rw[ἱ,ih]; ring
 lemma au0 (k s M:ℕ):
   ∏ j:Fin k,4*(((s*M^(j.val+1):ℕ):ℝ))^2=
    (4:ℝ)^k*(s:ℝ)^(2*k)*(M:ℝ)^(k*(k+1)):=by
@@ -12346,287 +11792,287 @@ lemma au0 (k s M:ℕ):
    (4*(s:ℝ)^2)*(M:ℝ)^(2*(j.val+1)):=by
   intro j; push_cast; ring
  simp_rw[e]
- rw[my,mi,fp,i1,
-  jr,i5,<- ox]
+ rw[my,𝕴,𝖂,ύ,
+  ᾩ,ŝ, ←  ἷ]
  congr 2
- rw[md (fun i=>2*(i+1)) k]
+ rw[md (λ i ↦ 2*(i+1)) k]
  exact ale k
-theorem a1q (k s M:ℕ) (hs:1<=s) (hM:1<=M) (α:Fin k->ℝ) {C e:ℝ} (hC:0<=C)
-  (hJ:(J k s (Icc (1:ℤ) M):ℝ)<=C*(M:ℝ)^e)
-  (w3 w4:Fin k) (hj:w3≠w4) {g₁ g₂:ℝ} (ao1:0<=g₁) (ao2:0<=g₂)
-  (ajh:∑ g∈Ioo (-((s*M^(w3.val+1):ℕ):ℤ)) ((s*M^(w3.val+1):ℕ):ℤ),
-    wt ((s*M^(w3.val+1):ℕ):ℝ) (α w3*g)<=
-    4*(((s*M^(w3.val+1):ℕ):ℝ))^2*g₁)
-  (aji:∑ g∈Ioo (-((s*M^(w4.val+1):ℕ):ℤ)) ((s*M^(w4.val+1):ℕ):ℤ),
-    wt ((s*M^(w4.val+1):ℕ):ℝ) (α w4*g)<=
-    4*(((s*M^(w4.val+1):ℕ):ℝ))^2*g₂):
-  (∑ m∈Icc (1:ℤ) M,‖W k (Icc 1 M) (fun j=>α j*(m:ℝ)^(j.val+1))‖^(2*s))^(2*s)<=
+lemma a1q (k s M:ℕ) (X:1 ≤ s) (hM:1 ≤ M) (α:Fin k → ℝ) {C e:ℝ} (_:0 ≤ C)
+  (hJ:(J k s (Icc (1:ℤ) M):ℝ) ≤ C*(M:ℝ)^e)
+  (A B:Fin k) (hj:A≠B) {g₁ g₂:ℝ} (_:0 ≤ g₁) (_:0 ≤ g₂)
+  (S:∑ g∈Ioo (-((s*M^(A.val+1):ℕ):ℤ)) ((s*M^(A.val+1):ℕ):ℤ),
+    ĭ ((s*M^(A.val+1):ℕ):ℝ) (α A*g) ≤ 
+    4*(((s*M^(A.val+1):ℕ):ℝ))^2*g₁)
+  (U:∑ g∈Ioo (-((s*M^(B.val+1):ℕ):ℤ)) ((s*M^(B.val+1):ℕ):ℤ),
+    ĭ ((s*M^(B.val+1):ℕ):ℝ) (α B*g) ≤ 
+    4*(((s*M^(B.val+1):ℕ):ℝ))^2*g₂):
+  (∑ m∈Icc (1:ℤ) M,‖W k (Icc 1 M) (λ j ↦ α j*(m:ℝ)^(j.val+1))‖^(2*s))^(2*s) ≤ 
    (M:ℝ)^((((2*s)*(2*s-1)+k*(k+1):ℕ):ℝ)+2*e)*
     (C^2*((4:ℝ)^k*(s:ℝ)^(2*k))*(g₁*g₂)):=by
  classical
- set Hb:Fin k->ℕ:=fun j=>s*M^(j.val+1) with hHb
- have hY:=asf k s hs (Icc (1:ℤ) M) α Hb (ay5 k s M hs)
- have aa0:((tc s (Icc (1:ℤ) M) ×ˢ tc s (Icc (1:ℤ) M)).card:ℝ)=(M:ℝ)^(2*s):=by
-  rw[iz]
-  have h1:=aca s M
-  push_cast[h1]
+ set z:Fin k → ℕ:=λ j ↦ s*M^(j.val+1) with Q
+ have hY:=asf k s X (Icc (1:ℤ) M) α z (ay5 k s M X)
+ have O:((ï s (Icc (1:ℤ) M) ×ˢ ï s (Icc (1:ℤ) M)).card:ℝ)=(M:ℝ)^(2*s):=by
+  rw[ᾫ]
+  have D:=ὓ s M
+  push_cast[D]
   ring
- rw[aa0] at hY
- set G:Fin k->ℝ:=fun j=>(if j=w3 then g₁ else 1)*(if j=w4 then g₂ else 1) with hG
- have hFG:∀ j:Fin k,∑ g∈Ioo (-(Hb j:ℤ)) (Hb j),wt (Hb j) (α j*g)<=
-   4*((Hb j:ℕ):ℝ)^2*G j:=by
+ rw[O] at hY
+ set G:Fin k → ℝ:=λ j ↦ (if j=A then g₁ else 1)*(if j=B then g₂ else 1) with E
+ have L:∀ j:Fin k,∑ g∈Ioo (-(z j:ℤ)) (z j),ĭ (z j) (α j*g) ≤ 
+   4*((z j:ℕ):ℝ)^2*G j:=by
   intro j
-  by_cases h1:j=w3
-  ·subst h1
-   simp only[hG,if_pos rfl,if_neg hj,di]
-   exact ajh
-  ·by_cases h2:j=w4
+  by_cases D:j=A
+  ·subst D
+   simp only[E,ã hj,ĝ]
+   exact S
+  ·by_cases h2:j=B
    ·subst h2
-    simp only[hG,if_neg h1,if_pos rfl,iq]
-    exact aji
-   ·simp only[hG,if_neg h1,if_neg h2,di]
+    simp only[E,ã D,Œ]
+    exact U
+   ·simp only[E,ã D,ã h2,ĝ]
     exact alx _ _
- have ay7:∏ j,G j=g₁*g₂:=by
-  rw[hG,my,r5,r5]
- have ai7:∏ j,∑ g∈Ioo (-(Hb j:ℤ)) (Hb j),wt (Hb j) (α j*g)<=
+ have V:∏ j,G j=g₁*g₂:=by
+  rw[E,my,r5,r5]
+ have R:∏ j,∑ g∈Ioo (-(z j:ℤ)) (z j),ĭ (z j) (α j*g) ≤ 
    ((4:ℝ)^k*(s:ℝ)^(2*k)*(M:ℝ)^(k*(k+1)))*(g₁*g₂):=by
-  calc ∏ j,∑ g∈Ioo (-(Hb j:ℤ)) (Hb j),wt (Hb j) (α j*g)
-    <= ∏ j,(4*((Hb j:ℕ):ℝ)^2*G j):=by
-        apply iy
+  calc ∏ j,∑ g∈Ioo (-(z j:ℤ)) (z j),ĭ (z j) (α j*g)
+     ≤  ∏ j,(4*((z j:ℕ):ℝ)^2*G j):=by
+        apply 𝕳
         ·intro j _
-         exact cj fun g _=>aba (av _) _
-        ·intro j _; exact hFG j
-   _=(∏ j:Fin k,4*((Hb j:ℕ):ℝ)^2)*∏ j,G j:=my
+         exact ŧ λ g _ ↦ ὐ (Ĝ _) _
+        ·intro j _; exact L j
+   _=(∏ j:Fin k,4*((z j:ℕ):ℝ)^2)*∏ j,G j:=my
    _ = ((4:ℝ)^k*(s:ℝ)^(2*k)*(M:ℝ)^(k*(k+1)))*(g₁*g₂):=by
-       rw[ay7,hHb,au0]
- have xi:(0:ℝ)<M:=by exact_mod_cast hM
- have hJ0:(0:ℝ)<=J k s (Icc (1:ℤ) M):=av _
- have hJ2:((J k s (Icc (1:ℤ) M):ℝ))^2<=C^2*(M:ℝ)^(2*e):=by
-  calc ((J k s (Icc (1:ℤ) M):ℝ))^2<=(C*(M:ℝ)^e)^2:=aj hJ0 hJ 2
+       rw[V,Q,au0]
+ have Z:(0:ℝ)<M:=by exact_mod_cast hM
+ have T:(0:ℝ) ≤ J k s (Icc (1:ℤ) M):=Ĝ _
+ have N:((J k s (Icc (1:ℤ) M):ℝ))^2 ≤ C^2*(M:ℝ)^(2*e):=by
+  calc ((J k s (Icc (1:ℤ) M):ℝ))^2 ≤ (C*(M:ℝ)^e)^2:=Ĉ T hJ 2
    _ = C^2*(M:ℝ)^(2*e):=by
-       rw[i5,<- da ((M:ℝ)^e) 2,<- d7 xi.le]
+       rw[ŝ, ←  ϊ ((M:ℝ)^e) 2, ←  Ε Z.le]
        push_cast; ring_nf
- have hP0:0<=∏ j,∑ g∈Ioo (-(Hb j:ℤ)) (Hb j),wt (Hb j) (α j*g):=
-  l1 fun j _=>cj fun g _=>aba (av _) _
+ have K:0 ≤ ∏ j,∑ g∈Ioo (-(z j:ℤ)) (z j),ĭ (z j) (α j*g):=
+  𝕯 λ j _ ↦ ŧ λ g _ ↦ ὐ (Ĝ _) _
  refine hY.trans ?_
  calc ((M:ℝ)^(2*s))^(2*s-1)*((J k s (Icc (1:ℤ) M):ℝ))^2*
-       ∏ j,∑ g∈Ioo (-(Hb j:ℤ)) (Hb j),wt (Hb j) (α j*g)
+       ∏ j,∑ g∈Ioo (-(z j:ℤ)) (z j),ĭ (z j) (α j*g)
    ≤ ((M:ℝ)^(2*s))^(2*s-1)*(C^2*(M:ℝ)^(2*e))*
        (((4:ℝ)^k*(s:ℝ)^(2*k)*(M:ℝ)^(k*(k+1)))*(g₁*g₂)):=by
-       apply a8 (ab hJ2 (by positivity)) ai7 hP0 (by positivity)
+       apply Ď (î N (by positivity)) R K (by positivity)
   _ = (M:ℝ)^((((2*s)*(2*s-1)+k*(k+1):ℕ):ℝ)+2*e)*
         (C^2*((4:ℝ)^k*(s:ℝ)^(2*k))*(g₁*g₂)):=by
-      rw[c6 xi,da,oy,ox]
+      rw[œ Z,ϊ,Ὁ,ἷ]
       ring
-lemma au1 {t:ℝ} (ht:0<t) (k:ℕ) {n:ℝ} (hn:0<n) (j:Fin k):
-  |vb t k n j|=t/(2*c2*((j.val:ℝ)+1)*n^(j.val+1)):=by
- unfold vb
- rw[abs_div,n4,j1,abs_pow,j1,abs_one,sf,di,
-  a7 (by positivity:(0:ℝ)<t/(2*c2)),
-  a7 (by positivity:(0:ℝ)<((j.val:ℝ)+1)*n^(j.val+1))]
+lemma au1 {t:ℝ} (c:0<t) (k:ℕ) {n:ℝ} (g:0<n) (j:Fin k):
+  |ı t k n j|=t/(2*Ē*((j.val:ℝ)+1)*n^(j.val+1)):=by
+ unfold ı
+ rw[abs_div,Ἦ,ſ,abs_pow,ſ,abs_one,ᾞ,ĝ,
+  Ċ (by positivity:(0:ℝ)<t/(2*Ē)),
+  Ċ (by positivity:(0:ℝ)<((j.val:ℝ)+1)*n^(j.val+1))]
  field_simp
-lemma am1 (H:ℕ) {α B HB:ℝ} (ak7:α≠0) (hα:|α|<=1/2) (hH:1<=H*|α|)
-  (hB:|α|<=B) (hHB:(H:ℝ)<=HB):
-  ∑ g∈Ioo (-(H:ℤ)) H,wt H (α*g)<=4*(H:ℝ)^2*(25*B*(1+aa HB)):=by
- have h:=aqy α ak7 hα H hH
- have xw:0< |α|:=ue.mpr ak7
- have hH0:(0:ℝ)<H:=by
-  by_contra h0; push_neg at h0
-  have:(H:ℝ)=0:=le_antisymm h0 (av _)
-  rw[this,zero_mul] at hH; linarith
- have hl:aa (1/|α|)<=aa HB:=by
-  apply a5 (by positivity)
-  rw[ay xw]
+lemma 𝓩 (H:ℕ) {α B HB:ℝ} (d:α≠0) (hα:|α| ≤ 1/2) (j:1 ≤ H*|α|)
+  (C:|α| ≤ B) (A:(H:ℝ) ≤ HB):
+  ∑ g∈Ioo (-(H:ℤ)) H,ĭ H (α*g) ≤ 4*(H:ℝ)^2*(25*B*(1+Ñ HB)):=by
+ have h:=aqy α d hα H j
+ have f:0< |α|:=ῥ.mpr d
+ have z:(0:ℝ)<H:=by
+  by_contra h0; push Not at h0
+  have:(H:ℝ)=0:=le_antisymm h0 (Ĝ _)
+  rw[this,þ] at j; linarith
+ have D:Ñ (1/|α|) ≤ Ñ HB:=by
+  apply ĥ (by positivity)
+  rw[ĕ f]
   nlinarith
- have vc:0<=aa (1/|α|):=bd (by rw[bl xw]; linarith)
- calc ∑ g∈Ioo (-(H:ℤ)) H,wt H (α*g)
-   <= 100*(H:ℝ)^2*|α| *(1+aa (1/|α|)):=h
-  _ ≤ 100*(H:ℝ)^2*B*(1+aa HB):=by
-      apply a8 (ab hB (by positivity)) (by linarith)
+ have E:0 ≤ Ñ (1/|α|):=ĵ (by rw[Ĥ f]; linarith)
+ calc ∑ g∈Ioo (-(H:ℤ)) H,ĭ H (α*g)
+    ≤  100*(H:ℝ)^2*|α| *(1+Ñ (1/|α|)):=h
+  _ ≤ 100*(H:ℝ)^2*B*(1+Ñ HB):=by
+      apply Ď (î C (by positivity)) (by linarith)
        (by linarith) (by nlinarith)
-  _=4*(H:ℝ)^2*(25*B*(1+aa HB)):=by ring
-lemma ag9 {x:ℝ} (hx:0<=x):aa x<=2*ak x:=by
- have h:=np hx (show (0:ℝ)<1/2 by norm_num)
- rw[<- ft] at h
+  _=4*(H:ℝ)^2*(25*B*(1+Ñ HB)):=by ring
+lemma ag9 {x:ℝ} (c:0 ≤ x):Ñ x ≤ 2*å x:=by
+ have h:=np c (show (0:ℝ)<1/2 by norm_num)
+ rw[ ←  Ἵ] at h
  linarith
-lemma aha:(4:ℝ)<=af 2:=by
- have he:=i9
- have:af 2=af 1*af 1:=by rw[<- bs]; norm_num
+lemma aha:(4:ℝ) ≤ Ù 2:=by
+ have c:=ᾢ
+ have:Ù 2=Ù 1*Ù 1:=by rw[ ←  Į]; norm_num
  nlinarith
-lemma afv {q:ℝ} (hq:1<=q):8*q<=af (3*q):=by
- have h1:af (3*q)=af q^3:=by
-  rw[<- db]; norm_num
- have h2:1+q<=af q:=by have:=cw q; linarith
- have h3:(1+q)^3<=af q^3:=aj (by linarith) h2 3
- have h4:0<=q^2+4*q-1:=by nlinarith
- have h5:=b7 (oa.mpr hq) h4
- have h6:(1+q)^3-8*q=(q-1)*(q^2+4*q-1):=by ring
+lemma afv {q:ℝ} (j:1 ≤ q):8*q ≤ Ù (3*q):=by
+ have x:Ù (3*q)=Ù q^3:=by
+  rw[ ←  Ο]; norm_num
+ have d:1+q ≤ Ù q:=by have:=ϓ q; linarith
+ have z:(1+q)^3 ≤ Ù q^3:=Ĉ (by linarith) d 3
+ have c:0 ≤ q^2+4*q-1:=by nlinarith
+ have s:=Ģ (ᾠ.mpr j) c
+ have k:(1+q)^3-8*q=(q-1)*(q^2+4*q-1):=by ring
  linarith
-lemma ahb {t L u x:ℝ} {N M s k n:ℕ} (j:Fin k) (t8:0<t) (vc:0<L)
-  (t7:(0:ℝ)<N) (aaa:(N:ℝ)=af L) (ac0:t=af (u*L))
-  (hxe:x=af (49/100*L)) (hx2:2<=x) (ao3:x/2<=M) (aar:(1:ℝ)<=s)
-  (hnR:(N:ℝ)<n) (ao4:(n:ℝ)<=2*N) (hu2:20/9<=u)
-  (hqu:u<=(j.val:ℝ)+1) (a57:(j.val:ℝ)+1<=u+2)
-  (hqL:5*((j.val:ℝ)+1)<=6/1000*L):
-  vb t k n j≠0∧|vb t k n j|<=1/2∧
-   1<=((s*M^(j.val+1):ℕ):ℝ)*|vb t k n j|∧
-   |vb t k n j|<=t/(N:ℝ)^(j.val+1):=by
- have t6:(0:ℝ)<n:=by linarith
- have xj:=au1 t8 k t6 j
- set q:=j.val+1 with a1r
- have hqR:(q:ℝ)=(j.val:ℝ)+1:=by rw[a1r]; push_cast; ring
- have hpi:=du
- have hq1:(1:ℝ)<=(j.val:ℝ)+1:=by have:=av (α:=ℝ) j.val; linarith
- have hc1:2<=2*c2*((j.val:ℝ)+1):=by nlinarith[jq]
- have a58:(N:ℝ)^q<=(n:ℝ)^q:=aj t7.le hnR.le q
- have ay8:(0:ℝ)<(n:ℝ)^q:=fb t6 q
- have xo:(n:ℝ)^q<=2*c2*((j.val:ℝ)+1)*(n:ℝ)^q:=by
-  have:=ag hc1 ay8.le
+lemma 𝓐 {t L u x:ℝ} {N M s k n:ℕ} (j:Fin k) (G:0<t) (Z:0<L)
+  (t7:(0:ℝ)<N) (D:(N:ℝ)=Ù L) (C:t=Ù (u*L))
+  (X:x=Ù (49/100*L)) (hx2:2 ≤ x) (ao3:x/2 ≤ M) (P:(1:ℝ) ≤ s)
+  (V:(N:ℝ)<n) (Y:(n:ℝ) ≤ 2*N) (hu2:20/9 ≤ u)
+  (hqu:u ≤ (j.val:ℝ)+1) (a57:(j.val:ℝ)+1 ≤ u+2)
+  (hqL:5*((j.val:ℝ)+1) ≤ 6/1000*L):
+  ı t k n j≠0∧|ı t k n j| ≤ 1/2∧
+   1 ≤ ((s*M^(j.val+1):ℕ):ℝ)*|ı t k n j|∧
+   |ı t k n j| ≤ t/(N:ℝ)^(j.val+1):=by
+ have W:(0:ℝ)<n:=by linarith
+ have J:=au1 G k W j
+ set q:=j.val+1 with U
+ have A:(q:ℝ)=(j.val:ℝ)+1:=by rw[U]; push_cast; ring
+ have hpi:=Ŗ
+ have hq1:(1:ℝ) ≤ (j.val:ℝ)+1:=by have:=Ĝ (α:=ℝ) j.val; linarith
+ have E:2 ≤ 2*Ē*((j.val:ℝ)+1):=by nlinarith[ᾝ]
+ have Q:(N:ℝ)^q ≤ (n:ℝ)^q:=Ĉ t7.le V.le q
+ have B:(0:ℝ)<(n:ℝ)^q:=Ķ W q
+ have xo:(n:ℝ)^q ≤ 2*Ē*((j.val:ℝ)+1)*(n:ℝ)^q:=by
+  have:=ą E B.le
   linarith
- have htq:t<=(N:ℝ)^q:=by
-  rw[ac0,aaa,<- db]
-  apply b4.mpr
-  rw[hqR]
-  exact ag hqu vc.le
- have au2:|vb t k n j|<=t/(N:ℝ)^q:=by
-  rw[xj]
-  apply bb t8.le (by positivity)
-  exact a58.trans xo
+ have htq:t ≤ (N:ℝ)^q:=by
+  rw[C,D, ←  Ο]
+  apply Ŏ.mpr
+  rw[A]
+  exact ą hqu Z.le
+ have au2:|ı t k n j| ≤ t/(N:ℝ)^q:=by
+  rw[J]
+  apply Ş G.le (by positivity)
+  exact Q.trans xo
  refine ⟨?_, ?_, ?_,au2⟩
  ·intro h0
-  have h1:|vb t k n j|=0:=by rw[h0,abs_zero]
-  rw[xj] at h1
-  have:0<t/(2*c2*((j.val:ℝ)+1)*(n:ℝ)^q):=by positivity
+  have H:|ı t k n j|=0:=by rw[h0,abs_zero]
+  rw[J] at H
+  have:0<t/(2*Ē*((j.val:ℝ)+1)*(n:ℝ)^q):=by positivity
   linarith
- ·rw[xj,ay (by positivity)]
-  have:=ag hc1 ay8.le
+ ·rw[J,ĕ (by positivity)]
+  have:=ą E B.le
   linarith
- ·rw[xj]
-  have hMq:(x/2)^q<=(M:ℝ)^q:=aj (by linarith) ao3 q
-  have hnq:(n:ℝ)^q<=(2*N)^q:=aj t6.le ao4 q
+ ·rw[J]
+  have hMq:(x/2)^q ≤ (M:ℝ)^q:=Ĉ (by linarith) ao3 q
+  have T:(n:ℝ)^q ≤ (2*N)^q:=Ĉ W.le Y q
   have ay9:(0:ℝ)<2^q:=by positivity
-  have h4q:(2:ℝ)^q*2^q<=af ((q:ℝ)*2):=by
-   rw[<- i5,db]
-   exact aj (by norm_num) (by norm_num; exact aha) q
-  have a59:2*c2*((j.val:ℝ)+1)<=af (3*q):=by
-   have h1:2*c2*((j.val:ℝ)+1)<=8*(q:ℝ):=by
-    rw[hqR]; nlinarith[j3]
-   exact h1.trans (afv (by rw[hqR]; exact hq1))
-  have xm:3*(q:ℝ)+(q:ℝ)*2+q*L<=u*L+q*(49/100*L):=by
-   rw[hqR]
-   have h1:=ag a57 vc.le
-   have h2:=ag hu2 vc.le
+  have O:(2:ℝ)^q*2^q ≤ Ù ((q:ℝ)*2):=by
+   rw[ ←  ŝ,Ο]
+   exact Ĉ (by norm_num) (by norm_num; exact aha) q
+  have K:2*Ē*((j.val:ℝ)+1) ≤ Ù (3*q):=by
+   have H:2*Ē*((j.val:ℝ)+1) ≤ 8*(q:ℝ):=by
+    rw[A]; nlinarith[ᾜ]
+   exact H.trans (afv (by rw[A]; exact hq1))
+  have xm:3*(q:ℝ)+(q:ℝ)*2+q*L ≤ u*L+q*(49/100*L):=by
+   rw[A]
+   have H:=ą a57 Z.le
+   have h2:=ą hu2 Z.le
    nlinarith
-  have abd:2*c2*((j.val:ℝ)+1)*(2*(N:ℝ))^q<=t *(x/2)^q:=by
-   have e1:(2*(N:ℝ))^q=2^q*af (q*L):=by
-    rw[i5,aaa,<- db]
-   have e2:(x/2)^q=af (q*(49/100*L))/2^q:=by
-    rw[l8,hxe,<- db]
-   rw[e1,e2,ac0,rp,bl ay9]
-   calc 2*c2*((j.val:ℝ)+1)*(2^q*af (q*L))*2^q
-     = (2*c2*((j.val:ℝ)+1))*af (q*L)*(2^q*2^q):=by ring
-    _ ≤ af (3*q)*af (q*L)*af ((q:ℝ)*2):=by
-        apply a8 (ag a59 (bx _).le) h4q
+  have S:2*Ē*((j.val:ℝ)+1)*(2*(N:ℝ))^q ≤ t *(x/2)^q:=by
+   have e1:(2*(N:ℝ))^q=2^q*Ù (q*L):=by
+    rw[ŝ,D, ←  Ο]
+   have e2:(x/2)^q=Ù (q*(49/100*L))/2^q:=by
+    rw[ἀ,X, ←  Ο]
+   rw[e1,e2,C,rp,Ĥ ay9]
+   calc 2*Ē*((j.val:ℝ)+1)*(2^q*Ù (q*L))*2^q
+     = (2*Ē*((j.val:ℝ)+1))*Ù (q*L)*(2^q*2^q):=by ring
+    _ ≤ Ù (3*q)*Ù (q*L)*Ù ((q:ℝ)*2):=by
+        apply Ď (ą K (ĳ _).le) O
          (by positivity) (by positivity)
-    _ = af (3*q+(q:ℝ)*2+q*L):=by
-        rw[<- bs,<- bs]; ring_nf
-    _<=af (u*L+q*(49/100*L)):=b4.mpr (by linarith)
-    _=af (u*L)*af (q*(49/100*L)):=bs _ _
-  have bde:2*c2*((j.val:ℝ)+1)*(n:ℝ)^q<=t *(M:ℝ)^q:=by
-   calc 2*c2*((j.val:ℝ)+1)*(n:ℝ)^q
-     <= 2*c2*((j.val:ℝ)+1)*(2*(N:ℝ))^q:=
-         ab hnq (by positivity)
-    _<=t *(x/2)^q:=abd
-    _<=t *(M:ℝ)^q:=ab hMq t8.le
-  rw[rp,bl (by positivity),iq]
+    _ = Ù (3*q+(q:ℝ)*2+q*L):=by
+        rw[ ←  Į, ←  Į]; ring_nf
+    _ ≤ Ù (u*L+q*(49/100*L)):=Ŏ.mpr (by linarith)
+    _=Ù (u*L)*Ù (q*(49/100*L)):=Į _ _
+  have bde:2*Ē*((j.val:ℝ)+1)*(n:ℝ)^q ≤ t *(M:ℝ)^q:=by
+   calc 2*Ē*((j.val:ℝ)+1)*(n:ℝ)^q
+      ≤  2*Ē*((j.val:ℝ)+1)*(2*(N:ℝ))^q:=
+         î T (by positivity)
+    _ ≤ t *(x/2)^q:=S
+    _ ≤ t *(M:ℝ)^q:=î hMq G.le
+  rw[rp,Ĥ (by positivity),Œ]
   push_cast
-  have a6a:0<=(M:ℝ)^q:=by positivity
-  have:t *(M:ℝ)^q<=(s:ℝ)*(M:ℝ)^q*t:=by
-   have:=ag aar (b7 a6a t8.le)
+  have a6a:0 ≤ (M:ℝ)^q:=by positivity
+  have:t *(M:ℝ)^q ≤ (s:ℝ)*(M:ℝ)^q*t:=by
+   have:=ą P (Ģ a6a G.le)
    linarith
   linarith
-theorem aly {t:ℝ} {N N':ℕ} (hN2:2<=N) (hNt:(N:ℝ)<t) (hN':N'<=2*N)
-  (vu:aa N/aa t<=9/20)
-  (hL:10^50*(aa t/aa N)^14<=aa N):
-  ‖∑ n∈Ioc N N',(n:ℂ)^(-((t:ℂ)*lu))‖<=
-   (N:ℝ)^(1-(1/10^18)*(aa N/aa t)^6):=by
+lemma aly {t:ℝ} {N V:ℕ} (hN2:2 ≤ N) (hNt:(N:ℝ)<t) (hN':V ≤ 2*N)
+  (vu:Ñ N/Ñ t ≤ 9/20)
+  (hL:10^50*(Ñ t/Ñ N)^14 ≤ Ñ N):
+  ‖∑ n∈Ioc N V,(n:ℂ)^(-((t:ℂ)*Ὠ))‖ ≤ 
+   (N:ℝ)^(1-(1/10^18)*(Ñ N/Ñ t)^6):=by
  classical
- have hNR:(2:ℝ)<=N:=by exact_mod_cast hN2
- have t7:(0:ℝ)<N:=by linarith
+ have hNR:(2:ℝ) ≤ N:=by exact_mod_cast hN2
+ have K:(0:ℝ)<N:=by linarith
  have t8:0<t:=by linarith
- set L:=aa N with acu
- set T:=aa t with ace
- have vc:0<L:=eo (by linarith)
- have hLT:L<T:=Real.log_lt_log t7 hNt
+ set L:=Ñ N with acu
+ set T:=Ñ t with ace
+ have O:0<L:=ϑ (by linarith)
+ have hLT:L<T:=ϵ K hNt
  have ua:0<T:=by linarith
  set u:=T/L with hu
- have x8:1<=u:=by rw[hu,bl vc]; linarith
- have hu2:20/9<=u:=by
-  rw[hu,bl vc]
-  have:=vu; rw[ay ua] at this; linarith
+ have x8:1 ≤ u:=by rw[hu,Ĥ O]; linarith
+ have hu2:20/9 ≤ u:=by
+  rw[hu,Ĥ O]
+  have:=vu; rw[ĕ ua] at this; linarith
  have a1s:L/T=1/u:=by rw[hu]; field_simp
- have be5:1<=u^14:=dx x8
- have a6b:(10:ℝ)^50<=L:=br (by linarith) hL
- have aem:∀ a:ℝ,(N:ℝ)^a=af (a*L):=by
-  intro a; rw[c9 t7,gx]
- have ac0:t=af (u*L):=by
-  rw[hu,qc _ vc.ne',ace,fl t8]
- have aaa:(N:ℝ)=af L:=by rw[acu,fl t7]
+ have be5:1 ≤ u^14:=Β x8
+ have a6b:(10:ℝ)^50 ≤ L:=ī (by linarith) hL
+ have aem:∀ a:ℝ,(N:ℝ)^a=Ù (a*L):=by
+  intro a; rw[ἂ K,Ŵ]
+ have ac0:t=Ù (u*L):=by
+  rw[hu,qc _ O.ne',ace,ϛ t8]
+ have P:(N:ℝ)=Ù L:=by rw[acu,ϛ K]
  set k:ℕ:=⌈50*u⌉₊+100 with hk
- have hk2:2<=k:=by omega
- have a6c:50*u+100<=(k:ℝ):=by
-  rw[hk]; push_cast; linarith[f9 (50*u)]
- have aza:(k:ℝ)<=150*u:=by
+ have hk2:2 ≤ k:=by omega
+ have a6c:50*u+100 ≤ (k:ℝ):=by
+  rw[hk]; push_cast; linarith[Ϡ (50*u)]
+ have aza:(k:ℝ) ≤ 150*u:=by
   rw[hk]; push_cast
-  have:=ef (show 0<=50*u by linarith)
+  have:=ἳ (show 0 ≤ 50*u by linarith)
   linarith
- have x1:(1:ℝ)<=k:=by linarith
- have hLk:10^19*(k:ℝ)^14<=L:=by
-  have h1:(k:ℝ)^14<=(150*u)^14:=aj (by linarith) aza 14
-  have h2:(150*u)^14=150^14*u^14:=by ring
-  have h3:(10:ℝ)^19*150^14<=10^50:=by norm_num
-  have h4:=ag h3 (show (0:ℝ)<=u^14 by positivity)
-  have h5:=ab h1 (show (0:ℝ)<=10^19 by norm_num)
-  rw[h2] at h5
+ have x1:(1:ℝ) ≤ k:=by linarith
+ have hLk:10^19*(k:ℝ)^14 ≤ L:=by
+  have D:(k:ℝ)^14 ≤ (150*u)^14:=Ĉ (by linarith) aza 14
+  have G:(150*u)^14=150^14*u^14:=by ring
+  have h3:(10:ℝ)^19*150^14 ≤ 10^50:=by norm_num
+  have h4:=ą h3 (show (0:ℝ) ≤ u^14 by positivity)
+  have h5:=î D (show (0:ℝ) ≤ 10^19 by norm_num)
+  rw[G] at h5
   linarith
- have ash:(k:ℝ)<=(k:ℝ)^14:=by
+ have ash:(k:ℝ) ≤ (k:ℝ)^14:=by
   calc (k:ℝ)=(k:ℝ)^1:=(pow_one _).symm
-   _<=(k:ℝ)^14:=fy x1 (by norm_num)
+   _ ≤ (k:ℝ)^14:=ὗ x1 (by norm_num)
  obtain ⟨s,C,uu,hs4,x9,a1t,hJ⟩:=alc k hk2
- have aar:(1:ℝ)<=s:=by exact_mod_cast uu
- have asl:(s:ℝ)<=4*(k:ℝ)^3:=by exact_mod_cast hs4
+ have H:(1:ℝ) ≤ s:=by exact_mod_cast uu
+ have asl:(s:ℝ) ≤ 4*(k:ℝ)^3:=by exact_mod_cast hs4
  set x:=(N:ℝ)^((49:ℝ)/100) with hx
- have hxe:x=af (49/100*L):=aem _
- have hx2:2<=x:=by
-  rw[hxe]; have:=cw (49/100*L); linarith
+ have U:x=Ù (49/100*L):=aem _
+ have hx2:2 ≤ x:=by
+  rw[U]; have:=ϓ (49/100*L); linarith
  set M:ℕ:=⌊x⌋₊ with hM
- have anp:(M:ℝ)<=x:=ju (by linarith)
- have ao3:x/2<=M:=by
-  have:=g8 x
-  rw[<- hM] at this
+ have anp:(M:ℝ) ≤ x:=ὦ (by linarith)
+ have ao3:x/2 ≤ M:=by
+  have:=ᾨ x
+  rw[ ←  hM] at this
   linarith
- have asm:(1:ℝ)<=M:=by linarith
- have w6:1<=M:=by exact_mod_cast asm
+ have asm:(1:ℝ) ≤ M:=by linarith
+ have w6:1 ≤ M:=by exact_mod_cast asm
  have xi:(0:ℝ)<M:=by linarith
- have anq:aa M<=49/100*L:=by
-  have:=a5 xi anp
-  rwa[hxe,kt] at this
- have hM2:(M:ℝ)^2<=af (98/100*L):=by
-  calc (M:ℝ)^2<=x^2:=aj (by linarith) anp 2
-   _=af (98/100*L):=by rw[hxe,<- db]; congr 1; push_cast; ring
- have hMN:2*(M:ℝ)^2<=N:=by
-  rw[aaa]
-  have h1:af L=af (98/100*L)*af (2/100*L):=by
-   rw[<- bs]; ring_nf
-  have h2:2<=af (2/100*L):=by
-   have:=cw (2/100*L); linarith
-  rw[h1]
-  have:=ab h2 (bx (98/100*L)).le
+ have anq:Ñ M ≤ 49/100*L:=by
+  have:=ĥ xi anp
+  rwa[U,ᾀ] at this
+ have hM2:(M:ℝ)^2 ≤ Ù (98/100*L):=by
+  calc (M:ℝ)^2 ≤ x^2:=Ĉ (by linarith) anp 2
+   _=Ù (98/100*L):=by rw[U, ←  Ο]; congr 1; push_cast; ring
+ have hMN:2*(M:ℝ)^2 ≤ N:=by
+  rw[P]
+  have D:Ù L=Ù (98/100*L)*Ù (2/100*L):=by
+   rw[ ←  Į]; ring_nf
+  have G:2 ≤ Ù (2/100*L):=by
+   have:=ϓ (2/100*L); linarith
+  rw[D]
+  have:=î G (ĳ (98/100*L)).le
   linarith
  set p₀:ℕ:=⌈u⌉₊ with bdf
- have alf:u<=p₀:=f9 u
- have am2:(p₀:ℝ)<u+1:=ef (by linarith)
- have bbt:2<=p₀:=by
+ have alf:u ≤ p₀:=Ϡ u
+ have am2:(p₀:ℝ)<u+1:=ἳ (by linarith)
+ have bbt:2 ≤ p₀:=by
   have:(2:ℝ)<p₀:=by linarith
   exact_mod_cast this.le
  have azc:p₀+1<k:=by
@@ -12635,42 +12081,42 @@ theorem aly {t:ℝ} {N N':ℕ} (hN2:2<=N) (hNt:(N:ℝ)<t) (hN':N'<=2*N)
  set w3:Fin k:=⟨p₀-1,by omega⟩ with at8
  set w4:Fin k:=⟨p₀,by omega⟩ with at9
  have hj:w3≠w4:=by
-  intro h; have:=dy Fin.val h; simp[at8,at9] at this; omega
+  intro h; have:=ĸ Fin.val h; simp[at8,at9] at this; omega
  have aua:w3.val+1=p₀:=by simp[at8]; omega
  have aub:w4.val+1=p₀+1:=by simp[at9]
  have alg:(w3.val:ℝ)+1=p₀:=by exact_mod_cast aua
  have alh:(w4.val:ℝ)+1=p₀+1:=by exact_mod_cast aub
- have aq4:5*((p₀:ℝ)+1)<=6/1000*L:=by
-  have:(p₀:ℝ)+1<=k:=by
-   have:((p₀+1:ℕ):ℝ)<=k:=by exact_mod_cast azc.le
+ have aq4:5*((p₀:ℝ)+1) ≤ 6/1000*L:=by
+  have:(p₀:ℝ)+1 ≤ k:=by
+   have:((p₀+1:ℕ):ℝ) ≤ k:=by exact_mod_cast azc.le
    push_cast at this; exact this
   linarith
- set Λ:=1+aa (((s*M^k:ℕ):ℝ)) with hΛ
- have a6d:(1:ℝ)<=((s*M^k:ℕ):ℝ):=by
-  push_cast; exact qm aar (dx asm)
- have azd:1<=Λ:=by have:=bd a6d; linarith
- have a1u:Λ<=(k:ℝ)*L:=by
+ set Λ:=1+Ñ (((s*M^k:ℕ):ℝ)) with hΛ
+ have a6d:(1:ℝ) ≤ ((s*M^k:ℕ):ℝ):=by
+  push_cast; exact qm H (Β asm)
+ have azd:1 ≤ Λ:=by have:=ĵ a6d; linarith
+ have a1u:Λ ≤ (k:ℝ)*L:=by
   rw[hΛ]
   push_cast
-  rw[ca (by linarith) (by positivity),cq]
-  have h1:aa s<=s:=by
-   have:=bz (show (0:ℝ)<s by linarith); linarith
-  have h2:(k:ℝ)*aa M<=(k:ℝ)*(49/100*L):=
-   ab anq (by linarith)
-  have be6:(k:ℝ)^3<=(k:ℝ)^15:=fy x1 (by norm_num)
-  have bdg:(1:ℝ)<=(k:ℝ)^15:=dx x1
-  have hkL:=ab hLk (show (0:ℝ)<=k by linarith)
+  rw[Ļ (by linarith) (by positivity),ń]
+  have D:Ñ s ≤ s:=by
+   have:=Ϲ (show (0:ℝ)<s by linarith); linarith
+  have G:(k:ℝ)*Ñ M ≤ (k:ℝ)*(49/100*L):=
+   î anq (by linarith)
+  have be6:(k:ℝ)^3 ≤ (k:ℝ)^15:=ὗ x1 (by norm_num)
+  have bdg:(1:ℝ) ≤ (k:ℝ)^15:=Β x1
+  have hkL:=î hLk (show (0:ℝ) ≤ k by linarith)
   have e:(k:ℝ)*(10^19*(k:ℝ)^14)=10^19*(k:ℝ)^15:=by ring
   rw[e] at hkL
   linarith
- have aze:((s*M^(w3.val+1):ℕ):ℝ)<=((s*M^k:ℕ):ℝ)∧
-   ((s*M^(w4.val+1):ℕ):ℝ)<=((s*M^k:ℕ):ℝ):=by
-  constructor <;> push_cast <;> apply ab _ (by linarith) <;>
-   apply fy asm <;> omega
- have hNq:t<=(N:ℝ)^p₀:=by
-  rw[ac0,aaa,<- db]
-  apply b4.mpr
-  exact ag alf vc.le
+ have aze:((s*M^(w3.val+1):ℕ):ℝ) ≤ ((s*M^k:ℕ):ℝ)∧
+   ((s*M^(w4.val+1):ℕ):ℝ) ≤ ((s*M^k:ℕ):ℝ):=by
+  constructor <;> push_cast <;> apply î _ (by linarith) <;>
+   apply ὗ asm <;> omega
+ have hNq:t ≤ (N:ℝ)^p₀:=by
+  rw[ac0,P, ←  Ο]
+  apply Ŏ.mpr
+  exact ą alf O.le
  set X:=Icc (1:ℤ) M with hX
  set g₁:ℝ:=25*1*Λ with ao1
  set g₂:ℝ:=25*(1/(N:ℝ))*Λ with ao2
@@ -12680,361 +12126,317 @@ theorem aly {t:ℝ} {N N':ℕ} (hN2:2<=N) (hNt:(N:ℝ)<t) (hN':N'<=2*N)
   rw[hEM,he]
   have:(((2*s)*(2*s-1)+k*(k+1):ℕ):ℝ)=
     2*(s:ℝ)*(2*s-1)+k*(k+1):=by
-   rw[Nat.cast_add,pb,il (by omega)]; push_cast; ring
+   rw[Nat.cast_add,𝖄,ὁ (by omega)]; push_cast; ring
   rw[this]; ring
  set Q:ℝ:=(C+1)^2*((4:ℝ)^k*(s:ℝ)^(2*k))*(g₁*g₂) with hQ
  have azf:0<Λ:=by linarith only[azd]
  have hC1:0<C+1:=by linarith only[x9]
  have ahc:0<g₁:=by rw[ao1]; positivity
  have ahd:0<g₂:=by rw[ao2]; positivity
- have hA1:0<(C+1)^2:=fb hC1 2
+ have hA1:0<(C+1)^2:=Ķ hC1 2
  have hA2:(0:ℝ)<(4:ℝ)^k:=by positivity
- have hA3:(0:ℝ)<(s:ℝ)^(2*k):=fb (by linarith only[aar]) _
- have hQ0:0<Q:=by rw[hQ]; exact ji (ji hA1 (ji hA2 hA3)) (ji ahc ahd)
+ have hA3:(0:ℝ)<(s:ℝ)^(2*k):=Ķ (by linarith only[H]) _
+ have hQ0:0<Q:=by rw[hQ]; exact Ŭ (Ŭ hA1 (Ŭ hA2 hA3)) (Ŭ ahc ahd)
  set δ:ℝ:=1/(400*(s:ℝ)^2) with uf
- have a6f:aa g₁=aa 25+aa Λ:=by
-  rw[show g₁=25*Λ by rw[ao1]; ring,ca (by norm_num) azf.ne']
- have a6g:aa g₂=aa 25+aa Λ-L:=by
-  rw[show g₂=25*Λ/N by rw[ao2]; ring,ik (by positivity) t7.ne',
-   ca (by norm_num) azf.ne',acu]
- have a1v:aa Q=2*aa (C+1)+k*aa 4+2*k*aa s+
-   2*aa 25+2*aa Λ-L:=by
-  rw[hQ,ca (ji hA1 (ji hA2 hA3)).ne' (ji ahc ahd).ne',
-   ca hA1.ne' (ji hA2 hA3).ne',ca hA2.ne' hA3.ne',
-   ca ahc.ne' ahd.ne',a6f,a6g,cq,cq,cq]
+ have a6f:Ñ g₁=Ñ 25+Ñ Λ:=by
+  rw[show g₁=25*Λ by rw[ao1]; ring,Ļ (by norm_num) azf.ne']
+ have a6g:Ñ g₂=Ñ 25+Ñ Λ-L:=by
+  rw[show g₂=25*Λ/N by rw[ao2]; ring,ἥ (by positivity) K.ne',
+   Ļ (by norm_num) azf.ne',acu]
+ have a1v:Ñ Q=2*Ñ (C+1)+k*Ñ 4+2*k*Ñ s+
+   2*Ñ 25+2*Ñ Λ-L:=by
+  rw[hQ,Ļ (Ŭ hA1 (Ŭ hA2 hA3)).ne' (Ŭ ahc ahd).ne',
+   Ļ hA1.ne' (Ŭ hA2 hA3).ne',Ļ hA2.ne' hA3.ne',
+   Ļ ahc.ne' ahd.ne',a6f,a6g,ń,ń,ń]
   push_cast; ring
- have abd:2*aa M+aa Q+L/100+4*(s:ℝ)^2*aa 3<=0:=by
+ have abd:2*Ñ M+Ñ Q+L/100+4*(s:ℝ)^2*Ñ 3 ≤ 0:=by
   rw[a1v]
-  have l4:aa 4<=3:=by
-   have:=bz (show (0:ℝ)<4 by norm_num); linarith only[this]
-  have l3:aa 3<=2:=by
-   have:=bz (show (0:ℝ)<3 by norm_num); linarith only[this]
-  have l25:aa 25<=24:=by
-   have:=bz (show (0:ℝ)<25 by norm_num); linarith only[this]
-  have ls:aa s<=4*(k:ℝ)^3:=by
-   have:=bz (show (0:ℝ)<s by linarith only[aar])
+  have l4:Ñ 4 ≤ 3:=by
+   have:=Ϲ (show (0:ℝ)<4 by norm_num); linarith only[this]
+  have l3:Ñ 3 ≤ 2:=by
+   have:=Ϲ (show (0:ℝ)<3 by norm_num); linarith only[this]
+  have l25:Ñ 25 ≤ 24:=by
+   have:=Ϲ (show (0:ℝ)<25 by norm_num); linarith only[this]
+  have ls:Ñ s ≤ 4*(k:ℝ)^3:=by
+   have:=Ϲ (show (0:ℝ)<s by linarith only[H])
    linarith only[this,asl]
-  have lΛ:aa Λ<=L/1000:=by
+  have lΛ:Ñ Λ ≤ L/1000:=by
    refine (ag9 (by linarith only[azd])).trans ?_
-   have h1:Λ<=((L/2000)^2):=by
-    have a6h:(k:ℝ)<=L/(4*10^6):=by
-     rw[bl (by norm_num)]; linarith only[hLk,ash,x1]
-    have h2:=ag a6h vc.le
+   have D:Λ ≤ ((L/2000)^2):=by
+    have a6h:(k:ℝ) ≤ L/(4*10^6):=by
+     rw[Ĥ (by norm_num)]; linarith only[hLk,ash,x1]
+    have G:=ą a6h O.le
     have e:L/(4*10^6)*L=(L/2000)^2:=by ring
-    linarith only[h2,e,a1u]
-   have h2:=dg h1
-   rw[fk (by linarith only[vc])] at h2
-   linarith only[h2]
-  have hk4:(k:ℝ)^4<=(k:ℝ)^14:=fy x1 (by norm_num)
-  have hk6:(k:ℝ)^6<=(k:ℝ)^14:=fy x1 (by norm_num)
-  have hs2:(s:ℝ)^2<=16*(k:ℝ)^6:=by
-   have:=aj (by linarith only[aar]) asl 2
+    linarith only[G,e,a1u]
+   have G:=ϝ D
+   rw[ϰ (by linarith only[O])] at G
+   linarith only[G]
+  have hk4:(k:ℝ)^4 ≤ (k:ℝ)^14:=ὗ x1 (by norm_num)
+  have hk6:(k:ℝ)^6 ≤ (k:ℝ)^14:=ὗ x1 (by norm_num)
+  have hs2:(s:ℝ)^2 ≤ 16*(k:ℝ)^6:=by
+   have:=Ĉ (by linarith only[H]) asl 2
    have e:(4*(k:ℝ)^3)^2=16*(k:ℝ)^6:=by ring
    linarith only[this,e]
-  have hks:(k:ℝ)*aa s<=(k:ℝ)*(4*(k:ℝ)^3):=
-   ab ls (by linarith only[x1])
-  have a6i:=bd (show (1:ℝ)<=3 by norm_num)
-  have a1w:(s:ℝ)^2*aa 3<=16*(k:ℝ)^6*2:=
-   a8 hs2 l3 a6i (by positivity)
-  have a6j:(k:ℝ)*aa 4<=(k:ℝ)*3:=
-   ab l4 (by linarith only[x1])
+  have hks:(k:ℝ)*Ñ s ≤ (k:ℝ)*(4*(k:ℝ)^3):=
+   î ls (by linarith only[x1])
+  have a6i:=ĵ (show (1:ℝ) ≤ 3 by norm_num)
+  have a1w:(s:ℝ)^2*Ñ 3 ≤ 16*(k:ℝ)^6*2:=
+   Ď hs2 l3 a6i (by positivity)
+  have a6j:(k:ℝ)*Ñ 4 ≤ (k:ℝ)*3:=
+   î l4 (by linarith only[x1])
   have a6k:(k:ℝ)*(4*(k:ℝ)^3)=4*(k:ℝ)^4:=by ring
-  linarith only[a1t,a6j,hks,a6k,l25,lΛ,a1w,hk4,hk6,ash,x1,hLk,anq,vc]
+  linarith only[a1t,a6j,hks,a6k,l25,lΛ,a1w,hk4,hk6,ash,x1,hLk,anq,O]
  have ahu:0<δ:=by rw[uf]; positivity
- have a6l:δ<=1/400:=by
-  rw[uf,ax (by positivity) (by norm_num)]
-  have:=dx (n:=2) aar
+ have a6l:δ ≤ 1/400:=by
+  rw[uf,ħ (by positivity) (by norm_num)]
+  have:=Β (n:=2) H
   linarith only[this]
- have a6m:(N:ℝ)*(2*|t| *((M:ℝ)^2/N)^(k+1))<=2:=by
-  have h1:(M:ℝ)^2/N<=af (-(2/100*L)):=by
-   rw[ay t7,aaa,<- bs]
-   refine hM2.trans (i6 ?_)
+ have a6m:(N:ℝ)*(2*|t| *((M:ℝ)^2/N)^(k+1)) ≤ 2:=by
+  have D:(M:ℝ)^2/N ≤ Ù (-(2/100*L)):=by
+   rw[ĕ K,P, ←  Į]
+   refine hM2.trans (ϐ ?_)
    congr 1; ring
-  have h2:((M:ℝ)^2/N)^(k+1)<=af (-(2/100*L))^(k+1):=
-   aj (by positivity) h1 _
-  rw[<- db] at h2
-  rw[a7 t8]
-  have h3:(N:ℝ)*t *af (((k+1:ℕ):ℝ)*-(2/100*L))<=1:=by
-   rw[aaa,ac0,<- bs,<- bs]
-   apply jt.mpr
+  have G:((M:ℝ)^2/N)^(k+1) ≤ Ù (-(2/100*L))^(k+1):=
+   Ĉ (by positivity) D _
+  rw[ ←  Ο] at G
+  rw[Ċ t8]
+  have h3:(N:ℝ)*t *Ù (((k+1:ℕ):ℝ)*-(2/100*L)) ≤ 1:=by
+   rw[P,ac0, ←  Į, ←  Į]
+   apply ῤ.mpr
    push_cast
-   have:=ag a6c vc.le
-   linarith only[this,vc]
+   have:=ą a6c O.le
+   linarith only[this,O]
   calc (N:ℝ)*(2*t *((M:ℝ)^2/N)^(k+1))
-    <= (N:ℝ)*(2*t *af (((k+1:ℕ):ℝ)*-(2/100*L))):=by
-        apply ab _ t7.le
-        exact ab h2 (by positivity)
-   _=2*((N:ℝ)*t *af (((k+1:ℕ):ℝ)*-(2/100*L))):=by ring
-   _<=2:=by linarith only[h3]
- have au3:2+2*(M:ℝ)^2<=2/3*af ((1-δ)*L):=by
-  have h1:af ((1-δ)*L)>=af (98/100*L)*10:=by
-   have h2:(1-δ)*L>=98/100*L+175/10000*L:=by
-    have:=ag a6l vc.le
+     ≤  (N:ℝ)*(2*t *Ù (((k+1:ℕ):ℝ)*-(2/100*L))):=by
+        apply î _ K.le
+        exact î G (by positivity)
+   _=2*((N:ℝ)*t *Ù (((k+1:ℕ):ℝ)*-(2/100*L))):=by ring
+   _ ≤ 2:=by linarith only[h3]
+ have au3:2+2*(M:ℝ)^2 ≤ 2/3*Ù ((1-δ)*L):=by
+  have D:Ù ((1-δ)*L)>=Ù (98/100*L)*10:=by
+   have G:(1-δ)*L>=98/100*L+175/10000*L:=by
+    have:=ą a6l O.le
     linarith only[this]
-   have h3:af (175/10000*L)>=10:=by
-    have:=cw (175/10000*L); linarith only[this,a6b]
-   calc af ((1-δ)*L)>=af (98/100*L+175/10000*L):=
-         b4.mpr h2
-    _=af (98/100*L)*af (175/10000*L):=bs _ _
-    _ ≥ af (98/100*L)*10:=
-        ab h3 (bx _).le
-  have h4:1<=af (98/100*L):=qe (by positivity)
-  linarith only[h1,h4,hM2]
- have a6n:(1/10^18)*(aa N/aa t)^6<=δ:=by
-  rw[<- acu,<- ace,a1s,uf,one_div_pow,one_div_mul_one_div]
-  have hs2:(s:ℝ)^2<=16*150^6*u^6:=by
-   have h1:(s:ℝ)<=4*(150*u)^3:=
-    asl.trans (ab
-     (aj (by linarith only[x1]) aza 3) (by norm_num))
-   have h2:=aj (by linarith only[aar]) h1 2
+   have h3:Ù (175/10000*L)>=10:=by
+    have:=ϓ (175/10000*L); linarith only[this,a6b]
+   calc Ù ((1-δ)*L)>=Ù (98/100*L+175/10000*L):=
+         Ŏ.mpr G
+    _=Ù (98/100*L)*Ù (175/10000*L):=Į _ _
+    _ ≥ Ù (98/100*L)*10:=
+        î h3 (ĳ _).le
+  have h4:1 ≤ Ù (98/100*L):=qe (by positivity)
+  linarith only[D,h4,hM2]
+ have a6n:(1/10^18)*(Ñ N/Ñ t)^6 ≤ δ:=by
+  rw[ ←  acu, ←  ace,a1s,uf,one_div_pow,one_div_mul_one_div]
+  have hs2:(s:ℝ)^2 ≤ 16*150^6*u^6:=by
+   have D:(s:ℝ) ≤ 4*(150*u)^3:=
+    asl.trans (î
+     (Ĉ (by linarith only[x1]) aza 3) (by norm_num))
+   have G:=Ĉ (by linarith only[H]) D 2
    have e:(4*(150*u)^3)^2=16*150^6*u^6:=by ring
-   linarith only[h2,e]
-  apply dr (by positivity)
-  have h3:(400:ℝ)*(16*150^6)<=10^18:=by norm_num
-  have h4:=ag h3 (show (0:ℝ)<=u^6 by positivity)
+   linarith only[G,e]
+  apply Ἴ (by positivity)
+  have h3:(400:ℝ)*(16*150^6) ≤ 10^18:=by norm_num
+  have h4:=ą h3 (show (0:ℝ) ≤ u^6 by positivity)
   linarith only[h4,hs2]
- have uq:af ((1-δ)*L)<=
-   (N:ℝ)^(1-(1/10^18)*(aa N/aa t)^6):=by
+ have uq:Ù ((1-δ)*L) ≤ 
+   (N:ℝ)^(1-(1/10^18)*(Ñ N/Ñ t)^6):=by
   rw[aem]
-  apply b4.mpr
-  have:=ag a6n vc.le
+  apply Ŏ.mpr
+  have:=ą a6n O.le
   linarith only[this]
- have hJM:(J k s (Icc (1:ℤ) M):ℝ)<=(C+1)*(M:ℝ)^e:=by
-  have h1:=hJ M w6
-  have hMe:0<=(M:ℝ)^(2*(s:ℝ)-k*(k+1)/2+1):=ei xi.le _
+ have hJM:(J k s (Icc (1:ℤ) M):ℝ) ≤ (C+1)*(M:ℝ)^e:=by
+  have D:=hJ M w6
+  have hMe:0 ≤ (M:ℝ)^(2*(s:ℝ)-k*(k+1)/2+1):=Ἀ xi.le _
   rw[he]
   have e2:(C+1)*(M:ℝ)^(2*(s:ℝ)-k*(k+1)/2+1)=
     C*(M:ℝ)^(2*(s:ℝ)-k*(k+1)/2+1)+
      (M:ℝ)^(2*(s:ℝ)-k*(k+1)/2+1):=by ring
-  linarith only[h1,hMe,e2]
- have hYn:∀ n∈Ioc N N',
-   (∑ m∈X,‖W k X (fun j=>vb t k n j*(m:ℝ)^(j.val+1))‖^(2*s))^(2*s)<=
+  linarith only[D,hMe,e2]
+ have hYn:∀ n∈Ioc N V,
+   (∑ m∈X,‖W k X (λ j ↦ ı t k n j*(m:ℝ)^(j.val+1))‖^(2*s))^(2*s) ≤ 
     (M:ℝ)^EM*Q:=by
   intro n hn
-  rw[kq] at hn
+  rw[ᾬ] at hn
   have hnR:(N:ℝ)<n:=by exact_mod_cast hn.1
-  have ao4:(n:ℝ)<=2*N:=by exact_mod_cast (br hn.2 hN')
-  obtain ⟨a0,a1,a2,a3⟩:=ahb (s:=s) (M:=M) w3 t8 vc t7 aaa ac0 hxe hx2
-   ao3 aar hnR ao4 hu2 (by rw[alg]; exact alf) (by rw[alg]; linarith only[am2])
+  have ao4:(n:ℝ) ≤ 2*N:=by exact_mod_cast (ī hn.2 hN')
+  obtain ⟨a0,a1,a2,a3⟩:=𝓐 (s:=s) (M:=M) w3 t8 O K P ac0 U hx2
+   ao3 H hnR ao4 hu2 (by rw[alg]; exact alf) (by rw[alg]; linarith only[am2])
    (by rw[alg]; linarith only[aq4])
-  obtain ⟨b0,b1,b2,b3⟩:=ahb (s:=s) (M:=M) w4 t8 vc t7 aaa ac0 hxe hx2
-   ao3 aar hnR ao4 hu2 (by rw[alh]; linarith only[alf]) (by rw[alh]; linarith only[am2])
+  obtain ⟨b0,b1,b2,b3⟩:=𝓐 (s:=s) (M:=M) w4 t8 O K P ac0 U hx2
+   ao3 H hnR ao4 hu2 (by rw[alh]; linarith only[alf]) (by rw[alh]; linarith only[am2])
    (by rw[alh]; exact aq4)
-  have hB1:|vb t k n w3|<=1:=by
+  have hB1:|ı t k n w3| ≤ 1:=by
    refine a3.trans ?_
-   rw[dw (by positivity),aua]
+   rw[ō (by positivity),aua]
    exact hNq
-  have hB2:|vb t k n w4|<=1/(N:ℝ):=by
+  have hB2:|ı t k n w4| ≤ 1/(N:ℝ):=by
    refine b3.trans ?_
-   rw[aub,ob,ax (by positivity) t7,iq]
-   exact ag hNq t7.le
-  have ajh:=am1 (s*M^(w3.val+1)) a0 a1 a2 hB1 aze.1
-  have aji:=am1 (s*M^(w4.val+1)) b0 b1 b2 hB2 aze.2
-  rw[<- hΛ] at ajh aji
-  exact a1q k s M uu w6 (vb t k n) hC1.le hJM w3 w4 hj ahc.le ahd.le ajh aji
- set Yb:ℝ:=af ((EM*aa M+aa Q)/(2*s)) with hYb
- have azg:aa ((M:ℝ)^EM*Q)=EM*aa M+aa Q:=by
-  rw[ca (dc xi _).ne' hQ0.ne',oj xi]
- have a6o:∀ n∈Ioc N N',
-   ∑ m∈X,‖W k X (fun j=>vb t k n j*(m:ℝ)^(j.val+1))‖^(2*s)<=Yb:=by
+   rw[aub,Ὓ,ħ (by positivity) K,Œ]
+   exact ą hNq K.le
+  have ajh:=𝓩 (s*M^(w3.val+1)) a0 a1 a2 hB1 aze.1
+  have aji:=𝓩 (s*M^(w4.val+1)) b0 b1 b2 hB2 aze.2
+  rw[ ←  hΛ] at ajh aji
+  exact a1q k s M uu w6 (ı t k n) hC1.le hJM w3 w4 hj ahc.le ahd.le ajh aji
+ set Yb:ℝ:=Ù ((EM*Ñ M+Ñ Q)/(2*s)) with hYb
+ have azg:Ñ ((M:ℝ)^EM*Q)=EM*Ñ M+Ñ Q:=by
+  rw[Ļ (Ἆ xi _).ne' hQ0.ne',oj xi]
+ have a6o:∀ n∈Ioc N V,
+   ∑ m∈X,‖W k X (λ j ↦ ı t k n j*(m:ℝ)^(j.val+1))‖^(2*s) ≤ Yb:=by
   intro n hn
-  set Yv:=∑ m∈X,‖W k X (fun j=>vb t k n j*(m:ℝ)^(j.val+1))‖^(2*s) with hYv
-  have a6p:0<=Yv:=cj fun _ _=>by positivity
+  set Yv:=∑ m∈X,‖W k X (λ j ↦ ı t k n j*(m:ℝ)^(j.val+1))‖^(2*s) with hYv
+  have a6p:0 ≤ Yv:=ŧ λ _ _ ↦ by positivity
   rcases a6p.eq_or_lt with h0 | tj
-  ·rw[<- h0]; exact (bx _).le
-  ·have h1:=a5 (fb tj _) (hYn n hn)
-   rw[cq,azg] at h1
-   have h2:aa Yv<=(EM*aa M+aa Q)/(2*s):=by
-    rw[bl (by positivity)]; push_cast at h1; linarith only[h1]
-   calc Yv=af (aa Yv):=(fl tj).symm
-    _<=Yb:=b4.mpr h2
- set Z:=∑ n∈Ioc N N',∑ m∈X,‖W k X (fun j=>vb t k n j*(m:ℝ)^(j.val+1))‖ with hZ
- have a1x:=asj s uu (Ioc N N') X
-  (fun n m=>‖W k X (fun j=>vb t k n j*(m:ℝ)^(j.val+1))‖) (fun _ _=>aw _)
+  ·rw[ ←  h0]; exact (ĳ _).le
+  ·have D:=ĥ (Ķ tj _) (hYn n hn)
+   rw[ń,azg] at D
+   have G:Ñ Yv ≤ (EM*Ñ M+Ñ Q)/(2*s):=by
+    rw[Ĥ (by positivity)]; push_cast at D; linarith only[D]
+   calc Yv=Ù (Ñ Yv):=(ϛ tj).symm
+    _ ≤ Yb:=Ŏ.mpr G
+ set Z:=∑ n∈Ioc N V,∑ m∈X,‖W k X (λ j ↦ ı t k n j*(m:ℝ)^(j.val+1))‖ with hZ
+ have a1x:=asj s uu (Ioc N V) X
+  (λ n m ↦ ‖W k X (λ j ↦ ı t k n j*(m:ℝ)^(j.val+1))‖) (λ _ _ ↦ ċ _)
   Yb a6o
- have aq5:((Ioc N N').card:ℝ)<=N:=by
-  rw[rz]; exact_mod_cast (by omega:N'-N<=N)
- have ag8:(X.card:ℝ)=M:=by rw[hX,ky]; simp
- have azh:Z^(2*s)<=((N:ℝ)*M)^(2*s-1)*((N:ℝ)*Yb):=by
+ have aq5:((Ioc N V).card:ℝ) ≤ N:=by
+  rw[rz]; exact_mod_cast (by omega:V-N ≤ N)
+ have ag8:(X.card:ℝ)=M:=by rw[hX,ᾴ]; simp
+ have azh:Z^(2*s) ≤ ((N:ℝ)*M)^(2*s-1)*((N:ℝ)*Yb):=by
   refine a1x.trans ?_
   rw[ag8]
-  apply a8 (aj (b7 (av _) xi.le)
-   (ag aq5 xi.le) _)
-   (ag aq5 (bx _).le)
-   (b7 (av _) (bx _).le)
-   (k0 (b7 t7.le xi.le) _)
- have a6q:Z<=af ((1-δ)*L+2*aa M-aa 3):=by
-  have hZ0:0<=Z:=cj fun _ _=>cj fun _ _=>aw _
+  apply Ď (Ĉ (Ģ (Ĝ _) xi.le)
+   (ą aq5 xi.le) _)
+   (ą aq5 (ĳ _).le)
+   (Ģ (Ĝ _) (ĳ _).le)
+   (ἶ (Ģ K.le xi.le) _)
+ have a6q:Z ≤ Ù ((1-δ)*L+2*Ñ M-Ñ 3):=by
+  have hZ0:0 ≤ Z:=ŧ λ _ _ ↦ ŧ λ _ _ ↦ ċ _
   rcases hZ0.eq_or_lt with h0 | tj
-  ·rw[<- h0]; exact (bx _).le
-  have h1:=a5 (fb tj _) azh
-  rw[cq,ca (by positivity) (by positivity),cq,
-   ca t7.ne' xi.ne',ca t7.ne' (bx _).ne',
-   kt,<- acu] at h1
-  have xc:(0:ℝ)<s:=by linarith only[aar]
-  have azi:(1-δ)*L+2*aa M-aa 3-
-    (((2*s-1:ℕ):ℝ)*(L+aa M)+(L+(EM*aa M+aa Q)/(2*s)))/
+  ·rw[ ←  h0]; exact (ĳ _).le
+  have D:=ĥ (Ķ tj _) azh
+  rw[ń,Ļ (by positivity) (by positivity),ń,
+   Ļ K.ne' xi.ne',Ļ K.ne' (ĳ _).ne',
+   ᾀ, ←  acu] at D
+  have xc:(0:ℝ)<s:=by linarith only[H]
+  have azi:(1-δ)*L+2*Ñ M-Ñ 3-
+    (((2*s-1:ℕ):ℝ)*(L+Ñ M)+(L+(EM*Ñ M+Ñ Q)/(2*s)))/
      ((2*s:ℕ):ℝ)=
-    -(2*aa M+aa Q+L/100+4*(s:ℝ)^2*aa 3)/
+    -(2*Ñ M+Ñ Q+L/100+4*(s:ℝ)^2*Ñ 3)/
      (4*(s:ℝ)^2):=by
-   rw[a6e,uf,il (by omega)]
+   rw[a6e,uf,ὁ (by omega)]
    push_cast
    field_simp
    ring
-  have hdiv:0<=-(2*aa M+aa Q+L/100+4*(s:ℝ)^2*aa 3)/
-    (4*(s:ℝ)^2):=fe (by linarith only[abd]) (by positivity)
-  have h2:aa Z<=(((2*s-1:ℕ):ℝ)*(L+aa M)+
-    (L+(EM*aa M+aa Q)/(2*s)))/((2*s:ℕ):ℝ):=by
-   rw[bl (by positivity)]
-   push_cast at h1 ⊢
-   linarith only[h1]
-  have a1y:aa Z<=(1-δ)*L+2*aa M-aa 3:=by
-   linarith only[h2,azi,hdiv]
-  calc Z=af (aa Z):=(fl tj).symm
-   _<=_:=b4.mpr a1y
- have hS:=a56 t k M N N' w6 hN' hMN
- have a6r:∑ n∈Ioc N N',(n:ℂ)^(-((t:ℂ)*lu))=∑ n∈Ioc N N',eR (ψ t n):=by
-  apply ai rfl
+  have hdiv:0 ≤ -(2*Ñ M+Ñ Q+L/100+4*(s:ℝ)^2*Ñ 3)/
+    (4*(s:ℝ)^2):=Ū (by linarith only[abd]) (by positivity)
+  have G:Ñ Z ≤ (((2*s-1:ℕ):ℝ)*(L+Ñ M)+
+    (L+(EM*Ñ M+Ñ Q)/(2*s)))/((2*s:ℕ):ℝ):=by
+   rw[Ĥ (by positivity)]
+   push_cast at D ⊢
+   linarith only[D]
+  have a1y:Ñ Z ≤ (1-δ)*L+2*Ñ M-Ñ 3:=by
+   linarith only[G,azi,hdiv]
+  calc Z=Ù (Ñ Z):=(ϛ tj).symm
+   _ ≤ _:=Ŏ.mpr a1y
+ have hS:=a56 t k M N V w6 hN' hMN
+ have a6r:∑ n∈Ioc N V,(n:ℂ)^(-((t:ℂ)*Ὠ))=∑ n∈Ioc N V,æ (ψ t n):=by
+  apply û rfl
   intro n hn
-  rw[kq] at hn
-  exact acz t (by omega)
+  rw[ᾬ] at hn
+  exact ᾐ t (by omega)
  rw[a6r]
- have hZM:Z/(M:ℝ)^2<=af ((1-δ)*L)/3:=by
-  rw[ay (by positivity)]
-  refine a6q.trans (i6 ?_)
-  rw[Real.exp_sub,bs,fl (by norm_num:(0:ℝ)<3),
-   show 2*aa M=aa ((M:ℝ)^2) by rw[cq]; push_cast; ring,
-   fl (by positivity)]
+ have hZM:Z/(M:ℝ)^2 ≤ Ù ((1-δ)*L)/3:=by
+  rw[ĕ (by positivity)]
+  refine a6q.trans (ϐ ?_)
+  rw[Real.exp_sub,Į,ϛ (by norm_num:(0:ℝ)<3),
+   show 2*Ñ M=Ñ ((M:ℝ)^2) by rw[ń]; push_cast; ring,
+   ϛ (by positivity)]
   ring
  linarith only[hS,hZM,a6m,au3,uq]
-lemma afw (t:ℝ) (N N':ℕ) (hN':N'<=2*N):
-  ‖∑ n∈Ioc N N',(n:ℂ)^(-((t:ℂ)*lu))‖<=N:=by
- refine (c5 _ _).trans ?_
- have h:∀ n∈Ioc N N',‖(n:ℂ)^(-((t:ℂ)*lu))‖=1:=by
-  intro n hn
-  rw[kq] at hn
-  rw[acz t (by omega),y6]
- rw[ai rfl h,a9,cp,di,rz]
- exact_mod_cast (by omega:N'-N<=N)
-theorem aq6:bt.ar8.ES 6 14:=by
- refine ⟨1/10^18,by positivity,10^50,⌈af 2000⌉₊,0,fun t _ N N' hN hNt hN'=>?_⟩
- have hNe:af 2000<=N:=Nat.ceil_le.mp hN
- have hNR:(2:ℝ)<=N:=by
-  have:=cw (2000:ℝ); linarith
- have hN2:2<=N:=by exact_mod_cast hNR
- have t7:(0:ℝ)<N:=by linarith
+lemma afw (t:ℝ) (N j:ℕ) (k:j ≤ 2*N):
+  ‖∑ n∈Ioc N j,(n:ℂ)^(-((t:ℂ)*Ὠ))‖ ≤ N:=by
+ refine (ŀ _ _).trans ?_
+ have h:∀ n∈Ioc N j,‖(n:ℂ)^(-((t:ℂ)*Ὠ))‖=1:=by
+  intro n p
+  rw[ᾬ] at p
+  rw[ᾐ t (by omega),Η]
+ rw[û rfl h,ķ,Ł,ĝ,rz]
+ exact_mod_cast (by omega:j-N ≤ N)
+lemma aq6:Ë.𝖜 6 14:=by
+ refine ⟨1/10^18,by positivity,10^50,⌈Ù 2000⌉₊,0,λ t _ N N' hN F D ↦ ?_⟩
+ have M:Ù 2000 ≤ N:=Nat.ceil_le.mp hN
+ have O:(2:ℝ) ≤ N:=by
+  have:=ϓ (2000:ℝ); linarith
+ have S:2 ≤ N:=by exact_mod_cast O
+ have K:(0:ℝ)<N:=by linarith
  have t8:0<t:=by linarith
- set L:=aa N with acu
- set T:=aa t with ace
- have vc:0<L:=eo (by linarith)
- have hLT:L<T:=Real.log_lt_log t7 hNt
- have ua:0<T:=by linarith
- have bb8:2000<=L:=by
-  have h2:=a5 (bx _) hNe
-  rwa[kt] at h2
- set lam:=L/T with vu
- have ajc:0<lam:=mo vc ua
- have a1z:lam<=1:=by rw[vu,dw ua]; linarith
- have bdh:lam^6<=1:=pow_le_one₀ ajc.le a1z
- have aem:∀ a:ℝ,(N:ℝ)^a=af (a*L):=by
-  intro a; rw[c9 t7,gx]
- have hE1:1<=af (10^50/lam^14):=qe (by positivity)
- have azj:0<=(N:ℝ)^(1-1/10^18*lam^6):=ei t7.le _
- have af9:∀ B:ℝ,B<=(N:ℝ)^(1-1/10^18*lam^6)->
-   B<=af (10^50/lam^14)*(N:ℝ)^(1-1/10^18*lam^6):=by
+ set L:=Ñ N with acu
+ set T:=Ñ t with P
+ have vc:0<L:=ϑ (by linarith)
+ have hLT:L<T:=ϵ K F
+ have U:0<T:=by linarith
+ have bb8:2000 ≤ L:=by
+  have h2:=ĥ (ĳ _) M
+  rwa[ᾀ] at h2
+ set A:=L/T with Y
+ have Q:0<A:=Ἅ vc U
+ have X:A ≤ 1:=by rw[Y,ō U]; linarith
+ have bdh:A^6 ≤ 1:=pow_le_one₀ Q.le X
+ have G:∀ a:ℝ,(N:ℝ)^a=Ù (a*L):=by
+  intro a; rw[ἂ K,Ŵ]
+ have hE1:1 ≤ Ù (10^50/A^14):=qe (by positivity)
+ have W:0 ≤ (N:ℝ)^(1-1/10^18*A^6):=Ἀ K.le _
+ have J:∀ B:ℝ,B ≤ (N:ℝ)^(1-1/10^18*A^6) → 
+   B ≤ Ù (10^50/A^14)*(N:ℝ)^(1-1/10^18*A^6):=by
   intro B hB
   nlinarith
- by_cases abh:lam<=9/20
- ·by_cases u5:10^50*(T/L)^14<=L
-  ·exact af9 _ (aly hN2 hNt hN' abh u5)
+ by_cases C:A ≤ 9/20
+ ·by_cases u5:10^50*(T/L)^14 ≤ L
+  ·exact J _ (aly S F D C u5)
   ·
-   push_neg at u5
-   refine (afw t N N' hN').trans ?_
-   have hTL:(T/L)^14=1/lam^14:=by rw[vu,l8,l8]; field_simp
-   have h1:(N:ℝ)=(N:ℝ)^(1/10^18*lam^6)*(N:ℝ)^(1-1/10^18*lam^6):=by
-    rw[<- c6 t7]; norm_num
-   have h2:(N:ℝ)^(1/10^18*lam^6)<=af (10^50/lam^14):=by
-    rw[aem]
-    apply b4.mpr
-    have:10^50/lam^14=10^50*(T/L)^14:=by rw[hTL]; ring
+   push Not at u5
+   refine (afw t N N' D).trans ?_
+   have H:(T/L)^14=1/A^14:=by rw[Y,ἀ,ἀ]; field_simp
+   have h1:(N:ℝ)=(N:ℝ)^(1/10^18*A^6)*(N:ℝ)^(1-1/10^18*A^6):=by
+    rw[ ←  œ K]; norm_num
+   have h2:(N:ℝ)^(1/10^18*A^6) ≤ Ù (10^50/A^14):=by
+    rw[G]
+    apply Ŏ.mpr
+    have:10^50/A^14=10^50*(T/L)^14:=by rw[H]; ring
     rw[this]
     nlinarith
-   calc (N:ℝ)=(N:ℝ)^(1/10^18*lam^6)*(N:ℝ)^(1-1/10^18*lam^6):=h1
-    _<=_:=ag h2 azj
+   calc (N:ℝ)=(N:ℝ)^(1/10^18*A^6)*(N:ℝ)^(1-1/10^18*A^6):=h1
+    _ ≤ _:=ą h2 W
  ·
-  push_neg at abh
-  apply af9
-  have azk:(1024:ℝ)<=t:=by
-   have:(1024:ℝ)<=N:=by
-    have:=cw (2000:ℝ); linarith
+  push Not at C
+  apply J
+  have V:(1024:ℝ) ≤ t:=by
+   have:(1024:ℝ) ≤ N:=by
+    have:=ϓ (2000:ℝ); linarith
    linarith
-  refine (ald azk (by omega) hNt hN').trans ?_
-  have zr:ak N=af (L/2):=by
-   rw[ft,aem]; ring_nf
-  have ht5:t^((1:ℝ)/5)=af (T/5):=by
-   rw[c9 t8,<- ace]; ring_nf
-  have hTL:T<=20/9*L:=by
-   have:=abh; rw[vu,na ua] at this; linarith
-  rw[zr,ht5,aem]
-  have h64:(64:ℝ)<=af (L/25):=by
-   have:=cw (L/25); linarith
-  calc 64*af (L/2)*af (T/5)
-    <= af (L/25)*af (L/2)*af (T/5):=by
+  refine (ald V (by omega) F D).trans ?_
+  have zr:å N=Ù (L/2):=by
+   rw[Ἵ,G]; ring_nf
+  have Z:t^((1:ℝ)/5)=Ù (T/5):=by
+   rw[ἂ t8, ←  P]; ring_nf
+  have H:T ≤ 20/9*L:=by
+   have:=C; rw[Y,Ά U] at this; linarith
+  rw[zr,Z,G]
+  have h64:(64:ℝ) ≤ Ù (L/25):=by
+   have:=ϓ (L/25); linarith
+  calc 64*Ù (L/2)*Ù (T/5)
+     ≤  Ù (L/25)*Ù (L/2)*Ù (T/5):=by
         gcongr
-   _=af (L/25+L/2+T/5):=by rw[<- bs,<- bs]
-   _ ≤ af ((1-1/10^18*lam^6)*L):=by
-       apply b4.mpr
+   _=Ù (L/25+L/2+T/5):=by rw[ ←  Į, ←  Į]
+   _ ≤ Ù ((1-1/10^18*A^6)*L):=by
+       apply Ŏ.mpr
        nlinarith
-end bt.aow
-theorem bt.aow.ao5:bt.abw.ZFR:=
- bt.ar8.aft (by norm_num) bt.aow.aq6
+end Ì
+lemma Ì.ao5:È.Ų:=
+ Ë.aft (by norm_num) Ì.aq6
 end
+theorem OMA_E687_III_H1.sol : ∀ᶠ n : ℕ in Filter.atTop, ∃ p : ℕ, p.Prime ∧ n < p ∧ (p - n) ^ 3 ≤ n ^ 2 :=
+  È.aen Ì.ao5 É.aql Â.ar6
 
-theorem OMA.solution : OMA.R_Erdos687_erdos_687_parts_iii_R4.H1 := by
-  obtain ⟨θ, hθ, C, hC⟩ := bt.abw.aen bt.aow.ao5 bt.ZD.aql bt.cz.uk.ar6
-  set θ' : ℝ := max θ 0
-  set C' : ℝ := max C 0
-  set δ : ℝ := 2 / 3 - θ'
-  have hδ : 0 < δ := sub_pos.mpr (max_lt hθ (by norm_num))
-  obtain ⟨N₀, hN₀⟩ := exists_nat_ge ((C' + 1) ^ (1 / δ))
-  rw [OMA.R_Erdos687_erdos_687_parts_iii_R4.H1, Filter.eventually_atTop]
-  refine ⟨max N₀ 2, fun n hn => ?_⟩
-  have hn2 : 2 ≤ n := le_trans (le_max_right _ _) hn
-  have hnN : N₀ ≤ n := le_trans (le_max_left _ _) hn
-  obtain ⟨p, hp, hnp, hple⟩ := hC n hn2
-  refine ⟨p, hp, hnp, ?_⟩
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
-  have hC'0 : 0 ≤ C' := le_max_right _ _
-  have hpow : (n : ℝ) ^ θ ≤ (n : ℝ) ^ θ' :=
-    Real.rpow_le_rpow_of_exponent_le hn1 (le_max_left _ _)
-  have hCpow : C * (n : ℝ) ^ θ ≤ C' * (n : ℝ) ^ θ' := by
-    have h0 : 0 ≤ (n : ℝ) ^ θ := Real.rpow_nonneg hn0.le _
-    exact (mul_le_mul_of_nonneg_right (le_max_left _ _) h0).trans
-      (mul_le_mul_of_nonneg_left hpow hC'0)
-  have hNle : (C' + 1) ^ (1 / δ) ≤ (n : ℝ) := hN₀.trans (by exact_mod_cast hnN)
-  have hC1 : C' + 1 ≤ (n : ℝ) ^ δ := by
-    have h0 : 0 ≤ (C' + 1) ^ (1 / δ) := Real.rpow_nonneg (by linarith) _
-    have h := Real.rpow_le_rpow h0 hNle hδ.le
-    rwa [← Real.rpow_mul (by linarith), one_div_mul_cancel hδ.ne', Real.rpow_one] at h
-  have hC'n : C' * (n : ℝ) ^ θ' ≤ (n : ℝ) ^ ((2 : ℝ) / 3) := by
-    have h0 : 0 ≤ (n : ℝ) ^ θ' := Real.rpow_nonneg hn0.le _
-    have h1 : C' * (n : ℝ) ^ θ' ≤ (n : ℝ) ^ δ * (n : ℝ) ^ θ' :=
-      mul_le_mul_of_nonneg_right (by linarith) h0
-    have h2 : (n : ℝ) ^ δ * (n : ℝ) ^ θ' = (n : ℝ) ^ ((2 : ℝ) / 3) := by
-      rw [← Real.rpow_add hn0]
-      congr 1
-      simp only [δ]
-      ring
-    exact h1.trans_eq h2
-  have hsub : ((p - n : ℕ) : ℝ) ≤ (n : ℝ) ^ ((2 : ℝ) / 3) := by
-    rw [Nat.cast_sub hnp.le]
-    linarith
-  have hcube : (((p - n : ℕ) : ℝ)) ^ (3 : ℕ) ≤ ((n : ℝ) ^ ((2 : ℝ) / 3)) ^ (3 : ℕ) :=
-    pow_le_pow_left₀ (Nat.cast_nonneg _) hsub 3
-  have hrhs : ((n : ℝ) ^ ((2 : ℝ) / 3)) ^ (3 : ℕ) = (n : ℝ) ^ (2 : ℕ) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hn0.le]
-    have h23 : ((2 : ℝ) / 3) * ((3 : ℕ) : ℝ) = ((2 : ℕ) : ℝ) := by norm_num
-    rw [h23, Real.rpow_natCast]
-  rw [hrhs] at hcube
-  exact_mod_cast hcube
+theorem OMA.solution : OMA.R_Erdos687_erdos_687_parts_iii_R4.H1 :=
+  OMA_E687_III_H1.sol

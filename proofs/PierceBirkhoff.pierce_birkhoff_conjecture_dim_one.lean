@@ -253,19 +253,8 @@ theorem OMA.solution : type_of% @PierceBirkhoff.pierce_birkhoff_conjecture_dim_o
           push Not at hw0
           have hp : p₁ i k ≠ 0 := by
             intro hp; rw [hp, eval_zero] at hk; exact lt_irrefl _ hk
-          have hcont := (p₁ i k).continuous.continuousOn (s := Set.uIcc ((x + y) / 2) w)
-          obtain ⟨r, hr, hr0⟩ : ∃ r ∈ Set.uIcc ((x + y) / 2) w, (p₁ i k).eval r = 0 := by
-            rcases le_total ((x + y) / 2) w with hle | hle
-            · rw [Set.uIcc_of_le hle] at hcont ⊢
-              exact intermediate_value_Icc' hle hcont ⟨hw0, hk.le⟩
-            · rw [Set.uIcc_of_ge hle] at hcont ⊢
-              exact intermediate_value_Icc hle hcont ⟨hw0, hk.le⟩
-          have hrI : r ∈ Set.Ioo x y := by
-            rcases le_total ((x + y) / 2) w with hle | hle
-            · rw [Set.uIcc_of_le hle] at hr
-              exact ⟨by linarith [hr.1, hmI.1], by linarith [hr.2, hw.2]⟩
-            · rw [Set.uIcc_of_ge hle] at hr
-              exact ⟨by linarith [hr.1, hw.1], by linarith [hr.2, hmI.2]⟩
+          obtain ⟨r, hrI, hr0⟩ := isPreconnected_Ioo.intermediate_value hw hmI
+            (p₁ i k).continuous.continuousOn ⟨hw0, hk.le⟩
           exact hSx _ (memS i _ (Or.inr ⟨k, hp, hr0⟩)) hrI
       have : Set.Icc x y ⊆ P i := by
         rw [← closure_Ioo hxy'.ne]
