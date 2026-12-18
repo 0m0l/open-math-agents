@@ -1,97 +1,66 @@
 import OMAStatements.S_mo_98869
 import Mathlib
 
-open OMA.S_mo_98869
-
-private lemma payoff_right_unif {G : Type} [Group G] [Fintype G] [DecidableEq G]
-    (W : Finset G) (μ : G → ℝ) (hμ : ∑ x, μ x = 1) :
-    payoff W μ (fun _ => 1 / (Fintype.card G : ℝ)) = (W.card : ℝ) / (Fintype.card G : ℝ) := by
-  unfold payoff
-  have hinner : ∀ x : G, ∑ y : G, (if x * y ∈ W then (1 : ℝ) else 0) = (W.card : ℝ) := by
-    intro x
-    trans (∑ z : G, if z ∈ W then (1 : ℝ) else 0)
-    · exact Fintype.sum_equiv (Equiv.mulLeft x) _ _ (fun _ => rfl)
-    · simp
-  calc
-    ∑ x : G, ∑ y : G, μ x * (1 / (Fintype.card G : ℝ)) * (if x * y ∈ W then (1 : ℝ) else 0)
-        = ∑ x : G, μ x * (1 / (Fintype.card G : ℝ)) *
-            ∑ y : G, (if x * y ∈ W then (1 : ℝ) else 0) := by
-          apply Finset.sum_congr rfl
-          intro x _
-          rw [Finset.mul_sum]
-    _ = ∑ x : G, μ x * (1 / (Fintype.card G : ℝ)) * (W.card : ℝ) := by
-          simp_rw [hinner]
-    _ = (∑ x : G, μ x) * ((1 / (Fintype.card G : ℝ)) * (W.card : ℝ)) := by
-          rw [Finset.sum_mul]
-          apply Finset.sum_congr rfl
-          intro x _
-          ring
-    _ = (W.card : ℝ) / (Fintype.card G : ℝ) := by
-          rw [hμ]
-          ring
-
-private lemma payoff_left_unif {G : Type} [Group G] [Fintype G] [DecidableEq G]
-    (W : Finset G) (ν : G → ℝ) (hν : ∑ y, ν y = 1) :
-    payoff W (fun _ => 1 / (Fintype.card G : ℝ)) ν = (W.card : ℝ) / (Fintype.card G : ℝ) := by
-  unfold payoff
-  rw [Finset.sum_comm]
-  have hinner : ∀ y : G, ∑ x : G, (if x * y ∈ W then (1 : ℝ) else 0) = (W.card : ℝ) := by
-    intro y
-    trans (∑ z : G, if z ∈ W then (1 : ℝ) else 0)
-    · exact Fintype.sum_equiv (Equiv.mulRight y) _ _ (fun _ => rfl)
-    · simp
-  calc
-    ∑ y : G, ∑ x : G, (1 / (Fintype.card G : ℝ)) * ν y * (if x * y ∈ W then (1 : ℝ) else 0)
-        = ∑ y : G, (1 / (Fintype.card G : ℝ)) * ν y *
-            ∑ x : G, (if x * y ∈ W then (1 : ℝ) else 0) := by
-          apply Finset.sum_congr rfl
-          intro y _
-          rw [Finset.mul_sum]
-    _ = ∑ y : G, (1 / (Fintype.card G : ℝ)) * ν y * (W.card : ℝ) := by
-          simp_rw [hinner]
-    _ = (∑ y : G, ν y) * ((1 / (Fintype.card G : ℝ)) * (W.card : ℝ)) := by
-          rw [Finset.sum_mul]
-          apply Finset.sum_congr rfl
-          intro y _
-          ring
-    _ = (W.card : ℝ) / (Fintype.card G : ℝ) := by
-          rw [hν]
-          ring
-
 theorem OMA.solution : type_of% @OMA.S_mo_98869.main := by
   intro G _ _ _
-  have hcard_pos : (0 : ℝ) < (Fintype.card G : ℝ) := by
-    exact_mod_cast Fintype.card_pos (α := G)
-  have hcard_ne : (Fintype.card G : ℝ) ≠ 0 := hcard_pos.ne'
+  have hn : (Fintype.card G : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
   refine ⟨?_, ?_, ?_⟩
-  · let m : (G → ℝ) →ₗ[ℝ] ℝ :=
-      { toFun := fun f => (∑ x : G, f x) / (Fintype.card G : ℝ)
-        map_add' := fun f g => by
-          simp [Finset.sum_add_distrib, add_div]
-        map_smul' := fun c f => by
-          simp [← Finset.mul_sum, mul_div_assoc] }
-    refine ⟨m, fun _ => rfl, ?_, ?_, ?_⟩
-    · show (∑ _x : G, (1 : ℝ)) / (Fintype.card G : ℝ) = 1
-      simp [hcard_ne]
+  · let m0 : (G → ℝ) →ₗ[ℝ] ℝ :=
+      { toFun := fun f => (∑ x, f x) / Fintype.card G
+        map_add' := by intro f g; simp [Finset.sum_add_distrib, add_div]
+        map_smul' := by
+          intro c f; simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+          rw [← Finset.mul_sum, mul_div_assoc] }
+    refine ⟨m0, fun f => rfl, ?_, ?_, ?_⟩
+    · show (∑ x : G, (1:ℝ)) / _ = 1
+      simp [hn]
     · intro f hf
-      exact div_nonneg (Finset.sum_nonneg (fun x _ => hf x)) hcard_pos.le
+      exact div_nonneg (Finset.sum_nonneg (fun x _ => hf x)) (Nat.cast_nonneg _)
     · intro g f
-      show (∑ x : G, f (g * x)) / (Fintype.card G : ℝ) = (∑ x : G, f x) / (Fintype.card G : ℝ)
+      show (∑ x, f (g * x)) / _ = (∑ x, f x) / _
       congr 1
       exact Fintype.sum_equiv (Equiv.mulLeft g) _ _ (fun _ => rfl)
-  · intro m hm1 hinv f
-    have hsum : (Fintype.card G : ℝ) * m f = ∑ g : G, m (fun x => f (g * x)) := by
-      simp [hinv]
-    rw [← map_sum] at hsum
-    have hconst : (∑ g : G, fun x : G => f (g * x)) =
-        (∑ y : G, f y) • (fun _ : G => (1 : ℝ)) := by
+  · intro m h1 hinv f
+    have hsum : ∑ g : G, m (fun x => f (g * x)) = (Fintype.card G : ℝ) * m f := by
+      simp [hinv, Finset.sum_const]
+    have hfun : (∑ g : G, (fun x => f (g * x))) = (∑ y, f y) • (fun _ : G => (1:ℝ)) := by
       ext x
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_one]
       exact Fintype.sum_equiv (Equiv.mulRight x) _ _ (fun _ => rfl)
-    rw [hconst, map_smul, hm1, smul_eq_mul, mul_one] at hsum
-    exact (eq_div_iff hcard_ne).mpr (by linarith)
+    have key : m (∑ g : G, (fun x => f (g * x))) = ∑ y, f y := by
+      rw [hfun, map_smul, h1, smul_eq_mul, mul_one]
+    rw [map_sum, hsum] at key
+    rw [eq_div_iff hn, mul_comm]; exact key
   · intro W μ ν _ hμ _ hν
-    have hu : ∑ _x : G, (1 / (Fintype.card G : ℝ)) = 1 := by
-      simp [hcard_ne]
-    rw [payoff_right_unif W μ hμ, payoff_right_unif W _ hu, payoff_left_unif W ν hν]
-    exact ⟨le_rfl, le_rfl⟩
+    have LA : ∀ x : G, ∑ y, (if x * y ∈ W then (1:ℝ) else 0) = W.card := by
+      intro x
+      refine (Fintype.sum_equiv (Equiv.mulLeft x) _ (fun z => if z ∈ W then (1:ℝ) else 0)
+        (fun _ => rfl)).trans ?_
+      simp [Finset.sum_boole]
+    have LB : ∀ y : G, ∑ x, (if x * y ∈ W then (1:ℝ) else 0) = W.card := by
+      intro y
+      refine (Fintype.sum_equiv (Equiv.mulRight y) _ (fun z => if z ∈ W then (1:ℝ) else 0)
+        (fun _ => rfl)).trans ?_
+      simp [Finset.sum_boole]
+    have hA : ∀ (μ : G → ℝ) (c : ℝ), OMA.S_mo_98869.payoff W μ (fun _ => c) =
+        c * W.card * ∑ x, μ x := by
+      intro μ c
+      unfold OMA.S_mo_98869.payoff
+      calc _ = ∑ x, μ x * c * ∑ y, (if x * y ∈ W then (1:ℝ) else 0) := by
+              simp only [Finset.mul_sum]
+        _ = ∑ x, μ x * c * W.card := by simp only [LA]
+        _ = _ := by rw [Finset.mul_sum]; exact Finset.sum_congr rfl (fun x _ => by ring)
+    have hB : ∀ (ν : G → ℝ) (c : ℝ), OMA.S_mo_98869.payoff W (fun _ => c) ν =
+        c * W.card * ∑ x, ν x := by
+      intro ν c
+      unfold OMA.S_mo_98869.payoff
+      rw [Finset.sum_comm]
+      calc _ = ∑ y, c * ν y * ∑ x, (if x * y ∈ W then (1:ℝ) else 0) := by
+              simp only [Finset.mul_sum]
+        _ = ∑ y, c * ν y * W.card := by simp only [LB]
+        _ = _ := by rw [Finset.mul_sum]; exact Finset.sum_congr rfl (fun x _ => by ring)
+    have hu : ∑ x : G, (1 / (Fintype.card G : ℝ)) = 1 := by
+      simp [Finset.sum_const, hn]
+    refine ⟨le_of_eq ?_, le_of_eq ?_⟩
+    · rw [hA, hA, hμ, hu]
+    · rw [hB, hB, hν, hu]
