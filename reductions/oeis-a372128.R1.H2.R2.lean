@@ -84,8 +84,6 @@ theorem separate {x d m e f : ℕ} (conf : (x &&& m ||| d) = d)
     (de : (d ||| e) = e) (df : (d ||| f) = f)
     (em : (e ||| m) = m) (fm : (f ||| m) = m)
     (eq : (e ||| x) = (f ||| x)) : e = f := by
-  apply Nat.eq_of_testBit_eq
-  intro i
   have project : ∀ z : ℕ, (d ||| z) = z → (z ||| m) = m →
       ((z ||| x) &&& m) = z := by
     intro z l r
@@ -98,7 +96,47 @@ theorem separate {x d m e f : ℕ} (conf : (x &&& m ||| d) = d)
     grind
   have he := project e de em
   rw [eq, project f df fm] at he
-  exact congrArg (fun w : ℕ => w.testBit i) he.symm
+  exact he.symm
+
+/-- For any finite set of higher masks, all its labels, together with
+the current parent, lie in the history and are pairwise distinct. This
+gives a simultaneous cardinal bound, even when the parent overlaps d. -/
+theorem simultaneous_count {k m d : ℕ}
+    (fresh : (d ||| a (k+1)) ∉ terms k)
+    (conf : (a (k+1) &&& m ||| d) = d)
+    (old : ∀ e, d < e → (e ||| m) = m → (e ||| a (k+1)) ∈ terms k)
+    (S : Finset ℕ) (above : ∀ e ∈ S, d < e ∧ (d ||| e) = e ∧ (e ||| m) = m) :
+    S.card + 1 ≤ (terms k).toFinset.card := by
+  let x := a (k+1)
+  let f : ℕ → ℕ := fun e => e ||| x
+  have inj : Set.InjOn f (↑S : Set ℕ) := by
+    intro e he g hg eq
+    have a := above e he
+    have b := above g hg
+    exact separate conf a.2.1 b.2.1 a.2.2 b.2.2 eq
+  have parent : x ∈ terms k := by
+    have h := parent_mem k
+    rw [parent_eq_value] at h
+    exact h
+  have out : x ∉ S.image f := by
+    intro hx
+    obtain ⟨e,he,eq⟩ := Finset.mem_image.mp hx
+    have de := (above e he).2.1
+    change (e ||| x) = x at eq
+    have same : (d ||| x) = x := calc
+      _ = (d ||| (e ||| x)) := by rw [eq]
+      _ = x := by rw [← Nat.or_assoc, de, eq]
+    exact fresh (same.symm ▸ parent)
+  have subset : insert x (S.image f) ⊆ (terms k).toFinset := by
+    intro z hz
+    apply List.mem_toFinset.mpr
+    rcases Finset.mem_insert.mp hz with eq | him
+    · exact eq.symm ▸ parent
+    obtain ⟨e,he,rfl⟩ := Finset.mem_image.mp him
+    exact old e (above e he).1 (above e he).2.2
+  have h := Finset.card_le_card subset
+  rw [Finset.card_insert_of_notMem out, Finset.card_image_of_injOn inj] at h
+  exact h
 
 theorem recurrent (start : H1) (escape : H2) (m : ℕ) (pos : 0 < m)
     (one : ∀ r : ℕ, m ≠ 2^r) (two : ∀ r s : ℕ, r < s → m ≠ 2^r + 2^s) :
