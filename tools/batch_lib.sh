@@ -77,12 +77,33 @@ build_open_paths() {
     echo "open batches map: the heads of ${#refs[@]} batches could not be listed (2 tries): not read this pass" >&2
     for n in "${nums[@]}"; do unread[$n]=1; done; : > "$out.partial"
   fi
-  # main, tried 3 times (one slow answer from GitHub must not void the whole map), fetched after the heads: a head
-  # pushed onto a newer main while they were listed then has its merge-base on the main read here
-  for t in 1 2 3; do
-    timeout "${BATCH_MAP_MAIN_SECONDS:-120}" git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" && break
-    (( t < 3 )) || { echo "open batches map: main could not be fetched (3 tries)" >&2; return 1; }
-    sleep "${BATCH_MAP_RETRY_SLEEP:-10}"
+  # main, tried BATCH_MAP_MAIN_TRIES (3) times with a growing pause (BATCH_MAP_RETRY_SLEEP, 10 s, doubled each time: one
+  # slow answer from GitHub must not void the whole map), fetched after the heads: a head pushed onto a newer main while
+  # they were listed then has its merge-base on the main read here. Negotiated from main as already here
+  # (--negotiation-tip: refs/batch/main, HEAD), not from every ref of this clone: it keeps a ref per open batch
+  # (refs/batch/open/<n>, ~14,000), each offered to GitHub as a "have" by default (18 Dec, site-0: main not fetched in 3
+  # tries, the claims' files handed back twice).
+  # Never fetched: the map is read on main as this clone already has it (refs/batch/main: for a site claim, the main it
+  # claimed on, START), when there is one, instead of failing (a claim already checked handed back, exit 4). Safe: a
+  # head's files are diffed from its merge-base with that main; an older main only moves that merge-base back, so the
+  # diff can only list MORE files (main's own changes since, as the batch's), never fewer: a file of an open batch is
+  # never missed, at worst one more file waits (an entry kept so self-invalidates: its root is a commit of main's,
+  # _open_map_valid, once main is fetched again).
+  local mtries msleep msl main_had="" ntips=()
+  mtries=$(_sob_n "${BATCH_MAP_MAIN_TRIES:-}" 3 1 10); msleep=$(_sob_n "${BATCH_MAP_RETRY_SLEEP:-}" 10 0 600)
+  main_had=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify 'refs/batch/main^{commit}' 2>/dev/null) || main_had=""
+  for t in refs/batch/main HEAD; do
+    GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "$t^{commit}" > /dev/null 2>&1 && ntips+=("--negotiation-tip=$t")
+  done
+  for (( t = 1; ; t++ )); do
+    timeout "${BATCH_MAP_MAIN_SECONDS:-120}" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "+refs/heads/main:refs/batch/main" && break
+    if (( t >= mtries )); then
+      [[ -n $main_had ]] && [[ $(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify 'refs/batch/main^{commit}' 2>/dev/null) == "$main_had" ]] ||
+        { echo "open batches map: main could not be fetched ($mtries tries)" >&2; return 1; }
+      echo "open batches map: main could not be fetched ($mtries tries): read on main as already fetched here (${main_had:0:12}, committed $(git -C "$WS" log -1 --format=%cI "$main_had" 2>/dev/null))" >&2
+      break
+    fi
+    msl=$(( msleep * (1 << (t - 1)) )); (( msl <= 300 )) || msl=300; sleep "$msl"   # (10, 20, 40 s ...; at most 300)
   done
   kept=${BATCH_MAP_KEEP:-$WS/.git/oma-open-map}; mkdir -p "$kept" || { echo "open batches map: cannot create $kept" >&2; return 1; }
   # the commit graph makes the checks and each merge-base below quick on this long history (written once, then kept up

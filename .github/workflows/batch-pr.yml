@@ -190,8 +190,9 @@ jobs:
           for lane in $lanes $gate; do
             if grep -qxF "batch-pr site lane $lane" <<< "$runs"; then echo "$lane: a run is queued or running"; continue; fi
             for t in 1 2; do
+              d0=$(date +%s)
               if timeout 30 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane="$lane"; then
-                echo "$lane: started"; break
+                echo "$lane: started"; echo "$lane $d0" >> "$RUNNER_TEMP/lanes-started"; break
               fi
               echo "$lane: could not start it (try $t)" >&2; (( t == 2 )) || sleep 5
             done
@@ -205,6 +206,19 @@ jobs:
             tools
             data
             .github
+      - name: Check the site lanes started
+        # (the lanes Start the site lanes dispatched, ~60 s on: a run that failed to start, startup_failure, dispatched
+        # again once, tools/lane_dispatch.sh; best effort, never the shard's failure)
+        if: ${{ matrix.shard == 0 && !inputs.lane && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ -s $RUNNER_TEMP/lanes-started ]] || { echo "no lane started by this job"; exit 0; }
+          while read -r lane d0; do
+            REPO="${{ github.repository }}" RUN_ID=${{ github.run_id }} bash tools/lane_dispatch.sh check "$lane" "$d0" -f lane="$lane" || true
+          done < "$RUNNER_TEMP/lanes-started"
       # The work directory. With SITE_NO_LOCAL_LEAN on (no Lean on this runner) nothing more: no sudo, apt, sysctl or
       # sandbox, which only a Lean check needs (/mnt/oma must then be writable by the runner's user, as on the rented
       # boxes); else the sandbox Lean runs in (bubblewrap), as before.
@@ -633,7 +647,13 @@ jobs:
             if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle --jq \
               "[.[] | select(.databaseId != ${{ github.run_id }} and .status != \"completed\" and .displayTitle == \"batch-pr site lane $LANE\")] | length") && [[ $others =~ ^[0-9]+$ ]]; then
               if (( others > 0 )); then echo "another run of the lane $LANE is queued or running: not starting one"; exit 0; fi
-              if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane="$LANE"; then echo "started the lane's next run (try $t)"; exit 0; fi
+              d0=$(date +%s)
+              if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane="$LANE"; then
+                echo "started the lane's next run (try $t)"
+                # (a run that failed to start, startup_failure: dispatched again once; never this step's failure)
+                REPO="${{ github.repository }}" RUN_ID=${{ github.run_id }} bash tools/lane_dispatch.sh check "$LANE" "$d0" -f lane="$LANE" || true
+                exit 0
+              fi
             else
               echo "could not list the runs of batch-pr (try $t)" >&2
             fi
@@ -1141,7 +1161,13 @@ jobs:
             if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle --jq \
               "[.[] | select(.databaseId != ${{ github.run_id }} and .status != \"completed\" and .displayTitle == \"batch-pr site lane $LANE\")] | length") && [[ $others =~ ^[0-9]+$ ]]; then
               if (( others > 0 )); then echo "another run of the lane $LANE is queued or running: not starting one"; exit 0; fi
-              if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane="$LANE" -f empties="$n"; then echo "started the lane's next run (try $t)"; exit 0; fi
+              d0=$(date +%s)
+              if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane="$LANE" -f empties="$n"; then
+                echo "started the lane's next run (try $t)"
+                # (a run that failed to start, startup_failure: dispatched again once; never this step's failure)
+                REPO="${{ github.repository }}" RUN_ID=${{ github.run_id }} bash tools/lane_dispatch.sh check "$LANE" "$d0" -f lane="$LANE" -f empties="$n" || true
+                exit 0
+              fi
             else
               echo "could not list the runs of batch-pr (try $t)" >&2
             fi

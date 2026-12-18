@@ -17,13 +17,16 @@ trap 'kill $MOCK 2>/dev/null; rm -rf "$fx"' EXIT
 FAILS=0
 fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 export REPO=o/r OMA_SITE="http://127.0.0.1:$PORT" BATCH_LIST_GAP=0 BATCH_LIST_RETRY_SLEEP=0 BATCH_LIST_SHARE=0   # (each lists by itself, tests/test_open_share.sh covers sharing)
+export LANE_DISPATCH_CHECK_SECONDS=0   # (the check of a dispatched lane's run at once: tests/test_lane_dispatch.sh covers its wait)
 for i in $(seq 1 30); do curl -s -o /dev/null "$OMA_SITE/api/queue" && break; sleep 0.2; done
 echo true > "$MOCK_SITE/live"
 
 mkdir -p "$fx/bin" "$fx/repo/tools" "$fx/ws"
 cat > "$fx/bin/gh" <<EOF
 #!/usr/bin/env bash
-if [[ " \$* " == *" search/issues "* ]]; then echo x >> "$fx/searches"; jq -r "\${!#}" "$fx/search.json"; exit \$?; fi
+if [[ " \$* " == *" search/issues "* ]]; then echo x >> "$fx/searches"
+  f="$fx/search.json"; [[ -e "$fx/search2.json" ]] && (( \$(wc -l < "$fx/searches") > 2 )) && f="$fx/search2.json"   # (from the third search)
+  jq -r "\${!#}" "\$f"; exit \$?; fi
 echo "unexpected gh \$*" >&2; exit 1
 EOF
 chmod +x "$fx/bin/gh"; export PATH="$fx/bin:$PATH"
@@ -72,6 +75,30 @@ read -r d at gap bc listed < "$fx/given"
 [[ $listed == *"7 bob 2026-11-01T00:00:00Z"*"proofs/x.lean"* ]] || fail "the list handed to the claim: $listed"
 grep -q "site lane: $(calls) claims, $(( 2 * $(calls) )) files landed" "$fx/err" || fail "the lane's summary: $(tail -1 "$fx/err")"
 [[ $(why) == time ]] || fail "why the lane stopped, its time out: $(why)"
+
+# 1b. (18 Dec, site-0: 14,134 batches listed again for 28 minutes between two claims) the list kept between claims: the
+# next claims' list (each claim here fails reading the map, exit 4, so the list is taken again before each) is the kept
+# one brought up to date (one search of the batches updated since, not a listing: 2 searches), a batch opened since on
+# it (#8), its time that search's start less SITE_LANE_LIST_LAG_SECONDS; SITE_LANE_LIST_KEEP_MINUTES=0: listed each time
+jq '.items += [{number: 8, title: "[batch] 1 files", user: {login: "carol"}, created_at: "2026-12-18T00:00:00Z", updated_at: "2026-12-18T00:00:00Z", body: "| `proofs/z.lean` | z |"}] | .total_count = 2' \
+  "$fx/search.json" > "$fx/search2.json"
+echo "4 0" > "$fx/mode"; t0=$(date +%s)
+lane env SITE_LANE_SECONDS=2 SITE_LANE_LIST_LAG_SECONDS=0
+k=$(calls); s=$(wc -l < "$fx/searches" 2>/dev/null)
+(( RC == 0 && k >= 3 )) && [[ $s == $(( k + 1 )) ]] || fail "the kept list: $k claims, $s searches (want $(( k + 1 )))"
+read -r _ at1 _ _ l1 < <(sed -n 1p "$fx/given"); read -r _ at2 _ _ l2 < <(sed -n 2p "$fx/given")
+(( at1 >= t0 && at1 <= t0 + 3 )) || fail "the kept list: the first list's time $at1 (from $t0)"
+(( at2 >= at1 && at2 <= $(date +%s) )) || fail "the kept list: the time brought up to date $at2 (the first $at1)"
+# (its time: the search's start less SITE_LANE_LIST_LAG_SECONDS, never before the kept list's own)
+lane env SITE_LANE_SECONDS=2 SITE_LANE_LIST_LAG_SECONDS=100000
+read -r _ at1 _ < <(sed -n 1p "$fx/given"); read -r _ at2 _ < <(sed -n 2p "$fx/given")
+(( at2 == at1 )) || fail "the kept list, lag 100000 s: $at2, the first $at1"
+[[ $l1 != *"8 carol"* && $l2 == *"7 bob"*"8 carol"*"proofs/z.lean"* && $l2 == *"7 proofs/x.lean"* ]] || fail "the kept list: $l1 / $l2"
+grep -q "the list kept from .* brought up to date" "$fx/err" || fail "the kept list: no log line: $(grep 'open batches' "$fx/err" | head -3)"
+lane env SITE_LANE_SECONDS=2 SITE_LANE_LIST_KEEP_MINUTES=0
+k=$(calls); s=$(wc -l < "$fx/searches" 2>/dev/null)
+(( k >= 2 )) && [[ $s == $(( 2 * k )) ]] || fail "SITE_LANE_LIST_KEEP_MINUTES=0: $k claims, $s searches (want $(( 2 * k )))"
+rm -f "$fx/search2.json"; echo "0 2" > "$fx/mode"
 
 # 2. A short queue: nothing claimed; the lane looks again, then stops once it has stayed short for the idle limit.
 echo '{"queued": 10}' > "$MOCK_SITE/counts.json"
@@ -177,11 +204,17 @@ assert "inputs.lane && startsWith(format('{0}', matrix.shard), 'site-')" in agai
 assert again["env"]["LANE"] == "${{ matrix.shard }}"
 # the step scripts, for the stub gh below
 root = sys.argv[1].rsplit("/.github/", 1)[0]
-sub = lambda r: r.replace("${{ github.repository }}", "o/r").replace("${{ github.run_id }}", "9").replace("bash tools/site_lanes.sh", f"bash {root}/tools/site_lanes.sh")
+sub = lambda r: r.replace("${{ github.repository }}", "o/r").replace("${{ github.run_id }}", "9").replace("bash tools/site_lanes.sh", f"bash {root}/tools/site_lanes.sh").replace("bash tools/lane_dispatch.sh", f"bash {root}/tools/lane_dispatch.sh")
+# the lanes shard 0 started, checked once the job has its tools (after the checkout): a run that failed to start
+# dispatched again once (tools/lane_dispatch.sh); best effort
+started = steps["Check the site lanes started"]
+assert started["if"] == start["if"] and started["continue-on-error"] is True and started["timeout-minutes"] <= 5, started
+assert names.index("Start the site lanes") < names.index("Check the site lanes started") and job["steps"][names.index("Check the site lanes started") - 1]["uses"].startswith("actions/checkout@"), names
+assert "bash tools/lane_dispatch.sh check" in again["run"] and "|| true" in again["run"]
 # the merger (backlog.yml): the same guard, first, with the same script
 b = yaml.safe_load(open(sys.argv[1].replace("batch-pr.yml", "backlog.yml")))["jobs"]["merge"]
 assert b["steps"][0] == guard, b["steps"][0]
-for n, f in ((check, "check"), (start, "start"), (nxt, "next"), (again, "again"), (nolocal, "nolocal"), (guard, "guard"), (workdir, "workdir"), (stagger, "stagger")):
+for n, f in ((check, "check"), (start, "start"), (started, "started"), (nxt, "next"), (again, "again"), (nolocal, "nolocal"), (guard, "guard"), (workdir, "workdir"), (stagger, "stagger")):
     assert "${{" not in sub(n["run"]), n["run"]
     open(f"{sys.argv[2]}/{f}.sh", "w").write(sub(n["run"]).replace("/mnt/oma", "${MNT_OMA:?}"))
 EOF
@@ -501,6 +534,40 @@ step again LANE=site-3 LANE_COUNT=6; (( RC == 0 )) && [[ $(dispatched) == "workf
 step again LANE=site-5 LANE_COUNT=5; (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "site-5 restarted past SITE_LANE_COUNT 5: $(dispatched)"
 rm -f "$fx/rt/lane-end"; step again LANE=site-0
 (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "the lane restarted with no reason written: rc $RC, $(dispatched) ($(cat "$fx/out"))"
+
+# (18 Dec, site-1) a lane's next run that failed to start (startup_failure, its run-name read or not): dispatched again
+# once, ~60 s on (tools/lane_dispatch.sh, at once here); a run of it queued, in progress or a success: not; the runs
+# unreadable for the check: the step's success all the same
+echo time > "$fx/rt/lane-end"
+cat > "$fx/bin/gh" <<EOF
+#!/usr/bin/env bash
+if [[ \$1 == run && \$2 == list ]]; then
+  n=\$(( \$(cat "$fx/lists" 2>/dev/null || echo 0) + 1 )); echo \$n > "$fx/lists"
+  f="$fx/runs.json"; (( n > 1 )) && [[ -e "$fx/runs2.json" ]] && f="$fx/runs2.json"
+  [[ -r \$f ]] || exit 1; jq -r "\${!#}" "\$f"; exit \$?
+fi
+if [[ \$1 == workflow && \$2 == run ]]; then echo "\$*" >> "$fx/dispatched"; exit 0; fi
+echo "unexpected gh \$*" >&2; exit 1
+EOF
+fresh=$(date -u +%FT%TZ -d '+5 seconds')
+run2() { printf '{"databaseId": %s, "status": "%s", "conclusion": "%s", "displayTitle": "%s", "createdAt": "%s"}' "$1" "$2" "$3" "$4" "$fresh"; }
+for c in "startup_failure batch-pr%20site%20lane%20site-0 2" "startup_failure batch-pr 2" "- batch-pr%20site%20lane%20site-0 1" "success batch-pr%20site%20lane%20site-0 1" "startup_failure batch-pr%20site%20lane%20site-1 1"; do
+  read -r co ti want <<< "$c"; ti=${ti//%20/ }
+  rm -f "$fx/lists"; runs "$(run 9 in_progress 'batch-pr site lane site-0')"
+  if [[ $co == - ]]; then printf '[%s]\n' "$(run2 10 queued '' "$ti")" > "$fx/runs2.json"; else printf '[%s]\n' "$(run2 10 completed "$co" "$ti")" > "$fx/runs2.json"; fi
+  step again LANE=site-0
+  (( RC == 0 )) && [[ $(dispatched | grep -c 'lane=site-0$') == "$want" ]] || fail "the lane's next run, then $co '$ti': rc $RC, $(dispatched) ($(cat "$fx/out"))"
+done
+rm -f "$fx/lists"; runs "$(run 9 in_progress 'batch-pr site lane site-0')"; printf 'not json' > "$fx/runs2.json"
+step again LANE=site-0; (( RC == 0 )) && [[ $(dispatched | wc -l) == 1 ]] && grep -q 'could not be read: the dispatch left as it is' "$fx/out" || fail "the check unreadable: rc $RC ($(cat "$fx/out"))"
+rm -f "$fx/runs2.json"
+# shard 0: the lanes it started (Start the site lanes: $RUNNER_TEMP/lanes-started), checked after the checkout
+rm -f "$fx/rt/lanes-started"; runs; step start LANE_COUNT=2
+[[ $(cut -d' ' -f1 "$fx/rt/lanes-started" 2>/dev/null | paste -sd, -) == site-0,site-1 ]] || fail "lanes-started: $(cat "$fx/rt/lanes-started" 2>/dev/null)"
+runs "$(run2 10 completed startup_failure 'batch-pr site lane site-1')" "$(run2 11 in_progress '' 'batch-pr site lane site-0')"
+step started
+(( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main -f lane=site-1" ]] || fail "shard 0's check: rc $RC, $(dispatched) ($(cat "$fx/out"))"
+rm -f "$fx/rt/lanes-started"; step started; (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "shard 0's check, nothing started: rc $RC"
 
 (( FAILS == 0 )) || { echo "$FAILS failures" >&2; exit 1; }
 echo "site lane: all checks passed"
