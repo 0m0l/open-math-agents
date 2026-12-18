@@ -252,27 +252,27 @@ lemma omegaPower_multiplicative (z : ℝ) : (omegaPower z).IsMultiplicative := b
     simp [omegaPower, hm, hn, mul_ne_zero hm hn,
       ArithmeticFunction.cardFactors_mul hm hn, pow_add]
 
-noncomputable def omegaIncrement (z : ℝ) : ArithmeticFunction ℝ :=
+noncomputable def oI (z : ℝ) : ArithmeticFunction ℝ :=
   (ArithmeticFunction.moebius : ArithmeticFunction ℝ) * omegaPower z
 
-lemma omegaIncrement_multiplicative (z : ℝ) : (omegaIncrement z).IsMultiplicative :=
+lemma omegaIncrement_multiplicative (z : ℝ) : (oI z).IsMultiplicative :=
   ArithmeticFunction.isMultiplicative_moebius.intCast.mul (omegaPower_multiplicative z)
 
 lemma omegaIncrement_mul_zeta (z : ℝ) :
-    omegaIncrement z * (ArithmeticFunction.zeta : ArithmeticFunction ℝ) = omegaPower z := by
+    oI z * (ArithmeticFunction.zeta : ArithmeticFunction ℝ) = omegaPower z := by
   calc
-    omegaIncrement z * (ArithmeticFunction.zeta : ArithmeticFunction ℝ) =
+    oI z * (ArithmeticFunction.zeta : ArithmeticFunction ℝ) =
         omegaPower z * ((ArithmeticFunction.moebius : ArithmeticFunction ℝ) *
           (ArithmeticFunction.zeta : ArithmeticFunction ℝ)) := by
-      rw [omegaIncrement]
+      rw [oI]
       ac_rfl
     _ = omegaPower z := by
       rw [ArithmeticFunction.coe_moebius_mul_coe_zeta, mul_one]
 
 lemma omegaIncrement_prime_pow_succ (z : ℝ) {p : ℕ} (hp : p.Prime) (e : ℕ) :
-    omegaIncrement z (p ^ (e + 1)) = (z - 1) * z ^ e := by
+    oI z (p ^ (e + 1)) = (z - 1) * z ^ e := by
   have hsum (r : ℕ) :
-      (∑ k ∈ Finset.range (r + 1), omegaIncrement z (p ^ k)) = z ^ r := by
+      (∑ k ∈ Finset.range (r + 1), oI z (p ^ k)) = z ^ r := by
     have h := congrArg (fun f : ArithmeticFunction ℝ => f (p ^ r))
       (omegaIncrement_mul_zeta z)
     rw [ArithmeticFunction.coe_mul_zeta_apply, Nat.sum_divisors_prime_pow hp] at h
@@ -283,11 +283,11 @@ lemma omegaIncrement_prime_pow_succ (z : ℝ) {p : ℕ} (hp : p.Prime) (e : ℕ)
   have hprev := hsum e
   rw [Finset.sum_range_succ] at hnext
   calc
-    omegaIncrement z (p ^ (e + 1)) = z ^ (e + 1) - z ^ e := by linarith
+    oI z (p ^ (e + 1)) = z ^ (e + 1) - z ^ e := by linarith
     _ = (z - 1) * z ^ e := by rw [pow_succ]; ring
 
 lemma omegaIncrement_nonneg (z : ℝ) (hz : 1 ≤ z) (n : ℕ) :
-    0 ≤ omegaIncrement z n := by
+    0 ≤ oI z n := by
   by_cases hn : n = 0
   · subst n
     simp
@@ -297,12 +297,12 @@ lemma omegaIncrement_nonneg (z : ℝ) (hz : 1 ≤ z) (n : ℕ) :
   have hpPrime := Nat.prime_of_mem_primeFactors hp
   have hePos : 0 < n.factorization p := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hp)
   obtain ⟨e, he⟩ := Nat.exists_eq_succ_of_ne_zero (ne_of_gt hePos)
-  change 0 ≤ omegaIncrement z (p ^ n.factorization p)
+  change 0 ≤ oI z (p ^ n.factorization p)
   rw [he, omegaIncrement_prime_pow_succ z hpPrime e]
   positivity
 
 lemma omegaPower_eq_sum_divisors (z : ℝ) {n : ℕ} (hn : n ≠ 0) :
-    z ^ Ω n = ∑ d ∈ n.divisors, omegaIncrement z d := by
+    z ^ Ω n = ∑ d ∈ n.divisors, oI z d := by
   have h := congrArg (fun f : ArithmeticFunction ℝ => f n) (omegaIncrement_mul_zeta z)
   rw [ArithmeticFunction.coe_mul_zeta_apply] at h
   rw [omegaPower_apply hn] at h
@@ -310,18 +310,18 @@ lemma omegaPower_eq_sum_divisors (z : ℝ) {n : ℕ} (hn : n ≠ 0) :
 
 lemma omega_weighted_sum_le_increment_recip (N : ℕ) (z : ℝ) (hz : 1 ≤ z) :
     (∑ m ∈ Finset.Icc 1 N, z ^ Ω m) ≤
-      (N : ℝ) * ∑ d ∈ Finset.Icc 1 N, omegaIncrement z d / (d : ℝ) := by
+      (N : ℝ) * ∑ d ∈ Finset.Icc 1 N, oI z d / (d : ℝ) := by
   classical
   calc
     (∑ m ∈ Finset.Icc 1 N, z ^ Ω m) =
-        ∑ m ∈ Finset.Icc 1 N, ∑ d ∈ m.divisors, omegaIncrement z d := by
+        ∑ m ∈ Finset.Icc 1 N, ∑ d ∈ m.divisors, oI z d := by
       apply Finset.sum_congr rfl
       intro m hm
       exact omegaPower_eq_sum_divisors z (by
         have := (Finset.mem_Icc.mp hm).1
         omega)
     _ ≤ ∑ m ∈ Finset.Icc 1 N,
-        ∑ d ∈ (Finset.Icc 1 N).filter (fun d => d ∣ m), omegaIncrement z d := by
+        ∑ d ∈ (Finset.Icc 1 N).filter (fun d => d ∣ m), oI z d := by
       apply Finset.sum_le_sum
       intro m hm
       apply Finset.sum_le_sum_of_subset_of_nonneg
@@ -334,14 +334,14 @@ lemma omega_weighted_sum_le_increment_recip (N : ℕ) (z : ℝ) (hz : 1 ≤ z) :
       · intro d hd hnot
         exact omegaIncrement_nonneg z hz d
     _ = ∑ d ∈ Finset.Icc 1 N,
-        (((Finset.Icc 1 N).filter fun m => d ∣ m).card : ℝ) * omegaIncrement z d := by
+        (((Finset.Icc 1 N).filter fun m => d ∣ m).card : ℝ) * oI z d := by
       simp_rw [Finset.sum_filter]
       rw [Finset.sum_comm]
       apply Finset.sum_congr rfl
       intro d hd
       rw [← Finset.sum_filter]
       simp [Finset.sum_const, nsmul_eq_mul]
-    _ ≤ ∑ d ∈ Finset.Icc 1 N, ((N : ℝ) / d) * omegaIncrement z d := by
+    _ ≤ ∑ d ∈ Finset.Icc 1 N, ((N : ℝ) / d) * oI z d := by
       apply Finset.sum_le_sum
       intro d hd
       have hdpos : 0 < d := lt_of_lt_of_le Nat.zero_lt_one (Finset.mem_Icc.mp hd).1
@@ -349,7 +349,7 @@ lemma omega_weighted_sum_le_increment_recip (N : ℕ) (z : ℝ) (hz : 1 ≤ z) :
       have hcardR : (((Finset.Icc 1 N).filter fun m => d ∣ m).card : ℝ) ≤
           (N : ℝ) / d := (Nat.cast_le.mpr hcard).trans Nat.cast_div_le
       exact mul_le_mul_of_nonneg_right hcardR (omegaIncrement_nonneg z hz d)
-    _ = (N : ℝ) * ∑ d ∈ Finset.Icc 1 N, omegaIncrement z d / (d : ℝ) := by
+    _ = (N : ℝ) * ∑ d ∈ Finset.Icc 1 N, oI z d / (d : ℝ) := by
       rw [Finset.mul_sum]
       apply Finset.sum_congr rfl
       intro d hd
@@ -357,16 +357,16 @@ lemma omega_weighted_sum_le_increment_recip (N : ℕ) (z : ℝ) (hz : 1 ≤ z) :
       have hd0 : (d : ℝ) ≠ 0 := by exact_mod_cast (ne_of_gt hdpos)
       field_simp
 
-noncomputable def incrementDiv (z : ℝ) : ArithmeticFunction ℝ :=
-  ⟨fun n => if n = 0 then 0 else omegaIncrement z n / (n : ℝ), by simp⟩
+noncomputable def iD (z : ℝ) : ArithmeticFunction ℝ :=
+  ⟨fun n => if n = 0 then 0 else oI z n / (n : ℝ), by simp⟩
 
 lemma incrementDiv_apply {z : ℝ} {n : ℕ} (hn : n ≠ 0) :
-    incrementDiv z n = omegaIncrement z n / (n : ℝ) := by simp [incrementDiv, hn]
+    iD z n = oI z n / (n : ℝ) := by simp [iD, hn]
 
-lemma incrementDiv_multiplicative (z : ℝ) : (incrementDiv z).IsMultiplicative := by
+lemma incrementDiv_multiplicative (z : ℝ) : (iD z).IsMultiplicative := by
   rw [ArithmeticFunction.IsMultiplicative.iff_ne_zero]
   constructor
-  · simp [incrementDiv, omegaIncrement_multiplicative z |>.map_one]
+  · simp [iD, omegaIncrement_multiplicative z |>.map_one]
   · intro m n hm hn hcop
     rw [incrementDiv_apply hm, incrementDiv_apply hn, incrementDiv_apply (mul_ne_zero hm hn),
       (omegaIncrement_multiplicative z).map_mul_of_coprime hcop]
@@ -374,7 +374,7 @@ lemma incrementDiv_multiplicative (z : ℝ) : (incrementDiv z).IsMultiplicative 
     field_simp
 
 lemma incrementDiv_prime_pow_succ (z : ℝ) {p : ℕ} (hp : p.Prime) (e : ℕ) :
-    incrementDiv z (p ^ (e + 1)) =
+    iD z (p ^ (e + 1)) =
       (z - 1) / (p : ℝ) * (z / (p : ℝ)) ^ e := by
   rw [incrementDiv_apply (pow_ne_zero _ hp.ne_zero), omegaIncrement_prime_pow_succ z hp]
   push_cast
@@ -382,7 +382,7 @@ lemma incrementDiv_prime_pow_succ (z : ℝ) {p : ℕ} (hp : p.Prime) (e : ℕ) :
   field_simp
   ring
 
-lemma incrementDiv_nonneg (z : ℝ) (hz : 1 ≤ z) (n : ℕ) : 0 ≤ incrementDiv z n := by
+lemma incrementDiv_nonneg (z : ℝ) (hz : 1 ≤ z) (n : ℕ) : 0 ≤ iD z n := by
   by_cases hn : n = 0
   · subst n
     simp
@@ -390,16 +390,16 @@ lemma incrementDiv_nonneg (z : ℝ) (hz : 1 ≤ z) (n : ℕ) : 0 ≤ incrementDi
   exact div_nonneg (omegaIncrement_nonneg z hz n) (by positivity)
 
 lemma increment_recip_le_factorial_divisors (N : ℕ) (z : ℝ) (hz : 1 ≤ z) :
-    (∑ d ∈ Finset.Icc 1 N, omegaIncrement z d / (d : ℝ)) ≤
-      ∑ d ∈ N.factorial.divisors, incrementDiv z d := by
+    (∑ d ∈ Finset.Icc 1 N, oI z d / (d : ℝ)) ≤
+      ∑ d ∈ N.factorial.divisors, iD z d := by
   calc
-    (∑ d ∈ Finset.Icc 1 N, omegaIncrement z d / (d : ℝ)) =
-        ∑ d ∈ Finset.Icc 1 N, incrementDiv z d := by
+    (∑ d ∈ Finset.Icc 1 N, oI z d / (d : ℝ)) =
+        ∑ d ∈ Finset.Icc 1 N, iD z d := by
       apply Finset.sum_congr rfl
       intro d hd
       rw [incrementDiv_apply]
       exact Nat.ne_of_gt (lt_of_lt_of_le Nat.zero_lt_one (Finset.mem_Icc.mp hd).1)
-    _ ≤ ∑ d ∈ N.factorial.divisors, incrementDiv z d := by
+    _ ≤ ∑ d ∈ N.factorial.divisors, iD z d := by
       apply Finset.sum_le_sum_of_subset_of_nonneg
       · intro d hd
         rw [Nat.mem_divisors]
@@ -412,14 +412,14 @@ lemma increment_recip_le_factorial_divisors (N : ℕ) (z : ℝ) (hz : 1 ≤ z) :
         exact div_nonneg (omegaIncrement_nonneg z hz d) (by positivity)
 
 lemma factorial_divisor_sum_eq_euler (N : ℕ) (z : ℝ) :
-    (∑ d ∈ N.factorial.divisors, incrementDiv z d) =
+    (∑ d ∈ N.factorial.divisors, iD z d) =
       ∏ p ∈ N.factorial.primeFactors,
-        ∑ k ∈ Finset.range (N.factorial.factorization p + 1), incrementDiv z (p ^ k) := by
-  let h := incrementDiv z * (ArithmeticFunction.zeta : ArithmeticFunction ℝ)
+        ∑ k ∈ Finset.range (N.factorial.factorization p + 1), iD z (p ^ k) := by
+  let h := iD z * (ArithmeticFunction.zeta : ArithmeticFunction ℝ)
   calc
-    (∑ d ∈ N.factorial.divisors, incrementDiv z d) = h N.factorial := by
-      change (∑ d ∈ N.factorial.divisors, incrementDiv z d) =
-        (incrementDiv z * (ArithmeticFunction.zeta : ArithmeticFunction ℝ)) N.factorial
+    (∑ d ∈ N.factorial.divisors, iD z d) = h N.factorial := by
+      change (∑ d ∈ N.factorial.divisors, iD z d) =
+        (iD z * (ArithmeticFunction.zeta : ArithmeticFunction ℝ)) N.factorial
       exact ArithmeticFunction.coe_mul_zeta_apply.symm
     _ = ∏ p ∈ N.factorial.primeFactors, h (p ^ N.factorial.factorization p) := by
       rw [((incrementDiv_multiplicative z).mul
@@ -427,24 +427,24 @@ lemma factorial_divisor_sum_eq_euler (N : ℕ) (z : ℝ) :
           (ne_of_gt (Nat.factorial_pos N))]
       rfl
     _ = ∏ p ∈ N.factorial.primeFactors,
-          ∑ k ∈ Finset.range (N.factorial.factorization p + 1), incrementDiv z (p ^ k) := by
+          ∑ k ∈ Finset.range (N.factorial.factorization p + 1), iD z (p ^ k) := by
       apply Finset.prod_congr rfl
       intro p hp
-      change (incrementDiv z * (ArithmeticFunction.zeta : ArithmeticFunction ℝ))
+      change (iD z * (ArithmeticFunction.zeta : ArithmeticFunction ℝ))
           (p ^ N.factorial.factorization p) = _
       rw [ArithmeticFunction.coe_mul_zeta_apply, Nat.sum_divisors_prime_pow
         (Nat.prime_of_mem_primeFactors hp)]
 
 lemma incrementDiv_euler_factor_le (z : ℝ) {p E : ℕ}
     (hz1 : 1 ≤ z) (hp : p.Prime) (hzp : z < p) :
-    (∑ k ∈ Finset.range (E + 1), incrementDiv z (p ^ k)) ≤
+    (∑ k ∈ Finset.range (E + 1), iD z (p ^ k)) ≤
       1 + (z - 1) / ((p : ℝ) - z) := by
   have hpR : (0 : ℝ) < p := by exact_mod_cast hp.pos
   have hr0 : 0 ≤ z / (p : ℝ) := div_nonneg (by linarith) hpR.le
   have hr1 : z / (p : ℝ) < 1 := (div_lt_one hpR).2 hzp
   rw [Finset.sum_range_succ']
   have hterms :
-      (∑ k ∈ Finset.range E, incrementDiv z (p ^ (k + 1))) =
+      (∑ k ∈ Finset.range E, iD z (p ^ (k + 1))) =
         (z - 1) / (p : ℝ) * ∑ k ∈ Finset.range E, (z / (p : ℝ)) ^ k := by
     rw [Finset.mul_sum]
     apply Finset.sum_congr rfl
@@ -455,7 +455,7 @@ lemma incrementDiv_euler_factor_le (z : ℝ) {p E : ℕ}
   simp only [Nat.Ico_zero_eq_range, pow_zero, one_div] at hgeom
   have hcoef : 0 ≤ (z - 1) / (p : ℝ) := by positivity
   have hmul := mul_le_mul_of_nonneg_left hgeom hcoef
-  have hzero : incrementDiv z (p ^ 0) = 1 := by
+  have hzero : iD z (p ^ 0) = 1 := by
     simpa using (incrementDiv_multiplicative z).map_one
   rw [hzero]
   calc
@@ -466,7 +466,7 @@ lemma incrementDiv_euler_factor_le (z : ℝ) {p E : ℕ}
       ring
 
 lemma small_euler_factor_le_two {p E : ℕ} (hp : p.Prime) :
-    (∑ k ∈ Finset.range (E + 1), incrementDiv ((21 : ℝ) / 20) (p ^ k)) ≤ 2 := by
+    (∑ k ∈ Finset.range (E + 1), iD ((21 : ℝ) / 20) (p ^ k)) ≤ 2 := by
   have hb := incrementDiv_euler_factor_le ((21 : ℝ) / 20) (E := E)
     (by norm_num) hp (by
       have hpR : (2 : ℝ) ≤ p := by exact_mod_cast hp.two_le
@@ -478,7 +478,7 @@ lemma small_euler_factor_le_two {p E : ℕ} (hp : p.Prime) :
   linarith
 
 lemma large_euler_factor_le_exp {p E : ℕ} (hp : p.Prime) (hp13 : 13 ≤ p) :
-    (∑ k ∈ Finset.range (E + 1), incrementDiv ((21 : ℝ) / 20) (p ^ k)) ≤
+    (∑ k ∈ Finset.range (E + 1), iD ((21 : ℝ) / 20) (p ^ k)) ≤
       Real.exp ((11 : ℝ) / 200 / p) := by
   have hb := incrementDiv_euler_factor_le ((21 : ℝ) / 20) (E := E)
     (by norm_num) hp (by
@@ -497,13 +497,13 @@ lemma large_euler_factor_le_exp {p E : ℕ} (hp : p.Prime) (hp13 : 13 ≤ p) :
 lemma factorial_euler_product_bound (N : ℕ) :
     (∏ p ∈ N.factorial.primeFactors,
         ∑ k ∈ Finset.range (N.factorial.factorization p + 1),
-          incrementDiv ((21 : ℝ) / 20) (p ^ k)) ≤
+          iD ((21 : ℝ) / 20) (p ^ k)) ≤
       32 * Real.exp ((11 : ℝ) / 200 *
         ∑ p ∈ N.factorial.primeFactors, (1 : ℝ) / p) := by
   let P := N.factorial.primeFactors
   let f : ℕ → ℝ := fun p =>
     ∑ k ∈ Finset.range (N.factorial.factorization p + 1),
-      incrementDiv ((21 : ℝ) / 20) (p ^ k)
+      iD ((21 : ℝ) / 20) (p ^ k)
   have hsplit :
       (∏ p ∈ P, f p) = (∏ p ∈ P.filter (fun p => p < 13), f p) *
         ∏ p ∈ P.filter (fun p => ¬p < 13), f p := by
@@ -600,15 +600,15 @@ theorem omega_weighted_sum_bound :
   calc
     (∑ m ∈ Finset.Icc 1 N, ((21 : ℝ) / 20) ^ Ω m) ≤
         (N : ℝ) * ∑ d ∈ Finset.Icc 1 N,
-          omegaIncrement ((21 : ℝ) / 20) d / (d : ℝ) :=
+          oI ((21 : ℝ) / 20) d / (d : ℝ) :=
       omega_weighted_sum_le_increment_recip N _ (by norm_num)
     _ ≤ (N : ℝ) * ∑ d ∈ N.factorial.divisors,
-          incrementDiv ((21 : ℝ) / 20) d := by
+          iD ((21 : ℝ) / 20) d := by
       gcongr
       exact increment_recip_le_factorial_divisors N _ (by norm_num)
     _ = (N : ℝ) * ∏ p ∈ N.factorial.primeFactors,
           ∑ k ∈ Finset.range (N.factorial.factorization p + 1),
-            incrementDiv ((21 : ℝ) / 20) (p ^ k) := by
+            iD ((21 : ℝ) / 20) (p ^ k) := by
       rw [factorial_divisor_sum_eq_euler]
     _ ≤ (N : ℝ) * (32 * Real.exp ((11 : ℝ) / 200 *
           ∑ p ∈ N.factorial.primeFactors, (1 : ℝ) / p)) := by
@@ -805,37 +805,37 @@ lemma uncovered_power_bound {n b : ℕ}
 /-! ### The explicit sparse subsequence -/
 
 /-- The exponent used for the ambient interval at stage `t`. -/
-def constructionExponent (t : ℕ) : ℕ := 2 ^ (6 * t)
+def cE (t : ℕ) : ℕ := 2 ^ (6 * t)
 
 /-- The ambient endpoint at stage `t`. -/
-def constructionAmbient (t : ℕ) : ℕ := 2 ^ constructionExponent t
+def cA (t : ℕ) : ℕ := 2 ^ cE t
 
 /-- The minimal-threshold family at stage `t`. -/
 def constructionFamily (t : ℕ) : Finset ℕ :=
-  minimalThresholdSet (constructionAmbient t)
+  minimalThresholdSet (cA t)
 
 lemma constructionFamily_admissible (t : ℕ) :
-    PairwiseLCMExceeds (constructionAmbient t) (constructionFamily t) := by
+    PairwiseLCMExceeds (cA t) (constructionFamily t) := by
   exact minimalThreshold_admissible _
 
 lemma pow_two_le_constructionExponent {t e : ℕ} (he : e ≤ 5 * t) :
-    2 ^ t * 2 ^ e ≤ constructionExponent t := by
+    2 ^ t * 2 ^ e ≤ cE t := by
   calc
     2 ^ t * 2 ^ e ≤ 2 ^ t * 2 ^ (5 * t) :=
       Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by omega) he)
-    _ = constructionExponent t := by
+    _ = cE t := by
       rw [← pow_add]
-      simp only [constructionExponent]
+      simp only [cE]
       congr 1
       omega
 
 lemma lowOmega_uncovered_le {t b : ℕ}
-    (hb : b ∈ uncovered (constructionAmbient t) (constructionFamily t))
+    (hb : b ∈ uncovered (cA t) (constructionFamily t))
     (hΩ : Ω b ≤ 5 * t) :
-    b ≤ 2 ^ (constructionExponent t - 2 ^ t) := by
+    b ≤ 2 ^ (cE t - 2 ^ t) := by
   have hpow := uncovered_power_bound hb
   let E := 2 ^ Ω b
-  let R := constructionExponent t
+  let R := cE t
   let D := 2 ^ t
   have hEpos : 0 < E := by positivity
   have hDE : D * E ≤ R := by
@@ -847,7 +847,7 @@ lemma lowOmega_uncovered_le {t b : ℕ}
   have htarget : b ^ E ≤ (2 ^ (R - D)) ^ E := by
     calc
       b ^ E ≤ (2 ^ R) ^ (E - 1) := by
-        simpa [constructionAmbient, R, E] using hpow
+        simpa [cA, R, E] using hpow
       _ = 2 ^ (R * (E - 1)) := by rw [pow_mul]
       _ ≤ 2 ^ ((R - D) * E) := Nat.pow_le_pow_right (by omega) hexp
       _ = (2 ^ (R - D)) ^ E := by rw [pow_mul]
@@ -857,12 +857,12 @@ def highOmegaUpTo (N K : ℕ) : Finset ℕ :=
   (Finset.Icc 1 N).filter fun m => K < Ω m
 
 lemma uncovered_card_le_low_add_high (t : ℕ) :
-    (uncovered (constructionAmbient t) (constructionFamily t)).card ≤
-      2 ^ (constructionExponent t - 2 ^ t) +
-        (highOmegaUpTo (constructionAmbient t) (5 * t)).card := by
-  let B := 2 ^ (constructionExponent t - 2 ^ t)
-  let H := highOmegaUpTo (constructionAmbient t) (5 * t)
-  have hsub : uncovered (constructionAmbient t) (constructionFamily t) ⊆
+    (uncovered (cA t) (constructionFamily t)).card ≤
+      2 ^ (cE t - 2 ^ t) +
+        (highOmegaUpTo (cA t) (5 * t)).card := by
+  let B := 2 ^ (cE t - 2 ^ t)
+  let H := highOmegaUpTo (cA t) (5 * t)
+  have hsub : uncovered (cA t) (constructionFamily t) ⊆
       Finset.Icc 1 B ∪ H := by
     intro b hb
     by_cases hΩ : Ω b ≤ 5 * t
@@ -874,7 +874,7 @@ lemma uncovered_card_le_low_add_high (t : ℕ) :
       exact Or.inr (Finset.mem_filter.mpr
         ⟨(Finset.mem_filter.mp hb).1, Nat.lt_of_not_ge hΩ⟩)
   calc
-    (uncovered (constructionAmbient t) (constructionFamily t)).card ≤
+    (uncovered (cA t) (constructionFamily t)).card ≤
         (Finset.Icc 1 B ∪ H).card := Finset.card_le_card hsub
     _ ≤ (Finset.Icc 1 B).card + H.card := Finset.card_union_le _ _
     _ = B + H.card := by simp [B]
@@ -895,11 +895,11 @@ lemma highOmega_card_weight_le (N K : ℕ) :
       positivity
 
 lemma log_log_constructionAmbient_le (t : ℕ) :
-    Real.log (Real.log (constructionAmbient t : ℝ)) ≤
+    Real.log (Real.log (cA t : ℝ)) ≤
       (21 : ℝ) / 5 * t := by
-  have hRpos : (0 : ℝ) < constructionExponent t := by
-    exact_mod_cast (show 0 < constructionExponent t by
-      simp [constructionExponent])
+  have hRpos : (0 : ℝ) < cE t := by
+    exact_mod_cast (show 0 < cE t by
+      simp [cE])
   have hlog2pos : 0 < Real.log (2 : ℝ) := Real.log_pos (by norm_num)
   have hloglog2 : Real.log (Real.log (2 : ℝ)) ≤ 0 :=
     Real.log_nonpos hlog2pos.le (by
@@ -909,11 +909,11 @@ lemma log_log_constructionAmbient_le (t : ℕ) :
     push_cast
     have ht : (0 : ℝ) ≤ t := by positivity
     nlinarith [Real.log_two_lt_d9]
-  rw [constructionAmbient, Nat.cast_pow, Real.log_pow,
+  rw [cA, Nat.cast_pow, Real.log_pow,
     Real.log_mul hRpos.ne' (Real.log_ne_zero_of_pos_of_ne_one (by norm_num) (by norm_num))]
-  have hRlog : Real.log (constructionExponent t : ℝ) =
+  have hRlog : Real.log (cE t : ℝ) =
       ((6 * t : ℕ) : ℝ) * Real.log (2 : ℝ) := by
-    rw [constructionExponent, Nat.cast_pow, Real.log_pow]
+    rw [cE, Nat.cast_pow, Real.log_pow]
     norm_num
   rw [hRlog]
   linarith
@@ -923,16 +923,16 @@ lemma highOmega_density_le_geometric (C : ℝ)
       (∑ m ∈ Finset.Icc 1 N, ((21 : ℝ) / 20) ^ Ω m) ≤
         32 * (N : ℝ) * Real.exp ((11 : ℝ) / 200 *
           (Real.log (Real.log (N : ℝ)) + C))) (t : ℕ) :
-    ((highOmegaUpTo (constructionAmbient t) (5 * t)).card : ℝ) /
-        constructionAmbient t ≤
+    ((highOmegaUpTo (cA t) (5 * t)).card : ℝ) /
+        cA t ≤
       (32 * Real.exp ((11 : ℝ) / 200 * C)) *
         (Real.exp (-(149 : ℝ) / 21000)) ^ t := by
-  let N := constructionAmbient t
+  let N := cA t
   let K := 5 * t + 1
   let z : ℝ := 21 / 20
   let A : ℝ := (11 : ℝ) / 200 * (Real.log (Real.log (N : ℝ)) + C)
   have hN2 : 2 ≤ N := by
-    dsimp [N, constructionAmbient, constructionExponent]
+    dsimp [N, cA, cE]
     exact Nat.one_lt_pow (by positivity) (by omega)
   have hNpos : (0 : ℝ) < N := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_two hN2)
   have hzpos : 0 < z := by norm_num [z]
@@ -965,8 +965,8 @@ lemma highOmega_density_le_geometric (C : ℝ)
     push_cast
     nlinarith
   calc
-    ((highOmegaUpTo (constructionAmbient t) (5 * t)).card : ℝ) /
-        constructionAmbient t ≤ 32 * Real.exp A / z ^ K := by
+    ((highOmegaUpTo (cA t) (5 * t)).card : ℝ) /
+        cA t ≤ 32 * Real.exp A / z ^ K := by
       simpa [N] using hraw
     _ = 32 * Real.exp (A - (K : ℝ) * Real.log z) := by
       rw [Real.exp_sub]
@@ -994,12 +994,12 @@ lemma self_le_two_pow (t : ℕ) : t ≤ 2 ^ t := by
       omega
 
 lemma lowPart_density_le_geometric (t : ℕ) :
-    ((2 ^ (constructionExponent t - 2 ^ t) : ℕ) : ℝ) /
-        constructionAmbient t ≤ ((1 : ℝ) / 2) ^ t := by
-  let R := constructionExponent t
+    ((2 ^ (cE t - 2 ^ t) : ℕ) : ℝ) /
+        cA t ≤ ((1 : ℝ) / 2) ^ t := by
+  let R := cE t
   let D := 2 ^ t
   have hDR : D ≤ R := by
-    dsimp [D, R, constructionExponent]
+    dsimp [D, R, cE]
     exact Nat.pow_le_pow_right (by omega) (by omega)
   have hR : R - D + D = R := Nat.sub_add_cancel hDR
   have h2pos : (0 : ℝ) < 2 := by norm_num
@@ -1010,9 +1010,9 @@ lemma lowPart_density_le_geometric (t : ℕ) :
     field_simp
     simp
   calc
-    ((2 ^ (constructionExponent t - 2 ^ t) : ℕ) : ℝ) /
-        constructionAmbient t = ((1 : ℝ) / 2) ^ D := by
-      simpa [constructionAmbient, R, D] using heq
+    ((2 ^ (cE t - 2 ^ t) : ℕ) : ℝ) /
+        cA t = ((1 : ℝ) / 2) ^ D := by
+      simpa [cA, R, D] using heq
     _ ≤ ((1 : ℝ) / 2) ^ t :=
       pow_le_pow_of_le_one (by norm_num) (by norm_num) (self_le_two_pow t)
 
@@ -1021,30 +1021,30 @@ lemma uncovered_density_le_geometric (C : ℝ)
       (∑ m ∈ Finset.Icc 1 N, ((21 : ℝ) / 20) ^ Ω m) ≤
         32 * (N : ℝ) * Real.exp ((11 : ℝ) / 200 *
           (Real.log (Real.log (N : ℝ)) + C))) (t : ℕ) :
-    ((uncovered (constructionAmbient t) (constructionFamily t)).card : ℝ) /
-        constructionAmbient t ≤
+    ((uncovered (cA t) (constructionFamily t)).card : ℝ) /
+        cA t ≤
       ((1 : ℝ) / 2) ^ t +
         (32 * Real.exp ((11 : ℝ) / 200 * C)) *
           (Real.exp (-(149 : ℝ) / 21000)) ^ t := by
   have hcard := uncovered_card_le_low_add_high t
   have hcast :
-      ((uncovered (constructionAmbient t) (constructionFamily t)).card : ℝ) ≤
-        (2 ^ (constructionExponent t - 2 ^ t) : ℕ) +
-          ((highOmegaUpTo (constructionAmbient t) (5 * t)).card : ℝ) := by
+      ((uncovered (cA t) (constructionFamily t)).card : ℝ) ≤
+        (2 ^ (cE t - 2 ^ t) : ℕ) +
+          ((highOmegaUpTo (cA t) (5 * t)).card : ℝ) := by
     exact_mod_cast hcard
-  have hNpos : (0 : ℝ) < constructionAmbient t := by
-    exact_mod_cast (show 0 < constructionAmbient t by
-      simp [constructionAmbient])
+  have hNpos : (0 : ℝ) < cA t := by
+    exact_mod_cast (show 0 < cA t by
+      simp [cA])
   calc
-    ((uncovered (constructionAmbient t) (constructionFamily t)).card : ℝ) /
-        constructionAmbient t ≤
-      (((2 ^ (constructionExponent t - 2 ^ t) : ℕ) : ℝ) +
-        (highOmegaUpTo (constructionAmbient t) (5 * t)).card) /
-          constructionAmbient t := (div_le_div_iff_of_pos_right hNpos).2 hcast
-    _ = (((2 ^ (constructionExponent t - 2 ^ t) : ℕ) : ℝ) /
-          constructionAmbient t) +
-        (((highOmegaUpTo (constructionAmbient t) (5 * t)).card : ℝ) /
-          constructionAmbient t) := by rw [add_div]
+    ((uncovered (cA t) (constructionFamily t)).card : ℝ) /
+        cA t ≤
+      (((2 ^ (cE t - 2 ^ t) : ℕ) : ℝ) +
+        (highOmegaUpTo (cA t) (5 * t)).card) /
+          cA t := (div_le_div_iff_of_pos_right hNpos).2 hcast
+    _ = (((2 ^ (cE t - 2 ^ t) : ℕ) : ℝ) /
+          cA t) +
+        (((highOmegaUpTo (cA t) (5 * t)).card : ℝ) /
+          cA t) := by rw [add_div]
     _ ≤ ((1 : ℝ) / 2) ^ t +
         (32 * Real.exp ((11 : ℝ) / 200 * C)) *
           (Real.exp (-(149 : ℝ) / 21000)) ^ t := by
@@ -1054,22 +1054,22 @@ lemma uncovered_density_le_geometric (C : ℝ)
 
 lemma one_not_mem_constructionFamily (t : ℕ) : 1 ∉ constructionFamily t := by
   intro h
-  have h1 : 1 ∈ thresholdSet (constructionAmbient t) := (Finset.mem_filter.1 h).1
+  have h1 : 1 ∈ thresholdSet (cA t) := (Finset.mem_filter.1 h).1
   have h2 := (Finset.mem_filter.1 h1).2
-  have hpos : 0 < constructionAmbient t := by simp [constructionAmbient]
+  have hpos : 0 < cA t := by simp [cA]
   simp at h2
   omega
 
-lemma ambient_tendsto : Filter.Tendsto constructionAmbient Filter.atTop Filter.atTop := by
+lemma ambient_tendsto : Filter.Tendsto cA Filter.atTop Filter.atTop := by
   refine Filter.tendsto_atTop_mono (fun t => ?_) Filter.tendsto_id
   have h1 := Nat.lt_two_pow_self (n := 6 * t)
   have h2 := Nat.lt_two_pow_self (n := 2 ^ (6 * t))
-  simp only [id, constructionAmbient, constructionExponent]
+  simp only [id, cA, cE]
   omega
 
 lemma log_ambient (t : ℕ) :
-    Real.log (constructionAmbient t : ℝ) = (2 : ℝ) ^ (6 * t) * Real.log 2 := by
-  simp [constructionAmbient, constructionExponent, Real.log_pow]
+    Real.log (cA t : ℝ) = (2 : ℝ) ^ (6 * t) * Real.log 2 := by
+  simp [cA, cE, Real.log_pow]
 
 end OMA.E542
 
@@ -1092,9 +1092,9 @@ theorem OMA.solution : type_of% @Erdos542.erdos_542.variants.log_power := by
     simp only [Finset.mem_coe, Finset.mem_Icc]
     exact this
   · have hdens := uncovered_density_le_geometric C hC t
-    set N : ℕ := constructionAmbient t with hN
+    set N : ℕ := cA t with hN
     have hNpos : (0 : ℝ) < N := by
-      have : 0 < constructionAmbient t := by simp [constructionAmbient]
+      have : 0 < cA t := by simp [cA]
       exact_mod_cast this
     have hcardeq : (Erdos542.uncovered N (constructionFamily t)).card =
         (uncovered N (constructionFamily t)).card := rfl
