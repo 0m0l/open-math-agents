@@ -7,7 +7,8 @@
 #      claim on that box: site-0 on A, site-1 on B, slot 3 on B; LEANFAST_URLS of one URL: that URL
 #   3. the lane's box down: B unreachable, or B answering 503 to its capacity: this claim on A; both down: the lane's
 #      own box kept (no claim sent anywhere); 3b. a 429 (box check or the claim's capacity): busy, not down, its
-#      Retry-After waited out (bounded) and the same box kept; 4. LEANFAST_URLS parsing (spaces, a trailing /, twice, not a URL)
+#      Retry-After waited out (bounded) and the same box kept; 4. LEANFAST_URLS parsing (spaces, newlines, empty
+#      entries, a trailing /, twice, not a URL)
 #   5. the site lane split: the claim job's box (lane site-1: B) in claim.json (lfBox), the work job's checks and the
 #      land job's lookups on that box; without LEANFAST_URLS claim.json is as before (no lfBox); a work job whose
 #      LEANFAST_URLS does not list the box (rented-lane's copy of rented-lane.yml before it passes the variable): nothing
@@ -139,6 +140,12 @@ setup; two; LEANFAST_URLS="$A $B" SHARD=3 run
 all_on "2 shard 3" "$LFB" "$LFA"
 setup; two; LEANFAST_URLS="$A,$B" LEANFAST_SLOT=site-2 SHARD=site-1 run
 all_on "2 slot site-2" "$LFA" "$LFB"
+# (one URL a line, every line read; an empty entry, A,,B, skipped: B is still box 2)
+setup; two; LEANFAST_URLS="$A"$'\n'"$B" SHARD=site-1 run
+all_on "2 newline list" "$LFB" "$LFA"
+setup; two; LEANFAST_URLS="$A,,$B" SHARD=site-1 run
+all_on "2 A,,B" "$LFB" "$LFA"
+grep -q "checking server: box 2 of 2 (LEANFAST_URLS, slot 1" "$fx/err" || fail "2 A,,B: $(grep 'checking server' "$fx/err")"
 # (no slot at all: box 1)
 setup; two; LEANFAST_URLS="$A,$B" run
 all_on "2 no slot" "$LFA" "$LFB"
@@ -187,7 +194,7 @@ setup; two; echo 1 > "$LFA/cap429"; rm -f "$fx/repo/tools/leanfast_boxes.sh"; ru
 ! grep -q 'busy, not down' "$fx/err" && (( $(calls "$LFA" GET /v1/capacity) == 1 && $(calls "$LFB") == 0 )) || fail "3b one server: $(grep 'checking server' "$fx/err"), A capacity $(calls "$LFA" GET /v1/capacity)"
 
 # 4. LEANFAST_URLS parsing: commas and spaces, a trailing /, a URL twice, an entry that is not a URL (left out, logged)
-out=$(log() { echo "log: $*"; }; LEANFAST_URLS=" $A/ ,, $B $A not-a-url;rm http://x/\$(id)" ; source "$here/tools/leanfast_boxes.sh"; lf_boxes)
+out=$(log() { echo "log: $*"; }; LEANFAST_URLS=" $A/ ,, $B"$'\n'"$A not-a-url;rm"$'\n\n'"http://x/\$(id)" ; source "$here/tools/leanfast_boxes.sh"; lf_boxes 2>&1)
 [[ $(grep -v '^log:' <<< "$out") == "$A"$'\n'"$B" && $(grep -c '^log:' <<< "$out") == 2 ]] || fail "4: lf_boxes: $out"
 for s in "site-0:0" "site-11:11" "7:7" ":0" "gate:0" "site-007:7"; do
   got=$(SHARD=${s%%:*}; unset LEANFAST_SLOT; source "$here/tools/leanfast_boxes.sh"; lf_slot)

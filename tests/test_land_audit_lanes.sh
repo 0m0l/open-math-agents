@@ -387,9 +387,13 @@ w.land_hold_mark(Path(sys.argv[1]), dict(pr=71, head=sys.argv[2]))' "$ROOT" "$h1
 # 19. More than one checking server (LEANFAST_URLS): the worker's box is SHARD mod their number (commas or spaces, a
 # trailing / dropped); unset: LEANFAST_URL, as before
 git -C "$WS" checkout -q "$C0"; rm -f "$BC/land-stop.logged" "$BC/main-refresh-failed"
-for c in "|0|http://lf" "http://a/, http://b|5|http://b" "http://a http://b|4|http://a" "http://a|7|http://a"; do
-  IFS='|' read -r u sh want <<< "$c"
-  mkwork "$C0"; : > "$fx/lfcalls"; : > "$fx/lfcalls.url"
+# (tools/leanfast_boxes.sh lf_boxes, from the checker tree: one URL a line read whole; an empty entry skipped, never
+# the worker's box)
+for c in "|0|http://lf" "http://a/, http://b|5|http://b" "http://a http://b|4|http://a" "http://a|7|http://a" \
+         "http://a
+http://b|1|http://b" "http://a,,http://b|1|http://b" "http://a,,http://b|2|http://a" ",, ,|3|http://lf"; do
+  IFS='|' read -r -d '' u sh want <<< "$c"; want=${want%$'\n'}
+  mkwork "$C0"; : > "$fx/lfcalls"; : > "$fx/lfcalls.url"; cp "$here/tools/leanfast_boxes.sh" "$W/root/tools/"
   LEANFAST_URLS=$u SHARD=$sh remote_check "$W" > /dev/null || fail "19 '$u' shard $sh: the server's accept not kept"
   [[ $(cat "$fx/lfcalls.url") == "$want" ]] || fail "19 '$u' shard $sh: asked $(cat "$fx/lfcalls.url"), want $want"
 done

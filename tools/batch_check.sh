@@ -208,12 +208,13 @@ land_stopped() {  # $1 the main the file was prepared on: 0 when the stop holds
 }
 remote_check() {  # $1 work dir; 0: $1/verdict.json is the server's accept; 1: check here
   rm -f -- "$1/remote.accept"   # (record's only source of "checker": written below, outside any sandbox's reach)
-  # (more than one checking server, LEANFAST_URLS, commas or spaces between: this worker's box is SHARD mod their
-  # number, tools/leanfast_boxes.sh's slot rule; no answer from it: checked here, as with one. Unset: LEANFAST_URL)
+  # (more than one checking server, LEANFAST_URLS: the boxes as tools/leanfast_boxes.sh lf_boxes reads them, from the
+  # checker tree's tools (main's, as leanfast.py); this worker's box is SHARD mod their number; no answer from it:
+  # checked here, as with one. Unset, or no usable URL in it: LEANFAST_URL)
   local LFU=${LEANFAST_URL:-} lfb=()
-  if [[ -n ${LEANFAST_URLS:-} ]]; then
-    IFS=$', \t\n' read -r -a lfb <<< "$LEANFAST_URLS"
-    (( ${#lfb[@]} )) && [[ ${SHARD:-0} =~ ^[0-9]{1,6}$ ]] && LFU=${lfb[$(( 10#${SHARD:-0} % ${#lfb[@]} ))]%/}
+  if [[ -n ${LEANFAST_URLS:-} && -f ${1:-}/root/tools/leanfast_boxes.sh ]]; then
+    mapfile -t lfb < <(source "$1/root/tools/leanfast_boxes.sh" && lf_boxes)
+    (( ${#lfb[@]} )) && [[ ${SHARD:-0} =~ ^[0-9]{1,6}$ ]] && LFU=${lfb[$(( 10#${SHARD:-0} % ${#lfb[@]} ))]}
   fi
   [[ ${CMD:-} == worker && ${BATCH_REMOTE:-0} == 1 && -n $LFU && -n ${LEANFAST_KEY_ID:-} && -n ${LEANFAST_SECRET:-} ]] || return 1
   local W="$1" F C D out left wait

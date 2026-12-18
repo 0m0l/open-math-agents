@@ -19,14 +19,14 @@
 #                   copy of rented-lane.yml without LEANFAST_URLS), LEANFAST_URL is emptied, so nothing is sent (work:
 #                   exit 9, the run fails) and nothing is looked up (land: every file back, keeping its place).
 
-# lf_boxes: LEANFAST_URLS, one URL a line (no trailing /), each once, in order; an entry that is not an http(s) URL is
-# left out (logged)
+# lf_boxes: LEANFAST_URLS (commas, spaces or newlines between), one URL a line (no trailing /), each once, in order; an
+# empty entry is skipped, one that is not an http(s) URL left out (logged, to stderr). Also tools/batch_check.sh's
 lf_boxes() {
   local -a a; local u seen=" "
-  IFS=$', \t\n' read -r -a a <<< "${LEANFAST_URLS:-}"
+  IFS=$', \t\n' read -r -d '' -a a <<< "${LEANFAST_URLS:-}" || true   # (-d '': every line, not the first only)
   for u in "${a[@]}"; do
     u=${u%/}; [[ -n $u ]] || continue
-    [[ $u =~ ^https?://[A-Za-z0-9.:_-]+(/[A-Za-z0-9._~/-]*)?$ ]] || { log "LEANFAST_URLS: an entry that is not an http(s) URL is left out"; continue; }
+    [[ $u =~ ^https?://[A-Za-z0-9.:_-]+(/[A-Za-z0-9._~/-]*)?$ ]] || { log "LEANFAST_URLS: an entry that is not an http(s) URL is left out" >&2; continue; }
     [[ $seen == *" $u "* ]] && continue
     seen+="$u "; printf '%s\n' "$u"
   done
