@@ -2804,6 +2804,90 @@ class SolePublisherTest(PublisherTest):
             self.assertEqual(calls, [])
         self.assertIsNone(self.fake.attempt)
 
+    def waiting_rows(self):
+        """A cold publisher whose rows 1, 2, 3 each wait (their pull refs timed out), past their deadline."""
+        publisher, cold = self.cold_publisher()
+        fetch, calls = self.slow_refs(*(f'refs/pull/{n}/head' for n in (1, 2, 3)))
+        with (patch.object(writer, 'import_review_objects', return_value=set()),
+              patch.object(writer, 'FETCH_CHUNK', 1), patch.object(writer, 'fetch_refs', fetch),
+              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+            publisher.prepare(60)
+        self.assertEqual(sorted(publisher.fetch_waits), sorted(self.wait(n) for n in (1, 2, 3)))
+        return publisher, cold
+
+    def test_expiry_before_observation_checks_the_store_not_the_stale_frontier(self):
+        """(r4, item 3) step() settles deadlines before the ls-remote from the last selection's frontier, which may be
+        minutes old. b981821 returned a row merged since (writing its writer-turns and review-rows files back) and a row
+        offered again under the old offer's deadline. Every due wait is now checked against waiting() first."""
+        publisher, cold = self.waiting_rows()
+        for entry in publisher.fetch_waits.values():
+            entry['first'] -= writer.FETCH_DEFER_LIMIT
+        self.fake.rows[1]['disposition'] = 'merged'                    # Merged since the last selection.
+        self.fake.rows[2]['offered_at'] = '2026-12-13T12:00:00+00:00'  # Returned and offered again since.
+        publisher.tips, publisher.fetch_not_before = None, 0
+        with (patch.object(writer, 'remote_tips', side_effect=AssertionError('stop before the ls-remote')),
+              patch('sys.stdout', new_callable=__import__('io').StringIO) as out):
+            with self.assertRaisesRegex(AssertionError, 'stop before the ls-remote'):
+                publisher.step()
+            publisher.heartbeat.stop()
+        self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], ['merged', None, 'retry'])
+        self.assertIn('returned 1 checked reviews (fetch-missing)', out.getvalue())
+        self.assertEqual(sorted(path.name for path in (self.root / 'writer-turns').iterdir()), ['103.1'])
+        self.assertEqual(publisher.fetch_waits, {})
+        # The new offer of row 2 is not deferred for the old one's misses (r4, item 5).
+        self.assertNotIn(writer.Revision(2, self.rows[1]['head']), publisher.deferred)
+
+    def test_a_forgotten_wait_ends_its_deferral(self):
+        """(r4, item 5) self.deferred is keyed on the revision: a wait that ends (its return confirmed, its offer gone)
+        ends its deferral too, unless another wait (an offer of the same head again) still holds the revision."""
+        publisher, cold = self.waiting_rows()
+        members = [writer.Revision(row['pr'], row['head']) for row in self.rows]
+        self.assertTrue(all(member in publisher.deferred for member in members))
+        publisher.forget_wait(self.wait(1))
+        self.assertNotIn(members[0], publisher.deferred)
+        twin = dict(publisher.fetch_waits[self.wait(2)])
+        publisher.fetch_waits[(2, 'a later offer')] = twin
+        publisher.forget_wait(self.wait(2))
+        self.assertIn(members[1], publisher.deferred)
+        # A row offered again (a new offered_at, no wait of its own yet) is selectable at once, and its old wait is
+        # forgotten at the next store read.
+        self.fake.rows[3]['offered_at'] = '2026-12-13T12:00:00+00:00'
+        with patch('sys.stdout', new_callable=__import__('io').StringIO):
+            self.assertIn(3, [row['id'] for row in publisher.select(60, False)])
+            self.assertNotIn(members[2], publisher.deferred)
+            publisher.waits_read_at = 0
+            publisher.expire_fetch_waits([])
+        self.assertEqual([key for key in publisher.fetch_waits if key[0] == 3], [])
+        self.assertEqual(self.fake.rows[3]['disposition'], None)
+        publisher.heartbeat.stop()
+
+    def test_a_legacy_wait_without_its_offer_is_migrated_and_keeps_its_deadline(self):
+        """(r4, item 4) 86ddec7 kept waits without offered_at: b981821 loaded them as (id, '') and dropped them at the
+        first store read, so a row past its deadline was never returned. They take the offer of the undecided row of
+        their id and head."""
+        publisher, cold = self.cold_publisher()
+        publisher.heartbeat.stop()
+        now = time.time()
+        legacy = lambda n, first: dict(id=n, pr=n, head=self.rows[n - 1]['head'], misses=2,  # noqa: E731
+                                       first=first, last=now - 60, next=now + 60)
+        (self.root / writer.FETCH_WAITS).write_text(json.dumps(dict(
+            rows=[legacy(1, now - writer.FETCH_DEFER_LIMIT - 5), legacy(2, now - 100),
+                  dict(legacy(3, now - 100), head='e' * 40)],
+            backoff=0, not_before=0, chunk=None)) + '\n')
+        restarted = self.sole(cold, *self.cold_args)
+        with patch('sys.stdout', new_callable=__import__('io').StringIO) as out:
+            restarted.expire_fetch_waits([])
+            restarted.heartbeat.stop()
+        self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], ['retry', None, None])
+        self.assertIn('returned 1 checked reviews (fetch-missing)', out.getvalue())
+        # Row 2's wait now has its offer and keeps its first miss and misses; row 3's (another head) is gone.
+        self.assertEqual(sorted(restarted.fetch_waits), [self.wait(2)])
+        self.assertEqual((restarted.fetch_waits[self.wait(2)]['first'], restarted.fetch_waits[self.wait(2)]['misses']),
+                         (now - 100, 2))
+        restarted.save_fetch_waits()
+        kept = json.loads((self.root / writer.FETCH_WAITS).read_text())['rows']
+        self.assertEqual([(row['id'], row['offered_at']) for row in kept], [self.wait(2)])
+
     def test_the_tips_are_not_fetched_once_the_budget_is_blocked(self):
         repo = self.root / 'cold'
         repo.mkdir()

@@ -2810,9 +2810,15 @@ class SolePublisher:
 
     def forget_wait(self, key):
         """End a wait (its inputs came, its return is confirmed, its offer is gone): a later save does not take it back
-        from another process's copy of FETCH_WAITS."""
-        self.fetch_waits.pop(key, None)
+        from another process's copy of FETCH_WAITS. Its deferral (self.deferred, by revision) ends with it unless another
+        wait holds the same revision (an offer of the same head again), so a row offered again is not left out of
+        selection for the old offer's backoff."""
+        entry = self.fetch_waits.pop(key, None)
         self.__dict__.setdefault('dropped_waits', {})[key] = time.time()
+        if entry is not None:
+            member = Revision(entry['pr'], entry['head'])
+            if not any(Revision(other['pr'], other['head']) == member for other in self.fetch_waits.values()):
+                self.deferred.pop(member, None)
 
     def save_fetch_waits(self):
         """Keep the waits and the backoff (FETCH_WAITS), merged under a lock with what another process on the same root
@@ -2892,23 +2898,42 @@ class SolePublisher:
             self.fetch_chunk = None if 2 * self.chunk() >= FETCH_CHUNK else 2 * self.chunk()
 
     def reconcile_waits(self, now):
-        """{wait_key: row} of the waits whose offer is still undecided: those the last selection's frontier shows, and,
-        for any other (a row the limited frontier no longer shows keeps its wait and its deadline), the store's
-        waiting() rows, read when such a wait reaches its deadline or every FETCH_RECONCILE seconds. A wait whose row
-        is no longer undecided there, or was offered again (same id, new offered_at), is forgotten."""
+        """{wait_key: row} of the waits whose offer is still undecided. A wait the last selection's frontier shows is
+        taken from it while its deadline has not come. The store's waiting() rows are read first (the frontier may be
+        minutes old: the row merged since, or offered again) for every wait at its deadline (FETCH_DEFER_LIMIT), every
+        legacy wait (kept by 86ddec7, with no offer) and, every FETCH_RECONCILE seconds, every wait the (limited)
+        frontier does not show. A wait whose row is no longer undecided there, or was offered again (same id, new
+        offered_at), is forgotten; a legacy wait takes the offer of the undecided row of its id and head (keeping its
+        first miss), or is forgotten when there is none."""
         offered = {wait_key(row): row for row in self.frontier_rows}
+        due = lambda key: now - self.fetch_waits[key]['first'] >= FETCH_DEFER_LIMIT  # noqa: E731
+        legacy = [key for key in self.fetch_waits if not key[1]]
         unseen = [key for key in self.fetch_waits if key not in offered]
-        if not unseen:
-            return offered
-        due = any(now - self.fetch_waits[key]['first'] >= FETCH_DEFER_LIMIT for key in unseen)
-        if not due and now - self.waits_read_at < FETCH_RECONCILE:
+        if not legacy and not any(due(key) for key in self.fetch_waits) and (
+                not unseen or now - self.waits_read_at < FETCH_RECONCILE):
             return offered
         stored = {wait_key(row): row for row in waiting()}
         self.waits_read_at = now
-        for key in unseen:
+        by_id = {key[0]: row for key, row in stored.items()}
+        for key in legacy:
+            entry = self.fetch_waits.pop(key)
+            self.dropped_waits = getattr(self, 'dropped_waits', {})
+            self.dropped_waits[key] = time.time()   # (the legacy key is not taken back from the file)
+            row = by_id.get(key[0])
+            if row is None or row['head'] != entry['head']:
+                self.deferred.pop(Revision(entry['pr'], entry['head']), None)
+                continue
+            mine = self.fetch_waits.get(wait_key(row))
+            if mine is None:
+                self.fetch_waits[wait_key(row)] = entry
+                self.dropped_waits.pop(wait_key(row), None)
+            else:
+                mine.update(first=min(mine['first'], entry['first']), misses=max(mine['misses'], entry['misses']))
+        for key in [key for key in self.fetch_waits if key not in offered or due(key)]:
             if key in stored:
                 offered[key] = stored[key]
             else:
+                offered.pop(key, None)
                 self.forget_wait(key)
         return offered
 
@@ -2970,6 +2995,12 @@ class SolePublisher:
         blockers = writer_blockers(self.root, self.order_directory, rows)
         now = time.monotonic()
         self.deferred = {member: expires for member, expires in self.deferred.items() if expires > now}
+        # A deferral belongs to a wait (settle_fetch, load_fetch_waits): a row offered again (same revision, a new
+        # offered_at, so no wait of its own yet) is not deferred for the old offer's misses.
+        for row in rows:
+            member = Revision(row['pr'], row['head'])
+            if member in self.deferred and wait_key(row) not in self.fetch_waits:
+                self.deferred.pop(member)
         eligible, _, blocked, _ = scan_candidates(rows, width, blockers, self.deferred, self.path_presence)
         if refresh and blocked and len(eligible) < width:
             # The GraphQL path read for unknown older reviews runs once per turn, not on every pass between turns.
