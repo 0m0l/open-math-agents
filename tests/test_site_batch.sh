@@ -215,7 +215,7 @@ rm -rf "$fx/b61"
 # 3e. Open batches the map does not cover (tools/batch_lib.sh: <map>.missing, a head not read in time; <map>.nohead, no
 # head on GitHub). A receipt received after (or in the same second as) such a batch's opening by another author: behind
 # a .missing batch it waits, its place kept (SITE_MISSING_HOLD=0: logged only); behind a .nohead one (it cannot land)
-# it goes ahead, logged ("would hold"). The batch's own author, and a batch opened after the receipt, hold nothing back.
+# it goes ahead, logged ("not held"). The batch's own author, and a batch opened after the receipt, hold nothing back.
 setup
 cat >> "$fx/repo/tools/batch_lib.sh" <<'EOF'
 # (test: the map leaves out the batches in $MISSING_BATCHES (listed in <map>.missing) and $NOHEAD_BATCHES (<map>.nohead))
@@ -258,8 +258,8 @@ MISSING_BATCHES="66" run || fail "missing batch, a tie: $(tail -5 "$fx/err")"
 echo "26 statements/x4.lean gina x4" | claim
 NOHEAD_BATCHES="62 64" run || fail "no-head batches: $(tail -5 "$fx/err")"
 [[ $(reported 26) == landed* ]] || fail "a batch with no head held a receipt back: $(reported 26)"
-grep -qx '[0-9:]* would hold: 26 statements/x4.lean behind batch #62 (head missing or unrelated to main: it cannot land)' "$fx/err" || fail "no-head batches: not logged: $(grep -i hold "$fx/err")"
-! grep -q 'would hold: [0-9]* [^ ]* behind batch #64' "$fx/err" || fail "no-head batches: a batch opened after the receipt logged"
+grep -qx '[0-9:]* not held: 26 statements/x4.lean goes ahead of batch #62 (head missing or unrelated to main: it cannot land)' "$fx/err" || fail "no-head batches: not logged: $(grep -i hold "$fx/err")"
+! grep -q 'not held: [0-9]* [^ ]* goes ahead of batch #64' "$fx/err" || fail "no-head batches: a batch opened after the receipt logged"
 # SITE_MISSING_HOLD=0: a .missing batch is only logged too
 echo "27 statements/x5.lean gina x5" | claim
 MISSING_BATCHES="62" SITE_MISSING_HOLD=0 run || fail "missing batches, no hold: $(tail -5 "$fx/err")"
@@ -333,7 +333,33 @@ jq -n --arg early "$(date -u -d "@$(( $(date +%s) - 7200 ))" +%Y-%m-%dT%H:%M:%SZ
 echo "30 statements/x8.lean gina x8" | claim
 run || fail "orphan batch: $(tail -5 "$fx/err")"
 [[ $(reported 30) == landed* ]] || fail "a batch sharing no history with main held a receipt: $(reported 30)"
-grep -qx '[0-9:]* would hold: 30 statements/x8.lean behind batch #68 (head missing or unrelated to main: it cannot land)' "$fx/err" || fail "orphan batch: not logged as one that cannot land: $(grep -i 'hold\|cannot land' "$fx/err")"
+grep -qx '[0-9:]* not held: 30 statements/x8.lean goes ahead of batch #68 (head missing or unrelated to main: it cannot land)' "$fx/err" || fail "orphan batch: not logged as one that cannot land: $(grep -i 'hold\|cannot land' "$fx/err")"
+# ... and kept for the next claims (<kept>/.nohead, tools/batch_lib.sh dead_batches): the next claim names it to the site
+# (dead), so receipts deferred behind it are not held there (lib/submitstore.ts holdBlocked); not when the list is
+# older than SITE_DEAD_MAX_AGE, damaged, or with SITE_DEAD_BATCHES=0
+kn=$fx/ws/.git/oma-open-map/.nohead
+[[ $(sed -n 1p "$kn" 2>/dev/null) =~ ^oma-nohead\ 1\ [0-9]+$ && $(sed -n '2,$p' "$kn") == 68 ]] || fail "orphan batch: not kept as one that cannot land: $(cat "$kn" 2>&1)"
+last_claim() { jq -sc '[.[] | select(.action == "claim")] | last | .dead // "none"' "$MOCK_SITE/requests.log"; }
+echo "35 statements/x13.lean gina x13" | claim
+run || fail "dead batches sent: $(tail -5 "$fx/err")"
+[[ $(last_claim) == '[68]' ]] || fail "the claim did not name the batch that cannot land: $(last_claim)"
+grep -q 'the claim names 1 open batches that cannot land' "$fx/err" || fail "dead batches sent: not logged"
+[[ $(reported 35) == landed* ]] || fail "dead batches sent: $(reported 35)"
+k=36
+for v in old ahead bad off; do
+  sdb=1
+  case $v in
+    old) sed -i "1s/.*/oma-nohead 1 $(( $(date +%s) - 4000 ))/" "$kn" ;;
+    ahead) sed -i "1s/.*/oma-nohead 1 $(( $(date +%s) + 600 ))/" "$kn" ;;
+    bad) printf 'oma-nohead 1 %s\n68\nx9\n' "$(date +%s)" > "$kn" ;;
+    off) sdb=0 ;;
+  esac
+  echo "$k statements/x$(( k - 22 )).lean gina x$k" | claim
+  SITE_DEAD_BATCHES=$sdb run || fail "dead batches ($v): $(tail -5 "$fx/err")"
+  [[ $(last_claim) == '"none"' ]] || fail "dead batches ($v): sent anyway: $(last_claim)"
+  [[ $(reported "$k") == landed* ]] || fail "dead batches ($v): $(reported "$k")"
+  k=$(( k + 1 ))
+done
 realgit=$(command -v git); mkdir -p "$fx/mbwrap"
 cat > "$fx/mbwrap/git" <<EOF
 #!/usr/bin/env bash
@@ -465,7 +491,8 @@ git -C "$fx/ws" for-each-ref refs/batch/omv/ | grep -q . && fail "kept map: temp
 grep -q "open batches map: 1 heads from the kept file lists, 4 read now" "$fx/err" || fail "kept map: count: $(grep 'open batches map' "$fx/err")"
 [[ $(tr '\n' ' ' < "$keep/.live") == "$(printf '%s\n' "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tr '\n' ' ')" ]] || fail "kept map: .live: $(cat "$keep/.live" 2>&1)"
 got=$(WS="$fx/ws" BATCH_MAP_KEEP="$keep" bash -c 'source "$1"; prune_open_map' _ "$fx/repo/tools/batch_lib.sh")
-[[ $(ls -A "$keep" | sort | tr '\n' ' ') == "$(printf '%s\n' .live "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tr '\n' ' ')" ]] || fail "prune: left $(ls -A "$keep" | tr '\n' ' ')"
+# (and .nohead: the batches the map found cannot land, for the next claims; tools/batch_lib.sh dead_batches)
+[[ $(ls -A "$keep" | sort | tr '\n' ' ') == "$(printf '%s\n' .live .nohead "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tr '\n' ' ')" ]] || fail "prune: left $(ls -A "$keep" | tr '\n' ' ')"
 [[ $got == "5 5 5" ]] || fail "prune: printed '$got'"
 # a failing validation step (git cat-file here) uses no entry at all: every head is read again
 cat > "$fx/fetchlog/git" <<EOF
