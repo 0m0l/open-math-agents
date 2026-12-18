@@ -10,8 +10,8 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CONSENT_V1, MANIFEST_HEADER, NAMESPACE, acceptSubmission, gitBlobId, parseKeys, sha256hex } from "../lib/submitcore.ts";
-import { blobKey, HfBucket } from "../lib/hfbucket.ts";
-import { BACKFILL_BATCH, BACKFILL_BUDGET_MS, BACKFILL_RETRY_MINUTES, BACKFILL_RUN_SUBREQUESTS, BACKFILL_STEPS, BACKFILL_SUBREQUESTS_PER_ROW, backfillBatch, backfillSteps,
+import { blobKey, HfBucket, R2Mirror } from "../lib/hfbucket.ts";
+import { BACKFILL_RUN_MS, BACKFILL_THROTTLE_PAUSES, BACKFILL_THROTTLE_PAUSE_MS, BACKFILL_SAMPLE_PREFIX, BACKFILL_BATCH, BACKFILL_BUDGET_MS, BACKFILL_RETRY_MINUTES, BACKFILL_RUN_SUBREQUESTS, BACKFILL_STEPS, BACKFILL_SUBREQUESTS_PER_ROW, backfillBatch, backfillSteps,
   blobBackfillRun, blobBackfillStep, D1SubmitStore } from "../lib/submitstore.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "oma-hfbackfill-"));
@@ -37,7 +37,10 @@ async function body(handle, files) {
 // --- a mock S3 gateway (as tests/hfblob.test.mjs) ------------------------------------------------------------------
 const SECRET = "test-secret-never-sent";
 function gateway() {
-  const g = { objects: new Map(), calls: [], fail: 0, failGet: false, failPutFor: new Set() };
+  // checksum: what the gateway does with x-amz-checksum-sha256 on a PUT: "ignore" (as before: no echo), "verify" (S3:
+  // checked against the bytes, 400 BadDigest otherwise, echoed), "reject" (400 for any PUT that carries it), "lie" (echoed,
+  // other bytes stored). throttleAfter: PUTs taken before every later one is answered 503 SlowDown (Retry-After: 7).
+  const g = { objects: new Map(), calls: [], fail: 0, failGet: false, failPutFor: new Set(), checksum: "ignore", throttleAfter: Infinity, putsOk: 0 };
   g.fetch = async (url, init = {}) => {
     const u = new URL(url), method = init.method ?? "GET", headers = Object.fromEntries(Object.entries(init.headers ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
     g.calls.push({ url, method, headers });
@@ -53,16 +56,27 @@ function gateway() {
     assert.match(headers.authorization ?? "", /^AWS4-HMAC-SHA256 Credential=KEYID\/\d{8}\/us-east-1\/s3\/aws4_request,SignedHeaders=[a-z0-9;-]+,Signature=[0-9a-f]{64}$/);
     if (method === "PUT") {
       assert.equal(headers["if-none-match"], "*");
-      const bytes = new Uint8Array(init.body);
+      const bytes = new Uint8Array(init.body), sum = headers["x-amz-checksum-sha256"];
+      if (sum !== undefined) assert.match(headers.authorization, /SignedHeaders=[a-z0-9;-]*x-amz-checksum-sha256/, "the checksum header is signed");
+      if (g.putsOk >= g.throttleAfter) {
+        return new Response("<?xml version=\"1.0\"?><Error><Code>SlowDown</Code><Message>Please reduce your request rate.</Message></Error>",
+          { status: 503, headers: { "retry-after": "7", ratelimit: '"api";r=0;t=7' } });
+      }
+      if (sum !== undefined && g.checksum === "reject") return new Response("<Error><Code>InvalidArgument</Code></Error>", { status: 400 });
+      const real = Buffer.from(await sha256hex(bytes), "hex").toString("base64");
+      if (sum !== undefined && g.checksum === "verify" && sum !== real) return new Response("<Error><Code>BadDigest</Code></Error>", { status: 400 });
       if (g.objects.has(key)) return new Response("", { status: 412 });
-      g.objects.set(key, bytes);
-      return new Response("", { status: 200 });
+      g.putsOk++;
+      g.objects.set(key, g.checksum === "lie" ? enc.encode("something else\n") : bytes);
+      const echo = sum !== undefined && (g.checksum === "verify" || g.checksum === "lie") ? { "x-amz-checksum-sha256": sum } : {};
+      return new Response("", { status: 200, headers: echo });
     }
     if (!g.objects.has(key)) return new Response("", { status: 404 });
     return new Response(null, { status: 302, headers: { location: `https://cdn.example/o?k=${encodeURIComponent(key)}&sig=x` } });
   };
   g.bucket = () => new HfBucket({ endpoint: "https://left-to-solve.s3.hf.co", bucket: "proof-intake", region: "us-east-1", keyId: "KEYID", secret: SECRET, fetch: g.fetch });
   g.puts = () => g.calls.filter((c) => c.method === "PUT").length;
+  g.gets = () => g.calls.filter((c) => c.method === "GET" && new URL(c.url).host !== "cdn.example").length;
   return g;
 }
 
@@ -378,8 +392,9 @@ test("a run stops at the first failure (counted, the row kept in D1 and retried 
   const db = await seeded(bodies), g = gateway(), s = hfStore(db, g);
   const badKey = blobKey(await sha256hex(bodies[1]));
   g.failPutFor.add(badKey);
-  const run = await quiet(() => blobBackfillRun(s, { flag: "1", mode: "hf", batch: "2", steps: "5" }));
-  assert.deepEqual([run.steps, run.moved, run.failed, run.stopped], [1, 1, 1, "failed"]);
+  const run = await quiet(() => blobBackfillRun(s, { flag: "1", mode: "hf", batch: "2", steps: "5", throttlePauses: 0 }));
+  // (a 503: the gateway's "slow down", so "throttled" (with no pause left); any other failure stops it as "failed")
+  assert.deepEqual([run.steps, run.moved, run.failed, run.stopped], [1, 1, 1, "throttled"]);
   const bad = blobs(db).find((r) => r.content === bodies[1]);
   assert.equal(bad.store, "d1", "a row whose PUT failed keeps its body in D1");
   assert.equal(db.prepare("SELECT reason FROM sub_blob_backfill_retry").get().reason, "put_503");
@@ -413,8 +428,10 @@ test("a run keeps to its time and subrequest budgets: no step starts late, each 
     },
   });
   const run = await blobBackfillRun(fake(), { flag: "1", mode: "hf", batch: "300", steps: "6", now: t });
-  assert.deepEqual([run.steps, run.stopped, run.ms], [2, "time", 60_000]);
-  assert.deepEqual(given, [{ batch: 300, budgetMs: BACKFILL_BUDGET_MS }, { batch: 300, budgetMs: 15_000 }]);
+  // (BACKFILL_RUN_MS, 110 s: steps start at 0, 30, 60 and 90 s; the last one's budget cut to the 20 s left)
+  assert.equal(BACKFILL_RUN_MS, 110_000);
+  assert.deepEqual([run.steps, run.stopped, run.ms], [4, "time", 120_000]);
+  assert.deepEqual(given, [{ batch: 300, budgetMs: BACKFILL_BUDGET_MS }, { batch: 300, budgetMs: BACKFILL_BUDGET_MS }, { batch: 300, budgetMs: BACKFILL_BUDGET_MS }, { batch: 300, budgetMs: 20_000 }]);
   // with steps = 1, the step gets exactly what it got before the runs (the batch, BACKFILL_BUDGET_MS)
   given.length = 0;
   await blobBackfillRun(fake(), { flag: "1", mode: "hf", batch: "300", now: t });
@@ -427,4 +444,169 @@ test("a run keeps to its time and subrequest budgets: no step starts late, each 
   assert.equal(big.attempted, rowsMax);
   assert.ok(big.attempted * BACKFILL_SUBREQUESTS_PER_ROW <= 10_000 - 100);
   assert.deepEqual(given.map((x) => x.batch), [1000, rowsMax - 1000]);
+});
+
+// --- throughput: a throttled gateway stops the step; rows cleared on the bucket's attestation and their R2 copy -----
+/** A stub of the R2 binding (as tests/r2mirror.test.mjs): head, put with its sha256 check, get. */
+function r2stub() {
+  const r = { objects: new Map(), calls: [], fail: false };
+  r.binding = {
+    head: async (k) => { r.calls.push({ op: "head", k }); return r.objects.has(k) ? { size: r.objects.get(k).length } : null; },
+    put: async (k, v, o = {}) => {
+      r.calls.push({ op: "put", k });
+      if (r.fail) throw new Error("r2 down");
+      const b = new Uint8Array(v);
+      if (o.sha256 && o.sha256 !== await sha256hex(b)) throw new Error("digest mismatch");
+      r.objects.set(k, b);
+      return { key: k, size: b.length };
+    },
+    get: async (k) => { r.calls.push({ op: "get", k }); const b = r.objects.get(k); return b ? { arrayBuffer: async () => b.slice().buffer } : null; },
+  };
+  r.ops = (op) => r.calls.filter((c) => c.op === op).length;
+  return r;
+}
+const mirrored = (db, g, r, write = true) =>
+  new D1SubmitStore(d1(db), { blobStore: { mode: "hf", bucket: g.bucket(), mirror: { write, bucket: r ? new R2Mirror(r.binding) : null } } });
+/** n bodies whose hashes do not start with BACKFILL_SAMPLE_PREFIX, and k that do (the ones always read back). */
+async function bodiesSampled(n, k) {
+  const out = [], sampled = [];
+  for (let i = 0; out.length < n || sampled.length < k; i++) {
+    const b = `theorem t${i} : ${i} = ${i} := rfl\n`;
+    const s = (await sha256hex(b)).startsWith(BACKFILL_SAMPLE_PREFIX);
+    if (s && sampled.length < k) sampled.push(b); else if (!s && out.length < n) out.push(b);
+  }
+  return { plain: out, sampled };
+}
+
+test("throttled (503 SlowDown): the step starts no more rows; those left are tried next, never counted failed; what the gateway said is kept", { skip }, async () => {
+  const bodies = Array.from({ length: 10 }, (_, i) => `theorem s${i} : True := trivial\n`);
+  const db = await seeded(bodies), g = gateway(), s = hfStore(db, g);
+  g.throttleAfter = 3;
+  const out = await quiet(() => s.blobBackfillStep({ concurrency: 2 }));
+  // the first rows taken; then 503 for the one or two in flight (two workers); no row started after the first 503
+  assert.deepEqual([out.stopped, out.mismatch, out.moved + out.failed], ["throttled", 0, out.attempted]);
+  assert.ok(out.moved >= 3 && out.failed >= 1 && out.failed <= 2 && out.attempted <= out.moved + 2, JSON.stringify(out));
+  const tried = out.attempted, failed = out.failed;
+  assert.deepEqual(out.throttle, { op: "put", status: 503, code: "SlowDown", retryAfter: "7", rateLimit: '"api";r=0;t=7' });
+  assert.equal(out.cursor, tried, "the cursor stops at the last row tried");
+  assert.equal(g.puts(), tried);
+  assert.deepEqual(db.prepare("SELECT reason, COUNT(*) AS n FROM sub_blob_backfill_retry GROUP BY reason").all().map((x) => ({ ...x })), [{ reason: "put_503", n: failed }]);
+  // every row not moved keeps its body in D1
+  assert.ok(blobs(db).every((r) => (r.store === "hf" && r.content === "") || (r.store === "d1" && bodies.includes(r.content))));
+  const st = await s.blobBackfillState();
+  assert.equal(st.last.throttle.code, "SlowDown");
+  // a run stops there too (stopped "throttled"); once the gateway takes PUTs again the rest goes on from the cursor
+  const run = await quiet(() => blobBackfillRun(s, { flag: "1", mode: "hf", steps: "5", throttlePauses: 0 }));
+  assert.deepEqual([run.steps, run.moved, run.stopped], [1, 0, "throttled"]);
+  assert.equal(blobs(db).filter((r) => r.store === "d1").length, 10 - out.moved, "nothing cleared while throttled");
+  g.throttleAfter = Infinity;
+  const later = Date.now() + 2 * BACKFILL_RETRY_MINUTES * 60_000;
+  const rest = await blobBackfillRun(s, { flag: "1", mode: "hf", steps: "5", now: () => later });
+  assert.equal(rest.moved, 10 - out.moved);
+  assert.ok(blobs(db).every((r) => r.store === "hf" && r.content === ""));
+  // with one row at a time, nothing after the first 503 starts
+  const db2 = await seeded(bodies.slice(0, 4)), g2 = gateway();
+  g2.throttleAfter = 1;
+  const one = await quiet(() => hfStore(db2, g2).blobBackfillStep({ concurrency: 1 }));
+  assert.deepEqual([one.moved, one.failed, one.attempted, one.stopped, g2.puts()], [1, 1, 2, "throttled", 2]);
+});
+
+test("a throttled step pauses the run (doubling), then the next step goes on; never past the pauses, the steps or the time; a mismatch still stops it", { skip }, async () => {
+  const bodies = Array.from({ length: 12 }, (_, i) => `theorem p${i} : True := trivial\n`);
+  const db = await seeded(bodies), g = gateway(), s = hfStore(db, g);
+  g.throttleAfter = 2;
+  const slept = [];
+  // the gateway takes PUTs again after the first pause (as SlowDown does once the rate drops)
+  const sleep = async (ms) => { slept.push(ms); g.throttleAfter = Infinity; };
+  const run = await quiet(() => blobBackfillRun(s, { flag: "1", mode: "hf", batch: "4", steps: "10", sleep }));
+  assert.deepEqual(slept, [BACKFILL_THROTTLE_PAUSE_MS]);
+  assert.equal(run.pauses, 1);
+  assert.equal(run.mismatch, 0);
+  // every row put after the pause is read back and cleared; the throttled ones wait for their retry (never cleared unproved)
+  const left = blobs(db).filter((r) => r.store === "d1");
+  assert.equal(left.length, run.failed);
+  assert.ok(blobs(db).every((r) => (r.store === "hf" && r.content === "") || (r.store === "d1" && bodies.includes(r.content))));
+  assert.ok(run.moved >= 12 - run.failed && run.steps >= 2, JSON.stringify({ ...run, last: undefined }));
+  // a gateway that keeps throttling: BACKFILL_THROTTLE_PAUSES pauses (8 s, 16 s, 32 s), then the run stops "throttled"
+  const many = Array.from({ length: 40 }, (_, i) => `theorem q${i} : True := trivial\n`);
+  const db2 = await seeded(many), g2 = gateway(), s2 = hfStore(db2, g2);
+  g2.throttleAfter = 0;
+  const slept2 = [];
+  const t = clockAt(Date.now());
+  const run2 = await quiet(() => blobBackfillRun(s2, { flag: "1", mode: "hf", batch: "4", steps: "20", now: t, sleep: async (ms) => { slept2.push(ms); t.t += ms; } }));
+  assert.equal(BACKFILL_THROTTLE_PAUSES, 3);
+  assert.deepEqual(slept2, [8_000, 16_000, 32_000]);
+  assert.deepEqual([run2.pauses, run2.moved, run2.stopped], [3, 0, "throttled"]);
+  assert.ok(blobs(db2).every((r) => r.store === "d1"), "nothing cleared while throttled");
+  // no pause that would end past the run's time
+  const db3 = await seeded(bodies), g3 = gateway(), s3 = hfStore(db3, g3);
+  g3.throttleAfter = 0;
+  const slept3 = [];
+  const run3 = await quiet(() => blobBackfillRun(s3, { flag: "1", mode: "hf", batch: "4", steps: "20", runMs: 9_000, sleep: async (ms) => { slept3.push(ms); } }));
+  assert.deepEqual([slept3, run3.stopped], [[], "throttled"]);
+});
+
+test("attested: the gateway checks and echoes x-amz-checksum-sha256 and R2 holds a copy: cleared without a GET, but 1 in 16 still read back", { skip }, async () => {
+  const { plain, sampled } = await bodiesSampled(6, 2);
+  const db = await seeded([...plain, ...sampled]), g = gateway(), r = r2stub();
+  g.checksum = "verify";
+  const s = mirrored(db, g, r);
+  const out = await blobBackfillStep(s, { flag: "1", mode: "hf" });
+  assert.deepEqual([out.moved, out.failed, out.mismatch, out.attested, out.done], [8, 0, 0, 6, true]);
+  assert.equal(g.gets(), 2, "only the sampled rows are read back");
+  assert.deepEqual([r.ops("head"), r.ops("put")], [0, 8], "R2: one put a row, no head");
+  for (const c of g.calls.filter((x) => x.method === "PUT")) assert.ok(c.headers["x-amz-checksum-sha256"]);
+  assert.ok(blobs(db).every((x) => x.store === "hf" && x.content === ""));
+  // every body is in both copies, byte for byte
+  for (const b of [...plain, ...sampled]) {
+    const k = blobKey(await sha256hex(b));
+    assert.equal(new TextDecoder().decode(g.objects.get(k)), b);
+    assert.equal(new TextDecoder().decode(r.objects.get(k)), b);
+  }
+  // claims read them back (bucket, then R2 if the bucket fails)
+  assert.equal((await s.blobBackfillState()).last.attested, 6);
+});
+
+test("not attested: no echo, a 412, mirror writes off or R2 down: every such row read back before it is cleared, as before", { skip }, async () => {
+  const { plain } = await bodiesSampled(4, 0);
+  // the gateway ignores the header (no echo)
+  const db = await seeded(plain), g = gateway(), r = r2stub();
+  const out = await blobBackfillStep(mirrored(db, g, r), { flag: "1", mode: "hf" });
+  assert.deepEqual([out.moved, out.attested, g.gets()], [4, 0, 4]);
+  // 412 (already there): never attested
+  const db2 = await seeded(plain), g2 = gateway(), r2 = r2stub();
+  g2.checksum = "verify";
+  for (const b of plain) g2.objects.set(blobKey(await sha256hex(b)), enc.encode(b));
+  const o2 = await blobBackfillStep(mirrored(db2, g2, r2), { flag: "1", mode: "hf" });
+  assert.deepEqual([o2.moved, o2.existed, o2.attested, g2.gets()], [4, 4, 0, 4]);
+  // echoed, but no second copy: mirror writes off, or R2 failing
+  for (const [write, fail] of [[false, false], [true, true]]) {
+    const db3 = await seeded(plain), g3 = gateway(), r3 = r2stub();
+    g3.checksum = "verify"; r3.fail = fail;
+    const o3 = await quiet(() => blobBackfillStep(mirrored(db3, g3, r3, write), { flag: "1", mode: "hf" }));
+    assert.deepEqual([o3.moved, o3.attested, g3.gets()], [4, 0, 4], `write ${write}, fail ${fail}`);
+  }
+});
+
+test("a gateway that refuses the checksum header (400): the PUT is sent again without it, and never with it again in this isolate", { skip }, async () => {
+  const { plain } = await bodiesSampled(3, 0);
+  const db = await seeded(plain), g = gateway(), r = r2stub();
+  g.checksum = "reject";
+  const out = await mirrored(db, g, r).blobBackfillStep({ concurrency: 1 });
+  assert.deepEqual([out.moved, out.failed, out.attested, g.gets()], [3, 0, 0, 3]);
+  const withSum = g.calls.filter((c) => c.method === "PUT" && c.headers["x-amz-checksum-sha256"]).length;
+  assert.deepEqual([withSum, g.puts()], [1, 4], "one refused PUT, then three without the header");
+});
+
+test("a gateway that attests bytes it does not hold: the sampled read-back catches it (mismatch, never cleared, the run stopped)", { skip }, async () => {
+  const { plain, sampled } = await bodiesSampled(2, 1);
+  const db = await seeded([sampled[0], ...plain]), g = gateway(), r = r2stub();
+  g.checksum = "lie";
+  const run = await quiet(() => blobBackfillRun(mirrored(db, g, r), { flag: "1", mode: "hf", steps: "5" }));
+  assert.equal(run.mismatch, 1);
+  assert.equal(run.stopped, "failed");
+  const row = blobs(db).find((x) => x.content === sampled[0]);
+  assert.equal(row.store, "d1", "the mismatched row keeps its body in D1");
+  // (the unsampled ones were cleared on the attestation: R2 holds their right bytes, which claims fall back to)
+  for (const b of plain) assert.equal(new TextDecoder().decode(r.objects.get(blobKey(await sha256hex(b)))), b);
 });
