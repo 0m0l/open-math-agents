@@ -22,12 +22,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a055246.main := by
   simp only [Set.mem_setOf_eq]
   constructor
   · rintro ⟨n, hn, rfl⟩
-    have : a n = 6 * f (n - 1) + 1 := rfl
-    rw [this]
     exact gf _
   · intro h
     have : ∃ t, x = 6 * f t + 1 := h.rec ⟨0, by simp [f]⟩
       (fun y _ ih => by obtain ⟨t, rfl⟩ := ih; exact ⟨2 * t, by rw [fd]; omega⟩)
       (fun y _ ih => by obtain ⟨t, rfl⟩ := ih; exact ⟨2 * t + 1, by rw [fo]; omega⟩)
     obtain ⟨t, rfl⟩ := this
-    exact ⟨t + 1, by omega, by show a (t + 1) = 6 * f t + 1; simp [a, f]⟩
+    exact ⟨t + 1, by omega, rfl⟩
+
