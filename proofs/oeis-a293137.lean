@@ -131,7 +131,7 @@ theorem sol : type_of% @OMA.S_oeis_a293137.main := by
   intro n
   rw [a_eq]
   constructor
-  · rcases eq_zero_or_pos n with rfl | hn
+  · rcases Nat.eq_zero_or_pos n with rfl | hn
     · unfold T
       exact Finset.card_ne_zero_of_mem (Finset.mem_filter.mpr
         ⟨Finset.mem_univ (⟨[], by simp, by simp⟩ : Composition 0),
