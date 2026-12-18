@@ -1,167 +1,128 @@
 import OMAStatements.S_mo_302132
 import Mathlib
-
-namespace OMA.P_mo_302132
-
-open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+open AlgebraicGeometry CategoryTheory Limits
 
 universe u
+namespace Fab3
+theorem et1 (X : Scheme.{u}) : Etale (𝟙 X) := inferInstance
+abbrev R : CommRingCat.{u} := CommRingCat.of (ULift.{u} ℤ)
+abbrev R' : CommRingCat.{u} := CommRingCat.of (Localization.Away (2 : ULift.{u} ℤ))
+noncomputable abbrev φ : Spec R'.{u} ⟶ Spec R.{u} :=
+  Spec.map (CommRingCat.ofHom (algebraMap (ULift.{u} ℤ) (Localization.Away (2 : ULift.{u} ℤ))))
 
-section
-variable (R : CommRingCat.{u}) (r : R)
+instance : IsOpenImmersion φ.{u} := by unfold φ; infer_instance
 
-noncomputable abbrev jj : Spec (CommRingCat.of (Localization.Away r)) ⟶ Spec R :=
-  Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r)))
+instance : IsDomain (ULift.{u} ℤ) :=
+  Function.Injective.isDomain (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ).toRingHom ULift.ringEquiv.injective
+instance : IsNoetherianRing (ULift.{u} ℤ) :=
+  isNoetherianRing_of_ringEquiv ℤ (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ).symm
 
-noncomputable abbrev FF : WalkingSpan ⥤ Scheme.{u} := span (jj R r) (jj R r)
-
-instance FF_open {i j : WalkingSpan} (f : i ⟶ j) : IsOpenImmersion ((FF R r).map f) := by
-  match i, j, f with
-  | _, _, WidePushoutShape.Hom.id _ => simp only [WidePushoutShape.hom_id, CategoryTheory.Functor.map_id]; infer_instance
-  | _, _, WidePushoutShape.Hom.init WalkingPair.left => simp; infer_instance
-  | _, _, WidePushoutShape.Hom.init WalkingPair.right => simp; infer_instance
-
-noncomputable abbrev XX : Scheme.{u} := colimit (FF R r)
-
-noncomputable def ff : XX R r ⟶ Spec R :=
-  colimit.desc (FF R r) (PushoutCocone.mk (𝟙 _) (𝟙 _) rfl)
-
-theorem span_cases (i : WalkingSpan) :
-    i = WalkingSpan.zero ∨ i = WalkingSpan.left ∨ i = WalkingSpan.right := by
-  rcases i with _ | (_ | _)
-  · exact Or.inl rfl
-  · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr rfl)
-
-theorem ι_ff_left : colimit.ι (FF R r) WalkingSpan.left ≫ ff R r = 𝟙 (Spec R) :=
-  colimit.ι_desc _ _
-
-theorem ι_ff_right : colimit.ι (FF R r) WalkingSpan.right ≫ ff R r = 𝟙 (Spec R) :=
-  colimit.ι_desc _ _
-
-theorem ι_ff_zero : colimit.ι (FF R r) WalkingSpan.zero ≫ ff R r = jj R r ≫ 𝟙 (Spec R) :=
-  colimit.ι_desc _ _
+theorem oi {A : Scheme.{u}} (e : A = Spec R'.{u}) : IsOpenImmersion (eqToHom e ≫ φ.{u}) := by
+  subst e; simpa using (inferInstance : IsOpenImmersion φ.{u})
 
 
-theorem etale_of (i : WalkingSpan) : Etale (colimit.ι (FF R r) i ≫ ff R r) := by
-  obtain rfl | rfl | rfl := span_cases i
-  · rw [ι_ff_zero, Category.comp_id]; exact (show Etale (jj R r) from inferInstance)
-  · rw [ι_ff_left]; exact (show Etale (𝟙 (Spec R)) from inferInstance)
-  · rw [ι_ff_right]; exact (show Etale (𝟙 (Spec R)) from inferInstance)
+theorem three (i j k : ULift.{u} Bool) (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) : False := by
+  rcases i with ⟨_ | _⟩ <;> rcases j with ⟨_ | _⟩ <;> rcases k with ⟨_ | _⟩ <;> simp at hij hik hjk
 
-theorem ff_etale : Etale (ff R r) := by
-  have : IsZariskiLocalAtSource @Etale.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtSource (P := @Etale.{u})
-  refine IsZariskiLocalAtSource.of_openCover (Scheme.IsLocallyDirected.openCover (FF R r))
-    (fun i => ?_)
-  rw [Scheme.IsLocallyDirected.openCover_f (FF R r) i]
-  exact etale_of R r i
+noncomputable def D' : GlueData' Scheme.{u} where
+  J := ULift.{u} Bool
+  U _ := Spec R
+  V _ _ _ := Spec R'
+  f _ _ _ := φ
+  t _ _ _ := 𝟙 _
+  t' i j k hij hik hjk := (three i j k hij hik hjk).elim
+  t_fac i j k hij hik hjk := (three i j k hij hik hjk).elim
+  t_inv := by intros; simp
+  cocycle i j k hij hik hjk := (three i j k hij hik hjk).elim
 
-theorem affine_of (i : WalkingSpan) : IsAffine ((FF R r).obj i) := by
-  obtain rfl | rfl | rfl := span_cases i
-  · simp only [span_zero]; infer_instance
-  · simp only [span_left]; infer_instance
-  · simp only [span_right]; infer_instance
+noncomputable def D : Scheme.GlueData.{u} where
+  toGlueData := GlueData.ofGlueData' D'
+  f_open i j := by
+    change IsOpenImmersion (D'.f' i j)
+    unfold GlueData'.f'
+    split
+    · infer_instance
+    · exact oi _
 
-theorem noeth [IsNoetherianRing R] : IsNoetherian (XX R r) := by
-  have : ∀ i, IsAffine ((Scheme.IsLocallyDirected.openCover (FF R r)).X i) := by
-    intro i
-    rw [Scheme.IsLocallyDirected.openCover_X (FF R r) i]
-    exact affine_of R r i
-  have : Finite (Scheme.IsLocallyDirected.openCover (FF R r)).I₀ := by
-    simp only [Scheme.IsLocallyDirected.openCover_I₀]
-    exact inferInstanceAs (Finite (Option WalkingPair))
-  rw [isNoetherian_iff_of_finite_affine_openCover
-    (𝒰 := Scheme.IsLocallyDirected.openCover (FF R r))]
-  have hloc : IsNoetherianRing (Localization.Away r) :=
-    IsLocalization.isNoetherianRing (Submonoid.powers r) _ inferInstance
-  intro i
-  rw [Scheme.IsLocallyDirected.openCover_X (FF R r) i]
-  obtain rfl | rfl | rfl := span_cases i
-  · simp only [span_zero]
-    exact isNoetherianRing_of_ringEquiv _
-      (Scheme.ΓSpecIso (CommRingCat.of (Localization.Away r))).symm.commRingCatIsoToRingEquiv
-  · simp only [span_left]
-    exact isNoetherianRing_of_ringEquiv _ (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv
-  · simp only [span_right]
-    exact isNoetherianRing_of_ringEquiv _ (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv
+noncomputable abbrev X : Scheme.{u} := D.{u}.glued
+noncomputable abbrev f : X.{u} ⟶ Spec R.{u} := specULiftZIsTerminal.from _
 
-theorem range_jj : Set.range (jj R r) = (PrimeSpectrum.basicOpen r : Set (PrimeSpectrum R)) := by
-  have := Scheme.Hom.opensRange_localizationAway r
-  exact congrArg (fun U : (Spec R).Opens => (U : Set (Spec R))) this
+theorem etale_f : Etale f.{u} := by
+  have := HasRingHomProperty.instIsZariskiLocalAtSource (P := @Etale.{u})
+  refine IsZariskiLocalAtSource.of_openCover (P := @Etale.{u}) D.openCover (fun i => ?_)
+  have : D.openCover.f i ≫ f.{u} = 𝟙 (Spec R.{u}) := specULiftZIsTerminal.hom_ext _ _
+  rw [this]
+  exact et1 _
 
-theorem hw : jj R r ≫ colimit.ι (FF R r) WalkingSpan.left =
-    jj R r ≫ colimit.ι (FF R r) WalkingSpan.right := by
-  have a := colimit.w (FF R r) WalkingSpan.Hom.fst
-  have b := colimit.w (FF R r) WalkingSpan.Hom.snd
-  simp only [span_map_fst, span_map_snd] at a b
-  exact a.trans b.symm
+instance : Finite D.{u}.openCover.I₀ := inferInstanceAs (Finite (ULift.{u} Bool))
+instance (i) : CompactSpace (D.{u}.openCover.X i) := inferInstanceAs (CompactSpace (Spec R.{u}))
+instance : IsNoetherianRing R.{u} := inferInstanceAs (IsNoetherianRing (ULift.{u} ℤ))
 
-theorem not_sep [IsDomain R] (hr0 : r ≠ 0) (hru : ¬ IsUnit r) : ¬ (XX R r).IsSeparated := by
-  intro hsep
-  have hs : IsSeparated (terminal.from (XX R r)) := hsep.isSeparated_terminal_from
-  have hdom : IsDominant (jj R r) := by
-    constructor
-    rw [DenseRange, range_jj]
-    apply IsOpen.dense (PrimeSpectrum.basicOpen r).isOpen
-    exact ⟨⟨⊥, Ideal.isPrime_bot⟩, by simpa [PrimeSpectrum.mem_basicOpen] using hr0⟩
-  have heq := ext_of_isDominant_of_isSeparated (terminal.from (XX R r))
-    (terminal.hom_ext _ _) (jj R r) (hw R r)
-  obtain ⟨M, hM, hrM⟩ := Ideal.exists_le_maximal (Ideal.span {r})
-    (by rwa [Ne, Ideal.span_singleton_eq_top])
-  have hrM' : r ∈ M := hrM (Ideal.mem_span_singleton_self r)
-  let p : Spec R := ⟨M, hM.isPrime⟩
-  have hp : p ∉ Set.range (jj R r) := by
-    rw [range_jj]
-    intro h
-    exact h hrM'
-  have h1 := congrArg (fun φ : Spec R ⟶ XX R r => φ p) heq
-  simp only at h1
-  obtain ⟨k, fi, fj, x, hx1, hx2⟩ := (Scheme.IsLocallyDirected.ι_eq_ι_iff (F := FF R r)
-    (i := WalkingSpan.left) (j := WalkingSpan.right) (xi := p) (xj := p)).mp h1
-  obtain rfl | rfl | rfl := span_cases k
-  · have e : fi = WalkingSpan.Hom.fst := Subsingleton.elim _ _
-    subst e
-    apply hp
-    refine ⟨x, ?_⟩
-    exact hx1
-  · change WidePushoutShape.Hom _ _ at fj
-    cases fj
-  · change WidePushoutShape.Hom _ _ at fi
-    cases fi
+theorem noeth : IsNoetherian X.{u} := by
+  have h1 : IsLocallyNoetherian X.{u} :=
+    (isLocallyNoetherian_iff_openCover D.openCover).2
+      (fun i => inferInstanceAs (IsLocallyNoetherian (Spec R.{u})))
+  have h2 : CompactSpace X.{u} := D.openCover.compactSpace
+  exact { }
 
-end
+instance : Nontrivial (Localization.Away (2 : ULift.{u} ℤ)) :=
+  (IsLocalization.injective (M := Submonoid.powers (2 : ULift.{u} ℤ)) _
+    (powers_le_nonZeroDivisors_of_noZeroDivisors (by
+      intro h; exact absurd (congrArg ULift.down h) (by decide)))).nontrivial
 
-end OMA.P_mo_302132
+instance : IsDominant φ.{u} := by
+  refine ⟨?_⟩
+  exact IsOpen.dense φ.isOpenEmbedding.isOpen_range (Set.range_nonempty _)
 
-namespace OMA.P_mo_302132
+theorem nonunit : ¬ IsUnit (2 : ULift.{u} ℤ) := by
+  intro h
+  have := h.map (ULift.ringEquiv : ULift.{u} ℤ ≃+* ℤ)
+  rw [Int.isUnit_iff] at this
+  rcases this with h | h <;> exact absurd h (by decide)
 
-open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+theorem hne : (ULift.up true : ULift.{u} Bool) ≠ ULift.up false := by simp
 
-universe w
+noncomputable def i0 : D.{u}.J := (ULift.up true : ULift.{u} Bool)
+noncomputable def i1 : D.{u}.J := (ULift.up false : ULift.{u} Bool)
+noncomputable def j0 : Spec R.{u} ⟶ X.{u} := D.ι i0
+noncomputable def j1 : Spec R.{u} ⟶ X.{u} := D.ι i1
 
-theorem two_ne : (2 : ULift.{w} ℤ) ≠ 0 := by
-  intro e
-  have := congrArg ULift.down e
-  norm_num at this
+theorem glue : φ.{u} ≫ j0 = φ.{u} ≫ j1 := by
+  have h := D.{u}.glue_condition ⟨false⟩ ⟨true⟩
+  simp [D, D', GlueData.ofGlueData', GlueData'.f', hne.symm] at h
+  exact (cancel_epi (eqToHom _)).1 h
 
-theorem two_nu : ¬ IsUnit (2 : ULift.{w} ℤ) := by
-  intro e
-  have := e.map (ULift.ringEquiv (R := ℤ))
-  have h2 : (ULift.ringEquiv (R := ℤ)) 2 = 2 := map_ofNat _ 2
-  rw [h2] at this
-  rcases Int.isUnit_iff.mp this with h | h <;> omega
+theorem key (A : Scheme.{u}) (g : A ⟶ Spec R.{u}) (h : ∃ e : A = Spec R'.{u}, g = eqToHom e ≫ φ)
+    (z : A) : (2 : ULift.{u} ℤ) ∉ (show PrimeSpectrum (ULift.{u} ℤ) from g z).asIdeal := by
+  obtain ⟨e, rfl⟩ := h
+  subst e
+  intro h2
+  have h3 : algebraMap (ULift.{u} ℤ) (Localization.Away (2 : ULift.{u} ℤ)) 2 ∈
+      (show PrimeSpectrum (Localization.Away (2 : ULift.{u} ℤ)) from z).asIdeal := by
+    exact h2
+  exact (show PrimeSpectrum (Localization.Away (2 : ULift.{u} ℤ)) from z).isPrime.ne_top
+    (Ideal.eq_top_of_isUnit_mem _ h3 (IsLocalization.Away.algebraMap_isUnit _))
 
-theorem disp (h : type_of% @OMA.S_mo_302132.main.{w}) : False := by
-  have hdom : IsDomain (CommRingCat.of (ULift.{w} ℤ)) :=
-    Function.Injective.isDomain (ULift.ringEquiv (R := ℤ)).toRingHom
-      (ULift.ringEquiv (R := ℤ)).injective
-  have hnoeth : IsNoetherianRing (CommRingCat.of (ULift.{w} ℤ)) :=
-    isNoetherianRing_of_ringEquiv ℤ (ULift.ringEquiv (R := ℤ)).symm
-  have hX : IsNoetherian (XX (CommRingCat.of (ULift.{w} ℤ)) 2) := noeth _ _
-  have hQ := h hX inferInstance inferInstance (ff _ 2) (ff_etale _ 2)
-  exact not_sep (CommRingCat.of (ULift.{w} ℤ)) 2 two_ne two_nu inferInstance
+theorem fkey : ∃ e : D.{u}.V (i0, i1) = Spec R'.{u}, D.f i0 i1 = eqToHom e ≫ φ := by
+  refine ⟨by simp [D, D', GlueData.ofGlueData', i0, i1], ?_⟩
+  simp [D, D', GlueData.ofGlueData', GlueData'.f', i0, i1]
 
-end OMA.P_mo_302132
+theorem notQA : ¬ Scheme.IsQuasiAffine X.{u} := by
+  intro hq
+  have e : j0.{u} = j1 := ext_of_isDominant φ.{u} glue
+  obtain ⟨m, hm, h2⟩ := Ideal.exists_le_maximal (Ideal.span {(2 : ULift.{u} ℤ)})
+    (by rw [Ne, Ideal.span_singleton_eq_top]; exact nonunit)
+  let x : Spec R.{u} := (⟨m, hm.isPrime⟩ : PrimeSpectrum (ULift.{u} ℤ))
+  have hx : j0.{u} x = j1 x := e ▸ rfl
+  have hr := (D.{u}.ι_eq_iff i0 i1 x x).1 hx
+  obtain ⟨z, hz, -⟩ := hr
+  have := key _ _ fkey z
+  have hz' : (D.f i0 i1) z = x := hz
+  have h4 : (2 : ULift.{u} ℤ) ∈ (show PrimeSpectrum (ULift.{u} ℤ) from x).asIdeal :=
+    h2 (Ideal.subset_span rfl)
+  exact this (hz'.symm ▸ h4)
+end Fab3
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_302132.main) := fun h => OMA.P_mo_302132.disp h
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_302132.main) := by
+  intro h
+  exact Fab3.notQA (@h Fab3.X (Spec Fab3.R) Fab3.noeth inferInstance inferInstance Fab3.f Fab3.etale_f)
