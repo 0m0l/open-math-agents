@@ -306,8 +306,46 @@ elif ! read_pr 2> pr.err; then
 fi
 rm -f -- "$GONE_DIR/$PR" 2>/dev/null || true
 cat pr.err >&2 2>/dev/null || true
+credit_intent=""
+if [[ -n ${OMA_ORDER_ROW:-} && -n ${CREDIT_RETRY_FILE:-} ]]; then
+  credit_intent="${OMA_ORDER_ROW%/*}/.credit/${OMA_ORDER_ROW##*/}"
+fi
+recover_late_credit() {
+  local pr head path blob extra merge
+  [[ -n $credit_intent && -f $credit_intent ]] || return 0
+  IFS=$'\t' read -r pr head path blob extra < "$credit_intent" || return 1
+  [[ -z $extra && $pr == "$PR" && $pr =~ ^[1-9][0-9]{0,8}$ && $head == "$HEAD_SHA" &&
+     $head =~ ^[a-f0-9]{40}$ && $blob =~ ^[a-f0-9]{40}$ &&
+     $path =~ ^(proofs|reductions|statements)/[A-Za-z0-9_.\'-]+[.]lean$ ]] || return 0
+  jq -e '(.number | type == "number") and (.merged | type == "boolean") and
+    (.base.ref | type == "string") and (.head.sha | type == "string") and
+    (.changed_files | type == "number")' pr.json >/dev/null || return 1
+  jq -e --argjson pr "$PR" --arg head "$head" '.number == $pr and .merged == true and
+    .base.ref == "main" and .head.sha == $head and .changed_files == 1' pr.json >/dev/null || return 0
+  merge=$(jq -er '.merge_commit_sha | select(type == "string" and test("^[0-9a-f]{40}$"))' pr.json) || return 1
+  gh api "repos/$REPO/commits/$merge" > late-merge.json || return 1
+  jq -e 'def oid: type == "string" and test("^[0-9a-f]{40}$");
+    type == "object" and (.sha | oid) and (.committer.login | type == "string" and length > 0) and
+    (.parents | type == "array" and all(.[]; .sha | oid)) and
+    (.files | type == "array" and all(.[]; (.sha | oid) and (.filename | type == "string") and
+      (.status | type == "string"))) and
+    (.commit.message | type == "string")' late-merge.json >/dev/null || return 1
+  # GitHub can mark a second PR with the same head merged. Credit only this PR's own checked one-file push.
+  jq -e --arg head "$head" --arg merge "$merge" --arg suffix " (#$PR)" --arg path "$path" --arg blob "$blob" '
+    .sha == $merge and .committer.login == "github-actions[bot]" and
+    (.parents | length == 2) and .parents[1].sha == $head and
+    (.commit.message | split("\n")[0] | endswith($suffix)) and (.files | length == 1) and
+    (.files[0] | .filename == $path and .sha == $blob and
+      (.status == "added" or (.status == "modified" and (.filename | startswith("proofs/")))))' \
+    late-merge.json >/dev/null || return 0
+  printf '%s %s %s\n' "$PR" "$head" "$merge" >> "$CREDIT_RETRY_FILE" || return 1
+  echo "recovered exact late merge credit for #$PR ($merge)"
+}
 pr_current() {  # pr.json is open, into main and at this run's head; otherwise this run ends here
-  [ "$(jq -r .state pr.json)" = open ] || exit 0   # merged or closed meanwhile: nothing to report
+  if [[ $(jq -r .state pr.json) != open ]]; then
+    recover_late_credit && exit 0
+    exit 1
+  fi
   # Only pull requests into main are ever merged or credited: a pull request into another branch runs whatever copy of
   # check-proof that branch holds, which proves nothing.
   [ "$(jq -r .base.ref pr.json)" = main ] || { echo "not into main: ignored"; exit 0; }
@@ -1567,6 +1605,7 @@ case "$VERDICT" in
         local ready=no
         jq -e '.draft == false' pr.json >/dev/null && ready=yes
         PR="$PR" HEAD_SHA="$HEAD_SHA" FPATH="$FPATH" MODE="$MODE" OMA_WRITER_READY="$ready" OMA_VERDICT_T0="$T0" \
+          OMA_CREDIT_INTENT="$credit_intent" \
           OMA_INTAKE_BLOB="${INTAKE_BLOB:-}" OMA_INTAKE_FLAG="$PWD/intake-head.flag" \
           OMA_GM_TICKS="$PWD/gm_ticks" TITLE="$(jq -r '.title // ""' pr.json)" bash base/tools/git_merge.sh 2> git_merge.log
       }

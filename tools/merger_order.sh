@@ -40,6 +40,7 @@ finish_ordered_review() {
     # exclusive lock. A failed lock leaves the original row available to retry.
     ( flock -s -w 30 9 && rm -f -- "${OMA_WRITER_TURN:-$ORDER_ROW}" "$ORDER_ROW" \
       "$ORDER_ROWS/.pr/${ORDER_ROW##*/}" "$ORDER_ROWS/.graphql-merge/${ORDER_ROW##*/}" \
+      "$ORDER_ROWS/.credit/${ORDER_ROW##*/}" \
       "$ORDER_ROWS/.fails/${ORDER_ROW##*/}" ) 9>> "$ROOT/review-checkpoint.lock"
   fi
 }
