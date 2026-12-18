@@ -1,4 +1,15 @@
 import OMAStatements.S_mo_339713
+open Finset renaming mem_compl → z4,mem_erase → z5,univ → z7,disjoint_left → z9,mem_singleton → zb,mem_insert → zf,card_insert_of_notMem → zl,mem_filter → zm,mem_biUnion → zp,mem_map → zq,mem_univ → zr,mem_union → x0,sum_apply → x2,card_singleton → x5,mem_insert_of_mem → x6,erase_subset → xb,disjoint_union_left → xf,eq_empty_iff_forall_notMem → xg,card_map → xi,mem_toList → xj,sum_eq_single → xk,mem_insert_self → xn,biUnion_insert → xo,eq_univ_iff_forall → xq,card_erase_of_mem → xs,equivMap → xt,card_pos → xu,sum_eq_zero → xv,mem_union_right → xx,mem_sdiff → q0,card_univ → q1,subset_univ → q9,sum_congr → qa,mem_union_left → qb,sdiff_subset → qd,insert_erase → qe,sum_subset → ql,sum_le_sum → qm,card_pair → qp,mem_singleton_self → qz,exists_max_image → j3,sum_neg_distrib → j4,singleton_union → j5,sum_const_zero → ja,subset_sdiff → ji,card_le_univ → jj,sum_subtype → jk,card_empty → jn,card_compl → jo,pair_comm → js,mem_image → jt
+open Fintype renaming card_coe → z3,card → z6,card_sum → zj,card_fin → zo,sum_sum_type → x7,linearIndependent_iff → x8,ofInjective → xr,card_congr → q8,equivFin → qo,equivFinOfCardEq → j1
+open Function renaming Injective → xe,support → qn,comp_apply → jh,ne_iff → ju
+open List renaming mem_cons_of_mem → q3,mem_map → q6,mem_cons → qf,mem_cons_self → qi,filter_cons → jr
+open Matrix renaming fromBlocks → z0,rank_submatrix_le → z1,rank_of_det_ne_zero → z2,ext → z8,rank_eq_finrank_span_cols → zc,rank_submatrix → ze,rank_eq_finrank_span_row → zg,det_submatrix_equiv_self → zh,rank_le_card_width → zi,updateRow_apply → zn,det_isEmpty → zt,rank_mul_le_right → zu,submatrix_apply → zv,updateRow_comm → zx,fromRows → zy,mulVec_injective_iff_isUnit → x1,rank_mul_le_left → x3,rank_transpose → x4,diagonal → x9,isUnit_iff_isUnit_det → xa,nonsing_inv_mul → xc,of → xd,fromCols → xh,mul_assoc → xl,mul_apply → xp,one_mul → xw,sub_apply → xz,transpose_mul → q2,map_mul → q7,row → qg,det_eq_zero_of_row_eq_zero → qj,of_apply → qq,fromRows_mul_fromCols → qr,det → qu,col → qv,rank_le_card_height → qx,fromBlocks_multiply → qy,fromBlocks_mulVec → j0,updateRow_idem → j8,det_fin_two_of → j9,det_transpose → jg,add_mulVec → jm,vecMulVec → jq,vecTail → jv,vecHead → jw,neg_mul → jx,mul_one → jy,mul_add → jz
+open MvPolynomial renaming rename → za,X → zk,C → zs,rename_C → xy,rename_injective → q4,rename_rename → qw,rename_X → j7
+open Nat renaming add_le_add_left → q5,mul_le_mul_left → qc,pos_of_ne_zero → qh,strong_induction_on → j2,not_odd_iff_even → jc,not_even_iff_odd → jd,div_le_div_right → je,add_le_add_right → jf
+open Option renaming some → zw
+open Polynomial renaming C → zz,X → xm,coeff_X_pow_mul' → qt,mapRingHom → j6,coeff_add → jb
+open Set renaming range → zd,mem_singleton → jl
+
 /-!
 # Diagonal rank and complementary minors
 Harald A. Helfgott asked for a complementary cut of rank at least n - k
@@ -23,27 +34,27 @@ variable {F : Type*} [Field F] {n m : Type*} [Fintype m]
 to an independent family on the same row indices. -/
 theorem independent_principal_cols_of_skew
     (A : Matrix n n F) (hs : ∀ i j, A i j = -A j i) (f : m → n)
-    (hspan : Submodule.span F (Set.range (A.col ∘ f)) =
-      Submodule.span F (Set.range A.col))
+    (hspan : Submodule.span F (zd (A.col ∘ f)) =
+      Submodule.span F (zd A.col))
     (hind : LinearIndependent F (A.col ∘ f)) :
     LinearIndependent F (A.submatrix f f).col := by
   classical
-  rw [Fintype.linearIndependent_iff] at hind ⊢
+  rw [x8] at hind ⊢
   intro c hc
   let ell : (n → F) →ₗ[F] F := ∑ i, c i • LinearMap.proj (f i)
   have heval (x : n → F) : ell x = ∑ i, c i * x (f i) := by simp [ell]
   have hsk (j : n) :
       ell (A.col j) = -(∑ i, c i * A j (f i)) := by
-    rw [heval, ← Finset.sum_neg_distrib]
-    apply Finset.sum_congr rfl
+    rw [heval, ← j4]
+    apply qa rfl
     intro i _
     rw [← mul_neg]
     exact congrArg (c i * ·) (hs (f i) j)
   have hzero (j : m) : ell (A.col (f j)) = 0 := by
     have hcj := congrArg (fun x : m → F => x j) hc
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hcj
+    simp only [x2, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hcj
     rw [hsk, show (∑ i, c i * A (f j) (f i)) = 0 from hcj, neg_zero]
-  have hspan0 : Submodule.span F (Set.range A.col) ≤ LinearMap.ker ell := by
+  have hspan0 : Submodule.span F (zd A.col) ≤ LinearMap.ker ell := by
     rw [← hspan]
     apply Submodule.span_le.mpr
     rintro _ ⟨j, rfl⟩
@@ -52,7 +63,7 @@ theorem independent_principal_cols_of_skew
   funext j
   have hj : ell (A.col j) = 0 := hspan0 (Submodule.subset_span ⟨j, rfl⟩)
   rw [hsk, neg_eq_zero] at hj
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
+  simp only [x2, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
   exact hj
 /-- The rank of a skew-symmetric matrix is attained by a principal square submatrix.
 The statement does not require a characteristic restriction. -/
@@ -61,14 +72,14 @@ theorem exists_full_rank_principal_submatrix [Fintype n] (A : Matrix n n F)
     ∃ f : Fin A.rank ↪ n, (A.submatrix f f).rank = A.rank := by
   classical
   obtain ⟨P, g, hg, hsp, hli⟩ := exists_linearIndependent' F A.col
-  let : Fintype P := Fintype.ofInjective g hg
-  have hcard : Fintype.card P = A.rank := by
-    rw [Matrix.rank_eq_finrank_span_cols, ← hsp, finrank_span_eq_card hli]
-  let e := (Fintype.equivFinOfCardEq hcard).symm
+  let : Fintype P := xr g hg
+  have hcard : z6 P = A.rank := by
+    rw [zc, ← hsp, finrank_span_eq_card hli]
+  let e := (j1 hcard).symm
   let f : Fin A.rank ↪ n := e.toEmbedding.trans ⟨g, hg⟩
-  have hfspan : Submodule.span F (Set.range (A.col ∘ f)) =
-      Submodule.span F (Set.range A.col) := by
-    have hset : Set.range (A.col ∘ f) = Set.range (A.col ∘ g) := by
+  have hfspan : Submodule.span F (zd (A.col ∘ f)) =
+      Submodule.span F (zd A.col) := by
+    have hset : zd (A.col ∘ f) = zd (A.col ∘ g) := by
       ext x
       constructor
       · rintro ⟨i, rfl⟩
@@ -80,7 +91,7 @@ theorem exists_full_rank_principal_submatrix [Fintype n] (A : Matrix n n F)
   have hflin : LinearIndependent F (A.col ∘ f) := hli.comp e e.injective
   have hc := independent_principal_cols_of_skew A hs f hfspan hflin
   have hr := LinearIndependent.rank_matrix (M := (A.submatrix f f)ᵀ) hc
-  rw [Matrix.rank_transpose, Fintype.card_fin] at hr
+  rw [x4, zo] at hr
   exact ⟨f, hr⟩
 /-- The determinant of an odd alternating matrix vanishes over every commutative ring.
 A universal matrix over an integer polynomial ring makes the result valid also at 2. -/
@@ -88,11 +99,11 @@ theorem det_alternating_eq_zero_of_odd {R : Type*} [CommRing R]
     {k : ℕ} (A : Matrix (Fin k) (Fin k) R) (hk : Odd k)
     (hdiag : ∀ i, A i i = 0) (hskew : ∀ i j, A i j = -A j i) : A.det = 0 := by
   let S := MvPolynomial (Fin k × Fin k) ℤ
-  let B : Matrix (Fin k) (Fin k) S := Matrix.of fun i j =>
-    if i < j then MvPolynomial.X (i, j)
-    else if j < i then -MvPolynomial.X (j, i) else 0
+  let B : Matrix (Fin k) (Fin k) S := xd fun i j =>
+    if i < j then zk (i, j)
+    else if j < i then -zk (j, i) else 0
   have hB : Bᵀ = -B := by
-    apply Matrix.ext
+    apply z8
     intro i j
     rcases lt_trichotomy i j with (h | rfl | h)
     · simp [B, h, not_lt_of_gt h]
@@ -100,8 +111,8 @@ theorem det_alternating_eq_zero_of_odd {R : Type*} [CommRing R]
     · simp [B, h, not_lt_of_gt h]
       exact (neg_neg _).symm
   have hdet : B.det = -B.det := by
-    have heq := congrArg Matrix.det hB
-    rwa [Matrix.det_transpose, Matrix.det_neg, Fintype.card_fin, hk.neg_one_pow, neg_one_mul]
+    have heq := congrArg qu hB
+    rwa [jg, Matrix.det_neg, zo, hk.neg_one_pow, neg_one_mul]
       at heq
   have hBzero : B.det = 0 := by
     have hz : (2 : S) * B.det = 0 := calc
@@ -111,16 +122,16 @@ theorem det_alternating_eq_zero_of_odd {R : Type*} [CommRing R]
     exact (mul_eq_zero.mp hz).resolve_left (by exact_mod_cast (show (2 : ℤ) ≠ 0 by decide))
   let e : S →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R) (fun ij => A ij.1 ij.2)
   have hmap : B.map e = A := by
-    apply Matrix.ext
+    apply z8
     intro i j
     rcases lt_trichotomy i j with (h | rfl | h)
     · change e (B i j) = A i j
-      have hb : B i j = MvPolynomial.X (i, j) := if_pos h
+      have hb : B i j = zk (i, j) := if_pos h
       rw [hb]
       exact MvPolynomial.eval₂Hom_X' _ _ _
     · simp [B, e, hdiag]
     · change e (B i j) = A i j
-      have hb : B i j = -MvPolynomial.X (j, i) := by simp [B, h, not_lt_of_gt h]
+      have hb : B i j = -zk (j, i) := by simp [B, h, not_lt_of_gt h]
       rw [hb, map_neg, hskew i j]
       exact congrArg Neg.neg (MvPolynomial.eval₂Hom_X' _ _ _)
   rw [← hmap]
@@ -131,19 +142,19 @@ theorem even_rank_of_alternating [Fintype n] (A : Matrix n n F) (hdiag : ∀ i, 
     (hskew : ∀ i j, A i j = -A j i) : Even A.rank := by
   classical
   by_contra h
-  have hk := Nat.not_even_iff_odd.mp h
+  have hk := jd.mp h
   obtain ⟨f, hr⟩ := exists_full_rank_principal_submatrix A hskew
   let B := A.submatrix f f
   have hB : B.det = 0 := det_alternating_eq_zero_of_odd B hk
     (fun i => hdiag (f i)) (fun i j => hskew (f i) (f j))
   have he := LinearMap.finrank_range_add_finrank_ker B.mulVecLin
   change B.rank + finrank F (LinearMap.ker B.mulVecLin) = finrank F (Fin A.rank → F) at he
-  rw [Module.finrank_pi, Fintype.card_fin] at he
+  rw [Module.finrank_pi, zo] at he
   change B.rank = A.rank at hr
   have hzero : finrank F (LinearMap.ker B.mulVecLin) = 0 := by omega
   have hker : LinearMap.ker B.mulVecLin = ⊥ := Submodule.finrank_eq_zero.mp hzero
-  have hunit : IsUnit B := Matrix.mulVec_injective_iff_isUnit.mp (LinearMap.ker_eq_bot.mp hker)
-  have hunitdet := (Matrix.isUnit_iff_isUnit_det B).mp hunit
+  have hunit : IsUnit B := x1.mp (LinearMap.ker_eq_bot.mp hker)
+  have hunitdet := (xa B).mp hunit
   exact (isUnit_iff_ne_zero.mp hunitdet) hB
 end MatchingRank
 end
@@ -167,57 +178,57 @@ theorem det_twoRowPencil (A : Matrix ι ι R) {a b : ι} (hab : a ≠ b) (u v : 
   rw [det_updateRow_add, det_updateRow_smul]
   have hbase : (A.updateRow a (A a + t • u)).updateRow b (A b) =
       A.updateRow a (A a + t • u) := by
-    rw [Matrix.updateRow_comm _ hab, updateRow_eq_self]
-  rw [hbase, Matrix.updateRow_comm _ hab (A a + t • u) v]
+    rw [zx _ hab, updateRow_eq_self]
+  rw [hbase, zx _ hab (A a + t • u) v]
   rw [det_updateRow_add, det_updateRow_smul, det_updateRow_add, det_updateRow_smul,
     updateRow_eq_self]
   have hres : (A.updateRow b v).updateRow a (A a) = A.updateRow b v := by
-    rw [Matrix.updateRow_comm _ hab.symm, updateRow_eq_self]
-  rw [hres, ← Matrix.updateRow_comm _ hab u v]
+    rw [zx _ hab.symm, updateRow_eq_self]
+  rw [hres, ← zx _ hab u v]
   ring
 end Expansion
 section Rank
 variable {F ι : Type*} [Field F] [Fintype ι] [DecidableEq ι]
 theorem det_polynomial_twoRowPencil (A : Matrix ι ι F) {a b : ι} (hab : a ≠ b)
     (u v : ι → F) :
-    (twoRowPencil (A.map (Polynomial.C : F →+* Polynomial F)) a b
-      (Polynomial.C ∘ u) (Polynomial.C ∘ v) Polynomial.X).det =
-      Polynomial.C A.det +
-        Polynomial.X * Polynomial.C ((A.updateRow a u).det + (A.updateRow b v).det) +
-        Polynomial.X ^ 2 * Polynomial.C ((A.updateRow a u).updateRow b v).det := by
+    (twoRowPencil (A.map (zz : F →+* Polynomial F)) a b
+      (zz ∘ u) (zz ∘ v) xm).det =
+      zz A.det +
+        xm * zz ((A.updateRow a u).det + (A.updateRow b v).det) +
+        xm ^ 2 * zz ((A.updateRow a u).updateRow b v).det := by
   rw [det_twoRowPencil _ hab]
   simp only [← Matrix.map_updateRow]
   simp only [← RingHom.mapMatrix_apply, ← RingHom.map_det, map_add]
 private theorem rank_update_row_le (A : Matrix ι ι F) (a : ι) (u : ι → F) :
     (A.updateRow a u).rank ≤ A.rank + 1 := by
-  let U := Submodule.span F (Set.range A.row)
+  let U := Submodule.span F (zd A.row)
   let V := F ∙ u
-  have hs : Submodule.span F (Set.range (A.updateRow a u).row) ≤ U ⊔ V := by
+  have hs : Submodule.span F (zd (A.updateRow a u).row) ≤ U ⊔ V := by
     apply Submodule.span_le.mpr
     rintro _ ⟨i, rfl⟩
     by_cases hi : i = a
     · subst i
-      have he : (A.updateRow a u).row a = u := by ext j; simp [Matrix.row, updateRow_apply]
+      have he : (A.updateRow a u).row a = u := by ext j; simp [qg, updateRow_apply]
       rw [he]
-      exact Submodule.mem_sup_right (Submodule.subset_span (Set.mem_singleton u))
-    · have he : (A.updateRow a u).row i = A.row i := by ext j; simp [Matrix.row, updateRow_apply, hi]
+      exact Submodule.mem_sup_right (Submodule.subset_span (jl u))
+    · have he : (A.updateRow a u).row i = A.row i := by ext j; simp [qg, updateRow_apply, hi]
       rw [he]
       exact Submodule.mem_sup_left (Submodule.subset_span ⟨i, rfl⟩)
-  rw [Matrix.rank_eq_finrank_span_row, Matrix.rank_eq_finrank_span_row A]
+  rw [zg, zg A]
   have hh := (Submodule.finrank_mono hs).trans (Submodule.finrank_add_le_finrank_add_finrank U V)
   have hv : Module.finrank F V ≤ 1 := by
     simpa [V] using (finrank_span_le_card ({u} : Set (ι → F)))
-  exact hh.trans (Nat.add_le_add_left hv _)
+  exact hh.trans (q5 hv _)
 private theorem rank_lt_of_det_zero (A : Matrix ι ι F) (h : A.det = 0) :
-    A.rank < Fintype.card ι := by
+    A.rank < z6 ι := by
   have he := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
   change A.rank + Module.finrank F (LinearMap.ker A.mulVecLin) = Module.finrank F (ι → F) at he
   rw [Module.finrank_pi] at he
   by_contra! hk
   have hzero : Module.finrank F (LinearMap.ker A.mulVecLin) = 0 := by omega
   have hker : LinearMap.ker A.mulVecLin = ⊥ := Submodule.finrank_eq_zero.mp hzero
-  have hunit : IsUnit A := Matrix.mulVec_injective_iff_isUnit.mp (LinearMap.ker_eq_bot.mp hker)
-  exact (isUnit_iff_ne_zero.mp ((Matrix.isUnit_iff_isUnit_det A).mp hunit)) h
+  have hunit : IsUnit A := x1.mp (LinearMap.ker_eq_bot.mp hker)
+  exact (isUnit_iff_ne_zero.mp ((xa A).mp hunit)) h
 /-- If the quadratic term of an alternating two-row pencil vanishes, then so
 does the linear term. The two rows may be arbitrary provided the pencil is
 alternating for every value of its parameter. -/
@@ -232,12 +243,12 @@ theorem alternating_two_row_linear_zero (A : Matrix ι ι F) {a b : ι} (hab : a
   by_contra hs
   have hd (t : F) : (twoRowPencil A a b u v t).det = A.det + t * s := by
     rw [det_twoRowPencil _ hab, hq, mul_zero, add_zero]
-  have he : Even (Fintype.card ι) := by
+  have he : Even (z6 ι) := by
     by_contra hh
-    have hodd := Nat.not_even_iff_odd.mp hh
+    have hodd := jd.mp hh
     have hz (t : F) : (twoRowPencil A a b u v t).det = 0 := by
-      let e := (Fintype.equivFin ι).symm
-      rw [← Matrix.det_submatrix_equiv_self e]
+      let e := (qo ι).symm
+      rw [← zh e]
       exact det_alternating_eq_zero_of_odd _ hodd (fun i => hdiag t (e i))
         (fun i j => hskew t (e i) (e j))
     have h0 := hz 0
@@ -256,30 +267,30 @@ theorem alternating_two_row_linear_zero (A : Matrix ι ι F) {a b : ι} (hab : a
   have hrlt := rank_lt_of_det_zero B hB0
   obtain ⟨k, hk⟩ := even_rank_of_alternating B (hdiag t) (hskew t)
   obtain ⟨l, hl⟩ := he
-  have hr : B.rank + 1 < Fintype.card ι := by omega
+  have hr : B.rank + 1 < z6 ι := by omega
   have hu0 : (B.updateRow a u).det = 0 := by
     by_contra h
     have hb := rank_update_row_le B a u
-    rw [Matrix.rank_of_det_ne_zero h] at hb
+    rw [z2 h] at hb
     omega
   have hv0 : (B.updateRow b v).det = 0 := by
     by_contra h
     have hb := rank_update_row_le B b v
-    rw [Matrix.rank_of_det_ne_zero h] at hb
+    rw [z2 h] at hb
     omega
   have hu : (B.updateRow a u).det = (A.updateRow a u).det := by
     change (((A.updateRow a _).updateRow b _).updateRow a u).det = _
-    rw [Matrix.updateRow_comm _ hab.symm, Matrix.updateRow_idem, det_updateRow_add,
+    rw [zx _ hab.symm, j8, det_updateRow_add,
       det_updateRow_smul, hq, mul_zero, add_zero]
     have hA : (A.updateRow a u).updateRow b (A b) = A.updateRow a u := by
-      rw [Matrix.updateRow_comm _ hab, updateRow_eq_self]
+      rw [zx _ hab, updateRow_eq_self]
     rw [hA]
   have hv : (B.updateRow b v).det = (A.updateRow b v).det := by
     change (((A.updateRow a _).updateRow b _).updateRow b v).det = _
-    rw [Matrix.updateRow_idem, Matrix.updateRow_comm _ hab, det_updateRow_add,
-      det_updateRow_smul, ← Matrix.updateRow_comm _ hab u v, hq, mul_zero, add_zero]
+    rw [j8, zx _ hab, det_updateRow_add,
+      det_updateRow_smul, ← zx _ hab u v, hq, mul_zero, add_zero]
     have hA : (A.updateRow b v).updateRow a (A a) = A.updateRow b v := by
-      rw [Matrix.updateRow_comm _ hab.symm, updateRow_eq_self]
+      rw [zx _ hab.symm, updateRow_eq_self]
     rw [hA]
   exact hs (by dsimp only [s]; rw [← hu, ← hv, hu0, hv0, add_zero])
 end Rank
@@ -294,29 +305,29 @@ private theorem edgeQuadratic (A : Matrix (Fin 2 ⊕ ι) (Fin 2 ⊕ ι) F) :
       A.toBlocks₂₂.det := by
   have hm :
       (A.updateRow (Sum.inl 0) (edgeRow0 F ι)).updateRow (Sum.inl 1) (edgeRow1 F ι) =
-      Matrix.fromBlocks !![0, 1; -1, 0] 0 A.toBlocks₂₁ A.toBlocks₂₂ := by
+      z0 !![0, 1; -1, 0] 0 A.toBlocks₂₁ A.toBlocks₂₂ := by
     ext i j
     rcases i with i | i
     · rcases j with j | j
-      · fin_cases i <;> fin_cases j <;> simp [Matrix.updateRow_apply, edgeRow0, edgeRow1]
-      · fin_cases i <;> simp [Matrix.updateRow_apply, edgeRow0, edgeRow1]
-    · rcases j with j | j <;> simp [Matrix.updateRow_apply, Matrix.toBlocks₂₁,
+      · fin_cases i <;> fin_cases j <;> simp [zn, edgeRow0, edgeRow1]
+      · fin_cases i <;> simp [zn, edgeRow0, edgeRow1]
+    · rcases j with j | j <;> simp [zn, Matrix.toBlocks₂₁,
         Matrix.toBlocks₂₂]
-  rw [hm, Matrix.det_fromBlocks_zero₁₂, Matrix.det_fin_two_of]
+  rw [hm, Matrix.det_fromBlocks_zero₁₂, j9]
   simp
 omit [Fintype ι] in
 private theorem edgePencil {R : Type*} [CommRing R] (A : Matrix (Fin 2 ⊕ ι) (Fin 2 ⊕ ι) R) (t : R) :
     twoRowPencil A (Sum.inl 0) (Sum.inl 1) (edgeRow0 R ι) (edgeRow1 R ι) t =
-      Matrix.fromBlocks (A.toBlocks₁₁ + t • !![0, 1; -1, 0])
+      z0 (A.toBlocks₁₁ + t • !![0, 1; -1, 0])
         A.toBlocks₁₂ A.toBlocks₂₁ A.toBlocks₂₂ := by
   ext i j
   rcases i with i | i
   · rcases j with j | j
-    · fin_cases i <;> fin_cases j <;> simp [twoRowPencil, Matrix.updateRow_apply,
+    · fin_cases i <;> fin_cases j <;> simp [twoRowPencil, zn,
         Matrix.toBlocks₁₁, vecHead, vecTail, edgeRow0, edgeRow1]
-    · fin_cases i <;> simp [twoRowPencil, Matrix.updateRow_apply, Matrix.toBlocks₁₂,
+    · fin_cases i <;> simp [twoRowPencil, zn, Matrix.toBlocks₁₂,
         edgeRow0, edgeRow1]
-  · rcases j with j | j <;> simp [twoRowPencil, Matrix.updateRow_apply, Matrix.toBlocks₂₁,
+  · rcases j with j | j <;> simp [twoRowPencil, zn, Matrix.toBlocks₂₁,
       Matrix.toBlocks₂₂]
 /-- The coefficient of t² for a single skew edge is the principal determinant
 obtained by deleting its endpoints. If this determinant is zero, the complete
@@ -324,7 +335,7 @@ determinant pencil is constant. -/
 theorem alternating_edge_pencil (A : Matrix (Fin 2 ⊕ ι) (Fin 2 ⊕ ι) F)
     (hdiag : ∀ i, A i i = 0) (hskew : ∀ i j, A i j = -A j i) :
     ∃ s : F, (A.toBlocks₂₂.det = 0 → s = 0) ∧
-      ∀ t : F, (Matrix.fromBlocks (A.toBlocks₁₁ + t • !![0, 1; -1, 0])
+      ∀ t : F, (z0 (A.toBlocks₁₁ + t • !![0, 1; -1, 0])
         A.toBlocks₁₂ A.toBlocks₂₁ A.toBlocks₂₂).det =
         A.det + t * s + t^2 * A.toBlocks₂₂.det := by
   let u := edgeRow0 F ι
@@ -359,19 +370,19 @@ determinant is nonzero. -/
 theorem polynomial_alternating_edge_pencil (A : Matrix (Fin 2 ⊕ ι) (Fin 2 ⊕ ι) F)
     (hdiag : ∀ i, A i i = 0) (hskew : ∀ i j, A i j = -A j i) :
     ∃ s : F, (A.toBlocks₂₂.det = 0 → s = 0) ∧
-      (twoRowPencil (A.map (Polynomial.C : F →+* Polynomial F))
+      (twoRowPencil (A.map (zz : F →+* Polynomial F))
         (Sum.inl 0) (Sum.inl 1) (edgeRow0 (Polynomial F) ι)
-        (edgeRow1 (Polynomial F) ι) Polynomial.X).det =
-        Polynomial.C A.det + Polynomial.X * Polynomial.C s +
-          Polynomial.X^2 * Polynomial.C A.toBlocks₂₂.det := by
+        (edgeRow1 (Polynomial F) ι) xm).det =
+        zz A.det + xm * zz s +
+          xm^2 * zz A.toBlocks₂₂.det := by
   obtain ⟨s, hs, hp⟩ := alternating_edge_pencil A hdiag hskew
   let u := edgeRow0 F ι
   let v := edgeRow1 F ι
   have hab : (Sum.inl (0 : Fin 2) : Fin 2 ⊕ ι) ≠ Sum.inl 1 := by simp
-  have hc₀ : edgeRow0 (Polynomial F) ι = Polynomial.C ∘ u := by
+  have hc₀ : edgeRow0 (Polynomial F) ι = zz ∘ u := by
     funext j
     by_cases hj : j = Sum.inl 1 <;> simp [edgeRow0, u, hj]
-  have hc₁ : edgeRow1 (Polynomial F) ι = Polynomial.C ∘ v := by
+  have hc₁ : edgeRow1 (Polynomial F) ι = zz ∘ v := by
     funext j
     by_cases hj : j = Sum.inl 0 <;> simp [edgeRow1, v, hj]
   have h₁ := hp 1
@@ -385,8 +396,8 @@ determinant obtained by setting the variable to zero, or the complementary
 principal determinant, is nonzero. -/
 theorem polynomial_alternating_edge_nonzero_iff (A : Matrix (Fin 2 ⊕ ι) (Fin 2 ⊕ ι) F)
     (hdiag : ∀ i, A i i = 0) (hskew : ∀ i j, A i j = -A j i) :
-    let B := A.map (Polynomial.C : F →+* Polynomial F)
-    (Matrix.fromBlocks (B.toBlocks₁₁ + (Polynomial.X : Polynomial F) • (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) (Polynomial F)))
+    let B := A.map (zz : F →+* Polynomial F)
+    (z0 (B.toBlocks₁₁ + (xm : Polynomial F) • (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) (Polynomial F)))
       B.toBlocks₁₂ B.toBlocks₂₁ B.toBlocks₂₂).det ≠ 0 ↔
       A.det ≠ 0 ∨ A.toBlocks₂₂.det ≠ 0 := by
   dsimp only
@@ -399,10 +410,10 @@ theorem polynomial_alternating_edge_nonzero_iff (A : Matrix (Fin 2 ⊕ ι) (Fin 
     exact hn (by simp [hh.1, hh.2, hs hh.2])
   · rintro (ha | hb) he
     · apply ha
-      simpa [Polynomial.coeff_add, Polynomial.coeff_X_pow_mul']
+      simpa [jb, qt]
         using congrArg (fun q : Polynomial F => q.coeff 0) he
     · apply hb
-      simpa [Polynomial.coeff_add, Polynomial.coeff_X_pow_mul', Polynomial.coeff_C]
+      simpa [jb, qt, Polynomial.coeff_C]
         using congrArg (fun q : Polynomial F => q.coeff 2) he
 end Edge
 end MatchingRank
@@ -413,9 +424,9 @@ namespace MatchingRank
 private noncomputable def edgeMatrix {R ι : Type*} [CommRing R]
     (A : Matrix (Fin 2 ⊕ ι) (Fin 2 ⊕ ι) R) :
     Matrix (Fin 2 ⊕ ι) (Fin 2 ⊕ ι) (Polynomial R) :=
-  let B := A.map (Polynomial.C : R →+* Polynomial R)
-  Matrix.fromBlocks
-    (B.toBlocks₁₁ + (Polynomial.X : Polynomial R) •
+  let B := A.map (zz : R →+* Polynomial R)
+  z0
+    (B.toBlocks₁₁ + (xm : Polynomial R) •
       (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) (Polynomial R)))
     B.toBlocks₁₂ B.toBlocks₂₁ B.toBlocks₂₂
 /-- The other edges may carry indeterminates in the coefficient domain.
@@ -428,25 +439,25 @@ theorem domain_polynomial_alternating_edge_nonzero_iff {R ι : Type*}
   let K := FractionRing R
   let j : R →+* K := algebraMap R K
   let A' := A.map j
-  have hj : Function.Injective j := IsFractionRing.injective R K
+  have hj : xe j := IsFractionRing.injective R K
   have hdiag' (u : Fin 2 ⊕ ι) : A' u u = 0 := by
     change j (A u u) = 0
     rw [hdiag, map_zero]
   have hskew' (u v : Fin 2 ⊕ ι) : A' u v = -A' v u := by
     change j (A u v) = -j (A v u)
     rw [hskew u v, map_neg]
-  have hp : (edgeMatrix A).map (Polynomial.mapRingHom j) = edgeMatrix A' := by
+  have hp : (edgeMatrix A).map (j6 j) = edgeMatrix A' := by
     ext i k
     rcases i with i | i <;> rcases k with k | k
     · fin_cases i <;> fin_cases k <;> simp [edgeMatrix, A', Matrix.toBlocks₁₁,
-        Matrix.vecHead, Matrix.vecTail]
+        jw, jv]
     · simp [edgeMatrix, A', Matrix.toBlocks₁₂]
     · simp [edgeMatrix, A', Matrix.toBlocks₂₁]
     · simp [edgeMatrix, A', Matrix.toBlocks₂₂]
   have hpdet : ((edgeMatrix A).det).map j = (edgeMatrix A').det := by
-    change (Polynomial.mapRingHom j) (edgeMatrix A).det = _
+    change (j6 j) (edgeMatrix A).det = _
     rw [RingHom.map_det]
-    exact congrArg Matrix.det hp
+    exact congrArg qu hp
   have ha : A'.det = j A.det := (RingHom.map_det j A).symm
   have ha₂ : A'.toBlocks₂₂.det = j A.toBlocks₂₂.det := by
     change (A.toBlocks₂₂.map j).det = _
@@ -461,39 +472,39 @@ theorem mvPolynomial_alternating_edge_nonzero_iff {F σ ι : Type*}
     [Field F] [Fintype ι] [DecidableEq ι]
     (A : Matrix (Fin 2 ⊕ ι) (Fin 2 ⊕ ι) (MvPolynomial σ F))
     (hdiag : ∀ i, A i i = 0) (hskew : ∀ i j, A i j = -A j i) :
-    let B := A.map (MvPolynomial.rename (Option.some : σ → Option σ))
-    (Matrix.fromBlocks
-      (B.toBlocks₁₁ + (MvPolynomial.X none : MvPolynomial (Option σ) F) •
+    let B := A.map (za (zw : σ → Option σ))
+    (z0
+      (B.toBlocks₁₁ + (zk none : MvPolynomial (Option σ) F) •
         (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) (MvPolynomial (Option σ) F)))
       B.toBlocks₁₂ B.toBlocks₂₁ B.toBlocks₂₂).det ≠ 0 ↔
       A.det ≠ 0 ∨ A.toBlocks₂₂.det ≠ 0 := by
   classical
   let e := MvPolynomial.optionEquivLeft F σ
   have hrename (q : MvPolynomial σ F) :
-      e (MvPolynomial.rename (Option.some : σ → Option σ) q) = Polynomial.C q := by
+      e (za (zw : σ → Option σ) q) = zz q := by
     induction q using MvPolynomial.induction_on with
     | C a => simp [e, MvPolynomial.optionEquivLeft_C]
     | add p q hp hq => simp only [map_add, hp, hq]
-    | mul_X p i hp => simp only [map_mul, MvPolynomial.rename_X, hp, e,
+    | mul_X p i hp => simp only [map_mul, j7, hp, e,
         MvPolynomial.optionEquivLeft_X_some]
-  let B := A.map (MvPolynomial.rename (Option.some : σ → Option σ))
-  let P := Matrix.fromBlocks
-    (B.toBlocks₁₁ + (MvPolynomial.X none : MvPolynomial (Option σ) F) •
+  let B := A.map (za (zw : σ → Option σ))
+  let P := z0
+    (B.toBlocks₁₁ + (zk none : MvPolynomial (Option σ) F) •
       (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) (MvPolynomial (Option σ) F)))
     B.toBlocks₁₂ B.toBlocks₂₁ B.toBlocks₂₂
   have hp : P.map e.toRingHom = edgeMatrix A := by
     ext i j
     rcases i with i | i <;> rcases j with j | j
     · fin_cases i <;> fin_cases j <;> simp [P, B, edgeMatrix,
-        Matrix.toBlocks₁₁, Matrix.vecHead, Matrix.vecTail, hrename,
-        show e (MvPolynomial.X none) = Polynomial.X from MvPolynomial.optionEquivLeft_X_none F σ]
+        Matrix.toBlocks₁₁, jw, jv, hrename,
+        show e (zk none) = xm from MvPolynomial.optionEquivLeft_X_none F σ]
     · simp [P, B, edgeMatrix, Matrix.toBlocks₁₂, hrename]
     · simp [P, B, edgeMatrix, Matrix.toBlocks₂₁, hrename]
     · simp [P, B, edgeMatrix, Matrix.toBlocks₂₂, hrename]
   have hdet : e P.det = (edgeMatrix A).det := by
     change e.toRingHom P.det = _
     rw [RingHom.map_det]
-    exact congrArg Matrix.det hp
+    exact congrArg qu hp
   change P.det ≠ 0 ↔ _
   rw [← map_ne_zero_iff e.toRingHom e.injective, show e.toRingHom P.det = _ from hdet]
   exact domain_polynomial_alternating_edge_nonzero_iff A hdiag hskew
@@ -514,20 +525,20 @@ abbrev EdgeVariables {α : Type*} : List α → Type
 variable {n : Type*} [DecidableEq n]
 /-- The elementary alternating matrix of a marked edge. A loop contributes zero. -/
 def markedEdge (R : Type*) [Ring R] (a b : n) : Matrix n n R :=
-  Matrix.of fun i j => (if i = a ∧ j = b then 1 else 0) - (if i = b ∧ j = a then 1 else 0)
+  xd fun i j => (if i = a ∧ j = b then 1 else 0) - (if i = b ∧ j = a then 1 else 0)
 theorem markedEdge_diag {R : Type*} [Ring R] (a b i : n) : markedEdge R a b i i = 0 := by
   simp [markedEdge, and_comm]
 theorem markedEdge_skew {R : Type*} [Ring R] (a b i j : n) :
     markedEdge R a b i j = -markedEdge R a b j i := by
-  simp only [markedEdge, Matrix.of_apply]
+  simp only [markedEdge, qq]
   simp only [and_comm (a := j = a), and_comm (a := j = b), neg_sub]
 /-- Add independent alternating edge variables to a constant matrix. -/
 noncomputable def mixedEdgeMatrix {F : Type*} [Field F] (A : Matrix n n F) :
     (es : List (n × n)) → Matrix n n (MvPolynomial (EdgeVariables es) F)
-  | [] => A.map (MvPolynomial.C : F →+* MvPolynomial PEmpty F)
+  | [] => A.map (zs : F →+* MvPolynomial PEmpty F)
   | (a, b) :: es =>
-    (mixedEdgeMatrix A es).map (MvPolynomial.rename Option.some) +
-      (MvPolynomial.X none : MvPolynomial (Option (EdgeVariables es)) F) • markedEdge _ a b
+    (mixedEdgeMatrix A es).map (za zw) +
+      (zk none : MvPolynomial (Option (EdgeVariables es)) F) • markedEdge _ a b
 /-- Principal restriction to a chosen finite set of vertices. -/
 abbrev principal {R : Type*} (A : Matrix n n R) (s : Finset n) : Matrix s s R :=
   A.submatrix (Subtype.val : s → n) (Subtype.val : s → n)
@@ -544,13 +555,13 @@ theorem mixedEdgeMatrix_diag {F : Type*} [Field F] (A : Matrix n n F)
   induction es with
   | nil =>
     intro i
-    change (MvPolynomial.C (A i i) : MvPolynomial PEmpty F) = 0
+    change (zs (A i i) : MvPolynomial PEmpty F) = 0
     rw [hA i, map_zero]
   | cons p ps ih =>
     rcases p with ⟨a, b⟩
     intro i
-    change MvPolynomial.rename (Option.some : EdgeVariables ps → _) (mixedEdgeMatrix A ps i i) +
-      MvPolynomial.X none * markedEdge (MvPolynomial (Option (EdgeVariables ps)) F) a b i i = 0
+    change za (zw : EdgeVariables ps → _) (mixedEdgeMatrix A ps i i) +
+      zk none * markedEdge (MvPolynomial (Option (EdgeVariables ps)) F) a b i i = 0
     rw [ih i, map_zero, markedEdge_diag, mul_zero, add_zero]
 theorem mixedEdgeMatrix_skew {F : Type*} [Field F] (A : Matrix n n F)
     (hA : ∀ i j, A i j = -A j i) (es : List (n × n)) :
@@ -558,36 +569,36 @@ theorem mixedEdgeMatrix_skew {F : Type*} [Field F] (A : Matrix n n F)
   induction es with
   | nil =>
     intro i j
-    change (MvPolynomial.C (A i j) : MvPolynomial PEmpty F) = -MvPolynomial.C (A j i)
+    change (zs (A i j) : MvPolynomial PEmpty F) = -zs (A j i)
     rw [hA i j, map_neg]
   | cons p ps ih =>
     rcases p with ⟨a, b⟩
     intro i j
     let R := MvPolynomial (Option (EdgeVariables ps)) F
-    let r := MvPolynomial.rename (R := F) (Option.some : EdgeVariables ps → Option (EdgeVariables ps))
+    let r := za (R := F) (zw : EdgeVariables ps → Option (EdgeVariables ps))
     change r (mixedEdgeMatrix A ps i j) +
-      MvPolynomial.X none * markedEdge R a b i j =
-      -(r (mixedEdgeMatrix A ps j i) + MvPolynomial.X none * markedEdge R a b j i)
+      zk none * markedEdge R a b i j =
+      -(r (mixedEdgeMatrix A ps j i) + zk none * markedEdge R a b j i)
     rw [ih i j, map_neg, markedEdge_skew a b i j]
     ring
 theorem principal_markedEdge_eq_zero {R : Type*} [Ring R] (s : Finset n)
     (a b : n) (h : a = b ∨ a ∉ s ∨ b ∉ s) :
     principal (markedEdge R a b) s = 0 := by
-  apply Matrix.ext
+  apply z8
   intro i j
   rcases h with (rfl | ha | hb)
-  · simp [markedEdge, Matrix.submatrix_apply]
+  · simp [markedEdge, zv]
   · have hi : i.val ≠ a := fun he => ha (he ▸ i.property)
     have hj : j.val ≠ a := fun he => ha (he ▸ j.property)
-    simp [markedEdge, Matrix.submatrix_apply, hi, hj]
+    simp [markedEdge, zv, hi, hj]
   · have hi : i.val ≠ b := fun he => hb (he ▸ i.property)
     have hj : j.val ≠ b := fun he => hb (he ▸ j.property)
-    simp [markedEdge, Matrix.submatrix_apply, hi, hj]
+    simp [markedEdge, zv, hi, hj]
 private def endpointMap (s : Finset n) (a b : n) (ha : a ∈ s) (hb : b ∈ s) :
     Fin 2 ⊕ ↥((s.erase a).erase b) → ↥s :=
   Sum.elim
     (fun i => if i = 0 then ⟨a, ha⟩ else ⟨b, hb⟩)
-    (fun i => ⟨i.val, Finset.mem_erase.mp (Finset.mem_erase.mp i.property).2 |>.2⟩)
+    (fun i => ⟨i.val, z5.mp (z5.mp i.property).2 |>.2⟩)
 /-- Put two distinct marked endpoints first and the remaining vertices afterward. -/
 noncomputable def endpointEquiv (s : Finset n) (a b : n) (ha : a ∈ s) (hb : b ∈ s)
     (hab : a ≠ b) : (Fin 2 ⊕ ↥((s.erase a).erase b)) ≃ ↥s :=
@@ -597,12 +608,12 @@ noncomputable def endpointEquiv (s : Finset n) (a b : n) (ha : a ∈ s) (hb : b 
       rcases x with i | i <;> rcases y with j | j
       · have he := congrArg Subtype.val h
         fin_cases i <;> fin_cases j <;> simp [endpointMap, hab, hab.symm] at he ⊢
-      · have hea : j.val ≠ a := (Finset.mem_erase.mp (Finset.mem_erase.mp j.property).2).1
-        have heb : j.val ≠ b := (Finset.mem_erase.mp j.property).1
+      · have hea : j.val ≠ a := (z5.mp (z5.mp j.property).2).1
+        have heb : j.val ≠ b := (z5.mp j.property).1
         have he := congrArg Subtype.val h
         fin_cases i <;> simp [endpointMap, hea.symm, heb.symm] at he
-      · have hea : i.val ≠ a := (Finset.mem_erase.mp (Finset.mem_erase.mp i.property).2).1
-        have heb : i.val ≠ b := (Finset.mem_erase.mp i.property).1
+      · have hea : i.val ≠ a := (z5.mp (z5.mp i.property).2).1
+        have heb : i.val ≠ b := (z5.mp i.property).1
         have he := congrArg Subtype.val h
         fin_cases j <;> simp [endpointMap, hea, heb] at he
       · exact congrArg Sum.inr (Subtype.ext (congrArg (fun w : ↥s => w.val) h))
@@ -611,8 +622,8 @@ noncomputable def endpointEquiv (s : Finset n) (a b : n) (ha : a ∈ s) (hb : b 
       · exact ⟨Sum.inl 0, Subtype.ext (by simp [endpointMap, hxa])⟩
       · by_cases hxb : x.val = b
         · exact ⟨Sum.inl 1, Subtype.ext (by simp [endpointMap, hxb])⟩
-        · exact ⟨Sum.inr ⟨x.val, Finset.mem_erase.mpr ⟨hxb,
-              Finset.mem_erase.mpr ⟨hxa, x.property⟩⟩⟩, rfl⟩
+        · exact ⟨Sum.inr ⟨x.val, z5.mpr ⟨hxb,
+              z5.mpr ⟨hxa, x.property⟩⟩⟩, rfl⟩
 @[simp] theorem endpointEquiv_zero (s : Finset n) (a b : n) (ha : a ∈ s) (hb : b ∈ s)
     (hab : a ≠ b) : (endpointEquiv s a b ha hb hab (Sum.inl 0)).val = a := by
   simp [endpointEquiv, endpointMap]
@@ -626,21 +637,21 @@ theorem principal_markedEdge_reindex {R : Type*} [Ring R] (s : Finset n)
     (a b : n) (ha : a ∈ s) (hb : b ∈ s) (hab : a ≠ b) :
     let e := endpointEquiv s a b ha hb hab
     (principal (markedEdge R a b) s).submatrix e e =
-      Matrix.fromBlocks (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) R) 0 0 0 := by
+      z0 (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) R) 0 0 0 := by
   dsimp only
-  apply Matrix.ext
+  apply z8
   rintro (i | i) (j | j)
   · fin_cases i <;> fin_cases j <;>
-      simp [markedEdge, Matrix.submatrix_apply, hab, hab.symm]
-  · have hja : j.val ≠ a := (Finset.mem_erase.mp (Finset.mem_erase.mp j.property).2).1
-    have hjb : j.val ≠ b := (Finset.mem_erase.mp j.property).1
-    fin_cases i <;> simp [markedEdge, Matrix.submatrix_apply, hja, hjb]
-  · have hia : i.val ≠ a := (Finset.mem_erase.mp (Finset.mem_erase.mp i.property).2).1
-    have hib : i.val ≠ b := (Finset.mem_erase.mp i.property).1
-    fin_cases j <;> simp [markedEdge, Matrix.submatrix_apply, hia, hib]
-  · have hia : i.val ≠ a := (Finset.mem_erase.mp (Finset.mem_erase.mp i.property).2).1
-    have hib : i.val ≠ b := (Finset.mem_erase.mp i.property).1
-    simp [markedEdge, Matrix.submatrix_apply, hia, hib]
+      simp [markedEdge, zv, hab, hab.symm]
+  · have hja : j.val ≠ a := (z5.mp (z5.mp j.property).2).1
+    have hjb : j.val ≠ b := (z5.mp j.property).1
+    fin_cases i <;> simp [markedEdge, zv, hja, hjb]
+  · have hia : i.val ≠ a := (z5.mp (z5.mp i.property).2).1
+    have hib : i.val ≠ b := (z5.mp i.property).1
+    fin_cases j <;> simp [markedEdge, zv, hia, hib]
+  · have hia : i.val ≠ a := (z5.mp (z5.mp i.property).2).1
+    have hib : i.val ≠ b := (z5.mp i.property).1
+    simp [markedEdge, zv, hia, hib]
 end MatchingRank
 end
 section
@@ -657,19 +668,19 @@ variable {n F : Type*} [DecidableEq n] [Field F]
 private theorem principal_cons {A : Matrix n n F} (a b : n) (es : List (n × n))
     (s : Finset n) :
     principal (mixedEdgeMatrix A ((a,b)::es)) s =
-    (principal (mixedEdgeMatrix A es) s).map (MvPolynomial.rename Option.some) +
-      (MvPolynomial.X none : MvPolynomial (Option (EdgeVariables es)) F) •
+    (principal (mixedEdgeMatrix A es) s).map (za zw) +
+      (zk none : MvPolynomial (Option (EdgeVariables es)) F) •
         principal (markedEdge _ a b) s := rfl
 private theorem inactive_edge_det {A : Matrix n n F} (a b : n) (es : List (n × n))
     (s : Finset n) (h : a = b ∨ a ∉ s ∨ b ∉ s) :
     (principal (mixedEdgeMatrix A ((a,b)::es)) s).det ≠ 0 ↔
       (principal (mixedEdgeMatrix A es) s).det ≠ 0 := by
   rw [principal_cons, principal_markedEdge_eq_zero s a b h, smul_zero, add_zero]
-  let r := (MvPolynomial.rename (Option.some : EdgeVariables es → _)
+  let r := (za (zw : EdgeVariables es → _)
     (R := F)).toRingHom
   change (r.mapMatrix (principal (mixedEdgeMatrix A es) s)).det ≠ 0 ↔ _
   rw [← RingHom.map_det]
-  exact map_ne_zero_iff r (MvPolynomial.rename_injective _ (Option.some_injective _))
+  exact map_ne_zero_iff r (q4 _ (Option.some_injective _))
 private theorem active_edge_det {A : Matrix n n F} (a b : n) (es : List (n × n))
     (s : Finset n) (ha : a ∈ s) (hb : b ∈ s) (hab : a ≠ b)
     (hdiag : ∀ i, A i i = 0) (hskew : ∀ i j, A i j = -A j i) :
@@ -677,27 +688,27 @@ private theorem active_edge_det {A : Matrix n n F} (a b : n) (es : List (n × n)
       (principal (mixedEdgeMatrix A es) s).det ≠ 0 ∨
       (principal (mixedEdgeMatrix A es) ((s.erase a).erase b)).det ≠ 0 := by
   let T := MvPolynomial (Option (EdgeVariables es)) F
-  let r := MvPolynomial.rename (Option.some : EdgeVariables es → Option (EdgeVariables es))
+  let r := za (zw : EdgeVariables es → Option (EdgeVariables es))
     (R := F)
   let t := (s.erase a).erase b
   let e := endpointEquiv s a b ha hb hab
   let M := principal (mixedEdgeMatrix A es) s
   let N := M.submatrix e e
   let B := N.map r
-  let Q := Matrix.fromBlocks
-    (B.toBlocks₁₁ + (MvPolynomial.X none : T) • (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) T))
+  let Q := z0
+    (B.toBlocks₁₁ + (zk none : T) • (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) T))
     B.toBlocks₁₂ B.toBlocks₂₁ B.toBlocks₂₂
   let D := principal (mixedEdgeMatrix A ((a,b)::es)) s
   have hD : D.submatrix e e = Q := by
     change (principal (mixedEdgeMatrix A ((a,b)::es)) s).submatrix e e = Q
     rw [principal_cons]
-    change B + (MvPolynomial.X none : T) •
+    change B + (zk none : T) •
       (principal (markedEdge T a b) s).submatrix e e = Q
     have hEdge : (principal (markedEdge T a b) s).submatrix e e =
-        Matrix.fromBlocks (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) T) 0 0 0 :=
+        z0 (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) T) 0 0 0 :=
       principal_markedEdge_reindex s a b ha hb hab
     rw [hEdge]
-    apply Matrix.ext
+    apply z8
     rintro (i | i) (j | j)
     · rfl
     · simp [Q, Matrix.toBlocks₁₂]
@@ -710,8 +721,8 @@ private theorem active_edge_det {A : Matrix n n F} (a b : n) (es : List (n × n)
     mixedEdgeMatrix_skew A hskew es (e i).val (e j).val
   have hm := mvPolynomial_alternating_edge_nonzero_iff N hdiag' hskew'
   change Q.det ≠ 0 ↔ N.det ≠ 0 ∨ N.toBlocks₂₂.det ≠ 0 at hm
-  have hDdet : (D.submatrix e e).det = D.det := Matrix.det_submatrix_equiv_self e D
-  have hNdet : N.det = M.det := Matrix.det_submatrix_equiv_self e M
+  have hDdet : (D.submatrix e e).det = D.det := zh e D
+  have hNdet : N.det = M.det := zh e M
   rw [← hD, hDdet, hNdet, hbot] at hm
   exact hm
 /-- The full determinant criterion, for every list of independent edge variables
@@ -722,7 +733,7 @@ theorem mixed_edge_det_nonzero_iff (A : Matrix n n F)
     (principal (mixedEdgeMatrix A es) s).det ≠ 0 ↔ EdgeDeletion A es s := by
   induction es generalizing s with
   | nil =>
-    let r : F →+* MvPolynomial PEmpty F := MvPolynomial.C
+    let r : F →+* MvPolynomial PEmpty F := zs
     change (r.mapMatrix (principal A s)).det ≠ 0 ↔ (principal A s).det ≠ 0
     rw [← RingHom.map_det]
     exact map_ne_zero_iff r (MvPolynomial.C_injective _ _)
@@ -760,29 +771,29 @@ private theorem remaining_insert (s : Finset n) (a b : n) (M : Finset (n × n)) 
     s \ (insert (a,b) M).biUnion markedEndpoints =
       ((s.erase a).erase b) \ M.biUnion markedEndpoints := by
   ext x
-  simp only [Finset.biUnion_insert, markedEndpoints, Finset.mem_sdiff, Finset.mem_union,
-    Finset.mem_insert, Finset.mem_singleton, Finset.mem_erase]
+  simp only [xo, markedEndpoints, q0, x0,
+    zf, zb, z5]
   tauto
 private theorem disjoint_of_subset_erased {a b : n} {s t : Finset n}
     (h : t ⊆ (s.erase a).erase b) : Disjoint (markedEndpoints (a,b)) t := by
-  rw [Finset.disjoint_left]
+  rw [z9]
   intro x hx ht
-  have hxb := (Finset.mem_erase.mp (h ht)).1
-  have hxa := (Finset.mem_erase.mp (Finset.mem_erase.mp (h ht)).2).1
+  have hxb := (z5.mp (h ht)).1
+  have hxa := (z5.mp (z5.mp (h ht)).2).1
   have he : x = a ∨ x = b :=
-    (Finset.mem_insert.mp hx).imp_right Finset.mem_singleton.mp
+    (zf.mp hx).imp_right zb.mp
   exact he.elim hxa hxb
 private theorem subset_erased_of_disjoint {a b : n} {s t : Finset n} (h : t ⊆ s)
     (hd : Disjoint (markedEndpoints (a,b)) t) : t ⊆ (s.erase a).erase b := by
   intro x hx
   have hxa : x ≠ a := by
     intro he
-    exact Finset.disjoint_left.mp hd (Finset.mem_insert.mpr (Or.inl he)) hx
+    exact z9.mp hd (zf.mpr (Or.inl he)) hx
   have hxb : x ≠ b := by
     intro he
-    exact Finset.disjoint_left.mp hd
-      (Finset.mem_insert.mpr (Or.inr (Finset.mem_singleton.mpr he))) hx
-  exact Finset.mem_erase.mpr ⟨hxb, Finset.mem_erase.mpr ⟨hxa, h hx⟩⟩
+    exact z9.mp hd
+      (zf.mpr (Or.inr (zb.mpr he))) hx
+  exact z5.mpr ⟨hxb, z5.mpr ⟨hxa, h hx⟩⟩
 theorem edgeDeletion_iff_exists_markedMatching (A : Matrix n n F)
     (es : List (n × n)) (s : Finset n) :
     EdgeDeletion A es s ↔
@@ -797,7 +808,7 @@ theorem edgeDeletion_iff_exists_markedMatching (A : Matrix n n F)
       have he : s \ (∅ : Finset (n × n)).biUnion markedEndpoints = s := by simp
       rwa [he]
     · rintro ⟨M, hM, hd⟩
-      have h0 : M = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun e he =>
+      have h0 : M = ∅ := xg.mpr fun e he =>
         List.not_mem_nil (hM.1 e he).1
       subst M
       have he : s \ (∅ : Finset (n × n)).biUnion markedEndpoints = s := by simp
@@ -810,24 +821,24 @@ theorem edgeDeletion_iff_exists_markedMatching (A : Matrix n n F)
     · rintro (h | ⟨hab, ha, hb, h⟩)
       · obtain ⟨M, hM, hd⟩ := (ih s).mp h
         exact ⟨M, ⟨fun e he =>
-          ⟨List.mem_cons_of_mem _ (hM.1 e he).1, (hM.1 e he).2⟩, hM.2⟩, hd⟩
+          ⟨q3 _ (hM.1 e he).1, (hM.1 e he).2⟩, hM.2⟩, hd⟩
       · obtain ⟨M, hM, hd⟩ := (ih ((s.erase a).erase b)).mp h
-        have hss : (s.erase a).erase b ⊆ s := (Finset.erase_subset _ _).trans
-          (Finset.erase_subset _ _)
+        have hss : (s.erase a).erase b ⊆ s := (xb _ _).trans
+          (xb _ _)
         refine ⟨insert (a,b) M, ⟨?_, ?_⟩, ?_⟩
         · intro e he
-          rcases Finset.mem_insert.mp he with (rfl | he)
-          · refine ⟨List.mem_cons_self, hab, ?_⟩
+          rcases zf.mp he with (rfl | he)
+          · refine ⟨qi, hab, ?_⟩
             intro x hx
-            rcases Finset.mem_insert.mp hx with (rfl | hx)
+            rcases zf.mp hx with (rfl | hx)
             · exact ha
-            · rw [Finset.mem_singleton.mp hx]
+            · rw [zb.mp hx]
               exact hb
           · have h := hM.1 e he
-            exact ⟨List.mem_cons_of_mem _ h.1, h.2.1, h.2.2.trans hss⟩
+            exact ⟨q3 _ h.1, h.2.1, h.2.2.trans hss⟩
         · intro e he f hf hne
-          rcases Finset.mem_insert.mp he with (rfl | he) <;>
-            rcases Finset.mem_insert.mp hf with (rfl | hf)
+          rcases zf.mp he with (rfl | he) <;>
+            rcases zf.mp hf with (rfl | hf)
           · exact (hne rfl).elim
           · exact disjoint_of_subset_erased (hM.1 f hf).2.2
           · exact (disjoint_of_subset_erased (hM.1 e he).2.2).symm
@@ -839,13 +850,13 @@ theorem edgeDeletion_iff_exists_markedMatching (A : Matrix n n F)
         have ha : a ∈ s := hmark.2.2 (by simp [markedEndpoints])
         have hb : b ∈ s := hmark.2.2 (by simp [markedEndpoints])
         let T := M.erase (a,b)
-        have hT : T ⊆ M := Finset.erase_subset _ _
-        have hins : insert (a,b) T = M := Finset.insert_erase he
+        have hT : T ⊆ M := xb _ _
+        have hins : insert (a,b) T = M := qe he
         refine Or.inr ⟨hmark.2.1, ha, hb, (ih ((s.erase a).erase b)).mpr ⟨T, ⟨?_, ?_⟩, ?_⟩⟩
         · intro f hf
           have hf' := hM.1 f (hT hf)
-          have hfne : f ≠ (a,b) := (Finset.mem_erase.mp hf).1
-          have hfes : f ∈ es := (List.mem_cons.mp hf'.1).resolve_left hfne
+          have hfne : f ≠ (a,b) := (z5.mp hf).1
+          have hfes : f ∈ es := (qf.mp hf'.1).resolve_left hfne
           refine ⟨hfes, hf'.2.1, ?_⟩
           exact subset_erased_of_disjoint hf'.2.2
             (hM.2 (a,b) he f (hT hf) hfne.symm)
@@ -856,7 +867,7 @@ theorem edgeDeletion_iff_exists_markedMatching (A : Matrix n n F)
       · refine Or.inl ((ih s).mpr ⟨M, ⟨?_, hM.2⟩, hd⟩)
         intro f hf
         have hf' := hM.1 f hf
-        exact ⟨(List.mem_cons.mp hf'.1).resolve_left (fun h => he (h ▸ hf)), hf'.2⟩
+        exact ⟨(qf.mp hf'.1).resolve_left (fun h => he (h ▸ hf)), hf'.2⟩
 /-- Murota's full criterion over any field, with explicit independent edge variables. -/
 theorem mixed_edge_det_nonzero_iff_exists_markedMatching (A : Matrix n n F)
     (hdiag : ∀ i, A i i = 0) (hskew : ∀ i j, A i j = -A j i)
@@ -889,18 +900,18 @@ private theorem insert_edge_of_disjoint_selection {es : List (n × n)} {s : Fins
     IsMarkedMatching es s (insert p M) := by
   constructor
   · intro e he
-    rcases Finset.mem_insert.mp he with (rfl | he)
+    rcases zf.mp he with (rfl | he)
     · exact ⟨hp, hpne, hps⟩
     · have h := hM.1 e he
-      exact ⟨h.1, h.2.1, h.2.2.trans Finset.sdiff_subset⟩
+      exact ⟨h.1, h.2.1, h.2.2.trans qd⟩
   · intro e he f hf hne
-    rcases Finset.mem_insert.mp he with (hep | hem) <;>
-      rcases Finset.mem_insert.mp hf with (hfp | hfm)
+    rcases zf.mp he with (hep | hem) <;>
+      rcases zf.mp hf with (hfp | hfm)
     · exact (hne (hep.trans hfp.symm)).elim
     · rw [hep]
-      exact ((Finset.subset_sdiff.mp (hM.1 f hfm).2.2).2).symm
+      exact ((ji.mp (hM.1 f hfm).2.2).2).symm
     · rw [hfp]
-      exact (Finset.subset_sdiff.mp (hM.1 e hem).2.2).2
+      exact (ji.mp (hM.1 e hem).2.2).2
     · exact hM.2 e hem f hfm hne
 /-- Every even clique in the marked graph has a full marked matching. -/
 theorem exists_perfect_markedMatching_of_even_clique (es : List (n × n)) (s : Finset n)
@@ -910,42 +921,42 @@ theorem exists_perfect_markedMatching_of_even_clique (es : List (n × n)) (s : F
   | H s ih =>
     obtain rfl | ⟨a, ha⟩ := s.eq_empty_or_nonempty
     · exact ⟨∅, by simp [IsMarkedMatching], by simp⟩
-    have hpos : 0 < s.card := Finset.card_pos.mpr ⟨a,ha⟩
+    have hpos : 0 < s.card := xu.mpr ⟨a,ha⟩
     have htwo : 2 ≤ s.card := by obtain ⟨k,hk⟩ := heven; omega
     have hs' : (s.erase a).Nonempty := by
-      apply Finset.card_pos.mp
-      rw [Finset.card_erase_of_mem ha]
+      apply xu.mp
+      rw [xs ha]
       omega
     obtain ⟨b,hb⟩ := hs'
-    have hab : a ≠ b := (Finset.mem_erase.mp hb).1.symm
-    have hbs : b ∈ s := (Finset.mem_erase.mp hb).2
+    have hab : a ≠ b := (z5.mp hb).1.symm
+    have hbs : b ∈ s := (z5.mp hb).2
     have hp : ∃ p : n × n, p ∈ es ∧ p.1 ≠ p.2 ∧ markedEndpoints p = {a,b} := by
       rcases hc a ha b hbs hab with (hin | hin)
       · exact ⟨(a,b), hin, hab, rfl⟩
-      · exact ⟨(b,a), hin, hab.symm, Finset.pair_comm _ _⟩
+      · exact ⟨(b,a), hin, hab.symm, js _ _⟩
     obtain ⟨p,hp,hpne,hend⟩ := hp
     have hks : markedEndpoints p ⊆ s := by
       rw [hend]
       intro x hx
-      rcases Finset.mem_insert.mp hx with (rfl | hx)
+      rcases zf.mp hx with (rfl | hx)
       · exact ha
-      · rw [Finset.mem_singleton.mp hx]
+      · rw [zb.mp hx]
         exact hbs
     let r := s \ markedEndpoints p
-    have hsubset : r ⊆ s := Finset.sdiff_subset
+    have hsubset : r ⊆ s := qd
     have hss : r ⊂ s := Finset.sdiff_ssubset hks (by rw [hend]; simp)
     have hrc : MarkedClique es r :=
       fun x hx y hy hxy => hc x (hsubset hx) y (hsubset hy) hxy
     have hre : Even r.card := by
       change Even (s \ markedEndpoints p).card
-      rw [Finset.card_sdiff_of_subset hks, hend, Finset.card_pair hab]
+      rw [Finset.card_sdiff_of_subset hks, hend, qp hab]
       obtain ⟨k,hk⟩ := heven
       exact ⟨k-1, by omega⟩
     obtain ⟨M,hM,hcover⟩ := ih r hss hrc hre
     refine ⟨insert p M, insert_edge_of_disjoint_selection hp hpne hks hM, ?_⟩
-    rw [Finset.biUnion_insert, hcover]
+    rw [xo, hcover]
     ext v
-    simp only [Finset.mem_union, r, Finset.mem_sdiff]
+    simp only [x0, r, q0]
     exact ⟨fun h => h.elim (fun hv => hks hv) And.left,
       fun h => by by_cases hv : v ∈ markedEndpoints p
                   · exact Or.inl hv
@@ -963,14 +974,14 @@ theorem mixed_det_union_ne_zero_of_perfect_matching {F : Type*} [Field F]
   obtain ⟨N,hN,hd⟩ := (hcriterion s).mp hs
   refine (hcriterion (s ∪ t)).mpr ⟨N ∪ M, ⟨?_, ?_⟩, ?_⟩
   · intro e he
-    rcases Finset.mem_union.mp he with (he | he)
+    rcases x0.mp he with (he | he)
     · have h := hN.1 e he
       exact ⟨h.1,h.2.1,h.2.2.trans Finset.subset_union_left⟩
     · have h := hM.1 e he
       exact ⟨h.1,h.2.1,h.2.2.trans Finset.subset_union_right⟩
   · intro e he f hf hne
-    rcases Finset.mem_union.mp he with (he | he) <;>
-      rcases Finset.mem_union.mp hf with (hf | hf)
+    rcases x0.mp he with (he | he) <;>
+      rcases x0.mp hf with (hf | hf)
     · exact hN.2 e he f hf hne
     · exact hst.mono (hN.1 e he).2.2 (hM.1 f hf).2.2
     · exact hst.symm.mono (hM.1 e he).2.2 (hN.1 f hf).2.2
@@ -979,8 +990,8 @@ theorem mixed_det_union_ne_zero_of_perfect_matching {F : Type*} [Field F]
         s \ N.biUnion markedEndpoints := by
       rw [Finset.union_biUnion, hcover]
       ext x
-      simp only [Finset.mem_sdiff, Finset.mem_union]
-      have h : ¬ (x ∈ s ∧ x ∈ t) := fun hxt => Finset.disjoint_left.mp hst hxt.1 hxt.2
+      simp only [q0, x0]
+      have h : ¬ (x ∈ s ∧ x ∈ t) := fun hxt => z9.mp hst hxt.1 hxt.2
       tauto
     rwa [hres]
 end MatchingRank
@@ -998,14 +1009,14 @@ namespace MatchingRank
 variable {F : Type*} [Field F] {n y x z : Type*}
   [Fintype y] [Fintype x] [Fintype z] [DecidableEq y]
 private theorem det_ne_zero_of_full_rank {i : Type*} [Fintype i] [DecidableEq i]
-    (A : Matrix i i F) (h : A.rank = Fintype.card i) : A.det ≠ 0 := by
+    (A : Matrix i i F) (h : A.rank = z6 i) : A.det ≠ 0 := by
   have hr := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
   change A.rank + finrank F (LinearMap.ker A.mulVecLin) = finrank F (i → F) at hr
   rw [Module.finrank_pi] at hr
   have hk : finrank F (LinearMap.ker A.mulVecLin) = 0 := by omega
   have hz : LinearMap.ker A.mulVecLin = ⊥ := Submodule.finrank_eq_zero.mp hk
-  have hu : IsUnit A := Matrix.mulVec_injective_iff_isUnit.mp (LinearMap.ker_eq_bot.mp hz)
-  exact isUnit_iff_ne_zero.mp ((Matrix.isUnit_iff_isUnit_det A).mp hu)
+  have hu : IsUnit A := x1.mp (LinearMap.ker_eq_bot.mp hz)
+  exact isUnit_iff_ne_zero.mp ((xa A).mp hu)
 /-- A rectangular rank gain over a nonsingular principal minor of an alternating
 matrix gives a principal rank gain of two. The row and column witnesses are taken
 from the indicated borders. -/
@@ -1013,7 +1024,7 @@ theorem exists_principal_extension_of_bordered_rank (A : Matrix n n F)
     (hdiag : ∀ i, A i i = 0) (hskew : ∀ i j, A i j = -A j i)
     (f : y → n) (u : x → n) (v : z → n)
     (hf : (A.submatrix f f).det ≠ 0)
-    (hr : Fintype.card y < (A.submatrix (Sum.elim f u) (Sum.elim f v)).rank) :
+    (hr : z6 y < (A.submatrix (Sum.elim f u) (Sum.elim f v)).rank) :
     ∃ (i : x) (j : z),
       (A.submatrix (Sum.elim f ![u i,v j]) (Sum.elim f ![u i,v j])).det ≠ 0 := by
   classical
@@ -1024,31 +1035,31 @@ theorem exists_principal_extension_of_bordered_rank (A : Matrix n n F)
   let E := C * K⁻¹
   have hk : IsUnit K.det := isUnit_iff_ne_zero.mpr hf
   have he : E * K = C := by
-    rw [show E = C*K⁻¹ from rfl, Matrix.mul_assoc, Matrix.nonsing_inv_mul K hk, Matrix.mul_one]
+    rw [show E = C*K⁻¹ from rfl, xl, xc K hk, jy]
   have hBord : A.submatrix (Sum.elim f u) (Sum.elim f v) =
-      Matrix.fromBlocks K B C D := by
-    apply Matrix.ext
+      z0 K B C D := by
+    apply z8
     rintro (i | i) (j | j) <;> rfl
   have hSchur : D ≠ E * B := by
     intro heq
-    have hfac : Matrix.fromBlocks K B C D =
-        (Matrix.fromRows (1 : Matrix y y F) E) * (Matrix.fromCols K B) := by
-      rw [Matrix.fromRows_mul_fromCols, Matrix.one_mul, Matrix.one_mul, he, heq]
+    have hfac : z0 K B C D =
+        (zy (1 : Matrix y y F) E) * (xh K B) := by
+      rw [qr, xw, xw, he, heq]
     rw [hBord, hfac] at hr
-    have hle := Matrix.rank_mul_le_left
-      (Matrix.fromRows (1 : Matrix y y F) E) (Matrix.fromCols K B)
-    exact (not_lt_of_ge (hle.trans (Matrix.rank_le_card_width _))) hr
+    have hle := x3
+      (zy (1 : Matrix y y F) E) (xh K B)
+    exact (not_lt_of_ge (hle.trans (zi _))) hr
   have hEntry : ∃ (i : x) (j : z), D i j ≠ (E * B) i j := by
     by_contra! h
-    exact hSchur (Matrix.ext h)
+    exact hSchur (z8 h)
   obtain ⟨i,j,hij⟩ := hEntry
   let f₀ : y ⊕ Fin 1 → n := Sum.elim f (fun _ => u i)
   let f₁ : y ⊕ Fin 1 → n := Sum.elim f (fun _ => v j)
   let R := A.submatrix f₀ f₁
-  have hR : R = Matrix.fromBlocks K (B.submatrix id (fun _ : Fin 1 => j))
+  have hR : R = z0 K (B.submatrix id (fun _ : Fin 1 => j))
       (C.submatrix (fun _ : Fin 1 => i) id)
       (D.submatrix (fun _ : Fin 1 => i) (fun _ : Fin 1 => j)) := by
-    apply Matrix.ext
+    apply z8
     rintro (a | a) (b | b) <;> rfl
   have hRdet : R.det ≠ 0 := by
     let : Invertible K := Matrix.invertibleOfIsUnitDet K hk
@@ -1059,19 +1070,19 @@ theorem exists_principal_extension_of_bordered_rank (A : Matrix n n F)
   let a : y ⊕ Fin 1 → y ⊕ Fin 2 := Sum.map id (fun _ => 0)
   let b : y ⊕ Fin 1 → y ⊕ Fin 2 := Sum.map id (fun _ => 1)
   have hQR : Q.submatrix a b = R := by
-    apply Matrix.ext
+    apply z8
     rintro (a | a) (b | b) <;> rfl
-  have hlo := Matrix.rank_submatrix_le Q a b
-  rw [hQR, Matrix.rank_of_det_ne_zero hRdet, Fintype.card_sum, Fintype.card_fin] at hlo
-  have hhi := Matrix.rank_le_card_width Q
-  rw [Fintype.card_sum, Fintype.card_fin] at hhi
+  have hlo := z1 Q a b
+  rw [hQR, z2 hRdet, zj, zo] at hlo
+  have hhi := zi Q
+  rw [zj, zo] at hhi
   have hKpar := even_rank_of_alternating K
     (fun i => hdiag (f i)) (fun i j => hskew (f i) (f j))
-  rw [Matrix.rank_of_det_ne_zero (show K.det ≠ 0 from hf)] at hKpar
+  rw [z2 (show K.det ≠ 0 from hf)] at hKpar
   have hQpar := even_rank_of_alternating Q
     (fun i => hdiag (g i)) (fun i j => hskew (g i) (g j))
   refine ⟨i,j,det_ne_zero_of_full_rank Q ?_⟩
-  rw [Fintype.card_sum, Fintype.card_fin]
+  rw [zj, zo]
   obtain ⟨a, ha⟩ := hKpar
   obtain ⟨b, hb⟩ := hQpar
   omega
@@ -1089,18 +1100,18 @@ variable {n : Type*} [DecidableEq n]
 /-- On disjoint sets, the subtype of their union is equivalent to their sum. -/
 noncomputable def unionIndex (s t : Finset n) (h : Disjoint s t) : (↥s ⊕ ↥t) ≃ ↥(s ∪ t) :=
   Equiv.ofBijective (Sum.elim
-    (fun i : ↥s => (⟨i.val, Finset.mem_union_left _ i.property⟩ : ↥(s ∪ t)))
-    (fun j : ↥t => ⟨j.val, Finset.mem_union_right _ j.property⟩)) <| by
+    (fun i : ↥s => (⟨i.val, qb _ i.property⟩ : ↥(s ∪ t)))
+    (fun j : ↥t => ⟨j.val, xx _ j.property⟩)) <| by
     constructor
     · intro p q he
       have hh := congrArg (fun w : ↥(s ∪ t) => w.val) he
       rcases p with i | i <;> rcases q with j | j
       · exact congrArg Sum.inl (Subtype.ext hh)
-      · exact (Finset.disjoint_left.mp h i.property (hh ▸ j.property)).elim
-      · exact (Finset.disjoint_left.mp h (hh ▸ j.property) i.property).elim
+      · exact (z9.mp h i.property (hh ▸ j.property)).elim
+      · exact (z9.mp h (hh ▸ j.property) i.property).elim
       · exact congrArg Sum.inr (Subtype.ext hh)
     · intro i
-      rcases Finset.mem_union.mp i.property with (hi | hi)
+      rcases x0.mp i.property with (hi | hi)
       · exact ⟨Sum.inl ⟨i.val,hi⟩, rfl⟩
       · exact ⟨Sum.inr ⟨i.val,hi⟩, rfl⟩
 @[simp] theorem unionIndex_inl_val (s t : Finset n) (h : Disjoint s t) (i : ↥s) :
@@ -1115,9 +1126,9 @@ private noncomputable def pairIndex (a b : n) (h : a ≠ b) : Fin 2 ≃ ↥({a,b
       have hh := congrArg (fun v : ↥({a,b} : Finset n) => v.val) he
       fin_cases i <;> fin_cases j <;> simp [h,h.symm] at hh ⊢
     · intro v
-      rcases Finset.mem_insert.mp v.property with (hv | hv)
+      rcases zf.mp v.property with (hv | hv)
       · exact ⟨0, Subtype.ext hv.symm⟩
-      · exact ⟨1, Subtype.ext (Finset.mem_singleton.mp hv).symm⟩
+      · exact ⟨1, Subtype.ext (zb.mp hv).symm⟩
 /-- Bordered rank augmentation stated for three pairwise disjoint sets of vertices. -/
 theorem exists_principal_extension_finset {F : Type*} [Field F]
     (A : Matrix n n F) (hdiag : ∀ i, A i i = 0) (hskew : ∀ i j, A i j = -A j i)
@@ -1130,23 +1141,23 @@ theorem exists_principal_extension_finset {F : Type*} [Field F]
   let fv : ↥s ⊕ ↥v → n := Sum.elim Subtype.val Subtype.val
   let C := A.submatrix (Subtype.val : ↥(s∪u) → n) (Subtype.val : ↥(s∪v) → n)
   have he : A.submatrix fu fv = C.submatrix (unionIndex s u hsu) (unionIndex s v hsv) := by
-    apply Matrix.ext
+    apply z8
     rintro (i | i) (j | j) <;> rfl
-  have hr' : Fintype.card ↥s < (A.submatrix fu fv).rank := by
-    rw [he, Matrix.rank_submatrix, Fintype.card_coe]
+  have hr' : z6 ↥s < (A.submatrix fu fv).rank := by
+    rw [he, ze, z3]
     exact hr
   obtain ⟨i,j,hij⟩ := exists_principal_extension_of_bordered_rank A hdiag hskew
     (Subtype.val : ↥s → n) (Subtype.val : ↥u → n) (Subtype.val : ↥v → n) hs hr'
   have hne : i.val ≠ j.val := fun h =>
-    Finset.disjoint_left.mp huv i.property (h ▸ j.property)
+    z9.mp huv i.property (h ▸ j.property)
   let t : Finset n := {i.val,j.val}
   have hst : Disjoint s t := by
-    rw [Finset.disjoint_left]
+    rw [z9]
     intro k hk ht
-    rcases Finset.mem_insert.mp ht with (rfl | ht)
-    · exact Finset.disjoint_left.mp hsu hk i.property
-    · have he := Finset.mem_singleton.mp ht
-      exact Finset.disjoint_left.mp hsv (he ▸ hk) j.property
+    rcases zf.mp ht with (rfl | ht)
+    · exact z9.mp hsu hk i.property
+    · have he := zb.mp ht
+      exact z9.mp hsv (he ▸ hk) j.property
   let e : (↥s ⊕ Fin 2) ≃ ↥(s ∪ t) :=
     (Equiv.sumCongr (Equiv.refl ↥s) (pairIndex i.val j.val hne)).trans (unionIndex s t hst)
   let f : ↥s ⊕ Fin 2 → n := Sum.elim Subtype.val ![i.val,j.val]
@@ -1155,11 +1166,11 @@ theorem exists_principal_extension_finset {F : Type*} [Field F]
     · rfl
     · fin_cases x <;> rfl
   have hm : A.submatrix f f = (principal A (s ∪ t)).submatrix e e := by
-    apply Matrix.ext
+    apply z8
     intro a b
-    simp only [Matrix.submatrix_apply, hf]
+    simp only [zv, hf]
   change (A.submatrix f f).det ≠ 0 at hij
-  rw [hm, Matrix.det_submatrix_equiv_self] at hij
+  rw [hm, zh] at hij
   exact ⟨i.val,i.property,j.val,j.property,hij⟩
 /-- If the exterior rows indexed by a nonsingular principal set already account for
 the border rows, deleting the latter rows preserves the exterior-column rank. -/
@@ -1171,43 +1182,43 @@ theorem exterior_rank_eq_of_border_rank_le {F : Type*} [Field F] [Fintype n]
   let B := A.submatrix id (Subtype.val : ↥xᶜ → n)
   let Bₛ := B.submatrix (Subtype.val : ↥s → n) id
   let Bₓ := B.submatrix (Subtype.val : ↥(s ∪ x) → n) id
-  let Bs := Submodule.span F (Set.range Bₛ.row)
-  let Bx := Submodule.span F (Set.range Bₓ.row)
+  let Bs := Submodule.span F (zd Bₛ.row)
+  let Bx := Submodule.span F (zd Bₓ.row)
   let bt := principal A xᶜ
   have hrs : s.card ≤ Bₛ.rank := by
     let e : ↥s → ↥xᶜ := fun i => ⟨i.val, hsx i.property⟩
-    have hle := Matrix.rank_submatrix_le Bₛ id e
+    have hle := z1 Bₛ id e
     change (principal A s).rank ≤ Bₛ.rank at hle
-    rw [Matrix.rank_of_det_ne_zero hs, Fintype.card_coe] at hle
+    rw [z2 hs, z3] at hle
     exact hle
   have hle : Bs ≤ Bx := by
     apply Submodule.span_le.mpr
     rintro _ ⟨i, rfl⟩
-    exact Submodule.subset_span ⟨⟨i.val, Finset.mem_union_left _ i.property⟩, rfl⟩
+    exact Submodule.subset_span ⟨⟨i.val, qb _ i.property⟩, rfl⟩
   have he : Bs = Bx := by
     apply Submodule.eq_of_le_of_finrank_eq hle
-    have h₁ : s.card ≤ finrank F Bs := (Matrix.rank_eq_finrank_span_row Bₛ) ▸ hrs
-    have h₂ : finrank F Bx ≤ s.card := (Matrix.rank_eq_finrank_span_row Bₓ) ▸ hr
+    have h₁ : s.card ≤ finrank F Bs := (zg Bₛ) ▸ hrs
+    have h₂ : finrank F Bx ≤ s.card := (zg Bₓ) ▸ hr
     have h₃ := Submodule.finrank_mono hle
     omega
-  have hst : Bs ≤ Submodule.span F (Set.range bt.row) := by
+  have hst : Bs ≤ Submodule.span F (zd bt.row) := by
     apply Submodule.span_le.mpr
     rintro _ ⟨i, rfl⟩
     exact Submodule.subset_span ⟨⟨i.val, hsx i.property⟩, rfl⟩
-  have hall : Submodule.span F (Set.range B.row) ≤ Submodule.span F (Set.range bt.row) := by
+  have hall : Submodule.span F (zd B.row) ≤ Submodule.span F (zd bt.row) := by
     apply Submodule.span_le.mpr
     rintro _ ⟨i, rfl⟩
     by_cases hi : i ∈ x
     · apply hst
       rw [he]
-      exact Submodule.subset_span ⟨⟨i, Finset.mem_union_right _ hi⟩, rfl⟩
-    · exact Submodule.subset_span ⟨⟨i, Finset.mem_compl.mpr hi⟩, rfl⟩
+      exact Submodule.subset_span ⟨⟨i, xx _ hi⟩, rfl⟩
+    · exact Submodule.subset_span ⟨⟨i, z4.mpr hi⟩, rfl⟩
   apply le_antisymm
   · rw [show (A.submatrix id (Subtype.val : ↥xᶜ → n)) = B from rfl,
-      show principal A xᶜ = bt from rfl, Matrix.rank_eq_finrank_span_row B,
-      Matrix.rank_eq_finrank_span_row bt]
+      show principal A xᶜ = bt from rfl, zg B,
+      zg bt]
     exact Submodule.finrank_mono hall
-  · exact Matrix.rank_submatrix_le B Subtype.val id
+  · exact z1 B Subtype.val id
 end MatchingRank
 end
 section
@@ -1238,27 +1249,27 @@ private theorem mixed_fraction_principal_det_iff (A : Matrix n n F) (es : List (
 omit [Fintype n] in
 private theorem disjoint_pair_erase_left (s : Finset n) {a b : n} (hb : b ∉ s) :
     Disjoint ({a,b} : Finset n) (s.erase a) := by
-  rw [Finset.disjoint_left]
+  rw [z9]
   intro x hpair hxs
-  rcases Finset.mem_insert.mp hpair with (rfl | hpair)
-  · exact (Finset.mem_erase.mp hxs).1 rfl
-  · exact hb ((Finset.mem_singleton.mp hpair) ▸ (Finset.mem_erase.mp hxs).2)
+  rcases zf.mp hpair with (rfl | hpair)
+  · exact (z5.mp hxs).1 rfl
+  · exact hb ((zb.mp hpair) ▸ (z5.mp hxs).2)
 omit [Fintype n] in
 private theorem even_card_erase_of_odd (s : Finset n) (a : n) (ha : a ∈ s)
     (h : Odd s.card) : Even (s.erase a).card := by
-  rw [Finset.card_erase_of_mem ha]
+  rw [xs ha]
   obtain ⟨k,hk⟩ := h
   exact ⟨k,by omega⟩
 omit [Fintype n] in
 private theorem union_pair_erase_eq (Y X Z : Finset n) {a b : n} (ha : a ∈ X) (hb : b ∈ Z) :
     ((Y ∪ {a,b}) ∪ X.erase a) ∪ Z.erase b = Y ∪ (X ∪ Z) := by
-  have hs₁ : ({a} : Finset n) ∪ X.erase a = X := by rw [Finset.singleton_union, Finset.insert_erase ha]
-  have hs₂ : ({b} : Finset n) ∪ Z.erase b = Z := by rw [Finset.singleton_union, Finset.insert_erase hb]
+  have hs₁ : ({a} : Finset n) ∪ X.erase a = X := by rw [j5, qe ha]
+  have hs₂ : ({b} : Finset n) ∪ Z.erase b = Z := by rw [j5, qe hb]
   calc
     ((Y ∪ {a,b}) ∪ X.erase a) ∪ Z.erase b =
         Y ∪ ((({a} : Finset n) ∪ X.erase a) ∪ (({b} : Finset n) ∪ Z.erase b)) := by
       ext x
-      simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]
+      simp only [x0, zf, zb]
       tauto
     _ = _ := by rw [hs₁,hs₂]
 set_option maxHeartbeats 950000 in
@@ -1281,41 +1292,41 @@ theorem omitted_class_is_odd_and_preserves_exterior_rank
   let G := mixedFractionMatrix A es
   have hGY : (principal G Y).det ≠ 0 := (mixed_fraction_principal_det_iff A es Y).mpr hT
   have hout (j : c) (hj : j ∉ T) : Disjoint Y (P j) := by
-    rw [Finset.disjoint_left]
+    rw [z9]
     intro a ha hab
-    obtain ⟨k,hk,hak⟩ := Finset.mem_biUnion.mp ha
+    obtain ⟨k,hk,hak⟩ := zp.mp ha
     have hkj : k ≠ j := fun h => hj (h ▸ hk)
-    exact Finset.disjoint_left.mp (hdis hkj) hak hab
+    exact z9.mp (hdis hkj) hak hab
   have hodd (j : c) (hj : j ∉ T) : Odd (P j).card := by
     by_contra! hnot
-    have heven : Even (P j).card := Nat.not_odd_iff_even.mp hnot
+    have heven : Even (P j).card := jc.mp hnot
     obtain ⟨M,hM,hcov⟩ := exists_perfect_markedMatching_of_even_clique es (P j)
       (hclique j) heven
     have hm := mixed_det_union_ne_zero_of_perfect_matching A hdiag hskew es Y (P j)
       (hout j hj) hT M hM hcov
     have hdet : (principal (mixedEdgeMatrix A es) ((insert j T).biUnion P)).det ≠ 0 := by
-      rw [Finset.biUnion_insert, Finset.union_comm]
+      rw [xo, Finset.union_comm]
       exact hm
     have hh := hmax _ hdet
-    rw [Finset.card_insert_of_notMem hj] at hh
+    rw [zl hj] at hh
     omega
   refine ⟨hodd i hi, ?_⟩
   have hYsub : Y ⊆ (P i)ᶜ := by
     intro x hx
-    exact Finset.mem_compl.mpr fun h => Finset.disjoint_left.mp (hout i hi) hx h
+    exact z4.mpr fun h => z9.mp (hout i hi) hx h
   apply exterior_rank_eq_of_border_rank_le G (P i) Y hYsub hGY
   by_contra! hr
   let Z := (Y ∪ P i)ᶜ
   have hYZ : Y ∪ Z = (P i)ᶜ := by
     ext x
-    simp only [Z, Finset.mem_union, Finset.mem_compl]
-    have hd : ¬(x ∈ Y ∧ x ∈ P i) := fun h => Finset.disjoint_left.mp (hout i hi) h.1 h.2
+    simp only [Z, x0, z4]
+    have hd : ¬(x ∈ Y ∧ x ∈ P i) := fun h => z9.mp (hout i hi) h.1 h.2
     tauto
   have hb : Y.card <
       (G.submatrix (Subtype.val : ↥(Y∪P i) → n) (Subtype.val : ↥(Y∪Z) → n)).rank := by
     rwa [hYZ]
   have hdz : Disjoint (Y ∪ P i) Z :=
-    Finset.disjoint_left.mpr fun _ h₁ h₂ => Finset.mem_compl.mp h₂ h₁
+    z9.mpr fun _ h₁ h₂ => z4.mp h₂ h₁
   have hGdiag (a : n) : G a a = 0 := by
     change algebraMap _ _ (mixedEdgeMatrix A es a a) = 0
     rw [mixedEdgeMatrix_diag A hdiag es a, map_zero]
@@ -1323,33 +1334,33 @@ theorem omitted_class_is_odd_and_preserves_exterior_rank
     change algebraMap _ _ (mixedEdgeMatrix A es a b) = -algebraMap _ _ (mixedEdgeMatrix A es b a)
     rw [mixedEdgeMatrix_skew A hskew es a b, map_neg]
   obtain ⟨a,ha,b,hbZ,hdet⟩ := exists_principal_extension_finset G hGdiag hGskew
-    Y (P i) Z (hout i hi) (Finset.disjoint_union_left.mp hdz).1
-      (Finset.disjoint_union_left.mp hdz).2 hGY hb
-  have hbY : b ∉ Y := fun hb => Finset.disjoint_left.mp hdz
-    (Finset.mem_union_left _ hb) hbZ
-  have hbi : b ∉ P i := fun hb => Finset.disjoint_left.mp hdz
-    (Finset.mem_union_right _ hb) hbZ
+    Y (P i) Z (hout i hi) (xf.mp hdz).1
+      (xf.mp hdz).2 hGY hb
+  have hbY : b ∉ Y := fun hb => z9.mp hdz
+    (qb _ hb) hbZ
+  have hbi : b ∉ P i := fun hb => z9.mp hdz
+    (xx _ hb) hbZ
   obtain ⟨j,hbj⟩ := hcover b
   have hji : j ≠ i := fun h => hbi (h ▸ hbj)
-  have hj : j ∉ T := fun ht => hbY (Finset.mem_biUnion.mpr ⟨j,ht,hbj⟩)
+  have hj : j ∉ T := fun ht => hbY (zp.mpr ⟨j,ht,hbj⟩)
   let Y' := Y ∪ ({a,b} : Finset n)
   let A' := (P i).erase a
   let B' := (P j).erase b
   have hY' : (principal (mixedEdgeMatrix A es) Y').det ≠ 0 :=
     (mixed_fraction_principal_det_iff A es Y').mp hdet
-  have ha' : a ∉ P j := fun h => Finset.disjoint_left.mp (hdis hji.symm) ha h
-  have hY'A : Disjoint Y' A' := Finset.disjoint_union_left.mpr
-    ⟨(hout i hi).mono_right (Finset.erase_subset _ _), disjoint_pair_erase_left _ hbi⟩
-  have hY'B : Disjoint Y' B' := Finset.disjoint_union_left.mpr
-    ⟨(hout j hj).mono_right (Finset.erase_subset _ _), by
-      rw [Finset.pair_comm a b]
+  have ha' : a ∉ P j := fun h => z9.mp (hdis hji.symm) ha h
+  have hY'A : Disjoint Y' A' := xf.mpr
+    ⟨(hout i hi).mono_right (xb _ _), disjoint_pair_erase_left _ hbi⟩
+  have hY'B : Disjoint Y' B' := xf.mpr
+    ⟨(hout j hj).mono_right (xb _ _), by
+      rw [js a b]
       exact disjoint_pair_erase_left _ ha'⟩
   have hAB : Disjoint A' B' := (hdis hji.symm).mono
-    (Finset.erase_subset _ _) (Finset.erase_subset _ _)
+    (xb _ _) (xb _ _)
   have hA'c : MarkedClique es A' := fun a ha b hb hab =>
-    hclique i a ((Finset.mem_erase.mp ha).2) b ((Finset.mem_erase.mp hb).2) hab
+    hclique i a ((z5.mp ha).2) b ((z5.mp hb).2) hab
   have hB'c : MarkedClique es B' := fun a ha b hb hab =>
-    hclique j a ((Finset.mem_erase.mp ha).2) b ((Finset.mem_erase.mp hb).2) hab
+    hclique j a ((z5.mp ha).2) b ((z5.mp hb).2) hab
   obtain ⟨M,hM,hMc⟩ := exists_perfect_markedMatching_of_even_clique es A'
     hA'c (even_card_erase_of_odd (P i) a ha (hodd i hi))
   obtain ⟨N,hN,hNc⟩ := exists_perfect_markedMatching_of_even_clique es B'
@@ -1357,10 +1368,10 @@ theorem omitted_class_is_odd_and_preserves_exterior_rank
   have hfirst := mixed_det_union_ne_zero_of_perfect_matching A hdiag hskew es
     Y' A' hY'A hY' M hM hMc
   have hsecond := mixed_det_union_ne_zero_of_perfect_matching A hdiag hskew es
-    (Y' ∪ A') B' (Finset.disjoint_union_left.mpr ⟨hY'B,hAB⟩) hfirst N hN hNc
+    (Y' ∪ A') B' (xf.mpr ⟨hY'B,hAB⟩) hfirst N hN hNc
   have hsets : (Y' ∪ A') ∪ B' = (insert i (insert j T)).biUnion P := by
     change ((Y ∪ {a,b}) ∪ (P i).erase a) ∪ (P j).erase b = _
-    rw [union_pair_erase_eq Y (P i) (P j) ha hbj, Finset.biUnion_insert, Finset.biUnion_insert]
+    rw [union_pair_erase_eq Y (P i) (P j) ha hbj, xo, xo]
     change Y ∪ (P i ∪ P j) = P i ∪ (P j ∪ Y)
     ac_rfl
   have hd : (principal (mixedEdgeMatrix A es) ((insert i (insert j T)).biUnion P)).det ≠ 0 := by
@@ -1368,7 +1379,7 @@ theorem omitted_class_is_odd_and_preserves_exterior_rank
     exact hsecond
   have hcontra := hmax _ hd
   have hijT : i ∉ insert j T := by simp [hi,hji.symm]
-  rw [Finset.card_insert_of_notMem hijT, Finset.card_insert_of_notMem hj] at hcontra
+  rw [zl hijT, zl hj] at hcontra
   omega
 /-- When the full mixed matrix is singular, a marked-clique partition always gives
 an odd class with the exterior-rank equality. If there are no singleton classes,
@@ -1379,30 +1390,30 @@ theorem exists_odd_class_preserving_exterior_rank
     (hcover : ∀ x : n, ∃ i, x ∈ P i)
     (A : Matrix n n F) (hdiag : ∀ i, A i i = 0) (hskew : ∀ i j, A i j = -A j i)
     (es : List (n × n)) (hclique : ∀ i, MarkedClique es (P i))
-    (hsing : (principal (mixedEdgeMatrix A es) Finset.univ).det = 0) :
+    (hsing : (principal (mixedEdgeMatrix A es) z7).det = 0) :
     ∃ i : c, Odd (P i).card ∧
       ((mixedFractionMatrix A es).submatrix id (Subtype.val : ↥(P i)ᶜ → n)).rank =
         (principal (mixedFractionMatrix A es) (P i)ᶜ).rank := by
   classical
-  let Good := (Finset.univ : Finset (Finset c)).filter
+  let Good := (z7 : Finset (Finset c)).filter
     (fun U => (principal (mixedEdgeMatrix A es) (U.biUnion P)).det ≠ 0)
   have h₀ : (principal (mixedEdgeMatrix A es) ((∅ : Finset c).biUnion P)).det ≠ 0 := by
     have he : (∅ : Finset c).biUnion P = ∅ := by simp
-    rw [he, Matrix.det_isEmpty]
+    rw [he, zt]
     exact one_ne_zero
-  have hG : Good.Nonempty := ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_univ _,h₀⟩⟩
-  obtain ⟨T,hT,hmax⟩ := Finset.exists_max_image Good Finset.card hG
-  have hdT := (Finset.mem_filter.mp hT).2
+  have hG : Good.Nonempty := ⟨∅, zm.mpr ⟨zr _,h₀⟩⟩
+  obtain ⟨T,hT,hmax⟩ := j3 Good Finset.card hG
+  have hdT := (zm.mp hT).2
   have hmax' (U : Finset c) (hU : (principal (mixedEdgeMatrix A es) (U.biUnion P)).det ≠ 0) :
-      U.card ≤ T.card := hmax U (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hU⟩)
-  have hc : (Finset.univ : Finset c).biUnion P = Finset.univ := by
-    apply Finset.eq_univ_iff_forall.mpr
+      U.card ≤ T.card := hmax U (zm.mpr ⟨zr _,hU⟩)
+  have hc : (z7 : Finset c).biUnion P = z7 := by
+    apply xq.mpr
     intro x
     obtain ⟨j,hx⟩ := hcover x
-    exact Finset.mem_biUnion.mpr ⟨j,Finset.mem_univ _,hx⟩
+    exact zp.mpr ⟨j,zr _,hx⟩
   have ho : ∃ i, i ∉ T := by
     by_contra! hall
-    have hT' : T = Finset.univ := Finset.eq_univ_iff_forall.mpr hall
+    have hT' : T = z7 := xq.mpr hall
     rw [hT',hc] at hdT
     exact hdT hsing
   obtain ⟨i,hi⟩ := ho
@@ -1421,7 +1432,7 @@ namespace MatchingRank
 variable {F : Type*} [Field F] {m n : Type*} [Fintype m] [Fintype n]
 /-- Full column rank is equivalent to independence of the columns. -/
 theorem full_column_rank_iff_independent (A : Matrix m n F) :
-    A.rank = Fintype.card n ↔ LinearIndependent F A.col := by
+    A.rank = z6 n ↔ LinearIndependent F A.col := by
   constructor
   · intro h
     have hr := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
@@ -1430,7 +1441,7 @@ theorem full_column_rank_iff_independent (A : Matrix m n F) :
     have hk : finrank F (LinearMap.ker A.mulVecLin) = 0 := by omega
     have hz : LinearMap.ker A.mulVecLin = ⊥ := Submodule.finrank_eq_zero.mp hk
     have hinj := LinearMap.ker_eq_bot.mp hz
-    rw [Fintype.linearIndependent_iff]
+    rw [x8]
     intro c hc i
     have hmap : A.mulVecLin c = A.mulVecLin 0 := by
       rw [map_zero, Matrix.mulVecLin_apply, Matrix.mulVec_eq_sum]
@@ -1439,26 +1450,26 @@ theorem full_column_rank_iff_independent (A : Matrix m n F) :
     exact congrFun (hinj hmap) i
   · intro h
     have hr := LinearIndependent.rank_matrix (M := Aᵀ) h
-    rwa [Matrix.rank_transpose] at hr
+    rwa [x4] at hr
 /-- Full rank of a square matrix implies its determinant is nonzero. -/
 theorem det_ne_zero_of_rank_card [DecidableEq n] (A : Matrix n n F)
-    (h : A.rank = Fintype.card n) : A.det ≠ 0 := by
+    (h : A.rank = z6 n) : A.det ≠ 0 := by
   have hr := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
   change A.rank + finrank F (LinearMap.ker A.mulVecLin) = finrank F (n → F) at hr
   rw [Module.finrank_pi] at hr
   have hk : finrank F (LinearMap.ker A.mulVecLin) = 0 := by omega
   have hz : LinearMap.ker A.mulVecLin = ⊥ := Submodule.finrank_eq_zero.mp hk
-  have hu : IsUnit A := Matrix.mulVec_injective_iff_isUnit.mp (LinearMap.ker_eq_bot.mp hz)
-  exact isUnit_iff_ne_zero.mp ((Matrix.isUnit_iff_isUnit_det A).mp hu)
+  have hu : IsUnit A := x1.mp (LinearMap.ker_eq_bot.mp hz)
+  exact isUnit_iff_ne_zero.mp ((xa A).mp hu)
 /-- Select rows making a full-column-rank rectangular matrix square and nonsingular. -/
 theorem exists_nonsingular_row_restriction [DecidableEq n] (A : Matrix m n F)
-    (h : A.rank = Fintype.card n) :
+    (h : A.rank = z6 n) :
     ∃ g : n ↪ m, (A.submatrix g id).det ≠ 0 := by
   classical
   obtain ⟨P,a,ha,hspan,hlin⟩ := exists_linearIndependent' F A.row
-  let : Fintype P := Fintype.ofInjective a ha
-  have hcard : Fintype.card P = Fintype.card n := by
-    rw [← h, Matrix.rank_eq_finrank_span_row, ← hspan, finrank_span_eq_card hlin]
+  let : Fintype P := xr a ha
+  have hcard : z6 P = z6 n := by
+    rw [← h, zg, ← hspan, finrank_span_eq_card hlin]
   let e := (Fintype.equivOfCardEq hcard).symm
   let g : n ↪ m := e.toEmbedding.trans ⟨a,ha⟩
   have hrows : LinearIndependent F (A.submatrix g id).row := hlin.comp e e.injective
@@ -1476,10 +1487,10 @@ theorem exists_full_rank_principal_superset [DecidableEq n] (A : Matrix n n F)
   let t := T.toFinset
   have ht : (t : Set n) = T := Set.coe_toFinset T
   have hsub : s ⊆ t := fun i hi => Set.mem_toFinset.mpr (hst hi)
-  have hspan' : Submodule.span F (Set.range (A.col ∘ (Subtype.val : ↥t → n))) =
-      Submodule.span F (Set.range A.col) := by
+  have hspan' : Submodule.span F (zd (A.col ∘ (Subtype.val : ↥t → n))) =
+      Submodule.span F (zd A.col) := by
     rw [Set.range_comp]
-    have hrt : Set.range (Subtype.val : ↥t → n) = (t : Set n) := by
+    have hrt : zd (Subtype.val : ↥t → n) = (t : Set n) := by
       ext x
       exact ⟨fun ⟨a,ha⟩ => ha ▸ a.property, fun h => ⟨⟨x,h⟩,rfl⟩⟩
     rw [hrt,ht]
@@ -1493,7 +1504,7 @@ theorem exists_full_rank_principal_superset [DecidableEq n] (A : Matrix n n F)
     change LinearIndepOn F A.col (t : Set n)
     rwa [ht]
   have hc : t.card = A.rank := by
-    rw [Matrix.rank_eq_finrank_span_cols, ← hspan', finrank_span_eq_card hlin, Fintype.card_coe]
+    rw [zc, ← hspan', finrank_span_eq_card hlin, z3]
   have hrc := independent_principal_cols_of_skew A hs (Subtype.val : ↥t → n) hspan' hlin
   exact ⟨t,hsub,hc,det_ne_zero_of_rank_card _ ((full_column_rank_iff_independent _).mpr hrc)⟩
 end MatchingRank
@@ -1530,7 +1541,7 @@ private theorem exists_principal_finset_full_rank {R : Type*} [Field R] (A : Mat
     (hs : ∀ i j, A i j = -A j i) :
     ∃ s : Finset n, s.card = A.rank ∧ (principal A s).det ≠ 0 := by
   have he : (principal A ∅).det ≠ 0 := by
-    rw [Matrix.det_isEmpty]
+    rw [zt]
     exact one_ne_zero
   obtain ⟨s,_,hr,hd⟩ := exists_full_rank_principal_superset A hs ∅ he
   exact ⟨s,hr,hd⟩
@@ -1538,7 +1549,7 @@ omit [Fintype n] [DecidableEq n] in
 private theorem principal_rank_mono {R : Type*} [Field R] (A : Matrix n n R)
     {s t : Finset n} (h : s ⊆ t) : (principal A s).rank ≤ (principal A t).rank := by
   let e : ↥s → ↥t := fun i => ⟨i.val,h i.property⟩
-  exact Matrix.rank_submatrix_le (principal A t) e e
+  exact z1 (principal A t) e e
 omit [Fintype n] in
 private theorem exists_principal_finset_within_full_rank {R : Type*} [Field R] (A : Matrix n n R)
     (hs : ∀ i j, A i j = -A j i) (U : Finset n) :
@@ -1549,25 +1560,25 @@ private theorem exists_principal_finset_within_full_rank {R : Type*} [Field R] (
   let t := s.map f
   have hsub : t ⊆ U := by
     intro i hi
-    obtain ⟨j,_,rfl⟩ := Finset.mem_map.mp hi
+    obtain ⟨j,_,rfl⟩ := zq.mp hi
     exact j.property
-  let e : ↥s ≃ ↥t := Finset.equivMap f s
+  let e : ↥s ≃ ↥t := xt f s
   have heq : (principal A t).submatrix e e = principal H s := by
-    apply Matrix.ext
+    apply z8
     intro i j
     rfl
-  rw [← heq, Matrix.det_submatrix_equiv_self] at hd
-  exact ⟨t,hsub,(Finset.card_map f).trans hr,hd⟩
+  rw [← heq, zh] at hd
+  exact ⟨t,hsub,(xi f).trans hr,hd⟩
 /-- The exact rank recurrence for prepending an independent marked edge. -/
 theorem mixed_fraction_rank_cons_edge (A : Matrix n n F)
     (hd : ∀ i, A i i = 0) (hs : ∀ i j, A i j = -A j i)
     (es : List (n × n)) {a b : n} (hab : a ≠ b) :
     (mixedFractionMatrix A ((a,b)::es)).rank =
       max (mixedFractionMatrix A es).rank
-        ((principal (mixedFractionMatrix A es) ((Finset.univ.erase a).erase b)).rank+2) := by
+        ((principal (mixedFractionMatrix A es) ((z7.erase a).erase b)).rank+2) := by
   let P := mixedFractionMatrix A es
   let Q := mixedFractionMatrix A ((a,b)::es)
-  let U := ((Finset.univ : Finset n).erase a).erase b
+  let U := ((z7 : Finset n).erase a).erase b
   let hP := mixed_fraction_det_iff_edgeDeletion A hd hs es
   let hQ := mixed_fraction_det_iff_edgeDeletion A hd hs ((a,b)::es)
   have hsP := mixed_fraction_matrix_skew A hs es
@@ -1578,40 +1589,40 @@ theorem mixed_fraction_rank_cons_edge (A : Matrix n n F)
     have h := (hQ s).mp hdet
     change EdgeDeletion A es s ∨ _ at h
     rcases h with (h | ⟨hne,ha,hb,h⟩)
-    · have hr := Matrix.rank_submatrix_le P (Subtype.val : ↥s → n) (Subtype.val : ↥s → n)
-      rw [Matrix.rank_of_det_ne_zero ((hP s).mpr h), Fintype.card_coe,hcard] at hr
+    · have hr := z1 P (Subtype.val : ↥s → n) (Subtype.val : ↥s → n)
+      rw [z2 ((hP s).mpr h), z3,hcard] at hr
       exact hr.trans (le_max_left _ _)
     · let t := (s.erase a).erase b
       have htu : t ⊆ U := by
         intro i hi
-        have h₁ := Finset.mem_erase.mp hi
-        have h₂ := Finset.mem_erase.mp h₁.2
-        exact Finset.mem_erase.mpr ⟨h₁.1,Finset.mem_erase.mpr ⟨h₂.1,Finset.mem_univ _⟩⟩
+        have h₁ := z5.mp hi
+        have h₂ := z5.mp h₁.2
+        exact z5.mpr ⟨h₁.1,z5.mpr ⟨h₂.1,zr _⟩⟩
       have ht : (principal P t).det ≠ 0 := (hP t).mpr h
       have hle := principal_rank_mono P htu
-      rw [Matrix.rank_of_det_ne_zero ht,Fintype.card_coe] at hle
-      have hb' : b ∈ s.erase a := Finset.mem_erase.mpr ⟨hab.symm,hb⟩
+      rw [z2 ht,z3] at hle
+      have hb' : b ∈ s.erase a := z5.mpr ⟨hab.symm,hb⟩
       have htcard : t.card = s.card-1-1 := by
         change ((s.erase a).erase b).card = _
-        rw [Finset.card_erase_of_mem hb',Finset.card_erase_of_mem ha]
+        rw [xs hb',xs ha]
       have : Q.rank ≤ (principal P U).rank+2 := by omega
       exact this.trans (le_max_right _ _)
   · apply max_le
     · obtain ⟨s,hcard,hdet⟩ := exists_principal_finset_full_rank P hsP
       have h : (principal Q s).det ≠ 0 := (hQ s).mpr (Or.inl ((hP s).mp hdet))
-      have hr := Matrix.rank_submatrix_le Q (Subtype.val : ↥s → n) (Subtype.val : ↥s → n)
-      rw [Matrix.rank_of_det_ne_zero h,Fintype.card_coe,hcard] at hr
+      have hr := z1 Q (Subtype.val : ↥s → n) (Subtype.val : ↥s → n)
+      rw [z2 h,z3,hcard] at hr
       exact hr
     · obtain ⟨t,ht,hcard,hdet⟩ := exists_principal_finset_within_full_rank P hsP U
       have ha : a ∉ t := fun ha =>
-        (Finset.mem_erase.mp (Finset.mem_erase.mp (ht ha)).2).1 rfl
-      have hb : b ∉ t := fun hb => (Finset.mem_erase.mp (ht hb)).1 rfl
+        (z5.mp (z5.mp (ht ha)).2).1 rfl
+      have hb : b ∉ t := fun hb => (z5.mp (ht hb)).1 rfl
       let s := insert a (insert b t)
       have ha' : a ∈ s := by simp [s]
       have hb' : b ∈ s := by simp [s]
       have he : (s.erase a).erase b = t := by
         ext x
-        simp only [s, Finset.mem_erase, Finset.mem_insert]
+        simp only [s, z5, zf]
         by_cases hx : x ∈ t
         · have hxa : x ≠ a := fun h => ha (h ▸ hx)
           have hxb : x ≠ b := fun h => hb (h ▸ hx)
@@ -1622,12 +1633,12 @@ theorem mixed_fraction_rank_cons_edge (A : Matrix n n F)
         change EdgeDeletion A es s ∨
           (a ≠ b ∧ a∈s ∧ b∈s ∧ EdgeDeletion A es ((s.erase a).erase b))
         exact Or.inr ⟨hab,ha',hb',by rw [he]; exact (hP t).mp hdet⟩
-      have hr := Matrix.rank_submatrix_le Q (Subtype.val : ↥s → n) (Subtype.val : ↥s → n)
+      have hr := z1 Q (Subtype.val : ↥s → n) (Subtype.val : ↥s → n)
       have hna : a ∉ insert b t := by simp [ha,hab]
       have hc : s.card = t.card+2 := by
         change (insert a (insert b t)).card = _
-        rw [Finset.card_insert_of_notMem hna,Finset.card_insert_of_notMem hb]
-      rw [Matrix.rank_of_det_ne_zero h,Fintype.card_coe,hc,hcard] at hr
+        rw [zl hna,zl hb]
+      rw [z2 h,z3,hc,hcard] at hr
       exact hr
 omit [Fintype n] in
 /-- Adding eligible marked edges preserves nonvanishing of every mixed principal minor. -/
@@ -1649,9 +1660,9 @@ theorem mixed_fraction_rank_mono_of_edge_mem
   obtain ⟨s,hcard,hdet⟩ := exists_principal_finset_full_rank (mixedFractionMatrix A es)
     (mixed_fraction_matrix_skew A hs es)
   have hfs := mixed_principal_det_mono_of_edge_mem A hd hs hef s hdet
-  have hr := Matrix.rank_submatrix_le (mixedFractionMatrix A fs)
+  have hr := z1 (mixedFractionMatrix A fs)
     (Subtype.val : ↥s → n) (Subtype.val : ↥s → n)
-  rwa [Matrix.rank_of_det_ne_zero hfs,Fintype.card_coe,hcard] at hr
+  rwa [z2 hfs,z3,hcard] at hr
 /-- The ordering and repetition of a marked edge list do not affect generic rank. -/
 theorem mixed_fraction_rank_eq_of_edge_mem_iff
     (A : Matrix n n F) (hd : ∀ i, A i i = 0) (hs : ∀ i j, A i j = -A j i)
@@ -1680,22 +1691,22 @@ theorem exists_rank_saturated_edges (A : Matrix n n F)
       (mixedFractionMatrix A S.toList).rank = (mixedFractionMatrix A E.toList).rank ∧
       ∀ a b : n, a ≠ b →
         ((a,b) ∈ S ↔
-          (principal (mixedFractionMatrix A S.toList) ((Finset.univ.erase a).erase b)).rank+2 ≤
+          (principal (mixedFractionMatrix A S.toList) ((z7.erase a).erase b)).rank+2 ≤
             (mixedFractionMatrix A S.toList).rank) := by
   classical
   let f := fun T : Finset (n × n) => (mixedFractionMatrix A T.toList).rank
-  let Good := (Finset.univ : Finset (Finset (n × n))).filter fun T => E ⊆ T ∧ f T = f E
-  have hGood : Good.Nonempty := ⟨E,Finset.mem_filter.mpr ⟨Finset.mem_univ _,Finset.Subset.rfl,rfl⟩⟩
-  obtain ⟨S,hS,hmax⟩ := Finset.exists_max_image Good Finset.card hGood
-  have hSE := (Finset.mem_filter.mp hS).2
+  let Good := (z7 : Finset (Finset (n × n))).filter fun T => E ⊆ T ∧ f T = f E
+  have hGood : Good.Nonempty := ⟨E,zm.mpr ⟨zr _,Finset.Subset.rfl,rfl⟩⟩
+  obtain ⟨S,hS,hmax⟩ := j3 Good Finset.card hGood
+  have hSE := (zm.mp hS).2
   refine ⟨S,hSE.1,hSE.2,fun a b hab => ?_⟩
   let A₀ := mixedFractionMatrix A S.toList
   have heq := mixed_fraction_rank_cons_edge A hd hs S.toList hab
   constructor
   · intro he
     have hm (e : n × n) : e ∈ ((a,b)::S.toList) ↔ e ∈ S.toList := by
-      rw [List.mem_cons]
-      exact ⟨fun h => h.elim (fun h => h.symm ▸ Finset.mem_toList.mpr he) id, Or.inr⟩
+      rw [qf]
+      exact ⟨fun h => h.elim (fun h => h.symm ▸ xj.mpr he) id, Or.inr⟩
     have hr := mixed_fraction_rank_eq_of_edge_mem_iff A hd hs hm
     rw [hr] at heq
     exact le_max_right _ _ |>.trans_eq heq.symm
@@ -1708,10 +1719,10 @@ theorem exists_rank_saturated_edges (A : Matrix n n F)
       unfold f
       rw [mixed_fraction_rank_eq_of_edge_mem_iff A hd hs hm,heq,max_eq_left hr]
     have hET : E ⊆ T := hSE.1.trans (Finset.subset_insert _ _)
-    have hTG : T ∈ Good := Finset.mem_filter.mpr ⟨Finset.mem_univ _,hET,hrT.trans hSE.2⟩
+    have hTG : T ∈ Good := zm.mpr ⟨zr _,hET,hrT.trans hSE.2⟩
     have hle := hmax T hTG
     change (insert (a,b) S).card ≤ S.card at hle
-    rw [Finset.card_insert_of_notMem he] at hle
+    rw [zl he] at hle
     omega
 /-- Adding marked edges at unchanged rank preserves the existence of rank-realizing
 principal minors avoiding any prescribed vertex. -/
@@ -1836,18 +1847,18 @@ theorem rank_omit_columns_add_card (A : Matrix m n F) (s : Finset n) :
           ∑ i : {i // i ∉ s}, A j i.val * (insertOutside F s) v i.val := by
         simp only [hval]
       _ = ∑ i ∈ sᶜ, A j i * (insertOutside F s) v i :=
-        (Finset.sum_subtype (p := fun i : n => i ∉ s) (F := inferInstance) sᶜ
-          (fun _ => Finset.mem_compl) (fun i => A j i * (insertOutside F s) v i)).symm
+        (jk (p := fun i : n => i ∉ s) (F := inferInstance) sᶜ
+          (fun _ => z4) (fun i => A j i * (insertOutside F s) v i)).symm
       _ = ∑ i : n, A j i * (insertOutside F s) v i := by
-        apply Finset.sum_subset (Finset.subset_univ _)
+        apply ql (q9 _)
         intro i _ hi
-        have hs : i ∈ s := by simpa only [Finset.mem_compl, not_not] using hi
+        have hs : i ∈ s := by simpa only [z4, not_not] using hi
         simp [insertOutside, hs]
   have hBr : B.rank = finrank F (LinearMap.range (A.mulVecLin.domRestrict (LinearMap.ker P))) := by
     rw [Matrix.rank, hB, LinearMap.range_comp, LinearEquiv.range, Submodule.map_top]
   have hPr : finrank F (LinearMap.range P) = s.card := by
     rw [LinearMap.range_eq_top.mpr (projectCoordinates_surjective s),
-      finrank_top, Module.finrank_pi, Fintype.card_coe]
+      finrank_top, Module.finrank_pi, z3]
   have h := finrank_range_restrict_ker_add A.mulVecLin P
   change B.rank + s.card = A.rank + finrank F
     (LinearMap.range (P.domRestrict (LinearMap.ker A.mulVecLin)))
@@ -1882,7 +1893,7 @@ theorem kernel_coordinates_proportional_iff_omit_pair_rank_lt (A : Matrix m n F)
   let B := A.submatrix id (Subtype.val : {k // k ∉ s} → n)
   have hident := rank_omit_columns_add_card A s
   change B.rank + s.card = A.rank + finrank F W at hident
-  rw [show s.card = 2 from Finset.card_pair hij] at hident
+  rw [show s.card = 2 from qp hij] at hident
   have hpro : ∀ x : X, P x ai = kernelCoordinate A i x ∧ P x aj = kernelCoordinate A j x :=
     fun _ => ⟨rfl, rfl⟩
   change (∃ c : F, kernelCoordinate A j = c • kernelCoordinate A i) ↔ B.rank < A.rank
@@ -1899,7 +1910,7 @@ theorem kernel_coordinates_proportional_iff_omit_pair_rank_lt (A : Matrix m n F)
       refine Submodule.mem_span_singleton.mpr ⟨kernelCoordinate A i x, ?_⟩
       funext k
       have hk : k.val = i ∨ k.val = j :=
-        (Finset.mem_insert.mp k.property).imp_right Finset.mem_singleton.mp
+        (zf.mp k.property).imp_right zb.mp
       rcases hk with (hki | hkj)
       · have hke : k = ai := Subtype.ext hki
         subst k
@@ -1963,34 +1974,34 @@ theorem principal_rank_eq_full_iff_column_rank_eq_full
   classical
   let f : ↥s → n := Subtype.val
   let B := A.submatrix id f
-  have hPB : (principal A s).rank ≤ B.rank := Matrix.rank_submatrix_le B f id
-  have hBA : B.rank ≤ A.rank := Matrix.rank_submatrix_le A id f
+  have hPB : (principal A s).rank ≤ B.rank := z1 B f id
+  have hBA : B.rank ≤ A.rank := z1 A id f
   constructor
   · intro h
     exact le_antisymm hBA (h ▸ hPB)
   · intro h
     change B.rank = A.rank at h
-    let U := Submodule.span F (Set.range B.col)
-    let V := Submodule.span F (Set.range A.col)
+    let U := Submodule.span F (zd B.col)
+    let V := Submodule.span F (zd A.col)
     have hUV : U = V := by
       have hsub : U ≤ V := by
         apply Submodule.span_mono
         rintro _ ⟨i,rfl⟩
         exact ⟨i.val,rfl⟩
       apply Submodule.eq_of_le_of_finrank_eq hsub
-      exact (Matrix.rank_eq_finrank_span_cols B).symm.trans
-        (h.trans (Matrix.rank_eq_finrank_span_cols A))
+      exact (zc B).symm.trans
+        (h.trans (zc A))
     obtain ⟨P,g,hg,hspan,hlin⟩ := exists_linearIndependent' F B.col
-    let : Fintype P := Fintype.ofInjective g hg
+    let : Fintype P := xr g hg
     let k : P → n := f ∘ g
-    have hkspan : Submodule.span F (Set.range (A.col ∘ k)) =
-        Submodule.span F (Set.range A.col) := hspan.trans hUV
+    have hkspan : Submodule.span F (zd (A.col ∘ k)) =
+        Submodule.span F (zd A.col) := hspan.trans hUV
     have hkLin : LinearIndependent F (A.col ∘ k) := hlin
-    have hcard : Fintype.card P = A.rank := by
-      rw [Matrix.rank_eq_finrank_span_cols, ← hkspan, finrank_span_eq_card hkLin]
+    have hcard : z6 P = A.rank := by
+      rw [zc, ← hkspan, finrank_span_eq_card hkLin]
     have hminor := (full_column_rank_iff_independent (A.submatrix k k)).mpr
       (independent_principal_cols_of_skew A hs k hkspan hkLin)
-    have hle := Matrix.rank_submatrix_le (principal A s) g g
+    have hle := z1 (principal A s) g g
     change (A.submatrix k k).rank ≤ (principal A s).rank at hle
     rw [hminor,hcard] at hle
     exact le_antisymm (hPB.trans hBA) hle
@@ -2002,7 +2013,7 @@ theorem kernelCoordinate_eq_zero_iff_column_deletion_rank_lt
       (A.submatrix id (Subtype.val : {j // j ∉ ({i} : Finset n)} → n)).rank < A.rank := by
   let P := (projectCoordinates F ({i} : Finset n)).domRestrict (LinearMap.ker A.mulVecLin)
   have h := rank_omit_columns_add_card A ({i} : Finset n)
-  rw [Finset.card_singleton] at h
+  rw [x5] at h
   change _ + 1 = A.rank + finrank F (LinearMap.range P) at h
   have hker : kernelCoordinate A i = 0 ↔ P = 0 := by
     constructor
@@ -2010,7 +2021,7 @@ theorem kernelCoordinate_eq_zero_iff_column_deletion_rank_lt
       apply LinearMap.ext
       intro x
       funext j
-      have hj : j.val = i := Finset.mem_singleton.mp j.property
+      have hj : j.val = i := zb.mp j.property
       change x.val j.val = 0
       rw [hj]
       exact DFunLike.congr_fun hzero x
@@ -2027,8 +2038,8 @@ theorem kernelCoordinate_eq_zero_iff_column_deletion_rank_lt
     have hz : finrank F (LinearMap.range P) = 0 := by omega
     exact LinearMap.range_eq_bot.mp (Submodule.finrank_eq_zero.mp hz)
 private def omittedIndex (s : Finset n) : {i // i ∉ s} ≃ ↥sᶜ where
-  toFun i := ⟨i.val,Finset.mem_compl.mpr i.property⟩
-  invFun i := ⟨i.val,Finset.mem_compl.mp i.property⟩
+  toFun i := ⟨i.val,z4.mpr i.property⟩
+  invFun i := ⟨i.val,z4.mp i.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 /-- For an alternating matrix, a nonzero right-kernel coordinate is proportional
@@ -2043,16 +2054,16 @@ theorem kernel_coordinates_proportional_iff_principal_drop
   let B := A.submatrix id (Subtype.val : ↥tᶜ → n)
   let e := omittedIndex t
   have hB : (A.submatrix id (Subtype.val : {i // i ∉ t} → n)).rank = B.rank :=
-    Matrix.rank_submatrix B (Equiv.refl n) e
+    ze B (Equiv.refl n) e
   rw [kernel_coordinates_proportional_iff_omit_pair_rank_lt A hij hi]
   change (A.submatrix id (Subtype.val : {i // i ∉ t} → n)).rank < A.rank ↔
     (principal A tᶜ).rank+2 ≤ A.rank
   rw [hB]
   have he := principal_rank_eq_full_iff_column_rank_eq_full A hs tᶜ
   change (principal A tᶜ).rank = A.rank ↔ B.rank = A.rank at he
-  have hBnd : B.rank ≤ A.rank := Matrix.rank_submatrix_le A id Subtype.val
+  have hBnd : B.rank ≤ A.rank := z1 A id Subtype.val
   have hPnd : (principal A tᶜ).rank ≤ A.rank :=
-    Matrix.rank_submatrix_le A Subtype.val Subtype.val
+    z1 A Subtype.val Subtype.val
   have hpa := even_rank_of_alternating (principal A tᶜ)
     (fun a => hdiag a.val) (fun a b => hs a.val b.val)
   have ha := even_rank_of_alternating A hdiag hs
@@ -2091,17 +2102,17 @@ private theorem kernelCoordinate_ne_zero_of_avoiding_principal
   intro h
   have hdrop := (kernelCoordinate_eq_zero_iff_column_deletion_rank_lt A i).mp h
   let j : ↥s → {x // x ∉ ({i} : Finset n)} := fun a =>
-    ⟨a.val,fun ha => hi ((Finset.mem_singleton.mp ha) ▸ a.property)⟩
+    ⟨a.val,fun ha => hi ((zb.mp ha) ▸ a.property)⟩
   let B := A.submatrix id (Subtype.val : {x // x ∉ ({i} : Finset n)} → n)
-  have hle := Matrix.rank_submatrix_le B (Subtype.val : ↥s → n) j
+  have hle := z1 B (Subtype.val : ↥s → n) j
   change (principal A s).rank ≤ B.rank at hle
-  rw [Matrix.rank_of_det_ne_zero hd,Fintype.card_coe,hc] at hle
+  rw [z2 hd,z3,hc] at hle
   exact (not_lt_of_ge hle) hdrop
 private theorem complement_pair_eq (a b : n) :
-    ((Finset.univ : Finset n).erase a).erase b = ({a,b} : Finset n)ᶜ := by
+    ((z7 : Finset n).erase a).erase b = ({a,b} : Finset n)ᶜ := by
   ext x
-  simp only [Finset.mem_erase,Finset.mem_univ,and_true,Finset.mem_compl,
-    Finset.mem_insert,Finset.mem_singleton]
+  simp only [z5,zr,and_true,z4,
+    zf,zb]
   tauto
 /-- Rank-preserving saturation completes the series classes of a mixed graph
 with no coloops. The no-coloop hypothesis is stated by its principal-minor witnesses. -/
@@ -2121,7 +2132,7 @@ theorem exists_complete_series_mark_extension
   obtain ⟨S,hsub,hr,hsat⟩ := exists_rank_saturated_edges A hd hs E
   let G := mixedFractionMatrix A S.toList
   have hmem (e : n × n) : e ∈ E.toList → e ∈ S.toList :=
-    fun h => Finset.mem_toList.mpr (hsub (Finset.mem_toList.mp h))
+    fun h => xj.mpr (hsub (xj.mp h))
   have hav := preserves_principal_avoidance_of_rank_preserving_mark_extension A hd hs hmem
     hr.symm havoid
   have hn (a : n) : kernelCoordinate G a ≠ 0 := by
@@ -2164,7 +2175,7 @@ theorem exists_odd_complete_series_mark_extension
     (havoid : ∀ a : n, ∃ s : Finset n, a ∉ s ∧
       s.card = (mixedFractionMatrix A E.toList).rank ∧
       (principal (mixedFractionMatrix A E.toList) s).det ≠ 0)
-    (hsing : (mixedFractionMatrix A E.toList).rank < Fintype.card n) :
+    (hsing : (mixedFractionMatrix A E.toList).rank < z6 n) :
     ∃ (S : Finset (n × n)) (x : n), E ⊆ S ∧
       (mixedFractionMatrix A S.toList).rank = (mixedFractionMatrix A E.toList).rank ∧
       (∀ a, kernelCoordinate (mixedFractionMatrix A S.toList) a ≠ 0) ∧
@@ -2185,25 +2196,25 @@ theorem exists_odd_complete_series_mark_extension
   let k := kernelSeriesSetoid G
   let q : n → Quotient k := Quotient.mk k
   let : Fintype (Quotient k) := Fintype.ofSurjective q Quotient.mk_surjective
-  let P (j : Quotient k) : Finset n := Finset.univ.filter (fun a => q a = j)
+  let P (j : Quotient k) : Finset n := z7.filter (fun a => q a = j)
   have hmem (j : Quotient k) (a : n) : a ∈ P j ↔ q a = j := by simp [P]
   have hdis : Pairwise fun i j => Disjoint (P i) (P j) := by
     intro i j hij
-    exact Finset.disjoint_left.mpr (fun a hi hj =>
+    exact z9.mpr (fun a hi hj =>
       hij (((hmem i a).mp hi).symm.trans ((hmem j a).mp hj)))
   have hcover (a : n) : ∃ i, a ∈ P i := ⟨q a,(hmem _ _).mpr rfl⟩
   have hclique (i : Quotient k) : MarkedClique S.toList (P i) := by
     intro a ha b hb hab
-    exact Or.inl (Finset.mem_toList.mpr ((hmark a b hab).mpr
+    exact Or.inl (xj.mpr ((hmark a b hab).mpr
       (((hmem i a).mp ha).trans ((hmem i b).mp hb).symm)))
-  have hsg : (principal (mixedEdgeMatrix A S.toList) Finset.univ).det = 0 := by
+  have hsg : (principal (mixedEdgeMatrix A S.toList) z7).det = 0 := by
     by_contra hnot
-    have hdg := (mixed_fraction_det_iff_edgeDeletion A hd hs S.toList Finset.univ).mpr
-      ((mixed_edge_det_nonzero_iff A hd hs S.toList Finset.univ).mp hnot)
-    have hsubrank := Matrix.rank_submatrix_le G
-      (Subtype.val : ↥(Finset.univ : Finset n) → n) (Subtype.val : ↥(Finset.univ : Finset n) → n)
-    change (principal G Finset.univ).rank ≤ G.rank at hsubrank
-    rw [Matrix.rank_of_det_ne_zero hdg,Fintype.card_coe,Finset.card_univ] at hsubrank
+    have hdg := (mixed_fraction_det_iff_edgeDeletion A hd hs S.toList z7).mpr
+      ((mixed_edge_det_nonzero_iff A hd hs S.toList z7).mp hnot)
+    have hsubrank := z1 G
+      (Subtype.val : ↥(z7 : Finset n) → n) (Subtype.val : ↥(z7 : Finset n) → n)
+    change (principal G z7).rank ≤ G.rank at hsubrank
+    rw [z2 hdg,z3,q1] at hsubrank
     exact (not_lt_of_ge hsubrank) (hr ▸ hsing)
   obtain ⟨i,hi,hout⟩ :=
     exists_odd_class_preserving_exterior_rank P hdis hcover A hd hs S.toList hclique hsg
@@ -2252,29 +2263,29 @@ theorem exists_avoiding_principal_of_kernelCoordinate_ne_zero
   have hnr := mt (kernelCoordinate_eq_zero_iff_column_deletion_rank_lt A y).mpr hy
   let B := A.submatrix id (Subtype.val : ↥P → n)
   let e₀ : {i // i ∉ ({y} : Finset n)} ≃ ↥P :=
-    Equiv.subtypeEquivRight (fun _ => Finset.mem_compl.symm)
+    Equiv.subtypeEquivRight (fun _ => z4.symm)
   have hEq : (A.submatrix id (Subtype.val : {i // i ∉ ({y} : Finset n)} → n)).rank =
-      B.rank := Matrix.rank_submatrix B (Equiv.refl n) e₀
-  have hB : B.rank = A.rank := le_antisymm (Matrix.rank_submatrix_le A id Subtype.val)
+      B.rank := ze B (Equiv.refl n) e₀
+  have hB : B.rank = A.rank := le_antisymm (z1 A id Subtype.val)
     (hEq ▸ (not_lt.mp hnr))
   have hC : (principal A P).rank = A.rank :=
     (principal_rank_eq_full_iff_column_rank_eq_full A hs P).mpr hB
   obtain ⟨s,_,hr,hd⟩ := exists_full_rank_principal_superset (principal A P)
-    (fun i j => hs i.val j.val) ∅ (by rw [Matrix.det_isEmpty]; exact one_ne_zero)
+    (fun i j => hs i.val j.val) ∅ (by rw [zt]; exact one_ne_zero)
   let f : ↥P ↪ n := ⟨Subtype.val,Subtype.val_injective⟩
   let t := s.map f
   have hy' : y ∉ t := by
     intro hmem
-    obtain ⟨v,_,hv⟩ := Finset.mem_map.mp hmem
-    have hm : v.val ∉ ({y} : Finset n) := Finset.mem_compl.mp v.property
-    exact hm (Finset.mem_singleton.mpr hv)
-  let e : ↥s ≃ ↥t := Finset.equivMap f s
+    obtain ⟨v,_,hv⟩ := zq.mp hmem
+    have hm : v.val ∉ ({y} : Finset n) := z4.mp v.property
+    exact hm (zb.mpr hv)
+  let e : ↥s ≃ ↥t := xt f s
   have he : (principal A t).submatrix e e = principal (principal A P) s := by
-    apply Matrix.ext
+    apply z8
     intro i j
     rfl
-  rw [← he, Matrix.det_submatrix_equiv_self] at hd
-  exact ⟨t,hy',by rw [Finset.card_map,hr,hC],hd⟩
+  rw [← he, zh] at hd
+  exact ⟨t,hy',by rw [xi,hr,hC],hd⟩
 /-- A vertex outside a full proportionality class can be omitted in some
 full-rank principal minor of the exterior block. -/
 theorem exists_exterior_avoiding_principal_of_series_class
@@ -2283,7 +2294,7 @@ theorem exists_exterior_avoiding_principal_of_series_class
     (X : Finset n)
     (hX : ∀ a, a ∈ X ↔ Quotient.mk (kernelSeriesSetoid A) a =
       Quotient.mk (kernelSeriesSetoid A) x) (hyX : y ∉ X) :
-    ∃ s : Finset ↥Xᶜ, (⟨y,Finset.mem_compl.mpr hyX⟩ : ↥Xᶜ) ∉ s ∧
+    ∃ s : Finset ↥Xᶜ, (⟨y,z4.mpr hyX⟩ : ↥Xᶜ) ∉ s ∧
       s.card = (principal A Xᶜ).rank ∧
       (principal (principal A Xᶜ) s).det ≠ 0 := by
   have hyp : ¬∃ c : F, c ≠ 0 ∧
@@ -2306,14 +2317,14 @@ theorem exists_exterior_avoiding_principal_of_series_class
     change (∑ j : ↥Xᶜ, A i.val j.val * v.val j.val) = 0
     calc
       _ = ∑ j ∈ Xᶜ, A i.val j * v.val j :=
-        (Finset.sum_subtype Xᶜ (fun _ => Iff.rfl) (fun j => A i.val j * v.val j)).symm
+        (jk Xᶜ (fun _ => Iff.rfl) (fun j => A i.val j * v.val j)).symm
       _ = ∑ j : n, A i.val j * v.val j := by
-        apply Finset.sum_subset (Finset.subset_univ _)
+        apply ql (q9 _)
         intro j _ hj
-        rw [Finset.mem_compl,not_not] at hj
+        rw [z4,not_not] at hj
         rw [hvzero j hj,mul_zero]
       _ = 0 := congrFun (LinearMap.mem_ker.mp v.property) i.val
-  let yi : ↥Xᶜ := ⟨y,Finset.mem_compl.mpr hyX⟩
+  let yi : ↥Xᶜ := ⟨y,z4.mpr hyX⟩
   have hyi : kernelCoordinate C yi ≠ 0 := by
     intro he
     exact hvy (DFunLike.congr_fun he ⟨b,hb⟩)
@@ -2331,42 +2342,42 @@ open Finset Function Matrix Module
 namespace MatchingRank
 variable {F : Type*} [Field F] {m n : Type*} [Fintype m] [Fintype n]
 private theorem rank_add_le_sum (A B : Matrix m n F) : (A + B).rank ≤ A.rank + B.rank := by
-  let U := Submodule.span F (Set.range A.col)
-  let V := Submodule.span F (Set.range B.col)
-  have hspan : Submodule.span F (Set.range (A + B).col) ≤ U ⊔ V := by
+  let U := Submodule.span F (zd A.col)
+  let V := Submodule.span F (zd B.col)
+  have hspan : Submodule.span F (zd (A + B).col) ≤ U ⊔ V := by
     apply Submodule.span_le.mpr
     rintro _ ⟨i, rfl⟩
     change A.col i + B.col i ∈ U ⊔ V
     exact (U ⊔ V).add_mem (Submodule.mem_sup_left (Submodule.subset_span ⟨i, rfl⟩))
       (Submodule.mem_sup_right (Submodule.subset_span ⟨i, rfl⟩))
-  rw [Matrix.rank_eq_finrank_span_cols, Matrix.rank_eq_finrank_span_cols A,
-    Matrix.rank_eq_finrank_span_cols B]
+  rw [zc, zc A,
+    zc B]
   exact (Submodule.finrank_mono hspan).trans (Submodule.finrank_add_le_finrank_add_finrank U V)
 private theorem exists_row_factor_of_rank {k : Type*} [Fintype k]
     (B : Matrix m n F) (C : Matrix k n F)
-    (hr : (Matrix.fromRows B C).rank = C.rank) :
+    (hr : (zy B C).rank = C.rank) :
     ∃ H : Matrix m k F, H * C = B := by
   classical
-  let U := Submodule.span F (Set.range C.row)
-  let V := Submodule.span F (Set.range (Matrix.fromRows B C).row)
+  let U := Submodule.span F (zd C.row)
+  let V := Submodule.span F (zd (zy B C).row)
   have hle : U ≤ V := by
     apply Submodule.span_le.mpr
     rintro _ ⟨i, rfl⟩
     exact Submodule.subset_span ⟨Sum.inr i, rfl⟩
   have hUV : U = V := Submodule.eq_of_le_of_finrank_eq hle (by
-    simpa only [U, V, Matrix.rank_eq_finrank_span_row] using hr.symm)
+    simpa only [U, V, zg] using hr.symm)
   have hrow (i : m) : B.row i ∈ LinearMap.range C.vecMulLinear := by
-    rw [range_vecMulLinear, show Submodule.span F (Set.range C.row) = V from hUV]
+    rw [range_vecMulLinear, show Submodule.span F (zd C.row) = V from hUV]
     exact Submodule.subset_span ⟨Sum.inl i, rfl⟩
   choose r hr using hrow
-  refine ⟨Matrix.of r, ?_⟩
+  refine ⟨xd r, ?_⟩
   ext i j
   exact congrFun (hr i) j
 omit [Fintype m] in
 private theorem sandwich_diag (H : Matrix m n F) (C : Matrix n n F)
     (hdiag : ∀ i, C i i = 0) (hs : ∀ i j, C i j = -C j i) (i : m) :
     (H * C * Hᵀ) i i = 0 := by
-  simp only [Matrix.mul_apply, Finset.sum_mul, Matrix.transpose_apply]
+  simp only [xp, Finset.sum_mul, Matrix.transpose_apply]
   rw [← Fintype.sum_prod_type' (fun a b : n => H i b * C b a * H i a)]
   apply Finset.sum_ninvolution Prod.swap
   · rintro ⟨a, b⟩
@@ -2383,70 +2394,70 @@ private theorem sandwich_diag (H : Matrix m n F) (C : Matrix n n F)
   · intro x
     exact Prod.swap_swap x
 private theorem fromBlocks_supported_rank_le (B : Matrix m m F) :
-    (Matrix.fromBlocks B (0 : Matrix m n F) (0 : Matrix n m F) (0 : Matrix n n F)).rank ≤
+    (z0 B (0 : Matrix m n F) (0 : Matrix n m F) (0 : Matrix n n F)).rank ≤
       B.rank := by
   classical
-  let L : Matrix (m ⊕ n) m F := Matrix.fromRows 1 0
-  let R : Matrix m (m ⊕ n) F := Matrix.fromCols 1 0
+  let L : Matrix (m ⊕ n) m F := zy 1 0
+  let R : Matrix m (m ⊕ n) F := xh 1 0
   have heq : L * B * R =
-      Matrix.fromBlocks B (0 : Matrix m n F) (0 : Matrix n m F) (0 : Matrix n n F) := by
+      z0 B (0 : Matrix m n F) (0 : Matrix n m F) (0 : Matrix n n F) := by
     simp [L, R]
-    apply Matrix.ext
+    apply z8
     rintro (i | i) (j | j) <;> rfl
   rw [← heq]
-  exact (Matrix.rank_mul_le_left _ _).trans (Matrix.rank_mul_le_right _ _)
+  exact (x3 _ _).trans (zu _ _)
 /-- Complete the odd block preserving the bottom rank, and split off the residual
 supported on the odd block. The rank equality is the series-class rank input. -/
 theorem odd_alternating_rank_split (A : Matrix m m F) (B : Matrix m n F)
     (C : Matrix n n F)
     (hA0 : ∀ i, A i i = 0) (hAs : ∀ i j, A i j = -A j i)
     (hC0 : ∀ i, C i i = 0) (hCs : ∀ i j, C i j = -C j i)
-    (hodd : Odd (Fintype.card m))
-    (hborder : (Matrix.fromRows B C).rank = C.rank)
-    (hr : (Matrix.fromBlocks A B (-Bᵀ) C).rank = C.rank + (Fintype.card m - 1)) :
+    (hodd : Odd (z6 m))
+    (hborder : (zy B C).rank = C.rank)
+    (hr : (z0 A B (-Bᵀ) C).rank = C.rank + (z6 m - 1)) :
     ∃ D : Matrix m m F,
       (∀ i, D i i = 0) ∧ (∀ i j, D i j = -D j i) ∧
-      (Matrix.fromBlocks D B (-Bᵀ) C).rank = C.rank ∧ (A-D).rank = Fintype.card m-1 := by
+      (z0 D B (-Bᵀ) C).rank = C.rank ∧ (A-D).rank = z6 m-1 := by
   classical
   obtain ⟨H, hH⟩ := exists_row_factor_of_rank B C hborder
   let D := H * C * Hᵀ
   have hCT : Cᵀ = -C := by
-    apply Matrix.ext
+    apply z8
     intro i j
     exact hCs j i
   have hDT : Dᵀ = -D := by
-    simp [D, Matrix.transpose_mul, hCT, Matrix.mul_assoc]
+    simp [D, q2, hCT, xl]
   have hD0 (i : m) : D i i = 0 := sandwich_diag H C hC0 hCs i
   have hDs (i j : m) : D i j = -D j i := congrFun (congrFun hDT j) i
   have hCH : C * Hᵀ = -Bᵀ := by
-    rw [← hH, Matrix.transpose_mul, hCT, Matrix.neg_mul, neg_neg]
-  let L : Matrix (m ⊕ n) n F := Matrix.fromRows H 1
-  let R : Matrix n (m ⊕ n) F := Matrix.fromCols Hᵀ 1
-  let Q := Matrix.fromBlocks D B (-Bᵀ) C
+    rw [← hH, q2, hCT, jx, neg_neg]
+  let L : Matrix (m ⊕ n) n F := zy H 1
+  let R : Matrix n (m ⊕ n) F := xh Hᵀ 1
+  let Q := z0 D B (-Bᵀ) C
   have hQ : L * C * R = Q := by
-    rw [show L = Matrix.fromRows H 1 from rfl, Matrix.fromRows_mul,
-      show R = Matrix.fromCols Hᵀ 1 from rfl, Matrix.fromRows_mul_fromCols]
+    rw [show L = zy H 1 from rfl, Matrix.fromRows_mul,
+      show R = xh Hᵀ 1 from rfl, qr]
     simp [Q, D, hH, hCH]
   have hQr : Q.rank = C.rank := by
     apply le_antisymm
     · rw [← hQ]
-      exact (Matrix.rank_mul_le_left _ _).trans (Matrix.rank_mul_le_right _ _)
-    · exact Matrix.rank_submatrix_le Q Sum.inr Sum.inr
+      exact (x3 _ _).trans (zu _ _)
+    · exact z1 Q Sum.inr Sum.inr
   let E : Matrix (m ⊕ n) (m ⊕ n) F :=
-    Matrix.fromBlocks (A-D) 0 0 0
-  have hsum : Q + E = Matrix.fromBlocks A B (-Bᵀ) C := by
-    rw [show Q = Matrix.fromBlocks D B (-Bᵀ) C from rfl,
-      show E = Matrix.fromBlocks (A-D) 0 0 0 from rfl, Matrix.fromBlocks_add]
+    z0 (A-D) 0 0 0
+  have hsum : Q + E = z0 A B (-Bᵀ) C := by
+    rw [show Q = z0 D B (-Bᵀ) C from rfl,
+      show E = z0 (A-D) 0 0 0 from rfl, Matrix.fromBlocks_add]
     have ht : D + (A-D) = A := by abel
     simp [ht]
   have hE : E.rank ≤ (A-D).rank := fromBlocks_supported_rank_le _
   have hM := rank_add_le_sum Q E
   rw [hsum, hQr, hr] at hM
-  have hlow : Fintype.card m-1 ≤ (A-D).rank := by omega
-  have hdim : (A-D).rank ≤ Fintype.card m := Matrix.rank_le_card_width _
+  have hlow : z6 m-1 ≤ (A-D).rank := by omega
+  have hdim : (A-D).rank ≤ z6 m := zi _
   have heven := even_rank_of_alternating (A-D)
-    (fun i => by simp only [Matrix.sub_apply, hA0, hD0, sub_zero])
-    (fun i j => by simp only [Matrix.sub_apply, hAs i j, hDs i j, neg_sub_neg, neg_sub])
+    (fun i => by simp only [xz, hA0, hD0, sub_zero])
+    (fun i j => by simp only [xz, hAs i j, hDs i j, neg_sub_neg, neg_sub])
   obtain ⟨k, hk⟩ := hodd
   obtain ⟨l, hl⟩ := heven
   exact ⟨D, hD0, hDs, hQr, by omega⟩
@@ -2454,24 +2465,24 @@ theorem odd_alternating_rank_split (A : Matrix m m F) (B : Matrix m n F)
 principal submatrix used to compute it. -/
 theorem top_eq_sandwich_of_rank (D : Matrix m m F) (B : Matrix m n F)
     (C : Matrix n n F) (H : Matrix m n F) (hH : H * C = B)
-    (hskew : Cᵀ = -C) (hr : (Matrix.fromBlocks D B (-Bᵀ) C).rank = C.rank) :
+    (hskew : Cᵀ = -C) (hr : (z0 D B (-Bᵀ) C).rank = C.rank) :
     D = H * C * Hᵀ := by
-  let P := Matrix.fromCols D B
-  let Q := Matrix.fromCols (-Bᵀ) C
-  have hQP : (Matrix.fromRows P Q).rank = C.rank := hr
+  let P := xh D B
+  let Q := xh (-Bᵀ) C
+  have hQP : (zy P Q).rank = C.rank := hr
   have hQ₁ : Q.rank ≤ C.rank := by
     rw [← hQP]
-    exact Matrix.rank_submatrix_le (Matrix.fromRows P Q) Sum.inr id
-  have hQ₂ : C.rank ≤ Q.rank := Matrix.rank_submatrix_le Q id Sum.inr
+    exact z1 (zy P Q) Sum.inr id
+  have hQ₂ : C.rank ≤ Q.rank := z1 Q id Sum.inr
   obtain ⟨G, hG⟩ := exists_row_factor_of_rank P Q (hQP.trans (le_antisymm hQ₁ hQ₂).symm)
-  rw [show Q = Matrix.fromCols (-Bᵀ) C from rfl, Matrix.mul_fromCols] at hG
+  rw [show Q = xh (-Bᵀ) C from rfl, Matrix.mul_fromCols] at hG
   have h₁ : G * (-Bᵀ) = D :=
     congrArg (fun X : Matrix m (m ⊕ n) F => X.submatrix id Sum.inl) hG
   have h₂ : G * C = B :=
     congrArg (fun X : Matrix m (m ⊕ n) F => X.submatrix id Sum.inr) hG
   have hCH : C * Hᵀ = -Bᵀ := by
-    rw [← hH, Matrix.transpose_mul, hskew, Matrix.neg_mul, neg_neg]
-  rw [← h₁, ← hCH, ← Matrix.mul_assoc, h₂, hH]
+    rw [← hH, q2, hskew, jx, neg_neg]
+  rw [← h₁, ← hCH, ← xl, h₂, hH]
 end MatchingRank
 end
 section
@@ -2493,28 +2504,28 @@ theorem top_entries_mem_subfield_of_principal_block
     (hskew : ∀ i j, C i j = -C j i)
     (hfull : (C.submatrix g g).rank = C.rank)
     (hdet : (C.submatrix g g).det ≠ 0)
-    (hr : (Matrix.fromBlocks D B (-Bᵀ) C).rank = C.rank)
+    (hr : (z0 D B (-Bᵀ) C).rank = C.rank)
     (hC : ∀ i j, C (g i) (g j) ∈ S) (hB : ∀ i j, B i (g j) ∈ S) :
     ∀ i j, D i j ∈ S := by
   let Cs := C.submatrix g g
   let Bs := B.submatrix id g
-  let Q := Matrix.fromBlocks D B (-Bᵀ) C
-  let R := Matrix.fromBlocks D Bs (-Bsᵀ) Cs
+  let Q := z0 D B (-Bᵀ) C
+  let R := z0 D Bs (-Bsᵀ) Cs
   let e : m ⊕ k → m ⊕ n := Sum.map id g
   have hsub : Q.submatrix e e = R := by
-    apply Matrix.ext
+    apply z8
     rintro (i | i) (j | j) <;> rfl
   have hR : R.rank = Cs.rank := by
     apply le_antisymm
     · rw [← hsub, hfull, ← hr]
-      exact Matrix.rank_submatrix_le Q e e
-    · exact Matrix.rank_submatrix_le R Sum.inr Sum.inr
+      exact z1 Q e e
+    · exact z1 R Sum.inr Sum.inr
   have hCs : Csᵀ = -Cs := by
-    apply Matrix.ext
+    apply z8
     intro i j
     exact hskew (g j) (g i)
-  let C₀ : Matrix k k S := Matrix.of fun i j => ⟨Cs i j, hC i j⟩
-  let B₀ : Matrix m k S := Matrix.of fun i j => ⟨Bs i j, hB i j⟩
+  let C₀ : Matrix k k S := xd fun i j => ⟨Cs i j, hC i j⟩
+  let B₀ : Matrix m k S := xd fun i j => ⟨Bs i j, hB i j⟩
   have hCmap : C₀.map S.subtype = Cs := rfl
   have hBmap : B₀.map S.subtype = Bs := rfl
   have hdet₀ : C₀.det ≠ 0 := by
@@ -2524,15 +2535,15 @@ theorem top_entries_mem_subfield_of_principal_block
     exact hdet he.symm
   let H₀ := B₀ * C₀⁻¹
   have hH₀ : H₀ * C₀ = B₀ := by
-    rw [show H₀ = B₀ * C₀⁻¹ from rfl, Matrix.mul_assoc,
-      Matrix.nonsing_inv_mul C₀ (isUnit_iff_ne_zero.mpr hdet₀), Matrix.mul_one]
+    rw [show H₀ = B₀ * C₀⁻¹ from rfl, xl,
+      xc C₀ (isUnit_iff_ne_zero.mpr hdet₀), jy]
   let H := H₀.map S.subtype
   have hH : H * Cs = Bs := by
     have he := congrArg (fun X : Matrix m k S => X.map S.subtype) hH₀
-    simpa only [Matrix.map_mul, hCmap, hBmap] using he
+    simpa only [q7, hCmap, hBmap] using he
   have hD : D = H * Cs * Hᵀ := top_eq_sandwich_of_rank D Bs Cs H hH hCs hR
   have hv : (H₀ * C₀ * H₀ᵀ).map S.subtype = H * Cs * Hᵀ := by
-    rw [Matrix.map_mul, Matrix.map_mul, hCmap]
+    rw [q7, q7, hCmap]
     rfl
   intro i j
   rw [hD, ← hv]
@@ -2577,7 +2588,7 @@ theorem rational_constant_of_avoiding_each_variable
   have hrep : algebraMap P L a / algebraMap P L b = x := IsFractionRing.mk'_num_den' P x
   have hboth (i : σ) : i ∉ a.vars ∧ i ∉ b.vars := by
     obtain ⟨p, q, hq, hip, hiq, hfrac⟩ := h i
-    have hmapinj : Function.Injective (algebraMap P L) := IsFractionRing.injective P L
+    have hmapinj : xe (algebraMap P L) := IsFractionRing.injective P L
     have hqb : algebraMap P L b ≠ 0 := fun h0 => hb (hmapinj (h0.trans (map_zero _).symm))
     have hqq : algebraMap P L q ≠ 0 := fun h0 => hq (hmapinj (h0.trans (map_zero _).symm))
     have he : a * q = p * b := by
@@ -2592,9 +2603,9 @@ theorem rational_constant_of_avoiding_each_variable
     exact ⟨fun hm => hip (vars_subset_of_dvd_nonzero hpa hp hm),
       fun hm => hiq (vars_subset_of_dvd_nonzero hqb' hq hm)⟩
   have ha' : a = C (a.coeff 0) := vars_eq_empty_iff_eq_C.mp
-    (Finset.eq_empty_iff_forall_notMem.mpr fun i => (hboth i).1)
+    (xg.mpr fun i => (hboth i).1)
   have hb' : b = C (b.coeff 0) := vars_eq_empty_iff_eq_C.mp
-    (Finset.eq_empty_iff_forall_notMem.mpr fun i => (hboth i).2)
+    (xg.mpr fun i => (hboth i).2)
   refine ⟨a.coeff 0 / b.coeff 0, ?_⟩
   calc
     x = algebraMap P L a / algebraMap P L b := hrep.symm
@@ -2632,14 +2643,14 @@ theorem edgeVariable_not_mem_entry_vars (A : Matrix n n F) (es : List (n × n))
   | cons p ps ih =>
     rcases p with ⟨a,b⟩
     let R := MvPolynomial (Option (EdgeVariables ps)) F
-    let f : EdgeVariables ps → Option (EdgeVariables ps) := Option.some
-    let t : R := MvPolynomial.rename f (mixedEdgeMatrix A ps i j)
+    let f : EdgeVariables ps → Option (EdgeVariables ps) := zw
+    let t : R := za f (mixedEdgeMatrix A ps i j)
     let e : R := markedEdge R a b i j
-    let X₀ : R := MvPolynomial.X (none : Option (EdgeVariables ps))
+    let X₀ : R := zk (none : Option (EdgeVariables ps))
     have hentry : mixedEdgeMatrix A ((a,b) :: ps) i j = t + X₀ * e := rfl
     rw [hentry]
     intro hv
-    have hu := Finset.mem_union.mp (vars_add_subset _ _ hv)
+    have hu := x0.mp (vars_add_subset _ _ hv)
     cases v with
     | none =>
       have he : e = 0 := by
@@ -2654,7 +2665,7 @@ theorem edgeVariable_not_mem_entry_vars (A : Matrix n n F) (es : List (n × n))
     | some v =>
       rcases hu with ht | hz
       · obtain ⟨k,hk,he⟩ := mem_vars_rename f _ ht
-        have hkv : k = v := Option.some.inj he
+        have hkv : k = v := zw.inj he
         exact ih v h (hkv ▸ hk)
       · let z : F :=
           (if i = a ∧ j = b then 1 else 0) - (if i = b ∧ j = a then 1 else 0)
@@ -2665,7 +2676,7 @@ theorem edgeVariable_not_mem_entry_vars (A : Matrix n n F) (es : List (n × n))
           split <;> rename_i hcase <;> simp [hcase]
         have he : (e : MvPolynomial (Option (EdgeVariables ps)) F).vars = ∅ := by
           rw [hz₀,vars_C]
-        have hz' := Finset.mem_union.mp (vars_mul _ _ hz)
+        have hz' := x0.mp (vars_mul _ _ hz)
         simp [X₀,he,vars_X] at hz'
 section MissingField
 variable {σ : Type*}
@@ -2673,17 +2684,17 @@ variable {σ : Type*}
 function field. -/
 private noncomputable def avoidingMap (v : σ) :
     MvPolynomial {w // w ≠ v} F →+* FractionRing (MvPolynomial σ F) :=
-  (algebraMap (MvPolynomial σ F) _).comp (MvPolynomial.rename Subtype.val).toRingHom
+  (algebraMap (MvPolynomial σ F) _).comp (za Subtype.val).toRingHom
 private theorem avoidingMap_injective (v : σ) :
-    Function.Injective (avoidingMap (F := F) v) :=
-  (IsFractionRing.injective _ _).comp (MvPolynomial.rename_injective _ Subtype.val_injective)
+    xe (avoidingMap (F := F) v) :=
+  (IsFractionRing.injective _ _).comp (q4 _ Subtype.val_injective)
 /-- The fraction subfield of polynomials that omit one variable. -/
 noncomputable def avoidingSubfield (v : σ) : Subfield (FractionRing (MvPolynomial σ F)) :=
   (IsFractionRing.lift (K := FractionRing (MvPolynomial {w // w ≠ v} F))
     (avoidingMap_injective (F := F) v)).fieldRange
 theorem algebraMap_mem_avoidingSubfield (v : σ) (p : MvPolynomial σ F) (hp : v ∉ p.vars) :
     algebraMap (MvPolynomial σ F) (FractionRing (MvPolynomial σ F)) p ∈ avoidingSubfield v := by
-  have hsub : (↑p.vars : Set σ) ⊆ Set.range (Subtype.val : {w // w ≠ v} → σ) := by
+  have hsub : (↑p.vars : Set σ) ⊆ zd (Subtype.val : {w // w ≠ v} → σ) := by
     intro a ha
     exact ⟨⟨a,fun h => hp (h ▸ ha)⟩,rfl⟩
   obtain ⟨q,hq⟩ := exists_rename_eq_of_vars_subset_range p Subtype.val
@@ -2697,7 +2708,7 @@ theorem avoidingSubfield_rep (v : σ) {x : FractionRing (MvPolynomial σ F)}
       x = algebraMap _ _ p / algebraMap _ _ q := by
   obtain ⟨z,rfl⟩ := hx
   let P := MvPolynomial {w // w ≠ v} F
-  let f := MvPolynomial.rename (R := F) (Subtype.val : {w // w ≠ v} → σ)
+  let f := za (R := F) (Subtype.val : {w // w ≠ v} → σ)
   let a := IsFractionRing.num P z
   let b := IsFractionRing.den P z
   have hb : f b ≠ 0 := by
@@ -2760,14 +2771,14 @@ theorem rank_eq_exterior_add_series_card_sub_one
   have hd' := Submodule.finrank_mono hspan
   rw [finrank_span_singleton hPv] at hd'
   have hdim : Module.finrank F W = 1 := le_antisymm hd hd'
-  let e : {i // i ∉ X} ≃ ↥Xᶜ := Equiv.subtypeEquivRight (fun _ => Finset.mem_compl.symm)
+  let e : {i // i ∉ X} ≃ ↥Xᶜ := Equiv.subtypeEquivRight (fun _ => z4.symm)
   have hEq : (A.submatrix id (Subtype.val : {i // i ∉ X} → n)).rank =
       (A.submatrix id (Subtype.val : ↥Xᶜ → n)).rank :=
-    Matrix.rank_submatrix (A.submatrix id Subtype.val) (Equiv.refl n) e
+    ze (A.submatrix id Subtype.val) (Equiv.refl n) e
   have h := rank_omit_columns_add_card A X
   change _ + X.card = A.rank + Module.finrank F W at h
   rw [hEq,hr,hdim] at h
-  have hpos : 0 < X.card := Finset.card_pos.mpr ⟨x,a₀.property⟩
+  have hpos : 0 < X.card := xu.mpr ⟨x,a₀.property⟩
   omega
 end MatchingRank
 end
@@ -2783,7 +2794,7 @@ namespace MatchingRank
 variable {n F : Type*} [Fintype n] [DecidableEq n] [Field F]
 private noncomputable def sectionIndex (X : Finset n) : (↥X ⊕ ↥Xᶜ) ≃ n :=
   (Equiv.sumCongr (Equiv.refl ↥X)
-    (Equiv.subtypeEquivRight (fun _ => Finset.mem_compl : ∀ a : n, a ∈ Xᶜ ↔ a ∉ X))).trans
+    (Equiv.subtypeEquivRight (fun _ => z4 : ∀ a : n, a ∈ Xᶜ ↔ a ∉ X))).trans
     (Equiv.sumCompl (fun a : n => a ∈ X))
 /-- An odd full series class with exterior rank equality has an alternating
 base-field correction. Substituting that top block gives the exterior rank,
@@ -2798,7 +2809,7 @@ theorem exists_base_field_correction_of_odd_series_class
     (hborder : ((mixedFractionMatrix A es).submatrix id (Subtype.val : ↥Xᶜ → n)).rank =
       (principal (mixedFractionMatrix A es) Xᶜ).rank) :
     ∃ D : Matrix ↥X ↥X F, (∀ i, D i i = 0) ∧ (∀ i j, D i j = -D j i) ∧
-      (Matrix.fromBlocks
+      (z0
         (D.map ((algebraMap (MvPolynomial (EdgeVariables es) F) _).comp C))
         ((mixedFractionMatrix A es).submatrix (Subtype.val : ↥X → n) (Subtype.val : ↥Xᶜ → n))
         ((mixedFractionMatrix A es).submatrix (Subtype.val : ↥Xᶜ → n) (Subtype.val : ↥X → n))
@@ -2816,32 +2827,32 @@ theorem exists_base_field_correction_of_odd_series_class
   let e := sectionIndex X
   let θ : F →+* L := (algebraMap (MvPolynomial (EdgeVariables es) F)
     (FractionRing (MvPolynomial (EdgeVariables es) F))).comp C
-  have hθ : Function.Injective θ :=     (IsFractionRing.injective (MvPolynomial (EdgeVariables es) F) (FractionRing (MvPolynomial (EdgeVariables es) F))).comp (C_injective _ _)
+  have hθ : xe θ :=     (IsFractionRing.injective (MvPolynomial (EdgeVariables es) F) (FractionRing (MvPolynomial (EdgeVariables es) F))).comp (C_injective _ _)
   have hG0 (a : n) : G a a = 0 := by
     change algebraMap (MvPolynomial (EdgeVariables es) F)
       (FractionRing (MvPolynomial (EdgeVariables es) F)) (mixedEdgeMatrix A es a a) = 0
     rw [mixedEdgeMatrix_diag A hd es a,map_zero]
   have hGs (a b : n) : G a b = -G b a := mixed_fraction_matrix_skew A hs es a b
-  have hfrom : Matrix.fromBlocks U B (-Bᵀ) W = G.submatrix e e := by
-    apply Matrix.ext
+  have hfrom : z0 U B (-Bᵀ) W = G.submatrix e e := by
+    apply z8
     rintro (i | i) (j | j)
     · rfl
     · rfl
     · change -G j.val i.val = G i.val j.val
       exact (hGs i.val j.val).symm
     · rfl
-  have hcols : Matrix.fromRows B W = G.submatrix e (Subtype.val : ↥Xᶜ → n) := by
-    apply Matrix.ext
+  have hcols : zy B W = G.submatrix e (Subtype.val : ↥Xᶜ → n) := by
+    apply z8
     rintro (i | i) j <;> rfl
-  have hQr : (Matrix.fromBlocks U B (-Bᵀ) W).rank =
-      W.rank + (Fintype.card ↥X - 1) := by
-    rw [hfrom,Matrix.rank_submatrix G e e,Fintype.card_coe]
+  have hQr : (z0 U B (-Bᵀ) W).rank =
+      W.rank + (z6 ↥X - 1) := by
+    rw [hfrom,ze G e e,z3]
     exact rank_eq_exterior_add_series_card_sub_one G x (havoid x) X hX hborder
-  have hBr : (Matrix.fromRows B W).rank = W.rank := by
+  have hBr : (zy B W).rank = W.rank := by
     rw [hcols]
-    exact (Matrix.rank_submatrix
+    exact (ze
       (G.submatrix id (Subtype.val : ↥Xᶜ → n)) e (Equiv.refl ↥Xᶜ)).trans hborder
-  have hodd' : Odd (Fintype.card ↥X) := by simpa only [Fintype.card_coe] using hodd
+  have hodd' : Odd (z6 ↥X) := by simpa only [z3] using hodd
   obtain ⟨D,hD0,hDs,hDr,hres⟩ := odd_alternating_rank_split U B W
     (fun i => hG0 i.val) (fun i j => hGs i.val j.val)
     (fun i => hG0 i.val) (fun i j => hGs i.val j.val) hodd' hBr hQr
@@ -2859,7 +2870,7 @@ theorem exists_base_field_correction_of_odd_series_class
       refine ⟨s,hcard,hdet,fun a b ha => ?_⟩
       have hz (w : ↥s) : w.val.val ≠ y := by
         intro he
-        exact hy' ((Subtype.ext he : w.val = ⟨y,Finset.mem_compl.mpr hyX⟩) ▸ w.property)
+        exact hy' ((Subtype.ext he : w.val = ⟨y,z4.mpr hyX⟩) ▸ w.property)
       have hza : a ≠ y := by
         intro he
         rcases ha with (ha | ⟨w,hw⟩)
@@ -2877,14 +2888,14 @@ theorem exists_base_field_correction_of_odd_series_class
         by_contra h₂
         exact h ⟨p.2,h₂,Or.inr rfl⟩
       obtain ⟨s,_,hcard,hdet⟩ := exists_full_rank_principal_superset W
-        (fun a b => hGs a.val b.val) ∅ (by rw [Matrix.det_isEmpty]; exact one_ne_zero)
+        (fun a b => hGs a.val b.val) ∅ (by rw [zt]; exact one_ne_zero)
       refine ⟨s,hcard,hdet,fun a b _ => ⟨?_,?_⟩⟩
       · intro he
         have he' : b.val.val = p.2 := congrArg Prod.snd he
-        exact (Finset.mem_compl.mp b.val.property) (he'.symm ▸ hp₂)
+        exact (z4.mp b.val.property) (he'.symm ▸ hp₂)
       · intro he
         have he' : b.val.val = p.1 := congrArg Prod.fst he
-        exact (Finset.mem_compl.mp b.val.property) (he'.symm ▸ hp₁)
+        exact (z4.mp b.val.property) (he'.symm ▸ hp₁)
   have hconstant (i j : ↥X) : ∃ c : F, D i j = θ c := by
     change ∃ c : F, D i j = algebraMap (MvPolynomial (EdgeVariables es) F)
       (FractionRing (MvPolynomial (EdgeVariables es) F)) (C c)
@@ -2896,15 +2907,15 @@ theorem exists_base_field_correction_of_odd_series_class
         G a b ∈ T :=
       algebraMap_mem_avoidingSubfield v _ (edgeVariable_not_mem_entry_vars A es v a b he)
     have hfull : (principal W s).rank = W.rank := by
-      rw [Matrix.rank_of_det_ne_zero hdet,Fintype.card_coe,hcard]
+      rw [z2 hdet,z3,hcard]
     exact avoidingSubfield_rep v
       (top_entries_mem_subfield_of_principal_block D B W Subtype.val T
         (fun a b => hGs a.val b.val) hfull hdet hDr
         (fun a b => hmem (hentry a.val.val b (Or.inr ⟨a,rfl⟩)))
         (fun a b => hmem (hentry a.val b (Or.inl a.property))) i j)
   choose d hmap using hconstant
-  let D₀ : Matrix ↥X ↥X F := Matrix.of d
-  have hD : D₀.map θ = D := Matrix.ext fun i j => (hmap i j).symm
+  let D₀ : Matrix ↥X ↥X F := xd d
+  have hD : D₀.map θ = D := z8 fun i j => (hmap i j).symm
   refine ⟨D₀,fun i => ?_,fun i j => ?_,?_,?_⟩
   · apply hθ
     change θ (d i i) = θ 0
@@ -2914,12 +2925,12 @@ theorem exists_base_field_correction_of_odd_series_class
     change θ (d i j) = θ (-d j i)
     rw [map_neg,← hmap i j,← hmap j i]
     exact hDs i j
-  · change (Matrix.fromBlocks (D₀.map θ) B _ W).rank = W.rank
+  · change (z0 (D₀.map θ) B _ W).rank = W.rank
     rw [hD,show G.submatrix (Subtype.val : ↥Xᶜ → n) (Subtype.val : ↥X → n) = -Bᵀ from
-      Matrix.ext fun i j => hGs i.val j.val]
+      z8 fun i j => hGs i.val j.val]
     exact hDr
   · change (U-D₀.map θ).rank = X.card-1
-    rwa [hD, ← Fintype.card_coe]
+    rwa [hD, ← z3]
 end MatchingRank
 end
 section
@@ -2982,16 +2993,16 @@ private theorem markedEntry_eq_of_not_both_inside
   · simp [maskInternalMark,he]
 /-- A variable rename commutes with a marked-entry constant. -/
 private theorem rename_markedEntry {σ τ : Type*} (f : σ → τ) (e : n × n) (i j : n) :
-    MvPolynomial.rename f (markedEdge (MvPolynomial σ F) e.1 e.2 i j) =
+    za f (markedEdge (MvPolynomial σ F) e.1 e.2 i j) =
       markedEdge (MvPolynomial τ F) e.1 e.2 i j := by
   classical
   let p : Prop := i = e.1 ∧ j = e.2
   let q : Prop := i = e.2 ∧ j = e.1
-  change MvPolynomial.rename f ((if p then (1 : MvPolynomial σ F) else 0) -
+  change za f ((if p then (1 : MvPolynomial σ F) else 0) -
     (if q then 1 else 0)) = (if p then (1 : MvPolynomial τ F) else 0) -
       (if q then 1 else 0)
   have h (r : Prop) [Decidable r] :
-      MvPolynomial.rename (R := F) f (if r then 1 else 0) = (if r then 1 else 0) := by
+      za (R := F) f (if r then 1 else 0) = (if r then 1 else 0) := by
     split <;> simp
   rw [map_sub,h,h]
 /-- Masking internal marks produces a constant selected block. On the
@@ -3000,16 +3011,16 @@ agrees there. -/
 theorem rename_mixedEdgeMatrix_mask_internal
     (A D : Matrix n n F) (X : Finset n) (es : List (n × n)) (i j : n)
     (hAD : ¬(i ∈ X ∧ j ∈ X) → D i j = A i j) :
-    MvPolynomial.rename (edgeVariablesMapEquiv (maskInternalMark X) es)
+    za (edgeVariablesMapEquiv (maskInternalMark X) es)
       (mixedEdgeMatrix D (es.map (maskInternalMark X)) i j) =
         if i ∈ X ∧ j ∈ X then C (D i j) else mixedEdgeMatrix A es i j := by
   classical
   let f := maskInternalMark X
   induction es with
   | nil =>
-    change MvPolynomial.rename (Equiv.refl PEmpty) (C (D i j)) =
+    change za (Equiv.refl PEmpty) (C (D i j)) =
       if i ∈ X ∧ j ∈ X then C (D i j) else C (A i j)
-    rw [MvPolynomial.rename_C]
+    rw [xy]
     split
     · rfl
     · rename_i h
@@ -3019,34 +3030,34 @@ theorem rename_mixedEdgeMatrix_mask_internal
     let p := (a,b)
     let e := edgeVariablesMapEquiv f ps
     let e' := edgeVariablesMapEquiv f (p :: ps)
-    let k : EdgeVariables ps → Option (EdgeVariables ps) := Option.some
-    let k' : EdgeVariables (ps.map f) → Option (EdgeVariables (ps.map f)) := Option.some
+    let k : EdgeVariables ps → Option (EdgeVariables ps) := zw
+    let k' : EdgeVariables (ps.map f) → Option (EdgeVariables (ps.map f)) := zw
     have h₁ : mixedEdgeMatrix D ((p :: ps).map f) i j =
-        MvPolynomial.rename k' (mixedEdgeMatrix D (ps.map f) i j) +
-          MvPolynomial.X (none : Option (EdgeVariables (ps.map f))) *
+        za k' (mixedEdgeMatrix D (ps.map f) i j) +
+          zk (none : Option (EdgeVariables (ps.map f))) *
             markedEdge (MvPolynomial (Option (EdgeVariables (ps.map f))) F) (f p).1 (f p).2 i j := by
       have he (q : n × n) : mixedEdgeMatrix D (q :: ps.map f) i j =
-          MvPolynomial.rename k' (mixedEdgeMatrix D (ps.map f) i j) +
-            MvPolynomial.X (none : Option (EdgeVariables (ps.map f))) *
+          za k' (mixedEdgeMatrix D (ps.map f) i j) +
+            zk (none : Option (EdgeVariables (ps.map f))) *
               markedEdge (MvPolynomial (Option (EdgeVariables (ps.map f))) F) q.1 q.2 i j := by
         rcases q with ⟨c,d⟩
         rfl
       exact he (f p)
     have h₂ : mixedEdgeMatrix A (p :: ps) i j =
-        MvPolynomial.rename k (mixedEdgeMatrix A ps i j) +
-          MvPolynomial.X (none : Option (EdgeVariables ps)) *
+        za k (mixedEdgeMatrix A ps i j) +
+          zk (none : Option (EdgeVariables ps)) *
             markedEdge (MvPolynomial (Option (EdgeVariables ps)) F) a b i j := rfl
     have hcomp : (e' : _ → _) ∘ k' = k ∘ e := rfl
     have hnone : e' none = none := rfl
-    have hmark : MvPolynomial.rename (edgeVariablesMapEquiv (maskInternalMark X) ((a,b) :: ps))
+    have hmark : za (edgeVariablesMapEquiv (maskInternalMark X) ((a,b) :: ps))
         (markedEdge (MvPolynomial (Option (EdgeVariables (ps.map f))) F) (f p).1 (f p).2 i j) =
         markedEdge (MvPolynomial (Option (EdgeVariables ps)) F) (f p).1 (f p).2 i j :=
       rename_markedEntry (F := F) (σ := Option (EdgeVariables (ps.map f)))
         (τ := Option (EdgeVariables ps)) e' (f p) i j
-    rw [h₁,map_add,map_mul,MvPolynomial.rename_rename,hcomp,← MvPolynomial.rename_rename,
-      ih,MvPolynomial.rename_X,hnone,hmark]
+    rw [h₁,map_add,map_mul,qw,hcomp,← qw,
+      ih,j7,hnone,hmark]
     by_cases h : i ∈ X ∧ j ∈ X
-    · rw [if_pos h,if_pos h,MvPolynomial.rename_C,markedEntry_zero_of_both_inside X p h,
+    · rw [if_pos h,if_pos h,xy,markedEntry_zero_of_both_inside X p h,
         mul_zero,add_zero]
     · rw [if_neg h,if_neg h,markedEntry_eq_of_not_both_inside X p h,h₂]
 end MatchingRank
@@ -3064,7 +3075,7 @@ namespace MatchingRank
 variable {n F : Type*} [Fintype n] [DecidableEq n] [Field F]
 private noncomputable def splitIndex_CorrectedRankObstruction (X : Finset n) : (↥X ⊕ ↥Xᶜ) ≃ n :=
   (Equiv.sumCongr (Equiv.refl ↥X)
-    (Equiv.subtypeEquivRight (fun _ => Finset.mem_compl : ∀ a : n, a ∈ Xᶜ ↔ a ∉ X))).trans
+    (Equiv.subtypeEquivRight (fun _ => z4 : ∀ a : n, a ∈ Xᶜ ↔ a ∉ X))).trans
     (Equiv.sumCompl (fun a : n => a ∈ X))
 /-- Given a rank-preserving constant correction on a block, every distinct
 internal vertex pair has a nonsingular constant exterior minor that becomes
@@ -3080,7 +3091,7 @@ theorem exists_constant_principal_obstruction_of_corrected_rank
       let θ : F →+* FractionRing (MvPolynomial (EdgeVariables es) F) :=
         (algebraMap (MvPolynomial (EdgeVariables es) F)
           (FractionRing (MvPolynomial (EdgeVariables es) F))).comp C
-      (Matrix.fromBlocks ((principal K X).map θ)
+      (z0 ((principal K X).map θ)
         (G.submatrix (Subtype.val : ↥X → n) (Subtype.val : ↥Xᶜ → n))
         (G.submatrix (Subtype.val : ↥Xᶜ → n) (Subtype.val : ↥X → n))
         (principal G Xᶜ)).rank = (principal G Xᶜ).rank)
@@ -3097,54 +3108,54 @@ theorem exists_constant_principal_obstruction_of_corrected_rank
   let L := FractionRing P
   let φ : MvPolynomial (EdgeVariables ms) F →+* FractionRing (MvPolynomial (EdgeVariables es) F) :=
     (algebraMap (MvPolynomial (EdgeVariables es) F)
-      (FractionRing (MvPolynomial (EdgeVariables es) F))).comp (MvPolynomial.rename er).toRingHom
+      (FractionRing (MvPolynomial (EdgeVariables es) F))).comp (za er).toRingHom
   let θ : F →+* FractionRing (MvPolynomial (EdgeVariables es) F) :=
     (algebraMap (MvPolynomial (EdgeVariables es) F)
       (FractionRing (MvPolynomial (EdgeVariables es) F))).comp C
   let Q := φ.mapMatrix (mixedEdgeMatrix K ms)
-  have hφ : Function.Injective φ :=
+  have hφ : xe φ :=
     (IsFractionRing.injective (MvPolynomial (EdgeVariables es) F)
       (FractionRing (MvPolynomial (EdgeVariables es) F))).comp
-      (MvPolynomial.rename_injective _ er.injective)
+      (q4 _ er.injective)
   have hQ (a b : n) : Q a b =
       if a ∈ X ∧ b ∈ X then θ (K a b) else G a b := by
     change algebraMap (MvPolynomial (EdgeVariables es) F) (FractionRing (MvPolynomial (EdgeVariables es) F))
-      (MvPolynomial.rename er (mixedEdgeMatrix K ms a b)) = _
+      (za er (mixedEdgeMatrix K ms a b)) = _
     rw [rename_mixedEdgeMatrix_mask_internal A K X es a b (hOff a b)]
     split <;> rfl
   let e := splitIndex_CorrectedRankObstruction X
   have hQr : Q.rank = W.rank := by
-    have hRe : Q.submatrix e e = Matrix.fromBlocks ((principal K X).map θ)
+    have hRe : Q.submatrix e e = z0 ((principal K X).map θ)
         (G.submatrix (Subtype.val : ↥X → n) (Subtype.val : ↥Xᶜ → n))
         (G.submatrix (Subtype.val : ↥Xᶜ → n) (Subtype.val : ↥X → n)) W := by
-      apply Matrix.ext
+      apply z8
       rintro (i | i) (j | j)
       · change Q i.val j.val = θ (K i.val j.val)
         rw [hQ,if_pos ⟨i.property,j.property⟩]
       · change Q i.val j.val = G i.val j.val
-        rw [hQ,if_neg (fun h => Finset.mem_compl.mp j.property h.2)]
+        rw [hQ,if_neg (fun h => z4.mp j.property h.2)]
       · change Q i.val j.val = G i.val j.val
-        rw [hQ,if_neg (fun h => Finset.mem_compl.mp i.property h.1)]
+        rw [hQ,if_neg (fun h => z4.mp i.property h.1)]
       · change Q i.val j.val = G i.val j.val
-        rw [hQ,if_neg (fun h => Finset.mem_compl.mp i.property h.1)]
-    exact (Matrix.rank_submatrix Q e e).symm.trans (congrArg Matrix.rank hRe |>.trans hr)
+        rw [hQ,if_neg (fun h => z4.mp i.property h.1)]
+    exact (ze Q e e).symm.trans (congrArg Matrix.rank hRe |>.trans hr)
   obtain ⟨s,_,hcard,hdet⟩ := exists_full_rank_principal_superset W
     (fun a b => mixed_fraction_matrix_skew A hsA es a.val b.val) ∅
-    (by rw [Matrix.det_isEmpty]; exact one_ne_zero)
+    (by rw [zt]; exact one_ne_zero)
   let f : ↥Xᶜ ↪ n := ⟨Subtype.val,Subtype.val_injective⟩
   let Y := s.map f
   have hY : Y ⊆ Xᶜ := by
     intro a ha
-    obtain ⟨w,_,rfl⟩ := Finset.mem_map.mp ha
+    obtain ⟨w,_,rfl⟩ := zq.mp ha
     exact w.property
-  let eY : ↥s ≃ ↥Y := Finset.equivMap f s
+  let eY : ↥s ≃ ↥Y := xt f s
   have hYdet : (principal G Y).det ≠ 0 := by
     have heq : (principal G Y).submatrix eY eY = principal W s := by
-      apply Matrix.ext
+      apply z8
       intro i j
       rfl
-    rwa [← heq, Matrix.det_submatrix_equiv_self] at hdet
-  have hYcard : Y.card = W.rank := (Finset.card_map f).trans hcard
+    rwa [← heq, zh] at hdet
+  have hYcard : Y.card = W.rank := (xi f).trans hcard
   have hdeletion := (mixed_fraction_det_iff_edgeDeletion A hdA hsA es Y).mp hYdet
   obtain ⟨M,hM,hdB⟩ := (edgeDeletion_iff_exists_markedMatching A es Y).mp hdeletion
   let U := M.biUnion markedEndpoints
@@ -3152,21 +3163,21 @@ theorem exists_constant_principal_obstruction_of_corrected_rank
   let Y₂ := insert x (insert y Y)
   have hU : U ⊆ Y := by
     intro a ha
-    obtain ⟨p,hp,ha⟩ := Finset.mem_biUnion.mp ha
+    obtain ⟨p,hp,ha⟩ := zp.mp ha
     exact (hM.1 p hp).2.2 ha
-  have hxY : x ∉ Y := fun h => Finset.mem_compl.mp (hY h) hx
-  have hyY : y ∉ Y := fun h => Finset.mem_compl.mp (hY h) hy
-  refine ⟨B,(Finset.sdiff_subset).trans hY,hdB,?_⟩
+  have hxY : x ∉ Y := fun h => z4.mp (hY h) hx
+  have hyY : y ∉ Y := fun h => z4.mp (hY h) hy
+  refine ⟨B,(qd).trans hY,hdB,?_⟩
   by_contra hbad
   have hm : IsMarkedMatching ms Y₂ M := by
     refine ⟨?_,hM.2⟩
     intro p hp
     obtain ⟨hpes,hpne,hpsub⟩ := hM.1 p hp
     have hpout : p.1 ∉ X :=
-      Finset.mem_compl.mp (hY (hpsub (Finset.mem_insert_self _ _)))
+      z4.mp (hY (hpsub (xn _ _)))
     have he : adj p = p := if_neg (fun h => hpout h.1)
-    exact ⟨List.mem_map.mpr ⟨p,hpes,he⟩,hpne,
-      hpsub.trans (fun _ h => Finset.mem_insert_of_mem (Finset.mem_insert_of_mem h))⟩
+    exact ⟨q6.mpr ⟨p,hpes,he⟩,hpne,
+      hpsub.trans (fun _ h => x6 (x6 h))⟩
   have hxU : x ∉ U := fun h => hxY (hU h)
   have hyU : y ∉ U := fun h => hyY (hU h)
   have heq : Y₂ \ U = insert x (insert y B) := by
@@ -3185,12 +3196,12 @@ theorem exists_constant_principal_obstruction_of_corrected_rank
     change (φ.mapMatrix (principal (mixedEdgeMatrix K ms) Y₂)).det ≠ 0
     rw [← RingHom.map_det]
     exact fun z => hdet₂ (hφ (z.trans (map_zero φ).symm))
-  have hq := Matrix.rank_submatrix_le Q (Subtype.val : ↥Y₂ → n) (Subtype.val : ↥Y₂ → n)
+  have hq := z1 Q (Subtype.val : ↥Y₂ → n) (Subtype.val : ↥Y₂ → n)
   change (principal Q Y₂).rank ≤ Q.rank at hq
-  rw [Matrix.rank_of_det_ne_zero hqdet,Fintype.card_coe,hQr,← hYcard] at hq
+  rw [z2 hqdet,z3,hQr,← hYcard] at hq
   rw [show Y₂.card = Y.card + 2 by
     rw [show Y₂ = insert x (insert y Y) from rfl,
-      Finset.card_insert_of_notMem (by simp [hxy,hxY]),Finset.card_insert_of_notMem hyY]] at hq
+      zl (by simp [hxy,hxY]),zl hyY]] at hq
   omega
 end MatchingRank
 end
@@ -3200,76 +3211,76 @@ namespace MatchingRank
 variable {F ι : Type*} [Field F] [Fintype ι] [DecidableEq ι]
 private theorem rank_updateRow_bound {j : Type*} [Fintype j] [DecidableEq j]
     (A : Matrix j j F) (i : j) (u : j → F) : (A.updateRow i u).rank ≤ A.rank + 1 := by
-  let U := Submodule.span F (Set.range A.row)
+  let U := Submodule.span F (zd A.row)
   let V := Submodule.span F {u}
-  have hs : Submodule.span F (Set.range (A.updateRow i u).row) ≤ U ⊔ V := by
+  have hs : Submodule.span F (zd (A.updateRow i u).row) ≤ U ⊔ V := by
     apply Submodule.span_le.mpr
     rintro _ ⟨a,rfl⟩
     by_cases h : a = i
     · subst a
-      have he : (A.updateRow i u).row i = u := by ext b; simp [Matrix.row, updateRow_apply]
+      have he : (A.updateRow i u).row i = u := by ext b; simp [qg, updateRow_apply]
       rw [he]
-      exact Submodule.mem_sup_right (Submodule.subset_span (Set.mem_singleton u))
+      exact Submodule.mem_sup_right (Submodule.subset_span (jl u))
     · have he : (A.updateRow i u).row a = A.row a := by
         ext b
-        simp [Matrix.row, updateRow_apply, h]
+        simp [qg, updateRow_apply, h]
       rw [he]
       exact Submodule.mem_sup_left (Submodule.subset_span ⟨a,rfl⟩)
-  rw [Matrix.rank_eq_finrank_span_row, Matrix.rank_eq_finrank_span_row A]
+  rw [zg, zg A]
   have hV : Module.finrank F V ≤ 1 := by
     simpa [V] using (finrank_span_le_card ({u} : Set (j → F)))
   exact (Submodule.finrank_mono hs).trans
-    ((Submodule.finrank_add_le_finrank_add_finrank U V).trans (Nat.add_le_add_left hV _))
+    ((Submodule.finrank_add_le_finrank_add_finrank U V).trans (q5 hV _))
 private def plusRow : Fin 2 ⊕ ι → F := fun j => if j = Sum.inl 1 then 1 else 0
 private def minusRow : Fin 2 ⊕ ι → F := fun j => if j = Sum.inl 0 then -1 else 0
 /-- Adding a skew edge between the first two coordinates of a square matrix
 with rank deficit at least two has purely quadratic determinant. -/
 theorem det_edge_of_rank_defect_two (A : Matrix (Fin 2 ⊕ ι) (Fin 2 ⊕ ι) F)
-    (hr : A.rank + 1 < Fintype.card (Fin 2 ⊕ ι)) (t : F) :
-    (Matrix.fromBlocks (A.toBlocks₁₁ + t • !![0,1;-1,0])
+    (hr : A.rank + 1 < z6 (Fin 2 ⊕ ι)) (t : F) :
+    (z0 (A.toBlocks₁₁ + t • !![0,1;-1,0])
       A.toBlocks₁₂ A.toBlocks₂₁ A.toBlocks₂₂).det = t^2 * A.toBlocks₂₂.det := by
   let u : Fin 2 ⊕ ι → F := plusRow
   let v : Fin 2 ⊕ ι → F := minusRow
   have hne : (Sum.inl (0 : Fin 2) : Fin 2 ⊕ ι) ≠ Sum.inl 1 := by simp
   have h0 : A.det = 0 := by
     by_contra hz
-    have hh := Matrix.rank_of_det_ne_zero hz
+    have hh := z2 hz
     omega
   have hu : (A.updateRow (Sum.inl 0) u).det = 0 := by
     by_contra hz
     have hh := rank_updateRow_bound A (Sum.inl 0) u
-    rw [Matrix.rank_of_det_ne_zero hz] at hh
+    rw [z2 hz] at hh
     omega
   have hv : (A.updateRow (Sum.inl 1) v).det = 0 := by
     by_contra hz
     have hh := rank_updateRow_bound A (Sum.inl 1) v
-    rw [Matrix.rank_of_det_ne_zero hz] at hh
+    rw [z2 hz] at hh
     omega
   have hquad :
       ((A.updateRow (Sum.inl 0) u).updateRow (Sum.inl 1) v).det = A.toBlocks₂₂.det := by
     have hm :
         (A.updateRow (Sum.inl 0) u).updateRow (Sum.inl 1) v =
-        Matrix.fromBlocks !![0,1;-1,0] 0 A.toBlocks₂₁ A.toBlocks₂₂ := by
+        z0 !![0,1;-1,0] 0 A.toBlocks₂₁ A.toBlocks₂₂ := by
       ext i j
       rcases i with i | i
       · rcases j with j | j
-        · fin_cases i <;> fin_cases j <;> simp [Matrix.updateRow_apply,u,v,plusRow,minusRow]
-        · fin_cases i <;> simp [Matrix.updateRow_apply,u,v,plusRow,minusRow]
-      · rcases j with j | j <;> simp [Matrix.updateRow_apply,Matrix.toBlocks₂₁,Matrix.toBlocks₂₂]
-    rw [hm,Matrix.det_fromBlocks_zero₁₂,Matrix.det_fin_two_of]
+        · fin_cases i <;> fin_cases j <;> simp [zn,u,v,plusRow,minusRow]
+        · fin_cases i <;> simp [zn,u,v,plusRow,minusRow]
+      · rcases j with j | j <;> simp [zn,Matrix.toBlocks₂₁,Matrix.toBlocks₂₂]
+    rw [hm,Matrix.det_fromBlocks_zero₁₂,j9]
     simp
   have he :
       twoRowPencil A (Sum.inl 0) (Sum.inl 1) u v t =
-      Matrix.fromBlocks (A.toBlocks₁₁ + t • !![0,1;-1,0])
+      z0 (A.toBlocks₁₁ + t • !![0,1;-1,0])
         A.toBlocks₁₂ A.toBlocks₂₁ A.toBlocks₂₂ := by
     ext i j
     rcases i with i | i
     · rcases j with j | j
       · fin_cases i <;> fin_cases j <;>
-          simp [twoRowPencil,Matrix.updateRow_apply,Matrix.toBlocks₁₁,u,v,plusRow,minusRow,vecHead,vecTail]
-      · fin_cases i <;> simp [twoRowPencil,Matrix.updateRow_apply,Matrix.toBlocks₁₂,u,v,plusRow,minusRow]
+          simp [twoRowPencil,zn,Matrix.toBlocks₁₁,u,v,plusRow,minusRow,vecHead,vecTail]
+      · fin_cases i <;> simp [twoRowPencil,zn,Matrix.toBlocks₁₂,u,v,plusRow,minusRow]
     · rcases j with j | j <;>
-        simp [twoRowPencil,Matrix.updateRow_apply,Matrix.toBlocks₂₁,Matrix.toBlocks₂₂]
+        simp [twoRowPencil,zn,Matrix.toBlocks₂₁,Matrix.toBlocks₂₂]
   rw [← he,det_twoRowPencil A hne,h0,hu,hv,hquad]
   simp
 end MatchingRank
@@ -3288,12 +3299,12 @@ variable {F : Type*} [Field F] {a b c d : Type*}
 omit [Fintype a] [Fintype c] in
 /-- A rectangular block diagonal has the sum of the two ranks. -/
 theorem rank_fromBlocks_rect_diagonal (A : Matrix a b F) (B : Matrix c d F) :
-    (Matrix.fromBlocks A (0 : Matrix a d F) (0 : Matrix c b F) B).rank = A.rank + B.rank := by
-  let G := Matrix.fromBlocks A (0 : Matrix a d F) (0 : Matrix c b F) B
+    (z0 A (0 : Matrix a d F) (0 : Matrix c b F) B).rank = A.rank + B.rank := by
+  let G := z0 A (0 : Matrix a d F) (0 : Matrix c b F) B
   have happ (v : b ⊕ d → F) :
       G.mulVecLin v = Sum.elim (A.mulVecLin (v ∘ Sum.inl)) (B.mulVecLin (v ∘ Sum.inr)) := by
-    change (Matrix.fromBlocks A (0 : Matrix a d F) (0 : Matrix c b F) B) *ᵥ v = _
-    rw [Matrix.fromBlocks_mulVec]
+    change (z0 A (0 : Matrix a d F) (0 : Matrix c b F) B) *ᵥ v = _
+    rw [j0]
     simp
   let e : LinearMap.ker G.mulVecLin ≃ₗ[F]
       (LinearMap.ker A.mulVecLin) × (LinearMap.ker B.mulVecLin) :=
@@ -3327,25 +3338,25 @@ theorem rank_fromBlocks_rect_diagonal (A : Matrix a b F) (B : Matrix c d F) :
   change B.rank + finrank F (LinearMap.ker B.mulVecLin) = finrank F (d → F) at hb
   change G.rank + finrank F (LinearMap.ker G.mulVecLin) = finrank F (b ⊕ d → F) at hG
   rw [Module.finrank_pi] at ha hb
-  rw [Module.finrank_pi, Fintype.card_sum] at hG
+  rw [Module.finrank_pi, zj] at hG
   change G.rank = A.rank + B.rank
   omega
 /-- The alternating matrix of a rectangular bipartite block has twice its rank. -/
 theorem rank_bipartite_alternating (A : Matrix a b F) :
-    (Matrix.fromBlocks (0 : Matrix a a F) A (-Aᵀ) (0 : Matrix b b F)).rank =
+    (z0 (0 : Matrix a a F) A (-Aᵀ) (0 : Matrix b b F)).rank =
       2*A.rank := by
-  let B := Matrix.fromBlocks (0 : Matrix a a F) A (-Aᵀ) (0 : Matrix b b F)
+  let B := z0 (0 : Matrix a a F) A (-Aᵀ) (0 : Matrix b b F)
   let e : b ⊕ a ≃ a ⊕ b := Equiv.sumComm _ _
-  have h := Matrix.rank_submatrix B (Equiv.refl (a ⊕ b)) e
+  have h := ze B (Equiv.refl (a ⊕ b)) e
   have hb : B.submatrix (Equiv.refl (a ⊕ b)) e =
-      Matrix.fromBlocks A (0 : Matrix a a F) (0 : Matrix b b F) (-Aᵀ) := by
-    apply Matrix.ext
+      z0 A (0 : Matrix a a F) (0 : Matrix b b F) (-Aᵀ) := by
+    apply z8
     rintro (i | i) (j | j) <;> rfl
   rw [hb, rank_fromBlocks_rect_diagonal] at h
   have hneg : -Aᵀ = (-1 : F) • Aᵀ := by ext i j; simp [Matrix.smul_apply]
   rw [hneg, Matrix.rank_smul_of_mem_nonZeroDivisors _
     (mem_nonZeroDivisors_of_ne_zero (neg_ne_zero.mpr (one_ne_zero : (1:F) ≠ 0))),
-    Matrix.rank_transpose] at h
+    x4] at h
   change B.rank = 2*A.rank
   omega
 end MatchingRank
@@ -3358,28 +3369,28 @@ private theorem bipartite_rank_bound_by_color {α : Type*} [Fintype α] [Decidab
     (A : Matrix α α F) (c : α → Bool) (s : Bool)
     (hzero : ∀ i j, c i = c j → A i j = 0)
     (hskew : ∀ i j, A i j = -A j i) :
-    A.rank ≤ 2*Fintype.card {i // c i = s} ∧
-      A.rank ≤ 2*Fintype.card {i // c i ≠ s} ∧
-      Fintype.card {i // c i = s} + Fintype.card {i // c i ≠ s} = Fintype.card α := by
+    A.rank ≤ 2*z6 {i // c i = s} ∧
+      A.rank ≤ 2*z6 {i // c i ≠ s} ∧
+      z6 {i // c i = s} + z6 {i // c i ≠ s} = z6 α := by
   let e : ({i // c i = s} ⊕ {i // c i ≠ s}) ≃ α := Equiv.sumCompl (fun i => c i = s)
-  let B : Matrix {i // c i = s} {i // c i ≠ s} F := Matrix.of fun i j => A i.val j.val
+  let B : Matrix {i // c i = s} {i // c i ≠ s} F := xd fun i j => A i.val j.val
   have heq {i j : α} (hi : c i ≠ s) (hj : c j ≠ s) : c i = c j := by
     exact (Bool.eq_not_of_ne hi).trans (Bool.eq_not_of_ne hj).symm
-  have hB : A.submatrix e e = Matrix.fromBlocks 0 B (-Bᵀ) 0 := by
+  have hB : A.submatrix e e = z0 0 B (-Bᵀ) 0 := by
     ext i j
     rcases i with i | i <;> rcases j with j | j
     · exact hzero i.val j.val (i.property.trans j.property.symm)
     · rfl
     · exact hskew i.val j.val
     · exact hzero i.val j.val (heq i.property j.property)
-  have hR := Matrix.rank_submatrix A e e
+  have hR := ze A e e
   rw [hB,rank_bipartite_alternating] at hR
   refine ⟨?_,?_,?_⟩
   · rw [← hR]
-    exact Nat.mul_le_mul_left _ (Matrix.rank_le_card_height B)
+    exact qc _ (qx B)
   · rw [← hR]
-    exact Nat.mul_le_mul_left _ (Matrix.rank_le_card_width B)
-  · simpa only [Fintype.card_sum] using Fintype.card_congr e
+    exact qc _ (zi B)
+  · simpa only [zj] using q8 e
 /-- Adjacent alternating augmentation of a nonsingular bipartite block by two
 indices of the same color is nonsingular once a nonzero edge joins those indices. -/
 theorem det_ne_zero_of_added_same_side_edge {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -3388,7 +3399,7 @@ theorem det_ne_zero_of_added_same_side_edge {ι : Type*} [Fintype ι] [Decidable
     (hzero : ∀ i j, c i = c j → A i j = 0)
     (hskew : ∀ i j, A i j = -A j i) (hbottom : A.toBlocks₂₂.det ≠ 0)
     (t : F) (ht : t ≠ 0) :
-    (Matrix.fromBlocks (A.toBlocks₁₁ + t • !![0,1;-1,0])
+    (z0 (A.toBlocks₁₁ + t • !![0,1;-1,0])
       A.toBlocks₁₂ A.toBlocks₂₁ A.toBlocks₂₂).det ≠ 0 := by
   let s := c (Sum.inl 0)
   let d : ι → Bool := fun i => c (Sum.inr i)
@@ -3401,8 +3412,8 @@ theorem det_ne_zero_of_added_same_side_edge {ι : Type*} [Fintype ι] [Decidable
   have hbottomSkew (i j : ι) : A.toBlocks₂₂ i j = -A.toBlocks₂₂ j i :=
     hskew (Sum.inr i) (Sum.inr j)
   obtain ⟨hl,hr,hcard⟩ := bipartite_rank_bound_by_color _ d s hbottomZero hbottomSkew
-  rw [Matrix.rank_of_det_ne_zero hbottom] at hl hr
-  have hb : 2*Fintype.card {i // d i ≠ s} = Fintype.card ι := by omega
+  rw [z2 hbottom] at hl hr
+  have hb : 2*z6 {i // d i ≠ s} = z6 ι := by omega
   let e : {i : Fin 2 ⊕ ι // c i ≠ s} ≃ {i : ι // d i ≠ s} := {
     toFun := fun ⟨i,hi⟩ => match i with
       | .inl i => False.elim (hi (htop i))
@@ -3417,11 +3428,11 @@ theorem det_ne_zero_of_added_same_side_edge {ι : Type*} [Fintype ι] [Decidable
       intro i
       rfl
   }
-  have he := Fintype.card_congr e
+  have he := q8 e
   have hfull := (bipartite_rank_bound_by_color A c s hzero hskew).2.1
   rw [he,hb] at hfull
-  have hdef : A.rank + 1 < Fintype.card (Fin 2 ⊕ ι) := by
-    simp only [Fintype.card_sum,Fintype.card_fin]
+  have hdef : A.rank + 1 < z6 (Fin 2 ⊕ ι) := by
+    simp only [zj,zo]
     omega
   rw [det_edge_of_rank_defect_two A hdef t]
   exact mul_ne_zero (pow_ne_zero _ ht) hbottom
@@ -3449,7 +3460,7 @@ theorem corrected_rank_preserves_bipartition
       let θ : F →+* FractionRing (MvPolynomial (EdgeVariables es) F) :=
         (algebraMap (MvPolynomial (EdgeVariables es) F)
           (FractionRing (MvPolynomial (EdgeVariables es) F))).comp C
-      (Matrix.fromBlocks ((principal K X).map θ)
+      (z0 ((principal K X).map θ)
         (G.submatrix (Subtype.val : ↥X → n) (Subtype.val : ↥Xᶜ → n))
         (G.submatrix (Subtype.val : ↥Xᶜ → n) (Subtype.val : ↥X → n))
         (principal G Xᶜ)).rank = (principal G Xᶜ).rank)
@@ -3465,10 +3476,10 @@ theorem corrected_rank_preserves_bipartition
     obtain ⟨B,hB,hdB,hsing⟩ := exists_constant_principal_obstruction_of_corrected_rank
       A K hdA hsA hdK hsK es X hOff hr x y hin.1 hin.2 heq
     let Y := insert x (insert y B)
-    have hxB : x ∉ B := fun hx => Finset.mem_compl.mp (hB hx) hin.1
-    have hyB : y ∉ B := fun hy => Finset.mem_compl.mp (hB hy) hin.2
-    have hxY : x ∈ Y := Finset.mem_insert_self _ _
-    have hyY : y ∈ Y := Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)
+    have hxB : x ∉ B := fun hx => z4.mp (hB hx) hin.1
+    have hyB : y ∉ B := fun hy => z4.mp (hB hy) hin.2
+    have hxY : x ∈ Y := xn _ _
+    have hyY : y ∈ Y := x6 (xn _ _)
     have hrem : (Y.erase x).erase y = B := by
       simp [Y,heq,hxB,hyB]
     let re : ↥B ≃ ↥((Y.erase x).erase y) :=
@@ -3481,7 +3492,7 @@ theorem corrected_rank_preserves_bipartition
       endpointEquiv_inr Y x y hxY hyY heq (re i)
     have hb (i : ↥B) : (e (Sum.inr i)).val ∉ X := by
       rw [heB]
-      exact Finset.mem_compl.mp (hB i.property)
+      exact z4.mp (hB i.property)
     let H := (principal A Y).submatrix e e
     let d : Fin 2 ⊕ ↥B → Bool := fun u => c (e u).val
     have hd : d (Sum.inl 0) = d (Sum.inl 1) := by
@@ -3501,9 +3512,9 @@ theorem corrected_rank_preserves_bipartition
       · exact hd.symm
       · rfl
     have hnew : (principal K Y).submatrix e e =
-        Matrix.fromBlocks (H.toBlocks₁₁ + K x y • !![0,1;-1,0])
+        z0 (H.toBlocks₁₁ + K x y • !![0,1;-1,0])
           H.toBlocks₁₂ H.toBlocks₂₁ H.toBlocks₂₂ := by
-      apply Matrix.ext
+      apply z8
       rintro (i | i) (j | j)
       · rw [Matrix.fromBlocks_apply₁₁,htop,zero_add]
         fin_cases i <;> fin_cases j
@@ -3521,7 +3532,7 @@ theorem corrected_rank_preserves_bipartition
       · exact hOff _ _ (fun h => hb i h.1)
     have hfull := det_ne_zero_of_added_same_side_edge H d hd
       (fun i j h => hc _ _ h) (fun i j => hsA _ _) hdet (K x y) ht
-    rw [← hnew,Matrix.det_submatrix_equiv_self] at hfull
+    rw [← hnew,zh] at hfull
     exact hfull hsing
   · rw [hOff x y hin]
     exact hc x y hxy
@@ -3541,7 +3552,7 @@ omit [Fintype n] in
 /-- Change exactly the entries on a chosen principal block. -/
 def replacePrincipalBlock (A : Matrix n n F) (X : Finset n) (D : Matrix ↥X ↥X F) :
     Matrix n n F :=
-  Matrix.of fun i j => if hi : i ∈ X then if hj : j ∈ X
+  xd fun i j => if hi : i ∈ X then if hj : j ∈ X
     then D ⟨i,hi⟩ ⟨j,hj⟩ else A i j else A i j
 end MatchingRank
 end
@@ -3562,7 +3573,7 @@ private theorem paired_det_of_leaf
     (hrow : ∀ j : ι, A (Sum.inl 1) (Sum.inr j) = 0)
     (hbot : A.toBlocks₂₂.det ≠ 0) (hxy : A (Sum.inl 0) (Sum.inl 1) ≠ 0) :
     A.det ≠ 0 := by
-  let B := Matrix.fromBlocks (0 : Matrix (Fin 2) (Fin 2) F)
+  let B := z0 (0 : Matrix (Fin 2) (Fin 2) F)
     A.toBlocks₁₂ A.toBlocks₂₁ A.toBlocks₂₂
   have hdB (i : Fin 2 ⊕ ι) : B i i = 0 := by
     rcases i with (i | i)
@@ -3579,23 +3590,23 @@ private theorem paired_det_of_leaf
     rcases j with (j | j)
     · rfl
     · exact hrow j
-  have hds : B.det = 0 := Matrix.det_eq_zero_of_row_eq_zero (Sum.inl 1) hzero
-  have hlu : B.rank < Fintype.card (Fin 2 ⊕ ι) :=
-    lt_of_le_of_ne (Matrix.rank_le_card_width B)
+  have hds : B.det = 0 := qj (Sum.inl 1) hzero
+  have hlu : B.rank < z6 (Fin 2 ⊕ ι) :=
+    lt_of_le_of_ne (zi B)
       (fun he => det_ne_zero_of_rank_card B he hds)
   have heB := even_rank_of_alternating B hdB hsB
   have heC := even_rank_of_alternating A.toBlocks₂₂
     (fun i => hd (Sum.inr i)) (fun i j => hs (Sum.inr i) (Sum.inr j))
-  rw [Matrix.rank_of_det_ne_zero hbot] at heC
-  have hdef : B.rank + 1 < Fintype.card (Fin 2 ⊕ ι) := by
+  rw [z2 hbot] at heC
+  have hdef : B.rank + 1 < z6 (Fin 2 ⊕ ι) := by
     obtain ⟨a,ha⟩ := heB
     obtain ⟨b,hb⟩ := heC
-    rw [Fintype.card_sum,Fintype.card_fin] at hlu ⊢
+    rw [zj,zo] at hlu ⊢
     omega
   let t := A (Sum.inl 0) (Sum.inl 1)
   have he := det_edge_of_rank_defect_two B hdef t
   have hA₁₁ : A.toBlocks₁₁ = t • (!![0,1;-1,0] : Matrix (Fin 2) (Fin 2) F) := by
-    apply Matrix.ext
+    apply z8
     intro i j
     fin_cases i <;> fin_cases j
     · change A (Sum.inl 0) (Sum.inl 0) = t * 0
@@ -3607,7 +3618,7 @@ private theorem paired_det_of_leaf
       exact hs _ _
     · change A (Sum.inl 1) (Sum.inl 1) = t * 0
       rw [hd,mul_zero]
-  change (Matrix.fromBlocks (0 + t • !![0,1;-1,0])
+  change (z0 (0 + t • !![0,1;-1,0])
     A.toBlocks₁₂ A.toBlocks₂₁ A.toBlocks₂₂).det = t^2*A.toBlocks₂₂.det at he
   rw [zero_add,← hA₁₁,Matrix.fromBlocks_toBlocks] at he
   rw [he]
@@ -3626,8 +3637,8 @@ theorem principal_det_ne_zero_insert_constant_leaf
     (principal A (insert x (insert y B))).det ≠ 0 := by
   classical
   let Y := insert x (insert y B)
-  have hxY : x ∈ Y := Finset.mem_insert_self _ _
-  have hyY : y ∈ Y := Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)
+  have hxY : x ∈ Y := xn _ _
+  have hyY : y ∈ Y := x6 (xn _ _)
   have hrem : (Y.erase x).erase y = B := by simp [Y,hxy,hxB,hyB]
   let re : ↥B ≃ ↥((Y.erase x).erase y) :=
     Equiv.subtypeEquivRight (fun _ => by rw [hrem])
@@ -3652,7 +3663,7 @@ theorem principal_det_ne_zero_insert_constant_leaf
   have hdet := paired_det_of_leaf H (fun i => hd _) (fun i j => hs _ _) hrow'
     (by rwa [hbottom]) ht
   change ((principal A Y).submatrix e e).det ≠ 0 at hdet
-  rwa [Matrix.det_submatrix_equiv_self] at hdet
+  rwa [zh] at hdet
 /-- In any marked alternating graph, deleting a nonzero constant leaf edge's
 two endpoints lowers the principal rank by at least two. -/
 theorem principal_rank_drop_of_constant_leaf
@@ -3668,22 +3679,22 @@ theorem principal_rank_drop_of_constant_leaf
   let W := principal G X
   obtain ⟨s,_,hcard,hdet⟩ := exists_full_rank_principal_superset W
     (fun a b => mixed_fraction_matrix_skew A hs es a.val b.val) ∅
-    (by rw [Matrix.det_isEmpty]; exact one_ne_zero)
+    (by rw [zt]; exact one_ne_zero)
   let f : ↥X ↪ n := ⟨Subtype.val,Subtype.val_injective⟩
   let Y := s.map f
   have hY : Y ⊆ X := by
     intro a ha
-    obtain ⟨w,_,rfl⟩ := Finset.mem_map.mp ha
+    obtain ⟨w,_,rfl⟩ := zq.mp ha
     exact w.property
-  let e : ↥s ≃ ↥Y := Finset.equivMap f s
+  let e : ↥s ≃ ↥Y := xt f s
   have hYdet : (principal G Y).det ≠ 0 := by
     have he : (principal G Y).submatrix e e = principal W s := by
-      apply Matrix.ext
+      apply z8
       intro i j
       rfl
-    rwa [← he,Matrix.det_submatrix_equiv_self] at hdet
-  have hxY : x ∉ Y := fun ha => Finset.mem_compl.mp (hY ha) (by simp)
-  have hyY : y ∉ Y := fun ha => Finset.mem_compl.mp (hY ha) (by simp)
+    rwa [← he,zh] at hdet
+  have hxY : x ∉ Y := fun ha => z4.mp (hY ha) (by simp)
+  have hyY : y ∉ Y := fun ha => z4.mp (hY ha) (by simp)
   obtain ⟨M,hM,hdB⟩ := (edgeDeletion_iff_exists_markedMatching A es Y).mp
     ((mixed_fraction_det_iff_edgeDeletion A hd hs es Y).mp hYdet)
   let U := M.biUnion markedEndpoints
@@ -3691,7 +3702,7 @@ theorem principal_rank_drop_of_constant_leaf
   let Y₂ := insert x (insert y Y)
   have hU : U ⊆ Y := by
     intro a ha
-    obtain ⟨p,hp,ha⟩ := Finset.mem_biUnion.mp ha
+    obtain ⟨p,hp,ha⟩ := zp.mp ha
     exact (hM.1 p hp).2.2 ha
   have hxU : x ∉ U := fun h => hxY (hU h)
   have hyU : y ∉ U := fun h => hyY (hU h)
@@ -3709,20 +3720,20 @@ theorem principal_rank_drop_of_constant_leaf
     · intro p hp
       obtain ⟨hpes,hpne,hpsub⟩ := hM.1 p hp
       exact ⟨hpes,hpne,hpsub.trans
-        (fun _ h => Finset.mem_insert_of_mem (Finset.mem_insert_of_mem h))⟩
+        (fun _ h => x6 (x6 h))⟩
     · exact hM.2
   have hB := principal_det_ne_zero_insert_constant_leaf A hd hs x y hxy hrow hedge
-    B (fun h => hxY (Finset.mem_sdiff.mp h).1) (fun h => hyY (Finset.mem_sdiff.mp h).1) hdB
+    B (fun h => hxY (q0.mp h).1) (fun h => hyY (q0.mp h).1) hdB
   have hD := (edgeDeletion_iff_exists_markedMatching A es Y₂).mpr
     ⟨M,hm,heq.symm ▸ hB⟩
   have hdY₂ := (mixed_fraction_det_iff_edgeDeletion A hd hs es Y₂).mpr hD
-  have hr := Matrix.rank_submatrix_le G (Subtype.val : ↥Y₂ → n) (Subtype.val : ↥Y₂ → n)
+  have hr := z1 G (Subtype.val : ↥Y₂ → n) (Subtype.val : ↥Y₂ → n)
   change (principal G Y₂).rank ≤ G.rank at hr
-  rw [Matrix.rank_of_det_ne_zero hdY₂,Fintype.card_coe,
+  rw [z2 hdY₂,z3,
     show Y₂.card = W.rank + 2 by
       rw [show Y₂ = insert x (insert y Y) from rfl,
-        Finset.card_insert_of_notMem (by simp [hxy,hxY]),Finset.card_insert_of_notMem hyY,
-        show Y.card = W.rank from (Finset.card_map f).trans hcard]] at hr
+        zl (by simp [hxy,hxY]),zl hyY,
+        show Y.card = W.rank from (xi f).trans hcard]] at hr
   exact hr
 end MatchingRank
 end
@@ -3771,12 +3782,12 @@ theorem series_class_card_ge_two_of_mark_or_leaf_cover
       exact (Quotient.sound (s := kernelSeriesSetoid G) ⟨c,hc₀,hc⟩).symm
   have hpair : ({x,b} : Finset n) ⊆ X := by
     intro a ha
-    rcases Finset.mem_insert.mp ha with (hx | hb)
+    rcases zf.mp ha with (hx | hb)
     · rw [hx]
       exact (hX x).mpr rfl
-    · rw [Finset.mem_singleton.mp hb]
+    · rw [zb.mp hb]
       exact (hX b).mpr hbx
-  simpa only [Finset.card_pair hxb] using Finset.card_le_card hpair
+  simpa only [qp hxb] using Finset.card_le_card hpair
 end MatchingRank
 end
 section
@@ -3794,7 +3805,7 @@ theorem exists_nontrivial_odd_series_class_of_mark_or_leaf_cover
     (A : Matrix n n F) (hd : ∀ a, A a a = 0) (hs : ∀ a b, A a b = -A b a)
     (E : Finset (n × n))
     (havoid : ∀ a, kernelCoordinate (mixedFractionMatrix A E.toList) a ≠ 0)
-    (hsing : (mixedFractionMatrix A E.toList).rank < Fintype.card n)
+    (hsing : (mixedFractionMatrix A E.toList).rank < z6 n)
     (hcover : ∀ a : n, ∃ b : n, a ≠ b ∧
       ((a,b) ∈ E ∨ (b,a) ∈ E ∨ (A a b ≠ 0 ∧ ∀ z : n, z ≠ a → A b z = 0))) :
     ∃ (S : Finset (n × n)) (x : n) (X : Finset n),
@@ -3836,9 +3847,9 @@ namespace MatchingRank
 section SumParts
 variable {r c : Type*} [Fintype r] [Fintype c] [DecidableEq r] [DecidableEq c]
 def leftPart (s : Finset (r ⊕ c)) : Finset r :=
-  Finset.univ.filter fun x => Sum.inl x ∈ s
+  z7.filter fun x => Sum.inl x ∈ s
 def rightPart (s : Finset (r ⊕ c)) : Finset c :=
-  Finset.univ.filter fun x => Sum.inr x ∈ s
+  z7.filter fun x => Sum.inr x ∈ s
 omit [Fintype c] in
 @[simp] theorem mem_leftPart (s : Finset (r ⊕ c)) (x : r) :
     x ∈ leftPart s ↔ Sum.inl x ∈ s := by simp [leftPart]
@@ -3869,8 +3880,8 @@ noncomputable def sumPartIndex (s : Finset (r ⊕ c)) :
 @[simp] theorem sumPartIndex_inr_val (s : Finset (r ⊕ c)) (x : ↥(rightPart s)) :
     (sumPartIndex s (Sum.inr x)).val = Sum.inr x.val := rfl
 theorem card_sum_parts (s : Finset (r ⊕ c)) : s.card = (leftPart s).card + (rightPart s).card := by
-  have h := Fintype.card_congr (sumPartIndex s)
-  rw [Fintype.card_sum, Fintype.card_coe, Fintype.card_coe, Fintype.card_coe] at h
+  have h := q8 (sumPartIndex s)
+  rw [zj, z3, z3, z3] at h
   exact h.symm
 end SumParts
 section PairData
@@ -3887,7 +3898,7 @@ omit [Fintype r] [Fintype l] [DecidableEq r] [DecidableEq l] in
 /-- All pair variables, once each and in an arbitrary fixed order. -/
 noncomputable def pairEdgeList (r l : Type*) [Fintype l] [DecidableEq l] :
     List (PairVertex r l × PairVertex r l) :=
-  (Finset.univ : Finset l).toList.map (pairEdge r)
+  (z7 : Finset l).toList.map (pairEdge r)
 omit [Fintype r] [DecidableEq r] in
 theorem mem_pairEdgeList_iff (e : PairVertex r l × PairVertex r l) :
     e ∈ pairEdgeList r l ↔ ∃ i : l, pairEdge r i = e := by
@@ -3898,38 +3909,38 @@ def pairSupport (r : Type*) [DecidableEq r] (J : Finset l) : Finset (PairVertex 
 omit [Fintype r] [Fintype l] in
 @[simp] theorem mem_pairSupport_left (J : Finset l) (i : l) :
     Sum.inr (Sum.inl i) ∈ pairSupport r J ↔ i ∈ J := by
-  simp [pairSupport, markedEndpoints, pairEdge, Finset.mem_biUnion]
+  simp [pairSupport, markedEndpoints, pairEdge, zp]
 omit [Fintype r] [Fintype l] in
 @[simp] theorem mem_pairSupport_right (J : Finset l) (i : l) :
     Sum.inr (Sum.inr i) ∈ pairSupport r J ↔ i ∈ J := by
-  simp [pairSupport, markedEndpoints, pairEdge, Finset.mem_biUnion]
+  simp [pairSupport, markedEndpoints, pairEdge, zp]
 omit [Fintype r] [Fintype l] in
 @[simp] theorem not_mem_pairSupport_row (J : Finset l) (a : r) :
     Sum.inl a ∉ pairSupport r J := by
-  simp [pairSupport, markedEndpoints, pairEdge, Finset.mem_biUnion]
+  simp [pairSupport, markedEndpoints, pairEdge, zp]
 omit [Fintype r] in
 theorem pairSelection_is_perfect (J : Finset l) :
     IsMarkedMatching (pairEdgeList r l) (pairSupport r J) (J.map (pairEdgeEmbedding r)) ∧
       (J.map (pairEdgeEmbedding r)).biUnion markedEndpoints = pairSupport r J := by
   refine ⟨⟨?_,?_⟩,rfl⟩
   · intro e he
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_map.mp he
+    obtain ⟨i,hi,rfl⟩ := zq.mp he
     refine ⟨(mem_pairEdgeList_iff _).mpr ⟨i,rfl⟩, by simp [pairEdge], ?_⟩
     intro x hx
-    exact Finset.mem_biUnion.mpr ⟨_,Finset.mem_map.mpr ⟨i,hi,rfl⟩,hx⟩
+    exact zp.mpr ⟨_,zq.mpr ⟨i,hi,rfl⟩,hx⟩
   · intro e he f hf hef
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_map.mp he
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_map.mp hf
+    obtain ⟨i,hi,rfl⟩ := zq.mp he
+    obtain ⟨j,hj,rfl⟩ := zq.mp hf
     have hne : i ≠ j := fun h => hef (congrArg (pairEdgeEmbedding r) h)
-    rw [Finset.disjoint_left]
+    rw [z9]
     intro x hx hx'
     simp only [pairEdgeEmbedding_apply, pairEdge, markedEndpoints,
-      Finset.mem_insert, Finset.mem_singleton] at hx hx'
+      zf, zb] at hx hx'
     rcases hx with (rfl | rfl) <;> simp [hne] at hx'
 /-- The constant alternating matrix for a matrix of paired columns. -/
 def pairedConstant {F : Type*} [Field F] (A : Matrix r (l ⊕ l) F) :
     Matrix (PairVertex r l) (PairVertex r l) F :=
-  Matrix.fromBlocks 0 A (-Aᵀ) 0
+  z0 0 A (-Aᵀ) 0
 omit [Fintype r] [Fintype l] [DecidableEq r] [DecidableEq l] in
 theorem pairedConstant_diag {F : Type*} [Field F] (A : Matrix r (l ⊕ l) F) (i : PairVertex r l) :
     pairedConstant A i i = 0 := by cases i <;> rfl
@@ -3945,10 +3956,10 @@ theorem pairedConstant_principal_rank {F : Type*} [Field F] (A : Matrix r (l ⊕
     (s : Finset (PairVertex r l)) :
     (principal (pairedConstant A) s).rank = 2*(pairedSlice A s).rank := by
   let E := sumPartIndex s
-  have hR := Matrix.rank_submatrix (principal (pairedConstant A) s) E E
+  have hR := ze (principal (pairedConstant A) s) E E
   have hblock : (principal (pairedConstant A) s).submatrix E E =
-      Matrix.fromBlocks 0 (pairedSlice A s) (-(pairedSlice A s)ᵀ) 0 := by
-    apply Matrix.ext
+      z0 0 (pairedSlice A s) (-(pairedSlice A s)ᵀ) 0 := by
+    apply z8
     rintro (i | i) (j | j) <;> rfl
   rwa [hblock, rank_bipartite_alternating, eq_comm] at hR
 theorem pairedConstant_principal_det_ne_zero_iff {F : Type*} [Field F] (A : Matrix r (l ⊕ l) F)
@@ -3959,15 +3970,15 @@ theorem pairedConstant_principal_det_ne_zero_iff {F : Type*} [Field F] (A : Matr
   have hc := card_sum_parts s
   constructor
   · intro h
-    have hf := Matrix.rank_of_det_ne_zero h
-    rw [Fintype.card_coe] at hf
-    have hle₁ := Matrix.rank_le_card_height (pairedSlice A s)
-    have hle₂ := Matrix.rank_le_card_width (pairedSlice A s)
-    rw [Fintype.card_coe] at hle₁ hle₂
+    have hf := z2 h
+    rw [z3] at hf
+    have hle₁ := qx (pairedSlice A s)
+    have hle₂ := zi (pairedSlice A s)
+    rw [z3] at hle₁ hle₂
     omega
   · rintro ⟨heq,hfull⟩
     apply det_ne_zero_of_rank_card
-    rw [hr,hfull,Fintype.card_coe]
+    rw [hr,hfull,z3]
     omega
 end PairData
 end MatchingRank
@@ -4007,12 +4018,12 @@ private theorem used_pair_left_iff
     Sum.inr (Sum.inl i) ∈ M.biUnion markedEndpoints ↔ pairEdge r i ∈ M := by
   constructor
   · intro h
-    obtain ⟨e,he,hend⟩ := Finset.mem_biUnion.mp h
+    obtain ⟨e,he,hend⟩ := zp.mp h
     obtain ⟨j,rfl⟩ := (mem_pairEdgeList_iff e).mp (hM e he)
     have h' : i = j := by simpa [markedEndpoints,pairEdge] using hend
     rwa [h']
   · intro h
-    exact Finset.mem_biUnion.mpr ⟨pairEdge r i,h,by simp [markedEndpoints,pairEdge]⟩
+    exact zp.mpr ⟨pairEdge r i,h,by simp [markedEndpoints,pairEdge]⟩
 omit [Fintype r] in
 private theorem used_pair_right_iff
     (M : Finset (PairVertex r l × PairVertex r l))
@@ -4020,19 +4031,19 @@ private theorem used_pair_right_iff
     Sum.inr (Sum.inr i) ∈ M.biUnion markedEndpoints ↔ pairEdge r i ∈ M := by
   constructor
   · intro h
-    obtain ⟨e,he,hend⟩ := Finset.mem_biUnion.mp h
+    obtain ⟨e,he,hend⟩ := zp.mp h
     obtain ⟨j,rfl⟩ := (mem_pairEdgeList_iff e).mp (hM e he)
     have h' : i = j := by simpa [markedEndpoints,pairEdge] using hend
     rwa [h']
   · intro h
-    exact Finset.mem_biUnion.mpr ⟨pairEdge r i,h,by simp [markedEndpoints,pairEdge]⟩
+    exact zp.mpr ⟨pairEdge r i,h,by simp [markedEndpoints,pairEdge]⟩
 omit [Fintype r] in
 private theorem row_not_in_used
     (M : Finset (PairVertex r l × PairVertex r l))
     (hM : ∀ e ∈ M, e ∈ pairEdgeList r l) (a : r) :
     Sum.inl a ∉ M.biUnion markedEndpoints := by
   intro h
-  obtain ⟨e,he,hend⟩ := Finset.mem_biUnion.mp h
+  obtain ⟨e,he,hend⟩ := zp.mp h
   obtain ⟨j,rfl⟩ := (mem_pairEdgeList_iff e).mp (hM e he)
   simp [markedEndpoints,pairEdge] at hend
 private def finsetEqIndex {s t : Finset l} (h : s = t) : ↥s ≃ ↥t := by
@@ -4053,12 +4064,12 @@ private theorem doubleIndex_val (S : Finset (l ⊕ l)) (J : Finset l)
 some independent family of pairs. -/
 theorem paired_mixed_rank_has_independent_witness (A : Matrix r (l ⊕ l) F) :
     ∃ J : Finset l, (selectedPairColumns A J).rank = 2*J.card ∧
-      (pairedMixedMatrix A).rank = 2*Fintype.card l+2*J.card := by
+      (pairedMixedMatrix A).rank = 2*z6 l+2*J.card := by
   classical
   let K := pairedConstant A
   let E := pairEdgeList r l
   let G := pairedMixedMatrix A
-  let V := pairSupport r (Finset.univ : Finset l)
+  let V := pairSupport r (z7 : Finset l)
   have hKdiag : ∀ x, K x x = 0 := pairedConstant_diag A
   have hKskew : ∀ x y, K x y = -K y x := pairedConstant_skew A
   have hGskew (x y : PairVertex r l) : G x y = -G y x := by
@@ -4067,22 +4078,22 @@ theorem paired_mixed_rank_has_independent_witness (A : Matrix r (l ⊕ l) F) :
   let criterion := mixed_edge_det_nonzero_iff_exists_markedMatching K hKdiag hKskew E
   have hV : (principal (mixedEdgeMatrix K E) V).det ≠ 0 := by
     apply (criterion V).mpr
-    let N := (Finset.univ : Finset l).map (pairEdgeEmbedding r)
-    have hN := pairSelection_is_perfect (r := r) (Finset.univ : Finset l)
+    let N := (z7 : Finset l).map (pairEdgeEmbedding r)
+    have hN := pairSelection_is_perfect (r := r) (z7 : Finset l)
     refine ⟨N,hN.1,?_⟩
-    rw [hN.2, Finset.sdiff_self, Matrix.det_isEmpty]
+    rw [hN.2, Finset.sdiff_self, zt]
     exact one_ne_zero
   obtain ⟨S,hVS,hcardS,hS⟩ := exists_full_rank_principal_superset G hGskew V
     ((mapped_det_iff A V).mpr hV)
   obtain ⟨M,hM,hdet⟩ := (criterion S).mp ((mapped_det_iff A S).mp hS)
   let W := S \ M.biUnion markedEndpoints
-  let J : Finset l := Finset.univ.filter (fun i => pairEdge r i ∉ M)
+  let J : Finset l := z7.filter (fun i => pairEdge r i ∉ M)
   have hMl : ∀ e ∈ M, e ∈ pairEdgeList r l := fun e he => (hM.1 e he).1
   have hsCol (x : l ⊕ l) : Sum.inr x ∈ S := by
     apply hVS
     cases x <;> simp [V]
-  have hScol : rightPart S = Finset.univ := by
-    apply Finset.eq_univ_iff_forall.mpr
+  have hScol : rightPart S = z7 := by
+    apply xq.mpr
     intro x
     exact (mem_rightPart S x).2 (hsCol x)
   have hWrow : leftPart W = leftPart S := by
@@ -4102,21 +4113,21 @@ theorem paired_mixed_rank_has_independent_witness (A : Matrix r (l ⊕ l) F) :
   let B := pairedSlice A W
   let D := selectedPairColumns A J
   have hEq : B.submatrix id e = D.submatrix (Subtype.val : ↥(leftPart W) → r) id := by
-    apply Matrix.ext
+    apply z8
     intro i j
     exact congrArg (A i.val) (doubleIndex_val (rightPart W) J hWcol₁ hWcol₂ j)
-  have hr := Matrix.rank_submatrix_le D (Subtype.val : ↥(leftPart W) → r) id
-  have he : (B.submatrix id e).rank = B.rank := Matrix.rank_submatrix B (Equiv.refl _) e
+  have hr := z1 D (Subtype.val : ↥(leftPart W) → r) id
+  have he : (B.submatrix id e).rank = B.rank := ze B (Equiv.refl _) e
   rw [← hEq, he] at hr
   have hlow : 2*J.card ≤ D.rank := by
     rw [← hwcard, ← hslice.2]
     exact hr
-  have hhigh := Matrix.rank_le_card_width D
-  rw [Fintype.card_sum, Fintype.card_coe] at hhigh
+  have hhigh := zi D
+  rw [zj, z3] at hhigh
   have hDhigh : D.rank ≤ 2*J.card := by omega
   refine ⟨J, le_antisymm hDhigh hlow, ?_⟩
   have hfinal := card_sum_parts S
-  rw [hScol, Finset.card_univ, Fintype.card_sum, ← hWrow, hslice.1, hwcard] at hfinal
+  rw [hScol, q1, zj, ← hWrow, hslice.1, hwcard] at hfinal
   change G.rank = _
   omega
 omit [Fintype r] [Fintype l] in
@@ -4134,15 +4145,15 @@ omit [Fintype r] [Fintype l] [DecidableEq r] [DecidableEq l] in
 the column vertices to the rank of the mixed bipartite matrix. -/
 theorem paired_mixed_rank_ge_of_full_pair_columns (A : Matrix r (l ⊕ l) F)
     (J : Finset l) (hJ : (selectedPairColumns A J).rank = 2*J.card) :
-    2*Fintype.card l+2*J.card ≤ (pairedMixedMatrix A).rank := by
+    2*z6 l+2*J.card ≤ (pairedMixedMatrix A).rank := by
   classical
   let C := selectedPairColumns A J
-  have hcols : Fintype.card (↥J ⊕ ↥J) = 2*J.card := by
-    rw [Fintype.card_sum, Fintype.card_coe]
+  have hcols : z6 (↥J ⊕ ↥J) = 2*J.card := by
+    rw [zj, z3]
     omega
   obtain ⟨g,hg⟩ := exists_nonsingular_row_restriction C (hJ.trans hcols.symm)
-  let R := Finset.univ.map g
-  let V := pairSupport r (Finset.univ : Finset l)
+  let R := z7.map g
+  let V := pairSupport r (z7 : Finset l)
   let S := rowSupport (l := l) R ∪ V
   let T := pairSupport r Jᶜ
   let W := S \ T
@@ -4150,10 +4161,10 @@ theorem paired_mixed_rank_ge_of_full_pair_columns (A : Matrix r (l ⊕ l) F)
     ext a
     simp [S,V]
   have hsCol (a : l ⊕ l) : Sum.inr a ∈ S := by
-    apply Finset.mem_union_right
+    apply xx
     cases a <;> simp [V]
-  have hSV : rightPart S = Finset.univ := by
-    apply Finset.eq_univ_iff_forall.mpr
+  have hSV : rightPart S = z7 := by
+    apply xq.mpr
     intro a
     exact (mem_rightPart S a).2 (hsCol a)
   have hWL : leftPart W = R := by
@@ -4166,29 +4177,29 @@ theorem paired_mixed_rank_ge_of_full_pair_columns (A : Matrix r (l ⊕ l) F)
     ext a
     simp [W,T,hsCol]
   have hRcard : R.card = 2*J.card := by
-    rw [show R = Finset.univ.map g from rfl,Finset.card_map,Finset.card_univ,hcols]
+    rw [show R = z7.map g from rfl,xi,q1,hcols]
   have hWright : (rightPart W).card = 2*J.card := by
     rw [card_sum_parts (rightPart W), hWR₁,hWR₂]
     omega
   let e₀ : (↥J ⊕ ↥J) ≃ ↥R :=
-    Equiv.ofBijective (fun i => ⟨g i,Finset.mem_map.mpr ⟨i,Finset.mem_univ _,rfl⟩⟩) <| by
+    Equiv.ofBijective (fun i => ⟨g i,zq.mpr ⟨i,zr _,rfl⟩⟩) <| by
       constructor
       · intro a b h
         exact g.injective (congrArg (fun z : ↥R => z.val) h)
       · intro w
-        obtain ⟨i,_,hi⟩ := Finset.mem_map.mp w.property
+        obtain ⟨i,_,hi⟩ := zq.mp w.property
         exact ⟨i,Subtype.ext hi⟩
   let eR := e₀.trans (finsetEqIndex hWL.symm)
   let eC := doubleIndex (rightPart W) J hWR₁ hWR₂
   let B := pairedSlice A W
   have hER (a : ↥J ⊕ ↥J) : (eR a).val = g a := by simp [eR]; rfl
   have hB : B.submatrix eR eC = C.submatrix g id := by
-    apply Matrix.ext
+    apply z8
     intro i j
     change A (eR i).val (eC j).val = A (g i) (Sum.map Subtype.val Subtype.val j)
     rw [hER,doubleIndex_val]
-  have hr := Matrix.rank_submatrix B eR eC
-  rw [hB, Matrix.rank_of_det_ne_zero hg,hcols] at hr
+  have hr := ze B eR eC
+  rw [hB, z2 hg,hcols] at hr
   have hconst : (principal (pairedConstant A) W).det ≠ 0 := by
     apply (pairedConstant_principal_det_ne_zero_iff A W).mpr
     constructor
@@ -4214,21 +4225,21 @@ theorem paired_mixed_rank_ge_of_full_pair_columns (A : Matrix r (l ⊕ l) F)
     refine ⟨M,hM,?_⟩
     rw [hmark.2]
     exact hconst
-  have hRank := Matrix.rank_submatrix_le (pairedMixedMatrix A)
+  have hRank := z1 (pairedMixedMatrix A)
     (Subtype.val : ↥S → PairVertex r l) (Subtype.val : ↥S → PairVertex r l)
-  rw [Matrix.rank_of_det_ne_zero ((mapped_det_iff A S).mpr hdet), Fintype.card_coe] at hRank
+  rw [z2 ((mapped_det_iff A S).mpr hdet), z3] at hRank
   have hS := card_sum_parts S
-  rw [hSR,hRcard,hSV,Finset.card_univ,Fintype.card_sum] at hS
+  rw [hSR,hRcard,hSV,q1,zj] at hS
   omega
 /-- The rank formula for linear matroid matching, with an independent maximizer of
 the selected pairs. This is Geelen–Iwata, Theorem 4.1. -/
 theorem paired_mixed_rank_of_maximum_independent_pairs (A : Matrix r (l ⊕ l) F) :
     ∃ J : Finset l, LinearIndependent F (selectedPairColumns A J).col ∧
-      (pairedMixedMatrix A).rank = 2*Fintype.card l+2*J.card ∧
+      (pairedMixedMatrix A).rank = 2*z6 l+2*J.card ∧
       ∀ I : Finset l, LinearIndependent F (selectedPairColumns A I).col → I.card ≤ J.card := by
   obtain ⟨J,hJ,hR⟩ := paired_mixed_rank_has_independent_witness A
-  have hcard (S : Finset l) : Fintype.card (↥S ⊕ ↥S) = 2*S.card := by
-    rw [Fintype.card_sum,Fintype.card_coe]
+  have hcard (S : Finset l) : z6 (↥S ⊕ ↥S) = 2*S.card := by
+    rw [zj,z3]
     omega
   refine ⟨J,(full_column_rank_iff_independent _).mp (hJ.trans (hcard J).symm),hR,?_⟩
   intro I hI
@@ -4255,30 +4266,30 @@ omit [DecidableEq n] in
 /-- An invertible row transformation makes some chosen columns the identity
 when the input has full row rank. -/
 theorem exists_identity_columns_of_full_row_rank (A : Matrix r n F)
-    (hA : A.rank = Fintype.card r) :
+    (hA : A.rank = z6 r) :
     ∃ (R : Matrix r r F) (f : r ↪ n), R.det ≠ 0 ∧
       (R * A).submatrix id f = 1 := by
-  have ht : Aᵀ.rank = Fintype.card r := by rwa [Matrix.rank_transpose]
+  have ht : Aᵀ.rank = z6 r := by rwa [x4]
   obtain ⟨f,hf⟩ := exists_nonsingular_row_restriction Aᵀ ht
   let B := A.submatrix id f
   have hBt : Bᵀ = Aᵀ.submatrix f id := rfl
-  have hB : B.det ≠ 0 := by rw [← Matrix.det_transpose,hBt]; exact hf
+  have hB : B.det ≠ 0 := by rw [← jg,hBt]; exact hf
   let R := B⁻¹
-  have hRB : R * B = 1 := Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hB)
+  have hRB : R * B = 1 := xc _ (isUnit_iff_ne_zero.mpr hB)
   have hR : R.det ≠ 0 := by
     intro hzero
-    have he := congrArg Matrix.det hRB
+    have he := congrArg qu hRB
     rw [Matrix.det_mul,hzero,zero_mul,Matrix.det_one] at he
     exact zero_ne_one he
   refine ⟨R,f,hR,?_⟩
   rw [← hRB]
-  apply Matrix.ext
+  apply z8
   intro i j
-  simp only [Matrix.submatrix_apply,Matrix.mul_apply,B,id_eq]
+  simp only [zv,xp,B,id_eq]
 variable [Fintype l] [DecidableEq l]
 /-- The original finite mark set of a paired representation. -/
 def pairedMarkSet : Finset (PairVertex r l × PairVertex r l) :=
-  (Finset.univ : Finset l).map (pairEdgeEmbedding r)
+  (z7 : Finset l).map (pairEdgeEmbedding r)
 omit [Fintype r] [DecidableEq l] in
 /-- A paired representation in identity-column normal form has the
 mark-or-leaf cover. -/
@@ -4292,7 +4303,7 @@ theorem paired_mark_or_leaf_cover_of_identity_columns
   have hcol (i j : r) : A i (f j) = (1 : Matrix r r F) i j :=
     congrFun (congrFun hA i) j
   have hpair (j : l) : pairEdge r j ∈ (pairedMarkSet : Finset (PairVertex r l × PairVertex r l)) :=
-    Finset.mem_map.mpr ⟨j,Finset.mem_univ _,rfl⟩
+    zq.mpr ⟨j,zr _,rfl⟩
   rintro (i | (j | j))
   · refine ⟨Sum.inr (f i),Sum.inl_ne_inr,Or.inr (Or.inr ⟨?_,?_⟩)⟩
     · change A i (f i) ≠ 0
@@ -4333,13 +4344,13 @@ theorem mixedEdgeMatrix_entry_eq_C_of_no_live_mark
       by_cases hab : a = b
       · subst b
         simp [markedEdge]
-      · have hp := h (a,b) List.mem_cons_self hab
+      · have hp := h (a,b) qi hab
         have h₁ : ¬(i = a ∧ j = b) := fun q => hp.1 (Prod.ext q.1 q.2)
         have h₂ : ¬(i = b ∧ j = a) := fun q => hp.2 (Prod.ext q.2 q.1)
         simp [markedEdge,h₁,h₂]
-    change MvPolynomial.rename (Option.some : EdgeVariables ps → Option (EdgeVariables ps))
-      (mixedEdgeMatrix A ps i j) + MvPolynomial.X none * markedEdge R a b i j = _
-    rw [ih (fun p hp => h p (List.mem_cons_of_mem _ hp)),MvPolynomial.rename_C,he,mul_zero,add_zero]
+    change za (zw : EdgeVariables ps → Option (EdgeVariables ps))
+      (mixedEdgeMatrix A ps i j) + zk none * markedEdge R a b i j = _
+    rw [ih (fun p hp => h p (q3 _ hp)),xy,he,mul_zero,add_zero]
 variable {r l : Type*} [Fintype r] [DecidableEq r] [Fintype l] [DecidableEq l]
 /-- The other occurrence of a pair label. -/
 def pairMate : l ⊕ l → l ⊕ l
@@ -4396,7 +4407,7 @@ theorem paired_column_functional_eq_zero_of_mate_term_zero
       exact ⟨fun he => hj (pair_mates_of_incidence i j b (Or.inl he)),
         fun he => hj (pair_mates_of_incidence i j b (Or.inr he))⟩
   have hright : (∑ j : l ⊕ l, G (Sum.inr i) (Sum.inr j) * v.val (Sum.inr j)) = 0 := by
-    apply Finset.sum_eq_zero
+    apply xv
     intro j _
     by_cases hj : j = pairMate i
     · subst j
@@ -4404,8 +4415,8 @@ theorem paired_column_functional_eq_zero_of_mate_term_zero
     · rw [hcol j hj,zero_mul]
   have h := congrFun (LinearMap.mem_ker.mp v.property) (Sum.inr i)
   change (∑ a : PairVertex r l, G (Sum.inr i) a * v.val a) = 0 at h
-  rw [Fintype.sum_sum_type,hright,add_zero] at h
-  simp_rw [hrow,neg_mul,Finset.sum_neg_distrib,neg_eq_zero] at h
+  rw [x7,hright,add_zero] at h
+  simp_rw [hrow,neg_mul,j4,neg_eq_zero] at h
   exact h
 /-- Zero at the mate coordinate makes the column-vertex equation
 equal to the original column functional on row coordinates. -/
@@ -4509,7 +4520,7 @@ theorem paired_no_coloop_of_kernelRowNondegenerate
     obtain ⟨v,hv⟩ := hrow u hu
     apply hv
     change (∑ b : r, φ (u b) * v.val (Sum.inl b)) = 0
-    rw [Finset.sum_eq_single a]
+    rw [xk a]
     · have he : v.val (Sum.inl a) = 0 := DFunLike.congr_fun hz v
       rw [he,mul_zero]
     · intro b _ hb
@@ -4550,8 +4561,8 @@ theorem constant_column_eq_zero_of_rank_split
     exact hv'.1
   have he := congrFun (LinearMap.mem_ker.mp hker) (Sum.inr i)
   change (∑ j : r ⊕ c, G₁ (Sum.inr i) j * v.val j) = 0 at he
-  rw [Fintype.sum_sum_type] at he
-  simpa only [hrow,hcol,zero_mul,Finset.sum_const_zero,add_zero] using he
+  rw [x7] at he
+  simpa only [hrow,hcol,zero_mul,ja,add_zero] using he
 end MatchingRank
 end
 section
@@ -4574,17 +4585,17 @@ theorem mixedEdgeMatrix_eq_of_base_entry_eq
     rw [h]
   | cons e es ih =>
     rcases e with ⟨a,b⟩
-    change MvPolynomial.rename (Option.some : EdgeVariables es → Option (EdgeVariables es))
-      (mixedEdgeMatrix A es i j) + MvPolynomial.X none *
+    change za (zw : EdgeVariables es → Option (EdgeVariables es))
+      (mixedEdgeMatrix A es i j) + zk none *
         markedEdge (MvPolynomial (Option (EdgeVariables es)) F) a b i j =
-      MvPolynomial.rename (Option.some : EdgeVariables es → Option (EdgeVariables es))
-      (mixedEdgeMatrix B es i j) + MvPolynomial.X none *
+      za (zw : EdgeVariables es → Option (EdgeVariables es))
+      (mixedEdgeMatrix B es i j) + zk none *
         markedEdge (MvPolynomial (Option (EdgeVariables es)) F) a b i j
     rw [ih]
 variable {r c : Type*} [DecidableEq r] [DecidableEq c]
 /-- The alternating bipartite matrix of a rectangular constant matrix. -/
 def rectangularAlternating (A : Matrix r c F) : Matrix (r ⊕ c) (r ⊕ c) F :=
-  Matrix.fromBlocks 0 A (-Aᵀ) 0
+  z0 0 A (-Aᵀ) 0
 /-- The column block contributed by the marks, all other blocks zero. -/
 noncomputable def columnMarkBlock (es : List ((r ⊕ c) × (r ⊕ c))) :
     Matrix c c (FractionRing (MvPolynomial (EdgeVariables es) F)) :=
@@ -4597,12 +4608,12 @@ theorem mixed_rectangularAlternating_blocks
       (algebraMap (MvPolynomial (EdgeVariables es) F)
         (FractionRing (MvPolynomial (EdgeVariables es) F))).comp C
     mixedFractionMatrix (rectangularAlternating A) es =
-      Matrix.fromBlocks 0 (A.map φ) (-(A.map φ)ᵀ) (columnMarkBlock es) := by
+      z0 0 (A.map φ) (-(A.map φ)ᵀ) (columnMarkBlock es) := by
   let φ : F →+* FractionRing (MvPolynomial (EdgeVariables es) F) :=
     (algebraMap (MvPolynomial (EdgeVariables es) F)
       (FractionRing (MvPolynomial (EdgeVariables es) F))).comp C
   change mixedFractionMatrix (rectangularAlternating A) es =
-    Matrix.fromBlocks 0 (A.map φ) (-(A.map φ)ᵀ) (columnMarkBlock es)
+    z0 0 (A.map φ) (-(A.map φ)ᵀ) (columnMarkBlock es)
   have hentry (i j : r ⊕ c)
       (h : ∀ a b : c, (i,j) ≠ (Sum.inr a,Sum.inr b)) :
       mixedFractionMatrix (rectangularAlternating A) es i j =
@@ -4614,7 +4625,7 @@ theorem mixed_rectangularAlternating_blocks
       obtain ⟨a,b,rfl⟩ := hmarks p hp hne
       exact ⟨h a b,fun he =>
         h b a (Prod.ext (congrArg Prod.snd he) (congrArg Prod.fst he))⟩
-  apply Matrix.ext
+  apply z8
   rintro (i | i) (j | j)
   · rw [hentry]
     · exact map_zero φ
@@ -4645,19 +4656,19 @@ theorem mixed_rectangularAlternating_row_congruence
       (algebraMap (MvPolynomial (EdgeVariables es) F)
         (FractionRing (MvPolynomial (EdgeVariables es) F))).comp C
     let E : Matrix (r ⊕ c) (r ⊕ c) (FractionRing (MvPolynomial (EdgeVariables es) F)) :=
-      Matrix.fromBlocks (R.map φ) 0 0 1
+      z0 (R.map φ) 0 0 1
     mixedFractionMatrix (rectangularAlternating (R*A)) es =
       E * mixedFractionMatrix (rectangularAlternating A) es * Eᵀ := by
   let φ : F →+* FractionRing (MvPolynomial (EdgeVariables es) F) :=
     (algebraMap (MvPolynomial (EdgeVariables es) F)
       (FractionRing (MvPolynomial (EdgeVariables es) F))).comp C
   change mixedFractionMatrix (rectangularAlternating (R*A)) es =
-    Matrix.fromBlocks (R.map φ) 0 0 1 * mixedFractionMatrix (rectangularAlternating A) es *
-      (Matrix.fromBlocks (R.map φ) 0 0 1)ᵀ
+    z0 (R.map φ) 0 0 1 * mixedFractionMatrix (rectangularAlternating A) es *
+      (z0 (R.map φ) 0 0 1)ᵀ
   rw [mixed_rectangularAlternating_blocks (R*A) es hmarks,
     mixed_rectangularAlternating_blocks A es hmarks,Matrix.fromBlocks_transpose,
-    Matrix.fromBlocks_multiply,Matrix.fromBlocks_multiply,Matrix.map_mul]
-  simp [Matrix.transpose_mul,φ]
+    qy,qy,q7]
+  simp [q2,φ]
 end MatchingRank
 end
 section
@@ -4678,23 +4689,23 @@ theorem exists_rank_one_row_projection
     (A : Matrix r c F) (b : r → F) (hb : b ≠ 0) (φ : F →+* K) :
     ∃ (P : Matrix r r F) (B : Matrix r c F),
       A = B + P*A ∧ B.rank ≤ 1 ∧ (P.map φ) *ᵥ (φ ∘ b) = 0 := by
-  obtain ⟨i,hi⟩ := Function.ne_iff.mp hb
+  obtain ⟨i,hi⟩ := ju.mp hb
   have hbi : b i ≠ 0 := hi
   let w : r → F := Pi.single i (b i)⁻¹
   have hw : w ⬝ᵥ b = 1 := by
     change Pi.single i (b i)⁻¹ ⬝ᵥ b = 1
     rw [dotProduct_comm,dotProduct_single,mul_inv_cancel₀ hbi]
-  let U := Matrix.vecMulVec b w
+  let U := jq b w
   let P := 1 - U
   let B := U*A
   have hp : P *ᵥ b = 0 := by
-    change (1 - Matrix.vecMulVec b w) *ᵥ b = 0
+    change (1 - jq b w) *ᵥ b = 0
     rw [Matrix.sub_mulVec,Matrix.one_mulVec,Matrix.vecMulVec_mulVec,hw]
     simp
   refine ⟨P,B,?_,?_,?_⟩
   · change A = U*A + (1-U)*A
-    rw [Matrix.sub_mul,Matrix.one_mul,add_sub_cancel]
-  · exact (Matrix.rank_mul_le_left U A).trans (Matrix.rank_vecMulVec_le b w)
+    rw [Matrix.sub_mul,xw,add_sub_cancel]
+  · exact (x3 U A).trans (Matrix.rank_vecMulVec_le b w)
   · funext j
     rw [← RingHom.map_mulVec, hp]
     exact map_zero φ
@@ -4703,11 +4714,11 @@ omit [DecidableEq r] in
 vector supported on those vertices. -/
 theorem rowBlockProjection_kills_lift [DecidableEq c]
     (M : Matrix r r K) (v : r → K) (h : M *ᵥ v = 0) :
-    let D : Matrix (r ⊕ c) (r ⊕ c) K := Matrix.fromBlocks M 0 0 1
+    let D : Matrix (r ⊕ c) (r ⊕ c) K := z0 M 0 0 1
     D.mulVecLin (Sum.elim v (0 : c → K)) = 0 := by
-  change (Matrix.fromBlocks M 0 0 1 : Matrix (r ⊕ c) (r ⊕ c) K) *ᵥ
+  change (z0 M 0 0 1 : Matrix (r ⊕ c) (r ⊕ c) K) *ᵥ
     Sum.elim v (0 : c → K) = 0
-  rw [Matrix.fromBlocks_mulVec]
+  rw [j0]
   funext i
   rcases i with (i | i)
   · change (M *ᵥ v + (0 : Matrix r c K) *ᵥ (0 : c → K)) i = 0
@@ -4723,26 +4734,26 @@ variable {F : Type*} [Field F]
 private theorem rank_of_field_mapped_matrix_le {L r c : Type*} [Field L] [Fintype r] [Fintype c]
     (A : Matrix r c F) (f : F →+* L) : (A.map f).rank ≤ A.rank := by
   classical
-  let W := Submodule.span F (Set.range A.col)
+  let W := Submodule.span F (zd A.col)
   let d := finrank F W
   let b : Basis (Fin d) F W := Module.finBasis F W
   let column (j : c) : W := ⟨A.col j, Submodule.subset_span ⟨j,rfl⟩⟩
-  let P : Matrix r (Fin d) F := Matrix.of fun i k => (b k : r → F) i
-  let Q : Matrix (Fin d) c F := Matrix.of fun k j => b.repr (column j) k
+  let P : Matrix r (Fin d) F := xd fun i k => (b k : r → F) i
+  let Q : Matrix (Fin d) c F := xd fun k j => b.repr (column j) k
   have hA : P * Q = A := by
     ext i j
     have h := congrArg (fun x : W => (x : r → F) i) (b.sum_repr (column j))
     change (P * Q) i j = A.col j i
     change ((∑ k, b.repr (column j) k • b k : W) : r → F) i = A.col j i at h
-    simpa only [Matrix.mul_apply,P,Q,Matrix.of_apply,Submodule.coe_sum,
-      Finset.sum_apply,Submodule.coe_smul,Pi.smul_apply,smul_eq_mul,mul_comm] using h
+    simpa only [xp,P,Q,qq,Submodule.coe_sum,
+      x2,Submodule.coe_smul,Pi.smul_apply,smul_eq_mul,mul_comm] using h
   have hmap := congrArg (fun M : Matrix r c F => M.map f) hA
-  rw [Matrix.map_mul] at hmap
-  have hr := (Matrix.rank_mul_le_left (P.map f) (Q.map f)).trans
-    (Matrix.rank_le_card_width (P.map f))
+  rw [q7] at hmap
+  have hr := (x3 (P.map f) (Q.map f)).trans
+    (zi (P.map f))
   change ((P.map f) * (Q.map f)) = A.map f at hmap
-  rw [hmap,Fintype.card_fin] at hr
-  exact hr.trans_eq (Matrix.rank_eq_finrank_span_cols A).symm
+  rw [hmap,zo] at hr
+  exact hr.trans_eq (zc A).symm
 private theorem rank_add_matrix_le {r c : Type*} [Fintype r] [Fintype c]
     (A B : Matrix r c F) : (A+B).rank ≤ A.rank+B.rank := by
   have hsub : LinearMap.range (A+B).mulVecLin ≤
@@ -4756,14 +4767,14 @@ private theorem rank_add_matrix_le {r c : Type*} [Fintype r] [Fintype c]
     (Submodule.finrank_add_le_finrank_add_finrank _ _)
 private theorem mixedEdgeMatrix_add_constant {x : Type*} [DecidableEq x]
     (A B : Matrix x x F) (es : List (x × x)) :
-    mixedEdgeMatrix (A+B) es = A.map MvPolynomial.C + mixedEdgeMatrix B es := by
+    mixedEdgeMatrix (A+B) es = A.map zs + mixedEdgeMatrix B es := by
   induction es with
   | nil => ext i j; simp [mixedEdgeMatrix]
   | cons e es ih =>
     obtain ⟨a,b⟩ := e
     simp only [mixedEdgeMatrix,ih]
     ext i j
-    simp only [Matrix.add_apply,Matrix.map_apply,map_add,MvPolynomial.rename_C]
+    simp only [Matrix.add_apply,Matrix.map_apply,map_add,xy]
     ring
 /-- Removing a rank-r constant summand can lose at most r in the maximum
 number of independent column pairs. The statement uses the generic mixed ranks. -/
@@ -4775,7 +4786,7 @@ theorem paired_rank_subadditive_of_constant_summand {r l : Type*}
     ext i j
     rcases i with i | i <;> rcases j with j | j <;> simp [pairedConstant,add_comm]
   let f : F →+* FractionRing (MvPolynomial (EdgeVariables (pairEdgeList r l)) F) :=
-    (algebraMap (MvPolynomial (EdgeVariables (pairEdgeList r l)) F) _).comp MvPolynomial.C
+    (algebraMap (MvPolynomial (EdgeVariables (pairEdgeList r l)) F) _).comp zs
   let C := (pairedConstant A).map f
   have hm : pairedMixedMatrix (A+B) = C + pairedMixedMatrix B := by
     unfold pairedMixedMatrix mixedFractionMatrix
@@ -4787,7 +4798,7 @@ theorem paired_rank_subadditive_of_constant_summand {r l : Type*}
     rw [pairedConstant,rank_bipartite_alternating] at h
     exact h
   rw [hm]
-  exact (rank_add_matrix_le _ _).trans (Nat.add_le_add_right hC _)
+  exact (rank_add_matrix_le _ _).trans (jf hC _)
 end MatchingRank
 end
 section
@@ -4795,9 +4806,9 @@ open Matrix Module
 namespace MatchingRank
 variable {F r l : Type*} [Field F] [Fintype r] [Fintype l] [DecidableEq r] [DecidableEq l]
 noncomputable def pairedMatchingCount (A : Matrix r (l ⊕ l) F) : ℕ :=
-  ((pairedMixedMatrix A).rank - 2*Fintype.card l) / 2
+  ((pairedMixedMatrix A).rank - 2*z6 l) / 2
 theorem paired_mixed_rank_eq_matchingCount (A : Matrix r (l ⊕ l) F) :
-    (pairedMixedMatrix A).rank = 2*Fintype.card l + 2*pairedMatchingCount A := by
+    (pairedMixedMatrix A).rank = 2*z6 l + 2*pairedMatchingCount A := by
   obtain ⟨J,_,h,_⟩ := paired_mixed_rank_of_maximum_independent_pairs A
   unfold pairedMatchingCount
   omega
@@ -4826,7 +4837,7 @@ theorem exists_irreducible_constant_summand (A : Matrix r (l ⊕ l) F) :
       ∀ D E : Matrix r (l ⊕ l) F, C = D+E →
         pairedMatchingCount C = D.rank + pairedMatchingCount E → D.rank = 0 := by
   generalize hn : pairedMatchingCount A = n
-  induction n using Nat.strong_induction_on generalizing A with
+  induction n using j2 generalizing A with
   | h n ih =>
     by_cases hsplit : ∃ B C : Matrix r (l ⊕ l) F, A = B+C ∧
         pairedMatchingCount A = B.rank + pairedMatchingCount C ∧ 0 < B.rank
@@ -4843,7 +4854,7 @@ theorem exists_irreducible_constant_summand (A : Matrix r (l ⊕ l) F) :
       · simp [hn]
       · intro D E hEq hCount
         by_contra hD
-        exact hsplit ⟨D,E,hEq,hCount,Nat.pos_of_ne_zero hD⟩
+        exact hsplit ⟨D,E,hEq,hCount,qh hD⟩
 end MatchingRank
 end
 section
@@ -4876,7 +4887,7 @@ theorem mem_range_of_annihilates_skew_kernel (G : Matrix ι ι F)
   rw [hrepr] at h
   rw [← h]
   change (∑ j, G i j * (-x j)) = ∑ j, G j i * x j
-  apply Finset.sum_congr rfl
+  apply qa rfl
   intro j _
   rw [hskew i j,neg_mul_neg]
 /-- Left multiplication strictly lowers rank if it kills a nonzero vector in
@@ -4893,7 +4904,7 @@ theorem rank_mul_strict_of_kills_nonzero_range (D G : Matrix ι ι F)
     rw [h] at hu
     exact hb (congrArg (fun w : W => w.val) ((Submodule.mem_bot F).mp hu))
   have hk : 0 < finrank F (LinearMap.ker f) :=
-    Nat.pos_of_ne_zero (fun h => hnonzero (Submodule.finrank_eq_zero.mp h))
+    qh (fun h => hnonzero (Submodule.finrank_eq_zero.mp h))
   have hrange : LinearMap.range f = LinearMap.range (D*G).mulVecLin := by
     ext v
     constructor
@@ -4944,7 +4955,7 @@ theorem paired_kernelRowNondegenerate_of_irreducible (A : Matrix r (l ⊕ l) F)
   let z : PairVertex r l → FractionRing (MvPolynomial (EdgeVariables es) F) :=
     Sum.elim (φ ∘ b) 0
   have hz : z ≠ 0 := by
-    obtain ⟨i,hi⟩ := Function.ne_iff.mp hb
+    obtain ⟨i,hi⟩ := ju.mp hb
     intro he
     have hz' : φ (b i) = 0 := congrFun he (Sum.inl i)
     exact hi (φ.injective (hz'.trans (map_zero φ).symm))
@@ -4952,14 +4963,14 @@ theorem paired_kernelRowNondegenerate_of_irreducible (A : Matrix r (l ⊕ l) F)
     mixed_fraction_matrix_skew (pairedConstant A) (pairedConstant_skew A) es
   have hdot (v : PairVertex r l → FractionRing (MvPolynomial (EdgeVariables es) F))
       (hv : v ∈ LinearMap.ker G.mulVecLin) : z ⬝ᵥ v = 0 := by
-    rw [dotProduct,Fintype.sum_sum_type]
-    simpa only [z,Sum.elim_inl,Sum.elim_inr,Function.comp_apply,
+    rw [dotProduct,x7]
+    simpa only [z,Sum.elim_inl,Sum.elim_inr,jh,
       Pi.zero_apply,zero_mul,sum_const_zero,add_zero] using hbad ⟨v,hv⟩
   have hmem := mem_range_of_annihilates_skew_kernel G hsG z hdot
   obtain ⟨P,B,hA,hB,hPb⟩ := exists_rank_one_row_projection A b hb φ
   let D : Matrix (PairVertex r l) (PairVertex r l)
       (FractionRing (MvPolynomial (EdgeVariables es) F)) :=
-    Matrix.fromBlocks (P.map φ) 0 0 1
+    z0 (P.map φ) 0 0 1
   have hzD : D *ᵥ z = 0 := rowBlockProjection_kills_lift
     (P.map φ) (φ ∘ b) hPb (c := l ⊕ l)
   have hstrict := rank_mul_strict_of_kills_nonzero_range D G z hz hmem hzD
@@ -5010,12 +5021,12 @@ theorem edgeDeletion_map_vertices_iff
   induction es generalizing s with
   | nil =>
     change (principal A (s.map g)).det ≠ 0 ↔ (principal (A.submatrix g g) s).det ≠ 0
-    let e : ↥s ≃ ↥(s.map g) := Finset.equivMap g s
+    let e : ↥s ≃ ↥(s.map g) := xt g s
     have he : (principal A (s.map g)).submatrix e e = principal (A.submatrix g g) s := by
-      apply Matrix.ext
+      apply z8
       intro i j
       rfl
-    rw [← he, Matrix.det_submatrix_equiv_self]
+    rw [← he, zh]
   | cons p es ih =>
     rcases p with ⟨a,b⟩
     change (EdgeDeletion A (es.map (Prod.map g g)) (s.map g) ∨
@@ -5044,7 +5055,7 @@ generic rank as the restricted mixed matrix. -/
 theorem mixed_fraction_rank_eq_of_isolated_outside_embedding
     (A : Matrix n n F) (hd : ∀ i, A i i = 0) (hs : ∀ i j, A i j = -A j i)
     (g : d ↪ n) (es : List (d × d))
-    (hzero : ∀ i : n, i ∉ Set.range g → ∀ j : n, A i j = 0) :
+    (hzero : ∀ i : n, i ∉ zd g → ∀ j : n, A i j = 0) :
     (mixedFractionMatrix A (es.map (Prod.map g g))).rank =
       (mixedFractionMatrix (A.submatrix g g) es).rank := by
   classical
@@ -5055,47 +5066,47 @@ theorem mixed_fraction_rank_eq_of_isolated_outside_embedding
   have hdM : ∀ i j, M i j = -M j i := mixed_fraction_matrix_skew _ hs E
   have hdN : ∀ i j, N i j = -N j i :=
     mixed_fraction_matrix_skew _ (fun i j => hs (g i) (g j)) es
-  have hrow (i : n) (hi : i ∉ Set.range g) (j : n) : M i j = 0 := by
+  have hrow (i : n) (hi : i ∉ zd g) (j : n) : M i j = 0 := by
     change algebraMap _ _ (mixedEdgeMatrix A E i j) = 0
     rw [mixedEdgeMatrix_entry_eq_C_of_no_live_mark A E i j]
     · rw [hzero i hi j,map_zero,map_zero]
     · intro p hp _
-      obtain ⟨q,_,rfl⟩ := List.mem_map.mp hp
+      obtain ⟨q,_,rfl⟩ := q6.mp hp
       exact ⟨fun he => hi ⟨q.1,(congrArg Prod.fst he).symm⟩,
         fun he => hi ⟨q.2,(congrArg Prod.snd he).symm⟩⟩
   change M.rank = N.rank
   apply le_antisymm
   · obtain ⟨T,_,hc,hdet⟩ := exists_full_rank_principal_superset M hdM ∅
-      (by rw [Matrix.det_isEmpty]; exact one_ne_zero)
-    have hT (i : n) (hi : i ∈ T) : i ∈ Set.range g := by
+      (by rw [zt]; exact one_ne_zero)
+    have hT (i : n) (hi : i ∈ T) : i ∈ zd g := by
       by_contra h
-      exact hdet (Matrix.det_eq_zero_of_row_eq_zero ⟨i,hi⟩ (fun j => hrow i h j.val))
-    let S := (Finset.univ : Finset d).filter (fun i => g i ∈ T)
+      exact hdet (qj ⟨i,hi⟩ (fun j => hrow i h j.val))
+    let S := (z7 : Finset d).filter (fun i => g i ∈ T)
     have hST : S.map g = T := by
       ext i
       constructor
       · intro hi
-        obtain ⟨j,hj,rfl⟩ := Finset.mem_map.mp hi
-        exact (Finset.mem_filter.mp hj).2
+        obtain ⟨j,hj,rfl⟩ := zq.mp hi
+        exact (zm.mp hj).2
       · intro hi
         obtain ⟨j,rfl⟩ := hT i hi
-        exact Finset.mem_map.mpr ⟨j,Finset.mem_filter.mpr ⟨Finset.mem_univ _,hi⟩,rfl⟩
+        exact zq.mpr ⟨j,zm.mpr ⟨zr _,hi⟩,rfl⟩
     have hSdet : (principal N S).det ≠ 0 := by
       apply (mixed_fraction_det_map_vertices_iff A hd hs g es S).mp
       change (principal M (S.map g)).det ≠ 0
       rwa [hST]
-    have hS := Matrix.rank_submatrix_le N (Subtype.val : ↥S → d) (Subtype.val : ↥S → d)
+    have hS := z1 N (Subtype.val : ↥S → d) (Subtype.val : ↥S → d)
     change (principal N S).rank ≤ N.rank at hS
-    rw [Matrix.rank_of_det_ne_zero hSdet,Fintype.card_coe] at hS
-    rwa [← hc,← hST,Finset.card_map]
+    rw [z2 hSdet,z3] at hS
+    rwa [← hc,← hST,xi]
   · obtain ⟨S,_,hc,hdet⟩ := exists_full_rank_principal_superset N hdN ∅
-      (by rw [Matrix.det_isEmpty]; exact one_ne_zero)
+      (by rw [zt]; exact one_ne_zero)
     let T := S.map g
     have hTdet : (principal M T).det ≠ 0 :=
       (mixed_fraction_det_map_vertices_iff A hd hs g es S).mpr hdet
-    have hT := Matrix.rank_submatrix_le M (Subtype.val : ↥T → n) (Subtype.val : ↥T → n)
+    have hT := z1 M (Subtype.val : ↥T → n) (Subtype.val : ↥T → n)
     change (principal M T).rank ≤ M.rank at hT
-    rwa [Matrix.rank_of_det_ne_zero hTdet,Fintype.card_coe,Finset.card_map,hc] at hT
+    rwa [z2 hTdet,z3,xi,hc] at hT
 end MatchingRank
 end
 section
@@ -5128,17 +5139,17 @@ theorem paired_rank_eq_selected_of_exact_pair_marks
     rw [hmark e]
     constructor
     · rintro ⟨i,hi,rfl⟩
-      apply List.mem_map.mpr
+      apply q6.mpr
       refine ⟨pairEdge r (⟨i,hi⟩ : ↥J),?_,rfl⟩
       exact (mem_pairEdgeList_iff _).mpr ⟨_,rfl⟩
     · intro h
-      obtain ⟨p,hp,rfl⟩ := List.mem_map.mp h
+      obtain ⟨p,hp,rfl⟩ := q6.mp h
       obtain ⟨i,rfl⟩ := (mem_pairEdgeList_iff p).mp hp
       exact ⟨i.val,i.property,rfl⟩
   have hK : (pairedConstant A).submatrix g g = pairedConstant (selectedPairColumns A J) := by
-    apply Matrix.ext
+    apply z8
     rintro (i | i) (j | j) <;> rfl
-  have hzr (i : PairVertex r l) (hi : i ∉ Set.range g)
+  have hzr (i : PairVertex r l) (hi : i ∉ zd g)
       (j : PairVertex r l) : pairedConstant A i j = 0 := by
     rcases i with (i | (i | i))
     · exact (hi ⟨Sum.inl i,rfl⟩).elim
@@ -5180,7 +5191,7 @@ theorem rank_singleton_pair_eq_two_of_mem_independent
     (hJ : LinearIndependent F (selectedPairColumns A J).col)
     (i : l) (hi : i ∈ J) : (selectedPairColumns A {i}).rank = 2 := by
   let e₀ : ↥({i} : Finset l) ↪ ↥J :=
-    ⟨fun a => ⟨a.val,by simpa only [Finset.mem_singleton.mp a.property] using hi⟩,
+    ⟨fun a => ⟨a.val,by simpa only [zb.mp a.property] using hi⟩,
       fun a b h => Subtype.ext (congrArg (fun x : ↥J => x.val) h)⟩
   let e := e₀.sumMap e₀
   have h : LinearIndependent F (selectedPairColumns A {i}).col := by
@@ -5188,7 +5199,7 @@ theorem rank_singleton_pair_eq_two_of_mem_independent
     funext j a
     cases j <;> rfl
   have hr := (full_column_rank_iff_independent _).mpr h
-  rwa [Fintype.card_sum,Fintype.card_coe,Finset.card_singleton] at hr
+  rwa [zj,z3,x5] at hr
 /-- There are no independent pairs exactly when each individual pair
 has rank at most one. -/
 theorem pairedMatchingCount_eq_zero_iff_singleton_rank_le_one
@@ -5196,14 +5207,14 @@ theorem pairedMatchingCount_eq_zero_iff_singleton_rank_le_one
     pairedMatchingCount A = 0 ↔ ∀ i : l, (selectedPairColumns A {i}).rank ≤ 1 := by
   constructor
   · intro h i
-    have hle := Matrix.rank_le_card_width (selectedPairColumns A {i})
-    rw [Fintype.card_sum,Fintype.card_coe,Finset.card_singleton] at hle
+    have hle := zi (selectedPairColumns A {i})
+    rw [zj,z3,x5] at hle
     by_contra! hgt
     have he : (selectedPairColumns A {i}).rank = 2*({i} : Finset l).card := by
-      rw [Finset.card_singleton]
+      rw [x5]
       omega
     have hh := paired_mixed_rank_ge_of_full_pair_columns A {i} he
-    rw [paired_mixed_rank_eq_matchingCount A,h,Finset.card_singleton] at hh
+    rw [paired_mixed_rank_eq_matchingCount A,h,x5] at hh
     omega
   · intro h
     obtain ⟨J,hJ,hr,_⟩ := paired_mixed_rank_of_maximum_independent_pairs A
@@ -5212,7 +5223,7 @@ theorem pairedMatchingCount_eq_zero_iff_singleton_rank_le_one
       omega
     apply Nat.eq_zero_of_not_pos
     intro hp
-    obtain ⟨i,hi⟩ := Finset.card_pos.mp (hc.symm ▸ hp)
+    obtain ⟨i,hi⟩ := xu.mp (hc.symm ▸ hp)
     have hrk := rank_singleton_pair_eq_two_of_mem_independent A J hJ i hi
     have hle := h i
     omega
@@ -5238,11 +5249,11 @@ theorem pairedMatchingCount_selectedPairColumns_eq_of_rank_bad_outside
     have h₂ := rank_singleton_pair_eq_two_of_mem_independent A J hJ i hi
     have h₁ := hbad i hx
     omega
-  let J' : Finset ↥S := Finset.univ.filter (fun i : ↥S => i.val ∈ J)
+  let J' : Finset ↥S := z7.filter (fun i : ↥S => i.val ∈ J)
   let ej : ↥J ≃ ↥J' :=
     { toFun := fun i => ⟨⟨i.val,hJS i.property⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _,i.property⟩⟩
-      invFun := fun i => ⟨i.val.val,(Finset.mem_filter.mp i.property).2⟩
+        zm.mpr ⟨zr _,i.property⟩⟩
+      invFun := fun i => ⟨i.val.val,(zm.mp i.property).2⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
   have hJ' : LinearIndependent F (selectedPairColumns B J').col := by
@@ -5250,11 +5261,11 @@ theorem pairedMatchingCount_selectedPairColumns_eq_of_rank_bad_outside
     convert hJ.comp e e.injective using 1
     funext j a
     cases j <;> rfl
-  have hjc := Fintype.card_congr ej
-  rw [Fintype.card_coe,Fintype.card_coe] at hjc
+  have hjc := q8 ej
+  rw [z3,z3] at hjc
   let f : ↥S ↪ l := ⟨Subtype.val,Subtype.val_injective⟩
   let T' := T.map f
-  let et : ↥T ≃ ↥T' := Finset.equivMap f T
+  let et : ↥T ≃ ↥T' := xt f T
   have hT' : LinearIndependent F (selectedPairColumns A T').col := by
     let e := Equiv.sumCongr et.symm et.symm
     convert hT.comp e e.injective using 1
@@ -5270,7 +5281,7 @@ theorem pairedMatchingCount_selectedPairColumns_eq_of_rank_bad_outside
       rw [hx]
   have hJ'le := hBle J' hJ'
   have hT'le := hAle T' hT'
-  have ht'c : T'.card = T.card := Finset.card_map f
+  have ht'c : T'.card = T.card := xi f
   change pairedMatchingCount B = pairedMatchingCount A
   omega
 end MatchingRank
@@ -5294,14 +5305,14 @@ theorem exists_full_row_rank_basis_factor (A : Matrix r c F) :
       (A.submatrix g id).rank = k ∧ A = L * (A.submatrix g id) := by
   classical
   obtain ⟨s,p,hp,hspan,hlin⟩ := exists_linearIndependent' F A.row
-  let : Fintype s := Fintype.ofInjective p hp
-  let k := Fintype.card s
-  let e : Fin k ≃ s := (Fintype.equivFin s).symm
+  let : Fintype s := xr p hp
+  let k := z6 s
+  let e : Fin k ≃ s := (qo s).symm
   let g : Fin k ↪ r := e.toEmbedding.trans ⟨p,hp⟩
   let C := A.submatrix g id
   have hC : LinearIndependent F C.row := hlin.comp e e.injective
   let b := Basis.span hC
-  have hrange : Set.range C.row = Set.range (A.row ∘ p) := by
+  have hrange : zd C.row = zd (A.row ∘ p) := by
     ext v
     constructor
     · rintro ⟨i,rfl⟩
@@ -5310,22 +5321,22 @@ theorem exists_full_row_rank_basis_factor (A : Matrix r c F) :
       refine ⟨e.symm i,?_⟩
       change A.row (p (e (e.symm i))) = A.row (p i)
       rw [e.apply_symm_apply]
-  let OrigRow (i : r) : Submodule.span F (Set.range C.row) :=
+  let OrigRow (i : r) : Submodule.span F (zd C.row) :=
     ⟨A.row i,by rw [hrange,hspan]; exact Submodule.subset_span ⟨i,rfl⟩⟩
-  let L : Matrix r (Fin k) F := Matrix.of (fun i j => b.repr (OrigRow i) j)
+  let L : Matrix r (Fin k) F := xd (fun i j => b.repr (OrigRow i) j)
   refine ⟨k,g,L,?_ ,?_⟩
-  · simpa only [Fintype.card_fin] using hC.rank_matrix
-  · apply Matrix.ext
+  · simpa only [zo] using hC.rank_matrix
+  · apply z8
     intro i j
-    have h := congrArg (Submodule.subtype (Submodule.span F (Set.range C.row)))
+    have h := congrArg (Submodule.subtype (Submodule.span F (zd C.row)))
       (b.sum_repr (OrigRow i))
     have hbi (t : Fin k) : (b t : c → F) = C.row t := Basis.coe_span_apply hC t
     simp only [map_sum,map_smul,Submodule.subtype_apply,hbi] at h
     have hj := congrFun h j
     change A.row i j = (L*C) i j
     symm
-    simpa only [Matrix.mul_apply,L,Matrix.of_apply,Finset.sum_apply,
-      Pi.smul_apply,smul_eq_mul,Matrix.row,OrigRow] using hj
+    simpa only [xp,L,qq,x2,
+      Pi.smul_apply,smul_eq_mul,qg,OrigRow] using hj
 omit [Fintype r] [Fintype l] [Fintype c] [DecidableEq a] [DecidableEq r] [DecidableEq l] in
 /-- Multiplying rows commutes with restricting to a fixed collection of pairs. -/
 theorem selectedPairColumns_left_mul
@@ -5341,9 +5352,9 @@ theorem pairedMatchingCount_left_mul_le (L : Matrix r a F) (A : Matrix a (l ⊕ 
   obtain ⟨T,_,hT,hAle⟩ := paired_mixed_rank_of_maximum_independent_pairs A
   have hr := (full_column_rank_iff_independent _).mpr hJ
   rw [selectedPairColumns_left_mul L A J] at hr
-  have hle := Matrix.rank_mul_le_right L (selectedPairColumns A J)
-  have hup := Matrix.rank_le_card_width (selectedPairColumns A J)
-  have he : (selectedPairColumns A J).rank = Fintype.card (↥J ⊕ ↥J) := by omega
+  have hle := zu L (selectedPairColumns A J)
+  have hup := zi (selectedPairColumns A J)
+  have he : (selectedPairColumns A J).rank = z6 (↥J ⊕ ↥J) := by omega
   have hcmp := hAle J ((full_column_rank_iff_independent _).mp he)
   rw [paired_mixed_rank_eq_matchingCount] at hmax hT
   omega
@@ -5356,8 +5367,8 @@ theorem rank_selectedPairColumns_eq_of_basis_factor (A : Matrix r (l ⊕ l) F)
   apply le_antisymm
   · conv_lhs => rw [hA]
     rw [selectedPairColumns_left_mul]
-    exact Matrix.rank_mul_le_right _ _
-  · exact Matrix.rank_submatrix_le (selectedPairColumns A J) g id
+    exact zu _ _
+  · exact z1 (selectedPairColumns A J) g id
 omit [Fintype a] [DecidableEq a] [Fintype c] in
 /-- Every basis-row compression preserves the exact matching count. -/
 theorem pairedMatchingCount_eq_of_basis_factor (A : Matrix r (l ⊕ l) F)
@@ -5386,9 +5397,9 @@ theorem paired_irreducible_of_row_factor
       pairedMatchingCount C = B.rank + pairedMatchingCount E → B.rank = 0 := by
   intro B E hC hs
   have h := pairedMatchingCount_add_le (L*B) (L*E)
-  have hsum : A = L*B + L*E := by rw [hA,hC,Matrix.mul_add]
+  have hsum : A = L*B + L*E := by rw [hA,hC,jz]
   rw [← hsum] at h
-  have hr := Matrix.rank_mul_le_right L B
+  have hr := zu L B
   have he := pairedMatchingCount_left_mul_le L E
   have hs' : pairedMatchingCount A = (L*B).rank + pairedMatchingCount (L*E) := by omega
   have hz := hirr (L*B) (L*E) hsum hs'
@@ -5409,7 +5420,7 @@ variable {F a r l m : Type*} [Field F] [Fintype r] [Fintype a]
 /-- The sum of half-ranks of the blocks of a partition of pair labels. -/
 noncomputable def pairedPartitionCost {k : Type*} [Fintype k] [DecidableEq k]
     (A : Matrix r (l ⊕ l) F) (p : l → k) : ℕ :=
-  ∑ j : k, (selectedPairColumns A (Finset.univ.filter fun i => p i = j)).rank / 2
+  ∑ j : k, (selectedPairColumns A (z7.filter fun i => p i = j)).rank / 2
 /-- The cost inequality required for the paired matching certificate. -/
 def PairedCostWitness (A : Matrix r (l ⊕ l) F) : Prop :=
   ∃ (B C : Matrix r (l ⊕ l) F) (m : ℕ) (p : l → Fin m),
@@ -5423,10 +5434,10 @@ theorem pairedPartitionCost_equiv_comp {k q : Type*}
   unfold pairedPartitionCost
   apply Fintype.sum_equiv e
   intro j
-  have he : (Finset.univ.filter fun i : l => p i = j) =
-      (Finset.univ.filter fun i : l => (e ∘ p) i = e j) := by
+  have he : (z7.filter fun i : l => p i = j) =
+      (z7.filter fun i : l => (e ∘ p) i = e j) := by
     ext i
-    simp [Function.comp_apply]
+    simp [jh]
   rw [he]
 omit [Fintype a] [DecidableEq a] in
 /-- A certificate may be assembled using any finite set of partition tags. -/
@@ -5435,8 +5446,8 @@ theorem pairedCostWitness_of_partition {k : Type*} [Fintype k] [DecidableEq k]
     (hc : B.rank + pairedPartitionCost C p ≤ pairedMatchingCount A) :
     PairedCostWitness A := by
   classical
-  let e := Fintype.equivFin k
-  exact ⟨B,C,Fintype.card k,e ∘ p,h,(pairedPartitionCost_equiv_comp C p e) ▸ hc⟩
+  let e := qo k
+  exact ⟨B,C,z6 k,e ∘ p,h,(pairedPartitionCost_equiv_comp C p e) ▸ hc⟩
 omit [Fintype a] [DecidableEq a] in
 /-- With matching count zero, singleton blocks supply a zero-cost
 certificate. -/
@@ -5447,9 +5458,9 @@ theorem pairedCostWitness_of_matchingCount_zero (A : Matrix r (l ⊕ l) F)
   have hb := (pairedMatchingCount_eq_zero_iff_singleton_rank_le_one A).mp ha
   have hsum : pairedPartitionCost A id = 0 := by
     unfold pairedPartitionCost
-    apply Finset.sum_eq_zero
+    apply xv
     intro i _
-    have hfilter : Finset.univ.filter (fun j : l => id j = i) = {i} := by
+    have hfilter : z7.filter (fun j : l => id j = i) = {i} := by
       ext j
       simp
     rw [hfilter]
@@ -5462,16 +5473,16 @@ theorem pairedCostWitness_of_row_factor
     (hA : A = L*C) (hcount : pairedMatchingCount A = pairedMatchingCount C)
     (h : PairedCostWitness C) : PairedCostWitness A := by
   obtain ⟨B,D,m,p,hC,hbd⟩ := h
-  have hsum : A = L*B + L*D := by rw [hA,hC,Matrix.mul_add]
+  have hsum : A = L*B + L*D := by rw [hA,hC,jz]
   refine ⟨L*B,L*D,m,p,hsum,?_⟩
   have hcost : pairedPartitionCost (L*D) p ≤ pairedPartitionCost D p := by
     unfold pairedPartitionCost
-    apply Finset.sum_le_sum
+    apply qm
     intro k _
     rw [selectedPairColumns_left_mul]
-    exact Nat.div_le_div_right (Matrix.rank_mul_le_right _ _)
+    exact je (zu _ _)
   rw [hcount]
-  exact (Nat.add_le_add (Matrix.rank_mul_le_right _ _) hcost).trans hbd
+  exact (Nat.add_le_add (zu _ _) hcost).trans hbd
 omit [Fintype a] [DecidableEq a] in
 /-- A cost certificate for the remainder lifts through a constant
 summand which accounts exactly for its rank in the matching count. -/
@@ -5486,7 +5497,7 @@ theorem pairedCostWitness_of_exact_constant_summand
         LinearMap.range B.mulVecLin ⊔ LinearMap.range D.mulVecLin := by
       rintro _ ⟨v,rfl⟩
       change (B+D) *ᵥ v ∈ _
-      rw [Matrix.add_mulVec]
+      rw [jm]
       exact Submodule.add_mem_sup (LinearMap.mem_range_self B.mulVecLin v)
         (LinearMap.mem_range_self D.mulVecLin v)
     exact (Submodule.finrank_mono hsubspace).trans
@@ -5506,13 +5517,13 @@ variable {F r l : Type*} [Field F] [Fintype r] [DecidableEq r]
   [Fintype l] [DecidableEq l]
 def zeroExtensionMatrix {u v : Type*} [DecidableEq v] (f : u ↪ v) :
     Matrix u v F :=
-  Matrix.of fun i j => if f i = j then 1 else 0
+  xd fun i j => if f i = j then 1 else 0
 omit [Fintype r] [DecidableEq r] in
 theorem mul_zeroExtensionMatrix_apply_image {u v : Type*} [Fintype u] [DecidableEq v]
     (B : Matrix r u F) (f : u ↪ v) (i : r) (j : u) :
     (B * zeroExtensionMatrix (F := F) f) i (f j) = B i j := by
   classical
-  rw [Matrix.mul_apply,Finset.sum_eq_single j]
+  rw [xp,xk j]
   · simp [zeroExtensionMatrix]
   · intro k _ hk
     have he : f k ≠ f j := fun h => hk (f.injective h)
@@ -5522,8 +5533,8 @@ omit [Fintype r] [DecidableEq r] in
 theorem mul_zeroExtensionMatrix_apply_off_image {u v : Type*} [Fintype u] [DecidableEq v]
     (B : Matrix r u F) (f : u ↪ v) (i : r) (j : v) (h : ∀ k, f k ≠ j) :
     (B * zeroExtensionMatrix (F := F) f) i j = 0 := by
-  rw [Matrix.mul_apply]
-  apply Finset.sum_eq_zero
+  rw [xp]
+  apply xv
   intro k _
   simp [zeroExtensionMatrix,h k]
 /-- A cost witness on the retained pairs lifts when all omitted pairs
@@ -5541,9 +5552,9 @@ theorem pairedCostWitness_of_delete_rank_bad_pairs
   let q (j : l) : Fin m ⊕ l :=
     if hj : j ∈ S then Sum.inl (p ⟨j,hj⟩) else Sum.inr j
   have hcount := pairedMatchingCount_selectedPairColumns_eq_of_rank_bad_outside A S hbad
-  have hP : P.rank ≤ B.rank := Matrix.rank_mul_le_left _ _
+  have hP : P.rank ≤ B.rank := x3 _ _
   have hD : selectedPairColumns D S = C := by
-    apply Matrix.ext
+    apply z8
     intro i j
     change A i (f j) - P i (f j) = C i j
     rw [show P i (f j) = B i j from mul_zeroExtensionMatrix_apply_image B f i j]
@@ -5551,50 +5562,50 @@ theorem pairedCostWitness_of_delete_rank_bad_pairs
     change A i (f j) = B i j + C i j at he
     rw [he,add_sub_cancel_left]
   have hinl (k : Fin m) :
-      (selectedPairColumns D (Finset.univ.filter fun j : l => q j = Sum.inl k)).rank =
-      (selectedPairColumns C (Finset.univ.filter fun j : ↥S => p j = k)).rank := by
-    let L := (Finset.univ : Finset l).filter fun j => q j = Sum.inl k
-    let V := (Finset.univ : Finset ↥S).filter fun j => p j = k
+      (selectedPairColumns D (z7.filter fun j : l => q j = Sum.inl k)).rank =
+      (selectedPairColumns C (z7.filter fun j : ↥S => p j = k)).rank := by
+    let L := (z7 : Finset l).filter fun j => q j = Sum.inl k
+    let V := (z7 : Finset ↥S).filter fun j => p j = k
     have hL (j : l) : j ∈ L ↔ ∃ hj : j ∈ S, p ⟨j,hj⟩ = k := by
       by_cases hj : j ∈ S <;> simp [L,q,hj]
     let e₀ : ↥V ≃ ↥L :=
       { toFun := fun j => ⟨j.val.val,(hL _).mpr ⟨j.val.property,
-          (Finset.mem_filter.mp j.property).2⟩⟩
+          (zm.mp j.property).2⟩⟩
         invFun := fun j =>
-          ⟨⟨j.val,((hL _).mp j.property).choose⟩,Finset.mem_filter.mpr
-            ⟨Finset.mem_univ _,((hL _).mp j.property).choose_spec⟩⟩
+          ⟨⟨j.val,((hL _).mp j.property).choose⟩,zm.mpr
+            ⟨zr _,((hL _).mp j.property).choose_spec⟩⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl }
     let e := Equiv.sumCongr e₀ e₀
     have hmat : (selectedPairColumns D L).submatrix id e = selectedPairColumns C V := by
-      apply Matrix.ext
+      apply z8
       rintro i (j | j)
       · exact congrFun (congrFun hD i) (Sum.inl j.val)
       · exact congrFun (congrFun hD i) (Sum.inr j.val)
-    have hr := Matrix.rank_submatrix (selectedPairColumns D L) (Equiv.refl r) e
+    have hr := ze (selectedPairColumns D L) (Equiv.refl r) e
     change ((selectedPairColumns D L).submatrix id e).rank =
       (selectedPairColumns D L).rank at hr
     rw [hmat] at hr
     exact hr.symm
   have hinr (j : l) :
-      (selectedPairColumns D (Finset.univ.filter fun i : l => q i = Sum.inr j)).rank / 2 = 0 := by
-    let R := (Finset.univ : Finset l).filter fun i => q i = Sum.inr j
+      (selectedPairColumns D (z7.filter fun i : l => q i = Sum.inr j)).rank / 2 = 0 := by
+    let R := (z7 : Finset l).filter fun i => q i = Sum.inr j
     have hR (i : l) : i ∈ R ↔ i = j ∧ i ∉ S := by
       by_cases hi : i ∈ S <;> simp [R,q,hi]
     change (selectedPairColumns D R).rank / 2 = 0
     by_cases hj : j ∈ S
     · have hempty : R = ∅ := by
-        apply Finset.eq_empty_iff_forall_notMem.mpr
+        apply xg.mpr
         intro i hi
         obtain ⟨he,hn⟩ := (hR i).mp hi
         exact hn (he.symm ▸ hj)
       rw [hempty]
-      have hle := Matrix.rank_le_card_width (selectedPairColumns D (∅ : Finset l))
-      rw [Fintype.card_sum,Fintype.card_coe,Finset.card_empty] at hle
+      have hle := zi (selectedPairColumns D (∅ : Finset l))
+      rw [zj,z3,jn] at hle
       omega
     · have hsingle : R = {j} := by
         ext i
-        rw [hR,Finset.mem_singleton]
+        rw [hR,zb]
         exact ⟨And.left,fun hi => ⟨hi,hi.symm ▸ hj⟩⟩
       rw [hsingle]
       have hpadL (u : ↥S ⊕ ↥S) : f u ≠ Sum.inl j := by
@@ -5610,13 +5621,13 @@ theorem pairedCostWitness_of_delete_rank_bad_pairs
           have hu : u.val = j := Sum.inr.inj he
           exact hj (hu ▸ u.property)
       have hm : selectedPairColumns D {j} = selectedPairColumns A {j} := by
-        apply Matrix.ext
+        apply z8
         rintro i (a | a)
-        · have ha : a.val = j := Finset.mem_singleton.mp a.property
+        · have ha : a.val = j := zb.mp a.property
           change A i (Sum.inl a.val) - P i (Sum.inl a.val) = A i (Sum.inl a.val)
           have hz : P i (Sum.inl j) = 0 := mul_zeroExtensionMatrix_apply_off_image B f i _ hpadL
           rw [ha,hz,sub_zero]
-        · have ha : a.val = j := Finset.mem_singleton.mp a.property
+        · have ha : a.val = j := zb.mp a.property
           change A i (Sum.inr a.val) - P i (Sum.inr a.val) = A i (Sum.inr a.val)
           have hz : P i (Sum.inr j) = 0 := mul_zeroExtensionMatrix_apply_off_image B f i _ hpadR
           rw [ha,hz,sub_zero]
@@ -5625,13 +5636,13 @@ theorem pairedCostWitness_of_delete_rank_bad_pairs
       omega
   have hc : pairedPartitionCost D q = pairedPartitionCost C p := by
     unfold pairedPartitionCost
-    rw [Fintype.sum_sum_type]
-    simp only [hinl,hinr,Finset.sum_const_zero,add_zero]
+    rw [x7]
+    simp only [hinl,hinr,ja,add_zero]
   refine pairedCostWitness_of_partition A P D q ?_ ?_
   · change A = P + (A-P)
     rw [add_sub_cancel]
   · rw [hc,← hcount]
-    exact (Nat.add_le_add_right hP _).trans hbudget
+    exact (jf hP _).trans hbudget
 end MatchingRank
 end
 section
@@ -5661,9 +5672,9 @@ theorem pairedCostWitness_of_complement_block
   let D := A - P
   let q (j : l) : Fin m ⊕ Unit :=
     if hj : j ∈ S then Sum.inl (p ⟨j,hj⟩) else Sum.inr ()
-  have hP : P.rank ≤ B.rank := Matrix.rank_mul_le_left _ _
+  have hP : P.rank ≤ B.rank := x3 _ _
   have hD : selectedPairColumns D S = C := by
-    apply Matrix.ext
+    apply z8
     intro i j
     change A i (f j) - P i (f j) = C i j
     rw [show P i (f j) = B i j from mul_zeroExtensionMatrix_apply_image B f i j]
@@ -5671,40 +5682,40 @@ theorem pairedCostWitness_of_complement_block
     change A i (f j) = B i j + C i j at he
     rw [he,add_sub_cancel_left]
   have hinl (k : Fin m) :
-      (selectedPairColumns D (Finset.univ.filter fun j : l => q j = Sum.inl k)).rank =
-      (selectedPairColumns C (Finset.univ.filter fun j : ↥S => p j = k)).rank := by
-    let L := (Finset.univ : Finset l).filter fun j => q j = Sum.inl k
-    let V := (Finset.univ : Finset ↥S).filter fun j => p j = k
+      (selectedPairColumns D (z7.filter fun j : l => q j = Sum.inl k)).rank =
+      (selectedPairColumns C (z7.filter fun j : ↥S => p j = k)).rank := by
+    let L := (z7 : Finset l).filter fun j => q j = Sum.inl k
+    let V := (z7 : Finset ↥S).filter fun j => p j = k
     have hL (j : l) : j ∈ L ↔ ∃ hj : j ∈ S, p ⟨j,hj⟩ = k := by
       by_cases hj : j ∈ S <;> simp [L,q,hj]
     let e₀ : ↥V ≃ ↥L :=
       { toFun := fun j => ⟨j.val.val,(hL _).mpr ⟨j.val.property,
-          (Finset.mem_filter.mp j.property).2⟩⟩
+          (zm.mp j.property).2⟩⟩
         invFun := fun j =>
-          ⟨⟨j.val,((hL _).mp j.property).choose⟩,Finset.mem_filter.mpr
-            ⟨Finset.mem_univ _,((hL _).mp j.property).choose_spec⟩⟩
+          ⟨⟨j.val,((hL _).mp j.property).choose⟩,zm.mpr
+            ⟨zr _,((hL _).mp j.property).choose_spec⟩⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl }
     let e := Equiv.sumCongr e₀ e₀
     have hmat : (selectedPairColumns D L).submatrix id e = selectedPairColumns C V := by
-      apply Matrix.ext
+      apply z8
       rintro i (j | j)
       · exact congrFun (congrFun hD i) (Sum.inl j.val)
       · exact congrFun (congrFun hD i) (Sum.inr j.val)
-    have hr := Matrix.rank_submatrix (selectedPairColumns D L) (Equiv.refl r) e
+    have hr := ze (selectedPairColumns D L) (Equiv.refl r) e
     change ((selectedPairColumns D L).submatrix id e).rank =
       (selectedPairColumns D L).rank at hr
     rw [hmat] at hr
     exact hr.symm
   have hout : selectedPairColumns D X = selectedPairColumns A X := by
-    apply Matrix.ext
+    apply z8
     rintro i (a | a)
     · change A i (Sum.inl a.val) - P i (Sum.inl a.val) = A i (Sum.inl a.val)
       have ho (u : ↥S ⊕ ↥S) : f u ≠ Sum.inl a.val := by
         rcases u with (u | u)
         · intro he
           have hu : u.val = a.val := Sum.inl.inj he
-          exact (Finset.mem_compl.mp u.property) (hu.symm ▸ a.property)
+          exact (z4.mp u.property) (hu.symm ▸ a.property)
         · exact Sum.inr_ne_inl
       have hz : P i (Sum.inl a.val) = 0 := mul_zeroExtensionMatrix_apply_off_image B f i _ ho
       rw [hz,sub_zero]
@@ -5714,26 +5725,26 @@ theorem pairedCostWitness_of_complement_block
         · exact Sum.inl_ne_inr
         · intro he
           have hu : u.val = a.val := Sum.inr.inj he
-          exact (Finset.mem_compl.mp u.property) (hu.symm ▸ a.property)
+          exact (z4.mp u.property) (hu.symm ▸ a.property)
       have hz : P i (Sum.inr a.val) = 0 := mul_zeroExtensionMatrix_apply_off_image B f i _ ho
       rw [hz,sub_zero]
-  have hfilter : (Finset.univ.filter fun i : l => q i = Sum.inr ()) = X := by
+  have hfilter : (z7.filter fun i : l => q i = Sum.inr ()) = X := by
     ext i
     by_cases hi : i ∈ X <;> simp [q,S,hi]
   have hsum : pairedPartitionCost D q =
       pairedPartitionCost C p + (selectedPairColumns A X).rank / 2 := by
     unfold pairedPartitionCost
-    rw [Fintype.sum_sum_type]
+    rw [x7]
     have hright : (∑ j : Unit,
-        (selectedPairColumns D (Finset.univ.filter fun i : l => q i = Sum.inr j)).rank / 2) =
-        (selectedPairColumns D (Finset.univ.filter fun i : l => q i = Sum.inr ())).rank / 2 := by
-      rw [Finset.sum_eq_single ()]
+        (selectedPairColumns D (z7.filter fun i : l => q i = Sum.inr j)).rank / 2) =
+        (selectedPairColumns D (z7.filter fun i : l => q i = Sum.inr ())).rank / 2 := by
+      rw [xk ()]
       · intro j _ hj
         exact (hj (Subsingleton.elim _ _)).elim
       · simp
     rw [hright,hfilter,hout]
     apply congrArg (fun t : ℕ => t + (selectedPairColumns A X).rank / 2)
-    apply Finset.sum_congr rfl
+    apply qa rfl
     intro j _
     exact congrArg (fun t : ℕ => t / 2) (hinl j)
   refine pairedCostWitness_of_partition A P D q ?_ ?_
@@ -5763,7 +5774,7 @@ def PairedCostBlockSplit (r l : Type) [Fintype r] [DecidableEq r]
 certificate by strong induction on the number of pair labels. -/
 theorem pairedCostWitness_of_reduced_split
     (step : ∀ (r l : Type) [Fintype r] [DecidableEq r] [Fintype l] [DecidableEq l]
-      (A : Matrix r (l ⊕ l) F), A.rank = Fintype.card r →
+      (A : Matrix r (l ⊕ l) F), A.rank = z6 r →
       (∀ i : l, (selectedPairColumns A {i}).rank = 2) →
       0 < pairedMatchingCount A →
       (∀ B C : Matrix r (l ⊕ l) F, A = B+C →
@@ -5775,50 +5786,50 @@ theorem pairedCostWitness_of_reduced_split
   classical
   suffices h : ∀ (n : ℕ) (R L : Type) [Fintype R] [DecidableEq R]
       [Fintype L] [DecidableEq L] (B : Matrix R (L ⊕ L) F),
-      Fintype.card L = n → PairedCostWitness B from h _ r l A rfl
+      z6 L = n → PairedCostWitness B from h _ r l A rfl
   intro n
-  induction n using Nat.strong_induction_on with
+  induction n using j2 with
   | h n ih =>
     intro R L _ _ _ _ A hcard
     obtain ⟨B,C,hA,hbudget,hirr⟩ := exists_irreducible_constant_summand A
     apply pairedCostWitness_of_exact_constant_summand A B C hA hbudget
     by_cases hz : pairedMatchingCount C = 0
     · exact pairedCostWitness_of_matchingCount_zero C hz
-    let Good := (Finset.univ : Finset L).filter fun i => (selectedPairColumns C {i}).rank = 2
-    by_cases hall : Good = Finset.univ
+    let Good := (z7 : Finset L).filter fun i => (selectedPairColumns C {i}).rank = 2
+    by_cases hall : Good = z7
     · have htwo (i : L) : (selectedPairColumns C {i}).rank = 2 := by
-        have hi : i ∈ Good := hall ▸ Finset.mem_univ i
-        exact (Finset.mem_filter.mp hi).2
+        have hi : i ∈ Good := hall ▸ zr i
+        exact (zm.mp hi).2
       obtain ⟨k,g,T,hfull,hfactor⟩ := exists_full_row_rank_basis_factor C
       let D := C.submatrix g id
       have heq := pairedMatchingCount_eq_of_basis_factor C k g T hfactor
       apply pairedCostWitness_of_row_factor C D T hfactor heq
-      have hDfull : D.rank = Fintype.card (Fin k) := by
-        rw [Fintype.card_fin]
+      have hDfull : D.rank = z6 (Fin k) := by
+        rw [zo]
         exact hfull
       have hDtwo (i : L) : (selectedPairColumns D {i}).rank = 2 :=
         (rank_selectedPairColumns_eq_of_basis_factor C k g T hfactor {i}).symm.trans (htwo i)
-      have hDpos : 0 < pairedMatchingCount D := Nat.pos_of_ne_zero (fun h => hz (heq.trans h))
+      have hDpos : 0 < pairedMatchingCount D := qh (fun h => hz (heq.trans h))
       have hDirr := paired_irreducible_of_row_factor C D T hfactor heq hirr
       obtain ⟨X,hX,hcost⟩ := step (Fin k) L D hDfull hDtwo hDpos hDirr
-      have hXlt : Fintype.card ↥Xᶜ < n := by
-        rw [Fintype.card_coe,Finset.card_compl,hcard]
-        have hpos := Finset.card_pos.mpr hX
-        have hle := Finset.card_le_univ X
+      have hXlt : z6 ↥Xᶜ < n := by
+        rw [z3,jo,hcard]
+        have hpos := xu.mpr hX
+        have hle := jj X
         rw [hcard] at hle
         omega
       exact pairedCostWitness_of_complement_block D X hcost
         (ih _ hXlt (Fin k) ↥Xᶜ (selectedPairColumns D Xᶜ) rfl)
     · have hbad (i : L) (hi : i ∉ Good) : (selectedPairColumns C {i}).rank ≤ 1 := by
-        have hb := Matrix.rank_le_card_width (selectedPairColumns C {i})
-        rw [Fintype.card_sum,Fintype.card_coe,Finset.card_singleton] at hb
+        have hb := zi (selectedPairColumns C {i})
+        rw [zj,z3,x5] at hb
         have he : (selectedPairColumns C {i}).rank ≠ 2 :=
-          fun h => hi (Finset.mem_filter.mpr ⟨Finset.mem_univ _,h⟩)
+          fun h => hi (zm.mpr ⟨zr _,h⟩)
         omega
-      have hlt : Fintype.card ↥Good < n := by
-        rw [Fintype.card_coe,← hcard,← Finset.card_univ]
+      have hlt : z6 ↥Good < n := by
+        rw [z3,← hcard,← q1]
         exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
-          ⟨Finset.subset_univ _,hall⟩)
+          ⟨q9 _,hall⟩)
       exact pairedCostWitness_of_delete_rank_bad_pairs C Good hbad
         (ih _ hlt R ↥Good (selectedPairColumns C Good) rfl)
 end MatchingRank
@@ -5836,9 +5847,9 @@ theorem pairedMatchingCount_le_half_rank (A : Matrix r (l ⊕ l) F) :
     pairedMatchingCount A ≤ A.rank / 2 := by
   obtain ⟨J, hJ, hRank, _⟩ := paired_mixed_rank_of_maximum_independent_pairs A
   have hJrank := (full_column_rank_iff_independent _).mpr hJ
-  rw [Fintype.card_sum, Fintype.card_coe] at hJrank
+  rw [zj, z3] at hJrank
   let j : ↥J ⊕ ↥J → l ⊕ l := Sum.map Subtype.val Subtype.val
-  have hsub := Matrix.rank_submatrix_le A id j
+  have hsub := z1 A id j
   change (selectedPairColumns A J).rank ≤ A.rank at hsub
   rw [hJrank] at hsub
   unfold pairedMatchingCount
@@ -5847,8 +5858,8 @@ theorem pairedMatchingCount_le_half_rank (A : Matrix r (l ⊕ l) F) :
 contributes exactly the integer half of its constant rectangular rank. -/
 theorem pairedMatchingCount_eq_half_rank_of_odd_row_support
     (A : Matrix r (l ⊕ l) F) (S : Finset r)
-    (hs : Function.support A.row ⊆ S) (hodd : Odd S.card)
-    (hmax : (pairedMixedMatrix A).rank + 1 = 2 * Fintype.card l + S.card) :
+    (hs : qn A.row ⊆ S) (hodd : Odd S.card)
+    (hmax : (pairedMixedMatrix A).rank + 1 = 2 * z6 l + S.card) :
     pairedMatchingCount A = A.rank / 2 := by
   have hlow := pairedMatchingCount_le_half_rank A
   have hhigh := Matrix.rank_le_card_of_support_subset A S hs
@@ -5876,7 +5887,7 @@ theorem nonempty_of_paired_selected_positive_rank
     (h : 0 < (pairedMixedMatrix (selectedPairColumns A J)).rank) : J.Nonempty := by
   by_contra hn
   have hJ : J = ∅ := Finset.not_nonempty_iff_eq_empty.mp hn
-  rw [paired_mixed_rank_eq_matchingCount,Fintype.card_coe,hJ,Finset.card_empty] at h
+  rw [paired_mixed_rank_eq_matchingCount,z3,hJ,jn] at h
   have hz : pairedMatchingCount (selectedPairColumns A (∅ : Finset l)) = 0 := by
     apply (pairedMatchingCount_eq_zero_iff_singleton_rank_le_one _).mpr
     intro i
@@ -5886,7 +5897,7 @@ theorem nonempty_of_paired_selected_positive_rank
 nonempty cost block required by the general certificate induction. -/
 theorem pairedCostBlockSplit_of_localized_ranks
     (A : Matrix r (l ⊕ l) F) (J : Finset l) (R : Finset r)
-    (hsupp : Function.support (selectedPairColumns A J).row ⊆ R)
+    (hsupp : qn (selectedPairColumns A J).row ⊆ R)
     (hodd : Odd R.card)
     (hpos : 0 < (pairedMixedMatrix (selectedPairColumns A J)).rank)
     (htop : (pairedMixedMatrix (selectedPairColumns A J)).rank + 1 =
@@ -5897,13 +5908,13 @@ theorem pairedCostBlockSplit_of_localized_ranks
     PairedCostBlockSplit r l A := by
   refine ⟨J,nonempty_of_paired_selected_positive_rank A J hpos,?_⟩
   have hfloor := pairedMatchingCount_eq_half_rank_of_odd_row_support
-    (selectedPairColumns A J) R hsupp hodd (by rwa [Fintype.card_coe])
+    (selectedPairColumns A J) R hsupp hodd (by rwa [z3])
   rw [← hfloor]
   have hcards := J.card_add_card_compl
   rw [paired_mixed_rank_eq_matchingCount A,
     paired_mixed_rank_eq_matchingCount (selectedPairColumns A J),
     paired_mixed_rank_eq_matchingCount (selectedPairColumns A Jᶜ),
-    Fintype.card_coe,Fintype.card_coe] at hsum
+    z3,z3] at hsum
   omega
 end MatchingRank
 end
@@ -5924,9 +5935,9 @@ theorem rank_row_mul_eq_of_det_ne_zero {c : Type*} [Fintype c]
     (R : Matrix r r F) (A : Matrix r c F) (hR : R.det ≠ 0) :
     (R*A).rank = A.rank := by
   have hinv : R⁻¹ * (R*A) = A := by
-    rw [← Matrix.mul_assoc,Matrix.nonsing_inv_mul R (isUnit_iff_ne_zero.mpr hR),Matrix.one_mul]
-  refine le_antisymm (Matrix.rank_mul_le_right _ _) ?_
-  have h := Matrix.rank_mul_le_right R⁻¹ (R*A)
+    rw [← xl,xc R (isUnit_iff_ne_zero.mpr hR),xw]
+  refine le_antisymm (zu _ _) ?_
+  have h := zu R⁻¹ (R*A)
   rwa [hinv] at h
 omit [Fintype l] [DecidableEq l] in
 /-- Invertible row multiplication preserves any selected pair rank. -/
@@ -5941,7 +5952,7 @@ theorem pairedMatchingCount_row_mul_eq
     (R : Matrix r r F) (A : Matrix r (l ⊕ l) F) (hR : R.det ≠ 0) :
     pairedMatchingCount (R*A) = pairedMatchingCount A := by
   have hinv : R⁻¹ * (R*A) = A := by
-    rw [← Matrix.mul_assoc,Matrix.nonsing_inv_mul R (isUnit_iff_ne_zero.mpr hR),Matrix.one_mul]
+    rw [← xl,xc R (isUnit_iff_ne_zero.mpr hR),xw]
   refine le_antisymm (pairedMatchingCount_left_mul_le R A) ?_
   have h := pairedMatchingCount_left_mul_le R⁻¹ (R*A)
   rwa [hinv] at h
@@ -5953,7 +5964,7 @@ theorem paired_irreducible_row_mul
     ∀ B C : Matrix r (l ⊕ l) F, R*A = B+C →
       pairedMatchingCount (R*A) = B.rank + pairedMatchingCount C → B.rank = 0 := by
   have hinv : A = R⁻¹ * (R*A) := by
-    rw [← Matrix.mul_assoc,Matrix.nonsing_inv_mul R (isUnit_iff_ne_zero.mpr hR),Matrix.one_mul]
+    rw [← xl,xc R (isUnit_iff_ne_zero.mpr hR),xw]
   exact paired_irreducible_of_row_factor A (R*A) R⁻¹ hinv
     (pairedMatchingCount_row_mul_eq R A hR).symm hirr
 /-- A reduced cost split of an invertible row transform is a cost split
@@ -5976,10 +5987,10 @@ theorem paired_nonzero_columns_of_full_pair_ranks
   classical
   have hind (j : l) : LinearIndependent F (selectedPairColumns A {j}).col := by
     apply (full_column_rank_iff_independent _).mp
-    rw [h,Fintype.card_sum,Fintype.card_coe,Finset.card_singleton]
+    rw [h,zj,z3,x5]
   rintro (i | i)
-  · exact LinearIndependent.ne_zero (Sum.inl ⟨i,Finset.mem_singleton_self i⟩) (hind i)
-  · exact LinearIndependent.ne_zero (Sum.inr ⟨i,Finset.mem_singleton_self i⟩) (hind i)
+  · exact LinearIndependent.ne_zero (Sum.inl ⟨i,qz i⟩) (hind i)
+  · exact LinearIndependent.ne_zero (Sum.inr ⟨i,qz i⟩) (hind i)
 end MatchingRank
 end
 section
@@ -6003,11 +6014,11 @@ theorem kernelCoordinate_ne_zero_of_full_principal_avoidance
   intro hz
   have hdrop := (kernelCoordinate_eq_zero_iff_column_deletion_rank_lt A i).mp hz
   let e : ↥s → {x // x ∉ ({i} : Finset n)} := fun a =>
-    ⟨a.val,fun ha => hi (Finset.mem_singleton.mp ha ▸ a.property)⟩
+    ⟨a.val,fun ha => hi (zb.mp ha ▸ a.property)⟩
   let B := A.submatrix id (Subtype.val : {x // x ∉ ({i} : Finset n)} → n)
-  have hle := Matrix.rank_submatrix_le B (Subtype.val : ↥s → n) e
+  have hle := z1 B (Subtype.val : ↥s → n) e
   change (principal A s).rank ≤ B.rank at hle
-  rw [Matrix.rank_of_det_ne_zero hdet,Fintype.card_coe,hcard] at hle
+  rw [z2 hdet,z3,hcard] at hle
   exact (not_lt_of_ge hle) hdrop
 omit [Fintype r] [DecidableEq r] in
 /-- The finite-set and enumerated-list forms of the original pair marks
@@ -6016,7 +6027,7 @@ theorem mem_pairedMarkSet_toList_iff
     (p : PairVertex r l × PairVertex r l) :
     p ∈ (pairedMarkSet : Finset (PairVertex r l × PairVertex r l)).toList ↔
       p ∈ pairEdgeList r l := by
-  simp [pairedMarkSet,Finset.mem_map,mem_pairEdgeList_iff]
+  simp [pairedMarkSet,zq,mem_pairEdgeList_iff]
 /-- For an irreducible normalized matrix with rank-two pairs and positive
 matching count, actual rank-saturated odd-series data exist. -/
 theorem exists_paired_odd_series_of_identity_columns
@@ -6062,19 +6073,19 @@ theorem exists_paired_odd_series_of_identity_columns
   have hU (a : PairVertex r l) : kernelCoordinate U a ≠ 0 := by
     obtain ⟨s,ha,hcard,hdet⟩ := havoidU a
     exact kernelCoordinate_ne_zero_of_full_principal_avoidance U a s ha hcard hdet
-  have hsing : U.rank < Fintype.card (PairVertex r l) := by
+  have hsing : U.rank < z6 (PairVertex r l) := by
     obtain ⟨J,_,hr,_⟩ := paired_mixed_rank_of_maximum_independent_pairs A
     rw [paired_mixed_rank_eq_matchingCount] at hr
     have hc : 0 < J.card := by omega
-    obtain ⟨j,_⟩ := Finset.card_pos.mp hc
+    obtain ⟨j,_⟩ := xu.mp hc
     let u : PairVertex r l := Sum.inr (Sum.inl j)
-    have hlt := Matrix.rank_le_card_width U
+    have hlt := zi U
     refine lt_of_le_of_ne hlt (fun he => hU u ?_)
     have hd := det_ne_zero_of_rank_card U he
     have hker : LinearMap.ker U.mulVecLin = ⊥ :=
       LinearMap.ker_eq_bot.mpr
-        (Matrix.mulVec_injective_iff_isUnit.mpr
-          ((Matrix.isUnit_iff_isUnit_det U).mpr (isUnit_iff_ne_zero.mpr hd)))
+        (x1.mpr
+          ((xa U).mpr (isUnit_iff_ne_zero.mpr hd)))
     apply LinearMap.ext
     intro v
     have hv : v.val = 0 := by
@@ -6111,7 +6122,7 @@ theorem fraction_rank_map_le_of_skew (A : Matrix n n P)
     change v (A i j) = -v (A j i)
     rw [hskew i j, map_neg]
   have hnil : (principal H ∅).det ≠ 0 := by
-    rw [Matrix.det_isEmpty]
+    rw [zt]
     exact one_ne_zero
   obtain ⟨s, _, hc, hs⟩ := exists_full_rank_principal_superset H hH ∅ hnil
   have hvs : (principal H s).det = v (principal A s).det := by
@@ -6127,8 +6138,8 @@ theorem fraction_rank_map_le_of_skew (A : Matrix n n P)
   have hsU : (principal (A.map u) s).det ≠ 0 := by
     rw [hus]
     exact map_ne_zero_iff u (IsFractionRing.injective P (FractionRing P)) |>.mpr hsA
-  have hr := Matrix.rank_submatrix_le (A.map u) (Subtype.val : s → n) (Subtype.val : s → n)
-  rw [Matrix.rank_of_det_ne_zero hsU, Fintype.card_coe, hc] at hr
+  have hr := z1 (A.map u) (Subtype.val : s → n) (Subtype.val : s → n)
+  rw [z2 hsU, z3, hc] at hr
   exact hr
 /-- If specialization preserves the rank of a rank-additive alternating sum, it
 preserves both summand ranks and their additivity. -/
@@ -6151,7 +6162,7 @@ theorem fraction_rank_pair_eq_of_sum_specialization
     rintro y ⟨x,hx⟩
     rw [← hx]
     change (A.map v + B.map v) *ᵥ x ∈ U ⊔ W
-    rw [Matrix.add_mulVec]
+    rw [jm]
     exact Submodule.add_mem_sup ⟨x,rfl⟩ ⟨x,rfl⟩
   have hr : (A.map v + B.map v).rank ≤ (A.map v).rank + (B.map v).rank :=
     (Submodule.finrank_mono hsub).trans (Submodule.finrank_add_le_finrank_add_finrank U W)
@@ -6182,21 +6193,21 @@ private theorem edgeAt_mem (es : List (n × n)) (v : EdgeVariables es) : edgeAt 
   | nil => exact v.elim
   | cons p ps ih =>
     cases v with
-    | none => exact List.mem_cons_self
-    | some u => exact List.mem_cons_of_mem _ (ih u)
+    | none => exact qi
+    | some u => exact q3 _ (ih u)
 omit [DecidableEq n] in
 private theorem exists_edgeAt_of_mem (es : List (n × n)) {p : n × n} (hp : p ∈ es) :
     ∃ v : EdgeVariables es, edgeAt es v = p := by
   induction es with
   | nil => simp at hp
   | cons q qs ih =>
-    rcases List.mem_cons.mp hp with rfl | hp
+    rcases qf.mp hp with rfl | hp
     · exact ⟨none,rfl⟩
     · obtain ⟨u,hu⟩ := ih hp
       exact ⟨some u,hu⟩
 omit [DecidableEq n] in
 private theorem edgeAt_injective (es : List (n × n)) (h : es.Nodup) :
-    Function.Injective (edgeAt es) := by
+    xe (edgeAt es) := by
   induction es with
   | nil =>
     intro v
@@ -6228,7 +6239,7 @@ private theorem mixedEdgeMatrix_entry_sum (A : Matrix n n F) (es : List (n × n)
   | nil => simp [mixedEdgeMatrix]
   | cons p ps ih =>
     rcases p with ⟨a,b⟩
-    let ρ := rename (Option.some : EdgeVariables ps → Option (EdgeVariables ps)) (R := F)
+    let ρ := rename (zw : EdgeVariables ps → Option (EdgeVariables ps)) (R := F)
     change ρ (mixedEdgeMatrix A ps i j) + X none * markedEdge _ a b i j = _
     have hsum (k : EdgeVariables ((a,b)::ps) → MvPolynomial (Option (EdgeVariables ps)) F) :
         (∑ v, k v) = k none + ∑ v : EdgeVariables ps, k (some v) :=
@@ -6253,25 +6264,25 @@ theorem exists_mixedMarkSpecialization_of_mem {es fs : List (n × n)}
     exists_edgeAt_of_mem fs (h _ (edgeAt_mem es v))
   let f (v : EdgeVariables es) := (hv v).choose
   have hf (v : EdgeVariables es) : edgeAt fs (f v) = edgeAt es v := (hv v).choose_spec
-  have hinj : Function.Injective f := by
+  have hinj : xe f := by
     intro v w he
     apply edgeAt_injective es hd
     rw [← hf v, ← hf w, he]
   let t := (univ : Finset (EdgeVariables es)).image f
   have hpre (w : EdgeVariables fs) (hw : w ∈ t) : ∃ v, f v = w := by
-    obtain ⟨v, _, e⟩ := Finset.mem_image.mp hw
+    obtain ⟨v, _, e⟩ := jt.mp hw
     exact ⟨v,e⟩
   let g (w : EdgeVariables fs) : MvPolynomial (EdgeVariables es) F :=
     if hw : w ∈ t then X (hpre w hw).choose else 0
   have hgf (v : EdgeVariables es) : g (f v) = X v := by
-    have ht : f v ∈ t := Finset.mem_image.mpr ⟨v,Finset.mem_univ _,rfl⟩
+    have ht : f v ∈ t := jt.mpr ⟨v,zr _,rfl⟩
     change (if hw : f v ∈ t then X (hpre (f v) hw).choose else 0) = X v
     rw [dif_pos ht]
     exact congrArg X (hinj (hpre (f v) ht).choose_spec)
   let φ := bind₁ g
   refine ⟨φ,?_⟩
   intro A
-  apply Matrix.ext
+  apply z8
   intro i j
   change φ (mixedEdgeMatrix A fs i j) = mixedEdgeMatrix A es i j
   rw [mixedEdgeMatrix_entry_sum, mixedEdgeMatrix_entry_sum, map_add, bind₁_C_right, map_sum]
@@ -6285,12 +6296,12 @@ theorem exists_mixedMarkSpecialization_of_mem {es fs : List (n × n)}
   let p (w : EdgeVariables fs) :=
     g w * markedEdge (MvPolynomial (EdgeVariables es) F) (edgeAt fs w).1 (edgeAt fs w).2 i j
   change (∑ w, p w) = _
-  have hzero (w : EdgeVariables fs) (_ : w ∈ Finset.univ) (hw : w ∉ t) : p w = 0 := by
+  have hzero (w : EdgeVariables fs) (_ : w ∈ z7) (hw : w ∉ t) : p w = 0 := by
     simp [p,g,hw]
-  rw [← Finset.sum_subset (Finset.subset_univ t) hzero]
-  change (∑ w ∈ (Finset.univ.image f), p w) = _
+  rw [← ql (q9 t) hzero]
+  change (∑ w ∈ (z7.image f), p w) = _
   rw [Finset.sum_image (fun _ _ _ _ eq => hinj eq)]
-  exact Finset.sum_congr rfl (fun v _ => by simp [p,hgf,hf])
+  exact qa rfl (fun v _ => by simp [p,hgf,hf])
 end MatchingRank
 end
 section
@@ -6300,7 +6311,7 @@ variable {n F : Type*} [Fintype n] [DecidableEq n] [Field F]
 noncomputable def mixedCorrectionPolynomial
     (A K : Matrix n n F) (X : Finset n) (es : List (n × n)) :
     Matrix n n (MvPolynomial (EdgeVariables es) F) :=
-  Matrix.of fun i j =>
+  xd fun i j =>
     if i ∈ X ∧ j ∈ X then C (K i j) else mixedEdgeMatrix A es i j
 noncomputable def mixedCorrectionFraction
     (A K : Matrix n n F) (X : Finset n) (es : List (n × n)) :
@@ -6334,10 +6345,10 @@ theorem mixedCorrection_rank_specializes
     · rw [if_pos hi, if_pos hi.symm, hK i j, map_neg]
     · rw [if_neg hi, if_neg (fun hj => hi hj.symm), hP i j]
   have hPQ (i j : n) : (P - Q) i j = -(P - Q) j i := by
-    simp only [Matrix.sub_apply, hP i j, hQ i j]
+    simp only [xz, hP i j, hQ i j]
     abel
   have hmapQ : Q.map φ = mixedCorrectionPolynomial A K X es := by
-    apply Matrix.ext
+    apply z8
     intro i j
     change φ (if i ∈ X ∧ j ∈ X then C (K i j) else P i j) =
       if i ∈ X ∧ j ∈ X then C (K i j) else mixedEdgeMatrix A es i j
@@ -6358,11 +6369,11 @@ theorem mixedCorrection_rank_specializes
     rw [hmapQ]
     rfl
   have hmapu : (P - Q).map u = P.map u - Q.map u := by
-    apply Matrix.ext
+    apply z8
     intro i j
     exact map_sub u (P i j) (Q i j)
   have hmapw : (P - Q).map w = P.map w - Q.map w := by
-    apply Matrix.ext
+    apply z8
     intro i j
     exact map_sub w (P i j) (Q i j)
   have hsumu : Q.map u + (P - Q).map u = P.map u := by
@@ -6393,7 +6404,7 @@ namespace MatchingRank
 variable {n F : Type*} [Fintype n] [DecidableEq n] [Field F]
 private noncomputable def splitIndex_MixedCorrectionBlocks (X : Finset n) : (↥X ⊕ ↥Xᶜ) ≃ n :=
   (Equiv.sumCongr (Equiv.refl ↥X)
-    (Equiv.subtypeEquivRight (fun _ => Finset.mem_compl : ∀ i : n, i ∈ Xᶜ ↔ i ∉ X))).trans
+    (Equiv.subtypeEquivRight (fun _ => z4 : ∀ i : n, i ∈ Xᶜ ↔ i ∉ X))).trans
     (Equiv.sumCompl (fun i : n => i ∈ X))
 omit [Fintype n] in
 theorem mixedCorrectionFraction_apply_inside
@@ -6423,7 +6434,7 @@ theorem mixedCorrectionFraction_rank_blocks
       (algebraMap (MvPolynomial (EdgeVariables es) F)
         (FractionRing (MvPolynomial (EdgeVariables es) F))).comp C
     Q.rank =
-      (Matrix.fromBlocks ((principal K X).map θ)
+      (z0 ((principal K X).map θ)
         (G.submatrix (Subtype.val : ↥X → n) (Subtype.val : ↥Xᶜ → n))
         (G.submatrix (Subtype.val : ↥Xᶜ → n) (Subtype.val : ↥X → n))
         (principal G Xᶜ)).rank ∧
@@ -6431,39 +6442,39 @@ theorem mixedCorrectionFraction_rank_blocks
   intro G Q θ
   let e := splitIndex_MixedCorrectionBlocks X
   have hQ : Q.submatrix e e =
-      Matrix.fromBlocks ((principal K X).map θ)
+      z0 ((principal K X).map θ)
         (G.submatrix (Subtype.val : ↥X → n) (Subtype.val : ↥Xᶜ → n))
         (G.submatrix (Subtype.val : ↥Xᶜ → n) (Subtype.val : ↥X → n))
         (principal G Xᶜ) := by
-    apply Matrix.ext
+    apply z8
     rintro (i | i) (j | j)
     · exact mixedCorrectionFraction_apply_inside A K X es i j
     · exact mixedCorrectionFraction_apply_outside A K X es i.val j.val
-        (fun h => (Finset.mem_compl.mp j.property) h.2)
+        (fun h => (z4.mp j.property) h.2)
     · exact mixedCorrectionFraction_apply_outside A K X es i.val j.val
-        (fun h => (Finset.mem_compl.mp i.property) h.1)
+        (fun h => (z4.mp i.property) h.1)
     · exact mixedCorrectionFraction_apply_outside A K X es i.val j.val
-        (fun h => (Finset.mem_compl.mp i.property) h.1)
+        (fun h => (z4.mp i.property) h.1)
   have hminus : (G-Q).submatrix e e =
-      Matrix.fromBlocks (principal G X - (principal K X).map θ) 0 0
+      z0 (principal G X - (principal K X).map θ) 0 0
         (0 : Matrix ↥Xᶜ ↥Xᶜ _) := by
-    apply Matrix.ext
+    apply z8
     rintro (i | i) (j | j)
     · change G i.val j.val - Q i.val j.val = G i.val j.val - θ (K i.val j.val)
       have h : Q i.val j.val = θ (K i.val j.val) := mixedCorrectionFraction_apply_inside A K X es i j
       rw [h]
     · change G i.val j.val - Q i.val j.val = 0
       exact sub_eq_zero.mpr (mixedCorrectionFraction_apply_outside A K X es i.val j.val
-        (fun h => (Finset.mem_compl.mp j.property) h.2)).symm
+        (fun h => (z4.mp j.property) h.2)).symm
     · change G i.val j.val - Q i.val j.val = 0
       exact sub_eq_zero.mpr (mixedCorrectionFraction_apply_outside A K X es i.val j.val
-        (fun h => (Finset.mem_compl.mp i.property) h.1)).symm
+        (fun h => (z4.mp i.property) h.1)).symm
     · change G i.val j.val - Q i.val j.val = 0
       exact sub_eq_zero.mpr (mixedCorrectionFraction_apply_outside A K X es i.val j.val
-        (fun h => (Finset.mem_compl.mp i.property) h.1)).symm
+        (fun h => (z4.mp i.property) h.1)).symm
   constructor
-  · rw [← hQ, Matrix.rank_submatrix Q e e]
-  · rw [← Matrix.rank_submatrix (G-Q) e e, hminus,
+  · rw [← hQ, ze Q e e]
+  · rw [← ze (G-Q) e e, hminus,
       rank_fromBlocks_rect_diagonal, Matrix.rank_zero, add_zero]
 end MatchingRank
 end
@@ -6480,7 +6491,7 @@ private theorem mixed_sub_constant_entry (A K : Matrix n n F) (es : List (n × n
   | nil => exact (map_sub C (A i j) (K i j)).symm
   | cons p ps ih =>
     rcases p with ⟨a,b⟩
-    let f := rename (Option.some : EdgeVariables ps → Option (EdgeVariables ps)) (R := F)
+    let f := rename (zw : EdgeVariables ps → Option (EdgeVariables ps)) (R := F)
     change f (mixedEdgeMatrix A ps i j) + X none * markedEdge _ a b i j - C (K i j) =
       f (mixedEdgeMatrix (A-K) ps i j) + X none * markedEdge _ a b i j
     have he : f (mixedEdgeMatrix A ps i j) - C (K i j) =
@@ -6501,10 +6512,10 @@ theorem mixedCorrectionPolynomial_eq_of_mask [Fintype n]
       (mixedEdgeMatrix (A-K) (es.map (maskInternalMark Xᶜ))).map
         (rename (edgeVariablesMapEquiv (maskInternalMark Xᶜ) es)) := by
   constructor
-  · apply Matrix.ext
+  · apply z8
     intro i j
     exact (rename_mixedEdgeMatrix_mask_internal A K X es i j (hK i j)).symm
-  · apply Matrix.ext
+  · apply z8
     intro i j
     let u := mixedEdgeMatrix A es i j
     change u - (if i ∈ X ∧ j ∈ X then C (K i j) else u) =
@@ -6512,7 +6523,7 @@ theorem mixedCorrectionPolynomial_eq_of_mask [Fintype n]
         (mixedEdgeMatrix (A-K) (es.map (maskInternalMark Xᶜ)) i j)
     rw [rename_mixedEdgeMatrix_mask_internal (A-K) (A-K) Xᶜ es i j (fun _ => rfl)]
     by_cases h : i ∈ X ∧ j ∈ X
-    · rw [if_pos h, if_neg (fun z => (Finset.mem_compl.mp z.1) h.1)]
+    · rw [if_pos h, if_neg (fun z => (z4.mp z.1) h.1)]
       exact mixed_sub_constant_entry A K es i j
     · rw [if_neg h, sub_self]
       have hz : (A-K) i j = 0 := sub_eq_zero.mpr (hK i j h).symm
@@ -6523,7 +6534,7 @@ theorem mixedCorrectionPolynomial_eq_of_mask [Fintype n]
           intro hiff
           by_cases hi : i ∈ X
           · exact h ⟨hi,hiff.mp hi⟩
-          · exact hc ⟨Finset.mem_compl.mpr hi,Finset.mem_compl.mpr (fun hj => hi (hiff.mpr hj))⟩
+          · exact hc ⟨z4.mpr hi,z4.mpr (fun hj => hi (hiff.mpr hj))⟩
         rw [mixedEdgeMatrix_entry_eq_C_of_no_live_mark _ _ _ _ ?_,hz,map_zero]
         intro p hp _
         obtain ⟨a,b⟩ := p
@@ -6545,7 +6556,7 @@ private theorem fraction_rank_rename_of_skew {s t : Type*} (e : s ≃ t)
     ext v
     simp [f,g]
   have hA : (A.map f).map g = A := by
-    apply Matrix.ext
+    apply z8
     intro i j
     exact AlgHom.congr_fun hgf (A i j)
   have hB (i j : n) : (A.map f) i j = -(A.map f) j i := by
@@ -6570,7 +6581,7 @@ theorem mixedCorrectionFraction_rank_masks
       (mixedFractionMatrix (A-K) (es.map (maskInternalMark Xᶜ))).rank := by
   obtain ⟨hmQ,hmP⟩ := mixedCorrectionPolynomial_eq_of_mask A K X es he hK
   have hsD (i j : n) : (A-K) i j = -(A-K) j i := by
-    simp only [Matrix.sub_apply, hsA i j, hsK i j]
+    simp only [xz, hsA i j, hsK i j]
     abel
   constructor
   · unfold mixedCorrectionFraction
@@ -6579,7 +6590,7 @@ theorem mixedCorrectionFraction_rank_masks
   · let u := algebraMap (MvPolynomial (EdgeVariables es) F) (FractionRing (MvPolynomial (EdgeVariables es) F))
     have hmap : (mixedEdgeMatrix A es - mixedCorrectionPolynomial A K X es).map u =
         mixedFractionMatrix A es - mixedCorrectionFraction A K X es := by
-      apply Matrix.ext
+      apply z8
       intro i j
       exact map_sub u _ _
     rw [← hmap,hmP]
@@ -6606,9 +6617,9 @@ theorem edgeDeletion_filter_nonloops_iff
   | cons p es ih =>
     rcases p with ⟨a,b⟩
     by_cases hab : a = b
-    · simpa [List.filter_cons,EdgeDeletion,hab] using ih s
+    · simpa [jr,EdgeDeletion,hab] using ih s
     · have hkeep : decide (a ≠ b) = true := decide_eq_true hab
-      simp only [List.filter_cons,hkeep,if_true,EdgeDeletion,ih]
+      simp only [jr,hkeep,if_true,EdgeDeletion,ih]
 variable [Fintype n]
 /-- Removing loop marks preserves the full generic rank. -/
 theorem mixed_fraction_rank_filter_nonloops
@@ -6626,15 +6637,15 @@ theorem mixed_fraction_rank_filter_nonloops
   change G.rank = H.rank
   apply le_antisymm
   · obtain ⟨s,_,hc,hD⟩ := exists_full_rank_principal_superset G
-      (mixed_fraction_matrix_skew A hs ts) ∅ (by rw [Matrix.det_isEmpty]; exact one_ne_zero)
-    have hr := Matrix.rank_submatrix_le H (Subtype.val : ↥s → n) (Subtype.val : ↥s → n)
+      (mixed_fraction_matrix_skew A hs ts) ∅ (by rw [zt]; exact one_ne_zero)
+    have hr := z1 H (Subtype.val : ↥s → n) (Subtype.val : ↥s → n)
     change (principal H s).rank ≤ H.rank at hr
-    rwa [Matrix.rank_of_det_ne_zero ((hdet s).mp hD),Fintype.card_coe,hc] at hr
+    rwa [z2 ((hdet s).mp hD),z3,hc] at hr
   · obtain ⟨s,_,hc,hD⟩ := exists_full_rank_principal_superset H
-      (mixed_fraction_matrix_skew A hs es) ∅ (by rw [Matrix.det_isEmpty]; exact one_ne_zero)
-    have hr := Matrix.rank_submatrix_le G (Subtype.val : ↥s → n) (Subtype.val : ↥s → n)
+      (mixed_fraction_matrix_skew A hs es) ∅ (by rw [zt]; exact one_ne_zero)
+    have hr := z1 G (Subtype.val : ↥s → n) (Subtype.val : ↥s → n)
     change (principal G s).rank ≤ G.rank at hr
-    rwa [Matrix.rank_of_det_ne_zero ((hdet s).mpr hD),Fintype.card_coe,hc] at hr
+    rwa [z2 ((hdet s).mpr hD),z3,hc] at hr
 variable {r l : Type*} [Fintype r] [DecidableEq r] [Fintype l] [DecidableEq l]
 /-- The localized paired-rank theorem also permits unused loops in the
 ambient mark list, since they do not change generic rank. -/
@@ -6710,7 +6721,7 @@ open Finset Matrix
 namespace MatchingRank
 variable {r l F : Type*} [Fintype r] [DecidableEq r] [Fintype l] [DecidableEq l] [Field F]
 def classPairedLabels (X : Finset (PairVertex r l)) : Finset l :=
-  Finset.univ.filter (fun i => Sum.inr (Sum.inl i) ∈ X)
+  z7.filter (fun i => Sum.inr (Sum.inl i) ∈ X)
 omit [Fintype r] in
 @[simp] theorem mem_classPairedLabels (X : Finset (PairVertex r l)) (i : l) :
     i ∈ classPairedLabels X ↔ Sum.inr (Sum.inl i) ∈ X := by
@@ -6726,7 +6737,7 @@ theorem live_pairMark_mem_mask_iff (X : Finset (PairVertex r l))
       ∃ i ∈ (classPairedLabels X)ᶜ, p = pairEdge r i := by
   constructor
   · intro hm
-    obtain ⟨q,hq,he⟩ := List.mem_map.mp hm
+    obtain ⟨q,hq,he⟩ := q6.mp hm
     obtain ⟨i,rfl⟩ := (mem_pairEdgeList_iff q).mp hq
     by_cases hi : Sum.inr (Sum.inl i) ∈ X
     · have hz : maskInternalMark X (pairEdge r i) =
@@ -6739,7 +6750,7 @@ theorem live_pairMark_mem_mask_iff (X : Finset (PairVertex r l))
       exact ⟨i,by simpa using hi,he.symm.trans hz⟩
   · rintro ⟨i,hi,rfl⟩
     have hn : Sum.inr (Sum.inl i) ∉ X := by simpa using hi
-    exact List.mem_map.mpr ⟨pairEdge r i,(mem_pairEdgeList_iff _).mpr ⟨i,rfl⟩,
+    exact q6.mpr ⟨pairEdge r i,(mem_pairEdgeList_iff _).mpr ⟨i,rfl⟩,
       by simp [maskInternalMark,pairEdge,hn]⟩
 theorem card_of_class_paired (X : Finset (PairVertex r l))
     (hpair : ∀ i : l, Sum.inr (Sum.inl i) ∈ X ↔ Sum.inr (Sum.inr i) ∈ X) :
@@ -6751,15 +6762,15 @@ theorem card_of_class_paired (X : Finset (PairVertex r l))
   omega
 theorem pairedConstant_sub (A B : Matrix r (l ⊕ l) F) :
     pairedConstant A - pairedConstant B = pairedConstant (A-B) := by
-  apply Matrix.ext
-  rintro (i | i) (j | j) <;> simp [pairedConstant,Matrix.sub_apply,sub_eq_add_neg,add_comm]
+  apply z8
+  rintro (i | i) (j | j) <;> simp [pairedConstant,xz,sub_eq_add_neg,add_comm]
 omit [Fintype r] [DecidableEq r] [Fintype l] [DecidableEq l] in
 theorem exists_constant_of_bipartite_blocks (K : Matrix (PairVertex r l) (PairVertex r l) F)
     (hs : ∀ i j, K i j = -K j i) (hr : ∀ a b : r, K (Sum.inl a) (Sum.inl b) = 0)
     (hc : ∀ i j : l ⊕ l, K (Sum.inr i) (Sum.inr j) = 0) :
     ∃ B : Matrix r (l ⊕ l) F, K = pairedConstant B := by
-  refine ⟨Matrix.of (fun a i => K (Sum.inl a) (Sum.inr i)),?_⟩
-  apply Matrix.ext
+  refine ⟨xd (fun a i => K (Sum.inl a) (Sum.inr i)),?_⟩
+  apply z8
   rintro (i | i) (j | j)
   · exact hr i j
   · rfl
@@ -6822,7 +6833,7 @@ theorem exists_corrected_paired_odd_block_of_identity_columns
       simp [K,replacePrincipalBlock,hi,hj]
     · simp [K,replacePrincipalBlock,hi]
   have hD : principal K X = D := by
-    apply Matrix.ext
+    apply z8
     intro i j
     change K i.val j.val = D i j
     simp [K,replacePrincipalBlock,i.property,j.property]
@@ -6844,7 +6855,7 @@ theorem exists_corrected_paired_odd_block_of_identity_columns
       rfl
     · rw [hX a,hX b,(hmark a b he).mp hab]
   have hE (e) (he : e ∈ pairEdgeList r l) : e ∈ S.toList :=
-    Finset.mem_toList.mpr (hsub (Finset.mem_toList.mp
+    xj.mpr (hsub (xj.mp
       ((mem_pairedMarkSet_toList_iff e).mpr he)))
   have hrs := rank_eq_exterior_add_series_card_sub_one G x (hn x) X hX hborder
   have hR := mixedCorrectionFraction_rank_blocks L K X es
@@ -6916,15 +6927,15 @@ theorem pairedCostBlockSplit_of_corrected_odd_class
   let u : MvPolynomial (EdgeVariables es) F →+* L := algebraMap _ _
   let ψC := u.comp (rename (edgeVariablesMapEquiv (maskInternalMark X) es)).toRingHom
   let ψD := u.comp (rename (edgeVariablesMapEquiv (maskInternalMark Xᶜ) es)).toRingHom
-  have hθC : ψC.comp MvPolynomial.C = u.comp MvPolynomial.C := by
+  have hθC : ψC.comp zs = u.comp zs := by
     apply RingHom.ext
     intro x
-    change u (rename _ (MvPolynomial.C x)) = u (MvPolynomial.C x)
+    change u (rename _ (zs x)) = u (zs x)
     rw [rename_C]
-  have hθD : ψD.comp MvPolynomial.C = u.comp MvPolynomial.C := by
+  have hθD : ψD.comp zs = u.comp zs := by
     apply RingHom.ext
     intro x
-    change u (rename _ (MvPolynomial.C x)) = u (MvPolynomial.C x)
+    change u (rename _ (zs x)) = u (zs x)
     rw [rename_C]
   obtain ⟨hmC,hmD⟩ := mixedCorrectionPolynomial_eq_of_mask P K X es hcross hOff
   have hQ : Q = (mixedEdgeMatrix K eC).map ψC := by
@@ -6935,12 +6946,12 @@ theorem pairedCostBlockSplit_of_corrected_odd_class
     have hD : pairedConstant D = P-K := (pairedConstant_sub A C).symm
     rw [hD]
     have hmap : (mixedEdgeMatrix P es - mixedCorrectionPolynomial P K X es).map u = W := by
-      apply Matrix.ext
+      apply z8
       intro i j
       exact map_sub u _ _
     rw [← hmap, hmD]
     rfl
-  have hker : kernelRowNondegenerate G (u.comp MvPolynomial.C) :=
+  have hker : kernelRowNondegenerate G (u.comp zs) :=
     paired_kernelRowNondegenerate_of_irreducible A hirr
   have hzeroC (i : l) (hi : i ∉ Jᶜ) :
       (∀ a : r, C a (Sum.inl i) = 0) ∧ (∀ a : r, C a (Sum.inr i) = 0) := by
@@ -6964,21 +6975,21 @@ theorem pairedCostBlockSplit_of_corrected_odd_class
     · rw [hθD]
       exact hker
   have hselD : selectedPairColumns D J = selectedPairColumns A J := by
-    apply Matrix.ext
+    apply z8
     rintro a (j | j)
-    · have hz := (hzeroC j.val (fun hj => (Finset.mem_compl.mp hj) j.property)).1 a
+    · have hz := (hzeroC j.val (fun hj => (z4.mp hj) j.property)).1 a
       change A a (Sum.inl j.val) - C a (Sum.inl j.val) = _
       rw [hz,sub_zero]
       rfl
-    · have hz := (hzeroC j.val (fun hj => (Finset.mem_compl.mp hj) j.property)).2 a
+    · have hz := (hzeroC j.val (fun hj => (z4.mp hj) j.property)).2 a
       change A a (Sum.inr j.val) - C a (Sum.inr j.val) = _
       rw [hz,sub_zero]
       rfl
   have hselC : selectedPairColumns C Jᶜ = selectedPairColumns A Jᶜ := by
-    apply Matrix.ext
+    apply z8
     rintro a (j | j)
-    · exact (sub_eq_zero.mp ((hzeroD j.val (Finset.mem_compl.mp j.property)).1 a)).symm
-    · exact (sub_eq_zero.mp ((hzeroD j.val (Finset.mem_compl.mp j.property)).2 a)).symm
+    · exact (sub_eq_zero.mp ((hzeroD j.val (z4.mp j.property)).1 a)).symm
+    · exact (sub_eq_zero.mp ((hzeroD j.val (z4.mp j.property)).2 a)).symm
   have hCzero (i : l) (hi : i ∉ Jᶜ) (a : r) :
       C a (Sum.inl i) = 0 ∧ C a (Sum.inr i) = 0 := ⟨(hzeroC i hi).1 a,(hzeroC i hi).2 a⟩
   have hDzero (i : l) (hi : i ∉ J) (a : r) :
@@ -6999,7 +7010,7 @@ theorem pairedCostBlockSplit_of_corrected_odd_class
         rw [hpKD]
         exact paired_rank_eq_selected_of_exact_live_pair_marks D J eD hmarkD hDzero
       _ = _ := by rw [hselD]
-  have hrows : Function.support (selectedPairColumns A J).row ⊆ R := by
+  have hrows : qn (selectedPairColumns A J).row ⊆ R := by
     rw [← hselD,Function.support_subset_iff']
     intro a ha
     have hna : Sum.inl a ∉ X := fun hh => ha ((mem_leftPart X a).mpr hh)
@@ -7050,22 +7061,22 @@ private theorem select_rows {M C : Type*} [Fintype M] [Fintype C]
     ∃ f : Fin k ↪ M, (A.submatrix f id).rank = k := by
   classical
   obtain ⟨P, a, ha, hspan, hlin⟩ := exists_linearIndependent' F A.row
-  let : Fintype P := Fintype.ofInjective a ha
-  have hcard : Fintype.card P = k := by
-    rw [hk, Matrix.rank_eq_finrank_span_row, ← hspan, finrank_span_eq_card hlin]
-  let e := (Fintype.equivFinOfCardEq hcard).symm
+  let : Fintype P := xr a ha
+  have hcard : z6 P = k := by
+    rw [hk, zg, ← hspan, finrank_span_eq_card hlin]
+  let e := (j1 hcard).symm
   let f : Fin k ↪ M := e.toEmbedding.trans ⟨a, ha⟩
   refine ⟨f, ?_⟩
   have hrow : LinearIndependent F (A.submatrix f id).row := hlin.comp e e.injective
-  simpa only [Fintype.card_fin] using hrow.rank_matrix
+  simpa only [zo] using hrow.rank_matrix
 private theorem select_square {M C : Type*} [Fintype M] [Fintype C]
     (A : Matrix M C F) :
     ∃ f : Fin A.rank ↪ M, ∃ g : Fin A.rank ↪ C, (A.submatrix f g).rank = A.rank := by
   obtain ⟨f, hf⟩ := select_rows A A.rank rfl
   let X := A.submatrix f id
-  obtain ⟨g, hg⟩ := select_rows Xᵀ A.rank (by rw [Matrix.rank_transpose]; exact hf.symm)
+  obtain ⟨g, hg⟩ := select_rows Xᵀ A.rank (by rw [x4]; exact hf.symm)
   refine ⟨f, g, ?_⟩
-  rw [← Matrix.rank_transpose]
+  rw [← x4]
   exact hg
 theorem exists_balanced_cut_ge (n : ℕ) (A : Matrix (Fin (2*n)) (Fin (2*n)) F)
     (I J : Finset (Fin (2*n))) (hIJ : Disjoint I J) :
@@ -7079,33 +7090,33 @@ theorem exists_balanced_cut_ge (n : ℕ) (A : Matrix (Fin (2*n)) (Fin (2*n)) F)
   let J' := univ.map ψ
   have hI' : I' ⊆ I := by
     intro i hi
-    obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hi
+    obtain ⟨j, _, rfl⟩ := zq.mp hi
     exact (f j).property
   have hJ' : J' ⊆ J := by
     intro i hi
-    obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hi
+    obtain ⟨j, _, rfl⟩ := zq.mp hi
     exact (g j).property
-  have hd' : Disjoint I' J' := Finset.disjoint_left.mpr fun _ hi hj =>
-    (Finset.disjoint_left.mp hIJ (hI' hi) (hJ' hj))
+  have hd' : Disjoint I' J' := z9.mpr fun _ hi hj =>
+    (z9.mp hIJ (hI' hi) (hJ' hj))
   have hIcard : I'.card = X.rank := by simp [I']
   have hJcard : J'.card = X.rank := by simp [J']
-  have hsum := Finset.card_le_univ (I' ∪ J')
-  rw [Finset.card_union_of_disjoint hd', hIcard, hJcard, Fintype.card_fin] at hsum
+  have hsum := jj (I' ∪ J')
+  rw [Finset.card_union_of_disjoint hd', hIcard, hJcard, zo] at hsum
   have hr : X.rank ≤ n := by omega
   have hJcompl : n ≤ J'ᶜ.card := by
-    rw [Finset.card_compl, Fintype.card_fin, hJcard]
+    rw [jo, zo, hJcard]
     omega
   have hdisj : I' ⊆ J'ᶜ := by
     intro i hi
-    exact mem_compl.mpr fun hj => Finset.disjoint_left.mp hd' hi hj
+    exact mem_compl.mpr fun hj => z9.mp hd' hi hj
   obtain ⟨S, hIS, hSC, hS⟩ := Finset.exists_subsuperset_card_eq hdisj
     (hIcard.trans_le hr) hJcompl
   let f' : Fin X.rank → {x // x ∈ S} := fun i =>
-    ⟨φ i, hIS (Finset.mem_map.mpr ⟨i, mem_univ _, rfl⟩)⟩
+    ⟨φ i, hIS (zq.mpr ⟨i, mem_univ _, rfl⟩)⟩
   let g' : Fin X.rank → {x // x ∈ Sᶜ} := fun j =>
     ⟨ψ j, mem_compl.mpr fun hj => (mem_compl.mp (hSC hj))
-      (Finset.mem_map.mpr ⟨j, mem_univ _, rfl⟩)⟩
-  have hk := Matrix.rank_submatrix_le (cut A S Sᶜ) f' g'
+      (zq.mpr ⟨j, mem_univ _, rfl⟩)⟩
+  have hk := z1 (cut A S Sᶜ) f' g'
   change (X.submatrix f g).rank ≤ (cut A S Sᶜ).rank at hk
   rw [hfg] at hk
   exact ⟨S, hS, hk⟩
@@ -7113,9 +7124,9 @@ theorem exists_balanced_cut_ge (n : ℕ) (A : Matrix (Fin (2*n)) (Fin (2*n)) F)
 Helfgott's question, with the sharper rank threshold. -/
 theorem exists_balanced_cut_ge_half_defect (n k : ℕ)
     (A : Matrix (Fin (2*n)) (Fin (2*n)) F)
-    (h : ∀ d : Fin (2*n) → F, 2*n-k ≤ (A + Matrix.diagonal d).rank)
+    (h : ∀ d : Fin (2*n) → F, 2*n-k ≤ (A + x9 d).rank)
     (hD : ∃ (I J : Finset (Fin (2*n))) (d : Fin (2*n) → F),
-      Disjoint I J ∧ (A + Matrix.diagonal d).rank ≤ 2*(cut A I J).rank) :
+      Disjoint I J ∧ (A + x9 d).rank ≤ 2*(cut A I J).rank) :
     ∃ S : Finset (Fin (2*n)), S.card = n ∧ n-k/2 ≤ (cut A S Sᶜ).rank := by
   obtain ⟨I, J, d, hIJ, hd⟩ := hD
   obtain ⟨S, hS, hcut⟩ := exists_balanced_cut_ge n A I J hIJ
@@ -7160,17 +7171,17 @@ private theorem exists_supported_in_quotient_ker (U : Submodule F (Fin N → F))
     exact ha
   have eval (i : Fin N) :
       x i = if hi : p i = j then a ⟨i, hi⟩ else 0 := by
-    simp only [x, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    simp only [x, x2, Pi.smul_apply, smul_eq_mul]
     split
     · rename_i hi
-      rw [Finset.sum_eq_single (⟨i, hi⟩ : {x // p x = j})]
+      rw [xk (⟨i, hi⟩ : {x // p x = j})]
       · simp
       · intro b _ hb
         have hne : i ≠ b.val := fun h => hb (Subtype.ext h.symm)
         simp [hne]
       · simp
     · rename_i hi
-      apply Finset.sum_eq_zero
+      apply xv
       intro b _
       have hne : i ≠ b.val := fun h => hi (h.symm ▸ b.property)
       simp [hne]
@@ -7188,7 +7199,7 @@ private theorem finrank_finset_sup_le {V : Type*} [AddCommGroup V] [Module F V]
   | empty => simp
   | insert j s hj ih =>
     rw [Finset.sup_insert, Finset.sum_insert hj]
-    exact (Submodule.finrank_add_le_finrank_add_finrank _ _).trans (Nat.add_le_add_left ih _)
+    exact (Submodule.finrank_add_le_finrank_add_finrank _ _).trans (q5 ih _)
 private theorem finrank_le_map_quotient_add (X U : Submodule F (Fin N → F)) :
     finrank F X ≤ finrank F (X.map U.mkQ) + finrank F U := by
   let q := U.mkQ.domRestrict X
@@ -7210,22 +7221,22 @@ private theorem finrank_le_map_quotient_add (X U : Submodule F (Fin N → F)) :
 def quotientBlockSpan (A : Matrix (Fin N) (Fin N) F) (U : Submodule F (Fin N → F))
     (p : Fin N → K) (j : K) : Submodule F ((Fin N → F) ⧸ U) :=
   Submodule.span F
-    (Set.range (fun i : {i // p i = j} => U.mkQ (Pi.single i.val (1 : F))) ∪
-     Set.range (fun i : {i // p i = j} => U.mkQ (A.col i.val)))
+    (zd (fun i : {i // p i = j} => U.mkQ (Pi.single i.val (1 : F))) ∪
+     zd (fun i : {i // p i = j} => U.mkQ (A.col i.val)))
 private theorem column_add_diagonal (A : Matrix (Fin N) (Fin N) F)
     (d : Fin N → F) (i : Fin N) :
-    (A + Matrix.diagonal d).col i = A.col i + d i • Pi.single i (1 : F) := by
+    (A + x9 d).col i = A.col i + d i • Pi.single i (1 : F) := by
   funext j
   by_cases h : j = i
   · subst j
-    simp [Matrix.col]
-  · simp [Matrix.col, h]
+    simp [qv]
+  · simp [qv, h]
 /-- Construct a completion of rank at most twice the cost of the given quotient-partition
 certificate. The data U and p are explicit input, independently of how they are found. -/
 theorem exists_completion_rank_le_twice_certificate [Fintype K]
     (A : Matrix (Fin N) (Fin N) F) (U : Submodule F (Fin N → F))
     (p : Fin N → K) :
-    ∃ x : Fin N → F, (A + Matrix.diagonal x).rank ≤
+    ∃ x : Fin N → F, (A + x9 x).rank ≤
       2 * (finrank F U + ∑ j, finrank F (quotientBlockSpan A U p j) / 2) := by
   classical
   let V := quotientBlockSpan A U p
@@ -7237,12 +7248,12 @@ theorem exists_completion_rank_le_twice_certificate [Fintype K]
   choose w pivot hpivot hnonzero hsupp using fun j : {j // j ∈ B} =>
     exists_supported_in_quotient_ker U p j.val (hbad j)
   have hli : LinearIndependent F w := by
-    rw [Fintype.linearIndependent_iff]
+    rw [x8]
     intro a ha j
     let eval : U →ₗ[F] F := (LinearMap.proj (pivot j)).comp U.subtype
     have he := congrArg eval ha
     simp only [map_sum, map_smul, map_zero, smul_eq_mul] at he
-    rw [Finset.sum_eq_single j] at he
+    rw [xk j] at he
     · exact (mul_eq_zero.mp he).resolve_right (hnonzero j)
     · intro i _ hij
       have hn : p (pivot j) ≠ i.val := by
@@ -7260,9 +7271,9 @@ theorem exists_completion_rank_le_twice_certificate [Fintype K]
     · exact ⟨0, fun h' => (h h').elim⟩
   choose ell hell using hchoose
   let x : Fin N → F := fun i => -ell (p i) (U.mkQ (A.col i))
-  let C := A + Matrix.diagonal x
+  let C := A + x9 x
   let T (j : K) : Submodule F ((Fin N → F) ⧸ U) :=
-    Submodule.span F (Set.range (fun i : {i // p i = j} => U.mkQ (C.col i.val)))
+    Submodule.span F (zd (fun i : {i // p i = j} => U.mkQ (C.col i.val)))
   have hV₁ (j : K) (i : {i // p i = j}) : v j i ∈ V j :=
     Submodule.subset_span (Or.inl ⟨i, rfl⟩)
   have hV₂ (j : K) (i : {i // p i = j}) : U.mkQ (A.col i.val) ∈ V j :=
@@ -7270,7 +7281,7 @@ theorem exists_completion_rank_le_twice_certificate [Fintype K]
   have hTle (j : K) : T j ≤ V j := by
     apply Submodule.span_le.mpr
     rintro _ ⟨i, rfl⟩
-    change U.mkQ ((A + Matrix.diagonal x).col i.val) ∈ V j
+    change U.mkQ ((A + x9 x).col i.val) ∈ V j
     rw [column_add_diagonal, map_add, map_smul]
     exact (V j).add_mem (hV₂ j i) ((V j).smul_mem _ (hV₁ j i))
   have hTker (j : K) (h : good j) : T j ≤ LinearMap.ker (ell j) := by
@@ -7278,7 +7289,7 @@ theorem exists_completion_rank_le_twice_certificate [Fintype K]
     rintro _ ⟨i, rfl⟩
     change U.mkQ (C.col i.val) ∈ LinearMap.ker (ell j)
     rw [LinearMap.mem_ker]
-    change ell j (U.mkQ ((A + Matrix.diagonal x).col i.val)) = 0
+    change ell j (U.mkQ ((A + x9 x).col i.val)) = 0
     rw [column_add_diagonal, map_add, map_smul, map_add, map_smul]
     change ell j (U.mkQ (A.col i.val)) + x i.val • ell j (v j i) = 0
     rw [hell j h i]
@@ -7307,15 +7318,15 @@ theorem exists_completion_rank_le_twice_certificate [Fintype K]
       · have hmem : j ∈ B := by simp [B, hodd, hg]
         rw [if_pos hmem]
         omega
-    · have hev : Even (d j) := Nat.not_odd_iff_even.mp hodd
+    · have hev : Even (d j) := jc.mp hodd
       have hmem : j ∉ B := by simp [B, hodd]
       rw [if_neg hmem]
       obtain ⟨k, hk⟩ := hev
       omega
-  let X := Submodule.span F (Set.range C.col)
+  let X := Submodule.span F (zd C.col)
   let Y : Submodule F ((Fin N → F) ⧸ U) := univ.sup T
   have hmap : X.map U.mkQ ≤ Y := by
-    rw [show X = Submodule.span F (Set.range C.col) from rfl, Submodule.map_span]
+    rw [show X = Submodule.span F (zd C.col) from rfl, Submodule.map_span]
     apply Submodule.span_le.mpr
     rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
     exact (Finset.le_sup (f := T) (mem_univ (p i)))
@@ -7325,20 +7336,20 @@ theorem exists_completion_rank_le_twice_certificate [Fintype K]
     calc
       finrank F Y ≤ ∑ j, finrank F (T j) := finrank_finset_sup_le T univ
       _ ≤ ∑ j, (2*(d j/2) + (if j ∈ B then 1 else 0)) :=
-        Finset.sum_le_sum fun j _ => hTdim j
+        qm fun j _ => hTdim j
       _ = _ := by rw [Finset.sum_add_distrib, ← Finset.mul_sum, hsum]
   have h₁ := finrank_le_map_quotient_add X U
   have h₂ := Submodule.finrank_mono hmap
   refine ⟨x, ?_⟩
   change C.rank ≤ 2 * (finrank F U + ∑ j, d j / 2)
-  rw [Matrix.rank_eq_finrank_span_cols]
+  rw [zc]
   change finrank F X ≤ 2 * (finrank F U + ∑ j, d j / 2)
   omega
 /-- A certificate whose cost is at most the rank of a disjoint submatrix gives Helfgott's
 balanced cut with the sharper half-defect lower bound. -/
 theorem exists_balanced_cut_of_certificate [Fintype K] (n k : ℕ)
     (A : Matrix (Fin (2*n)) (Fin (2*n)) F)
-    (h : ∀ d : Fin (2*n) → F, 2*n-k ≤ (A + Matrix.diagonal d).rank)
+    (h : ∀ d : Fin (2*n) → F, 2*n-k ≤ (A + x9 d).rank)
     (I J : Finset (Fin (2*n))) (hIJ : Disjoint I J)
     (U : Submodule F (Fin (2*n) → F)) (p : Fin (2*n) → K)
     (hcert : finrank F U + (∑ j, finrank F (quotientBlockSpan A U p j) / 2) ≤
@@ -7346,7 +7357,7 @@ theorem exists_balanced_cut_of_certificate [Fintype K] (n k : ℕ)
     ∃ S : Finset (Fin (2*n)), S.card = n ∧ n-k/2 ≤ (cut A S Sᶜ).rank := by
   obtain ⟨d, hd⟩ := exists_completion_rank_le_twice_certificate A U p
   exact exists_balanced_cut_ge_half_defect n k A h
-    ⟨I, J, d, hIJ, hd.trans (Nat.mul_le_mul_left 2 hcert)⟩
+    ⟨I, J, d, hIJ, hd.trans (qc 2 hcert)⟩
 end DiagonalRank
 end
 section
@@ -7367,17 +7378,17 @@ private theorem coordinate_sum_eval (J : Finset (Fin N)) (a : {i // i ∈ J} →
     (∑ j : {i // i ∈ J}, a j • Pi.single j.val (1 : F)) i =
       if hi : i ∈ J then a ⟨i, hi⟩ else 0 := by
   classical
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [x2, Pi.smul_apply, smul_eq_mul]
   split
   · rename_i hi
-    rw [Finset.sum_eq_single (⟨i, hi⟩ : {x // x ∈ J})]
+    rw [xk (⟨i, hi⟩ : {x // x ∈ J})]
     · simp
     · intro j _ hj
       have hne : i ≠ j.val := fun h => hj (Subtype.ext h.symm)
       simp [hne]
     · simp
   · rename_i hi
-    apply Finset.sum_eq_zero
+    apply xv
     intro j _
     have hne : i ≠ j.val := fun h => hi (h.symm ▸ j.property)
     simp [hne]
@@ -7390,12 +7401,12 @@ theorem paired_columns_independent_iff (A : Matrix (Fin N) (Fin N) F)
   classical
   constructor
   · intro hl
-    rw [Fintype.linearIndependent_iff] at hl ⊢
+    rw [x8] at hl ⊢
     intro a ha j
     let x : Fin N → F := ∑ k : {i // i ∈ J}, a k • A.col k.val
     let b : {i // i ∈ J} → F := fun i => -x i.val
     have hzero : (∑ i, (Sum.elim b a i) • pairedColumns A J i) = 0 := by
-      rw [Fintype.sum_sum_type]
+      rw [x7]
       funext i
       change (∑ k : {i // i ∈ J}, b k • Pi.single k.val (1 : F)) i + x i = 0
       rw [coordinate_sum_eval]
@@ -7404,18 +7415,18 @@ theorem paired_columns_independent_iff (A : Matrix (Fin N) (Fin N) F)
       · have hi' : i ∈ Jᶜ := mem_compl.mpr hi
         have hx : x i = 0 := by
           have h := congrArg (fun f : {i // i ∈ Jᶜ} → F => f ⟨i, hi'⟩) ha
-          simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at h
-          simpa [x, Matrix.col, cut, Finset.sum_apply] using h
+          simp only [x2, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at h
+          simpa [x, qv, cut, x2] using h
         simp [hi, hx]
     exact hl _ hzero (Sum.inr j)
   · intro hl
-    rw [Fintype.linearIndependent_iff] at hl ⊢
+    rw [x8] at hl ⊢
     intro a ha
     let x : Fin N → F := ∑ k : {i // i ∈ J}, a (Sum.inr k) • A.col k.val
     have he (i : Fin N) :
         (if hi : i ∈ J then a (Sum.inl ⟨i, hi⟩) else 0) + x i = 0 := by
       have h := congrArg (fun f : Fin N → F => f i) ha
-      rw [Fintype.sum_sum_type] at h
+      rw [x7] at h
       change (∑ k : {i // i ∈ J}, a (Sum.inl k) • Pi.single k.val (1 : F)) i + x i = 0 at h
       rwa [coordinate_sum_eval] at h
     have hright : ∀ j : {i // i ∈ J}, a (Sum.inr j) = 0 := by
@@ -7424,8 +7435,8 @@ theorem paired_columns_independent_iff (A : Matrix (Fin N) (Fin N) F)
       have hi : i.val ∉ J := mem_compl.mp i.property
       have hh := he i.val
       rw [dif_neg hi, zero_add] at hh
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-      simpa [x, Matrix.col, cut, Finset.sum_apply, Function.comp_def] using hh
+      simp only [x2, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
+      simpa [x, qv, cut, x2, Function.comp_def] using hh
     intro i
     cases i with
     | inl j =>
@@ -7440,8 +7451,8 @@ theorem cut_rank_eq_card_of_independent_pairs (A : Matrix (Fin N) (Fin N) F)
     (cut A Jᶜ J).rank = J.card := by
   have hl := (paired_columns_independent_iff A J).mp hJ
   have hr := LinearIndependent.rank_matrix (M := (cut A Jᶜ J)ᵀ) hl
-  rw [Matrix.rank_transpose] at hr
-  simpa only [Fintype.card_coe] using hr
+  rw [x4] at hr
+  simpa only [z3] using hr
 /-- The precise existence input to the diagonal-rank proof. The bound on certificate cost
 follows informally from the Geelen–Iwata form of the Lovász linear matroid matching theorem. -/
 def HasMatchingCertificate (A : Matrix (Fin N) (Fin N) F) : Prop :=
@@ -7451,12 +7462,12 @@ def HasMatchingCertificate (A : Matrix (Fin N) (Fin N) F) : Prop :=
 /-- A matching certificate suffices for the sharpened balanced-cut conclusion. -/
 theorem exists_balanced_cut_of_matching_certificate (n k : ℕ)
     (A : Matrix (Fin (2*n)) (Fin (2*n)) F)
-    (h : ∀ d : Fin (2*n) → F, 2*n-k ≤ (A + Matrix.diagonal d).rank)
+    (h : ∀ d : Fin (2*n) → F, 2*n-k ≤ (A + x9 d).rank)
     (hcert : HasMatchingCertificate A) :
     ∃ S : Finset (Fin (2*n)), S.card = n ∧ n-k/2 ≤ (cut A S Sᶜ).rank := by
   obtain ⟨J, m, U, p, hJ, hcost⟩ := hcert
   have hdisj : Disjoint Jᶜ J :=
-    Finset.disjoint_left.mpr fun _ hi hj => (mem_compl.mp hi) hj
+    z9.mpr fun _ hi hj => (mem_compl.mp hi) hj
   exact exists_balanced_cut_of_certificate n k A h Jᶜ J hdisj U p
     (by rwa [cut_rank_eq_card_of_independent_pairs A J hJ])
 end DiagonalRank
@@ -7468,7 +7479,7 @@ variable {F : Type*} [Field F] {N : ℕ}
 /-- The matrix whose paired columns are the coordinate vector and matrix column. -/
 def coordinatePairMatrix (A : Matrix (Fin N) (Fin N) F) :
     Matrix (Fin N) (Fin N ⊕ Fin N) F :=
-  Matrix.of fun i j => (Sum.elim (fun k => Pi.single k (1 : F)) A.col j) i
+  xd fun i j => (Sum.elim (fun k => Pi.single k (1 : F)) A.col j) i
 /-- Select both columns of each pair lying in a class of the partition. -/
 def pairClassMatrix {m : ℕ} (B : Matrix (Fin N) (Fin N ⊕ Fin N) F)
     (p : Fin N → Fin m) (j : Fin m) :
@@ -7481,7 +7492,7 @@ theorem quotient_certificate_of_matrix_decomposition
     (hsplit : coordinatePairMatrix A = B₁ + B₂)
     (hcost : B₁.rank + ∑ j, (pairClassMatrix B₂ p j).rank / 2 ≤ J.card) :
     HasMatchingCertificate A := by
-  let U := Submodule.span F (Set.range B₁.col)
+  let U := Submodule.span F (zd B₁.col)
   have hcol (z : Fin N ⊕ Fin N) :
       U.mkQ ((coordinatePairMatrix A).col z) = U.mkQ (B₂.col z) := by
     rw [hsplit]
@@ -7492,7 +7503,7 @@ theorem quotient_certificate_of_matrix_decomposition
     rw [map_add, LinearMap.mem_ker.mp hz, zero_add]
   have hdim (j : Fin m) :
       finrank F (quotientBlockSpan A U p j) ≤ (pairClassMatrix B₂ p j).rank := by
-    let L := Submodule.span F (Set.range (pairClassMatrix B₂ p j).col)
+    let L := Submodule.span F (zd (pairClassMatrix B₂ p j).col)
     have hsub : quotientBlockSpan A U p j ≤ L.map U.mkQ := by
       apply Submodule.span_le.mpr
       rintro w (⟨i,rfl⟩ | ⟨i,rfl⟩)
@@ -7502,14 +7513,14 @@ theorem quotient_certificate_of_matrix_decomposition
       · have hi : B₂.col (Sum.inr i.val) ∈ L :=
           Submodule.subset_span ⟨Sum.inr i,rfl⟩
         exact ⟨_,hi,(hcol (Sum.inr i.val)).symm⟩
-    rw [Matrix.rank_eq_finrank_span_cols]
+    rw [zc]
     exact (Submodule.finrank_mono hsub).trans (Submodule.finrank_map_le _ _)
   refine ⟨J,m,U,p,hJ,?_⟩
-  have hr : finrank F U = B₁.rank := (Matrix.rank_eq_finrank_span_cols B₁).symm
+  have hr : finrank F U = B₁.rank := (zc B₁).symm
   rw [hr]
-  refine le_trans (Nat.add_le_add_left (Finset.sum_le_sum ?_) _) hcost
+  refine le_trans (q5 (qm ?_) _) hcost
   intro j _
-  exact Nat.div_le_div_right (hdim j)
+  exact je (hdim j)
 /-- The generic mixed rank computes the block-cost threshold sufficient for the
 quotient certificate. An independently chosen maximum matching is unnecessary. -/
 theorem quotient_certificate_of_generic_rank_decomposition
@@ -7521,7 +7532,7 @@ theorem quotient_certificate_of_generic_rank_decomposition
     HasMatchingCertificate A := by
   obtain ⟨J, hJ, hRank, _⟩ :=
     MatchingRank.paired_mixed_rank_of_maximum_independent_pairs (coordinatePairMatrix A)
-  rw [Fintype.card_fin] at hRank
+  rw [zo] at hRank
   have hcard : ((MatchingRank.pairedMixedMatrix (coordinatePairMatrix A)).rank - 2*N) / 2 =
       J.card := by omega
   rw [hcard] at hcost
@@ -7547,16 +7558,16 @@ the same columns, with equivalent finite index types. -/
 theorem rank_pairClassMatrix_eq_selectedPairColumns
     (B : Matrix (Fin N) (Fin N ⊕ Fin N) F) (p : Fin N → Fin m) (j : Fin m) :
     (pairClassMatrix B p j).rank =
-      (selectedPairColumns B (Finset.univ.filter fun i => p i = j)).rank := by
+      (selectedPairColumns B (z7.filter fun i => p i = j)).rank := by
   classical
-  let S := (Finset.univ : Finset (Fin N)).filter fun i => p i = j
+  let S := (z7 : Finset (Fin N)).filter fun i => p i = j
   let e₀ : ↥S ≃ {i // p i = j} :=
     Equiv.subtypeEquivRight (fun i => by simp [S])
   let e := Equiv.sumCongr e₀ e₀
   have hpart : (pairClassMatrix B p j).submatrix id e = selectedPairColumns B S := by
-    apply Matrix.ext
+    apply z8
     rintro i (k | k) <;> rfl
-  have hr := Matrix.rank_submatrix (pairClassMatrix B p j) (Equiv.refl (Fin N)) e
+  have hr := ze (pairClassMatrix B p j) (Equiv.refl (Fin N)) e
   change ((pairClassMatrix B p j).submatrix id e).rank = (pairClassMatrix B p j).rank at hr
   rw [hpart] at hr
   exact hr.symm
@@ -7569,7 +7580,7 @@ theorem hasMatchingCertificate_of_pairedCostWitness
   obtain ⟨B,C,m,p,hs,hc⟩ := h
   apply quotient_certificate_of_generic_rank_decomposition A p B C hs
   simpa only [rank_pairClassMatrix_eq_selectedPairColumns,pairedPartitionCost,
-    pairedMatchingCount,Fintype.card_fin] using hc
+    pairedMatchingCount,zo] using hc
 end DiagonalRank
 end
 section
@@ -7589,7 +7600,7 @@ private theorem pairEdgeList_nodup (r l : Type) [Fintype l] [DecidableEq l] :
 theorem pairedCostBlockSplit_of_reduced
     (r l : Type) [Fintype r] [DecidableEq r] [Fintype l] [DecidableEq l]
     (A : Matrix r (l ⊕ l) F)
-    (hFull : A.rank = Fintype.card r)
+    (hFull : A.rank = z6 r)
     (hPair : ∀ k : l, (selectedPairColumns A {k}).rank = 2)
     (hPos : 0 < pairedMatchingCount A)
     (hIrr : ∀ B C : Matrix r (l ⊕ l) F, A = B+C →
@@ -7605,7 +7616,7 @@ theorem pairedCostBlockSplit_of_reduced
   obtain ⟨S,X,B,hmarks,hcross,hodd,hsize,hOff,hwhole,_,hres,hadd⟩ :=
     exists_corrected_paired_odd_block_of_identity_columns T f hUA ht hp hi
   have hmem (k : l) : pairEdge r k ∈ S :=
-    Finset.mem_toList.mp (hmarks _ ((mem_pairEdgeList_iff _).mpr ⟨k,rfl⟩))
+    xj.mp (hmarks _ ((mem_pairEdgeList_iff _).mpr ⟨k,rfl⟩))
   have hc (k : l) : Sum.inr (Sum.inl k) ∈ X ↔ Sum.inr (Sum.inr k) ∈ X :=
     hcross _ _ (hmem k)
   have hφ := exists_mixedMarkSpecialization_of_mem (F := F) (pairEdgeList_nodup r l) hmarks

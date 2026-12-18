@@ -397,11 +397,17 @@ export interface SubmitStore extends Partial<MainIndexReader> {
    * committed): nothing of a refused submission is stored. "conflict" when the chain moved or another submission claimed
    * one of the files meanwhile, "quota" when the limits are reached, "replay" when this nonce was used, "lost" when the
    * reservation is no longer this request's, "blob_store" when the files' bucket (lib/hfbucket.ts, SUBMIT_BLOB_STORE
-   * "hf") did not take them all: nothing written.
+   * "hf") did not take them all: nothing written. o.inBucket (CommitOpts): the bodies one request's attempts put already.
    */
-  commit(sub: SubmissionRow, nonce: string, receipts: Receipt[], limits: CommitLimits, blobs: Blob[], hold: Hold): Promise<"ok" | "conflict" | "replay" | "quota" | "lost" | "blob_store">;
+  commit(sub: SubmissionRow, nonce: string, receipts: Receipt[], limits: CommitLimits, blobs: Blob[], hold: Hold, o?: CommitOpts): Promise<"ok" | "conflict" | "replay" | "quota" | "lost" | "blob_store">;
 }
 export type CommitLimits = { sinceHour: string; sinceDay: string; perHour: number; perDay: number };
+/**
+ * inBucket: the SHA-256 of the bodies the bucket took during this request (one set for all of receipt's attempts): a
+ * commit tried again (the chain moved) does not put them again: a body's key is its hash and a PUT never overwrites one
+ * (If-None-Match: *), so a body the bucket took a moment ago is still the same body for the next attempt.
+ */
+export type CommitOpts = { inBucket?: Set<string> };
 /** A request's reservation: its submission id, and a token of this request alone. */
 export type Hold = { key: string; token: string };
 export type ReserveLimits = {
@@ -704,6 +710,8 @@ async function receipt(
     sinceHour: new Date(now.getTime() - 3600_000).toISOString(), sinceDay: new Date(now.getTime() - 86_400_000).toISOString(),
     perHour: LIMITS.submissionsPerHour, perDay: LIMITS.filesPerDay,
   };
+  // the bodies the bucket took during this request: an attempt after a moved chain does not put them again
+  const inBucket = new Set<string>();
   for (let attempt = 0; attempt < 6; attempt++) {
     const firsts = await store.firstReceipts(m.files.map((f) => ({ sha256: f.sha256, path: f.path })), { handle: m.handle, live: mode === "live" });
     const rejected: SubmissionRow["rejected"] = [];
@@ -745,7 +753,7 @@ async function receipt(
       receipts.push(r);
       prev = { seq: r.seq, hash: r.entryHash };
     }
-    const out = await store.commit(row, m.nonce, receipts, limits, fresh.map((x) => x.blob), hold);
+    const out = await store.commit(row, m.nonce, receipts, limits, fresh.map((x) => x.blob), hold, { inBucket });
     if (out === "lost") return fail(503, "busy", "the receipt log is busy; send again (nothing was received)");
     if (out === "blob_store") return fail(503, "blob_store_unavailable", "the site could not store the files; send again later (nothing was received)");
     if (out === "ok" && receipts.length) { try { await seqMark?.seen(prev.seq); } catch { /* a guard only */ } }
