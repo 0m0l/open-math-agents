@@ -12,6 +12,7 @@ matrix `A`, and every `α ∈ [1/2, 1]`, the permanent is convex along the
 segment from the uniform matrix `J_n` to `A`.
 
 The theorem body is left as `sorry`; this file only states the problem.
+
 -/
 
 namespace OMA.S_minc_lih_wang_permanent_convexity_inequality
