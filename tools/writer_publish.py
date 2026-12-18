@@ -3162,8 +3162,8 @@ class SolePublisher:
         waiting_batch = sum(1 for row in lanes if row.get('lane') == 'batch')
         share = self.batch_share(width, waiting_batch, bool(rows))
         rows = one_revision_per_pr(rows)[:max(0, width - share)]
-        if not rows:
-            checkout_inputs(self.repo, tips, [])  # main's objects (another writer may have moved it), HEAD at main.
+        if not rows and not self.checkout_main(tips):
+            return   # main is not here and the budget is blocked (the backoff, a 429 stop): the lane rows wait.
         held = publication_guard.hold_list(self.repo, main)
         batch, site = self.lane_candidates(lanes, max(0, width - len(rows)), len(rows), held,
                                            taken={int(row['pr']) for row in rows}, width=width)
@@ -3215,6 +3215,14 @@ class SolePublisher:
             batch = [row for row in merged if row.get('lane') == 'batch' and row['id'] not in gone]
             site = [row for row in merged if row.get('lane') == 'site' and row['id'] not in gone]
         self.tips = None
+
+    def checkout_main(self, tips):
+        """main's objects (another writer may have moved it) and HEAD at main, through the turn's budget: while it is
+        blocked (the backoff, a stop on HTTP 429) the tips are not fetched (b981821 fetched them here twice in a turn
+        stopped on 429). False when main is not here for that reason."""
+        report = FetchOutcome()
+        checkout_inputs(self.repo, tips, [], chunk=self.chunk(), report=report, budget=self.budget())
+        return not report.held
 
     def drain_unknown_filing(self):
         """Give every undecided PR row of unknown filing time (a 028-era row, filing_known false: its filing_at is
@@ -3389,7 +3397,8 @@ class SolePublisher:
         row goes back whole with its reason; one row that cannot be checked never holds up the others."""
         if not batch and not site:
             return [], []
-        checkout_inputs(self.repo, self.tips, [])  # main's objects (another writer may have moved it), HEAD at main.
+        if not self.checkout_main(self.tips):
+            return [], []   # main is not here and the budget is blocked: nothing is checked, the lane rows wait.
         problems, held = {}, set()
         out = lambda row: id(row) in held or any(  # noqa: E731
             id(row) in {id(r) for r in group} for group in problems.values())

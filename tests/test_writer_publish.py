@@ -2778,6 +2778,32 @@ class SolePublisherTest(PublisherTest):
         self.assertIsNone(restarted.inflight)
         self.assertEqual(sorted(self.fake.credits), sorted((m['id'], m['merge']) for m in plan['members']))
 
+    def test_a_turn_stopped_on_http_429_fetches_no_tips_for_its_lanes(self):
+        """(r4, item 1) b981821 fetched main's objects for the lane rows twice in a turn whose budget had stopped on
+        HTTP 429 (turn() with no PR rows, then lane_rows()): both now go through the turn's budget."""
+        publisher, cold = self.cold_publisher()
+        self.move_main()   # main moved on GitHub: its objects are not in the publisher's checkout.
+        lane = dict(id=50, lane='batch', ref_key='50', head='5' * 40)
+        calls = []
+        refusal = 'error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429\n'
+
+        def fetch(repo, refs, **options):
+            calls.append(list(refs))
+            raise subprocess.CalledProcessError(128, ['git', 'fetch', 'origin', *refs], stderr=refusal)
+
+        def prepare(width, refresh=False):
+            publisher.fetch_budget.stop('HTTP 429')   # The PR rows' fetch was refused: the turn's fetches stop.
+            publisher.lanes = [lane]
+            return []
+        with (patch.object(writer, 'fetch_refs', side_effect=fetch), patch.object(publisher, 'prepare', prepare),
+              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+            self.assertIsNone(publisher.turn(60, 30, 150))
+            self.assertEqual(calls, [])
+            main = publisher.tips[writer.MAIN]
+            self.assertEqual(publisher.lane_rows(main, [lane], [], []), ([], []))
+            self.assertEqual(calls, [])
+        self.assertIsNone(self.fake.attempt)
+
     def test_the_tips_are_not_fetched_once_the_budget_is_blocked(self):
         repo = self.root / 'cold'
         repo.mkdir()
