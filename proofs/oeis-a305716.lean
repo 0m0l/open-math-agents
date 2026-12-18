@@ -1,4 +1,10 @@
 import OMAStatements.S_oeis_a305716
+open Finset renaming mem_filter → z3,mem_singleton → z6,mem_powerset → z7,mem_insert → z8,mem_erase → z9,nonempty_iff_ne_empty → zb,eq_empty_iff_forall_notMem → zd,univ → zg,mem_sdiff → zi,mem_union_right → zq,mem_union_left → zr
+open Function renaming iterate_succ_apply' → za,iterate_add_apply → zc,Injective → zu
+open List renaming mem_cons_of_mem → z1,mem_cons_self → z2,map_cons → z4,map_nil → z5,cons → zh,range → zo,rotate_rotate → zt,append_assoc → zv,replicate → zx
+open List.cons renaming inj → ze
+open Nat renaming zero_add → zj,add_comm → zk,prod_factorization_pow_eq_self → zl,add_left_comm → zm,factorization_le_iff_dvd → zn,dvd_of_mod_eq_zero → zp,mod_lt → zs,mod_eq_of_lt → zw
+
 
 namespace OMA.S_oeis_a305716
 
@@ -20,7 +26,7 @@ def bk (i : ℕ) (f : Lab) (u : Cube) : ℕ :=
   else f u
 
 def prom (Q : ℕ) (f : Lab) : Lab :=
-  (List.range (Q-1)).foldl (fun g i => bk (i+1) g) f
+  (zo (Q-1)).foldl (fun g i => bk (i+1) g) f
 
 end OMA.S_oeis_a305716
 
@@ -136,7 +142,7 @@ private theorem bk_cut {Q : ℕ} {f : Lab} (hf : Valid Q f) (i : ℕ) (u : Cube)
     simp [bk,hu,hv,no]; omega
 
 def partialProm (f : Lab) (j : ℕ) : Lab :=
-  (List.range j).foldl (fun g i => bk (i+1) g) f
+  (zo j).foldl (fun g i => bk (i+1) g) f
 
 @[simp] theorem partial_zero (f : Lab) : partialProm f 0=f := rfl
 theorem zz2r (f : Lab) (j : ℕ) : partialProm f (j+1)=bk (j+1) (partialProm f j) := by
@@ -234,14 +240,14 @@ def stack (H : ℕ) (f : Lab) (t : ℕ) : Lab := height H (((prom (H+4))^[t]) f)
 theorem valid_iter {Q : ℕ} {f : Lab} (hf : Valid Q f) (t : ℕ) : Valid Q (((prom Q)^[t]) f) := by
   induction t with
   | zero => exact hf
-  | succ t ih => rw [Function.iterate_succ_apply']; exact valid_prom ih
+  | succ t ih => rw [za]; exact valid_prom ih
 
 theorem stack_profile {H : ℕ} {f : Lab} (hf : Valid (H+4) f) (t : ℕ) : Profile H (stack H f t) :=
   (height_spec (valid_iter hf t)).1
 
 theorem stack_step {H : ℕ} {f : Lab} (hf : Valid (H+4) f) (t : ℕ) :
     Local H (stack H f t) (stack H f (t+1)) (stack H f t) (stack H f (t+1)) := by
-  unfold stack; rw [Function.iterate_succ_apply']; exact promotion_local H (valid_iter hf _)
+  unfold stack; rw [za]; exact promotion_local H (valid_iter hf _)
 
 def shear (H : ℕ) (f : Lab) (t : ℕ) (u : Cube) : ℕ := stack H f (t+(3-rk u)) u
 
@@ -350,7 +356,7 @@ theorem row_of_local {H : ℕ} {a b : Lab} (ha : Profile H a) (hb : Profile H b)
     obtain ⟨v,z,c,l,z0,zH,zf⟩ := trace_foot hb step u t ht hb'
     exact ⟨⟨ht,hb'.trans (hb.1 u)⟩,⟨v,z⟩,⟨c,l⟩,(minimal_iff ha _ _ z0 zH).mpr zf⟩
 
-theorem cells_inj : Function.Injective cells := by
+theorem cells_inj : zu cells := by
   intro h g eq
   funext u
   have key (t : ℕ) : (1 ≤ t ∧ t ≤ h u) ↔ (1 ≤ t ∧ t ≤ g u) := Set.ext_iff.mp eq (u,t)
@@ -366,13 +372,13 @@ theorem grid_orbit {H : ℕ} {f : Lab} (hf : Valid (H+4) f) (t : ℕ) :
   induction t with
   | zero => rfl
   | succ t ih =>
-    rw [Function.iterate_succ_apply',ih]
+    rw [za,ih]
     exact row_of_local (zz02 hf t) (zz02 hf (t+1)) (shear_local hf t)
 
 theorem shear_shift (H k : ℕ) (f : Lab) :
     shear H (((prom (H+4))^[k]) f) 0 = shear H f k := by
   funext u
-  simp only [shear,stack,Nat.zero_add,add_comm k (3-rk u),Function.iterate_add_apply]
+  simp only [shear,stack,zj,add_comm k (3-rk u),zc]
 
 private theorem shear_inj {H D : ℕ} (hD : 3 ≤ D)
     (period : ∀ f, Valid (H+4) f → (prom (H+4))^[D] f = f)
@@ -386,8 +392,8 @@ private theorem shear_inj {H D : ℕ} (hD : 3 ≤ D)
     simpa only [shear,stack,show rk u+(3-rk u)=3 by have := rk_le u; omega] using eq
   have eqv := congrArg (label H) hh
   rw [(height_spec (valid_iter hf 3)).2,(height_spec (valid_iter hg 3)).2] at eqv
-  rw [← period f hf,← period g hg,show D=(D-3)+3 by omega,Function.iterate_add_apply,
-    Function.iterate_add_apply,eqv]
+  rw [← period f hf,← period g hg,show D=(D-3)+3 by omega,zc,
+    zc,eqv]
 
 private abbrev Profiles (H : ℕ) := {h : Lab // Profile H h}
 
@@ -400,7 +406,7 @@ private theorem shear_onto {H D : ℕ} (hD : 3 ≤ D)
     ∃ f, Valid (H+4) f ∧ shear H f 0=h := by
   let F (v : Profiles H) : Profiles H :=
     ⟨shear H (label H v.val) 0,zz02 (label_spec v.property).1 0⟩
-  have inj : Function.Injective F := by
+  have inj : zu F := by
     intro a b he
     have eq := shear_inj hD period (label_spec a.property).1 (label_spec b.property).1
       (congrArg Subtype.val he)
@@ -474,7 +480,7 @@ private theorem Four.four_inequalities (F : Four) {a b c d A B C D : ℕ}
 
 private theorem Four.dvd_iff (F : Four) (a b c d A B C D : ℕ) :
     F.atPower a b c d ∣ F.atPower A B C D ↔ a≤A ∧ b≤B ∧ c≤C ∧ d≤D := by
-  rw [← Nat.factorization_le_iff_dvd (F.power_ne a b c d) (F.power_ne A B C D)]
+  rw [← zn (F.power_ne a b c d) (F.power_ne A B C D)]
   constructor
   · intro h; apply F.four_inequalities; intro z; simpa only [F.power_co] using h z
   · rintro ⟨ha,hb,hc,hd⟩ z; rw [F.power_co,F.power_co]; unfold coeff; split_ifs <;> omega
@@ -498,12 +504,12 @@ theorem Four.rep (F : Four) {d n : ℕ} (hd : d ∣ F.total n) :
   have hd0 : d ≠ 0 := fun e => F.power_ne n 1 1 1 (by simpa [e,total] using hd)
   have co (z : ℕ) : d.factorization z ≤ F.coeff n 1 1 1 z := by
     rw [← F.power_co]
-    exact (Nat.factorization_le_iff_dvd hd0 (F.power_ne n 1 1 1)).mpr hd z
+    exact (zn hd0 (F.power_ne n 1 1 1)).mpr hd z
   have h1 := co F.p; have h2 := co F.q; have h3 := co F.r; have h4 := co F.s
   simp only [coeff,ite_true,if_neg F.pq,if_neg F.pr,if_neg F.ps,if_neg F.qr,if_neg F.qs,
     if_neg F.rs,if_neg (Ne.symm F.pq),if_neg (Ne.symm F.pr),if_neg (Ne.symm F.ps),
     if_neg (Ne.symm F.qr),if_neg (Ne.symm F.qs),if_neg (Ne.symm F.rs),
-    Nat.zero_add,Nat.add_zero] at h1 h2 h3 h4
+    zj,Nat.add_zero] at h1 h2 h3 h4
   have covers : ∀ a b c : Fin 2, ∃ u : Cube,
       digit u 0 = a.val ∧ digit u 1 = b.val ∧ digit u 2=c.val := by decide +kernel
   obtain ⟨u,hu,hv,hw⟩ := covers ⟨d.factorization F.q,by omega⟩
@@ -514,13 +520,13 @@ theorem Four.rep (F : Four) {d n : ℕ} (hd : d ∣ F.total n) :
       (d.factorization F.r) (d.factorization F.s) z = d.factorization z := by
     have hz := co z
     by_cases e₁ : F.p=z <;> by_cases e₂ : F.q=z <;> by_cases e₃ : F.r=z <;> by_cases e₄ : F.s=z <;>
-      simp only [coeff, e₁, e₂, e₃, e₄, ite_true, ite_false, Nat.zero_add, Nat.add_zero] at hz ⊢ <;>
+      simp only [coeff, e₁, e₂, e₃, e₄, ite_true, ite_false, zj, Nat.add_zero] at hz ⊢ <;>
       grind [F.pq,F.pr,F.ps,F.qr,F.qs,F.rs]
   have eq : (F.atPower (d.factorization F.p) (d.factorization F.q)
       (d.factorization F.r) (d.factorization F.s)).factorization = d.factorization := by
     ext z; rw [F.power_co,repr]
-  exact (Nat.prod_factorization_pow_eq_self (F.power_ne _ _ _ _)).symm.trans
-    ((congrArg (fun v : ℕ →₀ ℕ => v.prod (fun p k => p^k)) eq).trans (Nat.prod_factorization_pow_eq_self hd0))
+  exact (zl (F.power_ne _ _ _ _)).symm.trans
+    ((congrArg (fun v : ℕ →₀ ℕ => v.prod (fun p k => p^k)) eq).trans (zl hd0))
 
 end OMA.S_oeis_a305716
 
@@ -627,14 +633,14 @@ private theorem zz7c {H : ℕ} {I : Set Site} (b : BoundedGrid H I) (k : ℕ) :
     BoundedGrid H ((gridRow H)^[k] I) := by
   cases k with
   | zero => exact b
-  | succ k => rw [Function.iterate_succ_apply']; exact fun _ h => h.1
+  | succ k => rw [za]; exact fun _ h => h.1
 
 private theorem Four.iter_equiv (F : Four) {n : ℕ} {I : Set Site} (b : BoundedGrid (n+1) I) (k : ℕ) :
     (row (F.total n))^[k] (F.push I) = F.push ((gridRow (n+1))^[k] I) := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    rw [Function.iterate_succ_apply',Function.iterate_succ_apply',ih,F.row_equiv (zz7c b k)]
+    rw [za,za,ih,F.row_equiv (zz7c b k)]
 
 theorem Four.order_transfer (F : Four) (n k : ℕ) :
     (∀ I, DivIdeal (F.total n) I → (row (F.total n))^[k] I=I) ↔
@@ -709,7 +715,7 @@ theorem next_mask {w : List (Option α)} {b : Bool} {bs : List Bool}
   | nil => simp [mask] at h
   | cons x xs =>
     change (x.isSome :: mask xs) = b :: bs at h
-    simp only [full,scan_mask,List.cons.inj h |>.1,List.cons.inj h |>.2]
+    simp only [full,scan_mask,ze h |>.1,ze h |>.2]
 
 theorem next_used {w : List (Option α)} {b : Bool} {bs : List Bool}
     (h : mask w = b :: bs) :
@@ -718,7 +724,7 @@ theorem next_used {w : List (Option α)} {b : Bool} {bs : List Bool}
   | nil => simp [mask] at h
   | cons x xs =>
     change (x.isSome :: mask xs) = b :: bs at h
-    have hb := (List.cons.inj h).1
+    have hb := (ze h).1
     cases x with
     | none => subst b; simp [full,scan_none,used]
     | some a =>
@@ -736,13 +742,13 @@ theorem advance (front back : List Bool) (w : List (Option α))
   | nil => simpa using h
   | cons b bs ih =>
     have hm : mask (full touch w) = bs ++ (back ++ [b]) := by
-      simpa [List.append_assoc] using next_mask touch (b:=b) (bs:=bs++back) h
+      simpa [zv] using next_mask touch (b:=b) (bs:=bs++back) h
     have hu := next_used touch (b:=b) (bs:=bs++back) h
     obtain ⟨m,u⟩ := ih (back ++ [b]) (full touch w) hm
     simp only [List.length_cons,Function.iterate_succ_apply]
     constructor
-    · simpa [List.append_assoc] using m
-    · rw [u,hu,←Function.iterate_add_apply]
+    · simpa [zv] using m
+    · rw [u,hu,←zc]
       cases b <;> simp
 
 theorem full_turn (w : List (Option α)) :
@@ -778,7 +784,7 @@ instance (s : Layer) (w : Word) : Decidable (Admissible s w) := by
     infer_instance
 
 /-- Reconstruct the labeled layers printed by the external orbit certificate. -/
-def layerOf (m : ℕ) : Layer := Finset.univ.filter fun u => m.testBit u.val
+def layerOf (m : ℕ) : Layer := zg.filter fun u => m.testBit u.val
 
 def codeLayer (s : Layer) : ℕ := ∑ i ∈ s, 2^i.val
 
@@ -981,7 +987,7 @@ theorem p254_20 : L20.Nonempty ∧ L20 ⊆ minimal L254 ∧ L254 \ L20 = L234 :=
 theorem p254_22 : L22.Nonempty ∧ L22 ⊆ minimal L254 ∧ L254 \ L22 = L232 := by decide +kernel
 theorem p255_1 : L1.Nonempty ∧ L1 ⊆ minimal L255 ∧ L255 \ L1 = L254 := by decide +kernel
 theorem empty_ok : L0 = ∅ := by decide +kernel
-theorem start_ok : (Finset.univ : Layer) = L255 := by decide +kernel
+theorem start_ok : (zg : Layer) = L255 := by decide +kernel
 def w1_2_4_8_16_32_64_128 : Word := [L1, L2, L4, L8, L16, L32, L64, L128]
 def w1_2_4_8_16_64_32_128 : Word := [L1, L2, L4, L8, L16, L64, L32, L128]
 def w1_2_4_8_16_96_128 : Word := [L1, L2, L4, L8, L16, L96, L128]
@@ -1653,163 +1659,163 @@ private theorem edge_w1_22_104_128 : Content.packed touch w1_22_104_128 = w1_22_
   simp only [w1_22_104_128, Content.packed, Content.packedScan, t1_22, t22_104, t104_128]
 def c0 : List Word := [w1_22_104_128]
 theorem cyc_0 : (c0.map (Content.packed touch)) = c0.rotate 1 := by
-  simp only [c0,List.map_cons,List.map_nil,edge_w1_22_104_128]
+  simp only [c0,z4,z5,edge_w1_22_104_128]
   rfl
 def c1 : List Word := [w1_22_40_64_128, w1_22_64_40_128, w1_20_2_104_128, w1_2_20_104_128, w1_20_66_40_128]
 theorem cyc_1 : (c1.map (Content.packed touch)) = c1.rotate 1 := by
-  simp only [c1,List.map_cons,List.map_nil,edge_w1_22_40_64_128, edge_w1_22_64_40_128, edge_w1_20_2_104_128, edge_w1_2_20_104_128, edge_w1_20_66_40_128]
+  simp only [c1,z4,z5,edge_w1_22_40_64_128, edge_w1_22_64_40_128, edge_w1_20_2_104_128, edge_w1_2_20_104_128, edge_w1_20_66_40_128]
   rfl
 def c2 : List Word := [w1_22_72_32_128, w1_22_32_72_128, w1_18_4_104_128, w1_4_18_104_128, w1_18_36_72_128]
 theorem cyc_2 : (c2.map (Content.packed touch)) = c2.rotate 1 := by
-  simp only [c2,List.map_cons,List.map_nil,edge_w1_22_72_32_128, edge_w1_22_32_72_128, edge_w1_18_4_104_128, edge_w1_4_18_104_128, edge_w1_18_36_72_128]
+  simp only [c2,z4,z5,edge_w1_22_72_32_128, edge_w1_22_32_72_128, edge_w1_18_4_104_128, edge_w1_4_18_104_128, edge_w1_18_36_72_128]
   rfl
 def c3 : List Word := [w1_22_8_96_128, w1_6_16_104_128, w1_16_6_104_128, w1_6_24_96_128, w1_22_96_8_128]
 theorem cyc_3 : (c3.map (Content.packed touch)) = c3.rotate 1 := by
-  simp only [c3,List.map_cons,List.map_nil,edge_w1_22_8_96_128, edge_w1_6_16_104_128, edge_w1_16_6_104_128, edge_w1_6_24_96_128, edge_w1_22_96_8_128]
+  simp only [c3,z4,z5,edge_w1_22_8_96_128, edge_w1_6_16_104_128, edge_w1_16_6_104_128, edge_w1_6_24_96_128, edge_w1_22_96_8_128]
   rfl
 def c4 : List Word := [w1_22_8_32_64_128, w1_6_16_64_40_128, w1_16_4_2_104_128, w1_4_2_24_96_128, w1_2_20_96_8_128, w1_20_66_8_32_128]
 theorem cyc_4 : (c4.map (Content.packed touch)) = c4.rotate 1 := by
-  simp only [c4,List.map_cons,List.map_nil,zza2, zz9k, zzaq, zzbb, edge_w1_2_20_96_8_128, zza7]
+  simp only [c4,z4,z5,zza2, zz9k, zzaq, zzbb, edge_w1_2_20_96_8_128, zza7]
   rfl
 def c5 : List Word := [w1_22_8_64_32_128, w1_6_16_32_72_128, w1_16_2_4_104_128, w1_2_4_24_96_128, w1_4_18_96_8_128, w1_18_36_8_64_128]
 theorem cyc_5 : (c5.map (Content.packed touch)) = c5.rotate 1 := by
-  simp only [c5,List.map_cons,List.map_nil,zza1, zz9m, zzar, edge_w1_2_4_24_96_128, edge_w1_4_18_96_8_128, zzai]
+  simp only [c5,z4,z5,zza1, zz9m, zzar, edge_w1_2_4_24_96_128, edge_w1_4_18_96_8_128, zzai]
   rfl
 def c6 : List Word := [w1_6_24_32_64_128, w1_22_32_64_8_128, w1_18_4_8_96_128, w1_4_2_16_104_128, w1_2_16_36_72_128, w1_16_6_72_32_128]
 theorem cyc_6 : (c6.map (Content.packed touch)) = c6.rotate 1 := by
-  simp only [c6,List.map_cons,List.map_nil,zz9i, zza6, edge_w1_18_4_8_96_128, zz9n, zza0, zzal]
+  simp only [c6,z4,z5,zz9i, zza6, edge_w1_18_4_8_96_128, zz9n, zza0, zzal]
   rfl
 def c7 : List Word := [w1_6_24_64_32_128, w1_22_64_32_8_128, w1_20_2_8_96_128, w1_2_4_16_104_128, w1_4_16_66_40_128, w1_16_6_40_64_128]
 theorem cyc_7 : (c7.map (Content.packed touch)) = c7.rotate 1 := by
-  simp only [c7,List.map_cons,List.map_nil,zz9h, zza4, edge_w1_20_2_8_96_128, zz9u, zz9s, zzan]
+  simp only [c7,z4,z5,zz9h, zza4, edge_w1_20_2_8_96_128, zz9u, zz9s, zzan]
   rfl
 def c8 : List Word := [w1_6_8_16_96_128, w1_6_16_96_8_128, w1_16_6_8_96_128]
 theorem cyc_8 : (c8.map (Content.packed touch)) = c8.rotate 1 := by
-  simp only [c8,List.map_cons,List.map_nil,zzb8, zzb9, edge_w1_16_6_8_96_128]
+  simp only [c8,z4,z5,zzb8, zzb9, edge_w1_16_6_8_96_128]
   rfl
 def c9 : List Word := [w1_22_32_8_64_128, w1_18_4_64_40_128, w1_4_16_2_104_128, w1_16_2_36_72_128, w1_2_20_72_32_128, w1_20_66_32_8_128]
 theorem cyc_9 : (c9.map (Content.packed touch)) = c9.rotate 1 := by
-  simp only [c9,List.map_cons,List.map_nil,zza5, zzaf, zz9t, zzas, zz9v, zza8]
+  simp only [c9,z4,z5,zza5, zzaf, zz9t, zzas, zz9v, zza8]
   rfl
 def c10 : List Word := [w1_22_64_8_32_128, w1_20_2_32_72_128, w1_2_16_4_104_128, w1_16_4_66_40_128, w1_4_18_40_64_128, w1_18_36_64_8_128]
 theorem cyc_10 : (c10.map (Content.packed touch)) = c10.rotate 1 := by
-  simp only [c10,List.map_cons,List.map_nil,zza3, zzad, zz9z, zzap, zz9q, zzaj]
+  simp only [c10,z4,z5,zza3, zzad, zz9z, zzap, zz9q, zzaj]
   rfl
 def c11 : List Word := [w1_6_16_40_64_128, w1_16_6_64_40_128]
 theorem cyc_11 : (c11.map (Content.packed touch)) = c11.rotate 1 := by
-  simp only [c11,List.map_cons,List.map_nil,zz9l, zzam]
+  simp only [c11,z4,z5,zz9l, zzam]
   rfl
 def c12 : List Word := [w1_6_16_72_32_128, w1_16_6_32_72_128]
 theorem cyc_12 : (c12.map (Content.packed touch)) = c12.rotate 1 := by
-  simp only [c12,List.map_cons,List.map_nil,zz9j, zzao]
+  simp only [c12,z4,z5,zz9j, zzao]
   rfl
 def c13 : List Word := [w1_6_16_8_96_128, w1_16_6_96_8_128]
 theorem cyc_13 : (c13.map (Content.packed touch)) = c13.rotate 1 := by
-  simp only [c13,List.map_cons,List.map_nil,zzba, edge_w1_16_6_96_8_128]
+  simp only [c13,z4,z5,zzba, edge_w1_16_6_96_8_128]
   rfl
 def c14 : List Word := [w1_18_4_40_64_128, w1_4_18_64_40_128]
 theorem cyc_14 : (c14.map (Content.packed touch)) = c14.rotate 1 := by
-  simp only [c14,List.map_cons,List.map_nil,zzag, zz9p]
+  simp only [c14,z4,z5,zzag, zz9p]
   rfl
 def c15 : List Word := [w1_18_4_72_32_128, w1_4_18_32_72_128, w1_18_32_4_72_128]
 theorem cyc_15 : (c15.map (Content.packed touch)) = c15.rotate 1 := by
-  simp only [c15,List.map_cons,List.map_nil,zzae, zz9r, zzak]
+  simp only [c15,z4,z5,zzae, zz9r, zzak]
   rfl
 def c16 : List Word := [w1_2_20_40_64_128, w1_20_2_64_40_128]
 theorem cyc_16 : (c16.map (Content.packed touch)) = c16.rotate 1 := by
-  simp only [c16,List.map_cons,List.map_nil,zz9x, zzab]
+  simp only [c16,z4,z5,zz9x, zzab]
   rfl
 def c17 : List Word := [w1_2_20_8_96_128, w1_20_2_96_8_128]
 theorem cyc_17 : (c17.map (Content.packed touch)) = c17.rotate 1 := by
-  simp only [c17,List.map_cons,List.map_nil,edge_w1_2_20_8_96_128, edge_w1_20_2_96_8_128]
+  simp only [c17,z4,z5,edge_w1_2_20_8_96_128, edge_w1_20_2_96_8_128]
   rfl
 def c18 : List Word := [w1_18_4_96_8_128, w1_4_18_8_96_128]
 theorem cyc_18 : (c18.map (Content.packed touch)) = c18.rotate 1 := by
-  simp only [c18,List.map_cons,List.map_nil,edge_w1_18_4_96_8_128, edge_w1_4_18_8_96_128]
+  simp only [c18,z4,z5,edge_w1_18_4_96_8_128, edge_w1_4_18_8_96_128]
   rfl
 def c19 : List Word := [w1_18_4_32_72_128, w1_4_18_72_32_128]
 theorem cyc_19 : (c19.map (Content.packed touch)) = c19.rotate 1 := by
-  simp only [c19,List.map_cons,List.map_nil,zzah, zz9o]
+  simp only [c19,z4,z5,zzah, zz9o]
   rfl
 def c20 : List Word := [w1_2_20_32_72_128, w1_20_2_72_32_128]
 theorem cyc_20 : (c20.map (Content.packed touch)) = c20.rotate 1 := by
-  simp only [c20,List.map_cons,List.map_nil,zz9y, zzaa]
+  simp only [c20,z4,z5,zz9y, zzaa]
   rfl
 def c21 : List Word := [w1_2_20_64_40_128, w1_20_64_2_40_128, w1_20_2_40_64_128]
 theorem cyc_21 : (c21.map (Content.packed touch)) = c21.rotate 1 := by
-  simp only [c21,List.map_cons,List.map_nil,zz9w, zza9, zzac]
+  simp only [c21,z4,z5,zz9w, zza9, zzac]
   rfl
 def c22 : List Word := [w1_6_8_16_32_64_128, w1_6_16_32_64_8_128, w1_16_2_4_8_96_128, w1_2_4_8_16_96_128, w1_4_2_16_96_8_128, w1_2_16_36_8_64_128, w1_16_6_8_64_32_128]
 theorem cyc_22 : (c22.map (Content.packed touch)) = c22.rotate 1 := by
-  simp only [c22,List.map_cons,List.map_nil,zz53, zz59, zz84, zz7w, zz7s, zz69, zz6s]
+  simp only [c22,z4,z5,zz53, zz59, zz84, zz7w, zz7s, zz69, zz6s]
   rfl
 def c23 : List Word := [w1_6_8_16_64_32_128, w1_6_16_64_32_8_128, w1_16_4_2_8_96_128, w1_4_2_8_16_96_128, w1_2_4_16_96_8_128, w1_4_16_66_8_32_128, w1_16_6_8_32_64_128]
 theorem cyc_23 : (c23.map (Content.packed touch)) = c23.rotate 1 := by
-  simp only [c23,List.map_cons,List.map_nil,zz52, zz57, zz82, zz7r, zz7x, zz5m, zz6t]
+  simp only [c23,z4,z5,zz52, zz57, zz82, zz7r, zz7x, zz5m, zz6t]
   rfl
 def c24 : List Word := [w1_6_16_8_32_64_128, w1_16_6_32_64_8_128, w1_6_16_64_8_32_128, w1_16_4_2_32_72_128, w1_4_2_16_72_32_128, w1_2_16_4_32_72_128, w1_16_4_2_72_32_128, w1_4_2_24_32_64_128, w1_2_20_32_64_8_128, w1_20_2_64_8_32_128, w1_2_20_8_32_64_128, w1_20_2_32_64_8_128, w1_2_16_4_8_96_128, w1_16_4_2_96_8_128, w1_4_2_16_8_96_128, w1_2_16_4_96_8_128, w1_16_4_66_8_32_128, w1_4_18_8_32_64_128, w1_18_4_32_64_8_128, w1_4_18_64_8_32_128, w1_18_4_8_32_64_128, w1_4_2_16_64_40_128, w1_2_16_4_40_64_128, w1_16_4_2_64_40_128, w1_4_2_16_40_64_128, w1_2_16_36_64_8_128, w1_16_6_64_8_32_128]
 theorem cyc_24 : (c24.map (Content.packed touch)) = c24.rotate 1 := by
-  simp only [c24,List.map_cons,List.map_nil,zz55, zz6x, zz56, zz74, zz5c, zz68, zz71, zz5b, zz64, zz6g, zz60, zz6j, zz80, zz81, zz7t, zz7z, zz6y, zz5h, zz6p, zz5i, zz6l, zz5d, zz67, zz72, zz5e, zz6a, zz6u]
+  simp only [c24,z4,z5,zz55, zz6x, zz56, zz74, zz5c, zz68, zz71, zz5b, zz64, zz6g, zz60, zz6j, zz80, zz81, zz7t, zz7z, zz6y, zz5h, zz6p, zz5i, zz6l, zz5d, zz67, zz72, zz5e, zz6a, zz6u]
   rfl
 def c25 : List Word := [w1_6_16_8_64_32_128, w1_16_6_64_32_8_128, w1_6_16_32_8_64_128, w1_16_2_4_64_40_128, w1_2_4_16_40_64_128, w1_4_16_2_64_40_128, w1_16_2_4_40_64_128, w1_2_4_24_64_32_128, w1_4_18_64_32_8_128, w1_18_4_32_8_64_128, w1_4_18_8_64_32_128, w1_18_4_64_32_8_128, w1_4_16_2_8_96_128, w1_16_2_4_96_8_128, w1_2_4_16_8_96_128, w1_4_16_2_96_8_128, w1_16_2_36_8_64_128, w1_2_20_8_64_32_128, w1_20_2_64_32_8_128, w1_2_20_32_8_64_128, w1_20_2_8_64_32_128, w1_2_4_16_32_72_128, w1_4_16_2_72_32_128, w1_16_2_4_32_72_128, w1_2_4_16_72_32_128, w1_4_16_66_32_8_128, w1_16_6_32_8_64_128]
 theorem cyc_25 : (c25.map (Content.packed touch)) = c25.rotate 1 := by
-  simp only [c25,List.map_cons,List.map_nil,zz54, zz6v, zz58, zz76, zz5x, zz5q, zz77, zz5t, zz5j, zz6o, zz5g, zz6n, zz7v, zz83, zz7y, zz7u, zz79, zz5z, zz6h, zz63, zz6e, zz5y, zz5p, zz78, zz5v, zz5n, zz6w]
+  simp only [c25,z4,z5,zz54, zz6v, zz58, zz76, zz5x, zz5q, zz77, zz5t, zz5j, zz6o, zz5g, zz6n, zz7v, zz83, zz7y, zz7u, zz79, zz5z, zz6h, zz63, zz6e, zz5y, zz5p, zz78, zz5v, zz5n, zz6w]
   rfl
 def c26 : List Word := [w1_18_4_8_64_32_128, w1_4_2_16_32_72_128, w1_2_16_32_4_72_128, w1_16_2_4_72_32_128, w1_2_4_24_32_64_128, w1_4_18_32_64_8_128, w1_18_32_4_8_64_128]
 theorem cyc_26 : (c26.map (Content.packed touch)) = c26.rotate 1 := by
-  simp only [c26,List.map_cons,List.map_nil,zz6k, zz5f, zz6b, zz75, zz5u, zz5l, zz6q]
+  simp only [c26,z4,z5,zz6k, zz5f, zz6b, zz75, zz5u, zz5l, zz6q]
   rfl
 def c27 : List Word := [w1_18_4_64_8_32_128, w1_4_16_2_32_72_128, w1_16_2_32_4_72_128, w1_2_16_4_72_32_128, w1_16_4_66_32_8_128, w1_4_18_32_8_64_128, w1_18_32_4_64_8_128]
 theorem cyc_27 : (c27.map (Content.packed touch)) = c27.rotate 1 := by
-  simp only [c27,List.map_cons,List.map_nil,zz6m, zz5s, zz7b, zz65, zz6z, zz5k, zz6r]
+  simp only [c27,z4,z5,zz6m, zz5s, zz7b, zz65, zz6z, zz5k, zz6r]
   rfl
 def c28 : List Word := [w1_2_20_64_8_32_128, w1_20_64_2_32_8_128, w1_20_2_32_8_64_128, w1_2_16_4_64_40_128, w1_16_4_64_2_40_128, w1_4_16_2_40_64_128, w1_16_2_36_64_8_128]
 theorem cyc_28 : (c28.map (Content.packed touch)) = c28.rotate 1 := by
-  simp only [c28,List.map_cons,List.map_nil,zz61, zz6d, zz6i, zz66, zz70, zz5r, zz7a]
+  simp only [c28,z4,z5,zz61, zz6d, zz6i, zz66, zz70, zz5r, zz7a]
   rfl
 def c29 : List Word := [w1_2_20_64_32_8_128, w1_20_64_2_8_32_128, w1_20_2_8_32_64_128, w1_2_4_16_64_40_128, w1_4_16_64_2_40_128, w1_16_4_2_40_64_128, w1_4_2_24_64_32_128]
 theorem cyc_29 : (c29.map (Content.packed touch)) = c29.rotate 1 := by
-  simp only [c29,List.map_cons,List.map_nil,zz62, zz6c, zz6f, zz5w, zz5o, zz73, zz5a]
+  simp only [c29,z4,z5,zz62, zz6c, zz6f, zz5w, zz5o, zz73, zz5a]
   rfl
 def c30 : List Word := [w1_2_4_8_16_32_64_128, w1_4_2_16_32_64_8_128, w1_2_16_32_4_8_64_128, w1_16_2_4_8_64_32_128]
 theorem cyc_30 : (c30.map (Content.packed touch)) = c30.rotate 1 := by
-  simp only [c30,List.map_cons,List.map_nil,zz1w, zz1m, zz29, zz2j]
+  simp only [c30,z4,z5,zz1w, zz1m, zz29, zz2j]
   rfl
 def c31 : List Word := [w1_2_4_8_16_64_32_128, w1_4_2_16_64_32_8_128, w1_2_16_4_32_8_64_128, w1_16_4_2_8_64_32_128, w1_4_2_8_16_32_64_128, w1_2_4_16_32_64_8_128, w1_4_16_2_64_8_32_128, w1_16_2_4_8_32_64_128]
 theorem cyc_31 : (c31.map (Content.packed touch)) = c31.rotate 1 := by
-  simp only [c31,List.map_cons,List.map_nil,zz1v, zz1k, zz27, zz2d, zz1g, zz22, zz1r, zz2k]
+  simp only [c31,z4,z5,zz1v, zz1k, zz27, zz2d, zz1g, zz22, zz1r, zz2k]
   rfl
 def c32 : List Word := [w1_2_4_16_8_32_64_128, w1_4_16_2_32_64_8_128, w1_16_2_32_4_8_64_128, w1_2_16_4_8_64_32_128, w1_16_4_2_64_32_8_128, w1_4_2_16_32_8_64_128, w1_2_16_32_4_64_8_128, w1_16_2_4_64_8_32_128]
 theorem cyc_32 : (c32.map (Content.packed touch)) = c32.rotate 1 := by
-  simp only [c32,List.map_cons,List.map_nil,zz1y, zz1u, zz2p, zz23, zz2g, zz1l, zz2a, zz2l]
+  simp only [c32,z4,z5,zz1y, zz1u, zz2p, zz23, zz2g, zz1l, zz2a, zz2l]
   rfl
 def c33 : List Word := [w1_2_4_16_8_64_32_128, w1_4_16_2_64_32_8_128, w1_16_2_4_32_8_64_128]
 theorem cyc_33 : (c33.map (Content.packed touch)) = c33.rotate 1 := by
-  simp only [c33,List.map_cons,List.map_nil,zz1x, zz1s, zz2n]
+  simp only [c33,z4,z5,zz1x, zz1s, zz2n]
   rfl
 def c34 : List Word := [w1_2_4_16_32_8_64_128, w1_4_16_2_8_64_32_128, w1_16_2_4_64_32_8_128]
 theorem cyc_34 : (c34.map (Content.packed touch)) = c34.rotate 1 := by
-  simp only [c34,List.map_cons,List.map_nil,zz21, zz1p, zz2m]
+  simp only [c34,z4,z5,zz21, zz1p, zz2m]
   rfl
 def c35 : List Word := [w1_2_4_16_64_8_32_128, w1_4_16_64_2_32_8_128, w1_16_4_2_32_8_64_128, w1_4_2_16_8_64_32_128, w1_2_16_4_64_32_8_128, w1_16_4_64_2_8_32_128, w1_4_16_2_8_32_64_128, w1_16_2_4_32_64_8_128]
 theorem cyc_35 : (c35.map (Content.packed touch)) = c35.rotate 1 := by
-  simp only [c35,List.map_cons,List.map_nil,zz1z, zz1o, zz2h, zz1h, zz26, zz2b, zz1q, zz2o]
+  simp only [c35,z4,z5,zz1z, zz1o, zz2h, zz1h, zz26, zz2b, zz1q, zz2o]
   rfl
 def c36 : List Word := [w1_2_4_16_64_32_8_128, w1_4_16_64_2_8_32_128, w1_16_4_2_8_32_64_128, w1_4_2_8_16_64_32_128]
 theorem cyc_36 : (c36.map (Content.packed touch)) = c36.rotate 1 := by
-  simp only [c36,List.map_cons,List.map_nil,zz20, zz1n, zz2e, zz1f]
+  simp only [c36,z4,z5,zz20, zz1n, zz2e, zz1f]
   rfl
 def c37 : List Word := [w1_2_16_4_8_32_64_128, w1_16_4_2_32_64_8_128, w1_4_2_16_64_8_32_128]
 theorem cyc_37 : (c37.map (Content.packed touch)) = c37.rotate 1 := by
-  simp only [c37,List.map_cons,List.map_nil,zz24, zz2i, zz1j]
+  simp only [c37,z4,z5,zz24, zz2i, zz1j]
   rfl
 def c38 : List Word := [w1_2_16_4_64_8_32_128, w1_16_4_64_2_32_8_128, w1_4_16_2_32_8_64_128, w1_16_2_32_4_64_8_128]
 theorem cyc_38 : (c38.map (Content.packed touch)) = c38.rotate 1 := by
-  simp only [c38,List.map_cons,List.map_nil,zz25, zz2c, zz1t, zz2q]
+  simp only [c38,z4,z5,zz25, zz2c, zz1t, zz2q]
   rfl
 def c39 : List Word := [w1_2_16_4_32_64_8_128, w1_16_4_2_64_8_32_128, w1_4_2_16_8_32_64_128]
 theorem cyc_39 : (c39.map (Content.packed touch)) = c39.rotate 1 := by
-  simp only [c39,List.map_cons,List.map_nil,zz28, zz2f, zz1i]
+  simp only [c39,z4,z5,zz28, zz2f, zz1i]
   rfl
 end OMA.S_oeis_a305716.Census
 
@@ -1824,7 +1830,7 @@ theorem shift_iterates {α : Type*} {F : α → α} {c : List α} (hc : c.map F 
     calc
       _ = (c.map (F^[k])).map F := by rw [List.map_map, Function.iterate_succ']
       _ = (c.map F).rotate k := by rw [ih,List.map_rotate]
-      _ = _ := by rw [hc,List.rotate_rotate]; congr 1; omega
+      _ = _ := by rw [hc,zt]; congr 1; omega
 
 theorem periodic_mem {α : Type*} {F : α → α} {c : List α} (hc : c.map F = c.rotate 1)
     {w : α} (hw : w ∈ c) : IsPeriodicPt F c.length w := by
@@ -1844,990 +1850,990 @@ namespace OMA.S_oeis_a305716.Census
 open Function
 private theorem allow128 : ((minimal L128).powerset.erase ∅) = ({L128} : Finset Layer) := by decide +kernel
 private theorem possible128 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L128) : a=L128 := by
-  have hh : a ∈ ((minimal L128).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow128,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L128).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow128,z8,z6] using hh
 private theorem non128 : L128 ≠ ∅ := by decide +kernel
 private theorem allow136 : ((minimal L136).powerset.erase ∅) = ({L8} : Finset Layer) := by decide +kernel
 private theorem possible136 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L136) : a=L8 := by
-  have hh : a ∈ ((minimal L136).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow136,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L136).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow136,z8,z6] using hh
 private theorem non136 : L136 ≠ ∅ := by decide +kernel
 private theorem allow160 : ((minimal L160).powerset.erase ∅) = ({L32} : Finset Layer) := by decide +kernel
 private theorem possible160 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L160) : a=L32 := by
-  have hh : a ∈ ((minimal L160).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow160,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L160).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow160,z8,z6] using hh
 private theorem non160 : L160 ≠ ∅ := by decide +kernel
 private theorem allow168 : ((minimal L168).powerset.erase ∅) = ({L8, L32, L40} : Finset Layer) := by decide +kernel
 private theorem possible168 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L168) : a=L8 ∨ a=L32 ∨ a=L40 := by
-  have hh : a ∈ ((minimal L168).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow168,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L168).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow168,z8,z6] using hh
 private theorem non168 : L168 ≠ ∅ := by decide +kernel
 private theorem allow170 : ((minimal L170).powerset.erase ∅) = ({L2} : Finset Layer) := by decide +kernel
 private theorem possible170 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L170) : a=L2 := by
-  have hh : a ∈ ((minimal L170).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow170,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L170).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow170,z8,z6] using hh
 private theorem non170 : L170 ≠ ∅ := by decide +kernel
 private theorem allow192 : ((minimal L192).powerset.erase ∅) = ({L64} : Finset Layer) := by decide +kernel
 private theorem possible192 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L192) : a=L64 := by
-  have hh : a ∈ ((minimal L192).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow192,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L192).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow192,z8,z6] using hh
 private theorem non192 : L192 ≠ ∅ := by decide +kernel
 private theorem allow200 : ((minimal L200).powerset.erase ∅) = ({L8, L64, L72} : Finset Layer) := by decide +kernel
 private theorem possible200 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L200) : a=L8 ∨ a=L64 ∨ a=L72 := by
-  have hh : a ∈ ((minimal L200).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow200,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L200).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow200,z8,z6] using hh
 private theorem non200 : L200 ≠ ∅ := by decide +kernel
 private theorem allow204 : ((minimal L204).powerset.erase ∅) = ({L4} : Finset Layer) := by decide +kernel
 private theorem possible204 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L204) : a=L4 := by
-  have hh : a ∈ ((minimal L204).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow204,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L204).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow204,z8,z6] using hh
 private theorem non204 : L204 ≠ ∅ := by decide +kernel
 private theorem allow224 : ((minimal L224).powerset.erase ∅) = ({L32, L64, L96} : Finset Layer) := by decide +kernel
 private theorem possible224 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L224) : a=L32 ∨ a=L64 ∨ a=L96 := by
-  have hh : a ∈ ((minimal L224).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow224,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L224).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow224,z8,z6] using hh
 private theorem non224 : L224 ≠ ∅ := by decide +kernel
 private theorem allow232 : ((minimal L232).powerset.erase ∅) = ({L8, L32, L40, L64, L72, L96, L104} : Finset Layer) := by decide +kernel
 private theorem possible232 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L232) : a=L8 ∨ a=L32 ∨ a=L40 ∨ a=L64 ∨ a=L72 ∨ a=L96 ∨ a=L104 := by
-  have hh : a ∈ ((minimal L232).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow232,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L232).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow232,z8,z6] using hh
 private theorem non232 : L232 ≠ ∅ := by decide +kernel
 private theorem allow234 : ((minimal L234).powerset.erase ∅) = ({L2, L64, L66} : Finset Layer) := by decide +kernel
 private theorem possible234 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L234) : a=L2 ∨ a=L64 ∨ a=L66 := by
-  have hh : a ∈ ((minimal L234).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow234,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L234).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow234,z8,z6] using hh
 private theorem non234 : L234 ≠ ∅ := by decide +kernel
 private theorem allow236 : ((minimal L236).powerset.erase ∅) = ({L4, L32, L36} : Finset Layer) := by decide +kernel
 private theorem possible236 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L236) : a=L4 ∨ a=L32 ∨ a=L36 := by
-  have hh : a ∈ ((minimal L236).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow236,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L236).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow236,z8,z6] using hh
 private theorem non236 : L236 ≠ ∅ := by decide +kernel
 private theorem allow238 : ((minimal L238).powerset.erase ∅) = ({L2, L4, L6} : Finset Layer) := by decide +kernel
 private theorem possible238 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L238) : a=L2 ∨ a=L4 ∨ a=L6 := by
-  have hh : a ∈ ((minimal L238).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow238,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L238).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow238,z8,z6] using hh
 private theorem non238 : L238 ≠ ∅ := by decide +kernel
 private theorem allow240 : ((minimal L240).powerset.erase ∅) = ({L16} : Finset Layer) := by decide +kernel
 private theorem possible240 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L240) : a=L16 := by
-  have hh : a ∈ ((minimal L240).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow240,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L240).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow240,z8,z6] using hh
 private theorem non240 : L240 ≠ ∅ := by decide +kernel
 private theorem allow248 : ((minimal L248).powerset.erase ∅) = ({L8, L16, L24} : Finset Layer) := by decide +kernel
 private theorem possible248 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L248) : a=L8 ∨ a=L16 ∨ a=L24 := by
-  have hh : a ∈ ((minimal L248).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow248,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L248).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow248,z8,z6] using hh
 private theorem non248 : L248 ≠ ∅ := by decide +kernel
 private theorem allow250 : ((minimal L250).powerset.erase ∅) = ({L2, L16, L18} : Finset Layer) := by decide +kernel
 private theorem possible250 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L250) : a=L2 ∨ a=L16 ∨ a=L18 := by
-  have hh : a ∈ ((minimal L250).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow250,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L250).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow250,z8,z6] using hh
 private theorem non250 : L250 ≠ ∅ := by decide +kernel
 private theorem allow252 : ((minimal L252).powerset.erase ∅) = ({L4, L16, L20} : Finset Layer) := by decide +kernel
 private theorem possible252 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L252) : a=L4 ∨ a=L16 ∨ a=L20 := by
-  have hh : a ∈ ((minimal L252).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow252,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L252).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow252,z8,z6] using hh
 private theorem non252 : L252 ≠ ∅ := by decide +kernel
 private theorem allow254 : ((minimal L254).powerset.erase ∅) = ({L2, L4, L6, L16, L18, L20, L22} : Finset Layer) := by decide +kernel
 private theorem possible254 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L254) : a=L2 ∨ a=L4 ∨ a=L6 ∨ a=L16 ∨ a=L18 ∨ a=L20 ∨ a=L22 := by
-  have hh : a ∈ ((minimal L254).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow254,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L254).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow254,z8,z6] using hh
 private theorem non254 : L254 ≠ ∅ := by decide +kernel
 private theorem allow255 : ((minimal L255).powerset.erase ∅) = ({L1} : Finset Layer) := by decide +kernel
 private theorem possible255 {a : Layer} (non : a.Nonempty) (h : a ⊆ minimal L255) : a=L1 := by
-  have hh : a ∈ ((minimal L255).powerset.erase ∅) := Finset.mem_erase.mpr ⟨non.ne_empty, Finset.mem_powerset.mpr h⟩
-  simpa only [allow255,Finset.mem_insert,Finset.mem_singleton] using hh
+  have hh : a ∈ ((minimal L255).powerset.erase ∅) := z9.mpr ⟨non.ne_empty, z7.mpr h⟩
+  simpa only [allow255,z8,z6] using hh
 private theorem non255 : L255 ≠ ∅ := by decide +kernel
 private theorem good_w1_22_104_128 : Good w1_22_104_128 := by
   apply from_cycle cyc_0
-  · exact List.mem_cons_self
+  · exact z2
   · change 1 ∣ 27*4; decide
 private theorem good_w1_22_40_64_128 : Good w1_22_40_64_128 := by
   apply from_cycle cyc_1
-  · exact List.mem_cons_self
+  · exact z2
   · change 5 ∣ 27*5; decide
 private theorem good_w1_22_64_40_128 : Good w1_22_64_40_128 := by
   apply from_cycle cyc_1
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 5 ∣ 27*5; decide
 private theorem good_w1_20_2_104_128 : Good w1_20_2_104_128 := by
   apply from_cycle cyc_1
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 5 ∣ 27*5; decide
 private theorem good_w1_2_20_104_128 : Good w1_2_20_104_128 := by
   apply from_cycle cyc_1
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 5 ∣ 27*5; decide
 private theorem good_w1_20_66_40_128 : Good w1_20_66_40_128 := by
   apply from_cycle cyc_1
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 5 ∣ 27*5; decide
 private theorem good_w1_22_72_32_128 : Good w1_22_72_32_128 := by
   apply from_cycle cyc_2
-  · exact List.mem_cons_self
+  · exact z2
   · change 5 ∣ 27*5; decide
 private theorem good_w1_22_32_72_128 : Good w1_22_32_72_128 := by
   apply from_cycle cyc_2
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 5 ∣ 27*5; decide
 private theorem good_w1_18_4_104_128 : Good w1_18_4_104_128 := by
   apply from_cycle cyc_2
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 5 ∣ 27*5; decide
 private theorem good_w1_4_18_104_128 : Good w1_4_18_104_128 := by
   apply from_cycle cyc_2
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 5 ∣ 27*5; decide
 private theorem good_w1_18_36_72_128 : Good w1_18_36_72_128 := by
   apply from_cycle cyc_2
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 5 ∣ 27*5; decide
 private theorem good_w1_22_8_96_128 : Good w1_22_8_96_128 := by
   apply from_cycle cyc_3
-  · exact List.mem_cons_self
+  · exact z2
   · change 5 ∣ 27*5; decide
 private theorem good_w1_6_16_104_128 : Good w1_6_16_104_128 := by
   apply from_cycle cyc_3
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 5 ∣ 27*5; decide
 private theorem good_w1_16_6_104_128 : Good w1_16_6_104_128 := by
   apply from_cycle cyc_3
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 5 ∣ 27*5; decide
 private theorem good_w1_6_24_96_128 : Good w1_6_24_96_128 := by
   apply from_cycle cyc_3
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 5 ∣ 27*5; decide
 private theorem good_w1_22_96_8_128 : Good w1_22_96_8_128 := by
   apply from_cycle cyc_3
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 5 ∣ 27*5; decide
 private theorem zz8q : Good w1_22_8_32_64_128 := by
   apply from_cycle cyc_4
-  · exact List.mem_cons_self
+  · exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz88 : Good w1_6_16_64_40_128 := by
   apply from_cycle cyc_4
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz9e : Good w1_16_4_2_104_128 := by
   apply from_cycle cyc_4
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zzaw : Good w1_4_2_24_96_128 := by
   apply from_cycle cyc_4
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zzb0 : Good w1_2_20_96_8_128 := by
   apply from_cycle cyc_4
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz8v : Good w1_20_66_8_32_128 := by
   apply from_cycle cyc_4
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz8p : Good w1_22_8_64_32_128 := by
   apply from_cycle cyc_5
-  · exact List.mem_cons_self
+  · exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz8a : Good w1_6_16_32_72_128 := by
   apply from_cycle cyc_5
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz9f : Good w1_16_2_4_104_128 := by
   apply from_cycle cyc_5
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zzaz : Good w1_2_4_24_96_128 := by
   apply from_cycle cyc_5
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zzax : Good w1_4_18_96_8_128 := by
   apply from_cycle cyc_5
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz96 : Good w1_18_36_8_64_128 := by
   apply from_cycle cyc_5
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz86 : Good w1_6_24_32_64_128 := by
   apply from_cycle cyc_6
-  · exact List.mem_cons_self
+  · exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz8u : Good w1_22_32_64_8_128 := by
   apply from_cycle cyc_6
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zzb5 : Good w1_18_4_8_96_128 := by
   apply from_cycle cyc_6
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz8b : Good w1_4_2_16_104_128 := by
   apply from_cycle cyc_6
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz8o : Good w1_2_16_36_72_128 := by
   apply from_cycle cyc_6
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz99 : Good w1_16_6_72_32_128 := by
   apply from_cycle cyc_6
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz85 : Good w1_6_24_64_32_128 := by
   apply from_cycle cyc_7
-  · exact List.mem_cons_self
+  · exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz8s : Good w1_22_64_32_8_128 := by
   apply from_cycle cyc_7
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zzb3 : Good w1_20_2_8_96_128 := by
   apply from_cycle cyc_7
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz8i : Good w1_2_4_16_104_128 := by
   apply from_cycle cyc_7
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz8g : Good w1_4_16_66_40_128 := by
   apply from_cycle cyc_7
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz9b : Good w1_16_6_40_64_128 := by
   apply from_cycle cyc_7
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zzat : Good w1_6_8_16_96_128 := by
   apply from_cycle cyc_8
-  · exact List.mem_cons_self
+  · exact z2
   · change 3 ∣ 27*6; decide
 private theorem zzau : Good w1_6_16_96_8_128 := by
   apply from_cycle cyc_8
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 3 ∣ 27*6; decide
 private theorem zzb7 : Good w1_16_6_8_96_128 := by
   apply from_cycle cyc_8
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 3 ∣ 27*6; decide
 private theorem zz8t : Good w1_22_32_8_64_128 := by
   apply from_cycle cyc_9
-  · exact List.mem_cons_self
+  · exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz93 : Good w1_18_4_64_40_128 := by
   apply from_cycle cyc_9
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz8h : Good w1_4_16_2_104_128 := by
   apply from_cycle cyc_9
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz9g : Good w1_16_2_36_72_128 := by
   apply from_cycle cyc_9
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz8j : Good w1_2_20_72_32_128 := by
   apply from_cycle cyc_9
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz8w : Good w1_20_66_32_8_128 := by
   apply from_cycle cyc_9
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz8r : Good w1_22_64_8_32_128 := by
   apply from_cycle cyc_10
-  · exact List.mem_cons_self
+  · exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz91 : Good w1_20_2_32_72_128 := by
   apply from_cycle cyc_10
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz8n : Good w1_2_16_4_104_128 := by
   apply from_cycle cyc_10
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz9d : Good w1_16_4_66_40_128 := by
   apply from_cycle cyc_10
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz8e : Good w1_4_18_40_64_128 := by
   apply from_cycle cyc_10
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz97 : Good w1_18_36_64_8_128 := by
   apply from_cycle cyc_10
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 6 ∣ 27*6; decide
 private theorem zz89 : Good w1_6_16_40_64_128 := by
   apply from_cycle cyc_11
-  · exact List.mem_cons_self
+  · exact z2
   · change 2 ∣ 27*6; decide
 private theorem zz9a : Good w1_16_6_64_40_128 := by
   apply from_cycle cyc_11
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 2 ∣ 27*6; decide
 private theorem zz87 : Good w1_6_16_72_32_128 := by
   apply from_cycle cyc_12
-  · exact List.mem_cons_self
+  · exact z2
   · change 2 ∣ 27*6; decide
 private theorem zz9c : Good w1_16_6_32_72_128 := by
   apply from_cycle cyc_12
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 2 ∣ 27*6; decide
 private theorem zzav : Good w1_6_16_8_96_128 := by
   apply from_cycle cyc_13
-  · exact List.mem_cons_self
+  · exact z2
   · change 2 ∣ 27*6; decide
 private theorem zzb6 : Good w1_16_6_96_8_128 := by
   apply from_cycle cyc_13
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 2 ∣ 27*6; decide
 private theorem zz94 : Good w1_18_4_40_64_128 := by
   apply from_cycle cyc_14
-  · exact List.mem_cons_self
+  · exact z2
   · change 2 ∣ 27*6; decide
 private theorem zz8d : Good w1_4_18_64_40_128 := by
   apply from_cycle cyc_14
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 2 ∣ 27*6; decide
 private theorem zz92 : Good w1_18_4_72_32_128 := by
   apply from_cycle cyc_15
-  · exact List.mem_cons_self
+  · exact z2
   · change 3 ∣ 27*6; decide
 private theorem zz8f : Good w1_4_18_32_72_128 := by
   apply from_cycle cyc_15
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 3 ∣ 27*6; decide
 private theorem zz98 : Good w1_18_32_4_72_128 := by
   apply from_cycle cyc_15
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 3 ∣ 27*6; decide
 private theorem zz8l : Good w1_2_20_40_64_128 := by
   apply from_cycle cyc_16
-  · exact List.mem_cons_self
+  · exact z2
   · change 2 ∣ 27*6; decide
 private theorem zz8z : Good w1_20_2_64_40_128 := by
   apply from_cycle cyc_16
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 2 ∣ 27*6; decide
 private theorem zzb1 : Good w1_2_20_8_96_128 := by
   apply from_cycle cyc_17
-  · exact List.mem_cons_self
+  · exact z2
   · change 2 ∣ 27*6; decide
 private theorem zzb2 : Good w1_20_2_96_8_128 := by
   apply from_cycle cyc_17
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 2 ∣ 27*6; decide
 private theorem zzb4 : Good w1_18_4_96_8_128 := by
   apply from_cycle cyc_18
-  · exact List.mem_cons_self
+  · exact z2
   · change 2 ∣ 27*6; decide
 private theorem zzay : Good w1_4_18_8_96_128 := by
   apply from_cycle cyc_18
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 2 ∣ 27*6; decide
 private theorem zz95 : Good w1_18_4_32_72_128 := by
   apply from_cycle cyc_19
-  · exact List.mem_cons_self
+  · exact z2
   · change 2 ∣ 27*6; decide
 private theorem zz8c : Good w1_4_18_72_32_128 := by
   apply from_cycle cyc_19
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 2 ∣ 27*6; decide
 private theorem zz8m : Good w1_2_20_32_72_128 := by
   apply from_cycle cyc_20
-  · exact List.mem_cons_self
+  · exact z2
   · change 2 ∣ 27*6; decide
 private theorem zz8y : Good w1_20_2_72_32_128 := by
   apply from_cycle cyc_20
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 2 ∣ 27*6; decide
 private theorem zz8k : Good w1_2_20_64_40_128 := by
   apply from_cycle cyc_21
-  · exact List.mem_cons_self
+  · exact z2
   · change 3 ∣ 27*6; decide
 private theorem zz8x : Good w1_20_64_2_40_128 := by
   apply from_cycle cyc_21
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 3 ∣ 27*6; decide
 private theorem zz90 : Good w1_20_2_40_64_128 := by
   apply from_cycle cyc_21
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 3 ∣ 27*6; decide
 private theorem zz2t : Good w1_6_8_16_32_64_128 := by
   apply from_cycle cyc_22
-  · exact List.mem_cons_self
+  · exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz2z : Good w1_6_16_32_64_8_128 := by
   apply from_cycle cyc_22
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz7q : Good w1_16_2_4_8_96_128 := by
   apply from_cycle cyc_22
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz7i : Good w1_2_4_8_16_96_128 := by
   apply from_cycle cyc_22
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz7e : Good w1_4_2_16_96_8_128 := by
   apply from_cycle cyc_22
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz3z : Good w1_2_16_36_8_64_128 := by
   apply from_cycle cyc_22
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz4i : Good w1_16_6_8_64_32_128 := by
   apply from_cycle cyc_22
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz2s : Good w1_6_8_16_64_32_128 := by
   apply from_cycle cyc_23
-  · exact List.mem_cons_self
+  · exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz2x : Good w1_6_16_64_32_8_128 := by
   apply from_cycle cyc_23
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz7o : Good w1_16_4_2_8_96_128 := by
   apply from_cycle cyc_23
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz7d : Good w1_4_2_8_16_96_128 := by
   apply from_cycle cyc_23
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz7j : Good w1_2_4_16_96_8_128 := by
   apply from_cycle cyc_23
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz3c : Good w1_4_16_66_8_32_128 := by
   apply from_cycle cyc_23
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz4j : Good w1_16_6_8_32_64_128 := by
   apply from_cycle cyc_23
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz2v : Good w1_6_16_8_32_64_128 := by
   apply from_cycle cyc_24
-  · exact List.mem_cons_self
+  · exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz4n : Good w1_16_6_32_64_8_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz2w : Good w1_6_16_64_8_32_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz4u : Good w1_16_4_2_32_72_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz32 : Good w1_4_2_16_72_32_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz3y : Good w1_2_16_4_32_72_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz4r : Good w1_16_4_2_72_32_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz31 : Good w1_4_2_24_32_64_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz3u : Good w1_2_20_32_64_8_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz46 : Good w1_20_2_64_8_32_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz3q : Good w1_2_20_8_32_64_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz49 : Good w1_20_2_32_64_8_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz7m : Good w1_2_16_4_8_96_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz7n : Good w1_16_4_2_96_8_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz7f : Good w1_4_2_16_8_96_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz7l : Good w1_2_16_4_96_8_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz4o : Good w1_16_4_66_8_32_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz37 : Good w1_4_18_8_32_64_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz4f : Good w1_18_4_32_64_8_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz38 : Good w1_4_18_64_8_32_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz4b : Good w1_18_4_8_32_64_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz33 : Good w1_4_2_16_64_40_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz3x : Good w1_2_16_4_40_64_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz4s : Good w1_16_4_2_64_40_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz34 : Good w1_4_2_16_40_64_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz40 : Good w1_2_16_36_64_8_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz4k : Good w1_16_6_64_8_32_128 := by
   apply from_cycle cyc_24
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz2u : Good w1_6_16_8_64_32_128 := by
   apply from_cycle cyc_25
-  · exact List.mem_cons_self
+  · exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz4l : Good w1_16_6_64_32_8_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz2y : Good w1_6_16_32_8_64_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz4w : Good w1_16_2_4_64_40_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz3n : Good w1_2_4_16_40_64_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz3g : Good w1_4_16_2_64_40_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz4x : Good w1_16_2_4_40_64_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz3j : Good w1_2_4_24_64_32_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz39 : Good w1_4_18_64_32_8_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz4e : Good w1_18_4_32_8_64_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz36 : Good w1_4_18_8_64_32_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz4d : Good w1_18_4_64_32_8_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz7h : Good w1_4_16_2_8_96_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz7p : Good w1_16_2_4_96_8_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz7k : Good w1_2_4_16_8_96_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz7g : Good w1_4_16_2_96_8_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz4z : Good w1_16_2_36_8_64_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz3p : Good w1_2_20_8_64_32_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz47 : Good w1_20_2_64_32_8_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz3t : Good w1_2_20_32_8_64_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz44 : Good w1_20_2_8_64_32_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz3o : Good w1_2_4_16_32_72_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz3f : Good w1_4_16_2_72_32_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz4y : Good w1_16_2_4_32_72_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz3l : Good w1_2_4_16_72_32_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz3d : Good w1_4_16_66_32_8_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz4m : Good w1_16_6_32_8_64_128 := by
   apply from_cycle cyc_25
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 27 ∣ 27*7; decide
 private theorem zz4a : Good w1_18_4_8_64_32_128 := by
   apply from_cycle cyc_26
-  · exact List.mem_cons_self
+  · exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz35 : Good w1_4_2_16_32_72_128 := by
   apply from_cycle cyc_26
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz41 : Good w1_2_16_32_4_72_128 := by
   apply from_cycle cyc_26
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz4v : Good w1_16_2_4_72_32_128 := by
   apply from_cycle cyc_26
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz3k : Good w1_2_4_24_32_64_128 := by
   apply from_cycle cyc_26
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz3b : Good w1_4_18_32_64_8_128 := by
   apply from_cycle cyc_26
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz4g : Good w1_18_32_4_8_64_128 := by
   apply from_cycle cyc_26
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz4c : Good w1_18_4_64_8_32_128 := by
   apply from_cycle cyc_27
-  · exact List.mem_cons_self
+  · exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz3i : Good w1_4_16_2_32_72_128 := by
   apply from_cycle cyc_27
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz51 : Good w1_16_2_32_4_72_128 := by
   apply from_cycle cyc_27
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz3v : Good w1_2_16_4_72_32_128 := by
   apply from_cycle cyc_27
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz4p : Good w1_16_4_66_32_8_128 := by
   apply from_cycle cyc_27
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz3a : Good w1_4_18_32_8_64_128 := by
   apply from_cycle cyc_27
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz4h : Good w1_18_32_4_64_8_128 := by
   apply from_cycle cyc_27
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz3r : Good w1_2_20_64_8_32_128 := by
   apply from_cycle cyc_28
-  · exact List.mem_cons_self
+  · exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz43 : Good w1_20_64_2_32_8_128 := by
   apply from_cycle cyc_28
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz48 : Good w1_20_2_32_8_64_128 := by
   apply from_cycle cyc_28
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz3w : Good w1_2_16_4_64_40_128 := by
   apply from_cycle cyc_28
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz4q : Good w1_16_4_64_2_40_128 := by
   apply from_cycle cyc_28
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz3h : Good w1_4_16_2_40_64_128 := by
   apply from_cycle cyc_28
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz50 : Good w1_16_2_36_64_8_128 := by
   apply from_cycle cyc_28
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz3s : Good w1_2_20_64_32_8_128 := by
   apply from_cycle cyc_29
-  · exact List.mem_cons_self
+  · exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz42 : Good w1_20_64_2_8_32_128 := by
   apply from_cycle cyc_29
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz45 : Good w1_20_2_8_32_64_128 := by
   apply from_cycle cyc_29
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz3m : Good w1_2_4_16_64_40_128 := by
   apply from_cycle cyc_29
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz3e : Good w1_4_16_64_2_40_128 := by
   apply from_cycle cyc_29
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz4t : Good w1_16_4_2_40_64_128 := by
   apply from_cycle cyc_29
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz30 : Good w1_4_2_24_64_32_128 := by
   apply from_cycle cyc_29
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 7 ∣ 27*7; decide
 private theorem zz0k : Good w1_2_4_8_16_32_64_128 := by
   apply from_cycle cyc_30
-  · exact List.mem_cons_self
+  · exact z2
   · change 4 ∣ 27*8; decide
 private theorem zz0a : Good w1_4_2_16_32_64_8_128 := by
   apply from_cycle cyc_30
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 4 ∣ 27*8; decide
 private theorem zz0x : Good w1_2_16_32_4_8_64_128 := by
   apply from_cycle cyc_30
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 4 ∣ 27*8; decide
 private theorem zz17 : Good w1_16_2_4_8_64_32_128 := by
   apply from_cycle cyc_30
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 4 ∣ 27*8; decide
 private theorem zz0j : Good w1_2_4_8_16_64_32_128 := by
   apply from_cycle cyc_31
-  · exact List.mem_cons_self
+  · exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz08 : Good w1_4_2_16_64_32_8_128 := by
   apply from_cycle cyc_31
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz0v : Good w1_2_16_4_32_8_64_128 := by
   apply from_cycle cyc_31
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz11 : Good w1_16_4_2_8_64_32_128 := by
   apply from_cycle cyc_31
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz04 : Good w1_4_2_8_16_32_64_128 := by
   apply from_cycle cyc_31
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz0q : Good w1_2_4_16_32_64_8_128 := by
   apply from_cycle cyc_31
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz0f : Good w1_4_16_2_64_8_32_128 := by
   apply from_cycle cyc_31
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz18 : Good w1_16_2_4_8_32_64_128 := by
   apply from_cycle cyc_31
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz0m : Good w1_2_4_16_8_32_64_128 := by
   apply from_cycle cyc_32
-  · exact List.mem_cons_self
+  · exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz0i : Good w1_4_16_2_32_64_8_128 := by
   apply from_cycle cyc_32
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz1d : Good w1_16_2_32_4_8_64_128 := by
   apply from_cycle cyc_32
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz0r : Good w1_2_16_4_8_64_32_128 := by
   apply from_cycle cyc_32
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz14 : Good w1_16_4_2_64_32_8_128 := by
   apply from_cycle cyc_32
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz09 : Good w1_4_2_16_32_8_64_128 := by
   apply from_cycle cyc_32
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz0y : Good w1_2_16_32_4_64_8_128 := by
   apply from_cycle cyc_32
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz19 : Good w1_16_2_4_64_8_32_128 := by
   apply from_cycle cyc_32
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz0l : Good w1_2_4_16_8_64_32_128 := by
   apply from_cycle cyc_33
-  · exact List.mem_cons_self
+  · exact z2
   · change 3 ∣ 27*8; decide
 private theorem zz0g : Good w1_4_16_2_64_32_8_128 := by
   apply from_cycle cyc_33
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 3 ∣ 27*8; decide
 private theorem zz1b : Good w1_16_2_4_32_8_64_128 := by
   apply from_cycle cyc_33
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 3 ∣ 27*8; decide
 private theorem zz0p : Good w1_2_4_16_32_8_64_128 := by
   apply from_cycle cyc_34
-  · exact List.mem_cons_self
+  · exact z2
   · change 3 ∣ 27*8; decide
 private theorem zz0d : Good w1_4_16_2_8_64_32_128 := by
   apply from_cycle cyc_34
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 3 ∣ 27*8; decide
 private theorem zz1a : Good w1_16_2_4_64_32_8_128 := by
   apply from_cycle cyc_34
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 3 ∣ 27*8; decide
 private theorem zz0n : Good w1_2_4_16_64_8_32_128 := by
   apply from_cycle cyc_35
-  · exact List.mem_cons_self
+  · exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz0c : Good w1_4_16_64_2_32_8_128 := by
   apply from_cycle cyc_35
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz15 : Good w1_16_4_2_32_8_64_128 := by
   apply from_cycle cyc_35
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz05 : Good w1_4_2_16_8_64_32_128 := by
   apply from_cycle cyc_35
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz0u : Good w1_2_16_4_64_32_8_128 := by
   apply from_cycle cyc_35
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz0z : Good w1_16_4_64_2_8_32_128 := by
   apply from_cycle cyc_35
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz0e : Good w1_4_16_2_8_32_64_128 := by
   apply from_cycle cyc_35
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz1c : Good w1_16_2_4_32_64_8_128 := by
   apply from_cycle cyc_35
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 8 ∣ 27*8; decide
 private theorem zz0o : Good w1_2_4_16_64_32_8_128 := by
   apply from_cycle cyc_36
-  · exact List.mem_cons_self
+  · exact z2
   · change 4 ∣ 27*8; decide
 private theorem zz0b : Good w1_4_16_64_2_8_32_128 := by
   apply from_cycle cyc_36
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 4 ∣ 27*8; decide
 private theorem zz12 : Good w1_16_4_2_8_32_64_128 := by
   apply from_cycle cyc_36
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 4 ∣ 27*8; decide
 private theorem zz03 : Good w1_4_2_8_16_64_32_128 := by
   apply from_cycle cyc_36
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 4 ∣ 27*8; decide
 private theorem zz0s : Good w1_2_16_4_8_32_64_128 := by
   apply from_cycle cyc_37
-  · exact List.mem_cons_self
+  · exact z2
   · change 3 ∣ 27*8; decide
 private theorem zz16 : Good w1_16_4_2_32_64_8_128 := by
   apply from_cycle cyc_37
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 3 ∣ 27*8; decide
 private theorem zz07 : Good w1_4_2_16_64_8_32_128 := by
   apply from_cycle cyc_37
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 3 ∣ 27*8; decide
 private theorem zz0t : Good w1_2_16_4_64_8_32_128 := by
   apply from_cycle cyc_38
-  · exact List.mem_cons_self
+  · exact z2
   · change 4 ∣ 27*8; decide
 private theorem zz10 : Good w1_16_4_64_2_32_8_128 := by
   apply from_cycle cyc_38
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 4 ∣ 27*8; decide
 private theorem zz0h : Good w1_4_16_2_32_8_64_128 := by
   apply from_cycle cyc_38
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 4 ∣ 27*8; decide
 private theorem zz1e : Good w1_16_2_32_4_64_8_128 := by
   apply from_cycle cyc_38
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; apply z1 _; exact z2
   · change 4 ∣ 27*8; decide
 private theorem zz0w : Good w1_2_16_4_32_64_8_128 := by
   apply from_cycle cyc_39
-  · exact List.mem_cons_self
+  · exact z2
   · change 3 ∣ 27*8; decide
 private theorem zz13 : Good w1_16_4_2_64_8_32_128 := by
   apply from_cycle cyc_39
-  · apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; exact z2
   · change 3 ∣ 27*8; decide
 private theorem zz06 : Good w1_4_2_16_8_32_64_128 := by
   apply from_cycle cyc_39
-  · apply List.mem_cons_of_mem _; apply List.mem_cons_of_mem _; exact List.mem_cons_self
+  · apply z1 _; apply z1 _; exact z2
   · change 3 ∣ 27*8; decide
 private theorem tr1_2_4_8_16_32_64 (s : Word) (h : Admissible L128 s) : Good (L1 :: L2 :: L4 :: L8 :: L16 :: L32 :: L64 :: s) := by
   cases s with
@@ -2841,7 +2847,7 @@ private theorem tr1_2_4_8_16_32_64 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_8_16_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L2 :: L4 :: L8 :: L16 :: L32 :: s) := by
   cases s with
@@ -2863,7 +2869,7 @@ private theorem tr1_2_4_8_16_64_32 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_8_16_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L2 :: L4 :: L8 :: L16 :: L64 :: s) := by
   cases s with
@@ -2885,7 +2891,7 @@ private theorem tr1_2_4_8_16_96 (s : Word) (h : Admissible L128 s) : Good (L1 ::
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_8_16 (s : Word) (h : Admissible L224 s) : Good (L1 :: L2 :: L4 :: L8 :: L16 :: s) := by
   cases s with
@@ -2919,7 +2925,7 @@ private theorem tr1_2_4_16_8_32_64 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_16_8_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L2 :: L4 :: L16 :: L8 :: L32 :: s) := by
   cases s with
@@ -2941,7 +2947,7 @@ private theorem tr1_2_4_16_8_64_32 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_16_8_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L2 :: L4 :: L16 :: L8 :: L64 :: s) := by
   cases s with
@@ -2963,7 +2969,7 @@ private theorem tr1_2_4_16_8_96 (s : Word) (h : Admissible L128 s) : Good (L1 ::
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_16_8 (s : Word) (h : Admissible L224 s) : Good (L1 :: L2 :: L4 :: L16 :: L8 :: s) := by
   cases s with
@@ -2989,7 +2995,7 @@ private theorem tr1_2_4_16_32_8_64 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_16_32_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L2 :: L4 :: L16 :: L32 :: L8 :: s) := by
   cases s with
@@ -3011,7 +3017,7 @@ private theorem tr1_2_4_16_32_64_8 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_16_32_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L2 :: L4 :: L16 :: L32 :: L64 :: s) := by
   cases s with
@@ -3033,7 +3039,7 @@ private theorem tr1_2_4_16_32_72 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_16_32 (s : Word) (h : Admissible L200 s) : Good (L1 :: L2 :: L4 :: L16 :: L32 :: s) := by
   cases s with
@@ -3059,7 +3065,7 @@ private theorem tr1_2_4_16_40_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_16_40 (s : Word) (h : Admissible L192 s) : Good (L1 :: L2 :: L4 :: L16 :: L40 :: s) := by
   cases s with
@@ -3081,7 +3087,7 @@ private theorem tr1_2_4_16_64_8_32 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_16_64_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L2 :: L4 :: L16 :: L64 :: L8 :: s) := by
   cases s with
@@ -3103,7 +3109,7 @@ private theorem tr1_2_4_16_64_32_8 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_16_64_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L2 :: L4 :: L16 :: L64 :: L32 :: s) := by
   cases s with
@@ -3125,7 +3131,7 @@ private theorem tr1_2_4_16_64_40 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_16_64 (s : Word) (h : Admissible L168 s) : Good (L1 :: L2 :: L4 :: L16 :: L64 :: s) := by
   cases s with
@@ -3151,7 +3157,7 @@ private theorem tr1_2_4_16_72_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_16_72 (s : Word) (h : Admissible L160 s) : Good (L1 :: L2 :: L4 :: L16 :: L72 :: s) := by
   cases s with
@@ -3173,7 +3179,7 @@ private theorem tr1_2_4_16_96_8 (s : Word) (h : Admissible L128 s) : Good (L1 ::
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_16_96 (s : Word) (h : Admissible L136 s) : Good (L1 :: L2 :: L4 :: L16 :: L96 :: s) := by
   cases s with
@@ -3195,7 +3201,7 @@ private theorem tr1_2_4_16_104 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_16 (s : Word) (h : Admissible L232 s) : Good (L1 :: L2 :: L4 :: L16 :: s) := by
   cases s with
@@ -3229,7 +3235,7 @@ private theorem tr1_2_4_24_32_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_24_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L2 :: L4 :: L24 :: L32 :: s) := by
   cases s with
@@ -3251,7 +3257,7 @@ private theorem tr1_2_4_24_64_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_24_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L2 :: L4 :: L24 :: L64 :: s) := by
   cases s with
@@ -3273,7 +3279,7 @@ private theorem tr1_2_4_24_96 (s : Word) (h : Admissible L128 s) : Good (L1 :: L
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_4_24 (s : Word) (h : Admissible L224 s) : Good (L1 :: L2 :: L4 :: L24 :: s) := by
   cases s with
@@ -3311,7 +3317,7 @@ private theorem tr1_2_16_4_8_32_64 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_4_8_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L2 :: L16 :: L4 :: L8 :: L32 :: s) := by
   cases s with
@@ -3333,7 +3339,7 @@ private theorem tr1_2_16_4_8_64_32 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_4_8_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L2 :: L16 :: L4 :: L8 :: L64 :: s) := by
   cases s with
@@ -3355,7 +3361,7 @@ private theorem tr1_2_16_4_8_96 (s : Word) (h : Admissible L128 s) : Good (L1 ::
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_4_8 (s : Word) (h : Admissible L224 s) : Good (L1 :: L2 :: L16 :: L4 :: L8 :: s) := by
   cases s with
@@ -3381,7 +3387,7 @@ private theorem tr1_2_16_4_32_8_64 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_4_32_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L2 :: L16 :: L4 :: L32 :: L8 :: s) := by
   cases s with
@@ -3403,7 +3409,7 @@ private theorem tr1_2_16_4_32_64_8 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_4_32_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L2 :: L16 :: L4 :: L32 :: L64 :: s) := by
   cases s with
@@ -3425,7 +3431,7 @@ private theorem tr1_2_16_4_32_72 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_4_32 (s : Word) (h : Admissible L200 s) : Good (L1 :: L2 :: L16 :: L4 :: L32 :: s) := by
   cases s with
@@ -3451,7 +3457,7 @@ private theorem tr1_2_16_4_40_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_4_40 (s : Word) (h : Admissible L192 s) : Good (L1 :: L2 :: L16 :: L4 :: L40 :: s) := by
   cases s with
@@ -3473,7 +3479,7 @@ private theorem tr1_2_16_4_64_8_32 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_4_64_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L2 :: L16 :: L4 :: L64 :: L8 :: s) := by
   cases s with
@@ -3495,7 +3501,7 @@ private theorem tr1_2_16_4_64_32_8 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_4_64_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L2 :: L16 :: L4 :: L64 :: L32 :: s) := by
   cases s with
@@ -3517,7 +3523,7 @@ private theorem tr1_2_16_4_64_40 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_4_64 (s : Word) (h : Admissible L168 s) : Good (L1 :: L2 :: L16 :: L4 :: L64 :: s) := by
   cases s with
@@ -3543,7 +3549,7 @@ private theorem tr1_2_16_4_72_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_4_72 (s : Word) (h : Admissible L160 s) : Good (L1 :: L2 :: L16 :: L4 :: L72 :: s) := by
   cases s with
@@ -3565,7 +3571,7 @@ private theorem tr1_2_16_4_96_8 (s : Word) (h : Admissible L128 s) : Good (L1 ::
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_4_96 (s : Word) (h : Admissible L136 s) : Good (L1 :: L2 :: L16 :: L4 :: L96 :: s) := by
   cases s with
@@ -3587,7 +3593,7 @@ private theorem tr1_2_16_4_104 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_4 (s : Word) (h : Admissible L232 s) : Good (L1 :: L2 :: L16 :: L4 :: s) := by
   cases s with
@@ -3621,7 +3627,7 @@ private theorem tr1_2_16_32_4_8_64 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_32_4_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L2 :: L16 :: L32 :: L4 :: L8 :: s) := by
   cases s with
@@ -3643,7 +3649,7 @@ private theorem tr1_2_16_32_4_64_8 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_32_4_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L2 :: L16 :: L32 :: L4 :: L64 :: s) := by
   cases s with
@@ -3665,7 +3671,7 @@ private theorem tr1_2_16_32_4_72 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_32_4 (s : Word) (h : Admissible L200 s) : Good (L1 :: L2 :: L16 :: L32 :: L4 :: s) := by
   cases s with
@@ -3699,7 +3705,7 @@ private theorem tr1_2_16_36_8_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_36_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L2 :: L16 :: L36 :: L8 :: s) := by
   cases s with
@@ -3721,7 +3727,7 @@ private theorem tr1_2_16_36_64_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_36_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L2 :: L16 :: L36 :: L64 :: s) := by
   cases s with
@@ -3743,7 +3749,7 @@ private theorem tr1_2_16_36_72 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_16_36 (s : Word) (h : Admissible L200 s) : Good (L1 :: L2 :: L16 :: L36 :: s) := by
   cases s with
@@ -3781,7 +3787,7 @@ private theorem tr1_2_20_8_32_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_20_8_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L2 :: L20 :: L8 :: L32 :: s) := by
   cases s with
@@ -3803,7 +3809,7 @@ private theorem tr1_2_20_8_64_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_20_8_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L2 :: L20 :: L8 :: L64 :: s) := by
   cases s with
@@ -3825,7 +3831,7 @@ private theorem tr1_2_20_8_96 (s : Word) (h : Admissible L128 s) : Good (L1 :: L
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_20_8 (s : Word) (h : Admissible L224 s) : Good (L1 :: L2 :: L20 :: L8 :: s) := by
   cases s with
@@ -3851,7 +3857,7 @@ private theorem tr1_2_20_32_8_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_20_32_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L2 :: L20 :: L32 :: L8 :: s) := by
   cases s with
@@ -3873,7 +3879,7 @@ private theorem tr1_2_20_32_64_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_20_32_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L2 :: L20 :: L32 :: L64 :: s) := by
   cases s with
@@ -3895,7 +3901,7 @@ private theorem tr1_2_20_32_72 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_20_32 (s : Word) (h : Admissible L200 s) : Good (L1 :: L2 :: L20 :: L32 :: s) := by
   cases s with
@@ -3921,7 +3927,7 @@ private theorem tr1_2_20_40_64 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_20_40 (s : Word) (h : Admissible L192 s) : Good (L1 :: L2 :: L20 :: L40 :: s) := by
   cases s with
@@ -3943,7 +3949,7 @@ private theorem tr1_2_20_64_8_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_20_64_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L2 :: L20 :: L64 :: L8 :: s) := by
   cases s with
@@ -3965,7 +3971,7 @@ private theorem tr1_2_20_64_32_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_20_64_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L2 :: L20 :: L64 :: L32 :: s) := by
   cases s with
@@ -3987,7 +3993,7 @@ private theorem tr1_2_20_64_40 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_20_64 (s : Word) (h : Admissible L168 s) : Good (L1 :: L2 :: L20 :: L64 :: s) := by
   cases s with
@@ -4013,7 +4019,7 @@ private theorem tr1_2_20_72_32 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_20_72 (s : Word) (h : Admissible L160 s) : Good (L1 :: L2 :: L20 :: L72 :: s) := by
   cases s with
@@ -4035,7 +4041,7 @@ private theorem tr1_2_20_96_8 (s : Word) (h : Admissible L128 s) : Good (L1 :: L
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_20_96 (s : Word) (h : Admissible L136 s) : Good (L1 :: L2 :: L20 :: L96 :: s) := by
   cases s with
@@ -4057,7 +4063,7 @@ private theorem tr1_2_20_104 (s : Word) (h : Admissible L128 s) : Good (L1 :: L2
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_2_20 (s : Word) (h : Admissible L232 s) : Good (L1 :: L2 :: L20 :: s) := by
   cases s with
@@ -4103,7 +4109,7 @@ private theorem tr1_4_2_8_16_32_64 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_8_16_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L4 :: L2 :: L8 :: L16 :: L32 :: s) := by
   cases s with
@@ -4125,7 +4131,7 @@ private theorem tr1_4_2_8_16_64_32 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_8_16_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L4 :: L2 :: L8 :: L16 :: L64 :: s) := by
   cases s with
@@ -4147,7 +4153,7 @@ private theorem tr1_4_2_8_16_96 (s : Word) (h : Admissible L128 s) : Good (L1 ::
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_8_16 (s : Word) (h : Admissible L224 s) : Good (L1 :: L4 :: L2 :: L8 :: L16 :: s) := by
   cases s with
@@ -4181,7 +4187,7 @@ private theorem tr1_4_2_16_8_32_64 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_16_8_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L4 :: L2 :: L16 :: L8 :: L32 :: s) := by
   cases s with
@@ -4203,7 +4209,7 @@ private theorem tr1_4_2_16_8_64_32 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_16_8_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L4 :: L2 :: L16 :: L8 :: L64 :: s) := by
   cases s with
@@ -4225,7 +4231,7 @@ private theorem tr1_4_2_16_8_96 (s : Word) (h : Admissible L128 s) : Good (L1 ::
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_16_8 (s : Word) (h : Admissible L224 s) : Good (L1 :: L4 :: L2 :: L16 :: L8 :: s) := by
   cases s with
@@ -4251,7 +4257,7 @@ private theorem tr1_4_2_16_32_8_64 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_16_32_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L4 :: L2 :: L16 :: L32 :: L8 :: s) := by
   cases s with
@@ -4273,7 +4279,7 @@ private theorem tr1_4_2_16_32_64_8 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_16_32_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L4 :: L2 :: L16 :: L32 :: L64 :: s) := by
   cases s with
@@ -4295,7 +4301,7 @@ private theorem tr1_4_2_16_32_72 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_16_32 (s : Word) (h : Admissible L200 s) : Good (L1 :: L4 :: L2 :: L16 :: L32 :: s) := by
   cases s with
@@ -4321,7 +4327,7 @@ private theorem tr1_4_2_16_40_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_16_40 (s : Word) (h : Admissible L192 s) : Good (L1 :: L4 :: L2 :: L16 :: L40 :: s) := by
   cases s with
@@ -4343,7 +4349,7 @@ private theorem tr1_4_2_16_64_8_32 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_16_64_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L4 :: L2 :: L16 :: L64 :: L8 :: s) := by
   cases s with
@@ -4365,7 +4371,7 @@ private theorem tr1_4_2_16_64_32_8 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_16_64_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L4 :: L2 :: L16 :: L64 :: L32 :: s) := by
   cases s with
@@ -4387,7 +4393,7 @@ private theorem tr1_4_2_16_64_40 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_16_64 (s : Word) (h : Admissible L168 s) : Good (L1 :: L4 :: L2 :: L16 :: L64 :: s) := by
   cases s with
@@ -4413,7 +4419,7 @@ private theorem tr1_4_2_16_72_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_16_72 (s : Word) (h : Admissible L160 s) : Good (L1 :: L4 :: L2 :: L16 :: L72 :: s) := by
   cases s with
@@ -4435,7 +4441,7 @@ private theorem tr1_4_2_16_96_8 (s : Word) (h : Admissible L128 s) : Good (L1 ::
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_16_96 (s : Word) (h : Admissible L136 s) : Good (L1 :: L4 :: L2 :: L16 :: L96 :: s) := by
   cases s with
@@ -4457,7 +4463,7 @@ private theorem tr1_4_2_16_104 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_16 (s : Word) (h : Admissible L232 s) : Good (L1 :: L4 :: L2 :: L16 :: s) := by
   cases s with
@@ -4491,7 +4497,7 @@ private theorem tr1_4_2_24_32_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_24_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L4 :: L2 :: L24 :: L32 :: s) := by
   cases s with
@@ -4513,7 +4519,7 @@ private theorem tr1_4_2_24_64_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_24_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L4 :: L2 :: L24 :: L64 :: s) := by
   cases s with
@@ -4535,7 +4541,7 @@ private theorem tr1_4_2_24_96 (s : Word) (h : Admissible L128 s) : Good (L1 :: L
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_2_24 (s : Word) (h : Admissible L224 s) : Good (L1 :: L4 :: L2 :: L24 :: s) := by
   cases s with
@@ -4573,7 +4579,7 @@ private theorem tr1_4_16_2_8_32_64 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_2_8_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L4 :: L16 :: L2 :: L8 :: L32 :: s) := by
   cases s with
@@ -4595,7 +4601,7 @@ private theorem tr1_4_16_2_8_64_32 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_2_8_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L4 :: L16 :: L2 :: L8 :: L64 :: s) := by
   cases s with
@@ -4617,7 +4623,7 @@ private theorem tr1_4_16_2_8_96 (s : Word) (h : Admissible L128 s) : Good (L1 ::
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_2_8 (s : Word) (h : Admissible L224 s) : Good (L1 :: L4 :: L16 :: L2 :: L8 :: s) := by
   cases s with
@@ -4643,7 +4649,7 @@ private theorem tr1_4_16_2_32_8_64 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_2_32_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L4 :: L16 :: L2 :: L32 :: L8 :: s) := by
   cases s with
@@ -4665,7 +4671,7 @@ private theorem tr1_4_16_2_32_64_8 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_2_32_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L4 :: L16 :: L2 :: L32 :: L64 :: s) := by
   cases s with
@@ -4687,7 +4693,7 @@ private theorem tr1_4_16_2_32_72 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_2_32 (s : Word) (h : Admissible L200 s) : Good (L1 :: L4 :: L16 :: L2 :: L32 :: s) := by
   cases s with
@@ -4713,7 +4719,7 @@ private theorem tr1_4_16_2_40_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_2_40 (s : Word) (h : Admissible L192 s) : Good (L1 :: L4 :: L16 :: L2 :: L40 :: s) := by
   cases s with
@@ -4735,7 +4741,7 @@ private theorem tr1_4_16_2_64_8_32 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_2_64_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L4 :: L16 :: L2 :: L64 :: L8 :: s) := by
   cases s with
@@ -4757,7 +4763,7 @@ private theorem tr1_4_16_2_64_32_8 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_2_64_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L4 :: L16 :: L2 :: L64 :: L32 :: s) := by
   cases s with
@@ -4779,7 +4785,7 @@ private theorem tr1_4_16_2_64_40 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_2_64 (s : Word) (h : Admissible L168 s) : Good (L1 :: L4 :: L16 :: L2 :: L64 :: s) := by
   cases s with
@@ -4805,7 +4811,7 @@ private theorem tr1_4_16_2_72_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_2_72 (s : Word) (h : Admissible L160 s) : Good (L1 :: L4 :: L16 :: L2 :: L72 :: s) := by
   cases s with
@@ -4827,7 +4833,7 @@ private theorem tr1_4_16_2_96_8 (s : Word) (h : Admissible L128 s) : Good (L1 ::
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_2_96 (s : Word) (h : Admissible L136 s) : Good (L1 :: L4 :: L16 :: L2 :: L96 :: s) := by
   cases s with
@@ -4849,7 +4855,7 @@ private theorem tr1_4_16_2_104 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_2 (s : Word) (h : Admissible L232 s) : Good (L1 :: L4 :: L16 :: L2 :: s) := by
   cases s with
@@ -4883,7 +4889,7 @@ private theorem tr1_4_16_64_2_8_32 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_64_2_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L4 :: L16 :: L64 :: L2 :: L8 :: s) := by
   cases s with
@@ -4905,7 +4911,7 @@ private theorem tr1_4_16_64_2_32_8 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_64_2_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L4 :: L16 :: L64 :: L2 :: L32 :: s) := by
   cases s with
@@ -4927,7 +4933,7 @@ private theorem tr1_4_16_64_2_40 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_64_2 (s : Word) (h : Admissible L168 s) : Good (L1 :: L4 :: L16 :: L64 :: L2 :: s) := by
   cases s with
@@ -4961,7 +4967,7 @@ private theorem tr1_4_16_66_8_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_66_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L4 :: L16 :: L66 :: L8 :: s) := by
   cases s with
@@ -4983,7 +4989,7 @@ private theorem tr1_4_16_66_32_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_66_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L4 :: L16 :: L66 :: L32 :: s) := by
   cases s with
@@ -5005,7 +5011,7 @@ private theorem tr1_4_16_66_40 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_16_66 (s : Word) (h : Admissible L168 s) : Good (L1 :: L4 :: L16 :: L66 :: s) := by
   cases s with
@@ -5043,7 +5049,7 @@ private theorem tr1_4_18_8_32_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_18_8_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L4 :: L18 :: L8 :: L32 :: s) := by
   cases s with
@@ -5065,7 +5071,7 @@ private theorem tr1_4_18_8_64_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_18_8_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L4 :: L18 :: L8 :: L64 :: s) := by
   cases s with
@@ -5087,7 +5093,7 @@ private theorem tr1_4_18_8_96 (s : Word) (h : Admissible L128 s) : Good (L1 :: L
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_18_8 (s : Word) (h : Admissible L224 s) : Good (L1 :: L4 :: L18 :: L8 :: s) := by
   cases s with
@@ -5113,7 +5119,7 @@ private theorem tr1_4_18_32_8_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_18_32_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L4 :: L18 :: L32 :: L8 :: s) := by
   cases s with
@@ -5135,7 +5141,7 @@ private theorem tr1_4_18_32_64_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_18_32_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L4 :: L18 :: L32 :: L64 :: s) := by
   cases s with
@@ -5157,7 +5163,7 @@ private theorem tr1_4_18_32_72 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_18_32 (s : Word) (h : Admissible L200 s) : Good (L1 :: L4 :: L18 :: L32 :: s) := by
   cases s with
@@ -5183,7 +5189,7 @@ private theorem tr1_4_18_40_64 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_18_40 (s : Word) (h : Admissible L192 s) : Good (L1 :: L4 :: L18 :: L40 :: s) := by
   cases s with
@@ -5205,7 +5211,7 @@ private theorem tr1_4_18_64_8_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_18_64_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L4 :: L18 :: L64 :: L8 :: s) := by
   cases s with
@@ -5227,7 +5233,7 @@ private theorem tr1_4_18_64_32_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_18_64_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L4 :: L18 :: L64 :: L32 :: s) := by
   cases s with
@@ -5249,7 +5255,7 @@ private theorem tr1_4_18_64_40 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_18_64 (s : Word) (h : Admissible L168 s) : Good (L1 :: L4 :: L18 :: L64 :: s) := by
   cases s with
@@ -5275,7 +5281,7 @@ private theorem tr1_4_18_72_32 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_18_72 (s : Word) (h : Admissible L160 s) : Good (L1 :: L4 :: L18 :: L72 :: s) := by
   cases s with
@@ -5297,7 +5303,7 @@ private theorem tr1_4_18_96_8 (s : Word) (h : Admissible L128 s) : Good (L1 :: L
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_18_96 (s : Word) (h : Admissible L136 s) : Good (L1 :: L4 :: L18 :: L96 :: s) := by
   cases s with
@@ -5319,7 +5325,7 @@ private theorem tr1_4_18_104 (s : Word) (h : Admissible L128 s) : Good (L1 :: L4
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_4_18 (s : Word) (h : Admissible L232 s) : Good (L1 :: L4 :: L18 :: s) := by
   cases s with
@@ -5365,7 +5371,7 @@ private theorem tr1_6_8_16_32_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_8_16_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L6 :: L8 :: L16 :: L32 :: s) := by
   cases s with
@@ -5387,7 +5393,7 @@ private theorem tr1_6_8_16_64_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_8_16_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L6 :: L8 :: L16 :: L64 :: s) := by
   cases s with
@@ -5409,7 +5415,7 @@ private theorem tr1_6_8_16_96 (s : Word) (h : Admissible L128 s) : Good (L1 :: L
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_8_16 (s : Word) (h : Admissible L224 s) : Good (L1 :: L6 :: L8 :: L16 :: s) := by
   cases s with
@@ -5443,7 +5449,7 @@ private theorem tr1_6_16_8_32_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_16_8_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L6 :: L16 :: L8 :: L32 :: s) := by
   cases s with
@@ -5465,7 +5471,7 @@ private theorem tr1_6_16_8_64_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_16_8_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L6 :: L16 :: L8 :: L64 :: s) := by
   cases s with
@@ -5487,7 +5493,7 @@ private theorem tr1_6_16_8_96 (s : Word) (h : Admissible L128 s) : Good (L1 :: L
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_16_8 (s : Word) (h : Admissible L224 s) : Good (L1 :: L6 :: L16 :: L8 :: s) := by
   cases s with
@@ -5513,7 +5519,7 @@ private theorem tr1_6_16_32_8_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_16_32_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L6 :: L16 :: L32 :: L8 :: s) := by
   cases s with
@@ -5535,7 +5541,7 @@ private theorem tr1_6_16_32_64_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_16_32_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L6 :: L16 :: L32 :: L64 :: s) := by
   cases s with
@@ -5557,7 +5563,7 @@ private theorem tr1_6_16_32_72 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_16_32 (s : Word) (h : Admissible L200 s) : Good (L1 :: L6 :: L16 :: L32 :: s) := by
   cases s with
@@ -5583,7 +5589,7 @@ private theorem tr1_6_16_40_64 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_16_40 (s : Word) (h : Admissible L192 s) : Good (L1 :: L6 :: L16 :: L40 :: s) := by
   cases s with
@@ -5605,7 +5611,7 @@ private theorem tr1_6_16_64_8_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_16_64_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L6 :: L16 :: L64 :: L8 :: s) := by
   cases s with
@@ -5627,7 +5633,7 @@ private theorem tr1_6_16_64_32_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_16_64_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L6 :: L16 :: L64 :: L32 :: s) := by
   cases s with
@@ -5649,7 +5655,7 @@ private theorem tr1_6_16_64_40 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_16_64 (s : Word) (h : Admissible L168 s) : Good (L1 :: L6 :: L16 :: L64 :: s) := by
   cases s with
@@ -5675,7 +5681,7 @@ private theorem tr1_6_16_72_32 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_16_72 (s : Word) (h : Admissible L160 s) : Good (L1 :: L6 :: L16 :: L72 :: s) := by
   cases s with
@@ -5697,7 +5703,7 @@ private theorem tr1_6_16_96_8 (s : Word) (h : Admissible L128 s) : Good (L1 :: L
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_16_96 (s : Word) (h : Admissible L136 s) : Good (L1 :: L6 :: L16 :: L96 :: s) := by
   cases s with
@@ -5719,7 +5725,7 @@ private theorem tr1_6_16_104 (s : Word) (h : Admissible L128 s) : Good (L1 :: L6
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_16 (s : Word) (h : Admissible L232 s) : Good (L1 :: L6 :: L16 :: s) := by
   cases s with
@@ -5753,7 +5759,7 @@ private theorem tr1_6_24_32_64 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_24_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L6 :: L24 :: L32 :: s) := by
   cases s with
@@ -5775,7 +5781,7 @@ private theorem tr1_6_24_64_32 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_24_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L6 :: L24 :: L64 :: s) := by
   cases s with
@@ -5797,7 +5803,7 @@ private theorem tr1_6_24_96 (s : Word) (h : Admissible L128 s) : Good (L1 :: L6 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_6_24 (s : Word) (h : Admissible L224 s) : Good (L1 :: L6 :: L24 :: s) := by
   cases s with
@@ -5835,7 +5841,7 @@ private theorem tr1_16_2_4_8_32_64 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_4_8_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L16 :: L2 :: L4 :: L8 :: L32 :: s) := by
   cases s with
@@ -5857,7 +5863,7 @@ private theorem tr1_16_2_4_8_64_32 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_4_8_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L16 :: L2 :: L4 :: L8 :: L64 :: s) := by
   cases s with
@@ -5879,7 +5885,7 @@ private theorem tr1_16_2_4_8_96 (s : Word) (h : Admissible L128 s) : Good (L1 ::
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_4_8 (s : Word) (h : Admissible L224 s) : Good (L1 :: L16 :: L2 :: L4 :: L8 :: s) := by
   cases s with
@@ -5905,7 +5911,7 @@ private theorem tr1_16_2_4_32_8_64 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_4_32_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L16 :: L2 :: L4 :: L32 :: L8 :: s) := by
   cases s with
@@ -5927,7 +5933,7 @@ private theorem tr1_16_2_4_32_64_8 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_4_32_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L16 :: L2 :: L4 :: L32 :: L64 :: s) := by
   cases s with
@@ -5949,7 +5955,7 @@ private theorem tr1_16_2_4_32_72 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_4_32 (s : Word) (h : Admissible L200 s) : Good (L1 :: L16 :: L2 :: L4 :: L32 :: s) := by
   cases s with
@@ -5975,7 +5981,7 @@ private theorem tr1_16_2_4_40_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_4_40 (s : Word) (h : Admissible L192 s) : Good (L1 :: L16 :: L2 :: L4 :: L40 :: s) := by
   cases s with
@@ -5997,7 +6003,7 @@ private theorem tr1_16_2_4_64_8_32 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_4_64_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L16 :: L2 :: L4 :: L64 :: L8 :: s) := by
   cases s with
@@ -6019,7 +6025,7 @@ private theorem tr1_16_2_4_64_32_8 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_4_64_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L16 :: L2 :: L4 :: L64 :: L32 :: s) := by
   cases s with
@@ -6041,7 +6047,7 @@ private theorem tr1_16_2_4_64_40 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_4_64 (s : Word) (h : Admissible L168 s) : Good (L1 :: L16 :: L2 :: L4 :: L64 :: s) := by
   cases s with
@@ -6067,7 +6073,7 @@ private theorem tr1_16_2_4_72_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_4_72 (s : Word) (h : Admissible L160 s) : Good (L1 :: L16 :: L2 :: L4 :: L72 :: s) := by
   cases s with
@@ -6089,7 +6095,7 @@ private theorem tr1_16_2_4_96_8 (s : Word) (h : Admissible L128 s) : Good (L1 ::
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_4_96 (s : Word) (h : Admissible L136 s) : Good (L1 :: L16 :: L2 :: L4 :: L96 :: s) := by
   cases s with
@@ -6111,7 +6117,7 @@ private theorem tr1_16_2_4_104 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_4 (s : Word) (h : Admissible L232 s) : Good (L1 :: L16 :: L2 :: L4 :: s) := by
   cases s with
@@ -6145,7 +6151,7 @@ private theorem tr1_16_2_32_4_8_64 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_32_4_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L16 :: L2 :: L32 :: L4 :: L8 :: s) := by
   cases s with
@@ -6167,7 +6173,7 @@ private theorem tr1_16_2_32_4_64_8 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_32_4_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L16 :: L2 :: L32 :: L4 :: L64 :: s) := by
   cases s with
@@ -6189,7 +6195,7 @@ private theorem tr1_16_2_32_4_72 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_32_4 (s : Word) (h : Admissible L200 s) : Good (L1 :: L16 :: L2 :: L32 :: L4 :: s) := by
   cases s with
@@ -6223,7 +6229,7 @@ private theorem tr1_16_2_36_8_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_36_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L16 :: L2 :: L36 :: L8 :: s) := by
   cases s with
@@ -6245,7 +6251,7 @@ private theorem tr1_16_2_36_64_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_36_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L16 :: L2 :: L36 :: L64 :: s) := by
   cases s with
@@ -6267,7 +6273,7 @@ private theorem tr1_16_2_36_72 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_2_36 (s : Word) (h : Admissible L200 s) : Good (L1 :: L16 :: L2 :: L36 :: s) := by
   cases s with
@@ -6305,7 +6311,7 @@ private theorem tr1_16_4_2_8_32_64 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_2_8_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L16 :: L4 :: L2 :: L8 :: L32 :: s) := by
   cases s with
@@ -6327,7 +6333,7 @@ private theorem tr1_16_4_2_8_64_32 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_2_8_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L16 :: L4 :: L2 :: L8 :: L64 :: s) := by
   cases s with
@@ -6349,7 +6355,7 @@ private theorem tr1_16_4_2_8_96 (s : Word) (h : Admissible L128 s) : Good (L1 ::
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_2_8 (s : Word) (h : Admissible L224 s) : Good (L1 :: L16 :: L4 :: L2 :: L8 :: s) := by
   cases s with
@@ -6375,7 +6381,7 @@ private theorem tr1_16_4_2_32_8_64 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_2_32_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L16 :: L4 :: L2 :: L32 :: L8 :: s) := by
   cases s with
@@ -6397,7 +6403,7 @@ private theorem tr1_16_4_2_32_64_8 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_2_32_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L16 :: L4 :: L2 :: L32 :: L64 :: s) := by
   cases s with
@@ -6419,7 +6425,7 @@ private theorem tr1_16_4_2_32_72 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_2_32 (s : Word) (h : Admissible L200 s) : Good (L1 :: L16 :: L4 :: L2 :: L32 :: s) := by
   cases s with
@@ -6445,7 +6451,7 @@ private theorem tr1_16_4_2_40_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_2_40 (s : Word) (h : Admissible L192 s) : Good (L1 :: L16 :: L4 :: L2 :: L40 :: s) := by
   cases s with
@@ -6467,7 +6473,7 @@ private theorem tr1_16_4_2_64_8_32 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_2_64_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L16 :: L4 :: L2 :: L64 :: L8 :: s) := by
   cases s with
@@ -6489,7 +6495,7 @@ private theorem tr1_16_4_2_64_32_8 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_2_64_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L16 :: L4 :: L2 :: L64 :: L32 :: s) := by
   cases s with
@@ -6511,7 +6517,7 @@ private theorem tr1_16_4_2_64_40 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_2_64 (s : Word) (h : Admissible L168 s) : Good (L1 :: L16 :: L4 :: L2 :: L64 :: s) := by
   cases s with
@@ -6537,7 +6543,7 @@ private theorem tr1_16_4_2_72_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_2_72 (s : Word) (h : Admissible L160 s) : Good (L1 :: L16 :: L4 :: L2 :: L72 :: s) := by
   cases s with
@@ -6559,7 +6565,7 @@ private theorem tr1_16_4_2_96_8 (s : Word) (h : Admissible L128 s) : Good (L1 ::
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_2_96 (s : Word) (h : Admissible L136 s) : Good (L1 :: L16 :: L4 :: L2 :: L96 :: s) := by
   cases s with
@@ -6581,7 +6587,7 @@ private theorem tr1_16_4_2_104 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_2 (s : Word) (h : Admissible L232 s) : Good (L1 :: L16 :: L4 :: L2 :: s) := by
   cases s with
@@ -6615,7 +6621,7 @@ private theorem tr1_16_4_64_2_8_32 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_64_2_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L16 :: L4 :: L64 :: L2 :: L8 :: s) := by
   cases s with
@@ -6637,7 +6643,7 @@ private theorem tr1_16_4_64_2_32_8 (s : Word) (h : Admissible L128 s) : Good (L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_64_2_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L16 :: L4 :: L64 :: L2 :: L32 :: s) := by
   cases s with
@@ -6659,7 +6665,7 @@ private theorem tr1_16_4_64_2_40 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_64_2 (s : Word) (h : Admissible L168 s) : Good (L1 :: L16 :: L4 :: L64 :: L2 :: s) := by
   cases s with
@@ -6693,7 +6699,7 @@ private theorem tr1_16_4_66_8_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_66_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L16 :: L4 :: L66 :: L8 :: s) := by
   cases s with
@@ -6715,7 +6721,7 @@ private theorem tr1_16_4_66_32_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_66_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L16 :: L4 :: L66 :: L32 :: s) := by
   cases s with
@@ -6737,7 +6743,7 @@ private theorem tr1_16_4_66_40 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_4_66 (s : Word) (h : Admissible L168 s) : Good (L1 :: L16 :: L4 :: L66 :: s) := by
   cases s with
@@ -6775,7 +6781,7 @@ private theorem tr1_16_6_8_32_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_6_8_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L16 :: L6 :: L8 :: L32 :: s) := by
   cases s with
@@ -6797,7 +6803,7 @@ private theorem tr1_16_6_8_64_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_6_8_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L16 :: L6 :: L8 :: L64 :: s) := by
   cases s with
@@ -6819,7 +6825,7 @@ private theorem tr1_16_6_8_96 (s : Word) (h : Admissible L128 s) : Good (L1 :: L
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_6_8 (s : Word) (h : Admissible L224 s) : Good (L1 :: L16 :: L6 :: L8 :: s) := by
   cases s with
@@ -6845,7 +6851,7 @@ private theorem tr1_16_6_32_8_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_6_32_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L16 :: L6 :: L32 :: L8 :: s) := by
   cases s with
@@ -6867,7 +6873,7 @@ private theorem tr1_16_6_32_64_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_6_32_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L16 :: L6 :: L32 :: L64 :: s) := by
   cases s with
@@ -6889,7 +6895,7 @@ private theorem tr1_16_6_32_72 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_6_32 (s : Word) (h : Admissible L200 s) : Good (L1 :: L16 :: L6 :: L32 :: s) := by
   cases s with
@@ -6915,7 +6921,7 @@ private theorem tr1_16_6_40_64 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_6_40 (s : Word) (h : Admissible L192 s) : Good (L1 :: L16 :: L6 :: L40 :: s) := by
   cases s with
@@ -6937,7 +6943,7 @@ private theorem tr1_16_6_64_8_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_6_64_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L16 :: L6 :: L64 :: L8 :: s) := by
   cases s with
@@ -6959,7 +6965,7 @@ private theorem tr1_16_6_64_32_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_6_64_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L16 :: L6 :: L64 :: L32 :: s) := by
   cases s with
@@ -6981,7 +6987,7 @@ private theorem tr1_16_6_64_40 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_6_64 (s : Word) (h : Admissible L168 s) : Good (L1 :: L16 :: L6 :: L64 :: s) := by
   cases s with
@@ -7007,7 +7013,7 @@ private theorem tr1_16_6_72_32 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_6_72 (s : Word) (h : Admissible L160 s) : Good (L1 :: L16 :: L6 :: L72 :: s) := by
   cases s with
@@ -7029,7 +7035,7 @@ private theorem tr1_16_6_96_8 (s : Word) (h : Admissible L128 s) : Good (L1 :: L
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_6_96 (s : Word) (h : Admissible L136 s) : Good (L1 :: L16 :: L6 :: L96 :: s) := by
   cases s with
@@ -7051,7 +7057,7 @@ private theorem tr1_16_6_104 (s : Word) (h : Admissible L128 s) : Good (L1 :: L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_16_6 (s : Word) (h : Admissible L232 s) : Good (L1 :: L16 :: L6 :: s) := by
   cases s with
@@ -7097,7 +7103,7 @@ private theorem tr1_18_4_8_32_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_4_8_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L18 :: L4 :: L8 :: L32 :: s) := by
   cases s with
@@ -7119,7 +7125,7 @@ private theorem tr1_18_4_8_64_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_4_8_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L18 :: L4 :: L8 :: L64 :: s) := by
   cases s with
@@ -7141,7 +7147,7 @@ private theorem tr1_18_4_8_96 (s : Word) (h : Admissible L128 s) : Good (L1 :: L
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_4_8 (s : Word) (h : Admissible L224 s) : Good (L1 :: L18 :: L4 :: L8 :: s) := by
   cases s with
@@ -7167,7 +7173,7 @@ private theorem tr1_18_4_32_8_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_4_32_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L18 :: L4 :: L32 :: L8 :: s) := by
   cases s with
@@ -7189,7 +7195,7 @@ private theorem tr1_18_4_32_64_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_4_32_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L18 :: L4 :: L32 :: L64 :: s) := by
   cases s with
@@ -7211,7 +7217,7 @@ private theorem tr1_18_4_32_72 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_4_32 (s : Word) (h : Admissible L200 s) : Good (L1 :: L18 :: L4 :: L32 :: s) := by
   cases s with
@@ -7237,7 +7243,7 @@ private theorem tr1_18_4_40_64 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_4_40 (s : Word) (h : Admissible L192 s) : Good (L1 :: L18 :: L4 :: L40 :: s) := by
   cases s with
@@ -7259,7 +7265,7 @@ private theorem tr1_18_4_64_8_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_4_64_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L18 :: L4 :: L64 :: L8 :: s) := by
   cases s with
@@ -7281,7 +7287,7 @@ private theorem tr1_18_4_64_32_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_4_64_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L18 :: L4 :: L64 :: L32 :: s) := by
   cases s with
@@ -7303,7 +7309,7 @@ private theorem tr1_18_4_64_40 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_4_64 (s : Word) (h : Admissible L168 s) : Good (L1 :: L18 :: L4 :: L64 :: s) := by
   cases s with
@@ -7329,7 +7335,7 @@ private theorem tr1_18_4_72_32 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_4_72 (s : Word) (h : Admissible L160 s) : Good (L1 :: L18 :: L4 :: L72 :: s) := by
   cases s with
@@ -7351,7 +7357,7 @@ private theorem tr1_18_4_96_8 (s : Word) (h : Admissible L128 s) : Good (L1 :: L
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_4_96 (s : Word) (h : Admissible L136 s) : Good (L1 :: L18 :: L4 :: L96 :: s) := by
   cases s with
@@ -7373,7 +7379,7 @@ private theorem tr1_18_4_104 (s : Word) (h : Admissible L128 s) : Good (L1 :: L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_4 (s : Word) (h : Admissible L232 s) : Good (L1 :: L18 :: L4 :: s) := by
   cases s with
@@ -7407,7 +7413,7 @@ private theorem tr1_18_32_4_8_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_32_4_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L18 :: L32 :: L4 :: L8 :: s) := by
   cases s with
@@ -7429,7 +7435,7 @@ private theorem tr1_18_32_4_64_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_32_4_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L18 :: L32 :: L4 :: L64 :: s) := by
   cases s with
@@ -7451,7 +7457,7 @@ private theorem tr1_18_32_4_72 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_32_4 (s : Word) (h : Admissible L200 s) : Good (L1 :: L18 :: L32 :: L4 :: s) := by
   cases s with
@@ -7485,7 +7491,7 @@ private theorem tr1_18_36_8_64 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_36_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L18 :: L36 :: L8 :: s) := by
   cases s with
@@ -7507,7 +7513,7 @@ private theorem tr1_18_36_64_8 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_36_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L18 :: L36 :: L64 :: s) := by
   cases s with
@@ -7529,7 +7535,7 @@ private theorem tr1_18_36_72 (s : Word) (h : Admissible L128 s) : Good (L1 :: L1
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_18_36 (s : Word) (h : Admissible L200 s) : Good (L1 :: L18 :: L36 :: s) := by
   cases s with
@@ -7567,7 +7573,7 @@ private theorem tr1_20_2_8_32_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_2_8_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L20 :: L2 :: L8 :: L32 :: s) := by
   cases s with
@@ -7589,7 +7595,7 @@ private theorem tr1_20_2_8_64_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_2_8_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L20 :: L2 :: L8 :: L64 :: s) := by
   cases s with
@@ -7611,7 +7617,7 @@ private theorem tr1_20_2_8_96 (s : Word) (h : Admissible L128 s) : Good (L1 :: L
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_2_8 (s : Word) (h : Admissible L224 s) : Good (L1 :: L20 :: L2 :: L8 :: s) := by
   cases s with
@@ -7637,7 +7643,7 @@ private theorem tr1_20_2_32_8_64 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_2_32_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L20 :: L2 :: L32 :: L8 :: s) := by
   cases s with
@@ -7659,7 +7665,7 @@ private theorem tr1_20_2_32_64_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_2_32_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L20 :: L2 :: L32 :: L64 :: s) := by
   cases s with
@@ -7681,7 +7687,7 @@ private theorem tr1_20_2_32_72 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_2_32 (s : Word) (h : Admissible L200 s) : Good (L1 :: L20 :: L2 :: L32 :: s) := by
   cases s with
@@ -7707,7 +7713,7 @@ private theorem tr1_20_2_40_64 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_2_40 (s : Word) (h : Admissible L192 s) : Good (L1 :: L20 :: L2 :: L40 :: s) := by
   cases s with
@@ -7729,7 +7735,7 @@ private theorem tr1_20_2_64_8_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_2_64_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L20 :: L2 :: L64 :: L8 :: s) := by
   cases s with
@@ -7751,7 +7757,7 @@ private theorem tr1_20_2_64_32_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_2_64_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L20 :: L2 :: L64 :: L32 :: s) := by
   cases s with
@@ -7773,7 +7779,7 @@ private theorem tr1_20_2_64_40 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_2_64 (s : Word) (h : Admissible L168 s) : Good (L1 :: L20 :: L2 :: L64 :: s) := by
   cases s with
@@ -7799,7 +7805,7 @@ private theorem tr1_20_2_72_32 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_2_72 (s : Word) (h : Admissible L160 s) : Good (L1 :: L20 :: L2 :: L72 :: s) := by
   cases s with
@@ -7821,7 +7827,7 @@ private theorem tr1_20_2_96_8 (s : Word) (h : Admissible L128 s) : Good (L1 :: L
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_2_96 (s : Word) (h : Admissible L136 s) : Good (L1 :: L20 :: L2 :: L96 :: s) := by
   cases s with
@@ -7843,7 +7849,7 @@ private theorem tr1_20_2_104 (s : Word) (h : Admissible L128 s) : Good (L1 :: L2
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_2 (s : Word) (h : Admissible L232 s) : Good (L1 :: L20 :: L2 :: s) := by
   cases s with
@@ -7877,7 +7883,7 @@ private theorem tr1_20_64_2_8_32 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_64_2_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L20 :: L64 :: L2 :: L8 :: s) := by
   cases s with
@@ -7899,7 +7905,7 @@ private theorem tr1_20_64_2_32_8 (s : Word) (h : Admissible L128 s) : Good (L1 :
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_64_2_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L20 :: L64 :: L2 :: L32 :: s) := by
   cases s with
@@ -7921,7 +7927,7 @@ private theorem tr1_20_64_2_40 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_64_2 (s : Word) (h : Admissible L168 s) : Good (L1 :: L20 :: L64 :: L2 :: s) := by
   cases s with
@@ -7955,7 +7961,7 @@ private theorem tr1_20_66_8_32 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_66_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L20 :: L66 :: L8 :: s) := by
   cases s with
@@ -7977,7 +7983,7 @@ private theorem tr1_20_66_32_8 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_66_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L20 :: L66 :: L32 :: s) := by
   cases s with
@@ -7999,7 +8005,7 @@ private theorem tr1_20_66_40 (s : Word) (h : Admissible L128 s) : Good (L1 :: L2
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_20_66 (s : Word) (h : Admissible L168 s) : Good (L1 :: L20 :: L66 :: s) := by
   cases s with
@@ -8037,7 +8043,7 @@ private theorem tr1_22_8_32_64 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_22_8_32 (s : Word) (h : Admissible L192 s) : Good (L1 :: L22 :: L8 :: L32 :: s) := by
   cases s with
@@ -8059,7 +8065,7 @@ private theorem tr1_22_8_64_32 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_22_8_64 (s : Word) (h : Admissible L160 s) : Good (L1 :: L22 :: L8 :: L64 :: s) := by
   cases s with
@@ -8081,7 +8087,7 @@ private theorem tr1_22_8_96 (s : Word) (h : Admissible L128 s) : Good (L1 :: L22
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_22_8 (s : Word) (h : Admissible L224 s) : Good (L1 :: L22 :: L8 :: s) := by
   cases s with
@@ -8107,7 +8113,7 @@ private theorem tr1_22_32_8_64 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_22_32_8 (s : Word) (h : Admissible L192 s) : Good (L1 :: L22 :: L32 :: L8 :: s) := by
   cases s with
@@ -8129,7 +8135,7 @@ private theorem tr1_22_32_64_8 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_22_32_64 (s : Word) (h : Admissible L136 s) : Good (L1 :: L22 :: L32 :: L64 :: s) := by
   cases s with
@@ -8151,7 +8157,7 @@ private theorem tr1_22_32_72 (s : Word) (h : Admissible L128 s) : Good (L1 :: L2
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_22_32 (s : Word) (h : Admissible L200 s) : Good (L1 :: L22 :: L32 :: s) := by
   cases s with
@@ -8177,7 +8183,7 @@ private theorem tr1_22_40_64 (s : Word) (h : Admissible L128 s) : Good (L1 :: L2
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_22_40 (s : Word) (h : Admissible L192 s) : Good (L1 :: L22 :: L40 :: s) := by
   cases s with
@@ -8199,7 +8205,7 @@ private theorem tr1_22_64_8_32 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_22_64_8 (s : Word) (h : Admissible L160 s) : Good (L1 :: L22 :: L64 :: L8 :: s) := by
   cases s with
@@ -8221,7 +8227,7 @@ private theorem tr1_22_64_32_8 (s : Word) (h : Admissible L128 s) : Good (L1 :: 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_22_64_32 (s : Word) (h : Admissible L136 s) : Good (L1 :: L22 :: L64 :: L32 :: s) := by
   cases s with
@@ -8243,7 +8249,7 @@ private theorem tr1_22_64_40 (s : Word) (h : Admissible L128 s) : Good (L1 :: L2
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_22_64 (s : Word) (h : Admissible L168 s) : Good (L1 :: L22 :: L64 :: s) := by
   cases s with
@@ -8269,7 +8275,7 @@ private theorem tr1_22_72_32 (s : Word) (h : Admissible L128 s) : Good (L1 :: L2
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_22_72 (s : Word) (h : Admissible L160 s) : Good (L1 :: L22 :: L72 :: s) := by
   cases s with
@@ -8291,7 +8297,7 @@ private theorem tr1_22_96_8 (s : Word) (h : Admissible L128 s) : Good (L1 :: L22
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_22_96 (s : Word) (h : Admissible L136 s) : Good (L1 :: L22 :: L96 :: s) := by
   cases s with
@@ -8313,7 +8319,7 @@ private theorem tr1_22_104 (s : Word) (h : Admissible L128 s) : Good (L1 :: L22 
     | cons b bs =>
       obtain ⟨hne,hsub,_⟩ := ht
       obtain ⟨v,hv⟩ := hne
-      have hem := (Finset.mem_filter.mp (hsub hv)).1
+      have hem := (z3.mp (hsub hv)).1
       simp [empty_ok] at hem
 private theorem tr1_22 (s : Word) (h : Admissible L232 s) : Good (L1 :: L22 :: s) := by
   cases s with
@@ -8363,12 +8369,12 @@ private theorem tr (s : Word) (h : Admissible L255 s) : Good (s) := by
     rcases possible255 hn hs with rfl
     rw [p255_1.2.2] at ht
     exact tr1 s ht
-theorem packed_good {s : Word} (h : Admissible Finset.univ s) : Good s := tr s (start_ok ▸ h)
+theorem packed_good {s : Word} (h : Admissible zg s) : Good s := tr s (start_ok ▸ h)
 end OMA.S_oeis_a305716.Census
 
 namespace OMA.S_oeis_a305716.Census
 
-def fiber (f : Lab) (i : ℕ) : Layer := Finset.univ.filter fun u => f u=i
+def fiber (f : Lab) (i : ℕ) : Layer := zg.filter fun u => f u=i
 @[simp] theorem mem_fiber (f : Lab) (i : ℕ) (u : Cube) : u∈fiber f i ↔ f u=i := by simp [fiber]
 
 def wrap (s : Layer) : Option Layer := if s=∅ then none else some s
@@ -8379,19 +8385,19 @@ theorem wrap_inj {a b : Layer} (h : wrap a=wrap b) : a=b := by
 theorem heldL (f : Lab) (i : ℕ) (u : Cube) :
     u ∈ leftHeld (fiber f i) (fiber f (i+1)) ↔
       f u=i ∧ ∃ v, sub u v=true ∧ f v=i+1 := by
-  simp only [leftHeld,Finset.mem_filter,mem_fiber]
+  simp only [leftHeld,z3,mem_fiber]
   grind
 
 theorem heldR (f : Lab) (i : ℕ) (u : Cube) :
     u ∈ rightHeld (fiber f i) (fiber f (i+1)) ↔
       f u=i+1 ∧ ∃ v, sub v u=true ∧ f v=i := by
-  simp only [rightHeld,Finset.mem_filter,mem_fiber]
+  simp only [rightHeld,z3,mem_fiber]
   grind
 
 theorem bk_layers (f : Lab) (i : ℕ) :
     (fiber (bk i f) i, fiber (bk i f) (i+1)) = touch (fiber f i) (fiber f (i+1)) := by
   apply Prod.ext <;> apply Finset.ext <;> intro u <;> dsimp only <;>
-    simp only [touch,mem_fiber,Finset.mem_union,Finset.mem_sdiff,heldL,heldR,bk] <;>
+    simp only [touch,mem_fiber,Finset.mem_union,zi,heldL,heldR,bk] <;>
     split_ifs <;> grind
 
 theorem untouched (f : Lab) {i j : ℕ} (h : j≠i) (h' : j≠i+1) :
@@ -8403,14 +8409,14 @@ theorem nonempty_touch {a b : Layer} (ha : a.Nonempty) (hb : b.Nonempty) :
     (touch a b).1.Nonempty ∧ (touch a b).2.Nonempty := by
   by_cases h : ∃ u ∈ a, ∃ v ∈ b, sub u v=true
   · obtain ⟨u,hu,v,hv,p⟩ := h
-    exact ⟨⟨u,Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hu,v,hv,p⟩)⟩,
-      ⟨v,Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hv,u,hu,p⟩)⟩⟩
+    exact ⟨⟨u,zr _ (z3.mpr ⟨hu,v,hv,p⟩)⟩,
+      ⟨v,zr _ (z3.mpr ⟨hv,u,hu,p⟩)⟩⟩
   · obtain ⟨u,hu⟩ := ha
     obtain ⟨v,hv⟩ := hb
-    refine ⟨⟨v, Finset.mem_union_right _ (Finset.mem_sdiff.mpr ⟨hv,?_⟩)⟩,
-      ⟨u,Finset.mem_union_right _ (Finset.mem_sdiff.mpr ⟨hu,?_⟩)⟩⟩
-    · intro y; obtain ⟨z,hz,hzv⟩ := (Finset.mem_filter.mp y).2; exact h ⟨z,hz,v,hv,hzv⟩
-    · intro y; obtain ⟨z,hz,huz⟩ := (Finset.mem_filter.mp y).2; exact h ⟨u,hu,z,hz,huz⟩
+    refine ⟨⟨v, zq _ (zi.mpr ⟨hv,?_⟩)⟩,
+      ⟨u,zq _ (zi.mpr ⟨hu,?_⟩)⟩⟩
+    · intro y; obtain ⟨z,hz,hzv⟩ := (z3.mp y).2; exact h ⟨z,hz,v,hv,hzv⟩
+    · intro y; obtain ⟨z,hz,huz⟩ := (z3.mp y).2; exact h ⟨u,hu,z,hz,huz⟩
 
 theorem step_wrap (a b : Layer) :
     Content.step touch (wrap a) (wrap b) = (wrap (touch a b).1, wrap (touch a b).2) := by
@@ -8418,7 +8424,7 @@ theorem step_wrap (a b : Layer) :
   · subst a; simp [touch,leftHeld,rightHeld,wrap,Content.step]
   by_cases hb : b=∅
   · subst b; simp [touch,leftHeld,rightHeld,wrap,Content.step,ha]
-  have z := nonempty_touch (Finset.nonempty_iff_ne_empty.mpr ha) (Finset.nonempty_iff_ne_empty.mpr hb)
+  have z := nonempty_touch (zb.mpr ha) (zb.mpr hb)
   simp [wrap,ha,hb,z.1.ne_empty,z.2.ne_empty,Content.step]
 
 def segment (f : Lab) (i n : ℕ) : List (Option Layer) :=
@@ -8457,12 +8463,12 @@ theorem sweep_segment (n : ℕ) (f : Lab) (i : ℕ) :
     rw [step_wrap,←bk_layers f i]
 
 theorem sweep_fold (n : ℕ) (f : Lab) (i : ℕ) :
-    sweep f i n = (List.range n).foldl (fun g j => bk (j+i) g) f := by
+    sweep f i n = (zo n).foldl (fun g j => bk (j+i) g) f := by
   induction n generalizing f i with
   | zero => rfl
   | succ n ih =>
     rw [sweep, List.range_succ_eq_map, List.foldl_cons,List.foldl_map,ih]
-    simp [Nat.add_comm,Nat.add_left_comm]
+    simp [zk,zm]
 
 def layout (Q : ℕ) (f : Lab) := segment f 1 Q
 
@@ -8471,7 +8477,7 @@ theorem layout_prom (Q : ℕ) (f : Lab) :
   cases Q with
   | zero => rfl
   | succ n =>
-    change segment ((List.range n).foldl (fun g i => bk (i+1) g) f) 1 (n+1) = _
+    change segment ((zo n).foldl (fun g i => bk (i+1) g) f) 1 (n+1) = _
     rw [←sweep_fold,sweep_segment]; rfl
 end OMA.S_oeis_a305716.Census
 
@@ -8488,7 +8494,7 @@ theorem recover_segment {f g : Lab} (i n : ℕ) (h : segment f i n = segment g i
   induction n generalizing i with
   | zero => omega
   | succ n ih =>
-    obtain ⟨a,b⟩ := List.cons.inj (show wrap (fiber f i) :: _ = wrap (fiber g i) :: _ from h)
+    obtain ⟨a,b⟩ := ze (show wrap (fiber f i) :: _ = wrap (fiber g i) :: _ from h)
     by_cases e : i=j
     · subst j; exact wrap_inj a
     · exact ih (i+1) b (by omega) (by omega)
@@ -8501,36 +8507,36 @@ theorem layout_injective {f g : Lab} {Q : ℕ} (hf : Valid Q f) (h : layout Q f=
   have : u∈fiber f (f u) := (mem_fiber f _ u).2 rfl
   rw [e,mem_fiber] at this; exact this.symm
 
-def remaining (f : Lab) (i : ℕ) : Layer := Finset.univ.filter fun u => i≤f u
+def remaining (f : Lab) (i : ℕ) : Layer := zg.filter fun u => i≤f u
 @[simp] theorem zz00 (f : Lab) (i : ℕ) (u : Cube) : u ∈ remaining f i ↔ i≤f u := by
   simp [remaining]
 
 theorem admissible_layout {Q : ℕ} {f : Lab} (hf : Valid Q f) :
-    Admissible Finset.univ (Content.used (layout Q f)) := by
+    Admissible zg (Content.used (layout Q f)) := by
   have go (n i : ℕ) (eq : i+n=Q+1) : Admissible (remaining f i) (Content.used (segment f i n)) := by
     induction n generalizing i with
     | zero =>
       change remaining f i = ∅
-      apply Finset.eq_empty_iff_forall_notMem.mpr
+      apply zd.mpr
       intro u h; have := (zz00 f i u).1 h; have := hf.1 u; omega
     | succ n ih =>
       have h := ih (i+1) (by omega)
       have e : remaining f i \ fiber f i = remaining f (i+1) := by
-        ext u; simp only [Finset.mem_sdiff,zz00,mem_fiber]; omega
+        ext u; simp only [zi,zz00,mem_fiber]; omega
       by_cases he : fiber f i=∅
       · simp [Content.used,segment,wrap,he] at *
         exact e ▸ h
       · change Admissible (remaining f i) ((wrap (fiber f i) :: segment f (i+1) n).filterMap id)
         rw [show wrap (fiber f i)=some (fiber f i) by simp [wrap,he]]
-        refine ⟨Finset.nonempty_iff_ne_empty.mpr he,?_,e ▸ h⟩
+        refine ⟨zb.mpr he,?_,e ▸ h⟩
         intro u hu
         have fu := (mem_fiber f i u).1 hu
-        refine Finset.mem_filter.mpr ⟨(zz00 f i u).2 fu.ge,?_⟩
+        refine z3.mpr ⟨(zz00 f i u).2 fu.ge,?_⟩
         intro v hv
         cases hsub : sub v u with
         | false => rfl
         | true => have := hf.2 v u hsub; have := (zz00 f i v).1 hv; omega
-  have e : remaining f 1 = Finset.univ := Finset.eq_univ_of_forall fun u => (zz00 f 1 u).2 (hf.1 u).1
+  have e : remaining f 1 = zg := Finset.eq_univ_of_forall fun u => (zz00 f 1 u).2 (hf.1 u).1
   simpa only [←e,layout] using go Q 1 (by omega)
 
 theorem recover_word {α : Type*} {u v : List (Option α)}
@@ -8541,18 +8547,18 @@ theorem recover_word {α : Type*} {u v : List (Option α)}
     cases v with
     | nil => simp [Content.mask] at hm
     | cons y ys =>
-      obtain ⟨h₁,h₂⟩ := List.cons.inj (show x.isSome :: Content.mask xs = y.isSome :: Content.mask ys from hm)
+      obtain ⟨h₁,h₂⟩ := ze (show x.isSome :: Content.mask xs = y.isSome :: Content.mask ys from hm)
       cases x with
       | none =>
         cases y with
-        | none => exact congrArg (List.cons none) (ih h₂ hu)
+        | none => exact congrArg (zh none) (ih h₂ hu)
         | some y => contradiction
       | some x =>
         cases y with
         | none => contradiction
         | some y =>
-          obtain ⟨ex,et⟩ := List.cons.inj (show x :: Content.used xs = y :: Content.used ys from hu)
-          subst y; exact congrArg (List.cons (some x)) (ih h₂ et)
+          obtain ⟨ex,et⟩ := ze (show x :: Content.used xs = y :: Content.used ys from hu)
+          subst y; exact congrArg (zh (some x)) (ih h₂ et)
 
 theorem used_length {α : Type*} (w : List (Option α)) :
     (Content.used w).length = (Content.mask w).count true := by
@@ -8573,7 +8579,7 @@ theorem shape_iter {α : Type*} (op : α → α → α×α) (w : List (Option α
     Content.mask ((Content.full op)^[k] w)=(Content.mask w).rotate k := by
   induction k with
   | zero => simp
-  | succ k ih => rw [iterate_succ_apply',full_shape,ih,List.rotate_rotate]
+  | succ k ih => rw [iterate_succ_apply',full_shape,ih,zt]
 
 theorem turn_power {α : Type*} (op : α → α → α×α) (w : List (Option α)) (Q m : ℕ)
     (hw : (Content.mask w).length=Q) (hm : (Content.used w).length=m) (s : ℕ) :
@@ -8590,7 +8596,7 @@ theorem turn_power {α : Type*} (op : α → α → α×α) (w : List (Option α
     change Content.mask ((Content.full op)^[(Content.mask v).length] v)=Content.mask v ∧
       Content.used ((Content.full op)^[(Content.mask v).length] v)=(Content.packed op)^[(Content.mask v).count true] (Content.used v) at ht
     rw [hvl,hvc] at ht
-    rw [Nat.succ_mul,Nat.succ_mul,Nat.add_comm (s*Q) Q,Nat.add_comm (s*m) m,iterate_add_apply,iterate_add_apply]
+    rw [Nat.succ_mul,Nat.succ_mul,zk (s*Q) Q,zk (s*m) m,iterate_add_apply,iterate_add_apply]
     exact ⟨ht.1.trans h₁,ht.2.trans (congrArg _ h₂)⟩
 
 theorem layout_iter (Q k : ℕ) (f : Lab) :
@@ -8628,21 +8634,21 @@ theorem concat_segment (f : Lab) (i n m : ℕ) :
   | zero => simp [segment]
   | succ n ih =>
     rw [Nat.succ_add,segment,segment,ih]
-    simp [Nat.add_comm,Nat.add_left_comm]
+    simp [zk,zm]
 
 theorem blank_segment (f : Lab) {i n b : ℕ} (hb : ∀ u, f u ≤ b) (hi : b < i) :
-    segment f i n = List.replicate n none := by
+    segment f i n = zx n none := by
   induction n generalizing i with
   | zero => rfl
   | succ n ih =>
     have e : fiber f i=∅ := by
-      apply Finset.eq_empty_iff_forall_notMem.mpr
+      apply zd.mpr
       intro u h
       have := (mem_fiber f i u).mp h; have := hb u; omega
     simp [segment,wrap,e,ih (show b < i+1 by omega),List.replicate_succ]
 
 theorem layout_extend (f : Lab) {q Q : ℕ} (hq : ∀ u, f u≤q) (hQ : q≤Q) :
-    layout Q f = layout q f ++ List.replicate (Q-q) none := by
+    layout Q f = layout q f ++ zx (Q-q) none := by
   unfold layout
   conv_lhs => rw [show Q=q+(Q-q) by omega,concat_segment]
   rw [blank_segment f (i:=1+q) (n:=Q-q) hq (by omega)]
@@ -8664,13 +8670,13 @@ theorem cycle_factor (k : ℕ)
   have a : 0 < (c24.map ((Content.packed touch)^[k])).length := by simp [c24]
   have b : 0 < (c24.rotate k).length := by simp [c24]
   have eq0 : (c24.map ((Content.packed touch)^[k]))[0]'a = (c24.rotate k)[0]'b := by simp only [e]
-  rw [List.getElem_map,List.getElem_rotate,Nat.zero_add] at eq0
-  have hk : k%27 < c24.length := Nat.mod_lt _ (by decide : 0<27)
+  rw [List.getElem_map,List.getElem_rotate,zj] at eq0
+  have hk : k%27 < c24.length := zs _ (by decide : 0<27)
   have h0 : 0 < c24.length := by decide
   change (Content.packed touch)^[k] w1_6_16_8_32_64_128 = c24[k%27] at eq0
   have z : c24[0] = c24[k%27] := h.symm.trans eq0
   have z' := cycle_nodup.getElem_inj_iff.mp z
-  exact Nat.dvd_of_mod_eq_zero z'.symm
+  exact zp z'.symm
 
 theorem lower27 {Q k : ℕ} (hQ : 7≤Q) (h : (prom Q)^[k*Q] witness=witness) : 27 ∣ k := by
   let w := layout Q witness
@@ -8701,7 +8707,7 @@ private theorem get_mask {f : Lab} (i n j : ℕ) (hj : j<n) :
     cases j with
     | zero => simp [segment,Content.mask]
     | succ j =>
-      simpa [segment,Content.mask,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using
+      simpa [segment,Content.mask,Nat.add_assoc,zk,zm] using
         ih (i+1) j (by omega)
 
 private theorem rank_mask (Q j : ℕ) (hj : j<Q) :
@@ -8712,14 +8718,14 @@ private theorem rank_mask (Q j : ℕ) (hj : j<Q) :
   · intro ht
     by_contra! h
     have : fiber byRank (1+j)=∅ := by
-      apply Finset.eq_empty_iff_forall_notMem.mpr
+      apply zd.mpr
       intro u hu; have := (mem_fiber _ _ _).mp hu; have := rk_le u
       unfold byRank at *; omega
     simp [this,wrap] at ht
   · intro h
     obtain ⟨u,hu⟩ := allr ⟨j,h⟩
     have hm : u ∈ fiber byRank (1+j) := (mem_fiber _ _ _).mpr (by unfold byRank; change rk u=j at hu; omega)
-    simp [wrap,Finset.nonempty_iff_ne_empty.mp ⟨u,hm⟩]
+    simp [wrap,zb.mp ⟨u,hm⟩]
 
 theorem prom_modulus {Q k : ℕ} (hQ : 7≤Q)
     (per : ∀ f, Valid Q f → (prom Q)^[k] f=f) : Q ∣ k := by
@@ -8730,21 +8736,21 @@ theorem prom_modulus {Q k : ℕ} (hQ : 7≤Q)
     rw [show ls.rotate k=Content.mask ((Content.full touch)^[k] w) from (shape_iter touch w k).symm]
     dsimp only [ls,w]; rw [←layout_iter,per _ (rankValid hQ)]
   let r := k%Q
-  have hr : r<Q := Nat.mod_lt _ (by omega)
+  have hr : r<Q := zs _ (by omega)
   have eqr : ls.rotate r=ls := by simpa only [r,←hlen,List.rotate_mod] using eq
   have step (j : ℕ) (hj : j<Q) : (j<4 ↔ (j+r)%Q<4) := by
     have e := List.getElem?_rotate (l:=ls) (n:=r) (show j<ls.length by omega)
     rw [eqr,hlen] at e
-    have b := rank_mask Q ((j+r)%Q) (Nat.mod_lt _ (by omega))
+    have b := rank_mask Q ((j+r)%Q) (zs _ (by omega))
     have a := rank_mask Q j hj
     change ls[j]?=some true ↔ j<4 at a
     change ls[(j+r)%Q]?=some true ↔ (j+r)%Q<4 at b
     rw [e] at a; exact a.symm.trans b
   have h₀ := (step 0 (by omega)).mp (by omega)
-  simp only [Nat.zero_add,Nat.mod_eq_of_lt hr] at h₀
+  simp only [zj,zw hr] at h₀
   have h₃ := (step 3 (by omega)).mp (by omega)
-  rw [Nat.mod_eq_of_lt (by omega)] at h₃
-  exact Nat.dvd_of_mod_eq_zero (show r=0 by omega)
+  rw [zw (by omega)] at h₃
+  exact zp (show r=0 by omega)
 
 end OMA.S_oeis_a305716.Census
 
