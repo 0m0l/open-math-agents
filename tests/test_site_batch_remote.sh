@@ -1526,9 +1526,9 @@ grep -qxE '[0-9:]{8} statements/t5\.lean \(receipt 705\) times: checking server:
   ! grep -qE "nothing claimed|the site's queue is empty|check times" "$fx/err" || fail "times, forged: $(grep -E ' times: |nothing claimed|queue is empty' "$fx/err")"
 # (and tools/site_lane.sh reads only whole lines of this log as the claim's own: a forged one inside a line never counts)
 printf '%s\n' "12:00:00 statements/x.lean (receipt 1): rejected leanfast: nothing claimed" "12:00:01 x: the site's queue is empty" > "$fx/lanelog"
-! grep -qxE "$(sed -n 's/^  if grep -qxE "\(.*\)" "\$BC.site.log"; then$/\1/p' "$here/tools/site_lane.sh")" "$fx/lanelog" || fail "site_lane.sh: a forged line inside another taken for the claim's own"
+! grep -qxE "$(sed -n 's/^  if grep -qxE "\(.*\)" "\$clog"; then$/\1/p' "$here/tools/site_lane.sh")" "$fx/lanelog" || fail "site_lane.sh: a forged line inside another taken for the claim's own"
 printf '%s\n' "12:00:02 the checking server did not answer (capacity): nothing claimed" > "$fx/lanelog"
-grep -qxE "$(sed -n 's/^  if grep -qxE "\(.*\)" "\$BC.site.log"; then$/\1/p' "$here/tools/site_lane.sh")" "$fx/lanelog" || fail "site_lane.sh: its own 'nothing claimed' line not read"
+grep -qxE "$(sed -n 's/^  if grep -qxE "\(.*\)" "\$clog"; then$/\1/p' "$here/tools/site_lane.sh")" "$fx/lanelog" || fail "site_lane.sh: its own 'nothing claimed' line not read"
 setup; printf '%s\n' "check times: wall 2s cpu 1s mem 100M" > "$fx/times"
 sed -i 's|^echo .{"verdict":"accepted","reason":"official"}.$|cat "'"$fx"'/times" >\&2; &|' "$fx/check.sh"
 echo "704 statements/t4.lean alice fine-t4" | claim
