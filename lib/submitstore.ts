@@ -418,7 +418,8 @@ export const BACKFILL_BATCH = 100, BACKFILL_BATCH_MAX = 1000, BACKFILL_MAX_BYTES
  * attestation (the PUT carried x-amz-checksum-sha256 and was answered 2xx with that same checksum: S3's check of the
  * bytes it stored; a 412 is never attested); and (2) for the attested ones, a second copy is in the R2 mirror, put in
  * this same step (R2 checks the bytes against sha256 too; claims read from it whenever the bucket cannot serve a body).
- * An attested row without that second copy (mirror writes off, unbound or failed) is read back as before. And rows
+ * An attested row without that second copy (mirror writes off or unbound) is read back as before; with the mirror on
+ * and bound, a row whose R2 put failed is not cleared at all (retried later: "mirror_failed"). And rows
  * whose hash starts with BACKFILL_SAMPLE_PREFIX (1 in 16) are always read back: a bucket that attests bytes it does not
  * serve shows as a read-back mismatch (counted, never cleared, the run stopped).
  */
@@ -435,7 +436,11 @@ export type BackfillStep = {
   /** The first throttling answer of the step (429 or 503): what the gateway said of it (lib/hfbucket.ts BucketErrorInfo). */
   throttle?: { op: string; status: number; code: string | null; retryAfter: string | null; rateLimit: string | null };
   cursor: number; end: number; remainingAtMost: number; done: boolean;
-  /** The mirror's puts of the rows read back (SUBMIT_BLOB_MIRROR "r2" only): failures never keep a row in D1. */
+  /**
+   * The mirror's puts (SUBMIT_BLOB_MIRROR "r2" only). A row whose put failed while the binding is there is not cleared:
+   * it stays in D1 and is tried again later (sub_blob_backfill_retry, reason "mirror_failed"), so a cleared row always
+   * has its two copies; with the binding missing, the rows are cleared on the bucket's proof alone, as before.
+   */
   mirror?: { created: number; existed: number; failed: number };
 };
 export type BackfillSkip = { ran: false; reason: "off" | "mode" | "no_bucket" | "busy" | "closed" | "no_store" };
@@ -997,9 +1002,11 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
           if (bucket.putChecked) ({ put, attested } = await bucket.putChecked(r.sha256, r.content));
           else put = await bucket.put(r.sha256, r.content);
         } catch (e) { throttled("put", e); return { ok: false, reason: `put_${(e as { status?: unknown })?.status ?? "error"}` }; }
-        // the mirror (if on), once the bucket took the body: counted; it never keeps a row from being cleared after a
-        // read-back, and an attested row is cleared without one only when this copy is there (BACKFILL_SAMPLE_PREFIX)
+        // the mirror (if on), once the bucket took the body: counted. With its binding there, a failed put keeps the row
+        // in D1 (tried again later: "mirror_failed"), so a row is never cleared with one copy only; unbound, as before.
+        // An attested row is cleared without a read-back only when this copy is there (BACKFILL_SAMPLE_PREFIX)
         const mirror = await this.mirrorOne(r.sha256, r.content, true);
+        if (mirror === "failed" && this.blobs.mirror?.bucket) return { ok: false, reason: "mirror_failed" };
         if (attested && (mirror === "created" || mirror === "exists") && !r.sha256.startsWith(BACKFILL_SAMPLE_PREFIX)) {
           return { ok: true, put, mirror, attested: true };
         }
@@ -1042,7 +1049,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
           if (o.attested) attestedN++;
           if (o.mirror === "created") mirror.created++; else if (o.mirror === "exists") mirror.existed++; else if (o.mirror === "failed") mirror.failed++;
         }
-        else { failed.push({ r, reason: o.reason }); if (o.mismatch) mismatch++; }
+        else { failed.push({ r, reason: o.reason }); if (o.mismatch) mismatch++; if (o.reason === "mirror_failed") mirror.failed++; }
       });
       const now = clock();
       const shas = JSON.stringify(verified.map((r) => r.sha256));

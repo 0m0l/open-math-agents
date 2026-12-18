@@ -89,8 +89,9 @@ export default defineConfig({
       SUBMIT_BLOB_BACKFILL_STEPS: bindings.text("20"),
       // A second copy of the bodies off Hugging Face (lib/hfbucket.ts R2Mirror, lib/submitenv.ts submitBlobMirror): "r2"
       // puts every body written to the bucket above (the door in "shadow"/"hf", each backfill step) in the R2 bucket
-      // lts-proof-bodies too (one of the same size already there: skipped); a failure there is counted (GET /api/submit
-      // blobStore.mirror), never fatal. Claims and credit read it when the Hugging Face bucket cannot serve a body. "off"
+      // lts-proof-bodies too (one of the same size and stored SHA-256 already there: skipped); a failure there is counted
+      // (GET /api/submit blobStore.mirror), never fatal to a submission; a backfill row whose R2 put failed stays in D1,
+      // retried later. Claims and credit read it when the Hugging Face bucket cannot serve a body. "off"
       // (default): no writes. Declared because the hourly deploy (--force) replaces variables set in the dashboard.
       SUBMIT_BLOB_MIRROR: bindings.text("r2"),
       // The R2 bucket itself (created 17 Dec 2026, owner's go).
@@ -99,7 +100,7 @@ export default defineConfig({
       // stand for GitHub's raw read, with a 1% audit. Off ("0") until the owner turns it on here: declared because the
       // hourly deploy (--force) replaces variables set in the dashboard. An audit's trip (DESK_KV
       // credit:merged-source-trust-off:v1) keeps it off whatever this says.
-      OMA_MERGED_SOURCE_TRUST: bindings.text("0"),
+      OMA_MERGED_SOURCE_TRUST: bindings.text("1"),
       // Phase B bulk credit (app/api/verdict/batch, migration 034; step 2, 17 Dec, owner's go): "1" lets the batch and site
       // lanes send their verdicts in bulk. "0" turns it off; the lanes then send them one by one. Declared here because the
       // hourly deploy (--force) replaces variables set in the dashboard.

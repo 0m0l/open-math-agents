@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CONSENT_V1, MANIFEST_HEADER, NAMESPACE, acceptSubmission, gitBlobId, parseKeys, sha256hex } from "../lib/submitcore.ts";
 import { blobKey, blobMirrorMode, HfBucket, MirrorError, R2Mirror, R2_MIRROR_BUCKET } from "../lib/hfbucket.ts";
-import { BLOB_RETRY_MINUTES, blobBackfillStep, D1SubmitStore } from "../lib/submitstore.ts";
+import { BACKFILL_RETRY_MINUTES, BLOB_RETRY_MINUTES, blobBackfillStep, D1SubmitStore } from "../lib/submitstore.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "oma-r2mirror-"));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -40,7 +40,7 @@ function gateway() {
   g.fetch = async (url, init = {}) => {
     const u = new URL(url), method = init.method ?? "GET", headers = Object.fromEntries(Object.entries(init.headers ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
     g.calls.push({ url, method, headers });
-    if (u.host === "cdn.example") {
+    if (u.host === "cas-bridge.xethub.hf.co") {
       const k = u.searchParams.get("k");
       return g.objects.has(k) ? new Response(g.objects.get(k), { status: 200 }) : new Response("", { status: 404 });
     }
@@ -58,7 +58,7 @@ function gateway() {
       return new Response("", { status: 200 });
     }
     if (!g.objects.has(key)) return new Response("", { status: 404 });
-    return new Response(null, { status: 302, headers: { location: `https://cdn.example/o?k=${encodeURIComponent(key)}&sig=x` } });
+    return new Response(null, { status: 302, headers: { location: `https://cas-bridge.xethub.hf.co/o?k=${encodeURIComponent(key)}&sig=x` } });
   };
   g.bucket = () => new HfBucket({ endpoint: "https://left-to-solve.s3.hf.co", bucket: "proof-intake", region: "us-east-1", keyId: "KEYID", secret: SECRET, fetch: g.fetch });
   g.puts = () => g.calls.filter((c) => c.method === "PUT").length;
@@ -97,7 +97,8 @@ const quiet = async (f) => { const e = console.error; console.error = () => {}; 
 
 // --- a stub of the R2 binding (head, put with its sha256 check, get) ----------------------------------------------------
 function r2stub() {
-  const r = { objects: new Map(), calls: [], fail: false, hang: false };
+  // sums: the SHA-256 R2 keeps for an object put with one (its checksums.sha256), as hex; none for objects set directly
+  const r = { objects: new Map(), sums: new Map(), calls: [], fail: false, hang: false };
   const gate = (op, k) => {
     r.calls.push({ op, k });
     if (r.hang) return new Promise(() => {});
@@ -105,12 +106,18 @@ function r2stub() {
     return Promise.resolve();
   };
   r.binding = {
-    head: async (k) => { await gate("head", k); return r.objects.has(k) ? { size: r.objects.get(k).length } : null; },
+    head: async (k) => {
+      await gate("head", k);
+      if (!r.objects.has(k)) return null;
+      const h = r.sums.get(k);
+      return { size: r.objects.get(k).length, checksums: h ? { sha256: Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16)).buffer } : {} };
+    },
     put: async (k, v, o = {}) => {
       await gate("put", k);
       const b = new Uint8Array(v);
       if (o.sha256 && o.sha256 !== await sha256hex(b)) throw new Error("digest mismatch");
       r.objects.set(k, b);
+      if (o.sha256) r.sums.set(k, o.sha256); else r.sums.delete(k);
       return { key: k, size: b.length };
     },
     get: async (k) => { await gate("get", k); const b = r.objects.get(k); return b ? { arrayBuffer: async () => b.slice().buffer } : null; },
@@ -123,7 +130,7 @@ function r2stub() {
 const store = (db, mode, g, r, write = true) =>
   new D1SubmitStore(d1(db), { blobStore: { mode, bucket: g ? g.bucket() : null, mirror: { write, bucket: r ? r.mirror() : null } } });
 
-test("the R2 client: same keys, same size skipped, other size rewritten, hashes checked both ways, bounded, no key in errors", async () => {
+test("the R2 client: same keys, same size and SHA-256 skipped, other size or SHA-256 rewritten, hashes checked both ways, bounded, no key in errors", async () => {
   assert.deepEqual(["r2", "R2", " r2 ", "off", "", undefined, "hf", "s3"].map(blobMirrorMode), ["r2", "r2", "r2", "off", "off", "off", "off", "off"]);
   assert.equal(R2_MIRROR_BUCKET, "lts-proof-bodies");
   const r = r2stub(), m = r.mirror(), body = "theorem t : True := trivial\n", sha = await sha256hex(body);
@@ -133,6 +140,18 @@ test("the R2 client: same keys, same size skipped, other size rewritten, hashes 
   assert.equal(r.ops("put"), 1, "an object of the same size was written again");
   r.objects.set(blobKey(sha), enc.encode("short"));   // another size: rewritten
   assert.equal(await m.put(sha, body), "created");
+  // the same size but other bytes: with no stored SHA-256, or another one, written over (with sha256: R2 checks it)
+  const same = "x".repeat(enc.encode(body).length);
+  for (const sum of [null, await sha256hex(same), "ab"]) {
+    r.objects.set(blobKey(sha), enc.encode(same));
+    if (sum) r.sums.set(blobKey(sha), sum); else r.sums.delete(blobKey(sha));
+    const puts = r.ops("put");
+    assert.equal(await m.put(sha, body), "created", `stored sum ${sum}`);
+    assert.equal(r.ops("put"), puts + 1);
+    assert.equal(await r.text(body), body);
+    assert.equal(r.sums.get(blobKey(sha)), sha);
+  }
+  assert.equal(await m.put(sha, body), "exists");   // same size, same stored SHA-256: left as it is
   assert.equal(await m.get(sha), body);
   assert.equal(await m.get("0".repeat(64)), null);
   const calls = r.calls.length;
@@ -262,7 +281,7 @@ async function seeded(contents) {
   return db;
 }
 
-test("backfill + r2: each row read back from the bucket is put to R2 (no head first: R2 checks the bytes); R2 down: still cleared, counted", { skip }, async () => {
+test("backfill + r2: each row read back from the bucket is put to R2 (no head first: R2 checks the bytes); R2 down: kept in D1, retried, counted", { skip }, async () => {
   const bodies = ["theorem a : True := trivial\n", "theorem b : 1 = 1 := rfl\n", "-- c\n".repeat(300)];
   const db = await seeded(bodies), g = gateway(), r = r2stub();
   r.objects.set(blobKey(await sha256hex(bodies[1])), enc.encode(bodies[1]));   // already in R2
@@ -277,15 +296,36 @@ test("backfill + r2: each row read back from the bucket is put to R2 (no head fi
   assert.deepEqual([s.mirrorStats.put, s.mirrorStats.exists], [3, 0]);
   const st = await s.blobBackfillState();
   assert.deepEqual(st.last.mirror, { created: 3, existed: 0, failed: 0 });
-  // R2 down: the rows are still moved (the bucket holds them, read back), the failures counted
+  // R2 down: the bucket took the rows, but they are not cleared (a cleared row has its two copies): kept in D1, in the
+  // retry table ("mirror_failed", the usual backoff), counted; moved by a later step once R2 is back
   const more = ["theorem d : 2 = 2 := rfl\n", "theorem e : 3 = 3 := rfl\n"];
   const db2 = await seeded(more), g2 = gateway(), r2 = r2stub();
   r2.fail = true;
   const s2 = store(db2, "hf", g2, r2);
-  const o2 = await quiet(() => blobBackfillStep(s2, { flag: "1", mode: "hf" }));
-  assert.deepEqual([o2.moved, o2.failed, o2.done], [2, 0, true]);
+  const t0 = Date.parse("2026-12-18T12:00:00Z");
+  const o2 = await quiet(() => blobBackfillStep(s2, { flag: "1", mode: "hf", now: () => t0 }));
+  assert.deepEqual([o2.moved, o2.failed, o2.done], [0, 2, false]);
   assert.deepEqual(o2.mirror, { created: 0, existed: 0, failed: 2 });
+  assert.deepEqual(blobs(db2).map((x) => [x.content, x.store]), more.map((c) => [c, "d1"]));
+  const retry = db2.prepare("SELECT tries, next_at, reason FROM sub_blob_backfill_retry ORDER BY sha256").all().map((x) => ({ ...x }));
+  const due = new Date(t0 + BACKFILL_RETRY_MINUTES * 60_000).toISOString();
+  assert.deepEqual(retry, [{ tries: 1, next_at: due, reason: "mirror_failed" }, { tries: 1, next_at: due, reason: "mirror_failed" }]);
+  // not due yet: nothing tried; once due and R2 back: both moved, both in R2, the retry table empty
+  const o2b = await quiet(() => blobBackfillStep(s2, { flag: "1", mode: "hf", now: () => t0 + 60_000 }));
+  assert.equal(o2b.moved, 0);
+  r2.fail = false;
+  const o2c = await blobBackfillStep(s2, { flag: "1", mode: "hf", now: () => t0 + BACKFILL_RETRY_MINUTES * 60_000 + 1 });
+  assert.deepEqual([o2c.moved, o2c.failed, o2c.done], [2, 0, true]);
+  assert.deepEqual(o2c.mirror, { created: 2, existed: 0, failed: 0 });
   assert.ok(blobs(db2).every((x) => x.content === "" && x.store === "hf"));
+  for (const b of more) assert.equal(await r2.text(b), b);
+  assert.equal(db2.prepare("SELECT COUNT(*) AS n FROM sub_blob_backfill_retry").get().n, 0);
+  // mirror writes on but the binding missing: cleared on the bucket's read-back, as before (counted)
+  const db4 = await seeded(["theorem g : 5 = 5 := rfl\n"]);
+  const s4 = new D1SubmitStore(d1(db4), { blobStore: { mode: "hf", bucket: gateway().bucket(), mirror: { write: true, bucket: null } } });
+  const o4 = await quiet(() => blobBackfillStep(s4, { flag: "1", mode: "hf" }));
+  assert.deepEqual([o4.moved, o4.failed, o4.done], [1, 0, true]);
+  assert.deepEqual(o4.mirror, { created: 0, existed: 0, failed: 1 });
   // mirror writes off: no mirror field, no R2 call
   const db3 = await seeded(["theorem f : 4 = 4 := rfl\n"]), r3 = r2stub();
   const o3 = await blobBackfillStep(store(db3, "hf", gateway(), r3, false), { flag: "1", mode: "hf" });
