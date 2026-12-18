@@ -1,13 +1,23 @@
 import OMAReductions.R_Erdos827_erdos_827_variants_n_five_le_R2_H1_R1_H1_R1
 import Mathlib
 
--- Adapted from proofs/Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H1.R1.H1.lean on main (Apache-2.0).
--- Credit: @bnb9001, with radius coloring and incidence lemmas after @ivillar, @Genbox,
--- Marcus Buffett and @lettucrisp.
+/-!
+For any n ≥ 3 and any natural threshold b, the sum of the truncated
+pair deficits is at least (b + 4) times the hull size minus 6n.
+The requested case is n = 37 and b = 34.
+
+The planar support and sector lemmas below are adapted from bnb9001's
+lefttosolve2/open-math-agents PR #60636, Apache-2.0, for the R1 branch.
+That file credits the radius colouring to ivillar (#4882) and Genbox (#1550)
+and the fibre count to Marcus Buffett (#4926) and lettucrisp (#25886).
+Here the R2 imports supply the circle and fibre facts directly.
+Changes for R2 include a symmetric relation bound, a local estimate using
+the imported distinct-centres lemma, and a threshold inequality valid
+for arbitrary finite point sets in general position with at least three points.
+-/
 
 open Erdos827 EuclideanGeometry Finset
-
-namespace OMA.HullLemma
+namespace OMA.SupportDeficit
 
 /-- Planar cross product. -/
 noncomputable def cr (p q : ℝ²) : ℝ := p 0 * q 1 - p 1 * q 0
@@ -26,37 +36,6 @@ lemma ext2 {p q : ℝ²} (h0 : p 0 = q 0) (h1 : p 1 = q 1) : p = q := by
 
 lemma sub0 (p q : ℝ²) : (p - q) 0 = p 0 - q 0 := rfl
 lemma sub1 (p q : ℝ²) : (p - q) 1 = p 1 - q 1 := rfl
-
-private theorem reflected_dist (p q x : ℝ²) :
-    dist (p + q - x) p = dist x q := by
-  rw [dist_comm x q, dist_eq_norm, dist_eq_norm]
-  congr 1
-  abel
-
-/-- Two distinct intersections of two distinct circles of the same radius are
-interchanged by the central reflection that interchanges the centers (copied from
-`n_five_le.R1.H3.R1`). -/
-theorem chord_sum {a b p q : ℝ²} {r : ℝ} (hab : a ≠ b) (hpq : p ≠ q)
-    (hap : dist a p = r) (haq : dist a q = r)
-    (hbp : dist b p = r) (hbq : dist b q = r) : a + b = p + q := by
-  have swap (x : ℝ²) (hx : dist x p = r) (hy : dist x q = r) :
-      p + q - x = a ∨ p + q - x = b := by
-    apply eq_of_dist_eq_of_dist_eq_of_finrank_eq_two (by simp) hpq hab hap hbp
-      ((reflected_dist p q x).trans hy) haq hbq
-    rw [add_comm p q, reflected_dist, hx]
-  rcases swap a hap haq with h | h
-  · rcases swap b hbp hbq with k | k
-    · exact (hab (by rw [← sub_right_inj (a := p+q)]; exact h.trans k.symm)).elim
-    · exfalso
-      apply hab
-      ext i
-      have H := congrArg (fun z : ℝ² => z i) h
-      have K := congrArg (fun z : ℝ² => z i) k
-      change p i + q i - a i = a i at H
-      change p i + q i - b i = b i at K
-      linarith
-  · rw [sub_eq_iff_eq_add] at h
-    rw [h, add_comm]
 
 lemma sq_eq_of_dist {p q : ℝ²} {r : ℝ} (h : dist p q = r) :
     (p 0 - q 0) ^ 2 + (p 1 - q 1) ^ 2 = r ^ 2 := by
@@ -139,7 +118,7 @@ theorem one_obtuse {v w z z' o o' : ℝ²} {r : ℝ} (hvw : v ≠ w) (hoo : o �
     (hz' : dist z' o' = r) (hv' : dist v o' = r) (hw' : dist w o' = r)
     (sz : 0 < cr (w - v) (z - v)) (sz' : 0 < cr (w - v) (z' - v)) :
     dt (v - z) (w - z) < 0 ∨ dt (v - z') (w - z') < 0 := by
-  have cs := chord_sum hvw hoo hv hv' hw hw'
+  have cs := OMA.CircumradiusHyperbola.chord_sum hvw hoo hv hv' hw hw'
   have c0 : o' 0 = v 0 + w 0 - o 0 := by
     have := congrArg (fun p : ℝ² => p 0) cs; simp only [PiLp.add_apply] at this; linarith
   have c1 : o' 1 = v 1 + w 1 - o 1 := by
@@ -472,9 +451,30 @@ lemma decomp {X e T : Finset ℝ²} (he : e.card = 2) (hT : T ∈ X.powersetCard
   refine ⟨z, TX (mem_sdiff.mp zT).1, (mem_sdiff.mp zT).2, ?_⟩
   rw [← singleton_union, ← hz, sdiff_union_of_subset heT]
 
+
+/-- A symmetric partial matching covered by O has at most twice as many
+oriented edges as O has elements. No enumeration of the mates is needed. -/
+lemma charge {α : Type*} (P : Finset (α × α)) (O : Finset α)
+    (flip : ∀ p ∈ P, p.swap ∈ P)
+    (mate : ∀ p ∈ P, ∀ q ∈ P, p.1 = q.1 → p = q)
+    (hit : ∀ p ∈ P, p.1 ∈ O ∨ p.2 ∈ O) :
+    P.card ≤ 2 * O.card := by
+  classical
+  let A := P.filter fun p => p.1 ∈ O
+  have small : A.card ≤ O.card := by
+    apply card_le_card_of_injOn Prod.fst
+    · exact fun p hp => (mem_filter.mp hp).2
+    · exact fun p hp q hq => mate p (mem_filter.mp hp).1 q (mem_filter.mp hq).1
+  have cover : P ⊆ A ∪ A.image Prod.swap := by
+    intro p hp
+    rcases hit p hp with l | r
+    · exact mem_union_left _ (mem_filter.mpr ⟨hp, l⟩)
+    · exact mem_union_right _ (mem_image.mpr ⟨p.swap, mem_filter.mpr ⟨flip p hp,r⟩,rfl⟩)
+  have card := (card_le_card cover).trans (card_union_le _ _)
+  have im : (A.image Prod.swap).card ≤ A.card := card_image_le
+  omega
+
 open scoped Classical in
-/-- On a hull edge, the ordered equal-radius pairs of triangles number at most twice the
-obtuse completions. -/
 theorem ord_le {X : Finset ℝ²} (gp : InGeneralPosition (X : Set ℝ²)) {v w : ℝ²}
     (vX : v ∈ X) (wX : w ∈ X) (vw : v ≠ w)
     (strict : ∀ y ∈ X, y ≠ v → y ≠ w → 0 < cr (w - v) (y - v)) :
@@ -492,150 +492,69 @@ theorem ord_le {X : Finset ℝ²} (gp : InGeneralPosition (X : Set ℝ²)) {v w 
   set S := (X.powersetCard 3).filter (e ⊆ ·) with hS
   set P := (S ×ˢ S).filter
     (fun x => x.2 ≠ x.1 ∧ ∃ r, OnCircleOfRadius x.1 r ∧ OnCircleOfRadius x.2 r) with hP
-  let obt (T : Finset ℝ²) : Prop := ∀ z ∈ T, z ≠ v → z ≠ w → dt (v - z) (w - z) < 0
-  set O := S.filter obt with hO
-  have col : ∀ x ∈ P, c x.1 = c x.2 := by
-    intro x hx
-    obtain ⟨hx, -, r, h1, h2⟩ := mem_filter.mp hx
-    obtain ⟨s1, s2⟩ := mem_product.mp hx
-    obtain ⟨t1, t1c⟩ := mem_powersetCard.mp (mem_filter.mp s1).1
-    obtain ⟨t2, t2c⟩ := mem_powersetCard.mp (mem_filter.mp s2).1
-    exact ((track _ t1 t1c r).mpr h1).trans ((track _ t2 t2c r).mpr h2).symm
-  have uniq : ∀ T ∈ S, ∀ U ∈ S, ∀ U2 ∈ S, U ≠ T → U2 ≠ T → c U = c T → c U2 = c T →
-      U = U2 := by
-    intro T hT U hU U2 hU2 ne1 ne2 c1 c2
-    by_contra ne3
+  let Z := X.filter (fun z => z ≠ v ∧ z ≠ w ∧ dt (v - z) (w - z) < 0)
+  let O := Z.image (fun z => insert z e)
+  suffices P.card ≤ 2 * O.card from this.trans (Nat.mul_le_mul_left 2 card_image_le)
+  apply charge P O
+  · rintro ⟨T,U⟩ h
+    obtain ⟨h,ne,r,t,u⟩ := mem_filter.mp h
+    exact mem_filter.mpr ⟨mem_product.mpr (mem_product.mp h).symm,Ne.symm ne,r,u,t⟩
+  · have same : ∀ p ∈ P, c p.1 = c p.2 := by
+      intro p hp
+      obtain ⟨h,_,r,ht,hu⟩ := mem_filter.mp hp
+      obtain ⟨t,u⟩ := mem_product.mp h
+      obtain ⟨tX,t3⟩ := mem_powersetCard.mp (mem_filter.mp t).1
+      obtain ⟨uX,u3⟩ := mem_powersetCard.mp (mem_filter.mp u).1
+      exact ((track _ tX t3 r).mpr ht).trans ((track _ uX u3 r).mpr hu).symm
+    rintro ⟨T,U⟩ hp ⟨T',V⟩ hq h
+    change T = T' at h
+    subst T'
+    have p : U ≠ T := (mem_filter.mp hp).2.1
+    have q : V ≠ T := (mem_filter.mp hq).2.1
+    by_cases eq : U = V
+    · rw [eq]
+    have ht := mem_product.mp (mem_filter.mp hp).1
+    have hu := mem_product.mp (mem_filter.mp hq).1
     have fib := OMA.CircumradiusOverlap.edge_fiber X e c (c T) e2 (cap e eX e2 (c T))
-    have sub : ({T, U, U2} : Finset (Finset ℝ²)) ⊆
-        ((X.powersetCard 3).filter (e ⊆ ·)).filter (fun T3 => c T3 = c T) := by
-      intro x hx
-      rcases mem_insert.mp hx with rfl | hx
-      · exact mem_filter.mpr ⟨hT, rfl⟩
-      rcases mem_insert.mp hx with rfl | hx
-      · exact mem_filter.mpr ⟨hU, c1⟩
-      · rw [mem_singleton.mp hx]; exact mem_filter.mpr ⟨hU2, c2⟩
-    have c3 : ({T, U, U2} : Finset (Finset ℝ²)).card = 3 :=
-      card_eq_three.mpr ⟨_, _, _, Ne.symm ne1, Ne.symm ne2, ne3, rfl⟩
-    have := card_le_card sub
-    omega
-  have geo : ∀ x ∈ P, ¬ obt x.1 → obt x.2 := by
-    intro x hx nob
-    obtain ⟨hxx, ne, r, h1, h2⟩ := mem_filter.mp hx
-    obtain ⟨s1, s2⟩ := mem_product.mp hxx
-    obtain ⟨z, zX, ze, hT⟩ := decomp e2 (mem_filter.mp s1).1 (mem_filter.mp s1).2
-    obtain ⟨y2, zX2, ze2, hU⟩ := decomp e2 (mem_filter.mp s2).1 (mem_filter.mp s2).2
-    have zv : z ≠ v := fun h => ze (by rw [h]; simp [he])
-    have zw : z ≠ w := fun h => ze (by rw [h]; simp [he])
-    have zv2 : y2 ≠ v := fun h => ze2 (by rw [h]; simp [he])
-    have zw2 : y2 ≠ w := fun h => ze2 (by rw [h]; simp [he])
-    have zz : z ≠ y2 := by intro h; apply ne; rw [hT, hU, h]
-    have nobz : ¬ dt (v - z) (w - z) < 0 := by
-      intro hlt; apply nob
-      intro y hy yv yw
-      rw [hT] at hy
-      rcases mem_insert.mp hy with rfl | hy
-      · exact hlt
-      · exfalso; rcases mem_insert.mp hy with rfl | hy
-        · exact yv rfl
-        · exact yw (mem_singleton.mp hy)
-    intro y hy yv yw
-    have yz : y = y2 := by
-      rw [hU] at hy
-      rcases mem_insert.mp hy with rfl | hy
-      · rfl
-      · exfalso; rcases mem_insert.mp hy with rfl | hy
-        · exact yv rfl
-        · exact yw (mem_singleton.mp hy)
-    rw [yz]
-    obtain ⟨o, ho⟩ := h1
-    obtain ⟨o2, ho2⟩ := h2
-    have mT : ∀ p, p = v ∨ p = w ∨ p = z → p ∈ x.1 := by
-      intro p hp; rw [hT]; rcases hp with rfl | rfl | rfl <;> simp [he]
-    have mU : ∀ p, p = v ∨ p = w ∨ p = y2 → p ∈ x.2 := by
-      intro p hp; rw [hU]; rcases hp with rfl | rfl | rfl <;> simp [he]
-    have hoo : o ≠ o2 := by
-      intro hoo
-      apply gp.2 (↑({v, w, z, y2} : Finset ℝ²))
-      · intro p hp
-        simp only [coe_insert, coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff] at hp
-        rcases hp with rfl | rfl | rfl | rfl
-        · exact vX
-        · exact wX
-        · exact zX
-        · exact zX2
-      · rw [Set.ncard_coe_finset]
-        rw [card_insert_of_notMem (by simp [vw, Ne.symm zv, Ne.symm zv2]),
-          card_insert_of_notMem (by simp [Ne.symm zw, Ne.symm zw2]),
-          card_insert_of_notMem (by simp [zz]), card_singleton]
-      · refine ⟨o, r, ?_⟩
-        intro p hp
-        simp only [coe_insert, coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff] at hp
-        rcases hp with rfl | rfl | rfl | rfl
-        · exact ho _ (mT _ (Or.inl rfl))
-        · exact ho _ (mT _ (Or.inr (Or.inl rfl)))
-        · exact ho _ (mT _ (Or.inr (Or.inr rfl)))
-        · rw [hoo]; exact ho2 _ (mU _ (Or.inr (Or.inr rfl)))
-    rcases one_obtuse vw hoo (ho z (mT _ (Or.inr (Or.inr rfl)))) (ho v (mT _ (Or.inl rfl)))
-        (ho w (mT _ (Or.inr (Or.inl rfl)))) (ho2 y2 (mU _ (Or.inr (Or.inr rfl))))
-        (ho2 v (mU _ (Or.inl rfl))) (ho2 w (mU _ (Or.inr (Or.inl rfl))))
-        (strict z zX zv zw) (strict y2 zX2 zv2 zw2) with h | h
-    · exact absurd h nobz
-    · exact h
-  have split := card_filter_add_card_filter_not (s := P) (fun x => obt x.1)
-  have A : (P.filter (fun x => obt x.1)).card ≤ O.card := by
-    apply card_le_card_of_injOn (fun x => x.1)
-    · intro x hx
-      obtain ⟨hxP, ob⟩ := mem_filter.mp hx
-      exact mem_filter.mpr ⟨(mem_product.mp (mem_filter.mp hxP).1).1, ob⟩
-    · intro x hx y hy exy
-      obtain ⟨hxP, -⟩ := mem_filter.mp hx
-      obtain ⟨hyP, -⟩ := mem_filter.mp hy
-      have hx2 := (mem_product.mp (mem_filter.mp hxP).1)
-      have hy2 := (mem_product.mp (mem_filter.mp hyP).1)
-      simp only at exy
-      have cx := col x hxP
-      have cy := col y hyP
-      have e2' : x.2 = y.2 := by
-        apply uniq x.1 hx2.1 x.2 hx2.2 y.2 hy2.2 (mem_filter.mp hxP).2.1
-          (by rw [exy]; exact (mem_filter.mp hyP).2.1) cx.symm (by rw [exy]; exact cy.symm)
-      exact Prod.ext exy e2'
-  have B : (P.filter (fun x => ¬ obt x.1)).card ≤ O.card := by
-    apply card_le_card_of_injOn (fun x => x.2)
-    · intro x hx
-      obtain ⟨hxP, nob⟩ := mem_filter.mp hx
-      exact mem_filter.mpr ⟨(mem_product.mp (mem_filter.mp hxP).1).2, geo x hxP nob⟩
-    · intro x hx y hy exy
-      obtain ⟨hxP, -⟩ := mem_filter.mp hx
-      obtain ⟨hyP, -⟩ := mem_filter.mp hy
-      have hx2 := (mem_product.mp (mem_filter.mp hxP).1)
-      have hy2 := (mem_product.mp (mem_filter.mp hyP).1)
-      simp only at exy
-      have cx := col x hxP
-      have cy := col y hyP
-      have e1' : x.1 = y.1 := by
-        apply uniq x.2 hx2.2 x.1 hx2.1 y.1 hy2.1 (Ne.symm (mem_filter.mp hxP).2.1)
-          (by rw [exy]; exact Ne.symm (mem_filter.mp hyP).2.1) cx (by rw [exy]; exact cy)
-      exact Prod.ext e1' exy
-  have C : O.card ≤ (X.filter (fun z => z ≠ v ∧ z ≠ w ∧ dt (v - z) (w - z) < 0)).card := by
-    have sub : O ⊆ (X.filter (fun z => z ≠ v ∧ z ≠ w ∧ dt (v - z) (w - z) < 0)).image
-        (fun z => insert z e) := by
-      intro T hT
-      obtain ⟨hTS, ob⟩ := mem_filter.mp hT
-      obtain ⟨z, zX, ze, hTz⟩ := decomp e2 (mem_filter.mp hTS).1 (mem_filter.mp hTS).2
-      have zv : z ≠ v := fun h => ze (by rw [h]; simp [he])
-      have zw : z ≠ w := fun h => ze (by rw [h]; simp [he])
-      exact mem_image.mpr ⟨z, mem_filter.mpr ⟨zX, zv, zw,
-        ob z (by rw [hTz]; exact mem_insert_self z e) zv zw⟩, hTz.symm⟩
-    exact (card_le_card sub).trans card_image_le
-  omega
-
+    have sub : ({T,U,V} : Finset (Finset ℝ²)) ⊆ S.filter (fun R => c R = c T) := by
+      intro R hR
+      simp only [mem_insert,mem_singleton] at hR
+      rcases hR with rfl | rfl | rfl
+      · exact mem_filter.mpr ⟨ht.1,rfl⟩
+      · exact mem_filter.mpr ⟨ht.2,(same _ hp).symm⟩
+      · exact mem_filter.mpr ⟨hu.2,(same _ hq).symm⟩
+    have three : ({T,U,V} : Finset (Finset ℝ²)).card = 3 :=
+      card_eq_three.mpr ⟨_,_,_,Ne.symm p,Ne.symm q,eq,rfl⟩
+    exact False.elim (by have := (card_le_card sub).trans fib; omega)
+  · rintro ⟨T,U⟩ hp
+    obtain ⟨h,ne,r,ht,hu⟩ := mem_filter.mp hp
+    obtain ⟨t,u⟩ := mem_product.mp h
+    obtain ⟨z,zX,ze,hz⟩ := decomp e2 (mem_filter.mp t).1 (mem_filter.mp t).2
+    obtain ⟨y,yX,ye,hy⟩ := decomp e2 (mem_filter.mp u).1 (mem_filter.mp u).2
+    change T = insert z e at hz
+    change U = insert y e at hy
+    change U ≠ T at ne
+    have zy : z ≠ y := by intro eq; apply ne; rw [hz,hy,eq]
+    have zv : z ≠ v := fun hz => ze (by simp [he,hz])
+    have zw : z ≠ w := fun hz => ze (by simp [he,hz])
+    have yv : y ≠ v := fun hy => ye (by simp [he,hy])
+    have yw : y ≠ w := fun hy => ye (by simp [he,hy])
+    subst T U
+    obtain ⟨o,ho⟩ := ht
+    obtain ⟨p,hp'⟩ := hu
+    have four : ({z,y,v,w} : Finset ℝ²).card = 4 := by
+      simp [zy,zv,zw,yv,yw,vw]
+    have diff := OMA.CircumradiusHyperbola.four_mem_ne_centers gp.2 r zX yX vX wX four ho hp'
+    rcases one_obtuse vw diff (ho z (by simp)) (ho v (by simp [he])) (ho w (by simp [he]))
+        (hp' y (by simp)) (hp' v (by simp [he])) (hp' w (by simp [he]))
+        (strict z zX zv zw) (strict y yX yv yw) with hz' | hy'
+    · exact Or.inl (mem_image.mpr ⟨z,mem_filter.mpr ⟨zX,zv,zw,hz'⟩,rfl⟩)
+    · exact Or.inr (mem_image.mpr ⟨y,mem_filter.mpr ⟨yX,yv,yw,hy'⟩,rfl⟩)
 
 open scoped Classical in
-/-- The hull lemma: a hull with `k` vertices forces twice the pair deficit to be at least
-`38 k - 222`. -/
-theorem hull_bound (X : Finset ℝ²) (size : X.card = 37) (gp : InGeneralPosition (X : Set ℝ²)) :
-    38 * (X.filter (fun x => x ∉ convexHull ℝ ((X.erase x : Finset ℝ²) : Set ℝ²))).card ≤
-    222 + ∑ B ∈ X.powersetCard 2, (34 - ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ
+theorem hull_bound (X : Finset ℝ²) (size : 3 ≤ X.card) (b : ℕ) (gp : InGeneralPosition (X : Set ℝ²)) :
+    (b + 4) * (X.filter (fun x => x ∉ convexHull ℝ ((X.erase x : Finset ℝ²) : Set ℝ²))).card ≤
+    6 * X.card + ∑ B ∈ X.powersetCard 2, (b - ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ
       ((X.powersetCard 3).filter (B ⊆ ·))).filter (fun x => x.2 ≠ x.1 ∧
         ∃ r, OnCircleOfRadius x.1 r ∧ OnCircleOfRadius x.2 r)).card) := by
   set E := X.filter (fun x => x ∉ convexHull ℝ ((X.erase x : Finset ℝ²) : Set ℝ²)) with hE
@@ -644,7 +563,7 @@ theorem hull_bound (X : Finset ℝ²) (size : X.card = 37) (gp : InGeneralPositi
   have ne : ∀ v ∈ X, (X.erase v).Nonempty := by
     intro v hv
     apply card_pos.mp
-    rw [card_erase_of_mem hv, size]; norm_num
+    rw [card_erase_of_mem hv]; omega
   have exw : ∀ v ∈ E, ∃ w ∈ X.erase v, ∀ x ∈ X, x ≠ v → x ≠ w → 0 < cr (w - v) (x - v) :=
     fun v hv => hull_edge gp.1 (hvE v hv).1 (hvE v hv).2 (ne v (hvE v hv).1)
   choose! w hw hstrict using exw
@@ -670,14 +589,14 @@ theorem hull_bound (X : Finset ℝ²) (size : X.card = 37) (gp : InGeneralPositi
       · exact absurd ((mem_singleton.mp h1).trans a1.symm) wv'
     obtain ⟨y, hy⟩ : ((X.erase v).erase (w v)).Nonempty := by
       apply card_pos.mp
-      rw [card_erase_of_mem (mem_erase.mpr ⟨wv, wX⟩), card_erase_of_mem vX, size]; norm_num
+      rw [card_erase_of_mem (mem_erase.mpr ⟨wv, wX⟩), card_erase_of_mem vX]; omega
     obtain ⟨yw, hy⟩ := mem_erase.mp hy
     obtain ⟨yv, yX⟩ := mem_erase.mp hy
     have p1 := st y yX yv yw
     have p2 := st' y yX (by rw [a1]; exact yw) (by rw [a2]; exact yv)
     rw [a2, a1, cr_swap] at p2
     linarith
-  -- each hull edge loses at least 34 - 2 in(e)
+  -- each hull edge loses at least b - 2 in(e)
   have step2 : ∀ v ∈ E, ((((X.powersetCard 3).filter (({v, w v} : Finset ℝ²) ⊆ ·)) ×ˢ
       ((X.powersetCard 3).filter (({v, w v} : Finset ℝ²) ⊆ ·))).filter (fun x => x.2 ≠ x.1 ∧
         ∃ r, OnCircleOfRadius x.1 r ∧ OnCircleOfRadius x.2 r)).card ≤
@@ -685,14 +604,14 @@ theorem hull_bound (X : Finset ℝ²) (size : X.card = 37) (gp : InGeneralPositi
     intro v hv
     obtain ⟨wX, wv, vX, st⟩ := hw' v hv
     exact ord_le gp vX wX (Ne.symm wv) st
-  have step1 : ∑ v ∈ E, (34 - ((((X.powersetCard 3).filter (({v, w v} : Finset ℝ²) ⊆ ·)) ×ˢ
+  have step1 : ∑ v ∈ E, (b - ((((X.powersetCard 3).filter (({v, w v} : Finset ℝ²) ⊆ ·)) ×ˢ
       ((X.powersetCard 3).filter (({v, w v} : Finset ℝ²) ⊆ ·))).filter (fun x => x.2 ≠ x.1 ∧
         ∃ r, OnCircleOfRadius x.1 r ∧ OnCircleOfRadius x.2 r)).card) ≤
-      ∑ B ∈ X.powersetCard 2, (34 - ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ
+      ∑ B ∈ X.powersetCard 2, (b - ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ
         ((X.powersetCard 3).filter (B ⊆ ·))).filter (fun x => x.2 ≠ x.1 ∧
           ∃ r, OnCircleOfRadius x.1 r ∧ OnCircleOfRadius x.2 r)).card) := by
     have himg := sum_image (s := E) (g := fun v => ({v, w v} : Finset ℝ²))
-      (f := fun B => (34 - ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ
+      (f := fun B => (b - ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ
         ((X.powersetCard 3).filter (B ⊆ ·))).filter (fun x => x.2 ≠ x.1 ∧
           ∃ r, OnCircleOfRadius x.1 r ∧ OnCircleOfRadius x.2 r)).card))
       (fun v hv v2 hv2 h => inj v hv v2 hv2 h)
@@ -721,12 +640,12 @@ theorem hull_bound (X : Finset ℝ²) (size : X.card = 37) (gp : InGeneralPositi
     · rw [if_neg hzE]
       split_ifs at oc <;> omega
   have s4 := sum_le_sum step4
-  rw [sum_add_distrib, ← mul_sum, sum_const, size, smul_eq_mul, ← card_filter] at s4
+  rw [sum_add_distrib, ← mul_sum, sum_const, smul_eq_mul, ← card_filter] at s4
   have hEX : X.filter (fun z => z ∈ E) = E := by
     ext z; simp only [mem_filter]
     exact ⟨fun h => h.2, fun h => ⟨(hvE z h).1, h⟩⟩
   rw [hEX] at s4
-  have per : ∀ v ∈ E, 34 ≤ (34 - ((((X.powersetCard 3).filter (({v, w v} : Finset ℝ²) ⊆ ·)) ×ˢ
+  have per : ∀ v ∈ E, b ≤ (b - ((((X.powersetCard 3).filter (({v, w v} : Finset ℝ²) ⊆ ·)) ×ˢ
       ((X.powersetCard 3).filter (({v, w v} : Finset ℝ²) ⊆ ·))).filter (fun x => x.2 ≠ x.1 ∧
         ∃ r, OnCircleOfRadius x.1 r ∧ OnCircleOfRadius x.2 r)).card) +
       2 * (X.filter (fun z => z ≠ v ∧ z ≠ w v ∧ dt (v - z) (w v - z) < 0)).card := by
@@ -735,10 +654,13 @@ theorem hull_bound (X : Finset ℝ²) (size : X.card = 37) (gp : InGeneralPositi
     omega
   have sper := sum_le_sum per
   rw [sum_const, smul_eq_mul, sum_add_distrib, ← mul_sum, step3] at sper
+  rw [Nat.add_mul, Nat.mul_comm b]
   omega
-
-end OMA.HullLemma
+end OMA.SupportDeficit
 
 open scoped Classical in
-theorem OMA.solution : OMA.R_Erdos827_erdos_827_variants_n_five_le_R2_H1_R1_H1_R1.H1 :=
-  fun X size gp => OMA.HullLemma.hull_bound X size gp
+theorem OMA.solution : OMA.R_Erdos827_erdos_827_variants_n_five_le_R2_H1_R1_H1_R1.H1 := by
+  intro X hx gp
+  have h := OMA.SupportDeficit.hull_bound X (by omega) 34 gp
+  rw [hx] at h
+  exact h

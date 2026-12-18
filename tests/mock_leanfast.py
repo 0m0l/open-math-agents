@@ -43,7 +43,8 @@ rest), lockwait -> fault timed_out in phase build waiting for the module build l
 job cancelled before it started (verdict null, reason "cancelled", as lts-api's DELETE), leaseexp -> a queued job
 cancelled by its batch's lease (verdict null, reason "lease expired", as expire_leases), cancelrun -> a running job
 cancelled (a batch DELETE: started, verdict null, no event), ranempty -> a job that ran and failed with a null verdict,
-syncbusy -> fault "server: main checkout is behind oma_commit ... (sync busy)", noserver -> fault "leanfast: no server
+syncbusy -> fault "server: main checkout is behind oma_commit ... (sync busy)" (syncbusyonce: only the
+first time its path is checked in a case, then as any other), noserver -> fault "leanfast: no server
 answered" (lts-check exit 75), nostart -> fault "server: cannot start the checker", auditmark -> fault "server: the
 audit marker line did not elaborate" (after the compile step), paritychg -> fault "parity: main's tools/check.sh
 changed", forgeleanfast -> fault "leanfast: no server answered" with Lean's exit 0 (the file printed it), shortread -> fault
@@ -171,6 +172,13 @@ def job_sha(content):
 def result0(content, commit, path):
     env = read("env") or commit
     checks = ["shortest", "lint", "compile"] + ([] if path.startswith("statements/") else ["guard", "axioms"])
+    if "oldtrusted" in content:
+        return {"verdict": "rejected", "reason": "  LINT (trusted  re-check):  file  larger than 512 KiB\t\r\n", "env_commit": env}
+    if "mixedsize" in content:
+        reason = "lint: file larger than 512 KiB".rjust(240) + "; forbidden: 'sorry'"
+        return {"verdict": "rejected", "reason": reason, "env_commit": env}
+    if "oldsize" in content:
+        return {"verdict": "rejected", "reason": "lint: file larger than 512 KiB", "env_commit": env}
     if "rejectme" in content:
         return {"verdict": "rejected", "reason": "Lean error", "log": "Main.lean:3:1: error: unknown identifier 'foo'\n", "env_commit": env}
     if "slowpoke" in content:
@@ -183,7 +191,12 @@ def result0(content, commit, path):
         return {"verdict": None, "reason": "lease expired"}
     if "ranempty" in content:
         return {"verdict": None, "reason": "", "checks": ["shortest", "lint", "compile"], "env_commit": env}
-    if "syncbusy" in content:
+    if "syncbusyonce" in content:   # busy the first time this path is checked in a case, then checked (accepted)
+        mark = os.path.join(D, "syncbusyonce." + sha(path)[:16])
+        if not os.path.exists(mark):
+            open(mark, "w").close()
+            return {"verdict": "fault", "reason": "server: main checkout is behind oma_commit %s (sync busy)" % commit, "env_pinned": False}
+    elif "syncbusy" in content:
         return {"verdict": "fault", "reason": "server: main checkout is behind oma_commit %s (sync busy)" % commit, "env_pinned": False}
     if "noserver" in content:
         return {"verdict": "fault", "reason": "leanfast: no server answered", "exit_code": 75, "checks": ["shortest", "lint", "compile"], "env_commit": env}
