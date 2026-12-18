@@ -307,26 +307,6 @@ private theorem weight_prod_bound {S A : Finset ℕ} {f g : ℕ → ℚ} {c : �
     exact Finset.prod_congr rfl fun p hp => by simp [w, hp]
   exact hstep.trans (mul_le_mul_of_nonneg_right hw_le (pow_nonneg hc.le _))
 
-private theorem val2_eq_one_mod4 {p e : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
-    (hv : (1 + p ^ e).factorization 2 = 1) : p ^ e % 4 = 1 := by
-  have hodd : Odd (p ^ e) := (hp.odd_of_ne_two hp2).pow
-  obtain ⟨k, hk⟩ := hodd
-  by_contra hne
-  have hmod3 : p ^ e % 4 = 3 := by omega
-  have h4 : 2 ^ 2 ∣ 1 + p ^ e := by omega
-  have hge2 : 2 ≤ (1 + p ^ e).factorization 2 :=
-    (Nat.prime_two.pow_dvd_iff_le_factorization (by omega)).mp h4
-  omega
-
-private theorem two_pow_ratio_ge {a b : ℕ} (hab : a ≤ b) :
-    (2 * (2 ^ a : ℚ)) / ((2 ^ a : ℚ) + 1) ≤ (2 * (2 ^ b : ℚ)) / ((2 ^ b : ℚ) + 1) := by
-  have h1 : (0 : ℚ) < (2 ^ a : ℚ) + 1 := by positivity
-  have h2 : (0 : ℚ) < (2 ^ b : ℚ) + 1 := by positivity
-  rw [div_le_div_iff₀ h1 h2]
-  have hpow : (2 ^ a : ℚ) ≤ (2 ^ b : ℚ) := by
-    exact_mod_cast Nat.pow_le_pow_right (by decide : 0 < 2) hab
-  nlinarith
-
 private theorem pow_ge_self_of_mem {n p : ℕ} (hn0 : n ≠ 0) (hp : p ∈ n.primeFactors) :
     p ≤ p ^ n.factorization p := by
   have hpp := Nat.prime_of_mem_primeFactors hp
@@ -337,56 +317,6 @@ private theorem pow_ge_self_of_mem {n p : ℕ} (hn0 : n ≠ 0) (hp : p ∈ n.pri
 private theorem factor_nonneg (x : ℕ) : 0 ≤ ((x : ℚ) + 1) / x := by positivity
 
 /-- Theorem 1: Wall's lower bound `ω(n) ≥ 5` whenever `4 ≤ padicValNat 2 n`. -/
-theorem sw_ge5_of_ge4 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
-    (hge4 : 4 ≤ padicValNat 2 n) : 5 ≤ n.primeFactors.card := by
-  classical
-  have hn0 : n ≠ 0 := h.2.ne'
-  have h2 := two_mem_pf h
-  let S := n.primeFactors.erase 2
-  have hcardS : n.primeFactors.card = S.card + 1 := (Finset.card_erase_add_one h2).symm
-  by_contra! hlt
-  have hSc : S.card ≤ 3 := by omega
-  let f : ℕ → ℚ := fun p => (((p ^ n.factorization p : ℕ) : ℚ) + 1) / (p ^ n.factorization p : ℕ)
-  let g : ℕ → ℚ := fun p => ((p : ℚ) + 1) / p
-  have hub := weight_prod_bound (S := S) (A := ({3, 5} : Finset ℕ)) (f := f) (g := g) (c := 8 / 7)
-    (by norm_num) (fun p _ => factor_nonneg _)
-    (fun p hp => by simp only [mem_insert, mem_singleton] at hp; rcases hp with rfl | rfl <;> norm_num [g])
-    (fun p hp => by
-      have hp_pf := Finset.mem_of_mem_erase hp
-      have hpp := Nat.prime_of_mem_primeFactors hp_pf
-      have hp2 := (Finset.mem_erase.mp hp).1
-      have hpe := pow_ge_self_of_mem hn0 hp_pf
-      constructor
-      · intro _
-        exact factor_le hpp.pos hpe
-      · intro hnot
-        have hp3 : p ≠ 3 := fun h' => hnot (by simp [h'])
-        have hp5 : p ≠ 5 := fun h' => hnot (by simp [h'])
-        have h7 : 7 ≤ p := by
-          have := hpp.two_le
-          by_contra! hlt7
-          have : p = 4 ∨ p = 6 := by omega
-          rcases this with rfl | rfl <;> exact absurd hpp (by decide)
-        dsimp only [f]; exact (factor_le (by decide : 0 < 7) (h7.trans hpe)).trans_eq (by norm_num))
-  have hpow : ((8 / 7 : ℚ)) ^ S.card ≤ (8 / 7 : ℚ) ^ 3 :=
-    pow_le_pow_right₀ (by norm_num) hSc
-  have hA : (∏ p ∈ ({3, 5} : Finset ℕ), (g p / (8 / 7))) = (4 / 3 / (8 / 7)) * (6 / 5 / (8 / 7)) := by
-    simp [g]; norm_num
-  have hbound : ∏ p ∈ S, f p ≤ 64 / 35 := by
-    calc ∏ p ∈ S, f p ≤ (∏ p ∈ ({3, 5} : Finset ℕ), (g p / (8 / 7))) * (8 / 7) ^ S.card := hub
-      _ ≤ (∏ p ∈ ({3, 5} : Finset ℕ), (g p / (8 / 7))) * (8 / 7) ^ 3 :=
-        mul_le_mul_of_nonneg_left hpow (Finset.prod_nonneg fun p hp => by
-          simp only [mem_insert, mem_singleton] at hp; rcases hp with rfl | rfl <;> norm_num [g])
-      _ = 64 / 35 := by rw [hA]; norm_num
-  have hrat := odd_prod_eq_rat h
-  have hlo : (32 / 17 : ℚ) ≤ ∏ p ∈ S, f p := by
-    rw [hrat]
-    have := two_pow_ratio_ge hge4
-    norm_num at this
-    exact this
-  linarith
-
-/-- Theorem 2: Subbarao–Warren `v_2(n) ≥ 4` whenever `5 ≤ n.primeFactors.card`. -/
 theorem sw_ge4_of_card5 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (hcard5 : 5 ≤ n.primeFactors.card) : 4 ≤ padicValNat 2 n := by
   classical
