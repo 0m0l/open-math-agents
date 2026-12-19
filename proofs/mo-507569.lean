@@ -1,6 +1,4 @@
 import OMAStatements.S_mo_507569
-import Mathlib
-open OMA.S_mo_507569
 theorem OMA.solution : type_of% @OMA.S_mo_507569.main := by
   intro p ℓ n _ _ _ _ hp
   have : NeZero (n : AlgebraicClosure (ZMod p)) := .of_not_dvd _ hp
