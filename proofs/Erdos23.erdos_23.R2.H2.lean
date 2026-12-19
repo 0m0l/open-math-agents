@@ -22,22 +22,12 @@ theorem e23_half_count {V : Type} [Fintype V] [DecidableEq V] (u v : V) (huv : u
   have heq : ((Finset.univ : Finset (Finset V)).filter (fun S => (u ∈ S ↔ v ∈ S))).card =
       ((Finset.univ : Finset (Finset V)).filter (fun S => ¬ (u ∈ S ↔ v ∈ S))).card := by
     apply Finset.card_nbij' (fun S => symmDiff S {u}) (fun S => symmDiff S {u})
-    · intro S hS
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and,
-        Set.mem_ofPred_eq] at hS ⊢
-      simp only [Finset.mem_symmDiff, Finset.mem_singleton, huv.symm, not_true_eq_false,
-        and_false, false_or, true_and, and_true, not_false_eq_true] at hS ⊢
-      tauto
-    · intro S hS
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and,
-        Set.mem_ofPred_eq] at hS ⊢
-      simp only [Finset.mem_symmDiff, Finset.mem_singleton, huv.symm, not_true_eq_false,
-        and_false, false_or, true_and, and_true, not_false_eq_true] at hS ⊢
-      tauto
-    · intro S _
-      exact symmDiff_symmDiff_cancel_right {u} S
-    · intro S _
-      exact symmDiff_symmDiff_cancel_right {u} S
+    all_goals intro S hS
+    all_goals
+      first
+      | exact symmDiff_symmDiff_cancel_right {u} S
+      | simp [Finset.mem_symmDiff, huv.symm] at hS ⊢
+        tauto
   omega
 
 theorem e23_maxcut {V : Type} [Fintype V] [DecidableEq V] (E : Finset (Sym2 V))

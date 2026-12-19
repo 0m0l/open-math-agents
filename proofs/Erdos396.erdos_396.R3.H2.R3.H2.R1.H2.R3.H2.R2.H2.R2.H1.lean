@@ -8,10 +8,5 @@ import Mathlib
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R1_H2_R3_H2_R2_H2_R2.H1 := by
   intro p n hp
-  have hfac : n.centralBinom.factorization p =
-      ((Finset.Ico 1 (Nat.log p (n + n) + 1)).filter
-        fun i => p ^ i ≤ n % p ^ i + n % p ^ i).card := by
-    rw [Nat.centralBinom_eq_two_mul_choose, two_mul]
-    exact Nat.factorization_choose' hp (Nat.lt_succ_self _)
-  rw [hfac]
-  simp only [two_mul, le_refl]
+  simpa only [Nat.centralBinom_eq_two_mul_choose, two_mul] using
+    (Nat.factorization_choose' (n := n) (k := n) hp (Nat.lt_succ_self _)).ge

@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a002105
 
 /-!
-Divisibility by powers of two follows from von Staudt–Clausen.
+Divisibility by powers of two follows from a strengthened coefficient induction.
 For odd moduli, a finite exponential sum reproduces the factorial-weighted
 coefficients of `(exp (2X) - 1) / (exp (2X) + 1)` modulo the modulus.
 The moment operations and exponential approximation adapt the proof of A002439.
@@ -171,8 +171,20 @@ private theorem moment_even {r : ℕ} (hr : Even r) : mom F r = 0 := by
   rw [moment_positive (by omega), bernoulli_eq_zero_of_odd (hr.add_one) (by omega)]
   ring
 
+private def momentWeight (r : ℕ) : ℕ := r / 2 + r / 4
+
+private theorem choose_gap_two_even {r i : ℕ} (h : r = i + 2) (h4 : r % 4 = 1) :
+    2 ∣ r.choose i := by
+  have hr : 2 ≤ r := by omega
+  rw [show i = r - 2 by omega, Nat.choose_symm hr, Nat.choose_two_right]
+  refine ⟨r * (r / 4), ?_⟩
+  have hmul : r * (r - 1) = 2 * (2 * (r * (r / 4))) := by
+    rw [show r - 1 = 4 * (r / 4) by omega]
+    ring
+  rw [hmul, Nat.mul_div_cancel_left _ (by decide : 0 < 2)]
+
 private theorem moment_scaled (r : ℕ) :
-    ∃ z : ℤ, mom F r = (2 : ℚ) ^ (r / 2) * z := by
+    ∃ z : ℤ, mom F r = (2 : ℚ) ^ momentWeight r * z := by
   induction r using Nat.strong_induction_on with
   | h r ih =>
     by_cases he : Even r
@@ -190,46 +202,57 @@ private theorem moment_scaled (r : ℕ) :
     rw [h1, sub_zero] at hs
     have hterm : ∀ i ∈ range r, ∃ z : ℤ,
         (r.choose i : ℚ) * mom F i * mom (E 2 + 1) (r - i) =
-          (2 : ℚ) ^ (r / 2 + 1) * z := by
+          (2 : ℚ) ^ (momentWeight r + 1) * z := by
       intro i hi
       have hi' := mem_range.1 hi
       by_cases he' : Even i
       · exact ⟨0, by simp [moment_even he']⟩
       obtain ⟨z, hz⟩ := ih i hi'
-      have hh : r / 2 + 1 ≤ i / 2 + (r - i) := by
+      obtain ⟨e, c, hb, hc⟩ : ∃ (e : ℕ) (c : ℤ),
+          momentWeight r + 1 ≤ momentWeight i + (r - i) + e ∧
+            (r.choose i : ℚ) = 2 ^ e * c := by
+        by_cases h : momentWeight r + 1 ≤ momentWeight i + (r - i)
+        · exact ⟨0, r.choose i, h, by simp⟩
         have hio := Nat.odd_iff.1 (Nat.not_even_iff_odd.1 he')
+        have hex : r = i + 2 ∧ r % 4 = 1 := by
+          unfold momentWeight at h
+          omega
+        obtain ⟨c, hc⟩ := choose_gap_two_even hex.1 hex.2
+        refine ⟨1, c, ?_, by rw [hc]; simp⟩
+        unfold momentWeight
         omega
       have ht : mom (E 2 + 1) (r - i) = (2 : ℚ) ^ (r - i) := by
         rw [mom_add, mom_E]
         simp [mom, coeff_one, show r - i ≠ 0 by omega]
-      refine ⟨(r.choose i : ℤ) * z * 2 ^ (i / 2 + (r - i) - (r / 2 + 1)), ?_⟩
-      rw [hz, ht]
+      refine ⟨c * z * 2 ^ (momentWeight i + (r - i) + e - (momentWeight r + 1)), ?_⟩
+      rw [hc, hz, ht]
       push_cast
-      have hpow : (2 : ℚ) ^ (i / 2) * 2 ^ (r - i) =
-          2 ^ (r / 2 + 1) * 2 ^ (i / 2 + (r - i) - (r / 2 + 1)) := by
-        rw [← pow_add, ← pow_add]
+      have hpow : (2 : ℚ) ^ e * 2 ^ momentWeight i * 2 ^ (r - i) =
+          2 ^ (momentWeight r + 1) * 2 ^ (momentWeight i + (r - i) + e - (momentWeight r + 1)) := by
+        rw [← pow_add, ← pow_add, ← pow_add]
         congr 1
         omega
-      linear_combination ((r.choose i : ℚ) * z) * hpow
+      linear_combination ((c : ℚ) * z) * hpow
     choose z hz using hterm
     have hsum :
         (∑ i ∈ range r, (r.choose i : ℚ) * mom F i * mom (E 2 + 1) (r - i)) =
-          (2 : ℚ) ^ (r / 2 + 1) * (↑(∑ i : Fin r, z i (mem_range.mpr i.isLt)) : ℚ) := by
+          (2 : ℚ) ^ (momentWeight r + 1) * (↑(∑ i : Fin r, z i (mem_range.mpr i.isLt)) : ℚ) := by
       rw [Int.cast_sum, mul_sum, ← Fin.sum_univ_eq_sum_range]
       exact sum_congr rfl fun i _ => hz i (mem_range.mpr i.isLt)
     rw [hsum] at hs
-    have htwo : (2 : ℚ) ^ r = (2 : ℚ) ^ (r / 2 + 1) * 2 ^ (r - (r / 2 + 1)) := by
-      rw [← pow_add, Nat.add_sub_of_le (by omega)]
+    have hweight : momentWeight r + 1 ≤ r := by unfold momentWeight; omega
+    have htwo : (2 : ℚ) ^ r = (2 : ℚ) ^ (momentWeight r + 1) * 2 ^ (r - (momentWeight r + 1)) := by
+      rw [← pow_add, Nat.add_sub_of_le hweight]
     norm_num only [Int.cast_ofNat] at hs
     rw [htwo, pow_succ] at hs
-    refine ⟨(2 : ℤ) ^ (r - (r / 2 + 1)) - ∑ i : Fin r, z i (mem_range.mpr i.isLt), ?_⟩
+    refine ⟨(2 : ℤ) ^ (r - (momentWeight r + 1)) - ∑ i : Fin r, z i (mem_range.mpr i.isLt), ?_⟩
     simp only [Int.cast_sub, Int.cast_pow, Int.cast_ofNat]
     linear_combination hs/2
 
 private theorem intMom_F : IntMom F := by
   intro r
   obtain ⟨z, hz⟩ := moment_scaled r
-  exact ⟨(2 : ℤ) ^ (r / 2) * z, by exact_mod_cast hz⟩
+  exact ⟨(2 : ℤ) ^ momentWeight r * z, by exact_mod_cast hz⟩
 
 private theorem abs_bernoulli {n : ℕ} (hn : n ≠ 0) :
     |bernoulli (2 * n)| = (-1 : ℚ) ^ (n - 1) * bernoulli (2 * n) := by
@@ -272,15 +295,20 @@ private theorem a_moment {n : ℕ} (hn : 1 ≤ n) :
         ((-1 : ℚ) ^ (n - 1) * bernoulli (2 * n)) / (n : ℚ) := by ring
     _ = _ := by rw [hscale]; ring
 
-private theorem a_integer {n : ℕ} (hn : 1 ≤ n) : ∃ z : ℤ, a n = z := by
+private theorem a_scaled {n : ℕ} (hn : 1 ≤ n) :
+    ∃ z : ℤ, a n = (2 : ℚ) ^ ((2 * n - 1) / 4) * z := by
   obtain ⟨z, hz⟩ := moment_scaled (2 * n - 1)
-  rw [show (2 * n - 1) / 2 = n - 1 by omega] at hz
+  rw [momentWeight, show (2 * n - 1) / 2 = n - 1 by omega, pow_add] at hz
   have hm := a_moment hn
   rw [hz] at hm
   refine ⟨(-1 : ℤ) ^ (n - 1) * z, ?_⟩
   push_cast
   apply mul_left_cancel₀ (by positivity : (2 : ℚ) ^ (n - 1) ≠ 0)
   linear_combination hm
+
+private theorem a_integer {n : ℕ} (hn : 1 ≤ n) : ∃ z : ℤ, a n = z := by
+  obtain ⟨z, hz⟩ := a_scaled hn
+  exact ⟨(2 : ℤ) ^ ((2 * n - 1) / 4) * z, by exact_mod_cast hz⟩
 private def multiple (q : ℕ) (f : PS) : Prop :=
   ∃ g : PS, IntMom g ∧ f = C (q : ℚ) * g
 
@@ -450,101 +478,18 @@ private theorem odd_period {q t n : ℕ} (hq : Odd q) (ht : q.totient ∣ t)
   apply (ZMod.intCast_eq_intCast_iff _ _ q).mp
   exact (hb.pow (n - 1)).mul_right_injective (h₁''.trans h₂''.symm)
 
-private theorem odd_den_of_dvd {d e : ℕ} (hd : d ∣ e) (he : Odd e) : Odd d :=
-  Nat.coprime_two_left.mp (he.coprime_two_left.coprime_dvd_right hd)
-
-private theorem odd_den_add {x y : ℚ} (hx : Odd x.den) (hy : Odd y.den) :
-    Odd (x + y).den := odd_den_of_dvd (Rat.add_den_dvd x y) (hx.mul hy)
-
-private theorem odd_den_sub {x y : ℚ} (hx : Odd x.den) (hy : Odd y.den) :
-    Odd (x - y).den := odd_den_of_dvd (Rat.sub_den_dvd x y) (hx.mul hy)
-
-private theorem odd_den_sum {ι : Type*} (S : Finset ι) (f : ι → ℚ)
-    (h : ∀ i ∈ S, Odd (f i).den) : Odd (∑ i ∈ S, f i).den := by
-  induction S using Finset.cons_induction with
-  | empty => simp
-  | cons a S ha ih =>
-    rw [sum_cons]
-    exact odd_den_add (h _ (by simp)) (ih fun i hi => h i (by simp [hi]))
-
-/-- The factor 2 removes the entire even part of a positive even-index Bernoulli
-denominator. -/
-private theorem odd_den_two_bernoulli {n : ℕ} (hn : 0 < n) :
-    Odd ((2 : ℚ) * bernoulli (2 * n)).den := by
-  let P := (range (2 * n + 2)).filter (fun p => p.Prime ∧ (p - 1) ∣ 2 * n)
-  have h2 : 2 ∈ P := by simpa [P, Nat.prime_two] using hn
-  obtain ⟨z, hz⟩ := Bernoulli.vonStaudt_clausen n
-  change (z : ℚ) = bernoulli (2 * n) + ∑ p ∈ P, (1 : ℚ) / p at hz
-  rw [← sum_erase_add P (fun p : ℕ => (1 : ℚ) / p) h2] at hz
-  have hs : Odd (∑ p ∈ P.erase 2, (2 : ℚ) / p).den := by
-    apply odd_den_sum
-    intro p hp
-    have hprime := (mem_filter.mp (mem_of_mem_erase hp)).2.1
-    have hpodd : Odd p := hprime.odd_of_ne_two (ne_of_mem_erase hp)
-    rw [div_eq_mul_inv]
-    apply odd_den_of_dvd (Rat.mul_den_dvd _ _)
-    rw [Rat.inv_natCast_den_of_pos hprime.pos]
-    simpa using hpodd
-  have hmul : (∑ p ∈ P.erase 2, (2 : ℚ) / p) = 2 * ∑ p ∈ P.erase 2, (1 : ℚ) / p := by
-    rw [mul_sum]
-    exact sum_congr rfl fun p _ => by ring
-  have H : (2 : ℚ) * bernoulli (2 * n) =
-      ((2 * z - 1 : ℤ) : ℚ) - ∑ p ∈ P.erase 2, (2 : ℚ) / p := by
-    push_cast
-    rw [hmul]
-    push_cast at hz
-    linear_combination -2 * hz
-  rw [H]
-  apply odd_den_sub _ hs
-  rw [Rat.den_intCast]
-  decide
-
-private theorem twice_le_two_pow (e : ℕ) : 2 * e ≤ 2 ^ e := by
-  induction e with
-  | zero => norm_num
-  | succ e ih =>
-    have hp : 1 ≤ (2 : ℕ) ^ e := Nat.one_le_pow _ _ (by decide)
-    rw [pow_succ]
-    omega
-
 private theorem two_pow_coprime {e n : ℕ} (h : Odd n) :
     IsCoprime ((2 : ℤ)^e) (n : ℤ) :=
   (Int.isCoprime_two_left.2 (by exact_mod_cast h)).pow_left
 
-/-- A sufficiently late reduced tangent number vanishes modulo each fixed power
-of two. -/
+/-- Every fixed power of two divides all sufficiently late reduced tangent numbers. -/
 private theorem dyadic_dvd {L n : ℕ} (hn : 2 * (L + 1) ≤ n) {b : ℤ} (hb : a n = b) :
     (2 : ℤ) ^ L ∣ b := by
-  let x := (2 : ℚ) * bernoulli (2 * n)
-  obtain ⟨e, u, hu, hnu⟩ := Nat.exists_eq_two_pow_mul_odd (show n ≠ 0 by omega)
-  have hp : 2 ^ e ≤ n := by
-    rw [hnu]
-    simpa using Nat.mul_le_mul_left (2 ^ e) hu.pos
-  have he : e + L ≤ n - 1 := by
-    have := (twice_le_two_pow e).trans hp
-    omega
-  have hd := odd_den_two_bernoulli (show 0 < n by omega)
-  change Odd x.den at hd
-  have hxd' : 2 * |bernoulli (2 * n)| * (x.den : ℚ) = (|x.num| : ℚ) := by
-    have h := congrArg (fun z : ℚ => |z|) x.mul_den_eq_num
-    rw [abs_mul, abs_of_nonneg (show 0 ≤ (x.den : ℚ) by positivity), ← Int.cast_abs] at h
-    simpa [x, abs_mul] using h
-  have hR : (b : ℚ) * (n : ℚ) * (x.den : ℚ) =
-      (2 : ℚ) ^ (n - 1) * ((2 : ℚ) ^ (2 * n) - 1) * (|x.num| : ℚ) := by
-    rw [← hb, a, div_mul_cancel₀ _ (by exact_mod_cast (show n ≠ 0 by omega)),
-      show n = n - 1 + 1 by omega, pow_succ]
-    -- Keep the original index within the Bernoulli number and the remaining power.
-    simp only [show n - 1 + 1 = n by omega]
-    linear_combination ((2 : ℚ) ^ (n - 1) * ((2 : ℚ) ^ (2 * n) - 1)) * hxd'
-  have hI : b * (n : ℤ) * (x.den : ℤ) =
-      (2 : ℤ) ^ (n - 1) * ((2 : ℤ) ^ (2 * n) - 1) * |x.num| := by exact_mod_cast hR
-  have hD : (2 : ℤ) ^ (e + L) ∣ b * (n : ℤ) * (x.den : ℤ) := by
-    rw [hI]
-    exact (pow_dvd_pow _ he).trans (dvd_mul_of_dvd_left (dvd_mul_right _ _) _)
-  rw [hnu, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, pow_add,
-    show b * ((2 : ℤ)^e * u) * x.den = (2 : ℤ)^e * (b * u * x.den) by ring] at hD
-  have h := (mul_dvd_mul_iff_left (by positivity : (2 : ℤ)^e ≠ 0)).mp hD
-  exact (two_pow_coprime hu).dvd_of_dvd_mul_right ((two_pow_coprime hd).dvd_of_dvd_mul_right h)
+  obtain ⟨z, hz⟩ := a_scaled (n := n) (by omega)
+  rw [hb] at hz
+  have hz' : b = (2 : ℤ) ^ ((2 * n - 1) / 4) * z := by exact_mod_cast hz
+  rw [hz']
+  exact (pow_dvd_pow _ (by omega : L ≤ (2 * n - 1) / 4)).trans (dvd_mul_right _ _)
 
 theorem main : type_of% @OMA.S_oeis_a002105.main := by
   intro k hk

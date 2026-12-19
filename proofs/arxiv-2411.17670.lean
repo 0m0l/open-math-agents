@@ -6,17 +6,12 @@ import OMAStatements.S_arxiv_2411_17670
 
 open scoped ContDiff in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2411_17670.main := by
-  intro I f g hI hf hg
-  obtain ⟨hfc, hfn⟩ := hf
-  obtain ⟨hgc, hgn⟩ := hg
+  intro I f g hI ⟨hfc, hfn⟩ ⟨hgc, hgn⟩
   refine ⟨hfc.mul hgc, fun n x hx => ?_⟩
   by_cases hsub : I.Subsingleton
   · cases n with
     | zero =>
-      have h1 := hfn 0 x hx
-      have h2 := hgn 0 x hx
-      simp only [pow_zero, one_mul, iteratedDerivWithin_zero] at h1 h2 ⊢
-      exact mul_nonneg h1 h2
+      simpa only [pow_zero, one_mul, iteratedDerivWithin_zero] using mul_nonneg (hfn 0 x hx) (hgn 0 x hx)
     | succ n =>
       have hacc : ¬ AccPt x (Filter.principal I) := by
         intro h
@@ -24,15 +19,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2411_17670.main := by
         exact hne (hsub hy hx)
       rw [iteratedDerivWithin_succ, derivWithin_zero_of_not_accPt hacc]
       simp
-  · have hU : UniqueDiffOn ℝ I := by
-      refine uniqueDiffOn_convex hI.convex ?_
-      rw [Set.not_subsingleton_iff] at hsub
-      obtain ⟨a, ha, b, hb, hab⟩ := hsub
-      wlog hlt : a < b generalizing a b
-      · exact this b hb a ha hab.symm (lt_of_le_of_ne (not_lt.mp hlt) hab.symm)
-      refine ⟨(a + b) / 2, mem_interior.mpr ⟨Set.Ioo a b, ?_, isOpen_Ioo, ?_⟩⟩
-      · exact Set.Ioo_subset_Icc_self.trans (hI.out ha hb)
-      · constructor <;> linarith
+  · have hU : UniqueDiffOn ℝ I :=
+      uniqueDiffOn_convex hI.convex (hI.convex.nontrivial_iff_nonempty_interior.mp (Set.not_subsingleton_iff.mp hsub))
     have hfx : ContDiffWithinAt ℝ n f I x := (hfc x hx).of_le (by exact_mod_cast le_top)
     have hgx : ContDiffWithinAt ℝ n g I x := (hgc x hx).of_le (by exact_mod_cast le_top)
     have key := iteratedDerivWithin_mul hx hU hfx hgx

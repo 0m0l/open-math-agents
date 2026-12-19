@@ -16,17 +16,13 @@ open Filter Topology
   have hc := (hg.continuousOn_fderiv_of_isOpen hU (by norm_num)) p hp
   have hlim := (hc.continuousAt (hU.mem_nhds hp)).tendsto.comp (ha ▸ hac.tendsto)
   have hlim' := hlim.mono_left (nhdsWithin_le_nhds : nhdsWithin (0 : ℝ) {0}ᶜ ≤ 𝓝 0)
-  have hzt : Tendsto (fun t => fderiv ℝ g (a t)) (nhdsWithin (0 : ℝ) {0}ᶜ) (𝓝 0) := by
-    apply tendsto_congr' ?_ |>.mpr tendsto_const_nhds
-    exact hz
+  have hzt : Tendsto (fun t => fderiv ℝ g (a t)) (nhdsWithin (0 : ℝ) {0}ᶜ) (𝓝 0) :=
+    (tendsto_congr' hz).mpr tendsto_const_nhds
   have h0 : fderiv ℝ g p = 0 := tendsto_nhds_unique hlim' hzt
   have hd := ((hg.differentiableOn (by norm_num)) p hp).differentiableAt (hU.mem_nhds hp)
   have hh := ((hb ▸ hd.hasFDerivAt : HasFDerivAt g (fderiv ℝ g p) (b 0)).comp 0 hbd.hasFDerivAt)
   rw [h0] at hh
-  have hfun : (g ∘ b) =ᶠ[𝓝 (0 : ℝ)] (id : ℝ → ℝ) := by
-    filter_upwards [hbgt] with t ht
-    exact ht
-  have hzero : HasDerivAt (g ∘ b) 0 0 := hh.hasDerivAt
-  have hidzero : HasDerivAt (id : ℝ → ℝ) 0 0 := hzero.congr_of_eventuallyEq hfun.symm
-  have : (1 : ℝ) = 0 := by simpa using hidzero.deriv
-  norm_num at this
+  have hfun : (g ∘ b) =ᶠ[𝓝 (0 : ℝ)] (id : ℝ → ℝ) := hbgt
+  have hidzero : HasDerivAt (id : ℝ → ℝ) 0 0 := hh.hasDerivAt.congr_of_eventuallyEq hfun.symm
+  simpa using hidzero.deriv
+

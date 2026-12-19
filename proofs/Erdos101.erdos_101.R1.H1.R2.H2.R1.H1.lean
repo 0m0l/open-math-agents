@@ -10,8 +10,6 @@ are vertical. For `|S| ≥ ⌈2 / η⌉ + 1`, removing them leaves at least `(η
 lines in `B`.
 -/
 
-namespace OMA.E101_R1_H1_R2_H2_R1_H1
-
 open EuclideanGeometry
 open scoped Classical
 
@@ -54,7 +52,7 @@ private lemma eq_of_vertical_mem {L₁ L₂ : AffineSubspace ℝ ℝ²}
   intro x
   rw [hc₁, hc₂, ← h1, ← h2]
 
-theorem vertical_elimination : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R1.H1 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R1.H1 := by
   intro η hη
   refine ⟨Nat.ceil (2 / η) + 1, ?_⟩
   intro S W0 W1 W2 W3 hN hW0 _ _ _ _ _ _ _ _ _ _ B hB hBr
@@ -112,8 +110,3 @@ theorem vertical_elimination : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R1.H1 := by
   have hV_le_R : (V.card : ℝ) ≤ (S.card : ℝ) := by exact_mod_cast hV_le
   have hadd_R : (B'.card : ℝ) + (V.card : ℝ) = (B.card : ℝ) := by exact_mod_cast hcard_add
   linarith
-
-end OMA.E101_R1_H1_R2_H2_R1_H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R1.H1 :=
-  OMA.E101_R1_H1_R2_H2_R1_H1.vertical_elimination

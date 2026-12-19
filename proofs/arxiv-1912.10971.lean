@@ -1,150 +1,126 @@
 import OMAStatements.S_arxiv_1912_10971
 import Mathlib
 
-namespace OMA.P_arxiv_1912_10971
+namespace OMA.W276b
 
 open OMA.S_arxiv_1912_10971
 
-private theorem abs_weighted_le {a b x y X Y : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (hx : |x| ≤ X) (hy : |y| ≤ Y) : |a * x + b * y| ≤ a * X + b * Y := by
-  calc
-    _ ≤ |a * x| + |b * y| := abs_add_le _ _
-    _ = a * |x| + b * |y| := by simp only [abs_mul, abs_of_nonneg ha, abs_of_nonneg hb]
-    _ ≤ _ := add_le_add (mul_le_mul_of_nonneg_left hx ha) (mul_le_mul_of_nonneg_left hy hb)
+def G (n k : ℕ) (i : Fin (n + 2)) : Prop := k ≤ i.val ∧ i.val + k ≤ n + 1
 
-private theorem abs_advance_le {n : ℕ} {r : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ 1 - r)
-    {v w : Trace n} (hvw : ∀ p, |v p| ≤ w p) (p : Fin (n + 2) × Bool) :
-    |advance r v p| ≤ advance r w p := by
-  rcases p with ⟨i, side⟩
-  by_cases hfirst : i.val = 0
-  · cases side
-    · simp [advance, hfirst]
-    · simpa [advance, hfirst, abs_mul, abs_of_nonneg hs] using
-        mul_le_mul_of_nonneg_left (hvw (⟨1, by omega⟩, false)) hs
-  · by_cases hnext : i.val + 1 < n + 2
-    · cases side
-      · simpa [advance, hfirst, hnext] using
-          abs_weighted_le hs hr (hvw (previous i, true)) (hvw (⟨i.val + 1, hnext⟩, false))
-      · simpa [advance, hfirst, hnext] using
-          abs_weighted_le hr hs (hvw (previous i, true)) (hvw (⟨i.val + 1, hnext⟩, false))
-    · cases side
-      · simpa [advance, hfirst, hnext, abs_mul, abs_of_nonneg hs] using
-          mul_le_mul_of_nonneg_left (hvw (previous i, true)) hs
-      · simp [advance, hfirst, hnext]
+def H (n k : ℕ) (v : Trace n) : Prop :=
+  ∀ i b, 0 ≤ v (i, b) ∧ v (i, b) ≤ 1 ∧ (G n k i → v (i, b) = 1) ∧ (¬ G n k i → v (i, b) < 1)
 
-private theorem edge_bounds {r x : ℝ} (hr : 0 < r) (hs : 0 < 1 - r)
-    (hx : 0 ≤ x ∧ x ≤ 1) :
-    0 ≤ (1 - r) * x ∧ (1 - r) * x ≤ 1 ∧ ((1 - r) * x = 1 ↔ False) := by
-  have hlt : (1 - r) * x < 1 :=
-    (mul_le_of_le_one_right hs.le hx.2).trans_lt (by linarith)
-  exact ⟨mul_nonneg hs.le hx.1, hlt.le, iff_of_false hlt.ne id⟩
+lemma step (n k : ℕ) (r : ℝ) (hr0 : 0 < r) (hr1 : r < 1) (v : Trace n) (hv : H n k v) :
+    H n (k + 1) (advance r v) := by
+  intro i b
+  simp only [advance, G]
+  split_ifs with h0 hb h1 hb' hb''
+  · obtain ⟨a1, a2, -, -⟩ := hv ⟨1, by omega⟩ false
+    refine ⟨by nlinarith, by nlinarith, by omega, fun _ => by nlinarith⟩
+  · refine ⟨le_refl _, by norm_num, by omega, fun _ => by norm_num⟩
+  · obtain ⟨a1, a2, a3, a4⟩ := hv (previous i) true
+    obtain ⟨c1, c2, c3, c4⟩ := hv ⟨i.val + 1, h1⟩ false
+    have hp : (previous i).val = i.val - 1 := rfl
+    simp only [G] at a3 a4 c3 c4
+    rw [hp] at a3 a4
+    refine ⟨by nlinarith, by nlinarith, fun hg => ?_, fun hg => ?_⟩
+    · rw [a3 (by omega), c3 (by omega)]; ring
+    · by_cases hx : k ≤ i.val - 1 ∧ i.val - 1 + k ≤ n + 1
+      · have := c4 (by omega); nlinarith
+      · have := a4 hx; nlinarith
+  · obtain ⟨a1, a2, a3, a4⟩ := hv (previous i) true
+    obtain ⟨c1, c2, c3, c4⟩ := hv ⟨i.val + 1, h1⟩ false
+    have hp : (previous i).val = i.val - 1 := rfl
+    simp only [G] at a3 a4 c3 c4
+    rw [hp] at a3 a4
+    refine ⟨by nlinarith, by nlinarith, fun hg => ?_, fun hg => ?_⟩
+    · rw [a3 (by omega), c3 (by omega)]; ring
+    · by_cases hx : k ≤ i.val - 1 ∧ i.val - 1 + k ≤ n + 1
+      · have := c4 (by omega); nlinarith
+      · have := a4 hx; nlinarith
+  · refine ⟨le_refl _, by norm_num, by omega, fun _ => by norm_num⟩
+  · obtain ⟨a1, a2, -, -⟩ := hv (previous i) true
+    refine ⟨by nlinarith, by nlinarith, by omega, fun _ => by nlinarith⟩
 
-private theorem interior_bounds {a b x y : ℝ} (ha : 0 < a) (hb : 0 < b)
-    (hab : a + b = 1) (hx : 0 ≤ x ∧ x ≤ 1) (hy : 0 ≤ y ∧ y ≤ 1) :
-    0 ≤ a * x + b * y ∧ a * x + b * y ≤ 1 ∧ (a * x + b * y = 1 ↔ x = 1 ∧ y = 1) := by
-  have hx' : a * x ≤ a := mul_le_of_le_one_right ha.le hx.2
-  have hy' : b * y ≤ b := mul_le_of_le_one_right hb.le hy.2
-  refine ⟨add_nonneg (mul_nonneg ha.le hx.1) (mul_nonneg hb.le hy.1), by linarith, ?_⟩
-  constructor
-  · intro h
-    have hax : a * x = a * 1 := by linarith
-    have hby : b * y = b * 1 := by linarith
-    exact ⟨mul_left_cancel₀ ha.ne' hax, mul_left_cancel₀ hb.ne' hby⟩
-  · rintro ⟨rfl, rfl⟩
-    simpa using hab
+lemma HP (n : ℕ) (r : ℝ) (hr0 : 0 < r) (hr1 : r < 1) :
+    ∀ k, H n k (power r (ones n) k) := by
+  intro k
+  induction k with
+  | zero =>
+    intro i b
+    simp only [power, ones, G]
+    refine ⟨by norm_num, le_refl _, by simp, fun h => absurd ⟨by omega, by omega⟩ h⟩
+  | succ k ih => exact step n k r hr0 hr1 _ ih
 
--- Exactly the coordinates at least k blocks from both ends are still one.
-private theorem profile {n : ℕ} (r : ℝ) (hr : 0 < r) (hr' : r < 1) (k : ℕ)
-    (p : Fin (n + 2) × Bool) :
-    0 ≤ power r (ones n) k p ∧ power r (ones n) k p ≤ 1 ∧
-      (power r (ones n) k p = 1 ↔ k ≤ p.1.val ∧ p.1.val + k < n + 2) := by
-  have hs : 0 < 1 - r := sub_pos.mpr hr'
-  induction k generalizing p with
-  | zero => simp [power, ones, p.1.isLt]
-  | succ k ih =>
-    rcases p with ⟨i, side⟩
-    rw [power]
-    let v := power r (ones n) k
-    change 0 ≤ advance r v (i, side) ∧ advance r v (i, side) ≤ 1 ∧
-      (advance r v (i, side) = 1 ↔ k + 1 ≤ i.val ∧ i.val + (k + 1) < n + 2)
-    by_cases hfirst : i.val = 0
-    · have hplace : ¬ (k + 1 ≤ i.val ∧ i.val + (k + 1) < n + 2) := by omega
-      cases side
-      · simp [advance, hfirst]
-      · have h := ih (⟨1, by omega⟩, false)
-        simpa [advance, hfirst, hplace, v] using edge_bounds hr hs ⟨h.1, h.2.1⟩
-    · by_cases hnext : i.val + 1 < n + 2
-      · let l := (previous i, true)
-        let q : Fin (n + 2) × Bool := (⟨i.val + 1, hnext⟩, false)
-        have hl := ih l
-        have hq := ih q
-        have hplace : (v l = 1 ∧ v q = 1) ↔
-            k + 1 ≤ i.val ∧ i.val + (k + 1) < n + 2 := by
-          change (power r (ones n) k l = 1 ∧ power r (ones n) k q = 1) ↔ _
-          rw [hl.2.2, hq.2.2]
-          simp only [l, q, previous, Prod.fst]
-          omega
-        have boundsL : 0 ≤ v l ∧ v l ≤ 1 := ⟨hl.1, hl.2.1⟩
-        have boundsR : 0 ≤ v q ∧ v q ≤ 1 := ⟨hq.1, hq.2.1⟩
-        cases side
-        · have h := interior_bounds hs hr (by ring) boundsL boundsR
-          simpa [advance, hfirst, hnext, l, q] using
-            And.intro h.1 (And.intro h.2.1 (h.2.2.trans hplace))
-        · have h := interior_bounds hr hs (by ring) boundsL boundsR
-          simpa [advance, hfirst, hnext, l, q] using
-            And.intro h.1 (And.intro h.2.1 (h.2.2.trans hplace))
-      · have hplace : ¬ (k + 1 ≤ i.val ∧ i.val + (k + 1) < n + 2) := by omega
-        simp only [hplace]
-        cases side
-        · have h := ih (previous i, true)
-          simpa [advance, hfirst, hnext, v] using edge_bounds hr hs ⟨h.1, h.2.1⟩
-        · simp [advance, hfirst, hnext]
+lemma dom (n : ℕ) (r : ℝ) (hr0 : 0 < r) (hr1 : r < 1) (v w : Trace n)
+    (h : ∀ x, |v x| ≤ w x) : ∀ x, |advance r v x| ≤ advance r w x := by
+  rintro ⟨i, b⟩
+  simp only [advance]
+  have h1r : 0 < 1 - r := by linarith
+  split_ifs
+  · rw [abs_mul, abs_of_pos h1r]; exact mul_le_mul_of_nonneg_left (h _) h1r.le
+  · simp
+  · calc _ ≤ |r * v (previous i, true)| + |(1 - r) * v (⟨i.val + 1, by omega⟩, false)| :=
+          abs_add_le _ _
+      _ ≤ _ := by
+          rw [abs_mul, abs_mul, abs_of_pos hr0, abs_of_pos h1r]
+          exact add_le_add (mul_le_mul_of_nonneg_left (h _) hr0.le)
+            (mul_le_mul_of_nonneg_left (h _) h1r.le)
+  · calc _ ≤ |(1 - r) * v (previous i, true)| + |r * v (⟨i.val + 1, by omega⟩, false)| :=
+          abs_add_le _ _
+      _ ≤ _ := by
+          rw [abs_mul, abs_mul, abs_of_pos hr0, abs_of_pos h1r]
+          exact add_le_add (mul_le_mul_of_nonneg_left (h _) h1r.le)
+            (mul_le_mul_of_nonneg_left (h _) hr0.le)
+  · simp
+  · rw [abs_mul, abs_of_pos h1r]; exact mul_le_mul_of_nonneg_left (h _) h1r.le
 
-private theorem abs_power_le {n : ℕ} (r : ℝ) (hr : 0 ≤ r) (hs : 0 ≤ 1 - r)
-    (v : Trace n) (hv : ‖v‖ ≤ 1) (k : ℕ) (p : Fin (n + 2) × Bool) :
-    |power r v k p| ≤ power r (ones n) k p := by
-  induction k generalizing p with
-  | zero => simpa [power, ones, Real.norm_eq_abs] using (norm_le_pi_norm v p).trans hv
-  | succ k ih => exact abs_advance_le hr hs ih p
+lemma dom_pow (n : ℕ) (r : ℝ) (hr0 : 0 < r) (hr1 : r < 1) (v : Trace n)
+    (hv : ‖v‖ ≤ 1) : ∀ k x, |power r v k x| ≤ power r (ones n) k x := by
+  intro k
+  induction k with
+  | zero =>
+    intro x
+    simp only [power, ones]
+    have := norm_le_pi_norm v x
+    rw [Real.norm_eq_abs] at this
+    linarith
+  | succ k ih => exact dom n r hr0 hr1 _ _ ih
 
-end OMA.P_arxiv_1912_10971
+end OMA.W276b
 
-open OMA.S_arxiv_1912_10971 OMA.P_arxiv_1912_10971 in
+open OMA.W276b OMA.S_arxiv_1912_10971 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1912_10971.main := by
-  intro n r hr hr' k
-  dsimp only
-  have shape := profile (n := n) r hr hr' k
-  have hnorm : ‖power r (ones n) k‖ ≤ 1 := by
-    apply (pi_norm_le_iff_of_nonneg zero_le_one).2
-    intro p
-    simpa only [Real.norm_eq_abs, abs_of_nonneg (shape p).1] using (shape p).2.1
-  have hones : ‖ones n‖ ≤ 1 := by
-    apply (pi_norm_le_iff_of_nonneg zero_le_one).2
-    intro p
-    norm_num [ones]
-  refine ⟨⟨?_, ?_⟩, hnorm, ?_⟩
-  · exact ⟨ones n, hones, rfl⟩
+  intro n r hr0 hr1 k
+  have hP := HP n r hr0 hr1 k
+  have hnonneg : 0 ≤ ‖power r (ones n) k‖ := norm_nonneg _
+  refine ⟨⟨⟨ones n, ?_, rfl⟩, ?_⟩, ?_, ?_⟩
+  · refine (pi_norm_le_iff_of_nonneg zero_le_one).mpr (fun x => ?_)
+    simp [ones]
   · rintro a ⟨v, hv, rfl⟩
-    apply (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2
-    intro p
+    refine (pi_norm_le_iff_of_nonneg hnonneg).mpr (fun x => ?_)
     rw [Real.norm_eq_abs]
-    calc
-      _ ≤ power r (ones n) k p := abs_power_le r hr.le (sub_nonneg.mpr hr'.le) v hv k p
-      _ ≤ ‖power r (ones n) k‖ := by
-        simpa only [Real.norm_eq_abs, abs_of_nonneg (shape p).1] using
-          norm_le_pi_norm (power r (ones n) k) p
-  · rw [pi_norm_lt_iff zero_lt_one]
-    constructor
-    · intro h
-      by_contra! hk
-      have hk' : k < n + 2 := by omega
-      let p : Fin (n + 2) × Bool := (⟨k, hk'⟩, false)
-      have he := (shape p).2.2.mpr (by dsimp [p]; omega)
-      simpa [he] using h p
-    · intro hk p
-      have hne : power r (ones n) k p ≠ 1 := by
-        intro h
-        obtain ⟨hl, hu⟩ := (shape p).2.2.mp h
-        omega
-      rw [Real.norm_eq_abs, abs_of_nonneg (shape p).1]
-      exact lt_of_le_of_ne (shape p).2.1 hne
+    refine (dom_pow n r hr0 hr1 v hv k x).trans ?_
+    have := norm_le_pi_norm (power r (ones n) k) x
+    rw [Real.norm_eq_abs] at this
+    exact (le_abs_self _).trans this
+  · refine (pi_norm_le_iff_of_nonneg zero_le_one).mpr (fun x => ?_)
+    obtain ⟨i, b⟩ := x
+    obtain ⟨a1, a2, -, -⟩ := hP i b
+    rw [Real.norm_eq_abs, abs_of_nonneg a1]; exact a2
+  · constructor
+    · intro hlt
+      by_contra hk
+      have hi : k < n + 2 := by omega
+      obtain ⟨-, -, a3, -⟩ := hP ⟨k, hi⟩ true
+      have h1 := a3 ⟨le_refl _, by simp only; omega⟩
+      have := norm_le_pi_norm (power r (ones n) k) (⟨k, hi⟩, true)
+      rw [Real.norm_eq_abs, h1] at this
+      norm_num at this
+      linarith
+    · intro hk
+      refine (pi_norm_lt_iff zero_lt_one).mpr (fun x => ?_)
+      obtain ⟨i, b⟩ := x
+      obtain ⟨a1, -, -, a4⟩ := hP i b
+      rw [Real.norm_eq_abs, abs_of_nonneg a1]
+      exact a4 (fun hg => by obtain ⟨g1, g2⟩ := hg; omega)

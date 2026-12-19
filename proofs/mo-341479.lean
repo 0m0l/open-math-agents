@@ -1,42 +1,12 @@
 import OMAStatements.S_mo_341479
-import Mathlib
 open OMA.S_mo_341479
-private def p : R := ⟨fun x => max x 0, continuous_id.max continuous_const⟩
-private def m : R := ⟨fun x => max (-x) 0, continuous_neg.max continuous_const⟩
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_341479.main) := by
-  intro H
-  let f : Hom 1 1 := fun _ _ => p
-  obtain ⟨n,q,hq,U⟩ := H f
-  have hp (i : Fin n) : q i 0 * p = 0 := by
-    have e : (q * f) i 0 = 0 := congrFun (congrFun hq i) 0
-    rw [Matrix.mul_apply, Fintype.sum_unique] at e
-    exact e
-  let d : Hom n n := p • (1 : Hom n n)
-  have hd : d * q = 0 := by
-    rw [show d = p • (1 : Hom n n) from rfl, Matrix.smul_mul, Matrix.one_mul]
-    apply Matrix.ext
-    intro i j
-    fin_cases j
-    change p * q i 0 = 0
-    rw [mul_comm]
-    exact hp i
-  obtain ⟨u,_,hu⟩ := U n 0 (by simp)
-  have dz : d = 0 := (hu d hd).trans (hu 0 (by simp)).symm
-  have empty : IsEmpty (Fin n) := ⟨fun i => by
-    have e := congrArg (fun A : Hom n n => A i i (1:ℝ)) dz
-    norm_num [d, Matrix.one_apply, p] at e⟩
-  letI := empty
-  let g : Hom 1 1 := fun _ _ => m
-  have hg : g * f = 0 := by
-    apply Matrix.ext
-    intro i j
-    rw [Matrix.mul_apply, Fintype.sum_unique]
-    apply ContinuousMap.ext
-    intro x
-    change max (-x) 0 * max x 0 = 0
-    rcases le_total x 0 with hx|hx
-    · simp [max_eq_right hx]
-    · simp [max_eq_right (neg_nonpos.mpr hx)]
-  obtain ⟨h,hh,_⟩ := U 1 g hg
-  have e := congrArg (fun A : Hom 1 1 => A 0 0 (-1:ℝ)) hh
-  norm_num [Matrix.mul_apply,g,m] at e
+-- Test with f = p • 1. If n = 0 the empty product contradicts the cokernel map for m • 1;
+-- otherwise uniqueness for g = 0 forces p • 1 = 0, false at entry (0,0) and the point 1.
+private def p : R := ⟨fun x => max x 0, by fun_prop⟩
+private def m : R := ⟨fun x => max (-x) 0, by fun_prop⟩
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_341479.main) := fun H => by
+  obtain ⟨_ | n, q, hq, U⟩ := H (p • 1)
+  · obtain ⟨h, hh, -⟩ := U 1 (m • 1) (by simp [smul_smul, show p * m = 0 by ext x; simp [p, m, le_total]])
+    simpa [m, Matrix.empty_mul_empty] using congrArg (· 0 0 (-1)) hh
+  · have := congrArg (· 0 0 1) ((U _ 0 (Matrix.zero_mul _)).unique (y₁ := p • 1) (by rw [Matrix.smul_mul, Matrix.one_mul]; simpa using hq) (Matrix.zero_mul q))
+    norm_num [p] at this

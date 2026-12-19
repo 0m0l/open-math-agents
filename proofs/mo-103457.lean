@@ -1,26 +1,25 @@
 import OMAStatements.S_mo_103457
-import Mathlib
 
-open OMA.S_mo_103457 in
+open OMA.S_mo_103457
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_103457.main) := by
   intro h
-  have key := h 0 (fun t => by simp)
-  have h0 : (⇑(0 : SchwartzMap ℝ ℝ)) = fun _ : ℝ => (0 : ℝ) := by
-    funext t; simp
-  rw [h0] at key
-  have hf : ∀ m, fhat m (fun _ : ℝ => (0 : ℝ)) = fun _ => 0 := by
-    intro m; funext ξ; simp [fhat, radial]
-  have hh : ∀ m ξ i j, hessian m (fun _ : ℝ => (0 : ℝ)) ξ i j = 0 := by
-    intro m ξ i j
-    simp only [hessian, hf]
-    rw [iteratedFDeriv_fun_zero]
-    simp
-  have hcm : CompletelyMonotone (fun _ : ℝ => (0 : ℝ)) := by
+  have hcm : CompletelyMonotone ((0 : SchwartzMap ℝ ℝ) : ℝ → ℝ) := by
     intro k t _
-    rw [iteratedDeriv_eq_iteratedFDeriv, iteratedFDeriv_fun_zero]
     simp
-  have hW := key.mpr hcm 1 one_pos (EuclideanSpace.single 0 1) (by simp)
-  simp only [hh, sub_zero] at hW
-  obtain ⟨_, h2⟩ := hW
-  have := h2 (x := Finsupp.single 0 1) (by simp)
-  simp at this
+  have hW : InW 1 (0 : ℝ → ℝ) := by
+    simpa using ((h (0 : SchwartzMap ℝ ℝ) (by simp)).mpr hcm) 1 (by decide)
+  let ξ : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 1
+  have hξ : ξ ≠ 0 := by simp [ξ]
+  have hFourier : fhat 1 (0 : ℝ → ℝ) = 0 := by
+    funext x
+    simp [fhat, radial]
+  have hpd := hW ξ hξ
+  have hzero : (Matrix.diagonal (0 : Fin 1 → ℝ)).PosDef := by
+    have he : (fun i j : Fin 1 =>
+        hessian 1 (0 : ℝ → ℝ) ξ i j - hessian 1 (0 : ℝ → ℝ) 0 i j) =
+          Matrix.diagonal (0 : Fin 1 → ℝ) := by
+      ext i j
+      simp [hessian, hFourier]
+    exact he ▸ hpd
+  simpa using Matrix.posDef_diagonal_iff.mp hzero (0 : Fin 1)

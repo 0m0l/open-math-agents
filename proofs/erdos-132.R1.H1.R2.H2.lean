@@ -7,9 +7,21 @@ open Finset
 open scoped Classical
 open OMA.S_erdos_132 (pairMultiplicity rareDistances)
 
+/-- The plane: every point and set below lives in `EuclideanSpace ℝ (Fin 2)`, written `𝔼`. -/
+abbrev 𝔼 := EuclideanSpace ℝ (Fin 2)
+
+/-- The points of `A` at distance exactly `d` from `x`. -/
+noncomputable def sphere (A : Finset 𝔼) (x : 𝔼) (d : ℝ) : Finset 𝔼 := A.filter fun y => dist x y = d
+
+/-- The distances realised by pairs of distinct points of `A`. -/
+noncomputable def dists (A : Finset 𝔼) : Finset ℝ := A.offDiag.image fun p => dist p.1 p.2
+
+/-- Every point of `S` outside `T` is strictly closer to any `y` than some point of `T`. -/
+def Touches (S T : Finset 𝔼) : Prop := ∀ x ∈ S, x ∉ T → ∀ y : 𝔼, ∃ x' ∈ T, dist x y < dist x' y
+
 namespace Erdos132LineCover
 
-private lemma dist_sq_line (p₀ v y : EuclideanSpace ℝ (Fin 2)) (t : ℝ) :
+private lemma dist_sq_line (p₀ v y : 𝔼) (t : ℝ) :
     dist (t • v +ᵥ p₀) y ^ 2 =
       ‖v‖ ^ 2 * t ^ 2 + (2 * @inner ℝ _ _ v (p₀ - y)) * t + ‖p₀ - y‖ ^ 2 := by
   rw [vadd_eq_add, dist_eq_norm, show t • v + p₀ - y = t • v + (p₀ - y) by abel,
@@ -17,7 +29,7 @@ private lemma dist_sq_line (p₀ v y : EuclideanSpace ℝ (Fin 2)) (t : ℝ) :
   simp only [conj_trivial]
   ring
 
-private lemma strict_convex_dist {p₀ v y : EuclideanSpace ℝ (Fin 2)} (hv : v ≠ 0)
+private lemma strict_convex_dist {p₀ v y : 𝔼} (hv : v ≠ 0)
     {t₁ t t₂ : ℝ} (h₁ : t₁ < t) (h₂ : t < t₂) :
     dist (t • v +ᵥ p₀) y < dist (t₁ • v +ᵥ p₀) y ∨
       dist (t • v +ᵥ p₀) y < dist (t₂ • v +ᵥ p₀) y := by
@@ -45,14 +57,14 @@ private lemma strict_convex_dist {p₀ v y : EuclideanSpace ℝ (Fin 2)} (hv : v
   · right
     nlinarith [dist_nonneg (x := t • v +ᵥ p₀) (y := y), dist_nonneg (x := t₂ • v +ᵥ p₀) (y := y)]
 
-private lemma collinear_param {S : Set (EuclideanSpace ℝ (Fin 2))} (hS : Collinear ℝ S) :
-    ∃ p₀ v : EuclideanSpace ℝ (Fin 2), ∀ p ∈ S, ∃ r : ℝ, p = r • v +ᵥ p₀ :=
+private lemma collinear_param {S : Set (𝔼)} (hS : Collinear ℝ S) :
+    ∃ p₀ v : 𝔼, ∀ p ∈ S, ∃ r : ℝ, p = r • v +ᵥ p₀ :=
   (collinear_iff_exists_forall_eq_smul_vadd (k := ℝ) S).mp hS
 
 private lemma collinear_dist_filter_card_le_two
-    {L : Finset (EuclideanSpace ℝ (Fin 2))} (hL : Collinear ℝ (L : Set (EuclideanSpace ℝ (Fin 2))))
-    (x : EuclideanSpace ℝ (Fin 2)) (d : ℝ) :
-    (L.filter (fun y => dist x y = d)).card ≤ 2 := by
+    {L : Finset (𝔼)} (hL : Collinear ℝ (L : Set (𝔼)))
+    (x : 𝔼) (d : ℝ) :
+    (sphere L x d).card ≤ 2 := by
   by_contra! hgt
   obtain ⟨y₁, hy₁, y₂, hy₂, y₃, hy₃, h₁₂, h₁₃, h₂₃⟩ := Finset.two_lt_card.mp hgt
   obtain ⟨p₀, v, hpv⟩ := collinear_param hL
@@ -89,9 +101,9 @@ private lemma collinear_dist_filter_card_le_two
   exact (sub_ne_zero.mpr ht₂₃) ((mul_eq_zero.mp hdiff).resolve_left hvpos.ne')
 
 private lemma collinear_endpoints
-    {S : Finset (EuclideanSpace ℝ (Fin 2))} (hS : Collinear ℝ (S : Set (EuclideanSpace ℝ (Fin 2)))) :
-    ∃ E : Finset (EuclideanSpace ℝ (Fin 2)), E ⊆ S ∧ E.card ≤ 2 ∧
-      ∀ x ∈ S, x ∉ E → ∀ y : EuclideanSpace ℝ (Fin 2), ∃ x' ∈ E, dist x y < dist x' y := by
+    {S : Finset (𝔼)} (hS : Collinear ℝ (S : Set (𝔼))) :
+    ∃ E : Finset (𝔼), E ⊆ S ∧ E.card ≤ 2 ∧
+      Touches S E := by
   by_cases hcard : S.card ≤ 2
   · exact ⟨S, Subset.rfl, hcard, fun _ hx hnx => (hnx hx).elim⟩
   have hne : S.Nonempty := card_pos.mp (by omega)
@@ -102,7 +114,7 @@ private lemma collinear_endpoints
     obtain ⟨ta, hta⟩ := hpv a ha
     obtain ⟨tb, htb⟩ := hpv b hb
     exact hab (by rw [hta, htb, h0, smul_zero, smul_zero])
-  let t : EuclideanSpace ℝ (Fin 2) → ℝ := fun p =>
+  let t : 𝔼 → ℝ := fun p =>
     if h : p ∈ S then Classical.choose (hpv p h) else 0
   have ht_spec : ∀ p ∈ S, p = t p • v +ᵥ p₀ := fun p hp => by
     simp only [t, dif_pos hp]
@@ -128,51 +140,51 @@ private lemma collinear_endpoints
     · exact ⟨xmax, by simp, h⟩
 
 private lemma filter_dist_card_le
-    {A : Finset (EuclideanSpace ℝ (Fin 2))}
-    {C : Finset (Finset (EuclideanSpace ℝ (Fin 2)))}
+    {A : Finset (𝔼)}
+    {C : Finset (Finset (𝔼))}
     (hcov : A ⊆ C.biUnion id)
-    (hcol : ∀ L ∈ C, Collinear ℝ (L : Set (EuclideanSpace ℝ (Fin 2))))
-    (x : EuclideanSpace ℝ (Fin 2)) (d : ℝ) :
-    (A.filter (fun y => dist x y = d)).card ≤ 2 * C.card := by
-  have hsub : A.filter (fun y => dist x y = d) ⊆
-      C.biUnion (fun L => L.filter (fun y => dist x y = d)) := by
+    (hcol : ∀ L ∈ C, Collinear ℝ (L : Set (𝔼)))
+    (x : 𝔼) (d : ℝ) :
+    (sphere A x d).card ≤ 2 * C.card := by
+  have hsub : sphere A x d ⊆
+      C.biUnion (fun L => sphere L x d) := by
     intro y hy
     obtain ⟨hyA, hdy⟩ := mem_filter.mp hy
     obtain ⟨L, hLC, hyL⟩ := mem_biUnion.mp (hcov hyA)
     exact mem_biUnion.mpr ⟨L, hLC, mem_filter.mpr ⟨hyL, hdy⟩⟩
   calc
-    (A.filter (fun y => dist x y = d)).card
-        ≤ (C.biUnion (fun L => L.filter (fun y => dist x y = d))).card := card_le_card hsub
-    _ ≤ ∑ L ∈ C, (L.filter (fun y => dist x y = d)).card := card_biUnion_le
+    (sphere A x d).card
+        ≤ (C.biUnion (fun L => sphere L x d)).card := card_le_card hsub
+    _ ≤ ∑ L ∈ C, (sphere L x d).card := card_biUnion_le
     _ ≤ ∑ _L ∈ C, 2 := sum_le_sum fun L hLC => collinear_dist_filter_card_le_two (hcol L hLC) x d
     _ = 2 * C.card := by simp [mul_comm]
 
 private lemma card_distances_ge_two
-    {A : Finset (EuclideanSpace ℝ (Fin 2))}
-    {C : Finset (Finset (EuclideanSpace ℝ (Fin 2)))}
+    {A : Finset (𝔼)}
+    {C : Finset (Finset (𝔼))}
     (hC : C.Nonempty) (hcov : A ⊆ C.biUnion id)
-    (hcol : ∀ L ∈ C, Collinear ℝ (L : Set (EuclideanSpace ℝ (Fin 2))))
+    (hcol : ∀ L ∈ C, Collinear ℝ (L : Set (𝔼)))
     (hA : 4 * C.card ^ 2 ≤ A.card) :
-    2 ≤ (A.offDiag.image (fun p => dist p.1 p.2)).card := by
+    2 ≤ (dists A).card := by
   have hm : 1 ≤ C.card := card_pos.mpr hC
   have hA4 : 4 ≤ A.card := by nlinarith
   obtain ⟨x, hx⟩ := card_pos.mp (by omega : 0 < A.card)
   by_contra! hlt
-  have hne : (A.offDiag.image (fun p => dist p.1 p.2)).Nonempty := by
+  have hne : (dists A).Nonempty := by
     obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp (by omega : 1 < A.card)
     exact ⟨dist a b, mem_image.mpr ⟨(a, b), mem_offDiag.mpr ⟨ha, hb, hab⟩, rfl⟩⟩
-  have hcard1 : (A.offDiag.image (fun p => dist p.1 p.2)).card = 1 := by
+  have hcard1 : (dists A).card = 1 := by
     have := card_pos.mpr hne
     omega
   obtain ⟨d, hd⟩ := card_eq_one.mp hcard1
-  have hsub : A.erase x ⊆ A.filter (fun y => dist x y = d) := by
+  have hsub : A.erase x ⊆ sphere A x d := by
     intro y hy
     obtain ⟨hyx, hyA⟩ := mem_erase.mp hy
-    have hmem : dist x y ∈ A.offDiag.image (fun p => dist p.1 p.2) :=
+    have hmem : dist x y ∈ dists A :=
       mem_image.mpr ⟨(x, y), mem_offDiag.mpr ⟨hx, hyA, hyx.symm⟩, rfl⟩
     rw [hd, mem_singleton] at hmem
     exact mem_filter.mpr ⟨hyA, hmem⟩
-  have hle1 : A.card - 1 ≤ (A.filter (fun y => dist x y = d)).card := by
+  have hle1 : A.card - 1 ≤ (sphere A x d).card := by
     rw [← card_erase_of_mem hx]
     exact card_le_card hsub
   have hle2 := filter_dist_card_le hcov hcol x d
@@ -180,13 +192,13 @@ private lemma card_distances_ge_two
   omega
 
 private lemma rare_of_cover_endpoints
-    {A E : Finset (EuclideanSpace ℝ (Fin 2))}
-    {C : Finset (Finset (EuclideanSpace ℝ (Fin 2)))}
+    {A E : Finset (𝔼)}
+    {C : Finset (Finset (𝔼))}
     (hcov : A ⊆ C.biUnion id)
-    (hcol : ∀ L ∈ C, Collinear ℝ (L : Set (EuclideanSpace ℝ (Fin 2))))
+    (hcol : ∀ L ∈ C, Collinear ℝ (L : Set (𝔼)))
     (hA : 4 * C.card ^ 2 ≤ A.card)
     (hEcard : E.card ≤ 2 * C.card)
-    {d : ℝ} (hd : d ∈ A.offDiag.image (fun p => dist p.1 p.2))
+    {d : ℝ} (hd : d ∈ dists A)
     (htouch : ∀ p ∈ A.offDiag, dist p.1 p.2 = d → p.1 ∈ E ∨ p.2 ∈ E) :
     d ∈ rareDistances A := by
   rw [rareDistances, mem_filter]
@@ -239,7 +251,7 @@ private lemma rare_of_cover_endpoints
         P.card ≤ (P₁ ∪ P₂).card := card_le_card hPsub
         _ ≤ P₁.card + P₂.card := card_union_le P₁ P₂
         _ = 2 * P₁.card := by omega
-    have hP1sub : P₁ ⊆ E.biUnion (fun x => (A.filter (fun y => dist x y = d)).image (fun y => (x, y))) := by
+    have hP1sub : P₁ ⊆ E.biUnion (fun x => (sphere A x d).image (fun y => (x, y))) := by
       intro p hp
       obtain ⟨hpP, hp1⟩ := mem_filter.mp hp
       obtain ⟨hpO, hpd⟩ := mem_filter.mp hpP
@@ -247,11 +259,11 @@ private lemma rare_of_cover_endpoints
       exact mem_biUnion.mpr ⟨p.1, hp1, mem_image.mpr ⟨p.2, mem_filter.mpr ⟨hyA, hpd⟩, rfl⟩⟩
     have hP1_le : P₁.card ≤ 4 * C.card ^ 2 := by
       calc
-        P₁.card ≤ (E.biUnion (fun x => (A.filter (fun y => dist x y = d)).image (fun y => (x, y)))).card :=
+        P₁.card ≤ (E.biUnion (fun x => (sphere A x d).image (fun y => (x, y)))).card :=
           card_le_card hP1sub
-        _ ≤ ∑ x ∈ E, ((A.filter (fun y => dist x y = d)).image (fun y => (x, y))).card :=
+        _ ≤ ∑ x ∈ E, ((sphere A x d).image (fun y => (x, y))).card :=
           card_biUnion_le
-        _ ≤ ∑ x ∈ E, (A.filter (fun y => dist x y = d)).card :=
+        _ ≤ ∑ x ∈ E, (sphere A x d).card :=
           sum_le_sum fun _ _ => card_image_le
         _ ≤ ∑ _x ∈ E, (2 * C.card) :=
           sum_le_sum fun x _ => filter_dist_card_le hcov hcol x d
@@ -265,13 +277,13 @@ end Erdos132LineCover
 
 theorem OMA.solution : OMA.R_erdos_132_R1_H1_R2.H2 := by
   intro A C hC hcov hcol hA
-  have hEL : ∀ L ∈ C, ∃ E_L : Finset (EuclideanSpace ℝ (Fin 2)),
+  have hEL : ∀ L ∈ C, ∃ E_L : Finset (𝔼),
       E_L ⊆ A ∩ L ∧ E_L.card ≤ 2 ∧
-      ∀ x ∈ A ∩ L, x ∉ E_L → ∀ y : EuclideanSpace ℝ (Fin 2), ∃ x' ∈ E_L, dist x y < dist x' y := by
+      Touches (A ∩ L) E_L := by
     intro L hLC
     exact Erdos132LineCover.collinear_endpoints
       ((hcol L hLC).subset (by intro z hz; exact (mem_inter.mp hz).2))
-  let EL : Finset (EuclideanSpace ℝ (Fin 2)) → Finset (EuclideanSpace ℝ (Fin 2)) :=
+  let EL : Finset (𝔼) → Finset (𝔼) :=
     fun L => if h : L ∈ C then Classical.choose (hEL L h) else ∅
   have hEL_sub : ∀ L ∈ C, EL L ⊆ A ∩ L := fun L h => by
     simp only [EL, dif_pos h]
@@ -279,8 +291,7 @@ theorem OMA.solution : OMA.R_erdos_132_R1_H1_R2.H2 := by
   have hEL_card : ∀ L ∈ C, (EL L).card ≤ 2 := fun L h => by
     simp only [EL, dif_pos h]
     exact (Classical.choose_spec (hEL L h)).2.1
-  have hEL_strict : ∀ L ∈ C, ∀ x ∈ A ∩ L, x ∉ EL L → ∀ y : EuclideanSpace ℝ (Fin 2),
-      ∃ x' ∈ EL L, dist x y < dist x' y := fun L h => by
+  have hEL_strict : ∀ L ∈ C, Touches (A ∩ L) (EL L) := fun L h => by
     simp only [EL, dif_pos h]
     exact (Classical.choose_spec (hEL L h)).2.2
   let E := C.biUnion EL
@@ -293,14 +304,13 @@ theorem OMA.solution : OMA.R_erdos_132_R1_H1_R2.H2 := by
       E.card ≤ ∑ L ∈ C, (EL L).card := card_biUnion_le
       _ ≤ ∑ _L ∈ C, 2 := sum_le_sum hEL_card
       _ = 2 * C.card := by simp [mul_comm]
-  have hE_strict : ∀ x ∈ A, x ∉ E → ∀ y : EuclideanSpace ℝ (Fin 2),
-      ∃ x' ∈ E, dist x y < dist x' y := by
+  have hE_strict : Touches A E := by
     intro x hxA hnxE y
     obtain ⟨L, hLC, hxL⟩ := mem_biUnion.mp (hcov hxA)
     have hnxEL : x ∉ EL L := fun h => hnxE (mem_biUnion.mpr ⟨L, hLC, h⟩)
     obtain ⟨x', hx'EL, hlt⟩ := hEL_strict L hLC x (mem_inter.mpr ⟨hxA, hxL⟩) hnxEL y
     exact ⟨x', mem_biUnion.mpr ⟨L, hLC, hx'EL⟩, hlt⟩
-  let D := A.offDiag.image (fun p => dist p.1 p.2)
+  let D := dists A
   have hD2 : 2 ≤ D.card := Erdos132LineCover.card_distances_ge_two hC hcov hcol hA
   have hDne : D.Nonempty := card_pos.mp (by omega)
   let d₁ := D.max' hDne

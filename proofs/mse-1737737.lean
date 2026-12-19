@@ -1,56 +1,38 @@
 import OMAStatements.S_mse_1737737
 
-open OMA.S_mse_1737737
+open OMA.S_mse_1737737 Finset
 
-private theorem count (a m : ℕ) : (pairs a m).length = (m+1)/2 := by
-  induction m using Nat.twoStepInduction generalizing a with
-  | zero => rfl
-  | one => rfl
-  | more n ih _ =>
-    simp only [pairs, List.length_cons]
-    rw [ih]
-    omega
+-- In max-otc's endpoint pairing, the same two-step induction counts the
+-- rows and verifies that replacing two summands by one preserves their sum.
+private def term {K : Type} [Field K] (b : ℕ → K) (i j : ℕ) :=
+  (weight j : K) * (b i * b j)
 
-private theorem value {K : Type} [Field K] (b : ℕ → K) (a m : ℕ) :
-    eval b (pairs a m) = ∑ j ∈ Finset.range m,
-      (weight (a + (m-1-j)) : K) * (b (a+j) * b (a+(m-1-j))) := by
+private theorem paired {K : Type} [Field K] (b : ℕ → K) (a m : ℕ) :
+    (pairs a m).length = (m+1)/2 ∧
+    eval b (pairs a m) = ∑ j ∈ range m, term b (a+j) (a+(m-1-j)) := by
   induction m using Nat.twoStepInduction generalizing a with
   | zero => simp [pairs, eval]
-  | one => simp [pairs, eval]
+  | one => simp [pairs, eval, term]
   | more n ih _ =>
-    change ((weight a + weight (a+n+1) : ℕ) : K) * (b a * b (a+n+1)) +
-        eval b (pairs (a+1) n) = _
-    rw [ih, Finset.sum_range_succ (n := n+1), Finset.sum_range_succ' (n := n)]
-    have hmid :
-        (∑ j ∈ Finset.range n, (weight (a+1+(n-1-j)):K) *
-          (b (a+1+j) * b (a+1+(n-1-j)))) =
-        ∑ j ∈ Finset.range n, (weight (a+(n+2-1-(j+1))):K) *
-          (b (a+(j+1)) * b (a+(n+2-1-(j+1)))) := by
-      apply Finset.sum_congr rfl
-      intro j hj
-      have h := Finset.mem_range.mp hj
-      rw [show a+1+(n-1-j) = a+(n+2-1-(j+1)) by omega,
-        show a+1+j = a+(j+1) by omega]
-    rw [hmid]
-    rw [show n+2-1-(n+1) = 0 by omega, show n+2-1-0 = n+1 by omega]
-    simp only [Nat.cast_add, Nat.add_sub_cancel, Nat.sub_self, Nat.sub_zero, Nat.add_zero,
-      Nat.add_assoc]
-    ring
+    obtain ⟨len, val⟩ := ih (a+1)
+    constructor
+    · simp only [pairs, List.length_cons, len]
+      omega
+    · change ((weight a + weight (a+n+1) : ℕ) : K) * (b a * b (a+n+1)) +
+          eval b (pairs (a+1) n) = _
+      rw [val, sum_range_succ (n := n+1), sum_range_succ' (n := n)]
+      have mid j (hj : j ∈ range n) : term b (a+1+j) (a+1+(n-1-j)) =
+          term b (a+(j+1)) (a+(n+2-1-(j+1))) := by
+        have := mem_range.mp hj
+        congr 1 <;> omega
+      rw [sum_congr rfl mid, show n+2-1 = n+1 by omega]
+      simp only [term, Nat.cast_add, Nat.sub_self, Nat.sub_zero,
+        Nat.add_zero, Nat.add_assoc]
+      ring
 
 theorem OMA.solution : type_of% @OMA.S_mse_1737737.main := by
   intro K _ _ P _ b hb n hn
-  have ve := value b 1 (n+1)
-  rw [Finset.sum_range_succ] at ve
-  have e : eval b (pairs 1 (n+1)) =
-      ∑ j ∈ Finset.range n, (((n-j+1)*(n-j):ℕ):K) *
-        (b (j+1) * b (n-j+1)) := by
-    rw [ve]
-    simp only [Nat.add_sub_cancel, Nat.sub_self, Nat.add_zero, weight]
-    simp only [Nat.sub_self, Nat.mul_zero, Nat.cast_zero, zero_mul, add_zero]
-    apply Finset.sum_congr rfl
-    intro j hj
-    rw [Nat.add_comm 1 (n-j), Nat.add_comm 1 j, Nat.add_sub_cancel]
-  refine ⟨?_, ?_, ?_⟩
-  · rw [e, hb n hn]
-  · rw [count]; omega
-  · rw [count]; omega
+  obtain ⟨len, val⟩ := paired b 1 (n+1)
+  rw [sum_range_succ] at val
+  simp [term, weight, Nat.add_comm 1] at val
+  exact ⟨by rw [hb n hn, val]; push_cast; rfl, by omega, by omega⟩

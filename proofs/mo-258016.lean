@@ -1,85 +1,62 @@
 import OMAStatements.S_mo_258016
-import Mathlib.Combinatorics.Hall.Basic
-import Mathlib.Data.Nat.ChineseRemainder
-import Mathlib.Data.Int.ModEq
-import Mathlib.Data.Nat.Prime.Int
-import Mathlib.Algebra.BigOperators.Associated
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Linarith
+import Mathlib
 
--- Problem: a common shift making all gcd(a + x_i, a + y_i) > 1 (MathOverflow 258016)
--- Upstream: formal-conjectures statements/mo-258016.lean (declaration OMA.S_mo_258016.main)
--- Credit: @yhay81
--- Hall's marriage theorem gives distinct primes p_i ∣ y_i - x_i; the Chinese remainder theorem
--- gives a ≡ -x_i (mod p_i), so p_i divides both a + x_i and a + y_i.
-
-namespace OMA.P258016
-
-theorem subset_biUnion (k : ℕ) (d : Fin k → ℤ) (S : Finset (Fin k)) :
-    (∏ i ∈ S, d i).natAbs.primeFactors ⊆ S.biUnion (fun i => (d i).natAbs.primeFactors) := by
-  intro p hp
-  rw [Nat.mem_primeFactors] at hp
-  obtain ⟨hpp, hdvd, hne⟩ := hp
-  have hpz : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hpp
-  have hdvd' : (p : ℤ) ∣ ∏ i ∈ S, d i := Int.natCast_dvd.2 hdvd
-  obtain ⟨i, hi, hpi⟩ := (Prime.dvd_finsetProd_iff hpz _).1 hdvd'
-  rw [Finset.mem_biUnion]
-  refine ⟨i, hi, ?_⟩
-  rw [Nat.mem_primeFactors]
-  refine ⟨hpp, Int.natCast_dvd.1 hpi, ?_⟩
-  intro h0
-  apply hne
-  rw [Int.natAbs_eq_zero] at h0 ⊢
-  exact Finset.prod_eq_zero hi h0
-
-theorem crt_dvd (n p : ℕ) (x : ℤ) (hp : 0 < p) (h : n ≡ ((-x) % (p : ℤ)).toNat [MOD p]) :
-    (p : ℤ) ∣ (n : ℤ) + x := by
-  have h1 : (n : ℤ) ≡ (((-x) % (p : ℤ)).toNat : ℤ) [ZMOD p] := Int.natCast_modEq_iff.2 h
-  have h2 : ((((-x) % (p : ℤ)).toNat : ℕ) : ℤ) = (-x) % (p : ℤ) :=
-    Int.toNat_of_nonneg (Int.emod_nonneg _ (by exact_mod_cast hp.ne'))
-  rw [h2] at h1
-  have h3 : (n : ℤ) ≡ -x [ZMOD p] := h1.trans (Int.mod_modEq _ _)
-  have h4 := h3.symm.dvd
-  simpa using h4
-
-end OMA.P258016
-
-open OMA.P258016 in
 theorem OMA.solution : type_of% @OMA.S_mo_258016.main := by
-  intro k x y hS
   classical
-  have hall : ∀ S : Finset (Fin k),
-      S.card ≤ (S.biUnion (fun i => (y i - x i).natAbs.primeFactors)).card :=
-    fun S => (hS S).trans (Finset.card_le_card (subset_biUnion k (fun i => y i - x i) S))
-  obtain ⟨f, hinj, hf⟩ :=
-    (Finset.all_card_le_biUnion_card_iff_exists_injective
-      (fun i => (y i - x i).natAbs.primeFactors)).1 hall
-  have hprime : ∀ i, (f i).Prime := fun i => (Nat.mem_primeFactors.1 (hf i)).1
-  have hdvd : ∀ i, f i ∣ (y i - x i).natAbs := fun i => (Nat.mem_primeFactors.1 (hf i)).2.1
-  have hs : ∀ i ∈ (Finset.univ : Finset (Fin k)), f i ≠ 0 := fun i _ => (hprime i).ne_zero
+  intro k x y hS
+  set t : Fin k → Finset ℕ := fun i => (y i - x i).natAbs.primeFactors with ht
+  have hall : ∀ S : Finset (Fin k), S.card ≤ (S.biUnion t).card := by
+    intro S
+    refine (hS S).trans (Finset.card_le_card ?_)
+    intro p hp
+    rw [Nat.mem_primeFactors] at hp
+    obtain ⟨hpp, hpd, hne⟩ := hp
+    have hpd' : (p : ℤ) ∣ ∏ i ∈ S, (y i - x i) := Int.natCast_dvd.mpr hpd
+    have hne' : ∏ i ∈ S, (y i - x i) ≠ 0 := Int.natAbs_ne_zero.mp hne
+    obtain ⟨i, hi, hpi⟩ := (Prime.dvd_finsetProd_iff (Nat.prime_iff_prime_int.mp hpp) _).mp hpd'
+    rw [Finset.mem_biUnion]
+    refine ⟨i, hi, ?_⟩
+    rw [ht, Nat.mem_primeFactors]
+    refine ⟨hpp, Int.natCast_dvd.mp hpi, ?_⟩
+    exact Int.natAbs_ne_zero.mpr (Finset.prod_ne_zero_iff.mp hne' i hi)
+  obtain ⟨f, hfinj, hf⟩ := (Finset.all_card_le_biUnion_card_iff_exists_injective t).mp hall
+  have hfp : ∀ i, (f i).Prime ∧ f i ∣ (y i - x i).natAbs ∧ (y i - x i).natAbs ≠ 0 := by
+    intro i
+    have := hf i
+    rw [ht, Nat.mem_primeFactors] at this
+    exact this
+  have hs : ∀ i ∈ (Finset.univ : Finset (Fin k)), f i ≠ 0 := fun i _ => (hfp i).1.ne_zero
   have pp : Set.Pairwise ((Finset.univ : Finset (Fin k)) : Set (Fin k)) (Function.onFun Nat.Coprime f) := by
     intro i _ j _ hij
-    exact (Nat.coprime_primes (hprime i) (hprime j)).2 (fun h => hij (hinj h))
-  obtain ⟨n, hn⟩ := Nat.chineseRemainderOfFinset (fun i => ((-x i) % (f i : ℤ)).toNat) f
-    Finset.univ hs pp
-  refine ⟨n, fun i => ?_⟩
-  have hpos : 0 < f i := (hprime i).pos
-  have h1 : (f i : ℤ) ∣ (n : ℤ) + x i := crt_dvd n (f i) (x i) hpos (hn i (Finset.mem_univ i))
-  have h2 : (f i : ℤ) ∣ (n : ℤ) + y i := by
-    have : (f i : ℤ) ∣ y i - x i := Int.natCast_dvd.2 (hdvd i)
-    have e : (n : ℤ) + y i = ((n : ℤ) + x i) + (y i - x i) := by ring
-    rw [e]
-    exact dvd_add h1 this
-  have hg : f i ∣ Int.gcd ((n : ℤ) + x i) ((n : ℤ) + y i) := by
-    exact Int.dvd_gcd h1 h2
-  have hgpos : 0 < Int.gcd ((n : ℤ) + x i) ((n : ℤ) + y i) := by
-    apply Nat.pos_of_ne_zero
+    exact (Nat.coprime_primes (hfp i).1 (hfp j).1).mpr (fun h => hij (hfinj h))
+  let r : Fin k → ℕ := fun i => ((-x i) % (f i : ℤ)).toNat
+  obtain ⟨m, hm⟩ := Nat.chineseRemainderOfFinset r f Finset.univ hs pp
+  refine ⟨(m : ℤ), fun i => ?_⟩
+  obtain ⟨hp, hpd, hne⟩ := hfp i
+  have hfpos : (0 : ℤ) < (f i : ℤ) := by exact_mod_cast hp.pos
+  have h1 : (f i : ℤ) ∣ (r i : ℤ) - (m : ℤ) := (hm i (Finset.mem_univ i)).dvd
+  have h2 : ((r i : ℕ) : ℤ) = (-x i) % (f i : ℤ) := by
+    simp only [r]
+    exact Int.toNat_of_nonneg (Int.emod_nonneg _ hfpos.ne')
+  have h3 : (f i : ℤ) ∣ (m : ℤ) + x i := by
+    have h4 := Int.emod_add_ediv_mul (-x i) (f i : ℤ)
+    have h5 : (m : ℤ) + x i = -((r i : ℤ) - m) - ((-x i) / (f i : ℤ)) * (f i : ℤ) := by
+      rw [h2]; linarith
+    rw [h5]
+    exact dvd_sub (dvd_neg.mpr h1) (dvd_mul_left _ _)
+  have h6 : (f i : ℤ) ∣ y i - x i := Int.natCast_dvd.mpr hpd
+  have h7 : (f i : ℤ) ∣ (m : ℤ) + y i := by
+    have : (m : ℤ) + y i = ((m : ℤ) + x i) + (y i - x i) := by ring
+    rw [this]; exact dvd_add h3 h6
+  have h8 : (f i : ℤ) ∣ ((Int.gcd ((m : ℤ) + x i) ((m : ℤ) + y i) : ℕ) : ℤ) :=
+    Int.dvd_coe_gcd h3 h7
+  have h9 : f i ∣ Int.gcd ((m : ℤ) + x i) ((m : ℤ) + y i) := Int.natCast_dvd_natCast.mp h8
+  have h10 : Int.gcd ((m : ℤ) + x i) ((m : ℤ) + y i) ≠ 0 := by
     intro h0
     rw [Int.gcd_eq_zero_iff] at h0
-    have := Int.natCast_dvd.1 (Int.natCast_dvd.2 (hdvd i))
-    have hxy : y i - x i = 0 := by linarith [h0.1, h0.2]
-    have hne : (y i - x i).natAbs ≠ 0 := (Nat.mem_primeFactors.1 (hf i)).2.2
-    exact hne (by rw [hxy]; rfl)
-  have := Nat.le_of_dvd hgpos hg
-  have := (hprime i).two_le
+    apply hne
+    rw [Int.natAbs_eq_zero]
+    linarith [h0.1, h0.2]
+  have := Nat.le_of_dvd (Nat.pos_of_ne_zero h10) h9
+  have := hp.two_le
   omega

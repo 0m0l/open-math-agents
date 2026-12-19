@@ -54,34 +54,18 @@ private theorem diffCore {p q : Z} {x : V} (hp : core p x) (hq : core q x)
 private theorem neighbor {p q : Z} (hh : ∃ x : V, core p x ∧ core q x) :
     p=q ∨ step p q := by
   obtain ⟨x,hp,hq⟩ := hh
-  have h01 := diffCore hp hq 0 1 (by decide)
-  have h02 := diffCore hp hq 0 2 (by decide)
-  have h12 := diffCore hp hq 1 2 (by decide)
-  by_cases h0 : q 0=p 0
-  · by_cases h1 : q 1=p 1
-    · by_cases h2 : q 2=p 2
-      · left;funext i;fin_cases i <;> symm <;> assumption
-      · right;refine ⟨2,?_,?_⟩
-        · rw [h0,sub_self,abs_zero,zero_add] at h02
-          have := abs_pos.mpr (sub_ne_zero.mpr h2);omega
-        · intro j hj;fin_cases j <;> first | assumption | contradiction
-    · right; refine ⟨1,?_,?_⟩
-      · rw [h0,sub_self,abs_zero,zero_add] at h01
-        have := abs_pos.mpr (sub_ne_zero.mpr h1);omega
-      · intro j hj
-        have pos := abs_pos.mpr (sub_ne_zero.mpr h1)
-        have eq : |q 2-p 2|=0 := by have := abs_nonneg (q 2-p 2);omega
-        have h2 := sub_eq_zero.mp (abs_eq_zero.mp eq)
-        fin_cases j <;> first | assumption | contradiction
-  · right;refine ⟨0,?_,?_⟩
-    · have := abs_nonneg (q 1-p 1);have := abs_pos.mpr (sub_ne_zero.mpr h0);omega
-    · intro j hj
-      have pos := abs_pos.mpr (sub_ne_zero.mpr h0)
-      have eq1 : |q 1-p 1|=0 := by have := abs_nonneg (q 1-p 1);omega
-      have eq2 : |q 2-p 2|=0 := by have := abs_nonneg (q 2-p 2);omega
-      have h1 := sub_eq_zero.mp (abs_eq_zero.mp eq1)
-      have h2 := sub_eq_zero.mp (abs_eq_zero.mp eq2)
-      fin_cases j <;> first | assumption | contradiction
+  have := diffCore hp hq 0 1 (by decide)
+  have := diffCore hp hq 0 2 (by decide)
+  have := diffCore hp hq 1 2 (by decide)
+  have := abs_cases (q 0-p 0)
+  have := abs_cases (q 1-p 1)
+  have := abs_cases (q 2-p 2)
+  by_cases h0 : q 0=p 0 <;> by_cases h1 : q 1=p 1 <;> by_cases h2 : q 2=p 2
+  · exact .inl (funext fun i => by fin_cases i <;> simp [*])
+  all_goals right; first
+    | exact ⟨0, by omega, fun j hj => by fin_cases j <;> simp at hj ⊢ <;> omega⟩
+    | exact ⟨1, by omega, fun j hj => by fin_cases j <;> simp at hj ⊢ <;> omega⟩
+    | exact ⟨2, by omega, fun j hj => by fin_cases j <;> simp at hj ⊢ <;> omega⟩
 
 private theorem stdCell (x : V) : cell origin x ∧ cell east x ↔ bipyramid x := by
   have char (p : Z) : cell p x ↔
@@ -104,6 +88,15 @@ private theorem stdCell (x : V) : cell origin x ∧ cell east x ↔ bipyramid x 
     have x1 : x 0≤1 := by linarith [abs_nonneg (x 1)]
     rw [abs_of_nonneg x0,abs_of_nonpos (by linarith : x 0-1≤0)]
     exact ⟨⟨by linarith,by linarith,by linarith⟩,by linarith,by linarith,by linarith⟩
+
+private theorem transport {a b : Z} {x y : V} (σ : I ≃ I)
+    (hh : ∀ i, |y i-(a i:ℝ)|=|x (σ i)-(b (σ i):ℝ)|) : cell a y ↔ cell b x := by
+  constructor
+  · intro ha i j hij
+    have h := ha (σ.symm i) (σ.symm j) (fun e => hij (σ.symm.injective e))
+    simpa only [hh,Equiv.apply_symm_apply] using h
+  · intro hb i j hij
+    simpa only [hh] using hb (σ i) (σ j) (fun e => hij (σ.injective e))
 
 private theorem frameWorks (p q : Z) (hstep : step p q) :
     ∃ (σ : I ≃ I) (s : ℝ), (s=1 ∨ s= -1) ∧
@@ -130,15 +123,7 @@ private theorem frameWorks (p q : Z) (hstep : step p q) :
     · have neq : σ i≠k := fun eq => hi (σ.injective (eq.trans sk.symm))
       have e : east i=0 := by fin_cases i <;> simp_all [east]
       simp [y,frame,hi,e,others _ neq]
-  have transport (a b : Z) (hh : ∀ i, |y i-(a i:ℝ)|=|x (σ i)-(b (σ i):ℝ)|) :
-      cell a y ↔ cell b x := by
-    constructor
-    · intro ha i j hij
-      have h := ha (σ.symm i) (σ.symm j) (fun e => hij (σ.symm.injective e))
-      simpa only [hh,Equiv.apply_symm_apply] using h
-    · intro hb i j hij
-      simpa only [hh] using hb (σ i) (σ j) (fun e => hij (σ.injective e))
-  rw [← stdCell, transport origin p at0,transport east q at1]
+  rw [← stdCell, transport σ at0,transport σ at1]
 
 theorem OMA.solution : type_of% @OMA.S_mo_423971.main := by
   refine ⟨coverage,fun _ _ h => neighbor h,?_,?_,stdCell,frameWorks,by norm_num⟩
@@ -165,15 +150,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_423971.main := by
       · subst i;rw [(zero (Ne.symm hij)).2,sub_self,abs_zero,add_zero];linarith [(bound k).2]
       · rw [(zero hi).2,sub_self,abs_zero,zero_add];linarith [(bound j).2]
   · intro p
-    have perm : ∀ p : Z, ∀ x : V, cell (turnZ p) (turnV x) ↔ cell p x := by
-      intro q x
-      let σ : I ≃ I := Equiv.swap 0 1
-      have h (i : I) : |turnV x i - (turnZ q i:ℝ)| = |x (σ i) - (q (σ i):ℝ)| := by
-        fin_cases i <;> simp [turnV,turnZ,σ,Equiv.swap_apply_def,abs_sub_comm] <;> ring_nf <;> simp [abs_sub_comm]
-      constructor
-      · intro hc i j hij
-        have z := hc (σ.symm i) (σ.symm j) (fun e => hij (σ.symm.injective e))
-        simpa only [h,Equiv.apply_symm_apply] using z
-      · intro hc i j hij
-        simpa only [h] using hc (σ i) (σ j) (fun e => hij (σ.injective e))
-    exact ⟨by simp [colour,turnZ]; omega,perm p⟩
+    refine ⟨by simp [colour,turnZ]; omega,fun x => transport (.swap 0 1) fun i => ?_⟩
+    fin_cases i <;> simp [turnV,turnZ,Equiv.swap_apply_def,abs_sub_comm] <;> ring_nf <;> simp [abs_sub_comm]

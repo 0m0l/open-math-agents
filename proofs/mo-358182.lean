@@ -1,7 +1,7 @@
 import OMAStatements.S_mo_358182
 import Mathlib
 
-open OMA.S_mo_358182
+open OMA.S_mo_358182 Filter Topology
 
 theorem OMA.solution : type_of% @OMA.S_mo_358182.main := by
   constructor
@@ -9,52 +9,21 @@ theorem OMA.solution : type_of% @OMA.S_mo_358182.main := by
     rw [ContinuousMap.compactOpen, induced_generateFrom_eq]
     congr 1
     ext A
-    constructor
-    · rintro ⟨B, ⟨K,hK,U,hU,rfl⟩, rfl⟩
-      exact ⟨K,hK,U,hU,rfl⟩
-    · rintro ⟨K,hK,U,hU,rfl⟩
-      exact ⟨_, ⟨K,hK,U,hU,rfl⟩, rfl⟩
+    exact ⟨fun ⟨_, ⟨K, hK, U, hU, h⟩, e⟩ => ⟨K, hK, U, hU, by subst h e; rfl⟩, fun ⟨K, hK, U, hU, e⟩ => ⟨_, ⟨K, hK, U, hU, rfl⟩, e⟩⟩
   intro q hq
-  have ht : ∃ r : ℝ, 0 < r ∧ r ≤ 1 ∧ ∀ p ∈ q, ∀ x ∈ p.1, ∀ y : ℝ, |y-1| < r → (x,y) ∈ p.2 := by
-    induction q with
-    | nil => exact ⟨1, zero_lt_one, le_rfl, by simp⟩
-    | cons p q ih =>
-      obtain ⟨hk, hu, hw⟩ := hq p (by simp)
-      obtain ⟨r, hr, hr1, hqr⟩ := ih (fun a ha => hq a (List.mem_cons_of_mem _ ha))
-      let s : ℝ → ℝ × ℝ := fun x => (x,1)
-      have hs : Continuous s := continuous_id.prodMk continuous_const
-      have hsub : s '' p.1 ⊆ p.2 := by
-        rintro _ ⟨x,hx,rfl⟩
-        exact hw x hx
-      obtain ⟨d, hd, hdU⟩ := (hk.image hs).exists_thickening_subset_open hu hsub
-      refine ⟨min r d, lt_min hr hd, (min_le_left ..).trans hr1, ?_⟩
-      intro a ha x hx y hy
-      rcases List.mem_cons.mp ha with h|h
-      · subst a
-        apply hdU
-        apply Metric.mem_thickening_iff.mpr
-        refine ⟨s x, ⟨x,hx,rfl⟩, ?_⟩
-        simpa [Prod.dist_eq, s, Real.dist_eq] using (lt_of_lt_of_le hy (min_le_right r d))
-      · exact hqr a h x hx y (hy.trans_le (min_le_left ..))
-  obtain ⟨r,hr,hr1,ht⟩ := ht
-  let e : ℝ := r/2
-  have he : 0 < e := by dsimp [e]; linarith
-  have her : e < r := by dsimp [e]; linarith
-  let n : ℝ := 2/e
-  let f : ℝ → ℝ := fun x => 1 + e * Real.sin (n*x)
-  have hb (x : ℝ) : |f x - 1| ≤ e := by
-    simp only [f, add_sub_cancel_left, abs_mul, abs_of_pos he]
-    simpa using mul_le_mul_of_nonneg_left (Real.abs_sin_le_one (n*x)) he.le
-  refine ⟨f, ?_, ?_, ?_, ?_⟩
-  · dsimp [f]; fun_prop
-  · intro x
-    have := (abs_le.mp (hb x)).1
-    linarith
-  · intro p hp x hx
-    exact ht p hp x hx (f x) ((hb x).trans_lt her)
-  · have hn : HasDerivAt (fun x : ℝ => n*x) n 0 := by simpa using (hasDerivAt_id (0 : ℝ)).const_mul n
-    have hd := ((hn.sin).const_mul e).const_add 1
-    have hfd : HasDerivAt f (e*n) 0 := by simpa [f] using hd
-    rw [hfd.deriv]
-    have hen : e*n = 2 := by dsimp [n]; field_simp
-    norm_num [hen]
+  have : ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ p ∈ q, ∀ x ∈ p.1, ∀ y, |y - 1| < r → (x, y) ∈ p.2 :=
+    (q.finite_toSet.eventually_all).2 fun p hp => by
+      obtain ⟨hk, hu, hw⟩ := hq p hp
+      obtain ⟨d, hd, hdU⟩ := (hk.image (continuous_id.prodMk continuous_const)).exists_thickening_subset_open hu
+        (by rintro _ ⟨x, hx, rfl⟩; exact hw x hx)
+      filter_upwards [Ioo_mem_nhdsGT hd] with r hr x hx y hy
+      exact hdU (Metric.mem_thickening_iff.2 ⟨_, ⟨x, hx, rfl⟩, by simpa [Prod.dist_eq, Real.dist_eq] using hy.trans hr.2⟩)
+  obtain ⟨r, ht, hr⟩ := (this.and (Ioo_mem_nhdsGT one_pos)).exists
+  have hb (x : ℝ) : |r / 2 * Real.sin (4 / r * x)| ≤ r / 2 := by
+    rw [abs_mul, abs_of_pos (by linarith [hr.1] : 0 < r / 2)]
+    exact mul_le_of_le_one_right (by linarith [hr.1]) (Real.abs_sin_le_one _)
+  refine ⟨fun x => 1 + r / 2 * Real.sin (4 / r * x), by fun_prop, fun x => by linarith [(abs_le.1 (hb x)).1, hr.2],
+    fun p hp x hx => ht p hp x hx _ (by simpa using (hb x).trans_lt (by linarith [hr.1])), ?_⟩
+  rw [((((hasDerivAt_id' (0 : ℝ)).const_mul (4 / r)).sin.const_mul (r / 2)).const_add 1).deriv]
+  field_simp [hr.1.ne']
+  norm_num

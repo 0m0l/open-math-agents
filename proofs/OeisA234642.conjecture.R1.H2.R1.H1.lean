@@ -1,56 +1,50 @@
 import OMAReductions.R_OeisA234642_conjecture_R1_H2_R1
-import Mathlib
+
+/-!
+Use the next power of the odd prime if it is at least five. For a power of three,
+multiply that power by five, making the half-totient four times the preceding power of three.
+-/
 
 theorem OMA.solution : OMA.R_OeisA234642_conjecture_R1_H2_R1.H1 := by
-  intro m hm hpp
-  rcases hpp with rfl | hpp
+  intro m hm hshape
+  rcases hshape with rfl | hpow
   · exact ⟨5, by decide, by decide, by decide⟩
-  obtain ⟨p, k, hp, hk, rfl⟩ := (isPrimePow_nat_iff _).mp hpp
-  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-  have hp2 : p ≠ 2 := by
-    rintro rfl
-    rw [pow_succ] at hm
-    exact (Nat.not_even_iff_odd.mpr hm) (even_two.mul_left _)
-  have hodd : Odd p := hp.odd_of_ne_two hp2
-  have hp3 : 3 ≤ p := by have := hp.two_le; omega
-  rcases Nat.lt_or_ge p 5 with hp5 | hp5
-  · -- p = 3: u = 5 * 3^(j+1)
-    have h3 : p = 3 := by
-      interval_cases p <;> first | rfl | exact absurd hp (by decide)
-    subst h3
-    refine ⟨5 * 3 ^ (j + 1), Odd.mul (by decide) (by decide : Odd 3).pow, by
-      have : 0 < 3 ^ (j + 1) := by positivity
-      omega, ?_⟩
-    have htot : (5 * 3 ^ (j + 1)).totient = 8 * 3 ^ j := by
-      rw [Nat.totient_mul (by
-        exact Nat.Coprime.pow_right _ (by decide)), Nat.totient_prime_pow_succ Nat.prime_three]
-      have : Nat.totient 5 = 4 := by decide
-      rw [this]; ring
-    rw [htot]
-    have hdiv : 8 * 3 ^ j / 2 = 4 * 3 ^ j := by omega
-    rw [hdiv]
-    have hsplit : 5 * 3 ^ (j + 1) = 4 * 3 ^ j * 3 + 3 * 3 ^ j := by ring
-    have hpos : 0 < 3 ^ j := by positivity
-    rw [hsplit, Nat.mul_add_mod_self_left, Nat.mod_eq_of_lt (by omega)]
-    ring
-  · -- p ≥ 5: u = p^(j+2)
-    refine ⟨p ^ (j + 1 + 1), hodd.pow, ?_, ?_⟩
-    · calc 2 < p := by omega
-        _ = p ^ 1 := (pow_one p).symm
-        _ ≤ p ^ (j + 1 + 1) := Nat.pow_le_pow_right hp.pos (by omega)
-    have htot : (p ^ (j + 1 + 1)).totient = p ^ (j + 1) * (p - 1) :=
-      Nat.totient_prime_pow_succ hp (j + 1)
-    obtain ⟨h, hh⟩ := hodd
-    have hpm : p - 1 = 2 * h := by omega
-    rw [htot, hpm]
-    have hpk : 0 < p ^ (j + 1) := pow_pos hp.pos _
-    have hdiv : p ^ (j + 1) * (2 * h) / 2 = p ^ (j + 1) * h := by
-      rw [show p ^ (j + 1) * (2 * h) = 2 * (p ^ (j + 1) * h) by ring]; omega
-    rw [hdiv]
-    have hh2 : 2 ≤ h := by omega
-    have hlt : p ^ (j + 1) < p ^ (j + 1) * h :=
-      calc p ^ (j + 1) = p ^ (j + 1) * 1 := (mul_one _).symm
-        _ < p ^ (j + 1) * h := Nat.mul_lt_mul_of_pos_left (by omega) hpk
-    have hsplit : p ^ (j + 1 + 1) = p ^ (j + 1) * h * 2 + p ^ (j + 1) := by
-      rw [pow_succ, hh]; ring
-    rw [hsplit, Nat.mul_add_mod_self_left, Nat.mod_eq_of_lt hlt]
+  obtain ⟨p, k, hp, hk, rfl⟩ := (isPrimePow_nat_iff m).1 hpow
+  have hpodd := (Nat.odd_pow_iff hk.ne').1 hm
+  by_cases hp3 : p = 3
+  · subst p
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
+    have hcop : Nat.Coprime 5 (3 ^ (j + 1)) := (by decide : Nat.Coprime 5 3).pow_right _
+    have hbound : 2 < 5 * 3 ^ (j + 1) := by
+      have := pow_pos (by decide : 0 < (3 : ℕ)) (j + 1)
+      omega
+    refine ⟨5 * 3 ^ (j + 1), (by decide : Odd (5 : ℕ)).mul hpodd.pow, hbound, ?_⟩
+    have hhalf : (5 * 3 ^ (j + 1)).totient / 2 = 3 ^ j * 4 := by
+      rw [Nat.totient_mul hcop, Nat.totient_prime_pow_succ Nat.prime_three]
+      have hfive : Nat.totient 5 = 4 := by decide
+      rw [hfive]
+      omega
+    rw [hhalf, show 5 * 3 ^ (j + 1) = 3 ^ j * 15 by rw [pow_succ]; ring,
+      Nat.mul_mod_mul_left, show 15 % 4 = (3 : ℕ) by decide, pow_succ]
+  · have hp5 : 5 ≤ p := by
+      obtain ⟨j, hj⟩ := hpodd
+      have := hp.two_le
+      omega
+    let d := (p - 1) / 2
+    have hd : p - 1 = 2 * d := by
+      obtain ⟨j, hj⟩ := hpodd
+      dsimp [d]
+      omega
+    have hrem : p % d = 1 := by
+      rw [Nat.mod_eq_sub_mod (by omega : d ≤ p),
+        Nat.mod_eq_sub_mod (by omega : d ≤ p - d), show p - d - d = 1 by omega]
+      exact Nat.mod_eq_of_lt (by omega)
+    have hhalf : (p ^ (k + 1)).totient / 2 = p ^ k * d := by
+      rw [Nat.totient_prime_pow_succ hp, hd, show p ^ k * (2 * d) = 2 * (p ^ k * d) by ring,
+        Nat.mul_div_cancel_left _ (by decide)]
+    have hpow : 1 ≤ p ^ k := pow_pos hp.pos _
+    have hbound : 2 < p ^ (k + 1) := by
+      rw [pow_succ]
+      nlinarith [Nat.mul_le_mul_right p hpow]
+    refine ⟨p ^ (k + 1), hpodd.pow, hbound, ?_⟩
+    rw [hhalf, pow_succ, Nat.mul_mod_mul_left, hrem, mul_one]

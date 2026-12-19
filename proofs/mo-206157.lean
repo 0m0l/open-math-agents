@@ -13,17 +13,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_206157.main := by
   have key : ∀ N, 3 ∣ N → 3 < N → ¬ N.Prime := fun N h h' => Nat.not_prime_of_dvd_of_lt h (by norm_num) h'
   obtain ⟨t, rfl | rfl | rfl | rfl⟩ :
       ∃ t, p = 8 * t + 1 ∨ p = 8 * t + 3 ∨ p = 8 * t + 5 ∨ p = 8 * t + 7 := ⟨p / 8, by omega⟩
-  · have := (by ring : (8 * t + 1) ^ 2 = 16 * (t * (4 * t + 1)) + 1)
-    interval_cases k <;> exact key _ (by omega) (by omega)
-  · have := (by ring : (8 * t + 3) ^ 2 = 16 * (t * (4 * t + 3)) + 9)
+  all_goals
+    have := (by ring : (8 * t + 1) ^ 2 = 16 * (t * (4 * t + 1)) + 1)
+    have := (by ring : (8 * t + 3) ^ 2 = 16 * (t * (4 * t + 3)) + 9)
+    have := (by ring : (8 * t + 5) ^ 2 = 16 * ((4 * t + 1) * (t + 1)) + 9)
+    have := (by ring : (8 * t + 7) ^ 2 = 16 * ((4 * t + 3) * (t + 1)) + 1)
     interval_cases k <;> first
       | exact key _ (by omega) (by omega)
       | rw [show ((8 * t + 3) ^ 2 - 1) / 2 ^ 4 = t * (4 * t + 3) by omega]
         exact Nat.not_prime_mul (by omega) (by omega)
-  · have := (by ring : (8 * t + 5) ^ 2 = 16 * ((4 * t + 1) * (t + 1)) + 9)
-    interval_cases k <;> first
-      | exact key _ (by omega) (by omega)
       | rw [show ((8 * t + 5) ^ 2 - 1) / 2 ^ 4 = (4 * t + 1) * (t + 1) by omega]
         exact Nat.not_prime_mul (by omega) (by omega)
-  · have := (by ring : (8 * t + 7) ^ 2 = 16 * ((4 * t + 3) * (t + 1)) + 1)
-    interval_cases k <;> exact key _ (by omega) (by omega)

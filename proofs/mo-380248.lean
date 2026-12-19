@@ -29,60 +29,26 @@ private lemma integrable_exp_mul_norm {E : Type*} [NormedAddCommGroup E] [Normed
     [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] [CompleteSpace E]
     (μ : Measure E) [IsGaussian μ] (A : ℝ) :
     Integrable (fun x : E => Real.exp (A * ‖x‖)) μ := by
-  obtain ⟨C, hC_pos, hC⟩ := IsGaussian.exists_integrable_exp_sq μ
-  have hdom : ∀ x : E, Real.exp (A * ‖x‖) ≤
-      Real.exp (A ^ 2 / (4 * C)) * Real.exp (C * ‖x‖ ^ 2) := fun x => by
-    rw [← Real.exp_add]
-    refine Real.exp_le_exp.mpr ?_
-    have hsq : 0 ≤ (Real.sqrt C * ‖x‖ - |A| / (2 * Real.sqrt C)) ^ 2 := sq_nonneg _
-    have hC_sq : Real.sqrt C * Real.sqrt C = C := Real.mul_self_sqrt hC_pos.le
-    have h1 : A * ‖x‖ ≤ |A| * ‖x‖ := mul_le_mul_of_nonneg_right (le_abs_self A) (norm_nonneg x)
-    have h2 : |A| * ‖x‖ ≤ C * ‖x‖ ^ 2 + A ^ 2 / (4 * C) := by
-      have hC_ne : Real.sqrt C ≠ 0 := (Real.sqrt_pos.mpr hC_pos).ne'
-      have hsq_exp : 0 ≤ C * ‖x‖ ^ 2 - |A| * ‖x‖ + A ^ 2 / (4 * C) := by
-        have hid : (Real.sqrt C * ‖x‖ - |A| / (2 * Real.sqrt C)) ^ 2 =
-            C * ‖x‖ ^ 2 - |A| * ‖x‖ + A ^ 2 / (4 * C) := by
-          rw [sub_sq, mul_pow, Real.sq_sqrt hC_pos.le, div_pow, mul_pow, sq_abs,
-            Real.sq_sqrt hC_pos.le]
-          field_simp [hC_ne]
-          ring
-        linarith [hid, hsq]
-      linarith
-    linarith
-  refine (hC.const_mul (Real.exp (A ^ 2 / (4 * C)))).mono
-    (Continuous.aestronglyMeasurable (by fun_prop)) (Filter.Eventually.of_forall fun x => ?_)
-  rw [Real.norm_of_nonneg (Real.exp_pos _).le,
-    Real.norm_of_nonneg (mul_nonneg (Real.exp_pos _).le (Real.exp_pos _).le)]
-  exact hdom x
+  obtain ⟨C, hC, hint⟩ := IsGaussian.exists_integrable_exp_sq μ
+  refine (hint.const_mul (Real.exp (A ^ 2 / (4 * C)))).mono'
+    (Continuous.aestronglyMeasurable (by fun_prop)) (.of_forall fun x => ?_)
+  simp only [Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_add, Real.exp_le_exp]
+  field_simp
+  nlinarith [sq_nonneg (2 * C * ‖x‖ - A)]
 
 private lemma integrable_exp_mul_of_lipschitz {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] [CompleteSpace E]
     (μ : Measure E) [IsGaussian μ] {L : ℝ≥0} {F : E → ℝ} (hF : LipschitzWith L F) (t : ℝ) :
     Integrable (fun x : E => Real.exp (t * F x)) μ := by
-  have hnorm := integrable_exp_mul_norm μ (|t| * (L : ℝ))
-  have hdom : ∀ x : E, Real.exp (t * F x) ≤
-      Real.exp (|t| * |F 0|) * Real.exp (|t| * (L : ℝ) * ‖x‖) := fun x => by
-    rw [← Real.exp_add]
-    refine Real.exp_le_exp.mpr ?_
-    have hdist : |F x - F 0| ≤ (L : ℝ) * ‖x‖ := by
-      simpa [Real.dist_eq, dist_zero_right] using hF.dist_le_mul x 0
-    have hFx : |F x| ≤ |F 0| + (L : ℝ) * ‖x‖ := by
-      calc
-        |F x| ≤ |F x - F 0| + |F 0| := by
-          simpa using abs_add_le (F x - F 0) (F 0)
-        _ ≤ (L : ℝ) * ‖x‖ + |F 0| := by linarith
-        _ = |F 0| + (L : ℝ) * ‖x‖ := by ring
-    calc
-      t * F x ≤ |t * F x| := le_abs_self _
-      _ = |t| * |F x| := abs_mul t (F x)
-      _ ≤ |t| * (|F 0| + (L : ℝ) * ‖x‖) := mul_le_mul_of_nonneg_left hFx (abs_nonneg t)
-      _ = |t| * |F 0| + |t| * (L : ℝ) * ‖x‖ := by ring
-  refine (hnorm.const_mul (Real.exp (|t| * |F 0|))).mono
+  refine ((integrable_exp_mul_norm μ (|t| * L)).const_mul (Real.exp (t * F 0))).mono'
     (Real.continuous_exp.comp (continuous_const.mul hF.continuous)).aestronglyMeasurable
-    (Filter.Eventually.of_forall fun x => ?_)
-  rw [Real.norm_of_nonneg (Real.exp_pos _).le,
-    Real.norm_of_nonneg (mul_nonneg (Real.exp_pos _).le (Real.exp_pos _).le)]
-  exact hdom x
+    (.of_forall fun x => ?_)
+  simp only [Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_add, Real.exp_le_exp]
+  have hd := hF.dist_le_mul x 0
+  simp only [Real.dist_eq, dist_zero_right] at hd
+  have h := mul_le_mul_of_nonneg_left hd (abs_nonneg t)
+  rw [← abs_mul] at h
+  linarith [(le_abs_self _).trans h]
 
 private lemma pisier_c1_mgf {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (_hS : S.PosSemidef)
     {L : ℝ≥0} {F : EuclideanSpace ℝ (Fin n) → ℝ} (hFc : ContDiff ℝ 1 F)
@@ -358,32 +324,6 @@ private lemma pisier_c1_mgf {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (_hS : S.
   dsimp [a]
   ring
 
-private lemma tail_of_mgf_bound {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
-    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX_int : ∀ t : ℝ, Integrable (fun ω => Real.exp (t * X ω)) μ)
-    {c : ℝ} (hc : 0 ≤ c) (hmgf : ∀ t : ℝ, ∫ ω, Real.exp (t * X ω) ∂μ ≤ Real.exp (c ^ 2 * t ^ 2 / 2))
-    {u : ℝ} (hu : 0 ≤ u) :
-    μ.real {ω | u ≤ X ω} ≤ Real.exp (-u ^ 2 / (2 * c ^ 2)) := by
-  by_cases hc0 : c = 0
-  · subst hc0
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, div_zero,
-      Real.exp_zero]
-    exact measureReal_le_one
-  · have hc_pos : 0 < c := lt_of_le_of_ne hc (Ne.symm hc0)
-    let t : ℝ := u / c ^ 2
-    have ht : 0 ≤ t := div_nonneg hu (sq_nonneg c)
-    have hmarkov := measure_ge_le_exp_mul_mgf (μ := μ) (X := X) u ht (hX_int t)
-    have hm : mgf X μ t ≤ Real.exp (c ^ 2 * t ^ 2 / 2) := hmgf t
-    calc
-      μ.real {ω | u ≤ X ω} ≤ Real.exp (-t * u) * mgf X μ t := hmarkov
-      _ ≤ Real.exp (-t * u) * Real.exp (c ^ 2 * t ^ 2 / 2) :=
-          mul_le_mul_of_nonneg_left hm (Real.exp_pos _).le
-      _ = Real.exp (-u ^ 2 / (2 * c ^ 2)) := by
-          rw [← Real.exp_add]
-          congr 1
-          dsimp [t]
-          field_simp [hc_pos.ne']
-          ring
-
 private lemma lipschitz_gaussian_conc {n : ℕ} (S : Matrix (Fin n) (Fin n) ℝ) (σ : ℝ) (L : ℝ≥0)
     (F : EuclideanSpace ℝ (Fin n) → ℝ) (hσ : 0 ≤ σ) (hS : S.PosSemidef)
     (hspec : ∀ v : EuclideanSpace ℝ (Fin n), v.ofLp ⬝ᵥ S *ᵥ v.ofLp ≤ σ ^ 2 * ‖v‖ ^ 2)
@@ -397,13 +337,11 @@ private lemma lipschitz_gaussian_conc {n : ℕ} (S : Matrix (Fin n) (Fin n) ℝ)
         Real.exp (-2 * u ^ 2 / (Real.pi ^ 2 * (L : ℝ) ^ 2 * σ ^ 2))) := by
   intro μ
   have hF_int : Integrable F μ := integrable_of_lipschitz μ hFlip
-  have hExp_int : ∀ t : ℝ, Integrable (fun x => Real.exp (t * (F x - ∫ y, F y ∂μ))) μ := by
-    intro t
-    have heq : (fun x => Real.exp (t * (F x - ∫ y, F y ∂μ))) =
-        fun x => Real.exp (-t * ∫ y, F y ∂μ) * Real.exp (t * F x) := by
-      ext x; rw [← Real.exp_add]; congr 1; ring
-    rw [heq]
-    exact (integrable_exp_mul_of_lipschitz μ hFlip t).const_mul _
+  have centered {G : EuclideanSpace ℝ (Fin n) → ℝ} (hlip : LipschitzWith L G) (t : ℝ) :
+      Integrable (fun x => Real.exp (t * (G x - ∫ y, G y ∂μ))) μ :=
+    integrable_exp_mul_of_lipschitz μ (L := L) (LipschitzWith.of_dist_le_mul fun x y => by
+      simpa only [dist_sub_right] using hlip.dist_le_mul x y) t
+  have hExp_int := centered hFlip
   have hmgf : ∀ t : ℝ, ∫ x, Real.exp (t * (F x - ∫ y, F y ∂μ)) ∂μ ≤
       Real.exp (((Real.pi / 2) * (L : ℝ) * σ) ^ 2 * t ^ 2 / 2) := by
     intro t
@@ -424,37 +362,21 @@ private lemma lipschitz_gaussian_conc {n : ℕ} (S : Matrix (Fin n) (Fin n) ℝ)
         simpa using hinf
       have hg_lip : LipschitzWith L g := by
         refine LipschitzWith.of_dist_le_mul fun x y => ?_
-        rw [Real.dist_eq]
-        change |convolution (φ.normed volume) F (ContinuousLinearMap.lsmul ℝ ℝ) volume x -
-            convolution (φ.normed volume) F (ContinuousLinearMap.lsmul ℝ ℝ) volume y| ≤
-          (L : ℝ) * dist x y
-        have h_int_x : Integrable (fun s => φ.normed volume s * F (x - s)) volume := by
-          have hc : Continuous (fun s => φ.normed volume s * F (x - s)) :=
-            (φ.contDiff_normed (n := 0)).continuous.mul
-              (hFlip.continuous.comp (continuous_const.sub continuous_id))
-          exact hc.integrable_of_hasCompactSupport (φ.hasCompactSupport_normed.mul_right)
-        have h_int_y : Integrable (fun s => φ.normed volume s * F (y - s)) volume := by
-          have hc : Continuous (fun s => φ.normed volume s * F (y - s)) :=
-            (φ.contDiff_normed (n := 0)).continuous.mul
-              (hFlip.continuous.comp (continuous_const.sub continuous_id))
-          exact hc.integrable_of_hasCompactSupport (φ.hasCompactSupport_normed.mul_right)
-        simp only [convolution_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul]
-        rw [← integral_sub h_int_x h_int_y]
-        have hnorm_le : ‖∫ s, (φ.normed volume s * F (x - s) - φ.normed volume s * F (y - s))‖ ≤
-            ∫ s, φ.normed volume s * ((L : ℝ) * dist x y) := by
-          refine (norm_integral_le_integral_norm _).trans ?_
-          refine integral_mono (h_int_x.sub h_int_y).norm
-            (φ.integrable_normed.mul_const _) fun s => ?_
-          have hsub : φ.normed volume s * F (x - s) - φ.normed volume s * F (y - s) =
-              φ.normed volume s * (F (x - s) - F (y - s)) := by ring
-          rw [hsub, norm_mul, Real.norm_of_nonneg (φ.nonneg_normed s), Real.norm_eq_abs]
-          refine mul_le_mul_of_nonneg_left ?_ (φ.nonneg_normed s)
-          have hdist := hFlip.dist_le_mul (x - s) (y - s)
-          simpa [Real.dist_eq, dist_eq_norm, sub_sub_sub_cancel_right] using hdist
-        have heq_rhs : ∫ s, φ.normed volume s * ((L : ℝ) * dist x y) = (L : ℝ) * dist x y := by
-          rw [integral_mul_const, φ.integral_normed, one_mul]
-        rw [← Real.norm_eq_abs]
-        exact hnorm_le.trans_eq heq_rhs
+        have hI (z : EuclideanSpace ℝ (Fin n)) :
+            Integrable (fun s => φ.normed volume s * F (z - s)) volume :=
+          ((φ.contDiff_normed (n := 0)).continuous.mul
+            (hFlip.continuous.comp (continuous_const.sub continuous_id))).integrable_of_hasCompactSupport
+              φ.hasCompactSupport_normed.mul_right
+        simp only [Real.dist_eq, g, convolution_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul]
+        rw [← integral_sub (hI x) (hI y), ← Real.norm_eq_abs]
+        calc
+          _ ≤ ∫ s, φ.normed volume s * ((L : ℝ) * dist x y) :=
+            norm_integral_le_of_norm_le (φ.integrable_normed.mul_const _) <|
+              Filter.Eventually.of_forall fun s => by
+                rw [← mul_sub, norm_mul, Real.norm_of_nonneg (φ.nonneg_normed s), ← dist_eq_norm]
+                apply mul_le_mul_of_nonneg_left _ (φ.nonneg_normed s)
+                simpa only [dist_sub_right] using hFlip.dist_le_mul (x - s) (y - s)
+          _ = _ := by rw [integral_mul_const, φ.integral_normed, one_mul]
       have hg_close : ∀ x : EuclideanSpace ℝ (Fin n), |g x - F x| ≤ (L : ℝ) * δ := fun x => by
         have hball : ∀ z ∈ Metric.ball x φ.rOut, dist (F z) (F x) ≤ (L : ℝ) * δ := fun z hz =>
           (hFlip.dist_le_mul z x).trans
@@ -483,44 +405,19 @@ private lemma lipschitz_gaussian_conc {n : ℕ} (S : Matrix (Fin n) (Fin n) ℝ)
       have hg_mgf := pisier_c1_mgf hS hg_cd hg_lip (mul_nonneg (by positivity) hσ) hg_var t
       have hg_int : Integrable g μ := integrable_of_lipschitz μ hg_lip
       have hint_diff : |∫ y, g y ∂μ - ∫ y, F y ∂μ| ≤ (L : ℝ) * δ := by
-        rw [← integral_sub hg_int hF_int]
-        calc
-          |∫ y, (g y - F y) ∂μ| = ‖∫ y, (g y - F y) ∂μ‖ := (Real.norm_eq_abs _).symm
-          _ ≤ ∫ y, ‖g y - F y‖ ∂μ := norm_integral_le_integral_norm _
-          _ ≤ ∫ _y, (L : ℝ) * δ ∂μ := by
-              refine integral_mono (hg_int.sub hF_int).norm (integrable_const _) fun y => ?_
-              rw [Real.norm_eq_abs]
-              exact hg_close y
-          _ = (L : ℝ) * δ := by simp
+        rw [← integral_sub hg_int hF_int, ← Real.norm_eq_abs]
+        simpa using norm_integral_le_of_norm_le_const
+          (μ := μ) (f := fun y => g y - F y) (Filter.Eventually.of_forall fun y => by
+            simpa [Real.norm_eq_abs] using hg_close y)
       have hdom : ∀ x : EuclideanSpace ℝ (Fin n), Real.exp (t * (F x - ∫ y, F y ∂μ)) ≤
           Real.exp (2 * |t| * (L : ℝ) * δ) * Real.exp (t * (g x - ∫ y, g y ∂μ)) := fun x => by
-        rw [← Real.exp_add]
-        refine Real.exp_le_exp.mpr ?_
-        have hdiff_x : |(F x - ∫ y, F y ∂μ) - (g x - ∫ y, g y ∂μ)| ≤ 2 * (L : ℝ) * δ := by
-          have h1 : (F x - ∫ y, F y ∂μ) - (g x - ∫ y, g y ∂μ) =
-              (F x - g x) + (∫ y, g y ∂μ - ∫ y, F y ∂μ) := by ring
-          rw [h1]
-          calc
-            |(F x - g x) + (∫ y, g y ∂μ - ∫ y, F y ∂μ)|
-              ≤ |F x - g x| + |∫ y, g y ∂μ - ∫ y, F y ∂μ| := abs_add_le _ _
-            _ ≤ (L : ℝ) * δ + (L : ℝ) * δ := add_le_add (by simpa [abs_sub_comm] using hg_close x) hint_diff
-            _ = 2 * (L : ℝ) * δ := by ring
-        calc
-          t * (F x - ∫ y, F y ∂μ) = t * (g x - ∫ y, g y ∂μ) +
-              t * ((F x - ∫ y, F y ∂μ) - (g x - ∫ y, g y ∂μ)) := by ring
-          _ ≤ t * (g x - ∫ y, g y ∂μ) + |t * ((F x - ∫ y, F y ∂μ) - (g x - ∫ y, g y ∂μ))| := by
-              gcongr; exact le_abs_self _
-          _ = t * (g x - ∫ y, g y ∂μ) + |t| * |(F x - ∫ y, F y ∂μ) - (g x - ∫ y, g y ∂μ)| := by
-              rw [abs_mul]
-          _ ≤ t * (g x - ∫ y, g y ∂μ) + |t| * (2 * (L : ℝ) * δ) := by
-              gcongr
-          _ = 2 * |t| * (L : ℝ) * δ + t * (g x - ∫ y, g y ∂μ) := by ring
-      have hg_exp_int : Integrable (fun x => Real.exp (t * (g x - ∫ y, g y ∂μ))) μ := by
-        have heq : (fun x => Real.exp (t * (g x - ∫ y, g y ∂μ))) =
-            fun x => Real.exp (-t * ∫ y, g y ∂μ) * Real.exp (t * g x) := by
-          ext x; rw [← Real.exp_add]; congr 1; ring
-        rw [heq]
-        exact (integrable_exp_mul_of_lipschitz μ hg_lip t).const_mul _
+        rw [← Real.exp_add, Real.exp_le_exp]
+        have hd := abs_add_le (g x - F x) (-(∫ y, g y ∂μ - ∫ y, F y ∂μ))
+        rw [abs_neg] at hd
+        have hprod := mul_le_mul_of_nonneg_left (hd.trans (add_le_add (hg_close x) hint_diff)) (abs_nonneg t)
+        rw [← abs_mul] at hprod
+        linarith [(abs_le.mp hprod).1]
+      have hg_exp_int := centered hg_lip t
       calc
         ∫ x, Real.exp (t * (F x - ∫ y, F y ∂μ)) ∂μ
           ≤ ∫ x, Real.exp (2 * |t| * (L : ℝ) * δ) * Real.exp (t * (g x - ∫ y, g y ∂μ)) ∂μ :=
@@ -533,23 +430,15 @@ private lemma lipschitz_gaussian_conc {n : ℕ} (S : Matrix (Fin n) (Fin n) ℝ)
         _ = approx k := by
             dsimp [approx, δ]
             ring_nf
-    have htend : Filter.Tendsto approx Filter.atTop
-        (nhds (Real.exp (((Real.pi / 2) * (L : ℝ) * σ) ^ 2 * t ^ 2 / 2))) := by
-      have h0 : Filter.Tendsto (fun k : ℕ => 2 * |t| * (L : ℝ) / ((k : ℝ) + 1)) Filter.atTop (nhds 0) :=
-        tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-      have hexp : Filter.Tendsto (fun k : ℕ => Real.exp (2 * |t| * (L : ℝ) / ((k : ℝ) + 1)))
-          Filter.atTop (nhds 1) := by
-        have h1 : Filter.Tendsto (Real.exp ∘ fun k : ℕ => 2 * |t| * (L : ℝ) / ((k : ℝ) + 1))
-            Filter.atTop (nhds (Real.exp 0)) :=
-          Real.continuous_exp.continuousAt.tendsto.comp h0
-        rw [Real.exp_zero] at h1
-        exact h1
-      simpa using hexp.mul_const (Real.exp (((Real.pi / 2) * (L : ℝ) * σ) ^ 2 * t ^ 2 / 2))
-    exact ge_of_tendsto htend (Filter.Eventually.of_forall h_step)
+    have h0 : Filter.Tendsto (fun k : ℕ => 2 * |t| * (L : ℝ) / ((k : ℝ) + 1)) Filter.atTop (nhds 0) :=
+      tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+    apply ge_of_tendsto (f := approx) _ (Filter.eventually_atTop.2 ⟨0, fun k _ => h_step k⟩)
+    simpa [approx, Function.comp_def] using ((Real.continuous_exp.tendsto 0).comp h0).mul_const (Real.exp (((Real.pi / 2) * (L : ℝ) * σ) ^ 2 * t ^ 2 / 2))
   refine ⟨hmgf, fun u hu => ?_⟩
-  have htail := tail_of_mgf_bound μ hExp_int (mul_nonneg (mul_nonneg (by positivity) (by positivity)) hσ)
-    hmgf hu
-  refine htail.trans_eq ?_
+  have h : HasSubgaussianMGF (fun x => F x - ∫ y, F y ∂μ)
+      ⟨((Real.pi / 2) * (L : ℝ) * σ)^2, sq_nonneg _⟩ μ := ⟨hExp_int, hmgf⟩
+  refine (h.measure_ge_le hu).trans_eq ?_
+  change Real.exp (-u ^ 2 / (2 * ((Real.pi / 2) * (L : ℝ) * σ) ^ 2)) = _
   congr 1
   have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
   field_simp [hpi]
@@ -681,99 +570,35 @@ private lemma logSumExp_conc {n : ℕ} (w : Fin n → ℝ) (S : Matrix (Fin n) (
           ring
       _ = C ^ 2 := by rw [hπ1]; ring
   have hmgf := pisier_c1_mgf hS hFc hFlip hC.le hvar
-  have hExp_int : ∀ t : ℝ, Integrable (fun x => Real.exp (t * (logSumExp w x - ∫ y, logSumExp w y ∂μ))) μ := by
-    intro t
-    have heq : (fun x => Real.exp (t * (logSumExp w x - ∫ y, logSumExp w y ∂μ))) =
-        fun x => Real.exp (-t * ∫ y, logSumExp w y ∂μ) * Real.exp (t * logSumExp w x) := by
-      ext x; rw [← Real.exp_add]; congr 1; ring
-    rw [heq]
-    exact (integrable_exp_mul_of_lipschitz μ hFlip t).const_mul _
+  let X := fun x => logSumExp w x - ∫ y, logSumExp w y ∂μ
+  have hX : HasSubgaussianMGF X ⟨((Real.pi / 2) * C)^2, sq_nonneg _⟩ μ := by
+    refine ⟨fun t => integrable_exp_mul_of_lipschitz μ (L := 1) ?_ t, hmgf⟩
+    exact LipschitzWith.of_dist_le_mul fun x y => by
+      simpa only [X, dist_sub_right] using hFlip.dist_le_mul x y
   refine ⟨hmgf, fun u hu => ?_, fun t ht => ?_⟩
-  · have hsub : {x : EuclideanSpace ℝ (Fin n) | u ≤ |logSumExp w x - ∫ y, logSumExp w y ∂μ|} ⊆
-        {x | u ≤ logSumExp w x - ∫ y, logSumExp w y ∂μ} ∪
-          {x | u ≤ -(logSumExp w x - ∫ y, logSumExp w y ∂μ)} := by
-      intro x hx
-      simp only [Set.mem_ofPred_eq, Set.mem_union] at hx ⊢
-      rcases le_abs.mp hx with h | h
-      · exact Or.inl h
-      · exact Or.inr h
-    have h1 := tail_of_mgf_bound μ hExp_int (mul_nonneg (by positivity) hC.le) hmgf hu
-    have hExp_neg : ∀ s : ℝ, Integrable (fun x => Real.exp (s * -(logSumExp w x - ∫ y, logSumExp w y ∂μ))) μ := by
-      intro s
-      have heq : (fun x => Real.exp (s * -(logSumExp w x - ∫ y, logSumExp w y ∂μ))) =
-          fun x => Real.exp ((-s) * (logSumExp w x - ∫ y, logSumExp w y ∂μ)) := by
-        ext x; ring_nf
-      rw [heq]; exact hExp_int (-s)
-    have hmgf_neg : ∀ s : ℝ, ∫ x, Real.exp (s * -(logSumExp w x - ∫ y, logSumExp w y ∂μ)) ∂μ ≤
-        Real.exp (((Real.pi / 2) * C) ^ 2 * s ^ 2 / 2) := by
-      intro s
-      have heq : (fun x => Real.exp (s * -(logSumExp w x - ∫ y, logSumExp w y ∂μ))) =
-          fun x => Real.exp ((-s) * (logSumExp w x - ∫ y, logSumExp w y ∂μ)) := by
-        ext x; ring_nf
-      rw [heq]
-      refine (hmgf (-s)).trans_eq ?_
-      ring_nf
-    have h2 := tail_of_mgf_bound μ hExp_neg (mul_nonneg (by positivity) hC.le) hmgf_neg hu
-    have hunion : μ.real {x | u ≤ |logSumExp w x - ∫ y, logSumExp w y ∂μ|} ≤
-        μ.real {x | u ≤ logSumExp w x - ∫ y, logSumExp w y ∂μ} +
-          μ.real {x | u ≤ -(logSumExp w x - ∫ y, logSumExp w y ∂μ)} :=
-      (measureReal_mono hsub).trans (measureReal_union_le _ _)
-    have heq_exp : Real.exp (-u ^ 2 / (2 * ((Real.pi / 2) * C) ^ 2)) =
-        Real.exp (-2 * u ^ 2 / (Real.pi ^ 2 * C ^ 2)) := by
-      congr 1
-      have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
-      field_simp [hpi]
-    linarith [hunion, h1, h2, heq_exp]
+  · have hset : {x | u ≤ |X x|} = {x | u ≤ X x} ∪ {x | u ≤ -X x} := by
+      ext x
+      change u ≤ |X x| ↔ u ≤ X x ∨ u ≤ -X x
+      exact le_abs
+    change μ.real {x | u ≤ |X x|} ≤ _
+    rw [hset, two_mul]
+    apply (measureReal_union_le _ _).trans
+    apply (add_le_add (hX.measure_ge_le hu) (hX.neg.measure_ge_le hu)).trans_eq
+    change Real.exp (-u^2 / (2 * ((Real.pi / 2) * C)^2)) + Real.exp (-u^2 / (2 * ((Real.pi / 2) * C)^2)) = _
+    congr 2 <;> field_simp [Real.pi_ne_zero]
   · have h_point : ∀ x : EuclideanSpace ℝ (Fin n),
         Real.exp (t * logSumExp w x) ≤ ∑ i : Fin n, w i * Real.exp (t * x i) := fun x => by
-      have hZ : 0 < ∑ i : Fin n, w i * Real.exp (x i) := hZ_pos x
-      have hlhs : Real.exp (t * logSumExp w x) = (∑ i : Fin n, w i * Real.exp (x i)) ^ t := by
-        unfold logSumExp
-        rw [mul_comm, Real.rpow_def_of_pos hZ]
-      rw [hlhs]
-      rcases ht with ht1 | ht0
-      · have hconv := (convexOn_rpow ht1).map_sum_le (t := Finset.univ) (w := w)
-          (p := fun i => Real.exp (x i)) (fun i _ => hw0 i) hw1
-          (fun i _ => Set.mem_Ici.mpr (Real.exp_pos _).le)
-        simp only [smul_eq_mul] at hconv
-        refine hconv.trans_eq ?_
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [← Real.exp_mul, mul_comm (x i) t]
-      · by_cases ht0' : t = 0
-        · subst ht0'; simp [hw1]
-        · let Zx := ∑ i : Fin n, w i * Real.exp (x i)
-          have hZx : 0 < Zx := hZ
-          have h_inv : 1 ≤ ∑ i : Fin n, w i * (Real.exp (x i) / Zx) ^ t := by
-            have hterm : ∀ i : Fin n, 1 + t * (Real.exp (x i) / Zx - 1) ≤
-                (Real.exp (x i) / Zx) ^ t := fun i => by
-              have hy : 0 < Real.exp (x i) / Zx := div_pos (Real.exp_pos _) hZx
-              have hlog := Real.log_le_sub_one_of_pos hy
-              have hmul : t * (Real.exp (x i) / Zx - 1) ≤ t * Real.log (Real.exp (x i) / Zx) :=
-                mul_le_mul_of_nonpos_left hlog ht0
-              have hexp := Real.add_one_le_exp (t * Real.log (Real.exp (x i) / Zx))
-              rw [add_comm, mul_comm] at hexp
-              rw [← Real.rpow_def_of_pos hy] at hexp
-              linarith
-            have hsum_ge : ∑ i : Fin n, w i * (1 + t * (Real.exp (x i) / Zx - 1)) ≤
-                ∑ i : Fin n, w i * (Real.exp (x i) / Zx) ^ t :=
-              Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hterm i) (hw0 i)
-            have hsum_eq : ∑ i : Fin n, w i * (1 + t * (Real.exp (x i) / Zx - 1)) = 1 := by
-              have h1 : ∑ i : Fin n, w i * (1 + t * (Real.exp (x i) / Zx - 1)) =
-                  (∑ i, w i) + t * ((∑ i, w i * Real.exp (x i)) / Zx - ∑ i, w i) := by
-                have hpt : ∀ i : Fin n, w i * (1 + t * (Real.exp (x i) / Zx - 1)) =
-                    w i + t * (w i * Real.exp (x i) / Zx) - t * w i := fun i => by ring
-                simp_rw [hpt, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
-                  ← Finset.sum_div]
-                ring
-              rw [h1, hw1, show (∑ i : Fin n, w i * Real.exp (x i)) = Zx from rfl, div_self hZx.ne']
-              ring
-            linarith
-          have hmul := mul_le_mul_of_nonneg_left h_inv (Real.rpow_pos_of_pos hZx t).le
-          rw [mul_one, Finset.mul_sum] at hmul
-          refine hmul.trans_eq ?_
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [mul_left_comm, ← Real.mul_rpow hZx.le (div_nonneg (Real.exp_pos _).le hZx.le),
-            mul_div_cancel₀ _ hZx.ne', ← Real.exp_mul, mul_comm (x i) t]
+      rcases ht with ht | ht
+      · have h := Real.rpow_arith_mean_le_arith_mean_rpow univ w (fun i => Real.exp (x i))
+          (fun i _ => hw0 i) hw1 (fun i _ => (Real.exp_pos _).le) ht
+        simpa only [logSumExp, Real.rpow_def_of_pos (hZ_pos x), ← Real.exp_mul,
+          mul_comm t] using h
+      · have hj (z : Fin n → ℝ) : Real.exp (∑ i, w i * z i) ≤ ∑ i, w i * Real.exp (z i) :=
+          convexOn_exp.map_sum_le (fun i _ => hw0 i) hw1 (fun i _ => Set.mem_univ (z i))
+        have hmean : ∑ i, w i * x i ≤ logSumExp w x := by
+          simpa only [logSumExp, Real.log_exp] using Real.log_le_log (Real.exp_pos _) (hj _)
+        refine (Real.exp_le_exp.mpr (mul_le_mul_of_nonpos_left hmean ht)).trans ?_
+        simpa only [Finset.mul_sum, mul_left_comm t] using hj (fun i => t * x i)
     have h_int_x : ∀ i : Fin n, Integrable (fun x : EuclideanSpace ℝ (Fin n) => Real.exp (t * x i)) μ := by
       intro i
       have hmp := measurePreserving_eval_multivariateGaussian (μ := 0) hS (i := i)

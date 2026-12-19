@@ -98,6 +98,11 @@ grep -qx 'restart: draining 1 slots (1 reviews, 0 checkout copies), at most 60 s
 unset MERGER_RESTART_DRAIN; restart_drain | grep -qx 'restart: draining 0 slots (0 reviews, 0 checkout copies), at most 1200 s'
 
 source <(sed -n '/^request_durable_writer_stop() {/,/^LLID=/{ /^LLID=/!p; }' "$repo/tools/merger_loop.sh")
+# C1e round 2: a stop waits at least the longest push kill (300 s, a wide turn) plus 60 s, never the base's 120 s.
+[[ $(unset MERGER_WRITER_STOP_WAIT; writer_stop_wait) == 360 && $(MERGER_WRITER_STOP_WAIT=120 writer_stop_wait) == 360 ]]
+[[ $(MERGER_WRITER_STOP_WAIT=600 writer_stop_wait) == 600 && $(MERGER_WRITER_STOP_WAIT=x writer_stop_wait) == 360 ]]
+( MERGER_WRITER_STOP_WAIT=120; WRITER_PID=1; WRITER_CREDIT_PID=""; ROOT=$(mktemp -d); s=$SECONDS
+  request_durable_writer_stop; (( WRITER_STOP_DEADLINE - s >= 360 )); rm -rf "$ROOT" )
 WRITER_CREDIT_PID=""
 touch "$ROOT/writer-publisher-ready"
 ( while [[ ! -e "$ROOT/writer-stop" ]]; do sleep 0.1; done; touch "$ROOT/writer-finished" ) & WRITER_PID=$!
@@ -124,7 +129,7 @@ for kind in writer credit; do
   for _ in $(seq 100); do [[ -s "$ROOT/$kind-grandchild.pid" ]] && break; sleep 0.1; done
   [[ -s "$ROOT/$kind-grandchild.pid" ]]
 done
-MERGER_WRITER_STOP_WAIT=2 request_durable_writer_stop
+WRITER_PUSH_KILL_MAX=0 WRITER_STOP_MARGIN=0 MERGER_WRITER_STOP_WAIT=2 request_durable_writer_stop
 sleep 2   # the stop budget has elapsed during the slot drain
 t0=$SECONDS
 wait_durable_writer > "$ROOT/writer-stop.out"

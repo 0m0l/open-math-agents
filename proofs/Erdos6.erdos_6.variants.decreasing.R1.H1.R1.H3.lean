@@ -21,7 +21,7 @@ open scoped ArithmeticFunction.vonMangoldt
 
 namespace RHDirect
 
-def chebyshevPsi (x : ℝ) : ℝ :=
+def q0 (x : ℝ) : ℝ :=
   ∑ n ∈ Finset.range (⌊x⌋₊ + 1), Λ n
 
 end RHDirect
@@ -34,7 +34,7 @@ open scoped ArithmeticFunction.vonMangoldt
 
 namespace RHDirect.Stage2DirichletAP
 
-theorem conj_dirichletChar_eq_apply_inv {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
+theorem q1 {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
     {a : ZMod q} (ha : IsUnit a) :
     starRingEnd ℂ (χ a) = χ a⁻¹ := by
   have hstar : starRingEnd ℂ (χ a) = (χ a)⁻¹ := by
@@ -46,11 +46,11 @@ theorem conj_dirichletChar_eq_apply_inv {q : ℕ} [NeZero q] (χ : DirichletChar
     rw [← map_mul, (ZMod.inv_mul_eq_one_of_isUnit ha a).mpr rfl, map_one]
   exact (eq_inv_of_mul_eq_one_left hmul).symm
 
-theorem isUnit_zmod_of_coprime {q a : ℕ} (hcop : Nat.Coprime a q) :
+theorem q2 {q a : ℕ} (hcop : Nat.Coprime a q) :
     IsUnit (a : ZMod q) :=
   (ZMod.isUnit_iff_coprime a q).mpr hcop
 
-theorem char_orthogonality_indicator_zmod {q : ℕ} [NeZero q] {a : ZMod q} (ha : IsUnit a)
+theorem q3 {q : ℕ} [NeZero q] {a : ZMod q} (ha : IsUnit a)
     (b : ZMod q) :
     (q.totient : ℂ)⁻¹ * ∑ χ : DirichletCharacter ℂ q, starRingEnd ℂ (χ a) * χ b =
       if b = a then 1 else 0 := by
@@ -62,7 +62,7 @@ theorem char_orthogonality_indicator_zmod {q : ℕ} [NeZero q] {a : ZMod q} (ha 
     have hcongr :
         ∑ χ : DirichletCharacter ℂ q, starRingEnd ℂ (χ a) * χ b =
           ∑ χ : DirichletCharacter ℂ q, χ a⁻¹ * χ b :=
-      Finset.sum_congr rfl fun χ _ => by rw [conj_dirichletChar_eq_apply_inv χ ha]
+      Finset.sum_congr rfl fun χ _ => by rw [q1 χ ha]
     rw [hcongr]
     exact DirichletCharacter.sum_char_inv_mul_char_eq ℂ ha b
   rw [hsum]
@@ -72,37 +72,37 @@ theorem char_orthogonality_indicator_zmod {q : ℕ} [NeZero q] {a : ZMod q} (ha 
   · have hab : a ≠ b := Ne.symm hba
     simp [hba, hab]
 
-theorem char_orthogonality_indicator_nat {q a : ℕ} [NeZero q] (hcop : Nat.Coprime a q) (n : ℕ) :
+theorem q4 {q a : ℕ} [NeZero q] (hcop : Nat.Coprime a q) (n : ℕ) :
     (q.totient : ℂ)⁻¹ *
         ∑ χ : DirichletCharacter ℂ q, starRingEnd ℂ (χ (a : ZMod q)) * χ (n : ZMod q) =
       if n ≡ a [MOD q] then 1 else 0 := by
-  have h := char_orthogonality_indicator_zmod (isUnit_zmod_of_coprime hcop) (n : ZMod q)
+  have h := q3 (q2 hcop) (n : ZMod q)
   simpa only [ZMod.natCast_eq_natCast_iff] using h
 
-theorem principal_char_apply_nat {q : ℕ} (n : ℕ) :
+theorem q5 {q : ℕ} (n : ℕ) :
     (1 : DirichletCharacter ℂ q) (n : ZMod q) = if Nat.Coprime n q then 1 else 0 := by
   by_cases hcop : Nat.Coprime n q
-  · simp [hcop, MulChar.one_apply (isUnit_zmod_of_coprime hcop)]
+  · simp [hcop, MulChar.one_apply (q2 hcop)]
   · have hnu : ¬ IsUnit (n : ZMod q) := fun hu => hcop ((ZMod.isUnit_iff_coprime n q).mp hu)
     simp [hcop, MulChar.map_nonunit _ hnu]
 
-def chebyshevPsiAP (q a : ℕ) (x : ℝ) : ℝ :=
+def q6 (q a : ℕ) (x : ℝ) : ℝ :=
   ∑ n ∈ Finset.range (⌊x⌋₊ + 1), if n ≡ a [MOD q] then Λ n else 0
 
-def chebyshevThetaAP (q a : ℕ) (x : ℝ) : ℝ :=
+def q7 (q a : ℕ) (x : ℝ) : ℝ :=
   ∑ n ∈ Finset.range (⌊x⌋₊ + 1), if n.Prime ∧ n ≡ a [MOD q] then Real.log (n : ℝ) else 0
 
-def chebyshevTheta (x : ℝ) : ℝ :=
+def q8 (x : ℝ) : ℝ :=
   ∑ n ∈ Finset.range (⌊x⌋₊ + 1), if n.Prime then Real.log (n : ℝ) else 0
 
-def chebyshevPsiChar {q : ℕ} (χ : DirichletCharacter ℂ q) (x : ℝ) : ℂ :=
+def q9 {q : ℕ} (χ : DirichletCharacter ℂ q) (x : ℝ) : ℂ :=
   ∑ n ∈ Finset.range (⌊x⌋₊ + 1), χ (n : ZMod q) * (Λ n : ℂ)
 
-def chebyshevPsiCoprime (q : ℕ) (x : ℝ) : ℝ :=
+def q10 (q : ℕ) (x : ℝ) : ℝ :=
   ∑ n ∈ Finset.range (⌊x⌋₊ + 1), if Nat.Coprime n q then Λ n else 0
 
-theorem chebyshevThetaAP_le_chebyshevPsiAP (q a : ℕ) (x : ℝ) :
-    chebyshevThetaAP q a x ≤ chebyshevPsiAP q a x := by
+theorem q11 (q a : ℕ) (x : ℝ) :
+    q7 q a x ≤ q6 q a x := by
   apply Finset.sum_le_sum
   intro n _
   by_cases hmod : n ≡ a [MOD q]
@@ -111,11 +111,11 @@ theorem chebyshevThetaAP_le_chebyshevPsiAP (q a : ℕ) (x : ℝ) :
     · simp [hmod, hp, ArithmeticFunction.vonMangoldt_nonneg]
   · simp [hmod]
 
-theorem chebyshevPsiAP_eq_char_sum {q a : ℕ} [NeZero q] (hcop : Nat.Coprime a q) (x : ℝ) :
-    (chebyshevPsiAP q a x : ℂ) =
+theorem q12 {q a : ℕ} [NeZero q] (hcop : Nat.Coprime a q) (x : ℝ) :
+    (q6 q a x : ℂ) =
       (q.totient : ℂ)⁻¹ *
-        ∑ χ : DirichletCharacter ℂ q, starRingEnd ℂ (χ (a : ZMod q)) * chebyshevPsiChar χ x := by
-  unfold chebyshevPsiAP chebyshevPsiChar
+        ∑ χ : DirichletCharacter ℂ q, starRingEnd ℂ (χ (a : ZMod q)) * q9 χ x := by
+  unfold q6 q9
   rw [Complex.ofReal_sum]
   calc
     ∑ n ∈ Finset.range (⌊x⌋₊ + 1), ((if n ≡ a [MOD q] then Λ n else 0 : ℝ) : ℂ)
@@ -124,7 +124,7 @@ theorem chebyshevPsiAP_eq_char_sum {q a : ℕ} [NeZero q] (hcop : Nat.Coprime a 
               ∑ χ : DirichletCharacter ℂ q, starRingEnd ℂ (χ (a : ZMod q)) * χ (n : ZMod q)) *
             (Λ n : ℂ) := by
           refine Finset.sum_congr rfl fun n _ => ?_
-          rw [char_orthogonality_indicator_nat hcop n]
+          rw [q4 hcop n]
           split_ifs <;> simp
     _ = (q.totient : ℂ)⁻¹ *
           ∑ n ∈ Finset.range (⌊x⌋₊ + 1),
@@ -145,59 +145,59 @@ theorem chebyshevPsiAP_eq_char_sum {q a : ℕ} [NeZero q] (hcop : Nat.Coprime a 
           refine Finset.sum_congr rfl fun χ _ => ?_
           rw [Finset.mul_sum]
 
-theorem chebyshevPsiChar_one_eq_coprime (q : ℕ) (x : ℝ) :
-    chebyshevPsiChar (1 : DirichletCharacter ℂ q) x = (chebyshevPsiCoprime q x : ℂ) := by
-  unfold chebyshevPsiChar chebyshevPsiCoprime
+theorem q13 (q : ℕ) (x : ℝ) :
+    q9 (1 : DirichletCharacter ℂ q) x = (q10 q x : ℂ) := by
+  unfold q9 q10
   rw [Complex.ofReal_sum]
   refine Finset.sum_congr rfl fun n _ => ?_
-  rw [principal_char_apply_nat]
+  rw [q5]
   split_ifs <;> simp
 
 open Classical in
 
-theorem chebyshevPsiAP_eq_principal_add_nonprincipal {q a : ℕ} [NeZero q]
+theorem q14 {q a : ℕ} [NeZero q]
     (hcop : Nat.Coprime a q) (x : ℝ) :
-    (chebyshevPsiAP q a x : ℂ) =
-      (q.totient : ℂ)⁻¹ * (chebyshevPsiCoprime q x : ℂ) +
+    (q6 q a x : ℂ) =
+      (q.totient : ℂ)⁻¹ * (q10 q x : ℂ) +
         (q.totient : ℂ)⁻¹ *
           ∑ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ q),
-            starRingEnd ℂ (χ (a : ZMod q)) * chebyshevPsiChar χ x := by
-  rw [chebyshevPsiAP_eq_char_sum hcop x]
+            starRingEnd ℂ (χ (a : ZMod q)) * q9 χ x := by
+  rw [q12 hcop x]
   have hsplit := Finset.add_sum_erase (Finset.univ : Finset (DirichletCharacter ℂ q))
-    (fun χ => starRingEnd ℂ (χ (a : ZMod q)) * chebyshevPsiChar χ x) (Finset.mem_univ 1)
+    (fun χ => starRingEnd ℂ (χ (a : ZMod q)) * q9 χ x) (Finset.mem_univ 1)
   rw [← hsplit, mul_add]
   congr 1
   have h1 : (1 : DirichletCharacter ℂ q) (a : ZMod q) = 1 :=
-    MulChar.one_apply (isUnit_zmod_of_coprime hcop)
-  rw [h1, map_one, one_mul, chebyshevPsiChar_one_eq_coprime]
+    MulChar.one_apply (q2 hcop)
+  rw [h1, map_one, one_mul, q13]
 
 open Classical in
 
-theorem chebyshevPsiAP_eq_principal_add_nonprincipal_re {q a : ℕ} [NeZero q]
+theorem q15 {q a : ℕ} [NeZero q]
     (hcop : Nat.Coprime a q) (x : ℝ) :
-    chebyshevPsiAP q a x =
-      chebyshevPsiCoprime q x / (q.totient : ℝ) +
+    q6 q a x =
+      q10 q x / (q.totient : ℝ) +
         (q.totient : ℝ)⁻¹ *
           ∑ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ q),
-            (starRingEnd ℂ (χ (a : ZMod q)) * chebyshevPsiChar χ x).re := by
-  have h := congrArg Complex.re (chebyshevPsiAP_eq_principal_add_nonprincipal hcop x)
+            (starRingEnd ℂ (χ (a : ZMod q)) * q9 χ x).re := by
+  have h := congrArg Complex.re (q14 hcop x)
   rw [Complex.ofReal_re, Complex.add_re] at h
-  have h1 : ((q.totient : ℂ)⁻¹ * (chebyshevPsiCoprime q x : ℂ)).re =
-      chebyshevPsiCoprime q x / (q.totient : ℝ) := by
+  have h1 : ((q.totient : ℂ)⁻¹ * (q10 q x : ℂ)).re =
+      q10 q x / (q.totient : ℝ) := by
     rw [← Complex.ofReal_natCast, ← Complex.ofReal_inv, ← Complex.ofReal_mul, Complex.ofReal_re,
       div_eq_inv_mul]
   have h2 :
       ((q.totient : ℂ)⁻¹ *
         ∑ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ q),
-          starRingEnd ℂ (χ (a : ZMod q)) * chebyshevPsiChar χ x).re =
+          starRingEnd ℂ (χ (a : ZMod q)) * q9 χ x).re =
       (q.totient : ℝ)⁻¹ *
         ∑ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ q),
-          (starRingEnd ℂ (χ (a : ZMod q)) * chebyshevPsiChar χ x).re := by
+          (starRingEnd ℂ (χ (a : ZMod q)) * q9 χ x).re := by
     rw [← Complex.ofReal_natCast, ← Complex.ofReal_inv, Complex.re_ofReal_mul, Complex.re_sum]
   rw [h1, h2] at h
   exact h
 
-private lemma sum_biUnion_le_of_nonneg {α β : Type*} [DecidableEq β] (s : Finset α)
+private lemma q16 {α β : Type*} [DecidableEq β] (s : Finset α)
     (t : α → Finset β) (f : β → ℝ) (hf : ∀ b, 0 ≤ f b) :
     ∑ b ∈ s.biUnion t, f b ≤ ∑ a ∈ s, ∑ b ∈ t a, f b := by
   classical
@@ -211,7 +211,7 @@ private lemma sum_biUnion_le_of_nonneg {α β : Type*} [DecidableEq β] (s : Fin
       linarith [Finset.sum_nonneg (s := t a ∩ s.biUnion t) (f := f) fun b _ => hf b]
     linarith
 
-private lemma log_pow_natLog_le {p N : ℕ} (hp : p.Prime) (hN : 1 ≤ N) {x : ℝ}
+private lemma q17 {p N : ℕ} (hp : p.Prime) (hN : 1 ≤ N) {x : ℝ}
     (hNx : (N : ℝ) ≤ x) :
     (Nat.log p N : ℝ) * Real.log (p : ℝ) ≤ Real.log x := by
   have hpow : p ^ Nat.log p N ≤ N := Nat.pow_log_le_self p (by omega)
@@ -222,7 +222,7 @@ private lemma log_pow_natLog_le {p N : ℕ} (hp : p.Prime) (hN : 1 ≤ N) {x : �
       = Real.log ((p : ℝ) ^ Nat.log p N) := (Real.log_pow (p : ℝ) (Nat.log p N)).symm
     _ ≤ Real.log x := Real.log_le_log hpos hpowR
 
-private lemma sum_vonMangoldt_primePow_le_log {p N : ℕ} (hp : p.Prime) (hN : 1 ≤ N)
+private lemma q18 {p N : ℕ} (hp : p.Prime) (hN : 1 ≤ N)
     {x : ℝ} (hNx : (N : ℝ) ≤ x) (a : ℕ) (ha : 1 ≤ a) :
     ∑ n ∈ (Finset.Icc a (Nat.log p N)).image (fun k => p ^ k), Λ n ≤ Real.log x := by
   calc ∑ n ∈ (Finset.Icc a (Nat.log p N)).image (fun k => p ^ k), Λ n
@@ -241,9 +241,9 @@ private lemma sum_vonMangoldt_primePow_le_log {p N : ℕ} (hp : p.Prime) (hN : 1
         have hcard : (Finset.Icc a (Nat.log p N)).card ≤ Nat.log p N := by
           rw [Nat.card_Icc]; omega
         exact_mod_cast hcard
-    _ ≤ Real.log x := log_pow_natLog_le hp hN hNx
+    _ ≤ Real.log x := q17 hp hN hNx
 
-theorem two_pow_card_primeFactors_le {q : ℕ} (hq : 0 < q) :
+theorem q19 {q : ℕ} (hq : 0 < q) :
     2 ^ q.primeFactors.card ≤ q := by
   have h1 : 2 ^ q.primeFactors.card = ∏ _p ∈ q.primeFactors, (2 : ℕ) := by
     rw [Finset.prod_const]
@@ -253,23 +253,23 @@ theorem two_pow_card_primeFactors_le {q : ℕ} (hq : 0 < q) :
         Finset.prod_le_prod' fun p hp => (Nat.prime_of_mem_primeFactors hp).two_le
     _ ≤ q := Nat.le_of_dvd hq (Nat.prod_primeFactors_dvd q)
 
-theorem card_primeFactors_le_log_div_log_two {q : ℕ} (hq : 0 < q) :
+theorem q20 {q : ℕ} (hq : 0 < q) :
     (q.primeFactors.card : ℝ) ≤ Real.log (q : ℝ) / Real.log 2 := by
   have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   rw [le_div_iff₀ hlog2]
   have hle : ((2 : ℝ) ^ q.primeFactors.card) ≤ (q : ℝ) := by
-    exact_mod_cast two_pow_card_primeFactors_le hq
+    exact_mod_cast q19 hq
   calc (q.primeFactors.card : ℝ) * Real.log 2
       = Real.log ((2 : ℝ) ^ q.primeFactors.card) := (Real.log_pow 2 q.primeFactors.card).symm
     _ ≤ Real.log (q : ℝ) := Real.log_le_log (by positivity) hle
 
-theorem chebyshevPsi_sub_chebyshevPsiCoprime_bounds {q : ℕ} (hq : 0 < q) {x : ℝ} (hx : 1 ≤ x) :
-    0 ≤ chebyshevPsi x - chebyshevPsiCoprime q x ∧
-      chebyshevPsi x - chebyshevPsiCoprime q x ≤ (q.primeFactors.card : ℝ) * Real.log x := by
+theorem q21 {q : ℕ} (hq : 0 < q) {x : ℝ} (hx : 1 ≤ x) :
+    0 ≤ q0 x - q10 q x ∧
+      q0 x - q10 q x ≤ (q.primeFactors.card : ℝ) * Real.log x := by
   have hdiff :
-      chebyshevPsi x - chebyshevPsiCoprime q x =
+      q0 x - q10 q x =
         ∑ n ∈ (Finset.range (⌊x⌋₊ + 1)).filter (fun n => ¬ Nat.Coprime n q ∧ IsPrimePow n), Λ n := by
-    unfold chebyshevPsi chebyshevPsiCoprime
+    unfold q0 q10
     rw [← Finset.sum_sub_distrib, Finset.sum_filter]
     refine Finset.sum_congr rfl fun n _ => ?_
     by_cases hcop : Nat.Coprime n q
@@ -302,27 +302,27 @@ theorem chebyshevPsi_sub_chebyshevPsiCoprime_bounds {q : ℕ} (hq : 0 < q) {x : 
         Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => ArithmeticFunction.vonMangoldt_nonneg
     _ ≤ ∑ p ∈ q.primeFactors,
           ∑ n ∈ (Finset.Icc 1 (Nat.log p ⌊x⌋₊)).image (fun k => p ^ k), Λ n :=
-        sum_biUnion_le_of_nonneg _ _ (fun n => Λ n) (fun _ => ArithmeticFunction.vonMangoldt_nonneg)
+        q16 _ _ (fun n => Λ n) (fun _ => ArithmeticFunction.vonMangoldt_nonneg)
     _ ≤ ∑ _p ∈ q.primeFactors, Real.log x := by
         refine Finset.sum_le_sum fun p hp => ?_
-        exact sum_vonMangoldt_primePow_le_log (Nat.prime_of_mem_primeFactors hp) hN hNx 1 le_rfl
+        exact q18 (Nat.prime_of_mem_primeFactors hp) hN hNx 1 le_rfl
     _ = (q.primeFactors.card : ℝ) * Real.log x := by
         rw [Finset.sum_const, nsmul_eq_mul]
 
-theorem chebyshevPsi_sub_chebyshevPsiCoprime_le_log {q : ℕ} (hq : 0 < q) {x : ℝ} (hx : 1 ≤ x) :
-    chebyshevPsi x - chebyshevPsiCoprime q x ≤ (Real.log (q : ℝ) / Real.log 2) * Real.log x :=
-  (chebyshevPsi_sub_chebyshevPsiCoprime_bounds hq hx).2.trans
-    (mul_le_mul_of_nonneg_right (card_primeFactors_le_log_div_log_two hq) (Real.log_nonneg hx))
+theorem q22 {q : ℕ} (hq : 0 < q) {x : ℝ} (hx : 1 ≤ x) :
+    q0 x - q10 q x ≤ (Real.log (q : ℝ) / Real.log 2) * Real.log x :=
+  (q21 hq hx).2.trans
+    (mul_le_mul_of_nonneg_right (q20 hq) (Real.log_nonneg hx))
 
 open Classical in
 
-theorem chebyshevPsi_sub_chebyshevTheta_bounds {x : ℝ} (hx : 1 ≤ x) :
-    0 ≤ chebyshevPsi x - chebyshevTheta x ∧
-      chebyshevPsi x - chebyshevTheta x ≤ Real.sqrt x * Real.log x := by
+theorem q23 {x : ℝ} (hx : 1 ≤ x) :
+    0 ≤ q0 x - q8 x ∧
+      q0 x - q8 x ≤ Real.sqrt x * Real.log x := by
   have hdiff :
-      chebyshevPsi x - chebyshevTheta x =
+      q0 x - q8 x =
         ∑ n ∈ (Finset.range (⌊x⌋₊ + 1)).filter (fun n => ¬ n.Prime ∧ IsPrimePow n), Λ n := by
-    unfold chebyshevPsi chebyshevTheta
+    unfold q0 q8
     rw [← Finset.sum_sub_distrib, Finset.sum_filter]
     refine Finset.sum_congr rfl fun n _ => ?_
     by_cases hp : n.Prime
@@ -374,19 +374,19 @@ theorem chebyshevPsi_sub_chebyshevTheta_bounds {x : ℝ} (hx : 1 ≤ x) :
       ≤ ∑ n ∈ P.biUnion (fun p => (Finset.Icc 2 (Nat.log p ⌊x⌋₊)).image (fun k => p ^ k)), Λ n :=
         Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => ArithmeticFunction.vonMangoldt_nonneg
     _ ≤ ∑ p ∈ P, ∑ n ∈ (Finset.Icc 2 (Nat.log p ⌊x⌋₊)).image (fun k => p ^ k), Λ n :=
-        sum_biUnion_le_of_nonneg _ _ (fun n => Λ n) (fun _ => ArithmeticFunction.vonMangoldt_nonneg)
+        q16 _ _ (fun n => Λ n) (fun _ => ArithmeticFunction.vonMangoldt_nonneg)
     _ ≤ ∑ _p ∈ P, Real.log x := by
         refine Finset.sum_le_sum fun p hp => ?_
         have hpr : p.Prime := (Finset.mem_filter.mp hp).2
-        exact sum_vonMangoldt_primePow_le_log hpr hN hNx 2 (by norm_num)
+        exact q18 hpr hN hNx 2 (by norm_num)
     _ = (P.card : ℝ) * Real.log x := by rw [Finset.sum_const, nsmul_eq_mul]
     _ ≤ Real.sqrt x * Real.log x :=
         mul_le_mul_of_nonneg_right hP_card (Real.log_nonneg hx)
 
-theorem chebyshevPsiAP_sub_chebyshevThetaAP_le (q a : ℕ) {x : ℝ} (hx : 1 ≤ x) :
-    chebyshevPsiAP q a x - chebyshevThetaAP q a x ≤ Real.sqrt x * Real.log x := by
-  have hle : chebyshevPsiAP q a x - chebyshevThetaAP q a x ≤ chebyshevPsi x - chebyshevTheta x := by
-    unfold chebyshevPsiAP chebyshevThetaAP chebyshevPsi chebyshevTheta
+theorem q24 (q a : ℕ) {x : ℝ} (hx : 1 ≤ x) :
+    q6 q a x - q7 q a x ≤ Real.sqrt x * Real.log x := by
+  have hle : q6 q a x - q7 q a x ≤ q0 x - q8 x := by
+    unfold q6 q7 q0 q8
     rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
     refine Finset.sum_le_sum fun n _ => ?_
     by_cases hmod : n ≡ a [MOD q]
@@ -394,7 +394,7 @@ theorem chebyshevPsiAP_sub_chebyshevThetaAP_le (q a : ℕ) {x : ℝ} (hx : 1 ≤
     · by_cases hp : n.Prime
       · simp [hmod, hp, ArithmeticFunction.vonMangoldt_apply_prime hp]
       · simp [hmod, hp, ArithmeticFunction.vonMangoldt_nonneg]
-  exact hle.trans (chebyshevPsi_sub_chebyshevTheta_bounds hx).2
+  exact hle.trans (q23 hx).2
 
 end RHDirect.Stage2DirichletAP
 end
@@ -407,7 +407,7 @@ open scoped BigOperators ArithmeticFunction.vonMangoldt
 
 namespace RHDirect.Stage5DirichletLZeroFree
 
-theorem harmonic_sum_le_log_add_one {m : ℕ} (hm : 1 ≤ m) :
+theorem q25 {m : ℕ} (hm : 1 ≤ m) :
     ∑ k ∈ Finset.Icc 1 m, ((k : ℝ))⁻¹ ≤ Real.log (m : ℝ) + 1 := by
   induction m, hm using Nat.le_induction with
   | base =>
@@ -441,16 +441,16 @@ open scoped ArithmeticFunction.vonMangoldt BigOperators
 
 namespace RHDirect.Stage8BarbanDavenport
 
-theorem changeLevel_apply_nat_of_coprime {d q : ℕ} (hd : d ∣ q)
+theorem q26 {d q : ℕ} (hd : d ∣ q)
     (ψ : DirichletCharacter ℂ d) {n : ℕ} (hcop : Nat.Coprime n q) :
     DirichletCharacter.changeLevel hd ψ (n : ZMod q) = ψ (n : ZMod d) := by
-  have hu : IsUnit (n : ZMod q) := Stage2DirichletAP.isUnit_zmod_of_coprime hcop
+  have hu : IsUnit (n : ZMod q) := Stage2DirichletAP.q2 hcop
   have h1 := DirichletCharacter.changeLevel_eq_cast_of_dvd ψ hd hu.unit
   have hspec : ((hu.unit : (ZMod q)ˣ) : ZMod q) = (n : ZMod q) := hu.unit_spec
   rw [hspec, ZMod.cast_natCast hd] at h1
   exact h1
 
-theorem three_le_conductor_of_ne_one {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
+theorem q27 {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
     (hχ : χ ≠ 1) : 3 ≤ χ.conductor := by
   have hne0 : χ.conductor ≠ 0 := χ.conductor_ne_zero
   have hne1 : χ.conductor ≠ 1 := by
@@ -482,7 +482,7 @@ theorem three_le_conductor_of_ne_one {q : ℕ} [NeZero q] {χ : DirichletCharact
     omega
   omega
 
-theorem card_primeFactors_not_dvd_le_log {q d : ℕ} (hq : 0 < q) (hd3 : 3 ≤ d) (hdq : d ∣ q) :
+theorem q28 {q d : ℕ} (hq : 0 < q) (hd3 : 3 ≤ d) (hdq : d ∣ q) :
     ((q.primeFactors.filter (fun p => ¬ p ∣ d)).card : ℝ) ≤ Real.log (q : ℝ) := by
   set S : Finset ℕ := q.primeFactors.filter (fun p => ¬ p ∣ d)
   have hS_cop : Nat.Coprime (∏ p ∈ S, p) d := by
@@ -540,7 +540,7 @@ theorem card_primeFactors_not_dvd_le_log {q d : ℕ} (hq : 0 < q) (hd3 : 3 ≤ d
             exact hlog3_gt1.le.trans (Real.log_le_log (by norm_num) (by exact_mod_cast hp3))
     linarith
 
-private lemma sum_biUnion_le_of_nonneg_local {α β : Type*} [DecidableEq β] (s : Finset α)
+private lemma q29 {α β : Type*} [DecidableEq β] (s : Finset α)
     (t : α → Finset β) (f : β → ℝ) (hf : ∀ b, 0 ≤ f b) :
     ∑ b ∈ s.biUnion t, f b ≤ ∑ a ∈ s, ∑ b ∈ t a, f b := by
   classical
@@ -554,20 +554,20 @@ private lemma sum_biUnion_le_of_nonneg_local {α β : Type*} [DecidableEq β] (s
       linarith [Finset.sum_nonneg (s := t a ∩ s.biUnion t) (f := f) fun b _ => hf b]
     linarith
 
-theorem norm_chebyshevPsiChar_sub_primitive_le {q : ℕ} [NeZero q]
+theorem q30 {q : ℕ} [NeZero q]
     {χ : DirichletCharacter ℂ q} (hχ : χ ≠ 1) {x : ℝ} (hx : 1 ≤ x) :
-    ‖Stage2DirichletAP.chebyshevPsiChar χ x -
-        Stage2DirichletAP.chebyshevPsiChar χ.primitiveCharacter x‖ ≤
+    ‖Stage2DirichletAP.q9 χ x -
+        Stage2DirichletAP.q9 χ.primitiveCharacter x‖ ≤
       Real.log (q : ℝ) * Real.log x := by
   set d : ℕ := χ.conductor
   set ψ : DirichletCharacter ℂ d := χ.primitiveCharacter
   have hdq : d ∣ q := χ.conductor_dvd_level
   have hch : DirichletCharacter.changeLevel hdq ψ = χ := χ.changeLevel_primitiveCharacter
-  have hd3 : 3 ≤ d := three_le_conductor_of_ne_one hχ
+  have hd3 : 3 ≤ d := q27 hχ
   have hdiff_eq :
-      Stage2DirichletAP.chebyshevPsiChar χ x - Stage2DirichletAP.chebyshevPsiChar ψ x =
+      Stage2DirichletAP.q9 χ x - Stage2DirichletAP.q9 ψ x =
         ∑ n ∈ Finset.range (⌊x⌋₊ + 1), (χ (n : ZMod q) - ψ (n : ZMod d)) * (Λ n : ℂ) := by
-    unfold Stage2DirichletAP.chebyshevPsiChar
+    unfold Stage2DirichletAP.q9
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun n _ => ?_
     ring
@@ -584,7 +584,7 @@ theorem norm_chebyshevPsiChar_sub_primitive_le {q : ℕ} [NeZero q]
     · by_cases hcopq : Nat.Coprime n q
       · have hval : χ (n : ZMod q) = ψ (n : ZMod d) := by
           rw [← hch]
-          exact changeLevel_apply_nat_of_coprime hdq ψ hcopq
+          exact q26 hdq ψ hcopq
         rw [hval, sub_self, zero_mul, norm_zero]
         split_ifs <;> [exact ArithmeticFunction.vonMangoldt_nonneg; exact le_rfl]
       · by_cases hcopd : Nat.Coprime n d
@@ -625,7 +625,7 @@ theorem norm_chebyshevPsiChar_sub_primitive_le {q : ℕ} [NeZero q]
         ≤ ∑ n ∈ S.biUnion (fun p => (Finset.Icc 1 (Nat.log p ⌊x⌋₊)).image (fun k => p ^ k)), Λ n :=
           Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => ArithmeticFunction.vonMangoldt_nonneg
       _ ≤ ∑ p ∈ S, ∑ n ∈ (Finset.Icc 1 (Nat.log p ⌊x⌋₊)).image (fun k => p ^ k), Λ n :=
-          sum_biUnion_le_of_nonneg_local _ _ (fun n => Λ n) (fun _ => ArithmeticFunction.vonMangoldt_nonneg)
+          q29 _ _ (fun n => Λ n) (fun _ => ArithmeticFunction.vonMangoldt_nonneg)
       _ ≤ ∑ _p ∈ S, Real.log x := by
           refine Finset.sum_le_sum fun p hp => ?_
           have hpr : p.Prime := Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1
@@ -651,13 +651,13 @@ theorem norm_chebyshevPsiChar_sub_primitive_le {q : ℕ} [NeZero q]
                   ((by exact_mod_cast hpow : ((p : ℝ) ^ Nat.log p ⌊x⌋₊) ≤ (⌊x⌋₊ : ℝ)).trans hNx)
       _ = (S.card : ℝ) * Real.log x := by rw [Finset.sum_const, nsmul_eq_mul]
   exact (hnorm_le.trans hT_le).trans
-    (mul_le_mul_of_nonneg_right (card_primeFactors_not_dvd_le_log (NeZero.pos q) hd3 hdq)
+    (mul_le_mul_of_nonneg_right (q28 (NeZero.pos q) hd3 hdq)
       (Real.log_nonneg hx))
 
-theorem totient_mul_ge_mul_totient (d m : ℕ) : d.totient * m.totient ≤ (d * m).totient :=
+theorem q31 (d m : ℕ) : d.totient * m.totient ≤ (d * m).totient :=
   Nat.totient_super_multiplicative d m
 
-theorem div_totient_eq_sum_powerset {m : ℕ} (hm : 0 < m) :
+theorem q32 {m : ℕ} (hm : 0 < m) :
     (m : ℝ) / (m.totient : ℝ) =
       ∑ s ∈ m.primeFactors.powerset, ∏ p ∈ s, ((p : ℝ) - 1)⁻¹ := by
   have htot := Nat.totient_eq_mul_prod_factors m
@@ -674,7 +674,7 @@ theorem div_totient_eq_sum_powerset {m : ℕ} (hm : 0 < m) :
     ring
   rw [hprod_eq, Finset.prod_one_add]
 
-private lemma sum_inv_mul_sub_one_le_one (M : ℕ) :
+private lemma q33 (M : ℕ) :
     ∑ k ∈ Finset.Icc 2 M, ((k : ℝ) * ((k : ℝ) - 1))⁻¹ ≤ 1 := by
   by_cases hM : M < 2
   · have : Finset.Icc 2 M = ∅ := Finset.Icc_eq_empty (by omega)
@@ -700,12 +700,12 @@ private lemma sum_inv_mul_sub_one_le_one (M : ℕ) :
     rw [hstrong M hM]
     linarith [inv_nonneg.mpr (Nat.cast_nonneg (α := ℝ) M)]
 
-theorem sum_inv_totient_le_log {M : ℕ} (hM : 1 ≤ M) :
+theorem q34 {M : ℕ} (hM : 1 ≤ M) :
     ∑ m ∈ Finset.Icc 1 M, (m.totient : ℝ)⁻¹ ≤ 6 * Real.log (2 * (M : ℝ)) := by
   set P : Finset ℕ := (Finset.Icc 1 M).filter Nat.Prime
   set H : ℝ := ∑ k ∈ Finset.Icc 1 M, ((k : ℝ))⁻¹
   have hH_le : H ≤ 2 * Real.log (2 * (M : ℝ)) := by
-    have h1 := Stage5DirichletLZeroFree.harmonic_sum_le_log_add_one hM
+    have h1 := Stage5DirichletLZeroFree.q25 hM
     have hM_pos : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.mpr hM
     have hlog2M : Real.log (2 * (M : ℝ)) = Real.log 2 + Real.log (M : ℝ) :=
       Real.log_mul (by norm_num) hM_pos.ne'
@@ -721,7 +721,7 @@ theorem sum_inv_totient_le_log {M : ℕ} (hM : 1 ≤ M) :
     have hm_pos : 0 < m := (Finset.mem_Icc.mp hm).1
     have hm_le : m ≤ M := (Finset.mem_Icc.mp hm).2
     have hmR_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr hm_pos
-    have hexp := div_totient_eq_sum_powerset hm_pos
+    have hexp := q32 hm_pos
     have hinv : (m.totient : ℝ)⁻¹ = ((m : ℝ))⁻¹ * ((m : ℝ) / (m.totient : ℝ)) := by
       field_simp [hmR_pos.ne']
     rw [hinv, hexp, Finset.mul_sum, ← Finset.sum_filter]
@@ -819,7 +819,7 @@ theorem sum_inv_totient_le_log {M : ℕ} (hM : 1 ≤ M) :
             exact Finset.mem_Icc.mpr ⟨hmem.2.two_le, (Finset.mem_Icc.mp hmem.1).2⟩
           · have hk2 : (2 : ℝ) ≤ (k : ℝ) := by exact_mod_cast (Finset.mem_Icc.mp hk).1
             exact inv_nonneg.mpr (by nlinarith)
-      _ ≤ Real.exp 1 := Real.exp_le_exp.mpr (sum_inv_mul_sub_one_le_one M)
+      _ ≤ Real.exp 1 := Real.exp_le_exp.mpr (q33 M)
       _ ≤ 3 := by linarith [Real.exp_one_lt_d9]
   calc ∑ s ∈ P.powerset,
           ∑ m ∈ Finset.Icc 1 M,
@@ -838,7 +838,7 @@ theorem sum_inv_totient_le_log {M : ℕ} (hM : 1 ≤ M) :
           linarith)
     _ = 6 * Real.log (2 * (M : ℝ)) := by ring
 
-theorem sum_inv_totient_dvd_le {d Q : ℕ} (hd : 1 ≤ d) (hdQ : d ≤ Q) :
+theorem q35 {d Q : ℕ} (hd : 1 ≤ d) (hdQ : d ≤ Q) :
     ∑ q ∈ (Finset.Icc 1 Q).filter (fun q => d ∣ q), (q.totient : ℝ)⁻¹ ≤
       (6 / (d.totient : ℝ)) * Real.log (2 * (Q : ℝ) / (d : ℝ)) := by
   have hd_pos : 0 < d := hd
@@ -880,7 +880,7 @@ theorem sum_inv_totient_dvd_le {d Q : ℕ} (hd : 1 ≤ d) (hdQ : d ≤ Q) :
     have hm_pos : 0 < m := (Finset.mem_Icc.mp hm).1
     have hphi_m_pos : (0 : ℝ) < (m.totient : ℝ) := Nat.cast_pos.mpr (Nat.totient_pos.mpr hm_pos)
     have hmul : (d.totient : ℝ) * (m.totient : ℝ) ≤ ((d * m).totient : ℝ) := by
-      exact_mod_cast totient_mul_ge_mul_totient d m
+      exact_mod_cast q31 d m
     rw [← mul_inv]
     exact inv_anti₀ (mul_pos hphi_d_pos hphi_m_pos) hmul
   have hlog_le : Real.log (2 * ((Q / d : ℕ) : ℝ)) ≤ Real.log (2 * (Q : ℝ) / (d : ℝ)) := by
@@ -892,7 +892,7 @@ theorem sum_inv_totient_dvd_le {d Q : ℕ} (hd : 1 ≤ d) (hdQ : d ≤ Q) :
   calc ∑ m ∈ Finset.Icc 1 (Q / d), ((d * m).totient : ℝ)⁻¹
       ≤ (d.totient : ℝ)⁻¹ * ∑ m ∈ Finset.Icc 1 (Q / d), (m.totient : ℝ)⁻¹ := hstep
     _ ≤ (d.totient : ℝ)⁻¹ * (6 * Real.log (2 * ((Q / d : ℕ) : ℝ))) :=
-        mul_le_mul_of_nonneg_left (sum_inv_totient_le_log hM) (inv_nonneg.mpr hphi_d_pos.le)
+        mul_le_mul_of_nonneg_left (q34 hM) (inv_nonneg.mpr hphi_d_pos.le)
     _ ≤ (d.totient : ℝ)⁻¹ * (6 * Real.log (2 * (Q : ℝ) / (d : ℝ))) := by
         gcongr
     _ = (6 / (d.totient : ℝ)) * Real.log (2 * (Q : ℝ) / (d : ℝ)) := by ring
@@ -907,15 +907,15 @@ open scoped ArithmeticFunction.vonMangoldt BigOperators
 
 namespace RHDirect.Stage11BombieriVinogradov
 
-def psiAPMaxError (q : ℕ) (x : ℝ) : ℝ :=
+def q36 (q : ℕ) (x : ℝ) : ℝ :=
   if h : ((Finset.range q).filter (fun a => Nat.Coprime a q)).Nonempty then
     ((Finset.range q).filter (fun a => Nat.Coprime a q)).sup' h
-      (fun a => |Stage2DirichletAP.chebyshevPsiAP q a x - x / (q.totient : ℝ)|)
+      (fun a => |Stage2DirichletAP.q6 q a x - x / (q.totient : ℝ)|)
   else 0
 
-private lemma chebyshevPsiAP_mod (q a : ℕ) (x : ℝ) :
-    Stage2DirichletAP.chebyshevPsiAP q a x = Stage2DirichletAP.chebyshevPsiAP q (a % q) x := by
-  unfold Stage2DirichletAP.chebyshevPsiAP
+private lemma q37 (q a : ℕ) (x : ℝ) :
+    Stage2DirichletAP.q6 q a x = Stage2DirichletAP.q6 q (a % q) x := by
+  unfold Stage2DirichletAP.q6
   refine Finset.sum_congr rfl fun n _ => ?_
   have hiff : n ≡ a [MOD q] ↔ n ≡ a % q [MOD q] := by
     simp [Nat.ModEq]
@@ -923,131 +923,131 @@ private lemma chebyshevPsiAP_mod (q a : ℕ) (x : ℝ) :
   · rw [if_pos h, if_pos (hiff.mp h)]
   · rw [if_neg h, if_neg (fun h' => h (hiff.mpr h'))]
 
-theorem abs_chebyshevPsiAP_sub_le_psiAPMaxError {q a : ℕ} (hq : 0 < q) (hcop : Nat.Coprime a q)
+theorem q38 {q a : ℕ} (hq : 0 < q) (hcop : Nat.Coprime a q)
     (x : ℝ) :
-    |Stage2DirichletAP.chebyshevPsiAP q a x - x / (q.totient : ℝ)| ≤ psiAPMaxError q x := by
+    |Stage2DirichletAP.q6 q a x - x / (q.totient : ℝ)| ≤ q36 q x := by
   have hmem : a % q ∈ (Finset.range q).filter (fun b => Nat.Coprime b q) := by
     refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.mod_lt a hq), ?_⟩
     rw [Nat.coprime_iff_gcd_eq_one, ← Nat.gcd_rec, Nat.gcd_comm]
     exact hcop.gcd_eq_one
-  unfold psiAPMaxError
-  rw [dif_pos ⟨a % q, hmem⟩, chebyshevPsiAP_mod q a x]
+  unfold q36
+  rw [dif_pos ⟨a % q, hmem⟩, q37 q a x]
   exact Finset.le_sup' (f := fun b =>
-    |Stage2DirichletAP.chebyshevPsiAP q b x - x / (q.totient : ℝ)|) hmem
+    |Stage2DirichletAP.q6 q b x - x / (q.totient : ℝ)|) hmem
 
-theorem psiAPMaxError_le_of_forall {q : ℕ} {x M : ℝ} (hM : 0 ≤ M)
+theorem q39 {q : ℕ} {x M : ℝ} (hM : 0 ≤ M)
     (h : ∀ a : ℕ, Nat.Coprime a q →
-      |Stage2DirichletAP.chebyshevPsiAP q a x - x / (q.totient : ℝ)| ≤ M) :
-    psiAPMaxError q x ≤ M := by
-  unfold psiAPMaxError
+      |Stage2DirichletAP.q6 q a x - x / (q.totient : ℝ)| ≤ M) :
+    q36 q x ≤ M := by
+  unfold q36
   split_ifs with hne
   · refine Finset.sup'_le hne _ fun a ha => h a (Finset.mem_filter.mp ha).2
   · exact hM
 
 open Classical in
 
-private lemma psiAPMaxError_le_prim_divisors {q Q : ℕ} [NeZero q] (hqQ : q ≤ Q)
+private lemma q40 {q Q : ℕ} [NeZero q] (hqQ : q ≤ Q)
     {x : ℝ} (hx : 3 ≤ x) (hQx : (Q : ℝ) ≤ x) :
-    psiAPMaxError q x ≤
-      (q.totient : ℝ)⁻¹ * (|RHDirect.chebyshevPsi x - x| + 2 * (Real.log x) ^ 2) +
+    q36 q x ≤
+      (q.totient : ℝ)⁻¹ * (|RHDirect.q0 x - x| + 2 * (Real.log x) ^ 2) +
       (Real.log x) ^ 2 +
       (q.totient : ℝ)⁻¹ *
         ∑ d ∈ (Finset.Icc 3 Q).filter (fun d => d ∣ q),
           ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ d => ψ.IsPrimitive),
-            ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖ := by
+            ‖Stage2DirichletAP.q9 ψ x‖ := by
   have hq1 : 1 ≤ q := NeZero.pos q
   have hx1 : 1 ≤ x := by linarith
   have hlogx_nn : 0 ≤ Real.log x := Real.log_nonneg hx1
   have hphi_pos : (0 : ℝ) < (q.totient : ℝ) := Nat.cast_pos.mpr (Nat.totient_pos.mpr hq1)
   have hRHS_nn : 0 ≤
-      (q.totient : ℝ)⁻¹ * (|RHDirect.chebyshevPsi x - x| + 2 * (Real.log x) ^ 2) +
+      (q.totient : ℝ)⁻¹ * (|RHDirect.q0 x - x| + 2 * (Real.log x) ^ 2) +
       (Real.log x) ^ 2 +
       (q.totient : ℝ)⁻¹ *
         ∑ d ∈ (Finset.Icc 3 Q).filter (fun d => d ∣ q),
           ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ d => ψ.IsPrimitive),
-            ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖ := by
+            ‖Stage2DirichletAP.q9 ψ x‖ := by
     have hsum_nn : 0 ≤ ∑ d ∈ (Finset.Icc 3 Q).filter (fun d => d ∣ q),
         ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ d => ψ.IsPrimitive),
-          ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖ :=
+          ‖Stage2DirichletAP.q9 ψ x‖ :=
       Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => norm_nonneg _
     positivity
-  refine psiAPMaxError_le_of_forall hRHS_nn fun a hcop => ?_
-  rw [Stage2DirichletAP.chebyshevPsiAP_eq_principal_add_nonprincipal_re hcop x]
+  refine q39 hRHS_nn fun a hcop => ?_
+  rw [Stage2DirichletAP.q15 hcop x]
   have hsplit_eq :
-      Stage2DirichletAP.chebyshevPsiCoprime q x / (q.totient : ℝ) +
+      Stage2DirichletAP.q10 q x / (q.totient : ℝ) +
           (q.totient : ℝ)⁻¹ *
             ∑ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ q),
-              (starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.chebyshevPsiChar χ x).re -
+              (starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.q9 χ x).re -
           x / (q.totient : ℝ) =
-      (q.totient : ℝ)⁻¹ * (Stage2DirichletAP.chebyshevPsiCoprime q x - x) +
+      (q.totient : ℝ)⁻¹ * (Stage2DirichletAP.q10 q x - x) +
       (q.totient : ℝ)⁻¹ *
         ∑ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ q),
-          (starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.chebyshevPsiChar χ x).re := by
+          (starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.q9 χ x).re := by
     ring
   rw [hsplit_eq]
   
   have hlogq : Real.log (q : ℝ) ≤ Real.log x :=
     Real.log_le_log (Nat.cast_pos.mpr hq1) ((by exact_mod_cast hqQ : (q : ℝ) ≤ (Q : ℝ)).trans hQx)
-  have hprinc : |Stage2DirichletAP.chebyshevPsiCoprime q x - x| ≤
-      |RHDirect.chebyshevPsi x - x| + 2 * (Real.log x) ^ 2 := by
-    have hcop_bd := Stage2DirichletAP.chebyshevPsi_sub_chebyshevPsiCoprime_le_log hq1 hx1
-    have hcop_nn := (Stage2DirichletAP.chebyshevPsi_sub_chebyshevPsiCoprime_bounds hq1 hx1).1
+  have hprinc : |Stage2DirichletAP.q10 q x - x| ≤
+      |RHDirect.q0 x - x| + 2 * (Real.log x) ^ 2 := by
+    have hcop_bd := Stage2DirichletAP.q22 hq1 hx1
+    have hcop_nn := (Stage2DirichletAP.q21 hq1 hx1).1
     have hlog2_gt : (1 / 2 : ℝ) < Real.log 2 := by linarith [Real.log_two_gt_d9]
-    have hdiff_le : RHDirect.chebyshevPsi x - Stage2DirichletAP.chebyshevPsiCoprime q x ≤
+    have hdiff_le : RHDirect.q0 x - Stage2DirichletAP.q10 q x ≤
         2 * (Real.log x) ^ 2 := by
       have h1 : Real.log (q : ℝ) / Real.log 2 ≤ 2 * Real.log x := by
         rw [div_le_iff₀ (by linarith : (0 : ℝ) < Real.log 2)]; nlinarith
-      calc RHDirect.chebyshevPsi x - Stage2DirichletAP.chebyshevPsiCoprime q x
+      calc RHDirect.q0 x - Stage2DirichletAP.q10 q x
           ≤ (Real.log (q : ℝ) / Real.log 2) * Real.log x := hcop_bd
         _ ≤ (2 * Real.log x) * Real.log x := mul_le_mul_of_nonneg_right h1 hlogx_nn
         _ = 2 * (Real.log x) ^ 2 := by ring
-    have heq : Stage2DirichletAP.chebyshevPsiCoprime q x - x =
-        (RHDirect.chebyshevPsi x - x) - (RHDirect.chebyshevPsi x - Stage2DirichletAP.chebyshevPsiCoprime q x) := by
+    have heq : Stage2DirichletAP.q10 q x - x =
+        (RHDirect.q0 x - x) - (RHDirect.q0 x - Stage2DirichletAP.q10 q x) := by
       ring
     rw [heq]
-    calc |(RHDirect.chebyshevPsi x - x) - (RHDirect.chebyshevPsi x - Stage2DirichletAP.chebyshevPsiCoprime q x)|
-        ≤ |RHDirect.chebyshevPsi x - x| + |RHDirect.chebyshevPsi x - Stage2DirichletAP.chebyshevPsiCoprime q x| :=
+    calc |(RHDirect.q0 x - x) - (RHDirect.q0 x - Stage2DirichletAP.q10 q x)|
+        ≤ |RHDirect.q0 x - x| + |RHDirect.q0 x - Stage2DirichletAP.q10 q x| :=
           abs_sub _ _
-      _ = |RHDirect.chebyshevPsi x - x| + (RHDirect.chebyshevPsi x - Stage2DirichletAP.chebyshevPsiCoprime q x) := by
+      _ = |RHDirect.q0 x - x| + (RHDirect.q0 x - Stage2DirichletAP.q10 q x) := by
           rw [abs_of_nonneg hcop_nn]
-      _ ≤ |RHDirect.chebyshevPsi x - x| + 2 * (Real.log x) ^ 2 := by linarith
+      _ ≤ |RHDirect.q0 x - x| + 2 * (Real.log x) ^ 2 := by linarith
   
   have hnonprinc :
       |∑ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ q),
-          (starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.chebyshevPsiChar χ x).re| ≤
+          (starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.q9 χ x).re| ≤
         (q.totient : ℝ) * (Real.log x) ^ 2 +
         ∑ d ∈ (Finset.Icc 3 Q).filter (fun d => d ∣ q),
           ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ d => ψ.IsPrimitive),
-            ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖ := by
+            ‖Stage2DirichletAP.q9 ψ x‖ := by
     have hstep1 :
         |∑ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ q),
-            (starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.chebyshevPsiChar χ x).re| ≤
+            (starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.q9 χ x).re| ≤
           ∑ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ q),
-            (‖Stage2DirichletAP.chebyshevPsiChar χ.primitiveCharacter x‖ + (Real.log x) ^ 2) := by
+            (‖Stage2DirichletAP.q9 χ.primitiveCharacter x‖ + (Real.log x) ^ 2) := by
       refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun χ hχ => ?_)
       have hχne : χ ≠ 1 := (Finset.mem_erase.mp hχ).1
-      have hre : |(starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.chebyshevPsiChar χ x).re| ≤
-          ‖Stage2DirichletAP.chebyshevPsiChar χ x‖ := by
-        calc |(starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.chebyshevPsiChar χ x).re|
-            ≤ ‖starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.chebyshevPsiChar χ x‖ :=
+      have hre : |(starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.q9 χ x).re| ≤
+          ‖Stage2DirichletAP.q9 χ x‖ := by
+        calc |(starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.q9 χ x).re|
+            ≤ ‖starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.q9 χ x‖ :=
               Complex.abs_re_le_norm _
-          _ = ‖χ (a : ZMod q)‖ * ‖Stage2DirichletAP.chebyshevPsiChar χ x‖ := by
+          _ = ‖χ (a : ZMod q)‖ * ‖Stage2DirichletAP.q9 χ x‖ := by
               rw [norm_mul, Complex.norm_conj]
-          _ ≤ 1 * ‖Stage2DirichletAP.chebyshevPsiChar χ x‖ :=
+          _ ≤ 1 * ‖Stage2DirichletAP.q9 χ x‖ :=
               mul_le_mul_of_nonneg_right (χ.norm_le_one _) (norm_nonneg _)
-          _ = ‖Stage2DirichletAP.chebyshevPsiChar χ x‖ := one_mul _
-      have htr := Stage8BarbanDavenport.norm_chebyshevPsiChar_sub_primitive_le hχne hx1
-      have hdiff : ‖Stage2DirichletAP.chebyshevPsiChar χ x -
-          Stage2DirichletAP.chebyshevPsiChar χ.primitiveCharacter x‖ ≤ (Real.log x) ^ 2 := by
+          _ = ‖Stage2DirichletAP.q9 χ x‖ := one_mul _
+      have htr := Stage8BarbanDavenport.q30 hχne hx1
+      have hdiff : ‖Stage2DirichletAP.q9 χ x -
+          Stage2DirichletAP.q9 χ.primitiveCharacter x‖ ≤ (Real.log x) ^ 2 := by
         calc _ ≤ Real.log (q : ℝ) * Real.log x := htr
           _ ≤ Real.log x * Real.log x := mul_le_mul_of_nonneg_right hlogq hlogx_nn
           _ = (Real.log x) ^ 2 := by ring
-      have htri : ‖Stage2DirichletAP.chebyshevPsiChar χ x‖ ≤
-          ‖Stage2DirichletAP.chebyshevPsiChar χ.primitiveCharacter x‖ +
-            ‖Stage2DirichletAP.chebyshevPsiChar χ x -
-              Stage2DirichletAP.chebyshevPsiChar χ.primitiveCharacter x‖ := by
-        simpa using norm_add_le (Stage2DirichletAP.chebyshevPsiChar χ.primitiveCharacter x)
-          (Stage2DirichletAP.chebyshevPsiChar χ x - Stage2DirichletAP.chebyshevPsiChar χ.primitiveCharacter x)
+      have htri : ‖Stage2DirichletAP.q9 χ x‖ ≤
+          ‖Stage2DirichletAP.q9 χ.primitiveCharacter x‖ +
+            ‖Stage2DirichletAP.q9 χ x -
+              Stage2DirichletAP.q9 χ.primitiveCharacter x‖ := by
+        simpa using norm_add_le (Stage2DirichletAP.q9 χ.primitiveCharacter x)
+          (Stage2DirichletAP.q9 χ x - Stage2DirichletAP.q9 χ.primitiveCharacter x)
       linarith
     
     set target : Finset (Σ d : ℕ, DirichletCharacter ℂ d) :=
@@ -1066,7 +1066,7 @@ private lemma psiAPMaxError_le_prim_divisors {q Q : ℕ} [NeZero q] (hqQ : q ≤
     have hmaps : ∀ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ q), toPrim χ ∈ target := by
       intro χ hχ
       have hχne : χ ≠ 1 := (Finset.mem_erase.mp hχ).1
-      have hd3 : 3 ≤ χ.conductor := Stage8BarbanDavenport.three_le_conductor_of_ne_one hχne
+      have hd3 : 3 ≤ χ.conductor := Stage8BarbanDavenport.q27 hχne
       have hdq : χ.conductor ∣ q := χ.conductor_dvd_level
       have hdle : χ.conductor ≤ Q := (Nat.le_of_dvd hq1 hdq).trans hqQ
       simp only [target, toPrim, Finset.mem_sigma, Finset.mem_filter, Finset.mem_Icc,
@@ -1074,23 +1074,23 @@ private lemma psiAPMaxError_le_prim_divisors {q Q : ℕ} [NeZero q] (hqQ : q ≤
       exact ⟨⟨⟨hd3, hdle⟩, hdq⟩, χ.primitiveCharacter_isPrimitive⟩
     have hprim_sum :
         ∑ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ q),
-            ‖Stage2DirichletAP.chebyshevPsiChar χ.primitiveCharacter x‖ ≤
+            ‖Stage2DirichletAP.q9 χ.primitiveCharacter x‖ ≤
           ∑ d ∈ (Finset.Icc 3 Q).filter (fun d => d ∣ q),
             ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ d => ψ.IsPrimitive),
-              ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖ := by
+              ‖Stage2DirichletAP.q9 ψ x‖ := by
       have hsig :
-          ∑ p ∈ target, ‖Stage2DirichletAP.chebyshevPsiChar p.2 x‖ =
+          ∑ p ∈ target, ‖Stage2DirichletAP.q9 p.2 x‖ =
             ∑ d ∈ (Finset.Icc 3 Q).filter (fun d => d ∣ q),
               ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ d => ψ.IsPrimitive),
-                ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖ := Finset.sum_sigma _ _ _
+                ‖Stage2DirichletAP.q9 ψ x‖ := Finset.sum_sigma _ _ _
       rw [← hsig]
       calc ∑ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ q),
-              ‖Stage2DirichletAP.chebyshevPsiChar (toPrim χ).2 x‖
+              ‖Stage2DirichletAP.q9 (toPrim χ).2 x‖
           = ∑ p ∈ (Finset.univ.erase (1 : DirichletCharacter ℂ q)).image toPrim,
-              ‖Stage2DirichletAP.chebyshevPsiChar p.2 x‖ :=
+              ‖Stage2DirichletAP.q9 p.2 x‖ :=
             (Finset.sum_image (f := fun p : Σ d : ℕ, DirichletCharacter ℂ d =>
-              ‖Stage2DirichletAP.chebyshevPsiChar p.2 x‖) hinj).symm
-        _ ≤ ∑ p ∈ target, ‖Stage2DirichletAP.chebyshevPsiChar p.2 x‖ :=
+              ‖Stage2DirichletAP.q9 p.2 x‖) hinj).symm
+        _ ≤ ∑ p ∈ target, ‖Stage2DirichletAP.q9 p.2 x‖ :=
             Finset.sum_le_sum_of_subset_of_nonneg (Finset.image_subset_iff.mpr hmaps)
               fun _ _ _ => norm_nonneg _
     have hcard_le : ((Finset.univ.erase (1 : DirichletCharacter ℂ q)).card : ℝ) ≤ (q.totient : ℝ) := by
@@ -1105,62 +1105,62 @@ private lemma psiAPMaxError_le_prim_divisors {q Q : ℕ} [NeZero q] (hqQ : q ≤
     have herr := mul_le_mul_of_nonneg_right hcard_le (sq_nonneg (Real.log x))
     linarith
   
-  have h1 : |(q.totient : ℝ)⁻¹ * (Stage2DirichletAP.chebyshevPsiCoprime q x - x) +
+  have h1 : |(q.totient : ℝ)⁻¹ * (Stage2DirichletAP.q10 q x - x) +
       (q.totient : ℝ)⁻¹ * ∑ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ q),
-        (starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.chebyshevPsiChar χ x).re| ≤
-      (q.totient : ℝ)⁻¹ * |Stage2DirichletAP.chebyshevPsiCoprime q x - x| +
+        (starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.q9 χ x).re| ≤
+      (q.totient : ℝ)⁻¹ * |Stage2DirichletAP.q10 q x - x| +
       (q.totient : ℝ)⁻¹ * |∑ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ q),
-        (starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.chebyshevPsiChar χ x).re| := by
-    calc _ ≤ |(q.totient : ℝ)⁻¹ * (Stage2DirichletAP.chebyshevPsiCoprime q x - x)| +
+        (starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.q9 χ x).re| := by
+    calc _ ≤ |(q.totient : ℝ)⁻¹ * (Stage2DirichletAP.q10 q x - x)| +
             |(q.totient : ℝ)⁻¹ * ∑ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ q),
-              (starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.chebyshevPsiChar χ x).re| := abs_add_le _ _
+              (starRingEnd ℂ (χ (a : ZMod q)) * Stage2DirichletAP.q9 χ x).re| := abs_add_le _ _
       _ = _ := by rw [abs_mul, abs_mul, abs_of_pos (inv_pos.mpr hphi_pos)]
   have h2 := mul_le_mul_of_nonneg_left hprinc (inv_nonneg.mpr hphi_pos.le)
   have h3 := mul_le_mul_of_nonneg_left hnonprinc (inv_nonneg.mpr hphi_pos.le)
   have hcancel : (q.totient : ℝ)⁻¹ * ((q.totient : ℝ) * (Real.log x) ^ 2 +
       ∑ d ∈ (Finset.Icc 3 Q).filter (fun d => d ∣ q),
         ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ d => ψ.IsPrimitive),
-          ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖) =
+          ‖Stage2DirichletAP.q9 ψ x‖) =
       (Real.log x) ^ 2 + (q.totient : ℝ)⁻¹ *
         ∑ d ∈ (Finset.Icc 3 Q).filter (fun d => d ∣ q),
           ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ d => ψ.IsPrimitive),
-            ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖ := by
+            ‖Stage2DirichletAP.q9 ψ x‖ := by
     rw [mul_add, ← mul_assoc, inv_mul_cancel₀ hphi_pos.ne', one_mul]
   linarith
 
 open Classical in
 
-theorem sum_psiAPMaxError_le_prim_sum {Q : ℕ} (hQ : 1 ≤ Q) {x : ℝ} (hx : 3 ≤ x)
+theorem q41 {Q : ℕ} (hQ : 1 ≤ Q) {x : ℝ} (hx : 3 ≤ x)
     (hQx : (Q : ℝ) ≤ x) :
-    ∑ q ∈ Finset.Icc 1 Q, psiAPMaxError q x ≤
-      12 * Real.log x * (|RHDirect.chebyshevPsi x - x| + 2 * (Real.log x) ^ 2) +
+    ∑ q ∈ Finset.Icc 1 Q, q36 q x ≤
+      12 * Real.log x * (|RHDirect.q0 x - x| + 2 * (Real.log x) ^ 2) +
       (Q : ℝ) * (Real.log x) ^ 2 +
       12 * Real.log x *
         ∑ k ∈ Finset.Ico 2 Q,
           (1 / (Nat.totient (k + 1) : ℝ)) *
             ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ (k + 1) => ψ.IsPrimitive),
-              ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖ := by
+              ‖Stage2DirichletAP.q9 ψ x‖ := by
   have hlog2Q : Real.log (2 * (Q : ℝ)) ≤ 2 * Real.log x := by
     have hle : 2 * (Q : ℝ) ≤ x ^ 2 := by nlinarith
     calc Real.log (2 * (Q : ℝ)) ≤ Real.log (x ^ 2) := Real.log_le_log (by positivity) hle
       _ = 2 * Real.log x := by rw [Real.log_pow]; push_cast; ring
   have hsum_inv : ∑ q ∈ Finset.Icc 1 Q, (q.totient : ℝ)⁻¹ ≤ 12 * Real.log x := by
     calc ∑ q ∈ Finset.Icc 1 Q, (q.totient : ℝ)⁻¹
-        ≤ 6 * Real.log (2 * (Q : ℝ)) := Stage8BarbanDavenport.sum_inv_totient_le_log hQ
+        ≤ 6 * Real.log (2 * (Q : ℝ)) := Stage8BarbanDavenport.q34 hQ
       _ ≤ 12 * Real.log x := by linarith
   have hper : ∀ q ∈ Finset.Icc 1 Q,
-      psiAPMaxError q x ≤
-        (q.totient : ℝ)⁻¹ * (|RHDirect.chebyshevPsi x - x| + 2 * (Real.log x) ^ 2) +
+      q36 q x ≤
+        (q.totient : ℝ)⁻¹ * (|RHDirect.q0 x - x| + 2 * (Real.log x) ^ 2) +
         (Real.log x) ^ 2 +
         (q.totient : ℝ)⁻¹ *
           ∑ d ∈ (Finset.Icc 3 Q).filter (fun d => d ∣ q),
             ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ d => ψ.IsPrimitive),
-              ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖ := by
+              ‖Stage2DirichletAP.q9 ψ x‖ := by
     intro q hq
     have hq1 : 1 ≤ q := (Finset.mem_Icc.mp hq).1
     have hqQ : q ≤ Q := (Finset.mem_Icc.mp hq).2
     have : NeZero q := ⟨by omega⟩
-    exact psiAPMaxError_le_prim_divisors hqQ hx hQx
+    exact q40 hqQ hx hQx
   have hsum_all := Finset.sum_le_sum hper
   rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.sum_mul, Finset.sum_const,
     Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul] at hsum_all
@@ -1169,21 +1169,21 @@ theorem sum_psiAPMaxError_le_prim_sum {Q : ℕ} (hQ : 1 ≤ Q) {x : ℝ} (hx : 3
       ∑ q ∈ Finset.Icc 1 Q, (q.totient : ℝ)⁻¹ *
           ∑ d ∈ (Finset.Icc 3 Q).filter (fun d => d ∣ q),
             ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ d => ψ.IsPrimitive),
-              ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖ =
+              ‖Stage2DirichletAP.q9 ψ x‖ =
         ∑ d ∈ Finset.Icc 3 Q,
           (∑ q ∈ (Finset.Icc 1 Q).filter (fun q => d ∣ q), (q.totient : ℝ)⁻¹) *
             ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ d => ψ.IsPrimitive),
-              ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖ := by
+              ‖Stage2DirichletAP.q9 ψ x‖ := by
     have h1 : ∀ q ∈ Finset.Icc 1 Q,
         (q.totient : ℝ)⁻¹ *
           ∑ d ∈ (Finset.Icc 3 Q).filter (fun d => d ∣ q),
             ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ d => ψ.IsPrimitive),
-              ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖ =
+              ‖Stage2DirichletAP.q9 ψ x‖ =
         ∑ d ∈ Finset.Icc 3 Q,
           if d ∣ q then
             (q.totient : ℝ)⁻¹ *
               ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ d => ψ.IsPrimitive),
-                ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖
+                ‖Stage2DirichletAP.q9 ψ x‖
           else 0 := by
       intro q _
       rw [Finset.mul_sum, Finset.sum_filter]
@@ -1194,25 +1194,25 @@ theorem sum_psiAPMaxError_le_prim_sum {Q : ℕ} (hQ : 1 ≤ Q) {x : ℝ} (hx : 3
       ∑ d ∈ Finset.Icc 3 Q,
           (∑ q ∈ (Finset.Icc 1 Q).filter (fun q => d ∣ q), (q.totient : ℝ)⁻¹) *
             ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ d => ψ.IsPrimitive),
-              ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖ ≤
+              ‖Stage2DirichletAP.q9 ψ x‖ ≤
         12 * Real.log x *
           ∑ k ∈ Finset.Ico 2 Q,
             (1 / (Nat.totient (k + 1) : ℝ)) *
               ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ (k + 1) => ψ.IsPrimitive),
-                ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖ := by
+                ‖Stage2DirichletAP.q9 ψ x‖ := by
     have hle1 :
         ∑ d ∈ Finset.Icc 3 Q,
             (∑ q ∈ (Finset.Icc 1 Q).filter (fun q => d ∣ q), (q.totient : ℝ)⁻¹) *
               ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ d => ψ.IsPrimitive),
-                ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖ ≤
+                ‖Stage2DirichletAP.q9 ψ x‖ ≤
           ∑ d ∈ Finset.Icc 3 Q,
             (12 * Real.log x * (1 / (d.totient : ℝ))) *
               ∑ ψ ∈ Finset.univ.filter (fun ψ : DirichletCharacter ℂ d => ψ.IsPrimitive),
-                ‖Stage2DirichletAP.chebyshevPsiChar ψ x‖ := by
+                ‖Stage2DirichletAP.q9 ψ x‖ := by
       refine Finset.sum_le_sum fun d hd => ?_
       have hd1 : 1 ≤ d := by have := (Finset.mem_Icc.mp hd).1; omega
       have hdQ : d ≤ Q := (Finset.mem_Icc.mp hd).2
-      have hdiv := Stage8BarbanDavenport.sum_inv_totient_dvd_le hd1 hdQ
+      have hdiv := Stage8BarbanDavenport.q35 hd1 hdQ
       have hlog_le : Real.log (2 * (Q : ℝ) / (d : ℝ)) ≤ 2 * Real.log x := by
         have h1 : 2 * (Q : ℝ) / (d : ℝ) ≤ 2 * (Q : ℝ) :=
           div_le_self (by positivity) (by exact_mod_cast hd1)
@@ -1234,7 +1234,7 @@ theorem sum_psiAPMaxError_le_prim_sum {Q : ℕ} (hQ : 1 ≤ Q) {x : ℝ} (hx : 3
     · intro d hd; simp only [Finset.mem_Icc] at hd
       exact ⟨d - 1, Finset.mem_Ico.mpr ⟨by omega, by omega⟩, by omega⟩
     · intro k _; ring
-  have h1_le := mul_le_mul_of_nonneg_right hsum_inv (by positivity : 0 ≤ |RHDirect.chebyshevPsi x - x| + 2 * (Real.log x) ^ 2)
+  have h1_le := mul_le_mul_of_nonneg_right hsum_inv (by positivity : 0 ≤ |RHDirect.q0 x - x| + 2 * (Real.log x) ^ 2)
   linarith
 
 end RHDirect.Stage11BombieriVinogradov
@@ -1246,27 +1246,27 @@ open scoped Classical ArithmeticFunction.vonMangoldt
 theorem OMA.solution : OMA.R_Erdos6_erdos_6_variants_decreasing_R1_H1_R1.H3 := by
   classical
   intro x hx Q hQ hQx a ha
-  have hsum := sum_psiAPMaxError_le_prim_sum hQ hx hQx
+  have hsum := q41 hQ hx hQx
   have per (q : ℕ) (hq : q ∈ Icc 1 Q) :
       |∑ p ∈ (range (⌊x⌋₊+1)).filter (fun p => p.Prime ∧ p%q=a q%q), log p -
-        x/(q.totient:ℝ)| ≤ sqrt x*log x + psiAPMaxError q x := by
+        x/(q.totient:ℝ)| ≤ sqrt x*log x + q36 q x := by
     have heq : (∑ p ∈ (range (⌊x⌋₊+1)).filter (fun p => p.Prime ∧ p%q=a q%q), log p) =
-        chebyshevThetaAP q (a q) x := by
-      simp only [chebyshevThetaAP, sum_filter, Nat.ModEq]
+        q7 q (a q) x := by
+      simp only [q7, sum_filter, Nat.ModEq]
       apply sum_congr rfl
       intro p hp
       by_cases h : p.Prime ∧ p%q=a q%q <;> simp [h]
     rw [heq]
     calc
-      _ ≤ |chebyshevThetaAP q (a q) x - chebyshevPsiAP q (a q) x| +
-          |chebyshevPsiAP q (a q) x - x/(q.totient:ℝ)| := abs_sub_le _ _ _
+      _ ≤ |q7 q (a q) x - q6 q (a q) x| +
+          |q6 q (a q) x - x/(q.totient:ℝ)| := abs_sub_le _ _ _
       _ ≤ _ := by
         apply add_le_add
-        · rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr (chebyshevThetaAP_le_chebyshevPsiAP _ _ _))]
-          exact chebyshevPsiAP_sub_chebyshevThetaAP_le _ _ (by linarith)
-        · exact abs_chebyshevPsiAP_sub_le_psiAPMaxError (mem_Icc.mp hq).1 (ha q) x
+        · rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr (q11 _ _ _))]
+          exact q24 _ _ (by linarith)
+        · exact q38 (mem_Icc.mp hq).1 (ha q) x
   have sum := sum_le_sum per
   rw [sum_add_distrib, sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul] at sum
   have hnn : 0 ≤ (Q:ℝ)*(sqrt x*log x) := mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (sqrt_nonneg _) (log_nonneg (by linarith)))
-  dsimp [RHDirect.chebyshevPsi,chebyshevPsiChar] at hsum
+  dsimp [RHDirect.q0,q9] at hsum
   linarith only [sum,hsum,hnn]

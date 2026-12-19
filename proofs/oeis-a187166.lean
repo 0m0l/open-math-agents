@@ -24,8 +24,6 @@ theorem T (L : List Profile) (m : ℕ) (hm : 4 ≤ m)
     push_cast
     ring
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 400000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a187166.main := by
   have R k : sequence (k + 8) = 4 * sequence (k + 7) - 6 * sequence (k + 6) +
       4 * sequence (k + 5) - sequence (k + 4) :=

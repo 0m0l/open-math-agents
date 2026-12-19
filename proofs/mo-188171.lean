@@ -11,11 +11,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_188171.main := by
   let e := pullback.fst d g
   let b := pullback.snd d g
   haveI : IsIso e := dense _ e ⟨pullback.lift i a h, pullback.lift_fst _ _ _⟩
-  have H : e ≫ d = b ≫ g := pullback.condition
-  have Hs : e ≫ j = b ≫ s := by simpa only [d,g,Category.assoc,prod.lift_fst] using congrArg (fun v => v ≫ prod.fst) H
-  have Ht : e ≫ f = b ≫ t := by simpa only [d,g,Category.assoc,prod.lift_snd] using congrArg (fun v => v ≫ prod.snd) H
+  have Hs : e ≫ j = b ≫ s := by
+    simpa only [e,b,d,g,prod.lift_fst] using pullback.condition_assoc (f := d) (g := g) prod.fst
+  have Ht : e ≫ f = b ≫ t := by
+    simpa only [e,b,d,g,prod.lift_snd] using pullback.condition_assoc (f := d) (g := g) prod.snd
   haveI : IsOpenImmersion (b ≫ s) := Hs ▸ IsOpenImmersion.comp e j
-  haveI : IsOpenImmersion b := IsOpenImmersion.of_comp b s
-  have eq : f = inv e ≫ b ≫ t := by rw [← Ht]; simp
-  rw [eq]
+  haveI := IsOpenImmersion.of_comp b s
+  rw [show f = inv e ≫ b ≫ t by rw [← Ht]; simp]
   infer_instance

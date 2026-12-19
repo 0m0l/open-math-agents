@@ -11,40 +11,40 @@ namespace OMA.NymanMellin
 open MeasureTheory Set Filter
 
 /-- The reciprocal fractional-part function `x ↦ {1 / x}`. -/
-noncomputable def recipFract (x : ℝ) : ℝ :=
+noncomputable def q1 (x : ℝ) : ℝ :=
   Int.fract (1 / x)
 
 /-- The `k`-th dilated reciprocal fractional-part function `x ↦ {1 / (k * x)}`. -/
-noncomputable def recipFractScaled (k : ℝ) (x : ℝ) : ℝ :=
+noncomputable def q2 (k : ℝ) (x : ℝ) : ℝ :=
   Int.fract (1 / ((k : ℝ) * x))
 
 /-- The `n`-th harmonic sub-interval summand appearing in the continuation of
 `∫ x in Ioc 0 1, {1 / x} * x ^ (s - 1)` for `0 < Re(s)`, `s ≠ 1`. -/
-noncomputable def harmonicUnitSummand (s : ℂ) (n : ℕ) : ℂ :=
+noncomputable def q3 (s : ℂ) (n : ℕ) : ℂ :=
   ((n : ℂ) ^ (1 - s) - ((n + 1 : ℕ) : ℂ) ^ (1 - s)) / (s - 1) -
     ((n : ℂ) / s) * ((n : ℂ) ^ (-s) - ((n + 1 : ℕ) : ℂ) ^ (-s))
 
-private lemma recipFractScaled_eq_of_gt_one {k : ℝ} (hk : 1 ≤ k) {x : ℝ} (hx : 1 < x) :
-    recipFractScaled k x = 1 / ((k : ℝ) * x) := by
-  unfold recipFractScaled
+private lemma q9 {k : ℝ} (hk : 1 ≤ k) {x : ℝ} (hx : 1 < x) :
+    q2 k x = 1 / ((k : ℝ) * x) := by
+  unfold q2
   have hk_ge : (1 : ℝ) ≤ k := by exact_mod_cast hk
   have hkx : 1 < (k : ℝ) * x := by nlinarith
   rw [Int.fract_eq_self]
   exact ⟨by positivity, (div_lt_one (by linarith)).mpr hkx⟩
 
-private lemma norm_recipFractScaled_le_one (k : ℝ) (x : ℝ) :
-    ‖(recipFractScaled k x : ℂ)‖ ≤ 1 := by
-  unfold recipFractScaled
+private lemma q32 (k : ℝ) (x : ℝ) :
+    ‖(q2 k x : ℂ)‖ ≤ 1 := by
+  unfold q2
   rw [Complex.norm_real, Real.norm_of_nonneg (Int.fract_nonneg _)]
   exact (Int.fract_lt_one _).le
 
-private lemma norm_recipFract_le_one (x : ℝ) : ‖(recipFract x : ℂ)‖ ≤ 1 := by
-  simpa [recipFract, recipFractScaled] using norm_recipFractScaled_le_one 1 x
+private lemma q18 (x : ℝ) : ‖(q1 x : ℂ)‖ ≤ 1 := by
+  simpa [q1, q2] using q32 1 x
 
-private lemma measurable_recipFractScaled (k : ℝ) : Measurable (recipFractScaled k) :=
+private lemma measurable_recipFractScaled (k : ℝ) : Measurable (q2 k) :=
   measurable_fract.comp (measurable_const.div (measurable_const.mul measurable_id))
 
-private lemma measurable_recipFract : Measurable recipFract :=
+private lemma q42 : Measurable q1 :=
   measurable_fract.comp (measurable_const.div measurable_id)
 
 lemma integrableOn_Ioc_cpow (s : ℂ) (hs_pos : 0 < s.re) :
@@ -59,30 +59,30 @@ lemma integrableOn_Ioc_cpow (s : ℂ) (hs_pos : 0 < s.re) :
     rw [Complex.norm_cpow_eq_rpow_re_of_pos hx.1]
     simp
 
-private lemma integrableOn_Ioc_recipFract_cpow (s : ℂ) (hs_pos : 0 < s.re) :
-    IntegrableOn (fun x : ℝ => (recipFract x : ℂ) * (x : ℂ) ^ (s - 1)) (Ioc (0 : ℝ) 1) := by
+private lemma q4 (s : ℂ) (hs_pos : 0 < s.re) :
+    IntegrableOn (fun x : ℝ => (q1 x : ℂ) * (x : ℂ) ^ (s - 1)) (Ioc (0 : ℝ) 1) := by
   have hrpow : IntegrableOn (fun x : ℝ => x ^ (s.re - 1)) (Ioc (0 : ℝ) 1) := by
     rw [← intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num : (0 : ℝ) ≤ 1)]
     exact intervalIntegral.intervalIntegrable_rpow' (by linarith : (-1 : ℝ) < s.re - 1)
   refine hrpow.mono' ?_ ?_
-  · refine measurable_recipFract.complex_ofReal.aestronglyMeasurable.restrict.mul ?_
+  · refine q42.complex_ofReal.aestronglyMeasurable.restrict.mul ?_
     refine ContinuousOn.aestronglyMeasurable (fun t ht => ?_) measurableSet_Ioc
     exact (Complex.continuousAt_ofReal_cpow_const _ _ (Or.inr ht.1.ne')).continuousWithinAt
   · refine (ae_restrict_mem measurableSet_Ioc).mono fun x hx => ?_
     rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hx.1, Complex.sub_re, Complex.one_re]
-    exact (mul_le_mul_of_nonneg_right (norm_recipFract_le_one x)
+    exact (mul_le_mul_of_nonneg_right (q18 x)
       (Real.rpow_nonneg hx.1.le _)).trans (one_mul _).le
 
-private lemma integrableOn_Ioi_recipFract_cpow (s : ℂ) (hs_lt_one : s.re < 1) :
-    IntegrableOn (fun x : ℝ => (recipFract x : ℂ) * (x : ℂ) ^ (s - 1)) (Ioi (1 : ℝ)) := by
+private lemma q14 (s : ℂ) (hs_lt_one : s.re < 1) :
+    IntegrableOn (fun x : ℝ => (q1 x : ℂ) * (x : ℂ) ^ (s - 1)) (Ioi (1 : ℝ)) := by
   have ha_lt : (s - 2).re < -1 := by
     simp only [Complex.sub_re, Complex.re_ofNat]
     linarith
   refine (integrableOn_Ioi_cpow_of_lt ha_lt zero_lt_one).congr_fun (fun x hx => ?_)
     measurableSet_Ioi
   have hx_pos : (0 : ℝ) < x := lt_trans zero_lt_one hx
-  have hrf : recipFract x = 1 / x := by
-    simpa [recipFract, recipFractScaled] using recipFractScaled_eq_of_gt_one le_rfl hx
+  have hrf : q1 x = 1 / x := by
+    simpa [q1, q2] using q9 le_rfl hx
   rw [hrf]
   push_cast
   have hx_ne : (x : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hx_pos.ne'
@@ -90,21 +90,21 @@ private lemma integrableOn_Ioi_recipFract_cpow (s : ℂ) (hs_lt_one : s.re < 1) 
   congr 1
   ring
 
-private lemma integrableOn_Ioi_recipFractScaled_cpow (k : ℝ) (hk : 1 ≤ k) (s : ℂ)
+private lemma q22 (k : ℝ) (hk : 1 ≤ k) (s : ℂ)
     (hs_pos : 0 < s.re) (hs_lt_one : s.re < 1) :
-    IntegrableOn (fun x : ℝ => (recipFractScaled k x : ℂ) * (x : ℂ) ^ (s - 1)) (Ioi (0 : ℝ)) := by
+    IntegrableOn (fun x : ℝ => (q2 k x : ℂ) * (x : ℂ) ^ (s - 1)) (Ioi (0 : ℝ)) := by
   have hk_pos : (0 : ℝ) < k := by linarith
   have hk_ne : (k : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hk_pos.ne'
   have hpow_ne : (k : ℂ) ^ (s - 1) ≠ 0 := Complex.cpow_ne_zero_iff.mpr (Or.inl hk_ne)
   have hunion : Ioi (0 : ℝ) = Ioc (0 : ℝ) 1 ∪ Ioi 1 := (Set.Ioc_union_Ioi_eq_Ioi zero_le_one).symm
   have hint_unscaled :
-      IntegrableOn (fun u : ℝ => (recipFract u : ℂ) * (u : ℂ) ^ (s - 1)) (Ioi (0 : ℝ)) := by
+      IntegrableOn (fun u : ℝ => (q1 u : ℂ) * (u : ℂ) ^ (s - 1)) (Ioi (0 : ℝ)) := by
     rw [hunion]
-    exact (integrableOn_Ioc_recipFract_cpow s hs_pos).union
-      (integrableOn_Ioi_recipFract_cpow s hs_lt_one)
+    exact (q4 s hs_pos).union
+      (q14 s hs_lt_one)
   rw [← integrable_indicator_iff measurableSet_Ioi] at hint_unscaled ⊢
   have hscale : Integrable (fun x : ℝ => ((k : ℂ) ^ (s - 1))⁻¹ *
-      ((Ioi (0 : ℝ)).indicator (fun u : ℝ => (recipFract u : ℂ) * (u : ℂ) ^ (s - 1))
+      ((Ioi (0 : ℝ)).indicator (fun u : ℝ => (q1 u : ℂ) * (u : ℂ) ^ (s - 1))
         ((k : ℝ) * x))) :=
     (hint_unscaled.comp_mul_left' hk_pos.ne').const_mul ((k : ℂ) ^ (s - 1))⁻¹
   refine hscale.congr (ae_of_all _ fun x => ?_)
@@ -117,22 +117,22 @@ private lemma integrableOn_Ioi_recipFractScaled_cpow (k : ℝ) (hk : 1 ≤ k) (s
       exact Complex.mul_cpow_ofReal_nonneg hk_pos.le (mem_Ioi.mp hx).le (s - 1)
     rw [hcp]
     change ((k : ℂ) ^ (s - 1))⁻¹ *
-        ((recipFract ((k : ℝ) * x) : ℂ) * ((k : ℂ) ^ (s - 1) * (x : ℂ) ^ (s - 1))) =
-      (recipFractScaled k x : ℂ) * (x : ℂ) ^ (s - 1)
-    unfold recipFractScaled recipFract
+        ((q1 ((k : ℝ) * x) : ℂ) * ((k : ℂ) ^ (s - 1) * (x : ℂ) ^ (s - 1))) =
+      (q2 k x : ℂ) * (x : ℂ) ^ (s - 1)
+    unfold q2 q1
     field_simp [hpow_ne]
   · have hkx : (k : ℝ) * x ∉ Ioi (0 : ℝ) := fun hm => hx ((mul_pos_iff_of_pos_left hk_pos).mp hm)
     rw [indicator_of_notMem hx, indicator_of_notMem hkx, mul_zero]
 
-private lemma mellin_recipFract_split (s : ℂ) (hs_pos : 0 < s.re) (hs_lt_one : s.re < 1) :
-    ∫ x in Ioi (0 : ℝ), (recipFract x : ℂ) * (x : ℂ) ^ (s - 1) =
-      (∫ x in Ioc (0 : ℝ) 1, (recipFract x : ℂ) * (x : ℂ) ^ (s - 1)) +
-      (∫ x in Ioi (1 : ℝ), (recipFract x : ℂ) * (x : ℂ) ^ (s - 1)) := by
+private lemma q38 (s : ℂ) (hs_pos : 0 < s.re) (hs_lt_one : s.re < 1) :
+    ∫ x in Ioi (0 : ℝ), (q1 x : ℂ) * (x : ℂ) ^ (s - 1) =
+      (∫ x in Ioc (0 : ℝ) 1, (q1 x : ℂ) * (x : ℂ) ^ (s - 1)) +
+      (∫ x in Ioi (1 : ℝ), (q1 x : ℂ) * (x : ℂ) ^ (s - 1)) := by
   rw [(Set.Ioc_union_Ioi_eq_Ioi zero_le_one).symm]
   exact setIntegral_union Set.Ioc_disjoint_Ioi_same measurableSet_Ioi
-    (integrableOn_Ioc_recipFract_cpow s hs_pos) (integrableOn_Ioi_recipFract_cpow s hs_lt_one)
+    (q4 s hs_pos) (q14 s hs_lt_one)
 
-private lemma integral_Ioi_cpow_of_lt_one {a : ℂ} (ha : a.re < -1) :
+private lemma q19 {a : ℂ} (ha : a.re < -1) :
     ∫ x in Ioi (1 : ℝ), (x : ℂ) ^ a = -(1 / (a + 1)) := by
   have ha1_ne : a + 1 ≠ 0 := by
     intro h
@@ -156,14 +156,14 @@ private lemma integral_Ioi_cpow_of_lt_one {a : ℂ} (ha : a.re < -1) :
     (integrableOn_Ioi_cpow_of_lt ha zero_lt_one) ht
   simpa [zero_div, Complex.ofReal_one, Complex.one_cpow, neg_div] using hres
 
-private lemma mellin_recipFract_tail (s : ℂ) (hs_lt_one : s.re < 1) :
-    ∫ x in Ioi (1 : ℝ), (recipFract x : ℂ) * (x : ℂ) ^ (s - 1) = -(1 / (s - 1)) := by
-  have hcongr : ∫ x in Ioi (1 : ℝ), (recipFract x : ℂ) * (x : ℂ) ^ (s - 1) =
+private lemma q41 (s : ℂ) (hs_lt_one : s.re < 1) :
+    ∫ x in Ioi (1 : ℝ), (q1 x : ℂ) * (x : ℂ) ^ (s - 1) = -(1 / (s - 1)) := by
+  have hcongr : ∫ x in Ioi (1 : ℝ), (q1 x : ℂ) * (x : ℂ) ^ (s - 1) =
       ∫ x in Ioi (1 : ℝ), (x : ℂ) ^ (s - 2) := by
     refine setIntegral_congr_fun measurableSet_Ioi fun x hx => ?_
     have hx_pos : (0 : ℝ) < x := lt_trans zero_lt_one hx
-    have hrf : recipFract x = 1 / x := by
-      simpa [recipFract, recipFractScaled] using recipFractScaled_eq_of_gt_one le_rfl hx
+    have hrf : q1 x = 1 / x := by
+      simpa [q1, q2] using q9 le_rfl hx
     rw [hrf]
     push_cast
     have hx_ne : (x : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hx_pos.ne'
@@ -172,11 +172,11 @@ private lemma mellin_recipFract_tail (s : ℂ) (hs_lt_one : s.re < 1) :
     ring
   rw [hcongr]
   have ha_lt : (s - 2).re < -1 := by simp only [Complex.sub_re, Complex.re_ofNat]; linarith
-  have htail := integral_Ioi_cpow_of_lt_one ha_lt
+  have htail := q19 ha_lt
   have hs21 : s - 2 + 1 = s - 1 := by ring
   rwa [hs21] at htail
 
-private lemma floor_one_div_eq_of_mem_Ioo {n : ℕ} (hn : 1 ≤ n) {x : ℝ}
+private lemma q35 {n : ℕ} (hn : 1 ≤ n) {x : ℝ}
     (hx : x ∈ Ioo (1 / ((n : ℝ) + 1)) (1 / (n : ℝ))) : ⌊1 / x⌋ = (n : ℤ) := by
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
   have hn1_pos : (0 : ℝ) < (n : ℝ) + 1 := by linarith
@@ -190,7 +190,7 @@ private lemma floor_one_div_eq_of_mem_Ioo {n : ℕ} (hn : 1 ≤ n) {x : ℝ}
     rw [Int.cast_natCast, h2]
     exact one_div_lt_one_div_of_lt (one_div_pos.mpr hn1_pos) hx.1
 
-private lemma abel_harmonic_telescope (s : ℂ) (M : ℕ) :
+private lemma q40 (s : ℂ) (M : ℕ) :
     ∑ n ∈ Finset.Ico 1 (M + 1), (n : ℂ) * ((n : ℂ) ^ (-s) - ((n + 1 : ℕ) : ℂ) ^ (-s)) =
       (∑ n ∈ Finset.Ico 1 (M + 1), (n : ℂ) ^ (-s)) - (M : ℂ) * ((M + 1 : ℕ) : ℂ) ^ (-s) := by
   induction M with
@@ -201,7 +201,7 @@ private lemma abel_harmonic_telescope (s : ℂ) (M : ℕ) :
     push_cast
     ring
 
-private lemma sum_harmonic_floor_integral_eq (s : ℂ) (M : ℕ) :
+private lemma q15 (s : ℂ) (M : ℕ) :
     ∑ n ∈ Finset.Ico 1 (M + 1), (n : ℂ) / s * ((n : ℂ) ^ (-s) - ((n + 1 : ℕ) : ℂ) ^ (-s)) =
       (1 / s) * ((∑ n ∈ Finset.Ico 1 (M + 1), (n : ℂ) ^ (-s)) -
         (M : ℂ) * ((M + 1 : ℕ) : ℂ) ^ (-s)) := by
@@ -211,9 +211,9 @@ private lemma sum_harmonic_floor_integral_eq (s : ℂ) (M : ℕ) :
         (n : ℂ) * ((n : ℂ) ^ (-s) - ((n + 1 : ℕ) : ℂ) ^ (-s)) := by
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun n _ => by ring
-  rw [hterm, abel_harmonic_telescope]
+  rw [hterm, q40]
 
-private lemma inv_cpow_nat (m : ℕ) (w : ℂ) : ((1 / (m : ℝ) : ℝ) : ℂ) ^ w = (m : ℂ) ^ (-w) := by
+private lemma q28 (m : ℕ) (w : ℂ) : ((1 / (m : ℝ) : ℝ) : ℂ) ^ w = (m : ℂ) ^ (-w) := by
   push_cast
   have harg : (m : ℂ).arg ≠ Real.pi := by
     rw [← Complex.ofReal_natCast, Complex.arg_ofReal_of_nonneg (Nat.cast_nonneg m)]
@@ -221,7 +221,7 @@ private lemma inv_cpow_nat (m : ℕ) (w : ℂ) : ((1 / (m : ℝ) : ℝ) : ℂ) ^
   rw [one_div, Complex.inv_cpow_eq_ite, ite_eq_right_iff.mpr (fun h => absurd h harg),
     Complex.cpow_neg]
 
-private lemma integral_Ioc_harmonic_cpow (n : ℕ) (hn : 1 ≤ n) (s : ℂ) (hs_pos : 0 < s.re) :
+private lemma q36 (n : ℕ) (hn : 1 ≤ n) (s : ℂ) (hs_pos : 0 < s.re) :
     ∫ x in Ioc (1 / ((n : ℝ) + 1)) (1 / (n : ℝ)), (x : ℂ) ^ (s - 1) =
       ((n : ℂ) ^ (-s) - ((n + 1 : ℕ) : ℂ) ^ (-s)) / s := by
   have hle : 1 / ((n : ℝ) + 1) ≤ 1 / (n : ℝ) :=
@@ -229,10 +229,10 @@ private lemma integral_Ioc_harmonic_cpow (n : ℕ) (hn : 1 ≤ n) (s : ℂ) (hs_
   rw [← intervalIntegral.integral_of_le hle,
     integral_cpow (Or.inl (by simp [Complex.sub_re]; linarith))]
   have hs1 : s - 1 + 1 = s := by ring
-  rw [hs1, inv_cpow_nat n s, show ((1 / ((n : ℝ) + 1) : ℝ) : ℂ) ^ s = ((n + 1 : ℕ) : ℂ) ^ (-s)
-    from by simpa [Nat.cast_add, Nat.cast_one] using inv_cpow_nat (n + 1) s]
+  rw [hs1, q28 n s, show ((1 / ((n : ℝ) + 1) : ℝ) : ℂ) ^ s = ((n + 1 : ℕ) : ℂ) ^ (-s)
+    from by simpa [Nat.cast_add, Nat.cast_one] using q28 (n + 1) s]
 
-private lemma floor_cpow_ae_const (n : ℕ) (hn : 1 ≤ n) (s : ℂ) :
+private lemma q33 (n : ℕ) (hn : 1 ≤ n) (s : ℂ) :
     ∀ᵐ x : ℝ ∂(volume.restrict (Ioc (1 / ((n : ℝ) + 1)) (1 / (n : ℝ)))),
       ((⌊1 / x⌋ : ℤ) : ℂ) * (x : ℂ) ^ (s - 1) = (n : ℂ) * (x : ℂ) ^ (s - 1) := by
   have hdiff : ∀ᵐ x ∂volume, x ∈ Ioc (1 / ((n : ℝ) + 1)) (1 / (n : ℝ)) →
@@ -242,17 +242,17 @@ private lemma floor_cpow_ae_const (n : ℕ) (hn : 1 ≤ n) (s : ℂ) :
     exact ⟨hx.1, lt_of_le_of_ne hx.2 hne⟩
   rw [ae_restrict_iff' measurableSet_Ioc]
   filter_upwards [hdiff] with x hx_imp hx_ioc
-  rw [floor_one_div_eq_of_mem_Ioo hn (hx_imp hx_ioc)]
+  rw [q35 hn (hx_imp hx_ioc)]
   simp
 
-private lemma integral_Ioc_harmonic_floor_cpow (n : ℕ) (hn : 1 ≤ n) (s : ℂ) (hs_pos : 0 < s.re) :
+private lemma q13 (n : ℕ) (hn : 1 ≤ n) (s : ℂ) (hs_pos : 0 < s.re) :
     ∫ x in Ioc (1 / ((n : ℝ) + 1)) (1 / (n : ℝ)), ((⌊1 / x⌋ : ℤ) : ℂ) * (x : ℂ) ^ (s - 1) =
       (n : ℂ) / s * ((n : ℂ) ^ (-s) - ((n + 1 : ℕ) : ℂ) ^ (-s)) := by
-  rw [integral_congr_ae (floor_cpow_ae_const n hn s), integral_const_mul,
-    integral_Ioc_harmonic_cpow n hn s hs_pos]
+  rw [integral_congr_ae (q33 n hn s), integral_const_mul,
+    q36 n hn s hs_pos]
   ring
 
-private lemma integrableOn_Ioc_harmonic_floor_cpow (n : ℕ) (hn : 1 ≤ n) (s : ℂ) :
+private lemma q11 (n : ℕ) (hn : 1 ≤ n) (s : ℂ) :
     IntegrableOn (fun x : ℝ => ((⌊1 / x⌋ : ℤ) : ℂ) * (x : ℂ) ^ (s - 1))
       (Ioc (1 / ((n : ℝ) + 1)) (1 / (n : ℝ))) := by
   have hn1_pos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
@@ -262,9 +262,9 @@ private lemma integrableOn_Ioc_harmonic_floor_cpow (n : ℕ) (hn : 1 ≤ n) (s :
     have hx_pos : 0 < x := lt_of_lt_of_le (one_div_pos.mpr hn1_pos) hx.1
     exact (Complex.continuousAt_ofReal_cpow_const _ _ (Or.inr hx_pos.ne')).continuousWithinAt
   exact (hcont.integrableOn_Icc.mono_set Ioc_subset_Icc_self).congr
-    ((floor_cpow_ae_const n hn s).mono fun _ h => h.symm)
+    ((q33 n hn s).mono fun _ h => h.symm)
 
-private lemma truncated_floor_partition_aux (M : ℕ) (s : ℂ) :
+private lemma q17 (M : ℕ) (s : ℂ) :
     IntegrableOn (fun x : ℝ => ((⌊1 / x⌋ : ℤ) : ℂ) * (x : ℂ) ^ (s - 1))
       (Ioc (1 / ((M : ℝ) + 1)) 1) ∧
     ∫ x in Ioc (1 / ((M : ℝ) + 1)) 1, ((⌊1 / x⌋ : ℤ) : ℂ) * (x : ℂ) ^ (s - 1) =
@@ -291,14 +291,14 @@ private lemma truncated_floor_partition_aux (M : ℕ) (s : ℂ) :
     have hleft_int : IntegrableOn (fun x : ℝ => ((⌊1 / x⌋ : ℤ) : ℂ) * (x : ℂ) ^ (s - 1))
         (Ioc (1 / (((M + 1 : ℕ) : ℝ) + 1)) (1 / ((M : ℝ) + 1))) := by
       simpa [Nat.cast_add, Nat.cast_one] using
-        integrableOn_Ioc_harmonic_floor_cpow (M + 1) (by omega) s
+        q11 (M + 1) (by omega) s
     refine ⟨by rw [hunion]; exact hleft_int.union ih_int, ?_⟩
     rw [hunion, setIntegral_union hdisj measurableSet_Ioc hleft_int ih_int, ih_eq,
       Finset.sum_Ico_succ_top (by omega : 1 ≤ M + 1), add_comm]
     congr 1
     simp [Nat.cast_add, Nat.cast_one]
 
-private lemma integrableOn_Ioc_truncated_inv_mul_cpow (a : ℝ) (ha : 0 < a) (b : ℝ) (_hab : a ≤ b)
+private lemma q7 (a : ℝ) (ha : 0 < a) (b : ℝ) (_hab : a ≤ b)
     (s : ℂ) :
     IntegrableOn (fun x : ℝ => ((1 / x : ℝ) : ℂ) * (x : ℂ) ^ (s - 1)) (Ioc a b) := by
   have hcont : ContinuousOn (fun x : ℝ => ((1 / x : ℝ) : ℂ) * (x : ℂ) ^ (s - 1)) (Icc a b) := by
@@ -309,7 +309,7 @@ private lemma integrableOn_Ioc_truncated_inv_mul_cpow (a : ℝ) (ha : 0 < a) (b 
       (Or.inr (lt_of_lt_of_le ha hx.1).ne')).continuousWithinAt
   exact hcont.integrableOn_Icc.mono_set Ioc_subset_Icc_self
 
-private lemma integral_Ioc_inv_mul_cpow (a : ℝ) (ha : 0 < a) (b : ℝ) (hab : a ≤ b)
+private lemma q25 (a : ℝ) (ha : 0 < a) (b : ℝ) (hab : a ≤ b)
     (s : ℂ) (hs_ne_one : s ≠ 1) :
     ∫ x in Ioc a b, ((1 / x : ℝ) : ℂ) * (x : ℂ) ^ (s - 1) =
       ((b : ℂ) ^ (s - 1) - (a : ℂ) ^ (s - 1)) / (s - 1) := by
@@ -330,27 +330,27 @@ private lemma integral_Ioc_inv_mul_cpow (a : ℝ) (ha : 0 < a) (b : ℝ) (hab : 
   have hs21 : s - 2 + 1 = s - 1 := by ring
   rw [hs21]
 
-private noncomputable def truncatedTitchmarshRHS (s : ℂ) (M : ℕ) : ℂ :=
+private noncomputable def q5 (s : ℂ) (M : ℕ) : ℂ :=
   (1 - ((M + 1 : ℕ) : ℂ) ^ (1 - s)) / (s - 1) -
     (1 / s) * ((∑ n ∈ Finset.Ico 1 (M + 1), (n : ℂ) ^ (-s)) -
       (M : ℂ) * ((M + 1 : ℕ) : ℂ) ^ (-s))
 
-private lemma integral_Ioc_truncated_recipFract_cpow (M : ℕ) (s : ℂ)
+private lemma q21 (M : ℕ) (s : ℂ)
     (hs_pos : 0 < s.re) (hs_ne_one : s ≠ 1) :
-    ∫ x in Ioc (1 / ((M : ℝ) + 1)) 1, (recipFract x : ℂ) * (x : ℂ) ^ (s - 1) =
-      truncatedTitchmarshRHS s M := by
+    ∫ x in Ioc (1 / ((M : ℝ) + 1)) 1, (q1 x : ℂ) * (x : ℂ) ^ (s - 1) =
+      q5 s M := by
   have ha : 0 < 1 / ((M : ℝ) + 1) := by positivity
   have hab : 1 / ((M : ℝ) + 1) ≤ (1 : ℝ) := div_le_one_of_le₀ (by linarith) (by positivity)
-  have hdecomp : (fun x : ℝ => (recipFract x : ℂ) * (x : ℂ) ^ (s - 1)) =
+  have hdecomp : (fun x : ℝ => (q1 x : ℂ) * (x : ℂ) ^ (s - 1)) =
       fun x : ℝ => ((1 / x : ℝ) : ℂ) * (x : ℂ) ^ (s - 1) -
         ((⌊1 / x⌋ : ℤ) : ℂ) * (x : ℂ) ^ (s - 1) := by
     ext x
-    unfold recipFract Int.fract
+    unfold q1 Int.fract
     push_cast
     ring
-  rw [hdecomp, integral_sub (integrableOn_Ioc_truncated_inv_mul_cpow _ ha 1 hab s)
-      (truncated_floor_partition_aux M s).1,
-    integral_Ioc_inv_mul_cpow _ ha 1 hab s hs_ne_one, (truncated_floor_partition_aux M s).2]
+  rw [hdecomp, integral_sub (q7 _ ha 1 hab s)
+      (q17 M s).1,
+    q25 _ ha 1 hab s hs_ne_one, (q17 M s).2]
   have hsum :
       (∑ n ∈ Finset.Ico 1 (M + 1),
         ∫ x in Ioc (1 / ((n : ℝ) + 1)) (1 / (n : ℝ)),
@@ -358,56 +358,56 @@ private lemma integral_Ioc_truncated_recipFract_cpow (M : ℕ) (s : ℂ)
         ∑ n ∈ Finset.Ico 1 (M + 1),
           (n : ℂ) / s * ((n : ℂ) ^ (-s) - ((n + 1 : ℕ) : ℂ) ^ (-s)) :=
     Finset.sum_congr rfl fun n hn =>
-      integral_Ioc_harmonic_floor_cpow n (Finset.mem_Ico.mp hn).1 s hs_pos
-  rw [hsum, sum_harmonic_floor_integral_eq, Complex.ofReal_one, Complex.one_cpow]
+      q13 n (Finset.mem_Ico.mp hn).1 s hs_pos
+  rw [hsum, q15, Complex.ofReal_one, Complex.one_cpow]
   have hinv : (((1 / ((M : ℝ) + 1) : ℝ) : ℂ)) ^ (s - 1) = ((M + 1 : ℕ) : ℂ) ^ (1 - s) := by
     have heq : (1 / ((M : ℝ) + 1) : ℝ) = 1 / ((M + 1 : ℕ) : ℝ) := by push_cast; ring
-    rw [heq, inv_cpow_nat (M + 1) (s - 1)]
+    rw [heq, q28 (M + 1) (s - 1)]
     congr 1
     ring
   rw [hinv]
   rfl
 
-private lemma tendsto_truncatedTitchmarshRHS_eq_unit (s : ℂ)
+private lemma q8 (s : ℂ)
     (hs_pos : 0 < s.re) (hs_ne_one : s ≠ 1) :
-    Tendsto (truncatedTitchmarshRHS s) atTop
-      (nhds (∫ x in Ioc (0 : ℝ) 1, (recipFract x : ℂ) * (x : ℂ) ^ (s - 1))) := by
-  have heq : truncatedTitchmarshRHS s = fun M : ℕ =>
-      ∫ x in Ioc (1 / ((M : ℝ) + 1)) 1, (recipFract x : ℂ) * (x : ℂ) ^ (s - 1) := by
+    Tendsto (q5 s) atTop
+      (nhds (∫ x in Ioc (0 : ℝ) 1, (q1 x : ℂ) * (x : ℂ) ^ (s - 1))) := by
+  have heq : q5 s = fun M : ℕ =>
+      ∫ x in Ioc (1 / ((M : ℝ) + 1)) 1, (q1 x : ℂ) * (x : ℂ) ^ (s - 1) := by
     ext M
-    exact (integral_Ioc_truncated_recipFract_cpow M s hs_pos hs_ne_one).symm
+    exact (q21 M s hs_pos hs_ne_one).symm
   rw [heq]
   have hsub : (fun M : ℕ => ∫ x in Ioc (1 / ((M : ℝ) + 1)) 1,
-      (recipFract x : ℂ) * (x : ℂ) ^ (s - 1)) = fun M : ℕ =>
-      (∫ x in Ioc (0 : ℝ) 1, (recipFract x : ℂ) * (x : ℂ) ^ (s - 1)) -
-      (∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)), (recipFract x : ℂ) * (x : ℂ) ^ (s - 1)) := by
+      (q1 x : ℂ) * (x : ℂ) ^ (s - 1)) = fun M : ℕ =>
+      (∫ x in Ioc (0 : ℝ) 1, (q1 x : ℂ) * (x : ℂ) ^ (s - 1)) -
+      (∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)), (q1 x : ℂ) * (x : ℂ) ^ (s - 1)) := by
     ext M
     have h0 : (0 : ℝ) ≤ 1 / ((M : ℝ) + 1) := by positivity
     have h1 : 1 / ((M : ℝ) + 1) ≤ (1 : ℝ) := div_le_one_of_le₀ (by linarith) (by positivity)
-    have hint := integrableOn_Ioc_recipFract_cpow s hs_pos
-    have hsplit : ∫ x in Ioc (0 : ℝ) 1, (recipFract x : ℂ) * (x : ℂ) ^ (s - 1) =
-        (∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)), (recipFract x : ℂ) * (x : ℂ) ^ (s - 1)) +
-        (∫ x in Ioc (1 / ((M : ℝ) + 1)) 1, (recipFract x : ℂ) * (x : ℂ) ^ (s - 1)) := by
+    have hint := q4 s hs_pos
+    have hsplit : ∫ x in Ioc (0 : ℝ) 1, (q1 x : ℂ) * (x : ℂ) ^ (s - 1) =
+        (∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)), (q1 x : ℂ) * (x : ℂ) ^ (s - 1)) +
+        (∫ x in Ioc (1 / ((M : ℝ) + 1)) 1, (q1 x : ℂ) * (x : ℂ) ^ (s - 1)) := by
       rw [(Ioc_union_Ioc_eq_Ioc h0 h1).symm]
       exact setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
         (hint.mono_set (Ioc_subset_Ioc_right h1)) (hint.mono_set (Ioc_subset_Ioc_left h0))
     linear_combination -hsplit
   have hnorm_le : ∀ M : ℕ,
-      ‖∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)), (recipFract x : ℂ) * (x : ℂ) ^ (s - 1)‖ ≤
+      ‖∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)), (q1 x : ℂ) * (x : ℂ) ^ (s - 1)‖ ≤
         ((M : ℝ) + 1) ^ (-s.re) / s.re := fun M => by
     have h0 : (0 : ℝ) ≤ 1 / ((M : ℝ) + 1) := by positivity
     have h1 : 1 / ((M : ℝ) + 1) ≤ (1 : ℝ) := div_le_one_of_le₀ (by linarith) (by positivity)
-    have hint_fn := (integrableOn_Ioc_recipFract_cpow s hs_pos).mono_set (Ioc_subset_Ioc_right h1)
+    have hint_fn := (q4 s hs_pos).mono_set (Ioc_subset_Ioc_right h1)
     have hint_rpow : IntegrableOn (fun x : ℝ => x ^ (s.re - 1))
         (Ioc (0 : ℝ) (1 / ((M : ℝ) + 1))) := by
       rw [← intervalIntegrable_iff_integrableOn_Ioc_of_le h0]
       exact intervalIntegral.intervalIntegrable_rpow' (by linarith : (-1 : ℝ) < s.re - 1)
     have hle_int : ∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)),
-        ‖(recipFract x : ℂ) * (x : ℂ) ^ (s - 1)‖ ≤
+        ‖(q1 x : ℂ) * (x : ℂ) ^ (s - 1)‖ ≤
         ∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)), x ^ (s.re - 1) := by
       refine setIntegral_mono_on hint_fn.norm hint_rpow measurableSet_Ioc fun x hx => ?_
       rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hx.1, Complex.sub_re, Complex.one_re]
-      exact (mul_le_mul_of_nonneg_right (norm_recipFract_le_one x)
+      exact (mul_le_mul_of_nonneg_right (q18 x)
         (Real.rpow_nonneg hx.1.le _)).trans (one_mul _).le
     have hval : ∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)), x ^ (s.re - 1) =
         ((M : ℝ) + 1) ^ (-s.re) / s.re := by
@@ -418,7 +418,7 @@ private lemma tendsto_truncatedTitchmarshRHS_eq_unit (s : ℂ)
         Real.inv_rpow (by positivity), Real.rpow_neg (by positivity)]
     exact (norm_integral_le_integral_norm _).trans (hle_int.trans hval.le)
   have ht_zero : Tendsto (fun M : ℕ =>
-      ∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)), (recipFract x : ℂ) * (x : ℂ) ^ (s - 1))
+      ∫ x in Ioc (0 : ℝ) (1 / ((M : ℝ) + 1)), (q1 x : ℂ) * (x : ℂ) ^ (s - 1))
       atTop (nhds 0) := by
     have hm : Tendsto (fun M : ℕ => (M : ℝ) + 1) atTop atTop :=
       tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds
@@ -429,9 +429,9 @@ private lemma tendsto_truncatedTitchmarshRHS_eq_unit (s : ℂ)
   rw [hsub]
   simpa using tendsto_const_nhds.sub ht_zero
 
-private lemma sum_harmonicUnitSummand_eq_truncatedTitchmarshRHS (s : ℂ)
+private lemma q12 (s : ℂ)
     (_hs_ne_zero : s ≠ 0) (hs_ne_one : s ≠ 1) (M : ℕ) :
-    ∑ n ∈ Finset.Ico 1 (M + 1), harmonicUnitSummand s n = truncatedTitchmarshRHS s M := by
+    ∑ n ∈ Finset.Ico 1 (M + 1), q3 s n = q5 s M := by
   have htelesc : ∑ n ∈ Finset.Ico 1 (M + 1),
       ((n : ℂ) ^ (1 - s) - ((n + 1 : ℕ) : ℂ) ^ (1 - s)) / (s - 1) =
       (1 - ((M + 1 : ℕ) : ℂ) ^ (1 - s)) / (s - 1) := by
@@ -443,12 +443,12 @@ private lemma sum_harmonicUnitSummand_eq_truncatedTitchmarshRHS (s : ℂ)
       rw [← hcast]
       field_simp [sub_ne_zero.mpr hs_ne_one]
       ring
-  unfold harmonicUnitSummand
-  rw [Finset.sum_sub_distrib, htelesc, sum_harmonic_floor_integral_eq s M]
+  unfold q3
+  rw [Finset.sum_sub_distrib, htelesc, q15 s M]
   rfl
 
-private lemma mellin_recipFract_unit_interval_of_one_lt_re (s : ℂ) (hs_gt_one : 1 < s.re) :
-    ∫ x in Ioc (0 : ℝ) 1, (recipFract x : ℂ) * (x : ℂ) ^ (s - 1) =
+private lemma q16 (s : ℂ) (hs_gt_one : 1 < s.re) :
+    ∫ x in Ioc (0 : ℝ) 1, (q1 x : ℂ) * (x : ℂ) ^ (s - 1) =
       1 / (s - 1) - riemannZeta s / s := by
   have hs_pos : 0 < s.re := by linarith
   have hs_ne : s ≠ 0 := fun h => by rw [h] at hs_gt_one; simp at hs_gt_one; linarith
@@ -494,47 +494,47 @@ private lemma mellin_recipFract_unit_interval_of_one_lt_re (s : ℂ) (hs_gt_one 
     rwa [heq] at ht
   have h1 := ((tendsto_const_nhds (x := (1 : ℂ))).sub h_succ).div_const (s - 1)
   have h2 := (tendsto_const_nhds (x := 1 / s)).mul (h_zeta.sub h_mul)
-  have h12 : Tendsto (truncatedTitchmarshRHS s) atTop (nhds (1 / (s - 1) - riemannZeta s / s)) := by
+  have h12 : Tendsto (q5 s) atTop (nhds (1 / (s - 1) - riemannZeta s / s)) := by
     convert h1.sub h2 using 1
-    · ext M; unfold truncatedTitchmarshRHS; push_cast; ring
+    · ext M; unfold q5; push_cast; ring
     · simp [sub_zero, one_mul, div_eq_mul_inv, mul_comm]
-  exact tendsto_nhds_unique (tendsto_truncatedTitchmarshRHS_eq_unit s hs_pos hs_ne_one) h12
+  exact tendsto_nhds_unique (q8 s hs_pos hs_ne_one) h12
 
-private lemma integral_Ioc_harmonic_recipFract_cpow (n : ℕ) (hn : 1 ≤ n) (s : ℂ)
+private lemma q24 (n : ℕ) (hn : 1 ≤ n) (s : ℂ)
     (hs_pos : 0 < s.re) (hs_ne_one : s ≠ 1) :
-    ∫ x in Ioc (1 / ((n : ℝ) + 1)) (1 / (n : ℝ)), (recipFract x : ℂ) * (x : ℂ) ^ (s - 1) =
-      harmonicUnitSummand s n := by
+    ∫ x in Ioc (1 / ((n : ℝ) + 1)) (1 / (n : ℝ)), (q1 x : ℂ) * (x : ℂ) ^ (s - 1) =
+      q3 s n := by
   have hn1_pos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
   have hle : 1 / ((n : ℝ) + 1) ≤ 1 / (n : ℝ) :=
     one_div_le_one_div_of_le (Nat.cast_pos.mpr hn) (by linarith)
-  have hdecomp : (fun x : ℝ => (recipFract x : ℂ) * (x : ℂ) ^ (s - 1)) =
+  have hdecomp : (fun x : ℝ => (q1 x : ℂ) * (x : ℂ) ^ (s - 1)) =
       fun x : ℝ => ((1 / x : ℝ) : ℂ) * (x : ℂ) ^ (s - 1) -
         ((⌊1 / x⌋ : ℤ) : ℂ) * (x : ℂ) ^ (s - 1) := by
     ext x
-    unfold recipFract Int.fract
+    unfold q1 Int.fract
     push_cast
     ring
-  rw [hdecomp, integral_sub (integrableOn_Ioc_truncated_inv_mul_cpow _ (one_div_pos.mpr hn1_pos)
-      (1 / (n : ℝ)) hle s) (integrableOn_Ioc_harmonic_floor_cpow n hn s),
-    integral_Ioc_inv_mul_cpow _ (one_div_pos.mpr hn1_pos) (1 / (n : ℝ)) hle s hs_ne_one,
-    integral_Ioc_harmonic_floor_cpow n hn s hs_pos]
-  rw [inv_cpow_nat n (s - 1),
+  rw [hdecomp, integral_sub (q7 _ (one_div_pos.mpr hn1_pos)
+      (1 / (n : ℝ)) hle s) (q11 n hn s),
+    q25 _ (one_div_pos.mpr hn1_pos) (1 / (n : ℝ)) hle s hs_ne_one,
+    q13 n hn s hs_pos]
+  rw [q28 n (s - 1),
     show ((1 / ((n : ℝ) + 1) : ℝ) : ℂ) ^ (s - 1) = ((n + 1 : ℕ) : ℂ) ^ (1 - s) from by
-      simpa [Nat.cast_add, Nat.cast_one, neg_sub] using inv_cpow_nat (n + 1) (s - 1)]
+      simpa [Nat.cast_add, Nat.cast_one, neg_sub] using q28 (n + 1) (s - 1)]
   simp only [neg_sub]
   rfl
 
-private lemma norm_harmonicUnitSummand_le_of_le_re (n : ℕ) (hn : 1 ≤ n) (δ : ℝ) (hδ : 0 < δ)
+private lemma q10 (n : ℕ) (hn : 1 ≤ n) (δ : ℝ) (hδ : 0 < δ)
     (s : ℂ) (hs_ge : δ ≤ s.re) (hs_ne_one : s ≠ 1) :
-    ‖harmonicUnitSummand s n‖ ≤ ((n : ℝ) ^ (-δ) - ((n + 1 : ℕ) : ℝ) ^ (-δ)) / δ := by
+    ‖q3 s n‖ ≤ ((n : ℝ) ^ (-δ) - ((n + 1 : ℕ) : ℝ) ^ (-δ)) / δ := by
   have hs_pos : 0 < s.re := lt_of_lt_of_le hδ hs_ge
-  rw [← integral_Ioc_harmonic_recipFract_cpow n hn s hs_pos hs_ne_one]
+  rw [← q24 n hn s hs_pos hs_ne_one]
   have hn1_pos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
   have hle : 1 / ((n : ℝ) + 1) ≤ 1 / (n : ℝ) :=
     one_div_le_one_div_of_le (Nat.cast_pos.mpr hn) (by linarith)
   have hsub : Ioc (1 / ((n : ℝ) + 1)) (1 / (n : ℝ)) ⊆ Ioc (0 : ℝ) 1 :=
     Ioc_subset_Ioc (by positivity) (div_le_one_of_le₀ (by exact_mod_cast hn) (by positivity))
-  have hint_fn := (integrableOn_Ioc_recipFract_cpow s hs_pos).mono_set hsub
+  have hint_fn := (q4 s hs_pos).mono_set hsub
   have hint_rpow : IntegrableOn (fun x : ℝ => x ^ (δ - 1))
       (Ioc (1 / ((n : ℝ) + 1)) (1 / (n : ℝ))) := by
     have hcont : ContinuousOn (fun x : ℝ => x ^ (δ - 1))
@@ -543,14 +543,14 @@ private lemma norm_harmonicUnitSummand_le_of_le_re (n : ℕ) (hn : 1 ≤ n) (δ 
         (Or.inl (lt_of_lt_of_le (one_div_pos.mpr hn1_pos) hx.1).ne')).continuousWithinAt
     exact hcont.integrableOn_Icc.mono_set Ioc_subset_Icc_self
   have hle_int : ∫ x in Ioc (1 / ((n : ℝ) + 1)) (1 / (n : ℝ)),
-      ‖(recipFract x : ℂ) * (x : ℂ) ^ (s - 1)‖ ≤
+      ‖(q1 x : ℂ) * (x : ℂ) ^ (s - 1)‖ ≤
       ∫ x in Ioc (1 / ((n : ℝ) + 1)) (1 / (n : ℝ)), x ^ (δ - 1) := by
     refine setIntegral_mono_on hint_fn.norm hint_rpow measurableSet_Ioc fun x hx => ?_
     have hx_mem := hsub hx
     rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hx_mem.1, Complex.sub_re, Complex.one_re]
-    calc ‖(recipFract x : ℂ)‖ * x ^ (s.re - 1)
+    calc ‖(q1 x : ℂ)‖ * x ^ (s.re - 1)
         ≤ 1 * x ^ (s.re - 1) :=
-          mul_le_mul_of_nonneg_right (norm_recipFract_le_one x) (Real.rpow_nonneg hx_mem.1.le _)
+          mul_le_mul_of_nonneg_right (q18 x) (Real.rpow_nonneg hx_mem.1.le _)
       _ = x ^ (s.re - 1) := one_mul _
       _ ≤ x ^ (δ - 1) := Real.rpow_le_rpow_of_exponent_ge hx_mem.1 hx_mem.2 (by linarith)
   have hval : ∫ x in Ioc (1 / ((n : ℝ) + 1)) (1 / (n : ℝ)), x ^ (δ - 1) =
@@ -564,7 +564,7 @@ private lemma norm_harmonicUnitSummand_le_of_le_re (n : ℕ) (hn : 1 ≤ n) (δ 
       simpa [Nat.cast_add, Nat.cast_one] using inv_rpow (n + 1)]
   exact (norm_integral_le_integral_norm _).trans (hle_int.trans hval.le)
 
-private lemma summable_rpow_diff_div (δ : ℝ) (hδ : 0 < δ) :
+private lemma q27 (δ : ℝ) (hδ : 0 < δ) :
     Summable (fun n : ℕ => (((n + 1 : ℕ) : ℝ) ^ (-δ) - ((n + 1 + 1 : ℕ) : ℝ) ^ (-δ)) / δ) := by
   let g : ℕ → ℝ := fun n => ((n + 1 : ℕ) : ℝ) ^ (-δ) / δ
   have hg_nn : ∀ n : ℕ, 0 ≤ g n - g (n + 1) := fun n => by
@@ -587,30 +587,30 @@ private lemma summable_rpow_diff_div (δ : ℝ) (hδ : 0 < δ) :
   simpa [g, sub_div, Nat.cast_add, Nat.cast_one] using
     ((hasSum_iff_tendsto_nat_of_nonneg hg_nn (g 0)).mpr hg_t).summable
 
-private lemma summable_harmonicUnitSummand (s : ℂ) (hs_pos : 0 < s.re) (hs_ne_one : s ≠ 1) :
-    Summable (fun n : ℕ => harmonicUnitSummand s (n + 1)) := by
-  refine (summable_rpow_diff_div s.re hs_pos).of_nonneg_of_le (fun _ => norm_nonneg _)
-    (fun n => norm_harmonicUnitSummand_le_of_le_re (n + 1) (by omega)
+private lemma q31 (s : ℂ) (hs_pos : 0 < s.re) (hs_ne_one : s ≠ 1) :
+    Summable (fun n : ℕ => q3 s (n + 1)) := by
+  refine (q27 s.re hs_pos).of_nonneg_of_le (fun _ => norm_nonneg _)
+    (fun n => q10 (n + 1) (by omega)
       s.re hs_pos s le_rfl hs_ne_one) |>.of_norm
 
-private lemma tsum_harmonicUnitSummand_eq_unit_integral (s : ℂ)
+private lemma q6 (s : ℂ)
     (hs_pos : 0 < s.re) (hs_ne_one : s ≠ 1) :
-    (∑' n : ℕ, harmonicUnitSummand s (n + 1)) =
-      ∫ x in Ioc (0 : ℝ) 1, (recipFract x : ℂ) * (x : ℂ) ^ (s - 1) := by
+    (∑' n : ℕ, q3 s (n + 1)) =
+      ∫ x in Ioc (0 : ℝ) 1, (q1 x : ℂ) * (x : ℂ) ^ (s - 1) := by
   have hs_ne : s ≠ 0 := fun h => by rw [h] at hs_pos; simp at hs_pos
-  have ht1 := (summable_harmonicUnitSummand s hs_pos hs_ne_one).hasSum.tendsto_sum_nat
-  have heq : (fun M : ℕ => ∑ n ∈ Finset.range M, harmonicUnitSummand s (n + 1)) =
-      truncatedTitchmarshRHS s := by
+  have ht1 := (q31 s hs_pos hs_ne_one).hasSum.tendsto_sum_nat
+  have heq : (fun M : ℕ => ∑ n ∈ Finset.range M, q3 s (n + 1)) =
+      q5 s := by
     ext M
-    rw [← sum_harmonicUnitSummand_eq_truncatedTitchmarshRHS s hs_ne hs_ne_one M]
+    rw [← q12 s hs_ne hs_ne_one M]
     induction M with
     | zero => simp
     | succ M ih => rw [Finset.sum_range_succ, Finset.sum_Ico_succ_top (by omega : 1 ≤ M + 1), ih]
   rw [heq] at ht1
-  exact tendsto_nhds_unique ht1 (tendsto_truncatedTitchmarshRHS_eq_unit s hs_pos hs_ne_one)
+  exact tendsto_nhds_unique ht1 (q8 s hs_pos hs_ne_one)
 
-private lemma analyticOnNhd_tsum_harmonicUnitSummand :
-    AnalyticOnNhd ℂ (fun s : ℂ => ∑' n : ℕ, harmonicUnitSummand s (n + 1))
+private lemma q23 :
+    AnalyticOnNhd ℂ (fun s : ℂ => ∑' n : ℕ, q3 s (n + 1))
       {s : ℂ | 0 < s.re ∧ s ≠ 1} := by
   have hS_open : IsOpen {s : ℂ | 0 < s.re ∧ s ≠ 1} :=
     (isOpen_lt continuous_const Complex.continuous_re).inter isOpen_ne
@@ -621,7 +621,7 @@ private lemma analyticOnNhd_tsum_harmonicUnitSummand :
   have hUδ_open : IsOpen Uδ :=
     (isOpen_lt continuous_const Complex.continuous_re).inter isOpen_ne
   have h_diff_term : ∀ n : ℕ,
-      DifferentiableOn ℂ (fun w : ℂ => harmonicUnitSummand w (n + 1)) Uδ := by
+      DifferentiableOn ℂ (fun w : ℂ => q3 w (n + 1)) Uδ := by
     intro n w hw
     have hw_ne_zero : w ≠ 0 := fun h0 => by
       rw [h0] at hw
@@ -637,19 +637,19 @@ private lemma analyticOnNhd_tsum_harmonicUnitSummand :
       differentiableAt_id.neg.const_cpow (Or.inl hn1)
     have h4 : DifferentiableAt ℂ (fun z : ℂ => ((n + 1 + 1 : ℕ) : ℂ) ^ (-z)) w :=
       differentiableAt_id.neg.const_cpow (Or.inl hn2)
-    have h_all : DifferentiableAt ℂ (fun z : ℂ => harmonicUnitSummand z (n + 1)) w := by
-      unfold harmonicUnitSummand
+    have h_all : DifferentiableAt ℂ (fun z : ℂ => q3 z (n + 1)) w := by
+      unfold q3
       exact ((h1.sub h2).div (differentiableAt_id.sub (differentiableAt_const 1))
         (sub_ne_zero.mpr hw.2)).sub
           (((differentiableAt_const _).div differentiableAt_id hw_ne_zero).mul (h3.sub h4))
     exact h_all.differentiableWithinAt
-  have h_diff_Uδ := Complex.differentiableOn_tsum_of_summable_norm (summable_rpow_diff_div δ hδ)
+  have h_diff_Uδ := Complex.differentiableOn_tsum_of_summable_norm (q27 δ hδ)
     h_diff_term hUδ_open fun n w hw =>
-      norm_harmonicUnitSummand_le_of_le_re (n + 1) (by omega) δ hδ w hw.1.le hw.2
+      q10 (n + 1) (by omega) δ hδ w hw.1.le hw.2
   exact (h_diff_Uδ.differentiableAt
     (hUδ_open.mem_nhds ⟨by dsimp [δ]; linarith [hs.1], hs.2⟩)).differentiableWithinAt
 
-private lemma convex_linear_gt (f : ℂ →ₗ[ℝ] ℝ) (r : ℝ) : Convex ℝ {s : ℂ | r < f s} := by
+private lemma q30 (f : ℂ →ₗ[ℝ] ℝ) (r : ℝ) : Convex ℝ {s : ℂ | r < f s} := by
   intro x hx y hy a b ha hb hab
   simp only [Set.mem_ofPred_eq, map_add, map_smul, smul_eq_mul] at hx hy ⊢
   by_cases ha0 : 0 < a
@@ -661,16 +661,16 @@ private lemma convex_linear_gt (f : ℂ →ₗ[ℝ] ℝ) (r : ℝ) : Convex ℝ 
     rw [ha0', hb1]
     linarith
 
-private lemma convex_linear_lt (f : ℂ →ₗ[ℝ] ℝ) (r : ℝ) : Convex ℝ {s : ℂ | f s < r} := by
-  simpa [neg_lt_neg_iff] using convex_linear_gt (-f) (-r)
+private lemma q39 (f : ℂ →ₗ[ℝ] ℝ) (r : ℝ) : Convex ℝ {s : ℂ | f s < r} := by
+  simpa [neg_lt_neg_iff] using q30 (-f) (-r)
 
 /-- Critical-strip series continuation of the Riemann zeta function: for `0 < s.re` and `s ≠ 1`,
-`riemannZeta s = s / (s - 1) - s * ∑' n : ℕ, harmonicUnitSummand s (n + 1)`. -/
-theorem riemannZeta_eq_tsum_harmonicUnitSummand (s : ℂ) (hs_pos : 0 < s.re) (hs_ne_one : s ≠ 1) :
-    riemannZeta s = s / (s - 1) - s * ∑' n : ℕ, harmonicUnitSummand s (n + 1) := by
+`riemannZeta s = s / (s - 1) - s * ∑' n : ℕ, q3 s (n + 1)`. -/
+theorem q20 (s : ℂ) (hs_pos : 0 < s.re) (hs_ne_one : s ≠ 1) :
+    riemannZeta s = s / (s - 1) - s * ∑' n : ℕ, q3 s (n + 1) := by
   let S : Set ℂ := {z : ℂ | 0 < z.re ∧ z ≠ 1}
   let F : ℂ → ℂ := fun z =>
-    riemannZeta z - z * (1 / (z - 1) - ∑' n : ℕ, harmonicUnitSummand z (n + 1))
+    riemannZeta z - z * (1 / (z - 1) - ∑' n : ℕ, q3 z (n + 1))
   have hS_open : IsOpen S := (isOpen_lt continuous_const Complex.continuous_re).inter isOpen_ne
   have hF_ana : AnalyticOnNhd ℂ F S := by
     have h_zeta : AnalyticOnNhd ℂ riemannZeta S :=
@@ -680,13 +680,13 @@ theorem riemannZeta_eq_tsum_harmonicUnitSummand (s : ℂ) (hs_pos : 0 < s.re) (h
       DifferentiableOn.analyticOnNhd (fun z hz => ((differentiableAt_const (1 : ℂ)).div
         (differentiableAt_id.sub (differentiableAt_const 1))
         (sub_ne_zero.mpr hz.2)).differentiableWithinAt) hS_open
-    exact h_zeta.sub (analyticOnNhd_id.mul (h_pole.sub analyticOnNhd_tsum_harmonicUnitSummand))
+    exact h_zeta.sub (analyticOnNhd_id.mul (h_pole.sub q23))
   have hF_gt_one : ∀ z : ℂ, 1 < z.re → F z = 0 := fun z hz => by
     have hz_ne : z ≠ 0 := fun h0 => by rw [h0] at hz; simp at hz; linarith
     have hz1 : z ≠ 1 := fun h1 => by rw [h1] at hz; simp at hz
-    have htsum : (∑' n : ℕ, harmonicUnitSummand z (n + 1)) = 1 / (z - 1) - riemannZeta z / z := by
-      rw [tsum_harmonicUnitSummand_eq_unit_integral z (by linarith) hz1,
-        mellin_recipFract_unit_interval_of_one_lt_re z hz]
+    have htsum : (∑' n : ℕ, q3 z (n + 1)) = 1 / (z - 1) - riemannZeta z / z := by
+      rw [q6 z (by linarith) hz1,
+        q16 z hz]
     dsimp [F]
     rw [htsum]
     field_simp [hz_ne]
@@ -694,7 +694,7 @@ theorem riemannZeta_eq_tsum_harmonicUnitSummand (s : ℂ) (hs_pos : 0 < s.re) (h
   let U_top : Set ℂ := {z : ℂ | 0 < z.re} ∩ {z : ℂ | 0 < z.im}
   let U_bot : Set ℂ := {z : ℂ | 0 < z.re} ∩ {z : ℂ | z.im < 0}
   let U_left : Set ℂ := {z : ℂ | 0 < z.re} ∩ {z : ℂ | z.re < 1}
-  have hre0 : Convex ℝ {z : ℂ | 0 < z.re} := convex_linear_gt Complex.reLm 0
+  have hre0 : Convex ℝ {z : ℂ | 0 < z.re} := q30 Complex.reLm 0
   have hright_open : IsOpen {z : ℂ | 1 < z.re} := isOpen_lt continuous_const Complex.continuous_re
   have htop_open : IsOpen U_top :=
     (isOpen_lt continuous_const Complex.continuous_re).inter
@@ -707,19 +707,19 @@ theorem riemannZeta_eq_tsum_harmonicUnitSummand (s : ℂ) (hs_pos : 0 < s.re) (h
     ⟨hz_re, fun h1 => by subst h1; simp at hz_lt⟩
   have hzero_top : Set.EqOn F 0 U_top := by
     refine (hF_ana.mono hU_top_sub).eqOn_of_preconnected_of_eventuallyEq
-      analyticOnNhd_const (hre0.inter (convex_linear_gt Complex.imLm 0)).isPreconnected
+      analyticOnNhd_const (hre0.inter (q30 Complex.imLm 0)).isPreconnected
       (z₀ := (2 : ℂ) + Complex.I) (by simp [U_top]) ?_
     exact Filter.eventuallyEq_iff_exists_mem.mpr
       ⟨{z : ℂ | 1 < z.re}, hright_open.mem_nhds (by simp), fun z hz => hF_gt_one z hz⟩
   have hzero_bot : Set.EqOn F 0 U_bot := by
     refine (hF_ana.mono hU_bot_sub).eqOn_of_preconnected_of_eventuallyEq
-      analyticOnNhd_const (hre0.inter (convex_linear_lt Complex.imLm 0)).isPreconnected
+      analyticOnNhd_const (hre0.inter (q39 Complex.imLm 0)).isPreconnected
       (z₀ := (2 : ℂ) - Complex.I) (by simp [U_bot]) ?_
     exact Filter.eventuallyEq_iff_exists_mem.mpr
       ⟨{z : ℂ | 1 < z.re}, hright_open.mem_nhds (by simp), fun z hz => hF_gt_one z hz⟩
   have hzero_left : Set.EqOn F 0 U_left := by
     refine (hF_ana.mono hU_left_sub).eqOn_of_preconnected_of_eventuallyEq
-      analyticOnNhd_const (hre0.inter (convex_linear_lt Complex.reLm 1)).isPreconnected
+      analyticOnNhd_const (hre0.inter (q39 Complex.reLm 1)).isPreconnected
       (z₀ := (1 / 2 : ℂ) + Complex.I) (by simp [U_left]; norm_num) ?_
     exact Filter.eventuallyEq_iff_exists_mem.mpr
       ⟨U_top, htop_open.mem_nhds (by simp [U_top]), fun z hz => hzero_top hz⟩
@@ -737,46 +737,46 @@ theorem riemannZeta_eq_tsum_harmonicUnitSummand (s : ℂ) (hs_pos : 0 < s.re) (h
 
 /-- Titchmarsh (1986, Eq. 2.1.5): for `0 < s.re` and `s ≠ 1`,
 `∫ x in Ioc 0 1, ({1 / x} : ℂ) * x ^ (s - 1) = 1 / (s - 1) - riemannZeta s / s`. -/
-theorem mellin_recipFract_unit_interval (s : ℂ) (hs_pos : 0 < s.re) (hs_ne_one : s ≠ 1) :
-    ∫ x in Set.Ioc (0 : ℝ) 1, (recipFract x : ℂ) * (x : ℂ) ^ (s - 1) =
+theorem q29 (s : ℂ) (hs_pos : 0 < s.re) (hs_ne_one : s ≠ 1) :
+    ∫ x in Set.Ioc (0 : ℝ) 1, (q1 x : ℂ) * (x : ℂ) ^ (s - 1) =
       1 / (s - 1) - riemannZeta s / s := by
   have hs_ne : s ≠ 0 := fun h => by rw [h] at hs_pos; simp at hs_pos
-  rw [← tsum_harmonicUnitSummand_eq_unit_integral s hs_pos hs_ne_one,
-    riemannZeta_eq_tsum_harmonicUnitSummand s hs_pos hs_ne_one]
+  rw [← q6 s hs_pos hs_ne_one,
+    q20 s hs_pos hs_ne_one]
   field_simp [hs_ne]
   ring
 
-lemma integral_Ioc_recipFractScaled_cpow (k : ℝ) (hk : 1 ≤ k) (s : ℂ)
+lemma q26 (k : ℝ) (hk : 1 ≤ k) (s : ℂ)
     (hs : 0 < s.re ∧ s.re < 1) :
-    ∫ x in Ioc (0 : ℝ) 1, (recipFractScaled k x : ℂ) * (x : ℂ) ^ (s - 1) =
+    ∫ x in Ioc (0 : ℝ) 1, (q2 k x : ℂ) * (x : ℂ) ^ (s - 1) =
       1 / ((k : ℂ) * (s - 1)) - riemannZeta s / (s * (k : ℂ) ^ s) := by
   have hk_pos : (0 : ℝ) < k := by linarith
   have hk_ne : (k : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hk_pos.ne'
   have hs_ne_one : s ≠ 1 := fun h1 => by rw [h1] at hs; simp at hs
   have hpow_ne : (k : ℂ) ^ (s - 1) ≠ 0 := Complex.cpow_ne_zero_iff.mpr (Or.inl hk_ne)
-  have hIoi0 : ∫ x in Ioi (0 : ℝ), (recipFractScaled k x : ℂ) * (x : ℂ) ^ (s - 1) =
+  have hIoi0 : ∫ x in Ioi (0 : ℝ), (q2 k x : ℂ) * (x : ℂ) ^ (s - 1) =
       -(riemannZeta s / (s * (k : ℂ) ^ s)) := by
     have hscale := integral_comp_mul_left_Ioi
-      (fun u : ℝ => (recipFract u : ℂ) * (u : ℂ) ^ (s - 1)) 0 hk_pos
+      (fun u : ℝ => (q1 u : ℂ) * (u : ℂ) ^ (s - 1)) 0 hk_pos
     rw [mul_zero] at hscale
     have hcongr : ∫ x in Ioi (0 : ℝ),
-        (recipFract ((k : ℝ) * x) : ℂ) * (((k : ℝ) * x : ℝ) : ℂ) ^ (s - 1) =
+        (q1 ((k : ℝ) * x) : ℂ) * (((k : ℝ) * x : ℝ) : ℂ) ^ (s - 1) =
         (k : ℂ) ^ (s - 1) * ∫ x in Ioi (0 : ℝ),
-          (recipFractScaled k x : ℂ) * (x : ℂ) ^ (s - 1) := by
+          (q2 k x : ℂ) * (x : ℂ) ^ (s - 1) := by
       rw [← integral_const_mul]
       refine setIntegral_congr_fun measurableSet_Ioi fun x hx => ?_
       have hcp : (((k : ℝ) * x : ℝ) : ℂ) ^ (s - 1) = (k : ℂ) ^ (s - 1) * (x : ℂ) ^ (s - 1) := by
         push_cast
         exact Complex.mul_cpow_ofReal_nonneg hk_pos.le (mem_Ioi.mp hx).le (s - 1)
       rw [hcp]
-      change (recipFract ((k : ℝ) * x) : ℂ) * ((k : ℂ) ^ (s - 1) * (x : ℂ) ^ (s - 1)) =
-        (k : ℂ) ^ (s - 1) * ((recipFractScaled k x : ℂ) * (x : ℂ) ^ (s - 1))
-      unfold recipFractScaled recipFract
+      change (q1 ((k : ℝ) * x) : ℂ) * ((k : ℂ) ^ (s - 1) * (x : ℂ) ^ (s - 1)) =
+        (k : ℂ) ^ (s - 1) * ((q2 k x : ℂ) * (x : ℂ) ^ (s - 1))
+      unfold q2 q1
       ring
-    have hmellin : ∫ x in Ioi (0 : ℝ), (recipFract x : ℂ) * (x : ℂ) ^ (s - 1) =
+    have hmellin : ∫ x in Ioi (0 : ℝ), (q1 x : ℂ) * (x : ℂ) ^ (s - 1) =
         -(riemannZeta s / s) := by
-      rw [mellin_recipFract_split s hs.1 hs.2, mellin_recipFract_unit_interval s hs.1 hs_ne_one,
-        mellin_recipFract_tail s hs.2]
+      rw [q38 s hs.1 hs.2, q29 s hs.1 hs_ne_one,
+        q41 s hs.2]
       ring
     rw [hcongr, hmellin] at hscale
     have hpow_s : (k : ℂ) ^ s = (k : ℂ) * (k : ℂ) ^ (s - 1) := by
@@ -785,25 +785,25 @@ lemma integral_Ioc_recipFractScaled_cpow (k : ℝ) (hk : 1 ≤ k) (s : ℂ)
     have hsmul : ((k : ℝ)⁻¹ : ℝ) • -(riemannZeta s / s) = (k : ℂ)⁻¹ * -(riemannZeta s / s) := by
       rw [Complex.real_smul, Complex.ofReal_inv]
     rw [hsmul] at hscale
-    calc ∫ x in Ioi (0 : ℝ), (recipFractScaled k x : ℂ) * (x : ℂ) ^ (s - 1)
+    calc ∫ x in Ioi (0 : ℝ), (q2 k x : ℂ) * (x : ℂ) ^ (s - 1)
         = ((k : ℂ) ^ (s - 1))⁻¹ * ((k : ℂ) ^ (s - 1) *
-            ∫ x in Ioi (0 : ℝ), (recipFractScaled k x : ℂ) * (x : ℂ) ^ (s - 1)) := by
+            ∫ x in Ioi (0 : ℝ), (q2 k x : ℂ) * (x : ℂ) ^ (s - 1)) := by
           rw [← mul_assoc, inv_mul_cancel₀ hpow_ne, one_mul]
       _ = ((k : ℂ) ^ (s - 1))⁻¹ * ((k : ℂ)⁻¹ * -(riemannZeta s / s)) := by rw [hscale]
       _ = -(riemannZeta s / (s * (k : ℂ) ^ s)) := by rw [hpow_s]; field_simp [hk_ne, hpow_ne]
-  have hint_Ioi0 := integrableOn_Ioi_recipFractScaled_cpow k hk s hs.1 hs.2
-  have h_union : ∫ x in Ioi (0 : ℝ), (recipFractScaled k x : ℂ) * (x : ℂ) ^ (s - 1) =
-      (∫ x in Ioc (0 : ℝ) 1, (recipFractScaled k x : ℂ) * (x : ℂ) ^ (s - 1)) +
-      (∫ x in Ioi (1 : ℝ), (recipFractScaled k x : ℂ) * (x : ℂ) ^ (s - 1)) := by
+  have hint_Ioi0 := q22 k hk s hs.1 hs.2
+  have h_union : ∫ x in Ioi (0 : ℝ), (q2 k x : ℂ) * (x : ℂ) ^ (s - 1) =
+      (∫ x in Ioc (0 : ℝ) 1, (q2 k x : ℂ) * (x : ℂ) ^ (s - 1)) +
+      (∫ x in Ioi (1 : ℝ), (q2 k x : ℂ) * (x : ℂ) ^ (s - 1)) := by
     rw [(Set.Ioc_union_Ioi_eq_Ioi zero_le_one).symm]
     exact setIntegral_union Set.Ioc_disjoint_Ioi_same measurableSet_Ioi
       (hint_Ioi0.mono_set fun _ hx => hx.1) (hint_Ioi0.mono_set (Set.Ioi_subset_Ioi zero_le_one))
-  have h_Ioi1 : ∫ x in Ioi (1 : ℝ), (recipFractScaled k x : ℂ) * (x : ℂ) ^ (s - 1) =
+  have h_Ioi1 : ∫ x in Ioi (1 : ℝ), (q2 k x : ℂ) * (x : ℂ) ^ (s - 1) =
       -(1 / ((k : ℂ) * (s - 1))) := by
     have h_ae : ∀ᵐ x ∂(volume.restrict (Ioi (1 : ℝ))),
-        (recipFractScaled k x : ℂ) * (x : ℂ) ^ (s - 1) = (1 / (k : ℂ)) * (x : ℂ) ^ (s - 2) := by
+        (q2 k x : ℂ) * (x : ℂ) ^ (s - 1) = (1 / (k : ℂ)) * (x : ℂ) ^ (s - 2) := by
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-      rw [recipFractScaled_eq_of_gt_one hk hx]
+      rw [q9 hk hx]
       have hx_ne : (x : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (lt_trans zero_lt_one hx).ne'
       have hexp : (x : ℂ) ^ (s - 2) = (x : ℂ) ^ (s - 1) * (x : ℂ) ^ (-1 : ℂ) := by
         rw [← Complex.cpow_add _ _ hx_ne]
@@ -814,14 +814,14 @@ lemma integral_Ioc_recipFractScaled_cpow (k : ℝ) (hk : 1 ≤ k) (s : ℂ)
       ring
     rw [integral_congr_ae h_ae, integral_const_mul]
     have hre : (s - 2).re < -1 := by simp [Complex.sub_re]; linarith [hs.2]
-    have h := integral_Ioi_cpow_of_lt_one hre
+    have h := q19 hre
     rw [show s - 2 + 1 = s - 1 from by ring] at h
     rw [h]
     field_simp [hk_ne, sub_ne_zero.mpr hs_ne_one]
   rw [hIoi0, h_Ioi1] at h_union
   linear_combination -h_union
 
-lemma riemannZeta_zero_strip_symm {s : ℂ} (hz : riemannZeta s = 0)
+lemma q34 {s : ℂ} (hz : riemannZeta s = 0)
     (h_not_triv : ¬∃ n : ℕ, s = -2 * (n + 1)) (h_not_one : s ≠ 1) :
     (0 < s.re ∧ s.re < 1) ∧ (riemannZeta (1 - s) = 0 ∧ 0 < (1 - s).re ∧ (1 - s).re < 1) := by
   have hs_lt_one : s.re < 1 := by
@@ -881,7 +881,7 @@ lemma riemannZeta_zero_strip_symm {s : ℂ} (hz : riemannZeta s = 0)
 open scoped InnerProductSpace
 open RiemannHypothesis
 
-private lemma nonzero_of_dense
+private lemma q37
     (hd : Dense {fractScalarInvSumL2 n c θ | (n) (c) (θ)
         (hθ : ∀ i, θ i ∈ Ioc 0 1) (hc : ∑ i, c i * θ i = 0)})
     (s : ℂ) (hs : 1 / 2 < s.re) (hu : s.re < 1) : riemannZeta s ≠ 0 := by
@@ -918,10 +918,10 @@ private lemma nonzero_of_dense
   have htest (t : ℝ) (ht : t ∈ Ioc (0 : ℝ) 1) :
       L ((fractScalarInv_memLp2 t).toLp _) = (t : ℂ) / (s - 1) := by
     rw [hL]
-    have he : fractScalarInv t = recipFractScaled t⁻¹ := by
+    have he : fractScalarInv t = q2 t⁻¹ := by
       funext x
-      simp [fractScalarInv, recipFractScaled, div_eq_mul_inv, mul_comm]
-    rw [he, integral_Ioc_recipFractScaled_cpow t⁻¹ ((one_le_inv₀ ht.1).mpr ht.2)
+      simp [fractScalarInv, q2, div_eq_mul_inv, mul_comm]
+    rw [he, q26 t⁻¹ ((one_le_inv₀ ht.1).mpr ht.2)
       s ⟨hpos, hu⟩, hz, zero_div, sub_zero, Complex.ofReal_inv]
     simp [div_eq_mul_inv, mul_comm]
   have hvan : {fractScalarInvSumL2 n c θ | (n) (c) (θ)
@@ -949,9 +949,9 @@ end OMA.NymanMellin
 
 theorem OMA.solution : OMA.R_RiemannHypothesis_beurling_nyman_criterion_R1.H2 := by
   intro hd s hz htriv hone
-  obtain ⟨hs, href, hstrip⟩ := OMA.NymanMellin.riemannZeta_zero_strip_symm hz htriv hone
+  obtain ⟨hs, href, hstrip⟩ := OMA.NymanMellin.q34 hz htriv hone
   by_contra hne
   rcases lt_or_gt_of_ne hne with h | h
-  · exact OMA.NymanMellin.nonzero_of_dense hd (1 - s)
+  · exact OMA.NymanMellin.q37 hd (1 - s)
       (by rw [Complex.sub_re, Complex.one_re]; linarith) hstrip.2 href
-  · exact OMA.NymanMellin.nonzero_of_dense hd s h hs.2 hz
+  · exact OMA.NymanMellin.q37 hd s h hs.2 hz

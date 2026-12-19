@@ -11,7 +11,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_267503.main := by
   · have h2 := (summable_nat_add_iff 1).mpr (Real.summable_one_div_nat_pow.mpr one_lt_two)
     refine h2.congr (fun n => ?_)
     simp only [Nat.cast_add, Nat.cast_one, div_pow, one_pow]
-  · have h0 := h.tendsto_atTop_zero
-    have h1 := (tendsto_natCast_div_add_atTop (1:ℝ)).pow 2
-    rw [one_pow] at h1
-    exact one_ne_zero (tendsto_nhds_unique h1 h0)
+  · exact one_ne_zero (tendsto_nhds_unique (by simpa using (tendsto_natCast_div_add_atTop (1:ℝ)).pow 2) h.tendsto_atTop_zero)

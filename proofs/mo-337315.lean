@@ -204,7 +204,7 @@ section
 set_option maxHeartbeats 0 in
 section
 
-def wt : List Pt := [(0,512), (1792,1536), (3072,3584), (768,3328), (1794,3442), (2432,2560), (384,1920), (896,1024), (243,1403), (1386,1304), (448,768), (534,2470), (2361,3505), (2787,3128), (2147,2104), (1162,1176), (171,1139), (1589,1420), (1452,3404), (2118,3478), (312,1656), (714,920), (2292,2336), (287,676), (1029,1100), (2597,2824), (1274,1240), (459,2195), (123,963), (2028,3468), (1992,1856), (623,868), (1687,1476), (1686,3430), (1491,1364), (182,616), (1920,3456), (1119,3367), (2253,3493), (1099,1140), (1605,3421), (1218,1208), (805,972), (1330,1272), (560,832), (1272,3384), (2073,3473), (225,1337), (1435,1332), (966,1064), (348,1788)]
+def witnesses : List Pt := [(0,512), (1792,1536), (3072,3584), (768,3328), (1794,3442), (2432,2560), (384,1920), (896,1024), (243,1403), (1386,1304), (448,768), (534,2470), (2361,3505), (2787,3128), (2147,2104), (1162,1176), (171,1139), (1589,1420), (1452,3404), (2118,3478), (312,1656), (714,920), (2292,2336), (287,676), (1029,1100), (2597,2824), (1274,1240), (459,2195), (123,963), (2028,3468), (1992,1856), (623,868), (1687,1476), (1686,3430), (1491,1364), (182,616), (1920,3456), (1119,3367), (2253,3493), (1099,1140), (1605,3421), (1218,1208), (805,972), (1330,1272), (560,832), (1272,3384), (2073,3473), (225,1337), (1435,1332), (966,1064), (348,1788)]
 end
 
 end
@@ -217,18 +217,20 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell0 : valid wt 100 (9501*256^2) 64 (-64) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell1 : valid wt 100 (9501*256^2) 64 (-63) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell2 : valid wt 100 (9501*256^2) 64 (-62) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell3 : valid wt 100 (9501*256^2) 64 (-61) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell4 : valid wt 100 (9501*256^2) 64 (-60) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell5 : valid wt 100 (9501*256^2) 64 (-59) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell6 : valid wt 100 (9501*256^2) 64 (-58) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell7 : valid wt 100 (9501*256^2) 64 (-57) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell8 : valid wt 100 (9501*256^2) 64 (-56) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell9 : valid wt 100 (9501*256^2) 64 (-55) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell10 : valid wt 100 (9501*256^2) 64 (-54) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell11 : valid wt 100 (9501*256^2) 64 (-53) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+abbrev ok (d k : ℤ) : Prop := valid witnesses 100 (9501*256^2) d k
+
+theorem cell0 : ok 64 (-64) := by apply leaf <;> decide +kernel
+theorem cell1 : ok 64 (-63) := by apply leaf <;> decide +kernel
+theorem cell2 : ok 64 (-62) := by apply leaf <;> decide +kernel
+theorem cell3 : ok 64 (-61) := by apply leaf <;> decide +kernel
+theorem cell4 : ok 64 (-60) := by apply leaf <;> decide +kernel
+theorem cell5 : ok 64 (-59) := by apply leaf <;> decide +kernel
+theorem cell6 : ok 64 (-58) := by apply leaf <;> decide +kernel
+theorem cell7 : ok 64 (-57) := by apply leaf <;> decide +kernel
+theorem cell8 : ok 64 (-56) := by apply leaf <;> decide +kernel
+theorem cell9 : ok 64 (-55) := by apply leaf <;> decide +kernel
+theorem cell10 : ok 64 (-54) := by apply leaf <;> decide +kernel
+theorem cell11 : ok 64 (-53) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -241,18 +243,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell12 : valid wt 100 (9501*256^2) 64 (-52) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell13 : valid wt 100 (9501*256^2) 64 (-51) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell14 : valid wt 100 (9501*256^2) 128 (-100) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell15 : valid wt 100 (9501*256^2) 128 (-99) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell16 : valid wt 100 (9501*256^2) 128 (-98) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell17 : valid wt 100 (9501*256^2) 128 (-97) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell18 : valid wt 100 (9501*256^2) 64 (-48) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell19 : valid wt 100 (9501*256^2) 128 (-94) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell20 : valid wt 100 (9501*256^2) 128 (-93) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell21 : valid wt 100 (9501*256^2) 128 (-92) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell22 : valid wt 100 (9501*256^2) 128 (-91) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell23 : valid wt 100 (9501*256^2) 128 (-90) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell12 : ok 64 (-52) := by apply leaf <;> decide +kernel
+theorem cell13 : ok 64 (-51) := by apply leaf <;> decide +kernel
+theorem cell14 : ok 128 (-100) := by apply leaf <;> decide +kernel
+theorem cell15 : ok 128 (-99) := by apply leaf <;> decide +kernel
+theorem cell16 : ok 128 (-98) := by apply leaf <;> decide +kernel
+theorem cell17 : ok 128 (-97) := by apply leaf <;> decide +kernel
+theorem cell18 : ok 64 (-48) := by apply leaf <;> decide +kernel
+theorem cell19 : ok 128 (-94) := by apply leaf <;> decide +kernel
+theorem cell20 : ok 128 (-93) := by apply leaf <;> decide +kernel
+theorem cell21 : ok 128 (-92) := by apply leaf <;> decide +kernel
+theorem cell22 : ok 128 (-91) := by apply leaf <;> decide +kernel
+theorem cell23 : ok 128 (-90) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -265,18 +267,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell24 : valid wt 100 (9501*256^2) 128 (-89) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell25 : valid wt 100 (9501*256^2) 128 (-88) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell26 : valid wt 100 (9501*256^2) 256 (-174) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell27 : valid wt 100 (9501*256^2) 256 (-173) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell28 : valid wt 100 (9501*256^2) 256 (-172) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell29 : valid wt 100 (9501*256^2) 256 (-171) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell30 : valid wt 100 (9501*256^2) 256 (-170) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell31 : valid wt 100 (9501*256^2) 256 (-169) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell32 : valid wt 100 (9501*256^2) 256 (-168) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell33 : valid wt 100 (9501*256^2) 256 (-167) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell34 : valid wt 100 (9501*256^2) 256 (-166) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell35 : valid wt 100 (9501*256^2) 256 (-165) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell24 : ok 128 (-89) := by apply leaf <;> decide +kernel
+theorem cell25 : ok 128 (-88) := by apply leaf <;> decide +kernel
+theorem cell26 : ok 256 (-174) := by apply leaf <;> decide +kernel
+theorem cell27 : ok 256 (-173) := by apply leaf <;> decide +kernel
+theorem cell28 : ok 256 (-172) := by apply leaf <;> decide +kernel
+theorem cell29 : ok 256 (-171) := by apply leaf <;> decide +kernel
+theorem cell30 : ok 256 (-170) := by apply leaf <;> decide +kernel
+theorem cell31 : ok 256 (-169) := by apply leaf <;> decide +kernel
+theorem cell32 : ok 256 (-168) := by apply leaf <;> decide +kernel
+theorem cell33 : ok 256 (-167) := by apply leaf <;> decide +kernel
+theorem cell34 : ok 256 (-166) := by apply leaf <;> decide +kernel
+theorem cell35 : ok 256 (-165) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -289,18 +291,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell36 : valid wt 100 (9501*256^2) 128 (-82) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell37 : valid wt 100 (9501*256^2) 128 (-81) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell38 : valid wt 100 (9501*256^2) 256 (-160) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell39 : valid wt 100 (9501*256^2) 256 (-159) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell40 : valid wt 100 (9501*256^2) 128 (-79) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell41 : valid wt 100 (9501*256^2) 128 (-78) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell42 : valid wt 100 (9501*256^2) 128 (-77) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell43 : valid wt 100 (9501*256^2) 128 (-76) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell44 : valid wt 100 (9501*256^2) 128 (-75) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell45 : valid wt 100 (9501*256^2) 128 (-74) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell46 : valid wt 100 (9501*256^2) 128 (-73) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell47 : valid wt 100 (9501*256^2) 128 (-72) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell36 : ok 128 (-82) := by apply leaf <;> decide +kernel
+theorem cell37 : ok 128 (-81) := by apply leaf <;> decide +kernel
+theorem cell38 : ok 256 (-160) := by apply leaf <;> decide +kernel
+theorem cell39 : ok 256 (-159) := by apply leaf <;> decide +kernel
+theorem cell40 : ok 128 (-79) := by apply leaf <;> decide +kernel
+theorem cell41 : ok 128 (-78) := by apply leaf <;> decide +kernel
+theorem cell42 : ok 128 (-77) := by apply leaf <;> decide +kernel
+theorem cell43 : ok 128 (-76) := by apply leaf <;> decide +kernel
+theorem cell44 : ok 128 (-75) := by apply leaf <;> decide +kernel
+theorem cell45 : ok 128 (-74) := by apply leaf <;> decide +kernel
+theorem cell46 : ok 128 (-73) := by apply leaf <;> decide +kernel
+theorem cell47 : ok 128 (-72) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -313,18 +315,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell48 : valid wt 100 (9501*256^2) 128 (-71) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell49 : valid wt 100 (9501*256^2) 128 (-70) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell50 : valid wt 100 (9501*256^2) 128 (-69) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell51 : valid wt 100 (9501*256^2) 128 (-68) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell52 : valid wt 100 (9501*256^2) 128 (-67) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell53 : valid wt 100 (9501*256^2) 128 (-66) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell54 : valid wt 100 (9501*256^2) 128 (-65) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell55 : valid wt 100 (9501*256^2) 128 (-64) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell56 : valid wt 100 (9501*256^2) 128 (-63) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell57 : valid wt 100 (9501*256^2) 128 (-62) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell58 : valid wt 100 (9501*256^2) 128 (-61) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell59 : valid wt 100 (9501*256^2) 128 (-60) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell48 : ok 128 (-71) := by apply leaf <;> decide +kernel
+theorem cell49 : ok 128 (-70) := by apply leaf <;> decide +kernel
+theorem cell50 : ok 128 (-69) := by apply leaf <;> decide +kernel
+theorem cell51 : ok 128 (-68) := by apply leaf <;> decide +kernel
+theorem cell52 : ok 128 (-67) := by apply leaf <;> decide +kernel
+theorem cell53 : ok 128 (-66) := by apply leaf <;> decide +kernel
+theorem cell54 : ok 128 (-65) := by apply leaf <;> decide +kernel
+theorem cell55 : ok 128 (-64) := by apply leaf <;> decide +kernel
+theorem cell56 : ok 128 (-63) := by apply leaf <;> decide +kernel
+theorem cell57 : ok 128 (-62) := by apply leaf <;> decide +kernel
+theorem cell58 : ok 128 (-61) := by apply leaf <;> decide +kernel
+theorem cell59 : ok 128 (-60) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -337,18 +339,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell60 : valid wt 100 (9501*256^2) 128 (-59) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell61 : valid wt 100 (9501*256^2) 128 (-58) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell62 : valid wt 100 (9501*256^2) 128 (-57) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell63 : valid wt 100 (9501*256^2) 128 (-56) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell64 : valid wt 100 (9501*256^2) 128 (-55) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell65 : valid wt 100 (9501*256^2) 128 (-54) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell66 : valid wt 100 (9501*256^2) 128 (-53) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell67 : valid wt 100 (9501*256^2) 128 (-52) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell68 : valid wt 100 (9501*256^2) 128 (-51) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell69 : valid wt 100 (9501*256^2) 128 (-50) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell70 : valid wt 100 (9501*256^2) 128 (-49) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell71 : valid wt 100 (9501*256^2) 128 (-48) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell60 : ok 128 (-59) := by apply leaf <;> decide +kernel
+theorem cell61 : ok 128 (-58) := by apply leaf <;> decide +kernel
+theorem cell62 : ok 128 (-57) := by apply leaf <;> decide +kernel
+theorem cell63 : ok 128 (-56) := by apply leaf <;> decide +kernel
+theorem cell64 : ok 128 (-55) := by apply leaf <;> decide +kernel
+theorem cell65 : ok 128 (-54) := by apply leaf <;> decide +kernel
+theorem cell66 : ok 128 (-53) := by apply leaf <;> decide +kernel
+theorem cell67 : ok 128 (-52) := by apply leaf <;> decide +kernel
+theorem cell68 : ok 128 (-51) := by apply leaf <;> decide +kernel
+theorem cell69 : ok 128 (-50) := by apply leaf <;> decide +kernel
+theorem cell70 : ok 128 (-49) := by apply leaf <;> decide +kernel
+theorem cell71 : ok 128 (-48) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -361,18 +363,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell72 : valid wt 100 (9501*256^2) 128 (-47) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell73 : valid wt 100 (9501*256^2) 128 (-46) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell74 : valid wt 100 (9501*256^2) 128 (-45) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell75 : valid wt 100 (9501*256^2) 128 (-44) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell76 : valid wt 100 (9501*256^2) 128 (-43) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell77 : valid wt 100 (9501*256^2) 256 (-84) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell78 : valid wt 100 (9501*256^2) 256 (-83) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell79 : valid wt 100 (9501*256^2) 256 (-82) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell80 : valid wt 100 (9501*256^2) 256 (-81) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell81 : valid wt 100 (9501*256^2) 256 (-80) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell82 : valid wt 100 (9501*256^2) 256 (-79) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell83 : valid wt 100 (9501*256^2) 256 (-78) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell72 : ok 128 (-47) := by apply leaf <;> decide +kernel
+theorem cell73 : ok 128 (-46) := by apply leaf <;> decide +kernel
+theorem cell74 : ok 128 (-45) := by apply leaf <;> decide +kernel
+theorem cell75 : ok 128 (-44) := by apply leaf <;> decide +kernel
+theorem cell76 : ok 128 (-43) := by apply leaf <;> decide +kernel
+theorem cell77 : ok 256 (-84) := by apply leaf <;> decide +kernel
+theorem cell78 : ok 256 (-83) := by apply leaf <;> decide +kernel
+theorem cell79 : ok 256 (-82) := by apply leaf <;> decide +kernel
+theorem cell80 : ok 256 (-81) := by apply leaf <;> decide +kernel
+theorem cell81 : ok 256 (-80) := by apply leaf <;> decide +kernel
+theorem cell82 : ok 256 (-79) := by apply leaf <;> decide +kernel
+theorem cell83 : ok 256 (-78) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -385,18 +387,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell84 : valid wt 100 (9501*256^2) 256 (-77) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell85 : valid wt 100 (9501*256^2) 256 (-76) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell86 : valid wt 100 (9501*256^2) 256 (-75) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell87 : valid wt 100 (9501*256^2) 256 (-74) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell88 : valid wt 100 (9501*256^2) 256 (-73) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell89 : valid wt 100 (9501*256^2) 256 (-72) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell90 : valid wt 100 (9501*256^2) 256 (-71) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell91 : valid wt 100 (9501*256^2) 256 (-70) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell92 : valid wt 100 (9501*256^2) 256 (-69) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell93 : valid wt 100 (9501*256^2) 128 (-34) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell94 : valid wt 100 (9501*256^2) 128 (-33) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell95 : valid wt 100 (9501*256^2) 128 (-32) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell84 : ok 256 (-77) := by apply leaf <;> decide +kernel
+theorem cell85 : ok 256 (-76) := by apply leaf <;> decide +kernel
+theorem cell86 : ok 256 (-75) := by apply leaf <;> decide +kernel
+theorem cell87 : ok 256 (-74) := by apply leaf <;> decide +kernel
+theorem cell88 : ok 256 (-73) := by apply leaf <;> decide +kernel
+theorem cell89 : ok 256 (-72) := by apply leaf <;> decide +kernel
+theorem cell90 : ok 256 (-71) := by apply leaf <;> decide +kernel
+theorem cell91 : ok 256 (-70) := by apply leaf <;> decide +kernel
+theorem cell92 : ok 256 (-69) := by apply leaf <;> decide +kernel
+theorem cell93 : ok 128 (-34) := by apply leaf <;> decide +kernel
+theorem cell94 : ok 128 (-33) := by apply leaf <;> decide +kernel
+theorem cell95 : ok 128 (-32) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -409,18 +411,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell96 : valid wt 100 (9501*256^2) 128 (-31) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell97 : valid wt 100 (9501*256^2) 64 (-15) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell98 : valid wt 100 (9501*256^2) 64 (-14) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell99 : valid wt 100 (9501*256^2) 64 (-13) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell100 : valid wt 100 (9501*256^2) 32 (-6) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell101 : valid wt 100 (9501*256^2) 32 (-5) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell102 : valid wt 100 (9501*256^2) 32 (-4) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell103 : valid wt 100 (9501*256^2) 32 (-3) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell104 : valid wt 100 (9501*256^2) 32 (-2) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell105 : valid wt 100 (9501*256^2) 32 (-1) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell106 : valid wt 100 (9501*256^2) 64 (0) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell107 : valid wt 100 (9501*256^2) 64 (1) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell96 : ok 128 (-31) := by apply leaf <;> decide +kernel
+theorem cell97 : ok 64 (-15) := by apply leaf <;> decide +kernel
+theorem cell98 : ok 64 (-14) := by apply leaf <;> decide +kernel
+theorem cell99 : ok 64 (-13) := by apply leaf <;> decide +kernel
+theorem cell100 : ok 32 (-6) := by apply leaf <;> decide +kernel
+theorem cell101 : ok 32 (-5) := by apply leaf <;> decide +kernel
+theorem cell102 : ok 32 (-4) := by apply leaf <;> decide +kernel
+theorem cell103 : ok 32 (-3) := by apply leaf <;> decide +kernel
+theorem cell104 : ok 32 (-2) := by apply leaf <;> decide +kernel
+theorem cell105 : ok 32 (-1) := by apply leaf <;> decide +kernel
+theorem cell106 : ok 64 (0) := by apply leaf <;> decide +kernel
+theorem cell107 : ok 64 (1) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -433,18 +435,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell108 : valid wt 100 (9501*256^2) 64 (2) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell109 : valid wt 100 (9501*256^2) 64 (3) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell110 : valid wt 100 (9501*256^2) 64 (4) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell111 : valid wt 100 (9501*256^2) 128 (10) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell112 : valid wt 100 (9501*256^2) 128 (11) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell113 : valid wt 100 (9501*256^2) 256 (24) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell114 : valid wt 100 (9501*256^2) 256 (25) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell115 : valid wt 100 (9501*256^2) 256 (26) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell116 : valid wt 100 (9501*256^2) 256 (27) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell117 : valid wt 100 (9501*256^2) 128 (14) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell118 : valid wt 100 (9501*256^2) 128 (15) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell119 : valid wt 100 (9501*256^2) 64 (8) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell108 : ok 64 (2) := by apply leaf <;> decide +kernel
+theorem cell109 : ok 64 (3) := by apply leaf <;> decide +kernel
+theorem cell110 : ok 64 (4) := by apply leaf <;> decide +kernel
+theorem cell111 : ok 128 (10) := by apply leaf <;> decide +kernel
+theorem cell112 : ok 128 (11) := by apply leaf <;> decide +kernel
+theorem cell113 : ok 256 (24) := by apply leaf <;> decide +kernel
+theorem cell114 : ok 256 (25) := by apply leaf <;> decide +kernel
+theorem cell115 : ok 256 (26) := by apply leaf <;> decide +kernel
+theorem cell116 : ok 256 (27) := by apply leaf <;> decide +kernel
+theorem cell117 : ok 128 (14) := by apply leaf <;> decide +kernel
+theorem cell118 : ok 128 (15) := by apply leaf <;> decide +kernel
+theorem cell119 : ok 64 (8) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -457,18 +459,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell120 : valid wt 100 (9501*256^2) 64 (9) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell121 : valid wt 100 (9501*256^2) 32 (5) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell122 : valid wt 100 (9501*256^2) 64 (12) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell123 : valid wt 100 (9501*256^2) 64 (13) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell124 : valid wt 100 (9501*256^2) 32 (7) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell125 : valid wt 100 (9501*256^2) 32 (8) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell126 : valid wt 100 (9501*256^2) 32 (9) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell127 : valid wt 100 (9501*256^2) 32 (10) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell128 : valid wt 100 (9501*256^2) 32 (11) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell129 : valid wt 100 (9501*256^2) 32 (12) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell130 : valid wt 100 (9501*256^2) 32 (13) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell131 : valid wt 100 (9501*256^2) 32 (14) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell120 : ok 64 (9) := by apply leaf <;> decide +kernel
+theorem cell121 : ok 32 (5) := by apply leaf <;> decide +kernel
+theorem cell122 : ok 64 (12) := by apply leaf <;> decide +kernel
+theorem cell123 : ok 64 (13) := by apply leaf <;> decide +kernel
+theorem cell124 : ok 32 (7) := by apply leaf <;> decide +kernel
+theorem cell125 : ok 32 (8) := by apply leaf <;> decide +kernel
+theorem cell126 : ok 32 (9) := by apply leaf <;> decide +kernel
+theorem cell127 : ok 32 (10) := by apply leaf <;> decide +kernel
+theorem cell128 : ok 32 (11) := by apply leaf <;> decide +kernel
+theorem cell129 : ok 32 (12) := by apply leaf <;> decide +kernel
+theorem cell130 : ok 32 (13) := by apply leaf <;> decide +kernel
+theorem cell131 : ok 32 (14) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -481,18 +483,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell132 : valid wt 100 (9501*256^2) 32 (15) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell133 : valid wt 100 (9501*256^2) 64 (32) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell134 : valid wt 100 (9501*256^2) 64 (33) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell135 : valid wt 100 (9501*256^2) 64 (34) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell136 : valid wt 100 (9501*256^2) 64 (35) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell137 : valid wt 100 (9501*256^2) 64 (36) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell138 : valid wt 100 (9501*256^2) 64 (37) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell139 : valid wt 100 (9501*256^2) 128 (76) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell140 : valid wt 100 (9501*256^2) 128 (77) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell141 : valid wt 100 (9501*256^2) 128 (78) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell142 : valid wt 100 (9501*256^2) 128 (79) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell143 : valid wt 100 (9501*256^2) 128 (80) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell132 : ok 32 (15) := by apply leaf <;> decide +kernel
+theorem cell133 : ok 64 (32) := by apply leaf <;> decide +kernel
+theorem cell134 : ok 64 (33) := by apply leaf <;> decide +kernel
+theorem cell135 : ok 64 (34) := by apply leaf <;> decide +kernel
+theorem cell136 : ok 64 (35) := by apply leaf <;> decide +kernel
+theorem cell137 : ok 64 (36) := by apply leaf <;> decide +kernel
+theorem cell138 : ok 64 (37) := by apply leaf <;> decide +kernel
+theorem cell139 : ok 128 (76) := by apply leaf <;> decide +kernel
+theorem cell140 : ok 128 (77) := by apply leaf <;> decide +kernel
+theorem cell141 : ok 128 (78) := by apply leaf <;> decide +kernel
+theorem cell142 : ok 128 (79) := by apply leaf <;> decide +kernel
+theorem cell143 : ok 128 (80) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -505,18 +507,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell144 : valid wt 100 (9501*256^2) 128 (81) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell145 : valid wt 100 (9501*256^2) 64 (41) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell146 : valid wt 100 (9501*256^2) 64 (42) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell147 : valid wt 100 (9501*256^2) 64 (43) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell148 : valid wt 100 (9501*256^2) 64 (44) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell149 : valid wt 100 (9501*256^2) 64 (45) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell150 : valid wt 100 (9501*256^2) 32 (23) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell151 : valid wt 100 (9501*256^2) 64 (48) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell152 : valid wt 100 (9501*256^2) 64 (49) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell153 : valid wt 100 (9501*256^2) 64 (50) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell154 : valid wt 100 (9501*256^2) 64 (51) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell155 : valid wt 100 (9501*256^2) 32 (26) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell144 : ok 128 (81) := by apply leaf <;> decide +kernel
+theorem cell145 : ok 64 (41) := by apply leaf <;> decide +kernel
+theorem cell146 : ok 64 (42) := by apply leaf <;> decide +kernel
+theorem cell147 : ok 64 (43) := by apply leaf <;> decide +kernel
+theorem cell148 : ok 64 (44) := by apply leaf <;> decide +kernel
+theorem cell149 : ok 64 (45) := by apply leaf <;> decide +kernel
+theorem cell150 : ok 32 (23) := by apply leaf <;> decide +kernel
+theorem cell151 : ok 64 (48) := by apply leaf <;> decide +kernel
+theorem cell152 : ok 64 (49) := by apply leaf <;> decide +kernel
+theorem cell153 : ok 64 (50) := by apply leaf <;> decide +kernel
+theorem cell154 : ok 64 (51) := by apply leaf <;> decide +kernel
+theorem cell155 : ok 32 (26) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -529,12 +531,12 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell156 : valid wt 100 (9501*256^2) 32 (27) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell157 : valid wt 100 (9501*256^2) 32 (28) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell158 : valid wt 100 (9501*256^2) 32 (29) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell159 : valid wt 100 (9501*256^2) 32 (30) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell160 : valid wt 100 (9501*256^2) 64 (62) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell161 : valid wt 100 (9501*256^2) 64 (63) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell156 : ok 32 (27) := by apply leaf <;> decide +kernel
+theorem cell157 : ok 32 (28) := by apply leaf <;> decide +kernel
+theorem cell158 : ok 32 (29) := by apply leaf <;> decide +kernel
+theorem cell159 : ok 32 (30) := by apply leaf <;> decide +kernel
+theorem cell160 : ok 64 (62) := by apply leaf <;> decide +kernel
+theorem cell161 : ok 64 (63) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -547,12 +549,12 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem lowerNeg : valid wt 100 (9501*256^2) 1 (-1) := (@node wt 100 (9501*256^2) 1 (-1) (@node wt 100 (9501*256^2) 2 (-2) (@node wt 100 (9501*256^2) 4 (-4) (@node wt 100 (9501*256^2) 8 (-8) (@node wt 100 (9501*256^2) 16 (-16) (@node wt 100 (9501*256^2) 32 (-32) cell0 cell1) (@node wt 100 (9501*256^2) 32 (-31) cell2 cell3)) (@node wt 100 (9501*256^2) 16 (-15) (@node wt 100 (9501*256^2) 32 (-30) cell4 cell5) (@node wt 100 (9501*256^2) 32 (-29) cell6 cell7))) (@node wt 100 (9501*256^2) 8 (-7) (@node wt 100 (9501*256^2) 16 (-14) (@node wt 100 (9501*256^2) 32 (-28) cell8 cell9) (@node wt 100 (9501*256^2) 32 (-27) cell10 cell11)) (@node wt 100 (9501*256^2) 16 (-13) (@node wt 100 (9501*256^2) 32 (-26) cell12 cell13) (@node wt 100 (9501*256^2) 32 (-25) (@node wt 100 (9501*256^2) 64 (-50) cell14 cell15) (@node wt 100 (9501*256^2) 64 (-49) cell16 cell17))))) (@node wt 100 (9501*256^2) 4 (-3) (@node wt 100 (9501*256^2) 8 (-6) (@node wt 100 (9501*256^2) 16 (-12) (@node wt 100 (9501*256^2) 32 (-24) cell18 (@node wt 100 (9501*256^2) 64 (-47) cell19 cell20)) (@node wt 100 (9501*256^2) 32 (-23) (@node wt 100 (9501*256^2) 64 (-46) cell21 cell22) (@node wt 100 (9501*256^2) 64 (-45) cell23 cell24))) (@node wt 100 (9501*256^2) 16 (-11) (@node wt 100 (9501*256^2) 32 (-22) (@node wt 100 (9501*256^2) 64 (-44) cell25 (@node wt 100 (9501*256^2) 128 (-87) cell26 cell27)) (@node wt 100 (9501*256^2) 64 (-43) (@node wt 100 (9501*256^2) 128 (-86) cell28 cell29) (@node wt 100 (9501*256^2) 128 (-85) cell30 cell31))) (@node wt 100 (9501*256^2) 32 (-21) (@node wt 100 (9501*256^2) 64 (-42) (@node wt 100 (9501*256^2) 128 (-84) cell32 cell33) (@node wt 100 (9501*256^2) 128 (-83) cell34 cell35)) (@node wt 100 (9501*256^2) 64 (-41) cell36 cell37)))) (@node wt 100 (9501*256^2) 8 (-5) (@node wt 100 (9501*256^2) 16 (-10) (@node wt 100 (9501*256^2) 32 (-20) (@node wt 100 (9501*256^2) 64 (-40) (@node wt 100 (9501*256^2) 128 (-80) cell38 cell39) cell40) (@node wt 100 (9501*256^2) 64 (-39) cell41 cell42)) (@node wt 100 (9501*256^2) 32 (-19) (@node wt 100 (9501*256^2) 64 (-38) cell43 cell44) (@node wt 100 (9501*256^2) 64 (-37) cell45 cell46))) (@node wt 100 (9501*256^2) 16 (-9) (@node wt 100 (9501*256^2) 32 (-18) (@node wt 100 (9501*256^2) 64 (-36) cell47 cell48) (@node wt 100 (9501*256^2) 64 (-35) cell49 cell50)) (@node wt 100 (9501*256^2) 32 (-17) (@node wt 100 (9501*256^2) 64 (-34) cell51 cell52) (@node wt 100 (9501*256^2) 64 (-33) cell53 cell54)))))) (@node wt 100 (9501*256^2) 2 (-1) (@node wt 100 (9501*256^2) 4 (-2) (@node wt 100 (9501*256^2) 8 (-4) (@node wt 100 (9501*256^2) 16 (-8) (@node wt 100 (9501*256^2) 32 (-16) (@node wt 100 (9501*256^2) 64 (-32) cell55 cell56) (@node wt 100 (9501*256^2) 64 (-31) cell57 cell58)) (@node wt 100 (9501*256^2) 32 (-15) (@node wt 100 (9501*256^2) 64 (-30) cell59 cell60) (@node wt 100 (9501*256^2) 64 (-29) cell61 cell62))) (@node wt 100 (9501*256^2) 16 (-7) (@node wt 100 (9501*256^2) 32 (-14) (@node wt 100 (9501*256^2) 64 (-28) cell63 cell64) (@node wt 100 (9501*256^2) 64 (-27) cell65 cell66)) (@node wt 100 (9501*256^2) 32 (-13) (@node wt 100 (9501*256^2) 64 (-26) cell67 cell68) (@node wt 100 (9501*256^2) 64 (-25) cell69 cell70)))) (@node wt 100 (9501*256^2) 8 (-3) (@node wt 100 (9501*256^2) 16 (-6) (@node wt 100 (9501*256^2) 32 (-12) (@node wt 100 (9501*256^2) 64 (-24) cell71 cell72) (@node wt 100 (9501*256^2) 64 (-23) cell73 cell74)) (@node wt 100 (9501*256^2) 32 (-11) (@node wt 100 (9501*256^2) 64 (-22) cell75 cell76) (@node wt 100 (9501*256^2) 64 (-21) (@node wt 100 (9501*256^2) 128 (-42) cell77 cell78) (@node wt 100 (9501*256^2) 128 (-41) cell79 cell80)))) (@node wt 100 (9501*256^2) 16 (-5) (@node wt 100 (9501*256^2) 32 (-10) (@node wt 100 (9501*256^2) 64 (-20) (@node wt 100 (9501*256^2) 128 (-40) cell81 cell82) (@node wt 100 (9501*256^2) 128 (-39) cell83 cell84)) (@node wt 100 (9501*256^2) 64 (-19) (@node wt 100 (9501*256^2) 128 (-38) cell85 cell86) (@node wt 100 (9501*256^2) 128 (-37) cell87 cell88))) (@node wt 100 (9501*256^2) 32 (-9) (@node wt 100 (9501*256^2) 64 (-18) (@node wt 100 (9501*256^2) 128 (-36) cell89 cell90) (@node wt 100 (9501*256^2) 128 (-35) cell91 cell92)) (@node wt 100 (9501*256^2) 64 (-17) cell93 cell94))))) (@node wt 100 (9501*256^2) 4 (-1) (@node wt 100 (9501*256^2) 8 (-2) (@node wt 100 (9501*256^2) 16 (-4) (@node wt 100 (9501*256^2) 32 (-8) (@node wt 100 (9501*256^2) 64 (-16) cell95 cell96) cell97) (@node wt 100 (9501*256^2) 32 (-7) cell98 cell99)) (@node wt 100 (9501*256^2) 16 (-3) cell100 cell101)) (@node wt 100 (9501*256^2) 8 (-1) (@node wt 100 (9501*256^2) 16 (-2) cell102 cell103) (@node wt 100 (9501*256^2) 16 (-1) cell104 cell105)))))
-theorem lowerPos : valid wt 100 (9501*256^2) 1 0 := (@node wt 100 (9501*256^2) 1 (0) (@node wt 100 (9501*256^2) 2 (0) (@node wt 100 (9501*256^2) 4 (0) (@node wt 100 (9501*256^2) 8 (0) (@node wt 100 (9501*256^2) 16 (0) (@node wt 100 (9501*256^2) 32 (0) cell106 cell107) (@node wt 100 (9501*256^2) 32 (1) cell108 cell109)) (@node wt 100 (9501*256^2) 16 (1) (@node wt 100 (9501*256^2) 32 (2) cell110 (@node wt 100 (9501*256^2) 64 (5) cell111 cell112)) (@node wt 100 (9501*256^2) 32 (3) (@node wt 100 (9501*256^2) 64 (6) (@node wt 100 (9501*256^2) 128 (12) cell113 cell114) (@node wt 100 (9501*256^2) 128 (13) cell115 cell116)) (@node wt 100 (9501*256^2) 64 (7) cell117 cell118)))) (@node wt 100 (9501*256^2) 8 (1) (@node wt 100 (9501*256^2) 16 (2) (@node wt 100 (9501*256^2) 32 (4) cell119 cell120) cell121) (@node wt 100 (9501*256^2) 16 (3) (@node wt 100 (9501*256^2) 32 (6) cell122 cell123) cell124))) (@node wt 100 (9501*256^2) 4 (1) (@node wt 100 (9501*256^2) 8 (2) (@node wt 100 (9501*256^2) 16 (4) cell125 cell126) (@node wt 100 (9501*256^2) 16 (5) cell127 cell128)) (@node wt 100 (9501*256^2) 8 (3) (@node wt 100 (9501*256^2) 16 (6) cell129 cell130) (@node wt 100 (9501*256^2) 16 (7) cell131 cell132)))) (@node wt 100 (9501*256^2) 2 (1) (@node wt 100 (9501*256^2) 4 (2) (@node wt 100 (9501*256^2) 8 (4) (@node wt 100 (9501*256^2) 16 (8) (@node wt 100 (9501*256^2) 32 (16) cell133 cell134) (@node wt 100 (9501*256^2) 32 (17) cell135 cell136)) (@node wt 100 (9501*256^2) 16 (9) (@node wt 100 (9501*256^2) 32 (18) cell137 cell138) (@node wt 100 (9501*256^2) 32 (19) (@node wt 100 (9501*256^2) 64 (38) cell139 cell140) (@node wt 100 (9501*256^2) 64 (39) cell141 cell142)))) (@node wt 100 (9501*256^2) 8 (5) (@node wt 100 (9501*256^2) 16 (10) (@node wt 100 (9501*256^2) 32 (20) (@node wt 100 (9501*256^2) 64 (40) cell143 cell144) cell145) (@node wt 100 (9501*256^2) 32 (21) cell146 cell147)) (@node wt 100 (9501*256^2) 16 (11) (@node wt 100 (9501*256^2) 32 (22) cell148 cell149) cell150))) (@node wt 100 (9501*256^2) 4 (3) (@node wt 100 (9501*256^2) 8 (6) (@node wt 100 (9501*256^2) 16 (12) (@node wt 100 (9501*256^2) 32 (24) cell151 cell152) (@node wt 100 (9501*256^2) 32 (25) cell153 cell154)) (@node wt 100 (9501*256^2) 16 (13) cell155 cell156)) (@node wt 100 (9501*256^2) 8 (7) (@node wt 100 (9501*256^2) 16 (14) cell157 cell158) (@node wt 100 (9501*256^2) 16 (15) cell159 (@node wt 100 (9501*256^2) 32 (31) cell160 cell161))))))
+theorem lowerNeg : valid witnesses 100 (9501*256^2) 1 (-1) := (@node witnesses 100 (9501*256^2) 1 (-1) (@node witnesses 100 (9501*256^2) 2 (-2) (@node witnesses 100 (9501*256^2) 4 (-4) (@node witnesses 100 (9501*256^2) 8 (-8) (@node witnesses 100 (9501*256^2) 16 (-16) (@node witnesses 100 (9501*256^2) 32 (-32) cell0 cell1) (@node witnesses 100 (9501*256^2) 32 (-31) cell2 cell3)) (@node witnesses 100 (9501*256^2) 16 (-15) (@node witnesses 100 (9501*256^2) 32 (-30) cell4 cell5) (@node witnesses 100 (9501*256^2) 32 (-29) cell6 cell7))) (@node witnesses 100 (9501*256^2) 8 (-7) (@node witnesses 100 (9501*256^2) 16 (-14) (@node witnesses 100 (9501*256^2) 32 (-28) cell8 cell9) (@node witnesses 100 (9501*256^2) 32 (-27) cell10 cell11)) (@node witnesses 100 (9501*256^2) 16 (-13) (@node witnesses 100 (9501*256^2) 32 (-26) cell12 cell13) (@node witnesses 100 (9501*256^2) 32 (-25) (@node witnesses 100 (9501*256^2) 64 (-50) cell14 cell15) (@node witnesses 100 (9501*256^2) 64 (-49) cell16 cell17))))) (@node witnesses 100 (9501*256^2) 4 (-3) (@node witnesses 100 (9501*256^2) 8 (-6) (@node witnesses 100 (9501*256^2) 16 (-12) (@node witnesses 100 (9501*256^2) 32 (-24) cell18 (@node witnesses 100 (9501*256^2) 64 (-47) cell19 cell20)) (@node witnesses 100 (9501*256^2) 32 (-23) (@node witnesses 100 (9501*256^2) 64 (-46) cell21 cell22) (@node witnesses 100 (9501*256^2) 64 (-45) cell23 cell24))) (@node witnesses 100 (9501*256^2) 16 (-11) (@node witnesses 100 (9501*256^2) 32 (-22) (@node witnesses 100 (9501*256^2) 64 (-44) cell25 (@node witnesses 100 (9501*256^2) 128 (-87) cell26 cell27)) (@node witnesses 100 (9501*256^2) 64 (-43) (@node witnesses 100 (9501*256^2) 128 (-86) cell28 cell29) (@node witnesses 100 (9501*256^2) 128 (-85) cell30 cell31))) (@node witnesses 100 (9501*256^2) 32 (-21) (@node witnesses 100 (9501*256^2) 64 (-42) (@node witnesses 100 (9501*256^2) 128 (-84) cell32 cell33) (@node witnesses 100 (9501*256^2) 128 (-83) cell34 cell35)) (@node witnesses 100 (9501*256^2) 64 (-41) cell36 cell37)))) (@node witnesses 100 (9501*256^2) 8 (-5) (@node witnesses 100 (9501*256^2) 16 (-10) (@node witnesses 100 (9501*256^2) 32 (-20) (@node witnesses 100 (9501*256^2) 64 (-40) (@node witnesses 100 (9501*256^2) 128 (-80) cell38 cell39) cell40) (@node witnesses 100 (9501*256^2) 64 (-39) cell41 cell42)) (@node witnesses 100 (9501*256^2) 32 (-19) (@node witnesses 100 (9501*256^2) 64 (-38) cell43 cell44) (@node witnesses 100 (9501*256^2) 64 (-37) cell45 cell46))) (@node witnesses 100 (9501*256^2) 16 (-9) (@node witnesses 100 (9501*256^2) 32 (-18) (@node witnesses 100 (9501*256^2) 64 (-36) cell47 cell48) (@node witnesses 100 (9501*256^2) 64 (-35) cell49 cell50)) (@node witnesses 100 (9501*256^2) 32 (-17) (@node witnesses 100 (9501*256^2) 64 (-34) cell51 cell52) (@node witnesses 100 (9501*256^2) 64 (-33) cell53 cell54)))))) (@node witnesses 100 (9501*256^2) 2 (-1) (@node witnesses 100 (9501*256^2) 4 (-2) (@node witnesses 100 (9501*256^2) 8 (-4) (@node witnesses 100 (9501*256^2) 16 (-8) (@node witnesses 100 (9501*256^2) 32 (-16) (@node witnesses 100 (9501*256^2) 64 (-32) cell55 cell56) (@node witnesses 100 (9501*256^2) 64 (-31) cell57 cell58)) (@node witnesses 100 (9501*256^2) 32 (-15) (@node witnesses 100 (9501*256^2) 64 (-30) cell59 cell60) (@node witnesses 100 (9501*256^2) 64 (-29) cell61 cell62))) (@node witnesses 100 (9501*256^2) 16 (-7) (@node witnesses 100 (9501*256^2) 32 (-14) (@node witnesses 100 (9501*256^2) 64 (-28) cell63 cell64) (@node witnesses 100 (9501*256^2) 64 (-27) cell65 cell66)) (@node witnesses 100 (9501*256^2) 32 (-13) (@node witnesses 100 (9501*256^2) 64 (-26) cell67 cell68) (@node witnesses 100 (9501*256^2) 64 (-25) cell69 cell70)))) (@node witnesses 100 (9501*256^2) 8 (-3) (@node witnesses 100 (9501*256^2) 16 (-6) (@node witnesses 100 (9501*256^2) 32 (-12) (@node witnesses 100 (9501*256^2) 64 (-24) cell71 cell72) (@node witnesses 100 (9501*256^2) 64 (-23) cell73 cell74)) (@node witnesses 100 (9501*256^2) 32 (-11) (@node witnesses 100 (9501*256^2) 64 (-22) cell75 cell76) (@node witnesses 100 (9501*256^2) 64 (-21) (@node witnesses 100 (9501*256^2) 128 (-42) cell77 cell78) (@node witnesses 100 (9501*256^2) 128 (-41) cell79 cell80)))) (@node witnesses 100 (9501*256^2) 16 (-5) (@node witnesses 100 (9501*256^2) 32 (-10) (@node witnesses 100 (9501*256^2) 64 (-20) (@node witnesses 100 (9501*256^2) 128 (-40) cell81 cell82) (@node witnesses 100 (9501*256^2) 128 (-39) cell83 cell84)) (@node witnesses 100 (9501*256^2) 64 (-19) (@node witnesses 100 (9501*256^2) 128 (-38) cell85 cell86) (@node witnesses 100 (9501*256^2) 128 (-37) cell87 cell88))) (@node witnesses 100 (9501*256^2) 32 (-9) (@node witnesses 100 (9501*256^2) 64 (-18) (@node witnesses 100 (9501*256^2) 128 (-36) cell89 cell90) (@node witnesses 100 (9501*256^2) 128 (-35) cell91 cell92)) (@node witnesses 100 (9501*256^2) 64 (-17) cell93 cell94))))) (@node witnesses 100 (9501*256^2) 4 (-1) (@node witnesses 100 (9501*256^2) 8 (-2) (@node witnesses 100 (9501*256^2) 16 (-4) (@node witnesses 100 (9501*256^2) 32 (-8) (@node witnesses 100 (9501*256^2) 64 (-16) cell95 cell96) cell97) (@node witnesses 100 (9501*256^2) 32 (-7) cell98 cell99)) (@node witnesses 100 (9501*256^2) 16 (-3) cell100 cell101)) (@node witnesses 100 (9501*256^2) 8 (-1) (@node witnesses 100 (9501*256^2) 16 (-2) cell102 cell103) (@node witnesses 100 (9501*256^2) 16 (-1) cell104 cell105)))))
+theorem lowerPos : valid witnesses 100 (9501*256^2) 1 0 := (@node witnesses 100 (9501*256^2) 1 (0) (@node witnesses 100 (9501*256^2) 2 (0) (@node witnesses 100 (9501*256^2) 4 (0) (@node witnesses 100 (9501*256^2) 8 (0) (@node witnesses 100 (9501*256^2) 16 (0) (@node witnesses 100 (9501*256^2) 32 (0) cell106 cell107) (@node witnesses 100 (9501*256^2) 32 (1) cell108 cell109)) (@node witnesses 100 (9501*256^2) 16 (1) (@node witnesses 100 (9501*256^2) 32 (2) cell110 (@node witnesses 100 (9501*256^2) 64 (5) cell111 cell112)) (@node witnesses 100 (9501*256^2) 32 (3) (@node witnesses 100 (9501*256^2) 64 (6) (@node witnesses 100 (9501*256^2) 128 (12) cell113 cell114) (@node witnesses 100 (9501*256^2) 128 (13) cell115 cell116)) (@node witnesses 100 (9501*256^2) 64 (7) cell117 cell118)))) (@node witnesses 100 (9501*256^2) 8 (1) (@node witnesses 100 (9501*256^2) 16 (2) (@node witnesses 100 (9501*256^2) 32 (4) cell119 cell120) cell121) (@node witnesses 100 (9501*256^2) 16 (3) (@node witnesses 100 (9501*256^2) 32 (6) cell122 cell123) cell124))) (@node witnesses 100 (9501*256^2) 4 (1) (@node witnesses 100 (9501*256^2) 8 (2) (@node witnesses 100 (9501*256^2) 16 (4) cell125 cell126) (@node witnesses 100 (9501*256^2) 16 (5) cell127 cell128)) (@node witnesses 100 (9501*256^2) 8 (3) (@node witnesses 100 (9501*256^2) 16 (6) cell129 cell130) (@node witnesses 100 (9501*256^2) 16 (7) cell131 cell132)))) (@node witnesses 100 (9501*256^2) 2 (1) (@node witnesses 100 (9501*256^2) 4 (2) (@node witnesses 100 (9501*256^2) 8 (4) (@node witnesses 100 (9501*256^2) 16 (8) (@node witnesses 100 (9501*256^2) 32 (16) cell133 cell134) (@node witnesses 100 (9501*256^2) 32 (17) cell135 cell136)) (@node witnesses 100 (9501*256^2) 16 (9) (@node witnesses 100 (9501*256^2) 32 (18) cell137 cell138) (@node witnesses 100 (9501*256^2) 32 (19) (@node witnesses 100 (9501*256^2) 64 (38) cell139 cell140) (@node witnesses 100 (9501*256^2) 64 (39) cell141 cell142)))) (@node witnesses 100 (9501*256^2) 8 (5) (@node witnesses 100 (9501*256^2) 16 (10) (@node witnesses 100 (9501*256^2) 32 (20) (@node witnesses 100 (9501*256^2) 64 (40) cell143 cell144) cell145) (@node witnesses 100 (9501*256^2) 32 (21) cell146 cell147)) (@node witnesses 100 (9501*256^2) 16 (11) (@node witnesses 100 (9501*256^2) 32 (22) cell148 cell149) cell150))) (@node witnesses 100 (9501*256^2) 4 (3) (@node witnesses 100 (9501*256^2) 8 (6) (@node witnesses 100 (9501*256^2) 16 (12) (@node witnesses 100 (9501*256^2) 32 (24) cell151 cell152) (@node witnesses 100 (9501*256^2) 32 (25) cell153 cell154)) (@node witnesses 100 (9501*256^2) 16 (13) cell155 cell156)) (@node witnesses 100 (9501*256^2) 8 (7) (@node witnesses 100 (9501*256^2) 16 (14) cell157 cell158) (@node witnesses 100 (9501*256^2) 16 (15) cell159 (@node witnesses 100 (9501*256^2) 32 (31) cell160 cell161))))))
 
 theorem common_lower {A B : RB} (ha : good A) (hb : good B) {t : ℝ}
     (ht₀ : -1 ≤ t) (ht₁ : t ≤ 1)
-    (hc : ∀ p ∈ wt, inside A t ((p.1:ℝ)/256) ((p.2:ℝ)/256) ∨
+    (hc : ∀ p ∈ witnesses, inside A t ((p.1:ℝ)/256) ((p.2:ℝ)/256) ∨
       inside B t ((p.1:ℝ)/256) ((p.2:ℝ)/256)) :
     (95.01:ℝ)*(1+t^2) < vol A + vol B := by
   let S : RB → RB := scale 256
@@ -562,7 +564,7 @@ theorem common_lower {A B : RB} (ha : good A) (hb : good B) {t : ℝ}
       inside (S r) t p.1 p.2 := by
     rcases h with ⟨h₁,h₂,h₃,h₄⟩
     refine ⟨?_,?_,?_,?_⟩ <;> dsimp [S,scale] <;> linarith
-  have hc' : ∀ p ∈ wt, inside (S A) t p.1 p.2 ∨ inside (S B) t p.1 p.2 :=
+  have hc' : ∀ p ∈ witnesses, inside (S A) t p.1 p.2 ∨ inside (S B) t p.1 p.2 :=
     fun p hp => (hc p hp).imp (si A p) (si B p)
   have hlarge : ((9501*256^2:ℤ):ℝ) * (1+t^2) < 100*(vol (S A)+vol (S B)) := by
     by_cases h : t ≤ 0
@@ -676,9 +678,9 @@ private def inScaledBody (p : Pt) : Bool :=
     -p.1+9*p.2 ≤ 29184 ∧ -11*p.1+3*p.2 ≤ 1536)
 
 set_option maxRecDepth 3000 in
-private theorem all_scaled : wt.all inScaledBody = true := by decide +kernel
+private theorem all_scaled : witnesses.all inScaledBody = true := by decide +kernel
 
-theorem witness_mem {p : Pt} (hp : p ∈ wt) :
+theorem witness_mem {p : Pt} (hp : p ∈ witnesses) :
     ((p.1 : ℝ)/256, (p.2 : ℝ)/256) ∈ body := by
   have h := List.all_eq_true.mp all_scaled p hp
   simp only [inScaledBody, decide_eq_true_eq] at h
@@ -708,7 +710,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_337315.main) := by
   have heq : (r 1).slope = (r 0).slope := hparallel 1 0
   have gr (i : Fin 2) : RectCertificate.good (measuredBounds (r i)) :=
     ⟨(hr.1 i).2.2.1.le, (hr.1 i).2.2.2.le⟩
-  have hc : ∀ p ∈ RectCertificate.wt,
+  have hc : ∀ p ∈ RectCertificate.witnesses,
       RectCertificate.inside (measuredBounds (r 0)) t ((p.1:ℝ)/256) ((p.2:ℝ)/256) ∨
       RectCertificate.inside (measuredBounds (r 1)) t ((p.1:ℝ)/256) ((p.2:ℝ)/256) := by
     intro p hp

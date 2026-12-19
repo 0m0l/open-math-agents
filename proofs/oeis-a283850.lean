@@ -405,29 +405,23 @@ private lemma v23 : (a 23 : ℚ) = 111111111111111111111111 := by exact_mod_cast
 private lemma v24 : (a 24 : ℚ) = 1111111111111111101110111 := by exact_mod_cast (show a 24 = 1111111111111111101110111 by have h := formula 24 (by norm_num); rw [LvZ_val] at h; norm_num at h; exact_mod_cast (by linarith : (a 24 : ℚ) = 1111111111111111101110111))
 private lemma v25 : (a 25 : ℚ) = 11111111111111111111111111 := by exact_mod_cast (show a 25 = 11111111111111111111111111 by have h := formula 25 (by norm_num); rw [LvZ_val] at h; norm_num at h; exact_mod_cast (by linarith : (a 25 : ℚ) = 11111111111111111111111111))
 
-private lemma recD (m : ℕ) : (1 : ℚ) * (a (m + 26) : ℚ) + (-10 : ℚ) * (a (m + 25) : ℚ) + (-1 : ℚ) * (a (m + 22) : ℚ) + (10 : ℚ) * (a (m + 21) : ℚ) = 0 := by
+private lemma hr (m : ℕ) : (a (m + 26) : ℚ) = 10 * a (m + 25) + a (m + 22) - 10 * a (m + 21) := by
   have h := recurrence (m + 26) (by omega)
-  rw [show m + 26 - 1 = m + 25 by omega, show m + 26 - 4 = m + 22 by omega, show m + 26 - 5 = m + 21 by omega] at h
+  simp only [Nat.reduceSubDiff] at h
   linarith
 
 set_option maxHeartbeats 0 in
 private lemma generating_function : PowerSeries.mk (fun n => (a n : ℚ)) * (10 * X ^ 5 - X ^ 4 - 10 * X + 1 : PowerSeries ℚ) = -10000000000000 * X ^ 25 + 1000000000000 * X ^ 24 - 1000000000000 * X ^ 23 + 100000000000 * X ^ 22 + 10000000000000 * X ^ 21 - 1000000000000 * X ^ 20 - 10000000000 * X ^ 16 + 1001000000000 * X ^ 15 - 100000000000 * X ^ 14 + 10000000000 * X ^ 12 - 100000000 * X ^ 10 + 100000000 * X ^ 9 - 10000000 * X ^ 8 + 10000 * X ^ 7 - 1000 * X ^ 6 + 10000 * X ^ 5 - 1000 * X ^ 4 + X ^ 3 + X ^ 2 + X + 1 := by
-  have el : ∀ S : PowerSeries ℚ, S * (10 * X ^ 5 - X ^ 4 - 10 * X + 1 : PowerSeries ℚ) = PowerSeries.C (1 : ℚ) * (S * X ^ 0) + PowerSeries.C (-10 : ℚ) * (S * X ^ 1) + PowerSeries.C (-1 : ℚ) * (S * X ^ 4) + PowerSeries.C (10 : ℚ) * (S * X ^ 5) := by
-    intro S
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  have er : (-10000000000000 * X ^ 25 + 1000000000000 * X ^ 24 - 1000000000000 * X ^ 23 + 100000000000 * X ^ 22 + 10000000000000 * X ^ 21 - 1000000000000 * X ^ 20 - 10000000000 * X ^ 16 + 1001000000000 * X ^ 15 - 100000000000 * X ^ 14 + 10000000000 * X ^ 12 - 100000000 * X ^ 10 + 100000000 * X ^ 9 - 10000000 * X ^ 8 + 10000 * X ^ 7 - 1000 * X ^ 6 + 10000 * X ^ 5 - 1000 * X ^ 4 + X ^ 3 + X ^ 2 + X + 1 : PowerSeries ℚ) = (X ^ 0 : PowerSeries ℚ) * PowerSeries.C (1 : ℚ) + (X ^ 1 : PowerSeries ℚ) * PowerSeries.C (1 : ℚ) + (X ^ 2 : PowerSeries ℚ) * PowerSeries.C (1 : ℚ) + (X ^ 3 : PowerSeries ℚ) * PowerSeries.C (1 : ℚ) + (X ^ 4 : PowerSeries ℚ) * PowerSeries.C (-1000 : ℚ) + (X ^ 5 : PowerSeries ℚ) * PowerSeries.C (10000 : ℚ) + (X ^ 6 : PowerSeries ℚ) * PowerSeries.C (-1000 : ℚ) + (X ^ 7 : PowerSeries ℚ) * PowerSeries.C (10000 : ℚ) + (X ^ 8 : PowerSeries ℚ) * PowerSeries.C (-10000000 : ℚ) + (X ^ 9 : PowerSeries ℚ) * PowerSeries.C (100000000 : ℚ) + (X ^ 10 : PowerSeries ℚ) * PowerSeries.C (-100000000 : ℚ) + (X ^ 12 : PowerSeries ℚ) * PowerSeries.C (10000000000 : ℚ) + (X ^ 14 : PowerSeries ℚ) * PowerSeries.C (-100000000000 : ℚ) + (X ^ 15 : PowerSeries ℚ) * PowerSeries.C (1001000000000 : ℚ) + (X ^ 16 : PowerSeries ℚ) * PowerSeries.C (-10000000000 : ℚ) + (X ^ 20 : PowerSeries ℚ) * PowerSeries.C (-1000000000000 : ℚ) + (X ^ 21 : PowerSeries ℚ) * PowerSeries.C (10000000000000 : ℚ) + (X ^ 22 : PowerSeries ℚ) * PowerSeries.C (100000000000 : ℚ) + (X ^ 23 : PowerSeries ℚ) * PowerSeries.C (-1000000000000 : ℚ) + (X ^ 24 : PowerSeries ℚ) * PowerSeries.C (1000000000000 : ℚ) + (X ^ 25 : PowerSeries ℚ) * PowerSeries.C (-10000000000000 : ℚ) := by
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  rw [el, er]
-  ext n
-  simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_mk]
-  rcases Nat.lt_or_ge n 26 with h | h
-  · interval_cases n <;> norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24, v25]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 26 := ⟨n - 26, by omega⟩
-    have hr := recD m
-    simp
-    linarith
+  have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : PowerSeries ℚ), PowerSeries.coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * PowerSeries.coeff k p :=
+    fun c _ k p => by rw [← map_ofNat PowerSeries.C, PowerSeries.coeff_C_mul]
+  ext k
+  rw [show ∀ g : PowerSeries ℚ, g * (10 * X ^ 5 - X ^ 4 - 10 * X + 1 : PowerSeries ℚ) = g - 10 * (g * X ^ 1) - (g * X ^ 4) + 10 * (g * X ^ 5) by intro; ring]
+  rcases Nat.lt_or_ge k 26 with h | h
+  · interval_cases k <;> simp [e, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_X, v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24, v25, hr,
+      -PowerSeries.coeff_zero_eq_constantCoeff] <;> (try norm_num) <;> ring
+  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 26 := ⟨k - 26, by omega⟩
+    simp [e, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_X, hr,
+      -PowerSeries.coeff_zero_eq_constantCoeff] <;> (try norm_num) <;> ring
 
 end OMA.Helpers_a283850
 

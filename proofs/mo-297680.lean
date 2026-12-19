@@ -1,112 +1,103 @@
 import OMAStatements.S_mo_297680
 import Mathlib
-namespace OMA.P297680
-open Polynomial OMA.S_mo_297680
 
-instance dirSys (A₀ : Type) [CommRing A₀] (f : A₀ →+* A₀) :
-    DirectedSystem (fun _ : ℕ => A₀) (fun i j (_ : i ≤ j) => ⇑(f ^ (j - i))) where
-  map_self := by intro i x; simp
-  map_map := by
-    intro k j i hij hjk x
-    simp only [RingHom.coe_pow]
-    rw [← Function.iterate_add_apply]
-    congr 1
-    omega
+namespace Mo297680Counterexample
 
-noncomputable def F : ℤ[X] →+* ℤ[X] := (expand ℤ 2).toRingHom
+abbrev A₀ : Type := ℕ → ZMod 2
 
-lemma F_apply (p : ℤ[X]) : F p = expand ℤ 2 p := rfl
+def shift : A₀ →+* A₀ where
+  toFun a n :=
+    match n with
+    | 0 => a 0
+    | k + 1 => a k
+  map_one' := by
+    ext n
+    cases n <;> rfl
+  map_mul' a b := by
+    ext n
+    cases n <;> rfl
+  map_zero' := by
+    ext n
+    cases n <;> rfl
+  map_add' a b := by
+    ext n
+    cases n <;> rfl
 
-lemma Fpow_eval (k : ℕ) (p : ℤ[X]) : ((F ^ k) p).eval 0 = p.eval 0 := by
-  induction k generalizing p with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ]
-    show ((F ^ n) (F p)).eval 0 = _
-    rw [ih, F_apply, expand_eval]
-    simp
+lemma shift_pow_zero_coord (m : ℕ) (a : A₀) : (shift ^ m) a 0 = a 0 := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    rw [pow_succ']
+    exact ih
 
-lemma Fpow_inj (k : ℕ) : Function.Injective ⇑(F ^ k) := by
-  rw [RingHom.coe_pow]
-  apply Function.Injective.iterate
-  exact expand_injective (by norm_num)
+lemma shift_pow_add_coord (m i : ℕ) (a : A₀) : (shift ^ m) a (i + m) = a i := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    rw [pow_succ']
+    exact ih
 
-noncomputable abbrev ofn (n : ℕ) : ℤ[X] →+* Lim ℤ[X] F :=
-  Ring.DirectLimit.of (fun _ : ℕ => ℤ[X]) (trans ℤ[X] F) n
+lemma trans_zero_coord (i j : ℕ) (hij : i ≤ j) (a : A₀) :
+    OMA.S_mo_297680.trans A₀ shift i j hij a 0 = a 0 :=
+  shift_pow_zero_coord (j - i) a
 
-lemma ofn_f (i j : ℕ) (h : i ≤ j) (x : ℤ[X]) : ofn j ((F ^ (j - i)) x) = ofn i x :=
-  Ring.DirectLimit.of_f (G := fun _ : ℕ => ℤ[X]) (f := trans ℤ[X] F) h x
+lemma trans_diag_coord (i j : ℕ) (hij : i ≤ j) (a : A₀) :
+    OMA.S_mo_297680.trans A₀ shift i j hij a j = a i := by
+  have h := shift_pow_add_coord (j - i) i a
+  rwa [Nat.add_sub_of_le hij] at h
 
-lemma ofn_inj (n : ℕ) : Function.Injective (ofn n) :=
-  Ring.DirectLimit.of_injective (G := fun _ : ℕ => ℤ[X]) (fun i j _ => F ^ (j - i))
-    (fun i j _ => Fpow_inj (j - i)) n
+noncomputable def φ₀ : OMA.S_mo_297680.Lim A₀ shift →+* ZMod 2 :=
+  Ring.DirectLimit.lift (fun _ : ℕ => A₀) (OMA.S_mo_297680.trans A₀ shift) (ZMod 2)
+    (fun _ => Pi.evalRingHom (fun _ : ℕ => ZMod 2) 0)
+    trans_zero_coord
 
-noncomputable def eps : Lim ℤ[X] F →+* ℤ :=
-  Ring.DirectLimit.lift (fun _ : ℕ => ℤ[X]) (trans ℤ[X] F) ℤ (fun _ => evalRingHom 0)
-    (fun i j _ x => by
-      simp only [coe_evalRingHom]
-      exact Fpow_eval (j - i) x)
+noncomputable def φ₁ : OMA.S_mo_297680.Lim A₀ shift →+* ZMod 2 :=
+  Ring.DirectLimit.lift (fun _ : ℕ => A₀) (OMA.S_mo_297680.trans A₀ shift) (ZMod 2)
+    (fun n => Pi.evalRingHom (fun _ : ℕ => ZMod 2) n)
+    trans_diag_coord
 
-lemma eps_ofn (n : ℕ) (x : ℤ[X]) : eps (ofn n x) = x.eval 0 := by
-  simp [eps, ofn]
+lemma φ₀_of (n : ℕ) (a : A₀) :
+    φ₀ (Ring.DirectLimit.of (fun _ : ℕ => A₀) (OMA.S_mo_297680.trans A₀ shift) n a) = a 0 :=
+  Ring.DirectLimit.lift_of _ _ _ _ _
 
-lemma disproof : ¬ (type_of% @OMA.S_mo_297680.main) := by
-  intro h
-  obtain ⟨I₀, hI⟩ := h ℤ[X] F (Ideal.span {ofn 1 X})
-  set S := ⋃ n : ℕ, Ring.DirectLimit.of _ (trans ℤ[X] F) n '' (⇑(F ^ n) '' (I₀ : Set ℤ[X]))
-    with hS
-  have hsub : S ⊆ (Ideal.span {ofn 0 X} : Set (Lim ℤ[X] F)) := by
-    intro z hz
-    have hzI : z ∈ Ideal.span {ofn 1 X} := by rw [hI]; exact Ideal.subset_span hz
-    rw [hS, Set.mem_iUnion] at hz
-    obtain ⟨n, w, ⟨y, hy, rfl⟩, rfl⟩ := hz
-    have e1 : Ring.DirectLimit.of _ (trans ℤ[X] F) n ((F ^ n) y) = ofn 0 y := by
-      have := ofn_f 0 n (Nat.zero_le n) y
-      simpa using this
-    rw [e1] at hzI ⊢
-    obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp hzI
-    have h0 : y.eval 0 = 0 := by
-      have := congrArg eps hb
-      rw [map_mul, eps_ofn, eps_ofn] at this
-      simpa using this.symm
-    have hdvd : X ∣ y := by
-      rw [X_dvd_iff, coeff_zero_eq_eval_zero]; exact h0
-    obtain ⟨q, rfl⟩ := hdvd
-    rw [SetLike.mem_coe, Ideal.mem_span_singleton']
-    exact ⟨ofn 0 q, by rw [map_mul, mul_comm]⟩
-  have hle : Ideal.span {ofn 1 X} ≤ Ideal.span {ofn 0 X} := by
-    rw [hI, Ideal.span_le]; exact hsub
-  have hmem : ofn 1 X ∈ Ideal.span {ofn 0 X} := hle (Ideal.subset_span rfl)
-  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp hmem
-  obtain ⟨m, q, rfl⟩ := Ring.DirectLimit.exists_of b
-  set N := m + 1
-  have e1 : ofn 1 X = ofn N ((F ^ (N - 1)) X) := (ofn_f 1 N (by omega) X).symm
-  have e0 : ofn 0 X = ofn N ((F ^ (N - 0)) X) := (ofn_f 0 N (by omega) X).symm
-  have eb : Ring.DirectLimit.of _ (trans ℤ[X] F) m q = ofn N ((F ^ (N - m)) q) :=
-    (ofn_f m N (by omega) q).symm
-  have e0' : ofn 0 X = ofn 1 X * ofn 1 X := by
-    rw [← ofn_f 0 1 (by omega) X, ← map_mul]
-    congr 1
-    simp [F_apply, pow_two]
-  rw [e0', eb, e1, ← map_mul, ← map_mul] at hb
-  have hb' := ofn_inj N hb
-  set P := (F ^ (N - 1)) X
-  set Q := (F ^ (N - m)) q
-  have hP0 : P.eval 0 = 0 := by
-    have := Fpow_eval (N - 1) X
-    rw [this]; simp
-  have hPne : P ≠ 0 := by
-    intro hP
-    have : (F ^ (N - 1)) X = (F ^ (N - 1)) 0 := by rw [map_zero]; exact hP
-    exact X_ne_zero (Fpow_inj _ this)
-  have h1 : P * (Q * P - 1) = 0 := by
-    have : Q * (P * P) - P = 0 := by rw [hb']; ring
-    linear_combination this
-  rcases mul_eq_zero.mp h1 with h2 | h2
-  · exact hPne h2
-  · have := congrArg (eval 0) h2
-    simp [hP0] at this
+lemma φ₁_of (n : ℕ) (a : A₀) :
+    φ₁ (Ring.DirectLimit.of (fun _ : ℕ => A₀) (OMA.S_mo_297680.trans A₀ shift) n a) = a n :=
+  Ring.DirectLimit.lift_of _ _ _ _ _
 
-end OMA.P297680
+end Mo297680Counterexample
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_297680.main) := OMA.P297680.disproof
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_297680.main) := by
+  intro hmain
+  open Mo297680Counterexample in
+  let I : Ideal (OMA.S_mo_297680.Lim A₀ shift) := RingHom.ker φ₀
+  obtain ⟨I₀, hI⟩ := hmain A₀ shift I
+  have hle : I ≤ RingHom.ker φ₁ := by
+    rw [hI, Ideal.span_le]
+    intro x hx
+    rcases Set.mem_iUnion.mp hx with ⟨n, a, ⟨b, hb, rfl⟩, rfl⟩
+    have hmem :
+        Ring.DirectLimit.of (fun _ : ℕ => A₀) (OMA.S_mo_297680.trans A₀ shift) n
+          ((shift ^ n) b) ∈ I := by
+      rw [hI]
+      exact Ideal.subset_span (Set.mem_iUnion.mpr ⟨n, (shift ^ n) b, ⟨b, hb, rfl⟩, rfl⟩)
+    change φ₁ (Ring.DirectLimit.of (fun _ : ℕ => A₀) (OMA.S_mo_297680.trans A₀ shift) n
+      ((shift ^ n) b)) = 0
+    have h0 : φ₀ (Ring.DirectLimit.of (fun _ : ℕ => A₀) (OMA.S_mo_297680.trans A₀ shift) n
+      ((shift ^ n) b)) = 0 := hmem
+    rw [φ₀_of, shift_pow_zero_coord] at h0
+    rw [φ₁_of]
+    have h1 := shift_pow_add_coord n 0 b
+    rw [Nat.zero_add] at h1
+    rw [h1, h0]
+  let e : A₀ := fun k => if k = 1 then 1 else 0
+  have heI :
+      Ring.DirectLimit.of (fun _ : ℕ => A₀) (OMA.S_mo_297680.trans A₀ shift) 1 e ∈ I := by
+    change φ₀ (Ring.DirectLimit.of (fun _ : ℕ => A₀) (OMA.S_mo_297680.trans A₀ shift) 1 e) = 0
+    rw [φ₀_of]
+    rfl
+  have he1 :
+      φ₁ (Ring.DirectLimit.of (fun _ : ℕ => A₀) (OMA.S_mo_297680.trans A₀ shift) 1 e) = 0 :=
+    hle heI
+  rw [φ₁_of] at he1
+  have hne : e 1 ≠ 0 := by decide
+  exact hne he1

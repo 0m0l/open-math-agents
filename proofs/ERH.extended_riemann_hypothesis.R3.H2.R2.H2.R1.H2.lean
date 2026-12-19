@@ -1,39 +1,31 @@
 import OMAReductions.R_ERH_extended_riemann_hypothesis_R3_H2_R2_H2_R1
-import Mathlib.NumberTheory.NumberField.Ideal.Asymptotics
-import Mathlib.NumberTheory.LSeries.Deriv
-import Mathlib.NumberTheory.LSeries.Nonvanishing
+import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
-import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
-import Mathlib.Analysis.Normed.Group.Tannery
-import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+
+import Mathlib.NumberTheory.NumberField.DedekindZeta
+import Mathlib.NumberTheory.LSeries.Deriv
 import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.Convex.Topology
+import Mathlib.Analysis.Normed.Group.Tannery
 
-/-!
-# Proof of Step H2 of `ERH.extended_riemann_hypothesis.R3.H2.R2.H2.R1`
+/-! An unconditional baseline for the reciprocal-series step of ERH.
+The absolute-convergence half-plane gives radius one, not three halves. -/
 
-Both the entire extension `F` and the completed Dedekind zeta expression are
-complex-analytic on the open convex half-plane `{z : ℂ | 1 < z.re}` and agree on
-a neighborhood of `2`, so they coincide throughout `{z : ℂ | 1 < z.re}` by
-identity of analytic functions. On `1 < z.re`, the polynomial, exponential, and
-archimedean Gamma factors are nonzero, and prime-ideal sifting (adapted from
-`OMA.ReciprocalRadius` in `ERH.extended_riemann_hypothesis.R3.H1`) shows
-`dedekindZeta K z ≠ 0`.
--/
+noncomputable section
 
-namespace OMA.ProofERHR3H2R2H2R1H2
-
-section ReciprocalSift
+namespace OMA.StandaloneExactH2
 
 open Complex Filter Set NumberField Asymptotics
+open NumberField.InfinitePlace
 open scoped NumberField Topology NNReal ENNReal Classical
 
 variable (K : Type*) [Field K] [NumberField K]
 
-noncomputable abbrev ideals := Ideal (𝓞 K)
-noncomputable abbrev fiber (n : ℕ) := {I : ideals K // Ideal.absNorm I = n}
-noncomputable abbrev a (n : ℕ) := Nat.card (fiber K n)
+abbrev ideals := Ideal (𝓞 K)
+abbrev fiber (n : ℕ) := {I : ideals K // Ideal.absNorm I = n}
+abbrev a (n : ℕ) := Nat.card (fiber K n)
 
+-- The coefficient estimate is the one used in the earlier Mellin audit.
 theorem coeff_mean :
     Tendsto (fun n : ℕ => (∑ k ∈ Finset.Icc 1 n, (a K k : ℝ)) / n) atTop
       (𝓝 (dedekindZeta_residue K)) := by
@@ -59,7 +51,7 @@ theorem analytic_right {s : ℂ} (hs : 1 < s.re) : AnalyticAt ℂ (dedekindZeta 
     LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable fun x hx => series_summable K (s := x) hx
   exact LSeries_analyticOnNhd _ s (ha.trans_lt (EReal.coe_lt_coe_iff.mpr hs))
 
-noncomputable def weight (s : ℂ) (I : ideals K) : ℂ := (Ideal.absNorm I : ℂ) ^ (-s)
+def weight (s : ℂ) (I : ideals K) : ℂ := (Ideal.absNorm I : ℂ) ^ (-s)
 
 theorem weight_mul (s : ℂ) (I J : ideals K) :
     weight K s (I * J) = weight K s I * weight K s J := by
@@ -69,7 +61,7 @@ theorem term_eq {s : ℂ} (hs : s ≠ 0) (n : ℕ) :
     LSeries.term (fun k => (a K k : ℂ)) s n = (a K n : ℂ) * (n : ℂ) ^ (-s) := by
   rw [LSeries.term_of_ne_zero' hs, cpow_neg, div_eq_mul_inv]
 
-private noncomputable abbrev fiberFintype (n : ℕ) : Fintype (fiber K n) :=
+private abbrev fiberFintype (n : ℕ) : Fintype (fiber K n) :=
   (Ideal.finite_setOfPred_absNorm_eq (S := 𝓞 K) n).fintype
 
 theorem fiber_sum {s : ℂ} (hs : s ≠ 0) (n : ℕ) :
@@ -102,9 +94,9 @@ theorem sum_eq_zeta {s : ℂ} (hs : 1 < s.re) : (∑' I, weight K s I) = dedekin
   have h := ((norm_summable K hs).of_norm.hasSum.tsum_fiberwise (fun I : ideals K => Ideal.absNorm I)).tsum_eq
   exact h.symm.trans (tsum_congr fun n => fiber_sum K hs0 n)
 
-noncomputable abbrev primeIdeals := {P : ideals K // Prime P}
+abbrev primeIdeals := {P : ideals K // Prime P}
 
-noncomputable def sift (s : ℂ) (S : Finset (primeIdeals K)) (I : ideals K) : ℂ := by
+def sift (s : ℂ) (S : Finset (primeIdeals K)) (I : ideals K) : ℂ := by
   classical
   exact if ∀ p ∈ S, ¬p.val ∣ I then weight K s I else 0
 
@@ -184,120 +176,93 @@ theorem sift_limit {s : ℂ} (hs : 1 < s.re) :
         rw [if_neg hbad, if_neg h1]
   · exact Filter.Eventually.of_forall fun S I => norm_sift_le K s S I
 
-theorem dedekindZeta_ne_zero {s : ℂ} (hs : 1 < s.re) : dedekindZeta K s ≠ 0 := by
+/-- Dedekind zeta is nonzero in the half-plane of absolute convergence. -/
+theorem zeta_ne_zero {s : ℂ} (hs : 1 < s.re) : dedekindZeta K s ≠ 0 := by
   classical
-  intro h0
-  have hall (S : Finset (primeIdeals K)) : (∑' I, sift K s S I) = 0 := by
+  intro hz
+  have zero_sums (S : Finset (primeIdeals K)) : (∑' I, sift K s S I) = 0 := by
     induction S using Finset.induction_on with
-    | empty =>
-      have hempty : (∑' I, sift K s ∅ I) = dedekindZeta K s := by
-        simpa [sift] using sum_eq_zeta K hs
-      exact hempty.trans h0
-    | @insert p S hp ih =>
-      rw [sift_insert K hs S p hp, ih, mul_zero]
-  have hlim1 := sift_limit K hs
-  have hlim0 : Tendsto (fun S : Finset (primeIdeals K) => ∑' I, sift K s S I) atTop (𝓝 0) := by
-    simp only [hall]
-    exact tendsto_const_nhds
-  exact one_ne_zero (tendsto_nhds_unique hlim1 hlim0)
+    | empty => simpa [sift] using (sum_eq_zeta K hs).trans hz
+    | @insert p S hp ih => rw [sift_insert K hs S p hp, ih, mul_zero]
+  have h0 : Tendsto (fun S : Finset (primeIdeals K) => ∑' I, sift K s S I) atTop (𝓝 0) :=
+    tendsto_const_nhds.congr fun S => (zero_sums S).symm
+  exact zero_ne_one (tendsto_nhds_unique h0 (sift_limit K hs))
 
-end ReciprocalSift
 
-section RightHalfPlane
-
-open Complex Filter Set NumberField NumberField.InfinitePlace
-open scoped NumberField Topology
-
-noncomputable def archFactor (K : Type) [Field K] [NumberField K] (s : ℂ) : ℂ :=
-  Complex.exp (s * (Real.log (discr K).natAbs / 2 : ℝ)) *
-    Gammaℝ s ^ nrRealPlaces K * Gammaℂ s ^ nrComplexPlaces K
-
-noncomputable def completedForm (K : Type) [Field K] [NumberField K] (s : ℂ) : ℂ :=
-  s * (s - 1) * archFactor K s * dedekindZeta K s
-
-theorem archFactor_ne_zero (K : Type) [Field K] [NumberField K] {s : ℂ} (hs : 0 < s.re) :
-    archFactor K s ≠ 0 := by
-  have hs' : 0 < (s + 1).re := by rw [add_re, one_re]; linarith
-  have hC : Gammaℂ s ≠ 0 := by
-    rw [← Gammaℝ_mul_Gammaℝ_add_one]
-    exact mul_ne_zero (Gammaℝ_ne_zero_of_re_pos hs) (Gammaℝ_ne_zero_of_re_pos hs')
-  exact mul_ne_zero
-    (mul_ne_zero (Complex.exp_ne_zero _) (pow_ne_zero _ (Gammaℝ_ne_zero_of_re_pos hs)))
-    (pow_ne_zero _ hC)
-
-theorem completedForm_differentiableAt (K : Type) [Field K] [NumberField K] {s : ℂ}
-    (hs : 1 < s.re) : DifferentiableAt ℂ (completedForm K) s := by
-  have hR {w : ℂ} (hw : 0 < w.re) : DifferentiableAt ℂ Gammaℝ w := by
-    have hn (n : ℕ) : w / 2 ≠ -(n : ℂ) := by
-      intro he
-      have hr := congrArg re he
-      simp only [div_ofNat_re, neg_re, natCast_re] at hr
-      linarith [Nat.cast_nonneg (α := ℝ) n]
-    unfold Gammaℝ
-    apply DifferentiableAt.mul
-    · apply DifferentiableAt.const_cpow _ (Or.inl (ofReal_ne_zero.mpr Real.pi_ne_zero))
-      fun_prop
-    · exact (differentiableAt_Gamma _ hn).comp w (f := fun z : ℂ => z / 2) (by fun_prop)
-  have hC : DifferentiableAt ℂ Gammaℂ s := by
-    have hshift : 0 < (s + 1).re := by simp; linarith
-    have h := (hR (zero_lt_one.trans hs)).mul
-      ((hR hshift).comp s (f := fun z : ℂ => z + 1) (by fun_prop))
-    rw [show Gammaℂ = fun w => Gammaℝ w * Gammaℝ (w + 1) from
-      funext fun w => (Gammaℝ_mul_Gammaℝ_add_one w).symm]
-    exact h
-  have hpoly : DifferentiableAt ℂ (fun z : ℂ => z * (z - 1)) s :=
-    differentiableAt_id.mul (differentiableAt_id.sub_const (1 : ℂ))
-  have hexp : DifferentiableAt ℂ
-      (fun z : ℂ => Complex.exp (z * (Real.log (discr K).natAbs / 2 : ℝ))) s := by
+private theorem gammaR_diffAt {s : ℂ} (hs : 0 < s.re) : DifferentiableAt ℂ Gammaℝ s := by
+  have hn (n : ℕ) : s / 2 ≠ -(n : ℂ) := by
+    intro he
+    have hr := congrArg re he
+    simp only [div_ofNat_re, neg_re, natCast_re] at hr
+    linarith [Nat.cast_nonneg (α := ℝ) n]
+  unfold Gammaℝ
+  apply DifferentiableAt.mul
+  · apply DifferentiableAt.const_cpow _ (Or.inl (ofReal_ne_zero.mpr Real.pi_ne_zero))
     fun_prop
-  have harch : DifferentiableAt ℂ (archFactor K) s :=
-    (hexp.mul ((hR (zero_lt_one.trans hs)).pow _)).mul (hC.pow _)
-  exact (hpoly.mul harch).mul (analytic_right K hs).differentiableAt
+  · exact (differentiableAt_Gamma _ hn).comp s (f := fun z : ℂ => z / 2) (by fun_prop)
 
-theorem completedForm_ne_zero (K : Type) [Field K] [NumberField K] {z : ℂ} (hz : 1 < z.re) :
-    completedForm K z ≠ 0 := by
-  have hz0 : z ≠ 0 := ne_zero_of_re_pos (zero_lt_one.trans hz)
-  have hz1 : z - 1 ≠ 0 := by
-    refine sub_ne_zero.mpr ?_
-    rintro rfl
-    norm_num at hz
-  exact mul_ne_zero
-    (mul_ne_zero (mul_ne_zero hz0 hz1) (archFactor_ne_zero K (zero_lt_one.trans hz)))
-    (dedekindZeta_ne_zero K hz)
+private theorem completed_diffAt {K : Type} [Field K] [NumberField K] {s : ℂ}
+    (hs : 1 < s.re) : DifferentiableAt ℂ
+      (fun z : ℂ => z * (z - 1) *
+        (Complex.exp (z * (Real.log (discr K).natAbs / 2 : ℝ)) *
+          Gammaℝ z ^ NumberField.InfinitePlace.nrRealPlaces K *
+          Gammaℂ z ^ NumberField.InfinitePlace.nrComplexPlaces K) *
+        dedekindZeta K z) s := by
+  have hR : DifferentiableAt ℂ Gammaℝ s := gammaR_diffAt (zero_lt_one.trans hs)
+  have hshift : 0 < (s + 1).re := by simp; linarith
+  have hC : DifferentiableAt ℂ Gammaℂ s := by
+    have h := hR.mul ((gammaR_diffAt hshift).comp s (f := fun z : ℂ => z + 1) (by fun_prop))
+    rw [show Gammaℂ = fun z => Gammaℝ z * Gammaℝ (z + 1) from
+      funext fun z => (Gammaℝ_mul_Gammaℝ_add_one z).symm]
+    exact h
+  have hE : DifferentiableAt ℂ
+      (fun z : ℂ => Complex.exp (z * (Real.log (discr K).natAbs / 2 : ℝ))) s := by fun_prop
+  have hArch :=
+    (hE.mul (hR.pow (NumberField.InfinitePlace.nrRealPlaces K))).mul
+      (hC.pow (NumberField.InfinitePlace.nrComplexPlaces K))
+  have hLinear : DifferentiableAt ℂ (fun z : ℂ => z * (z - (1 : ℂ))) s :=
+    (differentiableAt_id).mul (differentiableAt_id.sub_const (1 : ℂ))
+  exact ((hLinear.mul hArch).mul (analytic_right K hs).differentiableAt)
 
-theorem prove_h2 : OMA.R_ERH_extended_riemann_hypothesis_R3_H2_R2_H2_R1.H2 := by
+set_option maxHeartbeats 800000 in
+theorem exact_H2 : OMA.R_ERH_extended_riemann_hypothesis_R3_H2_R2_H2_R1.H2 := by
   intro K _ _ F hF hgerm z hz
-  change F =ᶠ[𝓝 (2 : ℂ)] completedForm K at hgerm
-  let U : Set ℂ := {w : ℂ | 1 < w.re}
-  have hopen : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
-  have hconv : Convex ℝ U := by
-    intro x hx y hy a b ha hb hab
-    change 1 < x.re at hx
-    change 1 < y.re at hy
-    change 1 < (a • x + b • y).re
-    simp only [add_re, smul_re, smul_eq_mul]
-    rcases eq_or_lt_of_le ha with rfl | ha'
-    · simp only [zero_add] at hab
-      subst hab
-      linarith
-    · have h1 : a < a * x.re := lt_mul_of_one_lt_right ha' hx
-      have h2 : b ≤ b * y.re := le_mul_of_one_le_right hb hy.le
-      linarith
-  have hFA : AnalyticOnNhd ℂ F U := hF.differentiableOn.analyticOnNhd hopen
-  have hGA : AnalyticOnNhd ℂ (completedForm K) U :=
-    DifferentiableOn.analyticOnNhd
-      (fun w hw => (completedForm_differentiableAt K hw).differentiableWithinAt) hopen
-  have h2mem : (2 : ℂ) ∈ U := by
-    show (1 : ℝ) < (2 : ℂ).re
-    norm_num
-  have heq : EqOn F (completedForm K) U :=
-    hFA.eqOn_of_preconnected_of_eventuallyEq hGA hconv.isPreconnected h2mem hgerm
-  rw [heq hz]
-  exact completedForm_ne_zero K hz
+  let G : ℂ → ℂ := fun s => s * (s - 1) *
+    (Complex.exp (s * (Real.log (discr K).natAbs / 2 : ℝ)) *
+      Gammaℝ s ^ NumberField.InfinitePlace.nrRealPlaces K *
+      Gammaℂ s ^ NumberField.InfinitePlace.nrComplexPlaces K) *
+    dedekindZeta K s
+  change F =ᶠ[𝓝 (2 : ℂ)] G at hgerm
+  let U : Set ℂ := {s | 1 < s.re}
+  have hU : IsOpen U := isOpen_lt continuous_const continuous_re
+  have hconn : IsPreconnected U := (convex_halfSpace_re_gt (1 : ℝ)).isPreconnected
+  have hFa : AnalyticOnNhd ℂ F U :=
+    (hF.differentiableOn.analyticOnNhd hU)
+  have hGd : DifferentiableOn ℂ G U := by
+    intro s hs
+    exact (completed_diffAt (K := K) hs).differentiableWithinAt
+  have hGa : AnalyticOnNhd ℂ G U := hGd.analyticOnNhd hU
+  have hnear : EqOn F G U := hFa.eqOn_of_preconnected_of_eventuallyEq
+    hGa hconn (by norm_num [U]) hgerm
+  have hz0 : z ≠ 0 := by rintro rfl; norm_num at hz
+  have hz1 : z - 1 ≠ 0 := sub_ne_zero.mpr (by rintro rfl; norm_num at hz)
+  have hR : Gammaℝ z ≠ 0 := Gammaℝ_ne_zero_of_re_pos (zero_lt_one.trans hz)
+  have hshift : 0 < (z + 1).re := by simp; linarith
+  have hC : Gammaℂ z ≠ 0 := by
+    rw [← Gammaℝ_mul_Gammaℝ_add_one]
+    exact mul_ne_zero hR (Gammaℝ_ne_zero_of_re_pos hshift)
+  have hArch : Complex.exp (z * (Real.log (discr K).natAbs / 2 : ℝ)) *
+      Gammaℝ z ^ nrRealPlaces K * Gammaℂ z ^ nrComplexPlaces K ≠ 0 :=
+    mul_ne_zero (mul_ne_zero (exp_ne_zero _) (pow_ne_zero _ hR)) (pow_ne_zero _ hC)
+  have hZ := zeta_ne_zero K hz
+  have hG : G z ≠ 0 := by
+    dsimp [G]
+    exact mul_ne_zero (mul_ne_zero (mul_ne_zero hz0 hz1) hArch) hZ
+  rw [hnear hz]
+  exact hG
 
-end RightHalfPlane
+end OMA.StandaloneExactH2
 
-end OMA.ProofERHR3H2R2H2R1H2
+theorem OMA.solution : OMA.R_ERH_extended_riemann_hypothesis_R3_H2_R2_H2_R1.H2 := by
+  exact OMA.StandaloneExactH2.exact_H2
 
-theorem OMA.solution : OMA.R_ERH_extended_riemann_hypothesis_R3_H2_R2_H2_R1.H2 :=
-  OMA.ProofERHR3H2R2H2R1H2.prove_h2

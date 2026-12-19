@@ -11,12 +11,7 @@ open Nat
 /-- P n = (n + 3) (n + 6) ... (4 n); Gamma(4n/3 + 1) = Gamma(n/3 + 1) * P n / 3^n. -/
 def P (n : ℕ) : ℕ := ∏ j ∈ Icc 1 n, (n + 3 * j)
 
-lemma P_ne_zero (n : ℕ) : P n ≠ 0 := by
-  unfold P
-  rw [prod_ne_zero_iff]
-  intro j hj
-  rw [mem_Icc] at hj
-  omega
+lemma P_ne_zero (n : ℕ) : P n ≠ 0 := prod_ne_zero_iff.2 fun j hj => by simp at hj; omega
 
 lemma cnt_window (q n a l : ℕ) (hq : Nat.Coprime q 3) (hl : l ≤ q) :
     (filter (fun j => q ∣ n + 3 * j) (Ico a (a + l))).card ≤ 1 := by
@@ -75,13 +70,9 @@ lemma floor_cop (q n : ℕ) (hq : Nat.Coprime q 3) (hq0 : 0 < q) :
   obtain ⟨A, r, hr, rfl⟩ : ∃ A r, r < q ∧ n = q * A + r :=
     ⟨n / q, n % q, Nat.mod_lt _ hq0, (Nat.div_add_mod n q).symm⟩
   have hc := cnt_le q A r hq hr
-  have e1 : 3 * (q * A + r) / q = 3 * A + 3 * r / q := by
-    rw [show 3 * (q * A + r) = q * (3 * A) + 3 * r by ring, Nat.mul_add_div hq0]
-  have e2 : 2 * (q * A + r) / q = 2 * A + 2 * r / q := by
-    rw [show 2 * (q * A + r) = q * (2 * A) + 2 * r by ring, Nat.mul_add_div hq0]
-  have e3 : 6 * (q * A + r) / q = 6 * A + 6 * r / q := by
-    rw [show 6 * (q * A + r) = q * (6 * A) + 6 * r by ring, Nat.mul_add_div hq0]
-  rw [e1, e2, e3]
+  have e (c) : c * (q * A + r) / q = c * A + c * r / q := by
+    rw [mul_add, mul_left_comm, Nat.mul_add_div hq0]
+  rw [e, e, e]
   have x1 := Nat.div_mul_le_self (3 * r) q
   have x2 := Nat.lt_mul_div_succ (3 * r) hq0
   have xb : 3 * r / q < 3 := Nat.div_lt_of_lt_mul (by omega)
@@ -143,10 +134,8 @@ lemma dvd_gen (n : ℕ) (h3 : n % 3 ≠ 0) : (3 * n)! * (2 * n)! * P n ∣ (6 * 
   rw [← Nat.factorization_le_iff_dvd (mul_ne_zero (mul_ne_zero (f _) (f _)) hP) (f _)]
   intro p
   by_cases hp : p.Prime
-  · rw [fmul _ _ p (mul_ne_zero (f _) (f _)) hP, fmul _ _ p (f _) (f _)]
-    rw [fact_val p _ (6 * n + 1) hp (by omega), fact_val p _ (6 * n + 1) hp (by omega),
-      fact_val p _ (6 * n + 1) hp (by omega), P_val p n (6 * n + 1) hp (by omega)]
-    simp only [← sum_add_distrib]
+  · rw [fmul _ _ p (by positivity) hP, fmul _ _ p (f _) (f _)]
+    simp (disch := omega) only [fact_val p _ (6 * n + 1) hp, P_val p n (6 * n + 1) hp, ← sum_add_distrib]
     exact sum_le_sum (fun i _ => floor_p p i n hp h3)
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 
@@ -192,22 +181,12 @@ lemma a_gen (n : ℕ) (h3 : n % 3 ≠ 0) : ∃ z : ℤ, OMA.S_oeis_a364172.a n =
 
 lemma floor_three (m q : ℕ) :
     9 * m / q + 6 * m / q + 4 * m / q ≤ 18 * m / q + m / q := by
-  have h1 : m / q = 36 * m / q / 36 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * m = m * 36 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h4 : 4 * m / q = 36 * m / q / 9 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * m = 4 * m * 9 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h6 : 6 * m / q = 36 * m / q / 6 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * m = 6 * m * 6 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h9 : 9 * m / q = 36 * m / q / 4 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * m = 9 * m * 4 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h18 : 18 * m / q = 36 * m / q / 2 := by
-    rw [Nat.div_div_eq_div_mul, show 36 * m = 18 * m * 2 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  rw [h1, h4, h6, h9, h18]
+  have h (c d) (h : c * d = 36) : c * m / q = 36 * m / q / d := by
+    rw [Nat.div_div_eq_div_mul, ← h, mul_right_comm,
+      Nat.mul_div_mul_right _ _ (Nat.pos_of_ne_zero (by rintro rfl; simp at h))]
+  have h1 := h 1 36 rfl
+  rw [one_mul] at h1
+  rw [h1, h 4 9 rfl, h 6 6 rfl, h 9 4 rfl, h 18 2 rfl]
   generalize 36 * m / q = j
   have hr : j % 36 < 36 := Nat.mod_lt _ (by norm_num)
   have hjd : j = 36 * (j / 36) + j % 36 := (Nat.div_add_mod j 36).symm
@@ -222,15 +201,8 @@ lemma dvd_three (m : ℕ) :
   rw [← Nat.factorization_le_iff_dvd (by positivity) (by positivity)]
   intro p
   by_cases hp : p.Prime
-  · rw [fmul _ _ p (mul_ne_zero (f _) (f _)) (f _),
-      fmul _ _ p (f _) (f _),
-      fmul _ _ p (f _) (f _)]
-    rw [fact_val p _ (18 * m + 1) hp (by omega),
-      fact_val p _ (18 * m + 1) hp (by omega),
-      fact_val p _ (18 * m + 1) hp (by omega),
-      fact_val p _ (18 * m + 1) hp (by omega),
-      fact_val p _ (18 * m + 1) hp (by omega)]
-    simp only [← sum_add_distrib]
+  · simp (disch := positivity) only [fmul]
+    simp (disch := omega) only [fact_val p _ (18 * m + 1) hp, ← sum_add_distrib]
     exact sum_le_sum (fun i _ => floor_three m (p ^ i))
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 

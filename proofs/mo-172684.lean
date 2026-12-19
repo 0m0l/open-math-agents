@@ -149,151 +149,52 @@ private lemma c_int_eq (x y : Fin 2) :
     simp only [Fin.sum_univ_two] <;> norm_num [c_int, M_int]
 
 private lemma ac_mul_adj : ac_int * adj_ac = d_ac • (1 : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℤ) := by
-  ext ⟨a1, c1⟩ ⟨a2, c2⟩
-  fin_cases a1 <;> fin_cases c1 <;> fin_cases a2 <;> fin_cases c2 <;>
-    simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, sum_pair4] <;>
-    norm_num [ac_int, adj_ac, d_ac]
-
+  decide +kernel
 private lemma adj_mul_ac : adj_ac * ac_int = d_ac • (1 : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℤ) := by
-  ext ⟨a1, c1⟩ ⟨a2, c2⟩
-  fin_cases a1 <;> fin_cases c1 <;> fin_cases a2 <;> fin_cases c2 <;>
-    simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, sum_pair4] <;>
-    norm_num [ac_int, adj_ac, d_ac]
-
+  decide +kernel
 private lemma bc_mul_adj : bc_int * adj_bc = d_bc • (1 : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℤ) := by
-  ext ⟨b1, c1⟩ ⟨b2, c2⟩
-  fin_cases b1 <;> fin_cases c1 <;> fin_cases b2 <;> fin_cases c2 <;>
-    simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, sum_pair4] <;>
-    norm_num [bc_int, adj_bc, d_bc]
-
+  decide +kernel
 private lemma adj_mul_bc : adj_bc * bc_int = d_bc • (1 : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℤ) := by
-  ext ⟨b1, c1⟩ ⟨b2, c2⟩
-  fin_cases b1 <;> fin_cases c1 <;> fin_cases b2 <;> fin_cases c2 <;>
-    simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, sum_pair4] <;>
-    norm_num [bc_int, adj_bc, d_bc]
-
+  decide +kernel
 set_option maxHeartbeats 800000 in
 private lemma M2_eq : M_int * M_int = M2_int := by
-  ext ⟨a1, b1, c1⟩ ⟨a2, b2, c2⟩
-  fin_cases a1 <;> fin_cases b1 <;> fin_cases c1 <;>
-    fin_cases a2 <;> fin_cases b2 <;> fin_cases c2 <;>
-    simp only [Matrix.mul_apply, sum_basis8] <;>
-    norm_num [M_int, M2_int]
-
+  decide +kernel
 set_option maxHeartbeats 800000 in
 private lemma M3_eq : M2_int * M_int = M3_int := by
-  ext ⟨a1, b1, c1⟩ ⟨a2, b2, c2⟩
-  fin_cases a1 <;> fin_cases b1 <;> fin_cases c1 <;>
-    fin_cases a2 <;> fin_cases b2 <;> fin_cases c2 <;>
-    simp only [Matrix.mul_apply, sum_basis8] <;>
-    norm_num [M2_int, M_int, M3_int]
-
+  decide +kernel
 set_option maxHeartbeats 800000 in
 private lemma M5_eq : M3_int * M2_int = M5_int := by
-  ext ⟨a1, b1, c1⟩ ⟨a2, b2, c2⟩
-  fin_cases a1 <;> fin_cases b1 <;> fin_cases c1 <;>
-    fin_cases a2 <;> fin_cases b2 <;> fin_cases c2 <;>
-    simp only [Matrix.mul_apply, sum_basis8] <;>
-    norm_num [M3_int, M2_int, M5_int]
-
+  decide +kernel
 private lemma adj_ac2_eq : adj_ac * adj_ac = adj_ac2 := by
-  ext ⟨a1, c1⟩ ⟨a2, c2⟩
-  fin_cases a1 <;> fin_cases c1 <;> fin_cases a2 <;> fin_cases c2 <;>
-    simp only [Matrix.mul_apply, sum_pair4] <;>
-    norm_num [adj_ac, adj_ac2]
-
+  decide +kernel
 private lemma adj_bc2_eq : adj_bc * adj_bc = adj_bc2 := by
-  ext ⟨b1, c1⟩ ⟨b2, c2⟩
-  fin_cases b1 <;> fin_cases c1 <;> fin_cases b2 <;> fin_cases c2 <;>
-    simp only [Matrix.mul_apply, sum_pair4] <;>
-    norm_num [adj_bc, adj_bc2]
-
+  decide +kernel
 private lemma adj_bc4_eq : adj_bc2 * adj_bc2 = adj_bc4 := by
-  ext ⟨b1, c1⟩ ⟨b2, c2⟩
-  fin_cases b1 <;> fin_cases c1 <;> fin_cases b2 <;> fin_cases c2 <;>
-    simp only [Matrix.mul_apply, sum_pair4] <;>
-    norm_num [adj_bc2, adj_bc4]
-
+  decide +kernel
 private lemma c2_eq : c_int * c_int = c2_int := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp only [Matrix.mul_apply, Fin.sum_univ_two] <;>
-    norm_num [c_int, c2_int]
-
+  decide +kernel
 set_option maxHeartbeats 800000 in
 private lemma X1_eq : embAC adj_ac * embC c_int = X1_int := by
-  ext ⟨a1, b1, c1⟩ ⟨a2, b2, c2⟩
-  fin_cases a1 <;> fin_cases b1 <;> fin_cases c1 <;>
-    fin_cases a2 <;> fin_cases b2 <;> fin_cases c2 <;>
-    simp only [Matrix.mul_apply, sum_basis8] <;>
-    norm_num [embAC, embC, adj_ac, c_int, X1_int]
-
+  decide +kernel
 private lemma X1_transpose_eq : embC c_int * embAC adj_ac = X1_intᵀ := by
-  have hac_s : (embAC adj_ac)ᵀ = embAC adj_ac := by
-    ext ⟨a1, b1, c1⟩ ⟨a2, b2, c2⟩
-    fin_cases a1 <;> fin_cases b1 <;> fin_cases c1 <;>
-      fin_cases a2 <;> fin_cases b2 <;> fin_cases c2 <;>
-      norm_num [embAC, adj_ac]
-  have hc_s : (embC c_int)ᵀ = embC c_int := by
-    ext ⟨a1, b1, c1⟩ ⟨a2, b2, c2⟩
-    fin_cases a1 <;> fin_cases b1 <;> fin_cases c1 <;>
-      fin_cases a2 <;> fin_cases b2 <;> fin_cases c2 <;>
-      norm_num [embC, c_int]
-  rw [← X1_eq, Matrix.transpose_mul, hac_s, hc_s]
-
+  decide +kernel
 set_option maxHeartbeats 800000 in
 private lemma A1_eq : X1_intᵀ * M3_int = A1_int := by
-  ext ⟨a1, b1, c1⟩ ⟨a2, b2, c2⟩
-  fin_cases a1 <;> fin_cases b1 <;> fin_cases c1 <;>
-    fin_cases a2 <;> fin_cases b2 <;> fin_cases c2 <;>
-    simp only [Matrix.mul_apply, Matrix.transpose_apply, sum_basis8] <;>
-    norm_num [X1_int, M3_int, A1_int]
-
+  decide +kernel
 set_option maxHeartbeats 800000 in
 private lemma B1_eq : A1_int * X1_int = B1_int := by
-  ext ⟨a1, b1, c1⟩ ⟨a2, b2, c2⟩
-  fin_cases a1 <;> fin_cases b1 <;> fin_cases c1 <;>
-    fin_cases a2 <;> fin_cases b2 <;> fin_cases c2 <;>
-    simp only [Matrix.mul_apply, sum_basis8] <;>
-    norm_num [A1_int, X1_int, B1_int]
-
+  decide +kernel
 set_option maxHeartbeats 800000 in
 private lemma X2_eq : embAC adj_ac2 * embC c2_int = X2_int := by
-  ext ⟨a1, b1, c1⟩ ⟨a2, b2, c2⟩
-  fin_cases a1 <;> fin_cases b1 <;> fin_cases c1 <;>
-    fin_cases a2 <;> fin_cases b2 <;> fin_cases c2 <;>
-    simp only [Matrix.mul_apply, sum_basis8] <;>
-    norm_num [embAC, embC, adj_ac2, c2_int, X2_int]
-
+  decide +kernel
 private lemma X2_transpose_eq : embC c2_int * embAC adj_ac2 = X2_intᵀ := by
-  have hac_s : (embAC adj_ac2)ᵀ = embAC adj_ac2 := by
-    ext ⟨a1, b1, c1⟩ ⟨a2, b2, c2⟩
-    fin_cases a1 <;> fin_cases b1 <;> fin_cases c1 <;>
-      fin_cases a2 <;> fin_cases b2 <;> fin_cases c2 <;>
-      norm_num [embAC, adj_ac2]
-  have hc_s : (embC c2_int)ᵀ = embC c2_int := by
-    ext ⟨a1, b1, c1⟩ ⟨a2, b2, c2⟩
-    fin_cases a1 <;> fin_cases b1 <;> fin_cases c1 <;>
-      fin_cases a2 <;> fin_cases b2 <;> fin_cases c2 <;>
-      norm_num [embC, c2_int]
-  rw [← X2_eq, Matrix.transpose_mul, hac_s, hc_s]
-
+  decide +kernel
 set_option maxHeartbeats 800000 in
 private lemma A2_eq : X2_intᵀ * M5_int = A2_int := by
-  ext ⟨a1, b1, c1⟩ ⟨a2, b2, c2⟩
-  fin_cases a1 <;> fin_cases b1 <;> fin_cases c1 <;>
-    fin_cases a2 <;> fin_cases b2 <;> fin_cases c2 <;>
-    simp only [Matrix.mul_apply, Matrix.transpose_apply, sum_basis8] <;>
-    norm_num [X2_int, M5_int, A2_int]
-
+  decide +kernel
 set_option maxHeartbeats 800000 in
 private lemma B2_eq : A2_int * X2_int = B2_int := by
-  ext ⟨a1, b1, c1⟩ ⟨a2, b2, c2⟩
-  fin_cases a1 <;> fin_cases b1 <;> fin_cases c1 <;>
-    fin_cases a2 <;> fin_cases b2 <;> fin_cases c2 <;>
-    simp only [Matrix.mul_apply, sum_basis8] <;>
-    norm_num [A2_int, X2_int, B2_int]
-
+  decide +kernel
 private lemma trace_N3 :
     Matrix.trace (M_int ^ 3 * embAC adj_ac * embC c_int * embBC adj_bc2 * embC c_int * embAC adj_ac) =
       N3_val := by

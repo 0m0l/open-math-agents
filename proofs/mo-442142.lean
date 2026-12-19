@@ -1,2479 +1,2013 @@
 import OMAStatements.S_mo_442142
 
-/-!
-# Piecewise-Periodic Cone Partition of Semilinear Sets
+-- Problem: mo-442142 (MathOverflow 442142, Are semilinear sets piecewise periodic?): a subset of N^n is
+--   semilinear iff N^n splits into finitely many translated closed simplicial cones, on each of which the set
+--   is periodic with its pattern in the half-open cell.
+-- Credit: @alan-phobos-claude
+-- Proof: (1) Presburger normal form: on each cell of finitely many integer half-spaces a semilinear set
+--   depends only on x mod M. (2) The cells are refined by sign patterns, sliced along equations and peeled
+--   into tight chains, which gives simplicial sectors with lattice rows and at most n independent rays.
+--   (3) Scaling the rays by M makes each piece periodic; real and rational cone membership agree on the
+--   lattice. The converse: each piece is a finite union of linear sets.
 
-We prove that a subset `X ⊆ ℕ^n` is semilinear if and only if `ℕ^n` admits a finite
-disjoint partition into shifted closed simplicial lattice cones on each of which `X`
-agrees with a pattern in the half-open fundamental cell plus the `ℕ`-span of the rays.
--/
+namespace MO442142
 
 open scoped BigOperators Pointwise
+
+private abbrev NFRow (n : ℕ) := (Fin n → ℤ) × ℤ
+
+private def nfValue {n : ℕ} (a : Fin n → ℤ) (x : Fin n → ℕ) : ℤ :=
+  ∑ i, a i * (x i : ℤ)
+
+private def nfAgree {n : ℕ} (S : Finset (NFRow n)) (x y : Fin n → ℕ) : Prop :=
+  ∀ r ∈ S, nfValue r.1 x ≤ r.2 ↔ nfValue r.1 y ≤ r.2
+
+private def NFGood {n : ℕ} (p : (Fin n → ℕ) → Prop) : Prop :=
+  ∃ (S : Finset (NFRow n)) (m : ℕ), 0 < m ∧
+    ∀ x y, nfAgree S x y → (∀ i, Nat.ModEq m (x i) (y i)) → (p x ↔ p y)
+
+-- Common refinement. This works for any Boolean combination of the
+-- predicates, including an empty disjunction or an empty conjunction.
+private theorem nfFamily {n : ℕ} {ι : Type*} [Fintype ι]
+    (p : ι → (Fin n → ℕ) → Prop) (q : (Fin n → ℕ) → Prop)
+    (hp : ∀ j, NFGood (p j))
+    (hq : ∀ x y, (∀ j, p j x ↔ p j y) → (q x ↔ q y)) :
+    NFGood q := by
+  classical
+  unfold NFGood at hp
+  choose S m hm H using hp
+  refine ⟨Finset.univ.biUnion S, ∏ j, m j, Finset.prod_pos (fun j _ => hm j), ?_⟩
+  intro x y hc hr
+  apply hq x y
+  intro j
+  apply H j x y
+  · intro r h
+    exact hc r (Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j, h⟩)
+  · intro i
+    exact Nat.ModEq.of_dvd (Finset.dvd_prod_of_mem m (Finset.mem_univ j)) (hr i)
+
+private def nfQ {ι : Type*} : (ι → ℕ) →+ (ι → ℚ) where
+  toFun x i := (x i : ℚ)
+  map_zero' := by
+    funext i
+    exact Nat.cast_zero
+  map_add' x y := by
+    funext i
+    exact Nat.cast_add _ _
+
+private theorem nfQ_apply {ι : Type*} (x : ι → ℕ) (i : ι) :
+    nfQ x i = (x i : ℚ) := rfl
+
+private theorem nfQ_injective {ι : Type*} :
+    Function.Injective (nfQ (ι := ι)) := by
+  intro x y h
+  funext i
+  exact_mod_cast (show (x i : ℚ) = (y i : ℚ) from congrFun h i)
+
+-- Turn a rational linear functional into one integer row by multiplying
+-- by the product of the denominators of its values on the standard basis.
+private theorem nfIntegerRow {n : ℕ} (L : (Fin n → ℚ) →ₗ[ℚ] ℚ) :
+    ∃ (d : ℕ) (a : Fin n → ℤ), 0 < d ∧
+      ∀ x : Fin n → ℕ, (nfValue a x : ℚ) = (d : ℚ) * L (nfQ x) := by
+  classical
+  let r (i : Fin n) : ℚ := L (Pi.basisFun ℚ (Fin n) i)
+  let d : ℕ := ∏ i, (r i).den
+  have hd : 0 < d :=
+    Finset.prod_pos fun i _ => Nat.pos_of_ne_zero (r i).den_nz
+  have factors (i : Fin n) : ∃ k : ℕ, d = (r i).den * k :=
+    Finset.dvd_prod_of_mem (fun j => (r j).den) (Finset.mem_univ i)
+  choose k hk using factors
+  let a (i : Fin n) : ℤ := (k i : ℤ) * (r i).num
+  have ha (i : Fin n) : (a i : ℚ) = (d : ℚ) * r i := by
+    calc
+      (a i : ℚ) = (k i : ℚ) * (((r i).den : ℚ) * r i) := by
+        simp only [a, Int.cast_mul, Int.cast_natCast, Rat.den_mul_eq_num]
+      _ = (d : ℚ) * r i := by rw [hk i, Nat.cast_mul] <;> ring
+  refine ⟨d, a, hd, ?_⟩
+  intro x
+  have hexp : (∑ i, (x i : ℚ) * r i) = L (nfQ x) := by
+    have h := congrArg (fun v : Fin n → ℚ => L v)
+      ((Pi.basisFun ℚ (Fin n)).sum_repr (nfQ x))
+    simpa only [map_sum, map_smul, smul_eq_mul, Pi.basisFun_repr, nfQ_apply, r] using h
+  calc
+    (nfValue a x : ℚ) = ∑ i, (a i : ℚ) * (x i : ℚ) := by
+      simp only [nfValue, Int.cast_sum, Int.cast_mul, Int.cast_natCast]
+    _ = (d : ℚ) * L (nfQ x) := by
+      rw [← hexp, Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [ha i] <;> ring
+
+private theorem nfScaledNat {d : ℕ} {v : ℤ} {r : ℚ} (hd : 0 < d)
+    (h : (v : ℚ) = (d : ℚ) * r) :
+    (∃ k : ℕ, r = (k : ℚ)) ↔ 0 ≤ v ∧ (d : ℤ) ∣ v := by
+  constructor
+  · rintro ⟨k, rfl⟩
+    have he : v = (d : ℤ) * (k : ℤ) := by
+      apply Int.cast_injective (α := ℚ)
+      simpa only [Int.cast_mul, Int.cast_natCast] using h
+    exact ⟨by rw [he]; positivity, ⟨(k : ℤ), he⟩⟩
+  · rintro ⟨hv, k, hk⟩
+    have hdZ : (0 : ℤ) < d := by exact_mod_cast hd
+    have hk' : 0 ≤ k := by
+      by_contra! hneg
+      rw [hk] at hv
+      exact (not_lt_of_ge hv) (mul_neg_of_pos_of_neg hdZ hneg)
+    have hdQ : (d : ℚ) ≠ 0 := by exact_mod_cast hd.ne'
+    have he : (d : ℚ) * r = (d : ℚ) * (k : ℚ) := by
+      rw [← h, hk, Int.cast_mul, Int.cast_natCast]
+    refine ⟨k.toNat, (mul_left_cancel₀ hdQ he).trans ?_⟩
+    simpa only [Int.cast_natCast] using
+      congrArg (fun z : ℤ => (z : ℚ)) (Int.toNat_of_nonneg hk').symm
+
+-- Both tests on a centered rational functional have cell data.
+-- On integers, the thresholds b and b-1 distinguish all three signs.
+private theorem nfAtoms {n : ℕ} (c : Fin n → ℕ) (L : (Fin n → ℚ) →ₗ[ℚ] ℚ) :
+    NFGood (fun x => L (nfQ x - nfQ c) = 0) ∧
+    NFGood (fun x => ∃ k : ℕ, L (nfQ x - nfQ c) = (k : ℚ)) := by
+  classical
+  obtain ⟨d, a, hd, ha⟩ := nfIntegerRow L
+  let b := nfValue a c
+  let S : Finset (NFRow n) := {(a, b), (a, b - 1)}
+  have scale (x : Fin n → ℕ) :
+      ((nfValue a x - b : ℤ) : ℚ) = (d : ℚ) * L (nfQ x - nfQ c) := by
+    simp only [b, Int.cast_sub, ha, map_sub, mul_sub]
+  have zeroTest (x : Fin n → ℕ) :
+      L (nfQ x - nfQ c) = 0 ↔ nfValue a x - b = 0 := by
+    have hdQ : (d : ℚ) ≠ 0 := by exact_mod_cast hd.ne'
+    constructor
+    · intro he
+      apply (Int.cast_eq_zero (α := ℚ)).mp
+      rw [scale x, he, mul_zero]
+    · intro he
+      have hh := scale x
+      rw [he, Int.cast_zero] at hh
+      exact (mul_eq_zero.mp hh.symm).resolve_left hdQ
+  have signs (x y : Fin n → ℕ) (hc : nfAgree S x y) :
+      (nfValue a x - b = 0 ↔ nfValue a y - b = 0) ∧
+      (0 ≤ nfValue a x - b ↔ 0 ≤ nfValue a y - b) := by
+    have h₁ : nfValue a x ≤ b ↔ nfValue a y ≤ b :=
+      hc (a, b) (by simp [S])
+    have h₂ : nfValue a x ≤ b - 1 ↔ nfValue a y ≤ b - 1 :=
+      hc (a, b - 1) (by simp [S])
+    have geTest (u : ℤ) : 0 ≤ u - b ↔ ¬ u ≤ b - 1 := by omega
+    have eqTest (u : ℤ) : u - b = 0 ↔ u ≤ b ∧ 0 ≤ u - b := by omega
+    have hg : 0 ≤ nfValue a x - b ↔ 0 ≤ nfValue a y - b :=
+      (geTest _).trans ((not_congr h₂).trans (geTest _).symm)
+    exact ⟨(eqTest _).trans ((and_congr h₁ hg).trans (eqTest _).symm), hg⟩
+  constructor
+  · refine ⟨S, d, hd, ?_⟩
+    intro x y hc _
+    exact (zeroTest x).trans ((signs x y hc).1.trans (zeroTest y).symm)
+  · refine ⟨S, d, hd, ?_⟩
+    intro x y hc hr
+    have hm : Int.ModEq (d : ℤ) (nfValue a x) (nfValue a y) := by
+      unfold nfValue
+      -- CHECK: Int.ModEq.sum
+      exact Int.ModEq.sum fun i _ =>
+        Int.ModEq.mul_left (a i) (Int.natCast_modEq_iff.mpr (hr i))
+    have hdiv : ((d : ℤ) ∣ nfValue a x - b) ↔ ((d : ℤ) ∣ nfValue a y - b) := by
+      simp only [← Int.modEq_iff_dvd]
+      exact ⟨fun h => h.trans hm, fun h => h.trans hm.symm⟩
+    exact (nfScaledNat hd (scale x)).trans
+      ((and_congr (signs x y hc).2 hdiv).trans (nfScaledNat hd (scale y)).symm)
+
+-- An integer relation separates into two nonnegative combinations.
+-- Passing from integers to rationals is then extension to the fraction field.
+private theorem nfRatLI {n : ℕ} {ι : Type*} [Fintype ι] (u : ι → Fin n → ℕ)
+    (hu : LinearIndependent ℕ u) :
+    LinearIndependent ℚ (fun j => nfQ (u j)) := by
+  classical
+  apply (LinearIndependent.iff_fractionRing ℤ ℚ).mp
+  apply Fintype.linearIndependent_iff.mpr
+  intro f hf i
+  let p (j : ι) := (f j).toNat
+  let m (j : ι) := (-f j).toNat
+  have splitCoeff (j : ι) : (p j : ℤ) - (m j : ℤ) = f j :=
+    (f j).toNat_sub_toNat_neg
+  have splitTerm (j : ι) :
+      p j • nfQ (u j) - m j • nfQ (u j) = f j • nfQ (u j) := by
+    calc
+      _ = ((p j : ℤ) - (m j : ℤ)) • nfQ (u j) := by
+        simp only [sub_smul, natCast_zsmul]
+      _ = _ := by rw [splitCoeff]
+  have hn : (∑ j, p j • u j) = ∑ j, m j • u j := by
+    apply nfQ_injective
+    simp only [map_sum, map_nsmul]
+    apply sub_eq_zero.mp
+    rw [← Finset.sum_sub_distrib]
+    exact (Finset.sum_congr rfl fun j _ => splitTerm j).trans hf
+  have hi := Fintype.linearIndependent_iffₛ.mp hu p m hn i
+  rw [← splitCoeff i, hi, sub_self]
+
+set_option maxHeartbeats 1000000 in
+private theorem nfProper {n : ℕ} {X : Set (Fin n → ℕ)} (hX : IsProperLinearSet X) :
+    NFGood (fun x => x ∈ X) := by
+  classical
+  obtain ⟨c, t, ht, hset⟩ := isProperLinearSet_iff.mp hX
+  let u : ↥t → Fin n → ℕ := Subtype.val
+  have hu : LinearIndependent ℕ u := ht
+  let A : (↥t → ℚ) →ₗ[ℚ] (Fin n → ℚ) :=
+    Fintype.linearCombination ℚ (fun j => nfQ (u j))
+  have hinj : Function.Injective A := by
+    intro v w hvw
+    apply funext
+    apply Fintype.linearIndependent_iffₛ.mp (nfRatLI u hu) v w
+    simpa only [A, Fintype.linearCombination_apply] using hvw
+  obtain ⟨G, hG⟩ := A.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hinj)
+  have leftInv (v : ↥t → ℚ) : G (A v) = v :=
+    congrArg (fun F : (↥t → ℚ) →ₗ[ℚ] (↥t → ℚ) => F v) hG
+  let z (x : Fin n → ℕ) := nfQ x - nfQ c
+  let R : (Fin n → ℚ) →ₗ[ℚ] (Fin n → ℚ) := A.comp G - LinearMap.id
+  have castSum (w : ↥t → ℕ) :
+      A (nfQ w) = nfQ (∑ j, w j • u j) := by
+    funext i
+    simp only [A, Fintype.linearCombination_apply, nfQ_apply, Finset.sum_apply,
+      Pi.smul_apply, smul_eq_mul, Nat.cast_sum, Nat.cast_mul]
+  have witnesses (x : Fin n → ℕ) :
+      x ∈ X ↔ ∃ w : ↥t → ℕ, z x = A (nfQ w) := by
+    -- CHECK: AddSubmonoid.mem_closure_finset'
+    simp only [hset, Set.mem_vadd_set, SetLike.mem_coe, vadd_eq_add,
+      AddSubmonoid.mem_closure_finset']
+    constructor
+    · rintro ⟨v, ⟨w, hv⟩, hx⟩
+      change c + v = x at hx
+      change v = ∑ j, w j • u j at hv
+      refine ⟨w, ?_⟩
+      change nfQ x - nfQ c = A (nfQ w)
+      rw [← hx, hv, map_add, castSum w] <;> abel
+    · rintro ⟨w, hw⟩
+      refine ⟨∑ j, w j • u j, ⟨w, rfl⟩, ?_⟩
+      apply nfQ_injective
+      rw [map_add, ← castSum w, ← hw]
+      change nfQ c + (nfQ x - nfQ c) = nfQ x
+      abel
+  -- R tests membership in the image of A. Within this image, G gives
+  -- the unique coefficient vector, which must have natural entries.
+  have criterion (x : Fin n → ℕ) :
+      x ∈ X ↔ (∀ i, R (z x) i = 0) ∧
+        (∀ j, ∃ k : ℕ, G (z x) j = (k : ℚ)) := by
+    rw [witnesses x]
+    constructor
+    · rintro ⟨w, hw⟩
+      have hg : G (z x) = nfQ w := (congrArg (fun s => G s) hw).trans (leftInv _)
+      constructor
+      · intro i
+        change A (G (z x)) i - z x i = 0
+        rw [hg, ← hw, sub_self]
+      · intro j
+        exact ⟨w j, congrFun hg j⟩
+    · rintro ⟨h₀, hℕ⟩
+      choose w hw using hℕ
+      have hg : G (z x) = nfQ w := funext hw
+      refine ⟨w, ?_⟩
+      funext i
+      have hi := h₀ i
+      change A (G (z x)) i - z x i = 0 at hi
+      rw [hg] at hi
+      exact (sub_eq_zero.mp hi).symm
+  let P : (Fin n ⊕ ↥t) → (Fin n → ℕ) → Prop :=
+    Sum.elim (fun i x => R (z x) i = 0)
+      (fun j x => ∃ k : ℕ, G (z x) j = (k : ℚ))
+  refine nfFamily P (fun x => x ∈ X) ?_ ?_
+  · intro j
+    cases j with
+    | inl i => exact (nfAtoms c ((LinearMap.proj i).comp R)).1
+    | inr j => exact (nfAtoms c ((LinearMap.proj j).comp G)).2
+  · intro x y h
+    rw [criterion x, criterion y]
+    constructor
+    · rintro ⟨hl, hr⟩
+      exact ⟨fun i => (h (.inl i)).mp (hl i), fun j => (h (.inr j)).mp (hr j)⟩
+    · rintro ⟨hl, hr⟩
+      exact ⟨fun i => (h (.inl i)).mpr (hl i), fun j => (h (.inr j)).mpr (hr j)⟩
+
+theorem semilinear_cell_periodic {n : ℕ} {X : Set (Fin n → ℕ)} (hX : IsSemilinearSet X) :
+    ∃ (k : ℕ) (f : Fin k → Fin n → ℤ) (b : Fin k → ℤ) (M : ℕ), 0 < M ∧
+      ∀ x y : Fin n → ℕ,
+        (∀ j, (∑ i, f j i * (x i : ℤ) ≤ b j ↔ ∑ i, f j i * (y i : ℤ) ≤ b j)) →
+        (∀ i, x i % M = y i % M) →
+        (x ∈ X ↔ y ∈ X) := by
+  classical
+  obtain ⟨T, hT, hU⟩ := isProperSemilinearSet_iff.mp hX.isProperSemilinearSet
+  have good : NFGood (fun x => x ∈ X) := by
+    refine nfFamily (fun (t : ↥T) x => x ∈ t.val) (fun x => x ∈ X)
+      (fun t => nfProper (hT t.val t.property)) ?_
+    intro x y h
+    simp only [hU, Set.mem_sUnion, Finset.mem_coe]
+    constructor
+    · rintro ⟨t, ht, hx⟩
+      exact ⟨t, ht, (h ⟨t, ht⟩).mp hx⟩
+    · rintro ⟨t, ht, hy⟩
+      exact ⟨t, ht, (h ⟨t, ht⟩).mpr hy⟩
+  obtain ⟨S, m, hm, H⟩ := good
+  let e := Fintype.equivFin (↥S)
+  refine ⟨Fintype.card (↥S), fun j => (e.symm j).val.1,
+    fun j => (e.symm j).val.2, m, hm, ?_⟩
+  intro x y hc hr
+  refine H x y ?_ hr
+  intro r h
+  simpa only [Equiv.symm_apply_apply, nfValue] using hc (e ⟨r, h⟩)
+
+end MO442142
+
+
 open OMA.S_mo_442142
 
-namespace Mo442142
+namespace MO442142
 
-section ReverseDirection
+noncomputable section
 
-private lemma semilinear_of_cone_partition {n : ℕ} {X : Set (Fin n → ℕ)}
-    (m : ℕ) (P : Fin m → ConePiece n)
-    (hpart : ∀ x : Fin n → ℕ, ∃! i : Fin m, x ∈ (P i).region (Set.Ici 0))
-    (hper : ∀ i : Fin m, X ∩ (P i).region (Set.Ici 0) = (P i).periodicSet) :
+open scoped BigOperators Pointwise
+
+abbrev NPoint (n : ℕ) := Fin n → ℕ
+abbrev QPoint (n : ℕ) := Fin n → ℚ
+abbrev ZRow (n : ℕ) := Fin n → ℤ
+
+def asRat {n : ℕ} (x : NPoint n) : QPoint n := fun i => (x i : ℚ)
+
+def offset {n : ℕ} (c x : NPoint n) : QPoint n := asRat x - asRat c
+
+def evalN {n : ℕ} (a : ZRow n) (x : NPoint n) : ℤ :=
+  ∑ i, a i * (x i : ℤ)
+
+def evalQ {n : ℕ} (a : ZRow n) (y : QPoint n) : ℚ :=
+  ∑ i, (a i : ℚ) * y i
+
+structure Rows (n : ℕ) where
+  count : ℕ
+  normal : Fin count → ZRow n
+  bound : Fin count → ℤ
+  IsEquation : Fin count → Bool
+
+def Rows.lattice {n : ℕ} (R : Rows n) : Set (NPoint n) :=
+  {x | ∀ j, if R.IsEquation j = true then evalN (R.normal j) x = R.bound j
+            else evalN (R.normal j) x ≤ R.bound j}
+
+def Rows.cone {n : ℕ} (R : Rows n) : Set (QPoint n) :=
+  {y | ∀ j, if R.IsEquation j = true then evalQ (R.normal j) y = 0
+            else evalQ (R.normal j) y ≤ 0}
+
+def Rows.atApex {n : ℕ} (R : Rows n) (c : NPoint n) : Set (NPoint n) :=
+  offset c ⁻¹' R.cone
+
+def negCoord {n : ℕ} (i : Fin n) : ZRow n :=
+  fun h => if h = i then -1 else 0
+
+-- Only the normal is required here. Slicing can change the bound and flag.
+def Rows.HasOrthant {n : ℕ} (R : Rows n) : Prop :=
+  ∀ i : Fin n, ∃ j : Fin R.count, R.normal j = negCoord i
+
+def Rows.face {n : ℕ} (R : Rows n) (J : Finset (Fin R.count)) : Rows n where
+  count := R.count
+  normal := R.normal
+  bound := fun _ => 0
+  IsEquation := fun j => R.IsEquation j || decide (j ∈ J)
+
+structure SimpleRays (n : ℕ) where
+  count : ℕ
+  le_dim : count ≤ n
+  ray : Fin count → NPoint n
+  independent : LinearIndependent ℚ (fun j => asRat (ray j))
+
+def SimpleRays.hull {n : ℕ} (u : SimpleRays n) (A : Set ℚ) : Set (QPoint n) :=
+  {y | ∃ t : Fin u.count → ℚ, (∀ j, t j ∈ A) ∧
+    ∀ i, y i = ∑ j, t j * (u.ray j i : ℚ)}
+
+def Partitions {α ι : Type*} (s : Set α) (D : ι → Set α) : Prop :=
+  (∀ i, D i ⊆ s) ∧ ∀ x ∈ s, ∃! i, x ∈ D i
+
+def StableOn {n : ℕ} (X : Set (NPoint n)) (M : ℕ) (s : Set (NPoint n)) : Prop :=
+  ∀ x ∈ s, ∀ y ∈ s, (∀ i, x i % M = y i % M) → (x ∈ X ↔ y ∈ X)
+
+def Fits {n : ℕ} (X : Set (NPoint n)) (P : ConePiece n) : Prop :=
+  (∀ a ∈ P.pattern, a ∈ P.region (Set.Ico 0 1)) ∧
+    X ∩ P.region (Set.Ici 0) = P.periodicSet
+
+def HasPieces {n : ℕ} (X s : Set (NPoint n)) : Prop :=
+  ∃ (m : ℕ) (P : Fin m → ConePiece n),
+    Partitions s (fun i => (P i).region (Set.Ici 0)) ∧ ∀ i, Fits X (P i)
+
+-- Reverse implication. This section does not use any of the forward lemmas.
+
+def periodHom {n : ℕ} (P : ConePiece n) : (Fin P.numRays → ℕ) →+ NPoint n where
+  toFun := fun k i => ∑ j, k j * P.ray j i
+  map_zero' := by
+    funext i
+    change (∑ j, (0 : ℕ) * P.ray j i) = 0
+    simp
+  map_add' k l := by
+    funext i
+    change (∑ j, (k j + l j) * P.ray j i) =
+      (∑ j, k j * P.ray j i) + ∑ j, l j * P.ray j i
+    simp only [Nat.add_mul, Finset.sum_add_distrib]
+
+def baseSet {n : ℕ} (P : ConePiece n) (a : NPoint n) : Set (NPoint n) :=
+  a +ᵥ ((periodHom P) '' (Set.univ : Set (Fin P.numRays → ℕ)))
+
+theorem periodic_isSemilinear {n : ℕ} (P : ConePiece n) :
+    IsSemilinearSet P.periodicSet := by
+  classical
+  have h : P.periodicSet = ⋃ a ∈ P.pattern, baseSet P a := by
+    apply Set.ext
+    intro x
+    simp only [Set.mem_iUnion, baseSet, Set.mem_vadd_set]
+    constructor
+    · rintro ⟨a, ha, k, hk⟩
+      exact ⟨a, ha, periodHom P k, ⟨k, Set.mem_univ _, rfl⟩,
+        funext fun i => (hk i).symm⟩
+    · rintro ⟨a, ha, y, hy, hx⟩
+      obtain ⟨k, _, rfl⟩ := hy
+      exact ⟨a, ha, k, fun i => (congrFun hx i).symm⟩
+  have hu : IsLinearSet (Set.univ : Set (Fin P.numRays → ℕ)) :=
+    IsLinearSet.univ
+  rw [h]
+  -- CHECK: IsSemilinearSet.biUnion_finset
+  apply IsSemilinearSet.biUnion_finset
+  intro a _
+  exact (IsLinearSet.vadd a (hu.image (periodHom P))).isSemilinearSet
+
+theorem semilinear_of_regions {n m : ℕ} {X : Set (NPoint n)}
+    (P : Fin m → ConePiece n)
+    (hc : ∀ x : NPoint n, ∃! i : Fin m, x ∈ (P i).region (Set.Ici 0))
+    (he : ∀ i, X ∩ (P i).region (Set.Ici 0) = (P i).periodicSet) :
     IsSemilinearSet X := by
-  have hX_eq : X = ⋃ i : Fin m, (P i).periodicSet := by
-    ext x
+  have h : X = ⋃ i, (P i).periodicSet := by
+    apply Set.ext
+    intro x
     constructor
     · intro hx
-      obtain ⟨i, hi, _⟩ := hpart x
-      refine Set.mem_iUnion.mpr ⟨i, ?_⟩
-      rw [← hper i]
+      obtain ⟨i, hi, _⟩ := hc x
+      apply Set.mem_iUnion.mpr
+      refine ⟨i, ?_⟩
+      rw [← he i]
       exact ⟨hx, hi⟩
     · intro hx
       obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hx
-      rw [← hper i] at hi
+      rw [← he i] at hi
       exact hi.1
-  rw [hX_eq]
-  refine IsSemilinearSet.iUnion fun i => ?_
-  have hpi_eq : (P i).periodicSet = ⋃ a ∈ (P i).pattern,
-      a +ᵥ (AddSubmonoid.closure (Set.range (P i).ray) : Set (Fin n → ℕ)) := by
-    ext x
-    simp only [ConePiece.periodicSet, Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_vadd_set,
-      SetLike.mem_coe, vadd_eq_add, exists_prop]
-    constructor
-    · rintro ⟨a, ha, k, hk⟩
-      refine ⟨a, ha, ∑ j : Fin (P i).numRays, k j • (P i).ray j,
-        AddSubmonoid.sum_mem _ fun j _ =>
-          nsmul_mem (AddSubmonoid.subset_closure (Set.mem_range_self j)) _, ?_⟩
-      ext coord
-      simpa [Finset.sum_apply] using (hk coord).symm
-    · rintro ⟨a, ha, y, hy, rfl⟩
-      classical
-      rw [AddSubmonoid.mem_closure_iff_of_fintype] at hy
-      obtain ⟨k, rfl⟩ := hy
-      let idx : ↑(Set.range (P i).ray) → Fin (P i).numRays := fun r => Classical.choose r.2
-      have hidx : ∀ r : ↑(Set.range (P i).ray), (P i).ray (idx r) = r.1 := fun r =>
-        Classical.choose_spec r.2
-      let k' : Fin (P i).numRays → ℕ := fun j =>
-        ∑ r : ↑(Set.range (P i).ray), if idx r = j then k r else 0
-      refine ⟨a, ha, k', fun coord => ?_⟩
-      simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, k', Finset.sum_mul]
-      rw [Finset.sum_comm]
-      congr 1
-      refine Finset.sum_congr rfl fun r _ => ?_
-      simp only [ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, hidx r]
-  rw [hpi_eq]
-  exact IsSemilinearSet.biUnion_finset fun a _ =>
-    IsLinearSet.isSemilinearSet ⟨a, Set.range (P i).ray, Set.finite_range _, rfl⟩
+  rw [h]
+  exact IsSemilinearSet.iUnion (fun i => periodic_isSemilinear (P i))
 
-end ReverseDirection
+-- BATCH 1: Boolean cells and finite partition bookkeeping (400 lines)
 
-section HyperplanesAndModulus
+def signRows {n k : ℕ} (f : Fin k → ZRow n) (b : Fin k → ℤ)
+    (σ : Fin k → Bool) : Rows n where
+  count := k + n
+  normal := Fin.append (fun j => if σ j = true then f j else fun i => -(f j i))
+    (fun i : Fin n => negCoord i)
+  bound := Fin.append (fun j => if σ j = true then b j else -(b j) - 1)
+    (fun _ : Fin n => 0)
+  IsEquation := fun _ => false
 
-private abbrev LinIneq (n : ℕ) := (Fin n → ℤ) × ℤ
+private theorem b1_evalN_neg {n : ℕ} (a : ZRow n) (x : NPoint n) :
+    evalN (fun i => -(a i)) x = -evalN a x := by
+  simp only [evalN, neg_mul, Finset.sum_neg_distrib]
 
-private def LinIneq.holds {n : ℕ} (H : LinIneq n) (x : Fin n → ℕ) : Prop :=
-  H.2 ≤ ∑ i : Fin n, H.1 i * (x i : ℤ)
+private theorem b1_sign_mem {n k : ℕ} (f : Fin k → ZRow n) (b : Fin k → ℤ)
+    (σ : Fin k → Bool) (x : NPoint n) :
+    x ∈ (signRows f b σ).lattice ↔
+      ∀ j, (evalN (f j) x ≤ b j ↔ σ j = true) := by
+  have hleft (j : Fin k) :
+      evalN ((signRows f b σ).normal (Fin.castAdd n j)) x ≤
+          (signRows f b σ).bound (Fin.castAdd n j) ↔
+        (evalN (f j) x ≤ b j ↔ σ j = true) := by
+    simp only [signRows, Fin.append_left]
+    by_cases hj : σ j = true
+    · simp [hj]
+    · simp [hj, b1_evalN_neg] <;> omega
+  change (∀ l : Fin (k + n), evalN ((signRows f b σ).normal l) x ≤
+    (signRows f b σ).bound l) ↔ _
+  constructor
+  · intro hx j
+    exact (hleft j).mp (hx (Fin.castAdd n j))
+  · intro hx l
+    refine Fin.addCases (m := k) (n := n) (motive := fun t =>
+      evalN ((signRows f b σ).normal t) x ≤ (signRows f b σ).bound t)
+      (fun j => (hleft j).mpr (hx j)) ?_ l
+    intro i
+    simp only [signRows, Fin.append_right, evalN, negCoord, ite_mul,
+      zero_mul, neg_one_mul, Fintype.sum_ite_eq'] <;> omega
 
-private noncomputable def toRatVec {n : ℕ} (v : Fin n → ℕ) : Fin n → ℚ :=
-  fun i => (v i : ℚ)
+theorem sign_cells_partition {n k : ℕ} (f : Fin k → ZRow n) (b : Fin k → ℤ) :
+    Partitions Set.univ (fun σ : Fin k → Bool => (signRows f b σ).lattice) ∧
+    ∀ σ : Fin k → Bool, (signRows f b σ).HasOrthant ∧
+      ∀ x : NPoint n, x ∈ (signRows f b σ).lattice ↔
+        ∀ j, (evalN (f j) x ≤ b j ↔ σ j = true) := by
+  constructor
+  · refine ⟨fun _ => Set.subset_univ _, ?_⟩
+    intro x _
+    let σ : Fin k → Bool := fun j => decide (evalN (f j) x ≤ b j)
+    refine ⟨σ, (b1_sign_mem f b σ x).mpr ?_, ?_⟩
+    · intro j
+      simp [σ]
+    · intro τ hτ
+      funext j
+      apply Bool.eq_iff_iff.mpr
+      simpa [σ] using ((b1_sign_mem f b τ x).mp hτ j).symm
+  · intro σ
+    refine ⟨?_, b1_sign_mem f b σ⟩
+    intro i
+    exact ⟨Fin.natAdd k i, by simp only [signRows, Fin.append_right]⟩
 
-private lemma toRatVec_add {n : ℕ} (u v : Fin n → ℕ) :
-    toRatVec (u + v) = toRatVec u + toRatVec v := by
-  ext i; simp [toRatVec]
+theorem pull_partition {α β ι : Type*} {s : Set α} {D : ι → Set α}
+    (f : β → α) (h : Partitions s D) :
+    Partitions (f ⁻¹' s) (fun i => f ⁻¹' D i) := by
+  constructor
+  · intro i x hx
+    exact h.1 i (show f x ∈ D i from hx)
+  · intro x hx
+    exact h.2 (f x) hx
 
-private lemma toRatVec_nsmul {n : ℕ} (k : ℕ) (v : Fin n → ℕ) :
-    toRatVec (k • v) = (k : ℚ) • toRatVec v := by
-  ext i; simp [toRatVec]
+private theorem b1_reindex {α ι κ : Type*} {s : Set α} {D : ι → Set α}
+    (h : Partitions s D) (e : ι ≃ κ) :
+    Partitions s (fun k => D (e.symm k)) := by
+  constructor
+  · intro k x hx
+    exact h.1 (e.symm k) hx
+  · intro x hx
+    obtain ⟨i, hi, hu⟩ := h.2 x hx
+    refine ⟨e i, ?_, ?_⟩
+    · change x ∈ D (e.symm (e i))
+      simpa only [Equiv.symm_apply_apply] using hi
+    · intro k hk
+      have hk' : e.symm k = i := hu (e.symm k) hk
+      simpa only [Equiv.apply_symm_apply] using congrArg (fun t => e t) hk'
 
-private lemma toRatVec_sum {n : ℕ} {ι : Type*} (s : Finset ι) (f : ι → Fin n → ℕ) :
-    toRatVec (∑ j ∈ s, f j) = ∑ j ∈ s, toRatVec (f j) := by
-  ext i; simp [toRatVec, Finset.sum_apply]
-
-private lemma toRatVec_inj {n : ℕ} {u v : Fin n → ℕ} : toRatVec u = toRatVec v ↔ u = v := by
-  simp [funext_iff, toRatVec]
-
-private lemma linearIndepOn_toRatVec {n : ℕ} {t : Set (Fin n → ℕ)}
-    (ht : LinearIndepOn ℕ id t) : LinearIndepOn ℚ toRatVec t := by
-  rw [LinearIndepOn, ← LinearIndependent.iff_fractionRing ℤ ℚ, ← LinearIndepOn, linearIndepOn_iff'']
-  intro s f hs hf heq i hi
-  rw [linearIndepOn_iff_linearIndepOn_finset] at ht
-  specialize ht s hs
-  rw [linearIndepOn_finset_iffₛ] at ht
-  specialize ht (Int.toNat ∘ f) (Int.toNat ∘ (-·) ∘ f) ?_ i hi
-  · simp_rw [← toRatVec_inj, toRatVec_sum, toRatVec_nsmul]
-    rw [← sub_eq_zero, ← Finset.sum_sub_distrib, ← heq]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    have hsub : ((f j).toNat : ℚ) - ((-f j).toNat : ℚ) = (f j : ℚ) := by
-      exact_mod_cast (f j).toNat_sub_toNat_neg
-    simp only [Function.comp_apply, id_eq]
-    ext coord
-    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, ← sub_mul, toRatVec]
-    rw [hsub, zsmul_eq_mul]
-  · rw [← (f i).toNat_sub_toNat_neg, sub_eq_zero, Int.natCast_inj]
-    simpa using ht
-
-private lemma proper_linear_hyperplanes_modulus {n : ℕ} {S : Set (Fin n → ℕ)}
-    (hS : IsProperLinearSet S) :
-    ∃ (ℋ : Finset (LinIneq n)) (M : ℕ), 0 < M ∧
-      ∀ x y : Fin n → ℕ,
-        (∀ H ∈ ℋ, H.holds x ↔ H.holds y) →
-        (∀ i : Fin n, x i % M = y i % M) →
-        (x ∈ S ↔ y ∈ S) := by
+theorem join_pieces {n : ℕ} {ι : Type*} [Finite ι] {X s : Set (NPoint n)}
+    {D : ι → Set (NPoint n)} (h : Partitions s D) (hd : ∀ i, HasPieces X (D i)) :
+    HasPieces X s := by
   classical
-  rw [isProperLinearSet_iff] at hS
-  obtain ⟨b, t, ht_ind, rfl⟩ := hS
-  have ht_rat : LinearIndepOn ℚ toRatVec (t : Set (Fin n → ℕ)) := linearIndepOn_toRatVec ht_ind
-  let BSet : Set (Fin n → ℕ) :=
-    ht_rat.extend (Set.subset_union_left (t := Set.range (Pi.basisFun ℕ (Fin n))))
-  have ht_sub : (t : Set (Fin n → ℕ)) ⊆ BSet := ht_rat.subset_extend _
-  have hB_sub : BSet ⊆ (t : Set (Fin n → ℕ)) ∪ Set.range (Pi.basisFun ℕ (Fin n)) :=
-    ht_rat.extend_subset _
-  have hB_fin : BSet.Finite := (t.finite_toSet.union (Set.finite_range _)).subset hB_sub
-  let BFin : Finset (Fin n → ℕ) := hB_fin.toFinset
-  have hBFin_coe : (BFin : Set (Fin n → ℕ)) = BSet := hB_fin.coe_toFinset
-  have hB_ind : LinearIndepOn ℚ toRatVec (BFin : Set (Fin n → ℕ)) := by
-    rw [hBFin_coe]
-    exact ht_rat.linearIndepOn_extend _
-  have hB_span : Submodule.span ℚ (toRatVec '' (BFin : Set (Fin n → ℕ))) = ⊤ := by
-    rw [hBFin_coe]
-    dsimp only [BSet]
-    rw [ht_rat.span_image_extend_eq_span_image, ← top_le_iff]
-    refine le_trans ?_ (Submodule.span_mono (Set.image_mono Set.subset_union_right))
-    rw [top_le_iff]
-    convert (Pi.basisFun ℚ (Fin n)).span_eq using 2
-    ext v
-    simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and]
+  unfold HasPieces at hd
+  choose m P hpart hfit using hd
+  let Q : (Σ i : ι, Fin (m i)) → ConePiece n := fun p => P p.1 p.2
+  have hp : Partitions s (fun p => (Q p).region (Set.Ici 0)) := by
     constructor
-    · rintro ⟨i, rfl⟩
-      refine ⟨i, ?_⟩
-      ext coord; simp [toRatVec, Pi.basisFun_apply, Pi.single_apply]
-    · rintro ⟨i, rfl⟩
-      refine ⟨i, ?_⟩
-      ext coord; simp [toRatVec, Pi.basisFun_apply, Pi.single_apply]
-  let B : Module.Basis BFin ℚ (Fin n → ℚ) :=
-    Module.Basis.mk hB_ind (Set.image_eq_range _ _ ▸ hB_span.ge)
-  have hB_apply : ∀ e : BFin, B e = toRatVec e.1 := fun e => by simp [B]
-  let c : BFin → Fin n → ℚ := fun e i => B.repr (Pi.single i (1 : ℚ)) e
-  let D : ℕ := ∏ e : BFin, ∏ i : Fin n, (c e i).den
-  have hD_pos : 0 < D :=
-    Finset.prod_pos fun e _ => Finset.prod_pos fun i _ => (c e i).den_pos
-  have hD_dvd : ∀ (e : BFin) (i : Fin n), (c e i).den ∣ D := fun e i =>
-    dvd_trans (Finset.dvd_prod_of_mem (fun i => (c e i).den) (Finset.mem_univ i))
-      (Finset.dvd_prod_of_mem (fun e => ∏ i, (c e i).den) (Finset.mem_univ e))
-  let A : BFin → Fin n → ℤ := fun e i => ((D : ℚ) * c e i).num
-  have hA_eq : ∀ (e : BFin) (i : Fin n), (A e i : ℚ) = (D : ℚ) * c e i := by
-    intro e i
-    obtain ⟨m, hm⟩ := hD_dvd e i
-    have hm_rat : (D : ℚ) * c e i = ((m : ℤ) * (c e i).num : ℤ) := by
-      calc (D : ℚ) * c e i
-          = (((c e i).den * m : ℕ) : ℚ) * c e i := by rw [hm]
-        _ = (m : ℚ) * (c e i * (c e i).den) := by push_cast; ring
-        _ = (m : ℚ) * (c e i).num := by rw [Rat.mul_den_eq_num]
-        _ = ((m : ℤ) * (c e i).num : ℤ) := by push_cast; ring
-    have hnum : A e i = (m : ℤ) * (c e i).num := by
-      dsimp only [A]
-      rw [hm_rat, Rat.num_intCast]
-    rw [hnum, ← hm_rat]
-  let d : BFin → ℤ := fun e => ∑ i : Fin n, A e i * (b i : ℤ)
-  have h_repr : ∀ (x : Fin n → ℕ) (e : BFin),
-      ((∑ i : Fin n, A e i * (x i : ℤ) - d e : ℤ) : ℚ) =
-        (D : ℚ) * B.repr (toRatVec x - toRatVec b) e := by
-    intro x e
-    have hdecomp : toRatVec x - toRatVec b =
-        ∑ i : Fin n, ((x i : ℚ) - (b i : ℚ)) • Pi.single i (1 : ℚ) := by
-      ext j
-      simp [toRatVec, Finset.sum_apply, Pi.single_apply]
-    rw [hdecomp, map_sum]
-    simp only [map_smul, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.coe_smul,
-      Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-    push_cast
-    dsimp only [d]
-    push_cast
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [hA_eq e i]
-    dsimp only [c]
-    ring
-  have h_mem_iff : ∀ x : Fin n → ℕ,
-      x ∈ b +ᵥ (AddSubmonoid.closure (t : Set (Fin n → ℕ)) : Set (Fin n → ℕ)) ↔
-        (∀ e : BFin, e.1 ∈ t →
-          d e ≤ ∑ i : Fin n, A e i * (x i : ℤ) ∧
-            (D : ℤ) ∣ (∑ i : Fin n, A e i * (x i : ℤ) - d e)) ∧
-        (∀ e : BFin, e.1 ∉ t → ∑ i : Fin n, A e i * (x i : ℤ) = d e) := by
-    intro x
-    simp only [Set.mem_vadd_set, SetLike.mem_coe, vadd_eq_add]
+    · intro p x hx
+      exact h.1 p.1 ((hpart p.1).1 p.2 hx)
+    · intro x hx
+      obtain ⟨i, hi, hui⟩ := h.2 x hx
+      obtain ⟨j, hj, huj⟩ := (hpart i).2 x hi
+      refine ⟨⟨i, j⟩, hj, ?_⟩
+      rintro ⟨i', j'⟩ hj'
+      have hi' : i' = i := hui i' ((hpart i').1 j' hj')
+      subst i'
+      rw [huj j' hj']
+  letI : Fintype ι := Fintype.ofFinite ι
+  let e := Fintype.equivFin (Σ i : ι, Fin (m i))
+  refine ⟨Fintype.card (Σ i : ι, Fin (m i)), fun k => Q (e.symm k),
+    b1_reindex hp e, ?_⟩
+  intro k
+  exact hfit (e.symm k).1 (e.symm k).2
+
+theorem one_piece {n : ℕ} {X : Set (NPoint n)} {P : ConePiece n} (h : Fits X P) :
+    HasPieces X (P.region (Set.Ici 0)) := by
+  refine ⟨1, fun _ => P, ?_, fun _ => h⟩
+  constructor
+  · intro i x hx
+    exact hx
+  · intro x hx
+    exact ⟨0, hx, fun i _ => Subsingleton.elim i 0⟩
+
+theorem stable_sub {n M : ℕ} {X s t : Set (NPoint n)} (hs : StableOn X M s)
+    (ht : t ⊆ s) : StableOn X M t := by
+  intro x hx y hy
+  exact hs x (ht hx) y (ht hy)
+
+-- BATCH 2: First failing row and iterated lattice slicing (950 lines)
+
+def Rows.ineqCount {n : ℕ} (R : Rows n) : ℕ :=
+  (Finset.univ.filter (fun j => R.IsEquation j = false)).card
+
+def Rows.CutKey {n : ℕ} (R : Rows n) (c : NPoint n) :=
+  Σ j : {i : Fin R.count // R.IsEquation i = false},
+    Fin ((R.bound j.val - evalN (R.normal j.val) c).toNat)
+
+def Rows.child {n : ℕ} (R : Rows n) (c : NPoint n) (p : R.CutKey c) : Rows n where
+  count := R.count
+  normal := R.normal
+  IsEquation := fun l => R.IsEquation l || decide (l = p.1.val)
+  bound := fun l =>
+    if l = p.1.val then evalN (R.normal l) c + 1 + (p.2.val : ℤ)
+    else if l < p.1.val ∧ R.IsEquation l = false then evalN (R.normal l) c
+    else R.bound l
+
+def Rows.blocks {n : ℕ} (R : Rows n) (c : NPoint n) :
+    Option (R.CutKey c) → Set (NPoint n)
+  | none => R.atApex c
+  | some p => (R.child c p).lattice
+
+private theorem b2_eval_offset {n : ℕ} (a : ZRow n) (c x : NPoint n) :
+    evalQ a (offset c x) = (evalN a x : ℚ) - (evalN a c : ℚ) := by
+  simp only [evalQ, offset, Pi.sub_apply, asRat, evalN, mul_sub,
+    Finset.sum_sub_distrib, Int.cast_sum, Int.cast_mul, Int.cast_natCast]
+
+private theorem b2_apex_mem {n : ℕ} (R : Rows n) (c : NPoint n)
+    (hc : c ∈ R.lattice) (x : NPoint n) :
+    x ∈ R.atApex c ↔ x ∈ R.lattice ∧
+      ∀ j, R.IsEquation j = false → evalN (R.normal j) x ≤ evalN (R.normal j) c := by
+  have hform : x ∈ R.atApex c ↔
+      ∀ j, if R.IsEquation j = true then evalN (R.normal j) x = evalN (R.normal j) c
+           else evalN (R.normal j) x ≤ evalN (R.normal j) c := by
+    change (∀ j, if R.IsEquation j = true then evalQ (R.normal j) (offset c x) = 0
+                 else evalQ (R.normal j) (offset c x) ≤ 0) ↔ _
+    apply forall_congr'
+    intro j
+    cases he : R.IsEquation j <;>
+      simp [he, b2_eval_offset, sub_eq_zero, sub_nonpos]
+  rw [hform]
+  constructor
+  · intro h
     constructor
-    · rintro ⟨y, hy, rfl⟩
-      rw [AddSubmonoid.mem_closure_finset] at hy
-      obtain ⟨k, _, rfl⟩ := hy
-      have hy_rat : toRatVec (b + ∑ g ∈ t, k g • g) - toRatVec b =
-          ∑ e : BFin, (if e.1 ∈ t then (k e.1 : ℚ) else 0) • B e := by
-        rw [toRatVec_add, add_sub_cancel_left, toRatVec_sum]
-        simp_rw [ite_smul, zero_smul]
-        rw [← Finset.sum_filter]
-        have h_bij : ∑ e ∈ Finset.univ.filter (fun e : BFin => e.1 ∈ t), (k e.1 : ℚ) • B e =
-            ∑ g ∈ t, (k g : ℚ) • toRatVec g := by
-          refine Finset.sum_bij (fun e _ => e.1)
-            (fun _ he => (Finset.mem_filter.mp he).2)
-            (fun _ _ _ _ h => Subtype.ext h)
-            (fun g hg => ⟨⟨g, hB_fin.mem_toFinset.mpr (ht_sub hg)⟩,
-              Finset.mem_filter.mpr ⟨Finset.mem_univ _, hg⟩, rfl⟩)
-            (fun e _ => by rw [hB_apply])
-        rw [h_bij]
-        refine (Finset.sum_congr rfl fun g _ => (toRatVec_nsmul _ _).symm).symm
-      have h_coord : ∀ e : BFin,
-          B.repr (toRatVec (b + ∑ g ∈ t, k g • g) - toRatVec b) e =
-            if e.1 ∈ t then (k e.1 : ℚ) else 0 := fun e => by
-        rw [hy_rat, map_sum]
-        simp only [map_smul, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.coe_smul,
-          Pi.smul_apply, smul_eq_mul, B.repr_self, Finsupp.single_apply, mul_ite, mul_one, mul_zero,
-          Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-      refine ⟨fun e he => ?_, fun e he => ?_⟩
-      · have hq := h_repr (b + ∑ g ∈ t, k g • g) e
-        rw [h_coord e, if_pos he] at hq
-        have hz : ∑ i : Fin n, A e i * ((b + ∑ g ∈ t, k g • g) i : ℤ) - d e =
-            (D : ℤ) * (k e.1 : ℤ) := by
-          exact_mod_cast hq
-        exact ⟨by linarith [Int.mul_nonneg (Int.natCast_nonneg D) (Int.natCast_nonneg (k e.1))],
-          ⟨(k e.1 : ℤ), hz⟩⟩
-      · have hq := h_repr (b + ∑ g ∈ t, k g • g) e
-        rw [h_coord e, if_neg he, mul_zero] at hq
-        have hz : ∑ i : Fin n, A e i * ((b + ∑ g ∈ t, k g • g) i : ℤ) - d e = 0 := by
-          exact_mod_cast hq
-        linarith
-    · rintro ⟨h_in, h_out⟩
-      have hD_q : (D : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hD_pos.ne'
-      have hk_exists : ∀ e : BFin, ∃ m : ℕ,
-          (if e.1 ∈ t then B.repr (toRatVec x - toRatVec b) e else 0) = (m : ℚ) ∧
-          B.repr (toRatVec x - toRatVec b) e = if e.1 ∈ t then (m : ℚ) else 0 := by
-        intro e
-        by_cases he : e.1 ∈ t
-        · obtain ⟨hle, ⟨q, hq_dvd⟩⟩ := h_in e he
-          have hq_nonneg : 0 ≤ q := by
-            have : (0 : ℤ) ≤ (D : ℤ) * q := by linarith
-            exact nonneg_of_mul_nonneg_right this (Int.natCast_pos.mpr hD_pos)
-          refine ⟨q.toNat, ?_, ?_⟩
-          · rw [if_pos he]
-            have hq_rat := h_repr x e
-            rw [hq_dvd] at hq_rat
-            push_cast at hq_rat
-            have h1 := mul_left_cancel₀ hD_q hq_rat.symm
-            rw [h1]
-            exact_mod_cast (Int.toNat_of_nonneg hq_nonneg).symm
-          · rw [if_pos he]
-            have hq_rat := h_repr x e
-            rw [hq_dvd] at hq_rat
-            push_cast at hq_rat
-            have h1 := mul_left_cancel₀ hD_q hq_rat.symm
-            rw [h1]
-            exact_mod_cast (Int.toNat_of_nonneg hq_nonneg).symm
-        · refine ⟨0, by simp [he], ?_⟩
-          rw [if_neg he]
-          have hq_rat := h_repr x e
-          rw [h_out e he, sub_self, Int.cast_zero] at hq_rat
-          simpa using (mul_eq_zero.mp hq_rat.symm).resolve_left hD_q
-      choose m hm_eq hm_repr using hk_exists
-      refine ⟨∑ e ∈ Finset.univ.filter (fun e : BFin => e.1 ∈ t), m e • e.1, ?_, ?_⟩
-      · exact AddSubmonoid.sum_mem _ fun e he =>
-          nsmul_mem (AddSubmonoid.subset_closure (Finset.mem_filter.mp he).2) _
-      · rw [← toRatVec_inj, toRatVec_add, toRatVec_sum]
-        have hx_sum : toRatVec x - toRatVec b =
-            ∑ e ∈ Finset.univ.filter (fun e : BFin => e.1 ∈ t), toRatVec (m e • e.1) := by
-          conv_lhs => rw [← B.sum_repr (toRatVec x - toRatVec b)]
-          have hzero : ∀ e ∈ Finset.univ.filter (fun e : BFin => ¬ e.1 ∈ t),
-              B.repr (toRatVec x - toRatVec b) e • B e = 0 := by
-            intro e he
-            rw [hm_repr e, if_neg (Finset.mem_filter.mp he).2, zero_smul]
-          rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun e : BFin => e.1 ∈ t)
-            (fun e => B.repr (toRatVec x - toRatVec b) e • B e)]
-          rw [Finset.sum_eq_zero hzero, add_zero]
-          refine Finset.sum_congr rfl fun e he => ?_
-          rw [hm_repr e, if_pos (Finset.mem_filter.mp he).2, toRatVec_nsmul, hB_apply]
-        exact (sub_eq_iff_eq_add'.mp hx_sum).symm
-  let ℋ : Finset (LinIneq n) :=
-    (Finset.univ.image fun e : BFin => (A e, d e)) ∪
-      ((Finset.univ.filter fun e : BFin => e.1 ∉ t).image fun e : BFin => (-A e, -d e))
-  refine ⟨ℋ, D, hD_pos, fun x y hH hmod => ?_⟩
-  rw [h_mem_iff x, h_mem_iff y]
-  have hle_equiv : ∀ e : BFin,
-      d e ≤ ∑ i : Fin n, A e i * (x i : ℤ) ↔ d e ≤ ∑ i : Fin n, A e i * (y i : ℤ) := by
-    intro e
-    have hmem : (A e, d e) ∈ ℋ :=
-      Finset.mem_union_left _ (Finset.mem_image.mpr ⟨e, Finset.mem_univ e, rfl⟩)
-    exact hH _ hmem
-  have heq_equiv : ∀ e : BFin, e.1 ∉ t →
-      (∑ i : Fin n, A e i * (x i : ℤ) = d e ↔ ∑ i : Fin n, A e i * (y i : ℤ) = d e) := by
-    intro e he
-    have h1 := hle_equiv e
-    have hmem2 : (-A e, -d e) ∈ ℋ := Finset.mem_union_right _
-      (Finset.mem_image.mpr ⟨e, Finset.mem_filter.mpr ⟨Finset.mem_univ e, he⟩, rfl⟩)
-    have h2 := hH _ hmem2
-    simp only [LinIneq.holds, Pi.neg_apply, neg_mul, Finset.sum_neg_distrib, neg_le_neg_iff] at h2
+    · intro j
+      have hj := h j
+      have hb := hc j
+      cases he : R.IsEquation j <;> simp [he] at hj hb ⊢ <;> omega
+    · intro j he
+      simpa [he] using h j
+  · rintro ⟨hx, hle⟩ j
+    cases he : R.IsEquation j with
+    | false => simpa [he] using hle j he
+    | true =>
+      have h₁ := hx j
+      have h₂ := hc j
+      simp [he] at h₁ h₂ ⊢ <;> omega
+
+private theorem b2_child_mem {n : ℕ} (R : Rows n) (c : NPoint n)
+    (hc : c ∈ R.lattice) (p : R.CutKey c) (x : NPoint n) :
+    x ∈ (R.child c p).lattice ↔
+      x ∈ R.lattice ∧
+      evalN (R.normal p.1.val) x = evalN (R.normal p.1.val) c + 1 + (p.2.val : ℤ) ∧
+      ∀ l, l < p.1.val → R.IsEquation l = false →
+        evalN (R.normal l) x ≤ evalN (R.normal l) c := by
+  have hj : R.IsEquation p.1.val = false := p.1.property
+  have hcap : evalN (R.normal p.1.val) c + 1 + (p.2.val : ℤ) ≤ R.bound p.1.val := by
+    have h : p.2.val < (R.bound p.1.val - evalN (R.normal p.1.val) c).toNat := p.2.isLt
     omega
-  have hdvd_equiv : ∀ e : BFin,
-      (D : ℤ) ∣ (∑ i : Fin n, A e i * (x i : ℤ) - d e) ↔
-        (D : ℤ) ∣ (∑ i : Fin n, A e i * (y i : ℤ) - d e) := by
-    intro e
-    have hdiff : (D : ℤ) ∣
-        ((∑ i : Fin n, A e i * (x i : ℤ) - d e) - (∑ i : Fin n, A e i * (y i : ℤ) - d e)) := by
-      have hsub : (∑ i : Fin n, A e i * (x i : ℤ) - d e) - (∑ i : Fin n, A e i * (y i : ℤ) - d e) =
-          ∑ i : Fin n, A e i * ((x i : ℤ) - (y i : ℤ)) := by
-        calc (∑ i : Fin n, A e i * (x i : ℤ) - d e) - (∑ i : Fin n, A e i * (y i : ℤ) - d e)
-            = ∑ i : Fin n, A e i * (x i : ℤ) - ∑ i : Fin n, A e i * (y i : ℤ) := by ring
-          _ = ∑ i : Fin n, A e i * ((x i : ℤ) - (y i : ℤ)) := by
-              rw [← Finset.sum_sub_distrib]
-              refine Finset.sum_congr rfl fun i _ => by ring
-      rw [hsub]
-      refine Finset.dvd_sum fun i _ => dvd_mul_of_dvd_right ?_ (A e i)
-      have hmi : (x i : ℤ) % (D : ℤ) = (y i : ℤ) % (D : ℤ) := by
-        exact_mod_cast hmod i
-      exact Int.modEq_iff_dvd.mp hmi.symm
-    exact dvd_iff_dvd_of_dvd_sub hdiff
-  refine and_congr (forall_congr' fun e => forall_congr' fun _ =>
-    and_congr (hle_equiv e) (hdvd_equiv e)) (forall_congr' fun e => forall_congr' fun he => heq_equiv e he)
+  constructor
+  · intro hx
+    have ht : evalN (R.normal p.1.val) x =
+        evalN (R.normal p.1.val) c + 1 + (p.2.val : ℤ) := by
+      simpa [Rows.child] using hx p.1.val
+    refine ⟨?_, ht, ?_⟩
+    · intro l
+      by_cases hl : l = p.1.val
+      · subst l
+        simpa [hj] using ht.trans_le hcap
+      · have hlx := hx l
+        by_cases he : l < p.1.val ∧ R.IsEquation l = false
+        · have hb := hc l
+          simp [Rows.child, hl, he.1, he.2] at hlx
+          simp [he.2] at hb ⊢
+          exact le_trans hlx hb
+        · simpa [Rows.child, hl, he] using hlx
+    · intro l hl he
+      simpa [Rows.child, ne_of_lt hl, hl, he] using hx l
+  · rintro ⟨hx, ht, hprev⟩ (l : Fin R.count)
+    by_cases hl : l = p.1.val
+    · subst l
+      simpa [Rows.child] using ht
+    · by_cases he : l < p.1.val ∧ R.IsEquation l = false
+      · simpa [Rows.child, hl, he.1, he.2] using hprev l he.1 he.2
+      · simpa [Rows.child, hl, he] using hx l
 
-private lemma semilinear_hyperplanes_modulus {n : ℕ} {X : Set (Fin n → ℕ)}
-    (hX : IsSemilinearSet X) :
-    ∃ (ℋ : Finset (LinIneq n)) (M : ℕ), 0 < M ∧
-      ∀ x y : Fin n → ℕ,
-        (∀ H ∈ ℋ, H.holds x ↔ H.holds y) →
-        (∀ i : Fin n, x i % M = y i % M) →
-        (x ∈ X ↔ y ∈ X) := by
+private theorem b2_find_child {n : ℕ} (R : Rows n) (c : NPoint n)
+    (hc : c ∈ R.lattice) (x : NPoint n) (hx : x ∈ R.lattice)
+    (ha : x ∉ R.atApex c) : ∃ p : R.CutKey c, x ∈ (R.child c p).lattice := by
   classical
-  have hP := hX.isProperSemilinearSet
-  rw [isProperSemilinearSet_iff] at hP
-  obtain ⟨𝒮, h𝒮, rfl⟩ := hP
-  have h_each : ∀ S ∈ 𝒮, ∃ (ℋ_S : Finset (LinIneq n)) (M_S : ℕ), 0 < M_S ∧
-      ∀ x y : Fin n → ℕ,
-        (∀ H ∈ ℋ_S, H.holds x ↔ H.holds y) →
-        (∀ i : Fin n, x i % M_S = y i % M_S) →
-        (x ∈ S ↔ y ∈ S) := fun S hS => proper_linear_hyperplanes_modulus (h𝒮 S hS)
-  choose! ℋf Mf hMf_pos hMf using h_each
-  refine ⟨𝒮.biUnion ℋf, ∏ S ∈ 𝒮, Mf S, Finset.prod_pos fun S hS => hMf_pos S hS,
-    fun x y hH hmod => ?_⟩
-  simp only [Set.mem_sUnion, Finset.mem_coe]
-  refine exists_congr fun S => and_congr_right fun hS => ?_
-  refine hMf S hS x y (fun H hHS => hH H (Finset.mem_biUnion.mpr ⟨S, hS, hHS⟩)) fun i => ?_
-  have hdvd : Mf S ∣ ∏ T ∈ 𝒮, Mf T := Finset.dvd_prod_of_mem _ hS
-  exact Nat.ModEq.of_dvd hdvd (hmod i)
+  let F : Finset (Fin R.count) := Finset.univ.filter fun j =>
+    R.IsEquation j = false ∧ evalN (R.normal j) c < evalN (R.normal j) x
+  have hF : F.Nonempty := by
+    by_contra hn
+    apply ha
+    refine (b2_apex_mem R c hc x).2 ⟨hx, ?_⟩
+    intro l he
+    by_contra hle
+    have hl : l ∈ F := Finset.mem_filter.mpr ⟨Finset.mem_univ _, he, lt_of_not_ge hle⟩
+    exact hn ⟨l, hl⟩
+  let j := F.min' hF
+  -- CHECK: Finset.min'_mem
+  have hjF : j ∈ F := Finset.min'_mem F hF
+  have hj : R.IsEquation j = false ∧ evalN (R.normal j) c < evalN (R.normal j) x :=
+    (Finset.mem_filter.mp hjF).2
+  have hgt := hj.2
+  have hb : evalN (R.normal j) x ≤ R.bound j := by simpa [hj.1] using hx j
+  let d := (evalN (R.normal j) x - evalN (R.normal j) c - 1).toNat
+  have hd : d < (R.bound j - evalN (R.normal j) c).toNat := by
+    dsimp only [d]
+    omega
+  let p : R.CutKey c := ⟨⟨j, hj.1⟩, ⟨d, hd⟩⟩
+  refine ⟨p, (b2_child_mem R c hc p x).2 ⟨hx, ?_, ?_⟩⟩
+  · change evalN (R.normal j) x = evalN (R.normal j) c + 1 + (d : ℤ)
+    dsimp only [d]
+    omega
+  · intro l hl he
+    change l < j at hl
+    by_contra hle
+    have hmem : l ∈ F := Finset.mem_filter.mpr ⟨Finset.mem_univ _, he, lt_of_not_ge hle⟩
+    -- CHECK: Finset.min'_le
+    exact (not_le_of_gt hl) (Finset.min'_le F l hmem)
 
-end HyperplanesAndModulus
+private theorem b2_key_ext {n : ℕ} (R : Rows n) (c : NPoint n) (p q : R.CutKey c)
+    (hj : p.1.val = q.1.val) (hd : p.2.val = q.2.val) : p = q := by
+  rcases p with ⟨⟨j, hj₁⟩, s⟩
+  rcases q with ⟨⟨l, hj₂⟩, t⟩
+  change j = l at hj
+  subst l
+  have hst : s = t := Fin.ext hd
+  cases hst
+  rfl
 
-section SimplicialCones
+private theorem b2_child_unique {n : ℕ} (R : Rows n) (c : NPoint n)
+    (hc : c ∈ R.lattice) (x : NPoint n) (p q : R.CutKey c)
+    (hp : x ∈ (R.child c p).lattice) (hq : x ∈ (R.child c q).lattice) : p = q := by
+  obtain ⟨_, vp, ep⟩ := (b2_child_mem R c hc p x).1 hp
+  obtain ⟨_, vq, eqr⟩ := (b2_child_mem R c hc q x).1 hq
+  have hj : p.1.val = q.1.val := by
+    rcases lt_trichotomy p.1.val q.1.val with h | h | h
+    · have hle := eqr p.1.val h p.1.property
+      exfalso
+      omega
+    · exact h
+    · have hle := ep q.1.val h q.1.property
+      exfalso
+      omega
+  have hex : evalN (R.normal p.1.val) x = evalN (R.normal q.1.val) x :=
+    congrArg (fun j => evalN (R.normal j) x) hj
+  have hec : evalN (R.normal p.1.val) c = evalN (R.normal q.1.val) c :=
+    congrArg (fun j => evalN (R.normal j) c) hj
+  exact b2_key_ext R c p q hj (by omega)
 
-private structure SimpCone (n : ℕ) where
-  apex : Fin n → ℝ
-  k : ℕ
-  ray : Fin k → Fin n → ℕ
-  indep : LinearIndependent ℝ (fun j : Fin k => fun i : Fin n => (ray j i : ℝ))
-
-private def SimpCone.pts {n : ℕ} (C : SimpCone n) : Set (Fin n → ℕ) :=
-  {x | ∃ r : Fin C.k → ℝ, (∀ j, 0 ≤ r j) ∧
-    ∀ i, (x i : ℝ) = C.apex i + ∑ j, r j * (C.ray j i : ℝ)}
-
-private lemma SimpCone.k_le {n : ℕ} (C : SimpCone n) : C.k ≤ n := by
-  simpa [Fintype.card_fin, Module.finrank_fin_fun] using C.indep.fintype_card_le_finrank
-
-private lemma SimpCone.coeff_unique {n : ℕ} (C : SimpCone n) {x : Fin n → ℕ}
-    {r₁ r₂ : Fin C.k → ℝ}
-    (h₁ : ∀ i : Fin n, (x i : ℝ) = C.apex i + ∑ j, r₁ j * (C.ray j i : ℝ))
-    (h₂ : ∀ i : Fin n, (x i : ℝ) = C.apex i + ∑ j, r₂ j * (C.ray j i : ℝ)) :
-    r₁ = r₂ := by
-  have hlin : ∑ j : Fin C.k, (r₁ j - r₂ j) • (fun i : Fin n => (C.ray j i : ℝ)) = 0 := by
-    ext i
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, sub_mul,
-      Finset.sum_sub_distrib]
-    have e1 := h₁ i
-    have e2 := h₂ i
-    linarith
-  ext j
-  exact sub_eq_zero.mp ((Fintype.linearIndependent_iff.mp C.indep) (fun j => r₁ j - r₂ j) hlin j)
-
-private lemma SimpCone.exists_dual_int_matrix {n : ℕ} (C : SimpCone n) :
-    ∃ (D : ℕ) (M : Fin C.k → Fin n → ℤ), 0 < D ∧
-      ∀ (x : Fin n → ℕ) (r : Fin C.k → ℝ),
-        (∀ i : Fin n, (x i : ℝ) = C.apex i + ∑ j, r j * (C.ray j i : ℝ)) →
-        ∀ j : Fin C.k,
-          (D : ℝ) * r j = ((∑ i : Fin n, M j i * (x i : ℤ) : ℤ) : ℝ) -
-            ∑ i : Fin n, (M j i : ℝ) * C.apex i := by
-  have h_rat_ind : LinearIndependent ℚ (fun j : Fin C.k => toRatVec (C.ray j)) := by
-    rw [Fintype.linearIndependent_iff]
-    intro f hf j
-    have hreal : ∑ l : Fin C.k, (f l : ℝ) • (fun i : Fin n => (C.ray l i : ℝ)) = 0 := by
-      ext i
-      have hfi := congr_fun hf i
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, toRatVec] at hfi ⊢
-      exact_mod_cast hfi
-    have hj0 := (Fintype.linearIndependent_iff.mp C.indep) (fun l => (f l : ℝ)) hreal j
-    exact_mod_cast hj0
-  let Lmap : (Fin C.k → ℚ) →ₗ[ℚ] (Fin n → ℚ) :=
-    Fintype.linearCombination ℚ (fun j : Fin C.k => toRatVec (C.ray j))
-  have hL_ker : LinearMap.ker Lmap = ⊥ := by
-    rw [eq_bot_iff]
-    intro f hf
-    rw [LinearMap.mem_ker] at hf
-    simp only [Submodule.mem_bot]
-    ext j
-    exact (Fintype.linearIndependent_iff.mp h_rat_ind) f
-      (by simpa [Lmap, Fintype.linearCombination_apply] using hf) j
-  obtain ⟨φ, hφ⟩ := Lmap.exists_leftInverse_of_injective hL_ker
-  have hφ_ray : ∀ j : Fin C.k, φ (toRatVec (C.ray j)) = Pi.single j (1 : ℚ) := by
-    intro j
-    have := LinearMap.congr_fun hφ (Pi.single j (1 : ℚ))
-    simpa [Lmap, Fintype.linearCombination_apply] using this
-  let c : Fin C.k → Fin n → ℚ := fun j i => φ (Pi.single i (1 : ℚ)) j
-  let D : ℕ := ∏ j : Fin C.k, ∏ i : Fin n, (c j i).den
-  have hD_pos : 0 < D :=
-    Finset.prod_pos fun j _ => Finset.prod_pos fun i _ => (c j i).den_pos
-  have hD_dvd : ∀ (j : Fin C.k) (i : Fin n), (c j i).den ∣ D := fun j i =>
-    dvd_trans (Finset.dvd_prod_of_mem (fun i => (c j i).den) (Finset.mem_univ i))
-      (Finset.dvd_prod_of_mem (fun j => ∏ i, (c j i).den) (Finset.mem_univ j))
-  let M : Fin C.k → Fin n → ℤ := fun j i => ((D : ℚ) * c j i).num
-  have hM_eq : ∀ (j : Fin C.k) (i : Fin n), (M j i : ℚ) = (D : ℚ) * c j i := by
-    intro j i
-    obtain ⟨m, hm⟩ := hD_dvd j i
-    have hm_rat : (D : ℚ) * c j i = ((m : ℤ) * (c j i).num : ℤ) := by
-      calc (D : ℚ) * c j i
-          = (((c j i).den * m : ℕ) : ℚ) * c j i := by rw [hm]
-        _ = (m : ℚ) * (c j i * (c j i).den) := by push_cast; ring
-        _ = (m : ℚ) * (c j i).num := by rw [Rat.mul_den_eq_num]
-        _ = ((m : ℤ) * (c j i).num : ℤ) := by push_cast; ring
-    have hnum : M j i = (m : ℤ) * (c j i).num := by
-      dsimp only [M]
-      rw [hm_rat, Rat.num_intCast]
-    rw [hnum, ← hm_rat]
-  have hM_dual : ∀ j j' : Fin C.k,
-      ∑ i : Fin n, (M j i : ℝ) * (C.ray j' i : ℝ) = if j = j' then (D : ℝ) else 0 := by
-    intro j j'
-    have hq : ∑ i : Fin n, (M j i : ℚ) * (C.ray j' i : ℚ) = if j = j' then (D : ℚ) else 0 := by
-      have hdecomp : toRatVec (C.ray j') =
-          ∑ i : Fin n, (C.ray j' i : ℚ) • Pi.single i (1 : ℚ) := by
-        ext i'; simp [toRatVec, Finset.sum_apply, Pi.single_apply]
-      have hφ_j : φ (toRatVec (C.ray j')) j = if j = j' then 1 else 0 := by
-        rw [hφ_ray j', Pi.single_apply]
-      have hφ_sum : φ (toRatVec (C.ray j')) j =
-          ∑ i : Fin n, (C.ray j' i : ℚ) * c j i := by
-        rw [hdecomp, map_sum]
-        simp [c, Finset.sum_apply, smul_eq_mul]
-      rw [hφ_sum] at hφ_j
-      calc ∑ i : Fin n, (M j i : ℚ) * (C.ray j' i : ℚ)
-          = ∑ i : Fin n, ((D : ℚ) * c j i) * (C.ray j' i : ℚ) := by
-              refine Finset.sum_congr rfl fun i _ => by rw [hM_eq j i]
-        _ = (D : ℚ) * ∑ i : Fin n, (C.ray j' i : ℚ) * c j i := by
-              rw [Finset.mul_sum]
-              refine Finset.sum_congr rfl fun i _ => by ring
-        _ = (D : ℚ) * (if j = j' then 1 else 0) := by rw [hφ_j]
-        _ = if j = j' then (D : ℚ) else 0 := by split_ifs <;> simp
-    exact_mod_cast hq
-  refine ⟨D, M, hD_pos, fun x r hx j => ?_⟩
-  have hsum : ∑ i : Fin n, (M j i : ℝ) * (x i : ℝ) =
-      ∑ i : Fin n, (M j i : ℝ) * C.apex i +
-        ∑ i : Fin n, (M j i : ℝ) * ∑ j', r j' * (C.ray j' i : ℝ) := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => by rw [hx i, mul_add]
-  have hswap : ∑ i : Fin n, (M j i : ℝ) * ∑ j', r j' * (C.ray j' i : ℝ) =
-      ∑ j' : Fin C.k, r j' * ∑ i : Fin n, (M j i : ℝ) * (C.ray j' i : ℝ) := by
-    simp_rw [Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j' _ => Finset.sum_congr rfl fun i _ => by ring
-  rw [hswap] at hsum
-  simp only [hM_dual, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte] at hsum
-  have hcast : ((∑ i : Fin n, M j i * (x i : ℤ) : ℤ) : ℝ) =
-      ∑ i : Fin n, (M j i : ℝ) * (x i : ℝ) := by
-    push_cast; rfl
-  linarith
-
-private lemma SimpCone.finite_coeff_lt {n : ℕ} (C : SimpCone n) (j : Fin C.k) (B : ℝ) :
-    {t : ℝ | ∃ x : Fin n → ℕ, ∃ r : Fin C.k → ℝ, (∀ l, 0 ≤ r l) ∧
-      (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧
-      r j = t ∧ t < B}.Finite := by
-  obtain ⟨D, M, hD_pos, hM⟩ := C.exists_dual_int_matrix
-  let cj : ℝ := ∑ i : Fin n, (M j i : ℝ) * C.apex i
-  let F : Finset ℝ := (Finset.Icc ⌊cj⌋ ⌈(D : ℝ) * B + cj⌉).image
-    fun m : ℤ => ((m : ℝ) - cj) / (D : ℝ)
-  refine F.finite_toSet.subset ?_
-  rintro t ⟨x, r, hr_nn, hxr, rfl, hlt⟩
-  let m : ℤ := ∑ i : Fin n, M j i * (x i : ℤ)
-  have hm_eq : (D : ℝ) * r j = (m : ℝ) - cj := hM x r hxr j
-  have hD_pos_r : (0 : ℝ) < D := Nat.cast_pos.mpr hD_pos
-  have hm_ge : ⌊cj⌋ ≤ m := by
-    rw [Int.floor_le_iff]
-    have hnn : 0 ≤ (D : ℝ) * r j := mul_nonneg hD_pos_r.le (hr_nn j)
-    linarith [Int.lt_floor_add_one cj]
-  have hm_le : m ≤ ⌈(D : ℝ) * B + cj⌉ := by
-    refine Int.le_ceil_iff.mpr ?_
-    have hlt' : (D : ℝ) * r j < (D : ℝ) * B := mul_lt_mul_of_pos_left hlt hD_pos_r
-    linarith [Int.ceil_lt_add_one ((D : ℝ) * B + cj)]
-  rw [Finset.mem_coe, Finset.mem_image]
-  refine ⟨m, Finset.mem_Icc.mpr ⟨hm_ge, hm_le⟩, ?_⟩
-  rw [← hm_eq, mul_div_cancel_left₀ _ hD_pos_r.ne']
-
-private lemma SimpCone.exists_min_pos_diff {n : ℕ} (C : SimpCone n) (p q : Fin C.k)
-    (α β : ℕ) (hα : 0 < α)
-    (hne : ∃ (x : Fin n → ℕ) (r : Fin C.k → ℝ), (∀ l, 0 ≤ r l) ∧
-      (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧
-      (β : ℝ) * r q < (α : ℝ) * r p) :
-    ∃ ε > 0, ∀ (x : Fin n → ℕ) (r : Fin C.k → ℝ),
-      (∀ l, 0 ≤ r l) →
-      (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) →
-      (β : ℝ) * r q < (α : ℝ) * r p →
-      ε ≤ r p - ((β : ℝ) / (α : ℝ)) * r q := by
-  obtain ⟨D, M, hD_pos, hM⟩ := C.exists_dual_int_matrix
-  obtain ⟨x₀, r₀, hr₀_nn, hx₀r₀, hx₀_lt⟩ := hne
-  let cp : ℝ := ∑ i : Fin n, (M p i : ℝ) * C.apex i
-  let cq : ℝ := ∑ i : Fin n, (M q i : ℝ) * C.apex i
-  let c₀ : ℝ := (α : ℝ) * cp - (β : ℝ) * cq
-  let v₀ : ℝ := (α : ℝ) * r₀ p - (β : ℝ) * r₀ q
-  have hv₀_pos : 0 < v₀ := sub_pos.mpr hx₀_lt
-  have hD_pos_r : (0 : ℝ) < D := Nat.cast_pos.mpr hD_pos
-  have hα_pos_r : (0 : ℝ) < α := Nat.cast_pos.mpr hα
-  let K₀ : ℤ := (α : ℤ) * (∑ i : Fin n, M p i * (x₀ i : ℤ)) -
-    (β : ℤ) * (∑ i : Fin n, M q i * (x₀ i : ℤ))
-  have hK₀_eq : (D : ℝ) * v₀ = (K₀ : ℝ) - c₀ := by
-    have hp := hM x₀ r₀ hx₀r₀ p
-    have hq := hM x₀ r₀ hx₀r₀ q
-    dsimp only [v₀, K₀, c₀, cp, cq]
-    push_cast at hp hq ⊢
-    linear_combination (α : ℝ) * hp - (β : ℝ) * hq
-  let S : Finset ℝ :=
-    ((Finset.Icc ⌊c₀⌋ ⌈c₀ + (D : ℝ) * v₀⌉).filter (fun K : ℤ => c₀ < (K : ℝ))).image
-      fun K : ℤ => ((K : ℝ) - c₀) / ((D : ℝ) * (α : ℝ))
-  have hS_ne : S.Nonempty := by
-    refine ⟨((K₀ : ℝ) - c₀) / ((D : ℝ) * (α : ℝ)), Finset.mem_image.mpr ⟨K₀, ?_, rfl⟩⟩
-    refine Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨?_, ?_⟩, ?_⟩
-    · refine Int.floor_le_iff.mpr ?_
-      have := mul_pos hD_pos_r hv₀_pos
-      linarith [Int.lt_floor_add_one c₀]
-    · refine Int.le_ceil_iff.mpr ?_
-      linarith [Int.ceil_lt_add_one (c₀ + (D : ℝ) * v₀)]
-    · have := mul_pos hD_pos_r hv₀_pos
-      linarith
-  let ε : ℝ := S.min' hS_ne
-  have hε_pos : 0 < ε := by
-    obtain ⟨K, hK, hKeq⟩ := Finset.mem_image.mp (S.min'_mem hS_ne)
-    have hcK : c₀ < (K : ℝ) := (Finset.mem_filter.mp hK).2
-    have hε_eq : ε = ((K : ℝ) - c₀) / ((D : ℝ) * (α : ℝ)) := hKeq.symm
-    rw [hε_eq]
-    exact div_pos (sub_pos.mpr hcK) (mul_pos hD_pos_r hα_pos_r)
-  refine ⟨ε, hε_pos, fun x r _ hxr hlt => ?_⟩
-  let v : ℝ := (α : ℝ) * r p - (β : ℝ) * r q
-  have hv_pos : 0 < v := sub_pos.mpr hlt
-  have hv_eq : r p - ((β : ℝ) / (α : ℝ)) * r q = v / (α : ℝ) := by
-    dsimp only [v]; field_simp
-  rw [hv_eq]
-  by_cases hv_le : v ≤ v₀
-  · let K : ℤ := (α : ℤ) * (∑ i : Fin n, M p i * (x i : ℤ)) -
-      (β : ℤ) * (∑ i : Fin n, M q i * (x i : ℤ))
-    have hK_eq : (D : ℝ) * v = (K : ℝ) - c₀ := by
-      have hp := hM x r hxr p
-      have hq := hM x r hxr q
-      dsimp only [v, K, c₀, cp, cq]
-      push_cast at hp hq ⊢
-      linear_combination (α : ℝ) * hp - (β : ℝ) * hq
-    have hK_mem : v / (α : ℝ) ∈ S := by
-      refine Finset.mem_image.mpr ⟨K, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨?_, ?_⟩, ?_⟩, ?_⟩
-      · refine Int.floor_le_iff.mpr ?_
-        have := mul_pos hD_pos_r hv_pos
-        linarith [Int.lt_floor_add_one c₀]
-      · refine Int.le_ceil_iff.mpr ?_
-        have : (D : ℝ) * v ≤ (D : ℝ) * v₀ := mul_le_mul_of_nonneg_left hv_le hD_pos_r.le
-        linarith [Int.ceil_lt_add_one (c₀ + (D : ℝ) * v₀)]
-      · have := mul_pos hD_pos_r hv_pos
-        linarith
-      · rw [← hK_eq]
-        field_simp
-    exact Finset.min'_le S _ hK_mem
-  · rw [not_le] at hv_le
-    have hv₀_mem : v₀ / (α : ℝ) ∈ S := by
-      refine Finset.mem_image.mpr ⟨K₀, ?_, ?_⟩
-      · refine Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨?_, ?_⟩, ?_⟩
-        · refine Int.floor_le_iff.mpr ?_
-          have := mul_pos hD_pos_r hv₀_pos
-          linarith [Int.lt_floor_add_one c₀]
-        · refine Int.le_ceil_iff.mpr ?_
-          linarith [Int.ceil_lt_add_one (c₀ + (D : ℝ) * v₀)]
-        · have := mul_pos hD_pos_r hv₀_pos
-          linarith
-      · rw [← hK₀_eq]
-        field_simp
-    exact (Finset.min'_le S _ hv₀_mem).trans (div_le_div_of_nonneg_right hv_le.le hα_pos_r.le)
-
-private def univCone (n : ℕ) : SimpCone n where
-  apex := 0
-  k := n
-  ray := fun j => Pi.single j 1
-  indep := by
-    rw [Fintype.linearIndependent_iff]
-    intro f hf j
-    have hj := congr_fun hf j
-    simpa [Finset.sum_apply, Pi.single_apply] using hj
-
-private lemma univCone_pts (n : ℕ) : (univCone n).pts = Set.univ := by
-  ext x
-  refine ⟨fun _ => Set.mem_univ _, fun _ => ⟨fun j => (x j : ℝ),
-    fun j => Nat.cast_nonneg _, fun i => ?_⟩⟩
-  simp only [univCone, Pi.zero_apply, zero_add]
-  rw [Finset.sum_eq_single i]
-  · simp
-  · intro j _ hji
-    simp [hji]
-  · intro hi; exact (hi (Finset.mem_univ i)).elim
-
-private def SimpCone.removeRay {n k' : ℕ} (C : SimpCone n) (hk : C.k = k' + 1)
-    (j₀ : Fin (k' + 1)) (u : Fin n → ℝ) : SimpCone n where
-  apex := u
-  k := k'
-  ray := fun j => C.ray (Fin.cast hk.symm (j₀.succAbove j))
-  indep := C.indep.comp (fun j : Fin k' => Fin.cast hk.symm (j₀.succAbove j))
-    ((Fin.cast_injective hk.symm).comp j₀.succAbove_right_injective)
-
-private def SimpCone.replaceRay {n : ℕ} (C : SimpCone n) (p q : Fin C.k) (hpq : p ≠ q)
-    (α β : ℕ) (hα : 0 < α) (u : Fin n → ℝ) : SimpCone n where
-  apex := u
-  k := C.k
-  ray := fun j => if j = q then (fun i => β * C.ray p i + α * C.ray q i) else C.ray j
-  indep := by
-    rw [Fintype.linearIndependent_iff]
-    intro c hc
-    let c' : Fin C.k → ℝ := fun j =>
-      if j = p then c p + (β : ℝ) * c q
-      else if j = q then (α : ℝ) * c q
-      else c j
-    have hc' : ∑ j : Fin C.k, c' j • (fun i : Fin n => (C.ray j i : ℝ)) = 0 := by
-      ext i
-      have hci := congr_fun hc i
-      have h_eq : ∑ j : Fin C.k, c' j * (C.ray j i : ℝ) =
-          ∑ j : Fin C.k, c j *
-            ((if j = q then β * C.ray p i + α * C.ray q i else C.ray j i : ℕ) : ℝ) := by
-        have h1 : ∑ j : Fin C.k, c' j * (C.ray j i : ℝ) =
-            c' p * (C.ray p i : ℝ) + c' q * (C.ray q i : ℝ) +
-              ∑ j ∈ (Finset.univ.erase q).erase p, c' j * (C.ray j i : ℝ) := by
-          rw [← Finset.add_sum_erase _ _ (Finset.mem_univ q),
-            ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hpq, Finset.mem_univ p⟩)]
-          ring
-        have h2 : ∑ j : Fin C.k, c j *
-              ((if j = q then β * C.ray p i + α * C.ray q i else C.ray j i : ℕ) : ℝ) =
-            c p * (C.ray p i : ℝ) +
-              c q * ((β : ℝ) * (C.ray p i : ℝ) + (α : ℝ) * (C.ray q i : ℝ)) +
-              ∑ j ∈ (Finset.univ.erase q).erase p, c j * (C.ray j i : ℝ) := by
-          rw [← Finset.add_sum_erase _ _ (Finset.mem_univ q),
-            ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hpq, Finset.mem_univ p⟩)]
-          simp only [↓reduceIte, hpq, Nat.cast_add, Nat.cast_mul]
-          have hsum_er : ∑ j ∈ (Finset.univ.erase q).erase p, c j *
-                ((if j = q then β * C.ray p i + α * C.ray q i else C.ray j i : ℕ) : ℝ) =
-              ∑ j ∈ (Finset.univ.erase q).erase p, c j * (C.ray j i : ℝ) := by
-            refine Finset.sum_congr rfl fun j hj => ?_
-            have hjq : j ≠ q := (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1
-            simp [hjq]
-          rw [hsum_er]
-          ring
-        rw [h1, h2]
-        have hc'p : c' p = c p + (β : ℝ) * c q := by simp [c']
-        have hc'q : c' q = (α : ℝ) * c q := by simp [c', hpq.symm]
-        have hsum_er : ∑ j ∈ (Finset.univ.erase q).erase p, c' j * (C.ray j i : ℝ) =
-            ∑ j ∈ (Finset.univ.erase q).erase p, c j * (C.ray j i : ℝ) := by
-          refine Finset.sum_congr rfl fun j hj => ?_
-          have hjp : j ≠ p := (Finset.mem_erase.mp hj).1
-          have hjq : j ≠ q := (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1
-          simp [c', hjp, hjq]
-        rw [hc'p, hc'q, hsum_er]
-        ring
-      have hfun : ∀ j : Fin C.k,
-          (((if j = q then fun i => β * C.ray p i + α * C.ray q i else C.ray j) i : ℕ) : ℝ) =
-            ((if j = q then β * C.ray p i + α * C.ray q i else C.ray j i : ℕ) : ℝ) :=
-        fun j => by split_ifs <;> rfl
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hci ⊢
-      simp_rw [hfun] at hci
-      linarith
-    have hzero := Fintype.linearIndependent_iff.mp C.indep c' hc'
-    have hα_ne : (α : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hα.ne'
-    have hcq : c q = 0 := by
-      have hq := hzero q
-      simp only [c', hpq.symm, ↓reduceIte, mul_eq_zero] at hq
-      exact hq.resolve_left hα_ne
-    have hcp : c p = 0 := by
-      have hp := hzero p
-      simp only [c', ↓reduceIte, hcq, mul_zero, add_zero] at hp
-      exact hp
-    intro j
-    by_cases hjp : j = p
-    · subst hjp; exact hcp
-    · by_cases hjq : j = q
-      · subst hjq; exact hcq
-      · have hj := hzero j
-        simpa [c', hjp, hjq] using hj
-
-private def SimpCone.mergeTwoRays {n k' : ℕ} (C : SimpCone n) (hk : C.k = k' + 1)
-    (p q : Fin (k' + 1)) (hpq : p ≠ q) (α β : ℕ) (hα : 0 < α) : SimpCone n where
-  apex := C.apex
-  k := k'
-  ray := fun j =>
-    let idx := q.succAbove j
-    if idx = p then fun i => β * C.ray (Fin.cast hk.symm p) i + α * C.ray (Fin.cast hk.symm q) i
-    else C.ray (Fin.cast hk.symm idx)
-  indep := by
-    rw [Fintype.linearIndependent_iff]
-    intro c hc
-    obtain ⟨jp, hjp⟩ : ∃ jp : Fin k', q.succAbove jp = p :=
-      Fin.exists_succAbove_eq hpq
-    let p' : Fin C.k := Fin.cast hk.symm p
-    let q' : Fin C.k := Fin.cast hk.symm q
-    have hpq' : p' ≠ q' := fun h => hpq (Fin.cast_injective hk.symm h)
-    let c' : Fin C.k → ℝ := fun l =>
-      let l₀ := Fin.cast hk l
-      if l₀ = p then (β : ℝ) * c jp
-      else if l₀ = q then (α : ℝ) * c jp
-      else ∑ j : Fin k', if q.succAbove j = l₀ then c j else 0
-    have hc' : ∑ l : Fin C.k, c' l • (fun i : Fin n => (C.ray l i : ℝ)) = 0 := by
-      ext i
-      have hci := congr_fun hc i
-      have h_lhs : ∑ l : Fin C.k, c' l * (C.ray l i : ℝ) =
-          c jp * ((β : ℝ) * (C.ray p' i : ℝ) + (α : ℝ) * (C.ray q' i : ℝ)) +
-            ∑ j ∈ Finset.univ.erase jp, c j * (C.ray (Fin.cast hk.symm (q.succAbove j)) i : ℝ) := by
-        have h1 : ∑ l : Fin C.k, c' l * (C.ray l i : ℝ) =
-            c' p' * (C.ray p' i : ℝ) + c' q' * (C.ray q' i : ℝ) +
-              ∑ l ∈ (Finset.univ.erase q').erase p', c' l * (C.ray l i : ℝ) := by
-          rw [← Finset.add_sum_erase _ _ (Finset.mem_univ q'),
-            ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hpq', Finset.mem_univ p'⟩)]
-          ring
-        have h_bij : ∑ j ∈ Finset.univ.erase jp,
-              c j * (C.ray (Fin.cast hk.symm (q.succAbove j)) i : ℝ) =
-            ∑ l ∈ (Finset.univ.erase q').erase p', c' l * (C.ray l i : ℝ) := by
-          refine Finset.sum_bij (fun j _ => Fin.cast hk.symm (q.succAbove j)) ?_ ?_ ?_ ?_
-          · intro j hj
-            have hj_ne : j ≠ jp := (Finset.mem_erase.mp hj).1
-            have h1' : Fin.cast hk.symm (q.succAbove j) ≠ q' := fun heq =>
-              q.succAbove_ne j (Fin.cast_injective hk.symm heq)
-            have h2' : Fin.cast hk.symm (q.succAbove j) ≠ p' := fun heq => by
-              apply hj_ne
-              apply q.succAbove_right_injective
-              rw [hjp]
-              exact Fin.cast_injective hk.symm heq
-            exact Finset.mem_erase.mpr ⟨h2', Finset.mem_erase.mpr ⟨h1', Finset.mem_univ _⟩⟩
-          · intro j₁ _ j₂ _ heq
-            exact q.succAbove_right_injective (Fin.cast_injective hk.symm heq)
-          · intro l hl
-            have hlp : l ≠ p' := (Finset.mem_erase.mp hl).1
-            have hlq : l ≠ q' := (Finset.mem_erase.mp (Finset.mem_erase.mp hl).2).1
-            have hlq₀ : Fin.cast hk l ≠ q := fun heq =>
-              hlq (Fin.cast_injective hk (by simpa [q'] using heq))
-            obtain ⟨j, hj⟩ := Fin.exists_succAbove_eq hlq₀
-            refine ⟨j, Finset.mem_erase.mpr ⟨fun heq => hlp ?_, Finset.mem_univ j⟩, ?_⟩
-            · apply Fin.cast_injective hk
-              simpa [p'] using (heq ▸ hj : q.succAbove jp = Fin.cast hk l).symm.trans hjp
-            · exact Fin.cast_injective hk (by simpa using hj)
-          · intro j hj
-            have hj_ne : j ≠ jp := (Finset.mem_erase.mp hj).1
-            have hcast_eq : Fin.cast hk (Fin.cast hk.symm (q.succAbove j)) = q.succAbove j :=
-              Fin.ext rfl
-            have h_p : q.succAbove j ≠ p := by
-              simpa [← hjp] using fun heq => hj_ne (q.succAbove_right_injective heq)
-            have h_q : q.succAbove j ≠ q := q.succAbove_ne j
-            have hc'_val : c' (Fin.cast hk.symm (q.succAbove j)) = c j := by
-              dsimp only [c']
-              rw [hcast_eq, if_neg h_p, if_neg h_q]
-              rw [Finset.sum_eq_single j]
-              · simp
-              · intro b _ hb
-                simp [q.succAbove_right_injective.ne hb]
-              · intro hmem; exact (hmem (Finset.mem_univ j)).elim
-            rw [hc'_val]
-        rw [h1, ← h_bij]
-        have hc'p : c' p' = (β : ℝ) * c jp := by
-          have : Fin.cast hk p' = p := Fin.ext rfl
-          simp [c', this]
-        have hc'q : c' q' = (α : ℝ) * c jp := by
-          have : Fin.cast hk q' = q := Fin.ext rfl
-          simp [c', this, hpq.symm]
-        rw [hc'p, hc'q]
-        ring
-      have h_rhs : ∑ j : Fin k', c j *
-            ((if q.succAbove j = p then β * C.ray p' i + α * C.ray q' i
-              else C.ray (Fin.cast hk.symm (q.succAbove j)) i : ℕ) : ℝ) =
-          c jp * ((β : ℝ) * (C.ray p' i : ℝ) + (α : ℝ) * (C.ray q' i : ℝ)) +
-            ∑ j ∈ Finset.univ.erase jp, c j * (C.ray (Fin.cast hk.symm (q.succAbove j)) i : ℝ) := by
-        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ jp), hjp]
-        simp only [↓reduceIte, Nat.cast_add, Nat.cast_mul]
-        congr 1
-        refine Finset.sum_congr rfl fun j hj => ?_
-        have hj_ne : j ≠ jp := (Finset.mem_erase.mp hj).1
-        have hne : q.succAbove j ≠ p := by
-          rw [← hjp]
-          exact q.succAbove_right_injective.ne hj_ne
-        simp [hne]
-      have hfun : ∀ j : Fin k',
-          (((if q.succAbove j = p then fun i => β * C.ray p' i + α * C.ray q' i
-              else C.ray (Fin.cast hk.symm (q.succAbove j))) i : ℕ) : ℝ) =
-            ((if q.succAbove j = p then β * C.ray p' i + α * C.ray q' i
-              else C.ray (Fin.cast hk.symm (q.succAbove j)) i : ℕ) : ℝ) :=
-        fun j => by split_ifs <;> rfl
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hci ⊢
-      dsimp only [p', q'] at h_rhs hfun
-      simp_rw [hfun] at hci
-      linarith
-    have hzero := Fintype.linearIndependent_iff.mp C.indep c' hc'
-    have hα_ne : (α : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hα.ne'
-    have hcjp : c jp = 0 := by
-      have hq := hzero q'
-      have hq_cast : Fin.cast hk q' = q := Fin.ext rfl
-      dsimp only [c'] at hq
-      rw [hq_cast, if_neg hpq.symm, if_pos rfl] at hq
-      exact (mul_eq_zero.mp hq).resolve_left hα_ne
-    intro j
-    by_cases hj : j = jp
-    · subst hj; exact hcjp
-    · have hj_cast := hzero (Fin.cast hk.symm (q.succAbove j))
-      have hj_eq : Fin.cast hk (Fin.cast hk.symm (q.succAbove j)) = q.succAbove j := Fin.ext rfl
-      have h_p : q.succAbove j ≠ p := by
-        rw [← hjp]
-        exact q.succAbove_right_injective.ne hj
-      have h_q : q.succAbove j ≠ q := q.succAbove_ne j
-      dsimp only [c'] at hj_cast
-      rw [hj_eq, if_neg h_p, if_neg h_q] at hj_cast
-      rw [Finset.sum_eq_single j] at hj_cast
-      · simpa using hj_cast
-      · intro b _ hb
-        simp [q.succAbove_right_injective.ne hb]
-      · intro hmem; exact (hmem (Finset.mem_univ j)).elim
-
-end SimplicialCones
-
-section HyperplaneRefinement
-
-private def rayVal {n : ℕ} (H : LinIneq n) (v : Fin n → ℕ) : ℤ :=
-  ∑ i : Fin n, H.1 i * (v i : ℤ)
-
-private def apexVal {n : ℕ} (H : LinIneq n) (C : SimpCone n) : ℝ :=
-  ∑ i : Fin n, (H.1 i : ℝ) * C.apex i
-
-private lemma linIneq_val_eq {n : ℕ} (H : LinIneq n) (C : SimpCone n)
-    {x : Fin n → ℕ} {r : Fin C.k → ℝ}
-    (hxr : ∀ i : Fin n, (x i : ℝ) = C.apex i + ∑ j, r j * (C.ray j i : ℝ)) :
-    ((∑ i : Fin n, H.1 i * (x i : ℤ) : ℤ) : ℝ) =
-      apexVal H C + ∑ j : Fin C.k, r j * (rayVal H (C.ray j) : ℝ) := by
-  have h1 : ((∑ i : Fin n, H.1 i * (x i : ℤ) : ℤ) : ℝ) =
-      ∑ i : Fin n, (H.1 i : ℝ) * (x i : ℝ) := by
-    push_cast; rfl
-  rw [h1]
-  have h2 : ∑ i : Fin n, (H.1 i : ℝ) * (x i : ℝ) =
-      ∑ i : Fin n, (H.1 i : ℝ) * C.apex i +
-        ∑ i : Fin n, (H.1 i : ℝ) * ∑ j : Fin C.k, r j * (C.ray j i : ℝ) := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => by rw [hxr i, mul_add]
-  rw [h2]
-  dsimp only [apexVal, rayVal]
-  congr 1
-  simp_rw [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  push_cast
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => by ring
-
-private lemma linIneq_holds_iff_real {n : ℕ} (H : LinIneq n) (C : SimpCone n)
-    {x : Fin n → ℕ} {r : Fin C.k → ℝ}
-    (hxr : ∀ i : Fin n, (x i : ℝ) = C.apex i + ∑ j, r j * (C.ray j i : ℝ)) :
-    H.holds x ↔ (H.2 : ℝ) ≤ apexVal H C + ∑ j : Fin C.k, r j * (rayVal H (C.ray j) : ℝ) := by
-  rw [LinIneq.holds, ← linIneq_val_eq H C hxr]
-  exact_mod_cast Iff.rfl
-
-private lemma SimpCone.shift_pts {n : ℕ} (C : SimpCone n) (j₀ : Fin C.k)
-    {B : ℝ} (hB : 0 ≤ B) :
-    ({ apex := fun i => C.apex i + B * (C.ray j₀ i : ℝ)
-       k := C.k
-       ray := C.ray
-       indep := C.indep } : SimpCone n).pts =
-      {x : Fin n → ℕ | ∃ r : Fin C.k → ℝ, (∀ l, 0 ≤ r l) ∧
-        (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧ B ≤ r j₀} := by
-  ext x
-  simp only [SimpCone.pts, Set.mem_ofPred_eq]
+private theorem b2_count_lt {n : ℕ} (R : Rows n) (c : NPoint n) (p : R.CutKey c) :
+    (R.child c p).ineqCount < R.ineqCount := by
+  change (Finset.univ.filter (fun j : Fin R.count =>
+    (R.IsEquation j || decide (j = p.1.val)) = false)).card <
+    (Finset.univ.filter (fun j : Fin R.count => R.IsEquation j = false)).card
+  apply Finset.card_lt_card
+  apply Finset.ssubset_def.mpr
   constructor
-  · rintro ⟨r', hr'_nn, hxr'⟩
-    let r : Fin C.k → ℝ := fun l => if l = j₀ then r' l + B else r' l
-    refine ⟨r, fun l => ?_, fun i => ?_, ?_⟩
-    · dsimp only [r]; split_ifs <;> linarith [hr'_nn l]
-    · rw [hxr' i]
-      dsimp only [r]
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j₀),
-        ← Finset.add_sum_erase _ _ (Finset.mem_univ j₀)]
-      simp only [↓reduceIte]
-      have h_er : ∑ l ∈ Finset.univ.erase j₀,
-            (if l = j₀ then r' l + B else r' l) * (C.ray l i : ℝ) =
-          ∑ l ∈ Finset.univ.erase j₀, r' l * (C.ray l i : ℝ) := by
-        refine Finset.sum_congr rfl fun l hl => ?_
-        simp [(Finset.mem_erase.mp hl).1]
-      rw [h_er]
-      ring
-    · simp only [r, ↓reduceIte]; linarith [hr'_nn j₀]
-  · rintro ⟨r, hr_nn, hxr, hrj⟩
-    let r' : Fin C.k → ℝ := fun l => if l = j₀ then r l - B else r l
-    refine ⟨r', fun l => ?_, fun i => ?_⟩
-    · dsimp only [r']; split_ifs with h
-      · subst h; linarith
-      · exact hr_nn l
-    · rw [hxr i]
-      dsimp only [r']
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j₀),
-        ← Finset.add_sum_erase _ _ (Finset.mem_univ j₀)]
-      simp only [↓reduceIte]
-      have h_er : ∑ l ∈ Finset.univ.erase j₀,
-            (if l = j₀ then r l - B else r l) * (C.ray l i : ℝ) =
-          ∑ l ∈ Finset.univ.erase j₀, r l * (C.ray l i : ℝ) := by
-        refine Finset.sum_congr rfl fun l hl => ?_
-        simp [(Finset.mem_erase.mp hl).1]
-      rw [h_er]
-      ring
+  · intro j hj
+    have he : (R.IsEquation j || decide (j = p.1.val)) = false :=
+      (Finset.mem_filter.mp hj).2
+    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+    cases h : R.IsEquation j with
+    | false => rfl
+    | true => simp [h] at he
+  · intro h
+    have hm : p.1.val ∈ Finset.univ.filter (fun j : Fin R.count => R.IsEquation j = false) :=
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.1.property⟩
+    have he : (R.IsEquation p.1.val || decide (p.1.val = p.1.val)) = false :=
+      (Finset.mem_filter.mp (h hm)).2
+    simp at he
 
-private lemma SimpCone.removeRay_pts {n k' : ℕ} (C : SimpCone n) (hk : C.k = k' + 1)
-    (j₀ : Fin (k' + 1)) {t : ℝ} (ht : 0 ≤ t) :
-    (C.removeRay hk j₀ (fun i => C.apex i + t * (C.ray (Fin.cast hk.symm j₀) i : ℝ))).pts =
-      {x : Fin n → ℕ | ∃ r : Fin C.k → ℝ, (∀ l, 0 ≤ r l) ∧
-        (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧
-        r (Fin.cast hk.symm j₀) = t} := by
+theorem slice_step {n : ℕ} (R : Rows n) (c : NPoint n) (hc : c ∈ R.lattice) :
+    Partitions R.lattice (R.blocks c) ∧
+    ∀ p : R.CutKey c, (R.child c p).ineqCount < R.ineqCount ∧
+      (R.child c p).cone = (R.face {p.1.val}).cone := by
   classical
-  ext x
-  simp only [SimpCone.pts, Set.mem_ofPred_eq]
   constructor
-  · rintro ⟨r', hr'_nn, hxr'⟩
-    let r₁ : Fin k' → ℝ := r'
-    have hr₁_nn : ∀ j : Fin k', 0 ≤ r₁ j := fun j => hr'_nn j
-    have hxr₁ : ∀ i : Fin n, (x i : ℝ) =
-        (C.apex i + t * (C.ray (Fin.cast hk.symm j₀) i : ℝ)) +
-          ∑ j : Fin k', r₁ j * (C.ray (Fin.cast hk.symm (j₀.succAbove j)) i : ℝ) := by
-      intro i
-      dsimp only [SimpCone.removeRay] at hxr'
-      convert hxr' i
-      congr 1
-    let r : Fin C.k → ℝ := fun l =>
-      (if l = Fin.cast hk.symm j₀ then t else 0) +
-        ∑ j : Fin k', if Fin.cast hk.symm (j₀.succAbove j) = l then r₁ j else 0
-    refine ⟨r, fun l => ?_, fun i => ?_, ?_⟩
-    · refine add_nonneg (by split_ifs <;> linarith) (Finset.sum_nonneg fun j _ => ?_)
-      split_ifs <;> [exact hr₁_nn j; exact le_rfl]
-    · rw [hxr₁ i]
-      have h_split : ∑ l : Fin C.k, r l * (C.ray l i : ℝ) =
-          t * (C.ray (Fin.cast hk.symm j₀) i : ℝ) +
-            ∑ j : Fin k', r₁ j * (C.ray (Fin.cast hk.symm (j₀.succAbove j)) i : ℝ) := by
-        have h_bij : ∑ j : Fin k', r₁ j * (C.ray (Fin.cast hk.symm (j₀.succAbove j)) i : ℝ) =
-            ∑ l ∈ Finset.univ.erase (Fin.cast hk.symm j₀),
-              r l * (C.ray l i : ℝ) := by
-          refine Finset.sum_bij (fun j _ => Fin.cast hk.symm (j₀.succAbove j)) ?_ ?_ ?_ ?_
-          · intro j _
-            exact Finset.mem_erase.mpr
-              ⟨fun heq => j₀.succAbove_ne j (Fin.cast_injective hk.symm heq), Finset.mem_univ _⟩
-          · intro j₁ _ j₂ _ heq
-            exact j₀.succAbove_right_injective (Fin.cast_injective hk.symm heq)
-          · intro l hl
-            have hl_ne : Fin.cast hk l ≠ j₀ := fun heq =>
-              (Finset.mem_erase.mp hl).1 (Fin.cast_injective hk (by simpa using heq))
-            obtain ⟨j, hj⟩ := Fin.exists_succAbove_eq hl_ne
-            exact ⟨j, Finset.mem_univ j, Fin.cast_injective hk (by simpa using hj)⟩
-          · intro j _
-            have hne : Fin.cast hk.symm (j₀.succAbove j) ≠ Fin.cast hk.symm j₀ :=
-              fun heq => j₀.succAbove_ne j (Fin.cast_injective hk.symm heq)
-            have hsum_j : r (Fin.cast hk.symm (j₀.succAbove j)) = r₁ j := by
-              dsimp only [r]
-              rw [if_neg hne, zero_add, Finset.sum_eq_single j]
-              · simp
-              · intro b _ hb
-                rw [if_neg]
-                exact fun heq => hb (j₀.succAbove_right_injective (Fin.cast_injective hk.symm heq))
-              · intro hmem; exact (hmem (Finset.mem_univ j)).elim
-            rw [hsum_j]
-        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (Fin.cast hk.symm j₀)), h_bij]
-        congr 1
-        dsimp only [r]
-        rw [if_pos rfl]
-        have h0 : ∑ j : Fin k',
-            (if Fin.cast hk.symm (j₀.succAbove j) = Fin.cast hk.symm j₀ then r₁ j else 0) = 0 :=
-          Finset.sum_eq_zero fun j _ => if_neg fun heq =>
-            j₀.succAbove_ne j (Fin.cast_injective hk.symm heq)
-        rw [h0, add_zero]
-      rw [h_split]
-      ring
-    · dsimp only [r]
-      rw [if_pos rfl]
-      have h0 : ∑ j : Fin k',
-          (if Fin.cast hk.symm (j₀.succAbove j) = Fin.cast hk.symm j₀ then r₁ j else 0) = 0 :=
-        Finset.sum_eq_zero fun j _ => if_neg fun heq =>
-          j₀.succAbove_ne j (Fin.cast_injective hk.symm heq)
-      rw [h0, add_zero]
-  · rintro ⟨r, hr_nn, hxr, hrt⟩
-    let r' : Fin k' → ℝ := fun j => r (Fin.cast hk.symm (j₀.succAbove j))
-    refine ⟨r', fun j => hr_nn _, fun i => ?_⟩
-    have h_bij : ∑ j : Fin k', r' j *
-          (C.ray (Fin.cast hk.symm (j₀.succAbove j)) i : ℝ) =
-        ∑ l ∈ Finset.univ.erase (Fin.cast hk.symm j₀), r l * (C.ray l i : ℝ) := by
-      refine Finset.sum_bij (fun j _ => Fin.cast hk.symm (j₀.succAbove j)) ?_ ?_ ?_ ?_
-      · intro j _
-        exact Finset.mem_erase.mpr
-          ⟨fun heq => j₀.succAbove_ne j (Fin.cast_injective hk.symm heq), Finset.mem_univ _⟩
-      · intro j₁ _ j₂ _ heq
-        exact j₀.succAbove_right_injective (Fin.cast_injective hk.symm heq)
-      · intro l hl
-        have hl_ne : Fin.cast hk l ≠ j₀ := fun heq =>
-          (Finset.mem_erase.mp hl).1 (Fin.cast_injective hk (by simpa using heq))
-        obtain ⟨j, hj⟩ := Fin.exists_succAbove_eq hl_ne
-        exact ⟨j, Finset.mem_univ j, Fin.cast_injective hk (by simpa using hj)⟩
-      · intro _ _; rfl
-    have hsum_er := Finset.add_sum_erase Finset.univ
-      (fun l => r l * (C.ray l i : ℝ)) (Finset.mem_univ (Fin.cast hk.symm j₀))
-    rw [hrt, ← h_bij] at hsum_er
-    have h_res : (x i : ℝ) = (C.apex i + t * (C.ray (Fin.cast hk.symm j₀) i : ℝ)) +
-        ∑ j : Fin k', r' j * (C.ray (Fin.cast hk.symm (j₀.succAbove j)) i : ℝ) := by
-      rw [hxr i, ← hsum_er]; ring
-    dsimp only [SimpCone.removeRay]
-    convert h_res
-    congr 1
+  · constructor
+    · intro i x hx
+      cases i with
+      | none => exact ((b2_apex_mem R c hc x).1 hx).1
+      | some p => exact ((b2_child_mem R c hc p x).1 hx).1
+    · intro x hx
+      by_cases ha : x ∈ R.atApex c
+      · refine ⟨none, ha, ?_⟩
+        intro i hi
+        cases i with
+        | none => rfl
+        | some p =>
+          have hle := ((b2_apex_mem R c hc x).1 ha).2 p.1.val p.1.property
+          have ht := ((b2_child_mem R c hc p x).1 hi).2.1
+          exfalso
+          omega
+      · obtain ⟨p, hp⟩ := b2_find_child R c hc x hx ha
+        refine ⟨some p, hp, ?_⟩
+        intro i hi
+        cases i with
+        | none => exact (ha hi).elim
+        | some q => exact congrArg some (b2_child_unique R c hc x q p hi hp)
+  · intro p
+    refine ⟨b2_count_lt R c p, ?_⟩
+    simp [Rows.cone, Rows.child, Rows.face]
 
-private lemma SimpCone.replaceRay_pts {n : ℕ} (C : SimpCone n) (p q : Fin C.k) (hpq : p ≠ q)
-    (α β : ℕ) (hα : 0 < α) (_hβ : 0 < β) {ε : ℝ} (hε : 0 ≤ ε) :
-    (C.replaceRay p q hpq α β hα (fun i => C.apex i + ε * (C.ray p i : ℝ))).pts =
-      {x : Fin n → ℕ | ∃ r : Fin C.k → ℝ, (∀ l, 0 ≤ r l) ∧
-        (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧
-        ε ≤ r p - ((β : ℝ) / (α : ℝ)) * r q} := by
-  have hα_pos : (0 : ℝ) < α := Nat.cast_pos.mpr hα
-  have hβ_nn : (0 : ℝ) ≤ β := Nat.cast_nonneg β
-  ext x
-  simp only [SimpCone.pts, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨r', hr'_nn, hxr'⟩
-    let r₁ : Fin C.k → ℝ := r'
-    have hr₁_nn : ∀ l : Fin C.k, 0 ≤ r₁ l := fun l => hr'_nn l
-    have hxr₁ : ∀ i : Fin n, (x i : ℝ) = (C.apex i + ε * (C.ray p i : ℝ)) +
-        ∑ l : Fin C.k, r₁ l *
-          ((if l = q then β * C.ray p i + α * C.ray q i else C.ray l i : ℕ) : ℝ) := by
-      intro i
-      have hfun : ∀ l : Fin C.k,
-          (((if l = q then fun i => β * C.ray p i + α * C.ray q i else C.ray l) i : ℕ) : ℝ) =
-            ((if l = q then β * C.ray p i + α * C.ray q i else C.ray l i : ℕ) : ℝ) :=
-        fun l => by split_ifs <;> rfl
-      have h := hxr' i
-      dsimp only [SimpCone.replaceRay] at h
-      refine h.trans ?_
-      congr 1
-      refine Finset.sum_congr (by congr 1) fun l _ => ?_
-      change r₁ l * _ = r₁ l * _
-      rw [hfun l]
-    let r : Fin C.k → ℝ := fun l =>
-      if l = p then r₁ p + ε + (β : ℝ) * r₁ q
-      else if l = q then (α : ℝ) * r₁ q
-      else r₁ l
-    refine ⟨r, fun l => ?_, fun i => ?_, ?_⟩
-    · dsimp only [r]; split_ifs
-      · positivity [hr₁_nn p, hr₁_nn q]
-      · positivity [hr₁_nn q]
-      · exact hr₁_nn l
-    · rw [hxr₁ i]
-      have h1 : ∑ l : Fin C.k, r₁ l *
-            ((if l = q then β * C.ray p i + α * C.ray q i else C.ray l i : ℕ) : ℝ) =
-          r₁ p * (C.ray p i : ℝ) +
-            r₁ q * ((β : ℝ) * (C.ray p i : ℝ) + (α : ℝ) * (C.ray q i : ℝ)) +
-            ∑ l ∈ (Finset.univ.erase q).erase p, r₁ l * (C.ray l i : ℝ) := by
-        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ q),
-          ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hpq, Finset.mem_univ p⟩)]
-        simp only [↓reduceIte, hpq, Nat.cast_add, Nat.cast_mul]
-        have h_er : ∑ l ∈ (Finset.univ.erase q).erase p, r₁ l *
-              ((if l = q then β * C.ray p i + α * C.ray q i else C.ray l i : ℕ) : ℝ) =
-            ∑ l ∈ (Finset.univ.erase q).erase p, r₁ l * (C.ray l i : ℝ) := by
-          refine Finset.sum_congr rfl fun l hl => ?_
-          have hlq : l ≠ q := (Finset.mem_erase.mp (Finset.mem_erase.mp hl).2).1
-          simp [hlq]
-        rw [h_er]
-        ring
-      have h2 : ∑ l : Fin C.k, r l * (C.ray l i : ℝ) =
-          (r₁ p + ε + (β : ℝ) * r₁ q) * (C.ray p i : ℝ) +
-            ((α : ℝ) * r₁ q) * (C.ray q i : ℝ) +
-            ∑ l ∈ (Finset.univ.erase q).erase p, r₁ l * (C.ray l i : ℝ) := by
-        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ q),
-          ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hpq, Finset.mem_univ p⟩)]
-        have hrp : r p = r₁ p + ε + (β : ℝ) * r₁ q := by simp [r]
-        have hrq : r q = (α : ℝ) * r₁ q := by simp [r, hpq.symm]
-        have h_er : ∑ l ∈ (Finset.univ.erase q).erase p, r l * (C.ray l i : ℝ) =
-            ∑ l ∈ (Finset.univ.erase q).erase p, r₁ l * (C.ray l i : ℝ) := by
-          refine Finset.sum_congr rfl fun l hl => ?_
-          have hlp : l ≠ p := (Finset.mem_erase.mp hl).1
-          have hlq : l ≠ q := (Finset.mem_erase.mp (Finset.mem_erase.mp hl).2).1
-          simp [r, hlp, hlq]
-        rw [hrp, hrq, h_er]
-        ring
-      rw [h1, h2]
-      ring
-    · have hrp : r p = r₁ p + ε + (β : ℝ) * r₁ q := by simp [r]
-      have hrq : r q = (α : ℝ) * r₁ q := by simp [r, hpq.symm]
-      rw [hrp, hrq]
-      have hdiv : ((β : ℝ) / (α : ℝ)) * ((α : ℝ) * r₁ q) = (β : ℝ) * r₁ q := by
-        field_simp
-      rw [hdiv]
-      linarith [hr₁_nn p]
-  · rintro ⟨r, hr_nn, hxr, hr_ineq⟩
-    let r' : Fin C.k → ℝ := fun l =>
-      if l = p then r p - ((β : ℝ) / (α : ℝ)) * r q - ε
-      else if l = q then r q / (α : ℝ)
-      else r l
-    refine ⟨r', fun l => ?_, fun i => ?_⟩
-    · dsimp only [r']; split_ifs
-      · linarith
-      · exact div_nonneg (hr_nn q) hα_pos.le
-      · exact hr_nn l
-    · have h1 : ∑ l : Fin C.k, r' l *
-            ((if l = q then β * C.ray p i + α * C.ray q i else C.ray l i : ℕ) : ℝ) =
-          (r p - ((β : ℝ) / (α : ℝ)) * r q - ε) * (C.ray p i : ℝ) +
-            (r q / (α : ℝ)) * ((β : ℝ) * (C.ray p i : ℝ) + (α : ℝ) * (C.ray q i : ℝ)) +
-            ∑ l ∈ (Finset.univ.erase q).erase p, r l * (C.ray l i : ℝ) := by
-        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ q),
-          ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hpq, Finset.mem_univ p⟩)]
-        simp only [↓reduceIte, hpq, Nat.cast_add, Nat.cast_mul]
-        have hr'p : r' p = r p - ((β : ℝ) / (α : ℝ)) * r q - ε := by simp [r']
-        have hr'q : r' q = r q / (α : ℝ) := by simp [r', hpq.symm]
-        have h_er : ∑ l ∈ (Finset.univ.erase q).erase p, r' l *
-              ((if l = q then β * C.ray p i + α * C.ray q i else C.ray l i : ℕ) : ℝ) =
-            ∑ l ∈ (Finset.univ.erase q).erase p, r l * (C.ray l i : ℝ) := by
-          refine Finset.sum_congr rfl fun l hl => ?_
-          have hlp : l ≠ p := (Finset.mem_erase.mp hl).1
-          have hlq : l ≠ q := (Finset.mem_erase.mp (Finset.mem_erase.mp hl).2).1
-          simp [r', hlp, hlq]
-        rw [hr'p, hr'q, h_er]
-        ring
-      have h2 : ∑ l : Fin C.k, r l * (C.ray l i : ℝ) =
-          r p * (C.ray p i : ℝ) + r q * (C.ray q i : ℝ) +
-            ∑ l ∈ (Finset.univ.erase q).erase p, r l * (C.ray l i : ℝ) := by
-        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ q),
-          ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hpq, Finset.mem_univ p⟩)]
-        ring
-      have hfun : ∀ l : Fin C.k,
-          (((if l = q then fun i => β * C.ray p i + α * C.ray q i else C.ray l) i : ℕ) : ℝ) =
-            ((if l = q then β * C.ray p i + α * C.ray q i else C.ray l i : ℕ) : ℝ) :=
-        fun l => by split_ifs <;> rfl
-      have h_res : (x i : ℝ) = (C.apex i + ε * (C.ray p i : ℝ)) +
-          ∑ l : Fin C.k, r' l *
-            ((if l = q then β * C.ray p i + α * C.ray q i else C.ray l i : ℕ) : ℝ) := by
-        rw [hxr i, h1, h2]
-        field_simp
-        ring
-      dsimp only [SimpCone.replaceRay]
-      refine h_res.trans ?_
-      congr 1
-      refine Finset.sum_congr (by congr 1) fun l _ => ?_
-      rw [← hfun l]
+-- The mask records all rows made tight along the path, in the original numbering.
+private def b2_tiled {n : ℕ} (R : Rows n) (s : Set (NPoint n)) : Prop :=
+  ∃ (m : ℕ) (c : Fin m → NPoint n) (J : Fin m → Finset (Fin R.count)),
+    Partitions s (fun i => (R.face (J i)).atApex (c i))
 
-private lemma SimpCone.mergeTwoRays_pts {n k' : ℕ} (C : SimpCone n) (hk : C.k = k' + 1)
-    (p q : Fin (k' + 1)) (hpq : p ≠ q) (α β : ℕ) (hα : 0 < α) (_hβ : 0 < β) :
-    (C.mergeTwoRays hk p q hpq α β hα).pts =
-      {x : Fin n → ℕ | ∃ r : Fin C.k → ℝ, (∀ l, 0 ≤ r l) ∧
-        (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧
-        (α : ℝ) * r (Fin.cast hk.symm p) = (β : ℝ) * r (Fin.cast hk.symm q)} := by
+private theorem b2_join {n : ℕ} (R : Rows n) {ι : Type*} [Fintype ι]
+    {s : Set (NPoint n)} {D : ι → Set (NPoint n)}
+    (hp : Partitions s D) (ht : ∀ i, b2_tiled R (D i)) : b2_tiled R s := by
   classical
-  have hα_pos : (0 : ℝ) < α := Nat.cast_pos.mpr hα
-  have hβ_nn : (0 : ℝ) ≤ β := Nat.cast_nonneg β
-  obtain ⟨jp, hjp⟩ : ∃ jp : Fin k', q.succAbove jp = p := Fin.exists_succAbove_eq hpq
-  let p' : Fin C.k := Fin.cast hk.symm p
-  let q' : Fin C.k := Fin.cast hk.symm q
-  have hpq' : p' ≠ q' := fun h => hpq (Fin.cast_injective hk.symm h)
-  ext x
-  simp only [SimpCone.pts, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨r', hr'_nn, hxr'⟩
-    let r₁ : Fin k' → ℝ := r'
-    have hr₁_nn : ∀ j : Fin k', 0 ≤ r₁ j := fun j => hr'_nn j
-    have hfun : ∀ (i : Fin n) (j : Fin k'),
-        (((if q.succAbove j = p then fun i => β * C.ray (Fin.cast hk.symm p) i +
-              α * C.ray (Fin.cast hk.symm q) i
-            else C.ray (Fin.cast hk.symm (q.succAbove j))) i : ℕ) : ℝ) =
-          ((if q.succAbove j = p then β * C.ray p' i + α * C.ray q' i
-            else C.ray (Fin.cast hk.symm (q.succAbove j)) i : ℕ) : ℝ) :=
-      fun i j => by split_ifs <;> rfl
-    have hxr₁ : ∀ i : Fin n, (x i : ℝ) = C.apex i +
-        ∑ j : Fin k', r₁ j *
-          ((if q.succAbove j = p then β * C.ray p' i + α * C.ray q' i
-            else C.ray (Fin.cast hk.symm (q.succAbove j)) i : ℕ) : ℝ) := by
-      intro i
-      have h := hxr' i
-      dsimp only [SimpCone.mergeTwoRays] at h
-      convert h using 2
-      refine Finset.sum_congr rfl fun j _ => ?_
-      change r₁ j * _ = r₁ j * _
-      rw [hfun i j]
-    let r : Fin C.k → ℝ := fun l =>
-      let l₀ := Fin.cast hk l
-      if l₀ = p then (β : ℝ) * r₁ jp
-      else if l₀ = q then (α : ℝ) * r₁ jp
-      else ∑ j : Fin k', if q.succAbove j = l₀ then r₁ j else 0
-    refine ⟨r, fun l => ?_, fun i => ?_, ?_⟩
-    · dsimp only [r]; split_ifs
-      · exact mul_nonneg hβ_nn (hr₁_nn jp)
-      · exact mul_nonneg hα_pos.le (hr₁_nn jp)
-      · exact Finset.sum_nonneg fun j _ => by split_ifs <;> [exact hr₁_nn j; exact le_rfl]
-    · rw [hxr₁ i]
-      have h_rhs : ∑ j : Fin k', r₁ j *
-            ((if q.succAbove j = p then β * C.ray p' i + α * C.ray q' i
-              else C.ray (Fin.cast hk.symm (q.succAbove j)) i : ℕ) : ℝ) =
-          r₁ jp * ((β : ℝ) * (C.ray p' i : ℝ) + (α : ℝ) * (C.ray q' i : ℝ)) +
-            ∑ j ∈ Finset.univ.erase jp,
-              r₁ j * (C.ray (Fin.cast hk.symm (q.succAbove j)) i : ℝ) := by
-        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ jp), hjp]
-        simp only [↓reduceIte, Nat.cast_add, Nat.cast_mul]
-        congr 1
-        refine Finset.sum_congr rfl fun j hj => ?_
-        have hne : q.succAbove j ≠ p := by
-          rw [← hjp]
-          exact q.succAbove_right_injective.ne (Finset.mem_erase.mp hj).1
-        simp [hne]
-      have h_bij : ∑ j ∈ Finset.univ.erase jp,
-            r₁ j * (C.ray (Fin.cast hk.symm (q.succAbove j)) i : ℝ) =
-          ∑ l ∈ (Finset.univ.erase q').erase p', r l * (C.ray l i : ℝ) := by
-        refine Finset.sum_bij (fun j _ => Fin.cast hk.symm (q.succAbove j)) ?_ ?_ ?_ ?_
-        · intro j hj
-          have h1' : Fin.cast hk.symm (q.succAbove j) ≠ q' :=
-            fun heq => q.succAbove_ne j (Fin.cast_injective hk.symm heq)
-          have h2' : Fin.cast hk.symm (q.succAbove j) ≠ p' := fun heq => by
-            apply (Finset.mem_erase.mp hj).1
-            apply q.succAbove_right_injective
-            rw [hjp]
-            exact Fin.cast_injective hk.symm heq
-          exact Finset.mem_erase.mpr ⟨h2', Finset.mem_erase.mpr ⟨h1', Finset.mem_univ _⟩⟩
-        · intro j₁ _ j₂ _ heq
-          exact q.succAbove_right_injective (Fin.cast_injective hk.symm heq)
-        · intro l hl
-          have hlp : l ≠ p' := (Finset.mem_erase.mp hl).1
-          have hlq : l ≠ q' := (Finset.mem_erase.mp (Finset.mem_erase.mp hl).2).1
-          have hlq₀ : Fin.cast hk l ≠ q :=
-            fun heq => hlq (Fin.cast_injective hk (by simpa [q'] using heq))
-          obtain ⟨j, hj⟩ := Fin.exists_succAbove_eq hlq₀
-          refine ⟨j, Finset.mem_erase.mpr ⟨fun heq => hlp ?_, Finset.mem_univ j⟩, ?_⟩
-          · apply Fin.cast_injective hk
-            simpa [p'] using (heq ▸ hj : q.succAbove jp = Fin.cast hk l).symm.trans hjp
-          · exact Fin.cast_injective hk (by simpa using hj)
-        · intro j hj
-          have hcast_eq : Fin.cast hk (Fin.cast hk.symm (q.succAbove j)) = q.succAbove j :=
-            Fin.ext rfl
-          have h_p : q.succAbove j ≠ p := by
-            rw [← hjp]; exact q.succAbove_right_injective.ne (Finset.mem_erase.mp hj).1
-          have h_q : q.succAbove j ≠ q := q.succAbove_ne j
-          have hr_val : r (Fin.cast hk.symm (q.succAbove j)) = r₁ j := by
-            dsimp only [r]
-            rw [hcast_eq, if_neg h_p, if_neg h_q]
-            rw [Finset.sum_eq_single j]
-            · simp
-            · intro b _ hb; simp [q.succAbove_right_injective.ne hb]
-            · intro hmem; exact (hmem (Finset.mem_univ j)).elim
-          rw [hr_val]
-      have hrp : r p' = (β : ℝ) * r₁ jp := by
-        have h : Fin.cast hk p' = p := Fin.ext rfl
-        simp [r, h]
-      have hrq : r q' = (α : ℝ) * r₁ jp := by
-        have h : Fin.cast hk q' = q := Fin.ext rfl
-        simp [r, h, hpq.symm]
-      rw [h_rhs, h_bij, ← Finset.add_sum_erase _ _ (Finset.mem_univ q'),
-        ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hpq', Finset.mem_univ p'⟩),
-        hrp, hrq]
-      ring
-    · have hp_cast : Fin.cast hk (Fin.cast hk.symm p) = p := Fin.ext rfl
-      have hq_cast : Fin.cast hk (Fin.cast hk.symm q) = q := Fin.ext rfl
-      dsimp only [r]
-      rw [hp_cast, hq_cast, if_pos rfl, if_neg hpq.symm, if_pos rfl]
-      ring
-  · rintro ⟨r, hr_nn, hxr, hr_eq⟩
-    let r' : Fin k' → ℝ := fun j =>
-      if q.succAbove j = p then r q' / (α : ℝ) else r (Fin.cast hk.symm (q.succAbove j))
-    refine ⟨r', fun j => ?_, fun i => ?_⟩
-    · dsimp only [r']; split_ifs
-      · exact div_nonneg (hr_nn q') hα_pos.le
-      · exact hr_nn _
-    · have hfun : ∀ j : Fin k',
-          (((if q.succAbove j = p then fun i => β * C.ray (Fin.cast hk.symm p) i +
-                α * C.ray (Fin.cast hk.symm q) i
-              else C.ray (Fin.cast hk.symm (q.succAbove j))) i : ℕ) : ℝ) =
-            ((if q.succAbove j = p then β * C.ray p' i + α * C.ray q' i
-              else C.ray (Fin.cast hk.symm (q.succAbove j)) i : ℕ) : ℝ) :=
-        fun j => by split_ifs <;> rfl
-      have h_bij : ∑ j ∈ Finset.univ.erase jp,
-            r' j * (C.ray (Fin.cast hk.symm (q.succAbove j)) i : ℝ) =
-          ∑ l ∈ (Finset.univ.erase q').erase p', r l * (C.ray l i : ℝ) := by
-        refine Finset.sum_bij (fun j _ => Fin.cast hk.symm (q.succAbove j)) ?_ ?_ ?_ ?_
-        · intro j hj
-          have h1' : Fin.cast hk.symm (q.succAbove j) ≠ q' :=
-            fun heq => q.succAbove_ne j (Fin.cast_injective hk.symm heq)
-          have h2' : Fin.cast hk.symm (q.succAbove j) ≠ p' := fun heq => by
-            apply (Finset.mem_erase.mp hj).1
-            apply q.succAbove_right_injective
-            rw [hjp]
-            exact Fin.cast_injective hk.symm heq
-          exact Finset.mem_erase.mpr ⟨h2', Finset.mem_erase.mpr ⟨h1', Finset.mem_univ _⟩⟩
-        · intro j₁ _ j₂ _ heq
-          exact q.succAbove_right_injective (Fin.cast_injective hk.symm heq)
-        · intro l hl
-          have hlp : l ≠ p' := (Finset.mem_erase.mp hl).1
-          have hlq : l ≠ q' := (Finset.mem_erase.mp (Finset.mem_erase.mp hl).2).1
-          have hlq₀ : Fin.cast hk l ≠ q :=
-            fun heq => hlq (Fin.cast_injective hk (by simpa [q'] using heq))
-          obtain ⟨j, hj⟩ := Fin.exists_succAbove_eq hlq₀
-          refine ⟨j, Finset.mem_erase.mpr ⟨fun heq => hlp ?_, Finset.mem_univ j⟩, ?_⟩
-          · apply Fin.cast_injective hk
-            simpa [p'] using (heq ▸ hj : q.succAbove jp = Fin.cast hk l).symm.trans hjp
-          · exact Fin.cast_injective hk (by simpa using hj)
-        · intro j hj
-          have h_p : q.succAbove j ≠ p := by
-            rw [← hjp]; exact q.succAbove_right_injective.ne (Finset.mem_erase.mp hj).1
-          simp [r', h_p]
-      have h_res : (x i : ℝ) = C.apex i + ∑ j : Fin k', r' j *
-            ((if q.succAbove j = p then β * C.ray p' i + α * C.ray q' i
-              else C.ray (Fin.cast hk.symm (q.succAbove j)) i : ℕ) : ℝ) := by
-        rw [hxr i, ← Finset.add_sum_erase _ _ (Finset.mem_univ jp), hjp]
-        simp only [↓reduceIte, Nat.cast_add, Nat.cast_mul]
-        have h_er' : ∑ j ∈ Finset.univ.erase jp,
-              r' j * ((if q.succAbove j = p then β * C.ray p' i + α * C.ray q' i
-                else C.ray (Fin.cast hk.symm (q.succAbove j)) i : ℕ) : ℝ) =
-            ∑ j ∈ Finset.univ.erase jp,
-              r' j * (C.ray (Fin.cast hk.symm (q.succAbove j)) i : ℝ) := by
-          refine Finset.sum_congr rfl fun j hj => ?_
-          have h_p : q.succAbove j ≠ p := by
-            rw [← hjp]; exact q.succAbove_right_injective.ne (Finset.mem_erase.mp hj).1
-          simp [h_p]
-        rw [h_er', h_bij, ← Finset.add_sum_erase _ _ (Finset.mem_univ q'),
-          ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hpq', Finset.mem_univ p'⟩)]
-        have hr'jp : r' jp = r q' / (α : ℝ) := by simp [r', hjp]
-        rw [hr'jp]
-        have h_lin : r p' = (β : ℝ) * (r q' / (α : ℝ)) := by
-          have h1 : (α : ℝ) * r p' = (β : ℝ) * r q' := hr_eq
-          field_simp
-          linarith
-        have h_q_mul : (r q' / (α : ℝ)) *
-              ((β : ℝ) * (C.ray p' i : ℝ) + (α : ℝ) * (C.ray q' i : ℝ)) =
-            r p' * (C.ray p' i : ℝ) + r q' * (C.ray q' i : ℝ) := by
-          rw [h_lin]
-          field_simp
-        rw [h_q_mul]
-        ring
-      dsimp only [SimpCone.mergeTwoRays]
-      convert h_res using 2
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [hfun j]
-
-private def DisjointPartition {n : ℕ} (L : List (SimpCone n)) (S : Set (Fin n → ℕ)) : Prop :=
-  (∀ x : Fin n → ℕ, x ∈ S ↔ ∃ C ∈ L, x ∈ C.pts) ∧
-  L.Pairwise (fun C₁ C₂ => Disjoint C₁.pts C₂.pts)
-
-private lemma disjointPartition_nil {n : ℕ} : DisjointPartition ([] : List (SimpCone n)) ∅ :=
-  ⟨fun _ => by simp, List.Pairwise.nil⟩
-
-private lemma disjointPartition_singleton {n : ℕ} (C : SimpCone n) :
-    DisjointPartition [C] C.pts :=
-  ⟨fun x => by simp, List.pairwise_singleton _ _⟩
-
-private lemma disjointPartition_append {n : ℕ} {L₁ L₂ : List (SimpCone n)} {S₁ S₂ : Set (Fin n → ℕ)}
-    (h₁ : DisjointPartition L₁ S₁) (h₂ : DisjointPartition L₂ S₂) (hdisj : Disjoint S₁ S₂) :
-    DisjointPartition (L₁ ++ L₂) (S₁ ∪ S₂) := by
-  refine ⟨fun x => ?_, ?_⟩
-  · simp only [Set.mem_union, List.mem_append, h₁.1 x, h₂.1 x]
+  unfold b2_tiled at ht ⊢
+  choose m c J h using ht
+  let B : (Σ i : ι, Fin (m i)) → Set (NPoint n) :=
+    fun u => (R.face (J u.1 u.2)).atApex (c u.1 u.2)
+  have hB : Partitions s B := by
     constructor
-    · rintro (⟨C, hC, hx⟩ | ⟨C, hC, hx⟩) <;> exact ⟨C, by tauto, hx⟩
-    · rintro ⟨C, hC | hC, hx⟩
-      · exact Or.inl ⟨C, hC, hx⟩
-      · exact Or.inr ⟨C, hC, hx⟩
-  · rw [List.pairwise_append]
-    refine ⟨h₁.2, h₂.2, fun C₁ hC₁ C₂ hC₂ => ?_⟩
-    rw [Set.disjoint_left]
-    intro x hx₁ hx₂
-    exact (Set.disjoint_left.mp hdisj) ((h₁.1 x).mpr ⟨C₁, hC₁, hx₁⟩) ((h₂.1 x).mpr ⟨C₂, hC₂, hx₂⟩)
+    · intro u x hx
+      exact hp.1 u.1 ((h u.1).1 u.2 hx)
+    · intro x hx
+      obtain ⟨i, hi, hui⟩ := hp.2 x hx
+      obtain ⟨k, hk, huk⟩ := (h i).2 x hi
+      refine ⟨⟨i, k⟩, hk, ?_⟩
+      rintro ⟨j, l⟩ hl
+      have he : j = i := hui j ((h j).1 l hl)
+      subst j
+      have hlk : l = k := huk l hl
+      cases hlk
+      rfl
+  -- CHECK: Fintype.equivFin
+  let e := Fintype.equivFin (Σ i : ι, Fin (m i))
+  refine ⟨Fintype.card (Σ i : ι, Fin (m i)),
+    fun k => c (e.symm k).1 (e.symm k).2,
+    fun k => J (e.symm k).1 (e.symm k).2, ?_⟩
+  change Partitions s (fun k => B (e.symm k))
+  constructor
+  · intro k
+    exact hB.1 (e.symm k)
+  · intro x hx
+    obtain ⟨u, hu, huniq⟩ := hB.2 x hx
+    refine ⟨e u, ?_, ?_⟩
+    · change x ∈ B (e.symm (e u))
+      simpa only [e.symm_apply_apply] using hu
+    · intro k hk
+      have he : e.symm k = u := huniq (e.symm k) hk
+      simpa only [e.apply_symm_apply] using congrArg (fun v => e v) he
 
-private lemma disjointPartition_flatMap_list {n : ℕ} {α : Type*} (l : List α)
-    (T : α → Set (Fin n → ℕ)) (f : α → List (SimpCone n))
-    (hf : ∀ a ∈ l, DisjointPartition (f a) (T a))
-    (hdisj : l.Pairwise (fun a₁ a₂ => Disjoint (T a₁) (T a₂))) :
-    DisjointPartition (l.flatMap f) (⋃ a ∈ l, T a) := by
-  induction l with
-  | nil => simpa using disjointPartition_nil
-  | cons a l ih =>
-    simp only [List.flatMap_cons, List.mem_cons]
-    have hdisj_cons := List.pairwise_cons.mp hdisj
-    have hU_eq : (⋃ a_1, ⋃ (_ : a_1 = a ∨ a_1 ∈ l), T a_1) = T a ∪ ⋃ b ∈ l, T b := by
-      ext x; simp
-    change DisjointPartition (f a ++ l.flatMap f) (⋃ a_1, ⋃ (_ : a_1 = a ∨ a_1 ∈ l), T a_1)
-    rw [hU_eq]
-    refine disjointPartition_append (hf a List.mem_cons_self)
-      (ih (fun b hb => hf b (List.mem_cons_of_mem a hb)) hdisj_cons.2) ?_
-    rw [Set.disjoint_left]
-    intro x hxa hxl
-    simp only [Set.mem_iUnion, exists_prop] at hxl
-    obtain ⟨b, hbl, hxb⟩ := hxl
-    exact (Set.disjoint_left.mp (hdisj_cons.1 b hbl)) hxa hxb
+private theorem b2_child_mask {n : ℕ} (R : Rows n) (c : NPoint n) (p : R.CutKey c)
+    (J : Finset (Fin R.count)) (d : NPoint n) :
+    ((R.child c p).face J).atApex d = (R.face (insert p.1.val J)).atApex d := by
+  let make (f : Fin R.count → Bool) : Rows n :=
+    { count := R.count, normal := R.normal, bound := fun _ => 0, IsEquation := f }
+  have he : ((R.child c p).face J).IsEquation = (R.face (insert p.1.val J)).IsEquation := by
+    refine funext fun (l : Fin R.count) => ?_
+    by_cases hl : l = p.1.val <;> by_cases hm : l ∈ J <;>
+      simp [Rows.face, Rows.child, Finset.mem_insert, hl, hm]
+  exact congrArg (fun f => (make f).atApex d) he
 
-private lemma disjointPartition_flatMap_cones {n : ℕ} (L : List (SimpCone n)) {S : Set (Fin n → ℕ)}
-    (hL : DisjointPartition L S) (f : SimpCone n → List (SimpCone n))
-    (hf : ∀ C ∈ L, DisjointPartition (f C) C.pts) :
-    DisjointPartition (L.flatMap f) S := by
-  have h1 := disjointPartition_flatMap_list L SimpCone.pts f hf hL.2
-  have hS_eq : (⋃ C ∈ L, C.pts) = S := by
-    ext x
-    simp only [Set.mem_iUnion, exists_prop]
-    exact (hL.1 x).symm
-  rwa [hS_eq] at h1
-
-private def numNonzero {n : ℕ} (H : LinIneq n) (C : SimpCone n) : ℕ :=
-  (Finset.univ.filter fun j : Fin C.k => rayVal H (C.ray j) ≠ 0).card
-
-private lemma numNonzero_replaceRay_lt {n : ℕ} (H : LinIneq n) (C : SimpCone n)
-    (p q : Fin C.k) (hpq : p ≠ q) (α β : ℕ) (hα : 0 < α)
-    (h_zero : (β : ℤ) * rayVal H (C.ray p) + (α : ℤ) * rayVal H (C.ray q) = 0)
-    (hq_nz : rayVal H (C.ray q) ≠ 0)
-    (u : Fin n → ℝ) :
-    numNonzero H (C.replaceRay p q hpq α β hα u) < numNonzero H C := by
-  dsimp only [numNonzero]
-  refine Finset.card_lt_card ?_
-  have hsub : Finset.univ.filter (fun j : Fin C.k =>
-        rayVal H ((C.replaceRay p q hpq α β hα u).ray j) ≠ 0) ⊆
-      (Finset.univ.filter fun j : Fin C.k => rayVal H (C.ray j) ≠ 0).erase q := by
-    intro j hj
-    rw [Finset.mem_filter] at hj
-    dsimp only [SimpCone.replaceRay] at hj
-    by_cases hjq : j = q
-    · subst hjq
-      simp only [↓reduceIte] at hj
-      have h0 : rayVal H (fun i => β * C.ray p i + α * C.ray j i) = 0 := by
-        dsimp only [rayVal]
-        push_cast
-        have hsum : ∑ i : Fin n, H.1 i * ((β : ℤ) * (C.ray p i : ℤ) + (α : ℤ) * (C.ray j i : ℤ)) =
-            (β : ℤ) * rayVal H (C.ray p) + (α : ℤ) * rayVal H (C.ray j) := by
-          dsimp only [rayVal]
-          simp_rw [Finset.mul_sum]
-          rw [← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl fun i _ => by ring
-        rw [hsum, h_zero]
-      exact (hj.2 h0).elim
-    · refine Finset.mem_erase.mpr ⟨hjq, Finset.mem_filter.mpr ⟨Finset.mem_univ j, ?_⟩⟩
-      simpa [hjq] using hj.2
-  have hq_mem : q ∈ Finset.univ.filter (fun j : Fin C.k => rayVal H (C.ray j) ≠ 0) :=
-    Finset.mem_filter.mpr ⟨Finset.mem_univ q, hq_nz⟩
-  exact hsub.trans_ssubset (Finset.erase_ssubset hq_mem)
-
-private lemma refine_cone_by_ineq {n : ℕ} (H : LinIneq n) (C : SimpCone n) :
-    ∃ L : List (SimpCone n), DisjointPartition L C.pts ∧
-      ∀ C' ∈ L, (∀ x ∈ C'.pts, H.holds x) ∨ (∀ x ∈ C'.pts, ¬ H.holds x) := by
+theorem slice_partition {n : ℕ} (R : Rows n) (ho : R.HasOrthant) :
+    ∃ (m : ℕ) (c : Fin m → NPoint n) (J : Fin m → Finset (Fin R.count)),
+      Partitions R.lattice (fun i => (R.face (J i)).atApex (c i)) := by
   classical
-  induction h_dim : C.k using Nat.strong_induction_on generalizing C with
-  | h k ih_dim =>
-    induction h_nz : numNonzero H C using Nat.strong_induction_on generalizing C with
-    | h nz ih_nz =>
-      subst h_dim h_nz
-      by_cases h_pos_ex : ∃ p : Fin C.k, 0 < rayVal H (C.ray p)
-      · by_cases h_neg_ex : ∃ q : Fin C.k, rayVal H (C.ray q) < 0
-        · -- Case 4: both a positive ray `p` and a negative ray `q`
-          obtain ⟨p, hp⟩ := h_pos_ex
-          obtain ⟨q, hq⟩ := h_neg_ex
-          have hpq : p ≠ q := fun heq => by subst heq; omega
-          let α : ℕ := (rayVal H (C.ray p)).toNat
-          let β : ℕ := (-rayVal H (C.ray q)).toNat
-          have hα_pos : 0 < α := by omega
-          have hβ_pos : 0 < β := by omega
-          have hα_eq : (α : ℤ) = rayVal H (C.ray p) := Int.toNat_of_nonneg hp.le
-          have hβ_eq : (β : ℤ) = -rayVal H (C.ray q) := Int.toNat_of_nonneg (by omega)
-          have h_rq_eq : rayVal H (C.ray q) = -(β : ℤ) := by omega
-          have hCk_pos : 0 < C.k := Nat.pos_of_ne_zero fun h0 => by
-            rw [h0] at p; exact Fin.elim0 p
-          let k' : ℕ := C.k - 1
-          have hk : C.k = k' + 1 := (Nat.sub_add_cancel hCk_pos).symm
-          let p₀ : Fin (k' + 1) := Fin.cast hk p
-          let q₀ : Fin (k' + 1) := Fin.cast hk q
-          have hpq₀ : p₀ ≠ q₀ := fun h => hpq (Fin.cast_injective hk h)
-          -- Subcone 0: `α * r p = β * r q`
-          let C₀ := C.mergeTwoRays hk p₀ q₀ hpq₀ α β hα_pos
-          have hk'_lt : C₀.k < C.k := by dsimp only [C₀, SimpCone.mergeTwoRays]; omega
-          obtain ⟨L₀, hL₀_part, hL₀_sign⟩ := ih_dim C₀.k hk'_lt C₀ rfl
-          have hC₀_pts : C₀.pts =
-              {x : Fin n → ℕ | ∃ r : Fin C.k → ℝ, (∀ l, 0 ≤ r l) ∧
-                (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧
-                (α : ℝ) * r p = (β : ℝ) * r q} := by
-            have h1 := C.mergeTwoRays_pts hk p₀ q₀ hpq₀ α β hα_pos hβ_pos
-            have hp0 : Fin.cast hk.symm p₀ = p := Fin.ext rfl
-            have hq0 : Fin.cast hk.symm q₀ = q := Fin.ext rfl
-            rw [hp0, hq0] at h1
-            exact h1
-          -- Subcone 1: `β * r q < α * r p`
-          let S₁ : Set (Fin n → ℕ) :=
-            {x : Fin n → ℕ | ∃ r : Fin C.k → ℝ, (∀ l, 0 ≤ r l) ∧
-              (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧
-              (β : ℝ) * r q < (α : ℝ) * r p}
-          have hL₁_exists : ∃ L₁ : List (SimpCone n), DisjointPartition L₁ S₁ ∧
-              ∀ C' ∈ L₁, (∀ x ∈ C'.pts, H.holds x) ∨ (∀ x ∈ C'.pts, ¬ H.holds x) := by
-            by_cases hne₁ : ∃ (x : Fin n → ℕ) (r : Fin C.k → ℝ), (∀ l, 0 ≤ r l) ∧
-                (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧
-                (β : ℝ) * r q < (α : ℝ) * r p
-            · obtain ⟨ε₁, hε₁_pos, hε₁⟩ := C.exists_min_pos_diff p q α β hα_pos hne₁
-              let u₁ : Fin n → ℝ := fun i => C.apex i + ε₁ * (C.ray p i : ℝ)
-              let C₁ := C.replaceRay p q hpq α β hα_pos u₁
-              have hC₁_pts : C₁.pts = S₁ := by
-                rw [C.replaceRay_pts p q hpq α β hα_pos hβ_pos hε₁_pos.le]
-                ext x
-                simp only [S₁, Set.mem_ofPred_eq]
-                constructor
-                · rintro ⟨r, hr_nn, hxr, hdiff⟩
-                  refine ⟨r, hr_nn, hxr, ?_⟩
-                  have h1 : (β : ℝ) / (α : ℝ) * r q < r p := by linarith
-                  have hα_pos_r : (0 : ℝ) < α := Nat.cast_pos.mpr hα_pos
-                  calc (β : ℝ) * r q = (α : ℝ) * ((β : ℝ) / (α : ℝ) * r q) := by field_simp
-                    _ < (α : ℝ) * r p := mul_lt_mul_of_pos_left h1 hα_pos_r
-                · rintro ⟨r, hr_nn, hxr, hlt⟩
-                  exact ⟨r, hr_nn, hxr, hε₁ x r hr_nn hxr hlt⟩
-              have hC₁_dim : C₁.k = C.k := rfl
-              have hC₁_nz : numNonzero H C₁ < numNonzero H C := by
-                refine numNonzero_replaceRay_lt H C p q hpq α β hα_pos ?_ (by omega) u₁
-                rw [← hα_eq, h_rq_eq]; ring
-              obtain ⟨L₁, hL₁_part, hL₁_sign⟩ := ih_nz (numNonzero H C₁) hC₁_nz C₁ hC₁_dim rfl
-              exact ⟨L₁, hC₁_pts ▸ hL₁_part, hL₁_sign⟩
-            · refine ⟨[], ?_, fun _ h => by simp at h⟩
-              have hS₁_empty : S₁ = ∅ := by
-                ext x
-                simp only [S₁, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-                intro ⟨r, hr_nn, hxr, hlt⟩
-                exact hne₁ ⟨x, r, hr_nn, hxr, hlt⟩
-              rw [hS₁_empty]
-              exact disjointPartition_nil
-          -- Subcone 2: `α * r p < β * r q`
-          let S₂ : Set (Fin n → ℕ) :=
-            {x : Fin n → ℕ | ∃ r : Fin C.k → ℝ, (∀ l, 0 ≤ r l) ∧
-              (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧
-              (α : ℝ) * r p < (β : ℝ) * r q}
-          have hL₂_exists : ∃ L₂ : List (SimpCone n), DisjointPartition L₂ S₂ ∧
-              ∀ C' ∈ L₂, (∀ x ∈ C'.pts, H.holds x) ∨ (∀ x ∈ C'.pts, ¬ H.holds x) := by
-            by_cases hne₂ : ∃ (x : Fin n → ℕ) (r : Fin C.k → ℝ), (∀ l, 0 ≤ r l) ∧
-                (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧
-                (α : ℝ) * r p < (β : ℝ) * r q
-            · obtain ⟨ε₂, hε₂_pos, hε₂⟩ := C.exists_min_pos_diff q p β α hβ_pos hne₂
-              let u₂ : Fin n → ℝ := fun i => C.apex i + ε₂ * (C.ray q i : ℝ)
-              let C₂ := C.replaceRay q p hpq.symm β α hβ_pos u₂
-              have hC₂_pts : C₂.pts = S₂ := by
-                rw [C.replaceRay_pts q p hpq.symm β α hβ_pos hα_pos hε₂_pos.le]
-                ext x
-                simp only [S₂, Set.mem_ofPred_eq]
-                constructor
-                · rintro ⟨r, hr_nn, hxr, hdiff⟩
-                  refine ⟨r, hr_nn, hxr, ?_⟩
-                  have h1 : (α : ℝ) / (β : ℝ) * r p < r q := by linarith
-                  have hβ_pos_r : (0 : ℝ) < β := Nat.cast_pos.mpr hβ_pos
-                  calc (α : ℝ) * r p = (β : ℝ) * ((α : ℝ) / (β : ℝ) * r p) := by field_simp
-                    _ < (β : ℝ) * r q := mul_lt_mul_of_pos_left h1 hβ_pos_r
-                · rintro ⟨r, hr_nn, hxr, hlt⟩
-                  exact ⟨r, hr_nn, hxr, hε₂ x r hr_nn hxr hlt⟩
-              have hC₂_dim : C₂.k = C.k := rfl
-              have hC₂_nz : numNonzero H C₂ < numNonzero H C := by
-                refine numNonzero_replaceRay_lt H C q p hpq.symm β α hβ_pos ?_ (by omega) u₂
-                rw [← hα_eq, h_rq_eq]; ring
-              obtain ⟨L₂, hL₂_part, hL₂_sign⟩ := ih_nz (numNonzero H C₂) hC₂_nz C₂ hC₂_dim rfl
-              exact ⟨L₂, hC₂_pts ▸ hL₂_part, hL₂_sign⟩
-            · refine ⟨[], ?_, fun _ h => by simp at h⟩
-              have hS₂_empty : S₂ = ∅ := by
-                ext x
-                simp only [S₂, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-                intro ⟨r, hr_nn, hxr, hlt⟩
-                exact hne₂ ⟨x, r, hr_nn, hxr, hlt⟩
-              rw [hS₂_empty]
-              exact disjointPartition_nil
-          obtain ⟨L₁, hL₁_part, hL₁_sign⟩ := hL₁_exists
-          obtain ⟨L₂, hL₂_part, hL₂_sign⟩ := hL₂_exists
-          have hdisj_01 : Disjoint C₀.pts S₁ := by
-            rw [Set.disjoint_left, hC₀_pts]
-            rintro x ⟨r₁, _, hxr₁, h_eq⟩ ⟨r₂, _, hxr₂, h_lt⟩
-            obtain rfl := C.coeff_unique hxr₁ hxr₂
-            linarith
-          have hdisj_01_2 : Disjoint (C₀.pts ∪ S₁) S₂ := by
-            rw [Set.disjoint_left]
-            rintro x (hx₀ | hx₁) ⟨r₂, _, hxr₂, h_lt⟩
-            · rw [hC₀_pts] at hx₀
-              obtain ⟨r₁, _, hxr₁, h_eq⟩ := hx₀
-              obtain rfl := C.coeff_unique hxr₁ hxr₂
-              linarith
-            · obtain ⟨r₁, _, hxr₁, h_gt⟩ := hx₁
-              obtain rfl := C.coeff_unique hxr₁ hxr₂
-              linarith
-          have hU_eq : (C₀.pts ∪ S₁) ∪ S₂ = C.pts := by
-            ext x
-            rw [hC₀_pts]
-            simp only [Set.mem_union, S₁, S₂, SimpCone.pts, Set.mem_ofPred_eq]
-            constructor
-            · rintro ((⟨r, hr_nn, hxr, _⟩ | ⟨r, hr_nn, hxr, _⟩) | ⟨r, hr_nn, hxr, _⟩) <;>
-                exact ⟨r, hr_nn, hxr⟩
-            · rintro ⟨r, hr_nn, hxr⟩
-              rcases lt_trichotomy ((α : ℝ) * r p) ((β : ℝ) * r q) with hlt | heq | hgt
-              · exact Or.inr ⟨r, hr_nn, hxr, hlt⟩
-              · exact Or.inl (Or.inl ⟨r, hr_nn, hxr, heq⟩)
-              · exact Or.inl (Or.inr ⟨r, hr_nn, hxr, hgt⟩)
-          refine ⟨(L₀ ++ L₁) ++ L₂, ?_, fun C' hC' => ?_⟩
-          · rw [← hU_eq]
-            exact disjointPartition_append
-              (disjointPartition_append hL₀_part hL₁_part hdisj_01) hL₂_part hdisj_01_2
-          · simp only [List.mem_append] at hC'
-            rcases hC' with (h | h) | h
-            · exact hL₀_sign C' h
-            · exact hL₁_sign C' h
-            · exact hL₂_sign C' h
-        · -- Case 2: `∃ p, 0 < rayVal H (C.ray p)`, and `∀ q, 0 ≤ rayVal H (C.ray q)`
-          push Not at h_neg_ex
-          obtain ⟨j₀, hj₀⟩ := h_pos_ex
-          by_cases hapex : (H.2 : ℝ) ≤ apexVal H C
-          · refine ⟨[C], disjointPartition_singleton C, fun C' hC' => ?_⟩
-            rw [List.mem_singleton.mp hC']
-            refine Or.inl fun x hx => ?_
-            obtain ⟨r, hr_nn, hxr⟩ := hx
-            rw [linIneq_holds_iff_real H C hxr]
-            have hsum_nn : 0 ≤ ∑ j : Fin C.k, r j * (rayVal H (C.ray j) : ℝ) :=
-              Finset.sum_nonneg fun j _ => mul_nonneg (hr_nn j) (Int.cast_nonneg (h_neg_ex j))
-            linarith
-          · rw [not_le] at hapex
-            let α : ℕ := (rayVal H (C.ray j₀)).toNat
-            have hα_pos : 0 < α := by omega
-            have hα_eq : (α : ℝ) = (rayVal H (C.ray j₀) : ℝ) := by exact_mod_cast Int.toNat_of_nonneg hj₀.le
-            let B : ℝ := ((H.2 : ℝ) - apexVal H C) / (α : ℝ)
-            have hB_pos : 0 < B := div_pos (sub_pos.mpr hapex) (Nat.cast_pos.mpr hα_pos)
-            let C_tail : SimpCone n :=
-              { apex := fun i => C.apex i + B * (C.ray j₀ i : ℝ)
-                k := C.k
-                ray := C.ray
-                indep := C.indep }
-            have h_tail_pts : C_tail.pts =
-                {x : Fin n → ℕ | ∃ r : Fin C.k → ℝ, (∀ l, 0 ≤ r l) ∧
-                  (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧ B ≤ r j₀} :=
-              C.shift_pts j₀ hB_pos.le
-            have h_tail_holds : ∀ x ∈ C_tail.pts, H.holds x := by
-              intro x hx
-              rw [h_tail_pts] at hx
-              obtain ⟨r, hr_nn, hxr, hB_le⟩ := hx
-              rw [linIneq_holds_iff_real H C hxr]
-              have h_single : (H.2 : ℝ) ≤ apexVal H C + r j₀ * (rayVal H (C.ray j₀) : ℝ) := by
-                have hmul : B * (α : ℝ) ≤ r j₀ * (rayVal H (C.ray j₀) : ℝ) := by
-                  rw [← hα_eq]
-                  exact mul_le_mul_of_nonneg_right hB_le (Nat.cast_nonneg α)
-                have hBα : B * (α : ℝ) = (H.2 : ℝ) - apexVal H C := by
-                  dsimp only [B]; field_simp
-                linarith
-              have h_er : 0 ≤ ∑ j ∈ Finset.univ.erase j₀, r j * (rayVal H (C.ray j) : ℝ) :=
-                Finset.sum_nonneg fun j _ =>
-                  mul_nonneg (hr_nn j) (Int.cast_nonneg (h_neg_ex j))
-              rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j₀)]
-              linarith
-            let S_lt : Set ℝ :=
-              {t : ℝ | ∃ (x : Fin n → ℕ) (r : Fin C.k → ℝ), (∀ l, 0 ≤ r l) ∧
-                (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧
-                r j₀ = t ∧ t < B}
-            have hS_fin : S_lt.Finite := C.finite_coeff_lt j₀ B
-            let tList : List ℝ := hS_fin.toFinset.toList
-            have htList_nodup : tList.Nodup := Finset.nodup_toList _
-            have hCk_pos : 0 < C.k := Nat.pos_of_ne_zero fun h0 => by
-              rw [h0] at j₀; exact Fin.elim0 j₀
-            let k' : ℕ := C.k - 1
-            have hk : C.k = k' + 1 := (Nat.sub_add_cancel hCk_pos).symm
-            let j₀' : Fin (k' + 1) := Fin.cast hk j₀
-            have hj₀'_cast : Fin.cast hk.symm j₀' = j₀ := Fin.ext rfl
-            let T_slice : ℝ → Set (Fin n → ℕ) := fun t =>
-              {x : Fin n → ℕ | ∃ r : Fin C.k → ℝ, (∀ l, 0 ≤ r l) ∧
-                (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧ r j₀ = t}
-            have h_slice_cone : ∀ t ∈ tList, ∃ L_t : List (SimpCone n),
-                DisjointPartition L_t (T_slice t) ∧
-                ∀ C' ∈ L_t, (∀ x ∈ C'.pts, H.holds x) ∨ (∀ x ∈ C'.pts, ¬ H.holds x) := by
-              intro t ht
-              have ht_mem : t ∈ S_lt := hS_fin.mem_toFinset.mp (Finset.mem_toList.mp ht)
-              obtain ⟨_, r₀, hr₀_nn, _, rfl, _⟩ := ht_mem
-              let C_t := C.removeRay hk j₀'
-                (fun i => C.apex i + r₀ j₀ * (C.ray j₀ i : ℝ))
-              have hC_t_lt : C_t.k < C.k := by dsimp only [C_t, SimpCone.removeRay]; omega
-              obtain ⟨L_t, hL_t_part, hL_t_sign⟩ := ih_dim C_t.k hC_t_lt C_t rfl
-              have hC_t_pts : C_t.pts = T_slice (r₀ j₀) := by
-                have heq := C.removeRay_pts hk j₀' (hr₀_nn j₀)
-                rw [hj₀'_cast] at heq
-                exact heq
-              exact ⟨L_t, hC_t_pts ▸ hL_t_part, hL_t_sign⟩
-            let Lf := fun t : ℝ =>
-              if h : t ∈ tList then Classical.choose (h_slice_cone t h) else []
-            have hLf : ∀ t ∈ tList, DisjointPartition (Lf t) (T_slice t) ∧
-                ∀ C' ∈ Lf t, (∀ x ∈ C'.pts, H.holds x) ∨ (∀ x ∈ C'.pts, ¬ H.holds x) := by
-              intro t ht
-              dsimp only [Lf]
-              rw [dif_pos ht]
-              exact Classical.choose_spec (h_slice_cone t ht)
-            have hT_disj : tList.Pairwise (fun t₁ t₂ => Disjoint (T_slice t₁) (T_slice t₂)) := by
-              refine htList_nodup.imp_of_mem fun {t₁ t₂} _ _ hne => ?_
-              rw [Set.disjoint_left]
-              rintro x ⟨r₁, _, hxr₁, rfl⟩ ⟨r₂, _, hxr₂, h_eq⟩
-              obtain rfl := C.coeff_unique hxr₁ hxr₂
-              exact hne h_eq
-            have h_slices_part := disjointPartition_flatMap_list tList T_slice Lf
-              (fun t ht => (hLf t ht).1) hT_disj
-            have h_disj_tail : Disjoint C_tail.pts (⋃ t ∈ tList, T_slice t) := by
-              rw [Set.disjoint_left, h_tail_pts]
-              rintro x ⟨r₁, _, hxr₁, hB_le⟩ hxU
-              simp only [Set.mem_iUnion, exists_prop] at hxU
-              obtain ⟨t, ht, r₂, _, hxr₂, h_eq⟩ := hxU
-              have ht_mem : t ∈ S_lt := hS_fin.mem_toFinset.mp (Finset.mem_toList.mp ht)
-              obtain ⟨_, _, _, _, rfl, ht_lt⟩ := ht_mem
-              obtain rfl := C.coeff_unique hxr₁ hxr₂
-              linarith
-            have h_cover : C_tail.pts ∪ (⋃ t ∈ tList, T_slice t) = C.pts := by
-              ext x
-              rw [h_tail_pts]
-              simp only [Set.mem_union, Set.mem_iUnion, exists_prop,
-                T_slice, SimpCone.pts, Set.mem_ofPred_eq]
-              constructor
-              · rintro (⟨r, hr_nn, hxr, _⟩ | ⟨t, _, r, hr_nn, hxr, _⟩) <;>
-                  exact ⟨r, hr_nn, hxr⟩
-              · rintro ⟨r, hr_nn, hxr⟩
-                by_cases hB_le : B ≤ r j₀
-                · exact Or.inl ⟨r, hr_nn, hxr, hB_le⟩
-                · rw [not_le] at hB_le
-                  refine Or.inr ⟨r j₀, ?_, r, hr_nn, hxr, rfl⟩
-                  exact Finset.mem_toList.mpr (hS_fin.mem_toFinset.mpr ⟨x, r, hr_nn, hxr, rfl, hB_le⟩)
-            refine ⟨[C_tail] ++ tList.flatMap Lf, ?_, fun C' hC' => ?_⟩
-            · rw [← h_cover]
-              exact disjointPartition_append (disjointPartition_singleton C_tail)
-                h_slices_part h_disj_tail
-            · simp only [List.mem_append, List.mem_singleton, List.mem_flatMap] at hC'
-              rcases hC' with rfl | ⟨t, ht, hCt⟩
-              · exact Or.inl h_tail_holds
-              · exact (hLf t ht).2 C' hCt
-      · -- Not positive on any ray
-        push Not at h_pos_ex
-        by_cases h_neg_ex : ∃ j₀ : Fin C.k, rayVal H (C.ray j₀) < 0
-        · -- Case 3: `∀ j, rayVal H (C.ray j) ≤ 0` and `∃ j₀, rayVal H (C.ray j₀) < 0`
-          obtain ⟨j₀, hj₀⟩ := h_neg_ex
-          by_cases hapex : apexVal H C < (H.2 : ℝ)
-          · refine ⟨[C], disjointPartition_singleton C, fun C' hC' => ?_⟩
-            rw [List.mem_singleton.mp hC']
-            refine Or.inr fun x hx => ?_
-            obtain ⟨r, hr_nn, hxr⟩ := hx
-            rw [linIneq_holds_iff_real H C hxr]
-            have hsum_np : ∑ j : Fin C.k, r j * (rayVal H (C.ray j) : ℝ) ≤ 0 :=
-              Finset.sum_nonpos fun j _ =>
-                mul_nonpos_of_nonneg_of_nonpos (hr_nn j) (Int.cast_nonpos.mpr (h_pos_ex j))
-            linarith
-          · rw [not_lt] at hapex
-            let β : ℕ := (-rayVal H (C.ray j₀)).toNat
-            have hβ_pos : 0 < β := by omega
-            have hβ_eq : (β : ℝ) = -(rayVal H (C.ray j₀) : ℝ) := by
-              have := Int.toNat_of_nonneg (by omega : 0 ≤ -rayVal H (C.ray j₀))
-              exact_mod_cast this
-            let B : ℝ := (apexVal H C - ((H.2 : ℝ) - 1)) / (β : ℝ)
-            have hB_pos : 0 < B := div_pos (by linarith) (Nat.cast_pos.mpr hβ_pos)
-            let C_tail : SimpCone n :=
-              { apex := fun i => C.apex i + B * (C.ray j₀ i : ℝ)
-                k := C.k
-                ray := C.ray
-                indep := C.indep }
-            have h_tail_pts : C_tail.pts =
-                {x : Fin n → ℕ | ∃ r : Fin C.k → ℝ, (∀ l, 0 ≤ r l) ∧
-                  (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧ B ≤ r j₀} :=
-              C.shift_pts j₀ hB_pos.le
-            have h_tail_fails : ∀ x ∈ C_tail.pts, ¬ H.holds x := by
-              intro x hx
-              rw [h_tail_pts] at hx
-              obtain ⟨r, hr_nn, hxr, hB_le⟩ := hx
-              rw [linIneq_holds_iff_real H C hxr]
-              have h_single : apexVal H C + r j₀ * (rayVal H (C.ray j₀) : ℝ) ≤ (H.2 : ℝ) - 1 := by
-                have hmul : B * (β : ℝ) ≤ r j₀ * (β : ℝ) :=
-                  mul_le_mul_of_nonneg_right hB_le (Nat.cast_nonneg β)
-                have hBβ : B * (β : ℝ) = apexVal H C - ((H.2 : ℝ) - 1) := by
-                  dsimp only [B]; field_simp
-                have hrj : r j₀ * (rayVal H (C.ray j₀) : ℝ) = -(r j₀ * (β : ℝ)) := by
-                  rw [show (rayVal H (C.ray j₀) : ℝ) = -(β : ℝ) by linarith]
-                  ring
-                linarith
-              have h_er : ∑ j ∈ Finset.univ.erase j₀, r j * (rayVal H (C.ray j) : ℝ) ≤ 0 :=
-                Finset.sum_nonpos fun j _ =>
-                  mul_nonpos_of_nonneg_of_nonpos (hr_nn j) (Int.cast_nonpos.mpr (h_pos_ex j))
-              rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j₀)]
-              linarith
-            let S_lt : Set ℝ :=
-              {t : ℝ | ∃ (x : Fin n → ℕ) (r : Fin C.k → ℝ), (∀ l, 0 ≤ r l) ∧
-                (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧
-                r j₀ = t ∧ t < B}
-            have hS_fin : S_lt.Finite := C.finite_coeff_lt j₀ B
-            let tList : List ℝ := hS_fin.toFinset.toList
-            have htList_nodup : tList.Nodup := Finset.nodup_toList _
-            have hCk_pos : 0 < C.k := Nat.pos_of_ne_zero fun h0 => by
-              rw [h0] at j₀; exact Fin.elim0 j₀
-            let k' : ℕ := C.k - 1
-            have hk : C.k = k' + 1 := (Nat.sub_add_cancel hCk_pos).symm
-            let j₀' : Fin (k' + 1) := Fin.cast hk j₀
-            have hj₀'_cast : Fin.cast hk.symm j₀' = j₀ := Fin.ext rfl
-            let T_slice : ℝ → Set (Fin n → ℕ) := fun t =>
-              {x : Fin n → ℕ | ∃ r : Fin C.k → ℝ, (∀ l, 0 ≤ r l) ∧
-                (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧ r j₀ = t}
-            have h_slice_cone : ∀ t ∈ tList, ∃ L_t : List (SimpCone n),
-                DisjointPartition L_t (T_slice t) ∧
-                ∀ C' ∈ L_t, (∀ x ∈ C'.pts, H.holds x) ∨ (∀ x ∈ C'.pts, ¬ H.holds x) := by
-              intro t ht
-              have ht_mem : t ∈ S_lt := hS_fin.mem_toFinset.mp (Finset.mem_toList.mp ht)
-              obtain ⟨_, r₀, hr₀_nn, _, rfl, _⟩ := ht_mem
-              let C_t := C.removeRay hk j₀'
-                (fun i => C.apex i + r₀ j₀ * (C.ray j₀ i : ℝ))
-              have hC_t_lt : C_t.k < C.k := by dsimp only [C_t, SimpCone.removeRay]; omega
-              obtain ⟨L_t, hL_t_part, hL_t_sign⟩ := ih_dim C_t.k hC_t_lt C_t rfl
-              have hC_t_pts : C_t.pts = T_slice (r₀ j₀) := by
-                have heq := C.removeRay_pts hk j₀' (hr₀_nn j₀)
-                rw [hj₀'_cast] at heq
-                exact heq
-              exact ⟨L_t, hC_t_pts ▸ hL_t_part, hL_t_sign⟩
-            let Lf := fun t : ℝ =>
-              if h : t ∈ tList then Classical.choose (h_slice_cone t h) else []
-            have hLf : ∀ t ∈ tList, DisjointPartition (Lf t) (T_slice t) ∧
-                ∀ C' ∈ Lf t, (∀ x ∈ C'.pts, H.holds x) ∨ (∀ x ∈ C'.pts, ¬ H.holds x) := by
-              intro t ht
-              dsimp only [Lf]
-              rw [dif_pos ht]
-              exact Classical.choose_spec (h_slice_cone t ht)
-            have hT_disj : tList.Pairwise (fun t₁ t₂ => Disjoint (T_slice t₁) (T_slice t₂)) := by
-              refine htList_nodup.imp_of_mem fun {t₁ t₂} _ _ hne => ?_
-              rw [Set.disjoint_left]
-              rintro x ⟨r₁, _, hxr₁, rfl⟩ ⟨r₂, _, hxr₂, h_eq⟩
-              obtain rfl := C.coeff_unique hxr₁ hxr₂
-              exact hne h_eq
-            have h_slices_part := disjointPartition_flatMap_list tList T_slice Lf
-              (fun t ht => (hLf t ht).1) hT_disj
-            have h_disj_tail : Disjoint C_tail.pts (⋃ t ∈ tList, T_slice t) := by
-              rw [Set.disjoint_left, h_tail_pts]
-              rintro x ⟨r₁, _, hxr₁, hB_le⟩ hxU
-              simp only [Set.mem_iUnion, exists_prop] at hxU
-              obtain ⟨t, ht, r₂, _, hxr₂, h_eq⟩ := hxU
-              have ht_mem : t ∈ S_lt := hS_fin.mem_toFinset.mp (Finset.mem_toList.mp ht)
-              obtain ⟨_, _, _, _, rfl, ht_lt⟩ := ht_mem
-              obtain rfl := C.coeff_unique hxr₁ hxr₂
-              linarith
-            have h_cover : C_tail.pts ∪ (⋃ t ∈ tList, T_slice t) = C.pts := by
-              ext x
-              rw [h_tail_pts]
-              simp only [Set.mem_union, Set.mem_iUnion, exists_prop,
-                T_slice, SimpCone.pts, Set.mem_ofPred_eq]
-              constructor
-              · rintro (⟨r, hr_nn, hxr, _⟩ | ⟨t, _, r, hr_nn, hxr, _⟩) <;>
-                  exact ⟨r, hr_nn, hxr⟩
-              · rintro ⟨r, hr_nn, hxr⟩
-                by_cases hB_le : B ≤ r j₀
-                · exact Or.inl ⟨r, hr_nn, hxr, hB_le⟩
-                · rw [not_le] at hB_le
-                  refine Or.inr ⟨r j₀, ?_, r, hr_nn, hxr, rfl⟩
-                  exact Finset.mem_toList.mpr
-                    (hS_fin.mem_toFinset.mpr ⟨x, r, hr_nn, hxr, rfl, hB_le⟩)
-            refine ⟨[C_tail] ++ tList.flatMap Lf, ?_, fun C' hC' => ?_⟩
-            · rw [← h_cover]
-              exact disjointPartition_append (disjointPartition_singleton C_tail)
-                h_slices_part h_disj_tail
-            · simp only [List.mem_append, List.mem_singleton, List.mem_flatMap] at hC'
-              rcases hC' with rfl | ⟨t, ht, hCt⟩
-              · exact Or.inr h_tail_fails
-              · exact (hLf t ht).2 C' hCt
-        · -- Case 1: `∀ j, rayVal H (C.ray j) = 0`
-          push Not at h_neg_ex
-          have h_all0 : ∀ j : Fin C.k, rayVal H (C.ray j) = 0 := fun j =>
-            le_antisymm (h_pos_ex j) (h_neg_ex j)
-          refine ⟨[C], disjointPartition_singleton C, fun C' hC' => ?_⟩
-          rw [List.mem_singleton.mp hC']
-          by_cases hapex : (H.2 : ℝ) ≤ apexVal H C
-          · refine Or.inl fun x hx => ?_
-            obtain ⟨r, _, hxr⟩ := hx
-            rw [linIneq_holds_iff_real H C hxr]
-            simp only [h_all0, Int.cast_zero, mul_zero, Finset.sum_const_zero, add_zero]
-            exact hapex
-          · refine Or.inr fun x hx => ?_
-            obtain ⟨r, _, hxr⟩ := hx
-            rw [linIneq_holds_iff_real H C hxr]
-            simp only [h_all0, Int.cast_zero, mul_zero, Finset.sum_const_zero, add_zero]
-            exact hapex
+  suffices H : ∀ (k : ℕ) (S : Rows n), S.HasOrthant → S.ineqCount ≤ k →
+      b2_tiled S S.lattice from H _ R ho le_rfl
+  intro k
+  induction k using Nat.strong_induction_on
+  rename_i k ih
+  intro S hs hk
+  by_cases hn : S.lattice.Nonempty
+  · obtain ⟨c, hc⟩ := hn
+    obtain ⟨hb, hcut⟩ := slice_step S c hc
+    letI : Fintype (S.CutKey c) := by
+      unfold Rows.CutKey
+      infer_instance
+    refine b2_join S hb ?_
+    intro o
+    cases o with
+    | none =>
+      have he : (S.face ∅).atApex c = S.blocks c none := by
+        simp [Rows.blocks, Rows.atApex, Rows.cone, Rows.face]
+      refine ⟨1, fun _ => c, fun _ => ∅, ?_⟩
+      change Partitions (S.blocks c none) (fun _ : Fin 1 => (S.face ∅).atApex c)
+      rw [he]
+      constructor
+      · intro i x hx
+        exact hx
+      · intro x hx
+        exact ⟨0, hx, fun i _ => Subsingleton.elim i 0⟩
+    | some p =>
+      have hlt : (S.child c p).ineqCount < k := lt_of_lt_of_le (hcut p).1 hk
+      have hs' : (S.child c p).HasOrthant := hs
+      obtain ⟨m, d, J, hJ⟩ := ih (S.child c p).ineqCount hlt (S.child c p) hs' le_rfl
+      refine ⟨m, d, fun i => insert p.1.val (J i), ?_⟩
+      have hfun : (fun i => ((S.child c p).face (J i)).atApex (d i)) =
+          (fun i => (S.face (insert p.1.val (J i))).atApex (d i)) :=
+        funext fun i => b2_child_mask S c p (J i) (d i)
+      rw [hfun] at hJ
+      exact hJ
+  · refine ⟨0, Fin.elim0, Fin.elim0, ?_⟩
+    constructor
+    · intro i
+      exact Fin.elim0 i
+    · intro x hx
+      exact (hn ⟨x, hx⟩).elim
 
-private lemma refine_partition_by_finset {n : ℕ} (ℋ : Finset (LinIneq n)) :
-    ∃ L : List (SimpCone n), DisjointPartition L Set.univ ∧
-      ∀ C ∈ L, ∀ H ∈ ℋ, (∀ x ∈ C.pts, H.holds x) ∨ (∀ x ∈ C.pts, ¬ H.holds x) := by
-  classical
-  induction ℋ using Finset.induction_on with
-  | empty =>
-    refine ⟨[univCone n], ?_, fun _ _ H hH => by simp at hH⟩
-    rw [← univCone_pts n]
-    exact disjointPartition_singleton _
-  | insert H ℋ' _ ih =>
-    obtain ⟨L', hL'_part, hL'_sign⟩ := ih
-    have h_step : ∀ C ∈ L', ∃ L_C : List (SimpCone n), DisjointPartition L_C C.pts ∧
-        ∀ C' ∈ L_C, (∀ x ∈ C'.pts, H.holds x) ∨ (∀ x ∈ C'.pts, ¬ H.holds x) := fun C _ =>
-      refine_cone_by_ineq H C
-    choose! Lf hLf_part hLf_sign using h_step
-    refine ⟨L'.flatMap Lf, disjointPartition_flatMap_cones L' hL'_part Lf hLf_part, ?_⟩
-    intro C' hC' H' hH'
-    rw [List.mem_flatMap] at hC'
-    obtain ⟨C, hCL', hC'C⟩ := hC'
-    rw [Finset.mem_insert] at hH'
-    rcases hH' with rfl | hH'
-    · exact hLf_sign C hCL' C' hC'C
-    · have hsub : C'.pts ⊆ C.pts := fun x hx =>
-        (hLf_part C hCL' |>.1 x).mpr ⟨C', hC'C, hx⟩
-      rcases hL'_sign C hCL' H' hH' with h | h
-      · exact Or.inl fun x hx => h x (hsub hx)
-      · exact Or.inr fun x hx => h x (hsub hx)
+-- BATCH 3: Integral representatives and unique rational peeling (550 lines)
 
-private lemma SimpCone.removeRay_pts_shifted {n k' : ℕ} (C : SimpCone n) (hk : C.k = k' + 1)
-    (j₀ : Fin (k' + 1)) (r_a : Fin (k' + 1) → ℝ) (hr_a : ∀ l, 0 ≤ r_a l)
-    {t : ℝ} (ht : 0 ≤ t) :
-    (C.removeRay hk j₀ (fun i =>
-        C.apex i + t * (C.ray (Fin.cast hk.symm j₀) i : ℝ) +
-          ∑ l : Fin (k' + 1), if l < j₀ then
-            r_a l * (C.ray (Fin.cast hk.symm l) i : ℝ) else 0)).pts =
-      {x : Fin n → ℕ | ∃ r : Fin C.k → ℝ, (∀ l, 0 ≤ r l) ∧
-        (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧
-        r (Fin.cast hk.symm j₀) = t ∧
-        ∀ l : Fin (k' + 1), l < j₀ → r_a l ≤ r (Fin.cast hk.symm l)} := by
+def Rows.tight {n : ℕ} (R : Rows n) (y : QPoint n) : Finset (Fin R.count) :=
+  Finset.univ.filter (fun j => evalQ (R.normal j) y = 0)
+
+def Rows.stratum {n : ℕ} (R : Rows n) (J : Finset (Fin R.count)) : Set (QPoint n) :=
+  {y | y ∈ R.cone ∧ R.tight y = J}
+
+def Rows.deeper {n : ℕ} (R : Rows n) (J : Finset (Fin R.count)) : Set (QPoint n) :=
+  {z | z ∈ R.cone ∧ J < R.tight z}
+
+private theorem b3_mem_tight {n : ℕ} (R : Rows n) (y : QPoint n) (j : Fin R.count) :
+    j ∈ R.tight y ↔ evalQ (R.normal j) y = 0 := by
+  simp [Rows.tight]
+
+private theorem b3_eval_negCoord {n : ℕ} (i : Fin n) (y : QPoint n) :
+    evalQ (negCoord i) y = -(y i) := by
   classical
-  let C_sh : SimpCone n :=
-    { apex := fun i => C.apex i +
-        ∑ l : Fin (k' + 1), if l < j₀ then r_a l * (C.ray (Fin.cast hk.symm l) i : ℝ) else 0
-      k := C.k
-      ray := C.ray
-      indep := C.indep }
-  have h1 := C_sh.removeRay_pts hk j₀ ht
-  have hcone_eq : (C_sh.removeRay hk j₀
-      (fun i => C_sh.apex i + t * (C_sh.ray (Fin.cast hk.symm j₀) i : ℝ))).pts =
-      (C.removeRay hk j₀ (fun i =>
-        C.apex i + t * (C.ray (Fin.cast hk.symm j₀) i : ℝ) +
-          ∑ l : Fin (k' + 1), if l < j₀ then
-            r_a l * (C.ray (Fin.cast hk.symm l) i : ℝ) else 0)).pts := by
-    have hu : (fun i => C_sh.apex i + t * (C_sh.ray (Fin.cast hk.symm j₀) i : ℝ)) =
-        (fun i => C.apex i + t * (C.ray (Fin.cast hk.symm j₀) i : ℝ) +
-          ∑ l : Fin (k' + 1), if l < j₀ then
-            r_a l * (C.ray (Fin.cast hk.symm l) i : ℝ) else 0) := by
-      ext i; dsimp only [C_sh]; ring
-    simp only [SimpCone.pts, SimpCone.removeRay, C_sh, hu]
+  unfold evalQ
+  calc
+    _ = (negCoord i i : ℚ) * y i :=
+      Finset.sum_eq_single_of_mem (f := fun j => (negCoord i j : ℚ) * y j)
+        i (Finset.mem_univ i) (by
+          intro j _ hj
+          simp [negCoord, hj])
+    _ = _ := by simp [negCoord]
+
+theorem all_tight_stratum {n : ℕ} (R : Rows n) (ho : R.HasOrthant) :
+    R.stratum Finset.univ = {0} := by
+  classical
+  apply Set.ext
+  intro y
+  change (y ∈ R.cone ∧ R.tight y = Finset.univ) ↔ y = 0
+  constructor
+  · intro hy
+    funext i
+    obtain ⟨j, hj⟩ := ho i
+    have hm : j ∈ R.tight y := by
+      simpa only [hy.2] using Finset.mem_univ j
+    have hz := (b3_mem_tight R y j).mp hm
+    rw [hj, b3_eval_negCoord] at hz
+    change y i = 0
+    linarith only [hz]
+  · rintro rfl
+    have hz (j : Fin R.count) : evalQ (R.normal j) 0 = 0 := by
+      simp [evalQ]
+    constructor
+    · intro j
+      by_cases he : R.IsEquation j = true <;> simp [he, hz]
+    · apply Finset.ext
+      intro j
+      simp [b3_mem_tight, hz]
+
+private theorem b3_eval_le {n : ℕ} {R : Rows n} {u : QPoint n}
+    (hu : u ∈ R.cone) (j : Fin R.count) : evalQ (R.normal j) u ≤ 0 := by
+  have h := hu j
+  by_cases he : R.IsEquation j = true
+  · rw [if_pos he] at h
+    exact le_of_eq h
+  · simpa only [if_neg he] using h
+
+private theorem b3_zero_iff {n : ℕ} {R : Rows n} {J : Finset (Fin R.count)}
+    {u : QPoint n} (hu : u ∈ R.stratum J) (j : Fin R.count) :
+    evalQ (R.normal j) u = 0 ↔ j ∈ J := by
+  simpa only [hu.2] using (b3_mem_tight R u j).symm
+
+private theorem b3_strict {n : ℕ} {R : Rows n} {J : Finset (Fin R.count)}
+    {u : QPoint n} (hu : u ∈ R.stratum J) {j : Fin R.count} (hj : j ∉ J) :
+    evalQ (R.normal j) u < 0 :=
+  lt_of_le_of_ne (b3_eval_le hu.1 j) (fun h => hj ((b3_zero_iff hu j).mp h))
+
+private theorem b3_cone_of_signs {n : ℕ} {R : Rows n} {J : Finset (Fin R.count)}
+    {u v : QPoint n} (hu : u ∈ R.stratum J)
+    (ht : ∀ j ∈ J, evalQ (R.normal j) v = 0)
+    (hl : ∀ j, j ∉ J → evalQ (R.normal j) v ≤ 0) : v ∈ R.cone := by
+  intro j
+  by_cases he : R.IsEquation j = true
+  · rw [if_pos he]
+    apply ht j
+    apply (b3_zero_iff hu j).mp
+    have h := hu.1 j
+    simpa only [if_pos he] using h
+  · rw [if_neg he]
+    by_cases hj : j ∈ J
+    · exact le_of_eq (ht j hj)
+    · exact hl j hj
+
+private theorem b3_stratum_of_signs {n : ℕ} {R : Rows n} {J : Finset (Fin R.count)}
+    {u v : QPoint n} (hu : u ∈ R.stratum J)
+    (ht : ∀ j ∈ J, evalQ (R.normal j) v = 0)
+    (hl : ∀ j, j ∉ J → evalQ (R.normal j) v < 0) : v ∈ R.stratum J := by
+  refine ⟨b3_cone_of_signs hu ht (fun j hj => (hl j hj).le), ?_⟩
+  apply Finset.ext
+  intro j
+  rw [b3_mem_tight]
+  constructor
+  · intro h
+    by_contra hj
+    exact (hl j hj).ne h
+  · exact ht j
+
+private theorem b3_eval_smul {n : ℕ} (a : ZRow n) (s : ℚ) (u : QPoint n) :
+    evalQ a (s • u) = s * evalQ a u := by
+  unfold evalQ
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  change (a i : ℚ) * (s * u i) = s * ((a i : ℚ) * u i)
+  ring
+
+private theorem b3_eval_sub {n : ℕ} (a : ZRow n) (u v : QPoint n) :
+    evalQ a (u - v) = evalQ a u - evalQ a v := by
+  simp only [evalQ, Pi.sub_apply, mul_sub, Finset.sum_sub_distrib]
+
+private theorem b3_eval_add {n : ℕ} (a : ZRow n) (u v : QPoint n) :
+    evalQ a (u + v) = evalQ a u + evalQ a v := by
+  simp only [evalQ, Pi.add_apply, mul_add, Finset.sum_add_distrib]
+
+private theorem b3_clear_den {n : ℕ} (u : QPoint n) (hu : ∀ i, 0 ≤ u i) :
+    ∃ (s : ℚ) (d : NPoint n), 0 < s ∧ asRat d = s • u := by
+  classical
+  let D : ℕ := ∏ i, (u i).den
+  have hD : 0 < D := by
+    unfold D
+    exact Finset.prod_pos fun i _ => (u i).den_pos
+  have aux (i : Fin n) : ∃ k : ℕ, (k : ℚ) = (D : ℚ) * u i := by
+    have hdiv : (u i).den ∣ D :=
+      Finset.dvd_prod_of_mem (fun j : Fin n => (u j).den) (Finset.mem_univ i)
+    obtain ⟨m, hm⟩ := hdiv
+    -- CHECK: Rat.num_nonneg
+    have hnum : 0 ≤ (u i).num := Rat.num_nonneg.mpr (hu i)
+    have hcast : ((u i).num.toNat : ℚ) = ((u i).num : ℚ) := by
+      simpa only [Int.cast_natCast] using
+        congrArg (fun z : ℤ => (z : ℚ)) (Int.toNat_of_nonneg hnum)
+    refine ⟨m * (u i).num.toNat, ?_⟩
+    rw [hm]
+    simp only [Nat.cast_mul]
+    -- CHECK: Rat.den_mul_eq_num
+    rw [hcast, ← Rat.den_mul_eq_num (u i)]
+    ring
+  choose d hd using aux
+  exact ⟨(D : ℚ), d, by exact_mod_cast hD, funext fun i => hd i⟩
+
+private theorem b3_integral {n : ℕ} (R : Rows n) (ho : R.HasOrthant)
+    {J : Finset (Fin R.count)} {u : QPoint n} (hu : u ∈ R.stratum J) :
+    ∃ d : NPoint n, asRat d ∈ R.stratum J := by
+  have hn (i : Fin n) : 0 ≤ u i := by
+    obtain ⟨j, hj⟩ := ho i
+    have h := b3_eval_le hu.1 j
+    rw [hj, b3_eval_negCoord] at h
+    linarith only [h]
+  obtain ⟨s, d, hs, hd⟩ := b3_clear_den u hn
+  refine ⟨d, ?_⟩
+  rw [hd]
+  apply b3_stratum_of_signs hu
+  · intro j hj
+    rw [b3_eval_smul, (b3_zero_iff hu j).mpr hj, mul_zero]
+  · intro j hj
+    rw [b3_eval_smul]
+    exact mul_neg_of_pos_of_neg hs (b3_strict hu hj)
+
+private theorem b3_peel {n : ℕ} {R : Rows n} {J : Finset (Fin R.count)}
+    (hJ : J ≠ Finset.univ) {v y : QPoint n}
+    (hv : v ∈ R.stratum J) (hy : y ∈ R.stratum J) :
+    ∃! s : ℚ, 0 < s ∧ y - s • v ∈ R.deeper J := by
+  classical
+  let K := Finset.univ.filter (fun j : Fin R.count => j ∉ J)
+  have hK (j : Fin R.count) : j ∈ K ↔ j ∉ J := by simp [K]
+  have hn : K.Nonempty := by
+    have hlt : J < Finset.univ := lt_of_le_of_ne (Finset.subset_univ J) hJ
+    -- CHECK: Finset.exists_of_ssubset
+    obtain ⟨j, _, hj⟩ := Finset.exists_of_ssubset hlt
+    exact ⟨j, (hK j).mpr hj⟩
+  let f (j : Fin R.count) := evalQ (R.normal j) y / evalQ (R.normal j) v
+  have hz (t : ℚ) (j : Fin R.count) (hj : j ∈ J) :
+      evalQ (R.normal j) (y - t • v) = 0 := by
+    simp only [b3_eval_sub, b3_eval_smul, (b3_zero_iff hy j).mpr hj,
+      (b3_zero_iff hv j).mpr hj, mul_zero, sub_zero]
+  have hle (t : ℚ) (j : Fin R.count) (hj : j ∉ J) :
+      evalQ (R.normal j) (y - t • v) ≤ 0 ↔ t ≤ f j := by
+    rw [b3_eval_sub, b3_eval_smul, sub_nonpos]
+    exact (le_div_iff_of_neg (b3_strict hv hj)).symm
+  have heq (t : ℚ) (j : Fin R.count) (hj : j ∉ J) :
+      evalQ (R.normal j) (y - t • v) = 0 ↔ t = f j := by
+    simp only [f, b3_eval_sub, b3_eval_smul, sub_eq_zero,
+      eq_div_iff (b3_strict hv hj).ne]
+    exact eq_comm
+  -- CHECK: Finset.exists_min_image
+  obtain ⟨i, hi, hmin⟩ := Finset.exists_min_image K f hn
+  have hout : i ∉ J := (hK i).mp hi
+  have hp : 0 < f i := div_pos_of_neg_of_neg (b3_strict hy hout) (b3_strict hv hout)
+  refine ⟨f i, ⟨hp, ?_⟩, ?_⟩
+  · constructor
+    · exact b3_cone_of_signs hy (hz (f i)) (fun j hj =>
+        (hle (f i) j hj).mpr (hmin j ((hK j).mpr hj)))
+    · apply lt_of_le_not_ge
+      · intro j hj
+        exact (b3_mem_tight R _ j).mpr (hz (f i) j hj)
+      · intro hback
+        have hiZ : i ∈ R.tight (y - f i • v) :=
+          (b3_mem_tight R _ i).mpr ((heq (f i) i hout).mpr rfl)
+        exact hout (hback hiZ)
+  · intro t ht
+    have hc : y - t • v ∈ R.cone := ht.2.1
+    have hlt : J < R.tight (y - t • v) := ht.2.2
+    apply le_antisymm
+    · exact (hle t i hout).mp (b3_eval_le hc i)
+    · obtain ⟨j, hj, hj'⟩ := Finset.exists_of_ssubset hlt
+      have htj : t = f j := (heq t j hj').mp ((b3_mem_tight R _ j).mp hj)
+      exact (hmin j ((hK j).mpr hj')).trans (le_of_eq htj.symm)
+
+theorem peel_stratum {n : ℕ} (R : Rows n) (ho : R.HasOrthant)
+    (J : Finset (Fin R.count)) (hj : J ≠ Finset.univ) (hne : (R.stratum J).Nonempty) :
+    ∃ d : NPoint n, asRat d ∈ R.stratum J ∧
+      (∀ y ∈ R.stratum J, ∃! s : ℚ, 0 < s ∧ y - s • asRat d ∈ R.deeper J) ∧
+      ∀ z ∈ R.deeper J, ∀ s : ℚ, 0 < s → s • asRat d + z ∈ R.stratum J := by
+  obtain ⟨u, hu⟩ := hne
+  obtain ⟨d, hd⟩ := b3_integral R ho hu
+  refine ⟨d, hd, ?_, ?_⟩
+  · intro y hy
+    exact b3_peel hj hd hy
+  · intro z hz s hs
+    apply b3_stratum_of_signs hd
+    · intro j hmem
+      have hsub : J ≤ R.tight z := hz.2.le
+      have hzj := (b3_mem_tight R z j).mp (hsub hmem)
+      simp only [b3_eval_add, b3_eval_smul, (b3_zero_iff hd j).mpr hmem,
+        hzj, mul_zero, add_zero]
+    · intro j hnot
+      rw [b3_eval_add, b3_eval_smul]
+      exact add_neg_of_neg_of_nonpos (mul_neg_of_pos_of_neg hs (b3_strict hd hnot))
+        (b3_eval_le hz.1 j)
+
+-- BATCH 4: Finite tight chains and independent positive sectors (900 lines)
+
+private def b4_split {n : ℕ} (S : Set (QPoint n))
+    (P : SimpleRays n → Prop) : Prop :=
+  ∃ (k : ℕ) (u : Fin k → SimpleRays n),
+    Partitions S (fun i => (u i).hull (Set.Ioi 0)) ∧ ∀ i, P (u i)
+
+private def b4_vanish {n : ℕ} (R : Rows n) (J : Finset (Fin R.count))
+    (u : SimpleRays n) : Prop :=
+  ∀ l ∈ J, ∀ b : Fin u.count, evalQ (R.normal l) (asRat (u.ray b)) = 0
+
+private theorem b4_number {n : ℕ} {ι : Type*} [Fintype ι] {S : Set (QPoint n)}
+    (P : SimpleRays n → Prop) (u : ι → SimpleRays n) (hu : ∀ i, P (u i))
+    (h : Partitions S (fun i => (u i).hull (Set.Ioi 0))) : b4_split S P := by
+  classical
+  let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
+  refine ⟨Fintype.card ι, fun j => u (e.symm j), ?_, fun j => hu (e.symm j)⟩
+  constructor
+  · intro j
+    exact h.1 (e.symm j)
+  · intro y hy
+    obtain ⟨i, hi, huniq⟩ := h.2 y hy
+    refine ⟨e i, ?_, ?_⟩
+    · change y ∈ (u (e.symm (e i))).hull (Set.Ioi 0)
+      rw [e.symm_apply_apply]
+      exact hi
+    · intro j hj
+      apply e.symm.injective
+      rw [e.symm_apply_apply]
+      exact huniq (e.symm j) hj
+
+private theorem b4_sigma {α ι : Type*} {κ : ι → Type*} {S : Set α}
+    {A : ι → Set α} (B : (i : ι) → κ i → Set α) (hA : Partitions S A)
+    (hB : ∀ i, Partitions (A i) (B i)) :
+    Partitions S (fun p : Sigma κ => B p.1 p.2) := by
+  constructor
+  · intro p x hx
+    exact hA.1 p.1 ((hB p.1).1 p.2 hx)
+  · intro x hx
+    obtain ⟨i, hi, hui⟩ := hA.2 x hx
+    obtain ⟨j, hj, huj⟩ := (hB i).2 x hi
+    refine ⟨⟨i, j⟩, hj, ?_⟩
+    rintro ⟨i', j'⟩ hj'
+    change x ∈ B i' j' at hj'
+    have he : i' = i := hui i' ((hB i').1 j' hj')
+    subst i'
+    exact congrArg (fun t : κ i => (⟨i, t⟩ : Sigma κ)) (huj j' hj')
+
+private def b4_row {n : ℕ} (a : ZRow n) : QPoint n →ₗ[ℚ] ℚ where
+  toFun := evalQ a
+  map_add' x y := by
+    change (∑ i, (a i : ℚ) * (x i + y i)) =
+      (∑ i, (a i : ℚ) * x i) + ∑ i, (a i : ℚ) * y i
+    simp only [mul_add, Finset.sum_add_distrib]
+  map_smul' c x := by
+    change (∑ i, (a i : ℚ) * (c * x i)) = c * ∑ i, (a i : ℚ) * x i
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => mul_left_comm _ _ _
+
+private theorem b4_cons_formula {n m : ℕ} (d : NPoint n) (w : Fin m → NPoint n)
+    (y : QPoint n) :
+    (∃ t : Fin (m + 1) → ℚ, (∀ b, 0 < t b) ∧ ∀ i, y i =
+      ∑ b, t b * (Fin.cons (α := fun _ => NPoint n) d w b i : ℚ)) ↔
+    ∃ s : ℚ, 0 < s ∧ ∃ t : Fin m → ℚ, (∀ b, 0 < t b) ∧
+      ∀ i, (y - s • asRat d) i = ∑ b, t b * (w b i : ℚ) := by
+  constructor
+  · rintro ⟨t, ht, he⟩
+    refine ⟨t 0, ht 0, fun b => t b.succ, fun b => ht b.succ, ?_⟩
+    intro i
+    have hi := he i
+    rw [Fin.sum_univ_succ] at hi
+    simp only [Fin.cons_zero, Fin.cons_succ] at hi
+    change y i - t 0 * (d i : ℚ) = ∑ b : Fin m, t b.succ * (w b i : ℚ)
+    linarith only [hi]
+  · rintro ⟨s, hs, t, ht, he⟩
+    refine ⟨Fin.cons (α := fun _ => ℚ) s t, ?_, ?_⟩
+    · intro b
+      cases b using Fin.cases with
+      | zero => simpa only [Fin.cons_zero] using hs
+      | succ b => simpa only [Fin.cons_succ] using ht b
+    · intro i
+      rw [Fin.sum_univ_succ]
+      simp only [Fin.cons_zero, Fin.cons_succ]
+      have hi := he i
+      change y i - s * (d i : ℚ) = ∑ b, t b * (w b i : ℚ) at hi
+      linarith only [hi]
+
+private theorem b4_extend {n : ℕ} (R : Rows n) (J K : Finset (Fin R.count))
+    (hJK : J < K) (d : NPoint n) (hd : R.tight (asRat d) = J)
+    (u : SimpleRays n) (hu : b4_vanish R K u) :
+    ∃ v : SimpleRays n, b4_vanish R J v ∧
+      ∀ y, y ∈ v.hull (Set.Ioi 0) ↔
+        ∃ s : ℚ, 0 < s ∧ y - s • asRat d ∈ u.hull (Set.Ioi 0) := by
+  classical
+  obtain ⟨l, hlK, hlJ⟩ := Finset.exists_of_ssubset hJK
+  let F := b4_row (R.normal l)
+  have hspan : Submodule.span ℚ (Set.range (fun b => asRat (u.ray b))) ≤ F.ker := by
+    apply Submodule.span_le.mpr
+    rintro _ ⟨b, rfl⟩
+    exact hu l hlK b
+  have hout : asRat d ∉ Submodule.span ℚ (Set.range (fun b => asRat (u.ray b))) := by
+    intro hx
+    have hz : asRat d ∈ F.ker := hspan hx
+    change evalQ (R.normal l) (asRat d) = 0 at hz
+    apply hlJ
+    rw [← hd]
+    simpa [Rows.tight] using hz
+  let r : Fin (u.count + 1) → NPoint n := Fin.cons d u.ray
+  have hr : (fun b => asRat (r b)) =
+      Fin.cons (α := fun _ => QPoint n) (asRat d) (fun b => asRat (u.ray b)) := by
+    funext b
+    cases b using Fin.cases <;> simp only [r, Fin.cons_zero, Fin.cons_succ]
+  have hind : LinearIndependent ℚ (fun b => asRat (r b)) := by
+    rw [hr]
+    -- CHECK: LinearIndependent.finCons
+    exact u.independent.finCons hout
+  have hdim : u.count + 1 ≤ n := by
+    -- CHECK: LinearIndependent.fintype_card_le_finrank
+    simpa only [QPoint, Module.finrank_pi, Fintype.card_fin] using
+      hind.fintype_card_le_finrank
+  let v : SimpleRays n := ⟨u.count + 1, hdim, r, hind⟩
+  refine ⟨v, ?_, ?_⟩
+  · intro j hj b
+    change evalQ (R.normal j) (asRat (r b)) = 0
+    cases b using Fin.cases with
+    | zero =>
+      have hm : j ∈ R.tight (asRat d) := by rwa [hd]
+      simpa only [r, Fin.cons_zero] using
+        (show evalQ (R.normal j) (asRat d) = 0 by simpa [Rows.tight] using hm)
+    | succ b =>
+      have hk : j ∈ K := (show J ⊆ K from hJK.le) hj
+      simpa only [r, Fin.cons_succ] using hu j hk b
+  · intro y
+    exact b4_cons_formula d u.ray y
+
+private theorem b4_full {n : ℕ} (R : Rows n) (ho : R.HasOrthant) :
+    b4_split (R.stratum Finset.univ) (b4_vanish R Finset.univ) := by
+  classical
+  let u : SimpleRays n :=
+    { count := 0
+      le_dim := Nat.zero_le _
+      ray := fun j => Fin.elim0 j
+      independent := linearIndependent_empty_type }
+  have hh : u.hull (Set.Ioi 0) = ({0} : Set (QPoint n)) := by
+    apply Set.ext
+    intro y
+    constructor
+    · rintro ⟨t, _, he⟩
+      change y = 0
+      funext i
+      have hi := he i
+      change y i = ∑ j : Fin 0, t j * (u.ray j i : ℚ) at hi
+      change y i = 0
+      simpa using hi
+    · intro hy
+      have he : y = 0 := hy
+      subst y
+      refine ⟨fun j : Fin 0 => (Fin.elim0 j : ℚ), fun j => Fin.elim0 j, ?_⟩
+      intro i
+      change (0 : ℚ) = ∑ j : Fin 0, (Fin.elim0 j : ℚ) * (u.ray j i : ℚ)
+      simp
+  refine ⟨1, fun _ => u, ?_, ?_⟩
+  · change Partitions (R.stratum Finset.univ) (fun _ : Fin 1 => u.hull (Set.Ioi 0))
+    rw [hh, all_tight_stratum R ho]
+    constructor
+    · intro _ x hx
+      exact hx
+    · intro x hx
+      exact ⟨0, hx, fun i _ => Subsingleton.elim i 0⟩
+  · intro _ _ _ j
+    exact Fin.elim0 j
+
+private theorem b4_step {n : ℕ} (R : Rows n) (ho : R.HasOrthant)
+    (J : Finset (Fin R.count)) (hj : J ≠ Finset.univ) (hne : (R.stratum J).Nonempty)
+    (ih : ∀ K, J < K → b4_split (R.stratum K) (b4_vanish R K)) :
+    b4_split (R.stratum J) (b4_vanish R J) := by
+  classical
+  obtain ⟨d, hd, hpeel, hback⟩ := peel_stratum R ho J hj hne
+  let L := {K : Finset (Fin R.count) // J < K}
+  have hL : Partitions (R.deeper J) (fun K : L => R.stratum K.val) := by
+    constructor
+    · intro K z hz
+      refine ⟨hz.1, ?_⟩
+      rw [hz.2]
+      exact K.property
+    · intro z hz
+      refine ⟨⟨R.tight z, hz.2⟩, ⟨hz.1, rfl⟩, ?_⟩
+      intro K hK
+      exact Subtype.ext hK.2.symm
+  have hsmall (K : L) : b4_split (R.stratum K.val) (b4_vanish R K.val) :=
+    ih K.val K.property
+  unfold b4_split at hsmall
+  choose k u hp hu using hsmall
+  let I := (Σ K : L, Fin (k K))
+  let w : I → SimpleRays n := fun p => u p.1 p.2
+  have hw : Partitions (R.deeper J) (fun p => (w p).hull (Set.Ioi 0)) :=
+    b4_sigma (κ := fun K : L => Fin (k K))
+      (fun K b => (u K b).hull (Set.Ioi 0)) hL hp
+  have hext (p : I) : ∃ v : SimpleRays n, b4_vanish R J v ∧
+      ∀ y, y ∈ v.hull (Set.Ioi 0) ↔
+        ∃ s : ℚ, 0 < s ∧ y - s • asRat d ∈ (w p).hull (Set.Ioi 0) :=
+    b4_extend R J p.1.val p.1.property d hd.2 (w p) (hu p.1 p.2)
+  choose v hv hex using hext
+  refine b4_number (b4_vanish R J) v hv ?_
+  constructor
+  · intro p y hy
+    obtain ⟨s, hs, hz⟩ := (hex p y).mp hy
+    have hy' := hback _ (hw.1 p hz) s hs
+    have he : s • asRat d + (y - s • asRat d) = y := by abel
+    rw [he] at hy'
+    exact hy'
+  · intro y hy
+    obtain ⟨s, hs, hus⟩ := hpeel y hy
+    obtain ⟨p, hp', hup⟩ := hw.2 _ hs.2
+    refine ⟨p, (hex p y).mpr ⟨s, hs.1, hp'⟩, ?_⟩
+    intro q hq
+    obtain ⟨t, ht, hq'⟩ := (hex q y).mp hq
+    have hts : t = s := hus t ⟨ht, hw.1 q hq'⟩
+    rw [hts] at hq'
+    exact hup q hq'
+
+private theorem b4_strata {n : ℕ} (R : Rows n) (ho : R.HasOrthant)
+    (J : Finset (Fin R.count)) : b4_split (R.stratum J) (b4_vanish R J) := by
+  classical
+  have bound (K : Finset (Fin R.count)) :
+      K.card ≤ (Finset.univ : Finset (Fin R.count)).card :=
+    Finset.card_le_card (Finset.subset_univ K)
+  -- CHECK: Finset.strongDownwardInductionOn
+  refine Finset.strongDownwardInductionOn
+    (p := fun K => b4_split (R.stratum K) (b4_vanish R K)) J ?_ (bound J)
+  intro K ih _
+  by_cases hall : K = Finset.univ
+  · subst K
+    exact b4_full R ho
+  by_cases hne : (R.stratum K).Nonempty
+  · exact b4_step R ho K hall hne (fun T hT => ih (bound T) hT)
+  · refine ⟨0, fun i => Fin.elim0 i, ⟨?_, ?_⟩, ?_⟩
+    · intro i
+      exact Fin.elim0 i
+    · intro y hy
+      exact (hne ⟨y, hy⟩).elim
+    · intro i
+      exact Fin.elim0 i
+
+theorem tight_chain_sectors {n : ℕ} (R : Rows n) (ho : R.HasOrthant) :
+    ∃ (k : ℕ) (u : Fin k → SimpleRays n),
+      Partitions R.cone (fun j => (u j).hull (Set.Ioi 0)) := by
+  classical
+  have hA : Partitions R.cone (fun J : Finset (Fin R.count) => R.stratum J) := by
+    constructor
+    · intro J y hy
+      exact hy.1
+    · intro y hy
+      exact ⟨R.tight y, ⟨hy, rfl⟩, fun J hJ => hJ.2.symm⟩
+  have h := b4_strata R ho
+  unfold b4_split at h
+  choose k u hp hu using h
+  let I := (Σ J : Finset (Fin R.count), Fin (k J))
+  let w : I → SimpleRays n := fun p => u p.1 p.2
+  have hw : Partitions R.cone (fun p => (w p).hull (Set.Ioi 0)) :=
+    b4_sigma (κ := fun J : Finset (Fin R.count) => Fin (k J))
+      (fun J b => (u J b).hull (Set.Ioi 0)) hA hp
+  obtain ⟨m, v, hv, _⟩ := b4_number (fun _ => True) w (fun _ => True.intro) hw
+  exact ⟨m, v, hv⟩
+
+-- BATCH 5: Dual coordinate rows and generators of sliced faces (850 lines)
+
+private def b5_synth {n : ℕ} (u : SimpleRays n) :
+    QPoint u.count →ₗ[ℚ] QPoint n where
+  toFun t := ∑ j, t j • asRat (u.ray j)
+  map_add' a b := by
+    change (∑ j, (a j + b j) • asRat (u.ray j)) =
+      (∑ j, a j • asRat (u.ray j)) + ∑ j, b j • asRat (u.ray j)
+    simp only [add_smul, Finset.sum_add_distrib]
+  map_smul' a b := by
+    change (∑ j, (a * b j) • asRat (u.ray j)) =
+      a • (∑ j, b j • asRat (u.ray j))
+    simp only [Finset.smul_sum, smul_smul]
+
+private theorem b5_synth_apply {n : ℕ} (u : SimpleRays n)
+    (t : QPoint u.count) (i : Fin n) :
+    b5_synth u t i = ∑ j, t j * (u.ray j i : ℚ) := by
+  change (∑ j, t j • asRat (u.ray j)) i = _
+  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, asRat]
+
+private theorem b5_integral_form {n : ℕ} (f : QPoint n →ₗ[ℚ] ℚ) :
+    ∃ (a : ZRow n) (d : ℚ), 0 < d ∧ ∀ y, evalQ a y = d * f y := by
+  classical
+  let w (i : Fin n) : ℚ := f (fun k => if i = k then 1 else 0)
+  have hf (y : QPoint n) : f y = ∑ i, y i * w i := by
+    -- CHECK: LinearMap.pi_apply_eq_sum_univ
+    simpa only [w, smul_eq_mul] using LinearMap.pi_apply_eq_sum_univ f y
+  let D : ℕ := ∏ i : Fin n, (w i).den
+  have hD : 0 < D := Finset.prod_pos fun i _ => (w i).pos
+  have hw (i : Fin n) : ∃ z : ℤ, (z : ℚ) = (D : ℚ) * w i := by
+    have hdiv : (w i).den ∣ D :=
+      Finset.dvd_prod_of_mem (fun j => (w j).den) (Finset.mem_univ i)
+    obtain ⟨k, hk⟩ := hdiv
+    refine ⟨(k : ℤ) * (w i).num, ?_⟩
+    rw [hk]
+    push_cast
+    calc
+      _ = (k : ℚ) * (((w i).den : ℚ) * w i) := by rw [Rat.den_mul_eq_num]
+      _ = _ := by ring
+  choose a ha using hw
+  refine ⟨a, (D : ℚ), by exact_mod_cast hD, ?_⟩
+  intro y
+  rw [hf y, Finset.mul_sum]
+  unfold evalQ
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [ha i]
+  ring
+
+private theorem b5_offset_eval {n : ℕ} (a : ZRow n) (c x : NPoint n) :
+    evalQ a (offset c x) = (evalN a x : ℚ) - (evalN a c : ℚ) := by
+  simp [evalQ, evalN, offset, asRat, mul_sub, Finset.sum_sub_distrib]
+
+private theorem b5_shift_lt {n : ℕ} (a : ZRow n) (x c : NPoint n) :
+    evalN a x ≤ evalN a c - 1 ↔ evalQ a (offset c x) < 0 := by
+  rw [b5_offset_eval, sub_neg]
+  norm_cast <;> omega
+
+private theorem b5_shift_eq {n : ℕ} (a : ZRow n) (x c : NPoint n) :
+    evalN a x = evalN a c ↔ evalQ a (offset c x) = 0 := by
+  rw [b5_offset_eval, sub_eq_zero]
+  norm_cast
+
+private theorem b5_negN {n : ℕ} (i : Fin n) (x : NPoint n) :
+    evalN (negCoord i) x = -(x i : ℤ) := by
+  classical
+  unfold evalN
+  rw [Finset.sum_eq_single i]
+  · simp [negCoord]
+  · intro j _ hji
+    simp [negCoord, hji]
+  · simp
+
+private theorem b5_negQ {n : ℕ} (i : Fin n) (y : QPoint n) :
+    evalQ (negCoord i) y = -y i := by
+  classical
+  unfold evalQ
+  rw [Finset.sum_eq_single i]
+  · simp [negCoord]
+  · intro j _ hji
+    simp [negCoord, hji]
+  · simp
+
+private theorem b5_enum_all {α β : Type*} (e : α ≃ β) (P : α → Prop) :
+    (∀ j, P (e.symm j)) ↔ ∀ i, P i := by
+  constructor
+  · intro h i
+    simpa only [Equiv.symm_apply_apply] using h (e i)
+  · intro h j
+    exact h _
+
+private theorem b5_pack {n p q : ℕ} (c : NPoint n)
+    (a : Fin p → ZRow n) (b : Fin q → ZRow n) :
+    ∃ T : Rows n, T.HasOrthant ∧
+      (∀ x, x ∈ T.lattice ↔
+        (∀ j, evalQ (a j) (offset c x) < 0) ∧
+        ∀ i, evalQ (b i) (offset c x) = 0) ∧
+      (∀ y, y ∈ T.cone ↔
+        (∀ j, evalQ (a j) y ≤ 0) ∧
+        (∀ i, evalQ (b i) y = 0) ∧ ∀ i, 0 ≤ y i) := by
+  classical
+  let E := Fintype.equivFin (Fin p ⊕ (Fin q ⊕ Fin n))
+  let row : Fin p ⊕ (Fin q ⊕ Fin n) → ZRow n :=
+    Sum.elim a (Sum.elim b negCoord)
+  let bd : Fin p ⊕ (Fin q ⊕ Fin n) → ℤ :=
+    Sum.elim (fun j => evalN (a j) c - 1)
+      (Sum.elim (fun i => evalN (b i) c) (fun _ => 0))
+  let flag : Fin p ⊕ (Fin q ⊕ Fin n) → Bool :=
+    Sum.elim (fun _ => false) (Sum.elim (fun _ => true) (fun _ => false))
+  let T : Rows n := {
+    count := Fintype.card (Fin p ⊕ (Fin q ⊕ Fin n))
+    normal := fun j => row (E.symm j)
+    bound := fun j => bd (E.symm j)
+    IsEquation := fun j => flag (E.symm j) }
+  refine ⟨T, ?_, ?_, ?_⟩
+  · intro i
+    refine ⟨E (Sum.inr (Sum.inr i)), ?_⟩
+    change row (E.symm (E (Sum.inr (Sum.inr i)))) = _
+    rw [Equiv.symm_apply_apply]
     rfl
-  rw [← hcone_eq, h1]
-  ext x
-  simp only [Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨r', hr'_nn, hxr', hr't⟩
-    let r : Fin C.k → ℝ := fun l =>
-      r' l + if Fin.cast hk l < j₀ then r_a (Fin.cast hk l) else 0
-    refine ⟨r, fun l => ?_, fun i => ?_, ?_, fun l hl => ?_⟩
-    · dsimp only [r]; split_ifs
-      · exact add_nonneg (hr'_nn l) (hr_a _)
-      · linarith [hr'_nn l]
-    · rw [hxr' i]
-      dsimp only [C_sh, r]
-      have h_bij : ∑ l : Fin (k' + 1),
-            (if l < j₀ then r_a l * (C.ray (Fin.cast hk.symm l) i : ℝ) else 0) =
-          ∑ l : Fin C.k,
-            (if Fin.cast hk l < j₀ then r_a (Fin.cast hk l) * (C.ray l i : ℝ) else 0) := by
-        refine Finset.sum_bij (fun l _ => Fin.cast hk.symm l)
-          (fun _ _ => Finset.mem_univ _)
-          (fun _ _ _ _ h => Fin.cast_injective hk.symm h)
-          (fun l _ => ⟨Fin.cast hk l, Finset.mem_univ _, Fin.ext rfl⟩)
-          (fun l _ => by
-            have hcast : Fin.cast hk (Fin.cast hk.symm l) = l := Fin.ext rfl
-            rw [hcast])
-      rw [h_bij, add_assoc, ← Finset.sum_add_distrib]
-      congr 1
-      refine Finset.sum_congr rfl fun l _ => ?_
-      split_ifs <;> ring
-    · have hcast : Fin.cast hk (Fin.cast hk.symm j₀) = j₀ := Fin.ext rfl
-      simp [r, hcast, hr't]
-    · have hcast : Fin.cast hk (Fin.cast hk.symm l) = l := Fin.ext rfl
-      simp only [r, hcast, hl, ↓reduceIte]
-      linarith [hr'_nn (Fin.cast hk.symm l)]
-  · rintro ⟨r, hr_nn, hxr, hrt, hlt_ge⟩
-    let r' : Fin C.k → ℝ := fun l =>
-      r l - if Fin.cast hk l < j₀ then r_a (Fin.cast hk l) else 0
-    refine ⟨r', fun l => ?_, fun i => ?_, ?_⟩
-    · dsimp only [r']; split_ifs with hl
-      · exact sub_nonneg.mpr (by simpa [Fin.ext rfl] using hlt_ge (Fin.cast hk l) hl)
-      · linarith [hr_nn l]
-    · rw [hxr i]
-      dsimp only [C_sh, r']
-      have h_bij : ∑ l : Fin (k' + 1),
-            (if l < j₀ then r_a l * (C.ray (Fin.cast hk.symm l) i : ℝ) else 0) =
-          ∑ l : Fin C.k,
-            (if Fin.cast hk l < j₀ then r_a (Fin.cast hk l) * (C.ray l i : ℝ) else 0) := by
-        refine Finset.sum_bij (fun l _ => Fin.cast hk.symm l)
-          (fun _ _ => Finset.mem_univ _)
-          (fun _ _ _ _ h => Fin.cast_injective hk.symm h)
-          (fun l _ => ⟨Fin.cast hk l, Finset.mem_univ _, Fin.ext rfl⟩)
-          (fun l _ => by
-            have hcast : Fin.cast hk (Fin.cast hk.symm l) = l := Fin.ext rfl
-            rw [hcast])
-      rw [h_bij, add_assoc, ← Finset.sum_add_distrib]
-      congr 1
-      refine Finset.sum_congr rfl fun l _ => ?_
-      split_ifs <;> ring
-    · have hcast : Fin.cast hk (Fin.cast hk.symm j₀) = j₀ := Fin.ext rfl
-      simp [r', hcast, hrt]
+  · intro x
+    let P (k : Fin p ⊕ (Fin q ⊕ Fin n)) : Prop :=
+      if flag k = true then evalN (row k) x = bd k else evalN (row k) x ≤ bd k
+    change (∀ j, P (E.symm j)) ↔ _
+    rw [b5_enum_all E P]
+    simp only [Sum.forall, P, flag, row, bd, Sum.elim_inl, Sum.elim_inr,
+      Bool.false_eq_true, ↓reduceIte, b5_shift_lt, b5_shift_eq, b5_negN] <;>
+      simp [b5_shift_lt, b5_shift_eq, b5_negN]
+  · intro y
+    let P (k : Fin p ⊕ (Fin q ⊕ Fin n)) : Prop :=
+      if flag k = true then evalQ (row k) y = 0 else evalQ (row k) y ≤ 0
+    change (∀ j, P (E.symm j)) ↔ _
+    rw [b5_enum_all E P]
+    simp [Sum.forall, P, flag, row, b5_negQ]
 
-private lemma snap_apex_to_nat {n : ℕ} (C : SimpCone n) :
-    ∃ L : List (SimpCone n), DisjointPartition L C.pts ∧
-      ∀ C' ∈ L, ∃ a : Fin n → ℕ, C'.apex = fun i => (a i : ℝ) := by
+theorem sector_lattice_rows {n : ℕ} (c : NPoint n) (u : SimpleRays n) :
+    ∃ T : Rows n, T.HasOrthant ∧
+      T.lattice = offset c ⁻¹' u.hull (Set.Ioi 0) ∧
+      T.cone = u.hull (Set.Ici 0) := by
   classical
-  induction h_dim : C.k using Nat.strong_induction_on generalizing C with
-  | h k ih =>
-    subst h_dim
-    by_cases hne : C.pts.Nonempty
-    · obtain ⟨a, r_a, hr_a_nn, hxa⟩ := hne
-      let C_main : SimpCone n :=
-        { apex := fun i => (a i : ℝ)
-          k := C.k
-          ray := C.ray
-          indep := C.indep }
-      have h_main_pts : C_main.pts =
-          {x : Fin n → ℕ | ∃ r : Fin C.k → ℝ, (∀ l, 0 ≤ r l) ∧
-            (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧
-            ∀ l, r_a l ≤ r l} := by
-        ext x
-        simp only [SimpCone.pts, Set.mem_ofPred_eq]
-        constructor
-        · rintro ⟨r', hr'_nn, hxr'⟩
-          refine ⟨fun l => r_a l + r' l, fun l => add_nonneg (hr_a_nn l) (hr'_nn l),
-            fun i => ?_, fun l => le_add_of_nonneg_right (hr'_nn l)⟩
-          rw [hxr' i]
-          dsimp only [C_main]
-          rw [hxa i, add_assoc, ← Finset.sum_add_distrib]
-          congr 1
-          refine Finset.sum_congr rfl fun l _ => by ring
-        · rintro ⟨r, _, hxr, hle⟩
-          refine ⟨fun l => r l - r_a l, fun l => sub_nonneg.mpr (hle l), fun i => ?_⟩
-          rw [hxr i]
-          dsimp only [C_main]
-          rw [hxa i, add_assoc, ← Finset.sum_add_distrib]
-          congr 1
-          refine Finset.sum_congr rfl fun l _ => by ring
-      rcases Nat.eq_zero_or_pos C.k with hk0 | hkpos
-      · refine ⟨[C_main], ?_, fun C' hC' => ⟨a, by rw [List.mem_singleton.mp hC']⟩⟩
-        have h_eq : C_main.pts = C.pts := by
-          rw [h_main_pts]
-          ext x
-          simp only [SimpCone.pts, Set.mem_ofPred_eq]
-          constructor
-          · rintro ⟨r, hr_nn, hxr, _⟩; exact ⟨r, hr_nn, hxr⟩
-          · rintro ⟨r, hr_nn, hxr⟩
-            refine ⟨r, hr_nn, hxr, fun l => ?_⟩
-            exact (hk0 ▸ l).elim0
-        rw [← h_eq]
-        exact disjointPartition_singleton C_main
-      · let k' : ℕ := C.k - 1
-        have hk : C.k = k' + 1 := (Nat.sub_add_cancel hkpos).symm
-        let r₀ : Fin (k' + 1) → ℝ := fun l => r_a (Fin.cast hk.symm l)
-        have hr₀_nn : ∀ l, 0 ≤ r₀ l := fun l => hr_a_nn _
-        let S_j : Fin (k' + 1) → Set ℝ := fun j =>
-          {t : ℝ | ∃ (x : Fin n → ℕ) (r : Fin C.k → ℝ), (∀ l, 0 ≤ r l) ∧
-            (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧
-            r (Fin.cast hk.symm j) = t ∧ t < r₀ j}
-        have hS_fin : ∀ j : Fin (k' + 1), (S_j j).Finite := fun j =>
-          C.finite_coeff_lt (Fin.cast hk.symm j) (r₀ j)
-        let slicePairs : List (Fin (k' + 1) × ℝ) :=
-          (List.finRange (k' + 1)).flatMap fun j =>
-            ((hS_fin j).toFinset.toList).map fun t => (j, t)
-        have h_pairs_nodup : slicePairs.Nodup := by
-          rw [List.nodup_flatMap]
-          refine ⟨fun j _ => (Finset.nodup_toList _).map (fun _ _ h => (Prod.mk.injEq ..).mp h |>.2), ?_⟩
-          have h_fin_nd : (List.finRange (k' + 1)).Nodup := List.nodup_finRange _
-          refine h_fin_nd.imp_of_mem fun {j₁ j₂} _ _ hne => ?_
-          intro ⟨j, t⟩ hj₁ hj₂
-          simp only [List.mem_map] at hj₁ hj₂
-          obtain ⟨t₁, _, ht₁⟩ := hj₁
-          obtain ⟨t₂, _, ht₂⟩ := hj₂
-          have hj_eq : j₁ = j₂ := congr_arg Prod.fst (ht₁.trans ht₂.symm)
-          exact hne hj_eq
-        let T_pair : (Fin (k' + 1) × ℝ) → Set (Fin n → ℕ) := fun p =>
-          {x : Fin n → ℕ | ∃ r : Fin C.k → ℝ, (∀ l, 0 ≤ r l) ∧
-            (∀ i, (x i : ℝ) = C.apex i + ∑ l, r l * (C.ray l i : ℝ)) ∧
-            r (Fin.cast hk.symm p.1) = p.2 ∧
-            ∀ l : Fin (k' + 1), l < p.1 → r₀ l ≤ r (Fin.cast hk.symm l)}
-        have h_pair_cone : ∀ p ∈ slicePairs, ∃ L_p : List (SimpCone n),
-            DisjointPartition L_p (T_pair p) ∧
-            ∀ C' ∈ L_p, ∃ b : Fin n → ℕ, C'.apex = fun i => (b i : ℝ) := by
-          rintro ⟨j, t⟩ hp
-          simp only [slicePairs, List.mem_flatMap, List.mem_finRange, true_and,
-            List.mem_map, Prod.mk.injEq] at hp
-          obtain ⟨j', t', ht', rfl, rfl⟩ := hp
-          have ht_mem : t' ∈ S_j j' := (hS_fin j').mem_toFinset.mp (Finset.mem_toList.mp ht')
-          obtain ⟨_, r₁, hr₁_nn, _, rfl, _⟩ := ht_mem
-          let C_p := C.removeRay hk j' (fun i =>
-            C.apex i + r₁ (Fin.cast hk.symm j') * (C.ray (Fin.cast hk.symm j') i : ℝ) +
-              ∑ l : Fin (k' + 1), if l < j' then
-                r₀ l * (C.ray (Fin.cast hk.symm l) i : ℝ) else 0)
-          have hC_p_lt : C_p.k < C.k := by dsimp only [C_p, SimpCone.removeRay]; omega
-          obtain ⟨L_p, hL_p_part, hL_p_nat⟩ := ih C_p.k hC_p_lt C_p rfl
-          have hC_p_pts : C_p.pts = T_pair (j', r₁ (Fin.cast hk.symm j')) :=
-            C.removeRay_pts_shifted hk j' r₀ hr₀_nn (hr₁_nn _)
-          exact ⟨L_p, hC_p_pts ▸ hL_p_part, hL_p_nat⟩
-        let Lf := fun p : Fin (k' + 1) × ℝ =>
-          if h : p ∈ slicePairs then Classical.choose (h_pair_cone p h) else []
-        have hLf : ∀ p ∈ slicePairs, DisjointPartition (Lf p) (T_pair p) ∧
-            ∀ C' ∈ Lf p, ∃ b : Fin n → ℕ, C'.apex = fun i => (b i : ℝ) := by
-          intro p hp
-          dsimp only [Lf]
-          rw [dif_pos hp]
-          exact Classical.choose_spec (h_pair_cone p hp)
-        have h_pair_mem : ∀ p ∈ slicePairs, p.2 < r₀ p.1 := by
-          rintro ⟨j, t⟩ hp
-          simp only [slicePairs, List.mem_flatMap, List.mem_finRange, true_and,
-            List.mem_map, Prod.mk.injEq] at hp
-          obtain ⟨j', t', ht', rfl, rfl⟩ := hp
-          have ht_mem : t' ∈ S_j j' := (hS_fin j').mem_toFinset.mp (Finset.mem_toList.mp ht')
-          obtain ⟨_, _, _, _, rfl, hlt⟩ := ht_mem
-          exact hlt
-        have hT_disj : slicePairs.Pairwise (fun p₁ p₂ => Disjoint (T_pair p₁) (T_pair p₂)) := by
-          refine h_pairs_nodup.imp_of_mem fun {p₁ p₂} hp₁ hp₂ hne => ?_
-          rw [Set.disjoint_left]
-          rintro x ⟨r₁, _, hxr₁, hr₁_eq, hr₁_lt⟩ ⟨r₂, _, hxr₂, hr₂_eq, hr₂_lt⟩
-          obtain rfl := C.coeff_unique hxr₁ hxr₂
-          rcases lt_trichotomy p₁.1 p₂.1 with h12 | h12 | h12
-          · have hge := hr₂_lt p₁.1 h12
-            have hlt := h_pair_mem p₁ hp₁
-            linarith
-          · have heq2 : p₁.2 = p₂.2 := by
-              rw [← hr₁_eq, ← hr₂_eq, h12]
-            exact hne (Prod.ext h12 heq2)
-          · have hge := hr₁_lt p₂.1 h12
-            have hlt := h_pair_mem p₂ hp₂
-            linarith
-        have h_slices_part := disjointPartition_flatMap_list slicePairs T_pair Lf
-          (fun p hp => (hLf p hp).1) hT_disj
-        have h_disj_main : Disjoint C_main.pts (⋃ p ∈ slicePairs, T_pair p) := by
-          rw [Set.disjoint_left, h_main_pts]
-          rintro x ⟨r₁, _, hxr₁, hge⟩ hxU
-          simp only [Set.mem_iUnion, exists_prop] at hxU
-          obtain ⟨p, hp, r₂, _, hxr₂, h_eq, _⟩ := hxU
-          obtain rfl := C.coeff_unique hxr₁ hxr₂
-          have hge_p := hge (Fin.cast hk.symm p.1)
-          have hlt_p := h_pair_mem p hp
-          dsimp only [r₀] at hlt_p
-          linarith
-        have h_cover : C_main.pts ∪ (⋃ p ∈ slicePairs, T_pair p) = C.pts := by
-          ext x
-          rw [h_main_pts]
-          simp only [Set.mem_union, Set.mem_iUnion, exists_prop,
-            T_pair, SimpCone.pts, Set.mem_ofPred_eq]
-          constructor
-          · rintro (⟨r, hr_nn, hxr, _⟩ | ⟨p, _, r, hr_nn, hxr, _⟩) <;> exact ⟨r, hr_nn, hxr⟩
-          · rintro ⟨r, hr_nn, hxr⟩
-            by_cases h_all : ∀ l, r_a l ≤ r l
-            · exact Or.inl ⟨r, hr_nn, hxr, h_all⟩
-            · push Not at h_all
-              let bad : Finset (Fin (k' + 1)) :=
-                Finset.univ.filter fun j => r (Fin.cast hk.symm j) < r₀ j
-              have hbad_ne : bad.Nonempty := by
-                obtain ⟨l, hl⟩ := h_all
-                refine ⟨Fin.cast hk l, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
-                have hcast : Fin.cast hk.symm (Fin.cast hk l) = l := Fin.ext rfl
-                simpa [r₀, hcast] using hl
-              let j := bad.min' hbad_ne
-              have hj_lt : r (Fin.cast hk.symm j) < r₀ j :=
-                (Finset.mem_filter.mp (bad.min'_mem hbad_ne)).2
-              have hj_least : ∀ l : Fin (k' + 1), l < j → r₀ l ≤ r (Fin.cast hk.symm l) := by
-                intro l hl
-                by_contra hcon
-                rw [not_le] at hcon
-                have hl_mem : l ∈ bad := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcon⟩
-                exact not_lt_of_ge (bad.min'_le l hl_mem) hl
-              refine Or.inr ⟨(j, r (Fin.cast hk.symm j)), ?_, r, hr_nn, hxr, rfl, hj_least⟩
-              simp only [slicePairs, List.mem_flatMap, List.mem_finRange, true_and, List.mem_map]
-              refine ⟨j, r (Fin.cast hk.symm j), ?_, rfl⟩
-              exact Finset.mem_toList.mpr
-                ((hS_fin j).mem_toFinset.mpr ⟨x, r, hr_nn, hxr, rfl, hj_lt⟩)
-        refine ⟨[C_main] ++ slicePairs.flatMap Lf, ?_, fun C' hC' => ?_⟩
-        · rw [← h_cover]
-          exact disjointPartition_append (disjointPartition_singleton C_main)
-            h_slices_part h_disj_main
-        · simp only [List.mem_append, List.mem_singleton, List.mem_flatMap] at hC'
-          rcases hC' with rfl | ⟨p, hp, hCp⟩
-          · exact ⟨a, rfl⟩
-          · exact (hLf p hp).2 C' hCp
-    · have h_empty : C.pts = ∅ := Set.not_nonempty_iff_eq_empty.mp hne
-      rw [h_empty]
-      exact ⟨[], disjointPartition_nil, fun _ h => by simp at h⟩
+  let S := b5_synth u
+  have hinj : Function.Injective S := by
+    intro t s h
+    -- CHECK: Fintype.linearIndependent_iffₛ
+    exact funext ((Fintype.linearIndependent_iffₛ.mp u.independent) t s h)
+  let G := S.leftInverse
+  have hG (t : QPoint u.count) : G (S t) = t := by
+    -- CHECK: LinearMap.leftInverse_apply_of_inj
+    exact LinearMap.leftInverse_apply_of_inj (LinearMap.ker_eq_bot.mpr hinj) t
+  have hchar (A : Set ℚ) (y : QPoint n) :
+      y ∈ u.hull A ↔ (∀ j, G y j ∈ A) ∧ ∀ i, y i = S (G y) i := by
+    constructor
+    · rintro ⟨t, ht, hy⟩
+      have h : y = S t :=
+        funext fun i => (hy i).trans (b5_synth_apply u t i).symm
+      rw [h, hG]
+      exact ⟨ht, fun _ => rfl⟩
+    · rintro ⟨ht, hy⟩
+      exact ⟨G y, ht, fun i => (hy i).trans (b5_synth_apply u (G y) i)⟩
+  let F (j : Fin u.count) : QPoint n →ₗ[ℚ] ℚ :=
+    -((LinearMap.proj j : QPoint u.count →ₗ[ℚ] ℚ).comp G)
+  let H (i : Fin n) : QPoint n →ₗ[ℚ] ℚ :=
+    (LinearMap.proj i : QPoint n →ₗ[ℚ] ℚ).comp (LinearMap.id - S.comp G)
+  choose a d hd ha using fun j : Fin u.count => b5_integral_form (F j)
+  choose b s hs hb using fun i : Fin n => b5_integral_form (H i)
+  have hlt (j : Fin u.count) (y : QPoint n) :
+      evalQ (a j) y < 0 ↔ 0 < G y j := by
+    rw [ha j y]
+    change d j * (-(G y j)) < 0 ↔ _
+    simp [mul_neg, mul_pos_iff, hd j, not_lt_of_ge (hd j).le]
+  have hle (j : Fin u.count) (y : QPoint n) :
+      evalQ (a j) y ≤ 0 ↔ 0 ≤ G y j := by
+    rw [ha j y]
+    change d j * (-(G y j)) ≤ 0 ↔ _
+    simp [mul_neg, mul_nonneg_iff_of_pos_left (hd j)]
+  have heq (i : Fin n) (y : QPoint n) :
+      evalQ (b i) y = 0 ↔ y i = S (G y) i := by
+    rw [hb i y]
+    change s i * (y i - S (G y) i) = 0 ↔ _
+    simp [mul_eq_zero, ne_of_gt (hs i), sub_eq_zero]
+  obtain ⟨T, ho, hl, hc⟩ := b5_pack c a b
+  refine ⟨T, ho, ?_, ?_⟩
+  · apply Set.ext
+    intro x
+    change x ∈ T.lattice ↔ offset c x ∈ u.hull (Set.Ioi 0)
+    rw [hl x, hchar]
+    simp only [hlt, heq, Set.mem_Ioi]
+  · apply Set.ext
+    intro y
+    rw [hc y]
+    constructor
+    · rintro ⟨hp, hz, _⟩
+      exact (hchar _ y).2 ⟨fun j => (hle j y).1 (hp j),
+        fun i => (heq i y).1 (hz i)⟩
+    · intro hy
+      obtain ⟨hp, hz⟩ := (hchar _ y).1 hy
+      refine ⟨fun j => (hle j y).2 (hp j), fun i => (heq i y).2 (hz i), ?_⟩
+      obtain ⟨t, ht, h⟩ := hy
+      intro i
+      rw [h i]
+      exact Finset.sum_nonneg fun j _ => mul_nonneg (ht j) (Nat.cast_nonneg _)
 
-end HyperplaneRefinement
-
-section ConeDecomposition
-
-private def baseConePiece {n : ℕ} (M : ℕ) (C : SimpCone n) (a : Fin n → ℕ) : ConePiece n where
-  apex := a
-  numRays := C.k
-  numRays_le := C.k_le.trans (Nat.le_succ n)
-  ray := fun j i => M * C.ray j i
-  pattern := ∅
-
-private lemma baseConePiece_region_iff {n : ℕ} (M : ℕ) (C : SimpCone n) (a : Fin n → ℕ)
-    (S : Set ℝ) (x : Fin n → ℕ) :
-    x ∈ (baseConePiece M C a).region S ↔
-      ∃ r : Fin C.k → ℝ, (∀ j, r j ∈ S) ∧
-        ∀ i, (x i : ℝ) = (a i : ℝ) + ∑ j : Fin C.k, r j * ((M : ℝ) * (C.ray j i : ℝ)) := by
-  simp only [ConePiece.region, Set.mem_ofPred_eq]
+private theorem b5_mem_face {n : ℕ} (R : Rows n) (J : Finset (Fin R.count))
+    (y : QPoint n) :
+    y ∈ (R.face J).cone ↔ y ∈ R.cone ∧ ∀ l ∈ J, evalQ (R.normal l) y = 0 := by
+  classical
   constructor
-  · rintro ⟨r, hr, hxr⟩
-    let r' : Fin C.k → ℝ := r
-    refine ⟨r', hr, fun i => ?_⟩
-    have h := hxr i
-    dsimp only [baseConePiece] at h
-    convert h using 2
-    push_cast
-    congr 1
-  · rintro ⟨r, hr, hxr⟩
-    refine ⟨r, hr, fun i => ?_⟩
-    dsimp only [baseConePiece]
-    convert hxr i using 2
-    push_cast
-    congr 1
+  · intro h
+    constructor
+    · intro l
+      have hl := h l
+      cases he : R.IsEquation l <;> by_cases hj : l ∈ J <;>
+        simp [Rows.face, he, hj] at hl ⊢ <;> linarith
+    · intro l hl
+      simpa [Rows.face, hl] using h l
+  · rintro ⟨hc, hz⟩ (l : Fin R.count)
+    have hcl := hc l
+    change (if (R.IsEquation l || decide (l ∈ J)) = true then evalQ (R.normal l) y = 0
+      else evalQ (R.normal l) y ≤ 0)
+    split_ifs with h1
+    · by_cases hl : l ∈ J
+      · exact hz l hl
+      · have he : R.IsEquation l = true := by simpa [hl] using h1
+        rw [if_pos he] at hcl
+        exact hcl
+    · have he : ¬ R.IsEquation l = true := fun h => h1 (by simp [h])
+      rw [if_neg he] at hcl
+      exact hcl
 
-private lemma baseConePiece_region_Ico_finite {n : ℕ} (M : ℕ) (C : SimpCone n) (a : Fin n → ℕ) :
-    ((baseConePiece M C a).region (Set.Ico 0 1)).Finite := by
-  have hsub : (baseConePiece M C a).region (Set.Ico 0 1) ⊆
-      Set.pi Set.univ fun i : Fin n => Set.Iic (a i + ∑ j : Fin C.k, M * C.ray j i) := by
+private theorem b5_eval_combo {n : ℕ} (u : SimpleRays n) (t : QPoint u.count)
+    {y : QPoint n} (hy : ∀ i, y i = ∑ j, t j * (u.ray j i : ℚ)) (a : ZRow n) :
+    evalQ a y = ∑ j, t j * evalQ a (asRat (u.ray j)) := by
+  unfold evalQ
+  simp_rw [hy, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro j _
+  apply Finset.sum_congr rfl
+  intro i _
+  simp only [asRat]
+  ring
+
+private theorem b5_combo_in_cone {n : ℕ} (R : Rows n) (u : SimpleRays n)
+    (hr : ∀ j, asRat (u.ray j) ∈ R.cone) :
+    u.hull (Set.Ici 0) ⊆ R.cone := by
+  rintro y ⟨t, ht, hy⟩ l
+  rw [b5_eval_combo u t hy (R.normal l)]
+  by_cases he : R.IsEquation l = true
+  · rw [if_pos he]
+    apply Finset.sum_eq_zero
+    intro j _
+    have hj : evalQ (R.normal l) (asRat (u.ray j)) = 0 := by
+      simpa only [if_pos he] using hr j l
+    rw [hj, mul_zero]
+  · rw [if_neg he]
+    apply Finset.sum_nonpos
+    intro j _
+    apply mul_nonpos_of_nonneg_of_nonpos (ht j)
+    simpa only [if_neg he] using hr j l
+
+theorem slice_preserves_simple_generators {n : ℕ} (R : Rows n)
+    (J : Finset (Fin R.count)) (u : SimpleRays n) (hg : R.cone = u.hull (Set.Ici 0)) :
+    ∃ (v : SimpleRays n) (e : Fin v.count ↪ Fin u.count),
+      (∀ i, v.ray i = u.ray (e i)) ∧
+      (∀ j, j ∈ Set.range e ↔ ∀ l ∈ J, evalQ (R.normal l) (asRat (u.ray j)) = 0) ∧
+      (R.face J).cone = v.hull (Set.Ici 0) := by
+  classical
+  let good (j : Fin u.count) : Prop :=
+    ∀ l ∈ J, evalQ (R.normal l) (asRat (u.ray j)) = 0
+  let E := (Fintype.equivFin {j : Fin u.count // good j}).symm
+  let e : Fin (Fintype.card {j : Fin u.count // good j}) ↪ Fin u.count :=
+    ⟨fun i => (E i).val, Subtype.val_injective.comp E.injective⟩
+  have hcard : Fintype.card {j : Fin u.count // good j} ≤ u.count := by
+    simpa only [Fintype.card_fin] using Fintype.card_le_of_injective e e.injective
+  let v : SimpleRays n := {
+    count := Fintype.card {j : Fin u.count // good j}
+    le_dim := hcard.trans u.le_dim
+    ray := fun i => u.ray (e i)
+    independent := u.independent.comp e e.injective }
+  have hrange (j : Fin u.count) : j ∈ Set.range e ↔ good j := by
+    constructor
+    · rintro ⟨i, rfl⟩
+      exact (E i).property
+    · intro hj
+      let k : {i : Fin u.count // good i} := ⟨j, hj⟩
+      exact ⟨E.symm k, congrArg Subtype.val (E.apply_symm_apply k)⟩
+  refine ⟨v, e, fun _ => rfl, hrange, ?_⟩
+  have hray (j : Fin u.count) : asRat (u.ray j) ∈ R.cone := by
+    rw [hg]
+    refine ⟨fun k => if k = j then 1 else 0, ?_, ?_⟩
+    · intro k
+      change 0 ≤ (if k = j then (1 : ℚ) else 0)
+      split_ifs <;> norm_num
+    · intro i
+      simp [asRat, ite_mul]
+  have hle (j : Fin u.count) (l : Fin R.count) :
+      evalQ (R.normal l) (asRat (u.ray j)) ≤ 0 := by
+    by_cases he : R.IsEquation l = true
+    · apply le_of_eq
+      simpa only [if_pos he] using hray j l
+    · simpa only [if_neg he] using hray j l
+  apply Set.ext
+  intro y
+  constructor
+  · intro hy
+    obtain ⟨hc, hJ⟩ := (b5_mem_face R J y).1 hy
+    rw [hg] at hc
+    obtain ⟨t, ht, h⟩ := hc
+    have hzero (j : Fin u.count) (hj : j ∉ Set.range e) : t j = 0 := by
+      by_contra htj
+      apply hj
+      apply (hrange j).2
+      intro l hl
+      have hsum := (b5_eval_combo u t h (R.normal l)).symm.trans (hJ l hl)
+      have hn : ∀ k ∈ (Finset.univ : Finset (Fin u.count)),
+          t k * evalQ (R.normal l) (asRat (u.ray k)) ≤ 0 :=
+        fun k _ => mul_nonpos_of_nonneg_of_nonpos (ht k) (hle k l)
+      -- CHECK: Finset.sum_eq_zero_iff_of_nonpos
+      have hz := (Finset.sum_eq_zero_iff_of_nonpos hn).1 hsum j (Finset.mem_univ j)
+      exact (mul_eq_zero.mp hz).resolve_left htj
+    refine ⟨fun i => t (e i), fun i => ht (e i), ?_⟩
+    intro k
+    rw [h k]
+    symm
+    -- CHECK: Fintype.sum_of_injective
+    refine Fintype.sum_of_injective e e.injective
+      (fun i => t (e i) * (v.ray i k : ℚ))
+      (fun j => t j * (u.ray j k : ℚ)) ?_ (fun _ => rfl)
+    intro j hj
+    rw [hzero j hj, zero_mul]
+  · intro hy
+    apply b5_combo_in_cone (R.face J) v _ hy
+    intro i
+    exact (b5_mem_face R J (asRat (u.ray (e i)))).2 ⟨hray (e i), (E i).property⟩
+
+-- BATCH 6: Real region bridge, finite box, and scaled periods (650 lines)
+
+def SimpleRays.piece {n : ℕ} (u : SimpleRays n) (c : NPoint n) (M : ℕ)
+    (A : Finset (NPoint n)) : ConePiece n where
+  apex := c
+  numRays := u.count
+  numRays_le := u.le_dim.trans (Nat.le_succ n)
+  ray := fun j i => M * u.ray j i
+  pattern := A
+
+private theorem b6_ray_mem_hull {n : ℕ} (u : SimpleRays n) (j : Fin u.count) :
+    asRat (u.ray j) ∈ u.hull (Set.Ici 0) := by
+  classical
+  refine ⟨fun k => if k = j then 1 else 0, ?_, ?_⟩
+  · intro k
+    by_cases h : k = j <;> simp [h]
+  · intro i
+    simp [asRat, ite_mul]
+
+private theorem b6_eval_comb {n : ℕ} (u : SimpleRays n) (c x : NPoint n)
+    (t : Fin u.count → ℝ)
+    (h : ∀ i, (x i : ℝ) - (c i : ℝ) = ∑ j, t j * (u.ray j i : ℝ))
+    (a : ZRow n) :
+    (evalQ a (offset c x) : ℝ) =
+      ∑ j, t j * (evalQ a (asRat (u.ray j)) : ℝ) := by
+  -- CHECK: Rat.cast_sum
+  simp only [evalQ, offset, Pi.sub_apply, asRat, Rat.cast_sum, Rat.cast_mul,
+    Rat.cast_sub, Rat.cast_intCast, Rat.cast_natCast, h, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro j _
+  apply Finset.sum_congr rfl
+  intro i _
+  ac_rfl
+
+theorem real_region_eq_trace {n : ℕ} (R : Rows n) (u : SimpleRays n)
+    (hg : R.cone = u.hull (Set.Ici 0)) (c : NPoint n) (M : ℕ) (hM : 0 < M)
+    (A : Finset (NPoint n)) :
+    (u.piece c M A).region (Set.Ici 0) = R.atApex c := by
+  classical
+  apply Set.ext
+  intro x
+  change (∃ r : Fin u.count → ℝ, (∀ j, 0 ≤ r j) ∧
+    ∀ i, (x i : ℝ) = (c i : ℝ) + ∑ j, r j * ((M * u.ray j i : ℕ) : ℝ)) ↔
+      offset c x ∈ R.cone
+  constructor
+  · rintro ⟨r, hr, hx⟩
+    have hgen (j : Fin u.count) : asRat (u.ray j) ∈ R.cone := by
+      rw [hg]
+      exact b6_ray_mem_hull u j
+    have hc (i : Fin n) : (x i : ℝ) - (c i : ℝ) =
+        ∑ j, (r j * (M : ℝ)) * (u.ray j i : ℝ) := by
+      have hi := hx i
+      simp only [Nat.cast_mul, ← mul_assoc] at hi
+      linarith only [hi]
+    intro l
+    have he := b6_eval_comb u c x (fun j => r j * (M : ℝ)) hc (R.normal l)
+    by_cases hl : R.IsEquation l = true
+    · rw [if_pos hl]
+      have hz (j : Fin u.count) : evalQ (R.normal l) (asRat (u.ray j)) = 0 := by
+        simpa only [if_pos hl] using (hgen j l)
+      have hreal : (evalQ (R.normal l) (offset c x) : ℝ) = 0 := by
+        rw [he]
+        simp [hz]
+      exact_mod_cast hreal
+    · rw [if_neg hl]
+      have hn (j : Fin u.count) : evalQ (R.normal l) (asRat (u.ray j)) ≤ 0 := by
+        simpa only [if_neg hl] using (hgen j l)
+      have hreal : (evalQ (R.normal l) (offset c x) : ℝ) ≤ 0 := by
+        rw [he]
+        apply Finset.sum_nonpos
+        intro j _
+        exact mul_nonpos_of_nonneg_of_nonpos (mul_nonneg (hr j) (by positivity))
+          (Rat.cast_nonpos.mpr (hn j))
+      exact Rat.cast_nonpos.mp hreal
+  · intro hy
+    rw [hg] at hy
+    obtain ⟨t, ht, hc⟩ := hy
+    have hm : 0 < (M : ℝ) := by exact_mod_cast hM
+    refine ⟨fun j => (t j : ℝ) / (M : ℝ), ?_, ?_⟩
+    · intro j
+      exact div_nonneg (Rat.cast_nonneg.mpr (ht j)) hm.le
+    · intro i
+      have hi := hc i
+      change (x i : ℚ) - (c i : ℚ) = ∑ j, t j * (u.ray j i : ℚ) at hi
+      have hi' := congrArg (fun q : ℚ => (q : ℝ)) hi
+      simp only [Rat.cast_sub, Rat.cast_sum, Rat.cast_mul, Rat.cast_natCast] at hi'
+      have hterm (j : Fin u.count) :
+          (t j : ℝ) / (M : ℝ) * ((M * u.ray j i : ℕ) : ℝ) =
+            (t j : ℝ) * (u.ray j i : ℝ) := by
+        rw [Nat.cast_mul]
+        field_simp [hm.ne'] <;> ring
+      simp only [hterm]
+      linarith only [hi']
+
+private theorem b6_finite_cell {n : ℕ} (P : ConePiece n) :
+    (P.region (Set.Ico 0 1)).Finite := by
+  classical
+  let B : NPoint n := fun i => P.apex i + ∑ j, P.ray j i
+  -- CHECK: Set.finite_Iic on NPoint n
+  apply (Set.finite_Iic B).subset
+  rintro x ⟨r, hr, hx⟩
+  change ∀ i, x i ≤ P.apex i + ∑ j, P.ray j i
+  intro i
+  have hs : (∑ j, r j * (P.ray j i : ℝ)) ≤ ∑ j, (P.ray j i : ℝ) := by
+    apply Finset.sum_le_sum
+    intro j _
+    simpa only [one_mul] using
+      (mul_le_mul_of_nonneg_right (hr j).2.le (show 0 ≤ (P.ray j i : ℝ) by positivity))
+  have hi : (x i : ℝ) ≤ ((P.apex i + ∑ j, P.ray j i : ℕ) : ℝ) := by
+    rw [Nat.cast_add, Nat.cast_sum, hx i]
+    exact add_le_add (le_refl _) hs
+  exact_mod_cast hi
+
+private theorem b6_cell_closed {n : ℕ} (P : ConePiece n) {a : NPoint n}
+    (ha : a ∈ P.region (Set.Ico 0 1)) : a ∈ P.region (Set.Ici 0) := by
+  obtain ⟨r, hr, hc⟩ := ha
+  exact ⟨r, fun j => (hr j).1, hc⟩
+
+private theorem b6_peel {n : ℕ} (P : ConePiece n) {x : NPoint n}
+    (hx : x ∈ P.region (Set.Ici 0)) :
+    ∃ a : NPoint n, a ∈ P.region (Set.Ico 0 1) ∧
+      ∃ k : Fin P.numRays → ℕ, ∀ i, x i = a i + ∑ j, k j * P.ray j i := by
+  obtain ⟨r, hr, hc⟩ := hx
+  let k : Fin P.numRays → ℕ := fun j => Nat.floor (r j)
+  let d : NPoint n := fun i => ∑ j, k j * P.ray j i
+  have hd (i : Fin n) : (d i : ℝ) = ∑ j, (k j : ℝ) * (P.ray j i : ℝ) := by
+    simp only [d, Nat.cast_sum, Nat.cast_mul]
+  have hfloor (j : Fin P.numRays) : (k j : ℝ) ≤ r j := Nat.floor_le (hr j)
+  have hle (i : Fin n) : d i ≤ x i := by
+    have hs : (d i : ℝ) ≤ ∑ j, r j * (P.ray j i : ℝ) := by
+      rw [hd i]
+      apply Finset.sum_le_sum
+      intro j _
+      exact mul_le_mul_of_nonneg_right (hfloor j) (by positivity)
+    have h0 : 0 ≤ (P.apex i : ℝ) := by positivity
+    have hi : (d i : ℝ) ≤ (x i : ℝ) := by linarith only [hs, hc i, h0]
+    exact_mod_cast hi
+  let a : NPoint n := fun i => x i - d i
+  have ha (i : Fin n) : a i + d i = x i := Nat.sub_add_cancel (hle i)
+  refine ⟨a, ⟨fun j => r j - (k j : ℝ), ?_, ?_⟩, k, fun i => (ha i).symm⟩
+  · intro j
+    -- CHECK: Nat.self_sub_floor_lt_one
+    exact ⟨sub_nonneg.mpr (hfloor j), Nat.self_sub_floor_lt_one (r j)⟩
+  · intro i
+    have hi := congrArg (fun m : ℕ => (m : ℝ)) (ha i)
+    simp only [Nat.cast_add, hd i] at hi
+    simp only [sub_mul, Finset.sum_sub_distrib]
+    linarith only [hi, hc i]
+
+private theorem b6_extend {n : ℕ} (P : ConePiece n) {a x : NPoint n}
+    (ha : a ∈ P.region (Set.Ici 0)) (k : Fin P.numRays → ℕ)
+    (hx : ∀ i, x i = a i + ∑ j, k j * P.ray j i) :
+    x ∈ P.region (Set.Ici 0) := by
+  obtain ⟨r, hr, hc⟩ := ha
+  refine ⟨fun j => r j + (k j : ℝ), ?_, ?_⟩
+  · intro j
+    have h0 : (0 : ℝ) ≤ r j := Set.mem_Ici.mp (hr j)
+    exact Set.mem_Ici.mpr (add_nonneg h0 (Nat.cast_nonneg (k j)))
+  · intro i
+    have hi := congrArg (fun m : ℕ => (m : ℝ)) (hx i)
+    simp only [Nat.cast_add, Nat.cast_sum, Nat.cast_mul] at hi
+    simp only [add_mul, Finset.sum_add_distrib]
+    linarith only [hi, hc i]
+
+private theorem b6_residue {d : ℕ} (a M : ℕ) (k v : Fin d → ℕ) :
+    (a + ∑ j, k j * (M * v j)) % M = a % M := by
+  have h : (∑ j, k j * (M * v j)) = M * ∑ j, k j * v j := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j _
+    ac_rfl
+  rw [h, Nat.add_mul_mod_self_left]
+
+theorem scaled_period_pattern {n : ℕ} {X : Set (NPoint n)} (u : SimpleRays n)
+    (c : NPoint n) (M : ℕ) (hM : 0 < M)
+    (hs : StableOn X M ((u.piece c M ∅).region (Set.Ici 0))) :
+    ∃ A : Finset (NPoint n),
+      (↑A : Set (NPoint n)) = X ∩ (u.piece c M ∅).region (Set.Ico 0 1) ∧
+      Fits X (u.piece c M A) := by
+  classical
+  let P := u.piece c M ∅
+  let S : Set (NPoint n) := X ∩ P.region (Set.Ico 0 1)
+  have hf : S.Finite := by
+    apply (b6_finite_cell P).subset
     intro x hx
-    rw [baseConePiece_region_iff] at hx
-    obtain ⟨r, hr, hxr⟩ := hx
-    intro i _
-    have h_real : (x i : ℝ) ≤ ((a i + ∑ j : Fin C.k, M * C.ray j i : ℕ) : ℝ) := by
-      rw [hxr i]
-      push_cast
-      have hsum : ∑ j : Fin C.k, r j * ((M : ℝ) * (C.ray j i : ℝ)) ≤
-          ∑ j : Fin C.k, (M : ℝ) * (C.ray j i : ℝ) := by
-        refine Finset.sum_le_sum fun j _ => ?_
-        have hlt : r j ≤ 1 := (hr j).2.le
-        have hnn : (0 : ℝ) ≤ (M : ℝ) * (C.ray j i : ℝ) := by positivity
-        nlinarith
-      linarith
-    exact Nat.cast_le.mp h_real
-  exact (Set.Finite.pi fun _ => Set.finite_le_nat _).subset hsub
-
-private noncomputable def mkConePiece {n : ℕ} (M : ℕ) (X : Set (Fin n → ℕ))
-    (C : SimpCone n) (a : Fin n → ℕ) : ConePiece n where
-  apex := a
-  numRays := C.k
-  numRays_le := C.k_le.trans (Nat.le_succ n)
-  ray := fun j i => M * C.ray j i
-  pattern := ((baseConePiece_region_Ico_finite M C a).subset
-    (Set.inter_subset_right : X ∩ (baseConePiece M C a).region (Set.Ico 0 1) ⊆ _)).toFinset
-
-private lemma mkConePiece_region_iff {n : ℕ} (M : ℕ) (X : Set (Fin n → ℕ))
-    (C : SimpCone n) (a : Fin n → ℕ) (S : Set ℝ) (x : Fin n → ℕ) :
-    x ∈ (mkConePiece M X C a).region S ↔
-      ∃ r : Fin C.k → ℝ, (∀ j, r j ∈ S) ∧
-        ∀ i, (x i : ℝ) = (a i : ℝ) + ∑ j : Fin C.k, r j * ((M : ℝ) * (C.ray j i : ℝ)) := by
-  simp only [ConePiece.region, Set.mem_ofPred_eq]
+    exact (show x ∈ X ∧ x ∈ P.region (Set.Ico 0 1) from hx).2
+  let A := hf.toFinset
+  have hmem (a : NPoint n) : a ∈ A ↔ a ∈ X ∧ a ∈ P.region (Set.Ico 0 1) :=
+    hf.mem_toFinset
+  have hres (a x : NPoint n) (k : Fin P.numRays → ℕ)
+      (hk : ∀ i, x i = a i + ∑ j, k j * P.ray j i) :
+      ∀ i, x i % M = a i % M := by
+    intro i
+    rw [hk i]
+    exact b6_residue (a i) M k (fun j => u.ray j i)
+  refine ⟨A, hf.coe_toFinset, ?_⟩
   constructor
-  · rintro ⟨r, hr, hxr⟩
-    let r' : Fin C.k → ℝ := r
-    refine ⟨r', hr, fun i => ?_⟩
-    have h := hxr i
-    dsimp only [mkConePiece] at h
-    convert h using 2
-    push_cast
-    congr 1
-  · rintro ⟨r, hr, hxr⟩
-    refine ⟨r, hr, fun i => ?_⟩
-    dsimp only [mkConePiece]
-    convert hxr i using 2
-    push_cast
-    congr 1
+  · intro a ha
+    exact ((hmem a).mp ha).2
+  · apply Set.ext
+    intro x
+    change (x ∈ X ∧ x ∈ P.region (Set.Ici 0)) ↔
+      ∃ a ∈ A, ∃ k : Fin P.numRays → ℕ, ∀ i, x i = a i + ∑ j, k j * P.ray j i
+    constructor
+    · rintro ⟨hx, hreg⟩
+      obtain ⟨a, ha, k, hk⟩ := b6_peel P hreg
+      have haX := (hs x hreg a (b6_cell_closed P ha) (hres a x k hk)).mp hx
+      exact ⟨a, (hmem a).mpr ⟨haX, ha⟩, k, hk⟩
+    · rintro ⟨a, ha, k, hk⟩
+      obtain ⟨haX, hacell⟩ := (hmem a).mp ha
+      have hareg := b6_cell_closed P hacell
+      have hxreg := b6_extend P (x := x) hareg k hk
+      exact ⟨(hs x hxreg a hareg (hres a x k hk)).mpr haX, hxreg⟩
 
-private lemma mkConePiece_periodicSet_iff {n : ℕ} (M : ℕ) (X : Set (Fin n → ℕ))
-    (C : SimpCone n) (a : Fin n → ℕ) (x : Fin n → ℕ) :
-    x ∈ (mkConePiece M X C a).periodicSet ↔
-      ∃ b ∈ (mkConePiece M X C a).pattern, ∃ k : Fin C.k → ℕ,
-        ∀ i, x i = b i + ∑ j : Fin C.k, k j * (M * C.ray j i) := by
-  simp only [ConePiece.periodicSet, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨b, hb, k, hxk⟩
-    let k' : Fin C.k → ℕ := k
-    refine ⟨b, hb, k', fun i => ?_⟩
-    have h := hxk i
-    dsimp only [mkConePiece] at h
-    convert h using 2
-    congr 1
-  · rintro ⟨b, hb, k, hxk⟩
-    refine ⟨b, hb, k, fun i => ?_⟩
-    dsimp only [mkConePiece]
-    convert hxk i using 2
-    congr 1
+-- Assembly, starting at the leaves of the refinement.
 
-private lemma mkConePiece_region_Ici {n : ℕ} {M : ℕ} (hM : 0 < M) (X : Set (Fin n → ℕ))
-    (C : SimpCone n) (a : Fin n → ℕ) (ha : C.apex = fun i => (a i : ℝ)) :
-    (mkConePiece M X C a).region (Set.Ici 0) = C.pts := by
-  have hM_pos : (0 : ℝ) < M := Nat.cast_pos.mpr hM
-  ext x
-  rw [mkConePiece_region_iff]
-  simp only [SimpCone.pts, Set.mem_ofPred_eq, Set.mem_Ici]
-  constructor
-  · rintro ⟨r, hr_nn, hxr⟩
-    let r' : Fin C.k → ℝ := fun j => (M : ℝ) * r j
-    refine ⟨r', fun j => mul_nonneg hM_pos.le (hr_nn j), fun i => ?_⟩
-    rw [hxr i, ha]
-    dsimp only [r']
-    congr 1
-    refine Finset.sum_congr rfl fun j _ => by ring
-  · rintro ⟨r, hr_nn, hxr⟩
-    let r' : Fin C.k → ℝ := fun j => r j / (M : ℝ)
-    refine ⟨r', fun j => div_nonneg (hr_nn j) hM_pos.le, fun i => ?_⟩
-    rw [hxr i, ha]
-    dsimp only [r']
-    congr 1
-    refine Finset.sum_congr rfl fun j _ => by field_simp
+theorem simple_trace_pieces {n : ℕ} {X : Set (NPoint n)} (R : Rows n) (u : SimpleRays n)
+    (hg : R.cone = u.hull (Set.Ici 0)) (c : NPoint n) (M : ℕ) (hM : 0 < M)
+    (hs : StableOn X M (R.atApex c)) : HasPieces X (R.atApex c) := by
+  have he := real_region_eq_trace R u hg c M hM ∅
+  obtain ⟨A, _, hfit⟩ := scaled_period_pattern (X := X) u c M hM (by
+    rw [he]
+    exact hs)
+  have heA : (u.piece c M A).region (Set.Ici 0) = R.atApex c := he
+  rw [← heA]
+  exact one_piece hfit
 
-private lemma mkConePiece_pattern_mem {n : ℕ} (M : ℕ) (X : Set (Fin n → ℕ))
-    (C : SimpCone n) (a : Fin n → ℕ) :
-    ∀ b ∈ (mkConePiece M X C a).pattern, b ∈ (mkConePiece M X C a).region (Set.Ico 0 1) := by
-  intro b hb
-  dsimp only [mkConePiece] at hb
-  rw [Set.Finite.mem_toFinset] at hb
-  rw [mkConePiece_region_iff]
-  exact (baseConePiece_region_iff M C a (Set.Ico 0 1) b).mp hb.2
+theorem simple_rows_pieces {n : ℕ} {X : Set (NPoint n)} (R : Rows n)
+    (ho : R.HasOrthant) (u : SimpleRays n) (hg : R.cone = u.hull (Set.Ici 0))
+    (M : ℕ) (hM : 0 < M) (hs : StableOn X M R.lattice) : HasPieces X R.lattice := by
+  obtain ⟨k, c, J, h⟩ := slice_partition R ho
+  refine join_pieces h ?_
+  intro i
+  obtain ⟨v, _, _, _, hv⟩ := slice_preserves_simple_generators R (J i) u hg
+  exact simple_trace_pieces (R.face (J i)) v hv (c i) M hM (stable_sub hs (h.1 i))
 
-private lemma mkConePiece_periodic {n : ℕ} {M : ℕ} (hM : 0 < M) (X : Set (Fin n → ℕ))
-    (C : SimpCone n) (a : Fin n → ℕ) (ha : C.apex = fun i => (a i : ℝ))
-    (hmod : ∀ x ∈ C.pts, ∀ y ∈ C.pts, (∀ i : Fin n, x i % M = y i % M) → (x ∈ X ↔ y ∈ X)) :
-    X ∩ (mkConePiece M X C a).region (Set.Ici 0) = (mkConePiece M X C a).periodicSet := by
-  ext x
-  rw [Set.mem_inter_iff, mkConePiece_periodicSet_iff]
-  constructor
-  · rintro ⟨hxX, hxR⟩
-    have hxC : x ∈ C.pts := by rwa [← mkConePiece_region_Ici hM X C a ha]
-    rw [mkConePiece_region_iff] at hxR
-    obtain ⟨r, hr_nn, hxr⟩ := hxR
-    let k : Fin C.k → ℕ := fun j => Nat.floor (r j)
-    let f : Fin C.k → ℝ := fun j => r j - (k j : ℝ)
-    have hf_Ico : ∀ j : Fin C.k, f j ∈ Set.Ico (0 : ℝ) 1 := fun j =>
-      ⟨sub_nonneg.mpr (Nat.floor_le (hr_nn j)),
-        sub_lt_iff_lt_add'.mpr (Nat.lt_floor_add_one (r j))⟩
-    have hsum_le : ∀ i : Fin n, ∑ j : Fin C.k, k j * (M * C.ray j i) ≤ x i := by
-      intro i
-      refine (Nat.cast_le (α := ℝ)).mp ?_
-      rw [hxr i]
-      push_cast
-      have h_le1 : ∑ j : Fin C.k, (k j : ℝ) * ((M : ℝ) * (C.ray j i : ℝ)) ≤
-          ∑ j : Fin C.k, r j * ((M : ℝ) * (C.ray j i : ℝ)) := by
-        refine Finset.sum_le_sum fun j _ => ?_
-        exact mul_le_mul_of_nonneg_right (Nat.floor_le (hr_nn j)) (by positivity)
-      have h_nonneg_a : (0 : ℝ) ≤ (a i : ℝ) := Nat.cast_nonneg (a i)
-      linarith
-    let b : Fin n → ℕ := fun i => x i - ∑ j : Fin C.k, k j * (M * C.ray j i)
-    have hxb : ∀ i : Fin n, x i = b i + ∑ j : Fin C.k, k j * (M * C.ray j i) :=
-      fun i => (Nat.sub_add_cancel (hsum_le i)).symm
-    have hb_reg_base : b ∈ (baseConePiece M C a).region (Set.Ico 0 1) := by
-      rw [baseConePiece_region_iff]
-      refine ⟨f, hf_Ico, fun i => ?_⟩
-      dsimp only [b, f]
-      rw [Nat.cast_sub (hsum_le i), hxr i]
-      push_cast
-      have hsub : ∑ j : Fin C.k, (r j - (k j : ℝ)) * ((M : ℝ) * (C.ray j i : ℝ)) =
-          ∑ j : Fin C.k, r j * ((M : ℝ) * (C.ray j i : ℝ)) -
-            ∑ j : Fin C.k, (k j : ℝ) * ((M : ℝ) * (C.ray j i : ℝ)) := by
-        rw [← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl fun j _ => by ring
-      rw [hsub]
-      ring
-    have hbC : b ∈ C.pts := by
-      rw [← mkConePiece_region_Ici hM X C a ha, mkConePiece_region_iff]
-      rw [baseConePiece_region_iff] at hb_reg_base
-      obtain ⟨r₀, hr₀, hbr₀⟩ := hb_reg_base
-      exact ⟨r₀, fun j => (hr₀ j).1, hbr₀⟩
-    have hb_mod : ∀ i : Fin n, b i % M = x i % M := by
-      intro i
-      rw [hxb i]
-      have hmul : ∑ j : Fin C.k, k j * (M * C.ray j i) = M * ∑ j : Fin C.k, k j * C.ray j i := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => by ring
-      rw [hmul, Nat.add_mul_mod_self_left]
-    have hbX : b ∈ X := (hmod b hbC x hxC hb_mod).mpr hxX
-    refine ⟨b, ?_, k, hxb⟩
-    dsimp only [mkConePiece]
-    rw [Set.Finite.mem_toFinset]
-    exact ⟨hbX, hb_reg_base⟩
-  · rintro ⟨b, hb_pat, k, hxb⟩
-    dsimp only [mkConePiece] at hb_pat
-    rw [Set.Finite.mem_toFinset] at hb_pat
-    rcases hb_pat with ⟨hbX, hb_base⟩
-    rw [baseConePiece_region_iff] at hb_base
-    obtain ⟨r, hr_Ico, hbr⟩ := hb_base
-    have hbC : b ∈ C.pts := by
-      rw [← mkConePiece_region_Ici hM X C a ha, mkConePiece_region_iff]
-      exact ⟨r, fun j => (hr_Ico j).1, hbr⟩
-    have hxR : x ∈ (mkConePiece M X C a).region (Set.Ici 0) := by
-      rw [mkConePiece_region_iff]
-      let r' : Fin C.k → ℝ := fun j => r j + (k j : ℝ)
-      refine ⟨r', fun j => add_nonneg (hr_Ico j).1 (Nat.cast_nonneg (k j)), fun i => ?_⟩
-      have hcast : (x i : ℝ) = (b i : ℝ) + ∑ j : Fin C.k, (k j : ℝ) * ((M : ℝ) * (C.ray j i : ℝ)) := by
-        have h := congrArg (Nat.cast : ℕ → ℝ) (hxb i)
-        push_cast at h
-        exact h
-      rw [hcast, hbr i]
-      dsimp only [r']
-      rw [add_assoc, ← Finset.sum_add_distrib]
-      congr 1
-      refine Finset.sum_congr rfl fun j _ => by ring
-    have hxC : x ∈ C.pts := by rwa [← mkConePiece_region_Ici hM X C a ha]
-    have hb_mod : ∀ i : Fin n, b i % M = x i % M := by
-      intro i
-      rw [hxb i]
-      have hmul : ∑ j : Fin C.k, k j * (M * C.ray j i) = M * ∑ j : Fin C.k, k j * C.ray j i := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => by ring
-      rw [hmul, Nat.add_mul_mod_self_left]
-    exact ⟨(hmod b hbC x hxC hb_mod).mp hbX, hxR⟩
+theorem row_trace_pieces {n : ℕ} {X : Set (NPoint n)} (R : Rows n)
+    (ho : R.HasOrthant) (c : NPoint n) (M : ℕ) (hM : 0 < M)
+    (hs : StableOn X M (R.atApex c)) : HasPieces X (R.atApex c) := by
+  obtain ⟨k, u, hu⟩ := tight_chain_sectors R ho
+  have hp := pull_partition (offset c) hu
+  refine join_pieces hp ?_
+  intro j
+  change HasPieces X (offset c ⁻¹' (u j).hull (Set.Ioi 0))
+  have hs' : StableOn X M (offset c ⁻¹' (u j).hull (Set.Ioi 0)) :=
+    stable_sub hs (hp.1 j)
+  obtain ⟨T, ht, hl, hg⟩ := sector_lattice_rows c (u j)
+  rw [← hl] at hs' ⊢
+  exact simple_rows_pieces T ht (u j) hg M hM hs'
 
-end ConeDecomposition
+theorem row_pieces {n : ℕ} {X : Set (NPoint n)} (R : Rows n)
+    (ho : R.HasOrthant) (M : ℕ) (hM : 0 < M) (hs : StableOn X M R.lattice) :
+    HasPieces X R.lattice := by
+  obtain ⟨k, c, J, h⟩ := slice_partition R ho
+  refine join_pieces h ?_
+  intro i
+  have ho' : (R.face (J i)).HasOrthant := ho
+  exact row_trace_pieces (R.face (J i)) ho' (c i) M hM (stable_sub hs (h.1 i))
 
-end Mo442142
+theorem forward_cover {n : ℕ} {X : Set (NPoint n)} (hX : IsSemilinearSet X) :
+    HasPieces X Set.univ := by
+  obtain ⟨k, f, b, M, hM, htest⟩ := semilinear_cell_periodic hX
+  obtain ⟨h, hσ⟩ := sign_cells_partition f b
+  refine join_pieces h ?_
+  intro σ
+  obtain ⟨ho, hh⟩ := hσ σ
+  apply row_pieces (signRows f b σ) ho M hM
+  intro x hx y hy hr
+  exact htest x y (fun j => ((hh x).mp hx j).trans (((hh y).mp hy j).symm)) hr
+
+end
+
+end MO442142
 
 theorem OMA.solution : type_of% @OMA.S_mo_442142.main := by
   intro n X
   constructor
   · intro hX
-    obtain ⟨ℋ, M, hM, h_det⟩ := Mo442142.semilinear_hyperplanes_modulus hX
-    obtain ⟨L₁, hL₁_part, hL₁_sign⟩ := Mo442142.refine_partition_by_finset ℋ
-    let snapFn : Mo442142.SimpCone n → List (Mo442142.SimpCone n) :=
-      fun C => Classical.choose (Mo442142.snap_apex_to_nat C)
-    let L : List (Mo442142.SimpCone n) := L₁.flatMap snapFn
-    have hL_part : Mo442142.DisjointPartition L Set.univ :=
-      Mo442142.disjointPartition_flatMap_cones L₁ hL₁_part snapFn fun C _ =>
-        (Classical.choose_spec (Mo442142.snap_apex_to_nat C)).1
-    have hL_nat : ∀ C' ∈ L, ∃ a : Fin n → ℕ, C'.apex = fun i => (a i : ℝ) := by
-      intro C' hC'
-      rw [List.mem_flatMap] at hC'
-      obtain ⟨C, _, hC'C⟩ := hC'
-      exact (Classical.choose_spec (Mo442142.snap_apex_to_nat C)).2 C' hC'C
-    have hL_sign : ∀ C' ∈ L, ∀ H ∈ ℋ,
-        (∀ x ∈ C'.pts, H.holds x) ∨ (∀ x ∈ C'.pts, ¬ H.holds x) := by
-      intro C' hC' H hH
-      rw [List.mem_flatMap] at hC'
-      obtain ⟨C, hC, hC'C⟩ := hC'
-      have hsub : C'.pts ⊆ C.pts := fun x hx =>
-        ((Classical.choose_spec (Mo442142.snap_apex_to_nat C)).1.1 x).mpr ⟨C', hC'C, hx⟩
-      rcases hL₁_sign C hC H hH with h_pos | h_neg
-      · exact Or.inl fun x hx => h_pos x (hsub hx)
-      · exact Or.inr fun x hx => h_neg x (hsub hx)
-    let P : Fin L.length → ConePiece n := fun idx =>
-      Mo442142.mkConePiece M X (L.get idx)
-        (Classical.choose (hL_nat (L.get idx) (List.mem_iff_get.mpr ⟨idx, rfl⟩)))
-    have hP_reg : ∀ idx : Fin L.length, (P idx).region (Set.Ici 0) = (L.get idx).pts := by
-      intro idx
-      exact Mo442142.mkConePiece_region_Ici hM X (L.get idx)
-        (Classical.choose (hL_nat (L.get idx) (List.mem_iff_get.mpr ⟨idx, rfl⟩)))
-        (Classical.choose_spec (hL_nat (L.get idx) (List.mem_iff_get.mpr ⟨idx, rfl⟩)))
-    refine ⟨L.length, P, ?_, ?_⟩
-    · intro x
-      obtain ⟨C, hC, hxC⟩ := (hL_part.1 x).mp (Set.mem_univ x)
-      obtain ⟨idx, rfl⟩ := List.mem_iff_get.mp hC
-      refine ⟨idx, ?_, ?_⟩
-      · change x ∈ (P idx).region (Set.Ici 0)
-        rw [hP_reg idx]
-        exact hxC
-      · intro idx' hx'
-        change x ∈ (P idx').region (Set.Ici 0) at hx'
-        rw [hP_reg idx'] at hx'
-        by_contra hne
-        have hpw := List.pairwise_iff_get.mp hL_part.2
-        rcases lt_or_gt_of_ne hne with hlt | hgt
-        · exact (Set.disjoint_left.mp (hpw idx' idx hlt)) hx' hxC
-        · exact (Set.disjoint_left.mp (hpw idx idx' hgt)) hxC hx'
-    · intro idx
-      refine ⟨?_, ?_⟩
-      · exact Mo442142.mkConePiece_pattern_mem M X (L.get idx) _
-      · refine Mo442142.mkConePiece_periodic hM X (L.get idx)
-          (Classical.choose (hL_nat (L.get idx) (List.mem_iff_get.mpr ⟨idx, rfl⟩)))
-          (Classical.choose_spec (hL_nat (L.get idx) (List.mem_iff_get.mpr ⟨idx, rfl⟩)))
-          fun x hx y hy hxy_mod => ?_
-        refine h_det x y (fun H hH => ?_) hxy_mod
-        rcases hL_sign (L.get idx) (List.mem_iff_get.mpr ⟨idx, rfl⟩) H hH with h_pos | h_neg
-        · exact iff_of_true (h_pos x hx) (h_pos y hy)
-        · exact iff_of_false (h_neg x hx) (h_neg y hy)
-  · rintro ⟨m, P, hpart, hper⟩
-    exact Mo442142.semilinear_of_cone_partition m P hpart fun i => (hper i).2
+    obtain ⟨m, P, hp, hf⟩ := MO442142.forward_cover hX
+    exact ⟨m, P, fun x => hp.2 x (Set.mem_univ _), hf⟩
+  · rintro ⟨m, P, hp, hf⟩
+    exact MO442142.semilinear_of_regions P hp (fun i => (hf i).2)

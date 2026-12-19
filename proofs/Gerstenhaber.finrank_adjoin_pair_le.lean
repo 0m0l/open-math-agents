@@ -23,6 +23,7 @@ following Wadsworth's (1990) module-theoretic proof:
 -/
 
 -- Original formalization by @TheWaler, PR #778, following Wadsworth (1990).
+-- Previous Cayley–Hamilton simplification by @rodolfoquint, PR #28553.
 -- The finitely generated module Cayley–Hamilton helper now uses Mathlib’s
 -- representing-matrix algebra and its surjective map to module endomorphisms.
 
@@ -273,14 +274,9 @@ private lemma finrank_adjoin_le_of_equiv_directSum_pow
       exact ⟨bR x, by simp [map_smul]⟩
     let bk : Nk →ₗ[K[X]] Nk := bR.restrict hNk_inv
     have hbk_pow : ∀ (m : ℕ) (y : Nk), ((bk ^ m) y : Ma) = (bR ^ m) (y : Ma) := by
-      intro m
-      induction m with
-      | zero => intro y; rfl
-      | succ m ih =>
-        intro y
-        rw [pow_succ', Module.End.mul_apply, pow_succ', Module.End.mul_apply]
-        change bR ((bk ^ m) y : Ma) = bR ((bR ^ m) (y : Ma))
-        rw [ih y]
+      intro m y
+      rw [Module.End.pow_restrict]
+      rfl
     let w : Fin k.1 → Nk := fun i =>
       ⟨p ^ e k • v ⟨i.1, lt_trans i.2 k.2⟩, ⟨v ⟨i.1, lt_trans i.2 k.2⟩, rfl⟩⟩
     have hw_span : Submodule.span K[X] (Set.range w) = ⊤ := by
@@ -363,15 +359,8 @@ private lemma finrank_adjoin_le_of_equiv_directSum_pow
     intro k
     let S1 : Submodule K (Module.End K M) := C (k.1 + 1)
     let P0 : Submodule K S1 := (C k.1).comap S1.subtype
-    have hP0_eq : Module.finrank K P0 = Module.finrank K (C k.1) := by
-      let eqP : P0 ≃ₗ[K] C k.1 :=
-        { toFun := fun x => ⟨x.1.1, x.2⟩
-          invFun := fun x => ⟨⟨x.1, hC_mono k.1 x.2⟩, x.2⟩
-          map_add' := fun _ _ => rfl
-          map_smul' := fun _ _ => rfl
-          left_inv := fun _ => rfl
-          right_inv := fun _ => rfl }
-      exact eqP.finrank_eq
+    have hP0_eq : Module.finrank K P0 = Module.finrank K (C k.1) :=
+      (Submodule.comapSubtypeEquivOfLe (hC_mono k.1)).finrank_eq
     have hquot_add : Module.finrank K (S1 ⧸ P0) + Module.finrank K P0 = Module.finrank K S1 :=
       Submodule.finrank_quotient_add_finrank P0
     let g : K[X] →ₗ[K] (S1 ⧸ P0) :=
@@ -519,14 +508,7 @@ private lemma finrank_adjoin_end_le
         (⨁ j : Fin d, K[X] ⧸ (K[X] ∙ p i ^ k' j)) :=
       DirectSum.lequivCongrLeft K[X] σ.symm
     let eWT : W i ≃ₗ[K] T i :=
-      { toFun := fun x => ⟨Module.AEval'.of a x.1, x.2⟩
-        invFun := fun y => ⟨(Module.AEval'.of a).symm y.1, by
-          change Module.AEval'.of a ((Module.AEval'.of a).symm y.1) ∈ T i
-          simp [y.2]⟩
-        map_add' := fun _ _ => rfl
-        map_smul' := fun _ _ => rfl
-        left_inv := fun _ => rfl
-        right_inv := fun _ => rfl }
+      (Module.AEval'.of a).ofSubmodule' ((T i).restrictScalars K)
     let eWi : Module.AEval' (ai i) ≃ₗ[K[X]] T i :=
       LinearEquiv.ofAEval (ai i) eWT fun x => by
         apply Subtype.ext
@@ -561,26 +543,10 @@ private lemma finrank_adjoin_end_le
       · subst hx
         exact Algebra.subset_adjoin (Set.mem_insert_of_mem _ (Set.mem_singleton _))
     · intro c
-      have heq : (algebraMap K (Module.End K M) c).restrict
-          (hW_comm_inv i _ (hadj_comm _ (algebraMap_mem _ c))) =
-          algebraMap K (Module.End K (W i)) c := by
-        ext ⟨m, hm⟩
-        simp [Algebra.algebraMap_eq_smul_one]
-      rw [heq]
       exact algebraMap_mem _ c
     · intro x y hx hy ihx ihy
-      have heq : (x + y).restrict (hW_comm_inv i _ (hadj_comm _ (add_mem hx hy))) =
-          x.restrict (hW_comm_inv i x (hadj_comm x hx)) +
-            y.restrict (hW_comm_inv i y (hadj_comm y hy)) := by
-        ext ⟨m, hm⟩; rfl
-      rw [heq]
       exact add_mem ihx ihy
     · intro x y hx hy ihx ihy
-      have heq : (x * y).restrict (hW_comm_inv i _ (hadj_comm _ (mul_mem hx hy))) =
-          x.restrict (hW_comm_inv i x (hadj_comm x hx)) *
-            y.restrict (hW_comm_inv i y (hadj_comm y hy)) := by
-        ext ⟨m, hm⟩; rfl
-      rw [heq]
       exact mul_mem ihx ihy
   -- Injective `K`-linear restriction map into `∀ i : I, (Algebra.adjoin K {ai i, bi i}).toSubmodule`
   let S : ∀ i : I, Submodule K (Module.End K (W i)) := fun i =>
@@ -623,17 +589,8 @@ private lemma finrank_adjoin_end_le
     have : ∀ i : I, Module.Finite K (T i) := fun i =>
       Module.Finite.of_injective ((T i).restrictScalars K).subtype Subtype.val_injective
     have : ∀ i : I, Module.Free K (T i) := fun _ => Module.Free.of_divisionRing K _
-    have hTW : ∀ i : I, Module.finrank K (T i) = Module.finrank K (W i) := fun i => by
-      let eqTW : T i ≃ₗ[K] W i :=
-        { toFun := fun y => ⟨(Module.AEval'.of a).symm y.1, by
-            change Module.AEval'.of a ((Module.AEval'.of a).symm y.1) ∈ T i
-            simp [y.2]⟩
-          invFun := fun x => ⟨Module.AEval'.of a x.1, x.2⟩
-          map_add' := fun _ _ => rfl
-          map_smul' := fun _ _ => rfl
-          left_inv := fun _ => rfl
-          right_inv := fun _ => rfl }
-      exact eqTW.finrank_eq
+    have hTW : ∀ i : I, Module.finrank K (T i) = Module.finrank K (W i) := fun i =>
+      ((Module.AEval'.of a).ofSubmodule' ((T i).restrictScalars K)).finrank_eq.symm
     rw [h1, h2, Module.finrank_directSum]
     exact Finset.sum_congr rfl fun i _ => hTW i
   calc

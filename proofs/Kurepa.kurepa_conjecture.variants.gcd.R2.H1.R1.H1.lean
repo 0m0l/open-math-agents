@@ -1,0 +1,4 @@
+import OMAReductions.R_Kurepa_kurepa_conjecture_variants_gcd_R2_H1_R1
+
+theorem OMA.solution : OMA.R_Kurepa_kurepa_conjecture_variants_gcd_R2_H1_R1.H1 := by
+  exact OMA.R_Kurepa_kurepa_conjecture_variants_gcd_R2_H1_R1.jump_estimate

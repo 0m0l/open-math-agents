@@ -41,38 +41,7 @@ private theorem cert (t : ℝ) (a b c d e : Bool)
     obstruction t = 0 := by
   cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> simp only [edge, Bool.false_eq_true, ↓reduceIte, gram] at h
   all_goals unfold obstruction
-  · linear_combination (t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*t*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*t*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*t*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*t*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (2*t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-(t - 3)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*t^2*(t - 3)*(t - 2)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)) * h
-  · linear_combination (-2*t^2*(t - 3)*(t - 2)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)) * h
-  · linear_combination (-2*t*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*t*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-(t - 3)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*t^2*(t - 3)*(t - 2)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)) * h
-  · linear_combination (-2*t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (2*t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*t^2*(t - 3)*(t - 2)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)) * h
-  · linear_combination (-2*t*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*t^2*(t - 3)*(t - 2)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)) * h
-  · linear_combination (-2*t*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (-2*t^2*(t - 3)*(t - 2)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)) * h
-  · linear_combination (-2*t*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (t^2*(t - 3)*(t - 2)*(t + 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h
-  · linear_combination (2*t*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h
+  all_goals first | (linear_combination (-2*t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 3*t + 1)) * h) | (linear_combination (-2*t^2*(t - 3)*(t - 2)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)) * h) | (linear_combination (-2*t*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h) | (linear_combination (-2*t*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 3*t + 1)) * h) | (linear_combination (-2*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h) | (linear_combination (2*t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h) | (linear_combination (-(t - 3)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h) | (linear_combination (t^2*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h) | (linear_combination (t^2*(t - 3)*(t - 2)*(t + 1)*(3*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h) | (linear_combination (2*t*(t - 3)*(t - 2)*(t + 1)*(2*t - 1)*(t^2 - 4*t + 1)*(t^2 - 3*t + 1)) * h)
 
 private theorem chooseEdge {t v : ℝ} (h : v = 1 ∨ v = t) :
     ∃ b : Bool, v = edge t b := by

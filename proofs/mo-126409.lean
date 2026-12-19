@@ -6,13 +6,9 @@ open scoped ComplexConjugate
 theorem OMA.solution : type_of% @OMA.S_mo_126409.main := by
   intro n hn r hr
   classical
-  have hn' : 0 < (n : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne n)
-  have nc : (n : ℂ) ≠ 0 := by exact_mod_cast hn'.ne'
+  have hn' : 0 < (n : ℝ) := by exact_mod_cast NeZero.pos n
+  have nc : (n : ℂ) ≠ 0 := NeZero.ne _
   let χ : AddChar (ZMod n) ℂ := ZMod.stdAddChar
-  have chconj (x : ZMod n) : conj (χ x) = χ (-x) := by
-    apply AddChar.starComp_apply
-    rw [ringChar.eq (ZMod n) n]
-    exact Nat.pos_of_ne_zero (NeZero.ne n)
   have orth (x : ZMod n) : ∑ j, χ (j*x) = if x=0 then (n : ℂ) else 0 := by
     simpa [χ] using AddChar.sum_mulShift x (ZMod.isPrimitive_stdAddChar n)
   obtain ⟨S, _, hs⟩ := Finset.exists_subset_card_eq
@@ -21,7 +17,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_126409.main := by
     let v := hat h
     have hf (k : ZMod n) : ∑ x, χ (k*x) * conj (v x) = conj (h k : ℂ) := by
       have H := congrArg (fun f : ZMod n → ℂ => conj (f k)) (ZMod.dft.apply_symm_apply (fun a => (h a : ℂ)))
-      simpa [ZMod.dft_apply, smul_eq_mul, v, hat, χ, ← chconj, mul_comm] using H
+      simpa [ZMod.dft_apply, smul_eq_mul, v, hat, χ, AddChar.map_neg_eq_conj, mul_comm] using H
     have hsf (k b : ZMod n) :
         ∑ j, χ (k*j) * conj (v (b+j)) = χ (-(k*b)) * conj (h k : ℂ) := by
       rw [← hf]
@@ -90,14 +86,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_126409.main := by
   intro hdense
   apply le_antisymm _ lb
   let z := Real.sqrt ((r : ℝ)/n)
-  have rp : 0 < (r : ℝ) := by
-    have := Nat.pos_of_ne_zero (NeZero.ne n)
-    exact_mod_cast (show 0 < r by omega)
+  have rp : 0 < (r : ℝ) := Nat.cast_pos.2 (by have := NeZero.pos n; omega)
   have hz : 0 < z := Real.sqrt_pos.mpr (div_pos rp hn')
   have hz2 : z^2 = (r : ℝ)/n := Real.sq_sqrt (div_nonneg rp.le hn'.le)
-  have qtr : 1/4 ≤ (r : ℝ)/n := (le_div_iff₀ hn').mpr (by
-    have : (n : ℝ) ≤ 4*r := by exact_mod_cast hdense
-    linarith)
+  have qtr : 1/4 ≤ (r : ℝ)/n := by
+    rw [le_div_iff₀ hn']; linarith [show (n : ℝ) ≤ 4*r by exact_mod_cast hdense]
   have half : 1/2 ≤ z := by nlinarith
   let d : ℝ := 1/(2*z)
   have hd : 0 ≤ d := by dsimp [d]; positivity
@@ -116,15 +109,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_126409.main := by
     simp only [mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, mul_ite, mul_zero,
       Finset.sum_ite_eq', Finset.mem_univ, if_true, zero_mul, neg_zero, AddChar.map_zero_eq_one, one_mul]
     simp_rw [← mul_neg, orth]
-    by_cases e : j=0 <;> simp [e, nc, add_comm] <;> field_simp
+    by_cases e : j=0 <;> simp [e, add_comm] <;> field_simp
   have unit (j : ZMod n) : ‖ZMod.dft v j‖ = 1 := by
     rw [dv]
     by_cases e : j=0
     · rw [if_pos e]
       nlinarith [cn (2*d), norm_nonneg (c + ((2*d : ℝ) : ℂ))]
-    · rw [if_neg e]
-      rw [add_zero]
-      have e0 : ‖c‖^2 = 1 := by simpa only [Complex.ofReal_zero, add_zero, zero_pow (by decide : 2 ≠ 0), mul_zero, sub_zero] using cn 0
+    · rw [if_neg e, add_zero]
+      have e0 : ‖c‖^2 = 1 := by simpa using cn 0
       nlinarith only [e0, norm_nonneg c]
   let h (j : ZMod n) : Circle := ⟨ZMod.dft v j, mem_sphere_zero_iff_norm.mpr (unit j)⟩
   have hv : hat h = v := ZMod.dft.symm_apply_apply v
@@ -141,7 +133,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_126409.main := by
   have avgC : (r : ℂ) * (((2*d : ℝ) : ℂ)/n) = (z : ℂ) := by exact_mod_cast avg
   rw [hv]
   simp only [v, Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, ha, avgC,
-    Finset.sum_ite_eq', Finset.mem_univ]
+    Finset.sum_ite_eq']
   by_cases h0 : (0 : ZMod n) ∈ A
   · rw [if_pos h0, add_comm]
     change ‖c + (z : ℂ)‖ ≤ z

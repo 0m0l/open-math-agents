@@ -1,5 +1,7 @@
 import OMAReductions.R_DirichletCharacter_simple_prop_one_hundred_R2_H2_R1
 
+open DirichletCharacter
+
 -- Credit: @Oceanswave
 
 /-!
@@ -28,23 +30,22 @@ private lemma dirichlet_mod_two_eq_one (χ : DirichletCharacter ℂ 2) : χ = 1 
     apply hne
     rw [← ZMod.natCast_zmod_val (a : ZMod 2), hv0]
     rfl
-  have hval1 : (a : ZMod 2).val = 1 := by omega
   have ha1 : (a : ZMod 2) = 1 := by
-    rw [← ZMod.natCast_zmod_val (a : ZMod 2), hval1]
+    rw [← ZMod.natCast_zmod_val (a : ZMod 2), show (a : ZMod 2).val = 1 by omega]
     rfl
-  rw [ha1, map_one, map_one]
+  simp [ha1]
 
 theorem OMA.solution : OMA.R_DirichletCharacter_simple_prop_one_hundred_R2_H2_R1.H1 := by
   refine ⟨?_, ?_, ?_⟩
   · intro χ hχ
-    have h1 : χ = 1 := dirichlet_mod_two_eq_one χ
-    rw [DirichletCharacter.isPrimitive_def, h1, DirichletCharacter.conductor_one] at hχ
+    rw [isPrimitive_def, dirichlet_mod_two_eq_one χ, conductor_one] at hχ
     omega
   · intro χ
-    exact DirichletCharacter.LFunction_modOne_eq
-  · intro M _ hM3 χ hχ
+    exact LFunction_modOne_eq
+  · intro M _ _ χ hχ
     have hne1 : χ ≠ 1 := by
       intro h1
-      rw [DirichletCharacter.isPrimitive_def, h1, DirichletCharacter.conductor_one] at hχ
+      rw [isPrimitive_def, h1, conductor_one] at hχ
       omega
-    exact ⟨hne1, DirichletCharacter.differentiable_LFunction hne1⟩
+    exact ⟨hne1, differentiable_LFunction hne1⟩
+

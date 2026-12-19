@@ -156,44 +156,9 @@ lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 open OMA.S_oeis_a273769 in
-lemma oq0 : (onCount 913 0 : ℚ) = 1 := by
-  rw [on0]; norm_num
-open OMA.S_oeis_a273769 in
-lemma oq1 : (onCount 913 1 : ℚ) = 4 := by
-  rw [on1]; norm_num
-open OMA.S_oeis_a273769 in
-lemma oq2 : (onCount 913 2 : ℚ) = 17 := by
-  rw [on2]; norm_num
-open OMA.S_oeis_a273769 in
-lemma oq3 : (onCount 913 3 : ℚ) = 48 := by
-  rw [on3]; norm_num
-open OMA.S_oeis_a273769 in
-lemma oq4 : (onCount 913 4 : ℚ) = 81 := by
-  rw [onQ 4 (by norm_num)]; norm_num
-open OMA.S_oeis_a273769 in
-lemma oq5 : (onCount 913 5 : ℚ) = 121 := by
-  rw [onQ 5 (by norm_num)]; norm_num
-open OMA.S_oeis_a273769 in
-lemma oq6 : (onCount 913 6 : ℚ) = 169 := by
-  rw [onQ 6 (by norm_num)]; norm_num
-open OMA.S_oeis_a273769 in
-lemma e0 : (a 0 : ℚ) = 3 := by
-  unfold a; push_cast; rw [oq1, oq0]; norm_num
-open OMA.S_oeis_a273769 in
-lemma e1 : (a 1 : ℚ) = 13 := by
-  unfold a; push_cast; rw [oq2, oq1]; norm_num
-open OMA.S_oeis_a273769 in
-lemma e2 : (a 2 : ℚ) = 31 := by
-  unfold a; push_cast; rw [oq3, oq2]; norm_num
-open OMA.S_oeis_a273769 in
-lemma e3 : (a 3 : ℚ) = 33 := by
-  unfold a; push_cast; rw [oq4, oq3]; norm_num
-open OMA.S_oeis_a273769 in
-lemma e4 : (a 4 : ℚ) = 40 := by
-  unfold a; push_cast; rw [oq5, oq4]; norm_num
-open OMA.S_oeis_a273769 in
-lemma e5 : (a 5 : ℚ) = 48 := by
-  unfold a; push_cast; rw [oq6, oq5]; norm_num
+lemma ee : (a 0 : ℚ) = 3 ∧ (a 1 : ℚ) = 13 ∧ (a 2 : ℚ) = 31 ∧ (a 3 : ℚ) = 33 ∧ (a 4 : ℚ) = 40 ∧ (a 5 : ℚ) = 48 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold a <;> push_cast <;>
+    simp (disch := norm_num) only [on0, on1, on2, on3, onQ] <;> norm_num
 open OMA.S_oeis_a273769 in
 lemma aQ (n : ℕ) (hn : 4 ≤ n) : (a n : ℚ) = ((2 * ((n : ℚ) + 1) + 1) ^ 2) - ((2 * (n : ℚ) + 1) ^ 2) := by
   unfold a; push_cast; rw [onQ (n + 1) (by omega), onQ n (by omega)]; push_cast; ring
@@ -201,6 +166,7 @@ end A273769Aux
 set_option maxHeartbeats 1600000 in
 open OMA.S_oeis_a273769 A273769Aux PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a273769.main := by
+  obtain ⟨e0, e1, e2, e3, e4, e5⟩ := ee
   refine ⟨?_, ?_, ?_⟩
   · intro n hn
     rw [aQ n (by omega)]

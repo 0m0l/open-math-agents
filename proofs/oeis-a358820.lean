@@ -15,9 +15,7 @@ theorem a358820_ex (n : ℕ) (hn : 0 < n) : ∃ k, eligible n (fun j _ => a j) k
     rw [show n - 1 + 1 = n by omega]
   · intro j hj hjn h
     have h1 : a j ≤ (Finset.range n).sup a := Finset.le_sup (Finset.mem_range.2 hjn)
-    have h2 : p ≤ p ^ (n - 1) := by
-      calc p = p ^ 1 := (pow_one p).symm
-        _ ≤ p ^ (n - 1) := Nat.pow_le_pow_right hp.pos (by omega)
+    have h2 : p ≤ p ^ (n - 1) := Nat.le_self_pow (by omega) p
     simp only at h
     omega
 
@@ -38,17 +36,15 @@ theorem a358820_inj (i j : ℕ) (hi : 0 < i) (hij : i < j) : a i ≠ a j :=
 theorem OMA.solution : type_of% @OMA.S_oeis_a358820.main := by
   refine ⟨fun n hn => (a358820_spec n hn).1, ?_, ?_⟩
   · intro i hi j hj h
-    simp only [Set.mem_Ioi] at hi hj
     rcases lt_trichotomy i j with hij | hij | hij
-    · exact absurd h (a358820_inj i j hi hij)
+    · exact (a358820_inj i j hi hij h).elim
     · exact hij
-    · exact absurd h.symm (a358820_inj j i hj hij)
+    · exact (a358820_inj j i hj hij h.symm).elim
   · intro m hm
     simp only [Set.mem_Ioi] at hm
     by_contra hne
     have hne' : ∀ n, 0 < n → a n ≠ m := fun n hn h => hne ⟨n, hn, h⟩
-    have hd : 0 < d m := by
-      unfold d; exact Finset.card_pos.2 ⟨1, Nat.one_mem_divisors.2 (by omega)⟩
+    have hd : 0 < d m := Finset.card_pos.2 ⟨1, Nat.one_mem_divisors.2 (by omega)⟩
     have hlt : ∀ t, 0 < t → a (d m * t) < m ∧ 0 < a (d m * t) := by
       intro t ht
       have hpos : 0 < d m * t := Nat.mul_pos hd ht
@@ -62,7 +58,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a358820.main := by
       omega
     have hinj : Set.InjOn (fun t => a (d m * t)) (Finset.Icc 1 m : Set ℕ) := by
       intro s hs t ht h
-      simp only [Finset.coe_Icc, Set.mem_Icc] at hs ht
+      simp at hs ht
       by_contra hst
       rcases lt_or_gt_of_ne hst with h1 | h1
       · exact a358820_inj (d m * s) (d m * t) (Nat.mul_pos hd (by omega))

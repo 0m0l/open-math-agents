@@ -1,0 +1,104 @@
+# The site lane split's work (tools/site_split.sh), on a rented (self-hosted) runner: the one workflow a rented runner
+# ever runs. A workflow of its own, started only by a dispatch (workflow_dispatch) from batch-pr.yml's site_claim job,
+# and run on the branch rented-lane (protected, maintainers' pushes only; its copy of this file is the one that runs):
+# so its runs are never in main's cache scope: the rented runner can write no cache that a run on main restores
+# (lean-mnt-v1-*, oma-open-map-v3-*, review-vote-state-*, the sweeps'; it could still read main's, as any branch can,
+# public data only). This run restores and saves no cache at all. What it could write lands in rented-lane's own scope,
+# which only a run on rented-lane reads: so the branch rented-lane holds this file ALONE (an orphan branch: no other
+# workflow exists on that ref, so no hosted job ever runs there and restores what a rented runner saved). Its tools
+# are main's, cloned below; this file on main is the one GitHub dispatches by name, its copy on rented-lane the one run.
+# Its inputs are set by the claim job and nothing else (the rented runner cannot change a run's inputs or its name):
+# claim_sha256, the sha256 of claim.json (the claim job's output: everything here is checked against it before it is
+# read); claim_run_id, the claim's run of batch-pr.yml, whose artifact site-claim holds claim.json; correlation_id,
+# "<that run's id>-<its attempt>-<claim id>", in this run's name: batch-pr.yml's site_land job finds this run through
+# GitHub's API by it (run-name "rented-lane <correlation_id>", event workflow_dispatch, branch rented-lane, this file's
+# path), takes its conclusion from the API, and reads its artifact site-result (batch ids only) as untrusted data.
+# The one job: permissions actions: read only (to download site-claim from the claim's run), no OIDC token, no write of
+# any kind; the environment rented-check (LtS allows only the branch rented-lane there) with the secrets
+# LEANFAST_SITELANE_KEY_ID and LEANFAST_SITELANE_SECRET, the rented runner's own key on the checking server
+# (lts-sitelane-1); main read anonymously. Every action pinned to a commit.
+name: rented-lane
+run-name: rented-lane ${{ inputs.correlation_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      claim_sha256: { description: "sha256 of claim.json (batch-pr.yml site_claim's output)", required: true }
+      claim_run_id: { description: "The claim's run of batch-pr.yml (its artifact site-claim)", required: true }
+      correlation_id: { description: "<claim run id>-<attempt>-<claim id>: this run's name, by which the land job finds it", required: true }
+permissions:
+  actions: read
+# (one run per correlation id: a second dispatch of the same claim waits, and the land job then uses neither)
+concurrency:
+  group: rented-lane-${{ inputs.correlation_id }}
+  cancel-in-progress: false
+jobs:
+  work:
+    name: site-work
+    runs-on: ${{ vars.RENTED_RUNNER_LABEL && fromJSON(format('["self-hosted",{0}]', toJSON(vars.RENTED_RUNNER_LABEL))) || 'ubuntu-latest' }}
+    environment: rented-check
+    timeout-minutes: 150
+    permissions:
+      actions: read   # site-claim, from the claim's run (actions/download-artifact with run-id); nothing else
+    steps:
+      - name: Rented runner, a dispatch on rented-lane only
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REPOSITORY: ${{ github.repository }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: |
+          ok=0
+          [[ $EVENT == workflow_dispatch && $REF == refs/heads/rented-lane && $REPOSITORY == lefttosolve2/open-math-agents &&
+             $WORKFLOW_REF == "lefttosolve2/open-math-agents/.github/workflows/rented-lane.yml@refs/heads/rented-lane" ]] && ok=1
+          if (( ! ok )); then
+            echo "::error title=Rented runner::only a dispatch of rented-lane.yml on refs/heads/rented-lane of lefttosolve2/open-math-agents runs here (this run: $EVENT of $WORKFLOW_REF): stopped"; exit 1
+          fi
+          echo "rented runner: $EVENT on $REF of $REPOSITORY"
+      - name: The dispatch's inputs
+        env:
+          SHA: ${{ inputs.claim_sha256 }}
+          RUN: ${{ inputs.claim_run_id }}
+          CORR: ${{ inputs.correlation_id }}
+        run: |
+          [[ $SHA =~ ^[0-9a-f]{64}$ && $RUN =~ ^[0-9]{1,20}$ && $CORR =~ ^[0-9]{1,20}-[0-9]{1,4}-c[0-9]{15,24}$ && ${CORR%%-*} == "$RUN" ]] ||
+            { echo "::error title=Rented runner::the dispatch's inputs are not a claim's: stopped"; exit 1; }
+          echo "claim run $RUN, correlation $CORR"
+      - name: Main, read anonymously
+        run: |
+          # (a fresh work directory: a self-hosted runner's temp may hold an earlier run's; the path checked before it goes)
+          D=$RUNNER_TEMP/split
+          [[ -n $RUNNER_TEMP && $RUNNER_TEMP == /* && -d $RUNNER_TEMP && $D == "$RUNNER_TEMP/split" ]] || { echo "::error::RUNNER_TEMP unusable"; exit 1; }
+          rm -rf -- "$D"; mkdir -p "$D/run"
+          # (tree-less: every commit, no trees or files until read; the work job reads main's tip and the claim's files,
+          # never a path's history: 9 Dec run 48280995490 spent 6m47s here in a blob-less clone, a tree-less one ~30 s)
+          git clone -q --filter=tree:0 --no-checkout "https://github.com/${{ github.repository }}" "$D/ws"
+          git -C "$D/ws" sparse-checkout set tools data reductions statements
+          git -C "$D/ws" checkout -q main
+          cp -R "$D/ws/tools" "$D/run/tools"   # (run from a copy: the checkout's HEAD may move)
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4
+        with:
+          name: site-claim
+          path: ${{ runner.temp }}/split/claim
+          run-id: ${{ inputs.claim_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+      - name: The claim's checks on the checking server
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ inputs.claim_sha256 }}
+          LEANFAST_URL: ${{ vars.LEANFAST_URL || '' }}
+          # (the rented runner's own key on the checking server, lts-sitelane-1: never the hosted jobs' LEANFAST_KEY_ID;
+          # the land job reads its batches with that one, through the server's read grant)
+          LEANFAST_KEY_ID: ${{ secrets.LEANFAST_SITELANE_KEY_ID }}
+          LEANFAST_SECRET: ${{ secrets.LEANFAST_SITELANE_SECRET }}
+          SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+        run: |
+          D=$RUNNER_TEMP/split
+          WS="$D/ws" BC="$D/bc" SITE_SPLIT=work SITE_SPLIT_CLAIM="$D/claim/claim.json" SITE_SPLIT_SHA256="$SHA" SITE_SPLIT_RESULT="$D/result.json" \
+            bash "$D/run/tools/site_batch.sh"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        with:
+          name: site-result
+          path: ${{ runner.temp }}/split/result.json
+          if-no-files-found: error
+          retention-days: 3

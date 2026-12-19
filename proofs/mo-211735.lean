@@ -1,71 +1,13 @@
 import OMAStatements.S_mo_211735
-open OMA.S_mo_211735
-private noncomputable abbrev unitFreq (i : ℤ) : Trig := Finsupp.single i 1
+open OMA.S_mo_211735 Finsupp
 
-private theorem diag_apply (f g : Trig) (k : ℤ) : diagonal f g k = f k * g k := by
-  classical
-  by_cases hk : k ∈ f.support
-  · simp [diagonal, Finsupp.finsetSum_apply, Finsupp.single_apply, hk]
-  · have hz : f k = 0 := by simpa using hk
-    simp [diagonal, Finsupp.finsetSum_apply, Finsupp.single_apply, hk, hz]
-
+-- Forward: S is the set of frequencies whose unit single lies in V; simp computes the relevant diagonal and product.
+-- Backward: diagonal and product are sums of singles supported in S, so they lie in Finsupp.supported.
 theorem OMA.solution : type_of% @OMA.S_mo_211735.main := by
-  classical
-  intro V
-  constructor
-  · intro ⟨hd,hp⟩
-    let S : Set ℤ := {i | unitFreq i ∈ V}
-    refine ⟨S, ?_, ?_⟩
-    · intro a ha b hb
-      have hh := hp _ ha _ hb
-      change unitFreq (a+b) ∈ V
-      have e : product (unitFreq a) (unitFreq b) = unitFreq (a+b) := by
-        ext k
-        by_cases h : a+b = k
-        · subst k; simp [unitFreq, product, Finsupp.finsetSum_apply]
-        · simp [unitFreq, product, Finsupp.finsetSum_apply, Finsupp.single_apply, h]
-      rw [← e]
-      exact hh
-    · intro f
-      constructor
-      · intro hf i hi
-        have hdi := hd f hf (Finsupp.single i (f i)⁻¹)
-        have eq : diagonal f (Finsupp.single i (f i)⁻¹) = unitFreq i := by
-          ext j
-          by_cases hj : i = j
-          · subst j; simp [diag_apply, unitFreq, hi]
-          · simp [diag_apply, unitFreq, Finsupp.single_apply, hj]
-        change unitFreq i ∈ V
-        rwa [eq] at hdi
-      · intro hs
-        have he : f = ∑ i ∈ f.support, f i • unitFreq i := by
-          ext j
-          by_cases h : j ∈ f.support
-          · simp [Finsupp.finsetSum_apply, unitFreq, Finsupp.single_apply, mul_ite, h]
-          · have hz : f j = 0 := by simpa using h
-            simp [Finsupp.finsetSum_apply, unitFreq, Finsupp.single_apply, mul_ite,h,hz]
-        rw [he]
-        exact V.sum_mem fun i hi => V.smul_mem _ (hs i (Finsupp.mem_support_iff.mp hi))
-  · rintro ⟨S,hs,hV⟩
-    constructor
-    · intro f hf g
-      apply (hV _).2
-      intro i hi
-      apply (hV _).1 hf i
-      intro hz
-      exact hi (by simp [diag_apply,hz])
-    · intro f hf g hg
-      apply (hV _).2
-      intro k hk
-      by_contra hn
-      apply hk
-      unfold product
-      simp only [Finsupp.finsetSum_apply]
-      apply Finset.sum_eq_zero
-      intro i hi
-      apply Finset.sum_eq_zero
-      intro j hj
-      have hij := hs i ((hV f).1 hf i (Finsupp.mem_support_iff.mp hi))
-                     j ((hV g).1 hg j (Finsupp.mem_support_iff.mp hj))
-      have neq : i+j ≠ k := fun he => hn (he ▸ hij)
-      simp [Finsupp.single_apply, neq]
+  refine fun V => ⟨fun ⟨hd, hp⟩ => ⟨{i | single i 1 ∈ V}, fun a ha b hb => by simpa [product, -single_mul] using hp _ ha _ hb,
+    fun f => ⟨fun hf i hi => by simpa [diagonal, single_apply, apply_ite (single _), hi, -single_mul] using hd f hf (single i (f i)⁻¹),
+      fun hs => f.sum_single ▸ V.sum_mem fun c hc => by simpa using V.smul_mem (f c) (hs c (mem_support_iff.1 hc))⟩⟩, fun ⟨S, hs, hV⟩ => ?_⟩
+  have G f (hf : f ∈ V) i (hi : i ∈ f.support) : i ∈ S := (hV f).1 hf i (mem_support_iff.1 hi)
+  have H f (h : f ∈ supported ℂ ℂ S) : f ∈ V := (hV f).2 fun k hk => h (mem_support_iff.2 hk)
+  exact ⟨fun f hf g => H _ (sum_mem fun i hi => single_mem_supported ℂ _ (G f hf i hi)),
+    fun f hf g hg => H _ (sum_mem fun i hi => sum_mem fun j hj => single_mem_supported ℂ _ (hs _ (G f hf i hi) _ (G g hg j hj)))⟩

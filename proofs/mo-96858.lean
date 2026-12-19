@@ -16,13 +16,8 @@ theorem key {V : Type} [Fintype V] (G : SimpleGraph V) (τ σ : Setoid V)
     intro z b
     have hb : ∀ a, Quotient.mk τ a = b ↔ τ (Quotient.out b) a := by
       intro a
-      constructor
-      · intro h
-        have : Quotient.mk τ a = Quotient.mk τ (Quotient.out b) := by rw [h, Quotient.out_eq]
-        exact τ.symm (Quotient.exact this)
-      · intro h
-        rw [← Quotient.out_eq b]
-        exact (Quotient.sound (τ.symm h))
+      exact ⟨fun h => τ.symm (Quotient.exact (h.trans (Quotient.out_eq b).symm)),
+        fun h => (Quotient.sound (τ.symm h)).trans (Quotient.out_eq b)⟩
     split_ifs with hs
     · congr 1
       ext a
@@ -32,13 +27,11 @@ theorem key {V : Type} [Fintype V] (G : SimpleGraph V) (τ σ : Setoid V)
       · rintro ⟨h1, h3⟩; exact ⟨⟨h1, σ.trans hs (hle h3)⟩, h3⟩
     · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
       intro a ha hab
-      rw [hb] at hab
-      simp only [Finset.mem_filter] at ha
-      exact hs (σ.trans ha.2 (σ.symm (hle hab)))
+      exact hs (σ.trans (Finset.mem_filter.1 ha).2 (σ.symm (hle ((hb a).1 hab))))
   rw [Finset.card_eq_sum_card_fiberwise (f := Quotient.mk τ) (t := Finset.univ)
-      (fun _ _ => Finset.mem_coe.2 (Finset.mem_univ _)),
+      (fun _ _ => by simp),
     Finset.card_eq_sum_card_fiberwise (f := Quotient.mk τ) (t := Finset.univ)
-      (fun _ _ => Finset.mem_coe.2 (Finset.mem_univ _))]
+      (fun _ _ => by simp)]
   apply Finset.sum_congr rfl
   intro b _
   rw [fib v b, fib w b]
@@ -68,4 +61,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_96858.main := by
   refine ⟨sSup S, ⟨heq, hle, hmax⟩, ?_⟩
   rintro σ ⟨h1, h2, h3⟩
   exact le_antisymm (hmax σ h1 h2) (h3 _ heq hle)
+
 

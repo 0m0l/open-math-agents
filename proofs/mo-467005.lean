@@ -1,185 +1,102 @@
 import OMAStatements.S_mo_467005
-open Finset Fin Matrix
 
--- Problem: MathOverflow 467005, the circular matrix C with C i j = x_i x_(i+1) ... x_(j-1) (cyclic).
--- With S the weighted cyclic shift and P the product of all x_i, row subtraction gives
--- C * (1 - S) = (1 - P) * I, and expanding det (1 - S) along column 0 gives 1 - P.
--- If P is not 1 this yields det C = (1 - P)^n and the inverse formula; if P = 1 then every x_i = 1
--- (they lie in [0, 1]), so C is the all-ones matrix, whose determinant is 0^n.
-
-namespace OMA.MO467005
-open OMA.S_mo_467005
+namespace OMA.S_mo_467005
 open scoped Fin.NatCast
+variable {R : Type*} [CommRing R] {n : ℕ} (x : Fin (n+1) → R)
 
-theorem path_full {n : ℕ} (x : Fin (n+1) → ℝ) (i : Fin (n+1)) :
-    path x i (n+1) = ∏ j, x j := by
-  unfold path
-  rw [← prod_univ_eq_prod_range (fun t => x (i + (t : Fin (n+1))))]
-  simp only [cast_val_eq_self]
-  exact Fintype.prod_equiv (Equiv.addLeft i) _ _ (fun _ => rfl)
+lemma path_step (i : Fin (n+1)) (k : ℕ) :
+    path x i (k+1) = x i * path x (i+1) k := by
+  simp only [path,Finset.prod_range_succ',Nat.cast_add,Nat.cast_one,Nat.cast_zero,add_zero]
+  rw [mul_comm]
+  congr 1
+  apply Finset.prod_congr rfl
+  intro t ht
+  congr 1
+  ac_rfl
 
-theorem mul_eq {n : ℕ} (x : Fin (n+1) → ℝ) :
-    circular x * (1 - shift x) = (1 - ∏ j, x j) • (1 : Matrix _ _ ℝ) := by
+lemma path_cycle (i : Fin (n+1)) : path x i (n+1) = ∏ j, x j := by
+  rw [path,Finset.prod_range]
+  simpa using Equiv.prod_comp (Equiv.addLeft i) x
+
+lemma difference_entry (i j : Fin (n+1)) :
+    circular x i j - x i * circular x (i+1) j =
+      if i=j then 1-∏ k, x k else 0 := by
+  change path x i (j-i).val - x i * path x (i+1) (j-(i+1)).val = _
+  by_cases h : i=j
+  · subst j
+    simp only [sub_self,Fin.val_zero,if_true]
+    rw [show i-(i+1) = -1 by abel, Fin.coe_neg_one, ←path_step, path_cycle]
+    simp [path]
+  · rw [if_neg h,sub_eq_zero,←path_step]
+    congr 1
+    have hn : j-i ≠ 0 := sub_ne_zero.mpr (Ne.symm h)
+    rw [show j-(i+1) = (j-i)-1 by abel,Fin.val_sub_one_of_ne_zero hn]
+    have := Fin.val_ne_zero_iff.mpr hn
+    omega
+
+lemma shift_mul (M : Matrix (Fin (n+1)) (Fin (n+1)) R) (i j : Fin (n+1)) :
+    (shift x * M) i j = x i * M (i+1) j := by
+  simp [Matrix.mul_apply,shift,ite_mul]
+
+lemma cyclic_difference :
+    (1-shift x) * circular x = (1-∏ i, x i) • 1 := by
   ext i j
-  rw [Matrix.mul_sub, Matrix.mul_one, Matrix.sub_apply, Matrix.mul_apply]
-  have hs : ∀ k, circular x i k * shift x k j = if k = j - 1 then circular x i (j-1) * x (j-1) else 0 := by
-    intro k
-    simp only [shift, of_apply]
-    by_cases hk : k = j - 1
-    · subst hk; simp
-    · have : ¬ (k + 1 = j) := by intro h; apply hk; rw [← h]; abel
-      simp [hk, this]
-  simp only [hs, sum_ite_eq', mem_univ, if_true]
-  simp only [circular, Matrix.of_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
-  by_cases hij : i = j
-  · subst hij
-    have h1 : (i - 1 - i).val = n := by
-      rw [show i - 1 - i = -1 by abel, coe_neg_one]
-    rw [sub_self, val_zero, h1, mul_comm, path]
-    simp only [prod_range_zero, if_true, mul_one]
-    rw [← path_full x i]; unfold path; rw [prod_range_succ, mul_comm (x (i - 1))]
-    congr 3
-    rw [natCast_eq_last]
-    rw [show (Fin.last n) = -1 by rw [Fin.ext_iff, Fin.coe_neg_one]; rfl]
-    abel
-  · simp only [hij, if_false, mul_zero]
-    have hne : j - i ≠ 0 := sub_ne_zero.mpr (Ne.symm hij)
-    have h1 : (j - i).val = (j - 1 - i).val + 1 := by
-      rw [show j - 1 - i = (j - i) - 1 by abel, val_sub_one_of_ne_zero hne]
-      have := Fin.pos_iff_ne_zero.mpr hne
-      have : 0 < (j-i).val := this
-      omega
-    rw [h1, path, prod_range_succ, cast_val_eq_self, ← path]
-    rw [show i + (j - 1 - i) = j - 1 by abel]
-    ring
+  simp only [sub_mul,one_mul,Matrix.sub_apply,shift_mul,difference_entry,Matrix.smul_apply,
+    smul_eq_mul,Matrix.one_apply]
+  split_ifs <;> simp
 
+private def upperStep : Matrix (Fin (n+1)) (Fin (n+1)) R := 1-Matrix.of
+    (fun i j => if i = Fin.last n then 0 else shift x i j)
 
-theorem det_shift {n : ℕ} (x : Fin (n+1) → ℝ) : (1 - shift x).det = 1 - ∏ j, x j := by
-  cases n with
-  | zero =>
-    rw [det_fin_one]
-    simp [shift, prod_univ_one]
-  | succ m =>
-    rw [det_succ_column_zero, sum_univ_succ, sum_univ_castSucc]
-    have hmid : ∀ k : Fin m, (1 - shift x) (castSucc k).succ 0 = 0 := by
-      intro k
-      simp only [shift, Matrix.sub_apply, Matrix.one_apply, Matrix.of_apply]
-      have h1 : (castSucc k).succ ≠ 0 := succ_ne_zero _
-      have h2 : ¬ ((castSucc k).succ + 1 = 0) := by
-        rw [Fin.ext_iff, Fin.val_add_one]
-        split_ifs with h
-        · exfalso; rw [Fin.ext_iff] at h; simp at h; omega
-        · simp
-      simp [h1, h2]
-    simp only [hmid, mul_zero, zero_mul, sum_const_zero, zero_add]
-    -- first term
-    have hA00 : (1 - shift x) 0 0 = 1 := by
-      simp only [shift, Matrix.sub_apply, Matrix.one_apply, Matrix.of_apply]
-      have : ¬ ((0 : Fin (m+2)) + 1 = 0) := by
-        rw [Fin.ext_iff]; simp
-      simp [this]
-    have hM0 : ((1 - shift x).submatrix (succAbove 0) succ).det = 1 := by
-      rw [det_of_isUpperTriangular]
-      · apply prod_eq_one
-        intro r _
-        simp only [shift, Matrix.sub_apply, Matrix.one_apply, Matrix.of_apply, Matrix.submatrix_apply,
-          succAbove_zero]
-        have : ¬ (r.succ + 1 = r.succ) := by
-          intro h; rw [Fin.ext_iff, Fin.val_add_one] at h; split_ifs at h <;> simp at h
-        simp [this]
-      · intro r c hrc
-        simp only [shift, Matrix.sub_apply, Matrix.one_apply, Matrix.of_apply, Matrix.submatrix_apply,
-          succAbove_zero]
-        have h1 : r.succ ≠ c.succ := by intro h; rw [succ_inj] at h; subst h; exact lt_irrefl _ hrc
-        have h2 : ¬ (r.succ + 1 = c.succ) := by
-          intro h
-          have hrc' : c.val < r.val := hrc
-          rw [Fin.ext_iff, Fin.val_add_one] at h
-          split_ifs at h with h3
-          · rw [Fin.ext_iff] at h3; simp at h3 h <;> omega
-          · simp at h; omega
-        simp [h1, h2]
-    have hAl : (1 - shift x) (last m).succ 0 = - x (last m).succ := by
-      simp only [shift, Matrix.sub_apply, Matrix.one_apply, Matrix.of_apply]
-      have h1 : (last m).succ ≠ 0 := succ_ne_zero _
-      have h2 : (last m).succ + 1 = 0 := by
-        rw [Fin.ext_iff, Fin.val_add_one]; simp
-      simp [h1, h2]
-    have hMl : ((1 - shift x).submatrix (succAbove (last m).succ) succ).det
-        = ∏ r : Fin (m+1), (- x (castSucc r)) := by
-      rw [det_of_isLowerTriangular]
-      · apply prod_congr rfl
-        intro r _
-        simp only [shift, Matrix.sub_apply, Matrix.one_apply, Matrix.of_apply, Matrix.submatrix_apply]
-        rw [succ_last, succAbove_last]
-        have h1 : castSucc r ≠ r.succ := by
-          rw [Ne, Fin.ext_iff]; simp
-        have h2 : castSucc r + 1 = r.succ := by
-          rw [Fin.ext_iff, Fin.val_add_one]
-          split_ifs with h3
-          · exfalso; rw [Fin.ext_iff] at h3; simp at h3; omega
-          · simp
-        simp [h1, h2]
-      · intro r c hrc
-        simp only [shift, Matrix.sub_apply, Matrix.one_apply, Matrix.of_apply, Matrix.submatrix_apply]
-        rw [succ_last, succAbove_last]
-        have hrc' : r.val < c.val := hrc
-        have h1 : castSucc r ≠ c.succ := by
-          rw [Ne, Fin.ext_iff]; simp; omega
-        have h2 : ¬ (castSucc r + 1 = c.succ) := by
-          rw [Fin.ext_iff, Fin.val_add_one]
-          split_ifs with h3
-          · rw [Fin.ext_iff] at h3; simp at h3; omega
-          · simp; omega
-        simp [h1, h2]
-        intro h; subst h; omega
-    rw [hA00, hM0, hAl, hMl]
-    rw [prod_univ_castSucc (fun j => x j), prod_neg, succ_last]
-    simp only [val_zero, pow_zero, one_mul, mul_one, val_succ, val_last, card_univ,
-      Fintype.card_fin]
-    have e2 : ((-1:ℝ))^(m+1) * (-1)^(m+1) = 1 := by
-      rw [← pow_add, ← two_mul, pow_mul]; norm_num
-    simp only [Nat.succ_eq_add_one]
-    linear_combination (-((∏ i : Fin (m+1), x (castSucc i)) * x (last (m+1)))) * e2
+private lemma upper_mul (M : Matrix (Fin (n+1)) (Fin (n+1)) R) (i j : Fin (n+1)) :
+    (upperStep x * M) i j = if i=Fin.last n then M i j else M i j - x i*M (i+1) j := by
+  by_cases h : i=Fin.last n <;> simp [upperStep,sub_mul,one_mul,Matrix.mul_apply,h,shift,ite_mul,Matrix.one_apply]
 
-theorem all_one {n : ℕ} (x : Fin (n+1) → ℝ) (hx : ∀ i, x i ∈ Set.Icc (0:ℝ) 1)
-    (hP : ∏ i, x i = 1) : ∀ i, x i = 1 := by
-  intro j
-  by_contra hj
-  have hlt : x j < 1 := lt_of_le_of_ne (hx j).2 hj
-  have hle : ∏ i ∈ univ.erase j, x i ≤ 1 :=
-    prod_le_one (fun i _ => (hx i).1) (fun i _ => (hx i).2)
-  have := mul_prod_erase univ x (mem_univ j)
-  have h0 : 0 ≤ ∏ i ∈ univ.erase j, x i := prod_nonneg (fun i _ => (hx i).1)
-  nlinarith [(hx j).1]
+private lemma fin_succ_gt (i : Fin (n+1)) (hi : i ≠ Fin.last n) : i < i+1 := by
+  have hv : i.val+1 < n+1 := by have := i.isLt; have := Fin.val_ne_of_ne hi; simp at this; omega
+  change i.val < (i+1).val
+  rw [Fin.val_add_one_of_lt' hv]
+  omega
 
-end OMA.MO467005
+lemma circular_det : (circular x).det = (1-∏ i, x i)^n := by
+  classical
+  have hU : (upperStep x).IsUpperTriangular := by
+    intro i j hji
+    change j < i at hji
+    by_cases hi : i=Fin.last n
+    · subst i
+      simp [upperStep,hji.ne']
+    · have hn : i+1 ≠ j := ne_of_gt (hji.trans (fin_succ_gt i hi))
+      simp [upperStep,hji.ne',hi,shift,hn]
+  have hd : (upperStep x).det = 1 := by
+    rw [Matrix.det_of_isUpperTriangular hU]
+    apply Finset.prod_eq_one
+    intro i _
+    by_cases hi : i=Fin.last n
+    · simp [upperStep,hi]
+    · simp [upperStep,hi,shift,(fin_succ_gt i hi).ne']
+  have hL : (upperStep x * circular x).IsLowerTriangular := by
+    intro i j hij
+    change i<j at hij
+    have hi : i ≠ Fin.last n := ne_of_lt (hij.trans_le (Fin.le_last j))
+    simp [upper_mul,hi,difference_entry,hij.ne]
+  have hdiag (i : Fin (n+1)) : (upperStep x * circular x) i i =
+      if i=Fin.last n then 1 else 1-∏ j, x j := by
+    by_cases hi : i=Fin.last n
+    · simp [upper_mul,hi,circular,path]
+    · simp only [upper_mul,if_neg hi,difference_entry,if_true]
+  calc
+    (circular x).det = (upperStep x).det * (circular x).det := by rw [hd,one_mul]
+    _ = _ := by
+      rw [←Matrix.det_mul,Matrix.det_of_isLowerTriangular _ hL,Fin.prod_univ_castSucc]
+      simp [hdiag,Fin.castSucc_ne_last]
 
-open OMA.S_mo_467005 OMA.MO467005 in
+end OMA.S_mo_467005
+
 theorem OMA.solution : type_of% @OMA.S_mo_467005.main := by
-  intro n x hx
-  have hm := mul_eq x
-  refine ⟨?_, ?_⟩
-  · by_cases hP : ∏ i, x i = 1
-    · have h1 := all_one x hx hP
-      have hC : ∀ i j, circular x i j = 1 := by
-        intro i j
-        simp [circular, path, h1]
-      rw [hP, sub_self]
-      cases n with
-      | zero => rw [det_fin_one, hC]; simp
-      | succ m =>
-        rw [zero_pow (Nat.succ_ne_zero m)]
-        apply det_zero_of_row_eq (i := 0) (j := 1)
-        · rw [Ne, Fin.ext_iff]; simp
-        · funext j; rw [hC, hC]
-    · have hd := congrArg det hm
-      rw [det_mul, det_shift, det_smul, det_one, mul_one, Fintype.card_fin,
-        pow_succ] at hd
-      have hne : (1 - ∏ i, x i) ≠ 0 := sub_ne_zero.mpr (Ne.symm hP)
-      exact mul_right_cancel₀ hne hd
-  · intro hP
-    have hne : (1 - ∏ i, x i) ≠ 0 := sub_ne_zero.mpr (Ne.symm hP)
-    apply inv_eq_right_inv
-    rw [Matrix.mul_smul, hm, smul_smul, inv_mul_cancel₀ hne, one_smul]
-
+  intro n x _
+  refine ⟨OMA.S_mo_467005.circular_det x,?_⟩
+  intro hp
+  apply Matrix.inv_eq_left_inv
+  rw [Matrix.smul_mul,OMA.S_mo_467005.cyclic_difference,smul_smul,
+    inv_mul_cancel₀ (sub_ne_zero.mpr hp.symm), one_smul]

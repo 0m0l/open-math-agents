@@ -6,23 +6,23 @@ import Mathlib.Data.Fintype.Card
 -- The map has a homomorphic section and a singleton identity-fiber kernel,
 -- but its source has three elements while kernel × target has two.
 
-private inductive Three
+inductive Three
   | low | mid | high
   deriving DecidableEq
 
-private inductive Two
+inductive Two
   | low | high
   deriving DecidableEq
 
-private instance : Fintype Three where
+instance : Fintype Three where
   elems := {.low, .mid, .high}
   complete x := by cases x <;> simp
 
-private instance : Fintype Two where
+instance : Fintype Two where
   elems := {.low, .high}
   complete x := by cases x <;> simp
 
-private abbrev threeMonoid : CommMonoid Three where
+abbrev threeMonoid : CommMonoid Three where
   mul x y := if x = .low then y else if y = .low then x else
     if x = .high ∨ y = .high then .high else .mid
   one := .low
@@ -31,7 +31,7 @@ private abbrev threeMonoid : CommMonoid Three where
   mul_one := by decide
   mul_comm := by decide
 
-private abbrev twoMonoid : CommMonoid Two where
+abbrev twoMonoid : CommMonoid Two where
   mul x y := if x = .low then y else .high
   one := .low
   mul_assoc := by decide
@@ -43,16 +43,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_168967.main) := by
   intro h
   let : CommMonoid Three := threeMonoid
   let : CommMonoid Two := twoMonoid
-  let p : Three →* Two := {
-    toFun := fun x => if x = .low then .low else .high
-    map_one' := by decide
-    map_mul' := by decide
-  }
-  let s : Two →* Three := {
-    toFun := fun x => if x = .low then .low else .mid
-    map_one' := by decide
-    map_mul' := by decide
-  }
+  let p : Three →* Two := ⟨⟨fun x => if x = .low then .low else .high, by decide⟩, by decide⟩
+  let s : Two →* Three := ⟨⟨fun x => if x = .low then .low else .mid, by decide⟩, by decide⟩
   have hs : p.comp s = MonoidHom.id Two := by
     ext x
     cases x <;> rfl
@@ -63,3 +55,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_168967.main) := by
   have hc := Fintype.card_congr e
   simp only [Fintype.card_prod, hk, hm, hn] at hc
   exact (by decide : (3 : ℕ) ≠ 1 * 2) hc
+

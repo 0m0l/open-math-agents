@@ -1,97 +1,70 @@
 import OMAStatements.S_mo_430055
+import Mathlib
+
+namespace OMA.W242
 
 open MeasureTheory ProbabilityTheory
-open scoped ENNReal
 
-namespace OMA.MO430055
+noncomputable def pi2 : Measure Bool := (2⁻¹ : ENNReal) • (Measure.dirac true + Measure.dirac false)
 
-noncomputable def uniform : Measure Bool := (PMF.uniformOfFintype Bool).toMeasure
+instance pi2prob : IsProbabilityMeasure pi2 := by
+  constructor
+  simp only [pi2, Measure.smul_apply, Measure.add_apply, measure_univ, smul_eq_mul]
+  rw [one_add_one_eq_two]
+  exact ENNReal.inv_mul_cancel (by norm_num) (by norm_num)
 
-instance : IsProbabilityMeasure uniform := by
-  unfold uniform
-  infer_instance
-
-theorem uniform_singleton (x : Bool) : uniform {x} = (2 : ℝ≥0∞)⁻¹ := by
-  simp [uniform, PMF.uniformOfFintype_apply]
-
-theorem integral_uniform (f : Bool → ℝ) :
-    (∫ x, f x ∂uniform) = (f false + f true) / 2 := by
-  rw [integral_fintype Integrable.of_finite, Fintype.sum_bool]
-  simp [Measure.real, uniform_singleton, ENNReal.toReal_inv, smul_eq_mul]
+theorem int_pi2 (f : Bool → ℝ) : ∫ x, f x ∂pi2 = (f true + f false) / 2 := by
+  unfold pi2
+  rw [integral_smul_measure, integral_add_measure (Integrable.of_finite) (Integrable.of_finite),
+    integral_dirac, integral_dirac]
+  simp
   ring
 
-noncomputable def flipKernel : Kernel Bool Bool :=
-  Kernel.deterministic Bool.not (measurable_of_finite _)
+noncomputable def Pk : Kernel Bool Bool := Kernel.deterministic (fun b => !b) (Measurable.of_discrete)
 
-instance : IsMarkovKernel flipKernel := by
-  unfold flipKernel
-  infer_instance
+noncomputable def Pk2 : Kernel (Bool × Bool) (Bool × Bool) :=
+  Kernel.deterministic (fun p => (!p.1, !p.2)) (Measurable.of_discrete)
 
-noncomputable def pairFlipKernel : Kernel (Bool × Bool) (Bool × Bool) :=
-  Kernel.deterministic (fun p => (!p.1, !p.2)) (measurable_of_finite _)
+def g (b : Bool) : ℝ := if b then 1 else -1
 
-theorem flip_invariant : flipKernel.Invariant uniform := by
-  change Measure.bind uniform flipKernel = uniform
-  ext s hs
-  rw [Measure.bind_apply hs flipKernel.aemeasurable, lintegral_fintype, Fintype.sum_bool]
-  simp only [flipKernel, Kernel.deterministic_apply, uniform_singleton]
-  have h := @lintegral_indicator_one Bool _ uniform s hs
-  rw [lintegral_fintype, Fintype.sum_bool] at h
-  rw [← h]
-  simp [Measure.dirac_apply' _ hs, uniform_singleton, mul_comm, add_comm]
+end OMA.W242
 
-theorem single_gap : OMA.S_mo_430055.PosRightGap uniform flipKernel := by
-  refine ⟨-1, by norm_num, ?_⟩
-  intro f _ hmean
-  rw [integral_uniform] at hmean
-  simp only [flipKernel, Kernel.deterministic_apply, integral_dirac, integral_uniform,
-    Bool.not_false, Bool.not_true]
-  have h : f true = -f false := by linarith
-  rw [h]
-  ring_nf
-  rfl
-
-theorem integral_uniform_prod (f : Bool × Bool → ℝ) :
-    (∫ x, f x ∂(uniform.prod uniform)) =
-      ((f (false, false) + f (false, true)) / 2 +
-        (f (true, false) + f (true, true)) / 2) / 2 := by
-  rw [integral_prod f Integrable.of_finite, integral_uniform]
-  simp only [integral_uniform]
-
--- The two flips preserve agreement of the coordinates.
-def sign (x : Bool × Bool) : ℝ := if x.1 = x.2 then 1 else -1
-
-theorem sign_memLp : MemLp sign 2 (uniform.prod uniform) := by
-  have h : MemLp sign ∞ (uniform.prod uniform) := by
-    apply memLp_top_of_bound (measurable_of_finite sign).aestronglyMeasurable 1
-    exact Filter.Eventually.of_forall (fun x => by
-      simp only [sign]
-      split <;> simp)
-  exact h.mono_exponent le_top
-
-theorem sign_flipPair (p : Bool × Bool) :
-    (∫ y, sign y ∂(pairFlipKernel p)) = sign p := by
-  rw [pairFlipKernel, Kernel.deterministic_apply, integral_dirac]
-  obtain ⟨x, y⟩ := p
-  cases x <;> cases y <;> norm_num [sign]
-
-theorem no_pair_gap : ¬ OMA.S_mo_430055.PosRightGap (uniform.prod uniform) pairFlipKernel := by
-  rintro ⟨c, hc, hgap⟩
-  have hmean : ∫ x, sign x ∂(uniform.prod uniform) = 0 := by
-    rw [integral_uniform_prod]
-    norm_num [sign]
-  have h := hgap sign sign_memLp hmean
-  simp only [sign_flipPair, ← pow_two] at h
-  rw [integral_uniform_prod] at h
-  norm_num [sign] at h
-  linarith
-
-end OMA.MO430055
-
-open OMA.MO430055 in
+open MeasureTheory ProbabilityTheory OMA.W242 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_430055.main) := by
   intro h
-  apply no_pair_gap
-  refine h Bool uniform flipKernel pairFlipKernel flip_invariant ?_ single_gap
-  intro x y
-  simp [flipKernel, pairFlipKernel, Kernel.deterministic_apply, Measure.dirac_prod_dirac]
+  have hinv : Pk.Invariant pi2 := by
+    unfold Kernel.Invariant Pk
+    rw [Measure.deterministic_comp_eq_map]
+    unfold pi2
+    rw [Measure.map_smul, Measure.map_add _ _ Measurable.of_discrete,
+      Measure.map_dirac' Measurable.of_discrete, Measure.map_dirac' Measurable.of_discrete]
+    simp [add_comm]
+  have hP' : ∀ x y, Pk2 (x, y) = (Pk x).prod (Pk y) := by
+    intro x y
+    simp [Pk2, Pk, Kernel.deterministic_apply, Measure.dirac_prod_dirac]
+  have hgap : OMA.S_mo_430055.PosRightGap pi2 Pk := by
+    refine ⟨0, by norm_num, ?_⟩
+    intro f _ hf
+    rw [int_pi2] at hf
+    rw [int_pi2, int_pi2]
+    simp only [Pk, Kernel.deterministic_apply, integral_dirac]
+    simp
+    have : f true = - f false := by linarith
+    rw [this]
+    nlinarith [sq_nonneg (f false)]
+  have : IsMarkovKernel Pk := by unfold Pk; infer_instance
+  obtain ⟨c, hc, hf⟩ := h Bool pi2 Pk Pk2 hinv hP' hgap
+  have key := hf (fun p => g p.1 * g p.2)
+    (MemLp.of_bound (Measurable.of_discrete).aestronglyMeasurable 1
+      (Filter.Eventually.of_forall (by rintro ⟨a, b⟩; cases a <;> cases b <;> simp [g])))
+    (by rw [integral_prod_mul, int_pi2]; simp [g])
+  have e1 : ∀ x : Bool × Bool, (g x.1 * g x.2) * (∫ y, g y.1 * g y.2 ∂(Pk2 x)) = 1 := by
+    rintro ⟨a, b⟩
+    simp only [Pk2, Kernel.deterministic_apply, integral_dirac]
+    cases a <;> cases b <;> simp [g]
+  have e2 : ∀ x : Bool × Bool, (g x.1 * g x.2) ^ 2 = 1 := by
+    rintro ⟨a, b⟩
+    cases a <;> cases b <;> simp [g]
+  simp only [e1, e2] at key
+  simp at key
+  linarith

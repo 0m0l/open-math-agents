@@ -1,32 +1,7 @@
 import OMAStatements.S_mo_213098
-import Mathlib
-open OMA.S_mo_213098
-open scoped ContDiff
+
+-- T f = -(f composed with the coordinate swap); the derivative of a composition with a linear
+-- equivalence needs no smoothness, so one norm_num call settles every equation.
+open OMA.S_mo_213098 ContinuousLinearEquiv in
 theorem OMA.solution : type_of% @OMA.S_mo_213098.main := by
-  let s := (ContinuousLinearEquiv.prodComm ℝ ℝ ℝ).toContinuousLinearMap
-  let T : F → F := fun f p => - f (s p)
-  have hd (f : F) (hf : ContDiff ℝ ∞ f) (p : P) : fderiv ℝ (T f) p = -((fderiv ℝ f (s p)).comp s) := by
-    exact (((hf.differentiable (by simp)).differentiableAt.hasFDerivAt.comp p s.hasFDerivAt).neg).fderiv
-  have h1 : T 1 ≠ 1 := by
-    intro h
-    have := congrFun h (0 : P)
-    norm_num [T] at this
-  refine ⟨T, fun f hf => (hf.comp s.contDiff).neg, ?_, ?_, ?_, ?_, h1, ?_⟩
-  · intro f
-    funext p
-    simp [T,s]
-  · intro f g
-    funext p
-    simp [T]
-    linarith
-  · intro a f
-    funext p
-    simp [T]
-  · intro f g hf hg
-    funext p
-    change -(bracket f g (s p)) = bracket (T f) (T g) p
-    rw [bracket, bracket, hd f hf, hd g hg]
-    simp [s, ContinuousLinearMap.comp_apply]
-    <;> ring
-  · rintro ⟨h,hh⟩
-    exact h1 (hh 1 contDiff_const)
+  refine ⟨fun f => -(f ∘ prodComm ℝ ℝ ℝ), fun f hf => (hf.comp (prodComm ℝ ℝ ℝ).contDiff).neg, ?_, ?_, ?_, ?_, ?_, fun ⟨h, k⟩ => absurd (congrFun (k 1 contDiff_const) 0) (by norm_num)⟩ <;> norm_num [funext_iff, bracket, fderiv_neg, comp_right_fderiv, add_comm]

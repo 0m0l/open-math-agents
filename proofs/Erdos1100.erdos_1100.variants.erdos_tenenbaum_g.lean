@@ -29,7 +29,7 @@ private lemma smallParts_bound (P : Finset ℕ) :
       ← Real.rpow_natCast (2 : ℝ) (P.card - T.card)]
     apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
     rw [Nat.cast_sub hle]
-    have h' : (3 : ℝ) * T.card ≤ P.card := by exact_mod_cast hsize
+    have : (3 : ℝ) * T.card ≤ P.card := mod_cast hsize
     linarith
   calc
     _ = ∑ _T ∈ smallParts P, D ^ P.card := by simp
@@ -53,14 +53,8 @@ private lemma three_encodings {ι : Type*} [DecidableEq ι] (S : Finset ι)
   have hsub : S ⊆ part a ∪ part b ∪ part c := by
     intro i hi
     rcases hcover i hi with h | h | h <;> simp [part, hi, h]
-  calc
-    S.card ≤ (part a ∪ part b ∪ part c).card := card_le_card hsub
-    _ ≤ (part a ∪ part b).card + (part c).card := card_union_le _ _
-    _ ≤ ((part a).card + (part b).card) + (part c).card :=
-      Nat.add_le_add_right (card_union_le _ _) _
-    _ ≤ (L.card + L.card) + L.card :=
-      Nat.add_le_add (Nat.add_le_add (hbound a ha) (hbound b hb)) (hbound c hc)
-    _ = 3 * L.card := by omega
+  linarith [card_le_card hsub, card_union_le (part a ∪ part b) (part c),
+    card_union_le (part a) (part b), hbound a ha, hbound b hb, hbound c hc]
 
 private lemma count_pairs {n : ℕ} (hsq : Squarefree n) :
     tauPerp n ≤ 3 * (smallParts n.primeFactors).card := by
@@ -118,9 +112,9 @@ private lemma count_pairs {n : ℕ} (hsq : Squarefree n) :
     rw [← prodA i, ← prodB i, ← prodA j, ← prodB j,
       ← prod_union (hdis i hi), ← prod_union (hdis j hj), eu]
   · intro i hi
-    have hcardU := card_union_of_disjoint (hdis i hi)
-    have hcardC : (C i).card = P.card - (A i ∪ B i).card := card_sdiff_of_subset (hU i)
-    have hle := card_le_card (hU i)
+    have := card_union_of_disjoint (hdis i hi)
+    have : (C i).card = P.card - (A i ∪ B i).card := card_sdiff_of_subset (hU i)
+    have := card_le_card (hU i)
     have hs : 3 * (A i).card ≤ P.card ∨ 3 * (B i).card ≤ P.card ∨
         3 * (C i).card ≤ P.card := by omega
     simpa [smallParts, hA i, hB i, show C i ⊆ P from sdiff_subset] using hs
@@ -139,9 +133,8 @@ theorem OMA.solution : type_of% @Erdos1100.erdos_1100.variants.erdos_tenenbaum_g
   have hω : ω n = n.primeFactors.card := by
     rw [ArithmeticFunction.cardDistinctFactors_apply, ← List.card_toFinset]
     rfl
-  have hcount : (tauPerp n : ℝ) ≤ 3 * ((smallParts n.primeFactors).card : ℝ) := by
-    exact_mod_cast count_pairs hsq
-  exact hcount.trans (by
-    dsimp [bound]
-    rw [← hk, hω]
-    exact mul_le_mul_of_nonneg_left (smallParts_bound _) (by norm_num))
+  have : (tauPerp n : ℝ) ≤ 3 * (smallParts n.primeFactors).card := mod_cast count_pairs hsq
+  have := smallParts_bound n.primeFactors
+  dsimp [bound]
+  rw [← hk, hω]
+  linarith

@@ -20,13 +20,8 @@ private lemma irreducible : IsIrreducible (fun _ : Fin 1 => J) := by
     rw [← hinv 0]
     exact ⟨v, hv, rfl⟩
   have hd : v 0 ^ 2 + v 1 ^ 2 ≠ 0 := by
-    intro h
-    obtain ⟨h0, h1⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).mp h
-    apply hne
-    ext i
-    fin_cases i
-    · exact sq_eq_zero_iff.mp h0
-    · exact sq_eq_zero_iff.mp h1
+    simpa only [dotProduct, Fin.sum_univ_two, pow_two] using
+      (mt dotProduct_self_eq_zero.mp hne : dotProduct v v ≠ 0)
   apply htop
   rw [Submodule.eq_top_iff']
   intro w
@@ -59,9 +54,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_313773.main := by
     simp [J, Matrix.det_fin_two]
   · intro h
     apply h {axis 0, axis 1} (by simp)
-    · intro L hL
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hL
-      rcases hL with rfl | rfl <;> exact proper_axis _
+    · simp [proper_axis]
     · have axes : (⋃ L ∈ ({axis 0, axis 1} : Finset (Submodule ℝ V)), (L : Set V)) =
           {v | v 0 = 0 ∨ v 1 = 0} := by
         ext v

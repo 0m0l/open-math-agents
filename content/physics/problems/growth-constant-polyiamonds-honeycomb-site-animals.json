@@ -1,0 +1,24 @@
+{
+  "id": "growth-constant-polyiamonds-honeycomb-site-animals",
+  "title": "Growth constant of polyiamonds (site animals of the honeycomb lattice)",
+  "statement": "A polyiamond with $n$ cells is a finite set of $n$ unit triangles of the regular triangular tiling of the plane that is connected through triangles sharing an edge (equivalently, a site animal of the honeycomb lattice, whose sites are the triangles). Let $T(n)$ be the number of polyiamonds with $n$ cells counted up to translation only (fixed polyiamonds; rotations and reflections give different ones): $T(1)=2$, $T(2)=3$, $T(3)=6$, $T(4)=14$, $T(5)=36$, $T(6)=94$, $T(7)=250$, $T(8)=675$ (OEIS A001420). The limit\n\n$$\\lambda_T=\\lim_{n\\to\\infty}T(n)^{1/n}$$\n\nexists (Klarner), and Bui (2023) proved $T(l+m)\\ge T(l)T(m)$ whenever $l$ and $m$ are not both 1 ($T(2)=3\\lt T(1)^2$), so $\\lambda_T\\ge T(n)^{1/n}$ for every $n\\ge2$ and $\\lambda_T=\\sup_{n\\ge1}T(n)^{1/n}$. In statistical physics lattice animals model branched polymers and percolation clusters, and $\\log\\lambda_T$ is the entropy per monomer of a large branched polymer on the honeycomb lattice (in units of $k_B$).\n\n**Question.** Determine $\\lambda_T$. A complete answer is its exact value with a proof. Since no exact value is known, the checkable form of the question is a rigorous enclosure: a proof that $\\lambda_T$ lies in an interval $[a,b]$ with rational endpoints, where progress means $a$ above, or $b$ below, every bound listed under why it is open.",
+  "why_open": "No exact value is known; Barequet and co-authors write that, based on existing data, it is estimated that $\\lambda_T=3.04\\pm0.02$ (Barequet, Shalah and Zheng 2019; Barequet, Rote and Shalah 2019); this is not a proof.\n\nBest proved bounds. Lower: $\\lambda_T\\ge2.8578$ (V. Bui, The number of polyiamonds is supermultiplicative, Electron. J. Combin. 30(4) (2023) P4.38, arXiv 2304.10077), from supermultiplicativity and the known count $T(75)$, i.e. $T(75)^{1/75}$; this improved $2.8424$ of Barequet, Shalah and Zheng (COCOON 2017; J. Comb. Optim. 2019). Upper: $\\lambda_T\\le1+2z+3z^2=3.6107186\\ldots$, with $z$ the real root of $2z^3+z^2-1=0$ (V. Bui, A short proof of an upper bound on the growth constant of polyiamonds, arXiv 2510.06806, October 2025, v2, a hand proof), marginally below the computer-assisted $3.6108$ of Barequet, Rote and Shalah (An improved upper bound on the growth constant of polyiamonds, EuroComb 2019, Acta Math. Univ. Comenianae 88 (2019)). Bui notes that his bound is so close to 3.6108 that it hardly counts as an improvement. The gap between about 2.86 and 3.61 remains, around a value near 3.04.",
+  "references": [
+    "https://arxiv.org/abs/2510.06806",
+    "https://doi.org/10.37236/12028",
+    "https://arxiv.org/abs/2304.10077",
+    "https://page.mi.fu-berlin.de/rote/Papers/abstract/An+improved+upper+bound+on+the+growth+constant+of+polyiamonds.html",
+    "https://doi.org/10.1007/s10878-018-0336-0",
+    "https://oeis.org/A001420",
+    "https://geometry.stanford.edu/lgl_2024/papers/bsz-ilbtgcp-17/bsz-ilbtgcp-17.pdf"
+  ],
+  "fields": [
+    "Statistical Mechanics",
+    "Mathematical Physics",
+    "Soft Matter & Biophysics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints an interval proved to contain $\\lambda_T$, checked in exact rational arithmetic, with the argument in README.md: e.g. an upper bound from a rational supersolution of a system of recurrences (as in Bui 2025), or a lower bound $T(n)^{1/n}$ from a count $T(n)$ that run.py recomputes. Progress: lower end above 2.8578 or upper end below $1+2z+3z^2=3.6107186\\ldots$ ($2z^3+z^2=1$). Upper-bound certificates fit the sandbox; recounting $T(n)$ for $n\\gt75$ likely does not. The exact value stays open.",
+  "quantity": "$\\lambda_T=\\lim_{n\\to\\infty}T(n)^{1/n}$, with $T(n)$ the number of fixed polyiamonds (edge-connected sets of $n$ cells of the triangular tiling up to translation; $T(4)=14$). Dimensionless. Output a closed interval with rational endpoints that provably contains $\\lambda_T$; for a one-sided bound, the other end may be a refereed bound: $2.85$ below (Bui 2023) or $3.62$ above (Barequet, Rote and Shalah).",
+  "proposer": "GuillaumeBAUD-coder"
+}

@@ -32,6 +32,14 @@ def beta0 (p : ℕ) : ℚ :=
   (if p % 3 = 2 then (2 * (p : ℚ) + 2) / (2 * (p : ℚ) - 1)
    else ((p : ℚ) + 1) / ((p : ℚ) - 1)) * rho ^ ((p + 1).factorization 3)
 
+/-- The exponent of `3` in a factored number: the kernel only needs this arithmetic form. -/
+private lemma fac3 {m k : ℕ} (hm : m ≠ 0) (h3 : ¬ 3 ∣ m) :
+    (m * 3 ^ k).factorization 3 = k := by
+  rw [Nat.factorization_mul hm (pow_ne_zero _ (by norm_num)), Finsupp.add_apply,
+    Nat.Prime.factorization_pow Nat.prime_three,
+    Nat.factorization_eq_zero_of_not_dvd h3]
+  simp
+
 lemma rho_pos : (0 : ℚ) < rho := by norm_num [rho]
 lemma rho_le_one : rho ≤ 1 := by norm_num [rho]
 
@@ -366,10 +374,7 @@ lemma three_leaf_beta0_le_one {q : ℕ} (hq : q.Prime) (hq2 : q ≠ 2) (h3 : 3 �
     subst h107
     unfold beta0 rho
     have hv : (107 + 1).factorization 3 = 3 := by
-      have h108 : 107 + 1 = 2 ^ 2 * 3 ^ 3 := by norm_num
-      rw [h108, Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
-        Nat.Prime.factorization_pow Nat.prime_two, Nat.Prime.factorization_pow Nat.prime_three]
-      simp
+      rw [show 107 + 1 = 2 ^ 2 * 3 ^ 3 by norm_num]; exact fac3 (by norm_num) (by decide)
     rw [hv]
     norm_num
 
@@ -538,35 +543,23 @@ theorem h1 : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R2_H2_R1.H
     simp [β, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10]
   have hv3 : ∀ n k : ℕ, (n + 1).factorization 3 = k → n + 1 = n + 1 := fun _ _ _ => rfl
   have hf6 : (5 + 1).factorization 3 = 1 := by
-    rw [show 5 + 1 = 2 ^ 1 * 3 ^ 1 by norm_num, Nat.factorization_mul (by norm_num) (by norm_num),
-      Finsupp.add_apply, Nat.Prime.factorization_pow Nat.prime_two,
-      Nat.Prime.factorization_pow Nat.prime_three]; simp
+    rw [show 5 + 1 = 2 ^ 1 * 3 ^ 1 by norm_num]; exact fac3 (by norm_num) (by decide)
   have hf12 : (11 + 1).factorization 3 = 1 := by
-    rw [show 11 + 1 = 2 ^ 2 * 3 ^ 1 by norm_num, Nat.factorization_mul (by norm_num) (by norm_num),
-      Finsupp.add_apply, Nat.Prime.factorization_pow Nat.prime_two,
-      Nat.Prime.factorization_pow Nat.prime_three]; simp
+    rw [show 11 + 1 = 2 ^ 2 * 3 ^ 1 by norm_num]; exact fac3 (by norm_num) (by decide)
   have hf24 : (23 + 1).factorization 3 = 1 := by
-    rw [show 23 + 1 = 2 ^ 3 * 3 ^ 1 by norm_num, Nat.factorization_mul (by norm_num) (by norm_num),
-      Finsupp.add_apply, Nat.Prime.factorization_pow Nat.prime_two,
-      Nat.Prime.factorization_pow Nat.prime_three]; simp
+    rw [show 23 + 1 = 2 ^ 3 * 3 ^ 1 by norm_num]; exact fac3 (by norm_num) (by decide)
   have hf32 : (31 + 1).factorization 3 = 0 :=
     Nat.factorization_eq_zero_of_not_dvd (by decide)
   have hf44 : (43 + 1).factorization 3 = 0 :=
     Nat.factorization_eq_zero_of_not_dvd (by decide)
   have hf48 : (47 + 1).factorization 3 = 1 := by
-    rw [show 47 + 1 = 2 ^ 4 * 3 ^ 1 by norm_num, Nat.factorization_mul (by norm_num) (by norm_num),
-      Finsupp.add_apply, Nat.Prime.factorization_pow Nat.prime_two,
-      Nat.Prime.factorization_pow Nat.prime_three]; simp
+    rw [show 47 + 1 = 2 ^ 4 * 3 ^ 1 by norm_num]; exact fac3 (by norm_num) (by decide)
   have hf54 : (53 + 1).factorization 3 = 3 := by
-    rw [show 53 + 1 = 2 ^ 1 * 3 ^ 3 by norm_num, Nat.factorization_mul (by norm_num) (by norm_num),
-      Finsupp.add_apply, Nat.Prime.factorization_pow Nat.prime_two,
-      Nat.Prime.factorization_pow Nat.prime_three]; simp
+    rw [show 53 + 1 = 2 ^ 1 * 3 ^ 3 by norm_num]; exact fac3 (by norm_num) (by decide)
   have hf62 : (61 + 1).factorization 3 = 0 :=
     Nat.factorization_eq_zero_of_not_dvd (by decide)
   have hf72 : (71 + 1).factorization 3 = 2 := by
-    rw [show 71 + 1 = 2 ^ 3 * 3 ^ 2 by norm_num, Nat.factorization_mul (by norm_num) (by norm_num),
-      Finsupp.add_apply, Nat.Prime.factorization_pow Nat.prime_two,
-      Nat.Prime.factorization_pow Nat.prime_three]; simp
+    rw [show 71 + 1 = 2 ^ 3 * 3 ^ 2 by norm_num]; exact fac3 (by norm_num) (by decide)
   have hf128 : (127 + 1).factorization 3 = 0 :=
     Nat.factorization_eq_zero_of_not_dvd (by decide)
   have hB : ∀ p ∈ Q, w3 p ≤ β p ∧ β p ≤ beta0 p := by
@@ -650,17 +643,11 @@ theorem h1 : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R2_H2_R1.H
         · rw [b43]; norm_num
         · have hle := (hB 131 hp).2
           have hv : (131 + 1).factorization 3 = 1 := by
-            rw [show 131 + 1 = 44 * 3 ^ 1 by norm_num,
-              Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
-              Nat.Prime.factorization_pow Nat.prime_three,
-              Nat.factorization_eq_zero_of_not_dvd (by decide : ¬ 3 ∣ 44)]; simp
+            rw [show 131 + 1 = 44 * 3 ^ 1 by norm_num]; exact fac3 (by norm_num) (by decide)
           unfold beta0 rho at hle; rw [hv] at hle; norm_num at hle ⊢; linarith
         · have hle := (hB 197 hp).2
           have hv : (197 + 1).factorization 3 = 2 := by
-            rw [show 197 + 1 = 22 * 3 ^ 2 by norm_num,
-              Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
-              Nat.Prime.factorization_pow Nat.prime_three,
-              Nat.factorization_eq_zero_of_not_dvd (by decide : ¬ 3 ∣ 22)]; simp
+            rw [show 197 + 1 = 22 * 3 ^ 2 by norm_num]; exact fac3 (by norm_num) (by decide)
           unfold beta0 rho at hle; rw [hv] at hle; norm_num at hle ⊢; linarith
       · have hle := hbeta_cut p hp 219 (by norm_num) (by norm_num at hcut; omega)
         norm_num at hle ⊢; linarith
@@ -675,10 +662,7 @@ theorem h1 : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R2_H2_R1.H
         rcases hm with rfl | rfl
         · have hle := (hB 137 hp).2
           have hv : (137 + 1).factorization 3 = 1 := by
-            rw [show 137 + 1 = 46 * 3 ^ 1 by norm_num,
-              Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
-              Nat.Prime.factorization_pow Nat.prime_three,
-              Nat.factorization_eq_zero_of_not_dvd (by decide : ¬ 3 ∣ 46)]; simp
+            rw [show 137 + 1 = 46 * 3 ^ 1 by norm_num]; exact fac3 (by norm_num) (by decide)
           unfold beta0 rho at hle; rw [hv] at hle; norm_num at hle ⊢; linarith
         · have hle := (hB 367 hp).2
           unfold beta0 rho at hle
@@ -711,17 +695,11 @@ theorem h1 : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R2_H2_R1.H
         rcases hm with rfl | rfl
         · have hle := (hB 257 hp).2
           have hv : (257 + 1).factorization 3 = 1 := by
-            rw [show 257 + 1 = 86 * 3 ^ 1 by norm_num,
-              Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
-              Nat.Prime.factorization_pow Nat.prime_three,
-              Nat.factorization_eq_zero_of_not_dvd (by decide : ¬ 3 ∣ 86)]; simp
+            rw [show 257 + 1 = 86 * 3 ^ 1 by norm_num]; exact fac3 (by norm_num) (by decide)
           unfold beta0 rho at hle; rw [hv] at hle; norm_num at hle ⊢; linarith
         · have hle := (hB 773 hp).2
           have hv : (773 + 1).factorization 3 = 2 := by
-            rw [show 773 + 1 = 86 * 3 ^ 2 by norm_num,
-              Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
-              Nat.Prime.factorization_pow Nat.prime_three,
-              Nat.factorization_eq_zero_of_not_dvd (by decide : ¬ 3 ∣ 86)]; simp
+            rw [show 773 + 1 = 86 * 3 ^ 2 by norm_num]; exact fac3 (by norm_num) (by decide)
           unfold beta0 rho at hle; rw [hv] at hle; norm_num at hle ⊢; linarith
       · have hle := hbeta_cut p hp 859 (by norm_num) (by norm_num at hcut; omega)
         norm_num at hle ⊢; linarith
@@ -736,17 +714,11 @@ theorem h1 : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R2_H2_R1.H
         rcases hm with rfl | rfl
         · have hle := (hB 281 hp).2
           have hv : (281 + 1).factorization 3 = 1 := by
-            rw [show 281 + 1 = 94 * 3 ^ 1 by norm_num,
-              Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
-              Nat.Prime.factorization_pow Nat.prime_three,
-              Nat.factorization_eq_zero_of_not_dvd (by decide : ¬ 3 ∣ 94)]; simp
+            rw [show 281 + 1 = 94 * 3 ^ 1 by norm_num]; exact fac3 (by norm_num) (by decide)
           unfold beta0 rho at hle; rw [hv] at hle; norm_num at hle ⊢; linarith
         · have hle := (hB 563 hp).2
           have hv : (563 + 1).factorization 3 = 1 := by
-            rw [show 563 + 1 = 188 * 3 ^ 1 by norm_num,
-              Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
-              Nat.Prime.factorization_pow Nat.prime_three,
-              Nat.factorization_eq_zero_of_not_dvd (by decide : ¬ 3 ∣ 188)]; simp
+            rw [show 563 + 1 = 188 * 3 ^ 1 by norm_num]; exact fac3 (by norm_num) (by decide)
           unfold beta0 rho at hle; rw [hv] at hle; norm_num at hle ⊢; linarith
       · have hle := hbeta_cut p hp 657 (by norm_num) (by norm_num at hcut; omega)
         norm_num at hle ⊢; linarith
@@ -800,10 +772,7 @@ theorem h1 : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R2_H2_R1.H
         subst hm
         have hle := (hB 761 hp).2
         have hv : (761 + 1).factorization 3 = 1 := by
-          rw [show 761 + 1 = 254 * 3 ^ 1 by norm_num,
-            Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
-            Nat.Prime.factorization_pow Nat.prime_three,
-            Nat.factorization_eq_zero_of_not_dvd (by decide : ¬ 3 ∣ 254)]; simp
+          rw [show 761 + 1 = 254 * 3 ^ 1 by norm_num]; exact fac3 (by norm_num) (by decide)
         unfold beta0 rho at hle; rw [hv] at hle; norm_num at hle ⊢; linarith
       · have hle := hbeta_cut p hp 1015 (by norm_num) (by norm_num at hcut; omega)
         norm_num at hle ⊢; linarith

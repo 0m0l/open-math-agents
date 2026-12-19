@@ -56,27 +56,23 @@ private theorem matchingOfInterval {V : Type*} [Nonempty V]
   let M := G.toSubgraph N.spanningCoe hSub
   have hM : M.IsPerfectMatching :=
     (SimpleGraph.Subgraph.IsPerfectMatching.toSubgraph_iff hSub).mpr hN
-  have hEdges : M.edgeSet = N.edgeSet := by
-    change N.spanningCoe.edgeSet = N.edgeSet
-    exact N.edgeSet_spanningCoe
   have hBounds (e : Sym2 V) (he : e ∈ N.edgeSet) : a ≤ w e ∧ w e ≤ b := by
     induction e using Sym2.ind with
     | h v u =>
       have hAdj : N.Adj v u := SimpleGraph.Subgraph.mem_edgeSet.mp he
-      have hRange : G.Adj v u ∧ a ≤ w s(v, u) ∧ w s(v, u) ≤ b := N.adj_sub hAdj
-      exact hRange.2
+      exact (N.adj_sub hAdj).2
   have hNonempty := matchingWeightsNonempty hN w
-  have hSup : sSup (w '' N.edgeSet) ≤ b := by
-    apply csSup_le hNonempty
-    rintro _ ⟨e, he, rfl⟩
-    exact (hBounds e he).2
-  have hInf : a ≤ sInf (w '' N.edgeSet) := by
-    apply le_csInf hNonempty
-    rintro _ ⟨e, he, rfl⟩
-    exact (hBounds e he).1
   refine ⟨M, hM, ?_⟩
-  rw [weightSpread, hEdges]
-  exact sub_le_sub hSup hInf
+  rw [weightSpread, (show M.edgeSet = N.edgeSet by
+      change N.spanningCoe.edgeSet = N.edgeSet
+      exact N.edgeSet_spanningCoe)]
+  exact sub_le_sub (by
+      apply csSup_le hNonempty
+      rintro _ ⟨e, he, rfl⟩
+      exact (hBounds e he).2) (by
+      apply le_csInf hNonempty
+      rintro _ ⟨e, he, rfl⟩
+      exact (hBounds e he).1)
 
 theorem OMA.solution : type_of% @OMA.S_mse_3117996.main := by
   classical
@@ -113,8 +109,6 @@ theorem OMA.solution : type_of% @OMA.S_mse_3117996.main := by
     refine ⟨d, hLeast, ⟨⟨lo, hlo, hi, hhi, hOrder, hWidth.trans hMd, hMatching⟩, ?_⟩⟩
     intro u hu
     obtain ⟨lo', hlo', hi', hhi', hOrder', hWidth', hMatching'⟩ := hu
-    have hWithinBudget : w hi' - w lo' ≤ u := le_of_eq hWidth'
     obtain ⟨K, hK, hKu⟩ :=
-      (hBudget u).mpr ⟨lo', hlo', hi', hhi', hOrder', hWithinBudget, hMatching'⟩
-    have hKMem : weightSpread K w ∈ matchingSpreads G w := ⟨K, hK, rfl⟩
-    exact (hLeast.2 hKMem).trans hKu
+      (hBudget u).mpr ⟨lo', hlo', hi', hhi', hOrder', (le_of_eq hWidth'), hMatching'⟩
+    exact (hLeast.2 (⟨K, hK, rfl⟩)).trans hKu

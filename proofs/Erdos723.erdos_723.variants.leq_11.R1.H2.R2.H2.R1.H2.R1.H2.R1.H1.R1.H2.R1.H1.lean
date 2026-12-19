@@ -55,12 +55,6 @@ theorem bitMask_testBit (xs : List α) (chosen : α → Bool) (i : Nat) :
     apply List.mem_map.mpr
     exact ⟨(x,i), List.mk_mem_zipIdx_iff_getElem?.mpr hx, by simp [chosen_x]⟩
 
-lemma bitMask_getElem_testBit (xs : List α) (chosen : α → Bool) (i : ℕ) (in_list : i < xs.length) :
-    (bitMask xs chosen).testBit i = chosen xs[i] := by
-  apply Bool.eq_iff_iff.mpr
-  rw [bitMask_testBit]
-  simp [List.getElem?_eq_getElem in_list]
-
 end FiniteSearchMasks
 
 namespace WeightFifteenLargeCatalog
@@ -347,8 +341,6 @@ open Finset FiniteMaskCoverEnumeration WeightFifteenLargeCatalog
 
 def partitionOptions : List Allowed := (directCatalog 0).zipIdx
 
-def partitionCatalog : List (Finset Nat) := enumerate partitionOptions 6 (eligibleMask 0)
-
 lemma enumerateMasks_nonzero {options : List Allowed} {fuel remaining mask : Nat}
     (required : remaining ≠ 0) (listed : mask ∈ enumerateMasks options fuel remaining) : mask ≠ 0 := by
   cases fuel with
@@ -376,57 +368,6 @@ lemma star_mask_bit (star : Finset (Fin 60)) (b : Nat) :
   · rintro ⟨p, hp, rfl⟩
     exact ⟨p.isLt, Finset.mem_image_of_mem _ hp⟩
 
-/-- Any first-group partition in a solution occurs among the enumerated sets of star indices. -/
-theorem partitionCatalog_complete (star : Fin 6 → Finset (Fin 60))
-    (allowed : ∀ i p, p ∈ star i → (eligibleMask 0).testBit p.val = true)
-    (exactCover : ∀ i (m : Fin 15), (vertexMask 0).testBit m.val = true →
-      ∃! p : Fin 60, p ∈ star i ∧ (endpointMask p).testBit m.val = true)
-    (partition : ∀ p, (eligibleMask 0).testBit p.val = true → ∃! i, p ∈ star i) :
-    let index := fun i => (directCatalog 0).idxOf (pack ((star i).image Fin.val))
-    (∀ i, (directCatalog 0)[index i]? = some (pack ((star i).image Fin.val))) ∧
-    Finset.univ.image index ∈ partitionCatalog := by
-  classical
-  have individual (i : Fin 6) : pack ((star i).image Fin.val) ∈ directCatalog 0 :=
-    (directCatalog_mem 0 _).mpr (indexed_star_in_catalog 0 _ (allowed i) (exactCover i))
-  let index := fun i => (directCatalog 0).idxOf (pack ((star i).image Fin.val))
-  have at_index (i : Fin 6) : (directCatalog 0)[index i]? = some (pack ((star i).image Fin.val)) :=
-    List.getElem?_idxOf (individual i)
-  let selected := Finset.univ.image fun i : Fin 6 => (pack ((star i).image Fin.val), index i)
-  have room : selected.card ≤ 6 := Finset.card_image_le.trans (by simp)
-  have valid : covers partitionOptions (eligibleMask 0) selected := by
-    refine ⟨?_,?_,?_,?_⟩
-    · intro a ha
-      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp ha
-      exact List.mk_mem_zipIdx_iff_getElem?.mpr (at_index i)
-    · intro a ha b bit
-      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp ha
-      obtain ⟨p, hp, rfl⟩ := (star_mask_bit _ b).mp bit
-      exact allowed i p hp
-    · intro a ha b hb different bit on_a
-      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp ha
-      obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hb
-      obtain ⟨p, hp, place⟩ := (star_mask_bit _ bit).mp on_a
-      cases on_b : (pack ((star j).image Fin.val)).testBit bit with
-      | false => rfl
-      | true =>
-        obtain ⟨q, hq, place'⟩ := (star_mask_bit _ bit).mp on_b
-        have eq : p = q := Fin.ext (place.trans place'.symm)
-        subst q
-        obtain ⟨_, _, unique⟩ := partition p (allowed i p hp)
-        have same := (unique i hp).trans (unique j hq).symm
-        exact (different (by rw [same])).elim
-    · intro b needed
-      have inside : b < 60 := by
-        by_contra outside
-        have bounded : eligibleMask 0 < 2^b :=
-          (eligible_bound 0).trans_le (Nat.pow_le_pow_right (by decide) (Nat.le_of_not_gt outside))
-        exact Bool.false_ne_true ((Nat.testBit_lt_two_pow bounded).symm.trans needed)
-      obtain ⟨i, member, _⟩ := partition ⟨b, inside⟩ needed
-      exact ⟨_, Finset.mem_image_of_mem _ (Finset.mem_univ i), (star_mask_bit _ b).mpr ⟨_, member, rfl⟩⟩
-  have found := enumerate_complete partitionOptions partitionOptions_nonzero 6 _ selected room valid
-  refine ⟨at_index, ?_⟩
-  simpa only [partitionCatalog, selected, Finset.image_image, Function.comp_def] using found
-
 end WeightFifteenIndexedSearch
 
 namespace WeightFifteenIndexedSymmetry
@@ -452,333 +393,16 @@ structure Symmetry where
   preserves_endpoints : ∀ p m,
     (endpointMask (line p)).testBit (matching m).val = (endpointMask p).testBit m.val
 
-def Symmetry.applyCover (a : Symmetry) (s : Fin 15 → Fin 6 → Finset (Fin 60))
-    (g : Fin 15) (i : Fin 6) : Finset (Fin 60) :=
-  (s (a.group.symm g) i).map a.line.toEmbedding
-
-lemma Symmetry.applyCover_mem (a : Symmetry) (s : Fin 15 → Fin 6 → Finset (Fin 60))
-    (g : Fin 15) (i : Fin 6) (p : Fin 60) :
-    a.line p ∈ a.applyCover s (a.group g) i ↔ p ∈ s g i := by
-  unfold Symmetry.applyCover
-  rw [Equiv.symm_apply_apply]
-  exact Finset.mem_map' _
-
-theorem Symmetry.applyCover_correct (a : Symmetry) (s : Fin 15 → Fin 6 → Finset (Fin 60))
-    (valid : IsCover s) : IsCover (a.applyCover s) := by
-  unfold IsCover
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro g i p where_on
-    obtain ⟨g', rfl⟩ := a.group.surjective g
-    obtain ⟨p', rfl⟩ := a.line.surjective p
-    rw [a.preserves_eligible]
-    exact valid.1 g' i p' ((a.applyCover_mem s g' i p').mp where_on)
-  · intro g i m needed
-    obtain ⟨g', rfl⟩ := a.group.surjective g
-    obtain ⟨m', rfl⟩ := a.matching.surjective m
-    rw [a.preserves_required] at needed
-    have both (p : Fin 60) :
-        (p ∈ s g' i ∧ (endpointMask p).testBit m'.val = true) ↔
-        (a.line p ∈ a.applyCover s (a.group g') i ∧
-          (endpointMask (a.line p)).testBit (a.matching m').val = true) := by
-      rw [a.preserves_endpoints, a.applyCover_mem]
-    exact (a.line.existsUnique_congr both).mp (valid.2.1 g' i m' needed)
-  · intro g p good
-    obtain ⟨g', rfl⟩ := a.group.surjective g
-    obtain ⟨p', rfl⟩ := a.line.surjective p
-    rw [a.preserves_eligible] at good
-    apply ((Equiv.refl (Fin 6)).existsUnique_congr (fun i =>
-      (a.applyCover_mem s g' i p').symm)).mp
-    exact valid.2.2.1 g' p' good
-  · intro g h i j unequal
-    obtain ⟨g', rfl⟩ := a.group.surjective g
-    obtain ⟨h', rfl⟩ := a.group.surjective h
-    unfold Symmetry.applyCover
-    simp only [Equiv.symm_apply_apply, ← Finset.map_inter, Finset.card_map]
-    exact valid.2.2.2 g' h' i j (fun eq => unequal (congrArg a.group eq))
-
-theorem Symmetry.first_group_perm (a : Symmetry) (s : Fin 15 → Fin 6 → Finset (Fin 60))
-    (i : Fin 6) : a.applyCover s 0 i = (s 0 i).map a.line.toEmbedding := by
-  unfold Symmetry.applyCover
-  rw [← a.fixed, Equiv.symm_apply_apply, a.fixed]
-
 end WeightFifteenIndexedSymmetry
 namespace WeightFifteenIndexedSymmetry
 
 open WeightFifteenLargeCatalog
-
-def involutionPerm {n : Nat} (f : Fin n → Fin n) (order_two : ∀ a, f (f a) = a) : Equiv.Perm (Fin n) :=
-  ⟨f, f, order_two, order_two⟩
-
-lemma involutionPerm_apply {n : Nat} (f : Fin n → Fin n) (h) (x) : involutionPerm f h x = f x := rfl
-
-def generator0_group (a : Fin 15) : Fin 15 :=
-    ([0, 5, 6, 7, 8, 1, 2, 3, 4, 9, 10, 11, 12, 13, 14] : List (Fin 15))[a.val]
-
-set_option maxRecDepth 10000 in
-def generator0_groupPerm : Equiv.Perm (Fin 15) :=
-  involutionPerm generator0_group (by decide +kernel)
-
-def generator0_matching (a : Fin 15) : Fin 15 :=
-    ([0, 1, 2, 6, 9, 12, 3, 10, 13, 4, 7, 14, 5, 8, 11] : List (Fin 15))[a.val]
-
-set_option maxRecDepth 10000 in
-def generator0_matchingPerm : Equiv.Perm (Fin 15) :=
-  involutionPerm generator0_matching (by decide +kernel)
-
-def generator0_line (a : Fin 60) : Fin 60 :=
-    ([4, 6, 5, 7, 0, 2, 1, 3, 10, 14, 8, 12, 11, 15, 9, 13, 18, 20, 16, 22, 17, 23, 19, 21, 42, 44, 30, 45, 36, 43, 26, 54, 46, 55, 38, 50, 28, 56, 34, 48, 52, 58, 24, 29, 25, 27, 32, 57, 39, 51, 35, 49, 40, 59, 31, 33, 37, 47, 41, 53] : List (Fin 60))[a.val]
-
-set_option maxRecDepth 10000 in
-def generator0_linePerm : Equiv.Perm (Fin 60) :=
-  involutionPerm generator0_line (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 30000000 in
-lemma generator0_eligible (a : Fin 15) : ∀ b : Fin 60,
-    (eligibleMask (generator0_group a)).testBit (generator0_line b).val =
-      (eligibleMask a).testBit b.val := by
-  fin_cases a <;> decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 30000000 in
-lemma generator0_required (a : Fin 15) : ∀ b : Fin 15,
-    (vertexMask (generator0_group a)).testBit (generator0_matching b).val =
-      (vertexMask a).testBit b.val := by
-  fin_cases a <;> decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 30000000 in
-lemma generator0_endpoints (a : Fin 60) : ∀ b : Fin 15,
-    (endpointMask (generator0_line a)).testBit (generator0_matching b).val =
-      (endpointMask a).testBit b.val := by
-  fin_cases a <;> decide +kernel
-
-def generator0 : Symmetry where
-  group := generator0_groupPerm
-  matching := generator0_matchingPerm
-  line := generator0_linePerm
-  fixed := rfl
-  preserves_eligible := generator0_eligible
-  preserves_required := generator0_required
-  preserves_endpoints := generator0_endpoints
-
-def generator1_group (a : Fin 15) : Fin 15 :=
-    ([0, 2, 1, 3, 4, 6, 5, 7, 8, 9, 12, 13, 10, 11, 14] : List (Fin 15))[a.val]
-
-set_option maxRecDepth 10000 in
-def generator1_groupPerm : Equiv.Perm (Fin 15) :=
-  involutionPerm generator1_group (by decide +kernel)
-
-def generator1_matching (a : Fin 15) : Fin 15 :=
-    ([0, 2, 1, 6, 7, 8, 3, 4, 5, 10, 9, 11, 13, 12, 14] : List (Fin 15))[a.val]
-
-set_option maxRecDepth 10000 in
-def generator1_matchingPerm : Equiv.Perm (Fin 15) :=
-  involutionPerm generator1_matching (by decide +kernel)
-
-def generator1_line (a : Fin 60) : Fin 60 :=
-    ([2, 3, 0, 1, 5, 4, 7, 6, 18, 19, 16, 17, 20, 21, 22, 23, 10, 11, 8, 9, 12, 13, 14, 15, 30, 36, 42, 43, 44, 45, 24, 37, 46, 47, 49, 48, 25, 31, 51, 50, 52, 53, 26, 27, 28, 29, 32, 33, 35, 34, 39, 38, 40, 41, 56, 57, 54, 55, 59, 58] : List (Fin 60))[a.val]
-
-set_option maxRecDepth 10000 in
-def generator1_linePerm : Equiv.Perm (Fin 60) :=
-  involutionPerm generator1_line (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 30000000 in
-lemma generator1_eligible (a : Fin 15) : ∀ b : Fin 60,
-    (eligibleMask (generator1_group a)).testBit (generator1_line b).val =
-      (eligibleMask a).testBit b.val := by
-  fin_cases a <;> decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 30000000 in
-lemma generator1_required (a : Fin 15) : ∀ b : Fin 15,
-    (vertexMask (generator1_group a)).testBit (generator1_matching b).val =
-      (vertexMask a).testBit b.val := by
-  fin_cases a <;> decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 30000000 in
-lemma generator1_endpoints (a : Fin 60) : ∀ b : Fin 15,
-    (endpointMask (generator1_line a)).testBit (generator1_matching b).val =
-      (endpointMask a).testBit b.val := by
-  fin_cases a <;> decide +kernel
-
-def generator1 : Symmetry where
-  group := generator1_groupPerm
-  matching := generator1_matchingPerm
-  line := generator1_linePerm
-  fixed := rfl
-  preserves_eligible := generator1_eligible
-  preserves_required := generator1_required
-  preserves_endpoints := generator1_endpoints
-
-def generator2_group (a : Fin 15) : Fin 15 :=
-    ([0, 1, 3, 2, 4, 5, 7, 6, 8, 10, 9, 11, 12, 14, 13] : List (Fin 15))[a.val]
-
-set_option maxRecDepth 10000 in
-def generator2_groupPerm : Equiv.Perm (Fin 15) :=
-  involutionPerm generator2_group (by decide +kernel)
-
-def generator2_matching (a : Fin 15) : Fin 15 :=
-    ([1, 0, 2, 4, 3, 5, 9, 10, 11, 6, 7, 8, 12, 14, 13] : List (Fin 15))[a.val]
-
-set_option maxRecDepth 10000 in
-def generator2_matchingPerm : Equiv.Perm (Fin 15) :=
-  involutionPerm generator2_matching (by decide +kernel)
-
-def generator2_line (a : Fin 60) : Fin 60 :=
-    ([8, 9, 12, 13, 10, 11, 14, 15, 0, 1, 4, 5, 2, 3, 6, 7, 17, 16, 20, 21, 18, 19, 23, 22, 32, 33, 30, 31, 34, 35, 26, 27, 24, 25, 28, 29, 38, 39, 36, 37, 41, 40, 46, 50, 55, 54, 42, 51, 56, 57, 43, 47, 58, 59, 45, 44, 48, 49, 52, 53] : List (Fin 60))[a.val]
-
-set_option maxRecDepth 10000 in
-def generator2_linePerm : Equiv.Perm (Fin 60) :=
-  involutionPerm generator2_line (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 30000000 in
-lemma generator2_eligible (a : Fin 15) : ∀ b : Fin 60,
-    (eligibleMask (generator2_group a)).testBit (generator2_line b).val =
-      (eligibleMask a).testBit b.val := by
-  fin_cases a <;> decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 30000000 in
-lemma generator2_required (a : Fin 15) : ∀ b : Fin 15,
-    (vertexMask (generator2_group a)).testBit (generator2_matching b).val =
-      (vertexMask a).testBit b.val := by
-  fin_cases a <;> decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 30000000 in
-lemma generator2_endpoints (a : Fin 60) : ∀ b : Fin 15,
-    (endpointMask (generator2_line a)).testBit (generator2_matching b).val =
-      (endpointMask a).testBit b.val := by
-  fin_cases a <;> decide +kernel
-
-def generator2 : Symmetry where
-  group := generator2_groupPerm
-  matching := generator2_matchingPerm
-  line := generator2_linePerm
-  fixed := rfl
-  preserves_eligible := generator2_eligible
-  preserves_required := generator2_required
-  preserves_endpoints := generator2_endpoints
-
-def generator3_group (a : Fin 15) : Fin 15 :=
-    ([0, 1, 2, 4, 3, 5, 6, 8, 7, 9, 11, 10, 13, 12, 14] : List (Fin 15))[a.val]
-
-set_option maxRecDepth 10000 in
-def generator3_groupPerm : Equiv.Perm (Fin 15) :=
-  involutionPerm generator3_group (by decide +kernel)
-
-def generator3_matching (a : Fin 15) : Fin 15 :=
-    ([0, 2, 1, 3, 5, 4, 6, 8, 7, 12, 13, 14, 9, 10, 11] : List (Fin 15))[a.val]
-
-set_option maxRecDepth 10000 in
-def generator3_matchingPerm : Equiv.Perm (Fin 15) :=
-  involutionPerm generator3_matching (by decide +kernel)
-
-def generator3_line (a : Fin 60) : Fin 60 :=
-    ([1, 0, 3, 2, 6, 7, 4, 5, 16, 17, 18, 19, 22, 23, 20, 21, 8, 9, 10, 11, 14, 15, 12, 13, 25, 24, 28, 29, 26, 27, 36, 37, 40, 41, 38, 39, 30, 31, 34, 35, 32, 33, 44, 45, 42, 43, 52, 53, 50, 51, 48, 49, 46, 47, 56, 58, 54, 59, 55, 57] : List (Fin 60))[a.val]
-
-set_option maxRecDepth 10000 in
-def generator3_linePerm : Equiv.Perm (Fin 60) :=
-  involutionPerm generator3_line (by decide +kernel)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 30000000 in
-lemma generator3_eligible (a : Fin 15) : ∀ b : Fin 60,
-    (eligibleMask (generator3_group a)).testBit (generator3_line b).val =
-      (eligibleMask a).testBit b.val := by
-  fin_cases a <;> decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 30000000 in
-lemma generator3_required (a : Fin 15) : ∀ b : Fin 15,
-    (vertexMask (generator3_group a)).testBit (generator3_matching b).val =
-      (vertexMask a).testBit b.val := by
-  fin_cases a <;> decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 30000000 in
-lemma generator3_endpoints (a : Fin 60) : ∀ b : Fin 15,
-    (endpointMask (generator3_line a)).testBit (generator3_matching b).val =
-      (endpointMask a).testBit b.val := by
-  fin_cases a <;> decide +kernel
-
-def generator3 : Symmetry where
-  group := generator3_groupPerm
-  matching := generator3_matchingPerm
-  line := generator3_linePerm
-  fixed := rfl
-  preserves_eligible := generator3_eligible
-  preserves_required := generator3_required
-  preserves_endpoints := generator3_endpoints
 
 end WeightFifteenIndexedSymmetry
 
 namespace WeightFifteenIndexedSearch
 
 open Finset WeightFifteenLargeCatalog WeightFifteenIndexedSymmetry FiniteSearchMasks
-
-def permuteWord (line : Equiv.Perm (Fin 60)) (word : Nat) : Nat :=
-  bitMask (List.finRange 60) fun p => word.testBit (line.symm p).val
-
-lemma permuteWord_bit (line : Equiv.Perm (Fin 60)) (word : Nat) (i : Fin 60) :
-    (permuteWord line word).testBit i.val = word.testBit (line.symm i).val := by
-  have inside : i.val < (List.finRange 60).length := by simpa using i.isLt
-  unfold permuteWord
-  rw [bitMask_getElem_testBit _ _ _ inside]
-  simp [List.getElem_finRange]
-
-lemma permuteWord_outside (line : Equiv.Perm (Fin 60)) (word b : Nat) (outside : 60 ≤ b) :
-    (permuteWord line word).testBit b = false := by
-  cases eq : (permuteWord line word).testBit b with
-  | false => rfl
-  | true =>
-    obtain ⟨x, found, _⟩ := (bitMask_testBit _ _ _).mp eq
-    have beyond : (List.finRange 60).length ≤ b := by simpa using outside
-    simp [List.getElem?_eq_none beyond] at found
-
-lemma star_mask_map (line : Equiv.Perm (Fin 60)) (star : Finset (Fin 60)) :
-    pack ((star.map line.toEmbedding).image Fin.val) = permuteWord line (pack (star.image Fin.val)) := by
-  apply Nat.eq_of_testBit_eq
-  intro b
-  by_cases inside : b < 60
-  · let i : Fin 60 := ⟨b, inside⟩
-    change (pack ((star.map line.toEmbedding).image Fin.val)).testBit i.val = _
-    rw [permuteWord_bit line _ i]
-    apply Bool.eq_iff_iff.mpr
-    simp only [pack_testBit, i.isLt, true_and, (line.symm i).isLt]
-    have m (s : Finset (Fin 60)) (p : Fin 60) : p.val ∈ s.image Fin.val ↔ p ∈ s := by
-      constructor
-      · intro h
-        obtain ⟨q, hq, eq⟩ := mem_image.mp h
-        exact (Fin.ext eq : q = p) ▸ hq
-      · exact mem_image_of_mem _
-    rw [m, m]
-    constructor
-    · intro member
-      obtain ⟨p, hp, eq⟩ := Finset.mem_map.mp member
-      exact (line.symm_apply_eq.mpr eq.symm).symm ▸ hp
-    · intro member
-      exact Finset.mem_map.mpr ⟨line.symm i, member, line.apply_symm_apply i⟩
-  · rw [permuteWord_outside line _ b (Nat.le_of_not_gt inside)]
-    cases bit : (pack ((star.map line.toEmbedding).image Fin.val)).testBit b with
-    | false => rfl
-    | true => exact (inside ((pack_testBit _ b).mp bit).1).elim
-
-theorem transport_partition (symmetry : Symmetry)
-    (s : Fin 15 → Fin 6 → Finset (Fin 60)) (valid : IsCover s) :
-    ∃ index : Fin 6 → Nat,
-      (∀ i, (directCatalog 0)[index i]? = some (permuteWord symmetry.line (pack ((s 0 i).image Fin.val)))) ∧
-      Finset.univ.image index ∈ partitionCatalog := by
-  have new := symmetry.applyCover_correct s valid
-  obtain ⟨where_at, listed⟩ :=
-    partitionCatalog_complete (symmetry.applyCover s 0) (new.1 0) (new.2.1 0) (new.2.2.1 0)
-  refine ⟨_, fun i => ?_, listed⟩
-  have eq := where_at i
-  rwa [Symmetry.first_group_perm, star_mask_map] at eq
 
 end WeightFifteenIndexedSearch
 
@@ -789,23 +413,6 @@ open WeightFifteenLargeCatalog
 def Symmetry.identity : Symmetry :=
   ⟨Equiv.refl _, Equiv.refl _, Equiv.refl _, rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩
 
-def Symmetry.compose (first second : Symmetry) : Symmetry where
-  group := first.group.trans second.group
-  matching := first.matching.trans second.matching
-  line := first.line.trans second.line
-  fixed := by simp only [Equiv.trans_apply, first.fixed, second.fixed]
-  preserves_eligible g p :=
-    (second.preserves_eligible (first.group g) (first.line p)).trans (first.preserves_eligible g p)
-  preserves_required g m :=
-    (second.preserves_required (first.group g) (first.matching m)).trans (first.preserves_required g m)
-  preserves_endpoints p m :=
-    (second.preserves_endpoints (first.line p) (first.matching m)).trans (first.preserves_endpoints p m)
-
-def symmetryFromGenerators (word : List (Fin 4)) : Symmetry :=
-  word.foldl (fun accumulated i =>
-    accumulated.compose (([generator0, generator1, generator2, generator3] : List Symmetry)[i.val]))
-    Symmetry.identity
-
 end WeightFifteenIndexedSymmetry
 
 namespace WeightFifteenIndexedSearch
@@ -815,18 +422,6 @@ open Finset WeightFifteenIndexedSymmetry FiniteSearchMasks
 def partitionKey (s : Fin 15 → Fin 6 → Finset (Fin 60)) : Nat :=
   bitMask (List.range 344) fun index =>
     (List.finRange 6).any fun i => (directCatalog 0).idxOf (pack ((s 0 i).image Fin.val)) == index
-
-theorem least_first_partition (s : Fin 15 → Fin 6 → Finset (Fin 60)) (valid : IsCover s) :
-    ∃ best : Fin 15 → Fin 6 → Finset (Fin 60), IsCover best ∧
-      ∀ a : Symmetry, partitionKey best ≤ partitionKey (a.applyCover best) := by
-  classical
-  let realization (key : Nat) := ∃ c : Fin 15 → Fin 6 → Finset (Fin 60),
-    IsCover c ∧ partitionKey c = key
-  have existsRealization : ∃ key, realization key := ⟨partitionKey s, s, valid, rfl⟩
-  obtain ⟨best, correct, minimum⟩ := Nat.find_spec existsRealization
-  refine ⟨best, correct, fun a => ?_⟩
-  rw [minimum]
-  exact Nat.find_min' existsRealization ⟨a.applyCover best, a.applyCover_correct best correct, rfl⟩
 
 end WeightFifteenIndexedSearch
 
@@ -847,40 +442,6 @@ lemma partitionKey_eq (s : Fin 15 → Fin 6 → Finset (Fin 60)) :
   funext i
   apply Bool.eq_iff_iff.mpr
   simp [List.any_eq_true, firstGroupIndices, Finset.mem_image]
-
-lemma firstGroupIndices_complete (s : Fin 15 → Fin 6 → Finset (Fin 60)) (valid : IsCover s) :
-    firstGroupIndices s ∈ partitionCatalog :=
-  (partitionCatalog_complete (s 0) (valid.1 0) (valid.2.1 0) (valid.2.2.1 0)).2
-
-structure RelabelIndex (a : Symmetry) where
-  apply : Nat → Nat
-  agrees : ∀ j star, (directCatalog 0)[j]? = some star →
-    (directCatalog 0).idxOf (permuteWord a.line star) = apply j
-
-lemma firstGroupIndices_relabel (a : Symmetry) (index : RelabelIndex a)
-    (s : Fin 15 → Fin 6 → Finset (Fin 60)) (valid : IsCover s) :
-    firstGroupIndices (a.applyCover s) = (firstGroupIndices s).image index.apply := by
-  unfold firstGroupIndices
-  rw [Finset.image_image]
-  apply Finset.image_congr
-  intro i _
-  simp only [Function.comp_def, Symmetry.first_group_perm, star_mask_map]
-  exact index.agrees _ _ ((partitionCatalog_complete (s 0) (valid.1 0)
-    (valid.2.1 0) (valid.2.2.1 0)).1 i)
-
-/-- A certificate of a smaller relabeling excludes any partition outside the representatives. -/
-theorem has_representative (representatives : Finset (Finset Nat))
-    (improves : ∀ p ∈ partitionCatalog, p ∉ representatives →
-      ∃ (a : Symmetry) (index : RelabelIndex a), indexCode (p.image index.apply) < indexCode p)
-    (s : Fin 15 → Fin 6 → Finset (Fin 60)) (valid : IsCover s) :
-    ∃ best : Fin 15 → Fin 6 → Finset (Fin 60), IsCover best ∧ firstGroupIndices best ∈ representatives := by
-  obtain ⟨best, good, least⟩ := least_first_partition s valid
-  refine ⟨best, good, ?_⟩
-  by_contra outside
-  obtain ⟨a, index, smaller⟩ := improves _ (firstGroupIndices_complete best good) outside
-  have lower := least a
-  rw [partitionKey_eq, partitionKey_eq, firstGroupIndices_relabel a index best good] at lower
-  exact (Nat.not_lt_of_ge lower) smaller
 
 end WeightFifteenIndexedSearch
 
@@ -913,32 +474,6 @@ end WeightFifteenConflictRows
 
 namespace WeightFifteenConflictRows
 
-lemma clearHighest_lt (word : Nat) (nonzero : word ≠ 0) : word ^^^ 2^word.log2 < 2^word.log2 := by
-  apply Nat.lt_of_testBit word.log2
-  · simp only [Nat.testBit_xor, Nat.testBit_log2 nonzero, Nat.testBit_two_pow_self, Bool.xor_true, Bool.not_true]
-  · exact Nat.testBit_two_pow_self
-  · intro i higher
-    have less : word < 2^i := Nat.lt_log2_self.trans_le
-      (Nat.pow_le_pow_right (by decide) higher)
-    have power_less : 2^word.log2 < 2^i := Nat.pow_lt_pow_right (by decide) higher
-    simp only [Nat.testBit_xor, Nat.testBit_lt_two_pow less, Nat.testBit_lt_two_pow power_less, Bool.xor_false]
-
-theorem setBitPositions_complete (fuel word position : Nat) (bound : word < 2^fuel)
-    (bit : word.testBit position = true) : position ∈ setBitPositions fuel word := by
-  induction fuel generalizing word with
-  | zero =>
-    have empty : word = 0 := by simpa using bound
-    simp [empty] at bit
-  | succ fuel ih =>
-    have nonzero : word ≠ 0 := by intro h; simp [h] at bit
-    simp only [setBitPositions, if_neg nonzero, List.mem_cons]
-    by_cases pivot : position = word.log2
-    · exact Or.inl pivot
-    · apply Or.inr (ih (word ^^^ 2^word.log2) _ _)
-      · have high : word.log2 ≤ fuel := Nat.le_of_lt_succ ((Nat.log2_lt nonzero).mpr bound)
-        exact (clearHighest_lt word nonzero).trans_le (Nat.pow_le_pow_right (by decide) high)
-      · simpa only [Nat.testBit_xor, Nat.testBit_two_pow, Ne.symm pivot, decide_false, Bool.xor_false] using bit
-
 lemma fold_or (words : List Nat) (i : Nat) :
     (words.foldr Nat.lor 0).testBit i = true ↔ ∃ w ∈ words, w.testBit i = true := by
   induction words with
@@ -961,52 +496,6 @@ end WeightFifteenConflictRows
 namespace WeightFifteenIndexedSearch
 
 open FiniteSearchMasks WeightFifteenConflictRows
-
-def fastPermuteWord (line : Equiv.Perm (Fin 60)) (word : Nat) : Nat :=
-  ((setBitPositions 60 word).map fun i => 2^(line (Fin.ofNat 60 i)).val).foldr Nat.lor 0
-
-lemma fastPermuteWord_iff (line : Equiv.Perm (Fin 60)) (word i : Nat) (small : word < 2^60) :
-    (fastPermuteWord line word).testBit i = true ↔
-      ∃ p : Fin 60, word.testBit p.val = true ∧ (line p).val = i := by
-  rw [fastPermuteWord, fold_or]
-  constructor
-  · rintro ⟨mask, at_row, bit⟩
-    obtain ⟨j, present, rfl⟩ := List.mem_map.mp at_row
-    have hit := setBitPositions_sound 60 word j present
-    have below : j < 60 := by
-      by_contra outside
-      have less : word < 2^j := small.trans_le (Nat.pow_le_pow_right (by decide) (Nat.le_of_not_gt outside))
-      exact Bool.false_ne_true ((Nat.testBit_lt_two_pow less).symm.trans hit)
-    let p : Fin 60 := ⟨j, below⟩
-    have eq : Fin.ofNat 60 j = p := Fin.ext (Nat.mod_eq_of_lt below)
-    rw [eq, Nat.testBit_two_pow] at bit
-    exact ⟨p, hit, of_decide_eq_true bit⟩
-  · rintro ⟨p, hit, rfl⟩
-    have present := setBitPositions_complete 60 word p.val small hit
-    refine ⟨2^(line p).val, ?_, Nat.testBit_two_pow_self⟩
-    exact List.mem_map.mpr ⟨p.val, present, by rw [show Fin.ofNat 60 p.val = p from Fin.ext (Nat.mod_eq_of_lt p.isLt)]⟩
-
-theorem fastPermuteWord_correct (line : Equiv.Perm (Fin 60)) (word : Nat) (small : word < 2^60) :
-    fastPermuteWord line word = permuteWord line word := by
-  apply Nat.eq_of_testBit_eq
-  intro i
-  apply Bool.eq_iff_iff.mpr
-  rw [fastPermuteWord_iff line word i small]
-  by_cases inside : i < 60
-  · let p : Fin 60 := ⟨i, inside⟩
-    change (∃ q : Fin 60, word.testBit q.val = true ∧ (line q).val = p.val) ↔
-      (permuteWord line word).testBit p.val = true
-    simp only [permuteWord_bit, Fin.val_inj]
-    constructor
-    · rintro ⟨q, hit, related⟩
-      rwa [← related, Equiv.symm_apply_apply]
-    · intro hit
-      exact ⟨line.symm p, hit, line.apply_symm_apply p⟩
-  · rw [permuteWord_outside line word i (Nat.le_of_not_gt inside)]
-    constructor
-    · rintro ⟨p, _, rfl⟩
-      exact (inside (line p).isLt).elim
-    · simp
 
 end WeightFifteenIndexedSearch
 
@@ -1117,10 +606,6 @@ set_option maxRecDepth 10000 in
 lemma row_endpoint : ∀ p : Fin 60,
     ((0x5000600220014008400880208011000a000c01040108011000a0202020401080110201020200840088005000604020404040804100220014200410081010082008400888008801040202040208011000a000c80044008401040201040108011000a400240042008201020202040108011 : Nat) >>> (15 * p.val)) &&& (2^15-1) = endpointMask p := by decide +kernel
 
-lemma packed_endpoint (p : Fin 60) (m : Fin 15) :
-    (0x5000600220014008400880208011000a000c01040108011000a0202020401080110201020200840088005000604020404040804100220014200410081010082008400888008801040202040208011000a000c80044008401040201040108011000a400240042008201020202040108011 : Nat).testBit (15*p.val+m.val) = (endpointMask p).testBit m.val := by
-  rw [← row_testBit _ _ _ _ m.isLt, row_endpoint]
-
 end WeightFifteenLargeCatalog
 
 
@@ -1189,14 +674,6 @@ lemma indexCode_bit (indices : Finset Nat) (i : Nat) :
     rw [List.getElem?_eq_none le]
     simp [short]
 
-lemma indexCode_lt_of_bound (indices : Finset Nat) (bound : Nat)
-    (small : ∀ i ∈ indices, i < bound) : indexCode indices < 2^bound := by
-  by_cases zero : indexCode indices = 0
-  · rw [zero]
-    exact Nat.two_pow_pos _
-  · have member := ((indexCode_bit _ _).mp (Nat.testBit_log2 zero)).2
-    exact (Nat.log2_lt zero).mp (small _ member)
-
 lemma maximum_first_choice (s : Fin 15 → Fin 6 → Finset (Fin 60))
     (minimum : Nat) (above : 2^minimum ≤ partitionKey s) :
     ∃ start, minimum ≤ start ∧ start < 344 ∧ start ∈ firstGroupIndices s ∧
@@ -1221,61 +698,11 @@ lemma maximum_first_choice (s : Fin 15 → Fin 6 → Finset (Fin 60))
     (Nat.pow_le_pow_right (by decide) too_big)
   exact Bool.false_ne_true ((Nat.testBit_lt_two_pow smaller).symm.trans bit)
 
-/-- A relabeling that sends every possible remaining index below a selected index improves
-    every completion of the current partition. -/
-theorem prefix_orbit_cut (s : Fin 15 → Fin 6 → Finset (Fin 60)) (valid : IsCover s)
-    (minimal : ∀ t, IsCover t → partitionKey s ≤ partitionKey t)
-    (a : Symmetry) (index : RelabelIndex a) (potential start : Nat)
-    (allowed : ∀ i ∈ firstGroupIndices s, potential.testBit i = true)
-    (selected : (partitionKey s).testBit start = true)
-    (all_below : ∀ i, potential.testBit i = true → index.apply i < start) : False := by
-  have cannot_rise (j : Nat) (hj : j ∈ (firstGroupIndices s).image index.apply) : j < start := by
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hj
-    exact all_below i (allowed i hi)
-  have below := indexCode_lt_of_bound ((firstGroupIndices s).image index.apply) start cannot_rise
-  have never_smaller := minimal (a.applyCover s) (a.applyCover_correct s valid)
-  rw [partitionKey_eq (a.applyCover s), firstGroupIndices_relabel a index s valid] at never_smaller
-  have hidden := Nat.testBit_lt_two_pow (never_smaller.trans_lt below)
-  exact Bool.false_ne_true (hidden.symm.trans selected)
-
 end WeightFifteenIndexedSearch
 
 namespace WeightFifteenIndexedSearch
 
 open WeightFifteenIndexedSymmetry
-
-theorem permuteWord_trans (first next : Equiv.Perm (Fin 60)) (word : Nat) :
-    permuteWord (first.trans next) word = permuteWord next (permuteWord first word) := by
-  apply Nat.eq_of_testBit_eq
-  intro i
-  by_cases inside : i < 60
-  · let p : Fin 60 := ⟨i, inside⟩
-    change (permuteWord (first.trans next) word).testBit p.val =
-      (permuteWord next (permuteWord first word)).testBit p.val
-    rw [permuteWord_bit, permuteWord_bit, permuteWord_bit]
-    rfl
-  · simp only [permuteWord_outside _ _ i (Nat.le_of_not_gt inside)]
-
-structure CatalogueRelabeling (a : Symmetry) where
-  move : Nat → Nat
-  agrees : ∀ i star, (directCatalog 0)[i]? = some star →
-    (directCatalog 0)[move i]? = some (permuteWord a.line star)
-
-def CatalogueRelabeling.compose {a b : Symmetry} (first : CatalogueRelabeling a)
-    (next : CatalogueRelabeling b) : CatalogueRelabeling (a.compose b) where
-  move i := next.move (first.move i)
-  agrees i star found := by
-    change (directCatalog 0)[next.move (first.move i)]? = some (permuteWord (a.line.trans b.line) star)
-    rw [permuteWord_trans]
-    exact next.agrees _ _ (first.agrees _ _ found)
-
-def CatalogueRelabeling.toRelabelIndex {a : Symmetry} (action : CatalogueRelabeling a)
-    (nodup : (directCatalog 0).Nodup) : RelabelIndex a where
-  apply := action.move
-  agrees i star found := by
-    obtain ⟨bound, same⟩ := List.getElem?_eq_some_iff.mp (action.agrees i star found)
-    rw [← same]
-    exact nodup.idxOf_getElem (action.move i) bound
 
 end WeightFifteenIndexedSearch
 
@@ -1683,9 +1110,6 @@ namespace WeightFifteenVerifiedSearch
 def rowSafe (i : Nat) : Bool :=
   geometryTables.compatibleWith i ||| boundedConflicts i == candidateMask
 
-def checkRows (start number : Nat) : Bool :=
-  (List.range number).all fun i => rowSafe (start+i)
-
 lemma positions_nodup (fuel word : Nat) : (setBitPositions fuel word).Nodup := by
   induction fuel generalizing word with
   | zero => simp [setBitPositions]
@@ -1844,14 +1268,6 @@ theorem actualContainsObligation (p i : Nat) (small : p<300)
   change (if i < 1720 then (starTable.block 8 60 i) <<< (60*(i/344)) else 0).testBit p = true
   simpa only [if_pos index_lt, in_group, Nat.testBit_shiftLeft, decide_eq_true pivot_valid, Bool.true_and, q_eq]
     using checked
-
-lemma included_if_not_conflict (allowed conflicts i width : Nat) (within : i < width)
-    (cover_all : (allowed ||| conflicts) &&& (2^width-1) = 2^width-1)
-    (disjoint_lines : conflicts.testBit i = false) : allowed.testBit i = true := by
-  have eq := congrArg (fun w : Nat => w.testBit i) cover_all
-  simp only [Nat.testBit_land, Nat.testBit_lor, Nat.testBit_two_pow_sub_one,
-    decide_eq_true within, disjoint_lines, Bool.or_false, Bool.and_true] at eq
-  exact eq
 
 end WeightFifteenVerifiedSearch
 
@@ -2515,16 +1931,6 @@ namespace WeightFifteenIndexedPartitionTraversal
 
 open Finset FiniteMaskCoverEnumeration FiniteSearchMasks WeightFifteenConflictRows
 
-def paths (maskAt possibleAt : Nat → Nat) : Nat → Nat → List Nat
-  | 0, remaining => if remaining == 0 then [0] else []
-  | fuel + 1, remaining =>
-    if remaining == 0 then [0]
-    else
-      (setBitPositions 344 (possibleAt remaining.log2)).flatMap fun k =>
-        if maskAt k &&& remaining == maskAt k then
-          (paths maskAt possibleAt fuel (remaining ^^^ maskAt k)).map (fun rest => 2^k ||| rest)
-        else []
-
 def code (indices : Finset Nat) : Nat := bitMask (List.range 344) fun i => decide (i ∈ indices)
 
 lemma code_bit (indices : Finset Nat) (i : Nat) :
@@ -2555,88 +1961,11 @@ lemma code_insert (i : Nat) (lt : i < 344) (indices : Finset Nat) :
     simp [code_bit, lt]
   · simp [code_bit, h, Ne.symm h]
 
-theorem paths_complete (options : List Allowed) (maskAt possibleAt : Nat → Nat)
-    (nonempty : ∀ a ∈ options, a.1 ≠ 0)
-    (labels : ∀ a ∈ options, a.2 < 344 ∧ maskAt a.2 = a.1)
-    (small : ∀ p, possibleAt p < 2^344)
-    (hasCandidate : ∀ a ∈ options, ∀ p, a.1.testBit p = true → (possibleAt p).testBit a.2 = true)
-    (fuel remaining : Nat) (picked : Finset Allowed) (room : picked.card ≤ fuel)
-    (valid : covers options remaining picked) :
-    code (picked.image Prod.snd) ∈ paths maskAt possibleAt fuel remaining := by
-  induction fuel generalizing remaining picked with
-  | zero =>
-    have empty : picked = ∅ := Finset.card_eq_zero.mp (Nat.eq_zero_of_le_zero room)
-    have fixed : remaining = 0 := by
-      by_contra nonzero
-      have hit := valid.2.2.2 remaining.log2 (Nat.testBit_log2 nonzero)
-      simp [empty] at hit
-    simp [paths, fixed, empty, code_empty]
-  | succ fuel ih =>
-    by_cases empty : remaining = 0
-    · subst remaining
-      simp [paths, cover_empty options nonempty picked valid, code_empty]
-    · obtain ⟨a, inside, bit⟩ := valid.2.2.2 remaining.log2 (Nat.testBit_log2 empty)
-      have inOptions := valid.1 a inside
-      obtain ⟨labelRange, maskEq⟩ := labels a inOptions
-      have selected := setBitPositions_complete 344 (possibleAt remaining.log2) a.2
-        (small remaining.log2) (hasCandidate a inOptions remaining.log2 bit)
-      have fits : a.1 &&& remaining = a.1 := by
-        apply Nat.eq_of_testBit_eq
-        intro p
-        cases b : a.1.testBit p
-        · simp [b]
-        · simp [b, valid.2.1 a inside p b]
-      have room' : (picked.erase a).card ≤ fuel := by
-        rw [card_erase_of_mem inside]
-        omega
-      have continuation := ih (remaining ^^^ a.1) (picked.erase a) room'
-        (cover_erase options remaining picked valid a inside)
-      simp only [paths, beq_iff_eq, if_neg empty, List.mem_flatMap]
-      refine ⟨a.2, selected, ?_⟩
-      rw [maskEq, if_pos fits]
-      refine List.mem_map.mpr ⟨_, continuation, ?_⟩
-      rw [← code_insert a.2 labelRange, ← Finset.image_insert, Finset.insert_erase inside]
-
 end WeightFifteenIndexedPartitionTraversal
 
 namespace WeightFifteenIndexedPartitionTraversal
 
 open WeightFifteenConflictRows
-
-def permuteIndices (position : Nat → Nat) (part : Nat) : Nat :=
-  (setBitPositions 344 part).foldr (fun ix rest => 2^position ix ||| rest) 0
-
-def applyWord (g : Fin 4 → Nat → Nat) (moves : Nat) (part : Nat) : Nat :=
-  ((List.range (moves % 8)).map fun i =>
-    let direction := (moves / (8 * 4^i)) % 4
-    (⟨direction, Nat.mod_lt _ (by decide)⟩ : Fin 4)).foldl
-      (fun part' next => permuteIndices (g next) part') part
-
-def checkNormalForms (g : Fin 4 → Nat → Nat) (representative : Nat → Bool) :
-    List Nat → List Nat → Bool
-  | [], [] => true
-  | part :: parts, moves :: rest =>
-    (representative part || applyWord g moves part < part) &&
-      checkNormalForms g representative parts rest
-  | _, _ => false
-
-theorem checkNormalForms_sound (g : Fin 4 → Nat → Nat) (representative : Nat → Bool)
-    (partitions witnesses : List Nat) (checked : checkNormalForms g representative partitions witnesses = true)
-    (part : Nat) (listed : part ∈ partitions) :
-    representative part = true ∨ ∃ moves, applyWord g moves part < part := by
-  induction partitions generalizing witnesses with
-  | nil => simp at listed
-  | cons head tail ih =>
-    cases witnesses with
-    | nil => simp [checkNormalForms] at checked
-    | cons moves rest =>
-      simp only [checkNormalForms, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at checked
-      rcases List.mem_cons.mp listed with equal | later
-      · subst part
-        rcases checked.1 with kept | smaller
-        · exact Or.inl kept
-        · exact Or.inr ⟨moves, smaller⟩
-      · exact ih rest checked.2 later
 
 end WeightFifteenIndexedPartitionTraversal
 
@@ -2644,107 +1973,11 @@ namespace WeightFifteenIndexedPartitionTraversal
 
 open Finset WeightFifteenConflictRows
 
-lemma code_lt (indices : Finset Nat) : code indices < 2^344 := by
-  by_cases empty : code indices = 0
-  · rw [empty]
-    decide
-  · exact (Nat.log2_lt empty).mp ((code_bit _ _).mp (Nat.testBit_log2 empty)).1
-
-lemma permuteIndices_image (position : Nat → Nat) (indices : Finset Nat)
-    (known : ∀ i ∈ indices, i < 344) (bounded : ∀ i ∈ indices, position i < 344) :
-    permuteIndices position (code indices) = code (indices.image position) := by
-  apply Nat.eq_of_testBit_eq
-  intro i
-  apply Bool.eq_iff_iff.mpr
-  change ((setBitPositions 344 (code indices)).foldr
-      (fun ix rest => 2^position ix ||| rest) 0).testBit i = true ↔ _
-  have fold (xs : List Nat) :
-      (xs.foldr (fun ix rest => 2^position ix ||| rest) 0).testBit i = true ↔
-        ∃ ix ∈ xs, position ix = i := by
-    induction xs with
-    | nil => simp
-    | cons head tail ih =>
-      change (2^position head ||| _).testBit i = true ↔ _
-      simp only [Nat.testBit_lor, Nat.testBit_two_pow, Bool.or_eq_true, decide_eq_true_eq, ih, List.mem_cons]
-      constructor
-      · rintro (same | ⟨ix, member, same⟩)
-        · exact ⟨head, Or.inl rfl, same⟩
-        · exact ⟨ix, Or.inr member, same⟩
-      · rintro ⟨ix, rfl | member, same⟩
-        · exact Or.inl same
-        · exact Or.inr ⟨ix, member, same⟩
-  rw [fold, code_bit]
-  constructor
-  · rintro ⟨j, member, rfl⟩
-    have j_in := ((code_bit indices j).mp (setBitPositions_sound 344 (code indices) j member)).2
-    exact ⟨bounded j j_in, mem_image_of_mem _ j_in⟩
-  · rintro ⟨_, member⟩
-    obtain ⟨j, j_in, rfl⟩ := mem_image.mp member
-    have bit := (code_bit indices j).mpr ⟨known j j_in, j_in⟩
-    exact ⟨j, setBitPositions_complete 344 _ j (code_lt indices) bit, rfl⟩
-
 end WeightFifteenIndexedPartitionTraversal
 
 namespace WeightFifteenIndexedPartitionTraversal
 
 open Finset FiniteMaskCoverEnumeration WeightFifteenConflictRows
-
-def disjointPaths (maskAt candidatesAt keeps : Nat → Nat) : Nat → Nat → Nat → List (List Nat)
-  | 0, remaining, _ => if remaining == 0 then [[]] else []
-  | fuel + 1, remaining, available =>
-    if remaining == 0 then [[]]
-    else (setBitPositions 344 (candidatesAt remaining.log2 &&& available)).flatMap fun i =>
-      (disjointPaths maskAt candidatesAt keeps fuel (remaining ^^^ maskAt i)
-        (available &&& keeps i)).map (List.cons i)
-
-theorem disjointPaths_complete (options : List Allowed) (maskAt candidatesAt keeps : Nat → Nat)
-    (nonempty : ∀ a ∈ options, a.1 ≠ 0)
-    (masks : ∀ a ∈ options, maskAt a.2 = a.1)
-    (small : ∀ p, candidatesAt p < 2^344)
-    (found : ∀ a ∈ options, ∀ p, a.1.testBit p = true → (candidatesAt p).testBit a.2 = true)
-    (preserves : ∀ a ∈ options, ∀ b ∈ options, a ≠ b →
-      (∀ p, a.1.testBit p = true → b.1.testBit p = false) → (keeps a.2).testBit b.2 = true)
-    (fuel remaining available : Nat) (picked : Finset Allowed)
-    (room : picked.card ≤ fuel) (valid : covers options remaining picked)
-    (fits : ∀ a ∈ picked, available.testBit a.2 = true) :
-    ∃ row ∈ disjointPaths maskAt candidatesAt keeps fuel remaining available,
-      row.toFinset = picked.image Prod.snd := by
-  classical
-  induction fuel generalizing remaining available picked with
-  | zero =>
-    have empty : picked = ∅ := Finset.card_eq_zero.mp (Nat.eq_zero_of_le_zero room)
-    have fixed : remaining = 0 := by
-      by_contra nonzero
-      have hit := valid.2.2.2 remaining.log2 (Nat.testBit_log2 nonzero)
-      simp [empty] at hit
-    exact ⟨[], by simp [disjointPaths, fixed], by simp [empty]⟩
-  | succ fuel ih =>
-    by_cases empty : remaining = 0
-    · subst remaining
-      exact ⟨[], by simp [disjointPaths], by simp [cover_empty options nonempty picked valid]⟩
-    · obtain ⟨a, selected, bit⟩ := valid.2.2.2 remaining.log2 (Nat.testBit_log2 empty)
-      have hA := valid.1 a selected
-      have included : (candidatesAt remaining.log2 &&& available).testBit a.2 = true :=
-        by simp [Nat.testBit_land, found a hA _ bit, fits a selected]
-      have bound : candidatesAt remaining.log2 &&& available < 2^344 := by
-        rw [Nat.and_comm]
-        exact Nat.and_lt_two_pow _ (small _)
-      have moves := setBitPositions_complete 344 _ a.2 bound included
-      have nextFits : ∀ b ∈ picked.erase a, (available &&& keeps a.2).testBit b.2 = true := by
-        intro b hb
-        obtain ⟨different, hb'⟩ := mem_erase.mp hb
-        have keep := preserves a hA b (valid.1 b hb') different.symm
-          (valid.2.2.1 a selected b hb' different.symm)
-        simp [Nat.testBit_land, fits b hb', keep]
-      have room' : (picked.erase a).card ≤ fuel := by
-        rw [card_erase_of_mem selected]
-        omega
-      obtain ⟨tail, listed, same⟩ := ih (remaining ^^^ a.1) (available &&& keeps a.2)
-        (picked.erase a) room' (cover_erase options remaining picked valid a selected) nextFits
-      refine ⟨a.2 :: tail, ?_, ?_⟩
-      · simp only [disjointPaths, beq_iff_eq, if_neg empty, List.mem_flatMap]
-        exact ⟨a.2, moves, List.mem_map.mpr ⟨tail, (masks a hA).symm ▸ listed, rfl⟩⟩
-      · rw [List.toFinset_cons, same, ← Finset.image_insert, Finset.insert_erase selected]
 
 end WeightFifteenIndexedPartitionTraversal
 
@@ -3011,46 +2244,6 @@ theorem positions_to_finset (fuel : Nat) (s : Finset Nat) (bounds : ∀ i∈s, i
     have tail := ih (s.erase j) bound' card'
     change (if code s = 0 then [] else j :: setBitPositions fuel (code s ^^^ 2^j)).toFinset = s
     rw [if_neg nonzero, ← code_erase s j hj small, List.toFinset_cons, tail, Finset.insert_erase hj]
-
-def moveBits (position : Nat → Nat) : Nat → Nat → Nat
-  | 0, _ => 0
-  | fuel+1, w => if w == 0 then 0 else
-    (1 <<< position w.log2) ||| moveBits position fuel (w ^^^ (1 <<< w.log2))
-
-lemma moveBits_fold (position : Nat → Nat) (fuel w : Nat) : moveBits position fuel w =
-    (setBitPositions fuel w).foldr (fun i rest => 2^position i ||| rest) 0 := by
-  induction fuel generalizing w with
-  | zero => rfl
-  | succ fuel ih =>
-    by_cases empty : w = 0
-    · simp [moveBits, setBitPositions, empty]
-    · simp [moveBits, setBitPositions, empty, Nat.shiftLeft_eq, ih]
-
-lemma code_of_list (position : Nat → Nat) (list : List Nat) (bounded : ∀ i∈list, position i<344) :
-    list.foldr (fun i rest => 2^position i ||| rest) 0 = code (list.toFinset.image position) := by
-  induction list with
-  | nil => simp [code_empty]
-  | cons i tail ih =>
-    have tail_bounded (j : Nat) (hj : j∈tail) := bounded j (List.mem_cons_of_mem _ hj)
-    rw [List.foldr_cons, List.toFinset_cons, Finset.image_insert,
-      code_insert _ (bounded _ List.mem_cons_self), ih tail_bounded]
-
-lemma moveBits_code (position : Nat → Nat) (fuel : Nat) (s : Finset Nat) (card : s.card≤fuel)
-    (bound : ∀ i∈s, i<344) (position_bound : ∀ i∈s, position i<344) :
-    moveBits position fuel (code s) = code (s.image position) := by
-  have same := positions_to_finset fuel s bound card
-  rw [moveBits_fold, code_of_list, same]
-  intro i hi
-  exact position_bound i (same ▸ List.mem_toFinset.mpr hi)
-
-theorem code_inj_on_indices (a b : Finset Nat) (a_bound : ∀ i∈a, i<344)
-    (b_bound : ∀ i∈b, i<344) (same : code a = code b) : a = b := by
-  ext i
-  constructor
-  · intro hi
-    exact ((code_bit b i).mp (same ▸ (code_bit a i).mpr ⟨a_bound _ hi,hi⟩)).2
-  · intro hi
-    exact ((code_bit a i).mp (same.symm ▸ (code_bit b i).mpr ⟨b_bound _ hi,hi⟩)).2
 
 end WeightFifteenIndexedPartitionTraversal
 

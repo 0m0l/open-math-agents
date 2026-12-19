@@ -2,8 +2,8 @@ import OMAStatements.S_oeis_a270456
 import Mathlib
 
 namespace CAOEISA270456Aux
+open OMA.S_oeis_a270456
 
-open OMA.S_oeis_a270456 in
 lemma cell_succ' (code t : ℕ) (i j : ℤ) : cell code (t + 1) i j =
     code.testBit ((cell code t i j).toNat + 2 * ((cell code t (i + 1) j).toNat +
       (cell code t (i - 1) j).toNat + (cell code t i (j + 1)).toNat + (cell code t i (j - 1)).toNat)) := by
@@ -12,158 +12,135 @@ lemma cell_succ' (code t : ℕ) (i j : ℤ) : cell code (t + 1) i j =
 def G (t : ℕ) (i j : ℤ) : Prop :=
   (((t : ℤ) % 2 = 0 ∧ ((i + j ≤ (t : ℤ) ∧ i - j ≤ (t : ℤ) ∧ j - i ≤ (t : ℤ) ∧ -i - j ≤ (t : ℤ)) ∧ (i + j + (t : ℤ)) % 2 = 0)) ∨ ((t : ℤ) % 2 = 1 ∧ ¬ ((i + j ≤ (t : ℤ) ∧ i - j ≤ (t : ℤ) ∧ j - i ≤ (t : ℤ) ∧ -i - j ≤ (t : ℤ)) ∧ (i + j + (t : ℤ)) % 2 = 0)))
 
-open OMA.S_oeis_a270456 in
 private lemma ct {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
     (h : G t i j) : cell 163 t i j = true :=
   (ih i j).mpr h
 
-open OMA.S_oeis_a270456 in
 private lemma cf {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
     (h : ¬ G t i j) : cell 163 t i j = false :=
   Bool.eq_false_iff.mpr fun hc => h ((ih i j).mp hc)
-open OMA.S_oeis_a270456 in
-private lemma f0 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f0 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : G t i j) (h1 : ¬ G t (i + 1) j) (h2 : ¬ G t (i - 1) j) (h3 : ¬ G t i (j + 1)) (h4 : ¬ G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (1 + 2 * (0 + 0 + 0 + 0)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (1) := by
   rw [cell_succ', ct ih h0, cf ih h1, cf ih h2, cf ih h3, cf ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f1 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f1 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : ¬ G t i j) (h1 : ¬ G t (i + 1) j) (h2 : ¬ G t (i - 1) j) (h3 : ¬ G t i (j + 1)) (h4 : ¬ G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (0 + 2 * (0 + 0 + 0 + 0)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (0) := by
   rw [cell_succ', cf ih h0, cf ih h1, cf ih h2, cf ih h3, cf ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f2 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f2 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : ¬ G t i j) (h1 : G t (i + 1) j) (h2 : G t (i - 1) j) (h3 : G t i (j + 1)) (h4 : G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (0 + 2 * (1 + 1 + 1 + 1)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (8) := by
   rw [cell_succ', cf ih h0, ct ih h1, ct ih h2, ct ih h3, ct ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f3 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f3 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : ¬ G t i j) (h1 : ¬ G t (i + 1) j) (h2 : G t (i - 1) j) (h3 : ¬ G t i (j + 1)) (h4 : G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (0 + 2 * (0 + 1 + 0 + 1)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (4) := by
   rw [cell_succ', cf ih h0, cf ih h1, ct ih h2, cf ih h3, ct ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f4 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f4 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : ¬ G t i j) (h1 : ¬ G t (i + 1) j) (h2 : G t (i - 1) j) (h3 : ¬ G t i (j + 1)) (h4 : ¬ G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (0 + 2 * (0 + 1 + 0 + 0)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (2) := by
   rw [cell_succ', cf ih h0, cf ih h1, ct ih h2, cf ih h3, cf ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f5 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f5 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : ¬ G t i j) (h1 : ¬ G t (i + 1) j) (h2 : G t (i - 1) j) (h3 : G t i (j + 1)) (h4 : ¬ G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (0 + 2 * (0 + 1 + 1 + 0)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (4) := by
   rw [cell_succ', cf ih h0, cf ih h1, ct ih h2, ct ih h3, cf ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f6 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f6 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : ¬ G t i j) (h1 : ¬ G t (i + 1) j) (h2 : ¬ G t (i - 1) j) (h3 : ¬ G t i (j + 1)) (h4 : G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (0 + 2 * (0 + 0 + 0 + 1)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (2) := by
   rw [cell_succ', cf ih h0, cf ih h1, cf ih h2, cf ih h3, ct ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f7 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f7 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : ¬ G t i j) (h1 : ¬ G t (i + 1) j) (h2 : ¬ G t (i - 1) j) (h3 : G t i (j + 1)) (h4 : ¬ G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (0 + 2 * (0 + 0 + 1 + 0)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (2) := by
   rw [cell_succ', cf ih h0, cf ih h1, cf ih h2, ct ih h3, cf ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f8 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f8 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : ¬ G t i j) (h1 : G t (i + 1) j) (h2 : ¬ G t (i - 1) j) (h3 : ¬ G t i (j + 1)) (h4 : G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (0 + 2 * (1 + 0 + 0 + 1)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (4) := by
   rw [cell_succ', cf ih h0, ct ih h1, cf ih h2, cf ih h3, ct ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f9 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f9 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : ¬ G t i j) (h1 : G t (i + 1) j) (h2 : ¬ G t (i - 1) j) (h3 : ¬ G t i (j + 1)) (h4 : ¬ G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (0 + 2 * (1 + 0 + 0 + 0)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (2) := by
   rw [cell_succ', cf ih h0, ct ih h1, cf ih h2, cf ih h3, cf ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f10 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f10 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : ¬ G t i j) (h1 : G t (i + 1) j) (h2 : ¬ G t (i - 1) j) (h3 : G t i (j + 1)) (h4 : ¬ G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (0 + 2 * (1 + 0 + 1 + 0)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (4) := by
   rw [cell_succ', cf ih h0, ct ih h1, cf ih h2, ct ih h3, cf ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f11 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f11 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : G t i j) (h1 : G t (i + 1) j) (h2 : G t (i - 1) j) (h3 : G t i (j + 1)) (h4 : G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (1 + 2 * (1 + 1 + 1 + 1)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (9) := by
   rw [cell_succ', ct ih h0, ct ih h1, ct ih h2, ct ih h3, ct ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f12 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f12 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : G t i j) (h1 : G t (i + 1) j) (h2 : ¬ G t (i - 1) j) (h3 : G t i (j + 1)) (h4 : ¬ G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (1 + 2 * (1 + 0 + 1 + 0)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (5) := by
   rw [cell_succ', ct ih h0, ct ih h1, cf ih h2, ct ih h3, cf ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f13 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f13 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : G t i j) (h1 : G t (i + 1) j) (h2 : ¬ G t (i - 1) j) (h3 : G t i (j + 1)) (h4 : G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (1 + 2 * (1 + 0 + 1 + 1)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (7) := by
   rw [cell_succ', ct ih h0, ct ih h1, cf ih h2, ct ih h3, ct ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f14 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f14 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : G t i j) (h1 : G t (i + 1) j) (h2 : ¬ G t (i - 1) j) (h3 : ¬ G t i (j + 1)) (h4 : G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (1 + 2 * (1 + 0 + 0 + 1)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (5) := by
   rw [cell_succ', ct ih h0, ct ih h1, cf ih h2, cf ih h3, ct ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f15 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f15 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : G t i j) (h1 : G t (i + 1) j) (h2 : G t (i - 1) j) (h3 : G t i (j + 1)) (h4 : ¬ G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (1 + 2 * (1 + 1 + 1 + 0)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (7) := by
   rw [cell_succ', ct ih h0, ct ih h1, ct ih h2, ct ih h3, cf ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f16 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f16 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : G t i j) (h1 : G t (i + 1) j) (h2 : G t (i - 1) j) (h3 : ¬ G t i (j + 1)) (h4 : G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (1 + 2 * (1 + 1 + 0 + 1)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (7) := by
   rw [cell_succ', ct ih h0, ct ih h1, ct ih h2, cf ih h3, ct ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f17 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f17 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : G t i j) (h1 : ¬ G t (i + 1) j) (h2 : G t (i - 1) j) (h3 : G t i (j + 1)) (h4 : ¬ G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (1 + 2 * (0 + 1 + 1 + 0)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (5) := by
   rw [cell_succ', ct ih h0, cf ih h1, ct ih h2, ct ih h3, cf ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f18 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f18 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : G t i j) (h1 : ¬ G t (i + 1) j) (h2 : G t (i - 1) j) (h3 : G t i (j + 1)) (h4 : G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (1 + 2 * (0 + 1 + 1 + 1)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (7) := by
   rw [cell_succ', ct ih h0, cf ih h1, ct ih h2, ct ih h3, ct ih h4]
   rfl
 
-open OMA.S_oeis_a270456 in
-private lemma f19 {t : ℕ} (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j) {i j : ℤ}
+private lemma f19 (t : ℕ) (i j : ℤ) (ih : ∀ (i j : ℤ), cell 163 t i j = true ↔ G t i j)
     (h0 : G t i j) (h1 : ¬ G t (i + 1) j) (h2 : G t (i - 1) j) (h3 : ¬ G t i (j + 1)) (h4 : G t i (j - 1)) :
-    cell 163 (t + 1) i j = Nat.testBit 163 (1 + 2 * (0 + 1 + 0 + 1)) := by
+    cell 163 (t + 1) i j = Nat.testBit 163 (5) := by
   rw [cell_succ', ct ih h0, cf ih h1, ct ih h2, cf ih h3, ct ih h4]
   rfl
 
 
 set_option maxHeartbeats 4000000 in
-open OMA.S_oeis_a270456 in
 lemma cell_iff : ∀ (t : ℕ) (i j : ℤ), cell 163 t i j = true ↔ G t i j := by
   intro t
   induction t with
@@ -180,184 +157,184 @@ lemma cell_iff : ∀ (t : ℕ) (i j : ℤ), cell 163 t i j = true ↔ G t i j :=
       · rcases (by omega : 0 < i ∨ i = 0 ∨ i < 0) with hi | hi | hi
         · rcases (by omega : 0 < j ∨ j = 0 ∨ j < 0) with hj | hj | hj
           · rcases (by omega : i + j ≤ (t : ℤ) ∨ i + j ≥ (t : ℤ) + 2) with hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f1 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f1 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
           · rcases (by omega : i + j ≤ (t : ℤ) ∨ i + j ≥ (t : ℤ) + 2) with hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f1 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f1 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
           · rcases (by omega : i - j ≤ (t : ℤ) ∨ i - j ≥ (t : ℤ) + 2) with hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f1 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f1 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
         · rcases (by omega : 0 < j ∨ j = 0 ∨ j < 0) with hj | hj | hj
           · rcases (by omega : i + j ≤ (t : ℤ) ∨ i + j ≥ (t : ℤ) + 2) with hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f1 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f1 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
           · rcases (by omega : i + j ≤ (t : ℤ) ∨ i + j ≥ (t : ℤ) + 2) with hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
             · omega
           · rcases (by omega : i - j ≤ (t : ℤ) ∨ i - j ≥ (t : ℤ) + 2) with hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f1 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f1 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
         · rcases (by omega : 0 < j ∨ j = 0 ∨ j < 0) with hj | hj | hj
           · rcases (by omega : -i + j ≤ (t : ℤ) ∨ -i + j ≥ (t : ℤ) + 2) with hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f1 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f1 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
           · rcases (by omega : -i + j ≤ (t : ℤ) ∨ -i + j ≥ (t : ℤ) + 2) with hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f1 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f1 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
           · rcases (by omega : -i - j ≤ (t : ℤ) ∨ -i - j ≥ (t : ℤ) + 2) with hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f1 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f1 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
       · rcases (by omega : 0 < i ∨ i = 0 ∨ i < 0) with hi | hi | hi
         · rcases (by omega : 0 < j ∨ j = 0 ∨ j < 0) with hj | hj | hj
           · rcases (by omega : i + j ≤ (t : ℤ) - 1 ∨ i + j = (t : ℤ) + 1 ∨ i + j ≥ (t : ℤ) + 3) with hr | hr | hr
-            · rw [f2 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f2 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f3 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f3 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f1 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f1 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
           · rcases (by omega : i + j ≤ (t : ℤ) - 1 ∨ i + j = (t : ℤ) + 1 ∨ i + j ≥ (t : ℤ) + 3) with hr | hr | hr
-            · rw [f2 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f2 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f4 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f4 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f1 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f1 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
           · rcases (by omega : i - j ≤ (t : ℤ) - 1 ∨ i - j = (t : ℤ) + 1 ∨ i - j ≥ (t : ℤ) + 3) with hr | hr | hr
-            · rw [f2 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f2 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f5 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f5 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f1 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f1 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
         · rcases (by omega : 0 < j ∨ j = 0 ∨ j < 0) with hj | hj | hj
           · rcases (by omega : i + j ≤ (t : ℤ) - 1 ∨ i + j = (t : ℤ) + 1 ∨ i + j ≥ (t : ℤ) + 3) with hr | hr | hr
-            · rw [f2 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f2 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f6 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f6 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f1 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f1 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
           · rcases (by omega : i + j ≤ (t : ℤ) - 1 ∨ i + j = (t : ℤ) + 1 ∨ i + j ≥ (t : ℤ) + 3) with hr | hr | hr
             · omega
             · omega
             · omega
           · rcases (by omega : i - j ≤ (t : ℤ) - 1 ∨ i - j = (t : ℤ) + 1 ∨ i - j ≥ (t : ℤ) + 3) with hr | hr | hr
-            · rw [f2 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f2 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f7 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f7 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f1 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f1 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
         · rcases (by omega : 0 < j ∨ j = 0 ∨ j < 0) with hj | hj | hj
           · rcases (by omega : -i + j ≤ (t : ℤ) - 1 ∨ -i + j = (t : ℤ) + 1 ∨ -i + j ≥ (t : ℤ) + 3) with hr | hr | hr
-            · rw [f2 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f2 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f8 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f8 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f1 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f1 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
           · rcases (by omega : -i + j ≤ (t : ℤ) - 1 ∨ -i + j = (t : ℤ) + 1 ∨ -i + j ≥ (t : ℤ) + 3) with hr | hr | hr
-            · rw [f2 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f2 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f9 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f9 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f1 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f1 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
           · rcases (by omega : -i - j ≤ (t : ℤ) - 1 ∨ -i - j = (t : ℤ) + 1 ∨ -i - j ≥ (t : ℤ) + 3) with hr | hr | hr
-            · rw [f2 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f2 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f10 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f10 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f1 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f1 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
     · rcases (by omega : (i + j + (t : ℤ)) % 2 = 0 ∨ (i + j + (t : ℤ)) % 2 = 1) with hc | hc
       · rcases (by omega : 0 < i ∨ i = 0 ∨ i < 0) with hi | hi | hi
         · rcases (by omega : 0 < j ∨ j = 0 ∨ j < 0) with hj | hj | hj
           · rcases (by omega : i + j ≤ (t : ℤ) ∨ i + j ≥ (t : ℤ) + 2) with hr | hr
-            · rw [f2 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f2 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f11 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f11 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
           · rcases (by omega : i + j ≤ (t : ℤ) ∨ i + j ≥ (t : ℤ) + 2) with hr | hr
-            · rw [f2 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f2 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f11 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f11 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
           · rcases (by omega : i - j ≤ (t : ℤ) ∨ i - j ≥ (t : ℤ) + 2) with hr | hr
-            · rw [f2 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f2 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f11 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f11 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
         · rcases (by omega : 0 < j ∨ j = 0 ∨ j < 0) with hj | hj | hj
           · rcases (by omega : i + j ≤ (t : ℤ) ∨ i + j ≥ (t : ℤ) + 2) with hr | hr
-            · rw [f2 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f2 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f11 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f11 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
@@ -365,120 +342,120 @@ lemma cell_iff : ∀ (t : ℕ) (i j : ℤ), cell 163 t i j = true ↔ G t i j :=
             · omega
             · omega
           · rcases (by omega : i - j ≤ (t : ℤ) ∨ i - j ≥ (t : ℤ) + 2) with hr | hr
-            · rw [f2 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f2 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f11 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f11 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
         · rcases (by omega : 0 < j ∨ j = 0 ∨ j < 0) with hj | hj | hj
           · rcases (by omega : -i + j ≤ (t : ℤ) ∨ -i + j ≥ (t : ℤ) + 2) with hr | hr
-            · rw [f2 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f2 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f11 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f11 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
           · rcases (by omega : -i + j ≤ (t : ℤ) ∨ -i + j ≥ (t : ℤ) + 2) with hr | hr
-            · rw [f2 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f2 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f11 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f11 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
           · rcases (by omega : -i - j ≤ (t : ℤ) ∨ -i - j ≥ (t : ℤ) + 2) with hr | hr
-            · rw [f2 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f2 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
-            · rw [f11 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f11 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
       · rcases (by omega : 0 < i ∨ i = 0 ∨ i < 0) with hi | hi | hi
         · rcases (by omega : 0 < j ∨ j = 0 ∨ j < 0) with hj | hj | hj
           · rcases (by omega : i + j ≤ (t : ℤ) - 1 ∨ i + j = (t : ℤ) + 1 ∨ i + j ≥ (t : ℤ) + 3) with hr | hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f12 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f12 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f11 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f11 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
           · rcases (by omega : i + j ≤ (t : ℤ) - 1 ∨ i + j = (t : ℤ) + 1 ∨ i + j ≥ (t : ℤ) + 3) with hr | hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f13 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f13 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f11 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f11 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
           · rcases (by omega : i - j ≤ (t : ℤ) - 1 ∨ i - j = (t : ℤ) + 1 ∨ i - j ≥ (t : ℤ) + 3) with hr | hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f14 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f14 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f11 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f11 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
         · rcases (by omega : 0 < j ∨ j = 0 ∨ j < 0) with hj | hj | hj
           · rcases (by omega : i + j ≤ (t : ℤ) - 1 ∨ i + j = (t : ℤ) + 1 ∨ i + j ≥ (t : ℤ) + 3) with hr | hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f15 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f15 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f11 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f11 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
           · rcases (by omega : i + j ≤ (t : ℤ) - 1 ∨ i + j = (t : ℤ) + 1 ∨ i + j ≥ (t : ℤ) + 3) with hr | hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
             · omega
             · omega
           · rcases (by omega : i - j ≤ (t : ℤ) - 1 ∨ i - j = (t : ℤ) + 1 ∨ i - j ≥ (t : ℤ) + 3) with hr | hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f16 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f16 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f11 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f11 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
         · rcases (by omega : 0 < j ∨ j = 0 ∨ j < 0) with hj | hj | hj
           · rcases (by omega : -i + j ≤ (t : ℤ) - 1 ∨ -i + j = (t : ℤ) + 1 ∨ -i + j ≥ (t : ℤ) + 3) with hr | hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f17 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f17 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f11 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f11 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
           · rcases (by omega : -i + j ≤ (t : ℤ) - 1 ∨ -i + j = (t : ℤ) + 1 ∨ -i + j ≥ (t : ℤ) + 3) with hr | hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f18 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f18 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f11 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f11 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
           · rcases (by omega : -i - j ≤ (t : ℤ) - 1 ∨ -i - j = (t : ℤ) + 1 ∨ -i - j ≥ (t : ℤ) + 3) with hr | hr | hr
-            · rw [f0 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f0 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f19 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f19 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun _ => by unfold G; omega, fun _ => by decide⟩
-            · rw [f11 (t := t) (i := i) (j := j) ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
+            · rw [f11 t i j ih (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega) (by unfold G; omega)]
               exact ⟨fun h => absurd h (by decide), fun h => by
               unfold G at h
               omega⟩
@@ -508,21 +485,18 @@ lemma diamond_card (t : ℕ) (S : Finset (ℕ × ℕ))
   rw [h]
   simp [sq]
 
-open OMA.S_oeis_a270456 in
 lemma onCount_card (code t : ℕ) : onCount code t =
     (((Finset.range (2 * t + 1)) ×ˢ (Finset.range (2 * t + 1))).filter
       (fun p => cell code t ((p.1 : ℤ) - t) ((p.2 : ℤ) - t) = true)).card := by
   unfold onCount
   rw [Finset.card_filter, Finset.sum_product]
 
-open OMA.S_oeis_a270456 in
 lemma offCount_card (code t : ℕ) : onCount code t +
     (((Finset.range (2 * t + 1)) ×ˢ (Finset.range (2 * t + 1))).filter
       (fun p => ¬ (cell code t ((p.1 : ℤ) - t) ((p.2 : ℤ) - t) = true))).card = (2 * t + 1) ^ 2 := by
   rw [onCount_card, Finset.card_filter_add_card_filter_not]
   simp [sq]
 
-open OMA.S_oeis_a270456 in
 lemma ocE (m : ℕ) : (onCount 163 (2 + 2 * m) : ℤ) = ((2 + 2 * (m : ℤ)) + 1) ^ 2 := by
   have h : onCount 163 (2 + 2 * m) = ((2 + 2 * m) + 1) ^ 2 := by
     rw [onCount_card]
@@ -541,7 +515,6 @@ lemma ocE (m : ℕ) : (onCount 163 (2 + 2 * m) : ℤ) = ((2 + 2 * (m : ℤ)) + 1
   push_cast
   ring
 
-open OMA.S_oeis_a270456 in
 lemma ocO (m : ℕ) : (onCount 163 (2 + 2 * m + 1) : ℤ) =
     (2 * (2 + 2 * (m : ℤ) + 1) + 1) ^ 2 - ((2 + 2 * (m : ℤ) + 1) + 1) ^ 2 := by
   have h1 := offCount_card 163 (2 + 2 * m + 1)
@@ -564,16 +537,12 @@ lemma ocO (m : ℕ) : (onCount 163 (2 + 2 * m + 1) : ℤ) =
     exact_mod_cast h1
   linarith
 
-open OMA.S_oeis_a270456 in
 lemma oc0 : onCount 163 0 = 1 := by decide
 
-open OMA.S_oeis_a270456 in
 lemma oc1 : onCount 163 1 = 5 := by decide
 
-open OMA.S_oeis_a270456 in
 lemma oc2 : onCount 163 2 = 9 := by decide
 
-open OMA.S_oeis_a270456 in
 lemma oc3 : onCount 163 3 = 33 := by decide
 
 
@@ -583,7 +552,6 @@ lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 
-open OMA.S_oeis_a270456 in
 lemma oc_eq (n : ℕ) (hn : 2 ≤ n) : (onCount 163 n : ℚ) = (((1 : ℚ) / 2) + (2 : ℚ) * (n : ℚ) + (2 : ℚ) * (n : ℚ) ^ 2) + (-1 : ℚ) ^ n * (((1 : ℚ) / 2) + (-1 : ℚ) * (n : ℚ) ^ 2) := by
   obtain ⟨m, rfl | rfl⟩ : ∃ m, n = 2 + 2 * m ∨ n = 2 + 2 * m + 1 := ⟨(n - 2) / 2, by omega⟩
   · have hs : (-1 : ℚ) ^ (2 + 2 * m) = 1 := Even.neg_one_pow ⟨1 + m, by ring⟩
@@ -599,7 +567,6 @@ lemma oc_eq (n : ℕ) (hn : 2 ≤ n) : (onCount 163 n : ℚ) = (((1 : ℚ) / 2) 
     push_cast
     ring
 
-open OMA.S_oeis_a270456 in
 lemma a_eq (n : ℕ) (hn : 2 ≤ n) : (a n : ℚ) = ((4 : ℚ) + (4 : ℚ) * (n : ℚ)) + (-1 : ℚ) ^ n * ((2 : ℚ) * (n : ℚ) + (2 : ℚ) * (n : ℚ) ^ 2) := by
   unfold a
   push_cast
@@ -607,40 +574,32 @@ lemma a_eq (n : ℕ) (hn : 2 ≤ n) : (a n : ℚ) = ((4 : ℚ) + (4 : ℚ) * (n 
   push_cast
   ring
 
-open OMA.S_oeis_a270456 in
 lemma av0 : (a 0 : ℚ) = 4 := by
   norm_num [a, Finset.sum_range_succ, oc0, oc1, oc2, oc3]
 
-open OMA.S_oeis_a270456 in
 lemma av1 : (a 1 : ℚ) = 4 := by
   norm_num [a, Finset.sum_range_succ, oc0, oc1, oc2, oc3]
 
-open OMA.S_oeis_a270456 in
 lemma av2 : (a 2 : ℚ) = 24 := by
   rw [a_eq 2 (by norm_num)]
   norm_num
 
-open OMA.S_oeis_a270456 in
 lemma av3 : (a 3 : ℚ) = -8 := by
   rw [a_eq 3 (by norm_num)]
   norm_num
 
-open OMA.S_oeis_a270456 in
 lemma av4 : (a 4 : ℚ) = 60 := by
   rw [a_eq 4 (by norm_num)]
   norm_num
 
-open OMA.S_oeis_a270456 in
 lemma av5 : (a 5 : ℚ) = -36 := by
   rw [a_eq 5 (by norm_num)]
   norm_num
 
-open OMA.S_oeis_a270456 in
 lemma av6 : (a 6 : ℚ) = 112 := by
   rw [a_eq 6 (by norm_num)]
   norm_num
 
-open OMA.S_oeis_a270456 in
 lemma av7 : (a 7 : ℚ) = -80 := by
   rw [a_eq 7 (by norm_num)]
   norm_num

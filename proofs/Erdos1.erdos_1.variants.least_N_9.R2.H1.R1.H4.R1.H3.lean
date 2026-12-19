@@ -1,3 +1,5 @@
+
+
 -- Adapted from proofs/Erdos1.erdos_1.variants.least_N_9.R2.H1.R1.H2.lean (the maximum-149 search):
 -- the envelope certificate, the subset lower bounds, the triple-tail constants and the
 -- rejection tree are regenerated for maximum 151.
@@ -115,8 +117,6 @@ private def rowCheck (n : ℕ) : Bool :=
   every (fun i => every (fun j => decide
     (expand (n+1) (i+j) ≤ expand n i + max i (expand n j))) (i+1)) (2^n+1)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 private theorem rowsChecked : every rowCheck 8 = true := by decide +kernel
 
 private theorem step_table (n : Fin 8) (i j : Fin (2^n.val+1)) (h : j ≤ i) :
@@ -149,7 +149,6 @@ private theorem growth (A : Finset ℕ) (w : ℕ) (hw : ∀ x ∈ A, x ≤ w)
     have he : t - a + w = t + w - a := by ring
     rw [he] at hb1
     exact hh.trans (Nat.add_le_add hb0 (max_le hs hb1))
-
 
 private def minFrom (f : ℕ → ℕ) (lo : ℕ) : ℕ → ℕ
   | 0 => 512
@@ -360,40 +359,22 @@ private theorem certified_le (r k m b : ℕ) (hk : k ≤ 8) (h : verifiedLayers 
     have hrow := every_spec (p := fun k => _) (show every _ 8 = true from h) (i := k) (by omega)
     exact (lookup_le hrow m b).trans (bell_mono _ _ _ fun i d => ih i d (by omega))
 
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 private theorem verified_1 : verifiedLayers 1 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 private theorem verified_2 : verifiedLayers 2 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 private theorem verified_3 : verifiedLayers 3 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 private theorem verified_4 : verifiedLayers 4 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 private theorem verified_5 : verifiedLayers 5 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 private theorem verified_6 : verifiedLayers 6 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 private theorem verified_7 : verifiedLayers 7 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 private theorem verified_8 : verifiedLayers 8 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
 private theorem envelopeM {r : ℕ} (h1 : 1 ≤ r) (h8 : r ≤ 8) :
     boundM r ≤ envelope r (9-r) (cutM r) 151 := by
   have h : verifiedLayers r = true := by
@@ -636,6 +617,51 @@ private def search : ℕ → ℕ → ℕ → Bool
     if k == 0 then opts != 0 else if k == 2 then tail3 hi d opts else
       pick (fun a => search k a (extend d a)) hi opts
 
+private abbrev Z (k a d : ℕ) := search k a (extend d a) = false
+
+private abbrev P (k a d : ℕ) := PLift (Z k a d)
+
+private def All (k d : ℕ) : List ℕ → Type
+  | [] => PUnit
+  | [a] => P k a d
+  | a :: l => P k a d × All k d l
+
+private theorem all_mem {k d : ℕ} : ∀ {L : List ℕ}, All k d L → ∀ a ∈ L, Z k a d
+  | [], _, _, m => nomatch m
+  | [b], h, a, m => by rw [List.mem_singleton.mp m]; exact PLift.down h
+  | b :: c :: l, h, a, m => by
+    rcases List.mem_cons.mp m with rfl | m
+    · exact PLift.down (Prod.fst h)
+    · exact all_mem (Prod.snd h) a m
+
+private theorem pick_mono {p q : ℕ → Bool} (h : ∀ a, p a → q a) :
+    ∀ n b, pick p n b → pick q n b
+  | 0, _, hb => hb
+  | n+1, b, hb => by
+    unfold pick at hb ⊢
+    split at hb
+    · exact absurd hb (by decide)
+    · rw [if_neg ‹_›]
+      simp only [Bool.or_eq_true] at hb ⊢
+      exact hb.imp (h _) (pick_mono h n _)
+
+private theorem node {k hi d : ℕ} (L : List ℕ)
+    (hL : pick (fun a => !L.contains a) hi (choices (boundM (k+4)) hi d) = false)
+    (h' : All (k+3) d L) : search (k+4) hi d = false := by
+  have h := all_mem h'
+  have e : search (k+4) hi d =
+      pick (fun a => search (k+3) a (extend d a)) hi (choices (boundM (k+4)) hi d) := rfl
+  rw [e]
+  by_contra hc
+  rw [Bool.not_eq_false] at hc
+  have := pick_mono (q := fun a => !L.contains a) (fun a ha => ?_) hi _ hc
+  · rw [hL] at this; exact absurd this (by decide)
+  · cases hm : L.contains a
+    · rfl
+    · have := h a (by simpa using hm)
+      rw [this] at ha
+      exact absurd ha (by decide)
+
 private def MaskSound (P : Finset ℕ) (d : ℕ) : Prop :=
   ∀ n, d.testBit n = true →
     ∃ S ⊆ P, ∃ T ⊆ P, n + T.sum id = 1450 + S.sum id
@@ -758,5674 +784,3607 @@ private theorem start_sound : MaskSound (insert 148 (insert 151 ∅)) start := b
 
 private def d1 : ℕ := (extend start 141)
 
-set_option maxHeartbeats 0 in
-private def r2 : PLift (search 5 129 (extend d1 129) = false) := ⟨by decide +kernel⟩
+private def r2 : P 5 129 d1 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r3 : PLift (search 5 130 (extend d1 130) = false) := ⟨by decide +kernel⟩
+private def r3 : P 5 130 d1 := ⟨by decide +kernel⟩
 
 private def d4 : ℕ := (extend d1 131)
 
-set_option maxHeartbeats 0 in
-private def r5 : PLift (search 4 114 (extend d4 114) = false) := ⟨by decide +kernel⟩
+private def r5 : P 4 114 d4 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r6 : PLift (search 4 115 (extend d4 115) = false) := ⟨by decide +kernel⟩
+private def r6 : P 4 115 d4 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r7 : PLift (search 4 116 (extend d4 116) = false) := ⟨by decide +kernel⟩
+private def r7 : P 4 116 d4 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r8 : PLift (search 4 117 (extend d4 117) = false) := ⟨by decide +kernel⟩
+private def r8 : P 4 117 d4 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r9 : PLift (search 4 118 (extend d4 118) = false) := ⟨by decide +kernel⟩
+private def r9 : P 4 118 d4 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r10 : PLift (search 4 119 (extend d4 119) = false) := ⟨by decide +kernel⟩
+private def r10 : P 4 119 d4 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r11 : PLift (search 4 120 (extend d4 120) = false) := ⟨by decide +kernel⟩
+private def r11 : P 4 120 d4 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r12 : PLift (search 4 122 (extend d4 122) = false) := ⟨by decide +kernel⟩
+private def r12 : P 4 122 d4 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r13 : PLift (search 4 123 (extend d4 123) = false) := ⟨by decide +kernel⟩
+private def r13 : P 4 123 d4 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r14 : PLift (search 4 125 (extend d4 125) = false) := ⟨by decide +kernel⟩
+private def r14 : P 4 125 d4 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r15 : PLift (search 4 126 (extend d4 126) = false) := ⟨by decide +kernel⟩
+private def r15 : P 4 126 d4 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r16 : PLift (search 4 127 (extend d4 127) = false) := ⟨by decide +kernel⟩
+private def r16 : P 4 127 d4 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r17 : PLift (search 4 129 (extend d4 129) = false) := ⟨by decide +kernel⟩
+private def r17 : P 4 129 d4 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r18 : PLift (search 4 130 (extend d4 130) = false) := ⟨by decide +kernel⟩
+private def r18 : P 4 130 d4 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r19 : PLift (search 5 131 (extend d1 131) = false) := ⟨by
-  change (search 4 114 (extend d4 114) || (search 4 115 (extend d4 115) || (search 4 116 (extend d4 116) || (search 4 117 (extend d4 117) || (search 4 118 (extend d4 118) || (search 4 119 (extend d4 119) || (search 4 120 (extend d4 120) || (search 4 122 (extend d4 122) || (search 4 123 (extend d4 123) || (search 4 125 (extend d4 125) || (search 4 126 (extend d4 126) || (search 4 127 (extend d4 127) || (search 4 129 (extend d4 129) || (search 4 130 (extend d4 130) || (false))))))))))))))) = false
-  rw [r5.down, r6.down, r7.down, r8.down, r9.down, r10.down, r11.down, r12.down, r13.down, r14.down, r15.down, r16.down, r17.down, r18.down]
-  rfl⟩
+private def r19 : P 5 131 d1 := ⟨node [114,115,116,117,118,119,120,122,123,125,126,127,129,130] (by decide +kernel) ⟨r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18⟩⟩
 
 private def d20 : ℕ := (extend d1 132)
 
-set_option maxHeartbeats 0 in
-private def r21 : PLift (search 4 114 (extend d20 114) = false) := ⟨by decide +kernel⟩
+private def r21 : P 4 114 d20 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r22 : PLift (search 4 115 (extend d20 115) = false) := ⟨by decide +kernel⟩
+private def r22 : P 4 115 d20 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r23 : PLift (search 4 116 (extend d20 116) = false) := ⟨by decide +kernel⟩
+private def r23 : P 4 116 d20 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r24 : PLift (search 4 117 (extend d20 117) = false) := ⟨by decide +kernel⟩
+private def r24 : P 4 117 d20 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r25 : PLift (search 4 118 (extend d20 118) = false) := ⟨by decide +kernel⟩
+private def r25 : P 4 118 d20 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r26 : PLift (search 4 119 (extend d20 119) = false) := ⟨by decide +kernel⟩
+private def r26 : P 4 119 d20 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r27 : PLift (search 4 120 (extend d20 120) = false) := ⟨by decide +kernel⟩
+private def r27 : P 4 120 d20 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r28 : PLift (search 4 121 (extend d20 121) = false) := ⟨by decide +kernel⟩
+private def r28 : P 4 121 d20 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r29 : PLift (search 4 123 (extend d20 123) = false) := ⟨by decide +kernel⟩
+private def r29 : P 4 123 d20 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r30 : PLift (search 4 124 (extend d20 124) = false) := ⟨by decide +kernel⟩
+private def r30 : P 4 124 d20 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r31 : PLift (search 4 126 (extend d20 126) = false) := ⟨by decide +kernel⟩
+private def r31 : P 4 126 d20 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r32 : PLift (search 4 127 (extend d20 127) = false) := ⟨by decide +kernel⟩
+private def r32 : P 4 127 d20 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r33 : PLift (search 4 128 (extend d20 128) = false) := ⟨by decide +kernel⟩
+private def r33 : P 4 128 d20 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r34 : PLift (search 4 130 (extend d20 130) = false) := ⟨by decide +kernel⟩
+private def r34 : P 4 130 d20 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r35 : PLift (search 4 131 (extend d20 131) = false) := ⟨by decide +kernel⟩
+private def r35 : P 4 131 d20 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r36 : PLift (search 5 132 (extend d1 132) = false) := ⟨by
-  change (search 4 114 (extend d20 114) || (search 4 115 (extend d20 115) || (search 4 116 (extend d20 116) || (search 4 117 (extend d20 117) || (search 4 118 (extend d20 118) || (search 4 119 (extend d20 119) || (search 4 120 (extend d20 120) || (search 4 121 (extend d20 121) || (search 4 123 (extend d20 123) || (search 4 124 (extend d20 124) || (search 4 126 (extend d20 126) || (search 4 127 (extend d20 127) || (search 4 128 (extend d20 128) || (search 4 130 (extend d20 130) || (search 4 131 (extend d20 131) || (false)))))))))))))))) = false
-  rw [r21.down, r22.down, r23.down, r24.down, r25.down, r26.down, r27.down, r28.down, r29.down, r30.down, r31.down, r32.down, r33.down, r34.down, r35.down]
-  rfl⟩
+private def r36 : P 5 132 d1 := ⟨node [114,115,116,117,118,119,120,121,123,124,126,127,128,130,131] (by decide +kernel) ⟨r21, r22, r23, r24, r25, r26, r27, r28, r29, r30, r31, r32, r33, r34, r35⟩⟩
 
 private def d37 : ℕ := (extend d1 133)
 
-set_option maxHeartbeats 0 in
-private def r38 : PLift (search 4 114 (extend d37 114) = false) := ⟨by decide +kernel⟩
+private def r38 : P 4 114 d37 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r39 : PLift (search 4 115 (extend d37 115) = false) := ⟨by decide +kernel⟩
+private def r39 : P 4 115 d37 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r40 : PLift (search 4 116 (extend d37 116) = false) := ⟨by decide +kernel⟩
+private def r40 : P 4 116 d37 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r41 : PLift (search 4 117 (extend d37 117) = false) := ⟨by decide +kernel⟩
+private def r41 : P 4 117 d37 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r42 : PLift (search 4 118 (extend d37 118) = false) := ⟨by decide +kernel⟩
+private def r42 : P 4 118 d37 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r43 : PLift (search 4 119 (extend d37 119) = false) := ⟨by decide +kernel⟩
+private def r43 : P 4 119 d37 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r44 : PLift (search 4 120 (extend d37 120) = false) := ⟨by decide +kernel⟩
+private def r44 : P 4 120 d37 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r45 : PLift (search 4 121 (extend d37 121) = false) := ⟨by decide +kernel⟩
+private def r45 : P 4 121 d37 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r46 : PLift (search 4 122 (extend d37 122) = false) := ⟨by decide +kernel⟩
+private def r46 : P 4 122 d37 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r47 : PLift (search 4 124 (extend d37 124) = false) := ⟨by decide +kernel⟩
+private def r47 : P 4 124 d37 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r48 : PLift (search 4 125 (extend d37 125) = false) := ⟨by decide +kernel⟩
+private def r48 : P 4 125 d37 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r49 : PLift (search 4 127 (extend d37 127) = false) := ⟨by decide +kernel⟩
+private def r49 : P 4 127 d37 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r50 : PLift (search 4 128 (extend d37 128) = false) := ⟨by decide +kernel⟩
+private def r50 : P 4 128 d37 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r51 : PLift (search 4 129 (extend d37 129) = false) := ⟨by decide +kernel⟩
+private def r51 : P 4 129 d37 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r52 : PLift (search 4 131 (extend d37 131) = false) := ⟨by decide +kernel⟩
+private def r52 : P 4 131 d37 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r53 : PLift (search 4 132 (extend d37 132) = false) := ⟨by decide +kernel⟩
+private def r53 : P 4 132 d37 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r54 : PLift (search 5 133 (extend d1 133) = false) := ⟨by
-  change (search 4 114 (extend d37 114) || (search 4 115 (extend d37 115) || (search 4 116 (extend d37 116) || (search 4 117 (extend d37 117) || (search 4 118 (extend d37 118) || (search 4 119 (extend d37 119) || (search 4 120 (extend d37 120) || (search 4 121 (extend d37 121) || (search 4 122 (extend d37 122) || (search 4 124 (extend d37 124) || (search 4 125 (extend d37 125) || (search 4 127 (extend d37 127) || (search 4 128 (extend d37 128) || (search 4 129 (extend d37 129) || (search 4 131 (extend d37 131) || (search 4 132 (extend d37 132) || (false))))))))))))))))) = false
-  rw [r38.down, r39.down, r40.down, r41.down, r42.down, r43.down, r44.down, r45.down, r46.down, r47.down, r48.down, r49.down, r50.down, r51.down, r52.down, r53.down]
-  rfl⟩
+private def r54 : P 5 133 d1 := ⟨node [114,115,116,117,118,119,120,121,122,124,125,127,128,129,131,132] (by decide +kernel) ⟨r38, r39, r40, r41, r42, r43, r44, r45, r46, r47, r48, r49, r50, r51, r52, r53⟩⟩
 
 private def d55 : ℕ := (extend d1 134)
 
-set_option maxHeartbeats 0 in
-private def r56 : PLift (search 4 114 (extend d55 114) = false) := ⟨by decide +kernel⟩
+private def r56 : P 4 114 d55 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r57 : PLift (search 4 115 (extend d55 115) = false) := ⟨by decide +kernel⟩
+private def r57 : P 4 115 d55 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r58 : PLift (search 4 116 (extend d55 116) = false) := ⟨by decide +kernel⟩
+private def r58 : P 4 116 d55 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r59 : PLift (search 4 117 (extend d55 117) = false) := ⟨by decide +kernel⟩
+private def r59 : P 4 117 d55 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r60 : PLift (search 4 118 (extend d55 118) = false) := ⟨by decide +kernel⟩
+private def r60 : P 4 118 d55 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r61 : PLift (search 4 119 (extend d55 119) = false) := ⟨by decide +kernel⟩
+private def r61 : P 4 119 d55 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r62 : PLift (search 4 120 (extend d55 120) = false) := ⟨by decide +kernel⟩
+private def r62 : P 4 120 d55 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r63 : PLift (search 4 121 (extend d55 121) = false) := ⟨by decide +kernel⟩
+private def r63 : P 4 121 d55 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r64 : PLift (search 4 122 (extend d55 122) = false) := ⟨by decide +kernel⟩
+private def r64 : P 4 122 d55 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r65 : PLift (search 4 123 (extend d55 123) = false) := ⟨by decide +kernel⟩
+private def r65 : P 4 123 d55 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r66 : PLift (search 4 125 (extend d55 125) = false) := ⟨by decide +kernel⟩
+private def r66 : P 4 125 d55 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r67 : PLift (search 4 126 (extend d55 126) = false) := ⟨by decide +kernel⟩
+private def r67 : P 4 126 d55 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r68 : PLift (search 4 128 (extend d55 128) = false) := ⟨by decide +kernel⟩
+private def r68 : P 4 128 d55 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r69 : PLift (search 4 129 (extend d55 129) = false) := ⟨by decide +kernel⟩
+private def r69 : P 4 129 d55 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r70 : PLift (search 4 130 (extend d55 130) = false) := ⟨by decide +kernel⟩
+private def r70 : P 4 130 d55 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r71 : PLift (search 4 132 (extend d55 132) = false) := ⟨by decide +kernel⟩
+private def r71 : P 4 132 d55 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r72 : PLift (search 4 133 (extend d55 133) = false) := ⟨by decide +kernel⟩
+private def r72 : P 4 133 d55 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r73 : PLift (search 5 134 (extend d1 134) = false) := ⟨by
-  change (search 4 114 (extend d55 114) || (search 4 115 (extend d55 115) || (search 4 116 (extend d55 116) || (search 4 117 (extend d55 117) || (search 4 118 (extend d55 118) || (search 4 119 (extend d55 119) || (search 4 120 (extend d55 120) || (search 4 121 (extend d55 121) || (search 4 122 (extend d55 122) || (search 4 123 (extend d55 123) || (search 4 125 (extend d55 125) || (search 4 126 (extend d55 126) || (search 4 128 (extend d55 128) || (search 4 129 (extend d55 129) || (search 4 130 (extend d55 130) || (search 4 132 (extend d55 132) || (search 4 133 (extend d55 133) || (false)))))))))))))))))) = false
-  rw [r56.down, r57.down, r58.down, r59.down, r60.down, r61.down, r62.down, r63.down, r64.down, r65.down, r66.down, r67.down, r68.down, r69.down, r70.down, r71.down, r72.down]
-  rfl⟩
+private def r73 : P 5 134 d1 := ⟨node [114,115,116,117,118,119,120,121,122,123,125,126,128,129,130,132,133] (by decide +kernel) ⟨r56, r57, r58, r59, r60, r61, r62, r63, r64, r65, r66, r67, r68, r69, r70, r71, r72⟩⟩
 
 private def d74 : ℕ := (extend d1 135)
 
-set_option maxHeartbeats 0 in
-private def r75 : PLift (search 4 114 (extend d74 114) = false) := ⟨by decide +kernel⟩
+private def r75 : P 4 114 d74 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r76 : PLift (search 4 115 (extend d74 115) = false) := ⟨by decide +kernel⟩
+private def r76 : P 4 115 d74 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r77 : PLift (search 4 116 (extend d74 116) = false) := ⟨by decide +kernel⟩
+private def r77 : P 4 116 d74 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r78 : PLift (search 4 117 (extend d74 117) = false) := ⟨by decide +kernel⟩
+private def r78 : P 4 117 d74 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r79 : PLift (search 4 118 (extend d74 118) = false) := ⟨by decide +kernel⟩
+private def r79 : P 4 118 d74 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r80 : PLift (search 4 119 (extend d74 119) = false) := ⟨by decide +kernel⟩
+private def r80 : P 4 119 d74 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r81 : PLift (search 4 120 (extend d74 120) = false) := ⟨by decide +kernel⟩
+private def r81 : P 4 120 d74 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r82 : PLift (search 4 121 (extend d74 121) = false) := ⟨by decide +kernel⟩
+private def r82 : P 4 121 d74 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r83 : PLift (search 4 122 (extend d74 122) = false) := ⟨by decide +kernel⟩
+private def r83 : P 4 122 d74 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r84 : PLift (search 4 123 (extend d74 123) = false) := ⟨by decide +kernel⟩
+private def r84 : P 4 123 d74 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r85 : PLift (search 4 124 (extend d74 124) = false) := ⟨by decide +kernel⟩
+private def r85 : P 4 124 d74 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r86 : PLift (search 4 126 (extend d74 126) = false) := ⟨by decide +kernel⟩
+private def r86 : P 4 126 d74 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r87 : PLift (search 4 127 (extend d74 127) = false) := ⟨by decide +kernel⟩
+private def r87 : P 4 127 d74 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r88 : PLift (search 4 129 (extend d74 129) = false) := ⟨by decide +kernel⟩
+private def r88 : P 4 129 d74 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r89 : PLift (search 4 130 (extend d74 130) = false) := ⟨by decide +kernel⟩
+private def r89 : P 4 130 d74 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r90 : PLift (search 4 131 (extend d74 131) = false) := ⟨by decide +kernel⟩
+private def r90 : P 4 131 d74 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r91 : PLift (search 4 133 (extend d74 133) = false) := ⟨by decide +kernel⟩
+private def r91 : P 4 133 d74 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r92 : PLift (search 4 134 (extend d74 134) = false) := ⟨by decide +kernel⟩
+private def r92 : P 4 134 d74 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r93 : PLift (search 5 135 (extend d1 135) = false) := ⟨by
-  change (search 4 114 (extend d74 114) || (search 4 115 (extend d74 115) || (search 4 116 (extend d74 116) || (search 4 117 (extend d74 117) || (search 4 118 (extend d74 118) || (search 4 119 (extend d74 119) || (search 4 120 (extend d74 120) || (search 4 121 (extend d74 121) || (search 4 122 (extend d74 122) || (search 4 123 (extend d74 123) || (search 4 124 (extend d74 124) || (search 4 126 (extend d74 126) || (search 4 127 (extend d74 127) || (search 4 129 (extend d74 129) || (search 4 130 (extend d74 130) || (search 4 131 (extend d74 131) || (search 4 133 (extend d74 133) || (search 4 134 (extend d74 134) || (false))))))))))))))))))) = false
-  rw [r75.down, r76.down, r77.down, r78.down, r79.down, r80.down, r81.down, r82.down, r83.down, r84.down, r85.down, r86.down, r87.down, r88.down, r89.down, r90.down, r91.down, r92.down]
-  rfl⟩
+private def r93 : P 5 135 d1 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,126,127,129,130,131,133,134] (by decide +kernel) ⟨r75, r76, r77, r78, r79, r80, r81, r82, r83, r84, r85, r86, r87, r88, r89, r90, r91, r92⟩⟩
 
 private def d94 : ℕ := (extend d1 136)
 
-set_option maxHeartbeats 0 in
-private def r95 : PLift (search 4 114 (extend d94 114) = false) := ⟨by decide +kernel⟩
+private def r95 : P 4 114 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r96 : PLift (search 4 115 (extend d94 115) = false) := ⟨by decide +kernel⟩
+private def r96 : P 4 115 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r97 : PLift (search 4 116 (extend d94 116) = false) := ⟨by decide +kernel⟩
+private def r97 : P 4 116 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r98 : PLift (search 4 117 (extend d94 117) = false) := ⟨by decide +kernel⟩
+private def r98 : P 4 117 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r99 : PLift (search 4 118 (extend d94 118) = false) := ⟨by decide +kernel⟩
+private def r99 : P 4 118 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r100 : PLift (search 4 119 (extend d94 119) = false) := ⟨by decide +kernel⟩
+private def r100 : P 4 119 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r101 : PLift (search 4 120 (extend d94 120) = false) := ⟨by decide +kernel⟩
+private def r101 : P 4 120 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r102 : PLift (search 4 121 (extend d94 121) = false) := ⟨by decide +kernel⟩
+private def r102 : P 4 121 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r103 : PLift (search 4 122 (extend d94 122) = false) := ⟨by decide +kernel⟩
+private def r103 : P 4 122 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r104 : PLift (search 4 123 (extend d94 123) = false) := ⟨by decide +kernel⟩
+private def r104 : P 4 123 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r105 : PLift (search 4 124 (extend d94 124) = false) := ⟨by decide +kernel⟩
+private def r105 : P 4 124 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r106 : PLift (search 4 125 (extend d94 125) = false) := ⟨by decide +kernel⟩
+private def r106 : P 4 125 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r107 : PLift (search 4 127 (extend d94 127) = false) := ⟨by decide +kernel⟩
+private def r107 : P 4 127 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r108 : PLift (search 4 128 (extend d94 128) = false) := ⟨by decide +kernel⟩
+private def r108 : P 4 128 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r109 : PLift (search 4 130 (extend d94 130) = false) := ⟨by decide +kernel⟩
+private def r109 : P 4 130 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r110 : PLift (search 4 131 (extend d94 131) = false) := ⟨by decide +kernel⟩
+private def r110 : P 4 131 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r111 : PLift (search 4 132 (extend d94 132) = false) := ⟨by decide +kernel⟩
+private def r111 : P 4 132 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r112 : PLift (search 4 134 (extend d94 134) = false) := ⟨by decide +kernel⟩
+private def r112 : P 4 134 d94 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r113 : PLift (search 4 135 (extend d94 135) = false) := ⟨by decide +kernel⟩
+private def r113 : P 4 135 d94 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r114 : PLift (search 5 136 (extend d1 136) = false) := ⟨by
-  change (search 4 114 (extend d94 114) || (search 4 115 (extend d94 115) || (search 4 116 (extend d94 116) || (search 4 117 (extend d94 117) || (search 4 118 (extend d94 118) || (search 4 119 (extend d94 119) || (search 4 120 (extend d94 120) || (search 4 121 (extend d94 121) || (search 4 122 (extend d94 122) || (search 4 123 (extend d94 123) || (search 4 124 (extend d94 124) || (search 4 125 (extend d94 125) || (search 4 127 (extend d94 127) || (search 4 128 (extend d94 128) || (search 4 130 (extend d94 130) || (search 4 131 (extend d94 131) || (search 4 132 (extend d94 132) || (search 4 134 (extend d94 134) || (search 4 135 (extend d94 135) || (false)))))))))))))))))))) = false
-  rw [r95.down, r96.down, r97.down, r98.down, r99.down, r100.down, r101.down, r102.down, r103.down, r104.down, r105.down, r106.down, r107.down, r108.down, r109.down, r110.down, r111.down, r112.down, r113.down]
-  rfl⟩
+private def r114 : P 5 136 d1 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,127,128,130,131,132,134,135] (by decide +kernel) ⟨r95, r96, r97, r98, r99, r100, r101, r102, r103, r104, r105, r106, r107, r108, r109, r110, r111, r112, r113⟩⟩
 
 private def d115 : ℕ := (extend d1 137)
 
-set_option maxHeartbeats 0 in
-private def r116 : PLift (search 4 114 (extend d115 114) = false) := ⟨by decide +kernel⟩
+private def r116 : P 4 114 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r117 : PLift (search 4 115 (extend d115 115) = false) := ⟨by decide +kernel⟩
+private def r117 : P 4 115 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r118 : PLift (search 4 116 (extend d115 116) = false) := ⟨by decide +kernel⟩
+private def r118 : P 4 116 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r119 : PLift (search 4 117 (extend d115 117) = false) := ⟨by decide +kernel⟩
+private def r119 : P 4 117 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r120 : PLift (search 4 118 (extend d115 118) = false) := ⟨by decide +kernel⟩
+private def r120 : P 4 118 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r121 : PLift (search 4 119 (extend d115 119) = false) := ⟨by decide +kernel⟩
+private def r121 : P 4 119 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r122 : PLift (search 4 120 (extend d115 120) = false) := ⟨by decide +kernel⟩
+private def r122 : P 4 120 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r123 : PLift (search 4 121 (extend d115 121) = false) := ⟨by decide +kernel⟩
+private def r123 : P 4 121 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r124 : PLift (search 4 122 (extend d115 122) = false) := ⟨by decide +kernel⟩
+private def r124 : P 4 122 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r125 : PLift (search 4 123 (extend d115 123) = false) := ⟨by decide +kernel⟩
+private def r125 : P 4 123 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r126 : PLift (search 4 124 (extend d115 124) = false) := ⟨by decide +kernel⟩
+private def r126 : P 4 124 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r127 : PLift (search 4 125 (extend d115 125) = false) := ⟨by decide +kernel⟩
+private def r127 : P 4 125 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r128 : PLift (search 4 126 (extend d115 126) = false) := ⟨by decide +kernel⟩
+private def r128 : P 4 126 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r129 : PLift (search 4 128 (extend d115 128) = false) := ⟨by decide +kernel⟩
+private def r129 : P 4 128 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r130 : PLift (search 4 129 (extend d115 129) = false) := ⟨by decide +kernel⟩
+private def r130 : P 4 129 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r131 : PLift (search 4 131 (extend d115 131) = false) := ⟨by decide +kernel⟩
+private def r131 : P 4 131 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r132 : PLift (search 4 132 (extend d115 132) = false) := ⟨by decide +kernel⟩
+private def r132 : P 4 132 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r133 : PLift (search 4 133 (extend d115 133) = false) := ⟨by decide +kernel⟩
+private def r133 : P 4 133 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r134 : PLift (search 4 135 (extend d115 135) = false) := ⟨by decide +kernel⟩
+private def r134 : P 4 135 d115 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r135 : PLift (search 4 136 (extend d115 136) = false) := ⟨by decide +kernel⟩
+private def r135 : P 4 136 d115 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r136 : PLift (search 5 137 (extend d1 137) = false) := ⟨by
-  change (search 4 114 (extend d115 114) || (search 4 115 (extend d115 115) || (search 4 116 (extend d115 116) || (search 4 117 (extend d115 117) || (search 4 118 (extend d115 118) || (search 4 119 (extend d115 119) || (search 4 120 (extend d115 120) || (search 4 121 (extend d115 121) || (search 4 122 (extend d115 122) || (search 4 123 (extend d115 123) || (search 4 124 (extend d115 124) || (search 4 125 (extend d115 125) || (search 4 126 (extend d115 126) || (search 4 128 (extend d115 128) || (search 4 129 (extend d115 129) || (search 4 131 (extend d115 131) || (search 4 132 (extend d115 132) || (search 4 133 (extend d115 133) || (search 4 135 (extend d115 135) || (search 4 136 (extend d115 136) || (false))))))))))))))))))))) = false
-  rw [r116.down, r117.down, r118.down, r119.down, r120.down, r121.down, r122.down, r123.down, r124.down, r125.down, r126.down, r127.down, r128.down, r129.down, r130.down, r131.down, r132.down, r133.down, r134.down, r135.down]
-  rfl⟩
+private def r136 : P 5 137 d1 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,128,129,131,132,133,135,136] (by decide +kernel) ⟨r116, r117, r118, r119, r120, r121, r122, r123, r124, r125, r126, r127, r128, r129, r130, r131, r132, r133, r134, r135⟩⟩
 
 private def d137 : ℕ := (extend d1 139)
 
-set_option maxHeartbeats 0 in
-private def r138 : PLift (search 4 114 (extend d137 114) = false) := ⟨by decide +kernel⟩
+private def r138 : P 4 114 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r139 : PLift (search 4 115 (extend d137 115) = false) := ⟨by decide +kernel⟩
+private def r139 : P 4 115 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r140 : PLift (search 4 116 (extend d137 116) = false) := ⟨by decide +kernel⟩
+private def r140 : P 4 116 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r141 : PLift (search 4 117 (extend d137 117) = false) := ⟨by decide +kernel⟩
+private def r141 : P 4 117 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r142 : PLift (search 4 118 (extend d137 118) = false) := ⟨by decide +kernel⟩
+private def r142 : P 4 118 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r143 : PLift (search 4 119 (extend d137 119) = false) := ⟨by decide +kernel⟩
+private def r143 : P 4 119 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r144 : PLift (search 4 120 (extend d137 120) = false) := ⟨by decide +kernel⟩
+private def r144 : P 4 120 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r145 : PLift (search 4 121 (extend d137 121) = false) := ⟨by decide +kernel⟩
+private def r145 : P 4 121 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r146 : PLift (search 4 122 (extend d137 122) = false) := ⟨by decide +kernel⟩
+private def r146 : P 4 122 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r147 : PLift (search 4 123 (extend d137 123) = false) := ⟨by decide +kernel⟩
+private def r147 : P 4 123 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r148 : PLift (search 4 124 (extend d137 124) = false) := ⟨by decide +kernel⟩
+private def r148 : P 4 124 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r149 : PLift (search 4 125 (extend d137 125) = false) := ⟨by decide +kernel⟩
+private def r149 : P 4 125 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r150 : PLift (search 4 126 (extend d137 126) = false) := ⟨by decide +kernel⟩
+private def r150 : P 4 126 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r151 : PLift (search 4 127 (extend d137 127) = false) := ⟨by decide +kernel⟩
+private def r151 : P 4 127 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r152 : PLift (search 4 128 (extend d137 128) = false) := ⟨by decide +kernel⟩
+private def r152 : P 4 128 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r153 : PLift (search 4 130 (extend d137 130) = false) := ⟨by decide +kernel⟩
+private def r153 : P 4 130 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r154 : PLift (search 4 131 (extend d137 131) = false) := ⟨by decide +kernel⟩
+private def r154 : P 4 131 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r155 : PLift (search 4 133 (extend d137 133) = false) := ⟨by decide +kernel⟩
+private def r155 : P 4 133 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r156 : PLift (search 4 134 (extend d137 134) = false) := ⟨by decide +kernel⟩
+private def r156 : P 4 134 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r157 : PLift (search 4 135 (extend d137 135) = false) := ⟨by decide +kernel⟩
+private def r157 : P 4 135 d137 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r158 : PLift (search 4 137 (extend d137 137) = false) := ⟨by decide +kernel⟩
+private def r158 : P 4 137 d137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r159 : PLift (search 5 139 (extend d1 139) = false) := ⟨by
-  change (search 4 114 (extend d137 114) || (search 4 115 (extend d137 115) || (search 4 116 (extend d137 116) || (search 4 117 (extend d137 117) || (search 4 118 (extend d137 118) || (search 4 119 (extend d137 119) || (search 4 120 (extend d137 120) || (search 4 121 (extend d137 121) || (search 4 122 (extend d137 122) || (search 4 123 (extend d137 123) || (search 4 124 (extend d137 124) || (search 4 125 (extend d137 125) || (search 4 126 (extend d137 126) || (search 4 127 (extend d137 127) || (search 4 128 (extend d137 128) || (search 4 130 (extend d137 130) || (search 4 131 (extend d137 131) || (search 4 133 (extend d137 133) || (search 4 134 (extend d137 134) || (search 4 135 (extend d137 135) || (search 4 137 (extend d137 137) || (false)))))))))))))))))))))) = false
-  rw [r138.down, r139.down, r140.down, r141.down, r142.down, r143.down, r144.down, r145.down, r146.down, r147.down, r148.down, r149.down, r150.down, r151.down, r152.down, r153.down, r154.down, r155.down, r156.down, r157.down, r158.down]
-  rfl⟩
+private def r159 : P 5 139 d1 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,130,131,133,134,135,137] (by decide +kernel) ⟨r138, r139, r140, r141, r142, r143, r144, r145, r146, r147, r148, r149, r150, r151, r152, r153, r154, r155, r156, r157, r158⟩⟩
 
 private def d160 : ℕ := (extend d1 140)
 
-set_option maxHeartbeats 0 in
-private def r161 : PLift (search 4 114 (extend d160 114) = false) := ⟨by decide +kernel⟩
+private def r161 : P 4 114 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r162 : PLift (search 4 115 (extend d160 115) = false) := ⟨by decide +kernel⟩
+private def r162 : P 4 115 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r163 : PLift (search 4 116 (extend d160 116) = false) := ⟨by decide +kernel⟩
+private def r163 : P 4 116 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r164 : PLift (search 4 117 (extend d160 117) = false) := ⟨by decide +kernel⟩
+private def r164 : P 4 117 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r165 : PLift (search 4 118 (extend d160 118) = false) := ⟨by decide +kernel⟩
+private def r165 : P 4 118 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r166 : PLift (search 4 119 (extend d160 119) = false) := ⟨by decide +kernel⟩
+private def r166 : P 4 119 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r167 : PLift (search 4 120 (extend d160 120) = false) := ⟨by decide +kernel⟩
+private def r167 : P 4 120 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r168 : PLift (search 4 121 (extend d160 121) = false) := ⟨by decide +kernel⟩
+private def r168 : P 4 121 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r169 : PLift (search 4 122 (extend d160 122) = false) := ⟨by decide +kernel⟩
+private def r169 : P 4 122 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r170 : PLift (search 4 123 (extend d160 123) = false) := ⟨by decide +kernel⟩
+private def r170 : P 4 123 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r171 : PLift (search 4 124 (extend d160 124) = false) := ⟨by decide +kernel⟩
+private def r171 : P 4 124 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r172 : PLift (search 4 125 (extend d160 125) = false) := ⟨by decide +kernel⟩
+private def r172 : P 4 125 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r173 : PLift (search 4 126 (extend d160 126) = false) := ⟨by decide +kernel⟩
+private def r173 : P 4 126 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r174 : PLift (search 4 127 (extend d160 127) = false) := ⟨by decide +kernel⟩
+private def r174 : P 4 127 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r175 : PLift (search 4 128 (extend d160 128) = false) := ⟨by decide +kernel⟩
+private def r175 : P 4 128 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r176 : PLift (search 4 129 (extend d160 129) = false) := ⟨by decide +kernel⟩
+private def r176 : P 4 129 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r177 : PLift (search 4 131 (extend d160 131) = false) := ⟨by decide +kernel⟩
+private def r177 : P 4 131 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r178 : PLift (search 4 132 (extend d160 132) = false) := ⟨by decide +kernel⟩
+private def r178 : P 4 132 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r179 : PLift (search 4 134 (extend d160 134) = false) := ⟨by decide +kernel⟩
+private def r179 : P 4 134 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r180 : PLift (search 4 135 (extend d160 135) = false) := ⟨by decide +kernel⟩
+private def r180 : P 4 135 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r181 : PLift (search 4 136 (extend d160 136) = false) := ⟨by decide +kernel⟩
+private def r181 : P 4 136 d160 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r182 : PLift (search 4 139 (extend d160 139) = false) := ⟨by decide +kernel⟩
+private def r182 : P 4 139 d160 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r183 : PLift (search 5 140 (extend d1 140) = false) := ⟨by
-  change (search 4 114 (extend d160 114) || (search 4 115 (extend d160 115) || (search 4 116 (extend d160 116) || (search 4 117 (extend d160 117) || (search 4 118 (extend d160 118) || (search 4 119 (extend d160 119) || (search 4 120 (extend d160 120) || (search 4 121 (extend d160 121) || (search 4 122 (extend d160 122) || (search 4 123 (extend d160 123) || (search 4 124 (extend d160 124) || (search 4 125 (extend d160 125) || (search 4 126 (extend d160 126) || (search 4 127 (extend d160 127) || (search 4 128 (extend d160 128) || (search 4 129 (extend d160 129) || (search 4 131 (extend d160 131) || (search 4 132 (extend d160 132) || (search 4 134 (extend d160 134) || (search 4 135 (extend d160 135) || (search 4 136 (extend d160 136) || (search 4 139 (extend d160 139) || (false))))))))))))))))))))))) = false
-  rw [r161.down, r162.down, r163.down, r164.down, r165.down, r166.down, r167.down, r168.down, r169.down, r170.down, r171.down, r172.down, r173.down, r174.down, r175.down, r176.down, r177.down, r178.down, r179.down, r180.down, r181.down, r182.down]
-  rfl⟩
+private def r183 : P 5 140 d1 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,131,132,134,135,136,139] (by decide +kernel) ⟨r161, r162, r163, r164, r165, r166, r167, r168, r169, r170, r171, r172, r173, r174, r175, r176, r177, r178, r179, r180, r181, r182⟩⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r184 : PLift (search 6 141 (extend start 141) = false) := ⟨by
-  change (search 5 129 (extend d1 129) || (search 5 130 (extend d1 130) || (search 5 131 (extend d1 131) || (search 5 132 (extend d1 132) || (search 5 133 (extend d1 133) || (search 5 134 (extend d1 134) || (search 5 135 (extend d1 135) || (search 5 136 (extend d1 136) || (search 5 137 (extend d1 137) || (search 5 139 (extend d1 139) || (search 5 140 (extend d1 140) || (false)))))))))))) = false
-  rw [r2.down, r3.down, r19.down, r36.down, r54.down, r73.down, r93.down, r114.down, r136.down, r159.down, r183.down]
-  rfl⟩
+private def r184 : P 6 141 start := ⟨node [129,130,131,132,133,134,135,136,137,139,140] (by decide +kernel) ⟨r2, r3, r19, r36, r54, r73, r93, r114, r136, r159, r183⟩⟩
 
 private def d185 : ℕ := (extend start 142)
 
-set_option maxHeartbeats 0 in
-private def r186 : PLift (search 5 129 (extend d185 129) = false) := ⟨by decide +kernel⟩
+private def r186 : P 5 129 d185 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r187 : PLift (search 5 130 (extend d185 130) = false) := ⟨by decide +kernel⟩
+private def r187 : P 5 130 d185 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r188 : PLift (search 5 131 (extend d185 131) = false) := ⟨by decide +kernel⟩
+private def r188 : P 5 131 d185 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r189 : PLift (search 5 132 (extend d185 132) = false) := ⟨by decide +kernel⟩
+private def r189 : P 5 132 d185 := ⟨by decide +kernel⟩
 
 private def d190 : ℕ := (extend d185 133)
 
-set_option maxHeartbeats 0 in
-private def r191 : PLift (search 4 114 (extend d190 114) = false) := ⟨by decide +kernel⟩
+private def r191 : P 4 114 d190 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r192 : PLift (search 4 115 (extend d190 115) = false) := ⟨by decide +kernel⟩
+private def r192 : P 4 115 d190 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r193 : PLift (search 4 116 (extend d190 116) = false) := ⟨by decide +kernel⟩
+private def r193 : P 4 116 d190 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r194 : PLift (search 4 117 (extend d190 117) = false) := ⟨by decide +kernel⟩
+private def r194 : P 4 117 d190 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r195 : PLift (search 4 118 (extend d190 118) = false) := ⟨by decide +kernel⟩
+private def r195 : P 4 118 d190 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r196 : PLift (search 4 119 (extend d190 119) = false) := ⟨by decide +kernel⟩
+private def r196 : P 4 119 d190 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r197 : PLift (search 4 120 (extend d190 120) = false) := ⟨by decide +kernel⟩
+private def r197 : P 4 120 d190 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r198 : PLift (search 4 121 (extend d190 121) = false) := ⟨by decide +kernel⟩
+private def r198 : P 4 121 d190 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r199 : PLift (search 4 122 (extend d190 122) = false) := ⟨by decide +kernel⟩
+private def r199 : P 4 122 d190 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r200 : PLift (search 4 123 (extend d190 123) = false) := ⟨by decide +kernel⟩
+private def r200 : P 4 123 d190 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r201 : PLift (search 4 125 (extend d190 125) = false) := ⟨by decide +kernel⟩
+private def r201 : P 4 125 d190 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r202 : PLift (search 4 126 (extend d190 126) = false) := ⟨by decide +kernel⟩
+private def r202 : P 4 126 d190 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r203 : PLift (search 4 128 (extend d190 128) = false) := ⟨by decide +kernel⟩
+private def r203 : P 4 128 d190 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r204 : PLift (search 4 129 (extend d190 129) = false) := ⟨by decide +kernel⟩
+private def r204 : P 4 129 d190 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r205 : PLift (search 4 131 (extend d190 131) = false) := ⟨by decide +kernel⟩
+private def r205 : P 4 131 d190 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r206 : PLift (search 4 132 (extend d190 132) = false) := ⟨by decide +kernel⟩
+private def r206 : P 4 132 d190 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r207 : PLift (search 5 133 (extend d185 133) = false) := ⟨by
-  change (search 4 114 (extend d190 114) || (search 4 115 (extend d190 115) || (search 4 116 (extend d190 116) || (search 4 117 (extend d190 117) || (search 4 118 (extend d190 118) || (search 4 119 (extend d190 119) || (search 4 120 (extend d190 120) || (search 4 121 (extend d190 121) || (search 4 122 (extend d190 122) || (search 4 123 (extend d190 123) || (search 4 125 (extend d190 125) || (search 4 126 (extend d190 126) || (search 4 128 (extend d190 128) || (search 4 129 (extend d190 129) || (search 4 131 (extend d190 131) || (search 4 132 (extend d190 132) || (false))))))))))))))))) = false
-  rw [r191.down, r192.down, r193.down, r194.down, r195.down, r196.down, r197.down, r198.down, r199.down, r200.down, r201.down, r202.down, r203.down, r204.down, r205.down, r206.down]
-  rfl⟩
+private def r207 : P 5 133 d185 := ⟨node [114,115,116,117,118,119,120,121,122,123,125,126,128,129,131,132] (by decide +kernel) ⟨r191, r192, r193, r194, r195, r196, r197, r198, r199, r200, r201, r202, r203, r204, r205, r206⟩⟩
 
 private def d208 : ℕ := (extend d185 134)
 
-set_option maxHeartbeats 0 in
-private def r209 : PLift (search 4 114 (extend d208 114) = false) := ⟨by decide +kernel⟩
+private def r209 : P 4 114 d208 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r210 : PLift (search 4 115 (extend d208 115) = false) := ⟨by decide +kernel⟩
+private def r210 : P 4 115 d208 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r211 : PLift (search 4 116 (extend d208 116) = false) := ⟨by decide +kernel⟩
+private def r211 : P 4 116 d208 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r212 : PLift (search 4 117 (extend d208 117) = false) := ⟨by decide +kernel⟩
+private def r212 : P 4 117 d208 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r213 : PLift (search 4 118 (extend d208 118) = false) := ⟨by decide +kernel⟩
+private def r213 : P 4 118 d208 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r214 : PLift (search 4 119 (extend d208 119) = false) := ⟨by decide +kernel⟩
+private def r214 : P 4 119 d208 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r215 : PLift (search 4 120 (extend d208 120) = false) := ⟨by decide +kernel⟩
+private def r215 : P 4 120 d208 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r216 : PLift (search 4 121 (extend d208 121) = false) := ⟨by decide +kernel⟩
+private def r216 : P 4 121 d208 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r217 : PLift (search 4 122 (extend d208 122) = false) := ⟨by decide +kernel⟩
+private def r217 : P 4 122 d208 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r218 : PLift (search 4 123 (extend d208 123) = false) := ⟨by decide +kernel⟩
+private def r218 : P 4 123 d208 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r219 : PLift (search 4 124 (extend d208 124) = false) := ⟨by decide +kernel⟩
+private def r219 : P 4 124 d208 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r220 : PLift (search 4 126 (extend d208 126) = false) := ⟨by decide +kernel⟩
+private def r220 : P 4 126 d208 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r221 : PLift (search 4 127 (extend d208 127) = false) := ⟨by decide +kernel⟩
+private def r221 : P 4 127 d208 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r222 : PLift (search 4 129 (extend d208 129) = false) := ⟨by decide +kernel⟩
+private def r222 : P 4 129 d208 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r223 : PLift (search 4 130 (extend d208 130) = false) := ⟨by decide +kernel⟩
+private def r223 : P 4 130 d208 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r224 : PLift (search 4 132 (extend d208 132) = false) := ⟨by decide +kernel⟩
+private def r224 : P 4 132 d208 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r225 : PLift (search 4 133 (extend d208 133) = false) := ⟨by decide +kernel⟩
+private def r225 : P 4 133 d208 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r226 : PLift (search 5 134 (extend d185 134) = false) := ⟨by
-  change (search 4 114 (extend d208 114) || (search 4 115 (extend d208 115) || (search 4 116 (extend d208 116) || (search 4 117 (extend d208 117) || (search 4 118 (extend d208 118) || (search 4 119 (extend d208 119) || (search 4 120 (extend d208 120) || (search 4 121 (extend d208 121) || (search 4 122 (extend d208 122) || (search 4 123 (extend d208 123) || (search 4 124 (extend d208 124) || (search 4 126 (extend d208 126) || (search 4 127 (extend d208 127) || (search 4 129 (extend d208 129) || (search 4 130 (extend d208 130) || (search 4 132 (extend d208 132) || (search 4 133 (extend d208 133) || (false)))))))))))))))))) = false
-  rw [r209.down, r210.down, r211.down, r212.down, r213.down, r214.down, r215.down, r216.down, r217.down, r218.down, r219.down, r220.down, r221.down, r222.down, r223.down, r224.down, r225.down]
-  rfl⟩
+private def r226 : P 5 134 d185 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,126,127,129,130,132,133] (by decide +kernel) ⟨r209, r210, r211, r212, r213, r214, r215, r216, r217, r218, r219, r220, r221, r222, r223, r224, r225⟩⟩
 
 private def d227 : ℕ := (extend d185 135)
 
-set_option maxHeartbeats 0 in
-private def r228 : PLift (search 4 114 (extend d227 114) = false) := ⟨by decide +kernel⟩
+private def r228 : P 4 114 d227 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r229 : PLift (search 4 115 (extend d227 115) = false) := ⟨by decide +kernel⟩
+private def r229 : P 4 115 d227 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r230 : PLift (search 4 116 (extend d227 116) = false) := ⟨by decide +kernel⟩
+private def r230 : P 4 116 d227 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r231 : PLift (search 4 117 (extend d227 117) = false) := ⟨by decide +kernel⟩
+private def r231 : P 4 117 d227 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r232 : PLift (search 4 118 (extend d227 118) = false) := ⟨by decide +kernel⟩
+private def r232 : P 4 118 d227 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r233 : PLift (search 4 119 (extend d227 119) = false) := ⟨by decide +kernel⟩
+private def r233 : P 4 119 d227 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r234 : PLift (search 4 120 (extend d227 120) = false) := ⟨by decide +kernel⟩
+private def r234 : P 4 120 d227 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r235 : PLift (search 4 121 (extend d227 121) = false) := ⟨by decide +kernel⟩
+private def r235 : P 4 121 d227 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r236 : PLift (search 4 122 (extend d227 122) = false) := ⟨by decide +kernel⟩
+private def r236 : P 4 122 d227 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r237 : PLift (search 4 123 (extend d227 123) = false) := ⟨by decide +kernel⟩
+private def r237 : P 4 123 d227 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r238 : PLift (search 4 124 (extend d227 124) = false) := ⟨by decide +kernel⟩
+private def r238 : P 4 124 d227 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r239 : PLift (search 4 125 (extend d227 125) = false) := ⟨by decide +kernel⟩
+private def r239 : P 4 125 d227 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r240 : PLift (search 4 127 (extend d227 127) = false) := ⟨by decide +kernel⟩
+private def r240 : P 4 127 d227 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r241 : PLift (search 4 128 (extend d227 128) = false) := ⟨by decide +kernel⟩
+private def r241 : P 4 128 d227 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r242 : PLift (search 4 130 (extend d227 130) = false) := ⟨by decide +kernel⟩
+private def r242 : P 4 130 d227 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r243 : PLift (search 4 131 (extend d227 131) = false) := ⟨by decide +kernel⟩
+private def r243 : P 4 131 d227 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r244 : PLift (search 4 133 (extend d227 133) = false) := ⟨by decide +kernel⟩
+private def r244 : P 4 133 d227 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r245 : PLift (search 4 134 (extend d227 134) = false) := ⟨by decide +kernel⟩
+private def r245 : P 4 134 d227 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r246 : PLift (search 5 135 (extend d185 135) = false) := ⟨by
-  change (search 4 114 (extend d227 114) || (search 4 115 (extend d227 115) || (search 4 116 (extend d227 116) || (search 4 117 (extend d227 117) || (search 4 118 (extend d227 118) || (search 4 119 (extend d227 119) || (search 4 120 (extend d227 120) || (search 4 121 (extend d227 121) || (search 4 122 (extend d227 122) || (search 4 123 (extend d227 123) || (search 4 124 (extend d227 124) || (search 4 125 (extend d227 125) || (search 4 127 (extend d227 127) || (search 4 128 (extend d227 128) || (search 4 130 (extend d227 130) || (search 4 131 (extend d227 131) || (search 4 133 (extend d227 133) || (search 4 134 (extend d227 134) || (false))))))))))))))))))) = false
-  rw [r228.down, r229.down, r230.down, r231.down, r232.down, r233.down, r234.down, r235.down, r236.down, r237.down, r238.down, r239.down, r240.down, r241.down, r242.down, r243.down, r244.down, r245.down]
-  rfl⟩
+private def r246 : P 5 135 d185 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,127,128,130,131,133,134] (by decide +kernel) ⟨r228, r229, r230, r231, r232, r233, r234, r235, r236, r237, r238, r239, r240, r241, r242, r243, r244, r245⟩⟩
 
 private def d247 : ℕ := (extend d185 136)
 
-set_option maxHeartbeats 0 in
-private def r248 : PLift (search 4 114 (extend d247 114) = false) := ⟨by decide +kernel⟩
+private def r248 : P 4 114 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r249 : PLift (search 4 115 (extend d247 115) = false) := ⟨by decide +kernel⟩
+private def r249 : P 4 115 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r250 : PLift (search 4 116 (extend d247 116) = false) := ⟨by decide +kernel⟩
+private def r250 : P 4 116 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r251 : PLift (search 4 117 (extend d247 117) = false) := ⟨by decide +kernel⟩
+private def r251 : P 4 117 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r252 : PLift (search 4 118 (extend d247 118) = false) := ⟨by decide +kernel⟩
+private def r252 : P 4 118 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r253 : PLift (search 4 119 (extend d247 119) = false) := ⟨by decide +kernel⟩
+private def r253 : P 4 119 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r254 : PLift (search 4 120 (extend d247 120) = false) := ⟨by decide +kernel⟩
+private def r254 : P 4 120 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r255 : PLift (search 4 121 (extend d247 121) = false) := ⟨by decide +kernel⟩
+private def r255 : P 4 121 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r256 : PLift (search 4 122 (extend d247 122) = false) := ⟨by decide +kernel⟩
+private def r256 : P 4 122 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r257 : PLift (search 4 123 (extend d247 123) = false) := ⟨by decide +kernel⟩
+private def r257 : P 4 123 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r258 : PLift (search 4 124 (extend d247 124) = false) := ⟨by decide +kernel⟩
+private def r258 : P 4 124 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r259 : PLift (search 4 125 (extend d247 125) = false) := ⟨by decide +kernel⟩
+private def r259 : P 4 125 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r260 : PLift (search 4 126 (extend d247 126) = false) := ⟨by decide +kernel⟩
+private def r260 : P 4 126 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r261 : PLift (search 4 128 (extend d247 128) = false) := ⟨by decide +kernel⟩
+private def r261 : P 4 128 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r262 : PLift (search 4 129 (extend d247 129) = false) := ⟨by decide +kernel⟩
+private def r262 : P 4 129 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r263 : PLift (search 4 131 (extend d247 131) = false) := ⟨by decide +kernel⟩
+private def r263 : P 4 131 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r264 : PLift (search 4 132 (extend d247 132) = false) := ⟨by decide +kernel⟩
+private def r264 : P 4 132 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r265 : PLift (search 4 134 (extend d247 134) = false) := ⟨by decide +kernel⟩
+private def r265 : P 4 134 d247 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r266 : PLift (search 4 135 (extend d247 135) = false) := ⟨by decide +kernel⟩
+private def r266 : P 4 135 d247 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r267 : PLift (search 5 136 (extend d185 136) = false) := ⟨by
-  change (search 4 114 (extend d247 114) || (search 4 115 (extend d247 115) || (search 4 116 (extend d247 116) || (search 4 117 (extend d247 117) || (search 4 118 (extend d247 118) || (search 4 119 (extend d247 119) || (search 4 120 (extend d247 120) || (search 4 121 (extend d247 121) || (search 4 122 (extend d247 122) || (search 4 123 (extend d247 123) || (search 4 124 (extend d247 124) || (search 4 125 (extend d247 125) || (search 4 126 (extend d247 126) || (search 4 128 (extend d247 128) || (search 4 129 (extend d247 129) || (search 4 131 (extend d247 131) || (search 4 132 (extend d247 132) || (search 4 134 (extend d247 134) || (search 4 135 (extend d247 135) || (false)))))))))))))))))))) = false
-  rw [r248.down, r249.down, r250.down, r251.down, r252.down, r253.down, r254.down, r255.down, r256.down, r257.down, r258.down, r259.down, r260.down, r261.down, r262.down, r263.down, r264.down, r265.down, r266.down]
-  rfl⟩
+private def r267 : P 5 136 d185 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,128,129,131,132,134,135] (by decide +kernel) ⟨r248, r249, r250, r251, r252, r253, r254, r255, r256, r257, r258, r259, r260, r261, r262, r263, r264, r265, r266⟩⟩
 
 private def d268 : ℕ := (extend d185 137)
 
-set_option maxHeartbeats 0 in
-private def r269 : PLift (search 4 114 (extend d268 114) = false) := ⟨by decide +kernel⟩
+private def r269 : P 4 114 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r270 : PLift (search 4 115 (extend d268 115) = false) := ⟨by decide +kernel⟩
+private def r270 : P 4 115 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r271 : PLift (search 4 116 (extend d268 116) = false) := ⟨by decide +kernel⟩
+private def r271 : P 4 116 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r272 : PLift (search 4 117 (extend d268 117) = false) := ⟨by decide +kernel⟩
+private def r272 : P 4 117 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r273 : PLift (search 4 118 (extend d268 118) = false) := ⟨by decide +kernel⟩
+private def r273 : P 4 118 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r274 : PLift (search 4 119 (extend d268 119) = false) := ⟨by decide +kernel⟩
+private def r274 : P 4 119 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r275 : PLift (search 4 120 (extend d268 120) = false) := ⟨by decide +kernel⟩
+private def r275 : P 4 120 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r276 : PLift (search 4 121 (extend d268 121) = false) := ⟨by decide +kernel⟩
+private def r276 : P 4 121 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r277 : PLift (search 4 122 (extend d268 122) = false) := ⟨by decide +kernel⟩
+private def r277 : P 4 122 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r278 : PLift (search 4 123 (extend d268 123) = false) := ⟨by decide +kernel⟩
+private def r278 : P 4 123 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r279 : PLift (search 4 124 (extend d268 124) = false) := ⟨by decide +kernel⟩
+private def r279 : P 4 124 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r280 : PLift (search 4 125 (extend d268 125) = false) := ⟨by decide +kernel⟩
+private def r280 : P 4 125 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r281 : PLift (search 4 126 (extend d268 126) = false) := ⟨by decide +kernel⟩
+private def r281 : P 4 126 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r282 : PLift (search 4 127 (extend d268 127) = false) := ⟨by decide +kernel⟩
+private def r282 : P 4 127 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r283 : PLift (search 4 129 (extend d268 129) = false) := ⟨by decide +kernel⟩
+private def r283 : P 4 129 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r284 : PLift (search 4 130 (extend d268 130) = false) := ⟨by decide +kernel⟩
+private def r284 : P 4 130 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r285 : PLift (search 4 132 (extend d268 132) = false) := ⟨by decide +kernel⟩
+private def r285 : P 4 132 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r286 : PLift (search 4 133 (extend d268 133) = false) := ⟨by decide +kernel⟩
+private def r286 : P 4 133 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r287 : PLift (search 4 135 (extend d268 135) = false) := ⟨by decide +kernel⟩
+private def r287 : P 4 135 d268 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r288 : PLift (search 4 136 (extend d268 136) = false) := ⟨by decide +kernel⟩
+private def r288 : P 4 136 d268 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r289 : PLift (search 5 137 (extend d185 137) = false) := ⟨by
-  change (search 4 114 (extend d268 114) || (search 4 115 (extend d268 115) || (search 4 116 (extend d268 116) || (search 4 117 (extend d268 117) || (search 4 118 (extend d268 118) || (search 4 119 (extend d268 119) || (search 4 120 (extend d268 120) || (search 4 121 (extend d268 121) || (search 4 122 (extend d268 122) || (search 4 123 (extend d268 123) || (search 4 124 (extend d268 124) || (search 4 125 (extend d268 125) || (search 4 126 (extend d268 126) || (search 4 127 (extend d268 127) || (search 4 129 (extend d268 129) || (search 4 130 (extend d268 130) || (search 4 132 (extend d268 132) || (search 4 133 (extend d268 133) || (search 4 135 (extend d268 135) || (search 4 136 (extend d268 136) || (false))))))))))))))))))))) = false
-  rw [r269.down, r270.down, r271.down, r272.down, r273.down, r274.down, r275.down, r276.down, r277.down, r278.down, r279.down, r280.down, r281.down, r282.down, r283.down, r284.down, r285.down, r286.down, r287.down, r288.down]
-  rfl⟩
+private def r289 : P 5 137 d185 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,129,130,132,133,135,136] (by decide +kernel) ⟨r269, r270, r271, r272, r273, r274, r275, r276, r277, r278, r279, r280, r281, r282, r283, r284, r285, r286, r287, r288⟩⟩
 
 private def d290 : ℕ := (extend d185 138)
 
-set_option maxHeartbeats 0 in
-private def r291 : PLift (search 4 114 (extend d290 114) = false) := ⟨by decide +kernel⟩
+private def r291 : P 4 114 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r292 : PLift (search 4 115 (extend d290 115) = false) := ⟨by decide +kernel⟩
+private def r292 : P 4 115 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r293 : PLift (search 4 116 (extend d290 116) = false) := ⟨by decide +kernel⟩
+private def r293 : P 4 116 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r294 : PLift (search 4 117 (extend d290 117) = false) := ⟨by decide +kernel⟩
+private def r294 : P 4 117 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r295 : PLift (search 4 118 (extend d290 118) = false) := ⟨by decide +kernel⟩
+private def r295 : P 4 118 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r296 : PLift (search 4 119 (extend d290 119) = false) := ⟨by decide +kernel⟩
+private def r296 : P 4 119 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r297 : PLift (search 4 120 (extend d290 120) = false) := ⟨by decide +kernel⟩
+private def r297 : P 4 120 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r298 : PLift (search 4 121 (extend d290 121) = false) := ⟨by decide +kernel⟩
+private def r298 : P 4 121 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r299 : PLift (search 4 122 (extend d290 122) = false) := ⟨by decide +kernel⟩
+private def r299 : P 4 122 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r300 : PLift (search 4 123 (extend d290 123) = false) := ⟨by decide +kernel⟩
+private def r300 : P 4 123 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r301 : PLift (search 4 124 (extend d290 124) = false) := ⟨by decide +kernel⟩
+private def r301 : P 4 124 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r302 : PLift (search 4 125 (extend d290 125) = false) := ⟨by decide +kernel⟩
+private def r302 : P 4 125 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r303 : PLift (search 4 126 (extend d290 126) = false) := ⟨by decide +kernel⟩
+private def r303 : P 4 126 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r304 : PLift (search 4 127 (extend d290 127) = false) := ⟨by decide +kernel⟩
+private def r304 : P 4 127 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r305 : PLift (search 4 128 (extend d290 128) = false) := ⟨by decide +kernel⟩
+private def r305 : P 4 128 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r306 : PLift (search 4 130 (extend d290 130) = false) := ⟨by decide +kernel⟩
+private def r306 : P 4 130 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r307 : PLift (search 4 131 (extend d290 131) = false) := ⟨by decide +kernel⟩
+private def r307 : P 4 131 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r308 : PLift (search 4 133 (extend d290 133) = false) := ⟨by decide +kernel⟩
+private def r308 : P 4 133 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r309 : PLift (search 4 134 (extend d290 134) = false) := ⟨by decide +kernel⟩
+private def r309 : P 4 134 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r310 : PLift (search 4 136 (extend d290 136) = false) := ⟨by decide +kernel⟩
+private def r310 : P 4 136 d290 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r311 : PLift (search 4 137 (extend d290 137) = false) := ⟨by decide +kernel⟩
+private def r311 : P 4 137 d290 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r312 : PLift (search 5 138 (extend d185 138) = false) := ⟨by
-  change (search 4 114 (extend d290 114) || (search 4 115 (extend d290 115) || (search 4 116 (extend d290 116) || (search 4 117 (extend d290 117) || (search 4 118 (extend d290 118) || (search 4 119 (extend d290 119) || (search 4 120 (extend d290 120) || (search 4 121 (extend d290 121) || (search 4 122 (extend d290 122) || (search 4 123 (extend d290 123) || (search 4 124 (extend d290 124) || (search 4 125 (extend d290 125) || (search 4 126 (extend d290 126) || (search 4 127 (extend d290 127) || (search 4 128 (extend d290 128) || (search 4 130 (extend d290 130) || (search 4 131 (extend d290 131) || (search 4 133 (extend d290 133) || (search 4 134 (extend d290 134) || (search 4 136 (extend d290 136) || (search 4 137 (extend d290 137) || (false)))))))))))))))))))))) = false
-  rw [r291.down, r292.down, r293.down, r294.down, r295.down, r296.down, r297.down, r298.down, r299.down, r300.down, r301.down, r302.down, r303.down, r304.down, r305.down, r306.down, r307.down, r308.down, r309.down, r310.down, r311.down]
-  rfl⟩
+private def r312 : P 5 138 d185 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,130,131,133,134,136,137] (by decide +kernel) ⟨r291, r292, r293, r294, r295, r296, r297, r298, r299, r300, r301, r302, r303, r304, r305, r306, r307, r308, r309, r310, r311⟩⟩
 
 private def d313 : ℕ := (extend d185 140)
 
-set_option maxHeartbeats 0 in
-private def r314 : PLift (search 4 114 (extend d313 114) = false) := ⟨by decide +kernel⟩
+private def r314 : P 4 114 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r315 : PLift (search 4 115 (extend d313 115) = false) := ⟨by decide +kernel⟩
+private def r315 : P 4 115 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r316 : PLift (search 4 116 (extend d313 116) = false) := ⟨by decide +kernel⟩
+private def r316 : P 4 116 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r317 : PLift (search 4 117 (extend d313 117) = false) := ⟨by decide +kernel⟩
+private def r317 : P 4 117 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r318 : PLift (search 4 118 (extend d313 118) = false) := ⟨by decide +kernel⟩
+private def r318 : P 4 118 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r319 : PLift (search 4 119 (extend d313 119) = false) := ⟨by decide +kernel⟩
+private def r319 : P 4 119 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r320 : PLift (search 4 120 (extend d313 120) = false) := ⟨by decide +kernel⟩
+private def r320 : P 4 120 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r321 : PLift (search 4 121 (extend d313 121) = false) := ⟨by decide +kernel⟩
+private def r321 : P 4 121 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r322 : PLift (search 4 122 (extend d313 122) = false) := ⟨by decide +kernel⟩
+private def r322 : P 4 122 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r323 : PLift (search 4 123 (extend d313 123) = false) := ⟨by decide +kernel⟩
+private def r323 : P 4 123 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r324 : PLift (search 4 124 (extend d313 124) = false) := ⟨by decide +kernel⟩
+private def r324 : P 4 124 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r325 : PLift (search 4 125 (extend d313 125) = false) := ⟨by decide +kernel⟩
+private def r325 : P 4 125 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r326 : PLift (search 4 126 (extend d313 126) = false) := ⟨by decide +kernel⟩
+private def r326 : P 4 126 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r327 : PLift (search 4 127 (extend d313 127) = false) := ⟨by decide +kernel⟩
+private def r327 : P 4 127 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r328 : PLift (search 4 128 (extend d313 128) = false) := ⟨by decide +kernel⟩
+private def r328 : P 4 128 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r329 : PLift (search 4 129 (extend d313 129) = false) := ⟨by decide +kernel⟩
+private def r329 : P 4 129 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r330 : PLift (search 4 130 (extend d313 130) = false) := ⟨by decide +kernel⟩
+private def r330 : P 4 130 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r331 : PLift (search 4 132 (extend d313 132) = false) := ⟨by decide +kernel⟩
+private def r331 : P 4 132 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r332 : PLift (search 4 133 (extend d313 133) = false) := ⟨by decide +kernel⟩
+private def r332 : P 4 133 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r333 : PLift (search 4 135 (extend d313 135) = false) := ⟨by decide +kernel⟩
+private def r333 : P 4 135 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r334 : PLift (search 4 136 (extend d313 136) = false) := ⟨by decide +kernel⟩
+private def r334 : P 4 136 d313 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r335 : PLift (search 4 138 (extend d313 138) = false) := ⟨by decide +kernel⟩
+private def r335 : P 4 138 d313 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r336 : PLift (search 5 140 (extend d185 140) = false) := ⟨by
-  change (search 4 114 (extend d313 114) || (search 4 115 (extend d313 115) || (search 4 116 (extend d313 116) || (search 4 117 (extend d313 117) || (search 4 118 (extend d313 118) || (search 4 119 (extend d313 119) || (search 4 120 (extend d313 120) || (search 4 121 (extend d313 121) || (search 4 122 (extend d313 122) || (search 4 123 (extend d313 123) || (search 4 124 (extend d313 124) || (search 4 125 (extend d313 125) || (search 4 126 (extend d313 126) || (search 4 127 (extend d313 127) || (search 4 128 (extend d313 128) || (search 4 129 (extend d313 129) || (search 4 130 (extend d313 130) || (search 4 132 (extend d313 132) || (search 4 133 (extend d313 133) || (search 4 135 (extend d313 135) || (search 4 136 (extend d313 136) || (search 4 138 (extend d313 138) || (false))))))))))))))))))))))) = false
-  rw [r314.down, r315.down, r316.down, r317.down, r318.down, r319.down, r320.down, r321.down, r322.down, r323.down, r324.down, r325.down, r326.down, r327.down, r328.down, r329.down, r330.down, r331.down, r332.down, r333.down, r334.down, r335.down]
-  rfl⟩
+private def r336 : P 5 140 d185 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,132,133,135,136,138] (by decide +kernel) ⟨r314, r315, r316, r317, r318, r319, r320, r321, r322, r323, r324, r325, r326, r327, r328, r329, r330, r331, r332, r333, r334, r335⟩⟩
 
 private def d337 : ℕ := (extend d185 141)
 
-set_option maxHeartbeats 0 in
-private def r338 : PLift (search 4 114 (extend d337 114) = false) := ⟨by decide +kernel⟩
+private def r338 : P 4 114 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r339 : PLift (search 4 115 (extend d337 115) = false) := ⟨by decide +kernel⟩
+private def r339 : P 4 115 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r340 : PLift (search 4 116 (extend d337 116) = false) := ⟨by decide +kernel⟩
+private def r340 : P 4 116 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r341 : PLift (search 4 117 (extend d337 117) = false) := ⟨by decide +kernel⟩
+private def r341 : P 4 117 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r342 : PLift (search 4 118 (extend d337 118) = false) := ⟨by decide +kernel⟩
+private def r342 : P 4 118 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r343 : PLift (search 4 119 (extend d337 119) = false) := ⟨by decide +kernel⟩
+private def r343 : P 4 119 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r344 : PLift (search 4 120 (extend d337 120) = false) := ⟨by decide +kernel⟩
+private def r344 : P 4 120 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r345 : PLift (search 4 121 (extend d337 121) = false) := ⟨by decide +kernel⟩
+private def r345 : P 4 121 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r346 : PLift (search 4 122 (extend d337 122) = false) := ⟨by decide +kernel⟩
+private def r346 : P 4 122 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r347 : PLift (search 4 123 (extend d337 123) = false) := ⟨by decide +kernel⟩
+private def r347 : P 4 123 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r348 : PLift (search 4 124 (extend d337 124) = false) := ⟨by decide +kernel⟩
+private def r348 : P 4 124 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r349 : PLift (search 4 125 (extend d337 125) = false) := ⟨by decide +kernel⟩
+private def r349 : P 4 125 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r350 : PLift (search 4 126 (extend d337 126) = false) := ⟨by decide +kernel⟩
+private def r350 : P 4 126 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r351 : PLift (search 4 127 (extend d337 127) = false) := ⟨by decide +kernel⟩
+private def r351 : P 4 127 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r352 : PLift (search 4 128 (extend d337 128) = false) := ⟨by decide +kernel⟩
+private def r352 : P 4 128 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r353 : PLift (search 4 129 (extend d337 129) = false) := ⟨by decide +kernel⟩
+private def r353 : P 4 129 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r354 : PLift (search 4 130 (extend d337 130) = false) := ⟨by decide +kernel⟩
+private def r354 : P 4 130 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r355 : PLift (search 4 131 (extend d337 131) = false) := ⟨by decide +kernel⟩
+private def r355 : P 4 131 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r356 : PLift (search 4 133 (extend d337 133) = false) := ⟨by decide +kernel⟩
+private def r356 : P 4 133 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r357 : PLift (search 4 134 (extend d337 134) = false) := ⟨by decide +kernel⟩
+private def r357 : P 4 134 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r358 : PLift (search 4 136 (extend d337 136) = false) := ⟨by decide +kernel⟩
+private def r358 : P 4 136 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r359 : PLift (search 4 137 (extend d337 137) = false) := ⟨by decide +kernel⟩
+private def r359 : P 4 137 d337 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r360 : PLift (search 4 140 (extend d337 140) = false) := ⟨by decide +kernel⟩
+private def r360 : P 4 140 d337 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r361 : PLift (search 5 141 (extend d185 141) = false) := ⟨by
-  change (search 4 114 (extend d337 114) || (search 4 115 (extend d337 115) || (search 4 116 (extend d337 116) || (search 4 117 (extend d337 117) || (search 4 118 (extend d337 118) || (search 4 119 (extend d337 119) || (search 4 120 (extend d337 120) || (search 4 121 (extend d337 121) || (search 4 122 (extend d337 122) || (search 4 123 (extend d337 123) || (search 4 124 (extend d337 124) || (search 4 125 (extend d337 125) || (search 4 126 (extend d337 126) || (search 4 127 (extend d337 127) || (search 4 128 (extend d337 128) || (search 4 129 (extend d337 129) || (search 4 130 (extend d337 130) || (search 4 131 (extend d337 131) || (search 4 133 (extend d337 133) || (search 4 134 (extend d337 134) || (search 4 136 (extend d337 136) || (search 4 137 (extend d337 137) || (search 4 140 (extend d337 140) || (false)))))))))))))))))))))))) = false
-  rw [r338.down, r339.down, r340.down, r341.down, r342.down, r343.down, r344.down, r345.down, r346.down, r347.down, r348.down, r349.down, r350.down, r351.down, r352.down, r353.down, r354.down, r355.down, r356.down, r357.down, r358.down, r359.down, r360.down]
-  rfl⟩
+private def r361 : P 5 141 d185 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,133,134,136,137,140] (by decide +kernel) ⟨r338, r339, r340, r341, r342, r343, r344, r345, r346, r347, r348, r349, r350, r351, r352, r353, r354, r355, r356, r357, r358, r359, r360⟩⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r362 : PLift (search 6 142 (extend start 142) = false) := ⟨by
-  change (search 5 129 (extend d185 129) || (search 5 130 (extend d185 130) || (search 5 131 (extend d185 131) || (search 5 132 (extend d185 132) || (search 5 133 (extend d185 133) || (search 5 134 (extend d185 134) || (search 5 135 (extend d185 135) || (search 5 136 (extend d185 136) || (search 5 137 (extend d185 137) || (search 5 138 (extend d185 138) || (search 5 140 (extend d185 140) || (search 5 141 (extend d185 141) || (false))))))))))))) = false
-  rw [r186.down, r187.down, r188.down, r189.down, r207.down, r226.down, r246.down, r267.down, r289.down, r312.down, r336.down, r361.down]
-  rfl⟩
+private def r362 : P 6 142 start := ⟨node [129,130,131,132,133,134,135,136,137,138,140,141] (by decide +kernel) ⟨r186, r187, r188, r189, r207, r226, r246, r267, r289, r312, r336, r361⟩⟩
 
 private def d363 : ℕ := (extend start 143)
 
-set_option maxHeartbeats 0 in
-private def r364 : PLift (search 5 129 (extend d363 129) = false) := ⟨by decide +kernel⟩
+private def r364 : P 5 129 d363 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r365 : PLift (search 5 130 (extend d363 130) = false) := ⟨by decide +kernel⟩
+private def r365 : P 5 130 d363 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r366 : PLift (search 5 131 (extend d363 131) = false) := ⟨by decide +kernel⟩
+private def r366 : P 5 131 d363 := ⟨by decide +kernel⟩
 
 private def d367 : ℕ := (extend d363 132)
 
-set_option maxHeartbeats 0 in
-private def r368 : PLift (search 4 114 (extend d367 114) = false) := ⟨by decide +kernel⟩
+private def r368 : P 4 114 d367 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r369 : PLift (search 4 115 (extend d367 115) = false) := ⟨by decide +kernel⟩
+private def r369 : P 4 115 d367 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r370 : PLift (search 4 116 (extend d367 116) = false) := ⟨by decide +kernel⟩
+private def r370 : P 4 116 d367 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r371 : PLift (search 4 117 (extend d367 117) = false) := ⟨by decide +kernel⟩
+private def r371 : P 4 117 d367 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r372 : PLift (search 4 118 (extend d367 118) = false) := ⟨by decide +kernel⟩
+private def r372 : P 4 118 d367 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r373 : PLift (search 4 119 (extend d367 119) = false) := ⟨by decide +kernel⟩
+private def r373 : P 4 119 d367 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r374 : PLift (search 4 120 (extend d367 120) = false) := ⟨by decide +kernel⟩
+private def r374 : P 4 120 d367 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r375 : PLift (search 4 121 (extend d367 121) = false) := ⟨by decide +kernel⟩
+private def r375 : P 4 121 d367 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r376 : PLift (search 4 122 (extend d367 122) = false) := ⟨by decide +kernel⟩
+private def r376 : P 4 122 d367 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r377 : PLift (search 4 123 (extend d367 123) = false) := ⟨by decide +kernel⟩
+private def r377 : P 4 123 d367 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r378 : PLift (search 4 125 (extend d367 125) = false) := ⟨by decide +kernel⟩
+private def r378 : P 4 125 d367 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r379 : PLift (search 4 126 (extend d367 126) = false) := ⟨by decide +kernel⟩
+private def r379 : P 4 126 d367 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r380 : PLift (search 4 128 (extend d367 128) = false) := ⟨by decide +kernel⟩
+private def r380 : P 4 128 d367 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r381 : PLift (search 4 130 (extend d367 130) = false) := ⟨by decide +kernel⟩
+private def r381 : P 4 130 d367 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r382 : PLift (search 4 131 (extend d367 131) = false) := ⟨by decide +kernel⟩
+private def r382 : P 4 131 d367 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r383 : PLift (search 5 132 (extend d363 132) = false) := ⟨by
-  change (search 4 114 (extend d367 114) || (search 4 115 (extend d367 115) || (search 4 116 (extend d367 116) || (search 4 117 (extend d367 117) || (search 4 118 (extend d367 118) || (search 4 119 (extend d367 119) || (search 4 120 (extend d367 120) || (search 4 121 (extend d367 121) || (search 4 122 (extend d367 122) || (search 4 123 (extend d367 123) || (search 4 125 (extend d367 125) || (search 4 126 (extend d367 126) || (search 4 128 (extend d367 128) || (search 4 130 (extend d367 130) || (search 4 131 (extend d367 131) || (false)))))))))))))))) = false
-  rw [r368.down, r369.down, r370.down, r371.down, r372.down, r373.down, r374.down, r375.down, r376.down, r377.down, r378.down, r379.down, r380.down, r381.down, r382.down]
-  rfl⟩
+private def r383 : P 5 132 d363 := ⟨node [114,115,116,117,118,119,120,121,122,123,125,126,128,130,131] (by decide +kernel) ⟨r368, r369, r370, r371, r372, r373, r374, r375, r376, r377, r378, r379, r380, r381, r382⟩⟩
 
 private def d384 : ℕ := (extend d363 133)
 
-set_option maxHeartbeats 0 in
-private def r385 : PLift (search 4 114 (extend d384 114) = false) := ⟨by decide +kernel⟩
+private def r385 : P 4 114 d384 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r386 : PLift (search 4 115 (extend d384 115) = false) := ⟨by decide +kernel⟩
+private def r386 : P 4 115 d384 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r387 : PLift (search 4 116 (extend d384 116) = false) := ⟨by decide +kernel⟩
+private def r387 : P 4 116 d384 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r388 : PLift (search 4 117 (extend d384 117) = false) := ⟨by decide +kernel⟩
+private def r388 : P 4 117 d384 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r389 : PLift (search 4 118 (extend d384 118) = false) := ⟨by decide +kernel⟩
+private def r389 : P 4 118 d384 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r390 : PLift (search 4 119 (extend d384 119) = false) := ⟨by decide +kernel⟩
+private def r390 : P 4 119 d384 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r391 : PLift (search 4 120 (extend d384 120) = false) := ⟨by decide +kernel⟩
+private def r391 : P 4 120 d384 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r392 : PLift (search 4 121 (extend d384 121) = false) := ⟨by decide +kernel⟩
+private def r392 : P 4 121 d384 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r393 : PLift (search 4 122 (extend d384 122) = false) := ⟨by decide +kernel⟩
+private def r393 : P 4 122 d384 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r394 : PLift (search 4 123 (extend d384 123) = false) := ⟨by decide +kernel⟩
+private def r394 : P 4 123 d384 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r395 : PLift (search 4 124 (extend d384 124) = false) := ⟨by decide +kernel⟩
+private def r395 : P 4 124 d384 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r396 : PLift (search 4 126 (extend d384 126) = false) := ⟨by decide +kernel⟩
+private def r396 : P 4 126 d384 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r397 : PLift (search 4 127 (extend d384 127) = false) := ⟨by decide +kernel⟩
+private def r397 : P 4 127 d384 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r398 : PLift (search 4 129 (extend d384 129) = false) := ⟨by decide +kernel⟩
+private def r398 : P 4 129 d384 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r399 : PLift (search 4 131 (extend d384 131) = false) := ⟨by decide +kernel⟩
+private def r399 : P 4 131 d384 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r400 : PLift (search 4 132 (extend d384 132) = false) := ⟨by decide +kernel⟩
+private def r400 : P 4 132 d384 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r401 : PLift (search 5 133 (extend d363 133) = false) := ⟨by
-  change (search 4 114 (extend d384 114) || (search 4 115 (extend d384 115) || (search 4 116 (extend d384 116) || (search 4 117 (extend d384 117) || (search 4 118 (extend d384 118) || (search 4 119 (extend d384 119) || (search 4 120 (extend d384 120) || (search 4 121 (extend d384 121) || (search 4 122 (extend d384 122) || (search 4 123 (extend d384 123) || (search 4 124 (extend d384 124) || (search 4 126 (extend d384 126) || (search 4 127 (extend d384 127) || (search 4 129 (extend d384 129) || (search 4 131 (extend d384 131) || (search 4 132 (extend d384 132) || (false))))))))))))))))) = false
-  rw [r385.down, r386.down, r387.down, r388.down, r389.down, r390.down, r391.down, r392.down, r393.down, r394.down, r395.down, r396.down, r397.down, r398.down, r399.down, r400.down]
-  rfl⟩
+private def r401 : P 5 133 d363 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,126,127,129,131,132] (by decide +kernel) ⟨r385, r386, r387, r388, r389, r390, r391, r392, r393, r394, r395, r396, r397, r398, r399, r400⟩⟩
 
 private def d402 : ℕ := (extend d363 134)
 
-set_option maxHeartbeats 0 in
-private def r403 : PLift (search 4 114 (extend d402 114) = false) := ⟨by decide +kernel⟩
+private def r403 : P 4 114 d402 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r404 : PLift (search 4 115 (extend d402 115) = false) := ⟨by decide +kernel⟩
+private def r404 : P 4 115 d402 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r405 : PLift (search 4 116 (extend d402 116) = false) := ⟨by decide +kernel⟩
+private def r405 : P 4 116 d402 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r406 : PLift (search 4 117 (extend d402 117) = false) := ⟨by decide +kernel⟩
+private def r406 : P 4 117 d402 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r407 : PLift (search 4 118 (extend d402 118) = false) := ⟨by decide +kernel⟩
+private def r407 : P 4 118 d402 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r408 : PLift (search 4 119 (extend d402 119) = false) := ⟨by decide +kernel⟩
+private def r408 : P 4 119 d402 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r409 : PLift (search 4 120 (extend d402 120) = false) := ⟨by decide +kernel⟩
+private def r409 : P 4 120 d402 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r410 : PLift (search 4 121 (extend d402 121) = false) := ⟨by decide +kernel⟩
+private def r410 : P 4 121 d402 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r411 : PLift (search 4 122 (extend d402 122) = false) := ⟨by decide +kernel⟩
+private def r411 : P 4 122 d402 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r412 : PLift (search 4 123 (extend d402 123) = false) := ⟨by decide +kernel⟩
+private def r412 : P 4 123 d402 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r413 : PLift (search 4 124 (extend d402 124) = false) := ⟨by decide +kernel⟩
+private def r413 : P 4 124 d402 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r414 : PLift (search 4 125 (extend d402 125) = false) := ⟨by decide +kernel⟩
+private def r414 : P 4 125 d402 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r415 : PLift (search 4 127 (extend d402 127) = false) := ⟨by decide +kernel⟩
+private def r415 : P 4 127 d402 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r416 : PLift (search 4 128 (extend d402 128) = false) := ⟨by decide +kernel⟩
+private def r416 : P 4 128 d402 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r417 : PLift (search 4 130 (extend d402 130) = false) := ⟨by decide +kernel⟩
+private def r417 : P 4 130 d402 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r418 : PLift (search 4 132 (extend d402 132) = false) := ⟨by decide +kernel⟩
+private def r418 : P 4 132 d402 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r419 : PLift (search 4 133 (extend d402 133) = false) := ⟨by decide +kernel⟩
+private def r419 : P 4 133 d402 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r420 : PLift (search 5 134 (extend d363 134) = false) := ⟨by
-  change (search 4 114 (extend d402 114) || (search 4 115 (extend d402 115) || (search 4 116 (extend d402 116) || (search 4 117 (extend d402 117) || (search 4 118 (extend d402 118) || (search 4 119 (extend d402 119) || (search 4 120 (extend d402 120) || (search 4 121 (extend d402 121) || (search 4 122 (extend d402 122) || (search 4 123 (extend d402 123) || (search 4 124 (extend d402 124) || (search 4 125 (extend d402 125) || (search 4 127 (extend d402 127) || (search 4 128 (extend d402 128) || (search 4 130 (extend d402 130) || (search 4 132 (extend d402 132) || (search 4 133 (extend d402 133) || (false)))))))))))))))))) = false
-  rw [r403.down, r404.down, r405.down, r406.down, r407.down, r408.down, r409.down, r410.down, r411.down, r412.down, r413.down, r414.down, r415.down, r416.down, r417.down, r418.down, r419.down]
-  rfl⟩
+private def r420 : P 5 134 d363 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,127,128,130,132,133] (by decide +kernel) ⟨r403, r404, r405, r406, r407, r408, r409, r410, r411, r412, r413, r414, r415, r416, r417, r418, r419⟩⟩
 
 private def d421 : ℕ := (extend d363 135)
 
-set_option maxHeartbeats 0 in
-private def r422 : PLift (search 4 114 (extend d421 114) = false) := ⟨by decide +kernel⟩
+private def r422 : P 4 114 d421 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r423 : PLift (search 4 115 (extend d421 115) = false) := ⟨by decide +kernel⟩
+private def r423 : P 4 115 d421 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r424 : PLift (search 4 116 (extend d421 116) = false) := ⟨by decide +kernel⟩
+private def r424 : P 4 116 d421 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r425 : PLift (search 4 117 (extend d421 117) = false) := ⟨by decide +kernel⟩
+private def r425 : P 4 117 d421 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r426 : PLift (search 4 118 (extend d421 118) = false) := ⟨by decide +kernel⟩
+private def r426 : P 4 118 d421 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r427 : PLift (search 4 119 (extend d421 119) = false) := ⟨by decide +kernel⟩
+private def r427 : P 4 119 d421 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r428 : PLift (search 4 120 (extend d421 120) = false) := ⟨by decide +kernel⟩
+private def r428 : P 4 120 d421 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r429 : PLift (search 4 121 (extend d421 121) = false) := ⟨by decide +kernel⟩
+private def r429 : P 4 121 d421 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r430 : PLift (search 4 122 (extend d421 122) = false) := ⟨by decide +kernel⟩
+private def r430 : P 4 122 d421 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r431 : PLift (search 4 123 (extend d421 123) = false) := ⟨by decide +kernel⟩
+private def r431 : P 4 123 d421 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r432 : PLift (search 4 124 (extend d421 124) = false) := ⟨by decide +kernel⟩
+private def r432 : P 4 124 d421 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r433 : PLift (search 4 125 (extend d421 125) = false) := ⟨by decide +kernel⟩
+private def r433 : P 4 125 d421 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r434 : PLift (search 4 126 (extend d421 126) = false) := ⟨by decide +kernel⟩
+private def r434 : P 4 126 d421 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r435 : PLift (search 4 128 (extend d421 128) = false) := ⟨by decide +kernel⟩
+private def r435 : P 4 128 d421 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r436 : PLift (search 4 129 (extend d421 129) = false) := ⟨by decide +kernel⟩
+private def r436 : P 4 129 d421 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r437 : PLift (search 4 131 (extend d421 131) = false) := ⟨by decide +kernel⟩
+private def r437 : P 4 131 d421 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r438 : PLift (search 4 133 (extend d421 133) = false) := ⟨by decide +kernel⟩
+private def r438 : P 4 133 d421 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r439 : PLift (search 4 134 (extend d421 134) = false) := ⟨by decide +kernel⟩
+private def r439 : P 4 134 d421 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r440 : PLift (search 5 135 (extend d363 135) = false) := ⟨by
-  change (search 4 114 (extend d421 114) || (search 4 115 (extend d421 115) || (search 4 116 (extend d421 116) || (search 4 117 (extend d421 117) || (search 4 118 (extend d421 118) || (search 4 119 (extend d421 119) || (search 4 120 (extend d421 120) || (search 4 121 (extend d421 121) || (search 4 122 (extend d421 122) || (search 4 123 (extend d421 123) || (search 4 124 (extend d421 124) || (search 4 125 (extend d421 125) || (search 4 126 (extend d421 126) || (search 4 128 (extend d421 128) || (search 4 129 (extend d421 129) || (search 4 131 (extend d421 131) || (search 4 133 (extend d421 133) || (search 4 134 (extend d421 134) || (false))))))))))))))))))) = false
-  rw [r422.down, r423.down, r424.down, r425.down, r426.down, r427.down, r428.down, r429.down, r430.down, r431.down, r432.down, r433.down, r434.down, r435.down, r436.down, r437.down, r438.down, r439.down]
-  rfl⟩
+private def r440 : P 5 135 d363 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,128,129,131,133,134] (by decide +kernel) ⟨r422, r423, r424, r425, r426, r427, r428, r429, r430, r431, r432, r433, r434, r435, r436, r437, r438, r439⟩⟩
 
 private def d441 : ℕ := (extend d363 136)
 
-set_option maxHeartbeats 0 in
-private def r442 : PLift (search 4 114 (extend d441 114) = false) := ⟨by decide +kernel⟩
+private def r442 : P 4 114 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r443 : PLift (search 4 115 (extend d441 115) = false) := ⟨by decide +kernel⟩
+private def r443 : P 4 115 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r444 : PLift (search 4 116 (extend d441 116) = false) := ⟨by decide +kernel⟩
+private def r444 : P 4 116 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r445 : PLift (search 4 117 (extend d441 117) = false) := ⟨by decide +kernel⟩
+private def r445 : P 4 117 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r446 : PLift (search 4 118 (extend d441 118) = false) := ⟨by decide +kernel⟩
+private def r446 : P 4 118 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r447 : PLift (search 4 119 (extend d441 119) = false) := ⟨by decide +kernel⟩
+private def r447 : P 4 119 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r448 : PLift (search 4 120 (extend d441 120) = false) := ⟨by decide +kernel⟩
+private def r448 : P 4 120 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r449 : PLift (search 4 121 (extend d441 121) = false) := ⟨by decide +kernel⟩
+private def r449 : P 4 121 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r450 : PLift (search 4 122 (extend d441 122) = false) := ⟨by decide +kernel⟩
+private def r450 : P 4 122 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r451 : PLift (search 4 123 (extend d441 123) = false) := ⟨by decide +kernel⟩
+private def r451 : P 4 123 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r452 : PLift (search 4 124 (extend d441 124) = false) := ⟨by decide +kernel⟩
+private def r452 : P 4 124 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r453 : PLift (search 4 125 (extend d441 125) = false) := ⟨by decide +kernel⟩
+private def r453 : P 4 125 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r454 : PLift (search 4 126 (extend d441 126) = false) := ⟨by decide +kernel⟩
+private def r454 : P 4 126 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r455 : PLift (search 4 127 (extend d441 127) = false) := ⟨by decide +kernel⟩
+private def r455 : P 4 127 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r456 : PLift (search 4 129 (extend d441 129) = false) := ⟨by decide +kernel⟩
+private def r456 : P 4 129 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r457 : PLift (search 4 130 (extend d441 130) = false) := ⟨by decide +kernel⟩
+private def r457 : P 4 130 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r458 : PLift (search 4 132 (extend d441 132) = false) := ⟨by decide +kernel⟩
+private def r458 : P 4 132 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r459 : PLift (search 4 134 (extend d441 134) = false) := ⟨by decide +kernel⟩
+private def r459 : P 4 134 d441 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r460 : PLift (search 4 135 (extend d441 135) = false) := ⟨by decide +kernel⟩
+private def r460 : P 4 135 d441 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r461 : PLift (search 5 136 (extend d363 136) = false) := ⟨by
-  change (search 4 114 (extend d441 114) || (search 4 115 (extend d441 115) || (search 4 116 (extend d441 116) || (search 4 117 (extend d441 117) || (search 4 118 (extend d441 118) || (search 4 119 (extend d441 119) || (search 4 120 (extend d441 120) || (search 4 121 (extend d441 121) || (search 4 122 (extend d441 122) || (search 4 123 (extend d441 123) || (search 4 124 (extend d441 124) || (search 4 125 (extend d441 125) || (search 4 126 (extend d441 126) || (search 4 127 (extend d441 127) || (search 4 129 (extend d441 129) || (search 4 130 (extend d441 130) || (search 4 132 (extend d441 132) || (search 4 134 (extend d441 134) || (search 4 135 (extend d441 135) || (false)))))))))))))))))))) = false
-  rw [r442.down, r443.down, r444.down, r445.down, r446.down, r447.down, r448.down, r449.down, r450.down, r451.down, r452.down, r453.down, r454.down, r455.down, r456.down, r457.down, r458.down, r459.down, r460.down]
-  rfl⟩
+private def r461 : P 5 136 d363 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,129,130,132,134,135] (by decide +kernel) ⟨r442, r443, r444, r445, r446, r447, r448, r449, r450, r451, r452, r453, r454, r455, r456, r457, r458, r459, r460⟩⟩
 
 private def d462 : ℕ := (extend d363 137)
 
-set_option maxHeartbeats 0 in
-private def r463 : PLift (search 4 114 (extend d462 114) = false) := ⟨by decide +kernel⟩
+private def r463 : P 4 114 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r464 : PLift (search 4 115 (extend d462 115) = false) := ⟨by decide +kernel⟩
+private def r464 : P 4 115 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r465 : PLift (search 4 116 (extend d462 116) = false) := ⟨by decide +kernel⟩
+private def r465 : P 4 116 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r466 : PLift (search 4 117 (extend d462 117) = false) := ⟨by decide +kernel⟩
+private def r466 : P 4 117 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r467 : PLift (search 4 118 (extend d462 118) = false) := ⟨by decide +kernel⟩
+private def r467 : P 4 118 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r468 : PLift (search 4 119 (extend d462 119) = false) := ⟨by decide +kernel⟩
+private def r468 : P 4 119 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r469 : PLift (search 4 120 (extend d462 120) = false) := ⟨by decide +kernel⟩
+private def r469 : P 4 120 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r470 : PLift (search 4 121 (extend d462 121) = false) := ⟨by decide +kernel⟩
+private def r470 : P 4 121 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r471 : PLift (search 4 122 (extend d462 122) = false) := ⟨by decide +kernel⟩
+private def r471 : P 4 122 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r472 : PLift (search 4 123 (extend d462 123) = false) := ⟨by decide +kernel⟩
+private def r472 : P 4 123 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r473 : PLift (search 4 124 (extend d462 124) = false) := ⟨by decide +kernel⟩
+private def r473 : P 4 124 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r474 : PLift (search 4 125 (extend d462 125) = false) := ⟨by decide +kernel⟩
+private def r474 : P 4 125 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r475 : PLift (search 4 126 (extend d462 126) = false) := ⟨by decide +kernel⟩
+private def r475 : P 4 126 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r476 : PLift (search 4 127 (extend d462 127) = false) := ⟨by decide +kernel⟩
+private def r476 : P 4 127 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r477 : PLift (search 4 128 (extend d462 128) = false) := ⟨by decide +kernel⟩
+private def r477 : P 4 128 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r478 : PLift (search 4 130 (extend d462 130) = false) := ⟨by decide +kernel⟩
+private def r478 : P 4 130 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r479 : PLift (search 4 131 (extend d462 131) = false) := ⟨by decide +kernel⟩
+private def r479 : P 4 131 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r480 : PLift (search 4 133 (extend d462 133) = false) := ⟨by decide +kernel⟩
+private def r480 : P 4 133 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r481 : PLift (search 4 135 (extend d462 135) = false) := ⟨by decide +kernel⟩
+private def r481 : P 4 135 d462 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r482 : PLift (search 4 136 (extend d462 136) = false) := ⟨by decide +kernel⟩
+private def r482 : P 4 136 d462 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r483 : PLift (search 5 137 (extend d363 137) = false) := ⟨by
-  change (search 4 114 (extend d462 114) || (search 4 115 (extend d462 115) || (search 4 116 (extend d462 116) || (search 4 117 (extend d462 117) || (search 4 118 (extend d462 118) || (search 4 119 (extend d462 119) || (search 4 120 (extend d462 120) || (search 4 121 (extend d462 121) || (search 4 122 (extend d462 122) || (search 4 123 (extend d462 123) || (search 4 124 (extend d462 124) || (search 4 125 (extend d462 125) || (search 4 126 (extend d462 126) || (search 4 127 (extend d462 127) || (search 4 128 (extend d462 128) || (search 4 130 (extend d462 130) || (search 4 131 (extend d462 131) || (search 4 133 (extend d462 133) || (search 4 135 (extend d462 135) || (search 4 136 (extend d462 136) || (false))))))))))))))))))))) = false
-  rw [r463.down, r464.down, r465.down, r466.down, r467.down, r468.down, r469.down, r470.down, r471.down, r472.down, r473.down, r474.down, r475.down, r476.down, r477.down, r478.down, r479.down, r480.down, r481.down, r482.down]
-  rfl⟩
+private def r483 : P 5 137 d363 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,130,131,133,135,136] (by decide +kernel) ⟨r463, r464, r465, r466, r467, r468, r469, r470, r471, r472, r473, r474, r475, r476, r477, r478, r479, r480, r481, r482⟩⟩
 
 private def d484 : ℕ := (extend d363 138)
 
-set_option maxHeartbeats 0 in
-private def r485 : PLift (search 4 114 (extend d484 114) = false) := ⟨by decide +kernel⟩
+private def r485 : P 4 114 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r486 : PLift (search 4 115 (extend d484 115) = false) := ⟨by decide +kernel⟩
+private def r486 : P 4 115 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r487 : PLift (search 4 116 (extend d484 116) = false) := ⟨by decide +kernel⟩
+private def r487 : P 4 116 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r488 : PLift (search 4 117 (extend d484 117) = false) := ⟨by decide +kernel⟩
+private def r488 : P 4 117 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r489 : PLift (search 4 118 (extend d484 118) = false) := ⟨by decide +kernel⟩
+private def r489 : P 4 118 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r490 : PLift (search 4 119 (extend d484 119) = false) := ⟨by decide +kernel⟩
+private def r490 : P 4 119 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r491 : PLift (search 4 120 (extend d484 120) = false) := ⟨by decide +kernel⟩
+private def r491 : P 4 120 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r492 : PLift (search 4 121 (extend d484 121) = false) := ⟨by decide +kernel⟩
+private def r492 : P 4 121 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r493 : PLift (search 4 122 (extend d484 122) = false) := ⟨by decide +kernel⟩
+private def r493 : P 4 122 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r494 : PLift (search 4 123 (extend d484 123) = false) := ⟨by decide +kernel⟩
+private def r494 : P 4 123 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r495 : PLift (search 4 124 (extend d484 124) = false) := ⟨by decide +kernel⟩
+private def r495 : P 4 124 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r496 : PLift (search 4 125 (extend d484 125) = false) := ⟨by decide +kernel⟩
+private def r496 : P 4 125 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r497 : PLift (search 4 126 (extend d484 126) = false) := ⟨by decide +kernel⟩
+private def r497 : P 4 126 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r498 : PLift (search 4 127 (extend d484 127) = false) := ⟨by decide +kernel⟩
+private def r498 : P 4 127 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r499 : PLift (search 4 128 (extend d484 128) = false) := ⟨by decide +kernel⟩
+private def r499 : P 4 128 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r500 : PLift (search 4 129 (extend d484 129) = false) := ⟨by decide +kernel⟩
+private def r500 : P 4 129 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r501 : PLift (search 4 131 (extend d484 131) = false) := ⟨by decide +kernel⟩
+private def r501 : P 4 131 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r502 : PLift (search 4 132 (extend d484 132) = false) := ⟨by decide +kernel⟩
+private def r502 : P 4 132 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r503 : PLift (search 4 134 (extend d484 134) = false) := ⟨by decide +kernel⟩
+private def r503 : P 4 134 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r504 : PLift (search 4 136 (extend d484 136) = false) := ⟨by decide +kernel⟩
+private def r504 : P 4 136 d484 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r505 : PLift (search 4 137 (extend d484 137) = false) := ⟨by decide +kernel⟩
+private def r505 : P 4 137 d484 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r506 : PLift (search 5 138 (extend d363 138) = false) := ⟨by
-  change (search 4 114 (extend d484 114) || (search 4 115 (extend d484 115) || (search 4 116 (extend d484 116) || (search 4 117 (extend d484 117) || (search 4 118 (extend d484 118) || (search 4 119 (extend d484 119) || (search 4 120 (extend d484 120) || (search 4 121 (extend d484 121) || (search 4 122 (extend d484 122) || (search 4 123 (extend d484 123) || (search 4 124 (extend d484 124) || (search 4 125 (extend d484 125) || (search 4 126 (extend d484 126) || (search 4 127 (extend d484 127) || (search 4 128 (extend d484 128) || (search 4 129 (extend d484 129) || (search 4 131 (extend d484 131) || (search 4 132 (extend d484 132) || (search 4 134 (extend d484 134) || (search 4 136 (extend d484 136) || (search 4 137 (extend d484 137) || (false)))))))))))))))))))))) = false
-  rw [r485.down, r486.down, r487.down, r488.down, r489.down, r490.down, r491.down, r492.down, r493.down, r494.down, r495.down, r496.down, r497.down, r498.down, r499.down, r500.down, r501.down, r502.down, r503.down, r504.down, r505.down]
-  rfl⟩
+private def r506 : P 5 138 d363 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,131,132,134,136,137] (by decide +kernel) ⟨r485, r486, r487, r488, r489, r490, r491, r492, r493, r494, r495, r496, r497, r498, r499, r500, r501, r502, r503, r504, r505⟩⟩
 
 private def d507 : ℕ := (extend d363 139)
 
-set_option maxHeartbeats 0 in
-private def r508 : PLift (search 4 114 (extend d507 114) = false) := ⟨by decide +kernel⟩
+private def r508 : P 4 114 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r509 : PLift (search 4 115 (extend d507 115) = false) := ⟨by decide +kernel⟩
+private def r509 : P 4 115 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r510 : PLift (search 4 116 (extend d507 116) = false) := ⟨by decide +kernel⟩
+private def r510 : P 4 116 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r511 : PLift (search 4 117 (extend d507 117) = false) := ⟨by decide +kernel⟩
+private def r511 : P 4 117 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r512 : PLift (search 4 118 (extend d507 118) = false) := ⟨by decide +kernel⟩
+private def r512 : P 4 118 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r513 : PLift (search 4 119 (extend d507 119) = false) := ⟨by decide +kernel⟩
+private def r513 : P 4 119 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r514 : PLift (search 4 120 (extend d507 120) = false) := ⟨by decide +kernel⟩
+private def r514 : P 4 120 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r515 : PLift (search 4 121 (extend d507 121) = false) := ⟨by decide +kernel⟩
+private def r515 : P 4 121 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r516 : PLift (search 4 122 (extend d507 122) = false) := ⟨by decide +kernel⟩
+private def r516 : P 4 122 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r517 : PLift (search 4 123 (extend d507 123) = false) := ⟨by decide +kernel⟩
+private def r517 : P 4 123 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r518 : PLift (search 4 124 (extend d507 124) = false) := ⟨by decide +kernel⟩
+private def r518 : P 4 124 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r519 : PLift (search 4 125 (extend d507 125) = false) := ⟨by decide +kernel⟩
+private def r519 : P 4 125 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r520 : PLift (search 4 126 (extend d507 126) = false) := ⟨by decide +kernel⟩
+private def r520 : P 4 126 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r521 : PLift (search 4 127 (extend d507 127) = false) := ⟨by decide +kernel⟩
+private def r521 : P 4 127 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r522 : PLift (search 4 128 (extend d507 128) = false) := ⟨by decide +kernel⟩
+private def r522 : P 4 128 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r523 : PLift (search 4 129 (extend d507 129) = false) := ⟨by decide +kernel⟩
+private def r523 : P 4 129 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r524 : PLift (search 4 130 (extend d507 130) = false) := ⟨by decide +kernel⟩
+private def r524 : P 4 130 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r525 : PLift (search 4 132 (extend d507 132) = false) := ⟨by decide +kernel⟩
+private def r525 : P 4 132 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r526 : PLift (search 4 133 (extend d507 133) = false) := ⟨by decide +kernel⟩
+private def r526 : P 4 133 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r527 : PLift (search 4 135 (extend d507 135) = false) := ⟨by decide +kernel⟩
+private def r527 : P 4 135 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r528 : PLift (search 4 137 (extend d507 137) = false) := ⟨by decide +kernel⟩
+private def r528 : P 4 137 d507 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r529 : PLift (search 4 138 (extend d507 138) = false) := ⟨by decide +kernel⟩
+private def r529 : P 4 138 d507 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r530 : PLift (search 5 139 (extend d363 139) = false) := ⟨by
-  change (search 4 114 (extend d507 114) || (search 4 115 (extend d507 115) || (search 4 116 (extend d507 116) || (search 4 117 (extend d507 117) || (search 4 118 (extend d507 118) || (search 4 119 (extend d507 119) || (search 4 120 (extend d507 120) || (search 4 121 (extend d507 121) || (search 4 122 (extend d507 122) || (search 4 123 (extend d507 123) || (search 4 124 (extend d507 124) || (search 4 125 (extend d507 125) || (search 4 126 (extend d507 126) || (search 4 127 (extend d507 127) || (search 4 128 (extend d507 128) || (search 4 129 (extend d507 129) || (search 4 130 (extend d507 130) || (search 4 132 (extend d507 132) || (search 4 133 (extend d507 133) || (search 4 135 (extend d507 135) || (search 4 137 (extend d507 137) || (search 4 138 (extend d507 138) || (false))))))))))))))))))))))) = false
-  rw [r508.down, r509.down, r510.down, r511.down, r512.down, r513.down, r514.down, r515.down, r516.down, r517.down, r518.down, r519.down, r520.down, r521.down, r522.down, r523.down, r524.down, r525.down, r526.down, r527.down, r528.down, r529.down]
-  rfl⟩
+private def r530 : P 5 139 d363 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,132,133,135,137,138] (by decide +kernel) ⟨r508, r509, r510, r511, r512, r513, r514, r515, r516, r517, r518, r519, r520, r521, r522, r523, r524, r525, r526, r527, r528, r529⟩⟩
 
 private def d531 : ℕ := (extend d363 141)
 
-set_option maxHeartbeats 0 in
-private def r532 : PLift (search 4 114 (extend d531 114) = false) := ⟨by decide +kernel⟩
+private def r532 : P 4 114 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r533 : PLift (search 4 115 (extend d531 115) = false) := ⟨by decide +kernel⟩
+private def r533 : P 4 115 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r534 : PLift (search 4 116 (extend d531 116) = false) := ⟨by decide +kernel⟩
+private def r534 : P 4 116 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r535 : PLift (search 4 117 (extend d531 117) = false) := ⟨by decide +kernel⟩
+private def r535 : P 4 117 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r536 : PLift (search 4 118 (extend d531 118) = false) := ⟨by decide +kernel⟩
+private def r536 : P 4 118 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r537 : PLift (search 4 119 (extend d531 119) = false) := ⟨by decide +kernel⟩
+private def r537 : P 4 119 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r538 : PLift (search 4 120 (extend d531 120) = false) := ⟨by decide +kernel⟩
+private def r538 : P 4 120 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r539 : PLift (search 4 121 (extend d531 121) = false) := ⟨by decide +kernel⟩
+private def r539 : P 4 121 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r540 : PLift (search 4 122 (extend d531 122) = false) := ⟨by decide +kernel⟩
+private def r540 : P 4 122 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r541 : PLift (search 4 123 (extend d531 123) = false) := ⟨by decide +kernel⟩
+private def r541 : P 4 123 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r542 : PLift (search 4 124 (extend d531 124) = false) := ⟨by decide +kernel⟩
+private def r542 : P 4 124 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r543 : PLift (search 4 125 (extend d531 125) = false) := ⟨by decide +kernel⟩
+private def r543 : P 4 125 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r544 : PLift (search 4 126 (extend d531 126) = false) := ⟨by decide +kernel⟩
+private def r544 : P 4 126 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r545 : PLift (search 4 127 (extend d531 127) = false) := ⟨by decide +kernel⟩
+private def r545 : P 4 127 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r546 : PLift (search 4 128 (extend d531 128) = false) := ⟨by decide +kernel⟩
+private def r546 : P 4 128 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r547 : PLift (search 4 129 (extend d531 129) = false) := ⟨by decide +kernel⟩
+private def r547 : P 4 129 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r548 : PLift (search 4 130 (extend d531 130) = false) := ⟨by decide +kernel⟩
+private def r548 : P 4 130 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r549 : PLift (search 4 131 (extend d531 131) = false) := ⟨by decide +kernel⟩
+private def r549 : P 4 131 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r550 : PLift (search 4 132 (extend d531 132) = false) := ⟨by decide +kernel⟩
+private def r550 : P 4 132 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r551 : PLift (search 4 134 (extend d531 134) = false) := ⟨by decide +kernel⟩
+private def r551 : P 4 134 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r552 : PLift (search 4 135 (extend d531 135) = false) := ⟨by decide +kernel⟩
+private def r552 : P 4 135 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r553 : PLift (search 4 137 (extend d531 137) = false) := ⟨by decide +kernel⟩
+private def r553 : P 4 137 d531 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r554 : PLift (search 4 139 (extend d531 139) = false) := ⟨by decide +kernel⟩
+private def r554 : P 4 139 d531 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r555 : PLift (search 5 141 (extend d363 141) = false) := ⟨by
-  change (search 4 114 (extend d531 114) || (search 4 115 (extend d531 115) || (search 4 116 (extend d531 116) || (search 4 117 (extend d531 117) || (search 4 118 (extend d531 118) || (search 4 119 (extend d531 119) || (search 4 120 (extend d531 120) || (search 4 121 (extend d531 121) || (search 4 122 (extend d531 122) || (search 4 123 (extend d531 123) || (search 4 124 (extend d531 124) || (search 4 125 (extend d531 125) || (search 4 126 (extend d531 126) || (search 4 127 (extend d531 127) || (search 4 128 (extend d531 128) || (search 4 129 (extend d531 129) || (search 4 130 (extend d531 130) || (search 4 131 (extend d531 131) || (search 4 132 (extend d531 132) || (search 4 134 (extend d531 134) || (search 4 135 (extend d531 135) || (search 4 137 (extend d531 137) || (search 4 139 (extend d531 139) || (false)))))))))))))))))))))))) = false
-  rw [r532.down, r533.down, r534.down, r535.down, r536.down, r537.down, r538.down, r539.down, r540.down, r541.down, r542.down, r543.down, r544.down, r545.down, r546.down, r547.down, r548.down, r549.down, r550.down, r551.down, r552.down, r553.down, r554.down]
-  rfl⟩
+private def r555 : P 5 141 d363 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,134,135,137,139] (by decide +kernel) ⟨r532, r533, r534, r535, r536, r537, r538, r539, r540, r541, r542, r543, r544, r545, r546, r547, r548, r549, r550, r551, r552, r553, r554⟩⟩
 
 private def d556 : ℕ := (extend d363 142)
 
-set_option maxHeartbeats 0 in
-private def r557 : PLift (search 4 114 (extend d556 114) = false) := ⟨by decide +kernel⟩
+private def r557 : P 4 114 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r558 : PLift (search 4 115 (extend d556 115) = false) := ⟨by decide +kernel⟩
+private def r558 : P 4 115 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r559 : PLift (search 4 116 (extend d556 116) = false) := ⟨by decide +kernel⟩
+private def r559 : P 4 116 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r560 : PLift (search 4 117 (extend d556 117) = false) := ⟨by decide +kernel⟩
+private def r560 : P 4 117 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r561 : PLift (search 4 118 (extend d556 118) = false) := ⟨by decide +kernel⟩
+private def r561 : P 4 118 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r562 : PLift (search 4 119 (extend d556 119) = false) := ⟨by decide +kernel⟩
+private def r562 : P 4 119 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r563 : PLift (search 4 120 (extend d556 120) = false) := ⟨by decide +kernel⟩
+private def r563 : P 4 120 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r564 : PLift (search 4 121 (extend d556 121) = false) := ⟨by decide +kernel⟩
+private def r564 : P 4 121 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r565 : PLift (search 4 122 (extend d556 122) = false) := ⟨by decide +kernel⟩
+private def r565 : P 4 122 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r566 : PLift (search 4 123 (extend d556 123) = false) := ⟨by decide +kernel⟩
+private def r566 : P 4 123 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r567 : PLift (search 4 124 (extend d556 124) = false) := ⟨by decide +kernel⟩
+private def r567 : P 4 124 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r568 : PLift (search 4 125 (extend d556 125) = false) := ⟨by decide +kernel⟩
+private def r568 : P 4 125 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r569 : PLift (search 4 126 (extend d556 126) = false) := ⟨by decide +kernel⟩
+private def r569 : P 4 126 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r570 : PLift (search 4 127 (extend d556 127) = false) := ⟨by decide +kernel⟩
+private def r570 : P 4 127 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r571 : PLift (search 4 128 (extend d556 128) = false) := ⟨by decide +kernel⟩
+private def r571 : P 4 128 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r572 : PLift (search 4 129 (extend d556 129) = false) := ⟨by decide +kernel⟩
+private def r572 : P 4 129 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r573 : PLift (search 4 130 (extend d556 130) = false) := ⟨by decide +kernel⟩
+private def r573 : P 4 130 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r574 : PLift (search 4 131 (extend d556 131) = false) := ⟨by decide +kernel⟩
+private def r574 : P 4 131 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r575 : PLift (search 4 132 (extend d556 132) = false) := ⟨by decide +kernel⟩
+private def r575 : P 4 132 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r576 : PLift (search 4 133 (extend d556 133) = false) := ⟨by decide +kernel⟩
+private def r576 : P 4 133 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r577 : PLift (search 4 135 (extend d556 135) = false) := ⟨by decide +kernel⟩
+private def r577 : P 4 135 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r578 : PLift (search 4 136 (extend d556 136) = false) := ⟨by decide +kernel⟩
+private def r578 : P 4 136 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r579 : PLift (search 4 138 (extend d556 138) = false) := ⟨by decide +kernel⟩
+private def r579 : P 4 138 d556 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r580 : PLift (search 4 141 (extend d556 141) = false) := ⟨by decide +kernel⟩
+private def r580 : P 4 141 d556 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r581 : PLift (search 5 142 (extend d363 142) = false) := ⟨by
-  change (search 4 114 (extend d556 114) || (search 4 115 (extend d556 115) || (search 4 116 (extend d556 116) || (search 4 117 (extend d556 117) || (search 4 118 (extend d556 118) || (search 4 119 (extend d556 119) || (search 4 120 (extend d556 120) || (search 4 121 (extend d556 121) || (search 4 122 (extend d556 122) || (search 4 123 (extend d556 123) || (search 4 124 (extend d556 124) || (search 4 125 (extend d556 125) || (search 4 126 (extend d556 126) || (search 4 127 (extend d556 127) || (search 4 128 (extend d556 128) || (search 4 129 (extend d556 129) || (search 4 130 (extend d556 130) || (search 4 131 (extend d556 131) || (search 4 132 (extend d556 132) || (search 4 133 (extend d556 133) || (search 4 135 (extend d556 135) || (search 4 136 (extend d556 136) || (search 4 138 (extend d556 138) || (search 4 141 (extend d556 141) || (false))))))))))))))))))))))))) = false
-  rw [r557.down, r558.down, r559.down, r560.down, r561.down, r562.down, r563.down, r564.down, r565.down, r566.down, r567.down, r568.down, r569.down, r570.down, r571.down, r572.down, r573.down, r574.down, r575.down, r576.down, r577.down, r578.down, r579.down, r580.down]
-  rfl⟩
+private def r581 : P 5 142 d363 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,135,136,138,141] (by decide +kernel) ⟨r557, r558, r559, r560, r561, r562, r563, r564, r565, r566, r567, r568, r569, r570, r571, r572, r573, r574, r575, r576, r577, r578, r579, r580⟩⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r582 : PLift (search 6 143 (extend start 143) = false) := ⟨by
-  change (search 5 129 (extend d363 129) || (search 5 130 (extend d363 130) || (search 5 131 (extend d363 131) || (search 5 132 (extend d363 132) || (search 5 133 (extend d363 133) || (search 5 134 (extend d363 134) || (search 5 135 (extend d363 135) || (search 5 136 (extend d363 136) || (search 5 137 (extend d363 137) || (search 5 138 (extend d363 138) || (search 5 139 (extend d363 139) || (search 5 141 (extend d363 141) || (search 5 142 (extend d363 142) || (false)))))))))))))) = false
-  rw [r364.down, r365.down, r366.down, r383.down, r401.down, r420.down, r440.down, r461.down, r483.down, r506.down, r530.down, r555.down, r581.down]
-  rfl⟩
+private def r582 : P 6 143 start := ⟨node [129,130,131,132,133,134,135,136,137,138,139,141,142] (by decide +kernel) ⟨r364, r365, r366, r383, r401, r420, r440, r461, r483, r506, r530, r555, r581⟩⟩
 
 private def d583 : ℕ := (extend start 144)
 
-set_option maxHeartbeats 0 in
-private def r584 : PLift (search 5 129 (extend d583 129) = false) := ⟨by decide +kernel⟩
+private def r584 : P 5 129 d583 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r585 : PLift (search 5 130 (extend d583 130) = false) := ⟨by decide +kernel⟩
+private def r585 : P 5 130 d583 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r586 : PLift (search 5 131 (extend d583 131) = false) := ⟨by decide +kernel⟩
+private def r586 : P 5 131 d583 := ⟨by decide +kernel⟩
 
 private def d587 : ℕ := (extend d583 132)
 
-set_option maxHeartbeats 0 in
-private def r588 : PLift (search 4 114 (extend d587 114) = false) := ⟨by decide +kernel⟩
+private def r588 : P 4 114 d587 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r589 : PLift (search 4 115 (extend d587 115) = false) := ⟨by decide +kernel⟩
+private def r589 : P 4 115 d587 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r590 : PLift (search 4 116 (extend d587 116) = false) := ⟨by decide +kernel⟩
+private def r590 : P 4 116 d587 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r591 : PLift (search 4 117 (extend d587 117) = false) := ⟨by decide +kernel⟩
+private def r591 : P 4 117 d587 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r592 : PLift (search 4 118 (extend d587 118) = false) := ⟨by decide +kernel⟩
+private def r592 : P 4 118 d587 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r593 : PLift (search 4 119 (extend d587 119) = false) := ⟨by decide +kernel⟩
+private def r593 : P 4 119 d587 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r594 : PLift (search 4 120 (extend d587 120) = false) := ⟨by decide +kernel⟩
+private def r594 : P 4 120 d587 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r595 : PLift (search 4 121 (extend d587 121) = false) := ⟨by decide +kernel⟩
+private def r595 : P 4 121 d587 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r596 : PLift (search 4 122 (extend d587 122) = false) := ⟨by decide +kernel⟩
+private def r596 : P 4 122 d587 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r597 : PLift (search 4 123 (extend d587 123) = false) := ⟨by decide +kernel⟩
+private def r597 : P 4 123 d587 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r598 : PLift (search 4 124 (extend d587 124) = false) := ⟨by decide +kernel⟩
+private def r598 : P 4 124 d587 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r599 : PLift (search 4 126 (extend d587 126) = false) := ⟨by decide +kernel⟩
+private def r599 : P 4 126 d587 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r600 : PLift (search 4 127 (extend d587 127) = false) := ⟨by decide +kernel⟩
+private def r600 : P 4 127 d587 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r601 : PLift (search 4 130 (extend d587 130) = false) := ⟨by decide +kernel⟩
+private def r601 : P 4 130 d587 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r602 : PLift (search 4 131 (extend d587 131) = false) := ⟨by decide +kernel⟩
+private def r602 : P 4 131 d587 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r603 : PLift (search 5 132 (extend d583 132) = false) := ⟨by
-  change (search 4 114 (extend d587 114) || (search 4 115 (extend d587 115) || (search 4 116 (extend d587 116) || (search 4 117 (extend d587 117) || (search 4 118 (extend d587 118) || (search 4 119 (extend d587 119) || (search 4 120 (extend d587 120) || (search 4 121 (extend d587 121) || (search 4 122 (extend d587 122) || (search 4 123 (extend d587 123) || (search 4 124 (extend d587 124) || (search 4 126 (extend d587 126) || (search 4 127 (extend d587 127) || (search 4 130 (extend d587 130) || (search 4 131 (extend d587 131) || (false)))))))))))))))) = false
-  rw [r588.down, r589.down, r590.down, r591.down, r592.down, r593.down, r594.down, r595.down, r596.down, r597.down, r598.down, r599.down, r600.down, r601.down, r602.down]
-  rfl⟩
+private def r603 : P 5 132 d583 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,126,127,130,131] (by decide +kernel) ⟨r588, r589, r590, r591, r592, r593, r594, r595, r596, r597, r598, r599, r600, r601, r602⟩⟩
 
 private def d604 : ℕ := (extend d583 133)
 
-set_option maxHeartbeats 0 in
-private def r605 : PLift (search 4 114 (extend d604 114) = false) := ⟨by decide +kernel⟩
+private def r605 : P 4 114 d604 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r606 : PLift (search 4 115 (extend d604 115) = false) := ⟨by decide +kernel⟩
+private def r606 : P 4 115 d604 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r607 : PLift (search 4 116 (extend d604 116) = false) := ⟨by decide +kernel⟩
+private def r607 : P 4 116 d604 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r608 : PLift (search 4 117 (extend d604 117) = false) := ⟨by decide +kernel⟩
+private def r608 : P 4 117 d604 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r609 : PLift (search 4 118 (extend d604 118) = false) := ⟨by decide +kernel⟩
+private def r609 : P 4 118 d604 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r610 : PLift (search 4 119 (extend d604 119) = false) := ⟨by decide +kernel⟩
+private def r610 : P 4 119 d604 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r611 : PLift (search 4 120 (extend d604 120) = false) := ⟨by decide +kernel⟩
+private def r611 : P 4 120 d604 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r612 : PLift (search 4 121 (extend d604 121) = false) := ⟨by decide +kernel⟩
+private def r612 : P 4 121 d604 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r613 : PLift (search 4 122 (extend d604 122) = false) := ⟨by decide +kernel⟩
+private def r613 : P 4 122 d604 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r614 : PLift (search 4 123 (extend d604 123) = false) := ⟨by decide +kernel⟩
+private def r614 : P 4 123 d604 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r615 : PLift (search 4 124 (extend d604 124) = false) := ⟨by decide +kernel⟩
+private def r615 : P 4 124 d604 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r616 : PLift (search 4 125 (extend d604 125) = false) := ⟨by decide +kernel⟩
+private def r616 : P 4 125 d604 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r617 : PLift (search 4 127 (extend d604 127) = false) := ⟨by decide +kernel⟩
+private def r617 : P 4 127 d604 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r618 : PLift (search 4 128 (extend d604 128) = false) := ⟨by decide +kernel⟩
+private def r618 : P 4 128 d604 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r619 : PLift (search 4 131 (extend d604 131) = false) := ⟨by decide +kernel⟩
+private def r619 : P 4 131 d604 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r620 : PLift (search 4 132 (extend d604 132) = false) := ⟨by decide +kernel⟩
+private def r620 : P 4 132 d604 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r621 : PLift (search 5 133 (extend d583 133) = false) := ⟨by
-  change (search 4 114 (extend d604 114) || (search 4 115 (extend d604 115) || (search 4 116 (extend d604 116) || (search 4 117 (extend d604 117) || (search 4 118 (extend d604 118) || (search 4 119 (extend d604 119) || (search 4 120 (extend d604 120) || (search 4 121 (extend d604 121) || (search 4 122 (extend d604 122) || (search 4 123 (extend d604 123) || (search 4 124 (extend d604 124) || (search 4 125 (extend d604 125) || (search 4 127 (extend d604 127) || (search 4 128 (extend d604 128) || (search 4 131 (extend d604 131) || (search 4 132 (extend d604 132) || (false))))))))))))))))) = false
-  rw [r605.down, r606.down, r607.down, r608.down, r609.down, r610.down, r611.down, r612.down, r613.down, r614.down, r615.down, r616.down, r617.down, r618.down, r619.down, r620.down]
-  rfl⟩
+private def r621 : P 5 133 d583 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,127,128,131,132] (by decide +kernel) ⟨r605, r606, r607, r608, r609, r610, r611, r612, r613, r614, r615, r616, r617, r618, r619, r620⟩⟩
 
 private def d622 : ℕ := (extend d583 134)
 
-set_option maxHeartbeats 0 in
-private def r623 : PLift (search 4 114 (extend d622 114) = false) := ⟨by decide +kernel⟩
+private def r623 : P 4 114 d622 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r624 : PLift (search 4 115 (extend d622 115) = false) := ⟨by decide +kernel⟩
+private def r624 : P 4 115 d622 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r625 : PLift (search 4 116 (extend d622 116) = false) := ⟨by decide +kernel⟩
+private def r625 : P 4 116 d622 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r626 : PLift (search 4 117 (extend d622 117) = false) := ⟨by decide +kernel⟩
+private def r626 : P 4 117 d622 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r627 : PLift (search 4 118 (extend d622 118) = false) := ⟨by decide +kernel⟩
+private def r627 : P 4 118 d622 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r628 : PLift (search 4 119 (extend d622 119) = false) := ⟨by decide +kernel⟩
+private def r628 : P 4 119 d622 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r629 : PLift (search 4 120 (extend d622 120) = false) := ⟨by decide +kernel⟩
+private def r629 : P 4 120 d622 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r630 : PLift (search 4 121 (extend d622 121) = false) := ⟨by decide +kernel⟩
+private def r630 : P 4 121 d622 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r631 : PLift (search 4 122 (extend d622 122) = false) := ⟨by decide +kernel⟩
+private def r631 : P 4 122 d622 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r632 : PLift (search 4 123 (extend d622 123) = false) := ⟨by decide +kernel⟩
+private def r632 : P 4 123 d622 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r633 : PLift (search 4 124 (extend d622 124) = false) := ⟨by decide +kernel⟩
+private def r633 : P 4 124 d622 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r634 : PLift (search 4 125 (extend d622 125) = false) := ⟨by decide +kernel⟩
+private def r634 : P 4 125 d622 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r635 : PLift (search 4 126 (extend d622 126) = false) := ⟨by decide +kernel⟩
+private def r635 : P 4 126 d622 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r636 : PLift (search 4 128 (extend d622 128) = false) := ⟨by decide +kernel⟩
+private def r636 : P 4 128 d622 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r637 : PLift (search 4 129 (extend d622 129) = false) := ⟨by decide +kernel⟩
+private def r637 : P 4 129 d622 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r638 : PLift (search 4 132 (extend d622 132) = false) := ⟨by decide +kernel⟩
+private def r638 : P 4 132 d622 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r639 : PLift (search 4 133 (extend d622 133) = false) := ⟨by decide +kernel⟩
+private def r639 : P 4 133 d622 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r640 : PLift (search 5 134 (extend d583 134) = false) := ⟨by
-  change (search 4 114 (extend d622 114) || (search 4 115 (extend d622 115) || (search 4 116 (extend d622 116) || (search 4 117 (extend d622 117) || (search 4 118 (extend d622 118) || (search 4 119 (extend d622 119) || (search 4 120 (extend d622 120) || (search 4 121 (extend d622 121) || (search 4 122 (extend d622 122) || (search 4 123 (extend d622 123) || (search 4 124 (extend d622 124) || (search 4 125 (extend d622 125) || (search 4 126 (extend d622 126) || (search 4 128 (extend d622 128) || (search 4 129 (extend d622 129) || (search 4 132 (extend d622 132) || (search 4 133 (extend d622 133) || (false)))))))))))))))))) = false
-  rw [r623.down, r624.down, r625.down, r626.down, r627.down, r628.down, r629.down, r630.down, r631.down, r632.down, r633.down, r634.down, r635.down, r636.down, r637.down, r638.down, r639.down]
-  rfl⟩
+private def r640 : P 5 134 d583 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,128,129,132,133] (by decide +kernel) ⟨r623, r624, r625, r626, r627, r628, r629, r630, r631, r632, r633, r634, r635, r636, r637, r638, r639⟩⟩
 
 private def d641 : ℕ := (extend d583 135)
 
-set_option maxHeartbeats 0 in
-private def r642 : PLift (search 4 114 (extend d641 114) = false) := ⟨by decide +kernel⟩
+private def r642 : P 4 114 d641 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r643 : PLift (search 4 115 (extend d641 115) = false) := ⟨by decide +kernel⟩
+private def r643 : P 4 115 d641 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r644 : PLift (search 4 116 (extend d641 116) = false) := ⟨by decide +kernel⟩
+private def r644 : P 4 116 d641 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r645 : PLift (search 4 117 (extend d641 117) = false) := ⟨by decide +kernel⟩
+private def r645 : P 4 117 d641 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r646 : PLift (search 4 118 (extend d641 118) = false) := ⟨by decide +kernel⟩
+private def r646 : P 4 118 d641 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r647 : PLift (search 4 119 (extend d641 119) = false) := ⟨by decide +kernel⟩
+private def r647 : P 4 119 d641 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r648 : PLift (search 4 120 (extend d641 120) = false) := ⟨by decide +kernel⟩
+private def r648 : P 4 120 d641 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r649 : PLift (search 4 121 (extend d641 121) = false) := ⟨by decide +kernel⟩
+private def r649 : P 4 121 d641 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r650 : PLift (search 4 122 (extend d641 122) = false) := ⟨by decide +kernel⟩
+private def r650 : P 4 122 d641 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r651 : PLift (search 4 123 (extend d641 123) = false) := ⟨by decide +kernel⟩
+private def r651 : P 4 123 d641 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r652 : PLift (search 4 124 (extend d641 124) = false) := ⟨by decide +kernel⟩
+private def r652 : P 4 124 d641 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r653 : PLift (search 4 125 (extend d641 125) = false) := ⟨by decide +kernel⟩
+private def r653 : P 4 125 d641 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r654 : PLift (search 4 126 (extend d641 126) = false) := ⟨by decide +kernel⟩
+private def r654 : P 4 126 d641 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r655 : PLift (search 4 127 (extend d641 127) = false) := ⟨by decide +kernel⟩
+private def r655 : P 4 127 d641 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r656 : PLift (search 4 129 (extend d641 129) = false) := ⟨by decide +kernel⟩
+private def r656 : P 4 129 d641 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r657 : PLift (search 4 130 (extend d641 130) = false) := ⟨by decide +kernel⟩
+private def r657 : P 4 130 d641 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r658 : PLift (search 4 133 (extend d641 133) = false) := ⟨by decide +kernel⟩
+private def r658 : P 4 133 d641 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r659 : PLift (search 4 134 (extend d641 134) = false) := ⟨by decide +kernel⟩
+private def r659 : P 4 134 d641 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r660 : PLift (search 5 135 (extend d583 135) = false) := ⟨by
-  change (search 4 114 (extend d641 114) || (search 4 115 (extend d641 115) || (search 4 116 (extend d641 116) || (search 4 117 (extend d641 117) || (search 4 118 (extend d641 118) || (search 4 119 (extend d641 119) || (search 4 120 (extend d641 120) || (search 4 121 (extend d641 121) || (search 4 122 (extend d641 122) || (search 4 123 (extend d641 123) || (search 4 124 (extend d641 124) || (search 4 125 (extend d641 125) || (search 4 126 (extend d641 126) || (search 4 127 (extend d641 127) || (search 4 129 (extend d641 129) || (search 4 130 (extend d641 130) || (search 4 133 (extend d641 133) || (search 4 134 (extend d641 134) || (false))))))))))))))))))) = false
-  rw [r642.down, r643.down, r644.down, r645.down, r646.down, r647.down, r648.down, r649.down, r650.down, r651.down, r652.down, r653.down, r654.down, r655.down, r656.down, r657.down, r658.down, r659.down]
-  rfl⟩
+private def r660 : P 5 135 d583 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,129,130,133,134] (by decide +kernel) ⟨r642, r643, r644, r645, r646, r647, r648, r649, r650, r651, r652, r653, r654, r655, r656, r657, r658, r659⟩⟩
 
 private def d661 : ℕ := (extend d583 136)
 
-set_option maxHeartbeats 0 in
-private def r662 : PLift (search 4 114 (extend d661 114) = false) := ⟨by decide +kernel⟩
+private def r662 : P 4 114 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r663 : PLift (search 4 115 (extend d661 115) = false) := ⟨by decide +kernel⟩
+private def r663 : P 4 115 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r664 : PLift (search 4 116 (extend d661 116) = false) := ⟨by decide +kernel⟩
+private def r664 : P 4 116 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r665 : PLift (search 4 117 (extend d661 117) = false) := ⟨by decide +kernel⟩
+private def r665 : P 4 117 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r666 : PLift (search 4 118 (extend d661 118) = false) := ⟨by decide +kernel⟩
+private def r666 : P 4 118 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r667 : PLift (search 4 119 (extend d661 119) = false) := ⟨by decide +kernel⟩
+private def r667 : P 4 119 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r668 : PLift (search 4 120 (extend d661 120) = false) := ⟨by decide +kernel⟩
+private def r668 : P 4 120 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r669 : PLift (search 4 121 (extend d661 121) = false) := ⟨by decide +kernel⟩
+private def r669 : P 4 121 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r670 : PLift (search 4 122 (extend d661 122) = false) := ⟨by decide +kernel⟩
+private def r670 : P 4 122 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r671 : PLift (search 4 123 (extend d661 123) = false) := ⟨by decide +kernel⟩
+private def r671 : P 4 123 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r672 : PLift (search 4 124 (extend d661 124) = false) := ⟨by decide +kernel⟩
+private def r672 : P 4 124 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r673 : PLift (search 4 125 (extend d661 125) = false) := ⟨by decide +kernel⟩
+private def r673 : P 4 125 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r674 : PLift (search 4 126 (extend d661 126) = false) := ⟨by decide +kernel⟩
+private def r674 : P 4 126 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r675 : PLift (search 4 127 (extend d661 127) = false) := ⟨by decide +kernel⟩
+private def r675 : P 4 127 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r676 : PLift (search 4 128 (extend d661 128) = false) := ⟨by decide +kernel⟩
+private def r676 : P 4 128 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r677 : PLift (search 4 130 (extend d661 130) = false) := ⟨by decide +kernel⟩
+private def r677 : P 4 130 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r678 : PLift (search 4 131 (extend d661 131) = false) := ⟨by decide +kernel⟩
+private def r678 : P 4 131 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r679 : PLift (search 4 134 (extend d661 134) = false) := ⟨by decide +kernel⟩
+private def r679 : P 4 134 d661 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r680 : PLift (search 4 135 (extend d661 135) = false) := ⟨by decide +kernel⟩
+private def r680 : P 4 135 d661 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r681 : PLift (search 5 136 (extend d583 136) = false) := ⟨by
-  change (search 4 114 (extend d661 114) || (search 4 115 (extend d661 115) || (search 4 116 (extend d661 116) || (search 4 117 (extend d661 117) || (search 4 118 (extend d661 118) || (search 4 119 (extend d661 119) || (search 4 120 (extend d661 120) || (search 4 121 (extend d661 121) || (search 4 122 (extend d661 122) || (search 4 123 (extend d661 123) || (search 4 124 (extend d661 124) || (search 4 125 (extend d661 125) || (search 4 126 (extend d661 126) || (search 4 127 (extend d661 127) || (search 4 128 (extend d661 128) || (search 4 130 (extend d661 130) || (search 4 131 (extend d661 131) || (search 4 134 (extend d661 134) || (search 4 135 (extend d661 135) || (false)))))))))))))))))))) = false
-  rw [r662.down, r663.down, r664.down, r665.down, r666.down, r667.down, r668.down, r669.down, r670.down, r671.down, r672.down, r673.down, r674.down, r675.down, r676.down, r677.down, r678.down, r679.down, r680.down]
-  rfl⟩
+private def r681 : P 5 136 d583 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,130,131,134,135] (by decide +kernel) ⟨r662, r663, r664, r665, r666, r667, r668, r669, r670, r671, r672, r673, r674, r675, r676, r677, r678, r679, r680⟩⟩
 
 private def d682 : ℕ := (extend d583 137)
 
-set_option maxHeartbeats 0 in
-private def r683 : PLift (search 4 114 (extend d682 114) = false) := ⟨by decide +kernel⟩
+private def r683 : P 4 114 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r684 : PLift (search 4 115 (extend d682 115) = false) := ⟨by decide +kernel⟩
+private def r684 : P 4 115 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r685 : PLift (search 4 116 (extend d682 116) = false) := ⟨by decide +kernel⟩
+private def r685 : P 4 116 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r686 : PLift (search 4 117 (extend d682 117) = false) := ⟨by decide +kernel⟩
+private def r686 : P 4 117 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r687 : PLift (search 4 118 (extend d682 118) = false) := ⟨by decide +kernel⟩
+private def r687 : P 4 118 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r688 : PLift (search 4 119 (extend d682 119) = false) := ⟨by decide +kernel⟩
+private def r688 : P 4 119 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r689 : PLift (search 4 120 (extend d682 120) = false) := ⟨by decide +kernel⟩
+private def r689 : P 4 120 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r690 : PLift (search 4 121 (extend d682 121) = false) := ⟨by decide +kernel⟩
+private def r690 : P 4 121 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r691 : PLift (search 4 122 (extend d682 122) = false) := ⟨by decide +kernel⟩
+private def r691 : P 4 122 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r692 : PLift (search 4 123 (extend d682 123) = false) := ⟨by decide +kernel⟩
+private def r692 : P 4 123 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r693 : PLift (search 4 124 (extend d682 124) = false) := ⟨by decide +kernel⟩
+private def r693 : P 4 124 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r694 : PLift (search 4 125 (extend d682 125) = false) := ⟨by decide +kernel⟩
+private def r694 : P 4 125 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r695 : PLift (search 4 126 (extend d682 126) = false) := ⟨by decide +kernel⟩
+private def r695 : P 4 126 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r696 : PLift (search 4 127 (extend d682 127) = false) := ⟨by decide +kernel⟩
+private def r696 : P 4 127 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r697 : PLift (search 4 128 (extend d682 128) = false) := ⟨by decide +kernel⟩
+private def r697 : P 4 128 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r698 : PLift (search 4 129 (extend d682 129) = false) := ⟨by decide +kernel⟩
+private def r698 : P 4 129 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r699 : PLift (search 4 131 (extend d682 131) = false) := ⟨by decide +kernel⟩
+private def r699 : P 4 131 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r700 : PLift (search 4 132 (extend d682 132) = false) := ⟨by decide +kernel⟩
+private def r700 : P 4 132 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r701 : PLift (search 4 135 (extend d682 135) = false) := ⟨by decide +kernel⟩
+private def r701 : P 4 135 d682 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r702 : PLift (search 4 136 (extend d682 136) = false) := ⟨by decide +kernel⟩
+private def r702 : P 4 136 d682 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r703 : PLift (search 5 137 (extend d583 137) = false) := ⟨by
-  change (search 4 114 (extend d682 114) || (search 4 115 (extend d682 115) || (search 4 116 (extend d682 116) || (search 4 117 (extend d682 117) || (search 4 118 (extend d682 118) || (search 4 119 (extend d682 119) || (search 4 120 (extend d682 120) || (search 4 121 (extend d682 121) || (search 4 122 (extend d682 122) || (search 4 123 (extend d682 123) || (search 4 124 (extend d682 124) || (search 4 125 (extend d682 125) || (search 4 126 (extend d682 126) || (search 4 127 (extend d682 127) || (search 4 128 (extend d682 128) || (search 4 129 (extend d682 129) || (search 4 131 (extend d682 131) || (search 4 132 (extend d682 132) || (search 4 135 (extend d682 135) || (search 4 136 (extend d682 136) || (false))))))))))))))))))))) = false
-  rw [r683.down, r684.down, r685.down, r686.down, r687.down, r688.down, r689.down, r690.down, r691.down, r692.down, r693.down, r694.down, r695.down, r696.down, r697.down, r698.down, r699.down, r700.down, r701.down, r702.down]
-  rfl⟩
+private def r703 : P 5 137 d583 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,131,132,135,136] (by decide +kernel) ⟨r683, r684, r685, r686, r687, r688, r689, r690, r691, r692, r693, r694, r695, r696, r697, r698, r699, r700, r701, r702⟩⟩
 
 private def d704 : ℕ := (extend d583 138)
 
-set_option maxHeartbeats 0 in
-private def r705 : PLift (search 4 114 (extend d704 114) = false) := ⟨by decide +kernel⟩
+private def r705 : P 4 114 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r706 : PLift (search 4 115 (extend d704 115) = false) := ⟨by decide +kernel⟩
+private def r706 : P 4 115 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r707 : PLift (search 4 116 (extend d704 116) = false) := ⟨by decide +kernel⟩
+private def r707 : P 4 116 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r708 : PLift (search 4 117 (extend d704 117) = false) := ⟨by decide +kernel⟩
+private def r708 : P 4 117 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r709 : PLift (search 4 118 (extend d704 118) = false) := ⟨by decide +kernel⟩
+private def r709 : P 4 118 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r710 : PLift (search 4 119 (extend d704 119) = false) := ⟨by decide +kernel⟩
+private def r710 : P 4 119 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r711 : PLift (search 4 120 (extend d704 120) = false) := ⟨by decide +kernel⟩
+private def r711 : P 4 120 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r712 : PLift (search 4 121 (extend d704 121) = false) := ⟨by decide +kernel⟩
+private def r712 : P 4 121 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r713 : PLift (search 4 122 (extend d704 122) = false) := ⟨by decide +kernel⟩
+private def r713 : P 4 122 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r714 : PLift (search 4 123 (extend d704 123) = false) := ⟨by decide +kernel⟩
+private def r714 : P 4 123 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r715 : PLift (search 4 124 (extend d704 124) = false) := ⟨by decide +kernel⟩
+private def r715 : P 4 124 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r716 : PLift (search 4 125 (extend d704 125) = false) := ⟨by decide +kernel⟩
+private def r716 : P 4 125 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r717 : PLift (search 4 126 (extend d704 126) = false) := ⟨by decide +kernel⟩
+private def r717 : P 4 126 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r718 : PLift (search 4 127 (extend d704 127) = false) := ⟨by decide +kernel⟩
+private def r718 : P 4 127 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r719 : PLift (search 4 128 (extend d704 128) = false) := ⟨by decide +kernel⟩
+private def r719 : P 4 128 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r720 : PLift (search 4 129 (extend d704 129) = false) := ⟨by decide +kernel⟩
+private def r720 : P 4 129 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r721 : PLift (search 4 130 (extend d704 130) = false) := ⟨by decide +kernel⟩
+private def r721 : P 4 130 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r722 : PLift (search 4 132 (extend d704 132) = false) := ⟨by decide +kernel⟩
+private def r722 : P 4 132 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r723 : PLift (search 4 133 (extend d704 133) = false) := ⟨by decide +kernel⟩
+private def r723 : P 4 133 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r724 : PLift (search 4 136 (extend d704 136) = false) := ⟨by decide +kernel⟩
+private def r724 : P 4 136 d704 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r725 : PLift (search 4 137 (extend d704 137) = false) := ⟨by decide +kernel⟩
+private def r725 : P 4 137 d704 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r726 : PLift (search 5 138 (extend d583 138) = false) := ⟨by
-  change (search 4 114 (extend d704 114) || (search 4 115 (extend d704 115) || (search 4 116 (extend d704 116) || (search 4 117 (extend d704 117) || (search 4 118 (extend d704 118) || (search 4 119 (extend d704 119) || (search 4 120 (extend d704 120) || (search 4 121 (extend d704 121) || (search 4 122 (extend d704 122) || (search 4 123 (extend d704 123) || (search 4 124 (extend d704 124) || (search 4 125 (extend d704 125) || (search 4 126 (extend d704 126) || (search 4 127 (extend d704 127) || (search 4 128 (extend d704 128) || (search 4 129 (extend d704 129) || (search 4 130 (extend d704 130) || (search 4 132 (extend d704 132) || (search 4 133 (extend d704 133) || (search 4 136 (extend d704 136) || (search 4 137 (extend d704 137) || (false)))))))))))))))))))))) = false
-  rw [r705.down, r706.down, r707.down, r708.down, r709.down, r710.down, r711.down, r712.down, r713.down, r714.down, r715.down, r716.down, r717.down, r718.down, r719.down, r720.down, r721.down, r722.down, r723.down, r724.down, r725.down]
-  rfl⟩
+private def r726 : P 5 138 d583 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,132,133,136,137] (by decide +kernel) ⟨r705, r706, r707, r708, r709, r710, r711, r712, r713, r714, r715, r716, r717, r718, r719, r720, r721, r722, r723, r724, r725⟩⟩
 
 private def d727 : ℕ := (extend d583 139)
 
-set_option maxHeartbeats 0 in
-private def r728 : PLift (search 4 114 (extend d727 114) = false) := ⟨by decide +kernel⟩
+private def r728 : P 4 114 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r729 : PLift (search 4 115 (extend d727 115) = false) := ⟨by decide +kernel⟩
+private def r729 : P 4 115 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r730 : PLift (search 4 116 (extend d727 116) = false) := ⟨by decide +kernel⟩
+private def r730 : P 4 116 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r731 : PLift (search 4 117 (extend d727 117) = false) := ⟨by decide +kernel⟩
+private def r731 : P 4 117 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r732 : PLift (search 4 118 (extend d727 118) = false) := ⟨by decide +kernel⟩
+private def r732 : P 4 118 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r733 : PLift (search 4 119 (extend d727 119) = false) := ⟨by decide +kernel⟩
+private def r733 : P 4 119 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r734 : PLift (search 4 120 (extend d727 120) = false) := ⟨by decide +kernel⟩
+private def r734 : P 4 120 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r735 : PLift (search 4 121 (extend d727 121) = false) := ⟨by decide +kernel⟩
+private def r735 : P 4 121 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r736 : PLift (search 4 122 (extend d727 122) = false) := ⟨by decide +kernel⟩
+private def r736 : P 4 122 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r737 : PLift (search 4 123 (extend d727 123) = false) := ⟨by decide +kernel⟩
+private def r737 : P 4 123 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r738 : PLift (search 4 124 (extend d727 124) = false) := ⟨by decide +kernel⟩
+private def r738 : P 4 124 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r739 : PLift (search 4 125 (extend d727 125) = false) := ⟨by decide +kernel⟩
+private def r739 : P 4 125 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r740 : PLift (search 4 126 (extend d727 126) = false) := ⟨by decide +kernel⟩
+private def r740 : P 4 126 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r741 : PLift (search 4 127 (extend d727 127) = false) := ⟨by decide +kernel⟩
+private def r741 : P 4 127 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r742 : PLift (search 4 128 (extend d727 128) = false) := ⟨by decide +kernel⟩
+private def r742 : P 4 128 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r743 : PLift (search 4 129 (extend d727 129) = false) := ⟨by decide +kernel⟩
+private def r743 : P 4 129 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r744 : PLift (search 4 130 (extend d727 130) = false) := ⟨by decide +kernel⟩
+private def r744 : P 4 130 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r745 : PLift (search 4 131 (extend d727 131) = false) := ⟨by decide +kernel⟩
+private def r745 : P 4 131 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r746 : PLift (search 4 133 (extend d727 133) = false) := ⟨by decide +kernel⟩
+private def r746 : P 4 133 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r747 : PLift (search 4 134 (extend d727 134) = false) := ⟨by decide +kernel⟩
+private def r747 : P 4 134 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r748 : PLift (search 4 137 (extend d727 137) = false) := ⟨by decide +kernel⟩
+private def r748 : P 4 137 d727 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r749 : PLift (search 4 138 (extend d727 138) = false) := ⟨by decide +kernel⟩
+private def r749 : P 4 138 d727 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r750 : PLift (search 5 139 (extend d583 139) = false) := ⟨by
-  change (search 4 114 (extend d727 114) || (search 4 115 (extend d727 115) || (search 4 116 (extend d727 116) || (search 4 117 (extend d727 117) || (search 4 118 (extend d727 118) || (search 4 119 (extend d727 119) || (search 4 120 (extend d727 120) || (search 4 121 (extend d727 121) || (search 4 122 (extend d727 122) || (search 4 123 (extend d727 123) || (search 4 124 (extend d727 124) || (search 4 125 (extend d727 125) || (search 4 126 (extend d727 126) || (search 4 127 (extend d727 127) || (search 4 128 (extend d727 128) || (search 4 129 (extend d727 129) || (search 4 130 (extend d727 130) || (search 4 131 (extend d727 131) || (search 4 133 (extend d727 133) || (search 4 134 (extend d727 134) || (search 4 137 (extend d727 137) || (search 4 138 (extend d727 138) || (false))))))))))))))))))))))) = false
-  rw [r728.down, r729.down, r730.down, r731.down, r732.down, r733.down, r734.down, r735.down, r736.down, r737.down, r738.down, r739.down, r740.down, r741.down, r742.down, r743.down, r744.down, r745.down, r746.down, r747.down, r748.down, r749.down]
-  rfl⟩
+private def r750 : P 5 139 d583 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,133,134,137,138] (by decide +kernel) ⟨r728, r729, r730, r731, r732, r733, r734, r735, r736, r737, r738, r739, r740, r741, r742, r743, r744, r745, r746, r747, r748, r749⟩⟩
 
 private def d751 : ℕ := (extend d583 140)
 
-set_option maxHeartbeats 0 in
-private def r752 : PLift (search 4 114 (extend d751 114) = false) := ⟨by decide +kernel⟩
+private def r752 : P 4 114 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r753 : PLift (search 4 115 (extend d751 115) = false) := ⟨by decide +kernel⟩
+private def r753 : P 4 115 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r754 : PLift (search 4 116 (extend d751 116) = false) := ⟨by decide +kernel⟩
+private def r754 : P 4 116 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r755 : PLift (search 4 117 (extend d751 117) = false) := ⟨by decide +kernel⟩
+private def r755 : P 4 117 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r756 : PLift (search 4 118 (extend d751 118) = false) := ⟨by decide +kernel⟩
+private def r756 : P 4 118 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r757 : PLift (search 4 119 (extend d751 119) = false) := ⟨by decide +kernel⟩
+private def r757 : P 4 119 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r758 : PLift (search 4 120 (extend d751 120) = false) := ⟨by decide +kernel⟩
+private def r758 : P 4 120 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r759 : PLift (search 4 121 (extend d751 121) = false) := ⟨by decide +kernel⟩
+private def r759 : P 4 121 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r760 : PLift (search 4 122 (extend d751 122) = false) := ⟨by decide +kernel⟩
+private def r760 : P 4 122 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r761 : PLift (search 4 123 (extend d751 123) = false) := ⟨by decide +kernel⟩
+private def r761 : P 4 123 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r762 : PLift (search 4 124 (extend d751 124) = false) := ⟨by decide +kernel⟩
+private def r762 : P 4 124 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r763 : PLift (search 4 125 (extend d751 125) = false) := ⟨by decide +kernel⟩
+private def r763 : P 4 125 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r764 : PLift (search 4 126 (extend d751 126) = false) := ⟨by decide +kernel⟩
+private def r764 : P 4 126 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r765 : PLift (search 4 127 (extend d751 127) = false) := ⟨by decide +kernel⟩
+private def r765 : P 4 127 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r766 : PLift (search 4 128 (extend d751 128) = false) := ⟨by decide +kernel⟩
+private def r766 : P 4 128 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r767 : PLift (search 4 129 (extend d751 129) = false) := ⟨by decide +kernel⟩
+private def r767 : P 4 129 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r768 : PLift (search 4 130 (extend d751 130) = false) := ⟨by decide +kernel⟩
+private def r768 : P 4 130 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r769 : PLift (search 4 131 (extend d751 131) = false) := ⟨by decide +kernel⟩
+private def r769 : P 4 131 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r770 : PLift (search 4 132 (extend d751 132) = false) := ⟨by decide +kernel⟩
+private def r770 : P 4 132 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r771 : PLift (search 4 134 (extend d751 134) = false) := ⟨by decide +kernel⟩
+private def r771 : P 4 134 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r772 : PLift (search 4 135 (extend d751 135) = false) := ⟨by decide +kernel⟩
+private def r772 : P 4 135 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r773 : PLift (search 4 138 (extend d751 138) = false) := ⟨by decide +kernel⟩
+private def r773 : P 4 138 d751 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r774 : PLift (search 4 139 (extend d751 139) = false) := ⟨by decide +kernel⟩
+private def r774 : P 4 139 d751 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r775 : PLift (search 5 140 (extend d583 140) = false) := ⟨by
-  change (search 4 114 (extend d751 114) || (search 4 115 (extend d751 115) || (search 4 116 (extend d751 116) || (search 4 117 (extend d751 117) || (search 4 118 (extend d751 118) || (search 4 119 (extend d751 119) || (search 4 120 (extend d751 120) || (search 4 121 (extend d751 121) || (search 4 122 (extend d751 122) || (search 4 123 (extend d751 123) || (search 4 124 (extend d751 124) || (search 4 125 (extend d751 125) || (search 4 126 (extend d751 126) || (search 4 127 (extend d751 127) || (search 4 128 (extend d751 128) || (search 4 129 (extend d751 129) || (search 4 130 (extend d751 130) || (search 4 131 (extend d751 131) || (search 4 132 (extend d751 132) || (search 4 134 (extend d751 134) || (search 4 135 (extend d751 135) || (search 4 138 (extend d751 138) || (search 4 139 (extend d751 139) || (false)))))))))))))))))))))))) = false
-  rw [r752.down, r753.down, r754.down, r755.down, r756.down, r757.down, r758.down, r759.down, r760.down, r761.down, r762.down, r763.down, r764.down, r765.down, r766.down, r767.down, r768.down, r769.down, r770.down, r771.down, r772.down, r773.down, r774.down]
-  rfl⟩
+private def r775 : P 5 140 d583 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,134,135,138,139] (by decide +kernel) ⟨r752, r753, r754, r755, r756, r757, r758, r759, r760, r761, r762, r763, r764, r765, r766, r767, r768, r769, r770, r771, r772, r773, r774⟩⟩
 
 private def d776 : ℕ := (extend d583 142)
 
-set_option maxHeartbeats 0 in
-private def r777 : PLift (search 4 114 (extend d776 114) = false) := ⟨by decide +kernel⟩
+private def r777 : P 4 114 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r778 : PLift (search 4 115 (extend d776 115) = false) := ⟨by decide +kernel⟩
+private def r778 : P 4 115 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r779 : PLift (search 4 116 (extend d776 116) = false) := ⟨by decide +kernel⟩
+private def r779 : P 4 116 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r780 : PLift (search 4 117 (extend d776 117) = false) := ⟨by decide +kernel⟩
+private def r780 : P 4 117 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r781 : PLift (search 4 118 (extend d776 118) = false) := ⟨by decide +kernel⟩
+private def r781 : P 4 118 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r782 : PLift (search 4 119 (extend d776 119) = false) := ⟨by decide +kernel⟩
+private def r782 : P 4 119 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r783 : PLift (search 4 120 (extend d776 120) = false) := ⟨by decide +kernel⟩
+private def r783 : P 4 120 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r784 : PLift (search 4 121 (extend d776 121) = false) := ⟨by decide +kernel⟩
+private def r784 : P 4 121 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r785 : PLift (search 4 122 (extend d776 122) = false) := ⟨by decide +kernel⟩
+private def r785 : P 4 122 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r786 : PLift (search 4 123 (extend d776 123) = false) := ⟨by decide +kernel⟩
+private def r786 : P 4 123 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r787 : PLift (search 4 124 (extend d776 124) = false) := ⟨by decide +kernel⟩
+private def r787 : P 4 124 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r788 : PLift (search 4 125 (extend d776 125) = false) := ⟨by decide +kernel⟩
+private def r788 : P 4 125 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r789 : PLift (search 4 126 (extend d776 126) = false) := ⟨by decide +kernel⟩
+private def r789 : P 4 126 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r790 : PLift (search 4 127 (extend d776 127) = false) := ⟨by decide +kernel⟩
+private def r790 : P 4 127 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r791 : PLift (search 4 128 (extend d776 128) = false) := ⟨by decide +kernel⟩
+private def r791 : P 4 128 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r792 : PLift (search 4 129 (extend d776 129) = false) := ⟨by decide +kernel⟩
+private def r792 : P 4 129 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r793 : PLift (search 4 130 (extend d776 130) = false) := ⟨by decide +kernel⟩
+private def r793 : P 4 130 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r794 : PLift (search 4 131 (extend d776 131) = false) := ⟨by decide +kernel⟩
+private def r794 : P 4 131 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r795 : PLift (search 4 132 (extend d776 132) = false) := ⟨by decide +kernel⟩
+private def r795 : P 4 132 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r796 : PLift (search 4 133 (extend d776 133) = false) := ⟨by decide +kernel⟩
+private def r796 : P 4 133 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r797 : PLift (search 4 134 (extend d776 134) = false) := ⟨by decide +kernel⟩
+private def r797 : P 4 134 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r798 : PLift (search 4 136 (extend d776 136) = false) := ⟨by decide +kernel⟩
+private def r798 : P 4 136 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r799 : PLift (search 4 137 (extend d776 137) = false) := ⟨by decide +kernel⟩
+private def r799 : P 4 137 d776 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r800 : PLift (search 4 140 (extend d776 140) = false) := ⟨by decide +kernel⟩
+private def r800 : P 4 140 d776 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r801 : PLift (search 5 142 (extend d583 142) = false) := ⟨by
-  change (search 4 114 (extend d776 114) || (search 4 115 (extend d776 115) || (search 4 116 (extend d776 116) || (search 4 117 (extend d776 117) || (search 4 118 (extend d776 118) || (search 4 119 (extend d776 119) || (search 4 120 (extend d776 120) || (search 4 121 (extend d776 121) || (search 4 122 (extend d776 122) || (search 4 123 (extend d776 123) || (search 4 124 (extend d776 124) || (search 4 125 (extend d776 125) || (search 4 126 (extend d776 126) || (search 4 127 (extend d776 127) || (search 4 128 (extend d776 128) || (search 4 129 (extend d776 129) || (search 4 130 (extend d776 130) || (search 4 131 (extend d776 131) || (search 4 132 (extend d776 132) || (search 4 133 (extend d776 133) || (search 4 134 (extend d776 134) || (search 4 136 (extend d776 136) || (search 4 137 (extend d776 137) || (search 4 140 (extend d776 140) || (false))))))))))))))))))))))))) = false
-  rw [r777.down, r778.down, r779.down, r780.down, r781.down, r782.down, r783.down, r784.down, r785.down, r786.down, r787.down, r788.down, r789.down, r790.down, r791.down, r792.down, r793.down, r794.down, r795.down, r796.down, r797.down, r798.down, r799.down, r800.down]
-  rfl⟩
+private def r801 : P 5 142 d583 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,136,137,140] (by decide +kernel) ⟨r777, r778, r779, r780, r781, r782, r783, r784, r785, r786, r787, r788, r789, r790, r791, r792, r793, r794, r795, r796, r797, r798, r799, r800⟩⟩
 
 private def d802 : ℕ := (extend d583 143)
 
-set_option maxHeartbeats 0 in
-private def r803 : PLift (search 4 114 (extend d802 114) = false) := ⟨by decide +kernel⟩
+private def r803 : P 4 114 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r804 : PLift (search 4 115 (extend d802 115) = false) := ⟨by decide +kernel⟩
+private def r804 : P 4 115 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r805 : PLift (search 4 116 (extend d802 116) = false) := ⟨by decide +kernel⟩
+private def r805 : P 4 116 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r806 : PLift (search 4 117 (extend d802 117) = false) := ⟨by decide +kernel⟩
+private def r806 : P 4 117 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r807 : PLift (search 4 118 (extend d802 118) = false) := ⟨by decide +kernel⟩
+private def r807 : P 4 118 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r808 : PLift (search 4 119 (extend d802 119) = false) := ⟨by decide +kernel⟩
+private def r808 : P 4 119 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r809 : PLift (search 4 120 (extend d802 120) = false) := ⟨by decide +kernel⟩
+private def r809 : P 4 120 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r810 : PLift (search 4 121 (extend d802 121) = false) := ⟨by decide +kernel⟩
+private def r810 : P 4 121 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r811 : PLift (search 4 122 (extend d802 122) = false) := ⟨by decide +kernel⟩
+private def r811 : P 4 122 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r812 : PLift (search 4 123 (extend d802 123) = false) := ⟨by decide +kernel⟩
+private def r812 : P 4 123 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r813 : PLift (search 4 124 (extend d802 124) = false) := ⟨by decide +kernel⟩
+private def r813 : P 4 124 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r814 : PLift (search 4 125 (extend d802 125) = false) := ⟨by decide +kernel⟩
+private def r814 : P 4 125 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r815 : PLift (search 4 126 (extend d802 126) = false) := ⟨by decide +kernel⟩
+private def r815 : P 4 126 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r816 : PLift (search 4 127 (extend d802 127) = false) := ⟨by decide +kernel⟩
+private def r816 : P 4 127 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r817 : PLift (search 4 128 (extend d802 128) = false) := ⟨by decide +kernel⟩
+private def r817 : P 4 128 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r818 : PLift (search 4 129 (extend d802 129) = false) := ⟨by decide +kernel⟩
+private def r818 : P 4 129 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r819 : PLift (search 4 130 (extend d802 130) = false) := ⟨by decide +kernel⟩
+private def r819 : P 4 130 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r820 : PLift (search 4 131 (extend d802 131) = false) := ⟨by decide +kernel⟩
+private def r820 : P 4 131 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r821 : PLift (search 4 132 (extend d802 132) = false) := ⟨by decide +kernel⟩
+private def r821 : P 4 132 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r822 : PLift (search 4 133 (extend d802 133) = false) := ⟨by decide +kernel⟩
+private def r822 : P 4 133 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r823 : PLift (search 4 134 (extend d802 134) = false) := ⟨by decide +kernel⟩
+private def r823 : P 4 134 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r824 : PLift (search 4 135 (extend d802 135) = false) := ⟨by decide +kernel⟩
+private def r824 : P 4 135 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r825 : PLift (search 4 137 (extend d802 137) = false) := ⟨by decide +kernel⟩
+private def r825 : P 4 137 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r826 : PLift (search 4 138 (extend d802 138) = false) := ⟨by decide +kernel⟩
+private def r826 : P 4 138 d802 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r827 : PLift (search 4 142 (extend d802 142) = false) := ⟨by decide +kernel⟩
+private def r827 : P 4 142 d802 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r828 : PLift (search 5 143 (extend d583 143) = false) := ⟨by
-  change (search 4 114 (extend d802 114) || (search 4 115 (extend d802 115) || (search 4 116 (extend d802 116) || (search 4 117 (extend d802 117) || (search 4 118 (extend d802 118) || (search 4 119 (extend d802 119) || (search 4 120 (extend d802 120) || (search 4 121 (extend d802 121) || (search 4 122 (extend d802 122) || (search 4 123 (extend d802 123) || (search 4 124 (extend d802 124) || (search 4 125 (extend d802 125) || (search 4 126 (extend d802 126) || (search 4 127 (extend d802 127) || (search 4 128 (extend d802 128) || (search 4 129 (extend d802 129) || (search 4 130 (extend d802 130) || (search 4 131 (extend d802 131) || (search 4 132 (extend d802 132) || (search 4 133 (extend d802 133) || (search 4 134 (extend d802 134) || (search 4 135 (extend d802 135) || (search 4 137 (extend d802 137) || (search 4 138 (extend d802 138) || (search 4 142 (extend d802 142) || (false)))))))))))))))))))))))))) = false
-  rw [r803.down, r804.down, r805.down, r806.down, r807.down, r808.down, r809.down, r810.down, r811.down, r812.down, r813.down, r814.down, r815.down, r816.down, r817.down, r818.down, r819.down, r820.down, r821.down, r822.down, r823.down, r824.down, r825.down, r826.down, r827.down]
-  rfl⟩
+private def r828 : P 5 143 d583 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,137,138,142] (by decide +kernel) ⟨r803, r804, r805, r806, r807, r808, r809, r810, r811, r812, r813, r814, r815, r816, r817, r818, r819, r820, r821, r822, r823, r824, r825, r826, r827⟩⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r829 : PLift (search 6 144 (extend start 144) = false) := ⟨by
-  change (search 5 129 (extend d583 129) || (search 5 130 (extend d583 130) || (search 5 131 (extend d583 131) || (search 5 132 (extend d583 132) || (search 5 133 (extend d583 133) || (search 5 134 (extend d583 134) || (search 5 135 (extend d583 135) || (search 5 136 (extend d583 136) || (search 5 137 (extend d583 137) || (search 5 138 (extend d583 138) || (search 5 139 (extend d583 139) || (search 5 140 (extend d583 140) || (search 5 142 (extend d583 142) || (search 5 143 (extend d583 143) || (false))))))))))))))) = false
-  rw [r584.down, r585.down, r586.down, r603.down, r621.down, r640.down, r660.down, r681.down, r703.down, r726.down, r750.down, r775.down, r801.down, r828.down]
-  rfl⟩
+private def r829 : P 6 144 start := ⟨node [129,130,131,132,133,134,135,136,137,138,139,140,142,143] (by decide +kernel) ⟨r584, r585, r586, r603, r621, r640, r660, r681, r703, r726, r750, r775, r801, r828⟩⟩
 
 private def d830 : ℕ := (extend start 145)
 
 private def d831 : ℕ := (extend d830 129)
 
-set_option maxHeartbeats 0 in
-private def r832 : PLift (search 4 114 (extend d831 114) = false) := ⟨by decide +kernel⟩
+private def r832 : P 4 114 d831 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r833 : PLift (search 4 115 (extend d831 115) = false) := ⟨by decide +kernel⟩
+private def r833 : P 4 115 d831 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r834 : PLift (search 4 116 (extend d831 116) = false) := ⟨by decide +kernel⟩
+private def r834 : P 4 116 d831 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r835 : PLift (search 4 117 (extend d831 117) = false) := ⟨by decide +kernel⟩
+private def r835 : P 4 117 d831 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r836 : PLift (search 4 118 (extend d831 118) = false) := ⟨by decide +kernel⟩
+private def r836 : P 4 118 d831 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r837 : PLift (search 4 119 (extend d831 119) = false) := ⟨by decide +kernel⟩
+private def r837 : P 4 119 d831 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r838 : PLift (search 4 120 (extend d831 120) = false) := ⟨by decide +kernel⟩
+private def r838 : P 4 120 d831 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r839 : PLift (search 4 121 (extend d831 121) = false) := ⟨by decide +kernel⟩
+private def r839 : P 4 121 d831 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r840 : PLift (search 4 122 (extend d831 122) = false) := ⟨by decide +kernel⟩
+private def r840 : P 4 122 d831 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r841 : PLift (search 4 124 (extend d831 124) = false) := ⟨by decide +kernel⟩
+private def r841 : P 4 124 d831 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r842 : PLift (search 4 125 (extend d831 125) = false) := ⟨by decide +kernel⟩
+private def r842 : P 4 125 d831 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r843 : PLift (search 4 127 (extend d831 127) = false) := ⟨by decide +kernel⟩
+private def r843 : P 4 127 d831 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r844 : PLift (search 4 128 (extend d831 128) = false) := ⟨by decide +kernel⟩
+private def r844 : P 4 128 d831 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r845 : PLift (search 5 129 (extend d830 129) = false) := ⟨by
-  change (search 4 114 (extend d831 114) || (search 4 115 (extend d831 115) || (search 4 116 (extend d831 116) || (search 4 117 (extend d831 117) || (search 4 118 (extend d831 118) || (search 4 119 (extend d831 119) || (search 4 120 (extend d831 120) || (search 4 121 (extend d831 121) || (search 4 122 (extend d831 122) || (search 4 124 (extend d831 124) || (search 4 125 (extend d831 125) || (search 4 127 (extend d831 127) || (search 4 128 (extend d831 128) || (false)))))))))))))) = false
-  rw [r832.down, r833.down, r834.down, r835.down, r836.down, r837.down, r838.down, r839.down, r840.down, r841.down, r842.down, r843.down, r844.down]
-  rfl⟩
+private def r845 : P 5 129 d830 := ⟨node [114,115,116,117,118,119,120,121,122,124,125,127,128] (by decide +kernel) ⟨r832, r833, r834, r835, r836, r837, r838, r839, r840, r841, r842, r843, r844⟩⟩
 
 private def d846 : ℕ := (extend d830 130)
 
-set_option maxHeartbeats 0 in
-private def r847 : PLift (search 4 114 (extend d846 114) = false) := ⟨by decide +kernel⟩
+private def r847 : P 4 114 d846 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r848 : PLift (search 4 115 (extend d846 115) = false) := ⟨by decide +kernel⟩
+private def r848 : P 4 115 d846 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r849 : PLift (search 4 116 (extend d846 116) = false) := ⟨by decide +kernel⟩
+private def r849 : P 4 116 d846 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r850 : PLift (search 4 117 (extend d846 117) = false) := ⟨by decide +kernel⟩
+private def r850 : P 4 117 d846 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r851 : PLift (search 4 118 (extend d846 118) = false) := ⟨by decide +kernel⟩
+private def r851 : P 4 118 d846 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r852 : PLift (search 4 119 (extend d846 119) = false) := ⟨by decide +kernel⟩
+private def r852 : P 4 119 d846 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r853 : PLift (search 4 120 (extend d846 120) = false) := ⟨by decide +kernel⟩
+private def r853 : P 4 120 d846 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r854 : PLift (search 4 121 (extend d846 121) = false) := ⟨by decide +kernel⟩
+private def r854 : P 4 121 d846 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r855 : PLift (search 4 122 (extend d846 122) = false) := ⟨by decide +kernel⟩
+private def r855 : P 4 122 d846 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r856 : PLift (search 4 123 (extend d846 123) = false) := ⟨by decide +kernel⟩
+private def r856 : P 4 123 d846 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r857 : PLift (search 4 125 (extend d846 125) = false) := ⟨by decide +kernel⟩
+private def r857 : P 4 125 d846 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r858 : PLift (search 4 126 (extend d846 126) = false) := ⟨by decide +kernel⟩
+private def r858 : P 4 126 d846 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r859 : PLift (search 4 128 (extend d846 128) = false) := ⟨by decide +kernel⟩
+private def r859 : P 4 128 d846 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r860 : PLift (search 4 129 (extend d846 129) = false) := ⟨by decide +kernel⟩
+private def r860 : P 4 129 d846 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r861 : PLift (search 5 130 (extend d830 130) = false) := ⟨by
-  change (search 4 114 (extend d846 114) || (search 4 115 (extend d846 115) || (search 4 116 (extend d846 116) || (search 4 117 (extend d846 117) || (search 4 118 (extend d846 118) || (search 4 119 (extend d846 119) || (search 4 120 (extend d846 120) || (search 4 121 (extend d846 121) || (search 4 122 (extend d846 122) || (search 4 123 (extend d846 123) || (search 4 125 (extend d846 125) || (search 4 126 (extend d846 126) || (search 4 128 (extend d846 128) || (search 4 129 (extend d846 129) || (false))))))))))))))) = false
-  rw [r847.down, r848.down, r849.down, r850.down, r851.down, r852.down, r853.down, r854.down, r855.down, r856.down, r857.down, r858.down, r859.down, r860.down]
-  rfl⟩
+private def r861 : P 5 130 d830 := ⟨node [114,115,116,117,118,119,120,121,122,123,125,126,128,129] (by decide +kernel) ⟨r847, r848, r849, r850, r851, r852, r853, r854, r855, r856, r857, r858, r859, r860⟩⟩
 
 private def d862 : ℕ := (extend d830 131)
 
-set_option maxHeartbeats 0 in
-private def r863 : PLift (search 4 114 (extend d862 114) = false) := ⟨by decide +kernel⟩
+private def r863 : P 4 114 d862 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r864 : PLift (search 4 115 (extend d862 115) = false) := ⟨by decide +kernel⟩
+private def r864 : P 4 115 d862 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r865 : PLift (search 4 116 (extend d862 116) = false) := ⟨by decide +kernel⟩
+private def r865 : P 4 116 d862 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r866 : PLift (search 4 117 (extend d862 117) = false) := ⟨by decide +kernel⟩
+private def r866 : P 4 117 d862 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r867 : PLift (search 4 118 (extend d862 118) = false) := ⟨by decide +kernel⟩
+private def r867 : P 4 118 d862 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r868 : PLift (search 4 119 (extend d862 119) = false) := ⟨by decide +kernel⟩
+private def r868 : P 4 119 d862 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r869 : PLift (search 4 120 (extend d862 120) = false) := ⟨by decide +kernel⟩
+private def r869 : P 4 120 d862 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r870 : PLift (search 4 121 (extend d862 121) = false) := ⟨by decide +kernel⟩
+private def r870 : P 4 121 d862 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r871 : PLift (search 4 122 (extend d862 122) = false) := ⟨by decide +kernel⟩
+private def r871 : P 4 122 d862 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r872 : PLift (search 4 123 (extend d862 123) = false) := ⟨by decide +kernel⟩
+private def r872 : P 4 123 d862 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r873 : PLift (search 4 124 (extend d862 124) = false) := ⟨by decide +kernel⟩
+private def r873 : P 4 124 d862 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r874 : PLift (search 4 126 (extend d862 126) = false) := ⟨by decide +kernel⟩
+private def r874 : P 4 126 d862 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r875 : PLift (search 4 127 (extend d862 127) = false) := ⟨by decide +kernel⟩
+private def r875 : P 4 127 d862 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r876 : PLift (search 4 129 (extend d862 129) = false) := ⟨by decide +kernel⟩
+private def r876 : P 4 129 d862 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r877 : PLift (search 4 130 (extend d862 130) = false) := ⟨by decide +kernel⟩
+private def r877 : P 4 130 d862 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r878 : PLift (search 5 131 (extend d830 131) = false) := ⟨by
-  change (search 4 114 (extend d862 114) || (search 4 115 (extend d862 115) || (search 4 116 (extend d862 116) || (search 4 117 (extend d862 117) || (search 4 118 (extend d862 118) || (search 4 119 (extend d862 119) || (search 4 120 (extend d862 120) || (search 4 121 (extend d862 121) || (search 4 122 (extend d862 122) || (search 4 123 (extend d862 123) || (search 4 124 (extend d862 124) || (search 4 126 (extend d862 126) || (search 4 127 (extend d862 127) || (search 4 129 (extend d862 129) || (search 4 130 (extend d862 130) || (false)))))))))))))))) = false
-  rw [r863.down, r864.down, r865.down, r866.down, r867.down, r868.down, r869.down, r870.down, r871.down, r872.down, r873.down, r874.down, r875.down, r876.down, r877.down]
-  rfl⟩
+private def r878 : P 5 131 d830 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,126,127,129,130] (by decide +kernel) ⟨r863, r864, r865, r866, r867, r868, r869, r870, r871, r872, r873, r874, r875, r876, r877⟩⟩
 
 private def d879 : ℕ := (extend d830 132)
 
-set_option maxHeartbeats 0 in
-private def r880 : PLift (search 4 114 (extend d879 114) = false) := ⟨by decide +kernel⟩
+private def r880 : P 4 114 d879 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r881 : PLift (search 4 115 (extend d879 115) = false) := ⟨by decide +kernel⟩
+private def r881 : P 4 115 d879 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r882 : PLift (search 4 116 (extend d879 116) = false) := ⟨by decide +kernel⟩
+private def r882 : P 4 116 d879 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r883 : PLift (search 4 117 (extend d879 117) = false) := ⟨by decide +kernel⟩
+private def r883 : P 4 117 d879 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r884 : PLift (search 4 118 (extend d879 118) = false) := ⟨by decide +kernel⟩
+private def r884 : P 4 118 d879 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r885 : PLift (search 4 119 (extend d879 119) = false) := ⟨by decide +kernel⟩
+private def r885 : P 4 119 d879 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r886 : PLift (search 4 120 (extend d879 120) = false) := ⟨by decide +kernel⟩
+private def r886 : P 4 120 d879 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r887 : PLift (search 4 121 (extend d879 121) = false) := ⟨by decide +kernel⟩
+private def r887 : P 4 121 d879 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r888 : PLift (search 4 122 (extend d879 122) = false) := ⟨by decide +kernel⟩
+private def r888 : P 4 122 d879 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r889 : PLift (search 4 123 (extend d879 123) = false) := ⟨by decide +kernel⟩
+private def r889 : P 4 123 d879 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r890 : PLift (search 4 124 (extend d879 124) = false) := ⟨by decide +kernel⟩
+private def r890 : P 4 124 d879 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r891 : PLift (search 4 125 (extend d879 125) = false) := ⟨by decide +kernel⟩
+private def r891 : P 4 125 d879 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r892 : PLift (search 4 127 (extend d879 127) = false) := ⟨by decide +kernel⟩
+private def r892 : P 4 127 d879 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r893 : PLift (search 4 128 (extend d879 128) = false) := ⟨by decide +kernel⟩
+private def r893 : P 4 128 d879 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r894 : PLift (search 4 130 (extend d879 130) = false) := ⟨by decide +kernel⟩
+private def r894 : P 4 130 d879 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r895 : PLift (search 4 131 (extend d879 131) = false) := ⟨by decide +kernel⟩
+private def r895 : P 4 131 d879 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r896 : PLift (search 5 132 (extend d830 132) = false) := ⟨by
-  change (search 4 114 (extend d879 114) || (search 4 115 (extend d879 115) || (search 4 116 (extend d879 116) || (search 4 117 (extend d879 117) || (search 4 118 (extend d879 118) || (search 4 119 (extend d879 119) || (search 4 120 (extend d879 120) || (search 4 121 (extend d879 121) || (search 4 122 (extend d879 122) || (search 4 123 (extend d879 123) || (search 4 124 (extend d879 124) || (search 4 125 (extend d879 125) || (search 4 127 (extend d879 127) || (search 4 128 (extend d879 128) || (search 4 130 (extend d879 130) || (search 4 131 (extend d879 131) || (false))))))))))))))))) = false
-  rw [r880.down, r881.down, r882.down, r883.down, r884.down, r885.down, r886.down, r887.down, r888.down, r889.down, r890.down, r891.down, r892.down, r893.down, r894.down, r895.down]
-  rfl⟩
+private def r896 : P 5 132 d830 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,127,128,130,131] (by decide +kernel) ⟨r880, r881, r882, r883, r884, r885, r886, r887, r888, r889, r890, r891, r892, r893, r894, r895⟩⟩
 
 private def d897 : ℕ := (extend d830 133)
 
-set_option maxHeartbeats 0 in
-private def r898 : PLift (search 4 114 (extend d897 114) = false) := ⟨by decide +kernel⟩
+private def r898 : P 4 114 d897 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r899 : PLift (search 4 115 (extend d897 115) = false) := ⟨by decide +kernel⟩
+private def r899 : P 4 115 d897 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r900 : PLift (search 4 116 (extend d897 116) = false) := ⟨by decide +kernel⟩
+private def r900 : P 4 116 d897 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r901 : PLift (search 4 117 (extend d897 117) = false) := ⟨by decide +kernel⟩
+private def r901 : P 4 117 d897 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r902 : PLift (search 4 118 (extend d897 118) = false) := ⟨by decide +kernel⟩
+private def r902 : P 4 118 d897 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r903 : PLift (search 4 119 (extend d897 119) = false) := ⟨by decide +kernel⟩
+private def r903 : P 4 119 d897 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r904 : PLift (search 4 120 (extend d897 120) = false) := ⟨by decide +kernel⟩
+private def r904 : P 4 120 d897 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r905 : PLift (search 4 121 (extend d897 121) = false) := ⟨by decide +kernel⟩
+private def r905 : P 4 121 d897 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r906 : PLift (search 4 122 (extend d897 122) = false) := ⟨by decide +kernel⟩
+private def r906 : P 4 122 d897 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r907 : PLift (search 4 123 (extend d897 123) = false) := ⟨by decide +kernel⟩
+private def r907 : P 4 123 d897 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r908 : PLift (search 4 124 (extend d897 124) = false) := ⟨by decide +kernel⟩
+private def r908 : P 4 124 d897 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r909 : PLift (search 4 125 (extend d897 125) = false) := ⟨by decide +kernel⟩
+private def r909 : P 4 125 d897 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r910 : PLift (search 4 126 (extend d897 126) = false) := ⟨by decide +kernel⟩
+private def r910 : P 4 126 d897 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r911 : PLift (search 4 128 (extend d897 128) = false) := ⟨by decide +kernel⟩
+private def r911 : P 4 128 d897 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r912 : PLift (search 4 129 (extend d897 129) = false) := ⟨by decide +kernel⟩
+private def r912 : P 4 129 d897 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r913 : PLift (search 4 131 (extend d897 131) = false) := ⟨by decide +kernel⟩
+private def r913 : P 4 131 d897 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r914 : PLift (search 4 132 (extend d897 132) = false) := ⟨by decide +kernel⟩
+private def r914 : P 4 132 d897 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r915 : PLift (search 5 133 (extend d830 133) = false) := ⟨by
-  change (search 4 114 (extend d897 114) || (search 4 115 (extend d897 115) || (search 4 116 (extend d897 116) || (search 4 117 (extend d897 117) || (search 4 118 (extend d897 118) || (search 4 119 (extend d897 119) || (search 4 120 (extend d897 120) || (search 4 121 (extend d897 121) || (search 4 122 (extend d897 122) || (search 4 123 (extend d897 123) || (search 4 124 (extend d897 124) || (search 4 125 (extend d897 125) || (search 4 126 (extend d897 126) || (search 4 128 (extend d897 128) || (search 4 129 (extend d897 129) || (search 4 131 (extend d897 131) || (search 4 132 (extend d897 132) || (false)))))))))))))))))) = false
-  rw [r898.down, r899.down, r900.down, r901.down, r902.down, r903.down, r904.down, r905.down, r906.down, r907.down, r908.down, r909.down, r910.down, r911.down, r912.down, r913.down, r914.down]
-  rfl⟩
+private def r915 : P 5 133 d830 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,128,129,131,132] (by decide +kernel) ⟨r898, r899, r900, r901, r902, r903, r904, r905, r906, r907, r908, r909, r910, r911, r912, r913, r914⟩⟩
 
 private def d916 : ℕ := (extend d830 134)
 
-set_option maxHeartbeats 0 in
-private def r917 : PLift (search 4 114 (extend d916 114) = false) := ⟨by decide +kernel⟩
+private def r917 : P 4 114 d916 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r918 : PLift (search 4 115 (extend d916 115) = false) := ⟨by decide +kernel⟩
+private def r918 : P 4 115 d916 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r919 : PLift (search 4 116 (extend d916 116) = false) := ⟨by decide +kernel⟩
+private def r919 : P 4 116 d916 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r920 : PLift (search 4 117 (extend d916 117) = false) := ⟨by decide +kernel⟩
+private def r920 : P 4 117 d916 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r921 : PLift (search 4 118 (extend d916 118) = false) := ⟨by decide +kernel⟩
+private def r921 : P 4 118 d916 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r922 : PLift (search 4 119 (extend d916 119) = false) := ⟨by decide +kernel⟩
+private def r922 : P 4 119 d916 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r923 : PLift (search 4 120 (extend d916 120) = false) := ⟨by decide +kernel⟩
+private def r923 : P 4 120 d916 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r924 : PLift (search 4 121 (extend d916 121) = false) := ⟨by decide +kernel⟩
+private def r924 : P 4 121 d916 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r925 : PLift (search 4 122 (extend d916 122) = false) := ⟨by decide +kernel⟩
+private def r925 : P 4 122 d916 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r926 : PLift (search 4 123 (extend d916 123) = false) := ⟨by decide +kernel⟩
+private def r926 : P 4 123 d916 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r927 : PLift (search 4 124 (extend d916 124) = false) := ⟨by decide +kernel⟩
+private def r927 : P 4 124 d916 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r928 : PLift (search 4 125 (extend d916 125) = false) := ⟨by decide +kernel⟩
+private def r928 : P 4 125 d916 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r929 : PLift (search 4 126 (extend d916 126) = false) := ⟨by decide +kernel⟩
+private def r929 : P 4 126 d916 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r930 : PLift (search 4 127 (extend d916 127) = false) := ⟨by decide +kernel⟩
+private def r930 : P 4 127 d916 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r931 : PLift (search 4 129 (extend d916 129) = false) := ⟨by decide +kernel⟩
+private def r931 : P 4 129 d916 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r932 : PLift (search 4 130 (extend d916 130) = false) := ⟨by decide +kernel⟩
+private def r932 : P 4 130 d916 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r933 : PLift (search 4 132 (extend d916 132) = false) := ⟨by decide +kernel⟩
+private def r933 : P 4 132 d916 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r934 : PLift (search 4 133 (extend d916 133) = false) := ⟨by decide +kernel⟩
+private def r934 : P 4 133 d916 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r935 : PLift (search 5 134 (extend d830 134) = false) := ⟨by
-  change (search 4 114 (extend d916 114) || (search 4 115 (extend d916 115) || (search 4 116 (extend d916 116) || (search 4 117 (extend d916 117) || (search 4 118 (extend d916 118) || (search 4 119 (extend d916 119) || (search 4 120 (extend d916 120) || (search 4 121 (extend d916 121) || (search 4 122 (extend d916 122) || (search 4 123 (extend d916 123) || (search 4 124 (extend d916 124) || (search 4 125 (extend d916 125) || (search 4 126 (extend d916 126) || (search 4 127 (extend d916 127) || (search 4 129 (extend d916 129) || (search 4 130 (extend d916 130) || (search 4 132 (extend d916 132) || (search 4 133 (extend d916 133) || (false))))))))))))))))))) = false
-  rw [r917.down, r918.down, r919.down, r920.down, r921.down, r922.down, r923.down, r924.down, r925.down, r926.down, r927.down, r928.down, r929.down, r930.down, r931.down, r932.down, r933.down, r934.down]
-  rfl⟩
+private def r935 : P 5 134 d830 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,129,130,132,133] (by decide +kernel) ⟨r917, r918, r919, r920, r921, r922, r923, r924, r925, r926, r927, r928, r929, r930, r931, r932, r933, r934⟩⟩
 
 private def d936 : ℕ := (extend d830 135)
 
-set_option maxHeartbeats 0 in
-private def r937 : PLift (search 4 114 (extend d936 114) = false) := ⟨by decide +kernel⟩
+private def r937 : P 4 114 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r938 : PLift (search 4 115 (extend d936 115) = false) := ⟨by decide +kernel⟩
+private def r938 : P 4 115 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r939 : PLift (search 4 116 (extend d936 116) = false) := ⟨by decide +kernel⟩
+private def r939 : P 4 116 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r940 : PLift (search 4 117 (extend d936 117) = false) := ⟨by decide +kernel⟩
+private def r940 : P 4 117 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r941 : PLift (search 4 118 (extend d936 118) = false) := ⟨by decide +kernel⟩
+private def r941 : P 4 118 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r942 : PLift (search 4 119 (extend d936 119) = false) := ⟨by decide +kernel⟩
+private def r942 : P 4 119 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r943 : PLift (search 4 120 (extend d936 120) = false) := ⟨by decide +kernel⟩
+private def r943 : P 4 120 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r944 : PLift (search 4 121 (extend d936 121) = false) := ⟨by decide +kernel⟩
+private def r944 : P 4 121 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r945 : PLift (search 4 122 (extend d936 122) = false) := ⟨by decide +kernel⟩
+private def r945 : P 4 122 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r946 : PLift (search 4 123 (extend d936 123) = false) := ⟨by decide +kernel⟩
+private def r946 : P 4 123 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r947 : PLift (search 4 124 (extend d936 124) = false) := ⟨by decide +kernel⟩
+private def r947 : P 4 124 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r948 : PLift (search 4 125 (extend d936 125) = false) := ⟨by decide +kernel⟩
+private def r948 : P 4 125 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r949 : PLift (search 4 126 (extend d936 126) = false) := ⟨by decide +kernel⟩
+private def r949 : P 4 126 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r950 : PLift (search 4 127 (extend d936 127) = false) := ⟨by decide +kernel⟩
+private def r950 : P 4 127 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r951 : PLift (search 4 128 (extend d936 128) = false) := ⟨by decide +kernel⟩
+private def r951 : P 4 128 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r952 : PLift (search 4 130 (extend d936 130) = false) := ⟨by decide +kernel⟩
+private def r952 : P 4 130 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r953 : PLift (search 4 131 (extend d936 131) = false) := ⟨by decide +kernel⟩
+private def r953 : P 4 131 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r954 : PLift (search 4 133 (extend d936 133) = false) := ⟨by decide +kernel⟩
+private def r954 : P 4 133 d936 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r955 : PLift (search 4 134 (extend d936 134) = false) := ⟨by decide +kernel⟩
+private def r955 : P 4 134 d936 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r956 : PLift (search 5 135 (extend d830 135) = false) := ⟨by
-  change (search 4 114 (extend d936 114) || (search 4 115 (extend d936 115) || (search 4 116 (extend d936 116) || (search 4 117 (extend d936 117) || (search 4 118 (extend d936 118) || (search 4 119 (extend d936 119) || (search 4 120 (extend d936 120) || (search 4 121 (extend d936 121) || (search 4 122 (extend d936 122) || (search 4 123 (extend d936 123) || (search 4 124 (extend d936 124) || (search 4 125 (extend d936 125) || (search 4 126 (extend d936 126) || (search 4 127 (extend d936 127) || (search 4 128 (extend d936 128) || (search 4 130 (extend d936 130) || (search 4 131 (extend d936 131) || (search 4 133 (extend d936 133) || (search 4 134 (extend d936 134) || (false)))))))))))))))))))) = false
-  rw [r937.down, r938.down, r939.down, r940.down, r941.down, r942.down, r943.down, r944.down, r945.down, r946.down, r947.down, r948.down, r949.down, r950.down, r951.down, r952.down, r953.down, r954.down, r955.down]
-  rfl⟩
+private def r956 : P 5 135 d830 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,130,131,133,134] (by decide +kernel) ⟨r937, r938, r939, r940, r941, r942, r943, r944, r945, r946, r947, r948, r949, r950, r951, r952, r953, r954, r955⟩⟩
 
 private def d957 : ℕ := (extend d830 136)
 
-set_option maxHeartbeats 0 in
-private def r958 : PLift (search 4 114 (extend d957 114) = false) := ⟨by decide +kernel⟩
+private def r958 : P 4 114 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r959 : PLift (search 4 115 (extend d957 115) = false) := ⟨by decide +kernel⟩
+private def r959 : P 4 115 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r960 : PLift (search 4 116 (extend d957 116) = false) := ⟨by decide +kernel⟩
+private def r960 : P 4 116 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r961 : PLift (search 4 117 (extend d957 117) = false) := ⟨by decide +kernel⟩
+private def r961 : P 4 117 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r962 : PLift (search 4 118 (extend d957 118) = false) := ⟨by decide +kernel⟩
+private def r962 : P 4 118 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r963 : PLift (search 4 119 (extend d957 119) = false) := ⟨by decide +kernel⟩
+private def r963 : P 4 119 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r964 : PLift (search 4 120 (extend d957 120) = false) := ⟨by decide +kernel⟩
+private def r964 : P 4 120 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r965 : PLift (search 4 121 (extend d957 121) = false) := ⟨by decide +kernel⟩
+private def r965 : P 4 121 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r966 : PLift (search 4 122 (extend d957 122) = false) := ⟨by decide +kernel⟩
+private def r966 : P 4 122 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r967 : PLift (search 4 123 (extend d957 123) = false) := ⟨by decide +kernel⟩
+private def r967 : P 4 123 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r968 : PLift (search 4 124 (extend d957 124) = false) := ⟨by decide +kernel⟩
+private def r968 : P 4 124 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r969 : PLift (search 4 125 (extend d957 125) = false) := ⟨by decide +kernel⟩
+private def r969 : P 4 125 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r970 : PLift (search 4 126 (extend d957 126) = false) := ⟨by decide +kernel⟩
+private def r970 : P 4 126 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r971 : PLift (search 4 127 (extend d957 127) = false) := ⟨by decide +kernel⟩
+private def r971 : P 4 127 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r972 : PLift (search 4 128 (extend d957 128) = false) := ⟨by decide +kernel⟩
+private def r972 : P 4 128 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r973 : PLift (search 4 129 (extend d957 129) = false) := ⟨by decide +kernel⟩
+private def r973 : P 4 129 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r974 : PLift (search 4 131 (extend d957 131) = false) := ⟨by decide +kernel⟩
+private def r974 : P 4 131 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r975 : PLift (search 4 132 (extend d957 132) = false) := ⟨by decide +kernel⟩
+private def r975 : P 4 132 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r976 : PLift (search 4 134 (extend d957 134) = false) := ⟨by decide +kernel⟩
+private def r976 : P 4 134 d957 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r977 : PLift (search 4 135 (extend d957 135) = false) := ⟨by decide +kernel⟩
+private def r977 : P 4 135 d957 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r978 : PLift (search 5 136 (extend d830 136) = false) := ⟨by
-  change (search 4 114 (extend d957 114) || (search 4 115 (extend d957 115) || (search 4 116 (extend d957 116) || (search 4 117 (extend d957 117) || (search 4 118 (extend d957 118) || (search 4 119 (extend d957 119) || (search 4 120 (extend d957 120) || (search 4 121 (extend d957 121) || (search 4 122 (extend d957 122) || (search 4 123 (extend d957 123) || (search 4 124 (extend d957 124) || (search 4 125 (extend d957 125) || (search 4 126 (extend d957 126) || (search 4 127 (extend d957 127) || (search 4 128 (extend d957 128) || (search 4 129 (extend d957 129) || (search 4 131 (extend d957 131) || (search 4 132 (extend d957 132) || (search 4 134 (extend d957 134) || (search 4 135 (extend d957 135) || (false))))))))))))))))))))) = false
-  rw [r958.down, r959.down, r960.down, r961.down, r962.down, r963.down, r964.down, r965.down, r966.down, r967.down, r968.down, r969.down, r970.down, r971.down, r972.down, r973.down, r974.down, r975.down, r976.down, r977.down]
-  rfl⟩
+private def r978 : P 5 136 d830 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,131,132,134,135] (by decide +kernel) ⟨r958, r959, r960, r961, r962, r963, r964, r965, r966, r967, r968, r969, r970, r971, r972, r973, r974, r975, r976, r977⟩⟩
 
 private def d979 : ℕ := (extend d830 137)
 
-set_option maxHeartbeats 0 in
-private def r980 : PLift (search 4 114 (extend d979 114) = false) := ⟨by decide +kernel⟩
+private def r980 : P 4 114 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r981 : PLift (search 4 115 (extend d979 115) = false) := ⟨by decide +kernel⟩
+private def r981 : P 4 115 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r982 : PLift (search 4 116 (extend d979 116) = false) := ⟨by decide +kernel⟩
+private def r982 : P 4 116 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r983 : PLift (search 4 117 (extend d979 117) = false) := ⟨by decide +kernel⟩
+private def r983 : P 4 117 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r984 : PLift (search 4 118 (extend d979 118) = false) := ⟨by decide +kernel⟩
+private def r984 : P 4 118 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r985 : PLift (search 4 119 (extend d979 119) = false) := ⟨by decide +kernel⟩
+private def r985 : P 4 119 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r986 : PLift (search 4 120 (extend d979 120) = false) := ⟨by decide +kernel⟩
+private def r986 : P 4 120 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r987 : PLift (search 4 121 (extend d979 121) = false) := ⟨by decide +kernel⟩
+private def r987 : P 4 121 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r988 : PLift (search 4 122 (extend d979 122) = false) := ⟨by decide +kernel⟩
+private def r988 : P 4 122 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r989 : PLift (search 4 123 (extend d979 123) = false) := ⟨by decide +kernel⟩
+private def r989 : P 4 123 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r990 : PLift (search 4 124 (extend d979 124) = false) := ⟨by decide +kernel⟩
+private def r990 : P 4 124 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r991 : PLift (search 4 125 (extend d979 125) = false) := ⟨by decide +kernel⟩
+private def r991 : P 4 125 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r992 : PLift (search 4 126 (extend d979 126) = false) := ⟨by decide +kernel⟩
+private def r992 : P 4 126 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r993 : PLift (search 4 127 (extend d979 127) = false) := ⟨by decide +kernel⟩
+private def r993 : P 4 127 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r994 : PLift (search 4 128 (extend d979 128) = false) := ⟨by decide +kernel⟩
+private def r994 : P 4 128 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r995 : PLift (search 4 129 (extend d979 129) = false) := ⟨by decide +kernel⟩
+private def r995 : P 4 129 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r996 : PLift (search 4 130 (extend d979 130) = false) := ⟨by decide +kernel⟩
+private def r996 : P 4 130 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r997 : PLift (search 4 132 (extend d979 132) = false) := ⟨by decide +kernel⟩
+private def r997 : P 4 132 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r998 : PLift (search 4 133 (extend d979 133) = false) := ⟨by decide +kernel⟩
+private def r998 : P 4 133 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r999 : PLift (search 4 135 (extend d979 135) = false) := ⟨by decide +kernel⟩
+private def r999 : P 4 135 d979 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1000 : PLift (search 4 136 (extend d979 136) = false) := ⟨by decide +kernel⟩
+private def r1000 : P 4 136 d979 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1001 : PLift (search 5 137 (extend d830 137) = false) := ⟨by
-  change (search 4 114 (extend d979 114) || (search 4 115 (extend d979 115) || (search 4 116 (extend d979 116) || (search 4 117 (extend d979 117) || (search 4 118 (extend d979 118) || (search 4 119 (extend d979 119) || (search 4 120 (extend d979 120) || (search 4 121 (extend d979 121) || (search 4 122 (extend d979 122) || (search 4 123 (extend d979 123) || (search 4 124 (extend d979 124) || (search 4 125 (extend d979 125) || (search 4 126 (extend d979 126) || (search 4 127 (extend d979 127) || (search 4 128 (extend d979 128) || (search 4 129 (extend d979 129) || (search 4 130 (extend d979 130) || (search 4 132 (extend d979 132) || (search 4 133 (extend d979 133) || (search 4 135 (extend d979 135) || (search 4 136 (extend d979 136) || (false)))))))))))))))))))))) = false
-  rw [r980.down, r981.down, r982.down, r983.down, r984.down, r985.down, r986.down, r987.down, r988.down, r989.down, r990.down, r991.down, r992.down, r993.down, r994.down, r995.down, r996.down, r997.down, r998.down, r999.down, r1000.down]
-  rfl⟩
+private def r1001 : P 5 137 d830 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,132,133,135,136] (by decide +kernel) ⟨r980, r981, r982, r983, r984, r985, r986, r987, r988, r989, r990, r991, r992, r993, r994, r995, r996, r997, r998, r999, r1000⟩⟩
 
 private def d1002 : ℕ := (extend d830 138)
 
-set_option maxHeartbeats 0 in
-private def r1003 : PLift (search 4 114 (extend d1002 114) = false) := ⟨by decide +kernel⟩
+private def r1003 : P 4 114 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1004 : PLift (search 4 115 (extend d1002 115) = false) := ⟨by decide +kernel⟩
+private def r1004 : P 4 115 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1005 : PLift (search 4 116 (extend d1002 116) = false) := ⟨by decide +kernel⟩
+private def r1005 : P 4 116 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1006 : PLift (search 4 117 (extend d1002 117) = false) := ⟨by decide +kernel⟩
+private def r1006 : P 4 117 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1007 : PLift (search 4 118 (extend d1002 118) = false) := ⟨by decide +kernel⟩
+private def r1007 : P 4 118 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1008 : PLift (search 4 119 (extend d1002 119) = false) := ⟨by decide +kernel⟩
+private def r1008 : P 4 119 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1009 : PLift (search 4 120 (extend d1002 120) = false) := ⟨by decide +kernel⟩
+private def r1009 : P 4 120 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1010 : PLift (search 4 121 (extend d1002 121) = false) := ⟨by decide +kernel⟩
+private def r1010 : P 4 121 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1011 : PLift (search 4 122 (extend d1002 122) = false) := ⟨by decide +kernel⟩
+private def r1011 : P 4 122 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1012 : PLift (search 4 123 (extend d1002 123) = false) := ⟨by decide +kernel⟩
+private def r1012 : P 4 123 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1013 : PLift (search 4 124 (extend d1002 124) = false) := ⟨by decide +kernel⟩
+private def r1013 : P 4 124 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1014 : PLift (search 4 125 (extend d1002 125) = false) := ⟨by decide +kernel⟩
+private def r1014 : P 4 125 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1015 : PLift (search 4 126 (extend d1002 126) = false) := ⟨by decide +kernel⟩
+private def r1015 : P 4 126 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1016 : PLift (search 4 127 (extend d1002 127) = false) := ⟨by decide +kernel⟩
+private def r1016 : P 4 127 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1017 : PLift (search 4 128 (extend d1002 128) = false) := ⟨by decide +kernel⟩
+private def r1017 : P 4 128 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1018 : PLift (search 4 129 (extend d1002 129) = false) := ⟨by decide +kernel⟩
+private def r1018 : P 4 129 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1019 : PLift (search 4 130 (extend d1002 130) = false) := ⟨by decide +kernel⟩
+private def r1019 : P 4 130 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1020 : PLift (search 4 131 (extend d1002 131) = false) := ⟨by decide +kernel⟩
+private def r1020 : P 4 131 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1021 : PLift (search 4 133 (extend d1002 133) = false) := ⟨by decide +kernel⟩
+private def r1021 : P 4 133 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1022 : PLift (search 4 134 (extend d1002 134) = false) := ⟨by decide +kernel⟩
+private def r1022 : P 4 134 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1023 : PLift (search 4 136 (extend d1002 136) = false) := ⟨by decide +kernel⟩
+private def r1023 : P 4 136 d1002 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1024 : PLift (search 4 137 (extend d1002 137) = false) := ⟨by decide +kernel⟩
+private def r1024 : P 4 137 d1002 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1025 : PLift (search 5 138 (extend d830 138) = false) := ⟨by
-  change (search 4 114 (extend d1002 114) || (search 4 115 (extend d1002 115) || (search 4 116 (extend d1002 116) || (search 4 117 (extend d1002 117) || (search 4 118 (extend d1002 118) || (search 4 119 (extend d1002 119) || (search 4 120 (extend d1002 120) || (search 4 121 (extend d1002 121) || (search 4 122 (extend d1002 122) || (search 4 123 (extend d1002 123) || (search 4 124 (extend d1002 124) || (search 4 125 (extend d1002 125) || (search 4 126 (extend d1002 126) || (search 4 127 (extend d1002 127) || (search 4 128 (extend d1002 128) || (search 4 129 (extend d1002 129) || (search 4 130 (extend d1002 130) || (search 4 131 (extend d1002 131) || (search 4 133 (extend d1002 133) || (search 4 134 (extend d1002 134) || (search 4 136 (extend d1002 136) || (search 4 137 (extend d1002 137) || (false))))))))))))))))))))))) = false
-  rw [r1003.down, r1004.down, r1005.down, r1006.down, r1007.down, r1008.down, r1009.down, r1010.down, r1011.down, r1012.down, r1013.down, r1014.down, r1015.down, r1016.down, r1017.down, r1018.down, r1019.down, r1020.down, r1021.down, r1022.down, r1023.down, r1024.down]
-  rfl⟩
+private def r1025 : P 5 138 d830 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,133,134,136,137] (by decide +kernel) ⟨r1003, r1004, r1005, r1006, r1007, r1008, r1009, r1010, r1011, r1012, r1013, r1014, r1015, r1016, r1017, r1018, r1019, r1020, r1021, r1022, r1023, r1024⟩⟩
 
 private def d1026 : ℕ := (extend d830 139)
 
-set_option maxHeartbeats 0 in
-private def r1027 : PLift (search 4 114 (extend d1026 114) = false) := ⟨by decide +kernel⟩
+private def r1027 : P 4 114 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1028 : PLift (search 4 115 (extend d1026 115) = false) := ⟨by decide +kernel⟩
+private def r1028 : P 4 115 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1029 : PLift (search 4 116 (extend d1026 116) = false) := ⟨by decide +kernel⟩
+private def r1029 : P 4 116 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1030 : PLift (search 4 117 (extend d1026 117) = false) := ⟨by decide +kernel⟩
+private def r1030 : P 4 117 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1031 : PLift (search 4 118 (extend d1026 118) = false) := ⟨by decide +kernel⟩
+private def r1031 : P 4 118 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1032 : PLift (search 4 119 (extend d1026 119) = false) := ⟨by decide +kernel⟩
+private def r1032 : P 4 119 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1033 : PLift (search 4 120 (extend d1026 120) = false) := ⟨by decide +kernel⟩
+private def r1033 : P 4 120 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1034 : PLift (search 4 121 (extend d1026 121) = false) := ⟨by decide +kernel⟩
+private def r1034 : P 4 121 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1035 : PLift (search 4 122 (extend d1026 122) = false) := ⟨by decide +kernel⟩
+private def r1035 : P 4 122 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1036 : PLift (search 4 123 (extend d1026 123) = false) := ⟨by decide +kernel⟩
+private def r1036 : P 4 123 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1037 : PLift (search 4 124 (extend d1026 124) = false) := ⟨by decide +kernel⟩
+private def r1037 : P 4 124 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1038 : PLift (search 4 125 (extend d1026 125) = false) := ⟨by decide +kernel⟩
+private def r1038 : P 4 125 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1039 : PLift (search 4 126 (extend d1026 126) = false) := ⟨by decide +kernel⟩
+private def r1039 : P 4 126 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1040 : PLift (search 4 127 (extend d1026 127) = false) := ⟨by decide +kernel⟩
+private def r1040 : P 4 127 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1041 : PLift (search 4 128 (extend d1026 128) = false) := ⟨by decide +kernel⟩
+private def r1041 : P 4 128 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1042 : PLift (search 4 129 (extend d1026 129) = false) := ⟨by decide +kernel⟩
+private def r1042 : P 4 129 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1043 : PLift (search 4 130 (extend d1026 130) = false) := ⟨by decide +kernel⟩
+private def r1043 : P 4 130 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1044 : PLift (search 4 131 (extend d1026 131) = false) := ⟨by decide +kernel⟩
+private def r1044 : P 4 131 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1045 : PLift (search 4 132 (extend d1026 132) = false) := ⟨by decide +kernel⟩
+private def r1045 : P 4 132 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1046 : PLift (search 4 134 (extend d1026 134) = false) := ⟨by decide +kernel⟩
+private def r1046 : P 4 134 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1047 : PLift (search 4 135 (extend d1026 135) = false) := ⟨by decide +kernel⟩
+private def r1047 : P 4 135 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1048 : PLift (search 4 137 (extend d1026 137) = false) := ⟨by decide +kernel⟩
+private def r1048 : P 4 137 d1026 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1049 : PLift (search 4 138 (extend d1026 138) = false) := ⟨by decide +kernel⟩
+private def r1049 : P 4 138 d1026 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1050 : PLift (search 5 139 (extend d830 139) = false) := ⟨by
-  change (search 4 114 (extend d1026 114) || (search 4 115 (extend d1026 115) || (search 4 116 (extend d1026 116) || (search 4 117 (extend d1026 117) || (search 4 118 (extend d1026 118) || (search 4 119 (extend d1026 119) || (search 4 120 (extend d1026 120) || (search 4 121 (extend d1026 121) || (search 4 122 (extend d1026 122) || (search 4 123 (extend d1026 123) || (search 4 124 (extend d1026 124) || (search 4 125 (extend d1026 125) || (search 4 126 (extend d1026 126) || (search 4 127 (extend d1026 127) || (search 4 128 (extend d1026 128) || (search 4 129 (extend d1026 129) || (search 4 130 (extend d1026 130) || (search 4 131 (extend d1026 131) || (search 4 132 (extend d1026 132) || (search 4 134 (extend d1026 134) || (search 4 135 (extend d1026 135) || (search 4 137 (extend d1026 137) || (search 4 138 (extend d1026 138) || (false)))))))))))))))))))))))) = false
-  rw [r1027.down, r1028.down, r1029.down, r1030.down, r1031.down, r1032.down, r1033.down, r1034.down, r1035.down, r1036.down, r1037.down, r1038.down, r1039.down, r1040.down, r1041.down, r1042.down, r1043.down, r1044.down, r1045.down, r1046.down, r1047.down, r1048.down, r1049.down]
-  rfl⟩
+private def r1050 : P 5 139 d830 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,134,135,137,138] (by decide +kernel) ⟨r1027, r1028, r1029, r1030, r1031, r1032, r1033, r1034, r1035, r1036, r1037, r1038, r1039, r1040, r1041, r1042, r1043, r1044, r1045, r1046, r1047, r1048, r1049⟩⟩
 
 private def d1051 : ℕ := (extend d830 140)
 
-set_option maxHeartbeats 0 in
-private def r1052 : PLift (search 4 114 (extend d1051 114) = false) := ⟨by decide +kernel⟩
+private def r1052 : P 4 114 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1053 : PLift (search 4 115 (extend d1051 115) = false) := ⟨by decide +kernel⟩
+private def r1053 : P 4 115 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1054 : PLift (search 4 116 (extend d1051 116) = false) := ⟨by decide +kernel⟩
+private def r1054 : P 4 116 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1055 : PLift (search 4 117 (extend d1051 117) = false) := ⟨by decide +kernel⟩
+private def r1055 : P 4 117 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1056 : PLift (search 4 118 (extend d1051 118) = false) := ⟨by decide +kernel⟩
+private def r1056 : P 4 118 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1057 : PLift (search 4 119 (extend d1051 119) = false) := ⟨by decide +kernel⟩
+private def r1057 : P 4 119 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1058 : PLift (search 4 120 (extend d1051 120) = false) := ⟨by decide +kernel⟩
+private def r1058 : P 4 120 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1059 : PLift (search 4 121 (extend d1051 121) = false) := ⟨by decide +kernel⟩
+private def r1059 : P 4 121 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1060 : PLift (search 4 122 (extend d1051 122) = false) := ⟨by decide +kernel⟩
+private def r1060 : P 4 122 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1061 : PLift (search 4 123 (extend d1051 123) = false) := ⟨by decide +kernel⟩
+private def r1061 : P 4 123 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1062 : PLift (search 4 124 (extend d1051 124) = false) := ⟨by decide +kernel⟩
+private def r1062 : P 4 124 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1063 : PLift (search 4 125 (extend d1051 125) = false) := ⟨by decide +kernel⟩
+private def r1063 : P 4 125 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1064 : PLift (search 4 126 (extend d1051 126) = false) := ⟨by decide +kernel⟩
+private def r1064 : P 4 126 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1065 : PLift (search 4 127 (extend d1051 127) = false) := ⟨by decide +kernel⟩
+private def r1065 : P 4 127 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1066 : PLift (search 4 128 (extend d1051 128) = false) := ⟨by decide +kernel⟩
+private def r1066 : P 4 128 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1067 : PLift (search 4 129 (extend d1051 129) = false) := ⟨by decide +kernel⟩
+private def r1067 : P 4 129 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1068 : PLift (search 4 130 (extend d1051 130) = false) := ⟨by decide +kernel⟩
+private def r1068 : P 4 130 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1069 : PLift (search 4 131 (extend d1051 131) = false) := ⟨by decide +kernel⟩
+private def r1069 : P 4 131 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1070 : PLift (search 4 132 (extend d1051 132) = false) := ⟨by decide +kernel⟩
+private def r1070 : P 4 132 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1071 : PLift (search 4 133 (extend d1051 133) = false) := ⟨by decide +kernel⟩
+private def r1071 : P 4 133 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1072 : PLift (search 4 135 (extend d1051 135) = false) := ⟨by decide +kernel⟩
+private def r1072 : P 4 135 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1073 : PLift (search 4 136 (extend d1051 136) = false) := ⟨by decide +kernel⟩
+private def r1073 : P 4 136 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1074 : PLift (search 4 138 (extend d1051 138) = false) := ⟨by decide +kernel⟩
+private def r1074 : P 4 138 d1051 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1075 : PLift (search 4 139 (extend d1051 139) = false) := ⟨by decide +kernel⟩
+private def r1075 : P 4 139 d1051 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1076 : PLift (search 5 140 (extend d830 140) = false) := ⟨by
-  change (search 4 114 (extend d1051 114) || (search 4 115 (extend d1051 115) || (search 4 116 (extend d1051 116) || (search 4 117 (extend d1051 117) || (search 4 118 (extend d1051 118) || (search 4 119 (extend d1051 119) || (search 4 120 (extend d1051 120) || (search 4 121 (extend d1051 121) || (search 4 122 (extend d1051 122) || (search 4 123 (extend d1051 123) || (search 4 124 (extend d1051 124) || (search 4 125 (extend d1051 125) || (search 4 126 (extend d1051 126) || (search 4 127 (extend d1051 127) || (search 4 128 (extend d1051 128) || (search 4 129 (extend d1051 129) || (search 4 130 (extend d1051 130) || (search 4 131 (extend d1051 131) || (search 4 132 (extend d1051 132) || (search 4 133 (extend d1051 133) || (search 4 135 (extend d1051 135) || (search 4 136 (extend d1051 136) || (search 4 138 (extend d1051 138) || (search 4 139 (extend d1051 139) || (false))))))))))))))))))))))))) = false
-  rw [r1052.down, r1053.down, r1054.down, r1055.down, r1056.down, r1057.down, r1058.down, r1059.down, r1060.down, r1061.down, r1062.down, r1063.down, r1064.down, r1065.down, r1066.down, r1067.down, r1068.down, r1069.down, r1070.down, r1071.down, r1072.down, r1073.down, r1074.down, r1075.down]
-  rfl⟩
+private def r1076 : P 5 140 d830 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,135,136,138,139] (by decide +kernel) ⟨r1052, r1053, r1054, r1055, r1056, r1057, r1058, r1059, r1060, r1061, r1062, r1063, r1064, r1065, r1066, r1067, r1068, r1069, r1070, r1071, r1072, r1073, r1074, r1075⟩⟩
 
 private def d1077 : ℕ := (extend d830 141)
 
-set_option maxHeartbeats 0 in
-private def r1078 : PLift (search 4 114 (extend d1077 114) = false) := ⟨by decide +kernel⟩
+private def r1078 : P 4 114 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1079 : PLift (search 4 115 (extend d1077 115) = false) := ⟨by decide +kernel⟩
+private def r1079 : P 4 115 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1080 : PLift (search 4 116 (extend d1077 116) = false) := ⟨by decide +kernel⟩
+private def r1080 : P 4 116 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1081 : PLift (search 4 117 (extend d1077 117) = false) := ⟨by decide +kernel⟩
+private def r1081 : P 4 117 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1082 : PLift (search 4 118 (extend d1077 118) = false) := ⟨by decide +kernel⟩
+private def r1082 : P 4 118 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1083 : PLift (search 4 119 (extend d1077 119) = false) := ⟨by decide +kernel⟩
+private def r1083 : P 4 119 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1084 : PLift (search 4 120 (extend d1077 120) = false) := ⟨by decide +kernel⟩
+private def r1084 : P 4 120 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1085 : PLift (search 4 121 (extend d1077 121) = false) := ⟨by decide +kernel⟩
+private def r1085 : P 4 121 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1086 : PLift (search 4 122 (extend d1077 122) = false) := ⟨by decide +kernel⟩
+private def r1086 : P 4 122 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1087 : PLift (search 4 123 (extend d1077 123) = false) := ⟨by decide +kernel⟩
+private def r1087 : P 4 123 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1088 : PLift (search 4 124 (extend d1077 124) = false) := ⟨by decide +kernel⟩
+private def r1088 : P 4 124 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1089 : PLift (search 4 125 (extend d1077 125) = false) := ⟨by decide +kernel⟩
+private def r1089 : P 4 125 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1090 : PLift (search 4 126 (extend d1077 126) = false) := ⟨by decide +kernel⟩
+private def r1090 : P 4 126 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1091 : PLift (search 4 127 (extend d1077 127) = false) := ⟨by decide +kernel⟩
+private def r1091 : P 4 127 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1092 : PLift (search 4 128 (extend d1077 128) = false) := ⟨by decide +kernel⟩
+private def r1092 : P 4 128 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1093 : PLift (search 4 129 (extend d1077 129) = false) := ⟨by decide +kernel⟩
+private def r1093 : P 4 129 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1094 : PLift (search 4 130 (extend d1077 130) = false) := ⟨by decide +kernel⟩
+private def r1094 : P 4 130 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1095 : PLift (search 4 131 (extend d1077 131) = false) := ⟨by decide +kernel⟩
+private def r1095 : P 4 131 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1096 : PLift (search 4 132 (extend d1077 132) = false) := ⟨by decide +kernel⟩
+private def r1096 : P 4 132 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1097 : PLift (search 4 133 (extend d1077 133) = false) := ⟨by decide +kernel⟩
+private def r1097 : P 4 133 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1098 : PLift (search 4 134 (extend d1077 134) = false) := ⟨by decide +kernel⟩
+private def r1098 : P 4 134 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1099 : PLift (search 4 136 (extend d1077 136) = false) := ⟨by decide +kernel⟩
+private def r1099 : P 4 136 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1100 : PLift (search 4 137 (extend d1077 137) = false) := ⟨by decide +kernel⟩
+private def r1100 : P 4 137 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1101 : PLift (search 4 139 (extend d1077 139) = false) := ⟨by decide +kernel⟩
+private def r1101 : P 4 139 d1077 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1102 : PLift (search 4 140 (extend d1077 140) = false) := ⟨by decide +kernel⟩
+private def r1102 : P 4 140 d1077 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1103 : PLift (search 5 141 (extend d830 141) = false) := ⟨by
-  change (search 4 114 (extend d1077 114) || (search 4 115 (extend d1077 115) || (search 4 116 (extend d1077 116) || (search 4 117 (extend d1077 117) || (search 4 118 (extend d1077 118) || (search 4 119 (extend d1077 119) || (search 4 120 (extend d1077 120) || (search 4 121 (extend d1077 121) || (search 4 122 (extend d1077 122) || (search 4 123 (extend d1077 123) || (search 4 124 (extend d1077 124) || (search 4 125 (extend d1077 125) || (search 4 126 (extend d1077 126) || (search 4 127 (extend d1077 127) || (search 4 128 (extend d1077 128) || (search 4 129 (extend d1077 129) || (search 4 130 (extend d1077 130) || (search 4 131 (extend d1077 131) || (search 4 132 (extend d1077 132) || (search 4 133 (extend d1077 133) || (search 4 134 (extend d1077 134) || (search 4 136 (extend d1077 136) || (search 4 137 (extend d1077 137) || (search 4 139 (extend d1077 139) || (search 4 140 (extend d1077 140) || (false)))))))))))))))))))))))))) = false
-  rw [r1078.down, r1079.down, r1080.down, r1081.down, r1082.down, r1083.down, r1084.down, r1085.down, r1086.down, r1087.down, r1088.down, r1089.down, r1090.down, r1091.down, r1092.down, r1093.down, r1094.down, r1095.down, r1096.down, r1097.down, r1098.down, r1099.down, r1100.down, r1101.down, r1102.down]
-  rfl⟩
+private def r1103 : P 5 141 d830 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,136,137,139,140] (by decide +kernel) ⟨r1078, r1079, r1080, r1081, r1082, r1083, r1084, r1085, r1086, r1087, r1088, r1089, r1090, r1091, r1092, r1093, r1094, r1095, r1096, r1097, r1098, r1099, r1100, r1101, r1102⟩⟩
 
 private def d1104 : ℕ := (extend d830 143)
 
-set_option maxHeartbeats 0 in
-private def r1105 : PLift (search 4 114 (extend d1104 114) = false) := ⟨by decide +kernel⟩
+private def r1105 : P 4 114 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1106 : PLift (search 4 115 (extend d1104 115) = false) := ⟨by decide +kernel⟩
+private def r1106 : P 4 115 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1107 : PLift (search 4 116 (extend d1104 116) = false) := ⟨by decide +kernel⟩
+private def r1107 : P 4 116 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1108 : PLift (search 4 117 (extend d1104 117) = false) := ⟨by decide +kernel⟩
+private def r1108 : P 4 117 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1109 : PLift (search 4 118 (extend d1104 118) = false) := ⟨by decide +kernel⟩
+private def r1109 : P 4 118 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1110 : PLift (search 4 119 (extend d1104 119) = false) := ⟨by decide +kernel⟩
+private def r1110 : P 4 119 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1111 : PLift (search 4 120 (extend d1104 120) = false) := ⟨by decide +kernel⟩
+private def r1111 : P 4 120 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1112 : PLift (search 4 121 (extend d1104 121) = false) := ⟨by decide +kernel⟩
+private def r1112 : P 4 121 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1113 : PLift (search 4 122 (extend d1104 122) = false) := ⟨by decide +kernel⟩
+private def r1113 : P 4 122 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1114 : PLift (search 4 123 (extend d1104 123) = false) := ⟨by decide +kernel⟩
+private def r1114 : P 4 123 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1115 : PLift (search 4 124 (extend d1104 124) = false) := ⟨by decide +kernel⟩
+private def r1115 : P 4 124 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1116 : PLift (search 4 125 (extend d1104 125) = false) := ⟨by decide +kernel⟩
+private def r1116 : P 4 125 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1117 : PLift (search 4 126 (extend d1104 126) = false) := ⟨by decide +kernel⟩
+private def r1117 : P 4 126 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1118 : PLift (search 4 127 (extend d1104 127) = false) := ⟨by decide +kernel⟩
+private def r1118 : P 4 127 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1119 : PLift (search 4 128 (extend d1104 128) = false) := ⟨by decide +kernel⟩
+private def r1119 : P 4 128 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1120 : PLift (search 4 129 (extend d1104 129) = false) := ⟨by decide +kernel⟩
+private def r1120 : P 4 129 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1121 : PLift (search 4 130 (extend d1104 130) = false) := ⟨by decide +kernel⟩
+private def r1121 : P 4 130 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1122 : PLift (search 4 131 (extend d1104 131) = false) := ⟨by decide +kernel⟩
+private def r1122 : P 4 131 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1123 : PLift (search 4 132 (extend d1104 132) = false) := ⟨by decide +kernel⟩
+private def r1123 : P 4 132 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1124 : PLift (search 4 133 (extend d1104 133) = false) := ⟨by decide +kernel⟩
+private def r1124 : P 4 133 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1125 : PLift (search 4 134 (extend d1104 134) = false) := ⟨by decide +kernel⟩
+private def r1125 : P 4 134 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1126 : PLift (search 4 135 (extend d1104 135) = false) := ⟨by decide +kernel⟩
+private def r1126 : P 4 135 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1127 : PLift (search 4 136 (extend d1104 136) = false) := ⟨by decide +kernel⟩
+private def r1127 : P 4 136 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1128 : PLift (search 4 138 (extend d1104 138) = false) := ⟨by decide +kernel⟩
+private def r1128 : P 4 138 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1129 : PLift (search 4 139 (extend d1104 139) = false) := ⟨by decide +kernel⟩
+private def r1129 : P 4 139 d1104 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1130 : PLift (search 4 141 (extend d1104 141) = false) := ⟨by decide +kernel⟩
+private def r1130 : P 4 141 d1104 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1131 : PLift (search 5 143 (extend d830 143) = false) := ⟨by
-  change (search 4 114 (extend d1104 114) || (search 4 115 (extend d1104 115) || (search 4 116 (extend d1104 116) || (search 4 117 (extend d1104 117) || (search 4 118 (extend d1104 118) || (search 4 119 (extend d1104 119) || (search 4 120 (extend d1104 120) || (search 4 121 (extend d1104 121) || (search 4 122 (extend d1104 122) || (search 4 123 (extend d1104 123) || (search 4 124 (extend d1104 124) || (search 4 125 (extend d1104 125) || (search 4 126 (extend d1104 126) || (search 4 127 (extend d1104 127) || (search 4 128 (extend d1104 128) || (search 4 129 (extend d1104 129) || (search 4 130 (extend d1104 130) || (search 4 131 (extend d1104 131) || (search 4 132 (extend d1104 132) || (search 4 133 (extend d1104 133) || (search 4 134 (extend d1104 134) || (search 4 135 (extend d1104 135) || (search 4 136 (extend d1104 136) || (search 4 138 (extend d1104 138) || (search 4 139 (extend d1104 139) || (search 4 141 (extend d1104 141) || (false))))))))))))))))))))))))))) = false
-  rw [r1105.down, r1106.down, r1107.down, r1108.down, r1109.down, r1110.down, r1111.down, r1112.down, r1113.down, r1114.down, r1115.down, r1116.down, r1117.down, r1118.down, r1119.down, r1120.down, r1121.down, r1122.down, r1123.down, r1124.down, r1125.down, r1126.down, r1127.down, r1128.down, r1129.down, r1130.down]
-  rfl⟩
+private def r1131 : P 5 143 d830 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,138,139,141] (by decide +kernel) ⟨r1105, r1106, r1107, r1108, r1109, r1110, r1111, r1112, r1113, r1114, r1115, r1116, r1117, r1118, r1119, r1120, r1121, r1122, r1123, r1124, r1125, r1126, r1127, r1128, r1129, r1130⟩⟩
 
 private def d1132 : ℕ := (extend d830 144)
 
-set_option maxHeartbeats 0 in
-private def r1133 : PLift (search 4 114 (extend d1132 114) = false) := ⟨by decide +kernel⟩
+private def r1133 : P 4 114 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1134 : PLift (search 4 115 (extend d1132 115) = false) := ⟨by decide +kernel⟩
+private def r1134 : P 4 115 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1135 : PLift (search 4 116 (extend d1132 116) = false) := ⟨by decide +kernel⟩
+private def r1135 : P 4 116 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1136 : PLift (search 4 117 (extend d1132 117) = false) := ⟨by decide +kernel⟩
+private def r1136 : P 4 117 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1137 : PLift (search 4 118 (extend d1132 118) = false) := ⟨by decide +kernel⟩
+private def r1137 : P 4 118 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1138 : PLift (search 4 119 (extend d1132 119) = false) := ⟨by decide +kernel⟩
+private def r1138 : P 4 119 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1139 : PLift (search 4 120 (extend d1132 120) = false) := ⟨by decide +kernel⟩
+private def r1139 : P 4 120 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1140 : PLift (search 4 121 (extend d1132 121) = false) := ⟨by decide +kernel⟩
+private def r1140 : P 4 121 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1141 : PLift (search 4 122 (extend d1132 122) = false) := ⟨by decide +kernel⟩
+private def r1141 : P 4 122 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1142 : PLift (search 4 123 (extend d1132 123) = false) := ⟨by decide +kernel⟩
+private def r1142 : P 4 123 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1143 : PLift (search 4 124 (extend d1132 124) = false) := ⟨by decide +kernel⟩
+private def r1143 : P 4 124 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1144 : PLift (search 4 125 (extend d1132 125) = false) := ⟨by decide +kernel⟩
+private def r1144 : P 4 125 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1145 : PLift (search 4 126 (extend d1132 126) = false) := ⟨by decide +kernel⟩
+private def r1145 : P 4 126 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1146 : PLift (search 4 127 (extend d1132 127) = false) := ⟨by decide +kernel⟩
+private def r1146 : P 4 127 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1147 : PLift (search 4 128 (extend d1132 128) = false) := ⟨by decide +kernel⟩
+private def r1147 : P 4 128 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1148 : PLift (search 4 129 (extend d1132 129) = false) := ⟨by decide +kernel⟩
+private def r1148 : P 4 129 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1149 : PLift (search 4 130 (extend d1132 130) = false) := ⟨by decide +kernel⟩
+private def r1149 : P 4 130 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1150 : PLift (search 4 131 (extend d1132 131) = false) := ⟨by decide +kernel⟩
+private def r1150 : P 4 131 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1151 : PLift (search 4 132 (extend d1132 132) = false) := ⟨by decide +kernel⟩
+private def r1151 : P 4 132 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1152 : PLift (search 4 133 (extend d1132 133) = false) := ⟨by decide +kernel⟩
+private def r1152 : P 4 133 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1153 : PLift (search 4 134 (extend d1132 134) = false) := ⟨by decide +kernel⟩
+private def r1153 : P 4 134 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1154 : PLift (search 4 135 (extend d1132 135) = false) := ⟨by decide +kernel⟩
+private def r1154 : P 4 135 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1155 : PLift (search 4 136 (extend d1132 136) = false) := ⟨by decide +kernel⟩
+private def r1155 : P 4 136 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1156 : PLift (search 4 137 (extend d1132 137) = false) := ⟨by decide +kernel⟩
+private def r1156 : P 4 137 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1157 : PLift (search 4 139 (extend d1132 139) = false) := ⟨by decide +kernel⟩
+private def r1157 : P 4 139 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1158 : PLift (search 4 140 (extend d1132 140) = false) := ⟨by decide +kernel⟩
+private def r1158 : P 4 140 d1132 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1159 : PLift (search 4 143 (extend d1132 143) = false) := ⟨by decide +kernel⟩
+private def r1159 : P 4 143 d1132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1160 : PLift (search 5 144 (extend d830 144) = false) := ⟨by
-  change (search 4 114 (extend d1132 114) || (search 4 115 (extend d1132 115) || (search 4 116 (extend d1132 116) || (search 4 117 (extend d1132 117) || (search 4 118 (extend d1132 118) || (search 4 119 (extend d1132 119) || (search 4 120 (extend d1132 120) || (search 4 121 (extend d1132 121) || (search 4 122 (extend d1132 122) || (search 4 123 (extend d1132 123) || (search 4 124 (extend d1132 124) || (search 4 125 (extend d1132 125) || (search 4 126 (extend d1132 126) || (search 4 127 (extend d1132 127) || (search 4 128 (extend d1132 128) || (search 4 129 (extend d1132 129) || (search 4 130 (extend d1132 130) || (search 4 131 (extend d1132 131) || (search 4 132 (extend d1132 132) || (search 4 133 (extend d1132 133) || (search 4 134 (extend d1132 134) || (search 4 135 (extend d1132 135) || (search 4 136 (extend d1132 136) || (search 4 137 (extend d1132 137) || (search 4 139 (extend d1132 139) || (search 4 140 (extend d1132 140) || (search 4 143 (extend d1132 143) || (false)))))))))))))))))))))))))))) = false
-  rw [r1133.down, r1134.down, r1135.down, r1136.down, r1137.down, r1138.down, r1139.down, r1140.down, r1141.down, r1142.down, r1143.down, r1144.down, r1145.down, r1146.down, r1147.down, r1148.down, r1149.down, r1150.down, r1151.down, r1152.down, r1153.down, r1154.down, r1155.down, r1156.down, r1157.down, r1158.down, r1159.down]
-  rfl⟩
+private def r1160 : P 5 144 d830 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,139,140,143] (by decide +kernel) ⟨r1133, r1134, r1135, r1136, r1137, r1138, r1139, r1140, r1141, r1142, r1143, r1144, r1145, r1146, r1147, r1148, r1149, r1150, r1151, r1152, r1153, r1154, r1155, r1156, r1157, r1158, r1159⟩⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1161 : PLift (search 6 145 (extend start 145) = false) := ⟨by
-  change (search 5 129 (extend d830 129) || (search 5 130 (extend d830 130) || (search 5 131 (extend d830 131) || (search 5 132 (extend d830 132) || (search 5 133 (extend d830 133) || (search 5 134 (extend d830 134) || (search 5 135 (extend d830 135) || (search 5 136 (extend d830 136) || (search 5 137 (extend d830 137) || (search 5 138 (extend d830 138) || (search 5 139 (extend d830 139) || (search 5 140 (extend d830 140) || (search 5 141 (extend d830 141) || (search 5 143 (extend d830 143) || (search 5 144 (extend d830 144) || (false)))))))))))))))) = false
-  rw [r845.down, r861.down, r878.down, r896.down, r915.down, r935.down, r956.down, r978.down, r1001.down, r1025.down, r1050.down, r1076.down, r1103.down, r1131.down, r1160.down]
-  rfl⟩
+private def r1161 : P 6 145 start := ⟨node [129,130,131,132,133,134,135,136,137,138,139,140,141,143,144] (by decide +kernel) ⟨r845, r861, r878, r896, r915, r935, r956, r978, r1001, r1025, r1050, r1076, r1103, r1131, r1160⟩⟩
 
 private def d1162 : ℕ := (extend start 146)
 
-set_option maxHeartbeats 0 in
-private def r1163 : PLift (search 5 129 (extend d1162 129) = false) := ⟨by decide +kernel⟩
+private def r1163 : P 5 129 d1162 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1164 : PLift (search 5 130 (extend d1162 130) = false) := ⟨by decide +kernel⟩
+private def r1164 : P 5 130 d1162 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1165 : PLift (search 5 131 (extend d1162 131) = false) := ⟨by decide +kernel⟩
+private def r1165 : P 5 131 d1162 := ⟨by decide +kernel⟩
 
 private def d1166 : ℕ := (extend d1162 132)
 
-set_option maxHeartbeats 0 in
-private def r1167 : PLift (search 4 114 (extend d1166 114) = false) := ⟨by decide +kernel⟩
+private def r1167 : P 4 114 d1166 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1168 : PLift (search 4 115 (extend d1166 115) = false) := ⟨by decide +kernel⟩
+private def r1168 : P 4 115 d1166 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1169 : PLift (search 4 116 (extend d1166 116) = false) := ⟨by decide +kernel⟩
+private def r1169 : P 4 116 d1166 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1170 : PLift (search 4 117 (extend d1166 117) = false) := ⟨by decide +kernel⟩
+private def r1170 : P 4 117 d1166 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1171 : PLift (search 4 118 (extend d1166 118) = false) := ⟨by decide +kernel⟩
+private def r1171 : P 4 118 d1166 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1172 : PLift (search 4 119 (extend d1166 119) = false) := ⟨by decide +kernel⟩
+private def r1172 : P 4 119 d1166 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1173 : PLift (search 4 120 (extend d1166 120) = false) := ⟨by decide +kernel⟩
+private def r1173 : P 4 120 d1166 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1174 : PLift (search 4 121 (extend d1166 121) = false) := ⟨by decide +kernel⟩
+private def r1174 : P 4 121 d1166 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1175 : PLift (search 4 122 (extend d1166 122) = false) := ⟨by decide +kernel⟩
+private def r1175 : P 4 122 d1166 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1176 : PLift (search 4 123 (extend d1166 123) = false) := ⟨by decide +kernel⟩
+private def r1176 : P 4 123 d1166 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1177 : PLift (search 4 124 (extend d1166 124) = false) := ⟨by decide +kernel⟩
+private def r1177 : P 4 124 d1166 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1178 : PLift (search 4 125 (extend d1166 125) = false) := ⟨by decide +kernel⟩
+private def r1178 : P 4 125 d1166 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1179 : PLift (search 4 126 (extend d1166 126) = false) := ⟨by decide +kernel⟩
+private def r1179 : P 4 126 d1166 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1180 : PLift (search 4 128 (extend d1166 128) = false) := ⟨by decide +kernel⟩
+private def r1180 : P 4 128 d1166 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1181 : PLift (search 4 131 (extend d1166 131) = false) := ⟨by decide +kernel⟩
+private def r1181 : P 4 131 d1166 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1182 : PLift (search 5 132 (extend d1162 132) = false) := ⟨by
-  change (search 4 114 (extend d1166 114) || (search 4 115 (extend d1166 115) || (search 4 116 (extend d1166 116) || (search 4 117 (extend d1166 117) || (search 4 118 (extend d1166 118) || (search 4 119 (extend d1166 119) || (search 4 120 (extend d1166 120) || (search 4 121 (extend d1166 121) || (search 4 122 (extend d1166 122) || (search 4 123 (extend d1166 123) || (search 4 124 (extend d1166 124) || (search 4 125 (extend d1166 125) || (search 4 126 (extend d1166 126) || (search 4 128 (extend d1166 128) || (search 4 131 (extend d1166 131) || (false)))))))))))))))) = false
-  rw [r1167.down, r1168.down, r1169.down, r1170.down, r1171.down, r1172.down, r1173.down, r1174.down, r1175.down, r1176.down, r1177.down, r1178.down, r1179.down, r1180.down, r1181.down]
-  rfl⟩
+private def r1182 : P 5 132 d1162 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,128,131] (by decide +kernel) ⟨r1167, r1168, r1169, r1170, r1171, r1172, r1173, r1174, r1175, r1176, r1177, r1178, r1179, r1180, r1181⟩⟩
 
 private def d1183 : ℕ := (extend d1162 133)
 
-set_option maxHeartbeats 0 in
-private def r1184 : PLift (search 4 114 (extend d1183 114) = false) := ⟨by decide +kernel⟩
+private def r1184 : P 4 114 d1183 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1185 : PLift (search 4 115 (extend d1183 115) = false) := ⟨by decide +kernel⟩
+private def r1185 : P 4 115 d1183 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1186 : PLift (search 4 116 (extend d1183 116) = false) := ⟨by decide +kernel⟩
+private def r1186 : P 4 116 d1183 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1187 : PLift (search 4 117 (extend d1183 117) = false) := ⟨by decide +kernel⟩
+private def r1187 : P 4 117 d1183 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1188 : PLift (search 4 118 (extend d1183 118) = false) := ⟨by decide +kernel⟩
+private def r1188 : P 4 118 d1183 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1189 : PLift (search 4 119 (extend d1183 119) = false) := ⟨by decide +kernel⟩
+private def r1189 : P 4 119 d1183 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1190 : PLift (search 4 120 (extend d1183 120) = false) := ⟨by decide +kernel⟩
+private def r1190 : P 4 120 d1183 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1191 : PLift (search 4 121 (extend d1183 121) = false) := ⟨by decide +kernel⟩
+private def r1191 : P 4 121 d1183 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1192 : PLift (search 4 122 (extend d1183 122) = false) := ⟨by decide +kernel⟩
+private def r1192 : P 4 122 d1183 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1193 : PLift (search 4 123 (extend d1183 123) = false) := ⟨by decide +kernel⟩
+private def r1193 : P 4 123 d1183 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1194 : PLift (search 4 124 (extend d1183 124) = false) := ⟨by decide +kernel⟩
+private def r1194 : P 4 124 d1183 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1195 : PLift (search 4 125 (extend d1183 125) = false) := ⟨by decide +kernel⟩
+private def r1195 : P 4 125 d1183 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1196 : PLift (search 4 126 (extend d1183 126) = false) := ⟨by decide +kernel⟩
+private def r1196 : P 4 126 d1183 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1197 : PLift (search 4 127 (extend d1183 127) = false) := ⟨by decide +kernel⟩
+private def r1197 : P 4 127 d1183 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1198 : PLift (search 4 129 (extend d1183 129) = false) := ⟨by decide +kernel⟩
+private def r1198 : P 4 129 d1183 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1199 : PLift (search 4 132 (extend d1183 132) = false) := ⟨by decide +kernel⟩
+private def r1199 : P 4 132 d1183 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1200 : PLift (search 5 133 (extend d1162 133) = false) := ⟨by
-  change (search 4 114 (extend d1183 114) || (search 4 115 (extend d1183 115) || (search 4 116 (extend d1183 116) || (search 4 117 (extend d1183 117) || (search 4 118 (extend d1183 118) || (search 4 119 (extend d1183 119) || (search 4 120 (extend d1183 120) || (search 4 121 (extend d1183 121) || (search 4 122 (extend d1183 122) || (search 4 123 (extend d1183 123) || (search 4 124 (extend d1183 124) || (search 4 125 (extend d1183 125) || (search 4 126 (extend d1183 126) || (search 4 127 (extend d1183 127) || (search 4 129 (extend d1183 129) || (search 4 132 (extend d1183 132) || (false))))))))))))))))) = false
-  rw [r1184.down, r1185.down, r1186.down, r1187.down, r1188.down, r1189.down, r1190.down, r1191.down, r1192.down, r1193.down, r1194.down, r1195.down, r1196.down, r1197.down, r1198.down, r1199.down]
-  rfl⟩
+private def r1200 : P 5 133 d1162 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,129,132] (by decide +kernel) ⟨r1184, r1185, r1186, r1187, r1188, r1189, r1190, r1191, r1192, r1193, r1194, r1195, r1196, r1197, r1198, r1199⟩⟩
 
 private def d1201 : ℕ := (extend d1162 134)
 
-set_option maxHeartbeats 0 in
-private def r1202 : PLift (search 4 114 (extend d1201 114) = false) := ⟨by decide +kernel⟩
+private def r1202 : P 4 114 d1201 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1203 : PLift (search 4 115 (extend d1201 115) = false) := ⟨by decide +kernel⟩
+private def r1203 : P 4 115 d1201 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1204 : PLift (search 4 116 (extend d1201 116) = false) := ⟨by decide +kernel⟩
+private def r1204 : P 4 116 d1201 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1205 : PLift (search 4 117 (extend d1201 117) = false) := ⟨by decide +kernel⟩
+private def r1205 : P 4 117 d1201 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1206 : PLift (search 4 118 (extend d1201 118) = false) := ⟨by decide +kernel⟩
+private def r1206 : P 4 118 d1201 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1207 : PLift (search 4 119 (extend d1201 119) = false) := ⟨by decide +kernel⟩
+private def r1207 : P 4 119 d1201 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1208 : PLift (search 4 120 (extend d1201 120) = false) := ⟨by decide +kernel⟩
+private def r1208 : P 4 120 d1201 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1209 : PLift (search 4 121 (extend d1201 121) = false) := ⟨by decide +kernel⟩
+private def r1209 : P 4 121 d1201 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1210 : PLift (search 4 122 (extend d1201 122) = false) := ⟨by decide +kernel⟩
+private def r1210 : P 4 122 d1201 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1211 : PLift (search 4 123 (extend d1201 123) = false) := ⟨by decide +kernel⟩
+private def r1211 : P 4 123 d1201 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1212 : PLift (search 4 124 (extend d1201 124) = false) := ⟨by decide +kernel⟩
+private def r1212 : P 4 124 d1201 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1213 : PLift (search 4 125 (extend d1201 125) = false) := ⟨by decide +kernel⟩
+private def r1213 : P 4 125 d1201 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1214 : PLift (search 4 126 (extend d1201 126) = false) := ⟨by decide +kernel⟩
+private def r1214 : P 4 126 d1201 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1215 : PLift (search 4 127 (extend d1201 127) = false) := ⟨by decide +kernel⟩
+private def r1215 : P 4 127 d1201 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1216 : PLift (search 4 128 (extend d1201 128) = false) := ⟨by decide +kernel⟩
+private def r1216 : P 4 128 d1201 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1217 : PLift (search 4 130 (extend d1201 130) = false) := ⟨by decide +kernel⟩
+private def r1217 : P 4 130 d1201 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1218 : PLift (search 4 133 (extend d1201 133) = false) := ⟨by decide +kernel⟩
+private def r1218 : P 4 133 d1201 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1219 : PLift (search 5 134 (extend d1162 134) = false) := ⟨by
-  change (search 4 114 (extend d1201 114) || (search 4 115 (extend d1201 115) || (search 4 116 (extend d1201 116) || (search 4 117 (extend d1201 117) || (search 4 118 (extend d1201 118) || (search 4 119 (extend d1201 119) || (search 4 120 (extend d1201 120) || (search 4 121 (extend d1201 121) || (search 4 122 (extend d1201 122) || (search 4 123 (extend d1201 123) || (search 4 124 (extend d1201 124) || (search 4 125 (extend d1201 125) || (search 4 126 (extend d1201 126) || (search 4 127 (extend d1201 127) || (search 4 128 (extend d1201 128) || (search 4 130 (extend d1201 130) || (search 4 133 (extend d1201 133) || (false)))))))))))))))))) = false
-  rw [r1202.down, r1203.down, r1204.down, r1205.down, r1206.down, r1207.down, r1208.down, r1209.down, r1210.down, r1211.down, r1212.down, r1213.down, r1214.down, r1215.down, r1216.down, r1217.down, r1218.down]
-  rfl⟩
+private def r1219 : P 5 134 d1162 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,130,133] (by decide +kernel) ⟨r1202, r1203, r1204, r1205, r1206, r1207, r1208, r1209, r1210, r1211, r1212, r1213, r1214, r1215, r1216, r1217, r1218⟩⟩
 
 private def d1220 : ℕ := (extend d1162 135)
 
-set_option maxHeartbeats 0 in
-private def r1221 : PLift (search 4 114 (extend d1220 114) = false) := ⟨by decide +kernel⟩
+private def r1221 : P 4 114 d1220 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1222 : PLift (search 4 115 (extend d1220 115) = false) := ⟨by decide +kernel⟩
+private def r1222 : P 4 115 d1220 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1223 : PLift (search 4 116 (extend d1220 116) = false) := ⟨by decide +kernel⟩
+private def r1223 : P 4 116 d1220 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1224 : PLift (search 4 117 (extend d1220 117) = false) := ⟨by decide +kernel⟩
+private def r1224 : P 4 117 d1220 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1225 : PLift (search 4 118 (extend d1220 118) = false) := ⟨by decide +kernel⟩
+private def r1225 : P 4 118 d1220 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1226 : PLift (search 4 119 (extend d1220 119) = false) := ⟨by decide +kernel⟩
+private def r1226 : P 4 119 d1220 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1227 : PLift (search 4 120 (extend d1220 120) = false) := ⟨by decide +kernel⟩
+private def r1227 : P 4 120 d1220 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1228 : PLift (search 4 121 (extend d1220 121) = false) := ⟨by decide +kernel⟩
+private def r1228 : P 4 121 d1220 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1229 : PLift (search 4 122 (extend d1220 122) = false) := ⟨by decide +kernel⟩
+private def r1229 : P 4 122 d1220 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1230 : PLift (search 4 123 (extend d1220 123) = false) := ⟨by decide +kernel⟩
+private def r1230 : P 4 123 d1220 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1231 : PLift (search 4 124 (extend d1220 124) = false) := ⟨by decide +kernel⟩
+private def r1231 : P 4 124 d1220 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1232 : PLift (search 4 125 (extend d1220 125) = false) := ⟨by decide +kernel⟩
+private def r1232 : P 4 125 d1220 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1233 : PLift (search 4 126 (extend d1220 126) = false) := ⟨by decide +kernel⟩
+private def r1233 : P 4 126 d1220 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1234 : PLift (search 4 127 (extend d1220 127) = false) := ⟨by decide +kernel⟩
+private def r1234 : P 4 127 d1220 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1235 : PLift (search 4 128 (extend d1220 128) = false) := ⟨by decide +kernel⟩
+private def r1235 : P 4 128 d1220 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1236 : PLift (search 4 129 (extend d1220 129) = false) := ⟨by decide +kernel⟩
+private def r1236 : P 4 129 d1220 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1237 : PLift (search 4 131 (extend d1220 131) = false) := ⟨by decide +kernel⟩
+private def r1237 : P 4 131 d1220 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1238 : PLift (search 4 134 (extend d1220 134) = false) := ⟨by decide +kernel⟩
+private def r1238 : P 4 134 d1220 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1239 : PLift (search 5 135 (extend d1162 135) = false) := ⟨by
-  change (search 4 114 (extend d1220 114) || (search 4 115 (extend d1220 115) || (search 4 116 (extend d1220 116) || (search 4 117 (extend d1220 117) || (search 4 118 (extend d1220 118) || (search 4 119 (extend d1220 119) || (search 4 120 (extend d1220 120) || (search 4 121 (extend d1220 121) || (search 4 122 (extend d1220 122) || (search 4 123 (extend d1220 123) || (search 4 124 (extend d1220 124) || (search 4 125 (extend d1220 125) || (search 4 126 (extend d1220 126) || (search 4 127 (extend d1220 127) || (search 4 128 (extend d1220 128) || (search 4 129 (extend d1220 129) || (search 4 131 (extend d1220 131) || (search 4 134 (extend d1220 134) || (false))))))))))))))))))) = false
-  rw [r1221.down, r1222.down, r1223.down, r1224.down, r1225.down, r1226.down, r1227.down, r1228.down, r1229.down, r1230.down, r1231.down, r1232.down, r1233.down, r1234.down, r1235.down, r1236.down, r1237.down, r1238.down]
-  rfl⟩
+private def r1239 : P 5 135 d1162 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,131,134] (by decide +kernel) ⟨r1221, r1222, r1223, r1224, r1225, r1226, r1227, r1228, r1229, r1230, r1231, r1232, r1233, r1234, r1235, r1236, r1237, r1238⟩⟩
 
 private def d1240 : ℕ := (extend d1162 136)
 
-set_option maxHeartbeats 0 in
-private def r1241 : PLift (search 4 114 (extend d1240 114) = false) := ⟨by decide +kernel⟩
+private def r1241 : P 4 114 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1242 : PLift (search 4 115 (extend d1240 115) = false) := ⟨by decide +kernel⟩
+private def r1242 : P 4 115 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1243 : PLift (search 4 116 (extend d1240 116) = false) := ⟨by decide +kernel⟩
+private def r1243 : P 4 116 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1244 : PLift (search 4 117 (extend d1240 117) = false) := ⟨by decide +kernel⟩
+private def r1244 : P 4 117 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1245 : PLift (search 4 118 (extend d1240 118) = false) := ⟨by decide +kernel⟩
+private def r1245 : P 4 118 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1246 : PLift (search 4 119 (extend d1240 119) = false) := ⟨by decide +kernel⟩
+private def r1246 : P 4 119 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1247 : PLift (search 4 120 (extend d1240 120) = false) := ⟨by decide +kernel⟩
+private def r1247 : P 4 120 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1248 : PLift (search 4 121 (extend d1240 121) = false) := ⟨by decide +kernel⟩
+private def r1248 : P 4 121 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1249 : PLift (search 4 122 (extend d1240 122) = false) := ⟨by decide +kernel⟩
+private def r1249 : P 4 122 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1250 : PLift (search 4 123 (extend d1240 123) = false) := ⟨by decide +kernel⟩
+private def r1250 : P 4 123 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1251 : PLift (search 4 124 (extend d1240 124) = false) := ⟨by decide +kernel⟩
+private def r1251 : P 4 124 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1252 : PLift (search 4 125 (extend d1240 125) = false) := ⟨by decide +kernel⟩
+private def r1252 : P 4 125 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1253 : PLift (search 4 126 (extend d1240 126) = false) := ⟨by decide +kernel⟩
+private def r1253 : P 4 126 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1254 : PLift (search 4 127 (extend d1240 127) = false) := ⟨by decide +kernel⟩
+private def r1254 : P 4 127 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1255 : PLift (search 4 128 (extend d1240 128) = false) := ⟨by decide +kernel⟩
+private def r1255 : P 4 128 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1256 : PLift (search 4 129 (extend d1240 129) = false) := ⟨by decide +kernel⟩
+private def r1256 : P 4 129 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1257 : PLift (search 4 130 (extend d1240 130) = false) := ⟨by decide +kernel⟩
+private def r1257 : P 4 130 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1258 : PLift (search 4 132 (extend d1240 132) = false) := ⟨by decide +kernel⟩
+private def r1258 : P 4 132 d1240 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1259 : PLift (search 4 135 (extend d1240 135) = false) := ⟨by decide +kernel⟩
+private def r1259 : P 4 135 d1240 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1260 : PLift (search 5 136 (extend d1162 136) = false) := ⟨by
-  change (search 4 114 (extend d1240 114) || (search 4 115 (extend d1240 115) || (search 4 116 (extend d1240 116) || (search 4 117 (extend d1240 117) || (search 4 118 (extend d1240 118) || (search 4 119 (extend d1240 119) || (search 4 120 (extend d1240 120) || (search 4 121 (extend d1240 121) || (search 4 122 (extend d1240 122) || (search 4 123 (extend d1240 123) || (search 4 124 (extend d1240 124) || (search 4 125 (extend d1240 125) || (search 4 126 (extend d1240 126) || (search 4 127 (extend d1240 127) || (search 4 128 (extend d1240 128) || (search 4 129 (extend d1240 129) || (search 4 130 (extend d1240 130) || (search 4 132 (extend d1240 132) || (search 4 135 (extend d1240 135) || (false)))))))))))))))))))) = false
-  rw [r1241.down, r1242.down, r1243.down, r1244.down, r1245.down, r1246.down, r1247.down, r1248.down, r1249.down, r1250.down, r1251.down, r1252.down, r1253.down, r1254.down, r1255.down, r1256.down, r1257.down, r1258.down, r1259.down]
-  rfl⟩
+private def r1260 : P 5 136 d1162 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,132,135] (by decide +kernel) ⟨r1241, r1242, r1243, r1244, r1245, r1246, r1247, r1248, r1249, r1250, r1251, r1252, r1253, r1254, r1255, r1256, r1257, r1258, r1259⟩⟩
 
 private def d1261 : ℕ := (extend d1162 137)
 
-set_option maxHeartbeats 0 in
-private def r1262 : PLift (search 4 114 (extend d1261 114) = false) := ⟨by decide +kernel⟩
+private def r1262 : P 4 114 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1263 : PLift (search 4 115 (extend d1261 115) = false) := ⟨by decide +kernel⟩
+private def r1263 : P 4 115 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1264 : PLift (search 4 116 (extend d1261 116) = false) := ⟨by decide +kernel⟩
+private def r1264 : P 4 116 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1265 : PLift (search 4 117 (extend d1261 117) = false) := ⟨by decide +kernel⟩
+private def r1265 : P 4 117 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1266 : PLift (search 4 118 (extend d1261 118) = false) := ⟨by decide +kernel⟩
+private def r1266 : P 4 118 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1267 : PLift (search 4 119 (extend d1261 119) = false) := ⟨by decide +kernel⟩
+private def r1267 : P 4 119 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1268 : PLift (search 4 120 (extend d1261 120) = false) := ⟨by decide +kernel⟩
+private def r1268 : P 4 120 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1269 : PLift (search 4 121 (extend d1261 121) = false) := ⟨by decide +kernel⟩
+private def r1269 : P 4 121 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1270 : PLift (search 4 122 (extend d1261 122) = false) := ⟨by decide +kernel⟩
+private def r1270 : P 4 122 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1271 : PLift (search 4 123 (extend d1261 123) = false) := ⟨by decide +kernel⟩
+private def r1271 : P 4 123 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1272 : PLift (search 4 124 (extend d1261 124) = false) := ⟨by decide +kernel⟩
+private def r1272 : P 4 124 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1273 : PLift (search 4 125 (extend d1261 125) = false) := ⟨by decide +kernel⟩
+private def r1273 : P 4 125 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1274 : PLift (search 4 126 (extend d1261 126) = false) := ⟨by decide +kernel⟩
+private def r1274 : P 4 126 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1275 : PLift (search 4 127 (extend d1261 127) = false) := ⟨by decide +kernel⟩
+private def r1275 : P 4 127 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1276 : PLift (search 4 128 (extend d1261 128) = false) := ⟨by decide +kernel⟩
+private def r1276 : P 4 128 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1277 : PLift (search 4 129 (extend d1261 129) = false) := ⟨by decide +kernel⟩
+private def r1277 : P 4 129 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1278 : PLift (search 4 130 (extend d1261 130) = false) := ⟨by decide +kernel⟩
+private def r1278 : P 4 130 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1279 : PLift (search 4 131 (extend d1261 131) = false) := ⟨by decide +kernel⟩
+private def r1279 : P 4 131 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1280 : PLift (search 4 133 (extend d1261 133) = false) := ⟨by decide +kernel⟩
+private def r1280 : P 4 133 d1261 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1281 : PLift (search 4 136 (extend d1261 136) = false) := ⟨by decide +kernel⟩
+private def r1281 : P 4 136 d1261 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1282 : PLift (search 5 137 (extend d1162 137) = false) := ⟨by
-  change (search 4 114 (extend d1261 114) || (search 4 115 (extend d1261 115) || (search 4 116 (extend d1261 116) || (search 4 117 (extend d1261 117) || (search 4 118 (extend d1261 118) || (search 4 119 (extend d1261 119) || (search 4 120 (extend d1261 120) || (search 4 121 (extend d1261 121) || (search 4 122 (extend d1261 122) || (search 4 123 (extend d1261 123) || (search 4 124 (extend d1261 124) || (search 4 125 (extend d1261 125) || (search 4 126 (extend d1261 126) || (search 4 127 (extend d1261 127) || (search 4 128 (extend d1261 128) || (search 4 129 (extend d1261 129) || (search 4 130 (extend d1261 130) || (search 4 131 (extend d1261 131) || (search 4 133 (extend d1261 133) || (search 4 136 (extend d1261 136) || (false))))))))))))))))))))) = false
-  rw [r1262.down, r1263.down, r1264.down, r1265.down, r1266.down, r1267.down, r1268.down, r1269.down, r1270.down, r1271.down, r1272.down, r1273.down, r1274.down, r1275.down, r1276.down, r1277.down, r1278.down, r1279.down, r1280.down, r1281.down]
-  rfl⟩
+private def r1282 : P 5 137 d1162 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,133,136] (by decide +kernel) ⟨r1262, r1263, r1264, r1265, r1266, r1267, r1268, r1269, r1270, r1271, r1272, r1273, r1274, r1275, r1276, r1277, r1278, r1279, r1280, r1281⟩⟩
 
 private def d1283 : ℕ := (extend d1162 138)
 
-set_option maxHeartbeats 0 in
-private def r1284 : PLift (search 4 114 (extend d1283 114) = false) := ⟨by decide +kernel⟩
+private def r1284 : P 4 114 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1285 : PLift (search 4 115 (extend d1283 115) = false) := ⟨by decide +kernel⟩
+private def r1285 : P 4 115 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1286 : PLift (search 4 116 (extend d1283 116) = false) := ⟨by decide +kernel⟩
+private def r1286 : P 4 116 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1287 : PLift (search 4 117 (extend d1283 117) = false) := ⟨by decide +kernel⟩
+private def r1287 : P 4 117 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1288 : PLift (search 4 118 (extend d1283 118) = false) := ⟨by decide +kernel⟩
+private def r1288 : P 4 118 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1289 : PLift (search 4 119 (extend d1283 119) = false) := ⟨by decide +kernel⟩
+private def r1289 : P 4 119 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1290 : PLift (search 4 120 (extend d1283 120) = false) := ⟨by decide +kernel⟩
+private def r1290 : P 4 120 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1291 : PLift (search 4 121 (extend d1283 121) = false) := ⟨by decide +kernel⟩
+private def r1291 : P 4 121 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1292 : PLift (search 4 122 (extend d1283 122) = false) := ⟨by decide +kernel⟩
+private def r1292 : P 4 122 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1293 : PLift (search 4 123 (extend d1283 123) = false) := ⟨by decide +kernel⟩
+private def r1293 : P 4 123 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1294 : PLift (search 4 124 (extend d1283 124) = false) := ⟨by decide +kernel⟩
+private def r1294 : P 4 124 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1295 : PLift (search 4 125 (extend d1283 125) = false) := ⟨by decide +kernel⟩
+private def r1295 : P 4 125 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1296 : PLift (search 4 126 (extend d1283 126) = false) := ⟨by decide +kernel⟩
+private def r1296 : P 4 126 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1297 : PLift (search 4 127 (extend d1283 127) = false) := ⟨by decide +kernel⟩
+private def r1297 : P 4 127 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1298 : PLift (search 4 128 (extend d1283 128) = false) := ⟨by decide +kernel⟩
+private def r1298 : P 4 128 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1299 : PLift (search 4 129 (extend d1283 129) = false) := ⟨by decide +kernel⟩
+private def r1299 : P 4 129 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1300 : PLift (search 4 130 (extend d1283 130) = false) := ⟨by decide +kernel⟩
+private def r1300 : P 4 130 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1301 : PLift (search 4 131 (extend d1283 131) = false) := ⟨by decide +kernel⟩
+private def r1301 : P 4 131 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1302 : PLift (search 4 132 (extend d1283 132) = false) := ⟨by decide +kernel⟩
+private def r1302 : P 4 132 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1303 : PLift (search 4 134 (extend d1283 134) = false) := ⟨by decide +kernel⟩
+private def r1303 : P 4 134 d1283 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1304 : PLift (search 4 137 (extend d1283 137) = false) := ⟨by decide +kernel⟩
+private def r1304 : P 4 137 d1283 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1305 : PLift (search 5 138 (extend d1162 138) = false) := ⟨by
-  change (search 4 114 (extend d1283 114) || (search 4 115 (extend d1283 115) || (search 4 116 (extend d1283 116) || (search 4 117 (extend d1283 117) || (search 4 118 (extend d1283 118) || (search 4 119 (extend d1283 119) || (search 4 120 (extend d1283 120) || (search 4 121 (extend d1283 121) || (search 4 122 (extend d1283 122) || (search 4 123 (extend d1283 123) || (search 4 124 (extend d1283 124) || (search 4 125 (extend d1283 125) || (search 4 126 (extend d1283 126) || (search 4 127 (extend d1283 127) || (search 4 128 (extend d1283 128) || (search 4 129 (extend d1283 129) || (search 4 130 (extend d1283 130) || (search 4 131 (extend d1283 131) || (search 4 132 (extend d1283 132) || (search 4 134 (extend d1283 134) || (search 4 137 (extend d1283 137) || (false)))))))))))))))))))))) = false
-  rw [r1284.down, r1285.down, r1286.down, r1287.down, r1288.down, r1289.down, r1290.down, r1291.down, r1292.down, r1293.down, r1294.down, r1295.down, r1296.down, r1297.down, r1298.down, r1299.down, r1300.down, r1301.down, r1302.down, r1303.down, r1304.down]
-  rfl⟩
+private def r1305 : P 5 138 d1162 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,134,137] (by decide +kernel) ⟨r1284, r1285, r1286, r1287, r1288, r1289, r1290, r1291, r1292, r1293, r1294, r1295, r1296, r1297, r1298, r1299, r1300, r1301, r1302, r1303, r1304⟩⟩
 
 private def d1306 : ℕ := (extend d1162 139)
 
-set_option maxHeartbeats 0 in
-private def r1307 : PLift (search 4 114 (extend d1306 114) = false) := ⟨by decide +kernel⟩
+private def r1307 : P 4 114 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1308 : PLift (search 4 115 (extend d1306 115) = false) := ⟨by decide +kernel⟩
+private def r1308 : P 4 115 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1309 : PLift (search 4 116 (extend d1306 116) = false) := ⟨by decide +kernel⟩
+private def r1309 : P 4 116 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1310 : PLift (search 4 117 (extend d1306 117) = false) := ⟨by decide +kernel⟩
+private def r1310 : P 4 117 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1311 : PLift (search 4 118 (extend d1306 118) = false) := ⟨by decide +kernel⟩
+private def r1311 : P 4 118 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1312 : PLift (search 4 119 (extend d1306 119) = false) := ⟨by decide +kernel⟩
+private def r1312 : P 4 119 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1313 : PLift (search 4 120 (extend d1306 120) = false) := ⟨by decide +kernel⟩
+private def r1313 : P 4 120 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1314 : PLift (search 4 121 (extend d1306 121) = false) := ⟨by decide +kernel⟩
+private def r1314 : P 4 121 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1315 : PLift (search 4 122 (extend d1306 122) = false) := ⟨by decide +kernel⟩
+private def r1315 : P 4 122 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1316 : PLift (search 4 123 (extend d1306 123) = false) := ⟨by decide +kernel⟩
+private def r1316 : P 4 123 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1317 : PLift (search 4 124 (extend d1306 124) = false) := ⟨by decide +kernel⟩
+private def r1317 : P 4 124 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1318 : PLift (search 4 125 (extend d1306 125) = false) := ⟨by decide +kernel⟩
+private def r1318 : P 4 125 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1319 : PLift (search 4 126 (extend d1306 126) = false) := ⟨by decide +kernel⟩
+private def r1319 : P 4 126 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1320 : PLift (search 4 127 (extend d1306 127) = false) := ⟨by decide +kernel⟩
+private def r1320 : P 4 127 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1321 : PLift (search 4 128 (extend d1306 128) = false) := ⟨by decide +kernel⟩
+private def r1321 : P 4 128 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1322 : PLift (search 4 129 (extend d1306 129) = false) := ⟨by decide +kernel⟩
+private def r1322 : P 4 129 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1323 : PLift (search 4 130 (extend d1306 130) = false) := ⟨by decide +kernel⟩
+private def r1323 : P 4 130 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1324 : PLift (search 4 131 (extend d1306 131) = false) := ⟨by decide +kernel⟩
+private def r1324 : P 4 131 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1325 : PLift (search 4 132 (extend d1306 132) = false) := ⟨by decide +kernel⟩
+private def r1325 : P 4 132 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1326 : PLift (search 4 133 (extend d1306 133) = false) := ⟨by decide +kernel⟩
+private def r1326 : P 4 133 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1327 : PLift (search 4 135 (extend d1306 135) = false) := ⟨by decide +kernel⟩
+private def r1327 : P 4 135 d1306 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1328 : PLift (search 4 138 (extend d1306 138) = false) := ⟨by decide +kernel⟩
+private def r1328 : P 4 138 d1306 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1329 : PLift (search 5 139 (extend d1162 139) = false) := ⟨by
-  change (search 4 114 (extend d1306 114) || (search 4 115 (extend d1306 115) || (search 4 116 (extend d1306 116) || (search 4 117 (extend d1306 117) || (search 4 118 (extend d1306 118) || (search 4 119 (extend d1306 119) || (search 4 120 (extend d1306 120) || (search 4 121 (extend d1306 121) || (search 4 122 (extend d1306 122) || (search 4 123 (extend d1306 123) || (search 4 124 (extend d1306 124) || (search 4 125 (extend d1306 125) || (search 4 126 (extend d1306 126) || (search 4 127 (extend d1306 127) || (search 4 128 (extend d1306 128) || (search 4 129 (extend d1306 129) || (search 4 130 (extend d1306 130) || (search 4 131 (extend d1306 131) || (search 4 132 (extend d1306 132) || (search 4 133 (extend d1306 133) || (search 4 135 (extend d1306 135) || (search 4 138 (extend d1306 138) || (false))))))))))))))))))))))) = false
-  rw [r1307.down, r1308.down, r1309.down, r1310.down, r1311.down, r1312.down, r1313.down, r1314.down, r1315.down, r1316.down, r1317.down, r1318.down, r1319.down, r1320.down, r1321.down, r1322.down, r1323.down, r1324.down, r1325.down, r1326.down, r1327.down, r1328.down]
-  rfl⟩
+private def r1329 : P 5 139 d1162 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,135,138] (by decide +kernel) ⟨r1307, r1308, r1309, r1310, r1311, r1312, r1313, r1314, r1315, r1316, r1317, r1318, r1319, r1320, r1321, r1322, r1323, r1324, r1325, r1326, r1327, r1328⟩⟩
 
 private def d1330 : ℕ := (extend d1162 140)
 
-set_option maxHeartbeats 0 in
-private def r1331 : PLift (search 4 114 (extend d1330 114) = false) := ⟨by decide +kernel⟩
+private def r1331 : P 4 114 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1332 : PLift (search 4 115 (extend d1330 115) = false) := ⟨by decide +kernel⟩
+private def r1332 : P 4 115 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1333 : PLift (search 4 116 (extend d1330 116) = false) := ⟨by decide +kernel⟩
+private def r1333 : P 4 116 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1334 : PLift (search 4 117 (extend d1330 117) = false) := ⟨by decide +kernel⟩
+private def r1334 : P 4 117 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1335 : PLift (search 4 118 (extend d1330 118) = false) := ⟨by decide +kernel⟩
+private def r1335 : P 4 118 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1336 : PLift (search 4 119 (extend d1330 119) = false) := ⟨by decide +kernel⟩
+private def r1336 : P 4 119 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1337 : PLift (search 4 120 (extend d1330 120) = false) := ⟨by decide +kernel⟩
+private def r1337 : P 4 120 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1338 : PLift (search 4 121 (extend d1330 121) = false) := ⟨by decide +kernel⟩
+private def r1338 : P 4 121 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1339 : PLift (search 4 122 (extend d1330 122) = false) := ⟨by decide +kernel⟩
+private def r1339 : P 4 122 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1340 : PLift (search 4 123 (extend d1330 123) = false) := ⟨by decide +kernel⟩
+private def r1340 : P 4 123 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1341 : PLift (search 4 124 (extend d1330 124) = false) := ⟨by decide +kernel⟩
+private def r1341 : P 4 124 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1342 : PLift (search 4 125 (extend d1330 125) = false) := ⟨by decide +kernel⟩
+private def r1342 : P 4 125 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1343 : PLift (search 4 126 (extend d1330 126) = false) := ⟨by decide +kernel⟩
+private def r1343 : P 4 126 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1344 : PLift (search 4 127 (extend d1330 127) = false) := ⟨by decide +kernel⟩
+private def r1344 : P 4 127 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1345 : PLift (search 4 128 (extend d1330 128) = false) := ⟨by decide +kernel⟩
+private def r1345 : P 4 128 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1346 : PLift (search 4 129 (extend d1330 129) = false) := ⟨by decide +kernel⟩
+private def r1346 : P 4 129 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1347 : PLift (search 4 130 (extend d1330 130) = false) := ⟨by decide +kernel⟩
+private def r1347 : P 4 130 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1348 : PLift (search 4 131 (extend d1330 131) = false) := ⟨by decide +kernel⟩
+private def r1348 : P 4 131 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1349 : PLift (search 4 132 (extend d1330 132) = false) := ⟨by decide +kernel⟩
+private def r1349 : P 4 132 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1350 : PLift (search 4 133 (extend d1330 133) = false) := ⟨by decide +kernel⟩
+private def r1350 : P 4 133 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1351 : PLift (search 4 134 (extend d1330 134) = false) := ⟨by decide +kernel⟩
+private def r1351 : P 4 134 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1352 : PLift (search 4 136 (extend d1330 136) = false) := ⟨by decide +kernel⟩
+private def r1352 : P 4 136 d1330 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1353 : PLift (search 4 139 (extend d1330 139) = false) := ⟨by decide +kernel⟩
+private def r1353 : P 4 139 d1330 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1354 : PLift (search 5 140 (extend d1162 140) = false) := ⟨by
-  change (search 4 114 (extend d1330 114) || (search 4 115 (extend d1330 115) || (search 4 116 (extend d1330 116) || (search 4 117 (extend d1330 117) || (search 4 118 (extend d1330 118) || (search 4 119 (extend d1330 119) || (search 4 120 (extend d1330 120) || (search 4 121 (extend d1330 121) || (search 4 122 (extend d1330 122) || (search 4 123 (extend d1330 123) || (search 4 124 (extend d1330 124) || (search 4 125 (extend d1330 125) || (search 4 126 (extend d1330 126) || (search 4 127 (extend d1330 127) || (search 4 128 (extend d1330 128) || (search 4 129 (extend d1330 129) || (search 4 130 (extend d1330 130) || (search 4 131 (extend d1330 131) || (search 4 132 (extend d1330 132) || (search 4 133 (extend d1330 133) || (search 4 134 (extend d1330 134) || (search 4 136 (extend d1330 136) || (search 4 139 (extend d1330 139) || (false)))))))))))))))))))))))) = false
-  rw [r1331.down, r1332.down, r1333.down, r1334.down, r1335.down, r1336.down, r1337.down, r1338.down, r1339.down, r1340.down, r1341.down, r1342.down, r1343.down, r1344.down, r1345.down, r1346.down, r1347.down, r1348.down, r1349.down, r1350.down, r1351.down, r1352.down, r1353.down]
-  rfl⟩
+private def r1354 : P 5 140 d1162 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,136,139] (by decide +kernel) ⟨r1331, r1332, r1333, r1334, r1335, r1336, r1337, r1338, r1339, r1340, r1341, r1342, r1343, r1344, r1345, r1346, r1347, r1348, r1349, r1350, r1351, r1352, r1353⟩⟩
 
 private def d1355 : ℕ := (extend d1162 141)
 
-set_option maxHeartbeats 0 in
-private def r1356 : PLift (search 4 114 (extend d1355 114) = false) := ⟨by decide +kernel⟩
+private def r1356 : P 4 114 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1357 : PLift (search 4 115 (extend d1355 115) = false) := ⟨by decide +kernel⟩
+private def r1357 : P 4 115 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1358 : PLift (search 4 116 (extend d1355 116) = false) := ⟨by decide +kernel⟩
+private def r1358 : P 4 116 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1359 : PLift (search 4 117 (extend d1355 117) = false) := ⟨by decide +kernel⟩
+private def r1359 : P 4 117 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1360 : PLift (search 4 118 (extend d1355 118) = false) := ⟨by decide +kernel⟩
+private def r1360 : P 4 118 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1361 : PLift (search 4 119 (extend d1355 119) = false) := ⟨by decide +kernel⟩
+private def r1361 : P 4 119 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1362 : PLift (search 4 120 (extend d1355 120) = false) := ⟨by decide +kernel⟩
+private def r1362 : P 4 120 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1363 : PLift (search 4 121 (extend d1355 121) = false) := ⟨by decide +kernel⟩
+private def r1363 : P 4 121 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1364 : PLift (search 4 122 (extend d1355 122) = false) := ⟨by decide +kernel⟩
+private def r1364 : P 4 122 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1365 : PLift (search 4 123 (extend d1355 123) = false) := ⟨by decide +kernel⟩
+private def r1365 : P 4 123 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1366 : PLift (search 4 124 (extend d1355 124) = false) := ⟨by decide +kernel⟩
+private def r1366 : P 4 124 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1367 : PLift (search 4 125 (extend d1355 125) = false) := ⟨by decide +kernel⟩
+private def r1367 : P 4 125 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1368 : PLift (search 4 126 (extend d1355 126) = false) := ⟨by decide +kernel⟩
+private def r1368 : P 4 126 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1369 : PLift (search 4 127 (extend d1355 127) = false) := ⟨by decide +kernel⟩
+private def r1369 : P 4 127 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1370 : PLift (search 4 128 (extend d1355 128) = false) := ⟨by decide +kernel⟩
+private def r1370 : P 4 128 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1371 : PLift (search 4 129 (extend d1355 129) = false) := ⟨by decide +kernel⟩
+private def r1371 : P 4 129 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1372 : PLift (search 4 130 (extend d1355 130) = false) := ⟨by decide +kernel⟩
+private def r1372 : P 4 130 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1373 : PLift (search 4 131 (extend d1355 131) = false) := ⟨by decide +kernel⟩
+private def r1373 : P 4 131 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1374 : PLift (search 4 132 (extend d1355 132) = false) := ⟨by decide +kernel⟩
+private def r1374 : P 4 132 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1375 : PLift (search 4 133 (extend d1355 133) = false) := ⟨by decide +kernel⟩
+private def r1375 : P 4 133 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1376 : PLift (search 4 134 (extend d1355 134) = false) := ⟨by decide +kernel⟩
+private def r1376 : P 4 134 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1377 : PLift (search 4 135 (extend d1355 135) = false) := ⟨by decide +kernel⟩
+private def r1377 : P 4 135 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1378 : PLift (search 4 137 (extend d1355 137) = false) := ⟨by decide +kernel⟩
+private def r1378 : P 4 137 d1355 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1379 : PLift (search 4 140 (extend d1355 140) = false) := ⟨by decide +kernel⟩
+private def r1379 : P 4 140 d1355 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1380 : PLift (search 5 141 (extend d1162 141) = false) := ⟨by
-  change (search 4 114 (extend d1355 114) || (search 4 115 (extend d1355 115) || (search 4 116 (extend d1355 116) || (search 4 117 (extend d1355 117) || (search 4 118 (extend d1355 118) || (search 4 119 (extend d1355 119) || (search 4 120 (extend d1355 120) || (search 4 121 (extend d1355 121) || (search 4 122 (extend d1355 122) || (search 4 123 (extend d1355 123) || (search 4 124 (extend d1355 124) || (search 4 125 (extend d1355 125) || (search 4 126 (extend d1355 126) || (search 4 127 (extend d1355 127) || (search 4 128 (extend d1355 128) || (search 4 129 (extend d1355 129) || (search 4 130 (extend d1355 130) || (search 4 131 (extend d1355 131) || (search 4 132 (extend d1355 132) || (search 4 133 (extend d1355 133) || (search 4 134 (extend d1355 134) || (search 4 135 (extend d1355 135) || (search 4 137 (extend d1355 137) || (search 4 140 (extend d1355 140) || (false))))))))))))))))))))))))) = false
-  rw [r1356.down, r1357.down, r1358.down, r1359.down, r1360.down, r1361.down, r1362.down, r1363.down, r1364.down, r1365.down, r1366.down, r1367.down, r1368.down, r1369.down, r1370.down, r1371.down, r1372.down, r1373.down, r1374.down, r1375.down, r1376.down, r1377.down, r1378.down, r1379.down]
-  rfl⟩
+private def r1380 : P 5 141 d1162 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,137,140] (by decide +kernel) ⟨r1356, r1357, r1358, r1359, r1360, r1361, r1362, r1363, r1364, r1365, r1366, r1367, r1368, r1369, r1370, r1371, r1372, r1373, r1374, r1375, r1376, r1377, r1378, r1379⟩⟩
 
 private def d1381 : ℕ := (extend d1162 142)
 
-set_option maxHeartbeats 0 in
-private def r1382 : PLift (search 4 114 (extend d1381 114) = false) := ⟨by decide +kernel⟩
+private def r1382 : P 4 114 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1383 : PLift (search 4 115 (extend d1381 115) = false) := ⟨by decide +kernel⟩
+private def r1383 : P 4 115 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1384 : PLift (search 4 116 (extend d1381 116) = false) := ⟨by decide +kernel⟩
+private def r1384 : P 4 116 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1385 : PLift (search 4 117 (extend d1381 117) = false) := ⟨by decide +kernel⟩
+private def r1385 : P 4 117 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1386 : PLift (search 4 118 (extend d1381 118) = false) := ⟨by decide +kernel⟩
+private def r1386 : P 4 118 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1387 : PLift (search 4 119 (extend d1381 119) = false) := ⟨by decide +kernel⟩
+private def r1387 : P 4 119 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1388 : PLift (search 4 120 (extend d1381 120) = false) := ⟨by decide +kernel⟩
+private def r1388 : P 4 120 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1389 : PLift (search 4 121 (extend d1381 121) = false) := ⟨by decide +kernel⟩
+private def r1389 : P 4 121 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1390 : PLift (search 4 122 (extend d1381 122) = false) := ⟨by decide +kernel⟩
+private def r1390 : P 4 122 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1391 : PLift (search 4 123 (extend d1381 123) = false) := ⟨by decide +kernel⟩
+private def r1391 : P 4 123 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1392 : PLift (search 4 124 (extend d1381 124) = false) := ⟨by decide +kernel⟩
+private def r1392 : P 4 124 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1393 : PLift (search 4 125 (extend d1381 125) = false) := ⟨by decide +kernel⟩
+private def r1393 : P 4 125 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1394 : PLift (search 4 126 (extend d1381 126) = false) := ⟨by decide +kernel⟩
+private def r1394 : P 4 126 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1395 : PLift (search 4 127 (extend d1381 127) = false) := ⟨by decide +kernel⟩
+private def r1395 : P 4 127 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1396 : PLift (search 4 128 (extend d1381 128) = false) := ⟨by decide +kernel⟩
+private def r1396 : P 4 128 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1397 : PLift (search 4 129 (extend d1381 129) = false) := ⟨by decide +kernel⟩
+private def r1397 : P 4 129 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1398 : PLift (search 4 130 (extend d1381 130) = false) := ⟨by decide +kernel⟩
+private def r1398 : P 4 130 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1399 : PLift (search 4 131 (extend d1381 131) = false) := ⟨by decide +kernel⟩
+private def r1399 : P 4 131 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1400 : PLift (search 4 132 (extend d1381 132) = false) := ⟨by decide +kernel⟩
+private def r1400 : P 4 132 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1401 : PLift (search 4 133 (extend d1381 133) = false) := ⟨by decide +kernel⟩
+private def r1401 : P 4 133 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1402 : PLift (search 4 134 (extend d1381 134) = false) := ⟨by decide +kernel⟩
+private def r1402 : P 4 134 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1403 : PLift (search 4 135 (extend d1381 135) = false) := ⟨by decide +kernel⟩
+private def r1403 : P 4 135 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1404 : PLift (search 4 136 (extend d1381 136) = false) := ⟨by decide +kernel⟩
+private def r1404 : P 4 136 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1405 : PLift (search 4 138 (extend d1381 138) = false) := ⟨by decide +kernel⟩
+private def r1405 : P 4 138 d1381 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1406 : PLift (search 4 141 (extend d1381 141) = false) := ⟨by decide +kernel⟩
+private def r1406 : P 4 141 d1381 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1407 : PLift (search 5 142 (extend d1162 142) = false) := ⟨by
-  change (search 4 114 (extend d1381 114) || (search 4 115 (extend d1381 115) || (search 4 116 (extend d1381 116) || (search 4 117 (extend d1381 117) || (search 4 118 (extend d1381 118) || (search 4 119 (extend d1381 119) || (search 4 120 (extend d1381 120) || (search 4 121 (extend d1381 121) || (search 4 122 (extend d1381 122) || (search 4 123 (extend d1381 123) || (search 4 124 (extend d1381 124) || (search 4 125 (extend d1381 125) || (search 4 126 (extend d1381 126) || (search 4 127 (extend d1381 127) || (search 4 128 (extend d1381 128) || (search 4 129 (extend d1381 129) || (search 4 130 (extend d1381 130) || (search 4 131 (extend d1381 131) || (search 4 132 (extend d1381 132) || (search 4 133 (extend d1381 133) || (search 4 134 (extend d1381 134) || (search 4 135 (extend d1381 135) || (search 4 136 (extend d1381 136) || (search 4 138 (extend d1381 138) || (search 4 141 (extend d1381 141) || (false)))))))))))))))))))))))))) = false
-  rw [r1382.down, r1383.down, r1384.down, r1385.down, r1386.down, r1387.down, r1388.down, r1389.down, r1390.down, r1391.down, r1392.down, r1393.down, r1394.down, r1395.down, r1396.down, r1397.down, r1398.down, r1399.down, r1400.down, r1401.down, r1402.down, r1403.down, r1404.down, r1405.down, r1406.down]
-  rfl⟩
+private def r1407 : P 5 142 d1162 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,138,141] (by decide +kernel) ⟨r1382, r1383, r1384, r1385, r1386, r1387, r1388, r1389, r1390, r1391, r1392, r1393, r1394, r1395, r1396, r1397, r1398, r1399, r1400, r1401, r1402, r1403, r1404, r1405, r1406⟩⟩
 
 private def d1408 : ℕ := (extend d1162 144)
 
-set_option maxHeartbeats 0 in
-private def r1409 : PLift (search 4 114 (extend d1408 114) = false) := ⟨by decide +kernel⟩
+private def r1409 : P 4 114 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1410 : PLift (search 4 115 (extend d1408 115) = false) := ⟨by decide +kernel⟩
+private def r1410 : P 4 115 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1411 : PLift (search 4 116 (extend d1408 116) = false) := ⟨by decide +kernel⟩
+private def r1411 : P 4 116 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1412 : PLift (search 4 117 (extend d1408 117) = false) := ⟨by decide +kernel⟩
+private def r1412 : P 4 117 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1413 : PLift (search 4 118 (extend d1408 118) = false) := ⟨by decide +kernel⟩
+private def r1413 : P 4 118 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1414 : PLift (search 4 119 (extend d1408 119) = false) := ⟨by decide +kernel⟩
+private def r1414 : P 4 119 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1415 : PLift (search 4 120 (extend d1408 120) = false) := ⟨by decide +kernel⟩
+private def r1415 : P 4 120 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1416 : PLift (search 4 121 (extend d1408 121) = false) := ⟨by decide +kernel⟩
+private def r1416 : P 4 121 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1417 : PLift (search 4 122 (extend d1408 122) = false) := ⟨by decide +kernel⟩
+private def r1417 : P 4 122 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1418 : PLift (search 4 123 (extend d1408 123) = false) := ⟨by decide +kernel⟩
+private def r1418 : P 4 123 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1419 : PLift (search 4 124 (extend d1408 124) = false) := ⟨by decide +kernel⟩
+private def r1419 : P 4 124 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1420 : PLift (search 4 125 (extend d1408 125) = false) := ⟨by decide +kernel⟩
+private def r1420 : P 4 125 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1421 : PLift (search 4 126 (extend d1408 126) = false) := ⟨by decide +kernel⟩
+private def r1421 : P 4 126 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1422 : PLift (search 4 127 (extend d1408 127) = false) := ⟨by decide +kernel⟩
+private def r1422 : P 4 127 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1423 : PLift (search 4 128 (extend d1408 128) = false) := ⟨by decide +kernel⟩
+private def r1423 : P 4 128 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1424 : PLift (search 4 129 (extend d1408 129) = false) := ⟨by decide +kernel⟩
+private def r1424 : P 4 129 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1425 : PLift (search 4 130 (extend d1408 130) = false) := ⟨by decide +kernel⟩
+private def r1425 : P 4 130 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1426 : PLift (search 4 131 (extend d1408 131) = false) := ⟨by decide +kernel⟩
+private def r1426 : P 4 131 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1427 : PLift (search 4 132 (extend d1408 132) = false) := ⟨by decide +kernel⟩
+private def r1427 : P 4 132 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1428 : PLift (search 4 133 (extend d1408 133) = false) := ⟨by decide +kernel⟩
+private def r1428 : P 4 133 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1429 : PLift (search 4 134 (extend d1408 134) = false) := ⟨by decide +kernel⟩
+private def r1429 : P 4 134 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1430 : PLift (search 4 135 (extend d1408 135) = false) := ⟨by decide +kernel⟩
+private def r1430 : P 4 135 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1431 : PLift (search 4 136 (extend d1408 136) = false) := ⟨by decide +kernel⟩
+private def r1431 : P 4 136 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1432 : PLift (search 4 137 (extend d1408 137) = false) := ⟨by decide +kernel⟩
+private def r1432 : P 4 137 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1433 : PLift (search 4 138 (extend d1408 138) = false) := ⟨by decide +kernel⟩
+private def r1433 : P 4 138 d1408 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1434 : PLift (search 4 140 (extend d1408 140) = false) := ⟨by decide +kernel⟩
+private def r1434 : P 4 140 d1408 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1435 : PLift (search 5 144 (extend d1162 144) = false) := ⟨by
-  change (search 4 114 (extend d1408 114) || (search 4 115 (extend d1408 115) || (search 4 116 (extend d1408 116) || (search 4 117 (extend d1408 117) || (search 4 118 (extend d1408 118) || (search 4 119 (extend d1408 119) || (search 4 120 (extend d1408 120) || (search 4 121 (extend d1408 121) || (search 4 122 (extend d1408 122) || (search 4 123 (extend d1408 123) || (search 4 124 (extend d1408 124) || (search 4 125 (extend d1408 125) || (search 4 126 (extend d1408 126) || (search 4 127 (extend d1408 127) || (search 4 128 (extend d1408 128) || (search 4 129 (extend d1408 129) || (search 4 130 (extend d1408 130) || (search 4 131 (extend d1408 131) || (search 4 132 (extend d1408 132) || (search 4 133 (extend d1408 133) || (search 4 134 (extend d1408 134) || (search 4 135 (extend d1408 135) || (search 4 136 (extend d1408 136) || (search 4 137 (extend d1408 137) || (search 4 138 (extend d1408 138) || (search 4 140 (extend d1408 140) || (false))))))))))))))))))))))))))) = false
-  rw [r1409.down, r1410.down, r1411.down, r1412.down, r1413.down, r1414.down, r1415.down, r1416.down, r1417.down, r1418.down, r1419.down, r1420.down, r1421.down, r1422.down, r1423.down, r1424.down, r1425.down, r1426.down, r1427.down, r1428.down, r1429.down, r1430.down, r1431.down, r1432.down, r1433.down, r1434.down]
-  rfl⟩
+private def r1435 : P 5 144 d1162 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,140] (by decide +kernel) ⟨r1409, r1410, r1411, r1412, r1413, r1414, r1415, r1416, r1417, r1418, r1419, r1420, r1421, r1422, r1423, r1424, r1425, r1426, r1427, r1428, r1429, r1430, r1431, r1432, r1433, r1434⟩⟩
 
 private def d1436 : ℕ := (extend d1162 145)
 
-set_option maxHeartbeats 0 in
-private def r1437 : PLift (search 4 114 (extend d1436 114) = false) := ⟨by decide +kernel⟩
+private def r1437 : P 4 114 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1438 : PLift (search 4 115 (extend d1436 115) = false) := ⟨by decide +kernel⟩
+private def r1438 : P 4 115 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1439 : PLift (search 4 116 (extend d1436 116) = false) := ⟨by decide +kernel⟩
+private def r1439 : P 4 116 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1440 : PLift (search 4 117 (extend d1436 117) = false) := ⟨by decide +kernel⟩
+private def r1440 : P 4 117 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1441 : PLift (search 4 118 (extend d1436 118) = false) := ⟨by decide +kernel⟩
+private def r1441 : P 4 118 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1442 : PLift (search 4 119 (extend d1436 119) = false) := ⟨by decide +kernel⟩
+private def r1442 : P 4 119 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1443 : PLift (search 4 120 (extend d1436 120) = false) := ⟨by decide +kernel⟩
+private def r1443 : P 4 120 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1444 : PLift (search 4 121 (extend d1436 121) = false) := ⟨by decide +kernel⟩
+private def r1444 : P 4 121 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1445 : PLift (search 4 122 (extend d1436 122) = false) := ⟨by decide +kernel⟩
+private def r1445 : P 4 122 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1446 : PLift (search 4 123 (extend d1436 123) = false) := ⟨by decide +kernel⟩
+private def r1446 : P 4 123 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1447 : PLift (search 4 124 (extend d1436 124) = false) := ⟨by decide +kernel⟩
+private def r1447 : P 4 124 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1448 : PLift (search 4 125 (extend d1436 125) = false) := ⟨by decide +kernel⟩
+private def r1448 : P 4 125 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1449 : PLift (search 4 126 (extend d1436 126) = false) := ⟨by decide +kernel⟩
+private def r1449 : P 4 126 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1450 : PLift (search 4 127 (extend d1436 127) = false) := ⟨by decide +kernel⟩
+private def r1450 : P 4 127 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1451 : PLift (search 4 128 (extend d1436 128) = false) := ⟨by decide +kernel⟩
+private def r1451 : P 4 128 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1452 : PLift (search 4 129 (extend d1436 129) = false) := ⟨by decide +kernel⟩
+private def r1452 : P 4 129 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1453 : PLift (search 4 130 (extend d1436 130) = false) := ⟨by decide +kernel⟩
+private def r1453 : P 4 130 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1454 : PLift (search 4 131 (extend d1436 131) = false) := ⟨by decide +kernel⟩
+private def r1454 : P 4 131 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1455 : PLift (search 4 132 (extend d1436 132) = false) := ⟨by decide +kernel⟩
+private def r1455 : P 4 132 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1456 : PLift (search 4 133 (extend d1436 133) = false) := ⟨by decide +kernel⟩
+private def r1456 : P 4 133 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1457 : PLift (search 4 134 (extend d1436 134) = false) := ⟨by decide +kernel⟩
+private def r1457 : P 4 134 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1458 : PLift (search 4 135 (extend d1436 135) = false) := ⟨by decide +kernel⟩
+private def r1458 : P 4 135 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1459 : PLift (search 4 136 (extend d1436 136) = false) := ⟨by decide +kernel⟩
+private def r1459 : P 4 136 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1460 : PLift (search 4 137 (extend d1436 137) = false) := ⟨by decide +kernel⟩
+private def r1460 : P 4 137 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1461 : PLift (search 4 138 (extend d1436 138) = false) := ⟨by decide +kernel⟩
+private def r1461 : P 4 138 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1462 : PLift (search 4 139 (extend d1436 139) = false) := ⟨by decide +kernel⟩
+private def r1462 : P 4 139 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1463 : PLift (search 4 141 (extend d1436 141) = false) := ⟨by decide +kernel⟩
+private def r1463 : P 4 141 d1436 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1464 : PLift (search 4 144 (extend d1436 144) = false) := ⟨by decide +kernel⟩
+private def r1464 : P 4 144 d1436 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1465 : PLift (search 5 145 (extend d1162 145) = false) := ⟨by
-  change (search 4 114 (extend d1436 114) || (search 4 115 (extend d1436 115) || (search 4 116 (extend d1436 116) || (search 4 117 (extend d1436 117) || (search 4 118 (extend d1436 118) || (search 4 119 (extend d1436 119) || (search 4 120 (extend d1436 120) || (search 4 121 (extend d1436 121) || (search 4 122 (extend d1436 122) || (search 4 123 (extend d1436 123) || (search 4 124 (extend d1436 124) || (search 4 125 (extend d1436 125) || (search 4 126 (extend d1436 126) || (search 4 127 (extend d1436 127) || (search 4 128 (extend d1436 128) || (search 4 129 (extend d1436 129) || (search 4 130 (extend d1436 130) || (search 4 131 (extend d1436 131) || (search 4 132 (extend d1436 132) || (search 4 133 (extend d1436 133) || (search 4 134 (extend d1436 134) || (search 4 135 (extend d1436 135) || (search 4 136 (extend d1436 136) || (search 4 137 (extend d1436 137) || (search 4 138 (extend d1436 138) || (search 4 139 (extend d1436 139) || (search 4 141 (extend d1436 141) || (search 4 144 (extend d1436 144) || (false))))))))))))))))))))))))))))) = false
-  rw [r1437.down, r1438.down, r1439.down, r1440.down, r1441.down, r1442.down, r1443.down, r1444.down, r1445.down, r1446.down, r1447.down, r1448.down, r1449.down, r1450.down, r1451.down, r1452.down, r1453.down, r1454.down, r1455.down, r1456.down, r1457.down, r1458.down, r1459.down, r1460.down, r1461.down, r1462.down, r1463.down, r1464.down]
-  rfl⟩
+private def r1465 : P 5 145 d1162 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,141,144] (by decide +kernel) ⟨r1437, r1438, r1439, r1440, r1441, r1442, r1443, r1444, r1445, r1446, r1447, r1448, r1449, r1450, r1451, r1452, r1453, r1454, r1455, r1456, r1457, r1458, r1459, r1460, r1461, r1462, r1463, r1464⟩⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1466 : PLift (search 6 146 (extend start 146) = false) := ⟨by
-  change (search 5 129 (extend d1162 129) || (search 5 130 (extend d1162 130) || (search 5 131 (extend d1162 131) || (search 5 132 (extend d1162 132) || (search 5 133 (extend d1162 133) || (search 5 134 (extend d1162 134) || (search 5 135 (extend d1162 135) || (search 5 136 (extend d1162 136) || (search 5 137 (extend d1162 137) || (search 5 138 (extend d1162 138) || (search 5 139 (extend d1162 139) || (search 5 140 (extend d1162 140) || (search 5 141 (extend d1162 141) || (search 5 142 (extend d1162 142) || (search 5 144 (extend d1162 144) || (search 5 145 (extend d1162 145) || (false))))))))))))))))) = false
-  rw [r1163.down, r1164.down, r1165.down, r1182.down, r1200.down, r1219.down, r1239.down, r1260.down, r1282.down, r1305.down, r1329.down, r1354.down, r1380.down, r1407.down, r1435.down, r1465.down]
-  rfl⟩
+private def r1466 : P 6 146 start := ⟨node [129,130,131,132,133,134,135,136,137,138,139,140,141,142,144,145] (by decide +kernel) ⟨r1163, r1164, r1165, r1182, r1200, r1219, r1239, r1260, r1282, r1305, r1329, r1354, r1380, r1407, r1435, r1465⟩⟩
 
 private def d1467 : ℕ := (extend start 147)
 
-set_option maxHeartbeats 0 in
-private def r1468 : PLift (search 5 129 (extend d1467 129) = false) := ⟨by decide +kernel⟩
+private def r1468 : P 5 129 d1467 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1469 : PLift (search 5 130 (extend d1467 130) = false) := ⟨by decide +kernel⟩
+private def r1469 : P 5 130 d1467 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1470 : PLift (search 5 131 (extend d1467 131) = false) := ⟨by decide +kernel⟩
+private def r1470 : P 5 131 d1467 := ⟨by decide +kernel⟩
 
 private def d1471 : ℕ := (extend d1467 132)
 
-set_option maxHeartbeats 0 in
-private def r1472 : PLift (search 4 114 (extend d1471 114) = false) := ⟨by decide +kernel⟩
+private def r1472 : P 4 114 d1471 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1473 : PLift (search 4 115 (extend d1471 115) = false) := ⟨by decide +kernel⟩
+private def r1473 : P 4 115 d1471 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1474 : PLift (search 4 116 (extend d1471 116) = false) := ⟨by decide +kernel⟩
+private def r1474 : P 4 116 d1471 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1475 : PLift (search 4 117 (extend d1471 117) = false) := ⟨by decide +kernel⟩
+private def r1475 : P 4 117 d1471 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1476 : PLift (search 4 118 (extend d1471 118) = false) := ⟨by decide +kernel⟩
+private def r1476 : P 4 118 d1471 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1477 : PLift (search 4 119 (extend d1471 119) = false) := ⟨by decide +kernel⟩
+private def r1477 : P 4 119 d1471 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1478 : PLift (search 4 120 (extend d1471 120) = false) := ⟨by decide +kernel⟩
+private def r1478 : P 4 120 d1471 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1479 : PLift (search 4 121 (extend d1471 121) = false) := ⟨by decide +kernel⟩
+private def r1479 : P 4 121 d1471 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1480 : PLift (search 4 122 (extend d1471 122) = false) := ⟨by decide +kernel⟩
+private def r1480 : P 4 122 d1471 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1481 : PLift (search 4 123 (extend d1471 123) = false) := ⟨by decide +kernel⟩
+private def r1481 : P 4 123 d1471 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1482 : PLift (search 4 124 (extend d1471 124) = false) := ⟨by decide +kernel⟩
+private def r1482 : P 4 124 d1471 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1483 : PLift (search 4 125 (extend d1471 125) = false) := ⟨by decide +kernel⟩
+private def r1483 : P 4 125 d1471 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1484 : PLift (search 4 126 (extend d1471 126) = false) := ⟨by decide +kernel⟩
+private def r1484 : P 4 126 d1471 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1485 : PLift (search 4 127 (extend d1471 127) = false) := ⟨by decide +kernel⟩
+private def r1485 : P 4 127 d1471 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1486 : PLift (search 4 130 (extend d1471 130) = false) := ⟨by decide +kernel⟩
+private def r1486 : P 4 130 d1471 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1487 : PLift (search 5 132 (extend d1467 132) = false) := ⟨by
-  change (search 4 114 (extend d1471 114) || (search 4 115 (extend d1471 115) || (search 4 116 (extend d1471 116) || (search 4 117 (extend d1471 117) || (search 4 118 (extend d1471 118) || (search 4 119 (extend d1471 119) || (search 4 120 (extend d1471 120) || (search 4 121 (extend d1471 121) || (search 4 122 (extend d1471 122) || (search 4 123 (extend d1471 123) || (search 4 124 (extend d1471 124) || (search 4 125 (extend d1471 125) || (search 4 126 (extend d1471 126) || (search 4 127 (extend d1471 127) || (search 4 130 (extend d1471 130) || (false)))))))))))))))) = false
-  rw [r1472.down, r1473.down, r1474.down, r1475.down, r1476.down, r1477.down, r1478.down, r1479.down, r1480.down, r1481.down, r1482.down, r1483.down, r1484.down, r1485.down, r1486.down]
-  rfl⟩
+private def r1487 : P 5 132 d1467 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,130] (by decide +kernel) ⟨r1472, r1473, r1474, r1475, r1476, r1477, r1478, r1479, r1480, r1481, r1482, r1483, r1484, r1485, r1486⟩⟩
 
 private def d1488 : ℕ := (extend d1467 133)
 
-set_option maxHeartbeats 0 in
-private def r1489 : PLift (search 4 114 (extend d1488 114) = false) := ⟨by decide +kernel⟩
+private def r1489 : P 4 114 d1488 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1490 : PLift (search 4 115 (extend d1488 115) = false) := ⟨by decide +kernel⟩
+private def r1490 : P 4 115 d1488 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1491 : PLift (search 4 116 (extend d1488 116) = false) := ⟨by decide +kernel⟩
+private def r1491 : P 4 116 d1488 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1492 : PLift (search 4 117 (extend d1488 117) = false) := ⟨by decide +kernel⟩
+private def r1492 : P 4 117 d1488 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1493 : PLift (search 4 118 (extend d1488 118) = false) := ⟨by decide +kernel⟩
+private def r1493 : P 4 118 d1488 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1494 : PLift (search 4 119 (extend d1488 119) = false) := ⟨by decide +kernel⟩
+private def r1494 : P 4 119 d1488 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1495 : PLift (search 4 120 (extend d1488 120) = false) := ⟨by decide +kernel⟩
+private def r1495 : P 4 120 d1488 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1496 : PLift (search 4 121 (extend d1488 121) = false) := ⟨by decide +kernel⟩
+private def r1496 : P 4 121 d1488 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1497 : PLift (search 4 122 (extend d1488 122) = false) := ⟨by decide +kernel⟩
+private def r1497 : P 4 122 d1488 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1498 : PLift (search 4 123 (extend d1488 123) = false) := ⟨by decide +kernel⟩
+private def r1498 : P 4 123 d1488 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1499 : PLift (search 4 124 (extend d1488 124) = false) := ⟨by decide +kernel⟩
+private def r1499 : P 4 124 d1488 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1500 : PLift (search 4 125 (extend d1488 125) = false) := ⟨by decide +kernel⟩
+private def r1500 : P 4 125 d1488 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1501 : PLift (search 4 126 (extend d1488 126) = false) := ⟨by decide +kernel⟩
+private def r1501 : P 4 126 d1488 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1502 : PLift (search 4 127 (extend d1488 127) = false) := ⟨by decide +kernel⟩
+private def r1502 : P 4 127 d1488 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1503 : PLift (search 4 128 (extend d1488 128) = false) := ⟨by decide +kernel⟩
+private def r1503 : P 4 128 d1488 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1504 : PLift (search 4 131 (extend d1488 131) = false) := ⟨by decide +kernel⟩
+private def r1504 : P 4 131 d1488 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1505 : PLift (search 5 133 (extend d1467 133) = false) := ⟨by
-  change (search 4 114 (extend d1488 114) || (search 4 115 (extend d1488 115) || (search 4 116 (extend d1488 116) || (search 4 117 (extend d1488 117) || (search 4 118 (extend d1488 118) || (search 4 119 (extend d1488 119) || (search 4 120 (extend d1488 120) || (search 4 121 (extend d1488 121) || (search 4 122 (extend d1488 122) || (search 4 123 (extend d1488 123) || (search 4 124 (extend d1488 124) || (search 4 125 (extend d1488 125) || (search 4 126 (extend d1488 126) || (search 4 127 (extend d1488 127) || (search 4 128 (extend d1488 128) || (search 4 131 (extend d1488 131) || (false))))))))))))))))) = false
-  rw [r1489.down, r1490.down, r1491.down, r1492.down, r1493.down, r1494.down, r1495.down, r1496.down, r1497.down, r1498.down, r1499.down, r1500.down, r1501.down, r1502.down, r1503.down, r1504.down]
-  rfl⟩
+private def r1505 : P 5 133 d1467 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,131] (by decide +kernel) ⟨r1489, r1490, r1491, r1492, r1493, r1494, r1495, r1496, r1497, r1498, r1499, r1500, r1501, r1502, r1503, r1504⟩⟩
 
 private def d1506 : ℕ := (extend d1467 134)
 
-set_option maxHeartbeats 0 in
-private def r1507 : PLift (search 4 114 (extend d1506 114) = false) := ⟨by decide +kernel⟩
+private def r1507 : P 4 114 d1506 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1508 : PLift (search 4 115 (extend d1506 115) = false) := ⟨by decide +kernel⟩
+private def r1508 : P 4 115 d1506 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1509 : PLift (search 4 116 (extend d1506 116) = false) := ⟨by decide +kernel⟩
+private def r1509 : P 4 116 d1506 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1510 : PLift (search 4 117 (extend d1506 117) = false) := ⟨by decide +kernel⟩
+private def r1510 : P 4 117 d1506 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1511 : PLift (search 4 118 (extend d1506 118) = false) := ⟨by decide +kernel⟩
+private def r1511 : P 4 118 d1506 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1512 : PLift (search 4 119 (extend d1506 119) = false) := ⟨by decide +kernel⟩
+private def r1512 : P 4 119 d1506 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1513 : PLift (search 4 120 (extend d1506 120) = false) := ⟨by decide +kernel⟩
+private def r1513 : P 4 120 d1506 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1514 : PLift (search 4 121 (extend d1506 121) = false) := ⟨by decide +kernel⟩
+private def r1514 : P 4 121 d1506 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1515 : PLift (search 4 122 (extend d1506 122) = false) := ⟨by decide +kernel⟩
+private def r1515 : P 4 122 d1506 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1516 : PLift (search 4 123 (extend d1506 123) = false) := ⟨by decide +kernel⟩
+private def r1516 : P 4 123 d1506 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1517 : PLift (search 4 124 (extend d1506 124) = false) := ⟨by decide +kernel⟩
+private def r1517 : P 4 124 d1506 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1518 : PLift (search 4 125 (extend d1506 125) = false) := ⟨by decide +kernel⟩
+private def r1518 : P 4 125 d1506 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1519 : PLift (search 4 126 (extend d1506 126) = false) := ⟨by decide +kernel⟩
+private def r1519 : P 4 126 d1506 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1520 : PLift (search 4 127 (extend d1506 127) = false) := ⟨by decide +kernel⟩
+private def r1520 : P 4 127 d1506 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1521 : PLift (search 4 128 (extend d1506 128) = false) := ⟨by decide +kernel⟩
+private def r1521 : P 4 128 d1506 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1522 : PLift (search 4 129 (extend d1506 129) = false) := ⟨by decide +kernel⟩
+private def r1522 : P 4 129 d1506 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1523 : PLift (search 4 132 (extend d1506 132) = false) := ⟨by decide +kernel⟩
+private def r1523 : P 4 132 d1506 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1524 : PLift (search 5 134 (extend d1467 134) = false) := ⟨by
-  change (search 4 114 (extend d1506 114) || (search 4 115 (extend d1506 115) || (search 4 116 (extend d1506 116) || (search 4 117 (extend d1506 117) || (search 4 118 (extend d1506 118) || (search 4 119 (extend d1506 119) || (search 4 120 (extend d1506 120) || (search 4 121 (extend d1506 121) || (search 4 122 (extend d1506 122) || (search 4 123 (extend d1506 123) || (search 4 124 (extend d1506 124) || (search 4 125 (extend d1506 125) || (search 4 126 (extend d1506 126) || (search 4 127 (extend d1506 127) || (search 4 128 (extend d1506 128) || (search 4 129 (extend d1506 129) || (search 4 132 (extend d1506 132) || (false)))))))))))))))))) = false
-  rw [r1507.down, r1508.down, r1509.down, r1510.down, r1511.down, r1512.down, r1513.down, r1514.down, r1515.down, r1516.down, r1517.down, r1518.down, r1519.down, r1520.down, r1521.down, r1522.down, r1523.down]
-  rfl⟩
+private def r1524 : P 5 134 d1467 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,132] (by decide +kernel) ⟨r1507, r1508, r1509, r1510, r1511, r1512, r1513, r1514, r1515, r1516, r1517, r1518, r1519, r1520, r1521, r1522, r1523⟩⟩
 
 private def d1525 : ℕ := (extend d1467 135)
 
-set_option maxHeartbeats 0 in
-private def r1526 : PLift (search 4 114 (extend d1525 114) = false) := ⟨by decide +kernel⟩
+private def r1526 : P 4 114 d1525 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1527 : PLift (search 4 115 (extend d1525 115) = false) := ⟨by decide +kernel⟩
+private def r1527 : P 4 115 d1525 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1528 : PLift (search 4 116 (extend d1525 116) = false) := ⟨by decide +kernel⟩
+private def r1528 : P 4 116 d1525 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1529 : PLift (search 4 117 (extend d1525 117) = false) := ⟨by decide +kernel⟩
+private def r1529 : P 4 117 d1525 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1530 : PLift (search 4 118 (extend d1525 118) = false) := ⟨by decide +kernel⟩
+private def r1530 : P 4 118 d1525 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1531 : PLift (search 4 119 (extend d1525 119) = false) := ⟨by decide +kernel⟩
+private def r1531 : P 4 119 d1525 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1532 : PLift (search 4 120 (extend d1525 120) = false) := ⟨by decide +kernel⟩
+private def r1532 : P 4 120 d1525 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1533 : PLift (search 4 121 (extend d1525 121) = false) := ⟨by decide +kernel⟩
+private def r1533 : P 4 121 d1525 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1534 : PLift (search 4 122 (extend d1525 122) = false) := ⟨by decide +kernel⟩
+private def r1534 : P 4 122 d1525 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1535 : PLift (search 4 123 (extend d1525 123) = false) := ⟨by decide +kernel⟩
+private def r1535 : P 4 123 d1525 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1536 : PLift (search 4 124 (extend d1525 124) = false) := ⟨by decide +kernel⟩
+private def r1536 : P 4 124 d1525 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1537 : PLift (search 4 125 (extend d1525 125) = false) := ⟨by decide +kernel⟩
+private def r1537 : P 4 125 d1525 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1538 : PLift (search 4 126 (extend d1525 126) = false) := ⟨by decide +kernel⟩
+private def r1538 : P 4 126 d1525 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1539 : PLift (search 4 127 (extend d1525 127) = false) := ⟨by decide +kernel⟩
+private def r1539 : P 4 127 d1525 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1540 : PLift (search 4 128 (extend d1525 128) = false) := ⟨by decide +kernel⟩
+private def r1540 : P 4 128 d1525 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1541 : PLift (search 4 129 (extend d1525 129) = false) := ⟨by decide +kernel⟩
+private def r1541 : P 4 129 d1525 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1542 : PLift (search 4 130 (extend d1525 130) = false) := ⟨by decide +kernel⟩
+private def r1542 : P 4 130 d1525 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1543 : PLift (search 4 133 (extend d1525 133) = false) := ⟨by decide +kernel⟩
+private def r1543 : P 4 133 d1525 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1544 : PLift (search 5 135 (extend d1467 135) = false) := ⟨by
-  change (search 4 114 (extend d1525 114) || (search 4 115 (extend d1525 115) || (search 4 116 (extend d1525 116) || (search 4 117 (extend d1525 117) || (search 4 118 (extend d1525 118) || (search 4 119 (extend d1525 119) || (search 4 120 (extend d1525 120) || (search 4 121 (extend d1525 121) || (search 4 122 (extend d1525 122) || (search 4 123 (extend d1525 123) || (search 4 124 (extend d1525 124) || (search 4 125 (extend d1525 125) || (search 4 126 (extend d1525 126) || (search 4 127 (extend d1525 127) || (search 4 128 (extend d1525 128) || (search 4 129 (extend d1525 129) || (search 4 130 (extend d1525 130) || (search 4 133 (extend d1525 133) || (false))))))))))))))))))) = false
-  rw [r1526.down, r1527.down, r1528.down, r1529.down, r1530.down, r1531.down, r1532.down, r1533.down, r1534.down, r1535.down, r1536.down, r1537.down, r1538.down, r1539.down, r1540.down, r1541.down, r1542.down, r1543.down]
-  rfl⟩
+private def r1544 : P 5 135 d1467 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,133] (by decide +kernel) ⟨r1526, r1527, r1528, r1529, r1530, r1531, r1532, r1533, r1534, r1535, r1536, r1537, r1538, r1539, r1540, r1541, r1542, r1543⟩⟩
 
 private def d1545 : ℕ := (extend d1467 136)
 
-set_option maxHeartbeats 0 in
-private def r1546 : PLift (search 4 114 (extend d1545 114) = false) := ⟨by decide +kernel⟩
+private def r1546 : P 4 114 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1547 : PLift (search 4 115 (extend d1545 115) = false) := ⟨by decide +kernel⟩
+private def r1547 : P 4 115 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1548 : PLift (search 4 116 (extend d1545 116) = false) := ⟨by decide +kernel⟩
+private def r1548 : P 4 116 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1549 : PLift (search 4 117 (extend d1545 117) = false) := ⟨by decide +kernel⟩
+private def r1549 : P 4 117 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1550 : PLift (search 4 118 (extend d1545 118) = false) := ⟨by decide +kernel⟩
+private def r1550 : P 4 118 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1551 : PLift (search 4 119 (extend d1545 119) = false) := ⟨by decide +kernel⟩
+private def r1551 : P 4 119 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1552 : PLift (search 4 120 (extend d1545 120) = false) := ⟨by decide +kernel⟩
+private def r1552 : P 4 120 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1553 : PLift (search 4 121 (extend d1545 121) = false) := ⟨by decide +kernel⟩
+private def r1553 : P 4 121 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1554 : PLift (search 4 122 (extend d1545 122) = false) := ⟨by decide +kernel⟩
+private def r1554 : P 4 122 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1555 : PLift (search 4 123 (extend d1545 123) = false) := ⟨by decide +kernel⟩
+private def r1555 : P 4 123 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1556 : PLift (search 4 124 (extend d1545 124) = false) := ⟨by decide +kernel⟩
+private def r1556 : P 4 124 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1557 : PLift (search 4 125 (extend d1545 125) = false) := ⟨by decide +kernel⟩
+private def r1557 : P 4 125 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1558 : PLift (search 4 126 (extend d1545 126) = false) := ⟨by decide +kernel⟩
+private def r1558 : P 4 126 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1559 : PLift (search 4 127 (extend d1545 127) = false) := ⟨by decide +kernel⟩
+private def r1559 : P 4 127 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1560 : PLift (search 4 128 (extend d1545 128) = false) := ⟨by decide +kernel⟩
+private def r1560 : P 4 128 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1561 : PLift (search 4 129 (extend d1545 129) = false) := ⟨by decide +kernel⟩
+private def r1561 : P 4 129 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1562 : PLift (search 4 130 (extend d1545 130) = false) := ⟨by decide +kernel⟩
+private def r1562 : P 4 130 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1563 : PLift (search 4 131 (extend d1545 131) = false) := ⟨by decide +kernel⟩
+private def r1563 : P 4 131 d1545 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1564 : PLift (search 4 134 (extend d1545 134) = false) := ⟨by decide +kernel⟩
+private def r1564 : P 4 134 d1545 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1565 : PLift (search 5 136 (extend d1467 136) = false) := ⟨by
-  change (search 4 114 (extend d1545 114) || (search 4 115 (extend d1545 115) || (search 4 116 (extend d1545 116) || (search 4 117 (extend d1545 117) || (search 4 118 (extend d1545 118) || (search 4 119 (extend d1545 119) || (search 4 120 (extend d1545 120) || (search 4 121 (extend d1545 121) || (search 4 122 (extend d1545 122) || (search 4 123 (extend d1545 123) || (search 4 124 (extend d1545 124) || (search 4 125 (extend d1545 125) || (search 4 126 (extend d1545 126) || (search 4 127 (extend d1545 127) || (search 4 128 (extend d1545 128) || (search 4 129 (extend d1545 129) || (search 4 130 (extend d1545 130) || (search 4 131 (extend d1545 131) || (search 4 134 (extend d1545 134) || (false)))))))))))))))))))) = false
-  rw [r1546.down, r1547.down, r1548.down, r1549.down, r1550.down, r1551.down, r1552.down, r1553.down, r1554.down, r1555.down, r1556.down, r1557.down, r1558.down, r1559.down, r1560.down, r1561.down, r1562.down, r1563.down, r1564.down]
-  rfl⟩
+private def r1565 : P 5 136 d1467 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,134] (by decide +kernel) ⟨r1546, r1547, r1548, r1549, r1550, r1551, r1552, r1553, r1554, r1555, r1556, r1557, r1558, r1559, r1560, r1561, r1562, r1563, r1564⟩⟩
 
 private def d1566 : ℕ := (extend d1467 137)
 
-set_option maxHeartbeats 0 in
-private def r1567 : PLift (search 4 114 (extend d1566 114) = false) := ⟨by decide +kernel⟩
+private def r1567 : P 4 114 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1568 : PLift (search 4 115 (extend d1566 115) = false) := ⟨by decide +kernel⟩
+private def r1568 : P 4 115 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1569 : PLift (search 4 116 (extend d1566 116) = false) := ⟨by decide +kernel⟩
+private def r1569 : P 4 116 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1570 : PLift (search 4 117 (extend d1566 117) = false) := ⟨by decide +kernel⟩
+private def r1570 : P 4 117 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1571 : PLift (search 4 118 (extend d1566 118) = false) := ⟨by decide +kernel⟩
+private def r1571 : P 4 118 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1572 : PLift (search 4 119 (extend d1566 119) = false) := ⟨by decide +kernel⟩
+private def r1572 : P 4 119 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1573 : PLift (search 4 120 (extend d1566 120) = false) := ⟨by decide +kernel⟩
+private def r1573 : P 4 120 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1574 : PLift (search 4 121 (extend d1566 121) = false) := ⟨by decide +kernel⟩
+private def r1574 : P 4 121 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1575 : PLift (search 4 122 (extend d1566 122) = false) := ⟨by decide +kernel⟩
+private def r1575 : P 4 122 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1576 : PLift (search 4 123 (extend d1566 123) = false) := ⟨by decide +kernel⟩
+private def r1576 : P 4 123 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1577 : PLift (search 4 124 (extend d1566 124) = false) := ⟨by decide +kernel⟩
+private def r1577 : P 4 124 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1578 : PLift (search 4 125 (extend d1566 125) = false) := ⟨by decide +kernel⟩
+private def r1578 : P 4 125 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1579 : PLift (search 4 126 (extend d1566 126) = false) := ⟨by decide +kernel⟩
+private def r1579 : P 4 126 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1580 : PLift (search 4 127 (extend d1566 127) = false) := ⟨by decide +kernel⟩
+private def r1580 : P 4 127 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1581 : PLift (search 4 128 (extend d1566 128) = false) := ⟨by decide +kernel⟩
+private def r1581 : P 4 128 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1582 : PLift (search 4 129 (extend d1566 129) = false) := ⟨by decide +kernel⟩
+private def r1582 : P 4 129 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1583 : PLift (search 4 130 (extend d1566 130) = false) := ⟨by decide +kernel⟩
+private def r1583 : P 4 130 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1584 : PLift (search 4 131 (extend d1566 131) = false) := ⟨by decide +kernel⟩
+private def r1584 : P 4 131 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1585 : PLift (search 4 132 (extend d1566 132) = false) := ⟨by decide +kernel⟩
+private def r1585 : P 4 132 d1566 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1586 : PLift (search 4 135 (extend d1566 135) = false) := ⟨by decide +kernel⟩
+private def r1586 : P 4 135 d1566 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1587 : PLift (search 5 137 (extend d1467 137) = false) := ⟨by
-  change (search 4 114 (extend d1566 114) || (search 4 115 (extend d1566 115) || (search 4 116 (extend d1566 116) || (search 4 117 (extend d1566 117) || (search 4 118 (extend d1566 118) || (search 4 119 (extend d1566 119) || (search 4 120 (extend d1566 120) || (search 4 121 (extend d1566 121) || (search 4 122 (extend d1566 122) || (search 4 123 (extend d1566 123) || (search 4 124 (extend d1566 124) || (search 4 125 (extend d1566 125) || (search 4 126 (extend d1566 126) || (search 4 127 (extend d1566 127) || (search 4 128 (extend d1566 128) || (search 4 129 (extend d1566 129) || (search 4 130 (extend d1566 130) || (search 4 131 (extend d1566 131) || (search 4 132 (extend d1566 132) || (search 4 135 (extend d1566 135) || (false))))))))))))))))))))) = false
-  rw [r1567.down, r1568.down, r1569.down, r1570.down, r1571.down, r1572.down, r1573.down, r1574.down, r1575.down, r1576.down, r1577.down, r1578.down, r1579.down, r1580.down, r1581.down, r1582.down, r1583.down, r1584.down, r1585.down, r1586.down]
-  rfl⟩
+private def r1587 : P 5 137 d1467 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,135] (by decide +kernel) ⟨r1567, r1568, r1569, r1570, r1571, r1572, r1573, r1574, r1575, r1576, r1577, r1578, r1579, r1580, r1581, r1582, r1583, r1584, r1585, r1586⟩⟩
 
 private def d1588 : ℕ := (extend d1467 138)
 
-set_option maxHeartbeats 0 in
-private def r1589 : PLift (search 4 114 (extend d1588 114) = false) := ⟨by decide +kernel⟩
+private def r1589 : P 4 114 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1590 : PLift (search 4 115 (extend d1588 115) = false) := ⟨by decide +kernel⟩
+private def r1590 : P 4 115 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1591 : PLift (search 4 116 (extend d1588 116) = false) := ⟨by decide +kernel⟩
+private def r1591 : P 4 116 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1592 : PLift (search 4 117 (extend d1588 117) = false) := ⟨by decide +kernel⟩
+private def r1592 : P 4 117 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1593 : PLift (search 4 118 (extend d1588 118) = false) := ⟨by decide +kernel⟩
+private def r1593 : P 4 118 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1594 : PLift (search 4 119 (extend d1588 119) = false) := ⟨by decide +kernel⟩
+private def r1594 : P 4 119 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1595 : PLift (search 4 120 (extend d1588 120) = false) := ⟨by decide +kernel⟩
+private def r1595 : P 4 120 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1596 : PLift (search 4 121 (extend d1588 121) = false) := ⟨by decide +kernel⟩
+private def r1596 : P 4 121 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1597 : PLift (search 4 122 (extend d1588 122) = false) := ⟨by decide +kernel⟩
+private def r1597 : P 4 122 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1598 : PLift (search 4 123 (extend d1588 123) = false) := ⟨by decide +kernel⟩
+private def r1598 : P 4 123 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1599 : PLift (search 4 124 (extend d1588 124) = false) := ⟨by decide +kernel⟩
+private def r1599 : P 4 124 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1600 : PLift (search 4 125 (extend d1588 125) = false) := ⟨by decide +kernel⟩
+private def r1600 : P 4 125 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1601 : PLift (search 4 126 (extend d1588 126) = false) := ⟨by decide +kernel⟩
+private def r1601 : P 4 126 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1602 : PLift (search 4 127 (extend d1588 127) = false) := ⟨by decide +kernel⟩
+private def r1602 : P 4 127 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1603 : PLift (search 4 128 (extend d1588 128) = false) := ⟨by decide +kernel⟩
+private def r1603 : P 4 128 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1604 : PLift (search 4 129 (extend d1588 129) = false) := ⟨by decide +kernel⟩
+private def r1604 : P 4 129 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1605 : PLift (search 4 130 (extend d1588 130) = false) := ⟨by decide +kernel⟩
+private def r1605 : P 4 130 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1606 : PLift (search 4 131 (extend d1588 131) = false) := ⟨by decide +kernel⟩
+private def r1606 : P 4 131 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1607 : PLift (search 4 132 (extend d1588 132) = false) := ⟨by decide +kernel⟩
+private def r1607 : P 4 132 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1608 : PLift (search 4 133 (extend d1588 133) = false) := ⟨by decide +kernel⟩
+private def r1608 : P 4 133 d1588 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1609 : PLift (search 4 136 (extend d1588 136) = false) := ⟨by decide +kernel⟩
+private def r1609 : P 4 136 d1588 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1610 : PLift (search 5 138 (extend d1467 138) = false) := ⟨by
-  change (search 4 114 (extend d1588 114) || (search 4 115 (extend d1588 115) || (search 4 116 (extend d1588 116) || (search 4 117 (extend d1588 117) || (search 4 118 (extend d1588 118) || (search 4 119 (extend d1588 119) || (search 4 120 (extend d1588 120) || (search 4 121 (extend d1588 121) || (search 4 122 (extend d1588 122) || (search 4 123 (extend d1588 123) || (search 4 124 (extend d1588 124) || (search 4 125 (extend d1588 125) || (search 4 126 (extend d1588 126) || (search 4 127 (extend d1588 127) || (search 4 128 (extend d1588 128) || (search 4 129 (extend d1588 129) || (search 4 130 (extend d1588 130) || (search 4 131 (extend d1588 131) || (search 4 132 (extend d1588 132) || (search 4 133 (extend d1588 133) || (search 4 136 (extend d1588 136) || (false)))))))))))))))))))))) = false
-  rw [r1589.down, r1590.down, r1591.down, r1592.down, r1593.down, r1594.down, r1595.down, r1596.down, r1597.down, r1598.down, r1599.down, r1600.down, r1601.down, r1602.down, r1603.down, r1604.down, r1605.down, r1606.down, r1607.down, r1608.down, r1609.down]
-  rfl⟩
+private def r1610 : P 5 138 d1467 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,136] (by decide +kernel) ⟨r1589, r1590, r1591, r1592, r1593, r1594, r1595, r1596, r1597, r1598, r1599, r1600, r1601, r1602, r1603, r1604, r1605, r1606, r1607, r1608, r1609⟩⟩
 
 private def d1611 : ℕ := (extend d1467 139)
 
-set_option maxHeartbeats 0 in
-private def r1612 : PLift (search 4 114 (extend d1611 114) = false) := ⟨by decide +kernel⟩
+private def r1612 : P 4 114 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1613 : PLift (search 4 115 (extend d1611 115) = false) := ⟨by decide +kernel⟩
+private def r1613 : P 4 115 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1614 : PLift (search 4 116 (extend d1611 116) = false) := ⟨by decide +kernel⟩
+private def r1614 : P 4 116 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1615 : PLift (search 4 117 (extend d1611 117) = false) := ⟨by decide +kernel⟩
+private def r1615 : P 4 117 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1616 : PLift (search 4 118 (extend d1611 118) = false) := ⟨by decide +kernel⟩
+private def r1616 : P 4 118 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1617 : PLift (search 4 119 (extend d1611 119) = false) := ⟨by decide +kernel⟩
+private def r1617 : P 4 119 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1618 : PLift (search 4 120 (extend d1611 120) = false) := ⟨by decide +kernel⟩
+private def r1618 : P 4 120 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1619 : PLift (search 4 121 (extend d1611 121) = false) := ⟨by decide +kernel⟩
+private def r1619 : P 4 121 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1620 : PLift (search 4 122 (extend d1611 122) = false) := ⟨by decide +kernel⟩
+private def r1620 : P 4 122 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1621 : PLift (search 4 123 (extend d1611 123) = false) := ⟨by decide +kernel⟩
+private def r1621 : P 4 123 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1622 : PLift (search 4 124 (extend d1611 124) = false) := ⟨by decide +kernel⟩
+private def r1622 : P 4 124 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1623 : PLift (search 4 125 (extend d1611 125) = false) := ⟨by decide +kernel⟩
+private def r1623 : P 4 125 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1624 : PLift (search 4 126 (extend d1611 126) = false) := ⟨by decide +kernel⟩
+private def r1624 : P 4 126 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1625 : PLift (search 4 127 (extend d1611 127) = false) := ⟨by decide +kernel⟩
+private def r1625 : P 4 127 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1626 : PLift (search 4 128 (extend d1611 128) = false) := ⟨by decide +kernel⟩
+private def r1626 : P 4 128 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1627 : PLift (search 4 129 (extend d1611 129) = false) := ⟨by decide +kernel⟩
+private def r1627 : P 4 129 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1628 : PLift (search 4 130 (extend d1611 130) = false) := ⟨by decide +kernel⟩
+private def r1628 : P 4 130 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1629 : PLift (search 4 131 (extend d1611 131) = false) := ⟨by decide +kernel⟩
+private def r1629 : P 4 131 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1630 : PLift (search 4 132 (extend d1611 132) = false) := ⟨by decide +kernel⟩
+private def r1630 : P 4 132 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1631 : PLift (search 4 133 (extend d1611 133) = false) := ⟨by decide +kernel⟩
+private def r1631 : P 4 133 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1632 : PLift (search 4 134 (extend d1611 134) = false) := ⟨by decide +kernel⟩
+private def r1632 : P 4 134 d1611 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1633 : PLift (search 4 137 (extend d1611 137) = false) := ⟨by decide +kernel⟩
+private def r1633 : P 4 137 d1611 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1634 : PLift (search 5 139 (extend d1467 139) = false) := ⟨by
-  change (search 4 114 (extend d1611 114) || (search 4 115 (extend d1611 115) || (search 4 116 (extend d1611 116) || (search 4 117 (extend d1611 117) || (search 4 118 (extend d1611 118) || (search 4 119 (extend d1611 119) || (search 4 120 (extend d1611 120) || (search 4 121 (extend d1611 121) || (search 4 122 (extend d1611 122) || (search 4 123 (extend d1611 123) || (search 4 124 (extend d1611 124) || (search 4 125 (extend d1611 125) || (search 4 126 (extend d1611 126) || (search 4 127 (extend d1611 127) || (search 4 128 (extend d1611 128) || (search 4 129 (extend d1611 129) || (search 4 130 (extend d1611 130) || (search 4 131 (extend d1611 131) || (search 4 132 (extend d1611 132) || (search 4 133 (extend d1611 133) || (search 4 134 (extend d1611 134) || (search 4 137 (extend d1611 137) || (false))))))))))))))))))))))) = false
-  rw [r1612.down, r1613.down, r1614.down, r1615.down, r1616.down, r1617.down, r1618.down, r1619.down, r1620.down, r1621.down, r1622.down, r1623.down, r1624.down, r1625.down, r1626.down, r1627.down, r1628.down, r1629.down, r1630.down, r1631.down, r1632.down, r1633.down]
-  rfl⟩
+private def r1634 : P 5 139 d1467 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,137] (by decide +kernel) ⟨r1612, r1613, r1614, r1615, r1616, r1617, r1618, r1619, r1620, r1621, r1622, r1623, r1624, r1625, r1626, r1627, r1628, r1629, r1630, r1631, r1632, r1633⟩⟩
 
 private def d1635 : ℕ := (extend d1467 140)
 
-set_option maxHeartbeats 0 in
-private def r1636 : PLift (search 4 114 (extend d1635 114) = false) := ⟨by decide +kernel⟩
+private def r1636 : P 4 114 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1637 : PLift (search 4 115 (extend d1635 115) = false) := ⟨by decide +kernel⟩
+private def r1637 : P 4 115 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1638 : PLift (search 4 116 (extend d1635 116) = false) := ⟨by decide +kernel⟩
+private def r1638 : P 4 116 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1639 : PLift (search 4 117 (extend d1635 117) = false) := ⟨by decide +kernel⟩
+private def r1639 : P 4 117 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1640 : PLift (search 4 118 (extend d1635 118) = false) := ⟨by decide +kernel⟩
+private def r1640 : P 4 118 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1641 : PLift (search 4 119 (extend d1635 119) = false) := ⟨by decide +kernel⟩
+private def r1641 : P 4 119 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1642 : PLift (search 4 120 (extend d1635 120) = false) := ⟨by decide +kernel⟩
+private def r1642 : P 4 120 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1643 : PLift (search 4 121 (extend d1635 121) = false) := ⟨by decide +kernel⟩
+private def r1643 : P 4 121 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1644 : PLift (search 4 122 (extend d1635 122) = false) := ⟨by decide +kernel⟩
+private def r1644 : P 4 122 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1645 : PLift (search 4 123 (extend d1635 123) = false) := ⟨by decide +kernel⟩
+private def r1645 : P 4 123 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1646 : PLift (search 4 124 (extend d1635 124) = false) := ⟨by decide +kernel⟩
+private def r1646 : P 4 124 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1647 : PLift (search 4 125 (extend d1635 125) = false) := ⟨by decide +kernel⟩
+private def r1647 : P 4 125 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1648 : PLift (search 4 126 (extend d1635 126) = false) := ⟨by decide +kernel⟩
+private def r1648 : P 4 126 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1649 : PLift (search 4 127 (extend d1635 127) = false) := ⟨by decide +kernel⟩
+private def r1649 : P 4 127 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1650 : PLift (search 4 128 (extend d1635 128) = false) := ⟨by decide +kernel⟩
+private def r1650 : P 4 128 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1651 : PLift (search 4 129 (extend d1635 129) = false) := ⟨by decide +kernel⟩
+private def r1651 : P 4 129 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1652 : PLift (search 4 130 (extend d1635 130) = false) := ⟨by decide +kernel⟩
+private def r1652 : P 4 130 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1653 : PLift (search 4 131 (extend d1635 131) = false) := ⟨by decide +kernel⟩
+private def r1653 : P 4 131 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1654 : PLift (search 4 132 (extend d1635 132) = false) := ⟨by decide +kernel⟩
+private def r1654 : P 4 132 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1655 : PLift (search 4 133 (extend d1635 133) = false) := ⟨by decide +kernel⟩
+private def r1655 : P 4 133 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1656 : PLift (search 4 134 (extend d1635 134) = false) := ⟨by decide +kernel⟩
+private def r1656 : P 4 134 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1657 : PLift (search 4 135 (extend d1635 135) = false) := ⟨by decide +kernel⟩
+private def r1657 : P 4 135 d1635 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1658 : PLift (search 4 138 (extend d1635 138) = false) := ⟨by decide +kernel⟩
+private def r1658 : P 4 138 d1635 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1659 : PLift (search 5 140 (extend d1467 140) = false) := ⟨by
-  change (search 4 114 (extend d1635 114) || (search 4 115 (extend d1635 115) || (search 4 116 (extend d1635 116) || (search 4 117 (extend d1635 117) || (search 4 118 (extend d1635 118) || (search 4 119 (extend d1635 119) || (search 4 120 (extend d1635 120) || (search 4 121 (extend d1635 121) || (search 4 122 (extend d1635 122) || (search 4 123 (extend d1635 123) || (search 4 124 (extend d1635 124) || (search 4 125 (extend d1635 125) || (search 4 126 (extend d1635 126) || (search 4 127 (extend d1635 127) || (search 4 128 (extend d1635 128) || (search 4 129 (extend d1635 129) || (search 4 130 (extend d1635 130) || (search 4 131 (extend d1635 131) || (search 4 132 (extend d1635 132) || (search 4 133 (extend d1635 133) || (search 4 134 (extend d1635 134) || (search 4 135 (extend d1635 135) || (search 4 138 (extend d1635 138) || (false)))))))))))))))))))))))) = false
-  rw [r1636.down, r1637.down, r1638.down, r1639.down, r1640.down, r1641.down, r1642.down, r1643.down, r1644.down, r1645.down, r1646.down, r1647.down, r1648.down, r1649.down, r1650.down, r1651.down, r1652.down, r1653.down, r1654.down, r1655.down, r1656.down, r1657.down, r1658.down]
-  rfl⟩
+private def r1659 : P 5 140 d1467 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,138] (by decide +kernel) ⟨r1636, r1637, r1638, r1639, r1640, r1641, r1642, r1643, r1644, r1645, r1646, r1647, r1648, r1649, r1650, r1651, r1652, r1653, r1654, r1655, r1656, r1657, r1658⟩⟩
 
 private def d1660 : ℕ := (extend d1467 141)
 
-set_option maxHeartbeats 0 in
-private def r1661 : PLift (search 4 114 (extend d1660 114) = false) := ⟨by decide +kernel⟩
+private def r1661 : P 4 114 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1662 : PLift (search 4 115 (extend d1660 115) = false) := ⟨by decide +kernel⟩
+private def r1662 : P 4 115 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1663 : PLift (search 4 116 (extend d1660 116) = false) := ⟨by decide +kernel⟩
+private def r1663 : P 4 116 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1664 : PLift (search 4 117 (extend d1660 117) = false) := ⟨by decide +kernel⟩
+private def r1664 : P 4 117 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1665 : PLift (search 4 118 (extend d1660 118) = false) := ⟨by decide +kernel⟩
+private def r1665 : P 4 118 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1666 : PLift (search 4 119 (extend d1660 119) = false) := ⟨by decide +kernel⟩
+private def r1666 : P 4 119 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1667 : PLift (search 4 120 (extend d1660 120) = false) := ⟨by decide +kernel⟩
+private def r1667 : P 4 120 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1668 : PLift (search 4 121 (extend d1660 121) = false) := ⟨by decide +kernel⟩
+private def r1668 : P 4 121 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1669 : PLift (search 4 122 (extend d1660 122) = false) := ⟨by decide +kernel⟩
+private def r1669 : P 4 122 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1670 : PLift (search 4 123 (extend d1660 123) = false) := ⟨by decide +kernel⟩
+private def r1670 : P 4 123 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1671 : PLift (search 4 124 (extend d1660 124) = false) := ⟨by decide +kernel⟩
+private def r1671 : P 4 124 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1672 : PLift (search 4 125 (extend d1660 125) = false) := ⟨by decide +kernel⟩
+private def r1672 : P 4 125 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1673 : PLift (search 4 126 (extend d1660 126) = false) := ⟨by decide +kernel⟩
+private def r1673 : P 4 126 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1674 : PLift (search 4 127 (extend d1660 127) = false) := ⟨by decide +kernel⟩
+private def r1674 : P 4 127 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1675 : PLift (search 4 128 (extend d1660 128) = false) := ⟨by decide +kernel⟩
+private def r1675 : P 4 128 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1676 : PLift (search 4 129 (extend d1660 129) = false) := ⟨by decide +kernel⟩
+private def r1676 : P 4 129 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1677 : PLift (search 4 130 (extend d1660 130) = false) := ⟨by decide +kernel⟩
+private def r1677 : P 4 130 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1678 : PLift (search 4 131 (extend d1660 131) = false) := ⟨by decide +kernel⟩
+private def r1678 : P 4 131 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1679 : PLift (search 4 132 (extend d1660 132) = false) := ⟨by decide +kernel⟩
+private def r1679 : P 4 132 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1680 : PLift (search 4 133 (extend d1660 133) = false) := ⟨by decide +kernel⟩
+private def r1680 : P 4 133 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1681 : PLift (search 4 134 (extend d1660 134) = false) := ⟨by decide +kernel⟩
+private def r1681 : P 4 134 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1682 : PLift (search 4 135 (extend d1660 135) = false) := ⟨by decide +kernel⟩
+private def r1682 : P 4 135 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1683 : PLift (search 4 136 (extend d1660 136) = false) := ⟨by decide +kernel⟩
+private def r1683 : P 4 136 d1660 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1684 : PLift (search 4 139 (extend d1660 139) = false) := ⟨by decide +kernel⟩
+private def r1684 : P 4 139 d1660 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1685 : PLift (search 5 141 (extend d1467 141) = false) := ⟨by
-  change (search 4 114 (extend d1660 114) || (search 4 115 (extend d1660 115) || (search 4 116 (extend d1660 116) || (search 4 117 (extend d1660 117) || (search 4 118 (extend d1660 118) || (search 4 119 (extend d1660 119) || (search 4 120 (extend d1660 120) || (search 4 121 (extend d1660 121) || (search 4 122 (extend d1660 122) || (search 4 123 (extend d1660 123) || (search 4 124 (extend d1660 124) || (search 4 125 (extend d1660 125) || (search 4 126 (extend d1660 126) || (search 4 127 (extend d1660 127) || (search 4 128 (extend d1660 128) || (search 4 129 (extend d1660 129) || (search 4 130 (extend d1660 130) || (search 4 131 (extend d1660 131) || (search 4 132 (extend d1660 132) || (search 4 133 (extend d1660 133) || (search 4 134 (extend d1660 134) || (search 4 135 (extend d1660 135) || (search 4 136 (extend d1660 136) || (search 4 139 (extend d1660 139) || (false))))))))))))))))))))))))) = false
-  rw [r1661.down, r1662.down, r1663.down, r1664.down, r1665.down, r1666.down, r1667.down, r1668.down, r1669.down, r1670.down, r1671.down, r1672.down, r1673.down, r1674.down, r1675.down, r1676.down, r1677.down, r1678.down, r1679.down, r1680.down, r1681.down, r1682.down, r1683.down, r1684.down]
-  rfl⟩
+private def r1685 : P 5 141 d1467 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,139] (by decide +kernel) ⟨r1661, r1662, r1663, r1664, r1665, r1666, r1667, r1668, r1669, r1670, r1671, r1672, r1673, r1674, r1675, r1676, r1677, r1678, r1679, r1680, r1681, r1682, r1683, r1684⟩⟩
 
 private def d1686 : ℕ := (extend d1467 142)
 
-set_option maxHeartbeats 0 in
-private def r1687 : PLift (search 4 114 (extend d1686 114) = false) := ⟨by decide +kernel⟩
+private def r1687 : P 4 114 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1688 : PLift (search 4 115 (extend d1686 115) = false) := ⟨by decide +kernel⟩
+private def r1688 : P 4 115 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1689 : PLift (search 4 116 (extend d1686 116) = false) := ⟨by decide +kernel⟩
+private def r1689 : P 4 116 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1690 : PLift (search 4 117 (extend d1686 117) = false) := ⟨by decide +kernel⟩
+private def r1690 : P 4 117 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1691 : PLift (search 4 118 (extend d1686 118) = false) := ⟨by decide +kernel⟩
+private def r1691 : P 4 118 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1692 : PLift (search 4 119 (extend d1686 119) = false) := ⟨by decide +kernel⟩
+private def r1692 : P 4 119 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1693 : PLift (search 4 120 (extend d1686 120) = false) := ⟨by decide +kernel⟩
+private def r1693 : P 4 120 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1694 : PLift (search 4 121 (extend d1686 121) = false) := ⟨by decide +kernel⟩
+private def r1694 : P 4 121 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1695 : PLift (search 4 122 (extend d1686 122) = false) := ⟨by decide +kernel⟩
+private def r1695 : P 4 122 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1696 : PLift (search 4 123 (extend d1686 123) = false) := ⟨by decide +kernel⟩
+private def r1696 : P 4 123 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1697 : PLift (search 4 124 (extend d1686 124) = false) := ⟨by decide +kernel⟩
+private def r1697 : P 4 124 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1698 : PLift (search 4 125 (extend d1686 125) = false) := ⟨by decide +kernel⟩
+private def r1698 : P 4 125 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1699 : PLift (search 4 126 (extend d1686 126) = false) := ⟨by decide +kernel⟩
+private def r1699 : P 4 126 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1700 : PLift (search 4 127 (extend d1686 127) = false) := ⟨by decide +kernel⟩
+private def r1700 : P 4 127 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1701 : PLift (search 4 128 (extend d1686 128) = false) := ⟨by decide +kernel⟩
+private def r1701 : P 4 128 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1702 : PLift (search 4 129 (extend d1686 129) = false) := ⟨by decide +kernel⟩
+private def r1702 : P 4 129 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1703 : PLift (search 4 130 (extend d1686 130) = false) := ⟨by decide +kernel⟩
+private def r1703 : P 4 130 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1704 : PLift (search 4 131 (extend d1686 131) = false) := ⟨by decide +kernel⟩
+private def r1704 : P 4 131 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1705 : PLift (search 4 132 (extend d1686 132) = false) := ⟨by decide +kernel⟩
+private def r1705 : P 4 132 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1706 : PLift (search 4 133 (extend d1686 133) = false) := ⟨by decide +kernel⟩
+private def r1706 : P 4 133 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1707 : PLift (search 4 134 (extend d1686 134) = false) := ⟨by decide +kernel⟩
+private def r1707 : P 4 134 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1708 : PLift (search 4 135 (extend d1686 135) = false) := ⟨by decide +kernel⟩
+private def r1708 : P 4 135 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1709 : PLift (search 4 136 (extend d1686 136) = false) := ⟨by decide +kernel⟩
+private def r1709 : P 4 136 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1710 : PLift (search 4 137 (extend d1686 137) = false) := ⟨by decide +kernel⟩
+private def r1710 : P 4 137 d1686 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1711 : PLift (search 4 140 (extend d1686 140) = false) := ⟨by decide +kernel⟩
+private def r1711 : P 4 140 d1686 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1712 : PLift (search 5 142 (extend d1467 142) = false) := ⟨by
-  change (search 4 114 (extend d1686 114) || (search 4 115 (extend d1686 115) || (search 4 116 (extend d1686 116) || (search 4 117 (extend d1686 117) || (search 4 118 (extend d1686 118) || (search 4 119 (extend d1686 119) || (search 4 120 (extend d1686 120) || (search 4 121 (extend d1686 121) || (search 4 122 (extend d1686 122) || (search 4 123 (extend d1686 123) || (search 4 124 (extend d1686 124) || (search 4 125 (extend d1686 125) || (search 4 126 (extend d1686 126) || (search 4 127 (extend d1686 127) || (search 4 128 (extend d1686 128) || (search 4 129 (extend d1686 129) || (search 4 130 (extend d1686 130) || (search 4 131 (extend d1686 131) || (search 4 132 (extend d1686 132) || (search 4 133 (extend d1686 133) || (search 4 134 (extend d1686 134) || (search 4 135 (extend d1686 135) || (search 4 136 (extend d1686 136) || (search 4 137 (extend d1686 137) || (search 4 140 (extend d1686 140) || (false)))))))))))))))))))))))))) = false
-  rw [r1687.down, r1688.down, r1689.down, r1690.down, r1691.down, r1692.down, r1693.down, r1694.down, r1695.down, r1696.down, r1697.down, r1698.down, r1699.down, r1700.down, r1701.down, r1702.down, r1703.down, r1704.down, r1705.down, r1706.down, r1707.down, r1708.down, r1709.down, r1710.down, r1711.down]
-  rfl⟩
+private def r1712 : P 5 142 d1467 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,140] (by decide +kernel) ⟨r1687, r1688, r1689, r1690, r1691, r1692, r1693, r1694, r1695, r1696, r1697, r1698, r1699, r1700, r1701, r1702, r1703, r1704, r1705, r1706, r1707, r1708, r1709, r1710, r1711⟩⟩
 
 private def d1713 : ℕ := (extend d1467 143)
 
-set_option maxHeartbeats 0 in
-private def r1714 : PLift (search 4 114 (extend d1713 114) = false) := ⟨by decide +kernel⟩
+private def r1714 : P 4 114 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1715 : PLift (search 4 115 (extend d1713 115) = false) := ⟨by decide +kernel⟩
+private def r1715 : P 4 115 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1716 : PLift (search 4 116 (extend d1713 116) = false) := ⟨by decide +kernel⟩
+private def r1716 : P 4 116 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1717 : PLift (search 4 117 (extend d1713 117) = false) := ⟨by decide +kernel⟩
+private def r1717 : P 4 117 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1718 : PLift (search 4 118 (extend d1713 118) = false) := ⟨by decide +kernel⟩
+private def r1718 : P 4 118 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1719 : PLift (search 4 119 (extend d1713 119) = false) := ⟨by decide +kernel⟩
+private def r1719 : P 4 119 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1720 : PLift (search 4 120 (extend d1713 120) = false) := ⟨by decide +kernel⟩
+private def r1720 : P 4 120 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1721 : PLift (search 4 121 (extend d1713 121) = false) := ⟨by decide +kernel⟩
+private def r1721 : P 4 121 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1722 : PLift (search 4 122 (extend d1713 122) = false) := ⟨by decide +kernel⟩
+private def r1722 : P 4 122 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1723 : PLift (search 4 123 (extend d1713 123) = false) := ⟨by decide +kernel⟩
+private def r1723 : P 4 123 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1724 : PLift (search 4 124 (extend d1713 124) = false) := ⟨by decide +kernel⟩
+private def r1724 : P 4 124 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1725 : PLift (search 4 125 (extend d1713 125) = false) := ⟨by decide +kernel⟩
+private def r1725 : P 4 125 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1726 : PLift (search 4 126 (extend d1713 126) = false) := ⟨by decide +kernel⟩
+private def r1726 : P 4 126 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1727 : PLift (search 4 127 (extend d1713 127) = false) := ⟨by decide +kernel⟩
+private def r1727 : P 4 127 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1728 : PLift (search 4 128 (extend d1713 128) = false) := ⟨by decide +kernel⟩
+private def r1728 : P 4 128 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1729 : PLift (search 4 129 (extend d1713 129) = false) := ⟨by decide +kernel⟩
+private def r1729 : P 4 129 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1730 : PLift (search 4 130 (extend d1713 130) = false) := ⟨by decide +kernel⟩
+private def r1730 : P 4 130 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1731 : PLift (search 4 131 (extend d1713 131) = false) := ⟨by decide +kernel⟩
+private def r1731 : P 4 131 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1732 : PLift (search 4 132 (extend d1713 132) = false) := ⟨by decide +kernel⟩
+private def r1732 : P 4 132 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1733 : PLift (search 4 133 (extend d1713 133) = false) := ⟨by decide +kernel⟩
+private def r1733 : P 4 133 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1734 : PLift (search 4 134 (extend d1713 134) = false) := ⟨by decide +kernel⟩
+private def r1734 : P 4 134 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1735 : PLift (search 4 135 (extend d1713 135) = false) := ⟨by decide +kernel⟩
+private def r1735 : P 4 135 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1736 : PLift (search 4 136 (extend d1713 136) = false) := ⟨by decide +kernel⟩
+private def r1736 : P 4 136 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1737 : PLift (search 4 137 (extend d1713 137) = false) := ⟨by decide +kernel⟩
+private def r1737 : P 4 137 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1738 : PLift (search 4 138 (extend d1713 138) = false) := ⟨by decide +kernel⟩
+private def r1738 : P 4 138 d1713 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1739 : PLift (search 4 141 (extend d1713 141) = false) := ⟨by decide +kernel⟩
+private def r1739 : P 4 141 d1713 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1740 : PLift (search 5 143 (extend d1467 143) = false) := ⟨by
-  change (search 4 114 (extend d1713 114) || (search 4 115 (extend d1713 115) || (search 4 116 (extend d1713 116) || (search 4 117 (extend d1713 117) || (search 4 118 (extend d1713 118) || (search 4 119 (extend d1713 119) || (search 4 120 (extend d1713 120) || (search 4 121 (extend d1713 121) || (search 4 122 (extend d1713 122) || (search 4 123 (extend d1713 123) || (search 4 124 (extend d1713 124) || (search 4 125 (extend d1713 125) || (search 4 126 (extend d1713 126) || (search 4 127 (extend d1713 127) || (search 4 128 (extend d1713 128) || (search 4 129 (extend d1713 129) || (search 4 130 (extend d1713 130) || (search 4 131 (extend d1713 131) || (search 4 132 (extend d1713 132) || (search 4 133 (extend d1713 133) || (search 4 134 (extend d1713 134) || (search 4 135 (extend d1713 135) || (search 4 136 (extend d1713 136) || (search 4 137 (extend d1713 137) || (search 4 138 (extend d1713 138) || (search 4 141 (extend d1713 141) || (false))))))))))))))))))))))))))) = false
-  rw [r1714.down, r1715.down, r1716.down, r1717.down, r1718.down, r1719.down, r1720.down, r1721.down, r1722.down, r1723.down, r1724.down, r1725.down, r1726.down, r1727.down, r1728.down, r1729.down, r1730.down, r1731.down, r1732.down, r1733.down, r1734.down, r1735.down, r1736.down, r1737.down, r1738.down, r1739.down]
-  rfl⟩
+private def r1740 : P 5 143 d1467 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,141] (by decide +kernel) ⟨r1714, r1715, r1716, r1717, r1718, r1719, r1720, r1721, r1722, r1723, r1724, r1725, r1726, r1727, r1728, r1729, r1730, r1731, r1732, r1733, r1734, r1735, r1736, r1737, r1738, r1739⟩⟩
 
 private def d1741 : ℕ := (extend d1467 145)
 
-set_option maxHeartbeats 0 in
-private def r1742 : PLift (search 4 114 (extend d1741 114) = false) := ⟨by decide +kernel⟩
+private def r1742 : P 4 114 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1743 : PLift (search 4 115 (extend d1741 115) = false) := ⟨by decide +kernel⟩
+private def r1743 : P 4 115 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1744 : PLift (search 4 116 (extend d1741 116) = false) := ⟨by decide +kernel⟩
+private def r1744 : P 4 116 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1745 : PLift (search 4 117 (extend d1741 117) = false) := ⟨by decide +kernel⟩
+private def r1745 : P 4 117 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1746 : PLift (search 4 118 (extend d1741 118) = false) := ⟨by decide +kernel⟩
+private def r1746 : P 4 118 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1747 : PLift (search 4 119 (extend d1741 119) = false) := ⟨by decide +kernel⟩
+private def r1747 : P 4 119 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1748 : PLift (search 4 120 (extend d1741 120) = false) := ⟨by decide +kernel⟩
+private def r1748 : P 4 120 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1749 : PLift (search 4 121 (extend d1741 121) = false) := ⟨by decide +kernel⟩
+private def r1749 : P 4 121 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1750 : PLift (search 4 122 (extend d1741 122) = false) := ⟨by decide +kernel⟩
+private def r1750 : P 4 122 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1751 : PLift (search 4 123 (extend d1741 123) = false) := ⟨by decide +kernel⟩
+private def r1751 : P 4 123 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1752 : PLift (search 4 124 (extend d1741 124) = false) := ⟨by decide +kernel⟩
+private def r1752 : P 4 124 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1753 : PLift (search 4 125 (extend d1741 125) = false) := ⟨by decide +kernel⟩
+private def r1753 : P 4 125 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1754 : PLift (search 4 126 (extend d1741 126) = false) := ⟨by decide +kernel⟩
+private def r1754 : P 4 126 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1755 : PLift (search 4 127 (extend d1741 127) = false) := ⟨by decide +kernel⟩
+private def r1755 : P 4 127 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1756 : PLift (search 4 128 (extend d1741 128) = false) := ⟨by decide +kernel⟩
+private def r1756 : P 4 128 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1757 : PLift (search 4 129 (extend d1741 129) = false) := ⟨by decide +kernel⟩
+private def r1757 : P 4 129 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1758 : PLift (search 4 130 (extend d1741 130) = false) := ⟨by decide +kernel⟩
+private def r1758 : P 4 130 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1759 : PLift (search 4 131 (extend d1741 131) = false) := ⟨by decide +kernel⟩
+private def r1759 : P 4 131 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1760 : PLift (search 4 132 (extend d1741 132) = false) := ⟨by decide +kernel⟩
+private def r1760 : P 4 132 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1761 : PLift (search 4 133 (extend d1741 133) = false) := ⟨by decide +kernel⟩
+private def r1761 : P 4 133 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1762 : PLift (search 4 134 (extend d1741 134) = false) := ⟨by decide +kernel⟩
+private def r1762 : P 4 134 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1763 : PLift (search 4 135 (extend d1741 135) = false) := ⟨by decide +kernel⟩
+private def r1763 : P 4 135 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1764 : PLift (search 4 136 (extend d1741 136) = false) := ⟨by decide +kernel⟩
+private def r1764 : P 4 136 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1765 : PLift (search 4 137 (extend d1741 137) = false) := ⟨by decide +kernel⟩
+private def r1765 : P 4 137 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1766 : PLift (search 4 138 (extend d1741 138) = false) := ⟨by decide +kernel⟩
+private def r1766 : P 4 138 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1767 : PLift (search 4 139 (extend d1741 139) = false) := ⟨by decide +kernel⟩
+private def r1767 : P 4 139 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1768 : PLift (search 4 140 (extend d1741 140) = false) := ⟨by decide +kernel⟩
+private def r1768 : P 4 140 d1741 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1769 : PLift (search 4 143 (extend d1741 143) = false) := ⟨by decide +kernel⟩
+private def r1769 : P 4 143 d1741 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1770 : PLift (search 5 145 (extend d1467 145) = false) := ⟨by
-  change (search 4 114 (extend d1741 114) || (search 4 115 (extend d1741 115) || (search 4 116 (extend d1741 116) || (search 4 117 (extend d1741 117) || (search 4 118 (extend d1741 118) || (search 4 119 (extend d1741 119) || (search 4 120 (extend d1741 120) || (search 4 121 (extend d1741 121) || (search 4 122 (extend d1741 122) || (search 4 123 (extend d1741 123) || (search 4 124 (extend d1741 124) || (search 4 125 (extend d1741 125) || (search 4 126 (extend d1741 126) || (search 4 127 (extend d1741 127) || (search 4 128 (extend d1741 128) || (search 4 129 (extend d1741 129) || (search 4 130 (extend d1741 130) || (search 4 131 (extend d1741 131) || (search 4 132 (extend d1741 132) || (search 4 133 (extend d1741 133) || (search 4 134 (extend d1741 134) || (search 4 135 (extend d1741 135) || (search 4 136 (extend d1741 136) || (search 4 137 (extend d1741 137) || (search 4 138 (extend d1741 138) || (search 4 139 (extend d1741 139) || (search 4 140 (extend d1741 140) || (search 4 143 (extend d1741 143) || (false))))))))))))))))))))))))))))) = false
-  rw [r1742.down, r1743.down, r1744.down, r1745.down, r1746.down, r1747.down, r1748.down, r1749.down, r1750.down, r1751.down, r1752.down, r1753.down, r1754.down, r1755.down, r1756.down, r1757.down, r1758.down, r1759.down, r1760.down, r1761.down, r1762.down, r1763.down, r1764.down, r1765.down, r1766.down, r1767.down, r1768.down, r1769.down]
-  rfl⟩
+private def r1770 : P 5 145 d1467 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,143] (by decide +kernel) ⟨r1742, r1743, r1744, r1745, r1746, r1747, r1748, r1749, r1750, r1751, r1752, r1753, r1754, r1755, r1756, r1757, r1758, r1759, r1760, r1761, r1762, r1763, r1764, r1765, r1766, r1767, r1768, r1769⟩⟩
 
 private def d1771 : ℕ := (extend d1467 146)
 
-set_option maxHeartbeats 0 in
-private def r1772 : PLift (search 4 114 (extend d1771 114) = false) := ⟨by decide +kernel⟩
+private def r1772 : P 4 114 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1773 : PLift (search 4 115 (extend d1771 115) = false) := ⟨by decide +kernel⟩
+private def r1773 : P 4 115 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1774 : PLift (search 4 116 (extend d1771 116) = false) := ⟨by decide +kernel⟩
+private def r1774 : P 4 116 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1775 : PLift (search 4 117 (extend d1771 117) = false) := ⟨by decide +kernel⟩
+private def r1775 : P 4 117 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1776 : PLift (search 4 118 (extend d1771 118) = false) := ⟨by decide +kernel⟩
+private def r1776 : P 4 118 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1777 : PLift (search 4 119 (extend d1771 119) = false) := ⟨by decide +kernel⟩
+private def r1777 : P 4 119 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1778 : PLift (search 4 120 (extend d1771 120) = false) := ⟨by decide +kernel⟩
+private def r1778 : P 4 120 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1779 : PLift (search 4 121 (extend d1771 121) = false) := ⟨by decide +kernel⟩
+private def r1779 : P 4 121 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1780 : PLift (search 4 122 (extend d1771 122) = false) := ⟨by decide +kernel⟩
+private def r1780 : P 4 122 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1781 : PLift (search 4 123 (extend d1771 123) = false) := ⟨by decide +kernel⟩
+private def r1781 : P 4 123 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1782 : PLift (search 4 124 (extend d1771 124) = false) := ⟨by decide +kernel⟩
+private def r1782 : P 4 124 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1783 : PLift (search 4 125 (extend d1771 125) = false) := ⟨by decide +kernel⟩
+private def r1783 : P 4 125 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1784 : PLift (search 4 126 (extend d1771 126) = false) := ⟨by decide +kernel⟩
+private def r1784 : P 4 126 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1785 : PLift (search 4 127 (extend d1771 127) = false) := ⟨by decide +kernel⟩
+private def r1785 : P 4 127 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1786 : PLift (search 4 128 (extend d1771 128) = false) := ⟨by decide +kernel⟩
+private def r1786 : P 4 128 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1787 : PLift (search 4 129 (extend d1771 129) = false) := ⟨by decide +kernel⟩
+private def r1787 : P 4 129 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1788 : PLift (search 4 130 (extend d1771 130) = false) := ⟨by decide +kernel⟩
+private def r1788 : P 4 130 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1789 : PLift (search 4 131 (extend d1771 131) = false) := ⟨by decide +kernel⟩
+private def r1789 : P 4 131 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1790 : PLift (search 4 132 (extend d1771 132) = false) := ⟨by decide +kernel⟩
+private def r1790 : P 4 132 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1791 : PLift (search 4 133 (extend d1771 133) = false) := ⟨by decide +kernel⟩
+private def r1791 : P 4 133 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1792 : PLift (search 4 134 (extend d1771 134) = false) := ⟨by decide +kernel⟩
+private def r1792 : P 4 134 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1793 : PLift (search 4 135 (extend d1771 135) = false) := ⟨by decide +kernel⟩
+private def r1793 : P 4 135 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1794 : PLift (search 4 136 (extend d1771 136) = false) := ⟨by decide +kernel⟩
+private def r1794 : P 4 136 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1795 : PLift (search 4 137 (extend d1771 137) = false) := ⟨by decide +kernel⟩
+private def r1795 : P 4 137 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1796 : PLift (search 4 138 (extend d1771 138) = false) := ⟨by decide +kernel⟩
+private def r1796 : P 4 138 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1797 : PLift (search 4 139 (extend d1771 139) = false) := ⟨by decide +kernel⟩
+private def r1797 : P 4 139 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1798 : PLift (search 4 140 (extend d1771 140) = false) := ⟨by decide +kernel⟩
+private def r1798 : P 4 140 d1771 := ⟨by decide +kernel⟩
 
-set_option maxHeartbeats 0 in
-private def r1799 : PLift (search 4 141 (extend d1771 141) = false) := ⟨by decide +kernel⟩
+private def r1799 : P 4 141 d1771 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1800 : PLift (search 5 146 (extend d1467 146) = false) := ⟨by
-  change (search 4 114 (extend d1771 114) || (search 4 115 (extend d1771 115) || (search 4 116 (extend d1771 116) || (search 4 117 (extend d1771 117) || (search 4 118 (extend d1771 118) || (search 4 119 (extend d1771 119) || (search 4 120 (extend d1771 120) || (search 4 121 (extend d1771 121) || (search 4 122 (extend d1771 122) || (search 4 123 (extend d1771 123) || (search 4 124 (extend d1771 124) || (search 4 125 (extend d1771 125) || (search 4 126 (extend d1771 126) || (search 4 127 (extend d1771 127) || (search 4 128 (extend d1771 128) || (search 4 129 (extend d1771 129) || (search 4 130 (extend d1771 130) || (search 4 131 (extend d1771 131) || (search 4 132 (extend d1771 132) || (search 4 133 (extend d1771 133) || (search 4 134 (extend d1771 134) || (search 4 135 (extend d1771 135) || (search 4 136 (extend d1771 136) || (search 4 137 (extend d1771 137) || (search 4 138 (extend d1771 138) || (search 4 139 (extend d1771 139) || (search 4 140 (extend d1771 140) || (search 4 141 (extend d1771 141) || (false))))))))))))))))))))))))))))) = false
-  rw [r1772.down, r1773.down, r1774.down, r1775.down, r1776.down, r1777.down, r1778.down, r1779.down, r1780.down, r1781.down, r1782.down, r1783.down, r1784.down, r1785.down, r1786.down, r1787.down, r1788.down, r1789.down, r1790.down, r1791.down, r1792.down, r1793.down, r1794.down, r1795.down, r1796.down, r1797.down, r1798.down, r1799.down]
-  rfl⟩
+private def r1800 : P 5 146 d1467 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141] (by decide +kernel) ⟨r1772, r1773, r1774, r1775, r1776, r1777, r1778, r1779, r1780, r1781, r1782, r1783, r1784, r1785, r1786, r1787, r1788, r1789, r1790, r1791, r1792, r1793, r1794, r1795, r1796, r1797, r1798, r1799⟩⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1801 : PLift (search 6 147 (extend start 147) = false) := ⟨by
-  change (search 5 129 (extend d1467 129) || (search 5 130 (extend d1467 130) || (search 5 131 (extend d1467 131) || (search 5 132 (extend d1467 132) || (search 5 133 (extend d1467 133) || (search 5 134 (extend d1467 134) || (search 5 135 (extend d1467 135) || (search 5 136 (extend d1467 136) || (search 5 137 (extend d1467 137) || (search 5 138 (extend d1467 138) || (search 5 139 (extend d1467 139) || (search 5 140 (extend d1467 140) || (search 5 141 (extend d1467 141) || (search 5 142 (extend d1467 142) || (search 5 143 (extend d1467 143) || (search 5 145 (extend d1467 145) || (search 5 146 (extend d1467 146) || (false)))))))))))))))))) = false
-  rw [r1468.down, r1469.down, r1470.down, r1487.down, r1505.down, r1524.down, r1544.down, r1565.down, r1587.down, r1610.down, r1634.down, r1659.down, r1685.down, r1712.down, r1740.down, r1770.down, r1800.down]
-  rfl⟩
+private def r1801 : P 6 147 start := ⟨node [129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,145,146] (by decide +kernel) ⟨r1468, r1469, r1470, r1487, r1505, r1524, r1544, r1565, r1587, r1610, r1634, r1659, r1685, r1712, r1740, r1770, r1800⟩⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def r1802 : PLift (search 7 148 start = false) := ⟨by
-  change (search 6 141 (extend start 141) || (search 6 142 (extend start 142) || (search 6 143 (extend start 143) || (search 6 144 (extend start 144) || (search 6 145 (extend start 145) || (search 6 146 (extend start 146) || (search 6 147 (extend start 147) || (false)))))))) = false
-  rw [r184.down, r362.down, r582.down, r829.down, r1161.down, r1466.down, r1801.down]
-  rfl⟩
+private def r1802 : PLift (search 7 148 start = false) := ⟨node [141,142,143,144,145,146,147] (by decide +kernel) ⟨r184, r362, r582, r829, r1161, r1466, r1801⟩⟩
 
 theorem no_nine {A : Finset ℕ}
     (h : Erdos1.IsSumDistinctSet A 151) (hc : A.card = 9) (hM : 151 ∈ A) (hs : 148 ∈ A)

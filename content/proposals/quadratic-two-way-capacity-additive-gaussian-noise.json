@@ -1,0 +1,19 @@
+{
+  "id": "quadratic-two-way-capacity-additive-gaussian-noise",
+  "title": "Quadratic two-way quantum capacity near the Gaussian entanglement-breaking threshold",
+  "statement": "Let $\\mathcal Z_t$ be the memoryless, single-mode bosonic additive Gaussian noise channel. Use $[Q,P]=i$ and vacuum quadrature variance $1/2$. Each use displaces position and momentum by independent mean-zero real Gaussian variables of variance $t$. The entanglement-breaking threshold is $t=1$. For a noise margin $\\delta\\in(0,1)$, write $Q(\\delta)=Q_2(\\mathcal Z_{1-\\delta})$.\n\nHere $Q_2$ is the supremum of entanglement-generation rates, in Bell pairs per channel use, achievable with unrestricted input energy, local quantum memories, and unlimited two-way classical communication. The parties begin with a separable state. At fixed $\\delta$, a rate $R$ is achievable if protocols using $n$ transmissions output $\\lfloor nR\\rfloor$ Bell pairs with joint fidelity tending to one as $n\\to\\infty$, averaged over all outcomes including failures.\n\nProve or disprove that there are constants $c>0$ and $\\delta_0\\in(0,1)$ such that $Q(\\delta)\\ge c\\delta^2$ for every $\\delta\\in(0,\\delta_0)$. Equivalently, is $\\liminf_{\\delta\\downarrow0}Q(\\delta)/\\delta^2>0$?",
+  "why_open": "Pirandola, Laurenza, Ottaviani and Banchi give the converse $Q(\\delta)\\le[-\\delta-\\ln(1-\\delta)]/\\ln 2=\\delta^2/(2\\ln 2)+O(\\delta^3)$. Mele, Lami and Giovannetti prove strictly positive two-way capacity throughout the non-entanglement-breaking regime. These bounds leave the uniform quadratic lower bound undetermined. Barber and Pirandola determine the capacity under operations that completely preserve positive partial transpose, a larger assistance class. Ordinary local operations and classical communication are essential to this question.\n\nThe linked research collection states this near-threshold formulation. Its working notes give a protocol with exponent $15300551/4194304\\approx3.64794$ and a reduction to two-way distillation of explicit finite states of growing dimension at dyadic margins. Establishing the order $\\delta^2$ for those states, or disproving a uniform positive lower bound, remains open.",
+  "references": [
+    "https://github.com/manolosake/open-math-agents/blob/b3b8f04bf2aeac34ac87760a6ad604892558de10/README.md",
+    "https://arxiv.org/abs/1510.08863",
+    "https://arxiv.org/abs/2303.12867",
+    "https://arxiv.org/abs/2610.26783",
+    "https://github.com/manolosake/open-math-agents/blob/399dfefa8395f6c3f83810343dc779c3a70d39db/capacidad-termica-critica/dos-bases-gaussianas.pdf",
+    "https://github.com/manolosake/open-math-agents/blob/b3b8f04bf2aeac34ac87760a6ad604892558de10/capacidad-termica-critica/ramas-y-filtros-colectivos.pdf"
+  ],
+  "fields": [
+    "Quantum Theory",
+    "Information & Communication"
+  ],
+  "proposer": "manolosake"
+}
