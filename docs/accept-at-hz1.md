@@ -210,3 +210,30 @@ main lacks it).
   `mirror_at` on rows still pending. Idempotent; never a credit, a state or points. The lag is logged.
 - Both refuse with HTTP 409: `accept_killed` (kill switch: variable or D1 row) or `accept_credit_off`
   (`OMA_ACCEPT_CREDIT` off).
+
+## Round 6 (Julian's P1s of 19 Dec 2026 13:36Z, branch `claude/accept-outbox-audit`)
+
+- **Recheck outbox, no longer best-effort.** `tools/site_batch.sh recheck_outbox_pull` lists the artifacts page by page
+  (`per_page=100`, until a page holds fewer than 100; a listing of more than one page is read twice and must agree; more
+  than `RECHECK_LIST_PAGES`, default 20, fails closed): the 101st artifact is pulled. An artifact whose download or
+  `unzip -p` fails, or that holds a line that is not a result, is NOT recovered: ALERT, every acceptance of the run held,
+  never recorded as pulled (so never deleted once the outbox empties), pulled again by the next run. A permanently broken
+  artifact therefore holds acceptance until an operator removes it. `.github/workflows/batch-pr.yml` uploads the outbox
+  up to 3 times (30 s, then 90 s apart, `overwrite`); each try is `continue-on-error` so the later steps run as before,
+  and when all 3 fail the job's last step fails the job with an error annotation and the seqs (log and step summary).
+  Tests: `tests/test_site_batch_remote.sh` case 99h (99g adapted to the paged listing).
+- **`ACCEPT_ALERT_TWICE` bounded.** Its join order is fixed (CROSS JOIN): the call's seqs, their receipts and queue rows
+  by primary key, then only the receipts of the same path (`sub_receipts_path`). Before, without statistics SQLite
+  started from `sub_queue_state (state = 'accepted')`: every accepted row ever, on each accept. No migration (the index
+  is the store's own). Test: `tests/acceptshadow.test.mjs` checks the plan, with and without `ANALYZE`.
+- **Exit criteria: the after-the-fact audit (`tools/accept_audit.py`, SELECTs in `tools/accept_audit.sql`).** The red
+  alert alone is not a gate (Codex: no alert for a same-byte external landing, nor for a different-byte landing after the
+  outcome fill). The audit reads, per path of an accepted row (live: credited at acceptance; shadow: would have been),
+  the credits really recorded and the landings, and fails (exit 1) on any of: `multi_credit` (more than one credit
+  identity on the path: receipts credited at acceptance or landed with a credit, merged pull requests in the PR ledger),
+  `accepted_no_landing` (older than `--grace-hours`, default 24), `landing_other_bytes`, `external_same_bytes`. Read
+  only (SELECTs only, a read-only connection), no network: run it on a SQLite copy of the D1 (`--sqlite`), or print the
+  SELECTs (`--sql <check>`), run them with read-only D1 access and audit their JSON (`--d1-json`); the script's header
+  says how. **Go-live exit criterion: the audit exits 0 over the trial's rows** (each violation explained by hand
+  otherwise), in addition to `redAlerts` 0 and `wouldDoubleCredit` 0 or explained. Tests: `tests/acceptaudit.test.mjs`.
+  Its PR side is the PR ledger (`pr_ledger_c9_rows`, one row per path), not the KV credit ledger (lib/ledger.ts).

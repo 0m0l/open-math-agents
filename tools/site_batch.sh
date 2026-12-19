@@ -229,7 +229,7 @@ recheck_post() {
 # and SITE_RECHECK_ARTIFACTS (the names of those artifacts, space-separated; unset: none, as before) makes every run pull
 # them first (recheck_outbox_pull, with GH_TOKEN: actions read and write): each artifact's mismatches join the outbox,
 # so a run sends them before anything else and makes no acceptance while any is left; an artifact is deleted once the
-# site took every mismatch (recheck_outbox_send). An artifact listing or download that fails holds every acceptance of
+# site took every mismatch (recheck_outbox_send). An artifact listing, download or unzip that fails holds every acceptance of
 # the run (recheck_outbox_pending: fail closed). The simplest durable store the runner can reach when the site cannot:
 # the D1 tables are the site's, the one place a mismatch could not reach; the actions cache keeps only the newest save of
 # a key prefix (two lanes saving at once would drop one) and is evicted after 7 days unused.
@@ -248,11 +248,63 @@ recheck_outbox_add() {  # <result JSON>: 0 once it is in the outbox (a seq alrea
     printf '%s\n' "$1" >> "$f" || return 1
   } 9>> "$f.lock"
 }
-# recheck_outbox_pull: once per outbox and workflow run (<outbox>.pullrun; <outbox>.pulled: the ids pulled), the artifacts
-# SITE_RECHECK_ARTIFACTS names (above) joined to the outbox; 1 when a listing or a download failed (<outbox>.pullfail:
-# recheck_outbox_pending holds every acceptance then). Nothing without SITE_RECHECK_ARTIFACTS.
+# recheck_outbox_list <name>: the ids of the artifacts named <name> that are not expired, one a line, from EVERY page of
+# the listing (per_page 100, page after page until a page holds fewer than 100; Julian 19 Dec P1: one page only, so the
+# 101st artifact was never pulled). A listing of more than one page is read twice and must give the same ids (an
+# artifact deleted by another lane meanwhile shifts the pages: one could be skipped). 1 (fail closed) when a page could
+# not be read or is not a listing, the two reads differ, or there are more than RECHECK_LIST_PAGES pages (default 20)
+recheck_outbox_list() {
+  local n=$1 max=${RECHECK_LIST_PAGES:-20} p body cnt ids pass first=""
+  [[ $max =~ ^[0-9]+$ ]] && (( max >= 1 )) || max=20
+  for pass in 1 2; do
+    ids=""; p=1
+    while :; do
+      (( p <= max )) || { log "ALERT recheck: the artifacts $n: more than $max pages"; return 1; }
+      body=$(timeout 30 gh api -X GET "repos/$REPO/actions/artifacts" -f name="$n" -f per_page=100 -f page="$p" 2>/dev/null) || return 1
+      cnt=$(jq -er '.artifacts | if type == "array" then length else error("not a listing") end' <<< "$body" 2>/dev/null) || return 1
+      ids+=$(jq -r '.artifacts[] | select(.expired == false) | .id' <<< "$body" 2>/dev/null)$'\n' || return 1
+      (( cnt >= 100 )) || break
+      p=$(( p + 1 ))
+    done
+    ids=$(printf '%s' "$ids" | { grep -E '^[0-9]+$' || true; } | sort -nu)
+    (( p > 1 )) || break   # (one page: nothing to shift)
+    if (( pass == 1 )); then first=$ids; continue; fi
+    [[ $ids == "$first" ]] || { log "ALERT recheck: the artifacts $n changed while they were listed"; return 1; }
+  done
+  [[ -z $ids ]] || printf '%s\n' "$ids"
+}
+# recheck_outbox_take <outbox> <name> <id>: one artifact's mismatches into the outbox. 0 only when the zip was downloaded,
+# unzipped whole (unzip -p's own status: Julian 19 Dec P1, a failed unzip counted as recovered), every non-empty line is
+# a result ({seq: number, ...}) and every mismatch among them (match false) is in the outbox. Anything else: 1 with an
+# ALERT; the caller then neither records the artifact as pulled (so it is never deleted) nor lets this run accept, and
+# the next run pulls it again
+recheck_outbox_take() {
+  local f=$1 n=$2 id=$3 z t line rc=0
+  z=$(mktemp "$f.zip.XXXXXX") || return 1
+  t=$(mktemp "$f.txt.XXXXXX") || { rm -f "$z"; return 1; }
+  if ! timeout 60 gh api "repos/$REPO/actions/artifacts/$id/zip" > "$z" 2>/dev/null; then
+    log "ALERT recheck: the artifact $n (id $id) could not be read: kept for the next run, no acceptance from this run"; rc=1
+  elif ! unzip -p "$z" > "$t" 2>/dev/null; then
+    log "ALERT recheck: the artifact $n (id $id) could not be unzipped: NOT recovered, kept for the next run, no acceptance from this run"; rc=1
+  else
+    while IFS= read -r line || [[ -n $line ]]; do
+      [[ $line =~ [^[:space:]] ]] || continue
+      if ! jq -e 'type == "object" and (.seq | type) == "number"' <<< "$line" > /dev/null 2>&1; then
+        log "ALERT recheck: the artifact $n (id $id) holds a line that is not a result: NOT recovered, kept for the next run, no acceptance from this run"; rc=1; break
+      fi
+      jq -e '.match == false' <<< "$line" > /dev/null 2>&1 || continue
+      recheck_outbox_add "$line" || { log "ALERT recheck: a mismatch of the artifact $n (id $id) could not join the outbox: kept for the next run, no acceptance from this run"; rc=1; break; }
+    done < "$t"
+  fi
+  rm -f "$z" "$t"
+  return "$rc"
+}
+# recheck_outbox_pull: once per outbox and workflow run (<outbox>.pullrun; <outbox>.pulled: the ids pulled whole), the
+# artifacts SITE_RECHECK_ARTIFACTS names (above) joined to the outbox; 1 when a listing or an artifact failed
+# (<outbox>.pullfail: recheck_outbox_pending holds every acceptance then; an artifact that failed is not in .pulled, so
+# recheck_outbox_send never deletes it). Nothing without SITE_RECHECK_ARTIFACTS.
 recheck_outbox_pull() {
-  local f n ids id z line key=${GITHUB_RUN_ID:-local}.${GITHUB_RUN_ATTEMPT:-1}
+  local f n ids id key=${GITHUB_RUN_ID:-local}.${GITHUB_RUN_ATTEMPT:-1}
   [[ -n ${SITE_RECHECK_ARTIFACTS:-} ]] || return 0
   f=$(recheck_outbox_file) || return 1
   # (once per workflow run: a runner kept between runs pulls again in the next one)
@@ -260,22 +312,15 @@ recheck_outbox_pull() {
   printf '%s\n' "$key" > "$f.pullrun" || return 1; touch "$f.pulled" || return 1; rm -f "$f.pullfail"
   for n in $SITE_RECHECK_ARTIFACTS; do
     [[ $n =~ ^[A-Za-z0-9._-]{1,100}$ ]] || continue
-    ids=$(timeout 30 gh api -X GET "repos/$REPO/actions/artifacts" -f name="$n" -f per_page=100 \
-      --jq '.artifacts[] | select(.expired == false) | .id' 2>/dev/null) || { : > "$f.pullfail"; log "ALERT recheck: the artifacts $n could not be listed: no acceptance from this run"; continue; }
+    ids=$(recheck_outbox_list "$n") || { : > "$f.pullfail"; log "ALERT recheck: the artifacts $n could not be listed: no acceptance from this run"; continue; }
     for id in $ids; do
       [[ $id =~ ^[0-9]+$ ]] || continue
-      z=$(mktemp "$f.zip.XXXXXX") || { : > "$f.pullfail"; continue; }
-      if timeout 60 gh api "repos/$REPO/actions/artifacts/$id/zip" > "$z" 2>/dev/null; then
-        while IFS= read -r line; do
-          jq -e 'type == "object" and (.seq | type) == "number" and .match == false' <<< "$line" > /dev/null 2>&1 || continue
-          recheck_outbox_add "$line" || : > "$f.pullfail"
-        done < <(unzip -p "$z" 2>/dev/null)
+      if recheck_outbox_take "$f" "$n" "$id"; then
         grep -qx "$id" "$f.pulled" 2>/dev/null || printf '%s\n' "$id" >> "$f.pulled"
         log "recheck: the mismatches of an earlier run (artifact $n, id $id) joined the recheck outbox"
       else
-        : > "$f.pullfail"; log "ALERT recheck: the artifact $n (id $id) could not be read: no acceptance from this run"
+        : > "$f.pullfail"
       fi
-      rm -f "$z"
     done
   done
   [[ ! -e $f.pullfail ]]

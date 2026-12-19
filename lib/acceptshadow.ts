@@ -207,11 +207,18 @@ export const ACCEPT_ALERT_ON_MAIN = `INSERT INTO sub_accept_alert (seq, kind, pa
    WHERE a.mirror_state = 'pending' AND f.blob IS NOT a.git_blob
      AND EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND pending IS NULL) AND ?2 IS NOT NULL AND ?3 IS NOT NULL
    ON CONFLICT (seq, kind) DO NOTHING`;
+// (Julian 19 Dec 13:36Z P1: with plain JOINs SQLite started from sub_queue_state (state = 'accepted'), every accepted
+// row ever, on each accept. The order is fixed (CROSS JOIN): the call's seqs, their receipts and queue rows by primary
+// key, then only the receipts of the same path (sub_receipts_path) and their queue rows by primary key: the work is
+// bounded by the call's files and the receipts of their paths, never the table. tests/acceptshadow.test.mjs checks
+// the plan. No new index: sub_receipts_path (path, seq) is the store's own (lib/submitstore.ts).)
 export const ACCEPT_ALERT_TWICE = `INSERT INTO sub_accept_alert (seq, kind, path, at, detail, op)
-   SELECT r.seq, 'credited_twice', r.path, ?1, 'also credited: ' || MIN(o.seq), ?3 FROM sub_receipts r
-     JOIN sub_queue q ON q.seq = r.seq AND q.state = 'accepted'
-     JOIN sub_receipts o ON o.path = r.path AND o.seq != r.seq JOIN sub_queue oq ON oq.seq = o.seq AND oq.state = 'accepted'
-   WHERE r.seq IN (SELECT value FROM json_each(?2)) GROUP BY r.seq, r.path
+   SELECT r.seq, 'credited_twice', r.path, ?1, 'also credited: ' || MIN(o.seq), ?3
+     FROM json_each(?2) s CROSS JOIN sub_receipts r ON r.seq = s.value
+     CROSS JOIN sub_queue q ON q.seq = r.seq
+     CROSS JOIN sub_receipts o INDEXED BY sub_receipts_path ON o.path = r.path
+     CROSS JOIN sub_queue oq ON oq.seq = o.seq
+   WHERE q.state = 'accepted' AND o.seq != r.seq AND oq.state = 'accepted' GROUP BY r.seq, r.path
    ON CONFLICT (seq, kind) DO NOTHING`;
 const ALERT_READ = `SELECT seq, kind, path, at, detail, forced FROM sub_accept_alert INDEXED BY sub_accept_alert_at WHERE at = ?1 AND op = ?2 ORDER BY seq, kind`;
 type AlertRow = { seq: number; kind: string; path: string; at: string; detail: string | null; forced: number };
