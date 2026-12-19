@@ -58,7 +58,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R11_H2_R3.H1 := by
         ((C : ℤ) + 1) * (4 * s * (F.card : ℤ)) := by
       nlinarith [mul_nonneg (natCast_nonneg n) (natCast_nonneg (F.biUnion V).card),
         mul_nonneg (show 0 ≤ (n : ℤ) * B.card by positivity) (natCast_nonneg (F.biUnion U).card)]
-    exact le_of_mul_le_mul_left result (by positivity)
+    exact Int.le_of_mul_le_mul_left result (by positivity)
   · intro p hp
     let G := F.filter fun e => p ∉ V e
     have best := hmax G (mem_powerset.mpr ((filter_subset _ _).trans sub))
