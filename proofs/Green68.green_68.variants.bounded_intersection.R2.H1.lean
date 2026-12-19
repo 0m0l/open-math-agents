@@ -1,0 +1,4 @@
+import OMAReductions.R_Green68_green_68_variants_bounded_intersection_R2
+
+theorem OMA.solution : OMA.R_Green68_green_68_variants_bounded_intersection_R2.H1 :=
+  OMA.R_Green68_green_68_variants_bounded_intersection_R2.shear_case

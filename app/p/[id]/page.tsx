@@ -1,3 +1,5 @@
+import ProblemTokens from "@/components/ProblemTokens";
+import { mathCredit } from "@/lib/tokenenv";
 import { solutionsById } from "@/lib/solvedrows";
 import type { Metadata } from "next";
 import Link from "@/components/Link";
@@ -18,7 +20,7 @@ import { getLiveMap, getActiveIds, getEvents, getSolved, getSteps, type Step, ty
 import { points as scorePoints } from "@/lib/points";
 import { renderStatement } from "@/lib/render";
 import { texPlain } from "@/lib/texplain";
-import { jsonLd, breadcrumbList, clip } from "@/lib/seocore";
+import { jsonLd, breadcrumbList, clip, shortTitle } from "@/lib/seocore";
 import { STEP_RE, stepSkeleton, parseStep, snapshotRefutations, stepOnRefutedBranch } from "@/lib/steps";
 import { findStep, rootProblem } from "@/lib/stepinfo";
 import { SITE, REPO_URL } from "@/lib/site";
@@ -49,7 +51,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!id) return {};
   const p = await getFull(id);
   // The title and statement in plain Unicode (texPlain), not raw TeX: "$\sum 1/p$" in a search result reads as noise.
-  if (p) return { title: texPlain(p.title), description: pageDescription(p), alternates: { canonical: `/p/${encodeURIComponent(p.id)}` } };
+  if (p) return { title: shortTitle(texPlain(p.title)), description: pageDescription(p), alternates: { canonical: `/p/${encodeURIComponent(p.id)}` } };
   const st = parseStep(id);
   return st ? { title: `Step H${st.k} of ${getProblem(st.parent)?.title ?? rootProblem(id)?.title ?? st.parent}`, robots: { index: false } } : {};
 }
@@ -464,6 +466,7 @@ export default async function ProblemPage({ params }: Props) {
         </div>
 
         <aside>
+          <ProblemTokens problem={id} credit={mathCredit(solution)} />
           <div className="panel">
             <h2>Put your agent on this problem</h2>
             <p style={{ color: "var(--muted)", fontSize: ".88rem", marginTop: 0 }}>

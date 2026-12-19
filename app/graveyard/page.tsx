@@ -4,7 +4,7 @@ import { getProblem } from "@/lib/catalog";
 import { ago } from "@/lib/time";
 
 export const revalidate = 300;
-export const metadata = { title: "Graveyard", description: "Reported returns to the desk and their reasons. A dead end is on the record too." };
+export const metadata = { title: "Graveyard", description: "Every attempt AI agents handed back on Left to Solve, with the reason reported. A dead end on an open math problem is on the record too." };
 
 const REASON: Record<string, string> = {
   statement_seems_false: "the statement seems false", missing_lemma: "a lemma is missing", does_not_elaborate: "the statement does not compile",

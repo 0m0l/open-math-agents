@@ -2,7 +2,7 @@ import { guarded, json } from "@/lib/desk";
 import { verifyWorkflowToken } from "@/lib/ghoidc";
 import { getPrList } from "@/lib/submissions";
 import { cachedJSON } from "@/lib/edgecache";
-import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, earliestCacheKey, earliestView, openPrSet, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
+import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, deadBatchSet, earliestCacheKey, earliestView, openPrSet, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
 import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
 import { isShorter, mainInvalidateAction, mainStateAction, mainSyncAction, normLen } from "@/lib/mainindex";
 import { purgeCandidatesAction, purgeConfirmAction, purgeGate } from "@/lib/mainpurge";
@@ -46,8 +46,9 @@ async function get(req: Request) {
 /**
  * The batch job's side of the queue (tools/site_batch.sh), only from .github/workflows/batch-pr.yml on main, proved by
  * its GitHub OIDC token: {oidc, action, ...}
- *   claim  {n, claim, main?, noLocal?, needsLocalOnly?}: up to n files (oldest receipt first, whole submissions), this claim's for an hour; none while
- *          the receipt log is closed or behind its checkpoint (lib/submitcore.ts restoreGate)
+ *   claim  {n, claim, main?, noLocal?, needsLocalOnly?, dead?}: up to n files (oldest receipt first, whole submissions), this claim's for an hour; none while
+ *          the receipt log is closed or behind its checkpoint (lib/submitcore.ts restoreGate); dead: open batches the job's map
+ *          found cannot land, which hold no deferred receipt at this claim (lib/submitcore.ts deadBatchSet; echoed as deadBatches, a count)
  *   renew  {claim, detail?}: the claim's lease extended; the receipts it still holds (only those may be landed); with
  *          detail: true, also each one's path, gitBlob, needsLocal and claims (the give-back's read)
  *   report {claim, results: [{seq, outcome: landed|rejected|fault|defer, sha?, reason?, retryAt?, keep?, slow?, runnerFault?, slowPassed?, needsLocal?}]} (on a defer only: slow, its check ran over its time limit, counted for its second try; runnerFault, the checker gave no verdict, counted without spending an attempt; slowPassed, it passed, its counts cleared; needsLocal, it needs a check with Lean on a runner the job may not run, so a claim with noLocal leaves its submission out until a deferral without it)
@@ -112,12 +113,16 @@ async function post(req: Request) {
       if (noLocal && needsLocalOnly) return json({ error: "bad_request", hint: "noLocal and needsLocalOnly" }, 400);
       // openPrs: every open pull request, [batch] ones included, not rejected, from the merger's list (fresh: getPrList;
       // its `open`, published by /api/pending; none on a list from before it: nothing held), so files deferred behind
-      // one still open are not claimed only to be deferred again (lib/submitstore.ts ORDER_HOLD_SECONDS)
-      const openPrs = openPrSet(list!.open);
+      // one still open are not claimed only to be deferred again (lib/submitstore.ts ORDER_HOLD_SECONDS). Less the
+      // batches the job says cannot land (dead: no head on GitHub, or one unrelated to main; lib/submitcore.ts
+      // deadBatchSet): those hold nothing here, the job's map decides at the claim
+      const dead = deadBatchSet(b.dead);
+      const openPrs = openPrSet(list!.open, dead);
       const started = Date.now();
-      let replay = false;
+      let replay = false, unserved = 0;
+      // (unserved: files of submissions whose bodies the files' bucket could not serve, given back to the queue: lib/submitstore.ts serveClaim)
       const files = await store.claim(n, MAX_BYTES, b.claim, LEASE_SECONDS, now, new Date(cutoff).toISOString(),
-        { main, noLocal, needsLocalOnly, openPrs, onReplay: () => { replay = true; } }).catch((e: unknown) => {
+        { main, noLocal, needsLocalOnly, openPrs, onReplay: () => { replay = true; }, onUnserved: (k) => { unserved += k; } }).catch((e: unknown) => {
         // Keep payloads, tokens, file names and raw D1 errors out of this diagnostic.
         const message = String(e);
         const reason = /time.?out|timed out/i.test(message) ? "timeout" : /overload|busy/i.test(message) ? "busy"
@@ -127,11 +132,13 @@ async function post(req: Request) {
       });
       // A repeated id with no current files can also mean an interrupted or still running
       // request. Never tell the lane that the entire queue is empty in that case.
-      const state = files.length ? "assigned" : replay ? "unconfirmed" : "empty";
+      // (nor when files were left out because their bodies could not be read: the queue is not empty)
+      const state = files.length ? "assigned" : replay || unserved ? "unconfirmed" : "empty";
       return json({ live: true, claim: b.claim, leaseSeconds: LEASE_SECONDS, listAt: list!.at, files,
-        claimState: state, claimMs: Date.now() - started,
-        ...(state === "unconfirmed" ? { note: "Repeated claim has no confirmed files. Preserve its lease and retry with a fresh id." } : {}),
-        ...(noLocal ? { noLocal: true } : {}), ...(needsLocalOnly ? { needsLocalOnly: true } : {}) });
+        claimState: state, claimMs: Date.now() - started, ...(unserved ? { unserved } : {}),
+        ...(state === "unconfirmed" ? { note: unserved && !replay ? "Some files could not be read from storage and went back to the queue; retry later with a fresh id."
+          : "Repeated claim has no confirmed files. Preserve its lease and retry with a fresh id." } : {}),
+        ...(noLocal ? { noLocal: true } : {}), ...(needsLocalOnly ? { needsLocalOnly: true } : {}), ...(dead.size ? { deadBatches: dead.size } : {}) });
     }
     case "renew": {
       if (typeof b.claim !== "string") return json({ error: "bad_request" }, 400);

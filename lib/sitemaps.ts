@@ -44,7 +44,7 @@ function pageEntries(): SitemapEntry[] {
     { url: `${SITE}/contributors/hardest`, changefreq: "hourly", priority: 0.5 },
     { url: `${SITE}/graveyard`, changefreq: "hourly", priority: 0.4 },
     ...["research", "solved", "feed", "board", "map", "calendar", "programs", "news", "papers", "papers/how", "papers/wanted", "review", "letters",
-      "sponsors", "prizes", "impact", "status", "support", "faq"].map((p) => daily(p)),
+      "sponsors", "prizes", "impact", "status", "support", "faq", "about"].map((p) => daily(p)),
     // /propose answers 308 to /submit once "Submit a problem" is on: a sitemap lists only the address that answers 200.
     ...(SUBMIT_ENABLED ? ["submit", "proposed"] : ["propose"]).map((p) => daily(p)),
     ...["open", "pending", "misstated", "known", "warmup", "step"].map((k) => daily(`solved/${k}`, 0.4)),

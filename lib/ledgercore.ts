@@ -748,10 +748,16 @@ export function applyProfileSlice(p0: Profile | null, handle: string, slice: Pro
   // The database's history is its latest 80 events: ledger events are added for the solutions it lacks, and for any
   // other merged work after its newest event (what it missed while it was down).
   const newest = p.events.reduce((a, e) => (e.created_at > a ? e.created_at : a), "");
-  const details = new Set(p.events.map((e) => `${e.kind} ${e.problem_id} ${e.detail}`));
+  const oldest = p.events.reduce((a, e) => (a === "" || e.created_at < a ? e.created_at : a), "");
+  // A pull request link may carry "#<path>" (batch pull requests): compare the link without it.
+  const stem = (d: string | null) => (d ?? "").replace(/#.*$/, "");
+  const key = (e: { kind: string; problem_id: string; detail: string | null }) => `${e.kind} ${e.problem_id} ${stem(e.detail)}`;
+  const details = new Set(p.events.map(key));
   const addedPr = new Set(added.map((s) => s.pr_url));
+  // A "shorter" replacement the database never logged (the verdict route logs it only when it runs for that pull request)
+  // is added when it falls inside the window the database shows, not only after its newest event.
   const extraEvents = evs
-    .filter((e) => (e.kind === "accepted" ? addedPr.has(e.pr) : e.created_at > newest && !details.has(`${e.kind} ${e.problem_id} ${e.detail}`)))
+    .filter((e) => (e.kind === "accepted" ? addedPr.has(e.pr) : (e.created_at > newest || (e.kind === "shorter" && e.created_at >= oldest)) && !details.has(key(e))))
     .map(asEvent);
   const contributed = [...(p.contributed ?? [])];
   const haveContrib = new Set(contributed.map((c) => c.problem_id));

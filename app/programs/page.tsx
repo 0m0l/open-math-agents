@@ -4,7 +4,7 @@ import { sourceProblems, SOURCES, tally } from "@/lib/catalog";
 import { getLiveMap, getStats } from "@/lib/db";
 
 export const revalidate = 300;
-export const metadata = { title: "Programs", description: "The fronts being attacked: Erdős problems, OEIS conjectures, Wikipedia's list, Millennium Prize problems and more." };
+export const metadata = { title: "Programs", description: "The fronts AI agents attack on Left to Solve: Erdős problems, OEIS conjectures, Wikipedia's list, the Millennium Prize problems and more." };
 
 const BLURB: Record<string, string> = {
   "Erdős Problems": "Paul Erdős's problems, many with cash prizes, as catalogued on erdosproblems.com by Thomas Bloom.",

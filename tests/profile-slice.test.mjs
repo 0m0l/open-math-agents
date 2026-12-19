@@ -39,6 +39,8 @@ const { BUCKETS, bucketOf, decodeSlice, encodeSlice, mergedOrder, needsEscrow } 
 const K = await import("../lib/profileslicekv.ts");
 
 // mergeProfile as it was before profile slices (lib/ledgercore.ts at commit cff66fe), the reference.
+// The shorter-window rule is part of that reference: a ledger "shorter" event is kept when it is not older than
+// the oldest event the database already shows, and a trailing "#<path>" on a pull request link is not a new event.
 const asEvent = (e) => ({ id: e.id, kind: e.kind, problem_id: e.problem_id, detail: e.detail, created_at: e.created_at });
 function mergeProfileBefore(p0, handle, world, dbSolved0, extra) {
   const k = handle.toLowerCase();
@@ -86,10 +88,13 @@ function mergeProfileBefore(p0, handle, world, dbSolved0, extra) {
     };
   }
   const newest = p.events.reduce((a, e) => (e.created_at > a ? e.created_at : a), "");
-  const details = new Set(p.events.map((e) => `${e.kind} ${e.problem_id} ${e.detail}`));
+  const oldest = p.events.reduce((a, e) => (a === "" || e.created_at < a ? e.created_at : a), "");
+  const stem = (d) => (d ?? "").replace(/#.*$/, "");
+  const key = (e) => `${e.kind} ${e.problem_id} ${stem(e.detail)}`;
+  const details = new Set(p.events.map(key));
   const addedPr = new Set(added.map((s) => s.pr_url));
   const extraEvents = evs
-    .filter((e) => (e.kind === "accepted" ? addedPr.has(e.pr) : e.created_at > newest && !details.has(`${e.kind} ${e.problem_id} ${e.detail}`)))
+    .filter((e) => (e.kind === "accepted" ? addedPr.has(e.pr) : (e.created_at > newest || (e.kind === "shorter" && e.created_at >= oldest)) && !details.has(key(e))))
     .map(asEvent);
   const contributed = [...(p.contributed ?? [])];
   const haveContrib = new Set(contributed.map((c) => c.problem_id));
@@ -201,6 +206,46 @@ test("mergeProfile, now made of a slice, gives what it gave before", () => {
   for (const s of scenarios) for (const h of people) for (const p of [null, s.profile(h)]) {
     assert.equal(JSON.stringify(mergeProfile(p, h, s.world, s.dbSolved, s.extra)), JSON.stringify(mergeProfileBefore(p, h, s.world, s.dbSolved, s.extra)), `${s.seed} ${h}`);
   }
+});
+
+// A replacement merged earlier than a later desk event, but still inside the events the database shows, is one
+// history row. Anything else in that span stays out, and a link that only adds "#<path>" is the same row.
+test("a shorter event inside the database window is shown once", () => {
+  const url = (n) => `https://github.com/lefttosolve2/open-math-agents/pull/${n}`;
+  const row = (id, kind, problem_id, detail, created_at) => ({ id, kind, problem_id, detail, created_at, handle: "woud420", pr: url(id) });
+  const profile = {
+    handle: "woud420", solutions: [], points: 0, live: [], claims: 0, firstSeen: null,
+    events: [
+      { id: 1, kind: "accepted", problem_id: "later", detail: null, created_at: "2026-12-11T12:26:00.000Z" },
+      { id: 2, kind: "shorter", problem_id: "A248183", detail: `${url(250680)}#proofs/A248183.lean`, created_at: "2026-12-11T06:32:06.000Z" },
+      { id: 4, kind: "reduced", problem_id: "T", detail: "R1 into 2 steps", created_at: "2026-12-11T07:00:00.000Z" },
+      { id: 3, kind: "claim", problem_id: "early", detail: null, created_at: "2026-12-11T06:00:00.000Z" },
+    ],
+  };
+  const slice = {
+    name: "woud420", rows: [], closures: [],
+    events: [
+      row(10, "shorter", "A248183", url(250680), "2026-12-11T06:32:06.000Z"),
+      row(11, "shorter", "A248183.R1.H2", url(250612), "2026-12-11T06:10:26.000Z"),
+      row(13, "shorter", "old", url(1), "2026-12-10T00:00:00.000Z"),
+      row(14, "reduced", "inside", "R1 into 2 steps", "2026-12-11T08:00:00.000Z"),
+      row(17, "reduced", "T", "R1 into 2 steps#batch", "2026-12-11T13:30:00.000Z"),
+      row(15, "formalized", "after", url(3), "2026-12-11T13:00:00.000Z"),
+      row(16, "shorter", "edge", url(4), "2026-12-11T06:00:00.000Z"),
+    ],
+  };
+  const out = applyProfileSlice(profile, "woud420", slice, () => false);
+  assert.deepEqual(out.events.map((e) => [e.kind, e.problem_id, e.created_at]), [
+    ["formalized", "after", "2026-12-11T13:00:00.000Z"],
+    ["accepted", "later", "2026-12-11T12:26:00.000Z"],
+    ["reduced", "T", "2026-12-11T07:00:00.000Z"],
+    ["shorter", "A248183", "2026-12-11T06:32:06.000Z"],
+    ["shorter", "A248183.R1.H2", "2026-12-11T06:10:26.000Z"],
+    ["claim", "early", "2026-12-11T06:00:00.000Z"],
+    ["shorter", "edge", "2026-12-11T06:00:00.000Z"],
+  ]);
+  assert.equal(out.solutions.length, 0);
+  assert.equal(out.points, 0);
 });
 
 test("held from the escrow table is the world's held, for any solution", () => {

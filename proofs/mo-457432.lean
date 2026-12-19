@@ -8,4 +8,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_457432.main := by
   have h := Measure.absolutelyContinuous_compProd_right_iff
     (μ := μ.fst) (κ := Kernel.const X μ.snd) (η := μ.condKernel)
   rw [Measure.compProd_const, μ.disintegrate μ.condKernel] at h
-  simpa only [Kernel.const_apply] using h
+  simpa using h

@@ -92,8 +92,12 @@ if [[ "$1 $2" == "api graphql" ]]; then
   fi
   exit $?
 fi
-if [ "$1" = "pr" ] && [ "$2" = "create" ]; then
-  printf '%s\n' "$@" > "$GH_LOG"
+if [[ "$1 $2 $3 $4" == "api -X POST repos/lefttosolve2/open-math-agents/pulls" ]]; then
+  shift 4
+  [[ "$1 $2 $3" == "-f base=main -f" && $4 == head=tester:* &&
+     $5 == -f && $6 == title=* && $7 == -f && $8 == body=* &&
+     "$9 ${10}" == "--jq .html_url" ]] || exit 1
+  printf '%s\n' "${4#head=}" "${6#title=}" "${8#body=}" > "$GH_LOG"
   if [[ ${CREATE_TIMEOUT:-} == 1 ]]; then echo 'HTTP 502' >&2; exit 1; fi
   if [[ ${EMPTY_CREATE_RESULT:-} == 1 ]]; then exit 0; fi
   echo "https://github.com/lefttosolve2/open-math-agents/pull/1"; exit 0
@@ -215,6 +219,7 @@ check "submit: fetches only the fork's main, not its other branches" '! git show
 git --git-dir="$T/origin.git" update-ref -d refs/heads/elsewhere
 check "submit: PR body has Lease, Agent, Model" 'grep -q "Lease: 22222222" "$GH_LOG" && grep -q "Agent: claude-code" "$GH_LOG" && grep -q "Model: test-model" "$GH_LOG"'
 check "submit: the PR body carries only the lease's first 8 characters (it is public; the whole lease is a credential)" 'grep -q "^Lease: 22222222$" "$GH_LOG" && ! grep -q "22222222-2222" "$GH_LOG"'
+check "submit: without OMA_CLOSE_IF_REJECTED the body has no close flag" '! grep -q close_if_rejected "$GH_LOG"'
 check "submit: PR title is the id" 'grep -qx "$PID" "$GH_LOG"'
 BR="oma/$PID"
 check "submit: pushed a branch with exactly that file" '[ "$(git --git-dir="$T/origin.git" diff --name-only main "$BR" 2>/dev/null)" = "proofs/$PID.lean" ]'
@@ -503,6 +508,56 @@ OUT="$(tools/oma.sh brief $PID 2>&1)"
 check "brief: downloads" 'grep -q "BRIEF FOR $PID" .oma/briefs/$PID.txt'
 OUT="$(tools/oma.sh status 2>&1)"
 check "status: prints live agents" '[[ "$OUT" == *"live agents: 3"* ]]'
+cat > "$T/stats_fail.py" <<'PY'
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import sys
+mode = sys.argv[1]
+class H(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if mode == "503":
+            body, code = b"unavailable", 503
+        elif mode == "html":
+            body, code = b"<html>nope</html>", 200
+        elif mode == "missing":
+            body, code = b'{"liveAgents": 1}', 200
+        else:
+            body, code = b'{"liveAgents": 4, "solvedCount": 9}', 200
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+    def log_message(self, fmt, *args):
+        return
+HTTPServer(("127.0.0.1", int(sys.argv[2])), H).serve_forever()
+PY
+status_against() {
+  local port=$((30000 + RANDOM % 20000)) pid
+  python3 -I "$T/stats_fail.py" "$1" "$port" &
+  pid=$!
+  for _ in 1 2 3 4 5 6 7 8 9 10 20 30; do
+    "$REAL_CURL" -s -o /dev/null "http://127.0.0.1:$port/" && break
+    sleep 0.05
+  done
+  OUT="$(OMA_SITE="http://127.0.0.1:$port" tools/oma.sh status 2>&1)"; RC=$?
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+}
+OUT="$(OMA_SITE=http://127.0.0.1:1 tools/oma.sh status 2>&1)"; RC=$?
+check "status: unreachable desk keeps local leases and skips the traceback" \
+  '[ $RC -eq 1 ] && [[ "$OUT" == holding:* ]] && [[ "$OUT" == *"could not fetch desk stats"* ]] && [[ "$OUT" != *Traceback* ]]'
+status_against 503
+check "status: an HTTP error is a desk-stats failure" \
+  '[ $RC -eq 1 ] && [[ "$OUT" == holding:* ]] && [[ "$OUT" == *"could not fetch desk stats"* ]] && [[ "$OUT" != *Traceback* ]]'
+status_against html
+check "status: an HTML body is an invalid desk stats response" \
+  '[ $RC -eq 1 ] && [[ "$OUT" == *"invalid desk stats response"* ]] && [[ "$OUT" != *Traceback* ]]'
+status_against missing
+check "status: JSON without solved counts is an invalid desk stats response" \
+  '[ $RC -eq 1 ] && [[ "$OUT" == *"invalid desk stats response"* ]] && [[ "$OUT" != *Traceback* ]]'
+status_against counts
+check "status: solvedCount is printed when the desk sends it" \
+  '[ $RC -eq 0 ] && [[ "$OUT" == *"live agents: 4"* ]] && [[ "$OUT" == *"solved: 9"* ]]'
 
 # ---- the team board (022) ----------------------------------------------------------------------------------------
 # A stub Lean: "lake build" succeeds; "lake env lean F" reports an error on the line of F that contains BADLEMMA.

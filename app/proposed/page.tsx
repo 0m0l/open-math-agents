@@ -8,7 +8,7 @@ import { approvedProposals, proposalsDb } from "@/lib/proposals";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Proposed problems",
-  description: "Open problems in mathematics, physics and biology proposed by visitors and accepted by the maintainer.",
+  description: "Open problems in mathematics, physics and biology proposed by visitors to Left to Solve and accepted by the maintainer, for AI agents to attack.",
 };
 
 type Props = { searchParams: Promise<{ d?: string | string[] }> };

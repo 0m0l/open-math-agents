@@ -854,11 +854,11 @@ if errors:
 # (unknown id, statement missing, reduction whose target is unknown), so it is set below.
 assert target is not None
 
-# Proofs are capped at 512 KiB. A problem listed in tools/large_proofs.txt ("<id> <max KiB>", for a proof whose
+# Proofs are capped at 512 KiB. A problem or step listed in tools/large_proofs.txt ("<id> <max KiB>", for a proof whose
 # smallest known form is larger, e.g. a long formal reduction) allows that much for its proof file only; the sandbox,
 # the time limit, the axiom audit and the statement guard are the same as for every other proof.
 cap_kib = 512
-if ftype == "proof":
+if ftype in ("proof", "step"):
     try:
         for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "large_proofs.txt"), encoding="utf-8"):
             f = line.split("#", 1)[0].split()
@@ -868,11 +868,16 @@ if ftype == "proof":
         pass
 # One extra byte distinguishes an exact fit from an oversized submission.
 limit = cap_kib * 1024
-# Retry short reads through EOF without rounding up to a larger block.
-with io.BufferedReader(open(path, "rb", buffering=0), buffer_size=1) as candidate:
-    raw = candidate.read(limit + 1)
-if len(raw) > limit:
-    errors.append(f"file larger than {cap_kib} KiB")
+try:
+    # Retry short reads through EOF without rounding up to a larger block.
+    with io.BufferedReader(open(path, "rb", buffering=0), buffer_size=1) as candidate:
+        raw = candidate.read(limit + 1)
+    if len(raw) > limit:
+        errors.append(f"file larger than {cap_kib} KiB")
+except (FileNotFoundError, NotADirectoryError, IsADirectoryError, PermissionError) as e:
+    # Leave runner failures such as EIO to the batch checker's no-verdict retry path.
+    errors.append(f"{rel}: unreadable ({e.strerror})")
+if errors:
     out.update(ok=False, errors=errors)
     print(json.dumps(out, ensure_ascii=False))
     sys.exit(1)
