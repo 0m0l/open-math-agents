@@ -462,8 +462,8 @@ theorem main : type_of% @OMA.S_oeis_a187290.main := by
     change _ = 4 * X ^ 3 * (180 + 604 * X + 518 * X ^ 2 + 78 * X ^ 3 - 24 * X ^ 4 - 64 * X ^ 5 - 15 * X ^ 6 - 7 * X ^ 7)
     exact h.trans (by
       unfold polynomial
-      simp only [coe_mul, coe_pow, coe_X, coe_sub,
-        coe_add, coe_one, coe_zero, coe_neg, numeral])
+      simp only [Polynomial.coe_mul, Polynomial.coe_pow, Polynomial.coe_X, Polynomial.coe_sub,
+        Polynomial.coe_add, Polynomial.coe_one, Polynomial.coe_zero, Polynomial.coe_neg, numeral])
   · intro n hn
     exact recurrence_of_quadratic (fun n => (a n : ℤ)) 8 2540 (-12896) 14016 tail n (by omega)
 
