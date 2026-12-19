@@ -451,14 +451,14 @@ theorem main : type_of% @OMA.S_oeis_a187290.main := by
     simpa only [sub_eq_add_neg, neg_mul] using tail n (by omega)
   · have h := eq_polynomial_of_prefix (fun n => (a n : ℤ)) 8 11 2540 (-12896) 14016
       polynomial tail (by decide) (by unfold polynomial; compute_degree <;> decide) coefficients
-    have numeral (n : ℕ) [n.AtLeastTwo] :
-        ((OfNat.ofNat n : Polynomial ℤ) : PowerSeries ℤ) = (OfNat.ofNat n : PowerSeries ℤ) :=
-      map_ofNat (Polynomial.coeToPowerSeries.ringHom : Polynomial ℤ →+* PowerSeries ℤ) n
+    have numeralC (n : ℕ) [n.AtLeastTwo] :
+        PowerSeries.C (OfNat.ofNat n : ℤ) = (OfNat.ofNat n : PowerSeries ℤ) :=
+      map_ofNat (PowerSeries.C : ℤ →+* PowerSeries ℤ) n
     change _ = 4 * X ^ 3 * (180 + 604 * X + 518 * X ^ 2 + 78 * X ^ 3 - 24 * X ^ 4 - 64 * X ^ 5 - 15 * X ^ 6 - 7 * X ^ 7)
     exact h.trans (by
       unfold polynomial
-      simp only [Polynomial.coe_mul, Polynomial.coe_pow, Polynomial.coe_X, Polynomial.coe_sub, Polynomial.coe_C,
-        Polynomial.coe_add, Polynomial.coe_one, Polynomial.coe_zero, Polynomial.coe_neg, numeral])
+      simp only [Polynomial.coe_mul, Polynomial.coe_pow, Polynomial.coe_X, Polynomial.coe_sub,
+        Polynomial.coe_C, Polynomial.coe_add, numeralC])
   · intro n hn
     exact recurrence_of_quadratic (fun n => (a n : ℤ)) 8 2540 (-12896) 14016 tail n (by omega)
 
