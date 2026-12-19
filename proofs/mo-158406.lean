@@ -1,11 +1,8 @@
 import OMAStatements.S_mo_158406
-import Mathlib
-
 namespace OMA.MO158406
 
 open OMA.S_mo_158406
 
-open OMA.S_mo_158406
 
 theorem cofin_cont {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y]
     (hX : ∀ s : Set X, IsClosed s ↔ s = Set.univ ∨ s.Finite)
@@ -32,5 +29,5 @@ theorem main' :
 
 end OMA.MO158406
 
-theorem OMA.solution : type_of% @OMA.S_mo_158406.main := by
-  exact OMA.MO158406.main'
+theorem OMA.solution : type_of% @OMA.S_mo_158406.main :=
+  OMA.MO158406.main'
