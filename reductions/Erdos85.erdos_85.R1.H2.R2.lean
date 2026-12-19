@@ -9,8 +9,11 @@ The first hypothesis is a uniform interpolation theorem, with no minimality
 or earlier-witness assumptions. In the triangular obstruction of @desenyon's
 parent reduction one may cut through a matched pair and repair the exposed
 vertex by switching edges. The repair needs a second surviving neighbor of
-the center. The second hypothesis is confined to the order where just one
-neighbor survives. We also use a second center to handle the endpoint
+the center. The second hypothesis handles degrees that are powers of
+four when the first record falls in the known interval or the
+components of pairs with no common neighbor are independent. The
+third handles the remaining exceptional first records.
+We also use a second center to handle the endpoint
 when all three-edge paths from one center to the other pass through one
 matched pair. Compare the distant pair in PR 246090 and the final drop
 in PR 299661.
@@ -187,11 +190,23 @@ def H1 : Prop :=
   ∀ n d M : ℕ, 0 < n → n < M → M ≤ n + d →
     d + 1 < Erdos85.f M → d < Erdos85.f n
 
+/-- At powers of four use the square-field window or an independent
+component partition for the missing common-neighbor relation. -/
+def H2 : Prop :=
+  ∀ k D M : ℕ, 0 < k → D = (2^k)^2 →
+    (∀ j < M, Erdos85.f j ≤ D) →
+    ∀ G : SimpleGraph (Fin M), ¬ cycleGraph 4 ⊑ G → D ≤ G.minDegree →
+      (D^2 - 2^k ≤ M ∨ ∀ x y, G.Adj x y →
+        ¬ Relation.ReflTransGen (fun u v => u = v ∨ ¬∃ z, G.Adj u z ∧ G.Adj v z) x y) →
+      D - 1 < Erdos85.f (M - D)
+
 /-- Only the order M-(d+1) remains. The first record at M is followed by
-an immediate drop and a gap to the next record. Between any two distant
+an immediate drop and a gap to the next record. At powers of four every
+first witness must occur below the window and have an edge internal
+to a component of the missing-pair graph. Between any two distant
 vertices there must be length-three paths through different matched pairs
 in the neighborhood of the first vertex. -/
-def H2 : Prop :=
+def H3 : Prop :=
   ∃ N : ℕ, ∀ n ≥ N, ∀ d M : ℕ, M = n + d + 1 → Odd d →
     (∀ j < M, Erdos85.f j ≤ d + 1) → Erdos85.f M = d + 2 →
     Erdos85.f (n - 1) = d + 1 →
@@ -199,13 +214,16 @@ def H2 : Prop :=
     Erdos85.f (M + 1) ≤ d + 1 → (∀ j ≤ M + d + 4, Erdos85.f j ≤ d + 2) →
     (∀ G : SimpleGraph (Fin M), ¬ cycleGraph 4 ⊑ G → d + 1 ≤ G.minDegree →
       G.IsRegularOfDegree (d + 1) ∧ (∀ v a, G.Adj v a → ∃ x, G.Adj v x ∧ G.Adj x a) ∧
+      (∀ k : ℕ, 0 < k → d + 1 = (2^k)^2 →
+        M < (d + 1)^2 - 2^k ∧ ∃ x y, G.Adj x y ∧
+          Relation.ReflTransGen (fun u v => u = v ∨ ¬∃ z, G.Adj u z ∧ G.Adj v z) x y) ∧
       ∀ v z, v ≠ z → ¬ G.Adj v z → (∀ b, G.Adj v b → G.Adj z b → False) →
         ∀ i j, G.Adj v i → G.Adj v j → G.Adj i j →
           ∃ a b, G.Adj v a ∧ G.Adj a b ∧ G.Adj b z ∧ a ≠ i ∧ a ≠ j) →
     d < Erdos85.f n
 
-theorem main : H1 → H2 → OMA.R_Erdos85_erdos_85_R1.H2 := by
-  rintro hinterval ⟨N, hend⟩
+theorem main : H1 → H2 → H3 → OMA.R_Erdos85_erdos_85_R1.H2 := by
+  rintro hinterval hsquare ⟨N, hend⟩
   refine ⟨N + 2, ?_⟩
   intro n hn d M _ hlt hnear hev hodd hhigh hfirst hall
   apply lt_threshold_iff.mp
@@ -242,7 +260,14 @@ theorem main : H1 → H2 → OMA.R_Erdos85_erdos_85_R1.H2 := by
     (next_record ho hfirst hrec hdrop) ?_
   intro G hf hg
   obtain ⟨reg, tri⟩ := hall G hf hg
-  refine ⟨reg, tri, ?_⟩
+  refine ⟨reg, tri, ?_, ?_⟩
+  · intro k hk he
+    have impossible := mt (hsquare k (d+1) M hk he hfirst G hf hg)
+      (by rw [show M-(d+1) = n by omega, show d+1-1 = d by omega]; exact hlow.not_gt)
+    obtain ⟨small, linked⟩ := not_or.mp impossible
+    refine ⟨Nat.lt_of_not_ge small, ?_⟩
+    by_contra no_edge
+    exact linked fun x y hxy hpath => no_edge ⟨x, y, hxy, hpath⟩
   intro v z hvz hnv hcm i j hi hj hij
   by_contra hnone
   have hshort (x y) (hx : G.Adj v x) (hxy : G.Adj x y) (hy : G.Adj y z) :
