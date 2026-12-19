@@ -1,4 +1,15 @@
 import OMAReductions.R_grid_prime_labeling_R1_H1_R1
+open Bool renaming false_eq_true → 𝒦,and_eq_true → 𝓅,eq_false_iff → 𝓐,eq_true_of_not_eq_false → 𝓢,not_true → 𝓥,false_or → 𝓦,not_eq_true' → 𝓺,or_eq_true → 𝔀,not_false → 𝔁,and_true → 𝔂,true_or → 𝔯,or_true → 𝔰,or_eq_false_iff → 𝔱,false_and → 𝔲
+open Function renaming onFun → 𝓒,Injective → 𝓴,comp_def → 𝔍,Bijective → 𝔧
+open List renaming range → 𝒞,getLast?_singleton → 𝒬,isChain_cons_cons → 𝒯,getLast?_cons_cons → 𝒰,mem_singleton → 𝒱,head?_cons → 𝒲,getLast?_append_of_ne_nil → 𝒴,mem_map → 𝒵,not_mem_nil → 𝒶,mem_range → 𝒷,mem_flatMap → 𝒻,mem_cons → 𝒽,isChain_append → 𝒾,pairwise_iff_getElem → 𝒿,flatMap_append → 𝓀,isChain_cons → 𝓁,singleton_append → 𝓃,mem_reverse → 𝓆,nodup_flatMap → 𝓇,getElem_range → 𝓈,disjoint_left → 𝓉,isEmpty_iff → 𝓊,getElem_map → 𝓋,perm_ext_iff_of_nodup → 𝓌,flatMap_cons → 𝓏,head?_singleton → 𝓑,mem_append → 𝓓,map_append → 𝓔,getLast?_cons_of_ne_nil → 𝓖,getElem_mem → 𝓗,isChain_iff_getElem → 𝓘,mem_filter → 𝓙,all_eq_true → 𝓜,nodup_range → 𝓩,flatMap_map → 𝓪,filter_cons → 𝓫,isChain_singleton → 𝓬,range_succ → 𝓭,nodup_cons → 𝓮,append_nil → 𝓯,range_add → 𝓳,map_singleton → 𝓷,flatMap_congr → 𝓸,append_assoc → 𝓹,filter_cons_of_pos → 𝔄,filter_cons_of_neg → 𝔅,getElem_cons_succ → 𝔇,flatMap_singleton → 𝔈,perm_append_comm → 𝔉,getLast?_reverse → 𝔊,isChain_reverse → 𝔎,head?_reverse → 𝔒,reverse_perm → 𝔔,nodup_append → 𝔖,length_range → 𝔗,length_cons → 𝔘,flatMap_nil → 𝔙,nil_append → 𝔚,length_map → 𝔛,range_one → 𝔟,nodup_nil → 𝔡,map_map → 𝔢,reverse_cons → 𝔩,nodup_reverse → 𝔪,nodup_iff_pairwise_ne → 𝔫,mem_of_mem_head? → 𝔬,map_congr_left → 𝔭,exists_cons_of_ne_nil → 𝔮
+open List.Perm renaming append_right → 𝓚,append_left → 𝓨,trans → 𝔥,append → 𝔦
+open Multiset renaming coe_eq_coe → 𝒩,singleton_add → 𝒳,coe_add → 𝒸,cons_coe → 𝒹
+open Nat renaming coprime_self_add_right → 𝒪,mod_lt → 𝓍,coprime_iff_gcd_eq_one → 𝓎,le_mul_of_pos_left → 𝓛,coprime_one_right → 𝓠,gcd_dvd_right → 𝓧,mod_eq_zero_of_dvd → 𝓰,dvd_of_mod_eq_zero → 𝓱,le_add_left → 𝓲,coprime_one_left → 𝓵,le_of_dvd → 𝓶,dvd_add_right → 𝓻,gcd_dvd_left → 𝓼,dvd_add_left → 𝓽,coprime_mul_left_add_right → 𝓾,coprime_add_mul_left_right → 𝓿,coprime_self_add_left → 𝔃,dvd_one → 𝔏,pow_le_pow_right → 𝔐,mul_le_mul_right → 𝔑,eq_zero_or_pos → 𝔓,div_lt_self → 𝔞,div_pos → 𝔣
+open Nat.Coprime renaming mul_left → 𝓂,mul_right → 𝓣
+open Nat.Prime renaming coprime_iff_not_dvd → 𝒥
+open Option renaming mem_def → 𝒢
+open Option.some renaming injEq → 𝒜
+
 
 -- Step grid-prime-labeling.R1.H1.R1.H2 of reduction grid-prime-labeling.R1.H1.R1.
 -- The body below is the ACCEPTED step proof proofs/grid-prime-labeling.R1.H1.lean vendored verbatim, with only its
@@ -33,7 +44,7 @@ def flatPairs (L : List (ℕ × ℕ)) : List ℕ :=
 
 lemma flatPairs_append (L1 L2 : List (ℕ × ℕ)) :
     flatPairs (L1 ++ L2) = flatPairs L1 ++ flatPairs L2 := by
-  simp [flatPairs, List.flatMap_append]
+  simp [flatPairs, 𝓀                  ]
 
 lemma flatPairs_flatMap {α : Type*} (L : List α) (f : α → List (ℕ × ℕ)) :
     flatPairs (L.flatMap f) = L.flatMap (fun x => flatPairs (f x)) := by
@@ -52,10 +63,10 @@ lemma flatPairs_reverse (L : List (ℕ × ℕ)) :
   induction L with
   | nil => simp
   | cons p L ih =>
-    rw [List.reverse_cons, flatPairs_append, flatPairs_cons, flatPairs_cons, flatPairs_nil]
+    rw [𝔩                , flatPairs_append, flatPairs_cons, flatPairs_cons, flatPairs_nil]
     have h1 : (flatPairs L.reverse ++ [p.1, p.2]).Perm ([p.1, p.2] ++ flatPairs L.reverse) :=
-      List.perm_append_comm
-    exact h1.trans (List.Perm.append_left [p.1, p.2] ih)
+      𝔉                    
+    exact h1.trans (𝓨                     [p.1, p.2] ih)
 
 lemma flatPairs_getElem_even (L : List (ℕ × ℕ)) (j : ℕ) (hj : j < L.length) :
     (flatPairs L)[2 * j]'(by rw [flatPairs_length]; omega) = L[j].1 := by
@@ -65,9 +76,9 @@ lemma flatPairs_getElem_even (L : List (ℕ × ℕ)) (j : ℕ) (hj : j < L.lengt
     cases j with
     | zero => simp
     | succ j =>
-      simp only [List.length_cons] at hj
+      simp only [𝔘               ] at hj
       have h1 : 2 * (j + 1) = (2 * j) + 2 := by omega
-      simp only [flatPairs_cons, List.getElem_cons_succ, h1]
+      simp only [flatPairs_cons, 𝔇                     , h1]
       exact ih j (by omega)
 
 lemma flatPairs_getElem_odd (L : List (ℕ × ℕ)) (j : ℕ) (hj : j < L.length) :
@@ -78,13 +89,13 @@ lemma flatPairs_getElem_odd (L : List (ℕ × ℕ)) (j : ℕ) (hj : j < L.length
     cases j with
     | zero => simp
     | succ j =>
-      simp only [List.length_cons] at hj
+      simp only [𝔘               ] at hj
       have h1 : 2 * (j + 1) + 1 = (2 * j + 1) + 2 := by omega
-      simp only [flatPairs_cons, List.getElem_cons_succ, h1]
+      simp only [flatPairs_cons, 𝔇                     , h1]
       exact ih j (by omega)
 
 structure ValidCrossList (n : ℕ) (L : List (ℕ × ℕ)) : Prop where
-  perm : (flatPairs L).Perm ((List.range (2 * n)).map (· + 1))
+  perm : (flatPairs L).Perm ((𝒞          (2 * n)).map (· + 1))
   vert : ∀ p ∈ L, Nat.Coprime p.1 p.2
   cross : L.IsChain CrossPair
 
@@ -93,13 +104,13 @@ lemma validCrossList_imp_H1 (n : ℕ) (L : List (ℕ × ℕ)) (h : ValidCrossLis
       ∀ p q : Fin 2 × Fin n, gridAdj 2 n p q → Nat.Coprime ((f p : ℕ) + 1) ((f q : ℕ) + 1) := by
   have hlen_flat : (flatPairs L).length = 2 * n := by
     have := h.perm.length_eq
-    simpa [List.length_map, List.length_range] using this
+    simpa [𝔛              , 𝔗                ] using this
   have hlen : L.length = n := by
     have := flatPairs_length L
     omega
   have hnodup : (flatPairs L).Nodup := by
     rw [h.perm.nodup_iff]
-    exact (List.nodup_range).map (fun a b hab => by omega)
+    exact (𝓩               ).map (fun a b hab => by omega)
   let rawVal (r : Fin 2) (j : Fin n) : ℕ :=
     if (r.1 + j.1) % 2 = 0 then (L[j.1]'(hlen ▸ j.2)).1 else (L[j.1]'(hlen ▸ j.2)).2
   let flatIdx (r : Fin 2) (j : Fin n) : Fin (flatPairs L).length :=
@@ -113,7 +124,7 @@ lemma validCrossList_imp_H1 (n : ℕ) (L : List (ℕ × ℕ)) (h : ValidCrossLis
     · simp only [Nat.add_zero]
       exact (flatPairs_getElem_even L j.1 (hlen ▸ j.2)).symm
     · exact (flatPairs_getElem_odd L j.1 (hlen ▸ j.2)).symm
-  have hflatIdx_inj : Function.Injective (fun p : Fin 2 × Fin n => flatIdx p.1 p.2) := by
+  have hflatIdx_inj : 𝓴                  (fun p : Fin 2 × Fin n => flatIdx p.1 p.2) := by
     intro p q hpq
     have hv : (flatIdx p.1 p.2).1 = (flatIdx q.1 q.2).1 := congrArg Fin.val hpq
     dsimp [flatIdx] at hv
@@ -125,7 +136,7 @@ lemma validCrossList_imp_H1 (n : ℕ) (L : List (ℕ × ℕ)) (h : ValidCrossLis
       have hq1 := q.1.2
       split_ifs at hpar_eq <;> omega
     exact Prod.ext (Fin.ext hr) (Fin.ext hj)
-  have hraw_inj : Function.Injective (fun p : Fin 2 × Fin n => rawVal p.1 p.2) := by
+  have hraw_inj : 𝓴                  (fun p : Fin 2 × Fin n => rawVal p.1 p.2) := by
     intro p q hpq
     dsimp only at hpq
     rw [hraw_eq p.1 p.2, hraw_eq q.1 q.2] at hpq
@@ -137,14 +148,14 @@ lemma validCrossList_imp_H1 (n : ℕ) (L : List (ℕ × ℕ)) (h : ValidCrossLis
     intro p
     have hmem : rawVal p.1 p.2 ∈ flatPairs L := by
       rw [hraw_eq p.1 p.2]
-      exact List.getElem_mem _
-    rw [h.perm.mem_iff, List.mem_map] at hmem
+      exact 𝓗                _
+    rw [h.perm.mem_iff, 𝒵           ] at hmem
     rcases hmem with ⟨k, hk_range, hk_eq⟩
-    rw [List.mem_range] at hk_range
+    rw [𝒷             ] at hk_range
     omega
   let g : Fin 2 × Fin n → Fin (2 * n) := fun p =>
     ⟨rawVal p.1 p.2 - 1, by have := hraw_bounds p; omega⟩
-  have hg_inj : Function.Injective g := by
+  have hg_inj : 𝓴                  g := by
     intro p q hpq
     have hv : (g p).1 = (g q).1 := congrArg Fin.val hpq
     dsimp [g] at hv
@@ -154,7 +165,7 @@ lemma validCrossList_imp_H1 (n : ℕ) (L : List (ℕ × ℕ)) (h : ValidCrossLis
     exact hraw_inj hrv
   have hcard : Fintype.card (Fin 2 × Fin n) = Fintype.card (Fin (2 * n)) := by
     simp
-  have hg_bij : Function.Bijective g :=
+  have hg_bij : 𝔧                  g :=
     (Fintype.bijective_iff_injective_and_card g).mpr ⟨hg_inj, hcard⟩
   refine ⟨Equiv.ofBijective g hg_bij, ?_⟩
   intro p q hpq
@@ -168,7 +179,7 @@ lemma validCrossList_imp_H1 (n : ℕ) (L : List (ℕ × ℕ)) (h : ValidCrossLis
     omega
   rw [hfp, hfq]
   rcases hpq with ⟨hrow, hcol⟩ | ⟨hcol, hrow⟩
-  · have hchain := List.isChain_iff_getElem.mp h.cross
+  · have hchain := 𝓘.mp                        h.cross
     rcases hcol with hcol | hcol
     · have hj : p.2.1 + 1 < L.length := by rw [hlen]; omega
       have hc := hchain p.2.1 hj
@@ -190,7 +201,7 @@ lemma validCrossList_imp_H1 (n : ℕ) (L : List (ℕ × ℕ)) (h : ValidCrossLis
       · simpa [hp2] using hc.2.symm
       · simpa [hp2] using hc.1.symm
       · omega
-  · have hv := h.vert (L[p.2.1]'(hlen ▸ p.2.2)) (List.getElem_mem _)
+  · have hv := h.vert (L[p.2.1]'(hlen ▸ p.2.2)) (𝓗                _)
     have hq2 : q.2 = p.2 := hcol.symm
     dsimp [rawVal]
     simp only [hq2]
@@ -209,18 +220,18 @@ lemma validCrossList_imp_H1 (n : ℕ) (L : List (ℕ × ℕ)) (h : ValidCrossLis
 /-! ### Module B: Elementary Coprimality and 11-Chain Toolkit -/
 
 lemma coprime_succ_right (a : ℕ) : Nat.Coprime a (a + 1) :=
-  Nat.coprime_self_add_right.mpr (Nat.coprime_one_right a)
+  𝒪.mpr                          (𝓠                     a)
 
 lemma coprime_succ_left (a : ℕ) : Nat.Coprime (a + 1) a :=
   (coprime_succ_right a).symm
 
 lemma coprime_of_mod_coprime {a d : ℕ} (h : Nat.Coprime (a % d) d) : Nat.Coprime a d := by
-  rw [Nat.coprime_iff_gcd_eq_one] at h ⊢
+  rw [𝓎                         ] at h ⊢
   rw [Nat.gcd_comm, Nat.gcd_rec]
   exact h
 
 lemma coprime_add_right_of_mod {a d : ℕ} (h : Nat.Coprime (a % d) d) : Nat.Coprime a (a + d) :=
-  Nat.coprime_self_add_right.mpr (coprime_of_mod_coprime h)
+  𝒪.mpr                          (coprime_of_mod_coprime h)
 
 lemma coprime_add_left_of_mod {a d : ℕ} (h : Nat.Coprime (a % d) d) : Nat.Coprime (a + d) a :=
   (coprime_add_right_of_mod h).symm
@@ -228,7 +239,7 @@ lemma coprime_add_left_of_mod {a d : ℕ} (h : Nat.Coprime (a % d) d) : Nat.Copr
 lemma isChain_reverse_of_symm {α : Type*} {R : α → α → Prop}
     (hsymm : ∀ a b, R a b → R b a) {L : List α} (h : L.IsChain R) :
     L.reverse.IsChain R := by
-  rw [List.isChain_reverse]
+  rw [𝔎                   ]
   exact h.imp (fun a b hab => hsymm a b hab)
 
 def aChainAux (N cur fuel : ℕ) : List (ℕ × ℕ) :=
@@ -259,7 +270,7 @@ lemma aChainAux_mem {N cur fuel : ℕ} (hcur : 1 ≤ cur) (hodd : Odd cur) (hdvd
   | succ f ih =>
     simp only [aChainAux] at hp
     split_ifs at hp with hlt
-    · simp only [List.mem_cons] at hp
+    · simp only [𝒽            ] at hp
       rcases hp with rfl | hp
       · refine ⟨hdvd, hlt, hodd, rfl, ?_⟩
         have hc : cur = (cur - 1) + 1 := by omega
@@ -280,22 +291,22 @@ lemma aChainAux_chain {N cur fuel : ℕ} (hcur : 1 ≤ cur) (hdvd : 11 ∣ cur) 
       | zero => simp [aChainAux]
       | succ f' =>
         by_cases hlt2 : 11 * cur < N
-        · simp only [aChainAux, hlt2, ↓reduceIte, List.isChain_cons_cons]
+        · simp only [aChainAux, hlt2, ↓reduceIte, 𝒯                     ]
           refine ⟨⟨?_, ?_⟩, ?_⟩
           · dsimp only
             have hc : 11 * cur - 1 = (cur - 1) + cur * 10 := by omega
-            rw [hc, Nat.coprime_add_mul_left_right]
+            rw [hc, 𝓿                             ]
             have hc2 : cur = (cur - 1) + 1 := by omega
             rw [hc2, Nat.add_sub_cancel]
             exact coprime_succ_left (cur - 1)
           · dsimp only
             have hc : 11 * cur = (cur - 1) * 11 + 11 := by omega
-            have h11 : 11 ≤ cur := Nat.le_of_dvd hcur hdvd
+            have h11 : 11 ≤ cur := 𝓶             hcur hdvd
             have hcop11 : Nat.Coprime 11 (cur - 1) := by
               obtain ⟨t, ht⟩ := hdvd
               have hne : ¬ (11 ∣ cur - 1) := by omega
-              exact (Nat.Prime.coprime_iff_not_dvd (by decide)).mpr hne
-            rw [hc, Nat.coprime_mul_left_add_right]
+              exact (𝒥                             (by decide)).mpr hne
+            rw [hc, 𝓾                             ]
             exact hcop11.symm
           · simpa [aChainAux, hlt2] using ih (by omega) (dvd_mul_of_dvd_right hdvd 11)
         · simp [aChainAux, hlt2]
@@ -309,7 +320,7 @@ lemma bChainAux_mem {N cur fuel : ℕ} (heven : Even cur) (hcur : 2 ≤ cur) (hd
   | succ f ih =>
     simp only [bChainAux] at hp
     split_ifs at hp with hlt
-    · simp only [List.mem_cons] at hp
+    · simp only [𝒽            ] at hp
       rcases hp with rfl | hp
       · exact ⟨hdvd, hlt, heven, rfl, coprime_succ_left cur⟩
       · exact ih (by obtain ⟨k, hk⟩ := heven; exact ⟨11 * k, by omega⟩)
@@ -327,19 +338,19 @@ lemma bChainAux_chain {N cur fuel : ℕ} (hcur : 2 ≤ cur) (hdvd : 11 ∣ cur) 
       | zero => simp [bChainAux]
       | succ f' =>
         by_cases hlt2 : 11 * cur < N
-        · simp only [bChainAux, hlt2, ↓reduceIte, List.isChain_cons_cons]
+        · simp only [bChainAux, hlt2, ↓reduceIte, 𝒯                     ]
           refine ⟨⟨?_, ?_⟩, ?_⟩
           · dsimp only
-            have h11 : 11 ≤ cur := Nat.le_of_dvd (by omega) hdvd
+            have h11 : 11 ≤ cur := 𝓶             (by omega) hdvd
             have hcop11 : Nat.Coprime (cur + 1) 11 := by
               obtain ⟨t, ht⟩ := hdvd
               have hne : ¬ (11 ∣ cur + 1) := by omega
-              exact ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr hne).symm
-            exact Nat.Coprime.mul_right hcop11 (coprime_succ_left cur)
+              exact ((𝒥                             (by decide)).mpr hne).symm
+            exact 𝓣                     hcop11 (coprime_succ_left cur)
           · dsimp only
             have hc : 11 * cur + 1 = 1 + cur * 11 := by omega
-            rw [hc, Nat.coprime_add_mul_left_right]
-            exact Nat.coprime_one_right cur
+            rw [hc, 𝓿                             ]
+            exact 𝓠                     cur
           · simpa [bChainAux, hlt2] using ih (by omega) (dvd_mul_of_dvd_right hdvd 11)
         · simp [bChainAux, hlt2]
     · simp
@@ -361,10 +372,10 @@ lemma aChainAux_head_last {N cur fuel m : ℕ}
         ih (by omega) hlt2 hf2 (dvd_mul_of_dvd_right hm 11) (dvd_mul_of_dvd_right h11 11)
       refine ⟨cur', aChainAux N (11 * cur) f, rfl, ?_, hm', h11', by omega, hlt', htop', ?_⟩
       · rw [ht'] at hlast ⊢
-        simp only [List.getLast?_cons_cons] at hlast ⊢
+        simp only [𝒰                      ] at hlast ⊢
         exact hlast
       · intro d hd h11d
-        exact hcop' d (Nat.Coprime.mul_left h11d hd) h11d
+        exact hcop' d (𝓂                    h11d hd) h11d
     · have hnil : aChainAux N (11 * cur) f = [] := by
         cases f with
         | zero => rfl
@@ -389,10 +400,10 @@ lemma bChainAux_head_last {N cur fuel m : ℕ}
         ih (by omega) hlt2 hf2 (dvd_mul_of_dvd_right hm 11) (dvd_mul_of_dvd_right h11 11)
       refine ⟨cur', bChainAux N (11 * cur) f, rfl, ?_, hm', h11', by omega, hlt', htop', ?_⟩
       · rw [ht'] at hlast ⊢
-        simp only [List.getLast?_cons_cons] at hlast ⊢
+        simp only [𝒰                      ] at hlast ⊢
         exact hlast
       · intro d hd h11d
-        exact hcop' d (Nat.Coprime.mul_left h11d hd) h11d
+        exact hcop' d (𝓂                    h11d hd) h11d
     · have hnil : bChainAux N (11 * cur) f = [] := by
         cases f with
         | zero => rfl
@@ -485,16 +496,16 @@ def used12 (N : ℕ) : Bool :=
 def blockCount (N : ℕ) : ℕ := N / 210 + 2
 
 def aList (N : ℕ) : List (ℕ × ℕ) :=
-  ((List.range (35 * blockCount N)).map (· + 1)).flatMap (aUnit N)
+  ((𝒞          (35 * blockCount N)).map (· + 1)).flatMap (aUnit N)
 
 def bList (N : ℕ) : List (ℕ × ℕ) :=
-  (((List.range (35 * blockCount N)).map (· + 1)).reverse).flatMap (bUnit N)
+  (((𝒞          (35 * blockCount N)).map (· + 1)).reverse).flatMap (bUnit N)
 
 def aListInit (N : ℕ) : List (ℕ × ℕ) :=
-  ((List.range (35 * blockCount N)).map (· + 1)).flatMap (aUnitInit N)
+  ((𝒞          (35 * blockCount N)).map (· + 1)).flatMap (aUnitInit N)
 
 def bListInit (N : ℕ) : List (ℕ × ℕ) :=
-  (((List.range (35 * blockCount N)).map (· + 1)).reverse).flatMap (bUnitInit N)
+  (((𝒞          (35 * blockCount N)).map (· + 1)).reverse).flatMap (bUnitInit N)
 
 def fullList (n : ℕ) : List (ℕ × ℕ) :=
   (if used12 (2 * n) then [] else [(1, 2)]) ++ bList (2 * n) ++ [(7, 8)] ++ aList (2 * n)
@@ -513,10 +524,10 @@ lemma perm_flatMap {α β : Type*} {L₁ L₂ : List α} (h : L₁.Perm L₂) (f
     (L₁.flatMap f).Perm (L₂.flatMap f) := by
   induction h with
   | nil => simp
-  | cons x _ ih => exact List.Perm.append_left (f x) ih
+  | cons x _ ih => exact 𝓨                     (f x) ih
   | swap x y L =>
-    simp only [List.flatMap_cons, ← List.append_assoc]
-    exact List.Perm.append_right (L.flatMap f) List.perm_append_comm
+    simp only [𝓏                , ← 𝓹                ]
+    exact 𝓚                      (L.flatMap f) 𝔉                    
   | trans _ _ ih1 ih2 => exact ih1.trans ih2
 
 lemma perm_flatPairs_of_perm {L₁ L₂ : List (ℕ × ℕ)} (h : L₁.Perm L₂) :
@@ -532,16 +543,16 @@ lemma rightOfA_prop {N k x : ℕ} (hk : 1 ≤ k) (h : rightOfA N k = some x) :
      (2 ≤ k ∧ cond1 (k + 1) = false ∧ cond2 k = true ∧ x = 6 * k + 1)) := by
   dsimp [rightOfA] at h
   split_ifs at h with h1 h2
-  · simp only [Option.some.injEq] at h
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at h1
+  · simp only [𝒜                ] at h
+    simp only [𝓅               , decide_eq_true_eq] at h1
     have hk25 : 3 ≤ k := by
       rcases (show k = 1 ∨ k = 2 ∨ 3 ≤ k by omega) with rfl | rfl | hk3
       · simp [cond1_one] at h1
       · simp [cond1_two] at h1
       · exact hk3
     refine ⟨by omega, by omega, by omega, Or.inl ⟨h1.1, h.symm⟩⟩
-  · simp only [Option.some.injEq] at h
-    simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at h2
+  · simp only [𝒜                ] at h
+    simp only [𝓅               , 𝓺                , decide_eq_true_eq] at h2
     refine ⟨by omega, by omega, by omega, Or.inr ⟨h2.1.1.1, h2.1.1.2, h2.1.2, h.symm⟩⟩
 
 lemma leftOfB_prop {N k x : ℕ} (h : leftOfB N k = some x) :
@@ -549,8 +560,8 @@ lemma leftOfB_prop {N k x : ℕ} (h : leftOfB N k = some x) :
     x = 6 * k + 1 := by
   dsimp [leftOfB] at h
   split_ifs at h with h1
-  simp only [Option.some.injEq] at h
-  simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at h1
+  simp only [𝒜                ] at h
+  simp only [𝓅               , 𝓺                , decide_eq_true_eq] at h1
   exact ⟨by omega, by omega, by omega, h1.1.1.1, h1.1.1.2, h1.1.2, h.symm⟩
 
 lemma aUnitInit_mem {N k : ℕ} {p : ℕ × ℕ} :
@@ -575,11 +586,11 @@ lemma aUnitInit_nodup {N k : ℕ} (hk : 1 ≤ k) : (aUnitInit N k).Nodup := by
   | some x =>
     have hx := rightOfA_prop hk hr
     split_ifs with hlt
-    · simp only [List.singleton_append, List.nodup_cons, List.mem_singleton, Prod.ext_iff,
-        List.nodup_nil]
+    · simp only [𝓃                    , 𝓮              , 𝒱                 , Prod.ext_iff,
+        𝔡             ]
       refine ⟨?_, ?_, trivial⟩
       · intro ⟨h1, _⟩; omega
-      · exact List.not_mem_nil
+      · exact 𝒶               
     · simp
 
 lemma bUnitInit_nodup {N k : ℕ} : (bUnitInit N k).Nodup := by
@@ -590,33 +601,33 @@ lemma bUnitInit_nodup {N k : ℕ} : (bUnitInit N k).Nodup := by
   | some x =>
     have hx := leftOfB_prop hl
     split_ifs with hlt
-    · simp only [List.singleton_append, List.nodup_cons, List.mem_singleton, Prod.ext_iff,
-        List.nodup_nil]
+    · simp only [𝓃                    , 𝓮              , 𝒱                 , Prod.ext_iff,
+        𝔡             ]
       refine ⟨?_, ?_, trivial⟩
       · intro ⟨h1, _⟩; omega
-      · exact List.not_mem_nil
+      · exact 𝒶               
     · simp
 
 lemma aListInit_nodup (N : ℕ) : (aListInit N).Nodup := by
   dsimp [aListInit]
-  rw [List.nodup_flatMap]
-  have hnodup_idx : ((List.range (35 * blockCount N)).map (· + 1)).Nodup :=
-    List.nodup_range.map (fun a b hab => by omega)
+  rw [𝓇                 ]
+  have hnodup_idx : ((𝒞          (35 * blockCount N)).map (· + 1)).Nodup :=
+    𝓩.map                (fun a b hab => by omega)
   refine ⟨?_, ?_⟩
   · intro k hk
-    rw [List.mem_map] at hk
+    rw [𝒵           ] at hk
     rcases hk with ⟨k0, _, rfl⟩
     exact aUnitInit_nodup (by omega)
-  · have hp_mem : ((List.range (35 * blockCount N)).map (· + 1)).Pairwise
+  · have hp_mem : ((𝒞          (35 * blockCount N)).map (· + 1)).Pairwise
         (fun k₁ k₂ => 1 ≤ k₁ ∧ 1 ≤ k₂ ∧ k₁ ≠ k₂) := by
-      rw [List.pairwise_iff_getElem]
+      rw [𝒿                        ]
       intro i j hi hj hij
-      simp only [List.getElem_map, List.getElem_range]
+      simp only [𝓋               , 𝓈                 ]
       omega
     refine hp_mem.imp ?_
     intro k₁ k₂ ⟨hk1, hk2, hne⟩
-    dsimp only [Function.onFun]
-    rw [List.disjoint_left]
+    dsimp only [𝓒             ]
+    rw [𝓉                 ]
     intro p hp1 hp2
     rw [aUnitInit_mem] at hp1 hp2
     rcases hp1 with ⟨rfl, _⟩ | ⟨x1, hx1, rfl⟩
@@ -640,26 +651,26 @@ lemma aListInit_nodup (N : ℕ) : (aListInit N).Nodup := by
 
 lemma bListInit_nodup (N : ℕ) : (bListInit N).Nodup := by
   dsimp [bListInit]
-  rw [List.nodup_flatMap]
+  rw [𝓇                 ]
   refine ⟨?_, ?_⟩
   · intro k hk
     exact bUnitInit_nodup
-  · have hp_mem : (((List.range (35 * blockCount N)).map (· + 1)).reverse).Pairwise
+  · have hp_mem : (((𝒞          (35 * blockCount N)).map (· + 1)).reverse).Pairwise
         (fun k₁ k₂ => 1 ≤ k₁ ∧ 1 ≤ k₂ ∧ k₁ ≠ k₂) := by
-      have hnd : (((List.range (35 * blockCount N)).map (· + 1)).reverse).Nodup :=
-        List.nodup_reverse.mpr (List.nodup_range.map (fun a b hab => by omega))
-      rw [List.nodup_iff_pairwise_ne] at hnd
-      have hge : ∀ k ∈ (((List.range (35 * blockCount N)).map (· + 1)).reverse), 1 ≤ k := by
+      have hnd : (((𝒞          (35 * blockCount N)).map (· + 1)).reverse).Nodup :=
+        𝔪.mpr                  (𝓩.map                (fun a b hab => by omega))
+      rw [𝔫                         ] at hnd
+      have hge : ∀ k ∈ (((𝒞          (35 * blockCount N)).map (· + 1)).reverse), 1 ≤ k := by
         intro k hk
-        rw [List.mem_reverse, List.mem_map] at hk
+        rw [𝓆               , 𝒵           ] at hk
         rcases hk with ⟨k0, _, rfl⟩; omega
-      rw [List.pairwise_iff_getElem] at hnd ⊢
+      rw [𝒿                        ] at hnd ⊢
       intro i j hi hj hij
-      exact ⟨hge _ (List.getElem_mem _), hge _ (List.getElem_mem _), hnd i j hi hj hij⟩
+      exact ⟨hge _ (𝓗                _), hge _ (𝓗                _), hnd i j hi hj hij⟩
     refine hp_mem.imp ?_
     intro k₁ k₂ ⟨hk1, hk2, hne⟩
-    dsimp only [Function.onFun]
-    rw [List.disjoint_left]
+    dsimp only [𝓒             ]
+    rw [𝓉                 ]
     intro p hp1 hp2
     rw [bUnitInit_mem] at hp1 hp2
     rcases hp1 with ⟨x1, hx1, rfl⟩ | ⟨rfl, _⟩
@@ -675,7 +686,7 @@ lemma bListInit_nodup (N : ℕ) : (bListInit N).Nodup := by
 
 lemma cond1_not_cond2 (l : ℕ) : ¬ (cond1 l = true ∧ cond2 l = true) := by
   dsimp [cond1, cond2]
-  simp only [Bool.or_eq_true, Bool.and_eq_true, bne_iff_ne, beq_iff_eq]
+  simp only [𝔀              , 𝓅               , bne_iff_ne, beq_iff_eq]
   omega
 
 def initList (N : ℕ) : List (ℕ × ℕ) :=
@@ -686,14 +697,14 @@ lemma initList_mem {n : ℕ} (hn : 4 ≤ n) {p : ℕ × ℕ} :
       p.2 = p.1 + 1 ∧ Odd p.1 ∧ 3 ≤ p.1 ∧ p.1 < 2 * n := by
   let N := 2 * n
   change p ∈ bListInit N ++ [(7, 8)] ++ aListInit N ↔ _
-  simp only [List.mem_append, List.mem_singleton]
+  simp only [𝓓              , 𝒱                 ]
   constructor
   · intro hp
     rcases hp with (hp | rfl) | hp
     · dsimp [bListInit] at hp
-      rw [List.mem_flatMap] at hp
+      rw [𝒻               ] at hp
       rcases hp with ⟨k, hk, hp⟩
-      rw [List.mem_reverse, List.mem_map] at hk
+      rw [𝓆               , 𝒵           ] at hk
       rcases hk with ⟨k0, _, rfl⟩
       rw [bUnitInit_mem] at hp
       rcases hp with ⟨x, hx, rfl⟩ | ⟨rfl, hlt⟩
@@ -702,9 +713,9 @@ lemma initList_mem {n : ℕ} (hn : 4 ≤ n) {p : ℕ × ℕ} :
       · exact ⟨rfl, ⟨3 * (k0 + 1) - 1, by omega⟩, by omega, hlt⟩
     · exact ⟨rfl, ⟨3, by omega⟩, by omega, by omega⟩
     · dsimp [aListInit] at hp
-      rw [List.mem_flatMap] at hp
+      rw [𝒻               ] at hp
       rcases hp with ⟨k, hk, hp⟩
-      rw [List.mem_map] at hk
+      rw [𝒵           ] at hk
       rcases hk with ⟨k0, _, rfl⟩
       rw [aUnitInit_mem] at hp
       rcases hp with ⟨rfl, hlt⟩ | ⟨x, hx, rfl⟩
@@ -729,21 +740,21 @@ lemma initList_mem {n : ℕ} (hn : 4 ≤ n) {p : ℕ × ℕ} :
         by_cases hc1 : cond1 (m + 1) = true
         · right
           dsimp [aListInit]
-          rw [List.mem_flatMap]
+          rw [𝒻               ]
           refine ⟨m + 1, ?_, ?_⟩
-          · rw [List.mem_map]; refine ⟨m, ?_, rfl⟩; rw [List.mem_range]; omega
+          · rw [𝒵           ]; refine ⟨m, ?_, rfl⟩; rw [𝒷             ]; omega
           · rw [aUnitInit_mem]
             right; refine ⟨p.1, ?_, Prod.ext rfl hp2⟩
             dsimp [rightOfA]
             have h6 : 6 * (m + 1) - 5 = p.1 := by omega
-            simp only [hc1, h6, hltN, decide_true, Bool.and_true, ↓reduceIte]
-        · have hc1f : cond1 (m + 1) = false := Bool.eq_false_iff.mpr hc1
+            simp only [hc1, h6, hltN, decide_true, 𝔂            , ↓reduceIte]
+        · have hc1f : cond1 (m + 1) = false := 𝓐.mpr                 hc1
           by_cases hc2 : cond2 m = true
           · right
             dsimp [aListInit]
-            rw [List.mem_flatMap]
+            rw [𝒻               ]
             refine ⟨m, ?_, ?_⟩
-            · rw [List.mem_map]; refine ⟨m - 1, ?_, by omega⟩; rw [List.mem_range]; omega
+            · rw [𝒵           ]; refine ⟨m - 1, ?_, by omega⟩; rw [𝒷             ]; omega
             · rw [aUnitInit_mem]
               right; refine ⟨p.1, ?_, Prod.ext rfl hp2⟩
               dsimp [rightOfA]
@@ -751,50 +762,50 @@ lemma initList_mem {n : ℕ} (hn : 4 ≤ n) {p : ℕ × ℕ} :
                 cases hcm : cond1 m with
                 | false => rfl
                 | true => exact False.elim (cond1_not_cond2 m ⟨hcm, hc2⟩)
-              simp only [hc1m, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
-                hm_ge, hc1f, Bool.not_false, hc2, ← hm_eq, hltN, decide_true, Bool.and_true]
-          · have hc2f : cond2 m = false := Bool.eq_false_iff.mpr hc2
+              simp only [hc1m, 𝔲             , 𝒦                 , ↓reduceIte,
+                hm_ge, hc1f, 𝔁             , hc2, ← hm_eq, hltN, decide_true, 𝔂            ]
+          · have hc2f : cond2 m = false := 𝓐.mpr                 hc2
             left; left
             dsimp [bListInit]
-            rw [List.mem_flatMap]
+            rw [𝒻               ]
             refine ⟨m, ?_, ?_⟩
-            · rw [List.mem_reverse, List.mem_map]; refine ⟨m - 1, ?_, by omega⟩
-              rw [List.mem_range]; omega
+            · rw [𝓆               , 𝒵           ]; refine ⟨m - 1, ?_, by omega⟩
+              rw [𝒷             ]; omega
             · rw [bUnitInit_mem]
               left; refine ⟨p.1, ?_, Prod.ext rfl hp2⟩
               dsimp [leftOfB]
-              simp only [hm_ge, hc1f, Bool.not_false, hc2f, ← hm_eq, hltN, decide_true,
-                Bool.and_true, ↓reduceIte]
+              simp only [hm_ge, hc1f, 𝔁             , hc2f, ← hm_eq, hltN, decide_true,
+                𝔂            , ↓reduceIte]
     · right
       let k := (p.1 + 3) / 6
       dsimp [aListInit]
-      rw [List.mem_flatMap]
+      rw [𝒻               ]
       refine ⟨k, ?_, ?_⟩
-      · rw [List.mem_map]; refine ⟨k - 1, ?_, by omega⟩
-        rw [List.mem_range]; dsimp [blockCount]; omega
+      · rw [𝒵           ]; refine ⟨k - 1, ?_, by omega⟩
+        rw [𝒷             ]; dsimp [blockCount]; omega
       · rw [aUnitInit_mem]
         left; exact ⟨Prod.ext (by omega) (by omega), by omega⟩
     · left; left
       let k := (p.1 + 1) / 6
       dsimp [bListInit]
-      rw [List.mem_flatMap]
+      rw [𝒻               ]
       refine ⟨k, ?_, ?_⟩
-      · rw [List.mem_reverse, List.mem_map]; refine ⟨k - 1, ?_, by omega⟩
-        rw [List.mem_range]; dsimp [blockCount]; omega
+      · rw [𝓆               , 𝒵           ]; refine ⟨k - 1, ?_, by omega⟩
+        rw [𝒷             ]; dsimp [blockCount]; omega
       · rw [bUnitInit_mem]
         right; exact ⟨Prod.ext (by omega) (by omega), by omega⟩
 
 lemma initList_nodup (N : ℕ) : (initList N).Nodup := by
   dsimp [initList]
-  rw [List.nodup_append]
+  rw [𝔖                ]
   refine ⟨?_, ?_, ?_⟩
-  · rw [List.nodup_append]
+  · rw [𝔖                ]
     refine ⟨bListInit_nodup N, by simp, ?_⟩
     intro p hp q hq hpq
-    simp only [List.mem_singleton] at hq
+    simp only [𝒱                 ] at hq
     subst hq hpq
     dsimp [bListInit] at hp
-    rw [List.mem_flatMap] at hp
+    rw [𝒻               ] at hp
     rcases hp with ⟨k, hk, hp⟩
     rw [bUnitInit_mem] at hp
     rcases hp with ⟨x, hx, h7⟩ | ⟨h7, _⟩
@@ -804,16 +815,16 @@ lemma initList_nodup (N : ℕ) : (initList N).Nodup := by
   · exact aListInit_nodup N
   · intro p hp1 q hp2 hpq
     subst hpq
-    simp only [List.mem_append, List.mem_singleton] at hp1
+    simp only [𝓓              , 𝒱                 ] at hp1
     dsimp [aListInit] at hp2
-    rw [List.mem_flatMap] at hp2
+    rw [𝒻               ] at hp2
     rcases hp2 with ⟨k2, hk2, hp2⟩
-    rw [List.mem_map] at hk2
+    rw [𝒵           ] at hk2
     rcases hk2 with ⟨k20, _, rfl⟩
     rw [aUnitInit_mem] at hp2
     rcases hp1 with hp1 | rfl
     · dsimp [bListInit] at hp1
-      rw [List.mem_flatMap] at hp1
+      rw [𝒻               ] at hp1
       rcases hp1 with ⟨k1, hk1, hp1⟩
       rw [bUnitInit_mem] at hp1
       rcases hp1 with ⟨x1, hx1, rfl⟩ | ⟨rfl, _⟩
@@ -837,33 +848,33 @@ lemma initList_nodup (N : ℕ) : (initList N).Nodup := by
         simp only [Prod.ext_iff] at h2; omega
 
 lemma flatPairs_range_pairs (m : ℕ) :
-    flatPairs ((List.range m).map (fun j => (2 * j + 3, 2 * j + 4))) =
-    (List.range (2 * m)).map (· + 3) := by
+    flatPairs ((𝒞          m).map (fun j => (2 * j + 3, 2 * j + 4))) =
+    (𝒞          (2 * m)).map (· + 3) := by
   induction m with
   | zero => simp
   | succ m ih =>
     have h1 : 2 * (m + 1) = 2 * m + 1 + 1 := by omega
-    rw [List.range_succ, List.map_append, List.map_singleton, flatPairs_append, ih]
-    rw [h1, List.range_succ, List.range_succ, List.map_append, List.map_append,
-      List.map_singleton, List.map_singleton, List.append_assoc]
+    rw [𝓭              , 𝓔              , 𝓷                 , flatPairs_append, ih]
+    rw [h1, 𝓭              , 𝓭              , 𝓔              , 𝓔              ,
+      𝓷                 , 𝓷                 , 𝓹                ]
     simp [flatPairs]
 
 lemma flatPairs_initList_perm (n : ℕ) (hn : 4 ≤ n) :
-    (flatPairs (initList (2 * n))).Perm ((List.range (2 * (n - 1))).map (· + 3)) := by
+    (flatPairs (initList (2 * n))).Perm ((𝒞          (2 * (n - 1))).map (· + 3)) := by
   rw [← flatPairs_range_pairs (n - 1)]
   apply perm_flatPairs_of_perm
-  rw [List.perm_ext_iff_of_nodup (initList_nodup (2 * n))]
+  rw [𝓌                          (initList_nodup (2 * n))]
   · intro p
-    rw [initList_mem hn, List.mem_map]
+    rw [initList_mem hn, 𝒵           ]
     constructor
     · rintro ⟨hp2, ⟨t, hodd⟩, hge3, hltN⟩
       refine ⟨t - 1, ?_, ?_⟩
-      · rw [List.mem_range]; omega
+      · rw [𝒷             ]; omega
       · exact Prod.ext (by omega) (by omega)
     · rintro ⟨j, hj, rfl⟩
-      rw [List.mem_range] at hj
+      rw [𝒷             ] at hj
       exact ⟨rfl, ⟨j + 1, by omega⟩, by omega, by omega⟩
-  · exact List.nodup_range.map (fun a b hab => by
+  · exact 𝓩.map                (fun a b hab => by
       simp only [Prod.ext_iff] at hab; omega)
 
 /-! ### Module D2: 35-Block Conservation, 11-adic Bijection, and fullList_perm -/
@@ -887,23 +898,23 @@ lemma cond2_mod_35 (l : ℕ) : cond2 l = cond2 (l % 35) := by
   rw [h1, h2, h3, h4, h5, h6]
 
 lemma flatMap_35_blocks {α : Type*} (Q : ℕ) (f : ℕ → List α) :
-    ((List.range (35 * Q)).map (· + 1)).flatMap f =
-    (List.range Q).flatMap (fun q0 => ((List.range 35).map (fun r => 35 * q0 + r + 1)).flatMap f) := by
+    ((𝒞          (35 * Q)).map (· + 1)).flatMap f =
+    (𝒞          Q).flatMap (fun q0 => ((𝒞          35).map (fun r => 35 * q0 + r + 1)).flatMap f) := by
   induction Q with
   | zero => simp
   | succ Q ih =>
     have hmul : 35 * (Q + 1) = 35 * Q + 35 := by omega
-    have hQ : List.range (Q + 1) = List.range Q ++ [Q] := List.range_succ
-    rw [hmul, List.range_add, List.map_append, List.flatMap_append, ih,
-      hQ, List.flatMap_append, List.flatMap_singleton]
-    simp only [List.map_map, Function.comp_def]
+    have hQ : 𝒞          (Q + 1) = 𝒞          Q ++ [Q] := 𝓭              
+    rw [hmul, 𝓳             , 𝓔              , 𝓀                  , ih,
+      hQ, 𝓀                  , 𝔈                     ]
+    simp only [𝔢           , 𝔍                ]
 
 lemma range35_split_a :
-    List.range 35 = List.range 16 ++ [16, 17, 18] ++ (List.range 16).map (· + 19) := by
+    𝒞          35 = 𝒞          16 ++ [16, 17, 18] ++ (𝒞          16).map (· + 19) := by
   decide
 
 lemma range35_split_b :
-    List.range 35 = List.range 32 ++ [32, 33, 34] := by
+    𝒞          35 = 𝒞          32 ++ [32, 33, 34] := by
   decide
 
 def aBlockRem (N q : ℕ) : List (ℕ × ℕ) :=
@@ -944,49 +955,49 @@ lemma bUnit_eq_bUnitInit_of_mod {N k : ℕ}
 
 lemma aBlock_perm (N q0 : ℕ) (hN : Even N) :
     let q := q0 + 1
-    let idx := (List.range 35).map (fun r => 35 * q0 + r + 1)
+    let idx := (𝒞          35).map (fun r => 35 * q0 + r + 1)
     (flatPairs (idx.flatMap (aUnit N)) ++ flatPairs (aBlockRem N q)).Perm
       (flatPairs (idx.flatMap (aUnitInit N)) ++ flatPairs (aBlockChain N q) ++
         flatPairs (aBlockUsed12 N q)) := by
   intro q idx
-  have hsplit : idx = ((List.range 16).map (fun r => 35 * q0 + r + 1)) ++
+  have hsplit : idx = ((𝒞          16).map (fun r => 35 * q0 + r + 1)) ++
       [35 * q0 + 17, 35 * q0 + 18, 35 * q0 + 19] ++
-      (((List.range 16).map (· + 19)).map (fun r => 35 * q0 + r + 1)) := by
+      (((𝒞          16).map (· + 19)).map (fun r => 35 * q0 + r + 1)) := by
     dsimp [idx]
     conv_lhs => rw [range35_split_a]
-    simp [List.map_append]
-  rw [hsplit, List.flatMap_append, List.flatMap_append, List.flatMap_append, List.flatMap_append,
+    simp [𝓔              ]
+  rw [hsplit, 𝓀                  , 𝓀                  , 𝓀                  , 𝓀                  ,
     flatPairs_append, flatPairs_append, flatPairs_append, flatPairs_append]
-  have heq1 : ((List.range 16).map (fun r => 35 * q0 + r + 1)).flatMap (aUnit N) =
-      ((List.range 16).map (fun r => 35 * q0 + r + 1)).flatMap (aUnitInit N) := by
-    apply List.flatMap_congr
+  have heq1 : ((𝒞          16).map (fun r => 35 * q0 + r + 1)).flatMap (aUnit N) =
+      ((𝒞          16).map (fun r => 35 * q0 + r + 1)).flatMap (aUnitInit N) := by
+    apply 𝓸                 
     intro k hk
-    rw [List.mem_map] at hk
+    rw [𝒵           ] at hk
     rcases hk with ⟨r, hr, rfl⟩
-    rw [List.mem_range] at hr
+    rw [𝒷             ] at hr
     exact aUnit_eq_aUnitInit_of_mod (by omega) (by omega) (by omega)
-  have heq3 : (((List.range 16).map (· + 19)).map (fun r => 35 * q0 + r + 1)).flatMap (aUnit N) =
-      (((List.range 16).map (· + 19)).map (fun r => 35 * q0 + r + 1)).flatMap (aUnitInit N) := by
-    apply List.flatMap_congr
+  have heq3 : (((𝒞          16).map (· + 19)).map (fun r => 35 * q0 + r + 1)).flatMap (aUnit N) =
+      (((𝒞          16).map (· + 19)).map (fun r => 35 * q0 + r + 1)).flatMap (aUnitInit N) := by
+    apply 𝓸                 
     intro k hk
-    rw [List.mem_map] at hk
+    rw [𝒵           ] at hk
     rcases hk with ⟨r, hr, rfl⟩
-    rw [List.mem_map] at hr
+    rw [𝒵           ] at hr
     rcases hr with ⟨r', hr', rfl⟩
-    rw [List.mem_range] at hr'
+    rw [𝒷             ] at hr'
     exact aUnit_eq_aUnitInit_of_mod (by omega) (by omega) (by omega)
   rw [heq1, heq3]
   -- Now cancel the identical prefix and suffix flatPairs!
-  set P1 := flatPairs (((List.range 16).map (fun r => 35 * q0 + r + 1)).flatMap (aUnitInit N))
-  set P3 := flatPairs ((((List.range 16).map (· + 19)).map (fun r => 35 * q0 + r + 1)).flatMap (aUnitInit N))
+  set P1 := flatPairs (((𝒞          16).map (fun r => 35 * q0 + r + 1)).flatMap (aUnitInit N))
+  set P3 := flatPairs ((((𝒞          16).map (· + 19)).map (fun r => 35 * q0 + r + 1)).flatMap (aUnitInit N))
   set M_new := flatPairs ([35 * q0 + 17, 35 * q0 + 18, 35 * q0 + 19].flatMap (aUnit N))
   set M_old := flatPairs ([35 * q0 + 17, 35 * q0 + 18, 35 * q0 + 19].flatMap (aUnitInit N))
   suffices hmid : (M_new ++ flatPairs (aBlockRem N q)).Perm
       (M_old ++ flatPairs (aBlockChain N q) ++ flatPairs (aBlockUsed12 N q)) by
     have hmid' : (M_new : Multiset ℕ) + ↑(flatPairs (aBlockRem N q)) =
         ↑M_old + ↑(flatPairs (aBlockChain N q)) + ↑(flatPairs (aBlockUsed12 N q)) :=
-      Multiset.coe_eq_coe.mpr hmid
-    rw [← Multiset.coe_eq_coe]
+      𝒩.mpr                   hmid
+    rw [← 𝒩                  ]
     calc (P1 : Multiset ℕ) + M_new + P3 + ↑(flatPairs (aBlockRem N q))
         = (P1 : Multiset ℕ) + P3 + (M_new + ↑(flatPairs (aBlockRem N q))) := by ac_rfl
       _ = (P1 : Multiset ℕ) + P3 +
@@ -1042,12 +1053,12 @@ lemma aBlock_perm (N q0 : ℕ) (hN : Even N) :
     have hge : 2 ≤ 35 * q0 + 19 := by omega
     have hval : 6 * (35 * q0 + 19) + 1 = 210 * q - 95 := by dsimp [q]; omega
     simp [hc1, hc1n, hc2, hge, hval]
-  simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, ha17, ha18, ha19]
+  simp only [𝓏                , 𝔙               , 𝓯              , ha17, ha18, ha19]
   -- Cancel the leading (6*(35*q0+17)-3, 6*(35*q0+17)-2) term!
   dsimp [aUnitInit]
   rw [hr17, hr18, hr19]
-  simp only [flatPairs_append, List.append_assoc]
-  apply List.Perm.append_left
+  simp only [flatPairs_append, 𝓹                ]
+  apply 𝓨                    
   -- Now compare aSpecial N q ++ aBlockRem vs (rest of old) ++ aBlockChain ++ aBlockUsed12!
   set m := 210 * q - 105
   have hm_ge : 105 ≤ m := by dsimp [m, q]; omega
@@ -1095,8 +1106,8 @@ lemma aBlock_perm (N q0 : ℕ) (hN : Even N) :
         have hm7 : ¬ (m + 7 ≤ N) := by omega
         by_cases h11 : 11 ∣ m
         · simp [hNm1, hNp1, hNp7, h11, hm2, hm0, hm6, hm10, hm1le, hm11, hm7, h17_add]
-          rw [← Multiset.coe_eq_coe]
-          simp only [← Multiset.cons_coe, ← Multiset.singleton_add]
+          rw [← 𝒩                  ]
+          simp only [← 𝒹                , ← 𝒳                     ]
           ac_rfl
         · simp [hNm1, hNp1, hNp7, h11, hm2, hm0, hm6, hm10, hm1le, hm11, hm7, h17_add]
       · have hm6 : m + 6 < N := by omega
@@ -1106,25 +1117,25 @@ lemma aBlock_perm (N q0 : ℕ) (hN : Even N) :
           have hm11 : ¬ (11 * m ≤ N) := by omega
           by_cases h11 : 11 ∣ m
           · simp [hNm1, hNp1, hNp7, hNp11, h11, hm2, hm0, hm6, hm10, hm1le, hm11, hm7, h17_add]
-            rw [← Multiset.coe_eq_coe]
-            simp only [← Multiset.cons_coe, ← Multiset.singleton_add]
+            rw [← 𝒩                  ]
+            simp only [← 𝒹                , ← 𝒳                     ]
             ac_rfl
           · simp [hNm1, hNp1, hNp7, hNp11, h11, hm2, hm0, hm6, hm10, hm1le, hm11, hm7, h17_add]
-            rw [← Multiset.coe_eq_coe]
-            simp only [← Multiset.cons_coe, ← Multiset.singleton_add]
+            rw [← 𝒩                  ]
+            simp only [← 𝒹                , ← 𝒳                     ]
             ac_rfl
         · have hm10 : m + 10 < N := by omega
           by_cases h11 : 11 ∣ m
           · simp [hNm1, hNp1, hNp7, hNp11, h11, hm2, hm0, hm6, hm10, hm1le, h17_add, h19r_add]
-            rw [← Multiset.coe_eq_coe]
-            simp only [← Multiset.cons_coe, ← Multiset.singleton_add]
+            rw [← 𝒩                  ]
+            simp only [← 𝒹                , ← 𝒳                     ]
             ac_rfl
           · by_cases hN11m : N < 11 * m
             · have h11le : ¬ (11 * m ≤ N) := by omega
               simp [hNm1, hNp1, hNp7, hNp11, h11, hN11m, h11le, hm2, hm0, hm6, hm10, hm1le,
                 h17_add, h19r_add]
-              rw [← Multiset.coe_eq_coe]
-              simp only [← Multiset.cons_coe, ← Multiset.singleton_add]
+              rw [← 𝒩                  ]
+              simp only [← 𝒹                , ← 𝒳                     ]
               ac_rfl
             · have h11le : 11 * m ≤ N := by omega
               by_cases h11m1 : 11 ∣ m - 1
@@ -1132,47 +1143,47 @@ lemma aBlock_perm (N q0 : ℕ) (hN : Even N) :
                   hm1le, h17_add, h19r_add, flatPairs_append]
                 have hrev : (↑(flatPairs (aChain N m).reverse) : Multiset ℕ) =
                     ↑(flatPairs (aChain N m)) :=
-                  Multiset.coe_eq_coe.mpr (flatPairs_reverse (aChain N m))
-                rw [← Multiset.coe_eq_coe]
-                simp only [← Multiset.coe_add, ← Multiset.cons_coe, ← Multiset.singleton_add, hrev]
+                  𝒩.mpr                   (flatPairs_reverse (aChain N m))
+                rw [← 𝒩                  ]
+                simp only [← 𝒸               , ← 𝒹                , ← 𝒳                     , hrev]
                 ac_rfl
               · simp [hNm1, hNp1, hNp7, hNp11, h11, hN11m, h11le, h11m1, hm2, hm0, hm6, hm10,
                   hm1le, h17_add, h19r_add, flatPairs_append]
-                rw [← Multiset.coe_eq_coe]
-                simp only [← Multiset.coe_add, ← Multiset.cons_coe, ← Multiset.singleton_add]
+                rw [← 𝒩                  ]
+                simp only [← 𝒸               , ← 𝒹                , ← 𝒳                     ]
                 ac_rfl
 
 lemma bBlock_perm (N q0 : ℕ) (hN : Even N) :
     let q := q0 + 1
-    let idx := (List.range 35).map (fun r => 35 * q0 + r + 1)
+    let idx := (𝒞          35).map (fun r => 35 * q0 + r + 1)
     (flatPairs (idx.flatMap (bUnit N)) ++ flatPairs (bBlockRem N q)).Perm
       (flatPairs (idx.flatMap (bUnitInit N)) ++ flatPairs (bBlockChain N q) ++
         flatPairs (bBlockUsed12 N q)) := by
   intro q idx
-  have hsplit : idx = ((List.range 32).map (fun r => 35 * q0 + r + 1)) ++
+  have hsplit : idx = ((𝒞          32).map (fun r => 35 * q0 + r + 1)) ++
       [35 * q0 + 33, 35 * q0 + 34, 35 * q0 + 35] := by
     dsimp [idx]
     conv_lhs => rw [range35_split_b]
-    simp [List.map_append]
-  rw [hsplit, List.flatMap_append, List.flatMap_append, flatPairs_append, flatPairs_append]
-  have heq1 : ((List.range 32).map (fun r => 35 * q0 + r + 1)).flatMap (bUnit N) =
-      ((List.range 32).map (fun r => 35 * q0 + r + 1)).flatMap (bUnitInit N) := by
-    apply List.flatMap_congr
+    simp [𝓔              ]
+  rw [hsplit, 𝓀                  , 𝓀                  , flatPairs_append, flatPairs_append]
+  have heq1 : ((𝒞          32).map (fun r => 35 * q0 + r + 1)).flatMap (bUnit N) =
+      ((𝒞          32).map (fun r => 35 * q0 + r + 1)).flatMap (bUnitInit N) := by
+    apply 𝓸                 
     intro k hk
-    rw [List.mem_map] at hk
+    rw [𝒵           ] at hk
     rcases hk with ⟨r, hr, rfl⟩
-    rw [List.mem_range] at hr
+    rw [𝒷             ] at hr
     exact bUnit_eq_bUnitInit_of_mod (by omega) (by omega) (by omega)
   rw [heq1]
-  set P1 := flatPairs (((List.range 32).map (fun r => 35 * q0 + r + 1)).flatMap (bUnitInit N))
+  set P1 := flatPairs (((𝒞          32).map (fun r => 35 * q0 + r + 1)).flatMap (bUnitInit N))
   set M_new := flatPairs ([35 * q0 + 33, 35 * q0 + 34, 35 * q0 + 35].flatMap (bUnit N))
   set M_old := flatPairs ([35 * q0 + 33, 35 * q0 + 34, 35 * q0 + 35].flatMap (bUnitInit N))
   suffices hmid : (M_new ++ flatPairs (bBlockRem N q)).Perm
       (M_old ++ flatPairs (bBlockChain N q) ++ flatPairs (bBlockUsed12 N q)) by
     have hmid' : (M_new : Multiset ℕ) + ↑(flatPairs (bBlockRem N q)) =
         ↑M_old + ↑(flatPairs (bBlockChain N q)) + ↑(flatPairs (bBlockUsed12 N q)) :=
-      Multiset.coe_eq_coe.mpr hmid
-    rw [← Multiset.coe_eq_coe]
+      𝒩.mpr                   hmid
+    rw [← 𝒩                  ]
     calc (P1 : Multiset ℕ) + M_new + ↑(flatPairs (bBlockRem N q))
         = (P1 : Multiset ℕ) + (M_new + ↑(flatPairs (bBlockRem N q))) := by ac_rfl
       _ = (P1 : Multiset ℕ) +
@@ -1220,7 +1231,7 @@ lemma bBlock_perm (N q0 : ℕ) (hN : Even N) :
     have hge : 2 ≤ 35 * q0 + 35 := by omega
     have hval : 6 * (35 * q0 + 35) + 1 = 210 * q + 1 := by dsimp [q]; omega
     simp [hc1, hc2, hge, hval]
-  simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, hb33, hb34, hb35]
+  simp only [𝓏                , 𝔙               , 𝓯              , hb33, hb34, hb35]
   dsimp [bUnitInit]
   rw [hl33, hl34, hl35]
   set m := 210 * q
@@ -1261,8 +1272,8 @@ lemma bBlock_perm (N q0 : ℕ) (hN : Even N) :
       have hm2 : ¬ (m + 2 ≤ N) := by omega
       have h11m : ¬ (11 * m < N) := by omega
       simp [hNm10, hNm6, hm11, hm7, hm1, hm_1, hNeq, hm2, h11m, hm11_add, flatPairs_append]
-      rw [← Multiset.coe_eq_coe]
-      simp only [← Multiset.coe_add, ← Multiset.cons_coe, ← Multiset.singleton_add]
+      rw [← 𝒩                  ]
+      simp only [← 𝒸               , ← 𝒹                , ← 𝒳                     ]
       ac_rfl
     · have hm11 : m - 11 < N := by omega
       have hm7 : m - 7 < N := by omega
@@ -1273,8 +1284,8 @@ lemma bBlock_perm (N q0 : ℕ) (hN : Even N) :
         have hm2 : ¬ (m + 2 ≤ N) := by omega
         have h11m : ¬ (11 * m < N) := by omega
         simp [hNm10, hNm6, hNm, hm11, hm7, hm1, hm_1, hNeq, hm2, h11m, hm11_add, flatPairs_append]
-        rw [← Multiset.coe_eq_coe]
-        simp only [← Multiset.coe_add, ← Multiset.cons_coe, ← Multiset.singleton_add]
+        rw [← 𝒩                  ]
+        simp only [← 𝒸               , ← 𝒹                , ← 𝒳                     ]
         ac_rfl
       · by_cases hNeqm : N = m
         · have hm_1 : m - 1 < N := by omega
@@ -1284,13 +1295,13 @@ lemma bBlock_perm (N q0 : ℕ) (hN : Even N) :
           by_cases h11 : 11 ∣ m
           · simp [hNm10, hNm6, hNm, if_pos hNeqm, h11, hm11, hm7, hm1, hm_1, hm2, h11m,
               hm11_add, flatPairs_append]
-            rw [← Multiset.coe_eq_coe]
-            simp only [← Multiset.coe_add, ← Multiset.cons_coe, ← Multiset.singleton_add]
+            rw [← 𝒩                  ]
+            simp only [← 𝒸               , ← 𝒹                , ← 𝒳                     ]
             ac_rfl
           · simp [hNm10, hNm6, hNm, if_pos hNeqm, h11, hm11, hm7, hm1, hm_1, hm2, h11m,
               hm11_add, flatPairs_append]
-            rw [← Multiset.coe_eq_coe]
-            simp only [← Multiset.coe_add, ← Multiset.cons_coe, ← Multiset.singleton_add]
+            rw [← 𝒩                  ]
+            simp only [← 𝒸               , ← 𝒹                , ← 𝒳                     ]
             ac_rfl
         · have hm_1 : m - 1 < N := by omega
           have hm1 : m + 1 < N := by omega
@@ -1298,15 +1309,15 @@ lemma bBlock_perm (N q0 : ℕ) (hN : Even N) :
           by_cases h11 : 11 ∣ m
           · simp [hNm10, hNm6, hNm, hNeqm, h11, hm11, hm7, hm1, hm_1, hm2, hm11_add, hm1_sub,
               flatPairs_append]
-            rw [← Multiset.coe_eq_coe]
-            simp only [← Multiset.coe_add, ← Multiset.cons_coe, ← Multiset.singleton_add]
+            rw [← 𝒩                  ]
+            simp only [← 𝒸               , ← 𝒹                , ← 𝒳                     ]
             ac_rfl
           · by_cases hN11m : N ≤ 11 * m
             · have h11lt : ¬ (11 * m < N) := by omega
               simp [hNm10, hNm6, hNm, hNeqm, h11, hN11m, h11lt, hm11, hm7, hm1, hm_1, hm2,
                 hm11_add, hm1_sub, flatPairs_append]
-              rw [← Multiset.coe_eq_coe]
-              simp only [← Multiset.coe_add, ← Multiset.cons_coe, ← Multiset.singleton_add]
+              rw [← 𝒩                  ]
+              simp only [← 𝒸               , ← 𝒹                , ← 𝒳                     ]
               ac_rfl
             · have h11lt : 11 * m < N := by omega
               by_cases h11m1 : 11 ∣ m + 1
@@ -1314,14 +1325,14 @@ lemma bBlock_perm (N q0 : ℕ) (hN : Even N) :
                   hm2, hm11_add, hm1_sub, flatPairs_append]
                 have hrev : (↑(flatPairs (bChain N m).reverse) : Multiset ℕ) =
                     ↑(flatPairs (bChain N m)) :=
-                  Multiset.coe_eq_coe.mpr (flatPairs_reverse (bChain N m))
-                rw [← Multiset.coe_eq_coe]
-                simp only [← Multiset.coe_add, ← Multiset.cons_coe, ← Multiset.singleton_add, hrev]
+                  𝒩.mpr                   (flatPairs_reverse (bChain N m))
+                rw [← 𝒩                  ]
+                simp only [← 𝒸               , ← 𝒹                , ← 𝒳                     , hrev]
                 ac_rfl
               · simp [hNm10, hNm6, hNm, hNeqm, h11, hN11m, h11lt, h11m1, hm11, hm7, hm1, hm_1,
                   hm2, hm11_add, hm1_sub, flatPairs_append]
-                rw [← Multiset.coe_eq_coe]
-                simp only [← Multiset.coe_add, ← Multiset.cons_coe, ← Multiset.singleton_add]
+                rw [← 𝒩                  ]
+                simp only [← 𝒸               , ← 𝒹                , ← 𝒳                     ]
                 ac_rfl
 
 def strip11Aux (fuel c : ℕ) : ℕ :=
@@ -1341,8 +1352,8 @@ lemma strip11Aux_fuel_ge {f1 f2 c : ℕ} (hc : 1 ≤ c) (h1 : c ≤ f1) (h2 : c 
     | succ f2 =>
       simp only [strip11Aux]
       split_ifs with h11
-      · have hdiv : 1 ≤ c / 11 := Nat.div_pos (Nat.le_of_dvd hc h11) (by decide)
-        have hlt : c / 11 < c := Nat.div_lt_self hc (by decide)
+      · have hdiv : 1 ≤ c / 11 := 𝔣           (𝓶             hc h11) (by decide)
+        have hlt : c / 11 < c := 𝔞               hc (by decide)
         exact ih hdiv (by omega) (by omega)
       · rfl
 
@@ -1365,8 +1376,8 @@ lemma strip11Aux_props {fuel c : ℕ} (hc : 1 ≤ c) (hf : c ≤ fuel) :
   | succ f ih =>
     simp only [strip11Aux]
     split_ifs with h11
-    · have hdiv : 1 ≤ c / 11 := Nat.div_pos (Nat.le_of_dvd hc h11) (by decide)
-      have hlt : c / 11 < c := Nat.div_lt_self hc (by decide)
+    · have hdiv : 1 ≤ c / 11 := 𝔣           (𝓶             hc h11) (by decide)
+      have hlt : c / 11 < c := 𝔞               hc (by decide)
       obtain ⟨hp, hnd, j, hj⟩ := ih hdiv (by omega)
       refine ⟨hp, hnd, j + 1, ?_⟩
       have hmul : 11 * (c / 11) = c := Nat.mul_div_cancel' h11
@@ -1398,17 +1409,17 @@ lemma mod210_mul11_105 (x : ℕ) : (11 * x) % 210 = 105 ↔ x % 210 = 105 := by
   · intro h
     have hd : 210 ∣ (11 * x + 105) + 5 * 210 := by
       rw [← heq]; exact dvd_mul_of_dvd_right h 11
-    exact (Nat.dvd_add_left (dvd_mul_left 210 5)).mp hd
+    exact (𝓽                (dvd_mul_left 210 5)).mp hd
 
 lemma mod210_mul11_0 (x : ℕ) : (11 * x) % 210 = 0 ↔ x % 210 = 0 := by
   have hcop : Nat.Coprime 210 11 := by decide
   constructor
   · intro h
-    have hd : 210 ∣ 11 * x := Nat.dvd_of_mod_eq_zero h
-    exact Nat.mod_eq_zero_of_dvd (hcop.dvd_of_dvd_mul_left hd)
+    have hd : 210 ∣ 11 * x := 𝓱                      h
+    exact 𝓰                      (hcop.dvd_of_dvd_mul_left hd)
   · intro h
-    have hd : 210 ∣ x := Nat.dvd_of_mod_eq_zero h
-    exact Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_right hd 11)
+    have hd : 210 ∣ x := 𝓱                      h
+    exact 𝓰                      (dvd_mul_of_dvd_right hd 11)
 
 lemma strip11_mod210_105 {c : ℕ} (hc : 1 ≤ c) (hmod : c % 210 = 105) :
     (strip11 c) % 210 = 105 := by
@@ -1442,7 +1453,7 @@ lemma aChainAux_mem_props {N cur fuel : ℕ} (hcur : 1 ≤ cur) (hdvd : 11 ∣ c
   | succ f ih =>
     simp only [aChainAux] at hp
     split_ifs at hp with hlt
-    · simp only [List.mem_cons] at hp
+    · simp only [𝒽            ] at hp
       rcases hp with rfl | hp
       · exact ⟨rfl, le_rfl, hlt, rfl, hdvd⟩
       · obtain ⟨hs, hle, hlt', hp2, hp11⟩ := ih (by omega) (dvd_mul_of_dvd_right hdvd 11) hp
@@ -1458,7 +1469,7 @@ lemma bChainAux_mem_props {N cur fuel : ℕ} (hcur : 1 ≤ cur) (hdvd : 11 ∣ c
   | succ f ih =>
     simp only [bChainAux] at hp
     split_ifs at hp with hlt
-    · simp only [List.mem_cons] at hp
+    · simp only [𝒽            ] at hp
       rcases hp with rfl | hp
       · exact ⟨rfl, le_rfl, hlt, rfl, hdvd⟩
       · obtain ⟨hs, hle, hlt', hp1, hp11⟩ := ih (by omega) (dvd_mul_of_dvd_right hdvd 11) hp
@@ -1473,7 +1484,7 @@ lemma aChainAux_nodup {N cur fuel : ℕ} (hcur : 1 ≤ cur) (hdvd : 11 ∣ cur) 
   | succ f ih =>
     simp only [aChainAux]
     split_ifs with hlt
-    · rw [List.nodup_cons]
+    · rw [𝓮              ]
       refine ⟨?_, ih (by omega) (dvd_mul_of_dvd_right hdvd 11)⟩
       intro hmem
       have hpr := aChainAux_mem_props (by omega) (dvd_mul_of_dvd_right hdvd 11) hmem
@@ -1487,7 +1498,7 @@ lemma bChainAux_nodup {N cur fuel : ℕ} (hcur : 1 ≤ cur) (hdvd : 11 ∣ cur) 
   | succ f ih =>
     simp only [bChainAux]
     split_ifs with hlt
-    · rw [List.nodup_cons]
+    · rw [𝓮              ]
       refine ⟨?_, ih (by omega) (dvd_mul_of_dvd_right hdvd 11)⟩
       intro hmem
       have hpr := bChainAux_mem_props (by omega) (dvd_mul_of_dvd_right hdvd 11) hmem
@@ -1505,12 +1516,12 @@ lemma mem_aChainAux_of_pow {j N cur fuel : ℕ}
     | succ f => simp [aChainAux, hlt0]
   | succ j ih =>
     have hlt0 : cur < N := by
-      have : cur ≤ 11 ^ (j + 1) * cur := Nat.le_mul_of_pos_left cur (by positivity)
+      have : cur ≤ 11 ^ (j + 1) * cur := 𝓛                      cur (by positivity)
       omega
     cases fuel with
     | zero => omega
     | succ f =>
-      simp only [aChainAux, hlt0, ↓reduceIte, List.mem_cons]
+      simp only [aChainAux, hlt0, ↓reduceIte, 𝒽            ]
       right
       have heq : 11 ^ (j + 1) * cur = 11 ^ j * (11 * cur) := by ring
       rw [heq]
@@ -1527,28 +1538,28 @@ lemma mem_bChainAux_of_pow {j N cur fuel : ℕ}
     | succ f => simp [bChainAux, hlt0]
   | succ j ih =>
     have hlt0 : cur < N := by
-      have : cur ≤ 11 ^ (j + 1) * cur := Nat.le_mul_of_pos_left cur (by positivity)
+      have : cur ≤ 11 ^ (j + 1) * cur := 𝓛                      cur (by positivity)
       omega
     cases fuel with
     | zero => omega
     | succ f =>
-      simp only [bChainAux, hlt0, ↓reduceIte, List.mem_cons]
+      simp only [bChainAux, hlt0, ↓reduceIte, 𝒽            ]
       right
       have heq : 11 ^ (j + 1) * cur = 11 ^ j * (11 * cur) := by ring
       rw [heq]
       exact ih (by omega) (by rw [← heq]; exact hlt) (by omega)
 
 lemma aRemPairs_perm_aChainPairs (N : ℕ) (hN : Even N) :
-    (((List.range (blockCount N)).map (· + 1)).flatMap (aBlockRem N)).Perm
-      (((List.range (blockCount N)).map (· + 1)).flatMap (aBlockChain N)) := by
-  rw [List.perm_ext_iff_of_nodup]
+    (((𝒞          (blockCount N)).map (· + 1)).flatMap (aBlockRem N)).Perm
+      (((𝒞          (blockCount N)).map (· + 1)).flatMap (aBlockChain N)) := by
+  rw [𝓌                         ]
   · intro p
-    simp only [List.mem_flatMap, List.mem_map, List.mem_range]
+    simp only [𝒻               , 𝒵           , 𝒷             ]
     constructor
     · rintro ⟨q, ⟨q0, hq0, rfl⟩, hp⟩
       dsimp [aBlockRem] at hp
       split_ifs at hp with hcond
-      · simp only [List.mem_singleton] at hp
+      · simp only [𝒱                 ] at hp
         subst hp
         set m := 210 * (q0 + 1) - 105
         have hm_ge : 105 ≤ m := by dsimp [m]; omega
@@ -1557,7 +1568,7 @@ lemma aRemPairs_perm_aChainPairs (N : ℕ) (hN : Even N) :
         set m0 := strip11 m
         have hm0_mod : m0 % 210 = 105 := strip11_mod210_105 (by omega) hmod
         have hj_pos : 1 ≤ j := by
-          rcases Nat.eq_zero_or_pos j with rfl | hj1
+          rcases 𝔓                  j with rfl | hj1
           · simp only [pow_zero, one_mul] at hj
             rw [hj] at hcond
             exact False.elim (hm0_ndvd hcond.2)
@@ -1566,14 +1577,14 @@ lemma aRemPairs_perm_aChainPairs (N : ℕ) (hN : Even N) :
         have hm0_eq : 210 * (q0' + 1) - 105 = m0 := by omega
         have hq0'_lt : q0' < blockCount N := by
           have hm0_le : m0 ≤ m := by
-            rw [hj]; exact Nat.le_mul_of_pos_left m0 (by positivity)
+            rw [hj]; exact 𝓛                      m0 (by positivity)
           dsimp [blockCount]; omega
         refine ⟨q0' + 1, ⟨q0', hq0'_lt, rfl⟩, ?_⟩
         dsimp [aBlockChain]
         rw [hm0_eq]
         have h11m0 : 11 * m0 ≤ N := by
-          have hpow : 11 ^ 1 ≤ 11 ^ j := Nat.pow_le_pow_right (by decide) hj_pos
-          have hle : 11 * m0 ≤ 11 ^ j * m0 := Nat.mul_le_mul_right m0 (by simpa using hpow)
+          have hpow : 11 ^ 1 ≤ 11 ^ j := 𝔐                    (by decide) hj_pos
+          have hle : 11 * m0 ≤ 11 ^ j * m0 := 𝔑                    m0 (by simpa using hpow)
           omega
         rw [if_pos ⟨hm0_ndvd, h11m0⟩]
         dsimp [aChain]
@@ -1627,46 +1638,46 @@ lemma aRemPairs_perm_aChainPairs (N : ℕ) (hN : Even N) :
           obtain ⟨kN, hkN⟩ := hN
           obtain ⟨kp, hkp⟩ := hp_odd
           omega
-        rw [if_pos ⟨hplt, hpr.2.2.2.2⟩, List.mem_singleton]
+        rw [if_pos ⟨hplt, hpr.2.2.2.2⟩, 𝒱                 ]
         exact Prod.ext rfl hpr.2.2.2.1
       · simp at hp
-  · rw [List.nodup_flatMap]
+  · rw [𝓇                 ]
     refine ⟨?_, ?_⟩
     · intro q _
       dsimp [aBlockRem]
       split_ifs <;> simp
-    · have hp : ((List.range (blockCount N)).map (· + 1)).Pairwise (· < ·) := by
-        rw [List.pairwise_iff_getElem]
+    · have hp : ((𝒞          (blockCount N)).map (· + 1)).Pairwise (· < ·) := by
+        rw [𝒿                        ]
         intro i j hi hj hij
-        simp only [List.getElem_map, List.getElem_range]; omega
+        simp only [𝓋               , 𝓈                 ]; omega
       refine hp.imp ?_
       intro q₁ q₂ hlt
-      dsimp only [Function.onFun]
-      rw [List.disjoint_left]
+      dsimp only [𝓒             ]
+      rw [𝓉                 ]
       intro p hp1 hp2
       dsimp [aBlockRem] at hp1 hp2
-      split_ifs at hp1 <;> split_ifs at hp2 <;> simp only [List.mem_singleton, List.not_mem_nil] at hp1 hp2
+      split_ifs at hp1 <;> split_ifs at hp2 <;> simp only [𝒱                 , 𝒶               ] at hp1 hp2
       subst hp1
       simp only [Prod.ext_iff] at hp2
       omega
-  · rw [List.nodup_flatMap]
+  · rw [𝓇                 ]
     refine ⟨?_, ?_⟩
     · intro q hq
-      rw [List.mem_map] at hq
+      rw [𝒵           ] at hq
       rcases hq with ⟨q0, _, rfl⟩
       dsimp [aBlockChain]
       split_ifs with hcond
       · exact aChainAux_nodup (by omega) (dvd_mul_right 11 (210 * (q0 + 1) - 105))
       · simp
-    · have hp : ((List.range (blockCount N)).map (· + 1)).Pairwise
+    · have hp : ((𝒞          (blockCount N)).map (· + 1)).Pairwise
           (fun q₁ q₂ => 1 ≤ q₁ ∧ 1 ≤ q₂ ∧ q₁ ≠ q₂) := by
-        rw [List.pairwise_iff_getElem]
+        rw [𝒿                        ]
         intro i j hi hj hij
-        simp only [List.getElem_map, List.getElem_range]; omega
+        simp only [𝓋               , 𝓈                 ]; omega
       refine hp.imp ?_
       intro q₁ q₂ ⟨hq1, hq2, hne⟩
-      dsimp only [Function.onFun]
-      rw [List.disjoint_left]
+      dsimp only [𝓒             ]
+      rw [𝓉                 ]
       intro p hp1 hp2
       dsimp [aBlockChain] at hp1 hp2
       split_ifs at hp1 with hc1
@@ -1680,16 +1691,16 @@ lemma aRemPairs_perm_aChainPairs (N : ℕ) (hN : Even N) :
       · simp at hp1
 
 lemma bRemPairs_perm_bChainPairs (N : ℕ) (hN : Even N) :
-    (((List.range (blockCount N)).map (· + 1)).flatMap (bBlockRem N)).Perm
-      (((List.range (blockCount N)).map (· + 1)).flatMap (bBlockChain N)) := by
-  rw [List.perm_ext_iff_of_nodup]
+    (((𝒞          (blockCount N)).map (· + 1)).flatMap (bBlockRem N)).Perm
+      (((𝒞          (blockCount N)).map (· + 1)).flatMap (bBlockChain N)) := by
+  rw [𝓌                         ]
   · intro p
-    simp only [List.mem_flatMap, List.mem_map, List.mem_range]
+    simp only [𝒻               , 𝒵           , 𝒷             ]
     constructor
     · rintro ⟨q, ⟨q0, hq0, rfl⟩, hp⟩
       dsimp [bBlockRem] at hp
       split_ifs at hp with hcond
-      · simp only [List.mem_singleton] at hp
+      · simp only [𝒱                 ] at hp
         subst hp
         set m := 210 * (q0 + 1)
         have hm_ge : 210 ≤ m := by dsimp [m]; omega
@@ -1698,7 +1709,7 @@ lemma bRemPairs_perm_bChainPairs (N : ℕ) (hN : Even N) :
         set m0 := strip11 m
         have hm0_mod : m0 % 210 = 0 := strip11_mod210_0 (by omega) hmod
         have hj_pos : 1 ≤ j := by
-          rcases Nat.eq_zero_or_pos j with rfl | hj1
+          rcases 𝔓                  j with rfl | hj1
           · simp only [pow_zero, one_mul] at hj
             rw [hj] at hcond
             exact False.elim (hm0_ndvd hcond.2)
@@ -1707,14 +1718,14 @@ lemma bRemPairs_perm_bChainPairs (N : ℕ) (hN : Even N) :
         have hm0_eq : 210 * (q0' + 1) = m0 := by omega
         have hq0'_lt : q0' < blockCount N := by
           have hm0_le : m0 ≤ m := by
-            rw [hj]; exact Nat.le_mul_of_pos_left m0 (by positivity)
+            rw [hj]; exact 𝓛                      m0 (by positivity)
           dsimp [blockCount]; omega
         refine ⟨q0' + 1, ⟨q0', hq0'_lt, rfl⟩, ?_⟩
         dsimp [bBlockChain]
         rw [hm0_eq]
         have h11m0 : 11 * m0 < N := by
-          have hpow : 11 ^ 1 ≤ 11 ^ j := Nat.pow_le_pow_right (by decide) hj_pos
-          have hle : 11 * m0 ≤ 11 ^ j * m0 := Nat.mul_le_mul_right m0 (by simpa using hpow)
+          have hpow : 11 ^ 1 ≤ 11 ^ j := 𝔐                    (by decide) hj_pos
+          have hle : 11 * m0 ≤ 11 ^ j * m0 := 𝔑                    m0 (by simpa using hpow)
           omega
         rw [if_pos ⟨hm0_ndvd, h11m0⟩]
         dsimp [bChain]
@@ -1766,46 +1777,46 @@ lemma bRemPairs_perm_bChainPairs (N : ℕ) (hN : Even N) :
           have hp_even : p.2 % 2 = 0 := by omega
           obtain ⟨kN, hkN⟩ := hN
           omega
-        rw [if_pos ⟨hplt, hpr.2.2.2.2⟩, List.mem_singleton]
+        rw [if_pos ⟨hplt, hpr.2.2.2.2⟩, 𝒱                 ]
         exact Prod.ext hpr.2.2.2.1 rfl
       · simp at hp
-  · rw [List.nodup_flatMap]
+  · rw [𝓇                 ]
     refine ⟨?_, ?_⟩
     · intro q _
       dsimp [bBlockRem]
       split_ifs <;> simp
-    · have hp : ((List.range (blockCount N)).map (· + 1)).Pairwise (· < ·) := by
-        rw [List.pairwise_iff_getElem]
+    · have hp : ((𝒞          (blockCount N)).map (· + 1)).Pairwise (· < ·) := by
+        rw [𝒿                        ]
         intro i j hi hj hij
-        simp only [List.getElem_map, List.getElem_range]; omega
+        simp only [𝓋               , 𝓈                 ]; omega
       refine hp.imp ?_
       intro q₁ q₂ hlt
-      dsimp only [Function.onFun]
-      rw [List.disjoint_left]
+      dsimp only [𝓒             ]
+      rw [𝓉                 ]
       intro p hp1 hp2
       dsimp [bBlockRem] at hp1 hp2
-      split_ifs at hp1 <;> split_ifs at hp2 <;> simp only [List.mem_singleton, List.not_mem_nil] at hp1 hp2
+      split_ifs at hp1 <;> split_ifs at hp2 <;> simp only [𝒱                 , 𝒶               ] at hp1 hp2
       subst hp1
       simp only [Prod.ext_iff] at hp2
       omega
-  · rw [List.nodup_flatMap]
+  · rw [𝓇                 ]
     refine ⟨?_, ?_⟩
     · intro q hq
-      rw [List.mem_map] at hq
+      rw [𝒵           ] at hq
       rcases hq with ⟨q0, _, rfl⟩
       dsimp [bBlockChain]
       split_ifs with hcond
       · exact bChainAux_nodup (by omega) (dvd_mul_right 11 (210 * (q0 + 1)))
       · simp
-    · have hp : ((List.range (blockCount N)).map (· + 1)).Pairwise
+    · have hp : ((𝒞          (blockCount N)).map (· + 1)).Pairwise
           (fun q₁ q₂ => 1 ≤ q₁ ∧ 1 ≤ q₂ ∧ q₁ ≠ q₂) := by
-        rw [List.pairwise_iff_getElem]
+        rw [𝒿                        ]
         intro i j hi hj hij
-        simp only [List.getElem_map, List.getElem_range]; omega
+        simp only [𝓋               , 𝓈                 ]; omega
       refine hp.imp ?_
       intro q₁ q₂ ⟨hq1, hq2, hne⟩
-      dsimp only [Function.onFun]
-      rw [List.disjoint_left]
+      dsimp only [𝓒             ]
+      rw [𝓉                 ]
       intro p hp1 hp2
       dsimp [bBlockChain] at hp1 hp2
       split_ifs at hp1 with hc1
@@ -1819,19 +1830,19 @@ lemma bRemPairs_perm_bChainPairs (N : ℕ) (hN : Even N) :
       · simp at hp1
 
 lemma used12_conservation (N : ℕ) (hN : Even N) (h8 : 8 ≤ N) :
-    (((List.range (blockCount N)).map (· + 1)).flatMap (aBlockUsed12 N) ++
-      ((List.range (blockCount N)).map (· + 1)).flatMap (bBlockUsed12 N)).Perm
+    (((𝒞          (blockCount N)).map (· + 1)).flatMap (aBlockUsed12 N) ++
+      ((𝒞          (blockCount N)).map (· + 1)).flatMap (bBlockUsed12 N)).Perm
       (if used12 N then [(1, 2)] else []) := by
-  have h1 : (((List.range (blockCount N)).map (· + 1)).flatMap (aBlockUsed12 N)).Perm
+  have h1 : (((𝒞          (blockCount N)).map (· + 1)).flatMap (aBlockUsed12 N)).Perm
       (if (N % 210 = 112 ∨ N % 210 = 114) ∧ ¬ (11 ∣ N - N % 210 + 105) then [(1, 2)] else []) := by
-    rw [List.perm_ext_iff_of_nodup]
+    rw [𝓌                         ]
     · intro p
-      simp only [List.mem_flatMap, List.mem_map, List.mem_range]
+      simp only [𝒻               , 𝒵           , 𝒷             ]
       constructor
       · rintro ⟨q, ⟨q0, hq0, rfl⟩, hp⟩
         dsimp [aBlockUsed12] at hp
         split_ifs at hp with hcond
-        · simp only [List.mem_singleton] at hp
+        · simp only [𝒱                 ] at hp
           subst hp
           obtain ⟨kN, hkN⟩ := hN
           have hmod : N % 210 = 112 ∨ N % 210 = 114 := by omega
@@ -1841,7 +1852,7 @@ lemma used12_conservation (N : ℕ) (hN : Even N) (h8 : 8 ≤ N) :
         · simp at hp
       · intro hp
         split_ifs at hp with hcond
-        · simp only [List.mem_singleton] at hp
+        · simp only [𝒱                 ] at hp
           subst hp
           let q0 := N / 210
           have hq0 : q0 < blockCount N := by dsimp [blockCount, q0]; omega
@@ -1851,64 +1862,64 @@ lemma used12_conservation (N : ℕ) (hN : Even N) (h8 : 8 ≤ N) :
           rw [hm_eq, if_pos ⟨by omega, by omega, hcond.2⟩]
           simp
         · simp at hp
-    · rw [List.nodup_flatMap]
+    · rw [𝓇                 ]
       refine ⟨?_, ?_⟩
       · intro q _; dsimp [aBlockUsed12]; split_ifs <;> simp
-      · have hp : ((List.range (blockCount N)).map (· + 1)).Pairwise (· < ·) := by
-          rw [List.pairwise_iff_getElem]
+      · have hp : ((𝒞          (blockCount N)).map (· + 1)).Pairwise (· < ·) := by
+          rw [𝒿                        ]
           intro i j hi hj hij
-          simp only [List.getElem_map, List.getElem_range]; omega
+          simp only [𝓋               , 𝓈                 ]; omega
         refine hp.imp ?_
         intro q₁ q₂ hlt
-        dsimp only [Function.onFun]
-        rw [List.disjoint_left]
+        dsimp only [𝓒             ]
+        rw [𝓉                 ]
         intro p hp1 hp2
         dsimp [aBlockUsed12] at hp1 hp2
         split_ifs at hp1 with c1 <;> split_ifs at hp2 with c2 <;> simp at hp1 hp2
         omega
     · split_ifs <;> simp
-  have h2 : (((List.range (blockCount N)).map (· + 1)).flatMap (bBlockUsed12 N)).Perm
+  have h2 : (((𝒞          (blockCount N)).map (· + 1)).flatMap (bBlockUsed12 N)).Perm
       (if N % 2310 = 0 then [(1, 2)] else []) := by
-    rw [List.perm_ext_iff_of_nodup]
+    rw [𝓌                         ]
     · intro p
-      simp only [List.mem_flatMap, List.mem_map, List.mem_range]
+      simp only [𝒻               , 𝒵           , 𝒷             ]
       constructor
       · rintro ⟨q, ⟨q0, hq0, rfl⟩, hp⟩
         dsimp [bBlockUsed12] at hp
         split_ifs at hp with hcond
-        · simp only [List.mem_singleton] at hp
+        · simp only [𝒱                 ] at hp
           subst hp
           have hd : N % 2310 = 0 := by
             have h210 : 210 ∣ N := by rw [hcond.1]; exact dvd_mul_right 210 _
             have h11 : 11 ∣ N := by rw [hcond.1]; exact hcond.2
             have hcop : Nat.Coprime 210 11 := by decide
-            exact Nat.mod_eq_zero_of_dvd (hcop.mul_dvd_of_dvd_of_dvd h210 h11)
+            exact 𝓰                      (hcop.mul_dvd_of_dvd_of_dvd h210 h11)
           rw [if_pos hd]; simp
         · simp at hp
       · intro hp
         split_ifs at hp with hcond
-        · simp only [List.mem_singleton] at hp
+        · simp only [𝒱                 ] at hp
           subst hp
           let q0 := N / 210 - 1
           have hq0 : q0 < blockCount N := by dsimp [blockCount, q0]; omega
           refine ⟨q0 + 1, ⟨q0, hq0, rfl⟩, ?_⟩
           dsimp [bBlockUsed12]
           have hm_eq : 210 * (q0 + 1) = N := by dsimp [q0]; omega
-          have h11 : 11 ∣ N := Nat.dvd_of_mod_eq_zero (by omega)
+          have h11 : 11 ∣ N := 𝓱                      (by omega)
           rw [hm_eq, if_pos ⟨rfl, h11⟩]
           simp
         · simp at hp
-    · rw [List.nodup_flatMap]
+    · rw [𝓇                 ]
       refine ⟨?_, ?_⟩
       · intro q _; dsimp [bBlockUsed12]; split_ifs <;> simp
-      · have hp : ((List.range (blockCount N)).map (· + 1)).Pairwise (· < ·) := by
-          rw [List.pairwise_iff_getElem]
+      · have hp : ((𝒞          (blockCount N)).map (· + 1)).Pairwise (· < ·) := by
+          rw [𝒿                        ]
           intro i j hi hj hij
-          simp only [List.getElem_map, List.getElem_range]; omega
+          simp only [𝓋               , 𝓈                 ]; omega
         refine hp.imp ?_
         intro q₁ q₂ hlt
-        dsimp only [Function.onFun]
-        rw [List.disjoint_left]
+        dsimp only [𝓒             ]
+        rw [𝓉                 ]
         intro p hp1 hp2
         dsimp [bBlockUsed12] at hp1 hp2
         split_ifs at hp1 with c1 <;> split_ifs at hp2 with c2 <;> simp at hp1 hp2
@@ -1917,9 +1928,9 @@ lemma used12_conservation (N : ℕ) (hN : Even N) (h8 : 8 ≤ N) :
   have hu : used12 N = true ↔
       N % 2310 = 0 ∨ ((N % 210 = 112 ∨ N % 210 = 114) ∧ ¬ (11 ∣ N - N % 210 + 105)) := by
     dsimp [used12]
-    simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, bne_iff_ne]
+    simp only [𝔀              , 𝓅               , beq_iff_eq, bne_iff_ne]
     omega
-  refine (List.Perm.append h1 h2).trans ?_
+  refine (𝔦                h1 h2).trans ?_
   by_cases hb : N % 2310 = 0
   · have ha : ¬ ((N % 210 = 112 ∨ N % 210 = 114) ∧ ¬ (11 ∣ N - N % 210 + 105)) := by omega
     have hu_t : used12 N = true := hu.mpr (Or.inl hb)
@@ -1942,8 +1953,8 @@ lemma perm_flatMap_conservation {α : Type*} (L : List α)
   | cons x L ih =>
     have hx := h x (by simp)
     have ih' := ih (fun y hy => h y (by simp [hy]))
-    rw [← Multiset.coe_eq_coe] at hx ih' ⊢
-    simp only [List.flatMap_cons, ← Multiset.coe_add] at hx ih' ⊢
+    rw [← 𝒩                  ] at hx ih' ⊢
+    simp only [𝓏                , ← 𝒸               ] at hx ih' ⊢
     calc (f1 x : Multiset ℕ) + ↑(L.flatMap f1) + (↑(f2 x) + ↑(L.flatMap f2))
         = ((f1 x : Multiset ℕ) + ↑(f2 x)) + (↑(L.flatMap f1) + ↑(L.flatMap f2)) := by ac_rfl
       _ = ((f3 x : Multiset ℕ) + ↑(f4 x) + ↑(f5 x)) +
@@ -1952,166 +1963,166 @@ lemma perm_flatMap_conservation {α : Type*} (L : List α)
             (↑(f5 x) + ↑(L.flatMap f5)) := by ac_rfl
 
 lemma fullList_perm (n : ℕ) (hn : 4 ≤ n) :
-    (flatPairs (fullList n)).Perm ((List.range (2 * n)).map (· + 1)) := by
+    (flatPairs (fullList n)).Perm ((𝒞          (2 * n)).map (· + 1)) := by
   let N := 2 * n
   have hN : Even N := ⟨n, by omega⟩
   have h8 : 8 ≤ N := by omega
   have hinit := flatPairs_initList_perm n hn
-  have hrange : [1, 2] ++ (List.range (2 * (n - 1))).map (· + 3) =
-      (List.range (2 * n)).map (· + 1) := by
+  have hrange : [1, 2] ++ (𝒞          (2 * (n - 1))).map (· + 3) =
+      (𝒞          (2 * n)).map (· + 1) := by
     have h2n : 2 * n = 2 + 2 * (n - 1) := by omega
-    rw [h2n, List.range_add, List.map_append]
-    have h2 : (List.range 2).map (· + 1) = [1, 2] := by decide
+    rw [h2n, 𝓳             , 𝓔              ]
+    have h2 : (𝒞          2).map (· + 1) = [1, 2] := by decide
     rw [h2]
     congr 1
-    simp only [List.map_map, Function.comp_def]
-    apply List.map_congr_left
+    simp only [𝔢           , 𝔍                ]
+    apply 𝔭                  
     intro k _
     omega
   rw [← hrange]
   have ha_blocks :
       (flatPairs (aList N) ++
-        flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (aBlockRem N))).Perm
+        flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (aBlockRem N))).Perm
       (flatPairs (aListInit N) ++
-        flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (aBlockChain N)) ++
-        flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (aBlockUsed12 N))) := by
+        flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (aBlockChain N)) ++
+        flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (aBlockUsed12 N))) := by
     dsimp [aList, aListInit]
     rw [flatMap_35_blocks, flatMap_35_blocks]
-    simp only [flatPairs_flatMap, List.flatMap_map]
-    exact perm_flatMap_conservation (List.range (blockCount N)) _ _ _ _ _
-      (fun q0 _ => by simpa only [flatPairs_flatMap, List.flatMap_map] using aBlock_perm N q0 hN)
+    simp only [flatPairs_flatMap, 𝓪               ]
+    exact perm_flatMap_conservation (𝒞          (blockCount N)) _ _ _ _ _
+      (fun q0 _ => by simpa only [flatPairs_flatMap, 𝓪               ] using aBlock_perm N q0 hN)
   have hb_blocks :
       (flatPairs (bList N) ++
-        flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (bBlockRem N))).Perm
+        flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (bBlockRem N))).Perm
       (flatPairs (bListInit N) ++
-        flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (bBlockChain N)) ++
-        flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (bBlockUsed12 N))) := by
+        flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (bBlockChain N)) ++
+        flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (bBlockUsed12 N))) := by
     have hrev1 : (flatPairs (bList N)).Perm
-        (flatPairs (((List.range (35 * blockCount N)).map (· + 1)).flatMap (bUnit N))) :=
-      perm_flatPairs_of_perm (perm_flatMap (List.reverse_perm _) (bUnit N))
+        (flatPairs (((𝒞          (35 * blockCount N)).map (· + 1)).flatMap (bUnit N))) :=
+      perm_flatPairs_of_perm (perm_flatMap (𝔔                 _) (bUnit N))
     have hrev2 : (flatPairs (bListInit N)).Perm
-        (flatPairs (((List.range (35 * blockCount N)).map (· + 1)).flatMap (bUnitInit N))) :=
-      perm_flatPairs_of_perm (perm_flatMap (List.reverse_perm _) (bUnitInit N))
-    refine (List.Perm.append_right _ hrev1).trans ?_
-    refine List.Perm.trans ?_ (List.Perm.append_right _ (List.Perm.append_right _ hrev2.symm))
+        (flatPairs (((𝒞          (35 * blockCount N)).map (· + 1)).flatMap (bUnitInit N))) :=
+      perm_flatPairs_of_perm (perm_flatMap (𝔔                 _) (bUnitInit N))
+    refine (𝓚                      _ hrev1).trans ?_
+    refine 𝔥               ?_ (𝓚                      _ (𝓚                      _ hrev2.symm))
     rw [flatMap_35_blocks, flatMap_35_blocks]
-    simp only [flatPairs_flatMap, List.flatMap_map]
-    exact perm_flatMap_conservation (List.range (blockCount N)) _ _ _ _ _
-      (fun q0 _ => by simpa only [flatPairs_flatMap, List.flatMap_map] using bBlock_perm N q0 hN)
+    simp only [flatPairs_flatMap, 𝓪               ]
+    exact perm_flatMap_conservation (𝒞          (blockCount N)) _ _ _ _ _
+      (fun q0 _ => by simpa only [flatPairs_flatMap, 𝓪               ] using bBlock_perm N q0 hN)
   have har := perm_flatPairs_of_perm (aRemPairs_perm_aChainPairs N hN)
   have hbr := perm_flatPairs_of_perm (bRemPairs_perm_bChainPairs N hN)
   have hu12 := perm_flatPairs_of_perm (used12_conservation N hN h8)
   have ha_cancel : (flatPairs (aList N) : Multiset ℕ) =
       ↑(flatPairs (aListInit N)) +
-      ↑(flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (aBlockUsed12 N))) := by
-    have h1 := Multiset.coe_eq_coe.mpr ha_blocks
-    have h2 := Multiset.coe_eq_coe.mpr har
-    simp only [← Multiset.coe_add] at h1
+      ↑(flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (aBlockUsed12 N))) := by
+    have h1 := 𝒩.mpr                   ha_blocks
+    have h2 := 𝒩.mpr                   har
+    simp only [← 𝒸               ] at h1
     rw [h2] at h1
     have h1' : (flatPairs (aList N) : Multiset ℕ) +
-          ↑(flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (aBlockChain N))) =
+          ↑(flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (aBlockChain N))) =
         (↑(flatPairs (aListInit N)) +
-          ↑(flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (aBlockUsed12 N)))) +
-          ↑(flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (aBlockChain N))) := by
+          ↑(flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (aBlockUsed12 N)))) +
+          ↑(flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (aBlockChain N))) := by
       rw [h1]
       ac_rfl
     exact add_right_cancel h1'
   have hb_cancel : (flatPairs (bList N) : Multiset ℕ) =
       ↑(flatPairs (bListInit N)) +
-      ↑(flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (bBlockUsed12 N))) := by
-    have h1 := Multiset.coe_eq_coe.mpr hb_blocks
-    have h2 := Multiset.coe_eq_coe.mpr hbr
-    simp only [← Multiset.coe_add] at h1
+      ↑(flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (bBlockUsed12 N))) := by
+    have h1 := 𝒩.mpr                   hb_blocks
+    have h2 := 𝒩.mpr                   hbr
+    simp only [← 𝒸               ] at h1
     rw [h2] at h1
     have h1' : (flatPairs (bList N) : Multiset ℕ) +
-          ↑(flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (bBlockChain N))) =
+          ↑(flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (bBlockChain N))) =
         (↑(flatPairs (bListInit N)) +
-          ↑(flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (bBlockUsed12 N)))) +
-          ↑(flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (bBlockChain N))) := by
+          ↑(flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (bBlockUsed12 N)))) +
+          ↑(flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (bBlockChain N))) := by
       rw [h1]
       ac_rfl
     exact add_right_cancel h1'
-  have hu12_m : (flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (aBlockUsed12 N)) : Multiset ℕ) +
-      ↑(flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (bBlockUsed12 N))) =
+  have hu12_m : (flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (aBlockUsed12 N)) : Multiset ℕ) +
+      ↑(flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (bBlockUsed12 N))) =
       ↑(flatPairs (if used12 N then [(1, 2)] else [])) := by
-    have h := Multiset.coe_eq_coe.mpr hu12
-    simpa [flatPairs_append, ← Multiset.coe_add] using h
-  have hinit_m := Multiset.coe_eq_coe.mpr hinit
+    have h := 𝒩.mpr                   hu12
+    simpa [flatPairs_append, ← 𝒸               ] using h
+  have hinit_m := 𝒩.mpr                   hinit
   dsimp [initList] at hinit_m
   simp only [flatPairs_append] at hinit_m
-  rw [← Multiset.coe_eq_coe]
+  rw [← 𝒩                  ]
   dsimp [fullList]
   have hgoal_lhs : (flatPairs ((if used12 N then [] else [(1, 2)]) ++ bList N ++ [(7, 8)] ++ aList N) : Multiset ℕ) =
       ↑(flatPairs (if used12 N then [] else [(1, 2)])) + ↑(flatPairs (bList N)) +
       ↑(flatPairs [(7, 8)]) + ↑(flatPairs (aList N)) := by
-    simp only [flatPairs_append, ← Multiset.coe_add]
-  have hgoal_rhs : (([1, 2] ++ (List.range (2 * (n - 1))).map (· + 3) : List ℕ) : Multiset ℕ) =
-      ↑([1, 2] : List ℕ) + ↑((List.range (2 * (n - 1))).map (· + 3)) := by
-    rw [← Multiset.coe_add]
+    simp only [flatPairs_append, ← 𝒸               ]
+  have hgoal_rhs : (([1, 2] ++ (𝒞          (2 * (n - 1))).map (· + 3) : List ℕ) : Multiset ℕ) =
+      ↑([1, 2] : List ℕ) + ↑((𝒞          (2 * (n - 1))).map (· + 3)) := by
+    rw [← 𝒸               ]
   change (flatPairs ((if used12 N then [] else [(1, 2)]) ++ bList N ++ [(7, 8)] ++ aList N) : Multiset ℕ) =
-    (([1, 2] ++ (List.range (2 * (n - 1))).map (· + 3) : List ℕ) : Multiset ℕ)
+    (([1, 2] ++ (𝒞          (2 * (n - 1))).map (· + 3) : List ℕ) : Multiset ℕ)
   rw [hgoal_lhs, hgoal_rhs, ha_cancel, hb_cancel]
-  simp only [← Multiset.coe_add] at hinit_m
+  simp only [← 𝒸               ] at hinit_m
   have h12_split : (flatPairs (if used12 N then [] else [(1, 2)]) : Multiset ℕ) +
       ↑(flatPairs (if used12 N then [(1, 2)] else [])) = ↑([1, 2] : List ℕ) := by
     cases used12 N <;> simp [flatPairs]
   calc (flatPairs (if used12 N then [] else [(1, 2)]) : Multiset ℕ) +
-        (↑(flatPairs (bListInit N)) + ↑(flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (bBlockUsed12 N)))) +
+        (↑(flatPairs (bListInit N)) + ↑(flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (bBlockUsed12 N)))) +
         ↑(flatPairs [(7, 8)]) +
-        (↑(flatPairs (aListInit N)) + ↑(flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (aBlockUsed12 N))))
+        (↑(flatPairs (aListInit N)) + ↑(flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (aBlockUsed12 N))))
       = (↑(flatPairs (if used12 N then [] else [(1, 2)])) +
-          (↑(flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (aBlockUsed12 N))) +
-           ↑(flatPairs (((List.range (blockCount N)).map (· + 1)).flatMap (bBlockUsed12 N))))) +
+          (↑(flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (aBlockUsed12 N))) +
+           ↑(flatPairs (((𝒞          (blockCount N)).map (· + 1)).flatMap (bBlockUsed12 N))))) +
         (↑(flatPairs (bListInit N)) + ↑(flatPairs [(7, 8)]) + ↑(flatPairs (aListInit N))) := by ac_rfl
     _ = (↑(flatPairs (if used12 N then [] else [(1, 2)])) + ↑(flatPairs (if used12 N then [(1, 2)] else []))) +
-        ↑((List.range (2 * (n - 1))).map (· + 3)) := by rw [hu12_m, hinit_m]
-    _ = ↑([1, 2] : List ℕ) + ↑((List.range (2 * (n - 1))).map (· + 3)) := by rw [h12_split]
+        ↑((𝒞          (2 * (n - 1))).map (· + 3)) := by rw [hu12_m, hinit_m]
+    _ = ↑([1, 2] : List ℕ) + ↑((𝒞          (2 * (n - 1))).map (· + 3)) := by rw [h12_split]
 
 /-! ### Module E: Vertical Coprimality, IsChain CrossPair, and OMA.solution -/
 
 lemma coprime_of_dvd_pred {m x : ℕ} (hx : 1 ≤ x) (hd : m ∣ x) : Nat.Coprime (x - 1) m := by
   have hx1 : x = (x - 1) + 1 := by omega
-  rw [Nat.coprime_iff_gcd_eq_one]
-  apply Nat.dvd_one.mp
-  have h1 : Nat.gcd (x - 1) m ∣ x - 1 := Nat.gcd_dvd_left _ _
-  have h2 : Nat.gcd (x - 1) m ∣ x := dvd_trans (Nat.gcd_dvd_right _ _) hd
-  exact (Nat.dvd_add_right h1).mp (by rw [← hx1]; exact h2)
+  rw [𝓎                         ]
+  apply 𝔏.mp          
+  have h1 : Nat.gcd (x - 1) m ∣ x - 1 := 𝓼                _ _
+  have h2 : Nat.gcd (x - 1) m ∣ x := dvd_trans (𝓧                 _ _) hd
+  exact (𝓻                 h1).mp (by rw [← hx1]; exact h2)
 
 lemma coprime_of_dvd_succ {m x : ℕ} (hd : m ∣ x) : Nat.Coprime (x + 1) m := by
-  rw [Nat.coprime_iff_gcd_eq_one]
-  apply Nat.dvd_one.mp
-  have h1 : Nat.gcd (x + 1) m ∣ x := dvd_trans (Nat.gcd_dvd_right _ _) hd
-  have h2 : Nat.gcd (x + 1) m ∣ x + 1 := Nat.gcd_dvd_left _ _
-  exact (Nat.dvd_add_right h1).mp h2
+  rw [𝓎                         ]
+  apply 𝔏.mp          
+  have h1 : Nat.gcd (x + 1) m ∣ x := dvd_trans (𝓧                 _ _) hd
+  have h2 : Nat.gcd (x + 1) m ∣ x + 1 := 𝓼                _ _
+  exact (𝓻                 h1).mp h2
 
 lemma coprime_11_mul_sub1_of_mod21 {m : ℕ} (hm1 : 2 ≤ m) (hm : m % 21 = 0) :
     Nat.Coprime (11 * m - 1) (m - 2) := by
   rw [Nat.coprime_comm]
   have heq : 11 * m - 1 = (m - 2) * 11 + 21 := by omega
-  rw [heq, Nat.coprime_mul_left_add_right]
+  rw [heq, 𝓾                             ]
   apply coprime_of_mod_coprime
   rw [show (m - 2) % 21 = 19 by omega]
   decide
 
 lemma coprime_11_mul_add1_of_mod21 {m : ℕ} (hm : m % 21 = 0) :
     Nat.Coprime (11 * m + 1) (m + 2) := by
-  rw [Nat.coprime_iff_gcd_eq_one]
-  apply Nat.dvd_one.mp
-  have h1 : Nat.gcd (11 * m + 1) (m + 2) ∣ 11 * m + 1 := Nat.gcd_dvd_left _ _
+  rw [𝓎                         ]
+  apply 𝔏.mp          
+  have h1 : Nat.gcd (11 * m + 1) (m + 2) ∣ 11 * m + 1 := 𝓼                _ _
   have h2 : Nat.gcd (11 * m + 1) (m + 2) ∣ (m + 2) * 11 :=
-    dvd_mul_of_dvd_left (Nat.gcd_dvd_right _ _) 11
+    dvd_mul_of_dvd_left (𝓧                 _ _) 11
   have h21 : Nat.gcd (11 * m + 1) (m + 2) ∣ 21 :=
-    (Nat.dvd_add_right h1).mp (by rw [show (11 * m + 1) + 21 = (m + 2) * 11 by omega]; exact h2)
-  have hm2 : Nat.gcd (11 * m + 1) (m + 2) ∣ m + 2 := Nat.gcd_dvd_right _ _
+    (𝓻                 h1).mp (by rw [show (11 * m + 1) + 21 = (m + 2) * 11 by omega]; exact h2)
+  have hm2 : Nat.gcd (11 * m + 1) (m + 2) ∣ m + 2 := 𝓧                 _ _
   have hcop : Nat.Coprime (m + 2) 21 := by
     apply coprime_of_mod_coprime
     rw [show (m + 2) % 21 = 2 by omega]
     decide
   have hd : Nat.gcd (11 * m + 1) (m + 2) ∣ Nat.gcd (m + 2) 21 := Nat.dvd_gcd hm2 h21
-  simpa [Nat.coprime_iff_gcd_eq_one.mp hcop] using hd
+  simpa [𝓎.mp                          hcop] using hd
 
 lemma coprime_two_of_odd {a : ℕ} (ha : Odd a) : Nat.Coprime 2 a :=
-  (Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr fun ⟨k, hk⟩ => by
+  (𝒥                             Nat.prime_two).mpr fun ⟨k, hk⟩ => by
     obtain ⟨t, ht⟩ := ha; omega
 
 lemma aSpecial_vert {N q : ℕ} (hq : 1 ≤ q) {p : ℕ × ℕ} (hp : p ∈ aSpecial N q) :
@@ -2123,39 +2134,39 @@ lemma aSpecial_vert {N q : ℕ} (hq : 1 ≤ q) {p : ℕ × ℕ} (hp : p ∈ aSpe
   have hm_odd : Odd m := ⟨105 * q - 53, by dsimp [m]; omega⟩
   split_ifs at hp with h1 h2 h3 h11 h4 h11b h11c h11m hm1
   · simp at hp
-  · simp only [List.mem_singleton] at hp; subst hp
+  · simp only [𝒱                 ] at hp; subst hp
     refine ⟨?_, ⟨105 * q - 54, by omega⟩⟩
     rw [show m - 1 = (m - 2) + 1 by omega]; exact coprime_succ_right (m - 2)
-  · simp only [List.mem_singleton] at hp; subst hp
+  · simp only [𝒱                 ] at hp; subst hp
     refine ⟨?_, ⟨105 * q - 54, by omega⟩⟩
     rw [show m + 1 = (m - 2) + 3 by omega]
     exact coprime_add_right_of_mod (by rw [show (m - 2) % 3 = 1 by omega]; decide)
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+  · simp only [𝒽            , 𝒶               , or_false] at hp
     rcases hp with rfl | rfl
     · refine ⟨?_, ⟨105 * q - 54, by omega⟩⟩
       rw [show m - 1 = (m - 2) + 1 by omega]; exact coprime_succ_right (m - 2)
     · exact ⟨coprime_succ_right m, hm_odd⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+  · simp only [𝒽            , 𝒶               , or_false] at hp
     rcases hp with rfl | rfl
     · refine ⟨?_, ⟨105 * q - 54, by omega⟩⟩
       rw [show m + 1 = (m - 2) + 3 by omega]
       exact coprime_add_right_of_mod (by rw [show (m - 2) % 3 = 1 by omega]; decide)
     · exact ⟨coprime_succ_right (m + 6), ⟨105 * q - 50, by omega⟩⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+  · simp only [𝒽            , 𝒶               , or_false] at hp
     rcases hp with rfl | rfl | rfl | rfl
     · refine ⟨?_, ⟨105 * q - 54, by omega⟩⟩
       rw [show m - 1 = (m - 2) + 1 by omega]; exact coprime_succ_right (m - 2)
     · exact ⟨coprime_succ_right m, hm_odd⟩
     · exact ⟨by decide, ⟨0, rfl⟩⟩
     · exact ⟨coprime_succ_right (m + 6), ⟨105 * q - 50, by omega⟩⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+  · simp only [𝒽            , 𝒶               , or_false] at hp
     rcases hp with rfl | rfl | rfl
     · refine ⟨?_, ⟨105 * q - 54, by omega⟩⟩
       rw [show m + 1 = (m - 2) + 3 by omega]
       exact coprime_add_right_of_mod (by rw [show (m - 2) % 3 = 1 by omega]; decide)
     · exact ⟨coprime_succ_right (m + 6), ⟨105 * q - 50, by omega⟩⟩
     · exact ⟨coprime_succ_right (m + 10), ⟨105 * q - 48, by omega⟩⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+  · simp only [𝒽            , 𝒶               , or_false] at hp
     rcases hp with rfl | rfl | rfl | rfl
     · refine ⟨?_, ⟨105 * q - 54, by omega⟩⟩
       rw [show m - 1 = (m - 2) + 1 by omega]; exact coprime_succ_right (m - 2)
@@ -2166,15 +2177,15 @@ lemma aSpecial_vert {N q : ℕ} (hq : 1 ≤ q) {p : ℕ × ℕ} (hp : p ∈ aSpe
     · refine ⟨?_, ⟨105 * q - 48, by omega⟩⟩
       rw [show m + 10 = (m + 7) + 3 by omega]
       exact coprime_add_left_of_mod (by rw [show (m + 7) % 3 = 1 by omega]; decide)
-  · simp only [List.mem_cons, List.mem_append, List.mem_reverse,
-      List.not_mem_nil, or_false] at hp
+  · simp only [𝒽            , 𝓓              , 𝓆               ,
+      𝒶               , or_false] at hp
     rcases hp with rfl | rfl | hp | rfl | rfl
     · refine ⟨?_, ⟨105 * q - 50, by omega⟩⟩
       rw [show m + 6 = (m - 1) + 7 by omega]
       exact coprime_add_left_of_mod (by rw [show (m - 1) % 7 = 6 by omega]; decide)
     · refine ⟨?_, hm_odd⟩
-      exact Nat.coprime_self_add_right.mpr
-        ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr h11c).symm
+      exact 𝒪.mpr                         
+        ((𝒥                             (by decide)).mpr h11c).symm
     · have hch := aChainAux_mem (by omega)
         (by obtain ⟨k, hk⟩ := hm_odd; exact ⟨11 * k + 5, by omega⟩) (dvd_mul_right 11 m) hp
       exact ⟨hch.2.2.2.2, hch.2.2.1⟩
@@ -2184,8 +2195,8 @@ lemma aSpecial_vert {N q : ℕ} (hq : 1 ≤ q) {p : ℕ × ℕ} (hp : p ∈ aSpe
     · refine ⟨?_, ⟨105 * q - 48, by omega⟩⟩
       rw [show m + 10 = (m + 7) + 3 by omega]
       exact coprime_add_left_of_mod (by rw [show (m + 7) % 3 = 1 by omega]; decide)
-  · simp only [List.mem_cons, List.mem_append,
-      List.not_mem_nil, or_false] at hp
+  · simp only [𝒽            , 𝓓              ,
+      𝒶               , or_false] at hp
     rcases hp with rfl | hp | rfl | rfl | rfl
     · refine ⟨?_, ⟨105 * q - 54, by omega⟩⟩
       rw [show m - 1 = (m - 2) + 1 by omega]; exact coprime_succ_right (m - 2)
@@ -2193,8 +2204,8 @@ lemma aSpecial_vert {N q : ℕ} (hq : 1 ≤ q) {p : ℕ × ℕ} (hp : p ∈ aSpe
         (by obtain ⟨k, hk⟩ := hm_odd; exact ⟨11 * k + 5, by omega⟩) (dvd_mul_right 11 m) hp
       exact ⟨hch.2.2.2.2, hch.2.2.1⟩
     · refine ⟨?_, hm_odd⟩
-      exact Nat.coprime_self_add_right.mpr
-        ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr h11c).symm
+      exact 𝒪.mpr                         
+        ((𝒥                             (by decide)).mpr h11c).symm
     · refine ⟨?_, ⟨105 * q - 50, by omega⟩⟩
       rw [show m + 6 = (m + 1) + 5 by omega]
       exact coprime_add_left_of_mod (by rw [show (m + 1) % 5 = 1 by omega]; decide)
@@ -2211,16 +2222,16 @@ lemma bSpecial_vert {N q : ℕ} (hq : 1 ≤ q) {p : ℕ × ℕ} (hp : p ∈ bSpe
   have hm_even : Even m := ⟨105 * q, by dsimp [m]; omega⟩
   split_ifs at hp with h1 h2 h3 h4 h11 h11b h5 h11m1
   · simp at hp
-  · simp only [List.mem_singleton] at hp; subst hp
+  · simp only [𝒱                 ] at hp; subst hp
     refine ⟨?_, ⟨105 * q - 6, by omega⟩⟩
     rw [show m - 10 = (m - 11) + 1 by omega]; exact coprime_succ_right (m - 11)
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+  · simp only [𝒽            , 𝒶               , or_false] at hp
     rcases hp with rfl | rfl
     · refine ⟨?_, ⟨105 * q - 4, by omega⟩⟩
       rw [show m - 6 = (m - 7) + 1 by omega]; exact coprime_succ_right (m - 7)
     · refine ⟨?_, ⟨105 * q - 6, by omega⟩⟩
       rw [show m - 10 = (m - 11) + 1 by omega]; exact coprime_succ_right (m - 11)
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+  · simp only [𝒽            , 𝒶               , or_false] at hp
     rcases hp with rfl | rfl | rfl | rfl
     · refine ⟨?_, ⟨105 * q - 1, by omega⟩⟩
       rw [show m = (m - 1) + 1 by omega]; exact coprime_succ_right (m - 1)
@@ -2229,7 +2240,7 @@ lemma bSpecial_vert {N q : ℕ} (hq : 1 ≤ q) {p : ℕ × ℕ} (hp : p ∈ bSpe
       rw [show m - 6 = (m - 7) + 1 by omega]; exact coprime_succ_right (m - 7)
     · refine ⟨?_, ⟨105 * q - 6, by omega⟩⟩
       rw [show m - 10 = (m - 11) + 1 by omega]; exact coprime_succ_right (m - 11)
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+  · simp only [𝒽            , 𝒶               , or_false] at hp
     rcases hp with rfl | rfl | rfl
     · refine ⟨?_, ⟨105 * q - 1, by omega⟩⟩
       rw [show m = (m - 1) + 1 by omega]; exact coprime_succ_right (m - 1)
@@ -2239,7 +2250,7 @@ lemma bSpecial_vert {N q : ℕ} (hq : 1 ≤ q) {p : ℕ × ℕ} (hp : p ∈ bSpe
     · refine ⟨?_, ⟨105 * q - 4, by omega⟩⟩
       rw [show m - 7 = (m - 10) + 3 by omega]
       exact coprime_add_left_of_mod (by rw [show (m - 10) % 3 = 2 by omega]; decide)
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+  · simp only [𝒽            , 𝒶               , or_false] at hp
     rcases hp with rfl | rfl | rfl
     · refine ⟨?_, ⟨105 * q - 1, by omega⟩⟩
       rw [show m + 2 = (m - 1) + 3 by omega]
@@ -2248,7 +2259,7 @@ lemma bSpecial_vert {N q : ℕ} (hq : 1 ≤ q) {p : ℕ × ℕ} (hp : p ∈ bSpe
       rw [show m - 6 = (m - 7) + 1 by omega]; exact coprime_succ_right (m - 7)
     · refine ⟨?_, ⟨105 * q - 6, by omega⟩⟩
       rw [show m - 10 = (m - 11) + 1 by omega]; exact coprime_succ_right (m - 11)
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+  · simp only [𝒽            , 𝒶               , or_false] at hp
     rcases hp with rfl | rfl | rfl | rfl
     · exact ⟨coprime_succ_right (m + 1), ⟨105 * q, by omega⟩⟩
     · refine ⟨?_, ⟨105 * q - 1, by omega⟩⟩
@@ -2259,8 +2270,8 @@ lemma bSpecial_vert {N q : ℕ} (hq : 1 ≤ q) {p : ℕ × ℕ} (hp : p ∈ bSpe
     · refine ⟨?_, ⟨105 * q - 4, by omega⟩⟩
       rw [show m - 7 = (m - 10) + 3 by omega]
       exact coprime_add_left_of_mod (by rw [show (m - 10) % 3 = 2 by omega]; decide)
-  · simp only [List.mem_cons, List.mem_append, List.mem_reverse,
-      List.not_mem_nil, or_false] at hp
+  · simp only [𝒽            , 𝓓              , 𝓆               ,
+      𝒶               , or_false] at hp
     rcases hp with rfl | rfl | hp | rfl | rfl
     · refine ⟨?_, ⟨105 * q, by omega⟩⟩
       rw [show m + 1 = (m - 6) + 7 by omega]
@@ -2269,8 +2280,8 @@ lemma bSpecial_vert {N q : ℕ} (hq : 1 ≤ q) {p : ℕ × ℕ} (hp : p ∈ bSpe
       have hnd : ¬ (11 ∣ m - 11) := by
         intro hd; exact h11b (by rw [show m = (m - 11) + 11 by omega]; exact dvd_add hd dvd_rfl)
       rw [show m = (m - 11) + 11 by omega]
-      exact Nat.coprime_self_add_right.mpr
-        ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr hnd).symm
+      exact 𝒪.mpr                         
+        ((𝒥                             (by decide)).mpr hnd).symm
     · have hch := bChainAux_mem (by obtain ⟨k, hk⟩ := hm_even; exact ⟨11 * k, by omega⟩)
         (by omega) (dvd_mul_right 11 m) hp
       exact ⟨hch.2.2.2.2, by obtain ⟨k, hk⟩ := hch.2.2.1; exact ⟨k, by omega⟩⟩
@@ -2280,8 +2291,8 @@ lemma bSpecial_vert {N q : ℕ} (hq : 1 ≤ q) {p : ℕ × ℕ} (hp : p ∈ bSpe
     · refine ⟨?_, ⟨105 * q - 4, by omega⟩⟩
       rw [show m - 7 = (m - 10) + 3 by omega]
       exact coprime_add_left_of_mod (by rw [show (m - 10) % 3 = 2 by omega]; decide)
-  · simp only [List.mem_cons, List.mem_append,
-      List.not_mem_nil, or_false] at hp
+  · simp only [𝒽            , 𝓓              ,
+      𝒶               , or_false] at hp
     rcases hp with rfl | hp | rfl | rfl | rfl
     · exact ⟨coprime_succ_right (m + 1), ⟨105 * q, by omega⟩⟩
     · have hch := bChainAux_mem (by obtain ⟨k, hk⟩ := hm_even; exact ⟨11 * k, by omega⟩)
@@ -2291,8 +2302,8 @@ lemma bSpecial_vert {N q : ℕ} (hq : 1 ≤ q) {p : ℕ × ℕ} (hp : p ∈ bSpe
       have hnd : ¬ (11 ∣ m - 11) := by
         intro hd; exact h11b (by rw [show m = (m - 11) + 11 by omega]; exact dvd_add hd dvd_rfl)
       rw [show m = (m - 11) + 11 by omega]
-      exact Nat.coprime_self_add_right.mpr
-        ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr hnd).symm
+      exact 𝒪.mpr                         
+        ((𝒥                             (by decide)).mpr hnd).symm
     · refine ⟨?_, ⟨105 * q - 1, by omega⟩⟩
       rw [show m - 1 = (m - 6) + 5 by omega]
       exact coprime_add_left_of_mod (by rw [show (m - 6) % 5 = 4 by omega]; decide)
@@ -2322,16 +2333,16 @@ lemma fullList_vert (n : ℕ) (_hn : 4 ≤ n) :
     ∀ p ∈ fullList n, Nat.Coprime p.1 p.2 ∧ Odd p.1 := by
   intro p hp
   dsimp [fullList] at hp
-  simp only [List.mem_append, List.mem_singleton] at hp
+  simp only [𝓓              , 𝒱                 ] at hp
   rcases hp with ((hp | hp) | rfl) | hp
   · split_ifs at hp with hu
     · simp at hp
-    · simp only [List.mem_singleton] at hp; subst hp
+    · simp only [𝒱                 ] at hp; subst hp
       exact ⟨by decide, ⟨0, rfl⟩⟩
   · dsimp [bList] at hp
-    rw [List.mem_flatMap] at hp
+    rw [𝒻               ] at hp
     rcases hp with ⟨k, hk, hp⟩
-    rw [List.mem_reverse, List.mem_map] at hk
+    rw [𝓆               , 𝒵           ] at hk
     rcases hk with ⟨k0, _, rfl⟩
     dsimp [bUnit] at hp
     by_cases h0 : (k0 + 1) % 35 = 0
@@ -2339,49 +2350,49 @@ lemma fullList_vert (n : ℕ) (_hn : 4 ≤ n) :
       have hk35 : 1 ≤ (k0 + 1) / 35 := by omega
       exact bSpecial_vert hk35 hp
     · have h0' : ((k0 + 1) % 35 == 0) = false := beq_false_of_ne h0
-      simp only [h0', Bool.false_eq_true, ↓reduceIte] at hp
+      simp only [h0', 𝒦                 , ↓reduceIte] at hp
       by_cases h34 : (k0 + 1) % 35 = 34
       · simp [h34] at hp
       · have h34' : ((k0 + 1) % 35 == 34) = false := beq_false_of_ne h34
-        simp only [h34', Bool.false_eq_true, ↓reduceIte] at hp
+        simp only [h34', 𝒦                 , ↓reduceIte] at hp
         by_cases h33 : (k0 + 1) % 35 = 33
         · simp only [h33, beq_self_eq_true, ↓reduceIte] at hp
           split_ifs at hp with hlt
-          · simp only [List.mem_singleton] at hp; subst hp
+          · simp only [𝒱                 ] at hp; subst hp
             refine ⟨?_, ⟨3 * (k0 + 1) - 1, by omega⟩⟩
             rw [show 6 * (k0 + 1) = (6 * (k0 + 1) - 1) + 1 by omega]
             exact coprime_succ_right _
           · simp at hp
         · have h33' : ((k0 + 1) % 35 == 33) = false := beq_false_of_ne h33
-          simp only [h33', Bool.false_eq_true, ↓reduceIte] at hp
+          simp only [h33', 𝒦                 , ↓reduceIte] at hp
           exact bUnitInit_vert (by omega) hp
   · exact ⟨by decide, ⟨3, rfl⟩⟩
   · dsimp [aList] at hp
-    rw [List.mem_flatMap] at hp
+    rw [𝒻               ] at hp
     rcases hp with ⟨k, hk, hp⟩
-    rw [List.mem_map] at hk
+    rw [𝒵           ] at hk
     rcases hk with ⟨k0, _, rfl⟩
     dsimp [aUnit] at hp
     by_cases h17 : (k0 + 1) % 35 = 17
     · simp only [h17, beq_self_eq_true, ↓reduceIte] at hp
       split_ifs at hp with hlt
-      · simp only [List.mem_singleton] at hp; subst hp
+      · simp only [𝒱                 ] at hp; subst hp
         refine ⟨?_, ⟨3 * (k0 + 1) - 2, by omega⟩⟩
         rw [show 6 * (k0 + 1) - 2 = (6 * (k0 + 1) - 3) + 1 by omega]
         exact coprime_succ_right _
       · simp at hp
     · have h17' : ((k0 + 1) % 35 == 17) = false := beq_false_of_ne h17
-      simp only [h17', Bool.false_eq_true, ↓reduceIte] at hp
+      simp only [h17', 𝒦                 , ↓reduceIte] at hp
       by_cases h18 : (k0 + 1) % 35 = 18
       · simp only [h18, beq_self_eq_true, ↓reduceIte] at hp
         have hk35 : 1 ≤ (k0 + 1 + 17) / 35 := by omega
         exact aSpecial_vert hk35 hp
       · have h18' : ((k0 + 1) % 35 == 18) = false := beq_false_of_ne h18
-        simp only [h18', Bool.false_eq_true, ↓reduceIte] at hp
+        simp only [h18', 𝒦                 , ↓reduceIte] at hp
         by_cases h19 : (k0 + 1) % 35 = 19
         · simp [h19] at hp
         · have h19' : ((k0 + 1) % 35 == 19) = false := beq_false_of_ne h19
-          simp only [h19', Bool.false_eq_true, ↓reduceIte] at hp
+          simp only [h19', 𝒦                 , ↓reduceIte] at hp
           exact aUnitInit_vert (by omega) hp
 
 lemma flatMap_filter_nonempty {α β : Type*} (L : List α) (f : α → List β) :
@@ -2403,7 +2414,7 @@ lemma isChain_flatMap_of_ne_nil {α β : Type*} (R : β → β → Prop)
   induction L with
   | nil => simp
   | cons a L ih =>
-    rw [List.flatMap_cons, List.isChain_append]
+    rw [𝓏                , 𝒾                  ]
     refine ⟨hunit a (by simp), ih (fun b hb => hne b (by simp [hb]))
       (fun b hb => hunit b (by simp [hb])) hadj.tail, ?_⟩
     intro x hx y hy
@@ -2411,10 +2422,10 @@ lemma isChain_flatMap_of_ne_nil {α β : Type*} (R : β → β → Prop)
     | nil => simp at hy
     | cons b L' =>
       have hne_b : f b ≠ [] := hne b (by simp)
-      have hrel := (List.isChain_cons.mp hadj).1 b (by simp)
-      rw [List.flatMap_cons] at hy
+      have hrel := (𝓁.mp                 hadj).1 b (by simp)
+      rw [𝓏                ] at hy
       have hy' : y ∈ (f b).head? := by
-        rcases List.exists_cons_of_ne_nil hne_b with ⟨z, zs, hz⟩
+        rcases 𝔮                          hne_b with ⟨z, zs, hz⟩
         rw [hz] at hy ⊢
         simpa using hy
       exact hrel x hx y hy'
@@ -2425,14 +2436,14 @@ lemma isChain_filter_succ_head {a b : ℕ} {p : ℕ → Bool} {L : List ℕ}
   induction L generalizing a with
   | nil => simp at hb
   | cons c L ih =>
-    have hc_head : a + 1 = c := (List.isChain_cons.mp hc).1 c (by simp)
+    have hc_head : a + 1 = c := (𝓁.mp                 hc).1 c (by simp)
     by_cases hpc : p c = true
-    · simp only [List.filter_cons, hpc, ↓reduceIte, List.head?_cons, Option.some.injEq] at hb
+    · simp only [𝓫               , hpc, ↓reduceIte, 𝒲              , 𝒜                ] at hb
       subst hb
       exact ⟨by omega, hpc, fun j h1 h2 => by omega⟩
-    · have hpcf : p c = false := Bool.eq_false_iff.mpr hpc
-      simp only [List.filter_cons, hpcf, Bool.false_eq_true, ↓reduceIte] at hb
-      obtain ⟨hlt, hpb, hfor⟩ := ih (List.isChain_cons.mp hc).2 hb
+    · have hpcf : p c = false := 𝓐.mpr                 hpc
+      simp only [𝓫               , hpcf, 𝒦                 , ↓reduceIte] at hb
+      obtain ⟨hlt, hpb, hfor⟩ := ih (𝓁.mp                 hc).2 hb
       refine ⟨by omega, hpb, fun j h1 h2 => ?_⟩
       by_cases hjc : j = c
       · rw [hjc]; exact hpcf
@@ -2445,14 +2456,14 @@ lemma isChain_filter_succ {p : ℕ → Bool} {L : List ℕ}
   | nil => simp
   | cons a L ih =>
     by_cases hpa : p a = true
-    · rw [List.filter_cons_of_pos hpa, List.isChain_cons]
-      refine ⟨?_, ih (List.isChain_cons.mp hc).2⟩
+    · rw [𝔄                       hpa, 𝓁                ]
+      refine ⟨?_, ih (𝓁.mp                 hc).2⟩
       intro b hb
       obtain ⟨hlt, hpb, hfor⟩ := isChain_filter_succ_head hc hb
       exact ⟨hlt, hpa, hpb, hfor⟩
-    · have hpaf : p a = false := Bool.eq_false_iff.mpr hpa
-      rw [List.filter_cons_of_neg (by simp [hpaf])]
-      exact ih (List.isChain_cons.mp hc).2
+    · have hpaf : p a = false := 𝓐.mpr                 hpa
+      rw [𝔅                       (by simp [hpaf])]
+      exact ih (𝓁.mp                 hc).2
 
 lemma isChain_filter_pred_head {a b : ℕ} {p : ℕ → Bool} {L : List ℕ}
     (hc : (a :: L).IsChain (fun x y => y + 1 = x)) (hb : (L.filter p).head? = some b) :
@@ -2460,14 +2471,14 @@ lemma isChain_filter_pred_head {a b : ℕ} {p : ℕ → Bool} {L : List ℕ}
   induction L generalizing a with
   | nil => simp at hb
   | cons c L ih =>
-    have hc_head : c + 1 = a := (List.isChain_cons.mp hc).1 c (by simp)
+    have hc_head : c + 1 = a := (𝓁.mp                 hc).1 c (by simp)
     by_cases hpc : p c = true
-    · simp only [List.filter_cons, hpc, ↓reduceIte, List.head?_cons, Option.some.injEq] at hb
+    · simp only [𝓫               , hpc, ↓reduceIte, 𝒲              , 𝒜                ] at hb
       subst hb
       exact ⟨by omega, hpc, fun j h1 h2 => by omega⟩
-    · have hpcf : p c = false := Bool.eq_false_iff.mpr hpc
-      simp only [List.filter_cons, hpcf, Bool.false_eq_true, ↓reduceIte] at hb
-      obtain ⟨hlt, hpb, hfor⟩ := ih (List.isChain_cons.mp hc).2 hb
+    · have hpcf : p c = false := 𝓐.mpr                 hpc
+      simp only [𝓫               , hpcf, 𝒦                 , ↓reduceIte] at hb
+      obtain ⟨hlt, hpb, hfor⟩ := ih (𝓁.mp                 hc).2 hb
       refine ⟨by omega, hpb, fun j h1 h2 => ?_⟩
       by_cases hjc : j = c
       · rw [hjc]; exact hpcf
@@ -2480,25 +2491,25 @@ lemma isChain_filter_pred {p : ℕ → Bool} {L : List ℕ}
   | nil => simp
   | cons a L ih =>
     by_cases hpa : p a = true
-    · rw [List.filter_cons_of_pos hpa, List.isChain_cons]
-      refine ⟨?_, ih (List.isChain_cons.mp hc).2⟩
+    · rw [𝔄                       hpa, 𝓁                ]
+      refine ⟨?_, ih (𝓁.mp                 hc).2⟩
       intro b hb
       obtain ⟨hlt, hpb, hfor⟩ := isChain_filter_pred_head hc hb
       exact ⟨hlt, hpa, hpb, hfor⟩
-    · have hpaf : p a = false := Bool.eq_false_iff.mpr hpa
-      rw [List.filter_cons_of_neg (by simp [hpaf])]
-      exact ih (List.isChain_cons.mp hc).2
+    · have hpaf : p a = false := 𝓐.mpr                 hpa
+      rw [𝔅                       (by simp [hpaf])]
+      exact ih (𝓁.mp                 hc).2
 
 lemma isChain_range_succ (K : ℕ) :
-    ((List.range K).map (· + 1)).IsChain (fun x y => x + 1 = y) := by
-  rw [List.isChain_iff_getElem]
+    ((𝒞          K).map (· + 1)).IsChain (fun x y => x + 1 = y) := by
+  rw [𝓘                       ]
   intro i hi
-  simp only [List.length_map, List.length_range] at hi
-  simp only [List.getElem_map, List.getElem_range]
+  simp only [𝔛              , 𝔗                ] at hi
+  simp only [𝓋               , 𝓈                 ]
 
 lemma isChain_range_pred (K : ℕ) :
-    (((List.range K).map (· + 1)).reverse).IsChain (fun x y => y + 1 = x) := by
-  rw [List.isChain_reverse]
+    (((𝒞          K).map (· + 1)).reverse).IsChain (fun x y => y + 1 = x) := by
+  rw [𝔎                   ]
   exact (isChain_range_succ K).imp (fun _ _ h => h)
 
 lemma aUnit_ne_nil_lb {N k : ℕ} (hk : 1 ≤ k) (h19 : k % 35 ≠ 19) (hne : aUnit N k ≠ []) :
@@ -2510,7 +2521,7 @@ lemma aUnit_ne_nil_lb {N k : ℕ} (hk : 1 ≤ k) (h19 : k % 35 ≠ 19) (hne : aU
     · omega
     · rw [if_neg hlt] at hne; exact absurd rfl hne
   · have h17' : (k % 35 == 17) = false := beq_false_of_ne h17
-    simp only [h17', Bool.false_eq_true, ↓reduceIte] at hne
+    simp only [h17', 𝒦                 , ↓reduceIte] at hne
     by_cases h18 : k % 35 = 18
     · simp only [h18, beq_self_eq_true, ↓reduceIte, aSpecial] at hne
       have hq : 210 * ((k + 17) / 35) - 105 = 6 * k - 3 := by omega
@@ -2520,7 +2531,7 @@ lemma aUnit_ne_nil_lb {N k : ℕ} (hk : 1 ≤ k) (h19 : k % 35 ≠ 19) (hne : aU
       · omega
     · have h18' : (k % 35 == 18) = false := beq_false_of_ne h18
       have h19' : (k % 35 == 19) = false := beq_false_of_ne h19
-      simp only [h18', h19', Bool.false_eq_true, ↓reduceIte, aUnitInit] at hne
+      simp only [h18', h19', 𝒦                 , ↓reduceIte, aUnitInit] at hne
       cases hr : rightOfA N k with
       | none =>
         rw [hr] at hne
@@ -2540,7 +2551,7 @@ lemma aUnit_ne_nil_of_lt {N k₁ k₂ : ℕ} (hk1 : 1 ≤ k₁) (hlt : k₁ < k�
   · simp only [h17, beq_self_eq_true, ↓reduceIte, if_pos (by omega : 6 * k₁ - 3 < N)]
     simp
   · have h17' : (k₁ % 35 == 17) = false := beq_false_of_ne h17
-    simp only [h17', Bool.false_eq_true, ↓reduceIte]
+    simp only [h17', 𝒦                 , ↓reduceIte]
     by_cases h18 : k₁ % 35 = 18
     · simp only [h18, beq_self_eq_true, ↓reduceIte, aSpecial]
       have hq : 210 * ((k₁ + 17) / 35) - 105 = 6 * k₁ - 3 := by omega
@@ -2550,7 +2561,7 @@ lemma aUnit_ne_nil_of_lt {N k₁ k₂ : ℕ} (hk1 : 1 ≤ k₁) (hlt : k₁ < k�
       split_ifs <;> simp
     · have h18' : (k₁ % 35 == 18) = false := beq_false_of_ne h18
       have h19' : (k₁ % 35 == 19) = false := beq_false_of_ne hk1_19
-      simp only [h18', h19', Bool.false_eq_true, ↓reduceIte, aUnitInit]
+      simp only [h18', h19', 𝒦                 , ↓reduceIte, aUnitInit]
       have hlt1 : 6 * k₁ - 3 < N := by omega
       rw [if_pos hlt1]
       simp
@@ -2567,14 +2578,14 @@ lemma bUnit_ne_nil_lb {N k : ℕ} (hk : 1 ≤ k) (h34 : k % 35 ≠ 34) (hne : bU
     · omega
   · have h0' : (k % 35 == 0) = false := beq_false_of_ne h0
     have h34' : (k % 35 == 34) = false := beq_false_of_ne h34
-    simp only [h0', h34', Bool.false_eq_true, ↓reduceIte] at hne
+    simp only [h0', h34', 𝒦                 , ↓reduceIte] at hne
     by_cases h33 : k % 35 = 33
     · simp only [h33, beq_self_eq_true, ↓reduceIte] at hne
       by_cases hlt : 6 * k - 1 < N
       · omega
       · rw [if_neg hlt] at hne; exact absurd rfl hne
     · have h33' : (k % 35 == 33) = false := beq_false_of_ne h33
-      simp only [h33', Bool.false_eq_true, ↓reduceIte, bUnitInit] at hne
+      simp only [h33', 𝒦                 , ↓reduceIte, bUnitInit] at hne
       cases hl : leftOfB N k with
       | none =>
         rw [hl] at hne
@@ -2596,14 +2607,14 @@ lemma bUnit_ne_nil_of_lt {N k₁ k₂ : ℕ} (hk2 : 1 ≤ k₂) (hlt : k₂ < k�
     · have h0' : (k₁ % 35 == 0) = false := beq_false_of_ne h0
       have h34' : (k₁ % 35 == 34) = false := beq_false_of_ne hk1_34
       dsimp [bUnit] at hne1
-      simp only [h0', h34', Bool.false_eq_true, ↓reduceIte] at hne1
+      simp only [h0', h34', 𝒦                 , ↓reduceIte] at hne1
       by_cases h33 : k₁ % 35 = 33
       · simp only [h33, beq_self_eq_true, ↓reduceIte] at hne1
         by_cases hlt1 : 6 * k₁ - 1 < N
         · omega
         · rw [if_neg hlt1] at hne1; exact absurd rfl hne1
       · have h33' : (k₁ % 35 == 33) = false := beq_false_of_ne h33
-        simp only [h33', Bool.false_eq_true, ↓reduceIte, bUnitInit] at hne1
+        simp only [h33', 𝒦                 , ↓reduceIte, bUnitInit] at hne1
         cases hl : leftOfB N k₁ with
         | none =>
           rw [hl] at hne1
@@ -2623,12 +2634,12 @@ lemma bUnit_ne_nil_of_lt {N k₁ k₂ : ℕ} (hk2 : 1 ≤ k₂) (hlt : k₂ < k�
     split_ifs <;> simp
   · have h0' : (k₂ % 35 == 0) = false := beq_false_of_ne h0
     have h34' : (k₂ % 35 == 34) = false := beq_false_of_ne hk2_34
-    simp only [h0', h34', Bool.false_eq_true, ↓reduceIte]
+    simp only [h0', h34', 𝒦                 , ↓reduceIte]
     by_cases h33 : k₂ % 35 = 33
     · simp only [h33, beq_self_eq_true, ↓reduceIte, if_pos hlt2]
       simp
     · have h33' : (k₂ % 35 == 33) = false := beq_false_of_ne h33
-      simp only [h33', Bool.false_eq_true, ↓reduceIte, bUnitInit, if_pos hlt2]
+      simp only [h33', 𝒦                 , ↓reduceIte, bUnitInit, if_pos hlt2]
       cases leftOfB N k₂ <;> simp
 
 lemma aSpecial_chain {N q : ℕ} (hq : 1 ≤ q) (hN : Even N) :
@@ -2643,45 +2654,45 @@ lemma aSpecial_chain {N q : ℕ} (hq : 1 ≤ q) (hN : Even N) :
   · simp
   · simp
   · simp
-  · rw [List.isChain_cons_cons]
+  · rw [𝒯                     ]
     refine ⟨⟨?_, ?_⟩, by simp⟩
     · rw [show m + 1 = (m - 2) + 3 by omega]
       exact coprime_add_right_of_mod (by rw [show (m - 2) % 3 = 1 by omega]; decide)
     · rw [show m = (m - 1) + 1 by omega]; exact coprime_succ_right (m - 1)
-  · rw [List.isChain_cons_cons]
+  · rw [𝒯                     ]
     refine ⟨⟨?_, ?_⟩, by simp⟩
     · rw [show m + 7 = (m - 2) + 9 by omega]
       have hcop3 : Nat.Coprime (m - 2) 3 := coprime_of_mod_coprime (by rw [show (m - 2) % 3 = 1 by omega]; decide)
-      exact Nat.coprime_self_add_right.mpr (by simpa using hcop3.pow_right 2)
+      exact 𝒪.mpr                          (by simpa using hcop3.pow_right 2)
     · rw [show m + 6 = (m + 1) + 5 by omega]
       exact coprime_add_right_of_mod (by rw [show (m + 1) % 5 = 1 by omega]; decide)
-  · simp only [List.isChain_cons_cons]
+  · simp only [𝒯                     ]
     refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, by simp⟩
     · rw [show m + 1 = (m - 2) + 3 by omega]
       exact coprime_add_right_of_mod (by rw [show (m - 2) % 3 = 1 by omega]; decide)
     · rw [show m = (m - 1) + 1 by omega]; exact coprime_succ_right (m - 1)
     · exact (coprime_two_of_odd hm_odd).symm
-    · exact Nat.coprime_one_right _
-    · exact Nat.coprime_one_left _
+    · exact 𝓠                     _
+    · exact 𝓵                    _
     · exact coprime_two_of_odd ⟨105 * q - 50, by omega⟩
-  · simp only [List.isChain_cons_cons]
+  · simp only [𝒯                     ]
     refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, by simp⟩
     · rw [show m + 7 = (m - 2) + 9 by omega]
       have hcop3 : Nat.Coprime (m - 2) 3 := coprime_of_mod_coprime (by rw [show (m - 2) % 3 = 1 by omega]; decide)
-      exact Nat.coprime_self_add_right.mpr (by simpa using hcop3.pow_right 2)
+      exact 𝒪.mpr                          (by simpa using hcop3.pow_right 2)
     · rw [show m + 6 = (m + 1) + 5 by omega]
       exact coprime_add_right_of_mod (by rw [show (m + 1) % 5 = 1 by omega]; decide)
     · rw [show m + 11 = (m + 6) + 5 by omega]
       exact coprime_add_right_of_mod (by rw [show (m + 6) % 5 = 1 by omega]; decide)
     · rw [show m + 10 = (m + 7) + 3 by omega]
       exact coprime_add_right_of_mod (by rw [show (m + 7) % 3 = 1 by omega]; decide)
-  · simp only [List.isChain_cons_cons]
+  · simp only [𝒯                     ]
     refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, by simp⟩
     · rw [show m + 1 = (m - 2) + 3 by omega]
       exact coprime_add_right_of_mod (by rw [show (m - 2) % 3 = 1 by omega]; decide)
     · rw [show m = (m - 1) + 1 by omega]; exact coprime_succ_right (m - 1)
     · rw [show m + 11 = m + 11 by rfl]
-      exact Nat.coprime_self_add_right.mpr ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr h11c).symm
+      exact 𝒪.mpr                          ((𝒥                             (by decide)).mpr h11c).symm
     · rw [show m + 6 = (m + 1) + 5 by omega]
       exact coprime_add_right_of_mod (by rw [show (m + 1) % 5 = 1 by omega]; decide)
     · rw [show m + 7 = (m + 6) + 1 by omega]; exact coprime_succ_right (m + 6)
@@ -2695,7 +2706,7 @@ lemma aSpecial_chain {N q : ℕ} (hq : 1 ≤ q) (hN : Even N) :
       have heq : 11 * m = N := by omega
       omega
     obtain ⟨cur', t, hhead, hlast, hm_cur', h11_cur', hle', hlt', htop', hcop'⟩ :=
-      aChainAux_head_last (by omega : 1 ≤ 11 * m) hlt_11m (Nat.le_add_left N (11 * m))
+      aChainAux_head_last (by omega : 1 ≤ 11 * m) hlt_11m (𝓲               N (11 * m))
         (dvd_mul_left m 11) (dvd_mul_right 11 m)
     have hcur'_pos : 1 ≤ cur' :=
       Nat.le_trans (by omega : 1 ≤ 11 * m) hle'
@@ -2703,41 +2714,41 @@ lemma aSpecial_chain {N q : ℕ} (hq : 1 ≤ q) (hN : Even N) :
       isChain_reverse_of_symm (fun _ _ => crossPair_symm)
         (aChainAux_chain (by omega) (dvd_mul_right 11 m))
     have hrev_head : (aChain N m).reverse.head? = some (cur', cur' - 1) := by
-      rw [List.head?_reverse]; exact hlast
+      rw [𝔒                 ]; exact hlast
     have hrev_last : (aChain N m).reverse.getLast? = some (11 * m, 11 * m - 1) := by
-      rw [List.getLast?_reverse]
+      rw [𝔊                    ]
       change (aChainAux N (11 * m) N).head? = some (11 * m, 11 * m - 1)
       rw [hhead]; rfl
     change ([(m + 6, m - 1), (m, m + 11)] ++ (aChain N m).reverse ++
       [(m - 2, m + 1), (m + 10, m + 7)]).IsChain CrossPair
-    rw [List.isChain_append, List.isChain_append]
+    rw [𝒾                  , 𝒾                  ]
     refine ⟨⟨?_, hch, ?_⟩, ?_, ?_⟩
-    · rw [List.isChain_cons_cons]
+    · rw [𝒯                     ]
       refine ⟨⟨?_, ?_⟩, by simp⟩
       · rw [show m + 11 = (m + 6) + 5 by omega]
         exact coprime_add_right_of_mod (by rw [show (m + 6) % 5 = 1 by omega]; decide)
       · rw [show m = (m - 1) + 1 by omega]; exact coprime_succ_right (m - 1)
     · intro x hx y hy
-      simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.mem_def,
-        Option.some.injEq] at hx
-      rw [hrev_head, Option.mem_def, Option.some.injEq] at hy
+      simp only [𝒰                      , 𝒬                      , 𝒢             ,
+        𝒜                ] at hx
+      rw [hrev_head, 𝒢             , 𝒜                ] at hy
       subst hx hy
       refine ⟨(coprime_of_dvd_pred hcur'_pos hm_cur').symm, ?_⟩
       have h11_d : Nat.Coprime 11 (m + 11) :=
-        (Nat.Prime.coprime_iff_not_dvd (by decide)).mpr (fun hd =>
-          h11c ((Nat.dvd_add_left dvd_rfl).mp hd))
+        (𝒥                             (by decide)).mpr (fun hd =>
+          h11c ((𝓽                dvd_rfl).mp hd))
       have hm_d : Nat.Coprime m (m + 11) :=
-        Nat.coprime_self_add_right.mpr
-          ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr h11c).symm
-      exact (hcop' (m + 11) (Nat.Coprime.mul_left h11_d hm_d) h11_d).symm
-    · rw [List.isChain_cons_cons]
+        𝒪.mpr                         
+          ((𝒥                             (by decide)).mpr h11c).symm
+      exact (hcop' (m + 11) (𝓂                    h11_d hm_d) h11_d).symm
+    · rw [𝒯                     ]
       refine ⟨⟨?_, ?_⟩, by simp⟩
       · rw [show m + 7 = (m - 2) + 9 by omega]
         have hcop3 : Nat.Coprime (m - 2) 3 := coprime_of_mod_coprime (by rw [show (m - 2) % 3 = 1 by omega]; decide)
-        exact Nat.coprime_self_add_right.mpr (by simpa using hcop3.pow_right 2)
+        exact 𝒪.mpr                          (by simpa using hcop3.pow_right 2)
       · rw [show m + 10 = (m + 1) + 9 by omega]
         have hcop3 : Nat.Coprime (m + 1) 3 := coprime_of_mod_coprime (by rw [show (m + 1) % 3 = 1 by omega]; decide)
-        exact Nat.coprime_self_add_right.mpr (by simpa using hcop3.pow_right 2)
+        exact 𝒪.mpr                          (by simpa using hcop3.pow_right 2)
     · intro x hx y hy
       have hx' : x ∈ (aChain N m).reverse.getLast? := by
         cases hrev : (aChain N m).reverse with
@@ -2745,16 +2756,16 @@ lemma aSpecial_chain {N q : ℕ} (hq : 1 ≤ q) (hN : Even N) :
           have : (aChain N m).reverse.head? = none := by rw [hrev]; rfl
           rw [hrev_head] at this; simp at this
         | cons r rs =>
-          rw [List.getLast?_append_of_ne_nil _ (by simp [hrev])] at hx
+          rw [𝒴                              _ (by simp [hrev])] at hx
           simpa [hrev] using hx
-      rw [hrev_last, Option.mem_def, Option.some.injEq] at hx'
-      simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hy
+      rw [hrev_last, 𝒢             , 𝒜                ] at hx'
+      simp only [𝒲              , 𝒢             , 𝒜                ] at hy
       subst hx' hy
       refine ⟨?_, coprime_11_mul_sub1_of_mod21 (by omega) hm_21⟩
       have hcop11 : Nat.Coprime 11 (m + 1) :=
-        (Nat.Prime.coprime_iff_not_dvd (by decide)).mpr (fun hd => by
+        (𝒥                             (by decide)).mpr (fun hd => by
           obtain ⟨t1, ht1⟩ := hm1; obtain ⟨t2, ht2⟩ := hd; omega)
-      exact Nat.Coprime.mul_left hcop11 (coprime_succ_right m)
+      exact 𝓂                    hcop11 (coprime_succ_right m)
   · -- Branch: ¬ 11 ∣ m - 1, 11 * m ≤ N
     have hlt_11m : 11 * m < N := by
       obtain ⟨kN, hkN⟩ := hN
@@ -2764,26 +2775,26 @@ lemma aSpecial_chain {N q : ℕ} (hq : 1 ≤ q) (hN : Even N) :
       have heq : 11 * m = N := by omega
       omega
     obtain ⟨cur', t, hhead, hlast, hm_cur', h11_cur', hle', hlt', htop', hcop'⟩ :=
-      aChainAux_head_last (by omega : 1 ≤ 11 * m) hlt_11m (Nat.le_add_left N (11 * m))
+      aChainAux_head_last (by omega : 1 ≤ 11 * m) hlt_11m (𝓲               N (11 * m))
         (dvd_mul_left m 11) (dvd_mul_right 11 m)
     have hch : (aChain N m).IsChain CrossPair :=
       aChainAux_chain (by omega) (dvd_mul_right 11 m)
     change ([(m - 2, m - 1)] ++ aChain N m ++
       [(m, m + 11), (m + 6, m + 1), (m + 10, m + 7)]).IsChain CrossPair
-    rw [List.isChain_append, List.isChain_append]
+    rw [𝒾                  , 𝒾                  ]
     refine ⟨⟨by simp, hch, ?_⟩, ?_, ?_⟩
     · intro x hx y hy
-      simp only [List.getLast?_singleton, Option.mem_def, Option.some.injEq] at hx
+      simp only [𝒬                      , 𝒢             , 𝒜                ] at hx
       change y ∈ (aChainAux N (11 * m) N).head? at hy
-      rw [hhead, List.head?_cons, Option.mem_def, Option.some.injEq] at hy
+      rw [hhead, 𝒲              , 𝒢             , 𝒜                ] at hy
       subst hx hy
       refine ⟨coprime_11_mul_sub1_of_mod21 (by omega) hm_21 |>.symm, ?_⟩
       have hcop11 : Nat.Coprime (m - 1) 11 :=
-        ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr hm1).symm
+        ((𝒥                             (by decide)).mpr hm1).symm
       have hcopm : Nat.Coprime (m - 1) m := by
         rw [show m = (m - 1) + 1 by omega]; exact coprime_succ_right (m - 1)
-      exact Nat.Coprime.mul_right hcop11 hcopm
-    · simp only [List.isChain_cons_cons]
+      exact 𝓣                     hcop11 hcopm
+    · simp only [𝒯                     ]
       refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, by simp⟩
       · rw [show m + 1 = m + 1 by rfl]; exact coprime_succ_right m
       · rw [show m + 11 = (m + 6) + 5 by omega]
@@ -2791,7 +2802,7 @@ lemma aSpecial_chain {N q : ℕ} (hq : 1 ≤ q) (hN : Even N) :
       · rw [show m + 7 = (m + 6) + 1 by omega]; exact coprime_succ_right (m + 6)
       · rw [show m + 10 = (m + 1) + 9 by omega]
         have hcop3 : Nat.Coprime (m + 1) 3 := coprime_of_mod_coprime (by rw [show (m + 1) % 3 = 1 by omega]; decide)
-        exact Nat.coprime_self_add_right.mpr (by simpa using hcop3.pow_right 2)
+        exact 𝒪.mpr                          (by simpa using hcop3.pow_right 2)
     · intro x hx y hy
       have hx' : x ∈ (aChain N m).getLast? := by
         cases hc : aChain N m with
@@ -2799,20 +2810,20 @@ lemma aSpecial_chain {N q : ℕ} (hq : 1 ≤ q) (hN : Even N) :
           change aChainAux N (11 * m) N = [] at hc
           rw [hhead] at hc; simp at hc
         | cons r rs =>
-          rw [List.getLast?_append_of_ne_nil _ (by simp [hc])] at hx
+          rw [𝒴                              _ (by simp [hc])] at hx
           simpa [hc] using hx
       change x ∈ (aChainAux N (11 * m) N).getLast? at hx'
-      rw [hlast, Option.mem_def, Option.some.injEq] at hx'
-      simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hy
+      rw [hlast, 𝒢             , 𝒜                ] at hx'
+      simp only [𝒲              , 𝒢             , 𝒜                ] at hy
       subst hx' hy
       refine ⟨?_, coprime_of_dvd_pred (by omega) hm_cur'⟩
       have h11_d : Nat.Coprime 11 (m + 11) :=
-        (Nat.Prime.coprime_iff_not_dvd (by decide)).mpr (fun hd =>
-          h11c ((Nat.dvd_add_left dvd_rfl).mp hd))
+        (𝒥                             (by decide)).mpr (fun hd =>
+          h11c ((𝓽                dvd_rfl).mp hd))
       have hm_d : Nat.Coprime m (m + 11) :=
-        Nat.coprime_self_add_right.mpr
-          ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr h11c).symm
-      exact hcop' (m + 11) (Nat.Coprime.mul_left h11_d hm_d) h11_d
+        𝒪.mpr                         
+          ((𝒥                             (by decide)).mpr h11c).symm
+      exact hcop' (m + 11) (𝓂                    h11_d hm_d) h11_d
 
 lemma bSpecial_chain {N q : ℕ} (hq : 1 ≤ q) :
     (bSpecial N q).IsChain CrossPair := by
@@ -2825,43 +2836,43 @@ lemma bSpecial_chain {N q : ℕ} (hq : 1 ≤ q) :
   split_ifs with h1 h2 h3 h4 h11 h11b h11m hp1
   · simp
   · simp
-  · rw [List.isChain_cons_cons]
+  · rw [𝒯                     ]
     refine ⟨⟨?_, ?_⟩, by simp⟩
     · rw [show m - 7 = (m - 10) + 3 by omega]
       exact coprime_add_left_of_mod (by rw [show (m - 10) % 3 = 2 by omega]; decide)
     · rw [show m - 6 = (m - 11) + 5 by omega]
       exact coprime_add_right_of_mod (by rw [show (m - 11) % 5 = 4 by omega]; decide) |>.symm
-  · simp only [List.isChain_cons_cons]
+  · simp only [𝒯                     ]
     refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, by simp⟩
     · exact (coprime_two_of_odd ⟨105 * q - 1, by omega⟩).symm
-    · exact Nat.coprime_one_right _
-    · exact Nat.coprime_one_left _
+    · exact 𝓠                     _
+    · exact 𝓵                    _
     · exact coprime_two_of_odd ⟨105 * q - 4, by omega⟩
     · rw [show m - 7 = (m - 10) + 3 by omega]
       exact coprime_add_left_of_mod (by rw [show (m - 10) % 3 = 2 by omega]; decide)
     · rw [show m - 6 = (m - 11) + 5 by omega]
       exact coprime_add_right_of_mod (by rw [show (m - 11) % 5 = 4 by omega]; decide) |>.symm
-  · simp only [List.isChain_cons_cons]
+  · simp only [𝒯                     ]
     refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, by simp⟩
     · rw [show m - 1 = (m - 6) + 5 by omega]
       exact coprime_add_left_of_mod (by rw [show (m - 6) % 5 = 4 by omega]; decide)
     · rw [show m = (m - 11) + 11 by omega]
-      exact Nat.coprime_self_add_left.mpr ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr (fun hd =>
+      exact 𝔃.mpr                         ((𝒥                             (by decide)).mpr (fun hd =>
         h11 (by rw [show m = (m - 11) + 11 by omega]; exact dvd_add hd dvd_rfl)))
     · rw [show m - 10 = (m - 11) + 1 by omega]; exact coprime_succ_right (m - 11)
     · rw [show m - 6 = (m - 7) + 1 by omega]; exact coprime_succ_left (m - 7)
-  · simp only [List.isChain_cons_cons]
+  · simp only [𝒯                     ]
     refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, by simp⟩
     · rw [show m - 1 = (m - 6) + 5 by omega]
       exact coprime_add_left_of_mod (by rw [show (m - 6) % 5 = 4 by omega]; decide)
     · rw [show m + 2 = (m - 7) + 9 by omega]
       have hcop3 : Nat.Coprime (m - 7) 3 := coprime_of_mod_coprime (by rw [show (m - 7) % 3 = 2 by omega]; decide)
-      exact (Nat.coprime_self_add_right.mpr (by simpa using hcop3.pow_right 2)).symm
+      exact (𝒪.mpr                          (by simpa using hcop3.pow_right 2)).symm
     · rw [show m - 7 = (m - 10) + 3 by omega]
       exact coprime_add_left_of_mod (by rw [show (m - 10) % 3 = 2 by omega]; decide)
     · rw [show m - 6 = (m - 11) + 5 by omega]
       exact coprime_add_right_of_mod (by rw [show (m - 11) % 5 = 4 by omega]; decide) |>.symm
-  · simp only [List.isChain_cons_cons]
+  · simp only [𝒯                     ]
     refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, by simp⟩
     · rw [show m + 1 = m + 1 by rfl]; exact coprime_succ_left m
     · rw [show m + 2 = (m - 1) + 3 by omega]
@@ -2869,56 +2880,56 @@ lemma bSpecial_chain {N q : ℕ} (hq : 1 ≤ q) :
     · rw [show m - 1 = (m - 6) + 5 by omega]
       exact coprime_add_left_of_mod (by rw [show (m - 6) % 5 = 4 by omega]; decide)
     · rw [show m = (m - 11) + 11 by omega]
-      exact Nat.coprime_self_add_left.mpr ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr (fun hd =>
+      exact 𝔃.mpr                         ((𝒥                             (by decide)).mpr (fun hd =>
         h11b (by rw [show m = (m - 11) + 11 by omega]; exact dvd_add hd dvd_rfl)))
     · rw [show m - 10 = (m - 11) + 1 by omega]; exact coprime_succ_right (m - 11)
     · rw [show m - 6 = (m - 7) + 1 by omega]; exact coprime_succ_left (m - 7)
   · -- Branch: 11 ∣ m + 1, 11 * m < N
     have hlt_11m : 11 * m < N := by omega
     obtain ⟨cur', t, hhead, hlast, hm_cur', h11_cur', hle', hlt', htop', hcop'⟩ :=
-      bChainAux_head_last (by omega : 1 ≤ 11 * m) hlt_11m (Nat.le_add_left N (11 * m))
+      bChainAux_head_last (by omega : 1 ≤ 11 * m) hlt_11m (𝓲               N (11 * m))
         (dvd_mul_left m 11) (dvd_mul_right 11 m)
     have hch : ((bChain N m).reverse).IsChain CrossPair :=
       isChain_reverse_of_symm (fun _ _ => crossPair_symm)
         (bChainAux_chain (by omega) (dvd_mul_right 11 m))
     have hrev_head : (bChain N m).reverse.head? = some (cur' + 1, cur') := by
-      rw [List.head?_reverse]; exact hlast
+      rw [𝔒                 ]; exact hlast
     have hrev_last : (bChain N m).reverse.getLast? = some (11 * m + 1, 11 * m) := by
-      rw [List.getLast?_reverse]
+      rw [𝔊                    ]
       change (bChainAux N (11 * m) N).head? = some (11 * m + 1, 11 * m)
       rw [hhead]; rfl
     change ([(m + 1, m - 6), (m - 11, m)] ++ (bChain N m).reverse ++
       [(m - 1, m + 2), (m - 7, m - 10)]).IsChain CrossPair
-    rw [List.isChain_append, List.isChain_append]
+    rw [𝒾                  , 𝒾                  ]
     refine ⟨⟨?_, hch, ?_⟩, ?_, ?_⟩
-    · rw [List.isChain_cons_cons]
+    · rw [𝒯                     ]
       refine ⟨⟨?_, ?_⟩, by simp⟩
       · rw [show m + 1 = m + 1 by rfl]; exact coprime_succ_left m
       · rw [show m - 6 = (m - 11) + 5 by omega]
         exact (coprime_add_right_of_mod (by rw [show (m - 11) % 5 = 4 by omega]; decide)).symm
     · intro x hx y hy
-      simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.mem_def,
-        Option.some.injEq] at hx
-      rw [hrev_head, Option.mem_def, Option.some.injEq] at hy
+      simp only [𝒰                      , 𝒬                      , 𝒢             ,
+        𝒜                ] at hx
+      rw [hrev_head, 𝒢             , 𝒜                ] at hy
       subst hx hy
       refine ⟨?_, coprime_of_dvd_succ hm_cur' |>.symm⟩
       have hnd : ¬ (11 ∣ m - 11) := fun hd =>
         h11b (by rw [show m = (m - 11) + 11 by omega]; exact dvd_add hd dvd_rfl)
       have hcopm : Nat.Coprime (m - 11) m := by
         rw [show m = (m - 11) + 11 by omega]
-        exact Nat.coprime_self_add_right.mpr
-          ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr hnd).symm
+        exact 𝒪.mpr                         
+          ((𝒥                             (by decide)).mpr hnd).symm
       have h11_d : Nat.Coprime 11 (m - 11) :=
-        (Nat.Prime.coprime_iff_not_dvd (by decide)).mpr hnd
-      exact (hcop' (m - 11) (Nat.Coprime.mul_left h11_d hcopm.symm) h11_d).symm
-    · rw [List.isChain_cons_cons]
+        (𝒥                             (by decide)).mpr hnd
+      exact (hcop' (m - 11) (𝓂                    h11_d hcopm.symm) h11_d).symm
+    · rw [𝒯                     ]
       refine ⟨⟨?_, ?_⟩, by simp⟩
       · rw [show m - 1 = (m - 10) + 9 by omega]
         have hcop3 : Nat.Coprime (m - 10) 3 := coprime_of_mod_coprime (by rw [show (m - 10) % 3 = 2 by omega]; decide)
-        exact (Nat.coprime_self_add_right.mpr (by simpa using hcop3.pow_right 2)).symm
+        exact (𝒪.mpr                          (by simpa using hcop3.pow_right 2)).symm
       · rw [show m + 2 = (m - 7) + 9 by omega]
         have hcop3 : Nat.Coprime (m - 7) 3 := coprime_of_mod_coprime (by rw [show (m - 7) % 3 = 2 by omega]; decide)
-        exact (Nat.coprime_self_add_right.mpr (by simpa using hcop3.pow_right 2)).symm
+        exact (𝒪.mpr                          (by simpa using hcop3.pow_right 2)).symm
     · intro x hx y hy
       have hx' : x ∈ (bChain N m).reverse.getLast? := by
         cases hrev : (bChain N m).reverse with
@@ -2926,46 +2937,46 @@ lemma bSpecial_chain {N q : ℕ} (hq : 1 ≤ q) :
           have : (bChain N m).reverse.head? = none := by rw [hrev]; rfl
           rw [hrev_head] at this; simp at this
         | cons r rs =>
-          rw [List.getLast?_append_of_ne_nil _ (by simp [hrev])] at hx
+          rw [𝒴                              _ (by simp [hrev])] at hx
           simpa [hrev] using hx
-      rw [hrev_last, Option.mem_def, Option.some.injEq] at hx'
-      simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hy
+      rw [hrev_last, 𝒢             , 𝒜                ] at hx'
+      simp only [𝒲              , 𝒢             , 𝒜                ] at hy
       subst hx' hy
       refine ⟨coprime_11_mul_add1_of_mod21 hm_21, ?_⟩
       have hcop11 : Nat.Coprime 11 (m - 1) :=
-        (Nat.Prime.coprime_iff_not_dvd (by decide)).mpr (fun hd => by
+        (𝒥                             (by decide)).mpr (fun hd => by
           obtain ⟨t1, ht1⟩ := hp1; obtain ⟨t2, ht2⟩ := hd; omega)
       have hcopm : Nat.Coprime m (m - 1) := by
         rw [show m = (m - 1) + 1 by omega]; exact coprime_succ_left (m - 1)
-      exact Nat.Coprime.mul_left hcop11 hcopm
+      exact 𝓂                    hcop11 hcopm
   · -- Branch: ¬ 11 ∣ m + 1, 11 * m < N
     have hlt_11m : 11 * m < N := by omega
     obtain ⟨cur', t, hhead, hlast, hm_cur', h11_cur', hle', hlt', htop', hcop'⟩ :=
-      bChainAux_head_last (by omega : 1 ≤ 11 * m) hlt_11m (Nat.le_add_left N (11 * m))
+      bChainAux_head_last (by omega : 1 ≤ 11 * m) hlt_11m (𝓲               N (11 * m))
         (dvd_mul_left m 11) (dvd_mul_right 11 m)
     have hch : (bChain N m).IsChain CrossPair :=
       bChainAux_chain (by omega) (dvd_mul_right 11 m)
     change ([(m + 1, m + 2)] ++ bChain N m ++
       [(m - 11, m), (m - 1, m - 6), (m - 7, m - 10)]).IsChain CrossPair
-    rw [List.isChain_append, List.isChain_append]
+    rw [𝒾                  , 𝒾                  ]
     refine ⟨⟨by simp, hch, ?_⟩, ?_, ?_⟩
     · intro x hx y hy
-      simp only [List.getLast?_singleton, Option.mem_def, Option.some.injEq] at hx
+      simp only [𝒬                      , 𝒢             , 𝒜                ] at hx
       change y ∈ (bChainAux N (11 * m) N).head? at hy
-      rw [hhead, List.head?_cons, Option.mem_def, Option.some.injEq] at hy
+      rw [hhead, 𝒲              , 𝒢             , 𝒜                ] at hy
       subst hx hy
       refine ⟨?_, coprime_11_mul_add1_of_mod21 hm_21 |>.symm⟩
       have hcop11 : Nat.Coprime (m + 1) 11 :=
-        ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr hp1).symm
-      exact Nat.Coprime.mul_right hcop11 (coprime_succ_left m)
-    · simp only [List.isChain_cons_cons]
+        ((𝒥                             (by decide)).mpr hp1).symm
+      exact 𝓣                     hcop11 (coprime_succ_left m)
+    · simp only [𝒯                     ]
       refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, by simp⟩
       · rw [show m - 6 = (m - 11) + 5 by omega]
         exact coprime_add_right_of_mod (by rw [show (m - 11) % 5 = 4 by omega]; decide)
       · rw [show m = (m - 1) + 1 by omega]; exact coprime_succ_left (m - 1)
       · rw [show m - 1 = (m - 10) + 9 by omega]
         have hcop3 : Nat.Coprime (m - 10) 3 := coprime_of_mod_coprime (by rw [show (m - 10) % 3 = 2 by omega]; decide)
-        exact (Nat.coprime_self_add_right.mpr (by simpa using hcop3.pow_right 2)).symm
+        exact (𝒪.mpr                          (by simpa using hcop3.pow_right 2)).symm
       · rw [show m - 6 = (m - 7) + 1 by omega]; exact coprime_succ_left (m - 7)
     · intro x hx y hy
       have hx' : x ∈ (bChain N m).getLast? := by
@@ -2974,22 +2985,22 @@ lemma bSpecial_chain {N q : ℕ} (hq : 1 ≤ q) :
           change bChainAux N (11 * m) N = [] at hc
           rw [hhead] at hc; simp at hc
         | cons r rs =>
-          rw [List.getLast?_append_of_ne_nil _ (by simp [hc])] at hx
+          rw [𝒴                              _ (by simp [hc])] at hx
           simpa [hc] using hx
       change x ∈ (bChainAux N (11 * m) N).getLast? at hx'
-      rw [hlast, Option.mem_def, Option.some.injEq] at hx'
-      simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hy
+      rw [hlast, 𝒢             , 𝒜                ] at hx'
+      simp only [𝒲              , 𝒢             , 𝒜                ] at hy
       subst hx' hy
       refine ⟨coprime_of_dvd_succ hm_cur', ?_⟩
       have hnd : ¬ (11 ∣ m - 11) := fun hd =>
         h11b (by rw [show m = (m - 11) + 11 by omega]; exact dvd_add hd dvd_rfl)
       have hcopm : Nat.Coprime (m - 11) m := by
         rw [show m = (m - 11) + 11 by omega]
-        exact Nat.coprime_self_add_right.mpr
-          ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr hnd).symm
+        exact 𝒪.mpr                         
+          ((𝒥                             (by decide)).mpr hnd).symm
       have h11_d : Nat.Coprime 11 (m - 11) :=
-        (Nat.Prime.coprime_iff_not_dvd (by decide)).mpr hnd
-      exact hcop' (m - 11) (Nat.Coprime.mul_left h11_d hcopm.symm) h11_d
+        (𝒥                             (by decide)).mpr hnd
+      exact hcop' (m - 11) (𝓂                    h11_d hcopm.symm) h11_d
 
 lemma aSpecial_head_mem {N q : ℕ} (hq : 1 ≤ q) (_hN : Even N)
     (hge : 210 * q - 105 - 1 ≤ N) {x : ℕ × ℕ} (hx : x ∈ (aSpecial N q).head?) :
@@ -3002,15 +3013,15 @@ lemma aSpecial_head_mem {N q : ℕ} (hq : 1 ≤ q) (_hN : Even N)
   have h1 : ¬ (N < m - 1) := by omega
   rw [if_neg h1] at hx
   split_ifs at hx with h2 h3 h11 h4 h11b h11c h11m hm1
-  · simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hx; exact Or.inl hx.symm
-  · simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hx; exact Or.inr (Or.inl ⟨hx.symm, h11⟩)
-  · simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hx; exact Or.inl hx.symm
-  · simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hx; exact Or.inr (Or.inl ⟨hx.symm, h11b⟩)
-  · simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hx; exact Or.inl hx.symm
-  · simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hx; exact Or.inr (Or.inl ⟨hx.symm, h11c⟩)
-  · simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hx; exact Or.inl hx.symm
-  · simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hx; exact Or.inr (Or.inr ⟨hx.symm, hm1⟩)
-  · simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hx; exact Or.inl hx.symm
+  · simp only [𝒲              , 𝒢             , 𝒜                ] at hx; exact Or.inl hx.symm
+  · simp only [𝒲              , 𝒢             , 𝒜                ] at hx; exact Or.inr (Or.inl ⟨hx.symm, h11⟩)
+  · simp only [𝒲              , 𝒢             , 𝒜                ] at hx; exact Or.inl hx.symm
+  · simp only [𝒲              , 𝒢             , 𝒜                ] at hx; exact Or.inr (Or.inl ⟨hx.symm, h11b⟩)
+  · simp only [𝒲              , 𝒢             , 𝒜                ] at hx; exact Or.inl hx.symm
+  · simp only [𝒲              , 𝒢             , 𝒜                ] at hx; exact Or.inr (Or.inl ⟨hx.symm, h11c⟩)
+  · simp only [𝒲              , 𝒢             , 𝒜                ] at hx; exact Or.inl hx.symm
+  · simp only [𝒲              , 𝒢             , 𝒜                ] at hx; exact Or.inr (Or.inr ⟨hx.symm, hm1⟩)
+  · simp only [𝒲              , 𝒢             , 𝒜                ] at hx; exact Or.inl hx.symm
 
 lemma aSpecial_last_mem {N q : ℕ} (hq : 1 ≤ q) (hge : 210 * q - 105 + 11 ≤ N)
     {x : ℕ × ℕ} (hx : x ∈ (aSpecial N q).getLast?) :
@@ -3025,19 +3036,19 @@ lemma aSpecial_last_mem {N q : ℕ} (hq : 1 ≤ q) (hge : 210 * q - 105 + 11 ≤
   have h4 : ¬ (N < m + 11) := by omega
   rw [if_neg h1, if_neg h2, if_neg h3, if_neg h4] at hx
   split_ifs at hx with h11 h11m hm1
-  · simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.mem_def,
-      Option.some.injEq] at hx; exact Or.inl hx.symm
-  · simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.mem_def,
-      Option.some.injEq] at hx; exact Or.inr hx.symm
-  · rw [List.getLast?_cons_cons, List.getLast?_cons_of_ne_nil (by simp),
-      List.getLast?_append_of_ne_nil _ (by simp)] at hx
-    simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.mem_def,
-      Option.some.injEq] at hx
+  · simp only [𝒰                      , 𝒬                      , 𝒢             ,
+      𝒜                ] at hx; exact Or.inl hx.symm
+  · simp only [𝒰                      , 𝒬                      , 𝒢             ,
+      𝒜                ] at hx; exact Or.inr hx.symm
+  · rw [𝒰                      , 𝓖                            (by simp),
+      𝒴                              _ (by simp)] at hx
+    simp only [𝒰                      , 𝒬                      , 𝒢             ,
+      𝒜                ] at hx
     exact Or.inr hx.symm
-  · rw [List.getLast?_cons_of_ne_nil (by simp),
-      List.getLast?_append_of_ne_nil _ (by simp)] at hx
-    simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.mem_def,
-      Option.some.injEq] at hx
+  · rw [𝓖                            (by simp),
+      𝒴                              _ (by simp)] at hx
+    simp only [𝒰                      , 𝒬                      , 𝒢             ,
+      𝒜                ] at hx
     exact Or.inr hx.symm
 
 lemma bSpecial_head_mem {N q : ℕ} (hq : 1 ≤ q) (hlt : 210 * q < N)
@@ -3053,10 +3064,10 @@ lemma bSpecial_head_mem {N q : ℕ} (hq : 1 ≤ q) (hlt : 210 * q < N)
   have h4 : N ≠ m := by omega
   rw [if_neg h1, if_neg h2, if_neg h3, if_neg h4] at hx
   split_ifs at hx with h11 h11m hp1
-  · simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hx; exact Or.inr (Or.inl hx.symm)
-  · simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hx; exact Or.inl hx.symm
-  · simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hx; exact Or.inr (Or.inr ⟨hx.symm, hp1⟩)
-  · simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hx; exact Or.inl hx.symm
+  · simp only [𝒲              , 𝒢             , 𝒜                ] at hx; exact Or.inr (Or.inl hx.symm)
+  · simp only [𝒲              , 𝒢             , 𝒜                ] at hx; exact Or.inl hx.symm
+  · simp only [𝒲              , 𝒢             , 𝒜                ] at hx; exact Or.inr (Or.inr ⟨hx.symm, hp1⟩)
+  · simp only [𝒲              , 𝒢             , 𝒜                ] at hx; exact Or.inl hx.symm
 
 lemma bSpecial_last_mem {N q : ℕ} (hq : 1 ≤ q) {x : ℕ × ℕ} (hx : x ∈ (bSpecial N q).getLast?) :
     let m := 210 * q
@@ -3066,26 +3077,26 @@ lemma bSpecial_last_mem {N q : ℕ} (hq : 1 ≤ q) {x : ℕ × ℕ} (hx : x ∈ 
   have hm_ge : 210 ≤ m := by dsimp [m]; omega
   split_ifs at hx with h1 h2 h3 h4 h11 h11b h11m hp1
   · simp at hx
-  · simp only [List.getLast?_singleton, Option.mem_def, Option.some.injEq] at hx; exact Or.inl hx.symm
-  · simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.mem_def,
-      Option.some.injEq] at hx; exact Or.inl hx.symm
-  · simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.mem_def,
-      Option.some.injEq] at hx; exact Or.inl hx.symm
-  · simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.mem_def,
-      Option.some.injEq] at hx; exact Or.inr hx.symm
-  · simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.mem_def,
-      Option.some.injEq] at hx; exact Or.inl hx.symm
-  · simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.mem_def,
-      Option.some.injEq] at hx; exact Or.inr hx.symm
-  · rw [List.getLast?_cons_cons, List.getLast?_cons_of_ne_nil (by simp),
-      List.getLast?_append_of_ne_nil _ (by simp)] at hx
-    simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.mem_def,
-      Option.some.injEq] at hx
+  · simp only [𝒬                      , 𝒢             , 𝒜                ] at hx; exact Or.inl hx.symm
+  · simp only [𝒰                      , 𝒬                      , 𝒢             ,
+      𝒜                ] at hx; exact Or.inl hx.symm
+  · simp only [𝒰                      , 𝒬                      , 𝒢             ,
+      𝒜                ] at hx; exact Or.inl hx.symm
+  · simp only [𝒰                      , 𝒬                      , 𝒢             ,
+      𝒜                ] at hx; exact Or.inr hx.symm
+  · simp only [𝒰                      , 𝒬                      , 𝒢             ,
+      𝒜                ] at hx; exact Or.inl hx.symm
+  · simp only [𝒰                      , 𝒬                      , 𝒢             ,
+      𝒜                ] at hx; exact Or.inr hx.symm
+  · rw [𝒰                      , 𝓖                            (by simp),
+      𝒴                              _ (by simp)] at hx
+    simp only [𝒰                      , 𝒬                      , 𝒢             ,
+      𝒜                ] at hx
     exact Or.inr hx.symm
-  · rw [List.getLast?_cons_of_ne_nil (by simp),
-      List.getLast?_append_of_ne_nil _ (by simp)] at hx
-    simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.mem_def,
-      Option.some.injEq] at hx
+  · rw [𝓖                            (by simp),
+      𝒴                              _ (by simp)] at hx
+    simp only [𝒰                      , 𝒬                      , 𝒢             ,
+      𝒜                ] at hx
     exact Or.inr hx.symm
 
 lemma aUnit_chain (N k : ℕ) (hk : 1 ≤ k) (hN : Even N) :
@@ -3094,23 +3105,23 @@ lemma aUnit_chain (N k : ℕ) (hk : 1 ≤ k) (hN : Even N) :
   by_cases h17 : k % 35 = 17
   · simp only [h17, beq_self_eq_true, ↓reduceIte]; split_ifs <;> simp
   · have h17' : (k % 35 == 17) = false := beq_false_of_ne h17
-    simp only [h17', Bool.false_eq_true, ↓reduceIte]
+    simp only [h17', 𝒦                 , ↓reduceIte]
     by_cases h18 : k % 35 = 18
     · simp only [h18, beq_self_eq_true, ↓reduceIte]
       have hq : 1 ≤ (k + 17) / 35 := by omega
       exact aSpecial_chain hq hN
     · have h18' : (k % 35 == 18) = false := beq_false_of_ne h18
-      simp only [h18', Bool.false_eq_true, ↓reduceIte]
+      simp only [h18', 𝒦                 , ↓reduceIte]
       by_cases h19 : k % 35 = 19
       · simp [h19]
       · have h19' : (k % 35 == 19) = false := beq_false_of_ne h19
-        simp only [h19', Bool.false_eq_true, ↓reduceIte, aUnitInit]
+        simp only [h19', 𝒦                 , ↓reduceIte, aUnitInit]
         cases hr : rightOfA N k with
         | none => split_ifs <;> simp
         | some x =>
           have hxp := rightOfA_prop hk hr
           split_ifs with hlt
-          · rw [List.singleton_append, List.isChain_cons_cons]
+          · rw [𝓃                    , 𝒯                     ]
             refine ⟨⟨?_, ?_⟩, by simp⟩
             · rcases hxp.2.2.2 with ⟨hc1, rfl⟩ | ⟨hk2, hc1n, hc2, rfl⟩
               · rw [show 6 * k - 5 + 1 = (6 * k - 4) by omega,
@@ -3123,9 +3134,9 @@ lemma aUnit_chain (N k : ℕ) (hk : 1 ≤ k) (hN : Even N) :
                 rw [hmod]
                 have hne5 : (k + 2) % 5 ≠ 0 := by
                   dsimp [cond2] at hc2
-                  simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, bne_iff_ne] at hc2
+                  simp only [𝔀              , 𝓅               , beq_iff_eq, bne_iff_ne] at hc2
                   omega
-                have hlt5 : (k + 2) % 5 < 5 := Nat.mod_lt _ (by decide)
+                have hlt5 : (k + 2) % 5 < 5 := 𝓍          _ (by decide)
                 have h5 : ∀ r < 5, r ≠ 0 → Nat.Coprime r 5 := by decide
                 exact h5 _ hlt5 hne5
             · rcases hxp.2.2.2 with ⟨hc1, rfl⟩ | ⟨hk2, hc1n, hc2, rfl⟩
@@ -3143,22 +3154,22 @@ lemma bUnit_chain (N k : ℕ) (hk : 1 ≤ k) :
     have hq : 1 ≤ k / 35 := by omega
     exact bSpecial_chain hq
   · have h0' : (k % 35 == 0) = false := beq_false_of_ne h0
-    simp only [h0', Bool.false_eq_true, ↓reduceIte]
+    simp only [h0', 𝒦                 , ↓reduceIte]
     by_cases h34 : k % 35 = 34
     · simp [h34]
     · have h34' : (k % 35 == 34) = false := beq_false_of_ne h34
-      simp only [h34', Bool.false_eq_true, ↓reduceIte]
+      simp only [h34', 𝒦                 , ↓reduceIte]
       by_cases h33 : k % 35 = 33
       · simp only [h33, beq_self_eq_true, ↓reduceIte]; split_ifs <;> simp
       · have h33' : (k % 35 == 33) = false := beq_false_of_ne h33
-        simp only [h33', Bool.false_eq_true, ↓reduceIte, bUnitInit]
+        simp only [h33', 𝒦                 , ↓reduceIte, bUnitInit]
         cases hl : leftOfB N k with
         | none => split_ifs <;> simp
         | some x =>
           have hxp := leftOfB_prop hl
           rw [hxp.2.2.2.2.2.2]
           split_ifs with hlt
-          · rw [List.singleton_append, List.isChain_cons_cons]
+          · rw [𝓃                    , 𝒯                     ]
             refine ⟨⟨?_, ?_⟩, by simp⟩
             · rw [show 6 * k + 1 = 6 * k + 1 by rfl]
               exact coprime_succ_left (6 * k)
@@ -3167,22 +3178,22 @@ lemma bUnit_chain (N k : ℕ) (hk : 1 ≤ k) :
           · simp
 
 lemma mod35_a_cond1_step :
-    (List.range 35).all (fun r => !cond1 r || (!cond1 ((r + 1) % 35) && ((6 * r + 31) % 7 != 0))) = true := by
+    (𝒞          35).all (fun r => !cond1 r || (!cond1 ((r + 1) % 35) && ((6 * r + 31) % 7 != 0))) = true := by
   decide
 
 lemma mod35_a_gap_normal :
-    (List.range 35).all (fun r =>
+    (𝒞          35).all (fun r =>
       (r == 18) || (cond1 r) || !(cond1 ((r + 1) % 35) || !cond2 r) ||
       (((6 * r + 32) % 7 != 0) && ((6 * r + 33) % 5 != 0))) = true := by
   decide
 
 lemma mod35_a_gap_trunc :
-    (List.range 35).all (fun r =>
+    (𝒞          35).all (fun r =>
       !(cond1 ((r + 1) % 35)) || ((6 * r + 32) % 5 != 0)) = true := by
   decide
 
 lemma mod35_b_gap_normal :
-    (List.range 35).all (fun r =>
+    (𝒞          35).all (fun r =>
       (r == 0) || (r == 34) || !((r == 33) || cond1 ((r + 1) % 35) || cond2 r) ||
       (((6 * r) % 5 != 0) && ((6 * r + 34) % 7 != 0))) = true := by
   decide
@@ -3228,7 +3239,7 @@ lemma aUnit_adj_cross {N k₁ k₂ : ℕ} (hk1 : 1 ≤ k₁) (hlt : k₁ < k₂)
       have hm_mod : m % 210 = 105 := by dsimp [m]; omega
       have hm1 : 210 * q - 105 - 1 ≤ N := by omega
       intro x hx y hy
-      rw [hu1, List.getLast?_singleton, Option.mem_def, Option.some.injEq] at hx
+      rw [hu1, 𝒬                      , 𝒢             , 𝒜                ] at hx
       rw [hu2] at hy
       have hy' := aSpecial_head_mem hq hN hm1 hy
       have hx' : x = (m - 6, m - 5) := by rw [← hx]; exact Prod.ext (by omega) (by omega)
@@ -3265,23 +3276,23 @@ lemma aUnit_adj_cross {N k₁ k₂ : ℕ} (hk1 : 1 ≤ k₁) (hlt : k₁ < k₂)
         by_cases h17_2 : (k₁ + 1) % 35 = 17
         · simp only [h17_2, beq_self_eq_true, ↓reduceIte] at hy
           split_ifs at hy with hlt2
-          · simp only [List.head?_singleton, Option.mem_def, Option.some.injEq] at hy
+          · simp only [𝓑                   , 𝒢             , 𝒜                ] at hy
             exact Or.inl ⟨by rw [← hy]; exact Prod.ext (by omega) (by omega), by omega⟩
           · simp at hy
         · have h17_2' : ((k₁ + 1) % 35 == 17) = false := beq_false_of_ne h17_2
           have h18_2' : ((k₁ + 1) % 35 == 18) = false := beq_false_of_ne h18_2
           have h19_2' : ((k₁ + 1) % 35 == 19) = false := beq_false_of_ne h19_2
-          simp only [h17_2', h18_2', h19_2', Bool.false_eq_true, ↓reduceIte, aUnitInit] at hy
+          simp only [h17_2', h18_2', h19_2', 𝒦                 , ↓reduceIte, aUnitInit] at hy
           by_cases hlt2 : 6 * (k₁ + 1) - 3 < N
-          · simp only [hlt2, ↓reduceIte, List.singleton_append, List.head?_cons, Option.mem_def,
-              Option.some.injEq] at hy
+          · simp only [hlt2, ↓reduceIte, 𝓃                    , 𝒲              , 𝒢             ,
+              𝒜                ] at hy
             exact Or.inl ⟨by rw [← hy]; exact Prod.ext (by omega) (by omega), by omega⟩
-          · simp only [hlt2, ↓reduceIte, List.nil_append] at hy
+          · simp only [hlt2, ↓reduceIte, 𝔚              ] at hy
             cases hr2 : rightOfA N (k₁ + 1) with
             | none => rw [hr2] at hy; simp at hy
             | some x2 =>
               rw [hr2] at hy
-              simp only [List.head?_singleton, Option.mem_def, Option.some.injEq] at hy
+              simp only [𝓑                   , 𝒢             , 𝒜                ] at hy
               have hxp2 := rightOfA_prop (by omega) hr2
               rcases hxp2.2.2.2 with ⟨hc1, rfl⟩ | ⟨_, _, _, rfl⟩
               · exact Or.inr ⟨by rw [← hy]; exact Prod.ext (by omega) (by omega), by omega, hc1⟩
@@ -3294,8 +3305,8 @@ lemma aUnit_adj_cross {N k₁ k₂ : ℕ} (hk1 : 1 ≤ k₁) (hlt : k₁ < k₂)
         cases hr1 : rightOfA N k₁ with
         | some x1 =>
           rw [hr1, if_pos hlt_k1] at hx
-          simp only [List.singleton_append, List.getLast?_cons_cons, List.getLast?_singleton,
-            Option.mem_def, Option.some.injEq] at hx
+          simp only [𝓃                    , 𝒰                      , 𝒬                      ,
+            𝒢             , 𝒜                ] at hx
           subst hx
           have hxp1 := rightOfA_prop hk1 hr1
           rcases hxp1.2.2.2 with ⟨hc1_1, rfl⟩ | ⟨_, _, _, rfl⟩
@@ -3303,17 +3314,17 @@ lemma aUnit_adj_cross {N k₁ k₂ : ℕ} (hk1 : 1 ≤ k₁) (hlt : k₁ < k₂)
             · rw [show 6 * k₁ + 4 = (6 * k₁ - 5) + 9 by omega]
               have hcop3 : Nat.Coprime (6 * k₁ - 5) 3 :=
                 coprime_of_mod_coprime (by rw [show (6 * k₁ - 5) % 3 = 1 by omega]; decide)
-              exact Nat.coprime_self_add_right.mpr (by simpa using hcop3.pow_right 2)
+              exact 𝒪.mpr                          (by simpa using hcop3.pow_right 2)
             · rw [show 6 * k₁ - 5 + 1 = 6 * k₁ - 4 by omega,
                 show 6 * k₁ + 3 = (6 * k₁ - 4) + 7 by omega]
               apply coprime_add_right_of_mod
-              have hall := List.all_eq_true.mp mod35_a_cond1_step (k₁ % 35) (by
-                rw [List.mem_range]; exact Nat.mod_lt _ (by decide))
+              have hall := 𝓜.mp                mod35_a_cond1_step (k₁ % 35) (by
+                rw [𝒷             ]; exact 𝓍          _ (by decide))
               have hc1r : cond1 (k₁ % 35) = true := by rw [← cond1_mod_35]; exact hc1_1
-              simp only [hc1r, Bool.not_true, Bool.false_or, Bool.and_eq_true, bne_iff_ne] at hall
+              simp only [hc1r, 𝓥            , 𝓦            , 𝓅               , bne_iff_ne] at hall
               have hmod7 : (6 * k₁ - 4) % 7 = (6 * (k₁ % 35) + 31) % 7 := by omega
               rw [hmod7]
-              have hlt7 : (6 * (k₁ % 35) + 31) % 7 < 7 := Nat.mod_lt _ (by decide)
+              have hlt7 : (6 * (k₁ % 35) + 31) % 7 < 7 := 𝓍          _ (by decide)
               exact (by decide : ∀ r < 7, r ≠ 0 → Nat.Coprime r 7) _ hlt7 hall.2
           · refine ⟨?_, ?_⟩
             · rw [show 6 * k₁ + 4 = (6 * k₁ + 1) + 3 by omega]
@@ -3322,13 +3333,13 @@ lemma aUnit_adj_cross {N k₁ k₂ : ℕ} (hk1 : 1 ≤ k₁) (hlt : k₁ < k₂)
                 show 6 * k₁ + 3 = (6 * k₁ + 2) + 1 by omega]
               exact coprime_succ_right (6 * k₁ + 2)
         | none =>
-          rw [hr1, if_pos hlt_k1, List.append_nil, List.getLast?_singleton,
-            Option.mem_def, Option.some.injEq] at hx
+          rw [hr1, if_pos hlt_k1, 𝓯              , 𝒬                      ,
+            𝒢             , 𝒜                ] at hx
           subst hx
           have hlt_6k1 : 6 * k₁ + 1 < N := by omega
           have hc1_f : cond1 k₁ = false := by
             by_contra hc1_t
-            have hct : cond1 k₁ = true := Bool.eq_true_of_not_eq_false hc1_t
+            have hct : cond1 k₁ = true := 𝓢                            hc1_t
             have h6 : 6 * k₁ - 5 < N := by omega
             dsimp [rightOfA] at hr1
             simp [hct, h6] at hr1
@@ -3339,65 +3350,65 @@ lemma aUnit_adj_cross {N k₁ k₂ : ℕ} (hk1 : 1 ≤ k₁) (hlt : k₁ < k₂)
             · exact Or.inl h1
             · right
               by_contra h2
-              have h2t : cond2 k₁ = true := Bool.eq_true_of_not_eq_false h2
+              have h2t : cond2 k₁ = true := 𝓢                            h2
               have hk2 : 2 ≤ k₁ := by
                 by_contra hlt2'
                 have hk1_1 : k₁ = 1 := by omega
                 subst hk1_1
                 simp [cond2] at h2t
               dsimp [rightOfA] at hr1
-              have h1f : cond1 (k₁ + 1) = false := Bool.eq_false_iff.mpr h1
+              have h1f : cond1 (k₁ + 1) = false := 𝓐.mpr                 h1
               simp [hc1_f, hk2, h1f, h2t, hlt_6k1] at hr1
-          have hall := List.all_eq_true.mp mod35_a_gap_normal (k₁ % 35) (by
-            rw [List.mem_range]; exact Nat.mod_lt _ (by decide))
+          have hall := 𝓜.mp                mod35_a_gap_normal (k₁ % 35) (by
+            rw [𝒷             ]; exact 𝓍          _ (by decide))
           have hr18 : (k₁ % 35 == 18) = false := beq_false_of_ne h18_1
           have hcr : cond1 (k₁ % 35) = false := by rw [← cond1_mod_35]; exact hc1_f
           have hcond' : (!(cond1 ((k₁ % 35 + 1) % 35) || !cond2 (k₁ % 35))) = false := by
             rcases hcond with h | h <;>
-              simp only [h, Bool.true_or, Bool.or_true, Bool.not_true, Bool.not_false]
-          simp only [hr18, hcr, hcond', Bool.false_or, Bool.and_eq_true, bne_iff_ne] at hall
+              simp only [h, 𝔯           , 𝔰           , 𝓥            , 𝔁             ]
+          simp only [hr18, hcr, hcond', 𝓦            , 𝓅               , bne_iff_ne] at hall
           refine ⟨?_, ?_⟩
           · rw [show 6 * k₁ + 4 = (6 * k₁ - 3) + 7 by omega]
             apply coprime_add_right_of_mod
             have hmod7 : (6 * k₁ - 3) % 7 = (6 * (k₁ % 35) + 32) % 7 := by omega
             rw [hmod7]
-            exact (by decide : ∀ r < 7, r ≠ 0 → Nat.Coprime r 7) _ (Nat.mod_lt _ (by decide)) hall.1
+            exact (by decide : ∀ r < 7, r ≠ 0 → Nat.Coprime r 7) _ (𝓍          _ (by decide)) hall.1
           · rw [show 6 * k₁ + 3 = (6 * k₁ - 2) + 5 by omega]
             apply coprime_add_right_of_mod
             have hmod5 : (6 * k₁ - 2) % 5 = (6 * (k₁ % 35) + 33) % 5 := by omega
             rw [hmod5]
-            exact (by decide : ∀ r < 5, r ≠ 0 → Nat.Coprime r 5) _ (Nat.mod_lt _ (by decide)) hall.2
+            exact (by decide : ∀ r < 5, r ≠ 0 → Nat.Coprime r 5) _ (𝓍          _ (by decide)) hall.2
       · -- Truncation case: y = (6 * k₁ + 1, 6 * k₁ + 2), ¬(6 * k₁ + 3 < N), cond1 (k₁ + 1) = true
         dsimp [aUnitInit] at hx
         have hr1 : rightOfA N k₁ = none := by
           dsimp [rightOfA]
           have hc1_1 : cond1 k₁ = false := by
-            have hall := List.all_eq_true.mp mod35_a_cond1_step ((k₁ % 35)) (by
-              rw [List.mem_range]; exact Nat.mod_lt _ (by decide))
+            have hall := 𝓜.mp                mod35_a_cond1_step ((k₁ % 35)) (by
+              rw [𝒷             ]; exact 𝓍          _ (by decide))
             by_contra hc1t
             have hc1t' : cond1 (k₁ % 35) = true := by
-              rw [← cond1_mod_35]; exact Bool.eq_true_of_not_eq_false hc1t
-            simp only [hc1t', Bool.not_true, Bool.false_or, Bool.and_eq_true, Bool.not_eq_true'] at hall
+              rw [← cond1_mod_35]; exact 𝓢                            hc1t
+            simp only [hc1t', 𝓥            , 𝓦            , 𝓅               , 𝓺                ] at hall
             have hc1_2' : cond1 ((k₁ % 35 + 1) % 35) = false := hall.1
             have heq : (k₁ % 35 + 1) % 35 = (k₁ + 1) % 35 := by omega
             rw [heq, ← cond1_mod_35] at hc1_2'
             simp [hc1_2'] at hc1_2
           simp [hc1_1, hc1_2]
-        rw [hr1, if_pos hlt_k1, List.append_nil, List.getLast?_singleton,
-          Option.mem_def, Option.some.injEq] at hx
+        rw [hr1, if_pos hlt_k1, 𝓯              , 𝒬                      ,
+          𝒢             , 𝒜                ] at hx
         subst hx
-        have hall := List.all_eq_true.mp mod35_a_gap_trunc (k₁ % 35) (by
-          rw [List.mem_range]; exact Nat.mod_lt _ (by decide))
+        have hall := 𝓜.mp                mod35_a_gap_trunc (k₁ % 35) (by
+          rw [𝒷             ]; exact 𝓍          _ (by decide))
         have hc1_2' : cond1 ((k₁ % 35 + 1) % 35) = true := by
           have heq : (k₁ % 35 + 1) % 35 = (k₁ + 1) % 35 := by omega
           rw [heq, ← cond1_mod_35]; exact hc1_2
-        simp only [hc1_2', Bool.not_true, Bool.false_or, bne_iff_ne] at hall
+        simp only [hc1_2', 𝓥            , 𝓦            , bne_iff_ne] at hall
         refine ⟨?_, ?_⟩
         · rw [show 6 * k₁ + 2 = (6 * k₁ - 3) + 5 by omega]
           apply coprime_add_right_of_mod
           have hmod5 : (6 * k₁ - 3) % 5 = (6 * (k₁ % 35) + 32) % 5 := by omega
           rw [hmod5]
-          exact (by decide : ∀ r < 5, r ≠ 0 → Nat.Coprime r 5) _ (Nat.mod_lt _ (by decide)) hall
+          exact (by decide : ∀ r < 5, r ≠ 0 → Nat.Coprime r 5) _ (𝓍          _ (by decide)) hall
         · rw [show 6 * k₁ + 1 = (6 * k₁ - 2) + 3 by omega]
           exact coprime_add_right_of_mod (by rw [show (6 * k₁ - 2) % 3 = 1 by omega]; decide)
   · -- k₁ % 35 = 18, k₂ = k₁ + 2 (so (k₁ + 2) % 35 = 20)
@@ -3436,8 +3447,8 @@ lemma aUnit_adj_cross {N k₁ k₂ : ℕ} (hk1 : 1 ≤ k₁) (hlt : k₁ < k₂)
     have hx' := aSpecial_last_mem hq hm11 hx
     rw [hu2] at hy
     dsimp [aUnitInit] at hy
-    simp only [hlt2, ↓reduceIte, List.singleton_append, List.head?_cons,
-      Option.mem_def, Option.some.injEq] at hy
+    simp only [hlt2, ↓reduceIte, 𝓃                    , 𝒲              ,
+      𝒢             , 𝒜                ] at hy
     have hy' : y = (m + 12, m + 13) := by rw [← hy]; exact Prod.ext (by omega) (by omega)
     rw [hy']
     rcases hx' with rfl | rfl
@@ -3541,14 +3552,14 @@ lemma bUnit_adj_cross {N k₁ k₂ : ℕ} (hk2 : 1 ≤ k₂) (hlt : k₂ < k₁)
         dsimp [bUnit] at hne1
         have h0_1' : ((k₂ + 1) % 35 == 0) = false := beq_false_of_ne h0_1
         have h34_1' : ((k₂ + 1) % 35 == 34) = false := beq_false_of_ne h34_1
-        simp only [h0_1', h34_1', Bool.false_eq_true, ↓reduceIte] at hne1
+        simp only [h0_1', h34_1', 𝒦                 , ↓reduceIte] at hne1
         by_cases h33 : (k₂ + 1) % 35 = 33
         · simp only [h33, beq_self_eq_true, ↓reduceIte] at hne1
           by_cases hlt' : 6 * (k₂ + 1) - 1 < N
           · exact hlt'
           · rw [if_neg hlt'] at hne1; exact absurd rfl hne1
         · have h33' : ((k₂ + 1) % 35 == 33) = false := beq_false_of_ne h33
-          simp only [h33', Bool.false_eq_true, ↓reduceIte, bUnitInit] at hne1
+          simp only [h33', 𝒦                 , ↓reduceIte, bUnitInit] at hne1
           cases hl1 : leftOfB N (k₂ + 1) with
           | none =>
             rw [hl1] at hne1
@@ -3563,13 +3574,13 @@ lemma bUnit_adj_cross {N k₁ k₂ : ℕ} (hk2 : 1 ≤ k₂) (hlt : k₂ < k₁)
         dsimp [bUnit] at hx
         have h0_1' : ((k₂ + 1) % 35 == 0) = false := beq_false_of_ne h0_1
         have h34_1' : ((k₂ + 1) % 35 == 34) = false := beq_false_of_ne h34_1
-        simp only [h0_1', h34_1', Bool.false_eq_true, ↓reduceIte] at hx
+        simp only [h0_1', h34_1', 𝒦                 , ↓reduceIte] at hx
         by_cases h33 : (k₂ + 1) % 35 = 33
-        · simp only [h33, beq_self_eq_true, ↓reduceIte, if_pos hlt_k1, List.getLast?_singleton,
-            Option.mem_def, Option.some.injEq] at hx
+        · simp only [h33, beq_self_eq_true, ↓reduceIte, if_pos hlt_k1, 𝒬                      ,
+            𝒢             , 𝒜                ] at hx
           rw [← hx]; exact Prod.ext (by omega) (by omega)
         · have h33' : ((k₂ + 1) % 35 == 33) = false := beq_false_of_ne h33
-          simp only [h33', Bool.false_eq_true, ↓reduceIte, bUnitInit, if_pos hlt_k1] at hx
+          simp only [h33', 𝒦                 , ↓reduceIte, bUnitInit, if_pos hlt_k1] at hx
           have hlast : x = (6 * (k₂ + 1) - 1, 6 * (k₂ + 1)) := by
             cases leftOfB N (k₂ + 1) <;> simpa using hx.symm
           rw [hlast]; exact Prod.ext (by omega) (by omega)
@@ -3583,24 +3594,24 @@ lemma bUnit_adj_cross {N k₁ k₂ : ℕ} (hk2 : 1 ≤ k₂) (hlt : k₂ < k₁)
         dsimp [bUnit] at hy
         have h0_2' : (k₂ % 35 == 0) = false := beq_false_of_ne h0_2
         have h34_2' : (k₂ % 35 == 34) = false := beq_false_of_ne h34_2
-        simp only [h0_2', h34_2', Bool.false_eq_true, ↓reduceIte] at hy
+        simp only [h0_2', h34_2', 𝒦                 , ↓reduceIte] at hy
         by_cases hk33 : k₂ % 35 = 33
-        · simp only [hk33, beq_self_eq_true, ↓reduceIte, if_pos hlt_k2, List.head?_singleton,
-            Option.mem_def, Option.some.injEq] at hy
+        · simp only [hk33, beq_self_eq_true, ↓reduceIte, if_pos hlt_k2, 𝓑                   ,
+            𝒢             , 𝒜                ] at hy
           exact Or.inr ⟨hy.symm, Or.inr (Or.inl hk33)⟩
         · have h33' : (k₂ % 35 == 33) = false := beq_false_of_ne hk33
-          simp only [h33', Bool.false_eq_true, ↓reduceIte, bUnitInit] at hy
+          simp only [h33', 𝒦                 , ↓reduceIte, bUnitInit] at hy
           cases hl2 : leftOfB N k₂ with
           | some x2 =>
             rw [hl2] at hy
-            simp only [List.singleton_append, List.head?_cons, Option.mem_def,
-              Option.some.injEq] at hy
+            simp only [𝓃                    , 𝒲              , 𝒢             ,
+              𝒜                ] at hy
             have hxp2 := leftOfB_prop hl2
             exact Or.inl ⟨by rw [← hy, hxp2.2.2.2.2.2.2], hxp2.2.2.2.1, hxp2.2.2.2.2.1,
               hxp2.2.2.2.2.2.1⟩
           | none =>
-            rw [hl2, List.nil_append, if_pos hlt_k2, List.head?_singleton, Option.mem_def,
-              Option.some.injEq] at hy
+            rw [hl2, 𝔚              , if_pos hlt_k2, 𝓑                   , 𝒢             ,
+              𝒜                ] at hy
             refine Or.inr ⟨hy.symm, ?_⟩
             by_cases hk1 : k₂ = 1
             · exact Or.inl hk1
@@ -3628,13 +3639,13 @@ lemma bUnit_adj_cross {N k₁ k₂ : ℕ} (hk2 : 1 ≤ k₂) (hlt : k₂ < k₁)
           have hne5 : (6 * k₂ + 1) % 5 ≠ 0 := by
             have hmod : (6 * k₂ + 1) % 5 = (k₂ + 1) % 5 := by omega
             dsimp [cond2] at hc2
-            simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne] at hc2
+            simp only [𝔱                   , beq_eq_false_iff_ne] at hc2
             omega
-          exact (by decide : ∀ r < 5, r ≠ 0 → Nat.Coprime r 5) _ (Nat.mod_lt _ (by decide)) hne5
+          exact (by decide : ∀ r < 5, r ≠ 0 → Nat.Coprime r 5) _ (𝓍          _ (by decide)) hne5
       · rcases hdisj with rfl | hdisj
         · exact ⟨by decide, by decide⟩
-        · have hall := List.all_eq_true.mp mod35_b_gap_normal (k₂ % 35) (by
-            rw [List.mem_range]; exact Nat.mod_lt _ (by decide))
+        · have hall := 𝓜.mp                mod35_b_gap_normal (k₂ % 35) (by
+            rw [𝒷             ]; exact 𝓍          _ (by decide))
           have hr0 : (k₂ % 35 == 0) = false := beq_false_of_ne h0_2
           have hr34 : (k₂ % 35 == 34) = false := beq_false_of_ne h34_2
           have hcond' : ((k₂ % 35 == 33) || cond1 ((k₂ % 35 + 1) % 35) || cond2 (k₂ % 35)) = true := by
@@ -3643,19 +3654,19 @@ lemma bUnit_adj_cross {N k₁ k₂ : ℕ} (hk2 : 1 ≤ k₂) (hlt : k₂ < k₁)
             · have heq : (k₂ % 35 + 1) % 35 = (k₂ + 1) % 35 := by omega
               rw [heq, ← cond1_mod_35]; simp [h]
             · rw [← cond2_mod_35]; simp [h]
-          simp only [hr0, hr34, hcond', Bool.false_or, Bool.not_true, Bool.and_eq_true,
+          simp only [hr0, hr34, hcond', 𝓦            , 𝓥            , 𝓅               ,
             bne_iff_ne] at hall
           refine ⟨?_, ?_⟩
           · rw [show 6 * k₂ + 5 = (6 * k₂) + 5 by omega]
             apply coprime_add_left_of_mod
             have hmod5 : (6 * k₂) % 5 = (6 * (k₂ % 35)) % 5 := by omega
             rw [hmod5]
-            exact (by decide : ∀ r < 5, r ≠ 0 → Nat.Coprime r 5) _ (Nat.mod_lt _ (by decide)) hall.1
+            exact (by decide : ∀ r < 5, r ≠ 0 → Nat.Coprime r 5) _ (𝓍          _ (by decide)) hall.1
           · rw [show 6 * k₂ + 6 = (6 * k₂ - 1) + 7 by omega]
             apply coprime_add_left_of_mod
             have hmod7 : (6 * k₂ - 1) % 7 = (6 * (k₂ % 35) + 34) % 7 := by omega
             rw [hmod7]
-            exact (by decide : ∀ r < 7, r ≠ 0 → Nat.Coprime r 7) _ (Nat.mod_lt _ (by decide)) hall.2
+            exact (by decide : ∀ r < 7, r ≠ 0 → Nat.Coprime r 7) _ (𝓍          _ (by decide)) hall.2
   · -- k₁ % 35 = 0, k₂ = k₁ - 2 (so k₂ % 35 = 33)
     subst hk2_eq
     have h33 : (k₁ - 2) % 35 = 33 := by omega
@@ -3673,7 +3684,7 @@ lemma bUnit_adj_cross {N k₁ k₂ : ℕ} (hk2 : 1 ≤ k₂) (hlt : k₂ < k₁)
     intro x hx y hy
     rw [hu1] at hx
     have hx' := bSpecial_last_mem hq hx
-    rw [hu2, List.head?_singleton, Option.mem_def, Option.some.injEq] at hy
+    rw [hu2, 𝓑                   , 𝒢             , 𝒜                ] at hy
     have hy' : y = (m - 13, m - 12) := by rw [← hy]; exact Prod.ext (by omega) (by omega)
     rw [hy']
     rcases hx' with rfl | rfl
@@ -3692,86 +3703,86 @@ lemma aList_chain (N : ℕ) (hN : Even N) (h8 : 8 ≤ N) :
   have hhead : (aList N).head? = some (3, 4) := by
     dsimp [aList]
     have hK : 1 ≤ 35 * blockCount N := by dsimp [blockCount]; omega
-    have hr : (List.range (35 * blockCount N)).map (· + 1) =
-        1 :: ((List.range (35 * blockCount N - 1)).map (· + 2)) := by
+    have hr : (𝒞          (35 * blockCount N)).map (· + 1) =
+        1 :: ((𝒞          (35 * blockCount N - 1)).map (· + 2)) := by
       have h1 : 35 * blockCount N = 1 + (35 * blockCount N - 1) := by omega
-      conv_lhs => rw [h1, List.range_add]
-      simp [List.range_one]
+      conv_lhs => rw [h1, 𝓳             ]
+      simp [𝔟             ]
       intro a _; omega
     have ha1 : aUnit N 1 = [(3, 4)] := by
       dsimp [aUnit, aUnitInit, rightOfA]
       simp [cond1_one, show 3 < N by omega]
-    rw [hr, List.flatMap_cons, ha1]
+    rw [hr, 𝓏                , ha1]
     simp
   refine ⟨?_, hhead⟩
   dsimp [aList]
   rw [flatMap_filter_nonempty]
   apply isChain_flatMap_of_ne_nil
   · intro k hk
-    rw [List.mem_filter] at hk
-    simpa [List.isEmpty_iff] using hk.2
+    rw [𝓙              ] at hk
+    simpa [𝓊               ] using hk.2
   · intro k hk
-    rw [List.mem_filter, List.mem_map] at hk
+    rw [𝓙              , 𝒵           ] at hk
     rcases hk.1 with ⟨k0, _, rfl⟩
     exact aUnit_chain N (k0 + 1) (by omega) hN
   · have hcf := isChain_filter_succ (p := fun k => !(aUnit N k).isEmpty)
       (isChain_range_succ (35 * blockCount N))
-    have hmem : ∀ k ∈ ((List.range (35 * blockCount N)).map (· + 1)).filter
+    have hmem : ∀ k ∈ ((𝒞          (35 * blockCount N)).map (· + 1)).filter
         (fun k => !(aUnit N k).isEmpty), 1 ≤ k := by
       intro k hk
-      rw [List.mem_filter, List.mem_map] at hk
+      rw [𝓙              , 𝒵           ] at hk
       rcases hk.1 with ⟨k0, _, rfl⟩; omega
-    rw [List.isChain_iff_getElem] at hcf ⊢
+    rw [𝓘                       ] at hcf ⊢
     intro i hi
     have hc := hcf i hi
-    have hk1 : 1 ≤ _ := hmem _ (List.getElem_mem (n := i) (Nat.lt_of_succ_lt hi))
+    have hk1 : 1 ≤ _ := hmem _ (𝓗                (n := i) (Nat.lt_of_succ_lt hi))
     exact aUnit_adj_cross hk1 hc.1 hN
-      (by simpa [List.isEmpty_iff] using hc.2.1)
-      (by simpa [List.isEmpty_iff] using hc.2.2.1)
-      (fun j h1 h2 => by simpa [List.isEmpty_iff] using hc.2.2.2 j h1 h2)
+      (by simpa [𝓊               ] using hc.2.1)
+      (by simpa [𝓊               ] using hc.2.2.1)
+      (fun j h1 h2 => by simpa [𝓊               ] using hc.2.2.2 j h1 h2)
 
 lemma bList_chain (N : ℕ) (hN : Even N) (h8 : 8 ≤ N) :
     (bList N).IsChain CrossPair ∧ (bList N).getLast? = some (5, 6) := by
   have hlast : (bList N).getLast? = some (5, 6) := by
     dsimp [bList]
     have hK : 1 ≤ 35 * blockCount N := by dsimp [blockCount]; omega
-    have hr : ((List.range (35 * blockCount N)).map (· + 1)).reverse =
-        ((List.range (35 * blockCount N - 1)).map (· + 2)).reverse ++ [1] := by
+    have hr : ((𝒞          (35 * blockCount N)).map (· + 1)).reverse =
+        ((𝒞          (35 * blockCount N - 1)).map (· + 2)).reverse ++ [1] := by
       have h1 : 35 * blockCount N = 1 + (35 * blockCount N - 1) := by omega
-      conv_lhs => rw [h1, List.range_add]
-      simp [List.range_one]
+      conv_lhs => rw [h1, 𝓳             ]
+      simp [𝔟             ]
       intro a _; omega
     have hb1 : bUnit N 1 = [(5, 6)] := by
       dsimp [bUnit, bUnitInit, leftOfB]
       simp [show 5 < N by omega]
-    rw [hr, List.flatMap_append, List.flatMap_singleton, hb1, List.getLast?_append_of_ne_nil _ (by simp)]
+    rw [hr, 𝓀                  , 𝔈                     , hb1, 𝒴                              _ (by simp)]
     simp
   refine ⟨?_, hlast⟩
   dsimp [bList]
   rw [flatMap_filter_nonempty]
   apply isChain_flatMap_of_ne_nil
   · intro k hk
-    rw [List.mem_filter] at hk
-    simpa [List.isEmpty_iff] using hk.2
+    rw [𝓙              ] at hk
+    simpa [𝓊               ] using hk.2
   · intro k hk
-    rw [List.mem_filter, List.mem_reverse, List.mem_map] at hk
+    rw [𝓙              , 𝓆               , 𝒵           ] at hk
     rcases hk.1 with ⟨k0, _, rfl⟩
     exact bUnit_chain N (k0 + 1) (by omega)
   · have hcf := isChain_filter_pred (p := fun k => !(bUnit N k).isEmpty)
       (isChain_range_pred (35 * blockCount N))
-    have hmem : ∀ k ∈ (((List.range (35 * blockCount N)).map (· + 1)).reverse).filter
+    have hmem : ∀ k ∈ (((𝒞          (35 * blockCount N)).map (· + 1)).reverse).filter
         (fun k => !(bUnit N k).isEmpty), 1 ≤ k := by
       intro k hk
-      rw [List.mem_filter, List.mem_reverse, List.mem_map] at hk
+      rw [𝓙              , 𝓆               , 𝒵           ] at hk
       rcases hk.1 with ⟨k0, _, rfl⟩; omega
-    rw [List.isChain_iff_getElem] at hcf ⊢
+    rw [𝓘                       ] at hcf ⊢
     intro i hi
     have hc := hcf i hi
-    have hk2 : 1 ≤ _ := hmem _ (List.getElem_mem hi)
+    have hk2 : 1 ≤ _ := hmem _ (𝓗                hi)
     exact bUnit_adj_cross hk2 hc.1 hN
-      (by simpa [List.isEmpty_iff] using hc.2.1)
-      (by simpa [List.isEmpty_iff] using hc.2.2.1)
-      (fun j h1 h2 => by simpa [List.isEmpty_iff] using hc.2.2.2 j h1 h2)
+      (by simpa [𝓊               ] using hc.2.1)
+      (by simpa [𝓊               ] using hc.2.2.1)
+      (fun j h1 h2 => by simpa [𝓊               ] using hc.2.2.2 j h1 h2)
 
 lemma fullList_cross (n : ℕ) (hn : 4 ≤ n) :
     (fullList n).IsChain CrossPair := by
@@ -3782,46 +3793,46 @@ lemma fullList_cross (n : ℕ) (hn : 4 ≤ n) :
   obtain ⟨hb_ch, hb_lt⟩ := bList_chain N hN h8
   dsimp [fullList]
   change ((if used12 N then [] else [(1, 2)]) ++ bList N ++ [(7, 8)] ++ aList N).IsChain CrossPair
-  rw [List.isChain_append, List.isChain_append, List.isChain_append]
+  rw [𝒾                  , 𝒾                  , 𝒾                  ]
   refine ⟨⟨⟨?_, hb_ch, ?_⟩, by simp, ?_⟩, ha_ch, ?_⟩
   · split_ifs <;> simp
   · intro x hx y hy
     split_ifs at hx
     · simp at hx
-    · simp only [List.getLast?_singleton, Option.mem_def, Option.some.injEq] at hx
+    · simp only [𝒬                      , 𝒢             , 𝒜                ] at hx
       subst hx
-      have hy_mem : y ∈ bList N := List.mem_of_mem_head? hy
+      have hy_mem : y ∈ bList N := 𝔬                     hy
       have hy_full : y ∈ fullList n := by
         change y ∈ (if used12 N then [] else [(1, 2)]) ++ bList N ++ [(7, 8)] ++ aList N
         simp [hy_mem]
       have hodd := (fullList_vert n hn y hy_full).2
-      exact ⟨Nat.coprime_one_left _, coprime_two_of_odd hodd⟩
+      exact ⟨𝓵                    _, coprime_two_of_odd hodd⟩
   · intro x hx y hy
     have hx' : x ∈ (bList N).getLast? := by
       cases hb : bList N with
       | nil => rw [hb] at hb_lt; simp at hb_lt
       | cons _ _ =>
-        rw [List.getLast?_append_of_ne_nil _ (by simp [hb])] at hx
+        rw [𝒴                              _ (by simp [hb])] at hx
         simpa [hb] using hx
-    rw [hb_lt, Option.mem_def, Option.some.injEq] at hx'
-    simp only [List.head?_singleton, Option.mem_def, Option.some.injEq] at hy
+    rw [hb_lt, 𝒢             , 𝒜                ] at hx'
+    simp only [𝓑                   , 𝒢             , 𝒜                ] at hy
     subst hx' hy
     exact ⟨by decide, by decide⟩
   · intro x hx y hy
-    rw [List.getLast?_append_of_ne_nil _ (by simp)] at hx
-    simp only [List.getLast?_singleton, Option.mem_def, Option.some.injEq] at hx
-    rw [ha_hd, Option.mem_def, Option.some.injEq] at hy
+    rw [𝒴                              _ (by simp)] at hx
+    simp only [𝒬                      , 𝒢             , 𝒜                ] at hx
+    rw [ha_hd, 𝒢             , 𝒜                ] at hy
     subst hx hy
     exact ⟨by decide, by decide⟩
 
 lemma ladderList_valid (n : ℕ) : ValidCrossList n (ladderList n) := by
   rcases (show n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n by omega) with rfl | rfl | rfl | rfl | hn
   · exact ⟨by decide, by decide, by simp [ladderList]⟩
-  · exact ⟨by decide, by decide, by simp only [ladderList, List.isChain_singleton]⟩
+  · exact ⟨by decide, by decide, by simp only [ladderList, 𝓬                     ]⟩
   · exact ⟨by decide, by decide, by
-      simp only [ladderList, List.isChain_cons_cons, List.isChain_singleton, CrossPair]; decide⟩
+      simp only [ladderList, 𝒯                     , 𝓬                     , CrossPair]; decide⟩
   · exact ⟨by decide, by decide, by
-      simp only [ladderList, List.isChain_cons_cons, List.isChain_singleton, CrossPair]; decide⟩
+      simp only [ladderList, 𝒯                     , 𝓬                     , CrossPair]; decide⟩
   · cases n with
     | zero => omega
     | succ m =>
