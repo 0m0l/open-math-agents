@@ -75,7 +75,7 @@ export const LANE_IMMEDIATE_S = 60;
 export const LANE_DEFER_MAX_S = 6 * 3600;
 /** The delay of a rejection the site refuses (turned into a defer). */
 export const LANE_REJECT_DEFER_S = 900;
-export const LANE_SKIP_TABLE = "CREATE TABLE IF NOT EXISTS sub_lane_skip (seq INTEGER PRIMARY KEY, at TEXT NOT NULL, claim TEXT NOT NULL)";
+export const LANE_SKIP_TABLE = "CREATE TABLE IF NOT EXISTS sub_lane_skip (seq INTEGER NOT NULL, mode TEXT NOT NULL CHECK (mode IN ('live', 'shadow')), at TEXT NOT NULL, claim TEXT NOT NULL, PRIMARY KEY (seq, mode))";
 const NAME_RE = /^[A-Za-z0-9_.:-]{1,64}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 // (a bearer token: 32-256 URL-safe or base64 characters; shorter tokens are never taken, whatever the map says)
@@ -205,14 +205,18 @@ export type LaneDb = {
 };
 type Verify = (rc: unknown, expect: { seq: number; path: string; sha256: string }, now: Date) => Promise<{ ok: boolean; reason?: string; record?: Record<string, unknown> }>;
 
-/** Marks the receipts this claim holds and gives up on (laneSkip rows); returns how many were marked. */
-export async function laneSkipMarks(db: LaneDb, claim: string, results: unknown, now: Date): Promise<number> {
+/**
+ * Marks the receipts this claim holds and gives up on (laneSkip rows), for the mode they were given up in (live; shadow
+ * and off: "shadow"): a live claim leaves out only live marks, so a shadow sample's marks never carry into live; a
+ * shadow claim leaves out both. Returns how many were marked.
+ */
+export async function laneSkipMarks(db: LaneDb, claim: string, results: unknown, now: Date, mode: LaneMode = "shadow"): Promise<number> {
   const seqs = Array.isArray(results) ? results.filter((r) => r && typeof r === "object" && (r as Record<string, unknown>).outcome === "defer"
     && (r as Record<string, unknown>).laneSkip === true && Number.isSafeInteger((r as Record<string, unknown>).seq)).map((r) => (r as { seq: number }).seq) : [];
   if (!seqs.length) return 0;
-  const sql = `INSERT OR IGNORE INTO sub_lane_skip (seq, at, claim) SELECT seq, ?1, ?2 FROM sub_queue
+  const sql = `INSERT OR IGNORE INTO sub_lane_skip (seq, mode, at, claim) SELECT seq, ?4, ?1, ?2 FROM sub_queue
     WHERE seq IN (SELECT value FROM json_each(?3)) AND claim = ?2 AND state = 'claimed'`;
-  const run = () => db.prepare(sql).bind(now.toISOString(), claim, JSON.stringify(seqs)).run();
+  const run = () => db.prepare(sql).bind(now.toISOString(), claim, JSON.stringify(seqs), mode === "live" ? "live" : "shadow").run();
   try { await run(); }
   catch (e) {
     if (!/no such table/i.test(String((e as Error)?.message ?? e))) throw e;

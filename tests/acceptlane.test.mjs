@@ -427,7 +427,7 @@ test("skip mark: a laneSkip give-back marks the held receipt; lane claims leave 
     { seq: 60, outcome: "defer", retryAt: ISO(0), reason: "accept lane: checked 3 times", laneSkip: true },
     { seq: 99, outcome: "defer", retryAt: ISO(0), reason: "x", laneSkip: true }] }));   // (99: not held: never marked)
   assert.equal(r1[0], 200);
-  assert.deepEqual(db.prepare("SELECT seq, claim FROM sub_lane_skip").all().map((r) => [r.seq, r.claim]), [[60, CLAIM]]);
+  assert.deepEqual(db.prepare("SELECT seq, mode, claim FROM sub_lane_skip").all().map((r) => [r.seq, r.mode, r.claim]), [[60, "live", CLAIM]]);
   assert.deepEqual({ ...db.prepare("SELECT state, retry_at <= ? AS now FROM sub_queue WHERE seq = 60").get(ISO(1000)) }, { state: "queued", now: 1 }, "released at once, live");
   assert.equal((await post({ action: "report", claim: CLAIM, results: [{ seq: 61, outcome: "defer", retryAt: ISO(900_000), reason: "x", laneSkip: true }] }))[0], 403);
   const cols = (sql) => { const x = new DatabaseSync(":memory:"); x.exec(sql); return x.prepare("PRAGMA table_info(sub_lane_skip)").all(); };
@@ -443,11 +443,53 @@ test("skip mark: a laneSkip give-back marks the held receipt; lane claims leave 
   add(201, "subA", "proofs/x1.lean"); add(202, "subA", "proofs/x2.lean");
   add(203, "subB", "proofs/y1.lean"); add(204, "subB", "proofs/y2.lean"); add(205, "subB", "proofs/y3.lean");
   add(206, "subC", "proofs/z1.lean");
-  db.prepare("INSERT INTO sub_lane_skip (seq, at, claim) VALUES (202, ?, ?)").run(ISO(0), CLAIM);
+  db.prepare("INSERT INTO sub_lane_skip (seq, mode, at, claim) VALUES (202, 'live', ?, ?)").run(ISO(0), CLAIM);
   const store = globalThis.__store;
   const seqs = (fs) => fs.map((f) => f.seq).sort((a, b) => a - b);
-  const lane = await store.claim(2, 1e9, "c20261218120002hzl0a1b2c3f", 3600, NOW, ISO(0), { noLocal: true, laneSkip: true, strictN: true });
+  const lane = await store.claim(2, 1e9, "c20261218120002hzl0a1b2c3f", 3600, NOW, ISO(0), { noLocal: true, laneSkip: "live", strictN: true });
   assert.deepEqual(seqs(lane), [206], "subA marked, subB over n: only subC");
   const gh = await store.claim(10, 1e9, "c20261218120003123456", 3600, NOW, ISO(0), { noLocal: true });
   assert.deepEqual(seqs(gh), [201, 202, 203, 204, 205], "a GitHub lane's claim takes the marked submission at once");
+});
+
+// a store with submissions queued (each [name, files]); returns the store and the db
+async function storeWith(subs) {
+  const { db } = await setup();
+  db.exec("DELETE FROM sub_queue; DELETE FROM sub_lane_skip");
+  let seq = 1000;
+  for (const [sub, k] of subs) {
+    db.prepare("INSERT INTO sub_submissions VALUES (?, ?, ?, 'ag', 'mo', '', '', 'k', 1, 1, 'live', '[]')").run(sub, "h" + sub, ISO(-86_400_000));
+    for (let i = 0; i < k; i++, seq++) {
+      db.prepare("INSERT OR REPLACE INTO sub_receipts VALUES (?, ?, ?, ?, ?, ?, ?, 'd', 'p', 'h')").run(seq, ISO(-80_000_000 + seq), "h" + sub, `proofs/${sub}-${i}.lean`, blob(seq), sha(seq), sub);
+      db.prepare("INSERT INTO sub_queue (seq, submission, state, updated_at) VALUES (?, ?, 'queued', ?)").run(seq, sub, ISO(-60_000));
+      db.prepare("INSERT OR IGNORE INTO sub_blobs (sha256, git_blob, size, content) VALUES (?, ?, 1, 'x')").run(sha(seq), blob(seq));
+    }
+  }
+  return { db, store: globalThis.__store };
+}
+
+test("skip marks are per mode: a shadow sample's marks never carry into live; a shadow claim honours both", async () => {
+  const { db, dbx } = await setup();
+  globalThis.__acc = accFor(dbx, new Map(), { credit: false });   // (shadow)
+  globalThis.__lane = laneOn();
+  const post = await poster();
+  const [r] = await quietly(() => post({ action: "report", claim: CLAIM, results: [{ seq: 60, outcome: "defer", retryAt: ISO(0), reason: "accept lane: sampled", laneSkip: true }] }));
+  assert.equal(r[0], 200);
+  assert.deepEqual(db.prepare("SELECT seq, mode FROM sub_lane_skip").all().map((x) => [x.seq, x.mode]), [[60, "shadow"]]);
+  const { db: d2, store } = await storeWith([["subS", 1], ["subL", 1], ["subN", 1]]);
+  d2.prepare("INSERT INTO sub_lane_skip (seq, mode, at, claim) VALUES (1000, 'shadow', ?, ?)").run(ISO(0), CLAIM);
+  d2.prepare("INSERT INTO sub_lane_skip (seq, mode, at, claim) VALUES (1001, 'live', ?, ?)").run(ISO(0), CLAIM);
+  const seqs = (fs) => fs.map((f) => f.seq).sort((a, b) => a - b);
+  assert.deepEqual(seqs(await store.claim(10, 1e9, "c20261218120004hzl0a1b2c40", 3600, NOW, ISO(0), { noLocal: true, laneSkip: "shadow", strictN: true })), [1002], "shadow: both marks");
+  d2.exec("UPDATE sub_queue SET state = 'queued', claim = NULL, claim_until = NULL");
+  assert.deepEqual(seqs(await store.claim(10, 1e9, "c20261218120005hzl0a1b2c41", 3600, NOW, ISO(0), { noLocal: true, laneSkip: "live", strictN: true })), [1000, 1002], "live: the shadow mark ignored");
+});
+
+test("strictN scans past oversized submissions: 210 of 3 files ahead of one of 2, n = 2: the 2-file one is claimed", async () => {
+  const subs = [];
+  for (let i = 0; i < 210; i++) subs.push([`big${String(i).padStart(3, "0")}`, 3]);
+  subs.push(["small", 2]);
+  const { store } = await storeWith(subs);
+  const got = await store.claim(2, 1e9, "c20261218120006hzl0a1b2c42", 3600, NOW, ISO(0), { noLocal: true, laneSkip: "live", strictN: true });
+  assert.deepEqual(got.map((f) => f.seq).sort((a, b) => a - b), [1630, 1631]);
 });

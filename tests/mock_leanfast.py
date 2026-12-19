@@ -179,6 +179,8 @@ def result0(content, commit, path):
         return {"verdict": "rejected", "reason": reason, "env_commit": env}
     if "oldsize" in content:
         return {"verdict": "rejected", "reason": "lint: file larger than 512 KiB", "env_commit": env}
+    if "rejectgithub" in content:   # a real rejection whose text happens to quote the sync fault's message
+        return {"verdict": "rejected", "reason": "Lean error: GitHub compare unavailable (quoted in the proof)", "env_commit": env}
     if "githubdown" in content:   # hz1 could not sync to a newer oma_commit (a GitHub error): a fast fault, no check run
         return {"verdict": "fault", "reason": "GitHub compare unavailable"}
     if "rejectme" in content:
