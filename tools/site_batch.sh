@@ -35,6 +35,12 @@
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 source "$ROOT/tools/batch_lib.sh" || { echo "cannot load tools/batch_lib.sh" >&2; exit 1; }
+# The final reservation (tools/path_reserve.sh)
+if ! { [[ -r $ROOT/tools/path_reserve.sh ]] && source "$ROOT/tools/path_reserve.sh"; }; then
+  # (tools/path_reserve.sh not there, a partial copy: the switch is still read on main; on, nothing is pushed: held)
+  path_reserve_on_commit() { local m; m=$(git -C "$1" show "$2:.github/path-reserve" 2>/dev/null) || return 1; [[ $m =~ ^on($|[[:space:]]) ]]; }
+  path_reserve() { : > "$2"; echo "path reserve: tools/path_reserve.sh is missing: held" >&2; return 2; }
+fi
 REPO="${REPO:?}"; WS="${WS:?}"; BC="${BC:?}"
 SITE="${OMA_SITE:-https://lefttosolve.com}"; LANES="${LANES:-2}"; HOLD_HOURS="${HOLD_HOURS:-48}"
 CHECK="${CHECK:-$ROOT/tools/batch_check.sh}"
@@ -262,7 +268,7 @@ recheck_post() {
 # and SITE_RECHECK_ARTIFACTS (the names of those artifacts, space-separated; unset: none, as before) makes every run pull
 # them first (recheck_outbox_pull, with GH_TOKEN: actions read and write): each artifact's mismatches join the outbox,
 # so a run sends them before anything else and makes no acceptance while any is left; an artifact is deleted once the
-# site took every mismatch (recheck_outbox_send). An artifact listing or download that fails holds every acceptance of
+# site took every mismatch (recheck_outbox_send). An artifact listing, download or unzip that fails holds every acceptance of
 # the run (recheck_outbox_pending: fail closed). The simplest durable store the runner can reach when the site cannot:
 # the D1 tables are the site's, the one place a mismatch could not reach; the actions cache keeps only the newest save of
 # a key prefix (two lanes saving at once would drop one) and is evicted after 7 days unused.
@@ -281,11 +287,63 @@ recheck_outbox_add() {  # <result JSON>: 0 once it is in the outbox (a seq alrea
     printf '%s\n' "$1" >> "$f" || return 1
   } 9>> "$f.lock"
 }
-# recheck_outbox_pull: once per outbox and workflow run (<outbox>.pullrun; <outbox>.pulled: the ids pulled), the artifacts
-# SITE_RECHECK_ARTIFACTS names (above) joined to the outbox; 1 when a listing or a download failed (<outbox>.pullfail:
-# recheck_outbox_pending holds every acceptance then). Nothing without SITE_RECHECK_ARTIFACTS.
+# recheck_outbox_list <name>: the ids of the artifacts named <name> that are not expired, one a line, from EVERY page of
+# the listing (per_page 100, page after page until a page holds fewer than 100; Julian 19 Dec P1: one page only, so the
+# 101st artifact was never pulled). A listing of more than one page is read twice and must give the same ids (an
+# artifact deleted by another lane meanwhile shifts the pages: one could be skipped). 1 (fail closed) when a page could
+# not be read or is not a listing, the two reads differ, or there are more than RECHECK_LIST_PAGES pages (default 20)
+recheck_outbox_list() {
+  local n=$1 max=${RECHECK_LIST_PAGES:-20} p body cnt ids pass first=""
+  [[ $max =~ ^[0-9]+$ ]] && (( max >= 1 )) || max=20
+  for pass in 1 2; do
+    ids=""; p=1
+    while :; do
+      (( p <= max )) || { log "ALERT recheck: the artifacts $n: more than $max pages"; return 1; }
+      body=$(timeout 30 gh api -X GET "repos/$REPO/actions/artifacts" -f name="$n" -f per_page=100 -f page="$p" 2>/dev/null) || return 1
+      cnt=$(jq -er '.artifacts | if type == "array" then length else error("not a listing") end' <<< "$body" 2>/dev/null) || return 1
+      ids+=$(jq -r '.artifacts[] | select(.expired == false) | .id' <<< "$body" 2>/dev/null)$'\n' || return 1
+      (( cnt >= 100 )) || break
+      p=$(( p + 1 ))
+    done
+    ids=$(printf '%s' "$ids" | { grep -E '^[0-9]+$' || true; } | sort -nu)
+    (( p > 1 )) || break   # (one page: nothing to shift)
+    if (( pass == 1 )); then first=$ids; continue; fi
+    [[ $ids == "$first" ]] || { log "ALERT recheck: the artifacts $n changed while they were listed"; return 1; }
+  done
+  [[ -z $ids ]] || printf '%s\n' "$ids"
+}
+# recheck_outbox_take <outbox> <name> <id>: one artifact's mismatches into the outbox. 0 only when the zip was downloaded,
+# unzipped whole (unzip -p's own status: Julian 19 Dec P1, a failed unzip counted as recovered), every non-empty line is
+# a result ({seq: number, ...}) and every mismatch among them (match false) is in the outbox. Anything else: 1 with an
+# ALERT; the caller then neither records the artifact as pulled (so it is never deleted) nor lets this run accept, and
+# the next run pulls it again
+recheck_outbox_take() {
+  local f=$1 n=$2 id=$3 z t line rc=0
+  z=$(mktemp "$f.zip.XXXXXX") || return 1
+  t=$(mktemp "$f.txt.XXXXXX") || { rm -f "$z"; return 1; }
+  if ! timeout 60 gh api "repos/$REPO/actions/artifacts/$id/zip" > "$z" 2>/dev/null; then
+    log "ALERT recheck: the artifact $n (id $id) could not be read: kept for the next run, no acceptance from this run"; rc=1
+  elif ! unzip -p "$z" > "$t" 2>/dev/null; then
+    log "ALERT recheck: the artifact $n (id $id) could not be unzipped: NOT recovered, kept for the next run, no acceptance from this run"; rc=1
+  else
+    while IFS= read -r line || [[ -n $line ]]; do
+      [[ $line =~ [^[:space:]] ]] || continue
+      if ! jq -e 'type == "object" and (.seq | type) == "number"' <<< "$line" > /dev/null 2>&1; then
+        log "ALERT recheck: the artifact $n (id $id) holds a line that is not a result: NOT recovered, kept for the next run, no acceptance from this run"; rc=1; break
+      fi
+      jq -e '.match == false' <<< "$line" > /dev/null 2>&1 || continue
+      recheck_outbox_add "$line" || { log "ALERT recheck: a mismatch of the artifact $n (id $id) could not join the outbox: kept for the next run, no acceptance from this run"; rc=1; break; }
+    done < "$t"
+  fi
+  rm -f "$z" "$t"
+  return "$rc"
+}
+# recheck_outbox_pull: once per outbox and workflow run (<outbox>.pullrun; <outbox>.pulled: the ids pulled whole), the
+# artifacts SITE_RECHECK_ARTIFACTS names (above) joined to the outbox; 1 when a listing or an artifact failed
+# (<outbox>.pullfail: recheck_outbox_pending holds every acceptance then; an artifact that failed is not in .pulled, so
+# recheck_outbox_send never deletes it). Nothing without SITE_RECHECK_ARTIFACTS.
 recheck_outbox_pull() {
-  local f n ids id z line key=${GITHUB_RUN_ID:-local}.${GITHUB_RUN_ATTEMPT:-1}
+  local f n ids id key=${GITHUB_RUN_ID:-local}.${GITHUB_RUN_ATTEMPT:-1}
   [[ -n ${SITE_RECHECK_ARTIFACTS:-} ]] || return 0
   f=$(recheck_outbox_file) || return 1
   # (once per workflow run: a runner kept between runs pulls again in the next one)
@@ -293,22 +351,15 @@ recheck_outbox_pull() {
   printf '%s\n' "$key" > "$f.pullrun" || return 1; touch "$f.pulled" || return 1; rm -f "$f.pullfail"
   for n in $SITE_RECHECK_ARTIFACTS; do
     [[ $n =~ ^[A-Za-z0-9._-]{1,100}$ ]] || continue
-    ids=$(timeout 30 gh api -X GET "repos/$REPO/actions/artifacts" -f name="$n" -f per_page=100 \
-      --jq '.artifacts[] | select(.expired == false) | .id' 2>/dev/null) || { : > "$f.pullfail"; log "ALERT recheck: the artifacts $n could not be listed: no acceptance from this run"; continue; }
+    ids=$(recheck_outbox_list "$n") || { : > "$f.pullfail"; log "ALERT recheck: the artifacts $n could not be listed: no acceptance from this run"; continue; }
     for id in $ids; do
       [[ $id =~ ^[0-9]+$ ]] || continue
-      z=$(mktemp "$f.zip.XXXXXX") || { : > "$f.pullfail"; continue; }
-      if timeout 60 gh api "repos/$REPO/actions/artifacts/$id/zip" > "$z" 2>/dev/null; then
-        while IFS= read -r line; do
-          jq -e 'type == "object" and (.seq | type) == "number" and .match == false' <<< "$line" > /dev/null 2>&1 || continue
-          recheck_outbox_add "$line" || : > "$f.pullfail"
-        done < <(unzip -p "$z" 2>/dev/null)
+      if recheck_outbox_take "$f" "$n" "$id"; then
         grep -qx "$id" "$f.pulled" 2>/dev/null || printf '%s\n' "$id" >> "$f.pulled"
         log "recheck: the mismatches of an earlier run (artifact $n, id $id) joined the recheck outbox"
       else
-        : > "$f.pullfail"; log "ALERT recheck: the artifact $n (id $id) could not be read: no acceptance from this run"
+        : > "$f.pullfail"
       fi
-      rm -f "$z"
     done
   done
   [[ ! -e $f.pullfail ]]
@@ -398,15 +449,22 @@ recheck_settle() {
   return 1
 }
 # accept_index_commit <seconds>: the commit of main the site's index describes (the queue's main_state, read only; one
-# try, cut at <seconds>, its token at 5 s), when it is published (no sync pending) and its object is here (a commit this
-# run fetched with main: an index ahead of it cannot be attested here); fails otherwise
+# try, cut at <seconds>, its token at 5 s), when it is published (no sync pending) and its object is here; fails
+# otherwise. An index ahead of this clone (another lane landed and synced it since this run fetched main: the usual case
+# at a landing step) is fetched once (main, into refs/batch/accept-main; SITE_ACCEPT_FETCH_SECONDS, 20, cut at
+# land_until), so it can still be attested here; a commit main does not have after that fetch: fails
 accept_index_commit() {
-  local oidc c
+  local oidc c w
   oidc=$(token 5 2>/dev/null) && [[ -n $oidc ]] || return 1
   c=$(OIDC="$oidc" jq -nc '{action: "main_state", oidc: env.OIDC}' |
     curl -sS -m "$1" -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null |
     jq -r 'select(.ok == true and .state.pending == null) | .state.commit // empty | strings | select(test("^[0-9a-f]{40}$"))' 2>/dev/null) || return 1
-  [[ -n $c ]] && GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$c^{commit}" 2>/dev/null < /dev/null || return 1
+  [[ -n $c ]] || return 1
+  if ! GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$c^{commit}" 2>/dev/null < /dev/null; then
+    w=${SITE_ACCEPT_FETCH_SECONDS:-20}; [[ $w =~ ^[0-9]{1,3}$ ]] || w=20; w=$(lu_cap "$(( 10#$w ))")
+    (( w >= 1 )) && timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/accept-main" 2>/dev/null < /dev/null || return 1
+    GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$c^{commit}" 2>/dev/null < /dev/null || return 1
+  fi
   printf '%s' "$c"
 }
 # accept_admit <index> <env_commit> <main>: the lane's own landing rules on the file, as plan() applies them before a
@@ -467,13 +525,35 @@ accept_shadow() {
   if (( ${#RMIS[@]} )); then log "accept shadow: not sent: a re-check here disagreed with the checking server in this run (no acceptance from this runner)"; return 0; fi
   if recheck_outbox_pending; then log "accept shadow: not sent: a re-check mismatch of this runner has not reached the site yet (no acceptance until it has)"; return 0; fi
   for k in "${ks[@]}"; do ASHADOW[$k]=1; done   # (sent once, whatever comes of it: no retry)
-  # (two calls at most: main_state, then the accept)
-  if ! time_left "$(( 2 * m + 10 ))" || (( lu > 0 && $(date +%s) + 2 * m + 10 >= lu )); then log "accept shadow: not sent (no time for it)"; return 0; fi
+  # (main_state, read again after the files are read, then the accept: three calls, and a fetch of main at most twice)
+  if ! time_left "$(( 3 * m + 50 ))" || (( lu > 0 && $(date +%s) + 3 * m + 50 >= lu )); then log "accept shadow: not sent (no time for it)"; return 0; fi
   # (the main the site's index describes, its queue's main_state (read only), so each file's env_commit can be attested
   # an ancestor of it here: the site never compares snapshot_commit, Julian's rule S2; no answer: no attestation)
-  local ixc="" ec anc ad vf pre
+  # Read again once the files are read (prod 19 Dec, claim c20261219161352381816038: the files' git reads took minutes,
+  # the index moved meanwhile, and all 55 rows read admit_stale and env_commit_unknown: the site binds admitAt to the
+  # index in the row's own transaction). Moved: the files are read once more on the new commit when the time that took
+  # fits again, else sent as read (the site refuses them, never credits them).
+  local ixc="" ix2 t0 tb
   ixc=$(accept_index_commit "$m") || ixc=""
-  files=$(for k in "${ks[@]}"; do
+  t0=$(date +%s); files=$(accept_files "$ixc") || files=""; tb=$(( $(date +%s) - t0 ))
+  ix2=$(accept_index_commit "$m") || ix2=""
+  if [[ $ix2 != "$ixc" ]]; then
+    if [[ -n $ix2 ]] && time_left "$(( tb + 2 * m + 30 ))" && (( lu == 0 || $(date +%s) + tb + 2 * m + 30 < lu )); then
+      log "accept shadow: the site's index of main moved from ${ixc:-none} to $ix2 while the files were read (${tb}s): read again on it"
+      ixc=$ix2; t0=$(date +%s); files=$(accept_files "$ixc") || files=""; tb=$(( $(date +%s) - t0 ))
+    else
+      log "accept shadow: the site's index of main moved from ${ixc:-none} to ${ix2:-unknown} while the files were read (${tb}s): sent as read (no time to read them again)"
+    fi
+  fi
+  log "accept shadow: index of main ${ixc:-none}, $(jq -r '[.[]? | select(.envOnMain != null)] | length' <<< "${files:-[]}" 2>/dev/null || echo "?") of $(jq -r 'length' <<< "${files:-[]}" 2>/dev/null || echo "?") env_commits attested on it, files read in ${tb}s"
+  if [[ -z $files || $files == "[]" ]]; then log "accept shadow: nothing to send (no content_sha256 in the results)"; return 0; fi
+  oidc=$(token 5 2>/dev/null) && [[ -n $oidc ]] || { log "accept shadow: not sent (no OIDC token)"; return 0; }
+  accept_send "$m"
+}
+# accept_files <the index's commit of main, or empty>: the accept call's files (accept_shadow's ks), as one JSON array
+accept_files() {
+  local ixc=$1 k ec anc ad vf pre
+  for k in "${ks[@]}"; do
     vf="$BC/v.$k.json"; [[ -s $BC/v.$k.hz.json ]] && vf="$BC/v.$k.hz.json"   # (a sampled file: the checking server's result)
     ec=$(jq -r '.env_commit // "" | strings' "$vf" 2>/dev/null) || ec=""
     anc=""; [[ $ec =~ ^[0-9a-f]{40}$ && -n $ixc ]] && GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$ec" "$ixc" 2>/dev/null < /dev/null && anc=$ixc
@@ -491,9 +571,11 @@ accept_shadow() {
        verdict: (.verdict // null), bytes: (.content_bytes // .bytes // null), jobId: (.job_id // null),
        attempt: (.attempt // null), failedCheck: (.failed_check // null), receipt: (.receipt // null)}
       | select((.sha256 | type) == "string" and (.sha256 | test("^[0-9a-f]{64}$")))' "$vf" 2>/dev/null
-  done | jq -sc '.' 2>/dev/null) || files=""
-  if [[ -z $files || $files == "[]" ]]; then log "accept shadow: nothing to send (no content_sha256 in the results)"; return 0; fi
-  oidc=$(token 5 2>/dev/null) && [[ -n $oidc ]] || { log "accept shadow: not sent (no OIDC token)"; return 0; }
+  done | jq -sc '.' 2>/dev/null
+}
+# accept_send <seconds>: the accept call itself (accept_shadow's files, oidc and ks), its answer read as before
+accept_send() {
+  local m=$1 code ao k
   ao="$BC/accept.$BASHPID.out"
   code=$(OIDC="$oidc" jq -nc --arg c "$CLAIM" --argjson f "$files" '{action: "accept", claim: $c, files: $f, oidc: env.OIDC}' 2>/dev/null |
     curl -sS -m "$m" -o "$ao" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null) || code=000
@@ -1622,6 +1704,17 @@ if [[ $SPLIT == land ]] && (( ! REMOTE )); then SPLIT_NOREMOTE=1; log "land: the
 elif (( NOLOCAL )) && { (( ! REMOTE )) || { [[ ${SITE_REMOTE_ACCEPT:-check} != land ]] && ! [[ $SPLIT == land && $LAND_STOP == 1 ]]; }; }; then
   log "error: SITE_NO_LOCAL_LEAN=1 ($nl_src) needs the checking server in land mode (SITE_REMOTE_WAVES=1, SITE_REMOTE_ACCEPT=land, LEANFAST_URL, LEANFAST_KEY_ID, LEANFAST_SECRET; SITE_SECOND_TRY not 0): nothing claimed, nothing checked"
   exit 9
+fi
+# (remote, files checked here kept in reserve: the wait for the server ends by the deadline less SITE_CHECK_MAX and 60 s,
+# tools/site_batch_remote.sh r_until. A claim taken later than that less the heads read (SITE_HEADS_READ_SECONDS) and a
+# minimum wait, SITE_CLAIM_REMOTE_MIN (600 s; 0: off), would reach the server with no time left and only lapse held: 19 Dec,
+# c202612191626423144324032, 101 files claimed 5 min before that end, none sent. Nothing is claimed then.)
+if (( REMOTE && ! NOLOCAL && deadline > 0 )) && [[ -z $SPLIT ]]; then
+  crm=${SITE_CLAIM_REMOTE_MIN:-600}; [[ $crm =~ ^[0-9]{1,6}$ ]] || crm=600; crm=$(( 10#$crm ))
+  chr=${SITE_HEADS_READ_SECONDS:-300}; [[ $chr =~ ^[0-9]{1,6}$ ]] || chr=300; chr=$(( 10#$chr ))
+  if (( crm > 0 )) && ! time_left "$(( check_max + 60 + chr + crm ))"; then
+    log "the run's deadline is too near for the checking server to get this claim (SITE_CHECK_MAX ${check_max}s, heads ${chr}s, SITE_CLAIM_REMOTE_MIN ${crm}s): nothing claimed"; exit 0
+  fi
 fi
 claim_n=${SITE_BATCH_MAX:-100}; LOCAL_ONLY=0
 # (0: claim nothing. The site reads a claim's n of 0 as its default, 100, so n 0 is never sent)
@@ -3411,6 +3504,22 @@ if (( has_accepted )); then
     merger_push_s=150
     if (( ${yield_waits:-0} < 90 )) && yield_capped && ! merger_push_ok "$LIVE"; then yield_stamp; yield_waits=$(( ${yield_waits:-0} + 1 )); log "the merger's turn: its opening passed while the push was prepared: not pushed"; continue; fi
     (( w <= merger_push_s )) || w=$merger_push_s   # (inside an opening: the push ends before the merger reads main)
+    # (the final reservation of every landed path, right before the push, while .github/path-reserve is on on the main
+    # pushed onto (tools/path_reserve.sh; Julian's P1, 19 Dec 13:36Z): each path as its receipt's own landing (never held
+    # by that receipt's own acceptance); a path the site reserved for ANOTHER receipt credited at acceptance keeps its
+    # place, planned again without it; no answer: not pushed, again after a pause)
+    if path_reserve_on_commit "$WS" "$LIVE"; then
+      rsv=(); for i in "${LANDED[@]}"; do rsv+=("${PATHS[$i]}#${SEQ[$i]}"); done
+      rr=0; path_reserve "site:${CLAIM:-claim}" "$BC/reserve-lost.tsv" "${rsv[@]}" || rr=$?
+      if (( rr == 2 )); then log "the landed paths could not be reserved (no answer from the site): not pushed"; lu_sleep $(( 5 + 5 * (pushes % 4) )); pushes=$(( pushes + 1 )); continue; fi
+      if (( rr == 1 )); then
+        for i in "${LANDED[@]}"; do
+          by=$(awk -F'\t' -v p="${PATHS[$i]}" '$1 == p { print $2; exit }' "$BC/reserve-lost.tsv")
+          [[ -z $by ]] || keep_place "$i" "reserved by the site for its $by (credited at acceptance): not landed beside it, tried again"
+        done
+        continue
+      fi
+    fi
     pushes=$(( pushes + 1 ))
     # A plain fast-forward could restore discarded commits if main rewound after retip.
     # Require the remote tip to equal the landing commit's sole parent.

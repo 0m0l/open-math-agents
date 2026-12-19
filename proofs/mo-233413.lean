@@ -3,17 +3,14 @@ import Mathlib
 
 open OMA.S_mo_233413 in
 theorem OMA.solution : type_of% @OMA.S_mo_233413.main := by
-  refine ⟨isConnected_iff_connectedSpace.mp (isConnected_Icc zero_le_one), ?_⟩
-  rintro ⟨mul, hmul⟩
-  have h0 : (0 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
-  have h1 : (1 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
-  have e : leftHalf ⟨1, h1⟩ = rightHalf ⟨0, h0⟩ := by
-    apply Subtype.ext
-    show (1 : ℝ) / 2 = (0 + 1) / 2
-    norm_num
-  have a := (hmul (ContinuousMap.const I ⟨0, h0⟩) (ContinuousMap.const I ⟨1, h1⟩) ⟨1, h1⟩).1
-  have b := (hmul (ContinuousMap.const I ⟨0, h0⟩) (ContinuousMap.const I ⟨1, h1⟩) ⟨0, h0⟩).2
-  rw [e] at a
-  rw [a] at b
-  have c := congrArg Subtype.val b
-  simp at c
+  refine ⟨Subtype.connectedSpace (isConnected_Icc zero_le_one), ?_⟩
+  rintro ⟨mul, h⟩
+  let p : FreePath := ContinuousMap.const _ ⟨0, by simp⟩
+  let q : FreePath := ContinuousMap.const _ ⟨1, by simp⟩
+  have h1 := (h p q ⟨1, by simp⟩).1
+  have h2 := (h p q ⟨0, by simp⟩).2
+  have e : leftHalf ⟨1, by simp⟩ = rightHalf ⟨0, by simp⟩ := by
+    apply Subtype.ext; simp [leftHalf, rightHalf]
+  rw [e, h2] at h1
+  have := congrArg Subtype.val h1
+  simp [p, q] at this

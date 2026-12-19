@@ -37,7 +37,8 @@
  * Scope (LANE_ACTIONS; anything else, a valid key included: 403 lane_action_refused):
  *   claim       live: up to OMA_ACCEPT_LANE_MAX_FILES files (default and cap 200, the route's MAX_FILES); shadow: up to
  *               OMA_ACCEPT_LANE_SHADOW_FILES (default 20, cap 50: a sample, the GitHub lanes already record their own
- *               receipts). Always noLocal (hz1's verdict is final on this path); needsLocalOnly, dead, main never passed on
+ *               receipts). Always noLocal (hz1's verdict is final on this path); needsLocalOnly, dead, main never passed on;
+ *               newPaths (true or 1: only submissions with no file on main, lib/submitstore.ts claim) passed on as true
  *   renew       the claim's lease (the checks take longer than a lease's first minutes); detail allowed (read only)
  *   report      "defer" (back to the queue, no attempt spent; keep, needsLocal and slowPassed never: the GitHub lanes'
  *               marks), with a retryAt no later than LANE_DEFER_MAX_S (6 h) from now, so a key can never park a file:
@@ -157,7 +158,8 @@ export function laneGate(b: Record<string, unknown>, p: LanePolicy, mode: LaneMo
     case "claim": {
       const cap = mode === "live" ? p.maxFiles : Math.min(p.shadowFiles, p.maxFiles);
       const asked = Math.floor(Number(b.n) || cap);
-      return { ok: true, action: a, body: { action: a, claim: b.claim, n: Math.max(1, Math.min(asked, cap)), noLocal: true } };
+      return { ok: true, action: a, body: { action: a, claim: b.claim, n: Math.max(1, Math.min(asked, cap)), noLocal: true,
+        ...(b.newPaths === true || b.newPaths === 1 ? { newPaths: true } : {}) } };
     }
     case "renew":
       return { ok: true, action: a, body: { action: a, claim: b.claim, ...(b.detail === true ? { detail: true } : {}) } };
@@ -203,7 +205,7 @@ export function laneGate(b: Record<string, unknown>, p: LanePolicy, mode: LaneMo
 export type LaneDb = {
   prepare(sql: string): { bind(...v: unknown[]): { first<T = Record<string, unknown>>(): Promise<T | null>; run(): Promise<unknown> } };
 };
-type Verify = (rc: unknown, expect: { seq: number; path: string; sha256: string }, now: Date) => Promise<{ ok: boolean; reason?: string; record?: Record<string, unknown> }>;
+type Verify = (rc: unknown, expect: { seq: number; path: string; sha256: string; claim?: string | null; gitBlob?: string | null }, now: Date) => Promise<{ ok: boolean; reason?: string; record?: Record<string, unknown> }>;
 
 /**
  * Marks the receipts this claim holds and gives up on (laneSkip rows), for the mode they were given up in (live; shadow
@@ -246,7 +248,7 @@ export async function laneRejections(db: LaneDb, verify: Verify, claim: string, 
        WHERE r.seq = ?1 AND q.claim = ?2 AND q.state = 'claimed'`).bind(o.seq, claim).first<{ path: string; sha256: string; git_blob: string }>() : null;
     if (!held) why = "not_held";
     else {
-      const v = await verify(receipt, { seq: o.seq as number, path: held.path, sha256: held.sha256 }, now);
+      const v = await verify(receipt, { seq: o.seq as number, path: held.path, sha256: held.sha256, claim, gitBlob: held.git_blob }, now);
       const kid = String((v.record ?? {}).key_id ?? "");
       if (!v.ok) why = v.reason ?? "refused";
       else if (/^hz1-test/.test(kid)) why = "test_key";
