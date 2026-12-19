@@ -4,7 +4,7 @@ import { getPrList } from "@/lib/submissions";
 import { cachedJSON } from "@/lib/edgecache";
 import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, deadBatchSet, earliestCacheKey, earliestView, openPrSet, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
 import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
-import { PR_LEDGER_MAX_ROWS, acceptRedAlertDrill, acceptCreditArmed, acceptKillRecord, acceptRecheck, acceptShadow, acceptSummary, ensureAcceptSchema, parseAcceptFiles, parsePrLedgerPut, prLedgerPut } from "@/lib/acceptshadow";
+import { PR_LEDGER_MAX_ROWS, acceptRedAlertDrill, acceptCreditArmed, acceptKillRecord, acceptRecheck, acceptShadow, acceptSummary, acceptUnmirroredExist, ensureAcceptSchema, parseAcceptFiles, parsePathReserve, parsePrLedgerPut, pathReserve, prLedgerPut } from "@/lib/acceptshadow";
 import { acceptHolds } from "@/lib/acceptholds";
 import { laneGate, laneKeyName, laneMode, laneRejections, laneSkipMarks, takeLaneRate, type LaneMode } from "@/lib/acceptlane";
 import { laneAdmit } from "@/lib/acceptadmit";
@@ -12,6 +12,8 @@ import { isShorter, mainInvalidateAction, mainStateAction, mainSyncAction, normL
 // (the workflows whose OIDC token the queue takes: the lanes' batch-pr.yml; and, for pr_ledger_put only, the PR ingester)
 const QUEUE_FILES: readonly string[] = ["batch-pr.yml"];
 const QUEUE_LEDGER_FILES: readonly string[] = ["batch-pr.yml", PR_INGEST_FILE];
+// (path_reserve: every publisher of main, the lanes' batch-pr.yml and the merger's backlog.yml; that action only)
+const QUEUE_RESERVE_FILES: readonly string[] = ["batch-pr.yml", "backlog.yml"];
 import { purgeCandidatesAction, purgeConfirmAction, purgeGate } from "@/lib/mainpurge";
 
 /** A receipt is claimed only once the merger's list of open pull requests is this much newer than it: the batch job then
@@ -114,6 +116,12 @@ async function get(req: Request) {
  *   accept_red_alert_drill {seq}: one forced RED ALERT for that shadow row (never a credited one): the alert row, the
  *          summary's redAlertDrills and the ACCEPT_RED_ALERT log line, crediting nothing (lib/acceptshadow.ts
  *          acceptRedAlertDrill): {ok, alerted}
+ *   path_reserve {holder, items: [{path, seq?}] (or paths), ttl?}: a publisher's final reservation of the paths it is about
+ *          to push (lib/acceptshadow.ts pathReserve; tools/path_reserve.sh), the one action that also takes the merger's
+ *          backlog.yml@main token: {ok, required, reserved, until?, results: {<path>: {ok, by?}}}. A path held by a
+ *          receipt credited at acceptance (mirror not done) answers ok: false, by "receipt <seq>": not pushed. With every
+ *          accept switch off and no credited row unmirrored nothing can hold a path: all ok, nothing written (reserved:
+ *          false); required: whether a credit at acceptance may exist (the holds, lib/acceptholds.ts)
  */
 async function post(req: Request) {
   const store = submitStore();
@@ -169,7 +177,7 @@ async function post(req: Request) {
   } else {
     // (the lanes' batch-pr.yml on main for every action; the PR ingester's pr-ingest.yml on main for pr_ledger_put ONLY)
     const ledgerPut = b.action === "pr_ledger_put";
-    const files = ledgerPut ? QUEUE_LEDGER_FILES : QUEUE_FILES;
+    const files = ledgerPut ? QUEUE_LEDGER_FILES : b.action === "path_reserve" ? QUEUE_RESERVE_FILES : QUEUE_FILES;
     const claims = await verifyWorkflowToken(b.oidc, files);
     if (!claims || !files.some((w) => claims.workflow_ref === `${claims.repository}/.github/workflows/${w}@refs/heads/main`)) {
       return json({ error: "unauthorized" }, 401);
@@ -372,6 +380,25 @@ async function post(req: Request) {
       if (bad.length) console.error(`ALERT accept kill switch set: runner re-check mismatch on receipt(s) ${bad.map((x) => x.seq).join(", ")} (D1 sub_meta 'accept_kill'; no accept write or mirror until an operator removes it)`);
       return json({ ok: true, killed: r.killed, results: r.results });
     }
+    case "path_reserve": {
+      // (the final reservation of each path a publisher is about to push: lib/acceptshadow.ts PATH_RESERVE_*)
+      const body = parsePathReserve(b);
+      if (!body) return json({ error: "bad_request", hint: "holder: 1-120 [A-Za-z0-9:#@+,._-]; items: 1-200 distinct {path, seq?}; ttl: 300-3600" }, 400);
+      const a = await acceptEnv();
+      const h = a?.acceptHoldsEnv() ?? null;
+      const allOk = () => Object.fromEntries(body.items.map((it) => [it.path, { ok: true }]));
+      // (no submissions binding: no receipt can be credited at acceptance; nothing to reserve against)
+      if (!h) return json({ ok: true, required: false, reserved: false, results: allOk() });
+      await store.init();
+      const required = h.credit || h.kill || (await acceptUnmirroredExist(h.db));
+      // (every accept switch off and no credited row unmirrored: nothing written, as before; the shadow records leases, so
+      // its rows show the receipts a live credit would have refused 'path_reserved')
+      if (!required && !a?.acceptShadowEnv()) return json({ ok: true, required: false, reserved: false, results: allOk() });
+      const r = await pathReserve(h.db, body, now);
+      const lost = Object.entries(r.results).filter(([, v]) => !v.ok);
+      if (lost.length) console.log({ event: "path_reserve_held", holder: body.holder, lost: lost.slice(0, 20) });
+      return json({ ok: true, required, reserved: true, until: r.until, results: r.results });
+    }
     case "accept_summary": {
       // the shadow's accuracy (read only): agreement with the real outcomes, of would_credit and of would_credit_sans_ledger
       // (sansLedger: the PR ledger's reasons left out), disagreements by reason, the mirror's lag
@@ -392,7 +419,7 @@ async function post(req: Request) {
       return json({ ok: true, ...(await acceptRedAlertDrill(sh.db, b.seq as number, now)) });
     }
     default:
-      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm | accept | mirrored | mirror_pending | pr_ledger_put | recheck | accept_summary | accept_red_alert_drill" }, 400);
+      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm | accept | mirrored | mirror_pending | pr_ledger_put | recheck | accept_summary | accept_red_alert_drill | path_reserve" }, 400);
   }
 }
 export const GET = guarded(get);

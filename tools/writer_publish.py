@@ -235,6 +235,57 @@ def land_audit_marks(root, rows):
     return marks
 
 
+PATH_RESERVE_SH = Path(__file__).resolve().parent / 'path_reserve.sh'
+SITE_REF_KEY = re.compile(r'c[0-9]{1,64}:([0-9]{1,18})')
+
+
+def path_reserve_on(repo, main):
+    """.github/path-reserve on `main` ("on" or "on <unix time>" until then; tools/path_reserve.sh path_reserve_on):
+    the final reservation of every path pushed (Julian's P1, 19 Dec 13:36Z). Absent or unreadable: off."""
+    try:
+        if not git(repo, 'ls-tree', main, '--', '.github/path-reserve'):
+            return False
+        parts = git(repo, 'show', f'{main}:.github/path-reserve').split()
+    except (subprocess.SubprocessError, OSError, UnicodeDecodeError):
+        return False
+    if not parts or parts[0] != 'on' or len(parts) > 2:
+        return False
+    return len(parts) == 1 or (re.fullmatch(r'[1-9][0-9]{9}', parts[1]) is not None and time.time() < int(parts[1]))
+
+
+def reserve_paths(rows, holder='publisher'):
+    """The final reservation (the site's sub_path_reserve, through tools/path_reserve.sh) of every path the rows land,
+    right before the push: (held, answered). held: the rows with a path the site reserved for a receipt credited at
+    acceptance (another receipt than a [site] row's own); answered False: no usable answer, nothing may be pushed."""
+    args, owner = [], {}
+    for row in rows:
+        m = SITE_REF_KEY.fullmatch(str(row.get('ref_key', ''))) if row.get('lane') == 'site' else None
+        for path in ([item['path'] for item in row['files']] if 'files' in row else [row['path']]):
+            arg = f'{path}#{int(m[1])}' if m else path
+            if path not in owner:
+                args.append(arg)
+            owner.setdefault(path, []).append(row)
+    lost = set()
+    with TemporaryDirectory() as scratch:
+        out = Path(scratch) / 'lost.tsv'
+        for start in range(0, len(args), 200):
+            try:
+                rc = subprocess.run(['bash', str(PATH_RESERVE_SH), 'reserve', holder, str(out), *args[start:start + 200]],
+                                    timeout=150, stdout=subprocess.DEVNULL).returncode
+            except (subprocess.SubprocessError, OSError):
+                return [], False
+            if rc not in (0, 1):
+                return [], False
+            if rc == 1:
+                lost.update(line.split('\t', 1)[0] for line in out.read_text().splitlines() if line)
+    held = []
+    for path in sorted(lost):
+        for row in owner.get(path, []):
+            if all(row is not other for other in held):
+                held.append(row)
+    return held, True
+
+
 def land_stopped(root, repo, main):
     """The stop on main (its tree read here); a tree that cannot be read counts while the switch is on or shadow."""
     try:
@@ -1335,6 +1386,15 @@ class Publisher:
             # A new ordinary admission cannot reserve a path between this
             # snapshot and the transport. Older DB claims are checked by stage().
             blockers = writer_blockers(root, self.order_directory, waiting())
+            # (the final reservation of every path, right before the push (tools/path_reserve.sh): not reserved, or no
+            # answer, nothing is pushed this turn; the plan is built again later)
+            if path_reserve_on(repo, plan['main_before']):
+                reserved_out, answered = reserve_paths(members, 'durable-writer')
+                if reserved_out or not answered:
+                    self.prepared = None
+                    print('durable writer: not pushed: ' + ('a path is reserved by the site for a receipt credited at '
+                          'acceptance' if answered else 'the final reservation got no answer'), flush=True)
+                    return
             deferred = []
             with publication_attempt(root):
                 self.prepared = None  # Rebuild if a final exact-head read refused a member.
@@ -4081,6 +4141,17 @@ class SolePublisher:
             prs = [row for row in prs if row not in late_prs]
         if not self.ordinary_order_clear(prs):
             dropped.extend(self.order_late)
+        # (the final reservation of every path the push lands, last, while .github/path-reserve is on on this main
+        # (tools/path_reserve.sh): a row with a path the site reserved for a receipt credited at acceptance is held, not
+        # returned: it waits in the store (the plan is built again without it); no answer: nothing pushed this turn)
+        if not dropped and path_reserve_on(self.repo, main):
+            reserved_out, answered = reserve_paths(merged)
+            if not answered:
+                self.not_before = time.time() + 30
+                return False
+            if reserved_out:
+                self.log(f'{len(reserved_out)} rows held: a path is reserved by the site for a receipt credited at acceptance')
+                dropped.extend(reserved_out)
         return not dropped
 
     def sweep_staging(self):

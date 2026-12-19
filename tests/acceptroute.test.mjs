@@ -32,7 +32,7 @@ const STUBS = {
   "@/lib/ghoidc": `export const PR_INGEST_FILE = "pr-ingest.yml";
     export const verifyWorkflowToken = async (t, allowed = ["verdict.yml", "backlog.yml", "batch-pr.yml"]) => {
       globalThis.__allowed = [...(globalThis.__allowed ?? []), allowed];
-      const w = { good: "batch-pr.yml", ingest: "pr-ingest.yml" }[t];
+      const w = { good: "batch-pr.yml", ingest: "pr-ingest.yml", merger: "backlog.yml" }[t];
       return w && allowed.includes(w) ? { repository: "o/r", workflow_ref: "o/r/.github/workflows/" + w + "@refs/heads/main" } : null;
     };`,
   "@/lib/submissions": "export const getPrList = async () => null;",
@@ -282,4 +282,33 @@ test("RED ALERT drill (Julian, 08:29Z): accept_red_alert_drill {seq} forces one 
   assert.deepEqual({ ...db.prepare("SELECT * FROM sub_queue WHERE seq = 5").get() }, q0, "nothing credited or moved");
   const [, sum] = await post({ action: "accept_summary", oidc: "good" });
   assert.deepEqual([sum.redAlerts, sum.redAlertDrills, sum.redAlertRows.map((x) => [x.seq, x.kind, x.forced])], [0, 1, [[5, "drill", true]]]);
+});
+
+test("path_reserve (the final reservation, Julian's P1 19 Dec): every switch off answers all ok and writes nothing; the merger's backlog.yml token for this action only; a receipt credited at acceptance holds its path", async () => {
+  const { db, dbx } = await setup();
+  const { POST } = await import("../app/api/queue/route.ts");
+  const post = async (body) => { const r = await POST(new Request("http://x/api/queue", { method: "POST", body: JSON.stringify(body) })); return [r.status, await r.json()]; };
+  const ask = (oidc, paths) => post({ action: "path_reserve", oidc, holder: "merger:7", paths });
+  globalThis.__acc = null; globalThis.__hold = undefined;
+  // every switch off (no binding for the holds): all ok, nothing written, as today
+  assert.deepEqual(await ask("good", ["proofs/a.lean"]), [200, { ok: true, required: false, reserved: false, results: { "proofs/a.lean": { ok: true } } }]);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name = 'sub_path_reserve'").get().n, 0);
+  // the merger's token: path_reserve only
+  assert.equal((await ask("merger", ["proofs/a.lean"]))[0], 200);
+  assert.equal((await post({ ...accept, oidc: "merger" }))[0], 401, "the merger's token takes no other action");
+  assert.equal((await ask("nobody", ["proofs/a.lean"]))[0], 401);
+  assert.equal((await post({ action: "path_reserve", oidc: "good", holder: "x", paths: ["../a.lean"] }))[0], 400);
+  // the binding present, credit off, nothing unmirrored, shadow off: all ok, nothing written
+  globalThis.__hold = { db: dbx, credit: false, kill: false };
+  assert.deepEqual((await ask("good", ["proofs/a.lean"]))[1].reserved, false);
+  // live: receipt 5 credited at acceptance (mirror pending): its path is held; another path is reserved
+  for (const q of ACCEPT_SCHEMA) db.exec(q);
+  db.prepare("UPDATE sub_queue SET state = 'accepted' WHERE seq = 5").run();
+  db.prepare("INSERT INTO sub_accept (seq, path, sha256, accepted_at, updated_at, would_credit, would_credit_sans_ledger, mirror_state) VALUES (5, 'proofs/a.lean', ?, ?, ?, 1, 1, 'pending')").run("1".repeat(64), ISO(0), ISO(0));
+  globalThis.__hold = { db: dbx, credit: true, kill: false };
+  const [st, a] = await ask("merger", ["proofs/a.lean", "proofs/b.lean"]);
+  assert.equal(st, 200);
+  assert.deepEqual([a.required, a.reserved, a.results], [true, true, { "proofs/a.lean": { ok: false, by: "receipt 5" }, "proofs/b.lean": { ok: true } }]);
+  assert.deepEqual(db.prepare("SELECT path, kind, holder FROM sub_path_reserve ORDER BY path").all().map((x) => ({ ...x })), [{ path: "proofs/b.lean", kind: "publish", holder: "merger:7" }]);
+  globalThis.__hold = undefined;
 });

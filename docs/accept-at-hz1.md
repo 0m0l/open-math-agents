@@ -125,6 +125,34 @@ main lacks it).
   `main_sync_hist`. Shadow stack s2 (shadow-accept r5 + hz-accept-lane r8) holds 0001-0013 in one gap-free sequence:
   r5's 0013 (pr_ledger_epoch) and 0014 (sub_accept_alert) are 0012 and 0013 there; 039/040 are Postgres (another directory and database).
 
+## The final reservation of a path (the cross-lane race, P1 of 19 Dec 13:36Z)
+
+The race: a pull request passed the accepted-hold check (the filing order, `?view=earliest`), the site then credited a
+receipt of the same path at acceptance, and the pull request still published: two credit identities for one path. The
+fix is one row per path, `sub_path_reserve` (migration `0014_sub_path_reserve.sql`, additive; `ACCEPT_SCHEMA` also
+creates it on first use), shared by the accept and every publisher:
+
+- **The accept** (live credit only) refuses `path_reserved` while another holder's publish lease on the path is live,
+  in the same statement that decides the credit; credited, it writes the path's row `kind = 'accept'` in the same D1
+  batch (one transaction; batches are serialized).
+- **Every publisher**, right before its push (`tools/batch_pr.sh` single and group landings, `tools/verdict_one.sh`
+  before `git_merge.sh` or the merge API, `tools/site_batch.sh` direct landings, `tools/writer_publish.py`'s
+  SolePublisher `final_check` and the durable writer), takes `kind = 'publish'` leases through POST `/api/queue`
+  `{action: "path_reserve"}` (`tools/path_reserve.sh`). A path whose accepted receipt is not yet mirrored is refused:
+  that path is held (not pushed, not rejected, tried again later), never dropped; nothing is revoked. A site receipt's
+  own landing (`path#seq`) is never held by its own acceptance.
+- **Ordering.** Whichever of the two writes the row first wins; the other sees it. Accept first: the publisher is
+  refused. Lease first: the accept is refused `path_reserved` (the receipt stays `claimed` and lands the normal way).
+- **Crash.** A lease is never released by a call. It blocks acceptance until its `expires_at` has passed AND main's
+  index (`main_sync`) was observed after it: by then the push is on main (`path_on_main` refuses the accept: honoured)
+  or it never happened (released). An accept row stops holding once its mirror is `done`. No path is stuck forever.
+- **Switch** `.github/path-reserve` on main (`on` or `on <unix until>`): off, every publisher behaves as before and
+  never asks the site; on, a publisher with no answer from the site holds (fails closed). **Turn it on, and apply
+  migration 0014, before `OMA_ACCEPT_CREDIT=1`.** With every accept switch off the action answers all ok and writes
+  nothing; in the shadow (holds on, credit off, nothing accepted unmirrored) leases are written and the shadow records
+  `path_reserved` when contested, which changes no outcome.
+- The action takes batch-pr.yml tokens and, for this action only, backlog.yml (the merger's).
+
 ## Round 4 (contract 9; Julian's answers of 19 Dec 2026)
 
 - The PR ledger follows contract 9 (above). `path_on_main` is unchanged (Julian: kept as is for now).
