@@ -83,6 +83,9 @@ class IngestStoreTest(unittest.TestCase):
         if result.returncode or not result.stdout.startswith('t|'):
             raise unittest.SkipTest('PostgreSQL fixture with migration 039 unavailable')
         cls.with_035 = result.stdout.strip() == 't|t'
+        cls.with_040 = subprocess.run(PSQL, input="SELECT to_regclass('merger_handoff.pr_ingest_ledger') IS NOT NULL;",
+                                      text=True, capture_output=True, env=database_environment(),
+                                      timeout=8).stdout.strip() == 't'
 
     def check(self, body):
         result = subprocess.run(PSQL, input=FIXTURE + body + '\nROLLBACK;\n',
@@ -227,6 +230,8 @@ class IngestStoreTest(unittest.TestCase):
         """)
 
     def test_late_paths_and_late_prs_are_filed_when_seen(self):
+        if self.with_040:
+            self.skipTest('040 (r8): test_040_files_late_paths_no_later_than_their_push')
         self.check(f"""
         SELECT pg_temp.ingest({wire([pr()])});
         SELECT pg_temp.ingest({wire([pr(41, 41, [file('proofs/old.lean', 41)]),
@@ -237,6 +242,32 @@ class IngestStoreTest(unittest.TestCase):
             FROM pr_ingest_path WHERE pr = 7 AND path = 'proofs/late.lean';
         SELECT pg_temp.require(filing_at > '{FILED}', 'a PR first listed behind the watermark is filed when seen')
             FROM pr_ingest_path WHERE pr = 41;
+        """)
+
+    def test_040_files_late_paths_no_later_than_their_push(self):
+        # 040 (r8, review P1-9): a path new to a known PR whose previous file list was complete AND carried
+        # listed_at (the ledger's own reads) is filed at greatest(createdAt, that listed_at - 120 s); otherwise
+        # (a new PR, the blob mode's pages without listed_at, a PR first listed behind the watermark) at createdAt.
+        # 039 filed such paths when first seen (later than the push: not conservative).
+        if not self.with_040:
+            self.skipTest('040 not applied')
+        listed = '2026-12-18T12:00:00Z'
+        self.check(f"""
+        SELECT pg_temp.ingest({wire([pr(), pr(8, 12, [file('proofs/b.lean', 12)], listed_at=listed)])});
+        SELECT pg_temp.ingest({wire([pr(41, 41, [file('proofs/old.lean', 41)]),
+                                     pr(head=11, files=[file(), file('proofs/late.lean', 11)]),
+                                     pr(8, 13, [file('proofs/b.lean', 12), file('proofs/b2.lean', 13)],
+                                        listed_at='2026-12-18T12:10:00Z')])});
+        SELECT pg_temp.require(filing_at = '{FILED}', 'the original path keeps createdAt')
+            FROM pr_ingest_path WHERE pr = 7 AND path = 'proofs/a.lean';
+        SELECT pg_temp.require(filing_at = '{FILED}', 'blob mode (no listed_at): a late path files at createdAt')
+            FROM pr_ingest_path WHERE pr = 7 AND path = 'proofs/late.lean';
+        SELECT pg_temp.require(filing_at = '{FILED}', 'a PR first listed behind the watermark: createdAt')
+            FROM pr_ingest_path WHERE pr = 41;
+        SELECT pg_temp.require(filing_at = '{listed}'::timestamptz - interval '120 seconds',
+                               'after a complete listing: that listing - 120 s, not createdAt: ' || filing_at)
+            FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/b2.lean';
+        SELECT pg_temp.require(listed_at = '2026-12-18T12:10:00Z', 'listed_at kept') FROM pr_ingest_pr WHERE pr = 8;
         """)
 
     def test_ledger_leaves_the_publisher_untouched(self):

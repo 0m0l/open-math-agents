@@ -1,8 +1,11 @@
 -- Rollback of 040_pr_ledger_holds.sql. PENDING REVIEW, NOT APPLIED. Idempotent.
--- Drops pr_ingest_gone and restores 039's pr_ingest_page (5 s sweep tail), byte for byte from 039.
--- Switch .github/pr-ingest to off (and let a running pr-ingest.yml end) first: tools/pr_ledger.py (r7) needs 040.
+-- Drops pr_ingest_gone, pr_ingest_ledger and pr_ingest_pr.listed_at, and restores 039's pr_ingest_page (5 s sweep
+-- tail), byte for byte from 039. Filing times 040 reset to createdAt stay (earlier: conservative).
+-- Switch .github/pr-ingest to off (and let a running pr-ingest.yml end) first: tools/pr_ledger.py (r8) needs 040.
 begin;
 drop table if exists merger_handoff.pr_ingest_gone;
+drop table if exists merger_handoff.pr_ingest_ledger;
+alter table merger_handoff.pr_ingest_pr drop column if exists listed_at;
 create or replace function merger_handoff.pr_ingest_page(page jsonb)
 returns text language plpgsql set search_path = merger_handoff, pg_catalog as $$
 declare

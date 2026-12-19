@@ -1,8 +1,8 @@
 name: pr-ingest
-# PR ledger, listing only (tools/pr_ledger.py, r7): every open PR's proofs/statements/reductions paths, from the
+# PR ledger, listing only (tools/pr_ledger.py, r8): every open PR's proofs/statements/reductions paths, from the
 # GraphQL listing alone (no git, no blob), recorded in the writer Postgres (migrations 039 + 040), and the earliest open
 # (or held: vanished, merged not yet on the site's main) PR per path put to the site's queue (action pr_ledger_put,
-# contract in PR-INGEST-R7.md), which the credit-at-acceptance path reads ('earlier_pr', 'pr_ledger_unknown').
+# contract in docs/pr-ledger-put.md), which the credit-at-acceptance path reads ('earlier_pr', 'pr_ledger_unknown').
 # Gated on .github/pr-ingest on main: shadow = record + put; anything else = nothing runs ('blobs' is the merger's blob
 # mode, tools/merger_intake.sh; never both). Separate from the merger: its own concurrency group, its own GraphQL
 # budget (tools/pr_ledger.py REQUESTS, POINTS_RESERVE). One run at a time, ~45 min each, re-dispatched by the `next`
@@ -29,6 +29,7 @@ jobs:
     timeout-minutes: 54
     permissions:
       contents: read
+      pull-requests: read   # GH_TOKEN falls back to github.token when the App is not configured
       id-token: write   # pr_ledger_put: the site checks this workflow's OIDC token on main (lib/ghoidc.ts, audience lefttosolve.com)
     outputs:
       mode: ${{ steps.switch.outputs.mode }}

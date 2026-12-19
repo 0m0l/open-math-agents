@@ -54,8 +54,9 @@ QUERY = '''query($owner:String!,$name:String!,$cursor:String) {
   }
 }'''
 FILE_QUERY = '''query($owner:String!,$name:String!,$number:Int!,$cursor:String) {
+  rateLimit { remaining resetAt cost }
   repository(owner:$owner,name:$name) { nameWithOwner
-    pullRequest(number:$number) { number headRefOid baseRefName state
+    pullRequest(number:$number) { number headRefOid baseRefName baseRefOid state
       files(first:100,after:$cursor) { totalCount pageInfo { hasNextPage endCursor } nodes { path changeType } }
     }
   }
@@ -147,7 +148,7 @@ def note_github(root, stderr):
     now = int(datetime.now(timezone.utc).timestamp())
     hit = False
     for pattern, name in OWN:
-        if re.search(pattern, stderr or ''):
+        if re.search(pattern, stderr or '', re.IGNORECASE):   # r8: 'Secondary rate limit', 'api rate limit'...
             hit = True
             with (Path(root) / name).open('a') as f:
                 f.write(f'{now}\n')
@@ -225,14 +226,19 @@ def connection(value, items='nodes'):
     return value[items], page
 
 
-def all_files(repo, node, root, budget, read, max_files=MAX_FILES):
+def all_files(repo, node, root, budget, read, max_files=MAX_FILES, pin_base=False):
     """Every changed file of the listed head, or Excluded. Transport errors and OverBudget propagate.
 
-    Every overflow page must still show the listed head AND base (main; the listing reads baseRefName "main"): a
-    push or a retarget between pages changes the list, so the PR is Excluded (changed-while-read), never recorded
-    from a mix of two lists. baseRefOid is not pinned: main moves with every landing, and the three-dot file list
-    (merge base to head) does not change unless the head or the base branch does."""
+    Every overflow page must still show the listed head AND base (main; the listing reads baseRefName "main") and
+    the listed state (OPEN, or MERGED for a merged PR the ledger reads): a push, a retarget, a close or a merge
+    between pages changes the list, so the PR is Excluded (changed-while-read), never recorded from a mix of two
+    lists. pin_base (tools/pr_ledger.py, r8): the base COMMIT (baseRefOid) is pinned too: when main moves, the merge
+    base, and with it GitHub's file list and its cursors, can move (a path would be skipped between pages); the
+    node must then carry a 40-hex baseRefOid and every page must show the same one."""
     files, cursors, value, total = [], set(), node.get('files'), None
+    state = node.get('state', 'OPEN')
+    if pin_base and (not isinstance(node.get('baseRefOid'), str) or not OID.fullmatch(node['baseRefOid'])):
+        raise Excluded('files-unreadable')
     while True:
         try:
             nodes, page = connection(value)
@@ -261,8 +267,9 @@ def all_files(repo, node, root, budget, read, max_files=MAX_FILES):
         other = read(repo, FILE_QUERY, dict(number=node['number'], cursor=page['endCursor']), root, budget)
         other = other.get('pullRequest')
         if (not isinstance(other, dict) or other.get('number') != node['number']
-                or other.get('headRefOid') != node['headRefOid'] or other.get('state') != 'OPEN'
-                or other.get('baseRefName') != node.get('baseRefName', 'main')):
+                or other.get('headRefOid') != node['headRefOid'] or other.get('state') != state
+                or other.get('baseRefName') != node.get('baseRefName', 'main')
+                or pin_base and other.get('baseRefOid') != node['baseRefOid']):
             raise Excluded('changed-while-read')
         value = other.get('files')
 
