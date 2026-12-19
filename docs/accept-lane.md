@@ -56,7 +56,7 @@ hz1, in `$STATE_DIRECTORY/checks.json` (receipt numbers and times only, 0600, en
 file, without a mode, is read as shadow's). In
 live each re-check's retryAt doubles (900 s, 1800 s, 3600 s). Once a receipt reaches the bound (after its last check,
 or when claimed past it) the lane gives it back released at once with `laneSkip: true`, and the site marks it in
-`sub_lane_skip2` (D1, migration 0010; only for a file the reporting claim holds) **for the mode it was given up in**
+`sub_lane_skip2` (D1, migration 0008; only for a file the reporting claim holds) **for the mode it was given up in**
 (`mode` live, or shadow for shadow and off; primary key seq + mode). Lane claims (`noLocal`, `hzl` ids) then leave out
 every submission with a marked queued or claimed file: a live claim only live marks, so a shadow sample's marks never
 carry into live (every sampled file is marked in shadow); a shadow claim both. So:
@@ -66,12 +66,14 @@ carry into live (every sampled file is marked in shadow); a shadow claim both. S
 - the mark is on the site, so it does not expire with the lane's 7-day count or depend on the box's state dir.
 
 The site accepts `laneSkip` only on a `defer` ≤ 60 s away (403 otherwise), in both modes. A rejected file in live is
-reported (terminal), so it is not re-claimed. Migrations: 0009 is af4eeec's `sub_lane_skip` (no mode), left as it
+reported (terminal), so it is not re-claimed. Migrations: 0007 is af4eeec's `sub_lane_skip` (no mode; 0009 on r3), left as it
 was in case it ran on a D1 (`CREATE TABLE IF NOT EXISTS` would keep that table, and live claims would then fail on
-`ls.mode`); 0010 creates `sub_lane_skip2` (with `mode`), moves any 0009 marks into it as **shadow** marks (a live claim
-retries those receipts, never skips one wrongly; this works for either shape of 0009) and drops `sub_lane_skip`.
-Numbering stays clear of shadow-accept-r2's 0005 and 0006; renumber at merge if needed (the table is also in
-`lib/submitstore.ts` SCHEMA and `lib/acceptlane.ts` LANE_SKIP_TABLE, `CREATE TABLE IF NOT EXISTS sub_lane_skip2`).
+`ls.mode`); 0008 (0010 on r3) creates `sub_lane_skip2` (with `mode`), moves any 0007 marks into it as **shadow** marks (a live claim
+retries those receipts, never skips one wrongly; this works for either shape of 0007) and drops `sub_lane_skip`.
+D1 `migrations/submissions/` is one sequence after main's 0001: 0002 `sub_accept`, 0003 `pr_ledger`, 0004
+`sub_lane_rate`, 0005 `sub_accept_fill`, 0006 `pr_ledger_put`, 0007 `sub_lane_skip`, 0008 `sub_lane_skip2` (0007 and 0008
+were 0009 and 0010 on r3; 0008 runs after 0007). The table is also in `lib/submitstore.ts` SCHEMA and
+`lib/acceptlane.ts` LANE_SKIP_TABLE, `CREATE TABLE IF NOT EXISTS sub_lane_skip2`.
 
 ## What it does (one cycle)
 
@@ -329,8 +331,8 @@ revoke: remove the key from `OMA_ACCEPT_LANE_KEYS`.
   16 s), check and sync counts per mode (case 10 too: shadow's checks never use live's bound).
 - `tests/acceptlane.test.mjs` (r3): the D1 kill switch closing claim/main_state/accept, site-verified rejections
   (signed, unsigned, bad signature, wrong file, wrong verdict, unknown key, other blob, test key, not held), the skip
-  mark (only held files, laneSkip only immediate, migrations 0009 + 0010 = the schema, a D1 where af4eeec's 0009 ran
-  still works after 0010, lane claims skip marked submissions and respect n while a GitHub claim still takes them,
+  mark (only held files, laneSkip only immediate, migrations 0007 + 0008 = the schema, a D1 where af4eeec's 0007 ran
+  still works after 0008, lane claims skip marked submissions and respect n while a GitHub claim still takes them,
   strictN in the starvation guard too).
 
 ## Open questions

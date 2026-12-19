@@ -83,7 +83,7 @@ The Worker cannot reach the writer Postgres. The PR ingester (`tools/pr_ledger.p
   or before the receipt was received.
 - Turn-on order: this branch (shadow-accept-r2) deployed, then Julian's migration 040 applied (writer Postgres,
   `supabase/pending-review/`; 039 untouched), then r7 landed on main, then `.github/pr-ingest` = `shadow`.
-- Migration numbers: D1 `migrations/submissions/` 0005 and 0006 here; 0004 and 0009 are claude/hz-accept-lane's;
+- Migration numbers: D1 `migrations/submissions/` 0005 and 0006 here; 0004, 0007 and 0008 are the accept lane's;
   039/040 are Postgres (another directory and database).
 
 ## Round 2, live P1s (Julian's review of 08045ec)
@@ -102,8 +102,8 @@ The Worker cannot reach the writer Postgres. The PR ingester (`tools/pr_ledger.p
   for it); a timeout or runner fault here leaves the checking server's accept standing; landing-rule rejections
   (already on main, not shorter, headers, size) are not compared. A recheck is marked sent only on HTTP 200.
 - P1-7: more than 100 prerequisites is refused `prereqs_too_many` (never truncated).
-- Migrations: `0005_sub_accept_fill.sql` (round 2 shadow), `0006_pr_ledger_put.sql` (the r7 ledger). 0004 and 0009
-  are left to the hz-accept-lane branch (`0004_sub_lane_rate`, `0009_sub_lane_skip`).
+- Migrations: `0005_sub_accept_fill.sql` (round 2 shadow), `0006_pr_ledger_put.sql` (the r7 ledger). 0004, 0007 and
+  0008 are the accept lane's (`0004_sub_lane_rate`, `0007_sub_lane_skip`, `0008_sub_lane_skip2`).
 
 ## Mirror actions (tools/accept_mirror.sh, docs/accept-mirror.md on `claude/accept-mirror-r1`)
 

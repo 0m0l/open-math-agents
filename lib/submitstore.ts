@@ -87,8 +87,8 @@ export const SCHEMA = [
   // needsLocal (a hosted runner had it) clears the mark. Its own table, as sub_slow.
   `CREATE TABLE IF NOT EXISTS sub_needs_local (seq INTEGER PRIMARY KEY, at TEXT NOT NULL)`,
   // receipts the accept lane is done with (lib/acceptlane.ts laneSkipMarks): a lane claim (claim opts.laneSkip) leaves
-  // their submissions out, so the GitHub lanes take them; nothing else reads it (migration 0010: per mode; a new name, as
-  // 0009's sub_lane_skip, without a mode, may exist on a D1 and IF NOT EXISTS would keep it)
+  // their submissions out, so the GitHub lanes take them; nothing else reads it (migration 0008: per mode; a new name, as
+  // 0007's sub_lane_skip, without a mode, may exist on a D1 and IF NOT EXISTS would keep it)
   `CREATE TABLE IF NOT EXISTS sub_lane_skip2 (seq INTEGER NOT NULL, mode TEXT NOT NULL CHECK (mode IN ('live', 'shadow')), at TEXT NOT NULL, claim TEXT NOT NULL, PRIMARY KEY (seq, mode))`,
   `CREATE INDEX IF NOT EXISTS sub_queue_submission ON sub_queue (submission)`,
   `CREATE INDEX IF NOT EXISTS sub_receipts_path ON sub_receipts (path, seq)`,

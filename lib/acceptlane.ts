@@ -18,7 +18,7 @@
  * claim, main_state and accept answer 503 accept_killed (the lane stops); renew and report stay open for the give-back,
  * and no rejection is taken.
  *
- * The lane's skip mark (LANE_SKIP_TABLE, sub_lane_skip2, migration 0010): a defer row with laneSkip: true (the lane is done
+ * The lane's skip mark (LANE_SKIP_TABLE, sub_lane_skip2, migration 0008): a defer row with laneSkip: true (the lane is done
  * with that receipt: checked as often as it may, or the shadow sample's one check) marks the receipt, if the claim
  * holds it, and is the one defer that may be released at once in live. Every lane claim (laneSkip, lib/submitstore.ts
  * claim) then leaves out a submission with a marked receipt still queued or claimed, so the GitHub lanes take it at

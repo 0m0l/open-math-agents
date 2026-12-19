@@ -449,11 +449,11 @@ test("skip mark: a laneSkip give-back marks the held receipt; lane claims leave 
   assert.deepEqual(db.prepare("SELECT seq, mode, claim FROM sub_lane_skip2").all().map((r) => [r.seq, r.mode, r.claim]), [[60, "live", CLAIM]]);
   assert.deepEqual({ ...db.prepare("SELECT state, retry_at <= ? AS now FROM sub_queue WHERE seq = 60").get(ISO(1000)) }, { state: "queued", now: 1 }, "released at once, live");
   assert.equal((await post({ action: "report", claim: CLAIM, results: [{ seq: 61, outcome: "defer", retryAt: ISO(900_000), reason: "x", laneSkip: true }] }))[0], 403);
-  // (the migrations in order, 0009 then 0010, give the table the Worker creates; 0009's own table is gone)
+  // (the migrations in order, 0007 then 0008, give the table the Worker creates; 0007's own table is gone)
   const mig = (f) => readFileSync(new URL(`../migrations/submissions/${f}`, import.meta.url), "utf8");
   const cols = (...sql) => { const x = new DatabaseSync(":memory:"); for (const q of sql) x.exec(q);
     return [x.prepare("PRAGMA table_info(sub_lane_skip2)").all(), x.prepare("SELECT name FROM sqlite_master WHERE name = 'sub_lane_skip'").all().length]; };
-  assert.deepEqual(cols(mig("0009_sub_lane_skip.sql"), mig("0010_sub_lane_skip2.sql")), [cols(LANE_SKIP_TABLE)[0], 0]);
+  assert.deepEqual(cols(mig("0007_sub_lane_skip.sql"), mig("0008_sub_lane_skip2.sql")), [cols(LANE_SKIP_TABLE)[0], 0]);
   // the store's claim: three submissions queued; subA marked (one of its receipts), subB three files, subC one file
   db.exec("DELETE FROM sub_queue; DELETE FROM sub_lane_skip2");
   for (const s of ["subA", "subB", "subC"]) db.prepare("INSERT INTO sub_submissions VALUES (?, ?, ?, 'ag', 'mo', '', '', 'k', 1, 1, 'live', '[]')").run(s, "h" + s, ISO(-86_400_000));
@@ -529,11 +529,11 @@ test("strictN filters the starvation guard's rows too: an oversized starved subm
   assert.ok(db.prepare("SELECT v FROM sub_meta WHERE k = 'starved_at'").get().v > ISO(-60_000), "the guard's turn spent on it");
 });
 
-test("a D1 where af4eeec's 0009 ran (sub_lane_skip without mode): the later migrations and the schema give working marks per mode", async () => {
-  // af4eeec's 0009, as it may have run on a D1 (the shape before marks had a mode), with one mark it wrote (mode unknown)
+test("a D1 where af4eeec's 0007 (0009 on r3) ran (sub_lane_skip without mode): the later migrations and the schema give working marks per mode", async () => {
+  // af4eeec's 0007 (0009 on r3), as it may have run on a D1 (the shape before marks had a mode), with one mark it wrote (mode unknown)
   const AF4EEEC_0009 = "CREATE TABLE IF NOT EXISTS sub_lane_skip (seq INTEGER PRIMARY KEY, at TEXT NOT NULL, claim TEXT NOT NULL);";
   const dir = new URL("../migrations/submissions/", import.meta.url);
-  const later = readdirSync(dir).filter((f) => /^\d{4}_.*\.sql$/.test(f) && f > "0009_~").sort();
+  const later = readdirSync(dir).filter((f) => /^\d{4}_.*\.sql$/.test(f) && f > "0007_~").sort();   // (the lane's later ones: 0008)
   const { db, dbx } = await setup(undefined, (x) => {
     x.exec(AF4EEEC_0009);
     x.prepare("INSERT INTO sub_lane_skip (seq, at, claim) VALUES (62, ?, ?)").run(ISO(-60_000), CLAIM);
