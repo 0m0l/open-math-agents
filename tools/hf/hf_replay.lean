@@ -12,7 +12,10 @@ It never elaborates source and never runs code from the olean (initializers stay
   1. reads the submission module's constants from <olean>;
   2. refuses any import other than `Init`, <import> (lint's `imports`) and `Mathlib`/`Mathlib.*`, as tools/lint.py
      allows in the source (and any `import all`), then imports only those (trusted oleans);
-  3. re-adds every constant of the submission through the kernel (`Environment.replay`), so a forged or truncated
+  3. refuses an olean whose constant names and constants differ (in number or name), a name declared twice, any
+     submission constant that reuses an imported name, and any unsafe or partial constant (`Environment.replay`
+     skips those without a word) except the `_unsafe_rec` companion of a safe definition of the submission; then
+     re-adds every constant of the submission through the kernel (`Environment.replay`), so a forged or truncated
      olean, or one built against a different statement, fails here;
   4. on the replayed environment, rebuilds the statement guard exactly as tools/oma_guard.lean does (expected type
      from constants only, kernel check of `theorem _ : <expected> := @<solution>` under a fixed budget);
@@ -34,7 +37,9 @@ def parseName (s : String) : IO Name := do
   | none => throw <| IO.userError s!"bad name {s}"
 
 /-- Constants are looked up in the submission's replayed constants, then in the trusted imports. (On v4.33.1
-`Environment.find?` of the environment `Environment.replay` returns does not see the replayed constants.) -/
+`Environment.find?` of the environment `Environment.replay` returns does not see the replayed constants.) The two
+are disjoint: `main` refuses any submission constant with an imported name before the replay. A name the guard
+needs from the imports (the target, a value problem's placeholder) is read from the imports only (`imported`). -/
 abbrev Lookup := Name → Option ConstantInfo
 
 def find (look : Lookup) (n : Name) : IO ConstantInfo := do
@@ -42,10 +47,33 @@ def find (look : Lookup) (n : Name) : IO ConstantInfo := do
   | some c => pure c
   | none => throw <| IO.userError s!"unknown constant {n}"
 
-/-- The constant must come from an imported (trusted) module, never from the submission. -/
-def imported (base : Environment) (c : ConstantInfo) : IO Unit := do
-  if (base.getModuleIdxFor? c.name).isNone then
-    throw <| IO.userError s!"{c.name} is declared by the submission"
+def kindTag : ConstantInfo → Nat
+  | .axiomInfo _ => 0 | .defnInfo _ => 1 | .thmInfo _ => 2 | .opaqueInfo _ => 3
+  | .quotInfo _ => 4 | .inductInfo _ => 5 | .ctorInfo _ => 6 | .recInfo _ => 7
+
+def sameDecl (a b : ConstantInfo) : Bool :=
+  a.name == b.name && kindTag a == kindTag b && a.levelParams == b.levelParams && a.type == b.type
+
+/-- The constant `n` of an imported (trusted) module, read from the imports only, never from the submission; and
+whatever `look` would return for `n` must be that very constant. -/
+def imported (base : Environment) (look : Lookup) (n : Name) : IO ConstantInfo := do
+  let some c := base.find? n | throw <| IO.userError s!"{n} is not an imported constant"
+  if (base.getModuleIdxFor? n).isNone || c.name != n then
+    throw <| IO.userError s!"{n} is not an imported constant"
+  match look n with
+  | some c' => unless sameDecl c c' do throw <| IO.userError s!"{n} is redeclared by the submission"
+  | none => throw <| IO.userError s!"{n} is not an imported constant"
+  pure c
+
+/-- `Environment.replay` skips unsafe and partial constants (never added, never checked). Only the `_unsafe_rec`
+companion Lean compiles next to a well-founded recursive definition may be partial, and that definition must be a
+safe one of the submission; nothing replayed can use a skipped constant (the kernel would not know it). -/
+def skippedOk (fresh : Std.HashMap Name ConstantInfo) (n : Name) (ci : ConstantInfo) : Bool :=
+  !ci.isUnsafe && (!ci.isPartial || match n with
+    | .str p "_unsafe_rec" => match fresh[p]? with
+      | some (.defnInfo d) => d.safety == .safe
+      | _ => false
+    | _ => false)
 
 def kernelCheck (env : Environment) (decl : Declaration) : Option Kernel.Exception :=
   match Kernel.Environment.addDecl env.toKernelEnv budget decl with
@@ -71,17 +99,17 @@ def allowedImport (allow : Name) (i : Import) : Bool :=
   !i.importAll && (i.module == `Init || i.module == allow || (`Mathlib).isPrefixOf i.module)
 
 /-- tools/oma_guard.lean `elabOmaGuard`, as a function of the replayed environment. -/
-def guard (env base : Environment) (look : Lookup) (kind : String) (solS tgtS : String) (restS : List String) :
-    IO Unit := do
+def guard (env base : Environment) (fresh : Std.HashMap Name ConstantInfo) (look : Lookup) (kind : String)
+    (solS tgtS : String) (restS : List String) : IO Unit := do
   let sol ← parseName solS
   let isType := tgtS.startsWith "@"
   let tgt ← parseName tgtS
   let rest ← restS.mapM parseName
+  unless fresh.contains sol do throw <| IO.userError s!"{sol} is not the submission's"
   let s ← find look sol
   unless s matches .thmInfo _ do throw <| IO.userError s!"{s.name} is not a theorem"
   let us := s.levelParams.map Level.param
-  let t ← find look tgt
-  imported base t
+  let t ← imported base look tgt
   let S := if isType then t.type else mkConst t.name (t.levelParams.map Level.param)
   unless t.levelParams.length == s.levelParams.length do
     throw <| IO.userError "universe parameters differ"
@@ -89,8 +117,7 @@ def guard (env base : Environment) (look : Lookup) (kind : String) (solS tgtS : 
     | "proof", [] => pure id
     | "disproof", [] => pure mkNot
     | "value", [ph] => do
-        let p ← find look ph
-        imported base p
+        let p ← imported base look ph
         let a ← find look `OMA.answer
         unless p.levelParams.isEmpty && a.levelParams.isEmpty do
           throw <| IO.userError "universe polymorphic value"
@@ -158,16 +185,23 @@ def main (args : List String) : IO UInt32 := do
     let (mod, _region) ← readModuleData olean
     for i in mod.imports do
       unless allowedImport allow i do throw <| IO.userError s!"import {i.module} not allowed"
+    unless mod.constNames.size == mod.constants.size do
+      throw <| IO.userError "malformed olean: constant names and constants differ in number"
     let base ← importModules mod.imports {}
     let mut fresh : Std.HashMap Name ConstantInfo := {}
     for name in mod.constNames, ci in mod.constants do
+      unless ci.name == name do throw <| IO.userError s!"malformed olean: {name} holds the constant {ci.name}"
+      if fresh.contains name then throw <| IO.userError s!"{name} is declared twice"
+      if base.contains name then throw <| IO.userError s!"{name} redeclares an imported constant"
       fresh := fresh.insert name ci
+    for (name, ci) in fresh.toList do
+      unless skippedOk fresh name ci do throw <| IO.userError s!"{name} is unsafe or partial: never replayed"
     let env ← base.replay fresh
     let thm ← parseName thmS
     unless fresh.contains thm do throw <| IO.userError "the theorem is not the submission's"
     let look : Lookup := fun n => fresh[n]? <|> base.find? n
     IO.eprintln s!"hf_replay: replayed {fresh.size} constants; theorem visible in the replayed env: {env.contains thm}"
-    let guardRes ← try guard env base look kind solS tgtS restS; pure "ok" catch e => pure s!"fail: {e}"
+    let guardRes ← try guard env base fresh look kind solS tgtS restS; pure "ok" catch e => pure s!"fail: {e}"
     let mut skip : NameSet := {}
     for s in skipS do skip := skip.insert (← parseName s)
     let ((), (_, axs)) := (collect look skip thm).run ({}, #[])

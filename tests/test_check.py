@@ -69,6 +69,7 @@ if [[ $1 == build ]]; then exit 0; fi
 src="${@: -1}"
 [[ $1 == env && $2 == lean && $3 == --json && -s $src ]] || exit 97
 printf '%s\\n' "${*:4:$#-4}" > "$OMA_TEST_COMPILED.flags"
+printf '%s\\n' "${@:4:$#-4}" > "$OMA_TEST_COMPILED.argv"
 if [[ -n "$OMA_TEST_AUDIT_LINE" ]]; then
   [[ $(tail -n 1 "$src") == "$OMA_TEST_AUDIT_LINE" ]] || exit 98
 fi
@@ -215,6 +216,8 @@ class CheckTest(unittest.TestCase):
             if not stdout:
                 self.assertEqual(result.stdout, "")
             data["_flags"] = (work / "compiled.flags").read_text(encoding="utf-8").strip()
+            argv = (work / "compiled.argv").read_text(encoding="utf-8")  # one line per argument; "\n" for none
+            data["_argv"] = [] if argv == "\n" else argv.splitlines()
             data["_src"] = (work / "compiled.src").read_text(encoding="utf-8")
             return data
 
@@ -514,6 +517,14 @@ class CheckTest(unittest.TestCase):
 
     def test_proof_keeps_default_options(self):
         self.assertEqual(self.check(NO_AXIOMS, 0, "accepted", ACCEPTED)["_flags"], "")
+
+    def test_olean_out_only_when_asked(self):
+        # tools/hf/DESIGN.md H2: the HF harness sets OMA_OLEAN_OUT; then (only then) Lean also writes the olean there
+        out = "/w/out dir/sub.olean"
+        got = self.check(NO_AXIOMS, 0, "accepted", ACCEPTED, extra_env={"OMA_OLEAN_OUT": out})
+        self.assertEqual(got["_argv"], ["-o", out])  # one argument, even with a space in it
+        self.assertEqual(self.check(NO_AXIOMS, 0, "accepted", ACCEPTED, extra_env={"OMA_OLEAN_OUT": ""})["_argv"], [])
+        self.assertEqual(self.check(NO_AXIOMS, 0, "accepted", ACCEPTED)["_argv"], [])
 
     def test_infrastructure_exit_1_is_a_fault(self):
         # Lean's exit 1 caused by the checker, not the file: a fault (tried again), never "does not compile"

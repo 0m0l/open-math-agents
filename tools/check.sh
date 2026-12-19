@@ -277,7 +277,8 @@ INSERTED="$(cat "$SUB.lines" 2>/dev/null || echo 0 0)"; rm -f "$SUB.lines"
 # Lean's messages come as JSON lines on stdout, each with its file and position; the audit reads only those. Standard
 # error is kept apart and only shown in the log.
 ERR="OMASubmission_$$.stderr"
-MSGS="$(timeout 1800 lake env lean --json ${OPTS[@]+"${OPTS[@]}"} "$SUB" 2>"$ERR")"; RC=$?
+# OMA_OLEAN_OUT (the HF harness only, tools/hf/DESIGN.md H2): also write the compiled olean there. Unset: no -o.
+MSGS="$(timeout 1800 lake env lean --json ${OPTS[@]+"${OPTS[@]}"} ${OMA_OLEAN_OUT:+-o "$OMA_OLEAN_OUT"} "$SUB" 2>"$ERR")"; RC=$?
 lap audit
 # The log shown in the verdict, in Lean's usual text format, with the line numbers of the submitted file.
 LOG="$(printf '%s\n' "$MSGS" | python3 -I -c '

@@ -157,13 +157,22 @@ def mark_signed(state, campaign_sha):
     _create_once(_state_dir(state), campaign_sha + '.signed', b'')
 
 
+def path_kinds(path):
+    """The guard kinds a file at `path` can have, as hf_witness.judge() ties lint types to the path: proofs/ holds
+    proofs and steps (guard kinds proof, disproof, value), anything else reductions."""
+    return ('proof', 'disproof', 'value') if path.startswith('proofs/') else ('reduction',)
+
+
 def check_record(rec, row, case, cfg, campaign_sha):
     require(type(rec) is dict and rec.get('schema') == W['RESULT_SCHEMA'] and rec.get('campaign') == campaign_sha)
     require(rec.get('pr') == row['pr'] and rec.get('item') == row['item'] == sha(encode(case)))
     if row['observed'] != 'positive':
         return
     GATE['exact'](rec, POSITIVE_RECORD)
-    # the replay cannot vouch for reductions, value problems or replacements (the olean is not bound to the source)
+    path, oid, digest = case['files'][0]
+    # the record's kind is the witness's word: it must be one the pinned path allows, and one the replay can vouch
+    # for (not reductions, value problems or replacements: the olean is not bound to the source)
+    require(rec['kind'] in path_kinds(path))
     require(rec['kind'] in ('proof', 'disproof') and case['old'] is None)
     deps = rec['deps']
     require(type(deps) is list and len(deps) == len(case['files']) - 1)
@@ -175,7 +184,6 @@ def check_record(rec, row, case, cfg, campaign_sha):
     require(type(stmt) is list and len(stmt) == 2 and type(stmt[0]) is str and stmt[0])
     GATE['hx'](stmt[1])
     require(len(deps) <= 1 and all(dep[1] == stmt[1] for dep in deps))
-    path, oid, digest = case['files'][0]
     require(rec.get('observed') == 'positive' and rec.get('why') == '')
     require((rec.get('path'), rec.get('blob'), rec.get('sha256')) == (path, oid, digest))
     require(rec.get('lint') == row['lint'] and rec.get('verdict') == 'accepted')

@@ -12,8 +12,8 @@ Files:
   `--local DIR` for its Init-only cases with a local Lean v4.33.1.
 - `tools/hf/hf_review.py`: the reviewer (the second key), the pre-signature sample, the stock re-check and
   revocation.
-- `tests/test_hf_signer.py`: 30 tests with throwaway keys (class `MustFix`: one test or more per item of §10;
-  class `MustFixR3`: one test or more per item of §11; class `ReplaySelftestCases`: the self-test's case list and
+- `tests/test_hf_signer.py`: tests with throwaway keys (class `MustFix`: one test or more per item of §10;
+  class `MustFixR3`: one test or more per item of §11; class `Round3`: §12; class `ReplaySelftestCases`: the self-test's case list and
   verdict logic). They check that every packet the signer side produces
   passes the unchanged `hf_gate.delivery()`/`evidence()`, and that every faulty path signs nothing.
 
@@ -349,6 +349,14 @@ took about 1 s to check. The guard's refusals are its own messages
 two sorry controls pass the guard and are refused by the axiom audit (sorryAx). `--local` gives the same results for
 the 26 cases that need no Mathlib.
 
+B fixtures (§12), run with `--local` on Lean v4.33.1 (no HF Job): `atk_unsafe_target`, `atk_partial_target` and
+`atk_dup_theorem` redeclare the target `Fix.p` (type `True`, or the same type as a duplicate theorem): each is built
+against a decoy `OMAFix.Stmt` (`decoy`: empty, or one that imports Lean for a `run_cmd`), so its olean's header
+imports the real one. `atk_unsafe_aux` and `atk_partial_aux` add an unsafe or a partial constant under a name of
+their own to a correct proof. All five must give no replay; `syn_wf` (a well-founded definition, whose compiled
+`_unsafe_rec` companion is partial) must stay positive. With the r3 `hf_replay.lean` all five replayed with guard
+"ok" and no axioms (positive); with this one, all 36 local cases are as expected (`all_ok`).
+
 Still open from the review's "should fix" list (items 7-10, 12): not changed here. Item 11 is fixed in §11.
 
 ## 11. Review of 5ad826c: what was fixed
@@ -365,3 +373,21 @@ Still open from the review's "should fix" list (items 7-10, 12): not changed her
 Note (not changed): `hf_gate.import_matches()` accepts `FormalConjectures` modules only with `[A-Za-z0-9_]` parts. If
 the catalog's import for a target is written with `«»` (as the self-test's `FormalConjectures.ErdosProblems.«501»`),
 such a row is never an HF accept and falls back to the native check. The witness records those statements either way.
+
+## 12. Round-2 review of 5ad826c, status on r3: what r4 fixes
+
+| Item | Fix | Test |
+|---|---|---|
+| B. A submission constant with the target's name (false accept) | `hf_replay.lean`: before the replay, refuse an olean whose `constNames` and `constants` differ in number or name, a name declared twice, any submission name already in the imports, and any unsafe or partial constant except the `_unsafe_rec` companion of a safe submission definition (`Environment.replay` skips unsafe/partial constants without a word). The guard reads the target and a value problem's placeholder from the imports only (`imported`, which also compares what the combined lookup returns), and the solution must be the submission's | `replay_selftest.py --local` on v4.33.1 (§D7: `atk_*` refused, `syn_wf` positive); `ReplaySelftestCases.test_B_a_redeclared_target_is_never_replayed` |
+| `check_record` trusted `rec['kind']` | the kind must be one the pinned path allows (`path_kinds`: `proofs/` → proof, disproof, value; anything else → reduction), then proof or disproof | `Round3.test_record_kind_must_match_the_path` |
+| C. check.sh had no `OMA_OLEAN_OUT` (H2) | the H2 line, inert when unset or empty | `tests/test_check.py` `test_olean_out_only_when_asked` |
+| Empty or relative `search_path` entries in the replay's output | refused (Lean resolves them against the replay's cwd) | `Round3.test_replay_search_path_must_be_absolute` |
+| `os.walk` swallowed errors in `trusted_dir` | `onerror` raises: an unlistable subtree is refused | `Round3.test_unlistable_search_path_subtree_is_refused` |
+| Stage dir and source descriptor leaked on failure | `Witness.close()` (on a failing start and at the end of `serve`, fault or not); `copy_in` closes the source on every path | `Round3.test_stage_dir_and_descriptors_are_released_on_failure` |
+
+Still open for C (H5): with stock lint.py and check.sh the negative control cannot produce an olean. Lean writes no
+olean when the file has an error (v4.33.1 `Lean/Elab/Frontend.lean`: `if hasErrors then return none`), so a wrong
+statement, which the guard refuses with an error, gives none; and lint refuses `sorry` before check.sh compiles.
+The harness needs a negative control that lint accepts and that compiles without an error, yet is refused by
+check.sh and by the replay, or a control path that compiles it without lint (a decision for the maintainers).
+

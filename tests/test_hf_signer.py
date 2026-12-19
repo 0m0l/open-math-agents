@@ -44,6 +44,10 @@ if mode == 'mathlib':
     out['imports'] = ['Init', allow, 'Mathlib.Data.Nat.Basic']
 if mode == 'path':
     out['search_path'] = out['search_path'] + ['/usr/lib']
+if mode == 'relpath':
+    out['search_path'] = out['search_path'] + ['OMAStatements']
+if mode == 'emptypath':
+    out['search_path'] = out['search_path'] + ['']
 if mode == 'guard':
     out['guard'] = 'fail: not the catalogued statement'
 if mode == 'axiom':
@@ -809,6 +813,80 @@ class MustFixR3(Fixture):
             w.observe('42', o)
 
 
+class Round3(Fixture):
+    """The open items of the review of claude/hf-signer-r3 (664b8c8)."""
+
+    def test_record_kind_must_match_the_path(self):
+        part, records = self.run_job()
+        rec = next(r for r in records if r['pr'] == 42)
+        row = dict(pr=42, observed='positive', lint=rec['lint'], item=rec['item'], result=sha(enc(rec)))
+        R['check_record'](rec, row, self.cases['42'], self.cfg, sha(self.raw))
+        self.assertEqual(R['path_kinds']('proofs/X.lean'), ('proof', 'disproof', 'value'))
+        self.assertEqual(R['path_kinds']('reductions/X.R1.lean'), ('reduction',))
+        # a reduction file the witness recorded as a plain proof: everything else matches, the kind does not
+        name, data = 'reductions/P42.R1.lean', self.bodies['42'][1]
+        case = dict(self.cases['42'], files=[[name, blob(data), sha(data)]])
+        for kind in ('proof', 'disproof', 'reduction'):
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                R['check_record'](dict(rec, path=name, kind=kind), dict(row, item=sha(enc(case))), case, self.cfg,
+                                  sha(self.raw))
+
+    def test_replay_search_path_must_be_absolute(self):
+        # Lean resolves an empty or relative entry against the replay's cwd; the witness must not resolve it
+        # against its own (here: inside the checked search path)
+        name, data = self.bodies['42']
+        cwd = os.getcwd()
+        self.addCleanup(os.chdir, cwd)
+        os.chdir(self.lib)
+        for mode in ('relpath', 'emptypath'):
+            with self.subTest(mode=mode):
+                w = self.witness()
+                self.controls(w)
+                self.assertFalse(w.observe('42', self.obs(mode, name, data, olean=mode)))
+                self.assertEqual(w.records['42']['why'], 'no replay')
+                w.close()
+
+    def test_unlistable_search_path_subtree_is_refused(self):
+        sub = self.lib / 'Hidden'
+        sub.mkdir(mode=0o755)
+        real_scandir = os.scandir
+
+        def scandir(path='.'):
+            if os.fspath(path) == str(sub):
+                raise PermissionError(13, 'Permission denied', str(sub))
+            return real_scandir(path)
+        self.assertEqual(W['trusted_dir'](str(self.lib)), str(self.lib))
+        with mock.patch('os.scandir', scandir), self.assertRaises(W['WitnessError']):
+            W['trusted_dir'](str(self.lib))
+
+    def test_stage_dir_and_descriptors_are_released_on_failure(self):
+        tmp = self.d / 'tmp'
+        tmp.mkdir()
+        patch = mock.patch.object(tempfile, 'tempdir', str(tmp))
+        patch.start()
+        self.addCleanup(patch.stop)
+        with self.assertRaises(W['WitnessError']):  # outside the campaign window: raised after the stage exists
+            self.witness(clock=lambda: self.now + 7200)
+        self.assertEqual(os.listdir(tmp), [])
+        w = self.witness()
+        self.controls(w)
+        stage = w.stage
+        Path(stage, 'left.olean').write_bytes(b'x')  # e.g. a copy left by a fault between copy_in and its unlink
+        w.close()
+        self.assertFalse(os.path.exists(stage))
+        w.close()  # idempotent
+        # copy_in: the source descriptor is closed when the copy cannot be created (Linux: counted in /proc)
+        if not os.path.isdir('/proc/self/fd'):
+            return
+        src = self.d / 'src.olean'
+        src.write_bytes(b'olean')
+        fds = len(os.listdir('/proc/self/fd'))
+        for _ in range(20):
+            with self.assertRaises(OSError):
+                W['copy_in'](str(src), 100, str(self.d / 'missing'))
+        self.assertEqual(len(os.listdir('/proc/self/fd')), fds)
+
+
 class ReplaySelftestCases(unittest.TestCase):
     """Item 6, D6: tools/hf/replay_selftest.py covers every check.sh guard form and known-bad oleans, and its own
     verdict logic fails a replay that always says "ok" (run: replay_selftest.py --local DIR, or the HF Job)."""
@@ -847,6 +925,33 @@ class ReplaySelftestCases(unittest.TestCase):
             self.assertEqual(res['ok'], c['replay'] == 'ok' and (c['expect'] or not res['positive']), c['name'])
             if c.get('control'):
                 self.assertFalse(res['ok'], c['name'])
+
+    def test_B_a_redeclared_target_is_never_replayed(self):
+        """Review B: a submission declaring the target's own name (with type True), unsafe or partial (constants
+        Environment.replay skips) or as a duplicate, built against a decoy statement module. On v4.33.1 the r3 replay
+        printed guard "ok" and no axioms for each; hf_replay.lean must now refuse them (no replay)."""
+        S = self.S
+        by = {c['name']: c for c in S['CASES']}
+        attacks = ('atk_unsafe_target', 'atk_partial_target', 'atk_dup_theorem', 'atk_unsafe_aux', 'atk_partial_aux')
+        for n in attacks:
+            self.assertEqual((by[n]['replay'], by[n]['expect']), ('none', False), n)
+            self.assertEqual(S['lint_of'](by[n])['imports'], 'OMAFix.Stmt', n)  # the real statement is imported
+        for n in ('atk_unsafe_target', 'atk_partial_target', 'atk_dup_theorem'):
+            self.assertIn(by[n]['decoy'], S['DECOYS'])
+            self.assertIn('Fix.p', S['SYN'][n])
+            self.assertNotIn('Fix.p', S['DECOYS'][by[n]['decoy']])
+        self.assertEqual((by['syn_wf']['replay'], by['syn_wf']['expect']), ('ok', True))  # _unsafe_rec is allowed
+        r3 = dict(schema='lts/hf-replay/1', replayed=True, constants=2, theorem='OMA.solution', guard='ok', axioms=[],
+                  imports=['Init', 'Init', 'OMAFix.Stmt'], search_path=[])
+        for n in attacks:
+            res = S['evaluate'](by[n], S['lint_of'](by[n]), dict(r3), 'f' * 64)
+            self.assertTrue(res['positive'], n)  # what r3's output would have made of it
+            self.assertFalse(res['ok'], n)       # and the self-test fails such a replay
+        src = (TOOLS / 'hf' / 'hf_replay.lean').read_text()
+        for needle in ('imported base look tgt', 'imported base look ph', 'redeclares an imported constant',
+                       'mod.constNames.size == mod.constants.size', 'unless ci.name == name',
+                       'unless skippedOk fresh name ci', 'unless fresh.contains sol'):
+            self.assertIn(needle, src)
 
     def test_evaluate_accepts_the_expected_answers(self):
         S = self.S

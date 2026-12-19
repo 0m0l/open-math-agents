@@ -40,6 +40,7 @@ import json
 import os
 import re
 import resource
+import shutil
 import signal
 import stat
 import subprocess as sp
@@ -168,20 +169,20 @@ def copy_in(path, limit, into):
     """Copy a file a sandboxed process wrote, once, from the descriptor that was checked, into a new file of the
     witness's own directory `into`; hash what was copied. Returns (sha256, copy path). The copy is read-only and
     owned by the witness, so nothing can swap it between the hash and the replay (no A-B-A on the original)."""
-    src = _open_regular(path, limit)
-    fd, dst = tempfile.mkstemp(dir=into, suffix='.olean')
     h, n = hashlib.sha256(), 0
-    try:
-        with os.fdopen(src, 'rb') as f, os.fdopen(fd, 'wb') as out:
-            for chunk in iter(lambda: f.read(1 << 20), b''):
-                n += len(chunk)
-                require(n <= limit, 'file grew: %s' % path)
-                h.update(chunk)
-                out.write(chunk)
-            os.fchmod(out.fileno(), 0o444)
-    except BaseException:
-        os.unlink(dst)
-        raise
+    with os.fdopen(_open_regular(path, limit), 'rb') as f:  # closed on every path, a failing mkstemp included
+        fd, dst = tempfile.mkstemp(dir=into, suffix='.olean')
+        try:
+            with os.fdopen(fd, 'wb') as out:
+                for chunk in iter(lambda: f.read(1 << 20), b''):
+                    n += len(chunk)
+                    require(n <= limit, 'file grew: %s' % path)
+                    h.update(chunk)
+                    out.write(chunk)
+                os.fchmod(out.fileno(), 0o444)
+        except BaseException:
+            os.unlink(dst)
+            raise
     return h.hexdigest(), dst
 
 
@@ -256,7 +257,10 @@ def trusted_dir(root):
     st = os.lstat(real)
     require(stat.S_ISDIR(st.st_mode), 'search path entry is not a directory: %s' % root)
     _trusted_ancestors(real)
-    for d, dirs, files in os.walk(real, followlinks=False):
+
+    def unreadable(e):  # os.walk skips what it cannot list unless told otherwise: an unchecked subtree is refused
+        raise WitnessError('cannot check %s: %s' % (e.filename, e.strerror))
+    for d, dirs, files in os.walk(real, onerror=unreadable, followlinks=False):
         for name in [''] + dirs + files:
             p = os.path.join(d, name) if name else d
             st = os.lstat(p)
@@ -511,6 +515,13 @@ class Witness:
         self.roots = [trusted_dir(r) for r in roots]
         self._check_executables()
         self.stage = tempfile.mkdtemp(prefix='witness-')
+        try:
+            self._start(cfg, clock)
+        except BaseException:
+            self.close()
+            raise
+
+    def _start(self, cfg, clock):
         os.chmod(self.stage, 0o711)  # replay uids may read a copy by its name, never list or change it
         # merged statements (H3) are prebuilt before the witness starts: measured now, before any contributor code
         self.prebuilt, self.statements = {}, {}
@@ -526,6 +537,12 @@ class Witness:
         require(cfg['opens'] <= self.started < cfg['closes'], 'outside the campaign window')
         self.rows, self.records, self.controls = {}, {}, {}
         self._uid = iter(WITNESS_UIDS)
+
+    def close(self):
+        """Remove the witness's stage directory (and any copy left in it) on every exit, a fault included."""
+        if self.stage and os.path.isdir(self.stage):
+            shutil.rmtree(self.stage)
+        self.stage = None
 
     def _check_executables(self):
         """Every file the replay executes or loads as code, and the toolchain directory, are root-owned and
@@ -595,8 +612,10 @@ class Witness:
         if type(obj) is not dict:
             return None
         # every directory the replay could import from must be one checked by trusted_dir()
+        # (absolute and normalized: an empty or relative entry is resolved by Lean against the replay's cwd, not ours)
         paths = obj.get('search_path')
-        if type(paths) is not list or not all(type(p) is str and inside(p, self.search) for p in paths):
+        if type(paths) is not list or not all(type(p) is str and p and os.path.isabs(p) and os.path.normpath(p) == p
+                                              and inside(p, self.search) for p in paths):
             return None
         return obj
 
@@ -746,6 +765,7 @@ class Witness:
             require(got is None or (self.resolve(module) == got[1]
                                     and safe_sha256(got[1], LIMITS['olean'], False) == got[2]), 'statement olean moved')
         os.rmdir(self.stage)
+        self.stage = None
         finished = int(self.clock())
         require(self.started <= finished < self.cfg['closes'], 'finished outside the campaign window')
         doc = dict(schema=OBS_SCHEMA, request=self.cfg['request'], challenge=self.cfg['challenge'],
@@ -774,6 +794,13 @@ def serve(argv, stdin=None, stdout=None):
         campaign = f.read()
     w = Witness(signer, campaign, decode(open(args.context, 'rb').read()), decode(open(args.runtime, 'rb').read()),
                 decode(open(args.replay, 'rb').read()))
+    try:
+        return _serve(w, stdin, stdout)
+    finally:
+        w.close()
+
+
+def _serve(w, stdin, stdout):
     for line in stdin:
         req = decode(line)
         op = req.get('op')

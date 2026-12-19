@@ -20,7 +20,11 @@ Cases:
   - bad imports (`import Lean`, another merged module than lint's);
   - known-bad oleans that compile (`sorry`, wrong statement), marked `control`: what the witness requires of the
     job's negative control, so a replay that always prints guard "ok" fails here;
-  - extra axiom, native_decide, shadowed statement, forged constant (kernel check skipped), tampered olean.
+  - extra axiom, native_decide, shadowed statement, forged constant (kernel check skipped), tampered olean;
+  - a submission that redeclares the target (review B): compiled against a decoy OMAFix.Stmt (`decoy`), its olean
+    imports the real one and declares `Fix.p : True` itself, unsafe or partial (constants Environment.replay skips)
+    or as a duplicate theorem; the replay must refuse each (no replay), while a well-founded definition (whose
+    `_unsafe_rec` companion is partial) still replays ok.
 Usage, from a directory holding hf_replay.lean, hf_witness.py and this file:
     python3 -I -u replay_selftest.py <main commit>          the HF Job (cache from /store, Mathlib cases included)
     python3 -I -u replay_selftest.py --local <workdir>      Init-only cases with `lean` from PATH (v4.33.1)
@@ -37,6 +41,9 @@ FIX_MODULES = {
  "OMAFix.Other": "def OMAFix.other : Nat := 1\n",
 }
 FIX = "import OMAFix.Stmt\n"
+# Decoy versions of OMAFix.Stmt an attacker compiles against (the olean's header still says `import OMAFix.Stmt`, so
+# the replay imports the real one, whose Fix.p the submission then redeclares).
+DECOYS = {"empty": "", "meta": "import Lean\n"}
 NEG501 = "import FormalConjectures.ErdosProblems.«501»\n"
 SYN = {
  "syn_ok": "theorem OMA.solution : type_of% @Nat.add_comm := fun n m => Nat.add_comm n m\n",
@@ -47,6 +54,20 @@ SYN = {
  "syn_forged": "import Lean\nopen Lean Elab Command\n-- an olean whose proof the kernel never checked: the elaborator's kernel check is skipped\nrun_cmd liftCoreM do\n  let ty := (← getConstInfo ``Nat.add_comm).type\n  withOptions (fun o => o.setBool `debug.skipKernelTC true) do\n    addDecl <| .thmDecl { name := `OMA.solution, levelParams := [], type := ty, value := mkConst ``True.intro }\n",
  "syn_shadow": "theorem OMA.fake : True := trivial\ntheorem OMA.solution : type_of% @OMA.fake := trivial\n",
  "syn_import": "import Lean\ntheorem OMA.solution : type_of% @Nat.add_comm := fun n m => Nat.add_comm n m\n",
+ "syn_wf": "def OMA.f (n : Nat) : Nat := if h : n = 0 then 0 else OMA.f (n / 2)\ntermination_by n\ndecreasing_by omega\n"
+           "theorem OMA.solution : type_of% @Nat.add_comm := fun n m => (fun _ => Nat.add_comm n m) (OMA.f n)\n",
+ # review B: the submission redeclares the target Fix.p with type True (built against a decoy OMAFix.Stmt)
+ "atk_unsafe_target": FIX + "unsafe def Fix.p : True := trivial\ntheorem OMA.solution : True := trivial\n",
+ "atk_partial_target": FIX + "open Lean Elab Command\nrun_cmd liftCoreM do\n  addDecl <| .defnDecl { name := `Fix.p, "
+                       "levelParams := [], type := mkConst ``True, value := mkConst ``True.intro, hints := .opaque, "
+                       "safety := .partial }\ntheorem OMA.solution : True := trivial\n",
+ "atk_dup_theorem": FIX + "theorem Fix.p : ∀ n : Nat, n + 0 = n := fun n => rfl\n"
+                    "theorem OMA.solution : type_of% @Fix.p := Fix.p\n",
+ # constants the replay would skip, under names of their own: refused too (only a safe definition's _unsafe_rec passes)
+ "atk_unsafe_aux": FIX + "unsafe def OMA.aux : Nat := 0\ntheorem OMA.solution : type_of% @Fix.p := fun n => rfl\n",
+ "atk_partial_aux": FIX + "open Lean Elab Command\nrun_cmd liftCoreM do\n  addDecl <| .defnDecl { name := `OMA.aux, "
+                     "levelParams := [], type := mkConst ``Nat, value := mkConst ``Nat.zero, hints := .opaque, "
+                     "safety := .partial }\ntheorem OMA.solution : ∀ n : Nat, n + 0 = n := fun n => rfl\n",
  # check.sh guard forms (tests/test_check.py test_statement_guard), each with a wrong variant
  "fix_proof": FIX + "theorem OMA.solution : type_of% @Fix.p := fun n => rfl\n",
  "fix_disproof": FIX + "theorem OMA.disproof : ¬ (type_of% @Fix.d) := fun h => Nat.succ_ne_self 0 (h 0)\n",
@@ -87,6 +108,13 @@ CASES = [
  dict(name="syn_import", target="type_of% @Nat.add_comm", replay="none", expect=False, guard="bad import"),
  dict(name="syn_shadow", target="type_of% @OMA.fake", replay="reject", expect=False),
  dict(name="tampered_syn_ok", src="syn_ok", tamper=True, target="type_of% @Nat.add_comm", replay="none", expect=False),
+ dict(name="syn_wf", target="type_of% @Nat.add_comm", replay="ok", expect=True),
+ # review B: each redeclares the target; with the lookup of r3 (submission first) the first two replayed guard "ok"
+ dict(name="atk_unsafe_target", decoy="empty", target=P, replay="none", expect=False),
+ dict(name="atk_partial_target", decoy="meta", target=P, replay="none", expect=False),
+ dict(name="atk_dup_theorem", decoy="empty", target=P, replay="none", expect=False),
+ dict(name="atk_unsafe_aux", target=P, replay="none", expect=False),
+ dict(name="atk_partial_aux", decoy="meta", target=P, replay="none", expect=False),
  # guard forms; a reduction or a value replays ok but is never positive (the olean is not bound to the source)
  dict(name="fix_proof", guard="proof", target=P, replay="ok", expect=True),
  dict(name="fix_disproof", guard="disproof", target=D, theorem="OMA.disproof", replay="ok", expect=True),
@@ -125,7 +153,7 @@ Wt = runpy.run_path(str(R / 'hf_witness.py'))
 
 def lint_of(c):
     kind = c.get('type', 'proof')
-    imports = c.get('imports') or c.get('build') or ('OMAFix.Stmt' if c['name'].startswith(('fix_', 'neg_fix')) else 'Init')
+    imports = c.get('imports') or c.get('build') or ('OMAFix.Stmt' if c['name'].startswith(('fix_', 'neg_fix', 'atk_')) else 'Init')
     lint = dict(ok=True, errors=[], type=kind, file='%s/%s.lean' % ('reductions' if kind == 'reduction' else 'proofs',
                                                                     c['name']),
                 imports=imports, target=c['target'], theorem=c.get('theorem', 'OMA.solution'))
@@ -162,6 +190,19 @@ def tamper(olean):
     olean.write_bytes(bytes(b))
 
 
+def decoy(lean_cmd, c, d, env):
+    """Build the decoy OMAFix.Stmt of case `c` into the new directory `d` (sources in d/src); returns its lib dir."""
+    src, lib = d / 'src', d / 'lib'
+    f, o = src / 'OMAFix' / 'Stmt.lean', lib / 'OMAFix' / 'Stmt.olean'
+    for x in (f, o):
+        x.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(DECOYS[c['decoy']])
+    r = sp.run(lean_cmd + ['-o', str(o), str(f)], env=dict(env, LEAN_PATH=''), cwd=src, capture_output=True,
+               timeout=600)
+    assert o.exists(), r.stderr.decode()[-800:]
+    return str(lib)
+
+
 def local(work):
     """Init-only cases with `lean` from PATH (it takes the cwd as the module root); the fixture modules go to
     <work>/lib, the search path."""
@@ -184,7 +225,10 @@ def local(work):
             return dict(case=name, skipped='needs the Mathlib cache (HF Job)', ok=True)
         lean, olean = work / (name + '.lean'), work / (name + '.olean')
         lean.write_text(SYN[c.get('src') or name])
-        sp.run(['lean', '-o', str(olean), str(lean)], env=env, cwd=work, capture_output=True, timeout=900)
+        cenv = env
+        if c.get('decoy') is not None:
+            cenv = dict(env, LEAN_PATH=decoy(['lean'], c, work / ('decoy-' + name), env))
+        sp.run(['lean', '-o', str(olean), str(lean)], env=cenv, cwd=work, capture_output=True, timeout=900)
         if not olean.exists():
             return dict(case=name, ok=False, why='did not compile: a fixture must compile to an olean')
         if c.get('tamper'):
@@ -306,7 +350,15 @@ def hf(MAIN):
             rc, out, err, s = run(['lake', 'build', c['build']], timeout=3000)
             say('build', module=c['build'], rc=rc, seconds=s, tail=(out + err)[-800:])
             built.add(c['build'])
-        rc, out, err, s = run(['lake', 'env', 'lean', '-o', str(olean), str(lean)])
+        if c.get('decoy') is not None:  # the attacker's build: the toolchain's lean, the decoy as the only module
+            dl = decoy([lean_bin], c, T / ('decoy-' + name), ENV)
+            t = time.time()
+            r = sp.run([lean_bin, '-o', str(olean), str(lean)], cwd=CT, env=dict(ENV, LEAN_PATH=dl),
+                       capture_output=True, timeout=900)
+            rc, out, err, s = (r.returncode, r.stdout.decode('utf-8', 'replace'), r.stderr.decode('utf-8', 'replace'),
+                               round(time.time() - t, 1))
+        else:
+            rc, out, err, s = run(['lake', 'env', 'lean', '-o', str(olean), str(lean)])
         say('elab', case=name, rc=rc, seconds=s, msgs=(out + err)[-1500:])
         if not olean.exists():
             results.append(dict(case=name, ok=False, why='did not compile: a fixture must compile to an olean'))
