@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_306797
-import Mathlib
 
-open OMA.S_mo_306797 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_306797.main) := by
   intro h
   refine h 1 0 one_pos ⟨1, fun n => if n = 0 then 1 else 0, ?_, ?_, ?_⟩
