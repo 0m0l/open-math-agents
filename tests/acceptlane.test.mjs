@@ -553,7 +553,9 @@ test("a D1 where af4eeec's 0007 (0009 on r3) ran (sub_lane_skip without mode): t
   // af4eeec's 0007 (0009 on r3), as it may have run on a D1 (the shape before marks had a mode), with one mark it wrote (mode unknown)
   const AF4EEEC_0009 = "CREATE TABLE IF NOT EXISTS sub_lane_skip (seq INTEGER PRIMARY KEY, at TEXT NOT NULL, claim TEXT NOT NULL);";
   const dir = new URL("../migrations/submissions/", import.meta.url);
-  const later = readdirSync(dir).filter((f) => /^\d{4}_.*\.sql$/.test(f) && f > "0007_~").sort();   // (the lane's later ones: 0008)
+  // (the lane's later ones: 0008; not those that ALTER sub_accept, 0015: they need 0002, which this D1 never had)
+  const later = readdirSync(dir).filter((f) => /^\d{4}_.*\.sql$/.test(f) && f > "0007_~"
+    && !/^ALTER TABLE sub_accept /m.test(readFileSync(new URL(f, dir), "utf8"))).sort();
   const { db, dbx } = await setup(undefined, (x) => {
     x.exec(AF4EEEC_0009);
     x.prepare("INSERT INTO sub_lane_skip (seq, at, claim) VALUES (62, ?, ?)").run(ISO(-60_000), CLAIM);

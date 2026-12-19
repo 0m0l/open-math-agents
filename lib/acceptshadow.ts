@@ -17,6 +17,10 @@
  *   unsigned, malformed, not_canonical, test_key, unknown_key, key_mismatch, bad_sig, bad_version, bad_alg, expired,
  *   receipt_mismatch    (lib/hzreceipt.ts: the receipt; a missing one is 'unsigned' and the file is still evaluated on
  *                       the lane's fields; a refused receipt's fields are never used, the lane's are)
+ *   receipt_reused      the verified receipt's own id (key_id, hz1's seq: hz1's global counter, signed, never reused) is
+ *                       already held by ANOTHER site row (sub_accept hz_key_id, hz_seq; Julian's anti-replay, 19 Dec
+ *                       2026): one hz1 receipt credits at most one row. Checked in the row's own statement; the row
+ *                       refused so does not take the id (hz_* NULL), the same row sent again keeps it (ACCEPT_HZ_*)
  *   not_accepted        the verdict (the receipt's, else the lane's) is not "accepted"
  *   not_held            the claim does not hold the receipt now (sub_queue: state 'claimed', this claim, lease not over)
  *   path_mismatch, sha_mismatch, blob_mismatch   the file is not the receipt's (sub_receipts)
@@ -132,6 +136,19 @@ export const ACCEPT_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS sub_path_reserve (path TEXT PRIMARY KEY, kind TEXT NOT NULL, holder TEXT NOT NULL, seq INTEGER,
      at TEXT NOT NULL, expires_at TEXT, op TEXT) WITHOUT ROWID`,
 ];
+/**
+ * The hz1 receipt each row holds (Julian's anti-replay, 19 Dec 2026: hz1's seq is its own global counter, signed, never
+ * reused): hz_key_id and hz_seq, the VERIFIED record's key_id and seq (NULL for a receipt that did not verify, or a row
+ * refused receipt_reused), and at most one row per (hz_key_id, hz_seq) (the unique index; ACCEPT_UPSERT refuses a second
+ * row in its own statement first, so the index is only the backstop: were it ever hit, the whole batch fails and nothing
+ * is credited). Also migration 0015 (two ALTERs and the index). Added by ensureAcceptSchema to a sub_accept created
+ * before them (prod: by 0002 or older code), each ALTER only when the column is missing.
+ */
+export const ACCEPT_HZ_ALTERS = [
+  "ALTER TABLE sub_accept ADD COLUMN hz_key_id TEXT",
+  "ALTER TABLE sub_accept ADD COLUMN hz_seq INTEGER",
+];
+export const ACCEPT_HZ_INDEX = "CREATE UNIQUE INDEX IF NOT EXISTS sub_accept_hz_receipt ON sub_accept (hz_key_id, hz_seq) WHERE hz_seq IS NOT NULL";
 /**
  * The real outcome of rows not decided yet, run in every accept batch: never changes anything but sub_accept (and its
  * cursor, the one row of sub_accept_fill). Bounded (Julian's review S1: it scanned every open row on each call), open
@@ -455,7 +472,8 @@ export function normPrereqs(v: unknown): { path: string; blob: string }[] | null
 // is an ancestor of (NULL: none, or an attestation of another env_commit) ?25 the pre-state declared (1) or not (0)
 // ?26 the blob it replaces (NULL: a new file) ?27 the commit of main the admission was evaluated against (admitAt; the
 // accept lane's: the site's own, laneAdmit) ?28 the oldest confirmation of main still usable for the PR ledger (now less
-// PR_LEDGER_MAIN_USABLE_MS). env_commit_unknown and admit_stale both require main_sync to hold exactly ?27 in this
+// PR_LEDGER_MAIN_USABLE_MS) ?29 the verified receipt's key_id ?30 its seq (hz1's own counter; both NULL: no verified
+// receipt). env_commit_unknown and admit_stale both require main_sync to hold exactly ?27 in this
 // statement: the check and the credit (AcceptDeps.live, same batch) are one transaction
 const reason = (cond: string, name: string) => `CASE WHEN ${cond} THEN '${name},' ELSE '' END`;
 // the PR ledger (contract 9: pr_ledger_c9_head and pr_ledger_c9_rows, below) can be read for this receipt: seeded, no
@@ -467,12 +485,17 @@ const LEDGER_KNOWN = ledgerKnown(RECV, "?14", "?23", "?28");
 const MAIN_BLOB = `(SELECT f.blob FROM main_files f WHERE f.path = ?3 AND f.load_gen = (SELECT load_gen FROM main_sync WHERE k = 1))`;
 // (x.r, the reasons comma-joined, without the ledger's: empty when nothing else refuses)
 const sansLedger = ACCEPT_LEDGER_REASONS.reduce((e, n) => `replace(${e}, ',${n},', ',')`, "(',' || x.r || ',')");
+// (the row is refused receipt_reused: it then takes no receipt id, hz_key_id and hz_seq NULL)
+const REUSED = "instr(',' || x.r || ',', ',receipt_reused,') > 0";
 export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, git_blob, env_commit, lts_check_commit, toolchain,
      prereqs, bytes, job_id, attempt, failed_check, record, verdict_sig, key_id, sig_ok, accepted_at, updated_at, seen, would_credit, refuse_reason,
-     snapshot_commit, checker_sha256, would_credit_sans_ledger)
+     snapshot_commit, checker_sha256, would_credit_sans_ledger, hz_key_id, hz_seq)
    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?17, ?18, ?19, ?20, ?10, ?11, ?12, ?13, ?14, ?14, 1, CASE WHEN x.r = '' THEN 1 ELSE 0 END, NULLIF(x.r, ''), ?21, ?22,
-     CASE WHEN trim(${sansLedger}, ',') = '' THEN 1 ELSE 0 END
+     CASE WHEN trim(${sansLedger}, ',') = '' THEN 1 ELSE 0 END,
+     CASE WHEN ?30 IS NULL OR ${REUSED} THEN NULL ELSE ?29 END, CASE WHEN ?29 IS NULL OR ${REUSED} THEN NULL ELSE ?30 END
    FROM (SELECT rtrim(?15 ||
+     ${reason(`?29 IS NOT NULL AND ?30 IS NOT NULL AND EXISTS (SELECT 1 FROM sub_accept o WHERE o.hz_seq IS NOT NULL AND o.hz_key_id = ?29
+        AND o.hz_seq = ?30 AND o.seq != ?1)`, "receipt_reused")} ||
      ${reason("NOT EXISTS (SELECT 1 FROM sub_queue WHERE seq = ?1 AND claim = ?2 AND state = 'claimed' AND claim_until >= ?14)", "not_held")} ||
      ${reason("(SELECT path FROM sub_receipts WHERE seq = ?1) IS NOT ?3", "path_mismatch")} ||
      ${reason("(SELECT sha256 FROM sub_receipts WHERE seq = ?1) IS NOT ?4", "sha_mismatch")} ||
@@ -498,7 +521,8 @@ export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, 
      prereqs = excluded.prereqs, bytes = excluded.bytes, job_id = excluded.job_id, attempt = excluded.attempt,
      failed_check = excluded.failed_check, record = excluded.record, verdict_sig = excluded.verdict_sig, key_id = excluded.key_id,
      sig_ok = excluded.sig_ok, updated_at = excluded.updated_at, seen = sub_accept.seen + 1, would_credit = excluded.would_credit,
-     would_credit_sans_ledger = excluded.would_credit_sans_ledger, refuse_reason = excluded.refuse_reason, snapshot_commit = excluded.snapshot_commit, checker_sha256 = excluded.checker_sha256
+     would_credit_sans_ledger = excluded.would_credit_sans_ledger, refuse_reason = excluded.refuse_reason, snapshot_commit = excluded.snapshot_commit, checker_sha256 = excluded.checker_sha256,
+     hz_key_id = excluded.hz_key_id, hz_seq = excluded.hz_seq
    WHERE sub_accept.mirror_state IS NULL`;   // (a row credited at acceptance is final: never re-evaluated)
 
 export type AcceptDeps = {
@@ -514,9 +538,19 @@ export type AcceptDeps = {
 };
 
 let schemaDone: WeakSet<object> = new WeakSet();
-/** sub_accept and its view, once per database per isolate (CREATE ... IF NOT EXISTS). */
+/** sub_accept and its view, once per database per isolate (CREATE ... IF NOT EXISTS); a sub_accept created without the
+ *  receipt id columns (0002, older code) gets them (ACCEPT_HZ_ALTERS, each only when missing; a concurrent add is the
+ *  same column), then their unique index. */
 export async function ensureAcceptSchema(db: D1Like) {
-  if (!schemaDone.has(db as object)) { await db.batch(ACCEPT_SCHEMA.map((s) => db.prepare(s))); schemaDone.add(db as object); }
+  if (schemaDone.has(db as object)) return;
+  await db.batch(ACCEPT_SCHEMA.map((s) => db.prepare(s)));
+  try { await db.prepare("SELECT hz_key_id, hz_seq FROM sub_accept LIMIT 0").all(); } catch {
+    for (const a of ACCEPT_HZ_ALTERS) {
+      try { await db.prepare(a).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+    }
+  }
+  await db.prepare(ACCEPT_HZ_INDEX).run();
+  schemaDone.add(db as object);
 }
 /** (tests: forget which databases have the table) */
 export function resetAcceptSchema() { schemaDone = new WeakSet(); }
@@ -565,6 +599,9 @@ export async function acceptShadow(db: D1Like, claim: string, files: AcceptFile[
     if (!f.replaces.declared) js.push("pre_state_unknown");
     if (rc.ok && verdict === "accepted" && checker === null) js.push("checker_unknown");
     sigOk.set(f.seq, rc.ok);
+    // (the receipt's id, hz1's (key_id, seq): only from a VERIFIED record; ACCEPT_UPSERT refuses it held by another row)
+    const hzKey = rc.ok && rec && typeof rec.key_id === "string" ? rec.key_id : null;
+    const hzSeq = rc.ok && rec && Number.isSafeInteger(rec.seq) ? (rec.seq as number) : null;
     const r = rc as { bytes?: string };
     const sig = f.receipt && typeof f.receipt === "object" ? (f.receipt as Record<string, unknown>) : null;
     stmts.push(db.prepare(ACCEPT_UPSERT).bind(
@@ -580,6 +617,8 @@ export async function acceptShadow(db: D1Like, claim: string, files: AcceptFile[
       envCommit && f.envOnMain && f.envOnMain.env === envCommit ? f.envOnMain.main : null,
       // (?27: the admission's commit, exactly; for the accept lane the site's own, laneAdmit)
       f.replaces.declared ? 1 : 0, f.replaces.blob, f.admitAt, ledgerMainFrom,
+      // (?29, ?30: the verified receipt's own id, both or neither; an unverified one never takes a slot)
+      hzKey !== null && hzSeq !== null ? hzKey : null, hzKey !== null && hzSeq !== null ? hzSeq : null,
     ));
     // (a would-have-double-credited case: an earlier evaluation would have credited it, this one hits path_on_main)
     stmts.push(db.prepare(ACCEPT_DOUBLE_REEVAL).bind(f.seq, nowIso), db.prepare(ACCEPT_DOUBLE_FIRST).bind(f.seq, nowIso));
