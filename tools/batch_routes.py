@@ -154,7 +154,7 @@ def early_candidates(seed, live, catalog, limit, shards):
 
 # 2026-12-25 00:00 UTC. Missing, stale or partial lists have no effect.
 EXPIRES = 1798156800
-DIGEST = '13210fe41171978cb7b11ccbfc74304e07e6634736de02d1248869b50bab5f9d'
+DIGEST = '2c31f14c07b024b683b54d8579bdf26127231f66873f90805266987c41996559'
 
 
 def hints(now):

@@ -389,6 +389,18 @@ landed_in_main() {  # 0 landed, 1 not (a main past MAIN without the tip in its l
 }
 
 # The one-by-one merge (v1), used when the group commit hands a request back.
+remember_credit_intent() {
+  local intent=${OMA_CREDIT_INTENT:-} blob=${pooled_blob:-$BLOB} row previous
+  [[ -n $intent ]] || return 0
+  # The group's push can finish after this member dies. Keep the pinned file with its trusted review row.
+  [[ $blob =~ ^[0-9a-f]{40}$ ]] || fail "cannot preserve exact merge credit intent" 3
+  printf -v row '%s\t%s\t%s\t%s' "$PR" "$HEAD_SHA" "$FPATH" "$blob"
+  if [[ -r $intent ]] && IFS= read -r previous < "$intent" && [[ $previous == "$row" ]]; then return 0; fi
+  mkdir -p -- "${intent%/*}" &&
+    printf '%s\n' "$row" > "$intent.$$" &&
+    mv -f -- "$intent.$$" "$intent" || fail "cannot preserve exact merge credit intent" 3
+}
+
 merge_alone() {
   ensure_head
   [[ -z $pooled_blob ]] || fail "checked addition needs a confirmed group" 3
@@ -397,6 +409,7 @@ merge_alone() {
   for TRY in 1 2 3 4 5 6 7 8 9 10; do
     flock -w 1200 8 || fail "main locked"
     publisher_owns_main && { flock -u 8; fail "publisher owns main" 3; }   # (checked again under the lock)
+    remember_credit_intent
     writer_pacing_ready || fail "writer cooldown" 3
     timeout -k 5 "$FETCH_TIMEOUT" $G fetch -q --no-tags --depth 1 origin main || { flock -u 8; sleep 5; continue; }
     MAIN=$($G rev-parse FETCH_HEAD)
@@ -498,6 +511,8 @@ trap 'rm -f -- "$Q/req/.$RID" "$Q/req/$RID" "$Q/req/.rq.$RID" "$Q/req/.t0.$RID" 
 [[ ! ${OMA_VERDICT_T0:-} =~ ^[1-9][0-9]{9}$ ]] || printf '%s\n' "$OMA_VERDICT_T0" > "$Q/req/.t0.$RID" || :
 REQUEST_SOURCE=$MYREPO
 [[ -z $pooled_blob ]] || REQUEST_SOURCE=-
+publisher_owns_main && fail "publisher owns main" 3
+remember_credit_intent
 if ! { printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$PR" "$HEAD_SHA" "$FPATH" "$MODE" "$$" \
           "$(printf '%s' "$MSG" | base64 -w0)" "$REQUEST_SOURCE" > "$Q/req/.$RID" &&
        mv "$Q/req/.$RID" "$Q/req/$RID"; }; then

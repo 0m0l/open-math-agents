@@ -62,7 +62,7 @@ for change in \
 done
 
 # Run the production selector through artifact setup and its normal worker call.
-sed -n '/^verdict() {/,/^}/p' "$repo/tools/merger_loop.sh" > verdict.sh
+sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$repo/tools/merger_loop.sh" > verdict.sh
 source verdict.sh
 cat > base_1/tools/verdict_one.sh <<'WORKER'
 jq -r .verdict artifact/verdict.json > "$ROOT/observed"

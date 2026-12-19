@@ -1765,6 +1765,38 @@ done
 
 fi   # (SITE_SPLIT=work and land: the rules above are the claim job's)
 
+# store_offered_elsewhere <index>...: under SITE_PUBLISHER_ONLY=1 (the site gate's many workers), the receipt numbers among
+# these that the decision store holds offered and not decided yet under another claim: by receipt (number, path and
+# blob), never by claim (tools/writer_admission.py site-offered). Nothing, and success, outside SITE_PUBLISHER_ONLY=1
+# (a site lane or a shard: as before) or with no index. Under it, fails closed (review round 4): returns 1 when the store
+# cannot be asked (no store here), did not answer, answered with any line that is not a receipt number (round 5), or
+# without the closing line done (round 6: an answer lost or cut short), never "nothing pending", and its callers keep the
+# files' places.
+# (Accepted, not closed here: two workers between this lookup and offer_site at the same moment may both offer the same
+# receipt. 035 is not changed for it (already applied in production): publication is protected by the publisher's own
+# never-twice rule, 035 merger_handoff.site_duplicate (no site row lands while another carrying one of its receipts'
+# entry hashes is merged, or undecided and filed earlier), so such a pair never lands the receipt twice.)
+store_offered_elsewhere() {
+  [[ ${SITE_PUBLISHER_ONLY:-0} == 1 ]] && (( $# )) || return 0
+  publisher_store_secret || return 1
+  local i out
+  out=$(for i in "$@"; do printf '%s %s %s\n' "${SEQ[$i]}" "${PATHS[$i]}" "${BLOB[$i]}"; done |
+    lane_cli site-offered "$CLAIM" 2>/dev/null) || return 1
+  # (review round 5: the whole answer is checked before any of it is used: a line that is not a receipt number means
+  # the store did not answer as it should, and the lookup failed (as for a failed call), never a partial answer.
+  # Round 6: the answer ends with the line done, also when nothing is pending: without it (no answer at all, or one
+  # cut short) it is not "nothing pending" either. No blank line anywhere)
+  local line last=
+  [[ -n $out ]] || return 1
+  while IFS= read -r line; do
+    [[ -z $last ]] || return 1   # (a line after done)
+    if [[ $line == done ]]; then last=done; continue; fi
+    [[ $line =~ ^[0-9]{1,18}$ ]] || return 1
+  done <<< "$out"
+  [[ $last == done ]] || return 1
+  grep -xE '[0-9]{1,18}' <<< "$out"
+  return 0
+}
 # a file whose statement or reduction in this claim waits (deferred, waiting, or faulted), waits with it; whole chains,
 # until nothing changes (also before each check phase, below)
 defer_dependents() {
@@ -1783,6 +1815,20 @@ defer_dependents() {
     (( moved )) || break
   done
 }
+# (the site gate, SITE_PUBLISHER_ONLY=1: review round 3) a receipt another worker offered to the publisher and that is
+# not decided yet is neither checked again here nor offered again (lane_land_site): it keeps its place until the
+# publisher decides it. Each worker's outbox is its own runner's, so the decision store answers (store_offered_elsewhere)
+so_idx=(); for (( i = 0; i < N; i++ )); do [[ -n ${VERDICT[$i]} ]] || so_idx+=("$i"); done
+# (fails closed: a store that did not answer is not "nothing pending"; every file asked about keeps its place. No grep
+# per file when nothing is pending: a site lane or a shard, outside the gate, never asks)
+so_rc=0; so_seqs=$(store_offered_elsewhere "${so_idx[@]}") || so_rc=$?
+if (( so_rc )); then
+  for i in "${so_idx[@]}"; do keep_place "$i" "offer lookup failed: tried again"; done
+else
+  [[ -z $so_seqs ]] || for i in "${so_idx[@]}"; do
+    if grep -qx "${SEQ[$i]}" <<< "$so_seqs"; then keep_place "$i" "offered to the publisher under another claim, not decided yet: tried again"; fi
+  done
+fi
 defer_dependents
 [[ $SPLIT != work && $SPLIT != land ]] || split_restore
 
@@ -2575,6 +2621,12 @@ lane_proof_rules() {
 # are left); 1: a wave cut (return as cut); 3: .github/publisher-lanes went off between two offers (every row offered so
 # far decided): the caller pushes itself; 4: the staging push declined these files (LANE_REFUSED, LANE_REFUSED_OUT):
 # the caller splits them as a refused push
+# (what the push loop does next once the lanes' switch went off: a lane pushes itself; under SITE_PUBLISHER_ONLY=1, the
+# site gate, nothing is pushed and the files keep their place, land_accepted)
+lane_off_next() {
+  if [[ ${SITE_PUBLISHER_ONLY:-0} == 1 ]]; then echo "SITE_PUBLISHER_ONLY=1 (the site gate): this landing does not push to main, the files keep their place"
+  else echo "this landing pushes itself"; fi
+}
 lane_land_site() {
   local tries=0 max=${SITE_LANE_OFFERS:-3} res key at i o req c t again=0 rq rans held stage w sc perr pr=0 plo rules
   LANES_USED=1
@@ -2587,7 +2639,7 @@ lane_land_site() {
     LIVE=$("${G[@]}" rev-parse refs/batch/main)
     plo=0; publisher_lanes_on "$LIVE" || plo=$?
     if (( plo == 2 )); then lane_stopped "the lanes' switch on main could not be read"; return; fi
-    if (( plo )); then log "the lanes' switch went off: this landing pushes itself"; return 3; fi
+    if (( plo )); then log "the lanes' switch went off: $(lane_off_next)"; return 3; fi
   fi
   while (( tries < 10#$max )); do
     if (( tries > 0 || again )); then
@@ -2598,7 +2650,7 @@ lane_land_site() {
       plo=0; publisher_lanes_on "$LIVE" || plo=$?
       # (round 10: unreadable in a job started under use: nothing pushed on it; the files keep their place)
       if (( plo == 2 )); then lane_stopped "the lanes' switch on main could not be read"; return; fi
-      if (( plo )); then log "the lanes' switch went off: this landing pushes itself"; return 3; fi
+      if (( plo )); then log "the lanes' switch went off: $(lane_off_next)"; return 3; fi
     fi
     (( again )) || tries=$(( tries + 1 )); again=0
     lane_rescan "$LIVE"
@@ -2624,6 +2676,16 @@ lane_land_site() {
       o=$(outbox_offered_elsewhere "$CLAIM" "${ENTRY[$i]:-}")
       [[ -z $o ]] || { keep_place "$i" "offered to the publisher under claim ${o%% *}, not decided yet: tried again"; again=1; }
     done
+    # (the site gate: the same for an offer another worker made, from the decision store, just before this offer)
+    # (fails closed, as before the checks: a store that did not answer keeps every file of this offer in its place, and
+    # the plan is made again without them)
+    if ! o=$(store_offered_elsewhere "${LANDED[@]}"); then
+      for i in "${LANDED[@]}"; do keep_place "$i" "offer lookup failed: tried again"; done; again=1
+    else
+      [[ -z $o ]] || for i in "${LANDED[@]}"; do
+        if grep -qx "${SEQ[$i]}" <<< "$o"; then keep_place "$i" "offered to the publisher under another claim, not decided yet: tried again"; again=1; fi
+      done
+    fi
     if (( again )); then continue; fi
     t=$(with_files "$LIVE" "${LANDED[@]}") || die "cannot build the landing commit"
     c=$(GIT_AUTHOR_NAME=$BOT_NAME GIT_AUTHOR_EMAIL=$BOT_EMAIL GIT_COMMITTER_NAME=$BOT_NAME GIT_COMMITTER_EMAIL=$BOT_EMAIL \
@@ -2748,6 +2810,11 @@ if (( has_accepted )); then
     # (round 10: a switch this job cannot read after it started under use: never pushed on it, the files keep their
     # place; a wave returns cut)
     if (( plo == 2 )); then lane_stopped "the lanes' switch on main could not be read" || return 0; break; fi
+    # (SITE_PUBLISHER_ONLY=1, the site gate's workers (tools/site_lane.sh SITE_LANE_GATE=1): many at once, so they land
+    # through the publisher only and never push to main themselves; the switch off here: the files keep their place)
+    if (( plo == 1 )) && [[ ${SITE_PUBLISHER_ONLY:-0} == 1 ]]; then
+      lane_stopped "SITE_PUBLISHER_ONLY=1 (the site gate) and .github/publisher-lanes on main is not use: nothing is pushed to main" || return 0; break
+    fi
     if (( plo == 0 )); then
       lanes_seen=1; lr=0; lane_land_site || lr=$?
       if (( lr == 3 )); then continue; fi   # (the switch went off between two offers: pushed here, as before the switch)
