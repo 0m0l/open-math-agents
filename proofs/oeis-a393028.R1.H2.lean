@@ -393,3 +393,4 @@ theorem verified_interval : result.2 >>> 737001 = (1 <<< 29263000)-1 := by rfl
 theorem OMA.solution : OMA.R_oeis_a393028_R1.H2 := by
   intro n hn hm
   exact result_sound.2 n (bit_of_tail verified_interval hn (by omega))
+
