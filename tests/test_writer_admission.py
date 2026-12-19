@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import ssl
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -25,6 +26,34 @@ def sql(query):
 
 def has_035():
     return HANDOFF_DB and sql("select to_regclass('merger_handoff.review_file') is not null;") == 't'
+
+
+# A real CA certificate (self-signed, CN oma-test-ca, P-256): made by openssl when there is one, else this one.
+EMBEDDED_CA = '''-----BEGIN CERTIFICATE-----
+MIIBgTCCASegAwIBAgIUGwKaI7nF/Hv+LzK4GfcMzp+oSV8wCgYIKoZIzj0EAwIw
+FjEUMBIGA1UEAwwLb21hLXRlc3QtY2EwHhcNMjYxMjE5MDA0MTA3WhcNMzYxMjE2
+MDA0MTA3WjAWMRQwEgYDVQQDDAtvbWEtdGVzdC1jYTBZMBMGByqGSM49AgEGCCqG
+SM49AwEHA0IABKuP1IcNeHymXuC2aOa66mqK9WtUpPCXMBwOYa8o3WecpmgDGuCk
+GZkIM4WUFg4VyJ9SBdVsDullBTEJ0y++BZujUzBRMB0GA1UdDgQWBBQ6HvBaWekN
+HqUaJJY6qck36ll8fzAfBgNVHSMEGDAWgBQ6HvBaWekNHqUaJJY6qck36ll8fzAP
+BgNVHRMBAf8EBTADAQH/MAoGCCqGSM49BAMCA0gAMEUCIQD6p1L0cbIur8ZdyrAG
+C3fFb1fBxezsgdrSChKQ5+zcPQIgdH4W18glOHO/lRPwiB6jfPmR4HR938izc7gf
+OGPRNHE=
+-----END CERTIFICATE-----
+'''
+
+
+def real_ca(directory):
+    out = Path(directory) / 'made.pem'
+    try:
+        subprocess.run(['openssl', 'req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256', '-nodes',
+                        '-keyout', os.devnull, '-subj', '/CN=oma-test-ca', '-days', '2', '-out', str(out)],
+                       capture_output=True, timeout=60, check=True)
+        text = out.read_text()
+        ssl.PEM_cert_to_DER_cert(text)
+        return text
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return EMBEDDED_CA
 
 
 def oid(n):
@@ -284,6 +313,17 @@ class AdmissionTest(Fixture):
         snapshot(cold, restore=True, resume=True)
         self.assertEqual((cold / 'review-rows/50.1').read_text(), request['queue_row'] + '\n')
         self.assertEqual((cold / 'writer-turns/50.1').read_text(), f'19\t{self.path}\n')
+        # Round 2: the row's title is not ASCII (Reviewer’s proof). The restore reads it from the real store and writes
+        # it back as UTF-8 under a C locale with Python's UTF-8 mode off, cold and warm.
+        c_locale = self.work / 'c-locale'
+        (c_locale / 'review-rows').mkdir(parents=True)
+        (c_locale / 'done').mkdir()
+        env = dict(os.environ, LC_ALL='C', LANG='C')
+        for flags in ([], ['--resume']):
+            answer = subprocess.run([sys.executable, '-I', '-X', 'utf8=0', str(ROOT / 'tools/writer_admission.py'),
+                                     'restore', str(c_locale), *flags], capture_output=True, env=env)
+            self.assertEqual(answer.returncode, 0, answer.stderr)
+            self.assertEqual((c_locale / 'review-rows/50.1').read_bytes(), request['queue_row'].encode() + b'\n')
 
 
 class WarmRestoreTest(unittest.TestCase):
@@ -341,18 +381,227 @@ class WarmRestoreTest(unittest.TestCase):
         def cli(*args, env=None):
             return subprocess.run([sys.executable, '-I', str(ROOT / 'tools/writer_admission.py'), *args],
                                   capture_output=True, text=True, env=env)
+        # (restore: a refusal exits 3, which tools/merger_loop.sh never retries; any other error exits 1)
         answer = cli('restore', str(self.root), '--warm')
         self.assertEqual((answer.returncode, answer.stderr),
-                         (1, 'writer admission deferred (ValueError): invalid admission command\n'))
+                         (writer_admission.REFUSED_EXIT, 'writer admission deferred (ValueError): invalid admission command\n'))
         self.assertEqual(cli('snapshot', str(self.root), '--resume').returncode, 1)
         # An error that can carry connection details is still named by its type only.
+        # (round 3: a URL that does not parse is a configuration error, final for restore, and still unnamed)
         url = 'postgresql://user:s3cret@db.invalid:notaport/db'
-        answer = cli('restore', str(self.root), env=dict(os.environ, OMA_WRITER_PG_URL=url))
-        self.assertEqual(answer.returncode, 1)
-        self.assertNotIn('s3cret', answer.stderr)
-        self.assertNotIn('notaport', answer.stderr)
-        self.assertRegex(answer.stderr, r'^writer admission deferred \((?!ValueError\))[A-Za-z]+\)\n$|'
-                                        r'^writer admission deferred \(ValueError\)\n$')
+        for action, code in (('restore', writer_admission.REFUSED_EXIT), ('snapshot', 1)):
+            answer = cli(action, str(self.root), env=dict(os.environ, OMA_WRITER_PG_URL=url))
+            self.assertEqual((answer.returncode, answer.stderr),
+                             (code, 'writer admission deferred (ValueError): invalid dedicated writer database URL\n'))
+
+
+    def test_a_live_return_keeps_the_dispatchers_later_form(self):
+        # Round 2: the publisher's return_to_review runs while the merger's dispatcher can rewrite this file at any
+        # moment (save_merger_turn), so the same review in another form is kept as it is (the store row stays the
+        # authority) and the turn is written; another review is still refused, and nothing is touched.
+        from contextlib import redirect_stderr
+        from io import StringIO
+        # (round 4: only a form the merger would dispatch as this review: a [batch] row stays one, and its conclusion
+        # is one the merger dispatches)
+        for live in (self.later(), self.later(conclusion='failure'), self.later(conclusion='timed_out')):
+            self.file.write_text(live + '\n')
+            (self.root / 'writer-turns' / self.file.name).unlink(missing_ok=True)
+            with redirect_stderr(StringIO()) as err:
+                restore_request(self.root, self.row, live=True)
+            self.assertEqual(self.file.read_text(), live + '\n')
+            self.assertEqual((self.root / 'writer-turns' / self.file.name).read_text(), '19\tproofs/x.lean\n')
+            self.assertEqual(err.getvalue(), f'writer admission: review row {self.file.name} kept: the dispatcher '
+                                             'holds a later queue form of it\n')
+        for live in (self.later(head=oid(8)) + '\n', self.later(attempt='4') + '\n', 'existing row\n',
+                     self.later() + '\n' + self.stored + '\n',
+                     # round 4: another lane (a [batch] review as an ordinary check-proof row), or a conclusion the
+                     # merger never dispatches
+                     self.later(mode='') + '\n', '\t'.join(self.later().split('\t')[:7]) + '\n',
+                     self.later(mode='site') + '\n', self.later(conclusion='') + '\n',
+                     self.later(conclusion='skipped') + '\n', self.later(conclusion='action_required') + '\n',
+                     self.later(conclusion='cancelled') + '\n'):
+            self.file.write_text(live)
+            (self.root / 'writer-turns' / self.file.name).unlink(missing_ok=True)
+            with self.assertRaisesRegex(writer_admission.Refusal, '^durable request and saved queue row disagree$'):
+                restore_request(self.root, self.row, live=True)
+            self.assertEqual(self.file.read_text(), live)
+            self.assertFalse((self.root / 'writer-turns' / self.file.name).exists())
+
+    def test_a_live_return_of_a_check_proof_review_keeps_its_lane_too(self):
+        # Round 4 (Codex, Neon): parity the other way. A check-proof review (7 fields, or 8 with an empty mode) is kept
+        # in either of those forms, and refused as a [batch] row or with a conclusion the merger never dispatches.
+        from contextlib import redirect_stderr
+        from io import StringIO
+        stored = f'101\t{self.head}\t1\thttps://x/runs/101\t2026-12-18T14:00:00Z\tsuccess\tcheck-proof #19'
+        row = dict(self.row, queue_row=stored)
+        path = self.root / 'review-rows' / '101.1'
+        fields = stored.split('\t')
+        later = '\t'.join(fields[:4] + ['2026-12-18T14:40:00Z'] + fields[5:])
+        for live, kept in ((later, True), (later + '\t', True), ('\t'.join(fields[:5] + ['failure'] + fields[6:]), True),
+                           (later + '\tbatch', False), ('\t'.join(fields[:5] + ['skipped'] + fields[6:]), False),
+                           ('\t'.join(fields[:5] + ['action_required'] + fields[6:]), False),
+                           ('\t'.join(fields[:5] + [''] + fields[6:]), False)):
+            with self.subTest(live=live):
+                path.write_text(live + '\n')
+                (self.root / 'writer-turns' / path.name).unlink(missing_ok=True)
+                with redirect_stderr(StringIO()):
+                    if kept:
+                        restore_request(self.root, row, live=True)
+                    else:
+                        with self.assertRaisesRegex(writer_admission.Refusal, 'saved queue row disagree'):
+                            restore_request(self.root, row, live=True)
+                self.assertEqual(path.read_text(), live + '\n')
+                self.assertEqual((self.root / 'writer-turns' / path.name).exists(), kept)
+                # a restart in place replaces any same-review form by the stored row, so it does not ask this
+                restore_request(self.root, row, resume=True)
+                self.assertEqual(path.read_text(), stored + '\n')
+
+    def fake_store(self, row, fails=0):
+        """A stand-in psql on PATH: its first `fails` calls fail, then it answers replay() with row (raw UTF-8, as
+        row_to_json gives non-ASCII text)."""
+        bin_dir = self.root / 'bin'
+        bin_dir.mkdir(exist_ok=True)
+        (bin_dir / 'psql').write_text(
+            f'#!{sys.executable}\nimport os, sys\ncount = {str(bin_dir / "calls")!r}\n'
+            'n = int(open(count).read()) if os.path.exists(count) else 0\nopen(count, "w").write(str(n + 1))\n'
+            f'if n < {fails}:\n    sys.exit(2)\n'
+            f'if "replay()" in sys.stdin.read():\n    sys.stdout.buffer.write({json.dumps(row, ensure_ascii=False).encode() + b"\n"!r})\n')
+        (bin_dir / 'psql').chmod(0o755)
+        return dict({k: v for k, v in os.environ.items()
+                     if k not in ('OMA_WRITER_PG_URL', 'OMA_WRITER_PG_CA_FILE', 'OMA_DEDICATED_WRITER_STORE')},
+                    PATH=f'{bin_dir}:{os.environ["PATH"]}')
+
+    def test_restore_exits_3_on_a_configuration_or_usage_error_before_any_store_read(self):
+        # Round 3 (Codex): these were retried for the whole window as store failures. Each is final now (exit 3), and
+        # the store is never asked. Anything restore cannot tell apart (a store or network failure) stays exit 1.
+        row = dict(self.row, id=1, lane='pr', disposition='retry')
+        cli = [sys.executable, '-I', str(ROOT / 'tools/writer_admission.py'), 'restore', str(self.root)]
+        url = 'postgresql://merger:pw@store.invalid/handoff'
+        ca = self.root / 'ca.pem'
+        # (round 4: a real certificate, parsed by OpenSSL; the round 3 "good" one, a bare DER SEQUENCE, is refused now)
+        good = real_ca(self.root)
+        der = ssl.PEM_cert_to_DER_cert(good)
+        spaced = ''.join(line if line.startswith('-----') else line.replace('\n', '   \n')
+                         for line in good.splitlines(keepends=True))
+        cases = [
+            ('no dedicated writer database configured', dict(OMA_DEDICATED_WRITER_STORE='1'), cli),
+            ('invalid dedicated writer database URL', dict(OMA_WRITER_PG_URL=url.replace('/handoff', ':99999/handoff')), cli),
+            ('invalid dedicated writer database URL', dict(OMA_WRITER_PG_URL=url + '?sslmode'), cli),
+            ('invalid dedicated writer database URL', dict(OMA_WRITER_PG_URL=url.replace('postgresql', 'mysql')), cli),
+            ('invalid dedicated writer CA file', dict(OMA_WRITER_PG_URL=url, OMA_WRITER_PG_CA_FILE='ca.pem'), cli),
+            ('invalid dedicated writer CA file', dict(OMA_WRITER_PG_URL=url, OMA_WRITER_PG_CA_FILE=str(ca)), cli),
+            ('invalid admission command', {}, cli[:-1]),
+        ]
+        for text in ('', 'not a certificate\n', good.replace(good.splitlines()[1], good.splitlines()[1][:-1] + '*'),
+                     ssl.DER_cert_to_PEM_cert(bytes.fromhex('3003020101')), ssl.DER_cert_to_PEM_cert(der[:-3]),
+                     ssl.DER_cert_to_PEM_cert(der[:len(der) // 2]), good + ssl.DER_cert_to_PEM_cert(der[:-3]),
+                     '-----BEGIN CERTIFICATE-----\nnot*base64\n-----END CERTIFICATE-----\n'):
+            cases.append(('invalid dedicated writer CA file', dict(OMA_WRITER_PG_URL=url, OMA_WRITER_PG_CA_FILE=str(ca)),
+                          cli, text))
+        for why, extra, command, *text in cases:
+            with self.subTest(why=why, extra=extra, text=text):
+                if text:
+                    ca.write_text(text[0])
+                calls = self.root / 'bin' / 'calls'
+                env = dict(self.fake_store(row), **extra)
+                calls.unlink(missing_ok=True)
+                answer = subprocess.run(command, capture_output=True, text=True, env=env)
+                self.assertEqual((answer.returncode, answer.stderr),
+                                 (writer_admission.REFUSED_EXIT, f'writer admission deferred (ValueError): {why}\n'))
+                self.assertFalse(calls.exists())
+        # a well-formed CA (one or two blocks, CRLF too), and a store run with its URL: the store is asked, a failure
+        # of it stays transient (exit 1) and a later answer restores
+        for text in (good, good + good, good.replace('\n', '\r\n'), spaced, EMBEDDED_CA):
+            ca.write_text(text, newline='')
+            env = dict(self.fake_store(row, fails=1), OMA_WRITER_PG_URL=url, OMA_WRITER_PG_CA_FILE=str(ca),
+                       OMA_DEDICATED_WRITER_STORE='1')
+            (self.root / 'bin' / 'calls').unlink(missing_ok=True)
+            answer = subprocess.run(cli, capture_output=True, text=True, env=env)
+            self.assertEqual((answer.returncode, answer.stderr), (1, 'writer admission deferred (RuntimeError)\n'))
+            self.assertEqual(subprocess.run(cli, capture_output=True, text=True, env=env).returncode, 0)
+
+    def test_an_unreadable_ca_file_is_transient_and_an_unparsable_one_final(self):
+        # Round 4 (Codex): a read error (OSError) is told apart from a parse error (ssl.SSLError, itself an OSError).
+        ca = self.root / 'ca.pem'
+        ca.write_text(real_ca(self.root))
+        env = dict(OMA_WRITER_PG_URL='postgresql://merger:pw@store.invalid/handoff', OMA_WRITER_PG_CA_FILE=str(ca))
+        with patch.dict(os.environ, env):
+            writer_admission.restore_configuration()
+            with patch.object(Path, 'read_bytes', side_effect=PermissionError(13, 'denied')):
+                with self.assertRaises(PermissionError) as raised:
+                    writer_admission.restore_configuration()
+                self.assertNotIsInstance(raised.exception, writer_admission.Refusal)
+            with patch.object(ssl.SSLContext, 'load_verify_locations', side_effect=ssl.SSLError(1, 'PEM lib')):
+                with self.assertRaisesRegex(writer_admission.Refusal, '^invalid dedicated writer CA file$'):
+                    writer_admission.restore_configuration()
+
+    def test_teardown_takes_the_dispatchers_later_form_of_a_stored_review_as_its_claim(self):
+        # Round 3 (Neon): the checkpoint's queue.tsv can hold the dispatcher's later form of a stored review (the form
+        # restore_request keeps live); verify_teardown required the stored text exactly and blocked the teardown.
+        row = dict(self.row, id=1, lane='pr', disposition='retry')
+        checkpoint = self.root / 'checkpoint'
+        checkpoint.mkdir()
+        key = self.file.name
+        (checkpoint / 'done.list').write_text('', encoding='utf-8')
+        (checkpoint / 'writer-turns.tsv').write_text(f'{key}\t19\tproofs/x.lean\n', encoding='utf-8')
+        views = dict(completed=[], replay=[row])
+        missing = 'checkpoint is missing the retry or filing-order claim for PR #19'
+        with patch.object(writer_admission, 'store', return_value='t'), \
+                patch.object(writer_admission, 'saved_requests', side_effect=lambda source: views[source]):
+            # (round 4: the later form must be one the merger would dispatch as this review: a [batch] row stays one,
+            # and its conclusion is one the merger dispatches)
+            for queued, issue in ((self.stored, None), (self.later(), None), (self.later(conclusion='failure'), None),
+                                  (self.later(mode=''), missing), ('\t'.join(self.later().split('\t')[:7]), missing),
+                                  (self.later(conclusion='skipped'), missing),
+                                  (self.later(conclusion='action_required'), missing),
+                                  (self.later(conclusion=''), missing),
+                                  (self.later(title='Lemme d’Érdős'), None),
+                                  (self.later(head=oid(8)), missing), (self.later(attempt='4'), missing),
+                                  (self.later(run='b20-' + '0' * 12), missing), ('', missing)):
+                with self.subTest(queued=queued):
+                    (checkpoint / 'queue.tsv').write_text(f'other\trow\n{queued}\n', encoding='utf-8')
+                    self.assertEqual(writer_admission.verify_teardown(checkpoint), issue)
+            # the turn must still be there
+            (checkpoint / 'queue.tsv').write_text(self.later() + '\n', encoding='utf-8')
+            (checkpoint / 'writer-turns.tsv').write_text('', encoding='utf-8')
+            self.assertEqual(writer_admission.verify_teardown(checkpoint), missing)
+
+    def test_restore_exits_3_on_a_refusal_and_1_on_a_store_failure(self):
+        row = dict(self.row, id=1, lane='pr', disposition='retry')
+        cli = [sys.executable, '-I', str(ROOT / 'tools/writer_admission.py'), 'restore', str(self.root)]
+        answer = subprocess.run(cli, capture_output=True, text=True, env=self.fake_store(row, fails=1))
+        self.assertEqual((answer.returncode, answer.stderr), (1, 'writer admission deferred (RuntimeError)\n'))
+        answer = subprocess.run(cli, capture_output=True, text=True, env=self.fake_store(row, fails=1))
+        self.assertEqual(answer.returncode, 0, answer.stderr)
+        self.assertEqual(self.file.read_text(), self.stored + '\n')
+        self.file.write_text(self.later(head=oid(8)) + '\n')
+        answer = subprocess.run(cli, capture_output=True, text=True, env=self.fake_store(row))
+        self.assertEqual((answer.returncode, answer.stderr),
+                         (writer_admission.REFUSED_EXIT,
+                          'writer admission deferred (ValueError): durable request and saved queue row disagree\n'))
+        # other commands keep exit 1 for a refusal
+        self.assertEqual(subprocess.run([*cli[:3], 'snapshot', str(self.root), '--resume'], capture_output=True,
+                                        env=self.fake_store(row)).returncode, 1)
+
+    def test_a_non_ascii_row_under_a_c_locale(self):
+        # A title can be any text. Under LC_ALL=C, Python's UTF-8 mode (on for a C locale) is forced off here, as on a
+        # runner whose locale is not UTF-8: the store's answer and the saved files are still read and written as UTF-8.
+        stored = self.stored.replace('batch #19', 'Lemme d’Érdős — ∀ε')
+        row = dict(self.row, id=1, lane='pr', disposition='retry', queue_row=stored)
+        env = dict(self.fake_store(row), LC_ALL='C', LANG='C')
+        env.pop('PYTHONUTF8', None)
+        cli = [sys.executable, '-I', '-X', 'utf8=0', str(ROOT / 'tools/writer_admission.py'), 'restore', str(self.root)]
+        probe = subprocess.run([*cli[:4], '-c', 'import locale; print(locale.getpreferredencoding(False))'],
+                               capture_output=True, text=True, env=env, check=True).stdout.strip()
+        self.assertNotIn(probe.lower().replace('-', ''), ('utf8',))
+        for resume, live in ((False, None), (False, stored), (True, stored), (True, stored.replace('/101#', '/202#'))):
+            if live is None:
+                self.file.unlink(missing_ok=True)
+            else:
+                self.file.write_bytes(live.encode() + b'\n')
+            answer = subprocess.run([*cli, *(['--resume'] if resume else [])], capture_output=True, env=env)
+            self.assertEqual(answer.returncode, 0, answer.stderr)
+            self.assertEqual(self.file.read_bytes(), stored.encode() + b'\n')
 
 
 class LaneContractTest(unittest.TestCase):
