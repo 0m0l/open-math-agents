@@ -58,7 +58,7 @@ theorem row (t : State n k) (u : State n k → ℝ) (x : State n k) :
       (n : ℝ)*u x - ∑ i : Fin n, u (step i x) := by
   by_cases hx : x=t
   · simp [ground, mulVec, dotProduct, hx, ite_mul]
-  · simp only [ground, mulVec, dotProduct, of_apply, ite_eq_right hx, sub_mul,
+  · simp only [ground, mulVec, dotProduct, of_apply, if_neg hx, sub_mul,
       Finset.sum_sub_distrib, Finset.sum_mul]
     rw [Finset.sum_comm (s := Finset.univ) (t := (Finset.univ : Finset (Fin n)))]
     simp [ite_mul]
@@ -69,13 +69,13 @@ theorem nonneg (t : State n k) (u : State n k → ℝ)
   have le : ∀ x, u a ≤ u x := fun x => ha x (Finset.mem_univ _)
   by_contra! hs
   have ht := h t
-  rw [FairweatherWalk.row, ite_eq_left rfl] at ht
+  rw [FairweatherWalk.row, if_pos rfl] at ht
   have neg := lt_of_le_of_lt (le s) hs
   have closed : ∀ x, u x = u a → ∀ i, u (step i x) = u a := by
     intro x hx i
     have ne : x ≠ t := by intro he; rw [he] at hx; linarith
     have hx' := h x
-    rw [FairweatherWalk.row, ite_eq_right ne, hx] at hx'
+    rw [FairweatherWalk.row, if_neg ne, hx] at hx'
     by_contra hne
     have hh : (∑ _j : Fin n, u a) < ∑ j : Fin n, u (step j x) :=
       Finset.sum_lt_sum (fun j _ => le _) ⟨i,Finset.mem_univ _,lt_of_le_of_ne (le _) (Ne.symm hne)⟩
@@ -117,7 +117,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_124640.main := by
       · exact div_nonneg (Finset.sum_nonneg fun i _ => ih _) hn'.le
   have formula (x) (hx : x ≠ t) : u x = 1 + (∑ i : Fin n, u (step i x)) / n := by
     have h := congrFun hu x
-    rw [FairweatherWalk.row, ite_eq_right hx,load, ite_eq_right hx] at h
+    rw [FairweatherWalk.row, if_neg hx,load, if_neg hx] at h
     field_simp
     linarith
   have bound : ∀ m x, (∑ j ∈ Finset.range m, survival t j x) ≤ u x := by
@@ -129,7 +129,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_124640.main := by
       rw [Finset.sum_range_succ']
       by_cases hx : x=t
       · simp [survival,hx,hu0]
-      · simp only [survival, ite_eq_right hx, ← Finset.sum_div]
+      · simp only [survival, if_neg hx, ← Finset.sum_div]
         rw [Finset.sum_comm, formula x hx, add_comm]
         exact add_le_add le_rfl (div_le_div_of_nonneg_right (Finset.sum_le_sum fun i _ => ih _) hn'.le)
   have sm (x) : Summable (fun j => survival t j x) :=
@@ -141,11 +141,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_124640.main := by
     by_cases hx : x=t
     · have z : ∀ j, survival t j t = 0 := by intro j; cases j <;> simp [survival]
       simp [hx,v,z]
-    rw [ite_eq_right hx,ite_eq_right hx]
+    rw [if_neg hx,if_neg hx]
     have h : v x = 1 + (∑ i : Fin n, v (step i x)) / n := by
       unfold v
       rw [(sm x).tsum_eq_zero_add]
-      simp only [survival, ite_eq_right hx]
+      simp only [survival, if_neg hx]
       rw [tsum_div_const, Summable.tsum_finsetSum (fun i _ => sm (step i x))]
     rw [h]
     field_simp
