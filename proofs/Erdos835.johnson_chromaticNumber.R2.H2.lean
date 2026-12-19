@@ -174,3 +174,4 @@ theorem OMA.solution : OMA.R_Erdos835_johnson_chromaticNumber_R2.H2 := by
     rw [pc hF hG hc _ hlt, sub_self]
   · intro hm
     exact (hm (mem_powerset.mpr Subset.rfl)).elim
+ 
