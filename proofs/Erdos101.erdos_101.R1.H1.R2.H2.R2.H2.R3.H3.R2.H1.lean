@@ -71,14 +71,14 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R2_H2_R3_H3_R2.H1 :=
   obtain ⟨k, _, hk⟩ : ∃ k ∈ (univ : Finset ι),
       δ * (W.card : ℝ) ^ m / m ≤ ((Bk k).card : ℝ) := by
     refine exists_le_of_sum_le univ_nonempty ?_
-    rw [sum_const, card_univ, ← hm, nsmul_eq_mul, mul_div_cancel₀ _ hmR.ne']
+    rw [sum_const, Finset.card_univ, ← hm, nsmul_eq_mul, mul_div_cancel₀ _ hmR.ne']
     exact hsumB
   let P : ({j : ι // j ≠ k} → ↥W) → Submodule ℝ (ι → ℝ) := fun y =>
     Submodule.span ℝ (Set.range (fun j : {j : {j : ι // j ≠ k} // e j.1 < e k} => v (y j.1).1))
   let F : ({j : ι // j ≠ k} → ↥W) → Finset ↥W := fun y =>
     univ.filter (fun p : ↥W => v p.1 ∈ P y)
   have hBF : (Bk k).card ≤ ∑ y, (F y).card := by
-    rw [← card_sigma]
+    rw [← Finset.card_sigma]
     refine card_le_card_of_injOn
       (fun x => (⟨fun j => x j.1, x k⟩ : Σ _ : ({j : ι // j ≠ k} → ↥W), ↥W)) ?_ ?_
     · intro x hx
@@ -107,7 +107,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R2_H2_R3_H3_R2.H1 :=
   obtain ⟨y, _, hy⟩ : ∃ y ∈ (univ : Finset ({j : ι // j ≠ k} → ↥W)),
       δ / m * (W.card : ℝ) ≤ ((F y).card : ℝ) := by
     refine exists_le_of_sum_le univ_nonempty ?_
-    rw [sum_const, card_univ, hcardy, nsmul_eq_mul]
+    rw [sum_const, Finset.card_univ, hcardy, nsmul_eq_mul]
     have hpow : (W.card : ℝ) ^ m = (W.card : ℝ) ^ (m - 1) * (W.card : ℝ) := by
       rw [← pow_succ, sub_add_cancel hm0]
     have e1 : ((W.card ^ (m - 1) : ℕ) : ℝ) * (δ / m * (W.card : ℝ))
