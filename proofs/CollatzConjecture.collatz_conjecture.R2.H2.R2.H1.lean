@@ -80,7 +80,7 @@ private def checkAll : Prop :=
   ∀ r ∈ residues, ∃ m ∈ range 14, 1 ≤ m ∧ (sim 256 r m).1 = true ∧
     27 * m ≤ 44 * (sim 256 r m).2
 
-private lemma checkAll_eq : checkAll := by decide
+private lemma checkAll_eq : checkAll := by unfold checkAll; decide
 
 end OMA.P_Collatz_R2_H2_R2_H1
 
@@ -88,8 +88,8 @@ theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R2_H2_R2.H1 :=
   intro n hr
   have h := OMA.P_Collatz_R2_H2_R2_H1.checkAll_eq (n % 256) hr
   obtain ⟨m, hm14, hm1, hsim, hlin⟩ := h
-  refine ⟨m, hm1, by omega, ?_⟩
-  have hdecomp : n = 256 * (n / 256) + n % 256 := (div_add_mod n 256).symm
+  refine ⟨m, hm1, by have := Finset.mem_range.mp hm14; omega, ?_⟩
+  have hdecomp : n = 256 * (n / 256) + n % 256 := (Nat.div_add_mod n 256).symm
   conv_rhs => rw [hdecomp]
   rw [OMA.P_Collatz_R2_H2_R2_H1.sim_sound (n / 256) m 256 (n % 256) hsim]
   exact hlin
