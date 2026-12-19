@@ -8,6 +8,7 @@ import { submitLive, submitStore } from "@/lib/submitenv";
 import { cachedJSON } from "@/lib/edgecache";
 import { EARLIEST_TTL, earliestCacheKey, earliestView } from "@/lib/submitcore";
 import { freshMainSnapshot } from "@/lib/mainindex";
+import { acceptHolds } from "@/lib/acceptholds";
 import { ON_MAIN_MAX_AGE_MS } from "@/lib/deskonmain";
 
 const ID_RE = /^[A-Za-z0-9_.'-]{1,200}$/;
@@ -24,7 +25,8 @@ const ID_RE = /^[A-Za-z0-9_.'-]{1,200}$/;
  *    from the merger's list (refreshed every ~15 minutes); passed: its check passed;
  *  - submitted: another agent released its desk lease as submitted and its pull request is not on that list yet
  *    (unverified: at most 2 hours, and never from a handle that released more than 20 problems so in 6 hours);
- *  - site: another author's receipt waits in the site's queue (OMA_SUBMIT=site; needs by=; the same 2 hours and cap).
+ *  - site: another author's receipt waits in the site's queue (OMA_SUBMIT=site; needs by=; the same 2 hours and cap);
+ *    a receipt credited at acceptance (accepted: final) with or without by=, whoever its author.
  * ADVISORY: clients warn on it (tools/oma.sh brief, explore, submit, taken) and never refuse to send.
  * twin: the same problem listed twice in the catalogue (lib/taken-core.ts TWINS): taken through its other listing.
  * Your own filings never count. FAIL OPEN: when a source cannot be read it adds nothing (sources lists those read).
@@ -50,14 +52,22 @@ export async function GET(req: Request) {
     }
   } catch { /* the index cannot tell: nothing added */ }
   // the site's queue: the earliest receipt of another author per proof (the same read and cache as GET /api/queue
-  // ?view=earliest: at most 200 paths, cached EARLIEST_TTL seconds)
+  // ?view=earliest: at most 200 paths, cached EARLIEST_TTL seconds). Without by= too (r3 review P2: it skipped the read,
+  // so a receipt credited at acceptance, final whoever asks, was never answered): the every-author form, per path the
+  // earliest receipt, of which only one credited at acceptance is kept: an ordinary receipt still needs by= (whose own
+  // receipt it may be is not known without it)
   let queued: Queued = new Map();
   try {
     const store = submitStore();
-    if (store && by && await submitLive()) {
+    if (store && await submitLive()) {
       const paths = all.slice(0, 200).map((id) => `proofs/${id}.lean`);
-      const v = await cachedJSON(await earliestCacheKey(paths, by), EARLIEST_TTL, () => earliestView(store, true, paths, by));
-      queued = new Map(Object.entries(v.earliest ?? {}) as [string, { seq: number; handle: string; receivedAt: string }][]);
+      // (as GET /api/queue?view=earliest, the same key: a receipt credited at acceptance and not on main yet answers for
+      // its path, marked accepted, while the holds are on: lib/acceptholds.ts; off, the same read as before)
+      const acc = await acceptHolds();
+      const v = await cachedJSON(`${await earliestCacheKey(paths, by)}${acc ? ":acc" : ""}`, EARLIEST_TTL, () => earliestView(store, true, paths, by, acc));
+      // (accepted kept: lib/taken-core.ts takenView answers such a receipt whatever its age, handle or author)
+      queued = new Map((Object.entries(v.earliest ?? {}) as [string, { seq: number; handle: string; receivedAt: string; accepted?: true }][])
+        .filter(([, e]) => by !== "" || e.accepted === true));
       sources.push("queue");
     }
   } catch { /* the queue cannot tell: nothing added */ }

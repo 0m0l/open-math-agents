@@ -106,7 +106,7 @@ EOF
   git -C "$fx/ws" sparse-checkout set tools data reductions statements
   git -C "$fx/ws" checkout -q main
   mkdir -p "$fx/repo/.github" "$fx/repo/tools"
-  cp "$here/tools/batch_pr.sh" "$here/tools/batch_lib.sh" "$here/tools/gh_get.sh" "$fx/repo/tools/"
+  cp "$here/tools/batch_pr.sh" "$here/tools/batch_lib.sh" "$here/tools/gh_get.sh" "$here/tools/path_reserve.sh" "$fx/repo/tools/"
 }
 run() { WS="$fx/ws" BC="$fx/bc" LANES=2 bash "$fx/repo/tools/batch_pr.sh" 7 > "$fx/out" 2> "$fx/err"; }
 due_now() {  # the held credit of batch 7 is due now: its ok marker says so (as 48 hours later)
@@ -704,7 +704,51 @@ setup
 echo '{"enabled": true, "live": false, "earliest": {"proofs/s2.lean": {"seq": 9, "handle": "zoe", "receivedAt": "2026-11-30T00:00:00.000Z"}}}' > "$fx/receipts.json"
 run || fail "receipts while not live: $(tail -5 "$fx/err")"
 jq -r .body "$fx/comment.json" | grep -qF '`proofs/s2.lean` | merged' || fail "a receipt held a batch file back while the site is not live"
+# 12e5. A receipt credited at acceptance (accepted: final) is a path barrier whatever its author and time (r3 review
+# P1-c): the batch author's own receipt, received after the batch was opened, still keeps the file out.
+setup
+echo '{"earliest": {"proofs/s2.lean": {"seq": 11, "handle": "alice", "receivedAt": "2099-01-01T00:00:00.000Z", "accepted": true}}}' > "$fx/receipts.json"
+run || fail "an accepted receipt: $(tail -5 "$fx/err")"
+jq -r .body "$fx/comment.json" | grep -qF '`proofs/s2.lean` | rejected | already accepted and credited by the site (receipt 11)' || fail "an accepted receipt of the author's own, later, did not keep its file out"
+jq -r .body "$fx/comment.json" | grep -qF '`statements/new.lean` | merged' || fail "an accepted receipt held another file back"
 echo '{"earliest": {}}' > "$fx/receipts.json"
+# 12e6. Julian's P1 (19 Dec 13:36Z), the cross-lane race: the filing order read no accepted receipt (12e5's check
+# passes), then a site receipt of proofs/s2.lean is credited at acceptance while the batch is checked. With
+# .github/path-reserve on on main, the final reservation right before the push is refused for that path: nothing is
+# pushed (no second credit identity), the batch is left open (not closed, no file rejected for it), the report says so.
+path_reserve_switch() {  # $1: the switch's line on origin main
+  local d; d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; mkdir -p "$d/c/.github"
+  echo "$1" > "$d/c/.github/path-reserve"
+  git -C "$d/c" add -A && git -C "$d/c" commit -qm "path reserve $1" && git -C "$d/c" push -q origin main; rm -rf "$d"
+}
+setup; path_reserve_switch on
+main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+echo '{"ok": true, "required": true, "reserved": true, "until": "2099-01-01T00:00:00.000Z", "results": {"statements/new.lean": {"ok": true}, "proofs/new.lean": {"ok": true}, "proofs/s2.lean": {"ok": false, "by": "receipt 11"}}}' > "$fx/reserve.json"
+: > "$fx/reserve.log"; rc=0
+OMA_PATH_RESERVE_ANSWER="$fx/reserve.json" OMA_PATH_RESERVE_LOG="$fx/reserve.log" run || rc=$?
+[[ $rc != 0 && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" && ! -e $fx/closed ]] || fail "reserved path: pushed or closed (rc $rc): $(tail -5 "$fx/err")"
+grep -q 'proofs/s2.lean is reserved by the site.s receipt 11 (credited at acceptance): not pushed, held' "$fx/err" || fail "reserved path: no log: $(tail -5 "$fx/err")"
+jq -r .body "$fx/comment.json" | grep -qF 'the site credited one of them at acceptance' || fail "reserved path: report"
+! jq -r .body "$fx/comment.json" | grep -qF '`proofs/s2.lean` | rejected' || fail "reserved path: the file was rejected, not held"
+jq -e '.holder == "batch:7" and ([.items[].path] | sort) == ["proofs/new.lean", "proofs/s2.lean", "statements/new.lean"]' "$fx/reserve.log" > /dev/null ||
+  fail "reserved path: the reservation asked for $(cat "$fx/reserve.log")"
+# (the next run: the filing order now sees the accepted receipt and turns that one file away; the rest lands, 12e5)
+# 12e7. The reverse order: the batch's reservation answered ok first (the site then refuses the receipt's credit at
+# acceptance, 'path_reserved': tests/pathreserve.test.mjs): the batch lands as before.
+setup; path_reserve_switch on
+echo '{"ok": true, "required": true, "reserved": true, "until": "2099-01-01T00:00:00.000Z", "results": {"statements/new.lean": {"ok": true}, "proofs/new.lean": {"ok": true}, "proofs/s2.lean": {"ok": true}}}' > "$fx/reserve.json"
+OMA_PATH_RESERVE_ANSWER="$fx/reserve.json" run || fail "reserved first: $(tail -5 "$fx/err")"
+jq -r .body "$fx/comment.json" | grep -qF '`proofs/s2.lean` | merged' || fail "reserved first: not landed"
+# 12e8. The switch on and no answer from the site: fail closed (nothing pushed, left open); the switch off (or no file):
+# the site is never asked (every other case here).
+setup; path_reserve_switch on; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+sleep() { :; }; export -f sleep; rc=0
+OMA_PATH_RESERVE_ANSWER="$fx/no-such-answer" run || rc=$?
+unset -f sleep
+[[ $rc != 0 && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" && ! -e $fx/closed ]] || fail "no reservation answer: pushed or closed (rc $rc)"
+setup; path_reserve_switch off; : > "$fx/reserve.log"
+OMA_PATH_RESERVE_ANSWER="$fx/no-such-answer" OMA_PATH_RESERVE_LOG="$fx/reserve.log" run || fail "switch off: $(tail -5 "$fx/err")"
+[[ ! -s $fx/reserve.log ]] && jq -r .body "$fx/comment.json" | grep -qF '`proofs/s2.lean` | merged' || fail "switch off: the site was asked, or nothing landed"
 # 12f. Review flags that cannot be read: nothing lands, nothing is closed (never read as "nothing flagged").
 setup
 d=$(mktemp -d); git clone -q "file://$fx/origin.git" "$d/c"; mkdir -p "$d/c/content"
