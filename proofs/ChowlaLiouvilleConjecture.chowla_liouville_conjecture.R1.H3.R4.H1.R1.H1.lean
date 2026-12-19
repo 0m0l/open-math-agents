@@ -30,7 +30,7 @@ theorem OMA.solution :
     by_contra hlt
     have hle : m + 1 ≤ M := by omega
     have hltN : N < (m + 1) ^ 2 := lt_succ_sqrt' N
-    have hpow : (m + 1) ^ 2 ≤ M ^ 2 := pow_le_pow_left hle 2
+    have hpow : (m + 1) ^ 2 ≤ M ^ 2 := Nat.pow_le_pow_left hle 2
     omega
   have hm_ge_M₁ : M₁ ≤ m := le_trans hM_ge_M₁ hm_ge_M
   have hm_ge_M₂ : M₂ ≤ m := le_trans hM_ge_M₂ hm_ge_M
@@ -57,7 +57,7 @@ theorem OMA.solution :
     rw [hsplit, sum_union hdisj]
   have hmain_div : |(∑ n ∈ Icc 1 (m ^ 2), f n) / ((m ^ 2 : ℕ) : ℝ)| < ε / 2 := by
     have h := hM₁ m hm_ge_M₁
-    rwa [dist_eq, sub_zero] at h
+    rwa [Real.dist_eq, sub_zero] at h
   have hmain_abs : |∑ n ∈ Icc 1 (m ^ 2), f n| < (ε / 2) * ((m ^ 2 : ℕ) : ℝ) := by
     rw [abs_div, abs_of_pos hm2_pos, div_lt_iff₀ hm2_pos] at hmain_div
     exact hmain_div
@@ -85,7 +85,7 @@ theorem OMA.solution :
     nlinarith
   have hmain_lt : |∑ n ∈ Icc 1 (m ^ 2), f n| < (ε / 2) * (N : ℝ) := by
     nlinarith
-  rw [dist_eq, sub_zero, abs_div, abs_of_pos hN_pos, div_lt_iff₀ hN_pos, hsum_split]
+  rw [Real.dist_eq, sub_zero, abs_div, abs_of_pos hN_pos, div_lt_iff₀ hN_pos, hsum_split]
   calc |(∑ n ∈ Icc 1 (m ^ 2), f n) + (∑ n ∈ Icc (m ^ 2 + 1) N, f n)|
       ≤ |∑ n ∈ Icc 1 (m ^ 2), f n| + |∑ n ∈ Icc (m ^ 2 + 1) N, f n| :=
         abs_add_le _ _
