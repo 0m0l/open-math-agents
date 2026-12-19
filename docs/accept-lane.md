@@ -20,7 +20,7 @@ The site decides the mode and its gate enforces it; the lane reads it from `main
 
 | | shadow (`OMA_ACCEPT_SHADOW=1`, credit off) | live (`OMA_ACCEPT_CREDIT=1`) | off (neither) |
 |---|---|---|---|
-| claim | one sample: min(`ACCEPT_LANE_SHADOW_FILES` 10, room) every `ACCEPT_LANE_SHADOW_INTERVAL` (600 s), one slot; site cap `OMA_ACCEPT_LANE_SHADOW_FILES` (20, ≤ 50) | min(200, room, `ACCEPT_LANE_MAX_FILES`), `ACCEPT_LANE_INFLIGHT` (1, ≤ 2) claims; site cap `OMA_ACCEPT_LANE_MAX_FILES` (200) | refused (404) |
+| claim | one sample: min(`ACCEPT_LANE_SHADOW_FILES` 10, room) every `ACCEPT_LANE_SHADOW_INTERVAL` (600 s), one slot; site cap `OMA_ACCEPT_LANE_SHADOW_FILES` (20, ≤ 50) | min(200, room, `ACCEPT_LANE_MAX_FILES`), one claim in flight (`ACCEPT_LANE_INFLIGHT` clamped to 1 in code); site cap `OMA_ACCEPT_LANE_MAX_FILES` (200) | refused (404) |
 | accept | records `would_credit` (logged: "N would credit (shadow)"), credits nothing | credits signed, verified receipts | refused (404) |
 | give-back | released at once: `defer` with `retryAt` ≤ now + 60 s, no `slow`/`runnerFault` mark | `defer` with `retryAt` > now + 60 s and ≤ now + 6 h, marks allowed; or released at once with `laneSkip` (the bound) | released at once (as shadow) |
 | rejected | never | signed rejections reported (below) | never |
@@ -207,8 +207,7 @@ key, a receipt for other bytes, no receipt, and a test-key receipt: only the goo
 
 ## Install on the checking box (Julian's call, after review)
 
-Pinned commit: the head of `claude/hz-accept-lane-r2` named in the review message (after the rebase onto
-shadow-accept-r2). Only two files run:
+Pinned commit: the head of `claude/hz-accept-lane-r6` named in the review message (rebased onto shadow-accept-r2). Only two files run:
 `tools/accept_lane.py` and `tools/leanfast.py` (Python 3.10+, standard library; `cryptography` is used if installed,
 else a built-in Ed25519 verifier).
 
@@ -222,10 +221,10 @@ test "$(git -C /tmp/lts-lane-src rev-parse <PINNED_SHA>^{commit})" = <PINNED_SHA
 install -o root -g root -m 0644 /tmp/lts-lane-src/tools/accept_lane.py /tmp/lts-lane-src/tools/leanfast.py /opt/lts-lane/
 sha256sum /opt/lts-lane/*.py    # (compare with the review message)
 
-# 2. the keys, via stdin, never on a command line, in chat or in a log
-install -d -o root -g ltslane -m 0750 /etc/lts
-( umask 077; cat > /etc/lts/site-lane.key )      # paste the site token, then Ctrl-D
-( umask 077; cat > /etc/lts/lts-hzlane-1.key )   # the HMAC secret of gateway key lts-hzlane-1 (Julian Q7; made on hz1)
+# 2. the keys, typed or pasted without echo (bash `read -rs`), never on a command line, in chat or in a log; in hz1's
+#    existing /etc/lts (root:root 0755, left as it is: it holds the verdict key and the HF tokens), as 0400 ltslane files
+( umask 077; IFS= read -rs k && printf '%s\n' "$k" > /etc/lts/site-lane.key; unset k )      # the site token, then Enter
+( umask 077; IFS= read -rs k && printf '%s\n' "$k" > /etc/lts/lts-hzlane-1.key; unset k )   # the HMAC secret of gateway key lts-hzlane-1 (Julian Q7; made on hz1)
 chown ltslane:ltslane /etc/lts/site-lane.key /etc/lts/lts-hzlane-1.key
 chmod 0400 /etc/lts/site-lane.key /etc/lts/lts-hzlane-1.key
 ```
@@ -244,6 +243,7 @@ LEANFAST_URL=https://157-180-12-53.sslip.io
 LEANFAST_KEY_ID=lts-hzlane-1
 LEANFAST_SECRET_FILE=/etc/lts/lts-hzlane-1.key
 ACCEPT_LANE_RECEIPT_KEYS={"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="}
+# (one claim in flight: tools/accept_lane.py clamps ACCEPT_LANE_INFLIGHT to 1 whatever this says)
 ACCEPT_LANE_INFLIGHT=1
 ACCEPT_LANE_SHADOW_FILES=10
 ACCEPT_LANE_SHADOW_INTERVAL=600
@@ -251,7 +251,12 @@ ACCEPT_LANE_REJECT=auto
 ACCEPT_LANE_STATUS_FILE=/run/lts-lane/status.json
 ```
 
-`/etc/systemd/system/lts-accept-lane.service`:
+`/etc/systemd/system/lts-accept-lane.service` (Julian's unit for hz1, box review of 310860f, as given; check with
+`systemd-analyze verify` before the first start). The paths in `InaccessiblePaths` without a leading `-` exist on hz1,
+so a wrong one fails the start instead of being skipped; `-` only on paths that may be absent. `IPAddressAllow`:
+the resolver, hz1 and Cloudflare's ranges as of 2026-12-19 (re-check at install; if they change, site calls fail
+closed). Exit 2 stays down (`RestartPreventExitStatus=2`); exit 3 and crashes restart 300 s later, at most 4 times an
+hour; the give-back first on stop (`TimeoutStopSec=180`).
 
 ```ini
 [Unit]
@@ -267,46 +272,76 @@ User=ltslane
 Group=ltslane
 EnvironmentFile=/etc/lts/accept-lane.env
 ExecStart=/usr/bin/python3 -I /opt/lts-lane/accept_lane.py
-# exit 3 (a 403 from the site) and crashes: restarted 300 s later, at most 4 times an hour, then left down
 Restart=on-failure
 RestartSec=300
-# receipt numbers checked (the re-check bound): /var/lib/lts-lane/checks.json, $STATE_DIRECTORY
+RestartPreventExitStatus=2
+TimeoutStopSec=180
 StateDirectory=lts-lane
 StateDirectoryMode=0700
-# exit 2: config refused or the site refused the key: stay down
-RestartPreventExitStatus=2
-# the give-back first (ACCEPT_LANE_STOP_BUDGET 90 s) after a poll of <= 30 s, then the batch cancel
-TimeoutStopSec=180
-KillSignal=SIGTERM
+RuntimeDirectory=lts-lane
+RuntimeDirectoryMode=0700
+UMask=0077
+LimitCORE=0
 MemoryMax=1G
+MemorySwapMax=0
 CPUQuota=50%
 Nice=10
-RuntimeDirectory=lts-lane
-UMask=0077
+TasksMax=32
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
 NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictSUIDSGID=yes
+PrivateUsers=yes
+RemoveIPC=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount @debug @cpu-emulation @obsolete @raw-io @reboot @swap @module @clock
+SystemCallErrorNumber=EPERM
+MemoryDenyWriteExecute=yes
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
+DevicePolicy=closed
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
+ProtectKernelLogs=yes
 ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+InaccessiblePaths=/srv/lts
+InaccessiblePaths=/etc/lts/verdict-ed25519.key
+InaccessiblePaths=/etc/lts/hf-input-token
+InaccessiblePaths=/etc/lts/hf-output-token
+InaccessiblePaths=-/etc/lts/github-token
+InaccessiblePaths=/var/lib/leanfast
+InaccessiblePaths=-/run/leanfast
+InaccessiblePaths=/opt/leanfast
+InaccessiblePaths=/opt/lts-hf
+InaccessiblePaths=/var/log/caddy
+InaccessiblePaths=-/etc/leanfast
+InaccessiblePaths=-/var/backups
 RestrictAddressFamilies=AF_INET AF_INET6
-RestrictSUIDSGID=yes
-LockPersonality=yes
-CapabilityBoundingSet=
-# what the lane must never read (the leading "-": no error if a path is absent; fill in the real paths)
-InaccessiblePaths=-/srv/lts/state
-InaccessiblePaths=-/etc/lts-api
-InaccessiblePaths=-/srv/lts/receipt-key
-InaccessiblePaths=-/srv/lts/keys.json
+IPAddressDeny=any
+IPAddressAllow=127.0.0.53/32 157.180.12.53/32
+IPAddressAllow=173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18
+IPAddressAllow=190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13
+IPAddressAllow=104.24.0.0/14 172.64.0.0/13 131.0.72.0/22
+IPAddressAllow=2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
 
 [Install]
 WantedBy=multi-user.target
 ```
 
-The receipt signing key, the gateway's `keys.json` and `/srv/lts/state` must also not be readable by `ltslane` by
-their own Unix permissions (the unit's `InaccessiblePaths` is a second fence). On the gateway (Julian Q7), `lts-hzlane-1` is a key of its own
+`/srv/lts/oma.git` and parts of `/srv/lts/state` are world-readable on hz1, so the unit's `InaccessiblePaths` is the
+only fence there: keep it as given. On the gateway (Julian Q7), `lts-hzlane-1` is a key of its own
 with no read grant on any other key's batches; its secret never leaves hz1 (`/etc/lts/lts-hzlane-1.key`, ltslane,
 0400) and the lane never logs the key name or the secret. The lane opens no local port and talks
 only to the site and the public gateway.
@@ -327,8 +362,10 @@ revoke: remove the key from `OMA_ACCEPT_LANE_KEYS`.
   receipts, kill switch / accept off / off mid-claim, refused key and claim ids, config, SIGTERM (give-back first, 429
   retried), prerequisite in the claim, shadow sample + bound + marks + n cap, chunked accept vs the 413, 429 log
   lines, live bound -> laneSkip mark, slow batch (retryAt at send time), exit codes 3/2; case 18: the sync back-off
-  per slot (two slots, `tests/mock_site.py` claimq/: slot 2's clean batch never resets slot 1's 8 s, which doubles to
-  16 s), check and sync counts per mode (case 10 too: shadow's checks never use live's bound).
+  (one slot: 8 s doubling to 16 s; per slot as a sequence), check and sync counts per mode (case 10 too: shadow's
+  checks never use live's bound); case 19: a 3xx from the site or the gateway is never followed (no Authorization or
+  X-LF-* header at the Location, `tests/mock_site.py` redirect/leak.log; no proxy from the environment); case 20: one
+  claim in flight whatever `ACCEPT_LANE_INFLIGHT` says.
 - `tests/acceptlane.test.mjs` (r3): the D1 kill switch closing claim/main_state/accept, site-verified rejections
   (signed, unsigned, bad signature, wrong file, wrong verdict, unknown key, other blob, test key, not held), the skip
   mark (only held files, laneSkip only immediate, migrations 0007 + 0008 = the schema, a D1 where af4eeec's 0007 ran

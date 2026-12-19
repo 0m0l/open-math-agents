@@ -12,7 +12,7 @@ run under systemd on the checking box as its own Unix user (docs/accept-lane.md)
                      receipts; hz1's hours are the limit): one claim of min(ACCEPT_LANE_SHADOW_FILES (10), room) every
                      ACCEPT_LANE_SHADOW_INTERVAL (600 s), one slot; every file released at once afterwards (defer with
                      retryAt now, no mark), never rejected, and never sent to hz1 again (ACCEPT_LANE_SHADOW_MAX_CHECKS 1)
-              live:  claim size = min(200, room, ACCEPT_LANE_MAX_FILES), ACCEPT_LANE_INFLIGHT claims
+              live:  claim size = min(200, room, ACCEPT_LANE_MAX_FILES), one claim (ACCEPT_LANE_INFLIGHT: 1 only)
   claim     the site's queue ('claim', a bearer token scoped to the lane), claim id c<UTC YYYYmmddHHMMSS>hzl<8 hex> (the
             site's claim-time form, so the filing-order holds apply; letters, so it never names a GitHub lane's claim).
             The site caps it (live 200, shadow 20, MAX_BYTES, a lease of an hour) and forces noLocal (hz1's verdict is
@@ -66,7 +66,7 @@ Config, environment only (no secret in the environment: both keys are read from 
   LEANFAST_SECRET_FILE         its HMAC secret (default /etc/lts/lts-hzlane-1.key, ltslane 0400, never logged);
                                LEANFAST_SECRET is refused
   ACCEPT_LANE_RECEIPT_KEYS     JSON key_id -> base64 raw Ed25519 public key (pinned; "{}": every accept refused here)
-  ACCEPT_LANE_MAX_FILES (200, 1..200), ACCEPT_LANE_INFLIGHT (1, 1..2), ACCEPT_LANE_IDLE_SECONDS (60),
+  ACCEPT_LANE_MAX_FILES (200, 1..200), ACCEPT_LANE_INFLIGHT (1; clamped to 1 in code), ACCEPT_LANE_IDLE_SECONDS (60),
   ACCEPT_LANE_ERROR_SECONDS (300), ACCEPT_LANE_WAIT_MAX (2400), ACCEPT_LANE_TRY_TIMEOUT (1800), ACCEPT_LANE_LEASE (900),
   ACCEPT_LANE_RENEW_SECONDS (600), ACCEPT_LANE_RETRY_SECONDS (900, 120..3600), ACCEPT_LANE_REJECT (auto | defer;
   auto: reported in live), ACCEPT_LANE_SHADOW_FILES (10, 1..20), ACCEPT_LANE_SHADOW_INTERVAL (600, 60..86400),
@@ -94,6 +94,26 @@ LOG_LOCK = threading.Lock()
 def log(msg: str):
     with LOG_LOCK:
         print(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()) + " accept_lane: " + msg, flush=True)
+
+
+_UNSAFE = re.compile(r"[^A-Za-z0-9_.:-]")
+
+
+def safe(v, n: int = 40) -> str:
+    """A string the site (or anything outside the box) controls, made fit for the log: only [A-Za-z0-9_.:-] kept (any
+    other character "?"), at most n characters. Never a newline, a control character or an escape sequence."""
+    return _UNSAFE.sub("?", v if isinstance(v, str) else str(v))[:n]
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A 3xx is never followed: it comes back as urllib.error.HTTPError with its status (not 200: the call fails).
+    urllib's default handler follows it and sends the Authorization header again to wherever Location points."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+# (the site's requests: no redirects, and no proxy from the environment; tools/leanfast.py has its own, the same)
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
 
 
 def num(name: str, default: int, lo: int, hi: int) -> int:
@@ -399,7 +419,7 @@ class Site:
             req.add_header("Content-Type", "application/json")
             req.add_header("Authorization", "Bearer " + self._token())
             try:
-                with urllib.request.urlopen(req, timeout=min(timeout, max(5, stop_left())) if STOP.is_set() else timeout) as r:
+                with OPENER.open(req, timeout=min(timeout, max(5, stop_left())) if STOP.is_set() else timeout) as r:
                     st, raw = r.status, r.read()
             except urllib.error.HTTPError as e:
                 st, raw = e.code, (e.read() or b"")
@@ -413,7 +433,7 @@ class Site:
             if err in KILL_ERRORS:
                 raise SiteKilled(err)
             if st in (401, 403):
-                raise SiteRefused(f"HTTP {st} {err[:40]}", err, st)
+                raise SiteRefused(f"HTTP {st} {safe(err, 40)}", err, st)
             if st == 429:
                 wait = min(120, self._on_429(body.get("action"), ans))
             elif st == 0 or st >= 500:
@@ -634,9 +654,9 @@ def run_claim(cfg, site: Site, slot: int, stats: dict) -> str:
         log(f"slot {slot}: claim {claim}: HTTP {st}: nothing claimed")
         return "error"
     if not files:
-        log(f"slot {slot}: claim {claim}: empty ({(ans or {}).get('claimState', '?')})")
+        log(f"slot {slot}: claim {claim}: empty ({safe((ans or {}).get('claimState', '?'), 40)})")
         return "idle"
-    log(f"slot {slot}: claim {claim} ({mode}): {len(files)} files (receipts {files[0].get('seq')}..{files[-1].get('seq')}), oma_commit {commit[:12]}")
+    log(f"slot {slot}: claim {claim} ({mode}): {len(files)} files (receipts {safe(files[0].get('seq'), 12)}..{safe(files[-1].get('seq'), 12)}), oma_commit {safe(commit, 12)}")
     r = check_claim(cfg, site, slot, claim, commit, files, stats, mode)
     return "shadow" if mode == "shadow" and r not in ("error", "sync") else r
 
@@ -941,7 +961,7 @@ def slot_loop(cfg, site, slot, stats):
             return
         except SiteRefused as e:
             code = 2 if e.status == 401 else 3
-            log(f"slot {slot}: the site refused the lane ({e}): stopping (exit {code})")
+            log(f"slot {slot}: the site refused the lane (HTTP {int(e.status)} {safe(e.error, 40)}): stopping (exit {code})")
             EXIT["code"] = code
             STOP.set()
             return
@@ -993,7 +1013,10 @@ def config() -> "Cfg | None":
     if c.reject not in ("auto", "defer"):
         errs.append("ACCEPT_LANE_REJECT: auto (reported in live) or defer")
     c.max_files = num("ACCEPT_LANE_MAX_FILES", 200, 1, 200)
-    c.inflight = num("ACCEPT_LANE_INFLIGHT", 1, 1, 2)
+    # one claim in flight, whatever ACCEPT_LANE_INFLIGHT says (Julian's box review of 310860f: clamped in code for now)
+    c.inflight = 1
+    if os.environ.get("ACCEPT_LANE_INFLIGHT", "1").strip() not in ("", "1"):
+        log("ACCEPT_LANE_INFLIGHT ignored: one claim in flight")
     c.idle_s = num("ACCEPT_LANE_IDLE_SECONDS", 60, 1, 3600)
     c.error_s = num("ACCEPT_LANE_ERROR_SECONDS", 300, 1, 3600)
     c.wait_max = num("ACCEPT_LANE_WAIT_MAX", 2400, 1, 3000)

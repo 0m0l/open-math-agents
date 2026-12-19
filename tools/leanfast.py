@@ -40,6 +40,17 @@ import hashlib, hmac, http.client, json, os, secrets, sys, time, urllib.error, u
 TIMEOUT = 90
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A 3xx is never followed: it comes back as urllib.error.HTTPError with its own status. urllib's default handler
+    follows it and sends the X-LF-* headers (and the body) again to wherever the Location points, http:// included."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+# (no redirects, and no proxy from the environment: the request goes straight to LEANFAST_URL or fails)
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
+
+
 def _key(secret: str) -> bytes:
     """HMAC key: the hex-decoded secret (confirmed against the live server, 5 Dec); LEANFAST_KEY_MODE=raw uses the UTF-8 string.
     Surrounding whitespace (e.g. a trailing newline pasted into a repository secret) is always dropped."""
@@ -102,7 +113,7 @@ def _send(method: str, path: str, payload=None, timeout: int = TIMEOUT):
     req.add_header("X-LF-Signature", sign(secret, ts, method, u.path + ("?" + u.query if u.query else ""), body))
     if payload is not None:
         req.add_header("Content-Type", "application/json")
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with OPENER.open(req, timeout=timeout) as r:   # (no redirect followed, no proxy: OPENER)
         return r.status, r.read(), r.headers
 
 

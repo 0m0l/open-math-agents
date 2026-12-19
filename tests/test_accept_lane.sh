@@ -37,8 +37,12 @@
 #  17 review of af4eeec: a rejection quoting the sync message stays a rejection; sync faults back the lane off (60 s
 #     doubling to 15 min) and are capped per receipt (then laneSkip); rejections chunked by bytes under the body cap;
 #     skip rows carry no slow/runnerFault. Case 10: shadow marks never carry into live
-#  18 review of ef82d93: the sync back-off per slot (slot 2's clean batch never resets slot 1's: 8 s then 16 s); the
-#     box's check and sync counts per mode (a shadow sample's never count in live; case 10 too)
+#  18 review of ef82d93: the sync back-off per slot (one slot now, case 20: 8 s then 16 s; per slot as a sequence:
+#     another slot's clean batch never resets it); the box's check and sync counts per mode (a shadow sample's never
+#     count in live; case 10 too)
+#  19 box review of 310860f: a 3xx is never followed, by the site's client nor by tools/leanfast.py: the Authorization
+#     and X-LF-* headers never reach the Location (tests/mock_site.py redirect, leak.log); no proxy from the environment
+#  20 box review of 310860f: one claim in flight whatever ACCEPT_LANE_INFLIGHT says (2 and 9: one slot)
 # Logs never carry the site token, the gateway secret or a file's text. Run: bash tests/test_accept_lane.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -467,18 +471,16 @@ lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_MAX_CHECKS=1; r=$(reports 175
 # --- 18 review of ef82d93: the sync back-off per slot; the box's check and sync counts per mode ----------------------
 reset; f0=$FAILS
 mkdir -p "$fx/state" "$MOCK_SITE/claimq"; rm -f "$fx/state/"*
-# (a) two slots: slot 1 meets a sync fault (back-off 8 s); slot 2's clean batch meanwhile never resets slot 1's back-off,
-# so slot 1's next sync fault doubles it (16 s), not 8 s again (r3: one shared count, reset by any clean batch)
+# (a) one slot (case 20: ACCEPT_LANE_INFLIGHT=2 is clamped to 1): two batches in a row with a sync fault: 8 s, then 16 s
 q18() { claim "$2"; mv "$MOCK_SITE/claim.json" "$MOCK_SITE/claimq/$1.json"; }
-q18 1 "1801:proofs/u-1.lean:theorem u githubdown"; q18 2 "1802:proofs/u-2.lean:theorem u"; echo '[]' > "$MOCK_SITE/claimq/3.json"
-q18 4 "1803:proofs/u-3.lean:theorem u githubdown"
+q18 1 "1801:proofs/u-1.lean:theorem u githubdown"; q18 2 "1803:proofs/u-3.lean:theorem u githubdown"
 env -u LEANFAST_SECRET "${lane_env[@]}" ACCEPT_LANE_ONCE=0 ACCEPT_LANE_INFLIGHT=2 ACCEPT_LANE_SYNC_BACKOFF=8 ACCEPT_LANE_IDLE_SECONDS=120 \
   ACCEPT_LANE_STATE_DIR="$fx/state" python3 -I "$here/tools/accept_lane.py" > "$fx/out" 2>&1 & lp=$!
 for _ in $(seq 1 120); do (( $(grep -c "slot 1: the checking server could not sync main: backing off" "$fx/out") >= 2 )) && break; sleep 0.25; done
 kill -TERM "$lp"; wait "$lp"
 [[ $(grep "slot 1: the checking server could not sync main: backing off" "$fx/out" | sed 's/.*backing off //' | tr '\n' ' ') == "8 s 16 s " ]] \
   || fail "18a: slot 1's back-off: $(grep "backing off" "$fx/out" | tr '\n' ' ')"
-jq -r '.files[]?.seq' "$MOCK_SITE/accepts.log" 2> /dev/null | grep -qx 1802 || fail "18a: slot 2's clean batch not accepted: $(grep "slot 2" "$fx/out" | tail -3)"
+cp "$fx/out" "$fx/out18a"
 # the same as a sequence: slot 2's clean batches reset slot 2 only
 [[ $(python3 -I -c '
 import importlib.util, sys
@@ -496,6 +498,54 @@ rm -f "$MOCK_SITE/reports.log" "$MOCK_SITE/claimid" "$MOCK_LF/posts.log"; cp "$f
 lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_MAX_SYNC_FAULTS=1
 [[ $(jq -c '[.files[].id]' "$MOCK_LF/posts.log" 2> /dev/null) == '["s1811"]' ]] || fail "18b: live never sent the shadow's sync-faulted file: $(reports 1811)"
 (( FAILS == f0 )) && ok "18 the sync back-off per slot (another slot's clean batch never resets it); check and sync counts on the box per mode"
+
+# --- 19 box review of 310860f: redirects never followed; no proxy from the environment -------------------------------
+reset; f0=$FAILS
+# (a) the site answers every request 302 to /leak (http, the same mock): the lane stops there, nothing claimed, and the
+# Authorization header never reaches the Location
+echo "http://127.0.0.1:$PORT/leak" > "$MOCK_SITE/redirect"
+claim "1901:proofs/w-1.lean:theorem w"
+lane
+[[ -s $MOCK_SITE/redirects.log ]] || fail "19a: the site was not asked at all: $(tail -3 "$fx/out")"
+[[ ! -e $MOCK_SITE/leak.log ]] || fail "19a: the lane followed the site's redirect: $(cat "$MOCK_SITE/leak.log")"
+! jq -e 'select(.path == "/api/queue")' "$MOCK_SITE/requests.log" > /dev/null 2>&1 || fail "19a: a queue action reached the site behind the redirect"
+[[ ! -e $MOCK_LF/posts.log ]] || fail "19a: files sent to the checking server after the site's redirect"
+! grep -q Traceback "$fx/out" || fail "19a: $(grep -A3 Traceback "$fx/out" | head -5)"
+no_secrets 19a
+# (b) tools/leanfast.py: GET and POST answered 302 come back as HTTP 302 (not followed, no X-LF-* header at the
+# Location); with a dead proxy in the environment and no NO_PROXY the request still goes straight to LEANFAST_URL
+lf19=$(env -u NO_PROXY -u no_proxy http_proxy=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 LEANFAST_URL="http://127.0.0.1:$PORT" \
+  LEANFAST_KEY_ID=lts-hzlane-1 LEANFAST_SECRET="$MOCK_LF_SECRET" python3 -I -c '
+import importlib.util, json, sys
+spec = importlib.util.spec_from_file_location("lf", sys.argv[1]); lf = importlib.util.module_from_spec(spec); spec.loader.exec_module(lf)
+print(json.dumps([lf.call("GET", "/v1/health", timeout=10)["status"], lf.call("POST", "/v1/batches", {"files": []}, timeout=10)["status"],
+                  lf.call("DELETE", "/v1/batches/x", timeout=10)["status"]]))' "$here/tools/leanfast.py" 2>&1)
+[[ $lf19 == "[302, 302, 302]" ]] || fail "19b: leanfast on a 302: $lf19"
+[[ ! -e $MOCK_SITE/leak.log ]] || fail "19b: leanfast followed the redirect: $(cat "$MOCK_SITE/leak.log")"
+[[ $(jq -s 'length' "$MOCK_SITE/redirects.log") -ge 4 ]] || fail "19b: leanfast did not reach LEANFAST_URL directly: $(cat "$MOCK_SITE/redirects.log")"
+# (c) the gateway redirects (the site answers): nothing is claimed past the health/capacity call that met it
+rm -f "$MOCK_SITE/redirect" "$MOCK_SITE/redirects.log"; claim "1902:proofs/w-2.lean:theorem w"
+lane LEANFAST_URL="http://127.0.0.1:$PORT"
+[[ ! -e $MOCK_SITE/leak.log ]] || fail "19c: the lane followed the gateway's redirect: $(cat "$MOCK_SITE/leak.log")"
+! jq -e 'select(.action == "claim")' "$MOCK_SITE/requests.log" > /dev/null 2>&1 || fail "19c: claimed with no answer from the gateway"
+no_secrets 19c
+(( FAILS == f0 )) && ok "19 a 3xx is never followed (the site's client and tools/leanfast.py): no credential header at the Location; no proxy from the environment"
+
+# --- 20 box review of 310860f: one claim in flight, clamped in code -------------------------------------------------
+f0=$FAILS
+# (case 18a ran with ACCEPT_LANE_INFLIGHT=2: one slot only, and the setting named as ignored)
+grep -q "ACCEPT_LANE_INFLIGHT ignored: one claim in flight" "$fx/out18a" || fail "20: INFLIGHT=2 not reported as ignored"
+grep -q "on: live 1 claim(s)" "$fx/out18a" || fail "20: $(grep 'on: live' "$fx/out18a")"
+! grep -q "slot 2" "$fx/out18a" || fail "20: a second slot ran: $(grep 'slot 2' "$fx/out18a" | head -2)"
+for v in 1 2 9 "" x; do
+  got=$(env -u LEANFAST_SECRET "${lane_env[@]}" ACCEPT_LANE_INFLIGHT="$v" python3 -I -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("al", sys.argv[1]); al = importlib.util.module_from_spec(spec); spec.loader.exec_module(al)
+c = al.config()
+print(c.inflight if c is not None else "config refused")' "$here/tools/accept_lane.py" 2>/dev/null | tail -1)
+  [[ $got == 1 ]] || fail "20: ACCEPT_LANE_INFLIGHT=$v: inflight $got"
+done
+(( FAILS == f0 )) && ok "20 one claim in flight whatever ACCEPT_LANE_INFLIGHT says"
 
 if (( FAILS )); then echo "accept lane: $FAILS FAILED"; exit 1; fi
 echo "accept lane: all cases passed"

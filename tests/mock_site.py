@@ -44,9 +44,28 @@ class H(BaseHTTPRequestHandler):
         b = json.dumps(body).encode()
         self.send_response(code); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b)))
         self.end_headers(); self.wfile.write(b)
+    def redirected(self):
+        """redirect (a URL): every request but /leak is answered 302 to it, logged to redirects.log; /leak logs the names
+        of the credential headers it was sent (never their values) to leak.log. The accept lane and tools/leanfast.py
+        must not follow a redirect (tests/test_accept_lane.sh case 19): leak.log stays absent."""
+        u = urllib.parse.urlparse(self.path)
+        if u.path == "/leak":
+            log("leak.log", {"method": self.command, "path": u.path, "headers": sorted(k for k in self.headers.keys()
+                                                                                     if k.lower() in ("authorization", "x-lf-key", "x-lf-signature", "x-lf-timestamp"))})
+            self.send(200, {"ok": True, "files": []}); return True
+        to = read("redirect", "").strip()
+        if not to: return False
+        log("redirects.log", {"method": self.command, "path": u.path, "to": to})
+        self.send_response(302); self.send_header("Location", to); self.send_header("Content-Length", "0"); self.end_headers()
+        return True
+    def do_DELETE(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n: self.rfile.read(n)
+        if not self.redirected(): self.send(404, {"error": "mock: unknown path"})
     def do_GET(self):
         u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query))
         log("requests.log", {"method": "GET", "path": u.path, "q": q})
+        if self.redirected(): return
         if u.path == "/api/queue":   # counts.json (optional): the public counts, e.g. {"queued": 12000}
             body = {"live": read("live", "false").strip() == "true"}
             if os.path.exists(os.path.join(D, "counts.json")): body["counts"] = json.loads(read("counts.json", "{}"))
@@ -69,7 +88,9 @@ class H(BaseHTTPRequestHandler):
         capped = os.path.exists(os.path.join(D, "body_max")) or (os.environ.get("MOCK_SITE_LANE_TOKEN") and self.headers.get("Authorization") is not None)
         if capped and n > int(read("body_max", "").strip() or os.environ.get("MOCK_SITE_BODY_MAX") or 512000):
             self.rfile.read(n); log("toolarge.log", {"path": u.path, "bytes": n}); return self.send(413, {"error": "too_large"})
-        b = json.loads(self.rfile.read(n) or b"{}")
+        raw = self.rfile.read(n)
+        if self.redirected(): return   # (before the body is parsed: any body)
+        b = json.loads(raw or b"{}")
         log("requests.log", {"method": "POST", "path": u.path, "action": b.get("action"), "claim": b.get("claim"), "oidc": b.get("oidc"), "n": b.get("n"),
                                  "results": len(b["results"]) if isinstance(b.get("results"), list) else None, "t": time.time(), "noLocal": b.get("noLocal"), "needsLocalOnly": b.get("needsLocalOnly"),
                                  **({"main": b["main"]} if "main" in b else {}), **({"dead": b["dead"]} if "dead" in b else {})})
