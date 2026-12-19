@@ -1,4 +1,12 @@
 import FormalConjectures.ErdosProblems.«1024»
+open Finset renaming mem_filter → 𝒜,mem_inter → 𝒢,univ → 𝒦,mem_sdiff → 𝒪,disjoint_left → 𝒬,mem_powerset → 𝒯,card_le_card → 𝒰,mem_univ → 𝒱,mem_powersetCard → 𝒲,mem_union → 𝒳,sum_congr → 𝒴,mem_insert → 𝒵,mem_insert_of_mem → 𝒶,sum_le_sum → 𝒷,mem_biUnion → 𝒹,subset_univ → 𝒻,sdiff_subset → 𝒽,mem_image → 𝒾,eq_empty_iff_forall_notMem → 𝒿,mem_insert_self → 𝓁,mem_union_left → 𝓃,mem_map → 𝓅,map_inter → 𝓆,card_powersetCard → 𝓇,card_pos → 𝓈,mem_of_mem_erase → 𝓋,card_biUnion_le → 𝓌,mem_erase → 𝓏,card_univ → 𝓐,mem_singleton → 𝓑,filter_subset → 𝓒,card_image_le → 𝓓,card_map → 𝓔,sum_le_sum_of_subset → 𝓖,inter_subset_right → 𝓛,sup_le → 𝓜,inter_subset_left → 𝓠,card_erase_of_mem → 𝓢,map_subset_map → 𝓧,mul_sum → 𝓩,mem_coe → 𝓪,card_powerset → 𝓬,sum_le_sum_of_subset_of_nonneg → 𝓭,expect_congr → 𝓰,card_eq_zero → 𝓱,le_sup → 𝓲,one_le_card → 𝓴,range → 𝓸,prod_congr → 𝓹,card_union_add_card_inter → 𝓺,sum_const → 𝓾,induction → 𝓿,eq_of_subset_of_card_le → 𝔀,card_union_of_disjoint → 𝔃,expect_sub_distrib → 𝔈,mem_union_right → 𝔉,expect_sum_comm → 𝔊,card → 𝔎,insert_subset → 𝔐,insert_erase → 𝔒,empty_subset → 𝔓,card_le_univ → 𝔔,card_biUnion → 𝔖,prod_insert → 𝔗,prod_filter → 𝔘,mem_product → 𝔙,sum_subset → 𝔡,sum_filter → 𝔢,sum_image → 𝔣,sum_boole → 𝔤,mem_range → 𝔥,sum_comm → 𝔦,sum_mul → 𝔫,univ_nonempty → 𝕌,union_subset_union → 𝕍,sum_prod_piFinset → 𝕎,sum_nonneg → 𝕏,sum_map → 𝕐,sum_ite → 𝕒,sum_insert → 𝕓,sum_fiberwise → 𝕔,sum_erase_add → 𝕕,sum_div → 𝕖,subtype_map_of_mem → 𝕗,strongInduction → 𝕘,ssubset_iff_subset_ne → 𝕙,singleton_subset_iff → 𝕚,single_le_sum → 𝕛,sdiff_disjoint → 𝕜,prod_mul_distrib → 𝕝,prod_le_prod → 𝕞,prod_const → 𝕟,not_nonempty_iff_eq_empty → 𝕠,not_disjoint_iff → 𝕡,mul_expect → 𝕢,min'_mem → 𝕣,mem_singleton_self → 𝕤,mem_attach → 𝕥,mem_Icc → 𝕦,map_injective → 𝕧,mapEmbedding → 𝕨,inter_subset_inter → 𝕩,inter_eq_right → 𝕪,inter_eq_left → 𝕫,inter_comm → 𝕬,inf'_le → 𝕭,induction_on → 𝕮,filter_mem_eq_inter → 𝕯,ext_iff → 𝕰,ext → 𝕱,exists_subset_card_eq → 𝕲,exists_mem_eq_sup → 𝕳,exists_mem_eq_inf' → 𝕴,exists_le_of_le_expect → 𝕵,disjoint_singleton_left → 𝕶,disjoint_sdiff → 𝕷,card_union_le → 𝕸,card_sdiff_add_card_inter → 𝕹,card_sdiff_add_card_eq_card → 𝕺,card_sdiff → 𝕻,card_le_one → 𝕼,card_le_card_of_injOn → 𝕽,card_insert_of_notMem → 𝕾,card_image_of_injective → 𝕿,card_image_of_injOn → 𝖀,card_filter_le → 𝖁,card_eq_sum_card_fiberwise → 𝖂,card_eq_one → 𝖃,card_bij → 𝖄,card_attach → 𝖅,card_Icc_finset → 𝖆,Icc → 𝖇
+open Finset.Subset renaming antisymm → 𝓚,rfl → 𝔸
+open Fintype renaming card → 𝒞,card_pos → 𝓎,card_congr → 𝓗,card_fin → 𝓣,card_coe → 𝓥,card_prod → 𝓶,expect_eq_sum_div_card → 𝓻,card_fun → 𝔟,prod_sum_type → 𝕀,piFinset_univ → 𝕁,ofFinite → 𝕂,card_subtype_compl → 𝕃,card_subtype → 𝕄,card_of_subtype → 𝕆,card_le_of_injective → 𝕊
+open Function renaming Injective → 𝓯,comp_def → 𝔾
+open Nat renaming mul_le_mul_left → 𝒸,mul_comm → 𝓂,mul_left_comm → 𝓦,mul_le_mul_right → 𝓳,ceil_lt_add_one → 𝓵,mul_assoc → 𝓷,cast_sub → 𝔁,choose_le_pow → 𝔂,le_antisymm → 𝔇,cast_pow → 𝔑,le_ceil → 𝔚,pow_le_pow_right → 𝔞,le_of_not_gt → 𝔭,add_le_add → 𝔱,floor_le → 𝔶,cast_mul → 𝔷
+open Real renaming log → 𝒥,exp → 𝒩,exp_nat_mul → 𝓀,rpow_add → 𝓉,log_nonneg → 𝓊,rpow_le_rpow_of_exponent_le → 𝓍,exp_pos → 𝓘,exp_add → 𝓙,exp_le_exp → 𝓨,exp_one_lt_three → 𝓫,rpow_pos_of_pos → 𝓮,exp_log → 𝓼,rpow_natCast → 𝓽,sqrt_nonneg → 𝔄,norm_eq_abs → 𝔅,exp_neg → 𝔍,lt_log_iff_exp_lt → 𝔏,exp_one_gt_two → 𝔛,add_one_le_exp → 𝔜,sqrt → 𝔧,rpow_nonneg → 𝔨,one_le_sqrt → 𝔩,one_le_rpow → 𝔪,rpow_one → 𝔯,rpow_mul → 𝔰,sq_sqrt → 𝔲,log_pos → 𝔳,exp_sum → 𝔴,tendsto_log_atTop → 𝖈,sqrt_le_iff → 𝖉,rpow_sub → 𝖊,rpow_def_of_pos → 𝖋,one_sub_le_exp_neg → 𝖌,log_pow → 𝖍,log_lt_iff_lt_exp → 𝖎,log_le_log → 𝖏,exp_zero → 𝖐,exp_sub → 𝖑
+open Set renaming not_subset → 𝔮,mem_univ → 𝔵,InjOn → 𝔹
+
 
 -- Problem: Erdős Problem 1024
 -- Upstream: formal-conjectures FormalConjectures/ErdosProblems/1024.lean:44 (declaration Erdos1024.erdos_1024)
@@ -51,19 +59,19 @@ variable {Omega ι : Type*}
 
 /-- Uniform probability on a nonempty finite type. -/
 noncomputable def uniformProbability [Fintype Omega] (s : Finset Omega) : ℝ :=
-  (s.card : ℝ) / Fintype.card Omega
+  (s.card : ℝ) / 𝒞            Omega
 
 /-- Outcomes avoiding every event indexed by `S`. -/
 def avoiding [Fintype Omega] [DecidableEq Omega] [DecidableEq ι]
     (event : ι → Finset Omega) (S : Finset ι) : Finset Omega :=
-  Finset.univ.filter fun omega ↦ ∀ i ∈ S, omega ∉ event i
+  𝒦.filter           fun omega ↦ ∀ i ∈ S, omega ∉ event i
 
 section Elementary
 
 variable [Fintype Omega] [Nonempty Omega]
 
-lemma card_pos : 0 < (Fintype.card Omega : ℝ) := by
-  exact_mod_cast Fintype.card_pos
+lemma card_pos : 0 < (𝒞            Omega : ℝ) := by
+  exact_mod_cast 𝓎               
 
 lemma uniformProbability_nonneg (s : Finset Omega) :
     0 ≤ uniformProbability s := by
@@ -73,10 +81,10 @@ lemma uniformProbability_mono {s t : Finset Omega} (hst : s ⊆ t) :
     uniformProbability s ≤ uniformProbability t := by
   unfold uniformProbability
   exact div_le_div_of_nonneg_right
-    (by exact_mod_cast Finset.card_le_card hst) card_pos.le
+    (by exact_mod_cast 𝒰                   hst) card_pos.le
 
 lemma uniformProbability_univ :
-    uniformProbability (Finset.univ : Finset Omega) = 1 := by
+    uniformProbability (𝒦           : Finset Omega) = 1 := by
   simp [uniformProbability, ne_of_gt card_pos]
 
 lemma uniformProbability_pos_iff_nonempty (s : Finset Omega) :
@@ -85,7 +93,7 @@ lemma uniformProbability_pos_iff_nonempty (s : Finset Omega) :
   · intro h
     rw [uniformProbability, div_pos_iff] at h
     rcases h with h | h
-    · exact Finset.card_pos.mp (by exact_mod_cast h.1)
+    · exact 𝓈.mp               (by exact_mod_cast h.1)
     · exfalso
       linarith [card_pos (Omega := Omega)]
   · intro hs
@@ -99,14 +107,14 @@ variable [Fintype Omega] [DecidableEq Omega]
 variable [DecidableEq ι]
 variable (event : ι → Finset Omega)
 
-@[simp] lemma avoiding_empty : avoiding event ∅ = Finset.univ := by
+@[simp] lemma avoiding_empty : avoiding event ∅ = 𝒦           := by
   ext
   simp [avoiding]
 
 lemma avoiding_mono {S T : Finset ι} (hST : S ⊆ T) :
     avoiding event T ⊆ avoiding event S := by
   intro omega homega
-  simp only [avoiding, Finset.mem_filter, Finset.mem_univ, true_and] at homega ⊢
+  simp only [avoiding, 𝒜                , 𝒱              , true_and] at homega ⊢
   intro i hi
   exact homega i (hST hi)
 
@@ -127,13 +135,13 @@ lemma uniformProbability_avoiding_partition (i : ι) (S : Finset ι) :
         uniformProbability (event i ∩ avoiding event S) := by
   rw [congrArg uniformProbability (avoiding_partition event i S)]
   unfold uniformProbability
-  rw [Finset.card_union_of_disjoint]
+  rw [𝔃                            ]
   · push_cast
     ring
-  · rw [Finset.disjoint_left]
+  · rw [𝒬                   ]
     intro omega homegaAvoid homegaEvent
     rw [avoiding_insert] at homegaAvoid
-    exact (Finset.mem_sdiff.mp homegaAvoid).2 (Finset.mem_inter.mp homegaEvent).1
+    exact (𝒪.mp                homegaAvoid).2 (𝒢.mp                homegaEvent).1
 
 end Avoiding
 
@@ -161,7 +169,7 @@ theorem exists_avoiding_of_asymmetric
       uniformProbability (event i ∩ avoiding event S) =
         uniformProbability (event i) * uniformProbability (avoiding event S)) :
     ∃ omega : Omega, ∀ i, omega ∉ event i := by
-  let := Fintype.ofFinite ι
+  let := 𝕂                ι
   have hfactor0 (i : ι) : 0 ≤ 1 - x i := sub_nonneg.mpr (hx1 i).le
   /- The standard inductive conditional estimate, written without division
   so it remains meaningful before positivity of all denominators is known. -/
@@ -169,7 +177,7 @@ theorem exists_avoiding_of_asymmetric
       uniformProbability (event i ∩ avoiding event S) ≤
         x i * uniformProbability (avoiding event S) := by
     intro S
-    induction S using Finset.strongInduction with
+    induction S using 𝕘                      with
     | H S ih =>
       intro i hiS
       let N : Finset ι := S.filter (dep i)
@@ -177,19 +185,19 @@ theorem exists_avoiding_of_asymmetric
       have hNF : S = N ∪ F := by
         ext j
         by_cases hj : dep i j <;> simp [N, F, hj]
-      have hNsub : N ⊆ S := Finset.filter_subset _ _
-      have hFsub : F ⊆ S := Finset.filter_subset _ _
+      have hNsub : N ⊆ S := 𝓒                    _ _
+      have hFsub : F ⊆ S := 𝓒                    _ _
       have hNFdisj : Disjoint N F := by
-        rw [Finset.disjoint_left]
+        rw [𝒬                   ]
         intro j hjN hjF
-        exact (Finset.mem_filter.mp hjF).2 (Finset.mem_filter.mp hjN).2
+        exact (𝒜.mp                 hjF).2 (𝒜.mp                 hjN).2
       have hF_nonNeighbor (j : ι) (hj : j ∈ F) : ¬ dep i j :=
-        (Finset.mem_filter.mp hj).2
+        (𝒜.mp                 hj).2
       have havoidSub : avoiding event S ⊆ avoiding event F :=
         avoiding_mono event hFsub
       have heventSub : event i ∩ avoiding event S ⊆
           event i ∩ avoiding event F :=
-        Finset.inter_subset_inter (fun _ hmem ↦ hmem) havoidSub
+        𝕩                         (fun _ hmem ↦ hmem) havoidSub
       have hnum : uniformProbability (event i ∩ avoiding event S) ≤
           uniformProbability (event i) * uniformProbability (avoiding event F) := by
         calc
@@ -205,22 +213,22 @@ theorem exists_avoiding_of_asymmetric
           (∏ j ∈ T, (1 - x j)) * uniformProbability (avoiding event F) ≤
             uniformProbability (avoiding event (T ∪ F)) := by
         intro T hTN
-        induction T using Finset.induction with
+        induction T using 𝓿                with
         | empty =>
           simp
         | @insert j T hjT hT =>
-          have hjN : j ∈ N := hTN (Finset.mem_insert_self j T)
-          have hTN' : T ⊆ N := fun k hk ↦ hTN (Finset.mem_insert_of_mem hk)
+          have hjN : j ∈ N := hTN (𝓁                      j T)
+          have hTN' : T ⊆ N := fun k hk ↦ hTN (𝒶                        hk)
           have hjF : j ∉ F := by
-            exact fun h ↦ Finset.disjoint_left.mp hNFdisj hjN h
+            exact fun h ↦ 𝒬.mp                    hNFdisj hjN h
           have hjTF : j ∉ T ∪ F := by simp [hjT, hjF]
           have hTFsub : T ∪ F ⊆ S := by
             intro k hk
-            rcases Finset.mem_union.mp hk with hk | hk
+            rcases 𝒳.mp                hk with hk | hk
             · exact hNsub (hTN' hk)
             · exact hFsub hk
           have hstrictTF : T ∪ F ⊂ S := by
-            apply Finset.ssubset_iff_subset_ne.mpr
+            apply 𝕙.mpr                           
             refine ⟨hTFsub, ?_⟩
             intro heq
             apply hjTF
@@ -237,7 +245,7 @@ theorem exists_avoiding_of_asymmetric
                 (1 - x j) *
                   ((∏ k ∈ T, (1 - x k)) *
                     uniformProbability (avoiding event F)) := by
-              rw [Finset.prod_insert hjT]
+              rw [𝔗                  hjT]
               ring
             _ ≤ (1 - x j) * uniformProbability (avoiding event (T ∪ F)) :=
               mul_le_mul_of_nonneg_left (hT hTN') (hfactor0 j)
@@ -267,7 +275,7 @@ theorem exists_avoiding_of_asymmetric
   have avoiding_pos : ∀ S : Finset ι,
       0 < uniformProbability (avoiding event S) := by
     intro S
-    induction S using Finset.induction with
+    induction S using 𝓿                with
     | empty =>
       rw [avoiding_empty, uniformProbability_univ]
       norm_num
@@ -276,12 +284,12 @@ theorem exists_avoiding_of_asymmetric
       have hpart := uniformProbability_avoiding_partition event i S
       have hfactor : 0 < 1 - x i := sub_pos.mpr (hx1 i)
       nlinarith
-  have hall := avoiding_pos (Finset.univ : Finset ι)
-  have hnonempty : (avoiding event (Finset.univ : Finset ι)).Nonempty :=
+  have hall := avoiding_pos (𝒦           : Finset ι)
+  have hnonempty : (avoiding event (𝒦           : Finset ι)).Nonempty :=
     (uniformProbability_pos_iff_nonempty _).mp hall
   obtain ⟨omega, homega⟩ := hnonempty
   refine ⟨omega, fun i ↦ ?_⟩
-  simp only [avoiding, Finset.mem_filter, Finset.mem_univ, true_and] at homega
+  simp only [avoiding, 𝒜                , 𝒱              , true_and] at homega
   exact homega i trivial
 
 end Asymmetric
@@ -347,12 +355,12 @@ noncomputable def mixingEquiv
   toFun z := by
     let omega : Coordinate → Value := z.1.1
     let eta : Coordinate → Value := z.2
-    have homegaA : omega ∈ A := (Finset.mem_inter.mp z.1.2).1
-    have homegaB : omega ∈ B := (Finset.mem_inter.mp z.1.2).2
+    have homegaA : omega ∈ A := (𝒢.mp                z.1.2).1
+    have homegaB : omega ∈ B := (𝒢.mp                z.1.2).2
     have ha : mix T eta omega ∈ A := by
       apply (hA omega (mix T eta omega) ?_).mp homegaA
       intro c hcS
-      have hcT : c ∉ T := Finset.disjoint_left.mp hST hcS
+      have hcT : c ∉ T := 𝒬.mp                    hST hcS
       simp [mix, hcT]
     have hb : mix T omega eta ∈ B := by
       apply (hB omega (mix T omega eta) ?_).mp homegaB
@@ -367,13 +375,13 @@ noncomputable def mixingEquiv
     have homegaA : mix T b a ∈ A := by
       apply (hA a (mix T b a) ?_).mp ha
       intro c hcS
-      have hcT : c ∉ T := Finset.disjoint_left.mp hST hcS
+      have hcT : c ∉ T := 𝒬.mp                    hST hcS
       simp [mix, hcT]
     have homegaB : mix T b a ∈ B := by
       apply (hB b (mix T b a) ?_).mp hb
       intro c hcT
       simp [mix, hcT]
-    exact ⟨⟨mix T b a, Finset.mem_inter.mpr ⟨homegaA, homegaB⟩⟩,
+    exact ⟨⟨mix T b a, 𝒢.mpr                ⟨homegaA, homegaB⟩⟩,
       mix T a b⟩
   left_inv z := by
     apply Prod.ext
@@ -392,11 +400,11 @@ theorem uniformProbability_inter_eq_mul
     (A B : Finset (Coordinate → Value)) (S T : Finset Coordinate)
     (hA : DependsOn A S) (hB : DependsOn B T) (hST : Disjoint S T) :
     uniformProbability (A ∩ B) = uniformProbability A * uniformProbability B := by
-  have hcard := Fintype.card_congr (mixingEquiv A B S T hA hB hST)
-  simp only [Fintype.card_prod, Fintype.card_coe] at hcard
+  have hcard := 𝓗                  (mixingEquiv A B S T hA hB hST)
+  simp only [𝓶                , 𝓥               ] at hcard
   unfold uniformProbability
-  have hne : (Fintype.card (Coordinate → Value) : ℝ) ≠ 0 := by
-    exact_mod_cast (Fintype.card_pos.ne' : Fintype.card (Coordinate → Value) ≠ 0)
+  have hne : (𝒞            (Coordinate → Value) : ℝ) ≠ 0 := by
+    exact_mod_cast (𝓎.ne'                : 𝒞            (Coordinate → Value) ≠ 0)
   field_simp
   exact_mod_cast hcard
 
@@ -410,25 +418,25 @@ variable [Fintype Value] [Nonempty Value] [DecidableEq Value]
 /-- Functions whose value at `c` lies in `R`. -/
 def coordinateEvent (c : Coordinate) (R : Finset Value) :
     Finset (Coordinate → Value) :=
-  Finset.univ.filter fun f ↦ f c ∈ R
+  𝒦.filter           fun f ↦ f c ∈ R
 
 /-- Functions whose values on every coordinate of `S` lie in `R`. -/
 def constraintEvent (S : Finset Coordinate) (R : Finset Value) :
     Finset (Coordinate → Value) :=
-  Finset.univ.filter fun f ↦ ∀ c ∈ S, f c ∈ R
+  𝒦.filter           fun f ↦ ∀ c ∈ S, f c ∈ R
 
 omit [Nonempty Value] in
 lemma coordinateEvent_dependsOn (c : Coordinate) (R : Finset Value) :
     DependsOn (coordinateEvent c R) {c} := by
   intro f g hfg
-  simp only [coordinateEvent, Finset.mem_filter, Finset.mem_univ, true_and]
-  rw [hfg c (Finset.mem_singleton_self c)]
+  simp only [coordinateEvent, 𝒜                , 𝒱              , true_and]
+  rw [hfg c (𝕤                         c)]
 
 omit [Nonempty Value] in
 lemma constraintEvent_dependsOn (S : Finset Coordinate) (R : Finset Value) :
     DependsOn (constraintEvent S R) S := by
   intro f g hfg
-  simp only [constraintEvent, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [constraintEvent, 𝒜                , 𝒱              , true_and]
   constructor
   · intro hf c hc
     rw [← hfg c hc]
@@ -443,10 +451,10 @@ noncomputable def coordinateEventEquiv (c : Coordinate) (R : Finset Value) :
     {f // f ∈ coordinateEvent c R} ≃
       ({v // v ∈ R} × ({d : Coordinate // d ≠ c} → Value)) where
   toFun f :=
-    ⟨⟨f.1 c, (Finset.mem_filter.mp f.2).2⟩, fun d ↦ f.1 d⟩
+    ⟨⟨f.1 c, (𝒜.mp                 f.2).2⟩, fun d ↦ f.1 d⟩
   invFun z := by
     let f := (Equiv.funSplitAt c Value).symm (z.1.1, z.2)
-    refine ⟨f, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
+    refine ⟨f, 𝒜.mpr                 ⟨𝒱               _, ?_⟩⟩
     simp [f]
   left_inv f := by
     apply Subtype.ext
@@ -463,23 +471,23 @@ noncomputable def coordinateEventEquiv (c : Coordinate) (R : Finset Value) :
 /-- Exact probability of a one-coordinate constraint. -/
 theorem uniformProbability_coordinateEvent (c : Coordinate) (R : Finset Value) :
     uniformProbability (coordinateEvent c R) =
-      (R.card : ℝ) / Fintype.card Value := by
+      (R.card : ℝ) / 𝒞            Value := by
   let Rest := {d : Coordinate // d ≠ c} → Value
-  have hevent := Fintype.card_congr (coordinateEventEquiv c R)
-  have hall := Fintype.card_congr (Equiv.funSplitAt c Value)
-  simp only [Fintype.card_prod, Fintype.card_coe] at hevent hall
-  have hrest : 0 < Fintype.card Rest := Fintype.card_pos
-  have hvalue : 0 < Fintype.card Value := Fintype.card_pos
+  have hevent := 𝓗                  (coordinateEventEquiv c R)
+  have hall := 𝓗                  (Equiv.funSplitAt c Value)
+  simp only [𝓶                , 𝓥               ] at hevent hall
+  have hrest : 0 < 𝒞            Rest := 𝓎               
+  have hvalue : 0 < 𝒞            Value := 𝓎               
   unfold uniformProbability
   rw [show ((coordinateEvent c R).card : ℝ) =
-      (R.card : ℝ) * Fintype.card Rest by exact_mod_cast hevent]
-  rw [show (Fintype.card (Coordinate → Value) : ℝ) =
-      (Fintype.card Value : ℝ) * Fintype.card Rest by exact_mod_cast hall]
+      (R.card : ℝ) * 𝒞            Rest by exact_mod_cast hevent]
+  rw [show (𝒞            (Coordinate → Value) : ℝ) =
+      (𝒞            Value : ℝ) * 𝒞            Rest by exact_mod_cast hall]
   field_simp
 
 omit [Nonempty Value] in
 lemma constraintEvent_empty (R : Finset Value) :
-    constraintEvent (∅ : Finset Coordinate) R = Finset.univ := by
+    constraintEvent (∅ : Finset Coordinate) R = 𝒦           := by
   ext f
   simp [constraintEvent]
 
@@ -496,8 +504,8 @@ finite coordinate set. -/
 theorem uniformProbability_constraintEvent (S : Finset Coordinate)
     (R : Finset Value) :
     uniformProbability (constraintEvent S R) =
-      ((R.card : ℝ) / Fintype.card Value) ^ S.card := by
-  induction S using Finset.induction with
+      ((R.card : ℝ) / 𝒞            Value) ^ S.card := by
+  induction S using 𝓿                with
   | empty =>
       rw [constraintEvent_empty, uniformProbability_univ]
       simp
@@ -506,8 +514,8 @@ theorem uniformProbability_constraintEvent (S : Finset Coordinate)
       rw [uniformProbability_inter_eq_mul
         (coordinateEvent c R) (constraintEvent S R) {c} S
         (coordinateEvent_dependsOn c R) (constraintEvent_dependsOn S R)
-        (Finset.disjoint_singleton_left.mpr hc)]
-      rw [uniformProbability_coordinateEvent, ih, Finset.card_insert_of_notMem hc]
+        (𝕶.mpr                              hc)]
+      rw [uniformProbability_coordinateEvent, ih, 𝕾                            hc]
       rw [pow_succ]
       exact mul_comm _ _
 
@@ -527,28 +535,28 @@ lemma avoiding_dependsOn_biUnion
     (J : Finset ι) :
     DependsOn (avoiding event J) (J.biUnion support) := by
   intro f g hfg
-  simp only [avoiding, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [avoiding, 𝒜                , 𝒱              , true_and]
   constructor
   · intro hf j hj hgj
     apply hf j hj
     apply (hdepends j f g ?_).mpr hgj
     intro c hc
-    exact hfg c (Finset.mem_biUnion.mpr ⟨j, hj, hc⟩)
+    exact hfg c (𝒹.mpr                  ⟨j, hj, hc⟩)
   · intro hg j hj hfj
     apply hg j hj
     apply (hdepends j f g ?_).mp hfj
     intro c hc
-    exact hfg c (Finset.mem_biUnion.mpr ⟨j, hj, hc⟩)
+    exact hfg c (𝒹.mpr                  ⟨j, hj, hc⟩)
 
 omit [Fintype Coordinate] [DecidableEq ι] in
 lemma disjoint_biUnion_of_pairwise_disjoint
     (support : ι → Finset Coordinate) {i : ι} {J : Finset ι}
     (h : ∀ j ∈ J, Disjoint (support i) (support j)) :
     Disjoint (support i) (J.biUnion support) := by
-  rw [Finset.disjoint_left]
+  rw [𝒬                   ]
   intro c hci hcJ
-  obtain ⟨j, hj, hcj⟩ := Finset.mem_biUnion.mp hcJ
-  exact Finset.disjoint_left.mp (h j hj) hci hcj
+  obtain ⟨j, hj, hcj⟩ := 𝒹.mp                  hcJ
+  exact 𝒬.mp                    (h j hj) hci hcj
 
 /-- An event is independent of simultaneous avoidance of a family of events
 whose supports are all disjoint from its support. -/
@@ -610,14 +618,14 @@ abbrev BadIndex (n t : ℕ) := OverlapIndex n ⊕ HoleIndex n t
 /-- Triple coordinates inspected by a bad event. -/
 def support {n t : ℕ} : BadIndex n t → Finset (Triple n)
   | Sum.inl a => {a.1.1, a.1.2}
-  | Sum.inr S => Finset.univ.filter fun e ↦ e.1 ⊆ S.1
+  | Sum.inr S => 𝒦.filter           fun e ↦ e.1 ⊆ S.1
 
 @[simp] lemma support_overlap {n t : ℕ} (a : OverlapIndex n) :
     support (t := t) (Sum.inl a) = {a.1.1, a.1.2} := by
   simp [support]
 
 @[simp] lemma support_hole {n t : ℕ} (S : HoleIndex n t) :
-    support (Sum.inr S) = Finset.univ.filter fun e ↦ e.1 ⊆ S.1 := by
+    support (Sum.inr S) = 𝒦.filter           fun e ↦ e.1 ⊆ S.1 := by
   simp [support]
 
 lemma support_overlap_card {n t : ℕ} (a : OverlapIndex n) :
@@ -628,16 +636,16 @@ lemma support_hole_card {n t : ℕ} (S : HoleIndex n t) :
     (support (Sum.inr S)).card = t.choose 3 := by
   classical
   have hcard : (support (Sum.inr S)).card = (S.1.powersetCard 3).card := by
-    refine Finset.card_bij (fun e _ ↦ e.1) ?_ ?_ ?_
+    refine 𝖄               (fun e _ ↦ e.1) ?_ ?_ ?_
     · intro e he
-      simp only [support_hole, Finset.mem_filter, Finset.mem_univ, true_and] at he
-      exact Finset.mem_powersetCard.mpr ⟨he, e.2⟩
+      simp only [support_hole, 𝒜                , 𝒱              , true_and] at he
+      exact 𝒲.mpr                       ⟨he, e.2⟩
     · intro e₁ he₁ e₂ he₂ h
       exact Subtype.ext h
     · intro e he
-      have he' := Finset.mem_powersetCard.mp he
+      have he' := 𝒲.mp                       he
       exact ⟨⟨e, he'.2⟩, by simp [support, he'.1], rfl⟩
-  rw [hcard, Finset.card_powersetCard, S.2]
+  rw [hcard, 𝓇                       , S.2]
 
 /-- Uniform product assignments; the distinguished value means 'selected'. -/
 abbrev Outcome (n K : ℕ) := Triple n → Fin K
@@ -647,7 +655,7 @@ def badEvent {n t K : ℕ} (selected : Fin K) (i : BadIndex n t) :
     Finset (Outcome n K) :=
   match i with
   | Sum.inl _ => constraintEvent (support i) {selected}
-  | Sum.inr _ => constraintEvent (support i) (Finset.univ.erase selected)
+  | Sum.inr _ => constraintEvent (support i) (𝒦.erase           selected)
 
 lemma badEvent_dependsOn {n t K : ℕ} [NeZero K]
     (selected : Fin K) (i : BadIndex n t) :
@@ -679,8 +687,8 @@ lemma uniformProbability_badEvent {n t K : ℕ} [NeZero K]
       simp [badProbability]
   | inr S =>
       rw [badEvent, uniformProbability_constraintEvent, support_hole_card]
-      have hmem : selected ∈ (Finset.univ : Finset (Fin K)) := Finset.mem_univ _
-      rw [Finset.card_erase_of_mem hmem, Finset.card_univ, Fintype.card_fin]
+      have hmem : selected ∈ (𝒦           : Finset (Fin K)) := 𝒱               _
+      rw [𝓢                        hmem, 𝓐               , 𝓣               ]
       rfl
 
 lemma badEvent_independent_of_nonNeighbors {n t K : ℕ} [NeZero K]
@@ -713,14 +721,14 @@ theorem exists_assignment_avoiding_badEvents
 /-- The triple system selected by an assignment. -/
 def chosenSystem {n K : ℕ} (selected : Fin K) (omega : Outcome n K) :
     Finset (Finset (Fin n)) :=
-  (Finset.univ.filter fun e : Triple n ↦ omega e = selected).image Subtype.val
+  (𝒦.filter           fun e : Triple n ↦ omega e = selected).image Subtype.val
 
 lemma mem_chosenSystem_iff {n K : ℕ} {selected : Fin K} {omega : Outcome n K}
     {e : Finset (Fin n)} :
     e ∈ chosenSystem selected omega ↔
       ∃ he : e.card = 3, omega ⟨e, he⟩ = selected := by
   classical
-  simp only [chosenSystem, Finset.mem_image, Finset.mem_filter, Finset.mem_univ,
+  simp only [chosenSystem, 𝒾               , 𝒜                , 𝒱              ,
     true_and]
   constructor
   · rintro ⟨a, ha, rfl⟩
@@ -763,10 +771,10 @@ lemma chosenSystem_hits_tsets_of_avoids {n t K : ℕ}
   let hole : HoleIndex n t := ⟨S, hS⟩
   have hnot := havoid (Sum.inr hole)
   change omega ∉ constraintEvent
-    (Finset.univ.filter fun e : Triple n ↦ e.1 ⊆ S)
-    (Finset.univ.erase selected) at hnot
-  simp only [constraintEvent, Finset.mem_filter, Finset.mem_univ, true_and,
-    Finset.mem_erase, not_and, not_forall] at hnot
+    (𝒦.filter           fun e : Triple n ↦ e.1 ⊆ S)
+    (𝒦.erase           selected) at hnot
+  simp only [constraintEvent, 𝒜                , 𝒱              , true_and,
+    𝓏               , not_and, not_forall] at hnot
   obtain ⟨e, heSupport, heSelected⟩ := hnot
   have heSub : e.1 ⊆ S := heSupport
   have heSelected' : omega e = selected := by
@@ -816,43 +824,43 @@ namespace Upper
 
 /-- Triples which contain a prescribed vertex pair. -/
 def triplesExtendingPair {n : ℕ} (r : Finset (Fin n)) : Finset (Triple n) :=
-  Finset.univ.filter fun e ↦ r ⊆ e.1
+  𝒦.filter           fun e ↦ r ⊆ e.1
 
 lemma card_triplesExtendingPair_le {n : ℕ} {r : Finset (Fin n)}
     (hr : r.card = 2) : (triplesExtendingPair r).card ≤ n := by
   classical
   let raw : Finset (Finset (Fin n)) :=
-    (Finset.univ : Finset (Fin n)).image fun x ↦ insert x r
+    (𝒦           : Finset (Fin n)).image fun x ↦ insert x r
   have hsub : (triplesExtendingPair r).image Subtype.val ⊆ raw := by
     intro f hf
-    obtain ⟨e, he, rfl⟩ := Finset.mem_image.mp hf
+    obtain ⟨e, he, rfl⟩ := 𝒾.mp                hf
     have hre : r ⊆ e.1 := by simpa [triplesExtendingPair] using he
     have hdiff : (e.1 \ r).card = 1 := by
-      rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hre, e.2, hr]
-    obtain ⟨x, hx⟩ := Finset.card_eq_one.mp hdiff
+      rw [𝕻                , 𝕫.mpr                    hre, e.2, hr]
+    obtain ⟨x, hx⟩ := 𝖃.mp                  hdiff
     have heq : e.1 = insert x r := by
-      apply Finset.Subset.antisymm
+      apply 𝓚                     
       · intro y hy
         by_cases hyr : y ∈ r
-        · exact Finset.mem_insert_of_mem hyr
-        · have hydiff : y ∈ e.1 \ r := Finset.mem_sdiff.mpr ⟨hy, hyr⟩
+        · exact 𝒶                        hyr
+        · have hydiff : y ∈ e.1 \ r := 𝒪.mpr                ⟨hy, hyr⟩
           rw [hx] at hydiff
-          exact Finset.mem_insert.mpr (Or.inl (Finset.mem_singleton.mp hydiff))
-      · exact Finset.insert_subset
-          (Finset.mem_sdiff.mp (by rw [hx]; simp)).1 hre
-    exact Finset.mem_image.mpr ⟨x, Finset.mem_univ x, heq.symm⟩
+          exact 𝒵.mpr                 (Or.inl (𝓑.mp                    hydiff))
+      · exact 𝔐                   
+          (𝒪.mp                (by rw [hx]; simp)).1 hre
+    exact 𝒾.mpr                ⟨x, 𝒱               x, heq.symm⟩
   calc
     (triplesExtendingPair r).card =
         ((triplesExtendingPair r).image Subtype.val).card := by
           symm
-          exact Finset.card_image_of_injective _ Subtype.val_injective
-    _ ≤ raw.card := Finset.card_le_card hsub
-    _ ≤ (Finset.univ : Finset (Fin n)).card := Finset.card_image_le
+          exact 𝕿                              _ Subtype.val_injective
+    _ ≤ raw.card := 𝒰                   hsub
+    _ ≤ (𝒦           : Finset (Fin n)).card := 𝓓                   
     _ = n := by simp
 
 /-- Possible partners of a fixed triple in an overlap bad event. -/
 def overlapPartners {n : ℕ} (e : Triple n) : Finset (Triple n) :=
-  Finset.univ.filter fun f ↦ f ≠ e ∧ 2 ≤ (e.1 ∩ f.1).card
+  𝒦.filter           fun f ↦ f ≠ e ∧ 2 ≤ (e.1 ∩ f.1).card
 
 lemma card_overlapPartners_le {n : ℕ} (e : Triple n) :
     (overlapPartners e).card ≤ 3 * n := by
@@ -861,38 +869,38 @@ lemma card_overlapPartners_le {n : ℕ} (e : Triple n) :
   let cover : Finset (Triple n) := pairs.biUnion triplesExtendingPair
   have hsub : overlapPartners e ⊆ cover := by
     intro f hf
-    have hf' := Finset.mem_filter.mp hf
+    have hf' := 𝒜.mp                 hf
     have hinter3 : (e.1 ∩ f.1).card ≤ 3 := by
-      exact (Finset.card_le_card (Finset.inter_subset_left)).trans_eq e.2
+      exact (𝒰                   (𝓠                       )).trans_eq e.2
     have hinter2 : (e.1 ∩ f.1).card = 2 := by
       by_contra hne
       have hintereq : (e.1 ∩ f.1).card = 3 := by omega
       have hi_eq_e : e.1 ∩ f.1 = e.1 :=
-        Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by
+        𝔀                              𝓠                        (by
           simp [e.2, hintereq])
       have hsubef : e.1 ⊆ f.1 := by
         rw [← hi_eq_e]
-        exact Finset.inter_subset_right
+        exact 𝓛                        
       have heq : e = f := by
         apply Subtype.ext
-        exact Finset.eq_of_subset_of_card_le hsubef (by simp [e.2, f.2])
+        exact 𝔀                              hsubef (by simp [e.2, f.2])
       exact hf'.2.1 heq.symm
     have hpairs : e.1 ∩ f.1 ∈ pairs :=
-      Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_left, hinter2⟩
-    exact Finset.mem_biUnion.mpr ⟨e.1 ∩ f.1, hpairs,
+      𝒲.mpr                       ⟨𝓠                       , hinter2⟩
+    exact 𝒹.mpr                  ⟨e.1 ∩ f.1, hpairs,
       by simp [triplesExtendingPair]⟩
   calc
-    (overlapPartners e).card ≤ cover.card := Finset.card_le_card hsub
-    _ ≤ ∑ r ∈ pairs, (triplesExtendingPair r).card := Finset.card_biUnion_le
+    (overlapPartners e).card ≤ cover.card := 𝒰                   hsub
+    _ ≤ ∑ r ∈ pairs, (triplesExtendingPair r).card := 𝓌                     
     _ ≤ ∑ _r ∈ pairs, n := by
-      apply Finset.sum_le_sum
+      apply 𝒷                
       intro r hrmem
-      exact card_triplesExtendingPair_le (Finset.mem_powersetCard.mp hrmem).2
+      exact card_triplesExtendingPair_le (𝒲.mp                       hrmem).2
     _ = 3 * n := by simp [pairs, e.2]
 
 /-- Ordered overlap events which use a fixed triple coordinate. -/
 def overlapEventsContaining {n : ℕ} (e : Triple n) : Finset (OverlapIndex n) :=
-  Finset.univ.filter fun a ↦ a.1.1 = e ∨ a.1.2 = e
+  𝒦.filter           fun a ↦ a.1.1 = e ∨ a.1.2 = e
 
 lemma card_overlapEventsContaining_le {n : ℕ} (e : Triple n) :
     (overlapEventsContaining e).card ≤ 6 * n := by
@@ -900,24 +908,24 @@ lemma card_overlapEventsContaining_le {n : ℕ} (e : Triple n) :
   let encode : OverlapIndex n → Bool × Triple n := fun a ↦
     if a.1.1 = e then (false, a.1.2) else (true, a.1.1)
   let target : Finset (Bool × Triple n) :=
-    (Finset.univ : Finset Bool).product (overlapPartners e)
+    (𝒦           : Finset Bool).product (overlapPartners e)
   have hmaps : Set.MapsTo encode (overlapEventsContaining e) target := by
     intro a ha
     have hcontains : a.1.1 = e ∨ a.1.2 = e :=
-      (Finset.mem_filter.mp ha).2
+      (𝒜.mp                 ha).2
     by_cases hleft : a.1.1 = e
     · have hpartner : a.1.2 ∈ overlapPartners e := by
-        rw [overlapPartners, Finset.mem_filter]
-        refine ⟨Finset.mem_univ _, ?_, ?_⟩
+        rw [overlapPartners, 𝒜                ]
+        refine ⟨𝒱               _, ?_, ?_⟩
         · intro hright
           exact a.2.1 (hleft.trans hright.symm)
         · simpa [hleft] using a.2.2
       simp [encode, target, hleft, hpartner]
     · have hright : a.1.2 = e := hcontains.resolve_left hleft
       have hpartner : a.1.1 ∈ overlapPartners e := by
-        rw [overlapPartners, Finset.mem_filter]
-        refine ⟨Finset.mem_univ _, hleft, ?_⟩
-        simpa [hright, Finset.inter_comm] using a.2.2
+        rw [overlapPartners, 𝒜                ]
+        refine ⟨𝒱               _, hleft, ?_⟩
+        simpa [hright, 𝕬                ] using a.2.2
       simp [encode, target, hleft, hpartner]
   have hinj : ((overlapEventsContaining e : Finset (OverlapIndex n)) :
       Set (OverlapIndex n)).InjOn encode := by
@@ -936,22 +944,22 @@ lemma card_overlapEventsContaining_le {n : ℕ} (e : Triple n) :
     · have hfirst : a.1.1 = b.1.1 := by
         simpa [encode, haLeft, hbLeft] using congrArg Prod.snd hab
       have haRight : a.1.2 = e :=
-        ((Finset.mem_filter.mp ha).2).resolve_left haLeft
+        ((𝒜.mp                 ha).2).resolve_left haLeft
       have hbRight : b.1.2 = e :=
-        ((Finset.mem_filter.mp hb).2).resolve_left hbLeft
+        ((𝒜.mp                 hb).2).resolve_left hbLeft
       apply Subtype.ext
       exact Prod.ext hfirst (haRight.trans hbRight.symm)
   calc
     (overlapEventsContaining e).card ≤ target.card :=
-      Finset.card_le_card_of_injOn encode hmaps hinj
+      𝕽                            encode hmaps hinj
     _ = 2 * (overlapPartners e).card := by simp [target]
-    _ ≤ 2 * (3 * n) := Nat.mul_le_mul_left 2 (card_overlapPartners_le e)
+    _ ≤ 2 * (3 * n) := 𝒸                   2 (card_overlapPartners_le e)
     _ = 6 * n := by omega
 
 /-- Overlap events adjacent to an arbitrary bad event. -/
 def neighboringOverlaps {n t : ℕ} (i : BadIndex n t) :
     Finset (OverlapIndex n) :=
-  Finset.univ.filter fun a ↦ Dependent i (Sum.inl a)
+  𝒦.filter           fun a ↦ Dependent i (Sum.inl a)
 
 lemma card_neighboringOverlaps_le {n t : ℕ} (i : BadIndex n t) :
     (neighboringOverlaps i).card ≤ (support i).card * (6 * n) := by
@@ -961,19 +969,19 @@ lemma card_neighboringOverlaps_le {n t : ℕ} (i : BadIndex n t) :
   have hsub : neighboringOverlaps i ⊆ cover := by
     intro a ha
     have hdep : Dependent i (Sum.inl a) :=
-      (Finset.mem_filter.mp ha).2
-    obtain ⟨e, hei, hea⟩ := Finset.not_disjoint_iff.mp hdep
+      (𝒜.mp                 ha).2
+    obtain ⟨e, hei, hea⟩ := 𝕡.mp                       hdep
     have hcontains : a.1.1 = e ∨ a.1.2 = e := by
       have h : e = a.1.1 ∨ e = a.1.2 := by simpa [support] using hea
       exact h.imp Eq.symm Eq.symm
-    exact Finset.mem_biUnion.mpr ⟨e, hei,
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcontains⟩⟩
+    exact 𝒹.mpr                  ⟨e, hei,
+      𝒜.mpr                 ⟨𝒱               _, hcontains⟩⟩
   calc
-    (neighboringOverlaps i).card ≤ cover.card := Finset.card_le_card hsub
+    (neighboringOverlaps i).card ≤ cover.card := 𝒰                   hsub
     _ ≤ ∑ e ∈ support i, (overlapEventsContaining e).card :=
-      Finset.card_biUnion_le
+      𝓌                     
     _ ≤ ∑ _e ∈ support i, 6 * n := by
-      apply Finset.sum_le_sum
+      apply 𝒷                
       intro e _he
       exact card_overlapEventsContaining_le e
     _ = (support i).card * (6 * n) := by simp
@@ -993,7 +1001,7 @@ lemma card_overlap_neighbors_of_hole_le {n t : ℕ} (S : HoleIndex n t) :
         (support (Sum.inr S)).card * (6 * n) := card_neighboringOverlaps_le _
     _ = 6 * n * t.choose 3 := by
       rw [support_hole_card]
-      simp [Nat.mul_comm, Nat.mul_left_comm]
+      simp [𝓂           , 𝓦                ]
 
 end Upper
 end E1024P
@@ -1020,13 +1028,13 @@ namespace Upper
 noncomputable def overlapProjection {n t : ℕ} (N : Finset (BadIndex n t)) :
     Finset (OverlapIndex n) := by
   classical
-  exact Finset.univ.filter fun a ↦ Sum.inl a ∈ N
+  exact 𝒦.filter           fun a ↦ Sum.inl a ∈ N
 
 /-- The hole coordinates occurring in a finset of bad indices. -/
 noncomputable def holeProjection {n t : ℕ} (N : Finset (BadIndex n t)) :
     Finset (HoleIndex n t) := by
   classical
-  exact Finset.univ.filter fun S ↦ Sum.inr S ∈ N
+  exact 𝒦.filter           fun S ↦ Sum.inr S ∈ N
 
 lemma prod_badIndex_eq_projections {n t : ℕ}
     (N : Finset (BadIndex n t)) (f : BadIndex n t → ℝ) :
@@ -1041,20 +1049,20 @@ lemma prod_badIndex_eq_projections {n t : ℕ}
           if Sum.inl a ∈ N then f (Sum.inl a) else 1) *
         ∏ S : HoleIndex n t,
           if Sum.inr S ∈ N then f (Sum.inr S) else 1 :=
-      Fintype.prod_sum_type _
+      𝕀                     _
     _ = (∏ a ∈ overlapProjection N, f (Sum.inl a)) *
         ∏ S ∈ holeProjection N, f (Sum.inr S) := by
       congr 1
       · symm
         unfold overlapProjection
-        rw [Finset.prod_filter]
-        apply Finset.prod_congr rfl
+        rw [𝔘                 ]
+        apply 𝓹                 rfl
         intro a _ha
         by_cases h : Sum.inl a ∈ N <;> simp [h]
       · symm
         unfold holeProjection
-        rw [Finset.prod_filter]
-        apply Finset.prod_congr rfl
+        rw [𝔘                 ]
+        apply 𝓹                 rfl
         intro S _hS
         by_cases h : Sum.inr S ∈ N <;> simp [h]
 
@@ -1064,17 +1072,17 @@ lemma one_sub_sum_le_prod_one_sub {ι : Type*} {s : Finset ι} {y : ι → ℝ}
     (hy0 : ∀ i ∈ s, 0 ≤ y i) (hy1 : ∀ i ∈ s, y i ≤ 1) :
     1 - ∑ i ∈ s, y i ≤ ∏ i ∈ s, (1 - y i) := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝕮                   with
   | empty => simp
   | @insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.prod_insert ha]
-      have hya0 := hy0 a (Finset.mem_insert_self _ _)
-      have hya1 := hy1 a (Finset.mem_insert_self _ _)
+      rw [𝕓                 ha, 𝔗                  ha]
+      have hya0 := hy0 a (𝓁                      _ _)
+      have hya1 := hy1 a (𝓁                      _ _)
       have hsum0 : 0 ≤ ∑ i ∈ s, y i :=
-        Finset.sum_nonneg fun i hi ↦ hy0 i (Finset.mem_insert_of_mem hi)
+        𝕏                 fun i hi ↦ hy0 i (𝒶                        hi)
       have hih := ih
-        (fun i hi ↦ hy0 i (Finset.mem_insert_of_mem hi))
-        (fun i hi ↦ hy1 i (Finset.mem_insert_of_mem hi))
+        (fun i hi ↦ hy0 i (𝒶                        hi))
+        (fun i hi ↦ hy1 i (𝒶                        hi))
       have hfac : 0 ≤ 1 - y a := sub_nonneg.mpr hya1
       calc
         1 - (y a + ∑ i ∈ s, y i) ≤
@@ -1106,9 +1114,9 @@ lemma product_twoCharge_lower {n t : ℕ}
   have hB := one_sub_sum_le_prod_one_sub
     (s := holeProjection N) (y := xB)
     (fun S _ ↦ hxB0 S) (fun S _ ↦ hxB1 S)
-  have hsubset : holeProjection N ⊆ Finset.univ := Finset.subset_univ _
+  have hsubset : holeProjection N ⊆ 𝒦           := 𝒻                  _
   have hsum : (∑ S ∈ holeProjection N, xB S) ≤ ∑ S, xB S :=
-    Finset.sum_le_sum_of_subset_of_nonneg hsubset fun S _ _ ↦ hxB0 S
+    𝓭                                     hsubset fun S _ _ ↦ hxB0 S
   have htotal0 : 0 ≤ 1 - ∑ S, xB S := sub_nonneg.mpr htotal
   have hbase0 : 0 ≤ (1 - xA) ^ (overlapProjection N).card :=
     pow_nonneg (sub_nonneg.mpr hxA1) _
@@ -1121,7 +1129,7 @@ lemma overlapProjection_neighbors_subset {n t : ℕ}
   intro a ha
   have ha' : Sum.inl a ∈ J.filter (Dependent i) := by
     simpa [overlapProjection] using ha
-  exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp ha').2⟩
+  exact 𝒜.mpr                 ⟨𝒱               _, (𝒜.mp                 ha').2⟩
 
 /-- Exact cancellation form of the local-lemma criterion. -/
 theorem twoCharge_criterion
@@ -1149,13 +1157,13 @@ theorem twoCharge_criterion
   cases i with
   | inl a =>
       have hcard : (overlapProjection N).card ≤ 12 * n :=
-        (Finset.card_le_card (overlapProjection_neighbors_subset _ _)).trans
+        (𝒰                   (overlapProjection_neighbors_subset _ _)).trans
           (card_overlap_neighbors_of_overlap_le a)
       have hpowmono : (1 - xA) ^ (12 * n) ≤
           (1 - xA) ^ (overlapProjection N).card := by
         exact pow_le_pow_of_le_one hbase0 (sub_le_self (1 : ℝ) hxA0) hcard
       have hbern : 1 - (12 * n : ℝ) * xA ≤ (1 - xA) ^ (12 * n) := by
-        simpa [sub_eq_add_neg, mul_neg, Nat.cast_mul] using
+        simpa [sub_eq_add_neg, mul_neg, 𝔷           ] using
           (one_add_mul_le_pow (a := -xA) (by linarith [hxA1]) (12 * n))
       have hAfac : 3 / 4 ≤ (1 - xA) ^ (overlapProjection N).card := by
         calc
@@ -1176,7 +1184,7 @@ theorem twoCharge_criterion
       nlinarith [sq_nonneg ((1 : ℝ) / (K : ℝ))]
   | inr S =>
       have hcard : (overlapProjection N).card ≤ 6 * n * t.choose 3 :=
-        (Finset.card_le_card (overlapProjection_neighbors_subset _ _)).trans
+        (𝒰                   (overlapProjection_neighbors_subset _ _)).trans
           (card_overlap_neighbors_of_hole_le S)
       have hpowmono : (1 - xA) ^ (6 * n * t.choose 3) ≤
           (1 - xA) ^ (overlapProjection N).card := by
@@ -1223,7 +1231,7 @@ namespace Upper
 def colorCount (n : ℕ) : ℕ := 144 * n
 
 noncomputable def upperScale (n : ℕ) : ℝ :=
-  Real.sqrt ((n : ℝ) * Real.log n)
+  𝔧         ((n : ℝ) * 𝒥        n)
 
 noncomputable def upperThreshold (n : ℕ) : ℕ :=
   ⌈200 * upperScale n⌉₊
@@ -1236,20 +1244,20 @@ noncomputable def holeProbability (n : ℕ) : ℝ :=
     (upperThreshold n).choose 3)
 
 noncomputable def holeCharge (n : ℕ) (_S : HoleIndex n (upperThreshold n)) : ℝ :=
-  2 * holeProbability n * Real.exp
+  2 * holeProbability n * 𝒩       
     (2 * overlapCharge n *
       (6 * n * (upperThreshold n).choose 3 : ℕ))
 
-lemma card_holeIndex (n t : ℕ) : Fintype.card (HoleIndex n t) = n.choose t := by
+lemma card_holeIndex (n t : ℕ) : 𝒞            (HoleIndex n t) = n.choose t := by
   classical
-  rw [Fintype.card_subtype]
-  change ((Finset.univ : Finset (Finset (Fin n))).filter
+  rw [𝕄                   ]
+  change ((𝒦           : Finset (Finset (Fin n))).filter
     (fun S ↦ S.card = t)).card = n.choose t
-  have heq : (Finset.univ : Finset (Finset (Fin n))).filter
-      (fun S ↦ S.card = t) = Finset.univ.powersetCard t := by
+  have heq : (𝒦           : Finset (Finset (Fin n))).filter
+      (fun S ↦ S.card = t) = 𝒦.powersetCard           t := by
     ext S
-    simp [Finset.mem_powersetCard]
-  rw [heq, Finset.card_powersetCard]
+    simp [𝒲                      ]
+  rw [heq, 𝓇                       ]
   simp
 
 lemma choose_three_lower {t : ℕ} (ht : 4 ≤ t) :
@@ -1259,10 +1267,10 @@ lemma choose_three_lower {t : ℕ} (ht : 4 ≤ t) :
   have ht1Cast : (t : ℝ) ≤ 2 * ((t - 1 : ℕ) : ℝ) := by exact_mod_cast ht1Nat
   have ht2Cast : (t : ℝ) ≤ 2 * ((t - 2 : ℕ) : ℝ) := by exact_mod_cast ht2Nat
   have hcast1 : ((t - 1 : ℕ) : ℝ) = (t : ℝ) - 1 := by
-    rw [Nat.cast_sub (by omega)]
+    rw [𝔁            (by omega)]
     norm_num
   have hcast2 : ((t - 2 : ℕ) : ℝ) = (t : ℝ) - 2 := by
-    rw [Nat.cast_sub (by omega)]
+    rw [𝔁            (by omega)]
     norm_num
   have ht1 : (t : ℝ) / 2 ≤ (t : ℝ) - 1 := by
     rw [← hcast1]
@@ -1275,7 +1283,7 @@ lemma choose_three_lower {t : ℕ} (ht : 4 ≤ t) :
       6 * t.choose 3 = Nat.factorial 3 * t.choose 3 := by norm_num
       _ = t.descFactorial 3 := (Nat.descFactorial_eq_factorial_mul_choose t 3).symm
       _ = t * (t - 1) * (t - 2) := by
-        simp [Nat.descFactorial, Nat.mul_comm, Nat.mul_assoc]
+        simp [Nat.descFactorial, 𝓂           , 𝓷            ]
   have hdesc : (6 : ℝ) * (t.choose 3 : ℕ) =
       (t : ℝ) * ((t : ℝ) - 1) * ((t : ℝ) - 2) := by
     have hdescCast : (6 : ℝ) * (t.choose 3 : ℕ) =
@@ -1290,34 +1298,34 @@ lemma choose_three_lower {t : ℕ} (ht : 4 ≤ t) :
   nlinarith
 
 lemma exp_neg_two_mul_le_one_sub {x : ℝ} (hx0 : 0 ≤ x) (hxhalf : x ≤ 1 / 2) :
-    Real.exp (-2 * x) ≤ 1 - x := by
+    𝒩        (-2 * x) ≤ 1 - x := by
   have hden : 0 < 1 + 2 * x := by linarith
-  have hexp : 1 + 2 * x ≤ Real.exp (2 * x) := by
-    simpa [add_comm] using Real.add_one_le_exp (2 * x)
-  have hinv : 1 / Real.exp (2 * x) ≤ 1 / (1 + 2 * x) :=
+  have hexp : 1 + 2 * x ≤ 𝒩        (2 * x) := by
+    simpa [add_comm] using 𝔜                   (2 * x)
+  have hinv : 1 / 𝒩        (2 * x) ≤ 1 / (1 + 2 * x) :=
     one_div_le_one_div_of_le hden hexp
   have hrat : 1 / (1 + 2 * x) ≤ 1 - x := by
     rw [div_le_iff₀ hden]
     nlinarith
-  simpa [Real.exp_neg] using hinv.trans hrat
+  simpa [𝔍           ] using hinv.trans hrat
 
 lemma one_le_exp_mul_pow_one_sub {x : ℝ} {D : ℕ}
     (hx0 : 0 ≤ x) (hxhalf : x ≤ 1 / 2) :
-    1 ≤ Real.exp (2 * x * D) * (1 - x) ^ D := by
+    1 ≤ 𝒩        (2 * x * D) * (1 - x) ^ D := by
   have hone := exp_neg_two_mul_le_one_sub hx0 hxhalf
-  have hpows : (Real.exp (-2 * x)) ^ D ≤ (1 - x) ^ D :=
-    pow_le_pow_left₀ (Real.exp_pos _).le hone D
-  have hexp : Real.exp (-2 * x * D) ≤ (1 - x) ^ D := by
+  have hpows : (𝒩        (-2 * x)) ^ D ≤ (1 - x) ^ D :=
+    pow_le_pow_left₀ (𝓘            _).le hone D
+  have hexp : 𝒩        (-2 * x * D) ≤ (1 - x) ^ D := by
     calc
-      Real.exp (-2 * x * D) = (Real.exp (-2 * x)) ^ D := by
-        rw [← Real.exp_nat_mul]
+      𝒩        (-2 * x * D) = (𝒩        (-2 * x)) ^ D := by
+        rw [← 𝓀               ]
         congr 1
         ring
       _ ≤ _ := hpows
-  have hmul := mul_le_mul_of_nonneg_left hexp (Real.exp_pos (2 * x * D)).le
+  have hmul := mul_le_mul_of_nonneg_left hexp (𝓘            (2 * x * D)).le
   calc
-    1 = Real.exp (2 * x * D) * Real.exp (-2 * x * D) := by
-      rw [← Real.exp_add]
+    1 = 𝒩        (2 * x * D) * 𝒩        (-2 * x * D) := by
+      rw [← 𝓙           ]
       ring_nf
       simp
     _ ≤ _ := hmul
@@ -1353,7 +1361,7 @@ lemma hole_criterion {n : ℕ} (hn : 0 < n)
   have hone := one_le_exp_mul_pow_one_sub
     (D := 6 * n * (upperThreshold n).choose 3) hx0 hxhalf
   change 2 * holeProbability n ≤ 2 * holeProbability n *
-      Real.exp (2 * overlapCharge n *
+      𝒩        (2 * overlapCharge n *
         (6 * n * (upperThreshold n).choose 3 : ℕ)) *
       (1 - overlapCharge n) ^ (6 * n * (upperThreshold n).choose 3)
   have hq0 : 0 ≤ holeProbability n := by
@@ -1380,18 +1388,18 @@ lemma threshold_bounds {n : ℕ} (hn : 3 ≤ n) :
       (upperThreshold n : ℝ) ≤ 201 * upperScale n ∧
       4 ≤ upperThreshold n := by
   have hnpos : (0 : ℝ) < n := by positivity
-  have hlog : 1 < Real.log (n : ℝ) := by
-    rw [Real.lt_log_iff_exp_lt hnpos]
-    exact Real.exp_one_lt_three.trans_le (by exact_mod_cast hn)
+  have hlog : 1 < 𝒥        (n : ℝ) := by
+    rw [𝔏                      hnpos]
+    exact 𝓫.trans_le                     (by exact_mod_cast hn)
   have hnR : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have hinside : 1 ≤ (n : ℝ) * Real.log n := by nlinarith
+  have hinside : 1 ≤ (n : ℝ) * 𝒥        n := by nlinarith
   have hg : 1 ≤ upperScale n := by
     rw [upperScale]
-    exact Real.one_le_sqrt.mpr hinside
+    exact 𝔩.mpr                hinside
   have hlower : 200 * upperScale n ≤ (upperThreshold n : ℝ) := by
-    exact Nat.le_ceil _
+    exact 𝔚           _
   have hupper0 : (upperThreshold n : ℝ) < 200 * upperScale n + 1 := by
-    exact Nat.ceil_lt_add_one (by positivity)
+    exact 𝓵                   (by positivity)
   have hupper : (upperThreshold n : ℝ) ≤ 201 * upperScale n := by
     nlinarith
   have ht4 : 4 ≤ upperThreshold n := by
@@ -1399,63 +1407,63 @@ lemma threshold_bounds {n : ℕ} (hn : 3 ≤ n) :
   exact ⟨hlower, hupper, ht4⟩
 
 lemma exponential_exponent_le {n : ℕ} (hn : 3 ≤ n) :
-    (upperThreshold n : ℝ) * Real.log n -
+    (upperThreshold n : ℝ) * 𝒥        n -
         ((upperThreshold n).choose 3 : ℕ) / (192 * n : ℝ) ≤ -3 := by
   let g := upperScale n
   have hb := threshold_bounds hn
   have hnpos : (0 : ℝ) < n := by positivity
-  have hlog : 1 < Real.log (n : ℝ) := by
-    rw [Real.lt_log_iff_exp_lt hnpos]
-    exact Real.exp_one_lt_three.trans_le (by exact_mod_cast hn)
-  have hg0 : 0 ≤ g := Real.sqrt_nonneg _
-  have hgsq : g ^ 2 = (n : ℝ) * Real.log n := by
+  have hlog : 1 < 𝒥        (n : ℝ) := by
+    rw [𝔏                      hnpos]
+    exact 𝓫.trans_le                     (by exact_mod_cast hn)
+  have hg0 : 0 ≤ g := 𝔄                _
+  have hgsq : g ^ 2 = (n : ℝ) * 𝒥        n := by
     dsimp [g, upperScale]
-    exact Real.sq_sqrt (mul_nonneg hnpos.le (by linarith))
+    exact 𝔲            (mul_nonneg hnpos.le (by linarith))
   have hM := choose_three_lower hb.2.2
   have ht0 : 0 ≤ (upperThreshold n : ℝ) := by positivity
   have htCube : (200 * g) ^ 3 ≤ (upperThreshold n : ℝ) ^ 3 :=
     pow_le_pow_left₀ (by positivity) hb.1 3
-  have hglog : 1 ≤ g * Real.log n := by
-    have hinside : 1 ≤ (n : ℝ) * Real.log n := by
+  have hglog : 1 ≤ g * 𝒥        n := by
+    have hinside : 1 ≤ (n : ℝ) * 𝒥        n := by
       have hnR : (3 : ℝ) ≤ n := by exact_mod_cast hn
       nlinarith
     have hg : 1 ≤ g := by
       dsimp [g, upperScale]
-      exact Real.one_le_sqrt.mpr hinside
+      exact 𝔩.mpr                hinside
     nlinarith
-  have hratio : 800 * (g * Real.log n) ≤
+  have hratio : 800 * (g * 𝒥        n) ≤
       ((upperThreshold n).choose 3 : ℕ) / (192 * n : ℝ) := by
     have hcore : 800 * 192 * g ^ 3 ≤
         ((upperThreshold n).choose 3 : ℕ) := by
       nlinarith [htCube, hM]
-    have hidentity : g ^ 3 = (n : ℝ) * (g * Real.log n) := by
+    have hidentity : g ^ 3 = (n : ℝ) * (g * 𝒥        n) := by
       calc
         g ^ 3 = g * g ^ 2 := by ring
-        _ = g * ((n : ℝ) * Real.log n) := by rw [hgsq]
-        _ = (n : ℝ) * (g * Real.log n) := by ring
+        _ = g * ((n : ℝ) * 𝒥        n) := by rw [hgsq]
+        _ = (n : ℝ) * (g * 𝒥        n) := by ring
     rw [le_div_iff₀ (by positivity)]
     calc
-      800 * (g * Real.log n) * (192 * (n : ℝ)) =
+      800 * (g * 𝒥        n) * (192 * (n : ℝ)) =
           800 * 192 * g ^ 3 := by rw [hidentity]; ring
       _ ≤ _ := hcore
-  have htlog : (upperThreshold n : ℝ) * Real.log n ≤
-      201 * (g * Real.log n) := by
+  have htlog : (upperThreshold n : ℝ) * 𝒥        n ≤
+      201 * (g * 𝒥        n) := by
     dsimp [g]
     calc
-      (upperThreshold n : ℝ) * Real.log n ≤
-          (201 * upperScale n) * Real.log n :=
+      (upperThreshold n : ℝ) * 𝒥        n ≤
+          (201 * upperScale n) * 𝒥        n :=
         mul_le_mul_of_nonneg_right hb.2.1 (by linarith)
-      _ = 201 * (upperScale n * Real.log n) := by ring
+      _ = 201 * (upperScale n * 𝒥        n) := by ring
   nlinarith
 
 lemma two_mul_exp_neg_three_le_quarter :
-    2 * Real.exp (-3) ≤ (1 / 4 : ℝ) := by
-  have he : (8 : ℝ) < Real.exp 3 := by
-    rw [show (3 : ℝ) = 1 + 1 + 1 by norm_num, Real.exp_add, Real.exp_add]
-    nlinarith [Real.exp_one_gt_two, Real.exp_pos 1]
-  rw [Real.exp_neg]
-  have hdiv : 2 / Real.exp 3 < (1 / 4 : ℝ) := by
-    rw [div_lt_iff₀ (Real.exp_pos 3)]
+    2 * 𝒩        (-3) ≤ (1 / 4 : ℝ) := by
+  have he : (8 : ℝ) < 𝒩        3 := by
+    rw [show (3 : ℝ) = 1 + 1 + 1 by norm_num, 𝓙           , 𝓙           ]
+    nlinarith [𝔛                  , 𝓘            1]
+  rw [𝔍           ]
+  have hdiv : 2 / 𝒩        3 < (1 / 4 : ℝ) := by
+    rw [div_lt_iff₀ (𝓘            3)]
     nlinarith
   simpa [div_eq_mul_inv] using hdiv.le
 
@@ -1464,20 +1472,20 @@ lemma total_hole_charge_le {n : ℕ} (hn : 3 ≤ n) :
   have hn0 : 0 < n := by omega
   have hK : 0 < colorCount n := by simp [colorCount, hn0]
   have hchoose : ((n.choose (upperThreshold n) : ℕ) : ℝ) ≤
-      (n : ℝ) ^ upperThreshold n := by exact_mod_cast Nat.choose_le_pow n (upperThreshold n)
+      (n : ℝ) ^ upperThreshold n := by exact_mod_cast 𝔂                 n (upperThreshold n)
   have hpowexp : (n : ℝ) ^ upperThreshold n =
-      Real.exp ((upperThreshold n : ℝ) * Real.log n) := by
+      𝒩        ((upperThreshold n : ℝ) * 𝒥        n) := by
     symm
     calc
-      Real.exp ((upperThreshold n : ℝ) * Real.log n) =
-          Real.exp (Real.log n) ^ upperThreshold n :=
-        Real.exp_nat_mul _ _
-      _ = (n : ℝ) ^ upperThreshold n := by rw [Real.exp_log (by positivity)]
+      𝒩        ((upperThreshold n : ℝ) * 𝒥        n) =
+          𝒩        (𝒥        n) ^ upperThreshold n :=
+        𝓀                _ _
+      _ = (n : ℝ) ^ upperThreshold n := by rw [𝓼            (by positivity)]
   have hq : holeProbability n ≤
-      Real.exp (-((upperThreshold n).choose 3 : ℕ) / colorCount n) := by
+      𝒩        (-((upperThreshold n).choose 3 : ℕ) / colorCount n) := by
     have hbase : (((colorCount n - 1 : ℕ) : ℝ) / colorCount n) =
         1 - 1 / (colorCount n : ℝ) := by
-      rw [Nat.cast_sub (by omega)]
+      rw [𝔁            (by omega)]
       field_simp
       ring
     rw [holeProbability, hbase]
@@ -1487,12 +1495,12 @@ lemma total_hole_charge_le {n : ℕ} (hn : 3 ≤ n) :
       exact div_le_one (by positivity) |>.2 (by simpa using hKone)
     calc
       (1 - 1 / (colorCount n : ℝ)) ^ (upperThreshold n).choose 3 ≤
-          (Real.exp (-(1 / (colorCount n : ℝ)))) ^
+          (𝒩        (-(1 / (colorCount n : ℝ)))) ^
             (upperThreshold n).choose 3 := by
-        exact pow_le_pow_left₀ hbase0 (Real.one_sub_le_exp_neg _) _
-      _ = Real.exp (-((upperThreshold n).choose 3 : ℕ) /
+        exact pow_le_pow_left₀ hbase0 (𝖌                       _) _
+      _ = 𝒩        (-((upperThreshold n).choose 3 : ℕ) /
           colorCount n) := by
-        rw [← Real.exp_nat_mul]
+        rw [← 𝓀               ]
         congr 1
         ring
   have hcorr : 2 * overlapCharge n *
@@ -1503,59 +1511,59 @@ lemma total_hole_charge_le {n : ℕ} (hn : 3 ≤ n) :
     field_simp
     ring
   have hexponent := exponential_exponent_le hn
-  simp only [holeCharge, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+  simp only [holeCharge, 𝓾               , 𝓐               , nsmul_eq_mul,
     card_holeIndex]
   rw [hcorr]
   calc
     (n.choose (upperThreshold n) : ℝ) *
         (2 * holeProbability n *
-          Real.exp (((upperThreshold n).choose 3 : ℕ) / (576 * n : ℝ))) ≤
-      2 * Real.exp ((upperThreshold n : ℝ) * Real.log n -
+          𝒩        (((upperThreshold n).choose 3 : ℕ) / (576 * n : ℝ))) ≤
+      2 * 𝒩        ((upperThreshold n : ℝ) * 𝒥        n -
         ((upperThreshold n).choose 3 : ℕ) / (192 * n : ℝ)) := by
           have hnonneg : 0 ≤ holeProbability n := by
             unfold holeProbability
             positivity
           calc
             _ ≤ (n : ℝ) ^ upperThreshold n *
-                (2 * holeProbability n * Real.exp
+                (2 * holeProbability n * 𝒩       
                   (((upperThreshold n).choose 3 : ℕ) / (576 * n : ℝ))) := by
               gcongr
             _ ≤ (n : ℝ) ^ upperThreshold n *
-                (2 * Real.exp (-((upperThreshold n).choose 3 : ℕ) /
-                    colorCount n) * Real.exp
+                (2 * 𝒩        (-((upperThreshold n).choose 3 : ℕ) /
+                    colorCount n) * 𝒩       
                   (((upperThreshold n).choose 3 : ℕ) / (576 * n : ℝ))) := by
               gcongr
             _ = _ := by
               rw [hpowexp]
               calc
-                Real.exp ((upperThreshold n : ℝ) * Real.log n) *
-                    (2 * Real.exp (-((upperThreshold n).choose 3 : ℕ) /
-                      colorCount n) * Real.exp
+                𝒩        ((upperThreshold n : ℝ) * 𝒥        n) *
+                    (2 * 𝒩        (-((upperThreshold n).choose 3 : ℕ) /
+                      colorCount n) * 𝒩       
                       (((upperThreshold n).choose 3 : ℕ) / (576 * n : ℝ))) =
-                    2 * (Real.exp ((upperThreshold n : ℝ) * Real.log n) *
-                      Real.exp (-((upperThreshold n).choose 3 : ℕ) /
-                        colorCount n)) * Real.exp
+                    2 * (𝒩        ((upperThreshold n : ℝ) * 𝒥        n) *
+                      𝒩        (-((upperThreshold n).choose 3 : ℕ) /
+                        colorCount n)) * 𝒩       
                       (((upperThreshold n).choose 3 : ℕ) / (576 * n : ℝ)) := by ring
-                _ = 2 * Real.exp
-                      ((upperThreshold n : ℝ) * Real.log n +
+                _ = 2 * 𝒩       
+                      ((upperThreshold n : ℝ) * 𝒥        n +
                         (-((upperThreshold n).choose 3 : ℕ) / colorCount n)) *
-                      Real.exp (((upperThreshold n).choose 3 : ℕ) /
-                        (576 * n : ℝ)) := by rw [Real.exp_add]
-                _ = 2 * Real.exp
-                    (((upperThreshold n : ℝ) * Real.log n +
+                      𝒩        (((upperThreshold n).choose 3 : ℕ) /
+                        (576 * n : ℝ)) := by rw [𝓙           ]
+                _ = 2 * 𝒩       
+                    (((upperThreshold n : ℝ) * 𝒥        n +
                       (-((upperThreshold n).choose 3 : ℕ) / colorCount n)) +
                       ((upperThreshold n).choose 3 : ℕ) / (576 * n : ℝ)) := by
                     symm
-                    rw [Real.exp_add]
+                    rw [𝓙           ]
                     ring
-                _ = 2 * Real.exp ((upperThreshold n : ℝ) * Real.log n -
+                _ = 2 * 𝒩        ((upperThreshold n : ℝ) * 𝒥        n -
                     ((upperThreshold n).choose 3 : ℕ) / (192 * n : ℝ)) := by
                     congr 2
                     simp only [colorCount]
                     push_cast
                     field_simp
                     ring
-    _ ≤ 2 * Real.exp (-3) := by gcongr
+    _ ≤ 2 * 𝒩        (-3) := by gcongr
     _ ≤ 1 / 4 := two_mul_exp_neg_three_le_quarter
 
 lemma holeCharge_nonneg {n : ℕ} (S : HoleIndex n (upperThreshold n)) :
@@ -1579,7 +1587,7 @@ theorem exists_upper_system (n : ℕ) (hn : 3 ≤ n) :
     intro S
     have hsingle : holeCharge n S ≤
         ∑ T : HoleIndex n (upperThreshold n), holeCharge n T :=
-      Finset.single_le_sum (fun T _ ↦ holeCharge_nonneg T) (Finset.mem_univ S)
+      𝕛                    (fun T _ ↦ holeCharge_nonneg T) (𝒱               S)
     linarith
   have hcriterion := twoCharge_criterion
     (n := n) (t := upperThreshold n) (K := colorCount n)
@@ -1632,11 +1640,11 @@ def coveredPairs (M : Finset (Finset V)) (S : Finset V) : ℕ :=
 
 @[simp] lemma coveredPairs_eq_zero {M : Finset (Finset V)} {S : Finset V} :
     coveredPairs M S = 0 ↔ ∀ e ∈ M, ¬ e ⊆ S := by
-  simp [coveredPairs, Finset.card_eq_zero]
+  simp [coveredPairs, 𝓱                  ]
 
 lemma coveredPairs_le_card (M : Finset (Finset V)) (S : Finset V) :
     coveredPairs M S ≤ M.card := by
-  exact Finset.card_filter_le _ _
+  exact 𝖁                     _ _
 
 lemma sum_indicator_superset {J e : Finset V} (heJ : e ⊆ J) :
     ∑ S ∈ J.powerset, (if e ⊆ S then (1 : ℕ) else 0) =
@@ -1645,13 +1653,13 @@ lemma sum_indicator_superset {J e : Finset V} (heJ : e ⊆ J) :
   calc
     ∑ S ∈ J.powerset, (if e ⊆ S then (1 : ℕ) else 0) =
         ((J.powerset).filter (e ⊆ ·)).card := by
-          exact Finset.sum_boole (e ⊆ ·) J.powerset
-    _ = (Finset.Icc e J).card := by
+          exact 𝔤                (e ⊆ ·) J.powerset
+    _ = (𝖇          e J).card := by
       congr 1
       ext S
-      simp [Finset.mem_Icc, and_comm]
+      simp [𝕦             , and_comm]
     _ = 2 ^ (J.card - e.card) := by
-      exact Finset.card_Icc_finset heJ
+      exact 𝖆                      heJ
 
 /-- Double-count incidences `(pair, subset containing the pair)`. -/
 lemma sum_coveredPairs {J : Finset V} {M : Finset (Finset V)}
@@ -1662,17 +1670,17 @@ lemma sum_coveredPairs {J : Finset V} {M : Finset (Finset V)}
       ∑ e ∈ M, (if e ⊆ S then (1 : ℕ) else 0) := by
     intro S
     unfold coveredPairs
-    exact (Finset.sum_boole (· ⊆ S) M).symm
+    exact (𝔤                (· ⊆ S) M).symm
   simp_rw [hcover]
-  rw [Finset.sum_comm]
+  rw [𝔦              ]
   calc
     ∑ e ∈ M, ∑ S ∈ J.powerset, (if e ⊆ S then (1 : ℕ) else 0) =
         ∑ e ∈ M, 2 ^ (J.card - e.card) := by
-          apply Finset.sum_congr rfl
+          apply 𝒴                rfl
           intro e he
           rw [sum_indicator_superset (hMJ e he)]
     _ = ∑ _e ∈ M, 2 ^ (J.card - 2) := by
-          apply Finset.sum_congr rfl
+          apply 𝒴                rfl
           intro e he
           rw [hM2 e he]
     _ = M.card * 2 ^ (J.card - 2) := by simp
@@ -1681,9 +1689,9 @@ lemma mul_min_ge {B k j : ℕ} (hBk : B ≤ k) (hjk : j ≤ k) :
     B * j ≤ k * min j B := by
   by_cases hjB : j ≤ B
   · rw [min_eq_left hjB]
-    exact Nat.mul_le_mul_right j hBk
+    exact 𝓳                    j hBk
   · rw [min_eq_right (Nat.le_of_not_ge hjB)]
-    simpa [Nat.mul_comm] using Nat.mul_le_mul_left B hjk
+    simpa [𝓂           ] using 𝒸                   B hjk
 
 /-- If a matching has at least `B` pairs, truncating the number of selected
 pairs at `B` loses at most a factor four in its powerset average. -/
@@ -1702,16 +1710,16 @@ lemma four_mul_sum_min_coveredPairs
   have hsum0 :
       (∑ S ∈ J.powerset, B * coveredPairs M S) ≤
         ∑ S ∈ J.powerset, M.card * min (coveredPairs M S) B :=
-    Finset.sum_le_sum fun S hS ↦ hpoint S hS
+    𝒷                 fun S hS ↦ hpoint S hS
   have hsum :
       B * (∑ S ∈ J.powerset, coveredPairs M S) ≤
         M.card * ∑ S ∈ J.powerset, min (coveredPairs M S) B := by
-    simpa only [Finset.mul_sum] using hsum0
+    simpa only [𝓩             ] using hsum0
   have hdouble := sum_coveredPairs hMJ hM2
   rw [hdouble] at hsum
   have hJ2 : 2 ≤ J.card := by
-    obtain ⟨e, heM⟩ := Finset.card_pos.mp hMpos
-    exact (hM2 e heM) ▸ Finset.card_le_card (hMJ e heM)
+    obtain ⟨e, heM⟩ := 𝓈.mp               hMpos
+    exact (hM2 e heM) ▸ 𝒰                   (hMJ e heM)
   have hpow : 4 * 2 ^ (J.card - 2) = 2 ^ J.card := by
     calc
       4 * 2 ^ (J.card - 2) = 2 ^ 2 * 2 ^ (J.card - 2) := by norm_num
@@ -1721,14 +1729,14 @@ lemma four_mul_sum_min_coveredPairs
       B * 2 ^ (J.card - 2) ≤
         ∑ S ∈ J.powerset, min (coveredPairs M S) B := by
     apply Nat.le_of_mul_le_mul_left
-    · simpa [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm] using hsum
+    · simpa [𝓷            , 𝓦                , 𝓂           ] using hsum
     · exact hMpos
   calc
     B * 2 ^ J.card = 4 * (B * 2 ^ (J.card - 2)) := by
       rw [← hpow]
       ac_rfl
     _ ≤ 4 * ∑ S ∈ J.powerset, min (coveredPairs M S) B :=
-      Nat.mul_le_mul_left 4 hcancel
+      𝒸                   4 hcancel
 
 end Lower
 end E1024P
@@ -1778,7 +1786,7 @@ def TriangleFree (H : System V) : Prop :=
   ¬ HasLooseTriangle H
 
 def neighborhood (H : System V) (v : V) : Finset V :=
-  Finset.univ.filter fun u ↦
+  𝒦.filter           fun u ↦
     u ≠ v ∧ ∃ e ∈ H, v ∈ e ∧ u ∈ e
 
 @[simp] lemma mem_neighborhood {H : System V} {v u : V} :
@@ -1828,7 +1836,7 @@ lemma linkPairs_card_two {H : System V} (h3 : ThreeUniform H)
     {v : V} {J : Finset V} {a : Finset V} (ha : a ∈ linkPairs H v J) :
     a.card = 2 := by
   obtain ⟨e, heH, hve, -, rfl⟩ := mem_linkPairs.mp ha
-  rw [Finset.card_erase_of_mem hve, h3 e heH]
+  rw [𝓢                        hve, h3 e heH]
 
 omit [Fintype V] in
 lemma linkPairs_pairwiseDisjoint {H : System V} (hlin : Linear H)
@@ -1837,21 +1845,21 @@ lemma linkPairs_pairwiseDisjoint {H : System V} (hlin : Linear H)
   classical
   intro a ha b hb hab
   change Disjoint a b
-  rw [Finset.disjoint_left]
+  rw [𝒬                   ]
   intro x hxa hxb
   obtain ⟨e, heH, hve, -, hea⟩ := mem_linkPairs.mp ha
   obtain ⟨f, hfH, hvf, -, hfb⟩ := mem_linkPairs.mp hb
-  have hxe : x ∈ e := Finset.mem_of_mem_erase (hea ▸ hxa)
-  have hxf : x ∈ f := Finset.mem_of_mem_erase (hfb ▸ hxb)
-  have hxv : x ≠ v := (Finset.mem_erase.mp (hea ▸ hxa)).1
+  have hxe : x ∈ e := 𝓋                       (hea ▸ hxa)
+  have hxf : x ∈ f := 𝓋                       (hfb ▸ hxb)
+  have hxv : x ≠ v := (𝓏.mp                (hea ▸ hxa)).1
   have htwo : 2 ≤ (e ∩ f).card := by
     have hsub : ({v, x} : Finset V) ⊆ e ∩ f := by
       intro y hy
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+      simp only [𝒵                , 𝓑                   ] at hy
       rcases hy with rfl | rfl
       · simp [hve, hvf]
       · simp [hxe, hxf]
-    have hc := Finset.card_le_card hsub
+    have hc := 𝒰                   hsub
     simpa [hxv, Ne.symm hxv] using hc
   have hef : e = f := by
     by_contra hne
@@ -1867,7 +1875,7 @@ lemma vertex_of_edge_neighborhood {H : System V} {v x : V} {e : Finset V}
 lemma vertex_not_mem_of_disjoint_closed {H : System V} {v : V} {R : Finset V}
     (hdisj : Disjoint R (closedNeighborhood H v)) : v ∉ R := by
   intro hvR
-  exact Finset.disjoint_left.mp hdisj hvR (by simp [closedNeighborhood])
+  exact 𝒬.mp                    hdisj hvR (by simp [closedNeighborhood])
 
 lemma available_ne_self {H : System V} {v u : V} {R : Finset V}
     (hu : u ∈ available H v R) : u ≠ v :=
@@ -1883,18 +1891,18 @@ theorem independent_union_available {H : System V}
   classical
   intro e heH heSub
   have hnotR : ¬ e ⊆ R := hR heH
-  obtain ⟨u, hue, huR⟩ := Set.not_subset.mp hnotR
+  obtain ⟨u, hue, huR⟩ := 𝔮.mp              hnotR
   have huJ : u ∈ available H v R := by
     have := heSub hue
-    exact (Finset.mem_union.mp this).resolve_left huR
+    exact (𝒳.mp                this).resolve_left huR
   have hIndu := (mem_available.mp huJ).2
   have hnotInsert : ¬ e ⊆ insert u R := hIndu heH
-  obtain ⟨w, hwe, hwInsert⟩ := Set.not_subset.mp hnotInsert
-  have hwR : w ∉ R := fun hw ↦ hwInsert (Finset.mem_insert_of_mem hw)
-  have hwu : w ≠ u := fun h ↦ hwInsert (h ▸ Finset.mem_insert_self u R)
+  obtain ⟨w, hwe, hwInsert⟩ := 𝔮.mp              hnotInsert
+  have hwR : w ∉ R := fun hw ↦ hwInsert (𝒶                        hw)
+  have hwu : w ≠ u := fun h ↦ hwInsert (h ▸ 𝓁                      u R)
   have hwJ : w ∈ available H v R := by
     have := heSub hwe
-    exact (Finset.mem_union.mp this).resolve_left hwR
+    exact (𝒳.mp                this).resolve_left hwR
   obtain ⟨-, eu, heuH, hveu, hueu⟩ := mem_neighborhood.mp (mem_available.mp huJ).1
   obtain ⟨-, ew, hewH, hvew, hwew⟩ := mem_neighborhood.mp (mem_available.mp hwJ).1
   have hvR : v ∉ R := vertex_not_mem_of_disjoint_closed hdisj
@@ -1904,7 +1912,7 @@ theorem independent_union_available {H : System V}
   have hve : v ∉ e := by
     intro hve'
     have := heSub hve'
-    rcases Finset.mem_union.mp this with h | h
+    rcases 𝒳.mp                this with h | h
     · exact hvR h
     · exact hvJ h
   have he_ne_eu : e ≠ eu := fun h ↦ hve (h ▸ hveu)
@@ -1913,35 +1921,35 @@ theorem independent_union_available {H : System V}
     intro hEq
     have hsub : ({u, w} : Finset V) ⊆ e ∩ eu := by
       intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      simp only [𝒵                , 𝓑                   ] at hx
       rcases hx with rfl | rfl
-      · exact Finset.mem_inter.mpr ⟨hue, hueu⟩
-      · exact Finset.mem_inter.mpr ⟨hwe, hEq ▸ hwew⟩
+      · exact 𝒢.mpr                ⟨hue, hueu⟩
+      · exact 𝒢.mpr                ⟨hwe, hEq ▸ hwew⟩
     have hcard : 2 ≤ (e ∩ eu).card := by
-      have := Finset.card_le_card hsub
+      have := 𝒰                   hsub
       simpa [hwu.symm] using this
     exact (not_lt_of_ge hcard) (lt_of_le_of_lt
       (hlin heH heuH he_ne_eu) (by omega))
   have hef_card : (e ∩ eu).card = 1 := by
-    apply Nat.le_antisymm (hlin heH heuH he_ne_eu)
-    exact Finset.one_le_card.mpr ⟨u, Finset.mem_inter.mpr ⟨hue, hueu⟩⟩
+    apply 𝔇               (hlin heH heuH he_ne_eu)
+    exact 𝓴.mpr                  ⟨u, 𝒢.mpr                ⟨hue, hueu⟩⟩
   have heg_card : (e ∩ ew).card = 1 := by
-    apply Nat.le_antisymm (hlin heH hewH he_ne_ew)
-    exact Finset.one_le_card.mpr ⟨w, Finset.mem_inter.mpr ⟨hwe, hwew⟩⟩
+    apply 𝔇               (hlin heH hewH he_ne_ew)
+    exact 𝓴.mpr                  ⟨w, 𝒢.mpr                ⟨hwe, hwew⟩⟩
   have hfg_card : (eu ∩ ew).card = 1 := by
-    apply Nat.le_antisymm (hlin heuH hewH heu_ne_ew)
-    exact Finset.one_le_card.mpr ⟨v, by simp [hveu, hvew]⟩
+    apply 𝔇               (hlin heuH hewH heu_ne_ew)
+    exact 𝓴.mpr                  ⟨v, by simp [hveu, hvew]⟩
   have htriple : (e ∩ eu ∩ ew).card = 0 := by
-    rw [Finset.card_eq_zero]
-    apply Finset.eq_empty_iff_forall_notMem.mpr
+    rw [𝓱                  ]
+    apply 𝒿.mpr                                
     intro x hx
-    have hx_e : x ∈ e := (Finset.mem_inter.mp (Finset.mem_inter.mp hx).1).1
-    have hx_eu : x ∈ eu := (Finset.mem_inter.mp (Finset.mem_inter.mp hx).1).2
-    have hx_ew : x ∈ ew := (Finset.mem_inter.mp hx).2
-    have hx_inter : x ∈ eu ∩ ew := Finset.mem_inter.mpr ⟨hx_eu, hx_ew⟩
-    have hv_inter : v ∈ eu ∩ ew := Finset.mem_inter.mpr ⟨hveu, hvew⟩
+    have hx_e : x ∈ e := (𝒢.mp                (𝒢.mp                hx).1).1
+    have hx_eu : x ∈ eu := (𝒢.mp                (𝒢.mp                hx).1).2
+    have hx_ew : x ∈ ew := (𝒢.mp                hx).2
+    have hx_inter : x ∈ eu ∩ ew := 𝒢.mpr                ⟨hx_eu, hx_ew⟩
+    have hv_inter : v ∈ eu ∩ ew := 𝒢.mpr                ⟨hveu, hvew⟩
     have hxv : x = v := by
-      exact (Finset.card_le_one.mp hfg_card.le) x hx_inter v hv_inter
+      exact (𝕼.mp                  hfg_card.le) x hx_inter v hv_inter
     exact hve (hxv ▸ hx_e)
   apply htri
   exact ⟨e, heH, eu, heuH, ew, hewH, he_ne_eu, he_ne_ew,
@@ -1972,7 +1980,7 @@ namespace Lower
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
 def independentSets (H : System V) : Finset (Finset V) :=
-  Finset.univ.powerset.filter (Independent H)
+  𝒦.powerset.filter           (Independent H)
 
 @[simp] lemma mem_independentSets {H : System V} {I : Finset V} :
     I ∈ independentSets H ↔ Independent H I := by
@@ -2011,11 +2019,11 @@ lemma available_subset_neighborhood (H : System V) (v : V) (R : Finset V) :
 
 lemma outsidePart_subset (H : System V) (v : V) (I : Finset V) :
     outsidePart H v I ⊆ I := by
-  exact Finset.sdiff_subset
+  exact 𝒽                  
 
 lemma outsidePart_disjoint (H : System V) (v : V) (I : Finset V) :
     Disjoint (outsidePart H v I) (closedNeighborhood H v) := by
-  exact Finset.sdiff_disjoint
+  exact 𝕜                    
 
 lemma outsidePart_union_of_disjoint {H : System V} {v : V}
     {R S : Finset V} (hR : Disjoint R (closedNeighborhood H v))
@@ -2024,17 +2032,17 @@ lemma outsidePart_union_of_disjoint {H : System V} {v : V}
   ext x
   constructor
   · intro hx
-    have hxU := (Finset.mem_sdiff.mp hx).1
-    have hxC := (Finset.mem_sdiff.mp hx).2
-    rcases Finset.mem_union.mp hxU with hxR | hxS
+    have hxU := (𝒪.mp                hx).1
+    have hxC := (𝒪.mp                hx).2
+    rcases 𝒳.mp                hxU with hxR | hxS
     · exact hxR
     · exact False.elim (hxC (by
-        simp only [closedNeighborhood, Finset.mem_insert]
+        simp only [closedNeighborhood, 𝒵                ]
         exact Or.inr (hS hxS)))
   · intro hxR
-    refine Finset.mem_sdiff.mpr ⟨Finset.mem_union_left _ hxR, ?_⟩
+    refine 𝒪.mpr                ⟨𝓃                     _ hxR, ?_⟩
     intro hxC
-    exact Finset.disjoint_left.mp hR hxR hxC
+    exact 𝒬.mp                    hR hxR hxC
 
 lemma outsidePart_insert_union_of_disjoint {H : System V} {v : V}
     {R S : Finset V} (hR : Disjoint R (closedNeighborhood H v))
@@ -2043,19 +2051,19 @@ lemma outsidePart_insert_union_of_disjoint {H : System V} {v : V}
   ext x
   constructor
   · intro hx
-    have hxI := (Finset.mem_sdiff.mp hx).1
-    have hxC := (Finset.mem_sdiff.mp hx).2
-    rcases Finset.mem_insert.mp hxI with rfl | hxU
+    have hxI := (𝒪.mp                hx).1
+    have hxC := (𝒪.mp                hx).2
+    rcases 𝒵.mp                 hxI with rfl | hxU
     · exact False.elim (hxC (by simp [closedNeighborhood]))
-    · rcases Finset.mem_union.mp hxU with hxR | hxS
+    · rcases 𝒳.mp                hxU with hxR | hxS
       · exact hxR
       · exact False.elim (hxC (by
-          simp only [closedNeighborhood, Finset.mem_insert]
+          simp only [closedNeighborhood, 𝒵                ]
           exact Or.inr (hS hxS)))
   · intro hxR
-    refine Finset.mem_sdiff.mpr ⟨by simp [hxR], ?_⟩
+    refine 𝒪.mpr                ⟨by simp [hxR], ?_⟩
     intro hxC
-    exact Finset.disjoint_left.mp hR hxR hxC
+    exact 𝒬.mp                    hR hxR hxC
 
 lemma union_available_independent {H : System V}
     (hlin : Linear H) (htri : TriangleFree H)
@@ -2065,33 +2073,33 @@ lemma union_available_independent {H : System V}
     Independent H (R ∪ S) := by
   apply independent_mono (independent_union_available (H := H)
     hlin htri hR hdisj)
-  exact Finset.union_subset_union Finset.Subset.rfl hSJ
+  exact 𝕍                         𝔸                 hSJ
 
 omit [Fintype V] in
 lemma union_right_injective_of_disjoint {R J : Finset V}
-    (hRJ : Disjoint R J) : Set.InjOn (fun S : Finset V ↦ R ∪ S) J.powerset := by
+    (hRJ : Disjoint R J) : 𝔹         (fun S : Finset V ↦ R ∪ S) J.powerset := by
   intro S hS T hT hEq
-  apply Finset.ext
+  apply 𝕱         
   intro x
-  have hSsub := Finset.mem_powerset.mp hS
-  have hTsub := Finset.mem_powerset.mp hT
+  have hSsub := 𝒯.mp                   hS
+  have hTsub := 𝒯.mp                   hT
   have hxRnotS : x ∈ R → x ∉ S := fun hxR hxS ↦
-    Finset.disjoint_left.mp hRJ hxR (hSsub hxS)
+    𝒬.mp                    hRJ hxR (hSsub hxS)
   have hxRnotT : x ∈ R → x ∉ T := fun hxR hxT ↦
-    Finset.disjoint_left.mp hRJ hxR (hTsub hxT)
+    𝒬.mp                    hRJ hxR (hTsub hxT)
   by_cases hxR : x ∈ R
   · simp [hxRnotS hxR, hxRnotT hxR]
-  · have hm := Finset.ext_iff.mp hEq x
+  · have hm := 𝕰.mp              hEq x
     simpa [hxR] using hm
 
 omit [Fintype V] in
 lemma insert_union_injective_of_disjoint {v : V} {R J : Finset V}
     (hvR : v ∉ R) (hvJ : v ∉ J) (hRJ : Disjoint R J) :
-    Set.InjOn (fun S : Finset V ↦ insert v (R ∪ S)) J.powerset := by
+    𝔹         (fun S : Finset V ↦ insert v (R ∪ S)) J.powerset := by
   intro S hS T hT hEq
   apply union_right_injective_of_disjoint hRJ hS hT
-  have hSsub := Finset.mem_powerset.mp hS
-  have hTsub := Finset.mem_powerset.mp hT
+  have hSsub := 𝒯.mp                   hS
+  have hTsub := 𝒯.mp                   hT
   have hvS : v ∉ S := fun h ↦ hvJ (hSsub h)
   have hvT : v ∉ T := fun h ↦ hvJ (hTsub h)
   have hvRS : v ∉ R ∪ S := by simp [hvR, hvS]
@@ -2108,7 +2116,7 @@ lemma extensionCount_union {H : System V} {v : V} {R S : Finset V}
   unfold extensionCount coveredPairs
   congr 1
   ext a
-  simp only [Finset.mem_filter]
+  simp only [𝒜                ]
   constructor
   · rintro ⟨ha, haSub⟩
     obtain ⟨e, heH, hve, -, hea⟩ := mem_linkPairs.mp ha
@@ -2116,9 +2124,9 @@ lemma extensionCount_union {H : System V} {v : V} {R S : Finset V}
     have haS : a ⊆ S := by
       intro x hxa
       have hxBoth := haSub hxa
-      have hxUnion := (Finset.mem_inter.mp hxBoth).1
-      rcases Finset.mem_union.mp hxUnion with hxR | hxS
-      · exact False.elim (Finset.disjoint_left.mp hdisj hxR
+      have hxUnion := (𝒢.mp                hxBoth).1
+      rcases 𝒳.mp                hxUnion with hxR | hxS
+      · exact False.elim (𝒬.mp                    hdisj hxR
           (by simp [closedNeighborhood, haN hxa]))
       · exact hxS
     have haJ : a ⊆ available H v R := haS.trans hSJ
@@ -2130,8 +2138,8 @@ lemma extensionCount_union {H : System V} {v : V} {R S : Finset V}
       (by simpa [hea] using haJ.trans (available_subset_neighborhood H v R))
     have heN : e.erase v ⊆ neighborhood H v := by simpa [hea] using haN
     exact ⟨mem_linkPairs.mpr ⟨e, heH, hve, heN, hea⟩,
-      fun x hx ↦ Finset.mem_inter.mpr
-        ⟨Finset.mem_union.mpr (Or.inr (haS hx)), haN hx⟩⟩
+      fun x hx ↦ 𝒢.mpr               
+        ⟨𝒳.mpr                (Or.inr (haS hx)), haN hx⟩⟩
 
 lemma omitImage_subset_baseFiber {H : System V}
     (hlin : Linear H) (htri : TriangleFree H)
@@ -2140,9 +2148,9 @@ lemma omitImage_subset_baseFiber {H : System V}
     omitImage R (available H v R) ⊆ baseFiber H v R := by
   classical
   intro I hI
-  obtain ⟨S, hS, rfl⟩ := Finset.mem_image.mp hI
-  have hSJ := Finset.mem_powerset.mp hS
-  simp only [baseFiber, Finset.mem_filter, mem_independentSets]
+  obtain ⟨S, hS, rfl⟩ := 𝒾.mp                hI
+  have hSJ := 𝒯.mp                   hS
+  simp only [baseFiber, 𝒜                , mem_independentSets]
   exact ⟨union_available_independent hlin htri hR hdisj hSJ,
     outsidePart_union_of_disjoint hdisj
       (hSJ.trans (available_subset_neighborhood H v R))⟩
@@ -2153,12 +2161,12 @@ lemma baseFiber_subset_images {H : System V} {v : V} {R : Finset V} :
         containImage v R (available H v R) := by
   classical
   intro I hI
-  have hIf := Finset.mem_filter.mp hI
+  have hIf := 𝒜.mp                 hI
   have hInd : Independent H I := mem_independentSets.mp hIf.1
   have hbase : outsidePart H v I = R := hIf.2
   let J := available H v R
   let S := I ∩ J
-  have hSsub : S ⊆ J := Finset.inter_subset_right
+  have hSsub : S ⊆ J := 𝓛                        
   have hRsub : R ⊆ I := by
     rw [← hbase]
     exact outsidePart_subset H v I
@@ -2166,50 +2174,50 @@ lemma baseFiber_subset_images {H : System V} {v : V} {R : Finset V} :
     intro x hxI hxN
     apply mem_available.mpr
     refine ⟨hxN, independent_mono hInd ?_⟩
-    exact Finset.insert_subset hxI hRsub
+    exact 𝔐                    hxI hRsub
   have hcover : I ⊆ insert v (R ∪ S) := by
     intro x hxI
     by_cases hxC : x ∈ closedNeighborhood H v
     · have hx : x = v ∨ x ∈ neighborhood H v := by
         simpa [closedNeighborhood] using hxC
       rcases hx with rfl | hxN
-      · exact Finset.mem_insert_self _ _
-      · exact Finset.mem_insert_of_mem (Finset.mem_union_right _
-          (Finset.mem_inter.mpr ⟨hxI, hneighbor_available x hxI hxN⟩))
-    · have hxOut : x ∈ outsidePart H v I := Finset.mem_sdiff.mpr ⟨hxI, hxC⟩
-      exact Finset.mem_insert_of_mem (Finset.mem_union_left _ (hbase ▸ hxOut))
+      · exact 𝓁                      _ _
+      · exact 𝒶                        (𝔉                      _
+          (𝒢.mpr                ⟨hxI, hneighbor_available x hxI hxN⟩))
+    · have hxOut : x ∈ outsidePart H v I := 𝒪.mpr                ⟨hxI, hxC⟩
+      exact 𝒶                        (𝓃                     _ (hbase ▸ hxOut))
   have hback : insert v (R ∪ S) \ {v} ⊆ I := by
     intro x hx
-    have hxIns := (Finset.mem_sdiff.mp hx).1
-    have hxv := (Finset.mem_sdiff.mp hx).2
-    rcases Finset.mem_insert.mp hxIns with rfl | hxU
+    have hxIns := (𝒪.mp                hx).1
+    have hxv := (𝒪.mp                hx).2
+    rcases 𝒵.mp                 hxIns with rfl | hxU
     · exact False.elim (hxv (by simp))
-    · rcases Finset.mem_union.mp hxU with hxR | hxS
+    · rcases 𝒳.mp                hxU with hxR | hxS
       · exact hRsub hxR
-      · exact (Finset.mem_inter.mp hxS).1
+      · exact (𝒢.mp                hxS).1
   by_cases hvI : v ∈ I
-  · apply Finset.mem_union_right
-    apply Finset.mem_image.mpr
-    refine ⟨S, Finset.mem_powerset.mpr hSsub, ?_⟩
-    apply Finset.Subset.antisymm
+  · apply 𝔉                     
+    apply 𝒾.mpr               
+    refine ⟨S, 𝒯.mpr                   hSsub, ?_⟩
+    apply 𝓚                     
     · intro x hx
-      rcases Finset.mem_insert.mp hx with rfl | hxU
+      rcases 𝒵.mp                 hx with rfl | hxU
       · exact hvI
-      · rcases Finset.mem_union.mp hxU with hxR | hxS
+      · rcases 𝒳.mp                hxU with hxR | hxS
         · exact hRsub hxR
-        · exact (Finset.mem_inter.mp hxS).1
+        · exact (𝒢.mp                hxS).1
     · exact hcover
-  · apply Finset.mem_union_left
-    apply Finset.mem_image.mpr
-    refine ⟨S, Finset.mem_powerset.mpr hSsub, ?_⟩
-    apply Finset.Subset.antisymm
+  · apply 𝓃                    
+    apply 𝒾.mpr               
+    refine ⟨S, 𝒯.mpr                   hSsub, ?_⟩
+    apply 𝓚                     
     · intro x hxU
-      rcases Finset.mem_union.mp hxU with hxR | hxS
+      rcases 𝒳.mp                hxU with hxR | hxS
       · exact hRsub hxR
-      · exact (Finset.mem_inter.mp hxS).1
+      · exact (𝒢.mp                hxS).1
     · intro x hxI
       have hxIns := hcover hxI
-      exact (Finset.mem_insert.mp hxIns).resolve_left fun hxv ↦ hvI (hxv ▸ hxI)
+      exact (𝒵.mp                 hxIns).resolve_left fun hxv ↦ hvI (hxv ▸ hxI)
 
 lemma baseFiber_card_le {H : System V} {v : V} {R : Finset V} :
     (baseFiber H v R).card ≤ 2 * 2 ^ (available H v R).card := by
@@ -2218,20 +2226,20 @@ lemma baseFiber_card_le {H : System V} {v : V} {R : Finset V} :
   calc
     (baseFiber H v R).card ≤
         (omitImage R J ∪ containImage v R J).card :=
-      Finset.card_le_card baseFiber_subset_images
+      𝒰                   baseFiber_subset_images
     _ ≤ (omitImage R J).card + (containImage v R J).card :=
-      Finset.card_union_le _ _
+      𝕸                    _ _
     _ ≤ J.powerset.card + J.powerset.card :=
-      Nat.add_le_add (Finset.card_image_le) (Finset.card_image_le)
-    _ = 2 * 2 ^ J.card := by simp [Finset.card_powerset]; ring
+      𝔱              (𝓓                   ) (𝓓                   )
+    _ = 2 * 2 ^ J.card := by simp [𝓬                   ]; ring
 
 omit [Fintype V] in
 lemma omitImage_card {R J : Finset V} (hRJ : Disjoint R J) :
     (omitImage R J).card = 2 ^ J.card := by
   classical
   unfold omitImage
-  rw [Finset.card_image_of_injOn (union_right_injective_of_disjoint hRJ),
-    Finset.card_powerset]
+  rw [𝖀                          (union_right_injective_of_disjoint hRJ),
+    𝓬                   ]
 
 lemma pivotWeight_union {H : System V} {B : ℕ} {v : V} {R S : Finset V}
     (hdisj : Disjoint R (closedNeighborhood H v))
@@ -2257,10 +2265,10 @@ lemma sum_pivotWeight_omitImage {H : System V} {B : ℕ} {v : V}
       intro x hx
       simp [closedNeighborhood, hx]))
   unfold omitImage
-  rw [Finset.sum_image (union_right_injective_of_disjoint hRJ)]
-  apply Finset.sum_congr rfl
+  rw [𝔣                (union_right_injective_of_disjoint hRJ)]
+  apply 𝒴                rfl
   intro S hS
-  exact pivotWeight_union hdisj (Finset.mem_powerset.mp hS)
+  exact pivotWeight_union hdisj (𝒯.mp                   hS)
 
 theorem baseFiber_weighted_large {H : System V}
     (h3 : ThreeUniform H) (hlin : Linear H) (htri : TriangleFree H)
@@ -2279,18 +2287,18 @@ theorem baseFiber_weighted_large {H : System V}
   have hsum :
       (∑ I ∈ omitImage R J, pivotWeight H B v I) ≤
         ∑ I ∈ baseFiber H v R, pivotWeight H B v I :=
-    Finset.sum_le_sum_of_subset hOsub
+    𝓖                           hOsub
   rw [sum_pivotWeight_omitImage hdisj] at hsum
   have hcard := baseFiber_card_le (H := H) (v := v) (R := R)
   calc
     B * (baseFiber H v R).card ≤ B * (2 * 2 ^ J.card) :=
-      Nat.mul_le_mul_left B hcard
+      𝒸                   B hcard
     _ = 2 * (B * 2 ^ J.card) := by ring
     _ ≤ 2 * (4 * ∑ S ∈ J.powerset, min (coveredPairs M S) B) :=
-      Nat.mul_le_mul_left 2 hmatch
+      𝒸                   2 hmatch
     _ = 8 * ∑ S ∈ J.powerset, min (coveredPairs M S) B := by ring
     _ ≤ 8 * ∑ I ∈ baseFiber H v R, pivotWeight H B v I :=
-      Nat.mul_le_mul_left 8 hsum
+      𝒸                   8 hsum
 
 def linkVertices (M : Finset (Finset V)) : Finset V :=
   M.biUnion id
@@ -2302,7 +2310,7 @@ omit [Fintype V] in
 lemma linkVertices_subset {J : Finset V} {M : Finset (Finset V)}
     (hMJ : ∀ e ∈ M, e ⊆ J) : linkVertices M ⊆ J := by
   intro x hx
-  obtain ⟨e, heM, hxe⟩ := Finset.mem_biUnion.mp hx
+  obtain ⟨e, heM, hxe⟩ := 𝒹.mp                  hx
   exact hMJ e heM hxe
 
 omit [Fintype V] in
@@ -2311,14 +2319,14 @@ lemma card_linkVertices {H : System V} (h3 : ThreeUniform H)
     (linkVertices (linkPairs H v J)).card = 2 * (linkPairs H v J).card := by
   classical
   unfold linkVertices
-  rw [Finset.card_biUnion (linkPairs_pairwiseDisjoint hlin)]
+  rw [𝔖                   (linkPairs_pairwiseDisjoint hlin)]
   calc
     ∑ e ∈ linkPairs H v J, e.card =
         ∑ _e ∈ linkPairs H v J, 2 := by
-      apply Finset.sum_congr rfl
+      apply 𝒴                rfl
       intro e he
       rw [linkPairs_card_two h3 he]
-    _ = 2 * (linkPairs H v J).card := by simp [Nat.mul_comm]
+    _ = 2 * (linkPairs H v J).card := by simp [𝓂           ]
 
 lemma card_available_eq_link_unused {H : System V}
     (h3 : ThreeUniform H) (hlin : Linear H) {v : V} {R : Finset V} :
@@ -2331,7 +2339,7 @@ lemma card_available_eq_link_unused {H : System V}
   let U := linkVertices M
   let L := unusedVertices J M
   have hUJ : U ⊆ J := linkVertices_subset fun e he ↦ linkPairs_subset he
-  have hcard := Finset.card_sdiff_add_card_eq_card hUJ
+  have hcard := 𝕺                                  hUJ
   have hUcard := card_linkVertices h3 hlin (v := v) (J := J)
   change J.card = 2 * M.card + L.card
   change L.card + U.card = J.card at hcard
@@ -2350,7 +2358,7 @@ lemma independent_insert_union_unused {H : System V}
   let M := linkPairs H v J
   let U := linkVertices M
   let L := unusedVertices J M
-  have hLJ : L ⊆ J := Finset.sdiff_subset
+  have hLJ : L ⊆ J := 𝒽                  
   have hSJ : S ⊆ J := hSL.trans hLJ
   have hbaseInd := union_available_independent hlin htri hR hdisj hSJ
   intro e heH heSub
@@ -2358,35 +2366,35 @@ lemma independent_insert_union_unused {H : System V}
   · let a := e.erase v
     have haS : a ⊆ S := by
       intro x hxa
-      have hxe : x ∈ e := Finset.mem_of_mem_erase hxa
-      have hxv : x ≠ v := (Finset.mem_erase.mp hxa).1
+      have hxe : x ∈ e := 𝓋                       hxa
+      have hxv : x ≠ v := (𝓏.mp                hxa).1
       have hxIns := heSub hxe
-      have hxU := (Finset.mem_insert.mp hxIns).resolve_left fun h ↦ hxv h
-      rcases Finset.mem_union.mp hxU with hxR | hxS
+      have hxU := (𝒵.mp                 hxIns).resolve_left fun h ↦ hxv h
+      rcases 𝒳.mp                hxU with hxR | hxS
       · have hxN : x ∈ neighborhood H v :=
           vertex_of_edge_neighborhood heH hve hxe hxv
-        exact False.elim (Finset.disjoint_left.mp hdisj hxR
+        exact False.elim (𝒬.mp                    hdisj hxR
           (by simp [closedNeighborhood, hxN]))
       · exact hxS
     have haJ : a ⊆ J := haS.trans hSJ
     have haM : a ∈ M := mem_linkPairs.mpr ⟨e, heH, hve, haJ, rfl⟩
     have haU : a ⊆ U := by
       intro x hxa
-      exact Finset.mem_biUnion.mpr ⟨a, haM, hxa⟩
+      exact 𝒹.mpr                  ⟨a, haM, hxa⟩
     have haL : a ⊆ L := haS.trans hSL
     have hdisUL : Disjoint U L := by
       dsimp [L, unusedVertices]
-      exact Finset.disjoint_sdiff
+      exact 𝕷                    
     have haEmpty : a = ∅ := by
-      apply Finset.eq_empty_iff_forall_notMem.mpr
+      apply 𝒿.mpr                                
       intro x hxa
-      exact Finset.disjoint_left.mp hdisUL (haU hxa) (haL hxa)
+      exact 𝒬.mp                    hdisUL (haU hxa) (haL hxa)
     have hacard : a.card = 2 := linkPairs_card_two h3 haM
     simp [haEmpty] at hacard
   · apply hbaseInd heH
     intro x hxe
     have hx := heSub hxe
-    exact (Finset.mem_insert.mp hx).resolve_left fun hxv ↦ hve (hxv ▸ hxe)
+    exact (𝒵.mp                 hx).resolve_left fun hxv ↦ hve (hxv ▸ hxe)
 
 lemma containUnused_subset_baseFiber {H : System V}
     (h3 : ThreeUniform H) (hlin : Linear H) (htri : TriangleFree H)
@@ -2397,12 +2405,12 @@ lemma containUnused_subset_baseFiber {H : System V}
         (linkPairs H v (available H v R))) ⊆ baseFiber H v R := by
   classical
   intro I hI
-  obtain ⟨S, hS, rfl⟩ := Finset.mem_image.mp hI
-  have hSL := Finset.mem_powerset.mp hS
+  obtain ⟨S, hS, rfl⟩ := 𝒾.mp                hI
+  have hSL := 𝒯.mp                   hS
   have hLN : unusedVertices (available H v R)
       (linkPairs H v (available H v R)) ⊆ neighborhood H v :=
-    Finset.sdiff_subset.trans (available_subset_neighborhood H v R)
-  simp only [baseFiber, Finset.mem_filter, mem_independentSets]
+    𝒽.trans                   (available_subset_neighborhood H v R)
+  simp only [baseFiber, 𝒜                , mem_independentSets]
   exact ⟨independent_insert_union_unused h3 hlin htri hR hdisj hSL,
     outsidePart_insert_union_of_disjoint hdisj (hSL.trans hLN)⟩
 
@@ -2421,7 +2429,7 @@ lemma sum_pivotWeight_containUnused {H : System V} {B : ℕ} {v : V}
   have hvJ : v ∉ J := by
     intro hv
     exact available_ne_self hv rfl
-  have hLJ : L ⊆ J := Finset.sdiff_subset
+  have hLJ : L ⊆ J := 𝒽                  
   have hvL : v ∉ L := fun hv ↦ hvJ (hLJ hv)
   have hRJ : Disjoint R J := hdisj.mono_right
     ((available_subset_neighborhood H v R).trans (by
@@ -2429,15 +2437,15 @@ lemma sum_pivotWeight_containUnused {H : System V} {B : ℕ} {v : V}
       simp [closedNeighborhood, hx]))
   have hRL : Disjoint R L := hRJ.mono_right hLJ
   unfold containImage
-  rw [Finset.sum_image (insert_union_injective_of_disjoint hvR hvL hRL)]
+  rw [𝔣                (insert_union_injective_of_disjoint hvR hvL hRL)]
   calc
     ∑ S ∈ L.powerset, pivotWeight H B v (insert v (R ∪ S)) =
         ∑ _S ∈ L.powerset, B * 4 ^ B := by
-      apply Finset.sum_congr rfl
+      apply 𝒴                rfl
       intro S hS
       simp [pivotWeight]
     _ = 2 ^ L.card * (B * 4 ^ B) := by
-      simp [Finset.card_powerset, Nat.mul_comm]
+      simp [𝓬                   , 𝓂           ]
 
 theorem baseFiber_weighted_small {H : System V}
     (h3 : ThreeUniform H) (hlin : Linear H) (htri : TriangleFree H)
@@ -2455,34 +2463,34 @@ theorem baseFiber_weighted_small {H : System V}
       2 ^ L.card * (B * 4 ^ B) ≤
         ∑ I ∈ baseFiber H v R, pivotWeight H B v I := by
     rw [← sum_pivotWeight_containUnused hdisj]
-    exact Finset.sum_le_sum_of_subset hCsub
+    exact 𝓖                           hCsub
   have hcard := baseFiber_card_le (H := H) (v := v) (R := R)
   have hJcard := card_available_eq_link_unused h3 hlin (v := v) (R := R)
   change J.card = 2 * M.card + L.card at hJcard
   have hkB : M.card ≤ B := hsmall.le
-  have hpows : 4 ^ M.card ≤ 4 ^ B := Nat.pow_le_pow_right (by omega) hkB
+  have hpows : 4 ^ M.card ≤ 4 ^ B := 𝔞                    (by omega) hkB
   have hpowJ : 2 ^ J.card = 4 ^ M.card * 2 ^ L.card := by
     rw [hJcard, pow_add, pow_mul]
     norm_num
   calc
     B * (baseFiber H v R).card ≤ B * (2 * 2 ^ J.card) :=
-      Nat.mul_le_mul_left B hcard
+      𝒸                   B hcard
     _ = 2 * B * 4 ^ M.card * 2 ^ L.card := by rw [hpowJ]; ring
     _ ≤ 2 * B * 4 ^ B * 2 ^ L.card := by
       gcongr
     _ ≤ 8 * (2 ^ L.card * (B * 4 ^ B)) := by
       have htwo : 2 * (B * 4 ^ B * 2 ^ L.card) ≤
           8 * (B * 4 ^ B * 2 ^ L.card) :=
-        Nat.mul_le_mul_right _ (by omega)
-      simpa [Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm] using htwo
+        𝓳                    _ (by omega)
+      simpa [𝓷            , 𝓂           , 𝓦                ] using htwo
     _ ≤ 8 * ∑ I ∈ baseFiber H v R, pivotWeight H B v I :=
-      Nat.mul_le_mul_left 8 hsum
+      𝒸                   8 hsum
 
 lemma independentSets_nonempty {H : System V} (h3 : ThreeUniform H) :
     (independentSets H).Nonempty := by
   refine ⟨∅, mem_independentSets.mpr ?_⟩
   intro e heH heSub
-  have he0 : e = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun x hx ↦ by
+  have he0 : e = ∅ := 𝒿.mpr                                 fun x hx ↦ by
     simpa using heSub hx
   have := h3 e heH
   simp [he0] at this
@@ -2499,7 +2507,7 @@ theorem pivot_weighted_sum_at_vertex {H : System V}
     intro R
     by_cases hF : (baseFiber H v R).Nonempty
     · obtain ⟨I, hIF⟩ := hF
-      have hIf := Finset.mem_filter.mp hIF
+      have hIf := 𝒜.mp                 hIF
       have hInd : Independent H I := mem_independentSets.mp hIf.1
       have hbase : outsidePart H v I = R := hIf.2
       have hR : Independent H R := by
@@ -2512,40 +2520,40 @@ theorem pivot_weighted_sum_at_vertex {H : System V}
       · exact baseFiber_weighted_large h3 hlin htri hB hR hdisj hk
       · exact baseFiber_weighted_small h3 hlin htri hR hdisj
           (Nat.lt_of_not_ge hk)
-    · have hEmpty : baseFiber H v R = ∅ := Finset.not_nonempty_iff_eq_empty.mp hF
+    · have hEmpty : baseFiber H v R = ∅ := 𝕠.mp                                hF
       simp [hEmpty]
   have hsum :
       ∑ R : Finset V, B * (baseFiber H v R).card ≤
         ∑ R : Finset V,
           8 * ∑ I ∈ baseFiber H v R, pivotWeight H B v I :=
-    Finset.sum_le_sum fun R _ ↦ hlocal R
+    𝒷                 fun R _ ↦ hlocal R
   have hcardFib :
       ∑ R : Finset V, (baseFiber H v R).card = (independentSets H).card := by
     symm
-    apply Finset.card_eq_sum_card_fiberwise
+    apply 𝖂                                
     intro I hI
-    exact Finset.mem_univ _
+    exact 𝒱               _
   have hsumFib :
       ∑ R : Finset V, ∑ I ∈ baseFiber H v R, pivotWeight H B v I =
         ∑ I ∈ independentSets H, pivotWeight H B v I := by
-    exact Finset.sum_fiberwise (independentSets H) (outsidePart H v)
+    exact 𝕔                    (independentSets H) (outsidePart H v)
       (pivotWeight H B v)
-  simpa only [← Finset.mul_sum, hcardFib, hsumFib] using hsum
+  simpa only [← 𝓩             , hcardFib, hsumFib] using hsum
 
 /-- The KMV quantity `h_I(V)`, specialized to triple systems. -/
 def totalTruncatedExtension (H : System V) (B : ℕ) (I : Finset V) : ℕ :=
-  ∑ v ∈ Finset.univ \ I, truncatedExtension H B v I
+  ∑ v ∈ 𝒦           \ I, truncatedExtension H B v I
 
 lemma sum_pivotWeight_eq (H : System V) (B : ℕ) (I : Finset V) :
     ∑ v : V, pivotWeight H B v I =
       I.card * (B * 4 ^ B) + totalTruncatedExtension H B I := by
   classical
   unfold pivotWeight totalTruncatedExtension
-  rw [Finset.sum_ite]
-  simp only [Finset.filter_mem_eq_inter, Finset.inter_eq_right.mpr
-    (Finset.subset_univ I), Finset.sum_const, nsmul_eq_mul]
+  rw [𝕒             ]
+  simp only [𝕯                         , 𝕪.mpr                    
+    (𝒻                  I), 𝓾               , nsmul_eq_mul]
   congr 1
-  apply Finset.sum_congr
+  apply 𝒴               
   · ext v
     simp
   · intro v hv
@@ -2555,21 +2563,21 @@ lemma sum_pivotWeight_eq (H : System V) (B : ℕ) (I : Finset V) :
 theorem weighted_independent_set_inequality {H : System V}
     (h3 : ThreeUniform H) (hlin : Linear H) (htri : TriangleFree H)
     {B : ℕ} (hB : 0 < B) :
-    B * Fintype.card V * (independentSets H).card ≤
+    B * 𝒞            V * (independentSets H).card ≤
       8 * ∑ I ∈ independentSets H,
         (I.card * (B * 4 ^ B) + totalTruncatedExtension H B I) := by
   classical
-  have hv := Finset.sum_le_sum fun v (_hv : v ∈ (Finset.univ : Finset V)) ↦
+  have hv := 𝒷                 fun v (_hv : v ∈ (𝒦           : Finset V)) ↦
     pivot_weighted_sum_at_vertex h3 hlin htri hB v
   have hcomm :
       ∑ v : V, ∑ I ∈ independentSets H, pivotWeight H B v I =
         ∑ I ∈ independentSets H, ∑ v : V, pivotWeight H B v I := by
-    exact Finset.sum_comm
-  simp only [← Finset.mul_sum, Finset.sum_const, Finset.card_univ,
+    exact 𝔦              
+  simp only [← 𝓩             , 𝓾               , 𝓐               ,
     nsmul_eq_mul] at hv
   rw [hcomm] at hv
   simp_rw [sum_pivotWeight_eq] at hv
-  simpa [Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm] using hv
+  simpa [𝓷            , 𝓂           , 𝓦                ] using hv
 
 /-- If all independent sets have size at most `A` and truncated extension
 sum at most `U`, the common number of independent sets cancels from the
@@ -2579,7 +2587,7 @@ theorem weighted_numeric_consequence {H : System V}
     {B A U : ℕ} (hB : 0 < B)
     (hcard : ∀ I, Independent H I → I.card ≤ A)
     (hext : ∀ I, Independent H I → totalTruncatedExtension H B I ≤ U) :
-    B * Fintype.card V ≤ 8 * (A * (B * 4 ^ B) + U) := by
+    B * 𝒞            V ≤ 8 * (A * (B * 4 ^ B) + U) := by
   classical
   let F := independentSets H
   have hweighted := weighted_independent_set_inequality h3 hlin htri hB
@@ -2587,26 +2595,26 @@ theorem weighted_numeric_consequence {H : System V}
       I.card * (B * 4 ^ B) + totalTruncatedExtension H B I ≤
         A * (B * 4 ^ B) + U := by
     intro I hI
-    exact Nat.add_le_add
-      (Nat.mul_le_mul_right _ (hcard I (mem_independentSets.mp hI)))
+    exact 𝔱             
+      (𝓳                    _ (hcard I (mem_independentSets.mp hI)))
       (hext I (mem_independentSets.mp hI))
   have hsum :
       (∑ I ∈ F, (I.card * (B * 4 ^ B) + totalTruncatedExtension H B I)) ≤
         F.card * (A * (B * 4 ^ B) + U) := by
     calc
       _ ≤ ∑ _I ∈ F, (A * (B * 4 ^ B) + U) :=
-        Finset.sum_le_sum fun I hI ↦ hpoint I hI
+        𝒷                 fun I hI ↦ hpoint I hI
       _ = F.card * (A * (B * 4 ^ B) + U) := by simp
   have hmul :
-      (B * Fintype.card V) * F.card ≤
+      (B * 𝒞            V) * F.card ≤
         (8 * (A * (B * 4 ^ B) + U)) * F.card := by
     calc
-      (B * Fintype.card V) * F.card =
-          B * Fintype.card V * (independentSets H).card := rfl
+      (B * 𝒞            V) * F.card =
+          B * 𝒞            V * (independentSets H).card := rfl
       _ ≤ 8 * ∑ I ∈ independentSets H,
           (I.card * (B * 4 ^ B) + totalTruncatedExtension H B I) := hweighted
       _ ≤ 8 * (F.card * (A * (B * 4 ^ B) + U)) :=
-        Nat.mul_le_mul_left 8 hsum
+        𝒸                   8 hsum
       _ = (8 * (A * (B * 4 ^ B) + U)) * F.card := by ring
   apply Nat.le_of_mul_le_mul_right hmul
   exact (independentSets_nonempty h3).card_pos
@@ -2654,19 +2662,19 @@ lemma extensionCount_eq_card_pairsAt (H : System V) (v : V) (Z : Finset V) :
   unfold extensionCount coveredPairs pairsAt
   congr 1
   ext a
-  simp only [Finset.mem_filter]
+  simp only [𝒜                ]
   constructor
   · rintro ⟨ha, haSub⟩
-    exact ⟨ha, fun x hxa ↦ (Finset.mem_inter.mp (haSub hxa)).1⟩
+    exact ⟨ha, fun x hxa ↦ (𝒢.mp                (haSub hxa)).1⟩
   · rintro ⟨ha, haZ⟩
     have haN : a ⊆ neighborhood H v := linkPairs_subset ha
-    exact ⟨ha, fun x hxa ↦ Finset.mem_inter.mpr ⟨haZ hxa, haN hxa⟩⟩
+    exact ⟨ha, fun x hxa ↦ 𝒢.mpr                ⟨haZ hxa, haN hxa⟩⟩
 
 lemma pairsAt_subset_powersetCard {H : System V} (h3 : ThreeUniform H)
     {v : V} {Z : Finset V} : pairsAt H v Z ⊆ Z.powersetCard 2 := by
   intro a ha
-  have h := Finset.mem_filter.mp ha
-  exact Finset.mem_powersetCard.mpr
+  have h := 𝒜.mp                 ha
+  exact 𝒲.mpr                      
     ⟨h.2, linkPairs_card_two h3 h.1⟩
 
 lemma pairsAt_disjoint_of_outside {H : System V}
@@ -2674,10 +2682,10 @@ lemma pairsAt_disjoint_of_outside {H : System V}
     {v w : V} (hvZ : v ∉ Z) (hwZ : w ∉ Z) (hvw : v ≠ w) :
     Disjoint (pairsAt H v Z) (pairsAt H w Z) := by
   classical
-  rw [Finset.disjoint_left]
+  rw [𝒬                   ]
   intro a hav haw
-  have hav' := Finset.mem_filter.mp hav
-  have haw' := Finset.mem_filter.mp haw
+  have hav' := 𝒜.mp                 hav
+  have haw' := 𝒜.mp                 haw
   obtain ⟨e, heH, hve, -, hea⟩ := mem_linkPairs.mp hav'.1
   obtain ⟨f, hfH, hwf, -, hfa⟩ := mem_linkPairs.mp haw'.1
   have haZ : a ⊆ Z := hav'.2
@@ -2685,21 +2693,21 @@ lemma pairsAt_disjoint_of_outside {H : System V}
   have hwA : w ∉ a := fun h ↦ hwZ (haZ h)
   have heq : e = insert v a := by
     rw [← hea]
-    exact (Finset.insert_erase hve).symm
+    exact (𝔒                   hve).symm
   have hfeq : f = insert w a := by
     rw [← hfa]
-    exact (Finset.insert_erase hwf).symm
+    exact (𝔒                   hwf).symm
   have hef : e ≠ f := by
     intro h
     have hwE : w ∈ e := h ▸ hwf
     rw [heq] at hwE
-    exact hwA ((Finset.mem_insert.mp hwE).resolve_left hvw.symm)
+    exact hwA ((𝒵.mp                 hwE).resolve_left hvw.symm)
   have haInter : a ⊆ e ∩ f := by
     intro x hxa
     rw [heq, hfeq]
     simp [hxa]
   have htwo : 2 ≤ (e ∩ f).card := by
-    have := Finset.card_le_card haInter
+    have := 𝒰                   haInter
     simpa [linkPairs_card_two h3 hav'.1] using this
   exact (not_lt_of_ge htwo) (lt_of_le_of_lt (hlin heH hfH hef) (by omega))
 
@@ -2707,36 +2715,36 @@ lemma pairsAt_disjoint_of_outside {H : System V}
 are distinct across outside vertices. -/
 theorem sum_extensionCount_le_choose {H : System V}
     (h3 : ThreeUniform H) (hlin : Linear H) (Z : Finset V) :
-    ∑ v ∈ Finset.univ \ Z, extensionCount H v Z ≤ Z.card.choose 2 := by
+    ∑ v ∈ 𝒦           \ Z, extensionCount H v Z ≤ Z.card.choose 2 := by
   classical
-  let O : Finset V := Finset.univ \ Z
+  let O : Finset V := 𝒦           \ Z
   have hpairwise : (O : Set V).PairwiseDisjoint (pairsAt H · Z) := by
     intro v hv w hw hvw
     exact pairsAt_disjoint_of_outside h3 hlin
-      (Finset.mem_sdiff.mp hv).2 (Finset.mem_sdiff.mp hw).2 hvw
+      (𝒪.mp                hv).2 (𝒪.mp                hw).2 hvw
   have hUnion : O.biUnion (pairsAt H · Z) ⊆ Z.powersetCard 2 := by
     intro a ha
-    obtain ⟨v, hvO, hav⟩ := Finset.mem_biUnion.mp ha
+    obtain ⟨v, hvO, hav⟩ := 𝒹.mp                  ha
     exact pairsAt_subset_powersetCard h3 hav
   calc
-    ∑ v ∈ Finset.univ \ Z, extensionCount H v Z =
+    ∑ v ∈ 𝒦           \ Z, extensionCount H v Z =
         ∑ v ∈ O, (pairsAt H v Z).card := by
-      apply Finset.sum_congr rfl
+      apply 𝒴                rfl
       intro v hv
       rw [extensionCount_eq_card_pairsAt]
     _ = (O.biUnion (pairsAt H · Z)).card :=
-      (Finset.card_biUnion hpairwise).symm
-    _ ≤ (Z.powersetCard 2).card := Finset.card_le_card hUnion
-    _ = Z.card.choose 2 := Finset.card_powersetCard 2 Z
+      (𝔖                   hpairwise).symm
+    _ ≤ (Z.powersetCard 2).card := 𝒰                   hUnion
+    _ = Z.card.choose 2 := 𝓇                        2 Z
 
 theorem totalTruncatedExtension_le_choose {H : System V}
     (h3 : ThreeUniform H) (hlin : Linear H) (B : ℕ) (Z : Finset V) :
     totalTruncatedExtension H B Z ≤ Z.card.choose 2 := by
   unfold totalTruncatedExtension truncatedExtension
   calc
-    ∑ v ∈ Finset.univ \ Z, min (extensionCount H v Z) B ≤
-        ∑ v ∈ Finset.univ \ Z, extensionCount H v Z := by
-      exact Finset.sum_le_sum fun _ _ ↦ min_le_left _ _
+    ∑ v ∈ 𝒦           \ Z, min (extensionCount H v Z) B ≤
+        ∑ v ∈ 𝒦           \ Z, extensionCount H v Z := by
+      exact 𝒷                 fun _ _ ↦ min_le_left _ _
     _ ≤ _ := sum_extensionCount_le_choose h3 hlin Z
 
 /- ## Counting loose triangles -/
@@ -2763,12 +2771,12 @@ def looseTriangles (H : System V) : Finset (EdgeTriple V) :=
 omit [Fintype V] in
 @[simp] lemma mem_looseTriangles {H : System V} {t : EdgeTriple V} :
     t ∈ looseTriangles H ↔ IsLooseTriple H t := by
-  rw [looseTriangles, Finset.mem_filter]
+  rw [looseTriangles, 𝒜                ]
   constructor
   · exact fun h ↦ h.2
   · intro h
-    refine ⟨Finset.mem_product.mpr ⟨?_, h.2.2.1⟩, h⟩
-    exact Finset.mem_product.mpr ⟨h.1, h.2.1⟩
+    refine ⟨𝔙.mpr                  ⟨?_, h.2.2.1⟩, h⟩
+    exact 𝔙.mpr                  ⟨h.1, h.2.1⟩
 
 omit [Fintype V] in
 lemma hasLooseTriangle_iff_looseTriangles_nonempty {H : System V} :
@@ -2799,12 +2807,12 @@ lemma edge_eq_of_two_common {H : System V} (hlin : Linear H)
   by_contra hef
   have hsub : ({x, y} : Finset V) ⊆ e ∩ f := by
     intro z hz
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+    simp only [𝒵                , 𝓑                   ] at hz
     rcases hz with rfl | rfl
-    · exact Finset.mem_inter.mpr ⟨hxe, hxf⟩
-    · exact Finset.mem_inter.mpr ⟨hye, hyf⟩
+    · exact 𝒢.mpr                ⟨hxe, hxf⟩
+    · exact 𝒢.mpr                ⟨hye, hyf⟩
   have htwo : 2 ≤ (e ∩ f).card := by
-    have := Finset.card_le_card hsub
+    have := 𝒰                   hsub
     simpa [hxy, Ne.symm hxy] using this
   exact (not_lt_of_ge htwo) (lt_of_le_of_lt (hlin he hf hef) (by omega))
 
@@ -2813,12 +2821,12 @@ section TriangleCode
 variable [LinearOrder V]
 
 def singletonVertex (s : Finset V) (hs : s.card = 1) : V :=
-  s.min' (Finset.card_pos.mp (by omega))
+  s.min' (𝓈.mp               (by omega))
 
 omit [Fintype V] [DecidableEq V] in
 lemma singletonVertex_mem (s : Finset V) (hs : s.card = 1) :
     singletonVertex s hs ∈ s := by
-  exact Finset.min'_mem _ _
+  exact 𝕣               _ _
 
 abbrev LooseTriangle (H : System V) := {t : EdgeTriple V // t ∈ looseTriangles H}
 
@@ -2830,7 +2838,7 @@ def looseTriangleCode (H : System V) (t : LooseTriangle H) : V × V × V :=
 
 omit [Fintype V] in
 lemma looseTriangleCode_injective {H : System V} (hlin : Linear H) :
-    Function.Injective (looseTriangleCode H) := by
+    𝓯                  (looseTriangleCode H) := by
   rintro ⟨t, ht⟩ ⟨u, hu⟩ hcode
   rcases t with ⟨⟨e, f⟩, g⟩
   rcases u with ⟨⟨e', f'⟩, g'⟩
@@ -2855,47 +2863,47 @@ lemma looseTriangleCode_injective {H : System V} (hlin : Linear H) :
   have hxy : x ≠ y := by
     intro hxy
     have hcommon : x ∈ e ∩ f ∩ g := by
-      exact Finset.mem_inter.mpr ⟨hx, hxy ▸ (Finset.mem_inter.mp hy).2⟩
-    have : 0 < (e ∩ f ∩ g).card := Finset.card_pos.mpr ⟨x, hcommon⟩
+      exact 𝒢.mpr                ⟨hx, hxy ▸ (𝒢.mp                hy).2⟩
+    have : 0 < (e ∩ f ∩ g).card := 𝓈.mpr               ⟨x, hcommon⟩
     have hzero : (e ∩ f ∩ g).card = 0 := h.2.2.2.2.2.2.2.2.2
     omega
   have hxz : x ≠ z := by
     intro hxz
     have hcommon : x ∈ e ∩ f ∩ g := by
-      exact Finset.mem_inter.mpr ⟨hx, hxz ▸ (Finset.mem_inter.mp hz).2⟩
-    have : 0 < (e ∩ f ∩ g).card := Finset.card_pos.mpr ⟨x, hcommon⟩
+      exact 𝒢.mpr                ⟨hx, hxz ▸ (𝒢.mp                hz).2⟩
+    have : 0 < (e ∩ f ∩ g).card := 𝓈.mpr               ⟨x, hcommon⟩
     have hzero : (e ∩ f ∩ g).card = 0 := h.2.2.2.2.2.2.2.2.2
     omega
   have hyz : y ≠ z := by
     intro hyz
     have hcommon : y ∈ e ∩ f ∩ g := by
-      exact Finset.mem_inter.mpr
-        ⟨Finset.mem_inter.mpr
-          ⟨(Finset.mem_inter.mp hy).1, hyz ▸ (Finset.mem_inter.mp hz).1⟩,
-          (Finset.mem_inter.mp hy).2⟩
-    have : 0 < (e ∩ f ∩ g).card := Finset.card_pos.mpr ⟨y, hcommon⟩
+      exact 𝒢.mpr               
+        ⟨𝒢.mpr               
+          ⟨(𝒢.mp                hy).1, hyz ▸ (𝒢.mp                hz).1⟩,
+          (𝒢.mp                hy).2⟩
+    have : 0 < (e ∩ f ∩ g).card := 𝓈.mpr               ⟨y, hcommon⟩
     have hzero : (e ∩ f ∩ g).card = 0 := h.2.2.2.2.2.2.2.2.2
     omega
   have hee' : e = e' := edge_eq_of_two_common hlin h.1 h'.1
-    (Finset.mem_inter.mp hx).1 (hxx' ▸ (Finset.mem_inter.mp hx').1)
-    (Finset.mem_inter.mp hy).1 (hyy' ▸ (Finset.mem_inter.mp hy').1) hxy
+    (𝒢.mp                hx).1 (hxx' ▸ (𝒢.mp                hx').1)
+    (𝒢.mp                hy).1 (hyy' ▸ (𝒢.mp                hy').1) hxy
   have hff' : f = f' := edge_eq_of_two_common hlin h.2.1 h'.2.1
-    (Finset.mem_inter.mp hx).2 (hxx' ▸ (Finset.mem_inter.mp hx').2)
-    (Finset.mem_inter.mp hz).1 (hzz' ▸ (Finset.mem_inter.mp hz').1) hxz
+    (𝒢.mp                hx).2 (hxx' ▸ (𝒢.mp                hx').2)
+    (𝒢.mp                hz).1 (hzz' ▸ (𝒢.mp                hz').1) hxz
   have hgg' : g = g' := edge_eq_of_two_common hlin h.2.2.1 h'.2.2.1
-    (Finset.mem_inter.mp hy).2 (hyy' ▸ (Finset.mem_inter.mp hy').2)
-    (Finset.mem_inter.mp hz).2 (hzz' ▸ (Finset.mem_inter.mp hz').2) hyz
+    (𝒢.mp                hy).2 (hyy' ▸ (𝒢.mp                hy').2)
+    (𝒢.mp                hz).2 (hzz' ▸ (𝒢.mp                hz').2) hyz
   apply Subtype.ext
   simp [hee', hff', hgg']
 
 theorem card_looseTriangles_le_cube {H : System V} (hlin : Linear H) :
-    (looseTriangles H).card ≤ (Fintype.card V) ^ 3 := by
+    (looseTriangles H).card ≤ (𝒞            V) ^ 3 := by
   let i : LooseTriangle H → V × V × V := looseTriangleCode H
-  have hi : Function.Injective i := looseTriangleCode_injective hlin
-  have hc := Fintype.card_le_of_injective i hi
-  rw [← Fintype.card_coe]
-  change Fintype.card (LooseTriangle H) ≤ (Fintype.card V) ^ 3
-  simpa [i, Fintype.card_prod, pow_succ, mul_assoc] using hc
+  have hi : 𝓯                  i := looseTriangleCode_injective hlin
+  have hc := 𝕊                            i hi
+  rw [← 𝓥               ]
+  change 𝒞            (LooseTriangle H) ≤ (𝒞            V) ^ 3
+  simpa [i, 𝓶                , pow_succ, mul_assoc] using hc
 
 end TriangleCode
 
@@ -2909,35 +2917,35 @@ theorem card_triangleVertices_of_mem {H : System V} (h3 : ThreeUniform H)
   rcases t with ⟨⟨e, f⟩, g⟩
   have h := mem_looseTriangles.mp ht
   have hefUnion : (e ∪ f).card = 5 := by
-    have hcard := Finset.card_union_add_card_inter e f
+    have hcard := 𝓺                                e f
     rw [h3 e h.1, h3 f h.2.1, h.2.2.2.2.2.2.1] at hcard
     omega
   have hinterEq : (e ∪ f) ∩ g = (e ∩ g) ∪ (f ∩ g) := by
     ext x
-    simp only [Finset.mem_inter, Finset.mem_union]
+    simp only [𝒢               , 𝒳               ]
     tauto
   have hdisj : Disjoint (e ∩ g) (f ∩ g) := by
-    rw [Finset.disjoint_left]
+    rw [𝒬                   ]
     intro x hxE hxF
     have hcommon : x ∈ e ∩ f ∩ g := by
-      exact Finset.mem_inter.mpr
-        ⟨Finset.mem_inter.mpr
-          ⟨(Finset.mem_inter.mp hxE).1, (Finset.mem_inter.mp hxF).1⟩,
-          (Finset.mem_inter.mp hxE).2⟩
-    have hzero : e ∩ f ∩ g = ∅ := Finset.card_eq_zero.mp h.2.2.2.2.2.2.2.2.2
+      exact 𝒢.mpr               
+        ⟨𝒢.mpr               
+          ⟨(𝒢.mp                hxE).1, (𝒢.mp                hxF).1⟩,
+          (𝒢.mp                hxE).2⟩
+    have hzero : e ∩ f ∩ g = ∅ := 𝓱.mp                   h.2.2.2.2.2.2.2.2.2
     simp [hzero] at hcommon
   have hinterCard : ((e ∪ f) ∩ g).card = 2 := by
-    rw [hinterEq, Finset.card_union_of_disjoint hdisj,
+    rw [hinterEq, 𝔃                             hdisj,
       h.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2.1]
   change (e ∪ f ∪ g).card = 6
-  have hcard := Finset.card_union_add_card_inter (e ∪ f) g
+  have hcard := 𝓺                                (e ∪ f) g
   rw [hefUnion, h3 g h.2.2.1, hinterCard] at hcard
   omega
 
 abbrev Coloring (V : Type*) (K : ℕ) := V → Fin K
 
 def selectedSet {K : ℕ} [NeZero K] (omega : Coloring V K) : Finset V :=
-  Finset.univ.filter fun v ↦ omega v = 0
+  𝒦.filter           fun v ↦ omega v = 0
 
 omit [DecidableEq V] in
 @[simp] lemma mem_selectedSet {K : ℕ} [NeZero K]
@@ -2957,7 +2965,7 @@ def selectedLooseTriangles {K : ℕ} [NeZero K]
 
 def subsetSelectedEvent {K : ℕ} [NeZero K]
     (S : Finset V) : Finset (Coloring V K) :=
-  Finset.univ.filter fun omega ↦ S ⊆ selectedSet omega
+  𝒦.filter           fun omega ↦ S ⊆ selectedSet omega
 
 @[simp] lemma mem_subsetSelectedEvent {K : ℕ} [NeZero K]
     {S : Finset V} {omega : Coloring V K} :
@@ -2985,14 +2993,14 @@ def subsetSelectedEquiv {K : ℕ} [NeZero K] (S : Finset V) :
 
 theorem card_subsetSelectedEvent {K : ℕ} [NeZero K] (S : Finset V) :
     (subsetSelectedEvent (K := K) S).card =
-      K ^ (Fintype.card V - S.card) := by
-  rw [← Fintype.card_coe]
-  rw [Fintype.card_congr (subsetSelectedEquiv (K := K) S)]
-  simp only [Fintype.card_fun, Fintype.card_fin]
+      K ^ (𝒞            V - S.card) := by
+  rw [← 𝓥               ]
+  rw [𝓗                  (subsetSelectedEquiv (K := K) S)]
+  simp only [𝔟               , 𝓣               ]
   congr 1
-  rw [Fintype.card_subtype_compl (fun v : V ↦ v ∈ S)]
+  rw [𝕃                          (fun v : V ↦ v ∈ S)]
   congr 1
-  exact Fintype.card_of_subtype S (fun _ ↦ Iff.rfl)
+  exact 𝕆                       S (fun _ ↦ Iff.rfl)
 
 theorem uniformProbability_subsetSelectedEvent {K : ℕ} [NeZero K]
     (S : Finset V) :
@@ -3000,14 +3008,14 @@ theorem uniformProbability_subsetSelectedEvent {K : ℕ} [NeZero K]
       1 / (K : ℝ) ^ S.card := by
   classical
   have hK : (0 : ℝ) < K := by exact_mod_cast (NeZero.pos K)
-  have hS : S.card ≤ Fintype.card V := Finset.card_le_univ S
-  have hN : Fintype.card V =
-      (Fintype.card V - S.card) + S.card := by omega
+  have hS : S.card ≤ 𝒞            V := 𝔔                   S
+  have hN : 𝒞            V =
+      (𝒞            V - S.card) + S.card := by omega
   unfold LocalLemma.uniformProbability
   rw [card_subsetSelectedEvent]
-  simp only [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow]
-  have hpow : (K : ℝ) ^ Fintype.card V =
-      (K : ℝ) ^ (Fintype.card V - S.card) * (K : ℝ) ^ S.card := by
+  simp only [𝔟               , 𝓣               , 𝔑           ]
+  have hpow : (K : ℝ) ^ 𝒞            V =
+      (K : ℝ) ^ (𝒞            V - S.card) * (K : ℝ) ^ S.card := by
     conv_lhs => rw [hN, pow_add]
   rw [hpow]
   field_simp
@@ -3017,36 +3025,36 @@ theorem expect_indicator_subsetSelected {K : ℕ} [NeZero K]
     𝔼 omega : Coloring V K,
         (if S ⊆ selectedSet omega then (1 : ℝ) else 0) =
       1 / (K : ℝ) ^ S.card := by
-  rw [Fintype.expect_eq_sum_div_card]
+  rw [𝓻                             ]
   have hsum :
       (∑ omega : Coloring V K,
         (if S ⊆ selectedSet omega then (1 : ℝ) else 0)) =
         ((subsetSelectedEvent (K := K) S).card : ℝ) := by
-    rw [← Finset.sum_filter]
+    rw [← 𝔢                ]
     simp [subsetSelectedEvent]
   rw [hsum]
   exact uniformProbability_subsetSelectedEvent S
 
 theorem expect_card_selectedSet {K : ℕ} [NeZero K] :
     𝔼 omega : Coloring V K, ((selectedSet omega).card : ℝ) =
-      (Fintype.card V : ℝ) / K := by
+      (𝒞            V : ℝ) / K := by
   calc
     𝔼 omega : Coloring V K, ((selectedSet omega).card : ℝ) =
         𝔼 omega : Coloring V K,
           ∑ v : V, (if ({v} : Finset V) ⊆ selectedSet omega then (1 : ℝ) else 0) := by
-      apply Finset.expect_congr rfl
+      apply 𝓰                   rfl
       intro omega _
-      simp only [Finset.singleton_subset_iff]
+      simp only [𝕚                          ]
       simp [selectedSet]
     _ = ∑ v : V,
         𝔼 omega : Coloring V K,
           (if ({v} : Finset V) ⊆ selectedSet omega then (1 : ℝ) else 0) :=
-      Finset.expect_sum_comm _ _ _
+      𝔊                      _ _ _
     _ = ∑ _v : V, (1 / (K : ℝ)) := by
-      apply Finset.sum_congr rfl
+      apply 𝒴                rfl
       intro v _
       simpa using expect_indicator_subsetSelected (K := K) ({v} : Finset V)
-    _ = (Fintype.card V : ℝ) / K := by
+    _ = (𝒞            V : ℝ) / K := by
       simp [div_eq_mul_inv]
 
 theorem expect_card_selectedLooseTriangles {K : ℕ} [NeZero K]
@@ -3060,15 +3068,15 @@ theorem expect_card_selectedLooseTriangles {K : ℕ} [NeZero K]
       𝔼 omega : Coloring V K,
         ∑ t ∈ looseTriangles H,
           (if triangleVertices t ⊆ selectedSet omega then (1 : ℝ) else 0) := by
-      apply Finset.expect_congr rfl
+      apply 𝓰                   rfl
       intro omega _
       simp [selectedLooseTriangles]
     _ = ∑ t ∈ looseTriangles H,
         𝔼 omega : Coloring V K,
           (if triangleVertices t ⊆ selectedSet omega then (1 : ℝ) else 0) :=
-      Finset.expect_sum_comm _ _ _
+      𝔊                      _ _ _
     _ = ∑ _t ∈ looseTriangles H, (1 / (K : ℝ) ^ 6) := by
-      apply Finset.sum_congr rfl
+      apply 𝒴                rfl
       intro t ht
       rw [expect_indicator_subsetSelected,
         card_triangleVertices_of_mem h3 ht]
@@ -3086,8 +3094,8 @@ omit [Fintype V] in
 lemma triangleRepresentative_mem (H : System V) (t : LooseTriangle H) :
     triangleRepresentative H t ∈ triangleVertices t.1 := by
   let h := mem_looseTriangles.mp t.property
-  exact Finset.mem_union_left _ (Finset.mem_union_left _
-    (Finset.mem_inter.mp (singletonVertex_mem
+  exact 𝓃                     _ (𝓃                     _
+    (𝒢.mp                (singletonVertex_mem
       (t.1.1.1 ∩ t.1.1.2) h.2.2.2.2.2.2.1)).1)
 
 def selectedAsLoose {K : ℕ} [NeZero K] (H : System V)
@@ -3108,18 +3116,18 @@ lemma card_deletedVertices_le {K : ℕ} [NeZero K]
     (H : System V) (omega : Coloring V K) :
     (deletedVertices H omega).card ≤ (selectedLooseTriangles H omega).card := by
   unfold deletedVertices
-  exact (Finset.card_image_le).trans_eq (Finset.card_attach)
+  exact (𝓓                   ).trans_eq (𝖅                 )
 
 lemma prunedSet_subset_selectedSet {K : ℕ} [NeZero K]
     (H : System V) (omega : Coloring V K) :
     prunedSet H omega ⊆ selectedSet omega := by
-  exact Finset.sdiff_subset
+  exact 𝒽                  
 
 lemma card_selectedSet_le_card_prunedSet_add_triangles
     {K : ℕ} [NeZero K] (H : System V) (omega : Coloring V K) :
     (selectedSet omega).card ≤ (prunedSet H omega).card +
       (selectedLooseTriangles H omega).card := by
-  have hsplit := Finset.card_sdiff_add_card_inter
+  have hsplit := 𝕹                               
     (selectedSet omega) (deletedVertices H omega)
   change (selectedSet omega).card ≤
     (selectedSet omega \ deletedVertices H omega).card +
@@ -3131,7 +3139,7 @@ lemma card_selectedSet_le_card_prunedSet_add_triangles
     _ ≤ (selectedSet omega \ deletedVertices H omega).card +
           (deletedVertices H omega).card := by
       gcongr
-      exact (Finset.inter_subset_right :
+      exact (𝓛                         :
           selectedSet omega ∩ deletedVertices H omega ⊆ deletedVertices H omega)
     _ ≤ _ := Nat.add_le_add_left (card_deletedVertices_le H omega) _
 
@@ -3142,17 +3150,17 @@ theorem pruned_triangleFree {K : ℕ} [NeZero K]
   intro htri
   obtain ⟨e, he, f, hf, g, hg, hef, heg, hfg,
     hefCard, hegCard, hfgCard, htriple⟩ := htri
-  have he' := Finset.mem_filter.mp he
-  have hf' := Finset.mem_filter.mp hf
-  have hg' := Finset.mem_filter.mp hg
+  have he' := 𝒜.mp                 he
+  have hf' := 𝒜.mp                 hf
+  have hg' := 𝒜.mp                 hg
   let t : EdgeTriple V := ((e, f), g)
   have ht : t ∈ looseTriangles H := mem_looseTriangles.mpr
     ⟨he'.1, hf'.1, hg'.1, hef, heg, hfg,
       hefCard, hegCard, hfgCard, htriple⟩
   have htPruned : triangleVertices t ⊆ prunedSet H omega := by
     intro x hx
-    rcases Finset.mem_union.mp hx with hx | hx
-    · rcases Finset.mem_union.mp hx with hxE | hxF
+    rcases 𝒳.mp                hx with hx | hx
+    · rcases 𝒳.mp                hx with hxE | hxF
       · exact he'.2 hxE
       · exact hf'.2 hxF
     · exact hg'.2 hx
@@ -3162,12 +3170,12 @@ theorem pruned_triangleFree {K : ℕ} [NeZero K]
   let st : ↥(selectedLooseTriangles H omega) := ⟨t, htSelected⟩
   let v := triangleRepresentative H (selectedAsLoose H omega st)
   have hvDelete : v ∈ deletedVertices H omega := by
-    apply Finset.mem_image.mpr
-    exact ⟨st, Finset.mem_attach _ _, rfl⟩
+    apply 𝒾.mpr               
+    exact ⟨st, 𝕥                 _ _, rfl⟩
   have hvTriangle : v ∈ triangleVertices t :=
     triangleRepresentative_mem H (selectedAsLoose H omega st)
   have hvPruned : v ∈ prunedSet H omega := htPruned hvTriangle
-  exact (Finset.mem_sdiff.mp hvPruned).2 hvDelete
+  exact (𝒪.mp                hvPruned).2 hvDelete
 
 end TriangleDeletion
 
@@ -3176,75 +3184,75 @@ def selectedWeight {K : ℕ} [NeZero K]
   ∑ v : V, if omega v = 0 then w v else 0
 
 lemma exp_le_one_add_two_mul {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
-    Real.exp x ≤ 1 + 2 * x := by
-  have hconv := convexOn_exp.2 (Set.mem_univ (0 : ℝ))
-    (Set.mem_univ (1 : ℝ)) (sub_nonneg.mpr hx1) hx0 (by ring)
+    𝒩        x ≤ 1 + 2 * x := by
+  have hconv := convexOn_exp.2 (𝔵            (0 : ℝ))
+    (𝔵            (1 : ℝ)) (sub_nonneg.mpr hx1) hx0 (by ring)
   have hrewrite : (1 - x) • (0 : ℝ) + x • (1 : ℝ) = x := by
     simp [smul_eq_mul]
-  rw [hrewrite, Real.exp_zero] at hconv
-  have he : Real.exp 1 < 3 := Real.exp_one_lt_three
+  rw [hrewrite, 𝖐            ] at hconv
+  have he : 𝒩        1 < 3 := 𝓫                    
   simp only [smul_eq_mul] at hconv
   nlinarith
 
 lemma sum_exp_selectedWeight_eq_product {K : ℕ} [NeZero K]
     (B : ℕ) (w : V → ℕ) :
     ∑ omega : Coloring V K,
-        Real.exp ((selectedWeight w omega : ℝ) / B) =
-      (∏ v : V, (((K - 1 : ℕ) : ℝ) + Real.exp ((w v : ℝ) / B))) := by
+        𝒩        ((selectedWeight w omega : ℝ) / B) =
+      (∏ v : V, (((K - 1 : ℕ) : ℝ) + 𝒩        ((w v : ℝ) / B))) := by
   classical
   calc
     ∑ omega : Coloring V K,
-        Real.exp ((selectedWeight w omega : ℝ) / B) =
+        𝒩        ((selectedWeight w omega : ℝ) / B) =
         ∑ omega : Coloring V K,
-          ∏ v : V, Real.exp (((if omega v = 0 then w v else 0 : ℕ) : ℝ) / B) := by
-      apply Finset.sum_congr rfl
+          ∏ v : V, 𝒩        (((if omega v = 0 then w v else 0 : ℕ) : ℝ) / B) := by
+      apply 𝒴                rfl
       intro omega _
-      rw [← Real.exp_sum]
+      rw [← 𝔴           ]
       congr 1
       unfold selectedWeight
       push_cast
-      simp only [div_eq_mul_inv, Finset.sum_mul]
+      simp only [div_eq_mul_inv, 𝔫             ]
     _ = (∏ v : V, (∑ c : Fin K,
-        Real.exp (((if c = 0 then w v else 0 : ℕ) : ℝ) / B))) := by
-      simpa only [Fintype.piFinset_univ] using
-        (Finset.sum_prod_piFinset (Finset.univ : Finset (Fin K))
-          (fun v c ↦ Real.exp (((if c = 0 then w v else 0 : ℕ) : ℝ) / B)))
-    _ = (∏ v : V, (((K - 1 : ℕ) : ℝ) + Real.exp ((w v : ℝ) / B))) := by
-      apply Finset.prod_congr rfl
+        𝒩        (((if c = 0 then w v else 0 : ℕ) : ℝ) / B))) := by
+      simpa only [𝕁                    ] using
+        (𝕎                        (𝒦           : Finset (Fin K))
+          (fun v c ↦ 𝒩        (((if c = 0 then w v else 0 : ℕ) : ℝ) / B)))
+    _ = (∏ v : V, (((K - 1 : ℕ) : ℝ) + 𝒩        ((w v : ℝ) / B))) := by
+      apply 𝓹                 rfl
       intro v _
-      have hzero : (0 : Fin K) ∈ (Finset.univ : Finset (Fin K)) := Finset.mem_univ _
-      change (∑ c ∈ (Finset.univ : Finset (Fin K)),
-        Real.exp (((if c = 0 then w v else 0 : ℕ) : ℝ) / B)) = _
-      rw [← Finset.sum_erase_add _ _ hzero]
+      have hzero : (0 : Fin K) ∈ (𝒦           : Finset (Fin K)) := 𝒱               _
+      change (∑ c ∈ (𝒦           : Finset (Fin K)),
+        𝒩        (((if c = 0 then w v else 0 : ℕ) : ℝ) / B)) = _
+      rw [← 𝕕                    _ _ hzero]
       simp only [if_pos]
       congr 1
       calc
-        ∑ c ∈ (Finset.univ : Finset (Fin K)).erase 0,
-            Real.exp (((if c = 0 then w v else 0 : ℕ) : ℝ) / B) =
-            ∑ _c ∈ (Finset.univ : Finset (Fin K)).erase 0, (1 : ℝ) := by
-          apply Finset.sum_congr rfl
+        ∑ c ∈ (𝒦           : Finset (Fin K)).erase 0,
+            𝒩        (((if c = 0 then w v else 0 : ℕ) : ℝ) / B) =
+            ∑ _c ∈ (𝒦           : Finset (Fin K)).erase 0, (1 : ℝ) := by
+          apply 𝒴                rfl
           intro c hc
-          have hc0 : c ≠ 0 := (Finset.mem_erase.mp hc).1
+          have hc0 : c ≠ 0 := (𝓏.mp                hc).1
           simp [hc0]
-        _ = (((Finset.univ : Finset (Fin K)).erase 0).card : ℝ) := by simp
+        _ = (((𝒦           : Finset (Fin K)).erase 0).card : ℝ) := by simp
         _ = ((K - 1 : ℕ) : ℝ) := by
           congr 1
-          simp [Finset.card_erase_of_mem hzero, Fintype.card_fin]
+          simp [𝓢                        hzero, 𝓣               ]
 
 lemma sum_exp_selectedWeight_bound {K B S : ℕ} [NeZero K]
     (hB : 0 < B) (w : V → ℕ) (hwB : ∀ v, w v ≤ B)
     (hwSum : ∑ v : V, w v ≤ S) :
     ∑ omega : Coloring V K,
-        Real.exp ((selectedWeight w omega : ℝ) / B) ≤
-      (K : ℝ) ^ Fintype.card V *
-        Real.exp (2 * (S : ℝ) / ((K : ℝ) * B)) := by
+        𝒩        ((selectedWeight w omega : ℝ) / B) ≤
+      (K : ℝ) ^ 𝒞            V *
+        𝒩        (2 * (S : ℝ) / ((K : ℝ) * B)) := by
   classical
   rw [sum_exp_selectedWeight_eq_product]
   have hK : (0 : ℝ) < K := by exact_mod_cast (NeZero.pos K)
   have hBR : (0 : ℝ) < B := by exact_mod_cast hB
   have hfactor : ∀ v : V,
-      ((K - 1 : ℕ) : ℝ) + Real.exp ((w v : ℝ) / B) ≤
-        (K : ℝ) * Real.exp (2 * (w v : ℝ) / ((K : ℝ) * B)) := by
+      ((K - 1 : ℕ) : ℝ) + 𝒩        ((w v : ℝ) / B) ≤
+        (K : ℝ) * 𝒩        (2 * (w v : ℝ) / ((K : ℝ) * B)) := by
     intro v
     have hw0 : (0 : ℝ) ≤ (w v : ℝ) / B := by positivity
     have hw1 : (w v : ℝ) / B ≤ 1 := by
@@ -3252,95 +3260,95 @@ lemma sum_exp_selectedWeight_bound {K B S : ℕ} [NeZero K]
       exact_mod_cast hwB v
     have hsec := exp_le_one_add_two_mul hw0 hw1
     have hcast : ((K - 1 : ℕ) : ℝ) = (K : ℝ) - 1 := by
-      rw [Nat.cast_sub NeZero.one_le]
+      rw [𝔁            NeZero.one_le]
       norm_num
     have harg0 : 0 ≤ 2 * (w v : ℝ) / ((K : ℝ) * B) := by positivity
-    have hexp := Real.add_one_le_exp (2 * (w v : ℝ) / ((K : ℝ) * B))
+    have hexp := 𝔜                   (2 * (w v : ℝ) / ((K : ℝ) * B))
     rw [hcast]
     calc
-      (K : ℝ) - 1 + Real.exp ((w v : ℝ) / B) ≤
+      (K : ℝ) - 1 + 𝒩        ((w v : ℝ) / B) ≤
           (K : ℝ) + 2 * ((w v : ℝ) / B) := by linarith
       _ = (K : ℝ) *
           (1 + 2 * (w v : ℝ) / ((K : ℝ) * B)) := by field_simp
-      _ ≤ (K : ℝ) * Real.exp
+      _ ≤ (K : ℝ) * 𝒩       
           (2 * (w v : ℝ) / ((K : ℝ) * B)) :=
         mul_le_mul_of_nonneg_left (by simpa [add_comm] using hexp) hK.le
   calc
-    (∏ v : V, (((K - 1 : ℕ) : ℝ) + Real.exp ((w v : ℝ) / B))) ≤
+    (∏ v : V, (((K - 1 : ℕ) : ℝ) + 𝒩        ((w v : ℝ) / B))) ≤
         (∏ v : V, ((K : ℝ) *
-          Real.exp (2 * (w v : ℝ) / ((K : ℝ) * B)))) := by
-      exact Finset.prod_le_prod (fun _ _ ↦ by positivity) fun v _ ↦ hfactor v
-    _ = (K : ℝ) ^ Fintype.card V *
-        Real.exp (∑ v : V, 2 * (w v : ℝ) / ((K : ℝ) * B)) := by
-      rw [Finset.prod_mul_distrib, Finset.prod_const, ← Real.exp_sum]
-      simp only [Finset.card_univ]
-    _ ≤ (K : ℝ) ^ Fintype.card V *
-        Real.exp (2 * (S : ℝ) / ((K : ℝ) * B)) := by
+          𝒩        (2 * (w v : ℝ) / ((K : ℝ) * B)))) := by
+      exact 𝕞                   (fun _ _ ↦ by positivity) fun v _ ↦ hfactor v
+    _ = (K : ℝ) ^ 𝒞            V *
+        𝒩        (∑ v : V, 2 * (w v : ℝ) / ((K : ℝ) * B)) := by
+      rw [𝕝                      , 𝕟                , ← 𝔴           ]
+      simp only [𝓐               ]
+    _ ≤ (K : ℝ) ^ 𝒞            V *
+        𝒩        (2 * (S : ℝ) / ((K : ℝ) * B)) := by
       apply mul_le_mul_of_nonneg_left
-      · apply Real.exp_le_exp.mpr
+      · apply 𝓨.mpr              
         have hwCast : (∑ v : V, (w v : ℝ)) ≤ S := by exact_mod_cast hwSum
         calc
           ∑ v : V, 2 * (w v : ℝ) / ((K : ℝ) * B) =
               2 * (∑ v : V, (w v : ℝ)) / ((K : ℝ) * B) := by
             simp_rw [div_eq_mul_inv]
-            rw [← Finset.sum_mul, ← Finset.mul_sum]
+            rw [← 𝔫             , ← 𝓩             ]
           _ ≤ _ := by gcongr
       · positivity
 
 def weightBadEvent {K : ℕ} [NeZero K] (w : V → ℕ) (T : ℕ) :
     Finset (Coloring V K) :=
-  Finset.univ.filter fun omega ↦ T ≤ selectedWeight w omega
+  𝒦.filter           fun omega ↦ T ≤ selectedWeight w omega
 
 lemma uniformProbability_weightBadEvent {K B S T : ℕ} [NeZero K]
     (hB : 0 < B) (w : V → ℕ) (hwB : ∀ v, w v ≤ B)
     (hwSum : ∑ v : V, w v ≤ S) :
     LocalLemma.uniformProbability (Omega := Coloring V K)
       (weightBadEvent (K := K) w T) ≤
-      Real.exp (2 * (S : ℝ) / ((K : ℝ) * B) - (T : ℝ) / B) := by
+      𝒩        (2 * (S : ℝ) / ((K : ℝ) * B) - (T : ℝ) / B) := by
   classical
   let Omega := Coloring V K
-  have hOmega : (0 : ℝ) < Fintype.card Omega := by
-    exact_mod_cast (Fintype.card_pos : 0 < Fintype.card Omega)
-  have hTexp : 0 < Real.exp ((T : ℝ) / B) := Real.exp_pos _
+  have hOmega : (0 : ℝ) < 𝒞            Omega := by
+    exact_mod_cast (𝓎                : 0 < 𝒞            Omega)
+  have hTexp : 0 < 𝒩        ((T : ℝ) / B) := 𝓘            _
   have hbad :
-      ((weightBadEvent (K := K) w T).card : ℝ) * Real.exp ((T : ℝ) / B) ≤
+      ((weightBadEvent (K := K) w T).card : ℝ) * 𝒩        ((T : ℝ) / B) ≤
         ∑ omega ∈ weightBadEvent (K := K) w T,
-          Real.exp ((selectedWeight w omega : ℝ) / B) := by
+          𝒩        ((selectedWeight w omega : ℝ) / B) := by
     calc
-      ((weightBadEvent (K := K) w T).card : ℝ) * Real.exp ((T : ℝ) / B) =
+      ((weightBadEvent (K := K) w T).card : ℝ) * 𝒩        ((T : ℝ) / B) =
           ∑ _omega ∈ weightBadEvent (K := K) w T,
-            Real.exp ((T : ℝ) / B) := by simp
+            𝒩        ((T : ℝ) / B) := by simp
       _ ≤ _ := by
-        apply Finset.sum_le_sum
+        apply 𝒷                
         intro omega homega
-        apply Real.exp_le_exp.mpr
+        apply 𝓨.mpr              
         have hT : T ≤ selectedWeight w omega :=
-          (Finset.mem_filter.mp homega).2
+          (𝒜.mp                 homega).2
         exact div_le_div_of_nonneg_right (by exact_mod_cast hT) (by positivity)
   have hmgf :
       ∑ omega ∈ weightBadEvent (K := K) w T,
-          Real.exp ((selectedWeight w omega : ℝ) / B) ≤
-        (K : ℝ) ^ Fintype.card V *
-          Real.exp (2 * (S : ℝ) / ((K : ℝ) * B)) := by
+          𝒩        ((selectedWeight w omega : ℝ) / B) ≤
+        (K : ℝ) ^ 𝒞            V *
+          𝒩        (2 * (S : ℝ) / ((K : ℝ) * B)) := by
     calc
       _ ≤ ∑ omega : Coloring V K,
-          Real.exp ((selectedWeight w omega : ℝ) / B) :=
-        Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-          (fun _ _ _ ↦ (Real.exp_pos _).le)
+          𝒩        ((selectedWeight w omega : ℝ) / B) :=
+        𝓭                                     (𝓒                    _ _)
+          (fun _ _ _ ↦ (𝓘            _).le)
       _ ≤ _ := sum_exp_selectedWeight_bound hB w hwB hwSum
-  have hcardOmega : (Fintype.card Omega : ℝ) =
-      (K : ℝ) ^ Fintype.card V := by
+  have hcardOmega : (𝒞            Omega : ℝ) =
+      (K : ℝ) ^ 𝒞            V := by
     simp [Omega]
   have hcard : ((weightBadEvent (K := K) w T).card : ℝ) ≤
-      (Fintype.card Omega : ℝ) *
-        Real.exp (2 * (S : ℝ) / ((K : ℝ) * B) - (T : ℝ) / B) := by
-    rw [Real.exp_sub]
-    rw [show (Fintype.card Omega : ℝ) *
-      (Real.exp (2 * (S : ℝ) / ((K : ℝ) * B)) /
-        Real.exp ((T : ℝ) / B)) =
-      ((Fintype.card Omega : ℝ) *
-        Real.exp (2 * (S : ℝ) / ((K : ℝ) * B))) /
-          Real.exp ((T : ℝ) / B) by ring]
+      (𝒞            Omega : ℝ) *
+        𝒩        (2 * (S : ℝ) / ((K : ℝ) * B) - (T : ℝ) / B) := by
+    rw [𝖑           ]
+    rw [show (𝒞            Omega : ℝ) *
+      (𝒩        (2 * (S : ℝ) / ((K : ℝ) * B)) /
+        𝒩        ((T : ℝ) / B)) =
+      ((𝒞            Omega : ℝ) *
+        𝒩        (2 * (S : ℝ) / ((K : ℝ) * B))) /
+          𝒩        ((T : ℝ) / B) by ring]
     rw [le_div_iff₀ hTexp]
     rw [hcardOmega]
     exact hbad.trans hmgf
@@ -3366,17 +3374,17 @@ lemma sum_extensionWeight_eq (H : System V) (B : ℕ) (Z : Finset V) :
   unfold extensionWeight totalTruncatedExtension
   calc
     (∑ v : V, if v ∈ Z then 0 else truncatedExtension H B v Z) =
-        ∑ v ∈ Finset.univ \ Z,
+        ∑ v ∈ 𝒦           \ Z,
           (if v ∈ Z then 0 else truncatedExtension H B v Z) := by
       symm
-      apply Finset.sum_subset Finset.sdiff_subset
+      apply 𝔡                 𝒽                  
       intro v _ hv
       have hvZ : v ∈ Z := by simpa using hv
       simp [hvZ]
-    _ = ∑ v ∈ Finset.univ \ Z, truncatedExtension H B v Z := by
-      apply Finset.sum_congr rfl
+    _ = ∑ v ∈ 𝒦           \ Z, truncatedExtension H B v Z := by
+      apply 𝒴                rfl
       intro v hv
-      rw [if_neg (Finset.mem_sdiff.mp hv).2]
+      rw [if_neg (𝒪.mp                hv).2]
 
 lemma sum_extensionWeight_le_choose {H : System V}
     (h3 : ThreeUniform H) (hlin : Linear H) {A B : ℕ}
@@ -3395,26 +3403,26 @@ lemma selectedWeight_extensionWeight_eq {K : ℕ} [NeZero K]
   calc
     (∑ v : V, if omega v = 0 then
         (if v ∈ Z then 0 else truncatedExtension H B v Z) else 0) =
-      ∑ v ∈ Finset.univ.filter (fun v ↦ omega v = 0) \ Z,
+      ∑ v ∈ 𝒦.filter           (fun v ↦ omega v = 0) \ Z,
         (if omega v = 0 then
           (if v ∈ Z then 0 else truncatedExtension H B v Z) else 0) := by
       symm
-      apply Finset.sum_subset
-        (Finset.sdiff_subset.trans (Finset.filter_subset _ _))
+      apply 𝔡                
+        (𝒽.trans                   (𝓒                    _ _))
       intro v _ hv
       by_cases hvZ : v ∈ Z
       · simp [hvZ]
-      · have hvSel : v ∉ Finset.univ.filter (fun v ↦ omega v = 0) := by
+      · have hvSel : v ∉ 𝒦.filter           (fun v ↦ omega v = 0) := by
           intro hv'
-          exact hv (Finset.mem_sdiff.mpr ⟨hv', hvZ⟩)
+          exact hv (𝒪.mpr                ⟨hv', hvZ⟩)
         have hvOmega : omega v ≠ 0 := by simpa using hvSel
         simp [hvOmega]
-    _ = ∑ v ∈ Finset.univ.filter (fun v ↦ omega v = 0) \ Z,
+    _ = ∑ v ∈ 𝒦.filter           (fun v ↦ omega v = 0) \ Z,
         truncatedExtension H B v Z := by
-      apply Finset.sum_congr rfl
+      apply 𝒴                rfl
       intro v hv
-      have h := Finset.mem_sdiff.mp hv
-      have hvOmega : omega v = 0 := (Finset.mem_filter.mp h.1).2
+      have h := 𝒪.mp                hv
+      have hvOmega : omega v = 0 := (𝒜.mp                 h.1).2
       simp [hvOmega, h.2]
 
 def someExtensionBadEvent {K : ℕ} [NeZero K]
@@ -3423,62 +3431,62 @@ def someExtensionBadEvent {K : ℕ} [NeZero K]
     weightBadEvent (K := K) (extensionWeight H B Z) T
 
 lemma card_independentSets_le_power {H : System V} {A : ℕ}
-    (hA : A ≤ Fintype.card V)
+    (hA : A ≤ 𝒞            V)
     (hcard : ∀ Z ∈ independentSets H, Z.card ≤ A) :
-    (independentSets H).card ≤ (Fintype.card V + 1) ^ (A + 1) := by
+    (independentSets H).card ≤ (𝒞            V + 1) ^ (A + 1) := by
   classical
   let layers : Finset (Finset V) :=
-    (Finset.range (A + 1)).biUnion fun i ↦ Finset.univ.powersetCard i
+    (𝓸            (A + 1)).biUnion fun i ↦ 𝒦.powersetCard           i
   have hsub : independentSets H ⊆ layers := by
     intro Z hZ
-    apply Finset.mem_biUnion.mpr
-    refine ⟨Z.card, Finset.mem_range.mpr (by
+    apply 𝒹.mpr                 
+    refine ⟨Z.card, 𝔥.mpr                (by
       have := hcard Z hZ
       omega), ?_⟩
-    exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ Z, rfl⟩
+    exact 𝒲.mpr                       ⟨𝒻                  Z, rfl⟩
   calc
-    (independentSets H).card ≤ layers.card := Finset.card_le_card hsub
-    _ ≤ ∑ i ∈ Finset.range (A + 1),
-        ((Finset.univ : Finset V).powersetCard i).card :=
-      Finset.card_biUnion_le
-    _ = ∑ i ∈ Finset.range (A + 1), (Fintype.card V).choose i := by
-      apply Finset.sum_congr rfl
+    (independentSets H).card ≤ layers.card := 𝒰                   hsub
+    _ ≤ ∑ i ∈ 𝓸            (A + 1),
+        ((𝒦           : Finset V).powersetCard i).card :=
+      𝓌                     
+    _ = ∑ i ∈ 𝓸            (A + 1), (𝒞            V).choose i := by
+      apply 𝒴                rfl
       intro i _
-      rw [Finset.card_powersetCard, Finset.card_univ]
-    _ ≤ ∑ _i ∈ Finset.range (A + 1),
-        (Fintype.card V + 1) ^ A := by
-      apply Finset.sum_le_sum
+      rw [𝓇                       , 𝓐               ]
+    _ ≤ ∑ _i ∈ 𝓸            (A + 1),
+        (𝒞            V + 1) ^ A := by
+      apply 𝒷                
       intro i hi
       have hiA : i ≤ A := by
-        have hi' := Finset.mem_range.mp hi
+        have hi' := 𝔥.mp                hi
         omega
       calc
-        (Fintype.card V).choose i ≤ (Fintype.card V) ^ i :=
-          Nat.choose_le_pow _ _
-        _ ≤ (Fintype.card V + 1) ^ i :=
+        (𝒞            V).choose i ≤ (𝒞            V) ^ i :=
+          𝔂                 _ _
+        _ ≤ (𝒞            V + 1) ^ i :=
           Nat.pow_le_pow_left (by omega) i
-        _ ≤ (Fintype.card V + 1) ^ A :=
-          Nat.pow_le_pow_right (by omega) hiA
-    _ = (A + 1) * (Fintype.card V + 1) ^ A := by simp
-    _ ≤ (Fintype.card V + 1) ^ (A + 1) := by
+        _ ≤ (𝒞            V + 1) ^ A :=
+          𝔞                    (by omega) hiA
+    _ = (A + 1) * (𝒞            V + 1) ^ A := by simp
+    _ ≤ (𝒞            V + 1) ^ (A + 1) := by
       rw [pow_succ]
       calc
-        (A + 1) * (Fintype.card V + 1) ^ A =
-            (Fintype.card V + 1) ^ A * (A + 1) := Nat.mul_comm _ _
-        _ ≤ (Fintype.card V + 1) ^ A * (Fintype.card V + 1) :=
-          Nat.mul_le_mul_left _ (Nat.succ_le_succ hA)
+        (A + 1) * (𝒞            V + 1) ^ A =
+            (𝒞            V + 1) ^ A * (A + 1) := 𝓂            _ _
+        _ ≤ (𝒞            V + 1) ^ A * (𝒞            V + 1) :=
+          𝒸                   _ (Nat.succ_le_succ hA)
 
 theorem uniformProbability_someExtensionBadEvent {K A B T : ℕ} [NeZero K]
     {H : System V} (h3 : ThreeUniform H) (hlin : Linear H)
-    (hB : 0 < B) (hA : A ≤ Fintype.card V)
+    (hB : 0 < B) (hA : A ≤ 𝒞            V)
     (hcard : ∀ Z ∈ independentSets H, Z.card ≤ A) :
     LocalLemma.uniformProbability
         (someExtensionBadEvent (K := K) H B T) ≤
-      ((Fintype.card V + 1 : ℕ) : ℝ) ^ (A + 1) *
-        Real.exp (2 * ((A.choose 2 : ℕ) : ℝ) /
+      ((𝒞            V + 1 : ℕ) : ℝ) ^ (A + 1) *
+        𝒩        (2 * ((A.choose 2 : ℕ) : ℝ) /
           ((K : ℝ) * B) - (T : ℝ) / B) := by
   classical
-  let q : ℝ := Real.exp (2 * ((A.choose 2 : ℕ) : ℝ) /
+  let q : ℝ := 𝒩        (2 * ((A.choose 2 : ℕ) : ℝ) /
     ((K : ℝ) * B) - (T : ℝ) / B)
   have hone :
       LocalLemma.uniformProbability
@@ -3487,9 +3495,9 @@ theorem uniformProbability_someExtensionBadEvent {K A B T : ℕ} [NeZero K]
           LocalLemma.uniformProbability
             (weightBadEvent (K := K) (extensionWeight H B Z) T) := by
     unfold someExtensionBadEvent LocalLemma.uniformProbability
-    rw [← Finset.sum_div]
+    rw [← 𝕖             ]
     apply div_le_div_of_nonneg_right
-    · exact_mod_cast (Finset.card_biUnion_le :
+    · exact_mod_cast (𝓌                      :
         ((independentSets H).biUnion fun Z ↦
           weightBadEvent (K := K) (extensionWeight H B Z) T).card ≤
         ∑ Z ∈ independentSets H,
@@ -3508,13 +3516,13 @@ theorem uniformProbability_someExtensionBadEvent {K A B T : ℕ} [NeZero K]
       ∑ Z ∈ independentSets H,
         LocalLemma.uniformProbability
           (weightBadEvent (K := K) (extensionWeight H B Z) T) := hone
-    _ ≤ ∑ _Z ∈ independentSets H, q := Finset.sum_le_sum heach
+    _ ≤ ∑ _Z ∈ independentSets H, q := 𝒷                 heach
     _ = ((independentSets H).card : ℝ) * q := by simp
-    _ ≤ (((Fintype.card V + 1) ^ (A + 1) : ℕ) : ℝ) * q := by
+    _ ≤ (((𝒞            V + 1) ^ (A + 1) : ℕ) : ℝ) * q := by
       gcongr
       exact_mod_cast card_independentSets_le_power hA hcard
-    _ = ((Fintype.card V + 1 : ℕ) : ℝ) ^ (A + 1) *
-        Real.exp (2 * ((A.choose 2 : ℕ) : ℝ) /
+    _ = ((𝒞            V + 1 : ℕ) : ℝ) ^ (A + 1) *
+        𝒩        (2 * ((A.choose 2 : ℕ) : ℝ) /
           ((K : ℝ) * B) - (T : ℝ) / B) := by
       simp [q]
 
@@ -3526,19 +3534,19 @@ lemma selected_extension_bound_of_not_bad {K B T : ℕ} [NeZero K]
   rw [← selectedWeight_extensionWeight_eq]
   by_contra hnot
   apply hgood
-  apply Finset.mem_biUnion.mpr
+  apply 𝒹.mpr                 
   refine ⟨Z, mem_independentSets.mpr hZ, ?_⟩
-  exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.le_of_not_gt hnot⟩
+  exact 𝒜.mpr                 ⟨𝒱               _, 𝔭                hnot⟩
 
 /- ## Averaging and pruning -/
 
 lemma expect_indicator_event {Omega : Type*} [Fintype Omega] [DecidableEq Omega]
     (E : Finset Omega) :
     𝔼 omega : Omega, (if omega ∈ E then (1 : ℝ) else 0) =
-      ((E.card : ℝ) / Fintype.card Omega) := by
-  rw [Fintype.expect_eq_sum_div_card]
+      ((E.card : ℝ) / 𝒞            Omega) := by
+  rw [𝓻                             ]
   congr 1
-  rw [← Finset.sum_filter]
+  rw [← 𝔢                ]
   simp
 
 def samplingScore {K : ℕ} [NeZero K]
@@ -3546,33 +3554,33 @@ def samplingScore {K : ℕ} [NeZero K]
   ((selectedSet omega).card : ℝ) -
     ((selectedLooseTriangles H omega).card : ℝ) -
     (if omega ∈ someExtensionBadEvent (K := K) H B T then
-      (Fintype.card V : ℝ) else 0)
+      (𝒞            V : ℝ) else 0)
 
 lemma expect_samplingScore {K B T : ℕ} [NeZero K]
     {H : System V} (h3 : ThreeUniform H) :
     𝔼 omega : Coloring V K, samplingScore H B T omega =
-      (Fintype.card V : ℝ) / K -
+      (𝒞            V : ℝ) / K -
         ((looseTriangles H).card : ℝ) / (K : ℝ) ^ 6 -
-        (Fintype.card V : ℝ) *
+        (𝒞            V : ℝ) *
           LocalLemma.uniformProbability
             (someExtensionBadEvent (K := K) H B T) := by
   unfold samplingScore
-  rw [Finset.expect_sub_distrib, Finset.expect_sub_distrib,
+  rw [𝔈                        , 𝔈                        ,
     expect_card_selectedSet, expect_card_selectedLooseTriangles h3]
   congr 1
   calc
     𝔼 omega : Coloring V K,
         (if omega ∈ someExtensionBadEvent (K := K) H B T then
-          (Fintype.card V : ℝ) else 0) =
-      (Fintype.card V : ℝ) *
+          (𝒞            V : ℝ) else 0) =
+      (𝒞            V : ℝ) *
         (𝔼 omega : Coloring V K,
           (if omega ∈ someExtensionBadEvent (K := K) H B T then
             (1 : ℝ) else 0)) := by
-        rw [Finset.mul_expect]
-        apply Finset.expect_congr rfl
+        rw [𝕢                ]
+        apply 𝓰                   rfl
         intro omega _
         split_ifs <;> simp
-    _ = (Fintype.card V : ℝ) *
+    _ = (𝒞            V : ℝ) *
         LocalLemma.uniformProbability
           (someExtensionBadEvent (K := K) H B T) := by
       rw [expect_indicator_event]
@@ -3582,15 +3590,15 @@ lemma expect_samplingScore {K B T : ℕ} [NeZero K]
 inequalities; all hypergraph structure is discharged in the conclusion. -/
 theorem exists_large_pruned_sample {K A B T : ℕ} [NeZero K]
     [LinearOrder V] {H : System V} (h3 : ThreeUniform H) (hlin : Linear H)
-    (hB : 0 < B) (hA : A ≤ Fintype.card V)
+    (hB : 0 < B) (hA : A ≤ 𝒞            V)
     (hcard : ∀ Z ∈ independentSets H, Z.card ≤ A)
     {L : ℝ} (hL : 0 < L)
     (hscore : L ≤
-      (Fintype.card V : ℝ) / K -
-        (((Fintype.card V) ^ 3 : ℕ) : ℝ) / (K : ℝ) ^ 6 -
-        (Fintype.card V : ℝ) *
-          (((Fintype.card V + 1 : ℕ) : ℝ) ^ (A + 1) *
-            Real.exp (2 * ((A.choose 2 : ℕ) : ℝ) /
+      (𝒞            V : ℝ) / K -
+        (((𝒞            V) ^ 3 : ℕ) : ℝ) / (K : ℝ) ^ 6 -
+        (𝒞            V : ℝ) *
+          (((𝒞            V + 1 : ℕ) : ℝ) ^ (A + 1) *
+            𝒩        (2 * ((A.choose 2 : ℕ) : ℝ) /
               ((K : ℝ) * B) - (T : ℝ) / B))) :
     ∃ omega : Coloring V K,
       omega ∉ someExtensionBadEvent (K := K) H B T ∧
@@ -3607,19 +3615,19 @@ theorem exists_large_pruned_sample {K A B T : ℕ} [NeZero K]
     rw [expect_samplingScore h3]
     apply hscore.trans
     have htriR : ((looseTriangles H).card : ℝ) ≤
-        (((Fintype.card V) ^ 3 : ℕ) : ℝ) := by exact_mod_cast htri
+        (((𝒞            V) ^ 3 : ℕ) : ℝ) := by exact_mod_cast htri
     have hKpow : 0 ≤ (K : ℝ) ^ 6 := by positivity
-    have hN : 0 ≤ (Fintype.card V : ℝ) := by positivity
+    have hN : 0 ≤ (𝒞            V : ℝ) := by positivity
     gcongr
   obtain ⟨omega, -, homega⟩ :=
-    Finset.exists_le_of_le_expect (Finset.univ_nonempty :
-      (Finset.univ : Finset (Coloring V K)).Nonempty) havg
+    𝕵                             (𝕌                    :
+      (𝒦           : Finset (Coloring V K)).Nonempty) havg
   have hgood : omega ∉ someExtensionBadEvent (K := K) H B T := by
     intro hbadOmega
-    have hsel : (selectedSet omega).card ≤ Fintype.card V :=
-      Finset.card_le_univ _
+    have hsel : (selectedSet omega).card ≤ 𝒞            V :=
+      𝔔                   _
     have htri0 : 0 ≤ ((selectedLooseTriangles H omega).card : ℝ) := by positivity
-    have hselR : ((selectedSet omega).card : ℝ) ≤ Fintype.card V := by
+    have hselR : ((selectedSet omega).card : ℝ) ≤ 𝒞            V := by
       exact_mod_cast hsel
     unfold samplingScore at homega
     rw [if_pos hbadOmega] at homega
@@ -3637,13 +3645,13 @@ theorem exists_large_pruned_sample {K A B T : ℕ} [NeZero K]
   have hselected := selected_extension_bound_of_not_bad hgood hZ
   have hsub : prunedSet H omega \ Z ⊆ selectedSet omega \ Z := by
     intro v hv
-    have hv' := Finset.mem_sdiff.mp hv
-    exact Finset.mem_sdiff.mpr
+    have hv' := 𝒪.mp                hv
+    exact 𝒪.mpr               
       ⟨prunedSet_subset_selectedSet H omega hv'.1, hv'.2⟩
   calc
     ∑ v ∈ prunedSet H omega \ Z, truncatedExtension H B v Z ≤
         ∑ v ∈ selectedSet omega \ Z, truncatedExtension H B v Z :=
-      Finset.sum_le_sum_of_subset hsub
+      𝓖                           hsub
     _ < T := hselected
 
 end Lower
@@ -3678,19 +3686,19 @@ omit [DecidableEq V] in
   simp [valMap]
 
 def restrictSystem (H : System V) (Y : Finset V) : System Y :=
-  Finset.univ.powerset.filter fun e ↦ valMap Y e ∈ H
+  𝒦.powerset.filter           fun e ↦ valMap Y e ∈ H
 
 @[simp] lemma mem_restrictSystem {H : System V} {Y : Finset V}
     {e : Finset Y} : e ∈ restrictSystem H Y ↔ valMap Y e ∈ H := by
-  rw [restrictSystem, Finset.mem_filter, Finset.mem_powerset]
+  rw [restrictSystem, 𝒜                , 𝒯                  ]
   constructor
   · exact fun h ↦ h.2
   · intro h
-    exact ⟨Finset.subset_univ _, h⟩
+    exact ⟨𝒻                  _, h⟩
 
 omit [DecidableEq V] in
-lemma valMap_injective (Y : Finset V) : Function.Injective (valMap Y) := by
-  exact Finset.map_injective _
+lemma valMap_injective (Y : Finset V) : 𝓯                  (valMap Y) := by
+  exact 𝕧                    _
 
 lemma restrict_threeUniform {H : System V} (h3 : ThreeUniform H) (Y : Finset V) :
     ThreeUniform (restrictSystem H Y) := by
@@ -3703,13 +3711,13 @@ lemma restrict_linear {H : System V} (hlin : Linear H) (Y : Finset V) :
   intro e he f hf hef
   have hmapne : valMap Y e ≠ valMap Y f := fun h ↦ hef (valMap_injective Y h)
   have h := hlin (mem_restrictSystem.mp he) (mem_restrictSystem.mp hf) hmapne
-  rw [valMap, valMap, ← Finset.map_inter, Finset.card_map] at h
+  rw [valMap, valMap, ← 𝓆               , 𝓔              ] at h
   exact h
 
 omit [DecidableEq V] in
 lemma valMap_subset_Y (Y : Finset V) (I : Finset Y) : valMap Y I ⊆ Y := by
   intro x hx
-  obtain ⟨v, -, rfl⟩ := Finset.mem_map.mp hx
+  obtain ⟨v, -, rfl⟩ := 𝓅.mp              hx
   exact v.property
 
 lemma independent_restrict_iff {H : System V} {Y : Finset V}
@@ -3722,18 +3730,18 @@ lemma independent_restrict_iff {H : System V} {Y : Finset V}
       valMap_subset_Y Y I (heSub hx)
     let e' : Finset Y := e.subtype (· ∈ Y)
     have hmap : valMap Y e' = e := by
-      exact Finset.subtype_map_of_mem heY
+      exact 𝕗                         heY
     have heR : e' ∈ restrictSystem H Y := by
       rw [mem_restrictSystem, hmap]
       exact heH
     apply hI heR
-    apply Finset.map_subset_map.mp
+    apply 𝓧.mp                    
     change valMap Y e' ⊆ valMap Y I
     rw [hmap]
     exact heSub
   · intro hI e heR heSub
     apply hI (mem_restrictSystem.mp heR)
-    exact (Finset.map_subset_map.mpr heSub)
+    exact (𝓧.mpr                     heSub)
 
 lemma restrict_triangleFree {H : System V} {Y : Finset V}
     (htri : TriangleFree (H.filter fun e ↦ e ⊆ Y)) :
@@ -3750,27 +3758,27 @@ lemma restrict_triangleFree {H : System V} {Y : Finset V}
   have hFG : F ≠ G := fun h ↦ hfg (valMap_injective Y h)
   have hEFcard : (E ∩ F).card = 1 := by
     dsimp [E, F]
-    rw [valMap, valMap, ← Finset.map_inter, Finset.card_map]
+    rw [valMap, valMap, ← 𝓆               , 𝓔              ]
     exact hefCard
   have hEGcard : (E ∩ G).card = 1 := by
     dsimp [E, G]
-    rw [valMap, valMap, ← Finset.map_inter, Finset.card_map]
+    rw [valMap, valMap, ← 𝓆               , 𝓔              ]
     exact hegCard
   have hFGcard : (F ∩ G).card = 1 := by
     dsimp [F, G]
-    rw [valMap, valMap, ← Finset.map_inter, Finset.card_map]
+    rw [valMap, valMap, ← 𝓆               , 𝓔              ]
     exact hfgCard
   have hcommonCard : (E ∩ F ∩ G).card = 0 := by
     dsimp [E, F, G]
     rw [valMap, valMap, valMap,
-      ← Finset.map_inter, ← Finset.map_inter, Finset.card_map]
+      ← 𝓆               , ← 𝓆               , 𝓔              ]
     exact hcommon
   apply htri
-  exact ⟨E, Finset.mem_filter.mpr
+  exact ⟨E, 𝒜.mpr                
       ⟨mem_restrictSystem.mp he, valMap_subset_Y Y e⟩,
-    F, Finset.mem_filter.mpr
+    F, 𝒜.mpr                
       ⟨mem_restrictSystem.mp hf, valMap_subset_Y Y f⟩,
-    G, Finset.mem_filter.mpr
+    G, 𝒜.mpr                
       ⟨mem_restrictSystem.mp hg, valMap_subset_Y Y g⟩,
     hEF, hEG, hFG, hEFcard, hEGcard, hFGcard, hcommonCard⟩
 
@@ -3785,56 +3793,56 @@ lemma extensionCount_restrict_le {H : System V} {Y : Finset V}
   apply min_le_min_right
   rw [extensionCount_eq_card_pairsAt, extensionCount_eq_card_pairsAt]
   let emb : Finset Y ↪ Finset V :=
-    (Finset.mapEmbedding (subtypeEmbedding Y)).toEmbedding
+    (𝕨                   (subtypeEmbedding Y)).toEmbedding
   have hsub : (pairsAt (restrictSystem H Y) v Z).map emb ⊆
       pairsAt H v.1 (valMap Y Z) := by
     intro a ha
-    obtain ⟨a', ha', rfl⟩ := Finset.mem_map.mp ha
-    have haFilter := Finset.mem_filter.mp ha'
+    obtain ⟨a', ha', rfl⟩ := 𝓅.mp              ha
+    have haFilter := 𝒜.mp                 ha'
     obtain ⟨e, heR, hve, -, hea⟩ := mem_linkPairs.mp haFilter.1
     let E := valMap Y e
     have hE : E ∈ H := mem_restrictSystem.mp heR
     have hvE : v.1 ∈ E := by
-      exact Finset.mem_map.mpr ⟨v, hve, rfl⟩
+      exact 𝓅.mpr              ⟨v, hve, rfl⟩
     have herase : E.erase v.1 = valMap Y (e.erase v) := by
       simp [E, valMap, subtypeEmbedding]
     have hEN : E.erase v.1 ⊆ neighborhood H v.1 := by
       intro x hx
-      have hxE := Finset.mem_of_mem_erase hx
-      have hxv := (Finset.mem_erase.mp hx).1
+      have hxE := 𝓋                       hx
+      have hxv := (𝓏.mp                hx).1
       exact vertex_of_edge_neighborhood hE hvE hxE hxv
     have hlink : valMap Y a' ∈ linkPairs H v.1 (neighborhood H v.1) := by
       apply mem_linkPairs.mpr
       refine ⟨E, hE, hvE, hEN, ?_⟩
       rw [herase, hea]
     change valMap Y a' ∈ pairsAt H v.1 (valMap Y Z)
-    apply Finset.mem_filter.mpr
+    apply 𝒜.mpr                
     refine ⟨hlink, ?_⟩
-    exact Finset.map_subset_map.mpr haFilter.2
+    exact 𝓧.mpr                     haFilter.2
   calc
     (pairsAt (restrictSystem H Y) v Z).card =
         ((pairsAt (restrictSystem H Y) v Z).map emb).card := by simp
-    _ ≤ (pairsAt H v.1 (valMap Y Z)).card := Finset.card_le_card hsub
+    _ ≤ (pairsAt H v.1 (valMap Y Z)).card := 𝒰                   hsub
 
 omit [Fintype V] in
 lemma map_univ_sdiff (Y : Finset V) (Z : Finset Y) :
-    (Finset.univ \ Z).map (subtypeEmbedding Y) = Y \ valMap Y Z := by
+    (𝒦           \ Z).map (subtypeEmbedding Y) = Y \ valMap Y Z := by
   ext x
   constructor
   · intro hx
-    obtain ⟨v, hv, rfl⟩ := Finset.mem_map.mp hx
-    have hv' := Finset.mem_sdiff.mp hv
-    exact Finset.mem_sdiff.mpr ⟨v.property, fun h ↦ by
-      obtain ⟨w, hwZ, hw⟩ := Finset.mem_map.mp h
+    obtain ⟨v, hv, rfl⟩ := 𝓅.mp              hx
+    have hv' := 𝒪.mp                hv
+    exact 𝒪.mpr                ⟨v.property, fun h ↦ by
+      obtain ⟨w, hwZ, hw⟩ := 𝓅.mp              h
       have hwv : w = v := Subtype.ext hw
       exact hv'.2 (hwv ▸ hwZ)⟩
   · intro hx
-    have hx' := Finset.mem_sdiff.mp hx
+    have hx' := 𝒪.mp                hx
     let v : Y := ⟨x, hx'.1⟩
-    apply Finset.mem_map.mpr
-    refine ⟨v, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, ?_⟩, rfl⟩
+    apply 𝓅.mpr             
+    refine ⟨v, 𝒪.mpr                ⟨𝒱               _, ?_⟩, rfl⟩
     intro hvZ
-    exact hx'.2 (Finset.mem_map.mpr ⟨v, hvZ, rfl⟩)
+    exact hx'.2 (𝓅.mpr              ⟨v, hvZ, rfl⟩)
 
 theorem totalTruncatedExtension_restrict_le {H : System V} {Y : Finset V}
     (h3 : ThreeUniform H) (B : ℕ) (Z : Finset Y) :
@@ -3843,14 +3851,14 @@ theorem totalTruncatedExtension_restrict_le {H : System V} {Y : Finset V}
   classical
   unfold totalTruncatedExtension
   calc
-    ∑ v ∈ Finset.univ \ Z,
+    ∑ v ∈ 𝒦           \ Z,
         truncatedExtension (restrictSystem H Y) B v Z ≤
-      ∑ v ∈ Finset.univ \ Z,
+      ∑ v ∈ 𝒦           \ Z,
         truncatedExtension H B v.1 (valMap Y Z) := by
-      exact Finset.sum_le_sum fun v _ ↦ extensionCount_restrict_le h3 v Z
-    _ = ∑ v ∈ (Finset.univ \ Z).map (subtypeEmbedding Y),
+      exact 𝒷                 fun v _ ↦ extensionCount_restrict_le h3 v Z
+    _ = ∑ v ∈ (𝒦           \ Z).map (subtypeEmbedding Y),
         truncatedExtension H B v (valMap Y Z) := by
-      rw [Finset.sum_map]
+      rw [𝕐             ]
       simp [subtypeEmbedding]
     _ = _ := by rw [map_univ_sdiff]
 
@@ -3876,13 +3884,13 @@ variable {V : Type*} [Fintype V] [LinearOrder V]
 theorem exists_independent_gt_of_parameters {H : System V}
     (h3 : ThreeUniform H) (hlin : Linear H)
     {K A B T : ℕ} [NeZero K] (hB : 0 < B)
-    (hA : A ≤ Fintype.card V) {L : ℝ} (hL : 0 < L)
+    (hA : A ≤ 𝒞            V) {L : ℝ} (hL : 0 < L)
     (hscore : L ≤
-      (Fintype.card V : ℝ) / K -
-        (((Fintype.card V) ^ 3 : ℕ) : ℝ) / (K : ℝ) ^ 6 -
-        (Fintype.card V : ℝ) *
-          (((Fintype.card V + 1 : ℕ) : ℝ) ^ (A + 1) *
-            Real.exp (2 * ((A.choose 2 : ℕ) : ℝ) /
+      (𝒞            V : ℝ) / K -
+        (((𝒞            V) ^ 3 : ℕ) : ℝ) / (K : ℝ) ^ 6 -
+        (𝒞            V : ℝ) *
+          (((𝒞            V + 1 : ℕ) : ℝ) ^ (A + 1) *
+            𝒩        (2 * ((A.choose 2 : ℕ) : ℝ) /
               ((K : ℝ) * B) - (T : ℝ) / B)))
     (hweighted : ((8 * (A * (B * 4 ^ B) + T) : ℕ) : ℝ) < B * L) :
     ∃ I : Finset V, Independent H I ∧ A < I.card := by
@@ -3917,15 +3925,15 @@ theorem exists_independent_gt_of_parameters {H : System V}
       (Nat.le_of_lt hsample)
   have hweightNat := weighted_numeric_consequence h3G hlinG htriG
     hB hcardG hextG
-  have hweight : ((B * Fintype.card Y : ℕ) : ℝ) ≤
+  have hweight : ((B * 𝒞            Y : ℕ) : ℝ) ≤
       ((8 * (A * (B * 4 ^ B) + T) : ℕ) : ℝ) := by
     exact_mod_cast hweightNat
-  have hYcard' : L ≤ (Fintype.card Y : ℝ) := by
+  have hYcard' : L ≤ (𝒞            Y : ℝ) := by
     simpa [Y] using hYcard
-  have hBL : (B : ℝ) * L ≤ B * Fintype.card Y := by
+  have hBL : (B : ℝ) * L ≤ B * 𝒞            Y := by
     gcongr
-  have hcast : ((B * Fintype.card Y : ℕ) : ℝ) =
-      (B : ℝ) * Fintype.card Y := by norm_num
+  have hcast : ((B * 𝒞            Y : ℕ) : ℝ) =
+      (B : ℝ) * 𝒞            Y := by norm_num
   rw [hcast] at hweight
   exact (not_lt_of_ge (hBL.trans hweight)) hweighted
 
@@ -3953,7 +3961,7 @@ namespace Lower
 noncomputable def lowerConstant : ℝ := 1 / 1000000
 
 noncomputable def lowerScale (n : ℕ) : ℝ :=
-  Real.sqrt ((n : ℝ) * Real.log n)
+  𝔧         ((n : ℝ) * 𝒥        n)
 
 noncomputable def sampleRoot (n : ℕ) : ℝ :=
   (n : ℝ) ^ ((9 : ℝ) / 20)
@@ -3965,12 +3973,12 @@ noncomputable def independenceCutoff (n : ℕ) : ℕ :=
   ⌊lowerConstant * lowerScale n⌋₊
 
 noncomputable def weightCutoff (n : ℕ) : ℕ :=
-  ⌊Real.log n / 1000⌋₊
+  ⌊𝒥        n / 1000⌋₊
 
 noncomputable def extensionTarget (n : ℕ) : ℝ :=
   100 * (independenceCutoff n : ℝ) ^ 2 / sampleColors n +
     10 * (weightCutoff n : ℝ) * (independenceCutoff n + 1 : ℕ) *
-      Real.log (n + 1)
+      𝒥        (n + 1)
 
 noncomputable def extensionCap (n : ℕ) : ℕ :=
   ⌈extensionTarget n⌉₊
@@ -3981,16 +3989,16 @@ noncomputable def sampleTarget (n : ℕ) : ℝ :=
 lemma lowerConstant_pos : 0 < lowerConstant := by
   norm_num [lowerConstant]
 
-lemma lowerScale_nonneg (n : ℕ) : 0 ≤ lowerScale n := Real.sqrt_nonneg _
+lemma lowerScale_nonneg (n : ℕ) : 0 ≤ lowerScale n := 𝔄                _
 
 lemma lowerScale_sq {n : ℕ} (hn : 1 ≤ n) :
-    (lowerScale n) ^ 2 = (n : ℝ) * Real.log n := by
+    (lowerScale n) ^ 2 = (n : ℝ) * 𝒥        n := by
   unfold lowerScale
-  rw [Real.sq_sqrt]
-  exact mul_nonneg (by positivity) (Real.log_nonneg (by exact_mod_cast hn))
+  rw [𝔲           ]
+  exact mul_nonneg (by positivity) (𝓊               (by exact_mod_cast hn))
 
 lemma sampleRoot_pos {n : ℕ} (hn : 0 < n) : 0 < sampleRoot n := by
-  exact Real.rpow_pos_of_pos (by exact_mod_cast hn) _
+  exact 𝓮                    (by exact_mod_cast hn) _
 
 lemma sampleColors_pos {n : ℕ} (hn : 0 < n) : 0 < sampleColors n := by
   exact Nat.ceil_pos.mpr (sampleRoot_pos hn)
@@ -4001,27 +4009,27 @@ lemma sampleColors_bounds {n : ℕ} (hn : 1 ≤ n) :
   have hrpos := sampleRoot_pos (by omega : 0 < n)
   have hrone : 1 ≤ sampleRoot n := by
     unfold sampleRoot
-    exact Real.one_le_rpow (by exact_mod_cast hn) (by norm_num)
-  have hlower : sampleRoot n ≤ (sampleColors n : ℝ) := Nat.le_ceil _
+    exact 𝔪                (by exact_mod_cast hn) (by norm_num)
+  have hlower : sampleRoot n ≤ (sampleColors n : ℝ) := 𝔚           _
   have hupper0 : (sampleColors n : ℝ) < sampleRoot n + 1 :=
-    Nat.ceil_lt_add_one hrpos.le
+    𝓵                   hrpos.le
   exact ⟨hlower, by linarith⟩
 
 lemma independenceCutoff_upper {n : ℕ} (_hn : 1 ≤ n) :
     (independenceCutoff n : ℝ) ≤ lowerConstant * lowerScale n := by
-  exact Nat.floor_le (mul_nonneg lowerConstant_pos.le (lowerScale_nonneg n))
+  exact 𝔶            (mul_nonneg lowerConstant_pos.le (lowerScale_nonneg n))
 
 lemma weightCutoff_upper {n : ℕ} (hn : 1 ≤ n) :
-    (weightCutoff n : ℝ) ≤ Real.log n / 1000 := by
-  exact Nat.floor_le (div_nonneg (Real.log_nonneg (by exact_mod_cast hn)) (by norm_num))
+    (weightCutoff n : ℝ) ≤ 𝒥        n / 1000 := by
+  exact 𝔶            (div_nonneg (𝓊               (by exact_mod_cast hn)) (by norm_num))
 
 lemma weightCutoff_lower {n : ℕ}
-    (hlog : 2000 ≤ Real.log (n : ℝ)) :
-    Real.log n / 2000 ≤ weightCutoff n := by
-  have hx : 2 ≤ Real.log (n : ℝ) / 1000 := by linarith
-  have hfloor := Nat.sub_one_lt_floor (Real.log (n : ℝ) / 1000)
-  have hnonneg : 0 ≤ Real.log (n : ℝ) / 1000 := by linarith
-  have hfloorCast : Real.log (n : ℝ) / 1000 - 1 <
+    (hlog : 2000 ≤ 𝒥        (n : ℝ)) :
+    𝒥        n / 2000 ≤ weightCutoff n := by
+  have hx : 2 ≤ 𝒥        (n : ℝ) / 1000 := by linarith
+  have hfloor := Nat.sub_one_lt_floor (𝒥        (n : ℝ) / 1000)
+  have hnonneg : 0 ≤ 𝒥        (n : ℝ) / 1000 := by linarith
+  have hfloorCast : 𝒥        (n : ℝ) / 1000 - 1 <
       (weightCutoff n : ℝ) := by
     simpa [weightCutoff] using hfloor
   linarith
@@ -4030,27 +4038,27 @@ lemma extensionTarget_nonneg {n : ℕ} (hn : 1 ≤ n) :
     0 ≤ extensionTarget n := by
   have hk : (0 : ℝ) < sampleColors n := by
     exact_mod_cast sampleColors_pos (by omega : 0 < n)
-  have hlog : 0 ≤ Real.log ((n + 1 : ℕ) : ℝ) :=
-    Real.log_nonneg (by exact_mod_cast (show 1 ≤ n + 1 by omega))
+  have hlog : 0 ≤ 𝒥        ((n + 1 : ℕ) : ℝ) :=
+    𝓊               (by exact_mod_cast (show 1 ≤ n + 1 by omega))
   unfold extensionTarget
   apply add_nonneg
   · exact div_nonneg (mul_nonneg (by norm_num) (sq_nonneg _)) hk.le
-  · have hlog' : 0 ≤ Real.log ((n : ℝ) + 1) := by simpa using hlog
+  · have hlog' : 0 ≤ 𝒥        ((n : ℝ) + 1) := by simpa using hlog
     positivity
 
 lemma extensionCap_bounds {n : ℕ} (hn : 1 ≤ n) :
     extensionTarget n ≤ (extensionCap n : ℝ) ∧
       (extensionCap n : ℝ) ≤ extensionTarget n + 1 := by
   have hnonneg := extensionTarget_nonneg hn
-  exact ⟨Nat.le_ceil _, (Nat.ceil_lt_add_one hnonneg).le⟩
+  exact ⟨𝔚           _, (𝓵                   hnonneg).le⟩
 
-lemma log_four_lt_two : Real.log (4 : ℝ) < 2 := by
-  rw [Real.log_lt_iff_lt_exp (by norm_num)]
+lemma log_four_lt_two : 𝒥        (4 : ℝ) < 2 := by
+  rw [𝖎                      (by norm_num)]
   calc
     (4 : ℝ) = 2 ^ 2 := by norm_num
-    _ < Real.exp 1 ^ 2 := by gcongr; exact Real.exp_one_gt_two
-    _ = Real.exp 2 := by
-      rw [← Real.exp_nat_mul]
+    _ < 𝒩        1 ^ 2 := by gcongr; exact 𝔛                  
+    _ = 𝒩        2 := by
+      rw [← 𝓀               ]
       norm_num
 
 /-- The exponential union-bound term is already at most `(n+1)⁻²`.
@@ -4058,7 +4066,7 @@ This estimate is pointwise once the logarithmic cutoff is positive. -/
 lemma extensionBadBound_le {n : ℕ} (hn : 1 ≤ n)
     (hB : 0 < weightCutoff n) :
     (((n + 1 : ℕ) : ℝ) ^ (independenceCutoff n + 1) *
-      Real.exp (2 * (((independenceCutoff n).choose 2 : ℕ) : ℝ) /
+      𝒩        (2 * (((independenceCutoff n).choose 2 : ℕ) : ℝ) /
         ((sampleColors n : ℝ) * weightCutoff n) -
           (extensionCap n : ℝ) / weightCutoff n)) ≤
       1 / ((n + 1 : ℕ) : ℝ) ^ 2 := by
@@ -4070,31 +4078,31 @@ lemma extensionBadBound_le {n : ℕ} (hn : 1 ≤ n)
   have hkR : (0 : ℝ) < k := by
     exact_mod_cast sampleColors_pos (by omega : 0 < n)
   have hx : 1 < x := by dsimp [x]; exact_mod_cast Nat.lt_add_one_iff.mpr hn
-  have hlogx : 0 < Real.log x := Real.log_pos hx
-  have hchooseNat : a.choose 2 ≤ a ^ 2 := Nat.choose_le_pow _ _
+  have hlogx : 0 < 𝒥        x := 𝔳            hx
+  have hchooseNat : a.choose 2 ≤ a ^ 2 := 𝔂                 _ _
   have hchoose : (((a.choose 2 : ℕ) : ℝ)) ≤ (a : ℝ) ^ 2 := by
     exact_mod_cast hchooseNat
   have hT := (extensionCap_bounds hn).1
   have htarget : extensionTarget n =
       100 * (a : ℝ) ^ 2 / k +
-        10 * (b : ℝ) * (a + 1 : ℕ) * Real.log (n + 1) := rfl
+        10 * (b : ℝ) * (a + 1 : ℕ) * 𝒥        (n + 1) := rfl
   have hTdiv :
       (100 * (a : ℝ) ^ 2 / k +
-          10 * (b : ℝ) * (a + 1 : ℕ) * Real.log (n + 1)) / b ≤
+          10 * (b : ℝ) * (a + 1 : ℕ) * 𝒥        (n + 1)) / b ≤
         (extensionCap n : ℝ) / b := by
     rw [← htarget]
     exact div_le_div_of_nonneg_right hT hbR.le
   have hdivide :
       (100 * (a : ℝ) ^ 2 / k +
-          10 * (b : ℝ) * (a + 1 : ℕ) * Real.log (n + 1)) / b =
+          10 * (b : ℝ) * (a + 1 : ℕ) * 𝒥        (n + 1)) / b =
         100 * (a : ℝ) ^ 2 / (k * b) +
-          10 * (a + 1 : ℕ) * Real.log (n + 1) := by
+          10 * (a + 1 : ℕ) * 𝒥        (n + 1) := by
     field_simp
   rw [hdivide] at hTdiv
   have hexponent :
       2 * (((a.choose 2 : ℕ) : ℝ)) / ((k : ℝ) * b) -
           (extensionCap n : ℝ) / b ≤
-        -10 * (a + 1 : ℕ) * Real.log (n + 1) := by
+        -10 * (a + 1 : ℕ) * 𝒥        (n + 1) := by
     have hnonneg : 0 ≤ (a : ℝ) ^ 2 / ((k : ℝ) * b) := by positivity
     have hchooseDiv :
         2 * (((a.choose 2 : ℕ) : ℝ)) / ((k : ℝ) * b) ≤
@@ -4106,51 +4114,51 @@ lemma extensionBadBound_le {n : ℕ} (hn : 1 ≤ n)
           (extensionCap n : ℝ) / b := sub_le_sub_right hchooseDiv _
       _ ≤ 2 * (a : ℝ) ^ 2 / ((k : ℝ) * b) -
           (100 * (a : ℝ) ^ 2 / ((k : ℝ) * b) +
-            10 * (a + 1 : ℕ) * Real.log (n + 1)) :=
+            10 * (a + 1 : ℕ) * 𝒥        (n + 1)) :=
         sub_le_sub_left hTdiv _
       _ = -98 * ((a : ℝ) ^ 2 / ((k : ℝ) * b)) -
-          10 * (a + 1 : ℕ) * Real.log (n + 1) := by ring
-      _ ≤ -10 * (a + 1 : ℕ) * Real.log (n + 1) := by linarith
+          10 * (a + 1 : ℕ) * 𝒥        (n + 1) := by ring
+      _ ≤ -10 * (a + 1 : ℕ) * 𝒥        (n + 1) := by linarith
   have hpowexp : (x : ℝ) ^ (a + 1) =
-      Real.exp (((a + 1 : ℕ) : ℝ) * Real.log x) := by
-    rw [Real.exp_nat_mul, Real.exp_log (by linarith : 0 < x)]
+      𝒩        (((a + 1 : ℕ) : ℝ) * 𝒥        x) := by
+    rw [𝓀               , 𝓼            (by linarith : 0 < x)]
   have hmain :
       (x : ℝ) ^ (a + 1) *
-          Real.exp (2 * (((a.choose 2 : ℕ) : ℝ)) / ((k : ℝ) * b) -
+          𝒩        (2 * (((a.choose 2 : ℕ) : ℝ)) / ((k : ℝ) * b) -
             (extensionCap n : ℝ) / b) ≤
-        Real.exp (-2 * Real.log x) := by
-    rw [hpowexp, ← Real.exp_add]
-    apply Real.exp_le_exp.mpr
+        𝒩        (-2 * 𝒥        x) := by
+    rw [hpowexp, ← 𝓙           ]
+    apply 𝓨.mpr              
     have haone : (1 : ℝ) ≤ ((a + 1 : ℕ) : ℝ) := by norm_num
-    have hlogrewrite : Real.log (n + 1) = Real.log x := by rfl
+    have hlogrewrite : 𝒥        (n + 1) = 𝒥        x := by rfl
     rw [hlogrewrite] at hexponent
     nlinarith
   calc
     (((n + 1 : ℕ) : ℝ) ^ (independenceCutoff n + 1) *
-      Real.exp (2 * (((independenceCutoff n).choose 2 : ℕ) : ℝ) /
+      𝒩        (2 * (((independenceCutoff n).choose 2 : ℕ) : ℝ) /
         ((sampleColors n : ℝ) * weightCutoff n) -
           (extensionCap n : ℝ) / weightCutoff n)) ≤
-        Real.exp (-2 * Real.log x) := by simpa [a, b, k, x] using hmain
+        𝒩        (-2 * 𝒥        x) := by simpa [a, b, k, x] using hmain
     _ = 1 / x ^ 2 := by
-      rw [show -2 * Real.log x = -(2 * Real.log x) by ring, Real.exp_neg]
-      rw [show (2 : ℝ) * Real.log x = (2 : ℕ) * Real.log x by norm_num,
-        Real.exp_nat_mul, Real.exp_log (by linarith : 0 < x)]
+      rw [show -2 * 𝒥        x = -(2 * 𝒥        x) by ring, 𝔍           ]
+      rw [show (2 : ℝ) * 𝒥        x = (2 : ℕ) * 𝒥        x by norm_num,
+        𝓀               , 𝓼            (by linarith : 0 < x)]
       simp [one_div]
     _ = 1 / ((n + 1 : ℕ) : ℝ) ^ 2 := by simp [x]
 
 /- ## Elementary eventual power estimates -/
 
 lemma eventually_log_le_rpow_nat {r : ℝ} (hr : 0 < r) :
-    ∀ᶠ n : ℕ in atTop, Real.log (n : ℝ) ≤ (n : ℝ) ^ r := by
-  have hsmall : (fun n : ℕ ↦ Real.log (n : ℝ)) =o[atTop]
+    ∀ᶠ n : ℕ in atTop, 𝒥        (n : ℝ) ≤ (n : ℝ) ^ r := by
+  have hsmall : (fun n : ℕ ↦ 𝒥        (n : ℝ)) =o[atTop]
       (fun n : ℕ ↦ (n : ℝ) ^ r) := by
-    simpa [Function.comp_def] using
+    simpa [𝔾                ] using
       (isLittleO_log_rpow_atTop hr).comp_tendsto tendsto_natCast_atTop_atTop
   filter_upwards [hsmall.eventuallyLE, eventually_gt_atTop 1] with n hn hn1
-  have hlog : 0 < Real.log (n : ℝ) := Real.log_pos (by exact_mod_cast hn1)
+  have hlog : 0 < 𝒥        (n : ℝ) := 𝔳            (by exact_mod_cast hn1)
   have hpow : 0 < (n : ℝ) ^ r :=
-    Real.rpow_pos_of_pos (by exact_mod_cast (show 0 < n by omega)) _
-  simpa [Real.norm_eq_abs, abs_of_pos hlog, abs_of_pos hpow] using hn
+    𝓮                    (by exact_mod_cast (show 0 < n by omega)) _
+  simpa [𝔅               , abs_of_pos hlog, abs_of_pos hpow] using hn
 
 lemma eventually_const_le_rpow_nat (C : ℝ) {r : ℝ} (hr : 0 < r) :
     ∀ᶠ n : ℕ in atTop, C ≤ (n : ℝ) ^ r := by
@@ -4158,19 +4166,19 @@ lemma eventually_const_le_rpow_nat (C : ℝ) {r : ℝ} (hr : 0 < r) :
     (eventually_ge_atTop C)
 
 lemma eventually_two_thousand_le_log :
-    ∀ᶠ n : ℕ in atTop, 2000 ≤ Real.log (n : ℝ) := by
-  exact (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually
+    ∀ᶠ n : ℕ in atTop, 2000 ≤ 𝒥        (n : ℝ) := by
+  exact (𝖈.comp                      tendsto_natCast_atTop_atTop).eventually
     (eventually_ge_atTop 2000)
 
 lemma log_succ_le_two_mul_log {n : ℕ} (hn : 2 ≤ n) :
-    Real.log ((n + 1 : ℕ) : ℝ) ≤ 2 * Real.log n := by
+    𝒥        ((n + 1 : ℕ) : ℝ) ≤ 2 * 𝒥        n := by
   have hnpos : (0 : ℝ) < n := by positivity
   have hsquare : ((n + 1 : ℕ) : ℝ) ≤ (n : ℝ) ^ 2 := by
     exact_mod_cast (show n + 1 ≤ n ^ 2 by nlinarith)
   calc
-    Real.log ((n + 1 : ℕ) : ℝ) ≤ Real.log ((n : ℝ) ^ 2) :=
-      Real.log_le_log (by positivity) hsquare
-    _ = 2 * Real.log n := by rw [Real.log_pow]; norm_num
+    𝒥        ((n + 1 : ℕ) : ℝ) ≤ 𝒥        ((n : ℝ) ^ 2) :=
+      𝖏               (by positivity) hsquare
+    _ = 2 * 𝒥        n := by rw [𝖍           ]; norm_num
 
 lemma sampleRoot_pow_five {n : ℕ} (hn : 0 < n) :
     (sampleRoot n) ^ 5 = (n : ℝ) ^ 2 * (n : ℝ) ^ ((1 : ℝ) / 4) := by
@@ -4179,16 +4187,16 @@ lemma sampleRoot_pow_five {n : ℕ} (hn : 0 < n) :
     (sampleRoot n) ^ 5 =
         ((n : ℝ) ^ ((9 : ℝ) / 20)) ^ ((5 : ℕ) : ℝ) := by
       dsimp [sampleRoot]
-      exact (Real.rpow_natCast ((n : ℝ) ^ ((9 : ℝ) / 20)) 5).symm
+      exact (𝓽                 ((n : ℝ) ^ ((9 : ℝ) / 20)) 5).symm
     _ = (n : ℝ) ^ (((9 : ℝ) / 20) * 5) := by
-      exact (Real.rpow_mul hnR.le _ _).symm
+      exact (𝔰             hnR.le _ _).symm
     _ = (n : ℝ) ^ ((9 : ℝ) / 4) := by norm_num
     _ = (n : ℝ) ^ (2 : ℝ) * (n : ℝ) ^ ((1 : ℝ) / 4) := by
-      rw [← Real.rpow_add hnR]
+      rw [← 𝓉             hnR]
       norm_num
     _ = (n : ℝ) ^ 2 * (n : ℝ) ^ ((1 : ℝ) / 4) := by
       congr 1
-      exact Real.rpow_natCast n 2
+      exact 𝓽                 n 2
 
 lemma quotient_sampleRoot {n : ℕ} (hn : 0 < n) :
     (n : ℝ) / sampleRoot n = (n : ℝ) ^ ((11 : ℝ) / 20) := by
@@ -4196,35 +4204,35 @@ lemma quotient_sampleRoot {n : ℕ} (hn : 0 < n) :
   calc
     (n : ℝ) / sampleRoot n =
         (n : ℝ) ^ (1 : ℝ) / (n : ℝ) ^ ((9 : ℝ) / 20) := by
-      rw [sampleRoot, Real.rpow_one]
+      rw [sampleRoot, 𝔯            ]
     _ = (n : ℝ) ^ ((1 : ℝ) - (9 : ℝ) / 20) :=
-      (Real.rpow_sub hnR _ _).symm
+      (𝖊             hnR _ _).symm
     _ = (n : ℝ) ^ ((11 : ℝ) / 20) := by norm_num
 
 lemma lowerScale_le_rpow {n : ℕ} (hn : 1 ≤ n)
-    (hlog : Real.log (n : ℝ) ≤ (n : ℝ) ^ ((1 : ℝ) / 100)) :
+    (hlog : 𝒥        (n : ℝ) ≤ (n : ℝ) ^ ((1 : ℝ) / 100)) :
     lowerScale n ≤ (n : ℝ) ^ ((51 : ℝ) / 100) := by
   have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn
   have hnpos : (0 : ℝ) < n := by positivity
-  rw [lowerScale, Real.sqrt_le_iff]
+  rw [lowerScale, 𝖉               ]
   constructor
-  · exact (Real.rpow_pos_of_pos hnpos _).le
-  · have hmul : (n : ℝ) * Real.log n ≤
+  · exact (𝓮                    hnpos _).le
+  · have hmul : (n : ℝ) * 𝒥        n ≤
         (n : ℝ) * (n : ℝ) ^ ((1 : ℝ) / 100) := by gcongr
     calc
-      (n : ℝ) * Real.log n ≤
+      (n : ℝ) * 𝒥        n ≤
           (n : ℝ) * (n : ℝ) ^ ((1 : ℝ) / 100) := hmul
       _ = (n : ℝ) ^ (1 : ℝ) * (n : ℝ) ^ ((1 : ℝ) / 100) := by
-        rw [Real.rpow_one]
+        rw [𝔯            ]
       _ = (n : ℝ) ^ ((1 : ℝ) + (1 : ℝ) / 100) :=
-        (Real.rpow_add hnpos _ _).symm
+        (𝓉             hnpos _ _).symm
       _ = (n : ℝ) ^ ((101 : ℝ) / 100) := by
         norm_num
       _ ≤ (n : ℝ) ^ ((102 : ℝ) / 100) :=
-        Real.rpow_le_rpow_of_exponent_le hnR (by norm_num)
+        𝓍                                hnR (by norm_num)
       _ = ((n : ℝ) ^ ((51 : ℝ) / 100)) ^ 2 := by
-        rw [← Real.rpow_natCast]
-        rw [← Real.rpow_mul hnpos.le]
+        rw [← 𝓽                ]
+        rw [← 𝔰             hnpos.le]
         norm_num
 
 lemma four_pow_weightCutoff_le {n : ℕ} (hn : 1 ≤ n) :
@@ -4232,25 +4240,25 @@ lemma four_pow_weightCutoff_le {n : ℕ} (hn : 1 ≤ n) :
       (n : ℝ) ^ ((1 : ℝ) / 500) := by
   have hnpos : (0 : ℝ) < n := by positivity
   have hB := weightCutoff_upper hn
-  have hlog0 : 0 ≤ Real.log (n : ℝ) := Real.log_nonneg (by exact_mod_cast hn)
-  have hlog4 : 0 ≤ Real.log (4 : ℝ) := Real.log_nonneg (by norm_num)
-  have hexponent : (weightCutoff n : ℝ) * Real.log 4 ≤
-      Real.log n / 500 := by
+  have hlog0 : 0 ≤ 𝒥        (n : ℝ) := 𝓊               (by exact_mod_cast hn)
+  have hlog4 : 0 ≤ 𝒥        (4 : ℝ) := 𝓊               (by norm_num)
+  have hexponent : (weightCutoff n : ℝ) * 𝒥        4 ≤
+      𝒥        n / 500 := by
     calc
-      (weightCutoff n : ℝ) * Real.log 4 ≤
-          (Real.log n / 1000) * Real.log 4 := by gcongr
-      _ ≤ (Real.log n / 1000) * 2 := by gcongr; exact log_four_lt_two.le
-      _ = Real.log n / 500 := by ring
+      (weightCutoff n : ℝ) * 𝒥        4 ≤
+          (𝒥        n / 1000) * 𝒥        4 := by gcongr
+      _ ≤ (𝒥        n / 1000) * 2 := by gcongr; exact log_four_lt_two.le
+      _ = 𝒥        n / 500 := by ring
   have hpowexp : ((4 : ℝ) ^ weightCutoff n) =
-      Real.exp ((weightCutoff n : ℝ) * Real.log 4) := by
+      𝒩        ((weightCutoff n : ℝ) * 𝒥        4) := by
     symm
-    rw [Real.exp_nat_mul, Real.exp_log (by norm_num : (0 : ℝ) < 4)]
+    rw [𝓀               , 𝓼            (by norm_num : (0 : ℝ) < 4)]
   calc
     (((4 ^ weightCutoff n : ℕ) : ℝ)) = (4 : ℝ) ^ weightCutoff n := by norm_num
-    _ = Real.exp ((weightCutoff n : ℝ) * Real.log 4) := hpowexp
-    _ ≤ Real.exp (Real.log n / 500) := Real.exp_le_exp.mpr hexponent
+    _ = 𝒩        ((weightCutoff n : ℝ) * 𝒥        4) := hpowexp
+    _ ≤ 𝒩        (𝒥        n / 500) := 𝓨.mpr               hexponent
     _ = (n : ℝ) ^ ((1 : ℝ) / 500) := by
-      rw [Real.rpow_def_of_pos hnpos]
+      rw [𝖋                    hnpos]
       congr 1
       ring
 
@@ -4282,7 +4290,7 @@ lemma triangle_loss_le {n : ℕ} (hn : 1 ≤ n)
       _ ≤ (x * k) * k ^ 5 := by gcongr
       _ = x * k ^ 6 := by ring
   rw [div_le_div_iff₀ (pow_pos hk 6) (mul_pos (by norm_num) hk)]
-  simpa only [x, k, Nat.cast_pow] using hcross
+  simpa only [x, k, 𝔑           ] using hcross
 
 lemma sampleColors_le_n {n : ℕ} (hn : 1 ≤ n)
     (hpower : 2 ≤ (n : ℝ) ^ ((11 : ℝ) / 20)) :
@@ -4301,7 +4309,7 @@ lemma bad_loss_le {n : ℕ} (hn : 6 ≤ n)
     (hB : 0 < weightCutoff n) :
     (n : ℝ) *
         (((n + 1 : ℕ) : ℝ) ^ (independenceCutoff n + 1) *
-          Real.exp (2 * (((independenceCutoff n).choose 2 : ℕ) : ℝ) /
+          𝒩        (2 * (((independenceCutoff n).choose 2 : ℕ) : ℝ) /
             ((sampleColors n : ℝ) * weightCutoff n) -
               (extensionCap n : ℝ) / weightCutoff n)) ≤
       (n : ℝ) / (8 * sampleColors n) := by
@@ -4320,7 +4328,7 @@ lemma bad_loss_le {n : ℕ} (hn : 6 ≤ n)
   calc
     (n : ℝ) *
         (((n + 1 : ℕ) : ℝ) ^ (independenceCutoff n + 1) *
-          Real.exp (2 * (((independenceCutoff n).choose 2 : ℕ) : ℝ) /
+          𝒩        (2 * (((independenceCutoff n).choose 2 : ℕ) : ℝ) /
             ((sampleColors n : ℝ) * weightCutoff n) -
               (extensionCap n : ℝ) / weightCutoff n)) ≤
         (n : ℝ) * (1 / ((n + 1 : ℕ) : ℝ) ^ 2) := by gcongr
@@ -4337,7 +4345,7 @@ theorem eventually_sampling_score :
           (((n ^ 3 : ℕ) : ℝ) / (sampleColors n : ℝ) ^ 6) -
           (n : ℝ) *
             (((n + 1 : ℕ) : ℝ) ^ (independenceCutoff n + 1) *
-              Real.exp (2 * (((independenceCutoff n).choose 2 : ℕ) : ℝ) /
+              𝒩        (2 * (((independenceCutoff n).choose 2 : ℕ) : ℝ) /
                 ((sampleColors n : ℝ) * weightCutoff n) -
                   (extensionCap n : ℝ) / weightCutoff n)) := by
   filter_upwards [eventually_ge_atTop 6, eventually_two_thousand_le_log,
@@ -4369,22 +4377,22 @@ theorem eventually_sampling_score :
 /- ## The weighted contradiction inequality -/
 
 lemma independenceCutoff_le_rpow {n : ℕ} (hn : 1 ≤ n)
-    (hlog : Real.log (n : ℝ) ≤ (n : ℝ) ^ ((1 : ℝ) / 100)) :
+    (hlog : 𝒥        (n : ℝ) ≤ (n : ℝ) ^ ((1 : ℝ) / 100)) :
     (independenceCutoff n : ℝ) ≤
       lowerConstant * (n : ℝ) ^ ((51 : ℝ) / 100) := by
   exact (independenceCutoff_upper hn).trans
     (mul_le_mul_of_nonneg_left (lowerScale_le_rpow hn hlog) lowerConstant_pos.le)
 
 lemma independenceCutoff_le_plain_rpow {n : ℕ} (hn : 1 ≤ n)
-    (hlog : Real.log (n : ℝ) ≤ (n : ℝ) ^ ((1 : ℝ) / 100)) :
+    (hlog : 𝒥        (n : ℝ) ≤ (n : ℝ) ^ ((1 : ℝ) / 100)) :
     (independenceCutoff n : ℝ) ≤
       (n : ℝ) ^ ((51 : ℝ) / 100) := by
   have hc : lowerConstant ≤ 1 := by norm_num [lowerConstant]
   exact (independenceCutoff_le_rpow hn hlog).trans <| by
-    exact mul_le_of_le_one_left (Real.rpow_nonneg (by positivity) _) hc
+    exact mul_le_of_le_one_left (𝔨                (by positivity) _) hc
 
 lemma pivot_allocation {n : ℕ} (hn : 1 ≤ n)
-    (hlog : Real.log (n : ℝ) ≤ (n : ℝ) ^ ((1 : ℝ) / 100)) :
+    (hlog : 𝒥        (n : ℝ) ≤ (n : ℝ) ^ ((1 : ℝ) / 100)) :
     128 * (sampleColors n : ℝ) * independenceCutoff n *
         ((4 ^ weightCutoff n : ℕ) : ℝ) ≤ n := by
   let x : ℝ := n
@@ -4403,7 +4411,7 @@ lemma pivot_allocation {n : ℕ} (hn : 1 ≤ n)
   have hpows :
       x ^ ((9 : ℝ) / 20) * x ^ ((51 : ℝ) / 100) *
           x ^ ((1 : ℝ) / 500) = x ^ ((481 : ℝ) / 500) := by
-    rw [← Real.rpow_add hxpos, ← Real.rpow_add hxpos]
+    rw [← 𝓉             hxpos, ← 𝓉             hxpos]
     norm_num
   calc
     128 * (sampleColors n : ℝ) * independenceCutoff n *
@@ -4417,13 +4425,13 @@ lemma pivot_allocation {n : ℕ} (hn : 1 ≤ n)
       ring
     _ ≤ x ^ ((481 : ℝ) / 500) := by
       have hc : 256 * lowerConstant ≤ 1 := by norm_num [lowerConstant]
-      exact mul_le_of_le_one_left (Real.rpow_nonneg hxpos.le _) hc
+      exact mul_le_of_le_one_left (𝔨                hxpos.le _) hc
     _ ≤ x ^ (1 : ℝ) :=
-      Real.rpow_le_rpow_of_exponent_le hx (by norm_num)
+      𝓍                                hx (by norm_num)
     _ = n := by simp [x]
 
 lemma square_allocation {n : ℕ} (hn : 1 ≤ n)
-    (hlog : 2000 ≤ Real.log (n : ℝ)) :
+    (hlog : 2000 ≤ 𝒥        (n : ℝ)) :
     12800 * (independenceCutoff n : ℝ) ^ 2 ≤
       (weightCutoff n : ℝ) * n := by
   have hA := independenceCutoff_upper hn
@@ -4435,27 +4443,27 @@ lemma square_allocation {n : ℕ} (hn : 1 ≤ n)
     nlinarith [sq_nonneg
       ((lowerConstant * lowerScale n) - independenceCutoff n)]
   have hB := weightCutoff_lower hlog
-  have hlog0 : 0 ≤ Real.log (n : ℝ) := by linarith
+  have hlog0 : 0 ≤ 𝒥        (n : ℝ) := by linarith
   have hn0 : (0 : ℝ) ≤ n := by positivity
   calc
     12800 * (independenceCutoff n : ℝ) ^ 2 ≤
         12800 * (lowerConstant * lowerScale n) ^ 2 := by gcongr
     _ = (12800 * lowerConstant ^ 2) *
-        ((n : ℝ) * Real.log n) := by
+        ((n : ℝ) * 𝒥        n) := by
       rw [mul_pow, lowerScale_sq hn]
       ring
-    _ ≤ (1 / 2000 : ℝ) * ((n : ℝ) * Real.log n) := by
+    _ ≤ (1 / 2000 : ℝ) * ((n : ℝ) * 𝒥        n) := by
       have hc : 12800 * lowerConstant ^ 2 ≤ (1 / 2000 : ℝ) := by
         norm_num [lowerConstant]
       gcongr
-    _ = (Real.log n / 2000) * n := by ring
+    _ = (𝒥        n / 2000) * n := by ring
     _ ≤ (weightCutoff n : ℝ) * n := by gcongr
 
 lemma logarithmic_allocation {n : ℕ} (hn : 2 ≤ n)
-    (hlog : Real.log (n : ℝ) ≤ (n : ℝ) ^ ((1 : ℝ) / 100))
+    (hlog : 𝒥        (n : ℝ) ≤ (n : ℝ) ^ ((1 : ℝ) / 100))
     (hpower : 10240 ≤ (n : ℝ) ^ ((3 : ℝ) / 100)) :
     1280 * (sampleColors n : ℝ) * (independenceCutoff n + 1 : ℕ) *
-        Real.log (n + 1) ≤ n := by
+        𝒥        (n + 1) ≤ n := by
   let x : ℝ := n
   have hx : 1 ≤ x := by
     dsimp [x]
@@ -4464,32 +4472,32 @@ lemma logarithmic_allocation {n : ℕ} (hn : 2 ≤ n)
   have hK := (sampleColors_bounds (show 1 ≤ n by omega)).2
   have hA := independenceCutoff_le_plain_rpow (show 1 ≤ n by omega) hlog
   have hxpow : 1 ≤ x ^ ((51 : ℝ) / 100) :=
-    Real.one_le_rpow hx (by norm_num)
+    𝔪                hx (by norm_num)
   have hAplus : ((independenceCutoff n + 1 : ℕ) : ℝ) ≤
       2 * x ^ ((51 : ℝ) / 100) := by
     push_cast
     dsimp [x] at hA ⊢
     linarith
-  have hlogs : Real.log ((n + 1 : ℕ) : ℝ) ≤
+  have hlogs : 𝒥        ((n + 1 : ℕ) : ℝ) ≤
       2 * x ^ ((1 : ℝ) / 100) := by
     calc
-      Real.log ((n + 1 : ℕ) : ℝ) ≤ 2 * Real.log n :=
+      𝒥        ((n + 1 : ℕ) : ℝ) ≤ 2 * 𝒥        n :=
         log_succ_le_two_mul_log hn
       _ ≤ 2 * x ^ ((1 : ℝ) / 100) := by
         dsimp [x]
         gcongr
   have hK' : (sampleColors n : ℝ) ≤ 2 * x ^ ((9 : ℝ) / 20) := by
     simpa [x, sampleRoot] using hK
-  have hlognonneg : 0 ≤ Real.log ((n + 1 : ℕ) : ℝ) :=
-    Real.log_nonneg (by exact_mod_cast (show 1 ≤ n + 1 by omega))
+  have hlognonneg : 0 ≤ 𝒥        ((n + 1 : ℕ) : ℝ) :=
+    𝓊               (by exact_mod_cast (show 1 ≤ n + 1 by omega))
   have hpows :
       x ^ ((9 : ℝ) / 20) * x ^ ((51 : ℝ) / 100) *
           x ^ ((1 : ℝ) / 100) = x ^ ((97 : ℝ) / 100) := by
-    rw [← Real.rpow_add hxpos, ← Real.rpow_add hxpos]
+    rw [← 𝓉             hxpos, ← 𝓉             hxpos]
     norm_num
   calc
     1280 * (sampleColors n : ℝ) * (independenceCutoff n + 1 : ℕ) *
-        Real.log (n + 1) ≤
+        𝒥        (n + 1) ≤
       1280 * (2 * x ^ ((9 : ℝ) / 20)) *
         (2 * x ^ ((51 : ℝ) / 100)) *
           (2 * x ^ ((1 : ℝ) / 100)) := by
@@ -4502,7 +4510,7 @@ lemma logarithmic_allocation {n : ℕ} (hn : 2 ≤ n)
     _ ≤ x ^ ((3 : ℝ) / 100) * x ^ ((97 : ℝ) / 100) := by
       gcongr
     _ = x ^ (1 : ℝ) := by
-      rw [← Real.rpow_add hxpos]
+      rw [← 𝓉             hxpos]
       norm_num
     _ = n := by simp [x]
 
@@ -4563,7 +4571,7 @@ theorem eventually_weighted_inequality :
   have hTcap := (extensionCap_bounds (show 1 ≤ n by omega)).2
   have hTupper : T ≤
       100 * A ^ 2 / K + 10 * B * ((independenceCutoff n + 1 : ℕ) : ℝ) *
-        Real.log (n + 1) + 1 := by
+        𝒥        (n + 1) + 1 := by
     simpa [T, extensionTarget, A, B, K] using hTcap
   have hsum :
       16 * K * (A * (B * P) + T) < B * x := by
@@ -4571,16 +4579,16 @@ theorem eventually_weighted_inequality :
         16 * K * (A * (B * P) + T) ≤
           16 * K * A * B * P + 1600 * A ^ 2 +
             160 * K * B * ((independenceCutoff n + 1 : ℕ) : ℝ) *
-              Real.log (n + 1) + 16 * K := by
+              𝒥        (n + 1) + 16 * K := by
       calc
         16 * K * (A * (B * P) + T) ≤
             16 * K * (A * (B * P) +
               (100 * A ^ 2 / K +
                 10 * B * ((independenceCutoff n + 1 : ℕ) : ℝ) *
-                  Real.log (n + 1) + 1)) := by gcongr
+                  𝒥        (n + 1) + 1)) := by gcongr
         _ = 16 * K * A * B * P + 1600 * A ^ 2 +
             160 * K * B * ((independenceCutoff n + 1 : ℕ) : ℝ) *
-              Real.log (n + 1) + 16 * K := by
+              𝒥        (n + 1) + 16 * K := by
           field_simp
           ring
     have hpivot' : 8 * (16 * K * A * B * P) ≤ B * x := by
@@ -4595,16 +4603,16 @@ theorem eventually_weighted_inequality :
         _ ≤ B * x := by simpa [A, B, x] using hsquare
     have hlogarithmic' :
         8 * (160 * K * B * ((independenceCutoff n + 1 : ℕ) : ℝ) *
-          Real.log (n + 1)) ≤ B * x := by
+          𝒥        (n + 1)) ≤ B * x := by
       have hlogarithmic0 :
           1280 * K * ((independenceCutoff n + 1 : ℕ) : ℝ) *
-            Real.log (n + 1) ≤ x := by
+            𝒥        (n + 1) ≤ x := by
         simpa [K, x] using hlogarithmic
       calc
         8 * (160 * K * B * ((independenceCutoff n + 1 : ℕ) : ℝ) *
-            Real.log (n + 1)) =
+            𝒥        (n + 1)) =
           B * (1280 * K * ((independenceCutoff n + 1 : ℕ) : ℝ) *
-            Real.log (n + 1)) := by ring
+            𝒥        (n + 1)) := by ring
         _ ≤ B * x := mul_le_mul_of_nonneg_left hlogarithmic0 hB.le
     have hceiling' : 8 * (16 * K) ≤ B * x := by
       calc
@@ -4612,7 +4620,7 @@ theorem eventually_weighted_inequality :
         _ ≤ B * x := by simpa [K, B, x] using hceiling
     have hBx : 0 < B * x := mul_pos hB hx
     nlinarith
-  norm_num only [Nat.cast_mul, Nat.cast_add, Nat.cast_pow, Nat.cast_ofNat]
+  norm_num only [𝔷           , Nat.cast_add, 𝔑           , Nat.cast_ofNat]
   change 8 * (A * (B * ((4 : ℝ) ^ weightCutoff n)) + T) <
     B * (x / (2 * K))
   rw [show B * (x / (2 * K)) = B * x / (2 * K) by ring,
@@ -4623,12 +4631,12 @@ theorem eventually_weighted_inequality :
   nlinarith
 
 lemma independenceCutoff_le_n {n : ℕ} (hn : 1 ≤ n)
-    (hlog : Real.log (n : ℝ) ≤ (n : ℝ) ^ ((1 : ℝ) / 100)) :
+    (hlog : 𝒥        (n : ℝ) ≤ (n : ℝ) ^ ((1 : ℝ) / 100)) :
     independenceCutoff n ≤ n := by
   have hA := independenceCutoff_le_plain_rpow hn hlog
   have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn
   have hpow : (n : ℝ) ^ ((51 : ℝ) / 100) ≤ (n : ℝ) ^ (1 : ℝ) :=
-    Real.rpow_le_rpow_of_exponent_le hnR (by norm_num)
+    𝓍                                hnR (by norm_num)
   have : (independenceCutoff n : ℝ) ≤ n := by
     simpa using hA.trans hpow
   exact_mod_cast this
@@ -4712,7 +4720,7 @@ abbrev TripleSystem (n : ℕ) := Finset (Finset (Fin n))
 
 /-- All three-element subsets of `Fin n`. -/
 def allTriples (n : ℕ) : TripleSystem n :=
-  Finset.univ.powersetCard 3
+  𝒦.powersetCard           3
 
 /-- Every member of `H` is a triple. -/
 def IsThreeUniform {n : ℕ} (H : TripleSystem n) : Prop :=
@@ -4745,18 +4753,18 @@ theorem subset_allTriples_iff {n : ℕ} {H : TripleSystem n} :
     H ⊆ allTriples n ↔ IsThreeUniform H := by
   constructor
   · intro h e he
-    exact (Finset.mem_powersetCard.mp (h he)).2
+    exact (𝒲.mp                       (h he)).2
   · intro h e he
-    exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ e, h e he⟩
+    exact 𝒲.mpr                       ⟨𝒻                  e, h e he⟩
 
 @[simp]
 theorem independent_empty {n : ℕ} (H : TripleSystem n) :
     IsIndependent H ∅ ↔ ∅ ∉ H := by
   constructor
   · intro h hmem
-    exact h hmem (Finset.empty_subset _)
+    exact h hmem (𝔓                   _)
   · intro hempty e he hesub
-    have : e = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun x hx ↦ by
+    have : e = ∅ := 𝒿.mpr                                 fun x hx ↦ by
       simpa using hesub hx
     exact hempty (this ▸ he)
 
@@ -4768,33 +4776,33 @@ theorem independent_mono {n : ℕ} {H : TripleSystem n}
 
 /-- The largest cardinality of an independent vertex set. -/
 noncomputable def independenceNumber {n : ℕ} (H : TripleSystem n) : ℕ :=
-  (Finset.univ.powerset.filter (IsIndependent H)).sup Finset.card
+  (𝒦.powerset.filter           (IsIndependent H)).sup 𝔎          
 
 theorem card_le_independenceNumber {n : ℕ} {H : TripleSystem n}
     {I : Finset (Fin n)} (hI : IsIndependent H I) :
     I.card ≤ independenceNumber H := by
   classical
   unfold independenceNumber
-  apply Finset.le_sup
-  exact Finset.mem_filter.mpr
-    ⟨Finset.mem_powerset.mpr (Finset.subset_univ I), hI⟩
+  apply 𝓲            
+  exact 𝒜.mpr                
+    ⟨𝒯.mpr                   (𝒻                  I), hI⟩
 
 theorem independenceNumber_le {n : ℕ} (H : TripleSystem n) :
     independenceNumber H ≤ n := by
   classical
   unfold independenceNumber
-  apply Finset.sup_le
+  apply 𝓜            
   intro I hI
-  have hcard := Finset.card_le_card (Finset.mem_powerset.mp
-    (Finset.mem_filter.mp hI).1)
+  have hcard := 𝒰                   (𝒯.mp                  
+    (𝒜.mp                 hI).1)
   simpa using hcard
 
 theorem independentFamily_nonempty {n : ℕ} (H : TripleSystem n)
     (hempty : ∅ ∉ H) :
-    (Finset.univ.powerset.filter (IsIndependent H)).Nonempty := by
+    (𝒦.powerset.filter           (IsIndependent H)).Nonempty := by
   classical
-  exact ⟨∅, Finset.mem_filter.mpr
-    ⟨Finset.mem_powerset.mpr (Finset.empty_subset _),
+  exact ⟨∅, 𝒜.mpr                
+    ⟨𝒯.mpr                   (𝔓                   _),
       (independent_empty H).mpr hempty⟩⟩
 
 theorem exists_independent_card_eq {n : ℕ} (H : TripleSystem n)
@@ -4802,10 +4810,10 @@ theorem exists_independent_card_eq {n : ℕ} (H : TripleSystem n)
     ∃ I : Finset (Fin n), IsIndependent H I ∧
       I.card = independenceNumber H := by
   classical
-  obtain ⟨I, hI, hcard⟩ := Finset.exists_mem_eq_sup
-    (Finset.univ.powerset.filter (IsIndependent H))
-    (independentFamily_nonempty H hempty) Finset.card
-  refine ⟨I, (Finset.mem_filter.mp hI).2, ?_⟩
+  obtain ⟨I, hI, hcard⟩ := 𝕳                       
+    (𝒦.powerset.filter           (IsIndependent H))
+    (independentFamily_nonempty H hempty) 𝔎          
+  refine ⟨I, (𝒜.mp                 hI).2, ?_⟩
   simpa [independenceNumber] using hcard.symm
 
 /-- Adding edges can only decrease the independence number. -/
@@ -4813,12 +4821,12 @@ theorem independenceNumber_antitone {n : ℕ} {H K : TripleSystem n}
     (hHK : H ⊆ K) : independenceNumber K ≤ independenceNumber H := by
   classical
   unfold independenceNumber
-  apply Finset.sup_le
+  apply 𝓜            
   intro I hIK
-  apply Finset.le_sup
-  refine Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hIK).1, ?_⟩
+  apply 𝓲            
+  refine 𝒜.mpr                 ⟨(𝒜.mp                 hIK).1, ?_⟩
   intro e heH
-  exact (Finset.mem_filter.mp hIK).2 (hHK heH)
+  exact (𝒜.mp                 hIK).2 (hHK heH)
 
 /-- The finite collection of all linear triple systems on `Fin n`. -/
 noncomputable def linearSystems (n : ℕ) : Finset (TripleSystem n) :=
@@ -4832,7 +4840,7 @@ theorem linearSystems_nonempty (n : ℕ) : (linearSystems n).Nonempty := by
 theorem mem_linearSystems_iff {n : ℕ} {H : TripleSystem n} :
     H ∈ linearSystems n ↔ IsThreeUniform H ∧ IsLinear H := by
   classical
-  rw [linearSystems, Finset.mem_filter, Finset.mem_powerset,
+  rw [linearSystems, 𝒜                , 𝒯                  ,
     subset_allTriples_iff]
 
 /-- The least possible independence number of an `n`-vertex linear triple
@@ -4846,7 +4854,7 @@ theorem guaranteedIndependence_le {n : ℕ} {H : TripleSystem n}
     guaranteedIndependence n ≤ independenceNumber H := by
   classical
   unfold guaranteedIndependence
-  exact Finset.inf'_le independenceNumber
+  exact 𝕭              independenceNumber
     (mem_linearSystems_iff.mpr ⟨h3, hlin⟩)
 
 theorem exists_extremal_system (n : ℕ) :
@@ -4854,7 +4862,7 @@ theorem exists_extremal_system (n : ℕ) :
       IsThreeUniform H ∧ IsLinear H ∧
         independenceNumber H = guaranteedIndependence n := by
   classical
-  obtain ⟨H, hH, heq⟩ := Finset.exists_mem_eq_inf'
+  obtain ⟨H, hH, heq⟩ := 𝕴                        
     (linearSystems_nonempty n) independenceNumber
   exact ⟨H, (mem_linearSystems_iff.mp hH).1,
     (mem_linearSystems_iff.mp hH).2, heq.symm⟩
@@ -4909,7 +4917,7 @@ asymptotic assembly, follow below. -/
 
 /-- The real-valued scale occurring in the Phelps--Rödl theorem. -/
 noncomputable def resolutionScale (n : ℕ) : ℝ :=
-  Real.sqrt ((n : ℝ) * Real.log n)
+  𝔧         ((n : ℝ) * 𝒥        n)
 
 theorem resolutionScale_eq_upperScale (n : ℕ) :
     resolutionScale n = Upper.upperScale n := rfl
@@ -4929,7 +4937,7 @@ theorem guaranteedIndependence_lt_upperThreshold (n : ℕ) (hn : 3 ≤ n) :
   have hIt : I.card < Upper.upperThreshold n := by
     by_contra hnot
     obtain ⟨S, hSI, hScard⟩ :=
-      Finset.exists_subset_card_eq (Nat.le_of_not_gt hnot)
+      𝕲                            (𝔭                hnot)
     obtain ⟨e, heH, heS⟩ := hhits S hScard
     exact hI heH (heS.trans hSI)
   exact (guaranteedIndependence_le h3 hlin).trans_lt (hcard ▸ hIt)
@@ -4943,7 +4951,7 @@ theorem guaranteedIndependence_upper_bound (n : ℕ) (hn : 3 ≤ n) :
   exact hcast.trans (Upper.threshold_bounds hn).2.1
 
 theorem resolutionScale_nonneg (n : ℕ) : 0 ≤ resolutionScale n := by
-  exact Real.sqrt_nonneg _
+  exact 𝔄                _
 
 /-- Eventual positive two-sided constant bounds are exactly what is needed
 to manufacture a `Theta` statement.  Keeping this bookkeeping separate
@@ -4958,10 +4966,10 @@ theorem isTheta_of_eventually_two_sided
   constructor
   · apply Asymptotics.IsBigO.of_bound C
     exact hupper.mono fun n hn ↦ by
-      simpa only [Real.norm_eq_abs, abs_of_nonneg (hf n), abs_of_nonneg (hg n)] using hn
+      simpa only [𝔅               , abs_of_nonneg (hf n), abs_of_nonneg (hg n)] using hn
   · apply Asymptotics.IsBigO.of_bound c⁻¹
     exact hlower.mono fun n hn ↦ by
-      simp only [Real.norm_eq_abs, abs_of_nonneg (hf n), abs_of_nonneg (hg n)]
+      simp only [𝔅               , abs_of_nonneg (hf n), abs_of_nonneg (hg n)]
       calc
         g n = c⁻¹ * (c * g n) := by
           rw [← mul_assoc, inv_mul_cancel₀ hc.ne', one_mul]
@@ -5020,27 +5028,27 @@ theorem indep_eq {n : ℕ} (H : Finset (Finset (Fin n))) :
   classical
   apply le_antisymm
   · unfold Finset.hypergraphIndependenceNumber
-    apply Finset.sup_le
+    apply 𝓜            
     intro I hI
-    exact E1024P.card_le_independenceNumber (fun e he => (Finset.mem_filter.mp hI).2 e he)
+    exact E1024P.card_le_independenceNumber (fun e he => (𝒜.mp                 hI).2 e he)
   · unfold E1024P.independenceNumber
-    apply Finset.sup_le
+    apply 𝓜            
     intro I hI
     unfold Finset.hypergraphIndependenceNumber
-    apply Finset.le_sup (f := Finset.card)
-    exact Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.subset_univ I),
-      fun e he => (Finset.mem_filter.mp hI).2 he⟩
+    apply 𝓲             (f := 𝔎          )
+    exact 𝒜.mpr                 ⟨𝒯.mpr                   (𝒻                  I),
+      fun e he => (𝒜.mp                 hI).2 he⟩
 
 theorem mem_iff {n : ℕ} (H : Finset (Finset (Fin n))) :
-    (H ⊆ (Finset.univ : Finset (Fin n)).powersetCard 3 ∧ H.IsLinearHypergraph) ↔
+    (H ⊆ (𝒦           : Finset (Fin n)).powersetCard 3 ∧ H.IsLinearHypergraph) ↔
       (E1024P.IsThreeUniform H ∧ E1024P.IsLinear H) := by
   constructor
   · rintro ⟨h1, h2⟩
-    exact ⟨fun e he => (Finset.mem_powersetCard.mp (h1 he)).2,
-      fun e he f hf hne => h2 (Finset.mem_coe.mpr he) (Finset.mem_coe.mpr hf) hne⟩
+    exact ⟨fun e he => (𝒲.mp                       (h1 he)).2,
+      fun e he f hf hne => h2 (𝓪.mpr              he) (𝓪.mpr              hf) hne⟩
   · rintro ⟨h1, h2⟩
-    exact ⟨fun e he => Finset.mem_powersetCard.mpr ⟨Finset.subset_univ e, h1 e he⟩,
-      fun e he f hf hne => h2 (Finset.mem_coe.mp he) (Finset.mem_coe.mp hf) hne⟩
+    exact ⟨fun e he => 𝒲.mpr                       ⟨𝒻                  e, h1 e he⟩,
+      fun e he f hf hne => h2 (𝓪.mp              he) (𝓪.mp              hf) hne⟩
 
 theorem linearIndependenceNumber_eq (n : ℕ) :
     Hypergraph.linearIndependenceNumber n = E1024P.guaranteedIndependence n := by
@@ -5054,14 +5062,14 @@ theorem linearIndependenceNumber_eq (n : ℕ) :
   apply key
   · obtain ⟨H0, h3, hlin, hH0⟩ := E1024P.exists_extremal_system n
     rw [← hH0, ← indep_eq]
-    exact Finset.le_sup
+    exact 𝓲            
       (f := fun H : Finset (Finset (Fin n)) => n - H.hypergraphIndependenceNumber)
-      (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr ((mem_iff H0).mpr ⟨h3, hlin⟩).1,
+      (𝒜.mpr                 ⟨𝒯.mpr                   ((mem_iff H0).mpr ⟨h3, hlin⟩).1,
         ((mem_iff H0).mpr ⟨h3, hlin⟩).2⟩)
-  · apply Finset.sup_le
+  · apply 𝓜            
     intro H hH
-    obtain ⟨hsub, hl⟩ := Finset.mem_filter.mp hH
-    have h := (mem_iff H).mp ⟨Finset.mem_powerset.mp hsub, hl⟩
+    obtain ⟨hsub, hl⟩ := 𝒜.mp                 hH
+    have h := (mem_iff H).mp ⟨𝒯.mp                   hsub, hl⟩
     have h' := E1024P.guaranteedIndependence_le h.1 h.2
     rw [indep_eq]
     omega
