@@ -14,7 +14,7 @@ These are `1` and `2t+1` for `(n+1)/3 ≤ t ≤ (n-1)/2`.
 
 namespace OMA.A340985Proof
 
-open OMA.S_oeis_a340985 Set Function SimpleGraph Nat Finset
+open OMA.S_oeis_a340985 Function SimpleGraph Finset
 
 theorem T_pos {m : ℕ} (h : 1 ≤ m) : 1 ≤ T m := by unfold T; split_ifs <;> omega
 
@@ -45,7 +45,7 @@ theorem hex {n : ℕ} (hC : Hyp n) (v : V n) : ∃ j, P n v.1 j := by
 
 open Classical in
 /-- The stopping time. -/
-noncomputable def jj (v : V n) : ℕ := find (hex hC v)
+noncomputable def jj (v : V n) : ℕ := Nat.find (hex hC v)
 
 /-- The stopping vertex. -/
 noncomputable def root (v : V n) : ℕ := T^[jj hC v] v.1
@@ -59,7 +59,7 @@ theorem iter_range (v : V n) : ∀ i, i ≤ jj hC v → 1 ≤ T^[i] v.1 ∧ T^[i
     have h1 := ih (by omega)
     have hmin : ¬ P n v.1 i := by
       classical
-      exact find_min (hex hC v) (show i < find (hex hC v) from hi)
+      exact Nat.find_min (hex hC v) (show i < Nat.find (hex hC v) from hi)
     simp only [P, not_or, not_lt] at hmin
     rw [iterate_succ_apply']
     exact ⟨T_pos h1.1, hmin.2⟩
@@ -78,14 +78,14 @@ theorem root_mem (v : V n) : 1 ≤ root hC v ∧ root hC v ≤ n := iter_range h
 
 theorem root_prop (v : V n) : root hC v = 1 ∨ n < T (root hC v) := by
   classical
-  exact find_spec (hex hC v)
+  exact Nat.find_spec (hex hC v)
 
 theorem root_reach (v : V n) : (G n).Reachable v ⟨root hC v, root_mem hC v⟩ :=
   reach hC v _ le_rfl
 
 theorem root_self (v : V n) (h : P n v.1 0) : root hC v = v.1 := by
   classical
-  have : jj hC v = 0 := find_eq_zero (hex hC v) |>.mpr h
+  have : jj hC v = 0 := Nat.find_eq_zero (hex hC v) |>.mpr h
   simp [root, this]
 
 theorem root_step (v w : V n) (h : T v.1 = w.1) (h0 : ¬ P n v.1 0) :
@@ -94,12 +94,12 @@ theorem root_step (v w : V n) (h : T v.1 = w.1) (h0 : ¬ P n v.1 0) :
   have e : ∀ j, P n v.1 (j + 1) ↔ P n w.1 j := by
     intro j
     simp only [P, iterate_succ_apply, h]
-  have h₂ : ∃ j, P n v.1 (j + 1) := ⟨_, (e _).mpr (find_spec (hex hC w))⟩
-  have hj : jj hC v = find h₂ + 1 := find_comp_succ (hex hC v) h₂ h0
-  have hf : find h₂ = jj hC w := by
+  have h₂ : ∃ j, P n v.1 (j + 1) := ⟨_, (e _).mpr (Nat.find_spec (hex hC w))⟩
+  have hj : jj hC v = Nat.find h₂ + 1 := Nat.find_comp_succ (hex hC v) h₂ h0
+  have hf : Nat.find h₂ = jj hC w := by
     apply le_antisymm
-    · exact find_min' _ ((e _).mpr (find_spec (hex hC w)))
-    · exact find_min' _ ((e _).mp (find_spec h₂))
+    · exact Nat.find_min' _ ((e _).mpr (Nat.find_spec (hex hC w)))
+    · exact Nat.find_min' _ ((e _).mp (Nat.find_spec h₂))
   simp only [root]
   rw [hj, hf, iterate_succ_apply, h]
 
@@ -151,9 +151,9 @@ theorem phi_inj : Injective (phi hC) := by
       exact h1.trans h2.symm
 
 theorem phi_range :
-    range (phi hC) = ↑((Icc 1 n).filter (fun r => r = 1 ∨ n < T r)) := by
+    Set.range (phi hC) = ↑((Icc 1 n).filter (fun r => r = 1 ∨ n < T r)) := by
   ext r
-  simp only [mem_range, coe_filter, mem_Icc, mem_ofPred_eq]
+  simp only [Set.mem_range, coe_filter, mem_Icc, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨c, rfl⟩
     induction c using ConnectedComponent.ind with
@@ -166,8 +166,8 @@ theorem phi_range :
     exact root_self hC ⟨r, hr⟩ (by simpa [P] using hp)
 
 theorem card_eq {n : ℕ} (hC : Hyp n) :
-    card (G n).ConnectedComponent = ((Icc 1 n).filter (fun r => r = 1 ∨ n < T r)).card := by
-  rw [← ncard_range_of_injective (phi_inj hC), phi_range hC, ncard_coe_finset]
+    Nat.card (G n).ConnectedComponent = ((Icc 1 n).filter (fun r => r = 1 ∨ n < T r)).card := by
+  rw [← Set.ncard_range_of_injective (phi_inj hC), phi_range hC, Set.ncard_coe_finset]
 
 end
 
@@ -193,14 +193,14 @@ theorem filter_eq (n : ℕ) (hn : 1 < n) :
 theorem count (n : ℕ) (hn : 1 < n) :
     ((Icc 1 n).filter (fun r => r = 1 ∨ n < T r)).card = A008615 (n + 7) := by
   rw [filter_eq n hn, card_insert_of_notMem, card_image_of_injective _
-    (fun a b h => by simpa using h), card_Icc]
+    (fun a b h => by simpa using h), Nat.card_Icc]
   · unfold A008615; omega
   · simp only [mem_image, mem_Icc, not_exists, not_and]
     intro t h1 h3
     omega
 
 theorem main_aux (n : ℕ) (hn : 1 < n) (hC : Hyp n) :
-    card (G n).ConnectedComponent = A008615 (n + 7) := by
+    Nat.card (G n).ConnectedComponent = A008615 (n + 7) := by
   rw [card_eq hC, count n hn]
 
 end OMA.A340985Proof
