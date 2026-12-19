@@ -39,6 +39,33 @@ echo "$(wc -l < all.txt) pull requests in this batch"
 # on through its comment, label and credit.sh. Only a pass still running after BACKLOG_STOP_WAIT (one pull request's
 # worst case, see merger_loop.sh) is killed.
 stop_requested() { [[ -n ${BACKLOG_STOP_FILE:-} && -e $BACKLOG_STOP_FILE ]]; }
+# The final reservation of a path (tools/path_reserve.sh; Julian's P1, 19 Dec 13:36Z, the cross-lane race): this pass
+# merges proofs/, statements/ and reductions/ files through the merge API, so it takes the path's reservation right
+# before every merge, as tools/verdict_one.sh does, while .github/path-reserve is on in the lane's checkout of main
+# (backlog.yml's OIDC token, which the site's path_reserve action takes). Not reserved (a site receipt credited at
+# acceptance holds the path) or no usable answer: held, left open with its label, asked again by the next pass; never
+# rejected or closed for it. The helper missing while the switch file is there: held the same way (fail closed).
+PATH_RESERVE_LOADED=0
+source base/tools/path_reserve.sh 2>/dev/null && PATH_RESERVE_LOADED=1
+backlog_reserve() {  # $1 pull request, $2 path: 0 reserved, or the switch off; 1 held (said why)
+  local sw=base/.github/path-reserve rc=0 lost by
+  [[ -s $sw ]] || return 0
+  if (( PATH_RESERVE_LOADED )); then
+    path_reserve_on "$sw" || return 0
+  else
+    echo "#$1: held: tools/path_reserve.sh is missing while .github/path-reserve is there (left open)"; return 1
+  fi
+  lost=$(mktemp "${TMPDIR:-/tmp}/backlog-reserve.XXXXXX") || { echo "#$1: held: no scratch file for the reservation (left open)"; return 1; }
+  path_reserve "backlog:$1" "$lost" "$2" || rc=$?
+  by=$(cut -f2 "$lost" 2>/dev/null | head -1); rm -f -- "$lost"
+  case $rc in
+    0) return 0 ;;
+    1) [[ $by =~ ^receipt\ [0-9]{1,18}$ ]] || by="receipt (number not given)"
+       echo "#$1: held: site $by was credited at acceptance for $2 (its final reservation holds the path; left open)" ;;
+    *) echo "#$1: held: the final reservation of $2 got no answer from the site (left open, asked again next pass)" ;;
+  esac
+  return 1
+}
 lane() {  # $1 = lane number; works in lane_$1/ with its own base/ checkout and prs.txt
   cd "lane_$1" || return
   N=0
@@ -113,6 +140,8 @@ lane() {  # $1 = lane number; works in lane_$1/ with its own base/ checkout and 
     MSG="**Merged.** The Lean checker had accepted this; it waited for a review under an old rule, now replaced. Credited to you now."
   fi
   if stop_requested; then echo "stop requested: ending this pass (lane $1) before merging #$PR"; break; fi
+  # the final reservation of the path, right before the merge (backlog_reserve): not reserved or no answer, held
+  backlog_reserve "$PR" "$FPATH" || continue
   [ "$(jq -r .draft pr.json)" = true ] && gh pr ready "$PR" --repo "$REPO" >/dev/null 2>&1
   MERGED=0
   for TRY in 1 2 3 4 5; do
