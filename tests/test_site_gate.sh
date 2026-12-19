@@ -439,7 +439,7 @@ g = J["gate"]
 assert g["uses"] == "./.github/workflows/site-gate.yml" and g["secrets"] == {"OMA_WRITER_PG_URL": "${{ secrets.OMA_WRITER_PG_URL }}"}, g
 assert g["permissions"] == {"contents": "write", "pull-requests": "read", "id-token": "write", "actions": "write"}, g["permissions"]
 start = [s for s in J["batch"]["steps"] if s.get("name") == "Start the site lanes"][0]
-assert start["env"]["GATE_WORKERS"] == "${{ vars.SITE_GATE_WORKERS || '0' }}" and "for lane in $lanes $gate; do" in start["run"] and "for l in $SITE_LANES; do" in start["run"], start
+assert start["env"]["GATE_WORKERS"] == "${{ vars.SITE_GATE_WORKERS || '0' }}" and "for lane in $lanes $gate $mirror; do" in start["run"] and "for l in $SITE_LANES; do" in start["run"], start
 s = yaml.safe_load(open(sys.argv[2]))
 assert list(s[True]) == ["workflow_call"], s[True]   # (called only: the site takes batch-pr.yml's OIDC token alone)
 S = s["jobs"]; assert set(S) == {"plan", "worker", "next"}, set(S)

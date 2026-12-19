@@ -2500,18 +2500,23 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
    * mirror_pending ensures it first, lib/acceptshadow.ts ensureAcceptSchema), as the OUTER loop: CROSS JOIN pins the
    * join order (r3 review P2: with a plain JOIN SQLite may start from sub_queue or sub_receipts, and INDEXED BY then only
    * forces the index for the inner lookups, a scan of every pending row per outer row).
+   * Each row also names its claim (the claim the accept credited it for) and the receipt id the accept bound to it
+   * (hzKeyId, hzSeq: sub_accept hz_key_id, hz_seq): hz1's record carries hz1's OWN seq, not the site's receipt number
+   * (lib/hzreceipt.ts sameClaimBatch), so the mirror binds a record to its row by the claim's client_batch_id and that id.
    */
   async mirrorPending(limit: number, after: number, maxBytes: number): Promise<{ more: boolean; files: { seq: number; path: string; sha256: string; gitBlob: string | null;
-    content: string; acceptedAt: string; envCommit: string | null; receipt: { record: string | null; sig: string | null; key_id: string | null } }[] }> {
+    content: string; acceptedAt: string; envCommit: string | null; claim: string | null; hzKeyId: string | null; hzSeq: number | null;
+    receipt: { record: string | null; sig: string | null; key_id: string | null } }[] }> {
     await this.init();
     const r = await this.db.prepare(
       `SELECT a.seq, a.path, a.sha256, COALESCE(a.git_blob, r.git_blob) AS git_blob, a.env_commit, a.accepted_at, a.record, a.verdict_sig, a.key_id,
-         b.content, b.store AS blob_store, b.size
+         a.claim, a.hz_key_id, a.hz_seq, b.content, b.store AS blob_store, b.size
        FROM sub_accept a INDEXED BY sub_accept_mirror_pending CROSS JOIN sub_queue q ON q.seq = a.seq CROSS JOIN sub_receipts r ON r.seq = a.seq
          LEFT JOIN sub_blobs b ON b.sha256 = a.sha256
        WHERE a.mirror_state = 'pending' AND q.state = 'accepted' AND a.seq > ?2 ORDER BY a.seq LIMIT ?1`,
     ).bind(limit + 1, after).all<{ seq: number; path: string; sha256: string; git_blob: string | null; env_commit: string | null; accepted_at: string;
-      record: string | null; verdict_sig: string | null; key_id: string | null; content: string | null; blob_store: string | null; size: number | null }>();
+      record: string | null; verdict_sig: string | null; key_id: string | null; claim: string | null; hz_key_id: string | null; hz_seq: number | null;
+      content: string | null; blob_store: string | null; size: number | null }>();
     let more = r.results.length > limit;
     const page: typeof r.results = [];
     let bytes = 0;
@@ -2525,6 +2530,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     for (const x of rows) {
       if (x.content === "" || missing.has(x.sha256)) { more = true; break; }   // (never past a row whose body is not served)
       files.push({ seq: Number(x.seq), path: x.path, sha256: x.sha256, gitBlob: x.git_blob, content: x.content, acceptedAt: x.accepted_at, envCommit: x.env_commit,
+        claim: x.claim ?? null, hzKeyId: x.hz_key_id ?? null, hzSeq: x.hz_seq === null || x.hz_seq === undefined ? null : Number(x.hz_seq),
         receipt: { record: x.record, sig: x.verdict_sig, key_id: x.key_id } });
     }
     return { more, files };

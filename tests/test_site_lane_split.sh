@@ -685,7 +685,7 @@ for inp, var, split in (({"lane": "site-0"}, on, True), ({}, on, False), ({"lane
                         ({"lane": "site-0"}, {"SITE_LANE_SPLIT": "1"}, False), ({"lane": "site-0"}, {"SITE_LANE_SPLIT": "true", "RENTED_RUNNER_LABEL": "x"}, False),
                         ({"lane": "site-0"}, {}, False)):
     assert bool(ev(J["batch"]["if"], inp, var)) is (not split) and bool(ev(J["site_claim"]["if"], inp, var)) is split, (inp, var)
-assert set(J) == {"batch", "site_claim", "site_renew", "site_land", "site_final", "gate"}, set(J)
+assert set(J) == {"batch", "site_claim", "site_renew", "site_land", "site_final", "gate", "accept_mirror", "red_alert_drill"}, set(J)   # (accept_mirror, red_alert_drill: tests/test_accept_mirror.sh)
 # (lane=gate: the site gate alone, tests/test_site_gate.sh; never the batch job or the split. With pr, dry_run,
 # credit_only or site_release too: never the gate or the split; the batch job, whose input check refuses the run,
 # with the split's variables set too: review round 3, a refusal, never a run skipped without a word)

@@ -259,7 +259,8 @@ test("live: a creditable accept becomes 'accepted' (final, credit owed, mirror p
   t.db.prepare("INSERT INTO sub_blobs (sha256, git_blob, size, content) VALUES (?, ?, 12, 'theorem x :=')").run(sha(60), blob(60));
   const row60 = t.db.prepare("SELECT record, verdict_sig, key_id FROM sub_accept WHERE seq = 60").get();
   assert.deepEqual(await t.store.mirrorPending(10, 0, 1_000_000), { more: false, files: [{ seq: 60, path: "proofs/a.lean", sha256: sha(60), gitBlob: blob(60),
-    content: "theorem x :=", acceptedAt: NOW.toISOString(), envCommit: ENV, receipt: { record: row60.record, sig: row60.verdict_sig, key_id: k.id } }] });
+    content: "theorem x :=", acceptedAt: NOW.toISOString(), envCommit: ENV, claim: CLAIM, hzKeyId: k.id, hzSeq: 60,
+    receipt: { record: row60.record, sig: row60.verdict_sig, key_id: k.id } }] });
   assert.ok(row60.record && row60.verdict_sig);
   assert.deepEqual(await t.store.mirrorPending(10, 60, 1_000_000), { more: false, files: [] });
   // the mirror's report: done at its sha (only the accepted, pending row: 62 and 61 are not), a retry or another sha
@@ -1128,7 +1129,8 @@ test("r3 review P2: mirrorPending reads sub_accept_mirror_pending as the OUTER l
   const db = new DatabaseSync(":memory:"); const seen = [];
   const base = d1(db);
   const store = new D1SubmitStore({ prepare: (sql) => { seen.push(sql); return base.prepare(sql); }, batch: base.batch });
-  await store.init(); for (const q of ACCEPT_SCHEMA) db.exec(q);
+  // (the route ensures the schema first, the receipt id columns too: lib/acceptshadow.ts ensureAcceptSchema)
+  await store.init(); for (const q of [...ACCEPT_SCHEMA, ...ACCEPT_HZ_ALTERS, ACCEPT_HZ_INDEX]) db.exec(q);
   await store.mirrorPending(10, 0, 1_000_000);
   const sql = seen.find((x) => /INDEXED BY sub_accept_mirror_pending/.test(x));
   assert.ok(sql);

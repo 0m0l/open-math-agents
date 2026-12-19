@@ -101,7 +101,9 @@ async function get(req: Request) {
  *          envOnMain, admitAt and replacesBlob are the site's own (lib/acceptadmit.ts laneAdmit), the lane's ignored;
  *          refuse carries "admit:<code>"
  *   mirror_pending {limit, after?}: the bulk mirror's work list (tools/accept_mirror.sh; read only): {ok, more, files:
- *          [{seq, path, sha256, gitBlob, content, acceptedAt, envCommit, receipt: {record, sig, key_id}}]}, ascending seq
+ *          [{seq, path, sha256, gitBlob, content, acceptedAt, envCommit, claim, hzKeyId, hzSeq, receipt: {record, sig,
+ *          key_id}}]}, ascending seq (claim, hzKeyId, hzSeq: the claim credited and the hz1 receipt id bound to the row;
+ *          hz1's record seq is hz1's own, lib/hzreceipt.ts sameClaimBatch)
  *   mirrored {seqs, mirror_sha, already?, lagSeconds?}: those receipts' bytes are on main in mirror_sha (mirror_state
  *          'done'); idempotent, never a credit: {ok, updated}. Both: 409 accept_killed (the kill switch) or
  *          accept_credit_off (OMA_ACCEPT_CREDIT off)
