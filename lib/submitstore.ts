@@ -147,7 +147,9 @@ export const SCHEMA = [
   // The commits of main the index published, most recent MAIN_HIST_KEEP (also migration 0010): when each was first and
   // last published, and the facts of its tree the sync's last chunk sent (lib/mainindex.ts MainFacts; NULL: not sent or
   // not read). Read by the accept lane's admission only (lib/acceptadmit.ts): an env_commit recorded here no later than
-  // the index's commit is a commit main held before it (main only moves forward), its facts the site's own.
+  // the index's commit is a commit main held before it, its facts the site's own. Emptied by a full load's first chunk
+  // and by an invalidation (mainSync, mainInvalidate: main may have been rewritten or rolled back; review r7 P2), so its
+  // rows are always the published commit's own line (deltas only: each from the commit published before it).
   `CREATE TABLE IF NOT EXISTS main_sync_hist (commit_sha TEXT PRIMARY KEY, first_at TEXT NOT NULL, last_at TEXT NOT NULL,
      land_stop INTEGER, rules TEXT, flagged TEXT) WITHOUT ROWID`,
   `CREATE INDEX IF NOT EXISTS main_sync_hist_first ON main_sync_hist (first_at)`,
@@ -2619,6 +2621,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
         `UPDATE main_sync SET gen = gen + 1, load_gen = gen + 1, commit_sha = '', synced_at = '',
            pending = ?1, pending_at = ?2, sync_id = ?4, seq = 1, ${observe} WHERE k = 1`,
       ).bind(r.commit, at, observed, r.syncId));
+      // (a full load: main may have been rewritten or rolled back since the commits main_sync_hist holds, which are then
+      // not all ancestors of what this load publishes: the history starts again from it; review r7 P2)
+      stmts.push(this.db.prepare("DELETE FROM main_sync_hist"));
     } else if (r.seq === 1 && !confirm) {
       stmts.push(this.db.prepare(`UPDATE main_sync SET pending = ?1, pending_at = ?2, sync_id = ?4, seq = 1, ${observe} WHERE k = 1`)
         .bind(r.commit, at, observed, r.syncId));
@@ -2678,16 +2683,26 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
    * The index invalidated (lib/mainindex.ts MainIndexStore.mainInvalidate): one conditional UPDATE, so one transaction.
    * Only the generation the job read (commit, gen, no sync in progress), and only from an observation of main (r.main)
    * strictly newer than the record's (mainFresh): commit_sha '' (no index: nothing reads or decides on it), gen + 1, the
-   * observation recorded. "ok" also when it is already done by this very observation (a retry).
+   * observation recorded, and main_sync_hist emptied in the same transaction (main rolled back: the commits recorded
+   * after the older tip are not on main any more; review r7 P2). "ok" also when it is already done by this very
+   * observation (a retry).
    */
   async mainInvalidate(r: MainInvalidateRequest, now: Date): Promise<MainSyncResult> {
     await this.init();
     const observed = observedSecond(r.observedAt, now);
     // (?1 the commit observed, ?2 when; ?3 ?4 the generation read)
-    const n = changes(await this.db.prepare(
-      `UPDATE main_sync SET commit_sha = '', synced_at = '', gen = gen + 1, observed_at = ?2, obs_commit = ?1
-         WHERE k = 1 AND pending IS NULL AND commit_sha = ?3 AND gen = ?4 AND ?3 <> ?1 AND ${mainFresh("?1", "?2")}`,
-    ).bind(r.main, observed, r.commit, r.gen).run());
+    const res = await this.db.batch([
+      this.db.prepare(
+        `UPDATE main_sync SET commit_sha = '', synced_at = '', gen = gen + 1, observed_at = ?2, obs_commit = ?1
+           WHERE k = 1 AND pending IS NULL AND commit_sha = ?3 AND gen = ?4 AND ?3 <> ?1 AND ${mainFresh("?1", "?2")}`,
+      ).bind(r.main, observed, r.commit, r.gen),
+      // (only when the UPDATE above invalidated: the record now holds no index, from exactly this observation)
+      this.db.prepare(
+        `DELETE FROM main_sync_hist WHERE EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha = '' AND pending IS NULL
+           AND obs_commit = ?1 AND observed_at = ?2 AND gen = ?3 + 1)`,
+      ).bind(r.main, observed, r.gen),
+    ]);
+    const n = changes(res[0]);
     if (n > 0) return "ok";
     const dup = await this.db.prepare("SELECT 1 AS d FROM main_sync WHERE k = 1 AND commit_sha = '' AND pending IS NULL AND obs_commit = ?1 AND observed_at = ?2")
       .bind(r.main, observed).first<{ d: number }>();

@@ -136,7 +136,8 @@ test("r7: a lane accept with a valid receipt and no admit is admitted by the sit
   // before the index's history has the index commit's facts (as right after migration 0010): deferred, nothing marked
   const [[st0, b0], logs0] = await quietly(async () => post({ action: "accept", claim: CLAIM, files: [laneFile(70, "proofs/a.lean", null)] }));
   assert.equal(st0, 200);
-  assert.deepEqual(b0.results.map((r) => [r.seq, r.credited, r.refuse.filter((x) => x !== "unsigned")]), [[70, false, ["not_admitted", "admit:receipt_refused"]]]);
+  // (r8: no signed env_commit, so no envOnMain from the site: env_commit_unknown too, the accept pinned to the admission's commit)
+  assert.deepEqual(b0.results.map((r) => [r.seq, r.credited, r.refuse.filter((x) => x !== "unsigned")]), [[70, false, ["not_admitted", "admit:receipt_refused", "env_commit_unknown"]]]);
   const [[, b1]] = await quietly(async () => post({ action: "accept", claim: CLAIM, files: [laneFile(70, "proofs/a.lean", await k.sign(record(70, "proofs/a.lean")))] }));
   assert.deepEqual(b1.results.map((r) => [r.seq, r.credited, r.sigOk, r.refuse]), [[70, false, true, ["not_admitted", "admit:land_stop_unknown"]]]);
   assert.deepEqual([states(db)[70], marks(db)], ["claimed", 0], "deferred: no mark, no rejection");
@@ -284,4 +285,107 @@ test("the GitHub lanes' (OIDC) accept is unchanged: their own admit 'ok' and env
     files: [{ ...laneFile(80, "proofs/g.lean", await k.sign(record(80, "proofs/g.lean", { env_commit: OLDER }))), envCommit: OLDER, admit: "ok", envOnMain: { env: OLDER, main: MAIN } }] }) }));
   assert.deepEqual((await r.json()).results.map((x) => [x.seq, x.credited, x.refuse]), [[80, true, []]]);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM main_sync_hist").get().n, 0);
+});
+
+// ---- r8: Julian's review of r7 (P1: a path on main; P2: the accept pinned to the admission's commit, main_sync_hist
+// emptied when main may have been rewritten or rolled back) ----
+
+test("r8 P1: a path on main is checked first for every path: a statement or reduction in any version, a proof with its own blob, never admitted (already_on_main, as site_batch.sh)", async () => {
+  const S9 = "statements/s9.lean", R9 = "reductions/s9.R1.lean", PA = "proofs/a.lean", NEWS = "statements/n1.lean";
+  const { db, dbx } = await setup([[70, S9], [71, R9], [72, PA], [73, NEWS]]);
+  const { k, post } = await laneSite(dbx);
+  hist(db, MAIN, 60_000);
+  // on main: the statement in another version, the reduction and the proof with the very blob the receipt names
+  const onMain = db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 2)");
+  onMain.run(S9, "9".repeat(40)); onMain.run(R9, blob(71)); onMain.run(PA, blob(72));
+  const f = async (seq, path) => laneFile(seq, path, await k.sign(record(seq, path)));
+  const [[, body], logs] = await quietly(async () => post({ action: "accept", claim: CLAIM, files: [await f(70, S9), await f(71, R9), await f(72, PA), await f(73, NEWS)] }));
+  assert.deepEqual(body.results.map((r) => [r.seq, r.credited, r.refuse]), [
+    [70, false, ["not_admitted", "admit:already_on_main"]],   // (r7: credited, admit "ok")
+    [71, false, ["not_admitted", "admit:already_on_main"]],   // (r7: credited, admit "ok")
+    [72, false, ["not_admitted", "admit:already_on_main"]],   // (r7: headers_unverifiable)
+    [73, true, []],
+  ]);
+  assert.deepEqual(states(db), { 70: "claimed", 71: "claimed", 72: "claimed", 73: "accepted" });
+  assert.equal(marks(db), 0, "never marked: the lane gives it back, the GitHub lanes reject it");
+  assert.ok(logs.some((l) => l.includes('"already_on_main":3')), logs.join("\n"));
+  // checked before every landing rule: with the facts unknown too, already_on_main
+  hist(db, MAIN, 60_000, { landStop: null, rules: null, flagged: null });
+  const ad = await laneAdmit(dbx, [{ ...(await f(70, S9)), admit: null, envOnMain: null }], NOW, globalThis.__acc.verify);
+  assert.deepEqual(ad.files.map((x) => x.admit), ["already_on_main"]);
+});
+
+test("r8 P2: the accept is pinned to the commit the admission was decided at: an index moved meanwhile to env_commit itself refuses it", async () => {
+  const { db, dbx } = await setup();
+  const { k } = await laneSite(dbx, { credit: true });
+  const E1 = "1".repeat(40);
+  hist(db, MAIN, 60_000);
+  hist(db, E1, 3600_000, { landStop: 1 });   // (env_commit, recorded before MAIN: its own facts are not MAIN's)
+  const verify = globalThis.__acc.verify;
+  const ad = await laneAdmit(dbx, [{ ...laneFile(70, "proofs/a.lean", await k.sign(record(70, "proofs/a.lean", { env_commit: E1 })), { envCommit: E1 }), admit: null, envOnMain: null }], NOW, verify);
+  assert.deepEqual(ad.files.map((f) => [f.admit, f.envOnMain, f.pinMain]), [["ok", { env: E1, main: MAIN }, MAIN]]);
+  // the index moved to E1 between the admission and the accept's batch (r7: credited, env_commit = the index commit)
+  db.prepare("UPDATE main_sync SET commit_sha = ?, obs_commit = ?").run(E1, E1);
+  const r = await acceptShadow(dbx, CLAIM, ad.files, NOW, { verify, maxAgeMs: 1800000 });
+  assert.deepEqual(r.map((x) => [x.wouldCredit, x.refuse.filter((y) => y !== "prereq_changed")]), [[false, ["env_commit_unknown"]]]);
+  // back on the admission's commit: credited
+  db.prepare("UPDATE main_sync SET commit_sha = ?, obs_commit = ?").run(MAIN, MAIN);
+  const r2 = await acceptShadow(dbx, CLAIM, ad.files, NOW, { verify, maxAgeMs: 1800000 });
+  assert.deepEqual(r2.map((x) => [x.wouldCredit, x.refuse]), [[true, []]]);
+  // (a pin of no commit, "": refused whatever the index holds)
+  const r3 = await acceptShadow(dbx, CLAIM, ad.files.map((f) => ({ ...f, pinMain: "" })), NOW, { verify, maxAgeMs: 1800000 });
+  assert.deepEqual(r3.map((x) => x.refuse.includes("env_commit_unknown")), [true]);
+  // the lane cannot send a pin of its own (never read from a body)
+  const { parseAcceptFiles } = await import("../lib/acceptshadow.ts");
+  assert.equal("pinMain" in parseAcceptFiles([{ ...laneFile(70, "proofs/a.lean", null), pinMain: MAIN }])[0], false);
+});
+
+const FACTS = { landStop: false, rules: RULES, flagged: [] };
+const syncChunk = (o) => ({ base: null, expect: null, expectSync: null, seq: 1, more: false, added: [], removed: [], facts: FACTS, ...o,
+  reset: (o.base ?? null) === null && (o.seq ?? 1) === 1 });
+let syncN = 0;
+const syncId = () => `r8sync-${++syncN}-xxxx`;
+
+test("r8 P2: main rewritten (a full load that replaces the index): main_sync_hist starts again, a dropped commit is never taken for an ancestor", async () => {
+  const { db, dbx } = await setup();
+  const { k } = await laneSite(dbx);
+  const s = globalThis.__store, D = "d".repeat(40), C = "c".repeat(40);
+  const at = (ms) => new Date(NOW.getTime() - ms);
+  // MAIN, then D (a delta from it), published with their facts
+  assert.equal(await s.mainSync(syncChunk({ commit: MAIN, base: MAIN, syncId: syncId(), observedAt: ISO(-50_000) }), at(50_000)), "ok");
+  assert.equal(await s.mainSync(syncChunk({ commit: D, base: MAIN, syncId: syncId(), observedAt: ISO(-40_000) }), at(40_000)), "ok");
+  const rows = () => db.prepare("SELECT commit_sha FROM main_sync_hist ORDER BY first_at").all().map((r) => r.commit_sha);
+  assert.deepEqual(rows(), [MAIN, D]);
+  // main rewritten: D is not on main any more; the job loads the new tip C in full (a reset expecting D), in two chunks
+  const sid = syncId();
+  assert.equal(await s.mainSync(syncChunk({ commit: C, expect: D, syncId: sid, more: true, observedAt: ISO(-30_000) }), at(30_000)), "ok");
+  assert.deepEqual(rows(), [], "emptied at the load's first chunk (r7: MAIN and D kept)");
+  assert.equal(await s.mainSync(syncChunk({ commit: C, syncId: sid, seq: 2, observedAt: ISO(-30_000) }), at(20_000)), "ok");
+  assert.deepEqual(rows(), [C]);
+  // an accept checked at D (env_commit D, recorded before C): not admitted (r7: "ok", D taken for an ancestor of C)
+  const ad = await laneAdmit(dbx, [{ ...laneFile(70, "proofs/a.lean", await k.sign(record(70, "proofs/a.lean", { env_commit: D })), { envCommit: D }), admit: null, envOnMain: null }], NOW, globalThis.__acc.verify);
+  assert.deepEqual(ad.files.map((f) => [f.admit, f.envOnMain, f.pinMain]), [["env_unknown", null, C]]);
+});
+
+test("r8 P2: main rolled back (an invalidation): main_sync_hist emptied in the same transaction, the commits after the older tip never ancestors", async () => {
+  const { db, dbx } = await setup();
+  const { k } = await laneSite(dbx);
+  const s = globalThis.__store, D = "d".repeat(40), B2 = "b".repeat(40);
+  const at = (ms) => new Date(NOW.getTime() - ms);
+  assert.equal(await s.mainSync(syncChunk({ commit: MAIN, base: MAIN, syncId: syncId(), observedAt: ISO(-50_000) }), at(50_000)), "ok");
+  assert.equal(await s.mainSync(syncChunk({ commit: D, base: MAIN, syncId: syncId(), observedAt: ISO(-40_000) }), at(40_000)), "ok");
+  const rows = () => db.prepare("SELECT commit_sha FROM main_sync_hist ORDER BY first_at").all().map((r) => r.commit_sha);
+  const gen = (await s.mainSyncState()).gen;
+  // (a refused invalidation, another generation: nothing emptied)
+  assert.equal(await s.mainInvalidate({ commit: D, gen: gen - 1, main: B2, observedAt: ISO(-35_000) }, at(35_000)), "base_mismatch");
+  assert.deepEqual(rows(), [MAIN, D]);
+  // main rolled back to B2, an ancestor of D the index never published: invalidated, the history emptied (r7: kept)
+  assert.equal(await s.mainInvalidate({ commit: D, gen, main: B2, observedAt: ISO(-35_000) }, at(35_000)), "ok");
+  assert.deepEqual(rows(), []);
+  assert.equal(await s.mainInvalidate({ commit: D, gen, main: B2, observedAt: ISO(-35_000) }, at(35_000)), "ok", "a retry");
+  // B2 loaded in full and published: D (first published before B2) is not taken for its ancestor
+  assert.equal(await s.mainSync(syncChunk({ commit: B2, syncId: syncId(), observedAt: ISO(-30_000) }), at(30_000)), "ok");
+  assert.deepEqual(rows(), [B2]);
+  const ad = await laneAdmit(dbx, [{ ...laneFile(70, "proofs/a.lean", await k.sign(record(70, "proofs/a.lean", { env_commit: D })), { envCommit: D }), admit: null, envOnMain: null }], NOW, globalThis.__acc.verify);
+  assert.deepEqual(ad.files.map((f) => [f.admit, f.envOnMain]), [["env_unknown", null]]);
 });

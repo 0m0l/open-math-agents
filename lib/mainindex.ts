@@ -124,11 +124,16 @@ export type MainSyncRequest = {
  *   rules     the proof admission rules' blobs (tools/site_batch.sh proof_rules: tools/lint.py, tools/large_proofs.txt),
  *             as "<path>=<blob or ->;..." in that order (MAIN_RULE_FILES)
  *   flagged   the statement ids flagged in content/open_review.json and content/community_review.json (tools/batch_lib.sh
- *             flags_of: the keys of each file's "flagged"), sorted, at most MAIN_FLAGGED_MAX
+ *             flags_of: the keys of each file's "flagged"), sorted, at most MAIN_FLAGGED_MAX ids and MAIN_FLAGGED_MAX_BYTES
+ *             bytes of JSON (compact, as sent): more, and it is taken as not sent (null, unknown: the admission defers a
+ *             new proof, flags_unknown; never credits it). tools/main_sync.py leaves it out past the same bounds and sends
+ *             the facts on a chunk of their own when the last chunk has no room for them, so no call nears the site's
+ *             QUEUE_BODY_MAX (review r7 P2: 5,000 ids of 128 characters were 655 KB on the last chunk)
  */
 export type MainFacts = { landStop: boolean | null; rules: string | null; flagged: string[] | null };
 export const MAIN_RULE_FILES = ["tools/lint.py", "tools/large_proofs.txt"] as const;
 export const MAIN_FLAGGED_MAX = 5000;
+export const MAIN_FLAGGED_MAX_BYTES = 200_000;
 const FLAG_ID_RE = /^[A-Za-z0-9_.'-]{1,128}$/;
 /** A sync body's facts (null: none sent, or not one: never a reason to refuse the chunk, whose index is what counts). */
 export function parseMainFacts(v: unknown): MainFacts | null {
@@ -144,6 +149,8 @@ export function parseMainFacts(v: unknown): MainFacts | null {
   let flagged: string[] | null = null;
   if (Array.isArray(o.flagged) && o.flagged.length <= MAIN_FLAGGED_MAX && o.flagged.every((x) => typeof x === "string" && FLAG_ID_RE.test(x))) {
     flagged = [...new Set(o.flagged as string[])].sort();
+    // (the byte budget, on the compact JSON of the sorted ids, as tools/main_sync.py measures it: past it, unknown)
+    if (JSON.stringify(flagged).length > MAIN_FLAGGED_MAX_BYTES) flagged = null;
   }
   return landStop === null && rules === null && flagged === null ? null : { landStop, rules, flagged };
 }

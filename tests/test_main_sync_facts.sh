@@ -3,7 +3,8 @@
 # accept lane's files, lib/acceptadmit.ts): landStop and rules from the tree (ls-tree, nothing fetched), flagged from the
 # review files' blobs only when they are already in the clone (a blob-less clone: left out, never fetched), a review file
 # that is not JSON or whose "flagged" is not an object: flagged left out; on the last chunk only; parsed by the site as
-# sent (lib/mainindex.ts parseMainFacts, through node).
+# sent (lib/mainindex.ts parseMainFacts, through node); bounded (r8): flagged past its byte budget left out, the facts on
+# a chunk of their own when the last chunk has no room for them.
 # Run: bash tests/test_main_sync_facts.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -75,6 +76,34 @@ if node --version > /dev/null 2>&1; then
       console.log(JSON.stringify(m.parseMainSync(b).facts)); });' "$(ls "$fx/o1"/*.json | sort | tail -1)" 2>&1)
   [[ $(jq -c . <<< "$site") == "$(jq -nc --arg l "$lint" '{landStop: false, rules: ("tools/lint.py=" + $l + ";tools/large_proofs.txt=-"), flagged: ["s1", "s2", "s9"]}')" ]] ||
     fail "8. the site's parse: $site"
+fi
+
+# 9. (r8, review r7 P2) bounded: Codex's 5,000 flags of 128 characters (655 KB on the last chunk in r7, past the site's
+# 512,000-byte call): flagged left out (unknown: the site defers a new proof, never credits it), the other facts sent, and
+# no body near the site's limit
+ids() { python3 -I -c 'import json, sys; n, l = int(sys.argv[1]), int(sys.argv[2]); print(json.dumps({"flagged": {("s" + str(i).zfill(l - 1)): {"reason": "r"} for i in range(n)}}))' "$1" "$2"; }
+ids 5000 128 > "$fx/seed/content/open_review.json"; c9=$(commit nine)
+got=$(sync "$fx/seed" "$c9" "$fx/o9")
+jq -e '.landStop == true and (.rules | type == "object") and (has("flagged") | not)' <<< "$got" > /dev/null || fail "9. 5,000 flags of 128 characters: $(head -c 300 <<< "$got")"
+big=0; for f in "$fx"/o9/*.json; do (( $(wc -c < "$f") > 400000 )) && big=1; done
+(( big == 0 )) || fail "9. a body past 400,000 bytes: $(wc -c "$fx"/o9/*.json | tail -1)"
+# 10. flags within the budget (1,500 of 128 characters, 196,500 bytes) but no room left on the last chunk within
+# MAIN_SYNC_BYTES: the facts on a chunk of their own after it (no entries), the last; the entries' chunks without facts
+ids 1500 128 > "$fx/seed/content/open_review.json"; c10=$(commit ten)
+got=$(sync "$fx/seed" "$c10" "$fx/o10" MAIN_SYNC_BYTES=100000)
+[[ $(jq '.flagged | length' <<< "$got") == 1500 ]] || fail "10. 1,500 flags within the budget: not sent"
+last=$(ls "$fx"/o10/*.json | sort | tail -1)
+jq -e '(.added | length) == 0 and (.removed | length) == 0 and .more == false and .seq >= 2 and has("facts")' "$last" > /dev/null || fail "10. the facts not on a chunk of their own"
+[[ $(jq -s '[.[] | select(has("facts"))] | length' "$fx"/o10/*.json) == 1 ]] || fail "10. facts on more than one chunk"
+jq -e '.more == true and (has("facts") | not) and ((.added | length) > 0)' "$(ls "$fx"/o10/*.json | sort | tail -2 | head -1)" > /dev/null || fail "10. the entries' last chunk"
+big=0; for f in "$fx"/o10/*.json; do (( $(wc -c < "$f") > 400000 )) && big=1; done
+(( big == 0 )) || fail "10. a body past 400,000 bytes"
+# ... and the site takes that chunk (lib/mainindex.ts parseMainSync: no entries, the facts as sent)
+if node --version > /dev/null 2>&1; then
+  site=$(node --experimental-strip-types --no-warnings -e '
+    import("'"$here"'/lib/mainindex.ts").then((m) => { const b = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+      const r = m.parseMainSync(b); console.log(JSON.stringify([r.error ?? null, r.facts && r.facts.flagged && r.facts.flagged.length])); });' "$last" 2>&1)
+  [[ $site == '[null,1500]' ]] || fail "10. the site's parse of the facts' own chunk: $site"
 fi
 
 if (( FAILS )); then echo "main sync facts: $FAILS FAILED"; exit 1; fi

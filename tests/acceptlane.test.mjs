@@ -355,9 +355,11 @@ test("trust: a lane-key accept credits ONLY a pinned production key's signature 
     file(66, "proofs/g.lean", wrongBytes, { sha256: sha(7), gitBlob: blob(7) }),
   ] });
   assert.equal(st, 200);
-  // (a receipt refused here is also not admitted by the site: no signed env_commit to judge, admit:receipt_refused)
-  assert.ok(body.results.every((r) => r.sigOk || (r.refuse.includes("not_admitted") && r.refuse.includes("admit:receipt_refused"))));
-  const by = Object.fromEntries(body.results.map((r) => [r.seq, [r.credited, r.sigOk, r.refuse.filter((x) => !["pr_ledger_unknown", "not_admitted", "admit:receipt_refused"].includes(x))]]));
+  // (a receipt refused here is also not admitted by the site: no signed env_commit to judge, admit:receipt_refused; and
+  // since r8 env_commit_unknown too: no envOnMain from the site, the accept pinned to the admission's commit)
+  assert.ok(body.results.every((r) => r.sigOk || (r.refuse.includes("not_admitted") && r.refuse.includes("admit:receipt_refused") && r.refuse.includes("env_commit_unknown"))));
+  const by = Object.fromEntries(body.results.map((r) => [r.seq, [r.credited, r.sigOk,
+    r.refuse.filter((x) => !["pr_ledger_unknown", "not_admitted", "admit:receipt_refused", ...(r.sigOk ? [] : ["env_commit_unknown"])].includes(x))]]));
   assert.deepEqual(by, {
     60: [true, true, []],
     61: [false, false, ["bad_sig"]],

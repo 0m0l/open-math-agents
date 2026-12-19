@@ -25,7 +25,10 @@
  *                       equal to) the commit of main the site's index describes (main_sync.commit_sha, what the queue's
  *                       main_state answers): equal to it, or the lane's attestation envOnMain {env, main} (git merge-base
  *                       --is-ancestor env main, run by the lane) naming exactly this env_commit and that commit. Julian's
- *                       rule (18 Dec 2026): never equality with snapshot_commit (hz1 reuses a snapshot whose trees match)
+ *                       rule (18 Dec 2026): never equality with snapshot_commit (hz1 reuses a snapshot whose trees match).
+ *                       A file the site admitted itself (the accept lane: pinMain, lib/acceptadmit.ts laneAdmit): only
+ *                       the commit it was admitted at, exactly (its envOnMain naming that commit), never env_commit
+ *                       instead (review r7 P2: the admission's facts are that commit's)
  *   prereq_changed      a prerequisite's blob (when given) is not the index's blob of that path now (main_files)
  *   prereq_unverifiable prerequisites given, but the index has no commit loaded (nothing to read the blobs from)
  *   prereq_unreadable   the prerequisites given cannot be read as {path: blob}
@@ -129,6 +132,9 @@ export type AcceptFile = {
   envOnMain: { env: string; main: string } | null;
   /** the lane's own landing rules on the file now: "ok", else why not (null: not said: refused 'not_admitted') */
   admit: string | null;
+  /** set by the site only, never read from a body (lib/acceptadmit.ts laneAdmit): the index commit the site's admission
+   *  was decided at ("" none). Present: env_commit_unknown unless main_sync holds exactly that commit and envOnMain names it */
+  pinMain?: string;
 };
 export type AcceptResult = { seq: number; wouldCredit: boolean; wouldCreditSansLedger: boolean; refuse: string[]; sigOk: boolean; credited: boolean };
 /** The PR intake ledger's reasons: left out of would_credit_sans_ledger (and of acceptSummary's sansLedger). */
@@ -198,7 +204,8 @@ export function normPrereqs(v: unknown): { path: string; blob: string }[] | null
 // ?11 sig ?12 key_id ?13 sig_ok ?14 now ?15 JS reasons ("a,b,") ?16 the oldest observation of main still usable
 // ?17 bytes ?18 job_id ?19 attempt ?20 failed_check ?21 snapshot_commit ?22 checker_sha256 ?23 the oldest through_at of
 // the PR ledger still fresh (now less PR_LEDGER_MAX_LAG_MS) ?24 the main commit the lane attests env_commit (?6)
-// is an ancestor of (NULL: none, or an attestation of another env_commit)
+// is an ancestor of (NULL: none, or an attestation of another env_commit) ?25 the commit the site's own admission was
+// decided at (AcceptFile.pinMain; '' none; NULL: not admitted by the site, a GitHub lane's accept)
 const reason = (cond: string, name: string) => `CASE WHEN ${cond} THEN '${name},' ELSE '' END`;
 // the PR ledger (pr_ledger_paths, pr_ledger_state, below): seeded, and the time it is complete through
 const LEDGER_SEEDED = `EXISTS (SELECT 1 FROM pr_ledger_state WHERE k = 1 AND seeded = 1)`;
@@ -217,7 +224,9 @@ export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, 
      ${reason("?5 IS NOT NULL AND (SELECT git_blob FROM sub_receipts WHERE seq = ?1) IS NOT ?5", "blob_mismatch")} ||
      ${reason(`NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND pending IS NULL AND observed_at IS NOT NULL
         AND julianday(observed_at) >= julianday(?16) AND julianday(observed_at) <= julianday(?14) + 60.0 / 86400)`, "index_stale")} ||
-     ${reason("?6 IS NULL OR NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND (commit_sha = ?6 OR commit_sha = ?24))", "env_commit_unknown")} ||
+     ${reason(`?6 IS NULL OR CASE WHEN ?25 IS NULL
+        THEN NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND (commit_sha = ?6 OR commit_sha = ?24))
+        ELSE ?24 IS NOT ?25 OR NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND commit_sha = ?25) END`, "env_commit_unknown")} ||
      ${reason(`EXISTS (SELECT 1 FROM json_each(?9) p LEFT JOIN main_files f ON f.path = json_extract(p.value, '$.path')
         AND f.load_gen = (SELECT load_gen FROM main_sync WHERE k = 1) WHERE f.blob IS NOT json_extract(p.value, '$.blob'))`, "prereq_changed")} ||
      ${reason("json_array_length(COALESCE(?9, '[]')) > 0 AND NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '')", "prereq_unverifiable")} ||
@@ -310,6 +319,8 @@ export async function acceptShadow(db: D1Like, claim: string, files: AcceptFile[
       snapshot, checker, ledgerFrom,
       // (the lane's attestation counts only for the env_commit evaluated: a good receipt's own, else the lane's)
       envCommit && f.envOnMain && f.envOnMain.env === envCommit ? f.envOnMain.main : null,
+      // (the site's own admission: pinned to the commit it was decided at, exactly)
+      typeof f.pinMain === "string" ? f.pinMain : null,
     ));
     if (deps.live) stmts.push(...deps.live(f.seq, claim, now));
   }

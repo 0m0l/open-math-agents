@@ -605,3 +605,28 @@ test("POST /api/queue purge_candidates, purge_confirm: the batch workflow's toke
   assert.deepEqual(db.prepare("SELECT k, v FROM sub_meta WHERE k IN ('purge_after', 'purge_tail') ORDER BY k").all().map((x) => [x.k, x.v]), [["purge_after", "0"], ["purge_tail", "1"]]);
   assert.match(db.prepare("SELECT reason FROM sub_queue WHERE seq = 1").get().reason, new RegExp(`main at ${C2.slice(0, 12)}`));
 });
+
+test("r8 P2: main_sync facts' review flags within a byte budget (MAIN_FLAGGED_MAX_BYTES, as tools/main_sync.py): past it, unknown (null), so the lane's new proofs defer", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const { MAIN_FLAGGED_MAX, MAIN_FLAGGED_MAX_BYTES } = await import("../lib/mainindex.ts");
+  const base = { commit: C1, base: null, syncId: "sync-abcdef", seq: 1, observedAt: "2026-12-05T10:00:00Z", reset: true, added: [], removed: [] };
+  const rules = { "tools/lint.py": B("a"), "tools/large_proofs.txt": null };
+  const ids = (n, len) => Array.from({ length: n }, (_, i) => `s${String(i).padStart(len - 1, "0")}`);
+  // Codex's case: 5,000 ids of 128 characters (655 KB on the last chunk in r7, past the site's 512,000-byte call)
+  const big = ids(MAIN_FLAGGED_MAX, 128);
+  assert.ok(JSON.stringify(big).length > 600_000);
+  assert.deepEqual(parseMainSync({ ...base, facts: { landStop: false, rules, flagged: big } }).facts,
+    { landStop: false, rules: `tools/lint.py=${B("a")};tools/large_proofs.txt=-`, flagged: null }, "past the budget: unknown, the other facts kept");
+  // at the budget: kept; one byte past it: unknown
+  const n = Math.floor((MAIN_FLAGGED_MAX_BYTES - 1) / 131);   // (128 characters, 2 quotes, a comma)
+  const fit = ids(n, 128);
+  assert.ok(JSON.stringify(fit).length <= MAIN_FLAGGED_MAX_BYTES);
+  assert.deepEqual(parseMainSync({ ...base, facts: { landStop: false, rules, flagged: fit } }).facts.flagged, fit);
+  const over = [...fit, `t${"0".repeat(MAIN_FLAGGED_MAX_BYTES - JSON.stringify(fit).length - 3)}`];
+  assert.equal(JSON.stringify(over).length, MAIN_FLAGGED_MAX_BYTES + 1);
+  assert.ok(over.at(-1).length <= 128);
+  assert.equal(parseMainSync({ ...base, facts: { landStop: false, rules, flagged: over } }).facts.flagged, null);
+  // recorded unknown (NULL), never a partial list
+  const [s, db] = store();
+  assert.equal(await s.mainSync(chunk({ commit: C1, syncId: sid(), facts: parseMainSync({ ...base, facts: { landStop: false, rules, flagged: big } }).facts }), T0), "ok");
+  assert.deepEqual({ ...db.prepare("SELECT land_stop, flagged FROM main_sync_hist").get() }, { land_stop: 0, flagged: null });
+});

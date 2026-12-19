@@ -21,13 +21,17 @@ when the index first and last held it, and the facts below) and `main_files`:
 - `envOnMain` is `{env, main}` only when the receipt's signed `env_commit` is the index's commit, or a commit
   `main_sync_hist` recorded no later than the index's commit and no earlier than `ACCEPT_ENV_WINDOW_MS` (6 h) ago.
   Otherwise the file is deferred (`admit:env_unknown`, and the accept's own `env_commit_unknown`): no mark, no
-  rejection, retried later.
+  rejection, retried later. The accept is pinned to the commit the admission was decided at (`pinMain`, set by the
+  site only): its own statement requires `main_sync` to hold exactly that commit, never `env_commit` instead (r8).
+  `main_sync_hist` is emptied by a full load's first chunk and by `main_invalidate` (main rewritten or rolled back), so
+  a commit a rewrite dropped is never taken for an ancestor of the index's commit (r8).
 - `admit` is the GitHub lanes' `tools/site_batch.sh accept_admit`, evaluated against the index's commit (the claim's
   START for the GitHub lanes):
 
 | check (site_batch.sh) | lane accept, site side | code when it fails | when the site cannot tell |
 |---|---|---|---|
 | receipt signed and valid | `verifyReceipt`, as the accept | `receipt_refused` (deferred) | — |
+| not on main already ("already on main", checked first for every path) | `main_files` of the index's commit: a statement or reduction in any version, a proof with this blob | `already_on_main` | — |
 | land audit stop (`land_stop_at`) | `main_sync_hist.land_stop` of the index's commit | `land_stop` | `land_stop_unknown` (deferred) |
 | proof rules unchanged since env (`proof_rules`) | `main_sync_hist.rules` of env and of the index's commit | `proof_rules_changed` | `rules_unknown` (deferred) |
 | statement not flagged in review (`flags_of`) | `main_sync_hist.flagged` of the index's commit | `flagged_in_review` | `flags_unknown` (deferred) |
@@ -40,8 +44,9 @@ when the index first and last held it, and the facts below) and `main_files`:
   `queue_lane_admit` with the codes. `tools/accept_lane.py` reports every file not credited `defer` (no mark), so a
   deferred file is retried; it never sees a rejection for admission.
 - The facts come from the GitHub lanes' `tools/main_sync.py` (OIDC), which adds `facts: {landStop, rules, flagged}` to a
-  sync's last chunk, read from the commit's tree with nothing fetched (flagged only when both review blobs are in the
-  clone). The site stores them in `main_sync_hist` (migration `0010_main_sync_hist.sql`, the newest
+  sync's last chunk (or a chunk of its own after it when the last has no room), read from the commit's tree with
+  nothing fetched (flagged only when both review blobs are in the clone, and within 5,000 ids and 200,000 bytes of
+  JSON, `MAIN_FLAGGED_MAX_BYTES`, which the site checks again: past it, unknown, and new proofs defer `flags_unknown`). The site stores them in `main_sync_hist` (migration `0010_main_sync_hist.sql`, the newest
   `MAIN_HIST_KEEP` 500 commits by `first_at`). Until a sync carries them, every lane accept is deferred
   `land_stop_unknown`: nothing is credited through the lane, as before r7.
 - The GitHub lanes' accepts (OIDC) are unchanged: their `admit` and `envOnMain` are still taken as sent.

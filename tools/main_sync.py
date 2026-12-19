@@ -42,13 +42,17 @@ fetch nothing (every read-only git call here runs with GIT_NO_LAZY_FETCH=1); no 
     cached as it arrives, each fetch at most 60 s, until MAIN_SYNC_DEADLINE or 3 failed batches in a row. A blob that
     cannot be read (or reads short, or is not a blob) is sent with normLen null: the site then refuses nothing on its
     length (and lists it in unknownLens, for a later backfill). Statements and reductions: null.
-  - facts (the LAST chunk only, "facts"; lib/mainindex.ts MainFacts): what the site's admission of the accept lane's
+  - facts (on the LAST chunk only, "facts"; lib/mainindex.ts MainFacts): what the site's admission of the accept lane's
     files (lib/acceptadmit.ts) reads of COMMIT's tree, kept per commit in its main_sync_hist. From ls-tree on COMMIT (trees
     only, no fetch): landStop (LAND_STOP_FILE is in the tree: tools/site_batch.sh land_stop_at), rules (the blob of each
     RULE_FILES path, null when absent: tools/site_batch.sh proof_rules); and flagged (the keys of "flagged" in each
     REVIEW_FILES file present, as tools/batch_lib.sh flags_of reads them), only when every such file's blob is already
     in the clone (never fetched: GIT_NO_LAZY_FETCH) and reads as JSON with an object (or no) "flagged"; else left out,
     and the site defers what needs it. No facts at all when ls-tree fails. Nothing else in the sync depends on them.
+    Bounded (review r7 P2: 5,000 ids of 128 characters were 655 KB on the last chunk, past what the site reads): flagged
+    only within FLAGGED_MAX ids and FLAGGED_MAX_BYTES of compact JSON (lib/mainindex.ts MAIN_FLAGGED_MAX_BYTES, which the
+    site checks again), else left out (unknown: the site defers a new proof, never credits it); and the facts go on the
+    last chunk only when it has room for them within BYTES, else on a chunk of their own after it, with no entries.
 Chunks: at most MAX entries (MAIN_SYNC_MAX is 2,000) and BYTES of JSON (the site reads at most 512,000 bytes a call).
 """
 import hashlib, io, json, os, re, signal, subprocess, sys, tempfile, threading, time
@@ -70,6 +74,7 @@ LAND_STOP_FILE = ".github/land-audit-stop"                        # tools/site_b
 RULE_FILES = ["tools/lint.py", "tools/large_proofs.txt"]          # tools/site_batch.sh proof_rules (lib/mainindex.ts MAIN_RULE_FILES)
 REVIEW_FILES = ["content/open_review.json", "content/community_review.json"]   # tools/batch_lib.sh flags_of
 FLAGGED_MAX = 5000                                                 # lib/mainindex.ts MAIN_FLAGGED_MAX
+FLAGGED_MAX_BYTES = 200000                                         # lib/mainindex.ts MAIN_FLAGGED_MAX_BYTES
 FLAG_RE = re.compile(r"^[A-Za-z0-9_.'-]{1,128}$")
 
 
@@ -431,7 +436,9 @@ def facts(ws, commit, end=None):
             flagged = None
             break
     if flagged is not None and len(flagged) <= FLAGGED_MAX and all(FLAG_RE.match(x) for x in flagged):
-        f["flagged"] = sorted(flagged)
+        fl = sorted(flagged)
+        # (the byte budget, on the compact JSON as sent and as the site measures it: past it, left out, unknown)
+        if len(json.dumps(fl, separators=(",", ":"))) <= FLAGGED_MAX_BYTES: f["flagged"] = fl
     return f
 
 
@@ -445,6 +452,9 @@ def chunks(commit, base, added, removed, sync_id="", observed_at="", expect=None
                 out.append(cur); cur, size = {"removed": [], "added": []}, 0
         cur[kind].append(e); size += n
     out.append(cur)   # (an empty delta is one empty chunk: it confirms the index as of now)
+    # (the facts on the last chunk when it has room for them within BYTES; else on a chunk of their own, no entries)
+    if facts is not None and (cur["removed"] or cur["added"]) and size + len(json.dumps(facts)) + 12 > BYTES:
+        out.append({"removed": [], "added": []})
     bodies = []
     for i, c in enumerate(out):
         b = {"action": "main_sync", "commit": commit, "base": base, "syncId": sync_id, "seq": i + 1, "observedAt": observed_at,
