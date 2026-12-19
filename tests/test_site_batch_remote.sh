@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 100:20 101:20"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 100:20 101:20 102:5"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -2137,17 +2137,26 @@ fi
 # checks on main's newest commit when main only added proofs since the commit asked for, so env_commit is newer than
 # the claim's main) An env_commit not in the clone is fetched by its id (commits only, the clone never made shallow), and
 # GitHub's compare places it on main: the accept lands, main not fetched for it. GitHub not answering: main fetched
-# again, as before (lands too). An env_commit on a branch, not on main: refused, "not on main".
+# again, as before (lands too). An env_commit on a branch, not on main: refused, "not on main". (review of 1b19fb8) The
+# fetch by id brings the trees of every commit it brings (never --filter=tree:0: the clone is reused, claim after
+# claim), and GitHub's compare is asked once for a claim's files that share an env_commit, not once a file.
 if want 99; then
 setup
 echo "s9" > "$fx/seed/statements/s9.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm s9
+echo "s10" > "$fx/seed/statements/s10.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm s10
 git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"   # (on origin's main only once the claim's main was fetched)
 echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"; echo behind > "$fx/ghcompare"
-echo "991 proofs/s2.lean alice p-s2" | claim
+printf '%s\n' "991 proofs/s2.lean alice p-s2" "995 proofs/s3.lean bob p-s3" "996 proofs/s4.lean carol p-s4" | claim
 SITE_REMOTE_ACCEPT=land run || fail "99: $(tail -5 "$fx/err")"
-[[ $(reported 991) == landed* ]] || fail "99: $(reported 991)"
-grep -q "compare/main...$(cat "$MOCK_LF/env")" "$fx/ghcalls" || fail "99: GitHub's compare not asked: $(cat "$fx/ghcalls" 2>/dev/null)"
+[[ $(reported 991) == landed* && $(reported 995) == landed* && $(reported 996) == landed* ]] || fail "99: $(reported 991) / $(reported 995) / $(reported 996)"
+env99=$(cat "$MOCK_LF/env")
+grep -q "compare/main...$env99" "$fx/ghcalls" || fail "99: GitHub's compare not asked: $(cat "$fx/ghcalls" 2>/dev/null)"
+[[ $(grep -c "compare/main...$env99" "$fx/ghcalls") == 1 ]] || fail "99: GitHub's compare asked $(grep -c "compare/main...$env99" "$fx/ghcalls") times for 3 files on one env_commit"
+[[ $(jq -s '[.[] | .files[].id] | length' "$MOCK_LF/posts.log") -ge 3 ]] || fail "99: not all three files sent"
 [[ $(git -C "$fx/ws" rev-parse --is-shallow-repository) == false ]] || fail "99: the clone made shallow"
+for c in "$env99" "$env99^"; do
+  GIT_NO_LAZY_FETCH=1 git -C "$fx/ws" ls-tree -r -d "$c" > /dev/null 2>&1 || fail "99: the tree of $c missing after the fetch by id (a tree:0 fetch)"
+done
 ! grep -q "did not say which main\|could not be fetched by its id" "$fx/err" || fail "99: deferred, or not fetched by its id"
 # (99b) GitHub's compare not answering: main fetched again, as before: lands as well
 setup
@@ -2197,6 +2206,30 @@ SITE_REMOTE_SYNC_SECONDS=600 SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=1 run ||
 [[ $(reported 1011) == landed* && $(reported 1012) == landed* && -z $(flags 1011) ]] || fail "101: $(reported 1011) [$(flags 1011)] / $(reported 1012)"
 (( SECONDS - t0 < 300 )) || fail "101: the held file waited the whole pause ($(( SECONDS - t0 )) s)"
 [[ $(jq -sc '[.[] | select(.files[].id == "s1011") | .oma_commit]' "$MOCK_LF/posts.log") == "[\"$main0\",\"$main0\"]" ]] || fail "101: not sent again on the same commit"
+
+fi
+# 102. (review of 1b19fb8) No fetch of the lanes with --filter=tree:0 (a ref then moved onto commits whose trees never
+# come, in a clone reused claim after claim); tree_ready never fetches past r_until, the end of the wait for verdicts
+# (its retries alone could add 34 min to it)
+if want 102; then
+for f in tools/site_batch_remote.sh tools/site_batch.sh; do
+  ! grep -v '^[[:space:]]*#' "$here/$f" | grep -q -- 'filter=tree:0' || fail "102: a --filter=tree:0 fetch in $f"
+done
+fx102=$(mktemp -d)
+src=$(awk '/^tree_ready\(\) \{/,/^}/' "$here/tools/site_batch.sh")
+[[ -n $src ]] || fail "102: tree_ready not found in tools/site_batch.sh"
+# (a commit here whose tree is not: the fetch of its tree hangs until its timeout, which sleeps the seconds it is given)
+out=$(BC="$fx102" bash -c '
+  G=(git); c0=0123456789012345678901234567890123456789; t0=abcdefabcdefabcdefabcdefabcdefabcdefabcd
+  git() { case " $* " in *" rev-parse "*) echo "$c0" ;; *" log "*) echo "$t0" ;; *) return 1 ;; esac; }
+  timeout() { sleep "$3"; return 124; }
+  '"$src"'
+  deadline=$(( $(date +%s) + 3600 )); r_until=$(( $(date +%s) + 3 )); t1=$(date +%s)
+  tree_ready "$c0"; rc=$?
+  echo "$rc $(( $(date +%s) - t1 ))"' 2>&1)
+rm -rf "$fx102"
+read -r rc102 s102 <<< "$out"
+[[ $rc102 =~ ^[0-9]+$ ]] && (( rc102 != 0 && s102 <= 8 )) || fail "102: tree_ready went on past r_until (rc ${rc102:-?}, ${s102:-?} s): $out"
 
 fi
 case_done

@@ -133,7 +133,7 @@ r_num() {  # $1 value, $2 default, $3 min, $4 max
   local v=$1; [[ $v =~ ^[0-9]{1,7}$ ]] || v=$2; v=$(( 10#$v )); (( v < $3 )) && v=$3; (( v > $4 )) && v=$4; echo "$v"
 }
 r_ra() { r_num "${1:-}" 60 5 600; }   # a Retry-After, clamped to 5..600 s
-declare -gA RSTATE=() RBASE=() RBAT=() LOCAL=() LOCALWHY=() BYID=() RAFTER=() RDONE=() RCANCEL=() RFILE=() RENVF=() RCUT=() RAMB=() RFIN=() RSYNC=() RSYNCAT=() RSYNCB=() RSYNCWHY=() RENVO=() RSRVHAS=(); declare -ga RB=() R_TODO=()
+declare -gA RSTATE=() RBASE=() RBAT=() LOCAL=() LOCALWHY=() BYID=() RAFTER=() RDONE=() RCANCEL=() RFILE=() RENVF=() RCUT=() RAMB=() RFIN=() RSYNC=() RSYNCAT=() RSYNCB=() RSYNCWHY=() RENVO=() RSRVHAS=() RGHC=(); declare -ga RB=() R_TODO=()
 r_backoff=0; r_unsent=0; r_amb=0; r_silent=0; r_limit=120; r_room=""; r_hold=0; r_full=0; r_newround=1; r_part=1; r_wave_unl=0; r_until=0
 # (set by remote_checks; these values until then, so every function is safe under set -u: r_tail 0, the pre-claim
 # capacity call is cut at the deadline alone)
@@ -142,7 +142,7 @@ r_try=1800; r_tail=0
 # earliest time a file held for it may be sent again, 0 none)
 r_synctries=0; r_syncwait=90; r_syncnext=0; r_envfetch=180
 # (RSRV: the newest env_commit a verdict was read against, a commit of main the server's checkout held: r_srv_has)
-RSRV=""
+RSRV=""; R_GHS=""
 # r_budget <seconds>: <seconds> cut at the time left (the run's deadline less SITE_REMOTE_TAIL, r_tail: the tail is
 # never spent on a request; while remote_checks waits for verdicts, also its SITE_REMOTE_WAIT_MAX, r_until); 0 or less:
 # the budget is spent. A request never reaches into the tail: now + budget <= deadline - r_tail. The loops test the
@@ -532,16 +532,18 @@ r_env_ok() {
 }
 # r_on_main <commit>: 0 when main as fetched here (refs/batch/main) holds it
 r_on_main() { GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$1" refs/batch/main 2>/dev/null; }
-# r_fetch_oid <commit>: the commit fetched by its id, with every commit before it not here, and no tree (--filter=tree:0:
-# a few kilobytes a commit; never --depth, which would make the clone shallow and cut the ancestry read here; no ref
-# written, so no later fetch takes it for a commit whose trees are here); its own tree fetched next (tree_ready, one
-# request). Once a commit (RENVO), cut at SITE_REMOTE_ENV_FETCH_SECONDS and at the time left
+# r_fetch_oid <commit>: the commit fetched by its id, with every commit before it not here, under the clone's own filter
+# (blob:none: their commits and trees, as a fetch of main brings them). Never --filter=tree:0 (review of 1b19fb8,
+# reproduced on git 2.54: a later fetch of main then moves refs/batch/main onto commits whose trees never come, so every
+# GIT_NO_LAZY_FETCH read of main fails and every other read is a lazy fetch a tree, claim after claim in the reused
+# clone), never --depth (a shallow clone cuts the ancestry read here). No ref written. Then tree_ready (here a local
+# walk). Once a commit (RENVO), cut at SITE_REMOTE_ENV_FETCH_SECONDS and at the time left
 r_fetch_oid() {
   local fb
   [[ -z ${RENVO[$1]:-} ]] || return 0
   RENVO[$1]=1; fb=$(r_budget "$r_envfetch"); (( fb >= 1 )) || return 1
   timeout -k 2 "$fb" "${G[@]}" -c gc.auto=0 -c maintenance.auto=false -c fetch.writeCommitGraph=false fetch -q --no-tags \
-    --no-write-fetch-head --refmap= --recurse-submodules=no --filter=tree:0 origin "$1" < /dev/null > /dev/null 2>&1 || {
+    --no-write-fetch-head --refmap= --recurse-submodules=no origin "$1" < /dev/null > /dev/null 2>&1 || {
     log "checking server: env_commit ${1:0:12} could not be fetched by its id"; return 1; }
   tree_ready "$1" || log "checking server: env_commit ${1:0:12} fetched, its tree not (the rules that read it defer)"
   return 0
@@ -555,20 +557,25 @@ r_fetch_main() {
   (( fb >= 1 )) && timeout -k 2 "$fb" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null
   return 0
 }
-# r_gh_cmp <base> <head>: GitHub's compare status of <head> against <base> (ahead, behind, identical, diverged), "" when
-# it could not be read (gh, its token, the repository REPO; cut at 30 s and the time left)
+# r_gh_cmp <base> <head>: R_GHS, GitHub's compare status of <head> against <base> (ahead, behind, identical, diverged),
+# "" when it could not be read (gh, its token, the repository REPO; cut at 30 s and the time left). Asked once a pair
+# for the whole claim, an answer or none (RGHC: a claim's files share an env_commit, so one call, never one a file; a
+# GitHub refusing is not asked again). Never in a subshell (the cache)
 r_gh_cmp() {
-  local fb out
-  [[ -n ${REPO:-} ]] || return 0
-  fb=$(r_budget 30); (( fb >= 1 )) || return 0
-  out=$(timeout -k 2 "$fb" gh api "repos/$REPO/compare/$1...$2" --jq .status 2>/dev/null) || out=""
-  [[ $out =~ ^(ahead|behind|identical|diverged)$ ]] && echo "$out"
-  return 0
+  local fb k="$1...$2"
+  if [[ -n ${RGHC[$k]+x} ]]; then R_GHS=${RGHC[$k]}; return 0; fi
+  R_GHS=""
+  if [[ -n ${REPO:-} ]]; then
+    fb=$(r_budget 30)
+    (( fb >= 1 )) && R_GHS=$(timeout -k 2 "$fb" gh api "repos/$REPO/compare/$k" --jq .status 2>/dev/null) || R_GHS=""
+    [[ $R_GHS =~ ^(ahead|behind|identical|diverged)$ ]] || R_GHS=""
+  fi
+  RGHC[$k]=$R_GHS
 }
 # r_gh_on_main <commit>: 0 when GitHub's compare says main holds it (it is behind main, or main itself)
-r_gh_on_main() { local s; s=$(r_gh_cmp main "$1"); [[ $s == behind || $s == identical ]]; }
+r_gh_on_main() { r_gh_cmp main "$1"; [[ $R_GHS == behind || $R_GHS == identical ]]; }
 # r_gh_ahead <base> <commit>: 0 when GitHub's compare says <commit> holds <base>
-r_gh_ahead() { local s; s=$(r_gh_cmp "$1" "$2"); [[ $s == ahead || $s == identical ]]; }
+r_gh_ahead() { r_gh_cmp "$1" "$2"; [[ $R_GHS == ahead || $R_GHS == identical ]]; }
 # r_srv_has <commit>: 0 when a verdict was read against a main of the server's that holds it (RSRV): files held for a
 # sync on it are sent again at once
 r_srv_has() {
