@@ -1,34 +1,29 @@
 import OMAStatements.S_oeis_a192252
 
-def OMA.u : ℕ → ℤ × ℤ × ℤ × ℤ
-  | 0 => (1, 0, 1, 0)
-  | n+1 => let (a, b, c, d) := u n; (b, a + b, c + (n+1).factorial * b,
-      d + (n+1).factorial * (a + b))
+-- Credit: @dreadloop (previous formal proof)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/293381
 
-open Polynomial OMA OMA.S_oeis_a192252 in
+open Polynomial OMA.S_oeis_a192252 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a192252.main := by
-  have m : (X^2 - X - 1 : ℤ[X]).Monic := by monicity!
-  have A (n : ℕ) : a n = (u n).2.2.1 := by
-    have ⟨t, s, ht, hs⟩ : ∃ t s, X^n = (X^2-X-1)*t + (C (u n).1 + C (u n).2.1 * X) ∧
-        p n = (X^2-X-1)*s + (C (u n).2.2.1 + C (u n).2.2.2 * X) := by
-      induction n with
-      | zero => exact ⟨0, 0, by simp [u], by simp [p, u]⟩
-      | succ n ih =>
-        obtain ⟨t, s, ht, hs⟩ := ih
-        refine ⟨X*t + C (u n).2.1, s + C (((n+1).factorial : ℤ)) * (X*t + C (u n).2.1), ?_, ?_⟩
-        · rw [pow_succ, ht]
-          simp [u]
-          ring
-        · rw [p, Finset.sum_range_succ, ← p, hs, pow_succ X n, ht]
-          simp [u]
-          ring
-    rw [a, hs, add_modByMonic, self_mul_modByMonic m,
-      (modByMonic_eq_self_iff m).2 (by
-        rw [show (X^2-X-1 : ℤ[X]).degree = 2 by compute_degree!]
-        compute_degree <;> norm_num)]
-    simp [-eq_intCast, coeff_C]
-  intro n hn
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  simp [A, u, Nat.factorial_succ]
-  ring
-
+  let Q : ℤ[X] := X^2-X-1
+  let F : ℤ[X] →+ ℤ :=
+    { toFun := fun z => (z %ₘ Q).coeff 0
+      map_zero' := by simp
+      map_add' := fun x y => by simp [add_modByMonic] }
+  rintro (_ | _ | _ | k) hn <;> try omega
+  -- The weighted difference of partial sums is divisible by the modulus.
+  have E : p (k+3) - (k+4) • p (k+2) - ((k+3)*(k+1)) • p (k+1) +
+      ((k+3)*(k+2)) • p k =
+      Q * (C ((k+3).factorial : ℤ) * X^(k+1)) := by
+    simp only [p, Finset.sum_range_succ, nsmul_eq_mul, Nat.factorial_succ,
+      Nat.cast_add, Nat.cast_mul, Nat.cast_one, map_mul, map_add, map_one, pow_succ, map_natCast, Q]
+    ring
+  have Z x : F (Q * x) = 0 := by
+    change (_ %ₘ Q).coeff 0 = 0
+    simp [self_mul_modByMonic (show Q.Monic by dsimp [Q]; monicity!)]
+  have h := (congrArg F E).trans (Z _)
+  simp only [map_add, map_sub, map_nsmul] at h
+  have f n : F (p n) = a n := rfl
+  simp only [nsmul_eq_mul, f] at h
+  push_cast at h ⊢
+  linear_combination h

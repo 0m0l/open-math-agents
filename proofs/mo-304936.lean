@@ -104,36 +104,6 @@ private theorem unstable (R : ℝ) (hR : 0<R) (L : ℝ) (hL : 0≤L) :
            _ ≤ _ := le_abs_self _
     nlinarith [mul_lt_mul_of_pos_right hdL rh]
 
-/-- With matching positive initial value and coefficient c, the two terms cancel
-for every continuous time slice, giving a constant operator. -/
-theorem matching_initial (u : Field) (x t T : ℝ) (ht : 0≤t) (hT : t≤T)
-    (cu : Continuous (fun s => u s x)) :
-    op T ∅ one one one zero zero zero (fun _ => 1) u t x=1 := by
-  let g := fun s => |u s x|
-  let H := fun s => exp (-(∫ z in s..t, g z))
-  have cg : Continuous g := cu.abs
-  have dh (s : ℝ) : HasDerivAt H (g s*H s) s := by
-    have base := intervalIntegral.integral_hasDerivAt_left (cg.intervalIntegrable s t)
-      (cg.stronglyMeasurableAtFilter volume (𝓝 s)) cg.continuousAt
-    apply (base.neg.exp).congr_deriv
-    simp [H]; ring
-  have ci : Continuous (fun s => g s*H s) := cg.mul (continuous_iff_continuousAt.mpr fun s => (dh s).continuousAt)
-  have ih := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => dh s) (ci.intervalIntegrable (μ:=volume) 0 t)
-  have ker (s : ℝ) (hs : s≤t) : kernel T ∅ one one one zero zero zero u t x s = H s := by
-    have hi : t∈Icc s T := ⟨hs,hT⟩
-    simp [kernel,hi,one,zero,H,g]
-  unfold op
-  rw [ker 0 ht,one_mul]
-  have eq : (∫ s in 0..t, one s x*one s x*|u s x| * kernel T ∅ one one one zero zero zero u t x s) =
-      ∫ s in 0..t, g s*H s := by
-    apply intervalIntegral.integral_congr
-    intro s hs
-    rw [uIcc_of_le ht] at hs
-    simp [one,ker s hs.2,g]
-  rw [eq,ih]
-  have endval : H t=1 := by simp [H]
-  linarith
-
 end OMA.ParabolicHolder
 
 open OMA.S_mo_304936 OMA.ParabolicHolder Set

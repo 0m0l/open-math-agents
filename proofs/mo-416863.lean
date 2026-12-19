@@ -1,274 +1,178 @@
 import OMAStatements.S_mo_416863
+import Mathlib
 
-open OMA.S_mo_416863
+/-! Proof: with `G(t) = μ([t, ∞)) - ν([t, ∞))`, Fubini gives `u(θ) = -∫ θ G` for every test function `θ`
+of integral zero (such a `θ` is the derivative of the test function `x ↦ ∫_{-∞}^x θ`); splitting a
+general `φ` as `(φ - c φ₀) + c φ₀` with `∫ φ₀ = 1`, `c = ∫ φ` yields `u = κ - G` for a constant `κ`. -/
 
-namespace OMA.P_mo_416863
+namespace OMA.MO416863
 
-open scoped Distributions
+open scoped Distributions ContDiff
 open MeasureTheory Set
 
-private lemma lineDeriv_testFun_eq_deriv
-    (φ : 𝓓((⊤ : TopologicalSpace.Opens ℝ), ℝ)) (x : ℝ) :
-    (TestFunction.lineDerivCLM ℝ (1 : ℝ) φ :
-      𝓓((⊤ : TopologicalSpace.Opens ℝ), ℝ)) x = deriv φ x := by
-  rw [TestFunction.lineDerivCLM_apply_of_le (by simp)]
-  rw [((φ.contDiff.differentiable (by simp)) x).lineDeriv_eq_fderiv]
-  rfl
+/-- Test functions on the real line. -/
+abbrev TF := 𝓓((⊤ : TopologicalSpace.Opens ℝ), ℝ)
 
-private lemma exists_unit_testFun :
-    ∃ ψ₀ : 𝓓((⊤ : TopologicalSpace.Opens ℝ), ℝ), ∫ t, ψ₀ t = 1 := by
-  let b : ContDiffBump (0 : ℝ) := ⟨1, 2, zero_lt_one, one_lt_two⟩
-  refine ⟨⟨b.normed volume, b.contDiff_normed, b.hasCompactSupport_normed,
-    Set.subset_univ _⟩, ?_⟩
-  exact b.integral_normed
+lemma tf_integrable (θ : TF) : Integrable (fun t => θ t) volume :=
+  θ.continuous.integrable_of_hasCompactSupport θ.hasCompactSupport
 
-private lemma exists_primitive
-    (ψ : 𝓓((⊤ : TopologicalSpace.Opens ℝ), ℝ)) (hψ : ∫ t, ψ t = 0) :
-    ∃ Φ : 𝓓((⊤ : TopologicalSpace.Opens ℝ), ℝ),
-      TestFunction.lineDerivCLM ℝ (1 : ℝ) Φ = ψ := by
-  obtain ⟨R, hR⟩ := ψ.hasCompactSupport.isBounded.subset_closedBall (0 : ℝ)
-  set M : ℝ := max R 0
-  set a : ℝ := -M - 1
-  set b : ℝ := M + 1
-  have hab : a ≤ b := by linarith [le_max_right R (0 : ℝ)]
-  have hzero : ∀ t : ℝ, t ≤ a ∨ b ≤ t → ψ t = 0 := by
+/-- A test function of integral zero is the derivative of a test function, namely of
+`x ↦ ∫_{-∞}^x θ`. -/
+lemma antideriv (θ : TF) (h0 : ∫ t, θ t = 0) :
+    ∃ ψ : TF, (∀ x, ψ x = ∫ t in Iic x, θ t) ∧
+      (TestFunction.lineDerivCLM ℝ (1 : ℝ) ψ : TF) = θ := by
+  have θint := tf_integrable θ
+  set Ψ : ℝ → ℝ := fun x => ∫ t in Iic x, θ t with hΨ
+  have key : ∀ x, Ψ x = Ψ 0 + ∫ t in (0 : ℝ)..x, θ t := by
+    intro x
+    have := intervalIntegral.integral_Iic_sub_Iic (θint.integrableOn : IntegrableOn (fun t => θ t) (Iic 0))
+      (θint.integrableOn : IntegrableOn (fun t => θ t) (Iic x))
+    simp only [hΨ]
+    linarith
+  have hderiv : ∀ x, HasDerivAt Ψ (θ x) x := by
+    intro x
+    have h1 : HasDerivAt (fun x => Ψ 0 + ∫ t in (0 : ℝ)..x, θ t) (θ x) x :=
+      ((θ.continuous.integral_hasStrictDerivAt 0 x).hasDerivAt).const_add (Ψ 0)
+    have h2 : Ψ = fun x => Ψ 0 + ∫ t in (0 : ℝ)..x, θ t := funext key
+    rw [h2]; exact h1
+  have hderiv' : deriv Ψ = fun x => θ x := funext fun x => (hderiv x).deriv
+  have hsmooth : ContDiff ℝ ∞ Ψ := by
+    rw [contDiff_infty_iff_deriv]
+    refine ⟨fun x => (hderiv x).differentiableAt, ?_⟩
+    rw [hderiv']
+    exact θ.contDiff
+  obtain ⟨R, hR⟩ := θ.hasCompactSupport.isCompact.isBounded.subset_closedBall (0 : ℝ)
+  have hzero : ∀ t : ℝ, R < |t| → θ t = 0 := by
     intro t ht
     apply image_eq_zero_of_notMem_tsupport
     intro hmem
-    have hdist : dist t 0 ≤ R := hR hmem
-    rw [Real.dist_eq, sub_zero] at hdist
-    have hM : R ≤ M := le_max_left R 0
-    rcases ht with hta | hbt
-    · linarith [neg_le_abs t]
-    · linarith [le_abs_self t]
-  let Φ_fun : ℝ → ℝ := fun x => ∫ t in a..x, ψ t
-  have hderiv : ∀ x, HasDerivAt Φ_fun (ψ x) x := fun x =>
-    intervalIntegral.integral_hasDerivAt_right
-      (ψ.continuous.intervalIntegrable a x)
-      (ψ.continuous.stronglyMeasurableAtFilter _ _)
-      ψ.continuous.continuousAt
-  have hderiv_eq : deriv Φ_fun = (ψ : ℝ → ℝ) := funext fun x => (hderiv x).deriv
-  have hdiff : Differentiable ℝ Φ_fun := fun x => (hderiv x).differentiableAt
-  have hcd : ContDiff ℝ (⊤ : ℕ∞) Φ_fun :=
-    contDiff_infty_iff_deriv.mpr ⟨hdiff, hderiv_eq ▸ ψ.contDiff⟩
-  have hsupp : Function.support Φ_fun ⊆ Icc a b := by
-    intro x hx
-    by_contra hnot
-    apply hx
-    change ∫ t in a..x, ψ t = 0
-    rcases not_and_or.mp hnot with hxa | hbx
-    · push Not at hxa
-      have hcongr : ∀ t ∈ uIcc a x, ψ t = 0 := by
-        intro t ht
-        rw [uIcc_of_ge hxa.le] at ht
-        exact hzero t (Or.inl ht.2)
-      rw [intervalIntegral.integral_congr (fun t ht => hcongr t ht)]
-      simp
-    · push Not at hbx
-      rw [← intervalIntegral.integral_add_adjacent_intervals
-        (ψ.continuous.intervalIntegrable a b)
-        (ψ.continuous.intervalIntegrable b x)]
-      have h1 : ∫ t in a..b, ψ t = 0 := by
-        rw [intervalIntegral.integral_of_le hab]
-        rw [setIntegral_eq_integral_of_forall_compl_eq_zero]
-        · exact hψ
-        · intro t ht
-          simp only [mem_Ioc, not_and_or, not_lt, not_le] at ht
-          rcases ht with hta | hbt
-          · exact hzero t (Or.inl hta)
-          · exact hzero t (Or.inr hbt.le)
-      have h2 : ∫ t in b..x, ψ t = 0 := by
-        have hcongr : ∀ t ∈ uIcc b x, ψ t = 0 := by
-          intro t ht
-          rw [uIcc_of_le hbx.le] at ht
-          exact hzero t (Or.inr ht.1)
-        rw [intervalIntegral.integral_congr (fun t ht => hcongr t ht)]
-        simp
-      rw [h1, h2, add_zero]
-  have hcpt : HasCompactSupport Φ_fun :=
-    HasCompactSupport.of_support_subset_isCompact isCompact_Icc hsupp
-  refine ⟨⟨Φ_fun, hcd, hcpt, Set.subset_univ _⟩, ?_⟩
-  ext x
-  rw [lineDeriv_testFun_eq_deriv]
-  exact (hderiv x).deriv
-
-private lemma neg_integral_deriv_mul_cdf (μ : Measure ℝ) [IsFiniteMeasure μ]
-    (φ : 𝓓((⊤ : TopologicalSpace.Opens ℝ), ℝ)) :
-    - ∫ t, deriv φ t * μ.real (Iic t) = ∫ x, φ x ∂μ := by
-  have hcont_dφ : Continuous (deriv (φ : ℝ → ℝ)) :=
-    φ.contDiff.continuous_deriv (by simp)
-  have hcpt_dφ : HasCompactSupport (deriv (φ : ℝ → ℝ)) :=
-    φ.hasCompactSupport.deriv
-  have hint_dφ : Integrable (deriv (φ : ℝ → ℝ)) volume :=
-    hcont_dφ.integrable_of_hasCompactSupport hcpt_dφ
-  let S : Set (ℝ × ℝ) := {p | p.2 ≤ p.1}
-  have hS : MeasurableSet S := (isClosed_le continuous_snd continuous_fst).measurableSet
-  let F : ℝ → ℝ → ℝ := fun t x => if x ≤ t then deriv φ t else 0
-  have hF_uncurry : Function.uncurry F = S.indicator (fun p => deriv φ p.1) := by
-    ext ⟨t, x⟩
-    simp [F, S, Set.indicator]
-  have hF_int : Integrable (Function.uncurry F) (volume.prod μ) := by
-    rw [hF_uncurry]
-    refine Integrable.mono' (hint_dφ.norm.mul_prod (integrable_const (1 : ℝ))) ?_ ?_
-    · exact ((hcont_dφ.comp continuous_fst).measurable.indicator hS).aestronglyMeasurable
-    · filter_upwards with p
-      by_cases hp : p ∈ S
-      · simp [Set.indicator_of_mem hp]
-      · simp [Set.indicator_of_notMem hp]
-  have hleft : ∀ t : ℝ, deriv φ t * μ.real (Iic t) = ∫ x, F t x ∂μ := by
-    intro t
-    have h1 : (fun x => F t x) = (Iic t).indicator (fun _ => deriv φ t) := by
-      ext x
-      simp [F, Set.indicator]
-    rw [h1, integral_indicator measurableSet_Iic, setIntegral_const, smul_eq_mul, mul_comm]
-  obtain ⟨R, hR⟩ := φ.hasCompactSupport.isBounded.subset_closedBall (0 : ℝ)
-  have hright : ∀ x : ℝ, ∫ t, F t x = - φ x := by
-    intro x
-    have h1 : (fun t => F t x) = (Ici x).indicator (fun t => deriv φ t) := by
-      ext t
-      simp [F, Set.indicator]
-    rw [h1, integral_indicator measurableSet_Ici]
-    set b : ℝ := max x (max R 0) + 1
-    have hxb : x ≤ b := by linarith [le_max_left x (max R 0)]
-    have hφb : φ b = 0 := by
-      apply image_eq_zero_of_notMem_tsupport
-      intro hmem
-      have hdist : dist b 0 ≤ R := hR hmem
-      rw [Real.dist_eq, sub_zero] at hdist
-      have hRb : R < b := by
-        linarith [le_max_left R (0 : ℝ), le_max_right x (max R 0)]
-      linarith [le_abs_self b]
-    have hdφ_zero : ∀ t : ℝ, b < t → deriv (φ : ℝ → ℝ) t = 0 := by
-      intro t ht
-      apply image_eq_zero_of_notMem_tsupport
-      intro hmem
-      have hmem' : t ∈ tsupport (φ : ℝ → ℝ) := tsupport_deriv_subset hmem
-      have hdist : dist t 0 ≤ R := hR hmem'
-      rw [Real.dist_eq, sub_zero] at hdist
-      have hRb : R < b := by
-        linarith [le_max_left R (0 : ℝ), le_max_right x (max R 0)]
-      linarith [le_abs_self t]
-    have heq_set : ∫ t in Ici x, deriv (φ : ℝ → ℝ) t =
-        ∫ t in Ioc x b, deriv (φ : ℝ → ℝ) t := by
-      rw [← integral_indicator measurableSet_Ici, ← integral_indicator measurableSet_Ioc]
-      apply integral_congr_ae
-      have hne : ∀ᵐ t ∂volume, t ≠ x := by
-        rw [ae_iff]
-        simp
-      filter_upwards [hne] with t ht
-      by_cases hxt : x < t
-      · by_cases htb : t ≤ b
-        · simp [Set.indicator, hxt.le, hxt, htb]
-        · push Not at htb
-          simp [Set.indicator, hxt.le, hxt, not_le.mpr htb, hdφ_zero t htb]
-      · have htx : t < x := lt_of_le_of_ne (not_lt.mp hxt) ht
-        simp [Set.indicator, not_le.mpr htx, hxt]
-    rw [heq_set, ← intervalIntegral.integral_of_le hxb]
-    rw [intervalIntegral.integral_deriv_eq_sub
-      (fun t _ => (φ.contDiff.differentiable (by simp)) t)
-      (hcont_dφ.intervalIntegrable x b)]
-    rw [hφb, zero_sub]
-  calc
-    - ∫ t, deriv φ t * μ.real (Iic t)
-      = - ∫ t, ∫ x, F t x ∂μ := by simp_rw [hleft]
-    _ = - ∫ x, (∫ t, F t x) ∂μ := by rw [integral_integral_swap hF_int]
-    _ = - ∫ x, (- φ x) ∂μ := by simp_rw [hright]
-    _ = ∫ x, φ x ∂μ := by rw [integral_neg, neg_neg]
-
-private lemma locallyIntegrable_cdf (μ : Measure ℝ) [IsFiniteMeasure μ] :
-    LocallyIntegrable (fun t : ℝ => μ.real (Iic t)) volume := by
-  have hmeas : Measurable (fun t : ℝ => μ.real (Iic t)) :=
-    Monotone.measurable (fun _ _ hab => measureReal_mono (Iic_subset_Iic.mpr hab))
-  intro x
-  refine ⟨Icc (x - 1) (x + 1), Icc_mem_nhds (by linarith) (by linarith), ?_⟩
-  refine Integrable.mono'
-    (integrableOn_const (C := μ.real univ) (hs := measure_Icc_lt_top.ne))
-    hmeas.aestronglyMeasurable ?_
-  filter_upwards with t
-  rw [Real.norm_eq_abs, abs_of_nonneg measureReal_nonneg]
-  exact measureReal_mono (subset_univ _)
-
-private lemma integrable_testFun_mul_cdf (μ : Measure ℝ) [IsFiniteMeasure μ]
-    (φ : 𝓓((⊤ : TopologicalSpace.Opens ℝ), ℝ)) :
-    Integrable (fun t => φ t * μ.real (Iic t)) volume := by
-  have hmeas : Measurable (fun t : ℝ => μ.real (Iic t)) :=
-    Monotone.measurable (fun _ _ hab => measureReal_mono (Iic_subset_Iic.mpr hab))
-  refine Integrable.mono'
-    ((φ.continuous.integrable_of_hasCompactSupport φ.hasCompactSupport).norm.mul_const (μ.real univ))
-    (φ.continuous.measurable.mul hmeas).aestronglyMeasurable ?_
-  filter_upwards with t
-  rw [norm_mul]
-  gcongr
-  rw [Real.norm_eq_abs, abs_of_nonneg measureReal_nonneg]
-  exact measureReal_mono (subset_univ _)
-
-end OMA.P_mo_416863
-
-theorem OMA.solution : type_of% @OMA.S_mo_416863.main := by
-  intro u ⟨μ, ν, hμ, hν, hu⟩
-  have := hμ
-  have := hν
-  let g : ℝ → ℝ := fun t => μ.real (Set.Iic t) - ν.real (Set.Iic t)
-  have hg_loc : MeasureTheory.LocallyIntegrable g MeasureTheory.volume :=
-    (OMA.P_mo_416863.locallyIntegrable_cdf μ).sub (OMA.P_mo_416863.locallyIntegrable_cdf ν)
-  obtain ⟨ψ₀, hψ₀⟩ := OMA.P_mo_416863.exists_unit_testFun
-  let c : ℝ := u ψ₀ - ∫ t, ψ₀ t * g t
-  refine ⟨fun t => g t + c, hg_loc.add (MeasureTheory.locallyIntegrable_const c), ?_⟩
-  intro φ
-  let I : ℝ := ∫ t, φ t
-  let χ := φ - I • ψ₀
-  have hφ_int : MeasureTheory.Integrable (φ : ℝ → ℝ) MeasureTheory.volume :=
-    φ.continuous.integrable_of_hasCompactSupport φ.hasCompactSupport
-  have hψ₀_int : MeasureTheory.Integrable (ψ₀ : ℝ → ℝ) MeasureTheory.volume :=
-    ψ₀.continuous.integrable_of_hasCompactSupport ψ₀.hasCompactSupport
-  have hχ_int : ∫ t, χ t = 0 := by
-    have hcoe : ∀ t, χ t = φ t - I * ψ₀ t := fun t => rfl
-    simp_rw [hcoe]
-    rw [MeasureTheory.integral_sub hφ_int (hψ₀_int.const_mul I),
-      MeasureTheory.integral_const_mul, hψ₀, mul_one, sub_self]
-  obtain ⟨Φ, hΦ⟩ := OMA.P_mo_416863.exists_primitive χ hχ_int
-  have huΦ := hu Φ
-  rw [Distribution.lineDerivCLM_apply, hΦ] at huΦ
-  have hderiv_Φ : ∀ t, deriv (Φ : ℝ → ℝ) t = χ t := by
-    intro t
-    rw [← OMA.P_mo_416863.lineDeriv_testFun_eq_deriv, hΦ]
-  have hμΦ := OMA.P_mo_416863.neg_integral_deriv_mul_cdf μ Φ
-  have hνΦ := OMA.P_mo_416863.neg_integral_deriv_mul_cdf ν Φ
-  simp_rw [hderiv_Φ] at hμΦ hνΦ
-  have hχ_g : u χ = ∫ t, χ t * g t := by
-    have h1 := OMA.P_mo_416863.integrable_testFun_mul_cdf μ χ
-    have h2 := OMA.P_mo_416863.integrable_testFun_mul_cdf ν χ
-    have hsub : ∫ t, χ t * g t =
-        (∫ t, χ t * μ.real (Set.Iic t)) - ∫ t, χ t * ν.real (Set.Iic t) := by
-      simp_rw [g, mul_sub]
-      exact MeasureTheory.integral_sub h1 h2
+    have := hR hmem
+    rw [Metric.mem_closedBall, Real.dist_eq, sub_zero] at this
     linarith
-  have hu_χ : u χ = u φ - I * u ψ₀ := by
-    change u (φ - I • ψ₀) = u φ - I * u ψ₀
-    rw [map_sub, map_smul, smul_eq_mul]
-  have hint_φg : MeasureTheory.Integrable (fun t => φ t * g t) MeasureTheory.volume := by
-    have hsub : (fun t => φ t * g t) =
-        (fun t => φ t * μ.real (Set.Iic t) - φ t * ν.real (Set.Iic t)) := by
-      ext t; simp [g, mul_sub]
-    rw [hsub]
-    exact (OMA.P_mo_416863.integrable_testFun_mul_cdf μ φ).sub
-      (OMA.P_mo_416863.integrable_testFun_mul_cdf ν φ)
-  have hint_ψ₀g : MeasureTheory.Integrable (fun t => ψ₀ t * g t) MeasureTheory.volume := by
-    have hsub : (fun t => ψ₀ t * g t) =
-        (fun t => ψ₀ t * μ.real (Set.Iic t) - ψ₀ t * ν.real (Set.Iic t)) := by
-      ext t; simp [g, mul_sub]
-    rw [hsub]
-    exact (OMA.P_mo_416863.integrable_testFun_mul_cdf μ ψ₀).sub
-      (OMA.P_mo_416863.integrable_testFun_mul_cdf ν ψ₀)
-  have hint_χg : ∫ t, χ t * g t = (∫ t, φ t * g t) - I * ∫ t, ψ₀ t * g t := by
-    have hcoe : ∀ t, χ t * g t = φ t * g t - I * (ψ₀ t * g t) := fun t => by
-      change (φ t - I * ψ₀ t) * g t = φ t * g t - I * (ψ₀ t * g t)
-      ring
-    simp_rw [hcoe]
-    rw [MeasureTheory.integral_sub hint_φg (hint_ψ₀g.const_mul I),
-      MeasureTheory.integral_const_mul]
-  have hint_φf : ∫ t, φ t * (g t + c) = (∫ t, φ t * g t) + I * c := by
-    simp_rw [mul_add]
-    rw [MeasureTheory.integral_add hint_φg (hφ_int.mul_const c),
-      MeasureTheory.integral_mul_const]
-  linarith
+  have hsupp : HasCompactSupport Ψ := by
+    apply HasCompactSupport.intro (isCompact_Icc (a := -R) (b := R))
+    intro x hx
+    rw [mem_Icc, not_and_or, not_le, not_le] at hx
+    rcases hx with hx | hx
+    · apply setIntegral_eq_zero_of_forall_eq_zero
+      intro t ht
+      apply hzero
+      rw [mem_Iic] at ht
+      exact lt_abs.mpr (Or.inr (by linarith))
+    · have h1 := integral_add_compl (measurableSet_Iic (a := x)) θint
+      have h2 : ∫ t in (Iic x)ᶜ, θ t = 0 := by
+        apply setIntegral_eq_zero_of_forall_eq_zero
+        intro t ht
+        apply hzero
+        rw [compl_Iic, mem_Ioi] at ht
+        exact lt_abs.mpr (Or.inl (lt_trans hx ht))
+      simp only [hΨ]
+      linarith
+  refine ⟨⟨Ψ, hsmooth, hsupp, by simp⟩, fun x => rfl, ?_⟩
+  apply TestFunction.ext
+  intro x
+  rw [TestFunction.lineDerivCLM_apply]
+  have h3 : HasLineDerivAt ℝ Ψ (θ x) x 1 := by
+    have := (hderiv x).hasFDerivAt.hasLineDerivAt (1 : ℝ)
+    simpa using this
+  simp only [le_top, if_true]
+  exact h3.lineDeriv
+
+/-- Fubini: `∫ (∫_{-∞}^x θ) dμ(x) = ∫ θ(t) μ([t, ∞)) dt`. -/
+lemma fubini (μ : Measure ℝ) [IsFiniteMeasure μ] (θ : TF) :
+    ∫ x, (∫ t in Iic x, θ t) ∂μ = ∫ t, θ t * μ.real (Ici t) := by
+  have θint := tf_integrable θ
+  have h1 : Integrable (fun p : ℝ × ℝ => θ p.2) (μ.prod volume) := θint.comp_snd μ
+  have hS : MeasurableSet {p : ℝ × ℝ | p.2 ≤ p.1} := measurableSet_le measurable_snd measurable_fst
+  have h2 := h1.indicator hS
+  have h3 : (Function.uncurry fun (x t : ℝ) => (Iic x).indicator (fun t => θ t) t)
+      = {p : ℝ × ℝ | p.2 ≤ p.1}.indicator (fun p : ℝ × ℝ => θ p.2) := by
+    funext p
+    simp [Function.uncurry, Set.indicator]
+  have h4 : ∀ x : ℝ, ∫ t in Iic x, θ t = ∫ t, (Iic x).indicator (fun t => θ t) t := fun x =>
+    (integral_indicator measurableSet_Iic).symm
+  simp_rw [h4]
+  rw [integral_integral_swap (by rw [h3]; exact h2)]
+  congr 1
+  funext t
+  have h5 : (fun x : ℝ => (Iic x).indicator (fun t => θ t) t)
+      = (Ici t).indicator (fun _ => θ t) := by
+    funext x
+    simp [Set.indicator]
+  rw [h5, integral_indicator_const _ measurableSet_Ici]
+  simp [mul_comm]
+
+lemma loc_int (μ : Measure ℝ) [IsFiniteMeasure μ] :
+    LocallyIntegrable (fun t => μ.real (Ici t)) volume := by
+  apply Antitone.locallyIntegrable
+  intro a b hab
+  exact measureReal_mono (Ici_subset_Ici.mpr hab)
+
+lemma int_mul (G : ℝ → ℝ) (hG : LocallyIntegrable G volume) (φ : TF) :
+    Integrable (fun t => φ t * G t) volume := by
+  have := hG.integrable_smul_left_of_hasCompactSupport φ.continuous φ.hasCompactSupport
+  simpa using this
+
+lemma int_lin (G : ℝ → ℝ) (hG : LocallyIntegrable G volume) (φ φ₀ : TF) (c : ℝ) :
+    ∫ t, (φ - c • φ₀) t * G t = (∫ t, φ t * G t) - c * ∫ t, φ₀ t * G t := by
+  have h1 := int_mul G hG φ
+  have h2 := int_mul G hG φ₀
+  have h3 : (fun t => (φ - c • φ₀) t * G t) = fun t => φ t * G t - c * (φ₀ t * G t) := by
+    funext t
+    simp [sub_mul, mul_assoc]
+  rw [h3, integral_sub h1 (h2.const_mul c), integral_const_mul]
+
+/-- A test function of integral one. -/
+lemma exists_unit : ∃ φ₀ : TF, ∫ t, φ₀ t = 1 := by
+  let b : ContDiffBump (0 : ℝ) := ⟨1, 2, one_pos, one_lt_two⟩
+  refine ⟨⟨b.normed volume, b.contDiff_normed, b.hasCompactSupport_normed, by simp⟩, ?_⟩
+  exact b.integral_normed
+
+end OMA.MO416863
+
+open scoped Distributions in
+open MeasureTheory Set in
+theorem OMA.solution : type_of% @OMA.S_mo_416863.main := by
+  rintro u ⟨μ, ν, hμ, hν, hD⟩
+  obtain ⟨φ₀, hφ₀⟩ := OMA.MO416863.exists_unit
+  set G1 : ℝ → ℝ := fun t => μ.real (Ici t) with hG1
+  set G2 : ℝ → ℝ := fun t => ν.real (Ici t) with hG2
+  have lG1 : LocallyIntegrable G1 volume := OMA.MO416863.loc_int μ
+  have lG2 : LocallyIntegrable G2 volume := OMA.MO416863.loc_int ν
+  have key : ∀ θ : OMA.MO416863.TF, ∫ t, θ t = 0 →
+      u θ = -((∫ t, θ t * G1 t) - ∫ t, θ t * G2 t) := by
+    intro θ h0
+    obtain ⟨ψ, hψ, hψ'⟩ := OMA.MO416863.antideriv θ h0
+    have h1 := hD ψ
+    rw [Distribution.lineDerivCLM_apply, hψ'] at h1
+    simp_rw [hψ] at h1
+    rw [OMA.MO416863.fubini μ θ, OMA.MO416863.fubini ν θ] at h1
+    linarith
+  set κ : ℝ := u φ₀ + (∫ t, φ₀ t * G1 t) - (∫ t, φ₀ t * G2 t) with hκ
+  refine ⟨fun t => κ - G1 t + G2 t, ?_, ?_⟩
+  · exact ((locallyIntegrable_const κ).sub lG1).add lG2
+  · intro φ
+    set c : ℝ := ∫ t, φ t with hc
+    have hθ0 : ∫ t, (φ - c • φ₀) t = 0 := by
+      have h3 : (fun t => (φ - c • φ₀) t) = fun t => φ t - c * φ₀ t := by
+        funext t; simp
+      rw [h3, integral_sub (OMA.MO416863.tf_integrable φ)
+        ((OMA.MO416863.tf_integrable φ₀).const_mul c), integral_const_mul, hφ₀]
+      simp [hc]
+    have h1 := key (φ - c • φ₀) hθ0
+    rw [map_sub, map_smul, OMA.MO416863.int_lin G1 lG1, OMA.MO416863.int_lin G2 lG2] at h1
+    have i1 := OMA.MO416863.int_mul G1 lG1 φ
+    have i2 := OMA.MO416863.int_mul G2 lG2 φ
+    have i0 := OMA.MO416863.tf_integrable φ
+    have h4 : (fun t => φ t * (κ - G1 t + G2 t))
+        = fun t => (φ t * κ - φ t * G1 t) + φ t * G2 t := by
+      funext t; ring
+    have e1 : ∫ t, ((φ t * κ - φ t * G1 t) + φ t * G2 t)
+        = (∫ t, (φ t * κ - φ t * G1 t)) + ∫ t, φ t * G2 t :=
+      integral_add ((i0.mul_const κ).sub i1) i2
+    have e2 : ∫ t, (φ t * κ - φ t * G1 t) = (∫ t, φ t * κ) - ∫ t, φ t * G1 t :=
+      integral_sub (i0.mul_const κ) i1
+    have e3 : ∫ t, φ t * κ = c * κ := by rw [integral_mul_const]
+    simp only [smul_eq_mul] at h1
+    rw [h4, e1, e2, e3, hκ]
+    linarith
