@@ -24,7 +24,8 @@ echo true > "$MOCK_SITE/live"
 mkdir -p "$fx/bin" "$fx/repo/tools" "$fx/ws"
 cat > "$fx/bin/gh" <<EOF
 #!/usr/bin/env bash
-if [[ " \$* " == *" search/issues "* ]]; then echo x >> "$fx/searches"
+if [[ " \$* " == *" search/issues "* ]]; then u=-; for a in "\$@"; do [[ \$a == *"updated:>="* ]] && u=\${a##*updated:>=}; done
+  echo "x \$u" >> "$fx/searches"; [[ -e "$fx/search_sleep" ]] && sleep 1   # (the search's updated:>= bound recorded)
   f="$fx/search.json"; [[ -e "$fx/search2.json" ]] && (( \$(wc -l < "$fx/searches") > 2 )) && f="$fx/search2.json"   # (from the third search)
   jq -r "\${!#}" "\$f"; exit \$?; fi
 echo "unexpected gh \$*" >&2; exit 1
@@ -98,6 +99,15 @@ grep -q "the list kept from .* brought up to date" "$fx/err" || fail "the kept l
 lane env SITE_LANE_SECONDS=2 SITE_LANE_LIST_KEEP_MINUTES=0
 k=$(calls); s=$(wc -l < "$fx/searches" 2>/dev/null)
 (( k >= 2 )) && [[ $s == $(( 2 * k )) ]] || fail "SITE_LANE_LIST_KEEP_MINUTES=0: $k claims, $s searches (want $(( 2 * k )))"
+# (19 Dec) each search brings the kept list up to date from the time the list was taken less 120 s, not from the last
+# search's time: a batch the search index shows more than SITE_LANE_LIST_LAG_SECONDS late is still found by a later
+# search (each search takes 1 s here, so the searches' own times move on)
+touch "$fx/search_sleep"; echo "4 0" > "$fx/mode"
+lane env SITE_LANE_SECONDS=8 SITE_LANE_LIST_LAG_SECONDS=0
+rm -f "$fx/search_sleep"
+read -r _ at1 _ < <(sed -n 1p "$fx/given"); want=$(date -u -d "@$(( at1 - 120 ))" +%Y-%m-%dT%H:%M:%SZ)
+k=$(calls); ups=$(sed -n '3,$p' "$fx/searches" | awk '{print $2}' | sort -u)
+(( RC == 0 && k >= 3 )) && [[ $ups == "$want" ]] || fail "the kept list searched from its own time ($want): $k claims, bounds $(echo $ups)"
 rm -f "$fx/search2.json"; echo "0 2" > "$fx/mode"
 
 # 2. A short queue: nothing claimed; the lane looks again, then stops once it has stayed short for the idle limit.
@@ -207,13 +217,22 @@ assert again["env"]["LANE"] == "${{ matrix.shard }}"
 assert "steps.work.outcome" not in again["if"], again["if"]
 assert again["env"]["WORK"] == "${{ steps.work.outcome }}" and again["env"]["JOB"] == "${{ job.status }}" and again["env"]["AFTER_FAILURE"] == "${{ inputs.after_failure }}", again["env"]
 assert "after_failure" in w[True]["workflow_dispatch"]["inputs"]
+# (19 Dec) a lane dispatched with dry_run, pr, credit_only or site_release fails before the checkout: no tools there,
+# tools/site_lanes.sh past would exit 127 (not 1) and the lane be started again; the step stops first then, in bash
+ar, g = again["run"], "[[ -f tools/site_lanes.sh ]] || {"
+assert again.get("shell") == "bash", again.get("shell")
+assert ar.count(g) == 1 and ar.index(g) < ar.index('bash tools/site_lanes.sh past "$LANE"') and "exit 0; }" in ar[ar.index(g):ar.index('bash tools/site_lanes.sh past')], ar
 # main's clone saved for the next jobs by the loop's shard 0 and by a site lane's run, today's key not restored
 room = steps["Room for main's cached clone"]
 assert "(format('{0}', matrix.shard) == '0' && !inputs.lane || startsWith(format('{0}', matrix.shard), 'site-'))" in room["if"] and "cache-hit != 'true'" in room["if"] and room["continue-on-error"] is True, room["if"]
 assert steps["Room for main's cached clone"]["id"] == "ws_room" and [s for s in job["steps"] if s.get("id") == "ws_cache_save"][0]["if"] == "${{ steps.ws_room.outputs.save == '1' }}"
 # the step scripts, for the stub gh below
 root = sys.argv[1].rsplit("/.github/", 1)[0]
-sub = lambda r: r.replace("${{ github.repository }}", "o/r").replace("${{ github.run_id }}", "9").replace("bash tools/site_lanes.sh", f"bash {root}/tools/site_lanes.sh").replace("bash tools/lane_dispatch.sh", f"bash {root}/tools/lane_dispatch.sh")
+sub = lambda r: r.replace("${{ github.repository }}", "o/r").replace("${{ github.run_id }}", "9").replace("bash tools/site_lanes.sh", f"bash {root}/tools/site_lanes.sh").replace("bash tools/lane_dispatch.sh", f"bash {root}/tools/lane_dispatch.sh").replace("[[ -f tools/site_lanes.sh ]]", f"[[ -f {root}/tools/site_lanes.sh ]]")
+# (the lane's restart as it runs with no checkout: its tools/ paths left relative)
+bare = again["run"].replace("${{ github.repository }}", "o/r").replace("${{ github.run_id }}", "9")
+assert "${{" not in bare, bare
+open(f"{sys.argv[2]}/again_bare.sh", "w").write(bare)
 # the lanes shard 0 started, checked once the job has its tools (after the checkout): a run that failed to start
 # dispatched again once (tools/lane_dispatch.sh); best effort
 started = steps["Check the site lanes started"]
@@ -601,6 +620,13 @@ step again LANE=site-0 WORK=skipped JOB=failure AFTER_FAILURE= LANE_FAILURE_WAIT
 echo time > "$fx/rt/lane-end"; runs "$(run 9 in_progress 'batch-pr site lane site-0')"
 step again LANE=site-0 WORK=success JOB=success AFTER_FAILURE=1
 [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main -f lane=site-0" ]] || fail "a run that ran its work: the chain not reset: $(dispatched)"
+# (19 Dec) a lane dispatched with dry_run, pr, credit_only or site_release fails before the checkout (no tools/): not
+# started again (tools/site_lanes.sh past would exit 127, not 1, and the lane be dispatched again)
+mkdir -p "$fx/nocheckout"; rm -f "$fx/rt/lane-end"; runs "$(run 9 in_progress 'batch-pr site lane site-0')"
+pushd "$fx/nocheckout" > /dev/null
+step again_bare LANE=site-0 WORK=skipped JOB=failure AFTER_FAILURE= LANE_FAILURE_WAIT=0
+popd > /dev/null
+(( RC == 0 )) && [[ -z $(dispatched) ]] && grep -q 'no checkout here' "$fx/out" || fail "a lane's run with no checkout: rc $RC, started again: $(dispatched) ($(cat "$fx/out"))"
 # main's clone saved by the first job to finish it (the room step): today's key there already, not saved again
 mkdir -p "$fx/room/bin" "$fx/room/ws/.git/objects/pack"; echo x > "$fx/room/ws/.git/HEAD"
 cat > "$fx/room/bin/gh" <<EOF

@@ -648,6 +648,7 @@ jobs:
           WORK: ${{ steps.work.outcome }}
           JOB: ${{ job.status }}
           AFTER_FAILURE: ${{ inputs.after_failure }}
+        shell: bash
         run: |
           why=$(cat "$RUNNER_TEMP/lane-end" 2>/dev/null) || why=""   # none: the lane did not stop by itself
           extra=()
@@ -662,7 +663,9 @@ jobs:
           else js=""; fi
           [[ $LANE =~ ^site-[0-9]+$ ]] || { echo "::error title=batch-pr::lane $LANE"; exit 1; }
           # (a lane past SITE_LANE_COUNT is not started again, tools/site_lanes.sh; lowered while it ran: its next run
-          # reads it at its start and ends there, before its clone)
+          # reads it at its start and ends there, before its clone. No checkout, e.g. a lane dispatched with dry_run, pr,
+          # credit_only or site_release fails before it: past would exit 127, not 1, and the lane would be restarted)
+          [[ -f tools/site_lanes.sh ]] || { echo "no checkout here (tools/site_lanes.sh): the lane's next run is left to the loop"; exit 0; }
           if bash tools/site_lanes.sh past "$LANE"; then echo "the lane $LANE: not started again"; exit 0; fi
           [[ -n $js ]] || { js=$(cat "$RUNNER_TEMP/job-start" 2>/dev/null) && [[ $js =~ ^[0-9]+$ ]] || js=$(( $(date +%s) - 280 * 60 )); }
           deadline=$(( js + 293 * 60 )); t=0

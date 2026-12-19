@@ -23,7 +23,9 @@
 #   completed is not handed over: the claim lists by itself (its own fallback);
 #   kept by the lane between claims ($BC.queue.kept, list_kept): while the list it last took is under
 #   SITE_LANE_LIST_KEEP_MINUTES (60; 0: never kept) old, the next is that list brought up to date (the batches opened,
-#   reopened or updated since it: tools/batch_lib.sh _sob_reconcile, one search of a few pages) instead of a list taken
+#   reopened or updated since it was taken, less 120 s, each time: tools/batch_lib.sh _sob_reconcile, one search of a
+#   few pages; from the list's own time, not the last search's, so a batch the search index showed late, even more than
+#   SITE_LANE_LIST_LAG_SECONDS after it was updated, is still found by a later search) instead of a list taken
 #   or made again (18 Dec, site-0: 14,134 batches, 28 minutes between two claims). Its time (SITE_OPEN_QUEUE_AT) is
 #   when that search began less SITE_LANE_LIST_LAG_SECONDS (300: the search index's lag), so a batch opened since the
 #   kept list is on it before any receipt it must go before is checked (open_listed: a receipt received after the list's
@@ -89,7 +91,7 @@ list_kept() {
   r=$(date +%s)
   (( kept_at > 0 && keep_min > 0 && r - kept_base < keep_min * 60 )) || return 1
   for x in "" .paths; do cp -f "$BC.queue.kept$x" "$f$x" || return 1; done
-  _sob_reconcile "$f" "$kept_at" || { log "the open batches updated since the kept list could not be read: the list taken again"; return 1; }
+  _sob_reconcile "$f" "$kept_base" || { log "the open batches updated since the kept list could not be read: the list taken again"; return 1; }
   # (the batches updated since the list taken: those of every reconcile since, not only this one's)
   sort -u "$f.updated" "$BC.queue.kept.updated" 2>/dev/null > "$f.upd" && mv -f "$f.upd" "$f.updated" || return 1
   r=$(( r - list_lag )); (( r > kept_at )) || r=$kept_at
