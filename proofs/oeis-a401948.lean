@@ -1,4 +1,18 @@
 import OMAStatements.S_oeis_a401948
+open Complex renaming norm_of_nonneg → 𝒣,exp → 𝒪,I → 𝒱,log → 𝒾,ofReal_mul → 𝓀,continuous_ofReal → 𝓋,exp_add → 𝓌,norm_exp_I_mul_ofReal → 𝓏,ofReal_exp → 𝓖,ofReal_div → 𝓗,ofReal_re → 𝓚,mul_re → 𝓦,exp_nat_mul → 𝓧,ofReal_pow → 𝓩,ofReal_add → 𝓪,real_smul → 𝓬,logTaylor → 𝓭,mul_im → 𝓴,ofReal_ofNat → 𝔀,ofReal_neg → 𝔈,sq_norm → 𝔒,normSq → 𝔖,sub_re → 𝕄,sub_im → 𝕅,one_re → 𝕆,one_im → 𝕇,ofReal_zero → 𝕈,ofReal_sum → 𝕉,ofReal_sub → 𝕊,ofReal_prod → 𝕌,ofReal_one → 𝕍,ofReal_inv → 𝕎,ofReal_im → 𝕏,ofReal_cpow → 𝕐,norm_real → 𝕑,norm_log_one_sub_inv_add_logTaylor_neg_le → 𝕒,norm_exp_sub_sum_le_norm_mul_exp → 𝕓,norm_exp_sub_one_sub_id_le → 𝕔,norm_exp → 𝕕,normSq_apply → 𝕖,exp_zero → 𝕗,exp_sum → 𝕘,exp_sub → 𝕙,exp_re → 𝕚,exp_pi_mul_I → 𝕛,exp_neg_pi_mul_I → 𝕝,exp_log → 𝕞,exp_im → 𝕟,continuous_re → 𝕠,continuous_exp → 𝕡,add_re → 𝕢,I_sq → 𝕣,I_ne_zero → 𝕤
+open ENNReal renaming ofReal → 𝓉,toReal_ofReal → 𝓿,ofReal_mul → 𝔇,summable_toReal → 𝔿,ofReal_ne_top → 𝕀,ofReal_le_ofReal_iff → 𝕁,ofReal_le_ofReal → 𝕂,ofReal_add → 𝕃
+open Filter.Eventually renaming of_forall → 𝒡
+open Finset renaming mem_insert → 𝒢,range → 𝒥,mem_image → 𝒦,mem_union_left → 𝒶,mem_filter → 𝒺,mem_union_right → 𝒻,mem_union → 𝒿,mem_insert_of_mem → 𝓁,mem_range → 𝓃,mem_product → 𝓄,card_insert_of_notMem → 𝓆,sum_range_succ → 𝓈,mem_singleton → 𝓊,mul_sum → 𝓙,sum_sub_distrib → 𝓢,mem_biUnion → 𝓫,prod_congr → 𝓮,card_image_of_injOn → 𝓵,one_lt_card_iff → 𝓽,mem_insert_self → 𝓾,subset_insert → 𝔁,filter_insert → 𝔂,induction_on → 𝔅,card_le_card → 𝔆,prod_le_one → 𝔊,sum_le_sum → 𝔏,range_mono → 𝔐,sum_congr → 𝔑,sum_div → 𝔙,two_lt_card_iff → 𝕥,sum_nonneg → 𝕦,sum_mul → 𝕧,sum_le_sum_of_subset_of_nonneg → 𝕨,sum_empty → 𝕩,sum_const → 𝕪,sum_add_distrib → 𝕫,range_zero → 𝕬,prod_pos → 𝕭,prod_nonneg → 𝕮,prod_le_prod_of_subset_of_le_one → 𝕯,prod_le_prod → 𝕰,not_nonempty_iff_eq_empty → 𝕱,mem_powerset → 𝕲,mem_erase → 𝕳,exists_min_image → 𝕴,eq_of_subset_of_card_le → 𝕵,eq_empty_iff_forall_notMem → 𝕶,coe_injective → 𝕷,coe_empty → 𝕸,card_range → 𝕹,card_pair → 𝕺,card_eq_zero → 𝕻,card → 𝕼
+open Finset.Subset renaming refl → 𝓣
+open Fintype renaming card → 𝔝
+open Function renaming comp_def → 𝒤,comp_apply → 𝓂,Surjective → 𝓑,Injective → 𝓓
+open List renaming mem_toFinset → 𝓲,toFinset_card_of_nodup → 𝓷,sortedGT_iff_pairwise → 𝓸,ofFn → 𝔗,mem_nil_iff → 𝔘,mem_ofFn → 𝔞,mem_cons → 𝔟
+open MeasureTheory renaming setLIntegral_const → 𝔬,lintegral_union → 𝔭,lintegral_mono_ae → 𝔮,integral_indicator → 𝔯,integral_const_mul → 𝔰,integral_congr_ae → 𝔱,integral_Icc_eq_integral_Ioc → 𝔲,ae_restrict_of_forall_mem → 𝔳
+open Nat renaming cast_one → 𝒳,cast_nonneg → 𝒴,cast_pos → 𝒼,cast_add → 𝓇,cast_ofNat → 𝓎,sub_one_add_one_eq_of_pos → 𝓒,cast_zero → 𝓠,sub_add_cancel → 𝓯,cast_ne_zero → 𝓳,succ_le_iff → 𝓶,eq_of_mul_eq_mul_left → 𝓼,cast_sub → 𝔃,zero_le → 𝔋,mul_le_mul_right → 𝔍,lt_floor_add_one → 𝔎,add_sub_cancel → 𝔕,floor_eq_iff → 𝔜,find_spec → 𝔤,cast_succ → 𝔥,sub_zero → 𝔦,ne_of_gt → 𝔧,mul_zero → 𝔨,floor_le → 𝔩,cast_mul → 𝔪,card_Ico → 𝔫,mul_one → 𝔴,find → 𝔶
+open Rat renaming castHom → 𝒹
+open Real renaming exp → 𝒜,sqrt → 𝒝,exp_pos → 𝒞,sqrt_pos → 𝒠,exp_le_exp → 𝒧,exp_lt_one_iff → 𝒨,continuous_sqrt → 𝒬,sq_sqrt → 𝒭,sin → 𝒯,exp_add → 𝒰,pi_pos → 𝒲,add_one_le_exp → 𝒵,log → 𝒷,norm_eq_abs → 𝒸,sqrt_zero → 𝒽,exp_neg → 𝓅,exp_zero → 𝓍,sqrt_nonneg → 𝓐,continuous_exp → 𝓔,log_mul → 𝓘,sqrt_eq_rpow → 𝓛,sqrt_mul → 𝓜,exp_nat_mul → 𝓡,exp_log → 𝓥,cos → 𝓨,log_div → 𝓰,exp_sub → 𝓱,sqrt_div → 𝓹,rpow_neg → 𝓺,log_sqrt → 𝓻,continuousAt_log → 𝔄,rpow_def_of_pos → 𝔉,hasDerivAt_exp → 𝔌,sqrt_le_sqrt → 𝔔,log_le_log → 𝔚,exp_lt_exp → 𝔛,log_one → 𝔡,log_exp → 𝔢,exp_sum → 𝔣
+open Set renaming MapsTo → 𝔓,range → 𝔵
+
 
 /-
 MIT License
@@ -47,8 +61,8 @@ theorem meanExp_of_ne {x : ℝ} (hx : x ≠ 0) :
 
 @[simp] theorem meanExp_zero : meanExp 0=1 := by
   have hd : HasDerivAt (fun x : ℝ => exp (-x)) (-1) 0 := by
-    simpa [Function.comp_def] using
-      (Real.hasDerivAt_exp (-(0 : ℝ))).comp 0 (hasDerivAt_id 0).neg
+    simpa [𝒤             ] using
+      (𝔌                (-(0 : ℝ))).comp 0 (hasDerivAt_id 0).neg
   simp [meanExp,dslope_same,hd.deriv]
 
 theorem meanExp_pos (x : ℝ) : 0 < meanExp x := by
@@ -62,7 +76,7 @@ theorem meanExp_pos (x : ℝ) : 0 < meanExp x := by
     simp
   · rw [meanExp_of_ne hx.ne']
     apply div_pos
-    · have he : exp (-x) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
+    · have he : exp (-x) < 1 := 𝒨.mpr                (by linarith)
       linarith
     · exact hx
 
@@ -91,9 +105,9 @@ theorem smoothLog_contDiff (n : ℕ) : ContDiff ℝ n smoothLog :=
 
 theorem smoothLog_eq {x : ℝ} (hx : 0 < x) :
     smoothLog x=log x-log (1-exp (-x)) := by
-  have he : exp (-x) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
+  have he : exp (-x) < 1 := 𝒨.mpr                (by linarith)
   have hnum : 1-exp (-x) ≠ 0 := (sub_pos.mpr he).ne'
-  rw [smoothLog,meanExp_of_ne hx.ne',Real.log_div hnum hx.ne']
+  rw [smoothLog,meanExp_of_ne hx.ne',𝓰         hnum hx.ne']
   ring
 
 end LineSize.EulerKernel
@@ -108,64 +122,57 @@ open Complex Real
 open scoped Interval
 
 def circlePoint (q theta : ℝ) : ℂ :=
-  (q : ℂ)*Complex.exp (Complex.I*(theta : ℂ))
+  (q : ℂ)*𝒪        (𝒱     *(theta : ℂ))
 
-def fourierKernel (n : ℕ) (theta : ℝ) : ℂ :=
-  Complex.exp (-Complex.I*(n : ℂ)*(theta : ℂ))
+def fourierKernel (n : ℕ) (theta : ℝ) : ℂ := 𝒪        (-𝒱     *(n : ℂ)*(theta : ℂ))
 
-def frequency (m n : ℕ) (theta : ℝ) : ℂ :=
-  Complex.exp (Complex.I*((m : ℂ)-(n : ℂ))*(theta : ℂ))
+def frequency (m n : ℕ) (theta : ℝ) : ℂ := 𝒪        (𝒱     *((m : ℂ)-(n : ℂ))*(theta : ℂ))
 
 @[simp] theorem norm_circlePoint {q : ℝ} (hq : 0 ≤ q) (theta : ℝ) :
     ‖circlePoint q theta‖=q := by
-  rw [circlePoint,norm_mul,Complex.norm_of_nonneg hq,
-    Complex.norm_exp_I_mul_ofReal,mul_one]
+  rw [circlePoint,norm_mul,𝒣                   hq, 𝓏                         ,mul_one]
 
 @[simp] theorem norm_fourierKernel (n : ℕ) (theta : ℝ) :
     ‖fourierKernel n theta‖=1 := by
   unfold fourierKernel
-  have harg : -Complex.I*(n : ℂ)*(theta : ℂ)=
-      Complex.I*((-(n : ℝ)*theta : ℝ) : ℂ) := by
+  have harg : -𝒱     *(n : ℂ)*(theta : ℂ)= 𝒱     *((-(n : ℝ)*theta : ℝ) : ℂ) := by
     push_cast
     ring
-  rw [harg,Complex.norm_exp_I_mul_ofReal]
+  rw [harg,𝓏                         ]
 
 theorem circlePoint_pow_mul_kernel (q theta : ℝ) (m n : ℕ) :
     circlePoint q theta^m*fourierKernel n theta=(q : ℂ)^m*frequency m n theta := by
   unfold circlePoint fourierKernel frequency
-  rw [mul_pow,mul_assoc,← Complex.exp_nat_mul (Complex.I*(theta : ℂ)) m,
-    ← Complex.exp_add]
+  rw [mul_pow,mul_assoc,← 𝓧                (𝒱     *(theta : ℂ)) m,
+    ← 𝓌           ]
   congr 2
   ring
 
 theorem frequency_exp_endpoints (m n : ℕ) :
-    Complex.exp (Complex.I*((m : ℂ)-(n : ℂ))*(Real.pi : ℂ))=
-      Complex.exp (Complex.I*((m : ℂ)-(n : ℂ))*((-Real.pi : ℝ) : ℂ)) := by
-  have hplus : Complex.I*((m : ℂ)-(n : ℂ))*(Real.pi : ℂ)=
-      (m : ℂ)*((Real.pi : ℂ)*Complex.I)-(n : ℂ)*((Real.pi : ℂ)*Complex.I) := by ring
-  have hminus : Complex.I*((m : ℂ)-(n : ℂ))*((-Real.pi : ℝ) : ℂ)=
-      (m : ℂ)*(-((Real.pi : ℂ)*Complex.I))-
-        (n : ℂ)*(-((Real.pi : ℂ)*Complex.I)) := by
+    𝒪        (𝒱     *((m : ℂ)-(n : ℂ))*(Real.pi : ℂ))= 𝒪        (𝒱     *((m : ℂ)-(n : ℂ))*((-Real.pi : ℝ) : ℂ)) := by
+  have hplus : 𝒱     *((m : ℂ)-(n : ℂ))*(Real.pi : ℂ)=
+      (m : ℂ)*((Real.pi : ℂ)*𝒱     )-(n : ℂ)*((Real.pi : ℂ)*𝒱     ) := by ring
+  have hminus : 𝒱     *((m : ℂ)-(n : ℂ))*((-Real.pi : ℝ) : ℂ)=
+      (m : ℂ)*(-((Real.pi : ℂ)*𝒱     ))-
+        (n : ℂ)*(-((Real.pi : ℂ)*𝒱     )) := by
     push_cast
     ring
   rw [hplus,hminus]
-  simp only [Complex.exp_sub,Complex.exp_nat_mul,Complex.exp_pi_mul_I,
-    Complex.exp_neg_pi_mul_I]
+  simp only [𝕙           ,𝓧               ,𝕛                , 𝕝                    ]
 
 theorem integral_frequency_of_ne (m n : ℕ) (hmn : m ≠ n) :
     (∫ theta in -Real.pi..Real.pi, frequency m n theta)=0 := by
   have hmnC : (m : ℂ) ≠ (n : ℂ) := by exact_mod_cast hmn
-  have hc : Complex.I*((m : ℂ)-(n : ℂ)) ≠ 0 :=
-    mul_ne_zero Complex.I_ne_zero (sub_ne_zero.mpr hmnC)
+  have hc : 𝒱     *((m : ℂ)-(n : ℂ)) ≠ 0 :=
+    mul_ne_zero 𝕤              (sub_ne_zero.mpr hmnC)
   unfold frequency
   rw [integral_exp_mul_complex hc,frequency_exp_endpoints,
     sub_self,zero_div]
 
 @[simp] theorem integral_frequency_self (n : ℕ) :
     (∫ theta in -Real.pi..Real.pi, frequency n n theta)=2*(Real.pi : ℂ) := by
-  simp only [frequency,sub_self,mul_zero,zero_mul,Complex.exp_zero,
-    intervalIntegral.integral_const,sub_neg_eq_add,Complex.real_smul,mul_one,
-    Complex.ofReal_add]
+  simp only [frequency,sub_self,mul_zero,zero_mul,𝕗            ,
+    intervalIntegral.integral_const,sub_neg_eq_add,𝓬             ,mul_one, 𝓪              ]
   ring
 
 theorem integral_frequency (m n : ℕ) :
@@ -249,16 +256,16 @@ def stirlingError (r : ℕ) : ℝ :=
   log (Stirling.stirlingSeq r) - log Real.pi / 2
 
 theorem tendsto_stirlingError : Tendsto stirlingError atTop (𝓝 0) := by
-  have hlog := (Real.continuousAt_log (Real.sqrt_pos.mpr Real.pi_pos).ne').tendsto.comp
+  have hlog := (𝔄                  (𝒠.mpr          𝒲       ).ne').tendsto.comp
     Stirling.tendsto_stirlingSeq_sqrt_pi
   have h := hlog.sub_const (log Real.pi / 2)
   change Tendsto (fun r => log (Stirling.stirlingSeq r) - log Real.pi / 2) atTop (𝓝 0)
-  simpa only [Function.comp_apply, Real.log_sqrt Real.pi_pos.le, sub_self] using h
+  simpa only [𝓂               , 𝓻          𝒲.le       , sub_self] using h
 
 theorem stirlingError_nonneg {r : ℕ} (hr : 0 < r) : 0 ≤ stirlingError r := by
   have hs := Stirling.sqrt_pi_le_stirlingSeq hr.ne'
-  have hlog := Real.log_le_log (Real.sqrt_pos.mpr Real.pi_pos) hs
-  rw [Real.log_sqrt Real.pi_pos.le] at hlog
+  have hlog := 𝔚            (𝒠.mpr          𝒲       ) hs
+  rw [𝓻          𝒲.le       ] at hlog
   exact sub_nonneg.mpr hlog
 
 theorem stirlingError_step (n : ℕ) :
@@ -279,7 +286,7 @@ theorem stirlingError_le {r : ℕ} (hr : 0 < r) :
   have hm : Monotone (fun n : ℕ =>
       stirlingError (n + 1) - 1 / (12 * ((n : ℝ) + 1))) :=
     monotone_nat_of_le_succ (fun n => by
-      simpa only [Nat.cast_add, Nat.cast_one, add_assoc,
+      simpa only [𝓇        , 𝒳        , add_assoc,
         show (1 : ℝ) + 1 = 2 by norm_num] using stirlingError_step n)
   have he : Tendsto (fun n : ℕ => stirlingError (n + 1)) atTop (𝓝 0) :=
     tendsto_stirlingError.comp (tendsto_add_atTop_nat 1)
@@ -287,35 +294,31 @@ theorem stirlingError_le {r : ℕ} (hr : 0 < r) :
     simpa only [div_div, mul_comm, zero_div] using
       (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).div_const 12
   have h := hm.ge_of_tendsto (by simpa using he.sub hi) (r - 1)
-  rw [Nat.sub_one_add_one_eq_of_pos hr] at h
-  simpa only [Nat.cast_sub hr, Nat.cast_one, sub_add_cancel, sub_nonpos] using h
+  rw [𝓒                          hr] at h
+  simpa only [𝔃         hr, 𝒳        , sub_add_cancel, sub_nonpos] using h
 
 theorem log_factorial_stirling_exact {r : ℕ} (hr : 0 < r) :
     log (r.factorial : ℝ) =
       (r : ℝ) * log (r : ℝ) - (r : ℝ) + log (r : ℝ) / 2 +
         log (2 * Real.pi) / 2 + stirlingError r := by
-  have hr0 : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hr.ne'
+  have hr0 : (r : ℝ) ≠ 0 := 𝓳.mpr             hr.ne'
   have h := Stirling.log_stirlingSeq_formula r
-  rw [Real.log_div hr0 (Real.exp_pos 1).ne', Real.log_exp,
-    Real.log_mul (by norm_num : (2 : ℝ) ≠ 0) hr0] at h
-  rw [Real.log_mul (by norm_num : (2 : ℝ) ≠ 0) Real.pi_pos.ne']
+  rw [𝓰         hr0 (𝒞         1).ne', 𝔢        , 𝓘         (by norm_num : (2 : ℝ) ≠ 0) hr0] at h
+  rw [𝓘         (by norm_num : (2 : ℝ) ≠ 0) 𝒲.ne'       ]
   unfold stirlingError
   linarith
 
 theorem sum_log_steps {r : ℕ} {t : ℝ} (ht : 0 < t) :
-    (∑ j ∈ Finset.range r, log (((j : ℝ) + 1) * t)) =
+    (∑ j ∈ 𝒥         r, log (((j : ℝ) + 1) * t)) =
       log (r.factorial : ℝ) + (r : ℝ) * log t := by
-  have hmul (j : ℕ) : log (((j : ℝ) + 1) * t) = log ((j : ℝ) + 1) + log t :=
-    Real.log_mul (by positivity) ht.ne'
+  have hmul (j : ℕ) : log (((j : ℝ) + 1) * t) = log ((j : ℝ) + 1) + log t := 𝓘         (by positivity) ht.ne'
   simp_rw [hmul]
-  have hfac : ∑ j ∈ Finset.range r, Real.log ((j : ℝ) + 1) =
-      Real.log (r.factorial : ℝ) := by
+  have hfac : ∑ j ∈ 𝒥         r, 𝒷     ((j : ℝ) + 1) = 𝒷     (r.factorial : ℝ) := by
     induction r with
     | zero => simp
     | succ r ih =>
-      rw [Finset.sum_range_succ, ih, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ,
-        Real.log_mul (by positivity) (by exact_mod_cast (Nat.factorial_ne_zero r)), add_comm]
-  rw [Finset.sum_add_distrib, hfac]
+      rw [𝓈                 , ih, Nat.factorial_succ, 𝔪        , 𝔥         , 𝓘         (by positivity) (by exact_mod_cast (Nat.factorial_ne_zero r)), add_comm]
+  rw [𝕫                  , hfac]
   simp
 
 end LineSize.EulerKernel
@@ -331,10 +334,10 @@ open Real Finset
 open scoped BigOperators
 
 def energy (N : ℕ) (theta : ℝ) : ℝ :=
-  ∑ j ∈ Finset.range N, Real.sin (((j:ℝ)+1)*theta/2)^2
+  ∑ j ∈ 𝒥         N, 𝒯     (((j:ℝ)+1)*theta/2)^2
 
 def cosineSum (N : ℕ) (theta : ℝ) : ℝ :=
-  ∑ j ∈ Finset.range N, Real.cos (((j:ℝ)+1)*theta)
+  ∑ j ∈ 𝒥         N, 𝓨     (((j:ℝ)+1)*theta)
 
 def energyConstant : ℝ := 1/1572864
 
@@ -343,28 +346,28 @@ theorem energyConstant_pos : 0<energyConstant := by norm_num [energyConstant]
 theorem energy_mono {m N : ℕ} (hm : m≤ N) (theta : ℝ) :
     energy m theta≤ energy N theta := by
   unfold energy
-  apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hm)
+  apply 𝕨                                  (𝔐              hm)
   intro j hj hjm
   exact sq_nonneg _
 
-theorem half_le_sin {x : ℝ} (hx : 0≤ x) (hpi : x≤ Real.pi/2) : x/2≤ Real.sin x := by
+theorem half_le_sin {x : ℝ} (hx : 0≤ x) (hpi : x≤ Real.pi/2) : x/2≤ 𝒯     x := by
   have hc : (1/2:ℝ)≤2/Real.pi := by
-    apply (le_div_iff₀ Real.pi_pos).2
+    apply (le_div_iff₀ 𝒲       ).2
     have hp := Real.pi_lt_four
     linarith
   calc
     x/2=(1/2)*x := by ring
     _≤(2/Real.pi)*x := mul_le_mul_of_nonneg_right hc hx
-    _≤ Real.sin x := Real.mul_le_sin hx hpi
+    _≤ 𝒯     x := Real.mul_le_sin hx hpi
 
 theorem sum_sq_lower (m : ℕ) :
-    (m:ℝ)^3≤3*(∑ j ∈ Finset.range m, ((j:ℝ)+1)^2) := by
+    (m:ℝ)^3≤3*(∑ j ∈ 𝒥         m, ((j:ℝ)+1)^2) := by
   induction m with
   | zero => simp
   | succ m ih =>
-      rw [Finset.sum_range_succ]
-      simp only [Nat.cast_add,Nat.cast_one]
-      have hm : (0:ℝ)≤ m := Nat.cast_nonneg m
+      rw [𝓈                 ]
+      simp only [𝓇        ,𝒳        ]
+      have hm : (0:ℝ)≤ m := 𝒴            m
       nlinarith
 
 theorem energy_small {N : ℕ} (hN : 32≤ N) {theta : ℝ} (htheta : 0≤ theta)
@@ -380,11 +383,11 @@ theorem energy_small {N : ℕ} (hN : 32≤ N) {theta : ℝ} (htheta : 0≤ theta
   have hmtheta : (m:ℝ)*theta≤1 := by
     have hp := mul_le_mul_of_nonneg_right hm16 htheta
     nlinarith
-  have hterm : ∀ j ∈ Finset.range m,
-      ((j:ℝ)+1)^2*theta^2/16≤ Real.sin (((j:ℝ)+1)*theta/2)^2 := by
+  have hterm : ∀ j ∈ 𝒥         m,
+      ((j:ℝ)+1)^2*theta^2/16≤ 𝒯     (((j:ℝ)+1)*theta/2)^2 := by
     intro j hj
     have hjm : (j:ℝ)+1≤(m:ℝ) := by
-      exact_mod_cast (Nat.succ_le_iff.mpr (Finset.mem_range.mp hj))
+      exact_mod_cast (𝓶.mpr            (𝓃.mp             hj))
     have hx0 : 0≤((j:ℝ)+1)*theta/2 := by positivity
     have hxhalf : ((j:ℝ)+1)*theta/2≤1/2 := by
       have hp := mul_le_mul_of_nonneg_right hjm htheta
@@ -395,78 +398,77 @@ theorem energy_small {N : ℕ} (hN : 32≤ N) {theta : ℝ} (htheta : 0≤ theta
     have hs := pow_le_pow_left₀ (by positivity : 0≤(((j:ℝ)+1)*theta/2)/2)
       (half_le_sin hx0 hxpi) 2
     convert hs using 1 <;> first | rfl | ring
-  have hsum := Finset.sum_le_sum hterm
-  have hprefix : (∑ j ∈ Finset.range m, ((j:ℝ)+1)^2)*theta^2≤16*energy m theta := by
-    have hs : (∑ j ∈ Finset.range m, ((j:ℝ)+1)^2)*theta^2/16≤ energy m theta := by
-      simpa only [div_eq_mul_inv,← Finset.sum_mul,energy] using hsum
+  have hsum := 𝔏              hterm
+  have hprefix : (∑ j ∈ 𝒥         m, ((j:ℝ)+1)^2)*theta^2≤16*energy m theta := by
+    have hs : (∑ j ∈ 𝒥         m, ((j:ℝ)+1)^2)*theta^2/16≤ energy m theta := by
+      simpa only [div_eq_mul_inv,← 𝕧          ,energy] using hsum
     linarith
   have hsumSq := mul_le_mul_of_nonneg_right (sum_sq_lower m) (sq_nonneg theta)
   have hmono := energy_mono hmN theta
-  have hpow := pow_le_pow_left₀ (Nat.cast_nonneg N) hNm 3
+  have hpow := pow_le_pow_left₀ (𝒴            N) hNm 3
   have hpowTheta := mul_le_mul_of_nonneg_right hpow (sq_nonneg theta)
   norm_num [mul_pow] at hpowTheta
   unfold energyConstant
   nlinarith
 
 theorem sine_step (j : ℕ) (theta : ℝ) :
-    Real.sin (((j:ℝ)+1+1/2)*theta)-Real.sin (((j:ℝ)+1/2)*theta)=
-      2*Real.sin (theta/2)*Real.cos (((j:ℝ)+1)*theta) := by
+    𝒯     (((j:ℝ)+1+1/2)*theta)-𝒯     (((j:ℝ)+1/2)*theta)=
+      2*𝒯     (theta/2)*𝓨     (((j:ℝ)+1)*theta) := by
   have ha : ((j:ℝ)+1+1/2)*theta=((j:ℝ)+1)*theta+theta/2 := by ring
   have hb : ((j:ℝ)+1/2)*theta=((j:ℝ)+1)*theta-theta/2 := by ring
   rw [ha,hb,Real.sin_add,Real.sin_sub]
   ring
 
 theorem cosine_telescope (N : ℕ) (theta : ℝ) :
-    2*Real.sin (theta/2)*cosineSum N theta=
-      Real.sin (((N:ℝ)+1/2)*theta)-Real.sin (theta/2) := by
+    2*𝒯     (theta/2)*cosineSum N theta= 𝒯     (((N:ℝ)+1/2)*theta)-𝒯     (theta/2) := by
   induction N with
   | zero =>
-      simp only [cosineSum,Finset.range_zero,Finset.sum_empty,Nat.cast_zero,mul_zero,zero_add]
+      simp only [cosineSum,𝕬             ,𝕩            ,𝓠         ,mul_zero,zero_add]
       have harg : (1/2:ℝ)*theta=theta/2 := by ring
       rw [harg]
       ring
   | succ N ih =>
       unfold cosineSum at *
-      rw [Finset.sum_range_succ]
-      simp only [Nat.cast_add,Nat.cast_one]
+      rw [𝓈                 ]
+      simp only [𝓇        ,𝒳        ]
       have hs := sine_step N theta
       nlinarith
 
 theorem energy_cosine (N : ℕ) (theta : ℝ) :
     2*energy N theta=(N:ℝ)-cosineSum N theta := by
   have hterm : ∀ j : ℕ,
-      2*Real.sin (((j:ℝ)+1)*theta/2)^2=1-Real.cos (((j:ℝ)+1)*theta) := by
+      2*𝒯     (((j:ℝ)+1)*theta/2)^2=1-𝓨     (((j:ℝ)+1)*theta) := by
     intro j
     rw [Real.sin_sq_eq_half_sub]
     have harg : 2*(((j:ℝ)+1)*theta/2)=((j:ℝ)+1)*theta := by ring
     rw [harg]
     ring
   unfold energy cosineSum
-  rw [Finset.mul_sum]
+  rw [𝓙          ]
   simp_rw [hterm]
-  simp [Finset.sum_sub_distrib]
+  simp [𝓢                  ]
 
 theorem energy_large {N : ℕ} (_hN : 32≤ N) {theta : ℝ} (_htheta : 0≤ theta)
     (hpi : theta≤ Real.pi) (hlarge : 16≤(N:ℝ)*theta) :
     (N:ℝ)/4≤ energy N theta := by
-  have hN0 : (0:ℝ)≤ N := Nat.cast_nonneg N
+  have hN0 : (0:ℝ)≤ N := 𝒴            N
   have htheta0 : 0<theta := by
     by_contra h
     have hp := mul_nonpos_of_nonneg_of_nonpos hN0 (le_of_not_gt h)
     linarith
-  have hsin : theta/4≤ Real.sin (theta/2) := by
+  have hsin : theta/4≤ 𝒯     (theta/2) := by
     have hh := half_le_sin (by linarith : 0≤ theta/2)
       (by linarith : theta/2≤ Real.pi/2)
     convert hh using 1
     ring
-  have hspos : 0<Real.sin (theta/2) := by linarith
-  have hNs : 4≤(N:ℝ)*Real.sin (theta/2) := by
+  have hspos : 0<𝒯     (theta/2) := by linarith
+  have hNs : 4≤(N:ℝ)*𝒯     (theta/2) := by
     have hp := mul_le_mul_of_nonneg_left hsin hN0
     nlinarith
   have htelescope := cosine_telescope N theta
   have hsinUpper := Real.sin_le_one (((N:ℝ)+1/2)*theta)
   have hC : cosineSum N theta≤(N:ℝ)/2 := by
-    apply le_of_mul_le_mul_left (a:=Real.sin (theta/2)) ?_ hspos
+    apply le_of_mul_le_mul_left (a:=𝒯     (theta/2)) ?_ hspos
     nlinarith
   have henergy := energy_cosine N theta
   linarith
@@ -482,7 +484,7 @@ theorem energy_bound_nonneg {N : ℕ} (hN : 32≤ N) {theta : ℝ}
       energyConstant*min (N:ℝ) ((N:ℝ)^3*theta^2)≤ energyConstant*(N:ℝ) :=
         mul_le_mul_of_nonneg_left (min_le_left _ _) energyConstant_pos.le
       _≤(1/4:ℝ)*(N:ℝ) := mul_le_mul_of_nonneg_right
-        (by norm_num [energyConstant]) (Nat.cast_nonneg N)
+        (by norm_num [energyConstant]) (𝒴            N)
       _=(N:ℝ)/4 := by ring
       _≤ energy N theta := he
 
@@ -505,11 +507,11 @@ theorem energy_bound {N : ℕ} (hN : 32≤ N) {theta : ℝ} (htheta : |theta|≤
 The majorant bounds the modulus of the product of the characteristic factors. -/
 
 def geometricMajorant (q x : ℝ) : ℝ :=
-  (1+4*q/(1-q)^2*Real.sin (x/2)^2)^(-(1/2):ℝ)
+  (1+4*q/(1-q)^2*𝒯     (x/2)^2)^(-(1/2):ℝ)
 
 def damping (K : ℝ) : ℝ := K/(1+K)/2
 
-def productConstant (a : ℝ) : ℝ := damping (4*Real.exp (-a))*energyConstant
+def productConstant (a : ℝ) : ℝ := damping (4*𝒜     (-a))*energyConstant
 
 theorem damping_pos {K : ℝ} (hK : 0<K) : 0<damping K := by
   unfold damping
@@ -524,15 +526,15 @@ theorem geometricMajorant_pos {q x : ℝ} (hq : 0≤ q) : 0<geometricMajorant q 
   positivity
 
 theorem geometricMajorant_le_one {q x : ℝ} (hq : 0≤ q) : geometricMajorant q x≤1 := by
-  have hnonneg : 0≤4*q/(1-q)^2*Real.sin (x/2)^2 := by positivity
-  have hb : 1≤1+4*q/(1-q)^2*Real.sin (x/2)^2 := by linarith
+  have hnonneg : 0≤4*q/(1-q)^2*𝒯     (x/2)^2 := by positivity
+  have hb : 1≤1+4*q/(1-q)^2*𝒯     (x/2)^2 := by linarith
   unfold geometricMajorant
-  rw [Real.rpow_def_of_pos (lt_of_lt_of_le zero_lt_one hb)]
+  rw [𝔉                 (lt_of_lt_of_le zero_lt_one hb)]
   apply Real.exp_le_one_iff.mpr
   exact mul_nonpos_of_nonneg_of_nonpos (Real.log_nonneg hb) (by norm_num)
 
 theorem log_majorant_lower {K B s : ℝ} (hK : 0≤ K) (hKB : K≤ B)
-    (hs : 0≤ s) (hsone : s≤1) : K/(1+K)*s≤ Real.log (1+B*s) := by
+    (hs : 0≤ s) (hsone : s≤1) : K/(1+K)*s≤ 𝒷     (1+B*s) := by
   have hy : 0≤ K*s := mul_nonneg hK hs
   have hyp : 0<1+K*s := by linarith
   have hKp : 0<1+K := by linarith
@@ -542,35 +544,35 @@ theorem log_majorant_lower {K B s : ℝ} (hK : 0≤ K) (hKB : K≤ B)
   have hfrac : K*s/(1+K)≤ K*s/(1+K*s) := by
     apply (div_le_div_iff₀ hKp hyp).2
     exact mul_le_mul_of_nonneg_left hden hy
-  have hlog : K*s/(1+K*s)≤ Real.log (1+K*s) := by
+  have hlog : K*s/(1+K*s)≤ 𝒷     (1+K*s) := by
     convert Real.one_sub_inv_le_log_of_pos hyp using 1
     field_simp [ne_of_gt hyp]
     ring
-  have hlogMono : Real.log (1+K*s)≤ Real.log (1+B*s) := by
-    apply Real.log_le_log hyp
+  have hlogMono : 𝒷     (1+K*s)≤ 𝒷     (1+B*s) := by
+    apply 𝔚            hyp
     have hh := mul_le_mul_of_nonneg_right hKB hs
     linarith
   calc
     K/(1+K)*s=K*s/(1+K) := by ring
     _≤ K*s/(1+K*s) := hfrac
-    _≤ Real.log (1+K*s) := hlog
-    _≤ Real.log (1+B*s) := hlogMono
+    _≤ 𝒷     (1+K*s) := hlog
+    _≤ 𝒷     (1+B*s) := hlogMono
 
 theorem geometricMajorant_le_exp {q K x : ℝ} (hq : 0≤ q) (hK : 0<K)
     (hKq : K≤4*q/(1-q)^2) :
-    geometricMajorant q x≤ Real.exp (-damping K*Real.sin (x/2)^2) := by
+    geometricMajorant q x≤ 𝒜     (-damping K*𝒯     (x/2)^2) := by
   have hs := log_majorant_lower hK.le hKq
-    (sq_nonneg (Real.sin (x/2))) (Real.sin_sq_le_one (x/2))
-  have hb : 0<1+4*q/(1-q)^2*Real.sin (x/2)^2 := by positivity
+    (sq_nonneg (𝒯     (x/2))) (Real.sin_sq_le_one (x/2))
+  have hb : 0<1+4*q/(1-q)^2*𝒯     (x/2)^2 := by positivity
   unfold geometricMajorant
-  rw [Real.rpow_def_of_pos hb]
-  apply Real.exp_le_exp.mpr
+  rw [𝔉                 hb]
+  apply 𝒧.mpr           
   unfold damping
   nlinarith
 
-theorem rate_strength_lower {a q : ℝ} (hq : Real.exp (-a)≤ q) (hqone : q<1) :
-    4*Real.exp (-a)≤4*q/(1-q)^2 := by
-  have hqpos : 0<q := (Real.exp_pos _).trans_le hq
+theorem rate_strength_lower {a q : ℝ} (hq : 𝒜     (-a)≤ q) (hqone : q<1) :
+    4*𝒜     (-a)≤4*q/(1-q)^2 := by
+  have hqpos : 0<q := (𝒞         _).trans_le hq
   have hden : 0<(1-q)^2 := sq_pos_of_pos (by linarith)
   have hdenone : (1-q)^2≤1 := by
     have hh := pow_le_pow_left₀ (by linarith : 0≤1-q) (by linarith : 1-q≤1) 2
@@ -585,39 +587,35 @@ theorem rate_strength_lower {a q : ℝ} (hq : Real.exp (-a)≤ q) (hqone : q<1) 
 factors. Only the fixed upper bound `a` enters its positive constant. -/
 theorem geometric_product_bound {N : ℕ} (hN : 32≤ N) {a t theta : ℝ}
     (ht : 0<t) (hNa : (N:ℝ)*t≤ a) (htheta : |theta|≤ Real.pi) :
-    (∏ j ∈ Finset.range N,
-      geometricMajorant (Real.exp (-t*((j:ℝ)+1))) (((j:ℝ)+1)*theta))≤
-      Real.exp (-productConstant a*min (N:ℝ) ((N:ℝ)^3*theta^2)) := by
-  have hK : 0<4*Real.exp (-a) := by positivity
-  have hrate : ∀ j ∈ Finset.range N,
-      Real.exp (-a)≤ Real.exp (-t*((j:ℝ)+1)) := by
+    (∏ j ∈ 𝒥         N,
+      geometricMajorant (𝒜     (-t*((j:ℝ)+1))) (((j:ℝ)+1)*theta))≤ 𝒜     (-productConstant a*min (N:ℝ) ((N:ℝ)^3*theta^2)) := by
+  have hK : 0<4*𝒜     (-a) := by positivity
+  have hrate : ∀ j ∈ 𝒥         N, 𝒜     (-a)≤ 𝒜     (-t*((j:ℝ)+1)) := by
     intro j hj
     have hjN : (j:ℝ)+1≤(N:ℝ) := by
-      exact_mod_cast (Nat.succ_le_iff.mpr (Finset.mem_range.mp hj))
+      exact_mod_cast (𝓶.mpr            (𝓃.mp             hj))
     have hp := mul_le_mul_of_nonneg_left hjN ht.le
-    apply Real.exp_le_exp.mpr
+    apply 𝒧.mpr           
     nlinarith
-  have hrateOne : ∀ j : ℕ, Real.exp (-t*((j:ℝ)+1))<1 := by
+  have hrateOne : ∀ j : ℕ, 𝒜     (-t*((j:ℝ)+1))<1 := by
     intro j
-    apply Real.exp_lt_one_iff.mpr
+    apply 𝒨.mpr               
     have hp : 0<t*((j:ℝ)+1) := mul_pos ht (by positivity)
     nlinarith
-  have hfactor : ∀ j ∈ Finset.range N,
-      geometricMajorant (Real.exp (-t*((j:ℝ)+1))) (((j:ℝ)+1)*theta)≤
-        Real.exp (-damping (4*Real.exp (-a))*Real.sin (((j:ℝ)+1)*theta/2)^2) := by
+  have hfactor : ∀ j ∈ 𝒥         N,
+      geometricMajorant (𝒜     (-t*((j:ℝ)+1))) (((j:ℝ)+1)*theta)≤ 𝒜     (-damping (4*𝒜     (-a))*𝒯     (((j:ℝ)+1)*theta/2)^2) := by
     intro j hj
-    exact geometricMajorant_le_exp (Real.exp_pos _).le hK
+    exact geometricMajorant_le_exp (𝒞         _).le hK
       (rate_strength_lower (hrate j hj) (hrateOne j))
-  have hprod := Finset.prod_le_prod
-    (fun j (_ : j ∈ Finset.range N) =>
-      (geometricMajorant_pos (q:=Real.exp (-t*((j:ℝ)+1)))
-        (x:=((j:ℝ)+1)*theta) (Real.exp_pos _).le).le) hfactor
-  rw [← Real.exp_sum,← Finset.mul_sum] at hprod
-  change (∏ j ∈ Finset.range N,
-      geometricMajorant (Real.exp (-t*((j:ℝ)+1))) (((j:ℝ)+1)*theta))≤
-    Real.exp (-damping (4*Real.exp (-a))*energy N theta) at hprod
+  have hprod := 𝕰               
+    (fun j (_ : j ∈ 𝒥         N) =>
+      (geometricMajorant_pos (q:=𝒜     (-t*((j:ℝ)+1)))
+        (x:=((j:ℝ)+1)*theta) (𝒞         _).le).le) hfactor
+  rw [← 𝔣        ,← 𝓙          ] at hprod
+  change (∏ j ∈ 𝒥         N,
+      geometricMajorant (𝒜     (-t*((j:ℝ)+1))) (((j:ℝ)+1)*theta))≤ 𝒜     (-damping (4*𝒜     (-a))*energy N theta) at hprod
   apply hprod.trans
-  apply Real.exp_le_exp.mpr
+  apply 𝒧.mpr           
   have hscale := mul_le_mul_of_nonneg_left (energy_bound hN htheta) (damping_pos hK).le
   unfold productConstant
   nlinarith
@@ -655,31 +653,31 @@ theorem polynomialEnvelope_nonneg {c : ℝ} (hc : 0 < c) (y : ℝ) :
   exact div_nonneg (dominationConstant_pos hc).le (by positivity)
 
 theorem linear_exp_bound {c : ℝ} (hc : 0 < c) (s : ℝ) :
-    s * Real.exp (-c*s) ≤ 1/c := by
-  have hs : c*s ≤ Real.exp (c*s) := by linarith [Real.add_one_le_exp (c*s)]
-  have hm := mul_le_mul_of_nonneg_right hs (Real.exp_pos (-c*s)).le
-  have he : Real.exp (c*s) * Real.exp (-c*s) = 1 := by
-    rw [← Real.exp_add, show c*s+(-c*s) = 0 by ring, Real.exp_zero]
+    s * 𝒜     (-c*s) ≤ 1/c := by
+  have hs : c*s ≤ 𝒜     (c*s) := by linarith [𝒵                (c*s)]
+  have hm := mul_le_mul_of_nonneg_right hs (𝒞         (-c*s)).le
+  have he : 𝒜     (c*s) * 𝒜     (-c*s) = 1 := by
+    rw [← 𝒰        , show c*s+(-c*s) = 0 by ring, 𝓍         ]
   rw [he] at hm
   apply (le_div_iff₀ hc).2
   nlinarith
 
 theorem cubic_exp_bound {c s : ℝ} (hc : 0 < c) (hs : 0 ≤ s) :
-    s^3 * Real.exp (-c*s) ≤ 27/c^3 := by
+    s^3 * 𝒜     (-c*s) ≤ 27/c^3 := by
   have hz : 0 ≤ c*s/3 := by positivity
-  have hzexp : c*s/3 ≤ Real.exp (c*s/3) := by
-    linarith [Real.add_one_le_exp (c*s/3)]
+  have hzexp : c*s/3 ≤ 𝒜     (c*s/3) := by
+    linarith [𝒵                (c*s/3)]
   have hpow := pow_le_pow_left₀ hz hzexp 3
-  have hexp : Real.exp (c*s/3)^3 = Real.exp (c*s) := by
+  have hexp : 𝒜     (c*s/3)^3 = 𝒜     (c*s) := by
     calc
-      Real.exp (c*s/3)^3 = Real.exp (c*s/3+c*s/3+c*s/3) := by
-        rw [Real.exp_add, Real.exp_add]
+      𝒜     (c*s/3)^3 = 𝒜     (c*s/3+c*s/3+c*s/3) := by
+        rw [𝒰        , 𝒰        ]
         ring
-      _ = Real.exp (c*s) := by congr 1; ring
+      _ = 𝒜     (c*s) := by congr 1; ring
   rw [hexp] at hpow
-  have hm := mul_le_mul_of_nonneg_right hpow (Real.exp_pos (-c*s)).le
-  have he : Real.exp (c*s) * Real.exp (-c*s) = 1 := by
-    rw [← Real.exp_add, show c*s+(-c*s) = 0 by ring, Real.exp_zero]
+  have hm := mul_le_mul_of_nonneg_right hpow (𝒞         (-c*s)).le
+  have he : 𝒜     (c*s) * 𝒜     (-c*s) = 1 := by
+    rw [← 𝒰        , show c*s+(-c*s) = 0 by ring, 𝓍         ]
   rw [he] at hm
   apply (le_div_iff₀ (pow_pos hc 3)).2
   nlinarith
@@ -691,40 +689,39 @@ theorem integrable_polynomialEnvelope (c : ℝ) : Integrable (polynomialEnvelope
 
 theorem damped_min_le_polynomialEnvelope {c t y : ℝ} (hc : 0 < c) (ht : 0 < t)
     (hsupport : t^3*y^2 ≤ Real.pi^2) :
-    Real.exp (-c * min t⁻¹ (y^2)) ≤ polynomialEnvelope c y := by
+    𝒜     (-c * min t⁻¹ (y^2)) ≤ polynomialEnvelope c y := by
   have htinv : 0 < t⁻¹ := inv_pos.mpr ht
   have hden : 0 < 1+y^2 := by positivity
   unfold polynomialEnvelope
   apply (le_div_iff₀ hden).2
   by_cases hmin : t⁻¹ ≤ y^2
   · rw [min_eq_left hmin]
-    have hexp : Real.exp (-c*t⁻¹) ≤ 1 := by
-      rw [← Real.exp_zero]
-      apply Real.exp_le_exp.mpr
+    have hexp : 𝒜     (-c*t⁻¹) ≤ 1 := by
+      rw [← 𝓍         ]
+      apply 𝒧.mpr           
       exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hc.le) htinv.le
     have hy : y^2 ≤ Real.pi^2*(t⁻¹)^3 := by
       have hy' : y^2 ≤ Real.pi^2/t^3 := (le_div_iff₀ (pow_pos ht 3)).2 (by
         nlinarith [hsupport])
       simpa only [div_eq_mul_inv, inv_pow] using hy'
-    have hprod := mul_le_mul_of_nonneg_right hy (Real.exp_pos (-c*t⁻¹)).le
+    have hprod := mul_le_mul_of_nonneg_right hy (𝒞         (-c*t⁻¹)).le
     have hcubic := cubic_exp_bound hc htinv.le
     have hscaled := mul_le_mul_of_nonneg_left hcubic (sq_nonneg Real.pi)
     have hinv : 0 ≤ 1/c := by positivity
-    have hterm : y^2 * Real.exp (-c*t⁻¹) ≤ 27 * Real.pi^2/c^3 := by
+    have hterm : y^2 * 𝒜     (-c*t⁻¹) ≤ 27 * Real.pi^2/c^3 := by
       calc
-        y^2 * Real.exp (-c*t⁻¹) ≤ Real.pi^2*(t⁻¹)^3 * Real.exp (-c*t⁻¹) := hprod
-        _ = Real.pi^2*((t⁻¹)^3 * Real.exp (-c*t⁻¹)) := by ring
+        y^2 * 𝒜     (-c*t⁻¹) ≤ Real.pi^2*(t⁻¹)^3 * 𝒜     (-c*t⁻¹) := hprod
+        _ = Real.pi^2*((t⁻¹)^3 * 𝒜     (-c*t⁻¹)) := by ring
         _ ≤ Real.pi^2*(27/c^3) := hscaled
         _ = 27 * Real.pi^2/c^3 := by ring
     calc
-      Real.exp (-c*t⁻¹) * (1+y^2) =
-          Real.exp (-c*t⁻¹) + y^2 * Real.exp (-c*t⁻¹) := by ring
+      𝒜     (-c*t⁻¹) * (1+y^2) = 𝒜     (-c*t⁻¹) + y^2 * 𝒜     (-c*t⁻¹) := by ring
       _ ≤ 1 + 27 * Real.pi^2/c^3 := add_le_add hexp hterm
       _ ≤ dominationConstant c := by unfold dominationConstant; linarith
   · rw [min_eq_right (le_of_not_ge hmin)]
-    have hexp : Real.exp (-c*y^2) ≤ 1 := by
-      rw [← Real.exp_zero]
-      apply Real.exp_le_exp.mpr
+    have hexp : 𝒜     (-c*y^2) ≤ 1 := by
+      rw [← 𝓍         ]
+      apply 𝒧.mpr           
       exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hc.le) (sq_nonneg y)
     have hlinear := linear_exp_bound hc (y^2)
     have htail : 0 ≤ 27 * Real.pi^2/c^3 := by positivity
@@ -732,16 +729,16 @@ theorem damped_min_le_polynomialEnvelope {c t y : ℝ} (hc : 0 < c) (ht : 0 < t)
     nlinarith
 
 theorem rescaled_fourier_support {t y : ℝ} (ht : 0 ≤ t)
-    (hsupport : |t * Real.sqrt t * y| ≤ Real.pi) : t^3*y^2 ≤ Real.pi^2 := by
-  have hs := pow_le_pow_left₀ (abs_nonneg (t * Real.sqrt t * y)) hsupport 2
-  have hid : (t * Real.sqrt t * y)^2 = t^3*y^2 := by
-    rw [mul_pow, mul_pow, Real.sq_sqrt ht]
+    (hsupport : |t * 𝒝      t * y| ≤ Real.pi) : t^3*y^2 ≤ Real.pi^2 := by
+  have hs := pow_le_pow_left₀ (abs_nonneg (t * 𝒝      t * y)) hsupport 2
+  have hid : (t * 𝒝      t * y)^2 = t^3*y^2 := by
+    rw [mul_pow, mul_pow, 𝒭         ht]
     ring
   simpa only [sq_abs, hid] using hs
 
 theorem rescaled_fourier_bound {c t y : ℝ} (hc : 0 < c) (ht : 0 < t)
-    (hsupport : |t * Real.sqrt t * y| ≤ Real.pi) :
-    Real.exp (-c * min t⁻¹ (y^2)) ≤ polynomialEnvelope c y :=
+    (hsupport : |t * 𝒝      t * y| ≤ Real.pi) :
+    𝒜     (-c * min t⁻¹ (y^2)) ≤ polynomialEnvelope c y :=
   damped_min_le_polynomialEnvelope hc ht (rescaled_fourier_support ht.le hsupport)
 
 end LineSize.Fourier
@@ -762,24 +759,22 @@ open scoped Topology
 namespace LineSize.GaussianIntegral
 
 theorem cpow_half_ofReal {x : ℝ} (hx : 0 ≤ x) :
-    (x : ℂ)^(1/2 : ℂ) = (Real.sqrt x : ℂ) := by
-  rw [Real.sqrt_eq_rpow, Complex.ofReal_cpow hx]
+    (x : ℂ)^(1/2 : ℂ) = (𝒝      x : ℂ) := by
+  rw [𝓛             , 𝕐                hx]
   norm_num
 
-def kernel (a b c : ℝ) (p : ℝ × ℝ) : ℂ :=
-  Complex.exp (((-a*p.2^2-b*p.1^2 : ℝ) : ℂ) +
-    Complex.I * ((c*p.1*p.2 : ℝ) : ℂ))
+def kernel (a b c : ℝ) (p : ℝ × ℝ) : ℂ := 𝒪        (((-a*p.2^2-b*p.1^2 : ℝ) : ℂ) + 𝒱      * ((c*p.1*p.2 : ℝ) : ℂ))
 
 theorem measurable_kernel (a b c : ℝ) : Measurable (kernel a b c) := by
   unfold kernel
   fun_prop
 
 theorem norm_kernel (a b c : ℝ) (p : ℝ × ℝ) :
-    ‖kernel a b c p‖ = Real.exp (-b*p.1^2) * Real.exp (-a*p.2^2) := by
-  rw [kernel, Complex.norm_exp]
-  have him : (Complex.I * ((c*p.1*p.2 : ℝ) : ℂ)).re = 0 := by
-    simp [Complex.mul_re]
-  rw [Complex.add_re, Complex.ofReal_re, him, add_zero, ← Real.exp_add]
+    ‖kernel a b c p‖ = 𝒜     (-b*p.1^2) * 𝒜     (-a*p.2^2) := by
+  rw [kernel, 𝕕            ]
+  have him : (𝒱      * ((c*p.1*p.2 : ℝ) : ℂ)).re = 0 := by
+    simp [𝓦          ]
+  rw [𝕢          , 𝓚             , him, add_zero, ← 𝒰        ]
   congr 1
   ring
 
@@ -790,47 +785,41 @@ theorem integrable_kernel {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (c : ℝ) :
   exact ae_of_all _ (fun p => (norm_kernel a b c p).le)
 
 theorem kernel_factor (a b c y x : ℝ) :
-    kernel a b c (y,x) = ((Real.exp (-b*y^2) : ℝ) : ℂ) *
-      (Complex.exp (Complex.I * ((c*y : ℝ) : ℂ) * (x : ℂ)) *
-        Complex.exp (-(a : ℂ)*(x : ℂ)^2)) := by
-  rw [kernel, Complex.ofReal_exp, ← Complex.exp_add, ← Complex.exp_add]
+    kernel a b c (y,x) = ((𝒜     (-b*y^2) : ℝ) : ℂ) *
+      (𝒪        (𝒱      * ((c*y : ℝ) : ℂ) * (x : ℂ)) * 𝒪        (-(a : ℂ)*(x : ℂ)^2)) := by
+  rw [kernel, 𝓖              , ← 𝓌           , ← 𝓌           ]
   congr 1
-  simp only [Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_neg, Complex.ofReal_pow]
+  simp only [𝕊              , 𝓀              , 𝔈              , 𝓩              ]
   ring
 
 theorem inner_integral {a : ℝ} (ha : 0 < a) (b c y : ℝ) :
     (∫ x : ℝ, kernel a b c (y,x)) =
-      (Real.sqrt (Real.pi/a) : ℂ) *
-        Complex.exp (((-(b+c^2/(4*a))*y^2 : ℝ) : ℂ)) := by
+      (𝒝      (Real.pi/a) : ℂ) * 𝒪        (((-(b+c^2/(4*a))*y^2 : ℝ) : ℂ)) := by
   simp_rw [kernel_factor]
   rw [integral_const_mul,
-    fourierIntegral_gaussian (by simpa only [Complex.ofReal_re] using ha) ((c*y : ℝ) : ℂ)]
-  have hroot : ((Real.pi : ℂ)/(a : ℂ))^(1/2 : ℂ) = (Real.sqrt (Real.pi/a) : ℂ) := by
-    rw [← Complex.ofReal_div]
-    exact cpow_half_ofReal (div_nonneg Real.pi_pos.le ha.le)
-  rw [hroot, Complex.ofReal_exp]
+    fourierIntegral_gaussian (by simpa only [𝓚             ] using ha) ((c*y : ℝ) : ℂ)]
+  have hroot : ((Real.pi : ℂ)/(a : ℂ))^(1/2 : ℂ) = (𝒝      (Real.pi/a) : ℂ) := by
+    rw [← 𝓗              ]
+    exact cpow_half_ofReal (div_nonneg 𝒲.le        ha.le)
+  rw [hroot, 𝓖              ]
   calc
-    Complex.exp (((-b*y^2 : ℝ) : ℂ)) *
-        ((Real.sqrt (Real.pi/a) : ℂ) *
-          Complex.exp (-((c*y : ℝ) : ℂ)^2/(4*(a : ℂ)))) =
-      (Real.sqrt (Real.pi/a) : ℂ) *
-        (Complex.exp (((-b*y^2 : ℝ) : ℂ)) *
-          Complex.exp (-((c*y : ℝ) : ℂ)^2/(4*(a : ℂ)))) := by ring
-    _ = (Real.sqrt (Real.pi/a) : ℂ) *
-        Complex.exp (((-(b+c^2/(4*a))*y^2 : ℝ) : ℂ)) := by
-      rw [← Complex.exp_add]
-      apply congrArg (fun z : ℂ => (Real.sqrt (Real.pi/a) : ℂ) * Complex.exp z)
-      simp only [Complex.ofReal_neg, Complex.ofReal_mul, Complex.ofReal_pow,
-        Complex.ofReal_add, Complex.ofReal_div, Complex.ofReal_ofNat]
+    𝒪        (((-b*y^2 : ℝ) : ℂ)) *
+        ((𝒝      (Real.pi/a) : ℂ) * 𝒪        (-((c*y : ℝ) : ℂ)^2/(4*(a : ℂ)))) =
+      (𝒝      (Real.pi/a) : ℂ) *
+        (𝒪        (((-b*y^2 : ℝ) : ℂ)) * 𝒪        (-((c*y : ℝ) : ℂ)^2/(4*(a : ℂ)))) := by ring
+    _ = (𝒝      (Real.pi/a) : ℂ) * 𝒪        (((-(b+c^2/(4*a))*y^2 : ℝ) : ℂ)) := by
+      rw [← 𝓌           ]
+      apply congrArg (fun z : ℂ => (𝒝      (Real.pi/a) : ℂ) * 𝒪        z)
+      simp only [𝔈              , 𝓀              , 𝓩              , 𝓪              , 𝓗              , 𝔀                ]
       ring
 
 theorem iterated_integral_product {a : ℝ} (ha : 0 < a) (b c : ℝ) :
     (∫ y : ℝ, ∫ x : ℝ, kernel a b c (y,x)) =
-      (Real.sqrt (Real.pi/a) : ℂ) *
-        (Real.sqrt (Real.pi/(b+c^2/(4*a))) : ℂ) := by
+      (𝒝      (Real.pi/a) : ℂ) *
+        (𝒝      (Real.pi/(b+c^2/(4*a))) : ℂ) := by
   simp_rw [inner_integral ha]
   rw [integral_const_mul]
-  simp_rw [← Complex.ofReal_exp]
+  simp_rw [← 𝓖              ]
   rw [integral_complex_ofReal, integral_gaussian]
 
 theorem effective_quadratic_pos {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (c : ℝ) :
@@ -840,8 +829,8 @@ theorem determinant_pos {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (c : ℝ) :
     0 < 4*a*b+c^2 := by positivity
 
 theorem sqrt_normalization {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (c : ℝ) :
-    Real.sqrt (Real.pi/a) * Real.sqrt (Real.pi/(b+c^2/(4*a))) =
-      2*Real.pi/Real.sqrt (4*a*b+c^2) := by
+    𝒝      (Real.pi/a) * 𝒝      (Real.pi/(b+c^2/(4*a))) =
+      2*Real.pi/𝒝      (4*a*b+c^2) := by
   let d := b+c^2/(4*a)
   let D := 4*a*b+c^2
   have hd : 0 < d := effective_quadratic_pos ha hb c
@@ -853,12 +842,10 @@ theorem sqrt_normalization {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (c : ℝ) :
         dsimp [D]
         rw [div_self h4a, mul_one]
       _ = 4*a*d := by dsimp [d]; ring
-  have hsa : (Real.sqrt (Real.pi/a))^2 = Real.pi/a :=
-    Real.sq_sqrt (div_nonneg Real.pi_pos.le ha.le)
-  have hsd : (Real.sqrt (Real.pi/d))^2 = Real.pi/d :=
-    Real.sq_sqrt (div_nonneg Real.pi_pos.le hd.le)
-  have hsD : (Real.sqrt D)^2 = D := Real.sq_sqrt hD.le
-  have hsq : (Real.sqrt (Real.pi/a) * Real.sqrt (Real.pi/d) * Real.sqrt D)^2 =
+  have hsa : (𝒝      (Real.pi/a))^2 = Real.pi/a := 𝒭         (div_nonneg 𝒲.le        ha.le)
+  have hsd : (𝒝      (Real.pi/d))^2 = Real.pi/d := 𝒭         (div_nonneg 𝒲.le        hd.le)
+  have hsD : (𝒝      D)^2 = D := 𝒭         hD.le
+  have hsq : (𝒝      (Real.pi/a) * 𝒝      (Real.pi/d) * 𝒝      D)^2 =
       (2*Real.pi)^2 := by
     rw [mul_pow, mul_pow, hsa, hsd, hsD, hident]
     calc
@@ -866,13 +853,13 @@ theorem sqrt_normalization {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (c : ℝ) :
           4*Real.pi^2*((a/a)*(d/d)) := by ring
       _ = 4*Real.pi^2 := by simp only [div_self ha.ne', div_self hd.ne', mul_one]
       _ = (2*Real.pi)^2 := by ring
-  apply (eq_div_iff (ne_of_gt (Real.sqrt_pos.2 hD))).2
+  apply (eq_div_iff (ne_of_gt (𝒠.2          hD))).2
   exact (sq_eq_sq₀ (by positivity) (by positivity)).1 hsq
 
 theorem iterated_integral {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (c : ℝ) :
     (∫ y : ℝ, ∫ x : ℝ, kernel a b c (y,x)) =
-      ((2*Real.pi/Real.sqrt (4*a*b+c^2) : ℝ) : ℂ) := by
-  rw [iterated_integral_product ha, ← Complex.ofReal_mul, sqrt_normalization ha hb]
+      ((2*Real.pi/𝒝      (4*a*b+c^2) : ℝ) : ℂ) := by
+  rw [iterated_integral_product ha, ← 𝓀              , sqrt_normalization ha hb]
 
 end LineSize.GaussianIntegral
 end
@@ -899,10 +886,10 @@ theorem geometric_eq_expand (w : ℕ) (hw : w ≠ 0) :
 
 theorem geometric_mul_one_sub (w : ℕ) (hw : 0 < w) :
     geometric w*(1-(PowerSeries.X : PowerSeries ℚ)^w)=1 := by
-  have h := congrArg (PowerSeries.expand w (Nat.ne_of_gt hw))
+  have h := congrArg (PowerSeries.expand w (𝔧         hw))
     (PowerSeries.mk_one_mul_one_sub_eq_one ℚ)
   simpa only [map_mul,map_sub,map_one,PowerSeries.expand_X,
-    ← geometric_eq_expand w (Nat.ne_of_gt hw)] using h
+    ← geometric_eq_expand w (𝔧         hw)] using h
 
 def geometricPartial (w N : ℕ) : PowerSeries ℚ :=
   ∑ k ∈ range (N+1), (PowerSeries.X : PowerSeries ℚ)^(w*k)
@@ -927,7 +914,7 @@ theorem agreeTo_prod {ι : Type*} [DecidableEq ι] (N : ℕ) (s : Finset ι)
     (f g : ι → PowerSeries ℚ) (h : ∀ i ∈ s, AgreeTo N (f i) (g i)) :
     AgreeTo N (∏ i ∈ s, f i) (∏ i ∈ s, g i) := by
   revert h
-  induction s using Finset.induction_on with
+  induction s using 𝔅                with
   | empty =>
     intro _h n _hn
     simp only [prod_empty]
@@ -946,7 +933,7 @@ theorem geometricPartial_agree (w N : ℕ) (hw : 0 < w) :
   · obtain ⟨k,hk⟩ := hdiv
     have hkn : k ≤ n := by
       rw [hk]
-      have hm : 1*k ≤ w*k := Nat.mul_le_mul_right k (by omega)
+      have hm : 1*k ≤ w*k := 𝔍                 k (by omega)
       simpa only [one_mul] using hm
     have hmem : k ∈ range (N+1) := mem_range.mpr (by omega)
     rw [if_pos (show w ∣ n from ⟨k,hk⟩)]
@@ -957,7 +944,7 @@ theorem geometricPartial_agree (w N : ℕ) (hw : 0 < w) :
         · intro j _hj hne
           apply if_neg
           intro heq
-          exact hne (Nat.eq_of_mul_eq_mul_left hw (hk.symm.trans heq)).symm
+          exact hne (𝓼                      hw (hk.symm.trans heq)).symm
         · exact fun hnot => (hnot hmem).elim
       _ = 1 := if_pos hk
   · rw [if_neg hdiv]
@@ -979,11 +966,11 @@ theorem coordinate_le_gapWeight (r : ℕ) (z : Fin r → ℕ) (j : Fin r) :
     z j ≤ gapWeight r z := by
   calc
     z j ≤ (j.val+1)*z j := by
-      simpa only [one_mul] using Nat.mul_le_mul_right (z j) (show 1 ≤ j.val+1 by omega)
+      simpa only [one_mul] using 𝔍                 (z j) (show 1 ≤ j.val+1 by omega)
     _ ≤ gapWeight r z := by
       change (j.val+1)*z j ≤ ∑ i : Fin r, (i.val+1)*z i
       exact single_le_sum (f := fun i : Fin r => (i.val+1)*z i)
-        (fun _ _ => Nat.zero_le _) (mem_univ j)
+        (fun _ _ => 𝔋        _) (mem_univ j)
 
 def gapVectors (r n : ℕ) : Finset (Fin r → ℕ) :=
   (gapBox r n).filter (fun z => gapWeight r z=n)
@@ -1130,7 +1117,7 @@ lemma candidateTriples_nonempty {S : Finset Point} (h_non_collinear : ¬ SetColl
     rintro rfl
     exact hnp (collinear_self_left a p)
   refine ⟨⟨p, a, b⟩, ?_⟩
-  rw [candidateTriples, Finset.mem_filter, Finset.mem_product, Finset.mem_product]
+  rw [candidateTriples, 𝒺             , 𝓄              , 𝓄              ]
   refine ⟨⟨hp, ha, hb⟩, hab, hnp⟩
 
 lemma collinear_param_of_collinear (a0 b0 r : Point) (hne : a0 ≠ b0) (hcol : Collinear a0 b0 r) :
@@ -1285,9 +1272,9 @@ lemma exists_closer_pair_1d (t1 t2 t3 tq : ℝ) (h12 : t1 ≠ t2) (h13 : t1 ≠ 
 theorem sylvester_gallai (S : Finset Point) (h_non_collinear : ¬ SetCollinear S) :
     ∃ p ∈ S, ∃ q ∈ S, p ≠ q ∧ IsOrdinaryLine S p q := by
   have h_ne : (candidateTriples S).Nonempty := candidateTriples_nonempty h_non_collinear
-  rcases Finset.exists_min_image (candidateTriples S) (fun ⟨p, a, b⟩ => distSq p a b) h_ne with
+  rcases 𝕴                    (candidateTriples S) (fun ⟨p, a, b⟩ => distSq p a b) h_ne with
     ⟨⟨p0, a0, b0⟩, h_mem_min, h_le_min⟩
-  rw [candidateTriples, Finset.mem_filter, Finset.mem_product, Finset.mem_product] at h_mem_min
+  rw [candidateTriples, 𝒺             , 𝓄              , 𝓄              ] at h_mem_min
   rcases h_mem_min with ⟨⟨hp0, ha0, hb0⟩, ha0b0_ne, h_p0_not_collinear⟩
   refine ⟨a0, ha0, b0, hb0, ha0b0_ne, ?_⟩
   refine ⟨ha0, hb0, ha0b0_ne, ?_⟩
@@ -1371,7 +1358,7 @@ theorem sylvester_gallai (S : Finset Point) (h_non_collinear : ¬ SetCollinear S
       rw [collinear_iff_signedArea]
       exact h_p0
   have h_pair_mem : (⟨b, p0, a⟩ : Point × (Point × Point)) ∈ candidateTriples S := by
-    rw [candidateTriples, Finset.mem_filter, Finset.mem_product, Finset.mem_product]
+    rw [candidateTriples, 𝒺             , 𝓄              , 𝓄              ]
     refine ⟨⟨hb_mem_S, hp0, ha_mem_S⟩, hp0_a_ne, h_not_collinear_p0_a_b⟩
   have h_min_le := h_le_min ⟨b, p0, a⟩ h_pair_mem
   have h_area_a0b0p0_ne : signedArea a0 b0 p0 ≠ 0 := by
@@ -1468,16 +1455,16 @@ theorem mem_cell_iff {h c x : ℝ} {r : ℕ} (hh : 0 < h) :
   constructor
   · intro hx
     have hxc : c ≤ x := by
-      have hr : 0 ≤ h * (r : ℝ) := mul_nonneg hh.le (Nat.cast_nonneg r)
+      have hr : 0 ≤ h * (r : ℝ) := mul_nonneg hh.le (𝒴            r)
       exact le_trans (by linarith) hx.1
-    refine ⟨hxc, (Nat.floor_eq_iff (div_nonneg (sub_nonneg.mpr hxc) hh.le)).2 ?_⟩
+    refine ⟨hxc, (𝔜             (div_nonneg (sub_nonneg.mpr hxc) hh.le)).2 ?_⟩
     constructor
     · apply (le_div_iff₀ hh).2
       linarith [hx.1]
     · apply (div_lt_iff₀ hh).2
       linarith [hx.2]
   · rintro ⟨hxc, hr⟩
-    have hb := (Nat.floor_eq_iff (div_nonneg (sub_nonneg.mpr hxc) hh.le)).1 hr
+    have hb := (𝔜             (div_nonneg (sub_nonneg.mpr hxc) hh.le)).1 hr
     constructor
     · have hb0 := (le_div_iff₀ hh).1 hb.1
       nlinarith
@@ -1521,7 +1508,7 @@ theorem step_eq_tsum {E : Type*} [AddCommMonoid E] [TopologicalSpace E]
       intro hrx
       exact hr ((mem_cell_iff hh).1 hrx).2.symm
 
-theorem volume_cell (h c : ℝ) (r : ℕ) : volume (cell h c r) = ENNReal.ofReal h := by
+theorem volume_cell (h c : ℝ) (r : ℕ) : volume (cell h c r) = 𝓉           h := by
   rw [cell, Real.volume_Ico]
   congr 1
   ring
@@ -1529,7 +1516,7 @@ theorem volume_cell (h c : ℝ) (r : ℕ) : volume (cell h c r) = ENNReal.ofReal
 theorem measureReal_cell {h c : ℝ} (hh : 0 < h) (r : ℕ) :
     volume.real (cell h c r) = h := by
   change (volume (cell h c r)).toReal = h
-  rw [volume_cell, ENNReal.toReal_ofReal hh.le]
+  rw [volume_cell, 𝓿                  hh.le]
 
 theorem measurable_step (h c : ℝ) (A : ℕ → ℂ) : Measurable (step h c A) := by
   have hm : Measurable (fun x : ℝ => A ⌊(x-c)/h⌋₊) :=
@@ -1537,7 +1524,7 @@ theorem measurable_step (h c : ℝ) (A : ℕ → ℂ) : Measurable (step h c A) 
   exact Measurable.ite measurableSet_Iio measurable_const hm
 
 theorem lintegral_enorm_step {h c : ℝ} (hh : 0 < h) (A : ℕ → ℂ) :
-    (∫⁻ x : ℝ, ‖step h c A x‖ₑ) = ∑' r : ℕ, ENNReal.ofReal (h * ‖A r‖) := by
+    (∫⁻ x : ℝ, ‖step h c A x‖ₑ) = ∑' r : ℕ, 𝓉           (h * ‖A r‖) := by
   have hn : (fun x => ‖step h c A x‖ₑ) = step h c (fun r => ‖A r‖ₑ) := by
     funext x
     by_cases hx : x < c
@@ -1548,18 +1535,17 @@ theorem lintegral_enorm_step {h c : ℝ} (hh : 0 < h) (A : ℕ → ℂ) :
     (measurable_const.indicator (measurableSet_cell h c r)).aemeasurable)]
   apply tsum_congr
   intro r
-  rw [lintegral_indicator_const (measurableSet_cell h c r), volume_cell,
-    ENNReal.ofReal_mul hh.le, ofReal_norm]
+  rw [lintegral_indicator_const (measurableSet_cell h c r), volume_cell, 𝔇               hh.le, ofReal_norm]
   exact mul_comm _ _
 
 theorem summable_norm_of_integrable_step {h c : ℝ} (hh : 0 < h) (A : ℕ → ℂ)
     (hA : Integrable (step h c A)) : Summable (fun r => ‖A r‖) := by
-  have hf : (∑' r : ℕ, ENNReal.ofReal (h * ‖A r‖)) ≠ ∞ := by
+  have hf : (∑' r : ℕ, 𝓉           (h * ‖A r‖)) ≠ ∞ := by
     rw [← lintegral_enorm_step hh]
     exact hA.hasFiniteIntegral.ne
   have hs : Summable (fun r => h * ‖A r‖) := by
-    have hto (r : ℕ) := ENNReal.toReal_ofReal (mul_nonneg hh.le (norm_nonneg (A r)))
-    simpa only [hto] using ENNReal.summable_toReal hf
+    have hto (r : ℕ) := 𝓿                  (mul_nonneg hh.le (norm_nonneg (A r)))
+    simpa only [hto] using 𝔿                    hf
   exact (summable_mul_left_iff hh.ne').1 hs
 
 theorem integrable_cell_indicator (h c : ℝ) (A : ℕ → ℂ) (r : ℕ) :
@@ -1567,7 +1553,7 @@ theorem integrable_cell_indicator (h c : ℝ) (A : ℕ → ℂ) (r : ℕ) :
   apply (integrable_indicator_iff (measurableSet_cell h c r)).2
   refine integrableOn_const ?_ (enorm_ne_top (x := A r))
   rw [volume_cell]
-  exact ENNReal.ofReal_ne_top
+  exact 𝕀                 
 
 theorem integral_cell_indicator {h c : ℝ} (hh : 0 < h) (A : ℕ → ℂ) (r : ℕ) :
     (∫ x : ℝ, (cell h c r).indicator (fun _ => A r) x) = h • A r := by
@@ -1588,7 +1574,7 @@ theorem integral_step {h c : ℝ} (hh : 0 < h) (A : ℕ → ℂ)
     simp_rw [integral_norm_cell_indicator hh]
     exact hA.mul_left h
   rw [← integral_tsum_of_summable_integral_norm (integrable_cell_indicator h c A) hs]
-  simp_rw [integral_cell_indicator hh, Complex.real_smul]
+  simp_rw [integral_cell_indicator hh, 𝓬             ]
   rw [tsum_mul_left]
 
 end LineSize.Lattice
@@ -1604,28 +1590,28 @@ open Finset
 noncomputable def basel : ℝ := ∑' n : ℕ, 1 / ((n : ℝ) + 1) ^ 2
 
 lemma basel_summable : Summable (fun n : ℕ => (1 : ℝ) / ((n : ℝ) + 1) ^ 2) := by
-  simpa only [Nat.cast_add, Nat.cast_one] using
+  simpa only [𝓇        , 𝒳        ] using
     (summable_nat_add_iff 1).2
       (Real.summable_one_div_nat_pow.mpr (by decide : 1 < (2 : ℕ)))
 
 noncomputable def logEuler (B : ℕ) (t : ℝ) : ℝ :=
-  ∑ a ∈ range B, -Real.log (1 - Real.exp (-((a : ℝ) + 1) * t))
+  ∑ a ∈ range B, -𝒷     (1 - 𝒜     (-((a : ℝ) + 1) * t))
 
-lemma exp_sub_one_pos {u : ℝ} (hu : 0 < u) : 0 < Real.exp u - 1 := by
-  simpa using (Real.exp_lt_exp.mpr hu)
+lemma exp_sub_one_pos {u : ℝ} (hu : 0 < u) : 0 < 𝒜     u - 1 := by
+  simpa using (𝔛.mpr            hu)
 
 lemma exp_sum (B : ℕ) {u : ℝ} (hu : 0 < u) :
-    (∑ a ∈ range B, Real.exp (-((a : ℝ) + 1) * u)) =
-      (1 - Real.exp (-(B : ℝ) * u)) / (Real.exp u - 1) := by
-  have he : Real.exp u ≠ 0 := ne_of_gt (Real.exp_pos u)
-  have hd : Real.exp u - 1 ≠ 0 := ne_of_gt (exp_sub_one_pos hu)
+    (∑ a ∈ range B, 𝒜     (-((a : ℝ) + 1) * u)) =
+      (1 - 𝒜     (-(B : ℝ) * u)) / (𝒜     u - 1) := by
+  have he : 𝒜     u ≠ 0 := ne_of_gt (𝒞         u)
+  have hd : 𝒜     u - 1 ≠ 0 := ne_of_gt (exp_sub_one_pos hu)
   induction B with
   | zero => simp
   | succ B ih =>
     rw [sum_range_succ, ih]
     have hx : -((B : ℝ) + 1) * u = -(B : ℝ) * u - u := by ring
-    simp only [Nat.cast_add, Nat.cast_one]
-    rw [hx, Real.exp_sub]
+    simp only [𝓇        , 𝒳        ]
+    rw [hx, 𝓱        ]
     field_simp
     ring
 
@@ -1651,16 +1637,16 @@ theorem regularSum_split {r : ℕ} (hr : 0 < r) (t : ℝ) :
       (∑ j ∈ range (r - 1), smoothLog (((j : ℝ) + 1) * t)) +
         smoothLog ((r : ℝ) * t) := by
   unfold regularSum
-  conv_lhs => rw [← Nat.sub_one_add_one_eq_of_pos hr]
+  conv_lhs => rw [← 𝓒                          hr]
   rw [sum_range_succ]
   congr 1
   congr 1
-  simp only [Nat.cast_sub hr, Nat.cast_one, sub_add_cancel]
+  simp only [𝔃         hr, 𝒳        , sub_add_cancel]
 
 theorem trapezoidal_regularSum {r : ℕ} (hr : 0 < r) (t : ℝ) :
     trapezoidal_integral smoothLog r 0 ((r : ℝ) * t) =
       t * (regularSum r t - smoothLog ((r : ℝ) * t) / 2) := by
-  have hr0 : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hr.ne'
+  have hr0 : (r : ℝ) ≠ 0 := 𝓳.mpr             hr.ne'
   have harg (j : ℕ) :
       ((j : ℝ) + 1) * ((r : ℝ) * t) / (r : ℝ) = ((j : ℝ) + 1) * t := by
     field_simp [hr0]
@@ -1677,7 +1663,7 @@ theorem smoothLog_second_derivative_bound (b : ℝ) (hb : 0 ≤ b) :
   have hzero := hC 0 (show (0 : ℝ) ∈ Icc 0 b from ⟨le_rfl, hb⟩)
   refine ⟨C, (norm_nonneg _).trans hzero, ?_⟩
   intro x hx
-  simpa only [Real.norm_eq_abs] using hC x hx
+  simpa only [𝒸            ] using hC x hx
 
 theorem regularSum_error_bound {r : ℕ} {t C : ℝ}
     (hr : 0 < r) (ht : 0 < t) (hC : 0 ≤ C)
@@ -1686,7 +1672,7 @@ theorem regularSum_error_bound {r : ℕ} {t C : ℝ}
     |regularSum r t -
       (regularIntegral ((r : ℝ) * t) / t + smoothLog ((r : ℝ) * t) / 2)| ≤
       (r : ℝ) * t ^ 2 * C / 12 := by
-  have hrpos : (0 : ℝ) < r := Nat.cast_pos.mpr hr
+  have hrpos : (0 : ℝ) < r := 𝒼.mpr         hr
   have hu : 0 < (r : ℝ) * t := mul_pos hrpos ht
   have hbound' : ∀ x,
       |iteratedDerivWithin 2 smoothLog (uIcc 0 ((r : ℝ) * t)) x| ≤ C := by
@@ -1761,7 +1747,7 @@ theorem decreasing_drop (d : ℕ → ℕ) (k : ℕ) (hd : Decreasing d k)
 theorem exists_core_length (d : ℕ → ℕ) (k : ℕ) (hd : Decreasing d k) :
     ∃ r, IsCoreLength d k r := by
   let hex : ∃ i, k ≤ i ∨ d i ≤ i := ⟨k,Or.inl le_rfl⟩
-  let r := Nat.find hex
+  let r := 𝔶     hex
   have hr : r ≤ k := Nat.find_min' hex (Or.inl le_rfl)
   have hpositive : ∀ i < r, i < d i := by
     intro i hi
@@ -1769,7 +1755,7 @@ theorem exists_core_length (d : ℕ → ℕ) (k : ℕ) (hd : Decreasing d k) :
     omega
   refine ⟨r,hr,hpositive,?_⟩
   intro i hri hik
-  have hbad : k ≤ r ∨ d r ≤ r := Nat.find_spec hex
+  have hbad : k ≤ r ∨ d r ≤ r := 𝔤          hex
   have hrk : r < k := by omega
   have hsmall : d r ≤ r := by omega
   by_cases hri' : r=i
@@ -1909,28 +1895,28 @@ namespace LineSize.Geometric
 
 open Complex Real Finset
 
-def phase (x : ℝ) : ℂ := Complex.exp (Complex.I * (x : ℂ))
+def phase (x : ℝ) : ℂ := 𝒪        (𝒱      * (x : ℂ))
 def denominator (q x : ℝ) : ℂ := 1 - (q : ℂ) * phase x
 def scalarFactor (q x : ℝ) : ℂ := ((1 - q : ℝ) : ℂ) / denominator q x
 def perturbation (q x : ℝ) : ℂ := ((q / (1 - q) : ℝ) : ℂ) * (phase x - 1)
 
 @[simp] theorem phase_zero : phase 0 = 1 := by simp [phase]
-@[simp] theorem phase_norm (x : ℝ) : ‖phase x‖ = 1 := Complex.norm_exp_I_mul_ofReal x
+@[simp] theorem phase_norm (x : ℝ) : ‖phase x‖ = 1 := 𝓏                          x
 
-@[simp] theorem phase_re (x : ℝ) : (phase x).re = Real.cos x := by
-  simp [phase, Complex.exp_re, Complex.mul_re, Complex.mul_im]
+@[simp] theorem phase_re (x : ℝ) : (phase x).re = 𝓨     x := by
+  simp [phase, 𝕚          , 𝓦          , 𝓴          ]
 
-@[simp] theorem phase_im (x : ℝ) : (phase x).im = Real.sin x := by
-  simp [phase, Complex.exp_im, Complex.mul_re, Complex.mul_im]
+@[simp] theorem phase_im (x : ℝ) : (phase x).im = 𝒯     x := by
+  simp [phase, 𝕟          , 𝓦          , 𝓴          ]
 
 theorem phase_sub_one_norm (x : ℝ) : ‖phase x - 1‖ ≤ |x| := by
-  simpa only [phase, Real.norm_eq_abs] using
+  simpa only [phase, 𝒸            ] using
     (Real.norm_exp_I_mul_ofReal_sub_one_le (x := x))
 
 theorem denominator_norm_lower {q : ℝ} (hq : 0 ≤ q) (x : ℝ) :
     1 - q ≤ ‖denominator q x‖ := by
   have h := norm_sub_norm_le (1 : ℂ) ((q : ℂ) * phase x)
-  simpa only [denominator, norm_one, norm_mul, Complex.norm_of_nonneg hq,
+  simpa only [denominator, norm_one, norm_mul, 𝒣                   hq,
     phase_norm, mul_one] using h
 
 theorem denominator_ne_zero {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1) (x : ℝ) :
@@ -1946,27 +1932,26 @@ theorem scalarFactor_ne_zero {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1) (x : ℝ) :
 
 theorem scalarFactor_norm_le_one {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1) (x : ℝ) :
     ‖scalarFactor q x‖ ≤ 1 := by
-  rw [scalarFactor, norm_div, Complex.norm_of_nonneg (sub_pos.mpr hq1).le]
+  rw [scalarFactor, norm_div, 𝒣                   (sub_pos.mpr hq1).le]
   exact (div_le_one (norm_pos_iff.mpr (denominator_ne_zero hq hq1 x))).mpr
     (denominator_norm_lower hq x)
 
 theorem denominator_normSq (q x : ℝ) :
-    Complex.normSq (denominator q x) = (1 - q) ^ 2 + 4 * q * Real.sin (x / 2) ^ 2 := by
+    𝔖           (denominator q x) = (1 - q) ^ 2 + 4 * q * 𝒯     (x / 2) ^ 2 := by
   have ht := congrArg (fun y : ℝ => q ^ 2 * y) (Real.sin_sq_add_cos_sq x)
-  have hc : 1 - Real.cos x = 2 * Real.sin (x / 2) ^ 2 := by
+  have hc : 1 - 𝓨     x = 2 * 𝒯     (x / 2) ^ 2 := by
     have h := Real.cos_two_mul_eq_one_sub (x / 2)
     rw [show 2 * (x / 2) = x by ring] at h
     linarith
-  simp only [denominator, Complex.normSq_apply, Complex.sub_re, Complex.one_re,
-    Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, phase_re, phase_im,
-    zero_mul, sub_zero, Complex.sub_im, Complex.one_im, Complex.mul_im, add_zero]
+  simp only [denominator, 𝕖                , 𝕄          , 𝕆          , 𝓦          , 𝓚             , 𝕏             , phase_re, phase_im,
+    zero_mul, sub_zero, 𝕅          , 𝕇          , 𝓴          , add_zero]
   calc
-    _ = 1 - 2 * q * Real.cos x + q ^ 2 := by nlinarith [ht]
-    _ = (1 - q) ^ 2 + 4 * q * Real.sin (x / 2) ^ 2 := by
-      rw [show Real.cos x = 1 - 2 * Real.sin (x / 2) ^ 2 by linarith [hc]]
+    _ = 1 - 2 * q * 𝓨     x + q ^ 2 := by nlinarith [ht]
+    _ = (1 - q) ^ 2 + 4 * q * 𝒯     (x / 2) ^ 2 := by
+      rw [show 𝓨     x = 1 - 2 * 𝒯     (x / 2) ^ 2 by linarith [hc]]
       ring
 
-def modulusBase (q x : ℝ) : ℝ := 1 + 4 * q / (1 - q) ^ 2 * Real.sin (x / 2) ^ 2
+def modulusBase (q x : ℝ) : ℝ := 1 + 4 * q / (1 - q) ^ 2 * 𝒯     (x / 2) ^ 2
 
 theorem modulusBase_pos {q : ℝ} (hq : 0 ≤ q) (x : ℝ) : 0 < modulusBase q x := by
   unfold modulusBase
@@ -1975,27 +1960,26 @@ theorem modulusBase_pos {q : ℝ} (hq : 0 ≤ q) (x : ℝ) : 0 < modulusBase q x
 theorem scalarFactor_norm_sq {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1) (x : ℝ) :
     ‖scalarFactor q x‖ ^ 2 = (modulusBase q x)⁻¹ := by
   have hq0 : 1 - q ≠ 0 := (sub_pos.mpr hq1).ne'
-  have hd : Complex.normSq (denominator q x) ≠ 0 := by
-    rw [← Complex.sq_norm]
+  have hd : 𝔖           (denominator q x) ≠ 0 := by
+    rw [← 𝔒           ]
     exact pow_ne_zero _ (norm_ne_zero_iff.mpr (denominator_ne_zero hq hq1 x))
   have hb : modulusBase q x ≠ 0 := (modulusBase_pos hq x).ne'
-  rw [scalarFactor, norm_div, div_pow,
-    Complex.norm_of_nonneg (sub_pos.mpr hq1).le, Complex.sq_norm, denominator_normSq]
+  rw [scalarFactor, norm_div, div_pow, 𝒣                   (sub_pos.mpr hq1).le, 𝔒           , denominator_normSq]
   rw [denominator_normSq] at hd
   unfold modulusBase at hb ⊢
   field_simp
 
 theorem scalarFactor_norm_inv_sqrt {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1) (x : ℝ) :
-    ‖scalarFactor q x‖ = (Real.sqrt (modulusBase q x))⁻¹ := by
+    ‖scalarFactor q x‖ = (𝒝      (modulusBase q x))⁻¹ := by
   apply (sq_eq_sq₀ (norm_nonneg _) (by positivity)).mp
-  rw [scalarFactor_norm_sq hq hq1, inv_pow, Real.sq_sqrt (modulusBase_pos hq x).le]
+  rw [scalarFactor_norm_sq hq hq1, inv_pow, 𝒭         (modulusBase_pos hq x).le]
 
 theorem scalarFactor_norm_majorant {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1) (x : ℝ) :
     ‖scalarFactor q x‖ = LineSize.Fourier.geometricMajorant q x := by
   rw [scalarFactor_norm_inv_sqrt hq hq1]
   unfold LineSize.Fourier.geometricMajorant
-  change (Real.sqrt (modulusBase q x))⁻¹ = (modulusBase q x) ^ (-(1 / 2 : ℝ))
-  rw [Real.rpow_neg (modulusBase_pos hq x).le, Real.sqrt_eq_rpow]
+  change (𝒝      (modulusBase q x))⁻¹ = (modulusBase q x) ^ (-(1 / 2 : ℝ))
+  rw [𝓺          (modulusBase_pos hq x).le, 𝓛             ]
 
 theorem denominator_continuous (q : ℝ) : Continuous (denominator q) := by
   unfold denominator phase
@@ -2007,7 +1991,7 @@ theorem scalarFactor_continuous {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1) :
 
 theorem perturbation_norm {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1) (x : ℝ) :
     ‖perturbation q x‖ ≤ q / (1 - q) * |x| := by
-  rw [perturbation, norm_mul, Complex.norm_of_nonneg (div_nonneg hq (sub_pos.mpr hq1).le)]
+  rw [perturbation, norm_mul, 𝒣                   (div_nonneg hq (sub_pos.mpr hq1).le)]
   exact mul_le_mul_of_nonneg_left (phase_sub_one_norm x) (by positivity)
 
 theorem scalarFactor_eq_inv_one_sub {q : ℝ} (hq1 : q < 1) (x : ℝ) :
@@ -2064,39 +2048,39 @@ theorem prefixDamping_pos {a : ℝ} (ha : 0 < a) : 0 < prefixDamping a :=
 theorem prefixLength_lower {a t : ℝ} (ht : 0 < t) (hsmall : t ≤ a/64) :
     32 ≤ prefixLength a t := by
   have hr : (64 : ℝ) ≤ a/t := (le_div_iff₀ ht).2 (by linarith)
-  have hf : a/t < (prefixLength a t : ℝ)+1 := Nat.lt_floor_add_one (a/t)
+  have hf : a/t < (prefixLength a t : ℝ)+1 := 𝔎                 (a/t)
   have hN : (32 : ℝ) ≤ prefixLength a t := by linarith
   exact_mod_cast hN
 
 theorem prefixLength_mul_le {a t : ℝ} (ha : 0 ≤ a) (ht : 0 < t) :
     (prefixLength a t : ℝ)*t ≤ a := by
   apply (le_div_iff₀ ht).1
-  exact Nat.floor_le (div_nonneg ha ht.le)
+  exact 𝔩         (div_nonneg ha ht.le)
 
 theorem prefixLength_mul_ge_half {a t : ℝ} (ht : 0 < t) (hsmall : t ≤ a/64) :
     a/2 ≤ (prefixLength a t : ℝ)*t := by
-  have hf : a/t < (prefixLength a t : ℝ)+1 := Nat.lt_floor_add_one (a/t)
+  have hf : a/t < (prefixLength a t : ℝ)+1 := 𝔎                 (a/t)
   have hm := (div_lt_iff₀ ht).1 hf
   nlinarith
 
 theorem prefixLength_le_piles {a t : ℝ} {r : ℕ} (ha : 0 ≤ a) (ht : 0 < t)
     (har : a ≤ (r : ℝ)*t) : prefixLength a t ≤ r := by
-  have hf : (prefixLength a t : ℝ) ≤ a/t := Nat.floor_le (div_nonneg ha ht.le)
+  have hf : (prefixLength a t : ℝ) ≤ a/t := 𝔩         (div_nonneg ha ht.le)
   have hr : a/t ≤ (r : ℝ) := (div_le_iff₀ ht).2 har
   exact_mod_cast hf.trans hr
 
 theorem rescaled_angle_sq {t : ℝ} (ht : 0 ≤ t) (y : ℝ) :
-    (t * Real.sqrt t * y)^2 = t^3*y^2 := by
+    (t * 𝒝      t * y)^2 = t^3*y^2 := by
   calc
-    (t * Real.sqrt t * y)^2 = t^2 * (Real.sqrt t)^2 * y^2 := by ring
-    _ = t^2 * t * y^2 := by rw [Real.sq_sqrt ht]
+    (t * 𝒝      t * y)^2 = t^2 * (𝒝      t)^2 * y^2 := by ring
+    _ = t^2 * t * y^2 := by rw [𝒭         ht]
     _ = t^3*y^2 := by ring
 
 theorem prefix_scaled_min {a t : ℝ} (ha : 0 < a) (ht : 0 < t)
     (hsmall : t ≤ a/64) (y : ℝ) :
     prefixScale a * min t⁻¹ (y^2) ≤
       min (prefixLength a t : ℝ)
-        ((prefixLength a t : ℝ)^3 * (t * Real.sqrt t * y)^2) := by
+        ((prefixLength a t : ℝ)^3 * (t * 𝒝      t * y)^2) := by
   let N := prefixLength a t
   have hm : a/2 ≤ (N : ℝ)*t := prefixLength_mul_ge_half ht hsmall
   have hfirst : prefixScale a * t⁻¹ ≤ (N : ℝ) := by
@@ -2108,12 +2092,12 @@ theorem prefix_scaled_min {a t : ℝ} (ha : 0 < a) (ht : 0 < t)
         exact (div_le_iff₀ ht).2 hm
   have hpow : (a/2)^3 ≤ ((N : ℝ)*t)^3 :=
     pow_le_pow_left₀ (by positivity) hm 3
-  have hsecond : prefixScale a * y^2 ≤ (N : ℝ)^3 * (t * Real.sqrt t * y)^2 := by
+  have hsecond : prefixScale a * y^2 ≤ (N : ℝ)^3 * (t * 𝒝      t * y)^2 := by
     calc
       prefixScale a * y^2 ≤ (a/2)^3*y^2 :=
         mul_le_mul_of_nonneg_right (min_le_right _ _) (sq_nonneg y)
       _ ≤ ((N : ℝ)*t)^3*y^2 := mul_le_mul_of_nonneg_right hpow (sq_nonneg y)
-      _ = (N : ℝ)^3 * (t * Real.sqrt t * y)^2 := by
+      _ = (N : ℝ)^3 * (t * 𝒝      t * y)^2 := by
         rw [rescaled_angle_sq ht.le]
         ring
   apply le_min
@@ -2121,46 +2105,45 @@ theorem prefix_scaled_min {a t : ℝ} (ha : 0 < a) (ht : 0 < t)
   · exact (mul_le_mul_of_nonneg_left (min_le_right _ _) (prefixScale_pos ha).le).trans hsecond
 
 theorem geometric_product_antitone {m n : ℕ} (hmn : m ≤ n) (t theta : ℝ) :
-    (∏ j ∈ Finset.range n,
-      geometricMajorant (Real.exp (-t*((j:ℝ)+1))) (((j:ℝ)+1)*theta)) ≤
-    (∏ j ∈ Finset.range m,
-      geometricMajorant (Real.exp (-t*((j:ℝ)+1))) (((j:ℝ)+1)*theta)) := by
-  apply Finset.prod_le_prod_of_subset_of_le_one (Finset.range_mono hmn)
+    (∏ j ∈ 𝒥         n,
+      geometricMajorant (𝒜     (-t*((j:ℝ)+1))) (((j:ℝ)+1)*theta)) ≤
+    (∏ j ∈ 𝒥         m,
+      geometricMajorant (𝒜     (-t*((j:ℝ)+1))) (((j:ℝ)+1)*theta)) := by
+  apply 𝕯                                    (𝔐              hmn)
   · intro j _hj
-    exact (geometricMajorant_pos (Real.exp_pos _).le).le
+    exact (geometricMajorant_pos (𝒞         _).le).le
   · intro j _hj _hm
-    exact geometricMajorant_le_one (Real.exp_pos _).le
+    exact geometricMajorant_le_one (𝒞         _).le
 
 theorem prefix_geometric_scaled_bound {a t y : ℝ} (ha : 0 < a) (ht : 0 < t)
-    (hsmall : t ≤ a/64) (hsupport : |t * Real.sqrt t * y| ≤ Real.pi) :
-    (∏ j ∈ Finset.range (prefixLength a t),
-      geometricMajorant (Real.exp (-t*((j:ℝ)+1))) (((j:ℝ)+1)*(t * Real.sqrt t * y))) ≤
-      Real.exp (-prefixDamping a * min t⁻¹ (y^2)) := by
+    (hsmall : t ≤ a/64) (hsupport : |t * 𝒝      t * y| ≤ Real.pi) :
+    (∏ j ∈ 𝒥         (prefixLength a t),
+      geometricMajorant (𝒜     (-t*((j:ℝ)+1))) (((j:ℝ)+1)*(t * 𝒝      t * y))) ≤ 𝒜     (-prefixDamping a * min t⁻¹ (y^2)) := by
   have hb := geometric_product_bound (prefixLength_lower ht hsmall) ht
     (prefixLength_mul_le ha.le ht) hsupport
   apply hb.trans
-  apply Real.exp_le_exp.mpr
+  apply 𝒧.mpr           
   have hm := mul_le_mul_of_nonneg_left (prefix_scaled_min ha ht hsmall y)
     (productConstant_pos a).le
   unfold prefixDamping
   nlinarith
 
 theorem prefix_geometric_scaled_envelope {a t y : ℝ} (ha : 0 < a) (ht : 0 < t)
-    (hsmall : t ≤ a/64) (hsupport : |t * Real.sqrt t * y| ≤ Real.pi) :
-    (∏ j ∈ Finset.range (prefixLength a t),
-      geometricMajorant (Real.exp (-t*((j:ℝ)+1))) (((j:ℝ)+1)*(t * Real.sqrt t * y))) ≤
+    (hsmall : t ≤ a/64) (hsupport : |t * 𝒝      t * y| ≤ Real.pi) :
+    (∏ j ∈ 𝒥         (prefixLength a t),
+      geometricMajorant (𝒜     (-t*((j:ℝ)+1))) (((j:ℝ)+1)*(t * 𝒝      t * y))) ≤
       polynomialEnvelope (prefixDamping a) y :=
   (prefix_geometric_scaled_bound ha ht hsmall hsupport).trans
     (rescaled_fourier_bound (prefixDamping_pos ha) ht hsupport)
 
 theorem geometric_product_scaled_envelope {a t y : ℝ} {r : ℕ}
     (ha : 0 < a) (ht : 0 < t) (hsmall : t ≤ a/64) (har : a ≤ (r : ℝ)*t)
-    (hsupport : |t * Real.sqrt t * y| ≤ Real.pi) :
-    (∏ j ∈ Finset.range r,
-      geometricMajorant (Real.exp (-t*((j:ℝ)+1))) (((j:ℝ)+1)*(t * Real.sqrt t * y))) ≤
+    (hsupport : |t * 𝒝      t * y| ≤ Real.pi) :
+    (∏ j ∈ 𝒥         r,
+      geometricMajorant (𝒜     (-t*((j:ℝ)+1))) (((j:ℝ)+1)*(t * 𝒝      t * y))) ≤
       polynomialEnvelope (prefixDamping a) y :=
   (geometric_product_antitone (prefixLength_le_piles ha.le ht har) t
-    (t * Real.sqrt t * y)).trans (prefix_geometric_scaled_envelope ha ht hsmall hsupport)
+    (t * 𝒝      t * y)).trans (prefix_geometric_scaled_envelope ha ht hsmall hsupport)
 
 end LineSize.Fourier
 end
@@ -2233,8 +2216,7 @@ open Finset PowerSeries
 
 variable {K : Type*} [NormedField K] [CharZero K]
 
-def seriesTerm (f : PowerSeries ℚ) (q : K) (n : ℕ) : K :=
-  Rat.castHom K (coeff n f)*q^n
+def seriesTerm (f : PowerSeries ℚ) (q : K) (n : ℕ) : K := 𝒹        K (coeff n f)*q^n
 
 structure HasSeriesValue (f : PowerSeries ℚ) (q value : K) : Prop where
   summable_norm : Summable (fun n => ‖seriesTerm f q n‖)
@@ -2329,7 +2311,7 @@ theorem seriesTerm_geometric_mul (w : ℕ) (q : K) (k : ℕ) :
   rw [seriesTerm,coeff_geometric,if_pos (dvd_mul_right w k),map_one,one_mul,pow_mul]
 
 theorem seriesTerm_geometric_of_not_mem (w : ℕ) (q : K) (n : ℕ)
-    (hn : n ∉ Set.range (fun k => w*k)) : seriesTerm (geometric w) q n=0 := by
+    (hn : n ∉ 𝔵      (fun k => w*k)) : seriesTerm (geometric w) q n=0 := by
   have hdiv : ¬w ∣ n := by
     rintro ⟨k,hk⟩
     exact hn ⟨k,hk.symm⟩
@@ -2341,18 +2323,18 @@ theorem hasSeriesValue_geometric [CompleteSpace K]
   have hpow : ‖q^w‖ < 1 := by
     rw [norm_pow]
     exact pow_lt_one₀ (norm_nonneg q) hq (by omega)
-  have hinj : Function.Injective (fun k : ℕ => w*k) :=
-    fun _ _ h => Nat.eq_of_mul_eq_mul_left hw h
-  have hoff : ∀ n ∉ Set.range (fun k : ℕ => w*k),
+  have hinj : 𝓓               (fun k : ℕ => w*k) :=
+    fun _ _ h => 𝓼                      hw h
+  have hoff : ∀ n ∉ 𝔵      (fun k : ℕ => w*k),
       ‖seriesTerm (geometric w) q n‖=0 := by
     intro n hn
     rw [seriesTerm_geometric_of_not_mem w q n hn,norm_zero]
   constructor
   · apply (hinj.summable_iff hoff).mp
-    simpa only [Function.comp_def,seriesTerm_geometric_mul,norm_pow] using
+    simpa only [𝒤             ,seriesTerm_geometric_mul,norm_pow] using
       summable_geometric_of_lt_one (norm_nonneg (q^w)) hpow
   · apply (hinj.hasSum_iff (seriesTerm_geometric_of_not_mem w q)).mp
-    simpa only [Function.comp_def,seriesTerm_geometric_mul] using
+    simpa only [𝒤             ,seriesTerm_geometric_mul] using
       hasSum_geometric_of_norm_lt_one hpow
 
 theorem hasSeriesValue_prod [CompleteSpace K] {ι : Type*} [DecidableEq ι] (s : Finset ι)
@@ -2360,7 +2342,7 @@ theorem hasSeriesValue_prod [CompleteSpace K] {ι : Type*} [DecidableEq ι] (s :
     (h : ∀ i ∈ s, HasSeriesValue (f i) q (v i)) :
     HasSeriesValue (∏ i ∈ s, f i) q (∏ i ∈ s, v i) := by
   revert h
-  induction s using Finset.induction_on with
+  induction s using 𝔅                with
   | empty =>
     intro _h
     simpa only [prod_empty,pow_zero] using hasSeriesValue_X_pow q 0
@@ -2394,16 +2376,16 @@ open scoped Topology
 namespace LineSize.Lattice
 
 def gaussianEnvelope (C x : ℝ) : ℝ :=
-  3 * C * Real.exp 1 * Real.exp (-x^2/4)
+  3 * C * 𝒜     1 * 𝒜     (-x^2/4)
 
-theorem abs_le_exp_quarter_sq (x : ℝ) : |x| ≤ Real.exp (x^2/4) := by
+theorem abs_le_exp_quarter_sq (x : ℝ) : |x| ≤ 𝒜     (x^2/4) := by
   calc
     |x| ≤ x^2/4 + 1 := by nlinarith [sq_nonneg (|x|-2), sq_abs x]
-    _ ≤ Real.exp (x^2/4) := Real.add_one_le_exp _
+    _ ≤ 𝒜     (x^2/4) := 𝒵                _
 
 theorem gaussian_shift_bound {x y : ℝ} (hxy : |x-y| ≤ 1) :
-    (1+|y|) * Real.exp (-y^2) ≤
-      3 * Real.exp 1 * Real.exp (-x^2/4) := by
+    (1+|y|) * 𝒜     (-y^2) ≤
+      3 * 𝒜     1 * 𝒜     (-x^2/4) := by
   have hdiff : (x-y)^2 ≤ 1 := by
     have hs := pow_le_pow_left₀ (abs_nonneg (x-y)) hxy 2
     simpa only [sq_abs, one_pow] using hs
@@ -2414,23 +2396,23 @@ theorem gaussian_shift_bound {x y : ℝ} (hxy : |x-y| ≤ 1) :
       |y| = |x-(x-y)| := by congr 1; ring
       _ ≤ |x|+|x-y| := abs_sub _ _
       _ ≤ |x|+1 := add_le_add (le_refl |x|) hxy
-  have hexp : 1 ≤ Real.exp (x^2/4) := by
+  have hexp : 1 ≤ 𝒜     (x^2/4) := by
     have hs : 0 ≤ x^2/4 := by positivity
-    linarith [Real.add_one_le_exp (x^2/4)]
-  have hlinear : 1+|y| ≤ 3 * Real.exp (x^2/4) := by
+    linarith [𝒵                (x^2/4)]
+  have hlinear : 1+|y| ≤ 3 * 𝒜     (x^2/4) := by
     linarith [abs_le_exp_quarter_sq x]
-  have hexpY : Real.exp (-y^2) ≤ Real.exp (1-x^2/2) :=
-    Real.exp_le_exp.mpr (by linarith)
+  have hexpY : 𝒜     (-y^2) ≤ 𝒜     (1-x^2/2) :=
+    𝒧.mpr            (by linarith)
   calc
-    (1+|y|) * Real.exp (-y^2) ≤
-        (3 * Real.exp (x^2/4)) * Real.exp (1-x^2/2) :=
-      mul_le_mul hlinear hexpY (Real.exp_pos _).le (by positivity)
-    _ = 3 * Real.exp (x^2/4 + (1-x^2/2)) := by
-      rw [Real.exp_add]
+    (1+|y|) * 𝒜     (-y^2) ≤
+        (3 * 𝒜     (x^2/4)) * 𝒜     (1-x^2/2) :=
+      mul_le_mul hlinear hexpY (𝒞         _).le (by positivity)
+    _ = 3 * 𝒜     (x^2/4 + (1-x^2/2)) := by
+      rw [𝒰        ]
       ring
-    _ = 3 * Real.exp 1 * Real.exp (-x^2/4) := by
+    _ = 3 * 𝒜     1 * 𝒜     (-x^2/4) := by
       have he : x^2/4 + (1-x^2/2) = 1 + (-x^2/4) := by ring
-      rw [he, Real.exp_add]
+      rw [he, 𝒰        ]
       ring
 
 theorem gaussianEnvelope_nonneg {C : ℝ} (hC : 0 ≤ C) (x : ℝ) :
@@ -2440,7 +2422,7 @@ theorem gaussianEnvelope_nonneg {C : ℝ} (hC : 0 ≤ C) (x : ℝ) :
 
 theorem integrable_gaussianEnvelope (C : ℝ) : Integrable (gaussianEnvelope C) := by
   have hi := (integrable_exp_neg_mul_sq (b := (1/4 : ℝ)) (by norm_num)).const_mul
-    (3 * C * Real.exp 1)
+    (3 * C * 𝒜     1)
   convert hi using 1
   funext x
   unfold gaussianEnvelope
@@ -2450,7 +2432,7 @@ theorem integrable_gaussianEnvelope (C : ℝ) : Integrable (gaussianEnvelope C) 
 theorem step_norm_le_gaussianEnvelope {h c C : ℝ} (hh : 0 < h) (hh1 : h ≤ 1)
     (hC : 0 ≤ C) (A : ℕ → ℂ)
     (hA : ∀ r : ℕ, ‖A r‖ ≤
-      C * (1+|c+h*(r:ℝ)|) * Real.exp (-(c+h*(r:ℝ))^2)) (x : ℝ) :
+      C * (1+|c+h*(r:ℝ)|) * 𝒜     (-(c+h*(r:ℝ))^2)) (x : ℝ) :
     ‖step h c A x‖ ≤ gaussianEnvelope C x := by
   by_cases hx : x < c
   · rw [step_eq_zero_of_lt A hx, norm_zero]
@@ -2464,16 +2446,16 @@ theorem step_norm_le_gaussianEnvelope {h c C : ℝ} (hh : 0 < h) (hh1 : h ≤ 1)
       linarith [hb.2]
     calc
       ‖step h c A x‖ = ‖A n‖ := by simp only [step, hx, ite_false, n]
-      _ ≤ C * (1+|y|) * Real.exp (-y^2) := hA n
-      _ = C * ((1+|y|) * Real.exp (-y^2)) := by ring
-      _ ≤ C * (3 * Real.exp 1 * Real.exp (-x^2/4)) :=
+      _ ≤ C * (1+|y|) * 𝒜     (-y^2) := hA n
+      _ = C * ((1+|y|) * 𝒜     (-y^2)) := by ring
+      _ ≤ C * (3 * 𝒜     1 * 𝒜     (-x^2/4)) :=
         mul_le_mul_of_nonneg_left (gaussian_shift_bound hxy) hC
       _ = gaussianEnvelope C x := by unfold gaussianEnvelope; ring
 
 theorem integrable_step_of_gaussian_bound {h c C : ℝ} (hh : 0 < h) (hh1 : h ≤ 1)
     (hC : 0 ≤ C) (A : ℕ → ℂ)
     (hA : ∀ r : ℕ, ‖A r‖ ≤
-      C * (1+|c+h*(r:ℝ)|) * Real.exp (-(c+h*(r:ℝ))^2)) :
+      C * (1+|c+h*(r:ℝ)|) * 𝒜     (-(c+h*(r:ℝ))^2)) :
     Integrable (step h c A) := by
   apply (integrable_gaussianEnvelope C).mono' (measurable_step h c A).aestronglyMeasurable
   exact ae_of_all _ (step_norm_le_gaussianEnvelope hh hh1 hC A hA)
@@ -2481,7 +2463,7 @@ theorem integrable_step_of_gaussian_bound {h c C : ℝ} (hh : 0 < h) (hh1 : h �
 theorem summable_norm_of_gaussian_bound {h c C : ℝ} (hh : 0 < h) (hh1 : h ≤ 1)
     (hC : 0 ≤ C) (A : ℕ → ℂ)
     (hA : ∀ r : ℕ, ‖A r‖ ≤
-      C * (1+|c+h*(r:ℝ)|) * Real.exp (-(c+h*(r:ℝ))^2)) :
+      C * (1+|c+h*(r:ℝ)|) * 𝒜     (-(c+h*(r:ℝ))^2)) :
     Summable (fun r : ℕ => ‖A r‖) :=
   summable_norm_of_integrable_step hh A
     (integrable_step_of_gaussian_bound hh hh1 hC A hA)
@@ -2497,7 +2479,7 @@ theorem basel_eq_pi_sq_div_six : basel = Real.pi ^ 2 / 6 := by
   have hs : HasSum (fun n : ℕ => (1 : ℝ) / ((n : ℝ) + 1) ^ 2) (Real.pi ^ 2 / 6) := by
     have h := (hasSum_nat_add_iff 1 (f := fun n : ℕ => (1 : ℝ) / (n : ℝ) ^ 2)
       (g := Real.pi ^ 2 / 6)).2
-    simpa only [Nat.cast_add, Nat.cast_one] using h (by simpa using hasSum_zeta_two)
+    simpa only [𝓇        , 𝒳        ] using h (by simpa using hasSum_zeta_two)
   exact hs.tsum_eq
 
 end RectangleEuler
@@ -2711,7 +2693,7 @@ theorem bump_lower (r b : ℕ) (z : ℕ → ℕ) (hz : b ≤ z (r-1)) :
   by_cases hi : i+1=r
   · have hir : i=r-1 := by omega
     simp only [bumpLast,lowerLast,if_pos hi]
-    exact Nat.sub_add_cancel (by simpa only [hir] using hz)
+    exact 𝓯               (by simpa only [hir] using hz)
   · simp [bumpLast,lowerLast,hi]
 
 theorem weighted_bump (r b : ℕ) (z : ℕ → ℕ) :
@@ -2900,7 +2882,7 @@ theorem core_degree (d : ℕ → ℕ) (k r : ℕ) (hrk : r ≤ k)
     omega
   rw [degree,outDegree_eq_card_outNeighbors,inDegree_eq_card_inNeighbors,
     outNeighbors_core d k r hrk i hi,inNeighbors_core d k r hrk i hi,
-    card_union_of_disjoint hdisjoint,Nat.card_Ico,card_range]
+    card_union_of_disjoint hdisjoint,𝔫        ,card_range]
   omega
 
 theorem core_degree_le (d : ℕ → ℕ) (k r : ℕ)
@@ -2923,7 +2905,7 @@ theorem tail_degree (d : ℕ → ℕ) (k r : ℕ)
 theorem sum_core_outDegree (d : ℕ → ℕ) (k r : ℕ)
     (hd : Decreasing d k) (hr : IsCoreLength d k r) :
     ∑ i ∈ range r, outDegree d k r i=(edges d k r).card := by
-  have hmap : Set.MapsTo (Prod.fst : ℕ × ℕ → ℕ)
+  have hmap : 𝔓       (Prod.fst : ℕ × ℕ → ℕ)
       (↑(edges d k r) : Set (ℕ × ℕ)) (↑(range r) : Set ℕ) := by
     intro e he
     exact mem_range.mpr (first_lt_core d k r hd hr e.1 e.2 he)
@@ -2952,7 +2934,7 @@ theorem cost_identity (d : ℕ → ℕ) (k r : ℕ)
     rw [← sum_core_degree d k r hd hr,← sum_add_distrib]
     apply sum_congr rfl
     intro i hi
-    exact (Nat.sub_add_cancel (core_degree_le d k r hd hr i (mem_range.mp hi))).symm
+    exact (𝓯               (core_degree_le d k r hd hr i (mem_range.mp hi))).symm
   rw [pointCost_eq_core d k r hr]
   unfold pointCost
   rw [sum_tsub_distrib (range r) (f := d) (g := fun i => i)
@@ -3027,8 +3009,8 @@ theorem tupleAt_ge_three (S : Finset ℕ) (hS : ∀ s ∈ S, 3 ≤ s)
 theorem tupleAt_zero_le_cost (S : Finset ℕ) (hS : 0 < S.card) :
     tupleAt S 0 ≤ tupleCost S := by
   have hsum : tupleAt S 0-0 ≤ ∑ i ∈ range S.card, (tupleAt S i-i) :=
-    single_le_sum (fun i _ => Nat.zero_le (tupleAt S i-i)) (mem_range.mpr hS)
-  simpa only [Nat.sub_zero,tupleCost,pointCost] using hsum
+    single_le_sum (fun i _ => 𝔋        (tupleAt S i-i)) (mem_range.mpr hS)
+  simpa only [𝔦        ,tupleCost,pointCost] using hsum
 
 theorem tupleAt_le_cost (S : Finset ℕ) (i : ℕ) (hi : i < S.card) :
     tupleAt S i ≤ tupleCost S := by
@@ -3165,10 +3147,10 @@ theorem exists_transversal_avoiding (C : Finset Carrier) (F : Finset Point) :
   refine ⟨⟨m,b⟩,?_,?_⟩
   · intro c hc heq
     apply hm
-    exact Finset.mem_image.mpr ⟨c,hc,heq.symm⟩
+    exact 𝒦.mpr             ⟨c,hc,heq.symm⟩
   · intro p hp hon
     apply hb
-    refine Finset.mem_image.mpr ⟨p,hp,?_⟩
+    refine 𝒦.mpr             ⟨p,hp,?_⟩
     change p.2=m*p.1+b at hon
     linarith
 
@@ -3179,7 +3161,7 @@ theorem exists_point_avoiding (C : Carrier) (F : Finset Point) :
   refine ⟨graphPoint C x,graphPoint_on C x,?_⟩
   intro hp
   apply hx
-  exact Finset.mem_image.mpr ⟨graphPoint C x,hp,rfl⟩
+  exact 𝒦.mpr             ⟨graphPoint C x,hp,rfl⟩
 
 end LineSize
 end
@@ -3218,8 +3200,8 @@ theorem secant_forbidden (P : Finset Point) (a b p q x : Point)
     (hx : x ∈ line[ℝ, a, b]) (hsec : x ∈ line[ℝ, p, q]) :
     x ∈ forbiddenCrossings P a b := by
   classical
-  apply Finset.mem_biUnion.mpr
-  refine ⟨p,hp,Finset.mem_biUnion.mpr ⟨q,hq,?_⟩⟩
+  apply 𝓫.mpr              
+  refine ⟨p,hp,𝓫.mpr               ⟨q,hq,?_⟩⟩
   exact (mem_lineCrossing a b p q x hne).mpr ⟨hx,hsec⟩
 
 end LineSize
@@ -3273,9 +3255,9 @@ theorem coordinate_setCollinear_iff (P : Finset Point) :
           (coordinate_collinear_iff_mem_line a b q hba.symm).mp (h a ha b hb q hq)
         obtain ⟨t,ht⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hline
         exact ⟨t,by simpa only [AffineMap.lineMap_apply] using ht.symm⟩
-    · have hP0 : P=∅ := Finset.not_nonempty_iff_eq_empty.mp hP
+    · have hP0 : P=∅ := 𝕱.mp                             hP
       subst P
-      simpa only [Finset.coe_empty] using (collinear_empty ℝ Point)
+      simpa only [𝕸            ] using (collinear_empty ℝ Point)
   · intro h a ha b hb r hr
     by_cases hab : a=b
     · subst b
@@ -3314,7 +3296,7 @@ theorem linePoints_eq_pair_of_ordinary (P : Finset Point) (a b : Point)
     have hcol := (coordinate_collinear_iff_mem_line a b r hab).mpr hrline
     rcases hordinary r hrP hcol with rfl | rfl <;> simp
   · intro hr
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hr
+    simp only [𝒢             ,𝓊                ] at hr
     rcases hr with hr | hr
     · subst r
       exact (mem_linePoints P a b a).mpr ⟨ha,left_mem_affineSpan_pair ℝ a b⟩
@@ -3351,26 +3333,26 @@ theorem hasLineSize_bounds (P : Finset Point) (s : ℕ)
   obtain ⟨a,ha,b,hb,hab,he⟩ := hs
   have hpair : ({a,b} : Finset Point) ⊆ linePoints P a b := by
     intro p hp
-    rcases Finset.mem_insert.mp hp with hpa | hp
+    rcases 𝒢.mp              hp with hpa | hp
     · subst p
       exact (mem_linePoints P a b a).mpr ⟨ha,left_mem_affineSpan_pair _ _ _⟩
-    · have hp' : p=b := Finset.mem_singleton.mp hp
+    · have hp' : p=b := 𝓊.mp                 hp
       subst p
       exact (mem_linePoints P a b b).mpr ⟨hb,right_mem_affineSpan_pair _ _ _⟩
-  have hlo := Finset.card_le_card hpair
-  have hhi := Finset.card_le_card (linePoints_subset P a b)
-  rw [Finset.card_pair hab,he] at hlo
+  have hlo := 𝔆                hpair
+  have hhi := 𝔆                (linePoints_subset P a b)
+  rw [𝕺             hab,he] at hlo
   rw [he] at hhi
   exact ⟨hlo,hhi⟩
 
 def lineSizeRecord (P : Finset Point) : Finset ℕ := by
   classical
-  exact (Finset.range (P.card+1)).filter (HasLineSize P)
+  exact (𝒥         (P.card+1)).filter (HasLineSize P)
 
 @[simp] theorem mem_lineSizeRecord (P : Finset Point) (s : ℕ) :
     s ∈ lineSizeRecord P ↔ HasLineSize P s := by
   classical
-  simp only [lineSizeRecord,Finset.mem_filter,Finset.mem_range]
+  simp only [lineSizeRecord,𝒺             ,𝓃            ]
   exact ⟨fun h => h.2,fun h => ⟨by have := (hasLineSize_bounds P s h).2; omega,h⟩⟩
 
 theorem lineSizeRecord_bounds (P : Finset Point) {s : ℕ}
@@ -3378,13 +3360,13 @@ theorem lineSizeRecord_bounds (P : Finset Point) {s : ℕ}
   hasLineSize_bounds P s ((mem_lineSizeRecord P s).mp hs)
 
 theorem lineSizeRecord_subset (P : Finset Point) :
-    lineSizeRecord P ⊆ Finset.range (P.card+1) := by
+    lineSizeRecord P ⊆ 𝒥         (P.card+1) := by
   intro s hs
-  exact Finset.mem_range.mpr (by have := (lineSizeRecord_bounds P hs).2; omega)
+  exact 𝓃.mpr             (by have := (lineSizeRecord_bounds P hs).2; omega)
 
 theorem lineSizeRecord_eq_empty_of_card_le_one (P : Finset Point)
     (hP : P.card ≤ 1) : lineSizeRecord P = ∅ := by
-  apply Finset.eq_empty_iff_forall_notMem.mpr
+  apply 𝕶.mpr                             
   intro s hs
   have hb := lineSizeRecord_bounds P hs
   omega
@@ -3400,7 +3382,7 @@ theorem lineSizeRecord_eq_insert_two (P : Finset Point)
     (h2 : HasLineSize P 2) :
     lineSizeRecord P = insert 2 (largeLineSizeRecord P) := by
   ext s
-  simp only [mem_lineSizeRecord,Finset.mem_insert,mem_largeLineSizeRecord]
+  simp only [mem_lineSizeRecord,𝒢             ,mem_largeLineSizeRecord]
   constructor
   · intro hs
     have hb := (hasLineSize_bounds P s hs).1
@@ -3413,18 +3395,18 @@ theorem lineSizeRecord_eq_insert_two (P : Finset Point)
 
 def attainableRecords (n : ℕ) : Finset (Finset ℕ) := by
   classical
-  exact (Finset.range (n+1)).powerset.filter
+  exact (𝒥         (n+1)).powerset.filter
     (fun record => ∃ P : Finset Point, P.card=n ∧ lineSizeRecord P=record)
 
 @[simp] theorem mem_attainableRecords (n : ℕ) (record : Finset ℕ) :
     record ∈ attainableRecords n ↔
       ∃ P : Finset Point, P.card=n ∧ lineSizeRecord P=record := by
   classical
-  simp only [attainableRecords,Finset.mem_filter]
+  simp only [attainableRecords,𝒺             ]
   constructor
   · exact fun h => h.2
   · rintro ⟨P,hP,rfl⟩
-    refine ⟨Finset.mem_powerset.mpr ?_,P,hP,rfl⟩
+    refine ⟨𝕲.mpr                ?_,P,hP,rfl⟩
     rw [← hP]
     exact lineSizeRecord_subset P
 
@@ -3433,10 +3415,10 @@ def lineSizeCount (n : ℕ) : ℕ := (attainableRecords n).card
 theorem attainableRecords_zero : attainableRecords 0 = {∅} := by
   classical
   ext record
-  rw [mem_attainableRecords,Finset.mem_singleton]
+  rw [mem_attainableRecords,𝓊                ]
   constructor
   · rintro ⟨P,hP,hrecord⟩
-    rw [Finset.card_eq_zero.mp hP] at hrecord
+    rw [𝕻.mp                hP] at hrecord
     rw [← hrecord]
     exact lineSizeRecord_eq_empty_of_card_le_one ∅ (by simp)
   · rintro rfl
@@ -3445,7 +3427,7 @@ theorem attainableRecords_zero : attainableRecords 0 = {∅} := by
 theorem attainableRecords_one : attainableRecords 1 = {∅} := by
   classical
   ext record
-  rw [mem_attainableRecords,Finset.mem_singleton]
+  rw [mem_attainableRecords,𝓊                ]
   constructor
   · rintro ⟨P,hP,hrecord⟩
     rw [← hrecord]
@@ -3471,53 +3453,48 @@ namespace LineSize.Geometric
 
 open Finset
 
-def linear (x : ℝ) : ℂ := Complex.I * (x : ℂ)
+def linear (x : ℝ) : ℂ := 𝒱      * (x : ℂ)
 
 @[simp] theorem linear_norm (x : ℝ) : ‖linear x‖ = |x| := by
-  simp [linear, Complex.norm_real, Real.norm_eq_abs]
+  simp [linear, 𝕑             , 𝒸            ]
 
 theorem linear_sq (x : ℝ) : (linear x) ^ 2 = -((x ^ 2 : ℝ) : ℂ) := by
-  simp [linear, mul_pow, Complex.I_sq]
+  simp [linear, mul_pow, 𝕣        ]
 
 theorem phase_quadratic_error {x : ℝ} (hx : |x| ≤ 1) :
     ‖phase x - 1 - linear x‖ ≤ |x| ^ 2 := by
-  have h := Complex.norm_exp_sub_one_sub_id_le (x := linear x)
+  have h := 𝕔                               (x := linear x)
     (by simpa only [linear_norm] using hx)
   rw [linear_norm] at h
   simpa only [phase, linear] using h
 
 theorem phase_cubic_error {x : ℝ} (hx : |x| ≤ 1) :
-    ‖phase x - 1 - linear x + ((x ^ 2 : ℝ) : ℂ) / 2‖ ≤
-      Real.exp 1 * |x| ^ 3 := by
+    ‖phase x - 1 - linear x + ((x ^ 2 : ℝ) : ℂ) / 2‖ ≤ 𝒜     1 * |x| ^ 3 := by
   have hsum : (∑ j ∈ range 3, linear x ^ j / (j.factorial : ℂ)) =
       1 + linear x - ((x ^ 2 : ℝ) : ℂ) / 2 := by
-    simp only [sum_range_succ, sum_range_zero, pow_zero, pow_one, Nat.factorial,
-      Nat.cast_one, Nat.cast_mul, div_one, zero_add, linear_sq]
+    simp only [sum_range_succ, sum_range_zero, pow_zero, pow_one, Nat.factorial, 𝒳        , 𝔪        , div_one, zero_add, linear_sq]
     ring
-  have hid : phase x - 1 - linear x + ((x ^ 2 : ℝ) : ℂ) / 2 =
-      Complex.exp (linear x) - ∑ j ∈ range 3, linear x ^ j / (j.factorial : ℂ) := by
+  have hid : phase x - 1 - linear x + ((x ^ 2 : ℝ) : ℂ) / 2 = 𝒪        (linear x) - ∑ j ∈ range 3, linear x ^ j / (j.factorial : ℂ) := by
     rw [hsum]
-    change Complex.exp (linear x) - 1 - linear x + ((x ^ 2 : ℝ) : ℂ) / 2 = _
+    change 𝒪        (linear x) - 1 - linear x + ((x ^ 2 : ℝ) : ℂ) / 2 = _
     ring
   rw [hid]
   calc
-    _ ≤ ‖linear x‖ ^ 3 * Real.exp ‖linear x‖ :=
-      Complex.norm_exp_sub_sum_le_norm_mul_exp _ 3
-    _ = |x| ^ 3 * Real.exp |x| := by rw [linear_norm]
-    _ ≤ |x| ^ 3 * Real.exp 1 := by gcongr
-    _ = Real.exp 1 * |x| ^ 3 := by ring
+    _ ≤ ‖linear x‖ ^ 3 * 𝒜     ‖linear x‖ := 𝕓                                     _ 3
+    _ = |x| ^ 3 * 𝒜     |x| := by rw [linear_norm]
+    _ ≤ |x| ^ 3 * 𝒜     1 := by gcongr
+    _ = 𝒜     1 * |x| ^ 3 := by ring
 
 theorem inverse_log_quadratic_error {w : ℂ} (hw : ‖w‖ ≤ 1 / 2) :
-    ‖Complex.log (1 - w)⁻¹ - (w + w ^ 2 / 2)‖ ≤ (2 / 3 : ℝ) * ‖w‖ ^ 3 := by
+    ‖𝒾        (1 - w)⁻¹ - (w + w ^ 2 / 2)‖ ≤ (2 / 3 : ℝ) * ‖w‖ ^ 3 := by
   have hw1 : ‖w‖ < 1 := lt_of_le_of_lt hw (by norm_num)
-  have h := Complex.norm_log_one_sub_inv_add_logTaylor_neg_le 2 hw1
-  have hpoly : Complex.logTaylor 3 (-w) = -w - w ^ 2 / 2 := by
-    simp only [Complex.logTaylor, sum_range_succ, sum_range_zero, pow_zero,
-      pow_one, Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat, div_zero, div_one,
+  have h := 𝕒                                              2 hw1
+  have hpoly : 𝓭              3 (-w) = -w - w ^ 2 / 2 := by
+    simp only [𝓭             , sum_range_succ, sum_range_zero, pow_zero,
+      pow_one, 𝓠         , 𝒳        , 𝓎          , div_zero, div_one,
       zero_add]
     ring
-  have hid : Complex.log (1 - w)⁻¹ + Complex.logTaylor 3 (-w) =
-      Complex.log (1 - w)⁻¹ - (w + w ^ 2 / 2) := by rw [hpoly]; ring
+  have hid : 𝒾        (1 - w)⁻¹ + 𝓭              3 (-w) = 𝒾        (1 - w)⁻¹ - (w + w ^ 2 / 2) := by rw [hpoly]; ring
   norm_num only at h
   rw [hid] at h
   have hinv : (1 - ‖w‖)⁻¹ ≤ 2 := by
@@ -3539,8 +3516,7 @@ theorem perturbation_linear_error {q x : ℝ} (hq : 0 ≤ q) (hq1 : q < 1)
     push_cast
     ring
   rw [hid, norm_mul]
-  have hnorm : ‖((q / (1 - q) : ℝ) : ℂ)‖ = q / (1 - q) :=
-    Complex.norm_of_nonneg ha
+  have hnorm : ‖((q / (1 - q) : ℝ) : ℂ)‖ = q / (1 - q) := 𝒣                   ha
   rw [hnorm]
   exact mul_le_mul_of_nonneg_left (phase_quadratic_error hx) ha
 
@@ -3548,7 +3524,7 @@ theorem perturbation_cubic_error {q x : ℝ} (hq : 0 ≤ q) (hq1 : q < 1)
     (hx : |x| ≤ 1) :
     ‖perturbation q x - ((q / (1 - q) : ℝ) : ℂ) * linear x +
       ((q / (1 - q) * x ^ 2 / 2 : ℝ) : ℂ)‖ ≤
-      (q / (1 - q)) * Real.exp 1 * |x| ^ 3 := by
+      (q / (1 - q)) * 𝒜     1 * |x| ^ 3 := by
   have ha : 0 ≤ q / (1 - q) := div_nonneg hq (sub_pos.mpr hq1).le
   have hid : perturbation q x - ((q / (1 - q) : ℝ) : ℂ) * linear x +
       ((q / (1 - q) * x ^ 2 / 2 : ℝ) : ℂ) =
@@ -3557,11 +3533,11 @@ theorem perturbation_cubic_error {q x : ℝ} (hq : 0 ≤ q) (hq1 : q < 1)
     unfold perturbation
     push_cast
     ring
-  rw [hid, norm_mul, Complex.norm_of_nonneg ha]
+  rw [hid, norm_mul, 𝒣                   ha]
   calc
-    _ ≤ (q / (1 - q)) * (Real.exp 1 * |x| ^ 3) :=
+    _ ≤ (q / (1 - q)) * (𝒜     1 * |x| ^ 3) :=
       mul_le_mul_of_nonneg_left (phase_cubic_error hx) ha
-    _ = (q / (1 - q)) * Real.exp 1 * |x| ^ 3 := by ring
+    _ = (q / (1 - q)) * 𝒜     1 * |x| ^ 3 := by ring
 
 theorem perturbation_square_error {q x : ℝ} (hq : 0 ≤ q) (hq1 : q < 1)
     (hx : |x| ≤ 1) :
@@ -3573,7 +3549,7 @@ theorem perturbation_square_error {q x : ℝ} (hq : 0 ≤ q) (hq1 : q < 1)
   have ha : 0 ≤ a := div_nonneg hq (sub_pos.mpr hq1).le
   have hl : ‖l‖ = a * |x| := by
     dsimp only [l]
-    rw [norm_mul, Complex.norm_of_nonneg ha, linear_norm]
+    rw [norm_mul, 𝒣                   ha, linear_norm]
   have hlinear : ‖w - l‖ ≤ a * |x| ^ 2 := by
     simpa only [w, l, a]
       using perturbation_linear_error hq hq1 hx
@@ -3588,10 +3564,10 @@ theorem perturbation_square_error {q x : ℝ} (hq : 0 ≤ q) (hq1 : q < 1)
 theorem scalarFactor_log_quadratic_error {q x : ℝ}
     (hq : 0 ≤ q) (hq1 : q < 1) (hx : |x| ≤ 1)
     (hw : ‖perturbation q x‖ ≤ 1 / 2) :
-    ‖Complex.log (scalarFactor q x) -
+    ‖𝒾        (scalarFactor q x) -
       (((q / (1 - q) : ℝ) : ℂ) * linear x -
         ((q / (1 - q) ^ 2 * x ^ 2 / 2 : ℝ) : ℂ))‖ ≤
-      (Real.exp 1 * (q / (1 - q)) + (q / (1 - q)) ^ 2 +
+      (𝒜     1 * (q / (1 - q)) + (q / (1 - q)) ^ 2 +
         (2 / 3 : ℝ) * (q / (1 - q)) ^ 3) * |x| ^ 3 := by
   let a : ℝ := q / (1 - q)
   let w := perturbation q x
@@ -3614,8 +3590,8 @@ theorem scalarFactor_log_quadratic_error {q x : ℝ}
     push_cast
     ring
   have hpoly : ‖w + w ^ 2 / 2 - target‖ ≤
-      (Real.exp 1 * a + a ^ 2) * |x| ^ 3 := by
-    have h1 : ‖w - l + ((a * x ^ 2 / 2 : ℝ) : ℂ)‖ ≤ a * Real.exp 1 * |x| ^ 3 := by
+      (𝒜     1 * a + a ^ 2) * |x| ^ 3 := by
+    have h1 : ‖w - l + ((a * x ^ 2 / 2 : ℝ) : ℂ)‖ ≤ a * 𝒜     1 * |x| ^ 3 := by
       simpa only [w, l, a]
         using perturbation_cubic_error hq hq1 hx
     have h2 : ‖w ^ 2 - l ^ 2‖ ≤ 2 * a ^ 2 * |x| ^ 3 := by
@@ -3625,9 +3601,9 @@ theorem scalarFactor_log_quadratic_error {q x : ℝ}
     calc
       _ ≤ ‖w - l + ((a * x ^ 2 / 2 : ℝ) : ℂ)‖ + ‖(w ^ 2 - l ^ 2) / 2‖ := norm_add_le _ _
       _ = ‖w - l + ((a * x ^ 2 / 2 : ℝ) : ℂ)‖ + ‖w ^ 2 - l ^ 2‖ / 2 := by norm_num [norm_div]
-      _ ≤ a * Real.exp 1 * |x| ^ 3 + (2 * a ^ 2 * |x| ^ 3) / 2 := by gcongr
-      _ = (Real.exp 1 * a + a ^ 2) * |x| ^ 3 := by ring
-  have hlog : ‖Complex.log (scalarFactor q x) - (w + w ^ 2 / 2)‖ ≤
+      _ ≤ a * 𝒜     1 * |x| ^ 3 + (2 * a ^ 2 * |x| ^ 3) / 2 := by gcongr
+      _ = (𝒜     1 * a + a ^ 2) * |x| ^ 3 := by ring
+  have hlog : ‖𝒾        (scalarFactor q x) - (w + w ^ 2 / 2)‖ ≤
       (2 / 3 : ℝ) * a ^ 3 * |x| ^ 3 := by
     rw [scalarFactor_eq_inv_one_sub hq1]
     calc
@@ -3639,15 +3615,15 @@ theorem scalarFactor_log_quadratic_error {q x : ℝ}
     dsimp [target, l]
     rw [hparam]
   rw [← htarget]
-  have hsplit : Complex.log (scalarFactor q x) - target =
-      (Complex.log (scalarFactor q x) - (w + w ^ 2 / 2)) +
+  have hsplit : 𝒾        (scalarFactor q x) - target =
+      (𝒾        (scalarFactor q x) - (w + w ^ 2 / 2)) +
         (w + w ^ 2 / 2 - target) := by ring
   rw [hsplit]
   calc
-    _ ≤ ‖Complex.log (scalarFactor q x) - (w + w ^ 2 / 2)‖ +
+    _ ≤ ‖𝒾        (scalarFactor q x) - (w + w ^ 2 / 2)‖ +
       ‖w + w ^ 2 / 2 - target‖ := norm_add_le _ _
     _ ≤ (2 / 3 : ℝ) * a ^ 3 * |x| ^ 3 +
-      (Real.exp 1 * a + a ^ 2) * |x| ^ 3 := add_le_add hlog hpoly
+      (𝒜     1 * a + a ^ 2) * |x| ^ 3 := add_le_add hlog hpoly
     _ = _ := by dsimp [a]; ring
 
 end LineSize.Geometric
@@ -3714,11 +3690,11 @@ theorem hasSum_integral_coefficientFourierTerm (a : ℕ → ℂ) {q : ℝ} (hq :
   · intro m
     exact (continuous_coefficientFourierTerm a q n m).aestronglyMeasurable
   · intro m
-    exact Filter.Eventually.of_forall
+    exact 𝒡                       
       (fun theta _ => le_of_eq (norm_coefficientFourierTerm a hq n m theta))
-  · exact Filter.Eventually.of_forall (fun _ _ => hsum)
+  · exact 𝒡                        (fun _ _ => hsum)
   · exact intervalIntegrable_const
-  · exact Filter.Eventually.of_forall
+  · exact 𝒡                       
       (fun theta _ => (hasSum_circleSeries a hq hsum theta).mul_right (fourierKernel n theta))
 
 theorem integral_coefficientSeries (a : ℕ → ℂ) {q : ℝ} (hq : 0 ≤ q)
@@ -3747,7 +3723,7 @@ theorem integral_coefficientSeries (a : ℕ → ℂ) {q : ℝ} (hq : 0 ≤ q)
   exact (hasSum_integral_coefficientFourierTerm a hq hsum n).unique hfinite
 
 def powerSeriesValue (f : PowerSeries ℚ) (z : ℂ) : ℂ :=
-  coefficientSeries (fun m : ℕ => Rat.castHom ℂ (coeff m f)) z
+  coefficientSeries (fun m : ℕ => 𝒹        ℂ (coeff m f)) z
 
 theorem powerSeriesValue_eq {f : PowerSeries ℚ} {z value : ℂ}
     (hf : HasSeriesValue f z value) : powerSeriesValue f z=value := by
@@ -3755,15 +3731,15 @@ theorem powerSeriesValue_eq {f : PowerSeries ℚ} {z value : ℂ}
 
 theorem summable_radius_of_hasSeriesValue {f : PowerSeries ℚ} {q : ℝ} {value : ℂ}
     (hq : 0 ≤ q) (hf : HasSeriesValue f (q : ℂ) value) :
-    Summable (fun m : ℕ => ‖Rat.castHom ℂ (coeff m f)‖*q^m) := by
-  simpa only [seriesTerm,norm_mul,norm_pow,Complex.norm_of_nonneg hq] using hf.summable_norm
+    Summable (fun m : ℕ => ‖𝒹        ℂ (coeff m f)‖*q^m) := by
+  simpa only [seriesTerm,norm_mul,norm_pow,𝒣                   hq] using hf.summable_norm
 
 theorem powerSeries_integral {f : PowerSeries ℚ} {q : ℝ} {value : ℂ}
     (hq : 0 ≤ q) (hf : HasSeriesValue f (q : ℂ) value) (n : ℕ) :
     (∫ theta in -Real.pi..Real.pi,
       powerSeriesValue f (circlePoint q theta)*fourierKernel n theta)=
-        (2*(Real.pi : ℂ))*(Rat.castHom ℂ (coeff n f)*(q : ℂ)^n) := by
-  exact integral_coefficientSeries (fun m : ℕ => Rat.castHom ℂ (coeff m f)) hq
+        (2*(Real.pi : ℂ))*(𝒹        ℂ (coeff n f)*(q : ℂ)^n) := by
+  exact integral_coefficientSeries (fun m : ℕ => 𝒹        ℂ (coeff m f)) hq
     (summable_radius_of_hasSeriesValue hq hf) n
 
 end LineSize.CoefficientIntegral
@@ -3819,17 +3795,17 @@ open scoped Topology
 namespace LineSize.Lattice
 
 def halfGaussianEnvelope (C x : ℝ) : ℝ :=
-  4 * C * Real.exp (1/2) * Real.exp (-x^2/8)
+  4 * C * 𝒜     (1/2) * 𝒜     (-x^2/8)
 
-theorem abs_le_two_exp_eighth_sq (x : ℝ) : |x| ≤ 2 * Real.exp (x^2/8) := by
+theorem abs_le_two_exp_eighth_sq (x : ℝ) : |x| ≤ 2 * 𝒜     (x^2/8) := by
   calc
     |x| ≤ 2 * (x^2/8+1) := by nlinarith [sq_nonneg (|x|-2), sq_abs x]
-    _ ≤ 2 * Real.exp (x^2/8) :=
-      mul_le_mul_of_nonneg_left (Real.add_one_le_exp _) (by norm_num)
+    _ ≤ 2 * 𝒜     (x^2/8) :=
+      mul_le_mul_of_nonneg_left (𝒵                _) (by norm_num)
 
 theorem half_gaussian_shift_bound {x y : ℝ} (hxy : |x-y| ≤ 1) :
-    (1+|y|) * Real.exp (-y^2/2) ≤
-      4 * Real.exp (1/2) * Real.exp (-x^2/8) := by
+    (1+|y|) * 𝒜     (-y^2/2) ≤
+      4 * 𝒜     (1/2) * 𝒜     (-x^2/8) := by
   have hdiff : (x-y)^2 ≤ 1 := by
     have hs := pow_le_pow_left₀ (abs_nonneg (x-y)) hxy 2
     simpa only [sq_abs, one_pow] using hs
@@ -3840,23 +3816,23 @@ theorem half_gaussian_shift_bound {x y : ℝ} (hxy : |x-y| ≤ 1) :
       |y| = |x-(x-y)| := by congr 1; ring
       _ ≤ |x|+|x-y| := abs_sub _ _
       _ ≤ |x|+1 := add_le_add (le_refl |x|) hxy
-  have hexp : 1 ≤ Real.exp (x^2/8) := by
+  have hexp : 1 ≤ 𝒜     (x^2/8) := by
     have hs : 0 ≤ x^2/8 := by positivity
-    linarith [Real.add_one_le_exp (x^2/8)]
-  have hlinear : 1+|y| ≤ 4 * Real.exp (x^2/8) := by
+    linarith [𝒵                (x^2/8)]
+  have hlinear : 1+|y| ≤ 4 * 𝒜     (x^2/8) := by
     linarith [abs_le_two_exp_eighth_sq x]
-  have hexpY : Real.exp (-y^2/2) ≤ Real.exp (1/2-x^2/4) :=
-    Real.exp_le_exp.mpr (by linarith)
+  have hexpY : 𝒜     (-y^2/2) ≤ 𝒜     (1/2-x^2/4) :=
+    𝒧.mpr            (by linarith)
   calc
-    (1+|y|) * Real.exp (-y^2/2) ≤
-        (4 * Real.exp (x^2/8)) * Real.exp (1/2-x^2/4) :=
-      mul_le_mul hlinear hexpY (Real.exp_pos _).le (by positivity)
-    _ = 4 * Real.exp (x^2/8 + (1/2-x^2/4)) := by
-      rw [Real.exp_add]
+    (1+|y|) * 𝒜     (-y^2/2) ≤
+        (4 * 𝒜     (x^2/8)) * 𝒜     (1/2-x^2/4) :=
+      mul_le_mul hlinear hexpY (𝒞         _).le (by positivity)
+    _ = 4 * 𝒜     (x^2/8 + (1/2-x^2/4)) := by
+      rw [𝒰        ]
       ring
-    _ = 4 * Real.exp (1/2) * Real.exp (-x^2/8) := by
+    _ = 4 * 𝒜     (1/2) * 𝒜     (-x^2/8) := by
       have he : x^2/8 + (1/2-x^2/4) = 1/2 + (-x^2/8) := by ring
-      rw [he, Real.exp_add]
+      rw [he, 𝒰        ]
       ring
 
 theorem halfGaussianEnvelope_nonneg {C : ℝ} (hC : 0 ≤ C) (x : ℝ) :
@@ -3866,7 +3842,7 @@ theorem halfGaussianEnvelope_nonneg {C : ℝ} (hC : 0 ≤ C) (x : ℝ) :
 
 theorem integrable_halfGaussianEnvelope (C : ℝ) : Integrable (halfGaussianEnvelope C) := by
   have hi := (integrable_exp_neg_mul_sq (b := (1/8 : ℝ)) (by norm_num)).const_mul
-    (4 * C * Real.exp (1/2))
+    (4 * C * 𝒜     (1/2))
   convert hi using 1
   funext x
   unfold halfGaussianEnvelope
@@ -3876,7 +3852,7 @@ theorem integrable_halfGaussianEnvelope (C : ℝ) : Integrable (halfGaussianEnve
 theorem step_norm_le_halfGaussianEnvelope {h c C : ℝ} (hh : 0 < h) (hh1 : h ≤ 1)
     (hC : 0 ≤ C) (A : ℕ → ℂ)
     (hA : ∀ r : ℕ, ‖A r‖ ≤
-      C * (1+|c+h*(r:ℝ)|) * Real.exp (-(c+h*(r:ℝ))^2/2)) (x : ℝ) :
+      C * (1+|c+h*(r:ℝ)|) * 𝒜     (-(c+h*(r:ℝ))^2/2)) (x : ℝ) :
     ‖step h c A x‖ ≤ halfGaussianEnvelope C x := by
   by_cases hx : x < c
   · rw [step_eq_zero_of_lt A hx, norm_zero]
@@ -3890,16 +3866,16 @@ theorem step_norm_le_halfGaussianEnvelope {h c C : ℝ} (hh : 0 < h) (hh1 : h �
       linarith [hb.2]
     calc
       ‖step h c A x‖ = ‖A n‖ := by simp only [step, hx, ite_false, n]
-      _ ≤ C * (1+|y|) * Real.exp (-y^2/2) := hA n
-      _ = C * ((1+|y|) * Real.exp (-y^2/2)) := by ring
-      _ ≤ C * (4 * Real.exp (1/2) * Real.exp (-x^2/8)) :=
+      _ ≤ C * (1+|y|) * 𝒜     (-y^2/2) := hA n
+      _ = C * ((1+|y|) * 𝒜     (-y^2/2)) := by ring
+      _ ≤ C * (4 * 𝒜     (1/2) * 𝒜     (-x^2/8)) :=
         mul_le_mul_of_nonneg_left (half_gaussian_shift_bound hxy) hC
       _ = halfGaussianEnvelope C x := by unfold halfGaussianEnvelope; ring
 
 theorem integrable_step_of_half_gaussian_bound {h c C : ℝ} (hh : 0 < h) (hh1 : h ≤ 1)
     (hC : 0 ≤ C) (A : ℕ → ℂ)
     (hA : ∀ r : ℕ, ‖A r‖ ≤
-      C * (1+|c+h*(r:ℝ)|) * Real.exp (-(c+h*(r:ℝ))^2/2)) :
+      C * (1+|c+h*(r:ℝ)|) * 𝒜     (-(c+h*(r:ℝ))^2/2)) :
     Integrable (step h c A) := by
   apply (integrable_halfGaussianEnvelope C).mono' (measurable_step h c A).aestronglyMeasurable
   exact ae_of_all _ (step_norm_le_halfGaussianEnvelope hh hh1 hC A hA)
@@ -3907,7 +3883,7 @@ theorem integrable_step_of_half_gaussian_bound {h c C : ℝ} (hh : 0 < h) (hh1 :
 theorem summable_norm_of_half_gaussian_bound {h c C : ℝ} (hh : 0 < h) (hh1 : h ≤ 1)
     (hC : 0 ≤ C) (A : ℕ → ℂ)
     (hA : ∀ r : ℕ, ‖A r‖ ≤
-      C * (1+|c+h*(r:ℝ)|) * Real.exp (-(c+h*(r:ℝ))^2/2)) :
+      C * (1+|c+h*(r:ℝ)|) * 𝒜     (-(c+h*(r:ℝ))^2/2)) :
     Summable (fun r : ℕ => ‖A r‖) :=
   summable_norm_of_integrable_step hh A
     (integrable_step_of_half_gaussian_bound hh hh1 hC A hA)
@@ -3923,31 +3899,31 @@ namespace LineSize.Profile
 open Real Set Filter MeasureTheory
 open scoped Topology
 
-noncomputable def f (x : ℝ) : ℝ := -Real.log (1-Real.exp (-x))
-noncomputable def u0 : ℝ := Real.log 2
-noncomputable def A : ℝ := Real.pi^2/12+(Real.log 2)^2/2
+noncomputable def f (x : ℝ) : ℝ := -𝒷     (1-𝒜     (-x))
+noncomputable def u0 : ℝ := 𝒷     2
+noncomputable def A : ℝ := Real.pi^2/12+(𝒷     2)^2/2
 noncomputable def I (u : ℝ) : ℝ := ∫ x in 0..u, f x
-noncomputable def Phi (u : ℝ) : ℝ := u*Real.log 2-u^2+I u
-noncomputable def meanKernel (x : ℝ) : ℝ := x/(Real.exp x-1)
+noncomputable def Phi (u : ℝ) : ℝ := u*𝒷     2-u^2+I u
+noncomputable def meanKernel (x : ℝ) : ℝ := x/(𝒜     x-1)
 noncomputable def varianceKernel (x : ℝ) : ℝ :=
-  x^2*Real.exp x/(Real.exp x-1)^2
+  x^2*𝒜     x/(𝒜     x-1)^2
 noncomputable def M (u : ℝ) : ℝ := u^2+∫ x in 0..u, meanKernel x
 noncomputable def V (u : ℝ) : ℝ := ∫ x in 0..u, varianceKernel x
-noncomputable def PhiPrime (u : ℝ) : ℝ := Real.log 2-2*u+f u
+noncomputable def PhiPrime (u : ℝ) : ℝ := 𝒷     2-2*u+f u
 
 theorem u0_pos : 0<u0 := Real.log_pos (by norm_num)
 
-theorem exp_u0 : Real.exp u0=2 := Real.exp_log (by norm_num)
+theorem exp_u0 : 𝒜     u0=2 := 𝓥         (by norm_num)
 
-theorem exp_neg_u0 : Real.exp (-u0)=1/2 := by
-  rw [Real.exp_neg,exp_u0]
+theorem exp_neg_u0 : 𝒜     (-u0)=1/2 := by
+  rw [𝓅        ,exp_u0]
   norm_num
 
-theorem exp_sub_one_pos {x : ℝ} (hx : 0<x) : 0<Real.exp x-1 :=
+theorem exp_sub_one_pos {x : ℝ} (hx : 0<x) : 0<𝒜     x-1 :=
   RectangleEuler.exp_sub_one_pos hx
 
-theorem one_sub_exp_neg_pos {x : ℝ} (hx : 0<x) : 0<1-Real.exp (-x) := by
-  have h := Real.exp_lt_one_iff.mpr (neg_neg_of_pos hx)
+theorem one_sub_exp_neg_pos {x : ℝ} (hx : 0<x) : 0<1-𝒜     (-x) := by
+  have h := 𝒨.mpr                (neg_neg_of_pos hx)
   linarith
 
 @[simp] theorem f_zero : f 0=0 := by simp [f]
@@ -3959,30 +3935,30 @@ theorem one_sub_exp_neg_pos {x : ℝ} (hx : 0<x) : 0<1-Real.exp (-x) := by
 theorem f_pos {x : ℝ} (hx : 0<x) : 0<f x := by
   unfold f
   have h := Real.log_neg (one_sub_exp_neg_pos hx)
-    (by linarith [Real.exp_pos (-x)] : 1-Real.exp (-x)<1)
+    (by linarith [𝒞         (-x)] : 1-𝒜     (-x)<1)
   linarith
 
 theorem f_involution {x : ℝ} (hx : 0<x) : f (f x)=x := by
-  have he : Real.exp (-f x)=1-Real.exp (-x) := by
-    simp only [f,neg_neg,Real.exp_log (one_sub_exp_neg_pos hx)]
+  have he : 𝒜     (-f x)=1-𝒜     (-x) := by
+    simp only [f,neg_neg,𝓥         (one_sub_exp_neg_pos hx)]
   rw [f,he]
-  simp only [sub_sub_cancel,Real.log_exp,neg_neg]
+  simp only [sub_sub_cancel,𝔢        ,neg_neg]
 
 theorem f_u0 : f u0=u0 := by
   rw [f,exp_neg_u0]
   norm_num only [show (1:ℝ)-1/2=1/2 by norm_num]
-  rw [Real.log_div (by norm_num) (by norm_num),Real.log_one]
+  rw [𝓰         (by norm_num) (by norm_num),𝔡        ]
   simp [u0]
 
 theorem hasDerivAt_f {x : ℝ} (hx : 0<x) :
-    HasDerivAt f (-(1/(Real.exp x-1))) x := by
+    HasDerivAt f (-(1/(𝒜     x-1))) x := by
   have h := (((hasDerivAt_id x).neg.exp).const_sub 1).log
     (ne_of_gt (one_sub_exp_neg_pos hx))
   convert h.neg using 1 <;> try rfl
   simp only [Pi.neg_apply,id_eq,mul_neg_one,neg_neg]
-  have he : Real.exp x≠0 := ne_of_gt (Real.exp_pos x)
-  have hd : Real.exp x-1≠0 := ne_of_gt (exp_sub_one_pos hx)
-  rw [Real.exp_neg]
+  have he : 𝒜     x≠0 := ne_of_gt (𝒞         x)
+  have hd : 𝒜     x-1≠0 := ne_of_gt (exp_sub_one_pos hx)
+  rw [𝓅        ]
   field_simp
 
 theorem continuousAt_f {x : ℝ} (hx : 0<x) : ContinuousAt f x :=
@@ -3994,42 +3970,42 @@ theorem measurable_f : Measurable f := by
 
 theorem f_strictAntiOn : StrictAntiOn f (Ioi 0) := by
   intro x hx y hy hxy
-  have harg : 1-Real.exp (-x)<1-Real.exp (-y) := by
-    have h := Real.exp_lt_exp.mpr (neg_lt_neg hxy)
+  have harg : 1-𝒜     (-x)<1-𝒜     (-y) := by
+    have h := 𝔛.mpr            (neg_lt_neg hxy)
     linarith
   have hlog := Real.log_lt_log (one_sub_exp_neg_pos hx) harg
   unfold f
   linarith
 
 theorem f_le_geom {x : ℝ} (hx : 0<x) :
-    f x≤ Real.exp (-x)/(1-Real.exp (-x)) := by
+    f x≤ 𝒜     (-x)/(1-𝒜     (-x)) := by
   have hp := one_sub_exp_neg_pos hx
   have h := Real.log_le_sub_one_of_pos (inv_pos.mpr hp)
   rw [Real.log_inv] at h
   calc
-    f x≤(1-Real.exp (-x))⁻¹-1 := h
-    _=Real.exp (-x)/(1-Real.exp (-x)) := by field_simp; ring
+    f x≤(1-𝒜     (-x))⁻¹-1 := h
+    _=𝒜     (-x)/(1-𝒜     (-x)) := by field_simp; ring
 
-theorem f_le_two_exp {x : ℝ} (hx : u0≤ x) : f x≤2*Real.exp (-x) := by
+theorem f_le_two_exp {x : ℝ} (hx : u0≤ x) : f x≤2*𝒜     (-x) := by
   have hx0 : 0<x := u0_pos.trans_le hx
-  have he : Real.exp (-x)≤1/2 := by
+  have he : 𝒜     (-x)≤1/2 := by
     calc
-      _≤ Real.exp (-u0) := Real.exp_le_exp.mpr (neg_le_neg hx)
+      _≤ 𝒜     (-u0) := 𝒧.mpr            (neg_le_neg hx)
       _=1/2 := exp_neg_u0
   have hp := one_sub_exp_neg_pos hx0
   apply (f_le_geom hx0).trans
   apply (div_le_iff₀ hp).2
-  nlinarith [Real.exp_pos (-x)]
+  nlinarith [𝒞         (-x)]
 
 theorem tendsto_f_atTop : Tendsto f atTop (𝓝 0) := by
-  have harg : Tendsto (fun x : ℝ => 1-Real.exp (-x)) atTop (𝓝 1) := by
+  have harg : Tendsto (fun x : ℝ => 1-𝒜     (-x)) atTop (𝓝 1) := by
     simpa using Real.tendsto_exp_neg_atTop_nhds_zero.const_sub 1
-  have h := (Real.continuousAt_log (by norm_num : (1:ℝ)≠0)).tendsto.comp harg
-  change Tendsto (fun x : ℝ => -Real.log (1-Real.exp (-x))) atTop (𝓝 0)
-  simpa only [Real.log_one,neg_zero,Function.comp_def] using h.neg
+  have h := (𝔄                  (by norm_num : (1:ℝ)≠0)).tendsto.comp harg
+  change Tendsto (fun x : ℝ => -𝒷     (1-𝒜     (-x))) atTop (𝓝 0)
+  simpa only [𝔡        ,neg_zero,𝒤             ] using h.neg
 
 theorem tendsto_mul_f_atTop : Tendsto (fun x : ℝ => x*f x) atTop (𝓝 0) := by
-  have hbound : Tendsto (fun x : ℝ => 2*(x*Real.exp (-x))) atTop (𝓝 0) := by
+  have hbound : Tendsto (fun x : ℝ => 2*(x*𝒜     (-x))) atTop (𝓝 0) := by
     simpa using (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 1).const_mul 2
   apply squeeze_zero' _ _ hbound
   · filter_upwards [eventually_ge_atTop u0] with x hx
@@ -4045,10 +4021,10 @@ theorem meanKernel_le_one {x : ℝ} (hx : 0≤ x) : meanKernel x≤1 := by
   rcases eq_or_lt_of_le hx with rfl | hx
   · simp [meanKernel]
   · apply (div_le_iff₀ (exp_sub_one_pos hx)).2
-    linarith [Real.add_one_le_exp x]
+    linarith [𝒵                x]
 
 theorem varianceKernel_eq (x : ℝ) :
-    varianceKernel x=(meanKernel x)^2*Real.exp x := by
+    varianceKernel x=(meanKernel x)^2*𝒜     x := by
   simp only [varianceKernel,meanKernel,div_pow]
   ring
 
@@ -4058,28 +4034,28 @@ theorem varianceKernel_nonneg (x : ℝ) : 0≤ varianceKernel x := by
 
 theorem varianceKernel_pos {x : ℝ} (hx : 0<x) : 0<varianceKernel x := by
   unfold varianceKernel
-  exact div_pos (mul_pos (sq_pos_of_pos hx) (Real.exp_pos x))
+  exact div_pos (mul_pos (sq_pos_of_pos hx) (𝒞         x))
     (sq_pos_of_pos (exp_sub_one_pos hx))
 
 theorem varianceKernel_le_exp {x u : ℝ} (hx : 0≤ x) (hxu : x≤ u) :
-    varianceKernel x≤ Real.exp u := by
+    varianceKernel x≤ 𝒜     u := by
   have hm0 := meanKernel_nonneg hx
   have hm1 := meanKernel_le_one hx
   have hm2 : meanKernel x^2≤1 := by nlinarith
   rw [varianceKernel_eq]
   calc
-    _≤1*Real.exp x := mul_le_mul_of_nonneg_right hm2 (Real.exp_pos x).le
-    _≤ Real.exp u := by simpa using Real.exp_le_exp.mpr hxu
+    _≤1*𝒜     x := mul_le_mul_of_nonneg_right hm2 (𝒞         x).le
+    _≤ 𝒜     u := by simpa using 𝒧.mpr            hxu
 
 theorem continuousAt_meanKernel {x : ℝ} (hx : 0<x) : ContinuousAt meanKernel x := by
-  exact continuousAt_id.div (Real.continuous_exp.continuousAt.sub continuousAt_const)
+  exact continuousAt_id.div (𝓔.continuousAt.sub                continuousAt_const)
     (ne_of_gt (exp_sub_one_pos hx))
 
 theorem continuousAt_varianceKernel {x : ℝ} (hx : 0<x) :
     ContinuousAt varianceKernel x := by
-  rw [show varianceKernel=(fun y => meanKernel y^2*Real.exp y) from
+  rw [show varianceKernel=(fun y => meanKernel y^2*𝒜     y) from
     funext varianceKernel_eq]
-  exact ((continuousAt_meanKernel hx).pow 2).mul Real.continuous_exp.continuousAt
+  exact ((continuousAt_meanKernel hx).pow 2).mul 𝓔.continuousAt               
 
 theorem measurable_meanKernel : Measurable meanKernel := by
   unfold meanKernel
@@ -4123,7 +4099,7 @@ theorem tupleCost_fiber (n m : ℕ) (hm : m ≤ n) :
 
 theorem tupleCount_eq_sum_exactCount (n : ℕ) :
     tupleCount n=∑ m ∈ range (n+1), exactCount m := by
-  have hmap : Set.MapsTo tupleCost (↑(feasibleSizes n) : Set (Finset ℕ))
+  have hmap : 𝔓       tupleCost (↑(feasibleSizes n) : Set (Finset ℕ))
       (↑(range (n+1)) : Set ℕ) := by
     intro S hS
     have hcost := ((mem_feasibleSizes n S).mp hS).2
@@ -4171,7 +4147,7 @@ theorem one_sub_X_mul_tupleCountSeries :
     symm
     apply (eq_sub_iff_add_eq).mpr
     have hcast := congrArg (fun k : ℕ => (k : ℚ)) (tupleCount_succ n)
-    simpa only [Nat.cast_add] using hcast
+    simpa only [𝓇        ] using hcast
 
 end LineSize
 end
@@ -4184,12 +4160,12 @@ open Finset
 
 def tupleCoreLength (S : Finset ℕ) : ℕ := by
   classical
-  exact Nat.find (exists_core_length (tupleAt S) S.card (tupleAt_decreasing S))
+  exact 𝔶     (exists_core_length (tupleAt S) S.card (tupleAt_decreasing S))
 
 theorem tupleCoreLength_spec (S : Finset ℕ) :
     IsCoreLength (tupleAt S) S.card (tupleCoreLength S) := by
   classical
-  exact Nat.find_spec (exists_core_length (tupleAt S) S.card (tupleAt_decreasing S))
+  exact 𝔤          (exists_core_length (tupleAt S) S.card (tupleAt_decreasing S))
 
 theorem tupleCoreLength_le_card (S : Finset ℕ) : tupleCoreLength S ≤ S.card :=
   (tupleCoreLength_spec S).1
@@ -4351,7 +4327,7 @@ theorem tupleTailBit_le_lastGap (S : Finset ℕ) (hr : 0 < tupleCoreLength S) :
     have hdrop := tupleAt_decreasing S (tupleCoreLength S-1) i (by omega) hi
     omega
   · rw [tupleTailBit,if_neg h]
-    exact Nat.zero_le _
+    exact 𝔋        _
 
 def tupleReducedGaps (S : Finset ℕ) : Fin (tupleCoreLength S) → ℕ :=
   CoreGaps.restrict (tupleCoreLength S)
@@ -4407,13 +4383,13 @@ theorem tupleAt_append_right (l t : List ℕ) (hlt : (l++t).SortedGT)
   rw [tupleAt_eq_getD_of_sortedGT (l++t) hlt,List.getD_append_right l t 0 i hi]
 
 theorem ofFn_sortedGT_of_decreasing (d : ℕ → ℕ) (k : ℕ) (hd : Decreasing d k) :
-    (List.ofFn (fun i : Fin k => d i.val)).SortedGT := by
+    (𝔗      (fun i : Fin k => d i.val)).SortedGT := by
   apply List.sortedGT_ofFn_iff.mpr
   intro i j hij
   exact hd i.val j.val hij j.isLt
 
 theorem ofFn_getD (d : ℕ → ℕ) (k i : ℕ) (hi : i < k) :
-    (List.ofFn (fun j : Fin k => d j.val)).getD i 0=d i := by
+    (𝔗      (fun j : Fin k => d j.val)).getD i 0=d i := by
   rw [List.getD_eq_getElem _ 0 (by simpa only [List.length_ofFn] using hi),
     List.getElem_ofFn]
 
@@ -4443,15 +4419,14 @@ theorem exists_carrier_with_safe_crossings (C : Finset Carrier) (P : Finset Poin
   obtain ⟨D,hslope,havoid⟩ := exists_transversal_avoiding C F
   refine ⟨D,hslope,?_,?_⟩
   · intro p hp
-    exact havoid p (Finset.mem_union_left _ hp)
+    exact havoid p (𝒶                  _ hp)
   · intro c hc p hp q hq hne hsec
     have hcross : meet D c ∈
         forbiddenCrossings P (graphPoint c 0) (graphPoint c 1) := by
       apply secant_forbidden P _ _ p q _ hp hq hne
       · exact (mem_carrierLine c _).mpr (meet_on_right D c (hslope c hc))
       · exact hsec
-    have hF : meet D c ∈ F :=
-      Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨c,hc,hcross⟩)
+    have hF : meet D c ∈ F := 𝒻                   _ (𝓫.mpr               ⟨c,hc,hcross⟩)
     exact havoid _ hF (meet_on_left D c)
 
 end LineSize
@@ -4474,40 +4449,40 @@ namespace LineSize.Lattice
 
 theorem gaussian_fourier_trade {b t x y : ℝ} (hb : 0 < b) (ht : 0 < t)
     (hgap : b ≤ t*x^2) (hsupport : t^3*y^2 ≤ Real.pi^2) :
-    Real.exp (-x^2) ≤ Real.exp (-x^2/2) * Fourier.polynomialEnvelope (b/2) y := by
+    𝒜     (-x^2) ≤ 𝒜     (-x^2/2) * Fourier.polynomialEnvelope (b/2) y := by
   have hhalf : (b/2)*t⁻¹ ≤ x^2/2 := by
     change (b/2)/t ≤ x^2/2
     apply (div_le_iff₀ ht).2
     nlinarith
   have hm : (b/2) * min t⁻¹ (y^2) ≤ x^2/2 :=
     (mul_le_mul_of_nonneg_left (min_le_left _ _) (by positivity)).trans hhalf
-  have he : Real.exp (-x^2/2) ≤ Real.exp (-(b/2) * min t⁻¹ (y^2)) :=
-    Real.exp_le_exp.mpr (by linarith)
+  have he : 𝒜     (-x^2/2) ≤ 𝒜     (-(b/2) * min t⁻¹ (y^2)) :=
+    𝒧.mpr            (by linarith)
   have hbound := he.trans
     (Fourier.damped_min_le_polynomialEnvelope (by positivity : 0 < b/2) ht hsupport)
   calc
-    Real.exp (-x^2) = Real.exp (-x^2/2) * Real.exp (-x^2/2) := by
-      rw [← Real.exp_add]
+    𝒜     (-x^2) = 𝒜     (-x^2/2) * 𝒜     (-x^2/2) := by
+      rw [← 𝒰        ]
       congr 1
       ring
-    _ ≤ Real.exp (-x^2/2) * Fourier.polynomialEnvelope (b/2) y :=
-      mul_le_mul_of_nonneg_left hbound (Real.exp_pos _).le
+    _ ≤ 𝒜     (-x^2/2) * Fourier.polynomialEnvelope (b/2) y :=
+      mul_le_mul_of_nonneg_left hbound (𝒞         _).le
 
 theorem normalized_small_core_gap {u a t : ℝ} (hau : a < u) (ht : 0 < t)
     {r : ℕ} (hr : (r : ℝ)*t < a) :
-    (u-a)^2 ≤ t * (-u/Real.sqrt t + Real.sqrt t*(r:ℝ))^2 := by
-  have hs : Real.sqrt t ≠ 0 := ne_of_gt (Real.sqrt_pos.2 ht)
-  let z := -u/Real.sqrt t + Real.sqrt t*(r:ℝ)
-  have hm : Real.sqrt t*z = (r:ℝ)*t-u := by
+    (u-a)^2 ≤ t * (-u/𝒝      t + 𝒝      t*(r:ℝ))^2 := by
+  have hs : 𝒝      t ≠ 0 := ne_of_gt (𝒠.2          ht)
+  let z := -u/𝒝      t + 𝒝      t*(r:ℝ)
+  have hm : 𝒝      t*z = (r:ℝ)*t-u := by
     calc
-      Real.sqrt t*z = -u*(Real.sqrt t/Real.sqrt t) + (Real.sqrt t)^2*(r:ℝ) := by
+      𝒝      t*z = -u*(𝒝      t/𝒝      t) + (𝒝      t)^2*(r:ℝ) := by
         dsimp [z]
         ring
-      _ = -u+t*(r:ℝ) := by rw [div_self hs, Real.sq_sqrt ht.le]; ring
+      _ = -u+t*(r:ℝ) := by rw [div_self hs, 𝒭         ht.le]; ring
       _ = (r:ℝ)*t-u := by ring
   have hid : t*z^2 = ((r:ℝ)*t-u)^2 := by
     calc
-      t*z^2 = (Real.sqrt t*z)^2 := by rw [mul_pow, Real.sq_sqrt ht.le]
+      t*z^2 = (𝒝      t*z)^2 := by rw [mul_pow, 𝒭         ht.le]
       _ = ((r:ℝ)*t-u)^2 := by rw [hm]
   calc
     (u-a)^2 ≤ (u-(r:ℝ)*t)^2 :=
@@ -4516,21 +4491,21 @@ theorem normalized_small_core_gap {u a t : ℝ} (hau : a < u) (ht : 0 < t)
     _ = t*z^2 := hid.symm
 
 def scaledMajorant (r : ℕ) (t y : ℝ) : ℝ :=
-  ∏ j ∈ Finset.range r,
-    Fourier.geometricMajorant (Real.exp (-t*((j:ℝ)+1)))
-      (((j:ℝ)+1)*(t * Real.sqrt t * y))
+  ∏ j ∈ 𝒥         r,
+    Fourier.geometricMajorant (𝒜     (-t*((j:ℝ)+1)))
+      (((j:ℝ)+1)*(t * 𝒝      t * y))
 
 theorem scaledMajorant_nonneg (r : ℕ) (t y : ℝ) : 0 ≤ scaledMajorant r t y := by
-  apply Finset.prod_nonneg
+  apply 𝕮              
   intro j _hj
-  exact (Fourier.geometricMajorant_pos (Real.exp_pos _).le).le
+  exact (Fourier.geometricMajorant_pos (𝒞         _).le).le
 
 theorem scaledMajorant_le_one (r : ℕ) (t y : ℝ) : scaledMajorant r t y ≤ 1 := by
-  apply Finset.prod_le_one
+  apply 𝔊              
   · intro j _hj
-    exact (Fourier.geometricMajorant_pos (Real.exp_pos _).le).le
+    exact (Fourier.geometricMajorant_pos (𝒞         _).le).le
   · intro j _hj
-    exact Fourier.geometricMajorant_le_one (Real.exp_pos _).le
+    exact Fourier.geometricMajorant_le_one (𝒞         _).le
 
 def outerEnvelope (a b y : ℝ) : ℝ :=
   Fourier.polynomialEnvelope (Fourier.prefixDamping a) y +
@@ -4561,45 +4536,44 @@ theorem integrable_jointEnvelope (C a b : ℝ) :
 theorem coefficient_half_gaussian_bound {C a b h c t : ℝ} (hC : 0 ≤ C)
     (ha : 0 < a) (hb : 0 < b) (ht : 0 < t) (hsmall : t ≤ a/64)
     (A : ℕ → ℝ → ℂ)
-    (hA : ∀ r y, |t * Real.sqrt t * y| ≤ Real.pi → ‖A r y‖ ≤ C * (1+|c+h*(r:ℝ)|) * Real.exp (-(c+h*(r:ℝ))^2) *
+    (hA : ∀ r y, |t * 𝒝      t * y| ≤ Real.pi → ‖A r y‖ ≤ C * (1+|c+h*(r:ℝ)|) * 𝒜     (-(c+h*(r:ℝ))^2) *
       scaledMajorant r t y)
     (hgap : ∀ r : ℕ, (r:ℝ)*t < a → b ≤ t*(c+h*(r:ℝ))^2)
-    {y : ℝ} (hsupport : |t * Real.sqrt t * y| ≤ Real.pi) (r : ℕ) :
+    {y : ℝ} (hsupport : |t * 𝒝      t * y| ≤ Real.pi) (r : ℕ) :
     ‖A r y‖ ≤ (C * outerEnvelope a b y) *
-      (1+|c+h*(r:ℝ)|) * Real.exp (-(c+h*(r:ℝ))^2/2) := by
+      (1+|c+h*(r:ℝ)|) * 𝒜     (-(c+h*(r:ℝ))^2/2) := by
   let z := c+h*(r:ℝ)
-  have hprod : Real.exp (-z^2) * scaledMajorant r t y ≤
-      Real.exp (-z^2/2) * outerEnvelope a b y := by
+  have hprod : 𝒜     (-z^2) * scaledMajorant r t y ≤ 𝒜     (-z^2/2) * outerEnvelope a b y := by
     by_cases hr : a ≤ (r:ℝ)*t
     · have hp : scaledMajorant r t y ≤ Fourier.polynomialEnvelope (Fourier.prefixDamping a) y :=
         Fourier.geometric_product_scaled_envelope ha ht hsmall hr hsupport
       have hpo : scaledMajorant r t y ≤ outerEnvelope a b y := hp.trans
         (le_add_of_nonneg_right (Fourier.polynomialEnvelope_nonneg (by positivity : 0 < b/2) y))
-      have he : Real.exp (-z^2) ≤ Real.exp (-z^2/2) :=
-        Real.exp_le_exp.mpr (by nlinarith [sq_nonneg z])
-      exact mul_le_mul he hpo (scaledMajorant_nonneg r t y) (Real.exp_pos _).le
+      have he : 𝒜     (-z^2) ≤ 𝒜     (-z^2/2) :=
+        𝒧.mpr            (by nlinarith [sq_nonneg z])
+      exact mul_le_mul he hpo (scaledMajorant_nonneg r t y) (𝒞         _).le
     · have hg : b ≤ t*z^2 := hgap r (lt_of_not_ge hr)
       have htrade := gaussian_fourier_trade hb ht hg
         (Fourier.rescaled_fourier_support ht.le hsupport)
       calc
-        Real.exp (-z^2) * scaledMajorant r t y ≤ Real.exp (-z^2) :=
-          mul_le_of_le_one_right (Real.exp_pos _).le (scaledMajorant_le_one r t y)
-        _ ≤ Real.exp (-z^2/2) * Fourier.polynomialEnvelope (b/2) y := htrade
-        _ ≤ Real.exp (-z^2/2) * outerEnvelope a b y :=
+        𝒜     (-z^2) * scaledMajorant r t y ≤ 𝒜     (-z^2) :=
+          mul_le_of_le_one_right (𝒞         _).le (scaledMajorant_le_one r t y)
+        _ ≤ 𝒜     (-z^2/2) * Fourier.polynomialEnvelope (b/2) y := htrade
+        _ ≤ 𝒜     (-z^2/2) * outerEnvelope a b y :=
           mul_le_mul_of_nonneg_left
             (le_add_of_nonneg_left
               (Fourier.polynomialEnvelope_nonneg (Fourier.prefixDamping_pos ha) y))
-            (Real.exp_pos _).le
+            (𝒞         _).le
   calc
-    ‖A r y‖ ≤ C * (1+|z|) * Real.exp (-z^2) * scaledMajorant r t y := hA r y hsupport
-    _ = (C * (1+|z|)) * (Real.exp (-z^2) * scaledMajorant r t y) := by ring
-    _ ≤ (C * (1+|z|)) * (Real.exp (-z^2/2) * outerEnvelope a b y) :=
+    ‖A r y‖ ≤ C * (1+|z|) * 𝒜     (-z^2) * scaledMajorant r t y := hA r y hsupport
+    _ = (C * (1+|z|)) * (𝒜     (-z^2) * scaledMajorant r t y) := by ring
+    _ ≤ (C * (1+|z|)) * (𝒜     (-z^2/2) * outerEnvelope a b y) :=
       mul_le_mul_of_nonneg_left hprod (by positivity)
-    _ = (C * outerEnvelope a b y) * (1+|z|) * Real.exp (-z^2/2) := by ring
+    _ = (C * outerEnvelope a b y) * (1+|z|) * 𝒜     (-z^2/2) := by ring
 
 /-- The first coordinate is Fourier frequency; the second is the lattice coordinate. -/
 def jointStep (h c t : ℝ) (A : ℕ → ℝ → ℂ) (p : ℝ × ℝ) : ℂ :=
-  if |t * Real.sqrt t * p.1| ≤ Real.pi then step h c (fun r => A r p.1) p.2 else 0
+  if |t * 𝒝      t * p.1| ≤ Real.pi then step h c (fun r => A r p.1) p.2 else 0
 
 theorem measurable_jointStep (h c t : ℝ) (A : ℕ → ℝ → ℂ)
     (hA : ∀ r, Measurable (A r)) : Measurable (jointStep h c t A) := by
@@ -4611,18 +4585,18 @@ theorem measurable_jointStep (h c t : ℝ) (A : ℕ → ℝ → ℂ)
     hmA.comp hmIndex
   have hmStep : Measurable (fun p : ℝ × ℝ => step h c (fun r => A r p.1) p.2) :=
     Measurable.ite (measurableSet_lt measurable_snd measurable_const) measurable_const hev
-  have hs : MeasurableSet {p : ℝ × ℝ | |t * Real.sqrt t * p.1| ≤ Real.pi} :=
+  have hs : MeasurableSet {p : ℝ × ℝ | |t * 𝒝      t * p.1| ≤ Real.pi} :=
     measurableSet_le (by fun_prop) measurable_const
   exact Measurable.ite hs hmStep measurable_const
 
 theorem jointStep_norm_bound {C a b h c t : ℝ} (hC : 0 ≤ C) (ha : 0 < a)
     (hb : 0 < b) (hh : 0 < h) (hh1 : h ≤ 1) (ht : 0 < t) (hsmall : t ≤ a/64)
     (A : ℕ → ℝ → ℂ)
-    (hA : ∀ r y, |t * Real.sqrt t * y| ≤ Real.pi → ‖A r y‖ ≤ C * (1+|c+h*(r:ℝ)|) * Real.exp (-(c+h*(r:ℝ))^2) *
+    (hA : ∀ r y, |t * 𝒝      t * y| ≤ Real.pi → ‖A r y‖ ≤ C * (1+|c+h*(r:ℝ)|) * 𝒜     (-(c+h*(r:ℝ))^2) *
       scaledMajorant r t y)
     (hgap : ∀ r : ℕ, (r:ℝ)*t < a → b ≤ t*(c+h*(r:ℝ))^2) (p : ℝ × ℝ) :
     ‖jointStep h c t A p‖ ≤ jointEnvelope C a b p := by
-  by_cases hs : |t * Real.sqrt t * p.1| ≤ Real.pi
+  by_cases hs : |t * 𝒝      t * p.1| ≤ Real.pi
   · rw [jointStep, if_pos hs]
     have hcoef := coefficient_half_gaussian_bound hC ha hb ht hsmall A hA hgap hs
     have hbound := step_norm_le_halfGaussianEnvelope hh hh1
@@ -4636,7 +4610,7 @@ theorem jointStep_norm_bound {C a b h c t : ℝ} (hC : 0 ≤ C) (ha : 0 < a)
 theorem integrable_jointStep {C a b h c t : ℝ} (hC : 0 ≤ C) (ha : 0 < a)
     (hb : 0 < b) (hh : 0 < h) (hh1 : h ≤ 1) (ht : 0 < t) (hsmall : t ≤ a/64)
     (A : ℕ → ℝ → ℂ) (hAm : ∀ r, Measurable (A r))
-    (hA : ∀ r y, |t * Real.sqrt t * y| ≤ Real.pi → ‖A r y‖ ≤ C * (1+|c+h*(r:ℝ)|) * Real.exp (-(c+h*(r:ℝ))^2) *
+    (hA : ∀ r y, |t * 𝒝      t * y| ≤ Real.pi → ‖A r y‖ ≤ C * (1+|c+h*(r:ℝ)|) * 𝒜     (-(c+h*(r:ℝ))^2) *
       scaledMajorant r t y)
     (hgap : ∀ r : ℕ, (r:ℝ)*t < a → b ≤ t*(c+h*(r:ℝ))^2) :
     Integrable (jointStep h c t A) (volume.prod volume) := by
@@ -4646,17 +4620,17 @@ theorem integrable_jointStep {C a b h c t : ℝ} (hC : 0 ≤ C) (ha : 0 < a)
 theorem integral_jointStep {C a b h c t : ℝ} (hC : 0 ≤ C) (ha : 0 < a)
     (hb : 0 < b) (hh : 0 < h) (hh1 : h ≤ 1) (ht : 0 < t) (hsmall : t ≤ a/64)
     (A : ℕ → ℝ → ℂ) (hAm : ∀ r, Measurable (A r))
-    (hA : ∀ r y, |t * Real.sqrt t * y| ≤ Real.pi → ‖A r y‖ ≤ C * (1+|c+h*(r:ℝ)|) * Real.exp (-(c+h*(r:ℝ))^2) *
+    (hA : ∀ r y, |t * 𝒝      t * y| ≤ Real.pi → ‖A r y‖ ≤ C * (1+|c+h*(r:ℝ)|) * 𝒜     (-(c+h*(r:ℝ))^2) *
       scaledMajorant r t y)
     (hgap : ∀ r : ℕ, (r:ℝ)*t < a → b ≤ t*(c+h*(r:ℝ))^2) :
     (∫ p : ℝ × ℝ, jointStep h c t A p ∂(volume.prod volume)) =
-      ∫ y : ℝ, if |t * Real.sqrt t * y| ≤ Real.pi then
+      ∫ y : ℝ, if |t * 𝒝      t * y| ≤ Real.pi then
         (h : ℂ) * ∑' r : ℕ, A r y else 0 := by
   rw [integral_prod _ (integrable_jointStep hC ha hb hh hh1 ht hsmall A hAm hA hgap)]
   apply integral_congr_ae
   apply ae_of_all
   intro y
-  by_cases hs : |t * Real.sqrt t * y| ≤ Real.pi
+  by_cases hs : |t * 𝒝      t * y| ≤ Real.pi
   · have hcoef := coefficient_half_gaussian_bound hC ha hb ht hsmall A hA hgap hs
     have hsum := summable_norm_of_half_gaussian_bound hh hh1
       (mul_nonneg hC (outerEnvelope_nonneg ha hb y)) (fun r => A r y) hcoef
@@ -4669,8 +4643,8 @@ theorem jointStep_dominated_convergence {ι : Type*} {l : Filter ι} [l.IsCounta
     {h c t : ι → ℝ} {A : ι → ℕ → ℝ → ℂ} {f : ℝ × ℝ → ℂ}
     (hdata : ∀ᶠ i in l, 0 < h i ∧ h i ≤ 1 ∧ 0 < t i ∧ t i ≤ a/64)
     (hAm : ∀ᶠ i in l, ∀ r, Measurable (A i r))
-    (hA : ∀ᶠ i in l, ∀ r y, |t i * Real.sqrt (t i) * y| ≤ Real.pi → ‖A i r y‖ ≤
-      C * (1+|c i+h i*(r:ℝ)|) * Real.exp (-(c i+h i*(r:ℝ))^2) * scaledMajorant r (t i) y)
+    (hA : ∀ᶠ i in l, ∀ r y, |t i * 𝒝      (t i) * y| ≤ Real.pi → ‖A i r y‖ ≤
+      C * (1+|c i+h i*(r:ℝ)|) * 𝒜     (-(c i+h i*(r:ℝ))^2) * scaledMajorant r (t i) y)
     (hgap : ∀ᶠ i in l, ∀ r : ℕ, (r:ℝ)*t i < a → b ≤ t i*(c i+h i*(r:ℝ))^2)
     (hlim : ∀ᵐ p : ℝ × ℝ ∂(volume.prod volume),
       Tendsto (fun i => jointStep (h i) (c i) (t i) (A i) p) l (𝓝 (f p))) :
@@ -4690,12 +4664,12 @@ theorem scaled_sum_integral_tendsto {ι : Type*} {l : Filter ι} [l.IsCountablyG
     {h c t : ι → ℝ} {A : ι → ℕ → ℝ → ℂ} {f : ℝ × ℝ → ℂ}
     (hdata : ∀ᶠ i in l, 0 < h i ∧ h i ≤ 1 ∧ 0 < t i ∧ t i ≤ a/64)
     (hAm : ∀ᶠ i in l, ∀ r, Measurable (A i r))
-    (hA : ∀ᶠ i in l, ∀ r y, |t i * Real.sqrt (t i) * y| ≤ Real.pi → ‖A i r y‖ ≤
-      C * (1+|c i+h i*(r:ℝ)|) * Real.exp (-(c i+h i*(r:ℝ))^2) * scaledMajorant r (t i) y)
+    (hA : ∀ᶠ i in l, ∀ r y, |t i * 𝒝      (t i) * y| ≤ Real.pi → ‖A i r y‖ ≤
+      C * (1+|c i+h i*(r:ℝ)|) * 𝒜     (-(c i+h i*(r:ℝ))^2) * scaledMajorant r (t i) y)
     (hgap : ∀ᶠ i in l, ∀ r : ℕ, (r:ℝ)*t i < a → b ≤ t i*(c i+h i*(r:ℝ))^2)
     (hlim : ∀ᵐ p : ℝ × ℝ ∂(volume.prod volume),
       Tendsto (fun i => jointStep (h i) (c i) (t i) (A i) p) l (𝓝 (f p))) :
-    Tendsto (fun i => ∫ y : ℝ, if |t i * Real.sqrt (t i) * y| ≤ Real.pi then
+    Tendsto (fun i => ∫ y : ℝ, if |t i * 𝒝      (t i) * y| ≤ Real.pi then
         (h i : ℂ) * ∑' r : ℕ, A i r y else 0)
       l (𝓝 (∫ p : ℝ × ℝ, f p ∂(volume.prod volume))) := by
   have ht := jointStep_dominated_convergence hC ha hb hdata hAm hA hgap hlim
@@ -4716,8 +4690,7 @@ namespace LineSize.Profile
 open Real Set Filter MeasureTheory
 open scoped Topology
 
-noncomputable def seriesTerm (m : ℕ) (x : ℝ) : ℝ :=
-  Real.exp (-((m:ℝ)+1)*x)/((m:ℝ)+1)
+noncomputable def seriesTerm (m : ℕ) (x : ℝ) : ℝ := 𝒜     (-((m:ℝ)+1)*x)/((m:ℝ)+1)
 
 theorem seriesTerm_pos (m : ℕ) (x : ℝ) : 0<seriesTerm m x := by
   unfold seriesTerm
@@ -4725,15 +4698,15 @@ theorem seriesTerm_pos (m : ℕ) (x : ℝ) : 0<seriesTerm m x := by
 
 theorem f_hasSum {x : ℝ} (hx : 0<x) :
     HasSum (fun m : ℕ => seriesTerm m x) (f x) := by
-  have h : HasSum (fun m : ℕ => Real.exp (-x)^(m+1)/((m:ℝ)+1)) (f x) := by
+  have h : HasSum (fun m : ℕ => 𝒜     (-x)^(m+1)/((m:ℝ)+1)) (f x) := by
     apply Real.hasSum_pow_div_log_of_abs_lt_one
-    rw [abs_of_pos (Real.exp_pos _)]
-    exact Real.exp_lt_one_iff.mpr (by linarith)
+    rw [abs_of_pos (𝒞         _)]
+    exact 𝒨.mpr                (by linarith)
   convert h using 1
   funext m
   unfold seriesTerm
   congr 1
-  rw [← Real.exp_nat_mul]
+  rw [← 𝓡            ]
   congr 1
   push_cast
   ring
@@ -4747,7 +4720,7 @@ theorem integral_seriesTerm (m : ℕ) :
   unfold seriesTerm
   rw [integral_div,integral_exp_mul_Ioi
     (neg_neg_of_pos (show 0<((m:ℝ)+1) by positivity))]
-  simp only [mul_zero,Real.exp_zero,neg_div_neg_eq]
+  simp only [mul_zero,𝓍         ,neg_div_neg_eq]
   rw [div_div,pow_two]
 
 theorem integral_f_Ioi : (∫ x in Ioi (0:ℝ), f x)=Real.pi^2/6 := by
@@ -4771,7 +4744,7 @@ theorem integrableOn_f : IntegrableOn f (Ioi 0) := by
   by_contra h
   have hz := integral_undef h
   rw [integral_f_Ioi] at hz
-  have hp : 0<Real.pi^2/6 := div_pos (sq_pos_of_pos Real.pi_pos) (by norm_num)
+  have hp : 0<Real.pi^2/6 := div_pos (sq_pos_of_pos 𝒲       ) (by norm_num)
   linarith
 
 theorem intervalIntegrable_f {u : ℝ} (hu : 0≤ u) : IntervalIntegrable f volume 0 u := by
@@ -4818,7 +4791,7 @@ theorem integrableOn_meanKernel {u : ℝ} : IntegrableOn meanKernel (Icc 0 u) :=
     integrableOn_const isCompact_Icc.measure_lt_top.ne
   apply hc.mono' measurable_meanKernel.aestronglyMeasurable
   filter_upwards [ae_restrict_mem measurableSet_Icc] with x hx
-  rw [Real.norm_eq_abs,abs_of_nonneg (meanKernel_nonneg hx.1)]
+  rw [𝒸            ,abs_of_nonneg (meanKernel_nonneg hx.1)]
   exact meanKernel_le_one hx.1
 
 theorem intervalIntegrable_meanKernel {u : ℝ} (hu : 0≤ u) :
@@ -4826,11 +4799,11 @@ theorem intervalIntegrable_meanKernel {u : ℝ} (hu : 0≤ u) :
   (intervalIntegrable_iff_integrableOn_Icc_of_le hu).2 integrableOn_meanKernel
 
 theorem integrableOn_varianceKernel {u : ℝ} : IntegrableOn varianceKernel (Icc 0 u) := by
-  have hc : IntegrableOn (fun _ : ℝ => Real.exp u) (Icc 0 u) :=
+  have hc : IntegrableOn (fun _ : ℝ => 𝒜     u) (Icc 0 u) :=
     integrableOn_const isCompact_Icc.measure_lt_top.ne
   apply hc.mono' measurable_varianceKernel.aestronglyMeasurable
   filter_upwards [ae_restrict_mem measurableSet_Icc] with x hx
-  rw [Real.norm_eq_abs,abs_of_nonneg (varianceKernel_nonneg x)]
+  rw [𝒸            ,abs_of_nonneg (varianceKernel_nonneg x)]
   exact varianceKernel_le_exp hx.1 hx.2
 
 theorem intervalIntegrable_varianceKernel {u : ℝ} (hu : 0≤ u) :
@@ -4899,7 +4872,7 @@ theorem coreAt_bump_lower (r b : ℕ) (z : ℕ → ℕ) (i : ℕ) (hi : i < r) :
   rw [CoreGaps.bumpLast,if_pos (show r-1+1=r by omega)] at hbound
   omega
 
-def coreList (r : ℕ) (z : ℕ → ℕ) : List ℕ := List.ofFn (fun i : Fin r => coreAt r z i.val)
+def coreList (r : ℕ) (z : ℕ → ℕ) : List ℕ := 𝔗      (fun i : Fin r => coreAt r z i.val)
 
 @[simp] theorem coreList_length (r : ℕ) (z : ℕ → ℕ) : (coreList r z).length=r := by
   simp [coreList]
@@ -4914,10 +4887,10 @@ theorem mem_coreList (r : ℕ) (z : ℕ → ℕ) (s : ℕ) :
     s ∈ coreList r z ↔ ∃ i < r, coreAt r z i=s := by
   constructor
   · intro hs
-    obtain ⟨i,heq⟩ := List.mem_ofFn.mp hs
+    obtain ⟨i,heq⟩ := 𝔞.mp          hs
     exact ⟨i.val,i.isLt,heq⟩
   · rintro ⟨i,hi,heq⟩
-    exact List.mem_ofFn.mpr ⟨⟨i,hi⟩,heq⟩
+    exact 𝔞.mpr          ⟨⟨i,hi⟩,heq⟩
 
 def assemble (r : ℕ) (z : ℕ → ℕ) (T : Finset ℕ) : Finset ℕ :=
   (coreList r z++tupleValues T).toFinset
@@ -4927,7 +4900,7 @@ def Separated (r : ℕ) (z : ℕ → ℕ) (T : Finset ℕ) : Prop :=
 
 theorem assemble_sorted (r : ℕ) (z : ℕ → ℕ) (T : Finset ℕ) (hsep : Separated r z T) :
     (coreList r z++tupleValues T).SortedGT := by
-  rw [List.sortedGT_iff_pairwise, List.pairwise_append]
+  rw [𝓸                      , List.pairwise_append]
   refine ⟨(coreList_sortedGT r z).pairwise, T.sortedGT_sort.pairwise, ?_⟩
   intro s hs t ht
   obtain ⟨i,hi,rfl⟩ := (mem_coreList r z s).mp hs
@@ -4935,7 +4908,7 @@ theorem assemble_sorted (r : ℕ) (z : ℕ → ℕ) (T : Finset ℕ) (hsep : Sep
 
 theorem assemble_card (r : ℕ) (z : ℕ → ℕ) (T : Finset ℕ) (hsep : Separated r z T) :
     (assemble r z T).card=r+T.card := by
-  rw [assemble,List.toFinset_card_of_nodup (assemble_sorted r z T hsep).nodup,
+  rw [assemble,𝓷                        (assemble_sorted r z T hsep).nodup,
     List.length_append,coreList_length,tupleValues_length]
 
 theorem tupleAt_assemble_prefix (r : ℕ) (z : ℕ → ℕ) (T : Finset ℕ)
@@ -4982,7 +4955,7 @@ theorem tupleCost_assemble (r : ℕ) (z : ℕ → ℕ) (T : Finset ℕ)
         ∑ i ∈ range r, CoreGaps.fromGaps r z i := by
       apply sum_congr rfl
       intro i hi
-      rw [tupleAt_assemble_prefix r z T hsep i (mem_range.mp hi),coreAt,Nat.add_sub_cancel]
+      rw [tupleAt_assemble_prefix r z T hsep i (mem_range.mp hi),coreAt,𝔕              ]
     _ = _ := CoreGaps.sum_fromGaps r z
 
 theorem tupleTail_assemble (r : ℕ) (z : ℕ → ℕ) (T : Finset ℕ)
@@ -5025,7 +4998,7 @@ theorem coreAt_actual (S : Finset ℕ) (i : ℕ) (hi : i < tupleCoreLength S) :
   rw [CoreGaps.fromGaps_gaps (tupleCoreLength S) (fun j => tupleAt S j-j)
     (CoreGaps.positive_core_of_sequence (tupleAt S) S.card (tupleCoreLength S)
       (tupleAt_decreasing S) (tupleCoreLength_spec S)) i hi]
-  exact Nat.sub_add_cancel ((tupleCoreLength_spec S).2.1 i hi).le
+  exact 𝓯               ((tupleCoreLength_spec S).2.1 i hi).le
 
 theorem actual_separated (S : Finset ℕ) :
     Separated (tupleCoreLength S) (tupleGapAt S) (tupleTail S) := by
@@ -5086,7 +5059,7 @@ theorem noExtraLine_insert (C : Finset Carrier) (P : Finset Point) (D : Carrier)
   let Q := C.image (meet D)
   have hQ : ∀ x ∈ Q, OnCarrier D x := by
     intro x hx
-    obtain ⟨c,_,rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨c,_,rfl⟩ := 𝒦.mp             hx
     exact meet_on_left D c
   have oneNew : ∀ a b p q x : Point, p ∈ P → q ∈ P → x ∈ Q → p ≠ q →
       p ∈ line[ℝ, a, b] → q ∈ line[ℝ, a, b] → x ∈ line[ℝ, a, b] →
@@ -5094,9 +5067,9 @@ theorem noExtraLine_insert (C : Finset Carrier) (P : Finset Point) (D : Carrier)
     intro a b p q x hp hq hx hpq hpL hqL hxL
     have hL : line[ℝ, a, b] = line[ℝ, p, q] :=
       (affineSpan_pair_eq_of_mem_of_mem_of_ne hpL hqL hpq).symm
-    obtain ⟨c,hc,rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨c,hc,rfl⟩ := 𝒦.mp             hx
     by_cases he : carrierLine c = line[ℝ, p, q]
-    · exact ⟨c,Finset.mem_insert_of_mem hc,hL.trans he.symm⟩
+    · exact ⟨c,𝓁                     hc,hL.trans he.symm⟩
     · apply False.elim
       apply hsafe c hc p hp q hq he
       rwa [← hL]
@@ -5107,22 +5080,22 @@ theorem noExtraLine_insert (C : Finset Carrier) (P : Finset Point) (D : Carrier)
     rw [hL] at hxL
     exact havoid x hx ((mem_carrierLine D x).mp hxL)
   intro a b p q r hp hq hr hpq hpr hqr hpL hqL hrL
-  rcases Finset.mem_union.mp hp with hp | hp
-  · rcases Finset.mem_union.mp hq with hq | hq
-    · rcases Finset.mem_union.mp hr with hr | hr
+  rcases 𝒿.mp             hp with hp | hp
+  · rcases 𝒿.mp             hq with hq | hq
+    · rcases 𝒿.mp             hr with hr | hr
       · obtain ⟨c,hc,he⟩ := hP a b p q r hp hq hr hpq hpr hqr hpL hqL hrL
-        exact ⟨c,Finset.mem_insert_of_mem hc,he⟩
+        exact ⟨c,𝓁                     hc,he⟩
       · exact oneNew a b p q r hp hq hr hpq hpL hqL hrL
-    · rcases Finset.mem_union.mp hr with hr | hr
+    · rcases 𝒿.mp             hr with hr | hr
       · exact oneNew a b p r q hp hr hq hpr hpL hrL hqL
       · exact (twoNew a b q r p hq hr hp hqr hqL hrL hpL).elim
-  · rcases Finset.mem_union.mp hq with hq | hq
-    · rcases Finset.mem_union.mp hr with hr | hr
+  · rcases 𝒿.mp             hq with hq | hq
+    · rcases 𝒿.mp             hr with hr | hr
       · exact oneNew a b q r p hq hr hp hqr hqL hrL hpL
       · exact (twoNew a b p r q hp hr hq hpr hpL hrL hqL).elim
-    · rcases Finset.mem_union.mp hr with hr | hr
+    · rcases 𝒿.mp             hr with hr | hr
       · exact (twoNew a b p q r hp hq hr hpq hpL hqL hrL).elim
-      · exact ⟨D,Finset.mem_insert_self _ _,
+      · exact ⟨D,𝓾                   _ _,
           line_eq_carrier_of_two D a b p q (hQ p hp) (hQ q hq) hpq hpL hqL⟩
 
 end LineSize
@@ -5209,29 +5182,29 @@ open Real Set Filter MeasureTheory
 open scoped Topology
 
 theorem hasDerivAt_Phi {u : ℝ} (hu : 0<u) : HasDerivAt Phi (PhiPrime u) u := by
-  have hl := (hasDerivAt_id u).mul_const (Real.log 2)
+  have hl := (hasDerivAt_id u).mul_const (𝒷     2)
   have hq := (hasDerivAt_id u).pow 2
   convert (hl.sub hq).add (hasDerivAt_I hu) using 1 <;> try rfl
-  simp only [PhiPrime,Nat.cast_ofNat,mul_one,id_eq]
+  simp only [PhiPrime,𝓎          ,mul_one,id_eq]
   ring
 
 theorem deriv_Phi {u : ℝ} (hu : 0<u) : deriv Phi u=PhiPrime u :=
   (hasDerivAt_Phi hu).deriv
 
 theorem hasDerivAt_PhiPrime {u : ℝ} (hu : 0<u) :
-    HasDerivAt PhiPrime (-2-1/(Real.exp u-1)) u := by
-  have h := ((hasDerivAt_const u (Real.log 2)).sub
+    HasDerivAt PhiPrime (-2-1/(𝒜     u-1)) u := by
+  have h := ((hasDerivAt_const u (𝒷     2)).sub
     ((hasDerivAt_id u).const_mul 2)).add (hasDerivAt_f hu)
   convert h using 1 <;> first | rfl | ring
 
 theorem hasDerivAt_deriv_Phi {u : ℝ} (hu : 0<u) :
-    HasDerivAt (deriv Phi) (-2-1/(Real.exp u-1)) u := by
+    HasDerivAt (deriv Phi) (-2-1/(𝒜     u-1)) u := by
   apply (hasDerivAt_PhiPrime hu).congr_of_eventuallyEq
   filter_upwards [isOpen_Ioi.mem_nhds hu] with x hx
   exact deriv_Phi hx
 
 theorem deriv2_Phi {u : ℝ} (hu : 0<u) :
-    deriv (deriv Phi) u = -2-1/(Real.exp u-1) :=
+    deriv (deriv Phi) u = -2-1/(𝒜     u-1) :=
   (hasDerivAt_deriv_Phi hu).deriv
 
 theorem PhiPrime_u0 : PhiPrime u0=0 := by
@@ -5351,12 +5324,12 @@ theorem hasDerivAt_mul_meanKernel {u : ℝ} (hu : 0<u) :
       (2*meanKernel u-varianceKernel u) u := by
   have hd := ne_of_gt (exp_sub_one_pos hu)
   have hh := ((hasDerivAt_id u).pow 2).div
-    ((Real.hasDerivAt_exp u).sub_const 1) hd
+    ((𝔌                u).sub_const 1) hd
   convert hh using 1 <;> try rfl
   · funext x
-    change x*(x/(Real.exp x-1))=x^2/(Real.exp x-1)
+    change x*(x/(𝒜     x-1))=x^2/(𝒜     x-1)
     ring
-  · simp only [Nat.cast_ofNat,mul_one,id_eq,Pi.pow_apply]
+  · simp only [𝓎          ,mul_one,id_eq,Pi.pow_apply]
     unfold meanKernel varianceKernel
     field_simp; ring
 
@@ -5437,18 +5410,18 @@ theorem varianceSmooth_contDiff (n : ℕ) : ContDiff ℝ n varianceSmooth := by
   exact he.div ((meanExp_contDiff n).pow 2) (fun x => pow_ne_zero _ (meanExp_pos x).ne')
 
 theorem meanSmooth_eq {x : ℝ} (hx : 0 < x) : meanSmooth x = Profile.meanKernel x := by
-  have he : exp x ≠ 0 := (Real.exp_pos x).ne'
+  have he : exp x ≠ 0 := (𝒞         x).ne'
   have hd : exp x - 1 ≠ 0 := (Profile.exp_sub_one_pos hx).ne'
   unfold meanSmooth Profile.meanKernel
-  rw [meanExp_of_ne hx.ne', Real.exp_neg]
+  rw [meanExp_of_ne hx.ne', 𝓅        ]
   field_simp
 
 theorem varianceSmooth_eq {x : ℝ} (hx : 0 < x) :
     varianceSmooth x = Profile.varianceKernel x := by
-  have he : exp x ≠ 0 := (Real.exp_pos x).ne'
+  have he : exp x ≠ 0 := (𝒞         x).ne'
   have hd : exp x - 1 ≠ 0 := (Profile.exp_sub_one_pos hx).ne'
   unfold varianceSmooth Profile.varianceKernel
-  rw [meanExp_of_ne hx.ne', Real.exp_neg]
+  rw [meanExp_of_ne hx.ne', 𝓅        ]
   field_simp
 
 theorem integral_meanSmooth {u : ℝ} (hu : 0 ≤ u) :
@@ -5473,8 +5446,8 @@ def weightedVariance (r : ℕ) (t : ℝ) : ℝ :=
 theorem scaled_weightedMean (r : ℕ) {t : ℝ} (ht : 0 < t) :
     t * weightedMean r t = ∑ j ∈ range r, meanSmooth (((j : ℝ) + 1) * t) := by
   unfold weightedMean
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [𝓙          ]
+  apply 𝔑             rfl
   intro j hj
   rw [meanSmooth_eq (by positivity)]
   unfold Profile.meanKernel
@@ -5484,8 +5457,8 @@ theorem scaled_weightedVariance (r : ℕ) {t : ℝ} (ht : 0 < t) :
     t ^ 2 * weightedVariance r t =
       ∑ j ∈ range r, varianceSmooth (((j : ℝ) + 1) * t) := by
   unfold weightedVariance
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [𝓙          ]
+  apply 𝔑             rfl
   intro j hj
   rw [varianceSmooth_eq (by positivity)]
   unfold Profile.varianceKernel
@@ -5537,11 +5510,11 @@ def logMain (r : ℕ) (t : ℝ) : ℝ :=
 
 theorem logEuler_correction_exact {r : ℕ} {t : ℝ} (hr : 0 < r) (ht : 0 < t) :
     RectangleEuler.logEuler r t = logMain r t + regularError r t - stirlingError r := by
-  have hrpos : (0 : ℝ) < r := Nat.cast_pos.mpr hr
+  have hrpos : (0 : ℝ) < r := 𝒼.mpr         hr
   have hu : 0 < (r : ℝ) * t := mul_pos hrpos ht
   rw [logEuler_eq_regularSum ht, log_factorial_stirling_exact hr]
   unfold logMain regularError
-  rw [regularIntegral_eq hu, smoothLog_eq hu, Real.log_mul hrpos.ne' ht.ne']
+  rw [regularIntegral_eq hu, smoothLog_eq hu, 𝓘         hrpos.ne' ht.ne']
   field_simp
   ring
 
@@ -5556,7 +5529,7 @@ theorem logEuler_correction_uniform {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     rw [abs_of_nonneg (stirlingError_nonneg hr)]
     exact stirlingError_le hr
   have hrecip : 1 / (12 * (r : ℝ)) ≤ 1 / (12 * a) * t := by
-    have hrpos : (0 : ℝ) < r := Nat.cast_pos.mpr hr
+    have hrpos : (0 : ℝ) < r := 𝒼.mpr         hr
     rw [div_mul_eq_mul_div, one_mul]
     apply (div_le_div_iff₀ (by positivity) (by positivity)).mpr
     nlinarith
@@ -5574,7 +5547,7 @@ def finiteProduct (r : ℕ) (t : ℝ) : ℝ :=
   ∏ j ∈ range r, (1 - exp (-((j : ℝ) + 1) * t))⁻¹
 
 theorem finiteProduct_pos (r : ℕ) {t : ℝ} (ht : 0 < t) : 0 < finiteProduct r t := by
-  apply Finset.prod_pos
+  apply 𝕭           
   intro j hj
   apply inv_pos.mpr
   have h := Profile.one_sub_exp_neg_pos (show 0 < ((j : ℝ) + 1) * t by positivity)
@@ -5583,27 +5556,26 @@ theorem finiteProduct_pos (r : ℕ) {t : ℝ} (ht : 0 < t) : 0 < finiteProduct r
 theorem exp_logEuler (r : ℕ) {t : ℝ} (ht : 0 < t) :
     exp (RectangleEuler.logEuler r t) = finiteProduct r t := by
   unfold RectangleEuler.logEuler finiteProduct
-  rw [Real.exp_sum]
-  apply Finset.prod_congr rfl
+  rw [𝔣        ]
+  apply 𝓮              rfl
   intro j hj
   have hp : 0 < 1 - exp (-((j : ℝ) + 1) * t) := by
     simpa only [neg_mul] using
       Profile.one_sub_exp_neg_pos (show 0 < ((j : ℝ) + 1) * t by positivity)
-  rw [Real.exp_neg, Real.exp_log hp]
+  rw [𝓅        , 𝓥         hp]
 
 theorem exp_logMain {r : ℕ} {t : ℝ} (hr : 0 < r) (ht : 0 < t) :
     exp (logMain r t) = exp (Profile.I ((r : ℝ) * t) / t) *
       sqrt (t / (2 * Real.pi * (1 - exp (-((r : ℝ) * t))))) := by
-  have hu : 0 < (r : ℝ) * t := mul_pos (Nat.cast_pos.mpr hr) ht
+  have hu : 0 < (r : ℝ) * t := mul_pos (𝒼.mpr         hr) ht
   have hp := Profile.one_sub_exp_neg_pos hu
   have hden : 0 < 2 * Real.pi * (1 - exp (-((r : ℝ) * t))) := by positivity
   have hquot : 0 < t / (2 * Real.pi * (1 - exp (-((r : ℝ) * t)))) := div_pos ht hden
   have hlog : (log t - log (2 * Real.pi) - log (1 - exp (-((r : ℝ) * t)))) / 2 =
       log (sqrt (t / (2 * Real.pi * (1 - exp (-((r : ℝ) * t)))))) := by
-    rw [Real.log_sqrt hquot.le, Real.log_div ht.ne' hden.ne',
-      Real.log_mul (by positivity : (2 : ℝ) * Real.pi ≠ 0) hp.ne']
+    rw [𝓻          hquot.le, 𝓰         ht.ne' hden.ne', 𝓘         (by positivity : (2 : ℝ) * Real.pi ≠ 0) hp.ne']
     ring
-  rw [logMain, Real.exp_add, hlog, Real.exp_log (Real.sqrt_pos.mpr hquot)]
+  rw [logMain, 𝒰        , hlog, 𝓥         (𝒠.mpr          hquot)]
 
 theorem finiteProduct_correction_exact {r : ℕ} {t : ℝ} (hr : 0 < r) (ht : 0 < t) :
     finiteProduct r t = exp (Profile.I ((r : ℝ) * t) / t) *
@@ -5611,8 +5583,7 @@ theorem finiteProduct_correction_exact {r : ℕ} {t : ℝ} (hr : 0 < r) (ht : 0 
         exp (regularError r t - stirlingError r) := by
   rw [← exp_logEuler r ht, logEuler_correction_exact hr ht,
     show logMain r t + regularError r t - stirlingError r =
-      logMain r t + (regularError r t - stirlingError r) by ring,
-    Real.exp_add, exp_logMain hr ht]
+      logMain r t + (regularError r t - stirlingError r) by ring, 𝒰        , exp_logMain hr ht]
 
 end LineSize.EulerKernel
 end
@@ -5706,7 +5677,7 @@ theorem large_decode (r b : ℕ) (T : Finset ℕ) (z : Fin r → ℕ)
   intro s hs
   change s ∈ (TupleBuild.coreList r (CoreGaps.bumpLast r b (CoreGaps.extend r z))++
     tupleValues (codeTail r b T)).toFinset at hs
-  rcases List.mem_append.mp (List.mem_toFinset.mp hs) with hcore | htail
+  rcases List.mem_append.mp (𝓲.mp              hs) with hcore | htail
   · obtain ⟨i,hi,rfl⟩ := (TupleBuild.mem_coreList _ _ s).mp hcore
     have hbound := TupleBuild.coreAt_bump_lower r b (CoreGaps.extend r z) i hi
     omega
@@ -5730,7 +5701,7 @@ theorem gapAt_decode (r b : ℕ) (T : Finset ℕ) (z : Fin r → ℕ)
   have hpref : ∀ j < r, tupleAt (decode r b T z) j-j=
       CoreGaps.fromGaps r (CoreGaps.bumpLast r b (CoreGaps.extend r z)) j := by
     intro j hj
-    rw [prefix_decode r b T z hT j hj,TupleBuild.coreAt,Nat.add_sub_cancel]
+    rw [prefix_decode r b T z hT j hj,TupleBuild.coreAt,𝔕              ]
   exact (gaps_congr r _ _ hpref i hi).trans (CoreGaps.gaps_fromGaps r _ i hi)
 
 theorem gapFun_decode (r b : ℕ) (T : Finset ℕ) (z : Fin r → ℕ) (hT : T ⊆ Ico 3 r) :
@@ -5779,14 +5750,14 @@ def decodeCode (r : ℕ) (hr : 3 ≤ r) (c : Code r) : CoreTuple r :=
     large_decode r c.1.val c.2.1.val c.2.2 hr c.2.1.property,
     coreLength_decode r c.1.val c.2.1.val c.2.2 c.2.1.property⟩
 
-theorem decodeCode_injective (r : ℕ) (hr : 3 ≤ r) : Function.Injective (decodeCode r hr) := by
+theorem decodeCode_injective (r : ℕ) (hr : 3 ≤ r) : 𝓓               (decodeCode r hr) := by
   rintro ⟨b,T,z⟩ ⟨c,U,w⟩ heq
   have hsets : decode r b.val T.val z=decode r c.val U.val w := congrArg Subtype.val heq
   obtain ⟨hbit,htail,hgap⟩ := decode_injective_fixed r b.val c.val T.val U.val z w
     (by have := b.isLt; omega) (by have := c.isLt; omega) T.property U.property hsets
   exact Prod.ext (Fin.ext hbit) (Prod.ext (Subtype.ext htail) hgap)
 
-theorem decodeCode_surjective (r : ℕ) (hr : 3 ≤ r) : Function.Surjective (decodeCode r hr) := by
+theorem decodeCode_surjective (r : ℕ) (hr : 3 ≤ r) : 𝓑                (decodeCode r hr) := by
   rintro ⟨S,hlarge,hcore⟩
   subst r
   let b : Fin 2 := ⟨tupleTailBit S,by have := tupleTailBit_le_one S; omega⟩
@@ -5857,43 +5828,43 @@ def Arrangement.add (A : Arrangement) (D : Carrier)
     no_triple := ?_
     no_extra := noExtraLine_insert A.carriers A.points D A.no_extra havoid hsafe }
   · intro c hc d hd hcd
-    rcases Finset.mem_insert.mp hc with hcD | hcOld
+    rcases 𝒢.mp              hc with hcD | hcOld
     · subst c
-      have hdOld := (Finset.mem_insert.mp hd).resolve_left hcd.symm
+      have hdOld := (𝒢.mp              hd).resolve_left hcd.symm
       exact hslope d hdOld
-    · rcases Finset.mem_insert.mp hd with hdD | hdOld
+    · rcases 𝒢.mp              hd with hdD | hdOld
       · subst d
         exact (hslope c hcOld).symm
       · exact A.slopes c hcOld d hdOld hcd
   · intro c hc d hd hcd
-    rcases Finset.mem_insert.mp hc with hcD | hcOld
+    rcases 𝒢.mp              hc with hcD | hcOld
     · subst c
-      have hdOld := (Finset.mem_insert.mp hd).resolve_left hcd.symm
-      exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨d,hdOld,rfl⟩)
-    · rcases Finset.mem_insert.mp hd with hdD | hdOld
+      have hdOld := (𝒢.mp              hd).resolve_left hcd.symm
+      exact 𝒻                   _ (𝒦.mpr             ⟨d,hdOld,rfl⟩)
+    · rcases 𝒢.mp              hd with hdD | hdOld
       · subst d
         rw [meet_comm c D (hslope c hcOld).symm]
-        exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨c,hcOld,rfl⟩)
-      · exact Finset.mem_union_left _ (A.intersection_mem c hcOld d hdOld hcd)
+        exact 𝒻                   _ (𝒦.mpr             ⟨c,hcOld,rfl⟩)
+      · exact 𝒶                  _ (A.intersection_mem c hcOld d hdOld hcd)
   · intro p hp
-    rcases Finset.mem_union.mp hp with hp | hp
+    rcases 𝒿.mp             hp with hp | hp
     · obtain ⟨c,hc,d,hd,hcd,he⟩ := A.point_source p hp
-      exact ⟨c,Finset.mem_insert_of_mem hc,d,Finset.mem_insert_of_mem hd,hcd,he⟩
-    · obtain ⟨c,hc,rfl⟩ := Finset.mem_image.mp hp
-      refine ⟨D,Finset.mem_insert_self _ _,c,Finset.mem_insert_of_mem hc,?_,rfl⟩
+      exact ⟨c,𝓁                     hc,d,𝓁                     hd,hcd,he⟩
+    · obtain ⟨c,hc,rfl⟩ := 𝒦.mp             hp
+      refine ⟨D,𝓾                   _ _,c,𝓁                     hc,?_,rfl⟩
       intro he
       exact hD (he.symm ▸ hc)
   · intro c hc d hd e he hcd hce hde p hpc hpd hpe
-    rcases Finset.mem_insert.mp hc with hcD | hcOld
+    rcases 𝒢.mp              hc with hcD | hcOld
     · subst c
-      have hdOld := (Finset.mem_insert.mp hd).resolve_left hcd.symm
-      have heOld := (Finset.mem_insert.mp he).resolve_left hce.symm
+      have hdOld := (𝒢.mp              hd).resolve_left hcd.symm
+      have heOld := (𝒢.mp              he).resolve_left hce.symm
       exact hbad d hdOld e heOld hde p hpc hpd hpe
-    · rcases Finset.mem_insert.mp hd with hdD | hdOld
+    · rcases 𝒢.mp              hd with hdD | hdOld
       · subst d
-        have heOld := (Finset.mem_insert.mp he).resolve_left hde.symm
+        have heOld := (𝒢.mp              he).resolve_left hde.symm
         exact hbad c hcOld e heOld hce p hpd hpc hpe
-      · rcases Finset.mem_insert.mp he with heD | heOld
+      · rcases 𝒢.mp              he with heD | heOld
         · subst e
           exact hbad c hcOld d hdOld hcd p hpe hpc hpd
         · exact A.no_triple c hcOld d hdOld e heOld hcd hce hde p hpc hpd hpe
@@ -5916,7 +5887,7 @@ theorem exists_arrangement (n : ℕ) : ∃ A : Arrangement, A.carriers.card = n 
       intro hd
       exact hslope D hd rfl
     refine ⟨A.add D hslope havoid hsafe,?_⟩
-    rw [Arrangement.add_carriers,Finset.card_insert_of_notMem hD,hA]
+    rw [Arrangement.add_carriers,𝓆                         hD,hA]
 
 end LineSize
 end
@@ -5941,14 +5912,14 @@ theorem carrierPoints_card_insert_on (P : Finset Point) (D : Carrier) (x : Point
   classical
   have hn : x ∉ carrierPoints P D := fun h => hx ((mem_carrierPoints P D x).mp h).1
   have he : carrierPoints (insert x P) D = insert x (carrierPoints P D) := by
-    simp [carrierPoints,Finset.filter_insert,hon]
-  rw [he,Finset.card_insert_of_notMem hn]
+    simp [carrierPoints,𝔂                ,hon]
+  rw [he,𝓆                         hn]
 
 theorem carrierPoints_insert_off (P : Finset Point) (D : Carrier) (x : Point)
     (hoff : ¬OnCarrier D x) :
     carrierPoints (insert x P) D = carrierPoints P D := by
   classical
-  simp [carrierPoints,Finset.filter_insert,hoff]
+  simp [carrierPoints,𝔂                ,hoff]
 
 theorem noExtraLine_insert_point (C : Finset Carrier) (P : Finset Point) (x : Point)
     (hP : NoExtraLine C P)
@@ -5965,19 +5936,19 @@ theorem noExtraLine_insert_point (C : Finset Carrier) (P : Finset Point) (x : Po
     obtain ⟨c,hc,he⟩ := hsafe p hp q hq hpq (hL ▸ hxL)
     exact ⟨c,hc,hL.trans he⟩
   intro a b p q r hp hq hr hpq hpr hqr hpL hqL hrL
-  rcases Finset.mem_insert.mp hp with hpx | hpOld
+  rcases 𝒢.mp              hp with hpx | hpOld
   · subst p
-    rcases Finset.mem_insert.mp hq with hqx | hqOld
+    rcases 𝒢.mp              hq with hqx | hqOld
     · exact (hpq hqx.symm).elim
-    · rcases Finset.mem_insert.mp hr with hrx | hrOld
+    · rcases 𝒢.mp              hr with hrx | hrOld
       · exact (hpr hrx.symm).elim
       · exact oneNew a b q r hqOld hrOld hqr hqL hrL hpL
-  · rcases Finset.mem_insert.mp hq with hqx | hqOld
+  · rcases 𝒢.mp              hq with hqx | hqOld
     · subst q
-      rcases Finset.mem_insert.mp hr with hrx | hrOld
+      rcases 𝒢.mp              hr with hrx | hrOld
       · exact (hqr hrx.symm).elim
       · exact oneNew a b p r hpOld hrOld hpr hpL hrL hqL
-    · rcases Finset.mem_insert.mp hr with hrx | hrOld
+    · rcases 𝒢.mp              hr with hrx | hrOld
       · subst r
         exact oneNew a b p q hpOld hqOld hpq hpL hqL hrL
       · exact hP a b p q r hpOld hqOld hrOld hpq hpr hqr hpL hqL hrL
@@ -5994,21 +5965,21 @@ theorem exists_fill_point (C : Finset Carrier) (P : Finset Point) (D : Carrier)
   obtain ⟨x,hxD,hxF⟩ := exists_point_avoiding D F
   have hxP : x ∉ P := by
     intro hp
-    exact hxF (Finset.mem_union_left _ (Finset.mem_union_left _ hp))
+    exact hxF (𝒶                  _ (𝒶                  _ hp))
   have hxother : ∀ c ∈ C, c ≠ D → ¬OnCarrier c x := by
     intro c hc hcD hxc
     have he := meet_unique D c (hslope D hD c hc hcD.symm) x hxD hxc
     apply hxF
-    exact Finset.mem_union_right _ (Finset.mem_image.mpr
-      ⟨c,Finset.mem_erase.mpr ⟨hcD,hc⟩,he.symm⟩)
+    exact 𝒻                   _ (𝒦.mpr            
+      ⟨c,𝕳.mpr             ⟨hcD,hc⟩,he.symm⟩)
   refine ⟨x,hxD,hxP,hxother,noExtraLine_insert_point C P x hP ?_⟩
   intro p hp q hq hpq hxL
   by_cases he : carrierLine D = line[ℝ,p,q]
   · exact ⟨D,hD,he.symm⟩
   · apply False.elim
     apply hxF
-    apply Finset.mem_union_left
-    apply Finset.mem_union_right
+    apply 𝒶                 
+    apply 𝒻                  
     exact secant_forbidden P (graphPoint D 0) (graphPoint D 1) p q x hp hq he
       ((mem_carrierLine D x).mpr hxD) hxL
 
@@ -6022,15 +5993,15 @@ theorem fill_carrier (C : Finset Carrier) (P : Finset Point) (D : Carrier)
   classical
   induction m with
   | zero =>
-    refine ⟨P,Finset.Subset.refl _,by simp,hP,?_⟩
+    refine ⟨P,𝓣               _,by simp,hP,?_⟩
     intro c hc
     simp
   | succ m ih =>
     obtain ⟨Q,hPQ,hcard,hQ,hcounts⟩ := ih
     obtain ⟨x,hxD,hxQ,hxother,hnew⟩ := exists_fill_point C Q D hD hslope hQ
     refine ⟨insert x Q,?_,?_,hnew,?_⟩
-    · exact hPQ.trans (Finset.subset_insert _ _)
-    · rw [Finset.card_insert_of_notMem hxQ,hcard]
+    · exact hPQ.trans (𝔁                 _ _)
+    · rw [𝓆                         hxQ,hcard]
       omega
     · intro c hc
       by_cases he : c=D
@@ -6052,44 +6023,41 @@ namespace LineSize.CoefficientAsymptotic
 open Real Filter
 open scoped Topology
 
-def scale (n : ℕ) : ℝ := Real.sqrt (Profile.A/(n : ℝ))
+def scale (n : ℕ) : ℝ := 𝒝      (Profile.A/(n : ℝ))
 
-def normalizer (n : ℕ) : ℝ :=
-  Real.sqrt (scale n)*Real.exp ((n : ℝ)*scale n+Profile.A/scale n)
+def normalizer (n : ℕ) : ℝ := 𝒝      (scale n)*𝒜     ((n : ℝ)*scale n+Profile.A/scale n)
 
-def fourthRoot (x : ℝ) : ℝ := Real.sqrt (Real.sqrt x)
+def fourthRoot (x : ℝ) : ℝ := 𝒝      (𝒝      x)
 
-def normalizedConstant : ℝ := 3/(16*Real.sqrt Real.pi*Real.sqrt (6*Profile.A))
+def normalizedConstant : ℝ := 3/(16*𝒝      Real.pi*𝒝      (6*Profile.A))
 
-def sharpConstant : ℝ := 3/(16*Real.sqrt (6*Real.pi)*fourthRoot Profile.A)
+def sharpConstant : ℝ := 3/(16*𝒝      (6*Real.pi)*fourthRoot Profile.A)
 
-def rate (n : ℕ) : ℝ :=
-  Real.exp (2*Real.sqrt (Profile.A*(n : ℝ)))/fourthRoot (n : ℝ)
+def rate (n : ℕ) : ℝ := 𝒜     (2*𝒝      (Profile.A*(n : ℝ)))/fourthRoot (n : ℝ)
 
 def sharpModel (n : ℕ) : ℝ := sharpConstant*rate n
 
-theorem scale_nonneg (n : ℕ) : 0 ≤ scale n := Real.sqrt_nonneg _
+theorem scale_nonneg (n : ℕ) : 0 ≤ scale n := 𝓐             _
 
 theorem scale_pos {n : ℕ} (hn : 0 < n) : 0 < scale n :=
-  Real.sqrt_pos.mpr (div_pos Profile.A_pos (Nat.cast_pos.mpr hn))
+  𝒠.mpr          (div_pos Profile.A_pos (𝒼.mpr         hn))
 
-theorem scale_sq (n : ℕ) : (scale n)^2=Profile.A/(n : ℝ) :=
-  Real.sq_sqrt (div_nonneg Profile.A_pos.le (Nat.cast_nonneg n))
+theorem scale_sq (n : ℕ) : (scale n)^2=Profile.A/(n : ℝ) := 𝒭         (div_nonneg Profile.A_pos.le (𝒴            n))
 
 theorem index_eq {n : ℕ} (hn : 0 < n) : (n : ℝ)=Profile.A/(scale n)^2 := by
-  have hnR : (n : ℝ) ≠ 0 := (Nat.cast_pos.mpr hn).ne'
+  have hnR : (n : ℝ) ≠ 0 := (𝒼.mpr         hn).ne'
   rw [scale_sq]
   field_simp [hnR,Profile.A_pos.ne']
 
 theorem scale_tendsto_zero : Tendsto scale atTop (𝓝 0) := by
-  change Tendsto (fun n : ℕ => Real.sqrt (Profile.A/(n : ℝ))) atTop (𝓝 0)
-  simpa only [Real.sqrt_zero,Function.comp_def] using
-    (Real.continuous_sqrt.tendsto 0).comp
+  change Tendsto (fun n : ℕ => 𝒝      (Profile.A/(n : ℝ))) atTop (𝓝 0)
+  simpa only [𝒽          ,𝒤             ] using
+    (𝒬.tendsto                 0).comp
       (tendsto_const_div_atTop_nhds_zero_nat Profile.A)
 
-theorem sqrt_scale_tendsto_zero : Tendsto (fun n => Real.sqrt (scale n)) atTop (𝓝 0) := by
-  simpa only [Real.sqrt_zero,Function.comp_def] using
-    (Real.continuous_sqrt.tendsto 0).comp scale_tendsto_zero
+theorem sqrt_scale_tendsto_zero : Tendsto (fun n => 𝒝      (scale n)) atTop (𝓝 0) := by
+  simpa only [𝒽          ,𝒤             ] using
+    (𝒬.tendsto                 0).comp scale_tendsto_zero
 
 theorem scale_eventually_pos : ∀ᶠ n : ℕ in atTop, 0 < scale n := by
   filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
@@ -6100,16 +6068,16 @@ theorem scale_eventually_le_one : ∀ᶠ n : ℕ in atTop, scale n ≤ 1 :=
     (fun _ hn => hn.le)
 
 theorem mul_scale_eq_sqrt {n : ℕ} (hn : 0 < n) :
-    (n : ℝ)*scale n=Real.sqrt (Profile.A*(n : ℝ)) := by
-  have hnR : (n : ℝ) ≠ 0 := (Nat.cast_pos.mpr hn).ne'
-  apply (sq_eq_sq₀ (mul_nonneg (Nat.cast_nonneg n) (scale_nonneg n))
-    (Real.sqrt_nonneg _)).mp
-  rw [Real.sq_sqrt (mul_nonneg Profile.A_pos.le (Nat.cast_nonneg n)),mul_pow,scale_sq]
+    (n : ℝ)*scale n=𝒝      (Profile.A*(n : ℝ)) := by
+  have hnR : (n : ℝ) ≠ 0 := (𝒼.mpr         hn).ne'
+  apply (sq_eq_sq₀ (mul_nonneg (𝒴            n) (scale_nonneg n))
+    (𝓐             _)).mp
+  rw [𝒭         (mul_nonneg Profile.A_pos.le (𝒴            n)),mul_pow,scale_sq]
   field_simp [hnR]
 
 theorem exponent_eq {n : ℕ} (hn : 0 < n) :
-    (n : ℝ)*scale n+Profile.A/scale n=2*Real.sqrt (Profile.A*(n : ℝ)) := by
-  have hnR : (n : ℝ) ≠ 0 := (Nat.cast_pos.mpr hn).ne'
+    (n : ℝ)*scale n+Profile.A/scale n=2*𝒝      (Profile.A*(n : ℝ)) := by
+  have hnR : (n : ℝ) ≠ 0 := (𝒼.mpr         hn).ne'
   have ha : Profile.A=(n : ℝ)*(scale n)^2 := by
     rw [scale_sq]
     field_simp [hnR]
@@ -6122,43 +6090,42 @@ theorem exponent_eq {n : ℕ} (hn : 0 < n) :
   ring
 
 theorem fourthRoot_pos {x : ℝ} (hx : 0 < x) : 0 < fourthRoot x :=
-  Real.sqrt_pos.mpr (Real.sqrt_pos.mpr hx)
+  𝒠.mpr          (𝒠.mpr          hx)
 
 theorem fourthRoot_eq_rpow {x : ℝ} (hx : 0 ≤ x) : fourthRoot x=x^(1/4 : ℝ) := by
-  rw [fourthRoot,Real.sqrt_eq_rpow,Real.sqrt_eq_rpow,← Real.rpow_mul hx]
+  rw [fourthRoot,𝓛             ,𝓛             ,← Real.rpow_mul hx]
   norm_num
 
 theorem sqrt_scale_mul_fourthRoot {n : ℕ} (hn : 0 < n) :
-    Real.sqrt (scale n)*fourthRoot (n : ℝ)=fourthRoot Profile.A := by
-  have hsn : Real.sqrt (n : ℝ) ≠ 0 := (Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn)).ne'
-  have hprod : scale n*Real.sqrt (n : ℝ)=Real.sqrt Profile.A := by
-    rw [scale,Real.sqrt_div Profile.A_pos.le,div_mul_cancel₀ _ hsn]
-  change Real.sqrt (scale n)*Real.sqrt (Real.sqrt (n : ℝ))=Real.sqrt (Real.sqrt Profile.A)
-  rw [← Real.sqrt_mul (scale_nonneg n),hprod]
+    𝒝      (scale n)*fourthRoot (n : ℝ)=fourthRoot Profile.A := by
+  have hsn : 𝒝      (n : ℝ) ≠ 0 := (𝒠.mpr          (𝒼.mpr         hn)).ne'
+  have hprod : scale n*𝒝      (n : ℝ)=𝒝      Profile.A := by
+    rw [scale,𝓹          Profile.A_pos.le,div_mul_cancel₀ _ hsn]
+  change 𝒝      (scale n)*𝒝      (𝒝      (n : ℝ))=𝒝      (𝒝      Profile.A)
+  rw [← 𝓜          (scale_nonneg n),hprod]
 
 theorem normalizer_nonneg (n : ℕ) : 0 ≤ normalizer n :=
-  mul_nonneg (Real.sqrt_nonneg _) (Real.exp_pos _).le
+  mul_nonneg (𝓐             _) (𝒞         _).le
 
 theorem normalizer_pos {n : ℕ} (hn : 0 < n) : 0 < normalizer n :=
-  mul_pos (Real.sqrt_pos.mpr (scale_pos hn)) (Real.exp_pos _)
+  mul_pos (𝒠.mpr          (scale_pos hn)) (𝒞         _)
 
 theorem normalizer_mul_fourthRoot {n : ℕ} (hn : 0 < n) :
     normalizer n*fourthRoot (n : ℝ)=
-      fourthRoot Profile.A*Real.exp (2*Real.sqrt (Profile.A*(n : ℝ))) := by
+      fourthRoot Profile.A*𝒜     (2*𝒝      (Profile.A*(n : ℝ))) := by
   rw [normalizer,exponent_eq hn]
   calc
-    _ = (Real.sqrt (scale n)*fourthRoot (n : ℝ))*
-        Real.exp (2*Real.sqrt (Profile.A*(n : ℝ))) := by ring
+    _ = (𝒝      (scale n)*fourthRoot (n : ℝ))* 𝒜     (2*𝒝      (Profile.A*(n : ℝ))) := by ring
     _ = _ := by rw [sqrt_scale_mul_fourthRoot hn]
 
 theorem rate_pos {n : ℕ} (hn : 0 < n) : 0 < rate n :=
-  div_pos (Real.exp_pos _) (fourthRoot_pos (Nat.cast_pos.mpr hn))
+  div_pos (𝒞         _) (fourthRoot_pos (𝒼.mpr         hn))
 
 theorem normalizer_div_rate {n : ℕ} (hn : 0 < n) :
     normalizer n/rate n=fourthRoot Profile.A := by
   apply (div_eq_iff (rate_pos hn).ne').mpr
   rw [rate,← mul_div_assoc]
-  exact (eq_div_iff (fourthRoot_pos (Nat.cast_pos.mpr hn)).ne').mpr
+  exact (eq_div_iff (fourthRoot_pos (𝒼.mpr         hn)).ne').mpr
     (normalizer_mul_fourthRoot hn)
 
 theorem sharpConstant_pos : 0 < sharpConstant := by
@@ -6167,57 +6134,55 @@ theorem sharpConstant_pos : 0 < sharpConstant := by
   positivity
 
 theorem sharpConstant_eq_rpow :
-    sharpConstant=3/(16*Real.sqrt (6*Real.pi)*Profile.A^(1/4 : ℝ)) := by
+    sharpConstant=3/(16*𝒝      (6*Real.pi)*Profile.A^(1/4 : ℝ)) := by
   rw [sharpConstant,fourthRoot_eq_rpow Profile.A_pos.le]
 
 theorem normalizedConstant_mul_fourthRoot :
     normalizedConstant*fourthRoot Profile.A=sharpConstant := by
   have hroot : fourthRoot Profile.A ≠ 0 := (fourthRoot_pos Profile.A_pos).ne'
-  have h6 : Real.sqrt 6 ≠ 0 := by positivity
-  have hpi : Real.sqrt Real.pi ≠ 0 := (Real.sqrt_pos.mpr Real.pi_pos).ne'
-  have hsq : Real.sqrt Profile.A=(fourthRoot Profile.A)^2 :=
-    (Real.sq_sqrt (Real.sqrt_nonneg Profile.A)).symm
+  have h6 : 𝒝      6 ≠ 0 := by positivity
+  have hpi : 𝒝      Real.pi ≠ 0 := (𝒠.mpr          𝒲       ).ne'
+  have hsq : 𝒝      Profile.A=(fourthRoot Profile.A)^2 :=
+    (𝒭         (𝓐             Profile.A)).symm
   unfold normalizedConstant sharpConstant
-  rw [Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 6) Profile.A,
-    Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 6) Real.pi,hsq]
+  rw [𝓜          (by norm_num : (0 : ℝ) ≤ 6) Profile.A, 𝓜          (by norm_num : (0 : ℝ) ≤ 6) Real.pi,hsq]
   field_simp [hroot,h6,hpi]
 
 theorem sharpModel_eq_rpow (n : ℕ) :
-    sharpModel n=(3/(16*Real.sqrt (6*Real.pi)*Profile.A^(1/4 : ℝ)))*
-      (n : ℝ)^(-(1/4 : ℝ))*Real.exp (2*Real.sqrt (Profile.A*(n : ℝ))) := by
-  rw [sharpModel,sharpConstant_eq_rpow,rate,fourthRoot_eq_rpow (Nat.cast_nonneg n),
-    Real.rpow_neg (Nat.cast_nonneg n),div_eq_mul_inv]
+    sharpModel n=(3/(16*𝒝      (6*Real.pi)*Profile.A^(1/4 : ℝ)))*
+      (n : ℝ)^(-(1/4 : ℝ))*𝒜     (2*𝒝      (Profile.A*(n : ℝ))) := by
+  rw [sharpModel,sharpConstant_eq_rpow,rate,fourthRoot_eq_rpow (𝒴            n), 𝓺          (𝒴            n),div_eq_mul_inv]
   ring
 
 theorem half_normalizer_bound {n : ℕ} (hn : 0 < n) :
-    (1/2 : ℝ)/normalizer n ≤ Real.sqrt (scale n)/(2*Profile.A) := by
+    (1/2 : ℝ)/normalizer n ≤ 𝒝      (scale n)/(2*Profile.A) := by
   have ht := scale_pos hn
-  have hnt : 0 ≤ (n : ℝ)*scale n := mul_nonneg (Nat.cast_nonneg n) ht.le
-  have he : Profile.A/scale n ≤ Real.exp ((n : ℝ)*scale n+Profile.A/scale n) := by
-    have h := Real.add_one_le_exp ((n : ℝ)*scale n+Profile.A/scale n)
+  have hnt : 0 ≤ (n : ℝ)*scale n := mul_nonneg (𝒴            n) ht.le
+  have he : Profile.A/scale n ≤ 𝒜     ((n : ℝ)*scale n+Profile.A/scale n) := by
+    have h := 𝒵                ((n : ℝ)*scale n+Profile.A/scale n)
     linarith
-  have hb : Profile.A ≤ scale n*Real.exp ((n : ℝ)*scale n+Profile.A/scale n) := by
+  have hb : Profile.A ≤ scale n*𝒜     ((n : ℝ)*scale n+Profile.A/scale n) := by
     simpa only [mul_comm] using (div_le_iff₀ ht).mp he
   apply (div_le_div_iff₀ (normalizer_pos hn) (mul_pos (by norm_num : (0 : ℝ) < 2) Profile.A_pos)).mpr
   calc
     (1/2 : ℝ)*(2*Profile.A)=Profile.A := by ring
-    _ ≤ scale n*Real.exp ((n : ℝ)*scale n+Profile.A/scale n) := hb
-    _ = Real.sqrt (scale n)*normalizer n := by
-      rw [normalizer,← mul_assoc,← pow_two,Real.sq_sqrt ht.le]
+    _ ≤ scale n*𝒜     ((n : ℝ)*scale n+Profile.A/scale n) := hb
+    _ = 𝒝      (scale n)*normalizer n := by
+      rw [normalizer,← mul_assoc,← pow_two,𝒭         ht.le]
 
 theorem half_normalizer_tendsto_zero :
     Tendsto (fun n : ℕ => (1/2 : ℝ)/normalizer n) atTop (𝓝 0) := by
-  have hupper : Tendsto (fun n : ℕ => Real.sqrt (scale n)/(2*Profile.A)) atTop (𝓝 0) := by
+  have hupper : Tendsto (fun n : ℕ => 𝒝      (scale n)/(2*Profile.A)) atTop (𝓝 0) := by
     simpa only [zero_div] using sqrt_scale_tendsto_zero.div_const (2*Profile.A)
   apply squeeze_zero'
-    (Filter.Eventually.of_forall (fun n => div_nonneg (by norm_num) (normalizer_nonneg n)))
+    (𝒡                        (fun n => div_nonneg (by norm_num) (normalizer_nonneg n)))
     ((eventually_gt_atTop (0 : ℕ)).mono (fun _ hn => half_normalizer_bound hn)) hupper
 
 theorem t_div_one_sub_exp_neg_tendsto {α : Type*} {l : Filter α} {t : α → ℝ}
     (ht : Tendsto t l (𝓝 0)) (htne : ∀ᶠ k in l, t k ≠ 0) :
-    Tendsto (fun k => t k/(1-Real.exp (-t k))) l (𝓝 1) := by
+    Tendsto (fun k => t k/(1-𝒜     (-t k))) l (𝓝 1) := by
   have hm : Tendsto (fun k => EulerKernel.meanExp (t k)) l (𝓝 1) := by
-    simpa only [EulerKernel.meanExp_zero,Function.comp_def] using
+    simpa only [EulerKernel.meanExp_zero,𝒤             ] using
       (EulerKernel.meanExp_analyticAt 0).continuousAt.tendsto.comp ht
   have hi : Tendsto (fun k => (EulerKernel.meanExp (t k))⁻¹) l (𝓝 1) := by
     simpa only [inv_one] using hm.inv₀ (by norm_num : (1 : ℝ) ≠ 0)
@@ -6226,7 +6191,7 @@ theorem t_div_one_sub_exp_neg_tendsto {α : Type*} {l : Filter α} {t : α → �
   rw [EulerKernel.meanExp_of_ne hk,inv_div]
 
 theorem scale_prefactor_tendsto_one :
-    Tendsto (fun n : ℕ => scale n/(1-Real.exp (-scale n))) atTop (𝓝 1) :=
+    Tendsto (fun n : ℕ => scale n/(1-𝒜     (-scale n))) atTop (𝓝 1) :=
   t_div_one_sub_exp_neg_tendsto scale_tendsto_zero
     (scale_eventually_pos.mono (fun _ hn => hn.ne'))
 
@@ -6259,7 +6224,7 @@ theorem integrable_saddleKernel : Integrable saddleKernel (volume.prod volume) :
 
 theorem iterated_saddleKernel :
     (∫ y : ℝ, ∫ x : ℝ, saddleKernel (y,x)) =
-      ((2*Real.pi/Real.sqrt (6*Profile.A) : ℝ) : ℂ) := by
+      ((2*Real.pi/𝒝      (6*Profile.A) : ℝ) : ℂ) := by
   have h := iterated_integral (by norm_num : (0 : ℝ) < 3/2)
     (half_pos Profile.V0_pos) (3*Profile.u0)
   rw [saddle_determinant] at h
@@ -6267,7 +6232,7 @@ theorem iterated_saddleKernel :
 
 theorem integral_saddleKernel :
     (∫ p : ℝ × ℝ, saddleKernel p ∂(volume.prod volume)) =
-      ((2*Real.pi/Real.sqrt (6*Profile.A) : ℝ) : ℂ) := by
+      ((2*Real.pi/𝒝      (6*Profile.A) : ℝ) : ℂ) := by
   rw [integral_prod _ integrable_saddleKernel]
   exact iterated_saddleKernel
 
@@ -6311,7 +6276,7 @@ theorem Phi_taylor_two (x : ℝ) :
   rw [taylorWithinEval_succ Phi 1, taylorWithinEval_succ Phi 0, taylor_within_zero_eval]
   rw [iteratedDerivWithin_Phi_u0, iteratedDerivWithin_Phi_u0]
   simp only [iteratedDeriv_succ, iteratedDeriv_zero, smul_eq_mul,
-    Nat.factorial_zero, Nat.factorial_one, Nat.cast_one, Phi_u0, hd1, hd2]
+    Nat.factorial_zero, Nat.factorial_one, 𝒳        , Phi_u0, hd1, hd2]
   ring
 
 def phaseRemainder (u : ℝ) : ℝ :=
@@ -6342,7 +6307,7 @@ theorem phase_scaled_identity {t : ℝ} (ht : 0 < t) (z : ℝ) :
       phaseRemainder (u0 + sqrt t * z) * z ^ 2 - (3 / 2 : ℝ) * z ^ 2 := by
   rw [phaseRemainder_identity]
   have hs : (u0 + sqrt t * z - u0) ^ 2 = t * z ^ 2 := by
-    rw [add_sub_cancel_left, mul_pow, Real.sq_sqrt ht.le]
+    rw [add_sub_cancel_left, mul_pow, 𝒭         ht.le]
   rw [hs]
   field_simp
 
@@ -6350,8 +6315,8 @@ theorem scaled_argument_tendsto {α : Type*} {l : Filter α} {t z : α → ℝ} 
     (ht : Tendsto t l (𝓝 0)) (hz : Tendsto z l (𝓝 z0)) :
     Tendsto (fun k => u0 + sqrt (t k) * z k) l (𝓝 u0) := by
   have hc : Tendsto (fun _ : α => u0) l (𝓝 u0) := tendsto_const_nhds
-  have h := hc.add (((Real.continuous_sqrt.tendsto 0).comp ht).mul hz)
-  simpa only [Real.sqrt_zero, zero_mul, add_zero, Function.comp_apply] using h
+  have h := hc.add (((𝒬.tendsto                 0).comp ht).mul hz)
+  simpa only [𝒽          , zero_mul, add_zero, 𝓂               ] using h
 
 theorem phase_scaled_tendsto {α : Type*} {l : Filter α} {t z : α → ℝ} {z0 : ℝ}
     (ht : Tendsto t l (𝓝 0)) (htpos : ∀ᶠ k in l, 0 < t k)
@@ -6365,7 +6330,7 @@ theorem phase_scaled_tendsto {α : Type*} {l : Filter α} {t z : α → ℝ} {z0
   have hlim' : Tendsto
       (fun k => phaseRemainder (u0 + sqrt (t k) * z k) * z k ^ 2 -
         (3 / 2 : ℝ) * z k ^ 2) l (𝓝 (-(3 / 2 : ℝ) * z0 ^ 2)) := by
-    simpa only [zero_mul, zero_sub, neg_mul, Function.comp_apply] using hlim
+    simpa only [zero_mul, zero_sub, neg_mul, 𝓂               ] using hlim
   apply hlim'.congr'
   filter_upwards [htpos] with k hk
   exact (phase_scaled_identity hk (z k)).symm
@@ -6379,7 +6344,7 @@ theorem mean_scaled_identity {t : ℝ} (ht : 0 < t) (z : ℝ) :
       z * dslope M u0 (u0 + sqrt t * z) := by
   have h := sub_smul_dslope M u0 (u0 + sqrt t * z)
   rw [smul_eq_mul, M_u0, add_sub_cancel_left] at h
-  apply (div_eq_iff (Real.sqrt_pos.mpr ht).ne').mpr
+  apply (div_eq_iff (𝒠.mpr          ht).ne').mpr
   nlinarith [h]
 
 theorem mean_scaled_tendsto {α : Type*} {l : Filter α} {t z : α → ℝ} {z0 : ℝ}
@@ -6415,7 +6380,7 @@ def rightSum (f : ℝ → ℝ) (r : ℕ) (t : ℝ) : ℝ :=
 theorem trapezoidal_rightSum (f : ℝ → ℝ) {r : ℕ} (hr : 0 < r) (t : ℝ) :
     trapezoidal_integral f r 0 ((r : ℝ) * t) =
       t * (rightSum f r t - (f ((r : ℝ) * t) - f 0) / 2) := by
-  have hr0 : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hr.ne'
+  have hr0 : (r : ℝ) ≠ 0 := 𝓳.mpr             hr.ne'
   have harg (j : ℕ) :
       ((j : ℝ) + 1) * ((r : ℝ) * t) / (r : ℝ) = ((j : ℝ) + 1) * t := by
     field_simp [hr0]
@@ -6423,11 +6388,11 @@ theorem trapezoidal_rightSum (f : ℝ → ℝ) {r : ℕ} (hr : 0 < r) (t : ℝ) 
   have hsplit : rightSum f r t =
       (∑ j ∈ range (r - 1), f (((j : ℝ) + 1) * t)) + f ((r : ℝ) * t) := by
     unfold rightSum
-    conv_lhs => rw [← Nat.sub_one_add_one_eq_of_pos hr]
+    conv_lhs => rw [← 𝓒                          hr]
     rw [sum_range_succ]
     congr 1
     congr 1
-    simp only [Nat.cast_sub hr, Nat.cast_one, sub_add_cancel]
+    simp only [𝔃         hr, 𝒳        , sub_add_cancel]
   simp only [trapezoidal_integral, sub_zero, zero_add, hstep, harg]
   rw [hsplit]
   ring
@@ -6437,7 +6402,7 @@ theorem rightSum_error_bound {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f)
     (hbound : ∀ x ∈ Icc 0 ((r : ℝ) * t), |iteratedDeriv 2 f x| ≤ D) :
     |t * rightSum f r t - ∫ x in 0..((r : ℝ) * t), f x| ≤
       (r : ℝ) * t ^ 3 * D / 12 + t * |f ((r : ℝ) * t) - f 0| / 2 := by
-  have hrpos : (0 : ℝ) < r := Nat.cast_pos.mpr hr
+  have hrpos : (0 : ℝ) < r := 𝒼.mpr         hr
   have hu : 0 < (r : ℝ) * t := mul_pos hrpos ht
   have hbound' : ∀ x,
       |iteratedDerivWithin 2 f (uIcc 0 ((r : ℝ) * t)) x| ≤ D := by
@@ -6488,11 +6453,11 @@ theorem rightSum_error_uniform {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f)
   have hrt : 0 ≤ (r : ℝ) * t := by positivity
   have hend : |f ((r : ℝ) * t) - f 0| ≤ 2 * B := by
     have h1 : |f ((r : ℝ) * t)| ≤ B := by
-      simpa only [Real.norm_eq_abs] using hBbound ((r : ℝ) * t) ⟨hrt, hu⟩
-    have h0 : |f 0| ≤ B := by simpa only [Real.norm_eq_abs] using hBbound 0 hzero
+      simpa only [𝒸            ] using hBbound ((r : ℝ) * t) ⟨hrt, hu⟩
+    have h0 : |f 0| ≤ B := by simpa only [𝒸            ] using hBbound 0 hzero
     exact (abs_sub _ _).trans (by linarith)
   have herr := rightSum_error_bound hf hr ht hD (fun x hx => by
-    simpa only [Real.norm_eq_abs] using hDbound x ⟨hx.1, hx.2.trans hu⟩)
+    simpa only [𝒸            ] using hDbound x ⟨hx.1, hx.2.trans hu⟩)
   have hquadratic : t ^ 2 ≤ t := by nlinarith
   calc
     _ ≤ (r : ℝ) * t ^ 3 * D / 12 + t * |f ((r : ℝ) * t) - f 0| / 2 := herr
@@ -6544,11 +6509,11 @@ open Real Finset
 
 def parameter (j : ℕ) (t : ℝ) : ℝ := exp (-t * ((j : ℝ) + 1))
 
-theorem parameter_pos (j : ℕ) (t : ℝ) : 0 < parameter j t := Real.exp_pos _
+theorem parameter_pos (j : ℕ) (t : ℝ) : 0 < parameter j t := 𝒞         _
 
 theorem parameter_lt_one (j : ℕ) {t : ℝ} (ht : 0 < t) : parameter j t < 1 := by
   unfold parameter
-  rw [Real.exp_lt_one_iff]
+  rw [𝒨               ]
   have hj : 0 < (j : ℝ) + 1 := by positivity
   nlinarith
 
@@ -6556,29 +6521,29 @@ theorem parameter_mean (j : ℕ) {t : ℝ} (ht : 0 < t) :
     parameter j t / (1 - parameter j t) =
       1 / (exp (((j : ℝ) + 1) * t) - 1) := by
   have hx : 0 < ((j : ℝ) + 1) * t := by positivity
-  have he : exp (((j : ℝ) + 1) * t) ≠ 0 := (Real.exp_pos _).ne'
+  have he : exp (((j : ℝ) + 1) * t) ≠ 0 := (𝒞         _).ne'
   have hd : exp (((j : ℝ) + 1) * t) - 1 ≠ 0 :=
     (Profile.exp_sub_one_pos hx).ne'
   unfold parameter
-  rw [show -t * ((j : ℝ) + 1) = -(((j : ℝ) + 1) * t) by ring, Real.exp_neg]
+  rw [show -t * ((j : ℝ) + 1) = -(((j : ℝ) + 1) * t) by ring, 𝓅        ]
   field_simp
 
 theorem parameter_variance (j : ℕ) {t : ℝ} (ht : 0 < t) :
     parameter j t / (1 - parameter j t) ^ 2 =
       exp (((j : ℝ) + 1) * t) / (exp (((j : ℝ) + 1) * t) - 1) ^ 2 := by
   have hx : 0 < ((j : ℝ) + 1) * t := by positivity
-  have he : exp (((j : ℝ) + 1) * t) ≠ 0 := (Real.exp_pos _).ne'
+  have he : exp (((j : ℝ) + 1) * t) ≠ 0 := (𝒞         _).ne'
   have hd : exp (((j : ℝ) + 1) * t) - 1 ≠ 0 :=
     (Profile.exp_sub_one_pos hx).ne'
   unfold parameter
-  rw [show -t * ((j : ℝ) + 1) = -(((j : ℝ) + 1) * t) by ring, Real.exp_neg]
+  rw [show -t * ((j : ℝ) + 1) = -(((j : ℝ) + 1) * t) by ring, 𝓅        ]
   field_simp
 
 theorem parameter_mean_le (j : ℕ) {t : ℝ} (ht : 0 < t) :
     parameter j t / (1 - parameter j t) ≤ 1 / (((j : ℝ) + 1) * t) := by
   rw [parameter_mean j ht]
   apply one_div_le_one_div_of_le (by positivity)
-  have h := Real.add_one_le_exp (((j : ℝ) + 1) * t)
+  have h := 𝒵                (((j : ℝ) + 1) * t)
   linarith
 
 theorem parameter_perturbation_le (j : ℕ) {t : ℝ} (ht : 0 < t) (theta : ℝ) :
@@ -6597,15 +6562,15 @@ def characteristic (r : ℕ) (t theta : ℝ) : ℂ :=
   ∏ j ∈ range r, scalarFactor (parameter j t) (((j : ℝ) + 1) * theta)
 
 def logarithm (r : ℕ) (t theta : ℝ) : ℂ :=
-  ∑ j ∈ range r, Complex.log (scalarFactor (parameter j t) (((j : ℝ) + 1) * theta))
+  ∑ j ∈ range r, 𝒾        (scalarFactor (parameter j t) (((j : ℝ) + 1) * theta))
 
 theorem exp_logarithm (r : ℕ) {t : ℝ} (ht : 0 < t) (theta : ℝ) :
-    Complex.exp (logarithm r t theta) = characteristic r t theta := by
+    𝒪        (logarithm r t theta) = characteristic r t theta := by
   unfold logarithm characteristic
-  rw [Complex.exp_sum]
-  apply Finset.prod_congr rfl
+  rw [𝕘           ]
+  apply 𝓮              rfl
   intro j _hj
-  exact Complex.exp_log (scalarFactor_ne_zero (parameter_pos j t).le
+  exact 𝕞            (scalarFactor_ne_zero (parameter_pos j t).le
     (parameter_lt_one j ht) _)
 
 theorem characteristic_norm (r : ℕ) {t : ℝ} (ht : 0 < t) (theta : ℝ) :
@@ -6614,18 +6579,18 @@ theorem characteristic_norm (r : ℕ) {t : ℝ} (ht : 0 < t) (theta : ℝ) :
         (exp (-t * ((j : ℝ) + 1))) (((j : ℝ) + 1) * theta) := by
   unfold characteristic
   rw [norm_prod]
-  apply Finset.prod_congr rfl
+  apply 𝓮              rfl
   intro j _hj
   exact scalarFactor_norm_majorant (parameter_pos j t).le (parameter_lt_one j ht) _
 
 theorem characteristic_norm_le_one (r : ℕ) {t : ℝ} (ht : 0 < t) (theta : ℝ) :
     ‖characteristic r t theta‖ ≤ 1 := by
   rw [characteristic_norm r ht]
-  apply Finset.prod_le_one
+  apply 𝔊              
   · intro j _hj
-    exact (Fourier.geometricMajorant_pos (Real.exp_pos _).le).le
+    exact (Fourier.geometricMajorant_pos (𝒞         _).le).le
   · intro j _hj
-    exact Fourier.geometricMajorant_le_one (Real.exp_pos _).le
+    exact Fourier.geometricMajorant_le_one (𝒞         _).le
 
 theorem characteristic_continuous (r : ℕ) {t : ℝ} (ht : 0 < t) :
     Continuous (characteristic r t) := by
@@ -6649,13 +6614,12 @@ open Real Set MeasureTheory Finset
 /- adapted from `right_riemann_le_lintegral` in oeis-a000041.R1.H2.R1.H2.lean -/
 private lemma right_riemann_le_lintegral {f : ℝ → ℝ} (hf_anti : AntitoneOn f (Set.Ioi 0))
     (hf_nn : ∀ x > 0, 0 ≤ f x) {t : ℝ} (ht : 0 < t) (M : ℕ) :
-    ENNReal.ofReal (t * ∑ m ∈ Finset.range M, f (((m + 1 : ℕ) : ℝ) * t)) ≤
-      ∫⁻ x in Set.Ioc (0 : ℝ) ((M : ℝ) * t), ENNReal.ofReal (f x) := by
+    𝓉           (t * ∑ m ∈ 𝒥         M, f (((m + 1 : ℕ) : ℝ) * t)) ≤
+      ∫⁻ x in Set.Ioc (0 : ℝ) ((M : ℝ) * t), 𝓉           (f x) := by
   induction M with
   | zero => simp
   | succ M ih =>
-    rw [Finset.sum_range_succ, mul_add,
-      ENNReal.ofReal_add (mul_nonneg ht.le (Finset.sum_nonneg fun m _ => hf_nn _ (by positivity)))
+    rw [𝓈                 , mul_add, 𝕃               (mul_nonneg ht.le (𝕦              fun m _ => hf_nn _ (by positivity)))
         (mul_nonneg ht.le (hf_nn _ (by positivity)))]
     have hsplit : Set.Ioc (0 : ℝ) (((M + 1 : ℕ) : ℝ) * t) =
         Set.Ioc (0 : ℝ) ((M : ℝ) * t) ∪ Set.Ioc ((M : ℝ) * t) (((M + 1 : ℕ) : ℝ) * t) := by
@@ -6672,17 +6636,17 @@ private lemma right_riemann_le_lintegral {f : ℝ → ℝ} (hf_anti : AntitoneOn
         · exact ⟨lt_of_le_of_lt (by positivity) h0, h1⟩
     have hdisj : Disjoint (Set.Ioc (0 : ℝ) ((M : ℝ) * t)) (Set.Ioc ((M : ℝ) * t) (((M + 1 : ℕ) : ℝ) * t)) :=
       Set.disjoint_left.mpr fun x hx1 hx2 => not_lt_of_ge hx1.2 hx2.1
-    rw [hsplit, MeasureTheory.lintegral_union measurableSet_Ioc hdisj]
+    rw [hsplit, 𝔭                          measurableSet_Ioc hdisj]
     refine add_le_add ih ?_
-    have hconst : ENNReal.ofReal (t * f (((M + 1 : ℕ) : ℝ) * t)) =
-        ∫⁻ _ in Set.Ioc ((M : ℝ) * t) (((M + 1 : ℕ) : ℝ) * t), ENNReal.ofReal (f (((M + 1 : ℕ) : ℝ) * t)) := by
-      rw [MeasureTheory.setLIntegral_const, Real.volume_Ioc]
+    have hconst : 𝓉           (t * f (((M + 1 : ℕ) : ℝ) * t)) =
+        ∫⁻ _ in Set.Ioc ((M : ℝ) * t) (((M + 1 : ℕ) : ℝ) * t), 𝓉           (f (((M + 1 : ℕ) : ℝ) * t)) := by
+      rw [𝔬                            , Real.volume_Ioc]
       rw [show ((M + 1 : ℕ) : ℝ) * t - (M : ℝ) * t = t by push_cast; ring]
-      rw [← ENNReal.ofReal_mul (hf_nn _ (by positivity)), mul_comm]
+      rw [← 𝔇               (hf_nn _ (by positivity)), mul_comm]
     rw [hconst]
-    refine MeasureTheory.lintegral_mono_ae (MeasureTheory.ae_restrict_of_forall_mem measurableSet_Ioc fun x hx => ?_)
+    refine 𝔮                            (𝔳                                    measurableSet_Ioc fun x hx => ?_)
     have hxpos : 0 < x := lt_of_le_of_lt (by positivity) hx.1
-    exact ENNReal.ofReal_le_ofReal (hf_anti hxpos (Set.mem_Ioi.mpr (by positivity)) hx.2)
+    exact 𝕂                     (hf_anti hxpos (Set.mem_Ioi.mpr (by positivity)) hx.2)
 
 private theorem scaled_right_riemann {f : ℝ → ℝ} (hf : AntitoneOn f (Ioi 0))
     (hf_nonneg : ∀ x > 0, 0 ≤ f x) (r : ℕ) {t : ℝ} (ht : 0 < t)
@@ -6695,29 +6659,29 @@ private theorem scaled_right_riemann {f : ℝ → ℝ} (hf : AntitoneOn f (Ioi 0
   have h := right_riemann_le_lintegral hf hf_nonneg ht r
   rw [← ofReal_integral_eq_lintegral_ofReal hi.1 h_nonneg] at h
   rw [le_div_iff₀ ht, intervalIntegral.integral_of_le hr, mul_comm]
-  exact (ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae h_nonneg)).mp h
+  exact (𝕁                         (integral_nonneg_of_ae h_nonneg)).mp h
 
 theorem logEuler_le_integral (r : ℕ) {t : ℝ} (ht : 0 < t) :
     RectangleEuler.logEuler r t ≤ Profile.I ((r : ℝ) * t) / t := by
   have h := scaled_right_riemann Profile.f_strictAntiOn.antitoneOn
     (fun _ hx => (Profile.f_pos hx).le) r ht (Profile.intervalIntegrable_f (by positivity))
-  simpa only [RectangleEuler.logEuler, Profile.f, Profile.I, Nat.cast_succ, neg_mul] using h
+  simpa only [RectangleEuler.logEuler, Profile.f, Profile.I, 𝔥         , neg_mul] using h
 
 def coreWeight (r : ℕ) (β t : ℝ) : ℝ :=
   exp ((r : ℝ) * log 2 - t * ((r : ℝ) ^ 2 + β * (r : ℝ))) * finiteProduct r t
 
 theorem coreWeight_pos (r : ℕ) (β : ℝ) {t : ℝ} (ht : 0 < t) :
-    0 < coreWeight r β t := mul_pos (Real.exp_pos _) (finiteProduct_pos r ht)
+    0 < coreWeight r β t := mul_pos (𝒞         _) (finiteProduct_pos r ht)
 
 theorem coreWeight_eq_exp (r : ℕ) (β : ℝ) {t : ℝ} (ht : 0 < t) :
     coreWeight r β t = exp ((r : ℝ) * log 2 -
       t * ((r : ℝ) ^ 2 + β * (r : ℝ)) + RectangleEuler.logEuler r t) := by
-  rw [coreWeight, ← exp_logEuler r ht, ← Real.exp_add]
+  rw [coreWeight, ← exp_logEuler r ht, ← 𝒰        ]
 
 theorem coreWeight_le_phase (r : ℕ) {β t : ℝ} (hβ : 0 ≤ β) (ht : 0 < t) :
     coreWeight r β t ≤ exp (Profile.Phi ((r : ℝ) * t) / t) := by
   rw [coreWeight_eq_exp r β ht]
-  apply Real.exp_le_exp.mpr
+  apply 𝒧.mpr           
   have h := logEuler_le_integral r ht
   have hid : Profile.Phi ((r : ℝ) * t) / t =
       (r : ℝ) * log 2 - t * (r : ℝ) ^ 2 + Profile.I ((r : ℝ) * t) / t := by
@@ -6731,7 +6695,7 @@ theorem coreWeight_le_gaussian (r : ℕ) {β t : ℝ} (hβ : 0 ≤ β) (ht : 0 <
     coreWeight r β t ≤
       exp ((Profile.A - ((r : ℝ) * t - Profile.u0) ^ 2) / t) := by
   apply (coreWeight_le_phase r hβ ht).trans
-  apply Real.exp_le_exp.mpr
+  apply 𝒧.mpr           
   exact div_le_div_of_nonneg_right (Profile.Phi_le_gaussian (by positivity)) ht.le
 
 theorem coreWeight_correction_exact {r : ℕ} {β t : ℝ} (hr : 0 < r) (ht : 0 < t) :
@@ -6746,7 +6710,7 @@ theorem coreWeight_correction_exact {r : ℕ} {β t : ℝ} (hr : 0 < r) (ht : 0 
     unfold Profile.Phi
     field_simp
     ring
-  rw [← hexp, Real.exp_add]
+  rw [← hexp, 𝒰        ]
   ring
 
 end LineSize.EulerKernel
@@ -6762,7 +6726,7 @@ open Finset
 def zeroCode (_u : Unit) : CoreTuple 0 :=
   ⟨∅,by simp,(tupleCoreLength_zero_iff ∅ (by simp)).mpr rfl⟩
 
-theorem zeroCode_surjective : Function.Surjective zeroCode := by
+theorem zeroCode_surjective : 𝓑                zeroCode := by
   rintro ⟨S,hlarge,hcore⟩
   refine ⟨(),?_⟩
   apply Subtype.ext
@@ -6785,13 +6749,13 @@ def oneCode (z : ℕ) : CoreTuple 1 :=
 theorem oneCode_cost (z : ℕ) : tupleCost (oneCode z).val=3+z :=
   tupleCost_singleton (3+z)
 
-theorem oneCode_injective : Function.Injective oneCode := by
+theorem oneCode_injective : 𝓓               oneCode := by
   intro z w heq
   have hcost := congrArg (fun S : CoreTuple 1 => tupleCost S.val) heq
   rw [oneCode_cost,oneCode_cost] at hcost
   omega
 
-theorem oneCode_surjective : Function.Surjective oneCode := by
+theorem oneCode_surjective : 𝓑                oneCode := by
   rintro ⟨S,hlarge,hcore⟩
   have hcard : S.card=1 := by
     rw [tuple_card_eq_small_core S hlarge (by omega),hcore]
@@ -6810,7 +6774,7 @@ theorem oneCodeEquiv_cost (z : ℕ) : tupleCost (oneCodeEquiv z).val=3+z :=
   oneCode_cost z
 
 theorem twoList_sorted (u v : ℕ) : ([4+u+v,3+v] : List ℕ).SortedGT := by
-  rw [List.sortedGT_iff_pairwise, List.pairwise_cons]
+  rw [𝓸                      , List.pairwise_cons]
   refine ⟨?_, by simp⟩
   intro s hs
   have heq : s = 3 + v := List.mem_singleton.mp hs
@@ -6819,7 +6783,7 @@ theorem twoList_sorted (u v : ℕ) : ([4+u+v,3+v] : List ℕ).SortedGT := by
 def twoSet (u v : ℕ) : Finset ℕ := ([4+u+v,3+v] : List ℕ).toFinset
 
 theorem twoSet_card (u v : ℕ) : (twoSet u v).card=2 := by
-  rw [twoSet,List.toFinset_card_of_nodup (twoList_sorted u v).nodup]
+  rw [twoSet,𝓷                        (twoList_sorted u v).nodup]
   rfl
 
 theorem twoSet_at_zero (u v : ℕ) : tupleAt (twoSet u v) 0=4+u+v := by
@@ -6832,7 +6796,7 @@ theorem twoSet_at_one (u v : ℕ) : tupleAt (twoSet u v) 1=3+v := by
 
 theorem twoSet_large (u v : ℕ) : ∀ s ∈ twoSet u v, 3 ≤ s := by
   intro s hs
-  simp only [twoSet,List.mem_toFinset,List.mem_cons,List.mem_nil_iff,or_false] at hs
+  simp only [twoSet,𝓲             ,𝔟         ,𝔘            ,or_false] at hs
   omega
 
 theorem twoSet_coreLength (u v : ℕ) : tupleCoreLength (twoSet u v)=2 := by
@@ -6852,7 +6816,7 @@ theorem twoSet_coreLength (u v : ℕ) : tupleCoreLength (twoSet u v)=2 := by
 theorem twoSet_cost (u v : ℕ) : tupleCost (twoSet u v)=6+u+2*v := by
   unfold tupleCost
   rw [twoSet_card]
-  simp only [pointCost,sum_range_succ,sum_range_zero,Nat.zero_add,Nat.sub_zero,
+  simp only [pointCost,sum_range_succ,sum_range_zero,Nat.zero_add,𝔦        ,
     twoSet_at_zero,twoSet_at_one]
   omega
 
@@ -6862,7 +6826,7 @@ def twoCode (p : ℕ × ℕ) : CoreTuple 2 :=
 theorem twoCode_cost (p : ℕ × ℕ) : tupleCost (twoCode p).val=6+p.1+2*p.2 :=
   twoSet_cost p.1 p.2
 
-theorem twoCode_injective : Function.Injective twoCode := by
+theorem twoCode_injective : 𝓓               twoCode := by
   intro p q heq
   have hzero := congrArg (fun S : CoreTuple 2 => tupleAt S.val 0) heq
   have hone := congrArg (fun S : CoreTuple 2 => tupleAt S.val 1) heq
@@ -6872,7 +6836,7 @@ theorem twoCode_injective : Function.Injective twoCode := by
   rw [twoSet_at_one,twoSet_at_one] at hone
   exact Prod.ext (by omega) (by omega)
 
-theorem twoCode_surjective : Function.Surjective twoCode := by
+theorem twoCode_surjective : 𝓑                twoCode := by
   rintro ⟨S,hlarge,hcore⟩
   have hcard : S.card=2 := by
     rw [tuple_card_eq_small_core S hlarge (by omega),hcore]
@@ -6887,7 +6851,7 @@ theorem twoCode_surjective : Function.Surjective twoCode := by
     3+(tupleAt S 1-3)] : List ℕ).toFinset=S
   rw [hfirst,hsecond]
   ext s
-  simp only [List.mem_toFinset,List.mem_cons,List.mem_nil_iff,or_false]
+  simp only [𝓲             ,𝔟         ,𝔘            ,or_false]
   constructor
   · rintro (rfl | rfl)
     · exact tupleAt_mem S 0 (by omega)
@@ -7003,7 +6967,7 @@ theorem Arrangement.card_pointsOfEdges (A : Arrangement) {n : ℕ}
     (hE : ∀ e ∈ E, e.1 < e.2 ∧ e.2 < n) :
     (A.pointsOfEdges hn E).card = E.card := by
   unfold pointsOfEdges
-  apply Finset.card_image_of_injOn
+  apply 𝓵                      
   intro e he f hf hef
   have h := (A.indexed_meet_eq_iff hn e.1 e.2 f.1 f.2
     (hE e he).1 (hE e he).2 (hE f hf).1 (hE f hf).2).mp hef
@@ -7014,7 +6978,7 @@ theorem Arrangement.pointsOfEdges_subset (A : Arrangement) {n : ℕ}
     (hE : ∀ e ∈ E, e.1 < e.2 ∧ e.2 < n) :
     A.pointsOfEdges hn E ⊆ A.points := by
   intro p hp
-  obtain ⟨e,he,rfl⟩ := Finset.mem_image.mp hp
+  obtain ⟨e,he,rfl⟩ := 𝒦.mp             hp
   have hi : e.1 < n := by have := hE e he; omega
   exact A.intersection_mem _ (A.carrierAt_mem hn e.1 hi)
     _ (A.carrierAt_mem hn e.2 (hE e he).2)
@@ -7050,11 +7014,11 @@ theorem exists_padding_point (C : Finset Carrier) (P : Finset Point)
   obtain ⟨x,hxD,hxF⟩ := exists_point_avoiding D F
   have hxP : x ∉ P := by
     intro hp
-    exact hxF (Finset.mem_union_left _ (Finset.mem_union_left _ hp))
+    exact hxF (𝒶                  _ (𝒶                  _ hp))
   have hxother : ∀ c ∈ C, ¬OnCarrier c x := by
     intro c hc hxc
     have he := meet_unique D c (hslope c hc) x hxD hxc
-    exact hxF (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨c,hc,he.symm⟩))
+    exact hxF (𝒻                   _ (𝒦.mpr             ⟨c,hc,he.symm⟩))
   refine ⟨x,hxP,hxother,noExtraLine_insert_point C P x hP ?_⟩
   intro p hp q hq hpq hxL
   have hne : carrierLine D ≠ line[ℝ,p,q] := by
@@ -7065,8 +7029,8 @@ theorem exists_padding_point (C : Finset Carrier) (P : Finset Point)
     exact left_mem_affineSpan_pair _ _ _
   apply False.elim
   apply hxF
-  apply Finset.mem_union_left
-  apply Finset.mem_union_right
+  apply 𝒶                 
+  apply 𝒻                  
   exact secant_forbidden P (graphPoint D 0) (graphPoint D 1) p q x hp hq hne
     ((mem_carrierLine D x).mpr hxD) hxL
 
@@ -7076,12 +7040,12 @@ theorem pad_points (C : Finset Carrier) (P : Finset Point)
       ∀ c ∈ C, carrierPoints Q c = carrierPoints P c := by
   classical
   induction m with
-  | zero => exact ⟨P,Finset.Subset.refl _,by simp,hP,fun _ _ => rfl⟩
+  | zero => exact ⟨P,𝓣               _,by simp,hP,fun _ _ => rfl⟩
   | succ m ih =>
     obtain ⟨Q,hPQ,hcard,hQ,hcounts⟩ := ih
     obtain ⟨x,hxQ,hxother,hnew⟩ := exists_padding_point C Q hQ
-    refine ⟨insert x Q,hPQ.trans (Finset.subset_insert _ _),?_,hnew,?_⟩
-    · rw [Finset.card_insert_of_notMem hxQ,hcard]
+    refine ⟨insert x Q,hPQ.trans (𝔁                 _ _),?_,hnew,?_⟩
+    · rw [𝓆                         hxQ,hcard]
       omega
     · intro c hc
       rw [carrierPoints_insert_off Q c x (hxother c hc),hcounts c hc]
@@ -7116,8 +7080,7 @@ def quadratic (r : ℕ) (t theta : ℝ) : ℂ :=
 theorem sum_termQuadratic (r : ℕ) (t theta : ℝ) :
     (∑ j ∈ range r, termQuadratic j t theta) = quadratic r t theta := by
   unfold termQuadratic quadratic linear EulerKernel.weightedMean EulerKernel.weightedVariance
-  simp only [Finset.sum_sub_distrib, Finset.mul_sum, Finset.sum_div,
-    Complex.ofReal_sum, Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_ofNat]
+  simp only [𝓢                  , 𝓙          , 𝔙          , 𝕉              , 𝓀              , 𝓗              , 𝔀                ]
 
 def cubicConstant (b : ℝ) : ℝ := exp 1 * b ^ 2 + b + 2 / 3
 
@@ -7137,11 +7100,11 @@ theorem scalar_quadratic_identity (j : ℕ) {t : ℝ} (ht : 0 < t) (theta : ℝ)
 theorem term_logarithm_error {b t theta : ℝ} {r j : ℕ}
     (hb : 0 < b) (ht : 0 < t) (hr : (r : ℝ) * t ≤ b) (hj : j ∈ range r)
     (htheta : |theta| ≤ t / 2) (hbtheta : b * |theta| ≤ t) :
-    ‖Complex.log (scalarFactor (parameter j t) (((j : ℝ) + 1) * theta)) -
+    ‖𝒾        (scalarFactor (parameter j t) (((j : ℝ) + 1) * theta)) -
       termQuadratic j t theta‖ ≤ cubicConstant b * |theta| ^ 3 / t ^ 3 := by
   have hs : 0 < (j : ℝ) + 1 := by positivity
   have hsr : (j : ℝ) + 1 ≤ (r : ℝ) := by
-    exact_mod_cast Nat.succ_le_iff.mpr (Finset.mem_range.mp hj)
+    exact_mod_cast 𝓶.mpr            (𝓃.mp             hj)
   have hst : ((j : ℝ) + 1) * t ≤ b :=
     (mul_le_mul_of_nonneg_right hsr ht.le).trans hr
   have hx : |((j : ℝ) + 1) * theta| ≤ 1 := by
@@ -7159,11 +7122,11 @@ theorem term_logarithm_error {b t theta : ℝ} {r j : ℕ}
   have ha2 := pow_le_pow_left₀ ha0 ha 2
   have ha3 := pow_le_pow_left₀ ha0 ha 3
   have hcoefficient := add_le_add
-    (add_le_add (mul_le_mul_of_nonneg_left ha (Real.exp_pos 1).le) ha2)
+    (add_le_add (mul_le_mul_of_nonneg_left ha (𝒞         1).le) ha2)
     (mul_le_mul_of_nonneg_left ha3 (by norm_num : (0 : ℝ) ≤ 2 / 3))
   have hs2 := pow_le_pow_left₀ (mul_pos hs ht).le hst 2
   have hcompact := add_le_add_right
-    (add_le_add (mul_le_mul_of_nonneg_left hs2 (Real.exp_pos 1).le) hst) (2 / 3 : ℝ)
+    (add_le_add (mul_le_mul_of_nonneg_left hs2 (𝒞         1).le) hst) (2 / 3 : ℝ)
   calc
     _ ≤ (exp 1 * (parameter j t / (1 - parameter j t)) +
         (parameter j t / (1 - parameter j t)) ^ 2 +
@@ -7190,19 +7153,18 @@ theorem logarithm_quadratic_error {b t theta : ℝ} (r : ℕ)
       b * cubicConstant b * |theta| ^ 3 / t ^ 4 := by
   have hid : logarithm r t theta - quadratic r t theta =
       ∑ j ∈ range r,
-        (Complex.log (scalarFactor (parameter j t) (((j : ℝ) + 1) * theta)) -
+        (𝒾        (scalarFactor (parameter j t) (((j : ℝ) + 1) * theta)) -
           termQuadratic j t theta) := by
-    rw [Finset.sum_sub_distrib, sum_termQuadratic]
+    rw [𝓢                  , sum_termQuadratic]
     rfl
   rw [hid]
   calc
     _ ≤ ∑ j ∈ range r,
-        ‖Complex.log (scalarFactor (parameter j t) (((j : ℝ) + 1) * theta)) -
+        ‖𝒾        (scalarFactor (parameter j t) (((j : ℝ) + 1) * theta)) -
           termQuadratic j t theta‖ := norm_sum_le _ _
-    _ ≤ ∑ _j ∈ range r, cubicConstant b * |theta| ^ 3 / t ^ 3 :=
-      Finset.sum_le_sum (fun j hj => term_logarithm_error hb ht hr hj htheta hbtheta)
+    _ ≤ ∑ _j ∈ range r, cubicConstant b * |theta| ^ 3 / t ^ 3 := 𝔏              (fun j hj => term_logarithm_error hb ht hr hj htheta hbtheta)
     _ = (r : ℝ) * (cubicConstant b * |theta| ^ 3 / t ^ 3) := by
-      rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+      rw [𝕪            , 𝕹             , nsmul_eq_mul]
     _ = ((r : ℝ) * t) * cubicConstant b * |theta| ^ 3 / t ^ 4 := by
       field_simp
     _ ≤ b * cubicConstant b * |theta| ^ 3 / t ^ 4 := by
@@ -7231,7 +7193,7 @@ theorem productDenominator_pos {u : ℝ} (hu : 0 < u) : 0 < productDenominator u
 theorem productDenominator_mono : Monotone productDenominator := by
   intro u v huv
   unfold productDenominator
-  have he : exp (-v) ≤ exp (-u) := Real.exp_le_exp.mpr (neg_le_neg huv)
+  have he : exp (-v) ≤ exp (-u) := 𝒧.mpr            (neg_le_neg huv)
   exact mul_le_mul_of_nonneg_left (sub_le_sub_left he 1) (by positivity)
 
 theorem correctionError_uniform {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
@@ -7254,20 +7216,20 @@ theorem coreWeight_le_compact {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
   obtain ⟨C, hC, hbound⟩ := correctionError_uniform ha hb
   let K := exp C / sqrt (productDenominator a)
   have hda := productDenominator_pos ha
-  refine ⟨K, div_pos (Real.exp_pos _) (Real.sqrt_pos.mpr hda), ?_⟩
+  refine ⟨K, div_pos (𝒞         _) (𝒠.mpr          hda), ?_⟩
   intro r β t hβ hr ht ht1 hau hub
-  have hu : 0 < (r : ℝ) * t := mul_pos (Nat.cast_pos.mpr hr) ht
+  have hu : 0 < (r : ℝ) * t := mul_pos (𝒼.mpr         hr) ht
   have hdu := productDenominator_pos hu
   have hden := productDenominator_mono hau
   have hs : sqrt (t / productDenominator ((r : ℝ) * t)) ≤
       sqrt t / sqrt (productDenominator a) := by
-    rw [← Real.sqrt_div ht.le]
-    exact Real.sqrt_le_sqrt (div_le_div_of_nonneg_left ht.le hda hden)
+    rw [← 𝓹          ht.le]
+    exact 𝔔              (div_le_div_of_nonneg_left ht.le hda hden)
   have he : regularError r t - stirlingError r ≤ C :=
     ((le_abs_self _).trans (hbound r t hr ht hau hub)).trans (by nlinarith)
   have hp : exp (Profile.Phi ((r : ℝ) * t) / t - β * ((r : ℝ) * t)) ≤
       exp (Profile.Phi ((r : ℝ) * t) / t) := by
-    apply Real.exp_le_exp.mpr
+    apply 𝒧.mpr           
     have hnonneg : 0 ≤ β * ((r : ℝ) * t) := mul_nonneg hβ hu.le
     linarith
   rw [coreWeight_correction_exact hr ht]
@@ -7277,8 +7239,8 @@ theorem coreWeight_le_compact {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     _ ≤ exp (Profile.Phi ((r : ℝ) * t) / t) *
         (sqrt t / sqrt (productDenominator a)) * exp C := by
       exact mul_le_mul
-        (mul_le_mul hp hs (Real.sqrt_nonneg _) (Real.exp_pos _).le)
-        (Real.exp_le_exp.mpr he) (Real.exp_pos _).le (by positivity)
+        (mul_le_mul hp hs (𝓐             _) (𝒞         _).le)
+        (𝒧.mpr            he) (𝒞         _).le (by positivity)
     _ = K * sqrt t * exp (Profile.Phi ((r : ℝ) * t) / t) := by dsimp [K]; ring
 
 def normalizedWeight (r : ℕ) (β t : ℝ) : ℝ :=
@@ -7286,20 +7248,20 @@ def normalizedWeight (r : ℕ) (β t : ℝ) : ℝ :=
 
 theorem normalizedWeight_pos (r : ℕ) (β : ℝ) {t : ℝ} (ht : 0 < t) :
     0 < normalizedWeight r β t :=
-  div_pos (coreWeight_pos r β ht) (mul_pos (Real.sqrt_pos.mpr ht) (Real.exp_pos _))
+  div_pos (coreWeight_pos r β ht) (mul_pos (𝒠.mpr          ht) (𝒞         _))
 
 theorem normalizedWeight_le_global (r : ℕ) {β t : ℝ} (hβ : 0 ≤ β) (ht : 0 < t) :
     normalizedWeight r β t ≤
       (sqrt t)⁻¹ * exp (-((r : ℝ) * t - Profile.u0) ^ 2 / t) := by
-  have hs : sqrt t ≠ 0 := (Real.sqrt_pos.mpr ht).ne'
-  have he : exp (Profile.A / t) ≠ 0 := (Real.exp_pos _).ne'
+  have hs : sqrt t ≠ 0 := (𝒠.mpr          ht).ne'
+  have he : exp (Profile.A / t) ≠ 0 := (𝒞         _).ne'
   have h := div_le_div_of_nonneg_right (coreWeight_le_gaussian r hβ ht)
     (show 0 ≤ sqrt t * exp (Profile.A / t) by positivity)
   unfold normalizedWeight
   apply h.trans_eq
-  rw [sub_div, Real.exp_sub]
+  rw [sub_div, 𝓱        ]
   rw [show -((r : ℝ) * t - Profile.u0) ^ 2 / t =
-    -(((r : ℝ) * t - Profile.u0) ^ 2 / t) by ring, Real.exp_neg]
+    -(((r : ℝ) * t - Profile.u0) ^ 2 / t) by ring, 𝓅        ]
   field_simp
 
 theorem normalizedWeight_correction_exact {r : ℕ} {β t : ℝ} (hr : 0 < r) (ht : 0 < t) :
@@ -7307,18 +7269,18 @@ theorem normalizedWeight_correction_exact {r : ℕ} {β t : ℝ} (hr : 0 < r) (h
       exp ((Profile.Phi ((r : ℝ) * t) - Profile.A) / t - β * ((r : ℝ) * t)) /
         sqrt (productDenominator ((r : ℝ) * t)) *
           exp (regularError r t - stirlingError r) := by
-  have hs : sqrt t ≠ 0 := (Real.sqrt_pos.mpr ht).ne'
-  have he : exp (Profile.A / t) ≠ 0 := (Real.exp_pos _).ne'
+  have hs : sqrt t ≠ 0 := (𝒠.mpr          ht).ne'
+  have he : exp (Profile.A / t) ≠ 0 := (𝒞         _).ne'
   rw [normalizedWeight, coreWeight_correction_exact hr ht]
   change exp (Profile.Phi ((r : ℝ) * t) / t - β * ((r : ℝ) * t)) *
     sqrt (t / productDenominator ((r : ℝ) * t)) * exp (regularError r t - stirlingError r) /
       (sqrt t * exp (Profile.A / t)) = _
-  rw [Real.sqrt_div ht.le]
+  rw [𝓹          ht.le]
   have hexp : (Profile.Phi ((r : ℝ) * t) - Profile.A) / t - β * ((r : ℝ) * t) =
       (Profile.Phi ((r : ℝ) * t) / t - β * ((r : ℝ) * t)) - Profile.A / t := by ring
   have hratio : exp ((Profile.Phi ((r : ℝ) * t) - Profile.A) / t - β * ((r : ℝ) * t)) =
       exp (Profile.Phi ((r : ℝ) * t) / t - β * ((r : ℝ) * t)) / exp (Profile.A / t) := by
-    rw [hexp, Real.exp_sub]
+    rw [hexp, 𝓱        ]
   rw [hratio]
   field_simp
 
@@ -7350,7 +7312,7 @@ theorem exactCoreSizes_eq_empty_of_gt (r n : ℕ) (h : n < r) :
 
 theorem exactCount_eq_sum_coreCounts (n : ℕ) :
     exactCount n=∑ r ∈ range (n+1), (exactCoreSizes r n).card := by
-  have hmap : Set.MapsTo tupleCoreLength (↑(exactSizes n) : Set (Finset ℕ))
+  have hmap : 𝔓       tupleCoreLength (↑(exactSizes n) : Set (Finset ℕ))
       (↑(range (n+1)) : Set ℕ) := by
     intro S hS
     have hcost := ((mem_exactSizes n S).mp hS).2
@@ -7426,12 +7388,12 @@ theorem twoGapEquiv_cost (c : Unit × (Fin 2 → ℕ)) :
 instance tailChoiceFintype (r : ℕ) : Fintype (TailChoice r) :=
   Fintype.ofFinset (Ico 3 r).powerset (fun _ => mem_powerset)
 
-theorem card_tailChoice (r : ℕ) : Fintype.card (TailChoice r)=2^(r-3) := by
+theorem card_tailChoice (r : ℕ) : 𝔝         (TailChoice r)=2^(r-3) := by
   let : Fintype {T : Finset ℕ // T ⊆ Ico 3 r} := tailChoiceFintype r
   calc
-    Fintype.card (TailChoice r)=((Ico 3 r).powerset).card :=
+    𝔝         (TailChoice r)=((Ico 3 r).powerset).card :=
       Fintype.card_of_subtype (Ico 3 r).powerset (fun _ => mem_powerset)
-    _ = 2^(r-3) := by rw [card_powerset,Nat.card_Ico]
+    _ = 2^(r-3) := by rw [card_powerset,𝔫        ]
 
 def largeGapEquiv (r : ℕ) (hr : 3 ≤ r) :
     ((Fin 2 × TailChoice r) × (Fin r → ℕ)) ≃ CoreTuple r :=
@@ -7453,7 +7415,7 @@ theorem largeCoreTerm_eq_codeSeries (r : ℕ) :
   rw [Fintype.sum_prod_type]
   simp only [sum_const,card_univ,card_tailChoice]
   rw [Fin.sum_univ_two]
-  simp only [Fin.val_zero,Fin.val_one,Nat.mul_zero,Nat.mul_one,add_zero]
+  simp only [Fin.val_zero,Fin.val_one,𝔨        ,𝔴       ,add_zero]
   rw [← smul_add]
   unfold largeCoreTerm
   congr 1
@@ -7511,20 +7473,20 @@ theorem Arrangement.carrierPoints_pointsOfEdges (A : Arrangement) {n : ℕ}
   rw [mem_carrierPoints]
   constructor
   · rintro ⟨hp,hon⟩
-    obtain ⟨e,he,rfl⟩ := Finset.mem_image.mp hp
+    obtain ⟨e,he,rfl⟩ := 𝒦.mp             hp
     have hindex := hE e he
     have hpair := (A.indexed_meet_on_iff hn e.1 e.2 i
       (by omega) hindex.2 hi hindex.1.ne).mp hon
-    apply Finset.mem_image.mpr
-    refine ⟨e,Finset.mem_filter.mpr ⟨he,?_⟩,rfl⟩
+    apply 𝒦.mpr            
+    refine ⟨e,𝒺.mpr              ⟨he,?_⟩,rfl⟩
     rcases hpair with hfirst | hsecond
     · exact Or.inl hfirst.symm
     · exact Or.inr hsecond.symm
   · intro hp
-    obtain ⟨e,he,rfl⟩ := Finset.mem_image.mp hp
-    obtain ⟨he,hpair⟩ := Finset.mem_filter.mp he
+    obtain ⟨e,he,rfl⟩ := 𝒦.mp             hp
+    obtain ⟨he,hpair⟩ := 𝒺.mp              he
     have hindex := hE e he
-    refine ⟨Finset.mem_image.mpr ⟨e,he,rfl⟩,?_⟩
+    refine ⟨𝒦.mpr             ⟨e,he,rfl⟩,?_⟩
     apply (A.indexed_meet_on_iff hn e.1 e.2 i
       (by omega) hindex.2 hi hindex.1.ne).mpr
     rcases hpair with hfirst | hsecond
@@ -7540,7 +7502,7 @@ theorem Arrangement.card_carrierPoints_pointsOfEdges (A : Arrangement) {n : ℕ}
   rw [A.carrierPoints_pointsOfEdges hn E hE i hi]
   apply A.card_pointsOfEdges
   intro e he
-  exact hE e (Finset.mem_filter.mp he).1
+  exact hE e (𝒺.mp              he).1
 
 theorem Arrangement.selected_point_degree (A : Arrangement) (d : ℕ → ℕ)
     (k r : ℕ) (hk : A.carriers.card=k) (i : ℕ) (hi : i < k) :
@@ -7581,11 +7543,11 @@ open scoped Topology
 
 theorem rescaled_cubic_identity {t : ℝ} (ht : 0 < t) (y : ℝ) :
     |t * sqrt t * y| ^ 3 / t ^ 4 = sqrt t * |y| ^ 3 := by
-  have hs : 0 < sqrt t := Real.sqrt_pos.mpr ht
+  have hs : 0 < sqrt t := 𝒠.mpr          ht
   have hs3 : sqrt t ^ 3 = sqrt t * t := by
     calc
       sqrt t ^ 3 = sqrt t * (sqrt t) ^ 2 := by ring
-      _ = sqrt t * t := by rw [Real.sq_sqrt ht.le]
+      _ = sqrt t * t := by rw [𝒭         ht.le]
   rw [abs_mul, abs_of_pos (mul_pos ht hs), mul_pow, mul_pow, hs3]
   field_simp
 
@@ -7594,7 +7556,7 @@ theorem logarithm_scaled_error_bound {b t y : ℝ} (r : ℕ)
     (hy : sqrt t * |y| ≤ 1 / 2) (hby : b * (sqrt t * |y|) ≤ 1) :
     ‖logarithm r t (t * sqrt t * y) - quadratic r t (t * sqrt t * y)‖ ≤
       b * cubicConstant b * sqrt t * |y| ^ 3 := by
-  have hs : 0 < sqrt t := Real.sqrt_pos.mpr ht
+  have hs : 0 < sqrt t := 𝒠.mpr          ht
   have htheta : |t * sqrt t * y| ≤ t / 2 := by
     rw [abs_mul, abs_of_pos (mul_pos ht hs)]
     nlinarith [mul_le_mul_of_nonneg_left hy ht.le]
@@ -7616,8 +7578,8 @@ theorem logarithm_scaled_error_tendsto {α : Type*} {l : Filter α}
     Tendsto (fun k => logarithm (r k) (t k) (t k * sqrt (t k) * y) -
       quadratic (r k) (t k) (t k * sqrt (t k) * y)) l (𝓝 0) := by
   have hsqrt : Tendsto (fun k => sqrt (t k)) l (𝓝 0) := by
-    simpa only [Real.sqrt_zero, Function.comp_def] using
-      (Real.continuous_sqrt.tendsto 0).comp ht
+    simpa only [𝒽          , 𝒤             ] using
+      (𝒬.tendsto                 0).comp ht
   have hy : Tendsto (fun k => sqrt (t k) * |y|) l (𝓝 0) := by
     simpa only [zero_mul] using hsqrt.mul_const |y|
   have hc : Tendsto (fun _ : α => b) l (𝓝 b) := tendsto_const_nhds
@@ -7637,7 +7599,7 @@ theorem logarithm_scaled_error_tendsto {α : Type*} {l : Filter α}
       l (𝓝 0) := by
     simpa only [mul_zero, zero_mul] using (hC.mul hsqrt).mul_const (|y| ^ 3)
   apply tendsto_zero_iff_norm_tendsto_zero.mpr
-  exact squeeze_zero' (Filter.Eventually.of_forall (fun k => norm_nonneg _)) hbound hlimit
+  exact squeeze_zero' (𝒡                        (fun k => norm_nonneg _)) hbound hlimit
 
 end LineSize.Geometric
 end
@@ -7655,24 +7617,24 @@ def coreCoordinate (r : ℕ) (t : ℝ) : ℝ :=
 
 theorem coreCoordinate_square (r : ℕ) {t : ℝ} (ht : 0 < t) :
     (coreCoordinate r t) ^ 2 = ((r : ℝ) * t - Profile.u0) ^ 2 / t := by
-  rw [coreCoordinate, div_pow, Real.sq_sqrt ht.le]
+  rw [coreCoordinate, div_pow, 𝒭         ht.le]
 
 theorem coreCoordinate_identity (r : ℕ) {t : ℝ} (ht : 0 < t) :
     (r : ℝ) * t = Profile.u0 + sqrt t * coreCoordinate r t := by
-  have hs : sqrt t ≠ 0 := (Real.sqrt_pos.mpr ht).ne'
+  have hs : sqrt t ≠ 0 := (𝒠.mpr          ht).ne'
   unfold coreCoordinate
   field_simp
   ring
 
 theorem coreCoordinate_grid (r : ℕ) {t : ℝ} (ht : 0 < t) :
     -Profile.u0 / sqrt t + sqrt t * (r : ℝ) = coreCoordinate r t := by
-  have hs : sqrt t ≠ 0 := (Real.sqrt_pos.mpr ht).ne'
+  have hs : sqrt t ≠ 0 := (𝒠.mpr          ht).ne'
   apply (eq_div_iff hs).mpr
   change (-Profile.u0 / sqrt t + sqrt t * (r : ℝ)) * sqrt t =
     (r : ℝ) * t - Profile.u0
   calc
     _ = -Profile.u0 + (sqrt t) ^ 2 * (r : ℝ) := by field_simp
-    _ = _ := by rw [Real.sq_sqrt ht.le]; ring
+    _ = _ := by rw [𝒭         ht.le]; ring
 
 theorem normalizedWeight_global_gaussian (r : ℕ) {β t : ℝ}
     (hβ : 0 ≤ β) (ht : 0 < t) :
@@ -7688,8 +7650,8 @@ theorem normalizedWeight_compact_gaussian {a b : ℝ} (ha : 0 < a) (hb : 0 < b) 
   obtain ⟨K, hK, hbound⟩ := coreWeight_le_compact ha hb
   refine ⟨K, hK, ?_⟩
   intro r β t hβ hr ht ht1 hau hub
-  have hs : sqrt t ≠ 0 := (Real.sqrt_pos.mpr ht).ne'
-  have he : exp (Profile.A / t) ≠ 0 := (Real.exp_pos _).ne'
+  have hs : sqrt t ≠ 0 := (𝒠.mpr          ht).ne'
+  have he : exp (Profile.A / t) ≠ 0 := (𝒞         _).ne'
   have hd : 0 < sqrt t * exp (Profile.A / t) := by positivity
   have hphi : (Profile.Phi ((r : ℝ) * t) - Profile.A) / t ≤
       -(coreCoordinate r t) ^ 2 := by
@@ -7703,10 +7665,10 @@ theorem normalizedWeight_compact_gaussian {a b : ℝ} (ha : 0 < a) (hb : 0 < b) 
           (sqrt t * exp (Profile.A / t)) :=
       div_le_div_of_nonneg_right (hbound r β t hβ hr ht ht1 hau hub) hd.le
     _ = K * exp ((Profile.Phi ((r : ℝ) * t) - Profile.A) / t) := by
-      rw [sub_div, Real.exp_sub]
+      rw [sub_div, 𝓱        ]
       field_simp
     _ ≤ K * exp (-(coreCoordinate r t) ^ 2) :=
-      mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hphi) hK.le
+      mul_le_mul_of_nonneg_left (𝒧.mpr            hphi) hK.le
 
 theorem normalizedWeight_gaussian_bound :
     ∃ C : ℝ, 0 < C ∧ ∀ (r : ℕ) (β t : ℝ), 0 ≤ β → 0 < t → t ≤ 1 →
@@ -7722,7 +7684,7 @@ theorem normalizedWeight_gaussian_bound :
   refine ⟨C, hC, ?_⟩
   intro r β t hβ ht ht1
   let z := coreCoordinate r t
-  have hs : 0 < sqrt t := Real.sqrt_pos.mpr ht
+  have hs : 0 < sqrt t := 𝒠.mpr          ht
   by_cases hu : δ ≤ (r : ℝ) * t ∧ (r : ℝ) * t ≤ 3 * Profile.u0 / 2
   · have hrR : (0 : ℝ) < r := by nlinarith [hu.1]
     have hr : 0 < r := by exact_mod_cast hrR
@@ -7731,7 +7693,7 @@ theorem normalizedWeight_gaussian_bound :
       dsimp [C]
       nlinarith [abs_nonneg z]
     exact (hcompact r β t hβ hr ht ht1 hu.1 hu.2).trans
-      (mul_le_mul_of_nonneg_right hcoeff (Real.exp_pos _).le)
+      (mul_le_mul_of_nonneg_right hcoeff (𝒞         _).le)
   · have hgap : δ ≤ |(r : ℝ) * t - Profile.u0| := by
       by_cases hlo : (r : ℝ) * t < δ
       · apply (show δ ≤ -((r : ℝ) * t - Profile.u0) by dsimp [δ] at *; linarith).trans
@@ -7756,7 +7718,7 @@ theorem normalizedWeight_gaussian_bound :
       simp only [div_eq_mul_inv, one_mul]
       nlinarith [mul_nonneg hK.le (abs_nonneg z)]
     exact (normalizedWeight_global_gaussian r hβ ht).trans
-      (mul_le_mul_of_nonneg_right (hinv.trans hcoeff) (Real.exp_pos _).le)
+      (mul_le_mul_of_nonneg_right (hinv.trans hcoeff) (𝒞         _).le)
 
 end LineSize.EulerKernel
 end
@@ -7771,7 +7733,7 @@ open Finset PowerSeries
 
 theorem coeff_coreTerm_eq_zero_of_gt (r n : ℕ) (h : n < r) :
     coeff n (coreTerm r)=0 := by
-  rw [coeff_coreTerm,exactCoreSizes_eq_empty_of_gt r n h,card_empty,Nat.cast_zero]
+  rw [coeff_coreTerm,exactCoreSizes_eq_empty_of_gt r n h,card_empty,𝓠         ]
 
 theorem coeff_largeCoreTerm_eq_zero_of_gt (r n : ℕ) (hr : 3 ≤ r) (h : n < r) :
     coeff n (largeCoreTerm r)=0 := by
@@ -7820,14 +7782,14 @@ theorem Arrangement.fill_prefix (A : Arrangement) (k r : ℕ)
     (hbase : ∀ i < k, (carrierPoints P (A.carrierAt hk i)).card=g i)
     (hcapacity : ∀ i < r, g i ≤ d i) :
     ∃ Q : Finset Point, P ⊆ Q ∧
-      Q.card=P.card+(∑ i ∈ Finset.range r, (d i-g i)) ∧
+      Q.card=P.card+(∑ i ∈ 𝒥         r, (d i-g i)) ∧
       NoExtraLine A.carriers Q ∧
       ∀ i < k, (carrierPoints Q (A.carrierAt hk i)).card =
         if i < r then d i else g i := by
   classical
   have hfill : ∀ m, m ≤ r →
       ∃ Q : Finset Point, P ⊆ Q ∧
-        Q.card=P.card+(∑ i ∈ Finset.range m, (d i-g i)) ∧
+        Q.card=P.card+(∑ i ∈ 𝒥         m, (d i-g i)) ∧
         NoExtraLine A.carriers Q ∧
         ∀ i < k, (carrierPoints Q (A.carrierAt hk i)).card =
           if i < m then d i else g i := by
@@ -7835,7 +7797,7 @@ theorem Arrangement.fill_prefix (A : Arrangement) (k r : ℕ)
     induction m with
     | zero =>
       intro hm
-      refine ⟨P,Finset.Subset.refl _,by simp,hP,?_⟩
+      refine ⟨P,𝓣               _,by simp,hP,?_⟩
       intro i hi
       simpa using hbase i hi
     | succ m ih =>
@@ -7846,7 +7808,7 @@ theorem Arrangement.fill_prefix (A : Arrangement) (k r : ℕ)
       obtain ⟨R,hQR,hRcard,hR,hnewcounts⟩ := fill_carrier A.carriers Q
         (A.carrierAt hk m) (A.carrierAt_mem hk m hmk) A.slopes hQ (d m-g m)
       refine ⟨R,hPQ.trans hQR,?_,hR,?_⟩
-      · rw [hRcard,hQcard,Finset.sum_range_succ]
+      · rw [hRcard,hQcard,𝓈                 ]
         omega
       · intro i hi
         rw [hnewcounts _ (A.carrierAt_mem hk i hi),hcounts i hi]
@@ -7919,21 +7881,21 @@ theorem extra_perturbation_tendsto {α : Type*} {l : Filter α} {t : α → ℝ}
     (ht : Tendsto t l (𝓝 0)) (htpos : ∀ᶠ k in l, 0 < t k) (y : ℝ) :
     Tendsto (fun k => perturbation (exp (-t k)) (t k * sqrt (t k) * y)) l (𝓝 0) := by
   have hsqrt : Tendsto (fun k => sqrt (t k)) l (𝓝 0) := by
-    simpa only [Real.sqrt_zero, Function.comp_def] using
-      (Real.continuous_sqrt.tendsto 0).comp ht
+    simpa only [𝒽          , 𝒤             ] using
+      (𝒬.tendsto                 0).comp ht
   have hlim : Tendsto (fun k => sqrt (t k) * |y|) l (𝓝 0) := by
     simpa only [zero_mul] using hsqrt.mul_const |y|
   have hbound : ∀ᶠ k in l,
       ‖perturbation (exp (-t k)) (t k * sqrt (t k) * y)‖ ≤ sqrt (t k) * |y| := by
     filter_upwards [htpos] with k hk
     have h := parameter_perturbation_le 0 hk (t k * sqrt (t k) * y)
-    have hs : 0 < sqrt (t k) := Real.sqrt_pos.mpr hk
+    have hs : 0 < sqrt (t k) := 𝒠.mpr          hk
     have hid : |t k * sqrt (t k) * y| / t k = sqrt (t k) * |y| := by
       rw [abs_mul, abs_of_pos (mul_pos hk hs)]
       field_simp
-    simpa only [parameter, Nat.cast_zero, zero_add, mul_one, one_mul, hid] using h
+    simpa only [parameter, 𝓠         , zero_add, mul_one, one_mul, hid] using h
   apply tendsto_zero_iff_norm_tendsto_zero.mpr
-  exact squeeze_zero' (Filter.Eventually.of_forall (fun k => norm_nonneg _)) hbound hlim
+  exact squeeze_zero' (𝒡                        (fun k => norm_nonneg _)) hbound hlim
 
 theorem extra_factor_tendsto {α : Type*} {l : Filter α} {t : α → ℝ}
     (ht : Tendsto t l (𝓝 0)) (htpos : ∀ᶠ k in l, 0 < t k) (y : ℝ) :
@@ -7944,7 +7906,7 @@ theorem extra_factor_tendsto {α : Type*} {l : Filter α} {t : α → ℝ}
   simp only [sub_zero, inv_one] at hinv
   apply hinv.congr'
   filter_upwards [htpos] with k hk
-  have hq : exp (-t k) < 1 := by rw [Real.exp_lt_one_iff]; linarith
+  have hq : exp (-t k) < 1 := by rw [𝒨               ]; linarith
   exact (scalarFactor_eq_inv_one_sub hq _).symm
 
 theorem centered_quadratic_rescaled (r : ℕ) {t : ℝ} (ht : 0 < t) (s y : ℝ) :
@@ -7954,7 +7916,7 @@ theorem centered_quadratic_rescaled (r : ℕ) {t : ℝ} (ht : 0 < t) (s y : ℝ)
   have hsq : (t * sqrt t * y) ^ 2 = t ^ 3 * y ^ 2 := by
     calc
       _ = t ^ 2 * (sqrt t) ^ 2 * y ^ 2 := by ring
-      _ = _ := by rw [Real.sq_sqrt ht.le]; ring
+      _ = _ := by rw [𝒭         ht.le]; ring
   unfold quadratic
   rw [← add_sub_assoc, ← linear_add]
   have hm : s * (t * sqrt t * y) +
@@ -7975,9 +7937,9 @@ theorem centered_product_tendsto {α : Type*} {l : Filter α}
     Tendsto (fun k => phase (s k * (t k * sqrt (t k) * y)) *
       characteristic (r k) (t k) (t k * sqrt (t k) * y) *
         scalarFactor (exp (-t k)) (t k * sqrt (t k) * y)) l
-      (𝓝 (Complex.exp (linear (m * y) - ((v * y ^ 2 / 2 : ℝ) : ℂ)))) := by
+      (𝓝 (𝒪        (linear (m * y) - ((v * y ^ 2 / 2 : ℝ) : ℂ)))) := by
   have hmean := (linear_continuous.tendsto (m * y)).comp (hm.mul_const y)
-  have hvariance := (Complex.continuous_ofReal.tendsto (v * y ^ 2 / 2)).comp
+  have hvariance := (𝓋.tendsto                      (v * y ^ 2 / 2)).comp
     ((hv.mul_const (y ^ 2)).div_const 2)
   have hpoly := hmean.sub hvariance
   have herr := logarithm_scaled_error_tendsto hb ht htpos hr y
@@ -7989,16 +7951,16 @@ theorem centered_product_tendsto {α : Type*} {l : Filter α}
       (𝓝 (linear (m * y) - ((v * y ^ 2 / 2 : ℝ) : ℂ))) := by
     apply hsum.congr'
     filter_upwards [htpos] with k hk
-    dsimp only [Function.comp_apply]
+    dsimp only [𝓂               ]
     rw [← centered_quadratic_rescaled (r k) hk (s k) y]
     ring
-  have hexp := (Complex.continuous_exp.tendsto _).comp hlog
+  have hexp := (𝕡.tendsto                   _).comp hlog
   have hresult := hexp.mul (extra_factor_tendsto ht htpos y)
   simp only [mul_one] at hresult
   apply hresult.congr'
   filter_upwards [htpos] with k hk
-  dsimp only [Function.comp_apply]
-  rw [Complex.exp_add, exp_logarithm (r k) hk, phase, linear]
+  dsimp only [𝓂               ]
+  rw [𝓌           , exp_logarithm (r k) hk, phase, linear]
 
 end LineSize.Geometric
 end
@@ -8060,10 +8022,10 @@ theorem correctionError_tendsto {α : Type*} {l : Filter α}
   have hC : Tendsto (fun _ : α => C) l (𝓝 C) := tendsto_const_nhds
   have hlim : Tendsto (fun k => C * t k) l (𝓝 0) := by
     simpa only [mul_zero] using hC.mul ht
-  have habs := squeeze_zero' (Filter.Eventually.of_forall (fun k =>
+  have habs := squeeze_zero' (𝒡                        (fun k =>
     abs_nonneg (regularError (r k) (t k) - stirlingError (r k)))) hmajorant hlim
   rw [tendsto_zero_iff_norm_tendsto_zero]
-  simpa only [Real.norm_eq_abs] using habs
+  simpa only [𝒸            ] using habs
 
 theorem core_phase_tendsto {α : Type*} {l : Filter α}
     {r : α → ℕ} {t : α → ℝ} {z0 : ℝ}
@@ -8085,21 +8047,21 @@ theorem normalizedWeight_tendsto {α : Type*} {l : Filter α}
   have hphase := core_phase_tendsto ht htpos hz
   have hβ : Tendsto (fun _ : α => β) l (𝓝 β) := tendsto_const_nhds
   have hexponent := hphase.sub (hβ.mul hu)
-  have hnum := (Real.continuous_exp.tendsto _).comp hexponent
+  have hnum := (𝓔.tendsto                _).comp hexponent
   have hden : Tendsto (fun k => productDenominator ((r k : ℝ) * t k))
       l (𝓝 Real.pi) := by
-    simpa only [Function.comp_def, productDenominator_u0] using
+    simpa only [𝒤             , productDenominator_u0] using
       productDenominator_continuous.continuousAt.tendsto.comp hu
-  have hsqrt := (Real.continuous_sqrt.tendsto Real.pi).comp hden
+  have hsqrt := (𝒬.tendsto                 Real.pi).comp hden
   have herror := correctionError_tendsto ht htpos hz
-  have he := (Real.continuous_exp.tendsto 0).comp herror
-  have hlim := (hnum.div hsqrt (Real.sqrt_pos.mpr Real.pi_pos).ne').mul he
+  have he := (𝓔.tendsto                0).comp herror
+  have hlim := (hnum.div hsqrt (𝒠.mpr          𝒲       ).ne').mul he
   have hvalue :
       exp (-(3 / 2 : ℝ) * z0 ^ 2 - β * Profile.u0) / sqrt Real.pi * exp 0 =
         exp (-β * Profile.u0) / sqrt Real.pi * exp (-(3 / 2 : ℝ) * z0 ^ 2) := by
-    rw [Real.exp_zero, mul_one,
+    rw [𝓍         , mul_one,
       show -(3 / 2 : ℝ) * z0 ^ 2 - β * Profile.u0 =
-        -β * Profile.u0 + -(3 / 2 : ℝ) * z0 ^ 2 by ring, Real.exp_add]
+        -β * Profile.u0 + -(3 / 2 : ℝ) * z0 ^ 2 by ring, 𝒰        ]
     ring
   rw [hvalue] at hlim
   apply hlim.congr'
@@ -8132,7 +8094,7 @@ theorem linePoints_eq_carrierPoints (P : Finset Point) (D : Carrier)
 
 theorem hasLineSize_of_carrier_count (P : Finset Point) (D : Carrier) (s : ℕ)
     (hcount : (carrierPoints P D).card=s) (hs : 2 ≤ s) : HasLineSize P s := by
-  obtain ⟨a,b,ha,hb,hab⟩ := Finset.one_lt_card_iff.mp
+  obtain ⟨a,b,ha,hb,hab⟩ := 𝓽.mp                  
     (show 1 < (carrierPoints P D).card by omega)
   obtain ⟨haP,haD⟩ := (mem_carrierPoints P D a).mp ha
   obtain ⟨hbP,hbD⟩ := (mem_carrierPoints P D b).mp hb
@@ -8143,7 +8105,7 @@ theorem carrier_of_large_line (C : Finset Carrier) (P : Finset Point)
     (hP : NoExtraLine C P) (s : ℕ) (hs : HasLineSize P s) (hlarge : 3 ≤ s) :
     ∃ c ∈ C, (carrierPoints P c).card=s := by
   obtain ⟨a,ha,b,hb,hab,hcard⟩ := hs
-  obtain ⟨p,q,r,hp,hq,hr,hpq,hpr,hqr⟩ := Finset.two_lt_card_iff.mp
+  obtain ⟨p,q,r,hp,hq,hr,hpq,hpr,hqr⟩ := 𝕥.mp                  
     (show 2 < (linePoints P a b).card by omega)
   obtain ⟨hpP,hpL⟩ := (mem_linePoints P a b p).mp hp
   obtain ⟨hqP,hqL⟩ := (mem_linePoints P a b q).mp hq
@@ -8159,20 +8121,20 @@ theorem large_record_of_carrier_realization (A : Arrangement) (k : ℕ)
     (hP : NoExtraLine A.carriers P)
     (hcount : ∀ i < k, (carrierPoints P (A.carrierAt hk i)).card=d i)
     (hlarge : ∀ i < k, 3 ≤ d i) :
-    largeLineSizeRecord P=(Finset.range k).image d := by
+    largeLineSizeRecord P=(𝒥         k).image d := by
   classical
   ext s
-  rw [mem_largeLineSizeRecord,Finset.mem_image]
+  rw [mem_largeLineSizeRecord,𝒦            ]
   constructor
   · rintro ⟨hs,hbig⟩
     obtain ⟨c,hc,hcs⟩ := carrier_of_large_line A.carriers P hP s hs hbig
     obtain ⟨i,hi,he⟩ := A.carrierAt_surjective hk c hc
-    refine ⟨i,Finset.mem_range.mpr hi,?_⟩
+    refine ⟨i,𝓃.mpr             hi,?_⟩
     have h := hcount i hi
     rw [he,hcs] at h
     exact h.symm
   · rintro ⟨i,hi,rfl⟩
-    have hik := Finset.mem_range.mp hi
+    have hik := 𝓃.mp             hi
     exact ⟨hasLineSize_of_carrier_count P _ (d i) (hcount i hik)
       (by have := hlarge i hik; omega),hlarge i hik⟩
 
@@ -8223,9 +8185,9 @@ private theorem tendsto_zero_of_eventually_abs_le {α : Type*} {l : Filter α}
     {e s : α → ℝ} (hs : Tendsto s l (𝓝 0))
     (hbound : ∀ᶠ k in l, |e k| ≤ s k) : Tendsto e l (𝓝 0) := by
   have habs := squeeze_zero'
-    (Filter.Eventually.of_forall (fun k => abs_nonneg (e k))) hbound hs
+    (𝒡                        (fun k => abs_nonneg (e k))) hbound hs
   rw [tendsto_zero_iff_norm_tendsto_zero]
-  simpa only [Real.norm_eq_abs] using habs
+  simpa only [𝒸            ] using habs
 
 theorem weightedVariance_scaled_tendsto {α : Type*} {l : Filter α}
     {r : α → ℕ} {t : α → ℝ} {z0 : ℝ}
@@ -8272,7 +8234,7 @@ theorem weightedMean_scaled_error_tendsto {α : Type*} {l : Filter α}
         (∫ x in 0..((r k : ℝ) * t k), Profile.meanKernel x)) / sqrt (t k)|
         ≤ C * sqrt (t k) := by
     filter_upwards [htpos, ht1, hcompact] with k hk hk1 hkc
-    have hs : 0 < sqrt (t k) := Real.sqrt_pos.mpr hk
+    have hs : 0 < sqrt (t k) := 𝒠.mpr          hk
     rw [abs_div, abs_of_pos hs]
     calc
       _ ≤ (C * t k) / sqrt (t k) :=
@@ -8280,8 +8242,8 @@ theorem weightedMean_scaled_error_tendsto {α : Type*} {l : Filter α}
       _ = C * sqrt (t k) := by rw [mul_div_assoc, Real.div_sqrt]
   have hC : Tendsto (fun _ : α => C) l (𝓝 C) := tendsto_const_nhds
   have hsqrt : Tendsto (fun k => sqrt (t k)) l (𝓝 0) := by
-    simpa only [Real.sqrt_zero, Function.comp_def] using
-      (Real.continuous_sqrt.tendsto 0).comp ht
+    simpa only [𝒽          , 𝒤             ] using
+      (𝒬.tendsto                 0).comp ht
   exact tendsto_zero_of_eventually_abs_le
     (by simpa only [mul_zero] using hC.mul hsqrt) hmajorant
 
@@ -8301,7 +8263,7 @@ theorem centeredMean_scaled_identity (r : ℕ) {t : ℝ} (ht : 0 < t) (β : ℝ)
           (∫ x in 0..((r : ℝ) * t), Profile.meanKernel x)) / sqrt t := by
   exact centered_mean_algebra (r : ℝ) (weightedMean r t)
     (∫ x in 0..((r : ℝ) * t), Profile.meanKernel x) Profile.A β (sqrt t) t
-    (Real.sqrt_pos.mpr ht).ne' (Real.sq_sqrt ht.le)
+    (𝒠.mpr          ht).ne' (𝒭         ht.le)
 
 theorem centeredMean_scaled_tendsto {α : Type*} {l : Filter α}
     {r : α → ℕ} {t : α → ℝ} {z0 : ℝ} (β : ℝ)
@@ -8318,8 +8280,8 @@ theorem centeredMean_scaled_tendsto {α : Type*} {l : Filter α}
     rw [← coreCoordinate_identity (r k) hk]
   have hβ : Tendsto (fun _ : α => β) l (𝓝 β) := tendsto_const_nhds
   have hsqrt : Tendsto (fun k => sqrt (t k)) l (𝓝 0) := by
-    simpa only [Real.sqrt_zero, Function.comp_def] using
-      (Real.continuous_sqrt.tendsto 0).comp ht
+    simpa only [𝒽          , 𝒤             ] using
+      (𝒬.tendsto                 0).comp ht
   have hlinear : Tendsto (fun k => β * ((r k : ℝ) * t k) * sqrt (t k))
       l (𝓝 0) := by
     simpa only [mul_zero] using
@@ -8342,16 +8304,15 @@ namespace LineSize
 theorem hasLineSize_card_of_collinear (P : Finset Point)
     (hP : Collinear ℝ (P : Set Point)) (hcard : 2 ≤ P.card) :
     HasLineSize P P.card := by
-  obtain ⟨a,b,ha,hb,hab⟩ := Finset.one_lt_card_iff.mp (show 1 < P.card by omega)
-  exact ⟨a,ha,b,hb,hab,congrArg Finset.card
+  obtain ⟨a,b,ha,hb,hab⟩ := 𝓽.mp                   (show 1 < P.card by omega)
+  exact ⟨a,ha,b,hb,hab,congrArg 𝕼       
     (linePoints_eq_self_of_collinear P hP a b ha hb hab)⟩
 
 theorem collinear_of_hasLineSize_card (P : Finset Point)
     (hs : HasLineSize P P.card) : Collinear ℝ (P : Set Point) := by
   classical
   obtain ⟨a,ha,b,hb,hab,hcard⟩ := hs
-  have hpoints : linePoints P a b=P :=
-    Finset.eq_of_subset_of_card_le (linePoints_subset P a b) hcard.ge
+  have hpoints : linePoints P a b=P := 𝕵                           (linePoints_subset P a b) hcard.ge
   apply (collinear_iff_of_mem (k := ℝ) (show a ∈ (P : Set Point) from ha)).mpr
   refine ⟨(b -ᵥ a : Point),?_⟩
   intro q hq
@@ -8364,7 +8325,7 @@ theorem lineSizeRecord_eq_singleton_of_collinear (P : Finset Point)
     (hP : Collinear ℝ (P : Set Point)) (hcard : 2 ≤ P.card) :
     lineSizeRecord P={P.card} := by
   ext s
-  rw [mem_lineSizeRecord,Finset.mem_singleton]
+  rw [mem_lineSizeRecord,𝓊                ]
   constructor
   · exact hasLineSize_eq_card_of_collinear P hP
   · rintro rfl
@@ -8425,7 +8386,7 @@ theorem recordLargePart_injOn_attainable (n : ℕ) :
 theorem attainable_large_records (n : ℕ) :
     (attainableRecords n).image recordLargePart=feasibleSizes n := by
   ext S
-  rw [Finset.mem_image,feasibleSizes_iff_realizable]
+  rw [𝒦            ,feasibleSizes_iff_realizable]
   constructor
   · rintro ⟨R,hR,hRS⟩
     obtain ⟨P,hP,hPR⟩ := (mem_attainableRecords n R).mp hR
@@ -8437,7 +8398,7 @@ theorem attainable_large_records (n : ℕ) :
 theorem lineSizeCount_eq_tupleCount (n : ℕ) : lineSizeCount n=tupleCount n := by
   unfold lineSizeCount tupleCount
   rw [← attainable_large_records]
-  exact (Finset.card_image_of_injOn (recordLargePart_injOn_attainable n)).symm
+  exact (𝓵                       (recordLargePart_injOn_attainable n)).symm
 
 end LineSize
 end
@@ -8463,18 +8424,17 @@ def gaussianCoefficient (β : ℝ) (p : ℝ × ℝ) : ℂ :=
 
 theorem centeredCharacteristic_norm_le (r : ℕ) (β : ℝ) {t : ℝ} (ht : 0 < t) (y : ℝ) :
     ‖centeredCharacteristic r β t y‖ ≤ Lattice.scaledMajorant r t y := by
-  have hq : exp (-t) < 1 := by rw [Real.exp_lt_one_iff]; linarith
+  have hq : exp (-t) < 1 := by rw [𝒨               ]; linarith
   rw [centeredCharacteristic, norm_mul, norm_mul, phase_norm, one_mul,
     characteristic_norm r ht]
   change Lattice.scaledMajorant r t y * ‖scalarFactor (exp (-t)) (t * sqrt t * y)‖ ≤ _
   exact mul_le_of_le_one_right (Lattice.scaledMajorant_nonneg r t y)
-    (scalarFactor_norm_le_one (Real.exp_pos _).le hq _)
+    (scalarFactor_norm_le_one (𝒞         _).le hq _)
 
 theorem normalizedCoefficient_norm_le (r : ℕ) (β : ℝ) {t : ℝ} (ht : 0 < t) (y : ℝ) :
     ‖normalizedCoefficient r β t y‖ ≤
       EulerKernel.normalizedWeight r β t * Lattice.scaledMajorant r t y := by
-  rw [normalizedCoefficient, norm_mul,
-    Complex.norm_of_nonneg (EulerKernel.normalizedWeight_pos r β ht).le]
+  rw [normalizedCoefficient, norm_mul, 𝒣                   (EulerKernel.normalizedWeight_pos r β ht).le]
   exact mul_le_mul_of_nonneg_left (centeredCharacteristic_norm_le r β ht y)
     (EulerKernel.normalizedWeight_pos r β ht).le
 
@@ -8491,10 +8451,10 @@ theorem normalizedCoefficient_gaussian_bound :
 
 theorem centeredCharacteristic_continuous (r : ℕ) (β : ℝ) {t : ℝ} (ht : 0 < t) :
     Continuous (centeredCharacteristic r β t) := by
-  have hq : exp (-t) < 1 := by rw [Real.exp_lt_one_iff]; linarith
+  have hq : exp (-t) < 1 := by rw [𝒨               ]; linarith
   have htheta : Continuous (fun y : ℝ => t * sqrt t * y) := by fun_prop
   have hc := (characteristic_continuous r ht).comp htheta
-  have he := (scalarFactor_continuous (Real.exp_pos (-t)).le hq).comp htheta
+  have he := (scalarFactor_continuous (𝒞         (-t)).le hq).comp htheta
   have hp : Continuous (fun y : ℝ =>
       phase (((r : ℝ) ^ 2 + β * (r : ℝ) - Profile.A / t ^ 2) * (t * sqrt t * y))) := by
     unfold phase
@@ -8510,7 +8470,7 @@ theorem centeredCharacteristic_tendsto {α : Type*} {l : Filter α}
     (ht : Tendsto t l (𝓝 0)) (htpos : ∀ᶠ k in l, 0 < t k)
     (hz : Tendsto (fun k => EulerKernel.coreCoordinate (r k) (t k)) l (𝓝 z0)) (y : ℝ) :
     Tendsto (fun k => centeredCharacteristic (r k) β (t k) y) l
-      (𝓝 (Complex.exp (linear ((z0 * (3 * Profile.u0)) * y) -
+      (𝓝 (𝒪        (linear ((z0 * (3 * Profile.u0)) * y) -
         ((Profile.V0 * y ^ 2 / 2 : ℝ) : ℂ)))) := by
   have hu0 := Profile.u0_pos
   have hr : ∀ᶠ k in l, (r k : ℝ) * t k ≤ 3 * Profile.u0 / 2 :=
@@ -8519,15 +8479,14 @@ theorem centeredCharacteristic_tendsto {α : Type*} {l : Filter α}
       (((r k : ℝ) ^ 2 + β * (r k : ℝ) - Profile.A / t k ^ 2) +
         EulerKernel.weightedMean (r k) (t k))) l (𝓝 (z0 * (3 * Profile.u0))) := by
     apply (EulerKernel.centeredMean_scaled_tendsto β ht htpos hz).congr'
-    exact Filter.Eventually.of_forall (fun k => by ring)
+    exact 𝒡                        (fun k => by ring)
   exact centered_product_tendsto (show 0 < 3 * Profile.u0 / 2 by positivity)
     ht htpos hr hm (EulerKernel.weightedVariance_scaled_tendsto ht htpos hz) y
 
 theorem gaussianCoefficient_factor (β y x : ℝ) :
-    (((exp (-β * Profile.u0) / sqrt Real.pi * exp (-(3 / 2 : ℝ) * x ^ 2)) : ℝ) : ℂ) *
-      Complex.exp (linear ((x * (3 * Profile.u0)) * y) -
+    (((exp (-β * Profile.u0) / sqrt Real.pi * exp (-(3 / 2 : ℝ) * x ^ 2)) : ℝ) : ℂ) * 𝒪        (linear ((x * (3 * Profile.u0)) * y) -
         ((Profile.V0 * y ^ 2 / 2 : ℝ) : ℂ)) = gaussianCoefficient β (y, x) := by
-  rw [Complex.ofReal_mul, Complex.ofReal_exp, mul_assoc, ← Complex.exp_add]
+  rw [𝓀              , 𝓖              , mul_assoc, ← 𝓌           ]
   unfold gaussianCoefficient GaussianIntegral.saddleKernel GaussianIntegral.kernel linear
   congr 2
   push_cast
@@ -8539,19 +8498,19 @@ theorem normalizedCoefficient_tendsto {α : Type*} {l : Filter α}
     (hz : Tendsto (fun k => EulerKernel.coreCoordinate (r k) (t k)) l (𝓝 z0)) (y : ℝ) :
     Tendsto (fun k => normalizedCoefficient (r k) β (t k) y)
       l (𝓝 (gaussianCoefficient β (y, z0))) := by
-  have hw := (Complex.continuous_ofReal.tendsto _).comp
+  have hw := (𝓋.tendsto                      _).comp
     (EulerKernel.normalizedWeight_tendsto β ht htpos hz)
   have hc := centeredCharacteristic_tendsto β ht htpos hz y
   have h := hw.mul hc
   rw [gaussianCoefficient_factor] at h
-  simpa only [Function.comp_apply, normalizedCoefficient] using h
+  simpa only [𝓂               , normalizedCoefficient] using h
 
 theorem integral_gaussianCoefficient (β : ℝ) :
     (∫ p : ℝ × ℝ, gaussianCoefficient β p ∂(volume.prod volume)) =
       ((exp (-β * Profile.u0) / sqrt Real.pi *
         (2 * Real.pi / sqrt (6 * Profile.A)) : ℝ) : ℂ) := by
   unfold gaussianCoefficient
-  rw [integral_const_mul, GaussianIntegral.integral_saddleKernel, Complex.ofReal_mul]
+  rw [integral_const_mul, GaussianIntegral.integral_saddleKernel, 𝓀              ]
 
 end LineSize.Geometric
 end
@@ -8623,8 +8582,7 @@ theorem sum_branchSeries (r : ℕ) :
     (∑ beta : Fin 2, branchSeries r beta)=
       (2^r) • ((PowerSeries.X : PowerSeries ℚ)^(r^2)*
         (1+(PowerSeries.X : PowerSeries ℚ)^r)*(geometric 1*gapSeries r)) := by
-  simp only [Fin.sum_univ_two,branchSeries,Fin.val_zero,Fin.val_one,
-    Nat.mul_zero,Nat.mul_one,add_zero]
+  simp only [Fin.sum_univ_two,branchSeries,Fin.val_zero,Fin.val_one, 𝔨        ,𝔴       ,add_zero]
   rw [← smul_add]
   congr 1
   rw [pow_add]
@@ -8646,7 +8604,7 @@ theorem eight_coeff_cumulativeCore (r n : ℕ) (hr : 3 ≤ r) :
     (8 : ℚ)*coeff n (cumulativeCore r)=∑ beta : Fin 2, coeff n (branchSeries r beta) := by
   have h := congrArg (coeff n) (eight_cumulativeCore r hr)
   rw [map_nsmul,map_sum] at h
-  simpa only [nsmul_eq_mul,Nat.cast_ofNat] using h
+  simpa only [nsmul_eq_mul,𝓎          ] using h
 
 /-- The original domain remains explicit: these branches start at core length three. -/
 theorem eight_coeff_count_split (n : ℕ) :
@@ -8740,7 +8698,7 @@ theorem eight_coeff_count_extension (n : ℕ) :
   have h := congrArg (coeff n) eight_smallCore
   simp only [map_nsmul,map_add] at h
   have hs : (8 : ℚ)*coeff n smallCore=coeff n lowExtension+coeff n extensionCorrection := by
-    simpa only [nsmul_eq_mul,Nat.cast_ofNat] using h
+    simpa only [nsmul_eq_mul,𝓎          ] using h
   rw [eight_coeff_count_split,hs,weightedCoefficient_split]
   ring
 
@@ -8778,14 +8736,14 @@ theorem saddleOrigin_tendsto_atBot {α : Type*} {l : Filter α} {t : α → ℝ}
     (ht : Tendsto t l (𝓝 0)) (htpos : ∀ᶠ k in l, 0 < t k) :
     Tendsto (fun k => saddleOrigin (t k)) l atBot := by
   have hsqrt : Tendsto (fun k => sqrt (t k)) l (𝓝 0) := by
-    simpa only [Real.sqrt_zero, Function.comp_def] using
-      (Real.continuous_sqrt.tendsto 0).comp ht
+    simpa only [𝒽          , 𝒤             ] using
+      (𝒬.tendsto                 0).comp ht
   refine tendsto_atBot.mpr ?_
   intro b
   have hden : 0 < |b| + 1 := by positivity
   have hδ : 0 < Profile.u0 / (|b| + 1) := div_pos Profile.u0_pos hden
   filter_upwards [htpos, hsqrt.eventually (eventually_lt_nhds hδ)] with k hk hsmall
-  have hs : 0 < sqrt (t k) := Real.sqrt_pos.mpr hk
+  have hs : 0 < sqrt (t k) := 𝒠.mpr          hk
   have hprod : sqrt (t k) * (|b| + 1) < Profile.u0 :=
     (lt_div_iff₀ hden).mp hsmall
   have hdiv : |b| + 1 < Profile.u0 / sqrt (t k) :=
@@ -8810,9 +8768,9 @@ theorem saddleIndex_coreCoordinate_tendsto {α : Type*} {l : Filter α} {t : α 
     Tendsto (fun k => EulerKernel.coreCoordinate (saddleIndex (t k) x) (t k))
       l (𝓝 x) := by
   have hsqrt : Tendsto (fun k => sqrt (t k)) l (𝓝 0) := by
-    simpa only [Real.sqrt_zero, Function.comp_def] using
-      (Real.continuous_sqrt.tendsto 0).comp ht
-  have hh : ∀ᶠ k in l, 0 < sqrt (t k) := htpos.mono (fun _ hk => Real.sqrt_pos.mpr hk)
+    simpa only [𝒽          , 𝒤             ] using
+      (𝒬.tendsto                 0).comp ht
+  have hh : ∀ᶠ k in l, 0 < sqrt (t k) := htpos.mono (fun _ hk => 𝒠.mpr          hk)
   have hgrid := Lattice.leftEndpoint_tendsto hh hsqrt
     (saddleOrigin_tendsto_atBot ht htpos) x
   apply hgrid.congr'
@@ -8823,13 +8781,13 @@ theorem saddle_fourier_support_eventually {α : Type*} {l : Filter α} {t : α �
     (ht : Tendsto t l (𝓝 0)) (y : ℝ) :
     ∀ᶠ k in l, |t k * sqrt (t k) * y| ≤ Real.pi := by
   have hsqrt : Tendsto (fun k => sqrt (t k)) l (𝓝 0) := by
-    simpa only [Real.sqrt_zero, Function.comp_def] using
-      (Real.continuous_sqrt.tendsto 0).comp ht
+    simpa only [𝒽          , 𝒤             ] using
+      (𝒬.tendsto                 0).comp ht
   have hy : Tendsto (fun _ : α => y) l (𝓝 y) := tendsto_const_nhds
   have hzero : Tendsto (fun k => t k * sqrt (t k) * y) l (𝓝 0) := by
     simpa only [zero_mul] using (ht.mul hsqrt).mul hy
   have hi : Ioo (-Real.pi) Real.pi ∈ 𝓝 (0 : ℝ) :=
-    Ioo_mem_nhds (by linarith [Real.pi_pos]) Real.pi_pos
+    Ioo_mem_nhds (by linarith [𝒲       ]) 𝒲       
   filter_upwards [hzero.eventually hi] with k hk
   exact (abs_lt.mpr hk).le
 
@@ -8893,7 +8851,7 @@ theorem hasSeriesValue_branchSeries [CharZero K] [CompleteSpace K]
   have h := ((hasSeriesValue_X_pow z (r^2+r*beta.val)).mul
     ((hasSeriesValue_geometric 1 (by omega) z hz).mul
       (hasSeriesValue_gapSeries r z hz))).nsmul (2^r)
-  simpa only [branchSeries,branchValue,Nat.cast_pow,Nat.cast_ofNat,pow_one] using h
+  simpa only [branchSeries,branchValue,Nat.cast_pow,𝓎          ,pow_one] using h
 
 theorem powerSeriesValue_branchSeries (r : ℕ) (beta : Fin 2) (z : ℂ)
     (hz : ‖z‖ < 1) :
@@ -8907,8 +8865,8 @@ def branchIntegral (q : ℝ) (n r : ℕ) (beta : Fin 2) : ℂ :=
 theorem branchIntegral_eq {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1)
     (n r : ℕ) (beta : Fin 2) :
     branchIntegral q n r beta=
-      (2*(Real.pi : ℂ))*(Rat.castHom ℂ (coeff n (branchSeries r beta))*(q : ℂ)^n) := by
-  have hnorm : ‖(q : ℂ)‖ < 1 := by rwa [Complex.norm_of_nonneg hq]
+      (2*(Real.pi : ℂ))*(𝒹        ℂ (coeff n (branchSeries r beta))*(q : ℂ)^n) := by
+  have hnorm : ‖(q : ℂ)‖ < 1 := by rwa [𝒣                   hq]
   have h := powerSeries_integral hq
     (hasSeriesValue_branchSeries r beta (q : ℂ) hnorm) n
   have hfun :
@@ -8928,8 +8886,8 @@ theorem branchIntegral_eq_zero {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1)
     map_zero,zero_mul,mul_zero]
 
 theorem lineSizeCount_extension_complex (n : ℕ) (hn : 3 ≤ n) :
-    (lineSizeCount n : ℂ)=Rat.castHom ℂ (weightedCoefficient n)/8+1/2 := by
-  simpa using congrArg (Rat.castHom ℂ) (lineSizeCount_extension_of_ge_three n hn)
+    (lineSizeCount n : ℂ)=𝒹        ℂ (weightedCoefficient n)/8+1/2 := by
+  simpa using congrArg (𝒹        ℂ) (lineSizeCount_extension_of_ge_three n hn)
 
 end LineSize.Generating.Branches
 end
@@ -8967,8 +8925,8 @@ theorem supportedIntegral_tendsto {α : Type*} {l : Filter α} [l.IsCountablyGen
   have hdata : ∀ᶠ k in l,
       0 < sqrt (t k) ∧ sqrt (t k) ≤ 1 ∧ 0 < t k ∧ t k ≤ a / 64 := by
     filter_upwards [htpos, ht1, hsmall] with k hk hk1 hks
-    refine ⟨Real.sqrt_pos.mpr hk, ?_, hk, hks⟩
-    simpa only [Real.sqrt_one] using Real.sqrt_le_sqrt hk1
+    refine ⟨𝒠.mpr          hk, ?_, hk, hks⟩
+    simpa only [Real.sqrt_one] using 𝔔              hk1
   have hAm : ∀ᶠ k in l, ∀ r : ℕ, Measurable (normalizedCoefficient r β (t k)) := by
     filter_upwards [htpos] with k hk
     intro r
@@ -9010,10 +8968,9 @@ open scoped Interval
 
 theorem circlePoint_pow_phase (q theta : ℝ) (k : ℕ) :
     circlePoint q theta^k=((q^k : ℝ) : ℂ)*Geometric.phase ((k : ℝ)*theta) := by
-  rw [circlePoint,mul_pow,Complex.ofReal_pow,Geometric.phase,
-    ← Complex.exp_nat_mul (Complex.I*(theta : ℂ)) k]
-  have harg : (k : ℂ)*(Complex.I*(theta : ℂ))=
-      Complex.I*(((k : ℝ)*theta : ℝ) : ℂ) := by
+  rw [circlePoint,mul_pow,𝓩              ,Geometric.phase,
+    ← 𝓧                (𝒱     *(theta : ℂ)) k]
+  have harg : (k : ℂ)*(𝒱     *(theta : ℂ))= 𝒱     *(((k : ℝ)*theta : ℝ) : ℂ) := by
     push_cast
     ring
   rw [harg]
@@ -9027,13 +8984,13 @@ theorem inverse_circlePower {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1)
     exact_mod_cast (sub_pos.mpr hpow).ne'
   have hden : 1-circlePoint q theta^k=Geometric.denominator (q^k) ((k : ℝ)*theta) := by
     rw [circlePoint_pow_phase,Geometric.denominator]
-  rw [hden,Geometric.scalarFactor,Complex.ofReal_inv,div_eq_mul_inv,
+  rw [hden,Geometric.scalarFactor,𝕎              ,div_eq_mul_inv,
     ← mul_assoc,inv_mul_cancel₀ hne,one_mul]
 
 theorem inverse_circlePoint {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1) (theta : ℝ) :
     (1-circlePoint q theta)⁻¹=
       (((1-q)⁻¹ : ℝ) : ℂ)*Geometric.scalarFactor q theta := by
-  simpa only [pow_one,Nat.cast_one,one_mul] using
+  simpa only [pow_one,𝒳        ,one_mul] using
     inverse_circlePower hq hq1 1 (by omega) theta
 
 theorem inverse_circleProduct {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1)
@@ -9046,9 +9003,9 @@ theorem inverse_circleProduct {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1)
         Geometric.scalarFactor (q^(j+1)) (((j : ℝ)+1)*theta) := by
       apply prod_congr rfl
       intro j _hj
-      simpa only [Nat.cast_add,Nat.cast_one] using
+      simpa only [𝓇        ,𝒳        ] using
         inverse_circlePower hq hq1 (j+1) (by omega) theta
-    _ = _ := by rw [prod_mul_distrib,← Complex.ofReal_prod]
+    _ = _ := by rw [prod_mul_distrib,← 𝕌               ]
 
 theorem frequency_branch (n r : ℕ) (beta : Fin 2) (theta : ℝ) :
     frequency (r^2+r*beta.val) n theta=
@@ -9083,62 +9040,60 @@ theorem branch_integrand_factor {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1)
       ring
 
 theorem exp_neg_pow (t : ℝ) (k : ℕ) :
-    Real.exp (-t)^k=Real.exp (-t*(k : ℝ)) := by
-  rw [← Real.exp_nat_mul]
+    𝒜     (-t)^k=𝒜     (-t*(k : ℝ)) := by
+  rw [← 𝓡            ]
   congr 1
   ring
 
 theorem exp_neg_pow_succ (t : ℝ) (j : ℕ) :
-    Real.exp (-t)^(j+1)=Real.exp (-((j : ℝ)+1)*t) := by
+    𝒜     (-t)^(j+1)=𝒜     (-((j : ℝ)+1)*t) := by
   rw [exp_neg_pow]
   congr 1
   push_cast
   ring
 
 theorem coreWeight_numerator (r : ℕ) (beta : Fin 2) (t : ℝ) :
-    Real.exp ((r : ℝ)*Real.log 2-t*((r : ℝ)^2+(beta.val : ℝ)*(r : ℝ)))=
-      (2 : ℝ)^r*Real.exp (-t)^(r^2+r*beta.val) := by
-  have harg : (r : ℝ)*Real.log 2-t*((r : ℝ)^2+(beta.val : ℝ)*(r : ℝ))=
-      (r : ℝ)*Real.log 2+((r^2+r*beta.val : ℕ) : ℝ)*(-t) := by
+    𝒜     ((r : ℝ)*𝒷     2-t*((r : ℝ)^2+(beta.val : ℝ)*(r : ℝ)))=
+      (2 : ℝ)^r*𝒜     (-t)^(r^2+r*beta.val) := by
+  have harg : (r : ℝ)*𝒷     2-t*((r : ℝ)^2+(beta.val : ℝ)*(r : ℝ))=
+      (r : ℝ)*𝒷     2+((r^2+r*beta.val : ℕ) : ℝ)*(-t) := by
     push_cast
     ring
-  rw [harg,Real.exp_add,Real.exp_nat_mul,Real.exp_log (by norm_num : (0 : ℝ) < 2),
-    Real.exp_nat_mul]
+  rw [harg,𝒰        ,𝓡            ,𝓥         (by norm_num : (0 : ℝ) < 2), 𝓡            ]
 
 theorem branchValue_exp_neg (r : ℕ) (beta : Fin 2) (t : ℝ) :
-    branchValue r beta (Real.exp (-t))=
-      EulerKernel.coreWeight r (beta.val : ℝ) t/(1-Real.exp (-t)) := by
-  have hprod : (∏ j ∈ range r, (1-Real.exp (-t)^(j+1))⁻¹)=
+    branchValue r beta (𝒜     (-t))=
+      EulerKernel.coreWeight r (beta.val : ℝ) t/(1-𝒜     (-t)) := by
+  have hprod : (∏ j ∈ range r, (1-𝒜     (-t)^(j+1))⁻¹)=
       EulerKernel.finiteProduct r t := by
     simp only [EulerKernel.finiteProduct,exp_neg_pow_succ]
   rw [branchValue_eq_range_product,hprod,EulerKernel.coreWeight,coreWeight_numerator]
   ring
 
 theorem characteristic_exp_neg (r : ℕ) (t theta : ℝ) :
-    (∏ j ∈ range r, Geometric.scalarFactor (Real.exp (-t)^(j+1)) (((j : ℝ)+1)*theta))=
+    (∏ j ∈ range r, Geometric.scalarFactor (𝒜     (-t)^(j+1)) (((j : ℝ)+1)*theta))=
       Geometric.characteristic r t theta := by
-  simp only [Geometric.characteristic,Geometric.parameter,exp_neg_pow,Nat.cast_add,
-    Nat.cast_one]
+  simp only [Geometric.characteristic,Geometric.parameter,exp_neg_pow,𝓇        , 𝒳        ]
 
 def branchKernel (n r : ℕ) (beta : Fin 2) (t theta : ℝ) : ℂ :=
   Geometric.phase (((r : ℝ)^2+(beta.val : ℝ)*(r : ℝ)-(n : ℝ))*theta)*
-    Geometric.characteristic r t theta*Geometric.scalarFactor (Real.exp (-t)) theta
+    Geometric.characteristic r t theta*Geometric.scalarFactor (𝒜     (-t)) theta
 
 theorem branch_integrand_exp_neg {t : ℝ} (ht : 0 < t)
     (n r : ℕ) (beta : Fin 2) (theta : ℝ) :
-    branchValue r beta (circlePoint (Real.exp (-t)) theta)*fourierKernel n theta=
-      ((EulerKernel.coreWeight r (beta.val : ℝ) t/(1-Real.exp (-t)) : ℝ) : ℂ)*
+    branchValue r beta (circlePoint (𝒜     (-t)) theta)*fourierKernel n theta=
+      ((EulerKernel.coreWeight r (beta.val : ℝ) t/(1-𝒜     (-t)) : ℝ) : ℂ)*
         branchKernel n r beta t theta := by
-  have hq1 : Real.exp (-t) < 1 := by
-    rw [Real.exp_lt_one_iff]
+  have hq1 : 𝒜     (-t) < 1 := by
+    rw [𝒨               ]
     linarith
-  have h := branch_integrand_factor (Real.exp_pos (-t)).le hq1 n r beta theta
+  have h := branch_integrand_factor (𝒞         (-t)).le hq1 n r beta theta
   rw [branchValue_exp_neg,characteristic_exp_neg] at h
   exact h
 
 theorem branchIntegral_factor {t : ℝ} (ht : 0 < t) (n r : ℕ) (beta : Fin 2) :
-    branchIntegral (Real.exp (-t)) n r beta=
-      ((EulerKernel.coreWeight r (beta.val : ℝ) t/(1-Real.exp (-t)) : ℝ) : ℂ)*
+    branchIntegral (𝒜     (-t)) n r beta=
+      ((EulerKernel.coreWeight r (beta.val : ℝ) t/(1-𝒜     (-t)) : ℝ) : ℂ)*
         ∫ theta in -Real.pi..Real.pi, branchKernel n r beta t theta := by
   unfold branchIntegral
   simp_rw [branch_integrand_exp_neg ht]
@@ -9168,7 +9123,7 @@ theorem weightedCoefficient_eq_sum_branchCoefficient (n : ℕ) :
 theorem hasSum_fixedBranchIntegral {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1)
     (n : ℕ) (beta : Fin 2) :
     HasSum (fun r : ℕ => branchIntegral q n r beta)
-      ((2*(Real.pi : ℂ))*(Rat.castHom ℂ (branchCoefficient n beta)*(q : ℂ)^n)) := by
+      ((2*(Real.pi : ℂ))*(𝒹        ℂ (branchCoefficient n beta)*(q : ℂ)^n)) := by
   have hoff : ∀ r ∉ range (n+1), branchIntegral q n r beta=0 := by
     intro r hr
     have hnr : n < r := by
@@ -9179,7 +9134,7 @@ theorem hasSum_fixedBranchIntegral {q : ℝ} (hq : 0 ≤ q) (hq1 : q < 1)
       (∑ r ∈ range (n+1), branchIntegral q n r beta) :=
     hasSum_sum_of_ne_finset_zero hoff
   have hs : (∑ r ∈ range (n+1), branchIntegral q n r beta)=
-      (2*(Real.pi : ℂ))*(Rat.castHom ℂ (branchCoefficient n beta)*(q : ℂ)^n) := by
+      (2*(Real.pi : ℂ))*(𝒹        ℂ (branchCoefficient n beta)*(q : ℂ)^n) := by
     simp only [branchIntegral_eq hq hq1,branchCoefficient,map_sum,mul_sum,sum_mul]
   rwa [hs] at h
 
@@ -9188,33 +9143,32 @@ theorem summable_normalizedWeight {beta t : ℝ} (hbeta : 0 ≤ beta)
     Summable (fun r : ℕ => EulerKernel.normalizedWeight r beta t) := by
   obtain ⟨C,hC,hbound⟩ := EulerKernel.normalizedWeight_gaussian_bound
   have hs := Lattice.summable_norm_of_gaussian_bound
-    (h := Real.sqrt t) (c := -Profile.u0/Real.sqrt t)
-    (Real.sqrt_pos.mpr ht) (Real.sqrt_le_one.mpr ht1) hC.le
+    (h := 𝒝      t) (c := -Profile.u0/𝒝      t)
+    (𝒠.mpr          ht) (Real.sqrt_le_one.mpr ht1) hC.le
     (fun r : ℕ => (EulerKernel.normalizedWeight r beta t : ℂ)) (by
       intro r
-      rw [Complex.norm_of_nonneg (EulerKernel.normalizedWeight_pos r beta ht).le,
+      rw [𝒣                   (EulerKernel.normalizedWeight_pos r beta ht).le,
         EulerKernel.coreCoordinate_grid r ht]
       exact hbound r beta t hbeta ht ht1)
-  exact hs.congr (fun r =>
-    Complex.norm_of_nonneg (EulerKernel.normalizedWeight_pos r beta ht).le)
+  exact hs.congr (fun r => 𝒣                   (EulerKernel.normalizedWeight_pos r beta ht).le)
 
 theorem branchKernel_norm_le_one {t : ℝ} (ht : 0 < t)
     (n r : ℕ) (beta : Fin 2) (theta : ℝ) :
     ‖branchKernel n r beta t theta‖ ≤ 1 := by
-  have hq1 : Real.exp (-t) < 1 := by
-    rw [Real.exp_lt_one_iff]
+  have hq1 : 𝒜     (-t) < 1 := by
+    rw [𝒨               ]
     linarith
   rw [branchKernel,norm_mul,norm_mul,Geometric.phase_norm,one_mul]
   calc
     _ ≤ 1*1 := mul_le_mul (Geometric.characteristic_norm_le_one r ht theta)
-      (Geometric.scalarFactor_norm_le_one (Real.exp_pos (-t)).le hq1 theta)
+      (Geometric.scalarFactor_norm_le_one (𝒞         (-t)).le hq1 theta)
       (norm_nonneg _) zero_le_one
     _ = 1 := one_mul _
 
 theorem continuous_branchKernel {t : ℝ} (ht : 0 < t)
     (n r : ℕ) (beta : Fin 2) : Continuous (branchKernel n r beta t) := by
-  have hq1 : Real.exp (-t) < 1 := by
-    rw [Real.exp_lt_one_iff]
+  have hq1 : 𝒜     (-t) < 1 := by
+    rw [𝒨               ]
     linarith
   unfold branchKernel
   apply Continuous.mul
@@ -9222,7 +9176,7 @@ theorem continuous_branchKernel {t : ℝ} (ht : 0 < t)
     · unfold Geometric.phase
       fun_prop
     · exact Geometric.characteristic_continuous r ht
-  · exact Geometric.scalarFactor_continuous (Real.exp_pos (-t)).le hq1
+  · exact Geometric.scalarFactor_continuous (𝒞         (-t)).le hq1
 
 def normalizedBranchTerm (n r : ℕ) (beta : Fin 2) (t theta : ℝ) : ℂ :=
   (EulerKernel.normalizedWeight r (beta.val : ℝ) t : ℂ)*branchKernel n r beta t theta
@@ -9234,8 +9188,7 @@ theorem continuous_normalizedBranchTerm {t : ℝ} (ht : 0 < t)
 theorem normalizedBranchTerm_norm_le {t : ℝ} (ht : 0 < t)
     (n r : ℕ) (beta : Fin 2) (theta : ℝ) :
     ‖normalizedBranchTerm n r beta t theta‖ ≤ EulerKernel.normalizedWeight r (beta.val : ℝ) t := by
-  rw [normalizedBranchTerm,norm_mul,
-    Complex.norm_of_nonneg (EulerKernel.normalizedWeight_pos r (beta.val : ℝ) ht).le]
+  rw [normalizedBranchTerm,norm_mul, 𝒣                   (EulerKernel.normalizedWeight_pos r (beta.val : ℝ) ht).le]
   exact mul_le_of_le_one_right (EulerKernel.normalizedWeight_pos r (beta.val : ℝ) ht).le
     (branchKernel_norm_le_one ht n r beta theta)
 
@@ -9256,70 +9209,70 @@ theorem hasSum_integral_normalizedBranchTerm {t : ℝ} (ht : 0 < t) (ht1 : t ≤
   · intro r
     exact (continuous_normalizedBranchTerm ht n r beta).aestronglyMeasurable
   · intro r
-    exact Filter.Eventually.of_forall (fun theta _ => normalizedBranchTerm_norm_le ht n r beta theta)
-  · exact Filter.Eventually.of_forall (fun _ _ => hsum)
+    exact 𝒡                        (fun theta _ => normalizedBranchTerm_norm_le ht n r beta theta)
+  · exact 𝒡                        (fun _ _ => hsum)
   · exact intervalIntegrable_const
-  · exact Filter.Eventually.of_forall (fun theta _ =>
+  · exact 𝒡                        (fun theta _ =>
       (summable_norm_normalizedBranchTerm ht ht1 n beta theta).of_norm.hasSum)
 
 theorem branchIntegral_normalized {t : ℝ} (ht : 0 < t)
     (n r : ℕ) (beta : Fin 2) :
-    branchIntegral (Real.exp (-t)) n r beta=
-      ((Real.sqrt t*Real.exp (Profile.A/t)/(1-Real.exp (-t)) : ℝ) : ℂ)*
+    branchIntegral (𝒜     (-t)) n r beta=
+      ((𝒝      t*𝒜     (Profile.A/t)/(1-𝒜     (-t)) : ℝ) : ℂ)*
         ∫ theta in -Real.pi..Real.pi, normalizedBranchTerm n r beta t theta := by
-  have hs : Real.sqrt t ≠ 0 := (Real.sqrt_pos.mpr ht).ne'
-  have he : Real.exp (Profile.A/t) ≠ 0 := (Real.exp_pos _).ne'
-  have hq : 1-Real.exp (-t) ≠ 0 := by
+  have hs : 𝒝      t ≠ 0 := (𝒠.mpr          ht).ne'
+  have he : 𝒜     (Profile.A/t) ≠ 0 := (𝒞         _).ne'
+  have hq : 1-𝒜     (-t) ≠ 0 := by
     apply (sub_pos.mpr _).ne'
-    rw [Real.exp_lt_one_iff]
+    rw [𝒨               ]
     linarith
-  have hw : EulerKernel.coreWeight r (beta.val : ℝ) t/(1-Real.exp (-t))=
-      (Real.sqrt t*Real.exp (Profile.A/t)/(1-Real.exp (-t)))*
+  have hw : EulerKernel.coreWeight r (beta.val : ℝ) t/(1-𝒜     (-t))=
+      (𝒝      t*𝒜     (Profile.A/t)/(1-𝒜     (-t)))*
         EulerKernel.normalizedWeight r (beta.val : ℝ) t := by
     unfold EulerKernel.normalizedWeight
     field_simp [hs,he,hq]
-  rw [branchIntegral_factor ht,hw,Complex.ofReal_mul]
+  rw [branchIntegral_factor ht,hw,𝓀              ]
   unfold normalizedBranchTerm
   rw [intervalIntegral.integral_const_mul,mul_assoc]
 
 theorem normalized_branchCoefficient_interval {t : ℝ} (ht : 0 < t) (ht1 : t ≤ 1)
     (n : ℕ) (beta : Fin 2) :
-    Rat.castHom ℂ (branchCoefficient n beta)/
-        ((Real.sqrt t : ℂ)*(Real.exp ((n : ℝ)*t+Profile.A/t) : ℂ))=
-      (1/(2*(Real.pi : ℂ)*(1-(Real.exp (-t) : ℂ))))*
+    𝒹        ℂ (branchCoefficient n beta)/
+        ((𝒝      t : ℂ)*(𝒜     ((n : ℝ)*t+Profile.A/t) : ℂ))=
+      (1/(2*(Real.pi : ℂ)*(1-(𝒜     (-t) : ℂ))))*
         ∫ theta in -Real.pi..Real.pi, ∑' r : ℕ, normalizedBranchTerm n r beta t theta := by
-  have hq1 : Real.exp (-t) < 1 := by
-    rw [Real.exp_lt_one_iff]
+  have hq1 : 𝒜     (-t) < 1 := by
+    rw [𝒨               ]
     linarith
-  have hs : (Real.sqrt t : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.mpr ht).ne'
-  have he : (Real.exp (Profile.A/t) : ℂ) ≠ 0 := by exact_mod_cast (Real.exp_pos (Profile.A/t)).ne'
-  have het : (Real.exp ((n : ℝ)*t+Profile.A/t) : ℂ) ≠ 0 := by
-    exact_mod_cast (Real.exp_pos ((n : ℝ)*t+Profile.A/t)).ne'
-  have hq : (Real.exp (-t) : ℂ) ≠ 0 := by exact_mod_cast (Real.exp_pos (-t)).ne'
-  have hd : 1-(Real.exp (-t) : ℂ) ≠ 0 := by exact_mod_cast (sub_pos.mpr hq1).ne'
+  have hs : (𝒝      t : ℂ) ≠ 0 := by exact_mod_cast (𝒠.mpr          ht).ne'
+  have he : (𝒜     (Profile.A/t) : ℂ) ≠ 0 := by exact_mod_cast (𝒞         (Profile.A/t)).ne'
+  have het : (𝒜     ((n : ℝ)*t+Profile.A/t) : ℂ) ≠ 0 := by
+    exact_mod_cast (𝒞         ((n : ℝ)*t+Profile.A/t)).ne'
+  have hq : (𝒜     (-t) : ℂ) ≠ 0 := by exact_mod_cast (𝒞         (-t)).ne'
+  have hd : 1-(𝒜     (-t) : ℂ) ≠ 0 := by exact_mod_cast (sub_pos.mpr hq1).ne'
   have hpi : 2*(Real.pi : ℂ) ≠ 0 := by
     apply mul_ne_zero (by norm_num)
     exact_mod_cast Real.pi_ne_zero
-  have hexpR : Real.exp ((n : ℝ)*t+Profile.A/t)*Real.exp (-t)^n=Real.exp (Profile.A/t) := by
-    rw [exp_neg_pow,← Real.exp_add]
+  have hexpR : 𝒜     ((n : ℝ)*t+Profile.A/t)*𝒜     (-t)^n=𝒜     (Profile.A/t) := by
+    rw [exp_neg_pow,← 𝒰        ]
     congr 1
     ring
-  have hexp : (Real.exp ((n : ℝ)*t+Profile.A/t) : ℂ)*(Real.exp (-t) : ℂ)^n=
-      (Real.exp (Profile.A/t) : ℂ) := by exact_mod_cast hexpR
+  have hexp : (𝒜     ((n : ℝ)*t+Profile.A/t) : ℂ)*(𝒜     (-t) : ℂ)^n=
+      (𝒜     (Profile.A/t) : ℂ) := by exact_mod_cast hexpR
   have hi := (hasSum_integral_normalizedBranchTerm ht ht1 n beta).mul_left
-    ((Real.sqrt t*Real.exp (Profile.A/t)/(1-Real.exp (-t)) : ℝ) : ℂ)
+    ((𝒝      t*𝒜     (Profile.A/t)/(1-𝒜     (-t)) : ℝ) : ℂ)
   have hb := hi.congr_fun (fun r => branchIntegral_normalized ht n r beta)
-  have hv := (hasSum_fixedBranchIntegral (Real.exp_pos (-t)).le hq1 n beta).unique hb
-  have hv' : Rat.castHom ℂ (branchCoefficient n beta)*(Real.exp (-t) : ℂ)^n=
-      (((Real.sqrt t*Real.exp (Profile.A/t)/(1-Real.exp (-t)) : ℝ) : ℂ)*
+  have hv := (hasSum_fixedBranchIntegral (𝒞         (-t)).le hq1 n beta).unique hb
+  have hv' : 𝒹        ℂ (branchCoefficient n beta)*(𝒜     (-t) : ℂ)^n=
+      (((𝒝      t*𝒜     (Profile.A/t)/(1-𝒜     (-t)) : ℝ) : ℂ)*
         (∫ theta in -Real.pi..Real.pi, ∑' r : ℕ, normalizedBranchTerm n r beta t theta))/
           (2*(Real.pi : ℂ)) := by
     apply (eq_div_iff hpi).mpr
     rw [mul_comm]
     exact hv
   calc
-    _ = (Rat.castHom ℂ (branchCoefficient n beta)*(Real.exp (-t) : ℂ)^n)/
-        ((Real.sqrt t : ℂ)*(Real.exp (Profile.A/t) : ℂ)) := by
+    _ = (𝒹        ℂ (branchCoefficient n beta)*(𝒜     (-t) : ℂ)^n)/
+        ((𝒝      t : ℂ)*(𝒜     (Profile.A/t) : ℂ)) := by
       rw [← hexp]
       field_simp [hs,het,hq]
     _ = _ := by
@@ -9353,48 +9306,47 @@ theorem integral_supported_rescale (f : ℝ → ℂ) {d : ℝ} (hd : 0 < d) :
     simp only [Set.indicator_apply]
     simp only [← hmem y]
   have hab : -Real.pi/d ≤ Real.pi/d :=
-    (div_nonpos_of_nonpos_of_nonneg (by linarith [Real.pi_pos]) hd.le).trans
-      (div_nonneg Real.pi_pos.le hd.le)
+    (div_nonpos_of_nonpos_of_nonneg (by linarith [𝒲       ]) hd.le).trans
+      (div_nonneg 𝒲.le        hd.le)
   have hint : (∫ y : ℝ, if |d*y| ≤ Real.pi then f (d*y) else 0)=
       ∫ y in -Real.pi/d..Real.pi/d, f (d*y) := by
-    rw [hfun,MeasureTheory.integral_indicator measurableSet_Icc,
-      MeasureTheory.integral_Icc_eq_integral_Ioc,← intervalIntegral.integral_of_le hab]
+    rw [hfun,𝔯                             measurableSet_Icc, 𝔲                                      ,← intervalIntegral.integral_of_le hab]
   rw [hint]
   have hchange := intervalIntegral.smul_integral_comp_mul_left
     (a := -Real.pi/d) (b := Real.pi/d) f d
   have ha : d*(-Real.pi/d)=-Real.pi := by field_simp [hd.ne']
   have hb : d*(Real.pi/d)=Real.pi := by field_simp [hd.ne']
-  rw [ha,hb,Complex.real_smul] at hchange
+  rw [ha,hb,𝓬             ] at hchange
   exact hchange.symm
 
 def normalizedBranchSumIntegral (n : ℕ) (beta : Fin 2) (t : ℝ) : ℂ :=
-  ∫ y : ℝ, if |t*Real.sqrt t*y| ≤ Real.pi then
-    (Real.sqrt t : ℂ)*∑' r : ℕ, normalizedBranchTerm n r beta t (t*Real.sqrt t*y)
+  ∫ y : ℝ, if |t*𝒝      t*y| ≤ Real.pi then
+    (𝒝      t : ℂ)*∑' r : ℕ, normalizedBranchTerm n r beta t (t*𝒝      t*y)
     else 0
 
 theorem normalizedBranchSumIntegral_eq (n : ℕ) (beta : Fin 2) (t : ℝ) :
-    normalizedBranchSumIntegral n beta t=(Real.sqrt t : ℂ)*
-      ∫ y : ℝ, if |t*Real.sqrt t*y| ≤ Real.pi then
-        ∑' r : ℕ, normalizedBranchTerm n r beta t (t*Real.sqrt t*y) else 0 := by
+    normalizedBranchSumIntegral n beta t=(𝒝      t : ℂ)*
+      ∫ y : ℝ, if |t*𝒝      t*y| ≤ Real.pi then
+        ∑' r : ℕ, normalizedBranchTerm n r beta t (t*𝒝      t*y) else 0 := by
   have hfun :
-      (fun y : ℝ => if |t*Real.sqrt t*y| ≤ Real.pi then
-        (Real.sqrt t : ℂ)*∑' r : ℕ, normalizedBranchTerm n r beta t (t*Real.sqrt t*y) else 0)=
-      (fun y : ℝ => (Real.sqrt t : ℂ)*(if |t*Real.sqrt t*y| ≤ Real.pi then
-        ∑' r : ℕ, normalizedBranchTerm n r beta t (t*Real.sqrt t*y) else 0)) := by
+      (fun y : ℝ => if |t*𝒝      t*y| ≤ Real.pi then
+        (𝒝      t : ℂ)*∑' r : ℕ, normalizedBranchTerm n r beta t (t*𝒝      t*y) else 0)=
+      (fun y : ℝ => (𝒝      t : ℂ)*(if |t*𝒝      t*y| ≤ Real.pi then
+        ∑' r : ℕ, normalizedBranchTerm n r beta t (t*𝒝      t*y) else 0)) := by
     funext y
     split_ifs <;> simp
   unfold normalizedBranchSumIntegral
-  rw [hfun,MeasureTheory.integral_const_mul]
+  rw [hfun,𝔰                            ]
 
 theorem normalized_branchCoefficient_rescale {t : ℝ} (ht : 0 < t) (ht1 : t ≤ 1)
     (n : ℕ) (beta : Fin 2) :
-    Rat.castHom ℂ (branchCoefficient n beta)/
-        ((Real.sqrt t : ℂ)*(Real.exp ((n : ℝ)*t+Profile.A/t) : ℂ))=
-      ((t : ℂ)/(2*(Real.pi : ℂ)*(1-(Real.exp (-t) : ℂ))))*
+    𝒹        ℂ (branchCoefficient n beta)/
+        ((𝒝      t : ℂ)*(𝒜     ((n : ℝ)*t+Profile.A/t) : ℂ))=
+      ((t : ℂ)/(2*(Real.pi : ℂ)*(1-(𝒜     (-t) : ℂ))))*
         normalizedBranchSumIntegral n beta t := by
   have hscale := integral_supported_rescale
     (fun theta : ℝ => ∑' r : ℕ, normalizedBranchTerm n r beta t theta)
-    (mul_pos ht (Real.sqrt_pos.mpr ht))
+    (mul_pos ht (𝒠.mpr          ht))
   rw [normalized_branchCoefficient_interval ht ht1 n beta,hscale,
     normalizedBranchSumIntegral_eq]
   push_cast
@@ -9404,15 +9356,15 @@ theorem normalized_branchCoefficient_rescale {t : ℝ} (ht : 0 < t) (ht1 : t ≤
 theorem normalized_count_eq_branch_integrals {t : ℝ} (ht : 0 < t) (ht1 : t ≤ 1)
     (n : ℕ) (hn : 3 ≤ n) :
     (lineSizeCount n : ℂ)/
-        ((Real.sqrt t : ℂ)*(Real.exp ((n : ℝ)*t+Profile.A/t) : ℂ))=
-      (1/8 : ℂ)*((t : ℂ)/(2*(Real.pi : ℂ)*(1-(Real.exp (-t) : ℂ))))*
+        ((𝒝      t : ℂ)*(𝒜     ((n : ℝ)*t+Profile.A/t) : ℂ))=
+      (1/8 : ℂ)*((t : ℂ)/(2*(Real.pi : ℂ)*(1-(𝒜     (-t) : ℂ))))*
         (∑ beta : Fin 2, normalizedBranchSumIntegral n beta t)+
-      (1/2 : ℂ)/((Real.sqrt t : ℂ)*(Real.exp ((n : ℝ)*t+Profile.A/t) : ℂ)) := by
+      (1/2 : ℂ)/((𝒝      t : ℂ)*(𝒜     ((n : ℝ)*t+Profile.A/t) : ℂ)) := by
   have hcount : (lineSizeCount n : ℂ)=
-      (1/8 : ℂ)*(∑ beta : Fin 2, Rat.castHom ℂ (branchCoefficient n beta))+1/2 := by
+      (1/8 : ℂ)*(∑ beta : Fin 2, 𝒹        ℂ (branchCoefficient n beta))+1/2 := by
     rw [lineSizeCount_extension_complex n hn,weightedCoefficient_eq_sum_branchCoefficient,map_sum]
     ring
-  rw [hcount,add_div,mul_div_assoc,Finset.sum_div]
+  rw [hcount,add_div,mul_div_assoc,𝔙          ]
   simp_rw [normalized_branchCoefficient_rescale ht ht1 n]
   rw [← mul_sum]
   ring
@@ -9435,11 +9387,11 @@ theorem branchSumIntegral_eq_supported (n : ℕ) (beta : Fin 2) {t : ℝ}
     (hn : (n : ℝ)=Profile.A/t^2) :
     normalizedBranchSumIntegral n beta t=Geometric.supportedIntegral (beta.val : ℝ) t := by
   unfold normalizedBranchSumIntegral Geometric.supportedIntegral
-  apply MeasureTheory.integral_congr_ae
+  apply 𝔱                           
   exact ae_of_all _ (fun y => by
-    by_cases hy : |t*Real.sqrt t*y| ≤ Real.pi
+    by_cases hy : |t*𝒝      t*y| ≤ Real.pi
     · simp only [hy,ite_true]
-      apply congrArg (fun z : ℂ => (Real.sqrt t : ℂ)*z)
+      apply congrArg (fun z : ℂ => (𝒝      t : ℂ)*z)
       apply tsum_congr
       intro r
       simp only [normalizedBranchTerm,Geometric.normalizedCoefficient,
@@ -9449,7 +9401,7 @@ theorem branchSumIntegral_eq_supported (n : ℕ) (beta : Fin 2) {t : ℝ}
 
 theorem normalized_count_identity (n : ℕ) (hn : 3 ≤ n) (ht1 : scale n ≤ 1) :
     (normalizedCount n : ℂ)=
-      (1/8 : ℂ)*((scale n : ℂ)/(2*(Real.pi : ℂ)*(1-(Real.exp (-scale n) : ℂ))))*
+      (1/8 : ℂ)*((scale n : ℂ)/(2*(Real.pi : ℂ)*(1-(𝒜     (-scale n) : ℂ))))*
         (∑ beta : Fin 2, Geometric.supportedIntegral (beta.val : ℝ) (scale n))+
       (((1/2 : ℝ)/normalizer n) : ℂ) := by
   have hnpos : 0 < n := by omega
@@ -9463,38 +9415,38 @@ theorem normalized_count_identity (n : ℕ) (hn : 3 ≤ n) (ht1 : scale n ≤ 1)
   simpa [normalizedCount,normalizer] using h
 
 theorem gaussian_constant_sum :
-    (Real.exp (-(0 : ℝ)*Profile.u0)/Real.sqrt Real.pi*
-      (2*Real.pi/Real.sqrt (6*Profile.A)))+
-    (Real.exp (-(1 : ℝ)*Profile.u0)/Real.sqrt Real.pi*
-      (2*Real.pi/Real.sqrt (6*Profile.A)))=
-    ((3/2 : ℝ)/Real.sqrt Real.pi)*(2*Real.pi/Real.sqrt (6*Profile.A)) := by
-  have he : Real.exp (-Profile.u0)=(1/2 : ℝ) := by
-    rw [Real.exp_neg,Profile.exp_u0]
+    (𝒜     (-(0 : ℝ)*Profile.u0)/𝒝      Real.pi*
+      (2*Real.pi/𝒝      (6*Profile.A)))+
+    (𝒜     (-(1 : ℝ)*Profile.u0)/𝒝      Real.pi*
+      (2*Real.pi/𝒝      (6*Profile.A)))=
+    ((3/2 : ℝ)/𝒝      Real.pi)*(2*Real.pi/𝒝      (6*Profile.A)) := by
+  have he : 𝒜     (-Profile.u0)=(1/2 : ℝ) := by
+    rw [𝓅        ,Profile.exp_u0]
     norm_num
-  simp only [neg_zero,zero_mul,Real.exp_zero,neg_one_mul,he]
+  simp only [neg_zero,zero_mul,𝓍         ,neg_one_mul,he]
   ring
 
 theorem supported_sum_tendsto :
     Tendsto (fun n : ℕ => ∑ beta : Fin 2, Geometric.supportedIntegral (beta.val : ℝ) (scale n))
-      atTop (𝓝 (((((3/2 : ℝ)/Real.sqrt Real.pi)*(2*Real.pi/Real.sqrt (6*Profile.A))) : ℝ) : ℂ)) := by
+      atTop (𝓝 (((((3/2 : ℝ)/𝒝      Real.pi)*(2*Real.pi/𝒝      (6*Profile.A))) : ℝ) : ℂ)) := by
   have h0 := Geometric.supportedIntegral_tendsto (β := 0)
     (by norm_num : (0 : ℝ) ≤ 0) scale_tendsto_zero scale_eventually_pos
   have h1 := Geometric.supportedIntegral_tendsto (β := 1)
     (by norm_num : (0 : ℝ) ≤ 1) scale_tendsto_zero scale_eventually_pos
   have hs := h0.add h1
-  rw [← Complex.ofReal_add,gaussian_constant_sum] at hs
-  simpa only [Fin.sum_univ_two,Fin.val_zero,Fin.val_one,Nat.cast_zero,Nat.cast_one] using hs
+  rw [← 𝓪              ,gaussian_constant_sum] at hs
+  simpa only [Fin.sum_univ_two,Fin.val_zero,Fin.val_one,𝓠         ,𝒳        ] using hs
 
 theorem coefficient_prefactor_tendsto :
-    Tendsto (fun n : ℕ => (scale n : ℂ)/(2*(Real.pi : ℂ)*(1-(Real.exp (-scale n) : ℂ))))
+    Tendsto (fun n : ℕ => (scale n : ℂ)/(2*(Real.pi : ℂ)*(1-(𝒜     (-scale n) : ℂ))))
       atTop (𝓝 (1/(2*(Real.pi : ℂ)))) := by
-  have hc : Tendsto (fun n : ℕ => ((scale n/(1-Real.exp (-scale n)) : ℝ) : ℂ))
+  have hc : Tendsto (fun n : ℕ => ((scale n/(1-𝒜     (-scale n)) : ℝ) : ℂ))
       atTop (𝓝 (1 : ℂ)) := by
-    simpa only [Complex.ofReal_one,Function.comp_def] using
-      (Complex.continuous_ofReal.tendsto 1).comp scale_prefactor_tendsto_one
+    simpa only [𝕍              ,𝒤             ] using
+      (𝓋.tendsto                      1).comp scale_prefactor_tendsto_one
   have hd := hc.div_const (2*(Real.pi : ℂ))
   apply hd.congr'
-  exact Filter.Eventually.of_forall (fun n => by
+  exact 𝒡                        (fun n => by
     push_cast
     rw [div_div]
     congr 1
@@ -9502,23 +9454,23 @@ theorem coefficient_prefactor_tendsto :
 
 theorem half_normalizer_complex_tendsto :
     Tendsto (fun n : ℕ => (((1/2 : ℝ)/normalizer n) : ℂ)) atTop (𝓝 0) := by
-  simpa only [Complex.ofReal_zero,Complex.ofReal_div,Function.comp_def] using
-    (Complex.continuous_ofReal.tendsto 0).comp half_normalizer_tendsto_zero
+  simpa only [𝕈               ,𝓗              ,𝒤             ] using
+    (𝓋.tendsto                      0).comp half_normalizer_tendsto_zero
 
 theorem normalizedCount_complex_tendsto :
     Tendsto (fun n : ℕ => (normalizedCount n : ℂ)) atTop (𝓝 (normalizedConstant : ℂ)) := by
   have hm := ((tendsto_const_nhds (x := (1/8 : ℂ))).mul coefficient_prefactor_tendsto).mul
     supported_sum_tendsto
   have h := hm.add half_normalizer_complex_tendsto
-  have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_pos.ne'
-  have hsp : (Real.sqrt Real.pi : ℂ) ≠ 0 := by
-    exact_mod_cast (Real.sqrt_pos.mpr Real.pi_pos).ne'
-  have hsa : (Real.sqrt (6*Profile.A) : ℂ) ≠ 0 := by
-    exact_mod_cast (Real.sqrt_pos.mpr
+  have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast 𝒲.ne'       
+  have hsp : (𝒝      Real.pi : ℂ) ≠ 0 := by
+    exact_mod_cast (𝒠.mpr          𝒲       ).ne'
+  have hsa : (𝒝      (6*Profile.A) : ℂ) ≠ 0 := by
+    exact_mod_cast (𝒠.mpr         
       (mul_pos (by norm_num : (0 : ℝ) < 6) Profile.A_pos)).ne'
   have hvalue :
       (1/8 : ℂ)*(1/(2*(Real.pi : ℂ)))*
-        (((((3/2 : ℝ)/Real.sqrt Real.pi)*(2*Real.pi/Real.sqrt (6*Profile.A))) : ℝ) : ℂ)+0=
+        (((((3/2 : ℝ)/𝒝      Real.pi)*(2*Real.pi/𝒝      (6*Profile.A))) : ℝ) : ℂ)+0=
       (normalizedConstant : ℂ) := by
     unfold normalizedConstant
     push_cast
@@ -9531,9 +9483,9 @@ theorem normalizedCount_complex_tendsto :
 
 theorem normalizedCount_tendsto :
     Tendsto normalizedCount atTop (𝓝 normalizedConstant) := by
-  have h := (Complex.continuous_re.tendsto (normalizedConstant : ℂ)).comp
+  have h := (𝕠.tendsto                  (normalizedConstant : ℂ)).comp
     normalizedCount_complex_tendsto
-  simpa only [Complex.ofReal_re,Function.comp_def] using h
+  simpa only [𝓚             ,𝒤             ] using h
 
 end LineSize.CoefficientAsymptotic
 end
@@ -9568,7 +9520,7 @@ theorem ratio_tendsto_one :
   have h := count_div_rate_tendsto.div_const sharpConstant
   rw [div_self sharpConstant_pos.ne'] at h
   apply h.congr'
-  exact Filter.Eventually.of_forall (fun n => by
+  exact 𝒡                        (fun n => by
     change ((lineSizeCount n : ℝ)/rate n)/sharpConstant =
       (lineSizeCount n : ℝ)/(sharpConstant*rate n)
     rw [div_div,mul_comm (rate n) sharpConstant])
@@ -9577,15 +9529,15 @@ theorem ratio_tendsto_one :
 constant from the stated sharp asymptotic. Here `A = π²/12 + (log 2)²/2`. -/
 theorem lineSizeCount_sharp_ratio :
     Tendsto (fun n : ℕ => (lineSizeCount n : ℝ)/
-      ((3/(16*Real.sqrt (6*Real.pi)*Profile.A^(1/4 : ℝ)))*
-        (n : ℝ)^(-(1/4 : ℝ))*Real.exp (2*Real.sqrt (Profile.A*(n : ℝ)))))
+      ((3/(16*𝒝      (6*Real.pi)*Profile.A^(1/4 : ℝ)))*
+        (n : ℝ)^(-(1/4 : ℝ))*𝒜     (2*𝒝      (Profile.A*(n : ℝ)))))
       atTop (𝓝 1) := by
   simpa only [sharpModel_eq_rpow] using ratio_tendsto_one
 
 theorem lineSizeCount_sharp_asymptotic :
     (fun n : ℕ => (lineSizeCount n : ℝ)) ~[atTop]
-      (fun n : ℕ => (3/(16*Real.sqrt (6*Real.pi)*Profile.A^(1/4 : ℝ)))*
-        (n : ℝ)^(-(1/4 : ℝ))*Real.exp (2*Real.sqrt (Profile.A*(n : ℝ)))) := by
+      (fun n : ℕ => (3/(16*𝒝      (6*Real.pi)*Profile.A^(1/4 : ℝ)))*
+        (n : ℝ)^(-(1/4 : ℝ))*𝒜     (2*𝒝      (Profile.A*(n : ℝ)))) := by
   exact Asymptotics.isEquivalent_of_tendsto_one lineSizeCount_sharp_ratio
 
 end LineSize.CoefficientAsymptotic
@@ -9607,7 +9559,7 @@ private theorem coe_lineSizeRecord (P : Finset Point) :
       linePoints P p q = P.filter (fun r => (q.1 - p.1) * (r.2 - p.2) =
         (q.2 - p.2) * (r.1 - p.1)) := by
     ext r
-    rw [mem_linePoints, Finset.mem_filter]
+    rw [mem_linePoints, 𝒺             ]
     apply and_congr_right'
     rw [← coordinate_collinear_iff_mem_line p q r hpq]
     exact sub_eq_zero
@@ -9631,26 +9583,26 @@ private theorem statement_count_eq (n : ℕ) :
       exact ⟨lineSizeRecord P, (mem_attainableRecords n _).mpr ⟨P, hP, rfl⟩,
         coe_lineSizeRecord P⟩
   unfold OMA.S_oeis_a401948.a lineSizeCount
-  rw [← h, Set.ncard_image_of_injective _ Finset.coe_injective, Set.ncard_coe_finset]
+  rw [← h, Set.ncard_image_of_injective _ 𝕷                , Set.ncard_coe_finset]
 
 end LineSize
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a401948.main := by
   let A := LineSize.Profile.A
-  let c : ℝ := 3 / (16 * Real.sqrt (6 * Real.pi) * A ^ ((1 : ℝ) / 4))
+  let c : ℝ := 3 / (16 * 𝒝      (6 * Real.pi) * A ^ ((1 : ℝ) / 4))
   have hA : 0 < A := LineSize.Profile.A_pos
   refine ⟨c, by positivity, ?_⟩
   simp only [LineSize.statement_count_eq]
   apply LineSize.CoefficientAsymptotic.lineSizeCount_sharp_asymptotic.congr_right
-  apply Filter.Eventually.of_forall
+  apply 𝒡                       
   intro n
-  change c * (n : ℝ) ^ (-(1 / 4 : ℝ)) * Real.exp (2 * Real.sqrt (A * n)) =
-    c * Real.exp (Real.sqrt (Real.pi ^ 2 / 3 + 2 * Real.log 2 ^ 2)) ^ Real.sqrt n /
+  change c * (n : ℝ) ^ (-(1 / 4 : ℝ)) * 𝒜     (2 * 𝒝      (A * n)) =
+    c * 𝒜     (𝒝      (Real.pi ^ 2 / 3 + 2 * 𝒷     2 ^ 2)) ^ 𝒝      n /
       (n : ℝ) ^ ((1 : ℝ) / 4)
-  have hA4 : Real.pi ^ 2 / 3 + 2 * Real.log 2 ^ 2 = 4 * A := by
+  have hA4 : Real.pi ^ 2 / 3 + 2 * 𝒷     2 ^ 2 = 4 * A := by
     dsimp [A, LineSize.Profile.A]
     ring
-  rw [hA4, Real.sqrt_mul (by positivity : (0 : ℝ) ≤ 4), Real.sqrt_mul hA.le,
-    show Real.sqrt (4 : ℝ) = 2 by norm_num,
-    ← mul_assoc, Real.exp_mul, Real.rpow_neg (Nat.cast_nonneg n), div_eq_mul_inv]
+  rw [hA4, 𝓜          (by positivity : (0 : ℝ) ≤ 4), 𝓜          hA.le,
+    show 𝒝      (4 : ℝ) = 2 by norm_num,
+    ← mul_assoc, Real.exp_mul, 𝓺          (𝒴            n), div_eq_mul_inv]
   ring

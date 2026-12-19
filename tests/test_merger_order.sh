@@ -42,7 +42,7 @@ ROOT=$ORDER_DIR; mkdir -p "$ROOT/base/.github" "$ROOT/done" "$ROOT/spool"
   jq -c --arg id "$id" --arg head "$head" '. + {batch:{id:$id,pr:12,head:$head,checked_at:"when"}}' \
     "$dir/verdict.json" > "$dir/order.json"
   eval "$(sed -n '/^pin_batch_verdict() {/,/^}/p' "$root/tools/merger_loop.sh")"
-  eval "$(sed -n '/^verdict() {/,/^}/p' "$root/tools/merger_loop.sh")"
+  eval "$(sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$root/tools/merger_loop.sh")"
   reserve_merger_turn "$row" "$id.3"
   pin_batch_verdict "$dir" "$id" "$head" when 12
   python3 -I - "$root/tools" "$OMA_ORDER_TICKET" <<'PY'
@@ -211,7 +211,7 @@ done
 # A saved batch row without its trusted verdict file (issue #150007). The real verdict() from merger_loop.sh decides:
 # acknowledged when the head is given, released to the census when no artifact can reach this runner, kept otherwise.
 (
-  eval "$(sed -n '/^verdict() {/,/^}/p' "$root/tools/merger_loop.sh")"
+  eval "$(sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$root/tools/merger_loop.sh")"
   ROOT="$ORDER_DIR/stranded"; ORDER_ROWS="$ROOT/review-rows"; ORDER_DIR="$ROOT/tickets"; ORDER_SEQ=0
   mkdir -p "$ROOT/done" "$ROOT/spool" "$ROOT/base/.github" "$ROOT/base_1" "$ORDER_ROWS" "$ORDER_DIR"
   START=1900000000

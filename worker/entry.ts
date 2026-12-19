@@ -158,16 +158,25 @@ export default {
     }
     return secure(res, new URL(req.url).pathname);
   },
-  // The cron (cloudflare.config.ts triggers, every minute): one bounded step of the bodies' backfill from D1 to the
-  // Hugging Face bucket, only while SUBMIT_BLOB_BACKFILL is "1" and SUBMIT_BLOB_STORE is "hf" (lib/submitenv.ts
-  // runBlobBackfill); otherwise it returns at once. Loaded here only, so page requests do not load it. An error is logged
+  // The cron (cloudflare.config.ts triggers, every minute): bounded steps (SUBMIT_BLOB_BACKFILL_STEPS, within 110 s) of
+  // the bodies' backfill from D1 to the Hugging Face bucket, only while SUBMIT_BLOB_BACKFILL is "1" and SUBMIT_BLOB_STORE
+  // is "hf" (lib/submitenv.ts runBlobBackfill); otherwise it returns at once. Loaded here only, so page requests do not load it. An error is logged
   // (no body, key or header in it) and the next minute tries again.
-  async scheduled(_controller: unknown, _env: unknown, _ctx: ExecutionContext): Promise<void> {
+  // Then, once an hour while SUBMIT_BLOB_RECONCILE is "1", the bucket's listing compared with D1 (read-only; lib/submitenv.ts
+  // runBlobReconcile): counts logged.
+  async scheduled(controller: unknown, _env: unknown, _ctx: ExecutionContext): Promise<void> {
+    const at = Number((controller as { scheduledTime?: unknown } | null)?.scheduledTime) || Date.now();
     try {
       const { runBlobBackfill } = await import("../lib/submitenv");
       await runBlobBackfill();
     } catch (e) {
       console.error({ event: "blob_backfill_error", error: String(e).slice(0, 300) });
+    }
+    try {
+      const { runBlobReconcile } = await import("../lib/submitenv");
+      await runBlobReconcile(at);
+    } catch (e) {
+      console.error({ event: "blob_reconcile_error", error: String(e).slice(0, 300) });
     }
   },
 };
