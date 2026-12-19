@@ -5,22 +5,13 @@ namespace OMA.S_oeis_a084352
 private theorem leading_digit_bound {m : ℕ} (hm : m ≠ 0)
     (h : ∀ x ∈ Nat.digits 10 m, 4 ≤ x) :
     4 * 10 ^ ((Nat.digits 10 m).length - 1) ≤ m := by
-  let ds := Nat.digits 10 m
-  have hne : ds ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hm
-  let d := ds.getLast hne
-  have hd : 4 ≤ d := h d (List.getLast_mem hne)
-  have hds : ds.dropLast ++ [d] = ds := List.dropLast_append_getLast hne
-  have hlen : ds.dropLast.length = ds.length - 1 := List.length_dropLast
-  change 4 * 10 ^ (ds.length - 1) ≤ m
-  rw [← hlen]
-  calc
-    _ ≤ 10 ^ ds.dropLast.length * d := by
-      rw [mul_comm 4]
-      exact Nat.mul_le_mul_left _ hd
-    _ ≤ Nat.ofDigits 10 (ds.dropLast ++ [d]) := by
-      rw [Nat.ofDigits_append, Nat.ofDigits_singleton]
-      exact Nat.le_add_left _ _
-    _ = m := by rw [hds]; exact Nat.ofDigits_digits 10 m
+  have hne : Nat.digits 10 m ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hm
+  have hd := h _ (List.getLast_mem hne)
+  have := List.dropLast_append_getLast hne
+  conv_rhs => rw [← Nat.ofDigits_digits 10 m, ← this, Nat.ofDigits_append, Nat.ofDigits_singleton,
+    List.length_dropLast]
+  have := Nat.mul_le_mul_left (10 ^ ((Nat.digits 10 m).length - 1)) hd
+  omega
 
 private theorem even_product_length {p q : ℕ} (hp : 0 < p) (hq : 0 < q)
     (hlen : (Nat.digits 10 p).length = (Nat.digits 10 q).length)
@@ -69,10 +60,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a084352.main := by
   intro p q hp hq hlen hpal
   by_contra h
   have hpd (d : ℕ) (hmem : d ∈ Nat.digits 10 p) : 4 ≤ d := by
-    have hle : minDigit p q ≤ d := Nat.sInf_le (Or.inl hmem)
+    have : minDigit p q ≤ d := Nat.sInf_le (Or.inl hmem)
     omega
   have hqd (d : ℕ) (hmem : d ∈ Nat.digits 10 q) : 4 ≤ d := by
-    have hle : minDigit p q ≤ d := Nat.sInf_le (Or.inr hmem)
+    have : minDigit p q ≤ d := Nat.sInf_le (Or.inr hmem)
     omega
   have he := even_product_length hp.pos hq.pos hlen hpd hqd
   have hdiv := Nat.eleven_dvd_of_palindrome (List.Palindrome.of_reverse_eq hpal) he

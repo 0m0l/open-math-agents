@@ -26,71 +26,46 @@ private instance block_dec (b : ℕ) : Decidable (block b) := by
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 16000 in
-private theorem block_0 : block 0 := by decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 16000 in
-private theorem block_1 : block 1 := by decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 16000 in
-private theorem block_2 : block 2 := by decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 16000 in
-private theorem block_3 : block 3 := by decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 16000 in
-private theorem block_4 : block 4 := by decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 16000 in
-private theorem block_5 : block 5 := by decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 16000 in
-private theorem block_6 : block 6 := by decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 16000 in
-private theorem block_7 : block 7 := by decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 16000 in
-private theorem block_8 : block 8 := by decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 16000 in
-private theorem block_9 : block 9 := by decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 16000 in
-private theorem block_10 : block 10 := by decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 16000 in
-private theorem block_11 : block 11 := by decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 16000 in
-private theorem block_12 : block 12 := by decide +kernel
 
+set_option maxHeartbeats 400000000 in
 private theorem blocks (b : ℕ) (hb : b ≤ 12) : block b := by
-  interval_cases b
-  · exact block_0
-  · exact block_1
-  · exact block_2
-  · exact block_3
-  · exact block_4
-  · exact block_5
-  · exact block_6
-  · exact block_7
-  · exact block_8
-  · exact block_9
-  · exact block_10
-  · exact block_11
-  · exact block_12
+  interval_cases b <;> decide +kernel
 
 private def smallRecord (n : ℕ) : Prop :=
   1 ≤ n ∧ ∀ j : Fin n, 1 ≤ j.val → ratio j.val < ratio n

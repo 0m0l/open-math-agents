@@ -47,18 +47,14 @@ theorem OMA.A286048_block (k q : ℕ) (hq : pos k = 2 * q) :
     ((w k = 1 ∧ w (k + 1) = 0) ∨ (w k = 0 ∧ w (k + 1) = 1)) ∧ ∃ q' : ℕ, pos (k + 2) = 2 * q' := by
   have e0 : tm (2 * q) = tm q := OMA.A286048_tm_even q
   have e1 : tm (2 * q + 1) = (tm q + 1) % 2 := OMA.A286048_tm_odd q
-  have e2 : tm (2 * q + 2) = tm (q + 1) := by
-    rw [show 2 * q + 2 = 2 * (q + 1) by ring]
-    exact OMA.A286048_tm_even _
-  have e3 : tm (2 * q + 3) = (tm (q + 1) + 1) % 2 := by
-    rw [show 2 * q + 3 = 2 * (q + 1) + 1 by ring]
-    exact OMA.A286048_tm_odd _
-  have e4 : tm (2 * q + 4) = tm (q + 2) := by
-    rw [show 2 * q + 4 = 2 * (q + 2) by ring]
-    exact OMA.A286048_tm_even _
-  have e5 : tm (2 * q + 5) = (tm (q + 2) + 1) % 2 := by
-    rw [show 2 * q + 5 = 2 * (q + 2) + 1 by ring]
-    exact OMA.A286048_tm_odd _
+  have e2 : tm (2 * q + 2) = tm (q + 1) :=
+    OMA.A286048_tm_even (q + 1)
+  have e3 : tm (2 * q + 3) = (tm (q + 1) + 1) % 2 :=
+    OMA.A286048_tm_odd (q + 1)
+  have e4 : tm (2 * q + 4) = tm (q + 2) :=
+    OMA.A286048_tm_even (q + 2)
+  have e5 : tm (2 * q + 5) = (tm (q + 2) + 1) % 2 :=
+    OMA.A286048_tm_odd (q + 2)
   have p1 : pos (k + 1) = if tm (2 * q) = 0 ∧ tm (2 * q + 1) = 1 ∧ tm (2 * q + 2) = 1
       then 2 * q + 3 else 2 * q + 1 := by
     rw [pos, hq]
@@ -87,12 +83,7 @@ theorem OMA.A286048_block (k q : ℕ) (hq : pos k = 2 * q) :
       rw [p1] at p2 w1
       rw [show 2 * q + 3 + 1 = 2 * q + 4 by ring, show 2 * q + 3 + 2 = 2 * q + 5 by ring,
         e3, e4, e5, hy] at p2 w1
-      rcases OMA.A286048_tm_lt (q + 2) with hz | hz
-      · rw [hz] at p2 w1
-        norm_num at p2 w1
-        exact ⟨Or.inl ⟨w0, w1⟩, q + 2, by omega⟩
-      · rw [hz] at p2 w1
-        norm_num at p2 w1
+      rcases OMA.A286048_tm_lt (q + 2) with hz | hz <;> rw [hz] at p2 w1 <;> norm_num at p2 w1 <;>
         exact ⟨Or.inl ⟨w0, w1⟩, q + 2, by omega⟩
   · -- the block 10: both letters are copied
     rw [hx] at p1 w0
@@ -100,12 +91,7 @@ theorem OMA.A286048_block (k q : ℕ) (hq : pos k = 2 * q) :
     rw [p1] at p2 w1
     rw [show 2 * q + 1 + 1 = 2 * q + 2 by ring, show 2 * q + 1 + 2 = 2 * q + 3 by ring,
       e1, e2, e3, hx] at p2 w1
-    rcases OMA.A286048_tm_lt (q + 1) with hy | hy
-    · rw [hy] at p2 w1
-      norm_num at p2 w1
-      exact ⟨Or.inl ⟨w0, w1⟩, q + 1, by omega⟩
-    · rw [hy] at p2 w1
-      norm_num at p2 w1
+    rcases OMA.A286048_tm_lt (q + 1) with hy | hy <;> rw [hy] at p2 w1 <;> norm_num at p2 w1 <;>
       exact ⟨Or.inl ⟨w0, w1⟩, q + 1, by omega⟩
 
 /-- Exactly `j` letters 1 precede output index `2 j`, where the scan is at an even position. -/

@@ -157,6 +157,8 @@ def Blk (G : SimpleGraph V) (a b c : V) : Prop :=
     ∀ u, (G.Adj a u ∧ G.Adj b u) ∨ (G.Adj a u ∧ G.Adj c u) ∨ (G.Adj b u ∧ G.Adj c u) →
       u = a ∨ u = b ∨ u = c ∨ u = s ∨ u = t
 
+def AllBlk (G : SimpleGraph V) : Prop := ∀ a b c, Tri G a b c → Blk G a b c
+
 variable {G : SimpleGraph V} {a b c x y z : V}
 
 /-- The edge `ab` of a triangle `a b c` lies in a second triangle. -/
@@ -190,15 +192,15 @@ lemma share (hN : NoFour G) (hF : Force G a b c x y z) {u v s : V} (ht : Tri G u
     Two u v s a b x ∨ Two u v s a c y ∨ Two u v s b c z := by
   obtain ⟨⟨hab, hac, hbc⟩, ⟨-, hax, hbx⟩, ⟨-, hay, hcy⟩, ⟨-, hbz, hcz⟩, hxc, hyb, hza, hxy, hxz,
     hyz⟩ := hF
-  have nab := G.ne_of_adj hab
-  have nac := G.ne_of_adj hac
-  have nbc := G.ne_of_adj hbc
-  have nax := G.ne_of_adj hax
-  have nbx := G.ne_of_adj hbx
-  have nay := G.ne_of_adj hay
-  have ncy := G.ne_of_adj hcy
-  have nbz := G.ne_of_adj hbz
-  have ncz := G.ne_of_adj hcz
+  have nab := hab.ne
+  have nac := hac.ne
+  have nbc := hbc.ne
+  have nax := hax.ne
+  have nbx := hbx.ne
+  have nay := hay.ne
+  have ncy := hcy.ne
+  have nbz := hbz.ne
+  have ncz := hcz.ne
   by_contra hcon
   refine hN u v s a b x a c y b c z ht ⟨hab, hax, hbx⟩ ⟨hac, hay, hcy⟩ ⟨hbc, hbz, hcz⟩
     (fun h => hcon (Or.inl h)) (fun h => hcon (Or.inr (Or.inl h)))
@@ -210,17 +212,17 @@ lemma outer_apex (hN : NoFour G) (hI : Irr G) (hF : Force G a b c x y z) {w : V}
   have hF' := hF
   obtain ⟨⟨hab, hac, hbc⟩, ⟨-, hax, hbx⟩, ⟨-, hay, hcy⟩, ⟨-, hbz, hcz⟩, hxc, hyb, hza, hxy, hxz,
     hyz⟩ := hF
-  have nab := G.ne_of_adj hab
-  have nac := G.ne_of_adj hac
-  have nbc := G.ne_of_adj hbc
-  have nax := G.ne_of_adj hax
-  have nbx := G.ne_of_adj hbx
-  have nay := G.ne_of_adj hay
-  have ncy := G.ne_of_adj hcy
-  have nbz := G.ne_of_adj hbz
-  have ncz := G.ne_of_adj hcz
-  have naw := G.ne_of_adj haw
-  have nxw := G.ne_of_adj hxw
+  have nab := hab.ne
+  have nac := hac.ne
+  have nbc := hbc.ne
+  have nax := hax.ne
+  have nbx := hbx.ne
+  have nay := hay.ne
+  have ncy := hcy.ne
+  have nbz := hbz.ne
+  have ncz := hcz.ne
+  have naw := haw.ne
+  have nxw := hxw.ne
   by_contra hw
   have nwb : w ≠ b := fun h => hw (Or.inl h)
   have nwc : w ≠ c := fun h => hw (Or.inr (Or.inl h))
@@ -228,10 +230,10 @@ lemma outer_apex (hN : NoFour G) (hI : Irr G) (hF : Force G a b c x y z) {w : V}
   have nwz : w ≠ z := fun h => hw (Or.inr (Or.inr (Or.inr h)))
   -- the edge `xw` lies in a second triangle, which can only be `x w b`
   have hwb : G.Adj w b := by
-    obtain ⟨s, hsa, hxs, hws⟩ := second_apex hI (a := x) (b := w) (c := a) ⟨hxw, hax.symm, haw.symm⟩
-    have hsh := share hN hF' (u := x) (v := w) (s := s) ⟨hxw, hxs, hws⟩
-    have nxs := G.ne_of_adj hxs
-    have nws := G.ne_of_adj hws
+    obtain ⟨s, hsa, hxs, hws⟩ := second_apex hI ⟨hxw, hax.symm, haw.symm⟩
+    have hsh := share hN hF' ⟨hxw, hxs, hws⟩
+    have nxs := hxs.ne
+    have nws := hws.ne
     unfold Two In3 at hsh
     grind
   have hbw := hwb.symm
@@ -241,15 +243,15 @@ lemma outer_apex (hN : NoFour G) (hI : Irr G) (hF : Force G a b c x y z) {w : V}
       hI a x w a x b w ⟨hax, haw, hxw⟩ hax hbw
     · unfold In3 at h3 h4
       grind
-    · have hsh := share hN hF' (u := a) (v := w) (s := s) ⟨haw, h1, h2⟩
-      have nas := G.ne_of_adj h1
-      have nws := G.ne_of_adj h2
+    · have hsh := share hN hF' ⟨haw, h1, h2⟩
+      have nas := h1.ne
+      have nws := h2.ne
       unfold In3 at h3 h4
       unfold Two In3 at hsh
       grind
-    · have hsh := share hN hF' (u := x) (v := w) (s := s) ⟨hxw, h1, h2⟩
-      have nxs := G.ne_of_adj h1
-      have nws := G.ne_of_adj h2
+    · have hsh := share hN hF' ⟨hxw, h1, h2⟩
+      have nxs := h1.ne
+      have nws := h2.ne
       unfold In3 at h3 h4
       unfold Two In3 at hsh
       grind
@@ -259,15 +261,15 @@ lemma outer_apex (hN : NoFour G) (hI : Irr G) (hF : Force G a b c x y z) {w : V}
       hI b x w b x a w ⟨hbx, hbw, hxw⟩ hbx haw
     · unfold In3 at h3 h4
       grind
-    · have hsh := share hN hF' (u := b) (v := w) (s := s) ⟨hbw, h1, h2⟩
-      have nbs := G.ne_of_adj h1
-      have nws := G.ne_of_adj h2
+    · have hsh := share hN hF' ⟨hbw, h1, h2⟩
+      have nbs := h1.ne
+      have nws := h2.ne
       unfold In3 at h3 h4
       unfold Two In3 at hsh
       grind
-    · have hsh := share hN hF' (u := x) (v := w) (s := s) ⟨hxw, h1, h2⟩
-      have nxs := G.ne_of_adj h1
-      have nws := G.ne_of_adj h2
+    · have hsh := share hN hF' ⟨hxw, h1, h2⟩
+      have nxs := h1.ne
+      have nws := h2.ne
       unfold In3 at h3 h4
       unfold Two In3 at hsh
       grind
@@ -275,29 +277,29 @@ lemma outer_apex (hN : NoFour G) (hI : Irr G) (hF : Force G a b c x y z) {w : V}
   have hncw : ¬G.Adj w c := by
     intro hwc
     have hyw : G.Adj y w := by
-      obtain ⟨u, huc, hau, hyu⟩ := second_apex hI (a := a) (b := y) (c := c) ⟨hay, hac, hcy.symm⟩
+      obtain ⟨u, huc, hau, hyu⟩ := second_apex hI ⟨hay, hac, hcy.symm⟩
       by_contra hnyw
       have nuw : u ≠ w := fun h => hnyw (h ▸ hyu)
-      have nau := G.ne_of_adj hau
-      have nyu := G.ne_of_adj hyu
+      have nau := hau.ne
+      have nyu := hyu.ne
       refine hN b x w a c w b c z a y u ⟨hbx, hbw, hxw⟩ ⟨hac, haw, hwc.symm⟩ ⟨hbc, hbz, hcz⟩
         ⟨hay, hau, hyu⟩ ?_ ?_ ?_ ?_ ?_ ?_ <;> (unfold Two In3; grind)
     have hzw : G.Adj z w := by
-      obtain ⟨v, hvc, hbv, hzv⟩ := second_apex hI (a := b) (b := z) (c := c) ⟨hbz, hbc, hcz.symm⟩
+      obtain ⟨v, hvc, hbv, hzv⟩ := second_apex hI ⟨hbz, hbc, hcz.symm⟩
       by_contra hnzw
       have nvw : v ≠ w := fun h => hnzw (h ▸ hzv)
-      have nbv := G.ne_of_adj hbv
-      have nzv := G.ne_of_adj hzv
+      have nbv := hbv.ne
+      have nzv := hzv.ne
       refine hN a x w b c w a c y b z v ⟨hax, haw, hxw⟩ ⟨hbc, hbw, hwc.symm⟩ ⟨hac, hay, hcy⟩
         ⟨hbz, hbv, hzv⟩ ?_ ?_ ?_ ?_ ?_ ?_ <;> (unfold Two In3; grind)
     refine hN a x w b z w c y w a b c ⟨hax, haw, hxw⟩ ⟨hbz, hbw, hzw⟩ ⟨hcy, hwc.symm, hyw⟩
       ⟨hab, hac, hbc⟩ ?_ ?_ ?_ ?_ ?_ ?_ <;> (unfold Two In3; grind)
   have hwy : G.Adj w y := hW2.resolve_left hncw
   have hwz : G.Adj w z := hW3.resolve_left hncw
-  obtain ⟨u, hua, hcu, hyu⟩ := second_apex hI (a := c) (b := y) (c := a) ⟨hcy, hac.symm, hay.symm⟩
+  obtain ⟨u, hua, hcu, hyu⟩ := second_apex hI ⟨hcy, hac.symm, hay.symm⟩
   have nuw : u ≠ w := fun h => hncw (h ▸ hcu).symm
-  have ncu := G.ne_of_adj hcu
-  have nyu := G.ne_of_adj hyu
+  have ncu := hcu.ne
+  have nyu := hyu.ne
   refine hN a y w b z w a b x c y u ⟨hay, haw, hwy.symm⟩ ⟨hbz, hbw, hwz.symm⟩ ⟨hab, hax, hbx⟩
     ⟨hcy, hcu, hyu⟩ ?_ ?_ ?_ ?_ ?_ ?_ <;> (unfold Two In3; grind)
 
@@ -310,12 +312,12 @@ lemma outer_two (hN : NoFour G) (hI : Irr G) (hF : Force G a b c x y z) :
     fun w h1 h2 => outer_apex hN hI (force_swap hF) h1 h2
   obtain ⟨⟨hab, hac, hbc⟩, ⟨-, hax, hbx⟩, ⟨-, hay, hcy⟩, ⟨-, hbz, hcz⟩, hxc, hyb, hza, hxy, hxz,
     hyz⟩ := hF
-  have nab := G.ne_of_adj hab
-  have nax := G.ne_of_adj hax
-  have nbx := G.ne_of_adj hbx
+  have nab := hab.ne
+  have nax := hax.ne
+  have nbx := hbx.ne
   -- some further triangle on `ax`
   have h0 : G.Adj x c ∨ G.Adj x y ∨ G.Adj x z := by
-    obtain ⟨s, hsb, has, hxs⟩ := second_apex hI (a := a) (b := x) (c := b) ⟨hax, hab, hbx.symm⟩
+    obtain ⟨s, hsb, has, hxs⟩ := second_apex hI ⟨hax, hab, hbx.symm⟩
     have := Wa s has hxs
     grind
   have key : ∀ p : V, G.Adj x p → (p = c ∨ p = y ∨ p = z) →
@@ -346,15 +348,15 @@ theorem force_false (hN : NoFour G) (hI : Irr G) (hF : Force G a b c x y z) : Fa
   have Oz := outer_two hN hI (force_z hF)
   obtain ⟨⟨hab, hac, hbc⟩, ⟨-, hax, hbx⟩, ⟨-, hay, hcy⟩, ⟨-, hbz, hcz⟩, hxc, hyb, hza, hxy, hxz,
     hyz⟩ := hF
-  have nab := G.ne_of_adj hab
-  have nac := G.ne_of_adj hac
-  have nbc := G.ne_of_adj hbc
-  have nax := G.ne_of_adj hax
-  have nbx := G.ne_of_adj hbx
-  have nay := G.ne_of_adj hay
-  have ncy := G.ne_of_adj hcy
-  have nbz := G.ne_of_adj hbz
-  have ncz := G.ne_of_adj hcz
+  have nab := hab.ne
+  have nac := hac.ne
+  have nbc := hbc.ne
+  have nax := hax.ne
+  have nbx := hbx.ne
+  have nay := hay.ne
+  have ncy := hcy.ne
+  have nbz := hbz.ne
+  have ncz := hcz.ne
   rw [G.adj_comm y x] at Oy
   rw [G.adj_comm z x, G.adj_comm z y] at Oz
   have P1 : G.Adj x y → G.Adj x z → G.Adj y z → False := by
@@ -382,9 +384,9 @@ lemma force_or_block (hI : Irr G) {a b c : V} (h : Tri G a b c) :
   · exact Or.inl hforce
   right
   obtain ⟨hab, hac, hbc⟩ := h
-  have nab := G.ne_of_adj hab
-  have nac := G.ne_of_adj hac
-  have nbc := G.ne_of_adj hbc
+  have nab := hab.ne
+  have nac := hac.ne
+  have nbc := hbc.ne
   -- the three edges have no system of distinct apexes
   have noSDR : ∀ x y z, G.Adj a x → G.Adj b x → x ≠ c → G.Adj a y → G.Adj c y → y ≠ b →
       G.Adj b z → G.Adj c z → z ≠ a → x = y ∨ x = z ∨ y = z := by
@@ -392,19 +394,19 @@ lemma force_or_block (hI : Irr G) {a b c : V} (h : Tri G a b c) :
     by_contra hne
     exact hforce ⟨x, y, z, ⟨hab, hac, hbc⟩, ⟨hab, hax, hbx⟩, ⟨hac, hay, hcy⟩, ⟨hbc, hbz, hcz⟩,
       hxc, hyb, hza, by grind, by grind, by grind⟩
-  obtain ⟨x1, hx1c, hax1, hbx1⟩ := second_apex hI (a := a) (b := b) (c := c) ⟨hab, hac, hbc⟩
-  obtain ⟨y1, hy1b, hay1, hcy1⟩ := second_apex hI (a := a) (b := c) (c := b) ⟨hac, hab, hbc.symm⟩
+  obtain ⟨x1, hx1c, hax1, hbx1⟩ := second_apex hI ⟨hab, hac, hbc⟩
+  obtain ⟨y1, hy1b, hay1, hcy1⟩ := second_apex hI ⟨hac, hab, hbc.symm⟩
   obtain ⟨z1, hz1a, hbz1, hcz1⟩ :=
-    second_apex hI (a := b) (b := c) (c := a) ⟨hbc, hab.symm, hac.symm⟩
+    second_apex hI ⟨hbc, hab.symm, hac.symm⟩
   -- a vertex adjacent to `a`, `b`, `c`
   obtain ⟨s, has, hbs, hcs⟩ : ∃ s, G.Adj a s ∧ G.Adj b s ∧ G.Adj c s := by
     rcases noSDR x1 y1 z1 hax1 hbx1 hx1c hay1 hcy1 hy1b hbz1 hcz1 hz1a with h | h | h
     · exact ⟨x1, hax1, hbx1, h ▸ hcy1⟩
     · exact ⟨x1, hax1, hbx1, h ▸ hcz1⟩
     · exact ⟨y1, hay1, h ▸ hbz1, hcy1⟩
-  have nas := G.ne_of_adj has
-  have nbs := G.ne_of_adj hbs
-  have ncs := G.ne_of_adj hcs
+  have nas := has.ne
+  have nbs := hbs.ne
+  have ncs := hcs.ne
   -- a second one
   obtain ⟨t, hts, hat, hbt, hct⟩ : ∃ t, t ≠ s ∧ G.Adj a t ∧ G.Adj b t ∧ G.Adj c t := by
     obtain ⟨u1, ⟨k1, k2, k3, k4⟩ | ⟨k1, k2, k3, k4⟩ | ⟨k1, k2, k3, k4⟩⟩ :=
@@ -433,9 +435,9 @@ lemma force_or_block (hI : Irr G) {a b c : V} (h : Tri G a b c) :
         exact ⟨u1, by grind, by grind, k1, k2⟩
       · unfold In3 at l3 l4
         grind
-  have nat := G.ne_of_adj hat
-  have nbt := G.ne_of_adj hbt
-  have nct := G.ne_of_adj hct
+  have nat := hat.ne
+  have nbt := hbt.ne
+  have nct := hct.ne
   refine ⟨s, t, hts.symm, has, hbs, hcs, hat, hbt, hct, ?_⟩
   intro u hu
   by_contra hne
@@ -457,7 +459,7 @@ lemma two_symm {u v s a b c : V} (huv : u ≠ v) (hus : u ≠ s) (hvs : v ≠ s)
 
 /-- When every triangle is a `Blk`: if `h1`, `h2` are two common neighbours of `u`, `v` besides
 `g`, then every common neighbour of `u`, `v` is `g`, `h1` or `h2`. -/
-lemma block_closed (hB : ∀ a b c, Tri G a b c → Blk G a b c) {u v g h1 h2 : V}
+lemma block_closed (hB : AllBlk G) {u v g h1 h2 : V}
     (ht : Tri G u v g) (hu1 : G.Adj u h1) (hv1 : G.Adj v h1) (hu2 : G.Adj u h2)
     (hv2 : G.Adj v h2) (h12 : h1 ≠ h2) (h1g : h1 ≠ g) (h2g : h2 ≠ g) {w : V}
     (hw1 : G.Adj u w) (hw2 : G.Adj v w) : w = g ∨ w = h1 ∨ w = h2 := by
@@ -465,27 +467,27 @@ lemma block_closed (hB : ∀ a b c, Tri G a b c → Blk G a b c) {u v g h1 h2 : 
   have e1 := hcl h1 (Or.inl ⟨hu1, hv1⟩)
   have e2 := hcl h2 (Or.inl ⟨hu2, hv2⟩)
   have e3 := hcl w (Or.inl ⟨hw1, hw2⟩)
-  have n1 := G.ne_of_adj hu1
-  have n2 := G.ne_of_adj hv1
-  have n3 := G.ne_of_adj hu2
-  have n4 := G.ne_of_adj hv2
-  have n5 := G.ne_of_adj hw1
-  have n6 := G.ne_of_adj hw2
+  have n1 := hu1.ne
+  have n2 := hv1.ne
+  have n3 := hu2.ne
+  have n4 := hv2.ne
+  have n5 := hw1.ne
+  have n6 := hw2.ne
   grind
 
 /-- When every triangle is a `Blk`, two vertices adjacent to all of a triangle are adjacent. -/
-lemma block_adj (hB : ∀ a b c, Tri G a b c → Blk G a b c) {a b c s t : V} (h : Tri G a b c)
+lemma block_adj (hB : AllBlk G) {a b c s t : V} (h : Tri G a b c)
     (has : G.Adj a s) (hbs : G.Adj b s) (hcs : G.Adj c s) (hat : G.Adj a t) (hbt : G.Adj b t)
     (hct : G.Adj c t) (hst : s ≠ t) : G.Adj s t := by
   obtain ⟨s', t', hst', -, -, hss', -, -, hst'', hcl⟩ := hB a b s ⟨h.1, has, hbs⟩
   have e1 := hcl c (Or.inl ⟨h.2.1, h.2.2⟩)
   have e2 := hcl t (Or.inl ⟨hat, hbt⟩)
-  have n1 := G.ne_of_adj h.2.1
-  have n2 := G.ne_of_adj h.2.2
-  have n3 := G.ne_of_adj hcs
-  have n4 := G.ne_of_adj hat
-  have n5 := G.ne_of_adj hbt
-  have n6 := G.ne_of_adj hct
+  have n1 := h.2.1.ne
+  have n2 := h.2.2.ne
+  have n3 := hcs.ne
+  have n4 := hat.ne
+  have n5 := hbt.ne
+  have n6 := hct.ne
   grind
 
 /-- `a b c s t` span a `K5` that is closed under common neighbours of pairs of its vertices. -/
@@ -496,7 +498,7 @@ def Blk5 (G : SimpleGraph V) (a b c s t : V) : Prop :=
     a ≠ b ∧ a ≠ c ∧ a ≠ s ∧ a ≠ t ∧ b ≠ c ∧ b ≠ s ∧ b ≠ t ∧ c ≠ s ∧ c ≠ t ∧ s ≠ t
 
 /-- When every triangle is a `Blk`, each triangle spans a closed `K5` with two more vertices. -/
-lemma blk5_of (hB : ∀ a b c, Tri G a b c → Blk G a b c) {a b c : V} (h1 : Tri G a b c) :
+lemma blk5_of (hB : AllBlk G) {a b c : V} (h1 : Tri G a b c) :
     ∃ s t, Blk5 G a b c s t := by
   obtain ⟨s, t, hst, has, hbs, hcs, hat, hbt, hct, -⟩ := hB a b c h1
   have hstA : G.Adj s t := block_adj hB h1 has hbs hcs hat hbt hct hst
@@ -511,15 +513,15 @@ lemma blk5_of (hB : ∀ a b c, Tri G a b c → Blk G a b c) {a b c : V} (h1 : Tr
   have htb := hbt.symm
   have htc := hct.symm
   have htsA := hstA.symm
-  have nab := G.ne_of_adj hab
-  have nac := G.ne_of_adj hac
-  have nbc := G.ne_of_adj hbc
-  have nas := G.ne_of_adj has
-  have nbs := G.ne_of_adj hbs
-  have ncs := G.ne_of_adj hcs
-  have nat := G.ne_of_adj hat
-  have nbt := G.ne_of_adj hbt
-  have nct := G.ne_of_adj hct
+  have nab := hab.ne
+  have nac := hac.ne
+  have nbc := hbc.ne
+  have nas := has.ne
+  have nbs := hbs.ne
+  have ncs := hcs.ne
+  have nat := hat.ne
+  have nbt := hbt.ne
+  have nct := hct.ne
   -- common neighbours of each of the ten pairs
   have cab : ∀ w, G.Adj a w → G.Adj b w → w = c ∨ w = s ∨ w = t := fun w p q =>
     block_closed hB ⟨hab, hac, hbc⟩ has hbs hat hbt hst ncs.symm nct.symm p q
@@ -563,9 +565,9 @@ lemma blk5_key {a b c s t : V} (h5 : Blk5 G a b c s t) {p1 p2 p3 : V} (hp : Tri 
       In3 s p1 p2 p3 ∧ In3 t p1 p2 p3 := by
   obtain ⟨-, closed, nab, nac, nas, nat, nbc, nbs, nbt, ncs, nct, nst⟩ := h5
   obtain ⟨q12, q13, q23⟩ := hp
-  have m12 := G.ne_of_adj q12
-  have m13 := G.ne_of_adj q13
-  have m23 := G.ne_of_adj q23
+  have m12 := q12.ne
+  have m13 := q13.ne
+  have m23 := q23.ne
   have i1 : In5 p1 a b c s t := by
     rcases hin with ⟨g1, g2⟩ | ⟨g1, g2⟩ | ⟨g1, g2⟩
     · exact g1
@@ -602,15 +604,15 @@ lemma blk5_meet {a b c s t : V} (h5 : Blk5 G a b c s t) {u v m1 m2 m3 : V}
     · exact Or.inr (Or.inl g2)
     exact Or.inr (Or.inr (hcl p (k5 u p hu hp (Ne.symm g1)) (k5 v p hv hp (Ne.symm g2))))
   have fa := f a (Or.inl rfl)
-  have fb := f b (Or.inr (Or.inl rfl))
-  have fc := f c (Or.inr (Or.inr (Or.inl rfl)))
-  have fs := f s (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
-  have ft := f t (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+  have fb := f b (by simp [In5])
+  have fc := f c (by simp [In5])
+  have fs := f s (Or.inr (by simp [In5]))
+  have ft := f t (by simp [In5])
   unfold In5
   refine ⟨?_, ?_, ?_⟩ <;> (by_contra hm; grind)
 
 /-- The case of `block_false` in which the second triangle shares an edge with `a s t`. -/
-lemma blk5_aux (hN : NoFour G) (hB : ∀ a b c, Tri G a b c → Blk G a b c) {a b c s t : V}
+lemma blk5_aux (hN : NoFour G) (hB : AllBlk G) {a b c s t : V}
     (h1 : Tri G a b c) (h5 : Blk5 G a b c s t) {p1 p2 p3 q1 q2 q3 : V} (hp : Tri G p1 p2 p3)
     (hq : Tri G q1 q2 q3) (hap : ¬Two a b c p1 p2 p3) (haq : ¬Two a b c q1 q2 q3)
     (hpq : ¬Two p1 p2 p3 q1 q2 q3) (hpQ : Two p1 p2 p3 a s t) : False := by
@@ -631,17 +633,17 @@ lemma blk5_aux (hN : NoFour G) (hB : ∀ a b c, Tri G a b c → Blk G a b c) {a 
     unfold Two In3
     grind
   obtain ⟨r12, r13, r23⟩ := hq
-  have nq12 := G.ne_of_adj r12
-  have nq13 := G.ne_of_adj r13
-  have nq23 := G.ne_of_adj r23
+  have nq12 := r12.ne
+  have nq13 := r13.ne
+  have nq23 := r23.ne
   obtain ⟨s3, t3, hst3, f1s, f2s, f3s, f1t, f2t, f3t, -⟩ := hB q1 q2 q3 ⟨r12, r13, r23⟩
   have hs3t3 : G.Adj s3 t3 := block_adj hB ⟨r12, r13, r23⟩ f1s f2s f3s f1t f2t f3t hst3
-  have n1s := G.ne_of_adj f1s
-  have n2s := G.ne_of_adj f2s
-  have n3s := G.ne_of_adj f3s
-  have n1t := G.ne_of_adj f1t
-  have n2t := G.ne_of_adj f2t
-  have n3t := G.ne_of_adj f3t
+  have n1s := f1s.ne
+  have n2s := f2s.ne
+  have n3s := f3s.ne
+  have n1t := f1t.ne
+  have n2t := f2t.ne
+  have n3t := f3t.ne
   have c1s : ∀ w, G.Adj q1 w → G.Adj s3 w → w = q2 ∨ w = q3 ∨ w = t3 := fun w p q =>
     block_closed hB ⟨f1s, r12, f2s.symm⟩ r13 f3s.symm f1t hs3t3 n3t nq23.symm n2t.symm p q
   have c1t : ∀ w, G.Adj q1 w → G.Adj t3 w → w = q2 ∨ w = q3 ∨ w = s3 := fun w p q =>
@@ -657,16 +659,16 @@ lemma blk5_aux (hN : NoFour G) (hB : ∀ a b c, Tri G a b c → Blk G a b c) {a 
   have hQ3 : ¬(In5 s3 a b c s t ∧ In5 t3 a b c s t) := fun ⟨g1, g2⟩ =>
     hqB (Or.inl ⟨(blk5_meet h5 g1 g2 cst3).1, (blk5_meet h5 g1 g2 cst3).2.1⟩)
   obtain ⟨u12, u13, u23⟩ := hp
-  have m12 := G.ne_of_adj u12
-  have m13 := G.ne_of_adj u13
-  have m23 := G.ne_of_adj u23
+  have m12 := u12.ne
+  have m13 := u13.ne
+  have m23 := u23.ne
   obtain ⟨-, -, nab, nac, nas, nat, nbc, nbs, nbt, ncs, nct, nst⟩ := h5
   unfold In5 at hQ1 hQ2 hQ3 ip1 ip2 ip3
   refine hN a b c p1 p2 p3 q1 q2 q3 q1 s3 t3 h1 ⟨u12, u13, u23⟩ ⟨r12, r13, r23⟩
     ⟨f1s, f1t, hs3t3⟩ hap haq ?_ hpq ?_ ?_ <;> (unfold Two In3; grind)
 
 /-- If every triangle is a `Blk`, three pairwise edge-disjoint triangles yield a fourth. -/
-lemma block_false (hN : NoFour G) (hB : ∀ a b c, Tri G a b c → Blk G a b c)
+lemma block_false (hN : NoFour G) (hB : AllBlk G)
     {a b c d1 d2 d3 e1 e2 e3 : V} (h1 : Tri G a b c) (h2 : Tri G d1 d2 d3) (h3 : Tri G e1 e2 e3)
     (h12 : ¬Two a b c d1 d2 d3) (h13 : ¬Two a b c e1 e2 e3) (h23 : ¬Two d1 d2 d3 e1 e2 e3) :
     False := by
@@ -675,12 +677,12 @@ lemma block_false (hN : NoFour G) (hB : ∀ a b c, Tri G a b c → Blk G a b c)
   · exact blk5_aux hN hB h1 h5 h2 h3 h12 h13 h23 hd
   by_cases he : Two e1 e2 e3 a s t
   · refine blk5_aux hN hB h1 h5 h3 h2 h13 h12 (fun h => h23 ?_) he
-    exact two_symm (G.ne_of_adj h3.1) (G.ne_of_adj h3.2.1) (G.ne_of_adj h3.2.2) h
+    exact two_symm (h3.1.ne) (h3.2.1.ne) (h3.2.2.ne) h
   obtain ⟨k5, -, nab, nac, nas, nat, nbc, nbs, nbt, ncs, nct, nst⟩ := h5
-  have has : G.Adj a s := k5 a s (Or.inl rfl) (Or.inr (Or.inr (Or.inr (Or.inl rfl)))) nas
-  have hat : G.Adj a t := k5 a t (Or.inl rfl) (Or.inr (Or.inr (Or.inr (Or.inr rfl)))) nat
+  have has : G.Adj a s := k5 a s (Or.inl rfl) (Or.inr (by simp [In5])) nas
+  have hat : G.Adj a t := k5 a t (Or.inl rfl) (by simp [In5]) nat
   have hstA : G.Adj s t :=
-    k5 s t (Or.inr (Or.inr (Or.inr (Or.inl rfl)))) (Or.inr (Or.inr (Or.inr (Or.inr rfl)))) nst
+    k5 s t (Or.inr (by simp [In5])) (by simp [In5]) nst
   refine hN a b c d1 d2 d3 e1 e2 e3 a s t h1 h2 h3 ⟨has, hat, hstA⟩ h12 h13 ?_ h23 hd he
   unfold Two In3
   grind
@@ -690,7 +692,7 @@ theorem three_false (hN : NoFour G) (hI : Irr G) {a1 b1 c1 a2 b2 c2 a3 b3 c3 : V
     (h1 : Tri G a1 b1 c1) (h2 : Tri G a2 b2 c2) (h3 : Tri G a3 b3 c3)
     (h12 : ¬Two a1 b1 c1 a2 b2 c2) (h13 : ¬Two a1 b1 c1 a3 b3 c3)
     (h23 : ¬Two a2 b2 c2 a3 b3 c3) : False := by
-  have hB : ∀ a b c, Tri G a b c → Blk G a b c := fun a b c h =>
+  have hB : AllBlk G := fun a b c h =>
     (force_or_block hI h).resolve_left fun ⟨_, _, _, hF⟩ => force_false hN hI hF
   exact block_false hN hB h1 h2 h3 h12 h13 h23
 
@@ -813,11 +815,11 @@ lemma irr_of {V : Type} (G : SimpleGraph V)
     · rwa [← mem, ← mem]
     · rwa [← mem, ← mem]
   rcases two_of hsh with ⟨ha, hb⟩ | ⟨ha, hc⟩ | ⟨hb, hc⟩
-  · obtain ⟨s, k⟩ := key a b ha hb (G.ne_of_adj h.1)
+  · obtain ⟨s, k⟩ := key a b ha hb (h.1.ne)
     exact ⟨s, Or.inl k⟩
-  · obtain ⟨s, k⟩ := key a c ha hc (G.ne_of_adj h.2.1)
+  · obtain ⟨s, k⟩ := key a c ha hc (h.2.1.ne)
     exact ⟨s, Or.inr (Or.inl k)⟩
-  · obtain ⟨s, k⟩ := key b c hb hc (G.ne_of_adj h.2.2)
+  · obtain ⟨s, k⟩ := key b c hb hc (h.2.2.ne)
     exact ⟨s, Or.inr (Or.inr k)⟩
 
 /-- A graph with `ν = 3` has a reducible triangle: two edges `e`, `f` meet every triangle sharing
@@ -857,9 +859,9 @@ theorem exists_reducible {V : Type} [Fintype V] (G : SimpleGraph V)
   obtain ⟨a3, b3, c3, hab3, hac3, hbc3, rfl⟩ := SimpleGraph.is3Clique_iff.mp T3
   exact three_false (noFour_of G hν.le) (irr_of G hirr) ⟨hab1, hac1, hbc1⟩ ⟨hab2, hac2, hbc2⟩
     ⟨hab3, hac3, hbc3⟩
-    (not_two_of_inter (G.ne_of_adj hab1) (G.ne_of_adj hac1) (G.ne_of_adj hbc1) i12)
-    (not_two_of_inter (G.ne_of_adj hab1) (G.ne_of_adj hac1) (G.ne_of_adj hbc1) i13)
-    (not_two_of_inter (G.ne_of_adj hab2) (G.ne_of_adj hac2) (G.ne_of_adj hbc2) i23)
+    (not_two_of_inter (hab1.ne) (hac1.ne) (hbc1.ne) i12)
+    (not_two_of_inter (hab1.ne) (hac1.ne) (hbc1.ne) i13)
+    (not_two_of_inter (hab2.ne) (hac2.ne) (hbc2.ne) i23)
 
 end bridge
 

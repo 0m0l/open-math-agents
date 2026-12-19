@@ -11,8 +11,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_464306.main := by
       coeff i (rescale (Polynomial.X : Polynomial ℚ) (exp (Polynomial ℚ))) * coeff j B)]
     refine Finset.sum_congr rfl fun k hk => ?_
     rw [coeff_rescale, coeff_exp, hB, coeff_mk]
-    have := (Nat.factorial_pos k).ne'
-    have := (Nat.factorial_pos (n - k)).ne'
+    have := Nat.factorial_ne_zero k
+    have := Nat.factorial_ne_zero (n - k)
     rw [Polynomial.algebraMap_eq, mul_assoc, ← Polynomial.C_mul, mul_comm]
     congr 2
     field_simp
@@ -22,14 +22,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_464306.main := by
     · simp [hB, numDerangements_zero]
     · rw [mul_sub, mul_one, map_sub, coeff_succ_mul_X, coeff_rescale, coeff_exp, hB, coeff_mk,
         coeff_mk]
-      have hs := numDerangements_succ n
-      have hq : (numDerangements (n + 1) : ℚ) = (n + 1) * numDerangements n - (-1) ^ n := by
-        exact_mod_cast hs
-      have hm : ((-1 : Polynomial ℚ)) ^ (n + 1) = Polynomial.C ((-1 : ℚ) ^ (n + 1)) := by simp
-      rw [Polynomial.algebraMap_eq, ← Polynomial.C_sub, hm, ← Polynomial.C_mul]
-      congr 1
-      have := (Nat.factorial_pos n).ne'
-      rw [Nat.factorial_succ, hq]
+      rw [Polynomial.algebraMap_eq, ← Polynomial.C_sub, show ((-1 : Polynomial ℚ)) ^ (n + 1) =
+        Polynomial.C ((-1 : ℚ) ^ (n + 1)) by simp, ← Polynomial.C_mul]
+      rw [Nat.factorial_succ, show (numDerangements (n + 1) : ℚ) =
+        (n + 1) * numDerangements n - (-1) ^ n by exact_mod_cast numDerangements_succ n]
       push_cast
       field_simp
       ring

@@ -1,530 +1,394 @@
 import OMAStatements.S_mo_326903
-import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.InformationTheory.Hamming
+import Mathlib.Analysis.Complex.Exponential
+import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+import Mathlib.Tactic
 
-/-! Proof of `mo-326903`: complete phase transition of spherical packing numbers `A_d(n)` at
-`d = √2`.
+namespace OMA.S_mo_326903_Proof
 
-1. For `0 < d < √2`, set `δ = d^2 / 4 < 1/2` and embed the Boolean hypercube `{± 1/√n}^n ⊂ S^{n-1}`.
-   A maximal packing `T` of pairwise Hamming distance `≥ δ n` covers `{±1}^n` by Hamming balls of
-   radius `< δ n`, whose size is bounded via `∑_x r^{wt(x)} = (1 + r)^n` at `r = δ / (1 - δ) < 1`,
-   yielding `|T| ≥ (2 (1 - δ)^{1 - δ} δ^δ)^n` with base strictly greater than `1`.
-2. At `d = √2`, the cross-polytope `{±e_1, ..., ±e_n}` achieves `2n`, and projecting onto `v^⊥`
-   proves by induction on dimension that any set of unit vectors with pairwise nonpositive inner
-   products has size at most `2n`.
-3. For `d > √2`, expanding `0 ≤ ‖∑_{x ∈ S} x‖^2` gives Rankin's bound `|S| ≤ d^2 / (d^2 - 2)`
-   independent of dimension `n`. -/
+open S_mo_326903
+open scoped BigOperators RealInnerProductSpace
+open Finset
 
-namespace MO326903Proof
+private lemma unit_dist_sq {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {x y : E} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) :
+    ‖x - y‖ ^ 2 = 2 - 2 * ⟪x, y⟫ := by
+  rw [norm_sub_sq_real, hx, hy]
+  ring
 
-open OMA.S_mo_326903
-open scoped RealInnerProductSpace
-
-private lemma inner_le_of_dist_ge {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {x y : E} {d : ℝ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) (hd : 0 ≤ d) (hxy : d ≤ ‖x - y‖) :
+private lemma inner_of_packing {n : ℕ} {d : ℝ} (hd : 0 ≤ d)
+    {S : Finset (EuclideanSpace ℝ (Fin n))} (hS : IsSphericalPacking n d S)
+    {x y : EuclideanSpace ℝ (Fin n)} (hx : x ∈ S) (hy : y ∈ S) (hne : x ≠ y) :
     ⟪x, y⟫ ≤ 1 - d ^ 2 / 2 := by
-  have h1 : d ^ 2 ≤ ‖x - y‖ ^ 2 := pow_le_pow_left₀ hd hxy 2
-  rw [norm_sub_sq_real, hx, hy] at h1
+  have h := hS.2 x hx y hy hne
+  have hs : d ^ 2 ≤ ‖x - y‖ ^ 2 := by gcongr
+  rw [unit_dist_sq (hS.1 x hx) (hS.1 y hy)] at hs
   linarith
 
-private lemma dist_ge_of_inner_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {x y : E} {d : ℝ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
-    (hxy : ⟪x, y⟫ ≤ 1 - d ^ 2 / 2) :
-    d ≤ ‖x - y‖ := by
-  have h1 : d ^ 2 ≤ ‖x - y‖ ^ 2 := by
-    rw [norm_sub_sq_real, hx, hy]
-    linarith
-  nlinarith [norm_nonneg (x - y)]
+private def sign (b : Bool) : ℝ := if b then 1 else -1
 
-/-- Part 1: For `0 < d < √2`, maximum packing size on `S^{n-1}` grows exponentially in `n`. -/
-private lemma exp_lower_bound (d : ℝ) (hd0 : 0 < d) (hd2 : d < Real.sqrt 2) :
-    ∃ c : ℝ, 1 < c ∧ ∀ n : ℕ, 1 ≤ n →
-      ∃ S : Finset (EuclideanSpace ℝ (Fin n)),
-        IsSphericalPacking n d S ∧ c ^ n ≤ (S.card : ℝ) := by
-  have hd2_sq : d ^ 2 < 2 := by
-    have h := pow_lt_pow_left₀ hd2 hd0.le (by norm_num : 2 ≠ 0)
-    rwa [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)] at h
-  set δ : ℝ := d ^ 2 / 4 with hδ_def
-  have hδ0 : 0 < δ := by positivity
-  have hδ_half : δ < 1 / 2 := by linarith
-  have h1δ_pos : 0 < 1 - δ := by linarith
-  set r : ℝ := δ / (1 - δ) with hr_def
-  have hr_pos : 0 < r := div_pos hδ0 h1δ_pos
-  have hr_lt1 : r < 1 := (div_lt_one h1δ_pos).mpr (by linarith)
-  have h1r_eq : 1 + r = (1 - δ)⁻¹ := by
-    rw [hr_def]; field_simp [h1δ_pos.ne']; ring
-  set c : ℝ := 2 * r ^ δ / (1 + r) with hc_def
-  have hc_eq : c = 2 * (1 - δ) ^ (1 - δ) * δ ^ δ := by
-    rw [hc_def, h1r_eq, div_inv_eq_mul, hr_def, Real.div_rpow hδ0.le h1δ_pos.le]
-    have hpow : (1 - δ) ^ (1 - δ) = (1 - δ) / (1 - δ) ^ δ := by
-      rw [Real.rpow_sub h1δ_pos, Real.rpow_one]
-    rw [hpow]
-    ring
-  have hc_gt1 : 1 < c := by
-    have ha_pos : (0 : ℝ) < (2 * (1 - δ))⁻¹ := inv_pos.mpr (by linarith)
-    have hb_pos : (0 : ℝ) < (2 * δ)⁻¹ := inv_pos.mpr (by linarith)
-    have ha_ne1 : (2 * (1 - δ))⁻¹ ≠ 1 := by
-      intro h; have := inv_eq_one.mp h; linarith
-    have hb_ne1 : (2 * δ)⁻¹ ≠ 1 := by
-      intro h; have := inv_eq_one.mp h; linarith
-    have hloga : Real.log (2 * (1 - δ))⁻¹ < (2 * (1 - δ))⁻¹ - 1 :=
-      Real.log_lt_sub_one_of_pos ha_pos ha_ne1
-    have hlogb : Real.log (2 * δ)⁻¹ < (2 * δ)⁻¹ - 1 :=
-      Real.log_lt_sub_one_of_pos hb_pos hb_ne1
-    have hsum_lt : (1 - δ) * Real.log (2 * (1 - δ))⁻¹ + δ * Real.log (2 * δ)⁻¹ < 0 := by
-      have h1 : (1 - δ) * Real.log (2 * (1 - δ))⁻¹ < (1 - δ) * ((2 * (1 - δ))⁻¹ - 1) :=
-        mul_lt_mul_of_pos_left hloga h1δ_pos
-      have h2 : δ * Real.log (2 * δ)⁻¹ < δ * ((2 * δ)⁻¹ - 1) :=
-        mul_lt_mul_of_pos_left hlogb hδ0
-      have hrhs : (1 - δ) * ((2 * (1 - δ))⁻¹ - 1) + δ * ((2 * δ)⁻¹ - 1) = 0 := by
-        field_simp [h1δ_pos.ne', hδ0.ne']; ring
-      linarith
-    have hc_pos : 0 < c := by
-      rw [hc_eq]
-      exact mul_pos (mul_pos (by norm_num) (Real.rpow_pos_of_pos h1δ_pos _))
-        (Real.rpow_pos_of_pos hδ0 _)
-    have hlogc_pos : 0 < Real.log c := by
-      rw [hc_eq, Real.log_mul (by positivity) (Real.rpow_pos_of_pos hδ0 _).ne',
-        Real.log_mul (by norm_num) (Real.rpow_pos_of_pos h1δ_pos _).ne',
-        Real.log_rpow h1δ_pos, Real.log_rpow hδ0]
-      rw [Real.log_inv, Real.log_inv, Real.log_mul (by norm_num) h1δ_pos.ne',
-        Real.log_mul (by norm_num) hδ0.ne'] at hsum_lt
-      linarith
-    have hexp := Real.exp_lt_exp.mpr hlogc_pos
-    rwa [Real.exp_zero, Real.exp_log hc_pos] at hexp
-  refine ⟨c, hc_gt1, fun n hn => ?_⟩
-  have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hsqn_pos : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.mpr hn_pos
-  let vec : (Fin n → Bool) → EuclideanSpace ℝ (Fin n) := fun b =>
-    WithLp.toLp 2 (fun i => if b i then (Real.sqrt (n : ℝ))⁻¹ else -(Real.sqrt (n : ℝ))⁻¹)
-  have hvec_norm : ∀ b, ‖vec b‖ = 1 := by
-    intro b
-    have hsq : ‖vec b‖ ^ 2 = 1 := by
-      rw [EuclideanSpace.norm_sq_eq]
-      have hterm : ∀ i : Fin n, ‖(vec b).ofLp i‖ ^ 2 = (n : ℝ)⁻¹ := by
-        intro i
-        change ‖if b i then (Real.sqrt (n : ℝ))⁻¹ else -(Real.sqrt (n : ℝ))⁻¹‖ ^ 2 = (n : ℝ)⁻¹
-        cases b i <;> simp [Real.norm_eq_abs, sq_abs, Real.sq_sqrt hn_pos.le]
-      simp_rw [hterm]
-      simp [Finset.sum_const, hn_pos.ne']
-    nlinarith [norm_nonneg (vec b)]
-  have hvec_inj : Function.Injective vec := by
-    intro a b hab
-    ext i
-    have hi : (vec a).ofLp i = (vec b).ofLp i := congrArg (fun v => v.ofLp i) hab
-    change (if a i then (Real.sqrt (n : ℝ))⁻¹ else -(Real.sqrt (n : ℝ))⁻¹) =
-      (if b i then (Real.sqrt (n : ℝ))⁻¹ else -(Real.sqrt (n : ℝ))⁻¹) at hi
-    have hne : (Real.sqrt (n : ℝ))⁻¹ ≠ -(Real.sqrt (n : ℝ))⁻¹ := by
-      intro heq
-      have hpos : (0 : ℝ) < (Real.sqrt (n : ℝ))⁻¹ := inv_pos.mpr hsqn_pos
-      linarith
-    cases ha : a i <;> cases hb : b i <;> simp_all
-  let hdist : (Fin n → Bool) → (Fin n → Bool) → ℕ := fun a b =>
-    (Finset.univ.filter (fun i : Fin n => a i ≠ b i)).card
-  have hvec_dist_sq : ∀ a b, ‖vec a - vec b‖ ^ 2 = (4 / (n : ℝ)) * (hdist a b : ℝ) := by
-    intro a b
-    rw [EuclideanSpace.norm_sq_eq]
-    have hterm : ∀ i : Fin n,
-        ‖(vec a - vec b).ofLp i‖ ^ 2 = if a i ≠ b i then (4 / (n : ℝ)) else 0 := by
-      intro i
-      change ‖(if a i then (Real.sqrt (n : ℝ))⁻¹ else -(Real.sqrt (n : ℝ))⁻¹) -
-        (if b i then (Real.sqrt (n : ℝ))⁻¹ else -(Real.sqrt (n : ℝ))⁻¹)‖ ^ 2 = _
-      cases ha : a i <;> cases hb : b i
-      · simp
-      · simp only [Bool.false_eq_true, ↓reduceIte, ne_eq, not_false_eq_true]
-        have : -(Real.sqrt (n : ℝ))⁻¹ - (Real.sqrt (n : ℝ))⁻¹ = -2 * (Real.sqrt (n : ℝ))⁻¹ := by ring
-        rw [this, norm_mul, norm_neg, Real.norm_eq_abs, abs_of_pos (by norm_num : (0 : ℝ) < 2),
-          Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hsqn_pos), mul_pow, inv_pow,
-          Real.sq_sqrt hn_pos.le]
-        ring
-      · simp only [↓reduceIte, Bool.false_eq_true, Bool.true_eq_false, ne_eq, not_false_eq_true]
-        have : (Real.sqrt (n : ℝ))⁻¹ - -(Real.sqrt (n : ℝ))⁻¹ = 2 * (Real.sqrt (n : ℝ))⁻¹ := by ring
-        rw [this, norm_mul, Real.norm_eq_abs, abs_of_pos (by norm_num : (0 : ℝ) < 2),
-          Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hsqn_pos), mul_pow, inv_pow,
-          Real.sq_sqrt hn_pos.le]
-        ring
-      · simp
-    simp_rw [hterm]
-    rw [Finset.sum_ite, Finset.sum_const, Finset.sum_const_zero, add_zero, nsmul_eq_mul, mul_comm]
-  let Good : Finset (Finset (Fin n → Bool)) :=
-    Finset.univ.filter (fun T => ∀ a ∈ T, ∀ b ∈ T, a ≠ b → δ * (n : ℝ) ≤ (hdist a b : ℝ))
-  have hGood_ne : Good.Nonempty := ⟨∅, by simp [Good]⟩
-  obtain ⟨T, hT_mem, hT_max⟩ := Finset.exists_max_image Good Finset.card hGood_ne
-  have hT_good : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → δ * (n : ℝ) ≤ (hdist a b : ℝ) :=
-    (Finset.mem_filter.mp hT_mem).2
-  let ball : (Fin n → Bool) → Finset (Fin n → Bool) := fun a =>
-    Finset.univ.filter (fun x => (hdist x a : ℝ) < δ * (n : ℝ))
-  have hcover : (Finset.univ : Finset (Fin n → Bool)) ⊆ T.biUnion ball := by
-    intro x _
-    by_contra hx
-    simp only [Finset.mem_biUnion, ball, Finset.mem_filter, Finset.mem_univ, true_and,
-      not_exists, not_and, not_lt] at hx
-    have hx_not_mem : x ∉ T := by
-      intro hxT
-      have h0 := hx x hxT
-      have hhd0 : hdist x x = 0 := by simp [hdist]
-      rw [hhd0, Nat.cast_zero] at h0
-      have : 0 < δ * (n : ℝ) := mul_pos hδ0 hn_pos
-      linarith
-    have hins_good : insert x T ∈ Good := by
-      rw [Finset.mem_filter]
-      refine ⟨Finset.mem_univ _, fun a ha b hb hab => ?_⟩
-      rcases Finset.mem_insert.mp ha with rfl | haT <;>
-        rcases Finset.mem_insert.mp hb with rfl | hbT
-      · exact absurd rfl hab
-      · exact hx b hbT
-      · have hsymm : hdist a b = hdist b a := by
-          simp only [hdist]
-          congr 1; ext i; simp [ne_comm]
-        rw [hsymm]
-        exact hx a haT
-      · exact hT_good a haT b hbT hab
-    have hle := hT_max (insert x T) hins_good
-    rw [Finset.card_insert_of_notMem hx_not_mem] at hle
-    omega
-  let ball0 : Finset (Fin n → Bool) := ball (fun _ => false)
-  have hball_card : ∀ a, (ball a).card = ball0.card := by
-    intro a
-    refine Finset.card_bij (fun x _ => fun i => xor (x i) (a i)) ?_ ?_ ?_
-    · intro x hx
-      simp only [ball0, ball, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
-      have heq : hdist (fun i => xor (x i) (a i)) (fun _ => false) = hdist x a := by
-        simp only [hdist]
-        exact congrArg Finset.card (Finset.filter_congr fun i _ => by cases x i <;> cases a i <;> simp)
-      rwa [heq]
-    · intro x₁ _ x₂ _ heq
-      ext i
-      have hi : xor (x₁ i) (a i) = xor (x₂ i) (a i) := congrFun heq i
-      cases h1 : x₁ i <;> cases h2 : x₂ i <;> cases ha : a i <;> simp_all
-    · intro y hy
-      refine ⟨fun i => xor (y i) (a i), ?_, ?_⟩
-      · simp only [ball0, ball, Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢
-        have heq : hdist (fun i => xor (y i) (a i)) a = hdist y (fun _ => false) := by
-          simp only [hdist]
-          exact congrArg Finset.card (Finset.filter_congr fun i _ => by cases y i <;> cases a i <;> simp)
-        rwa [heq]
-      · ext i; cases h1 : y i <;> cases h2 : a i <;> simp [h1, h2]
-  have hcard_cover : 2 ^ n ≤ T.card * ball0.card := by
-    calc 2 ^ n = (Finset.univ : Finset (Fin n → Bool)).card := by simp
-      _ ≤ (T.biUnion ball).card := Finset.card_le_card hcover
-      _ ≤ ∑ a ∈ T, (ball a).card := Finset.card_biUnion_le
-      _ = ∑ _a ∈ T, ball0.card := Finset.sum_congr rfl (fun a _ => hball_card a)
-      _ = T.card * ball0.card := by simp
-  have hball0_bound : (ball0.card : ℝ) * r ^ (δ * (n : ℝ)) ≤ (1 + r) ^ n := by
-    have hterm_le : ∀ x ∈ ball0,
-        r ^ (δ * (n : ℝ)) ≤ ∏ i : Fin n, (if x i then r else 1) := by
-      intro x hx
-      have hlt : (hdist x (fun _ => false) : ℝ) < δ * (n : ℝ) :=
-        (Finset.mem_filter.mp hx).2
-      have hprod_eq : (∏ i : Fin n, (if x i then r else 1)) =
-          r ^ (hdist x (fun _ => false)) := by
-        rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const_one, mul_one]
-        congr 1
-        simp only [hdist]
-        congr 1; ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        cases x i <;> simp
-      rw [hprod_eq, ← Real.rpow_natCast]
-      exact Real.rpow_le_rpow_of_exponent_ge hr_pos hr_lt1.le hlt.le
-    have hsum_ball : (ball0.card : ℝ) * r ^ (δ * (n : ℝ)) ≤
-        ∑ x ∈ ball0, ∏ i : Fin n, (if x i then r else 1) := by
-      rw [← nsmul_eq_mul, ← Finset.sum_const]
-      exact Finset.sum_le_sum hterm_le
-    have hsum_all : ∑ x ∈ ball0, ∏ i : Fin n, (if x i then r else 1) ≤
-        ∑ x : Fin n → Bool, ∏ i : Fin n, (if x i then r else 1) := by
-      refine Finset.sum_le_univ_sum_of_nonneg fun x => ?_
-      exact Finset.prod_nonneg fun i _ => by cases x i <;> positivity
-    have hprod_sum : (∑ x : Fin n → Bool, ∏ i : Fin n, (if x i then r else 1)) = (1 + r) ^ n := by
-      have := Fintype.prod_sum (fun (_ : Fin n) (b : Bool) => if b then r else (1 : ℝ))
-      rw [← this]
-      simp [add_comm]
-    linarith
-  have hT_card_ge : c ^ n ≤ (T.card : ℝ) := by
-    have h1 : (2 : ℝ) ^ n ≤ (T.card : ℝ) * (ball0.card : ℝ) := by exact_mod_cast hcard_cover
-    have h2 : (2 : ℝ) ^ n * r ^ (δ * (n : ℝ)) ≤ (T.card : ℝ) * (1 + r) ^ n := by
-      calc (2 : ℝ) ^ n * r ^ (δ * (n : ℝ))
-          ≤ ((T.card : ℝ) * (ball0.card : ℝ)) * r ^ (δ * (n : ℝ)) :=
-            mul_le_mul_of_nonneg_right h1 (Real.rpow_nonneg hr_pos.le _)
-        _ = (T.card : ℝ) * ((ball0.card : ℝ) * r ^ (δ * (n : ℝ))) := by ring
-        _ ≤ (T.card : ℝ) * (1 + r) ^ n :=
-            mul_le_mul_of_nonneg_left hball0_bound (Nat.cast_nonneg _)
-    have hcn : c ^ n = (2 : ℝ) ^ n * r ^ (δ * (n : ℝ)) / (1 + r) ^ n := by
-      rw [hc_def, div_pow, mul_pow, ← Real.rpow_natCast (r ^ δ), ← Real.rpow_mul hr_pos.le]
-    rw [hcn]
-    exact (div_le_iff₀ (pow_pos (by linarith) n)).mpr h2
-  refine ⟨T.image vec, ⟨?_, ?_⟩, ?_⟩
+private lemma sign_ne_zero (b : Bool) : sign b ≠ 0 := by
+  cases b <;> norm_num [sign]
+
+private lemma sign_injective : Function.Injective sign := by
+  intro b c h
+  cases b <;> cases c <;> norm_num [sign] at *
+
+private lemma orthoplex (n : ℕ) :
+    ∃ S : Finset (EuclideanSpace ℝ (Fin n)),
+      IsSphericalPacking n (Real.sqrt 2) S ∧ S.card = 2 * n := by
+  classical
+  let f : Bool × Fin n → EuclideanSpace ℝ (Fin n) :=
+    fun p => EuclideanSpace.single p.2 (sign p.1)
+  have hf : Function.Injective f := by
+    intro ⟨b, i⟩ ⟨c, j⟩ h
+    change EuclideanSpace.single i (sign b) = EuclideanSpace.single j (sign c) at h
+    have hi := congrArg (fun v : EuclideanSpace ℝ (Fin n) => v i) h
+    simp only [PiLp.single_apply, ↓reduceIte] at hi
+    by_cases hij : j = i
+    · subst j
+      simp at hi
+      rw [sign_injective hi]
+    · rw [if_neg (Ne.symm hij)] at hi
+      exact (sign_ne_zero b hi).elim
+  have hunit (p) : ‖f p‖ = 1 := by
+    rcases p with ⟨b, i⟩
+    change ‖EuclideanSpace.single i (sign b)‖ = 1
+    rw [PiLp.norm_single]
+    cases b <;> norm_num [sign, Real.norm_eq_abs]
+  refine ⟨univ.map ⟨f, hf⟩, ⟨?_, ?_⟩, by simp⟩
   · intro x hx
-    obtain ⟨b, _, rfl⟩ := Finset.mem_image.mp hx
-    exact hvec_norm b
+    rcases mem_map.mp hx with ⟨p, _, rfl⟩
+    exact hunit p
   · intro x hx y hy hxy
-    obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hx
-    obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp hy
-    have hab : a ≠ b := fun h => hxy (congrArg vec h)
-    have hhd := hT_good a ha b hb hab
-    have hsq : d ^ 2 ≤ ‖vec a - vec b‖ ^ 2 := by
-      rw [hvec_dist_sq]
-      have : d ^ 2 = (4 / (n : ℝ)) * (δ * (n : ℝ)) := by
-        rw [hδ_def]; field_simp [hn_pos.ne']
-      rw [this]
-      exact mul_le_mul_of_nonneg_left hhd (by positivity)
-    nlinarith [norm_nonneg (vec a - vec b)]
-  · rwa [Finset.card_image_of_injective T hvec_inj]
+    rcases mem_map.mp hx with ⟨⟨b, i⟩, _, rfl⟩
+    rcases mem_map.mp hy with ⟨⟨c, j⟩, _, rfl⟩
+    have hip : ⟪f (b, i), f (c, j)⟫ ≤ 0 := by
+      change ⟪EuclideanSpace.single i (sign b), EuclideanSpace.single j (sign c)⟫ ≤ 0
+      rw [EuclideanSpace.inner_single_left, PiLp.single_apply]
+      by_cases hij : j = i
+      · subst j
+        have hbc : b ≠ c := fun h => hxy (by rw [h])
+        cases b <;> cases c <;> norm_num [sign] at *
+      · simp [Ne.symm hij]
+    have hs := unit_dist_sq (hunit (b, i)) (hunit (c, j))
+    have hr := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
+    change Real.sqrt 2 ≤ ‖f (b, i) - f (c, j)‖
+    apply (sq_le_sq₀ (Real.sqrt_nonneg _) (norm_nonneg _)).mp
+    rw [hr, hs]
+    linarith
 
-/-- Part 2 upper bound: any finite set of unit vectors in an `n`-dimensional real inner product
-space with pairwise nonpositive inner products has cardinality at most `2 * n`. -/
-private lemma card_le_two_mul_finrank :
-    ∀ (n : ℕ) {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E],
-      Module.finrank ℝ E = n →
-      ∀ S : Finset E, (∀ x ∈ S, ‖x‖ = 1) → (∀ x ∈ S, ∀ y ∈ S, x ≠ y → ⟪x, y⟫ ≤ 0) →
+open scoped InnerProductSpace in
+private lemma nonpositive_card (n : ℕ) :
+    ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E],
+      Module.finrank ℝ E = n → ∀ S : Finset E,
+      (∀ x ∈ S, ‖x‖ = 1) →
+      (∀ x ∈ S, ∀ y ∈ S, x ≠ y → ⟪x, y⟫ ≤ 0) →
       S.card ≤ 2 * n := by
-  intro n
+  classical
   induction n with
   | zero =>
-    intro E _ _ _ hfin S hnorm _
-    have hsub : Subsingleton E := Module.finrank_zero_iff.mp hfin
+    intro E _ _ _ hd S hunit _
+    have : Subsingleton E := Module.finrank_zero_iff.mp hd
     have hS : S = ∅ := by
-      ext x
-      simp only [Finset.notMem_empty, iff_false]
-      intro hx
-      have h0 : x = 0 := Subsingleton.elim x 0
-      have h1 := hnorm x hx
-      rw [h0, norm_zero] at h1
-      norm_num at h1
+      apply eq_empty_iff_forall_notMem.mpr
+      intro x hx
+      have hh := hunit x hx
+      rw [Subsingleton.elim x (0 : E), norm_zero] at hh
+      norm_num at hh
     simp [hS]
   | succ n ih =>
-    intro E _ _ _ hfin S hnorm hinner
-    classical
-    by_cases hS : S = ∅
+    intro E _ _ _ hd S hunit hip
+    rcases S.eq_empty_or_nonempty with hS | ⟨x, hx⟩
     · simp [hS]
-    obtain ⟨v, hv⟩ := Finset.nonempty_iff_ne_empty.mpr hS
-    have hv_norm : ‖v‖ = 1 := hnorm v hv
-    have hv_ne : v ≠ 0 := by
-      intro h0; rw [h0, norm_zero] at hv_norm; norm_num at hv_norm
-    let K : Submodule ℝ E := ℝ ∙ v
-    let F : Submodule ℝ E := Kᗮ
-    have hK_fin : Module.finrank ℝ K = 1 := finrank_span_singleton hv_ne
-    have hF_fin : Module.finrank ℝ F = n := by
-      have hsum := Submodule.finrank_add_finrank_orthogonal K
-      change Module.finrank ℝ K + Module.finrank ℝ F = Module.finrank ℝ E at hsum
+    have hx0 : x ≠ 0 := by
+      intro he
+      simpa [he] using hunit x hx
+    have hxx : ⟪x, x⟫ = 1 := by simp [hunit x hx]
+    let L : Submodule ℝ E := ℝ ∙ x
+    have hdim : Module.finrank ℝ Lᗮ = n := by
+      have h := L.finrank_add_finrank_orthogonal
+      have hL : Module.finrank ℝ L = 1 := finrank_span_singleton hx0
       omega
-    let S' : Finset E := (S.erase v).erase (-v)
-    have herase_le : ∀ (A : Finset E) (a : E), A.card ≤ (A.erase a).card + 1 := by
-      intro A a
-      by_cases ha : a ∈ A
-      · rw [Finset.card_erase_of_mem ha]
-        have := Finset.card_pos.mpr ⟨a, ha⟩
-        omega
-      · rw [Finset.erase_eq_of_notMem ha]
-        omega
-    have hS_le : S.card ≤ S'.card + 2 := by
-      have h1 : (S.erase v).card ≤ S'.card + 1 := herase_le (S.erase v) (-v)
-      have h2 := herase_le S v
-      omega
-    have hw_mem : ∀ x : E, x - ⟪v, x⟫ • v ∈ F := by
-      intro x
-      rw [Submodule.mem_orthogonal]
-      intro u hu
-      obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.mp hu
-      rw [inner_smul_left, inner_sub_right, inner_smul_right, real_inner_self_eq_norm_sq,
-        hv_norm, one_pow, mul_one, sub_self, mul_zero]
-    let w : E → F := fun x => ⟨x - ⟪v, x⟫ • v, hw_mem x⟩
-    have hw_ne : ∀ x ∈ S', w x ≠ 0 := by
-      intro x hx h0
-      have hxS : x ∈ S := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx)
-      have hx_ne_v : x ≠ v := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hx)
-      have hx_ne_neg : x ≠ -v := Finset.ne_of_mem_erase hx
-      have hxeq : x = ⟪v, x⟫ • v := sub_eq_zero.mp (congrArg Subtype.val h0)
-      have h1 : ‖x‖ = |⟪v, x⟫| := by
-        conv_lhs => rw [hxeq]
-        rw [norm_smul, Real.norm_eq_abs, hv_norm, mul_one]
-      rw [hnorm x hxS] at h1
-      rcases eq_or_eq_neg_of_abs_eq h1.symm with hpos | hneg
-      · exact hx_ne_v (by rw [hxeq, hpos, one_smul])
-      · exact hx_ne_neg (by rw [hxeq, hneg, neg_one_smul])
-    let u : E → F := fun x => (‖w x‖⁻¹ : ℝ) • w x
-    have hu_norm : ∀ x ∈ S', ‖u x‖ = 1 := by
-      intro x hx
-      have hpos : 0 < ‖w x‖ := norm_pos_iff.mpr (hw_ne x hx)
-      simp only [u, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hpos),
-        inv_mul_cancel₀ hpos.ne']
-    have hu_inner : ∀ x ∈ S', ∀ y ∈ S', x ≠ y → ⟪u x, u y⟫ ≤ 0 := by
-      intro x hx y hy hxy
-      have hxS : x ∈ S := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx)
-      have hyS : y ∈ S := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hy)
-      have hx_ne_v : x ≠ v := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hx)
-      have hy_ne_v : y ≠ v := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hy)
-      have hwx_wy : ⟪w x, w y⟫ = ⟪x, y⟫ - ⟪v, x⟫ * ⟪v, y⟫ := by
-        change ⟪x - ⟪v, x⟫ • v, y - ⟪v, y⟫ • v⟫ = _
-        rw [inner_sub_left, inner_sub_right, inner_sub_right,
-          inner_smul_left, inner_smul_right, inner_smul_left, inner_smul_right,
-          real_inner_self_eq_norm_sq, hv_norm, one_pow, mul_one,
-          real_inner_comm x v]
-        simp only [conj_trivial]
-        ring
-      have hvx : ⟪v, x⟫ ≤ 0 := hinner v hv x hxS hx_ne_v.symm
-      have hvy : ⟪v, y⟫ ≤ 0 := hinner v hv y hyS hy_ne_v.symm
-      have hxy_le : ⟪x, y⟫ ≤ 0 := hinner x hxS y hyS hxy
-      have hww_le : ⟪w x, w y⟫ ≤ 0 := by
-        rw [hwx_wy]
-        nlinarith
-      simp only [u, inner_smul_left, inner_smul_right, conj_trivial]
-      exact mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.mpr (norm_nonneg _))
-        (mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.mpr (norm_nonneg _)) hww_le)
-    have hu_inj : Set.InjOn u S' := by
-      intro x hx y hy huxy
-      by_contra hne
-      have hle := hu_inner x hx y hy hne
-      rw [huxy, real_inner_self_eq_norm_sq, hu_norm y hy] at hle
-      norm_num at hle
-    have himg_card : (S'.image u).card ≤ 2 * n := by
-      apply ih hF_fin (S'.image u)
-      · intro z hz
-        obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hz
-        exact hu_norm x hx
-      · intro z₁ hz₁ z₂ hz₂ hne
-        obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hz₁
-        obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hz₂
-        exact hu_inner x hx y hy (fun h => hne (congrArg u h))
-    rw [Finset.card_image_of_injOn hu_inj] at himg_card
+    let T := (S.erase x).erase (-x)
+    have hT (y) (hy : y ∈ T) : y ≠ -x ∧ y ≠ x ∧ y ∈ S := by
+      simpa only [T, mem_erase, and_assoc] using hy
+    let p (y : E) : Lᗮ :=
+      ⟨y - ⟪x, y⟫ • x, Submodule.mem_orthogonal_singleton_iff_inner_right.mpr (by
+        rw [inner_sub_right, inner_smul_right, hxx, mul_one, sub_self])⟩
+    have hp0 (y) (hy : y ∈ T) : p y ≠ 0 := by
+      obtain ⟨hneg, hpos, hyS⟩ := hT y hy
+      intro he
+      have he' : y - ⟪x, y⟫ • x = 0 := congrArg Subtype.val he
+      have heq := sub_eq_zero.mp he'
+      have hn : |⟪x, y⟫| = 1 := by
+        have h := congrArg norm heq
+        simpa [norm_smul, hunit x hx, hunit y hyS, Real.norm_eq_abs] using h.symm
+      have hinner : ⟪x, y⟫ ≤ 0 := hip x hx y hyS hpos.symm
+      rw [abs_of_nonpos hinner] at hn
+      have hn' : ⟪x, y⟫ = -1 := by linarith
+      exact hneg (by simpa [hn'] using heq)
+    have hp (y z) (hy : y ∈ T) (hz : z ∈ T) (hyz : y ≠ z) :
+        ⟪p y, p z⟫ ≤ 0 := by
+      obtain ⟨_, hyx, hyS⟩ := hT y hy
+      obtain ⟨_, hzx, hzS⟩ := hT z hz
+      have hxy := hip x hx y hyS hyx.symm
+      have hxz := hip x hx z hzS hzx.symm
+      have hyz' := hip y hyS z hzS hyz
+      change ⟪y - ⟪x, y⟫ • x, z - ⟪x, z⟫ • x⟫ ≤ 0
+      simp only [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
+        hxx, mul_one, real_inner_comm x y]
+      nlinarith [mul_nonneg_of_nonpos_of_nonpos hxy hxz]
+    let f (y : E) : Lᗮ := ‖p y‖⁻¹ • p y
+    have hf1 (y) (hy : y ∈ T) : ‖f y‖ = 1 := by
+      have hh : 0 < ‖p y‖ := norm_pos_iff.mpr (hp0 y hy)
+      change ‖‖p y‖⁻¹ • p y‖ = 1
+      rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hh), inv_mul_cancel₀ hh.ne']
+    have hfip (y z) (hy : y ∈ T) (hz : z ∈ T) (hyz : y ≠ z) :
+        ⟪f y, f z⟫ ≤ 0 := by
+      simp only [f, real_inner_smul_left, real_inner_smul_right]
+      exact mul_nonpos_of_nonneg_of_nonpos (by positivity)
+        (mul_nonpos_of_nonneg_of_nonpos (by positivity) (hp y z hy hz hyz))
+    have hfinj : Set.InjOn f T := by
+      intro y hy z hz he
+      by_contra hn
+      have hh := hfip y z hy hz hn
+      rw [← he, real_inner_self_eq_norm_sq, hf1 y hy] at hh
+      norm_num at hh
+    let U := T.image f
+    have hU : U.card ≤ 2 * n := ih Lᗮ hdim U (by
+      intro y hy
+      obtain ⟨z, hz, rfl⟩ := mem_image.mp hy
+      exact hf1 z hz) (by
+      intro y hy z hz hne
+      obtain ⟨u, hu, rfl⟩ := mem_image.mp hy
+      obtain ⟨v, hv, rfl⟩ := mem_image.mp hz
+      exact hfip u v hu hv (fun he => hne (congrArg f he)))
+    have hcard : U.card = T.card := card_image_iff.mpr hfinj
+    have h₁ := card_erase_add_one hx
+    have h₂ : (S.erase x).card ≤ T.card + 1 := by
+      simpa [T, Nat.sub_le_iff_le_add] using
+        (pred_card_le_card_erase (s := S.erase x) (a := -x))
     omega
 
-/-- Part 2: At `d = √2`, the exact maximum packing size on `S^{n-1}` is `2 * n`. -/
-private lemma exact_sqrt_two (n : ℕ) :
-    (∃ S : Finset (EuclideanSpace ℝ (Fin n)),
-      IsSphericalPacking n (Real.sqrt 2) S ∧ S.card = 2 * n) ∧
-    (∀ S : Finset (EuclideanSpace ℝ (Fin n)),
-      IsSphericalPacking n (Real.sqrt 2) S → S.card ≤ 2 * n) := by
-  constructor
-  · let pos : Fin n → EuclideanSpace ℝ (Fin n) := fun i => EuclideanSpace.single i (1 : ℝ)
-    let neg : Fin n → EuclideanSpace ℝ (Fin n) := fun i => EuclideanSpace.single i (-1 : ℝ)
-    let Spos := Finset.univ.image pos
-    let Sneg := Finset.univ.image neg
-    have hpos_inj : Function.Injective pos := by
-      intro i j hij
-      by_contra hne
-      have h := congrArg (fun v : EuclideanSpace ℝ (Fin n) => v.ofLp i) hij
-      simp [pos, hne] at h
-    have hneg_inj : Function.Injective neg := by
-      intro i j hij
-      by_contra hne
-      have h := congrArg (fun v : EuclideanSpace ℝ (Fin n) => v.ofLp i) hij
-      simp [neg, hne] at h
-    have hdisj : Disjoint Spos Sneg := by
-      rw [Finset.disjoint_left]
-      intro x hx1 hx2
-      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx1
-      obtain ⟨j, _, heq⟩ := Finset.mem_image.mp hx2
-      have h := congrArg (fun v : EuclideanSpace ℝ (Fin n) => v.ofLp i) heq
-      by_cases hij : i = j
-      · subst hij; simp [pos, neg] at h; norm_num at h
-      · simp [pos, neg, hij] at h
-    refine ⟨Spos ∪ Sneg, ⟨?_, ?_⟩, ?_⟩
-    · intro x hx
-      rcases Finset.mem_union.mp hx with hx | hx
-      · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
-        simp [pos]
-      · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
-        simp [neg]
-    · intro x hx y hy hxy
-      have hinner_le : ⟪x, y⟫ ≤ 0 := by
-        rcases Finset.mem_union.mp hx with hx | hx <;>
-          rcases Finset.mem_union.mp hy with hy | hy
-        · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
-          obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hy
-          have hij : i ≠ j := fun h => hxy (congrArg pos h)
-          simp [pos, EuclideanSpace.inner_single_left, hij]
-        · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
-          obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hy
-          by_cases hij : i = j
-          · subst hij
-            simp [pos, neg, EuclideanSpace.inner_single_left]
-          · simp [pos, neg, EuclideanSpace.inner_single_left, hij]
-        · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
-          obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hy
-          by_cases hij : i = j
-          · subst hij
-            simp [pos, neg, EuclideanSpace.inner_single_left]
-          · simp [pos, neg, EuclideanSpace.inner_single_left, hij]
-        · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
-          obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hy
-          have hij : i ≠ j := fun h => hxy (congrArg neg h)
-          simp [neg, EuclideanSpace.inner_single_left, hij]
-      have hx1 : ‖x‖ = 1 := by
-        rcases Finset.mem_union.mp hx with hx | hx
-        · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx; simp [pos]
-        · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx; simp [neg]
-      have hy1 : ‖y‖ = 1 := by
-        rcases Finset.mem_union.mp hy with hy | hy
-        · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hy; simp [pos]
-        · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hy; simp [neg]
-      apply dist_ge_of_inner_le hx1 hy1
-      rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-      linarith
-    · rw [Finset.card_union_of_disjoint hdisj, Finset.card_image_of_injective _ hpos_inj,
-        Finset.card_image_of_injective _ hneg_inj, Finset.card_univ, Fintype.card_fin]
-      ring
-  · intro S ⟨hnorm, hsep⟩
-    apply card_le_two_mul_finrank n (finrank_euclideanSpace_fin (𝕜 := ℝ)) S hnorm
-    intro x hx y hy hxy
-    have h := inner_le_of_dist_ge (hnorm x hx) (hnorm y hy) (Real.sqrt_nonneg 2) (hsep x hx y hy hxy)
-    rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)] at h
-    linarith
+private lemma threshold_bound (n : ℕ) (S : Finset (EuclideanSpace ℝ (Fin n)))
+    (hS : IsSphericalPacking n (Real.sqrt 2) S) : S.card ≤ 2 * n := by
+  refine nonpositive_card n _ finrank_euclideanSpace_fin S hS.1 ?_
+  intro x hx y hy hne
+  have hh := inner_of_packing (Real.sqrt_nonneg 2) hS hx hy hne
+  rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)] at hh
+  linarith
 
-/-- Part 3: For every `d > √2`, packing size is bounded by `d^2 / (d^2 - 2)` independently of `n`. -/
-private lemma const_upper_bound (d : ℝ) (hd : Real.sqrt 2 < d) :
+private lemma constant_bound (d : ℝ) (hd : Real.sqrt 2 < d) :
     ∃ C : ℝ, ∀ (n : ℕ) (S : Finset (EuclideanSpace ℝ (Fin n))),
       IsSphericalPacking n d S → (S.card : ℝ) ≤ C := by
-  have hd_pos : 0 < d := lt_of_le_of_lt (Real.sqrt_nonneg 2) hd
-  have hd2_gt2 : 2 < d ^ 2 := by
-    have h := pow_lt_pow_left₀ hd (Real.sqrt_nonneg 2) (by norm_num : 2 ≠ 0)
-    rwa [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)] at h
-  refine ⟨d ^ 2 / (d ^ 2 - 2), fun n S ⟨hnorm, hsep⟩ => ?_⟩
-  by_cases hS : S.card = 0
-  · rw [hS, Nat.cast_zero]
-    exact div_nonneg (sq_nonneg d) (by linarith)
-  have hsum_sq : 0 ≤ ∑ x ∈ S, ∑ y ∈ S, ⟪x, y⟫ := by
-    have h : ‖∑ x ∈ S, x‖ ^ 2 = ∑ x ∈ S, ∑ y ∈ S, ⟪x, y⟫ := by
-      rw [← real_inner_self_eq_norm_sq, sum_inner]
-      exact Finset.sum_congr rfl fun x _ => inner_sum _ _ _
-    rw [← h]
-    exact sq_nonneg _
-  have hbound : ∑ x ∈ S, ∑ y ∈ S, ⟪x, y⟫ ≤
-      (S.card : ℝ) + (S.card : ℝ) * ((S.card : ℝ) - 1) * (1 - d ^ 2 / 2) := by
-    have hinner_split : ∀ x ∈ S,
-        ∑ y ∈ S, ⟪x, y⟫ ≤ 1 + ((S.card : ℝ) - 1) * (1 - d ^ 2 / 2) := by
-      intro x hx
-      rw [← Finset.add_sum_erase S _ hx, real_inner_self_eq_norm_sq, hnorm x hx, one_pow]
-      have herase : ∑ y ∈ S.erase x, ⟪x, y⟫ ≤
-          ∑ _y ∈ S.erase x, (1 - d ^ 2 / 2) :=
-        Finset.sum_le_sum fun y hy =>
-          inner_le_of_dist_ge (hnorm x hx) (hnorm y (Finset.mem_of_mem_erase hy))
-            hd_pos.le (hsep x hx y (Finset.mem_of_mem_erase hy) (Finset.ne_of_mem_erase hy).symm)
-      rw [Finset.sum_const, nsmul_eq_mul, Finset.card_erase_of_mem hx,
-        Nat.cast_sub (Finset.card_pos.mpr ⟨x, hx⟩), Nat.cast_one] at herase
+  classical
+  have hd0 : 0 ≤ d := (Real.sqrt_nonneg _).trans hd.le
+  let a := d ^ 2 / 2 - 1
+  have ha : 0 < a := by
+    have hs := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
+    have h : (Real.sqrt 2) ^ 2 < d ^ 2 := by gcongr
+    dsimp [a]
+    linarith
+  refine ⟨1 + a⁻¹, ?_⟩
+  intro n S hS
+  by_cases h : S.Nonempty
+  · let m : ℝ := S.card
+    have hm : 0 < m := by
+      dsimp [m]
+      exact_mod_cast h.card_pos
+    have hrow (x) (hx : x ∈ S) : (∑ y ∈ S, ⟪x, y⟫) ≤ 1 - a * (m - 1) := by
+      rw [← sum_erase_add _ _ hx, real_inner_self_eq_norm_sq, hS.1 x hx]
+      have hsum : (∑ y ∈ S.erase x, ⟪x, y⟫) ≤ ∑ _y ∈ S.erase x, -a := by
+        apply sum_le_sum
+        intro y hy
+        obtain ⟨hne, hmem⟩ := mem_erase.mp hy
+        have hh := inner_of_packing hd0 hS hx hmem hne.symm
+        dsimp [a]
+        linarith
+      have hcard : ((S.erase x).card : ℝ) = m - 1 := by
+        rw [card_erase_of_mem hx, Nat.cast_sub h.card_pos, Nat.cast_one]
+      rw [sum_const, nsmul_eq_mul, hcard] at hsum
       linarith
-    calc ∑ x ∈ S, ∑ y ∈ S, ⟪x, y⟫
-        ≤ ∑ _x ∈ S, (1 + ((S.card : ℝ) - 1) * (1 - d ^ 2 / 2)) := Finset.sum_le_sum hinner_split
-      _ = (S.card : ℝ) * (1 + ((S.card : ℝ) - 1) * (1 - d ^ 2 / 2)) := by
-          rw [Finset.sum_const, nsmul_eq_mul]
-      _ = (S.card : ℝ) + (S.card : ℝ) * ((S.card : ℝ) - 1) * (1 - d ^ 2 / 2) := by ring
-  have hcard_pos : (0 : ℝ) < (S.card : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hS)
-  have hlin : (S.card : ℝ) * (d ^ 2 - 2) ≤ d ^ 2 := by nlinarith
-  exact (le_div_iff₀ (by linarith)).mpr hlin
+    have hs : 0 ≤ ⟪∑ x ∈ S, x, ∑ x ∈ S, x⟫ := real_inner_self_nonneg
+    rw [sum_inner] at hs
+    simp only [inner_sum] at hs
+    have hb := sum_le_sum hrow
+    rw [sum_const, nsmul_eq_mul] at hb
+    have hp : 0 ≤ m * (1 - a * (m - 1)) := hs.trans hb
+    have hq := nonneg_of_mul_nonneg_right hp hm
+    have hr : m - 1 ≤ 1 / a := (le_div_iff₀ ha).2 (by linarith [mul_comm a (m - 1)])
+    rw [one_div] at hr
+    linarith
+  · rw [not_nonempty_iff_eq_empty.mp h]
+    simp only [card_empty, Nat.cast_zero]
+    positivity
 
-private theorem solve :
-    (∀ d : ℝ, 0 < d → d < Real.sqrt 2 →
-      ∃ c : ℝ, 1 < c ∧ ∀ n : ℕ, 1 ≤ n →
-        ∃ S : Finset (EuclideanSpace ℝ (Fin n)),
-          IsSphericalPacking n d S ∧ c ^ n ≤ (S.card : ℝ)) ∧
-    (∀ n : ℕ,
-      (∃ S : Finset (EuclideanSpace ℝ (Fin n)),
-        IsSphericalPacking n (Real.sqrt 2) S ∧ S.card = 2 * n) ∧
-      (∀ S : Finset (EuclideanSpace ℝ (Fin n)),
-        IsSphericalPacking n (Real.sqrt 2) S → S.card ≤ 2 * n)) ∧
-    (∀ d : ℝ, Real.sqrt 2 < d →
-      ∃ C : ℝ, ∀ (n : ℕ) (S : Finset (EuclideanSpace ℝ (Fin n))),
-        IsSphericalPacking n d S → (S.card : ℝ) ≤ C) :=
-  ⟨exp_lower_bound, exact_sqrt_two, const_upper_bound⟩
+-- An exponential weight whose total mass on the cube is small enough.
+private lemma weight_parameter (q : ℝ) (hq' : q < 1 / 2) :
+    ∃ t : ℝ, 0 < t ∧ 1 + Real.exp (-t) < 2 * Real.exp (-t * q) := by
+  let t := 1 / 2 - q
+  have ht : 0 < t := sub_pos.mpr hq'
+  have h₁ : 2 * q * (1 + t) < 1 := by
+    have h := mul_pos ht (show 0 < 1 - q by linarith)
+    dsimp [t] at *
+    nlinarith
+  have h₂ : (Real.exp t)⁻¹ ≤ (1 + t)⁻¹ := by
+    apply inv_anti₀ (by linarith)
+    simpa [add_comm] using Real.add_one_le_exp t
+  have h₃ : 2 * q * t < t / (1 + t) := by
+    apply (lt_div_iff₀ (by linarith : 0 < 1 + t)).mpr
+    calc
+      2 * q * t * (1 + t) = (2 * q * (1 + t)) * t := by ring
+      _ < 1 * t := mul_lt_mul_of_pos_right h₁ ht
+      _ = t := one_mul _
+  have h₄ : (1 + t)⁻¹ + t / (1 + t) = 1 := by
+    rw [inv_eq_one_div, ← add_div, div_self (by linarith : 1 + t ≠ 0)]
+  refine ⟨t, ht, ?_⟩
+  rw [Real.exp_neg]
+  linarith [Real.add_one_le_exp (-t * q)]
 
-end MO326903Proof
+private lemma weight_sum (n : ℕ) (t : ℝ) (x : Fin n → Bool) :
+    (∑ y : Fin n → Bool, Real.exp (-t * (hammingDist x y : ℝ))) =
+      (1 + Real.exp (-t)) ^ n := by
+  classical
+  let f (i : Fin n) (b : Bool) : ℝ := if x i ≠ b then Real.exp (-t) else 1
+  have hprod (y : Fin n → Bool) :
+      Real.exp (-t * (hammingDist x y : ℝ)) = ∏ i, f i (y i) := by
+    rw [mul_comm, Real.exp_nat_mul]
+    simp only [f, ← prod_filter, prod_const, hammingDist]
+  calc
+    _ = ∑ y : Fin n → Bool, ∏ i, f i (y i) := sum_congr rfl fun y _ => hprod y
+    _ = ∏ i, ∑ b : Bool, f i b := (Fintype.prod_sum f).symm
+    _ = ∏ _i : Fin n, (1 + Real.exp (-t)) := by
+      apply prod_congr rfl
+      intro i _
+      cases h : x i <;> simp [f, h, add_comm]
+    _ = _ := by simp
 
-theorem OMA.solution : type_of% @OMA.S_mo_326903.main := MO326903Proof.solve
+-- A largest code covers the cube by balls of the same Hamming radius.
+private lemma large_code (q t : ℝ) (hq : 0 ≤ q) (ht : 0 < t) (n : ℕ) :
+    ∃ T : Finset (Fin n → Bool),
+      (∀ x ∈ T, ∀ y ∈ T, x ≠ y → q * (n : ℝ) ≤ (hammingDist x y : ℝ)) ∧
+      (2 * Real.exp (-t * q) / (1 + Real.exp (-t))) ^ n ≤ (T.card : ℝ) := by
+  classical
+  let good (T : Finset (Fin n → Bool)) :=
+    ∀ x ∈ T, ∀ y ∈ T, x ≠ y → q * (n : ℝ) ≤ (hammingDist x y : ℝ)
+  let candidates := (univ : Finset (Fin n → Bool)).powerset.filter good
+  have hcand (T : Finset (Fin n → Bool)) : T ∈ candidates ↔ good T := by
+    simp [candidates]
+  have hne : candidates.Nonempty := ⟨∅, (hcand _).mpr (by simp [good])⟩
+  obtain ⟨T, hT, hmax⟩ := exists_max_image candidates card hne
+  have hgood := (hcand T).mp hT
+  have hcover (y : Fin n → Bool) :
+      ∃ x ∈ T, (hammingDist x y : ℝ) ≤ q * n := by
+    by_cases hy : y ∈ T
+    · exact ⟨y, hy, by simpa using mul_nonneg hq (Nat.cast_nonneg n)⟩
+    by_contra! hbad
+    have hins : good (insert y T) := by
+      intro u hu v hv huv
+      rcases mem_insert.mp hu with hue | huT
+      · subst u
+        rcases mem_insert.mp hv with hve | hvT
+        · exact (huv hve.symm).elim
+        · rw [hammingDist_comm]
+          exact (hbad v hvT).le
+      · rcases mem_insert.mp hv with hve | hvT
+        · subst v
+          exact (hbad u huT).le
+        · exact hgood u huT v hvT huv
+    have h := hmax (insert y T) ((hcand _).mpr hins)
+    rw [card_insert_of_notMem hy] at h
+    omega
+  have hpoint (y : Fin n → Bool) : Real.exp (-t * q) ^ n ≤
+      ∑ x ∈ T, Real.exp (-t * (hammingDist x y : ℝ)) := by
+    obtain ⟨x, hx, hxy⟩ := hcover y
+    refine le_trans ?_ (single_le_sum (f := fun z => Real.exp (-t * (hammingDist z y : ℝ)))
+      (fun z _ => (Real.exp_pos _).le) hx)
+    rw [← Real.exp_nat_mul, Real.exp_le_exp]
+    calc
+      (n : ℝ) * (-t * q) = (-t) * (q * n) := by ring
+      _ ≤ _ := mul_le_mul_of_nonpos_left hxy (neg_nonpos.mpr ht.le)
+  have hsum := sum_le_sum (s := (univ : Finset (Fin n → Bool))) fun y _ => hpoint y
+  rw [sum_comm] at hsum
+  simp only [weight_sum, sum_const, nsmul_eq_mul, card_univ, Fintype.card_fun,
+    Fintype.card_bool, Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat] at hsum
+  refine ⟨T, hgood, ?_⟩
+  rw [div_pow, mul_pow]
+  exact (div_le_iff₀ (by positivity)).mpr hsum
+
+private noncomputable def cubePoint {n : ℕ} (x : Fin n → Bool) : EuclideanSpace ℝ (Fin n) :=
+  WithLp.toLp 2 fun i => sign (x i) / Real.sqrt (n : ℝ)
+
+private lemma cubePoint_injective {n : ℕ} (hn : 0 < (n : ℝ)) :
+    Function.Injective (cubePoint (n := n)) := by
+  intro x y he
+  funext i
+  have hi := congrArg (fun v : EuclideanSpace ℝ (Fin n) => v i) he
+  change sign (x i) / Real.sqrt (n : ℝ) = sign (y i) / Real.sqrt (n : ℝ) at hi
+  field_simp [(Real.sqrt_pos.mpr hn).ne'] at hi
+  exact sign_injective hi
+
+private lemma norm_cubePoint {n : ℕ} (hn : 0 < (n : ℝ)) (x : Fin n → Bool) :
+    ‖cubePoint x‖ = 1 := by
+  apply (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp
+  rw [EuclideanSpace.real_norm_sq_eq]
+  have hi (i : Fin n) : (cubePoint x i) ^ 2 = 1 / (n : ℝ) := by
+    change (sign (x i) / Real.sqrt (n : ℝ)) ^ 2 = _
+    rw [div_pow, Real.sq_sqrt hn.le]
+    cases x i <;> norm_num [sign]
+  simp only [hi, sum_const, nsmul_eq_mul, card_univ, Fintype.card_fin]
+  field_simp
+
+private lemma cube_dist_sq {n : ℕ} (hn : 0 < (n : ℝ)) (x y : Fin n → Bool) :
+    ‖cubePoint x - cubePoint y‖ ^ 2 = (hammingDist x y : ℝ) * (4 / n) := by
+  classical
+  rw [EuclideanSpace.real_norm_sq_eq]
+  have hi (i : Fin n) :
+      ((cubePoint x - cubePoint y) i) ^ 2 = if x i ≠ y i then (4 : ℝ) / n else 0 := by
+    change (sign (x i) / Real.sqrt (n : ℝ) - sign (y i) / Real.sqrt (n : ℝ)) ^ 2 = _
+    rw [← sub_div, div_pow, Real.sq_sqrt hn.le]
+    cases x i <;> cases y i <;> norm_num [sign]
+  simp only [hi, ← sum_filter, sum_const, nsmul_eq_mul, hammingDist]
+
+private lemma exponential_bound (d : ℝ) (hd : 0 < d) (hd' : d < Real.sqrt 2) :
+    ∃ c : ℝ, 1 < c ∧ ∀ n : ℕ, 1 ≤ n →
+      ∃ S : Finset (EuclideanSpace ℝ (Fin n)), IsSphericalPacking n d S ∧ c ^ n ≤ (S.card : ℝ) := by
+  let q := d ^ 2 / 4
+  have hq : 0 ≤ q := by dsimp [q]; positivity
+  have hq' : q < 1 / 2 := by
+    have hs : d ^ 2 < (Real.sqrt 2) ^ 2 := by gcongr
+    rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)] at hs
+    dsimp [q]
+    linarith
+  obtain ⟨t, ht, hweight⟩ := weight_parameter q hq'
+  let c := 2 * Real.exp (-t * q) / (1 + Real.exp (-t))
+  have hc : 1 < c := (lt_div_iff₀ (by positivity)).mpr (by simpa using hweight)
+  refine ⟨c, hc, ?_⟩
+  intro n hn
+  have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
+  obtain ⟨T, hT, hcard⟩ := large_code q t hq ht n
+  let f : (Fin n → Bool) ↪ EuclideanSpace ℝ (Fin n) :=
+    ⟨cubePoint, cubePoint_injective hn'⟩
+  refine ⟨T.map f, ⟨?_, ?_⟩, by simpa [c] using hcard⟩
+  · intro x hx
+    obtain ⟨u, _, rfl⟩ := mem_map.mp hx
+    exact norm_cubePoint hn' u
+  · intro x hx y hy hxy
+    obtain ⟨u, hu, rfl⟩ := mem_map.mp hx
+    obtain ⟨v, hv, rfl⟩ := mem_map.mp hy
+    have huv := hT u hu v hv (fun he => hxy (congrArg f he))
+    change d ≤ ‖cubePoint u - cubePoint v‖
+    apply (sq_le_sq₀ hd.le (norm_nonneg _)).mp
+    rw [cube_dist_sq hn']
+    calc
+      d ^ 2 = (q * (n : ℝ)) * (4 / n) := by
+        dsimp [q]
+        field_simp
+      _ ≤ _ := mul_le_mul_of_nonneg_right huv (by positivity)
+
+end OMA.S_mo_326903_Proof
+
+open OMA.S_mo_326903_Proof in
+theorem OMA.solution : type_of% @OMA.S_mo_326903.main := by
+  exact ⟨exponential_bound, fun n => ⟨orthoplex n, threshold_bound n⟩, constant_bound⟩

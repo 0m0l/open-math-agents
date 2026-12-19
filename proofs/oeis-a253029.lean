@@ -153,8 +153,7 @@ private theorem H_succ (m : ℕ) (a b : Row) :
   simp only [VV_cons]
   by_cases h : rowOK a ∧ colOK a b c
   · rw [if_pos h]; simp [h.1, h.2, H]
-  · rw [if_neg h]
-    rw [Finset.card_eq_zero.2 (Finset.filter_eq_empty_iff.2 (fun z _ hz => h ⟨hz.1, hz.2.1⟩))]
+  · rw [if_neg h, Finset.card_eq_zero.2 (Finset.filter_eq_empty_iff.2 (fun z _ hz => h ⟨hz.1, hz.2.1⟩))]
 
 private def cls (a b : Row) : Fin 3 :=
   if rowOK a ∧ rowOK b then (if a 0 + a 1 + a 2 = b 0 + b 1 + b 2 then 0 else 1) else 2
@@ -221,7 +220,7 @@ private theorem H_eq (m : ℕ) : ∀ a b, H m a b = g m (cls a b) := by
     refine Finset.sum_congr rfl fun j _ => ?_
     by_cases hj : j = 2
     · subst hj
-      rw [g_dead, mul_zero, mul_zero]
+      simp [g_dead]
     · rw [hT a b j hj]
 
 private theorem a_eq (n : ℕ) : a n = ∑ j, K j * g n j := by
@@ -237,11 +236,9 @@ private theorem a_eq (n : ℕ) : a n = ∑ j, K j * g n j := by
     by_cases hx : S x
     · rw [if_pos hx, ← H_eq]
       simp [hx.1, hx.2, H]
-    · rw [if_neg hx]
-      rw [Finset.card_eq_zero.2 (Finset.filter_eq_empty_iff.2 (fun z _ hz => hx hz.2))]
-  rw [Finset.sum_congr rfl (fun x _ => h1 x)]
-  rw [← Fintype.sum_prod_type' (fun x b => if S x then g n (cls x b) else 0)]
-  rw [lump (fun p : Row × Row => cls p.1 p.2) (fun p => S p.1) (g n)]
+    · rw [if_neg hx, Finset.card_eq_zero.2 (Finset.filter_eq_empty_iff.2 (fun z _ hz => hx hz.2))]
+  rw [Finset.sum_congr rfl (fun x _ => h1 x),
+    ← Fintype.sum_prod_type' (fun x b => if S x then g n (cls x b) else 0), lump (fun p : Row × Row => cls p.1 p.2) (fun p => S p.1) (g n)]
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [hK]
 
@@ -268,42 +265,26 @@ private theorem gf :
   rw [hd, hn]
   ext n
   simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ 3 ≤ n) with h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-    have := a_rec (m + 1)
-    rw [show m + 1 + 2 = m + 3 from rfl, show m + 1 + 1 = m + 2 from rfl] at this
-    simp only [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega]
-    simp
-    omega
+  match n with
+  | 0 | 1 | 2 => simp [a1, a2]
+  | m + 3 => have := a_rec (m + 1); simp [add_assoc] at *; omega
 
 private noncomputable def R (n : ℕ) : ℝ :=
   27 / Real.sqrt 37 * (((5 - Real.sqrt 37) / 2) ^ n * (-6 + Real.sqrt 37) +
     ((5 + Real.sqrt 37) / 2) ^ n * (6 + Real.sqrt 37))
 
-private theorem root_step (x : ℝ) (h : x ^ 2 = 5 * x + 3) (j : ℕ) :
-    x ^ (j + 2) = 5 * x ^ (j + 1) + 3 * x ^ j := by
-  linear_combination x ^ j * h
-
 private theorem R_rec (j : ℕ) : R (j + 2) = 5 * R (j + 1) + 3 * R j := by
-  have hs : Real.sqrt 37 ^ 2 = 37 := Real.sq_sqrt (by norm_num)
-  have h1 := root_step ((5 - Real.sqrt 37) / 2) (by linear_combination hs / 4) j
-  have h2 := root_step ((5 + Real.sqrt 37) / 2) (by linear_combination hs / 4) j
   unfold R
-  rw [h1, h2]
-  ring
+  linear_combination (27 / √37 * (((5 - √37) / 2) ^ j * (-6 + √37) + ((5 + √37) / 2) ^ j * (6 + √37)) / 4) * Real.sq_sqrt (show (0:ℝ) ≤ 37 by norm_num)
 
 private theorem closed (m : ℕ) : (a (m + 1) : ℝ) = R (m + 1) ∧ (a (m + 2) : ℝ) = R (m + 2) := by
   have hne : Real.sqrt 37 ≠ 0 := Real.sqrt_ne_zero'.2 (by norm_num)
   have hs : Real.sqrt 37 ^ 2 = 37 := Real.sq_sqrt (by norm_num)
   induction m with
   | zero =>
-    simp only [zero_add]
     refine ⟨?_, ?_⟩
-    · rw [a1, R]; field_simp; linear_combination (0 : ℝ) * hs
-    · rw [a2, R]; field_simp; linear_combination (-54 * Real.sqrt 37) * hs
+    · rw [a1, R]; field_simp; ring
+    · rw [a2, R]; field_simp; linear_combination (-27 / 2 * √37) * hs
   | succ m ih =>
     obtain ⟨h1, h2⟩ := ih
     refine ⟨h2, ?_⟩

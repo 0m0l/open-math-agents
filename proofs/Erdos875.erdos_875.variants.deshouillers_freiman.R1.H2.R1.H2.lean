@@ -77,24 +77,6 @@ lemma gap_tele {n : ℕ} {b : ℕ → ℕ} (hb : ∀ i, i + 1 < n → b i < b (i
     rw [Finset.sum_range_succ]
     omega
 
-lemma cnt_fill {S : Finset ℕ} {x y : ℕ} (hxy : x ≤ y) (h : ∀ v, x < v → v ≤ y → v ∈ S) :
-    (S.filter (· ≤ x)).card + y ≤ (S.filter (· ≤ y)).card + x := by
-  have hd : Disjoint (S.filter (· ≤ x)) (Finset.Ioc x y) := by
-    refine Finset.disjoint_left.mpr fun z hz hz2 => ?_
-    have h1 := (Finset.mem_filter.mp hz).2
-    have h2 := (Finset.mem_Ioc.mp hz2).1
-    omega
-  have hsub : S.filter (· ≤ x) ∪ Finset.Ioc x y ⊆ S.filter (· ≤ y) := by
-    intro z hz
-    rcases Finset.mem_union.mp hz with hz | hz
-    · have h1 := Finset.mem_filter.mp hz
-      exact Finset.mem_filter.mpr ⟨h1.1, by have := h1.2; omega⟩
-    · have h1 := Finset.mem_Ioc.mp hz
-      exact Finset.mem_filter.mpr ⟨h z h1.1 h1.2, h1.2⟩
-  have hc := Finset.card_le_card hsub
-  rw [Finset.card_union_of_disjoint hd, Nat.card_Ioc] at hc
-  omega
-
 /-- Shift a set `A` of elements with a free adjacent value: the sum grows by `|A|`. -/
 lemma shift_mem {n k : ℕ} {b : ℕ → ℕ} {S : Finset ℕ}
     (hS : ∀ I : Finset ℕ, I ⊆ range n → I.card = k → ∑ i ∈ I, b i ∈ S)
@@ -365,43 +347,6 @@ lemma terminal_form {n k R : ℕ} {I : Finset ℕ} (hI : I ⊆ range n) (hk : I.
 /-- The terminal set with `g + 1` free successors. -/
 def qset (n k g : ℕ) : Finset ℕ :=
   (range (g + 1)).image (fun i => (n + g - 1 - k) - 2 * i) ∪ Finset.Ico (n + g + 1 - k) n
-
-/-- Middle phase: from a set with at least `g + 1` free successors up to `qset`, no hole. -/
-lemma phaseB {n k g : ℕ} {b : ℕ → ℕ} {S : Finset ℕ} (hb : ∀ i, i + 1 < n → b i < b (i + 1))
-    (hn : 1 ≤ n) (hkn : k + 1 ≤ n) (hg : b (n - 1) = b 0 + (n - 1) + g)
-    (hS : ∀ I : Finset ℕ, I ⊆ range n → I.card = k → ∑ i ∈ I, b i ∈ S) :
-    ∀ m, ∀ I : Finset ℕ, I ⊆ range n → I.card = k → g + 1 ≤ (dset n I).card →
-      n * k - ∑ i ∈ I, i = m →
-      (S.filter (· ≤ ∑ i ∈ I, b i)).card + ∑ i ∈ qset n k g, b i ≤
-        (S.filter (· ≤ ∑ i ∈ qset n k g, b i)).card + ∑ i ∈ I, b i := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    intro I hI hk hD hm
-    rcases good_move hD (by omega) with ⟨p, hp, hp2⟩ | ⟨hc, hst⟩
-    · obtain ⟨hpI, hp1, hp1I⟩ := mem_dset.mp hp
-      have hsub := sw_sub (x := p) hI hp1
-      have hcard := (sw_card hpI hp1I).trans hk
-      have hsum := sw_sum hpI hp1I b
-      have hsumi := sw_sum hpI hp1I (fun j => j)
-      have hbi := hb p hp1
-      have hbound : ∑ i ∈ sw I p (p + 1), i ≤ n * k := by
-        calc ∑ i ∈ sw I p (p + 1), i ≤ ∑ _i ∈ sw I p (p + 1), n :=
-              Finset.sum_le_sum fun i hi => (Finset.mem_range.mp (hsub hi)).le
-          _ = k * n := by simp [hcard]
-          _ = n * k := Nat.mul_comm _ _
-      have h1 := ih (n * k - ∑ i ∈ sw I p (p + 1), i) (by omega) (sw I p (p + 1))
-        hsub hcard hp2 rfl
-      have h2 := cnt_fill (S := S) (x := ∑ i ∈ I, b i) (y := ∑ i ∈ sw I p (p + 1), b i)
-        (by omega) (fill hb hn hg hS hI hk hD hp)
-      omega
-    · obtain ⟨d, hd1, hd2, hd3⟩ := terminal_form hI hk (by omega) hc hst
-      have hd : d = n + g - 1 - k := by omega
-      have hd' : d + 2 = n + g + 1 - k := by omega
-      have : I = qset n k g := by
-        rw [hd3, qset, hd', hd]
-      rw [this]
-
 
 /-- The start set of the middle phase: a bottom run and `g` single elements. -/
 def pset (k g : ℕ) : Finset ℕ :=

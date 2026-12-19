@@ -28,15 +28,17 @@ theorem p_sq (n : ℕ) : p n * p n = n ^ d n := by
 
 end OMA.S1b_mo_44865
 
+open OMA.S_mo_44865 OMA.S1b_mo_44865
+
 theorem OMA.solution : OMA.R_mo_44865_R1.H1 := by
   intro n hn hL m hm hmn
-  have hd := hL m hm hmn
-  have hle : m ^ OMA.S_mo_44865.d m ≤ n ^ OMA.S_mo_44865.d n :=
-    le_trans (Nat.pow_le_pow_left (le_of_lt hmn) _) (Nat.pow_le_pow_right hn hd)
-  rw [← OMA.S1b_mo_44865.p_sq m, ← OMA.S1b_mo_44865.p_sq n] at hle
+  have hle : m ^ d m ≤ n ^ d n :=
+    le_trans (Nat.pow_le_pow_left (le_of_lt hmn) _) (Nat.pow_le_pow_right hn (hL m hm hmn))
+  rw [← p_sq m, ← p_sq n] at hle
   by_contra hc
   push_neg at hc
-  have : OMA.S_mo_44865.p n * OMA.S_mo_44865.p n < OMA.S_mo_44865.p m * OMA.S_mo_44865.p m :=
+  have : p n * p n < p m * p m :=
     Nat.mul_lt_mul'' hc hc
   omega
+
 

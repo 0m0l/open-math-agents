@@ -1,7 +1,7 @@
 import OMAStatements.S_mo_204740
 
-open Filter Submodule
-open scoped ENNReal Topology
+open Submodule
+open scoped ENNReal
 
 namespace Mo204740
 
@@ -34,11 +34,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_204740.main := by
     rw [B, Submodule.coe_iInf]
     exact isClosed_iInter fun i => (cf i).isClosed_ker
   have hB : Bᗮᗮ = B := B.orthogonal_orthogonal_eq_closure.trans hBc.submodule_topologicalClosure_eq
-  have heq : (⨆ i, (K i)ᗮ) = A ⊔ B := le_antisymm
-    (iSup_le fun i => by fin_cases i <;> simp [K, hA, hB, le_sup_left, le_sup_right])
-    (sup_le (hA ▸ le_iSup (fun i => (K i)ᗮ) 0) (hB ▸ le_iSup (fun i => (K i)ᗮ) 1))
-  have hcl : IsClosed ((A ⊔ B : Submodule ℝ H) : Set H) :=
-    heq ▸ h ▸ (⨅ i, K i).isClosed_orthogonal
+  have hcl : IsClosed ((A ⊔ B : Submodule ℝ H) : Set H) := by
+    have heq : (⨆ i, (K i)ᗮ) = A ⊔ B := by
+      rw [← finTwoEquiv.symm.iSup_comp (g := fun i => (K i)ᗮ), iSup_bool_eq]
+      change Bᗮᗮ ⊔ Aᗮᗮ = A ⊔ B
+      rw [hA, hB, sup_comm]
+    rw [← heq, ← h]
+    exact (⨅ i, K i).isClosed_orthogonal
   have hin (i : ℕ) : vert (lp.single 2 i (w i)) ∈ A ⊔ B := by
     let x : S := lp.single 2 i 1
     let y : S := lp.single 2 i (w i)
@@ -50,7 +52,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_204740.main := by
       change (-x + x, 0 + y) = (0, y); simp
   have hmem : vert w ∈ A ⊔ B := hcl.mem_of_tendsto
     (vert.hasSum (lp.hasSum_single (by norm_num) w))
-    (Eventually.of_forall fun _ => (A ⊔ B).sum_mem fun i _ => hin i)
+    (Filter.Eventually.of_forall fun _ => (A ⊔ B).sum_mem fun i _ => hin i)
   obtain ⟨x, hx, y, hy, hxy⟩ := mem_sup.mp hmem
   have hys : y.snd = w := by
     have := congrArg WithLp.snd hxy
@@ -62,6 +64,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_204740.main := by
     rw [hys, sub_eq_zero] at hi
     have hw : w i ≠ 0 := show (2⁻¹ : ℝ) ^ i ≠ 0 by positivity
     exact mul_left_cancel₀ hw (by simpa using hi.symm)
-  have hsum : Summable fun _ : ℕ => (1 : ℝ) := by
-    simpa [hf] using (lp.memℓp y.fst).summable (by norm_num : 0 < (2 : ℝ≥0∞).toReal)
-  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds hsum.tendsto_atTop_zero)
+  simpa [hf, summable_const_iff] using
+    (lp.memℓp y.fst).summable (by norm_num : 0 < (2 : ℝ≥0∞).toReal)

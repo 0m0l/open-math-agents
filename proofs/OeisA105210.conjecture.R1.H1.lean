@@ -1,5 +1,7 @@
 import OMAReductions.R_OeisA105210_conjecture_R1
 
+/-! Diagonal non-coalescence for the iteration associated with A105210. -/
+
 namespace OMA.A105210Aux
 
 open OMA.R_OeisA105210_conjecture_R1
@@ -7,8 +9,7 @@ open OMA.R_OeisA105210_conjecture_R1
 /-- A large jump: a prime factor `r` of `n` with `r < n` pushes the next term past `n + r`. -/
 theorem next_gt {n r : ℕ} (hr : r.Prime) (hrn : r ∣ n) (hlt : r < n) :
     n + r < OeisA105210.nextTermFn n := by
-  have hn0 : n ≠ 0 := by omega
-  have hmem : r ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨hr, hrn, hn0⟩
+  have hmem : r ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨hr, hrn, by omega⟩
   have hle : (if r < n then r else 0) ≤ OeisA105210.sumRelevantPrimeFactors n := by
     unfold OeisA105210.sumRelevantPrimeFactors
     exact Finset.single_le_sum (f := fun p => if p < n then p else 0)
@@ -17,30 +18,42 @@ theorem next_gt {n r : ℕ} (hr : r.Prime) (hrn : r ∣ n) (hlt : r < n) :
   unfold OeisA105210.nextTermFn
   omega
 
+/-- A member below a jump past `S` must be the seed itself. -/
+theorem mem_eq {S n m : ℕ} (hnext : S < OeisA105210.nextTermFn n)
+    (hm : m ∈ OeisA105210.sequenceSet n) (hle : m ≤ S) : m = n := by
+  obtain ⟨t, rfl⟩ := (mem_sequenceSet_iff n m).mp hm
+  cases t with
+  | zero => rfl
+  | succ t =>
+      have h : OeisA105210.nextTermFn n ≤ (OeisA105210.nextTermFn^[t + 1]) n := by
+        rw [Function.iterate_succ_apply]
+        exact le_iterate_nextTermFn _ t
+      omega
+
 /-- Each seed `N² - i` with `1 ≤ i ≤ M` and `N = (M + 2)!` jumps past `N²`. -/
 theorem jump (M i : ℕ) (hi1 : 1 ≤ i) (hiM : i ≤ M) :
     (M + 2).factorial * (M + 2).factorial <
       OeisA105210.nextTermFn ((M + 2).factorial * (M + 2).factorial - i) := by
   set N := (M + 2).factorial with hN
-  have hN6 : 6 ≤ N := by
+  have hN6 : 5 ≤ N := by
     have h1 := Nat.factorial_le (show 3 ≤ M + 2 by omega)
     rw [hN]
     exact le_trans (by decide) h1
   have hidvd : i ∣ N := Nat.dvd_factorial (by omega) (by omega)
   obtain ⟨c, hc⟩ := hidvd
   have hc1 : 1 ≤ c := by
-    rcases Nat.eq_zero_or_pos c with h | h
-    · rw [h, mul_zero] at hc; omega
-    · exact h
+    by_contra! h
+    have hc0 : c = 0 := by omega
+    simp [hc0] at hc
+    omega
   set Q := N * c - 1 with hQ
-  have hNc : 6 ≤ N * c := le_trans hN6 (Nat.le_mul_of_pos_right N hc1)
+  have hNc : 5 ≤ N * c := le_trans hN6 (Nat.le_mul_of_pos_right N hc1)
   have hQ1 : Q ≠ 1 := by omega
-  set r := Q.minFac with hr
+  set r := Q.minFac
   have hrp : r.Prime := Nat.minFac_prime hQ1
   have hrQ : r ∣ Q := Nat.minFac_dvd Q
   have hrbig : M + 2 < r := by
-    by_contra hcon
-    push_neg at hcon
+    by_contra! hcon
     have h1 : r ∣ N := Nat.dvd_factorial hrp.pos hcon
     have h2 : r ∣ N * c := Dvd.dvd.mul_right h1 c
     have h3 : r ∣ N * c - Q := Nat.dvd_sub h2 hrQ
@@ -74,18 +87,12 @@ theorem jump (M i : ℕ) (hi1 : 1 ≤ i) (hiM : i ≤ M) :
   have := next_gt hrp hrS hrlt
   omega
 
-theorem iterate_ge (k t : ℕ) (ht : 1 ≤ t) :
-    OeisA105210.nextTermFn k ≤ (OeisA105210.nextTermFn^[t]) k := by
-  obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
-  rw [Function.iterate_succ_apply]
-  exact le_iterate_nextTermFn _ s
-
 end OMA.A105210Aux
 
 open OMA.A105210Aux OMA.R_OeisA105210_conjecture_R1 in
 theorem OMA.solution : OMA.R_OeisA105210_conjecture_R1.H1 := by
   intro M
-  set N := (M + 2).factorial with hN
+  set N := (M + 2).factorial
   have hN6 : M + 2 ≤ N := Nat.self_le_factorial _
   have hMN : M + 2 ≤ N * N := le_trans hN6 (Nat.le_mul_of_pos_right N (by omega))
   refine ⟨N * N, (Finset.range M).image (fun i => N * N - i), ?_, ?_, ?_⟩
@@ -106,14 +113,5 @@ theorem OMA.solution : OMA.R_OeisA105210_conjecture_R1.H1 := by
       rcases Nat.eq_zero_or_pos i with h0 | hpos
       · subst h0; simpa using lt_nextTermFn (N * N)
       · exact jump M i hpos hi.le
-    have only : ∀ j ∈ (Finset.range M).image (fun i => N * N - i), ∀ m ≤ N * N,
-        m ∈ OeisA105210.sequenceSet j → m = j := by
-      intro j hj m hm hmem
-      obtain ⟨t, rfl⟩ := (mem_sequenceSet_iff j m).mp hmem
-      rcases Nat.eq_zero_or_pos t with h0 | hpos
-      · subst h0; rfl
-      · have := iterate_ge j t hpos
-        have := big j hj
-        omega
     intro j hj k hk hjk m hm ⟨h1, h2⟩
-    exact hjk ((only j hj m hm h1).symm.trans (only k hk m hm h2))
+    exact hjk ((mem_eq (big j hj) h1 hm).symm.trans (mem_eq (big k hk) h2 hm))

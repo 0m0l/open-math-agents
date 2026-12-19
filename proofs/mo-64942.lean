@@ -1,55 +1,58 @@
 import OMAStatements.S_mo_64942
-import Mathlib
 
 namespace OMA.S_mo_64942
 
-theorem table_comp {n : ℕ} {A B : Type} [LinearOrder A] [LinearOrder B] (f : A → B)
-    (hf : StrictMono f) (a : Axis n → A) : table (f ∘ a) = table a := by
-  funext i j
-  simp only [table, Function.comp, hf.lt_iff_lt]
+noncomputable def rankOf {n : ℕ} (f : Axis n → ℝ) (a : Axis n) : Axis n :=
+  ⟨(Finset.univ.filter fun b => f b < f a).card, by
+    have := Finset.card_lt_univ_of_notMem (s := Finset.univ.filter fun b => f b < f a) (x := a)
+      (by simp)
+    simpa using this⟩
 
-noncomputable def rank {n : ℕ} (a : Axis n → ℝ) (i : Axis n) : Axis n :=
-  ⟨(Finset.univ.filter fun j => a j < a i).card, by
-    have h1 : (Finset.univ.filter fun j => a j < a i) ⊆ Finset.univ.erase i := by
-      intro j hj
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
-      simp only [Finset.mem_erase, Finset.mem_univ, and_true]
-      rintro rfl
-      exact lt_irrefl _ hj
-    have h2 := Finset.card_le_card h1
-    rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin] at h2
-    omega⟩
-
-theorem rank_lt {n : ℕ} (a : Axis n → ℝ) (i j : Axis n) : rank a i < rank a j ↔ a i < a j := by
+lemma rankOf_lt_iff {n : ℕ} (f : Axis n → ℝ) (a b : Axis n) :
+    rankOf f a < rankOf f b ↔ f a < f b := by
   constructor
   · intro h
-    by_contra hc
-    push Not at hc
-    have hsub : (Finset.univ.filter fun k => a k < a j) ⊆ (Finset.univ.filter fun k => a k < a i) := by
-      intro k hk
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
-      exact lt_of_lt_of_le hk hc
-    have := Finset.card_le_card hsub
-    have h' : (rank a i : ℕ) < rank a j := h
-    simp only [rank] at h'
+    by_contra h'
+    push_neg at h'
+    have : (Finset.univ.filter fun c => f c < f b) ⊆ (Finset.univ.filter fun c => f c < f a) := by
+      intro c; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; intro hc; exact lt_of_lt_of_le hc h'
+    have := Finset.card_le_card this
+    rw [Fin.lt_def] at h
+    simp only [rankOf] at h
     omega
   · intro h
-    have hsub : (Finset.univ.filter fun k => a k < a i) ⊂ (Finset.univ.filter fun k => a k < a j) := by
-      rw [Finset.ssubset_iff_of_subset]
-      · refine ⟨i, ?_, ?_⟩
-        · simp [h]
-        · simp
-      · intro k hk
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
-        exact lt_trans hk h
-    have := Finset.card_lt_card hsub
-    show (rank a i : ℕ) < rank a j
-    simp only [rank]
-    exact this
+    rw [Fin.lt_def]
+    simp only [rankOf]
+    apply Finset.card_lt_card
+    rw [Finset.ssubset_iff_of_subset]
+    · exact ⟨a, by simp [h], by simp⟩
+    · intro c; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; intro hc; exact hc.trans h
 
-theorem table_rank {n : ℕ} (a : Axis n → ℝ) : table (rank a) = table a := by
+lemma table_rankOf {n : ℕ} (f : Axis n → ℝ) : table (rankOf f) = table f := by
   funext i j
-  simp only [table, rank_lt]
+  simp only [table, rankOf_lt_iff]
+
+noncomputable def affOf {n : ℕ} (f : Axis n → Axis n) (a : Axis n) : ℝ :=
+  (((f a : ℕ) : ℝ) - ((f low : ℕ) : ℝ)) / (((f high : ℕ) : ℝ) - ((f low : ℕ) : ℝ))
+
+lemma table_affOf {n : ℕ} (f : Axis n → Axis n) (h : f low < f high) :
+    table (affOf f) = table f := by
+  have hpos : (0:ℝ) < ((f high : ℕ) : ℝ) - ((f low : ℕ) : ℝ) := by
+    rw [Fin.lt_def] at h
+    have : ((f low : ℕ) : ℝ) < ((f high : ℕ) : ℝ) := by exact_mod_cast h
+    exact sub_pos.mpr this
+  funext i j
+  simp only [table, affOf]
+  congr 1
+  apply propext
+  rw [div_lt_div_iff_of_pos_right hpos, sub_lt_sub_iff_right, Fin.lt_def]
+  exact_mod_cast Iff.rfl
+
+lemma pos_of_lt {n : ℕ} (f : Axis n → Axis n) (h : f low < f high) :
+    (0:ℝ) < ((f high : ℕ) : ℝ) - ((f low : ℕ) : ℝ) := by
+  rw [Fin.lt_def] at h
+  have : ((f low : ℕ) : ℝ) < ((f high : ℕ) : ℝ) := by exact_mod_cast h
+  exact sub_pos.mpr this
 
 end OMA.S_mo_64942
 
@@ -58,45 +61,26 @@ theorem OMA.solution : type_of% @OMA.S_mo_64942.main := by
   intro n g
   constructor
   · intro p hv hg
-    refine ⟨(rank p.1, rank p.2.1, p.2.2), ?_, table_rank _, table_rank _, rfl⟩
+    refine ⟨(rankOf p.1, rankOf p.2.1, p.2.2), ?_, table_rankOf _, table_rankOf _, rfl⟩
     simp only [enumerate, Finset.mem_filter, Finset.mem_univ, true_and]
-    rw [table_rank, table_rank]
+    rw [table_rankOf, table_rankOf]
     exact ⟨hv, hg⟩
   · intro q hq
     simp only [enumerate, Finset.mem_filter, Finset.mem_univ, true_and] at hq
     obtain ⟨hv, hg⟩ := hq
-    have hx : q.1 low < q.1 high := by
-      exact decide_eq_true_iff.mp hv.1
-    have hy : q.2.1 low < q.2.1 high := by
-      exact decide_eq_true_iff.mp hv.2.1
-    let f : Axis n → ℝ := fun t =>
-      (((t : ℕ) : ℝ) - ((q.1 low : ℕ) : ℝ)) / (((q.1 high : ℕ) : ℝ) - ((q.1 low : ℕ) : ℝ))
-    let h : Axis n → ℝ := fun t =>
-      (((t : ℕ) : ℝ) - ((q.2.1 low : ℕ) : ℝ)) / (((q.2.1 high : ℕ) : ℝ) - ((q.2.1 low : ℕ) : ℝ))
-    have hxr : ((q.1 low : ℕ) : ℝ) < ((q.1 high : ℕ) : ℝ) := by exact_mod_cast hx
-    have hyr : ((q.2.1 low : ℕ) : ℝ) < ((q.2.1 high : ℕ) : ℝ) := by exact_mod_cast hy
-    have hf : StrictMono f := by
-      intro s t hst
-      have : ((s : ℕ) : ℝ) < ((t : ℕ) : ℝ) := by exact_mod_cast hst
-      simp only [f]
-      apply div_lt_div_of_pos_right _ (by linarith)
-      linarith
-    have hh : StrictMono h := by
-      intro s t hst
-      have : ((s : ℕ) : ℝ) < ((t : ℕ) : ℝ) := by exact_mod_cast hst
-      simp only [h]
-      apply div_lt_div_of_pos_right _ (by linarith)
-      linarith
-    have t1 : table (f ∘ q.1) = table q.1 := table_comp f hf q.1
-    have t2 : table (h ∘ q.2.1) = table q.2.1 := table_comp h hh q.2.1
-    refine ⟨(f ∘ q.1, h ∘ q.2.1, q.2.2), ?_, ?_, ?_, ?_, ?_, ?_, t1, t2, rfl⟩
-    · simp [f]
-    · simp only [Function.comp, f]
-      exact div_self (ne_of_gt (sub_pos.mpr hxr))
-    · simp [h]
-    · simp only [Function.comp, h]
-      exact div_self (ne_of_gt (sub_pos.mpr hyr))
-    · show Valid (table (f ∘ q.1)) (table (h ∘ q.2.1)) q.2.2
-      rw [t1, t2]; exact hv
-    · show matchesGraph g (table (f ∘ q.1)) (table (h ∘ q.2.1)) = true
-      rw [t1, t2]; exact hg
+    have h1 : q.1 low < q.1 high := by
+      have := hv.1
+      exact of_decide_eq_true this
+    have h2 : q.2.1 low < q.2.1 high := by
+      have := hv.2.1
+      exact of_decide_eq_true this
+    have hpos1 := pos_of_lt _ h1
+    have hpos2 := pos_of_lt _ h2
+    refine ⟨(affOf q.1, affOf q.2.1, q.2.2), ?_, ?_, ?_, ?_, ?_⟩
+    · simp [affOf]
+    · simp only [affOf]; exact div_self hpos1.ne'
+    · simp [affOf]
+    · simp only [affOf]; exact div_self hpos2.ne'
+    · simp only
+      rw [table_affOf _ h1, table_affOf _ h2]
+      exact ⟨hv, hg, rfl, rfl, trivial⟩

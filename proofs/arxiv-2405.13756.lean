@@ -1,226 +1,124 @@
 import OMAStatements.S_arxiv_2405_13756
-import Mathlib
 
-namespace OMA.S_arxiv_2405_13756
+/-!
+For $A=1/2$, $B=(1+x)/4$, and $G=z-y$, the two terms in the numerator have
+equal binomial factors on the diagonal $j=k$. Their difference in the remaining
+polynomial contains $A-B=(1-x)/4$, so the coefficient sum telescopes.
+-/
 
-open Polynomial Filter
-open scoped BigOperators Topology
+namespace OMA.FacetAsymptotics
 
-private noncomputable def A_ce : Polynomial ℝ := C (1 / 4 : ℝ) * (1 + X)
+open Polynomial Filter Asymptotics S_arxiv_2405_13756
+open scoped BigOperators
 
-private noncomputable def G_ce : Numerator := [(1, 0, 1), (0, 0, -1)]
+private noncomputable def A : Polynomial ℝ := C (1 / 2)
 
-private lemma A_ce_eval_one : A_ce.eval 1 = 1 / 2 := by
-  simp [A_ce]; norm_num
+private noncomputable def B : Polynomial ℝ := C (1 / 4) * (1 + X)
 
-private lemma A_ce_deriv_eval_one : A_ce.derivative.eval 1 = 1 / 4 := by
-  simp [A_ce]
+private noncomputable def G : Numerator := [(0, 1, 1), (1, 0, -1)]
 
-private lemma unique_ce : uniquePolydiscZero A_ce A_ce := by
-  intro x y z hx hy hz heq
-  have hA : (A_ce.map Complex.ofRealHom).eval x = (1 / 4 : ℂ) * (1 + x) := by
-    simp [A_ce]
-  rw [hA] at heq
-  have h1 : (1 : ℝ) ≤ ‖(1 / 4 : ℂ) * (1 + x) * y + (1 / 4 : ℂ) * (1 + x) * z‖ := by
-    rw [heq]; simp
-  have htri : ‖(1 / 4 : ℂ) * (1 + x) * y + (1 / 4 : ℂ) * (1 + x) * z‖ ≤
-      (1 / 4 : ℝ) * (‖(1 : ℂ) + x‖ * ‖y‖ + ‖(1 : ℂ) + x‖ * ‖z‖) := by
-    have hnorm : ‖(1 / 4 : ℂ)‖ = (1 / 4 : ℝ) := by norm_num
-    calc ‖(1 / 4 : ℂ) * (1 + x) * y + (1 / 4 : ℂ) * (1 + x) * z‖
-        ≤ ‖(1 / 4 : ℂ) * (1 + x) * y‖ + ‖(1 / 4 : ℂ) * (1 + x) * z‖ := norm_add_le _ _
-      _ = (1 / 4 : ℝ) * (‖(1 : ℂ) + x‖ * ‖y‖ + ‖(1 : ℂ) + x‖ * ‖z‖) := by
-          simp only [norm_mul, hnorm]; ring
-  have h1x_le : ‖(1 : ℂ) + x‖ ≤ 2 := by
-    calc ‖(1 : ℂ) + x‖ ≤ ‖(1 : ℂ)‖ + ‖x‖ := norm_add_le _ _
-      _ ≤ 1 + 1 := by simp [hx]
-      _ = 2 := by norm_num
-  have h1x_eq : ‖(1 : ℂ) + x‖ = 2 := by
-    have hnn : 0 ≤ ‖(1 : ℂ) + x‖ := norm_nonneg _
-    nlinarith
-  have hx_re : x.re = 1 := by
-    have hsq1 : (1 + x.re) ^ 2 + x.im ^ 2 = 4 := by
-      have hns : Complex.normSq (1 + x) = 4 := by
-        rw [Complex.normSq_eq_norm_sq, h1x_eq]; norm_num
-      simpa [Complex.normSq_apply, sq] using hns
-    have hsq2 : x.re ^ 2 + x.im ^ 2 ≤ 1 := by
-      have hns : Complex.normSq x ≤ 1 := by
-        rw [Complex.normSq_eq_norm_sq]
-        nlinarith [norm_nonneg x]
-      simpa [Complex.normSq_apply, sq] using hns
-    nlinarith
-  have hx_im : x.im = 0 := by
-    have hsq2 : x.re ^ 2 + x.im ^ 2 ≤ 1 := by
-      have hns : Complex.normSq x ≤ 1 := by
-        rw [Complex.normSq_eq_norm_sq]
-        nlinarith [norm_nonneg x]
-      simpa [Complex.normSq_apply, sq] using hns
-    rw [hx_re] at hsq2
-    nlinarith
-  have hx1 : x = 1 := Complex.ext hx_re hx_im
-  subst hx1
-  have hyz : y + z = 2 := by
-    linear_combination 2 * heq
-  have hyre : y.re ≤ 1 := le_trans (Complex.re_le_norm y) hy
-  have hzre : z.re ≤ 1 := le_trans (Complex.re_le_norm z) hz
-  have hsum_re : y.re + z.re = 2 := by
-    have := congrArg Complex.re hyz
-    simpa using this
-  have hyre1 : y.re = 1 := by linarith
-  have hzre1 : z.re = 1 := by linarith
-  have hyim : y.im = 0 := by
-    have hns : y.re ^ 2 + y.im ^ 2 ≤ 1 := by
-      have : Complex.normSq y ≤ 1 := by rw [Complex.normSq_eq_norm_sq]; nlinarith [norm_nonneg y]
-      simpa [Complex.normSq_apply, sq] using this
-    rw [hyre1] at hns; nlinarith
-  have hzim : z.im = 0 := by
-    have hns : z.re ^ 2 + z.im ^ 2 ≤ 1 := by
-      have : Complex.normSq z ≤ 1 := by rw [Complex.normSq_eq_norm_sq]; nlinarith [norm_nonneg z]
-      simpa [Complex.normSq_apply, sq] using this
-    rw [hzre1] at hns; nlinarith
-  exact ⟨rfl, Complex.ext hyre1 hyim, Complex.ext hzre1 hzim⟩
+private lemma eq_one_of_norm_le_one_of_re_eq_one {w : ℂ}
+    (hw : ‖w‖ ≤ 1) (hr : w.re = 1) : w = 1 := by
+  have hn : |w.re| = ‖w‖ := by
+    rw [hr, abs_one]
+    exact le_antisymm (hr ▸ Complex.re_le_norm w) hw
+  apply Complex.ext
+  · simpa using hr
+  · simpa using Complex.abs_re_eq_norm.mp hn
 
-private lemma coeff_A_ce_pow (M a : ℕ) :
-    (A_ce ^ M).coeff a = (1 / 4 : ℝ) ^ M * (M.choose a : ℝ) := by
-  have h1 : A_ce ^ M = C ((1 / 4 : ℝ) ^ M) * (X + 1) ^ M := by
-    simp only [A_ce, mul_pow, map_pow, add_comm (1 : Polynomial ℝ) X]
-  rw [h1, coeff_C_mul, add_pow]
-  simp only [one_pow, mul_one, finsetSum_coeff, coeff_X_pow_mul']
-  rw [Finset.sum_eq_single a]
-  · simp [mul_comm]
-  · intro b _ hba
-    split_ifs with hle
-    · rw [Polynomial.coeff_natCast_ite, if_neg (by omega)]; simp
-    · rfl
-  · intro ha
-    have hlt : M < a := by
-      simp only [Finset.mem_range] at ha; omega
-    simp [Nat.choose_eq_zero_of_lt hlt]
+private lemma unique_zero : uniquePolydiscZero A B := by
+  intro x y z hx hy hz he
+  norm_num [A, B] at he
+  have hscaled : y + y + z + x * z = (4 : ℂ) := by
+    linear_combination 4 * he
+  have hreal : y.re + y.re + z.re + (x * z).re = 4 := by
+    change _ = (4 : ℂ).re
+    simpa only [Complex.add_re] using congrArg Complex.re hscaled
+  have hyr : y.re ≤ 1 := (Complex.re_le_norm y).trans hy
+  have hzr : z.re ≤ 1 := (Complex.re_le_norm z).trans hz
+  have hxzr : (x * z).re ≤ 1 := calc
+    (x * z).re ≤ ‖x * z‖ := Complex.re_le_norm _
+    _ = ‖x‖ * ‖z‖ := norm_mul _ _
+    _ ≤ 1 := by simpa using mul_le_mul hx hz (norm_nonneg z) (zero_le_one' ℝ)
+  have hy1 : y = 1 := eq_one_of_norm_le_one_of_re_eq_one hy (by linarith)
+  have hz1 : z = 1 := eq_one_of_norm_le_one_of_re_eq_one hz (by linarith)
+  have hxz1 : x * z = 1 := by
+    apply eq_one_of_norm_le_one_of_re_eq_one
+    · simpa [hz1] using hx
+    · linarith
+  exact ⟨by simpa [hz1] using hxz1, hy1, hz1⟩
 
-private lemma sum_coeff_A_ce_full (M N : ℕ) (hMN : M ≤ N) :
-    ∑ a ∈ Finset.range (N + 1), (A_ce ^ M).coeff a = (1 / 2 : ℝ) ^ M := by
-  simp_rw [coeff_A_ce_pow, ← Finset.mul_sum]
-  have hsplit : ∑ a ∈ Finset.range (N + 1), (M.choose a : ℝ) =
-      ∑ a ∈ Finset.range (M + 1), (M.choose a : ℝ) := by
-    refine (Finset.sum_subset (Finset.range_mono (by omega)) ?_).symm
-    intro a _ ha
-    simp only [Finset.mem_range] at ha
-    have hlt : M < a := by omega
-    simp [Nat.choose_eq_zero_of_lt hlt]
-  rw [hsplit]
-  have hbin : ∑ a ∈ Finset.range (M + 1), (M.choose a : ℝ) = 2 ^ M := by
-    exact_mod_cast Nat.sum_range_choose M
-  rw [hbin, ← mul_pow]
-  norm_num
-
-private lemma choose_two_mul_eq (n : ℕ) (hn : 1 ≤ n) :
-    (2 * n).choose n = 2 * (2 * n - 1).choose (n - 1) := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
-  have h1 : 2 * (m + 1) = (2 * m + 1) + 1 := by omega
-  have h2 : 2 * (m + 1) - 1 = 2 * m + 1 := by omega
-  rw [h2, h1, Nat.choose_succ_succ]
-  have hsym : (2 * m + 1).choose (m + 1) = (2 * m + 1).choose m := by
-    have := Nat.choose_symm (show m ≤ 2 * m + 1 by omega)
-    simpa [show 2 * m + 1 - m = m + 1 by omega] using this
-  have hsub : m + 1 - 1 = m := Nat.add_sub_cancel m 1
-  rw [hsym, hsub]
-  omega
-
-private lemma seriesCoeff_ce_2n (n : ℕ) (hn : 1 ≤ n) :
-    seriesCoeff A_ce A_ce G_ce (2 * n) n n = 0 := by
-  simp only [seriesCoeff, G_ce, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    add_zero, hn, Nat.zero_le, and_self, ↓reduceIte, Nat.sub_zero, one_mul, neg_mul,
-    Polynomial.coeff_neg, Finset.sum_neg_distrib, ← pow_add]
-  have hdeg1 : n - 1 + n = 2 * n - 1 := by omega
-  have hdeg2 : n + n = 2 * n := by omega
-  rw [hdeg1, hdeg2, sum_coeff_A_ce_full (2 * n - 1) (2 * n) (by omega),
-    sum_coeff_A_ce_full (2 * n) (2 * n) le_rfl]
-  have hch : ((2 * n).choose n : ℝ) = 2 * ((2 * n - 1).choose (n - 1) : ℝ) := by
-    exact_mod_cast choose_two_mul_eq n hn
-  have hpow : (1 / 2 : ℝ) ^ (2 * n - 1) = 2 * (1 / 2 : ℝ) ^ (2 * n) := by
-    have h2n : 2 * n = (2 * n - 1) + 1 := by omega
-    conv_rhs => rw [h2n, pow_succ]
+private lemma sum_coeff_one_sub_X_mul (P : Polynomial ℝ) (i : ℕ) :
+    (∑ a ∈ Finset.range (i + 1), ((1 - X) * P).coeff a) = P.coeff i := by
+  induction i with
+  | zero => simp [sub_mul]
+  | succ i ih =>
+    rw [Finset.sum_range_succ, ih, sub_mul, coeff_sub, one_mul, coeff_X_mul]
     ring
-  rw [hch, hpow]
-  ring
 
-private lemma pascal_sum_diff (n : ℕ) (hn : 1 ≤ n) :
-    2 * ∑ a ∈ Finset.range (n + 1), (2 * n - 1).choose a =
-      (∑ a ∈ Finset.range (n + 1), (2 * n).choose a) + (2 * n - 1).choose n := by
-  have h2n : 2 * n = (2 * n - 1) + 1 := by omega
-  have hsplit : ∑ a ∈ Finset.range (n + 1), (2 * n).choose a =
-      (2 * n).choose 0 + ∑ a ∈ Finset.range n, (2 * n).choose (a + 1) := by
-    rw [Finset.sum_range_succ']
-    omega
-  rw [hsplit]
-  have hterm : ∀ a ∈ Finset.range n,
-      (2 * n).choose (a + 1) = (2 * n - 1).choose a + (2 * n - 1).choose (a + 1) := by
-    intro a _
-    conv_lhs => rw [h2n]
-    exact Nat.choose_succ_succ (2 * n - 1) a
-  rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib]
-  have hs1 : ∑ a ∈ Finset.range (n + 1), (2 * n - 1).choose a =
-      (∑ a ∈ Finset.range n, (2 * n - 1).choose a) + (2 * n - 1).choose n :=
-    Finset.sum_range_succ _ n
-  have hs2 : ∑ a ∈ Finset.range (n + 1), (2 * n - 1).choose a =
-      (2 * n - 1).choose 0 + ∑ a ∈ Finset.range n, (2 * n - 1).choose (a + 1) := by
-    rw [Finset.sum_range_succ']
-    omega
-  simp only [Nat.choose_zero_right] at hs2 ⊢
-  omega
-
-private lemma seriesCoeff_ce_n_pos (n : ℕ) (hn : 1 ≤ n) :
-    0 < seriesCoeff A_ce A_ce G_ce n n n := by
-  simp only [seriesCoeff, G_ce, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    add_zero, hn, Nat.zero_le, and_self, ↓reduceIte, Nat.sub_zero, one_mul, neg_mul,
-    Polynomial.coeff_neg, Finset.sum_neg_distrib, ← pow_add]
-  have hdeg1 : n - 1 + n = 2 * n - 1 := by omega
-  have hdeg2 : n + n = 2 * n := by omega
-  rw [hdeg1, hdeg2]
-  simp_rw [coeff_A_ce_pow, ← Finset.mul_sum]
-  have hch : ((2 * n).choose n : ℝ) = 2 * ((2 * n - 1).choose (n - 1) : ℝ) := by
-    exact_mod_cast choose_two_mul_eq n hn
-  have hpow : (1 / 4 : ℝ) ^ (2 * n - 1) = 4 * (1 / 4 : ℝ) ^ (2 * n) := by
-    have h2n : 2 * n = (2 * n - 1) + 1 := by omega
-    conv_rhs => rw [h2n, pow_succ]
+private lemma series_diagonal (i m : ℕ) :
+    seriesCoeff A B G i (m + 1) (m + 1) =
+      (Nat.choose (m + 1 + m) (m + 1) : ℝ) *
+        ((1 / 4 : ℝ) * ((1 / 2) ^ m * (1 / 4) ^ m) * (m.choose i : ℝ)) := by
+  have hC : C (1 / 2 : ℝ) = C (1 / 4) + C (1 / 4) := by
+    rw [← C_add]
+    norm_num
+  have hAB : A - B = (1 - X) * C (1 / 4) := by
+    rw [A, B, hC]
     ring
-  have hpas : 2 * ∑ a ∈ Finset.range (n + 1), ((2 * n - 1).choose a : ℝ) =
-      (∑ a ∈ Finset.range (n + 1), ((2 * n).choose a : ℝ)) + ((2 * n - 1).choose n : ℝ) := by
-    exact_mod_cast pascal_sum_diff n hn
-  rw [hch, hpow]
-  have hrew : ((2 * n - 1).choose (n - 1) : ℝ) *
-      (4 * (1 / 4 : ℝ) ^ (2 * n) * ∑ a ∈ Finset.range (n + 1), ((2 * n - 1).choose a : ℝ)) +
-      2 * ((2 * n - 1).choose (n - 1) : ℝ) *
-      -((1 / 4 : ℝ) ^ (2 * n) * ∑ a ∈ Finset.range (n + 1), ((2 * n).choose a : ℝ)) =
-      2 * ((2 * n - 1).choose (n - 1) : ℝ) * (1 / 4 : ℝ) ^ (2 * n) *
-      ((2 * ∑ a ∈ Finset.range (n + 1), ((2 * n - 1).choose a : ℝ)) -
-        ∑ a ∈ Finset.range (n + 1), ((2 * n).choose a : ℝ)) := by ring
-  rw [hrew, hpas, add_sub_cancel_left]
-  have hc1 : 0 < ((2 * n - 1).choose (n - 1) : ℝ) := by
-    exact_mod_cast Nat.choose_pos (by omega)
-  have hc2 : 0 < ((2 * n - 1).choose n : ℝ) := by
-    exact_mod_cast Nat.choose_pos (by omega)
-  positivity
+  have hfactor :
+      A ^ (m + 1) * B ^ m - A ^ m * B ^ (m + 1) =
+        (1 - X) * (C ((1 / 4 : ℝ) * ((1 / 2) ^ m * (1 / 4) ^ m)) * (1 + X) ^ m) :=
+    calc
+      _ = (A - B) * (A ^ m * B ^ m) := by rw [pow_succ, pow_succ]; ring
+      _ = _ := by
+        rw [hAB]
+        simp only [A, B, mul_pow, C_mul, C_pow]
+        ring
+  have hchoose : Nat.choose (m + (m + 1)) m = Nat.choose (m + 1 + m) (m + 1) := by
+    rw [Nat.choose_symm_add, Nat.add_comm m]
+  have hle : 1 ≤ m + 1 := by omega
+  simp only [seriesCoeff, G, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
+    add_zero, zero_le, hle, and_self, if_true, Nat.sub_zero, Nat.add_sub_cancel,
+    one_mul, neg_one_mul, coeff_neg, Finset.sum_neg_distrib, hchoose]
+  rw [← mul_add, ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
+  simp_rw [← sub_eq_add_neg, ← coeff_sub, hfactor]
+  rw [sum_coeff_one_sub_X_mul, coeff_C_mul, coeff_one_add_X_pow]
 
-end OMA.S_arxiv_2405_13756
+end OMA.FacetAsymptotics
+
+open OMA.FacetAsymptotics
+open OMA.S_arxiv_2405_13756 Polynomial Filter Asymptotics
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2405_13756.main) := by
-  open OMA.S_arxiv_2405_13756 in
-  intro H
-  have heq := H A_ce A_ce G_ce 1 1 1 1 (by omega) (by omega) (by omega) (by omega)
-    (by rw [A_ce_eval_one]; norm_num)
-    unique_ce
-    ⟨2, 0, by rw [A_ce_eval_one]; norm_num, by simp [evalNumerator, G_ce]; norm_num⟩
-    ⟨2, by norm_num, by rw [A_ce_deriv_eval_one]; norm_num,
-      by rw [A_ce_eval_one]; norm_num, by rw [A_ce_eval_one]; norm_num⟩
-  have hzero : (fun n : ℕ => (1 / 2 : ℝ) * seriesCoeff A_ce A_ce G_ce ((1 + 1) * n) (1 * n) (1 * n))
-      =ᶠ[Filter.atTop] 0 := by
-    filter_upwards [Filter.eventually_ge_atTop 1] with n hn
-    simp only [Pi.zero_apply, one_mul]
-    rw [show (1 + 1) * n = 2 * n by ring, seriesCoeff_ce_2n n hn, mul_zero]
-  have heq0 := heq.trans hzero.isEquivalent
-  have hzev := Asymptotics.isEquivalent_zero_iff_eventually_zero.mp heq0
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hzev
-  have hpos := seriesCoeff_ce_n_pos (max N 1) (le_max_right N 1)
-  have h0 := hN (max N 1) (le_max_left N 1)
-  simp only [one_mul, Pi.zero_apply] at h0
-  linarith
+  intro h
+  have hsum : A.eval 1 + B.eval 1 = 1 := by norm_num [A, B]
+  have hG : ∃ y z : ℝ, A.eval 1 * y + B.eval 1 * z = 1 ∧ evalNumerator G 1 y z ≠ 0 := by
+    refine ⟨0, 2, ?_, ?_⟩ <;> norm_num [A, B, G, evalNumerator]
+  have hfacet : facetDirection A B 1 2 2 := by
+    refine ⟨4, ?_, ?_, ?_, ?_⟩ <;> norm_num [A, B, derivative_mul]
+  have hequiv := h A B G 1 2 2 1 (by decide) (by decide) (by decide) (by decide)
+    hsum unique_zero hG hfacet
+  have hpositive (n : ℕ) (hn : 1 ≤ n) : 0 < seriesCoeff A B G n (2 * n) (2 * n) := by
+    let m := 2 * n - 1
+    have hm : 2 * n = m + 1 := by dsimp [m]; omega
+    have hchoose : 0 < (m.choose n : ℝ) := by
+      exact_mod_cast Nat.choose_pos (show n ≤ m by omega)
+    have hcentral : 0 < (Nat.choose (m + 1 + m) (m + 1) : ℝ) := by
+      exact_mod_cast Nat.choose_pos (Nat.le_add_right (m + 1) m)
+    rw [hm, series_diagonal]
+    positivity
+  have hinterior : (fun n : ℕ => (1 / 2 : ℝ) * seriesCoeff A B G (2 * n) (2 * n) (2 * n))
+      =ᶠ[atTop] 0 := by
+    filter_upwards [eventually_ge_atTop (1 : ℕ)] with n hn
+    let m := 2 * n - 1
+    have hm : 2 * n = m + 1 := by dsimp [m]; omega
+    simp [hm, series_diagonal]
+  have hequiv' : Asymptotics.IsEquivalent atTop
+      (fun n : ℕ => seriesCoeff A B G n (2 * n) (2 * n))
+      (fun n : ℕ => (1 / 2 : ℝ) * seriesCoeff A B G (2 * n) (2 * n) (2 * n)) := by
+    simpa only [one_mul, one_add_one_eq_two] using hequiv
+  have hzero := isEquivalent_zero_iff_eventually_zero.mp
+    (hequiv'.congr_right hinterior)
+  obtain ⟨n, hn, hz⟩ := ((eventually_ge_atTop (1 : ℕ)).and hzero).exists
+  exact (ne_of_gt (hpositive n hn)) hz

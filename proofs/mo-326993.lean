@@ -35,29 +35,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_326993.main := by
   obtain ⟨R, hR, hU⟩ := hBdd.subset_ball_lt 0 a
   refine ⟨dens a, fun _ => Real.rpow_nonneg (norm_nonneg _) _, (dens_int a hR).mono_set hU, ?_⟩
   set en := fun S : Set E => ∫⁻ x in S, ∫⁻ y in S, ENNReal.ofReal (dens a x * dens a y / ‖x - y‖)
-  by_contra hFin
-  let c : ℝ := (Real.pi * 4 / 3) ^ 2 / 2
-  let u := (en U).toReal
-  have hc : 0 < c := by dsimp [c]; positivity
-  have hu : 0 ≤ u := ENNReal.toReal_nonneg
-  let t := min 1 (min r (c / (u + 1))) / 2
-  have ht : 0 < t := by dsimp [t]; positivity
-  have htMin : t < min 1 (min r (c / (u + 1))) := by dsimp [t] at ht ⊢; linarith
-  have ht1 := htMin.trans_le (min_le_left _ _)
-  have htr := htMin.trans_le ((min_le_right _ _).trans (min_le_left _ _))
-  have htc := (lt_div_iff₀ (by linarith : 0 < u + 1)).mp
-    (htMin.trans_le ((min_le_right _ _).trans (min_le_right _ _)))
+  have hc : 0 < (Real.pi * 4 / 3) ^ 2 / 2 := by positivity
+  refine top_le_iff.1 (le_of_tendsto (ENNReal.tendsto_ofReal_atTop.comp
+    (tendsto_inv_nhdsGT_zero.const_mul_atTop hc)) ?_)
+  filter_upwards [Ioo_mem_nhdsGT one_pos, Ioo_mem_nhdsGT hr] with t ⟨ht, ht1⟩ ⟨_, htr⟩
   let B := ball a (t ^ 3)
   have hsub : B ⊆ U := (ball_subset_ball (by nlinarith [sq_nonneg t] : t ^ 3 ≤ r)).trans hBall
   have hvol : (volume : Measure E) B = ENNReal.ofReal ((t ^ 3) ^ 3 * (Real.pi * 4 / 3)) := by
     simp only [B, EuclideanSpace.volume_ball_fin_three]
     rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-  have hB_lo : ENNReal.ofReal (c / t) ≤ en B := by
-    calc ENNReal.ofReal (c / t)
+  calc ENNReal.ofReal ((Real.pi * 4 / 3) ^ 2 / 2 * t⁻¹)
         = ∫⁻ _ in B, ∫⁻ _ in B, ENNReal.ofReal (1 / (2 * t ^ 19)) := by
           rw [lintegral_const, lintegral_const, Measure.restrict_apply_univ, hvol,
             ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-          congr 1; dsimp [c]; field_simp
+          congr 1; field_simp
       _ ≤ en B := by
           refine lintegral_mono_ae ?_
           filter_upwards [ae_restrict_mem measurableSet_ball, (volume.restrict B).ae_ne a] with x hx hxa
@@ -73,8 +64,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_326993.main := by
             _ ≤ (t ^ 8)⁻¹ * (t ^ 8)⁻¹ / ‖x - y‖ := div_le_div_of_nonneg_left (by positivity) hxy hbd
             _ ≤ _ := div_le_div_of_nonneg_right (mul_le_mul (dens_lo a x ht hx hxa)
                 (dens_lo a y ht hy hya) (by positivity) (Real.rpow_nonneg (norm_nonneg _) _)) hxy.le
-  have hle : ENNReal.ofReal (c / t) ≤ en U := hB_lo.trans
-    ((lintegral_mono fun _ => lintegral_mono_set hsub).trans (lintegral_mono_set hsub))
-  have hreal := ENNReal.toReal_mono hFin hle
-  rw [ENNReal.toReal_ofReal (by positivity)] at hreal
-  linarith [(div_le_iff₀ ht).mp hreal]
+      _ ≤ en U := (lintegral_mono fun _ => lintegral_mono_set hsub).trans (lintegral_mono_set hsub)

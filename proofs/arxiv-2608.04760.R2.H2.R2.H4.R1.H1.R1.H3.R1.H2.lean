@@ -1570,136 +1570,8 @@ end OMA.FL.S2
 namespace OMA.FL.B2
 open Finset OMA.FL
 
-def zmod_two_torsion {l : ℕ} [NeZero l] (z : ZMod l) (hz : z + z = 0) :
-    z.val = 0 ∨ 2 * z.val = l := by
-  have hlt := ZMod.val_lt z
-  have h := congrArg ZMod.val hz
-  rw [ZMod.val_add, ZMod.val_zero] at h
-  have hd : l ∣ z.val + z.val := Nat.dvd_of_mod_eq_zero h
-  obtain ⟨c, hc⟩ := hd
-  have hc2 : c < 2 := by
-    by_contra hge
-    push Not at hge
-    have : l * 2 ≤ l * c := Nat.mul_le_mul_left l hge
-    omega
-  interval_cases c <;> omega
-
-def card_halves_le {l : ℕ} [NeZero l] (w : ZMod l) :
-    (univ.filter (fun x : ZMod l => x + x = w)).card ≤ (if l % 2 = 0 then 2 else 1) := by
-  set F := univ.filter (fun x : ZMod l => x + x = w)
-  rcases F.eq_empty_or_nonempty with hF | ⟨x₀, hx₀⟩
-  · rw [hF]; split_ifs <;> simp
-  · have hx₀' : x₀ + x₀ = w := (mem_filter.mp hx₀).2
-    have hsub : F ⊆ (if l % 2 = 0 then ({x₀, x₀ + ((l / 2 : ℕ) : ZMod l)} : Finset (ZMod l))
-        else {x₀}) := by
-      intro y hy
-      have hy' : y + y = w := (mem_filter.mp hy).2
-      have htor : (y - x₀) + (y - x₀) = 0 := by
-        rw [show (y - x₀) + (y - x₀) = (y + y) - (x₀ + x₀) by abel, hy', hx₀', sub_self]
-      have hval : (y - x₀) = ((y - x₀).val : ZMod l) := (ZMod.natCast_zmod_val _).symm
-      rcases zmod_two_torsion _ htor with h0 | h2
-      · have : y - x₀ = 0 := by rw [hval, h0, Nat.cast_zero]
-        have hy0 : y = x₀ := sub_eq_zero.mp this
-        split_ifs <;> simp [hy0]
-      · have hev : l % 2 = 0 := by omega
-        have hl2 : (y - x₀).val = l / 2 := by omega
-        have : y = x₀ + ((l / 2 : ℕ) : ZMod l) := by
-          rw [← hl2, ZMod.natCast_zmod_val]; abel
-        simp [hev, this]
-    refine (card_le_card hsub).trans ?_
-    split_ifs
-    · exact card_le_two
-    · simp
-
-def Wset (A : Finset ℕ) (l : ℕ) : Finset ℕ :=
-  (range l).filter (fun w => w ∉ A ∧ w ∉ R A ∧ w + l ∉ R A)
-
-def Pmod (A : Finset ℕ) (l : ℕ) : Finset (ZMod l) := A.image (fun a : ℕ => (a : ZMod l))
-
 section
 variable {A : Finset ℕ} {l : ℕ}
-
-def mem_Wset {w : ℕ} : w ∈ Wset A l ↔ w < l ∧ w ∉ A ∧ w ∉ R A ∧ w + l ∉ R A := by
-  simp [Wset]
-
-def gap_AI [NeZero l] (hA : ∀ a ∈ A, a ≤ l) {w : ℕ} (hw : w ∈ Wset A l) :
-    ∀ x : ZMod l, x ∈ Pmod A l → (w : ZMod l) - x ∈ Pmod A l → x + x = w := by
-  obtain ⟨hwl, hwA, hwR, hwR'⟩ := mem_Wset.mp hw
-  intro x hx hy
-  simp only [Pmod, mem_image] at hx hy
-  obtain ⟨a, ha, rfl⟩ := hx
-  obtain ⟨b, hb, hbw⟩ := hy
-  have hsum : ((a + b : ℕ) : ZMod l) = (w : ZMod l) := by push_cast; rw [hbw]; ring
-  by_cases hab : a = b
-  · subst hab; rw [← hsum]; push_cast; ring
-  · exfalso
-    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt hwl] at hsum
-    have hal := hA a ha; have hbl := hA b hb
-    have hlt : a + b < 2 * l := by omega
-    have hq : (a + b) / l < 2 := by
-      rw [Nat.div_lt_iff_lt_mul (by have := NeZero.ne l; omega)]; omega
-    have hdm := Nat.div_add_mod (a + b) l
-    have hR : a + b ∈ R A := mem_R.mpr ⟨a, ha, b, hb, hab, rfl⟩
-    interval_cases hqv : (a + b) / l
-    · apply hwR; rw [show w = a + b by rw [hsum] at hdm; omega]; exact hR
-    · apply hwR'; rw [show w + l = a + b by rw [hsum] at hdm; omega]; exact hR
-
-def card_Pmod_ge [NeZero l] (hA : ∀ a ∈ A, a ≤ l) : A.card - 1 ≤ (Pmod A l).card := by
-  have hsub : (A.erase l).image (fun a : ℕ => (a : ZMod l)) ⊆ Pmod A l :=
-    image_subset_image (erase_subset _ _)
-  have hinj : Set.InjOn (fun a : ℕ => (a : ZMod l)) ↑(A.erase l) := by
-    intro a ha b hb h
-    simp only [coe_erase, Set.mem_diff, mem_coe, Set.mem_singleton_iff] at ha hb
-    have ha' : a < l := lt_of_le_of_ne (hA a ha.1) ha.2
-    have hb' : b < l := lt_of_le_of_ne (hA b hb.1) hb.2
-    simp only at h
-    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt ha', Nat.mod_eq_of_lt hb'] at h
-    exact h
-  have := card_le_card hsub
-  rw [card_image_of_injOn hinj] at this
-  have := card_erase_le (s := A) (a := l)
-  have h2 : (A.erase l).card ≥ A.card - 1 := by
-    rw [card_erase_eq_ite]; split_ifs <;> omega
-  omega
-
-def gap_CV_half [NeZero l] (hA : ∀ a ∈ A, a ≤ l) (hl : l + 3 ≤ 2 * A.card)
-    {w : ℕ} (hw : w ∈ Wset A l) :
-    (∀ x : ZMod l, x ∈ Pmod A l ∨ (w : ZMod l) - x ∈ Pmod A l) ∧
-      ∃ c ∈ Pmod A l, c + c = (w : ZMod l) := by
-  set P := Pmod A l
-  set Q := P.image (fun x => (w : ZMod l) - x)
-  set F := univ.filter (fun x : ZMod l => x + x = (w : ZMod l))
-  have hQ : Q.card = P.card := card_image_of_injective _ (fun x y h => by simpa using h)
-  have hPQ : P ∩ Q ⊆ F := by
-    intro x hx
-    rw [mem_inter] at hx
-    obtain ⟨y, hy, hyx⟩ := mem_image.mp hx.2
-    rw [mem_filter]
-    refine ⟨mem_univ _, gap_AI hA hw x hx.1 ?_⟩
-    rw [← hyx, sub_sub_cancel]; exact hy
-  have hU : (P ∪ Q).card ≤ l := by
-    have := card_le_univ (P ∪ Q); rwa [ZMod.card] at this
-  have hIE := card_union_add_card_inter P Q
-  have hF : F.card ≤ (if l % 2 = 0 then 2 else 1) := card_halves_le (w : ZMod l)
-  have hPc : A.card - 1 ≤ P.card := card_Pmod_ge hA
-  have hFc := card_le_card hPQ
-  have hcov : (P ∪ Q).card = l := by
-    clear_value P Q F
-    split_ifs at hF with hpar <;> omega
-  refine ⟨?_, ?_⟩
-  · intro x
-    have hfull : P ∪ Q = univ := by
-      apply eq_univ_of_card; rw [hcov, ZMod.card]
-    have hx : x ∈ P ∪ Q := by rw [hfull]; exact mem_univ x
-    rcases mem_union.mp hx with h | h
-    · exact Or.inl h
-    · right
-      obtain ⟨y, hy, rfl⟩ := mem_image.mp h
-      rwa [sub_sub_cancel]
-  · have hne : (P ∩ Q).Nonempty := by
-      rw [← card_pos]; clear_value P Q F; split_ifs at hF <;> omega
-    obtain ⟨x, hx⟩ := hne
-    exact ⟨x, (mem_inter.mp hx).1, (mem_filter.mp (hPQ hx)).2⟩
 
 end
 
@@ -1716,54 +1588,6 @@ end
 end OMA.FL.B2
 namespace OMA.FL
 open Finset B2
-
-private def cast_mem_Pmod {A : Finset ℕ} {l : ℕ} [NeZero l]
-    (hA : ∀ a ∈ A, a ≤ l) (h0 : 0 ∈ A) {x : ℕ} (hx : x < l) :
-    (x : ZMod l) ∈ Pmod A l ↔ x ∈ A := by
-  constructor
-  · intro h
-    obtain ⟨a, ha, he⟩ := mem_image.mp h
-    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt hx] at he
-    by_cases hl : a = l
-    · subst a
-      have hx0 : x = 0 := by simpa using he.symm
-      simpa [hx0] using h0
-    · have hal := lt_of_le_of_ne (hA a ha) hl
-      rw [Nat.mod_eq_of_lt hal] at he
-      simpa [← he] using ha
-  · intro h
-    exact mem_image.mpr ⟨x,h,rfl⟩
-
-def even_gap_pair {A : Finset ℕ} {l w x y : ℕ}
-    (hA : ∀ a ∈ A, a ≤ l) (h0 : 0 ∈ A) (hl : l ∈ A)
-    (hlk : l+4=2*A.card) (hw : w ∈ Wset A l)
-    (hx : x ≤ l) (hy : y ≤ l) (hs : x+y=w ∨ x+y=w+l) :
-    (x ∈ A ∨ y ∈ A) ∧ (x ∈ A → y ∈ A → x=y) := by
-  obtain ⟨hwl,hwA,hwR,hwR'⟩ := mem_Wset.mp hw
-  have hlo : 0<l := by omega
-  letI : NeZero l := ⟨by omega⟩
-  have hcast (t : ℕ) (ht : t ≤ l) :
-      (t : ZMod l) ∈ Pmod A l ↔ t ∈ A := by
-    by_cases h : t=l
-    · subst t
-      have hz : (0 : ZMod l) ∈ Pmod A l := by
-        simpa using (cast_mem_Pmod hA h0 (x:=0) hlo).mpr h0
-      simp [hl,hz]
-    · exact cast_mem_Pmod hA h0 (lt_of_le_of_ne ht h)
-  have hsum : (w : ZMod l)-(x : ZMod l)=(y : ZMod l) := by
-    apply sub_eq_iff_eq_add.mpr
-    rw [← Nat.cast_add, add_comm y x]
-    rcases hs with h | h <;> simp [h]
-  refine ⟨?_, ?_⟩
-  · rcases (gap_CV_half hA (by omega) hw).1 (x : ZMod l) with h | h
-    · exact Or.inl ((hcast x hx).mp h)
-    · exact Or.inr ((hcast y hy).mp (hsum ▸ h))
-  · intro hxA hyA
-    by_contra hxy
-    have hR := mem_R.mpr ⟨x,hxA,y,hyA,hxy,rfl⟩
-    rcases hs with h | h
-    · exact hwR (h ▸ hR)
-    · exact hwR' (h ▸ hR)
 
 end OMA.FL
 namespace OMA.FL
@@ -1827,13 +1651,6 @@ structure InvEvenCtx (A : Finset ℕ) (l : ℕ) : Prop where
 
 namespace InvEvenCtx
 variable {A : Finset ℕ} {l : ℕ} (H : InvEvenCtx A l)
-include H
-
-def pair {w x y : ℕ} (hw : w ∈ Wset A l) (hx : x ≤ l) (hy : y ≤ l)
-    (hs : x+y=w ∨ x+y=w+l) :
-    (x ∈ A ∨ y ∈ A) ∧ (x ∈ A → y ∈ A → x=y) :=
-  even_gap_pair H.bounded H.zero H.top H.len hw hx hy hs
-
 end InvEvenCtx
 end OMA.FL
 namespace OMA.FL.S2

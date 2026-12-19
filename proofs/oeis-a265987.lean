@@ -335,11 +335,7 @@ private theorem a3 : a 3 = 6 := (a_succ 2).trans (by decide +kernel)
 private theorem a4 : a 4 = 10 := (a_succ 3).trans (by decide +kernel)
 
 private theorem a_rec (m : ℕ) : a (m + 5) + 4 * a (m + 2) = 2 * a (m + 4) + 3 * a (m + 3) := by
-  have h1 : a (m + 5) = ∑ j, K j * wf (m + 4) j := a_succ (m + 4)
-  have h2 : a (m + 2) = ∑ j, K j * wf (m + 1) j := a_succ (m + 1)
-  have h3 : a (m + 4) = ∑ j, K j * wf (m + 3) j := a_succ (m + 3)
-  have h4 : a (m + 3) = ∑ j, K j * wf (m + 2) j := a_succ (m + 2)
-  rw [h1, h2, h3, h4]
+  rw [a_succ, a_succ, a_succ, a_succ]
   simp only [wf, Fin.sum_univ_succ, Fin.sum_univ_zero, K, T]
   simp [wf_dead]
   ring
@@ -363,33 +359,16 @@ private theorem gf :
   rw [hd, hn]
   ext n
   simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ 5 ≤ n) with h | h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · subst h; simp [a1, a2, a3, a4]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    have := a_rec m
-    simp only [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
-      show m + 5 - 3 = m + 2 by omega]
-    simp
-    omega
+  match n with
+  | 0 | 1 | 2 | 3 | 4 => simp [a1, a2, a3, a4]
+  | m + 5 => have := a_rec m; simp; omega
 
 private noncomputable def R (n : ℕ) : ℝ :=
   1 + (-((1 - Real.sqrt 17) / 2) ^ n + ((1 + Real.sqrt 17) / 2) ^ n) / Real.sqrt 17
 
-private theorem root_step (x : ℝ) (h : x ^ 2 = x + 4) (j : ℕ) :
-    x ^ (j + 3) = 2 * x ^ (j + 2) + 3 * x ^ (j + 1) - 4 * x ^ j := by
-  linear_combination (x ^ j * (x - 1)) * h
-
 private theorem R_rec (j : ℕ) : R (j + 3) = 2 * R (j + 2) + 3 * R (j + 1) - 4 * R j := by
-  have hs : Real.sqrt 17 ^ 2 = 17 := Real.sq_sqrt (by norm_num)
-  have h1 := root_step ((1 - Real.sqrt 17) / 2) (by linear_combination hs / 4) j
-  have h2 := root_step ((1 + Real.sqrt 17) / 2) (by linear_combination hs / 4) j
   unfold R
-  rw [h1, h2]
-  ring
+  linear_combination ((-((1 - √17) / 2) ^ j * ((1 - √17) / 2 - 1) + ((1 + √17) / 2) ^ j * ((1 + √17) / 2 - 1)) / √17 / 4) * Real.sq_sqrt (show (0:ℝ) ≤ 17 by norm_num)
 
 private theorem closed (m : ℕ) :
     (a (m + 1) : ℝ) = R (m + 1) ∧ (a (m + 2) : ℝ) = R (m + 2) ∧ (a (m + 3) : ℝ) = R (m + 3) := by
@@ -397,20 +376,17 @@ private theorem closed (m : ℕ) :
   have hs : Real.sqrt 17 ^ 2 = 17 := Real.sq_sqrt (by norm_num)
   induction m with
   | zero =>
-    simp only [zero_add]
     refine ⟨?_, ?_, ?_⟩
     · rw [a1, R]; field_simp; ring
     · rw [a2, R]; field_simp; ring
-    · rw [a3, R]; field_simp; linear_combination (-2 * Real.sqrt 17) * hs
+    · rw [a3, R]; field_simp; linear_combination (-1 / 4 * √17) * hs
   | succ m ih =>
     obtain ⟨h1, h2, h3⟩ := ih
     refine ⟨h2, h3, ?_⟩
     have hr : (a (m + 4) : ℝ) + 4 * a (m + 1) = 2 * a (m + 3) + 3 * a (m + 2) := by
       exact_mod_cast a_rec' m
     have hR := R_rec (m + 1)
-    rw [show m + 1 + 3 = m + 4 from rfl, show m + 1 + 2 = m + 3 from rfl,
-      show m + 1 + 1 = m + 2 from rfl] at hR
-    rw [show m + 1 + 3 = m + 4 from rfl, hR]
+    simp only [Nat.add_assoc, Nat.reduceAdd] at *
     linarith
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a265987.main := by

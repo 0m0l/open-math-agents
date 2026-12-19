@@ -1,39 +1,28 @@
 import OMAStatements.S_mo_428478
 
-
 open Set Matroid OMA.S_mo_428478
 
 theorem OMA.solution : type_of% @OMA.S_mo_428478.main := by
-  classical
   intro V _ C hC M hM
-  have hground : M✶.E = univ := by simpa using hM
-  have hspan (s : Set V) : M✶.Spanning s ↔ M.Indep sᶜ := by
-    rw [M✶.spanning_iff_compl_coindep (by simp [hM]), hground, ← compl_eq_univ_sdiff,
-      dual_coindep_iff]
-  have hdual :
-      (∀ s, s ∈ AlexanderDual C ↔ M.Indep s) ↔
-        (∀ s, s ∈ C ↔ ¬ M✶.Spanning s) := by
-    constructor
-    · intro h s
-      have hs := h sᶜ
-      change (sᶜ)ᶜ ∉ C ↔ M.Indep sᶜ at hs
-      rw [compl_compl, ← hspan] at hs
-      have hn := not_congr hs
-      simpa only [not_not] using hn
-    · intro h s
-      change sᶜ ∉ C ↔ M.Indep s
-      rw [h, hspan, compl_compl, not_not]
-  rw [hdual]
-  constructor
-  · intro h s
-    simp only [Facet, Hyperplane, h, hground, subset_univ, true_and]
-  · intro h s
-    constructor
-    · intro hs hsp
-      obtain ⟨t, hst, ht⟩ := (Set.toFinite C).exists_le_maximal hs
-      exact ((h t).mp ht).1.2 (hsp.superset hst (by simp [hM]))
-    · intro hs
-      let D : Set (Set V) := {t | t ⊆ M✶.E ∧ ¬ M✶.Spanning t}
-      have hsD : s ∈ D := ⟨by simp [hM], hs⟩
-      obtain ⟨t, hst, ht⟩ := (Set.toFinite D).exists_le_maximal hsD
-      exact hC ((h t).mpr ht).1 hst
+  have g : M✶.E = univ := by simpa using hM
+  have c (s : Set V) : M✶.Spanning sᶜ ↔ M.Indep s := by
+    rw [M✶.spanning_iff_compl_coindep (by simp [hM]), g,
+      ← compl_eq_univ_sdiff, compl_compl, dual_coindep_iff]
+  -- Complementing the index turns the d condition into a description of the faces.
+  have d :
+      (∀ s, s ∈ AlexanderDual C ↔ M.Indep s) ↔ (∀ s, s ∈ C ↔ ¬ M✶.Spanning s) := by
+    conv_rhs => rw [(@compl_surjective (Set V) _).forall]
+    refine forall_congr' fun s => ?_
+    change (¬ sᶜ ∈ C ↔ M.Indep s) ↔ _
+    rw [← c]
+    exact not_iff_comm.trans Iff.comm
+  rw [d]
+  simp only [Facet, Hyperplane, g, subset_univ, true_and]
+  -- In each finite family, extend the given set to a maximal member.
+  refine ⟨fun h s => by simp [h], fun h s => ⟨?_, ?_⟩⟩
+  · intro hs hsp
+    obtain ⟨t, hst, ht⟩ := Finite.exists_le_maximal hs
+    exact ((h t).mp ht).1 (hsp.superset hst (by simp [hM]))
+  · intro hs
+    obtain ⟨t, hst, ht⟩ := Finite.exists_le_maximal (p := fun t => ¬ M✶.Spanning t) hs
+    exact hC ((h t).mpr ht).1 hst

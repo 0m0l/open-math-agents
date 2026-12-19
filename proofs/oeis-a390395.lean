@@ -10,53 +10,35 @@ open OMA.S_oeis_a390395
 
 namespace A390395
 
-def oddMap : ℕ ↪ ℕ where
-  toFun i := 2 * i + 1
-  inj' := by
-    intro i j h
-    change 2 * i + 1 = 2 * j + 1 at h
-    omega
-
-def low (k : ℕ) : Finset ℕ := (Finset.range k).map oddMap
+def low (k : ℕ) : Finset ℕ := (Finset.range k).map ⟨(2 * · + 1), fun i j h => by simp at h; omega⟩
 
 def witness (k : ℕ) : Finset ℕ := low k ∪ Finset.Icc (4 * k + 1) (8 * k)
 
-lemma mem_low {k x : ℕ} (hx : x ∈ low k) :
-    0 < x ∧ x < 2 * k ∧ x % 2 = 1 := by
+lemma mem_low {k x : ℕ} (hx : x ∈ low k) : 0 < x ∧ x < 2 * k ∧ x % 2 = 1 := by
   obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp hx
-  have hik := Finset.mem_range.mp hi
-  change 0 < 2 * i + 1 ∧ 2 * i + 1 < 2 * k ∧ (2 * i + 1) % 2 = 1
+  have := Finset.mem_range.1 hi
+  show 0 < 2 * i + 1 ∧ 2 * i + 1 < 2 * k ∧ (2 * i + 1) % 2 = 1
   omega
 
 lemma witness_subset (k : ℕ) : witness k ⊆ Finset.Icc 1 (8 * k) := by
   intro x hx
-  apply Finset.mem_Icc.mpr
-  rcases Finset.mem_union.mp hx with hl | hr
-  · obtain ⟨hpos, hlt, _⟩ := mem_low hl
-    omega
-  · obtain ⟨hlo, hhi⟩ := Finset.mem_Icc.mp hr
-    omega
+  rcases Finset.mem_union.mp hx with h | h
+  · have := mem_low h
+    simp; omega
+  · simp at h ⊢; omega
 
 lemma witness_card (k : ℕ) : (witness k).card = 5 * k := by
-  have hd : Disjoint (low k) (Finset.Icc (4 * k + 1) (8 * k)) := by
-    apply Finset.disjoint_left.mpr
-    intro x hl hr
-    have hlt := (mem_low hl).2.1
-    have hlo := (Finset.mem_Icc.mp hr).1
-    omega
-  rw [witness, Finset.card_union_of_disjoint hd, low, Finset.card_map,
-    Finset.card_range, Nat.card_Icc]
-  omega
+  rw [witness, Finset.card_union_of_disjoint, low, Finset.card_map]
+  · simp; omega
+  · refine Finset.disjoint_left.2 fun x hl hr => ?_
+    have := mem_low hl
+    simp at hr; omega
 
 lemma even_denominators {a b c : ℕ} (ha : a % 2 = 1)
     (he : b * c = a * (b + c)) : b % 2 = 0 ∧ c % 2 = 0 := by
-  have hm : (b % 2 * (c % 2)) % 2 = (1 * ((b % 2 + c % 2) % 2)) % 2 := calc
-    _ = (b * c) % 2 := (Nat.mul_mod b c 2).symm
-    _ = (a * (b + c)) % 2 := congrArg (fun n => n % 2) he
-    _ = _ := by rw [Nat.mul_mod a (b + c) 2, Nat.add_mod b c 2, ha]
-  have hb : b % 2 = 0 ∨ b % 2 = 1 := by omega
-  have hc : c % 2 = 0 ∨ c % 2 = 1 := by omega
-  rcases hb with hb | hb <;> rcases hc with hc | hc <;> simp_all
+  have h := congrArg (· % 2) he
+  rcases Nat.mod_two_eq_zero_or_one b with hb | hb <;> rcases Nat.mod_two_eq_zero_or_one c with hc | hc <;>
+    simp [Nat.mul_mod, Nat.add_mod, ha, hb, hc] at h ⊢
 
 lemma witness_free (k : ℕ) : IsReciprocalFree (witness k) := by
   intro a ha b hb c hc _ _ _ heq

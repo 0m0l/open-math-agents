@@ -1564,13 +1564,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 28) = b n + 1 * dv (n - 1) := 
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 28)]
   ring
 
-/-- b on the residue class of 1 + j mod 28. -/
-theorem b_res (k j : ℕ) (hj : j < 28) : b (28 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (28 * k + (1 + j) < 1) by omega),
-    show 28 * k + (1 + j) - 1 = j + 28 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 28), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
 /-- The window at n = 4 + r: every piece length is nonnegative, the closed form agrees with b, and
 the growth over 28 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
@@ -1830,155 +1823,8 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-def dconst_baseK : PLift (∀ r : ℕ, r < 28 → dtabV r = 156) :=
-  ⟨by decide +kernel⟩
-
-theorem dconst_base : ∀ r : ℕ, r < 28 → dtabV r = 156 := dconst_baseK.down
-
-theorem dv_const : ∀ t : ℕ, dv t = 156 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 28) = a(n) + 156 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 28) = a n + 156 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
 /-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
 per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 156 ∧ tblV 0 = 6 ∧ dv 1 = 156 ∧ tblV 1 = 12 ∧ dv 2 = 156 ∧ tblV 2 = 12 ∧ dv 3 = 156 ∧ tblV 3 = 24 ∧ dv 4 = 156 ∧ tblV 4 = 30 ∧ dv 5 = 156 ∧ tblV 5 = 36 ∧ dv 6 = 156 ∧ tblV 6 = 36 ∧ dv 7 = 156 ∧ tblV 7 = 42) :=
-  ⟨by decide +kernel⟩
-
-def closedK1 : PLift (dv 8 = 156 ∧ tblV 8 = 54 ∧ dv 9 = 156 ∧ tblV 9 = 54 ∧ dv 10 = 156 ∧ tblV 10 = 60 ∧ dv 11 = 156 ∧ tblV 11 = 66 ∧ dv 12 = 156 ∧ tblV 12 = 78 ∧ dv 13 = 156 ∧ tblV 13 = 78 ∧ dv 14 = 156 ∧ tblV 14 = 78 ∧ dv 15 = 156 ∧ tblV 15 = 90) :=
-  ⟨by decide +kernel⟩
-
-def closedK2 : PLift (dv 16 = 156 ∧ tblV 16 = 96 ∧ dv 17 = 156 ∧ tblV 17 = 102 ∧ dv 18 = 156 ∧ tblV 18 = 102 ∧ dv 19 = 156 ∧ tblV 19 = 114 ∧ dv 20 = 156 ∧ tblV 20 = 120 ∧ dv 21 = 156 ∧ tblV 21 = 120 ∧ dv 22 = 156 ∧ tblV 22 = 126 ∧ dv 23 = 156 ∧ tblV 23 = 132) :=
-  ⟨by decide +kernel⟩
-
-def closedK3 : PLift (dv 24 = 156 ∧ tblV 24 = 144 ∧ dv 25 = 156 ∧ tblV 25 = 144 ∧ dv 26 = 156 ∧ tblV 26 = 150 ∧ dv 27 = 156 ∧ tblV 27 = 156) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (28 * k + 1) = 156 * k + 6 ∧
-    a (28 * k + 2) = 156 * k + 12 ∧
-    a (28 * k + 3) = 156 * k + 12 ∧
-    a (28 * k + 4) = 156 * k + 24 ∧
-    a (28 * k + 5) = 156 * k + 30 ∧
-    a (28 * k + 6) = 156 * k + 36 ∧
-    a (28 * k + 7) = 156 * k + 36 ∧
-    a (28 * k + 8) = 156 * k + 42 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 28 * k + 1 = 28 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 28 * k + 2 = 28 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 28 * k + 3 = 28 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 28 * k + 4 = 28 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 28 * k + 5 = 28 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 28 * k + 6 = 28 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 28 * k + 7 = 28 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 28 * k + 8 = 28 * k + (1 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-theorem a_closed1 (k : ℕ) :
-    a (28 * k + 9) = 156 * k + 54 ∧
-    a (28 * k + 10) = 156 * k + 54 ∧
-    a (28 * k + 11) = 156 * k + 60 ∧
-    a (28 * k + 12) = 156 * k + 66 ∧
-    a (28 * k + 13) = 156 * k + 78 ∧
-    a (28 * k + 14) = 156 * k + 78 ∧
-    a (28 * k + 15) = 156 * k + 78 ∧
-    a (28 * k + 16) = 156 * k + 90 := by
-  obtain ⟨c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31⟩ := closedK1.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 28 * k + 9 = 28 * k + (1 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 28 * k + 10 = 28 * k + (1 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-  · rw [show 28 * k + 11 = 28 * k + (1 + 10) from rfl, b_res k 10 (by decide), c20, c21]
-  · rw [show 28 * k + 12 = 28 * k + (1 + 11) from rfl, b_res k 11 (by decide), c22, c23]
-  · rw [show 28 * k + 13 = 28 * k + (1 + 12) from rfl, b_res k 12 (by decide), c24, c25]
-  · rw [show 28 * k + 14 = 28 * k + (1 + 13) from rfl, b_res k 13 (by decide), c26, c27]
-  · rw [show 28 * k + 15 = 28 * k + (1 + 14) from rfl, b_res k 14 (by decide), c28, c29]
-  · rw [show 28 * k + 16 = 28 * k + (1 + 15) from rfl, b_res k 15 (by decide), c30, c31]
-
-theorem a_closed2 (k : ℕ) :
-    a (28 * k + 17) = 156 * k + 96 ∧
-    a (28 * k + 18) = 156 * k + 102 ∧
-    a (28 * k + 19) = 156 * k + 102 ∧
-    a (28 * k + 20) = 156 * k + 114 ∧
-    a (28 * k + 21) = 156 * k + 120 ∧
-    a (28 * k + 22) = 156 * k + 120 ∧
-    a (28 * k + 23) = 156 * k + 126 ∧
-    a (28 * k + 24) = 156 * k + 132 := by
-  obtain ⟨c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47⟩ := closedK2.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 28 * k + 17 = 28 * k + (1 + 16) from rfl, b_res k 16 (by decide), c32, c33]
-  · rw [show 28 * k + 18 = 28 * k + (1 + 17) from rfl, b_res k 17 (by decide), c34, c35]
-  · rw [show 28 * k + 19 = 28 * k + (1 + 18) from rfl, b_res k 18 (by decide), c36, c37]
-  · rw [show 28 * k + 20 = 28 * k + (1 + 19) from rfl, b_res k 19 (by decide), c38, c39]
-  · rw [show 28 * k + 21 = 28 * k + (1 + 20) from rfl, b_res k 20 (by decide), c40, c41]
-  · rw [show 28 * k + 22 = 28 * k + (1 + 21) from rfl, b_res k 21 (by decide), c42, c43]
-  · rw [show 28 * k + 23 = 28 * k + (1 + 22) from rfl, b_res k 22 (by decide), c44, c45]
-  · rw [show 28 * k + 24 = 28 * k + (1 + 23) from rfl, b_res k 23 (by decide), c46, c47]
-
-theorem a_closed3 (k : ℕ) :
-    a (28 * k + 25) = 156 * k + 144 ∧
-    a (28 * k + 26) = 156 * k + 144 ∧
-    a (28 * k + 27) = 156 * k + 150 ∧
-    a (28 * k + 28) = 156 * k + 156 := by
-  obtain ⟨c48, c49, c50, c51, c52, c53, c54, c55⟩ := closedK3.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [show 28 * k + 25 = 28 * k + (1 + 24) from rfl, b_res k 24 (by decide), c48, c49]
-  · rw [show 28 * k + 26 = 28 * k + (1 + 25) from rfl, b_res k 25 (by decide), c50, c51]
-  · rw [show 28 * k + 27 = 28 * k + (1 + 26) from rfl, b_res k 26 (by decide), c52, c53]
-  · rw [show 28 * k + 28 = 28 * k + (1 + 27) from rfl, b_res k 27 (by decide), c54, c55]
-
-/-- The closed form per residue of n mod 28, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (28 * k + 1) = 156 * k + 6 ∧
-    a (28 * k + 2) = 156 * k + 12 ∧
-    a (28 * k + 3) = 156 * k + 12 ∧
-    a (28 * k + 4) = 156 * k + 24 ∧
-    a (28 * k + 5) = 156 * k + 30 ∧
-    a (28 * k + 6) = 156 * k + 36 ∧
-    a (28 * k + 7) = 156 * k + 36 ∧
-    a (28 * k + 8) = 156 * k + 42 ∧
-    a (28 * k + 9) = 156 * k + 54 ∧
-    a (28 * k + 10) = 156 * k + 54 ∧
-    a (28 * k + 11) = 156 * k + 60 ∧
-    a (28 * k + 12) = 156 * k + 66 ∧
-    a (28 * k + 13) = 156 * k + 78 ∧
-    a (28 * k + 14) = 156 * k + 78 ∧
-    a (28 * k + 15) = 156 * k + 78 ∧
-    a (28 * k + 16) = 156 * k + 90 ∧
-    a (28 * k + 17) = 156 * k + 96 ∧
-    a (28 * k + 18) = 156 * k + 102 ∧
-    a (28 * k + 19) = 156 * k + 102 ∧
-    a (28 * k + 20) = 156 * k + 114 ∧
-    a (28 * k + 21) = 156 * k + 120 ∧
-    a (28 * k + 22) = 156 * k + 120 ∧
-    a (28 * k + 23) = 156 * k + 126 ∧
-    a (28 * k + 24) = 156 * k + 132 ∧
-    a (28 * k + 25) = 156 * k + 144 ∧
-    a (28 * k + 26) = 156 * k + 144 ∧
-    a (28 * k + 27) = 156 * k + 150 ∧
-    a (28 * k + 28) = 156 * k + 156 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  obtain ⟨x8, x9, x10, x11, x12, x13, x14, x15⟩ := a_closed1 k
-  obtain ⟨x16, x17, x18, x19, x20, x21, x22, x23⟩ := a_closed2 k
-  obtain ⟨x24, x25, x26, x27⟩ := a_closed3 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17, x18, x19, x20, x21, x22, x23, x24, x25, x26, x27⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 6, 12, 12, 24, 30, 36, 36, 42, 54, 54, 60, 66, 78, 78, 78, 90, 96, 102, 102, 114, 120, 120, 126, 132, 144, 144, 150, 156, 162, 168, 168, 180, 186, 192, 192, 198, 210, 210, 216, 222, 234, 234, 234, 246, 252, 258, 258, 270, 276]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 6, 12, 12, 24, 30, 36, 36, 42, 54, 54, 60, 66, 78, 78, 78, 90, 96, 102, 102, 114, 120, 120, 126, 132, 144, 144, 150, 156, 162, 168, 168, 180, 186, 192, 192, 198, 210, 210, 216, 222, 234, 234, 234, 246, 252, 258, 258, 270, 276] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
 
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
@@ -2152,44 +1998,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 10 - X ^ 9 + X ^ 8 - X
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = a (n - 1) - a (n - 2) + a (n - 3) + a (n - 7) - a (n - 8) + a (n - 9) - a (n - 10) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 6, 12, 12, 24, 30, 36, 36, 42, 54, 54, 60, 66, 78, 78, 78, 90, 96, 102, 102, 114, 120, 120, 126, 132, 144, 144, 150, 156, 162, 168, 168, 180, 186, 192, 192, 198, 210, 210, 216, 222, 234, 234, 234, 246, 252, 258, 258, 270, 276] := Count.controls
-
-/-- The step a(n + 28) = a(n) + 156 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 28) = a n + 156 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 28, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (28 * k + 1) = 156 * k + 6 ∧
-    a (28 * k + 2) = 156 * k + 12 ∧
-    a (28 * k + 3) = 156 * k + 12 ∧
-    a (28 * k + 4) = 156 * k + 24 ∧
-    a (28 * k + 5) = 156 * k + 30 ∧
-    a (28 * k + 6) = 156 * k + 36 ∧
-    a (28 * k + 7) = 156 * k + 36 ∧
-    a (28 * k + 8) = 156 * k + 42 ∧
-    a (28 * k + 9) = 156 * k + 54 ∧
-    a (28 * k + 10) = 156 * k + 54 ∧
-    a (28 * k + 11) = 156 * k + 60 ∧
-    a (28 * k + 12) = 156 * k + 66 ∧
-    a (28 * k + 13) = 156 * k + 78 ∧
-    a (28 * k + 14) = 156 * k + 78 ∧
-    a (28 * k + 15) = 156 * k + 78 ∧
-    a (28 * k + 16) = 156 * k + 90 ∧
-    a (28 * k + 17) = 156 * k + 96 ∧
-    a (28 * k + 18) = 156 * k + 102 ∧
-    a (28 * k + 19) = 156 * k + 102 ∧
-    a (28 * k + 20) = 156 * k + 114 ∧
-    a (28 * k + 21) = 156 * k + 120 ∧
-    a (28 * k + 22) = 156 * k + 120 ∧
-    a (28 * k + 23) = 156 * k + 126 ∧
-    a (28 * k + 24) = 156 * k + 132 ∧
-    a (28 * k + 25) = 156 * k + 144 ∧
-    a (28 * k + 26) = 156 * k + 144 ∧
-    a (28 * k + 27) = 156 * k + 150 ∧
-    a (28 * k + 28) = 156 * k + 156 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

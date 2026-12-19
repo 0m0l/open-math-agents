@@ -11,9 +11,10 @@ We prove both halves of `H1`:
    gravitational force sum by `c`, so `IsCentralConfiguration (c * m) q ↔ IsCentralConfiguration m q`
    by rescaling the central multiplier `l ↦ c * l` (with inverse `l' ↦ c⁻¹ * l'`).
 2. **Degenerate-pair finiteness**: if `i = j`, every ratio equals `0`, so the set is a subset
-   of `{0}`. If `(i = x ∧ j = y)` or `(i = y ∧ j = x)`, then for every collision-free
-   configuration `q` (`Function.Injective q`) with `x ≠ y`, we have `‖q x - q y‖ ≠ 0` and
-   `‖q i - q j‖ = ‖q x - q y‖`, so the ratio equals `1` and the set is a subset of `{1}`.
+   of `{0}`. Otherwise `hdeg` gives `(i = x ∧ j = y)` or `(i = y ∧ j = x)`; in both cases, for
+   every collision-free configuration `q` (`Function.Injective q`) with `x ≠ y`, `‖q i - q j‖ ≠ 0`
+   and the ratio equals `1` (`norm_sub_rev` handles the swapped pair), so the set is a subset
+   of `{1}`.
 -/
 
 private lemma centreOfMass_scale {n : ℕ} (m : Fin n → ℝ) (c : ℝ) (hc : 0 < c) (q : Fin n → ℂ) :
@@ -51,17 +52,14 @@ theorem OMA.solution : OMA.R_wpc_smale_6_central_configurations_R2_H1_R1.H1 := b
       refine ⟨hinj, c * l, fun i => ?_⟩
       rw [hforce i, hcm, hl i, mul_smul]
   · intro n m x y i j hxy hdeg
-    rcases hdeg with rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    rcases hdeg with rfl | h
     · refine (Set.finite_singleton (0 : ℝ)).subset ?_
       rintro t ⟨q, _, rfl⟩
-      simp only [Set.mem_singleton_iff, sub_self, norm_zero, zero_div]
+      simp
     · refine (Set.finite_singleton (1 : ℝ)).subset ?_
       rintro t ⟨q, ⟨hinj, _⟩, rfl⟩
-      have hne : ‖q i - q j‖ ≠ 0 :=
-        norm_ne_zero_iff.mpr (sub_ne_zero.mpr fun h => hxy (hinj h))
-      rw [Set.mem_singleton_iff, div_self hne]
-    · refine (Set.finite_singleton (1 : ℝ)).subset ?_
-      rintro t ⟨q, ⟨hinj, _⟩, rfl⟩
-      have hne : ‖q j - q i‖ ≠ 0 :=
-        norm_ne_zero_iff.mpr (sub_ne_zero.mpr fun h => hxy (hinj h))
-      rw [Set.mem_singleton_iff, norm_sub_rev, div_self hne]
+      rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      · rw [Set.mem_singleton_iff]
+        exact div_self (norm_ne_zero_iff.mpr (sub_ne_zero.mpr fun e => hxy (hinj e)))
+      · rw [Set.mem_singleton_iff, norm_sub_rev]
+        exact div_self (norm_ne_zero_iff.mpr (sub_ne_zero.mpr fun e => hxy (hinj e)))

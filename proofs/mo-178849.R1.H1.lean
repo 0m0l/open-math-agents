@@ -3,14 +3,10 @@ import OMAReductions.R_mo_178849_R1
 section
 open Set MeasureTheory
 open scoped Classical Pointwise
-namespace FT
-end FT
 end
 section
 theorem ite_eq_left {c : Prop} {h : Decidable c} (hc : c) {α : Sort*} {t e : α} : (ite c t e) = t := if_pos hc
 theorem ite_eq_right {c : Prop} {h : Decidable c} (hc : ¬c) {α : Sort*} {t e : α} : (ite c t e) = e := if_neg hc
-theorem dite_eq_left {c : Prop} {h : Decidable c} (hc : c) {α : Sort*} {t : c → α} {e : ¬c → α} : (dite c t e) = t hc := dif_pos hc
-theorem dite_eq_right {c : Prop} {h : Decidable c} (hc : ¬c) {α : Sort*} {t : c → α} {e : ¬c → α} : (dite c t e) = e hc := dif_neg hc
 theorem AffineBasis.setFinite {ι k V P : Type*} [DivisionRing k] [AddCommGroup V] [Module k V] [AddTorsor V P] [FiniteDimensional k V] {s : Set ι} (b : AffineBasis s k P) : s.Finite := b.finite_set
 @[simp] theorem SimpleGraph.ncard_neighborSet {V : Type*} (G : SimpleGraph V) (v : V) [Fintype (G.neighborSet v)] : (G.neighborSet v).ncard = G.degree v := by
   simp [← Set.fintypeCard_eq_ncard, SimpleGraph.card_neighborSet_eq_degree]
@@ -313,10 +309,6 @@ lemma exists_positive_ray_of_mem_convexHull_insert {S : Set E} {c x : E}
 def radialBoundary {I : Type*} (a : I → E →ₗ[ℝ] ℝ) (b : I → ℝ)
     (c : E) : Set E :=
   {y | y ∈ cell a b ∧ ∃ i, a i y = b i ∧ a i c < b i}
-lemma center_notMem_radialBoundary {I : Type*} (a : I → E →ₗ[ℝ] ℝ)
-    (b : I → ℝ) (c : E) : c ∉ radialBoundary a b c := by
-  rintro ⟨_, i, he, hi⟩
-  exact (ne_of_lt hi) he
 lemma cone_hull_inter {I : Type*} (a : I → E →ₗ[ℝ] ℝ) (b : I → ℝ)
     {c : E} {S T : Set E}
     (hS : convexHull ℝ S ⊆ radialBoundary a b c)
@@ -344,28 +336,6 @@ lemma cone_hull_inter {I : Type*} (a : I → E →ₗ[ℝ] ℝ) (b : I → ℝ)
   · exact Set.subset_inter
       (convexHull_mono (Set.insert_subset_insert Set.inter_subset_left))
       (convexHull_mono (Set.insert_subset_insert Set.inter_subset_right))
-lemma cone_hull_inter_boundary {I : Type*} (a : I → E →ₗ[ℝ] ℝ) (b : I → ℝ)
-    {c : E} {S T : Set E}
-    (hS : convexHull ℝ S ⊆ radialBoundary a b c)
-    (hT : convexHull ℝ T ⊆ radialBoundary a b c)
-    (hST : convexHull ℝ S ∩ convexHull ℝ T ⊆ convexHull ℝ (S ∩ T)) :
-    convexHull ℝ (insert c S) ∩ convexHull ℝ T = convexHull ℝ (S ∩ T) := by
-  apply subset_antisymm
-  · intro x hx
-    have hxc : x ≠ c := by
-      intro hh
-      exact center_notMem_radialBoundary a b c (hh ▸ hT hx.2)
-    obtain ⟨y, hy, t, ht, _, hxy, _⟩ :=
-      exists_positive_ray_of_mem_convexHull_insert hx.1 hxc
-    have hray : t • (y-c) = (1 : ℝ) • (x-c) := by
-      rw [one_smul, hxy]
-      abel
-    have hyx := (boundary_ray_unique a b (hS hy).1 (hT hx.2).1
-      (hS hy).2 (hT hx.2).2 ht zero_lt_one hray).2
-    exact hST ⟨hyx ▸ hy, hx.2⟩
-  · exact Set.subset_inter
-      (convexHull_mono (Set.inter_subset_left.trans (Set.subset_insert c S)))
-      (convexHull_mono Set.inter_subset_right)
 lemma affineIndependent_insert {S : Set E} {c : E}
     (hS : AffineIndependent ℝ ((↑) : S → E)) (hc : c ∉ affineSpan ℝ S) :
     AffineIndependent ℝ (fun x : (insert c S : Set E) => (x : E)) := by
@@ -390,105 +360,6 @@ lemma affineIndependent_insert {S : Set E} {c : E}
   rintro x ⟨j, hj, rfl⟩
   exact (f ⟨j, hj⟩).property
 variable [DecidableEq E]
-def coneFaces (B : Geometry.SimplicialComplex ℝ E) (c : E) : Set (Finset E) :=
-  {{c}} ∪ B.faces ∪ (fun s => insert c s) '' B.faces
-lemma mem_coneFaces_iff (B : Geometry.SimplicialComplex ℝ E) (c : E) (s : Finset E) :
-    s ∈ coneFaces B c ↔ s = {c} ∨ s ∈ B.faces ∨ ∃ t ∈ B.faces, s = insert c t := by
-  simp only [coneFaces, Set.mem_union, Set.mem_singleton_iff, Set.mem_image]
-  aesop
-lemma coneFaces_down_closed (B : Geometry.SimplicialComplex ℝ E) (c : E) :
-    IsRelLowerSet (coneFaces B c) Finset.Nonempty := by
-  intro s hs
-  rw [mem_coneFaces_iff] at hs
-  have hpos : s.Nonempty := by
-    rcases hs with rfl | hs | ⟨t, _, rfl⟩
-    · exact Finset.singleton_nonempty _
-    · exact B.nonempty_of_mem_faces hs
-    · exact Finset.insert_nonempty _ _
-  refine ⟨hpos, ?_⟩
-  intro t hts ht
-  rw [mem_coneFaces_iff]
-  rcases hs with rfl | hs | ⟨u, hu, rfl⟩
-  · left
-    exact Finset.Subset.antisymm hts (Finset.singleton_subset_iff.mpr
-      (by obtain ⟨x, hx⟩ := ht; simpa only [Finset.mem_singleton.mp (hts hx)] using hx))
-  · exact Or.inr (Or.inl (B.down_closed hs hts ht))
-  · by_cases hct : c ∈ t
-    · by_cases he : t.erase c = ∅
-      · exact Or.inl ((Finset.erase_eq_empty_iff t c).mp he |>.resolve_left ht.ne_empty)
-      · right; right
-        refine ⟨t.erase c, B.down_closed hu ?_ (Finset.nonempty_iff_ne_empty.mpr he),
-          (Finset.insert_erase hct).symm⟩
-        intro x hx
-        exact (Finset.mem_insert.mp (hts (Finset.mem_of_mem_erase hx))).resolve_left
-          (Finset.ne_of_mem_erase hx)
-    · right; left
-      apply B.down_closed hu _ ht
-      intro x hx
-      rcases Finset.mem_insert.mp (hts hx) with rfl | hu'
-      · exact False.elim (hct hx)
-      · exact hu'
-lemma center_mem_hull_coneFace_iff {I : Type*}
-    (a : I → E →ₗ[ℝ] ℝ) (b : I → ℝ)
-    (B : Geometry.SimplicialComplex ℝ E) (c : E)
-    (hB : B.space ⊆ radialBoundary a b c) {s : Finset E} (hs : s ∈ coneFaces B c) :
-    c ∈ convexHull ℝ (s : Set E) ↔ c ∈ s := by
-  constructor
-  · intro hc
-    rcases (mem_coneFaces_iff B c s).mp hs with rfl | hs | ⟨t, _, rfl⟩
-    · exact Finset.mem_singleton_self _
-    · exact False.elim (center_notMem_radialBoundary a b c
-        (hB (B.convexHull_subset_space hs hc)))
-    · exact Finset.mem_insert_self _ _
-  · intro hc
-    exact subset_convexHull ℝ (s : Set E) hc
-lemma coneFaces_inter_subset {I : Type*}
-    (a : I → E →ₗ[ℝ] ℝ) (b : I → ℝ)
-    (B : Geometry.SimplicialComplex ℝ E) (c : E)
-    (hB : B.space ⊆ radialBoundary a b c)
-    {s t : Finset E} (hs : s ∈ coneFaces B c) (ht : t ∈ coneFaces B c) :
-    convexHull ℝ (s : Set E) ∩ convexHull ℝ (t : Set E) ⊆
-      convexHull ℝ ((s : Set E) ∩ (t : Set E)) := by
-  intro x hx
-  by_cases hxc : x = c
-  · subst x
-    exact subset_convexHull ℝ _
-      ⟨(center_mem_hull_coneFace_iff a b B c hB hs).mp hx.1,
-       (center_mem_hull_coneFace_iff a b B c hB ht).mp hx.2⟩
-  have hnotS : s ≠ {c} := by
-    intro hh
-    apply hxc
-    simpa [hh] using hx.1
-  have hnotT : t ≠ {c} := by
-    intro hh
-    apply hxc
-    simpa [hh] using hx.2
-  have hs' := ((mem_coneFaces_iff B c s).mp hs).resolve_left hnotS
-  have ht' := ((mem_coneFaces_iff B c t).mp ht).resolve_left hnotT
-  have hcone (u v : Finset E) (hu : u ∈ B.faces) (hv : v ∈ B.faces) :=
-    cone_hull_inter a b (B.convexHull_subset_space hu |>.trans hB)
-      (B.convexHull_subset_space hv |>.trans hB) (B.inter_subset_convexHull hu hv)
-  have hmixed (u v : Finset E) (hu : u ∈ B.faces) (hv : v ∈ B.faces) :=
-    cone_hull_inter_boundary a b (B.convexHull_subset_space hu |>.trans hB)
-      (B.convexHull_subset_space hv |>.trans hB) (B.inter_subset_convexHull hu hv)
-  rcases hs' with hs | ⟨u, hu, rfl⟩ <;> rcases ht' with ht | ⟨v, hv, rfl⟩
-  · exact B.inter_subset_convexHull hs ht hx
-  · have hh : x ∈ convexHull ℝ ((v : Set E) ∩ s) := by
-      rw [← hmixed v s hv hs]
-      exact ⟨by simpa only [Finset.coe_insert] using hx.2, hx.1⟩
-    exact convexHull_mono (by intro y hy; exact ⟨hy.2, Finset.mem_insert_of_mem hy.1⟩) hh
-  · have hh : x ∈ convexHull ℝ ((u : Set E) ∩ t) := by
-      rw [← hmixed u t hu ht]
-      exact ⟨by simpa only [Finset.coe_insert] using hx.1, hx.2⟩
-    exact convexHull_mono (by intro y hy; exact ⟨Finset.mem_insert_of_mem hy.1, hy.2⟩) hh
-  · have hh : x ∈ convexHull ℝ (insert c ((u : Set E) ∩ v)) := by
-      rw [← hcone u v hu hv]
-      simpa only [Finset.coe_insert] using hx
-    apply convexHull_mono _ hh
-    intro y hy
-    rcases hy with rfl | hy
-    · exact ⟨Finset.mem_insert_self _ _, Finset.mem_insert_self _ _⟩
-    · exact ⟨Finset.mem_insert_of_mem hy.1, Finset.mem_insert_of_mem hy.2⟩
 omit [DecidableEq E] in
 lemma convex_cell {I : Type*} (a : I → E →ₗ[ℝ] ℝ) (b : I → ℝ) :
     Convex ℝ (cell a b) := by
@@ -573,9 +444,6 @@ lemma hull_inter_of_supporting_eq (s : Finset E) (P Q : Set E)
       ext x
       exact and_congr_right (fun hx => (hiff x (hsP (subset_convexHull _ _ hx))).symm)
 end Trace
-section GeneralBoundary
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-end GeneralBoundary
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 def SupportingFace (Q P : Set V) : Prop :=
   ∃ (f : V →ₗ[ℝ] ℝ) (b : ℝ), (∀ x ∈ P, f x ≤ b) ∧
@@ -1724,7 +1592,6 @@ theorem signed_flag_inter (S T : Finset (Set V))
   Subset.antisymm (inter_sub F hF S T ⟨hs,hS⟩ ⟨ht,hT⟩)
     (Set.subset_inter (convexHull_mono Set.inter_subset_left) (convexHull_mono Set.inter_subset_right))
 
-
 include hF in
 private lemma independent (S : Finset (Set V)) (hs : Good F S) :
     AffineIndependent ℝ ((↑) : C S → V) := by
@@ -1766,7 +1633,6 @@ private theorem face_support {I : Type*} [Fintype I] (a : I → V →ₗ[ℝ] �
     have h : SupportingFace (cell a b ∩ {x | a i x = b i}) (cell a b) := ⟨a i,b i,fun _ hx => hx i,rfl⟩
     convert h.supporting_inter ih using 1
     ext x; simp [ActiveFlags.face]
-
 
 include hF in
 noncomputable def complex : Geometry.SimplicialComplex ℝ V where
@@ -2495,10 +2361,6 @@ structure LocalCutData (K : Geometry.SimplicialComplex ℝ V) (J : Type*) where
     ∀ x ∈ convexHull ℝ (s : Set V), form j x = 0
 abbrev CutPatch (K : Geometry.SimplicialComplex ℝ V) :=
   {A : Finset (Finset V) // ∀ s ∈ A, s ∈ K.faces}
-namespace LocalCutData
-variable {K : Geometry.SimplicialComplex ℝ V} (d : LocalCutData K J)
-noncomputable def patchIndices (p : CutPatch K) : Finset J := p.val.biUnion d.relevant
-end LocalCutData
 end LocallyFiniteCuts
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {I J : Type*} [Fintype I] [Fintype J]
@@ -2541,11 +2403,6 @@ section
 namespace OAI
 noncomputable section
 namespace BassTrace
-namespace Sparse
-open Set
-open scoped Topology
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
-end Sparse
 namespace Sparse.Cuts
 section
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {J : Type*}
@@ -2561,14 +2418,6 @@ lemma IsMarked.subset_space {K : Geometry.SimplicialComplex ℝ E} {P : Set E}
   intro x hx
   obtain ⟨s, hs, hxs, _⟩ := hP x hx
   exact K.convexHull_subset_space hs hxs
-lemma IsMarked.union {K : Geometry.SimplicialComplex ℝ E} {P Q : Set E}
-    (hP : IsMarked K P) (hQ : IsMarked K Q) : IsMarked K (P ∪ Q) := by
-  intro x hx
-  rcases hx with hx | hx
-  · obtain ⟨s, hs, hxs, hsub⟩ := hP x hx
-    exact ⟨s, hs, hxs, hsub.trans Set.subset_union_left⟩
-  · obtain ⟨s, hs, hxs, hsub⟩ := hQ x hx
-    exact ⟨s, hs, hxs, hsub.trans Set.subset_union_right⟩
 lemma IsMarked.inter {K : Geometry.SimplicialComplex ℝ E} {P Q : Set E}
     (hP : IsMarked K P) (hQ : IsMarked K Q) : IsMarked K (P ∩ Q) := by
   classical
@@ -2651,16 +2500,10 @@ end LocalCutData
 end
 open Set Finset
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-namespace LocalCutData
-variable {J : Type*} {K : Geometry.SimplicialComplex ℝ V} (d : LocalCutData K J)
-end LocalCutData
 end
 open Set Finset
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 open scoped Classical
-namespace LocalCutData
-variable {J : Type*} {K : Geometry.SimplicialComplex ℝ V} (d : LocalCutData K J)
-end LocalCutData
 structure UniversalCuts (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V] (J : Type*) where
   form : J → V →ₗ[ℝ] ℝ
   level : J → ℝ
@@ -2668,9 +2511,6 @@ structure UniversalCuts (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V] (
   relevant : Finset V → Finset J
   vanish : ∀ s j, j ∉ relevant s →
     ∀ x ∈ convexHull ℝ (s : Set V), form j x = 0
-namespace UniversalCuts
-variable {J : Type*} (d : UniversalCuts V J)
-end UniversalCuts
 end Sparse.Cuts
 end BassTrace
 end
@@ -2970,10 +2810,6 @@ end
 end FiniteTraceCut
 
 open Set
-namespace FiniteTraceCut
-open scoped Classical
-variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
-end FiniteTraceCut
 open Set
 namespace FiniteTraceCut
 open scoped Classical

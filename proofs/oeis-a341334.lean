@@ -37,9 +37,7 @@ theorem visit_fresh (k : ℕ) : visit (3*k+4) = false := by
   rfl
 
 theorem ring_map_f (r : Ring) : (setNextF r).map Prod.fst = r.map Prod.fst := by
-  cases r with
-  | nil => rfl
-  | cons v tail => rfl
+  cases r <;> rfl
 
 theorem queue_block (k : ℕ) :
     ∃ a b tail, queue k = a :: b :: tail ∧ visit (3*k+2) = a ∧
@@ -89,18 +87,9 @@ theorem fifo_revisit (n : ℕ) : v (n + n/2 + 2) = v n := by
   rw [hq] at hi
   simp only [List.range'_succ, List.map_cons, List.cons.injEq] at hi
   obtain ⟨he,ho,_⟩ := hi
-  have hk : n/2 = k := rfl
   rcases (show n=2*k ∨ n=2*k+1 by omega) with heven | hodd
-  · calc
-      v (n+n/2+2) = v (3*k+2) := congrArg v (by omega)
-      _ = a := ha
-      _ = v (2*k) := he
-      _ = v n := congrArg v heven.symm
-  · calc
-      v (n+n/2+2) = v (3*k+3) := congrArg v (by omega)
-      _ = b := hb
-      _ = v (2*k+1) := ho
-      _ = v n := congrArg v hodd.symm
+  · rw [show v (n+n/2+2) = v (3*k+2) from congrArg v (by omega), ha, he, heven]
+  · rw [show v (n+n/2+2) = v (3*k+3) from congrArg v (by omega), hb, ho, hodd]
 
 end Fifo
 
@@ -145,21 +134,11 @@ lemma positions_from_visits (v : ℕ → Bool) (h0 : v 0 = true) (h1 : v 1 = fal
         rw [hpos]
         omega
 
-/-- Including the empty input gives a counterexample to literal equality with
-the one-based list of positions. -/
-theorem zero_is_extra :
-    visit 0 = true ∧ ¬ (∃ w : List Bool, w ≠ [] ∧ false ∉ w ∧ wordPosition w = 0) := by
-  refine ⟨visit_zero, ?_⟩
-  rintro ⟨w, hw, _, h⟩
-  cases w with
-  | nil => exact hw rfl
-  | cons b t => cases b <;> simp [wordPosition] at h
-
 end OMA.S_oeis_a341334
 
 open OMA.S_oeis_a341334
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a341334.main := by
   intro n _
-  exact positions_from_visits visit visit_zero visit_one visit_fresh
-    (fifo_revisit visit queue visit_zero visit_one visit_fresh queue_zero queue_block) n
+  exact positions_from_visits _ visit_zero visit_one visit_fresh
+    (fifo_revisit _ _ visit_zero visit_one visit_fresh queue_zero queue_block) n

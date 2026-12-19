@@ -1,819 +1,289 @@
 import OMAReductions.R_wp_hilbert_s_third_problem_for_non_euclidean_geometries_R1
 
-open MeasureTheory
-open scoped BigOperators ENNReal
+-- Credit: @zianyan233
+
 open OMA.S_wp_hilbert_s_third_problem_for_non_euclidean_geometries
+open MeasureTheory Set
+open scoped BigOperators
 
 noncomputable section
 
-namespace HilbertThirdR1H1
+/-- A nonzero coefficient survives for almost every assignment
+of the last variables, leaving only finitely many roots in the first variable. -/
+private theorem polynomial_ae_ne {n : ℕ} (p : MvPolynomial (Fin n) ℝ) (hp : p ≠ 0) :
+    ∀ᵐ x : Fin n → ℝ, MvPolynomial.eval x p ≠ 0 := by
+  classical
+  induction n with
+  | zero =>
+    filter_upwards with x hx
+    apply hp
+    apply MvPolynomial.funext
+    intro y
+    simpa [Subsingleton.elim y x] using hx
+  | succ n ih =>
+    let q := MvPolynomial.finSuccEquiv ℝ n p
+    have hq : q ≠ 0 := (map_ne_zero_iff _ (MvPolynomial.finSuccEquiv ℝ n).injective).2 hp
+    have hc := ih q.leadingCoeff (Polynomial.leadingCoeff_ne_zero.mpr hq)
+    let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) => ℝ) 0
+    have he : MeasurePreserving e.symm := (volume_preserving_piFinSuccAbove _ 0).symm
+    rw [← he.map_eq, e.symm.measurableEmbedding.ae_map_iff]
+    have hm : MeasurableSet {z : ℝ × (Fin n → ℝ) | MvPolynomial.eval (e.symm z) p ≠ 0} :=
+      ((p.continuous_eval.measurable.comp e.symm.measurable) (measurableSet_singleton 0).compl)
+    apply (Measure.ae_prod_iff_ae_ae hm).2
+    apply (Measure.ae_ae_comm hm).2
+    filter_upwards [hc] with y hy
+    let Q := q.map (MvPolynomial.eval y)
+    have hQ : Q ≠ 0 := by
+      intro h
+      apply hy
+      change MvPolynomial.eval y (q.coeff q.natDegree) = 0
+      rw [← Polynomial.coeff_map, show q.map (MvPolynomial.eval y) = 0 from h, Polynomial.coeff_zero]
+    have hroots : ∀ᵐ t : ℝ, ¬ Q.IsRoot t :=
+      ae_iff.mpr (by simpa only [not_not] using (Polynomial.finite_setOfPred_isRoot hQ).measure_zero volume)
+    filter_upwards [hroots] with t ht
+    change MvPolynomial.eval ((0 : Fin (n + 1)).insertNth t y : Fin (n + 1) → ℝ) p ≠ 0
+    rw [Fin.insertNth_zero', MvPolynomial.eval_eq_eval_mv_eval']
+    exact ht
 
-lemma form_symm (g : Geometry) (x y : X4) : form g x y = form g y x := by
-  cases g <;> simp [form, mul_comm]
+/-- Write the linear equation as c t + s(u) = 0 and eliminate t by squaring.
+The resulting polynomial can vanish identically only if the linear form is zero. -/
+private theorem linear_chart_ae_ne (L : X4 →ₗ[ℝ] ℝ) (hL : L ≠ 0)
+    (D : Set X3) (t : X3 → ℝ) (k : ℝ)
+    (ht : ∀ u ∈ D, (t u) ^ 2 = 1 + k * radiusSq u) :
+    ∀ᵐ u, u ∈ D → L (coordLift (t u) u) ≠ 0 := by
+  classical
+  let b := Pi.basisFun ℝ (Fin 4)
+  let c := L (b 0)
+  let s : MvPolynomial (Fin 3) ℝ :=
+    ∑ j : Fin 3, MvPolynomial.X j * MvPolynomial.C (L (b j.succ))
+  let r : MvPolynomial (Fin 3) ℝ := ∑ j : Fin 3, MvPolynomial.X j ^ 2
+  let p := s ^ 2 - MvPolynomial.C (c ^ 2) * (1 + MvPolynomial.C k * r)
+  have hs (u : X3) : MvPolynomial.eval u s = ∑ j, u j * L (b j.succ) := by simp [s]
+  have hr (u : X3) : MvPolynomial.eval u r = radiusSq u := by simp [r, radiusSq]
+  have hexp (x : X4) : L x = x 0 * c + MvPolynomial.eval (fun j => x j.succ) s := by
+    calc
+      L x = L (∑ j, b.repr x j • b j) := congrArg L (b.sum_repr x).symm
+      _ = _ := by simp [map_sum, Fin.sum_univ_succ (n := 3), b, c, hs]
+  have hp : p ≠ 0 := by
+    intro h
+    have hzero (u : X3) : MvPolynomial.eval u s ^ 2 = c ^ 2 * (1 + k * radiusSq u) := by
+      have := congrArg (MvPolynomial.eval u) h
+      simpa [p, hr, sub_eq_zero] using this
+    have hcz : c = 0 := by
+      have := hzero 0
+      rw [hs] at this
+      simp [radiusSq] at this
+      nlinarith
+    apply hL
+    apply LinearMap.ext
+    intro x
+    have hx := hzero (fun j => x j.succ)
+    simp [hcz] at hx
+    simp [hexp x, hcz, hx]
+  filter_upwards [polynomial_ae_ne p hp] with u hu hD hzero
+  apply hu
+  have he := hexp (coordLift (t u) u)
+  rw [hzero] at he
+  simp only [coordLift, Fin.cons_zero, Fin.cons_succ] at he
+  have hs' : MvPolynomial.eval u s = -(t u * c) := by linarith
+  simp only [p, map_sub, map_pow, map_mul, map_add, MvPolynomial.eval_C, map_one, hr, hs']
+  rw [neg_sq, mul_pow, ht u hD]
+  ring
 
-def formLinear (g : Geometry) (x : X4) : X4 →ₗ[ℝ] ℝ where
-  toFun y := form g x y
-  map_add' y z := by
-    cases g <;> simp [form, Fin.sum_univ_three] <;> ring
-  map_smul' c y := by
-    cases g <;> simp [form, Fin.sum_univ_three] <;> ring
+open scoped Classical in
+private def vertexBasis {g : Geometry} (T : Tetrahedron g) :
+    Module.Basis (Fin 4) ℝ X4 := basisOfPiSpaceOfLinearIndependent T.independent
 
-lemma form_sum_right (g : Geometry) (x : X4) {ι : Type*} (s : Finset ι) (f : ι → X4) :
-    form g x (∑ i ∈ s, f i) = ∑ i ∈ s, form g x (f i) :=
-  map_sum (formLinear g x) f s
-
-lemma form_smul_right (g : Geometry) (x : X4) (c : ℝ) (y : X4) :
-    form g x (c • y) = c * form g x y :=
-  (formLinear g x).map_smul c y
-
-lemma tetra_coord_unique {g : Geometry} (T : Tetrahedron g) {a : Fin 4 → ℝ} {x : X4}
-    (hx : ∑ j, a j • T.vertex j = x) (i : Fin 4) :
-    a i = -form g (T.normal i) x := by
-  have h := congrArg (form g (T.normal i)) hx
-  rw [form_sum_right] at h
-  simp only [form_smul_right, T.normal_pair, mul_ite, mul_neg, mul_one, mul_zero,
-    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte] at h
-  linarith
-
-lemma tetra_coord_rep {g : Geometry} (T : Tetrahedron g) (x : X4) :
-    ∑ i, (-form g (T.normal i) x) • T.vertex i = x := by
-  let b := basisOfLinearIndependentOfCardEqFinrank T.independent (by simp [X4])
-  have hb : ∑ j, b.repr x j • T.vertex j = x := by
-    simpa [b] using b.sum_repr x
-  have huniq : ∀ i, b.repr x i = -form g (T.normal i) x :=
-    tetra_coord_unique T hb
-  simpa [huniq] using hb
-
-lemma mem_closedTetrahedron_iff {g : Geometry} (T : Tetrahedron g) (x : X4) :
-    x ∈ closedTetrahedron T ↔ InModel g x ∧ ∀ i, form g (T.normal i) x ≤ 0 := by
+private theorem vertex_coords {g : Geometry} (T : Tetrahedron g) (x : X4) (p : ℝ → Prop) :
+    (∃ a : Fin 4 → ℝ, (∀ i, p (a i)) ∧ ∑ i, a i • T.vertex i = x) ↔
+      ∀ i, p ((vertexBasis T).coord i x) := by
+  classical
+  let b := vertexBasis T
+  have hb : ⇑b = T.vertex := coe_basisOfPiSpaceOfLinearIndependent T.independent
+  change _ ↔ ∀ i, p (b.repr x i)
+  rw [← hb]
   constructor
-  · rintro ⟨hm, a, ha, rfl⟩
-    refine ⟨hm, fun i => ?_⟩
-    have h := tetra_coord_unique T (a := a) rfl i
-    linarith [ha i]
-  · rintro ⟨hm, hn⟩
-    refine ⟨hm, fun i => -form g (T.normal i) x, fun i => by linarith [hn i], tetra_coord_rep T x⟩
+  · rintro ⟨a, ha, rfl⟩ i
+    rw [show b.repr (∑ j, a j • b j) i = a i from congrFun (b.repr_sum_self a) i]
+    exact ha i
+  · intro h
+    exact ⟨fun i => b.repr x i, h, b.sum_repr x⟩
 
-lemma mem_openTetrahedron_iff {g : Geometry} (T : Tetrahedron g) (x : X4) :
-    x ∈ openTetrahedron T ↔ InModel g x ∧ ∀ i, form g (T.normal i) x < 0 := by
-  constructor
-  · rintro ⟨hm, a, ha, rfl⟩
-    refine ⟨hm, fun i => ?_⟩
-    have h := tetra_coord_unique T (a := a) rfl i
-    linarith [ha i]
-  · rintro ⟨hm, hn⟩
-    refine ⟨hm, fun i => -form g (T.normal i) x, fun i => by linarith [hn i], tetra_coord_rep T x⟩
+private theorem open_piece_measurable {g : Geometry} (T : Tetrahedron g) :
+    MeasurableSet (openTetrahedron T) := by
+  have hm : MeasurableSet {x | InModel g x} := by
+    cases g with
+    | spherical =>
+      apply IsClosed.measurableSet
+      apply isClosed_eq (g := fun _ => (1 : ℝ)) _ continuous_const
+      unfold form
+      fun_prop
+    | hyperbolic =>
+      change MeasurableSet ({x : X4 | form .hyperbolic x x = -1} ∩ {x : X4 | 0 < x 0})
+      apply MeasurableSet.inter _ (measurableSet_lt measurable_const (measurable_pi_apply 0))
+      apply IsClosed.measurableSet
+      apply isClosed_eq (g := fun _ => (-1 : ℝ)) _ continuous_const
+      unfold form
+      fun_prop
+  rw [show openTetrahedron T = {x | InModel g x} ∩
+      ⋂ i, {x | 0 < (vertexBasis T).coord i x} by
+    ext x
+    simp only [openTetrahedron, mem_ofPred_eq, mem_inter_iff, mem_iInter, vertex_coords]]
+  exact hm.inter (MeasurableSet.iInter fun i => measurableSet_lt measurable_const
+    ((vertexBasis T).coord i).continuous_of_finiteDimensional.measurable)
 
-lemma mem_closed_not_open_exists_zero {g : Geometry} (T : Tetrahedron g) {x : X4}
-    (hc : x ∈ closedTetrahedron T) (ho : x ∉ openTetrahedron T) :
-    ∃ i : Fin 4, form g (T.normal i) x = 0 := by
-  rw [mem_closedTetrahedron_iff] at hc
-  rw [mem_openTetrahedron_iff] at ho
-  by_contra! hne
-  exact ho ⟨hc.1, fun i => lt_of_le_of_ne (hc.2 i) (hne i)⟩
+private theorem chart_integral_add {g : Geometry} (P : Polyhedron g)
+    (D : Set X3) (t w : X3 → ℝ) (k : ℝ) (hD : MeasurableSet D) (hct : Continuous t)
+    (ht : ∀ u ∈ D, (t u) ^ 2 = 1 + k * radiusSq u)
+    (hw : ∀ i, IntegrableOn w {u | u ∈ D ∧ coordLift (t u) u ∈ closedTetrahedron (P.piece i)}) :
+    (∫ u in {u | u ∈ D ∧ coordLift (t u) u ∈ region P}, w u) =
+      ∑ i, ∫ u in {u | u ∈ D ∧ coordLift (t u) u ∈ closedTetrahedron (P.piece i)}, w u := by
+  let f (u : X3) := coordLift (t u) u
+  let C (i : Fin P.count) := D ∩ f ⁻¹' closedTetrahedron (P.piece i)
+  let O (i : Fin P.count) := D ∩ f ⁻¹' openTetrahedron (P.piece i)
+  have hsub (i) : O i ⊆ C i := by
+    rintro u ⟨hDu, hm, a, ha, he⟩
+    exact ⟨hDu, hm, a, fun j => (ha j).le, he⟩
+  have heq (i) : ∀ᵐ u, u ∈ C i ↔ u ∈ O i := by
+    let b := vertexBasis (P.piece i)
+    have hne (j) : b.coord j ≠ 0 := by
+      intro h
+      have := LinearMap.congr_fun h (b j)
+      simp [Module.Basis.coord_apply] at this
+    filter_upwards [ae_all_iff.2 (fun j => linear_chart_ae_ne (b.coord j) (hne j) D t k ht)]
+      with u hu
+    refine ⟨?_, fun h => hsub i h⟩
+    rintro ⟨hDu, hmu, ha⟩
+    refine ⟨hDu, hmu, (vertex_coords _ _ _).2 fun j => ?_⟩
+    exact lt_of_le_of_ne ((vertex_coords _ _ _).1 ha j) (Ne.symm (hu j hDu))
+  have hm (i) : MeasurableSet (O i) :=
+    hD.inter ((hct.finCons continuous_id).measurable (open_piece_measurable _))
+  have hd : Pairwise fun i j => Disjoint (O i) (O j) := by
+    intro i j hij
+    exact Set.disjoint_left.2 fun _ hi hj =>
+      Set.disjoint_left.1 (P.disjoint_interior hij) hi.2 hj.2
+  calc
+    _ = ∫ u in ⋃ i, O i, w u := by
+      apply setIntegral_congr_set
+      filter_upwards [ae_all_iff.2 heq] with u hu
+      apply propext
+      change (u ∈ D ∧ f u ∈ region P) ↔ u ∈ ⋃ i, O i
+      simp only [region, mem_iUnion]
+      constructor
+      · rintro ⟨hDu, i, hi⟩
+        exact ⟨i, (hu i).1 ⟨hDu, hi⟩⟩
+      · rintro ⟨i, hi⟩
+        exact ⟨((hu i).2 hi).1, i, ((hu i).2 hi).2⟩
+    _ = ∑ i, ∫ u in O i, w u := integral_iUnion_fintype hm hd fun i => (hw i).mono_set (hsub i)
+    _ = _ := Finset.sum_congr rfl fun i _ => setIntegral_congr_set <|
+      (heq i).mono fun _ h => propext h.symm
 
-def sphLiftPos (u : X3) : X4 := coordLift (Real.sqrt (1 - radiusSq u)) u
-def sphLiftNeg (u : X3) : X4 := coordLift (-Real.sqrt (1 - radiusSq u)) u
-def hypLift (u : X3) : X4 := coordLift (Real.sqrt (1 + radiusSq u)) u
-
-def pullSphPos (S : Set X4) : Set X3 := {u | radiusSq u < 1 ∧ sphLiftPos u ∈ S}
-def pullSphNeg (S : Set X4) : Set X3 := {u | radiusSq u < 1 ∧ sphLiftNeg u ∈ S}
-def pullHyp (S : Set X4) : Set X3 := {u | hypLift u ∈ S}
-
-lemma radiusSq_nonneg (u : X3) : 0 ≤ radiusSq u :=
-  Finset.sum_nonneg fun j _ => sq_nonneg (u j)
-
-lemma continuous_radiusSq : Continuous radiusSq := by
+private theorem radius_cont : Continuous radiusSq := by
   unfold radiusSq
   fun_prop
 
-lemma continuous_coordLift {f : X3 → ℝ} (hf : Continuous f) :
-    Continuous (fun u => coordLift (f u) u) := by
-  rw [continuous_pi_iff]
-  intro i
-  refine Fin.cases ?_ ?_ i
-  · simpa [coordLift] using hf
-  · intro j
-    simpa [coordLift] using continuous_apply j
+private theorem radius_nonneg (u : X3) : 0 ≤ radiusSq u :=
+  Finset.sum_nonneg fun _ _ => sq_nonneg _
 
-lemma continuous_sphLiftPos : Continuous sphLiftPos :=
-  continuous_coordLift (Real.continuous_sqrt.comp (continuous_const.sub continuous_radiusSq))
+/-- In radial coordinates the spherical density is the integrable arcsine weight
+times the radial Jacobian. -/
+private theorem sphere_density :
+    IntegrableOn (fun u => (Real.sqrt (1 - radiusSq u))⁻¹) {u | radiusSq u < 1} := by
+  let E := EuclideanSpace ℝ (Fin 3)
+  let e := (MeasurableEquiv.toLp 2 X3).symm
+  have he : MeasurePreserving e := EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp _
+  have hr (x : E) : radiusSq (e x) = ‖x‖ ^ 2 := (EuclideanSpace.real_norm_sq_eq x).symm
+  rw [← he.integrableOn_comp_preimage e.measurableEmbedding]
+  rw [show e ⁻¹' {u | radiusSq u < 1} = Metric.ball (0 : E) 1 by
+    ext x
+    simp only [mem_preimage, mem_ofPred_eq, hr, Metric.mem_ball, dist_zero_right]
+    constructor <;> intro h <;> nlinarith [norm_nonneg x]]
+  simp only [Function.comp_def, hr]
+  apply (integrableOn_fun_norm_addHaar (E := E) volume (f := fun r => (Real.sqrt (1-r^2))⁻¹)).2
+  have h := Polynomial.Chebyshev.intervalIntegrable_sqrt_one_sub_sq_inv.continuousOn_mul
+    (g := fun r : ℝ => r ^ (Module.finrank ℝ E - 1)) ((continuous_id.pow _).continuousOn)
+  have hsub : Ioo (0 : ℝ) 1 ⊆ Ioc (-1 : ℝ) 1 := fun _ hx => ⟨by linarith [hx.1], hx.2.le⟩
+  simpa only [smul_eq_mul, Real.sqrt_inv] using h.1.mono_set hsub
 
-lemma continuous_sphLiftNeg : Continuous sphLiftNeg :=
-  continuous_coordLift (Real.continuous_sqrt.comp (continuous_const.sub continuous_radiusSq)).neg
+private theorem lift_norm_sq (t : ℝ) (u : X3) :
+    ‖(WithLp.toLp 2 (coordLift t u) : EuclideanSpace ℝ (Fin 4))‖ ^ 2 = t^2 + radiusSq u := by
+  rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_succ]
+  rfl
 
-lemma continuous_hypLift : Continuous hypLift :=
-  continuous_coordLift (Real.continuous_sqrt.comp (continuous_const.add continuous_radiusSq))
+/-- Replace the time coordinate of each hyperbolic vertex by one. Its Euclidean
+norm is then the original time coordinate. The triangle inequality for a
+nonnegative combination bounds the sum of its coefficients by one. -/
+private theorem hyper_coeff_le (T : Tetrahedron .hyperbolic) (u : X3) (a : Fin 4 → ℝ)
+    (ha : ∀ i, 0 ≤ a i)
+    (he : ∑ i, a i • T.vertex i = coordLift (Real.sqrt (1 + radiusSq u)) u) :
+    ∀ i, a i ≤ 1 := by
+  let v (i : Fin 4) : EuclideanSpace ℝ (Fin 4) :=
+    WithLp.toLp 2 (coordLift 1 (fun j => T.vertex i j.succ))
+  have hv (i) : ‖v i‖ = T.vertex i 0 := by
+    have h := (T.vertex_mem i).1
+    change -(T.vertex i 0 * T.vertex i 0) + ∑ j : Fin 3, T.vertex i j.succ * T.vertex i j.succ = -1 at h
+    apply (sq_eq_sq₀ (norm_nonneg _) (T.vertex_mem i).2.le).1
+    rw [show ‖v i‖ ^ 2 = _ from lift_norm_sq 1 _]
+    simpa [radiusSq, pow_two] using (show 1 * 1 + ∑ j : Fin 3,
+      T.vertex i j.succ * T.vertex i j.succ = T.vertex i 0 * T.vertex i 0 by linarith)
+  have sumv : ∑ i, a i • v i = WithLp.toLp 2 (coordLift (∑ i, a i) u) := by
+    apply WithLp.ofLp_injective
+    ext j
+    refine Fin.cases ?_ (fun j => ?_) j
+    · simp [v, coordLift, Finset.sum_apply]
+    · have hj := congrFun he j.succ
+      simpa [v, coordLift, Finset.sum_apply] using hj
+  have htri := norm_sum_le (Finset.univ : Finset (Fin 4)) (fun i => a i • v i)
+  rw [sumv] at htri
+  simp only [norm_smul, Real.norm_eq_abs, abs_of_nonneg (ha _), hv] at htri
+  have htime : ∑ i, a i * T.vertex i 0 = Real.sqrt (1 + radiusSq u) := by
+    simpa [Finset.sum_apply, coordLift] using congrFun he 0
+  rw [htime] at htri
+  have hs := sq_le_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _) |>.2 htri
+  rw [lift_norm_sq, Real.sq_sqrt (by linarith [radius_nonneg u])] at hs
+  have hsum : ∑ i, a i ≤ 1 := by nlinarith
+  exact fun i => (Finset.single_le_sum (fun j _ => ha j) (Finset.mem_univ i)).trans hsum
 
-lemma continuous_form_right (g : Geometry) (n : X4) : Continuous (fun x => form g n x) := by
-  cases g <;> simp only [form] <;> fun_prop
-
-lemma inModel_sphLiftPos {u : X3} (hu : radiusSq u < 1) : InModel .spherical (sphLiftPos u) := by
-  have hsub : 0 ≤ 1 - radiusSq u := by linarith
-  simp only [InModel, form, sphLiftPos, coordLift, Fin.cons_zero, Fin.cons_succ]
-  rw [Real.mul_self_sqrt hsub]
-  simp only [radiusSq, sq]
-  ring
-
-lemma inModel_sphLiftNeg {u : X3} (hu : radiusSq u < 1) : InModel .spherical (sphLiftNeg u) := by
-  have hsub : 0 ≤ 1 - radiusSq u := by linarith
-  simp only [InModel, form, sphLiftNeg, coordLift, Fin.cons_zero, Fin.cons_succ, neg_mul_neg]
-  rw [Real.mul_self_sqrt hsub]
-  simp only [radiusSq, sq]
-  ring
-
-lemma inModel_hypLift (u : X3) : InModel .hyperbolic (hypLift u) := by
-  have hpos : 0 < 1 + radiusSq u := by linarith [radiusSq_nonneg u]
-  simp only [InModel, form, hypLift, coordLift, Fin.cons_zero, Fin.cons_succ]
-  refine ⟨?_, Real.sqrt_pos.mpr hpos⟩
-  rw [Real.mul_self_sqrt hpos.le]
-  simp only [radiusSq, sq]
-  ring
-
-lemma measurableSet_pullSphPos (T : Tetrahedron .spherical) :
-    MeasurableSet (pullSphPos (closedTetrahedron T)) := by
-  have h_eq : pullSphPos (closedTetrahedron T) =
-      {u | radiusSq u < 1} ∩ ⋂ i : Fin 4, {u | form .spherical (T.normal i) (sphLiftPos u) ≤ 0} := by
-    ext u
-    simp only [pullSphPos, Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter,
-      mem_closedTetrahedron_iff]
-    exact ⟨fun ⟨hu, _, hn⟩ => ⟨hu, hn⟩, fun ⟨hu, hn⟩ => ⟨hu, inModel_sphLiftPos hu, hn⟩⟩
-  rw [h_eq]
-  refine (isOpen_lt continuous_radiusSq continuous_const).measurableSet.inter ?_
-  refine MeasurableSet.iInter fun i => ?_
-  exact (isClosed_le ((continuous_form_right .spherical (T.normal i)).comp continuous_sphLiftPos)
-    continuous_const).measurableSet
-
-lemma measurableSet_pullSphNeg (T : Tetrahedron .spherical) :
-    MeasurableSet (pullSphNeg (closedTetrahedron T)) := by
-  have h_eq : pullSphNeg (closedTetrahedron T) =
-      {u | radiusSq u < 1} ∩ ⋂ i : Fin 4, {u | form .spherical (T.normal i) (sphLiftNeg u) ≤ 0} := by
-    ext u
-    simp only [pullSphNeg, Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter,
-      mem_closedTetrahedron_iff]
-    exact ⟨fun ⟨hu, _, hn⟩ => ⟨hu, hn⟩, fun ⟨hu, hn⟩ => ⟨hu, inModel_sphLiftNeg hu, hn⟩⟩
-  rw [h_eq]
-  refine (isOpen_lt continuous_radiusSq continuous_const).measurableSet.inter ?_
-  refine MeasurableSet.iInter fun i => ?_
-  exact (isClosed_le ((continuous_form_right .spherical (T.normal i)).comp continuous_sphLiftNeg)
-    continuous_const).measurableSet
-
-lemma measurableSet_pullHyp (T : Tetrahedron .hyperbolic) :
-    MeasurableSet (pullHyp (closedTetrahedron T)) := by
-  have h_eq : pullHyp (closedTetrahedron T) =
-      ⋂ i : Fin 4, {u | form .hyperbolic (T.normal i) (hypLift u) ≤ 0} := by
-    ext u
-    simp only [pullHyp, Set.mem_ofPred_eq, Set.mem_iInter, mem_closedTetrahedron_iff]
-    exact ⟨fun ⟨_, hn⟩ => hn, fun hn => ⟨inModel_hypLift u, hn⟩⟩
-  rw [h_eq]
-  refine MeasurableSet.iInter fun i => ?_
-  exact (isClosed_le ((continuous_form_right .hyperbolic (T.normal i)).comp continuous_hypLift)
-    continuous_const).measurableSet
-
-lemma volume_quad_roots_eq_zero {A B C : ℝ} (h : A ≠ 0 ∨ B ≠ 0 ∨ C ≠ 0) :
-    volume {t : ℝ | A * t ^ 2 + B * t + C = 0} = 0 := by
-  rcases ne_or_eq A 0 with hA | hA
-  · let d := B ^ 2 - 4 * A * C
-    let r₁ := (Real.sqrt d - B) / (2 * A)
-    let r₂ := (-Real.sqrt d - B) / (2 * A)
-    have hsub : {t : ℝ | A * t ^ 2 + B * t + C = 0} ⊆ {r₁} ∪ {r₂} := by
-      intro t ht
-      simp only [Set.mem_ofPred_eq] at ht
-      have hsq : (2 * A * t + B) ^ 2 = d := by
-        dsimp [d]; linear_combination 4 * A * ht
-      have hd : 0 ≤ d := by rw [← hsq]; positivity
-      have hsq2 : (2 * A * t + B) ^ 2 = (Real.sqrt d) ^ 2 := by rw [hsq, Real.sq_sqrt hd]
-      have h2A : 2 * A ≠ 0 := mul_ne_zero two_ne_zero hA
-      rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq2 with h1 | h2
-      · left
-        simp only [Set.mem_singleton_iff, r₁]
-        rw [eq_div_iff h2A]
-        linarith
-      · right
-        simp only [Set.mem_singleton_iff, r₂]
-        rw [eq_div_iff h2A]
-        linarith
-    exact measure_mono_null hsub (measure_union_null Real.volume_singleton Real.volume_singleton)
-  · rcases ne_or_eq B 0 with hB | hB
-    · have hsub : {t : ℝ | A * t ^ 2 + B * t + C = 0} ⊆ {-C / B} := by
-        intro t ht
-        simp only [Set.mem_ofPred_eq, hA, zero_mul, zero_add] at ht
-        simp only [Set.mem_singleton_iff]
-        rw [eq_div_iff hB]
-        linarith
-      exact measure_mono_null hsub Real.volume_singleton
-    · have hC : C ≠ 0 := by tauto
-      have hemp : {t : ℝ | A * t ^ 2 + B * t + C = 0} = ∅ := by
-        ext t
-        simp [hA, hB, hC]
-      simp [hemp]
-
-lemma volume_quad_fiber_eq_zero {S : Set X3} (hs : MeasurableSet S) (k : Fin 3)
-    (hfib : ∀ v : Fin 2 → ℝ, ∃ A B C : ℝ, (A ≠ 0 ∨ B ≠ 0 ∨ C ≠ 0) ∧
-      ∀ t : ℝ, k.insertNth t v ∈ S → A * t ^ 2 + B * t + C = 0) :
-    volume S = 0 := by
-  let e : ℝ × (Fin 2 → ℝ) ≃ᵐ X3 := (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 => ℝ) k).symm
-  have he : MeasurePreserving e (volume.prod volume) volume :=
-    (volume_preserving_piFinSuccAbove (fun _ : Fin 3 => ℝ) k).symm _
-  rw [← he.measure_preimage hs.nullMeasurableSet]
-  rw [Measure.prod_apply_symm (e.measurable hs)]
-  have hzero : ∀ v : Fin 2 → ℝ, volume ((fun t : ℝ => (t, v)) ⁻¹' (e ⁻¹' S)) = 0 := by
-    intro v
-    rcases hfib v with ⟨A, B, C, hABC, himp⟩
-    refine measure_mono_null (fun t ht => ?_) (volume_quad_roots_eq_zero hABC)
-    apply himp t
-    simpa [e, MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv] using ht
-  simp [hzero]
-
-lemma sph_quad_coeffs {a₀ a₁ a₂ a₃ v₀ v₁ : ℝ} (ha₁ : a₁ ≠ 0) :
-    ∃ A B C : ℝ, (A ≠ 0 ∨ B ≠ 0 ∨ C ≠ 0) ∧
-      ∀ t : ℝ, t ^ 2 + v₀ ^ 2 + v₁ ^ 2 < 1 →
-        a₀ * Real.sqrt (1 - (t ^ 2 + v₀ ^ 2 + v₁ ^ 2)) + (a₁ * t + a₂ * v₀ + a₃ * v₁) = 0 →
-        A * t ^ 2 + B * t + C = 0 := by
-  refine ⟨a₁ ^ 2 + a₀ ^ 2, 2 * a₁ * (a₂ * v₀ + a₃ * v₁),
-    (a₂ * v₀ + a₃ * v₁) ^ 2 - a₀ ^ 2 * (1 - v₀ ^ 2 - v₁ ^ 2),
-    Or.inl (ne_of_gt (by have := sq_pos_of_ne_zero ha₁; positivity)), fun t hlt heq => ?_⟩
-  have h1 : a₁ * t + a₂ * v₀ + a₃ * v₁ = -(a₀ * Real.sqrt (1 - (t ^ 2 + v₀ ^ 2 + v₁ ^ 2))) := by
-    linarith
-  have hsq : (a₁ * t + a₂ * v₀ + a₃ * v₁) ^ 2 = a₀ ^ 2 * (1 - (t ^ 2 + v₀ ^ 2 + v₁ ^ 2)) := by
-    rw [h1, neg_sq, mul_pow, Real.sq_sqrt (by linarith)]
-  linear_combination hsq
-
-lemma hyp_quad_coeffs {a₀ a₁ a₂ a₃ v₀ v₁ : ℝ} (ha₁ : a₁ ≠ 0) :
-    ∃ A B C : ℝ, (A ≠ 0 ∨ B ≠ 0 ∨ C ≠ 0) ∧
-      ∀ t : ℝ,
-        -(a₀ * Real.sqrt (1 + (t ^ 2 + v₀ ^ 2 + v₁ ^ 2))) + (a₁ * t + a₂ * v₀ + a₃ * v₁) = 0 →
-        A * t ^ 2 + B * t + C = 0 := by
-  refine ⟨a₁ ^ 2 - a₀ ^ 2, 2 * a₁ * (a₂ * v₀ + a₃ * v₁),
-    (a₂ * v₀ + a₃ * v₁) ^ 2 - a₀ ^ 2 * (1 + v₀ ^ 2 + v₁ ^ 2), ?_, fun t heq => ?_⟩
-  · by_contra! hall
-    rcases hall with ⟨hA, hB, hC⟩
-    have ha₀2 : 0 < a₀ ^ 2 := by
-      have := sq_pos_of_ne_zero ha₁
-      linarith
-    have hlin : a₂ * v₀ + a₃ * v₁ = 0 := by
-      have h2a₁ : 2 * a₁ ≠ 0 := mul_ne_zero two_ne_zero ha₁
-      exact (mul_eq_zero.mp hB).resolve_left h2a₁
-    rw [hlin] at hC
-    nlinarith [sq_nonneg v₀, sq_nonneg v₁]
-  · have h1 : a₁ * t + a₂ * v₀ + a₃ * v₁ = a₀ * Real.sqrt (1 + (t ^ 2 + v₀ ^ 2 + v₁ ^ 2)) := by
-      linarith
-    have hsq : (a₁ * t + a₂ * v₀ + a₃ * v₁) ^ 2 = a₀ ^ 2 * (1 + (t ^ 2 + v₀ ^ 2 + v₁ ^ 2)) := by
-      rw [h1, mul_pow, Real.sq_sqrt (by positivity)]
-    linear_combination hsq
-
-lemma insertNth0_eval (t : ℝ) (v : Fin 2 → ℝ) :
-    let u : X3 := Fin.insertNth (α := fun _ => ℝ) 0 t v
-    u 0 = t ∧ u 1 = v 0 ∧ u 2 = v 1 := ⟨rfl, rfl, rfl⟩
-
-lemma insertNth1_eval (t : ℝ) (v : Fin 2 → ℝ) :
-    let u : X3 := Fin.insertNth (α := fun _ => ℝ) 1 t v
-    u 0 = v 0 ∧ u 1 = t ∧ u 2 = v 1 := ⟨rfl, rfl, rfl⟩
-
-lemma insertNth2_eval (t : ℝ) (v : Fin 2 → ℝ) :
-    let u : X3 := Fin.insertNth (α := fun _ => ℝ) 2 t v
-    u 0 = v 0 ∧ u 1 = v 1 ∧ u 2 = t := ⟨rfl, rfl, rfl⟩
-
-lemma volume_hyperplane_sphPos {n : X4} (hn : 0 < form .spherical n n) :
-    volume {u : X3 | radiusSq u < 1 ∧ form .spherical n (sphLiftPos u) = 0} = 0 := by
-  have hs0 : Fin.succ (0 : Fin 3) = 1 := rfl
-  have hs1 : Fin.succ (1 : Fin 3) = 2 := rfl
-  have hs2 : Fin.succ (2 : Fin 3) = 3 := rfl
-  by_cases hspatial : ∀ k : Fin 3, n k.succ = 0
-  · have hn0 : n 0 ≠ 0 := by
-      intro h0
-      simp only [form, Fin.sum_univ_three, h0, hspatial 0, hspatial 1, hspatial 2] at hn
-      linarith
-    have hemp : {u : X3 | radiusSq u < 1 ∧ form .spherical n (sphLiftPos u) = 0} = ∅ := by
-      ext u
-      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
-      intro hu
-      simp only [form, sphLiftPos, coordLift, Fin.cons_zero, Fin.cons_succ, Fin.sum_univ_three,
-        hspatial 0, hspatial 1, hspatial 2, zero_mul, add_zero]
-      exact mul_ne_zero hn0 (ne_of_gt (Real.sqrt_pos.mpr (by linarith)))
-    simp [hemp]
-  · obtain ⟨k, hk⟩ : ∃ k : Fin 3, n k.succ ≠ 0 := by
-      by_contra! hall
-      exact hspatial hall
-    have hs : MeasurableSet {u : X3 | radiusSq u < 1 ∧ form .spherical n (sphLiftPos u) = 0} :=
-      (isOpen_lt continuous_radiusSq continuous_const).measurableSet.inter
-        (isClosed_eq ((continuous_form_right .spherical n).comp continuous_sphLiftPos)
-          continuous_const).measurableSet
-    apply volume_quad_fiber_eq_zero hs k
-    intro v
-    fin_cases k
-    · change n 1 ≠ 0 at hk
-      rcases sph_quad_coeffs (v₀ := v 0) (v₁ := v 1) (a₀ := n 0) (a₂ := n 2) (a₃ := n 3) hk with
-        ⟨A, B, C, hABC, himp⟩
-      refine ⟨A, B, C, hABC, fun t ht => himp t ?_ ?_⟩
-      · rcases insertNth0_eval t v with ⟨h0, h1, h2⟩
-        have h := ht.1
-        change radiusSq (Fin.insertNth (α := fun _ => ℝ) 0 t v) < 1 at h
-        simp only [radiusSq, Fin.sum_univ_three, h0, h1, h2] at h
-        linarith
-      · rcases insertNth0_eval t v with ⟨h0, h1, h2⟩
-        have h := ht.2
-        change form .spherical n (sphLiftPos (Fin.insertNth (α := fun _ => ℝ) 0 t v)) = 0 at h
-        simp only [form, sphLiftPos, coordLift, radiusSq, Fin.sum_univ_three,
-          Fin.cons_zero, Fin.cons_succ, hs0, hs1, hs2, h0, h1, h2] at h
-        linarith
-    · change n 2 ≠ 0 at hk
-      rcases sph_quad_coeffs (v₀ := v 0) (v₁ := v 1) (a₀ := n 0) (a₂ := n 1) (a₃ := n 3) hk with
-        ⟨A, B, C, hABC, himp⟩
-      refine ⟨A, B, C, hABC, fun t ht => himp t ?_ ?_⟩
-      · rcases insertNth1_eval t v with ⟨h0, h1, h2⟩
-        have h := ht.1
-        change radiusSq (Fin.insertNth (α := fun _ => ℝ) 1 t v) < 1 at h
-        simp only [radiusSq, Fin.sum_univ_three, h0, h1, h2] at h
-        linarith
-      · rcases insertNth1_eval t v with ⟨h0, h1, h2⟩
-        have h := ht.2
-        change form .spherical n (sphLiftPos (Fin.insertNth (α := fun _ => ℝ) 1 t v)) = 0 at h
-        simp only [form, sphLiftPos, coordLift, radiusSq, Fin.sum_univ_three,
-          Fin.cons_zero, Fin.cons_succ, hs0, hs1, hs2, h0, h1, h2] at h
-        have hr : 1 - (v 0 ^ 2 + t ^ 2 + v 1 ^ 2) = 1 - (t ^ 2 + v 0 ^ 2 + v 1 ^ 2) := by ring
-        rw [hr] at h
-        linarith
-    · change n 3 ≠ 0 at hk
-      rcases sph_quad_coeffs (v₀ := v 0) (v₁ := v 1) (a₀ := n 0) (a₂ := n 1) (a₃ := n 2) hk with
-        ⟨A, B, C, hABC, himp⟩
-      refine ⟨A, B, C, hABC, fun t ht => himp t ?_ ?_⟩
-      · rcases insertNth2_eval t v with ⟨h0, h1, h2⟩
-        have h := ht.1
-        change radiusSq (Fin.insertNth (α := fun _ => ℝ) 2 t v) < 1 at h
-        simp only [radiusSq, Fin.sum_univ_three, h0, h1, h2] at h
-        linarith
-      · rcases insertNth2_eval t v with ⟨h0, h1, h2⟩
-        have h := ht.2
-        change form .spherical n (sphLiftPos (Fin.insertNth (α := fun _ => ℝ) 2 t v)) = 0 at h
-        simp only [form, sphLiftPos, coordLift, radiusSq, Fin.sum_univ_three,
-          Fin.cons_zero, Fin.cons_succ, hs0, hs1, hs2, h0, h1, h2] at h
-        have hr : 1 - (v 0 ^ 2 + v 1 ^ 2 + t ^ 2) = 1 - (t ^ 2 + v 0 ^ 2 + v 1 ^ 2) := by ring
-        rw [hr] at h
-        linarith
-
-lemma volume_hyperplane_sphNeg {n : X4} (hn : 0 < form .spherical n n) :
-    volume {u : X3 | radiusSq u < 1 ∧ form .spherical n (sphLiftNeg u) = 0} = 0 := by
-  let n' : X4 := coordLift (-n 0) (fun j => n j.succ)
-  have hn' : 0 < form .spherical n' n' := by
-    simpa [n', form, coordLift] using hn
-  have heq : {u : X3 | radiusSq u < 1 ∧ form .spherical n (sphLiftNeg u) = 0} =
-      {u : X3 | radiusSq u < 1 ∧ form .spherical n' (sphLiftPos u) = 0} := by
-    ext u
-    simp only [Set.mem_ofPred_eq, n', form, sphLiftNeg, sphLiftPos, coordLift,
-      Fin.cons_zero, Fin.cons_succ]
-    ring_nf
-  rw [heq]
-  exact volume_hyperplane_sphPos hn'
-
-lemma volume_hyperplane_hyp {n : X4} (hn : 0 < form .hyperbolic n n) :
-    volume {u : X3 | form .hyperbolic n (hypLift u) = 0} = 0 := by
-  have hs0 : Fin.succ (0 : Fin 3) = 1 := rfl
-  have hs1 : Fin.succ (1 : Fin 3) = 2 := rfl
-  have hs2 : Fin.succ (2 : Fin 3) = 3 := rfl
-  obtain ⟨k, hk⟩ : ∃ k : Fin 3, n k.succ ≠ 0 := by
-    by_contra! hall
-    simp only [form, Fin.sum_univ_three, hall 0, hall 1, hall 2, zero_mul, add_zero] at hn
-    nlinarith [sq_nonneg (n 0)]
-  have hs : MeasurableSet {u : X3 | form .hyperbolic n (hypLift u) = 0} :=
-    (isClosed_eq ((continuous_form_right .hyperbolic n).comp continuous_hypLift)
-      continuous_const).measurableSet
-  apply volume_quad_fiber_eq_zero hs k
-  intro v
-  fin_cases k
-  · change n 1 ≠ 0 at hk
-    rcases hyp_quad_coeffs (v₀ := v 0) (v₁ := v 1) (a₀ := n 0) (a₂ := n 2) (a₃ := n 3) hk with
-      ⟨A, B, C, hABC, himp⟩
-    refine ⟨A, B, C, hABC, fun t ht => himp t ?_⟩
-    rcases insertNth0_eval t v with ⟨h0, h1, h2⟩
-    change form .hyperbolic n (hypLift (Fin.insertNth (α := fun _ => ℝ) 0 t v)) = 0 at ht
-    simp only [form, hypLift, coordLift, radiusSq, Fin.sum_univ_three,
-      Fin.cons_zero, Fin.cons_succ, hs0, hs1, hs2, h0, h1, h2] at ht
-    linarith
-  · change n 2 ≠ 0 at hk
-    rcases hyp_quad_coeffs (v₀ := v 0) (v₁ := v 1) (a₀ := n 0) (a₂ := n 1) (a₃ := n 3) hk with
-      ⟨A, B, C, hABC, himp⟩
-    refine ⟨A, B, C, hABC, fun t ht => himp t ?_⟩
-    rcases insertNth1_eval t v with ⟨h0, h1, h2⟩
-    change form .hyperbolic n (hypLift (Fin.insertNth (α := fun _ => ℝ) 1 t v)) = 0 at ht
-    simp only [form, hypLift, coordLift, radiusSq, Fin.sum_univ_three,
-      Fin.cons_zero, Fin.cons_succ, hs0, hs1, hs2, h0, h1, h2] at ht
-    have hr : 1 + (v 0 ^ 2 + t ^ 2 + v 1 ^ 2) = 1 + (t ^ 2 + v 0 ^ 2 + v 1 ^ 2) := by ring
-    rw [hr] at ht
-    linarith
-  · change n 3 ≠ 0 at hk
-    rcases hyp_quad_coeffs (v₀ := v 0) (v₁ := v 1) (a₀ := n 0) (a₂ := n 1) (a₃ := n 2) hk with
-      ⟨A, B, C, hABC, himp⟩
-    refine ⟨A, B, C, hABC, fun t ht => himp t ?_⟩
-    rcases insertNth2_eval t v with ⟨h0, h1, h2⟩
-    change form .hyperbolic n (hypLift (Fin.insertNth (α := fun _ => ℝ) 2 t v)) = 0 at ht
-    simp only [form, hypLift, coordLift, radiusSq, Fin.sum_univ_three,
-      Fin.cons_zero, Fin.cons_succ, hs0, hs1, hs2, h0, h1, h2] at ht
-    have hr : 1 + (v 0 ^ 2 + v 1 ^ 2 + t ^ 2) = 1 + (t ^ 2 + v 0 ^ 2 + v 1 ^ 2) := by ring
-    rw [hr] at ht
-    linarith
-
-lemma aedisjoint_pullSphPos (P : Polyhedron .spherical) {i j : Fin P.count} (hij : i ≠ j) :
-    AEDisjoint volume (pullSphPos (closedTetrahedron (P.piece i)))
-      (pullSphPos (closedTetrahedron (P.piece j))) := by
-  change volume (pullSphPos (closedTetrahedron (P.piece i)) ∩
-    pullSphPos (closedTetrahedron (P.piece j))) = 0
-  have hsub : pullSphPos (closedTetrahedron (P.piece i)) ∩
-      pullSphPos (closedTetrahedron (P.piece j)) ⊆
-      (⋃ m : Fin 4, {u | radiusSq u < 1 ∧ form .spherical ((P.piece i).normal m) (sphLiftPos u) = 0}) ∪
-      (⋃ m : Fin 4, {u | radiusSq u < 1 ∧ form .spherical ((P.piece j).normal m) (sphLiftPos u) = 0}) := by
-    rintro u ⟨⟨hu, hi⟩, ⟨_, hj⟩⟩
-    by_cases hio : sphLiftPos u ∈ openTetrahedron (P.piece i)
-    · have hjo : sphLiftPos u ∉ openTetrahedron (P.piece j) :=
-        Set.disjoint_left.mp (P.disjoint_interior hij) hio
-      rcases mem_closed_not_open_exists_zero (P.piece j) hj hjo with ⟨m, hm⟩
-      exact Or.inr (Set.mem_iUnion.mpr ⟨m, hu, hm⟩)
-    · rcases mem_closed_not_open_exists_zero (P.piece i) hi hio with ⟨m, hm⟩
-      exact Or.inl (Set.mem_iUnion.mpr ⟨m, hu, hm⟩)
-  refine measure_mono_null hsub (measure_union_null ?_ ?_)
-  · exact measure_iUnion_null fun m => volume_hyperplane_sphPos ((P.piece i).normal_pos m)
-  · exact measure_iUnion_null fun m => volume_hyperplane_sphPos ((P.piece j).normal_pos m)
-
-lemma aedisjoint_pullSphNeg (P : Polyhedron .spherical) {i j : Fin P.count} (hij : i ≠ j) :
-    AEDisjoint volume (pullSphNeg (closedTetrahedron (P.piece i)))
-      (pullSphNeg (closedTetrahedron (P.piece j))) := by
-  change volume (pullSphNeg (closedTetrahedron (P.piece i)) ∩
-    pullSphNeg (closedTetrahedron (P.piece j))) = 0
-  have hsub : pullSphNeg (closedTetrahedron (P.piece i)) ∩
-      pullSphNeg (closedTetrahedron (P.piece j)) ⊆
-      (⋃ m : Fin 4, {u | radiusSq u < 1 ∧ form .spherical ((P.piece i).normal m) (sphLiftNeg u) = 0}) ∪
-      (⋃ m : Fin 4, {u | radiusSq u < 1 ∧ form .spherical ((P.piece j).normal m) (sphLiftNeg u) = 0}) := by
-    rintro u ⟨⟨hu, hi⟩, ⟨_, hj⟩⟩
-    by_cases hio : sphLiftNeg u ∈ openTetrahedron (P.piece i)
-    · have hjo : sphLiftNeg u ∉ openTetrahedron (P.piece j) :=
-        Set.disjoint_left.mp (P.disjoint_interior hij) hio
-      rcases mem_closed_not_open_exists_zero (P.piece j) hj hjo with ⟨m, hm⟩
-      exact Or.inr (Set.mem_iUnion.mpr ⟨m, hu, hm⟩)
-    · rcases mem_closed_not_open_exists_zero (P.piece i) hi hio with ⟨m, hm⟩
-      exact Or.inl (Set.mem_iUnion.mpr ⟨m, hu, hm⟩)
-  refine measure_mono_null hsub (measure_union_null ?_ ?_)
-  · exact measure_iUnion_null fun m => volume_hyperplane_sphNeg ((P.piece i).normal_pos m)
-  · exact measure_iUnion_null fun m => volume_hyperplane_sphNeg ((P.piece j).normal_pos m)
-
-lemma aedisjoint_pullHyp (P : Polyhedron .hyperbolic) {i j : Fin P.count} (hij : i ≠ j) :
-    AEDisjoint volume (pullHyp (closedTetrahedron (P.piece i)))
-      (pullHyp (closedTetrahedron (P.piece j))) := by
-  change volume (pullHyp (closedTetrahedron (P.piece i)) ∩
-    pullHyp (closedTetrahedron (P.piece j))) = 0
-  have hsub : pullHyp (closedTetrahedron (P.piece i)) ∩
-      pullHyp (closedTetrahedron (P.piece j)) ⊆
-      (⋃ m : Fin 4, {u | form .hyperbolic ((P.piece i).normal m) (hypLift u) = 0}) ∪
-      (⋃ m : Fin 4, {u | form .hyperbolic ((P.piece j).normal m) (hypLift u) = 0}) := by
-    rintro u ⟨hi, hj⟩
-    by_cases hio : hypLift u ∈ openTetrahedron (P.piece i)
-    · have hjo : hypLift u ∉ openTetrahedron (P.piece j) :=
-        Set.disjoint_left.mp (P.disjoint_interior hij) hio
-      rcases mem_closed_not_open_exists_zero (P.piece j) hj hjo with ⟨m, hm⟩
-      exact Or.inr (Set.mem_iUnion.mpr ⟨m, hm⟩)
-    · rcases mem_closed_not_open_exists_zero (P.piece i) hi hio with ⟨m, hm⟩
-      exact Or.inl (Set.mem_iUnion.mpr ⟨m, hm⟩)
-  refine measure_mono_null hsub (measure_union_null ?_ ?_)
-  · exact measure_iUnion_null fun m => volume_hyperplane_hyp ((P.piece i).normal_pos m)
-  · exact measure_iUnion_null fun m => volume_hyperplane_hyp ((P.piece j).normal_pos m)
-
-lemma neg_form_hyp_ge_one {x y : X4} (hx : InModel .hyperbolic x) (hy : InModel .hyperbolic y) :
-    1 ≤ -form .hyperbolic x y := by
-  rcases hx with ⟨hxx, hx0⟩
-  rcases hy with ⟨hyy, hy0⟩
-  have hs0 : Fin.succ (0 : Fin 3) = 1 := rfl
-  have hs1 : Fin.succ (1 : Fin 3) = 2 := rfl
-  have hs2 : Fin.succ (2 : Fin 3) = 3 := rfl
-  simp only [form, Fin.sum_univ_three, hs0, hs1, hs2] at hxx hyy ⊢
-  have hx1 : 1 ≤ x 0 := by nlinarith [sq_nonneg (x 1), sq_nonneg (x 2), sq_nonneg (x 3)]
-  have hy1 : 1 ≤ y 0 := by nlinarith [sq_nonneg (y 1), sq_nonneg (y 2), sq_nonneg (y 3)]
-  have hlag : (x 1 * y 1 + x 2 * y 2 + x 3 * y 3) ^ 2 ≤ (x 0 * y 0 - 1) ^ 2 := by
-    nlinarith [sq_nonneg (x 0 - y 0), sq_nonneg (x 1 * y 2 - x 2 * y 1),
-      sq_nonneg (x 1 * y 3 - x 3 * y 1), sq_nonneg (x 2 * y 3 - x 3 * y 2)]
-  have hnonneg : 0 ≤ x 0 * y 0 - 1 := by nlinarith
-  nlinarith
-
-lemma closedTetrahedron_hyp_x0_le (T : Tetrahedron .hyperbolic) {x : X4}
-    (hx : x ∈ closedTetrahedron T) : x 0 ≤ ∑ i, T.vertex i 0 := by
-  rcases hx with ⟨hm, a, ha, rfl⟩
-  have hexp : form .hyperbolic (∑ i, a i • T.vertex i) (∑ j, a j • T.vertex j) =
-      ∑ i, ∑ j, a i * a j * form .hyperbolic (T.vertex i) (T.vertex j) := by
-    rw [form_symm, form_sum_right]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [form_smul_right, form_symm, form_sum_right, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [form_smul_right]
-    ring
-  have h1 : ∑ i, ∑ j, a i * a j * (-form .hyperbolic (T.vertex i) (T.vertex j)) = 1 := by
-    have h := hm.1
-    have hneg : ∑ i, ∑ j, a i * a j * (-form .hyperbolic (T.vertex i) (T.vertex j)) =
-        -(∑ i, ∑ j, a i * a j * form .hyperbolic (T.vertex i) (T.vertex j)) := by
-      simp [← Finset.sum_neg_distrib]
-    linarith
-  have hsq : (∑ i, a i) ^ 2 ≤ 1 := by
-    calc
-      (∑ i, a i) ^ 2 = ∑ i, ∑ j, a i * a j * 1 := by
-        simp only [sq, Fintype.sum_mul_sum, mul_one]
-      _ ≤ ∑ i, ∑ j, a i * a j * (-form .hyperbolic (T.vertex i) (T.vertex j)) := by
-        refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
-        exact mul_le_mul_of_nonneg_left
-          (neg_form_hyp_ge_one (T.vertex_mem i) (T.vertex_mem j)) (mul_nonneg (ha i) (ha j))
-      _ = 1 := h1
-  have hsum_nonneg : 0 ≤ ∑ i, a i := Finset.sum_nonneg fun i _ => ha i
-  have hsum_le : ∑ i, a i ≤ 1 := by nlinarith
-  have hai_le : ∀ i, a i ≤ 1 := fun i =>
-    (Finset.single_le_sum (fun j _ => ha j) (Finset.mem_univ i)).trans hsum_le
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  refine Finset.sum_le_sum fun i _ => ?_
-  have hv0 : 0 ≤ T.vertex i 0 := (T.vertex_mem i).2.le
-  nlinarith [hai_le i]
-
-lemma integrableOn_pullHyp (T : Tetrahedron .hyperbolic) :
-    IntegrableOn (fun u : X3 => (Real.sqrt (1 + radiusSq u))⁻¹)
-      (pullHyp (closedTetrahedron T)) volume := by
-  let M : ℝ := ∑ i, T.vertex i 0
-  have hM : 0 ≤ M := Finset.sum_nonneg fun i _ => (T.vertex_mem i).2.le
-  have hsub : pullHyp (closedTetrahedron T) ⊆ Metric.closedBall (0 : X3) M := by
-    intro u hu
-    have hx0 : Real.sqrt (1 + radiusSq u) ≤ M := by
-      simpa [hypLift, coordLift, M] using closedTetrahedron_hyp_x0_le T hu
-    have hrad : radiusSq u ≤ M ^ 2 := by
-      have hpos : 0 ≤ 1 + radiusSq u := by linarith [radiusSq_nonneg u]
-      have hsq : (Real.sqrt (1 + radiusSq u)) ^ 2 ≤ M ^ 2 :=
-        pow_le_pow_left₀ (Real.sqrt_nonneg _) hx0 2
-      rw [Real.sq_sqrt hpos] at hsq
-      linarith
-    rw [Metric.mem_closedBall, dist_zero_right, pi_norm_le_iff_of_nonneg hM]
-    intro j
-    have hj : u j ^ 2 ≤ M ^ 2 :=
-      (Finset.single_le_sum (fun k _ => sq_nonneg (u k)) (Finset.mem_univ j)).trans hrad
-    rw [Real.norm_eq_abs]
-    exact abs_le.mpr ⟨by nlinarith, by nlinarith⟩
-  have hcont : Continuous (fun u : X3 => (Real.sqrt (1 + radiusSq u))⁻¹) := by
-    refine Continuous.inv₀ (Real.continuous_sqrt.comp (continuous_const.add continuous_radiusSq)) ?_
-    intro u
-    exact ne_of_gt (Real.sqrt_pos.mpr (by linarith [radiusSq_nonneg u]))
-  exact (hcont.continuousOn.integrableOn_compact (isCompact_closedBall (0 : X3) M)).mono_set hsub
-
-lemma lintegral_Ioo_inv_sqrt_sq_sub_le {a : ℝ} (ha : 0 < a) :
-    ∫⁻ t in Set.Ioo (-a) a, ENNReal.ofReal ((Real.sqrt (a ^ 2 - t ^ 2))⁻¹) ≤ 4 := by
-  have hpos_half : ∫⁻ t in Set.Ioo 0 a, ENNReal.ofReal ((Real.sqrt (a ^ 2 - t ^ 2))⁻¹) ≤ 2 := by
-    have hbound : ∀ t ∈ Set.Ioo (0 : ℝ) a,
-        ENNReal.ofReal ((Real.sqrt (a ^ 2 - t ^ 2))⁻¹) ≤
-          ENNReal.ofReal ((Real.sqrt a)⁻¹) * ENNReal.ofReal ((a - t) ^ (-(1 / 2 : ℝ))) := by
-      intro t ht
-      have hat : 0 < a - t := sub_pos.mpr ht.2
-      have hprod : a * (a - t) ≤ a ^ 2 - t ^ 2 := by nlinarith [ht.1]
-      have hsqrt_le : Real.sqrt a * Real.sqrt (a - t) ≤ Real.sqrt (a ^ 2 - t ^ 2) := by
-        rw [← Real.sqrt_mul ha.le]
-        exact Real.sqrt_le_sqrt hprod
-      have hinv_le : (Real.sqrt (a ^ 2 - t ^ 2))⁻¹ ≤ (Real.sqrt a)⁻¹ * (Real.sqrt (a - t))⁻¹ := by
-        rw [← mul_inv]
-        exact inv_anti₀ (mul_pos (Real.sqrt_pos.mpr ha) (Real.sqrt_pos.mpr hat)) hsqrt_le
-      have hrpow : (Real.sqrt (a - t))⁻¹ = (a - t) ^ (-(1 / 2 : ℝ)) := by
-        rw [Real.sqrt_eq_rpow, ← Real.rpow_neg hat.le]
-      rw [← ENNReal.ofReal_mul (by positivity), ← hrpow]
-      exact ENNReal.ofReal_le_ofReal hinv_le
-    have hint_s : IntervalIntegrable (fun s : ℝ => s ^ (-(1 / 2 : ℝ))) volume 0 a :=
-      intervalIntegral.intervalIntegrable_rpow' (by norm_num)
-    have hint_t : IntegrableOn (fun t : ℝ => (a - t) ^ (-(1 / 2 : ℝ))) (Set.Ioo 0 a) volume := by
-      rw [← intervalIntegrable_iff_integrableOn_Ioo_of_le ha.le]
-      simpa using (hint_s.comp_sub_left a).symm
-    have hval : ∫ t in Set.Ioo 0 a, (a - t) ^ (-(1 / 2 : ℝ)) = 2 * Real.sqrt a := by
-      rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le ha.le]
-      rw [intervalIntegral.integral_comp_sub_left (fun s : ℝ => s ^ (-(1 / 2 : ℝ))) a]
-      simp only [sub_self, sub_zero]
-      rw [integral_rpow (Or.inl (by norm_num))]
-      have hexp : (-(1 / 2 : ℝ) + 1) = (1 / 2 : ℝ) := by norm_num
-      rw [hexp, Real.zero_rpow (by norm_num), sub_zero, ← Real.sqrt_eq_rpow]
-      ring
-    have hm_ofReal : Measurable (fun t : ℝ => ENNReal.ofReal ((a - t) ^ (-(1 / 2 : ℝ)))) := by
-      fun_prop
-    have hae_nonneg : 0 ≤ᵐ[volume.restrict (Set.Ioo 0 a)] fun t : ℝ => (a - t) ^ (-(1 / 2 : ℝ)) :=
-      ae_restrict_of_forall_mem measurableSet_Ioo fun t ht =>
-        Real.rpow_nonneg (sub_pos.mpr ht.2).le _
-    calc
-      ∫⁻ t in Set.Ioo 0 a, ENNReal.ofReal ((Real.sqrt (a ^ 2 - t ^ 2))⁻¹)
-        ≤ ∫⁻ t in Set.Ioo 0 a,
-            ENNReal.ofReal ((Real.sqrt a)⁻¹) * ENNReal.ofReal ((a - t) ^ (-(1 / 2 : ℝ))) :=
-          setLIntegral_mono' measurableSet_Ioo hbound
-      _ = ENNReal.ofReal ((Real.sqrt a)⁻¹) *
-            ∫⁻ t in Set.Ioo 0 a, ENNReal.ofReal ((a - t) ^ (-(1 / 2 : ℝ))) := by
-          rw [lintegral_const_mul _ hm_ofReal]
-      _ = ENNReal.ofReal ((Real.sqrt a)⁻¹) *
-            ENNReal.ofReal (∫ t in Set.Ioo 0 a, (a - t) ^ (-(1 / 2 : ℝ))) := by
-          rw [← ofReal_integral_eq_lintegral_ofReal hint_t hae_nonneg]
-      _ = ENNReal.ofReal ((Real.sqrt a)⁻¹ * (2 * Real.sqrt a)) := by
-          rw [hval, ← ENNReal.ofReal_mul (by positivity)]
-      _ = 2 := by
-          have hsa : Real.sqrt a ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr ha)
-          have h2 : (Real.sqrt a)⁻¹ * (2 * Real.sqrt a) = 2 := by field_simp [hsa]
-          rw [h2]
-          norm_num
-  have hneg_half : ∫⁻ t in Set.Ioo (-a) 0, ENNReal.ofReal ((Real.sqrt (a ^ 2 - t ^ 2))⁻¹) ≤ 2 := by
-    let negE := MeasurableEquiv.neg ℝ
-    have hmp : MeasurePreserving negE volume volume := Measure.measurePreserving_neg volume
-    have heq : ∫⁻ t in Set.Ioo (-a) 0, ENNReal.ofReal ((Real.sqrt (a ^ 2 - t ^ 2))⁻¹) =
-        ∫⁻ s in Set.Ioo 0 a, ENNReal.ofReal ((Real.sqrt (a ^ 2 - s ^ 2))⁻¹) := by
-      rw [← lintegral_indicator measurableSet_Ioo, ← lintegral_indicator measurableSet_Ioo]
-      rw [← hmp.lintegral_comp_emb negE.measurableEmbedding]
-      congr 1
-      ext s
-      by_cases hs : s ∈ Set.Ioo 0 a
-      · have hns : -s ∈ Set.Ioo (-a) 0 := ⟨by linarith [hs.2], by linarith [hs.1]⟩
-        simp [negE, Set.indicator_of_mem hs, Set.indicator_of_mem hns]
-      · have hns : -s ∉ Set.Ioo (-a) 0 := by
-          intro h
-          exact hs ⟨by linarith [h.2], by linarith [h.1]⟩
-        simp [negE, Set.indicator_of_notMem hs, Set.indicator_of_notMem hns]
-    exact heq.le.trans hpos_half
-  have hcov : Set.Ioo (-a) a ⊆ (Set.Ioo (-a) 0 ∪ {0}) ∪ Set.Ioo 0 a := by
-    intro t ht
-    rcases lt_trichotomy t 0 with hlt | rfl | hgt
-    · exact Or.inl (Or.inl ⟨ht.1, hlt⟩)
-    · exact Or.inl (Or.inr rfl)
-    · exact Or.inr ⟨hgt, ht.2⟩
-  have hzero : ∫⁻ t in ({0} : Set ℝ), ENNReal.ofReal ((Real.sqrt (a ^ 2 - t ^ 2))⁻¹) = 0 := by
-    simp [Measure.restrict_singleton]
-  calc
-    ∫⁻ t in Set.Ioo (-a) a, ENNReal.ofReal ((Real.sqrt (a ^ 2 - t ^ 2))⁻¹)
-      ≤ ∫⁻ t in (Set.Ioo (-a) 0 ∪ {0}) ∪ Set.Ioo 0 a,
-          ENNReal.ofReal ((Real.sqrt (a ^ 2 - t ^ 2))⁻¹) := lintegral_mono_set hcov
-    _ ≤ (∫⁻ t in Set.Ioo (-a) 0 ∪ {0}, ENNReal.ofReal ((Real.sqrt (a ^ 2 - t ^ 2))⁻¹)) +
-          ∫⁻ t in Set.Ioo 0 a, ENNReal.ofReal ((Real.sqrt (a ^ 2 - t ^ 2))⁻¹) :=
-        lintegral_union_le _ _ _
-    _ ≤ ((∫⁻ t in Set.Ioo (-a) 0, ENNReal.ofReal ((Real.sqrt (a ^ 2 - t ^ 2))⁻¹)) +
-          ∫⁻ t in ({0} : Set ℝ), ENNReal.ofReal ((Real.sqrt (a ^ 2 - t ^ 2))⁻¹)) +
-          ∫⁻ t in Set.Ioo 0 a, ENNReal.ofReal ((Real.sqrt (a ^ 2 - t ^ 2))⁻¹) := by
-        gcongr
-        exact lintegral_union_le _ _ _
-    _ ≤ (2 + 0) + 2 := by
-        rw [hzero]
-        gcongr
-    _ = 4 := by norm_num
-
-lemma integrableOn_unitBall_sph :
-    IntegrableOn (fun u : X3 => (Real.sqrt (1 - radiusSq u))⁻¹) {u : X3 | radiusSq u < 1} volume := by
-  let B : Set X3 := {u | radiusSq u < 1}
-  let f : X3 → ℝ := fun u => (Real.sqrt (1 - radiusSq u))⁻¹
-  have hB : MeasurableSet B := (isOpen_lt continuous_radiusSq continuous_const).measurableSet
-  have hf_meas : Measurable f := by
-    unfold f radiusSq
-    fun_prop
-  refine ⟨hf_meas.aestronglyMeasurable, ?_⟩
-  change ∫⁻ u in B, ‖f u‖ₑ ∂volume < ⊤
-  have henorm : ∀ u : X3, ‖f u‖ₑ = ENNReal.ofReal (f u) := fun u =>
-    Real.enorm_eq_ofReal (by dsimp [f]; positivity)
-  simp_rw [henorm]
-  rw [← lintegral_indicator hB]
-  let g : X3 → ℝ≥0∞ := B.indicator (fun u => ENNReal.ofReal (f u))
-  have hg : Measurable g := (ENNReal.measurable_ofReal.comp hf_meas).indicator hB
-  let e : ℝ × (Fin 2 → ℝ) ≃ᵐ X3 := (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 => ℝ) 0).symm
-  have he : MeasurePreserving e (volume.prod volume) volume :=
-    (volume_preserving_piFinSuccAbove (fun _ : Fin 3 => ℝ) 0).symm _
-  have he_rad : ∀ (t : ℝ) (v : Fin 2 → ℝ), radiusSq (e (t, v)) = t ^ 2 + (v 0 ^ 2 + v 1 ^ 2) := by
-    intro t v
-    have h0 : e (t, v) 0 = t := rfl
-    have h1 : e (t, v) 1 = v 0 := rfl
-    have h2 : e (t, v) 2 = v 1 := rfl
-    simp only [radiusSq, Fin.sum_univ_three, h0, h1, h2]
-    ring
-  let K : Set (Fin 2 → ℝ) := Set.univ.pi fun _ : Fin 2 => Set.Icc (-1 : ℝ) 1
-  have hK_meas : MeasurableSet K := MeasurableSet.univ_pi fun _ => measurableSet_Icc
-  have hK_fin : volume K < ⊤ :=
-    (isCompact_univ_pi fun _ : Fin 2 => isCompact_Icc).measure_lt_top
-  have hinner : ∀ v : Fin 2 → ℝ,
-      ∫⁻ t : ℝ, g (e (t, v)) ∂volume ≤ K.indicator (fun _ => (4 : ℝ≥0∞)) v := by
-    intro v
-    by_cases hρ : v 0 ^ 2 + v 1 ^ 2 < 1
-    · have hvK : v ∈ K := by
-        intro j _
-        fin_cases j
-        · change v 0 ∈ Set.Icc (-1) 1
-          exact ⟨by nlinarith [sq_nonneg (v 0), sq_nonneg (v 1)],
-                 by nlinarith [sq_nonneg (v 0), sq_nonneg (v 1)]⟩
-        · change v 1 ∈ Set.Icc (-1) 1
-          exact ⟨by nlinarith [sq_nonneg (v 0), sq_nonneg (v 1)],
-                 by nlinarith [sq_nonneg (v 0), sq_nonneg (v 1)]⟩
-      rw [Set.indicator_of_mem hvK]
-      let a := Real.sqrt (1 - (v 0 ^ 2 + v 1 ^ 2))
-      have ha : 0 < a := Real.sqrt_pos.mpr (by linarith)
-      have ha2 : a ^ 2 = 1 - (v 0 ^ 2 + v 1 ^ 2) := Real.sq_sqrt (by linarith)
-      have hfun : (fun t : ℝ => g (e (t, v))) =
-          (Set.Ioo (-a) a).indicator
-            (fun t => ENNReal.ofReal ((Real.sqrt (a ^ 2 - t ^ 2))⁻¹)) := by
-        ext t
-        have hmem : e (t, v) ∈ B ↔ t ∈ Set.Ioo (-a) a := by
-          simp only [B, Set.mem_ofPred_eq, he_rad, Set.mem_Ioo]
-          constructor
-          · intro hlt
-            have hsq : t ^ 2 < a ^ 2 := by linarith
-            exact ⟨by nlinarith, by nlinarith⟩
-          · rintro ⟨ht1, ht2⟩
-            have hsq : t ^ 2 < a ^ 2 := by nlinarith
-            linarith
-        by_cases ht : t ∈ Set.Ioo (-a) a
-        · rw [Set.indicator_of_mem ht]
-          simp only [g, Set.indicator_of_mem (hmem.mpr ht), f, he_rad]
-          have hsub : 1 - (t ^ 2 + (v 0 ^ 2 + v 1 ^ 2)) = a ^ 2 - t ^ 2 := by linarith
-          rw [hsub]
-        · rw [Set.indicator_of_notMem ht]
-          simp only [g, Set.indicator_of_notMem (mt hmem.mp ht)]
-      rw [hfun, lintegral_indicator measurableSet_Ioo]
-      exact lintegral_Ioo_inv_sqrt_sq_sub_le ha
-    · have hzero : ∀ t : ℝ, g (e (t, v)) = 0 := by
-        intro t
-        have hnot : e (t, v) ∉ B := by
-          simp only [B, Set.mem_ofPred_eq, he_rad]
-          nlinarith [sq_nonneg t]
-        simp [g, Set.indicator_of_notMem hnot]
-      simp [hzero]
-  calc
-    ∫⁻ u : X3, g u ∂volume
-      = ∫⁻ p : ℝ × (Fin 2 → ℝ), g (e p) ∂volume.prod volume := by
-        rw [← he.lintegral_comp_emb e.measurableEmbedding]
-    _ = ∫⁻ v : Fin 2 → ℝ, ∫⁻ t : ℝ, g (e (t, v)) ∂volume ∂volume :=
-        lintegral_prod_symm _ (hg.comp e.measurable).aemeasurable
-    _ ≤ ∫⁻ v : Fin 2 → ℝ, K.indicator (fun _ => (4 : ℝ≥0∞)) v ∂volume :=
-        lintegral_mono hinner
-    _ = 4 * volume K := by
-        rw [lintegral_indicator hK_meas, setLIntegral_const]
-    _ < ⊤ := ENNReal.mul_lt_top (by norm_num) hK_fin
-
-lemma integrableOn_pullSphPos (S : Set X4) :
-    IntegrableOn (fun u : X3 => (Real.sqrt (1 - radiusSq u))⁻¹) (pullSphPos S) volume :=
-  integrableOn_unitBall_sph.mono_set fun _ hu => hu.1
-
-lemma integrableOn_pullSphNeg (S : Set X4) :
-    IntegrableOn (fun u : X3 => (Real.sqrt (1 - radiusSq u))⁻¹) (pullSphNeg S) volume :=
-  integrableOn_unitBall_sph.mono_set fun _ hu => hu.1
-
-lemma integral_biUnion_finset₀ {X : Type*} [MeasurableSpace X] {μ : Measure X} {ι : Type*}
-    [DecidableEq ι] (t : Finset ι) {s : ι → Set X} {f : X → ℝ}
-    (hs : ∀ i ∈ t, MeasurableSet (s i))
-    (hd : Set.Pairwise (↑t) (Function.onFun (AEDisjoint μ) s))
-    (hf : ∀ i ∈ t, IntegrableOn f (s i) μ) :
-    ∫ x in ⋃ i ∈ t, s i, f x ∂μ = ∑ i ∈ t, ∫ x in s i, f x ∂μ := by
-  induction t using Finset.induction_on with
-  | empty => simp
-  | insert a t hat IH =>
-    simp only [Finset.coe_insert, Finset.forall_mem_insert, Set.pairwise_insert,
-      Finset.set_biUnion_insert] at hs hf hd ⊢
-    have hdisj : AEDisjoint μ (s a) (⋃ i ∈ t, s i) := by
-      change μ (s a ∩ ⋃ i ∈ t, s i) = 0
-      rw [Set.inter_iUnion₂]
-      exact (measure_biUnion_null_iff t.countable_toSet).mpr fun i hi =>
-        (hd.2 i hi (ne_of_mem_of_not_mem hi hat).symm).1
-    rw [setIntegral_union₀ hdisj (Finset.measurableSet_biUnion t hs.2).nullMeasurableSet
-      hf.1 (integrableOn_finset_iUnion.2 hf.2)]
-    rw [Finset.sum_insert hat, IH hs.2 hd.1 hf.2]
-
-end HilbertThirdR1H1
-
-end
+private theorem hyper_density (T : Tetrahedron .hyperbolic) :
+    IntegrableOn (fun u => (Real.sqrt (1 + radiusSq u))⁻¹)
+      {u | coordLift (Real.sqrt (1 + radiusSq u)) u ∈ closedTetrahedron T} := by
+  let F (a : Fin 4 → ℝ) : X3 := fun j => (∑ i, a i • T.vertex i) j.succ
+  have hF : Continuous F := by unfold F; fun_prop
+  have hc : IsCompact (F '' Icc 0 1) := isCompact_Icc.image hF
+  have hw : Continuous (fun u => (Real.sqrt (1 + radiusSq u))⁻¹) :=
+    (Real.continuous_sqrt.comp (continuous_const.add radius_cont)).inv₀
+      (fun u => (Real.sqrt_pos.2 (show 0 < 1 + radiusSq u from by linarith [radius_nonneg u])).ne')
+  apply (hw.continuousOn.integrableOn_compact hc).mono_set
+  rintro u ⟨_, a, ha, he⟩
+  exact ⟨a, ⟨ha, hyper_coeff_le T u a ha he⟩, funext fun j => congrFun he j.succ⟩
 
 theorem OMA.solution : OMA.R_wp_hilbert_s_third_problem_for_non_euclidean_geometries_R1.H1 := by
   intro g P
   cases g with
   | spherical =>
-    simp only [geometricVolume]
-    change (∫ u in HilbertThirdR1H1.pullSphPos (region P), (Real.sqrt (1 - radiusSq u))⁻¹) +
-        (∫ u in HilbertThirdR1H1.pullSphNeg (region P), (Real.sqrt (1 - radiusSq u))⁻¹) =
-      ∑ i, ((∫ u in HilbertThirdR1H1.pullSphPos (closedTetrahedron (P.piece i)),
-          (Real.sqrt (1 - radiusSq u))⁻¹) +
-        (∫ u in HilbertThirdR1H1.pullSphNeg (closedTetrahedron (P.piece i)),
-          (Real.sqrt (1 - radiusSq u))⁻¹))
-    have hpos_eq : HilbertThirdR1H1.pullSphPos (region P) =
-        ⋃ i ∈ (Finset.univ : Finset (Fin P.count)),
-          HilbertThirdR1H1.pullSphPos (closedTetrahedron (P.piece i)) := by
-      ext u
-      simp [HilbertThirdR1H1.pullSphPos, region]
-    have hneg_eq : HilbertThirdR1H1.pullSphNeg (region P) =
-        ⋃ i ∈ (Finset.univ : Finset (Fin P.count)),
-          HilbertThirdR1H1.pullSphNeg (closedTetrahedron (P.piece i)) := by
-      ext u
-      simp [HilbertThirdR1H1.pullSphNeg, region]
-    rw [hpos_eq, hneg_eq, Finset.sum_add_distrib]
-    congr 1
-    · exact HilbertThirdR1H1.integral_biUnion_finset₀ Finset.univ
-        (fun i _ => HilbertThirdR1H1.measurableSet_pullSphPos (P.piece i))
-        (fun i _ j _ hij => HilbertThirdR1H1.aedisjoint_pullSphPos P hij)
-        (fun i _ => HilbertThirdR1H1.integrableOn_pullSphPos _)
-    · exact HilbertThirdR1H1.integral_biUnion_finset₀ Finset.univ
-        (fun i _ => HilbertThirdR1H1.measurableSet_pullSphNeg (P.piece i))
-        (fun i _ j _ hij => HilbertThirdR1H1.aedisjoint_pullSphNeg P hij)
-        (fun i _ => HilbertThirdR1H1.integrableOn_pullSphNeg _)
+    let D := {u : X3 | radiusSq u < 1}
+    let t (u : X3) := Real.sqrt (1 - radiusSq u)
+    let w (u : X3) := (t u)⁻¹
+    have hm : MeasurableSet D := measurableSet_lt radius_cont.measurable measurable_const
+    have hc : Continuous t := Real.continuous_sqrt.comp (continuous_const.sub radius_cont)
+    have ht (u) (hu : u ∈ D) : (t u)^2 = 1 + (-1) * radiusSq u := by
+      change radiusSq u < 1 at hu
+      change (Real.sqrt (1 - radiusSq u)) ^ 2 = _
+      rw [Real.sq_sqrt (sub_nonneg.mpr hu.le)]
+      ring
+    have plus := chart_integral_add P D t w (-1) hm hc ht
+      (fun _ => sphere_density.mono_set fun _ h => h.1)
+    have minus := chart_integral_add P D (fun u => -t u) w (-1) hm hc.neg
+      (fun u hu => by rw [neg_sq, ht u hu])
+      (fun _ => sphere_density.mono_set fun _ h => h.1)
+    simpa only [geometricVolume, Finset.sum_add_distrib, w, t, D, mem_ofPred_eq] using! congrArg₂ (· + ·) plus minus
   | hyperbolic =>
-    simp only [geometricVolume]
-    change (∫ u in HilbertThirdR1H1.pullHyp (region P), (Real.sqrt (1 + radiusSq u))⁻¹) =
-      ∑ i, ∫ u in HilbertThirdR1H1.pullHyp (closedTetrahedron (P.piece i)),
-        (Real.sqrt (1 + radiusSq u))⁻¹
-    have hhyp_eq : HilbertThirdR1H1.pullHyp (region P) =
-        ⋃ i ∈ (Finset.univ : Finset (Fin P.count)),
-          HilbertThirdR1H1.pullHyp (closedTetrahedron (P.piece i)) := by
-      ext u
-      simp [HilbertThirdR1H1.pullHyp, region]
-    rw [hhyp_eq]
-    exact HilbertThirdR1H1.integral_biUnion_finset₀ Finset.univ
-      (fun i _ => HilbertThirdR1H1.measurableSet_pullHyp (P.piece i))
-      (fun i _ j _ hij => HilbertThirdR1H1.aedisjoint_pullHyp P hij)
-      (fun i _ => HilbertThirdR1H1.integrableOn_pullHyp (P.piece i))
+    let t (u : X3) := Real.sqrt (1 + radiusSq u)
+    have hc : Continuous t := Real.continuous_sqrt.comp (continuous_const.add radius_cont)
+    have ht (u : X3) (_ : u ∈ (univ : Set X3)) : (t u)^2 = 1 + 1 * radiusSq u := by
+      simp [t, Real.sq_sqrt (by linarith [radius_nonneg u] : 0 ≤ 1 + radiusSq u)]
+    have h := chart_integral_add P univ t (fun u => (t u)⁻¹) 1 MeasurableSet.univ hc ht
+      (fun i => (hyper_density (P.piece i)).mono_set fun _ h => h.2)
+    simpa only [mem_univ, true_and, geometricVolume] using h
+
+end

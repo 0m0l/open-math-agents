@@ -1,0 +1,19 @@
+{
+  "id": "three-ququart-genuinely-unextendible-product-basis",
+  "title": "Can 24 product states form a genuinely unextendible basis for three ququarts?",
+  "statement": "Let $A=B=C=\\mathbb C^4$ with the standard Hermitian inner product and let $H=A\\otimes B\\otimes C$ have the induced product inner product. Does $H$ contain 24 pairwise orthogonal nonzero vectors $a_i\\otimes b_i\\otimes c_i$ whose common orthogonal complement contains no nonzero vector that is product across any of the cuts $A|BC$, $B|CA$, or $C|AB$?\n\nFor each cut $X|YZ$, require that for every nonzero $u\\in X$ and every nonzero $w\\in Y\\otimes Z$, there is an index $i$ with $\\langle u,x_i\\rangle\\langle w,y_i\\otimes z_i\\rangle\\ne 0$, where $(x_i,y_i,z_i)$ is the corresponding cyclic permutation of $(a_i,b_i,c_i)$. The vector $w$ ranges over the entire joint space, including entangled vectors. A family with this property is called a genuinely unextendible product basis. The target is an existence proof for 24 vectors or a proof that every such 24-vector orthogonal product family has an extension across at least one cut.",
+  "why_open": "Demianowicz (Quantum Information Processing 25, 67, 2026, Section IV.2.2) identifies 24 as the first candidate size: “graphs with $24$ vertices are the objects of interest.” The section rules out a class of local orthogonality graphs but leaves existence at size 24 undecided. The lower bound of Shi et al. (Physical Review Research 5, 033144, Eq. (2)) gives $k\\ge\\lceil(3\\cdot16-1)/2\\rceil=24$. The later padding construction of Shi et al. (arXiv:2608.12785, Eq. (4)) gives a three-ququart example with $4^3-13=51$ vectors. A 24-vector construction would attain the lower bound.",
+  "references": [
+    "https://arxiv.org/html/2509.26135v3#S4.SS2.SSS2",
+    "https://doi.org/10.1007/s11128-026-05072-w",
+    "https://doi.org/10.1103/PhysRevResearch.5.033144",
+    "https://arxiv.org/html/2608.12785v1"
+  ],
+  "fields": [
+    "Quantum Information",
+    "Quantum Mechanics"
+  ],
+  "verify": "lean",
+  "verify_note": "A Lean 4 proof can index the local factors by $\\mathrm{Fin}\\,4$ and the two-party vectors by $\\mathrm{Fin}\\,4\\times\\mathrm{Fin}\\,4$. Use finite complex inner products for mutual orthogonality and for the universal nonzero-vector test on all three cuts. An affirmative result certifies existence at size 24. A negative result rules out size 24.",
+  "proposer": "rpinho"
+}

@@ -5,24 +5,24 @@ open OMA.S_mo_285808
 
 
 theorem OMA.solution : type_of% @OMA.S_mo_285808.main := by
-  intro V X _ G f w hmin
+  intro V X _ G f w m
   constructor
   · constructor
     · rintro ⟨he, hn⟩ v u hv h
       obtain ⟨k, hk⟩ := he u
       rw [← hn u k hk]
-      exact hn v (k+1) (.step hv h hk)
+      exact hn v _ (.step hv h hk)
     · intro hd
       constructor
       · intro v
-        induction h : G.dist v w using Nat.strong_induction_on generalizing v with
-        | h n ih =>
+        induction h : G.dist v w using Nat.strongRecOn generalizing v with
+        | _ n ih =>
           by_cases hv : v = w
           · subst v; exact ⟨0, .stop⟩
-          · obtain ⟨u, hu⟩ := hmin v hv
+          · obtain ⟨u, hu⟩ := m _ hv
             have hh := hd v u hv hu
-            obtain ⟨k, hk⟩ := ih (G.dist u w) (by omega) u rfl
-            exact ⟨k+1, .step hv hu hk⟩
+            obtain ⟨k, hk⟩ := ih (G.dist u w) (by omega) _ rfl
+            exact ⟨_, .step hv hu hk⟩
       · intro v k hk
         induction hk with
         | stop => simp
@@ -31,4 +31,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_285808.main := by
     obtain ⟨v,u,hadj,hlt⟩ := h (bound 1)
     have hle := hb v u
     rw [G.dist_eq_one_iff_adj.mpr hadj] at hle
-    exact (not_lt_of_ge hle) hlt
+    linarith

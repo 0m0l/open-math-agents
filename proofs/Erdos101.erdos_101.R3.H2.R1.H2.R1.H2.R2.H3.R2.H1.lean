@@ -12,7 +12,7 @@ affine subspaces and each carries four points of `V`.
 open EuclideanGeometry Finset
 open scoped EuclideanGeometry Classical
 
-private lemma line_eq_of_mem_pair {a b p q : ℝ²} (hpq : p ≠ q)
+private lemma q0 {a b p q : ℝ²} (hpq : p ≠ q)
     (hp : p ∈ line[ℝ, a, b]) (hq : q ∈ line[ℝ, a, b]) :
     line[ℝ, p, q] = line[ℝ, a, b] := by
   have hle : line[ℝ, p, q] ≤ line[ℝ, a, b] := by
@@ -48,7 +48,7 @@ private lemma line_eq_of_mem_pair {a b p q : ℝ²} (hpq : p ≠ q)
   field_simp [hne]
   ring
 
-private lemma line_mem_iff_coord_eq {x y : ℝ²} (k : Fin 2) (hxy : x ≠ y) (hcoord : x k = y k) :
+private lemma q1 {x y : ℝ²} (k : Fin 2) (hxy : x ≠ y) (hcoord : x k = y k) :
     ∀ r : ℝ², r ∈ line[ℝ, x, y] ↔ r k = x k := by
   intro r
   rw [mem_affineSpan_pair_iff_exists_lineMap_eq]
@@ -91,7 +91,7 @@ private lemma line_mem_iff_coord_eq {x y : ℝ²} (k : Fin 2) (hxy : x ≠ y) (h
       · field_simp [hy0]; ring
       · rw [hr, ← hcoord]; ring
 
-private lemma coord_parallel_four_point_bound (k : Fin 2) (V : Finset ℝ²)
+private lemma q2 (k : Fin 2) (V : Finset ℝ²)
     (G : Finset (AffineSubspace ℝ ℝ²))
     (hG : ∀ L ∈ G, L ∈ linesWithPointsFor 4 (V : Set ℝ²)) :
     4 * (G.filter (fun L => ∃ p ∈ V, ∃ q ∈ V, p ∈ L ∧ q ∈ L ∧ p ≠ q ∧ p k = q k)).card ≤
@@ -112,16 +112,16 @@ private lemma coord_parallel_four_point_bound (k : Fin 2) (V : Finset ℝ²)
     obtain ⟨hL₂G, p₂, _, q₂, _, hp₂, hq₂, hpq₂, hc₂⟩ := Finset.mem_filter.mp hL₂
     rcases (hG L₁ hL₁G).1 with ⟨a₁, _, b₁, _, _, rfl⟩
     rcases (hG L₂ hL₂G).1 with ⟨a₂, _, b₂, _, _, rfl⟩
-    have h1 : line[ℝ, p₁, q₁] = line[ℝ, a₁, b₁] := line_eq_of_mem_pair hpq₁ hp₁ hq₁
-    have h2 : line[ℝ, p₂, q₂] = line[ℝ, a₂, b₂] := line_eq_of_mem_pair hpq₂ hp₂ hq₂
+    have h1 : line[ℝ, p₁, q₁] = line[ℝ, a₁, b₁] := q0 hpq₁ hp₁ hq₁
+    have h2 : line[ℝ, p₂, q₂] = line[ℝ, a₂, b₂] := q0 hpq₂ hp₂ hq₂
     have hr₁' : r ∈ line[ℝ, p₁, q₁] := by rw [h1]; exact (Finset.mem_filter.mp hr₁).2
     have hr₂' : r ∈ line[ℝ, p₂, q₂] := by rw [h2]; exact (Finset.mem_filter.mp hr₂).2
-    have hrc₁ : r k = p₁ k := (line_mem_iff_coord_eq k hpq₁ hc₁ r).mp hr₁'
-    have hrc₂ : r k = p₂ k := (line_mem_iff_coord_eq k hpq₂ hc₂ r).mp hr₂'
+    have hrc₁ : r k = p₁ k := (q1 k hpq₁ hc₁ r).mp hr₁'
+    have hrc₂ : r k = p₂ k := (q1 k hpq₂ hc₂ r).mp hr₂'
     have hpp : p₁ k = p₂ k := hrc₁.symm.trans hrc₂
     rw [← h1, ← h2]
     ext z
-    rw [line_mem_iff_coord_eq k hpq₁ hc₁ z, line_mem_iff_coord_eq k hpq₂ hc₂ z, hpp]
+    rw [q1 k hpq₁ hc₁ z, q1 k hpq₂ hc₂ z, hpp]
   have hcard4 : ∀ L ∈ Gp, (V.filter (fun r => r ∈ L)).card = 4 := by
     intro L hL
     have hLG : L ∈ G := (Finset.mem_filter.mp hL).1
@@ -142,4 +142,4 @@ private lemma coord_parallel_four_point_bound (k : Fin 2) (V : Finset ℝ²)
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R1_H2_R1_H2_R2_H3_R2.H1 := by
   intro V G hG
-  exact ⟨coord_parallel_four_point_bound 0 V G hG, coord_parallel_four_point_bound 1 V G hG⟩
+  exact ⟨q2 0 V G hG, q2 1 V G hG⟩

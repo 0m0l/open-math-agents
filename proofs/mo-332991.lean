@@ -1,59 +1,12 @@
 import OMAStatements.S_mo_332991
-import Mathlib
 
-open Function in
-theorem OMA.solution : type_of% @OMA.S_mo_332991.main := by
-  intro d n
-  refine ⟨⟨fun _ l => EuclideanSpace.single l 1, ?_⟩, ?_⟩
-  · intro v v' h
-    funext i
-    ext l
-    have := h i l
-    simpa [EuclideanSpace.inner_single_left] using this
-  · intro k hk q
-    obtain ⟨i, hi⟩ : ∃ i, k i < d := by
-      by_contra hc
-      push Not at hc
-      have : ∑ _i : Fin n, d ≤ ∑ i, k i := Finset.sum_le_sum (fun i _ => hc i)
-      simp at this
-      omega
-    set W : Submodule ℝ (EuclideanSpace ℝ (Fin d)) := Submodule.span ℝ (Set.range (q i)) with hW
-    have hWt : W ≠ ⊤ := by
-      intro htop
-      have h1 : Module.finrank ℝ W ≤ k i := by
-        have := finrank_range_le_card (R := ℝ) (b := q i)
-        simpa [Set.finrank] using this
-      rw [htop, finrank_top, finrank_euclideanSpace_fin] at h1
-      omega
-    refine ⟨i, W, hWt, W.reflection, ?_⟩
-    intro v hv hinj hvi hne
-    have hRi : W.reflection (v i) ≠ v i := by
-      rw [Ne, W.reflection_eq_self_iff]; exact hvi
-    refine ⟨update v i (W.reflection (v i)), ?_, ?_, ?_, ?_⟩
-    · intro j
-      by_cases hj : j = i
-      · subst hj; simp [hv]
-      · simp [update_of_ne hj, hv]
-    · intro a b hab
-      by_cases ha : a = i <;> by_cases hb : b = i
-      · rw [ha, hb]
-      · subst ha
-        simp only [update_self, update_of_ne hb] at hab
-        exact absurd hab.symm (hne b hb)
-      · subst hb
-        simp only [update_self, update_of_ne ha] at hab
-        exact absurd hab (hne a ha)
-      · simp only [update_of_ne ha, update_of_ne hb] at hab
-        exact hinj hab
-    · intro h
-      apply hRi
-      have := congrFun h i
-      simpa using this
-    · intro j l
-      by_cases hj : j = i
-      · subst hj
-        have hq : q j l ∈ W := Submodule.subset_span ⟨l, rfl⟩
-        rw [update_self]
-        conv_lhs => rw [← (W.reflection_eq_self_iff _).mpr hq]
-        exact LinearIsometryEquiv.inner_map_map _ _ _
-      · rw [update_of_ne hj]
+-- (1) query with a basis and use InnerProductSpace.ext_inner_left_basis. (2) some k i < d, so
+-- W = span of the queries at i is proper; v' swaps v i with its reflection in W, so injectivity
+-- is that of a swap composed with v.
+theorem OMA.solution : type_of% @OMA.S_mo_332991.main := fun d n => ⟨⟨fun _ => PiLp.basisFun 2 ℝ _, fun _ _ h => funext fun i => InnerProductSpace.ext_inner_left_basis _ (h i)⟩, fun k hk q => by
+  obtain ⟨i, -, hi⟩ := Finset.exists_lt_of_sum_lt (by simpa using hk : ∑ i, k i < ∑ _ : Fin n, d)
+  set W := Submodule.span ℝ (Set.range (q i))
+  refine ⟨i, W, fun h => absurd (finrank_le_of_span_eq_top h) (by simpa using hi), W.reflection, fun v hv hinj hvi hne => ⟨fun j => Equiv.swap (v i) (W.reflection (v i)) (v j), fun j => by simp [Equiv.swap_apply_def]; split_ifs <;> simp [hv], (Equiv.injective _).comp hinj, fun h => hvi ((W.reflection_eq_self_iff _).1 (by simpa using congrFun h i)), fun j l => ?_⟩⟩
+  rcases eq_or_ne j i with rfl | h
+  · simpa [W.reflection_mem_subspace_eq_self (Submodule.subset_span ⟨l, rfl⟩)] using W.reflection.inner_map_map (q j l) (v j)
+  · simp [Equiv.swap_apply_of_ne_of_ne (hinj.ne h) (hne j h)]⟩

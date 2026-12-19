@@ -16,8 +16,6 @@ remaining prime-pair infinitude hypothesis H2.
 /- Inlined from restored/weird470-integration/research/weird470-refinements/lean/IannucciBound.lean; SHA-256 3486c7faf057dae81474cef322f755189546469cc1b192d43dd6fb94664931f4. -/
 namespace WeirdAbundance
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 100000 in
 def BlockFree (M p q E : ℤ) : Prop :=
   ¬ ∃ a b c : ℤ, 0 ≤ a ∧ a ≤ M ∧ 0 ≤ b ∧ b ≤ M ∧ 0 ≤ c ∧ c ≤ M ∧
     E = a + b * p + c * q
@@ -29,8 +27,6 @@ namespace WeirdAbundance.Construction
 
 open Finset WeirdAbundance
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 theorem residue_certificate (M d p q E h t s e A : ℤ)
     (hp : p = M + d) (hp0 : 0 < p) (hq0 : 0 < q)
     (hh : 0 ≤ h) (hs : 0 ≤ s) (he : 0 < e)
@@ -59,8 +55,6 @@ theorem residue_certificate (M d p q E h t s e A : ℤ)
   have hx := mul_le_mul_of_nonneg_left (show 1 ≤ z by omega) hp0.le
   nlinarith only [hx, hz, hhi]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 theorem positive_parameter_family (M d t r : ℤ)
     (hM : 3 ≤ M) (hr : 1 ≤ r) (hrt : r < t)
     (hMrel : M = t * (d + r) + r + 1)
@@ -119,8 +113,6 @@ end WeirdAbundance.Construction
 /- Inlined from restored/weird470-integration/research/weird470-refinements/lean/DyadicFamily.lean; SHA-256 72c93f0dbfb64bb4fef03ec6574d32518173abd86f1f000ff6fa516b0ff38da5. -/
 namespace WeirdAbundance.DyadicFamily
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 def core (x : ℤ) : ℤ := x ^ 3 - 1
 
 end WeirdAbundance.DyadicFamily
@@ -130,49 +122,33 @@ namespace WeirdAbundance.DyadicGeneral
 
 open WeirdAbundance WeirdAbundance.Construction
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 def offset (x c : ℤ) : ℤ := x ^ 2 - (c + 1) * x + c ^ 3 + c ^ 2 - c + 1
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 def first (x c : ℤ) : ℤ := DyadicFamily.core x + offset x c
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 def second (x c : ℤ) : ℤ := (x + c) * first x c + (x + c) + 1
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 def excess (x c : ℤ) : ℤ :=
   DyadicFamily.core x * (first x c + 1) - offset x c * second x c
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 theorem core_identity (x c : ℤ) :
     DyadicFamily.core x =
       (x + c) * (offset x c + (x + c - c ^ 3 - 2)) + (x + c - c ^ 3 - 2) + 1 := by
   dsimp [DyadicFamily.core, offset]
   ring
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 theorem residue_identity (x c : ℤ) :
     offset x c - ((x + c) + 1) * (x + c - c ^ 3 - 2) - 1 =
       (c ^ 3 - 3 * c) * x + c ^ 4 + 2 * c ^ 3 + 2 := by
   dsimp [offset]
   ring
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 private theorem x_lower_bound (x c : ℤ) (hc : 3 ≤ c)
     (hx : c ^ 3 - c + 3 ≤ x) : 27 ≤ x := by
   have hc0 : 0 ≤ c - 3 := by omega
   have hpoly : 0 ≤ (c - 3) * (c ^ 2 + 3 * c + 8) := by positivity
   nlinarith only [hpoly, hx]
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 private theorem residue_gap (x c : ℤ) (hc : 3 ≤ c)
     (hx : c ^ 3 - c + 3 ≤ x) :
     ((x + c) + 1) * (x + c - c ^ 3 - 2) + 1 < offset x c := by
@@ -186,8 +162,6 @@ private theorem residue_gap (x c : ℤ) (hc : 3 ≤ c)
   have hi := residue_identity x c
   omega
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 theorem admissible (x c : ℤ) (hc : 3 ≤ c) (hx : c ^ 3 - c + 3 ≤ x) :
     2 ≤ offset x c ∧ offset x c < DyadicFamily.core x ∧ first x c < second x c ∧
       second x c ≤ excess x c ∧
@@ -211,8 +185,6 @@ end WeirdAbundance.DyadicGeneral
 /- Inlined from new_research/variable_c/VariableCArithmetic.lean; SHA-256 e27f69629db8c340dc1d749e9cac0eb0e6899112817919f308fcb5e06200118c. -/
 namespace WeirdAbundance.VariableCArithmetic
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 theorem arithmetic_nat (x c p q : ℕ) (hc : 3 ≤ c)
     (hwindow : c^3+3 ≤ x+c)
     (hpdef : p+(c+1)*x+c = x^3+x^2+c^3+c^2)
@@ -312,47 +284,31 @@ namespace WeirdAbundance.BelowCube
 
 open WeirdAbundance WeirdAbundance.Construction
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 def offset (x c : ℤ) : ℤ := x^2+c*x+c^2-c^3+2
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 def first (x c : ℤ) : ℤ := DyadicFamily.core x+offset x c
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 def second (x c : ℤ) : ℤ := (x-c)*first x c+(x-c)+1
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 def excess (x c : ℤ) : ℤ :=
   DyadicFamily.core x*(first x c+1)-offset x c*second x c
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 theorem core_identity (x c : ℤ) :
     DyadicFamily.core x = (x-c)*(offset x c+(c^3-2))+(c^3-2)+1 := by
   dsimp [DyadicFamily.core,offset]
   ring
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 private theorem cube_bound (c : ℤ) (hc : 2 ≤ c) : 8 ≤ c^3 := by
   have hc0 : 0 ≤ c := by omega
   have hc2 : 0 ≤ c-2 := by omega
   have h : 0 ≤ (c-2)*(c^2+2*c+4) := by positivity
   nlinarith only [h]
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 private theorem x_bound (x c : ℤ) (hc : 2 ≤ c)
     (hx : c^3+c-1 ≤ x) : 9 ≤ x := by
   have h := cube_bound c hc
   omega
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 theorem residue_gap (x c : ℤ) (hc : 2 ≤ c) (hx : c^3+c-1 ≤ x) :
     ((x-c)+1)*(c^3-2)+1 < offset x c := by
   have hx9 := x_bound x c hc hx
@@ -369,8 +325,6 @@ theorem residue_gap (x c : ℤ) (hc : 2 ≤ c) (hx : c^3+c-1 ≤ x) :
     ring
   omega
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 theorem admissible (x c : ℤ) (hc : 2 ≤ c) (hx : c^3+c-1 ≤ x) :
     2 ≤ offset x c ∧ offset x c < DyadicFamily.core x ∧ first x c < second x c ∧
       second x c ≤ excess x c ∧
@@ -392,8 +346,6 @@ end WeirdAbundance.BelowCube
 /- Inlined from new_research/combined-reduction/BelowCubeArithmetic.lean; SHA-256 8837d2ec8a3598c1b3e04d1a288cf0eb6c7a0b5f8a210cf6864150a79e5103ae. -/
 namespace WeirdAbundance.BelowCubeArithmetic
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 100000 in
 theorem arithmetic_nat (x c p q : ℕ) (hc : 2 ≤ c)
     (hwindow : c^3+c ≤ x+1)
     (hpdef : p+c^3 = x^3+x^2+c*x+c^2+1)

@@ -1,29 +1,28 @@
 import OMAStatements.S_oeis_a192251
-import Mathlib
 
 def OMA.u : ℕ → ℤ × ℤ × ℤ × ℤ
   | 0 => (1, 0, 1, 0)
-  | n+1 => ((u n).2.1, (u n).1 + (u n).2.1, (u n).2.2.1 + (n+1).centralBinom * (u n).2.1,
-      (u n).2.2.2 + (n+1).centralBinom * ((u n).1 + (u n).2.1))
+  | n+1 => let (a, b, c, d) := u n; (b, a + b, c + (n+1).centralBinom * b,
+      d + (n+1).centralBinom * (a + b))
 
 open Polynomial OMA OMA.S_oeis_a192251 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a192251.main := by
   have m : (X^2 - X - 1 : ℤ[X]).Monic := by monicity!
   have A (n : ℕ) : a (n+1) = (u n).2.2.2 := by
-    have ⟨t, s, ht, hs⟩ : ∃ t s, (X:ℤ[X])^n = (X^2-X-1)*t + (C (u n).1 + C (u n).2.1 * X) ∧
+    have ⟨t, s, ht, hs⟩ : ∃ t s, X^n = (X^2-X-1)*t + (C (u n).1 + C (u n).2.1 * X) ∧
         p n = (X^2-X-1)*s + (C (u n).2.2.1 + C (u n).2.2.2 * X) := by
       induction n with
       | zero => exact ⟨0, 0, by simp [u], by simp [p, u]⟩
       | succ n ih =>
         obtain ⟨t, s, ht, hs⟩ := ih
-        have ht' : (X:ℤ[X])^(n+1) = (X^2-X-1)*(X*t + C (u n).2.1) +
+        have h : X^(n+1) = (X^2-X-1)*(X*t + C (u n).2.1) +
             (C (u n).2.1 + C ((u n).1 + (u n).2.1) * X) := by
           rw [pow_succ, ht]
           simp
           ring
-        refine ⟨_, s + C (((n+1).centralBinom : ℕ) : ℤ) * (X*t + C (u n).2.1), ht', ?_⟩
-        rw [show p (n+1) = p n + C (((n+1).centralBinom : ℕ) : ℤ) * X^(n+1) from
-          Finset.sum_range_succ _ _, hs, ht']
+        refine ⟨_, s + C (((n+1).centralBinom : ℤ)) * (X*t + C (u n).2.1), h, ?_⟩
+        rw [show p (n+1) = p n + C (((n+1).centralBinom : ℤ)) * X^(n+1) from
+          Finset.sum_range_succ _ _, hs, h]
         simp [u]
         ring
     rw [a, Nat.add_sub_cancel, hs, add_modByMonic, self_mul_modByMonic m,
@@ -45,3 +44,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a192251.main := by
   push_cast
   field_simp
   ring
+

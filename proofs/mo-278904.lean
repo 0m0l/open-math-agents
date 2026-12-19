@@ -68,33 +68,6 @@ theorem threshold_pointwise {p M x : ℝ} (hp4 : 4 < p) (hp6 : p < 6)
 
 open MeasureTheory
 
-/-- Integrate the threshold split on one fixed slice. The three interval-integrability
-hypotheses are immediate for the continuous magnitude functions used in the application. -/
-theorem threshold_integral {p M : ℝ} {f : ℝ → ℝ}
-    (hp4 : 4 < p) (hp6 : p < 6) (hM : 0 < M)
-    (hnonneg : ∀ x, x ∈ Set.Icc (0 : ℝ) (2 * Real.pi) → 0 ≤ f x)
-    (hpInt : IntervalIntegrable (fun x => f x ^ p) volume 0 (2 * Real.pi))
-    (h4Int : IntervalIntegrable (fun x => f x ^ (4 : ℝ)) volume 0 (2 * Real.pi))
-    (h6Int : IntervalIntegrable (fun x => f x ^ (6 : ℝ)) volume 0 (2 * Real.pi)) :
-    (∫ x in (0 : ℝ)..(2 * Real.pi), f x ^ p) ≤
-      M ^ (p - 4) * (∫ x in (0 : ℝ)..(2 * Real.pi), f x ^ (4 : ℝ)) +
-      M ^ (p - 6) * (∫ x in (0 : ℝ)..(2 * Real.pi), f x ^ (6 : ℝ)) := by
-  have hc4 : 0 ≤ M ^ (p - 4) := Real.rpow_nonneg hM.le _
-  have hc6 : 0 ≤ M ^ (p - 6) := Real.rpow_nonneg hM.le _
-  have hmono := intervalIntegral.integral_mono_on (by positivity : (0:ℝ) ≤ 2*Real.pi)
-    hpInt
-    (h4Int.const_mul (M ^ (p - 4)) |>.add (h6Int.const_mul (M ^ (p - 6))))
-    (fun x hx => threshold_pointwise hp4 hp6 hM (hnonneg x hx))
-  calc
-    (∫ x in (0:ℝ)..(2*Real.pi), f x ^ p) ≤
-      (∫ x in (0:ℝ)..(2*Real.pi), M ^ (p - 4) * f x ^ (4 : ℝ) + M ^ (p - 6) * f x ^ (6 : ℝ)) := hmono
-    _ = M ^ (p - 4) * (∫ x in (0:ℝ)..(2*Real.pi), f x ^ (4 : ℝ)) +
-        M ^ (p - 6) * (∫ x in (0:ℝ)..(2*Real.pi), f x ^ (6 : ℝ)) := by
-      rw [intervalIntegral.integral_add (h4Int.const_mul (M ^ (p - 4)))
-        (h6Int.const_mul (M ^ (p - 6))), intervalIntegral.integral_const_mul,
-        intervalIntegral.integral_const_mul]
-
-
 end OMA.S_mo_278904
 end
 
@@ -155,13 +128,6 @@ open scoped BigOperators
 open MeasureTheory
 
 namespace OMA.S_mo_278904.Coherence
-
-/-- At the centre of the coherent box every summand has the same phase. -/
-theorem weylSum_at_origin (N : ℕ) :
-    OMA.S_mo_278904.weylSum N 0 0 = (N : ℂ) := by
-  rw [OMA.S_mo_278904.weylSum]
-  simp
-
 
 /-- Every summand has real part at least one half on the coherent rectangle. -/
 theorem summand_re_ge_half {N n : ℕ} {x y : ℝ}
@@ -339,13 +305,6 @@ theorem moment_lower_pminus3 {N : ℕ} {p r : ℝ}
     (N : ℝ) ^ (p - 3) / (16 * (2 : ℝ) ^ p) =
         (1 / (4 * (N : ℝ))) * (1 / (4 * (N : ℝ) ^ 2)) * ((N : ℝ) / 2) ^ p := hcoef
     _ ≤ OMA.S_mo_278904.moment p r N := moment_coherent_box_lower_of_range hN hr hp
-
-/-- The pointwise mass at the centre realizes the full coherent amplitude. -/
-theorem norm_weylSum_at_origin (N : ℕ) :
-    ‖OMA.S_mo_278904.weylSum N 0 0‖ = (N : ℝ) := by
-  rw [weylSum_at_origin]
-  simp
-
 
 end OMA.S_mo_278904.Coherence
 end
@@ -1296,16 +1255,6 @@ theorem lattice_gaussian_uniform (u t d : ℝ) (hd : 0 < d) (ht : d ≤ t) :
       (div_le_div₀ (by norm_num) hnum hden (by linarith)))
   exact (add_le_add (per a ha.1) (per (1-a) (sub_nonneg.mpr ha.2))).trans_eq (by ring)
 
-/-- In Dirichlet's range the lattice spacing controls the Gaussian width, so
-the constant in the Fourier-side sum is independent of the denominator. -/
-theorem dirichlet_lattice_gaussian (D b u : ℝ) (hD : 1 ≤ D) (hb : |b| ≤ D) :
-    ∑' m : ℤ, Real.exp (-Real.pi * ((m:ℝ)+u)^2 * (D^2/(1+4*b^2))) ≤
-      2 / (1 - Real.exp (-Real.pi*(1/5))) := by
-  apply lattice_gaussian_uniform _ _ _ (by norm_num)
-  apply (le_div_iff₀ (by positivity : 0 < 1+4*b^2)).mpr
-  have hb2 : b^2 ≤ D^2 := by simpa using (sq_le_sq₀ (abs_nonneg b) (by linarith : 0 ≤ D)).mpr hb
-  nlinarith [sq_nonneg (D-1)]
-
 end ShortStrip
 end
 
@@ -1719,50 +1668,6 @@ theorem scalar_sup_interpolation {p K D N q B : ℝ}
             ring
     _ = _ := by ring
 
-/-- Pointwise interpolation: a nonnegative function bounded by M has its pth
-    power bounded by M^(p-2) times its square. -/
-theorem pointwise_sup_moment {p M x : ℝ} (hp : 2 ≤ p) (hM : 0 < M)
-    (hx0 : 0 ≤ x) (hxm : x ≤ M) :
-    x ^ p ≤ M ^ (p - 2) * x ^ 2 := by
-  have hp0 : 0 < p := by linarith
-  by_cases hx : x = 0
-  · rw [hx, Real.zero_rpow (ne_of_gt hp0)]
-    positivity
-  have hxpos : 0 < x := lt_of_le_of_ne hx0 (Ne.symm hx)
-  calc
-    x ^ p = x ^ 2 * x ^ (p - 2) := by
-      have he : p = 2 + (p - 2) := by ring
-      calc
-        x ^ p = x ^ (2 + (p - 2)) := congrArg (fun e : ℝ => x ^ e) he
-        _ = x ^ (2 : ℝ) * x ^ (p - 2) := Real.rpow_add hxpos 2 (p - 2)
-        _ = x ^ 2 * x ^ (p - 2) :=
-          congrArg (fun y : ℝ => y * x ^ (p - 2)) (Real.rpow_natCast x 2)
-    _ ≤ x ^ 2 * M ^ (p - 2) := by
-      apply mul_le_mul_of_nonneg_left _ (sq_nonneg x)
-      exact Real.rpow_le_rpow hx0 hxm (by linarith)
-    _ = M ^ (p - 2) * x ^ 2 := by ring
-
-/-- On [0,2π], the pth moment is bounded by the sup interpolation factor
-    times the integrated square norm. -/
-theorem interval_moment_le_sup_mul_square {p M : ℝ} {f : ℝ → ℝ}
-    (hp : 2 ≤ p) (hM : 0 < M)
-    (hbound : ∀ x ∈ Set.Icc (0 : ℝ) (2 * Real.pi), 0 ≤ f x ∧ f x ≤ M)
-    (hpInt : IntervalIntegrable (fun x => f x ^ p) MeasureTheory.volume 0 (2 * Real.pi))
-    (h2Int : IntervalIntegrable (fun x => f x ^ 2) MeasureTheory.volume 0 (2 * Real.pi)) :
-    (∫ x in (0 : ℝ)..(2 * Real.pi), f x ^ p) ≤
-      M ^ (p - 2) * (∫ x in (0 : ℝ)..(2 * Real.pi), f x ^ 2) := by
-  have hpoint (x : ℝ) (hx : x ∈ Set.Icc (0 : ℝ) (2 * Real.pi)) :
-      f x ^ p ≤ M ^ (p - 2) * f x ^ 2 :=
-    pointwise_sup_moment hp hM (hbound x hx).1 (hbound x hx).2
-  calc
-    (∫ x in (0 : ℝ)..(2 * Real.pi), f x ^ p) ≤
-        ∫ x in (0 : ℝ)..(2 * Real.pi), M ^ (p - 2) * f x ^ 2 :=
-      intervalIntegral.integral_mono_on (by positivity) hpInt
-        (h2Int.const_mul (M ^ (p - 2))) hpoint
-    _ = M ^ (p - 2) * (∫ x in (0 : ℝ)..(2 * Real.pi), f x ^ 2) := by
-      rw [intervalIntegral.integral_const_mul]
-
-
 end ShortStrip
 end
 
@@ -1807,9 +1712,6 @@ open Finset AddChar ZMod
 namespace QuadraticGauss
 
 
-noncomputable def quadraticGauss (q : ℕ) [NeZero q] (a : ZMod q) : ℂ :=
-  ∑ x : ZMod q, stdAddChar (a * x * x)
-
 /-- A double finite sum can be reindexed by the difference of its indices. -/
 theorem sum_difference_reindex (q : ℕ) [NeZero q] (f : ZMod q → ZMod q → ℂ) :
     (∑ x : ZMod q, ∑ y : ZMod q, f x y) =
@@ -1827,31 +1729,6 @@ theorem sum_difference_reindex (q : ℕ) [NeZero q] (f : ZMod q → ZMod q → �
 theorem stdAddChar_star (q : ℕ) [NeZero q] (z : ZMod q) :
     star (stdAddChar z) = stdAddChar (-z) := by
   simpa using (AddChar.map_neg_eq_conj (stdAddChar : AddChar (ZMod q) ℂ) z).symm
-
-theorem quadratic_phase_shift (q : ℕ) [NeZero q] (a s y : ZMod q) :
-    stdAddChar (a * (s + y) * (s + y)) * stdAddChar (-(a * y * y)) =
-      stdAddChar (a * s * s + a * (2 * s * y)) := by
-  rw [← stdAddChar.map_add_eq_mul]
-  congr 1
-  ring
-
-/-- Expand the complete quadratic sum product and reindex by its difference shift. -/
-theorem quadratic_product_expansion (q : ℕ) [NeZero q] (a : ZMod q) :
-    quadraticGauss q a * star (quadraticGauss q a) =
-      ∑ s : ZMod q, stdAddChar (a * s * s) *
-        ∑ y : ZMod q, stdAddChar (a * (2 * s * y)) := by
-  classical
-  rw [quadraticGauss, star_sum]
-  simp_rw [stdAddChar_star]
-  rw [Fintype.sum_mul_sum]
-  rw [sum_difference_reindex]
-  apply Finset.sum_congr rfl
-  intro s hs
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro y hy
-  rw [quadratic_phase_shift]
-  rw [← stdAddChar.map_add_eq_mul]
 
 noncomputable def quadraticGaussLinear (q : ℕ) [NeZero q] (a m : ZMod q) : ℂ :=
   ∑ x : ZMod q, stdAddChar (a * x * x + m * x)
@@ -1889,25 +1766,6 @@ theorem std_character_sum (q : ℕ) [NeZero q] (t : ZMod q) :
   · subst t
     simp [ZMod.card]
   · exact sum_eq_zero_of_ne_one (isPrimitive_stdAddChar q ht)
-
-/-- Apply additive-character orthogonality to every inner shift sum. -/
-theorem quadratic_product_orthogonality (q : ℕ) [NeZero q] (a : ZMod q) :
-    quadraticGauss q a * star (quadraticGauss q a) =
-      ∑ s : ZMod q, stdAddChar (a * s * s) *
-        (if 2 * a * s = 0 then (q : ℂ) else 0) := by
-  rw [quadratic_product_expansion]
-  apply Finset.sum_congr rfl
-  intro s hs
-  congr 1
-  have heq : (fun y : ZMod q => a * (2 * s * y)) =
-      (fun y => (2 * a * s) * y) := by
-    funext y
-    ring
-  convert std_character_sum q (2 * a * s) using 1
-  apply Finset.sum_congr rfl
-  intro y hy
-  congr 1
-  ring
 
 theorem quadratic_linear_product_orthogonality (q : ℕ) [NeZero q] (a m : ZMod q) :
     quadraticGaussLinear q a m * star (quadraticGaussLinear q a m) =
@@ -1973,11 +1831,6 @@ theorem surviving_shift_as_nat {q a : ℕ} [NeZero q] (cop : q.Coprime a)
   · right
     have hv : s.val = q / 2 := by omega
     rw [← ZMod.natCast_zmod_val s, hv]
-
-theorem stdAddChar_norm {q : ℕ} [NeZero q] (z : ZMod q) :
-    ‖stdAddChar z‖ = 1 := by
-  rw [stdAddChar_apply]
-  exact Circle.norm_coe _
 
 theorem quadraticGaussLinear_norm_le_sqrt_two_mul {q a : ℕ} [NeZero q]
     (cop : q.Coprime a) (m : ZMod q) :
@@ -2186,44 +2039,6 @@ theorem abel_recovery (f : ℕ → E) (v : ℕ → ℝ) (N : ℕ) :
     have hs (g : ℕ → E) : initialSum g (N+1) = initialSum g N + g (N+1) := Finset.sum_range_succ _ _
     rw [hs, ih, hs, Finset.sum_range_succ, smul_add, sub_smul]
     abel
-
-theorem recovery_norm (f : ℕ → E) (v : ℕ → ℝ) (N : ℕ) (hv : Monotone v)
-    (hv0 : 0 ≤ v 0) (M : ℝ) (hm : ∀ j ≤ N, ‖initialSum f j‖ ≤ M) :
-    ‖initialSum (fun i => v i • f i) N‖ ≤ 2*v N*M := by
-  have hN := hv (Nat.zero_le N)
-  have hM := (norm_nonneg _).trans (hm N le_rfl)
-  rw [abel_recovery]
-  apply (norm_sub_le _ _).trans
-  rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (hv0.trans hN)]
-  have h1 := mul_le_mul_of_nonneg_left (hm N le_rfl) (hv0.trans hN)
-  have h2 : ‖∑ j ∈ Finset.range N, (v (j+1)-v j) • initialSum f j‖ ≤ (v N-v 0)*M := by
-    apply (norm_sum_le _ _).trans
-    rw [← Finset.sum_range_sub v, Finset.sum_mul]
-    apply Finset.sum_le_sum
-    intro j hj
-    have hd := sub_nonneg.mpr (hv (Nat.le_succ j))
-    rw [norm_smul,Real.norm_eq_abs,abs_of_nonneg hd]
-    exact mul_le_mul_of_nonneg_left (hm j (Finset.mem_range.mp hj).le) hd
-  linarith [mul_nonneg hv0 hM]
-
-/-- Inverting the Gaussian multiplier on [1,N] costs at most 2 exp π in
-any real normed space, provided all initial interval projections cost M. -/
-theorem gaussian_recovery_norm (f : ℕ → E) (N : ℕ) (hn : 0 < N)
-    (M : ℝ) (h : ∀ j ≤ N, ‖initialSum (fun i => Real.exp (-Real.pi*((i:ℝ)/N)^2) • f i) j‖ ≤ M) :
-    ‖initialSum f N‖ ≤ 2*Real.exp Real.pi*M := by
-  let v := fun (i : ℕ) => Real.exp (Real.pi*((i:ℝ)/N)^2)
-  let g := fun (i : ℕ) => Real.exp (-Real.pi*((i:ℝ)/N)^2) • f i
-  have hv : Monotone v := by
-    intro i j hij
-    dsimp [v]
-    gcongr
-  have h' := recovery_norm g v N hv (Real.exp_pos _).le M h
-  have he (i : ℕ) : v i • g i = f i := by
-    dsimp [v,g]
-    rw [smul_smul, ← Real.exp_add, neg_mul, add_neg_cancel, Real.exp_zero, one_smul]
-  simp only [he] at h'
-  have hn' : (N:ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-  simpa [v,hn'] using h'
 
 end ShortStrip
 end
@@ -2454,187 +2269,8 @@ open MeasureTheory
 namespace OMA.S_mo_278904.PositiveModes
 
 
-/-- Every positive-frequency character has zero integral after any positive
-integer power, by exact character orthogonality. -/
-theorem positive_character_power_integral_zero (k : ℤ) (hk : 0 < k)
-    (m : ℕ) (hm : 0 < m) :
-    (∫ x in (0 : ℝ)..(2 * Real.pi),
-      (Complex.exp (Complex.I * ((k : ℝ) * x))) ^ m) = 0 := by
-  have hmZ : (m : ℤ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hm)
-  have hmk : (m : ℤ) * k ≠ 0 := mul_ne_zero hmZ (ne_of_gt hk)
-  have heq : (∫ x in (0 : ℝ)..(2 * Real.pi),
-      (Complex.exp (Complex.I * ((k : ℝ) * x))) ^ m) =
-      ∫ x in (0 : ℝ)..(2 * Real.pi),
-        Complex.exp (Complex.I * (((((m : ℤ) * k : ℤ) : ℝ) * x) : ℂ)) := by
-    apply intervalIntegral.integral_congr
-    intro x hx
-    change Complex.exp (Complex.I * ((k : ℝ) * x)) ^ m =
-      Complex.exp (Complex.I * (((((m : ℤ) * k : ℤ) : ℝ) * x) : ℂ))
-    calc
-      Complex.exp (Complex.I * ((k : ℝ) * x)) ^ m =
-          Complex.exp ((m : ℂ) * (Complex.I * ((k : ℝ) * x))) :=
-        (Complex.exp_nat_mul _ _).symm
-      _ = Complex.exp (Complex.I * (((((m : ℤ) * k : ℤ) : ℝ) * x) : ℂ)) := by
-        congr 1
-        push_cast
-        ring
-  rw [heq]
-  exact OMA.S_mo_278904.integral_character_zero ((m : ℤ) * k) hmk
-
-
 noncomputable def positivePoly (s : Finset ℤ) (c : ℤ → ℂ) (x : ℝ) : ℂ :=
   ∑ k ∈ s, c k * Complex.exp (Complex.I * ((k : ℝ) * x))
-
-/-- Any positive integer power of a finite positive-frequency polynomial has
-zero integral. The power expansion is a finite sum whose every frequency is a
-sum of positive integers. -/
-theorem positive_poly_power_integral_zero (s : Finset ℤ) (c : ℤ → ℂ)
-    (hs : ∀ k ∈ s, 0 < k) (m : ℕ) (hm : 0 < m) :
-    (∫ x in (0 : ℝ)..(2 * Real.pi), positivePoly s c x ^ m) = 0 := by
-  classical
-  let T : ℝ := 2 * Real.pi
-  let P : Finset (Fin m → ℤ) := Fintype.piFinset (fun _ : Fin m => s)
-  have hpow (x : ℝ) : positivePoly s c x ^ m =
-      ∑ p ∈ P, ∏ i : Fin m, c (p i) * Complex.exp (Complex.I * ((p i : ℝ) * x)) := by
-    simp only [positivePoly, P]
-    exact Finset.sum_pow' s (fun k => c k * Complex.exp (Complex.I * ((k : ℝ) * x))) m
-  have htermcont (p : Fin m → ℤ) : Continuous (fun x : ℝ =>
-      ∏ i : Fin m, c (p i) * Complex.exp (Complex.I * ((p i : ℝ) * x))) := by
-    fun_prop
-  have htermint (p : Fin m → ℤ) : IntervalIntegrable
-      (fun x : ℝ => ∏ i : Fin m, c (p i) * Complex.exp (Complex.I * ((p i : ℝ) * x)))
-      volume 0 T := (htermcont p).intervalIntegrable 0 T
-  have hphase (p : Fin m → ℤ) (x : ℝ) :
-      (∑ i ∈ Finset.univ, Complex.I * ((p i : ℂ) * (x : ℂ))) =
-      Complex.I * ((∑ i ∈ Finset.univ, (p i : ℂ)) * (x : ℂ)) := by
-    calc
-      (∑ i ∈ Finset.univ, Complex.I * ((p i : ℂ) * (x : ℂ))) =
-          Complex.I * ∑ i ∈ Finset.univ, ((p i : ℂ) * (x : ℂ)) := by rw [Finset.mul_sum]
-      _ = Complex.I * ((∑ i ∈ Finset.univ, (p i : ℂ)) * (x : ℂ)) := by
-        congr 1
-        rw [Finset.sum_mul]
-  have hprod (p : Fin m → ℤ) (x : ℝ) :
-      (∏ i : Fin m, c (p i) * Complex.exp (Complex.I * ((p i : ℝ) * x))) =
-      (∏ i : Fin m, c (p i)) * Complex.exp
-        (Complex.I * ((∑ i ∈ Finset.univ, (p i : ℂ)) * (x : ℂ))) := by
-    rw [Finset.prod_mul_distrib]
-    calc
-      (∏ i : Fin m, c (p i)) * (∏ i : Fin m, Complex.exp (Complex.I * ((p i : ℝ) * x))) =
-          (∏ i : Fin m, c (p i)) * Complex.exp
-            (∑ i ∈ Finset.univ, Complex.I * ((p i : ℝ) * x)) := by
-              congr 1
-              rw [← Complex.exp_sum]
-      _ = (∏ i : Fin m, c (p i)) * Complex.exp
-          (Complex.I * ((∑ i ∈ Finset.univ, (p i : ℂ)) * (x : ℂ))) := by
-            congr 1
-            push_cast
-            exact congrArg Complex.exp (hphase p x)
-  have hsumpos (p : Fin m → ℤ) (hp : p ∈ P) : 0 < ∑ i : Fin m, p i := by
-    apply Finset.sum_pos
-    · intro i hi
-      exact hs (p i) ((Fintype.mem_piFinset.mp hp) i)
-    · exact ⟨⟨0, hm⟩, Finset.mem_univ _⟩
-  have htermzero (p : Fin m → ℤ) (hp : p ∈ P) :
-      (∫ x in (0 : ℝ)..T, ∏ i : Fin m, c (p i) * Complex.exp (Complex.I * ((p i : ℝ) * x))) = 0 := by
-    calc
-      (∫ x in (0 : ℝ)..T, ∏ i : Fin m, c (p i) * Complex.exp (Complex.I * ((p i : ℝ) * x))) =
-          ∫ x in (0 : ℝ)..T, (∏ i : Fin m, c (p i)) * Complex.exp
-            (Complex.I * ((∑ i : Fin m, (p i : ℝ)) * x)) := by
-              apply intervalIntegral.integral_congr
-              intro x hx
-              convert hprod p x using 1 <;> push_cast <;> rfl
-      _ = (∏ i : Fin m, c (p i)) *
-            ∫ x in (0 : ℝ)..T, Complex.exp (Complex.I * ((∑ i : Fin m, (p i : ℝ)) * x)) :=
-              intervalIntegral.integral_const_mul _ _
-      _ = 0 := by
-        have hfreq : (∑ i : Fin m, p i) ≠ 0 := ne_of_gt (hsumpos p hp)
-        have hz := OMA.S_mo_278904.integral_character_zero (∑ i : Fin m, p i) hfreq
-        simpa [T, Int.cast_sum, mul_assoc] using congrArg
-          (fun v : ℂ => (∏ i : Fin m, c (p i)) * v) hz
-  have hsum : (∫ x in (0 : ℝ)..T,
-      ∑ p ∈ P, ∏ i : Fin m, c (p i) * Complex.exp (Complex.I * ((p i : ℝ) * x))) = 0 := by
-    rw [intervalIntegral.integral_finsetSum (fun p hp => htermint p)]
-    apply Finset.sum_eq_zero
-    intro p hp
-    exact htermzero p hp
-  have hswap : (∫ x in (0 : ℝ)..T, positivePoly s c x ^ m) =
-      ∫ x in (0 : ℝ)..T,
-        ∑ p ∈ P, ∏ i : Fin m, c (p i) * Complex.exp (Complex.I * ((p i : ℝ) * x)) := by
-    apply intervalIntegral.integral_congr
-    intro x hx
-    exact hpow x
-  rw [hswap]
-  simpa [T] using hsum
-
-/-- A pointwise quartic comparison suited to analytic polynomials. -/
-theorem norm_four_le (z : ℂ) :
-    ‖z‖ ^ 4 ≤ 48 * |z.re| ^ 4 + 2 * (z ^ 4).re := by
-  have hnorm : ‖z‖ ^ 4 = z.re ^ 4 + 2 * z.re ^ 2 * z.im ^ 2 + z.im ^ 4 := by
-    have h2 : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
-      simpa [pow_two] using (RCLike.norm_sq_eq_def (z := z))
-    rw [show ‖z‖ ^ 4 = (‖z‖ ^ 2) ^ 2 by ring, h2]
-    ring
-  have h2re : (z ^ 2).re = z.re ^ 2 - z.im ^ 2 := by
-    rw [pow_two, Complex.mul_re]
-    ring
-  have h2im : (z ^ 2).im = 2 * z.re * z.im := by
-    rw [pow_two, Complex.mul_im]
-    ring
-  have h4re : (z ^ 4).re = z.re ^ 4 - 6 * z.re ^ 2 * z.im ^ 2 + z.im ^ 4 := by
-    rw [show z ^ 4 = z ^ 2 * z ^ 2 by ring, Complex.mul_re, h2re, h2im]
-    ring
-  rw [hnorm, h4re]
-  have habs : |z.re| ^ 4 = z.re ^ 4 := by rw [← abs_pow, abs_of_nonneg (by positivity)]
-  rw [habs]
-  nlinarith [sq_nonneg (z.im ^ 2 - 7 * z.re ^ 2)]
-
-/-- A coarse sextic comparison with a fixed coefficient. -/
-theorem norm_six_le (z : ℂ) :
-    ‖z‖ ^ 6 ≤ 40000 * |z.re| ^ 6 - 2 * (z ^ 6).re := by
-  have hnorm : ‖z‖ ^ 6 = z.re ^ 6 + 3 * z.re ^ 4 * z.im ^ 2 +
-      3 * z.re ^ 2 * z.im ^ 4 + z.im ^ 6 := by
-    have h2 : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
-      simpa [pow_two] using (RCLike.norm_sq_eq_def (z := z))
-    rw [show ‖z‖ ^ 6 = (‖z‖ ^ 2) ^ 3 by ring, h2]
-    ring
-  have h2re : (z ^ 2).re = z.re ^ 2 - z.im ^ 2 := by
-    rw [pow_two, Complex.mul_re]
-    ring
-  have h2im : (z ^ 2).im = 2 * z.re * z.im := by
-    rw [pow_two, Complex.mul_im]
-    ring
-  have h3re : (z ^ 3).re = z.re ^ 3 - 3 * z.re * z.im ^ 2 := by
-    rw [show z ^ 3 = z ^ 2 * z by ring, Complex.mul_re, h2re, h2im]
-    ring
-  have h3im : (z ^ 3).im = 3 * z.re ^ 2 * z.im - z.im ^ 3 := by
-    rw [show z ^ 3 = z ^ 2 * z by ring, Complex.mul_im, h2re, h2im]
-    ring
-  have h6re : (z ^ 6).re = z.re ^ 6 - 15 * z.re ^ 4 * z.im ^ 2 +
-      15 * z.re ^ 2 * z.im ^ 4 - z.im ^ 6 := by
-    rw [show z ^ 6 = z ^ 3 * z ^ 3 by ring, Complex.mul_re, h3re, h3im]
-    ring
-  rw [hnorm, h6re]
-  have habs : |z.re| ^ 6 = z.re ^ 6 := by rw [← abs_pow, abs_of_nonneg (by positivity)]
-  rw [habs]
-  by_cases h : z.im ^ 2 ≤ 33 * z.re ^ 2
-  · have hsq : z.im ^ 4 ≤ 1089 * z.re ^ 4 := by
-      nlinarith [sq_nonneg (z.im ^ 2 - 33 * z.re ^ 2)]
-    have hmul : z.re ^ 2 * z.im ^ 4 ≤ 1089 * z.re ^ 6 := by
-      have hx : 0 ≤ z.re ^ 2 := by positivity
-      nlinarith [mul_le_mul_of_nonneg_left hsq hx]
-    have hx6 : 0 ≤ z.re ^ 6 := by positivity
-    have hxy : 0 ≤ z.re ^ 4 * z.im ^ 2 := by positivity
-    have hy6 : 0 ≤ z.im ^ 6 := by positivity
-    nlinarith [hmul, hx6, hxy, hy6]
-  · have hmul : 33 * z.re ^ 2 * z.im ^ 4 ≤ z.im ^ 6 := by
-      have hy : 0 ≤ z.im ^ 4 := by positivity
-      nlinarith [mul_nonneg (sub_nonneg.mpr (le_of_not_ge h)) hy]
-    have hx6 : 0 ≤ z.re ^ 6 := by positivity
-    have hxy : 0 ≤ z.re ^ 4 * z.im ^ 2 := by positivity
-    have hy6 : 0 ≤ z.im ^ 6 := by positivity
-    nlinarith [hmul, hx6, hxy, hy6]
-
-
 
 end OMA.S_mo_278904.PositiveModes
 end
@@ -2707,24 +2343,6 @@ theorem modes_poly {b : ℤ} (s : Finset ℤ) (c : ℤ → ℂ) (hs : ∀ k ∈ 
     have he : positivePoly (insert k s) c = modeTerm k (c k) + positivePoly s c := by
       funext x; simp [positivePoly,modeTerm,Finset.sum_insert hk]
     rw [he]; exact .add (.term _ _ (hs _ (by simp))) (ih (fun n hn => hs _ (by simp [hn])))
-
-theorem modes_reflect (s : Finset ℤ) (c : ℤ → ℂ) (hs : ∀ k ∈ s, k ≤ 0) :
-    Modes 0 (fun x => conj (-positivePoly s c x)) := by
-  induction s using Finset.induction_on with
-  | empty =>
-    have he : (fun x => conj (-positivePoly ∅ c x)) = 0 := by funext x; simp [positivePoly]
-    rw [he]; exact .zero
-  | @insert k s hk ih =>
-    have he : (fun x => conj (-positivePoly (insert k s) c x)) =
-        modeTerm (-k) (-conj (c k)) + (fun x => conj (-positivePoly s c x)) := by
-      funext x
-      simp only [positivePoly,Finset.sum_insert hk,map_neg,map_add,map_mul,←Complex.exp_conj,
-        Complex.conj_I,Complex.conj_ofReal,Pi.add_apply,modeTerm,Int.cast_neg]
-      push_cast
-      ring_nf
-    rw [he]; apply Modes.add
-    · exact .term _ _ (neg_nonneg.mpr (hs _ (by simp)))
-    · exact ih (fun n hn => hs _ (by simp [hn]))
 
 end OMA.S_mo_278904.PositiveModes
 end
@@ -2923,50 +2541,6 @@ section
 open MeasureTheory
 open scoped ComplexConjugate
 namespace OMA.S_mo_278904.PositiveModes
-
-/-- Uniform strict positive-frequency Fourier projection, in every positive
-even moment. The zero frequency belongs to the nonpositive part. -/
-theorem halfline_bound (m : ℕ) (hm : 0 < m) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (s : Finset ℤ) (c : ℤ → ℂ),
-      (∫ x in (0:ℝ)..2*Real.pi, ‖positivePoly (s.filter (fun k => 0<k)) c x‖^(2*m)) ≤
-      C*(∫ x in (0:ℝ)..2*Real.pi, ‖positivePoly s c x‖^(2*m)) := by
-  obtain ⟨K,hK,hk⟩ := projection_scalar m hm
-  refine ⟨K,hK,?_⟩
-  intro s c
-  let posS := s.filter (fun k => 0<k)
-  let negS := s.filter (fun k => ¬0<k)
-  let g := positivePoly posS c
-  let f := positivePoly s c
-  let h := positivePoly negS c
-  have split (x : ℝ) : f x = g x + h x := by
-    exact (Finset.sum_filter_add_sum_filter_not s (fun k => 0<k) _).symm
-  have hg : Modes 1 g := modes_poly _ _ (fun k hk' => by
-    have := (Finset.mem_filter.mp hk').2; omega)
-  have hh : Modes 0 (fun x => conj (-h x)) := modes_reflect _ _ (fun k h => by
-    have := (Finset.mem_filter.mp h).2; omega)
-  let corr := (g * (fun x => conj (-h x))) ^ m
-  have hc : Modes ((m:ℤ)*(1+0)) corr := (hg.mul hh).pow m
-  have hz := hc.mean_zero (by simp; exact_mod_cast hm)
-  let T := 2*Real.pi
-  have hi := hc.cont.intervalIntegrable (μ := volume) 0 T
-  have hzero : (∫ x in 0..T, (corr x).re) = 0 := by
-    change (∫ x in 0..T, RCLike.reCLM (corr x)) = 0
-    rw [RCLike.reCLM.intervalIntegral_comp_comm hi, hz]
-    simp
-  have hcf : Continuous f := by unfold f positivePoly; fun_prop
-  have h₁ := (hg.cont.norm.pow (2*m)).intervalIntegrable (μ := volume) 0 T
-  have h₂ := ((continuous_const (y := K)).mul (hcf.norm.pow (2*m))).intervalIntegrable (μ := volume) 0 T
-  have h₃ := ((continuous_const (y := (2:ℝ))).mul (Complex.continuous_re.comp hc.cont)).intervalIntegrable (μ := volume) 0 T
-  change IntervalIntegrable (fun x => K*‖f x‖^(2*m)) volume 0 T at h₂
-  change IntervalIntegrable (fun x => 2*(corr x).re) volume 0 T at h₃
-  have hdom (x : ℝ) : ‖g x‖^(2*m) ≤ K*‖f x‖^(2*m)+2*(corr x).re := by
-    have he : g x - f x = -h x := by rw [split]; abel
-    simpa only [he, corr,Pi.pow_apply,Pi.mul_apply] using hk (g x) (f x)
-  calc
-    _ ≤ ∫ x in 0..T, K*‖f x‖^(2*m)+2*(corr x).re :=
-      intervalIntegral.integral_mono_on (by dsimp [T]; positivity) h₁ (h₂.add h₃) (fun x _ => hdom x)
-    _ = _ := by rw [intervalIntegral.integral_add h₂ h₃,intervalIntegral.integral_const_mul,
-                        intervalIntegral.integral_const_mul,hzero,mul_zero,add_zero]
 
 end OMA.S_mo_278904.PositiveModes
 end

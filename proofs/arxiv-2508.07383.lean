@@ -1,9 +1,8 @@
 import OMAStatements.S_arxiv_2508_07383
-import Mathlib
 
 open OMA.S_arxiv_2508_07383
 
-private lemma es (a b c d : ℤ) (ha : 0 < a) (hb : 0 < b) (hbc : b < c) (hcd : c < d)
+lemma es (a b c d : ℤ) (ha : 0 < a) (hb : 0 < b) (hbc : b < c) (hcd : c < d)
     (h : 4 * b * c * d = a * (c * d + b * d + b * c)) : ErdosStrausSolvable a := by
   have hc := hb.trans hbc; have hd := hc.trans hcd
   refine ⟨b, c, d, hb, hc, hd, hbc.ne, (hbc.trans hcd).ne, hcd.ne, ?_⟩
@@ -12,8 +11,7 @@ private lemma es (a b c d : ℤ) (ha : 0 < a) (hb : 0 < b) (hbc : b < c) (hcd : 
   have hc' : (c : ℚ) ≠ 0 := by exact_mod_cast hc.ne'
   have hd' : (d : ℚ) ≠ 0 := by exact_mod_cast hd.ne'
   have h' : (4 : ℚ) * b * c * d = a * (c * d + b * d + b * c) := by exact_mod_cast h
-  rw [div_add_div _ _ hb' hc', div_add_div _ _ (mul_ne_zero hb' hc') hd',
-    div_eq_div_iff ha' (mul_ne_zero (mul_ne_zero hb' hc') hd')]
+  field_simp
   linear_combination h'
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2508_07383.main := by
@@ -50,3 +48,4 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2508_07383.main := by
     exact es _ (2 * ym) (ym * K) (2 * ym * K)
       (by unfold p3; nlinarith) (by linarith) (by nlinarith) (by nlinarith)
       (by unfold p3; dsimp [ym, M, K]; ring)
+

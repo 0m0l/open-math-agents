@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a276102
 import Mathlib
+set_option maxHeartbeats 1000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 /-!
 Proof of the fractional-index integrality claim for OEIS A276102.
@@ -148,19 +152,6 @@ lemma ffact_half_even (t : ℕ) (ht : t % 2 = 0) : ffact ((t : ℝ) / 2) = ((t /
   have he : (t : ℝ) / 2 = ((t / 2 : ℕ) : ℝ) := by
     rw [Nat.cast_div (Nat.dvd_of_mod_eq_zero ht) (by norm_num)]; norm_num
   rw [he, ffact_nat]
-
-lemma ffact_half_odd (t : ℕ) (ht : t % 2 = 1) :
-    ffact ((t : ℝ) / 2) = (t.factorial : ℝ) * Real.Gamma (1/2) / (2^t * ((t/2).factorial : ℝ)) := by
-  obtain ⟨h, rfl⟩ : ∃ h, t = 2*h+1 := ⟨t/2, by omega⟩
-  rw [show (2*h+1)/2 = h by omega]
-  rw [ffact, show ((2 * h + 1 : ℕ) : ℝ) / 2 + 1 = (h : ℝ) + 1 + 1/2 by push_cast; ring,
-    Real.Gamma_nat_add_one_add_half, Real.Gamma_one_half_eq,
-    Nat.factorial_eq_mul_doubleFactorial, Nat.doubleFactorial_two_mul]
-  push_cast
-  rw [show 2*h+1 = h+h+1 by omega]
-  simp only [pow_add, pow_one]
-  field_simp
-
 
 /-! Progression products for the fractional arguments with denominator 5. -/
 
@@ -357,7 +348,6 @@ lemma pow_mod_D (p k : ℕ) (hp : p.Prime) (hp0 : p ≠ 5) : (p ^ k) % 5 = 1 ∨
     exact hp0 this.symm
   omega
 
-set_option maxRecDepth 20000 in
 lemma base_case (n : ℕ) (hn : n % 2 = 0) : ∃ z : ℤ, ffact (15 * (n : ℝ)) * ffact ((n : ℝ) / 2) / (ffact (15 * (n : ℝ) / 2) * ffact (5 * (n : ℝ)) * ffact (3 * (n : ℝ))) = z := by
   rw [show (3 : ℝ) * n = ((3 * n : ℕ) : ℝ) by push_cast; ring, show (5 : ℝ) * n = ((5 * n : ℕ) : ℝ) by push_cast; ring, show (15 : ℝ) * n = ((15 * n : ℕ) : ℝ) by push_cast; ring]
   simp only [ffact_nat]
@@ -371,8 +361,6 @@ lemma base_case (n : ℕ) (hn : n % 2 = 0) : ∃ z : ℤ, ffact (15 * (n : ℝ))
   push_cast
   field_simp
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1000000 in
 lemma core0 (t v : ℕ) (hv : v < 30) :
     ((15 * t + v / 2) + (10 * t + v / 3)) + (((30 * t + v + 5 - 1) / 5 - (5 * t + v / 6 + 5 - 1) / 5)) ≤ (30 * t + v) := by
   have key : ∀ w < 30, (w / 2 + w / 3) + (((w + 5 - 1) / 5 - (w / 6 + 5 - 1) / 5)) ≤ w ∧ (w / 6 + 5 - 1) / 5 ≤ (w + 5 - 1) / 5 := by decide +kernel
@@ -387,8 +375,6 @@ lemma core0 (t v : ℕ) (hv : v < 30) :
   generalize v / 6 = x6 at k ⊢
   omega
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1000000 in
 lemma core1 (t v : ℕ) (hv : v < 30) :
     ((15 * t + v / 2) + (10 * t + v / 3)) + (((30 * t + v + 5 - 2) / 5 - (5 * t + v / 6 + 5 - 2) / 5)) ≤ (30 * t + v) := by
   have key : ∀ w < 30, (w / 2 + w / 3) + (((w + 5 - 2) / 5 - (w / 6 + 5 - 2) / 5)) ≤ w ∧ (w / 6 + 5 - 2) / 5 ≤ (w + 5 - 2) / 5 := by decide +kernel
@@ -403,8 +389,6 @@ lemma core1 (t v : ℕ) (hv : v < 30) :
   generalize v / 6 = x6 at k ⊢
   omega
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1000000 in
 lemma core2 (t v : ℕ) (hv : v < 30) :
     ((15 * t + v / 2) + (10 * t + v / 3)) + (((30 * t + v + 5 - 3) / 5 - (5 * t + v / 6 + 5 - 3) / 5)) ≤ (30 * t + v) := by
   have key : ∀ w < 30, (w / 2 + w / 3) + (((w + 5 - 3) / 5 - (w / 6 + 5 - 3) / 5)) ≤ w ∧ (w / 6 + 5 - 3) / 5 ≤ (w + 5 - 3) / 5 := by decide +kernel
@@ -419,8 +403,6 @@ lemma core2 (t v : ℕ) (hv : v < 30) :
   generalize v / 6 = x6 at k ⊢
   omega
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1000000 in
 lemma core3 (t v : ℕ) (hv : v < 30) :
     ((15 * t + v / 2) + (10 * t + v / 3)) + (((30 * t + v + 5 - 4) / 5 - (5 * t + v / 6 + 5 - 4) / 5)) ≤ (30 * t + v) := by
   have key : ∀ w < 30, (w / 2 + w / 3) + (((w + 5 - 4) / 5 - (w / 6 + 5 - 4) / 5)) ≤ w ∧ (w / 6 + 5 - 4) / 5 ≤ (w + 5 - 4) / 5 := by decide +kernel
@@ -435,30 +417,6 @@ lemma core3 (t v : ℕ) (hv : v < 30) :
   generalize v / 6 = x6 at k ⊢
   omega
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1000000 in
 lemma local_aux (n q r : ℕ) (hq : 0 < q) (hr : 1 * n % 5 * inv5 q % 5 = r)
     (hcore : ∀ t v : ℕ, v < 30 → ((15 * t + v / 2) + (10 * t + v / 3)) +
       (((30 * t + v + 5 - r) / 5 - (5 * t + v / 6 + 5 - r) / 5)) ≤ (30 * t + v)) :

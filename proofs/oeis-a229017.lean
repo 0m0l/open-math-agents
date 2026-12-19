@@ -414,629 +414,330 @@ end SlidingMedian
 namespace SlidingMedian
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock0 : chunk fanGood 512 16 0 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock1 : chunk fanGood 512 16 1 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock2 : chunk fanGood 512 16 2 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock3 : chunk fanGood 512 16 3 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock4 : chunk fanGood 512 16 4 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock5 : chunk fanGood 512 16 5 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock6 : chunk fanGood 512 16 6 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock7 : chunk fanGood 512 16 7 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock8 : chunk fanGood 512 16 8 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock9 : chunk fanGood 512 16 9 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock10 : chunk fanGood 512 16 10 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock11 : chunk fanGood 512 16 11 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock12 : chunk fanGood 512 16 12 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock13 : chunk fanGood 512 16 13 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock14 : chunk fanGood 512 16 14 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock15 : chunk fanGood 512 16 15 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock16 : chunk fanGood 512 16 16 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock17 : chunk fanGood 512 16 17 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock18 : chunk fanGood 512 16 18 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock19 : chunk fanGood 512 16 19 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock20 : chunk fanGood 512 16 20 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock21 : chunk fanGood 512 16 21 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock22 : chunk fanGood 512 16 22 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock23 : chunk fanGood 512 16 23 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock24 : chunk fanGood 512 16 24 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock25 : chunk fanGood 512 16 25 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock26 : chunk fanGood 512 16 26 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock27 : chunk fanGood 512 16 27 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock28 : chunk fanGood 512 16 28 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock29 : chunk fanGood 512 16 29 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock30 : chunk fanGood 512 16 30 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CFanBlock31 : chunk fanGood 512 16 31 = true := by decide +kernel
 set_option maxHeartbeats 10000000 in
+set_option maxHeartbeats 400000000 in
 private theorem CFanAll : (List.range 512).all fanGood = true := by
   apply all_of_chunks (k := 16) (blocks := 32) (by decide) (by decide)
   intro q
-  fin_cases q
-  · exact CFanBlock0
-  · exact CFanBlock1
-  · exact CFanBlock2
-  · exact CFanBlock3
-  · exact CFanBlock4
-  · exact CFanBlock5
-  · exact CFanBlock6
-  · exact CFanBlock7
-  · exact CFanBlock8
-  · exact CFanBlock9
-  · exact CFanBlock10
-  · exact CFanBlock11
-  · exact CFanBlock12
-  · exact CFanBlock13
-  · exact CFanBlock14
-  · exact CFanBlock15
-  · exact CFanBlock16
-  · exact CFanBlock17
-  · exact CFanBlock18
-  · exact CFanBlock19
-  · exact CFanBlock20
-  · exact CFanBlock21
-  · exact CFanBlock22
-  · exact CFanBlock23
-  · exact CFanBlock24
-  · exact CFanBlock25
-  · exact CFanBlock26
-  · exact CFanBlock27
-  · exact CFanBlock28
-  · exact CFanBlock29
-  · exact CFanBlock30
-  · exact CFanBlock31
+  fin_cases q <;> decide +kernel
 end SlidingMedian
 
 namespace SlidingMedian
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock0 : chunk coreChecks 1615 24 0 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock1 : chunk coreChecks 1615 24 1 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock2 : chunk coreChecks 1615 24 2 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock3 : chunk coreChecks 1615 24 3 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock4 : chunk coreChecks 1615 24 4 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock5 : chunk coreChecks 1615 24 5 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock6 : chunk coreChecks 1615 24 6 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock7 : chunk coreChecks 1615 24 7 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock8 : chunk coreChecks 1615 24 8 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock9 : chunk coreChecks 1615 24 9 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock10 : chunk coreChecks 1615 24 10 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock11 : chunk coreChecks 1615 24 11 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock12 : chunk coreChecks 1615 24 12 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock13 : chunk coreChecks 1615 24 13 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock14 : chunk coreChecks 1615 24 14 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock15 : chunk coreChecks 1615 24 15 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock16 : chunk coreChecks 1615 24 16 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock17 : chunk coreChecks 1615 24 17 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock18 : chunk coreChecks 1615 24 18 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock19 : chunk coreChecks 1615 24 19 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock20 : chunk coreChecks 1615 24 20 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock21 : chunk coreChecks 1615 24 21 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock22 : chunk coreChecks 1615 24 22 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock23 : chunk coreChecks 1615 24 23 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock24 : chunk coreChecks 1615 24 24 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock25 : chunk coreChecks 1615 24 25 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock26 : chunk coreChecks 1615 24 26 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock27 : chunk coreChecks 1615 24 27 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock28 : chunk coreChecks 1615 24 28 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock29 : chunk coreChecks 1615 24 29 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock30 : chunk coreChecks 1615 24 30 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock31 : chunk coreChecks 1615 24 31 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock32 : chunk coreChecks 1615 24 32 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock33 : chunk coreChecks 1615 24 33 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock34 : chunk coreChecks 1615 24 34 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock35 : chunk coreChecks 1615 24 35 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock36 : chunk coreChecks 1615 24 36 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock37 : chunk coreChecks 1615 24 37 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock38 : chunk coreChecks 1615 24 38 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock39 : chunk coreChecks 1615 24 39 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock40 : chunk coreChecks 1615 24 40 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock41 : chunk coreChecks 1615 24 41 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock42 : chunk coreChecks 1615 24 42 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock43 : chunk coreChecks 1615 24 43 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock44 : chunk coreChecks 1615 24 44 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock45 : chunk coreChecks 1615 24 45 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock46 : chunk coreChecks 1615 24 46 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock47 : chunk coreChecks 1615 24 47 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock48 : chunk coreChecks 1615 24 48 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock49 : chunk coreChecks 1615 24 49 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock50 : chunk coreChecks 1615 24 50 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock51 : chunk coreChecks 1615 24 51 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock52 : chunk coreChecks 1615 24 52 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock53 : chunk coreChecks 1615 24 53 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock54 : chunk coreChecks 1615 24 54 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock55 : chunk coreChecks 1615 24 55 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock56 : chunk coreChecks 1615 24 56 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock57 : chunk coreChecks 1615 24 57 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock58 : chunk coreChecks 1615 24 58 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock59 : chunk coreChecks 1615 24 59 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock60 : chunk coreChecks 1615 24 60 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock61 : chunk coreChecks 1615 24 61 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock62 : chunk coreChecks 1615 24 62 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock63 : chunk coreChecks 1615 24 63 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock64 : chunk coreChecks 1615 24 64 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock65 : chunk coreChecks 1615 24 65 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock66 : chunk coreChecks 1615 24 66 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CNodesBlock67 : chunk coreChecks 1615 24 67 = true := by decide +kernel
 set_option maxHeartbeats 10000000 in
+set_option maxHeartbeats 400000000 in
 private theorem CNodesAll : (List.range 1615).all coreChecks = true := by
   apply all_of_chunks (k := 24) (blocks := 68) (by decide) (by decide)
   intro q
-  fin_cases q
-  · exact CNodesBlock0
-  · exact CNodesBlock1
-  · exact CNodesBlock2
-  · exact CNodesBlock3
-  · exact CNodesBlock4
-  · exact CNodesBlock5
-  · exact CNodesBlock6
-  · exact CNodesBlock7
-  · exact CNodesBlock8
-  · exact CNodesBlock9
-  · exact CNodesBlock10
-  · exact CNodesBlock11
-  · exact CNodesBlock12
-  · exact CNodesBlock13
-  · exact CNodesBlock14
-  · exact CNodesBlock15
-  · exact CNodesBlock16
-  · exact CNodesBlock17
-  · exact CNodesBlock18
-  · exact CNodesBlock19
-  · exact CNodesBlock20
-  · exact CNodesBlock21
-  · exact CNodesBlock22
-  · exact CNodesBlock23
-  · exact CNodesBlock24
-  · exact CNodesBlock25
-  · exact CNodesBlock26
-  · exact CNodesBlock27
-  · exact CNodesBlock28
-  · exact CNodesBlock29
-  · exact CNodesBlock30
-  · exact CNodesBlock31
-  · exact CNodesBlock32
-  · exact CNodesBlock33
-  · exact CNodesBlock34
-  · exact CNodesBlock35
-  · exact CNodesBlock36
-  · exact CNodesBlock37
-  · exact CNodesBlock38
-  · exact CNodesBlock39
-  · exact CNodesBlock40
-  · exact CNodesBlock41
-  · exact CNodesBlock42
-  · exact CNodesBlock43
-  · exact CNodesBlock44
-  · exact CNodesBlock45
-  · exact CNodesBlock46
-  · exact CNodesBlock47
-  · exact CNodesBlock48
-  · exact CNodesBlock49
-  · exact CNodesBlock50
-  · exact CNodesBlock51
-  · exact CNodesBlock52
-  · exact CNodesBlock53
-  · exact CNodesBlock54
-  · exact CNodesBlock55
-  · exact CNodesBlock56
-  · exact CNodesBlock57
-  · exact CNodesBlock58
-  · exact CNodesBlock59
-  · exact CNodesBlock60
-  · exact CNodesBlock61
-  · exact CNodesBlock62
-  · exact CNodesBlock63
-  · exact CNodesBlock64
-  · exact CNodesBlock65
-  · exact CNodesBlock66
-  · exact CNodesBlock67
+  fin_cases q <;> decide +kernel
 end SlidingMedian
 
 namespace SlidingMedian
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock0 : chunk stepChecks 1615 32 0 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock1 : chunk stepChecks 1615 32 1 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock2 : chunk stepChecks 1615 32 2 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock3 : chunk stepChecks 1615 32 3 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock4 : chunk stepChecks 1615 32 4 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock5 : chunk stepChecks 1615 32 5 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock6 : chunk stepChecks 1615 32 6 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock7 : chunk stepChecks 1615 32 7 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock8 : chunk stepChecks 1615 32 8 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock9 : chunk stepChecks 1615 32 9 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock10 : chunk stepChecks 1615 32 10 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock11 : chunk stepChecks 1615 32 11 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock12 : chunk stepChecks 1615 32 12 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock13 : chunk stepChecks 1615 32 13 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock14 : chunk stepChecks 1615 32 14 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock15 : chunk stepChecks 1615 32 15 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock16 : chunk stepChecks 1615 32 16 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock17 : chunk stepChecks 1615 32 17 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock18 : chunk stepChecks 1615 32 18 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock19 : chunk stepChecks 1615 32 19 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock20 : chunk stepChecks 1615 32 20 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock21 : chunk stepChecks 1615 32 21 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock22 : chunk stepChecks 1615 32 22 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock23 : chunk stepChecks 1615 32 23 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock24 : chunk stepChecks 1615 32 24 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock25 : chunk stepChecks 1615 32 25 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock26 : chunk stepChecks 1615 32 26 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock27 : chunk stepChecks 1615 32 27 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock28 : chunk stepChecks 1615 32 28 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock29 : chunk stepChecks 1615 32 29 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock30 : chunk stepChecks 1615 32 30 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock31 : chunk stepChecks 1615 32 31 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock32 : chunk stepChecks 1615 32 32 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock33 : chunk stepChecks 1615 32 33 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock34 : chunk stepChecks 1615 32 34 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock35 : chunk stepChecks 1615 32 35 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock36 : chunk stepChecks 1615 32 36 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock37 : chunk stepChecks 1615 32 37 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock38 : chunk stepChecks 1615 32 38 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock39 : chunk stepChecks 1615 32 39 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock40 : chunk stepChecks 1615 32 40 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock41 : chunk stepChecks 1615 32 41 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock42 : chunk stepChecks 1615 32 42 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock43 : chunk stepChecks 1615 32 43 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock44 : chunk stepChecks 1615 32 44 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock45 : chunk stepChecks 1615 32 45 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock46 : chunk stepChecks 1615 32 46 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock47 : chunk stepChecks 1615 32 47 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock48 : chunk stepChecks 1615 32 48 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock49 : chunk stepChecks 1615 32 49 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem CStepsBlock50 : chunk stepChecks 1615 32 50 = true := by decide +kernel
 set_option maxHeartbeats 10000000 in
+set_option maxHeartbeats 400000000 in
 private theorem CStepsAll : (List.range 1615).all stepChecks = true := by
   apply all_of_chunks (k := 32) (blocks := 51) (by decide) (by decide)
   intro q
-  fin_cases q
-  · exact CStepsBlock0
-  · exact CStepsBlock1
-  · exact CStepsBlock2
-  · exact CStepsBlock3
-  · exact CStepsBlock4
-  · exact CStepsBlock5
-  · exact CStepsBlock6
-  · exact CStepsBlock7
-  · exact CStepsBlock8
-  · exact CStepsBlock9
-  · exact CStepsBlock10
-  · exact CStepsBlock11
-  · exact CStepsBlock12
-  · exact CStepsBlock13
-  · exact CStepsBlock14
-  · exact CStepsBlock15
-  · exact CStepsBlock16
-  · exact CStepsBlock17
-  · exact CStepsBlock18
-  · exact CStepsBlock19
-  · exact CStepsBlock20
-  · exact CStepsBlock21
-  · exact CStepsBlock22
-  · exact CStepsBlock23
-  · exact CStepsBlock24
-  · exact CStepsBlock25
-  · exact CStepsBlock26
-  · exact CStepsBlock27
-  · exact CStepsBlock28
-  · exact CStepsBlock29
-  · exact CStepsBlock30
-  · exact CStepsBlock31
-  · exact CStepsBlock32
-  · exact CStepsBlock33
-  · exact CStepsBlock34
-  · exact CStepsBlock35
-  · exact CStepsBlock36
-  · exact CStepsBlock37
-  · exact CStepsBlock38
-  · exact CStepsBlock39
-  · exact CStepsBlock40
-  · exact CStepsBlock41
-  · exact CStepsBlock42
-  · exact CStepsBlock43
-  · exact CStepsBlock44
-  · exact CStepsBlock45
-  · exact CStepsBlock46
-  · exact CStepsBlock47
-  · exact CStepsBlock48
-  · exact CStepsBlock49
-  · exact CStepsBlock50
+  fin_cases q <;> decide +kernel
 end SlidingMedian
 
 namespace SlidingMedian

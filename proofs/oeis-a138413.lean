@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a138413
-import Mathlib
 
 open OMA.S_oeis_a138413
 open PowerSeries
@@ -14,44 +13,28 @@ theorem cXd (F : PowerSeries ℚ) (k : ℕ) : coeff k (X * d⁄dX ℚ F) = coeff
   · simp
   · rw [coeff_succ_X_mul, coeff_derivative]; push_cast; ring
 
-theorem ne_of_cc (p : PowerSeries ℚ) (h : constantCoeff p ≠ 0) : p ≠ 0 := by
-  intro h0; rw [h0, map_zero] at h; exact h rfl
-
 namespace Fq
 
-set_option maxHeartbeats 4000000 in
-theorem ode (F S : PowerSeries ℚ) (hF : F * (3 - S) = 1 - S) (hS : S ^ 2 = 1 - 4 * X) (hS0 : constantCoeff S = 1) :
-    (5 * X) * (F) + (2 * X ^ 2 - 12 * X + 4) * (X * d⁄dX ℚ F) + (4 * X ^ 2 + 7 * X - 2) * (X * d⁄dX ℚ (X * d⁄dX ℚ F)) = 2 * X := by
-  have hF1 := congrArg (d⁄dX ℚ) hF
-  simp only [nC, Derivation.leibniz, derivative_C, smul_eq_mul, map_sub, Derivation.map_one_eq_zero] at hF1
-  try simp only [map_ofNat] at hF1
-  try push_cast at hF1
-  have hF2 := congrArg (d⁄dX ℚ) hF1
-  simp only [nC, Derivation.leibniz, derivative_C, smul_eq_mul, map_add, map_sub, map_zero] at hF2
-  try simp only [map_ofNat] at hF2
-  try push_cast at hF2
-  have hS1 := congrArg (d⁄dX ℚ) hS
-  simp only [nC, Derivation.leibniz, Derivation.leibniz_pow, derivative_X, derivative_C, smul_eq_mul,
-    nsmul_eq_mul, map_sub, Derivation.map_one_eq_zero, mul_one, mul_zero, add_zero] at hS1
-  try simp only [map_ofNat] at hS1
-  try push_cast at hS1
-  have hS2 := congrArg (d⁄dX ℚ) hS1
-  simp only [nC, Derivation.leibniz, Derivation.leibniz_pow, derivative_C, smul_eq_mul,
-    nsmul_eq_mul, map_sub, mul_zero, add_zero, sub_zero, map_zero] at hS2
-  try simp only [map_ofNat] at hS2
-  try push_cast at hS2
-  have key : (X ^ 0 * (-S + 3)) ^ 3 * (X ^ 0 * (2 * S)) ^ 3 * (X ^ 0 * (1)) ^ 5 * (4 * X ^ 4 * (d⁄dX ℚ (d⁄dX ℚ F)) + 6 * X ^ 3 * (d⁄dX ℚ F) + 7 * X ^ 3 * (d⁄dX ℚ (d⁄dX ℚ F)) - 5 * X ^ 2 * (d⁄dX ℚ F) - 2 * X ^ 2 * (d⁄dX ℚ (d⁄dX ℚ F)) + 5 * X * F + 2 * X * (d⁄dX ℚ F) - 2 * X) = 0 := by
-    linear_combination (-192 * X ^ 3 * S + 192 * X ^ 3 + 96 * X ^ 2 * S ^ 2 - 384 * X ^ 2 * S + 384 * X ^ 2 - 24 * X * S ^ 4 + 136 * X * S ^ 3 - 192 * X * S ^ 2) * hS + (384 * X ^ 4 * S - 384 * X ^ 4 + 96 * X ^ 3 * S ^ 3 - 288 * X ^ 3 * S ^ 2 + 672 * X ^ 3 * S - 672 * X ^ 3 - 80 * X ^ 2 * S ^ 3 + 240 * X ^ 2 * S ^ 2 - 192 * X ^ 2 * S + 192 * X ^ 2 + 40 * X * S ^ 5 - 240 * X * S ^ 4 + 392 * X * S ^ 3 - 96 * X * S ^ 2) * hF + (-48 * X ^ 4 * F * S ^ 3 * (d⁄dX ℚ S) + 192 * X ^ 4 * F * S ^ 2 * (d⁄dX ℚ S) + 96 * X ^ 4 * F * S ^ 2 - 144 * X ^ 4 * F * S * (d⁄dX ℚ S) - 384 * X ^ 4 * F * S + 288 * X ^ 4 * F + 48 * X ^ 4 * S ^ 3 * (d⁄dX ℚ S) - 192 * X ^ 4 * S ^ 2 * (d⁄dX ℚ S) - 96 * X ^ 4 * S ^ 2 + 144 * X ^ 4 * S * (d⁄dX ℚ S) + 384 * X ^ 4 * S - 288 * X ^ 4 + 24 * X ^ 3 * F * S ^ 4 - 84 * X ^ 3 * F * S ^ 3 * (d⁄dX ℚ S) - 144 * X ^ 3 * F * S ^ 3 + 336 * X ^ 3 * F * S ^ 2 * (d⁄dX ℚ S) + 384 * X ^ 3 * F * S ^ 2 - 252 * X ^ 3 * F * S * (d⁄dX ℚ S) - 672 * X ^ 3 * F * S + 504 * X ^ 3 * F - 24 * X ^ 3 * S ^ 4 + 84 * X ^ 3 * S ^ 3 * (d⁄dX ℚ S) + 144 * X ^ 3 * S ^ 3 - 336 * X ^ 3 * S ^ 2 * (d⁄dX ℚ S) - 384 * X ^ 3 * S ^ 2 + 252 * X ^ 3 * S * (d⁄dX ℚ S) + 672 * X ^ 3 * S - 504 * X ^ 3 - 20 * X ^ 2 * F * S ^ 4 + 24 * X ^ 2 * F * S ^ 3 * (d⁄dX ℚ S) + 120 * X ^ 2 * F * S ^ 3 - 96 * X ^ 2 * F * S ^ 2 * (d⁄dX ℚ S) - 228 * X ^ 2 * F * S ^ 2 + 72 * X ^ 2 * F * S * (d⁄dX ℚ S) + 192 * X ^ 2 * F * S - 144 * X ^ 2 * F + 20 * X ^ 2 * S ^ 4 - 24 * X ^ 2 * S ^ 3 * (d⁄dX ℚ S) - 120 * X ^ 2 * S ^ 3 + 96 * X ^ 2 * S ^ 2 * (d⁄dX ℚ S) + 228 * X ^ 2 * S ^ 2 - 72 * X ^ 2 * S * (d⁄dX ℚ S) - 192 * X ^ 2 * S + 144 * X ^ 2 + 8 * X * F * S ^ 4 - 48 * X * F * S ^ 3 + 72 * X * F * S ^ 2 - 8 * X * S ^ 4 + 48 * X * S ^ 3 - 72 * X * S ^ 2) * hS1 + (16 * X ^ 4 * F * S ^ 4 - 96 * X ^ 4 * F * S ^ 3 + 144 * X ^ 4 * F * S ^ 2 - 16 * X ^ 4 * S ^ 4 + 96 * X ^ 4 * S ^ 3 - 144 * X ^ 4 * S ^ 2 + 28 * X ^ 3 * F * S ^ 4 - 168 * X ^ 3 * F * S ^ 3 + 252 * X ^ 3 * F * S ^ 2 - 28 * X ^ 3 * S ^ 4 + 168 * X ^ 3 * S ^ 3 - 252 * X ^ 3 * S ^ 2 - 8 * X ^ 2 * F * S ^ 4 + 48 * X ^ 2 * F * S ^ 3 - 72 * X ^ 2 * F * S ^ 2 + 8 * X ^ 2 * S ^ 4 - 48 * X ^ 2 * S ^ 3 + 72 * X ^ 2 * S ^ 2) * hS2 + (-64 * X ^ 4 * S ^ 4 * (d⁄dX ℚ S) + 192 * X ^ 4 * S ^ 3 * (d⁄dX ℚ S) + 48 * X ^ 3 * S ^ 5 - 112 * X ^ 3 * S ^ 4 * (d⁄dX ℚ S) - 288 * X ^ 3 * S ^ 4 + 336 * X ^ 3 * S ^ 3 * (d⁄dX ℚ S) + 432 * X ^ 3 * S ^ 3 - 40 * X ^ 2 * S ^ 5 + 32 * X ^ 2 * S ^ 4 * (d⁄dX ℚ S) + 240 * X ^ 2 * S ^ 4 - 96 * X ^ 2 * S ^ 3 * (d⁄dX ℚ S) - 360 * X ^ 2 * S ^ 3 + 16 * X * S ^ 5 - 96 * X * S ^ 4 + 144 * X * S ^ 3) * hF1 + (32 * X ^ 4 * S ^ 5 - 192 * X ^ 4 * S ^ 4 + 288 * X ^ 4 * S ^ 3 + 56 * X ^ 3 * S ^ 5 - 336 * X ^ 3 * S ^ 4 + 504 * X ^ 3 * S ^ 3 - 16 * X ^ 2 * S ^ 5 + 96 * X ^ 2 * S ^ 4 - 144 * X ^ 2 * S ^ 3) * hF2
-  have hf0 : (X ^ 0 * (-S + 3) : PowerSeries ℚ) ≠ 0 := ne_of_cc _ (by simp [nC, constantCoeff_C, hS0] <;> norm_num)
-  have hf1 : (X ^ 0 * (2 * S) : PowerSeries ℚ) ≠ 0 := ne_of_cc _ (by simp [nC, constantCoeff_C, hS0] <;> norm_num)
-  have hf2 : (X ^ 0 * (1) : PowerSeries ℚ) ≠ 0 := ne_of_cc _ (by simp [constantCoeff_C] <;> norm_num)
-  have hE := (mul_eq_zero.mp key).resolve_left (mul_ne_zero (mul_ne_zero (pow_ne_zero _ hf0) (pow_ne_zero _ hf1)) (pow_ne_zero _ hf2))
-  have th2 : X * d⁄dX ℚ (X * d⁄dX ℚ F) = 1 * X ^ 1 * (d⁄dX ℚ F) + 1 * X ^ 2 * (d⁄dX ℚ (d⁄dX ℚ F)) := by
-    simp only [Derivation.leibniz, derivative_X, smul_eq_mul]
-    try simp only [map_ofNat]
-    ring
-  rw [th2]
-  linear_combination hE
+theorem ode (F S : PowerSeries ℚ) (hF : F * (3 - S) = 1 - S)
+    (hS : S ^ 2 = 1 - 4 * X) (_hS0 : constantCoeff S = 1) :
+    (5 * X) * F + (2 * X ^ 2 - 12 * X + 4) * (X * d⁄dX ℚ F) +
+      (4 * X ^ 2 + 7 * X - 2) * (X * d⁄dX ℚ (X * d⁄dX ℚ F)) = 2 * X := by
+  have z (k : ℕ) [k.AtLeastTwo] : d⁄dX ℚ (OfNat.ofNat k) = 0 := Derivation.map_natCast _ k
+  have hn2 : (2 : ℚ⟦X⟧) ≠ 0 := fun h => by
+    simpa only [nC, constantCoeff_C, map_zero, OfNat.ofNat_ne_zero] using congrArg constantCoeff h
+  have h : (4 + 2 * X) * F = 1 + 2 * X - S :=
+    mul_left_cancel₀ hn2 (by linear_combination (3 + S) * hF + (F - 1) * hS)
+  have eS := congrArg (d⁄dX ℚ) hS
+  have eF := congrArg (d⁄dX ℚ) h
+  simp [Derivation.leibniz, Derivation.leibniz_pow, z] at eS eF
+  have hDS : (1 - 4 * X) * d⁄dX ℚ S = -2 * S :=
+    mul_left_cancel₀ hn2 (by linear_combination S * eS - 2 * d⁄dX ℚ S * hS)
+  have first : (2 - 7 * X - 4 * X ^ 2) * d⁄dX ℚ F + (5 - 2 * X) * F = 2 - 2 * X :=
+    mul_left_cancel₀ hn2 (by linear_combination (1 - 4 * X) * eF + 2 * h - hDS)
+  have e := congrArg (d⁄dX ℚ) first
+  simp [Derivation.leibniz, Derivation.leibniz_pow, z] at e
+  simp [Derivation.leibniz]
+  linear_combination X * first - X ^ 2 * e
 
 end Fq
 
@@ -61,7 +44,6 @@ theorem recF (S F : PowerSeries ℚ) (hF : F * (3 - S) = 1 - S) (hS : S ^ 2 = 1 
   have e := congrArg (coeff n) (Fq.ode F S hF hS hS0)
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
   simp only [show k + 2 - 1 = k + 1 by omega, show k + 2 - 2 = k by omega]
-  norm_num only at e ⊢
   simp only [nC, sub_mul, add_mul, pow_succ, pow_zero, one_mul, mul_assoc, map_add,
     map_sub, coeff_C_mul, cXd, coeff_succ_X_mul, coeff_derivative, coeff_X] at e
   simp at e

@@ -17,9 +17,6 @@ noncomputable def dA (A : Set ℝ) (a b : ℝ) : ℝ := 2 * volume.real (A ∩ I
 def LeftBal (A : Set ℝ) (a b : ℝ) : Prop := a ≤ b ∧ a ∈ A ∧ ∀ x ∈ Icc a b, 0 ≤ dA A a x
 /-- `[a,b]` is right balanced w.r.t. `A`. -/
 def RightBal (A : Set ℝ) (a b : ℝ) : Prop := a ≤ b ∧ b ∈ A ∧ ∀ x ∈ Icc a b, 0 ≤ dA A x b
-/-- `[a,b]` is balanced w.r.t. `A`. -/
-def Bal (A : Set ℝ) (a b : ℝ) : Prop := LeftBal A a b ∧ RightBal A a b
-
 variable {A B : Set ℝ}
 
 lemma fin_inter (A : Set ℝ) (a b : ℝ) : volume (A ∩ Icc a b) ≠ ⊤ :=
@@ -50,41 +47,6 @@ lemma dA_le_len (A : Set ℝ) {a b : ℝ} (hab : a ≤ b) : dA A a b ≤ b - a :
 
 lemma dA_of_disj {a b : ℝ} (h : A ∩ Icc a b = ∅) : dA A a b = -(b - a) := by
   unfold dA; rw [h]; simp
-
-/-- FGY Lemma 3.3. -/
-lemma leftBal_union (hA : MeasurableSet A) {a b c d : ℝ} (hI : LeftBal A a b)
-    (hJ : LeftBal A c d) (hac : a ≤ c) (hcb : c ≤ b) : LeftBal A a (max b d) := by
-  refine ⟨hI.1.trans (le_max_left _ _), hI.2.1, fun x hx => ?_⟩
-  rcases le_or_gt x b with hxb | hxb
-  · exact hI.2.2 x ⟨hx.1, hxb⟩
-  · have hxd : x ≤ d := by
-      rcases le_max_iff.mp hx.2 with h | h
-      · linarith
-      · exact h
-    rw [dA_split hA hac (hcb.trans hxb.le)]
-    have := hI.2.2 c ⟨hac, hcb⟩
-    have := hJ.2.2 x ⟨by linarith, hxd⟩
-    linarith
-
-/-- FGY Lemma 3.3, right-balanced version. -/
-lemma rightBal_union (hA : MeasurableSet A) {a b c d : ℝ} (hI : RightBal A a b)
-    (hJ : RightBal A c d) (hcb : c ≤ b) (hbd : b ≤ d) : RightBal A (min a c) d := by
-  refine ⟨(min_le_right _ _).trans hJ.1, hJ.2.1, fun x hx => ?_⟩
-  rcases le_or_gt c x with hcx | hxc
-  · exact hJ.2.2 x ⟨hcx, hx.2⟩
-  · have hax : a ≤ x := by
-      rcases min_le_iff.mp hx.1 with h | h
-      · exact h
-      · linarith
-    rw [dA_split hA (hxc.le.trans hcb) hbd]
-    have := hI.2.2 x ⟨hax, hxc.le.trans hcb⟩
-    have := hJ.2.2 b ⟨hcb, hbd⟩
-    linarith
-
-lemma nonempty_of_pos {S : Set ℝ} (h : 0 < volume.real S) : S.Nonempty := by
-  by_contra h'
-  rw [not_nonempty_iff_eq_empty] at h'
-  rw [h'] at h; simp at h
 
 /-- Two closed sets filling a nondegenerate interval in measure must meet there. -/
 lemma inter_nonempty (hA : IsClosed A) (hB : IsClosed B) {c d : ℝ} (hcd : c < d)
@@ -135,83 +97,6 @@ lemma inter_nonempty (hA : IsClosed A) (hB : IsClosed B) {c d : ℝ} (hcd : c < 
   rw [hE] at this
   exact not_nonempty_empty this
 
-/-- FGY Lemma 3.5 (with `min I ≤ min J`; the other case is symmetric). -/
-theorem lemma_3_5 (hA : IsClosed A) (hB : IsClosed B) {a b c d : ℝ} (hI : Bal A a b)
-    (hJ : Bal B c d) (hac : a ≤ c) (hcb : c ≤ b) (hd : dA A a b = dA B c d) :
-    ((A ∩ Icc a b) ∩ (B ∩ Icc c d)).Nonempty := by
-  have hAm := hA.measurableSet
-  have hcd := hJ.1.1
-  suffices H : ∃ t, t ∈ A ∧ t ∈ B ∧ c ≤ t ∧ t ≤ b ∧ t ≤ d by
-    obtain ⟨t, h1, h2, h3, h4, h5⟩ := H
-    exact ⟨t, ⟨h1, hac.trans h3, h4⟩, h2, h3, h5⟩
-  rcases eq_or_lt_of_le hcb with hcb' | hcb'
-  · exact ⟨c, by rw [hcb']; exact hI.2.2.1, hJ.1.2.1, le_rfl, hcb, hcd⟩
-  rcases le_or_gt b d with hbd | hdb
-  · have h1 : 0 ≤ dA A c b := hI.2.2.2 c ⟨hac, hcb⟩
-    have h2 : 0 ≤ dA B c b := hJ.1.2.2 b ⟨hcb, hbd⟩
-    unfold dA at h1 h2
-    obtain ⟨t, ht, htA, htB⟩ := inter_nonempty hA hB hcb' (nonempty_of_pos (by linarith))
-      (nonempty_of_pos (by linarith)) (by linarith)
-    exact ⟨t, htA, htB, ht.1, ht.2, ht.2.trans hbd⟩
-  by_cases hAJ : (A ∩ Icc c d).Nonempty
-  · rcases eq_or_lt_of_le hcd with hcd' | hcd'
-    · obtain ⟨t, htA, ht⟩ := hAJ
-      have : t = c := le_antisymm (ht.2.trans hcd'.symm.le) ht.1
-      subst this
-      exact ⟨t, htA, hJ.1.2.1, le_rfl, hcb, hcd⟩
-    · have e1 : dA A a d = dA A a c + dA A c d := dA_split hAm hac hcd
-      have e2 : dA A c b = dA A c d + dA A d b := dA_split hAm hcd hdb.le
-      have e3 : dA A a b = dA A a c + dA A c b := dA_split hAm hac hcb
-      have g1 : 0 ≤ dA A a d := hI.1.2.2 d ⟨hac.trans hcd, hdb.le⟩
-      have g2 : 0 ≤ dA A c b := hI.2.2.2 c ⟨hac, hcb⟩
-      have hsum : 0 ≤ dA A c d + dA B c d := by linarith
-      unfold dA at hsum
-      obtain ⟨t, ht, htA, htB⟩ :=
-        inter_nonempty hA hB hcd' hAJ ⟨c, hJ.1.2.1, le_rfl, hcd⟩ (by linarith)
-      exact ⟨t, htA, htB, ht.1, ht.2.trans hdb.le, ht.2⟩
-  · exfalso
-    rw [not_nonempty_iff_eq_empty] at hAJ
-    have hca : a < c := by
-      rcases eq_or_lt_of_le hac with h | h
-      · have : c ∈ A ∩ Icc c d := ⟨h ▸ hI.1.2.1, le_rfl, hcd⟩
-        rw [hAJ] at this; exact this.elim
-      · exact h
-    obtain ⟨δ, hδ, hsub⟩ := isCompact_Icc.exists_cthickening_subset_open hA.isOpen_compl
-      (show Icc c d ⊆ Aᶜ from fun t ht htA => by
-        have : t ∈ A ∩ Icc c d := ⟨htA, ht⟩
-        rw [hAJ] at this; exact this)
-    set η := min δ (min (c - a) (b - d)) with hηdef
-    have hη : 0 < η := lt_min hδ (lt_min (by linarith) (by linarith))
-    have hη1 : η ≤ δ := min_le_left _ _
-    have hη2 : η ≤ c - a := (min_le_right _ _).trans (min_le_left _ _)
-    have hη3 : η ≤ b - d := (min_le_right _ _).trans (min_le_right _ _)
-    have hgap : A ∩ Icc (c - η) (d + η) = ∅ := by
-      ext t
-      simp only [mem_inter_iff, mem_Icc, mem_empty_iff_false, iff_false, not_and]
-      intro htA ht1 ht2
-      have hm : t ∈ Metric.cthickening δ (Icc c d) := by
-        refine Metric.mem_cthickening_of_dist_le t (max c (min t d)) δ (Icc c d)
-          ⟨le_max_left _ _, max_le hcd (min_le_right _ _)⟩ ?_
-        rw [Real.dist_eq, abs_le]
-        constructor
-        · have : max c (min t d) ≤ t + δ := max_le (by linarith) (by linarith [min_le_left t d])
-          linarith
-        · have : t - δ ≤ min t d := le_min (by linarith) (by linarith)
-          linarith [le_max_right c (min t d)]
-      exact hsub hm htA
-    have hc' : a ≤ c - η := by linarith
-    have hd' : d + η ≤ b := by linarith
-    have hmid : dA A (c - η) (d + η) = -((d + η) - (c - η)) := dA_of_disj hgap
-    have s1 : dA A a (d + η) = dA A a (c - η) + dA A (c - η) (d + η) :=
-      dA_split hAm hc' (by linarith)
-    have s2 : dA A (c - η) b = dA A (c - η) (d + η) + dA A (d + η) b :=
-      dA_split hAm (by linarith) hd'
-    have s3 : dA A a b = dA A a (c - η) + dA A (c - η) b := dA_split hAm hc' (by linarith)
-    have g1 : 0 ≤ dA A a (d + η) := hI.1.2.2 _ ⟨by linarith, hd'⟩
-    have g2 : 0 ≤ dA A (c - η) b := hI.2.2.2 _ ⟨hc', by linarith⟩
-    have g3 : dA B c d ≤ d - c := dA_le_len B hcd
-    linarith
-
 /-- Reflection `y ↦ x - y` preserves discrepancy. -/
 lemma refl_dA (hB : MeasurableSet B) (x p q : ℝ) :
     dA ((fun y => x - y) ⁻¹' B) p q = dA B (x - q) (x - p) := by
@@ -226,14 +111,6 @@ lemma refl_dA (hB : MeasurableSet B) (x p q : ℝ) :
   rw [← hpre, (Measure.measurePreserving_sub_left volume x).measureReal_preimage
     (hB.inter measurableSet_Icc).nullMeasurableSet]
   ring
-
-lemma bal_refl (hB : MeasurableSet B) {c d : ℝ} (x : ℝ) (hJ : Bal B c d) :
-    Bal ((fun y => x - y) ⁻¹' B) (x - d) (x - c) := by
-  refine ⟨⟨by linarith [hJ.1.1], ?_, fun z hz => ?_⟩, ⟨by linarith [hJ.1.1], ?_, fun z hz => ?_⟩⟩
-  · show x - (x - d) ∈ B; rw [sub_sub_cancel]; exact hJ.2.2.1
-  · rw [refl_dA hB, sub_sub_cancel]; exact hJ.2.2.2 _ ⟨by linarith [hz.2], by linarith [hz.1]⟩
-  · show x - (x - c) ∈ B; rw [sub_sub_cancel]; exact hJ.1.2.1
-  · rw [refl_dA hB, sub_sub_cancel]; exact hJ.1.2.2 _ ⟨by linarith [hz.2], by linarith [hz.1]⟩
 
 lemma empty_of_not {S : Set ℝ} {p q : ℝ} (h : ¬ ∃ t ∈ S, p ≤ t ∧ t ≤ q) : S ∩ Icc p q = ∅ := by
   ext t

@@ -17,67 +17,39 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a092067.main := by
   show Nat.Prime (sInf {m : ℕ | 1 < m ∧ m ∣ n ^ m + 1})
   have hne : ({m : ℕ | 1 < m ∧ m ∣ n ^ m + 1} : Set ℕ).Nonempty := by
     rcases Nat.even_or_odd n with he | ho
-    · refine ⟨n + 1, by omega, ?_⟩
-      have h := Odd.nat_add_dvd_pow_add_pow n 1 (show Odd (n + 1) from he.add_one)
-      simpa using h
-    · exact ⟨2, by norm_num, (ho.pow.add_one).two_dvd⟩
-  have hm := Nat.sInf_mem hne
-  have hmin : ∀ k < sInf {m : ℕ | 1 < m ∧ m ∣ n ^ m + 1}, ¬ (1 < k ∧ k ∣ n ^ k + 1) :=
-    fun k hk => Nat.notMem_of_lt_sInf hk
-  generalize sInf {m : ℕ | 1 < m ∧ m ∣ n ^ m + 1} = m at hm hmin ⊢
-  obtain ⟨hm1, hmd⟩ := hm
+    · exact ⟨n + 1, by omega, by simpa using Odd.nat_add_dvd_pow_add_pow n 1 he.add_one⟩
+    · exact ⟨2, by norm_num, ho.pow.add_one.two_dvd⟩
+  obtain ⟨hm1, hmd⟩ := Nat.sInf_mem hne
+  have hmin := fun k (hk : k < sInf {m : ℕ | 1 < m ∧ m ∣ n ^ m + 1}) => Nat.notMem_of_lt_sInf hk
+  generalize sInf {m : ℕ | 1 < m ∧ m ∣ n ^ m + 1} = m at hm1 hmd hmin ⊢
   by_contra hnp
-  set p := m.minFac with hpdef
-  have hp : p.Prime := Nat.minFac_prime (by omega)
-  have hpm : p < m := (Nat.not_prime_iff_minFac_lt (by omega)).mp hnp
-  have hpdvd : p ∣ m := Nat.minFac_dvd m
-  have hpn : p ∣ n ^ m + 1 := dvd_trans hpdvd hmd
+  have hp : m.minFac.Prime := Nat.minFac_prime (by omega)
+  have hpm := (Nat.not_prime_iff_minFac_lt (by omega)).mp hnp
+  have hpn := (Nat.minFac_dvd m).trans hmd
+  generalize hpd : m.minFac = p at hp hpm hpn
   by_cases h2 : p = 2
-  · -- n must be odd, and then 2 works
-    have hodd : Odd n := by
-      rcases Nat.even_or_odd n with he | ho
-      · exfalso
-        have h2n : 2 ∣ n ^ m := dvd_pow (even_iff_two_dvd.mp he) (by omega)
-        rw [h2] at hpn
-        omega
-      · exact ho
-    exact hmin 2 (by omega) ⟨by norm_num, (hodd.pow.add_one).two_dvd⟩
-  · have hfact : Fact p.Prime := ⟨hp⟩
-    have hx : ((n : ZMod p)) ^ m + 1 = 0 := by
-      have := (ZMod.natCast_eq_zero_iff (n ^ m + 1) p).mpr hpn
-      push_cast at this
-      exact this
-    have hx0 : (n : ZMod p) ≠ 0 := by
-      intro h0
-      rw [h0, zero_pow (by omega), zero_add] at hx
-      exact one_ne_zero hx
-    have hcop : Nat.Coprime m (p - 1) := by
-      apply Nat.coprime_of_dvd
-      intro q hq hqm hqp
-      have hq2 := hq.two_le
-      have hqle : q ≤ p - 1 := Nat.le_of_dvd (by have := hp.two_le; omega) hqp
-      have := Nat.minFac_le_of_dvd hq2 hqm
-      omega
-    have hA : ((n : ZMod p)) ^ (m * 2) = 1 := by
-      rw [pow_mul, show ((n : ZMod p)) ^ m = -1 by linear_combination hx]
-      norm_num
-    have hB : ((n : ZMod p)) ^ (p - 1) = 1 := ZMod.pow_card_sub_one_eq_one hx0
-    have hG : ((n : ZMod p)) ^ (Nat.gcd (m * 2) (p - 1)) = 1 := pow_gcd_eq_one.mpr ⟨hA, hB⟩
-    rw [Nat.Coprime.gcd_mul_left_cancel 2 hcop] at hG
-    have hsq : ((n : ZMod p)) * (n : ZMod p) = 1 := by
-      obtain ⟨c, hc⟩ := Nat.gcd_dvd_left 2 (p - 1)
-      rw [← pow_two, hc, pow_mul, hG, one_pow]
-    rcases mul_self_eq_one_iff.mp hsq with h1 | h1
-    · rw [h1, one_pow] at hx
-      have h22 : ((2 : ℕ) : ZMod p) = 0 := by
-        push_cast
-        linear_combination hx
-      have := Nat.le_of_dvd (by norm_num) ((ZMod.natCast_eq_zero_iff 2 p).mp h22)
-      have := hp.two_le
-      omega
-    · apply hmin p hpm
-      refine ⟨hp.one_lt, ?_⟩
-      apply (ZMod.natCast_eq_zero_iff (n ^ p + 1) p).mp
-      push_cast
-      rw [h1, Odd.neg_one_pow (hp.odd_of_ne_two h2)]
-      ring
+  · rw [h2, ← even_iff_two_dvd, Nat.even_add_one, Nat.even_pow] at hpn
+    exact hmin 2 (by omega)
+      ⟨by norm_num, (Nat.not_even_iff_odd.mp fun h => hpn ⟨h, by omega⟩).pow.add_one.two_dvd⟩
+  have := Fact.mk hp
+  have hx : (n : ZMod p) ^ m + 1 = 0 := by exact_mod_cast (ZMod.natCast_eq_zero_iff _ p).mpr hpn
+  have hx0 : (n : ZMod p) ≠ 0 := fun h0 => by simp [h0, zero_pow (by omega : m ≠ 0)] at hx
+  have hcop : Nat.Coprime m (p - 1) := by
+    apply Nat.coprime_of_dvd
+    intro q hq hqm hqp
+    have := Nat.le_of_dvd (by have := hp.two_le; omega) hqp
+    have := hpd ▸ Nat.minFac_le_of_dvd hq.two_le hqm
+    have := hq.two_le
+    omega
+  have hG : (n : ZMod p) ^ Nat.gcd (m * 2) (p - 1) = 1 := pow_gcd_eq_one.mpr
+    ⟨by rw [pow_mul, show (n : ZMod p) ^ m = -1 by linear_combination hx]; norm_num,
+      ZMod.pow_card_sub_one_eq_one hx0⟩
+  rw [Nat.Coprime.gcd_mul_left_cancel 2 hcop] at hG
+  obtain ⟨c, hc⟩ := Nat.gcd_dvd_left 2 (p - 1)
+  rcases mul_self_eq_one_iff.mp (by rw [← pow_two, hc, pow_mul, hG, one_pow] :
+    (n : ZMod p) * n = 1) with h1 | h1
+  · rw [h1, one_pow] at hx
+    exact h2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).1
+      ((ZMod.natCast_eq_zero_iff 2 p).1 (by push_cast; linear_combination hx)))
+  · exact hmin p hpm ⟨hp.one_lt, (ZMod.natCast_eq_zero_iff _ p).mp (by
+      push_cast; rw [h1, Odd.neg_one_pow (hp.odd_of_ne_two h2)]; ring)⟩

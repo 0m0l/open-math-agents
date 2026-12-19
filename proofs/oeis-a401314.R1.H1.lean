@@ -1,5 +1,4 @@
 import OMAReductions.R_oeis_a401314_R1
-import Mathlib
 
 namespace A401314W
 open OMA.S_oeis_a401314
@@ -17,7 +16,6 @@ lemma reach_spec : ∀ f y, reach f y = true → ∃ k, step^[k] y = 2
     · obtain ⟨k, hk⟩ := reach_spec f _ h
       exact ⟨k + 1, by rw [Function.iterate_succ_apply]; exact hk⟩
 
-set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 lemma all_ok : (List.range 1000).all (fun n => reach 150 (2 * n)) = true := by decide +kernel
 

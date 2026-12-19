@@ -1,5 +1,5 @@
 import OMAStatements.S_mo_373182
-import Mathlib
+-- Credit: @uchiha-asha
 
 /-!
 # MathOverflow 373182
@@ -10,7 +10,4 @@ by a separable element is separable (`IntermediateField.isSeparable_adjoin_simpl
 The infinite-degree hypothesis is not needed.
 -/
 
-theorem OMA.solution : type_of% @OMA.S_mo_373182.main := by
-  intro K L Ω _ _ _ _ _ _ _ _ _ _ a ha
-  exact (IntermediateField.isSeparable_adjoin_simple_iff_isSeparable K Ω).mpr
-    (IsSeparable.of_algebra_isSeparable_of_isSeparable K ha)
+theorem OMA.solution : type_of% @OMA.S_mo_373182.main := fun K L Ω _ _ _ _ _ _ _ _ _ _ a ha => (IntermediateField.isSeparable_adjoin_simple_iff_isSeparable K Ω).2 (IsSeparable.of_algebra_isSeparable_of_isSeparable K ha)

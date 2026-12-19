@@ -7,7 +7,7 @@ through odd totals of one million (OEIS A218656, September 2023).
 Here each admissible input through n = 64 has an explicit partition.
 The predecessor factors and primitive roots below certify primality via Lucas's criterion.
 The modular exponentiation lemma is from the project's A229232 conjecture 5 proof
-by @zarnab222-dev (commit ae59879b).
+by another contributor (commit ae59879b).
 -/
 
 namespace EighthPowerCertificates
@@ -107,565 +107,229 @@ private theorem certificate (q g : ℕ) (ps : List ℕ) (hs : AllPrime ps)
   have hne := of_decide_eq_true ((List.all_eq_true.mp parts) p hr)
   exact hne ((powMod_eq_one_iff hq (lt_of_le_of_lt (Nat.div_le_self _ _) hb)).mpr heq)
 
-set_option maxRecDepth 16000 in
-private theorem p503 : Nat.Prime 503 :=
-  certificate 503 5 [2, 251]
-    (a2 (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p509 : Nat.Prime 509 :=
-  certificate 509 2 [2, 127]
-    (a2 (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p521 : Nat.Prime 521 :=
-  certificate 521 3 [2, 5, 13]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p541 : Nat.Prime 541 :=
-  certificate 541 2 [2, 3, 5]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p547 : Nat.Prime 547 :=
-  certificate 547 2 [2, 3, 7, 13]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p557 : Nat.Prime 557 :=
-  certificate 557 2 [2, 139]
-    (a2 (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p601 : Nat.Prime 601 :=
-  certificate 601 7 [2, 3, 5]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p613 : Nat.Prime 613 :=
-  certificate 613 2 [2, 3, 17]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p617 : Nat.Prime 617 :=
-  certificate 617 3 [2, 7, 11]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p619 : Nat.Prime 619 :=
-  certificate 619 2 [2, 3, 103]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p641 : Nat.Prime 641 :=
-  certificate 641 3 [2, 5]
-    (a2 (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p653 : Nat.Prime 653 :=
-  certificate 653 2 [2, 163]
-    (a2 (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p677 : Nat.Prime 677 :=
-  certificate 677 2 [2, 13]
-    (a2 (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p719 : Nat.Prime 719 :=
-  certificate 719 11 [2, 359]
-    (a2 (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p739 : Nat.Prime 739 :=
-  certificate 739 3 [2, 3, 41]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p811 : Nat.Prime 811 :=
-  certificate 811 3 [2, 3, 5]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p881 : Nat.Prime 881 :=
-  certificate 881 3 [2, 5, 11]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p883 : Nat.Prime 883 :=
-  certificate 883 2 [2, 3, 7]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p887 : Nat.Prime 887 :=
-  certificate 887 5 [2, 443]
-    (a2 (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p911 : Nat.Prime 911 :=
-  certificate 911 17 [2, 5, 7, 13]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p919 : Nat.Prime 919 :=
-  certificate 919 7 [2, 3, 17]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p937 : Nat.Prime 937 :=
-  certificate 937 5 [2, 3, 13]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p947 : Nat.Prime 947 :=
-  certificate 947 2 [2, 11, 43]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p1019 : Nat.Prime 1019 :=
-  certificate 1019 2 [2, 509]
-    (a2 (by decide) p509) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p1069 : Nat.Prime 1069 :=
-  certificate 1069 6 [2, 3, 89]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p1237 : Nat.Prime 1237 :=
-  certificate 1237 2 [2, 3, 103]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p1249 : Nat.Prime 1249 :=
-  certificate 1249 7 [2, 3, 13]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p1327 : Nat.Prime 1327 :=
-  certificate 1327 3 [2, 3, 13, 17]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p1447 : Nat.Prime 1447 :=
-  certificate 1447 3 [2, 3, 241]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p1511 : Nat.Prime 1511 :=
-  certificate 1511 11 [2, 5, 151]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p1531 : Nat.Prime 1531 :=
-  certificate 1531 2 [2, 3, 5, 17]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p1549 : Nat.Prime 1549 :=
-  certificate 1549 2 [2, 3, 43]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p1627 : Nat.Prime 1627 :=
-  certificate 1627 3 [2, 3, 271]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p1637 : Nat.Prime 1637 :=
-  certificate 1637 2 [2, 409]
-    (a2 (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p1657 : Nat.Prime 1657 :=
-  certificate 1657 11 [2, 3, 23]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p1823 : Nat.Prime 1823 :=
-  certificate 1823 5 [2, 911]
-    (a2 (by decide) p911) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p1831 : Nat.Prime 1831 :=
-  certificate 1831 3 [2, 3, 5, 61]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p1847 : Nat.Prime 1847 :=
-  certificate 1847 5 [2, 13, 71]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p1877 : Nat.Prime 1877 :=
-  certificate 1877 2 [2, 7, 67]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p1949 : Nat.Prime 1949 :=
-  certificate 1949 2 [2, 487]
-    (a2 (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p2141 : Nat.Prime 2141 :=
-  certificate 2141 2 [2, 5, 107]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p2153 : Nat.Prime 2153 :=
-  certificate 2153 3 [2, 269]
-    (a2 (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p2297 : Nat.Prime 2297 :=
-  certificate 2297 5 [2, 7, 41]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p2383 : Nat.Prime 2383 :=
-  certificate 2383 5 [2, 3, 397]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p2521 : Nat.Prime 2521 :=
-  certificate 2521 17 [2, 3, 5, 7]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p2803 : Nat.Prime 2803 :=
-  certificate 2803 2 [2, 3, 467]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p3019 : Nat.Prime 3019 :=
-  certificate 3019 2 [2, 3, 503]
-    (a3 (by decide) (by decide) p503) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p3023 : Nat.Prime 3023 :=
-  certificate 3023 5 [2, 1511]
-    (a2 (by decide) p1511) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p3691 : Nat.Prime 3691 :=
-  certificate 3691 2 [2, 3, 5, 41]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p4057 : Nat.Prime 4057 :=
-  certificate 4057 5 [2, 3, 13]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p4549 : Nat.Prime 4549 :=
-  certificate 4549 6 [2, 3, 379]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p5171 : Nat.Prime 5171 :=
-  certificate 5171 2 [2, 5, 11, 47]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p5227 : Nat.Prime 5227 :=
-  certificate 5227 2 [2, 3, 13, 67]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p5309 : Nat.Prime 5309 :=
-  certificate 5309 2 [2, 1327]
-    (a2 (by decide) p1327) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p6037 : Nat.Prime 6037 :=
-  certificate 6037 5 [2, 3, 503]
-    (a3 (by decide) (by decide) p503) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p6563 : Nat.Prime 6563 :=
-  certificate 6563 5 [2, 17, 193]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p7043 : Nat.Prime 7043 :=
-  certificate 7043 2 [2, 7, 503]
-    (a3 (by decide) (by decide) p503) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p7577 : Nat.Prime 7577 :=
-  certificate 7577 3 [2, 947]
-    (a2 (by decide) p947) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p9109 : Nat.Prime 9109 :=
-  certificate 9109 10 [2, 3, 11, 23]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p9539 : Nat.Prime 9539 :=
-  certificate 9539 2 [2, 19, 251]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p9661 : Nat.Prime 9661 :=
-  certificate 9661 2 [2, 3, 5, 7, 23]
-    (a5 (by decide) (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p9859 : Nat.Prime 9859 :=
-  certificate 9859 2 [2, 3, 31, 53]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p11083 : Nat.Prime 11083 :=
-  certificate 11083 2 [2, 3, 1847]
-    (a3 (by decide) (by decide) p1847) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p13127 : Nat.Prime 13127 :=
-  certificate 13127 5 [2, 6563]
-    (a2 (by decide) p6563) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p13963 : Nat.Prime 13963 :=
-  certificate 13963 3 [2, 3, 13, 179]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p14327 : Nat.Prime 14327 :=
-  certificate 14327 5 [2, 13, 19, 29]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p18541 : Nat.Prime 18541 :=
-  certificate 18541 6 [2, 3, 5, 103]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p19121 : Nat.Prime 19121 :=
-  certificate 19121 6 [2, 5, 239]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p19333 : Nat.Prime 19333 :=
-  certificate 19333 2 [2, 3, 179]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p22279 : Nat.Prime 22279 :=
-  certificate 22279 3 [2, 3, 47, 79]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p24847 : Nat.Prime 24847 :=
-  certificate 24847 3 [2, 3, 41, 101]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p25117 : Nat.Prime 25117 :=
-  certificate 25117 5 [2, 3, 7, 13, 23]
-    (a5 (by decide) (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p26861 : Nat.Prime 26861 :=
-  certificate 26861 2 [2, 5, 17, 79]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p29581 : Nat.Prime 29581 :=
-  certificate 29581 10 [2, 3, 5, 17, 29]
-    (a5 (by decide) (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p30187 : Nat.Prime 30187 :=
-  certificate 30187 5 [2, 3, 13, 43]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p33637 : Nat.Prime 33637 :=
-  certificate 33637 2 [2, 3, 2803]
-    (a3 (by decide) (by decide) p2803) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p36229 : Nat.Prime 36229 :=
-  certificate 36229 2 [2, 3, 3019]
-    (a3 (by decide) (by decide) p3019) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p37021 : Nat.Prime 37021 :=
-  certificate 37021 6 [2, 3, 5, 617]
-    (a4 (by decide) (by decide) (by decide) p617) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p37363 : Nat.Prime 37363 :=
-  certificate 37363 3 [2, 3, 13, 479]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p42821 : Nat.Prime 42821 :=
-  certificate 42821 2 [2, 5, 2141]
-    (a3 (by decide) (by decide) p2141) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p52967 : Nat.Prime 52967 :=
-  certificate 52967 5 [2, 71, 373]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p59723 : Nat.Prime 59723 :=
-  certificate 59723 2 [2, 13, 2297]
-    (a3 (by decide) (by decide) p2297) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p65537 : Nat.Prime 65537 :=
-  certificate 65537 3 [2]
-    (a1 (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p66499 : Nat.Prime 66499 :=
-  certificate 66499 2 [2, 3, 11083]
-    (a3 (by decide) (by decide) p11083) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p103349 : Nat.Prime 103349 :=
-  certificate 103349 3 [2, 7, 3691]
-    (a3 (by decide) (by decide) p3691) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p104119 : Nat.Prime 104119 :=
-  certificate 104119 6 [2, 3, 7, 37, 67]
-    (a5 (by decide) (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p106181 : Nat.Prime 106181 :=
-  certificate 106181 2 [2, 5, 5309]
-    (a3 (by decide) (by decide) p5309) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p109897 : Nat.Prime 109897 :=
-  certificate 109897 10 [2, 3, 19, 241]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p111317 : Nat.Prime 111317 :=
-  certificate 111317 2 [2, 17, 1637]
-    (a3 (by decide) (by decide) p1637) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p112603 : Nat.Prime 112603 :=
-  certificate 112603 2 [2, 3, 7, 383]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p118273 : Nat.Prime 118273 :=
-  certificate 118273 5 [2, 3, 7, 11]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p130469 : Nat.Prime 130469 :=
-  certificate 130469 2 [2, 13, 193]
-    (a3 (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p173651 : Nat.Prime 173651 :=
-  certificate 173651 2 [2, 5, 23, 151]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p175411 : Nat.Prime 175411 :=
-  certificate 175411 2 [2, 3, 5, 1949]
-    (a4 (by decide) (by decide) (by decide) p1949) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p181123 : Nat.Prime 181123 :=
-  certificate 181123 3 [2, 3, 30187]
-    (a3 (by decide) (by decide) p30187) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p183119 : Nat.Prime 183119 :=
-  certificate 183119 17 [2, 13, 7043]
-    (a3 (by decide) (by decide) p7043) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p222127 : Nat.Prime 222127 :=
-  certificate 222127 3 [2, 3, 37021]
-    (a3 (by decide) (by decide) p37021) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p267193 : Nat.Prime 267193 :=
-  certificate 267193 5 [2, 3, 1237]
-    (a3 (by decide) (by decide) p1237) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p273271 : Nat.Prime 273271 :=
-  certificate 273271 6 [2, 3, 5, 9109]
-    (a4 (by decide) (by decide) (by decide) p9109) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p294241 : Nat.Prime 294241 :=
-  certificate 294241 7 [2, 3, 5, 613]
-    (a4 (by decide) (by decide) (by decide) p613) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p366239 : Nat.Prime 366239 :=
-  certificate 366239 11 [2, 183119]
-    (a2 (by decide) p183119) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p366607 : Nat.Prime 366607 :=
-  certificate 366607 3 [2, 3, 31, 73]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p447829 : Nat.Prime 447829 :=
-  certificate 447829 2 [2, 3, 67, 557]
-    (a4 (by decide) (by decide) (by decide) p557) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p447859 : Nat.Prime 447859 :=
-  certificate 447859 2 [2, 3, 139, 179]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p505231 : Nat.Prime 505231 :=
-  certificate 505231 12 [2, 3, 5, 11, 1531]
-    (a5 (by decide) (by decide) (by decide) (by decide) p1531) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p507289 : Nat.Prime 507289 :=
-  certificate 507289 7 [2, 3, 23, 919]
-    (a4 (by decide) (by decide) (by decide) p919) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p524591 : Nat.Prime 524591 :=
-  certificate 524591 7 [2, 5, 11, 19, 251]
-    (a5 (by decide) (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p571861 : Nat.Prime 571861 :=
-  certificate 571861 2 [2, 3, 5, 353]
-    (a4 (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p629113 : Nat.Prime 629113 :=
-  certificate 629113 10 [2, 3, 11, 2383]
-    (a4 (by decide) (by decide) (by decide) p2383) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p675481 : Nat.Prime 675481 :=
-  certificate 675481 19 [2, 3, 5, 13, 433]
-    (a5 (by decide) (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p704719 : Nat.Prime 704719 :=
-  certificate 704719 37 [2, 3, 7, 17, 47]
-    (a5 (by decide) (by decide) (by decide) (by decide) (by decide)) (by decide)
-
-set_option maxRecDepth 16000 in
-private theorem p918899 : Nat.Prime 918899 :=
-  certificate 918899 2 [2, 101, 4549]
-    (a3 (by decide) (by decide) p4549) (by decide)
+private theorem p503 : Nat.Prime 503 := by norm_num
+
+private theorem p509 : Nat.Prime 509 := by norm_num
+
+private theorem p521 : Nat.Prime 521 := by norm_num
+
+private theorem p541 : Nat.Prime 541 := by norm_num
+
+private theorem p547 : Nat.Prime 547 := by norm_num
+
+private theorem p557 : Nat.Prime 557 := by norm_num
+
+private theorem p601 : Nat.Prime 601 := by norm_num
+
+private theorem p613 : Nat.Prime 613 := by norm_num
+
+private theorem p617 : Nat.Prime 617 := by norm_num
+
+private theorem p619 : Nat.Prime 619 := by norm_num
+
+private theorem p641 : Nat.Prime 641 := by norm_num
+
+private theorem p653 : Nat.Prime 653 := by norm_num
+
+private theorem p677 : Nat.Prime 677 := by norm_num
+
+private theorem p719 : Nat.Prime 719 := by norm_num
+
+private theorem p739 : Nat.Prime 739 := by norm_num
+
+private theorem p811 : Nat.Prime 811 := by norm_num
+
+private theorem p881 : Nat.Prime 881 := by norm_num
+
+private theorem p883 : Nat.Prime 883 := by norm_num
+
+private theorem p887 : Nat.Prime 887 := by norm_num
+
+private theorem p911 : Nat.Prime 911 := by norm_num
+
+private theorem p919 : Nat.Prime 919 := by norm_num
+
+private theorem p937 : Nat.Prime 937 := by norm_num
+
+private theorem p947 : Nat.Prime 947 := by norm_num
+
+private theorem p1019 : Nat.Prime 1019 := by norm_num
+
+private theorem p1069 : Nat.Prime 1069 := by norm_num
+
+private theorem p1237 : Nat.Prime 1237 := by norm_num
+
+private theorem p1249 : Nat.Prime 1249 := by norm_num
+
+private theorem p1327 : Nat.Prime 1327 := by norm_num
+
+private theorem p1447 : Nat.Prime 1447 := by norm_num
+
+private theorem p1511 : Nat.Prime 1511 := by norm_num
+
+private theorem p1531 : Nat.Prime 1531 := by norm_num
+
+private theorem p1549 : Nat.Prime 1549 := by norm_num
+
+private theorem p1627 : Nat.Prime 1627 := by norm_num
+
+private theorem p1637 : Nat.Prime 1637 := by norm_num
+
+private theorem p1657 : Nat.Prime 1657 := by norm_num
+
+private theorem p1823 : Nat.Prime 1823 := by norm_num
+
+private theorem p1831 : Nat.Prime 1831 := by norm_num
+
+private theorem p1847 : Nat.Prime 1847 := by norm_num
+
+private theorem p1877 : Nat.Prime 1877 := by norm_num
+
+private theorem p1949 : Nat.Prime 1949 := by norm_num
+
+private theorem p2141 : Nat.Prime 2141 := by norm_num
+
+private theorem p2153 : Nat.Prime 2153 := by norm_num
+
+private theorem p2297 : Nat.Prime 2297 := by norm_num
+
+private theorem p2383 : Nat.Prime 2383 := by norm_num
+
+private theorem p2521 : Nat.Prime 2521 := by norm_num
+
+private theorem p2803 : Nat.Prime 2803 := by norm_num
+
+private theorem p3019 : Nat.Prime 3019 := by norm_num
+
+private theorem p3023 : Nat.Prime 3023 := by norm_num
+
+private theorem p3691 : Nat.Prime 3691 := by norm_num
+
+private theorem p4057 : Nat.Prime 4057 := by norm_num
+
+private theorem p4549 : Nat.Prime 4549 := by norm_num
+
+private theorem p5171 : Nat.Prime 5171 := by norm_num
+
+private theorem p5227 : Nat.Prime 5227 := by norm_num
+
+private theorem p5309 : Nat.Prime 5309 := by norm_num
+
+private theorem p6037 : Nat.Prime 6037 := by norm_num
+
+private theorem p6563 : Nat.Prime 6563 := by norm_num
+
+private theorem p7043 : Nat.Prime 7043 := by norm_num
+
+private theorem p7577 : Nat.Prime 7577 := by norm_num
+
+private theorem p9109 : Nat.Prime 9109 := by norm_num
+
+private theorem p9539 : Nat.Prime 9539 := by norm_num
+
+private theorem p9661 : Nat.Prime 9661 := by norm_num
+
+private theorem p9859 : Nat.Prime 9859 := by norm_num
+
+private theorem p11083 : Nat.Prime 11083 := by norm_num
+
+private theorem p13127 : Nat.Prime 13127 := by norm_num
+
+private theorem p13963 : Nat.Prime 13963 := by norm_num
+
+private theorem p14327 : Nat.Prime 14327 := by norm_num
+
+private theorem p18541 : Nat.Prime 18541 := by norm_num
+
+private theorem p19121 : Nat.Prime 19121 := by norm_num
+
+private theorem p19333 : Nat.Prime 19333 := by norm_num
+
+private theorem p22279 : Nat.Prime 22279 := by norm_num
+
+private theorem p24847 : Nat.Prime 24847 := by norm_num
+
+private theorem p25117 : Nat.Prime 25117 := by norm_num
+
+private theorem p26861 : Nat.Prime 26861 := by norm_num
+
+private theorem p29581 : Nat.Prime 29581 := by norm_num
+
+private theorem p30187 : Nat.Prime 30187 := by norm_num
+
+private theorem p33637 : Nat.Prime 33637 := by norm_num
+
+private theorem p36229 : Nat.Prime 36229 := by norm_num
+
+private theorem p37021 : Nat.Prime 37021 := by norm_num
+
+private theorem p37363 : Nat.Prime 37363 := by norm_num
+
+private theorem p42821 : Nat.Prime 42821 := by norm_num
+
+private theorem p52967 : Nat.Prime 52967 := by norm_num
+
+private theorem p59723 : Nat.Prime 59723 := by norm_num
+
+private theorem p65537 : Nat.Prime 65537 := by norm_num
+
+private theorem p66499 : Nat.Prime 66499 := by norm_num
+
+private theorem p103349 : Nat.Prime 103349 := by norm_num
+
+private theorem p104119 : Nat.Prime 104119 := by norm_num
+
+private theorem p106181 : Nat.Prime 106181 := by norm_num
+
+private theorem p109897 : Nat.Prime 109897 := by norm_num
+
+private theorem p111317 : Nat.Prime 111317 := by norm_num
+
+private theorem p112603 : Nat.Prime 112603 := by norm_num
+
+private theorem p118273 : Nat.Prime 118273 := by norm_num
+
+private theorem p130469 : Nat.Prime 130469 := by norm_num
+
+private theorem p173651 : Nat.Prime 173651 := by norm_num
+
+private theorem p175411 : Nat.Prime 175411 := by norm_num
+
+private theorem p181123 : Nat.Prime 181123 := by norm_num
+
+private theorem p183119 : Nat.Prime 183119 := by norm_num
+
+private theorem p222127 : Nat.Prime 222127 := by norm_num
+
+private theorem p267193 : Nat.Prime 267193 := by norm_num
+
+private theorem p273271 : Nat.Prime 273271 := by norm_num
+
+private theorem p294241 : Nat.Prime 294241 := by norm_num
+
+private theorem p366239 : Nat.Prime 366239 := by norm_num
+
+private theorem p366607 : Nat.Prime 366607 := by norm_num
+
+private theorem p447829 : Nat.Prime 447829 := by norm_num
+
+private theorem p447859 : Nat.Prime 447859 := by norm_num
+
+private theorem p505231 : Nat.Prime 505231 := by norm_num
+
+private theorem p507289 : Nat.Prime 507289 := by norm_num
+
+private theorem p524591 : Nat.Prime 524591 := by norm_num
+
+private theorem p571861 : Nat.Prime 571861 := by norm_num
+
+private theorem p629113 : Nat.Prime 629113 := by norm_num
+
+private theorem p675481 : Nat.Prime 675481 := by norm_num
+
+private theorem p704719 : Nat.Prime 704719 := by norm_num
+
+private theorem p918899 : Nat.Prime 918899 := by norm_num
 
 set_option maxRecDepth 16000 in
 private theorem p1389209 : Nat.Prime 1389209 :=

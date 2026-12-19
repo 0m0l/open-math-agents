@@ -4,19 +4,19 @@ import FormalConjectures.Wikipedia.BusyBeaver
 
 -- SPDX-License-Identifier: Apache-2.0
 -- Adapted from the Left to Solve proof by MMexicann (PR #35665).
+-- Shortening by @Styrke: track only the blank side selected by the direction.
 -- Earlier proofs: eitanteperman (PR #241) and Abubakar2105 (PR #14286).
 open Turing BusyBeaver Machine
 
 lemma OMA.runs {Γ Λ : Type} [Inhabited Γ] [Inhabited Λ] (M : Machine Γ Λ)
     {a d} (h : M default default = some (some default, ⟨a, d⟩)) k :
-    ∃ T, M.multiStep (init []) k = some ⟨some default, T⟩ ∧ T.head = default ∧
-      (d = .left → T.left = .mk []) ∧ (d = .right → T.right = .mk []) := by
-  induction k with
-  | zero => exact ⟨_, rfl, rfl, fun _ => rfl, fun _ => rfl⟩
+    ∃ L R, M.multiStep (init []) k = some ⟨some default, ⟨default, L, R⟩⟩ ∧
+      (match d with | .left => L | .right => R) = .mk [] := by
+  cases d <;> induction k with
+  | zero => exact ⟨_, _, rfl, rfl⟩
   | succ k ih =>
-    obtain ⟨T, e, hd, hl, hr⟩ := ih
-    refine ⟨_, by simp [e, step, hd, h]; rfl, ?_⟩
-    cases d <;> simp_all [Tape.write, Tape.move]
+    obtain ⟨L, R, e, hb⟩ := ih
+    simp_all [step, Tape.write, Tape.move]
 
 theorem OMA.solution : type_of% @BusyBeaver.BB_1 := by
   let M : Machine Bool Unit := fun _ _ => some (none, ⟨default, .right⟩)
@@ -34,5 +34,5 @@ theorem OMA.solution : type_of% @BusyBeaver.BB_1 := by
   have := Fintype.card_le_one_iff_subsingleton.1 A.Λ_card.le
   obtain rfl := Subsingleton.elim q default
   obtain ⟨k, hk⟩ := (isHalting_iff_exists_haltsAt A.M).1 A.M_isHalting
-  obtain ⟨_, e, -⟩ := runs A.M hr (k + 1)
+  obtain ⟨_, _, e, -⟩ := runs A.M hr (k + 1)
   cases e.symm.trans hk

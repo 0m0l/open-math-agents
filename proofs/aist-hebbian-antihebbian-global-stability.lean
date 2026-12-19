@@ -1490,95 +1490,6 @@ theorem det_deriv_of_left_mul {B : ℝ → Matrix (Fin k) (Fin k) ℝ}
 variable {τ μ : ℝ} {A : Matrix (Fin n) (Fin n) ℝ}
     {W : ℝ → Fin k → Fin n → ℝ} {M : ℝ → Fin k → Fin k → ℝ}
 
-noncomputable def vol (W : ℝ → Fin k → Fin n → ℝ) (E : Matrix (Fin n) (Fin k) ℝ)
-    (t : ℝ) : ℝ := (Matrix.of (W t) * E).det
-
-theorem vol_deriv (sol : IsSolution τ A W M) {E : Matrix (Fin n) (Fin k) ℝ}
-    (hE : A * E = μ • E) {t : ℝ} (ht : 0 ≤ t) :
-    HasDerivWithinAt (vol W E)
-      ((2 * (μ * (Matrix.of (M t))⁻¹.trace - k)) * vol W E t) (Ici 0) t := by
-  let L : Matrix (Fin k) (Fin k) ℝ := (2 : ℝ) • (μ • (Matrix.of (M t))⁻¹ - 1)
-  have hprod : rhsW A (Matrix.of (W t)) (Matrix.of (M t)) * E =
-      L * (Matrix.of (W t) * E) := by
-    simp only [L, rhsW, Matrix.smul_mul, Matrix.sub_mul, Matrix.one_mul,
-      Matrix.mul_assoc, hE, Matrix.mul_smul]
-  have htr : L.trace = 2 * (μ * (Matrix.of (M t))⁻¹.trace - k) := by
-    simp [L]
-  rw [← htr]
-  apply det_deriv_of_left_mul (B := fun u => Matrix.of (W u) * E)
-  intro i j
-  rw [← hprod]
-  simp only [Matrix.mul_apply]
-  apply HasDerivWithinAt.fun_sum
-  intro l _
-  exact (hasDerivWithinAt_pi.mp (hasDerivWithinAt_pi.mp (sol t ht).2.1 i) l).mul_const (E l j)
-
-theorem weighted_vol_sq_monotone (sol : IsSolution τ A W M) (hμ : 0 ≤ μ)
-    {E : Matrix (Fin n) (Fin k) ℝ} (hE : A * E = μ • E) :
-    MonotoneOn (fun t => Real.exp (4 * (k : ℝ) * t) * vol W E t ^ 2) (Ici 0) := by
-  have hd (t : ℝ) (ht : 0 ≤ t) :
-      HasDerivWithinAt (fun u => Real.exp (4 * (k : ℝ) * u) * vol W E u ^ 2)
-        (4 * μ * (Matrix.of (M t))⁻¹.trace * Real.exp (4 * (k : ℝ) * t) *
-          vol W E t ^ 2) (Ici 0) t := by
-    have he := (((hasDerivWithinAt_id t (Ici 0)).const_mul (4 * (k : ℝ))).exp)
-    apply (he.mul ((vol_deriv sol hE ht).pow 2)).congr_deriv
-    simp only [id_eq, Pi.pow_apply]
-    ring
-  apply monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
-    (fun t ht => (hd t ht).continuousWithinAt)
-    (fun t ht => (hd t (interior_subset ht)).mono interior_subset)
-  intro t ht
-  have hp := (sol t (interior_subset ht)).1.inv.posSemidef.trace_nonneg
-  positivity
-
-theorem vol_ne_zero (sol : IsSolution τ A W M) (hμ : 0 ≤ μ)
-    {E : Matrix (Fin n) (Fin k) ℝ} (hE : A * E = μ • E)
-    (h0 : vol W E 0 ≠ 0) {t : ℝ} (ht : 0 ≤ t) : vol W E t ≠ 0 := by
-  have h := weighted_vol_sq_monotone sol hμ hE (a := 0) (b := t) (by simp) ht ht
-  intro hz
-  simp [hz] at h
-  exact h0 h
-
-theorem recurrent_inverse_trace (sol : IsSolution τ A W M) (hμ : 0 ≤ μ)
-    {E : Matrix (Fin n) (Fin k) ℝ} (hE : A * E = μ • E) (h0 : vol W E 0 ≠ 0)
-    {C : ℝ} (hcap : ∀ t, 0 ≤ t → vol W E t ^ 2 ≤ C)
-    {ε T : ℝ} (hε : 0 < ε) (hT : 0 ≤ T) :
-    ∃ t ≥ T, μ * (Matrix.of (M t))⁻¹.trace ≤ (k : ℝ) + ε := by
-  by_contra! hbad
-  let j (t : ℝ) := Real.log (vol W E t ^ 2)
-  let g (t : ℝ) := 4 * (μ * (Matrix.of (M t))⁻¹.trace - k)
-  have hj (t : ℝ) (ht : T ≤ t) : HasDerivWithinAt j (g t) (Ici T) t := by
-    have ht0 := hT.trans ht
-    have hn := vol_ne_zero sol hμ hE h0 ht0
-    have hv := (((vol_deriv sol hE ht0).pow 2).log (pow_ne_zero 2 hn)).mono
-      (Ici_subset_Ici.mpr hT)
-    apply hv.congr_deriv
-    dsimp [g]
-    field_simp
-    ring
-  have hm : MonotoneOn (fun t => j t - 4 * ε * t) (Ici T) := by
-    have hd (t : ℝ) (ht : T ≤ t) : HasDerivWithinAt (fun s => j s - 4 * ε * s)
-        (g t - 4 * ε) (Ici T) t := by
-      simpa only [Pi.sub_def, id_eq, mul_one] using (hj t ht).sub ((hasDerivWithinAt_id t (Ici T)).const_mul (4 * ε))
-    apply monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici T)
-      (fun t ht => (hd t ht).continuousWithinAt)
-      (fun t ht => (hd t (interior_subset ht)).mono interior_subset)
-    intro t ht
-    have h := hbad t (interior_subset ht)
-    dsimp [g]
-    linarith
-  let t := T + (|C - j T| + 1) / (4 * ε)
-  have ht : T ≤ t := by dsimp [t]; exact le_add_of_nonneg_right (by positivity)
-  have hlow := hm (a := T) (b := t) (by simp) ht ht
-  have hpos := sq_pos_of_ne_zero (vol_ne_zero sol hμ hE h0 (hT.trans ht))
-  have hup : j t ≤ C := (Real.log_le_sub_one_of_pos hpos).trans
-    (by linarith [hcap t (hT.trans ht)])
-  have hstep : 4 * ε * t = 4 * ε * T + |C - j T| + 1 := by
-    dsimp [t]
-    field_simp
-    ring
-  linarith [le_abs_self (C - j T)]
-
 end HebbianEigenvolume
 end
 
@@ -2493,10 +2404,6 @@ theorem barrier_deriv_le {k n : ℕ} {L : ℝ} (hL : 0 < L)
     field_simp [hL.ne']
   linarith
 
-def hurwitzLyap2 (α β γ δ s k : ℝ) : ℝ :=
-  let D := α * δ - β * γ
-  (γ ^ 2 + δ ^ 2 + D) * s ^ 2 - 2 * (α * γ + β * δ) * s * k + (α ^ 2 + β ^ 2 + D) * k ^ 2
-
 end HebbianGlobalBounds
 end
 
@@ -2690,45 +2597,8 @@ theorem exists_positive_floor {X : Matrix (Fin k) (Fin k) ℝ} (hX : X.PosDef) :
   rw [inv_inv]
   linarith
 
-private theorem vol_bound {W : ℝ → Fin k → Fin n → ℝ} (E : Matrix (Fin n) (Fin k) ℝ)
-    {C : ℝ} (hC : 0 ≤ C)
-    (hW : ∀ t, 0 ≤ t → (Matrix.of (W t) * (Matrix.of (W t))ᵀ).trace ≤ C) :
-    ∃ D : ℝ, ∀ t, 0 ≤ t → vol W E t ^ 2 ≤ D := by
-  let a : Fin k → Fin n → ℝ := fun _ _ => -(1+C)
-  let b : Fin k → Fin n → ℝ := fun _ _ => 1+C
-  let f (x : Fin k → Fin n → ℝ) := (Matrix.of x * E).det ^ 2
-  have hf : Continuous f := by
-    change Continuous (fun x : Matrix (Fin k) (Fin n) ℝ => (x * E).det ^ 2)
-    fun_prop
-  obtain ⟨D,hD⟩ := (isCompact_Icc (α := Fin k → Fin n → ℝ) (a := a) (b := b)).bddAbove_image hf.continuousOn
-  refine ⟨D, fun t ht => hD ⟨W t, ?_, rfl⟩⟩
-  have hh := hW t ht
-  change (∑ i, ∑ j, W t i j * W t i j) ≤ C at hh
-  have hentry (i : Fin k) (j : Fin n) : W t i j * W t i j ≤ C := by
-    have hr : ∑ j, W t i j * W t i j ≤ ∑ i, ∑ j, W t i j * W t i j :=
-      Finset.single_le_sum (fun i _ => Finset.sum_nonneg (fun j _ => mul_self_nonneg (W t i j)))
-        (Finset.mem_univ i)
-    exact (Finset.single_le_sum (fun l _ => mul_self_nonneg (W t i l))
-      (Finset.mem_univ j)).trans (hr.trans hh)
-  constructor <;> intro i j
-  · dsimp [a]; nlinarith [hentry i j, sq_nonneg (W t i j + 1)]
-  · dsimp [b]; nlinarith [hentry i j, sq_nonneg (W t i j - 1)]
-
 variable {τ μ : ℝ} {A : Matrix (Fin n) (Fin n) ℝ}
     {W : ℝ → Fin k → Fin n → ℝ} {M : ℝ → Fin k → Fin k → ℝ}
-
-theorem recurrent_floor (hτ : 0 < τ) (hhalf : τ ≤ 1/2) (hA : A.PosDef)
-    (sol : IsSolution τ A W M) {E : Matrix (Fin n) (Fin k) ℝ}
-    (hμ : 0 < μ) (hE : A * E = μ • E) (h0 : vol W E 0 ≠ 0)
-    {T : ℝ} (hT : 0 ≤ T) :
-    ∃ t ≥ T, ∀ v : Fin k → ℝ, (μ / ((k:ℝ)+1)) * (v ⬝ᵥ v) ≤
-      v ⬝ᵥ (Matrix.of (M t) *ᵥ v) := by
-  obtain ⟨C,hC,hW⟩ := CodexHebbianUniformBounds.uniform_trace_bounds hτ hhalf hA sol
-  obtain ⟨D,hD⟩ := vol_bound E hC (fun t ht => (hW t ht).1)
-  obtain ⟨t,ht,htr⟩ := recurrent_inverse_trace sol hμ.le hE h0 hD (ε := 1) (by norm_num) hT
-  refine ⟨t,ht,floor_from_inverse (sol t (hT.trans ht)).1 (by positivity) ?_⟩
-  rw [inv_div]
-  exact (le_div_iff₀ hμ).mpr (by linarith)
 
 theorem shifted_solution (sol : IsSolution τ A W M) {t : ℝ} (ht : 0 ≤ t) :
     IsSolution τ A (fun u => W (t+u)) (fun u => M (t+u)) := by
@@ -2763,103 +2633,7 @@ theorem defect_initial_lower (sol : IsSolution τ A W M) (hτ : 0 < τ) :
   change 0 ≤ v ⬝ᵥ ((X*Xᵀ) *ᵥ v) at hn
   nlinarith [mul_nonneg hτ.le hc]
 
-theorem eventually_in_cone (hτ : 0 < τ) (hhalf : τ < 1/2) (hA : A.PosDef)
-    (sol : IsSolution τ A W M) {E : Matrix (Fin n) (Fin k) ℝ}
-    (hμ : 0 < μ) (hE : A * E = μ • E) (h0 : vol W E 0 ≠ 0) :
-    ∃ T : ℝ, 0 ≤ T ∧ ∀ s ≥ T,
-      (defect τ (Matrix.of (W s)) (Matrix.of (M s))).PosSemidef := by
-  let b := μ / ((k:ℝ)+1)
-  have hb : 0 < b := by dsimp [b]; positivity
-  let q := τ * b^2
-  have hq : 0 < q := mul_pos hτ (sq_pos_of_pos hb)
-  obtain ⟨K,hK,hinit⟩ := defect_initial_lower sol hτ
-  let start := max 0 (Real.log (K/q+1)/4)
-  have hstart : 0 ≤ start := le_max_left _ _
-  obtain ⟨t,ht,hfloor⟩ := recurrent_floor hτ hhalf.le hA sol hμ hE h0 hstart
-  have ht0 := hstart.trans ht
-  have hsmall : Real.exp (-4*t)*K ≤ q := by
-    have hlog : Real.log (K/q+1) ≤ 4*t := by
-      linarith [show Real.log (K/q+1)/4 ≤ start from le_max_right _ _]
-    have hpos : 0 < K/q+1 := by positivity
-    have hexp := Real.exp_le_exp.mpr hlog
-    rw [Real.exp_log hpos] at hexp
-    rw [show -4*t = -(4*t) by ring, Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos _)]
-    nlinarith [mul_le_mul_of_nonneg_right hexp hq.le, div_mul_cancel₀ K hq.ne']
-  have hz (v : Fin k → ℝ) : 0 ≤ v ⬝ᵥ v := Finset.sum_nonneg fun i _ => mul_self_nonneg _
-  have hdef (v : Fin k → ℝ) : -q*(v ⬝ᵥ v) ≤
-      v ⬝ᵥ (defect τ (Matrix.of (W t)) (Matrix.of (M t)) *ᵥ v) := by
-    have hx := cone_finite_time_lower_bound hτ hhalf hA sol (m₀ := 0) (δ := -K)
-      le_rfl (fun v => by simpa only [zero_mul, star_trivial] using
-        (sol 0 le_rfl).1.posSemidef.dotProduct_mulVec_nonneg v)
-      (fun v => by simpa using hinit v) v ht0
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
-      zero_mul, sub_zero, mul_neg] at hx
-    exact (mul_le_mul_of_nonneg_right (neg_le_neg hsmall) (hz v)).trans hx
-  let delay := max 0 (Real.log (2*τ*b^2/q)/(2/τ-4))
-  have hd0 : 0 ≤ delay := le_max_left _ _
-  refine ⟨t+delay, add_nonneg ht0 hd0, ?_⟩
-  intro s hs
-  have hδ (v : Fin k → ℝ) : q*(v ⬝ᵥ v) ≤
-      v ⬝ᵥ (defect τ (Matrix.of (W t)) (Matrix.of (M t)) *ᵥ v) +
-        2*τ*b^2*(v ⬝ᵥ v) := by
-    dsimp only [q] at *
-    linarith [hdef v]
-  have hh := cone_finite_time_entry hτ hhalf hA (shifted_solution sol ht0)
-    (m₀ := b) (δ := q) hb hq (by simpa using hfloor) (by simpa using hδ)
-    (t := s-t) (by linarith) (by linarith [show Real.log (2*τ*b^2/q)/(2/τ-4) ≤ delay from le_max_right _ _])
-  have htst : t + (s-t) = s := by ring
-  simpa only [htst] using hh
-
-theorem tail_lower_bound (hτ : 0 < τ) (hhalf : τ < 1/2) (hA : A.PosDef)
-    (sol : IsSolution τ A W M) {E : Matrix (Fin n) (Fin k) ℝ}
-    (hμ : 0 < μ) (hE : A * E = μ • E) (h0 : vol W E 0 ≠ 0)
-    {ℓ : ℝ} (hℓ : 0 < ℓ)
-    (hfloor : ∀ x : Fin n → ℝ, ℓ * (x ⬝ᵥ x) ≤ x ⬝ᵥ (A *ᵥ x)) :
-    ∃ T : ℝ, 0 ≤ T ∧ ∀ t ≥ T, ∀ v : Fin k → ℝ,
-      2*τ*ℓ*(1 - Real.exp (-(t-T)/τ))*(v ⬝ᵥ v) ≤ v ⬝ᵥ (Matrix.of (M t) *ᵥ v) := by
-  obtain ⟨T,hT,hcone⟩ := eventually_in_cone hτ hhalf hA sol hμ hE h0
-  refine ⟨T,hT,?_⟩
-  intro t ht v
-  have hh := M_cone_lower_floor hτ hℓ.le hfloor sol hT hcone v ht
-  have hpos := (sol T hT).1.posSemidef.dotProduct_mulVec_nonneg v
-  simp only [star_trivial] at hpos
-  linarith [mul_nonneg (Real.exp_pos (-(t-T)/τ)).le hpos]
-
 open MeasureTheory
-
-theorem ae_initial_minor {E : Matrix (Fin n) (Fin k) ℝ} (hIso : Eᵀ * E = 1) :
-    ∀ᵐ p : (Fin k → Fin n → ℝ) × (UT k → ℝ), (Matrix.of p.1 * E).det ≠ 0 := by
-  classical
-  let V := (Fin k → Fin n → ℝ) × (UT k → ℝ)
-  have hx : Measure.IsAddHaarMeasure (volume : Measure (Fin n → ℝ)) :=
-    isAddHaarMeasure_volume_pi (Fin n)
-  have hu : Measure.IsAddHaarMeasure (volume : Measure (UT k → ℝ)) :=
-    isAddHaarMeasure_volume_pi (UT k)
-  have hw : Measure.IsAddHaarMeasure (volume : Measure (Fin k → Fin n → ℝ)) :=
-    Measure.pi.isAddHaarMeasure (fun _ : Fin k => (volume : Measure (Fin n → ℝ)))
-  have hv : Measure.IsAddHaarMeasure (volume : Measure V) :=
-    Measure.prod.instIsAddHaarMeasure (volume : Measure (Fin k → Fin n → ℝ))
-      (volume : Measure (UT k → ℝ))
-  let good : Set V := {p | (Matrix.of p.1 * E).det ≠ 0}
-  let L : ℝ →ₗ[ℝ] V := (LinearMap.id : ℝ →ₗ[ℝ] ℝ).smulRight (Matrix.of.symm Eᵀ, 0)
-  have hm : MeasurableSet good := by
-    have hc : Continuous (fun p : V => (Matrix.of p.1 * E).det) := by
-      change Continuous (fun p : (Matrix (Fin k) (Fin n) ℝ) × (UT k → ℝ) => (p.1 * E).det)
-      fun_prop
-    exact (isClosed_eq hc continuous_const).isOpen_compl.measurableSet
-  apply ae_mem_of_ae_add_linearMap_mem L volume volume hm
-  intro p
-  let B := Matrix.of p.1 * E
-  have hfinite := Polynomial.finite_setOfPred_isRoot (Matrix.charpoly_monic (-B)).ne_zero
-  have hroot : ∀ᵐ t : ℝ, ¬(-B).charpoly.IsRoot t := by
-    rw [ae_iff]
-    simpa using hfinite.measure_zero (μ := volume)
-  filter_upwards [hroot] with t ht
-  change ((Matrix.of p.1 + t • Eᵀ) * E).det ≠ 0
-  rw [Matrix.add_mul, Matrix.smul_mul, hIso]
-  change (-B).charpoly.eval t ≠ 0 at ht
-  simpa only [Matrix.eval_charpoly, sub_neg_eq_add, Matrix.scalar_apply,
-    Matrix.smul_one_eq_diagonal, add_comm, B] using ht
 
 end HebbianEigenvolumePersistence
 end
@@ -3274,29 +3048,6 @@ theorem tail_from_initial_margin (hτ : 0 < τ) (hhalf : τ ≤ 1/2) (hA : A.Pos
     rw [show (T-t)/(1/2:ℝ) = -2*(t-T) by ring]
     exact hh t ht v
 
-theorem isotropic_tail (hτ : 0 < τ) (hhalf : τ ≤ 1/2) (hA : A.PosDef)
-    (sol : IsSolution τ A W M) (hℓ : 0 < ℓ)
-    (hAlo : ∀ x, ℓ*(x ⬝ᵥ x) ≤ x ⬝ᵥ (A *ᵥ x)) {m : ℝ} (hm : 0 < m)
-    (hM0 : Matrix.of (M 0) = m • (1 : Matrix (Fin k) (Fin k) ℝ))
-    (hG : (Matrix.of (W 0)*(Matrix.of (W 0))ᵀ).PosDef) : TailFloor τ ℓ M := by
-  obtain ⟨g,hg,hgram⟩ := exists_positive_floor hG
-  let c := 2*τ*m^2
-  let q := max 0 (c-g)
-  have hq : 0 ≤ q := le_max_left _ _
-  have hc : 0 < c := by dsimp [c]; positivity
-  have hq' : q < c := max_lt hc (by linarith)
-  apply tail_from_initial_margin hτ hhalf hA sol hℓ hAlo hm hq hq'
-  · intro v
-    simp [hM0, Matrix.smul_mulVec, dotProduct_smul]
-  · intro v
-    have hn : 0 ≤ v ⬝ᵥ v := Finset.sum_nonneg fun i _ => mul_self_nonneg _
-    have hx := mul_le_mul_of_nonneg_right (show c-g ≤ q from le_max_right _ _) hn
-    simp only [defect, hM0, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
-      Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
-      dotProduct_sub, dotProduct_smul, smul_eq_mul]
-    dsimp only [c] at hx
-    linarith [hgram v]
-
 theorem defect_decay_floor (hτ : 0 < τ) (hhalf : τ ≤ 1/2) (hA : A.PosDef)
     (sol : IsSolution τ A W M) {K : ℝ} (hinit : ∀ v, -K*(v ⬝ᵥ v) ≤ v ⬝ᵥ
       (defect τ (Matrix.of (W 0)) (Matrix.of (M 0)) *ᵥ v))
@@ -3331,50 +3082,7 @@ theorem persistence_or_decay (hτ : 0 < τ) (hhalf : τ ≤ 1/2) (hA : A.PosDef)
   intro u hu v
   simpa only [show t+(u-t)=u by ring, show u-t-T=u-(t+T) by ring] using hfloor (u-t) (by linarith) v
 
-theorem tail_from_recurrent_floor (hτ : 0 < τ) (hhalf : τ ≤ 1/2) (hA : A.PosDef)
-    (sol : IsSolution τ A W M) (hℓ : 0 < ℓ)
-    (hAlo : ∀ x, ℓ*(x ⬝ᵥ x) ≤ x ⬝ᵥ (A *ᵥ x)) {b : ℝ} (hb : 0 < b)
-    (hreturn : ∀ T : ℝ, 0 ≤ T → ∃ t ≥ T, ∀ v, b*(v ⬝ᵥ v) ≤ v ⬝ᵥ (Matrix.of (M t) *ᵥ v)) :
-    TailFloor τ ℓ M := by
-  let q := τ*b^2
-  have hq : 0 < q := by dsimp [q]; positivity
-  obtain ⟨K,hK,hinit⟩ := defect_initial_lower sol hτ
-  let start := max 0 (Real.log (K/q+1)/4)
-  have hstart : 0 ≤ start := le_max_left _ _
-  obtain ⟨t,ht,hfloor⟩ := hreturn start hstart
-  have ht0 := hstart.trans ht
-  have hsmall : Real.exp (-4*t)*K ≤ q := by
-    have hlog : Real.log (K/q+1) ≤ 4*t := by
-      linarith [show Real.log (K/q+1)/4 ≤ start from le_max_right _ _]
-    have hexp := Real.exp_le_exp.mpr hlog
-    rw [Real.exp_log (show 0 < K/q+1 by positivity)] at hexp
-    rw [show -4*t = -(4*t) by ring, Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos _)]
-    nlinarith [mul_le_mul_of_nonneg_right hexp hq.le, div_mul_cancel₀ K hq.ne']
-  rcases persistence_or_decay hτ hhalf hA sol hℓ hAlo hK hinit with h | h
-  · exact h
-  · have hx := (h t ht0 b hb hfloor).trans hsmall
-    dsimp only [q] at hx hq
-    linarith
-
-theorem eigenvolume_tail (hτ : 0 < τ) (hhalf : τ ≤ 1/2) (hA : A.PosDef)
-    (sol : IsSolution τ A W M) {E : Matrix (Fin n) (Fin k) ℝ}
-    (hμ : 0 < μ) (hE : A * E = μ • E) (h0 : vol W E 0 ≠ 0)
-    (hℓ : 0 < ℓ) (hAlo : ∀ x, ℓ*(x ⬝ᵥ x) ≤ x ⬝ᵥ (A *ᵥ x)) : TailFloor τ ℓ M := by
-  apply tail_from_recurrent_floor hτ hhalf hA sol hℓ hAlo (b := μ/((k:ℝ)+1)) (by positivity)
-  exact fun _ hT => recurrent_floor hτ hhalf hA sol hμ hE h0 hT
-
 open MeasureTheory
-
-theorem ae_eigenvolume_tail (hτ : 0 < τ) (hhalf : τ ≤ 1/2) (hA : A.PosDef)
-    {E : Matrix (Fin n) (Fin k) ℝ} (hμ : 0 < μ) (hE : A * E = μ • E)
-    (hIso : Eᵀ * E = 1) (hℓ : 0 < ℓ)
-    (hAlo : ∀ x, ℓ*(x ⬝ᵥ x) ≤ x ⬝ᵥ (A *ᵥ x)) :
-    ∀ᵐ p : (Fin k → Fin n → ℝ) × (UT k → ℝ),
-      ∀ (W : ℝ → Fin k → Fin n → ℝ) (M : ℝ → Fin k → Fin k → ℝ),
-        IsSolution τ A W M → W 0 = p.1 → TailFloor τ ℓ M := by
-  filter_upwards [ae_initial_minor hIso] with p hp
-  intro W M sol hW
-  exact eigenvolume_tail hτ hhalf hA sol hμ hE (by simpa [vol,hW] using hp) hℓ hAlo
 
 end HebbianClosedPersistence
 end
@@ -4100,32 +3808,6 @@ theorem bounded_image_null {S : ℕ → Set E} {D B : Set E}
   have htop := ((ENNReal.tendsto_ofReal_atTop.comp hinf).congr' hev).liminf_eq
   exact hfin.ne htop
 
-theorem truncated_growth_null {U : ℕ → Set E} {D B : Set E}
-    {F : ℕ → E → E} {J : ℕ → E → E →L[ℝ] E}
-    (hU : ∀ n, MeasurableSet (U n)) (hmD : MeasurableSet D) (hD : μ D ≠ ∞)
-    (hf : ∀ n, ∀ x ∈ U n, HasFDerivWithinAt (F n) (J n x) (U n) x)
-    (hi : ∀ n, InjOn (F n) (U n))
-    (hbad : ∀ x ∈ B, (∀ᶠ n in atTop, x ∈ U n ∧ F n x ∈ D) ∧
-      Tendsto (fun n : ℕ => |(J n x).det|) atTop atTop) : μ B = 0 := by
-  let S (n : ℕ) := U n ∩ F n ⁻¹' D
-  have hS (n : ℕ) : MeasurableSet (S n) := by
-    have hc : ContinuousOn (F n) (U n) := fun x hx => (hf n x hx).continuousWithinAt
-    have hm := hc.domRestrict.measurable hmD
-    have hh := MeasurableSet.subtype_image (hU n) hm
-    have heq : Subtype.val '' ((U n).domRestrict (F n) ⁻¹' D) = S n := by
-      ext x
-      constructor
-      · rintro ⟨y,hy,rfl⟩
-        exact ⟨y.2,hy⟩
-      · rintro ⟨hx,hd⟩
-        exact ⟨⟨x,hx⟩,hd,rfl⟩
-    exact heq ▸ hh
-  apply bounded_image_null μ hS hD
-    (fun n x hx => (hf n x hx.1).mono inter_subset_left)
-    (fun n => (hi n).mono inter_subset_left)
-    (fun _ _ ⟨_,hx,he⟩ => he ▸ hx.2)
-  exact hbad
-
 end HebbianConditionalArea
 end
 
@@ -4219,13 +3901,6 @@ theorem weighted_energy_rate_at (hτ : 0 < τ) (hhalf : τ ≤ 1/2) (hA : A.PosD
   unfold energy
   ring
 
-theorem weighted_energy_rate (hτ : 0 < τ) (hhalf : τ ≤ 1/2) (hA : A.PosDef)
-    (h₁ : IsSolution τ A W₁ M₁) (h₂ : IsSolution τ A W₂ M₂) {t : ℝ} (ht : 0 ≤ t) :
-    ∃ b : ℝ, 0 ≤ b ∧ HasDerivWithinAt
-      (fun u => Real.exp (4*u)*energy τ (Matrix.of (W₂ u)-Matrix.of (W₁ u))
-        (Matrix.of (M₂ u)-Matrix.of (M₁ u))) b (Ici 0) t := by
-  exact weighted_energy_rate_at hτ hhalf hA (h₁ t ht) (h₂ t ht)
-
 end HebbianConditionalSlice
 end
 
@@ -4242,20 +3917,6 @@ open scoped Matrix.Norms.Elementwise
 
 abbrev weights (v : State k n) : Mat k n := Matrix.of v.1
 abbrev feedback (v : State k n) : Mat k k := symOf v.2
-noncomputable def variation (z h : State k n) :=
-  (feedback z)⁻¹ * (weights h-feedback h*filterAt z)
-
-theorem feedback_sym (v : State k n) : (feedback v).IsSymm := by
-  ext i j
-  simp only [feedback,symOf,Matrix.of_apply,Matrix.transpose_apply]
-  split_ifs <;> grind
-
-private theorem unpack_upper {S : Mat k k} (hs : S.IsSymm) : symOf (upper S)=S := by
-  ext i j
-  by_cases hij : i ≤ j
-  · simp [symOf,upper,hij]
-  · simpa [symOf,upper,hij] using hs.apply i j
-
 theorem entries {h : ℝ → State k n} {I : Set ℝ} {t : ℝ} {b : State k n}
     (hd : HasDerivWithinAt h b I t) :
     (∀ i j, HasDerivWithinAt (fun u => weights (h u) i j) (weights b i j) I t) ∧
@@ -4267,45 +3928,6 @@ theorem entries {h : ℝ → State k n} {I : Set ℝ} {t : ℝ} {b : State k n}
       hasDerivWithinAt_pi.mp hd.snd ⟨(i,j),hij⟩
   · simpa only [feedback,symOf,Matrix.of_apply,hij,reduceDIte] using
       hasDerivWithinAt_pi.mp hd.snd ⟨(j,i),(le_total _ _).resolve_left hij⟩
-
-theorem weights_decompose (z h : State k n) (hp : (feedback z).PosDef) :
-    weights h=feedback z*variation z h+feedback h*filterAt z := by
-  rw [variation,← Matrix.mul_assoc,Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det _).mp hp.isUnit),
-    Matrix.one_mul,sub_add_cancel]
-
-theorem coeff_blocks (τ : ℝ) {A : Mat n n} (hA : A.IsSymm) (z h : State k n) :
-    let D := variation z h
-    let F := filterAt z
-    weights (coeff τ A z z h)=(2:ℝ) • (D*A-weights h) ∧
-      feedback (coeff τ A z z h)=τ⁻¹ • (D*A*Fᵀ+F*A*Dᵀ-feedback h) := by
-  intro D F
-  have hmid : HebbianEndpointSecant.midpoint F F=F := by
-    ext i j
-    simp only [HebbianEndpointSecant.midpoint,Matrix.smul_apply,Matrix.add_apply,smul_eq_mul]
-    ring
-  have hS : (D*A*Fᵀ+F*A*Dᵀ).IsSymm := by
-    change _ᵀ = _
-    simp only [Matrix.transpose_add,Matrix.transpose_mul,Matrix.transpose_transpose,hA.eq,Matrix.mul_assoc]
-    abel
-  let S := D*A*Fᵀ+F*A*Dᵀ
-  have hc : secant A z z h = (Matrix.of.symm (D*A),upper S) := by
-    rw [HebbianEndpointSecant.secant_apply]
-    dsimp only
-    change (_,upper (D*A*(HebbianEndpointSecant.midpoint F F)ᵀ+HebbianEndpointSecant.midpoint F F*A*Dᵀ))=_
-    rw [hmid]
-    rfl
-  constructor
-  · change Matrix.of ((2:ℝ) • ((secant A z z h).1-h.1))=_
-    rw [hc]
-    rfl
-  · change symOf (τ⁻¹ • ((secant A z z h).2-h.2))=_
-    rw [hc]
-    have hh := unpack_upper hS
-    ext i j
-    have he := congrArg (fun m : Mat k k => m i j) hh
-    by_cases hij : i ≤ j <;>
-      simp only [feedback,symOf,Matrix.of_apply,hij,reduceDIte,Pi.smul_apply,Pi.sub_apply,
-        Matrix.smul_apply,Matrix.sub_apply,smul_eq_mul] at he ⊢ <;> rw [he]
 
 end HebbianConditionalTangent
 end
@@ -5009,29 +4631,6 @@ theorem V_tau_hasDerivWithinAt {k n : ℕ} {τ : ℝ} (hτ : 0 < τ) (hτ_lt : �
   field_simp [h12]
   ring
 
-theorem V_tau_deriv_nonneg {k n : ℕ} {τ : ℝ} (hτ : 0 < τ) (hτ_lt : τ < 1 / 2)
-    {A : Matrix (Fin n) (Fin n) ℝ} (hA : A.PosDef)
-    {W : Matrix (Fin k) (Fin n) ℝ} {M : Matrix (Fin k) (Fin k) ℝ} (hM : M.PosDef) :
-    let P := rhsW A W M
-    let Q := rhsM τ A W M
-    let D := W * Wᵀ - M * M
-    0 ≤ (1 / 2 : ℝ) * frobSq (M * P) +
-        (τ / 2 : ℝ) * (Q * M * Q * M).trace +
-        (2 / (1 - 2 * τ)) * frobSq D := by
-  intro P Q D
-  have hA_sym : Aᵀ = A := (Matrix.isHermitian_iff_isSymm.mp hA.isHermitian).eq
-  have hMT : Mᵀ = M := (Matrix.isHermitian_iff_isSymm.mp hM.isHermitian).eq
-  have hMinvT : (M⁻¹)ᵀ = M⁻¹ := by rw [Matrix.transpose_nonsing_inv, hMT]
-  have hQT : Qᵀ = Q := by
-    simp only [Q, rhsM, Matrix.transpose_smul, Matrix.transpose_sub, Matrix.transpose_mul,
-      hA_sym, hMT, hMinvT, Matrix.transpose_transpose, Matrix.mul_assoc]
-  have h1 : 0 ≤ (1 / 2 : ℝ) * frobSq (M * P) := mul_nonneg (by positivity) (frobSq_nonneg _)
-  have h2 : 0 ≤ (τ / 2 : ℝ) * (Q * M * Q * M).trace :=
-    mul_nonneg (by positivity) (trace_symm_mul_posDef_sq_nonneg hM hQT)
-  have h12 : 0 < 1 - 2 * τ := by linarith
-  have h3 : 0 ≤ (2 / (1 - 2 * τ)) * frobSq D := mul_nonneg (by positivity) (frobSq_nonneg _)
-  linarith
-
 end HebbianQuarticLyapunov
 end
 
@@ -5086,35 +4685,6 @@ theorem hebbian_coupling_identity {k n : ℕ} (τ : ℝ) (hτ : τ ≠ 0)
   rw [hL, hR]
   ext i j
   simp only [Matrix.add_apply, Matrix.sub_apply]
-  ring
-
-theorem hebbian_symm_diff_identity {k n : ℕ} (τ : ℝ) (hτ : τ ≠ 0)
-    (A : Matrix (Fin n) (Fin n) ℝ) (hA : Aᵀ = A)
-    (W : Matrix (Fin k) (Fin n) ℝ)
-    (M : Matrix (Fin k) (Fin k) ℝ) (hM : M.PosDef) :
-    rhsW A W M * Wᵀ + W * (rhsW A W M)ᵀ -
-      (2 * τ) • (rhsM τ A W M * M + M * rhsM τ A W M) =
-      (-4 : ℝ) • (W * Wᵀ - M * M) := by
-  have hMT : Mᵀ = M := (Matrix.isHermitian_iff_isSymm.mp hM.isHermitian).eq
-  have hMinvT : (M⁻¹)ᵀ = M⁻¹ := by rw [Matrix.transpose_nonsing_inv, hMT]
-  have hrhsMT : (rhsM τ A W M)ᵀ = rhsM τ A W M := by
-    simp only [rhsM, Matrix.transpose_smul, Matrix.transpose_sub, Matrix.transpose_mul,
-      hA, hMT, hMinvT, Matrix.transpose_transpose, Matrix.mul_assoc]
-  have hc := hebbian_coupling_identity τ hτ A W M hM
-  have hcT := congrArg Matrix.transpose hc
-  simp only [Matrix.transpose_smul, Matrix.transpose_add, Matrix.transpose_sub,
-    Matrix.transpose_mul, hrhsMT, hMT, Matrix.transpose_transpose] at hcT
-  have hsum : τ • (rhsM τ A W M * M + M * rhsM τ A W M) =
-      (2 : ℝ) • (W * Wᵀ - M * M) + (1 / 2 : ℝ) • (rhsW A W M * Wᵀ + W * (rhsW A W M)ᵀ) := by
-    rw [smul_add, hc, hcT]
-    ext i j
-    simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
-    ring
-  rw [show (2 * τ) • (rhsM τ A W M * M + M * rhsM τ A W M) =
-      (2 : ℝ) • (τ • (rhsM τ A W M * M + M * rhsM τ A W M)) by rw [smul_smul]]
-  rw [hsum]
-  ext i j
-  simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
   ring
 
 end OMA.HebbianLemmas
@@ -5328,48 +4898,6 @@ open Matrix Set OMA.S_aist_hebbian_antihebbian_global_stability
 variable {k n : ℕ} {τ μ γ : ℝ} {A : Matrix (Fin n) (Fin n) ℝ}
   {W : ℝ → Matrix (Fin k) (Fin n) ℝ} {M : ℝ → Matrix (Fin k) (Fin k) ℝ}
 
-private theorem frozen_speed {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : ℝ → E} {u : E} {t : ℝ} (ht : 0 ≤ t)
-    (hf : ∀ s ≥ 0, f s = f 0) (hd : HasDerivWithinAt f u (Ici 0) t) : u = 0 := by
-  have hzero : HasDerivWithinAt f 0 (Ici 0) t :=
-    (hasDerivWithinAt_const t (Ici 0) (f 0)).congr_of_mem (fun s hs => hf s hs) ht
-  exact (uniqueDiffOn_Ici 0 t ht).eq_deriv _ hd hzero
-
-theorem scalar_feedback_of_zero_rhs {V : Matrix (Fin k) (Fin n) ℝ}
-    {N : Matrix (Fin k) (Fin k) ℝ} (hN : N.PosDef) (hG : IsUnit (V * Vᵀ).det)
-    (h : rhsW (μ • 1) V N = 0) : N = μ • 1 := by
-  have h' : (2:ℝ) • (μ • (N⁻¹ * V) - V) = 0 := by
-    simpa only [rhsW, Matrix.mul_smul, Matrix.mul_one] using h
-  have hw : μ • (N⁻¹ * V) = V :=
-    sub_eq_zero.mp ((smul_eq_zero.mp h').resolve_left (by norm_num))
-  have hn := (Matrix.isUnit_iff_isUnit_det N).mp hN.isUnit
-  have hNV : N * V = μ • V := by
-    calc N * V = N * (μ • (N⁻¹ * V)) := congrArg (N * ·) hw.symm
-         _ = μ • V := by rw [Matrix.mul_smul, ← Matrix.mul_assoc,
-           Matrix.mul_nonsing_inv N hn, Matrix.one_mul]
-  let R := Vᵀ * (V * Vᵀ)⁻¹
-  have hR : V * R = 1 := by
-    change V * (Vᵀ * (V * Vᵀ)⁻¹) = 1
-    rw [← Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hG]
-  calc N = N * (V * R) := by rw [hR, Matrix.mul_one]
-       _ = μ • (V * R) := by rw [← Matrix.mul_assoc, hNV, Matrix.smul_mul]
-       _ = μ • 1 := by rw [hR]
-
-theorem recover_physical_equilibrium
-    (sol : IsSolution τ A (fun s => Matrix.of.symm (W s)) (fun s => Matrix.of.symm (M s)))
-    (C : ℝ → Matrix (Fin k) (Fin n) ℝ) (D : ℝ → Matrix (Fin k) (Fin k) ℝ)
-    (hC : ∀ t ≥ 0, C t = C 0) (hD : ∀ t ≥ 0, D t = D 0)
-    (hw : ∀ t ≥ 0, W t + C t = W 0 + C 0) (hm : ∀ t ≥ 0, M t + D t = M 0 + D 0) :
-    ∀ t ≥ 0, W t = W 0 ∧ M t = M 0 ∧ rhsW A (W t) (M t) = 0 ∧
-      rhsM τ A (W t) (M t) = 0 := by
-  have w (s : ℝ) (hs : 0 ≤ s) : W s = W 0 := add_right_cancel (hC s hs ▸ hw s hs)
-  have m (s : ℝ) (hs : 0 ≤ s) : M s = M 0 := add_right_cancel (hD s hs ▸ hm s hs)
-  intro t ht
-  have hs := sol t ht
-  refine ⟨w t ht, m t ht, ?_, ?_⟩
-  · exact congrArg Matrix.of (frozen_speed ht (fun s h => congrArg Matrix.of.symm (w s h)) hs.2.1)
-  · exact congrArg Matrix.of (frozen_speed ht (fun s h => congrArg Matrix.of.symm (m s h)) hs.2.2)
-
 end HebbianOrbitEnd
 end
 
@@ -5387,19 +4915,6 @@ theorem equilibrium_intertwines (hM : M.PosDef) (hw : rhsW A W M = 0) :
     (smul_eq_zero.mp hw).resolve_left (by norm_num)
   rw [hw', ← Matrix.mul_assoc, Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det M).mp hM.isUnit),
     Matrix.one_mul]
-
-theorem rowSpan_invariant {F : Matrix (Fin k) (Fin n) ℝ} (hA : Aᵀ = A) (hM : Mᵀ = M)
-    (hf : F * A = M * F) :
-    ∀ v ∈ Submodule.span ℝ (Set.range fun i => F i),
-      Matrix.toLin' A v ∈ Submodule.span ℝ (Set.range fun i => F i) := by
-  have he : A * Fᵀ = Fᵀ * M := by
-    simpa only [Matrix.transpose_mul, hA, hM] using congrArg Matrix.transpose hf
-  change ∀ v ∈ Submodule.span ℝ (Set.range Fᵀ.col),
-    Matrix.toLin' A v ∈ Submodule.span ℝ (Set.range Fᵀ.col)
-  rw [← Matrix.range_toLin']
-  rintro _ ⟨u,rfl⟩
-  refine ⟨Matrix.toLin' M u, ?_⟩
-  rw [← Matrix.toLin'_mul_apply, ← he, Matrix.toLin'_mul_apply]
 
 theorem rowSpan_finrank {F : Matrix (Fin k) (Fin n) ℝ} (hf : F * Fᵀ = 1) :
     Module.finrank ℝ (Submodule.span ℝ (Set.range fun i => F i)) = k := by
@@ -5487,28 +5002,6 @@ theorem selected_low_eigenvalue {F : Matrix (Fin k) (Fin n) ℝ}
   rw [Matrix.mulVec_mulVec, Matrix.mul_assoc,
     (show U * star U = 1 from Unitary.coe_mul_star_self hp.isHermitian.eigenvectorUnitary),
     Matrix.mul_one]
-
-theorem connected_cluster_one_family {X I : Type*} [TopologicalSpace X] [Finite I]
-    {s : Set X} (hs : IsConnected s) (P : I → Set X) (hcl : ∀ i, IsClosed (P i))
-    (hd : Pairwise (fun i j => Disjoint (P i) (P j))) (hcov : s ⊆ ⋃ i, P i) :
-    ∃ i, s ⊆ P i := by
-  classical
-  obtain ⟨x,hx⟩ := hs.nonempty
-  obtain ⟨i,hi⟩ := Set.mem_iUnion.mp (hcov hx)
-  let R : Set X := ⋃ j : {j : I // j ≠ i}, P j.val
-  have hcR : IsClosed R := isClosed_iUnion_of_finite fun j => hcl j.val
-  have hdis : Disjoint (P i) R := by
-    apply Set.disjoint_iUnion_right.mpr
-    exact fun j => hd (Ne.symm j.property)
-  have hcov' : s ⊆ P i ∪ R := by
-    intro y hy
-    obtain ⟨j,hj⟩ := Set.mem_iUnion.mp (hcov hy)
-    by_cases h : j = i
-    · exact Or.inl (h ▸ hj)
-    · exact Or.inr (Set.mem_iUnion.mpr ⟨⟨j,h⟩,hj⟩)
-  have h := isPreconnected_iff_subset_of_disjoint_closed.mp hs.isPreconnected
-    (P i) R (hcl i) hcR hcov' (by rw [hdis.inter_eq, Set.inter_empty])
-  exact ⟨i,h.resolve_right (fun hR => Set.disjoint_left.mp hdis hi (hR hx))⟩
 
 end HebbianEquilibriumCluster
 end
@@ -6771,20 +6264,6 @@ theorem shifted_solution
   · change HasDerivWithinAt _ (Matrix.of.symm (rhsM τ A' (W t+C) (M t+D))) _ _
     rw [hm t ht]
     exact dm.add_const (Matrix.of.symm D)
-
-theorem recover_next_pin {V C : Matrix (Fin k) (Fin n) ℝ}
-    {N D : Matrix (Fin k) (Fin k) ℝ} {μ : ℝ}
-    (hPQ : P * Q = 0) (hQ : Q * Q = Q) (hC : C * Q = 0)
-    (hD : D * (V * Q) = 0)
-    (hf : (N + D) * ((V + C) * (P + Q)) = μ • ((V + C) * (P + Q))) :
-    N * (V * Q) = μ • (V * Q) := by
-  have eq := congrArg (fun X : Matrix (Fin k) (Fin n) ℝ => X * Q) hf
-  change ((N + D) * ((V + C) * (P + Q))) * Q = (μ • ((V + C) * (P + Q))) * Q at eq
-  have hmerge : (P+Q)*Q = Q := by rw [Matrix.add_mul, hPQ, hQ, zero_add]
-  have hnext : (V+C)*Q = V*Q := by rw [Matrix.add_mul, hC, add_zero]
-  rw [Matrix.mul_assoc, Matrix.mul_assoc (V+C), hmerge, hnext, Matrix.add_mul, hD, add_zero,
-      Matrix.smul_mul, Matrix.mul_assoc, hmerge, hnext] at eq
-  exact eq
 
 theorem input_support_of_floor
     (sol : IsSolution τ A (fun s => Matrix.of.symm (W s)) (fun s => Matrix.of.symm (M s)))
@@ -9319,49 +8798,6 @@ theorem gap_of_span_eq_topSpace {A : Matrix (Fin n) (Fin n) ℝ} (hA : A.IsHermi
       _ = (hN.eigenvalues i + c) • (w ᵥ* F) := by rw [hMw, Matrix.smul_vecMul]
   have h := eigenvalue_gt_of_mem_topSpace hx₀ hxmem hxeig
   linarith
-
-theorem posDef_limit_of_floor {M : ℝ → Fin k → Fin k → ℝ} (hfloor : HasFloor M)
-    {Mst : Fin k → Fin k → ℝ} (hlim : Tendsto M atTop (𝓝 Mst)) :
-    (Matrix.of Mst).PosDef := by
-  obtain ⟨ε, hε, T, -, hT⟩ := hfloor
-  let g : (Fin k → Fin k → ℝ) → Matrix (Fin k) (Fin k) ℝ :=
-    fun m => Matrix.of m - ε • (1 : Matrix (Fin k) (Fin k) ℝ)
-  have hof : Continuous (fun m : Fin k → Fin k → ℝ => (Matrix.of m : Matrix (Fin k) (Fin k) ℝ)) :=
-    continuous_id
-  have hg : Continuous g := hof.sub continuous_const
-  have hev : ∀ᶠ t in atTop, (g (M t)).PosSemidef :=
-    (eventually_ge_atTop T).mono fun t ht => hT t ht
-  have hgl : Tendsto (fun t => g (M t)) atTop (𝓝 (g Mst)) := (hg.tendsto Mst).comp hlim
-  have hps : (g Mst).PosSemidef := by
-    refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg ?_ ?_
-    · have h1 : Tendsto (fun t => (g (M t))ᴴ) atTop (𝓝 (g Mst)ᴴ) :=
-        (hg.matrix_conjTranspose.tendsto Mst).comp hlim
-      exact tendsto_nhds_unique_of_eventuallyEq h1 hgl (hev.mono fun t ht => ht.isHermitian)
-    · intro x
-      have hq : Continuous (fun m : Fin k → Fin k → ℝ => star x ⬝ᵥ (g m *ᵥ x)) :=
-        continuous_const.dotProduct (hg.matrix_mulVec continuous_const)
-      exact ge_of_tendsto ((hq.tendsto Mst).comp hlim)
-        (hev.mono fun t ht => ht.dotProduct_mulVec_nonneg x)
-  have he : ε • (1 : Matrix (Fin k) (Fin k) ℝ) + g Mst = Matrix.of Mst := by
-    simp only [g]
-    abel
-  exact he ▸ ((Matrix.PosDef.one : (1 : Matrix (Fin k) (Fin k) ℝ).PosDef).smul hε).add_posSemidef hps
-
-def InteriorConvergenceWeak : Prop :=
-  ∀ n k : ℕ, 1 ≤ k → k < n →
-  ∀ A : Matrix (Fin n) (Fin n) ℝ, A.PosDef →
-  ∀ c : ℝ, Module.finrank ℝ (topSpace A c) = k →
-  ∀ τ : ℝ, 0 < τ → τ ≤ 1 / 2 →
-  ∀ W : ℝ → Fin k → Fin n → ℝ, ∀ M : ℝ → Fin k → Fin k → ℝ,
-    IsSolution τ A W M → HasFloor M →
-    ∃ Wst : Fin k → Fin n → ℝ, ∃ Mst : Fin k → Fin k → ℝ,
-      Tendsto (fun t => (W t, M t)) atTop (𝓝 (Wst, Mst))
-
-theorem interiorConvergence_of_weak (h : InteriorConvergenceWeak) : InteriorConvergence := by
-  intro n k hk hkn A hA c hc τ hτ hτ2 W M sol hfloor
-  obtain ⟨Wst, Mst, hlim⟩ := h n k hk hkn A hA c hc τ hτ hτ2 W M sol hfloor
-  have hM : Tendsto M atTop (𝓝 Mst) := (continuous_snd.tendsto (Wst, Mst)).comp hlim
-  exact ⟨Wst, Mst, hlim, posDef_limit_of_floor hfloor hM⟩
 
 def SaddleAvoidanceSpan : Prop :=
   ∀ n k : ℕ, 1 ≤ k → k < n →

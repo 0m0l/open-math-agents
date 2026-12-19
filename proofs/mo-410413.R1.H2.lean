@@ -1,57 +1,53 @@
 import OMAReductions.R_mo_410413_R1
-import Mathlib
 
-namespace Mo410413H2
+-- Step mo-410413.R1.H2: Inverse-clock chain rule for positiveSecond
+-- Credit: @PhantasticUniverse
+
+namespace Mo410413R1H2
 
 open OMA.S_mo_410413 Set
 open scoped Topology
 
-theorem recover_positiveSecond (J : Set ℝ) (w : ℝ → ℝ) (e : OpenPartialHomeomorph ℝ ℝ)
-    (clk : clock J w e) (g v : ℝ → ℝ)
-    (hv : ∀ t ∈ J, HasDerivAt g (w t * v t) t ∧ ∃ a : ℝ, 0 < a ∧ HasDerivAt v a t)
-    (s : ℝ) (hs : s ∈ ray) :
-    positiveSecond (g ∘ e.symm) s := by
-  have hsrc : e.source = J := clk.1
-  have htgt : e.target = ray := clk.2.1
-  have hderiv_e : ∀ t ∈ J, 0 < w t ∧ HasDerivAt e (w t) t := clk.2.2.2.1
-  have hsymm_deriv : ∀ y ∈ ray, HasDerivAt e.symm (w (e.symm y))⁻¹ y := by
+private theorem solve_H2 : OMA.R_mo_410413_R1.H2 := by
+  intro J w e hclk g v hgv
+  obtain ⟨hsrc, htgt, _, hw, _⟩ := hclk
+  have he_symm_deriv : ∀ y ∈ ray, HasDerivAt e.symm (w (e.symm y))⁻¹ y := by
     intro y hy
-    have hyt : y ∈ e.target := by rwa [htgt]
-    have hts : e.symm y ∈ J := by rw [← hsrc]; exact e.map_target hyt
-    obtain ⟨hwpos, hde⟩ := hderiv_e (e.symm y) hts
-    have hcont : ContinuousAt e.symm y := e.symm.continuousAt (by simpa using hyt)
+    have hy_tgt : y ∈ e.target := htgt.symm ▸ hy
+    have ht_src : e.symm y ∈ J := hsrc ▸ e.map_target hy_tgt
+    have hwt : 0 < w (e.symm y) := (hw _ ht_src).1
+    have hed : HasDerivAt e (w (e.symm y)) (e.symm y) := (hw _ ht_src).2
+    have hcont : ContinuousAt e.symm y := e.continuousAt_symm hy_tgt
     have hinv : ∀ᶠ z in 𝓝 y, e (e.symm z) = z := by
-      filter_upwards [e.open_target.mem_nhds hyt] with z hz
+      filter_upwards [e.open_target.mem_nhds hy_tgt] with z hz
       exact e.right_inv hz
-    have hde' : HasDerivAt e (w (e.symm y)) (e.symm y) := hde
-    have hleft : HasDerivAt e.symm (w (e.symm y))⁻¹ y :=
-      HasDerivAt.of_local_left_inverse hcont hde' (ne_of_gt hwpos) hinv
-    exact hleft
-  have hg_comp : ∀ y ∈ ray, HasDerivAt (g ∘ e.symm) (v (e.symm y)) y := by
+    exact HasDerivAt.of_local_left_inverse hcont hed hwt.ne' hinv
+  have hg_comp_deriv : ∀ y ∈ ray, HasDerivAt (g ∘ e.symm) (v (e.symm y)) y := by
     intro y hy
-    have hyt : y ∈ e.target := by rwa [htgt]
-    have hts : e.symm y ∈ J := by rw [← hsrc]; exact e.map_target hyt
-    obtain ⟨hwpos, _⟩ := hderiv_e (e.symm y) hts
-    obtain ⟨hg, _⟩ := hv (e.symm y) hts
-    have h1 := hg.comp y (hsymm_deriv y hy)
-    have hval : w (e.symm y) * v (e.symm y) * (w (e.symm y))⁻¹ = v (e.symm y) := by
-      have hwne : w (e.symm y) ≠ 0 := ne_of_gt hwpos
-      field_simp
-    rwa [hval] at h1
-  have hst : s ∈ e.target := by rwa [htgt]
-  have hts : e.symm s ∈ J := by rw [← hsrc]; exact e.map_target hst
-  obtain ⟨hwpos, _⟩ := hderiv_e (e.symm s) hts
-  obtain ⟨_, a, hapos, hva⟩ := hv (e.symm s) hts
-  have hfg : deriv (g ∘ e.symm) =ᶠ[𝓝 s] (v ∘ e.symm) := by
-    filter_upwards [e.open_target.mem_nhds hst] with y hy
-    have hyr : y ∈ ray := by rwa [← htgt]
-    exact (hg_comp y hyr).deriv
-  have hd2 : HasDerivAt (deriv (g ∘ e.symm)) (a * (w (e.symm s))⁻¹) s :=
-    (hva.comp s (hsymm_deriv s hs)).congr_of_eventuallyEq hfg
-  exact ⟨v (e.symm s), a * (w (e.symm s))⁻¹, hg_comp s hs, hd2,
-    mul_pos hapos (inv_pos.mpr hwpos)⟩
+    have hy_tgt : y ∈ e.target := htgt.symm ▸ hy
+    have ht_src : e.symm y ∈ J := hsrc ▸ e.map_target hy_tgt
+    have hwt : 0 < w (e.symm y) := (hw _ ht_src).1
+    have hg_d : HasDerivAt g (w (e.symm y) * v (e.symm y)) (e.symm y) := (hgv _ ht_src).1
+    have hcomp := hg_d.comp y (he_symm_deriv y hy)
+    have heq : w (e.symm y) * v (e.symm y) * (w (e.symm y))⁻¹ = v (e.symm y) := by
+      rw [mul_comm (w (e.symm y)) (v (e.symm y)), mul_assoc, mul_inv_cancel₀ hwt.ne', mul_one]
+    rwa [heq] at hcomp
+  intro s hs
+  have hs_tgt : s ∈ e.target := htgt.symm ▸ hs
+  have ht_src : e.symm s ∈ J := hsrc ▸ e.map_target hs_tgt
+  have hwt : 0 < w (e.symm s) := (hw _ ht_src).1
+  obtain ⟨a, ha_pos, hv_d⟩ := (hgv _ ht_src).2
+  have hv_comp : HasDerivAt (v ∘ e.symm) (a * (w (e.symm s))⁻¹) s :=
+    hv_d.comp s (he_symm_deriv s hs)
+  have hderiv_eq : deriv (g ∘ e.symm) =ᶠ[𝓝 s] (v ∘ e.symm) := by
+    filter_upwards [isOpen_Ioi.mem_nhds hs] with y hy
+    exact (hg_comp_deriv y hy).deriv
+  have hderiv_d : HasDerivAt (deriv (g ∘ e.symm)) (a * (w (e.symm s))⁻¹) s :=
+    hv_comp.congr_of_eventuallyEq hderiv_eq
+  exact ⟨v (e.symm s), a * (w (e.symm s))⁻¹, hg_comp_deriv s hs, hderiv_d,
+    mul_pos ha_pos (inv_pos.mpr hwt)⟩
 
-end Mo410413H2
+end Mo410413R1H2
 
 theorem OMA.solution : OMA.R_mo_410413_R1.H2 :=
-  Mo410413H2.recover_positiveSecond
+  Mo410413R1H2.solve_H2

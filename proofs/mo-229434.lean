@@ -10,7 +10,7 @@ private theorem pencil_change {V : Type} [Fintype V] [DecidableEq V] (A : Matrix
       ((A.charmatrix.updateRow u (A.charmatrix u + (-C t) • Pi.single v 1)).updateRow v
         (A.charmatrix v + (-C t) • Pi.single u 1)) := by
   ext i j
-  by_cases hi : i = u <;> by_cases hj : i = v <;> by_cases hju : j = u <;> by_cases hjv : j = v <;>
+  by_cases i = u <;> by_cases i = v <;> by_cases j = u <;> by_cases j = v <;>
     simp_all [charmatrix_apply, changeEdge, updateRow_apply, Pi.single_apply, sub_eq_add_neg,
       Matrix.diagonal_apply, add_assoc, add_comm, add_left_comm]
 
@@ -21,13 +21,7 @@ private theorem swapped {V : Type} [Fintype V] [DecidableEq V] (M : Matrix V V �
   have he : (M.updateRow u (Pi.single v 1)).updateRow v (Pi.single u 1) =
       D.submatrix (Equiv.swap u v) id := by
     ext i j
-    by_cases hu : i = u
-    · subst i
-      simp [D, submatrix_apply, h, h.symm]
-    · by_cases hv : i = v
-      · subst i
-        simp [D, submatrix_apply, h, h.symm]
-      · simp [D, submatrix_apply, Equiv.swap_apply_of_ne_of_ne hu hv, hu, hv]
+    by_cases i = u <;> by_cases i = v <;> simp_all [D, submatrix_apply, Equiv.swap_apply_of_ne_of_ne, h, h.symm]
   rw [he, det_permute]
   simp [D, deletedMinor, Equiv.Perm.sign_swap h]
 
@@ -47,8 +41,7 @@ private theorem expand {V : Type} [Fintype V] [DecidableEq V] (M : Matrix V V �
 
 private theorem formula {V : Type} [Fintype V] [DecidableEq V] (A : Matrix V V ℤ)
     (u v : V) (h : u ≠ v) : edgeUpdate A u v := by
-  unfold edgeUpdate
-  dsimp only
+  dsimp only [edgeUpdate]
   rw [charpoly, pencil_change A u v h, expand _ u v h]
   by_cases hz : A u v = 0 <;> simp [hz, charpoly] <;> ring
 
@@ -59,4 +52,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_229434.main := by
   · intro n B _ _ i j
     exact EdgePolynomial.formula _ _ _ (by simp)
   · intro V _ _ m part A _ _ _ u v h
-    exact EdgePolynomial.formula A u v (fun e => h (congrArg part e))
+    exact EdgePolynomial.formula A u v (h ∘ congrArg part)

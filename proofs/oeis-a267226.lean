@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a267226
+open PowerSeries
 
 -- Problem: A267226: Number of length-n 0..2 arrays with no following elements greater than or equal to the first repeated value.
 -- Upstream: formal-conjectures statements/oeis-a267226.lean:0 (declaration OMA.S_oeis_a267226.main)
@@ -151,7 +152,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267226.main := by
       ring
   refine ⟨?_, ?_⟩
   · obtain ⟨b, hb⟩ : ∃ b : ℕ → ℚ, ∀ n, b n = (a (n + 1) : ℚ) := ⟨_, fun _ => rfl⟩
-    have hmk : PowerSeries.mk (fun n => (a (n + 1) : ℚ)) = PowerSeries.mk b := by
+    have hmk : mk (fun n => (a (n + 1) : ℚ)) = mk b := by
       congr 1
       funext n
       exact (hb n).symm
@@ -179,17 +180,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267226.main := by
       rw [show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega, show k + 4 - 3 = k + 1 by omega, hbq (k + 4) (by omega), hbq (k + 3) (by omega), hbq (k + 2) (by omega), hbq (k + 1) (by omega)]
       push_cast
       ring
-    have gfb : PowerSeries.mk b * ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) ^ 2) = (3 : PowerSeries ℚ) - 6 * PowerSeries.X + 2 * PowerSeries.X ^ 3 := by
-      have e : PowerSeries.mk b * ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) ^ 2) = PowerSeries.mk b - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 5 * (PowerSeries.mk b * PowerSeries.X ^ 1) + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 8 * (PowerSeries.mk b * PowerSeries.X ^ 2) - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4 * (PowerSeries.mk b * PowerSeries.X ^ 3) := by
-        rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 5, map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 8, map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4]
+    have gfb : mk b * ((1 - X) * (1 - 2 * X) ^ 2) = (3 : PowerSeries ℚ) - 6 * X + 2 * X ^ 3 := by
+      have e : mk b * ((1 - X) * (1 - 2 * X) ^ 2) = mk b - (C : ℚ →+* PowerSeries ℚ) 5 * (mk b * X ^ 1) + (C : ℚ →+* PowerSeries ℚ) 8 * (mk b * X ^ 2) - (C : ℚ →+* PowerSeries ℚ) 4 * (mk b * X ^ 3) := by
+        rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 5, map_ofNat (C : ℚ →+* PowerSeries ℚ) 8, map_ofNat (C : ℚ →+* PowerSeries ℚ) 4]
         ring
-      have e2 : (3 : PowerSeries ℚ) - 6 * PowerSeries.X + 2 * PowerSeries.X ^ 3 = (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3 * PowerSeries.X ^ 0 - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 6 * PowerSeries.X ^ 1 + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 * PowerSeries.X ^ 3 := by
-        rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3, map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 6, map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2]
+      have e2 : (3 : PowerSeries ℚ) - 6 * X + 2 * X ^ 3 = (C : ℚ →+* PowerSeries ℚ) 3 * X ^ 0 - (C : ℚ →+* PowerSeries ℚ) 6 * X ^ 1 + (C : ℚ →+* PowerSeries ℚ) 2 * X ^ 3 := by
+        rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 3, map_ofNat (C : ℚ →+* PowerSeries ℚ) 6, map_ofNat (C : ℚ →+* PowerSeries ℚ) 2]
         ring
       rw [e, e2]
       ext m
-      simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-        PowerSeries.coeff_mk, PowerSeries.coeff_C]
+      simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow',
+        coeff_mk, coeff_C]
       rcases Nat.lt_or_ge m 4 with hm | hm
       · interval_cases m
         · norm_num [b0]
@@ -199,10 +200,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267226.main := by
       · simp (disch := omega) only [if_pos, if_neg]
         linarith [hr m hm]
     rw [hmk]
-    calc PowerSeries.X * PowerSeries.mk b * ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) ^ 2)
-        = PowerSeries.X * (PowerSeries.mk b * ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) ^ 2)) := by
+    calc X * mk b * ((1 - X) * (1 - 2 * X) ^ 2)
+        = X * (mk b * ((1 - X) * (1 - 2 * X) ^ 2)) := by
           ring
-      _ = PowerSeries.X * ((3 : PowerSeries ℚ) - 6 * PowerSeries.X + 2 * PowerSeries.X ^ 3) := by
+      _ = X * ((3 : PowerSeries ℚ) - 6 * X + 2 * X ^ 3) := by
           rw [gfb]
   · intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 + 1 := ⟨n - 2, by omega⟩

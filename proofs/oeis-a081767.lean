@@ -355,41 +355,6 @@ theorem row_oscillation (z : ℂ) (hz : ‖z‖ = 1) (h : z ≠ 1) {a b : ℕ} (
     _ ≤ ‖z ^ b‖ + ‖z ^ a‖ := norm_sub_le _ _
     _ = 2 := by simp [norm_pow, hz]; norm_num
 
-/-- Remove any prime mask after summing along the unrestricted variable.
-Only rows near resonance pay the full row length T. -/
-theorem masked_rows (z : ℂ) (hz : ‖z‖ = 1) (rows mask : Finset ℕ)
-    (hmask : mask ⊆ rows) (lo hi : ℕ → ℕ)
-    (ordered : ∀ r ∈ mask, lo r ≤ hi r) (T δ : ℝ) (hT : 0 ≤ T) (hδ : 0 < δ)
-    (length : ∀ r ∈ mask, ((hi r - lo r : ℕ) : ℝ) ≤ T) :
-    ‖∑ r ∈ mask, ∑ t ∈ Finset.Ico (lo r) (hi r), (z^r)^t‖ ≤
-      ((rows.filter (fun r => ‖z^r-1‖ < δ)).card : ℝ) * T + rows.card * (2/δ) := by
-  classical
-  by_cases hm : mask.Nonempty
-  · calc
-      _ ≤ ∑ r ∈ mask, ‖∑ t ∈ Finset.Ico (lo r) (hi r), (z^r)^t‖ := norm_sum_le _ _
-      _ ≤ ∑ r ∈ mask, ((if ‖z^r-1‖ < δ then (1 : ℝ) else 0) * T + 2/δ) := by
-        apply Finset.sum_le_sum
-        intro r hr
-        have hzr : ‖z^r‖ = 1 := by simp [norm_pow, hz]
-        by_cases hnear : ‖z^r-1‖ < δ
-        · simp only [if_pos hnear, one_mul]
-          exact ((row_length _ hzr _ _).trans (length r hr)).trans
-            (le_add_of_nonneg_right (by positivity))
-        · simp only [if_neg hnear, zero_mul, zero_add]
-          have hd : δ ≤ ‖z^r-1‖ := le_of_not_gt hnear
-          have hne : z^r ≠ 1 := by intro he; simp [he] at hd; linarith
-          exact (row_oscillation _ hzr hne (ordered r hr)).trans
-            (div_le_div_of_nonneg_left (by norm_num) hδ hd)
-      _ ≤ ∑ r ∈ rows, ((if ‖z^r-1‖ < δ then (1 : ℝ) else 0) * T + 2/δ) := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg hmask
-        intro r _ _
-        split_ifs <;> positivity
-      _ = _ := by
-        rw [Finset.sum_add_distrib, ← Finset.sum_mul, Finset.sum_boole]
-        simp
-  · simp only [Finset.not_nonempty_iff_eq_empty.mp hm, Finset.sum_empty, norm_zero]
-    positivity
-
 end A081767Bilinear
 end
 
@@ -540,46 +505,11 @@ theorem linear_perturbation (P : ℕ) (A δ : ℝ) (g : ℕ → ℝ)
     rw [ha]
     nlinarith [mul_le_mul_of_nonneg_left hdist hpos.le]
 
-/-- A small phase is automatically separated at all low multiples when its
-magnitude is in the indicated window. -/
-theorem small_phase_denominator (x : ℝ) (L N : ℕ) (hN : 0 < N)
-    (hsmall : (L : ℝ) * |x| ≤ 1/2) (hlarge : 1/((N:ℝ)+1) < |x|) :
-    ∃ q : ℚ, L < q.den ∧ q.den ≤ N ∧ |x-q| ≤ 1/(q.den:ℝ)^2 := by
-  apply A081767Bilinear.separated_denominator x L N hN
-  intro k hk hkl a
-  have hk' : (1:ℝ) ≤ k := by exact_mod_cast hk
-  have hkl' : (k:ℝ) ≤ L := by exact_mod_cast hkl
-  have he : |(k:ℝ)*x| = (k:ℝ)*|x| := by rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
-  have hlow : |x| ≤ |(k:ℝ)*x| := by
-    rw [he]; simpa using mul_le_mul_of_nonneg_right hk' (abs_nonneg x)
-  by_cases ha : a=0
-  · simpa [ha] using hlarge.trans_le hlow
-  have ha' : (1:ℝ) ≤ |(a:ℝ)| := by
-    have hi : (1:ℤ) ≤ |a| := by have := abs_pos.mpr ha; omega
-    exact_mod_cast hi
-  have hup : |(k:ℝ)*x| ≤ 1/2 := by
-    rw [he]; exact (mul_le_mul_of_nonneg_right hkl' (abs_nonneg x)).trans hsmall
-  have h := abs_sub_le (a:ℝ) ((k:ℝ)*x) 0
-  rw [sub_zero, sub_zero, abs_sub_comm (a:ℝ)] at h
-  linarith
-
 /-- Points with some resonant multiple at most L are the only possible
 exceptions to the denominator conclusion. -/
 noncomputable def resonant (points : Finset ℕ) (f : ℕ → ℝ) (L : ℕ) (δ : ℝ) : Finset ℕ :=
   (Finset.Icc 1 L).biUnion fun k =>
     points.filter fun i => |(k:ℝ)*f i - round ((k:ℝ)*f i)| ≤ δ
-
-theorem denominator_off_resonant (points : Finset ℕ) (f : ℕ → ℝ) (L N : ℕ)
-    (hN : 0 < N) {i : ℕ} (hi : i ∈ points)
-    (hgood : i ∉ resonant points f L (1/((N:ℝ)+1))) :
-    ∃ q : ℚ, L < q.den ∧ q.den ≤ N ∧ |f i-q| ≤ 1/(q.den:ℝ)^2 := by
-  apply A081767Bilinear.separated_denominator _ L N hN
-  intro k hk hkl a
-  have hn : 1/((N:ℝ)+1) < |(k:ℝ)*f i - round ((k:ℝ)*f i)| := by
-    by_contra! h
-    exact hgood (Finset.mem_biUnion.mpr ⟨k, Finset.mem_Icc.mpr ⟨hk, hkl⟩,
-      Finset.mem_filter.mpr ⟨hi, h⟩⟩)
-  exact hn.trans_le (round_le _ _)
 
 theorem resonant_count (P L : ℕ) (A δ : ℝ) (g : ℕ → ℝ)
     (hA : A ≠ 0) (hd : 0 ≤ δ)
@@ -665,30 +595,6 @@ theorem coefficient_bounds {r : ℕ} (S : Finset ℕ) (k : ℕ → ℝ) {q : ℝ
   rw [sub_zero, sub_zero, habs, abs_sub_comm] at hl
   rw [sub_zero, sub_zero, habs] at hu
   constructor <;> nlinarith [err.trans he]
-
-/-- Bound the exceptional larger integers p on a dyadic block for this actual
-two-prime phase. The inequality on the linear coefficient guarantees that
-the inverse-power perturbation cannot cancel its slope. -/
-theorem exceptional_large (P L : ℕ) (S J : Finset ℕ) (h k : ℕ → ℝ) (q δ : ℝ)
-    (hP : 1 ≤ P) (hq : 0 ≤ q) (hd : 0 ≤ δ)
-    (hB : (∑ j ∈ J, k j * q⁻¹ ^ j) ≠ 0)
-    (hdom : q * (∑ j ∈ S, |h j| * j) / (P:ℝ)^2 ≤ |∑ j ∈ J, k j * q⁻¹ ^ j| / 2) :
-    let B := ∑ j ∈ J, k j * q⁻¹ ^ j
-    ((resonant (Finset.Icc P (2*P)) (fun p => phase S J h k p q) L δ).card : ℝ) ≤
-      ∑ l ∈ Finset.Icc 1 L,
-        (2*((3/2:ℝ) * |(l:ℝ)*B| * P + δ)+1) * (2*δ*(2 / |(l:ℝ)*B|)+1) := by
-  dsimp only
-  let B := ∑ j ∈ J, k j * q⁻¹ ^ j
-  have gdiff : ∀ i ∈ Finset.Icc P (2*P), ∀ j ∈ Finset.Icc P (2*P),
-      |inversePart S h q i - inversePart S h q j| ≤ (|B| / 2) * |(i:ℝ)-j| := by
-    intro i hi j hj
-    have hPi := (Finset.mem_Icc.mp hi).1
-    have hPj := (Finset.mem_Icc.mp hj).1
-    exact (inversePart_difference S h hq (by exact_mod_cast hP : (1:ℝ) ≤ P)
-      (by exact_mod_cast hPi) (by exact_mod_cast hPj)).trans
-        (mul_le_mul_of_nonneg_right hdom (abs_nonneg _))
-  simpa only [phase, B, mul_comm B] using
-    resonant_count P L B δ (fun i => inversePart S h q i) hB hd gdiff
 
 /-- A four-term bound for the union over low multiples. The denominator
 exclusion will be applied with L very small compared with P, 1/ |B|, and
@@ -936,40 +842,6 @@ theorem cofactor_scale (hX : Tendsto X l atTop)
     (hp : HasScale l X p u) (hq : HasScale l X q v) :
     HasScale l X (fun i => X i / (p i*q i)) (1-u-v) := by
   convert (A081767Scale.self hX).div (hp.mul hq) using 1 <;> ring
-
-theorem choose_small_exponent {μ t : ℝ} (hm : 0 < μ) (ht : t < 0) (hmt : 0 < μ+t) :
-    ∃ ε : ℝ, 0 < ε ∧ ε-μ < t ∧ ε+t < 0 ∧ ε < μ := by
-  obtain ⟨ε,hε,hb⟩ := exists_between (lt_min (lt_min hmt (neg_pos.mpr ht)) hm)
-  obtain ⟨h,hm'⟩ := lt_min_iff.mp hb
-  obtain ⟨h1,h2⟩ := lt_min_iff.mp h
-  exact ⟨ε,hε,by linarith,by linarith,hm'⟩
-
-/-- Both sides of a nonzero mode have a leading term. Below the transition
-line u=r*v, and away from ties, the true two-prime phase satisfies Dirichlet
-separation at a power scale. -/
-theorem small_two_sided (hX : Tendsto X l atTop) (hp : HasScale l X p u) (hq : HasScale l X q v)
-    (hu : 0 < u) (hv : 0 < v) (hvu : v<u) (hsum : u+v<1)
-    (S J : Finset ℕ) (h k : ℕ → ℝ) {s r : ℕ} (hspos : 1 ≤ s)
-    (hs : s ∈ S) (hsmin : ∀ j ∈ S, s ≤ j) (h₀ : h s ≠ 0)
-    (hr : r ∈ J) (hrmin : ∀ j ∈ J, r ≤ j) (k₀ : k r ≠ 0)
-    (hsv : (s+1:ℕ)*u<1) (hrv : (r+1:ℕ)*v<1)
-    (hlinear : u < r*v) (hne : u-r*v ≠ v-s*u) :
-    ∃ ε : ℝ, 0 < ε ∧ ∀ᶠ i in l,
-      let L := ⌊(X i)^ε⌋₊
-      let N := ⌊(X i/(p i*q i))/(X i)^ε⌋₊
-      0 < N ∧ (∀ m : ℕ, 0 < m → m ≤ L → ∀ z : ℤ,
-        1/((N:ℝ)+1) < |(m:ℝ)*A081767PairPhase.phase S J h k (p i) (q i) - z|) := by
-  have hf := abs_phase hX hp hq hu hv S J h k hs hsmin h₀ hr hrmin k₀ hne
-  have hsu : u ≤ (s:ℝ)*u := by
-    have hh : (1:ℝ) ≤ s := by exact_mod_cast hspos
-    simpa using mul_le_mul_of_nonneg_right hh hu.le
-  have ht : max (u-r*v) (v-s*u) < 0 := max_lt (by linarith) (by linarith)
-  push_cast at hsv hrv
-  have hmt : 0 < (1-u-v) + max (u-r*v) (v-s*u) := by
-    have := le_max_left (u-r*v) (v-s*u)
-    nlinarith
-  obtain ⟨ε,he,hl,hh,hm⟩ := choose_small_exponent (by linarith : 0 < 1-u-v) ht hmt
-  exact ⟨ε,he,small_regime hX (cofactor_scale hX hp hq) hf hl hh hm⟩
 
 /-- Eventual bounds holding for every admissible selection hold uniformly
 over the finite or infinite fibers; used for partners in a dyadic block. -/
@@ -1476,37 +1348,6 @@ theorem primeLogBand_error :
   rw [abs_le] at h₁ h₂ ⊢
   constructor <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2, abs_nonneg M]
 
-theorem logscale_prime_weight {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hba : b ≤ 2*a) :
-    Tendsto (fun T : ℝ => primeLogBand (Real.exp (a*T)) (Real.exp (b*T)) / T)
-      atTop (𝓝 (b-a)) := by
-  obtain ⟨C, hC⟩ := primeLogBand_error
-  have hpair (T : ℝ) (hT : 0 < T) :
-      (b-a) - C/T ≤ primeLogBand (Real.exp (a*T)) (Real.exp (b*T)) / T ∧
-      primeLogBand (Real.exp (a*T)) (Real.exp (b*T)) / T ≤ (b-a) + C/T := by
-    have hu : 1 ≤ Real.exp (a*T) := Real.one_le_exp (by positivity)
-    have hv : Real.exp (a*T) ≤ Real.exp (b*T) := Real.exp_le_exp.mpr (by nlinarith)
-    have hvu : Real.exp (b*T) ≤ Real.exp (a*T)^2 := by
-      rw [sq, ← Real.exp_add]
-      apply Real.exp_le_exp.mpr
-      nlinarith [mul_le_mul_of_nonneg_right hba hT.le]
-    have h := abs_le.mp (hC _ _ hu hv hvu)
-    rw [Real.log_exp, Real.log_exp] at h
-    constructor
-    · apply (le_div_iff₀ hT).mpr
-      rw [sub_mul, div_mul_cancel₀ _ hT.ne']
-      linarith [h.1]
-    · apply (div_le_iff₀ hT).mpr
-      rw [add_mul, div_mul_cancel₀ _ hT.ne']
-      linarith [h.2]
-  have hz : Tendsto (fun T : ℝ => C/T) atTop (𝓝 0) := tendsto_id.const_div_atTop C
-  have hconst : Tendsto (fun _ : ℝ => b-a) atTop (𝓝 (b-a)) := tendsto_const_nhds
-  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' (g := fun T : ℝ => (b-a) - C/T)
-    (h := fun T : ℝ => (b-a) + C/T)
-  · simpa only [sub_zero] using hconst.sub hz
-  · simpa only [add_zero] using hconst.add hz
-  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with T hT using (hpair T hT).1
-  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with T hT using (hpair T hT).2
-
 noncomputable def primeHarmonicBand (a b T : ℝ) : ℝ :=
   ∑ n ∈ Ioc ⌊Real.exp (a*T)⌋₊ ⌊Real.exp (b*T)⌋₊,
     if n.Prime then (1:ℝ)/n else 0
@@ -1969,50 +1810,6 @@ section Empirical
 
 variable {κ : Type*}
 
-private noncomputable def empirical (s : Finset κ) (hs : s.Nonempty)
-    (x : κ → UnitAddTorus d) : ProbabilityMeasure (UnitAddTorus d) :=
-  ⟨(s.card : ℝ≥0∞)⁻¹ • ∑ a ∈ s, Measure.dirac (x a), ⟨by
-    have h : (s.card : ℝ≥0∞) ≠ 0 := by exact_mod_cast hs.card_pos.ne'
-    simp [Measure.smul_apply, Measure.finsetSum_apply, ENNReal.inv_mul_cancel h]⟩⟩
-
-private theorem empirical_integral (s : Finset κ) (hs : s.Nonempty)
-    (x : κ → UnitAddTorus d) (f : C(UnitAddTorus d, ℂ)) :
-    ∫ t, f t ∂(empirical s hs x : Measure _) = (∑ a ∈ s, f (x a))/(s.card : ℂ) := by
-  change (∫ t, f t ∂ ((s.card : ℝ≥0∞)⁻¹ • ∑ a ∈ s, Measure.dirac (x a))) = _
-  rw [integral_smul_measure, integral_finsetSum_measure (fun _ _ =>
-    f.continuous.integrable_of_hasCompactSupport (.of_compactSpace _))]
-  simp [integral_dirac, Complex.real_smul, div_eq_mul_inv, mul_comm]
-
-private theorem empirical_value (s : Finset κ) (hs : s.Nonempty)
-    (x : κ → UnitAddTorus d) (E : Set (UnitAddTorus d)) [DecidablePred (fun a => x a ∈ E)] :
-    (empirical s hs x : Measure _) E =
-      ((s.filter fun a => x a ∈ E).card : ℝ≥0∞)/(s.card : ℝ≥0∞) := by
-  classical
-  change ((s.card : ℝ≥0∞)⁻¹ • ∑ a ∈ s, Measure.dirac (x a)) E = _
-  simp [Measure.smul_apply, Measure.finsetSum_apply, Measure.dirac_apply,
-    Set.indicator_apply, Finset.sum_boole, div_eq_mul_inv, mul_comm]
-
-/-- Direct form for the prime-pair application. The samples may repeat,
-and their coordinates and finite index sets can depend on the outer index. -/
-theorem empirical_half_box {l : Filter ι} (s : ι → Finset κ) (hs : ∀ i, (s i).Nonempty)
-    (x : ι → κ → d → ℝ)
-    (hchar : ∀ n : d → ℤ, n ≠ 0 → Tendsto (fun i =>
-      (∑ a ∈ s i, Complex.exp (Complex.I *
-        ((2*Real.pi*(∑ j, (n j : ℝ)*x i a j) : ℝ) : ℂ))) / ((s i).card : ℂ)) l (𝓝 0)) :
-    Tendsto (fun i => ((s i).filter (fun a => ∀ j, Int.fract (x i a j) < 1/2)).card /
-      ((s i).card : ℝ)) l (𝓝 ((1/2 : ℝ)^(Fintype.card d))) := by
-  classical
-  let pt (i : ι) (a : κ) : UnitAddTorus d := fun j => ((x i a j : ℝ) : UnitAddCircle)
-  let μ (i : ι) := empirical (s i) (hs i) (pt i)
-  have hm (n : d → ℤ) (hn : n ≠ 0) : Tendsto
-      (fun i => ∫ z, UnitAddTorus.mFourier n z ∂(μ i : Measure _)) l (𝓝 0) := by
-    simpa only [μ, empirical_integral, pt, mFourier_real] using hchar n hn
-  have h := halfArc_box_of_vanishing μ hm
-  have hlim := (ENNReal.tendsto_toReal (by finiteness :
-      (ENNReal.ofReal (1/2 : ℝ)) ^ Fintype.card d ≠ ∞)).comp h
-  simpa [Function.comp_def, μ, empirical_value, pt, Set.mem_pi, mem_halfArc_iff,
-    ENNReal.toReal_div] using hlim
-
 end Empirical
 end A081767Torus
 end
@@ -2462,24 +2259,6 @@ theorem roughBox_half_event {J : Type*} [Fintype J] {a b c d : ℝ}
   obtain ⟨C, hC, hmass⟩ := roughBox_bounded_mass ha hab hc hcd
   exact A081767ScaledBox.scaled_half_box_eventually _ _ _ hC hmass hchar
 
-/-- Converts the carry-test asymptotic into the required one-sided upper
-veto with the factor w. For joint half-circle tests use roughBox_half_event. -/
-theorem roughBox_weighted_upper {a b c d w Z : ℝ} (ha : 0 < a) (hab : a ≤ b)
-    (hc : 0 < c) (hcd : c ≤ d) (hw : 0 < w) (events : ℕ → ℝ)
-    (hdiff : Tendsto (fun X : ℕ => events X/(X:ℝ) -
-      w*((roughBox a b c d X).card / (X:ℝ))) atTop (𝓝 0))
-    (hz : w*((Real.log (b/a)*Real.log (d/c))*Real.log (max a (1-a-c)/a)) < Z) :
-    ∀ᶠ X : ℕ in atTop, events X/(X:ℝ) < Z := by
-  let L := (Real.log (b/a)*Real.log (d/c))*Real.log (max a (1-a-c)/a)
-  have hL : L < Z/w := (lt_div_iff₀ hw).mpr (by simpa [L, mul_comm w] using hz)
-  obtain ⟨mid,hlo,hhi⟩ := exists_between hL
-  have hgap : 0 < Z-w*mid := by have := (lt_div_iff₀ hw).mp hhi; nlinarith
-  filter_upwards [hdiff.eventually (gt_mem_nhds hgap),
-    rough_box_eventually_lt ha hab hc hcd hlo] with X he hm
-  rw [← card_roughBox] at hm
-  change events X/(X:ℝ) - w*((roughBox a b c d X).card/(X:ℝ)) < Z-w*mid at he
-  linarith [mul_lt_mul_of_pos_left hm hw]
-
 end
 end A081767RoughMass
 end
@@ -2660,62 +2439,6 @@ theorem separated_cofactor_block (α : ℝ) (L N : ℕ) (hN : 0 < N)
   exact cofactor_block_from_scales α q happrox a R mask hmask lo hi ordered
     hX hη hU hR hT hK hMK hupper hlower length
 
-private theorem log_blocks_bound {κ : Type*} {X M ε A B : ℝ} (s : Finset κ) (z : κ → ℂ)
-    (hx : 0 < X) (hm : 0 < M) (ha : 0 ≤ A) (hc : (s.card : ℝ) ≤ B*Real.log X)
-    (hb : ∀ k ∈ s, ‖z k‖ ≤ A*M/X^ε) :
-    ‖∑ k ∈ s, z k‖/M ≤ (A*B)*(Real.log X/X^ε) := by
-  have hp : 0 < X^ε := Real.rpow_pos_of_pos hx _
-  apply (div_le_iff₀ hm).mpr
-  calc
-    _ ≤ ∑ k ∈ s, ‖z k‖ := norm_sum_le _ _
-    _ ≤ ∑ _k ∈ s, (A*M/X^ε) := Finset.sum_le_sum hb
-    _ = (s.card : ℝ)*(A*M/X^ε) := by simp
-    _ ≤ (B*Real.log X)*(A*M/X^ε) := mul_le_mul_of_nonneg_right hc (by positivity)
-    _ = _ := by ring
-
-/-- Summing logarithmically many uniform O(M/X^ε) estimates preserves
-an explicit positive exponent: eventually the sum is ≤ A B M/X^(ε/2). -/
-theorem log_blocks_eventually_power {ι κ : Type*} {l : Filter ι}
-    (X M : ι → ℝ) (hX : Tendsto X l atTop) (s : ι → Finset κ)
-    (z : ι → κ → ℂ) {ε A B : ℝ} (hε : 0 < ε) (hA : 0 ≤ A) (hB : 0 ≤ B)
-    (hM : ∀ᶠ i in l, 0 < M i)
-    (hcount : ∀ᶠ i in l, ((s i).card : ℝ) ≤ B*Real.log (X i))
-    (hblock : ∀ᶠ i in l, ∀ k ∈ s i, ‖z i k‖ ≤ A*M i/(X i)^ε) :
-    ∀ᶠ i in l, ‖∑ k ∈ s i, z i k‖ / M i ≤ (A*B)/(X i)^(ε/2) := by
-  have hh : 0 < ε/2 := by linarith
-  have hl := ((isLittleO_log_rpow_atTop hh).tendsto_div_nhds_zero).comp hX
-  have hsmall := hl.eventually (gt_mem_nhds (by norm_num : (0:ℝ) < 1))
-  filter_upwards [hM, hcount, hblock, hX.eventually_gt_atTop 0, hsmall] with i hm hc hb hx hs
-  have hp : 0 < (X i)^(ε/2) := Real.rpow_pos_of_pos hx _
-  change Real.log (X i)/(X i)^(ε/2) < 1 at hs
-  have small := ((div_lt_one hp).mp hs).le
-  have hpow : (X i)^ε = (X i)^(ε/2)*(X i)^(ε/2) := by
-    rw [← Real.rpow_add hx]
-    congr 1
-    ring
-  calc
-    _ ≤ (A*B)*(Real.log (X i)/(X i)^ε) := log_blocks_bound (s i) (z i) hx hm hA hc hb
-    _ ≤ (A*B)*((X i)^(ε/2)/(X i)^ε) := by gcongr
-    _ = _ := by rw [hpow]; field_simp
-
-/-- The logarithmically many dyadic blocks still give a vanishing
-normalized error. The natural size M may vary independently of X. -/
-theorem log_blocks_tendsto_zero {ι κ : Type*} {l : Filter ι}
-    (X M : ι → ℝ) (hX : Tendsto X l atTop) (s : ι → Finset κ)
-    (z : ι → κ → ℂ) {ε A B : ℝ} (hε : 0 < ε) (hA : 0 ≤ A)
-    (hM : ∀ᶠ i in l, 0 < M i)
-    (hcount : ∀ᶠ i in l, ((s i).card : ℝ) ≤ B*Real.log (X i))
-    (hblock : ∀ᶠ i in l, ∀ k ∈ s i, ‖z i k‖ ≤ A*M i/(X i)^ε) :
-    Tendsto (fun i => ‖∑ k ∈ s i, z i k‖ / M i) l (𝓝 0) := by
-  have hl := ((isLittleO_log_rpow_atTop hε).tendsto_div_nhds_zero).comp hX
-  have hl' : Tendsto (fun i => (A*B)*(Real.log (X i)/(X i)^ε)) l (𝓝 0) := by
-    simpa using hl.const_mul (A*B)
-  refine squeeze_zero' ?_ ?_ hl'
-  · filter_upwards [hM] with i hm
-    exact div_nonneg (norm_nonneg _) hm.le
-  · filter_upwards [hM, hcount, hblock, hX.eventually_gt_atTop 0] with i hm hc hb hx
-    exact log_blocks_bound (s i) (z i) hx hm hA hc hb
-
 end A081767Rough
 end
 
@@ -2824,18 +2547,6 @@ def carryCoord (S J : Finset ℕ) (z : Tuple) : (↥S ⊕ ↥J) → ℝ
   | Sum.inl i => ((z.2.2.2:ℝ)*z.2.2.1) * z.2.1 * (z.1:ℝ)⁻¹^(i:ℕ)
   | Sum.inr i => ((z.2.2.2:ℝ)*z.2.2.1) * z.1 * (z.2.1:ℝ)⁻¹^(i:ℕ)
 
-theorem carryCoord_left_eq_div (S J : Finset ℕ) (p q r t : ℕ) (hp : 0 < p) (j : ↥S) :
-    carryCoord S J ⟨p,q,r,t⟩ (.inl j) = (↑(p*q*r*t) : ℝ)/(p:ℝ)^((j:ℕ)+1) := by
-  have h : (p:ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne'
-  simp only [carryCoord, Nat.cast_mul, pow_succ, inv_pow]
-  field_simp
-
-theorem carryCoord_right_eq_div (S J : Finset ℕ) (p q r t : ℕ) (hq : 0 < q) (j : ↥J) :
-    carryCoord S J ⟨p,q,r,t⟩ (.inr j) = (↑(p*q*r*t) : ℝ)/(q:ℝ)^((j:ℕ)+1) := by
-  have h : (q:ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hq.ne'
-  simp only [carryCoord, Nat.cast_mul, pow_succ, inv_pow]
-  field_simp
-
 def leftMode (S J : Finset ℕ) (v : (↥S ⊕ ↥J) → ℤ) (j : ℕ) : ℝ :=
   if h : j ∈ S then (v (.inl ⟨j,h⟩) : ℝ) else 0
 
@@ -2852,15 +2563,6 @@ theorem split_phase (S J : Finset ℕ) (v : (↥S ⊕ ↥J) → ℤ) (p q r t : 
     mul_sum, ← Finset.univ_eq_attach]
   rw [add_comm]
   apply congrArg₂ (·+·) <;> apply sum_congr rfl <;> intro j _ <;> rw [dif_pos j.property] <;> ring
-
-/-- Fourier sum on the four actual integer coordinates, as the nested
-sum over the two prime bands of the concrete cofactor phase. -/
-theorem rough_fourier_eq (S J : Finset ℕ) (v : (↥S ⊕ ↥J) → ℤ)
-    (a b c d : ℝ) (X : ℕ) :
-    (∑ z ∈ roughBox a b c d X, A081767Cofactor.phase (∑ j, (v j:ℝ)*carryCoord S J z j)) =
-      ∑ p ∈ band a b X, ∑ q ∈ band c d X, fullSum X (p*q) p
-        (A081767PairPhase.phase S J (leftMode S J v) (rightMode S J v) p q) := by
-  simp only [roughBox, roughSample, sum_sigma, fullSum, row, split_phase]
 
 private theorem upper_real (X h r : ℕ) :
     (((2*X)/(h*r) : ℕ) : ℝ) ≤ (2*((X:ℝ)/h))/r := by
@@ -2897,10 +2599,6 @@ private theorem rows_trivial (X h p : ℕ) (hh : 0 < h) (α : ℝ) (R : Finset �
     _ ≤ 2*((X:ℝ)/h)*∑ r ∈ Icc 1 (2*X), (r:ℝ)⁻¹ :=
       mul_le_mul_of_nonneg_left (sum_le_sum_of_subset_of_nonneg hs (by intros; positivity)) (by positivity)
     _ ≤ _ := mul_le_mul_of_nonneg_left harm (by positivity)
-
-theorem full_trivial (X h p : ℕ) (hh : 0 < h) (α : ℝ) :
-    ‖fullSum X h p α‖ ≤ 2*((X:ℝ)/h)*(1+Real.log (2*(X:ℝ))) :=
-  rows_trivial X h p hh α _ Subset.rfl
 
 theorem retained_trivial (X h p : ℕ) (hh : 0 < h) (W α : ℝ) :
     ‖retained X h p W α‖ ≤ 2*((X:ℝ)/h)*(1+Real.log (2*(X:ℝ))) :=
@@ -3195,14 +2893,6 @@ theorem rectangle_rows {a b c d D : ℝ} (X : ℕ) (hX : 2 ≤ X)
       exact bin_count hX
     _ = _ := by ring
 
-theorem retained_rectangle {a b c d D W : ℝ} (X : ℕ) (hX : 2 ≤ X)
-    (hb : b ≤ 1) (hd : d ≤ 1) (hD : 0 ≤ D) (α : ℕ → ℕ → ℝ)
-    (hblocks : ∀ q ∈ band c d X, ∀ j ∈ range (Nat.log 2 (2*X)+1),
-      ‖∑ p ∈ pBlock a b X j, retained X (p*q) p W (α p q)‖ ≤ ((X:ℝ)/q)*D) :
-    ‖∑ p ∈ band a b X, ∑ q ∈ band c d X, retained X (p*q) p W (α p q)‖/(X:ℝ) ≤
-      (3/Real.log 2)*Real.log X*(1+Real.log X)*D :=
-  rectangle_rows X hX hb hd hD _ hblocks
-
 def logCost (X : ℕ) := (3/Real.log 2)*Real.log (X:ℝ)*(1+Real.log X)
 
 private theorem logCost_pos {X : ℕ} (hx : 2 ≤ X) : 0 < logCost X := by
@@ -3235,13 +2925,6 @@ theorem exists_large_block {a b c d ε : ℝ} (X : ℕ) (hX : 2 ≤ X)
   rw [show logCost X*(ε/logCost X) = ε by field_simp] at H
   exact hfail.not_ge H
 
-theorem exists_large_partner_block {a b c d W ε : ℝ} (X : ℕ) (hX : 2 ≤ X)
-    (hb : b ≤ 1) (hd : d ≤ 1) (he : 0 < ε) (α : ℕ → ℕ → ℝ)
-    (hfail : ε < ‖∑ p ∈ band a b X, ∑ q ∈ band c d X, retained X (p*q) p W (α p q)‖/(X:ℝ)) :
-    ∃ q ∈ band c d X, ∃ j ∈ range (Nat.log 2 (2*X)+1), (pBlock a b X j).Nonempty ∧
-      ε < logCost X * (((q:ℝ)/X)*‖∑ p ∈ pBlock a b X j, retained X (p*q) p W (α p q)‖) :=
-  exists_large_block X hX hb hd he _ hfail
-
 /-- Sequential version for compact logarithmic chambers. The normalized
 partner frequency need only decay along one subsequence of each selection
 of occupied blocks; no uniform exponent is assumed. -/
@@ -3271,19 +2954,6 @@ theorem of_partner_subsequences {a b c d : ℝ} (hb : b ≤ 1) (hd : d ≤ 1)
   obtain ⟨φ,_,hs⟩ := hsub X q j hX hq hj hm
   obtain ⟨k,hk⟩ := (hs.eventually (gt_mem_nhds (by linarith : (0:ℝ)<ε/2))).exists
   exact (hf (φ k)).not_ge (le_of_lt hk)
-
-theorem retained_of_partner_subsequences {a b c d : ℝ} (hb : b ≤ 1) (hd : d ≤ 1)
-    (W : ℕ → ℝ) (α : ℕ → ℕ → ℝ)
-    (hsub : ∀ X q j : ℕ → ℕ, Tendsto X atTop atTop →
-      (∀ n, q n ∈ band c d (X n)) →
-      (∀ n, j n ∈ range (Nat.log 2 (2*X n)+1)) →
-      (∀ n, (pBlock a b (X n) (j n)).Nonempty) →
-      ∃ φ : ℕ → ℕ, StrictMono φ ∧ Tendsto (fun k =>
-        logCost (X (φ k))*(((q (φ k):ℝ)/X (φ k))*‖∑ p ∈ pBlock a b (X (φ k)) (j (φ k)),
-          retained (X (φ k)) (p*q (φ k)) p (W (X (φ k))) (α p (q (φ k)))‖)) atTop (𝓝 0)) :
-    Tendsto (fun X : ℕ => (∑ p ∈ band a b X, ∑ q ∈ band c d X,
-      retained X (p*q) p (W X) (α p q))/(X:ℂ)) atTop (𝓝 0) :=
-  of_partner_subsequences hb hd _ hsub
 
 /-- Removing complete rows outside the cutoff costs at most the actual
 short-cofactor count, after summation over both prime bands. -/
@@ -3371,46 +3041,6 @@ theorem blockError_decay {ζ η : ℝ} (hζ : 0 < ζ) (hη : 0 < η) :
   rw [Real.log_mul (by norm_num) hx.ne', hp]
   ring
 
-/-- Summation and normalization of the explicit p-block error. Exponents
-can depend on the Fourier mode and the fixed rectangle. -/
-theorem retained_vanishes {a b c d ζ η τ : ℝ} (hb : b ≤ 1) (hd : d ≤ 1)
-    (hζ : 0 < ζ) (hη : 0 < η) (α : ℕ → ℕ → ℝ)
-    (hblocks : ∀ᶠ X : ℕ in atTop, ∀ q ∈ band c d X, ∀ j ∈ range (Nat.log 2 (2*X)+1),
-      ‖∑ p ∈ pBlock a b X j, retained X (p*q) p ((X:ℝ)^τ) (α p q)‖ ≤
-        ((X:ℝ)/q)*blockError X ζ η) :
-    Tendsto (fun X : ℕ => (∑ p ∈ band a b X, ∑ q ∈ band c d X,
-      retained X (p*q) p ((X:ℝ)^τ) (α p q))/(X:ℂ)) atTop (𝓝 0) := by
-  rw [tendsto_zero_iff_norm_tendsto_zero]
-  refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ (blockError_decay hζ hη)
-  filter_upwards [hblocks, eventually_ge_atTop 2] with X hh hx
-  have hX : (2:ℝ) ≤ X := by exact_mod_cast hx
-  have hl := Real.log_nonneg (by linarith : 1 ≤ (X:ℝ))
-  have hl' := Real.log_nonneg (by linarith : 1 ≤ 2*(X:ℝ))
-  have he : 0 ≤ blockError X ζ η := by unfold blockError; positivity
-  rw [norm_div, Complex.norm_natCast]
-  exact retained_rectangle X hx hb hd he α hh
-
-/-- Actual character hypothesis for roughBox_half_event, reduced to the
-explicit finite retained-partner estimate in each occupied power rectangle. -/
-theorem rough_fourier_vanishes_of_blocks (S J : Finset ℕ) (v : (↥S ⊕ ↥J) → ℤ)
-    {a b c d : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb : b ≤ 1)
-    (hc : 0 < c) (hcd : c ≤ d) (hd : d ≤ 1)
-    (hblocks : ∀ τ : ℝ, 0 < τ → ∃ ζ η : ℝ, 0 < ζ ∧ 0 < η ∧
-      ∀ᶠ X : ℕ in atTop, ∀ q ∈ band c d X, ∀ j ∈ range (Nat.log 2 (2*X)+1),
-        ‖∑ p ∈ pBlock a b X j, retained X (p*q) p ((X:ℝ)^τ)
-          (A081767PairPhase.phase S J (leftMode S J v) (rightMode S J v) p q)‖ ≤
-        ((X:ℝ)/q)*blockError X ζ η) :
-    Tendsto (fun X : ℕ =>
-      (∑ z ∈ roughBox a b c d X, Complex.exp (Complex.I*
-        ((2*Real.pi*(∑ j, (v j:ℝ)*carryCoord S J z j) : ℝ):ℂ)))/(X:ℂ)) atTop (𝓝 0) := by
-  let α (p q : ℕ) := A081767PairPhase.phase S J (leftMode S J v) (rightMode S J v) p q
-  have H := full_rectangle_of_retained ha hab hc hcd α (fun τ ht => by
-    obtain ⟨ζ,η,hζ,hη,hs⟩ := hblocks τ ht
-    exact retained_vanishes hb hd hζ hη α hs)
-  apply H.congr
-  intro X
-  exact congrArg (fun z : ℂ => z/(X:ℂ)) (rough_fourier_eq S J v a b c d X).symm
-
 end
 end A081767RoughCharacters
 end
@@ -3477,29 +3107,6 @@ theorem strip_prime (p m : ℕ) (hp : p.Prime) :
   rw [Nat.centralBinom_eq_two_mul_choose, Nat.centralBinom_eq_two_mul_choose,
     show 2 * (p * m) = p * (2 * m) by ring]
   exact h.dvd_iff (dvd_refl p)
-
-/-- Only the indicated finite prefix is needed when it covers the integer. -/
-theorem finite_no_carry (p n D : ℕ) (hp : p.Prime) (hn : n < p ^ D) :
-    ¬ p ∣ n.centralBinom ↔ ∀ j < D, 2 * (n / p ^ j % p) < p := by
-  rw [no_carry_iff p n hp]
-  refine ⟨fun h j _ => h j, ?_⟩
-  intro h j
-  by_cases hj : j < D
-  · exact h j hj
-  · have hx := hn.trans_le (Nat.pow_le_pow_right hp.pos (Nat.le_of_not_gt hj))
-    simpa only [Nat.div_eq_of_lt hx, Nat.zero_mod, Nat.mul_zero] using hp.pos
-
-/-- Two simultaneous failures at `p*q*m` are a pair of explicit finite digit
-tests, one on `q*m` in base `p` and one on `p*m` in base `q`. -/
-theorem pair_no_carry (p q m D E : ℕ) (hp : p.Prime) (hq : q.Prime)
-    (hD : q * m < p ^ D) (hE : p * m < q ^ E) :
-    (¬ p ∣ (p*q*m).centralBinom) ∧ (¬ q ∣ (p*q*m).centralBinom) ↔
-      (∀ j < D, 2 * (q*m / p^j % p) < p) ∧ (∀ j < E, 2 * (p*m / q^j % q) < q) := by
-  have ha : p ∣ (p*q*m).centralBinom ↔ p ∣ (q*m).centralBinom := by
-    rw [mul_assoc, strip_prime p _ hp]
-  have hb : q ∣ (p*q*m).centralBinom ↔ q ∣ (p*m).centralBinom := by
-    rw [show p*q*m = q*(p*m) by ring, strip_prime q _ hq]
-  rw [ha, hb, finite_no_carry p _ D hp hD, finite_no_carry q _ E hq hE]
 
 private def blocks (p c top : ℕ) : ℕ → Finset ℕ
   | 0 => Finset.range top
@@ -3663,48 +3270,6 @@ theorem total_occurrences (U X : ℕ) (hX : 2 ≤ X) :
       field_simp
     _ ≤ (16 * X * (3/4 : ℝ)^U) * (1 + (Real.log 4 + 4) / Real.log 2) := by gcongr
     _ = _ := by unfold tailConstant; ring
-
-/-- Integers with a first-power failure at any moving prime below the cutoff. -/
-abbrev smallFailure (U X n : ℕ) : Prop :=
-  ∃ p ∈ n.primeFactors, p^(U+1) ≤ X ∧ ¬ p ∣ n.centralBinom
-
-theorem uniform_tail (U X : ℕ) (hX : 2 ≤ X) :
-    (Nat.count (smallFailure U X) (X + 1) : ℝ) / X ≤ tailConstant * (3/4 : ℝ)^U := by
-  let A := fun p => (Finset.range (X / p + 1)).filter (fun m : ℕ => ¬ p ∣ (p * m).centralBinom)
-  let B := fun p => (A p).image (fun m => p * m)
-  have hsub : (Finset.range (X + 1)).filter (smallFailure U X) ⊆ (smallPrimes U X).biUnion B := by
-    intro n hn
-    obtain ⟨hnX, p, hp, hpow, hbad⟩ := Finset.mem_filter.mp hn
-    have hn' : n ≤ X := Nat.lt_succ_iff.mp (Finset.mem_range.mp hnX)
-    obtain ⟨hp', hpn, hn0⟩ := Nat.mem_primeFactors.mp hp
-    have hd : p * (n / p) = n := by simpa [mul_comm] using Nat.div_mul_cancel hpn
-    have hx : p ≤ X := (Nat.le_of_dvd (Nat.pos_of_ne_zero hn0) hpn).trans hn'
-    refine Finset.mem_biUnion.mpr ⟨p, Finset.mem_filter.mpr
-      ⟨Finset.mem_Ioc.mpr ⟨hp'.pos, hx⟩, hp', hpow⟩, ?_⟩
-    apply Finset.mem_image.mpr
-    refine ⟨n / p, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr
-      (Nat.lt_succ_of_le (Nat.div_le_div_right hn')), by simpa only [hd] using hbad⟩, hd⟩
-  have hnat : Nat.count (smallFailure U X) (X + 1) ≤
-      ∑ p ∈ smallPrimes U X, occurrences p X := by
-    rw [Nat.count_eq_card_filter_range]
-    refine ((Finset.card_le_card hsub).trans Finset.card_biUnion_le).trans ?_
-    apply Finset.sum_le_sum
-    intro p _
-    change (B p).card ≤ Nat.count _ _
-    rw [Nat.count_eq_card_filter_range]
-    exact Finset.card_image_le
-  apply (div_le_iff₀ (show (0 : ℝ) < X by exact_mod_cast (by omega : 0 < X))).mpr
-  exact (show (Nat.count (smallFailure U X) (X + 1) : ℝ) ≤
-    ∑ p ∈ smallPrimes U X, (occurrences p X : ℝ) by exact_mod_cast hnat).trans (total_occurrences U X hX)
-
-theorem uniform_tail_vanishes (ε : ℝ) (hε : 0 < ε) :
-    ∃ U : ℕ, ∀ X : ℕ, 2 ≤ X → (Nat.count (smallFailure U X) (X + 1) : ℝ) / X < ε := by
-  have hlim := (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 3 / 4)
-    (by norm_num : (3 / 4 : ℝ) < 1)).const_mul tailConstant
-  have hz : Tendsto (fun U : ℕ => tailConstant * (3/4 : ℝ)^U) atTop (𝓝 0) := by
-    simpa only [mul_zero] using hlim
-  obtain ⟨U, hU⟩ := (hz.eventually (gt_mem_nhds hε)).exists
-  exact ⟨U, fun X hX => (uniform_tail U X hX).trans_lt hU⟩
 
 end A081767SmallPrimeTail
 end
@@ -3960,14 +3525,6 @@ private theorem union_density_zero (S : Finset ℕ) (R : ℕ → ℕ → Prop) [
       rw [← add_div]
       apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg n)
       exact_mod_cast hcount
-
-/-- A finite list of prime powers divides the central binomial coefficient
-simultaneously outside a set of natural density zero. -/
-theorem finite_power_density (S : Finset ℕ) (a : ℕ → ℕ) (hS : ∀ p ∈ S, Nat.Prime p) :
-    Tendsto (fun n : ℕ => (Nat.count (fun m : ℕ => ∃ p ∈ S, ¬ p ^ a p ∣ m.centralBinom) n : ℝ) / n)
-      atTop (𝓝 0) :=
-  union_density_zero S (fun p m => ¬ p ^ a p ∣ m.centralBinom)
-    (fun p hp => fixed_power_density p (a p) (hS p hp))
 
 private theorem count_multiples (d n : ℕ) :
     Nat.count (fun m => d ∣ m) n ≤ n / d + 1 := by
@@ -4320,24 +3877,6 @@ theorem central_density_of_registered {d : ℝ}
     have hl : (Nat.log 2 n : ℝ) ≤ Real.logb 2 n := Real.natLog_le_logb n 2
     linarith
 
-/-- It suffices that the central-binomial counts exceed each positive
-rational rate below one ninth infinitely often, even without a density limit. -/
-theorem endpoint
-    (hupper : ∀ r : ℚ, 0 < r → (r : ℝ) < 1 / 9 → ∃ᶠ n : ℕ in atTop,
-      (r : ℝ) < (Nat.count (fun m : ℕ => m ∣ m.centralBinom) n : ℝ) / n) :
-    ¬ (type_of% @OMA.S_oeis_a081767.main) := by
-  rintro ⟨c, h9, _, hequiv⟩
-  have hc : 0 < c := by linarith
-  have ha := density_of_enumeration A hc hequiv
-  have hb := central_density_of_registered ha
-  have hlt : (1 : ℝ) / c < 1 / 9 := by
-    exact one_div_lt_one_div_of_lt (by norm_num) h9
-  obtain ⟨r, hr, hr'⟩ := exists_rat_btwn hlt
-  have hrpos : 0 < r := by
-    exact_mod_cast ((one_div_pos.mpr hc).trans hr)
-  exact hupper r hrpos hr' <|
-    (hb.eventually (gt_mem_nhds hr)).mono fun n hn => not_lt.mpr hn.le
-
 end A081767UpperDensity
 end
 
@@ -4473,16 +4012,6 @@ theorem repeated_failure_density :
       _ = (Nat.count P n : ℝ) / n + 1 / Y := by field_simp
       _ < ε := by linarith
 
-theorem firstPowers_iff_radical (m : ℕ) : firstPowers m ↔
-    0 < m ∧ UniqueFactorizationMonoid.radical m ∣ m.centralBinom := by
-  rw [Nat.radical_dvd_iff (Nat.centralBinom_ne_zero m)]
-  constructor
-  · rintro ⟨hm, h⟩
-    exact ⟨hm, fun p hp => Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primeFactors hp,
-      h p hp, Nat.centralBinom_ne_zero _⟩⟩
-  · rintro ⟨hm, h⟩
-    exact ⟨hm, fun p hp => Nat.dvd_of_mem_primeFactors (h hp)⟩
-
 private abbrev exactDivisor (m : ℕ) := m ∣ m.centralBinom
 
 private theorem first_of_exact (m : ℕ) (h : exactDivisor m) : firstPowers m := by
@@ -4537,23 +4066,6 @@ theorem first_power_density_of_central {d : ℝ}
       atTop (𝓝 d)) :
     Tendsto (fun n : ℕ => (Nat.count firstPowers n : ℝ) / n) atTop (𝓝 d) := by
   simpa only [sub_add_cancel, zero_add] using radical_count_gap.add hb
-
-/-- The registered slope conjecture is disproved if the first-power pass
-counts frequently exceed every positive rational rate less than one ninth. -/
-theorem first_power_endpoint
-    (hupper : ∀ r : ℚ, 0 < r → (r : ℝ) < 1 / 9 → ∃ᶠ n : ℕ in atTop,
-      (r : ℝ) < (Nat.count firstPowers n : ℝ) / n) :
-    ¬ (type_of% @OMA.S_oeis_a081767.main) := by
-  rintro ⟨c, h9, _, hequiv⟩
-  have hc : 0 < c := by linarith
-  have ha := A081767UpperDensity.density_of_enumeration
-    (fun k : ℕ => k ^ 2 - 1 ∣ (2 * k).choose k) hc hequiv
-  have hb := A081767UpperDensity.central_density_of_registered ha
-  have hrad := first_power_density_of_central hb
-  obtain ⟨r, hr, hr'⟩ := exists_rat_btwn
-    (one_div_lt_one_div_of_lt (by norm_num : (0 : ℝ) < 9) h9)
-  have hrpos : 0 < r := by exact_mod_cast ((one_div_pos.mpr hc).trans hr)
-  exact hupper r hrpos hr' <| (hrad.eventually (gt_mem_nhds hr)).mono fun n hn => not_lt.mpr hn.le
 
 end A081767RepeatedPrime
 end
@@ -4627,29 +4139,6 @@ theorem dyadic_limit (p : ℕ → Prop) [DecidablePred p] {d : ℝ}
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   push_cast
   field_simp
-
-/-- A lower bound on just the dyadic sieve averages, allowing any choice of
-center, suffices for the exact registered disproof. -/
-theorem disproof_of_star (root : ℕ → ℕ)
-    (hs : ∀ r : ℚ, 0 < r → (r : ℝ) < 1 / 9 → ∃ᶠ N : ℕ in atTop,
-      (r : ℝ) < ((∑ n ∈ Finset.Ico N (2*N), score n (root n) : ℤ) : ℝ) / N) :
-    ¬ (type_of% @OMA.S_oeis_a081767.main) := by
-  rintro ⟨c, h9, _, h⟩
-  have hc : 0 < c := by linarith
-  have hA := A081767UpperDensity.density_of_enumeration
-    (fun k : ℕ => k^2-1 ∣ (2*k).choose k) hc h
-  have hB := A081767UpperDensity.central_density_of_registered hA
-  have hD := dyadic_limit _ (A081767RepeatedPrime.first_power_density_of_central hB)
-  obtain ⟨r, hr, hr'⟩ := exists_rat_btwn
-    (one_div_lt_one_div_of_lt (by norm_num : (0:ℝ)<9) h9)
-  have hpos : (0 : ℚ) < r := by exact_mod_cast ((one_div_pos.mpr hc).trans hr)
-  apply hs r hpos hr'
-  filter_upwards [hD.eventually (gt_mem_nhds hr)] with n hn
-  have hb := finite_bound (A := n) (B := 2*n) (by omega) root
-  have hR : ((∑ j ∈ Finset.Ico n (2*n), score j (root j) : ℤ) : ℝ) ≤
-      (Nat.count A081767RepeatedPrime.firstPowers (2*n) : ℝ) -
-      Nat.count A081767RepeatedPrime.firstPowers n := by exact_mod_cast hb
-  exact (not_lt_of_ge ((div_le_div_of_nonneg_right hR (Nat.cast_nonneg _)).trans hn.le))
 
 end A081767PrimeSieve
 end
@@ -5910,10 +5399,6 @@ set_option maxHeartbeats 8000000 in
 theorem pair_checked : pairLower = 126820385846 := upto80
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 8000000 in
-theorem certified : scale + pairLower > firstUpper ∧ 9 * (scale + pairLower - firstUpper) > scale := by
-  rw [single_checked, pair_checked]; decide
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
 
 /-- The analytic task is to dominate the single moment and to bound
 the star correction below. These are the exact normalized premises. -/
@@ -6286,10 +5771,6 @@ theorem pair_expansion (mark : ℕ → ℕ → ℕ) (X : ℕ) :
         intro q hq
         simp [pairCount,sum_boole]
   exact_mod_cast he
-
-/-- Exact upper certificate for the first moment. -/
-theorem certified_single : (∑' d : ℕ, weight d) ≤ (1015669287729:ℝ) / 1000000000000 := by
-  simpa only [single_checked,scale,Nat.cast_ofNat] using certified_single_of_terms firstTerm_sound
 
 /-- The remaining hypothesis is solely the indicated lower bound on the
 arithmetic counts of marked pairs. -/
@@ -7008,18 +6489,6 @@ theorem support_nonempty {D E : ℕ} {v : (Fin D ⊕ Fin E) → ℤ} (hv : v ≠
     refine ⟨j.val, mem_filter.mpr ⟨j.property, ?_⟩⟩
     simpa [rightCoeff, rightMode, j.property] using hj
 
-theorem left_leader {D E : ℕ} (v : (Fin D ⊕ Fin E) → ℤ) (h : (leftSupport v).Nonempty) :
-    ∃ s ∈ leftSupport v, s ∈ powers D ∧ leftCoeff v s ≠ 0 ∧ ∀ j ∈ leftSupport v, s ≤ j := by
-  let s := (leftSupport v).min' h
-  have hs : s ∈ leftSupport v := min'_mem _ h
-  exact ⟨s, hs, (mem_filter.mp hs).1, (mem_filter.mp hs).2, fun j hj => min'_le _ j hj⟩
-
-theorem right_leader {D E : ℕ} (v : (Fin D ⊕ Fin E) → ℤ) (h : (rightSupport v).Nonempty) :
-    ∃ r ∈ rightSupport v, r ∈ powers E ∧ rightCoeff v r ≠ 0 ∧ ∀ j ∈ rightSupport v, r ≤ j := by
-  let r := (rightSupport v).min' h
-  have hr : r ∈ rightSupport v := min'_mem _ h
-  exact ⟨r, hr, (mem_filter.mp hr).1, (mem_filter.mp hr).2, fun j hj => min'_le _ j hj⟩
-
 /-- The numerical assumptions for the leading-exponent analysis hold
 uniformly on the closed rectangle and on every actual support. -/
 theorem regular_modes {B : Rectangle} (h : B.regular) {u v : ℝ}
@@ -7089,30 +6558,6 @@ theorem dot_frequency {D E : ℕ} (v : (Fin D ⊕ Fin E) → ℤ) (p q : ℕ) :
     (split_phase (powers D) (powers E) (positiveMode v) p q 1 1)
   refine Eq.trans ?_ (phase_eq_trimmed v p q)
   simpa only [roughCoords, coords, Nat.one_mul, Nat.cast_one, one_mul, leftCoeff, rightCoeff] using hh
-
-/-- Block input in the analytic agent's variables: the phase uses exactly
-the nonzero coefficients of the submitted torus character. -/
-def roughBlocks (B : Rectangle) (v : (Fin B.D ⊕ Fin B.E) → ℤ) : Prop :=
-  ∀ τ : ℝ, 0 < τ → ∃ ζ η : ℝ, 0 < ζ ∧ 0 < η ∧
-    ∀ᶠ X : ℕ in atTop, ∀ q ∈ band B.c B.d X, ∀ j ∈ range (Nat.log 2 (2*X)+1),
-      ‖∑ p ∈ pBlock B.a B.b X j, retained X (p*q) p ((X:ℝ)^τ)
-          (modePhase v p q)‖ ≤ ((X:ℝ)/q)*blockError X ζ η
-
-theorem roughCancellation_of_blocks (B : Rectangle)
-    (h : ∀ v : (Fin B.D ⊕ Fin B.E) → ℤ, v ≠ 0 → roughBlocks B v) :
-    B.roughCancellation := by
-  intro v hv
-  have hb := B.hbox
-  have hh1 := B.hc
-  have hh2 := B.hcd
-  have hh3 := B.ha
-  have hh4 := B.hab
-  have van := rough_fourier_vanishes_of_blocks (powers B.D) (powers B.E) (positiveMode v)
-    B.ha B.hab (by linarith) B.hc B.hcd (by linarith) (by
-      simpa only [roughBlocks, ← phase_eq_trimmed, leftCoeff, rightCoeff] using h v hv)
-  apply van.congr
-  intro X
-  simp only [rough_reindex]
 
 open A081767UnrestrictedCharacters
 
@@ -9238,9 +8683,6 @@ theorem pairLower_le_pairIntegral : (pairLower:ℝ)/scale ≤ pairIntegral := by
     _ = pairIntegral := by
       rw [integral_prod _ movedKernel_integrable]
       simp_rw [move_slice]; rfl
-
-theorem threshold_from_pairIntegral {single : ℝ} (h : single ≤ (firstUpper:ℝ)/scale) :
-    (1:ℝ)/9 < 1-single+pairIntegral := real_threshold h pairLower_le_pairIntegral
 
 end A081767StarGeometry
 end

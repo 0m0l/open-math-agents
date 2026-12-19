@@ -719,11 +719,6 @@ theorem far_step (s : Fin 16) (t : Fin 16) (x y : ℤ) (h : F (x, y, s) = pot (x
     simp only [pot] at e1
     exact (dvd_contra x y _ _ _ _ ha hb hcc (by simp only [dA, dB, dC]; linear_combination e1)).elim
 
-theorem far_step' (v : V) (t : Fin 16) (h : F v = pot v t) (hF : R0c v.2.2 < F v) (hrep : repB v.2.2 t = true) :
-    ∃ w, G.Adj v w ∧ F w + 1 = F v := by
-  obtain ⟨x, y, s⟩ := v
-  exact far_step s t x y h hF hrep
-
 def rep_all_dec : PLift ((∀ s t, repB s t = true) ∧ ∀ s, repC s = true) := ⟨by
   decide +kernel⟩
 
@@ -1252,10 +1247,6 @@ theorem dist_eq (v : V) : G.dist v0 v = (fv v).toNat := by
     have := fv_nonneg w
     show (fv w).toNat + 1 = (fv v).toNat
     omega
-
-/-- Off the list O the graph distance from v0 is the largest potential. -/
-theorem dist_eq_F (v : V) (hv : ∀ o ∈ O, o.1 ≠ v) : G.dist v0 v = (F v).toNat := by
-  rw [dist_eq v, fv_of v hv]
 
 /-- From n = 5 on, the coordination sequence counts the level set F = n. -/
 theorem a_eq_F (n : ℕ) (hn : 5 ≤ n) : a n = Set.ncard {v : V | (F v).toNat = n} := by
@@ -2279,13 +2270,6 @@ theorem b_shift (n : ℕ) (hn : 5 ≤ n) : b (n + 45) = b n + 1 * dv (n - 5) := 
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 45)]
   ring
 
-/-- b on the residue class of 5 + j mod 45. -/
-theorem b_res (k j : ℕ) (hj : j < 45) : b (45 * k + (5 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (45 * k + (5 + j) < 5) by omega),
-    show 45 * k + (5 + j) - 5 = j + 45 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 45), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
 /-- The window at n = 14 + r: every piece length is nonnegative, the closed form agrees with b, and
 the growth over 45 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
@@ -2575,224 +2559,8 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-def dconst_baseK : PLift (∀ r : ℕ, r < 45 → dtabV r = 192) :=
-  ⟨by decide +kernel⟩
-
-theorem dconst_base : ∀ r : ℕ, r < 45 → dtabV r = 192 := dconst_baseK.down
-
-theorem dv_const : ∀ t : ℕ, dv t = 192 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 45) = a(n) + 192 for n ≥ 5. -/
-theorem a_step (n : ℕ) (hn : 5 ≤ n) : a (n + 45) = a n + 192 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
 /-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
 per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 192 ∧ tblV 0 = 18 ∧ dv 1 = 192 ∧ tblV 1 = 30 ∧ dv 2 = 192 ∧ tblV 2 = 26 ∧ dv 3 = 192 ∧ tblV 3 = 36 ∧ dv 4 = 192 ∧ tblV 4 = 39 ∧ dv 5 = 192 ∧ tblV 5 = 39 ∧ dv 6 = 192 ∧ tblV 6 = 52 ∧ dv 7 = 192 ∧ tblV 7 = 47) :=
-  ⟨by decide +kernel⟩
-
-def closedK1 : PLift (dv 8 = 192 ∧ tblV 8 = 58 ∧ dv 9 = 192 ∧ tblV 9 = 58 ∧ dv 10 = 192 ∧ tblV 10 = 64 ∧ dv 11 = 192 ∧ tblV 11 = 70 ∧ dv 12 = 192 ∧ tblV 12 = 70 ∧ dv 13 = 192 ∧ tblV 13 = 79 ∧ dv 14 = 192 ∧ tblV 14 = 79 ∧ dv 15 = 192 ∧ tblV 15 = 86) :=
-  ⟨by decide +kernel⟩
-
-def closedK2 : PLift (dv 16 = 192 ∧ tblV 16 = 91 ∧ dv 17 = 192 ∧ tblV 17 = 92 ∧ dv 18 = 192 ∧ tblV 18 = 98 ∧ dv 19 = 192 ∧ tblV 19 = 104 ∧ dv 20 = 192 ∧ tblV 20 = 104 ∧ dv 21 = 192 ∧ tblV 21 = 114 ∧ dv 22 = 192 ∧ tblV 22 = 113 ∧ dv 23 = 192 ∧ tblV 23 = 119) :=
-  ⟨by decide +kernel⟩
-
-def closedK3 : PLift (dv 24 = 192 ∧ tblV 24 = 126 ∧ dv 25 = 192 ∧ tblV 25 = 125 ∧ dv 26 = 192 ∧ tblV 26 = 136 ∧ dv 27 = 192 ∧ tblV 27 = 132 ∧ dv 28 = 192 ∧ tblV 28 = 144 ∧ dv 29 = 192 ∧ tblV 29 = 144 ∧ dv 30 = 192 ∧ tblV 30 = 148 ∧ dv 31 = 192 ∧ tblV 31 = 157) :=
-  ⟨by decide +kernel⟩
-
-def closedK4 : PLift (dv 32 = 192 ∧ tblV 32 = 153 ∧ dv 33 = 192 ∧ tblV 33 = 166 ∧ dv 34 = 192 ∧ tblV 34 = 165 ∧ dv 35 = 192 ∧ tblV 35 = 170 ∧ dv 36 = 192 ∧ tblV 36 = 176 ∧ dv 37 = 192 ∧ tblV 37 = 178 ∧ dv 38 = 192 ∧ tblV 38 = 184 ∧ dv 39 = 192 ∧ tblV 39 = 188) :=
-  ⟨by decide +kernel⟩
-
-def closedK5 : PLift (dv 40 = 192 ∧ tblV 40 = 191 ∧ dv 41 = 192 ∧ tblV 41 = 197 ∧ dv 42 = 192 ∧ tblV 42 = 200 ∧ dv 43 = 192 ∧ tblV 43 = 205 ∧ dv 44 = 192 ∧ tblV 44 = 210) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (45 * k + 5) = 192 * k + 18 ∧
-    a (45 * k + 6) = 192 * k + 30 ∧
-    a (45 * k + 7) = 192 * k + 26 ∧
-    a (45 * k + 8) = 192 * k + 36 ∧
-    a (45 * k + 9) = 192 * k + 39 ∧
-    a (45 * k + 10) = 192 * k + 39 ∧
-    a (45 * k + 11) = 192 * k + 52 ∧
-    a (45 * k + 12) = 192 * k + 47 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 45 * k + 5 = 45 * k + (5 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 45 * k + 6 = 45 * k + (5 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 45 * k + 7 = 45 * k + (5 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 45 * k + 8 = 45 * k + (5 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 45 * k + 9 = 45 * k + (5 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 45 * k + 10 = 45 * k + (5 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 45 * k + 11 = 45 * k + (5 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 45 * k + 12 = 45 * k + (5 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-theorem a_closed1 (k : ℕ) :
-    a (45 * k + 13) = 192 * k + 58 ∧
-    a (45 * k + 14) = 192 * k + 58 ∧
-    a (45 * k + 15) = 192 * k + 64 ∧
-    a (45 * k + 16) = 192 * k + 70 ∧
-    a (45 * k + 17) = 192 * k + 70 ∧
-    a (45 * k + 18) = 192 * k + 79 ∧
-    a (45 * k + 19) = 192 * k + 79 ∧
-    a (45 * k + 20) = 192 * k + 86 := by
-  obtain ⟨c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31⟩ := closedK1.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 45 * k + 13 = 45 * k + (5 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 45 * k + 14 = 45 * k + (5 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-  · rw [show 45 * k + 15 = 45 * k + (5 + 10) from rfl, b_res k 10 (by decide), c20, c21]
-  · rw [show 45 * k + 16 = 45 * k + (5 + 11) from rfl, b_res k 11 (by decide), c22, c23]
-  · rw [show 45 * k + 17 = 45 * k + (5 + 12) from rfl, b_res k 12 (by decide), c24, c25]
-  · rw [show 45 * k + 18 = 45 * k + (5 + 13) from rfl, b_res k 13 (by decide), c26, c27]
-  · rw [show 45 * k + 19 = 45 * k + (5 + 14) from rfl, b_res k 14 (by decide), c28, c29]
-  · rw [show 45 * k + 20 = 45 * k + (5 + 15) from rfl, b_res k 15 (by decide), c30, c31]
-
-theorem a_closed2 (k : ℕ) :
-    a (45 * k + 21) = 192 * k + 91 ∧
-    a (45 * k + 22) = 192 * k + 92 ∧
-    a (45 * k + 23) = 192 * k + 98 ∧
-    a (45 * k + 24) = 192 * k + 104 ∧
-    a (45 * k + 25) = 192 * k + 104 ∧
-    a (45 * k + 26) = 192 * k + 114 ∧
-    a (45 * k + 27) = 192 * k + 113 ∧
-    a (45 * k + 28) = 192 * k + 119 := by
-  obtain ⟨c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47⟩ := closedK2.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 45 * k + 21 = 45 * k + (5 + 16) from rfl, b_res k 16 (by decide), c32, c33]
-  · rw [show 45 * k + 22 = 45 * k + (5 + 17) from rfl, b_res k 17 (by decide), c34, c35]
-  · rw [show 45 * k + 23 = 45 * k + (5 + 18) from rfl, b_res k 18 (by decide), c36, c37]
-  · rw [show 45 * k + 24 = 45 * k + (5 + 19) from rfl, b_res k 19 (by decide), c38, c39]
-  · rw [show 45 * k + 25 = 45 * k + (5 + 20) from rfl, b_res k 20 (by decide), c40, c41]
-  · rw [show 45 * k + 26 = 45 * k + (5 + 21) from rfl, b_res k 21 (by decide), c42, c43]
-  · rw [show 45 * k + 27 = 45 * k + (5 + 22) from rfl, b_res k 22 (by decide), c44, c45]
-  · rw [show 45 * k + 28 = 45 * k + (5 + 23) from rfl, b_res k 23 (by decide), c46, c47]
-
-theorem a_closed3 (k : ℕ) :
-    a (45 * k + 29) = 192 * k + 126 ∧
-    a (45 * k + 30) = 192 * k + 125 ∧
-    a (45 * k + 31) = 192 * k + 136 ∧
-    a (45 * k + 32) = 192 * k + 132 ∧
-    a (45 * k + 33) = 192 * k + 144 ∧
-    a (45 * k + 34) = 192 * k + 144 ∧
-    a (45 * k + 35) = 192 * k + 148 ∧
-    a (45 * k + 36) = 192 * k + 157 := by
-  obtain ⟨c48, c49, c50, c51, c52, c53, c54, c55, c56, c57, c58, c59, c60, c61, c62, c63⟩ := closedK3.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 45 * k + 29 = 45 * k + (5 + 24) from rfl, b_res k 24 (by decide), c48, c49]
-  · rw [show 45 * k + 30 = 45 * k + (5 + 25) from rfl, b_res k 25 (by decide), c50, c51]
-  · rw [show 45 * k + 31 = 45 * k + (5 + 26) from rfl, b_res k 26 (by decide), c52, c53]
-  · rw [show 45 * k + 32 = 45 * k + (5 + 27) from rfl, b_res k 27 (by decide), c54, c55]
-  · rw [show 45 * k + 33 = 45 * k + (5 + 28) from rfl, b_res k 28 (by decide), c56, c57]
-  · rw [show 45 * k + 34 = 45 * k + (5 + 29) from rfl, b_res k 29 (by decide), c58, c59]
-  · rw [show 45 * k + 35 = 45 * k + (5 + 30) from rfl, b_res k 30 (by decide), c60, c61]
-  · rw [show 45 * k + 36 = 45 * k + (5 + 31) from rfl, b_res k 31 (by decide), c62, c63]
-
-theorem a_closed4 (k : ℕ) :
-    a (45 * k + 37) = 192 * k + 153 ∧
-    a (45 * k + 38) = 192 * k + 166 ∧
-    a (45 * k + 39) = 192 * k + 165 ∧
-    a (45 * k + 40) = 192 * k + 170 ∧
-    a (45 * k + 41) = 192 * k + 176 ∧
-    a (45 * k + 42) = 192 * k + 178 ∧
-    a (45 * k + 43) = 192 * k + 184 ∧
-    a (45 * k + 44) = 192 * k + 188 := by
-  obtain ⟨c64, c65, c66, c67, c68, c69, c70, c71, c72, c73, c74, c75, c76, c77, c78, c79⟩ := closedK4.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 45 * k + 37 = 45 * k + (5 + 32) from rfl, b_res k 32 (by decide), c64, c65]
-  · rw [show 45 * k + 38 = 45 * k + (5 + 33) from rfl, b_res k 33 (by decide), c66, c67]
-  · rw [show 45 * k + 39 = 45 * k + (5 + 34) from rfl, b_res k 34 (by decide), c68, c69]
-  · rw [show 45 * k + 40 = 45 * k + (5 + 35) from rfl, b_res k 35 (by decide), c70, c71]
-  · rw [show 45 * k + 41 = 45 * k + (5 + 36) from rfl, b_res k 36 (by decide), c72, c73]
-  · rw [show 45 * k + 42 = 45 * k + (5 + 37) from rfl, b_res k 37 (by decide), c74, c75]
-  · rw [show 45 * k + 43 = 45 * k + (5 + 38) from rfl, b_res k 38 (by decide), c76, c77]
-  · rw [show 45 * k + 44 = 45 * k + (5 + 39) from rfl, b_res k 39 (by decide), c78, c79]
-
-theorem a_closed5 (k : ℕ) :
-    a (45 * k + 45) = 192 * k + 191 ∧
-    a (45 * k + 46) = 192 * k + 197 ∧
-    a (45 * k + 47) = 192 * k + 200 ∧
-    a (45 * k + 48) = 192 * k + 205 ∧
-    a (45 * k + 49) = 192 * k + 210 := by
-  obtain ⟨c80, c81, c82, c83, c84, c85, c86, c87, c88, c89⟩ := closedK5.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 45 * k + 45 = 45 * k + (5 + 40) from rfl, b_res k 40 (by decide), c80, c81]
-  · rw [show 45 * k + 46 = 45 * k + (5 + 41) from rfl, b_res k 41 (by decide), c82, c83]
-  · rw [show 45 * k + 47 = 45 * k + (5 + 42) from rfl, b_res k 42 (by decide), c84, c85]
-  · rw [show 45 * k + 48 = 45 * k + (5 + 43) from rfl, b_res k 43 (by decide), c86, c87]
-  · rw [show 45 * k + 49 = 45 * k + (5 + 44) from rfl, b_res k 44 (by decide), c88, c89]
-
-/-- The closed form per residue of n mod 45, for n ≥ 5. -/
-theorem a_closed (k : ℕ) :
-    a (45 * k + 5) = 192 * k + 18 ∧
-    a (45 * k + 6) = 192 * k + 30 ∧
-    a (45 * k + 7) = 192 * k + 26 ∧
-    a (45 * k + 8) = 192 * k + 36 ∧
-    a (45 * k + 9) = 192 * k + 39 ∧
-    a (45 * k + 10) = 192 * k + 39 ∧
-    a (45 * k + 11) = 192 * k + 52 ∧
-    a (45 * k + 12) = 192 * k + 47 ∧
-    a (45 * k + 13) = 192 * k + 58 ∧
-    a (45 * k + 14) = 192 * k + 58 ∧
-    a (45 * k + 15) = 192 * k + 64 ∧
-    a (45 * k + 16) = 192 * k + 70 ∧
-    a (45 * k + 17) = 192 * k + 70 ∧
-    a (45 * k + 18) = 192 * k + 79 ∧
-    a (45 * k + 19) = 192 * k + 79 ∧
-    a (45 * k + 20) = 192 * k + 86 ∧
-    a (45 * k + 21) = 192 * k + 91 ∧
-    a (45 * k + 22) = 192 * k + 92 ∧
-    a (45 * k + 23) = 192 * k + 98 ∧
-    a (45 * k + 24) = 192 * k + 104 ∧
-    a (45 * k + 25) = 192 * k + 104 ∧
-    a (45 * k + 26) = 192 * k + 114 ∧
-    a (45 * k + 27) = 192 * k + 113 ∧
-    a (45 * k + 28) = 192 * k + 119 ∧
-    a (45 * k + 29) = 192 * k + 126 ∧
-    a (45 * k + 30) = 192 * k + 125 ∧
-    a (45 * k + 31) = 192 * k + 136 ∧
-    a (45 * k + 32) = 192 * k + 132 ∧
-    a (45 * k + 33) = 192 * k + 144 ∧
-    a (45 * k + 34) = 192 * k + 144 ∧
-    a (45 * k + 35) = 192 * k + 148 ∧
-    a (45 * k + 36) = 192 * k + 157 ∧
-    a (45 * k + 37) = 192 * k + 153 ∧
-    a (45 * k + 38) = 192 * k + 166 ∧
-    a (45 * k + 39) = 192 * k + 165 ∧
-    a (45 * k + 40) = 192 * k + 170 ∧
-    a (45 * k + 41) = 192 * k + 176 ∧
-    a (45 * k + 42) = 192 * k + 178 ∧
-    a (45 * k + 43) = 192 * k + 184 ∧
-    a (45 * k + 44) = 192 * k + 188 ∧
-    a (45 * k + 45) = 192 * k + 191 ∧
-    a (45 * k + 46) = 192 * k + 197 ∧
-    a (45 * k + 47) = 192 * k + 200 ∧
-    a (45 * k + 48) = 192 * k + 205 ∧
-    a (45 * k + 49) = 192 * k + 210 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  obtain ⟨x8, x9, x10, x11, x12, x13, x14, x15⟩ := a_closed1 k
-  obtain ⟨x16, x17, x18, x19, x20, x21, x22, x23⟩ := a_closed2 k
-  obtain ⟨x24, x25, x26, x27, x28, x29, x30, x31⟩ := a_closed3 k
-  obtain ⟨x32, x33, x34, x35, x36, x37, x38, x39⟩ := a_closed4 k
-  obtain ⟨x40, x41, x42, x43, x44⟩ := a_closed5 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17, x18, x19, x20, x21, x22, x23, x24, x25, x26, x27, x28, x29, x30, x31, x32, x33, x34, x35, x36, x37, x38, x39, x40, x41, x42, x43, x44⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 4, 7, 12, 17, 18, 30, 26, 36, 39, 39, 52, 47, 58, 58, 64, 70, 70, 79, 79, 86, 91, 92, 98, 104, 104, 114, 113, 119, 126, 125, 136, 132, 144, 144, 148, 157, 153, 166, 165, 170, 176, 178, 184, 188, 191, 197, 200, 205, 210]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 7, 12, 17, 18, 30, 26, 36, 39, 39, 52, 47, 58, 58, 64, 70, 70, 79, 79, 86, 91, 92, 98, 104, 104, 114, 113, 119, 126, 125, 136, 132, 144, 144, 148, 157, 153, 166, 165, 170, 176, 178, 184, 188, 191, 197, 200, 205, 210] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
 
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
@@ -2946,61 +2714,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 14 - X ^ 9 - X ^ 5 + 1
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 18 < n → (a n : ℤ) = a (n - 5) + a (n - 9) - a (n - 14) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 7, 12, 17, 18, 30, 26, 36, 39, 39, 52, 47, 58, 58, 64, 70, 70, 79, 79, 86, 91, 92, 98, 104, 104, 114, 113, 119, 126, 125, 136, 132, 144, 144, 148, 157, 153, 166, 165, 170, 176, 178, 184, 188, 191, 197, 200, 205, 210] := Count.controls
-
-/-- The step a(n + 45) = a(n) + 192 for n ≥ 5. -/
-theorem a_step (n : ℕ) (hn : 5 ≤ n) : a (n + 45) = a n + 192 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 45, for n ≥ 5. -/
-theorem a_closed (k : ℕ) :
-    a (45 * k + 5) = 192 * k + 18 ∧
-    a (45 * k + 6) = 192 * k + 30 ∧
-    a (45 * k + 7) = 192 * k + 26 ∧
-    a (45 * k + 8) = 192 * k + 36 ∧
-    a (45 * k + 9) = 192 * k + 39 ∧
-    a (45 * k + 10) = 192 * k + 39 ∧
-    a (45 * k + 11) = 192 * k + 52 ∧
-    a (45 * k + 12) = 192 * k + 47 ∧
-    a (45 * k + 13) = 192 * k + 58 ∧
-    a (45 * k + 14) = 192 * k + 58 ∧
-    a (45 * k + 15) = 192 * k + 64 ∧
-    a (45 * k + 16) = 192 * k + 70 ∧
-    a (45 * k + 17) = 192 * k + 70 ∧
-    a (45 * k + 18) = 192 * k + 79 ∧
-    a (45 * k + 19) = 192 * k + 79 ∧
-    a (45 * k + 20) = 192 * k + 86 ∧
-    a (45 * k + 21) = 192 * k + 91 ∧
-    a (45 * k + 22) = 192 * k + 92 ∧
-    a (45 * k + 23) = 192 * k + 98 ∧
-    a (45 * k + 24) = 192 * k + 104 ∧
-    a (45 * k + 25) = 192 * k + 104 ∧
-    a (45 * k + 26) = 192 * k + 114 ∧
-    a (45 * k + 27) = 192 * k + 113 ∧
-    a (45 * k + 28) = 192 * k + 119 ∧
-    a (45 * k + 29) = 192 * k + 126 ∧
-    a (45 * k + 30) = 192 * k + 125 ∧
-    a (45 * k + 31) = 192 * k + 136 ∧
-    a (45 * k + 32) = 192 * k + 132 ∧
-    a (45 * k + 33) = 192 * k + 144 ∧
-    a (45 * k + 34) = 192 * k + 144 ∧
-    a (45 * k + 35) = 192 * k + 148 ∧
-    a (45 * k + 36) = 192 * k + 157 ∧
-    a (45 * k + 37) = 192 * k + 153 ∧
-    a (45 * k + 38) = 192 * k + 166 ∧
-    a (45 * k + 39) = 192 * k + 165 ∧
-    a (45 * k + 40) = 192 * k + 170 ∧
-    a (45 * k + 41) = 192 * k + 176 ∧
-    a (45 * k + 42) = 192 * k + 178 ∧
-    a (45 * k + 43) = 192 * k + 184 ∧
-    a (45 * k + 44) = 192 * k + 188 ∧
-    a (45 * k + 45) = 192 * k + 191 ∧
-    a (45 * k + 46) = 192 * k + 197 ∧
-    a (45 * k + 47) = 192 * k + 200 ∧
-    a (45 * k + 48) = 192 * k + 205 ∧
-    a (45 * k + 49) = 192 * k + 210 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

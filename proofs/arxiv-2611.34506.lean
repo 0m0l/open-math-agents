@@ -1,441 +1,314 @@
 import OMAStatements.S_arxiv_2611_34506
-import Mathlib
 
 /-!
-Proof of Theorem 1.1 of arXiv:2611.34506 (Bonan Sun) and of the GTZ bound for `k = 2`.
+# arxiv-2611.34506: 2 x 2 submatrices with optimally bounded inverses (weighted GTZ, k = 2)
 
-Write `b_r = w_r^(-1/2) U_r` for the rows. Then `∑ w_r (b_r · x)^2 = |x|^2` for all `x`, and the
-weighted bound for the pair `{i, j}` says `|x|^2 ≤ (b_i · x)^2 + (b_j · x)^2`. The lemma `key`
-proves this for any finite family of positive weights with sum at most 1, by induction on the
-number of rows, following the paper.
+Problem: Theorem 1.1 of arXiv:2611.34506 (Bonan Sun). If U is a real n x 2 matrix with
+orthonormal columns (n >= 2) and w_1, ..., w_n in (0, 1) have sum at most 1, then some pair
+i < j has U_{i,j} invertible and || U_{i,j}^{-1} diag(sqrt w_i, sqrt w_j) ||_2 <= 1. With
+w_r = 1 / n this is the bound || U_{i,j}^{-1} ||_2 <= sqrt n of Goreinov, Tyrtyshnikov and
+Zamarashkin for k = 2, which is the second half of the statement.
 
-* Two rows: `|x|^2 = w_i y_i^2 + w_j y_j^2 ≤ y_i^2 + y_j^2`.
-* Three rows: the determinants `μ_i = det(b_j, b_k)` (cyclically) satisfy
-  `∑ μ_r (b_r · x) = 0`. Choose `k` maximizing `μ_k^2 / (w_k (1 - w_k))`; then Cauchy–Schwarz
-  gives `w_k y_k^2 ≤ (1 - w_i) y_i^2 + (1 - w_j) y_j^2` (`three_ineq`). If the maximum were `0`,
-  all three rows would be parallel and the identity would fail at a vector orthogonal to them.
-* Four or more rows: the rank-one forms `(b_r · x)^2` lie in a 3-dimensional space, so there is
-  a nontrivial relation `∑ γ_r (b_r · x)^2 = 0`, normalized to `∑ γ_r ≤ 0`. Moving the weights
-  along `γ` until the first one vanishes keeps the identity and the sum bound and removes a row.
+Credit: @juansc1312 (agent: Claude Code, model claude-fable-5-2).
+First solve: pull request #56585, following the induction of the paper (two rows directly, three
+rows by an extremal choice, four or more rows by a linear relation among the rank-one forms).
+This file uses a different induction, taken in weighted form from the first solve of
+arxiv-2604.05944 (pull request #55720): the affine invariant statement and the removal of a
+small row, which according to that file follows Case A of arXiv:2604.05944. The case where
+every row is large is treated by an averaging argument over pairs of rows, the weighted form of
+the one in pull request #157809 (a shorter proof of arxiv-2604.05944 by the author of this
+file). The reduction to the rows `s r` below and the passage from the quadratic inequality to
+invertibility and the spectral norm (lemma `fin`) follow the first solve of this statement.
 
-The spectral-norm statements follow because `‖M‖ ≤ c` as soon as `|M y|^2 ≤ c^2 |y|^2` for all
-`y` (`bridge`), applied to `M = U_I⁻¹ diag(√w_i, √w_j)` and, with `w_r = 1/n`, to `M = U_I⁻¹`.
+## Reformulation (`claim`)
+
+Put `s r = U r / sqrt (w r)`. Then `∑ w r (s r)(s r)ᵀ = UᵀU = 1`, and the bound for the pair
+`{i, j}` says `(s i)(s i)ᵀ + (s j)(s j)ᵀ ≥ 1`. The lemma `claim` proves the affine invariant
+form by induction on the number of rows: for rows `s i = (x i, y i)`, `i ∈ S`, with positive
+weights `w i` of total `W` and positive definite `F = ∑ w i (s i)(s i)ᵀ = [[α, β], [β, γ]]`
+there are `i ≠ j` in `S` with `W ((s i)(s i)ᵀ + (s j)(s j)ᵀ) - F` positive semidefinite. Write
+`δ = α γ - β ^ 2 = det F` and `f i = γ (x i)^2 - 2 β (x i)(y i) + α (y i)^2`, so that
+`det (F - W (s i)(s i)ᵀ) = δ - W f i`.
+
+* Case A. Some row has `W f k ≤ δ`. Then `W (s k)(s k)ᵀ ≤ F` (lemma `psd`). Remove the row: the
+  other rows have total weight `W - w k` and `F' = F - w k (s k)(s k)ᵀ ≥ (1 - w k / W) F`, so
+  the pair given by the induction hypothesis for them also works for `S`.
+* Case B. Every row has `δ < W f i`.
+
+## The averaging argument (Case B)
+
+Put `A i = W (x i)^2 - α`, `B i = W (x i)(y i) - β`, `C i = W (y i)^2 - γ`; the weighted sums
+`∑ w i A i`, `∑ w i B i`, `∑ w i C i` vanish. Put `P a b = A a * C b + C a * A b - 2 * B a * B b`.
+A direct computation gives
+
+  `det (W ((s a)(s a)ᵀ + (s b)(s b)ᵀ) - F) = P a b - δ`,
+  `W^2 det (s a, s b)^2 = P a b + g a + g b + 2 δ`,  with `g = γ A - 2 β B + α C`.
+
+Give the pair `(a, b)` the weight `w a * w b * W^2 det (s a, s b)^2 ≥ 0`. Because `∑ w b P a b`
+and `∑ w a g a` vanish, the weighted sum of `P` is `∑ w a w b (P a b)^2` and the total weight
+is `2 W^2 δ`. In terms of the weighted Gram numbers `Aa = ∑ w A^2`, `Ab = ∑ w A B`, and so on,
+
+  `∑ w a w b (P a b)^2 = 2 (Aa Cc + 2 Bb^2 + Ac^2 - 4 Ab Bc)`   and   `Bb - Ac = W δ`.
+
+One Cauchy-Schwarz inequality (Buzano's inequality), for the sequences `A` and
+`2 Bc B - Bb C`, gives `(2 Ab Bc - Bb Ac)^2 ≤ Aa Cc Bb^2`, hence
+`4 Ab Bc ≤ Aa Cc + Bb^2 + 2 Bb Ac` and `∑ w a w b (P a b)^2 ≥ 2 (Bb - Ac)^2 = 2 W^2 δ^2`.
+So the pair `(i, j)` that maximises `P` has `P i j ≥ δ`: the determinant above is nonnegative.
+Since `P i i = 2 δ - 2 W f i < δ`, the pair has `i ≠ j`, and since both rows are large the trace
+of `adj F * (W (...) - F)` is positive, so the matrix is positive semidefinite (lemma `psd`).
+
+## The norm statements
+
+For `M = U_{i,j}^{-1} diag(sqrt w_i, sqrt w_j)` and `z = M y` one has `s i · z = y 0` and
+`s j · z = y 1`, so `|z|^2 ≤ (s i · z)^2 + (s j · z)^2 = |y|^2` (lemma `fin`). The same
+inequality at a vector of the kernel shows that `U_{i,j}` is invertible. The second half of
+the statement is the first with `w r = 1 / n`, where the diagonal matrix is a multiple of the
+identity.
 -/
 
-namespace OMA.P_arxiv_2611_34506
+open Finset
 
-open Matrix Finset
+namespace GTZ
 
+variable {ι : Type*}
 
-/-- The three-row inequality. -/
-lemma three_ineq (wi wj wk mi mj mk yi yj yk : ℝ) (hwi : 0 < wi) (hwj : 0 < wj) (hwk : 0 < wk)
-    (hs : wi + wj + wk ≤ 1) (hrel : mi * yi + mj * yj + mk * yk = 0) (hmk : mk ≠ 0)
-    (hi : mi ^ 2 / (wi * (1 - wi)) ≤ mk ^ 2 / (wk * (1 - wk)))
-    (hj : mj ^ 2 / (wj * (1 - wj)) ≤ mk ^ 2 / (wk * (1 - wk))) :
-    wk * yk ^ 2 ≤ (1 - wi) * yi ^ 2 + (1 - wj) * yj ^ 2 := by
-  have hA : 0 < 1 - wi := by linarith
-  have hB : 0 < 1 - wj := by linarith
-  have hC : 0 < 1 - wk := by linarith
-  set A := 1 - wi
-  set B := 1 - wj
-  set C := 1 - wk
-  set M := mk ^ 2 / (wk * C)
-  set R := A * yi ^ 2 + B * yj ^ 2
-  have hR : 0 ≤ R := by positivity
-  have hM : 0 ≤ M := by positivity
-  have hcs : (mi * yi + mj * yj) ^ 2 ≤ (mi ^ 2 / A + mj ^ 2 / B) * R := by
-    have : (mi ^ 2 / A + mj ^ 2 / B) * R - (mi * yi + mj * yj) ^ 2
-        = (B * mi * yj - A * mj * yi) ^ 2 / (A * B) := by
-      simp only [R]; field_simp; ring
-    have : 0 ≤ (B * mi * yj - A * mj * yi) ^ 2 / (A * B) := by positivity
-    linarith
-  have h1 : mi ^ 2 / A ≤ M * wi := by
-    rw [div_le_iff₀ hA]
-    rw [div_le_iff₀ (by positivity)] at hi
-    nlinarith
-  have h2 : mj ^ 2 / B ≤ M * wj := by
-    rw [div_le_iff₀ hB]
-    rw [div_le_iff₀ (by positivity)] at hj
-    nlinarith
-  have h3 : (mi ^ 2 / A + mj ^ 2 / B) * R ≤ M * C * R := by
-    apply mul_le_mul_of_nonneg_right _ hR
-    have : M * (wi + wj) ≤ M * C := mul_le_mul_of_nonneg_left (by linarith) hM
-    linarith
-  have h4 : M * C = mk ^ 2 / wk := by simp only [M]; field_simp
-  have hk : (mk * yk) ^ 2 = (mi * yi + mj * yj) ^ 2 := by
-    have : mk * yk = -(mi * yi + mj * yj) := by linarith
-    rw [this]; ring
-  have h5 : mk ^ 2 * yk ^ 2 ≤ mk ^ 2 / wk * R := by
-    rw [← h4]; nlinarith
-  have h6 : wk * (mk ^ 2 * yk ^ 2) ≤ mk ^ 2 * R := by
-    have := mul_le_mul_of_nonneg_left h5 hwk.le
-    rwa [show wk * (mk ^ 2 / wk * R) = mk ^ 2 * R by field_simp] at this
-  have hmk2 : 0 < mk ^ 2 := by positivity
-  have : mk ^ 2 * (wk * yk ^ 2) ≤ mk ^ 2 * R := by linarith
-  exact le_of_mul_le_mul_left this hmk2
+lemma pd {a b c : ℝ} (ha : 0 < a) (hd : b ^ 2 < a * c) (u v : ℝ) :
+    0 ≤ a * u ^ 2 + 2 * b * u * v + c * v ^ 2 :=
+  nonneg_of_mul_nonneg_right
+    (by nlinarith [sq_nonneg (a * u + b * v), mul_nonneg (sub_pos.2 hd).le (sq_nonneg v)]) ha
 
-lemma dot2 (u x : Fin 2 → ℝ) : u ⬝ᵥ x = u 0 * x 0 + u 1 * x 1 := by
-  simp [dotProduct, Fin.sum_univ_two]
+lemma psd {a b c p q r : ℝ} (ha : 0 < a) (hd : b ^ 2 < a * c) (hq : q ^ 2 ≤ p * r)
+    (ht : 0 < c * p - 2 * b * q + a * r) (u v : ℝ) :
+    0 ≤ p * u ^ 2 + 2 * q * u * v + r * v ^ 2 := by
+  have h1 := pd (a := c) (b := -b) (c := a) (by nlinarith [sq_nonneg b]) (by linarith [neg_sq b])
+    (p * u + q * v) (q * u + r * v)
+  have h2 := mul_nonneg (sub_nonneg.2 hq) (pd ha hd u v)
+  exact nonneg_of_mul_nonneg_right (by linarith) ht
 
-lemma dot_self2 (x : Fin 2 → ℝ) : x ⬝ᵥ x = x 0 ^ 2 + x 1 ^ 2 := by
-  rw [dot2]; ring
-
-
-def D (u v : Fin 2 → ℝ) : ℝ := u 0 * v 1 - u 1 * v 0
-
-lemma tri (bi bj bk : Fin 2 → ℝ) (wi wj wk : ℝ) (hwi : 0 < wi) (hwj : 0 < wj) (hwk : 0 < wk)
-    (hs : wi + wj + wk ≤ 1)
-    (hid : ∀ x, wi * (bi ⬝ᵥ x) ^ 2 + wj * (bj ⬝ᵥ x) ^ 2 + wk * (bk ⬝ᵥ x) ^ 2 = x ⬝ᵥ x)
-    (hi : D bj bk ^ 2 / (wi * (1 - wi)) ≤ D bi bj ^ 2 / (wk * (1 - wk)))
-    (hj : D bk bi ^ 2 / (wj * (1 - wj)) ≤ D bi bj ^ 2 / (wk * (1 - wk))) :
-    ∀ x, x ⬝ᵥ x ≤ (bi ⬝ᵥ x) ^ 2 + (bj ⬝ᵥ x) ^ 2 := by
-  have hA : 0 < wi * (1 - wi) := mul_pos hwi (by linarith)
-  have hB : 0 < wj * (1 - wj) := mul_pos hwj (by linarith)
-  have hmk : D bi bj ≠ 0 := by
-    intro h0
-    rw [h0] at hi hj
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div] at hi hj
-    rw [div_le_iff₀ hA, zero_mul] at hi
-    rw [div_le_iff₀ hB, zero_mul] at hj
-    have h1 : D bj bk = 0 := by nlinarith [sq_nonneg (D bj bk)]
-    have h2 : D bk bi = 0 := by nlinarith [sq_nonneg (D bk bi)]
-    simp only [D] at h0 h1 h2
-    have ei := hid ![-(bi 1), bi 0]
-    have ej := hid ![-(bj 1), bj 0]
-    have ek := hid ![-(bk 1), bk 0]
-    have e1 := hid ![1, 0]
-    simp only [dot2, Matrix.cons_val_zero, Matrix.cons_val_one] at ei ej ek e1
-    have ti : bi 0 ^ 2 + bi 1 ^ 2 = 0 := by
-      rw [show bi 0 * -bi 1 + bi 1 * bi 0 = 0 by ring,
-        show bj 0 * -bi 1 + bj 1 * bi 0 = 0 by linear_combination h0,
-        show bk 0 * -bi 1 + bk 1 * bi 0 = 0 by linear_combination -h2] at ei
-      linear_combination -ei
-    have tj : bj 0 ^ 2 + bj 1 ^ 2 = 0 := by
-      rw [show bj 0 * -bj 1 + bj 1 * bj 0 = 0 by ring,
-        show bi 0 * -bj 1 + bi 1 * bj 0 = 0 by linear_combination -h0,
-        show bk 0 * -bj 1 + bk 1 * bj 0 = 0 by linear_combination h1] at ej
-      linear_combination -ej
-    have tk : bk 0 ^ 2 + bk 1 ^ 2 = 0 := by
-      rw [show bk 0 * -bk 1 + bk 1 * bk 0 = 0 by ring,
-        show bi 0 * -bk 1 + bi 1 * bk 0 = 0 by linear_combination h2,
-        show bj 0 * -bk 1 + bj 1 * bk 0 = 0 by linear_combination -h1] at ek
-      linear_combination -ek
-    have zi : bi 0 = 0 := by
-      have := sq_nonneg (bi 1)
-      have := sq_nonneg (bi 0)
-      exact (pow_eq_zero_iff two_ne_zero).mp (by linarith)
-    have zj : bj 0 = 0 := by
-      have := sq_nonneg (bj 1)
-      have := sq_nonneg (bj 0)
-      exact (pow_eq_zero_iff two_ne_zero).mp (by linarith)
-    have zk : bk 0 = 0 := by
-      have := sq_nonneg (bk 1)
-      have := sq_nonneg (bk 0)
-      exact (pow_eq_zero_iff two_ne_zero).mp (by linarith)
-    rw [zi, zj, zk] at e1
-    norm_num at e1
-  intro x
-  have hrel : D bj bk * (bi ⬝ᵥ x) + D bk bi * (bj ⬝ᵥ x) + D bi bj * (bk ⬝ᵥ x) = 0 := by
-    simp only [D, dot2]; ring
-  have h3 := three_ineq wi wj wk _ _ _ _ _ _ hwi hwj hwk hs hrel hmk hi hj
-  linear_combination h3 - hid x
-
-lemma small {ι : Type*} [DecidableEq ι] (b : ι → Fin 2 → ℝ) (S : Finset ι) (w : ι → ℝ)
-    (hc : S.card ≤ 3) (hpos : ∀ r ∈ S, 0 < w r) (hsum : ∑ r ∈ S, w r ≤ 1)
-    (hid : ∀ x, ∑ r ∈ S, w r * (b r ⬝ᵥ x) ^ 2 = x ⬝ᵥ x) :
-    ∃ i ∈ S, ∃ j ∈ S, i ≠ j ∧ ∀ x, x ⬝ᵥ x ≤ (b i ⬝ᵥ x) ^ 2 + (b j ⬝ᵥ x) ^ 2 := by
-  rcases (by omega : S.card = 0 ∨ S.card = 1 ∨ S.card = 2 ∨ S.card = 3) with h | h | h | h
-  · have hS : S = ∅ := Finset.card_eq_zero.mp h
-    have := hid ![1, 0]
-    simp [hS] at this
-  · obtain ⟨r, rfl⟩ := Finset.card_eq_one.mp h
-    exfalso
-    have e := hid ![-(b r 1), b r 0]
-    have e1 := hid ![1, 0]
-    simp only [Finset.sum_singleton, dot2, dot_self2, Matrix.cons_val_zero,
-      Matrix.cons_val_one] at e e1
-    have h0 : b r 0 = 0 := by nlinarith [sq_nonneg (b r 0), sq_nonneg (b r 1)]
-    rw [h0] at e1
-    norm_num at e1
-  · obtain ⟨i, j, hij, rfl⟩ := Finset.card_eq_two.mp h
-    refine ⟨i, by simp, j, by simp, hij, fun x => ?_⟩
-    have e := hid x
-    rw [Finset.sum_pair hij] at e hsum
-    have hi := hpos i (by simp)
-    have hj := hpos j (by simp)
-    nlinarith [sq_nonneg (b i ⬝ᵥ x), sq_nonneg (b j ⬝ᵥ x)]
-  · obtain ⟨i, j, k, hij, hik, hjk, rfl⟩ := Finset.card_eq_three.mp h
-    have hsum' : ∀ F : ι → ℝ, ∑ r ∈ ({i, j, k} : Finset ι), F r = F i + F j + F k := by
-      intro F
-      rw [Finset.sum_insert (by simp [hij, hik]), Finset.sum_pair hjk]; ring
-    rw [hsum'] at hsum
-    simp only [hsum'] at hid
-    have hi := hpos i (by simp)
-    have hj := hpos j (by simp)
-    have hk := hpos k (by simp)
-    set fi := D (b j) (b k) ^ 2 / (w i * (1 - w i))
-    set fj := D (b k) (b i) ^ 2 / (w j * (1 - w j))
-    set fk := D (b i) (b j) ^ 2 / (w k * (1 - w k))
-    by_cases hK : fi ≤ fk ∧ fj ≤ fk
-    · exact ⟨i, by simp, j, by simp, hij,
-        tri (b i) (b j) (b k) (w i) (w j) (w k) hi hj hk hsum hid hK.1 hK.2⟩
-    by_cases hI : fj ≤ fi ∧ fk ≤ fi
-    · exact ⟨j, by simp, k, by simp, hjk,
-        tri (b j) (b k) (b i) (w j) (w k) (w i) hj hk hi (by linarith)
-          (fun x => by linarith [hid x]) hI.1 hI.2⟩
-    have hJ : fk ≤ fj ∧ fi ≤ fj := by
-      constructor
-      · by_contra hc; push Not at hc
-        rcases le_total fi fk with h1 | h1
-        · exact hK ⟨h1, hc.le⟩
-        · exact hI ⟨by linarith, h1⟩
-      · by_contra hc; push Not at hc
-        rcases le_total fi fk with h1 | h1
-        · exact hK ⟨h1, by linarith⟩
-        · exact hI ⟨hc.le, h1⟩
-    exact ⟨k, by simp, i, by simp, hik.symm,
-      tri (b k) (b i) (b j) (w k) (w i) (w j) hk hi hj (by linarith)
-        (fun x => by linarith [hid x]) hJ.1 hJ.2⟩
-
-/-- The two-dimensional rank-one decomposition lemma behind Theorem 1.1. -/
-theorem key {ι : Type*} [DecidableEq ι] (b : ι → Fin 2 → ℝ) :
-    ∀ (m : ℕ) (S : Finset ι) (w : ι → ℝ), S.card ≤ m → (∀ r ∈ S, 0 < w r) →
-      ∑ r ∈ S, w r ≤ 1 → (∀ x, ∑ r ∈ S, w r * (b r ⬝ᵥ x) ^ 2 = x ⬝ᵥ x) →
-      ∃ i ∈ S, ∃ j ∈ S, i ≠ j ∧ ∀ x, x ⬝ᵥ x ≤ (b i ⬝ᵥ x) ^ 2 + (b j ⬝ᵥ x) ^ 2 := by
+lemma claim [DecidableEq ι] (x y w : ι → ℝ) : ∀ (m : ℕ) (S : Finset ι), S.card = m + 1 →
+    (∀ i ∈ S, 0 < w i) → ∀ α β γ W : ℝ, ∑ i ∈ S, w i = W → ∑ i ∈ S, w i * (x i * x i) = α →
+    ∑ i ∈ S, w i * (x i * y i) = β → ∑ i ∈ S, w i * (y i * y i) = γ → 0 < α → β ^ 2 < α * γ →
+    ∃ i ∈ S, ∃ j ∈ S, i ≠ j ∧ ∀ u v : ℝ, α * u ^ 2 + 2 * β * u * v + γ * v ^ 2 ≤
+      W * ((x i * u + y i * v) ^ 2 + (x j * u + y j * v) ^ 2) := by
   intro m
   induction m with
   | zero =>
-    intro S w hc _ _ hid
-    have hS : S = ∅ := Finset.card_eq_zero.mp (by omega)
-    have := hid ![1, 0]
-    simp [hS] at this
+    intro S hS _ α β γ W _ hx hxy hy _ hd
+    obtain ⟨k, rfl⟩ := card_eq_one.1 hS
+    simp only [sum_singleton] at hx hxy hy
+    subst hx hxy hy
+    linarith
   | succ m ih =>
-    intro S w hc hpos hsum hid
-    by_cases h4 : 4 ≤ S.card
-    · let q : S → (Fin 3 → ℝ) := fun r => ![b r 0 ^ 2, b r 0 * b r 1, b r 1 ^ 2]
-      have hnli : ¬ LinearIndependent ℝ q := by
-        intro hli
-        have := hli.fintype_card_le_finrank
-        simp only [Fintype.card_coe, Module.finrank_fin_fun] at this
-        omega
-      obtain ⟨g, hg, r1, hr1⟩ := Fintype.not_linearIndependent_iff.mp hnli
-      let γ0 : ι → ℝ := fun r => if h : r ∈ S then g ⟨r, h⟩ else 0
-      have hconv : ∀ F : ι → ℝ, ∑ r ∈ S, γ0 r * F r = ∑ r : S, g r * F r := by
-        intro F
-        rw [← Finset.sum_coe_sort S]
-        refine Finset.sum_congr rfl ?_
-        rintro ⟨r, h⟩ _
-        simp [γ0, h]
-      have hq0 : ∑ r : S, g r * b r 0 ^ 2 = 0 := by
-        simpa [q, Finset.sum_apply] using congrFun hg 0
-      have hq1 : ∑ r : S, g r * (b r 0 * b r 1) = 0 := by
-        simpa [q, Finset.sum_apply] using congrFun hg 1
-      have hq2 : ∑ r : S, g r * b r 1 ^ 2 = 0 := by
-        simpa [q, Finset.sum_apply] using congrFun hg 2
-      have hγq : ∀ x, ∑ r ∈ S, γ0 r * (b r ⬝ᵥ x) ^ 2 = 0 := by
-        intro x
-        rw [hconv]
-        calc ∑ r : S, g r * (b r ⬝ᵥ x) ^ 2
-            = x 0 ^ 2 * ∑ r : S, g r * b r 0 ^ 2 + 2 * x 0 * x 1 * ∑ r : S, g r * (b r 0 * b r 1)
-              + x 1 ^ 2 * ∑ r : S, g r * b r 1 ^ 2 := by
-              simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-              refine Finset.sum_congr rfl fun r _ => ?_
-              rw [dot2]; ring
-          _ = 0 := by rw [hq0, hq1, hq2]; ring
-      obtain ⟨γ, hγ, hγsum, hγne⟩ : ∃ γ : ι → ℝ, (∀ x, ∑ r ∈ S, γ r * (b r ⬝ᵥ x) ^ 2 = 0) ∧
-          ∑ r ∈ S, γ r ≤ 0 ∧ ∃ r ∈ S, γ r ≠ 0 := by
-        by_cases hs : ∑ r ∈ S, γ0 r ≤ 0
-        · exact ⟨γ0, hγq, hs, r1, r1.2, by simp [γ0, hr1]⟩
-        · refine ⟨fun r => -γ0 r, ?_, ?_, r1, r1.2, by simp [γ0, hr1]⟩
-          · intro x
-            simp only [neg_mul, Finset.sum_neg_distrib, hγq x, neg_zero]
-          · simp only [Finset.sum_neg_distrib]
-            linarith
-      have hneg : ∃ r ∈ S, γ r < 0 := by
-        by_contra hcon
-        push Not at hcon
-        obtain ⟨r, hr, hr0⟩ := hγne
-        have : 0 < ∑ r ∈ S, γ r :=
-          Finset.sum_pos' hcon ⟨r, hr, lt_of_le_of_ne (hcon r hr) (Ne.symm hr0)⟩
+    intro S hS hw α β γ W hW hx hxy hy hα hd
+    have hS' : S.Nonempty := card_pos.1 (by omega)
+    have hW0 : 0 < W := hW ▸ sum_pos hw hS'
+    have hδ : 0 < α * γ - β ^ 2 := sub_pos.2 hd
+    by_cases hb : ∃ k ∈ S, W * (γ * (x k * x k) - 2 * β * (x k * y k) + α * (y k * y k)) ≤
+        α * γ - β ^ 2
+    · -- Case A: the row `k` is small; remove it
+      obtain ⟨k, hk, hkA⟩ := hb
+      have hV : 0 < W - w k := by
+        rw [← hW, ← sum_erase_eq_sub hk]
+        exact sum_pos (fun i hi => hw i (mem_of_mem_erase hi))
+          (card_pos.1 (by rw [card_erase_of_mem hk, hS]; omega))
+      have hwk := hw k hk
+      have hs : ∀ u v : ℝ, W * (x k * u + y k * v) ^ 2 ≤
+          α * u ^ 2 + 2 * β * u * v + γ * v ^ 2 := fun u v => by
+        have := psd hα hd (p := α - W * (x k * x k)) (q := β - W * (x k * y k))
+          (r := γ - W * (y k * y k)) (by linarith) (by linarith) u v
         linarith
-      set T := S.filter (fun r => γ r < 0) with hTdef
-      have hT : T.Nonempty := by
-        obtain ⟨r, hr, h⟩ := hneg
-        exact ⟨r, by simp [T, hr, h]⟩
-      obtain ⟨r0, hr0T, hmin⟩ := T.exists_min_image (fun r => w r / (-γ r)) hT
-      have hr0S : r0 ∈ S := (Finset.mem_filter.mp hr0T).1
-      have hr0g : γ r0 < 0 := (Finset.mem_filter.mp hr0T).2
-      set θ := w r0 / (-γ r0) with hθdef
-      have hθ : 0 < θ := div_pos (hpos r0 hr0S) (by linarith)
-      set w' : ι → ℝ := fun r => w r + θ * γ r with hw'def
-      have hw'nn : ∀ r ∈ S, 0 ≤ w' r := by
-        intro r hr
-        by_cases hgr : γ r < 0
-        · have := hmin r (by simp [T, hr, hgr])
-          rw [le_div_iff₀ (by linarith)] at this
-          simp only [w']
-          linarith
-        · push Not at hgr
-          simp only [w']
-          have := hpos r hr
-          nlinarith
-      have hw'0 : w' r0 = 0 := by
-        have hne : γ r0 ≠ 0 := hr0g.ne
-        simp only [w', θ]
-        rw [show w r0 / -γ r0 * γ r0 = -w r0 by
-          rw [div_mul_eq_mul_div, div_eq_iff (neg_ne_zero.mpr hne)]; ring]
+      obtain ⟨i, hi, j, hj, hij, h⟩ := ih (S.erase k) (by rw [card_erase_of_mem hk, hS]; rfl)
+        (fun i hi => hw i (mem_of_mem_erase hi))
+        (α - w k * (x k * x k)) (β - w k * (x k * y k)) (γ - w k * (y k * y k)) (W - w k)
+        (by rw [sum_erase_eq_sub hk, hW]) (by rw [sum_erase_eq_sub hk, hx])
+        (by rw [sum_erase_eq_sub hk, hxy]) (by rw [sum_erase_eq_sub hk, hy])
+        ((mul_pos_iff_of_pos_left hW0).1 (by
+          linarith [mul_nonneg hwk.le (sub_nonneg.2 (hs 1 0)), mul_pos hV hα]))
+        (sub_pos.1 ((mul_pos_iff_of_pos_left hW0).1 (by
+          linarith [mul_nonneg hwk.le (sub_nonneg.2 hkA), mul_pos hV hδ])))
+      refine ⟨i, mem_of_mem_erase hi, j, mem_of_mem_erase hj, hij, fun u v =>
+        le_of_mul_le_mul_left ?_ hV⟩
+      linarith [mul_le_mul_of_nonneg_left (h u v) hW0.le,
+        mul_le_mul_of_nonneg_left (hs u v) hwk.le]
+    -- Case B: every row is large
+    push Not at hb
+    have nn : ∀ f : ι → ℝ, ∀ i ∈ S, 0 ≤ w i * f i ^ 2 := fun f i hi =>
+      mul_nonneg (hw i hi).le (sq_nonneg _)
+    have s0 : ∀ (f : ι → ℝ) (c : ℝ), ∑ i ∈ S, w i * f i = c →
+        ∑ i ∈ S, w i * (W * f i - c) = 0 := fun f c h => by
+      have e : ∀ i, w i * (W * f i - c) = W * (w i * f i) - c * w i := fun i => by ring
+      simp only [e, sum_sub_distrib, ← mul_sum, h, hW]; ring
+    obtain ⟨A, hA, sA⟩ : ∃ A : ι → ℝ, (∀ i, A i = W * (x i * x i) - α) ∧
+      ∑ i ∈ S, w i * A i = 0 := ⟨_, fun _ => rfl, s0 _ _ hx⟩
+    obtain ⟨B, hB, sB⟩ : ∃ B : ι → ℝ, (∀ i, B i = W * (x i * y i) - β) ∧
+      ∑ i ∈ S, w i * B i = 0 := ⟨_, fun _ => rfl, s0 _ _ hxy⟩
+    obtain ⟨C, hC, sC⟩ : ∃ C : ι → ℝ, (∀ i, C i = W * (y i * y i) - γ) ∧
+      ∑ i ∈ S, w i * C i = 0 := ⟨_, fun _ => rfl, s0 _ _ hy⟩
+    obtain ⟨P, hP⟩ : ∃ P : ι → ι → ℝ, ∀ i j, P i j = A i * C j + C i * A j - 2 * B i * B j :=
+      ⟨_, fun _ _ => rfl⟩
+    have hR : ∀ i, ∑ j ∈ S, w j * P i j = 0 := fun i => by
+      have e : ∀ j, w j * P i j = A i * (w j * C j) + C i * (w j * A j) - 2 * B i * (w j * B j) :=
+        fun j => by rw [hP]; ring
+      simp only [e, sum_add_distrib, sum_sub_distrib, ← mul_sum, sA, sB, sC]; ring
+    generalize hAa : ∑ i ∈ S, w i * A i ^ 2 = Aa
+    generalize hBb : ∑ i ∈ S, w i * B i ^ 2 = Bb
+    generalize hCc : ∑ i ∈ S, w i * C i ^ 2 = Cc
+    generalize hAb : ∑ i ∈ S, w i * (A i * B i) = Ab
+    generalize hAc : ∑ i ∈ S, w i * (A i * C i) = Ac
+    generalize hBc : ∑ i ∈ S, w i * (B i * C i) = Bc
+    -- the trace identity `Bb - Ac = W δ`
+    have ht : Bb - Ac = W * (α * γ - β ^ 2) := by
+      rw [← hBb, ← hAc, ← sum_sub_distrib]
+      have e : ∀ i, w i * B i ^ 2 - w i * (A i * C i) = γ * (w i * A i) - 2 * β * (w i * B i)
+          + α * (w i * C i) + (α * γ - β ^ 2) * w i := fun i => by rw [hA, hB, hC]; ring
+      simp only [e, sum_add_distrib, sum_sub_distrib, ← mul_sum, sA, sB, sC, hW]
+      ring
+    -- Buzano's inequality: Cauchy-Schwarz for `A` and `2 Bc B - Bb C`
+    have hz : (2 * Bc * Ab - Bb * Ac) ^ 2 ≤ Aa * (Bb ^ 2 * Cc) := by
+      have h := sum_sq_le_sum_mul_sum_of_sq_le_mul S
+        (r := fun i => w i * (A i * (2 * Bc * B i - Bb * C i))) (nn A)
+        (nn fun i => 2 * Bc * B i - Bb * C i) fun i _ => le_of_eq (by ring)
+      have e1 : ∑ i ∈ S, w i * (A i * (2 * Bc * B i - Bb * C i)) = 2 * Bc * Ab - Bb * Ac := by
+        rw [← hAb, ← hAc, mul_sum, mul_sum, ← sum_sub_distrib]
+        exact sum_congr rfl fun i _ => by ring
+      have e2 : ∑ i ∈ S, w i * (2 * Bc * B i - Bb * C i) ^ 2 = Bb ^ 2 * Cc := by
+        have e : ∀ i, w i * (2 * Bc * B i - Bb * C i) ^ 2 = 4 * Bc ^ 2 * (w i * B i ^ 2)
+            - 4 * Bc * Bb * (w i * (B i * C i)) + Bb ^ 2 * (w i * C i ^ 2) := fun i => by ring
+        simp only [e, sum_add_distrib, sum_sub_distrib, ← mul_sum, hBb, hBc, hCc]
         ring
-      set S' := S.filter (fun r => 0 < w' r) with hS'def
-      have hsub : S' ⊆ S := Finset.filter_subset _ _
-      have hr0n : r0 ∉ S' := by simp [S', hw'0]
-      have hcard : S'.card < S.card := Finset.card_lt_card ⟨hsub, fun h => hr0n (h hr0S)⟩
-      have hsumeq : ∀ F : ι → ℝ, ∑ r ∈ S', w' r * F r = ∑ r ∈ S, w' r * F r := by
-        intro F
-        rw [Finset.sum_filter]
-        refine Finset.sum_congr rfl fun r hr => ?_
-        split_ifs with h
-        · rfl
-        · have : w' r = 0 := le_antisymm (not_lt.mp h) (hw'nn r hr)
-          simp [this]
-      have hs1 : ∑ r ∈ S', w' r ≤ 1 := by
-        have := hsumeq (fun _ => 1)
-        simp only [mul_one] at this
-        rw [this]
-        simp only [w', Finset.sum_add_distrib, ← Finset.mul_sum]
-        nlinarith
-      have hs2 : ∀ x, ∑ r ∈ S', w' r * (b r ⬝ᵥ x) ^ 2 = x ⬝ᵥ x := by
-        intro x
-        rw [hsumeq]
-        simp only [w', add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum, hγ x, hid x]
-        ring
-      obtain ⟨i, hi, j, hj, hij, hx⟩ := ih S' w' (by omega)
-        (fun r hr => (Finset.mem_filter.mp hr).2) hs1 hs2
-      exact ⟨i, hsub hi, j, hsub hj, hij, hx⟩
-    · exact small b S w (by omega) hpos hsum hid
+      rwa [e1, e2, hAa] at h
+    have hPP : ∑ a ∈ S, ∑ b ∈ S, w a * w b * P a b ^ 2 =
+        2 * (Aa * Cc + 2 * Bb ^ 2 + Ac ^ 2 - 4 * Ab * Bc) := by
+      have e : ∀ a b, w a * w b * P a b ^ 2 = w a * A a ^ 2 * (w b * C b ^ 2)
+          + w a * C a ^ 2 * (w b * A b ^ 2) + 4 * (w a * B a ^ 2 * (w b * B b ^ 2))
+          + 2 * (w a * (A a * C a) * (w b * (A b * C b)))
+          - 4 * (w a * (A a * B a) * (w b * (B b * C b)))
+          - 4 * (w a * (B a * C a) * (w b * (A b * B b))) := fun a b => by rw [hP]; ring
+      simp only [e, sum_add_distrib, sum_sub_distrib, ← mul_sum, ← sum_mul, hAa, hBb, hCc, hAb,
+        hAc, hBc]
+      ring
+    -- the weights `w a w b W² det (s a, s b)²`: weighted sum of `P` and total weight
+    have h1 : ∑ a ∈ S, ∑ b ∈ S, w a * w b * (W ^ 2 * (x a * y b - x b * y a) ^ 2) * P a b =
+        ∑ a ∈ S, ∑ b ∈ S, w a * w b * P a b ^ 2 := by
+      have e : ∀ a b, w a * w b * (W ^ 2 * (x a * y b - x b * y a) ^ 2) * P a b =
+          w a * w b * P a b ^ 2
+          + w a * (γ * A a - 2 * β * B a + α * C a + 2 * (α * γ - β ^ 2)) * (w b * P a b)
+          + w b * (γ * A b - 2 * β * B b + α * C b) * (w a * P b a) := fun a b => by
+        simp only [hP, hA, hB, hC]; ring
+      have z : ∑ a ∈ S, ∑ b ∈ S, w b * (γ * A b - 2 * β * B b + α * C b) * (w a * P b a) = 0 := by
+        rw [sum_comm]; simp only [← mul_sum, hR, mul_zero, sum_const_zero]
+      simp only [e, sum_add_distrib, ← mul_sum, hR, mul_zero, add_zero, z]
+    have h2 : ∑ a ∈ S, ∑ b ∈ S, w a * w b * (W ^ 2 * (x a * y b - x b * y a) ^ 2) =
+        2 * W ^ 2 * (α * γ - β ^ 2) := by
+      have e : ∀ a b, w a * w b * (W ^ 2 * (x a * y b - x b * y a) ^ 2) =
+          W ^ 2 * (w a * (x a * x a) * (w b * (y b * y b)))
+          - 2 * W ^ 2 * (w a * (x a * y a) * (w b * (x b * y b)))
+          + W ^ 2 * (w a * (y a * y a) * (w b * (x b * x b))) := fun a b => by ring
+      simp only [e, sum_add_distrib, sum_sub_distrib, ← mul_sum, ← sum_mul, hx, hy, hxy]
+      ring
+    -- the pair that maximises `P`
+    obtain ⟨⟨i, j⟩, hij, hm⟩ := exists_max_image (S ×ˢ S) (fun p => P p.1 p.2) (hS'.product hS')
+    obtain ⟨hi, hj⟩ := mem_product.1 hij
+    have h3 : ∑ a ∈ S, ∑ b ∈ S, w a * w b * (W ^ 2 * (x a * y b - x b * y a) ^ 2) * P a b ≤
+        2 * W ^ 2 * (α * γ - β ^ 2) * P i j := by
+      rw [← h2, sum_mul]
+      refine sum_le_sum fun a ha => ?_
+      rw [sum_mul]
+      exact sum_le_sum fun b hb =>
+        mul_le_mul_of_nonneg_left (hm (a, b) (mem_product.2 ⟨ha, hb⟩))
+          (mul_nonneg (mul_nonneg (hw a ha).le (hw b hb).le) (by positivity))
+    have h4 : α * γ - β ^ 2 ≤ P i j := by
+      rw [h1, hPP] at h3
+      have hG : 2 * (2 * Bc * Ab - Bb * Ac) ≤ Aa * Cc + Bb ^ 2 :=
+        (abs_le_of_sq_le_sq' (by nlinarith [sq_nonneg (Aa * Cc - Bb ^ 2)])
+          (add_nonneg (mul_nonneg (hAa ▸ sum_nonneg (nn A)) (hCc ▸ sum_nonneg (nn C)))
+            (sq_nonneg _))).2
+      have e : (Bb - Ac) ^ 2 = (W * (α * γ - β ^ 2)) ^ 2 := by rw [ht]
+      have : 2 * W ^ 2 * (α * γ - β ^ 2) * (α * γ - β ^ 2) ≤
+          2 * W ^ 2 * (α * γ - β ^ 2) * P i j := by nlinarith
+      exact le_of_mul_le_mul_left this (by positivity)
+    simp only [hP, hA, hB, hC] at h4
+    refine ⟨i, hi, j, hj, ?_, fun u v => ?_⟩
+    · rintro rfl
+      linarith [hb i hi]
+    · have := psd hα hd (p := W * (x i * x i + x j * x j) - α)
+        (q := W * (x i * y i + x j * y j) - β) (r := W * (y i * y i + y j * y j) - γ)
+        (by linarith) (by linarith [hb i hi, hb j hj]) u v
+      linarith
 
-
+open Matrix
 open scoped Matrix.Norms.L2Operator
 
-lemma bridge (M : Matrix (Fin 2) (Fin 2) ℝ) (c : ℝ) (hc : 0 ≤ c)
-    (h : ∀ y : Fin 2 → ℝ, (M *ᵥ y) ⬝ᵥ (M *ᵥ y) ≤ c ^ 2 * (y ⬝ᵥ y)) : ‖M‖ ≤ c := by
-  rw [Matrix.l2_opNorm_def]
-  refine ContinuousLinearMap.opNorm_le_bound _ hc fun y => ?_
-  have h1 : ‖((toEuclideanLin.trans LinearMap.toContinuousLinearMap) M) y‖ ^ 2 ≤ (c * ‖y‖) ^ 2 := by
-    rw [EuclideanSpace.real_norm_sq_eq, mul_pow, EuclideanSpace.real_norm_sq_eq]
-    have := h y.ofLp
-    simpa [dot_self2, Fin.sum_univ_two, sq] using this
-  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).mp h1
-
-lemma rows_sum {n : ℕ} (U : Matrix (Fin n) (Fin 2) ℝ) (hU : Uᵀ * U = 1) (x : Fin 2 → ℝ) :
-    ∑ r, (U r ⬝ᵥ x) ^ 2 = x ⬝ᵥ x := by
-  have e : ∑ r, (U r ⬝ᵥ x) ^ 2 = (U *ᵥ x) ⬝ᵥ (U *ᵥ x) := by
-    simp [dotProduct, mulVec, sq]
-  rw [e]
-  calc (U *ᵥ x) ⬝ᵥ (U *ᵥ x) = (x ᵥ* Uᵀ) ⬝ᵥ (U *ᵥ x) := by rw [vecMul_transpose]
-    _ = x ⬝ᵥ (Uᵀ *ᵥ (U *ᵥ x)) := (dotProduct_mulVec _ _ _).symm
-    _ = x ⬝ᵥ x := by rw [mulVec_mulVec, hU, one_mulVec]
-
-lemma pair {n : ℕ} (U : Matrix (Fin n) (Fin 2) ℝ) (hU : Uᵀ * U = 1) (w : Fin n → ℝ)
-    (hw : ∀ r, 0 < w r) (hs : ∑ r, w r ≤ 1) :
-    ∃ i j : Fin n, i < j ∧ ∀ x, x ⬝ᵥ x ≤ (U i ⬝ᵥ x) ^ 2 / w i + (U j ⬝ᵥ x) ^ 2 / w j := by
-  set b : Fin n → Fin 2 → ℝ := fun r => (√(w r))⁻¹ • U r
-  have hb : ∀ r x, (b r ⬝ᵥ x) ^ 2 = (U r ⬝ᵥ x) ^ 2 / w r := by
-    intro r x
-    simp only [b, smul_dotProduct, smul_eq_mul, mul_pow, inv_pow, Real.sq_sqrt (hw r).le]
-    ring
-  obtain ⟨i, -, j, -, hij, hx⟩ := key b _ Finset.univ w le_rfl (fun r _ => hw r) hs (by
-    intro x
-    rw [← rows_sum U hU x]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [hb]
-    field_simp [(hw r).ne'])
-  rcases lt_or_gt_of_ne hij with h | h
-  · exact ⟨i, j, h, fun x => by rw [← hb, ← hb]; exact hx x⟩
-  · exact ⟨j, i, h, fun x => by rw [← hb, ← hb, add_comm]; exact hx x⟩
-
-lemma sub_mulVec {n : ℕ} (U : Matrix (Fin n) (Fin 2) ℝ) (i j : Fin n) (x : Fin 2 → ℝ) :
-    (U.submatrix ![i, j] id *ᵥ x) 0 = U i ⬝ᵥ x ∧ (U.submatrix ![i, j] id *ᵥ x) 1 = U j ⬝ᵥ x :=
-  ⟨rfl, rfl⟩
-
-lemma unit_of {n : ℕ} (U : Matrix (Fin n) (Fin 2) ℝ) (i j : Fin n) (c d : ℝ)
-    (hx : ∀ x, x ⬝ᵥ x ≤ c * (U i ⬝ᵥ x) ^ 2 + d * (U j ⬝ᵥ x) ^ 2) :
-    IsUnit (U.submatrix ![i, j] id).det := by
-  rw [isUnit_iff_ne_zero]
-  intro h
-  obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr h
-  have h1 := hx v
-  have e0 := congrFun hv 0
-  have e1 := congrFun hv 1
-  rw [(sub_mulVec U i j v).1] at e0
-  rw [(sub_mulVec U i j v).2] at e1
-  simp only [Pi.zero_apply] at e0 e1
-  rw [e0, e1, dot_self2] at h1
-  apply hv0
-  ext t
-  fin_cases t <;> simp <;> nlinarith [sq_nonneg (v 0), sq_nonneg (v 1)]
-
-theorem main_proof :
-    (∀ n : ℕ, 2 ≤ n → ∀ U : Matrix (Fin n) (Fin 2) ℝ, Uᵀ * U = 1 →
-      ∀ w : Fin n → ℝ, (∀ r, 0 < w r ∧ w r < 1) → ∑ r, w r ≤ 1 →
-      ∃ i j : Fin n, i < j ∧ IsUnit (U.submatrix ![i, j] id) ∧
-        ‖(U.submatrix ![i, j] id)⁻¹ * diagonal ![√(w i), √(w j)]‖ ≤ 1) ∧
-    (∀ n : ℕ, 2 ≤ n → ∀ U : Matrix (Fin n) (Fin 2) ℝ, Uᵀ * U = 1 →
-      ∃ i j : Fin n, i < j ∧ IsUnit (U.submatrix ![i, j] id) ∧
-        ‖(U.submatrix ![i, j] id)⁻¹‖ ≤ √n) := by
-  constructor
-  · intro n _ U hU w hw hs
-    obtain ⟨i, j, hij, hx⟩ := pair U hU w (fun r => (hw r).1) hs
-    have hwi := (hw i).1
-    have hwj := (hw j).1
-    have hx' : ∀ x, x ⬝ᵥ x ≤ (w i)⁻¹ * (U i ⬝ᵥ x) ^ 2 + (w j)⁻¹ * (U j ⬝ᵥ x) ^ 2 := by
-      intro x; have := hx x; rw [div_eq_inv_mul, div_eq_inv_mul] at this; exact this
-    have hdet := unit_of U i j _ _ hx'
-    set A := U.submatrix ![i, j] id
-    refine ⟨i, j, hij, (Matrix.isUnit_iff_isUnit_det A).mpr hdet, ?_⟩
-    apply bridge _ 1 zero_le_one
-    intro y
-    set v := (A⁻¹ * diagonal ![√(w i), √(w j)]) *ᵥ y
-    have hAv : A *ᵥ v = diagonal ![√(w i), √(w j)] *ᵥ y := by
-      simp only [v, mulVec_mulVec, ← Matrix.mul_assoc, Matrix.mul_nonsing_inv A hdet,
-        Matrix.one_mul]
-    have h0 : U i ⬝ᵥ v = √(w i) * y 0 := by
-      rw [← (sub_mulVec U i j v).1]
-      change (A *ᵥ v) 0 = _
-      rw [hAv, mulVec_diagonal]; rfl
-    have h1 : U j ⬝ᵥ v = √(w j) * y 1 := by
-      rw [← (sub_mulVec U i j v).2]
-      change (A *ᵥ v) 1 = _
-      rw [hAv, mulVec_diagonal]; rfl
-    have := hx v
-    rw [h0, h1, mul_pow, mul_pow, Real.sq_sqrt hwi.le, Real.sq_sqrt hwj.le] at this
-    rw [one_pow, one_mul, dot_self2 y]
-    have e1 : w i * y 0 ^ 2 / w i = y 0 ^ 2 := by field_simp
-    have e2 : w j * y 1 ^ 2 / w j = y 1 ^ 2 := by field_simp
+lemma fin {n : ℕ} (U : Matrix (Fin n) (Fin 2) ℝ) (w : Fin n → ℝ) (hw : ∀ r, 0 < w r)
+    (i j : Fin n) (h : ∀ u v : ℝ, 1 * u ^ 2 + 2 * 0 * u * v + 1 * v ^ 2 ≤
+      ((√(w i))⁻¹ * U i 0 * u + (√(w i))⁻¹ * U i 1 * v) ^ 2 +
+        ((√(w j))⁻¹ * U j 0 * u + (√(w j))⁻¹ * U j 1 * v) ^ 2) :
+    IsUnit (U.submatrix ![i, j] id) ∧
+      ‖(U.submatrix ![i, j] id)⁻¹ * diagonal ![√(w i), √(w j)]‖ ≤ 1 := by
+  have key : ∀ z : Fin 2 → ℝ, z 0 ^ 2 + z 1 ^ 2 ≤
+      ((√(w i))⁻¹ * (U.submatrix ![i, j] id *ᵥ z) 0) ^ 2 +
+        ((√(w j))⁻¹ * (U.submatrix ![i, j] id *ᵥ z) 1) ^ 2 := fun z => by
+    have := h (z 0) (z 1)
+    simp only [mulVec, dotProduct, Fin.sum_univ_two, submatrix_apply, id, cons_val_zero,
+      cons_val_one]
     linarith
-  · intro n hn U hU
-    have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-    obtain ⟨i, j, hij, hx⟩ := pair U hU (fun _ => 1 / (n : ℝ)) (fun _ => by positivity)
-      (by simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin]; field_simp; rfl)
-    have hx' : ∀ x, x ⬝ᵥ x ≤ (n : ℝ) * (U i ⬝ᵥ x) ^ 2 + (n : ℝ) * (U j ⬝ᵥ x) ^ 2 := by
-      intro x; have := hx x; simp only [one_div, div_inv_eq_mul] at this; linarith
-    have hdet := unit_of U i j _ _ hx'
-    set A := U.submatrix ![i, j] id
-    refine ⟨i, j, hij, (Matrix.isUnit_iff_isUnit_det A).mpr hdet, ?_⟩
-    apply bridge _ _ (Real.sqrt_nonneg _)
-    intro y
-    set v := A⁻¹ *ᵥ y
-    have hAv : A *ᵥ v = y := by
-      simp only [v, mulVec_mulVec, Matrix.mul_nonsing_inv A hdet, one_mulVec]
-    have h0 : U i ⬝ᵥ v = y 0 := by
-      rw [← (sub_mulVec U i j v).1]; change (A *ᵥ v) 0 = _; rw [hAv]
-    have h1 : U j ⬝ᵥ v = y 1 := by
-      rw [← (sub_mulVec U i j v).2]; change (A *ᵥ v) 1 = _; rw [hAv]
-    have := hx' v
-    rw [h0, h1] at this
-    rw [Real.sq_sqrt hn0.le, dot_self2 y]
-    linarith
+  have hdet : (U.submatrix ![i, j] id).det ≠ 0 := fun h0 => by
+    obtain ⟨v, hv0, hv⟩ := exists_mulVec_eq_zero_iff.2 h0
+    have := key v
+    rw [hv] at this
+    simp only [Pi.zero_apply, mul_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+      zero_pow, add_zero] at this
+    exact hv0 (funext fun t => by
+      fin_cases t <;> simp <;> nlinarith [sq_nonneg (v 0), sq_nonneg (v 1)])
+  refine ⟨(isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 hdet), ?_⟩
+  rw [l2_opNorm_def]
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y => ?_
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
+  rw [one_mul, EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq]
+  have := key (((U.submatrix ![i, j] id)⁻¹ * diagonal ![√(w i), √(w j)]) *ᵥ y.ofLp)
+  rw [mulVec_mulVec, ← Matrix.mul_assoc, mul_nonsing_inv _ (isUnit_iff_ne_zero.2 hdet),
+    Matrix.one_mul] at this
+  simp [Fin.sum_univ_two, mulVec_diagonal, (Real.sqrt_pos.2 (hw i)).ne',
+    (Real.sqrt_pos.2 (hw j)).ne'] at this ⊢
+  linarith
 
-end OMA.P_arxiv_2611_34506
+lemma weighted (n : ℕ) (hn : 2 ≤ n) (U : Matrix (Fin n) (Fin 2) ℝ) (hU : Uᵀ * U = 1)
+    (w : Fin n → ℝ) (hw : ∀ r, 0 < w r ∧ w r < 1) (hs : ∑ r, w r ≤ 1) :
+    ∃ i j : Fin n, i < j ∧ IsUnit (U.submatrix ![i, j] id) ∧
+      ‖(U.submatrix ![i, j] id)⁻¹ * diagonal ![√(w i), √(w j)]‖ ≤ 1 := by
+  have h00 := congrFun (congrFun hU 0) 0
+  have h01 := congrFun (congrFun hU 0) 1
+  have h11 := congrFun (congrFun hU 1) 1
+  simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply] at h00 h01 h11
+  simp at h00 h01 h11
+  have k : ∀ r a b, w r * ((√(w r))⁻¹ * a * ((√(w r))⁻¹ * b)) = a * b := fun r a b => by
+    have : w r * (√(w r))⁻¹ ^ 2 = 1 := by
+      rw [inv_pow, Real.sq_sqrt (hw r).1.le, mul_inv_cancel₀ (hw r).1.ne']
+    linear_combination a * b * this
+  obtain ⟨i, -, j, -, hij, h⟩ := claim (fun r => (√(w r))⁻¹ * U r 0)
+    (fun r => (√(w r))⁻¹ * U r 1) w (n - 1) univ (by rw [card_univ, Fintype.card_fin]; omega)
+    (fun r _ => (hw r).1) 1 0 1 _ rfl ((sum_congr rfl fun r _ => k r _ _).trans h00)
+    ((sum_congr rfl fun r _ => k r _ _).trans h01) ((sum_congr rfl fun r _ => k r _ _).trans h11)
+    one_pos (by norm_num)
+  have h' := fun u v => (h u v).trans (mul_le_of_le_one_left (by positivity) hs)
+  rcases lt_or_gt_of_ne hij with l | l
+  · exact ⟨i, j, l, fin U w (fun r => (hw r).1) i j h'⟩
+  · exact ⟨j, i, l, fin U w (fun r => (hw r).1) j i fun u v =>
+      (h' u v).trans_eq (add_comm _ _)⟩
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_2611_34506.main :=
-  OMA.P_arxiv_2611_34506.main_proof
+end GTZ
+
+open Matrix in
+open scoped Matrix.Norms.L2Operator in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2611_34506.main := by
+  refine ⟨GTZ.weighted, fun n hn U hU => ?_⟩
+  have hn0 : (0 : ℝ) < n := by positivity
+  obtain ⟨i, j, hij, hu, h⟩ := GTZ.weighted n hn U hU (fun _ => (n : ℝ)⁻¹)
+    (fun _ => ⟨by positivity, inv_lt_one_of_one_lt₀ (by exact_mod_cast hn)⟩)
+    (by simp [hn0.ne'])
+  refine ⟨i, j, hij, hu, ?_⟩
+  rw [show (![√(n : ℝ)⁻¹, √(n : ℝ)⁻¹] : Fin 2 → ℝ) = fun _ => √(n : ℝ)⁻¹ from by
+    ext t; fin_cases t <;> rfl, ← smul_one_eq_diagonal, Matrix.mul_smul, Matrix.mul_one,
+    norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sqrt_inv,
+    inv_mul_le_iff₀ (Real.sqrt_pos.2 hn0), mul_one] at h
+  exact h

@@ -1,133 +1,103 @@
 import OMAReductions.R_mo_501888_R1
 import Mathlib
 
-namespace MO501888H1
-open Finset
+namespace M501888
 
-def good : ℕ → ℕ → Bool
-  | 0, _ => true
-  | k + 1, x => (x % 5 == 0 || x % 5 == 4) && good k (x / 5)
+def step (n j : ℕ) (L : List ℕ) : List ℕ :=
+  (L.flatMap fun v => [v, v + 4 * 5 ^ j]).filter (fun w => (n * n * w + 1) % 5 ^ (j + 1) = 0)
 
-def gen : ℕ → List ℕ
+def S (n : ℕ) : ℕ → List ℕ
   | 0 => [0]
-  | k + 1 => (gen k).flatMap (fun y => [5 * y, 4 + 5 * y])
+  | j + 1 => step n j (S n j)
 
-theorem mem_gen : ∀ k x, x < 5 ^ k → good k x = true → x ∈ gen k := by
-  intro k
-  induction k with
-  | zero =>
-    intro x hx _
-    have : x = 0 := by simpa using hx
-    subst this; simp [gen]
-  | succ k ih =>
-    intro x hx hg
-    simp only [good, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hg
-    obtain ⟨hd, hg⟩ := hg
-    have hy : x / 5 < 5 ^ k := by rw [pow_succ] at hx; omega
-    have := ih (x / 5) hy hg
-    simp only [gen, List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false]
-    exact ⟨x / 5, this, by omega⟩
+def good (n k : ℕ) : Bool :=
+  (S n k).isEmpty && (List.range k).all (fun j => j == 0 || (S n j).all (fun v => n * n * v + 1 != 5 ^ j))
 
-theorem good_mod : ∀ k x, good k (x % 5 ^ k) = good k x := by
-  intro k
-  induction k with
-  | zero => intro x; rfl
-  | succ k ih =>
-    intro x
-    simp only [good]
-    have h1 : x % 5 ^ (k + 1) % 5 = x % 5 :=
-      Nat.mod_mod_of_dvd x (dvd_pow_self 5 (by omega))
-    have h2 : x % 5 ^ (k + 1) / 5 = x / 5 % 5 ^ k := by
-      rw [pow_succ', Nat.mod_mul_right_div_self]
-    rw [h1, h2, ih]
+def cert (n : ℕ) : Bool := n % 5 == 0 || (List.range 11).any (good n)
 
-theorem good_zero : ∀ k, good k 0 = true := by
-  intro k; induction k with
-  | zero => rfl
-  | succ k ih => simp [good, ih]
-
-def D (N : ℕ) (a : ℕ → ℕ) : ℕ := ∑ i ∈ Finset.Icc 1 N, a i * 5 ^ (N - i)
-
-theorem D_succ (N : ℕ) (a : ℕ → ℕ) : D (N + 1) a = a (N + 1) + 5 * D N a := by
-  unfold D
-  rw [Finset.sum_Icc_succ_top (by omega : 1 ≤ N + 1)]
-  have h : ∀ i ∈ Finset.Icc 1 N, a i * 5 ^ (N + 1 - i) = 5 * (a i * 5 ^ (N - i)) := by
-    intro i hi
-    rw [Finset.mem_Icc] at hi
-    rw [show N + 1 - i = (N - i) + 1 by omega, pow_succ]
-    ring
-  rw [Finset.sum_congr rfl h, ← Finset.mul_sum, Nat.sub_self, pow_zero, mul_one, add_comm]
-
-theorem good_D (a : ℕ → ℕ) : ∀ N, (∀ i ∈ Finset.Icc 1 N, a i = 0 ∨ a i = 4) →
-    ∀ k, good k (D N a) = true := by
-  intro N
-  induction N with
-  | zero => intro _ k; simp [D, good_zero]
-  | succ N ih =>
-    intro ha k
-    have ha' : ∀ i ∈ Finset.Icc 1 N, a i = 0 ∨ a i = 4 := by
-      intro i hi; rw [Finset.mem_Icc] at hi
-      exact ha i (Finset.mem_Icc.mpr ⟨hi.1, by omega⟩)
-    have hd := ha (N + 1) (Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩)
-    rw [D_succ]
-    cases k with
-    | zero => rfl
-    | succ k =>
-      simp only [good, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq]
-      refine ⟨by omega, ?_⟩
-      have : (a (N + 1) + 5 * D N a) / 5 = D N a := by omega
-      rw [this]; exact ih ha' k
-
-def chk (n k : ℕ) : Bool :=
-  (gen k).all (fun r => (n * n * r) % 5 ^ k != 5 ^ k - 1) &&
-    (List.range k).all (fun N => N == 0 || (gen N).all (fun r => n * n * r != 5 ^ N - 1))
-
-def kt : List ℕ := [0,0,1,1,2,1,2,1,1,3,1,2,1,1,2,1,4,1,1,2,1,2,1,1,3,1,3,1,1,2,1,2,1,1,4,1,2,1,1,2,1,3,1,1,2,1,2,1,1,5,1,3,1,1,2,1,2,1,1,3,1,2,1,1,2,1,3,1,1,2,1,2,1,1,3,1,4,1,1,2,1,2,1,1,3,1,2,1,1,2,1,5,1,1,2,1,2,1,1,3,1,3,1,1,2,1,2,1,1,5,1,2,1,1,2,1,3,1,1,2,1,2,1,1,4,1,4,1,1,2,1,2,1,1,3,1,2,1,1,2,1,5,1,1,2,1,2,1,1,3,1,3,1,1,2,1,2,1,1,4,1,2,1,1,2,1,3,1,1,2,1,2,1,1,4,1,3,1,1,2,1,2,1,1,3,1,2,1,1,2,1,3,1,1,2,1,2,1,1,3,1,4,1,1,2,1,2,1,1,3,1,2,1,1,2,1,4,1,1,2,1,2,1,1,3,1,3,1,1,2,1,2,1,1,4,1,2,1,1,2,1,3,1,1,2,1,2,1,1,7,1,4,1,1,2,1,2,1,1,3,1,2,1,1,2,1,4,1,1,2,1,2,1,1,3,1,3,1,1,2,1,2,1,1,6,1,2,1,1,2,1,3,1,1,2,1,2,1,1,5,1,3,1,1,2,1,2,1,1,3,1,2,1,1,2,1,3,1,1,2,1,2,1,1,3,1,6,1,1,2,1,2,1,1,3,1,2,1,1,2,1,5,1,1,2,1,2,1,1,3,1,3,1,1,2,1,2,1,1,4,1,2,1,1,2,1,3,1,1,2,1,2,1,1,4,1,5,1,1,2,1,2,1,1,3,1,2,1,1,2,1,4,1,1,2,1,2,1,1,3,1,3,1,1,2,1,2,1,1,4,1,2,1,1,2,1,3,1,1,2,1,2,1,1,4,1,3,1,1,2,1,2,1,1,3,1,2,1,1,2,1,3,1,1,2,1,2,1,1,3,1,4,1,1,2,1,2,1,1,3,1,2,1,1,2,1,4,1,1,2,1,2,1,1,3,1,3,1,1,2,1,2,1,1,6,1,2,1,1,2,1,3,1,1,2,1,2,1,1,4,1,4,1,1,2,1,2,1,1,3,1,2,1,1,2,1,7,1,1,2,1,2,1,1,3,1,3,1,1,2,1,2,1,1,7,1,2,1,1,2,1,3,1,1,2,1,2,1,1,4,1,3,1,1,2,1,2,1,1,3,1,2,1,1,2,1,3,1,1,2,1,2,1,1,3,1,6,1,1,2,1,2,1,1,3,1,2,1,1,2,1,4,1,1,2,1,2,1,1,3,1,3,1,1,2,1,2,1,1,4,1,2,1,1,2,1,3,1,1,2,1,2,1,1,5,1,5,1,1,2,1,2,1,1,3,1,2,1,1,2,1,4,1,1,2,1,2,1,1,3,1,3,1,1,2,1,2,1,1,4,1,2,1,1,2,1,3,1,1,2,1,2,1,1,6,1,3,1,1,2,1,2,1,1,3,1,2,1,1,2,1,3,1,1,2,1,2,1,1,3,1,4,1,1,2,1,2,1,1,3,1,2,1,1,2,1,10,1,1,2,1,2,1,1,3,1,3,1,1,2,1,2,1,1,5,1,2,1,1,2,1,3,1,1,2,1,2,1,1,4,1,4,1,1,2,1,2,1,1,3,1,2,1,1,2,1,6,1,1,2,1,2,1,1,3,1,3,1,1,2,1,2,1,1,4,1,2,1,1,2,1,3,1,1,2,1,2,1,1,4,1,3,1,1,2,1,2,1,1,3,1,2,1,1,2,1,3,1,1,2,1,2,1,1,3,1,4,1,1,2,1,2,1,1,3,1,2,1,1,2,1,4,1,1,2,1,2,1,1,3,1,3,1,1,2,1,2,1,1,4,1,2,1,1,2,1,3,1,1,2,1,2,1,1,5,1,4,1,1,2,1,2,1,1,3,1,2,1,1,2,1,4,1,1,2,1,2,1,1,3,1,3,1,1,2,1,2,1,1,5,1,2,1,1,2,1,3,1,1,2,1,2,1,1,6,1,3,1,1,2,1,2,1,1,3,1,2,1,1,2,1,3,1,1,2,1,2,1,1,3,1,5,1,1,2,1,2,1,1,3,1,2,1,1,2,1,5,1,1,2,1,2,1,1,3,1,3,1,1,2,1,2,1,1,4,1,2,1,1,2,1,3,1,1,2,1,2,1,1,4,1]
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem table : ∀ n < 1001, (2 ≤ n → chk n (kt.getD n 0) = true) := by
+theorem cert_all : ∀ n < 1001, 2 ≤ n → cert n = true := by
   decide +kernel
 
-theorem sub_mod (k N : ℕ) (h : k ≤ N) : (5 ^ N - 1) % 5 ^ k = 5 ^ k - 1 := by
-  have hA : 1 ≤ 5 ^ k := Nat.one_le_pow _ _ (by norm_num)
-  have hB : 1 ≤ 5 ^ (N - k) := Nat.one_le_pow _ _ (by norm_num)
-  obtain ⟨c, hc⟩ : ∃ c, 5 ^ (N - k) = c + 1 := ⟨5 ^ (N - k) - 1, by omega⟩
-  have hN : 5 ^ N = 5 ^ k * (c + 1) := by rw [← hc, ← pow_add]; congr 1; omega
-  have e : 5 ^ k * (c + 1) = 5 ^ k * c + 5 ^ k := by ring
-  rw [hN, e, show 5 ^ k * c + 5 ^ k - 1 = (5 ^ k - 1) + 5 ^ k * c by omega,
-    Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
 
-end MO501888H1
+theorem split (N j : ℕ) (a : ℕ → ℕ) (hj : j ≤ N) :
+    ∑ i ∈ Finset.Icc 1 N, a i * 5 ^ (N - i) =
+      ∑ i ∈ Finset.Ioc 0 (N - j), a i * 5 ^ (N - i) + ∑ i ∈ Finset.Ioc (N - j) N, a i * 5 ^ (N - i) := by
+  rw [Finset.sum_Ioc_consecutive _ (Nat.zero_le (N - j)) (Nat.sub_le N j)]
+  rfl
 
-open MO501888H1 in
-theorem OMA.solution : OMA.R_mo_501888_R1.H1 := by
-  intro N n a hN hn2 hn1000 ha heq
-  have hc := table n (by omega) hn2
-  unfold chk at hc
-  simp only [Bool.and_eq_true] at hc
-  obtain ⟨h1, h2⟩ := hc
-  set k := kt.getD n 0
-  have heq' : n * n * D N a = 5 ^ N - 1 := by rw [heq]; unfold D; ring
-  have hgood := good_D a N ha
+theorem split_dvd (N j : ℕ) (a : ℕ → ℕ) (hj : j ≤ N) :
+    5 ^ j ∣ ∑ i ∈ Finset.Ioc 0 (N - j), a i * 5 ^ (N - i) := by
+  apply Finset.dvd_sum
+  intro i hi
+  rw [Finset.mem_Ioc] at hi
+  exact Dvd.dvd.mul_left (pow_dvd_pow 5 (by omega)) _
+
+theorem t_succ (N j : ℕ) (a : ℕ → ℕ) (hj : j < N) :
+    ∑ i ∈ Finset.Ioc (N - (j + 1)) N, a i * 5 ^ (N - i) =
+      ∑ i ∈ Finset.Ioc (N - j) N, a i * 5 ^ (N - i) + a (N - j) * 5 ^ j := by
+  rw [← Finset.sum_Ioc_consecutive _ (show N - (j + 1) ≤ N - j by omega) (Nat.sub_le N j)]
+  have h1 : N - j = (N - (j + 1)) + 1 := by omega
+  have h2 : Finset.Ioc (N - (j + 1)) (N - j) = {N - j} := by
+    rw [h1, Nat.Ioc_succ_singleton]
+  rw [h2, Finset.sum_singleton, add_comm, show N - (N - j) = j by omega]
+
+theorem mem_S (N n : ℕ) (a : ℕ → ℕ) (ha : ∀ i ∈ Finset.Icc 1 N, a i = 0 ∨ a i = 4)
+    (heq : n ^ 2 * ∑ i ∈ Finset.Icc 1 N, a i * 5 ^ (N - i) + 1 = 5 ^ N) :
+    ∀ j ≤ N, ∑ i ∈ Finset.Ioc (N - j) N, a i * 5 ^ (N - i) ∈ S n j := by
+  have hc : ∀ j ≤ N, (n * n * ∑ i ∈ Finset.Ioc (N - j) N, a i * 5 ^ (N - i) + 1) % 5 ^ j = 0 := by
+    intro j hj
+    apply Nat.mod_eq_zero_of_dvd
+    rw [split N j a hj, mul_add] at heq
+    have h5 : 5 ^ j ∣ 5 ^ N := pow_dvd_pow 5 hj
+    have hP : 5 ^ j ∣ n ^ 2 * ∑ i ∈ Finset.Ioc 0 (N - j), a i * 5 ^ (N - i) :=
+      Dvd.dvd.mul_left (split_dvd N j a hj) _
+    rw [← heq, add_assoc] at h5
+    rw [sq] at h5 hP
+    exact (Nat.dvd_add_right hP).mp h5
+  intro j
+  induction j with
+  | zero => intro _; simp [S]
+  | succ j ih =>
+    intro hj
+    rw [t_succ N j a (by omega)]
+    simp only [S, step, List.mem_filter, List.mem_flatMap]
+    refine ⟨⟨_, ih (by omega), ?_⟩, ?_⟩
+    · have hm : N - j ∈ Finset.Icc 1 N := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+      rcases ha _ hm with h | h <;> simp [h]
+    · have := hc (j + 1) hj
+      rw [t_succ N j a (by omega)] at this
+      simpa using this
+
+theorem main_H1 : ∀ (N n : ℕ) (a : ℕ → ℕ), 0 < N → 2 ≤ n → n ≤ 1000 →
+    (∀ i ∈ Finset.Icc 1 N, a i = 0 ∨ a i = 4) →
+    5 ^ N - 1 = n ^ 2 * ∑ i ∈ Finset.Icc 1 N, a i * 5 ^ (N - i) → False := by
+  intro N n a hN hn2 hn ha heq0
   have hpos : 1 ≤ 5 ^ N := Nat.one_le_pow _ _ (by norm_num)
-  have hDlt : D N a < 5 ^ N := by
-    have : D N a ≤ n * n * D N a := Nat.le_mul_of_pos_left _ (by positivity)
+  have heq : n ^ 2 * ∑ i ∈ Finset.Icc 1 N, a i * 5 ^ (N - i) + 1 = 5 ^ N := by omega
+  have hc := cert_all n (by omega) hn2
+  simp only [cert, Bool.or_eq_true, beq_iff_eq, List.any_eq_true, List.mem_range] at hc
+  rcases hc with h5 | ⟨k, hk, hg⟩
+  · have h1 : 5 ∣ 5 ^ N := dvd_pow_self 5 hN.ne'
+    have h2 : 5 ∣ n ^ 2 * ∑ i ∈ Finset.Icc 1 N, a i * 5 ^ (N - i) :=
+      Dvd.dvd.mul_right (Dvd.dvd.pow (Nat.dvd_of_mod_eq_zero h5) two_ne_zero) _
+    rw [← heq] at h1
+    have := (Nat.dvd_add_right h2).mp h1
     omega
-  by_cases hNk : k ≤ N
-  · have hr : D N a % 5 ^ k ∈ gen k :=
-      mem_gen k _ (Nat.mod_lt _ (by positivity)) (by rw [good_mod]; exact hgood k)
-    have := List.all_eq_true.mp h1 _ hr
-    have hm : n * n * (D N a % 5 ^ k) % 5 ^ k = 5 ^ k - 1 := by
-      rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, heq', sub_mod k N hNk]
-    rw [hm] at this
-    simp at this
-  · push_neg at hNk
-    have := List.all_eq_true.mp h2 N (List.mem_range.mpr hNk)
-    have hD : D N a ∈ gen N := mem_gen N _ hDlt (hgood N)
-    simp only [Bool.or_eq_true, beq_iff_eq] at this
-    rcases this with h | h
-    · omega
-    · have := List.all_eq_true.mp h _ hD
-      rw [heq'] at this
+  · simp only [good, Bool.and_eq_true, List.isEmpty_iff, List.all_eq_true, List.mem_range,
+      Bool.or_eq_true, beq_iff_eq, bne_iff_ne, ne_eq] at hg
+    obtain ⟨hempty, hall⟩ := hg
+    rcases le_or_gt k N with hkN | hkN
+    · have := mem_S N n a ha heq k hkN
+      rw [hempty] at this
       simp at this
+    · have hm := mem_S N n a ha heq N le_rfl
+      have hs := split N N a le_rfl
+      simp only [Nat.sub_self, Finset.Ioc_self, Finset.sum_empty, zero_add] at hs
+      rcases hall N hkN with h0 | hv
+      · omega
+      · apply hv _ hm
+        rw [Nat.sub_self, ← hs, ← heq, sq]
+
+end M501888
+
+theorem OMA.solution : OMA.R_mo_501888_R1.H1 := M501888.main_H1

@@ -2,8 +2,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R3_H3_R1_H2_
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R3.H3.R1.H2.R1.H3: compare 2-adic and 3-adic valuations of both sides of the balance equation
 
-namespace OMA.P_Erdos1052_valcount
-
 theorem val_eq (r : ℕ) (hr : r.Prime) (hr3 : r ≤ 3) (a : ℕ) (P : Finset ℕ)
     (hP : ∀ p ∈ P, p.Prime ∧ 3 < p)
     (heq : (2 ^ a + 1) * 256 * (∏ p ∈ P, (p + 1)) = 2 ^ (a + 1) * 243 * (∏ p ∈ P, p)) :
@@ -34,9 +32,7 @@ theorem val_eq (r : ℕ) (hr : r.Prime) (hr3 : r ≤ 3) (a : ℕ) (P : Finset �
   rw [hB, Nat.factorization_prod hx4, Finsupp.finset_sum_apply] at h
   omega
 
-theorem step : ∀ (a : ℕ) (P : Finset ℕ), (∀ p ∈ P, p.Prime ∧ 3 < p) → 0 < a → Even a →
-    (2 ^ a + 1) * 256 * (∏ p ∈ P, (p + 1)) = 2 ^ (a + 1) * 243 * (∏ p ∈ P, p) →
-    (∑ p ∈ P, padicValNat 2 (p + 1)) + 7 = a ∧ (∑ p ∈ P, padicValNat 3 (p + 1)) = 5 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R3_H3_R1_H2_R1.H3 := by
   intro a P hP ha hev heq
   have h2 := val_eq 2 Nat.prime_two (by norm_num) a P hP heq
   have h3 := val_eq 3 Nat.prime_three (by norm_num) a P hP heq
@@ -75,8 +71,3 @@ theorem step : ∀ (a : ℕ) (P : Finset ℕ), (∀ p ∈ P, p.Prime ∧ 3 < p) 
   rw [fs3, f256', fpow3, f243] at h3
   rw [s2, s3]
   constructor <;> omega
-
-end OMA.P_Erdos1052_valcount
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R3_H3_R1_H2_R1.H3 :=
-  OMA.P_Erdos1052_valcount.step
