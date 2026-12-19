@@ -16,7 +16,7 @@ open Filter Nat
 
 namespace Green47StepH1
 
-lemma sq_of_even_fact (d) (h : ∀ q, Even (d.factorization q)) : IsSquare d := by
+lemma sq_of_even_fact (d : ℕ) (h : ∀ q, Even (d.factorization q)) : IsSquare d := by
   rcases eq_zero_or_pos d with rfl | hd
   · exact ⟨0, rfl⟩
   refine ⟨d.factorization.prod (fun p e => p ^ (e / 2)), ?_⟩
@@ -29,13 +29,7 @@ lemma sq_of_even_fact (d) (h : ∀ q, Even (d.factorization q)) : IsSquare d := 
   obtain ⟨k, hk⟩ := h p
   omega
 
-lemma jac_one_of_modEq {r b} (h : b ≡ 1 [MOD r]) : jacobiSym (b : ℤ) r = 1 := by
-  have e : (b : ℤ) % r = (1 : ℤ) % r := by
-    have := congrArg (fun x : ℕ => (x : ℤ)) h
-    simpa [ModEq, Int.natCast_mod] using this
-  rw [jacobiSym.mod_left' e, jacobiSym.one_left]
-
-lemma key (d) (hd0 : d ≠ 0) (hd : ¬ IsSquare d) :
+lemma key (d : ℕ) (hd0 : d ≠ 0) (hd : ¬ IsSquare d) :
     ∃ b : ℕ, Odd b ∧ Coprime b (4 * d) ∧ jacobiSym (d : ℤ) b = -1 := by
   obtain ⟨q, hq⟩ : ∃ q, ¬ Even (d.factorization q) := by
     by_contra hc
@@ -77,10 +71,14 @@ lemma key (d) (hd0 : d ≠ 0) (hd : ¬ IsSquare d) :
       have hχ : ZMod.χ₈ (b : ZMod 8) = -1 := by
         rw [ZMod.χ₈_nat_mod_eight, hb8']; decide
       rw [hχ, hqo.neg_one_pow, jacobiSym.quadratic_reciprocity_one_mod_four' hrodd hb4,
-        jac_one_of_modEq hbr]
+        (by
+          have e : (b : ℤ) % r = (1 : ℤ) % r := by
+            have := congrArg (fun x : ℕ => (x : ℤ)) hbr
+            simpa [ModEq, Int.natCast_mod] using this
+          rw [jacobiSym.mod_left' e, jacobiSym.one_left])]
       norm_num
   · -- q odd
-    have hq2 : q ≠ 2 := by simpa using hqodd
+    have hq2 : q ≠ 2 := by rintro rfl; norm_num at hqodd
     have := Fact.mk hqp
     obtain ⟨a, ha⟩ := FiniteField.exists_nonsquare (F := ZMod q) (by
       rw [ZMod.ringChar_zmod_n]; exact hq2)
@@ -114,7 +112,7 @@ lemma key (d) (hd0 : d ≠ 0) (hd : ¬ IsSquare d) :
       have hJr : jacobiSym (r : ℤ) b = 1 := by
         rw [jacobiSym.mod_right' r hbodd]
         have : b % (4 * r) = 1 := by
-          simpa [mod_eq_of_lt (show 1 < 4 * r by omega)] using hbr
+          simpa [ModEq, mod_eq_of_lt (show 1 < 4 * r by omega)] using hbr
         rw [this, jacobiSym.one_right]
       have hJq : jacobiSym (q : ℤ) b = -1 := by
         rw [jacobiSym.quadratic_reciprocity_one_mod_four' (hqp.odd_of_ne_two hq2) hb4]
@@ -125,7 +123,7 @@ lemma key (d) (hd0 : d ≠ 0) (hd : ¬ IsSquare d) :
       rw [hJr, hJq, hqo.neg_one_pow]
       norm_num
 
-theorem main : ∀ d, (∀ᶠ p : ℕ in atTop, p.Prime → IsSquare (d : ZMod p)) → IsSquare d := by
+theorem main : ∀ d : ℕ, (∀ᶠ p : ℕ in atTop, p.Prime → IsSquare (d : ZMod p)) → IsSquare d := by
   intro d h
   by_contra hd
   have hd0 : d ≠ 0 := by rintro rfl; exact hd ⟨0, rfl⟩
