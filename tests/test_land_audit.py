@@ -2212,12 +2212,13 @@ exec {real_git12} "$@"
             f'(3) fetch-oid: fetched by id after a 429: {r.returncode} {r.stderr[-300:]}')
 
     # (4) audit: GitHub refusing the landing's fetch (still, after the pauses): "transport", and the rest of the job not
-    # tried, exit 0 (the matrix is never stopped by it); a refusal that is not the network's: a fault, as before
+    # tried ("unattempted", round 13: nothing counted), exit 0 (the matrix is never stopped by it); a refusal that is
+    # not the network's: a fault, as before
     items12 = [dict(x, shard=0) for x in plan1[:2]]
     write_plan12 = fx / 'r12plan.jsonl'
     la.write_jsonl(write_plan12, items12)
     for name12, msg12, want_cls in (('429', 'fatal: could not fetch 6554736197ba9c2a310ac6ec98809ed9bc3749ad from promisor '
-                                     'remote (HTTP 429)', ['transport', 'transport']),
+                                     'remote (HTTP 429)', ['transport', 'unattempted']),
                                     ('gone', 'fatal: remote error: upload-pack: not our ref', ['fault', 'fault'])):
         (fx / 'r12fail').write_text(f'99 {msg12}\n')
         (fx / 'r12-fetches.log').write_text('')
@@ -2227,11 +2228,12 @@ exec {real_git12} "$@"
                      '--work', str(fx / 'work'), '--bwrap', str(bwrap), env=dict(env, PATH=env12['PATH'], FAIL12=str(fx / 'r12fail')))
         got12 = [x.get('cls') for x in la.jsonl(res12)]
         n_f = len(fetches12())
-        check12(r.returncode == 0 and got12 == want_cls and (n_f == 4 if name12 == '429' else n_f == 2),
+        check12(r.returncode == 0 and got12 == want_cls and (n_f == 6 if name12 == '429' else n_f == 2),
                 f'(4) audit, {name12}: {got12} (fetches {n_f}) {r.returncode} {r.stderr[-300:]}')
 
     # (5) record: a transport result keeps the file with no try counted (held), says it once (keyed); HELD_MAX runs
-    # in a row: a fault after all (a try); the queue row with "held" is a valid row
+    # in a row: a fault after all (a try); the queue row with "held" is a valid row (round 13: both items refused on
+    # their own reads here, so each is held; a held one is backed off)
     st12, o12 = fx / 'r12st', fx / 'r12out'
     st12.mkdir()
     q12 = [{k_: v_ for k_, v_ in x.items() if k_ != 'shard'} for x in items12]
@@ -2239,11 +2241,17 @@ exec {real_git12} "$@"
     q12[1]['held'] = la.HELD_MAX - 1
     la.write_jsonl(st12 / 'queue.jsonl', q12)
     (st12 / 'cursor').write_text(c1 + '\n')
+    (fx / 'r12res-both').mkdir()
+    la.write_jsonl(fx / 'r12res-both' / 'results-0.jsonl', [dict(id=x['id'], source=x['source'], commit=x['commit'],
+                                                                 path=x.get('path'), cls='transport',
+                                                                 reason='GitHub refused a read of the landing: HTTP 429')
+                                                            for x in items12])
     r = run_tool('record', '--state', str(st12), '--plan', str(write_plan12), '--out', str(o12), '--now', '7000',
-                 str(fx / 'r12res-429' / 'results-0.jsonl'))
+                 str(fx / 'r12res-both' / 'results-0.jsonl'))
     qo = {x['id']: x for x in la.jsonl(o12 / 'queue.jsonl')}
     a0, a1 = qo.get(q12[0]['id'], {}), qo.get(q12[1]['id'], {})
     check12(r.returncode == 0 and a0.get('held') == 1 and a0.get('tries', 0) == q12[0].get('tries', 0)
+            and a0.get('not_before') == 7000 + getattr(la, 'held_backoff', lambda h_: -7001)(1)
             and a1.get('tries') == q12[1].get('tries', 0) + 1 and 'held' not in a1
             and all(la.queue_row_ok(x) for x in qo.values()) and '\theld-transport\t' in read(o12 / 'log.tsv')
             and 'retry-fault' in read(o12 / 'log.tsv') and 'left for the next run' in read(o12 / 'alerts.md')
@@ -2278,10 +2286,404 @@ exec {real_git12} "$@"
     la.write_jsonl(rt12 / 'plan' / 'plan.jsonl', [dict(items12[0], shard=0), dict(items12[1], shard=1)])
     r = sh('bash', '-c', left['run'], env=dict(os.environ, RUNNER_TEMP=str(rt12), SHARD='1', LA_HELD="main's checkout"), ok=False)
     lines12 = la.jsonl(rt12 / 'res' / 'results-1.jsonl')
-    check12(r.returncode == 0 and [(x['id'], x['cls']) for x in lines12] == [(items12[1]['id'], 'transport')]
+    check12(r.returncode == 0 and [(x['id'], x['cls']) for x in lines12] == [(items12[1]['id'], 'unattempted')]
             and la.read_results([str(rt12 / 'res' / 'results-1.jsonl')], {x['id']: dict(x, shard=k_) for k_, x in enumerate(items12)}),
-            f'(6) workflow: the shard\'s files written as transport: {lines12} {r.stderr[-300:]}')
+            f'(6) workflow: the shard\'s files written as unattempted: {lines12} {r.stderr[-300:]}')
     print(f'round 12: {len(R12)} failed')
+    # ==== round 13 (review of #314435: a held file never hides the files behind it; the stop owed is saved before it
+    # is tried, within one deadline, never eaten by an older one; refs unread are red; main's first-parent line) ======
+    R13 = []
+
+    def check13(cond, msg):
+        check(cond, msg)
+        if not cond:
+            R13.append(msg)
+
+    def run13(*args, env=None, timeout=300):
+        try:
+            return subprocess.run([sys.executable, '-I', str(TOOL), *args], capture_output=True, text=True,
+                                  timeout=timeout, env=env or os.environ.copy())
+        except subprocess.TimeoutExpired as e:
+            return subprocess.CompletedProcess(args, 124, str(e.stdout or ''), f'timed out after {timeout} s')
+
+    wf13 = yaml.safe_load((ROOT / '.github/workflows/land-audit.yml').read_text())
+    wf13_text = (ROOT / '.github/workflows/land-audit.yml').read_text()
+    rsteps13 = wf13['jobs']['record']['steps']
+    rstep13 = lambda name: next((x for x in rsteps13 if name in str(x.get('name'))), {}).get('run', 'exit 9')
+    # (a git that fails the fetches naming one commit (FAIL13_OID) with FAIL13_MSG, as GitHub does for one landing)
+    g13 = fx / 'r13git'
+    g13.mkdir()
+    (g13 / 'git').write_text(f'''#!/usr/bin/env bash
+for a in "$@"; do
+  if [[ $a == fetch ]]; then
+    printf '%s\\n' "$*" >> "{fx}/r13-fetches.log"
+    if [[ -n ${{FAIL13_OID:-}} && " $* " == *"$FAIL13_OID"* ]]; then printf '%b\\n' "$FAIL13_MSG" >&2; exit 128; fi
+    break
+  fi
+done
+exec {real_git12} "$@"
+''')
+    os.chmod(g13 / 'git', 0o755)
+    fetches13 = lambda: read(fx / 'r13-fetches.log').splitlines()
+    o13 = fx / 'r13-origin.git'
+    sh('git', 'init', '-q', '--bare', '-b', 'main', str(o13))
+    for k_, v_ in (('uploadpack.allowFilter', 'true'), ('uploadpack.allowAnySHA1InWant', 'true')):
+        sh('git', '-C', str(o13), 'config', k_, v_)
+    sh('git', '-C', str(seed), 'push', '-q', f'file://{o13}', f'{c0}:refs/heads/main')
+    s13 = fx / 'r13-seed'
+    sh('git', 'clone', '-q', f'file://{o13}', str(s13))
+
+    def land13(files, message, when):
+        for p_, t_ in files.items():
+            (s13 / p_).parent.mkdir(parents=True, exist_ok=True)
+            (s13 / p_).write_text(t_)
+        sh('git', 'add', '-A', cwd=s13)
+        tree = sh('git', 'write-tree', cwd=s13).stdout.strip()
+        e_ = dict(bot, GIT_COMMITTER_DATE=f'{when} +0000', GIT_AUTHOR_DATE=f'{when} +0000')
+        c_ = sh('git', 'commit-tree', tree, '-p', 'HEAD', '-m', message, cwd=s13, env=e_).stdout.strip()
+        sh('git', 'reset', '-q', '--soft', c_, cwd=s13)
+        sh('git', 'push', '-q', 'origin', 'HEAD:main', cwd=s13)
+        return c_
+
+    site13 = lambda name: f'[site] 1 files (claim {name})\n\nLand-audit: leanfast statements/{name}.lean\n'
+    cA = land13({'statements/a13.lean': 'a13 ACCEPT\n'}, site13('a13'), 1800000000)
+    cB = land13({'statements/b13.lean': 'b13 REJECT\n'}, site13('b13'), 1800000100)
+    cC = land13({'statements/c13.lean': 'c13 ACCEPT\n'}, site13('c13'), 1800000200)
+    tip13 = cC
+    mirror13 = fx / 'r13-mirror.git'
+    sh('git', 'clone', '-q', '--bare', f'file://{o13}', str(mirror13))
+    ws13 = fx / 'r13-ws'
+    sh('git', 'clone', '-q', '--filter=blob:none', '--no-checkout', f'file://{o13}', str(ws13))
+    sh('git', '-C', str(ws13), 'sparse-checkout', 'set', 'tools', 'data', 'statements', 'reductions')
+    sh('git', '-C', str(ws13), 'checkout', '-q', 'main')
+    msg429 = f'error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429\\nfatal: could not fetch {cA} from promisor remote'
+    env13 = dict(env, PATH=f"{g13}:{os.environ['PATH']}", FAIL13_OID=cA, FAIL13_MSG=msg429)
+
+    # (P1-1) a file GitHub will not serve (its landing's fetch refused, run after run) never hides the files behind it:
+    # they are "unattempted" (nothing counted: no try, no hold), the refused one alone is held and backed off and goes
+    # after them in the next plan; within a few runs the readable MISMATCH behind it is fetched and found. (r1: every
+    # file behind it marked transport and held in lockstep, the refused one first again every run: never fetched)
+    now13 = 1800001000
+    p13 = fx / 'r13-p0'
+    st13 = fx / 'r13-st0'
+    st13.mkdir()
+    r = run13('plan', '--repo', str(mirror13), '--state', str(st13), '--out', str(p13), '--main', tip13, '--start-at', c0,
+              '--max-items', '5', '--per-job', '5', '--now', str(now13))
+    plan13 = la.jsonl(p13 / 'plan.jsonl')
+    check13(r.returncode == 0 and [x['commit'] for x in plan13] == [cA, cB, cC],
+            f'(P1-1) plan: the three landings, oldest first: {[x["commit"][:8] for x in plan13]} {r.stderr[-300:]}')
+    state13, seen13, found13, after0 = p13, [], False, {}
+    for cyc in range(4):
+        if not la.jsonl(state13 / 'plan.jsonl'):
+            break
+        res13 = fx / f'r13-res{cyc}' / 'results-0.jsonl'
+        res13.parent.mkdir()
+        (fx / 'r13-fetches.log').write_text('')
+        r = run13('audit', '--ws', str(ws13), '--plan', str(state13 / 'plan.jsonl'), '--shard', '0', '--results', str(res13),
+                  '--work', str(fx / 'work'), '--bwrap', str(bwrap), env=env13)
+        got13 = {x['commit']: x.get('cls') for x in la.jsonl(res13)}
+        seen13.append((got13.get(cA), got13.get(cB), got13.get(cC), sum(cB in ln for ln in fetches13())))
+        out13 = fx / f'r13-out{cyc}'
+        run13('record', '--state', str(state13), '--plan', str(state13 / 'plan.jsonl'), '--out', str(out13),
+              '--now', str(now13 + 600 * cyc), str(res13))
+        if cyc == 0:
+            after0 = {x['commit']: x for x in la.jsonl(out13 / 'queue.jsonl')}
+        if json.loads(read(out13 / 'mismatch.json') or '{}').get('commit') == cB:
+            found13 = True
+            break
+        nxt13 = fx / f'r13-p{cyc + 1}'
+        run13('plan', '--repo', str(mirror13), '--state', str(out13), '--out', str(nxt13), '--main', tip13,
+              '--now', str(now13 + 600 * (cyc + 1)))
+        state13 = nxt13
+    a0_, b0_, c0_ = after0.get(cA, {}), after0.get(cB, {}), after0.get(cC, {})
+    check13(found13 and seen13 and seen13[0][:3] == ('transport', 'unattempted', 'unattempted'),
+            f'(P1-1) a held file never hides a MISMATCH behind it: found in {len(seen13)} runs: {seen13}')
+    check13(a0_.get('held') == 1 and a0_.get('not_before', 0) > now13 and 'held' not in b0_ and 'held' not in c0_
+            and b0_.get('tries', 0) == 0 and c0_.get('tries', 0) == 0 and 'not_before' not in b0_,
+            f'(P1-1) record: only the refused file held and backed off; the unattempted ones counted nothing: {a0_} {b0_} {c0_}')
+    # (a "could not fetch ... from promisor remote" with no throttling in it (the server will never give the object):
+    # a fault, never "transport" held forever)
+    pc13 = fx / 'r13-planC.jsonl'
+    la.write_jsonl(pc13, [dict(x, shard=0) for x in plan13 if x['commit'] == cC])
+    rc13 = fx / 'r13-resC' / 'results-0.jsonl'
+    rc13.parent.mkdir()
+    r = run13('audit', '--ws', str(ws13), '--plan', str(pc13), '--shard', '0', '--results', str(rc13), '--work', str(fx / 'work'),
+              '--bwrap', str(bwrap), env=dict(env13, FAIL13_OID=cC, FAIL13_MSG=f'fatal: remote error: upload-pack: not our ref {cC}\\n'
+                                                                                 f'fatal: could not fetch {cC} from promisor remote'))
+    check13([x.get('cls') for x in la.jsonl(rc13)] == ['fault'] and la.TRANSIENT.search(f'fatal: could not fetch {cC} from promisor remote') is None,
+            f'(P1-1) audit: a permanent "from promisor remote" refusal is a fault: {la.jsonl(rc13)} {r.stderr[-300:]}')
+
+    # (P1-2) the stop owed is saved in the state before it is tried, and every stop of the record job shares one deadline
+    names13 = [x.get('name') or x.get('uses') for x in rsteps13]
+    i_dl = next((k_ for k_, x in enumerate(rsteps13) if x.get('name') == 'Deadline'), 99)
+    i_co = next((k_ for k_, x in enumerate(rsteps13) if 'actions/checkout' in str(x.get('uses'))), -1)
+    i_rec = next((k_ for k_, x in enumerate(rsteps13) if x.get('name') == 'Record'), 99)
+    i_cp = next((k_ for k_, x in enumerate(rsteps13) if 'Checkpoint' in str(x.get('name'))), 99)
+    i_st = next((k_ for k_, x in enumerate(rsteps13) if 'and alert' in str(x.get('name'))), -1)
+    i_pf = next((k_ for k_, x in enumerate(rsteps13) if 'Pending stop' in str(x.get('name'))), -1)
+    cp13 = rsteps13[i_cp] if i_cp < 99 else {}
+    check13(i_dl < i_co < i_pf and i_rec < i_cp < i_st and "steps.record.outcome == 'success'" in str(cp13.get('if'))
+            and 'save-state' in cp13.get('run', '') and 'plan/FATAL' in cp13.get('run', '') and 'plan/LOST' in cp13.get('run', '')
+            and 'LAND_AUDIT_DEADLINE' in rsteps13[i_dl].get('run', '') and 'LAND_AUDIT_DEADLINE' in rstep13('and alert')
+            and 'LAND_AUDIT_DEADLINE' in '\n'.join(x.get('run', '') for x in wf13['jobs']['pending']['steps']),
+            f'(P1-2) workflow: a deadline first, the state saved before the stop is tried: {names13}')
+    # (the checkpoint, run as the workflow runs it: the new pending stop is on land-audit-state before any stop)
+    rtc = fx / 'r13-rtc'
+    (rtc / 'out').mkdir(parents=True)
+    (rtc / 'plan').mkdir()
+    pend13 = dict(mm, commit=cB, path='statements/b13.lean', t=int(_t.time()))
+    (rtc / 'out' / 'stop-pending.json').write_text(json.dumps(pend13, sort_keys=True) + '\n')
+    (rtc / 'out' / 'cursor').write_text(c1 + '\n')
+    cp_run = cp13.get('run', 'exit 9').replace('${{ github.run_id }}', '13').replace('${{ github.run_attempt }}', '1')
+    r = sh('bash', '-c', cp_run, env=dict(os.environ, RUNNER_TEMP=str(rtc), GITHUB_WORKSPACE=str(rec)), ok=False)
+    saved13 = sh('git', '--git-dir', str(origin), 'show', 'refs/heads/land-audit-state:stop-pending.json', ok=False).stdout
+    check13(r.returncode == 0 and json.loads(saved13 or '{}').get('commit') == cB,
+            f'(P1-2) the checkpoint saves the pending stop before the stop step: {r.returncode} {saved13!r} {r.stdout[-200:]} {r.stderr[-300:]}')
+    # (stop never runs past the job's deadline: a main that cannot be fetched, real pauses, 4 s left: out at once)
+    rx13 = fx / 'r13-rx'
+    sh('git', 'init', '-q', str(rx13))
+    sh('git', '-C', str(rx13), 'remote', 'add', 'origin', 'file:///nonexistent-r13')
+    (fx / 'r13-pend.json').write_text(json.dumps(pend13) + '\n')
+    (fx / 'r13-stop.txt').write_text(la.stop_text(pend13, 'R13'))
+    (fx / 'r13-sw').mkdir()
+    t13 = _t.time()
+    r = run13('stop', '--repo', str(rx13), '--text', str(fx / 'r13-stop.txt'), '--work', str(fx / 'r13-sw'), '--pending',
+              str(fx / 'r13-pend.json'), env=dict(os.environ, LAND_AUDIT_STOP_SLEEP='1', LAND_AUDIT_DEADLINE=str(int(t13) + 4)),
+              timeout=45)
+    took13 = _t.time() - t13
+    check13(r.returncode == 1 and took13 < 30 and (fx / 'r13-sw' / 'out-of-time').exists(),
+            f'(P1-2) stop: the job\'s deadline is never passed: {r.returncode} {took13:.0f}s {r.stderr[-300:]}')
+
+    # (P1-3) an older pending stop never eats a newer one: the new MISMATCH waits behind it (stop-pending-more.jsonl)
+    # and becomes the pending stop once the older one is done (record --stop-done, or stop-done in the stop step)
+    qB = next(x for x in la.jsonl(p13 / 'queue.jsonl') if x['commit'] == cB)
+    pq = fx / 'r13-pq'
+    pq.mkdir()
+    old13 = dict(mm, commit=cA, path='statements/a13.lean', t=int(_t.time()))
+    (pq / 'stop-pending.json').write_text(json.dumps(old13, sort_keys=True) + '\n')
+    (pq / 'cursor').write_text(tip13 + '\n')
+    la.write_jsonl(pq / 'queue.jsonl', [qB])
+    la.write_jsonl(pq / 'plan.jsonl', [dict(qB, shard=0)])
+    (fx / 'r13-resq').mkdir()
+    la.write_jsonl(fx / 'r13-resq' / 'results-0.jsonl', [dict(id=qB['id'], source='site', commit=cB, path='statements/b13.lean',
+                                                             cls='rejected', verdict='rejected', reason='does not compile')])
+    r = run13('record', '--state', str(pq), '--plan', str(pq / 'plan.jsonl'), '--out', str(fx / 'r13-oq1'), '--now', '9000',
+              '--mode', 'on', str(fx / 'r13-resq' / 'results-0.jsonl'))
+    cur13 = json.loads(read(fx / 'r13-oq1' / 'stop-pending.json') or '{}')
+    more13 = la.jsonl(fx / 'r13-oq1' / 'stop-pending-more.jsonl')
+    check13(r.returncode == 0 and cur13.get('commit') == cA and [x.get('commit') for x in more13] == [cB],
+            f'(P1-3) record: a new MISMATCH queued behind the older pending stop, not dropped: {cur13} {more13} {r.stderr[-300:]}')
+    (fx / 'r13-done.json').write_text(json.dumps(dict(old13, stop_commit='e' * 40)) + '\n')
+    la.write_jsonl(fx / 'r13-oq1' / 'plan.jsonl', [])
+    r = run13('record', '--state', str(fx / 'r13-oq1'), '--plan', str(fx / 'r13-oq1' / 'plan.jsonl'), '--out', str(fx / 'r13-oq2'),
+              '--now', '9100', '--stop-done', str(fx / 'r13-done.json'))
+    cur13b = json.loads(read(fx / 'r13-oq2' / 'stop-pending.json') or '{}')
+    check13(r.returncode == 0 and cur13b.get('commit') == cB and not (fx / 'r13-oq2' / 'stop-pending-more.jsonl').exists()
+            and json.loads(read(fx / 'r13-oq2' / 'stop-done.json') or '{}').get('commit') == cA,
+            f'(P1-3) record: the older stop done, the newer one is pending next: {cur13b} {r.stderr[-300:]}')
+    r = run13('stop-done', '--dir', str(fx / 'r13-oq2'), '--record', str(fx / 'r13-oq2' / 'stop-pending.json'))
+    check13(r.returncode == 0 and not (fx / 'r13-oq2' / 'stop-pending.json').exists()
+            and json.loads(read(fx / 'r13-oq2' / 'stop-done.json') or '{}').get('commit') == cB,
+            f'(P1-3) stop-done: the last pending stop leaves the state: {r.returncode} {r.stderr[-300:]}')
+    # (plan reads the queue strictly: a damaged line is FATAL (named), reset_pending drops it and keeps the valid ones)
+    pqd, pqo, pqr = fx / 'r13-pqd', fx / 'r13-pqo', fx / 'r13-pqr'
+    pqd.mkdir()
+    (pqd / 'cursor').write_text(c1 + '\n')
+    (pqd / 'queue.jsonl').write_text('')
+    (pqd / 'stop-pending-more.jsonl').write_text(json.dumps(old13) + '\n{"x": 1}\n')
+    r = run13('plan', '--repo', str(mirror), '--state', str(pqd), '--out', str(pqo), '--main', main1, '--state-present', '--now', '2000')
+    r2_ = run13('plan', '--repo', str(mirror), '--state', str(pqd), '--out', str(pqr), '--main', main1, '--state-present',
+                '--now', '2000', '--reset-pending')
+    check13('stop-pending-more.jsonl' in read(pqo / 'FATAL') and not (pqr / 'FATAL').exists()
+            and la.jsonl(pqr / 'stop-pending-more.jsonl') == [json.loads(json.dumps(old13))],
+            f'(P1-3) plan: a damaged pending queue is FATAL until reset_pending: {read(pqo / "FATAL")!r} {read(pqr / "FATAL")!r}')
+    # (the stop step, run as the workflow runs it: the older pending stop was written before and removed by an operator
+    # (done, not added again); the newer MISMATCH queued behind it is then written on main in the same step)
+    try:
+        if stop_on_main():
+            op_commit('operator: removed (round 13)', rm=['.github/land-audit-stop'])
+        if la.mode_of(sh('git', '--git-dir', str(origin), 'show', 'main:.github/land-audit', ok=False).stdout) != 'on':
+            op_commit('switch: on (round 13)', add={'.github/land-audit': 'on\n'})
+        r_, _, _, pf_ = try_stop('proofs/o13.lean')
+        op_commit('operator: removed (round 13, o13)', rm=['.github/land-audit-stop'])
+        oldp = {k_: v_ for k_, v_ in json.loads(read(pf_)).items() if k_ != 'stop_commit'}
+        new13 = dict(mm, commit=c1, path='proofs/n13.lean', t=int(_t.time()))
+        rts = fx / 'r13-rts'
+        (rts / 'out').mkdir(parents=True)
+        (rts / 'plan').mkdir()
+        (rts / 'out' / 'stop-pending.json').write_text(json.dumps(oldp, sort_keys=True) + '\n')
+        (rts / 'out' / 'stop-pending-more.jsonl').write_text(json.dumps(new13, sort_keys=True) + '\n')
+        (rts / 'out' / 'mismatch.json').write_text(json.dumps(new13, sort_keys=True) + '\n')
+        sh('git', '-C', str(ws5), 'fetch', '-q', 'origin', 'main')
+        sh('git', '-C', str(ws5), 'reset', '-q', '--hard', 'FETCH_HEAD')
+        for f_ in ('land_audit.py', 'land_audit_stop.sh'):
+            shutil.copy(ROOT / 'tools' / f_, ws5 / 'tools' / f_)
+        g13h = gh_dir('r13gh', [])
+        before = origin_main()
+        r = sh('bash', '-c', rstep13('and alert'), cwd=ws5, ok=False,
+               env=dict(os.environ, RUNNER_TEMP=str(rts), GITHUB_WORKSPACE=str(ws5), REPO='o/r', RUN_URL='R13S', MODE='on',
+                        ISSUE='', GITHUB_STEP_SUMMARY=str(fx / 'summary13.md'), PATH=f"{g13h}:{os.environ['PATH']}",
+                        FAKE_NOW=str(int(_t.time())), OMA_APP_ID='', OMA_APP_KEY='', LAND_AUDIT_STOP_TRIES='2'))
+        stop13 = sh('git', '--git-dir', str(origin), 'show', 'main:.github/land-audit-stop', ok=False).stdout
+        check13(r.returncode == 0 and stop_on_main() and 'proofs/n13.lean' in stop13 and origin_main() != before
+                and not (rts / 'out' / 'stop-pending.json').exists()
+                and json.loads(read(rts / 'out' / 'stop-done.json') or '{}').get('path') == 'proofs/n13.lean',
+                f'(P1-3) the stop step: the older stop done, the newer one written: {r.returncode} {stop13[:120]!r} '
+                f'{r.stdout[-300:]} {r.stderr[-400:]}')
+        if stop_on_main():
+            op_commit('operator: removed (round 13, n13)', rm=['.github/land-audit-stop'])
+    except Exception as error:
+        check13(False, f'(P1-3) the stop step e2e: {error!r}')
+    # (refs that cannot be read: the early job fails, the record job's first step says it and the run is red; never a
+    # quiet no-op while a stop may be pending)
+    wsx = fx / 'r13-wsx'
+    sh('git', 'init', '-q', str(wsx))
+    sh('git', '-C', str(wsx), 'remote', 'add', 'origin', 'file:///nonexistent-r13')
+    (wsx / 'tools').mkdir()
+    (wsx / '.github').mkdir()
+    for f_ in ('land_audit.py', 'land_audit_stop.sh'):
+        shutil.copy(ROOT / 'tools' / f_, wsx / 'tools' / f_)
+    (wsx / '.github/land-audit').write_text('on\n')
+    ghf = fx / 'r13ghfail'
+    ghf.mkdir()
+    (ghf / 'gh').write_text('#!/usr/bin/env bash\necho "HTTP 502: Bad Gateway" >&2\nexit 1\n')
+    os.chmod(ghf / 'gh', 0o755)
+    envx = lambda rt_: dict(os.environ, RUNNER_TEMP=str(rt_), GITHUB_WORKSPACE=str(wsx), REPO='o/r', RUN_URL='R13X', MODE='on',
+                            OMA_APP_ID='', OMA_APP_KEY='', PATH=f"{ghf}:{os.environ['PATH']}")
+    (fx / 'r13-rtx1').mkdir()
+    early = '\n'.join(x.get('run', '') for x in wf13['jobs']['pending']['steps'] if x.get('run'))
+    r = sh('bash', '-c', early, cwd=wsx, env=envx(fx / 'r13-rtx1'), ok=False)
+    check13(r.returncode != 0 and 'could not be read' in r.stdout,
+            f'(P1-3) the early job: refs unread is red, not a no-op: {r.returncode} {r.stdout[-300:]}')
+    (fx / 'r13-rtx2').mkdir()
+    r = sh('bash', '-c', rstep13('Pending stop'), cwd=wsx, env=envx(fx / 'r13-rtx2'), ok=False)
+    r2_ = sh('bash', '-c', rstep13('Red while'), cwd=wsx, env=envx(fx / 'r13-rtx2'), ok=False)
+    check13(r.returncode == 0 and (fx / 'r13-rtx2' / 'pend' / 'unread').exists() and 'not looked for' in read(fx / 'r13-rtx2' / 'stop-first.md')
+            and r2_.returncode == 1,
+            f'(P1-3) the record job: refs unread is said and red: {r.returncode} {r2_.returncode} {read(fx / "r13-rtx2" / "stop-first.md")!r}')
+    # (a confirmed rejection at the server's prerequisites stays one when they cannot be put back afterwards; a check that
+    # could not run raises its own error, never the putting back's)
+    saved_rc, saved_sp = la.run_check, la.set_prereqs
+
+    def fake_sp(ws_, source, changed_, written_):
+        if source == 'HEAD':
+            raise subprocess.CalledProcessError(128, ['git', 'restore'], b'', b'fatal: could not restore')
+
+    got_r = got_e = None
+    try:
+        la.set_prereqs = fake_sp
+        la.run_check = lambda *a_, **k_: (1, {'verdict': 'rejected', 'reason': 'does not compile', 'log': 'f:1:1: error: x'},
+                                          'tail', 1)
+        try:
+            got_r = la.recheck_at(None, ws13, fx / 'work', 't13', 'statements/b13.lean', _t.time() + 60, 'e' * 40,
+                                  ['statements/x.lean'], [])[3]
+        except Exception as error:
+            got_r = repr(error)
+
+        def broken(*a_, **k_):
+            raise ValueError('the check could not run')
+        la.run_check = broken
+        try:
+            la.recheck_at(None, ws13, fx / 'work', 't13', 'statements/b13.lean', _t.time() + 60, 'e' * 40, ['statements/x.lean'], [])
+        except Exception as error:
+            got_e = repr(error)
+    finally:
+        la.run_check, la.set_prereqs = saved_rc, saved_sp
+    check13(got_r == 'rejected' and got_e and 'could not run' in got_e,
+            f'(P1-3) recheck_at: the verdict stands when the prerequisites cannot be put back: {got_r!r} {got_e!r}')
+
+    # (P1-4) "reached" is on main's first-parent line: a cursor fetched only through a merged branch (as a second
+    # parent's ancestor) while main's own line is cut above it is not reached; main is read back to it, so plan's scan
+    # (first-parent, cursor..main) misses nothing
+    o14 = fx / 'r13-fp.git'
+    sh('git', 'init', '-q', '--bare', '-b', 'main', str(o14))
+    for k_, v_ in (('uploadpack.allowFilter', 'true'), ('uploadpack.allowAnySHA1InWant', 'true')):
+        sh('git', '-C', str(o14), 'config', k_, v_)
+    fi14 = ['reset refs/heads/main\n']
+    for i in range(1, 601):
+        fi14.append(f'commit refs/heads/main\nmark :{i}\ncommitter t <t@t> {1700000000 + i * 60} +0000\ndata 2\nc\n'
+                    + (f'from :{i - 1}\n' if i > 1 else '') + (f'merge :702\n' if i == 590 else '')
+                    + f'M 644 inline f\ndata {len(str(i))}\n{i}\n\n')
+        if i == 100:
+            fi14.append('commit refs/heads/side\nmark :701\ncommitter t <t@t> 1700006001 +0000\ndata 2\ns\nfrom :100\n'
+                        'M 644 inline g\ndata 1\n1\n\ncommit refs/heads/side\nmark :702\ncommitter t <t@t> 1700006002 +0000\n'
+                        'data 2\ns\nfrom :701\nM 644 inline g\ndata 1\n2\n\nreset refs/heads/main\nfrom :100\n\n')
+    sh('git', '-C', str(o14), 'fast-import', '--quiet', data=''.join(fi14))
+    tip14 = sh('git', '-C', str(o14), 'rev-parse', 'main').stdout.strip()
+    cur14 = sh('git', '-C', str(o14), 'rev-parse', 'main~500').stdout.strip()
+    want14 = sh('git', '-C', str(o14), 'rev-list', '--first-parent', '--count', f'{cur14}..main').stdout.strip()
+    mg14 = fx / 'r13-mg14.git'
+    sh('git', 'init', '-q', '--bare', str(mg14))
+    r = run13('fetch-main', '--repo', str(mg14), '--url', f'file://{o14}', '--problem', str(fx / 'r13fp14'), '--depth', '300',
+              '--since-margin', '3600', '--tip', tip14, '--want', cur14)
+    got14 = sh('git', '-C', str(mg14), 'rev-list', '--first-parent', '--count', f'{cur14}..main', ok=False).stdout.strip()
+    check13(r.returncode == 0 and want14 == '500' and got14 == want14 and not read(fx / 'r13fp14'),
+            f'(P1-4) fetch-main: the cursor reached on main\'s first-parent line: {got14}/{want14} {r.stdout[-300:]} {r.stderr[-300:]}')
+
+    # (P2) the TRANSIENT pattern: a status only as a status, never a bare number
+    check13(all(la.TRANSIENT.search(t_) for t_ in ('error: RPC failed; HTTP 429 curl 22', 'The requested URL returned error: 503',
+                                                   'HTTP/2 502', 'remote: rate limited')) and
+            not any(la.TRANSIENT.search(t_) for t_ in ('fatal: bad object 0429', 'statements/p503.lean: 429 lines',
+                                                       'error: pathspec 500 did not match')),
+            '(P2) TRANSIENT: statuses, not bare numbers')
+    # (P2) the pauses: four 429s span minutes, not 70 s; Retry-After honoured (net)
+    old_sleep, old_scale = la.time.sleep, os.environ.get('LAND_AUDIT_STOP_SLEEP')
+    pauses13 = []
+    try:
+        os.environ['LAND_AUDIT_STOP_SLEEP'] = '1'
+        span = sum(la.backoff(k_) for k_ in (1, 2, 3))
+        la.time.sleep = lambda s_: pauses13.append(s_)
+        flag13 = fx / 'r13-flag'
+        rc_, _, _ = la.net(['bash', '-c', f'[ -e {flag13} ] && exit 0; touch {flag13}; '
+                                          'printf "error: RPC failed; HTTP 429\\nRetry-After: 200\\n" >&2; exit 1'], _t.time() + 3600)
+    finally:
+        la.time.sleep = old_sleep
+        if old_scale is None:
+            os.environ.pop('LAND_AUDIT_STOP_SLEEP', None)
+        else:
+            os.environ['LAND_AUDIT_STOP_SLEEP'] = old_scale
+    check13(span >= 180 and rc_ == 0 and pauses13 == [200], f'(P2) backoff: {span} s for 3 pauses; Retry-After: {pauses13} {rc_}')
+    # (P2) --shallow-since never drops commits already read (a commit dated before the date: clock skew)
+    o15 = fx / 'r13-skew.git'
+    sh('git', 'init', '-q', '--bare', '-b', 'main', str(o15))
+    for k_, v_ in (('uploadpack.allowFilter', 'true'), ('uploadpack.allowAnySHA1InWant', 'true')):
+        sh('git', '-C', str(o15), 'config', k_, v_)
+    fi15 = ['reset refs/heads/main\n']
+    for i in range(1, 1001):
+        fi15.append(f'commit refs/heads/main\nmark :{i}\ncommitter t <t@t> {1600000000 if i == 950 else 1700000000 + i * 60} +0000\n'
+                    f'data 2\nc\n' + (f'from :{i - 1}\n' if i > 1 else '') + f'M 644 inline f\ndata {len(str(i))}\n{i}\n\n')
+    sh('git', '-C', str(o15), 'fast-import', '--quiet', data=''.join(fi15))
+    tip15 = sh('git', '-C', str(o15), 'rev-parse', 'main').stdout.strip()
+    cur15 = sh('git', '-C', str(o15), 'rev-parse', 'main~700').stdout.strip()
+    mg15 = fx / 'r13-mg15.git'
+    sh('git', 'init', '-q', '--bare', str(mg15))
+    r = run13('fetch-main', '--repo', str(mg15), '--url', f'file://{o15}', '--problem', str(fx / 'r13fp15'), '--depth', '100',
+              '--since-margin', '3600', '--tip', tip15, '--want', cur15)
+    reached15 = sh('git', '-C', str(mg15), 'merge-base', '--is-ancestor', cur15, 'main', ok=False).returncode == 0
+    check13(r.returncode == 0 and reached15 and 'cut 50 commits of main already read' in r.stdout and '(0 still cut)' in r.stdout,
+            f'(P2) fetch-main: --shallow-since never drops what was read: {r.stdout[-400:]} {r.stderr[-300:]}')
+    # (P2) the audit job's budget counts from its start (setup charged): a deadline passed leaves every file
+    # unattempted (nothing counted), never a fault
+    rd13 = fx / 'r13-resd' / 'results-0.jsonl'
+    rd13.parent.mkdir()
+    r = run13('audit', '--ws', str(ws13), '--plan', str(p13 / 'plan.jsonl'), '--shard', '0', '--results', str(rd13),
+              '--work', str(fx / 'work'), '--bwrap', str(bwrap), '--deadline', str(int(_t.time()) - 1), env=env)
+    aj13 = wf13['jobs']['audit']['steps']
+    check13(r.returncode == 0 and [x.get('cls') for x in la.jsonl(rd13)] == ['unattempted'] * 3
+            and 'LA_T0=' in aj13[0].get('run', '') and '--deadline $(( LA_T0 + 270 * 60 ))' in
+            next(x for x in aj13 if 'Stock check.sh' in str(x.get('name')))['run'],
+            f'(P2) audit: the job\'s deadline from its start; past it: unattempted: {la.jsonl(rd13)} {r.stderr[-300:]}')
+    # (P2) every job's checkout tried again after a pause (GitHub refusing it), the pending stop and the state included;
+    # the plan reads the pending queue from the state branch
+    co_ok = []
+    for jn in ('pending', 'plan', 'record'):
+        cos = [x for x in wf13['jobs'][jn]['steps'] if 'actions/checkout' in str(x.get('uses'))]
+        co_ok.append(len(cos) == 3 and cos[0].get('continue-on-error') is True and 'failure' in str(cos[1].get('if'))
+                     and 'failure' in str(cos[2].get('if')) and not cos[2].get('continue-on-error')
+                     and all(c_.get('with') == cos[0].get('with') for c_ in cos))
+    check13(all(co_ok) and 'stop-pending-more.jsonl' in wf13_text.split('\n  audit:')[0],
+            f'(P2) workflow: the checkouts tried again; the queue read: {co_ok}')
+    print(f'round 13: {len(R13)} failed')
 finally:
     shutil.rmtree(fx, ignore_errors=True)
 

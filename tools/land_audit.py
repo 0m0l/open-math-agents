@@ -31,7 +31,9 @@ Two lanes land a file without the stock check:
           kept on the unresolved list, never dropped, checked again every UNRESOLVED_RETRY_S until the stock check gives
           its word; alerted every time, never trips; every file of a run faulting: ALL-FAULT, the run red). The first MISMATCH (mode on):
           stop-pending.json, kept in the state until the workflow has the stop (.github/land-audit-stop on main, one
-          commit, stop below) on main, the run red meanwhile; every outcome in log.tsv, each MISMATCH in mismatch.tsv.
+          commit, stop below) on main, the run red meanwhile; a newer one waits behind it (stop-pending-more.jsonl,
+          never dropped: settle_stops) and is pending in its turn; the state is saved with it before any stop is tried,
+          and every stop of a job has one deadline; every outcome in log.tsv, each MISMATCH in mismatch.tsv.
 Every row of every state file is checked against its schema (queue_row_ok, remote_row_ok, prs_row_ok, stop_pending_ok):
 one that is not is damage, FATAL as a damaged cursor is. A rejection of a file whose landing names no main for the
 server's check (unknown provenance) is never a stop: "prereq-unknown", unresolved and alerted (audit); once a later
@@ -46,10 +48,13 @@ on one issue (the bot's, or an admin's or maintainer's), an item said again only
 GitHub throttling the repository's git endpoints (a 429, a 5xx, a dropped connection; #314435) never makes the audit
 lose ground: every read is tried again after a pause (net), refs are read once (refs: the REST API, else protocol v0,
 else v2) and everything else fetched by id (fetch-oid; fetch-main --tip), a backlog is caught up by date, not walked
-to (fetch-main), and a file whose landing GitHub would not serve is "transport": left for the next run with no try
-counted (record; HELD_MAX runs in a row: a fault), its job never failing on it (the matrix stops only at a MISMATCH).
-Subcommands: plan, audit, record, stop (the commit of the stop), stop-text, save-state, census-fetch, mode, fetch-main,
-refs, fetch-oid, alert, alert-key.
+to (fetch-main, on main's first-parent line, the commits read never lost to a date cut), and a file whose landing
+GitHub would not serve is "transport": left for the next run with no try counted, backed off and planned after the
+others (record, plan; HELD_MAX holds in a row: a fault); the files its job then leaves are "unattempted" (nothing
+counted), its job never failing on them (the matrix stops only at a MISMATCH). A status is read as a status, never a
+bare number (TRANSIENT); "from promisor remote" alone is a fault.
+Subcommands: plan, audit, record, stop (the commit of the stop), stop-done, stop-text, save-state, census-fetch, mode,
+fetch-main, refs, fetch-oid, alert, alert-key.
 """
 import io
 import json
@@ -79,11 +84,14 @@ KEEP_S = 72 * 3600          # remote accepts and pull request landings kept this
 SCAN_MAX = 20000            # main commits read in one plan at most (the rest: the next run)
 TRIES = 2                   # a timeout, a kill, a fault: tried once more, then reported (unresolved)
 HELD_MAX = 24               # a file left by GitHub's refusals (transport) this many runs in a row: then a fault (a try)
+HELD_BACKOFF = (540, 1800)  # a file left by GitHub's refusals: not planned again for 9 min, 18, then 30 at most (record)
 SINCE_MARGIN = 2 * 86400    # fetch-main's catch-up: main read back to the oldest wanted commit's date, less this
 UNRESOLVED_RETRY_S = 6 * 3600   # an unresolved file (never dropped) is checked again this often, until the stock check gives its word
 LEAN_LOG_MAX = 16 << 20   # the lake wrapper's copy of Lean's messages: its first 16 MB,
 LEAN_TAIL_MAX = 4 << 20   # and the last 4 MB of the rest (<copy>.tail)
-CARRY = ('log.tsv', 'mismatch.tsv', 'census-seen.json', 'stop-pending.json', 'stop-done.json', 'alert-unsent.md')   # kept from run to run as they are
+PENDING_MORE = 'stop-pending-more.jsonl'   # the newer MISMATCHes whose stop waits behind stop-pending.json (settle_stops)
+CARRY = ('log.tsv', 'mismatch.tsv', 'census-seen.json', 'stop-pending.json', PENDING_MORE, 'stop-done.json',
+         'alert-unsent.md')   # kept from run to run as they are
 FETCH_OVER = "main's history could not be fetched in full within"   # (fetch-main's budget spent: plan is FATAL)
 BORN_TAG = 'refs/tags/land-audit-state-born'   # pushed with the first state: a state branch gone while it is there is lost
 
@@ -201,6 +209,56 @@ def same_mismatch(a, b):
         return False
     return (isinstance(x, dict) and isinstance(y, dict) and x.get('commit') == y.get('commit')
             and x.get('path') == y.get('path') and bool(x.get('commit')))
+
+
+def pending_row_ok(r):
+    """A stop-pending-more.jsonl row: a MISMATCH record, as stop-pending.json is one."""
+    return stop_pending_ok(json.dumps(r))
+
+
+def settle_stops(d, done='', new=()):
+    """The pending stops of the state directory d (stop-pending.json: the oldest, tried first; stop-pending-more.jsonl:
+    the newer ones, oldest first) after `done` (the record of a stop now on main, or written before and removed since:
+    '' none) and `new` (this run's MISMATCH records, JSON texts): done leaves them, its record kept (stop-done.json);
+    a new one not pending already is queued behind them, never dropped because an older one waits (a stop removed by
+    an operator after the older MISMATCH must not hide a newer one); the oldest left is stop-pending.json. A damaged
+    stop-pending.json stays as it is (plan says it, every run; reset_pending drops it), unless a stop is done."""
+    d = Path(d)
+    cur = read_text(d / 'stop-pending.json')
+    more, bad = [], []   # (a damaged line is kept as it is, never promoted: plan says it until reset_pending drops it)
+    for line in read_text(d / PENDING_MORE).splitlines():
+        try:
+            r = json.loads(line)
+        except ValueError:
+            r = None
+        if isinstance(r, dict) and pending_row_ok(r):
+            more.append(json.dumps(r, sort_keys=True))
+        elif line.strip():
+            bad.append(line)
+    if done.strip():
+        (d / 'stop-done.json').write_text(done if done.endswith('\n') else done + '\n')
+        if cur and (same_mismatch(cur, done) or not stop_pending_ok(cur)):
+            cur = ''
+        more = [m for m in more if not same_mismatch(m, done)]
+    for m in new:
+        if (stop_pending_ok(m) and not any(same_mismatch(m, x) for x in [cur, *more] if x)
+                and not (done.strip() and same_mismatch(m, done))):
+            more.append(m)
+    if not cur.strip() and more:
+        cur = more.pop(0) + '\n'
+    if cur:
+        (d / 'stop-pending.json').write_text(cur)
+    else:
+        (d / 'stop-pending.json').unlink(missing_ok=True)
+    if more or bad:
+        (d / PENDING_MORE).write_text(''.join(m + '\n' for m in more + bad))
+    else:
+        (d / PENDING_MORE).unlink(missing_ok=True)
+
+
+def held_backoff(held):
+    """Seconds a file left by GitHub's refusals waits before it is planned again (its held-th hold in a row)."""
+    return min(HELD_BACKOFF[1], HELD_BACKOFF[0] * 2 ** (max(1, held) - 1))
 
 
 TSV_KEYS = ('t', 'cls', 'source', 'commit', 'path', 'pr', 'leanfast', 'stock', 'reason', 'run')   # log.tsv, mismatch.tsv
@@ -341,7 +399,19 @@ def plan(args):
             bad_s = ('stop-pending.json is not a MISMATCH record (no stop is written from it; check mismatch.tsv on '
                      'land-audit-state, write .github/land-audit-stop by hand if a stop is owed, then dispatch with '
                      'reset_pending)')
-    damaged = '; '.join(x for x in (bad_q, bad_r, bad_p, bad_s) if x)
+    # (the newer MISMATCHes waiting behind it, read as strictly: a damaged line is said, and dropped only by
+    # reset_pending, the valid lines kept)
+    more, bad_m = state_jsonl(state / PENDING_MORE, False, pending_row_ok)
+    if bad_m:
+        if args.reset_pending:
+            write_jsonl(out / PENDING_MORE, more)
+            (out / 'pending-dropped').write_text('1\n')
+            notes.append(f'{bad_m}: the damaged lines dropped (reset_pending), the valid ones kept')
+            bad_m = None
+        else:
+            bad_m += (' (no stop is written from them; check mismatch.tsv on land-audit-state, then dispatch with '
+                      'reset_pending)')
+    damaged = '; '.join(x for x in (bad_q, bad_r, bad_p, bad_s, bad_m) if x)
     # The last cursor known: the state's own; else the last good one of the state branch's recent history (the workflow
     # reads it: --last-cursor). A start_at newer than it would skip the landings between them: refused, unless forced.
     last = cursor if OID.fullmatch(cursor) else (args.last_cursor if OID.fullmatch(args.last_cursor or '') else '')
@@ -357,7 +427,8 @@ def plan(args):
     if damaged and not args.state_lost:
         if not start_at:
             return fatal(f'the state of land-audit-state is damaged ({damaged}): nothing scanned; '
-                         + ('a start_at does not drop it, a dispatch with reset_pending does' if damaged == bad_s else
+                         + ('a start_at does not drop it, a dispatch with reset_pending does'
+                            if damaged == '; '.join(x for x in (bad_s, bad_m) if x) else
                             'run the workflow with start_at (a main commit from before the last audited landing) to resume'))
         if (why := bad_start(start_at)):
             return fatal(f'the state of land-audit-state is damaged ({damaged}) and {why}: nothing scanned')
@@ -541,9 +612,11 @@ def plan(args):
     prs = [r for r in prs if r.get('t', 0) >= cut]
     remote = [dict(pr=pr, head=head, t=t, env=env) for (pr, head), (t, env) in sorted(acc.items()) if t >= cut]
     new_cursor = scanned[-1][0] if scanned else main
-    # the plan: the oldest first, at most max_items, in shards of per_job; an unresolved file waits its turn (not_before)
+    # the plan: the oldest first, at most max_items, in shards of per_job; an unresolved file waits its turn (not_before).
+    # A file held by GitHub's refusals (held) goes after every other one, so a landing GitHub will not serve never
+    # comes first in its job again and again, hiding the files behind it (its job stops at the first refusal)
     due = [r for r in queue if int(r.get('not_before', 0)) <= now and not r.get('parked')]
-    todo = sorted(due, key=lambda r: (r.get('landed', 0), r['id']))[:max(0, args.max_items)]
+    todo = sorted(due, key=lambda r: (bool(r.get('held')), r.get('landed', 0), r['id']))[:max(0, args.max_items)]
     per = max(1, args.per_job)
     shards = []
     for k, item in enumerate(todo):
@@ -672,18 +745,17 @@ def blobs_at(repo, commit, paths):
     return found
 
 
-def prereq_changed(ws, item, commit, path, wanted):
+def prereq_changed(ws, item, commit, path, wanted, end=None):
     """The prerequisites (statement, reductions, proposal) of path changed on main between the main the checking server
     checked it on (item env) and its landing commit: a list of them; [] none; None unknown (no env commit, or the
-    landing commit's own; raises when it cannot be read). A prerequisite the landing commit itself brings (a [site]
-    claim's own statement, which the server checked with it) is not counted."""
+    landing commit's own; raises when it cannot be read: Transport when GitHub refused it (net), RuntimeError
+    otherwise). A prerequisite the landing commit itself brings (a [site] claim's own statement, which the server
+    checked with it) is not counted."""
     env = item.get('env') or ''
     if not OID.fullmatch(env) or env == commit:
         return None
-    f = subprocess.run(['git', '-C', str(ws), 'fetch', '-q', '--no-tags', '--filter=blob:none', '--depth', '1',
-                        'origin', env], capture_output=True, timeout=600)
-    if f.returncode:
-        raise RuntimeError('the main the checking server checked it on could not be fetched')
+    net_or_raise(['git', '-C', str(ws), 'fetch', '-q', '--no-tags', '--filter=blob:none', '--depth', '1', 'origin', env],
+                 end or time.time() + 900)
     own = set(changed_paths(ws, commit)) if item['source'] == 'site' else set()
     at_env, at_landing = blobs_at(ws, env, wanted), blobs_at(ws, commit, wanted)
     return [p for p in wanted if p != path and p not in own and at_env.get(p) != at_landing.get(p)]
@@ -860,12 +932,24 @@ def set_prereqs(ws, source, changed, written):
 
 def recheck_at(args, ws, work, tag, path, deadline, env, changed, written):
     """The check again with the changed prerequisites as they are at env, then put back as they are at the landing
-    (HEAD, the landing commit checked out): (exit status, verdict, tail, class)."""
+    (HEAD, the landing commit checked out): (exit status, verdict, tail, class). The check's word stands once it is
+    given: a failure to put the prerequisites back afterwards is said (stderr) but never turns a rejection (or an
+    accept) into a fault; the next item checks out its own commit (checkout -f) and its own prerequisites anyway. A
+    check that could not run raises its own error, never one of the putting back."""
     set_prereqs(ws, env, changed, written)
     try:
         rc, verdict, tail, lean_errors = run_check(args, ws, work, tag, path, deadline)
-    finally:
+    except BaseException:
+        try:
+            set_prereqs(ws, 'HEAD', changed, written)
+        except Exception as error:   # (the check's own error is the one raised)
+            print(f'audit: the prerequisites could not be put back: {str(error)[:200]}', file=sys.stderr)
+        raise
+    try:
         set_prereqs(ws, 'HEAD', changed, written)
+    except (subprocess.SubprocessError, OSError, RuntimeError, ValueError) as error:
+        print(f'audit: the prerequisites could not be put back after the check ({str(error)[:200]}): its verdict '
+              'stands', file=sys.stderr)
     return rc, verdict, tail, classify(verdict, rc, lean_errors)
 
 
@@ -876,14 +960,20 @@ def audit(args):
     item starts. The first stock rejection ends the job (the rest: not run, planned again): exit 3, so the matrix
     stops (fail-fast) and the record job writes the stop at once. GitHub's refusals (a 429, a 5xx, a dropped
     connection) on the git commands that read the landing are tried again after a pause (net); still refused: the item
-    is "transport" (nothing known about the file: left for the next run, no try counted, record), and so is every
-    later one of this job, not tried (the job ends with 0: it never stops the matrix). The check itself has no network
+    is "transport" (nothing known about the file: left for the next run with no try counted, and backed off, record).
+    The later items of this job are then not tried while GitHub refuses: "unattempted" (no try, no hold counted: they
+    are not the item that failed, so the next plan, which skips the backed-off one, tries them first), and so are those
+    the job's time (args.deadline: from the job's start, its setup charged) does not reach. The job ends with 0 on
+    them: it never stops the matrix. A refusal that is not the network's (an object the server will never give: "could
+    not fetch ... from promisor remote" with no throttling status) is a fault. The check itself has no network
     (bubblewrap): its own failures are never transport."""
     ws = Path(args.ws)
     res = Path(args.results)
     pin = read_text(args.pin).strip() if args.pin else ''
     items = [r for r in jsonl(args.plan) if str(r.get('shard')) == str(args.shard)]
     deadline = time.time() + args.budget
+    if args.deadline:
+        deadline = min(deadline, args.deadline)
     tripped = False
     held = ''   # (GitHub refused this job's git reads: the rest left for the next run)
     work = Path(args.work)
@@ -897,10 +987,10 @@ def audit(args):
                 out.update(cls='notrun', reason='not checked: a stock rejection earlier in this job ended it')
                 continue
             if held:
-                out.update(cls='transport', reason=f'not checked: GitHub refused this job earlier ({held})')
+                out.update(cls='unattempted', reason=f'not tried: GitHub refused an earlier read of this job ({held})')
                 continue
             if time.time() + 60 > deadline:
-                out.update(cls='fault', reason='no time left in this job')
+                out.update(cls='unattempted', reason='not tried: no time left in this job')
                 continue
             commit = item['commit']
             if not OID.fullmatch(commit):
@@ -978,7 +1068,9 @@ def audit(args):
                 # one: what the server saw is not known ("prereq-unknown": unresolved, alerted, never a stop))
                 envs, first = item.get('envs') or [item['env']], out['reason']
                 for k, env in enumerate(envs):
-                    changed = prereq_changed(ws, dict(item, env=env), commit, path, wanted)
+                    # (a fresh window for this read: the check before it may have taken most of the first)
+                    changed = prereq_changed(ws, dict(item, env=env), commit, path, wanted,
+                                             min(deadline - 60, time.time() + 900))
                     if not changed:
                         continue
                     # (rejected at the landing's own prerequisites, as it is on main; the server saw others: checked
@@ -1009,8 +1101,9 @@ def audit(args):
             held = str(error)[:200]
             out.update(cls='transport', reason=f'GitHub refused a read of the landing (left for the next run): {held}')
         except (subprocess.SubprocessError, OSError, ValueError, KeyError, RuntimeError) as error:
-            if isinstance(error, RuntimeError) and PROMISOR.search(str(error)):
-                # (a git read elsewhere (the prerequisites at the server's main) refused by GitHub: as above)
+            if isinstance(error, RuntimeError) and TRANSIENT.search(str(error)):
+                # (a git read elsewhere (a blob on demand from the promisor remote) refused by GitHub's throttling: as
+                # above. "from promisor remote" alone is no throttling: a fault)
                 held = str(error)[:200]
                 out.update(cls='transport', reason=f'GitHub refused a read of the landing (left for the next run): {held}')
             else:
@@ -1068,7 +1161,7 @@ def record(args):
     planned = {r['id']: r for r in jsonl(args.plan) if isinstance(r.get('id'), str)}
     results = read_results(args.results, planned)
     tripped = any(r.get('cls') == 'rejected' for r in results.values())
-    log, mismatches, unresolved, alerts, keep, checked, held = [], [], [], [], [], [], []
+    log, mismatches, unresolved, alerts, keep, checked, held, unattempted = [], [], [], [], [], [], [], []
     for item in queue:
         if item.get('id') not in planned:
             keep.append(item)
@@ -1086,14 +1179,24 @@ def record(args):
         if cls == 'notrun':
             keep.append(item)
             continue
+        if cls == 'unattempted':
+            # (not tried at all: behind a read GitHub refused in its job, past the job's time, or its job's setup
+            # refused. Nothing is known about it, nothing is counted (no try, no hold): kept as it was, due again at
+            # once; said once in 6 h (its key))
+            keep.append(item)
+            unattempted.append(row)
+            log.append(row)
+            continue
         from_held = cls == 'transport'
         if cls == 'transport':
-            # (GitHub refused the audit's git reads (a 429, a dropped connection): nothing is known about the file;
-            # kept for the next run, no try counted; HELD_MAX runs in a row: a fault after all (a try), so a landing
-            # that can never be read still ends on the unresolved list)
+            # (GitHub refused the audit's git reads of this very item (a 429, a dropped connection): nothing is known
+            # about the file; kept for the next run, no try counted, and backed off (not_before: held_backoff) so the
+            # items behind it are tried first next run, never hidden behind it; HELD_MAX holds in a row: a fault after
+            # all (a try), so a landing that can never be read still ends on the unresolved list)
             item['held'] = item.get('held', 0) + 1
             if item['held'] < HELD_MAX:
                 row['cls'] = 'held-transport'
+                item['not_before'] = now + held_backoff(item['held'])
                 keep.append(item)
                 held.append(row)
                 log.append(row)
@@ -1101,6 +1204,7 @@ def record(args):
             # (not counted towards ALL-FAULT: GitHub's throttling, not the audit's environment)
             cls = 'fault'
             row.update(cls='fault', reason=f"left by GitHub's refusals {item['held']} runs in a row: {row['reason']}")
+            item.pop('not_before', None)
         item.pop('held', None)
         if cls == 'accepted':
             row['cls'] = 'ok' if not item.get('unresolved') else 'ok-resolved'
@@ -1143,13 +1247,11 @@ def record(args):
             (out / name).write_bytes((state / name).read_bytes())
     carry(state, out)
     # (the pending stop, tried first by the workflow (before this step, whatever the rest of the state is): done, it
-    # leaves the state; its record (stop-done.json, with the stop's commit) is kept)
-    done = read_text(args.stop_done) if args.stop_done else ''
-    if done.strip():
-        (out / 'stop-done.json').write_text(done)
-        pend = read_text(out / 'stop-pending.json')
-        if pend and (same_mismatch(pend, done) or not stop_pending_ok(pend)):
-            (out / 'stop-pending.json').unlink()
+    # leaves the state; its record (stop-done.json, with the stop's commit) is kept. A newer MISMATCH never waits in
+    # place of an older one, nor is lost behind it: each is queued (stop-pending-more.jsonl) and becomes the pending
+    # stop in its turn (settle_stops), mode on)
+    settle_stops(out, read_text(args.stop_done) if args.stop_done else '',
+                 [json.dumps(m, sort_keys=True) for m in mismatches] if args.mode == 'on' else [])
     write_jsonl(out / 'queue.jsonl', keep)
     write_jsonl(out / 'unresolved.jsonl', [r for r in keep if r.get('unresolved')])
     old_log = read_text(state / 'log.tsv')
@@ -1162,9 +1264,6 @@ def record(args):
     (out / 'mismatch.tsv').write_text(old_mm + ''.join(tsv(r) for r in mismatches), encoding='utf-8')
     if mismatches:
         (out / 'mismatch.json').write_text(json.dumps(mismatches[0], sort_keys=True) + '\n')
-        if args.mode == 'on' and not (out / 'stop-pending.json').exists():
-            # (the stop owed: kept in the state until it is on main, tried again every run; the run is red meanwhile)
-            (out / 'stop-pending.json').write_text(json.dumps(mismatches[0], sort_keys=True) + '\n')
     al = []
     for r in alerts:
         what = {'unresolved-timeout': 'stock check.sh timed out again',
@@ -1187,7 +1286,10 @@ def record(args):
         # (said once in 6 h at most (its key): GitHub's throttling passes on its own; the files wait, none dropped)
         al.append(f"- **{len(held)} file{'s' if len(held) > 1 else ''} left for the next run**: GitHub refused the "
                   f"audit's git reads (throttling: a 429, or a dropped connection), e.g. {held[0]['reason'][:200]}. No try "
-                  'counted; checked when GitHub answers again.' + alert_key('held-transport'))
+                  'counted; backed off, checked when GitHub answers again.' + alert_key('held-transport'))
+    if unattempted:
+        al.append(f"- **{len(unattempted)} file{'s' if len(unattempted) > 1 else ''} not tried this run** (nothing "
+                  f"counted, planned again next run), e.g. {unattempted[0]['reason'][:200]}." + alert_key('unattempted'))
     # (every file this run checked faulted: the sandbox or the environment is broken, not the files: red, alerted)
     all_fault = bool(checked) and all(r['cls'] in ('retry-fault', 'unresolved-fault') for r in checked)
     if all_fault:
@@ -1235,20 +1337,30 @@ def stop_text(row, run_url):
 
 
 RACE = re.compile(r'fetch first|non-fast-forward|failed to update ref|cannot lock|incorrect old value')
-# (a failure that may pass: the network's, GitHub's (a 5xx; a 429 or "rate-limited": its throttling), never the file's)
-TRANSIENT = re.compile(r'\b5[0-9][0-9]\b|RPC failed|unexpected disconnect|early EOF|remote end hung up|Could not resolve|'
+# (a failure that may pass: the network's, GitHub's (a 5xx; a 429 or "rate-limited": its throttling), never the file's.
+# A status is believed only as a status (after "HTTP", "error", "status" or "code"), never as a bare number in a path or
+# a count. "could not fetch ... from promisor remote" alone is not one: git says it for an object the server will never
+# give (a permanent refusal: a fault) as well as for a throttled read, which carries its own status or text)
+TRANSIENT = re.compile(r'(?:\bHTTP(?:/[0-9.]+)?|\berror:?|\bstatus(?: code)?:?|\bcode:?)\s*(?:429|5[0-9][0-9])\b|'
+                       r'RPC failed|unexpected disconnect|early EOF|remote end hung up|Could not resolve|'
                        r'timed out|Connection (?:reset|refused|timed out)|Internal Server Error|Service Unavailable|'
-                       r'Bad Gateway|try again|temporarily|\b429\b|rate.?limit|too many requests|'
-                       r'from promisor remote|Failed to connect', re.I)
+                       r'Bad Gateway|Gateway Time-?out|try again|temporarily|rate.?limit|too many requests|'
+                       r'Failed to connect', re.I)
+# (a wait the server asks for: an HTTP Retry-After header (GIT_CURL_VERBOSE, gh) or its words)
+RETRY_AFTER = re.compile(r'retry-after:\s*([0-9]{1,5})\b|(?:try again|retry) (?:in|after) ([0-9]{1,5}) ?s(?:ec(?:ond)?s?)?\b',
+                         re.I)
 
 
-def backoff(attempt):
-    """Seconds before try attempt+1: 10, 20, 40, 80, 120, ... (LAND_AUDIT_STOP_SLEEP scales them; 0 in tests)."""
+def backoff(attempt, err=''):
+    """Seconds before try attempt+1: 30, 60, 120, 240, 300, 300, ... (four 429s in a row span 3.5 minutes, not 70 s),
+    or longer when the server says how long to wait (Retry-After, at most 15 minutes). LAND_AUDIT_STOP_SLEEP scales
+    them (0 in tests)."""
     scale = float(os.environ.get('LAND_AUDIT_STOP_SLEEP', '1'))
-    return min(120, 10 * 2 ** (attempt - 1)) * scale
-
-
-PROMISOR = re.compile(r'from promisor remote|\b429\b|rate.?limit|too many requests', re.I)   # (GitHub's refusal, plainly)
+    pause = min(300, 30 * 2 ** (attempt - 1))
+    m = RETRY_AFTER.search(err or '')
+    if m:
+        pause = max(pause, min(900, int(m.group(1) or m.group(2))))
+    return pause * scale
 
 
 class Transport(Exception):
@@ -1256,7 +1368,7 @@ class Transport(Exception):
     timeout) every time it was tried: nothing is known about the file (audit: "transport", left for the next run)."""
 
 
-def net(cmd, end, tries=4, timeout=600, binary=False):
+def net(cmd, end, tries=6, timeout=600, binary=False):
     """cmd (a git command that talks to GitHub) run; one that fails from the network (TRANSIENT) is tried again after
     a growing pause (backoff), `tries` times in all at most and never past `end` (a time.time()). (rc, stdout,
     stderr): rc None when the time ran out first, 124 a timeout, else git's own (0: done)."""
@@ -1280,13 +1392,13 @@ def net(cmd, end, tries=4, timeout=600, binary=False):
         attempt += 1
         if attempt >= tries or not TRANSIENT.search(err):
             return rc, empty, err
-        pause = backoff(attempt)
+        pause = backoff(attempt, err)
         if time.time() + pause >= end:
             return None, empty, err
         time.sleep(pause)
 
 
-def net_or_raise(cmd, end, tries=4, timeout=600, binary=False):
+def net_or_raise(cmd, end, tries=6, timeout=600, binary=False):
     """net, its stdout; a failure from the network still: Transport; any other failure: RuntimeError (a fault)."""
     rc, out, err = net(cmd, end, tries, timeout, binary)
     if rc == 0:
@@ -1394,10 +1506,15 @@ def stop_key(text):
     return None
 
 
-def main_history(repo, src, t, filt):
+def left_s(end, cap):
+    """A subprocess's timeout: cap seconds, or what is left before end (a time.time(); None: no end), at least 1."""
+    return max(1, min(cap, end - time.time())) if end else cap
+
+
+def main_history(repo, src, t, filt, end=None):
     """main's history from src (a remote) into refs/land-audit/history of repo, from a week before t (a time;
     none: 2001) on (--shallow-since; failing that, all of it), with filt ('--filter=tree:0': commits only): the ref, or
-    None when it could not be fetched."""
+    None when it could not be fetched (or end, a time.time(), came first)."""
     since = max(int(t) - 7 * 86400 if type(t) is int else 0, 1000000000)
     stamp = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(since))
     ref = 'refs/land-audit/history'
@@ -1407,9 +1524,11 @@ def main_history(repo, src, t, filt):
     else:
         tries.append([])
     for extra in tries:
+        if end and time.time() >= end:
+            return None
         try:
             f = subprocess.run(['git', '-C', str(repo), 'fetch', '-q', '--no-tags', filt, *extra, src,
-                                f'+refs/heads/main:{ref}'], capture_output=True, timeout=600)
+                                f'+refs/heads/main:{ref}'], capture_output=True, timeout=left_s(end, 600))
         except subprocess.TimeoutExpired:
             continue
         if f.returncode == 0:
@@ -1417,7 +1536,7 @@ def main_history(repo, src, t, filt):
     return None
 
 
-def stop_in_history(repo, key, pending):
+def stop_in_history(repo, key, pending, end=None):
     """A stop for this MISMATCH already written on main, whether or not it is still there (an operator may have
     removed it since: never added again): its commit, '' none, None when main's history could not be read. Only a
     commit of main's first-parent line since a week before the MISMATCH, authored and committed by the audit's bot
@@ -1428,7 +1547,7 @@ def stop_in_history(repo, key, pending):
     if not key:
         return ''
     t = pending.get('t') if isinstance(pending, dict) else None
-    ref = main_history(repo, 'origin', t, '--filter=tree:0')
+    ref = main_history(repo, 'origin', t, '--filter=tree:0', end)
     if ref is None:
         return None
     trailer = f'Land-audit-stop: {key}'
@@ -1452,7 +1571,7 @@ def stop_in_history(repo, key, pending):
                 # deeper, once, and read again; still unreadable: unknown, as before)
                 try:
                     subprocess.run(['git', '-C', str(repo), 'fetch', '-q', '--no-tags', '--filter=tree:0', '--deepen=1',
-                                    'origin', f'+refs/heads/main:{ref}'], capture_output=True, timeout=600)
+                                    'origin', f'+refs/heads/main:{ref}'], capture_output=True, timeout=left_s(end, 600))
                 except subprocess.TimeoutExpired:
                     pass
                 added = git(repo, *diff)
@@ -1463,7 +1582,7 @@ def stop_in_history(repo, key, pending):
     return ''
 
 
-def isolated_stop_history(repo, main, key, pending):
+def isolated_stop_history(repo, main, key, pending, end=None):
     """Retry an unreadable history in a fresh bare store, without other shallow refs.
 
     Keep the same remote, first-parent scan and stop identity checks. An isolated
@@ -1478,7 +1597,7 @@ def isolated_stop_history(repo, main, key, pending):
         with tempfile.TemporaryDirectory(prefix='land-history-') as scratch:
             git(scratch, 'init', '-q', '--bare')
             git(scratch, 'remote', 'add', 'origin', url)
-            result = stop_in_history(scratch, key, pending)
+            result = stop_in_history(scratch, key, pending, end)
             if result is not None and git(scratch, 'rev-parse', '--verify',
                                           'refs/land-audit/history').strip() == main:
                 return result
@@ -1498,8 +1617,18 @@ def stop(args):
     push's credentials come from git's configuration (the environment), never from an argument. 0: on main (or written
     before); 3: refused for good (a protected branch, a rule, the token: the caller may try another token); 5: the
     switch is not on (kept pending, not written); 1: not written this run (the caller keeps it pending and the run is
-    red). The caller (tools/land_audit_stop.sh) never runs it for a pending record that is not valid."""
+    red). The caller (tools/land_audit_stop.sh) never runs it for a pending record that is not valid.
+    args.deadline (LAND_AUDIT_DEADLINE: one time for every stop of the job, so the job's last steps, the state saved,
+    always have theirs): no try, no pause and no git command runs past it; reached: 1 (kept pending; work/out-of-time)."""
     repo = args.repo
+    end = args.deadline if args.deadline and args.deadline > 0 else None
+
+    def out_of_time(pause=0):
+        if end and time.time() + pause >= end - 5:
+            print('stop: the job\'s time for the stop is spent: not written (kept pending)', file=sys.stderr)
+            Path(args.work, 'out-of-time').write_text('1\n')
+            return True
+        return False
     text = Path(args.text).read_bytes()
     blob = git(repo, 'hash-object', '-w', '--stdin', data=text).strip()
     key = stop_key(text.decode('utf-8', errors='replace'))
@@ -1513,14 +1642,20 @@ def stop(args):
         print('stop: the pending record is not a valid MISMATCH record: no stop written from it', file=sys.stderr)
         return 4
     for attempt in range(1, args.tries + 1):
+        if out_of_time():
+            return 1
         try:
             f = subprocess.run(['git', '-C', repo, 'fetch', '-q', '--no-tags', '--filter=blob:none', '--depth', '1',
-                                'origin', '+refs/heads/main:refs/land-audit/main'], capture_output=True, timeout=300)
+                                'origin', '+refs/heads/main:refs/land-audit/main'], capture_output=True,
+                               timeout=left_s(end, 300))
         except subprocess.TimeoutExpired:
             f = None
         if f is None or f.returncode:
-            print(f'stop: main could not be fetched (try {attempt})', file=sys.stderr)
-            time.sleep(backoff(attempt))
+            err = f.stderr.decode(errors='replace') if f is not None else ''
+            print(f'stop: main could not be fetched (try {attempt}): {err.strip()[-200:]}', file=sys.stderr)
+            if out_of_time(backoff(attempt, err)):
+                return 1
+            time.sleep(backoff(attempt, err))
             continue
         main = git(repo, 'rev-parse', 'refs/land-audit/main').strip()
         if git(repo, 'ls-tree', main, '--', STOP_FILE).strip():
@@ -1532,20 +1667,24 @@ def stop(args):
                 if git(repo, 'ls-tree', main, '--', SWITCH_FILE).strip() else 'off'
         except (RuntimeError, subprocess.SubprocessError):
             print(f'stop: the switch on main could not be read (try {attempt})', file=sys.stderr)
+            if out_of_time(backoff(attempt)):
+                return 1
             time.sleep(backoff(attempt))
             continue
         if word != 'on':
             print(f'stop: the switch on main ({main[:12]}) is {word}, not on: not written (kept pending)')
             return 5
-        earlier = stop_in_history(repo, key, pending)
-        if earlier is None and attempt == 1:
+        earlier = stop_in_history(repo, key, pending, end)
+        if earlier is None and attempt == 1 and not out_of_time():
             # One independent read. A second failure keeps the stop pending.
-            earlier = isolated_stop_history(repo, main, key, pending)
+            earlier = isolated_stop_history(repo, main, key, pending, end)
         if earlier is None:
             # (unknown whether this stop was written and removed since: not written; still unknown at the last try,
             # exit 1: kept pending, tried again next run, the run red and alerted (work/history-unread))
             print(f"stop: main's history could not be read (try {attempt})", file=sys.stderr)
             Path(args.work, 'history-unread').write_text(f'{attempt}\n')
+            if out_of_time(backoff(attempt)):
+                return 1
             time.sleep(backoff(attempt))
             continue
         if earlier:
@@ -1569,9 +1708,11 @@ def stop(args):
                                 env=ident, check=True, capture_output=True, timeout=300).stdout.decode().strip()
         if args.pending:
             Path(args.pending).write_text(json.dumps(dict(pending, stop_commit=commit), sort_keys=True) + '\n')
+        if out_of_time():
+            return 1
         try:
             p = subprocess.run(['git', '-C', repo, 'push', '-q', 'origin', f'{commit}:refs/heads/main'],
-                               capture_output=True, timeout=300)
+                               capture_output=True, timeout=left_s(end, 300))
             rc, err = p.returncode, p.stderr.decode(errors='replace')
         except subprocess.TimeoutExpired:
             rc, err = 124, 'push timed out'
@@ -1584,7 +1725,9 @@ def stop(args):
             time.sleep(min(5, attempt) * float(os.environ.get('LAND_AUDIT_STOP_SLEEP', '1')))
             continue
         if rc == 124 or TRANSIENT.search(err):
-            time.sleep(backoff(attempt))
+            if out_of_time(backoff(attempt, err)):
+                return 1
+            time.sleep(backoff(attempt, err))
             continue
         return 3   # (not a race, nothing that may pass: the caller may try another token)
     return 1
@@ -1736,6 +1879,24 @@ def census_fetch(args):
 
 
 # ---- main's commits (plan) ------------------------------------------------------------------------------------------
+def repair_shallow(repo, path, before):
+    """The shallow boundaries of repo (path: its shallow file) after a fetch that cut history short: the boundaries
+    before it (before) and after it, together, less each one whose parents are all here (its history is read): no
+    commit read before is cut off, nothing fetched since is hidden. Read from the object store itself (never fetched)."""
+    union = set(before) | set(read_text(path).split())
+    listing = git(repo, 'cat-file', '--batch-all-objects', '--batch-check=%(objectname) %(objecttype)')
+    present = {ln.split()[0] for ln in listing.splitlines() if ln.endswith(' commit')}
+    keep = []
+    for c in sorted(union):
+        if c not in present:
+            continue
+        parents = [ln[7:].strip() for ln in git(repo, 'cat-file', 'commit', c).split('\n\n', 1)[0].splitlines()
+                   if ln.startswith('parent ')]
+        if parents and any(p not in present for p in parents):
+            keep.append(c)
+    Path(path).write_text(''.join(c + '\n' for c in keep))
+
+
 def fetch_main(args):
     """main's commits (no trees, no blobs: --filter=tree:0) into args.repo, deep enough to reach every commit of
     args.want (the cursor, the last cursor, start_at): first args.depth, then deepened (each step four times the last)
@@ -1750,7 +1911,12 @@ def fetch_main(args):
     the wanted commits themselves, by id (one deep: their dates), then main back to the oldest one's date less
     args.since_margin (--shallow-since); only what is still missing then is walked to, as before. args.tip (main's id,
     read by the caller: refs) fetches main by id, so no fetch lists the repository's refs; every fetch that fails from
-    the network (a 429, a 5xx, a timeout) is tried again after a pause (net), within the budget."""
+    the network (a 429, a 5xx, a timeout) is tried again after a pause (net), within the budget.
+    "Reached" is on main's first-parent line (the line plan scans), never through a merged branch: a wanted commit
+    fetched only as a second parent's ancestor, with main's own line cut above it, would let plan skip the landings
+    between the cut and it. The --shallow-since catch-up can shorten history as well as deepen it (a commit dated before
+    the date, clock skew, ends the walk there): the commits of main read before it are never lost to it (the shallow
+    boundaries it moved up are put back: repair_shallow)."""
     want = list(dict.fromkeys(c for c in args.want if OID.fullmatch(c or '')))
     if OID.fullmatch(args.force_start_at or ''):
         want = [args.force_start_at]
@@ -1768,7 +1934,8 @@ def fetch_main(args):
         return rc == 0
 
     def main_commits():
-        return set(git(args.repo, 'rev-list', 'refs/heads/main').split())
+        # (main's first-parent line only: the line plan scans)
+        return set(git(args.repo, 'rev-list', '--first-parent', 'refs/heads/main').split())
 
     def main_shallow(have):
         # (main's own boundary: a shallow commit that is one of main's; the state branch's boundary is not main's)
@@ -1801,10 +1968,19 @@ def fetch_main(args):
                 dates.append(int(git(args.repo, 'log', '-1', '--format=%ct', c).strip() or 0))
         if dates:
             since = max(0, min(dates) - args.since_margin)
+            shallow = Path(args.repo, git(args.repo, 'rev-parse', '--git-path', 'shallow').strip())
+            before, before_have = read_text(shallow).split(), main_commits()
             ok = fetch(f'--shallow-since={since}')
             if ok is None:
                 return said(f"{over}: {', '.join(x[:12] for x in missing)} not reached")
             have = main_commits()   # (a failure here: the walk below, as before)
+            if before_have - have:
+                # (the date cut main's line above commits already read: they are kept, never lost to the catch-up)
+                lost = len(before_have - have)
+                repair_shallow(args.repo, shallow, before)
+                have = main_commits()
+                print(f'fetch-main: --shallow-since cut {lost} commits of main already read (a commit dated before '
+                      f'it): kept ({len(before_have - have)} still cut)')
             print(f'fetch-main: caught up from {time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(since))}: '
                   f'{len([c for c in want if c in have])}/{len(want)} wanted commits reached')
     while [c for c in want if c not in have] and main_shallow(have):
@@ -1817,6 +1993,10 @@ def fetch_main(args):
             return 1
         have = main_commits()
     left = [c for c in want if c not in have]
+    if left and not main_shallow(have):
+        # (main's first-parent line read whole: a wanted commit off that line but in main's history (start_at given as a
+        # merged branch's commit) is reached all the same: the scan from it is complete)
+        left = [c for c in left if not is_ancestor(args.repo, c, 'refs/heads/main')]
     print(f"fetch-main: main's commits read{' (shallow)' if main_shallow(have) else ' (whole history)'}; "
           f"{len(want) - len(left)}/{len(want)} wanted commits reached")
     if left:
@@ -2116,6 +2296,7 @@ def main(argv):
     a.add_argument('--pin', default='')
     a.add_argument('--check-timeout', type=int, default=3300)
     a.add_argument('--budget', type=int, default=4 * 3600)
+    a.add_argument('--deadline', type=int, default=0)   # (the job's end, a time.time(): its setup charged; 0: none)
     a.add_argument('--bwrap', default='bwrap')
     a.add_argument('--oma-fc', default=os.environ.get('OMA_FC', ''))
     a.add_argument('--elan-home', default=os.environ.get('ELAN_HOME', ''))
@@ -2134,6 +2315,12 @@ def main(argv):
     s.add_argument('--work', required=True)
     s.add_argument('--pending', default='')
     s.add_argument('--tries', type=int, default=int(os.environ.get('LAND_AUDIT_STOP_TRIES', '8')))
+    # (one time for every stop of the job (the workflow's LAND_AUDIT_DEADLINE, a time.time()); 0: none)
+    s.add_argument('--deadline', type=int, default=int(os.environ.get('LAND_AUDIT_DEADLINE', '').strip() or 0)
+                   if os.environ.get('LAND_AUDIT_DEADLINE', '').strip().isdigit() else 0)
+    sd = sub.add_parser('stop-done')
+    sd.add_argument('--dir', required=True)
+    sd.add_argument('--record', required=True)
     t = sub.add_parser('stop-text')
     t.add_argument('--mismatch', required=True)
     t.add_argument('--run-url', default='')
@@ -2162,7 +2349,7 @@ def main(argv):
     f.add_argument('--want', nargs='*', default=[])
     f.add_argument('--force-start-at', default='')   # (a forced start_at: only it is fetched for)
     f.add_argument('--tip', default='')   # (main's id, read by refs: main fetched by id, no ref listed)
-    f.add_argument('--tries', type=int, default=4)   # (a fetch that fails from the network: tried this often in all)
+    f.add_argument('--tries', type=int, default=6)   # (a fetch that fails from the network: tried this often in all)
     f.add_argument('--since-margin', type=int, default=SINCE_MARGIN)
     rr = sub.add_parser('refs')
     rr.add_argument('--url', required=True)
@@ -2184,7 +2371,7 @@ def main(argv):
     fo.add_argument('--filter', default='')
     fo.add_argument('--budget', type=int, default=300)
     fo.add_argument('--timeout', type=int, default=150)
-    fo.add_argument('--tries', type=int, default=4)
+    fo.add_argument('--tries', type=int, default=6)
     al = sub.add_parser('alert')
     al.add_argument('--repo-name', required=True)
     al.add_argument('--issue', default='')
@@ -2218,6 +2405,11 @@ def main(argv):
         return record(args)
     if args.cmd == 'stop':
         return stop(args)
+    if args.cmd == 'stop-done':
+        # (the stop of stop-pending.json done (its record, with stop_commit): it leaves the state, the next one waiting
+        # behind it becomes stop-pending.json)
+        settle_stops(args.dir, read_text(args.record))
+        return 0
     if args.cmd == 'stop-text':
         text = read_text(args.mismatch)
         if not stop_pending_ok(text):

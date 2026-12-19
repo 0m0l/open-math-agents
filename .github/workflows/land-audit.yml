@@ -20,7 +20,10 @@ name: land-audit
 #   holds it back), the run red until it is on main; the switch is read on main again right before it is written (not
 #   on: not written); a damaged stop-pending.json is never a stop (kept, red and alerted every run until a dispatch
 #   with reset_pending drops it; nothing is rebuilt: check mismatch.tsv first); a stop written on main before (the bot's own commit on main's first-parent line that added it, with its
-#   exact "Land-audit-stop:" trailer) and removed since by an operator is never added again. The state
+#   exact "Land-audit-stop:" trailer) and removed since by an operator is never added again. A newer MISMATCH waits
+#   behind a pending one (stop-pending-more.jsonl) and is written in its turn, never dropped; a new pending stop is saved
+#   in the state before it is tried, and the stops of a job share one deadline (LAND_AUDIT_DEADLINE), so the state is
+#   always saved in time; the refs unread while a stop may be pending: red. The state
 #   branch lost (its birth tag still there), its cursor or any row of a state file damaged or invalid, or the cursor
 #   off main (main's commits are read with no depth cap, within an 8-minute budget): red, alerted, nothing guessed, the state not saved over:
 #   dispatch with start_at. A first run starts at start_at, by default the commit that added this workflow (never at
@@ -33,6 +36,8 @@ name: land-audit
 # none), every line keyed and the same item at most once every 6 h, an alert that could not be posted kept in the state
 # until it is (tools/land_audit.py alert); an error annotation and the run's summary every run. Variables: LAND_AUDIT_MAX (files a run, 30), LAND_AUDIT_PER_JOB (files an audit
 # job, 5). Hosted runners only; the audit jobs have a read-only token and no secret (they run Lean on landed files).
+# GitHub's throttling: every checkout is tried again after a pause; a landing GitHub will not serve is held (no try
+# counted) and backed off, the files behind it in its job "unattempted" (nothing counted) and tried first next run.
 on:
   # (a push by the lanes' token starts nothing: the schedule is what keeps the audit going; a push by a person or the
   # App, or a change of this file or the switch, starts a run at once)
@@ -79,7 +84,45 @@ jobs:
     permissions:
       contents: write   # the one commit of the stop on main
     steps:
+      # (one time for the job's stop, from its start: tools/land_audit.py stop never runs past it)
+      - name: Deadline
+        run: echo "LAND_AUDIT_DEADLINE=$(( $(date +%s) + 24 * 60 ))" >> "${GITHUB_ENV:-/dev/null}"
+      # (GitHub refusing the checkout (a 429, a 5xx): tried again after 1, then 3 minutes; the third failure fails the job)
       - uses: actions/checkout@v4
+        id: co1
+        continue-on-error: true
+        with:
+          ref: main
+          fetch-depth: 1
+          sparse-checkout: |
+            tools/land_audit.py
+            tools/land_audit_stop.sh
+            .github/land-audit
+          sparse-checkout-cone-mode: false
+      - name: Checkout refused, a pause before trying again
+        if: steps.co1.outcome == 'failure'
+        env:
+          CO1: ${{ steps.co1.outcome }}
+        run: if [ "$CO1" = failure ]; then sleep 60; fi
+      - uses: actions/checkout@v4
+        id: co2
+        if: steps.co1.outcome == 'failure'
+        continue-on-error: true
+        with:
+          ref: main
+          fetch-depth: 1
+          sparse-checkout: |
+            tools/land_audit.py
+            tools/land_audit_stop.sh
+            .github/land-audit
+          sparse-checkout-cone-mode: false
+      - name: Checkout refused again, a longer pause
+        if: steps.co1.outcome == 'failure' && steps.co2.outcome == 'failure'
+        env:
+          CO2: ${{ steps.co2.outcome }}
+        run: if [ "$CO2" = failure ]; then sleep 180; fi
+      - uses: actions/checkout@v4
+        if: steps.co1.outcome == 'failure' && steps.co2.outcome == 'failure'
         with:
           ref: main
           fetch-depth: 1
@@ -102,8 +145,9 @@ jobs:
           D="$RUNNER_TEMP/early"; mkdir -p "$D"
           # (the branch's id read once (tools/land_audit.py refs: no slow ref filter; GitHub's refusals waited out a
           # while), then the branch fetched by id; its id not read at all: as before, as no branch)
+          # (refs not read: a pending stop may be there, not looked for: red, never a quiet no-op; the record job tries again)
           python3 -I tools/land_audit.py refs --url origin --gh-repo "$REPO" --budget 240 --out "$D/refs" --must refs/heads/main \
-            refs/heads/main refs/heads/land-audit-state || { echo "::warning title=Land audit::the refs could not be read: a pending stop not looked for"; exit 0; }
+            refs/heads/main refs/heads/land-audit-state || { echo "::error title=Land audit::the refs could not be read: a pending stop could not be looked for (the record job tries again)"; exit 1; }
           sid=$(awk -F '\t' '$2 == "refs/heads/land-audit-state" { print $1 }' "$D/refs")
           [ -n "$sid" ] || exit 0
           if ! python3 -I tools/land_audit.py fetch-oid --repo . --url origin --oid "$sid" --depth 1 --to refs/land-audit/pend; then
@@ -132,7 +176,42 @@ jobs:
       shards: ${{ steps.plan.outputs.shards || '[]' }}
       main: ${{ steps.plan.outputs.main }}
     steps:
+      # (GitHub refusing the checkout (a 429, a 5xx): tried again after 1, then 3 minutes; the third failure fails the job)
       - uses: actions/checkout@v4
+        id: co1
+        continue-on-error: true
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            tools/land_audit.py
+            .github/land-audit
+          sparse-checkout-cone-mode: false
+      - name: Checkout refused, a pause before trying again
+        if: steps.co1.outcome == 'failure'
+        env:
+          CO1: ${{ steps.co1.outcome }}
+        run: if [ "$CO1" = failure ]; then sleep 60; fi
+      - uses: actions/checkout@v4
+        id: co2
+        if: steps.co1.outcome == 'failure'
+        continue-on-error: true
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            tools/land_audit.py
+            .github/land-audit
+          sparse-checkout-cone-mode: false
+      - name: Checkout refused again, a longer pause
+        if: steps.co1.outcome == 'failure' && steps.co2.outcome == 'failure'
+        env:
+          CO2: ${{ steps.co2.outcome }}
+        run: if [ "$CO2" = failure ]; then sleep 180; fi
+      - uses: actions/checkout@v4
+        if: steps.co1.outcome == 'failure' && steps.co2.outcome == 'failure'
         with:
           ref: main
           fetch-depth: 1
@@ -174,7 +253,7 @@ jobs:
             sid=$(awk -F '\t' '$2 == "refs/heads/land-audit-state" { print $1 }' "$T/refs")
             python3 -I tools/land_audit.py fetch-oid --repo "$T/main.git" --url "$url" --oid "$sid" --depth 50 \
               --to refs/land-audit/state || { echo "::error::cannot fetch land-audit-state"; exit 1; }
-            for f in cursor queue.jsonl remote.jsonl prs.jsonl log.tsv mismatch.tsv census-seen.json stop-pending.json stop-done.json alert-unsent.md; do
+            for f in cursor queue.jsonl remote.jsonl prs.jsonl log.tsv mismatch.tsv census-seen.json stop-pending.json stop-pending-more.jsonl stop-done.json alert-unsent.md; do
               git -C "$T/main.git" cat-file -e "refs/land-audit/state:$f" 2>/dev/null && git -C "$T/main.git" show "refs/land-audit/state:$f" > "$T/state/$f"
             done
             for c in $(git -C "$T/main.git" rev-list refs/land-audit/state); do
@@ -242,7 +321,8 @@ jobs:
       # (a job that finds a MISMATCH ends at once with exit 3: the others are cancelled, so the record job writes the
       # stop now; their files cost no try and are planned again. GitHub refusing a job's git reads (a 429, a dropped
       # connection) never fails it, so never stops the others: its checkout and formal-conjectures are tried again with
-      # pauses, and what is still refused leaves its files for the next run ("transport": no try counted, no fault))
+      # pauses, and what is still refused leaves its files for the next run: the item GitHub refused is "transport" (no
+      # try counted, backed off), the others "unattempted" (nothing counted, planned again first), never a fault)
       fail-fast: true
       matrix:
         shard: ${{ fromJson(needs.plan.outputs.shards) }}
@@ -250,6 +330,11 @@ jobs:
       ELAN_HOME: /mnt/oma/elan
       OMA_FC: /mnt/oma/fc
     steps:
+      # (the job's 270-minute budget for the checks counts from here: the setup below (the checkout's and
+      # formal-conjectures' retries, the cache) is charged to it, so the job's own 300-minute limit is never reached)
+      - name: Start
+        if: env.LA_HELD == ''
+        run: echo "LA_T0=$(date +%s)" >> "$GITHUB_ENV"
       # check-proof.yml's environment: main's tools, data, statements and reductions (sparse), the pinned
       # formal-conjectures, the cache that warm-lean-cache.yml fills on main; each file is then checked at its own landing
       # commit (tools/land_audit.py audit), in bubblewrap as tools/batch_check.sh runs it
@@ -349,11 +434,12 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/work" "$RUNNER_TEMP/res"
           [[ $SHARD =~ ^[0-9]{1,4}$ ]] || exit 1
+          [[ ${LA_T0:-} =~ ^[0-9]{9,11}$ ]] || LA_T0=$(date +%s)
           python3 -I "$RUNNER_TEMP/land_audit.py" audit --ws "$GITHUB_WORKSPACE" --plan "$RUNNER_TEMP/plan/plan.jsonl" \
             --shard "$SHARD" --results "$RUNNER_TEMP/res/results-$SHARD.jsonl" --work "$RUNNER_TEMP/work" \
-            --pin "$RUNNER_TEMP/pin" --budget $(( 270 * 60 )) --oma-fc "$OMA_FC" --elan-home "$ELAN_HOME"
-      # (GitHub refused the job's setup: one "transport" line for each of this shard's files, so record keeps them for
-      # the next run with no try counted (as tools/land_audit.py audit writes them))
+            --pin "$RUNNER_TEMP/pin" --budget $(( 270 * 60 )) --deadline $(( LA_T0 + 270 * 60 )) --oma-fc "$OMA_FC" --elan-home "$ELAN_HOME"
+      # (GitHub refused the job's setup: one "unattempted" line for each of this shard's files, so record keeps them for
+      # the next run as they were: no try and no hold counted, none of them is the cause)
       - name: This shard's files left for the next run (GitHub refused the setup)
         if: env.LA_HELD != ''
         env:
@@ -369,7 +455,7 @@ jobs:
                   r = json.loads(line) if line.strip() else {}
                   if str(r.get("shard")) == shard:
                       o.write(json.dumps(dict(id=r["id"], source=r["source"], commit=r["commit"], pr=r.get("pr"), path=r.get("path"),
-                                              cls="transport", reason="GitHub refused the audit job (%s): left for the next run" % why), sort_keys=True) + "\n")
+                                              cls="unattempted", reason="not tried: GitHub refused the setup of the audit job (%s): left for the next run" % why), sort_keys=True) + "\n")
           ' "$RUNNER_TEMP/plan/plan.jsonl" "$SHARD" "$RUNNER_TEMP/res/results-$SHARD.jsonl" "$LA_HELD"
       # (the results file only: written by the auditor, outside the sandbox; the record job believes a line only in its
       # own shard's file)
@@ -395,8 +481,15 @@ jobs:
       issues: write     # the alert
       actions: write    # the next run, when files are left queued
     steps:
+      # (one time for every stop of this job (the pending one, then this run's), from its start: tools/land_audit.py
+      # stop never runs past it, so the state is always saved before the job's 30 minutes are up)
+      - name: Deadline
+        run: echo "LAND_AUDIT_DEADLINE=$(( $(date +%s) + 20 * 60 ))" >> "${GITHUB_ENV:-/dev/null}"
       # (the job's token, persisted by checkout in the repository's own git config: never on a command line)
+      # (GitHub refusing the checkout (a 429, a 5xx): tried again after 1, then 3 minutes; the third failure fails the job)
       - uses: actions/checkout@v4
+        id: co1
+        continue-on-error: true
         with:
           ref: main
           fetch-depth: 1
@@ -404,6 +497,37 @@ jobs:
             tools/land_audit.py
             tools/land_audit_stop.sh
           sparse-checkout-cone-mode: false
+      - name: Checkout refused, a pause before trying again
+        if: steps.co1.outcome == 'failure'
+        env:
+          CO1: ${{ steps.co1.outcome }}
+        run: if [ "$CO1" = failure ]; then sleep 60; fi
+      - uses: actions/checkout@v4
+        id: co2
+        if: steps.co1.outcome == 'failure'
+        continue-on-error: true
+        with:
+          ref: main
+          fetch-depth: 1
+          sparse-checkout: |
+            tools/land_audit.py
+            tools/land_audit_stop.sh
+          sparse-checkout-cone-mode: false
+      - name: Checkout refused again, a longer pause
+        if: steps.co1.outcome == 'failure' && steps.co2.outcome == 'failure'
+        env:
+          CO2: ${{ steps.co2.outcome }}
+        run: if [ "$CO2" = failure ]; then sleep 180; fi
+      - uses: actions/checkout@v4
+        if: steps.co1.outcome == 'failure' && steps.co2.outcome == 'failure'
+        with:
+          ref: main
+          fetch-depth: 1
+          sparse-checkout: |
+            tools/land_audit.py
+            tools/land_audit_stop.sh
+          sparse-checkout-cone-mode: false
+
       # A stop pending from an earlier run, FIRST, before any download and before anything else reads the state:
       # straight from the state branch (never the plan's copy), so a damaged queue, a failed plan, a plan artifact that
       # cannot be downloaded or a record that cannot run never holds it back. A damaged record is never a stop (exit
@@ -423,9 +547,16 @@ jobs:
           set -uo pipefail
           T="$RUNNER_TEMP"; D="$T/pend"; mkdir -p "$D"; : > "$T/stop-first.md"
           k() { python3 -I tools/land_audit.py alert-key "$@"; }
-          # (as the pending job: the branch's id read once, then the branch fetched by id; its id not read: as no branch)
-          python3 -I tools/land_audit.py refs --url origin --gh-repo "$REPO" --budget 240 --out "$D/refs" --must refs/heads/main \
-            refs/heads/main refs/heads/land-audit-state || { echo "::warning title=Land audit::the refs could not be read: a pending stop not looked for"; exit 0; }
+          # (as the pending job: the branch's id read once, then the branch fetched by id. Its id not read: a pending
+          # stop may be there, not looked for: said (alerted) and the run red (pend/unread), never a quiet no-op; the
+          # plan's copy of the state is still tried by the stop step below)
+          if ! python3 -I tools/land_audit.py refs --url origin --gh-repo "$REPO" --budget 240 --out "$D/refs" --must refs/heads/main \
+            refs/heads/main refs/heads/land-audit-state; then
+            echo "::error title=Land audit::the refs could not be read: a pending stop could not be looked for"; echo 1 > "$D/unread"
+            { echo "**Land audit: pending stop not looked for** $(k pending-refs-unread)"; echo
+              echo "- The refs of the repository could not be read: a stop pending on land-audit-state could not be looked for (tried again next run; this run is red). $(k pending-refs-unread-line)"; echo; } >> "$T/stop-first.md"
+            exit 0
+          fi
           sid=$(awk -F '\t' '$2 == "refs/heads/land-audit-state" { print $1 }' "$D/refs")
           [ -n "$sid" ] || exit 0
           if ! python3 -I tools/land_audit.py fetch-oid --repo . --url origin --oid "$sid" --depth 1 --to refs/land-audit/pend; then
@@ -487,6 +618,19 @@ jobs:
           done=(); [ ! -s "$T/pend/stop-done.json" ] || done=(--stop-done "$T/pend/stop-done.json")
           python3 -I tools/land_audit.py record --state "$T/plan" --plan "$T/plan/plan.jsonl" --out "$T/out" \
             --run-url "$RUN_URL" --mode "$MODE" "${done[@]}" -- "${results[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      # (a MISMATCH found this run is pending in the state BEFORE its stop is tried: the stop can take the rest of the
+      # job's time, and a job ended by its limit then would lose the stop owed; saved again after the stop)
+      - name: Checkpoint the state before the stop (land-audit-state)
+        if: ${{ !cancelled() && steps.record.outcome == 'success' }}
+        run: |
+          T="$RUNNER_TEMP"
+          if [ -e "$T/plan/LOST" ] || [ -s "$T/plan/FATAL" ]; then echo "state lost or scan stopped: not saved"; exit 0; fi
+          same() { { [ ! -e "$1" ] && [ ! -e "$2" ]; } || cmp -s "$1" "$2"; }
+          if same "$T/out/stop-pending.json" "$T/plan/stop-pending.json" && same "$T/out/stop-pending-more.jsonl" "$T/plan/stop-pending-more.jsonl"; then
+            echo "no new pending stop: nothing to save before the stop"; exit 0
+          fi
+          python3 -I tools/land_audit.py save-state --repo "$GITHUB_WORKSPACE" --dir "$T/out" --message "land audit (run ${{ github.run_id }}.${{ github.run_attempt }}, before the stop)" \
+            || echo "::warning title=Land audit::the state could not be saved before the stop (saved again after it)"
       - name: Stop (a MISMATCH of this run) and alert
         if: ${{ !cancelled() }}
         env:
@@ -510,21 +654,32 @@ jobs:
             # damaged one dropped by this run's plan (reset_pending): a new MISMATCH's stop is tried below)
             [ ! -s "$M" ] || stopped="- The stop pending from an earlier MISMATCH is still not on main (above): this MISMATCH waits behind it. $(k stop-waits)"
           elif [ -s "$P" ] && [ "$MODE" = on ]; then
-            rc=0; bash tools/land_audit_stop.sh "$P" "$T/stopwork" || rc=$?
-            if [ "$rc" = 0 ]; then
-              # (done: out of the state; its record, with the stop's commit, kept)
-              cp "$P" "$T/out/stop-done.json"; rm -f "$P"
-              if [ -s "$T/stopwork/stop-earlier" ]; then
-                stopped="- A stop for this MISMATCH was written on main before ($(cat "$T/stopwork/stop-earlier")) and removed since by an operator: not added again. $(k "stop-earlier:$(cat "$T/stopwork/stop-earlier")")"
-              else
-                stopped="- The stop is on main (\`.github/land-audit-stop\`): land mode and BATCH_REMOTE are off until an operator removes it. $(k "stop-written:$(cat "$T/stopwork/stop-commit" 2>/dev/null)")"
+            # (the pending stops in turn, the oldest first (stop-pending.json; the newer ones wait in
+            # stop-pending-more.jsonl, never dropped): each done leaves the state (stop-done) and the next becomes
+            # stop-pending.json; all within the job's one deadline (LAND_AUDIT_DEADLINE), the state saved after)
+            add() { stopped="$stopped${stopped:+$'\n'}$1"; }
+            for i in 1 2 3 4 5 6 7 8; do
+              [ -s "$P" ] || break
+              if [[ ${LAND_AUDIT_DEADLINE:-} =~ ^[0-9]+$ ]] && [ "$(date +%s)" -ge "$((LAND_AUDIT_DEADLINE - 5))" ]; then
+                add "- The job's time for the stop is spent: the stop pending is not written this run (kept pending, tried again next run; this run is red); write \`.github/land-audit-stop\` by hand to end it now. $(k stop-out-of-time)"
+                echo "::error title=Land audit::the stop could not be written on main in time (pending, tried again next run)"; break
               fi
-            elif [ "$rc" = 5 ]; then
-              stopped="- The switch \`.github/land-audit\` on main is no longer \`on\`: the stop is not written (kept pending). $(k stop-switch)"
-            else
-              stopped="- The stop could not be written on main (exit $rc$([ ! -s "$T/stopwork/history-unread" ] || echo ": main's history could not be read to tell whether an operator removed it before")): land mode and BATCH_REMOTE are still on. It stays pending and is tried again every run (this run is red); write \`.github/land-audit-stop\` by hand to end it now. $(k stop-unpushed)"
-              echo "::error title=Land audit::the stop could not be written on main (pending, tried again next run)"
-            fi
+              W="$T/stopwork$i"; rc=0; bash tools/land_audit_stop.sh "$P" "$W" || rc=$?
+              if [ "$rc" = 0 ]; then
+                if [ -s "$W/stop-earlier" ]; then
+                  add "- A stop for this MISMATCH was written on main before ($(cat "$W/stop-earlier")) and removed since by an operator: not added again. $(k "stop-earlier:$(cat "$W/stop-earlier")")"
+                else
+                  add "- The stop is on main (\`.github/land-audit-stop\`): land mode and BATCH_REMOTE are off until an operator removes it. $(k "stop-written:$(cat "$W/stop-commit" 2>/dev/null)")"
+                fi
+                # (done: out of the state, its record (with the stop's commit) kept; the next pending one, if any, now)
+                python3 -I tools/land_audit.py stop-done --dir "$T/out" --record "$P"
+              elif [ "$rc" = 5 ]; then
+                add "- The switch \`.github/land-audit\` on main is no longer \`on\`: the stop is not written (kept pending). $(k stop-switch)"; break
+              else
+                add "- The stop could not be written on main (exit $rc$([ ! -s "$W/history-unread" ] || echo ": main's history could not be read to tell whether an operator removed it before")$([ ! -s "$W/out-of-time" ] || echo ": the job's time for it was spent")): land mode and BATCH_REMOTE are still on. It stays pending and is tried again every run (this run is red); write \`.github/land-audit-stop\` by hand to end it now. $(k stop-unpushed)"
+                echo "::error title=Land audit::the stop could not be written on main (pending, tried again next run)"; break
+              fi
+            done
           elif [ -s "$P" ]; then stopped="- A stop is pending from an earlier MISMATCH, but the switch is \`$MODE\`: not written. $(k "stop-held:$MODE")"
           elif [ -s "$M" ]; then stopped="- Shadow mode (\`.github/land-audit\`: shadow): no stop written. $(k shadow-no-stop)"; fi
           if [ -s "$M" ]; then
@@ -562,13 +717,14 @@ jobs:
         run: |
           b=$(cat "$RUNNER_TEMP/plan/backlog" 2>/dev/null || echo 0)
           if [[ $b =~ ^[1-9][0-9]*$ ]]; then timeout 60 gh workflow run land-audit.yml --repo "${{ github.repository }}" --ref main || true; echo "$b files left queued: next run requested"; fi
-      - name: Red while a stop is pending, the scan is stopped, every file faulted or the census is incomplete
+      - name: Red while a stop is pending (or could not be looked for), the scan is stopped, every file faulted or the census is incomplete
         if: ${{ !cancelled() }}
         env:
           MODE: ${{ needs.plan.outputs.mode }}
         run: |
           T="$RUNNER_TEMP"; bad=0
           if [ -s "$T/pend/failed" ]; then echo "::error title=Land audit::the stop pending from an earlier run is not on main yet"; bad=1; fi
+          if [ -s "$T/pend/unread" ]; then echo "::error title=Land audit::the refs could not be read: a pending stop could not be looked for"; bad=1; fi
           # (a damaged stop-pending.json: red until a dispatch with reset_pending drops it (pending-dropped))
           if [ -s "$T/pend/damaged" ] && [ ! -s "$T/plan/pending-dropped" ]; then echo "::error title=Land audit::stop-pending.json on land-audit-state is damaged: check mismatch.tsv, then dispatch with reset_pending"; bad=1; fi
           if [ -s "$T/out/stop-pending.json" ] && [ "$MODE" = on ]; then echo "::error title=Land audit::a stop is pending (not on main yet)"; bad=1; fi
