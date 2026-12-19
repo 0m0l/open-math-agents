@@ -17,7 +17,7 @@ open Filter Nat
 namespace Green47StepH1
 
 lemma sq_of_even_fact (d : ℕ) (h : ∀ q, Even (d.factorization q)) : IsSquare d := by
-  rcases eq_zero_or_pos d with rfl | hd
+  rcases Nat.eq_zero_or_pos d with rfl | hd
   · exact ⟨0, rfl⟩
   refine ⟨d.factorization.prod (fun p e => p ^ (e / 2)), ?_⟩
   rw [← Finsupp.prod_mul]
@@ -28,6 +28,10 @@ lemma sq_of_even_fact (d : ℕ) (h : ∀ q, Even (d.factorization q)) : IsSquare
   congr 1
   obtain ⟨k, hk⟩ := h p
   omega
+
+lemma jac_one_of_modEq {r b : ℕ} (h : b ≡ 1 [MOD r]) : jacobiSym (b : ℤ) r = 1 := by
+  rw [jacobiSym.mod_left' (by simpa [ModEq, Int.natCast_mod] using congrArg (fun x : ℕ => (x : ℤ)) h),
+    jacobiSym.one_left]
 
 lemma key (d : ℕ) (hd0 : d ≠ 0) (hd : ¬ IsSquare d) :
     ∃ b : ℕ, Odd b ∧ Coprime b (4 * d) ∧ jacobiSym (d : ℤ) b = -1 := by
@@ -71,11 +75,7 @@ lemma key (d : ℕ) (hd0 : d ≠ 0) (hd : ¬ IsSquare d) :
       have hχ : ZMod.χ₈ (b : ZMod 8) = -1 := by
         rw [ZMod.χ₈_nat_mod_eight, hb8']; decide
       rw [hχ, hqo.neg_one_pow, jacobiSym.quadratic_reciprocity_one_mod_four' hrodd hb4,
-        (by
-          have e : (b : ℤ) % r = (1 : ℤ) % r := by
-            have := congrArg (fun x : ℕ => (x : ℤ)) hbr
-            simpa [ModEq, Int.natCast_mod] using this
-          rw [jacobiSym.mod_left' e, jacobiSym.one_left])]
+        jac_one_of_modEq hbr]
       norm_num
   · -- q odd
     have hq2 : q ≠ 2 := by rintro rfl; norm_num at hqodd
