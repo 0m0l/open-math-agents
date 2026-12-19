@@ -29,7 +29,8 @@ theorem inv_insert (x) (B) (hB : ∀ y ∈ B, y < x) :
     have h' := ih (fun y hy => hA y (by simp [hy]))
     simp only [cons_append, inv] at h' ⊢
     have hxa : ¬ x < a := by omega
-    simp [filter_append, hxa, h']
+    rw [h']
+    simp [filter_append, hxa, Nat.add_assoc]
 
 theorem eO_empty (n j) (h : n < j) : eytzingerOrder n j = [] := by
   rw [eytzingerOrder, dif_neg (by omega)]
