@@ -37,7 +37,18 @@ jobs:
       OMA_FC: /mnt/oma/fc
     steps:
       - uses: actions/checkout@v4
-        with: { ref: main, fetch-depth: 1 }
+        with:
+          ref: main
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/
+            /data/
+            /statements/
+            /reductions/
+            /content/proposals/
+            /.github/
       - name: Pinned formal-conjectures
         id: fc
         run: |
@@ -46,7 +57,7 @@ jobs:
           echo "commit=$C" >> "$GITHUB_OUTPUT"
           git init -q "$OMA_FC" && cd "$OMA_FC"
           git remote add origin https://github.com/google-deepmind/formal-conjectures
-          git fetch -q --depth 1 origin "$C" && git checkout -q FETCH_HEAD
+          git fetch -q --no-tags --depth 1 origin "$C" && git checkout -q FETCH_HEAD
       - uses: actions/cache/restore@v4
         id: cache
         with:
@@ -73,6 +84,9 @@ jobs:
         run: |
           grep -v '^#' tools/audit_solved.txt | grep -E "^proofs/[A-Za-z0-9_.'-]+\.lean$" | awk -v s="$SHARD" -v n="$NSHARDS" '(NR-1)%n==s' > /tmp/mine.txt
           echo "$(wc -l < /tmp/mine.txt) files in shard $SHARD"
+          if [ -s /tmp/mine.txt ]; then
+            sed 's|^|/|' /tmp/mine.txt | git sparse-checkout add --stdin
+          fi
           : > results.tsv
           while read -r F; do
             [ -f "$F" ] || { printf '%s\tmissing\tnot on main\n' "$F" >> results.tsv; continue; }
