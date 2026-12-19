@@ -1,16 +1,18 @@
 # The accept lane on the checking box (DRAFT, off by default)
 
-Status: branch `claude/hz-accept-lane-r3` (r2 + the review of 53a5922 + Julian's box answers Q3/Q6/Q7/Q8), for review. Nothing is
+Status: branch `claude/hz-accept-lane-r6` (r3: r2 + the review of 53a5922 + Julian's box answers Q3/Q6/Q7/Q8, rebased onto
+`claude/shadow-accept-r2`), for review. Nothing is
 installed, deployed or switched on. Every switch is off: the site refuses every bearer token until the Worker secret
 `OMA_ACCEPT_LANE_KEYS` holds a key, and `tools/accept_lane.py` exits at once unless `ACCEPT_LANE_ENABLED=1`.
 
-**Rebase note.** r2 is built on `claude/shadow-accept-r1` (08045ec). `claude/shadow-accept-r2` (C1/C2/C3) changes the
-site's accept rule: `env_commit` must be an ancestor of main_state's main, and every prereq blob must equal
-`main_files`; it no longer requires snapshot == env. This branch does not touch that logic and must be rebased onto
-shadow-accept-r2 once that lands (the lane's files do not overlap it: lib/acceptlane.ts, route.ts's lane block and
-main_state case, lib/acceptenv.ts `acceptLaneEnv`). The lane's own checks are already consistent with it: the lane
-never compares snapshot_commit with env_commit, nor judges env_commit or prereq blobs against main (it cannot without
-a clone); it only holds back a proof whose prerequisite is in the same claim, which the site would refuse anyway.
+**Rebase note.** r6 is r3 (LGTM on the lane side) rebased onto `claude/shadow-accept-r2` (a29ee11), whose site rules
+apply to the lane's accepts unchanged: the accept never compares snapshot_commit; `env_commit` must be the index's commit
+(`main_sync`, what `main_state` answers) or attested by the caller as its ancestor (`envOnMain`); every prereq blob must
+equal `main_files`; a file is credited only with `admit: "ok"` (the caller's landing rules on it now: tools/site_batch.sh
+`accept_admit`), else `not_admitted`; the holds and the r7 PR ledger (`pr_ledger_paths`/`pr_ledger_state`) as there. The
+lane sends neither `envOnMain` nor `admit` (it has no clone): as rebased, the site refuses its accepts `not_admitted`
+(nothing credited, every file given back), and an `env_commit` older than the index's commit is `env_commit_unknown`.
+Crediting through the lane needs the lane (or the site) to supply both first; open, not part of this rebase.
 
 ## Modes
 

@@ -30,9 +30,11 @@ run under systemd on the checking box as its own Unix user (docs/accept-lane.md)
             expired, verdict accepted, and seq, path, sha256 and git_blob those of the claimed file. The site checks all
             of it again itself (lib/hzreceipt.ts, lib/acceptshadow.ts): this check only keeps junk off the wire. It
             does NOT compare snapshot_commit with env_commit, nor judge env_commit or the prerequisites' blobs against
-            main: that is the site's rule alone (claude/shadow-accept-r2: env_commit an ancestor of main_state's main,
-            every prereq blob equal to main_files), which the lane cannot see without a clone. It only holds back a
-            file whose prerequisite is in the same claim (not on main yet: the site would refuse it).
+            main: that is the site's rule alone (lib/acceptshadow.ts: env_commit main_state's main, or attested its
+            ancestor with envOnMain; every prereq blob equal to main_files; admit "ok" from the caller's landing rules),
+            which the lane cannot see without a clone. It sends neither envOnMain nor admit, so the site credits none of
+            its accepts yet (not_admitted; docs/accept-lane.md). It only holds back a file whose prerequisite is in the
+            same claim (not on main yet: the site would refuse it).
   accept    the verified accepts in 'accept' calls of at most ACCEPT_LANE_ACCEPT_CHUNK_BYTES (256 KiB; the site reads
             512 KB at most) and 100 files: a file the site answers credited is done (state 'accepted' there, mirrored
             to main later by tools/accept_mirror.sh). Shadow: nothing is credited (would_accept counted), all go back.

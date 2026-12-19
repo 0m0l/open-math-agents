@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { D1SubmitStore } from "../lib/submitstore.ts";
-import { resetAcceptSchema } from "../lib/acceptshadow.ts";
+import { PR_LEDGER_SCHEMA, resetAcceptSchema, resetAcceptUnmirrored } from "../lib/acceptshadow.ts";
 import { LANE_ACTIONS, LANE_RATE_TABLE, LANE_SKIP_TABLE, laneGate, laneKeyName, laneMode, lanePolicy, laneRejections, parseLaneKeys, takeLaneRate } from "../lib/acceptlane.ts";
 import { canonicalJson, parseReceiptKeys, verifyReceipt } from "../lib/hzreceipt.ts";
 
@@ -36,15 +36,23 @@ function d1(db) {
 }
 const STUBS = {
   "@/lib/desk": `export const json = (b, status = 200) => new Response(JSON.stringify(b), { status }); export const guarded = (f) => f;`,
-  "@/lib/ghoidc": `export const verifyWorkflowToken = async (t) => t === "good" ? { repository: "o/r", workflow_ref: "o/r/.github/workflows/batch-pr.yml@refs/heads/main" } : null;`,
+  // (as lib/ghoidc.ts and tests/acceptroute.test.mjs: a token's workflow taken only when the caller's allowed list names
+  // it. "good": the lanes' batch-pr.yml; "ingest": the PR ingester's pr-ingest.yml, for pr_ledger_put only)
+  "@/lib/ghoidc": `export const PR_INGEST_FILE = "pr-ingest.yml";
+    export const verifyWorkflowToken = async (t, allowed = ["verdict.yml", "backlog.yml", "batch-pr.yml"]) => {
+      const w = { good: "batch-pr.yml", ingest: "pr-ingest.yml" }[t];
+      return w && allowed.includes(w) ? { repository: "o/r", workflow_ref: "o/r/.github/workflows/" + w + "@refs/heads/main" } : null;
+    };`,
   "@/lib/submissions": "export const getPrList = async () => null;",
   "@/lib/edgecache": "export const cachedJSON = async (k, t, f) => f();",
   "@/lib/submitenv": `export const submitStore = () => globalThis.__store; export const submitLive = async () => true;
     export const submitLiveStrict = async () => true; export const submitRestoreGuard = async () => ({});
     export const submitRestoreGuardStrict = async () => ({ closed: false, checkpoint: null }); export const mainIndexMaxAgeMs = () => 1800000;
     export const submitSeqMark = { floor: async () => 0, seen: async () => {}, strictFloor: async () => 0 };`,
-  // (the Worker's settings: globalThis.__acc (accept) and globalThis.__lane (the lane's keys and policy), null: off)
+  // (the Worker's settings: globalThis.__acc (accept) and globalThis.__lane (the lane's keys and policy), null: off;
+  // acceptHoldsEnv, as lib/acceptenv.ts: the binding and the two switches whatever OMA_ACCEPT_SHADOW says, from __acc)
   "@/lib/acceptenv": `export const acceptShadowEnv = () => globalThis.__acc ?? null; export const acceptCreditLive = () => !!globalThis.__acc?.credit;
+    export const acceptHoldsEnv = () => globalThis.__acc ? { db: globalThis.__acc.db, credit: !!globalThis.__acc.credit, kill: !!globalThis.__acc.kill } : null;
     export const acceptLaneEnv = () => globalThis.__lane ?? null;`,
 };
 registerHooks({
@@ -68,7 +76,7 @@ const CLAIM = "c20261218120000hzl0a1b2c3d", ENV = "e".repeat(40), STMT = "statem
 const sha = (n) => String(n % 10).repeat(64), blob = (n) => String(n % 10).repeat(40);
 
 async function setup(rows = [[60, "proofs/a.lean"], [61, "proofs/b.lean"], [62, "proofs/c.lean"], [63, "proofs/d.lean"], [64, "proofs/e.lean"], [65, "proofs/f.lean"], [66, "proofs/g.lean"]], pre = null) {
-  resetAcceptSchema();
+  resetAcceptSchema(); resetAcceptUnmirrored();
   const db = new DatabaseSync(":memory:"), dbx = d1(db);
   if (pre) pre(db);   // (a D1 as an earlier migration left it, before the Worker's schema runs)
   globalThis.__store = new D1SubmitStore(dbx);
@@ -81,6 +89,10 @@ async function setup(rows = [[60, "proofs/a.lean"], [61, "proofs/b.lean"], [62, 
     db.prepare("INSERT INTO sub_receipts VALUES (?, ?, 'alice', ?, ?, ?, 'sub1', 'd', 'p', 'h')").run(seq, ISO(-86_400_000), path, blob(seq), sha(seq));
     db.prepare("INSERT INTO sub_queue (seq, submission, state, claim, claim_until, updated_at) VALUES (?, 'sub1', 'claimed', ?, ?, ?)").run(seq, CLAIM, ISO(3600_000), ISO(-60_000));
   }
+  // the PR ledger (pr_ledger_paths, pr_ledger_state: the queue's pr_ledger_put), seeded and fresh, no open pull request:
+  // known for every receipt here, as tests/acceptshadow.test.mjs setup
+  for (const q of PR_LEDGER_SCHEMA) db.exec(q);
+  db.prepare("INSERT INTO pr_ledger_state (k, gen, next_part, parts, seed, seeded, through_at, updated_at) VALUES (1, 1, 1, 1, 1, 1, ?, ?)").run(ISO(0), ISO(0));
   return { db, dbx };
 }
 async function makeKey() {
@@ -100,7 +112,7 @@ const record = (seq, path, o = {}) => ({
   toolchain: "lean-4.33.1", v: 1, verdict: "accepted", ...o,
 });
 const accFor = (dbx, keys, o = {}) => ({ db: dbx, maxAgeMs: 1800000, credit: true, kill: false,
-  prLedger: async (ps) => new Map(ps.map((p) => [p, null])), verify: (rc, e, now) => verifyReceipt(rc, keys, e, now), ...o });
+  verify: (rc, e, now) => verifyReceipt(rc, keys, e, now), ...o });
 const laneOn = (o = {}) => ({ keys: parseLaneKeys({ "hz1-lane-1": H(TOKEN) }), policy: lanePolicy(o.max, o.reject, o.rpm ?? "600", o.shadow), db: null });
 async function poster() {
   const { POST } = await import("../app/api/queue/route.ts");
@@ -316,8 +328,10 @@ test("trust: a lane-key accept credits ONLY a pinned production key's signature 
   globalThis.__acc = accFor(dbx, keys, { credit: true });
   globalThis.__lane = laneOn();
   const post = await poster();
+  // (admit "ok": the site's landing-rules attestation (lib/acceptshadow.ts not_admitted), as tests/acceptshadow.test.mjs;
+  // this test is about the receipt's signature, so every file here is admitted; one without admit is checked below)
   const file = (seq, path, receipt, o = {}) => ({ seq, path, sha256: sha(seq), gitBlob: blob(seq), envCommit: ENV, verdict: "accepted",
-    prereqs: [{ path: STMT, blob: STMT_BLOB }], receipt, ...o });
+    prereqs: [{ path: STMT, blob: STMT_BLOB }], admit: "ok", receipt, ...o });
   const good = await k.sign(record(60, "proofs/a.lean"));
   const forged = { ...(await k.sign(record(61, "proofs/b.lean"))) }; forged.sig = (forged.sig[0] === "A" ? "B" : "A") + forged.sig.slice(1);
   const tampered = { ...(await k.sign(record(62, "proofs/c.lean", { verdict: "rejected", failed_check: "compile" }))) };
@@ -353,6 +367,10 @@ test("trust: a lane-key accept credits ONLY a pinned production key's signature 
   db.exec("UPDATE sub_queue SET claim_until = '" + ISO(3600_000) + "' WHERE seq = 61");
   const [, b2] = await post({ action: "accept", claim: CLAIM, files: [file(61, "proofs/b.lean", undefined)] });
   assert.deepEqual(b2.results.map((r) => [r.seq, r.credited, r.refuse.includes("unsigned")]), [[61, false, true]]);
+  // a good signature without the landing-rules attestation (no admit): refused not_admitted, never credited
+  const good62 = await k.sign(record(62, "proofs/c.lean"));
+  const [, bA] = await post({ action: "accept", claim: CLAIM, files: [file(62, "proofs/c.lean", good62, { admit: undefined })] });
+  assert.deepEqual(bA.results.map((r) => [r.seq, r.credited, r.sigOk, r.refuse.filter((x) => x !== "pr_ledger_unknown")]), [[62, false, true, ["not_admitted"]]]);
   // the test key: its signature verifies (allowed here) yet it is never credited (ACCEPT_CREDITABLE: no hz1-test* key)
   const T = JSON.parse(S.receipts[0].record);
   db.prepare("INSERT INTO sub_receipts VALUES (?, ?, 'alice', ?, ?, ?, 'sub1', 'd', 'p', 'h')").run(T.seq, ISO(-86_400_000), T.path, T.git_blob, T.sha256);
