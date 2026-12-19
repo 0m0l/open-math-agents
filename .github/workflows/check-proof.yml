@@ -145,7 +145,8 @@ jobs:
               verdict, reason = data["verdict"], data["reason"]
               if verdict not in ("accepted", "rejected", "fault") or not isinstance(reason, str):
                   raise ValueError("invalid checker verdict")
-          except (OSError, ValueError, KeyError, TypeError):
+              reason.encode("utf-8")  # JSON escapes can decode to an unpaired surrogate.
+          except (OSError, ValueError, KeyError, TypeError, RecursionError):
               verdict, reason = "fault", "checker produced no verdict"
               path.write_text(json.dumps({"verdict": verdict, "reason": reason}) + "\n", encoding="utf-8")
           print(verdict, "-", reason)

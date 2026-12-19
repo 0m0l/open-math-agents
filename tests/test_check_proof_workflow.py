@@ -32,6 +32,8 @@ class CheckProofWorkflowTest(unittest.TestCase):
         for verdict in (
             None, "", '{"verdict":', "[]", '{"verdict":"accepted"}',
             '{"verdict":"accepted","reason":null}', '{"verdict":"unknown","reason":"fixture"}',
+            json.dumps({"verdict": "accepted", "reason": chr(0xD800)}),
+            "[" * 2000 + "]" * 2000,
         ):
             with self.subTest(verdict=verdict):
                 artifact, log = self.run_record_step(verdict)
@@ -41,10 +43,10 @@ class CheckProofWorkflowTest(unittest.TestCase):
     def test_valid_verdict_is_preserved(self):
         for outcome in ("accepted", "rejected", "fault"):
             with self.subTest(outcome=outcome):
-                original = json.dumps({"verdict": outcome, "reason": "fixture", "log": "extra"})
+                original = json.dumps({"verdict": outcome, "reason": "checked λ", "log": "extra"})
                 artifact, log = self.run_record_step(original)
                 self.assertEqual(artifact, original)
-                self.assertEqual(log, f"{outcome} - fixture\n")
+                self.assertEqual(log, f"{outcome} - checked λ\n")
 
 
 if __name__ == "__main__":
