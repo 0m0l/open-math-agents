@@ -99,11 +99,12 @@ async function get(req: Request) {
  *   mirrored {seqs, mirror_sha, already?, lagSeconds?}: those receipts' bytes are on main in mirror_sha (mirror_state
  *          'done'); idempotent, never a credit: {ok, updated}. Both: 409 accept_killed (the kill switch) or
  *          accept_credit_off (OMA_ACCEPT_CREDIT off)
- *   pr_ledger_put {gen, part, parts, seed, base_gen, final, through_at, rows: [{path, filing_at, pr}]} (or the probe
- *          {probe: true}): the PR ledger bridge (lib/acceptshadow.ts prLedgerPut; Julian's pr-ingest r8 contract,
- *          docs/pr-ledger-put.md), the one action that also takes the PR ingester's pr-ingest.yml@main token: {ok,
- *          applied, throughAt, seeded, gen, doneGen, mainSha}; 400 a bad body or any unknown field; 409 stale_gen,
- *          out_of_order, seed_required or base_gen (nothing written)
+ *   pr_ledger_put {gen, part, parts, seed, base_gen, final, through_at, rows: [{path, filing_at, pr, merged, blob}]}
+ *          (or the probe {probe: true}, or {invalidate: true, reason}): the PR ledger bridge (lib/acceptshadow.ts
+ *          prLedgerPut; Julian's contract 9, pr-ingest r9 docs/pr-ledger-put.md), the one action that also takes the PR
+ *          ingester's pr-ingest.yml@main token: {ok, contract: 9, applied, throughAt, seeded, gen, doneGen, mainSha};
+ *          400 a bad body or any unknown or missing field; 409 stale_gen, seed_required, gen_in_flight, base_gen or
+ *          out_of_order (nothing written)
  *   accept_summary {days?}: the shadow's accuracy over the rows accepted in the last days (1-90, default 7; read only)
  */
 async function post(req: Request) {
@@ -283,15 +284,16 @@ async function post(req: Request) {
       return json({ ok: true, updated });
     }
     case "pr_ledger_put": {
-      // the PR ledger bridge (lib/acceptshadow.ts prLedgerPut): the earliest open pull request per path, pushed from where
+      // the PR ledger bridge (lib/acceptshadow.ts prLedgerPut): per path the earliest pull request that may still land it, pushed from where
       // the writer Postgres is reachable, with the lanes' OIDC identity (checked above); only while the accept is on
       const sh = (await acceptEnv())?.acceptShadowEnv();
       if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
       const put = parsePrLedgerPut(b, now);
-      if (!put) return json({ error: "bad_request", hint: `r8 (docs/pr-ledger-put.md): {probe: true} alone, or {gen, part, parts, seed, base_gen, final, through_at, rows} and no other field: gen 1..2^53-1, 0 <= part < parts, final == (part == parts - 1), base_gen null on a seed and an integer >= 0 on a delta, through_at ISO (not 5 min ahead of now) on the final chunk and null on any other; rows: 0-${PR_LEDGER_MAX_ROWS} of exactly {path, filing_at: ISO or null, pr: integer > 0 or null, both null or both set}, each path once` }, 400);
+      if (!put) return json({ error: "bad_request", hint: `contract 9 (docs/pr-ledger-put.md): {probe: true} alone, {invalidate: true, reason: ^[a-z][a-z0-9-]{0,39}$} alone, or {gen, part, parts, seed, base_gen, final, through_at, rows} and no other field: gen 1..2^53-1, 0 <= part < parts, final == (part == parts - 1), base_gen null on a seed and an integer >= 0 on a delta, through_at ISO (not 5 min ahead of now) on the final chunk and null on any other; rows: 0-${PR_LEDGER_MAX_ROWS} of exactly {path, filing_at: ISO or null, pr: integer > 0 or null (both null or both set), merged: boolean (true only with a filing), blob: 40 lowercase hex or null (set only when merged)}, each path once` }, 400);
       await store.init();   // (main_sync, for mainSha)
-      const r = await prLedgerPut(sh.db, put, now, sh.maxAgeMs);
-      // (409: stale_gen, out_of_order, seed_required or base_gen: nothing written)
+      // (mainSha: the site's main while usable, contract 9's 30 min, whatever the door's own window)
+      const r = await prLedgerPut(sh.db, put, now);
+      // (409: stale_gen, seed_required, gen_in_flight, base_gen or out_of_order: nothing written)
       if ("error" in r) return json(r, 409);
       return json({ ok: true, ...r });
     }

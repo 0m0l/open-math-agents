@@ -34,7 +34,8 @@ when the owner decides to trust the key.
 `sub_accept` per receipt: `would_credit`, `would_credit_sans_ledger` (the same with the PR ledger's reasons,
 `earlier_pr` and `pr_ledger_unknown`, left out) and `refuse_reason` (ALL reasons, comma-joined). The view
 `sub_accept_vs_outcome` adds the real outcome, `agree` and `agree_sans_ledger`. The queue's `accept_summary` reports
-both agreements, disagreements by reason and the mirror lag.
+both agreements, disagreements by reason, the would-have-double-credited cases (`wouldDoubleCredit`, round 4) and the
+mirror lag.
 
 Round 2 (Julian's review of 08045ec, branch `claude/shadow-accept-r2`):
 
@@ -50,48 +51,89 @@ Round 2 (Julian's review of 08045ec, branch `claude/shadow-accept-r2`):
   pending row and its oldest through it, and the lag of the newest 5000 mirrored rows.
 - Migration `0005_sub_accept_fill.sql` (0004 is the hz-accept-lane branch's `0004_sub_lane_rate`).
 
-## PR ledger bridge (`pr_ledger_put`): Julian's pr-ingest r8 contract
+## PR ledger bridge (`pr_ledger_put`): Julian's contract 9 (pr-ingest r9)
 
-The Worker cannot reach the writer Postgres. The PR ingester (`tools/pr_ledger.py` on Julian's `pr-ingest-r8`,
-`.github/workflows/pr-ingest.yml`; the contract is his `docs/pr-ledger-put.md`) pushes per path the earliest OPEN pull
-request into D1 (`pr_ledger_paths`; state in `pr_ledger_head`, rows of a generation in flight in `pr_ledger_stage`:
-migration `0009_pr_ledger_r8.sql`, also created on first use). `pr_ledger_state` (0006) and `pr_ledger` (0003) are unused.
+The Worker cannot reach the writer Postgres. The PR ingester (`tools/pr_ledger.py` on Julian's `pr-ingest-r9`,
+76441df, `.github/workflows/pr-ingest.yml`; the contract is his `docs/pr-ledger-put.md`, "contract 9") pushes per path
+the earliest pull request that may still land it into D1: `pr_ledger_c9_rows` (path, filing_at, pr, merged, blob),
+state in `pr_ledger_c9_head`, rows of a generation in flight in `pr_ledger_c9_stage` (migration
+`0011_pr_ledger_c9.sql`, also created on first use). r8's `pr_ledger_head`/`pr_ledger_stage` (0009), `pr_ledger_paths`
+and `pr_ledger_state` (0006) and `pr_ledger` (0003) are no longer read or written (no DROP): r8 rows carry no
+`merged`/`blob`, r8's head cannot say "no generation open", and a head seeded under r8 must never vouch for rows without
+contract 9's holds. The new head starts unseeded, so the accept reads `pr_ledger_unknown` until the first contract 9
+seed completes.
+
+**One release rule, applied by the site.** The sender never turns a hold into "free". Open PRs hold; closed PRs hold
+until an operator releases them in the writer store (a reopen voids that release); a merged row (`merged: true`) holds
+until the site's usable main has the path at exactly the row's `blob` (`blob` null: the merge deleted the path, and the
+main lacks it).
 
 ```json
 {"action": "pr_ledger_put", "oidc": "<pr-ingest.yml or batch-pr.yml OIDC token on main>",
  "gen": 1766102400000, "part": 0, "parts": 2, "seed": true, "base_gen": null, "final": false, "through_at": null,
- "rows": [{"path": "proofs/x.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 123},
-          {"path": "proofs/y.lean", "filing_at": null, "pr": null}]}
+ "rows": [{"path": "proofs/x.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 123, "merged": false, "blob": null},
+          {"path": "proofs/m.lean", "filing_at": "2026-12-18T09:00:00.000Z", "pr": 124, "merged": true,
+           "blob": "0123456789abcdef0123456789abcdef01234567"},
+          {"path": "proofs/y.lean", "filing_at": null, "pr": null, "merged": false, "blob": null}]}
 ```
 
 - Identity: `pr-ingest.yml@main` (this action ONLY: `verifyWorkflowToken`'s allowed list, lib/ghoidc.ts) or the lanes'
   `batch-pr.yml@main`. Every other action and route refuses a pr-ingest.yml token. 401 without one. 404 while shadow and
   credit are off.
-- Probe: `{"probe": true}` and nothing else. Changes nothing; answers the state.
-- 400: any other field than the eight (beside `action` and `oidc`), wrong types, `final` != (`part == parts-1`),
-  `through_at` missing on the final chunk or set on another, more than 5 min ahead, `base_gen` set on a seed or not an
-  integer >= 0 on a delta, bad rows (at most 2000, each path once, exactly `{path, filing_at, pr}`, `pr` null exactly
-  when `filing_at` is).
-- 409 (nothing written), in this order: chunk 0 with `gen` <= the site's gen: `stale_gen`; a later chunk of another
-  gen, part, seed, parts or base_gen than the one in flight: `out_of_order`; a delta before the site is seeded:
-  `seed_required`; **a delta's chunk 0 while a generation is in flight (`gen != doneGen`): `seed_required`** (r2 review
-  P1-c; stricter than r8's section 4, which the r8 sender meets: it seeds after any 409); a delta whose `base_gen` is not
-  `doneGen`: `base_gen`.
-- **Staged (r2 review P1-c):** a chunk's rows go to `pr_ledger_stage`; the final chunk moves the generation's rows into
-  `pr_ledger_paths` in its own transaction, then a seed sets `seeded`, `through_at` = max(old, its through_at),
-  `doneGen` = gen. Chunk 0 of a new generation drops what a generation cut short left staged. One `json_each` insert
-  per chunk.
-- Answer `{ok, applied, throughAt, seeded, gen, doneGen, mainSha}`. `mainSha` is the commit the site's index of main
-  describes, only while usable (no sync pending, a 40-hex commit, observed within the index's max age and not ahead of
-  now), else null: the ingester releases a merged PR's paths once its merge is in it.
-- The accept reads it in its own D1 statement, after the signature: `pr_ledger_unknown` unless seeded, no generation
-  in flight (`gen == doneGen`), `through_at` set and at most 60 min old, and `received_at` <= `through_at`; else
-  `earlier_pr` when the path's open PR was filed at or before the receipt was received.
-- Checked against r8 (fef77c27): r8's own sender tests (`tests/test_pr_ledger.py`) run with every FakeSite post also
-  answered by this receiver (a local bridge, no network): no difference in any answer, 409, state or row.
-- Migration numbers: D1 `migrations/submissions/` 0005, 0006 and 0009 here; claude/hz-accept-lane-r6 (e9c582d, built
-  on a29ee11) holds 0002-0008 in one sequence (0007 sub_lane_skip, 0008 sub_lane_skip2), so 0009 is the next free;
-  039/040 are Postgres (another directory and database).
+- Probe: `{"probe": true}` and nothing else (beside `action`, `oidc`). Changes nothing; answers the state.
+- Invalidate: `{"invalidate": true, "reason": "<^[a-z][a-z0-9-]{0,39}$>"}` and nothing else. One transaction:
+  `seeded = false`, no generation open (its later chunks get 409 `out_of_order`, its staged rows are dropped); `gen`,
+  `doneGen`, `through_at` and the rows are kept. Unknown until a later seed's final chunk. Idempotent. The sender sends
+  it after any failed or unpublishable cycle.
+- 400: any missing or other field than the eight (beside `action` and `oidc`), wrong types, `final` != (`part ==
+  parts-1`), `through_at` missing on the final chunk or set on another, more than 5 min ahead, `base_gen` set on a seed
+  or not an integer >= 0 on a delta, bad rows (at most 2000, each path once, exactly `{path, filing_at, pr, merged,
+  blob}`; `pr` null exactly when `filing_at` is; `merged` a boolean, true only with a filing; `blob` null or 40
+  lowercase hex, set only when `merged`).
+- 409 (nothing written), in contract 9's order. Chunk 0: `gen` <= the site's gen: `stale_gen`; a delta while not seeded
+  (never, or invalidated): `seed_required`; a delta while a generation is in flight (`gen != doneGen`):
+  `gen_in_flight`; a delta whose `base_gen` is not `doneGen`: `base_gen`. A later chunk: no generation open, or another
+  gen, part, seed, parts or base_gen than the one in flight: `out_of_order`. The same conditions guard the write itself
+  (the head's conditional upsert, in the request's one batch): a request that lost a race is answered from the state it
+  lost to and writes nothing. (r3 answered `seed_required` for a delta over a generation in flight: the same rule,
+  contract 9's code now.)
+- **Staged until final (r2 review P1-c; Julian, 19 Dec: compatible with contract 9):** a chunk's rows go to
+  `pr_ledger_c9_stage`; the final chunk moves the generation's rows into `pr_ledger_c9_rows` in its own transaction and
+  sets `doneGen` = gen, no generation open, and `through_at`: a seed's OWN claim (even an older one: a store reset is
+  published as it is), a delta's max(old, its). A seed's final chunk sets `seeded`. Chunk 0 of a new generation drops
+  what a generation cut short left staged. Contract 9 upserts at every chunk; since its reader reads unknown while
+  `gen != doneGen`, no read can tell the two apart.
+- Answer (every 200) `{ok, contract: 9, applied, throughAt, seeded, gen, doneGen, mainSha}`. `mainSha` is the commit the
+  site's index of main describes while that main is **usable** (no sync pending, a 40-hex commit, confirmed within
+  **30 min** and not ahead of now; contract 9's `MAIN_USABLE`, whatever the Worker's own index window), else an
+  explicit `null`. The sender only logs it.
+- The accept reads it in its own D1 statement, after the signature (`ledgerKnown`, `ledgerFiling` in
+  lib/acceptshadow.ts, the same SQL `prLedgerRead` runs): `pr_ledger_unknown` unless seeded, `gen == doneGen`,
+  `through_at` set and at most 60 min old, `received_at` <= `through_at`, AND the site's main usable (above). Else
+  `earlier_pr` when the path's row is a filing at or before the receipt was received: any row with a `filing_at`,
+  except a merged row whose blob the usable main (`main_files` at `main_sync.load_gen`) has at the path (blob null: the
+  main lacks the path).
+- Tests: Julian's 13 vectors (section 11) are `tests/acceptledger9.test.mjs` (a real accept for each read). His r9 sender
+  tests (`tests/test_pr_ledger.py`) were run with every FakeSite post and read also answered by this receiver and its
+  reader (a local bridge, offline): no difference in any answer, 409, state, row or read.
+- Migration numbers: D1 `migrations/submissions/` 0005, 0006, 0009 and 0011 here; 0010 is claude/hz-accept-lane-r7's
+  `main_sync_hist`; 039/040 are Postgres (another directory and database).
+
+## Round 4 (contract 9; Julian's answers of 19 Dec 2026)
+
+- The PR ledger follows contract 9 (above). `path_on_main` is unchanged (Julian: kept as is for now).
+- **Would-have-double-credited (go-live gate).** In the shadow, a row that would have been credited at acceptance (its
+  first evaluation with `would_credit = 1`, `sub_accept_double.credit_at`) and THEN hits `path_on_main` (main got the
+  path with other bytes: a later evaluation of the same receipt refuses it `path_on_main`, or, while its real outcome is
+  open, the index of main holds the path with a blob that is not the row's) is recorded once in `sub_accept_double`
+  (`double_at`, `double_why`: `path_on_main` or `main_other_bytes`) and counted by `accept_summary` as
+  `wouldDoubleCredit` (the first 50 listed in `wouldDoubleCreditRows`). Go-live requires it 0, or each case explained.
+  Conservative: another site receipt of the same path landing other bytes before the row's outcome counts too.
+- **After go-live a credit is never revoked automatically.** A row credited at acceptance whose path main then holds
+  with other bytes keeps its credit and stays on the normal landing path (the mirror sees a conflict), with a red
+  ALERT for a person to decide. This is the rule; round 4 adds no alert code (where the live conflict raises it is the
+  mirror's, open). Nothing in the accept, the mirror actions, the ledger or the summary changes a credit, a queue state
+  or points; the double-credit record is bookkeeping on shadow rows only (`mirror_state` NULL).
 
 ## Round 3 (Julian's review of claude/shadow-accept-r2 @ a29ee11)
 
@@ -106,7 +148,7 @@ migration `0009_pr_ledger_r8.sql`, also created on first use). `pr_ledger_state`
   has the path with other bytes: a replacement is never credited at acceptance and stays on the normal landing path
   (`path_landed` counts site receipts only, so a shorter proof over a PR-merged file was credited and the mirror saw a
   conflict forever). The same blob is not refused; a null git_blob is. Not a ledger reason.
-- P1-c the ledger: staged rows and the stricter `seed_required` (above).
+- P1-c the ledger: staged rows and the stricter `seed_required` (above; contract 9 names it `gen_in_flight`).
 - P1-d re-check mismatches: sent BEFORE the accept (their own call, from the runner's recheck outbox
   `<git dir>/oma-recheck-outbox.jsonl` or `SITE_RECHECK_OUTBOX`, 3 tries, dropped only on HTTP 200, sent again by every
   later landing step and run); a run that saw a mismatch, or a runner whose outbox holds one (or cannot be read), sends
