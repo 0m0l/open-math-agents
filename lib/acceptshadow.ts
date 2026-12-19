@@ -46,10 +46,14 @@
  *                       is not coverage: a pull request filed after through_at is not in it; review P1-1); never credited
  *                       without it
  * The ledger is read in the same D1 transaction as the row, after the receipt's signature was checked (review P1-1).
- *   not_admitted        the lane did not say its own landing rules admit the file now (admit "ok": a replacement keeps
- *                       main's -- Credit: and -- Source: lines, the proof admission rules are unchanged, a new proof's
- *                       statement is not flagged in review, no land audit stop: tools/site_batch.sh accept_admit, the rules
- *                       plan() applies before a landing; review P1-4)
+ *   not_admitted        the landing rules do not admit the file now (admit "ok": a replacement keeps main's -- Credit:
+ *                       and -- Source: lines, the proof admission rules are unchanged, a new proof's statement is not
+ *                       flagged in review, no land audit stop: tools/site_batch.sh accept_admit, the rules plan() applies
+ *                       before a landing; review P1-4). A GitHub lane (OIDC) sends its own accept_admit; for the accept
+ *                       lane (a lane key) the site decides it and envOnMain itself (lib/acceptadmit.ts laneAdmit) and
+ *                       ignores the lane's. Always recorded with "admit:<code>" (admitCode), the reason
+ *   admit:<code>        the not_admitted reason (lib/acceptadmit.ts codes, accept_admit's, or none); acceptSummary's
+ *                       notAdmitted counts the rows per code and how many would credit were they admitted
  *   prereqs_too_many    more than ACCEPT_MAX_PREREQS prerequisites (never cut: review P1-7)
  * snapshot_commit is stored only (hz1 reuses a snapshot whose tools/, data/, statements/ and reductions/ trees match
  * env_commit's; it is never compared with main): env_commit is judged as above, and every prerequisite's blob against
@@ -132,6 +136,11 @@ export const ACCEPT_LEDGER_REASONS = ["earlier_pr", "pr_ledger_unknown"] as cons
 /** At most this many prerequisites a file (more: prereqs_too_many, never cut). */
 export const ACCEPT_MAX_PREREQS = 100;
 
+/** A not_admitted reason's code for the row: the admit sent when it is a plain code ([a-z0-9_], at most 40), "none" when
+ *  none was sent, else "other" (never free text in refuse_reason). */
+export function admitCode(a: string | null): string {
+  return a === null ? "none" : /^[a-z0-9_]{1,40}$/.test(a) ? a : "other";
+}
 export function acceptShadowOn(v: unknown): boolean { return String(v ?? "").trim() === "1"; }
 /** OMA_ACCEPT_CREDIT, the LIVE switch (default off; the owner's and Julian's go): "1" only. */
 export const acceptCreditOn = acceptShadowOn;
@@ -284,7 +293,8 @@ export async function acceptShadow(db: D1Like, claim: string, files: AcceptFile[
     if (unknownPre) js.push("prereqs_unknown");
     else if (tooMany) js.push("prereqs_too_many");
     else if (pre === null) js.push("prereq_unreadable");
-    if (f.admit !== "ok") js.push("not_admitted");
+    // (with its reason, "admit:<code>": the caller's code, or "none" when it sent none; the summary counts them per code)
+    if (f.admit !== "ok") js.push("not_admitted", `admit:${admitCode(f.admit)}`);
     if (rc.ok && verdict === "accepted" && checker === null) js.push("checker_unknown");
     sigOk.set(f.seq, rc.ok);
     const r = rc as { bytes?: string };
@@ -388,7 +398,8 @@ export async function acceptRecheck(db: D1Like, items: { seq: number; match: boo
  * (refused but landed: each of its reasons once; would credit but rejected: 'would_credit'), the rows still undecided,
  * and the mirror's lag (accepted_at -> mirror_at: done rows' median and largest, pending rows' count and oldest).
  * sansLedger: the same agreement for would_credit_sans_ledger (the PR ledger's reasons left out, ACCEPT_LEDGER_REASONS;
- * its byReason without them), and wouldCredit / wouldCreditSansLedger: how many rows each would credit.
+ * its byReason without them), and wouldCredit / wouldCreditSansLedger: how many rows each would credit. notAdmitted: per
+ * not_admitted code (admit:<code>), the rows and how many would credit (and would credit sans ledger) were they admitted.
  */
 export async function acceptSummary(db: D1Like, now: Date) {
   await ensureAcceptSchema(db);
@@ -403,11 +414,23 @@ export async function acceptSummary(db: D1Like, now: Date) {
   let rows = 0, decided = 0, agree = 0, undecided = 0, wouldCredit = 0, wouldCreditSansLedger = 0, agreeSans = 0;
   const byReason: Record<string, number> = {}, byReasonSans: Record<string, number> = {};
   const ledgerReason = new Set<string>(ACCEPT_LEDGER_REASONS);
+  // not_admitted per code (admit:<code>; a row of before r7 with no code: "unknown"): rows, and how many would credit
+  // were they admitted (no other reason) and the same with the PR ledger's reasons left out too
+  const notAdmitted: Record<string, { rows: number; wouldCredit: number; wouldCreditSansLedger: number }> = {};
   for (const x of g.results ?? []) {
     const n = Number(x.n), wc = Number(x.would_credit) === 1, ws = Number(x.would_credit_sans_ledger) === 1, oc = x.outcome as string | null;
     rows += n;
     if (wc) wouldCredit += n;
     if (ws) wouldCreditSansLedger += n;
+    const rs = String(x.refuse_reason ?? "").split(",").filter(Boolean);
+    if (rs.includes("not_admitted")) {
+      const code = rs.find((r) => r.startsWith("admit:"))?.slice(6) || "unknown";
+      const rest = rs.filter((r) => r !== "not_admitted" && !r.startsWith("admit:"));
+      const e = (notAdmitted[code] ??= { rows: 0, wouldCredit: 0, wouldCreditSansLedger: 0 });
+      e.rows += n;
+      if (!rest.length) e.wouldCredit += n;
+      if (!rest.some((r) => !ledgerReason.has(r))) e.wouldCreditSansLedger += n;
+    }
     if (oc !== "landed" && oc !== "rejected") { undecided += n; continue; }
     decided += n;
     const all = String(x.refuse_reason ?? "").split(",").filter(Boolean);
@@ -425,7 +448,7 @@ export async function acceptSummary(db: D1Like, now: Date) {
   const oldestPendingS = pending && typeof p0.oldest === "string" ? Math.round((now.getTime() - Date.parse(p0.oldest)) / 1000) : null;
   lags.sort((a, b) => a - b);
   return {
-    rows, decided, agree, disagree: decided - agree, undecided, byReason, wouldCredit, wouldCreditSansLedger,
+    rows, decided, agree, disagree: decided - agree, undecided, byReason, wouldCredit, wouldCreditSansLedger, notAdmitted,
     sansLedger: { agree: agreeSans, disagree: decided - agreeSans, byReason: byReasonSans },
     mirror: { done: lags.length, medianLagS: lags.length ? lags[Math.floor(lags.length / 2)] : null, maxLagS: lags.length ? lags[lags.length - 1] : null, pending, oldestPendingS },
   };

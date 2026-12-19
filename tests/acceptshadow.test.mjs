@@ -500,7 +500,7 @@ test("the shadow next to the real outcome: filled by the next accept call, count
   // the view reads the live outcome at once; the columns are filled by the next accept call
   const sum = await acceptSummary(t.dbx, NOW);
   assert.deepEqual({ ...sum, mirror: undefined }, { rows: 5, decided: 4, agree: 2, disagree: 2, undecided: 1, byReason: { would_credit: 1, unsigned: 1 },
-    wouldCredit: 3, wouldCreditSansLedger: 3, sansLedger: { agree: 2, disagree: 2, byReason: { would_credit: 1, unsigned: 1 } }, mirror: undefined });
+    wouldCredit: 3, wouldCreditSansLedger: 3, notAdmitted: {}, sansLedger: { agree: 2, disagree: 2, byReason: { would_credit: 1, unsigned: 1 } }, mirror: undefined });
   await run(t, [await sig(file(104, "proofs/e.lean"))], new Date(NOW.getTime() + 1000));
   assert.deepEqual(t.db.prepare("SELECT seq, outcome, outcome_sha, outcome_reason FROM sub_accept ORDER BY seq").all().map((x) => ({ ...x })), [
     { seq: 100, outcome: "landed", outcome_sha: "a".repeat(40), outcome_reason: null }, { seq: 101, outcome: "rejected", outcome_sha: null, outcome_reason: "compile error" },
@@ -566,7 +566,7 @@ test("no ledger (pr_ledger_unknown on every row): would_credit_sans_ledger and t
     { seq: 110, agree: 0, agree_sans_ledger: 1 }, { seq: 111, agree: 0, agree_sans_ledger: 0 }, { seq: 112, agree: 1, agree_sans_ledger: 0 }, { seq: 113, agree: 1, agree_sans_ledger: 1 }]);
   const sum = await acceptSummary(t.dbx, NOW);
   assert.deepEqual({ ...sum, mirror: undefined }, { rows: 4, decided: 4, agree: 2, disagree: 2, undecided: 0, byReason: { pr_ledger_unknown: 2, unsigned: 1 },
-    wouldCredit: 0, wouldCreditSansLedger: 2, sansLedger: { agree: 2, disagree: 2, byReason: { unsigned: 1, would_credit: 1 } }, mirror: undefined });
+    wouldCredit: 0, wouldCreditSansLedger: 2, notAdmitted: {}, sansLedger: { agree: 2, disagree: 2, byReason: { unsigned: 1, would_credit: 1 } }, mirror: undefined });
 });
 
 // --- the kill switch and the runner re-check --------------------------------------------------------------------------
@@ -677,7 +677,8 @@ test("P1-4 (reproduced first): a file the lane's own landing rules do not admit 
   // (08045ec credited a shorter replacement that dropped main's -- Credit: line: the lane's header rule runs only in plan())
   const res = await run(t, [await sig(file(190, "proofs/a.lean", { admit: "replacement proof for proofs/a.lean must preserve existing -- Credit: and -- Source: header lines" })),
     await sig(file(191, "proofs/b.lean", { admit: undefined })), await sig(file(192, "proofs/c.lean"))]);
-  assert.deepEqual(res.map((r) => [r.seq, r.refuse, r.credited]), [[190, ["not_admitted"], false], [191, ["not_admitted"], false], [192, [], true]]);
+  // (r7: with its reason code: a code the lane did not send as one is "other", none sent "none")
+  assert.deepEqual(res.map((r) => [r.seq, r.refuse, r.credited]), [[190, ["not_admitted", "admit:other"], false], [191, ["not_admitted", "admit:none"], false], [192, [], true]]);
   assert.deepEqual(t.db.prepare("SELECT seq, state FROM sub_queue ORDER BY seq").all().map((x) => [x.seq, x.state]), [[190, "claimed"], [191, "claimed"], [192, "accepted"]]);
 });
 

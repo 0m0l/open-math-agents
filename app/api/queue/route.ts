@@ -7,6 +7,7 @@ import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, su
 import { PR_LEDGER_MAX_ROWS, acceptKillRecord, acceptRecheck, acceptShadow, acceptSummary, ensureAcceptSchema, parseAcceptFiles, parsePrLedgerPut, prLedgerPut } from "@/lib/acceptshadow";
 import { acceptHolds } from "@/lib/acceptholds";
 import { laneGate, laneKeyName, laneMode, laneRejections, laneSkipMarks, takeLaneRate, type LaneMode } from "@/lib/acceptlane";
+import { laneAdmit } from "@/lib/acceptadmit";
 import { isShorter, mainInvalidateAction, mainStateAction, mainSyncAction, normLen } from "@/lib/mainindex";
 // (the workflows whose OIDC token the queue takes: the lanes' batch-pr.yml; and, for pr_ledger_put only, the PR ingester)
 const QUEUE_FILES: readonly string[] = ["batch-pr.yml"];
@@ -92,7 +93,8 @@ async function get(req: Request) {
  *          sigOk, credited}]}.
  *          With OMA_ACCEPT_CREDIT "1" (LIVE, off by default): a file whose row says would_credit with a production receipt,
  *          still held by this claim, becomes 'accepted' (final, credit owed, mirror pending) in the same batch;
- *          credited: true for each such file (shadow: false)
+ *          credited: true for each such file (shadow: false). With a lane key (the accept lane): admit and envOnMain are
+ *          the site's own (lib/acceptadmit.ts laneAdmit), the lane's ignored; refuse carries "admit:<code>"
  *   mirror_pending {limit, after?}: the bulk mirror's work list (tools/accept_mirror.sh; read only): {ok, more, files:
  *          [{seq, path, sha256, gitBlob, content, acceptedAt, envCommit, receipt: {record, sig, key_id}}]}, ascending seq
  *   mirrored {seqs, mirror_sha, already?, lagSeconds?}: those receipts' bytes are on main in mirror_sha (mirror_state
@@ -285,8 +287,15 @@ async function post(req: Request) {
       const kill = sh.kill ? "OMA_ACCEPT_KILL" : await acceptKillRecord(sh.db);
       if (kill) return json({ error: "accept_killed", kill }, 503);
       if (typeof b.claim !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(b.claim)) return json({ error: "bad_request", hint: "claim: 8-64 [A-Za-z0-9_-]" }, 400);
-      const files = parseAcceptFiles(b.files);
+      let files = parseAcceptFiles(b.files);
       if (!files) return json({ error: "bad_request", hint: "files: 1-200 of {seq, path, sha256, ...}" }, 400);
+      if (lane) {
+        // the accept lane (a lane key): admit and envOnMain are the site's own (lib/acceptadmit.ts), from the signed
+        // receipt, main_sync, main_sync_hist and main_files; whatever the lane sent for them is ignored
+        const ad = await laneAdmit(sh.db, files, now, sh.verify);
+        files = ad.files;
+        console.log({ event: "queue_lane_admit", mode: lane, main: ad.main, admit: ad.codes });
+      }
       // OMA_ACCEPT_CREDIT on: also credited at acceptance, in the same batch, each file only on its own row's evaluation
       // (lib/submitstore.ts acceptCreditStmts); off: shadow only
       const live = sh.credit ? (seq: number, claim: string, at: Date) => store.acceptCreditStmts(seq, claim, at) : undefined;

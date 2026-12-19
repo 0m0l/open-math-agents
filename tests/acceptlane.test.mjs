@@ -85,6 +85,10 @@ async function setup(rows = [[60, "proofs/a.lean"], [61, "proofs/b.lean"], [62, 
   db.prepare("INSERT INTO main_sync (k, commit_sha, synced_at, observed_at, obs_commit, gen, load_gen) VALUES (1, ?, ?, ?, ?, 3, 2)")
     .run(ENV, ISO(-60_000), ISO(-60_000), ENV);
   db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 2)").run(STMT, STMT_BLOB);
+  // (the index commit in main_sync_hist with its facts, as a sync's publish records it: no land stop, nothing flagged;
+  // the site's own admission of a lane's files, lib/acceptadmit.ts, reads them)
+  db.prepare("INSERT INTO main_sync_hist (commit_sha, first_at, last_at, land_stop, rules, flagged) VALUES (?, ?, ?, 0, ?, '[]')")
+    .run(ENV, ISO(-60_000), ISO(-60_000), `tools/lint.py=${"6".repeat(40)};tools/large_proofs.txt=${"7".repeat(40)}`);
   for (const [seq, path] of rows) {
     db.prepare("INSERT INTO sub_receipts VALUES (?, ?, 'alice', ?, ?, ?, 'sub1', 'd', 'p', 'h')").run(seq, ISO(-86_400_000), path, blob(seq), sha(seq));
     db.prepare("INSERT INTO sub_queue (seq, submission, state, claim, claim_until, updated_at) VALUES (?, 'sub1', 'claimed', ?, ?, ?)").run(seq, CLAIM, ISO(3600_000), ISO(-60_000));
@@ -328,8 +332,8 @@ test("trust: a lane-key accept credits ONLY a pinned production key's signature 
   globalThis.__acc = accFor(dbx, keys, { credit: true });
   globalThis.__lane = laneOn();
   const post = await poster();
-  // (admit "ok": the site's landing-rules attestation (lib/acceptshadow.ts not_admitted), as tests/acceptshadow.test.mjs;
-  // this test is about the receipt's signature, so every file here is admitted; one without admit is checked below)
+  // (admit "ok" sent by the lane is ignored since r7: the site admits each file itself (lib/acceptadmit.ts), and every
+  // file here passes its checks; this test is about the receipt's signature. One sent without admit is checked below)
   const file = (seq, path, receipt, o = {}) => ({ seq, path, sha256: sha(seq), gitBlob: blob(seq), envCommit: ENV, verdict: "accepted",
     prereqs: [{ path: STMT, blob: STMT_BLOB }], admit: "ok", receipt, ...o });
   const good = await k.sign(record(60, "proofs/a.lean"));
@@ -351,7 +355,9 @@ test("trust: a lane-key accept credits ONLY a pinned production key's signature 
     file(66, "proofs/g.lean", wrongBytes, { sha256: sha(7), gitBlob: blob(7) }),
   ] });
   assert.equal(st, 200);
-  const by = Object.fromEntries(body.results.map((r) => [r.seq, [r.credited, r.sigOk, r.refuse.filter((x) => x !== "pr_ledger_unknown")]]));
+  // (a receipt refused here is also not admitted by the site: no signed env_commit to judge, admit:receipt_refused)
+  assert.ok(body.results.every((r) => r.sigOk || (r.refuse.includes("not_admitted") && r.refuse.includes("admit:receipt_refused"))));
+  const by = Object.fromEntries(body.results.map((r) => [r.seq, [r.credited, r.sigOk, r.refuse.filter((x) => !["pr_ledger_unknown", "not_admitted", "admit:receipt_refused"].includes(x))]]));
   assert.deepEqual(by, {
     60: [true, true, []],
     61: [false, false, ["bad_sig"]],
@@ -367,17 +373,18 @@ test("trust: a lane-key accept credits ONLY a pinned production key's signature 
   db.exec("UPDATE sub_queue SET claim_until = '" + ISO(3600_000) + "' WHERE seq = 61");
   const [, b2] = await post({ action: "accept", claim: CLAIM, files: [file(61, "proofs/b.lean", undefined)] });
   assert.deepEqual(b2.results.map((r) => [r.seq, r.credited, r.refuse.includes("unsigned")]), [[61, false, true]]);
-  // a good signature without the landing-rules attestation (no admit): refused not_admitted, never credited
+  // a good signature without the lane's landing-rules attestation (no admit): r6 refused it not_admitted; since r7 the
+  // site's own admission decides (lib/acceptadmit.ts, tests/acceptadmit.test.mjs), and admits it
   const good62 = await k.sign(record(62, "proofs/c.lean"));
   const [, bA] = await post({ action: "accept", claim: CLAIM, files: [file(62, "proofs/c.lean", good62, { admit: undefined })] });
-  assert.deepEqual(bA.results.map((r) => [r.seq, r.credited, r.sigOk, r.refuse.filter((x) => x !== "pr_ledger_unknown")]), [[62, false, true, ["not_admitted"]]]);
+  assert.deepEqual(bA.results.map((r) => [r.seq, r.credited, r.sigOk, r.refuse.filter((x) => x !== "pr_ledger_unknown")]), [[62, true, true, []]]);
   // the test key: its signature verifies (allowed here) yet it is never credited (ACCEPT_CREDITABLE: no hz1-test* key)
   const T = JSON.parse(S.receipts[0].record);
   db.prepare("INSERT INTO sub_receipts VALUES (?, ?, 'alice', ?, ?, ?, 'sub1', 'd', 'p', 'h')").run(T.seq, ISO(-86_400_000), T.path, T.git_blob, T.sha256);
   db.prepare("INSERT INTO sub_queue (seq, submission, state, claim, claim_until, updated_at) VALUES (?, 'sub1', 'claimed', ?, ?, ?)").run(T.seq, CLAIM, ISO(3600_000), ISO(-60_000));
   const [, b3] = await post({ action: "accept", claim: CLAIM, files: [{ seq: T.seq, path: T.path, sha256: T.sha256, receipt: { record: S.receipts[0].record, sig: S.receipts[0].sig, key_id: S.key_id } }] });
   assert.deepEqual([b3.results[0].seq, b3.results[0].credited], [T.seq, false], "a test-key receipt is never credited");
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sub_queue WHERE state = 'accepted'").get().n, 1, "only the good receipt");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sub_queue WHERE state = 'accepted'").get().n, 2, "only the good receipts (60, 62)");
 });
 
 test("rejections (live): the site verifies the hz1 signature itself; unsigned, forged or mismatched -> a defer, never a rejection", async () => {
