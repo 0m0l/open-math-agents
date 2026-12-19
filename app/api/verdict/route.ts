@@ -109,7 +109,8 @@ async function post(req: Request) {
     if (!rec) return json({ error: "no_such_receipt" }, 404);
     if (rec.state !== "landed" || rec.landedSha !== b.mergeSha) return json({ error: "not_landed", hint: "report the landing to /api/queue first" }, 409);
     pr = receiptAsPr(rec, SITE, b.status === "modified" ? "modified" : "added");
-    claimed = { source: rec.content, blob: rec.gitBlob };
+    // (a body kept in the files' bucket that could not be read now: GitHub's copy only, never an empty payload)
+    claimed = rec.bodyUnavailable ? null : { source: rec.content, blob: rec.gitBlob };
     // the landing commit's time (tools/site_batch.sh), else when the site recorded the landing
     mergedAt = mergeTime(b.mergedAt) ?? mergeTime(rec.landedAt);
   } else {

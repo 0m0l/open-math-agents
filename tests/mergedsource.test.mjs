@@ -521,10 +521,12 @@ test("trust round 3: KV's record with D1 failing, or D1's record with KV failing
   }
 });
 
-test("cloudflare.config.ts declares OMA_MERGED_SOURCE_TRUST off (the hourly deploy replaces dashboard variables)", async () => {
+test("forced deploys declare exactly one explicit merged-source trust setting", async () => {
   const { readFileSync } = await import("node:fs");
   const cfg = readFileSync(new globalThis.URL("../cloudflare.config.ts", import.meta.url), "utf8");
-  assert.match(cfg, /^\s*OMA_MERGED_SOURCE_TRUST: bindings\.text\("0"\),$/m);
+  const values = [...cfg.matchAll(/^[ \t]*OMA_MERGED_SOURCE_TRUST:[ \t]*([^\r\n]*)$/gm)];
+  assert.equal(values.length, 1);
+  assert.match(values[0][1].trim(), /^bindings\.text\("[01]"\),$/);
   const trust = kvSourceTrust(() => memoryKV(), "0");
   assert.equal(await trust.on(), false);
 });

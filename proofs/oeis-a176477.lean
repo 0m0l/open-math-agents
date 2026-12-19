@@ -1,5 +1,16 @@
 import OMAStatements.S_oeis_a176477
 import Mathlib
+open Array renaming getElem?_eq_none → 𝒱,getElem?_push → 𝒴,getElem?_eq_getElem → 𝓄,ofFn → 𝔃
+open Bool renaming and_eq_true → 𝓇,or_eq_true → 𝓻
+open Complex renaming I → 𝒷,I_sq → 𝓓,mul_re → 𝓠,re → 𝓿
+open Finset renaming prod_congr → 𝒝,sum_congr → 𝒞,mem_range → 𝒠,prod_mul_distrib → 𝒡,mul_sum → 𝒣,sum_range_succ → 𝒥,prod_range_succ → 𝒨,prod_range_reflect → 𝒳,sum_sub_distrib → 𝒶,prod_ne_zero_iff → 𝓆,sum_eq_single → 𝓋,induction_on → 𝓏,prod_insert → 𝓒,prod_const → 𝓔,card_range → 𝓖,prod_pow → 𝓛,sum_range_reflect → 𝓥,sum_range_succ' → 𝓨,sum_add_distrib → 𝓩,sum_insert → 𝓲,sum_filter → 𝓳,sum_comm → 𝓶,sum_mul → 𝓷,mem_Ico → 𝓸,sum_range_add → 𝔌,sum_nonneg → 𝔍,sum_neg_distrib → 𝔎,sum_eq_zero → 𝔏,sum_bij → 𝔐,sum_Ico_eq_sum_range → 𝔑,single_le_sum → 𝔒,prod_range_add → 𝔓,prod_pos → 𝔔,mem_univ → 𝔕,mem_insert_self → 𝔖,mem_insert_of_mem → 𝔗,mem_filter → 𝔘
+open Int renaming cast_natCast → 𝒲,cast_prod → 𝒺,toNat_of_nonneg → 𝒽,cast_mul → 𝓁,emod_lt_of_pos → 𝓃,emod_nonneg → 𝓉,emod_add_mul_ediv → 𝓍,natCast_nonneg → 𝓗,castRingHom → 𝓣,cast_one → 𝓬,cast_add → 𝓭,cast_ofNat → 𝓾,cast_sub → 𝔂
+open List renaming mem_range → 𝓎,all_eq_true → 𝓚,range → 𝓴
+open Nat renaming centralBinom → 𝒜,cast_one → 𝒢,cast_add → 𝒤,factorial → 𝒦,not_dvd_of_pos_of_lt → 𝒧,cast_sub → 𝒩,cast_mul → 𝒪,cast_ofNat → 𝒵,lt_succ_iff → 𝒸,odd_iff → 𝒹,factorial_succ → 𝒻,succ_mul_centralBinom_succ → 𝒼,mul_comm → 𝒾,cast_two → 𝒿,cast_pow → 𝓀,add_sub_cancel → 𝓂,le_of_lt_succ → 𝓅,cast_ne_zero → 𝓈,factorial_ne_zero → 𝓌,le_succ → 𝓐,choose_mul_factorial_mul_factorial → 𝓑,add_sub_of_le → 𝓘,lt_succ_self → 𝓜,ascFactorial_eq_prod_range → 𝓡,odd_mul → 𝓢,eq_of_mul_eq_mul_left → 𝓧,cast_prod → 𝓪,coprime_two_right → 𝓯,twoStepInduction → 𝓰,choose_succ_succ → 𝓱,le_of_not_gt → 𝓺,odd_pow_iff → 𝓼,choose_symm → 𝓽,prime_two → 𝔀,sub_self → 𝔁,zero_le → 𝔄,dvd_one → 𝔅,choose → 𝔆,Prime → 𝔇
+open Nat.ModEq renaming refl → 𝓙
+open Rat renaming den_eq_one_iff → 𝓵
+open ZMod renaming isUnit_natCast_iff_not_dvd_pow → 𝒬,natCast_eq_zero_iff → 𝒭,natCast_self → 𝒯,mul_inv_of_unit → 𝒰,natCast_zmod_val → 𝓊,inv_eq_of_mul_eq_one → 𝓦,val_natCast_of_lt → 𝓫,inv_mul_of_unit → 𝓮
+
 
 
 /-!
@@ -31,7 +42,7 @@ def evaluate (size : ℕ) (values : ℕ → ℤ) (form : Form) : ℤ :=
 theorem evaluate_coordinate (size i : ℕ) (hi : i < size) (values : ℕ → ℤ) :
     evaluate size values (coordinate i) = values i := by
   unfold evaluate coordinate
-  rw [Finset.sum_eq_single i]
+  rw [𝓋 i]
   · simp
   · intro j _ h
     simp [h]
@@ -48,11 +59,11 @@ theorem evaluate_coordinate (size i : ℕ) (hi : i < size) (values : ℕ → ℤ
 
 @[simp] theorem evaluate_neg (size : ℕ) (values : ℕ → ℤ) (f : Form) :
     evaluate size values (-f) = -evaluate size values f := by
-  simp only [evaluate, Pi.neg_apply, neg_mul, Finset.sum_neg_distrib]
+  simp only [evaluate, Pi.neg_apply, neg_mul, 𝔎]
 
 @[simp] theorem evaluate_smul (size : ℕ) (values : ℕ → ℤ) (c : ℤ) (f : Form) :
     evaluate size values (c • f) = c * evaluate size values f := by
-  simp only [evaluate, Pi.smul_apply, smul_eq_mul, mul_assoc, Finset.mul_sum]
+  simp only [evaluate, Pi.smul_apply, smul_eq_mul, mul_assoc, 𝒣]
 
 @[simp] theorem evaluate_zero (size : ℕ) (values : ℕ → ℤ) : evaluate size values 0 = 0 := by
   simp [evaluate]
@@ -101,7 +112,7 @@ def rightBound (i : ℕ) (threshold : ℤ) : Form := coordinate (i + 5) - (thres
 def check (floors : ℕ) (rows : Array Form) : CaseTree → Bool
   | .leaf entries =>
     decide (combine rows entries 0 < 0) &&
-      (List.range (floors + 5)).all (fun i => i == 0 || decide (combine rows entries i = 0))
+      (𝓴 (floors + 5)).all (fun i => i == 0 || decide (combine rows entries i = 0))
   | .branch i threshold left right =>
     decide (i < floors) && check floors (rows.push (leftBound i threshold)) left &&
       check floors (rows.push (rightBound i threshold)) right
@@ -127,8 +138,8 @@ theorem good_push {size : ℕ} {values : ℕ → ℤ} {rows : Array Form} {row :
   intro i
   by_cases he : i = rows.size
   · subst i
-    simpa [rowAt, Array.getElem?_push] using hr
-  · simpa [rowAt, Array.getElem?_push, he] using h i
+    simpa [rowAt, 𝒴] using hr
+  · simpa [rowAt, 𝒴, he] using h i
 
 theorem combine_nonneg {size : ℕ} {values : ℕ → ℤ} {rows : Array Form}
     (h : GoodRows size values rows) (entries : List ℕ) : 0 ≤ evaluate size values (combine rows entries) := by
@@ -136,7 +147,7 @@ theorem combine_nonneg {size : ℕ} {values : ℕ → ℤ} {rows : Array Form}
   | nil => simp [combine]
   | cons a rest ih =>
     rw [combine, evaluate_add, evaluate_smul]
-    exact add_nonneg (mul_nonneg (Int.natCast_nonneg _) (h _)) ih
+    exact add_nonneg (mul_nonneg (𝓗 _) (h _)) ih
 
 def assignment (q x y z : ℤ) (v : ℕ → ℤ) : ℕ → ℤ
   | 0 => 1
@@ -151,18 +162,18 @@ theorem sound (floors : ℕ) (q x y z : ℤ) (v : ℕ → ℤ) (hq : 0 ≤ q) (t
     (hc : check floors rows tree = true) : False := by
   induction tree generalizing rows with
   | leaf entries =>
-    simp only [check, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true,
+    simp only [check, 𝓇, decide_eq_true_eq, 𝓚, 𝓻,
       beq_iff_eq] at hc
     have hn := combine_nonneg hrows entries
     unfold evaluate at hn
-    rw [Finset.sum_eq_single 0] at hn
+    rw [𝓋 0] at hn
     · simpa [assignment, not_le.mpr hc.1] using hn
     · intro j hj hne
-      simp [(hc.2 j (List.mem_range.mpr (mem_range.mp hj))).resolve_left hne]
+      simp [(hc.2 j (𝓎.mpr (mem_range.mp hj))).resolve_left hne]
     · intro h
       exact (h (mem_range.mpr (by omega))).elim
   | branch i bound left right ihl ihr =>
-    simp only [check, Bool.and_eq_true, decide_eq_true_eq] at hc
+    simp only [check, 𝓇, decide_eq_true_eq] at hc
     obtain ⟨⟨hi, hl⟩, hr⟩ := hc
     by_cases h : v i ≤ bound
     · apply ihl _ (good_push hrows ?_) hl
@@ -206,8 +217,7 @@ def baseRow (terms : Array FloorTerm) (i : ℕ) : Form :=
   if (i - 7) % 2 = 0 then f - coordinate (j + 5) else
     coordinate (j + 5) + coordinate 1 - coordinate 0 - f
 
-def baseRows (terms : Array FloorTerm) : Array Form :=
-  Array.ofFn (fun i : Fin (8 + 2 * terms.size) => baseRow terms i)
+def baseRows (terms : Array FloorTerm) : Array Form := 𝔃 (fun i : Fin (8 + 2 * terms.size) => baseRow terms i)
 
 def floorSum (terms : Array FloorTerm) (q x y z : ℤ) : ℤ :=
   ∑ j ∈ range terms.size, (terms[j]?.getD default).weight * (affine (terms[j]?.getD default) x y z / q)
@@ -222,8 +232,8 @@ theorem evaluate_weights (terms : Array FloorTerm) (q x y z : ℤ) (v : ℕ → 
       q * ∑ j ∈ range terms.size, (terms[j]?.getD default).weight * v j := by
   unfold weightsRow
   change evaluateHom (terms.size + 5) (assignment q x y z v) _ = _
-  rw [map_sum, Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [map_sum, 𝒣]
+  apply 𝒞 rfl
   intro j hj
   have hj' := mem_range.mp hj
   change evaluate (terms.size + 5) (assignment q x y z v) _ = _
@@ -238,8 +248,8 @@ theorem evaluate_affine (term : FloorTerm) (size : ℕ) (hs : 5 ≤ size) (q x y
     evaluate_coordinate size 4 (by omega), assignment, mul_one, affine]
 
 theorem floor_bounds (q l : ℤ) (hq : 0 < q) : q * (l / q) ≤ l ∧ l ≤ q * (l / q) + q - 1 := by
-  have h₁ := Int.emod_nonneg l (ne_of_gt hq)
-  have h₂ := Int.emod_lt_of_pos l hq
+  have h₁ := 𝓉 l (ne_of_gt hq)
+  have h₂ := 𝓃 l hq
   have h₃ := Int.emod_add_ediv_mul l q
   constructor <;> nlinarith only [h₁, h₂, h₃]
 
@@ -252,7 +262,7 @@ theorem baseRows_good (terms : Array FloorTerm) (q x y z : ℤ) (hq : 2 ≤ q)
   by_cases hi : i < 8 + 2 * terms.size
   · have he : rowAt (baseRows terms) i = baseRow terms i := by
       have hi' : i < (baseRows terms).size := by simpa [baseRows] using hi
-      rw [rowAt, Array.getElem?_eq_getElem hi']
+      rw [rowAt, 𝓄 hi']
       simp [baseRows]
     rw [he]
     by_cases hfront : i < 7
@@ -288,7 +298,7 @@ theorem baseRows_good (terms : Array FloorTerm) (q x y z : ℤ) (hq : 2 ≤ q)
           evaluate_coordinate (terms.size + 5) 1 (by omega), assignment]
         · exact sub_nonneg.mpr hb.1
         · exact sub_nonneg.mpr hb.2
-  · rw [rowAt, Array.getElem?_eq_none (by simpa [baseRows] using hi), Option.getD_none, evaluate_zero]
+  · rw [rowAt, 𝒱 (by simpa [baseRows] using hi), Option.getD_none, evaluate_zero]
 
 theorem certifiedFloors (terms : Array FloorTerm) (tree : CaseTree)
     (hd : check terms.size (baseRows terms) tree = true)
@@ -311,10 +321,10 @@ def packed (size : ℕ) (f : Form) : ℤ := evaluate size (fun i => radix ^ i) f
 
 theorem packed_succ (n : ℕ) (f : Form) :
     packed (n + 1) f = f 0 + radix * packed n (fun j => f (j + 1)) := by
-  simp only [packed, evaluate, Finset.sum_range_succ', pow_succ', Finset.mul_sum, pow_zero, mul_one]
+  simp only [packed, evaluate, 𝓨, pow_succ', 𝒣, pow_zero, mul_one]
   rw [add_comm]
   congr 1
-  exact Finset.sum_congr rfl (fun _ _ => by ring)
+  exact 𝒞 rfl (fun _ _ => by ring)
 
 theorem packed_unique (n : ℕ) (f : Form) (c : ℤ) (hc : -8388608 < c ∧ c < 8388608)
     (hb : ∀ j < n, -8388608 < f j ∧ f j < 8388608) (he : packed n f = c) :
@@ -351,9 +361,9 @@ theorem packed_coordinate (n i : ℕ) (h : i < n) : packed n (coordinate i) = ra
 
 theorem packed_coordinate_of_ge (n i : ℕ) (h : n ≤ i) : packed n (coordinate i) = 0 := by
   unfold packed evaluate
-  apply Finset.sum_eq_zero
+  apply 𝔏
   intro j hj
-  have hj' := Finset.mem_range.mp hj
+  have hj' := 𝒠.mp hj
   simp [coordinate, show j ≠ i by omega]
 
 private def digit (n i : ℕ) : ℤ := if i < n then radix ^ i else 0
@@ -385,7 +395,7 @@ theorem fastWeights_eq (n : ℕ) (terms : Array FloorTerm) :
   unfold fastWeights weightsRow
   change _ = toInt (∑ j ∈ range terms.size, (terms[j]?.getD default).weight • coordinate (j + 5))
   rw [map_sum]
-  apply Finset.sum_congr rfl
+  apply 𝒞 rfl
   intro j hj
   change _ = packed n ((terms[j]?.getD default).weight • coordinate (j + 5))
   rw [packed_smul, packed_coordinate_eq]
@@ -414,8 +424,7 @@ theorem fastBaseRow_eq (terms : Array FloorTerm) (i : ℕ) :
     all_goals simp only [packed_add, packed_sub, packed_neg, packed_smul, packed_coordinate_eq,
       fastWeights_eq, fastAffine_eq]
 
-def fastBaseRows (terms : Array FloorTerm) : Array ℤ :=
-  Array.ofFn (fun i : Fin (8 + 2 * terms.size) => fastBaseRow terms i)
+def fastBaseRows (terms : Array FloorTerm) : Array ℤ := 𝔃 (fun i : Fin (8 + 2 * terms.size) => fastBaseRow terms i)
 
 structure PackedRows where
   size : ℕ
@@ -441,10 +450,10 @@ theorem compressedBaseRows (terms : Array FloorTerm) :
   by_cases hi : i < 8 + 2 * terms.size
   · have h₁ : i < (baseRows terms).size := by simpa [baseRows] using hi
     have h₂ : i < (fastBaseRows terms).size := by simpa [fastBaseRows] using hi
-    rw [rowAt, Array.getElem?_eq_getElem h₁, Array.getElem?_eq_getElem h₂]
+    rw [rowAt, 𝓄 h₁, 𝓄 h₂]
     simp [baseRows, fastBaseRows, fastBaseRow_eq]
-  · have h₁ : (baseRows terms)[i]? = none := Array.getElem?_eq_none (by simpa [baseRows] using hi)
-    have h₂ : (fastBaseRows terms)[i]? = none := Array.getElem?_eq_none (by simpa [fastBaseRows] using hi)
+  · have h₁ : (baseRows terms)[i]? = none := 𝒱 (by simpa [baseRows] using hi)
+    have h₂ : (fastBaseRows terms)[i]? = none := 𝒱 (by simpa [fastBaseRows] using hi)
     simp [rowAt, h₁, h₂, packed_zero]
 
 theorem compressed_push {n : ℕ} {rows : Array Form} {numbers : PackedRows}
@@ -453,9 +462,9 @@ theorem compressed_push {n : ℕ} {rows : Array Form} {numbers : PackedRows}
   refine ⟨by simpa [PackedRows.push] using h.1, ?_⟩
   intro i
   by_cases hi : i = rows.size
-  · simp only [rowAt, PackedRows.push, Array.getElem?_push, hi, h.1, if_true, Option.getD_some, he]
+  · simp only [rowAt, PackedRows.push, 𝒴, hi, h.1, if_true, Option.getD_some, he]
   · have hi' : i ≠ numbers.size := by rwa [← h.1]
-    simpa only [rowAt, PackedRows.push, Array.getElem?_push, if_neg hi, if_neg hi'] using h.2 i
+    simpa only [rowAt, PackedRows.push, 𝒴, if_neg hi, if_neg hi'] using h.2 i
 
 def fastLeft (n i : ℕ) (bound : ℤ) : ℤ := bound * digit n 1 - digit n (i + 5)
 def fastRight (n i : ℕ) (bound : ℤ) : ℤ := digit n (i + 5) - (bound + 1) * digit n 1
@@ -492,8 +501,8 @@ theorem bound_push {n : ℕ} {rows : Array Form} (h : boundedRows n rows) (f : F
     (hf : ∀ i, |f i| ≤ 512) : boundedRows n (rows.push f) := by
   intro i j hj
   by_cases hi : i = rows.size
-  · simpa [rowAt, Array.getElem?_push, hi] using hf j
-  · simpa [rowAt, Array.getElem?_push, hi] using h i j hj
+  · simpa [rowAt, 𝒴, hi] using hf j
+  · simpa [rowAt, 𝒴, hi] using h i j hj
 
 theorem bound_left (i : ℕ) (bound : ℤ) (hb : |bound| ≤ 16) (j : ℕ) :
     |leftBound i bound j| ≤ 512 := by
@@ -518,8 +527,8 @@ theorem bound_combine {n : ℕ} {rows : Array Form} (h : boundedRows n rows) (en
     calc
       _ ≤ |(a / 128 : ℕ) * (rowAt rows (a % 128) j)| + |combine rows rest j| := abs_add_le _ _
       _ ≤ (a / 128 : ℕ) * 512 + 512 * leafWeight rest := by
-        rw [abs_mul, abs_of_nonneg (Int.natCast_nonneg _)]
-        exact add_le_add (mul_le_mul_of_nonneg_left (h _ _ hj) (Int.natCast_nonneg _)) ih
+        rw [abs_mul, abs_of_nonneg (𝓗 _)]
+        exact add_le_add (mul_le_mul_of_nonneg_left (h _ _ hj) (𝓗 _)) ih
       _ = _ := by ring
 
 def checkFast (floors : ℕ) (numbers : PackedRows) : CaseTree → Bool
@@ -543,15 +552,15 @@ theorem checkFast_sound (floors : ℕ) (tree : CaseTree) (rows : Array Form) (nu
       intro k hk
       have h := abs_le.mp (bound_combine hb entries k hk)
       omega
-    simp only [check, Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq]
+    simp only [check, 𝓇, 𝓚, 𝓻, decide_eq_true_eq, beq_iff_eq]
     constructor
     · simpa [hd 0 (by omega)] using hc.2.1
     · intro j hj
       by_cases hj' : j = 0
       · exact Or.inl hj'
-      · exact Or.inr (by simpa [hj'] using hd j (List.mem_range.mp hj))
+      · exact Or.inr (by simpa [hj'] using hd j (𝓎.mp hj))
   | branch i threshold left right ihl ihr =>
-    simp only [checkFast, Bool.and_eq_true, decide_eq_true_eq] at hc
+    simp only [checkFast, 𝓇, decide_eq_true_eq] at hc
     obtain ⟨⟨⟨hi, ht⟩, hl⟩, hri⟩ := hc
     exact check_branch hi
       (ihl _ _ (compressed_push hr _ _ (fastLeft_eq _ _ _)) (bound_push hb _ (bound_left _ _ ht)) hl)
@@ -571,15 +580,15 @@ def pathFast (n : ℕ) (rows : PackedRows) (count code : ℕ) : PackedRows :=
 
 def boundBaseTest (terms : Array FloorTerm) : Bool :=
   let rows := baseRows terms
-  (List.range rows.size).all (fun i => (List.range (terms.size + 5)).all (fun j => decide (|rowAt rows i j| ≤ 512)))
+  (𝓴 rows.size).all (fun i => (𝓴 (terms.size + 5)).all (fun j => decide (|rowAt rows i j| ≤ 512)))
 
 theorem boundBaseTest_sound (terms : Array FloorTerm) (h : boundBaseTest terms = true) :
     boundedRows (terms.size + 5) (baseRows terms) := by
   intro i j hj
   by_cases hi : i < (baseRows terms).size
-  · simp only [boundBaseTest, List.all_eq_true, decide_eq_true_eq] at h
-    exact h i (List.mem_range.mpr hi) j (List.mem_range.mpr hj)
-  · simp [rowAt, Array.getElem?_eq_none (by omega : (baseRows terms).size ≤ i)]
+  · simp only [boundBaseTest, 𝓚, decide_eq_true_eq] at h
+    exact h i (𝓎.mpr hi) j (𝓎.mpr hj)
+  · simp [rowAt, 𝒱 (by omega : (baseRows terms).size ≤ i)]
 
 theorem certifyFast (terms : Array FloorTerm) (tree : CaseTree) (hb : boundBaseTest terms = true)
     (hc : checkFast terms.size (PackedRows.ofArray (fastBaseRows terms)) tree = true) :
@@ -591,12 +600,12 @@ end A176477.FloorCertificate
 namespace A176477
 
 def unitDenominators (p : ℕ) : Submonoid ℤ :=
-  (IsUnit.submonoid (ZMod (p ^ 5))).comap (Int.castRingHom (ZMod (p ^ 5))).toMonoidHom
+  (IsUnit.submonoid (ZMod (p ^ 5))).comap (𝓣 (ZMod (p ^ 5))).toMonoidHom
 
 abbrev LocalIntegers (p : ℕ) : Type := Localization (unitDenominators p)
 
 noncomputable def modHom (p : ℕ) : LocalIntegers p →+* ZMod (p ^ 5) :=
-  IsLocalization.lift (M := unitDenominators p) (g := Int.castRingHom (ZMod (p ^ 5)))
+  IsLocalization.lift (M := unitDenominators p) (g := 𝓣 (ZMod (p ^ 5)))
     (fun y => y.property)
 
 private theorem rat_unit (p : ℕ) (hp : 1 < p) (y : unitDenominators p) :
@@ -610,7 +619,7 @@ private theorem rat_unit (p : ℕ) (hp : 1 < p) (y : unitDenominators p) :
   exact not_isUnit_zero hy
 
 noncomputable def ratHom (p : ℕ) (hp : 1 < p) : LocalIntegers p →+* ℚ :=
-  IsLocalization.lift (M := unitDenominators p) (g := Int.castRingHom ℚ) (rat_unit p hp)
+  IsLocalization.lift (M := unitDenominators p) (g := 𝓣 ℚ) (rat_unit p hp)
 
 theorem ratHom_injective (p : ℕ) (hp : 1 < p) : Function.Injective (ratHom p hp) := by
   unfold ratHom
@@ -641,19 +650,19 @@ theorem modHom_fraction (p : ℕ) (x y : ℤ) (hy : IsUnit (y : ZMod (p ^ 5))) :
   unfold modHom localFraction
   apply (IsLocalization.lift_mk'_spec _ _ _ _).mpr
   change (x : ZMod (p ^ 5)) = (y : ZMod (p ^ 5)) * ((x : ZMod (p ^ 5)) * (y : ZMod (p ^ 5))⁻¹)
-  rw [mul_left_comm, ZMod.mul_inv_of_unit _ hy, mul_one]
+  rw [mul_left_comm, 𝒰 _ hy, mul_one]
 
 theorem isUnit_of_nonzero_reduce (p : ℕ) (hp : p.Prime) (z : ℤ)
     (hz : (z : ZMod p) ≠ 0) : IsUnit (z : ZMod (p ^ 5)) := by
   have hnat (n : ℕ) (hn : (n : ZMod p) ≠ 0) : IsUnit (n : ZMod (p ^ 5)) := by
-    apply (ZMod.isUnit_natCast_iff_not_dvd_pow hp (by decide : 0 < (5 : ℕ))).2
-    simpa only [ne_eq, ZMod.natCast_eq_zero_iff] using hn
+    apply (𝒬 hp (by decide : 0 < (5 : ℕ))).2
+    simpa only [ne_eq, 𝒭] using hn
   by_cases h : 0 ≤ z
-  · rw [← Int.toNat_of_nonneg h, Int.cast_natCast] at hz ⊢
+  · rw [← 𝒽 h, 𝒲] at hz ⊢
     exact hnat z.toNat hz
   · have hpos : 0 ≤ -z := by omega
-    have he : z = -((-z).toNat : ℤ) := by rw [Int.toNat_of_nonneg hpos, neg_neg]
-    rw [he, Int.cast_neg, Int.cast_natCast] at hz ⊢
+    have he : z = -((-z).toNat : ℤ) := by rw [𝒽 hpos, neg_neg]
+    rw [he, Int.cast_neg, 𝒲] at hz ⊢
     exact (hnat _ (fun hzero => hz (by rw [hzero, neg_zero]))).neg
 
 end A176477
@@ -676,10 +685,10 @@ theorem scale_prod_sub_quartic {ι : Type*} (P a : R) (hp : P ^ 5 = 0)
     (s : Finset ι) (f : ι → R) :
     P * (∏ j ∈ s, (f j - P ^ 4 * a)) = P * ∏ j ∈ s, f j := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓏 with
   | empty => simp
   | insert j s hj ih =>
-    rw [Finset.prod_insert hj, Finset.prod_insert hj]
+    rw [𝓒 hj, 𝓒 hj]
     have h : P * (P ^ 4 * a) = 0 := by rw [← mul_assoc, ← pow_succ', hp, zero_mul]
     calc
       _ = f j * (P * (∏ i ∈ s, (f i - P ^ 4 * a))) -
@@ -718,8 +727,8 @@ private theorem factorQuarticProduct {ι : Type*} (P a : R) (s : Finset ι) (f u
     (h : ∀ j ∈ s, f j * u j = 1) :
     newQuarticProduct P a s f = oldQuarticProduct s f * ∏ j ∈ s, (1 - P ^ 4 * a * u j ^ 4) := by
   unfold newQuarticProduct oldQuarticProduct
-  rw [← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
+  rw [← 𝒡]
+  apply 𝒝 rfl
   intro j hj
   have he : f j ^ 4 * u j ^ 4 = 1 := by rw [← mul_pow, h j hj, one_pow]
   linear_combination (norm := ring) P ^ 4 * a * he
@@ -731,8 +740,8 @@ theorem endpointCrossProduct (P a r : R) (hp : P ^ 5 = 0) (t : ℕ) (f g u v : �
       oldQuarticProduct (range t) f * newQuarticProduct P a (range t) g := by
   have hv : (∏ j ∈ range t, (1 - P ^ 4 * a * u j ^ 4)) =
       ∏ j ∈ range t, (1 - P ^ 4 * a * v j ^ 4) := by
-    rw [← Finset.prod_range_reflect (fun j => 1 - P ^ 4 * a * v j ^ 4) t]
-    apply Finset.prod_congr rfl
+    rw [← 𝒳 (fun j => 1 - P ^ 4 * a * v j ^ 4) t]
+    apply 𝒝 rfl
     intro j hj
     have hj' : t - 1 - j ∈ range t := by
       have h := mem_range.mp hj
@@ -805,8 +814,7 @@ private theorem sum_parity {R : Type*} [AddCommMonoid R] (f : ℕ → R) (t : �
   | zero => simp
   | succ t ih =>
     have ht : 2 * (t + 1) = 2 * t + 1 + 1 := by omega
-    rw [ht, Finset.sum_range_succ, Finset.sum_range_succ, ih,
-      Finset.sum_range_succ (n := t), Finset.sum_range_succ (n := t)]
+    rw [ht, 𝒥, 𝒥, ih, 𝒥 (n := t), 𝒥 (n := t)]
     rw [← ht]
     ac_rfl
 
@@ -816,8 +824,8 @@ theorem sum_parity_reflect {R : Type*} [AddCommMonoid R] (f : ℕ → R) (p t : 
       (∑ j ∈ range t, f (2 * (j + 1))) + ∑ j ∈ range t, f (p - 2 * (j + 1)) := by
   rw [show p - 1 = 2 * t by omega, sum_parity]
   congr 1
-  rw [← Finset.sum_range_reflect (fun j => f (2 * j + 1)) t]
-  apply Finset.sum_congr rfl
+  rw [← 𝓥 (fun j => f (2 * j + 1)) t]
+  apply 𝒞 rfl
   intro j hj
   have hj' := mem_range.mp hj
   rw [show 2 * (t - 1 - j) + 1 = p - 2 * (j + 1) by omega]
@@ -826,10 +834,10 @@ theorem sum_midpoint_reflect {R : Type*} [AddCommMonoid R] (f : ℕ → R) (p t 
     (h : p = 2 * t + 1) :
     (∑ j ∈ range (p - 1), f (j + 1)) =
       (∑ j ∈ range t, f (j + 1)) + ∑ j ∈ range t, f (p - (j + 1)) := by
-  rw [show p - 1 = t + t by omega, Finset.sum_range_add]
+  rw [show p - 1 = t + t by omega, 𝔌]
   congr 1
-  rw [← Finset.sum_range_reflect (fun j => f (t + j + 1)) t]
-  apply Finset.sum_congr rfl
+  rw [← 𝓥 (fun j => f (t + j + 1)) t]
+  apply 𝒞 rfl
   intro j hj
   have hj' := mem_range.mp hj
   rw [show t + (t - 1 - j) + 1 = p - (j + 1) by omega]
@@ -841,16 +849,16 @@ theorem annihilate_of_reduce_zero {p : ℕ} (hp : p.Prime) (x : ZMod (p ^ 5))
     (hx : reduceToPrime p x = 0) : (p : ZMod (p ^ 5)) ^ 4 * x = 0 := by
   let : NeZero (p ^ 5) := ⟨pow_ne_zero _ hp.ne_zero⟩
   have hd : p ∣ x.val := by
-    rwa [← ZMod.natCast_zmod_val x, map_natCast, ZMod.natCast_eq_zero_iff] at hx
+    rwa [← 𝓊 x, map_natCast, 𝒭] at hx
   obtain ⟨u, hu⟩ := hd
-  rw [← ZMod.natCast_zmod_val x, hu, Nat.cast_mul, ← mul_assoc, ← pow_succ,
-    ← Nat.cast_pow, ZMod.natCast_self, zero_mul]
+  rw [← 𝓊 x, hu, 𝒪, ← mul_assoc, ← pow_succ,
+    ← 𝓀, 𝒯, zero_mul]
 
 theorem reduce_inv_of_unit (p : ℕ) (x : ZMod (p ^ 5)) (hx : IsUnit x) :
     reduceToPrime p (x⁻¹) = (reduceToPrime p x)⁻¹ := by
-  have h := congrArg (reduceToPrime p) (ZMod.mul_inv_of_unit x hx)
+  have h := congrArg (reduceToPrime p) (𝒰 x hx)
   rw [map_mul, map_one] at h
-  exact (ZMod.inv_eq_of_mul_eq_one _ _ _ h).symm
+  exact (𝓦 _ _ _ h).symm
 
 private theorem full_inverse_fourth (p : ℕ) [Fact p.Prime] (hp : 5 < p) :
     (∑ j ∈ range (p - 1), ((j + 1 : ℕ) : ZMod p)⁻¹ ^ 4) = 0 := by
@@ -864,16 +872,15 @@ private theorem full_inverse_fourth (p : ℕ) [Fact p.Prime] (hp : 5 < p) :
         rw [ZMod.card]
         omega
   have hreindex : (∑ j ∈ range p, f j) = ∑ x : ZMod p, f x := by
-    refine Finset.sum_bij (fun j _ => (j : ZMod p)) (fun _ _ => Finset.mem_univ _) ?_ ?_ ?_
+    refine 𝔐 (fun j _ => (j : ZMod p)) (fun _ _ => 𝔕 _) ?_ ?_ ?_
     · intro j hj k hk h
       have hv := congrArg ZMod.val h
-      simpa only [ZMod.val_natCast_of_lt (Finset.mem_range.mp hj),
-        ZMod.val_natCast_of_lt (Finset.mem_range.mp hk)] using hv
+      simpa only [𝓫 (𝒠.mp hj), 𝓫 (𝒠.mp hk)] using hv
     · intro x _
-      exact ⟨x.val, Finset.mem_range.mpr (ZMod.val_lt x), ZMod.natCast_zmod_val x⟩
+      exact ⟨x.val, 𝒠.mpr (ZMod.val_lt x), 𝓊 x⟩
     · intros
       rfl
-  rw [show range p = range ((p - 1) + 1) by congr 1; omega, Finset.sum_range_succ'] at hreindex
+  rw [show range p = range ((p - 1) + 1) by congr 1; omega, 𝓨] at hreindex
   rw [hf] at hreindex
   simpa [f] using hreindex
 
@@ -887,21 +894,21 @@ theorem half_inverse_fourth (p t : ℕ) (hp : p.Prime) (hbig : 5 < p) (ht : p = 
   rw [sum_parity_reflect (fun j : ℕ => ((j : ZMod p)⁻¹)^4) p t ht] at hf
   have heq : (∑ j ∈ range t, ((p - 2 * (j + 1) : ℕ) : ZMod p)⁻¹ ^ 4) =
       ∑ j ∈ range t, ((2 * (j + 1) : ℕ) : ZMod p)⁻¹ ^ 4 := by
-    apply Finset.sum_congr rfl
+    apply 𝒞 rfl
     intro j hj
-    have hj' := Finset.mem_range.mp hj
-    rw [Nat.cast_sub (by omega), ZMod.natCast_self, zero_sub]
+    have hj' := 𝒠.mp hj
+    rw [𝒩 (by omega), 𝒯, zero_sub]
     rw [inv_neg, Even.neg_pow (by decide : Even 4)]
   rw [heq, ← two_mul] at hf
   have h2 : (2 : ZMod p) ≠ 0 := by
-    rw [← Nat.cast_two, ne_eq, ZMod.natCast_eq_zero_iff]
-    exact Nat.not_dvd_of_pos_of_lt (by decide) (by omega)
-  rw [Finset.sum_congr rfl (fun j hj => ?_)]
+    rw [← 𝒿, ne_eq, 𝒭]
+    exact 𝒧 (by decide) (by omega)
+  rw [𝒞 rfl (fun j hj => ?_)]
   · exact (mul_eq_zero.mp hf).resolve_left h2
-  · have hj' := Finset.mem_range.mp hj
+  · have hj' := 𝒠.mp hj
     rw [map_pow, reduce_inv_of_unit, map_natCast]
-    exact (ZMod.isUnit_natCast_iff_not_dvd_pow hp (by decide)).2
-      (Nat.not_dvd_of_pos_of_lt (by omega) (by omega))
+    exact (𝒬 hp (by decide)).2
+      (𝒧 (by omega) (by omega))
 
 def evenInverseSum (p t m : ℕ) : ZMod (p ^ 5) :=
   ∑ j ∈ range t, (((2 * (j + 1) : ℕ) : ZMod (p ^ 5))⁻¹) ^ m
@@ -917,66 +924,65 @@ theorem even_inverse_harmonic_relation (p t : ℕ) (hp : p.Prime)
   let O (r : ℕ) : ZMod (p ^ 5) := ∑ j ∈ range t, P ^ 2 * f (r * p - 2 * (j + 1))
   have hP : P ^ 5 = 0 := by
     change (p : ZMod (p ^ 5)) ^ 5 = 0
-    rw [← Nat.cast_pow, ZMod.natCast_self]
+    rw [← 𝓀, 𝒯]
   have hunit (a : ℕ) (ha : ¬ p ∣ a) : IsUnit (a : ZMod (p ^ 5)) :=
-    (ZMod.isUnit_natCast_iff_not_dvd_pow hp (by decide : 0 < (5 : ℕ))).2 ha
+    (𝒬 hp (by decide : 0 < (5 : ℕ))).2 ha
   have hsmall (a : ℕ) (ha : 0 < a) (hap : a < p) : IsUnit (a : ZMod (p ^ 5)) :=
-    hunit a (Nat.not_dvd_of_pos_of_lt ha hap)
-  have hone (a : ℕ) (h : IsUnit (a : ZMod (p ^ 5))) : (a : ZMod (p ^ 5)) * (a : ZMod (p ^ 5))⁻¹ = 1 :=
-    ZMod.mul_inv_of_unit _ h
-  have htwop : ¬ p ∣ 2 := Nat.not_dvd_of_pos_of_lt (by decide) (by omega)
+    hunit a (𝒧 ha hap)
+  have hone (a : ℕ) (h : IsUnit (a : ZMod (p ^ 5))) : (a : ZMod (p ^ 5)) * (a : ZMod (p ^ 5))⁻¹ = 1 := 𝒰 _ h
+  have htwop : ¬ p ∣ 2 := 𝒧 (by decide) (by omega)
   have htwice (a : ℕ) (ha : 0 < a) (hap : a < p) :
       P ^ 2 * f a = 4 * (P ^ 2 * f (2 * a)) := by
     have h2 := hone (2 * a) (hunit _ (fun h =>
-      (hp.dvd_mul.mp h).elim htwop (Nat.not_dvd_of_pos_of_lt ha hap)))
+      (hp.dvd_mul.mp h).elim htwop (𝒧 ha hap)))
     have he : (a : ZMod (p ^ 5)) * (2 * (((2 * a : ℕ) : ZMod (p ^ 5))⁻¹)) = 1 := by
-      rw [← mul_assoc, ← Nat.cast_two, ← Nat.cast_mul, Nat.mul_comm a 2, h2]
-    have hq := ZMod.inv_eq_of_mul_eq_one (p ^ 5) (a : ZMod (p ^ 5)) _ he
+      rw [← mul_assoc, ← 𝒿, ← 𝒪, 𝒾 a 2, h2]
+    have hq := 𝓦 (p ^ 5) (a : ZMod (p ^ 5)) _ he
     dsimp [f]
     rw [hq]
     ring
   have hO (r : ℕ) (hr : 0 < r) :
       O r = P ^ 2 * E 2 + 2 * (r : ZMod (p ^ 5)) * P ^ 3 * E 3 + 3 * (r : ZMod (p ^ 5)) ^ 2 * P ^ 4 * E 4 := by
     unfold O E evenInverseSum
-    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    simp only [𝒣, ← 𝓩]
+    apply 𝒞 rfl
     intro j hj
     let e := 2 * (j + 1)
-    have hj' := Finset.mem_range.mp hj
+    have hj' := 𝒠.mp hj
     have he₀ : 0 < e := by dsimp [e]; omega
     have hep : e < p := by dsimp [e]; omega
     have her : e ≤ r * p := hep.le.trans (Nat.le_mul_of_pos_left p hr)
     have hdiv : ¬ p ∣ r * p - e := by
       rw [Nat.dvd_sub_iff_right her (dvd_mul_left p r)]
-      exact Nat.not_dvd_of_pos_of_lt he₀ hep
+      exact 𝒧 he₀ hep
     have hv := hone (r * p - e) (hunit _ hdiv)
     have hpe : ((r * p - e : ℕ) : ZMod (p ^ 5)) = (r : ZMod (p ^ 5)) * P - (e : ZMod (p ^ 5)) := by
-      rw [Nat.cast_sub her, Nat.cast_mul]
+      rw [𝒩 her, 𝒪]
     have he := reflected_inverse_square P (r : ZMod (p ^ 5)) (e : ZMod (p ^ 5)) ((e : ZMod (p ^ 5))⁻¹)
       (((r * p - e : ℕ) : ZMod (p ^ 5))⁻¹) hP (hone e (hsmall e he₀ hep)) (hpe ▸ hv)
     simpa only [f, e, mul_assoc] using he
   have hpair : P ^ 2 * H = P ^ 2 * E 2 + O 1 := by
     unfold H
-    rw [sum_parity_reflect f p t ht, mul_add, Finset.mul_sum, Finset.mul_sum]
-    simp [O, E, evenInverseSum, f, Finset.mul_sum]
+    rw [sum_parity_reflect f p t ht, mul_add, 𝒣, 𝒣]
+    simp [O, E, evenInverseSum, f, 𝒣]
   have hdouble : P ^ 2 * H = 4 * (P ^ 2 * E 2 + O 2) := by
     unfold H
     rw [sum_midpoint_reflect f p t ht, mul_add]
     unfold O E evenInverseSum
-    simp only [Finset.mul_sum, mul_add]
+    simp only [𝒣, mul_add]
     congr 1
-    · apply Finset.sum_congr rfl
+    · apply 𝒞 rfl
       intro j hj
-      have hj' := Finset.mem_range.mp hj
+      have hj' := 𝒠.mp hj
       exact htwice (j + 1) (by omega) (by omega)
-    · apply Finset.sum_congr rfl
+    · apply 𝒞 rfl
       intro j hj
-      have hj' := Finset.mem_range.mp hj
+      have hj' := 𝒠.mp hj
       rw [show 2 * p - (2 * j + 2 * 1) = 2 * (p - (j + 1)) by omega]
       exact htwice (p - (j + 1)) (by omega) (by omega)
   have h1 := hO 1 (by decide)
   have h2 := hO 2 (by decide)
-  simp only [Nat.cast_one, Nat.cast_two] at h1 h2
+  simp only [𝒢, 𝒿] at h1 h2
   have hfirst : P ^ 2 * H = 2 * P ^ 2 * E 2 + 2 * P ^ 3 * E 3 + 3 * P ^ 4 * E 4 := by
     linear_combination (norm := ring) hpair + h1
   have hsecond : 3 * P ^ 2 * H = -8 * P ^ 3 * E 3 - 36 * P ^ 4 * E 4 := by
@@ -1025,10 +1031,10 @@ private theorem exponential_prod {ι : Type*} (P : R) (hP : P ^ 5 = 0)
     (s : Finset ι) (a : ι → R) :
     (∏ j ∈ s, exponential (P ^ 2 * a j)) = exponential (P ^ 2 * ∑ j ∈ s, a j) := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓏 with
   | empty => simp [exponential]
   | insert i s hi ih =>
-    rw [Finset.prod_insert hi, Finset.sum_insert hi, ih, exponential_add P _ _ hP]
+    rw [𝓒 hi, 𝓲 hi, ih, exponential_add P _ _ hP]
 
 theorem harmonic_product {ι : Type*} (P : R) (hP : P ^ 5 = 0)
     (s : Finset ι) (f : ι → R)
@@ -1038,15 +1044,15 @@ theorem harmonic_product {ι : Type*} (P : R) (hP : P ^ 5 = 0)
   let a (j : ι) : R := -18 * f j ^ 2 - 84 * P * f j ^ 3 - 537 * P ^ 2 * f j ^ 4
   have ha (j : ι) : exponent (P * f j) = P ^ 2 * a j := by unfold exponent a; ring
   have hsum : P ^ 2 * (∑ j ∈ s, a j) = 0 := by
-    simp only [a, Finset.sum_sub_distrib, ← Finset.mul_sum]
+    simp only [a, 𝒶, ← 𝒣]
     linear_combination (norm := ring) -6 * h23 - 537 * h4
   calc
     _ = ∏ j ∈ s, denominator (P * f j) * exponential (P ^ 2 * a j) := by
-      apply Finset.prod_congr rfl
+      apply 𝒝 rfl
       intro j _
       rw [← ha j, numerator_eq _ (by rw [mul_pow, hP, zero_mul])]
     _ = _ := by
-      rw [Finset.prod_mul_distrib, exponential_prod P hP, hsum]
+      rw [𝒡, exponential_prod P hP, hsum]
       simp [exponential]
 
 def linearProduct {ι : Type*} (P : R) (s : Finset ι) (f : ι → R) (r : R) : R :=
@@ -1065,11 +1071,11 @@ theorem harmonic_product_factors {ι : Type*} (P h : R) (hP : P ^ 5 = 0) (hh : 2
       linearProduct P s f 2 * quadraticProduct P s f 1 * linearProduct P s f (-1) ^ 11 := by
   have hh23 : P ^ 2 * (3 * (∑ j ∈ s, (h * f j) ^ 2) +
       14 * P * (∑ j ∈ s, (h * f j) ^ 3)) = 0 := by
-    simp only [mul_pow, ← Finset.mul_sum]
+    simp only [mul_pow, ← 𝒣]
     linear_combination (norm := ring) h ^ 2 * h23 +
       7 * P ^ 3 * h ^ 2 * (∑ j ∈ s, f j ^ 3) * hh
   have hh4 : P ^ 4 * (∑ j ∈ s, (h * f j) ^ 4) = 0 := by
-    simp only [mul_pow, ← Finset.mul_sum]
+    simp only [mul_pow, ← 𝒣]
     linear_combination (norm := ring) h ^ 4 * h4
   have hp := harmonic_product P hP s (fun j => h * f j) hh23 hh4
   have kn (x : R) :
@@ -1101,7 +1107,7 @@ theorem harmonic_product_factors {ι : Type*} (P h : R) (hP : P ^ 5 = 0) (hh : 2
     have h₃ : (1 + (-1) * P * x) = 1 - 2 * y := by linear_combination hx
     rw [h₁, h₂, h₃]
   unfold linearProduct quadraticProduct
-  simp only [one_mul, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
+  simp only [one_mul, ← 𝓛, ← 𝒡]
   simpa only [kn, kd] using hp
 
 /-- Substitute the central-binomial and power-of-four identities into the
@@ -1136,8 +1142,7 @@ theorem prod_parity (f : ℕ → R) (t : ℕ) :
   | zero => simp
   | succ t ih =>
     have ht : 2 * (t + 1) = 2 * t + 1 + 1 := by omega
-    rw [ht, Finset.prod_range_succ, Finset.prod_range_succ, ih,
-      Finset.prod_range_succ (n := t), Finset.prod_range_succ (n := t), ← ht]
+    rw [ht, 𝒨, 𝒨, ih, 𝒨 (n := t), 𝒨 (n := t), ← ht]
     ac_rfl
 
 theorem prod_parity_reflect (f : ℕ → R) (p t : ℕ) (h : p = 2 * t + 1) :
@@ -1145,8 +1150,8 @@ theorem prod_parity_reflect (f : ℕ → R) (p t : ℕ) (h : p = 2 * t + 1) :
       (∏ j ∈ range t, f (2 * (j + 1))) * ∏ j ∈ range t, f (p - 2 * (j + 1)) := by
   rw [show p - 1 = 2 * t by omega, prod_parity]
   congr 1
-  rw [← Finset.prod_range_reflect (fun j => f (2 * j + 1)) t]
-  apply Finset.prod_congr rfl
+  rw [← 𝒳 (fun j => f (2 * j + 1)) t]
+  apply 𝒝 rfl
   intro j hj
   have hj' := mem_range.mp hj
   rw [show 2 * (t - 1 - j) + 1 = p - 2 * (j + 1) by omega]
@@ -1154,10 +1159,10 @@ theorem prod_parity_reflect (f : ℕ → R) (p t : ℕ) (h : p = 2 * t + 1) :
 theorem prod_midpoint_reflect (f : ℕ → R) (p t : ℕ) (h : p = 2 * t + 1) :
     (∏ j ∈ range (p - 1), f (j + 1)) =
       (∏ j ∈ range t, f (j + 1)) * ∏ j ∈ range t, f (p - (j + 1)) := by
-  rw [show p - 1 = t + t by omega, Finset.prod_range_add]
+  rw [show p - 1 = t + t by omega, 𝔓]
   congr 1
-  rw [← Finset.prod_range_reflect (fun j => f (t + j + 1)) t]
-  apply Finset.prod_congr rfl
+  rw [← 𝒳 (fun j => f (t + j + 1)) t]
+  apply 𝒝 rfl
   intro j hj
   have hj' := mem_range.mp hj
   rw [show t + (t - 1 - j) + 1 = p - (j + 1) by omega]
@@ -1165,18 +1170,18 @@ theorem prod_midpoint_reflect (f : ℕ → R) (p t : ℕ) (h : p = 2 * t + 1) :
 end
 
 theorem centralBinom_product (p : ℕ) (hp : 0 < p) :
-    Nat.centralBinom p * (∏ j ∈ range (p - 1), (j + 1)) =
+    𝒜 p * (∏ j ∈ range (p - 1), (j + 1)) =
       2 * ∏ j ∈ range (p - 1), (p + j + 1) := by
   have hfac (n : ℕ) : (∏ j ∈ range n, (j + 1)) = n.factorial := by
-    rw [← Nat.one_ascFactorial, Nat.ascFactorial_eq_prod_range]
+    rw [← Nat.one_ascFactorial, 𝓡]
     simp only [Nat.add_comm]
-  have hcentral := Nat.choose_mul_factorial_mul_factorial (n := 2 * p) (k := p) (by omega)
+  have hcentral := 𝓑 (n := 2 * p) (k := p) (by omega)
   rw [show 2 * p - p = p by omega] at hcentral
-  have hring : Nat.centralBinom p * p.factorial = ∏ j ∈ range p, (p + j + 1) := by
-    apply Nat.eq_of_mul_eq_mul_left (Nat.factorial_pos p)
+  have hring : 𝒜 p * p.factorial = ∏ j ∈ range p, (p + j + 1) := by
+    apply 𝓧 (Nat.factorial_pos p)
     rw [show (∏ j ∈ range p, (p + j + 1)) = (p + 1).ascFactorial p by
-      rw [Nat.ascFactorial_eq_prod_range]
-      apply Finset.prod_congr rfl
+      rw [𝓡]
+      apply 𝒝 rfl
       intro j _
       omega, Nat.factorial_mul_ascFactorial]
     rw [mul_comm p.factorial, Nat.centralBinom_eq_two_mul_choose, ← two_mul]
@@ -1185,7 +1190,7 @@ theorem centralBinom_product (p : ℕ) (hp : 0 < p) :
   conv at hring => lhs; rw [← hfac p]
   have hf (f : ℕ → ℕ) : (∏ j ∈ range p, f j) =
       (∏ j ∈ range (p - 1), f j) * f (p - 1) := by
-    rw [← Finset.prod_range_succ, hpred]
+    rw [← 𝒨, hpred]
   rw [hf, hf, hpred, show p + (p - 1) + 1 = 2 * p by omega] at hring
   apply Nat.eq_of_mul_eq_mul_right hp
   simpa [mul_assoc, mul_comm, mul_left_comm] using hring
@@ -1203,44 +1208,44 @@ theorem double_shift_product {R : Type*} [CommRing R] (p t : ℕ) (hp : p = 2 * 
   let D : R := ∏ j ∈ range t, (4 * ((j : R) + 1) - (p : R))
   have hmul (c : R) (f : ℕ → R) :
       (∏ j ∈ range t, c * f j) = c ^ t * ∏ j ∈ range t, f j := by
-    rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
-  have hsub (r : ℕ) (hr : r ≤ p) : ((p - r : ℕ) : R) = (p : R) - (r : R) := Nat.cast_sub hr
+    rw [𝒡, 𝓔, 𝓖]
+  have hsub (r : ℕ) (hr : r ≤ p) : ((p - r : ℕ) : R) = (p : R) - (r : R) := 𝒩 hr
   have he : (∏ j ∈ range t, ((2 * (j + 1) : ℕ) : R)) = (2 : R) ^ t * T := by
     push_cast
     exact hmul 2 (fun j => (j : R) + 1)
   have ho : (∏ j ∈ range t, ((p - 2 * (j + 1) : ℕ) : R)) = O := by
     unfold O
-    apply Finset.prod_congr rfl
+    apply 𝒝 rfl
     intro j hj
-    have hj' := Finset.mem_range.mp hj
+    have hj' := 𝒠.mp hj
     rw [hsub _ (by omega)]
     push_cast
     rfl
   have hx : (∏ j ∈ range t, ((p - (j + 1) : ℕ) : R)) = X := by
     unfold X
-    apply Finset.prod_congr rfl
+    apply 𝒝 rfl
     intro j hj
-    have hj' := Finset.mem_range.mp hj
-    rw [hsub _ (by omega), Nat.cast_add, Nat.cast_one]
+    have hj' := 𝒠.mp hj
+    rw [hsub _ (by omega), 𝒤, 𝒢]
   have hTx : X = (2 : R) ^ t * O := by
     apply hunit.mul_left_cancel
     calc
       T * X = ∏ j ∈ range (p - 1), ((j + 1 : ℕ) : R) := by
         rw [prod_midpoint_reflect (fun n : ℕ => (n : R)) p t hp, hx]
-        simp only [T, Nat.cast_add, Nat.cast_one]
+        simp only [T, 𝒤, 𝒢]
       _ = T * ((2 : R) ^ t * O) := by
         rw [prod_parity_reflect (fun n : ℕ => (n : R)) p t hp, he, ho]
         ring
   have hB₁ : B₁ = (-1 : R) ^ t * O := by
     unfold B₁ O
     rw [← hmul]
-    apply Finset.prod_congr rfl
+    apply 𝒝 rfl
     intro j _
     ring
   have hB₂ : B₂ = (-2 : R) ^ t * X := by
     unfold B₂ X
     rw [← hmul]
-    apply Finset.prod_congr rfl
+    apply 𝒝 rfl
     intro j _
     ring
   have hrelation : B₂ = (4 : R) ^ t * B₁ := by
@@ -1252,20 +1257,20 @@ theorem double_shift_product {R : Type*} [CommRing R] (p t : ℕ) (hp : p = 2 * 
     have hneg : (∏ j ∈ range t, f (p - (j + 1))) = (-1 : R) ^ t * B₁ := by
       unfold B₁
       rw [← hmul]
-      apply Finset.prod_congr rfl
+      apply 𝒝 rfl
       intro j hj
-      have hj' := Finset.mem_range.mp hj
+      have hj' := 𝒠.mp hj
       unfold f
-      rw [hsub _ (by omega), Nat.cast_add, Nat.cast_one]
+      rw [hsub _ (by omega), 𝒤, 𝒢]
       ring
     rw [hneg]
-    simp only [f, B₁, Nat.cast_add, Nat.cast_one]
+    simp only [f, B₁, 𝒤, 𝒢]
     ring
   have hpar : (∏ j ∈ range (p - 1), f (j + 1)) = (-1 : R) ^ t * D ^ 2 := by
     rw [prod_parity_reflect f p t hp]
     have hpos : (∏ j ∈ range t, f (2 * (j + 1))) = D := by
       unfold D
-      apply Finset.prod_congr rfl
+      apply 𝒝 rfl
       intro j _
       unfold f
       push_cast
@@ -1273,9 +1278,9 @@ theorem double_shift_product {R : Type*} [CommRing R] (p t : ℕ) (hp : p = 2 * 
     have hneg : (∏ j ∈ range t, f (p - 2 * (j + 1))) = (-1 : R) ^ t * D := by
       unfold D
       rw [← hmul]
-      apply Finset.prod_congr rfl
+      apply 𝒝 rfl
       intro j hj
-      have hj' := Finset.mem_range.mp hj
+      have hj' := 𝒠.mp hj
       unfold f
       rw [hsub _ (by omega)]
       push_cast
@@ -1428,7 +1433,7 @@ private theorem telescope (g : ℕ → K) (m : ℕ) :
     (∑ k ∈ range m, (g (k + 1) - g k)) = g m - g 0 := by
   induction m with
   | zero => simp
-  | succ m ih => rw [Finset.sum_range_succ, ih]; ring
+  | succ m ih => rw [𝒥, ih]; ring
 
 /-- Apply the certificate once both ratios for the normalized summand have
 been verified. The support condition gives the endpoints of the telescope. -/
@@ -1450,20 +1455,20 @@ theorem normalized_sum (N : ℕ) (F : ℕ → ℕ → K)
       let g (k : ℕ) := certificate a b c d (n : K) (k : K) * F (n + 1) k
       have hn : n < N := Nat.lt_of_succ_le hm
       have hg₀ : g 0 = 0 := by simp [g, certificate]
-      have hg₁ : g (n + 2) = 0 := by simp [g, hzero (n + 1) (n + 2) (Nat.lt_succ_self _)]
+      have hg₁ : g (n + 2) = 0 := by simp [g, hzero (n + 1) (n + 2) (𝓜 _)]
       have hsum : (∑ k ∈ range (n + 2), (F (n + 1) k - F n k)) = 0 := by
         calc
           _ = ∑ k ∈ range (n + 2), (g (k + 1) - g k) := by
-            apply Finset.sum_congr rfl
+            apply 𝒞 rfl
             intro k hk
-            have hk' := Nat.le_of_lt_succ (Finset.mem_range.mp hk)
+            have hk' := 𝓅 (𝒠.mp hk)
             obtain ⟨hs, ha, hb, hc⟩ := hden n k hn hk'
             unfold g
             rw [hnext n k hn hk', hprev n k hn hk', ← sub_mul, certificate_eq a b c d n k hs ha hb hc]
             ring
           _ = _ := by rw [telescope, hg₀, hg₁, sub_zero]
-      rw [Finset.sum_sub_distrib, Finset.sum_range_succ (f := F n),
-        hzero n (n + 1) (Nat.lt_succ_self n), add_zero, ih (Nat.le_of_lt hn), sub_eq_zero] at hsum
+      rw [𝒶, 𝒥 (f := F n),
+        hzero n (n + 1) (𝓜 n), add_zero, ih (Nat.le_of_lt hn), sub_eq_zero] at hsum
       exact hsum
   exact hind N le_rfl
 
@@ -1499,7 +1504,7 @@ theorem rising_ne_zero (x : K) (m : ℕ) (h : ∀ j : ℕ, j < m → x + j ≠ 0
   | zero => simp
   | succ m ih =>
     rw [rising_succ]
-    exact mul_ne_zero (ih (fun j hj => h j (Nat.lt_succ_of_lt hj))) (h m (Nat.lt_succ_self m))
+    exact mul_ne_zero (ih (fun j hj => h j (Nat.lt_succ_of_lt hj))) (h m (𝓜 m))
 
 variable (a b c d : K)
 
@@ -1531,13 +1536,13 @@ theorem choose_step_row (n k : ℕ) (hk : k ≤ n + 1) :
     ((n : K) + 1) * (n.choose k : K) =
       ((n : K) + 1 - (k : K)) * ((n + 1).choose k : K) := by
   have h := congrArg (fun x : ℕ => (x : K)) (Nat.choose_mul_succ_eq n k)
-  simp only [Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_sub hk] at h
+  simp only [𝒪, 𝒤, 𝒢, 𝒩 hk] at h
   simpa only [mul_comm] using h
 
 theorem choose_step_col (n k : ℕ) (hk : k ≤ n) :
     ((k : K) + 1) * (n.choose (k + 1) : K) = ((n : K) - (k : K)) * (n.choose k : K) := by
   have h := congrArg (fun x : ℕ => (x : K)) (Nat.choose_succ_right_eq n k)
-  simp only [Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_sub hk] at h
+  simp only [𝒪, 𝒤, 𝒢, 𝒩 hk] at h
   simpa only [mul_comm] using h
 
 theorem closed_numerator_step (n : ℕ) : closedNumerator a b c d (n + 1) =
@@ -1561,7 +1566,7 @@ theorem numerator_row (n k : ℕ) (hk : k ≤ n + 1) :
       common * (m.choose k : K) * rising (1 + 2 * a - b - c - d + m) k := by
     unfold numeratorTerm common
     ring
-  rw [hcommon, hcommon, Nat.cast_add, Nat.cast_one]
+  rw [hcommon, hcommon, 𝒤, 𝒢]
   rw [show 1 + 2 * a - b - c - d + ((n : K) + 1) = e + 1 by unfold e; ring]
   change ((n : K) + 1) * (e + k) * (common * (n.choose k : K) * rising e k) =
     e * ((n : K) + 1 - k) * (common * ((n + 1).choose k : K) * rising (e + 1) k)
@@ -1595,7 +1600,7 @@ theorem numerator_col (n k : ℕ) (hk : k ≤ n) :
     ((k : K) + 1) * (a + 2 * (k : K)) * numeratorTerm a b c d n (k + 1) =
       (a + 2 * (k : K) + 2) * (a + k) * (b + k) * (c + k) * (d + k) *
         (1 + 2 * a - b - c - d + n + k) * ((k : K) - n) * numeratorTerm a b c d n k := by
-  simp only [numeratorTerm, rising_succ, Nat.cast_add, Nat.cast_one, pow_succ]
+  simp only [numeratorTerm, rising_succ, 𝒤, 𝒢, pow_succ]
   linear_combination (norm := ring) -((-1 : K)^k) * (a + 2 * (k : K)) * (a + 2 * (k : K) + 2) *
     (a + k) * (b + k) * (c + k) * (d + k) * (1 + 2 * a - b - c - d + n + k) *
     rising a k * rising b k * rising c k * rising d k * rising (1 + 2 * a - b - c - d + n) k *
@@ -1739,19 +1744,19 @@ theorem forward_factor (n k : ℕ) (hX : forwardX a b c d n k ≠ 0) (hY : forwa
   have hc : certificate a b c d n (k + 1 : ℕ) =
       slope a b c d n * forwardX a b c d n k / (scale a b c d n * forwardY a b c d n k) := by
     unfold certificate forwardX forwardY
-    simp only [Nat.cast_add, Nat.cast_one]
+    simp only [𝒤, 𝒢]
     rw [show a + 2 * ((k : K) + 1) = a + 2 * (k : K) + 2 by ring,
       show balanced a b c d n + ((k : K) + 1) = balanced a b c d n + 1 + k by ring]
     congr 1 <;> ring
   have htop : columnTop a b c d (n + 1) k = forwardY a b c d n k * W := by
     unfold columnTop forwardY W
-    simp only [Nat.cast_add, Nat.cast_one]
+    simp only [𝒤, 𝒢]
     rw [show 1 + 2 * a - b - c - d + ((n : K) + 1) + k = balanced a b c d n + 1 + k by
       unfold balanced upper; ring]
     ring
   have hbot : columnBottom a b c d (n + 1) k = forwardX a b c d n k * Z := by
     unfold columnBottom forwardX Z
-    simp only [Nat.cast_add, Nat.cast_one]
+    simp only [𝒤, 𝒢]
     rw [show b + c + d - a - ((n : K) + 1) + k = a - balanced a b c d n + k by
       unfold balanced upper; ring]
     rw [show 1 + a + ((n : K) + 1) + k = upper a n + 1 + k by unfold upper; ring]
@@ -1810,7 +1815,7 @@ theorem evaluation (N : ℕ) (ha : a ≠ 0)
     unfold normalizedTerm T D C
     simp only [div_eq_mul_inv, mul_inv_rev]
     ring
-  simp_rw [hterm, ← Finset.mul_sum] at hs
+  simp_rw [hterm, ← 𝒣] at hs
   apply (eq_div_iff hden).2
   change (∑ k ∈ range (N + 1), T k) * D = C
   calc
@@ -1832,36 +1837,36 @@ variable {K : Type*} [Field K]
 theorem rising_prod (x : K) (k : ℕ) : rising x k = ∏ j ∈ range k, (x + j) := by
   induction k with
   | zero => simp
-  | succ k ih => rw [rising_succ, Finset.prod_range_succ, ih]
+  | succ k ih => rw [rising_succ, 𝒨, ih]
 
 theorem rising_one (k : ℕ) : rising (1 : K) k = (k.factorial : K) := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [rising_succ, ih, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+    rw [rising_succ, ih, 𝒻, 𝒪, 𝒤, 𝒢]
     ring
 
 theorem rising_neg_nat (n k : ℕ) (hk : k ≤ n) :
     rising (-(n : K)) k = (-1) ^ k * (k.factorial : K) * (n.choose k : K) := by
   rw [rising_prod]
   have hprod : (∏ j ∈ range k, ((n - j : ℕ) : K)) = (n.descFactorial k : K) := by
-    rw [Nat.descFactorial_eq_prod_range, Nat.cast_prod]
+    rw [Nat.descFactorial_eq_prod_range, 𝓪]
   calc
     _ = ∏ j ∈ range k, (-1 : K) * ((n - j : ℕ) : K) := by
-      apply Finset.prod_congr rfl
+      apply 𝒝 rfl
       intro j hj
-      have hj' := Finset.mem_range.mp hj
-      rw [Nat.cast_sub (le_trans hj'.le hk)]
+      have hj' := 𝒠.mp hj
+      rw [𝒩 (le_trans hj'.le hk)]
       ring
     _ = _ := by
-      rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range, hprod,
-        Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, mul_assoc]
+      rw [𝒡, 𝓔, 𝓖, hprod,
+        Nat.descFactorial_eq_factorial_mul_choose, 𝒪, mul_assoc]
 
 theorem rising_quartet (z u i : K) (hi : i ^ 2 = -1) (k : ℕ) :
     rising (z + u) k * rising (z - u) k * rising (z + i * u) k * rising (z - i * u) k =
       ∏ j ∈ range k, ((z + (j : K)) ^ 4 - u ^ 4) := by
-  simp only [rising_prod, ← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
+  simp only [rising_prod, ← 𝒡]
+  apply 𝒝 rfl
   intro j _
   have he := A176477.quartet (z + j) u i hi
   convert he using 1 <;> ring
@@ -1871,7 +1876,7 @@ theorem rising_scale (x s : K) (hs : s ≠ 0) (k : ℕ) :
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [rising_succ, pow_succ, Finset.prod_range_succ, ← ih]
+    rw [rising_succ, pow_succ, 𝒨, ← ih]
     have h : (x / s + (k : K)) * s = x + s * k := by
       rw [add_mul, div_mul_cancel₀ _ hs, mul_comm s]
     linear_combination (norm := ring) rising (x / s) k * s ^ k * h
@@ -1887,9 +1892,9 @@ open Finset
 def alpha (t : ℕ) : ℂ := ((3 * (t : ℝ) + 2 : ℝ) : ℂ)
 def beta (t : ℕ) : ℂ := (((t : ℝ) + 1 : ℝ) : ℂ)
 noncomputable def gamma (t : ℕ) : ℂ :=
-  ((2 * (t : ℝ) + 3 / 2 : ℝ) : ℂ) + Complex.I * (((t : ℝ) + 1 / 2 : ℝ) : ℂ)
+  ((2 * (t : ℝ) + 3 / 2 : ℝ) : ℂ) + 𝒷 * (((t : ℝ) + 1 / 2 : ℝ) : ℂ)
 noncomputable def delta (t : ℕ) : ℂ :=
-  ((2 * (t : ℝ) + 3 / 2 : ℝ) : ℂ) - Complex.I * (((t : ℝ) + 1 / 2 : ℝ) : ℂ)
+  ((2 * (t : ℝ) + 3 / 2 : ℝ) : ℂ) - 𝒷 * (((t : ℝ) + 1 / 2 : ℝ) : ℂ)
 
 private theorem ne_of_re_ne {a : ℂ} (ha : a.re ≠ 0) : a ≠ 0 := by
   intro h
@@ -1907,7 +1912,7 @@ private theorem specializedDenominators (t n k : ℕ) (hn : n < t) :
   all_goals repeat' (first | apply div_ne_zero | apply mul_ne_zero)
   all_goals
     apply ne_of_re_ne
-    simp [alpha, beta, gamma, delta, Complex.mul_re]
+    simp [alpha, beta, gamma, delta, 𝓠]
     intro h
     linarith
 
@@ -1922,7 +1927,7 @@ theorem specializedClosedNumerator (t : ℕ) :
     have hj₀ : 0 ≤ (j : ℝ) := by positivity
     have ht : 0 ≤ (t : ℝ) := by positivity
     apply ne_of_re_ne
-    simp [alpha, beta, gamma, delta, Complex.mul_re]
+    simp [alpha, beta, gamma, delta, 𝓠]
     intro h
     linarith
 
@@ -1937,7 +1942,7 @@ theorem specializedClosedDenominator (t : ℕ) :
     have hj₀ : 0 ≤ (j : ℝ) := by positivity
     have ht : 0 ≤ (t : ℝ) := by positivity
     apply ne_of_re_ne
-    simp [alpha, beta, gamma, delta, Complex.mul_re]
+    simp [alpha, beta, gamma, delta, 𝓠]
     intro h
     linarith
 
@@ -1986,10 +1991,10 @@ private theorem upper_quartic (t k : ℕ) :
   let u : ℂ := (t : ℂ) + 1 / 2
   have ha : alpha t = x + u := by unfold alpha x u; push_cast; ring
   have hb : beta t = x - u := by unfold beta x u; push_cast; ring
-  have hc : gamma t = x + Complex.I * u := by unfold gamma x u; push_cast; ring
-  have hd : delta t = x - Complex.I * u := by unfold delta x u; push_cast; ring
+  have hc : gamma t = x + 𝒷 * u := by unfold gamma x u; push_cast; ring
+  have hd : delta t = x - 𝒷 * u := by unfold delta x u; push_cast; ring
   rw [ha, hb, hc, hd]
-  exact rising_quartet x u Complex.I Complex.I_sq k
+  exact rising_quartet x u 𝒷 𝓓 k
 
 private theorem lower_quartic (t k : ℕ) :
     rising (1 : ℂ) k * rising (1 + alpha t - beta t) k * rising (1 + alpha t - gamma t) k *
@@ -1999,13 +2004,13 @@ private theorem lower_quartic (t k : ℕ) :
   let u : ℂ := (t : ℂ) + 1 / 2
   have h1 : (1 : ℂ) = y - u := by unfold y u; ring
   have hb : 1 + alpha t - beta t = y + u := by unfold alpha beta y u; push_cast; ring
-  have hc : 1 + alpha t - gamma t = y - Complex.I * u := by unfold alpha gamma y u; push_cast; ring
-  have hd : 1 + alpha t - delta t = y + Complex.I * u := by unfold alpha delta y u; push_cast; ring
+  have hc : 1 + alpha t - gamma t = y - 𝒷 * u := by unfold alpha gamma y u; push_cast; ring
+  have hd : 1 + alpha t - delta t = y + 𝒷 * u := by unfold alpha delta y u; push_cast; ring
   rw [hb, hc, hd, show rising (1 : ℂ) k = rising (y - u) k from congrArg (rising · k) h1]
   calc
-    _ = rising (y + u) k * rising (y - u) k * rising (y + Complex.I * u) k *
-        rising (y - Complex.I * u) k := by ring
-    _ = _ := rising_quartet y u Complex.I Complex.I_sq k
+    _ = rising (y + u) k * rising (y - u) k * rising (y + 𝒷 * u) k *
+        rising (y - 𝒷 * u) k := by ring
+    _ = _ := rising_quartet y u 𝒷 𝓓 k
 
 theorem deformedTerm_cast (t k : ℕ) (hk : k ≤ t) :
     (deformedTerm t k : ℂ) = numeratorTerm (alpha t) (beta t) (gamma t) (delta t) t k /
@@ -2016,7 +2021,7 @@ theorem deformedTerm_cast (t k : ℕ) (hk : k ≤ t) :
   have hq : beta t + gamma t + delta t - alpha t - (t : ℂ) = (t : ℂ) + 2 := by
     unfold alpha beta gamma delta; push_cast; ring
   have hA : 1 + alpha t + (t : ℂ) = 4 * (t : ℂ) + 3 := by rw [ha]; ring
-  have hfac : (k.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero k
+  have hfac : (k.factorial : ℂ) ≠ 0 := by exact_mod_cast 𝓌 k
   symm
   rw [← mul_div_mul_right _ _ hfac]
   have hn : numeratorTerm (alpha t) (beta t) (gamma t) (delta t) t k * (k.factorial : ℂ) =
@@ -2061,14 +2066,14 @@ variable {K : Type*} [Field K] [CharZero K]
 theorem odd_reflection (p t : ℕ) (h : p = 2 * t + 1) (s : K) :
     oddLinear p t s = (-1) ^ t * evenLinear p t (-1 - s) := by
   unfold oddLinear evenLinear
-  rw [← Finset.prod_range_reflect (fun j => 2 * (j : K) + 1 + s * p) t]
+  rw [← 𝒳 (fun j => 2 * (j : K) + 1 + s * p) t]
   have hconst : (∏ _ ∈ range t, (-1 : K)) = (-1) ^ t := by simp
-  rw [← hconst, ← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
+  rw [← hconst, ← 𝒡]
+  apply 𝒝 rfl
   intro j hj
-  have hj' := Finset.mem_range.mp hj
+  have hj' := 𝒠.mp hj
   have hp : (p : K) = 2 * (t : K) + 1 := by exact_mod_cast h
-  rw [Nat.cast_sub (show j ≤ t - 1 by omega), Nat.cast_sub (show 1 ≤ t by omega), Nat.cast_one, hp]
+  rw [𝒩 (show j ≤ t - 1 by omega), 𝒩 (show 1 ≤ t by omega), 𝒢, hp]
   ring
 
 theorem rising_evenLinear (p t : ℕ) (s : K) :
@@ -2076,7 +2081,7 @@ theorem rising_evenLinear (p t : ℕ) (s : K) :
   have hstart : 1 + s * p / 2 = (2 + s * p) / 2 := by ring
   have h2 : (2 : K) ≠ 0 := by exact_mod_cast (by decide : (2 : ℕ) ≠ 0)
   rw [hstart, rising_scale _ _ h2, evenLinear]
-  apply Finset.prod_congr rfl
+  apply 𝒝 rfl
   intro j _
   ring
 
@@ -2084,15 +2089,15 @@ theorem rising_oddLinear (p t : ℕ) (s : K) :
     rising ((1 + s * p) / 2) t * 2 ^ t = oddLinear p t s := by
   have h2 : (2 : K) ≠ 0 := by exact_mod_cast (by decide : (2 : ℕ) ≠ 0)
   rw [rising_scale _ _ h2, oddLinear]
-  apply Finset.prod_congr rfl
+  apply 𝒝 rfl
   intro j _
   ring
 
 theorem even_conjugatePair (p t : ℕ) (s i : K) (hi : i ^ 2 = -1) :
     evenLinear p t (s + i) * evenLinear p t (s - i) = conjugateQuadratic p t s := by
   unfold evenLinear conjugateQuadratic
-  rw [← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
+  rw [← 𝒡]
+  apply 𝒝 rfl
   intro j _
   linear_combination (norm := ring) -((p : K) ^ 2) * hi
 
@@ -2137,7 +2142,7 @@ private theorem quotient_of_scaled {K : Type*} [Field K] (X Y M N S p A B : K)
 theorem specialized_closedNumerator (p t : ℕ) (hp : p = 2 * t + 1) :
     closedNumerator (alpha t) (beta t) (gamma t) (delta t) t * (2 : ℂ) ^ (4 * t) * (1 + 3 * (p : ℂ)) =
       (4 * (p : ℂ)) * (evenLinear p t (-4 : ℂ) * evenLinear p t 0 * conjugateQuadratic p t (-1)) := by
-  let i := Complex.I
+  let i := 𝒷
   let a := alpha t
   let b := beta t
   let c := gamma t
@@ -2163,7 +2168,7 @@ theorem specialized_closedNumerator (p t : ℕ) (hp : p = 2 * t + 1) :
   have hs₂ := rising_oddLinear p t (-i)
   have hs₃ := rising_oddLinear p t i
   have hs₄ := rising_oddLinear p t (-1 : ℂ)
-  have hpow : (2 : ℂ) ^ (4 * t) = ((2 : ℂ) ^ t) ^ 4 := by rw [Nat.mul_comm, pow_mul]
+  have hpow : (2 : ℂ) ^ (4 * t) = ((2 : ℂ) ^ t) ^ 4 := by rw [𝒾, pow_mul]
   change closedNumerator a b c d t * _ * _ = _
   unfold closedNumerator
   rw [h₄, h₂, h₃, h₁, hpow]
@@ -2182,13 +2187,13 @@ theorem specialized_closedNumerator (p t : ℕ) (hp : p = 2 * t + 1) :
       norm_num
       ring
     _ = _ := by
-      rw [even_conjugatePair p t (-1) i Complex.I_sq, ← pow_mul, Nat.mul_comm, pow_mul]
+      rw [even_conjugatePair p t (-1) i 𝓓, ← pow_mul, 𝒾, pow_mul]
       norm_num
 
 theorem specialized_closedDenominator (p t : ℕ) (hp : p = 2 * t + 1) :
     closedDenominator (alpha t) (beta t) (gamma t) (delta t) t * (2 : ℂ) ^ (4 * t) * ((p : ℂ) + 1) =
       (2 * (p : ℂ)) * (evenLinear p t 2 * evenLinear p t (-2) * conjugateQuadratic p t 1) := by
-  let i := Complex.I
+  let i := 𝒷
   let a := alpha t
   let b := beta t
   let c := gamma t
@@ -2210,7 +2215,7 @@ theorem specialized_closedDenominator (p t : ℕ) (hp : p = 2 * t + 1) :
     push_cast
     rw [hp']
     ring
-  have hpow : (2 : ℂ) ^ (4 * t) = ((2 : ℂ) ^ t) ^ 4 := by rw [Nat.mul_comm, pow_mul]
+  have hpow : (2 : ℂ) ^ (4 * t) = ((2 : ℂ) ^ t) ^ 4 := by rw [𝒾, pow_mul]
   change closedDenominator a b c d t * _ * _ = _
   unfold closedDenominator
   rw [h₄, h₁, h₂, h₃, hpow]
@@ -2223,7 +2228,7 @@ theorem specialized_closedDenominator (p t : ℕ) (hp : p = 2 * t + 1) :
         (evenLinear p t (1 + i) * evenLinear p t (1 - i))) := by
       rw [rising_evenLinear, rising_evenLinear, rising_evenLinear, rising_minusPrime p t hp]
       ring
-    _ = _ := by rw [even_conjugatePair p t 1 i Complex.I_sq]
+    _ = _ := by rw [even_conjugatePair p t 1 i 𝓓]
 
 theorem rational_evaluation (p t : ℕ) (hp : p = 2 * t + 1) :
     (∑ k ∈ range (t + 1), deformedTerm t k) =
@@ -2233,8 +2238,8 @@ theorem rational_evaluation (p t : ℕ) (hp : p = 2 * t + 1) :
   have ht : ∀ k ∈ range (t + 1), (deformedTerm t k : ℂ) =
       numeratorTerm (alpha t) (beta t) (gamma t) (delta t) t k /
         denominatorTerm (alpha t) (beta t) (gamma t) (delta t) t k :=
-    fun k hk => deformedTerm_cast t k (Nat.le_of_lt_succ (Finset.mem_range.mp hk))
-  rw [Finset.sum_congr rfl ht, specialized_evaluation]
+    fun k hk => deformedTerm_cast t k (𝓅 (𝒠.mp hk))
+  rw [𝒞 rfl ht, specialized_evaluation]
   unfold rationalProduct
   push_cast [evenLinear, conjugateQuadratic]
   have hNum := specialized_closedNumerator p t hp
@@ -2243,12 +2248,12 @@ theorem rational_evaluation (p t : ℕ) (hp : p = 2 * t + 1) :
   have hpR : 0 < (p : ℝ) := by exact_mod_cast (show 0 < p by omega)
   have hA : (1 + 3 * (p : ℂ)) ≠ 0 := by
     intro h
-    apply absurd (congrArg Complex.re h)
+    apply absurd (congrArg 𝓿 h)
     simp
     linarith
   have hB : ((p : ℂ) + 1) ≠ 0 := by
     intro h
-    apply absurd (congrArg Complex.re h)
+    apply absurd (congrArg 𝓿 h)
     simp
     linarith
   have hpC : (2 * (p : ℂ)) ≠ 0 := by exact_mod_cast (show 2 * p ≠ 0 by omega)
@@ -2275,8 +2280,8 @@ private theorem scaled_even {R : Type*} [CommRing R] (p t : ℕ) (s : R) (f : �
     (hf : ∀ j ∈ range t, 2 * ((j : R) + 1) * f j = 1) :
     evenLinear p t s = evenLinear p t 0 * linearProduct (p : R) (range t) f s := by
   unfold evenLinear linearProduct
-  rw [← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
+  rw [← 𝒡]
+  apply 𝒝 rfl
   intro j hj
   linear_combination (norm := ring) -s * (p : R) * hf j hj
 
@@ -2284,8 +2289,8 @@ private theorem scaled_quadratic {R : Type*} [CommRing R] (p t : ℕ) (s : R) (f
     (hf : ∀ j ∈ range t, 2 * ((j : R) + 1) * f j = 1) :
     conjugateQuadratic p t s = (evenLinear p t 0) ^ 2 * quadraticProduct (p : R) (range t) f s := by
   unfold conjugateQuadratic evenLinear quadraticProduct
-  rw [← Finset.prod_pow, ← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
+  rw [← 𝓛, ← 𝒡]
+  apply 𝒝 rfl
   intro j hj
   let e : R := 2 * ((j : R) + 1)
   have h₁ : e + s * (p : R) = e * (1 + s * (p : R) * f j) := by
@@ -2303,14 +2308,14 @@ private theorem scaled_double {R : Type*} [CommRing R] (p t : ℕ) (half : R) (f
       2 ^ t * evenLinear p t 0 * linearProduct (p : R) (range t) f (-half) := by
   have hconst : (∏ _ ∈ range t, (2 : R)) = (2 : R) ^ t := by simp
   unfold evenLinear linearProduct
-  rw [← hconst, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
+  rw [← hconst, ← 𝒡, ← 𝒡]
+  apply 𝒝 rfl
   intro j hj
   have hh' := hf j hj
   linear_combination (norm := ring) (p : R) * (2 * half) * hh' + (p : R) * hh
 
 private theorem centralBinom_shift {R : Type*} [CommRing R] (p t : ℕ) (h : p = 2 * t + 1) :
-    (Nat.centralBinom p : R) * evenLinear p t 0 * evenLinear p t (-1) =
+    (𝒜 p : R) * evenLinear p t 0 * evenLinear p t (-1) =
       2 * evenLinear p t 1 * evenLinear p t (-2) := by
   have hh := congrArg (fun n : ℕ => (n : R)) (centralBinom_product p (by omega))
   push_cast at hh
@@ -2325,21 +2330,21 @@ private theorem centralBinom_shift {R : Type*} [CommRing R] (p t : ℕ) (h : p =
         (-1 : R)^t * evenLinear p t (-1) := by
       have hconst : (∏ _ ∈ range t, (-1 : R)) = (-1 : R)^t := by simp
       unfold evenLinear
-      rw [← hconst, ← Finset.prod_mul_distrib]
-      apply Finset.prod_congr rfl
+      rw [← hconst, ← 𝒡]
+      apply 𝒝 rfl
       intro j hj
       have hj' := mem_range.mp hj
-      rw [Nat.cast_sub (show 2 * (j + 1) ≤ p by omega)]
+      rw [𝒩 (show 2 * (j + 1) ≤ p by omega)]
       push_cast
       ring
     rw [hpos, hneg] at hsplit
-    simpa only [Nat.cast_add, Nat.cast_one] using hsplit
+    simpa only [𝒤, 𝒢] using hsplit
   have h₂ : (∏ j ∈ range (p - 1), ((p : R) + j + 1)) =
       evenLinear p t 1 * ((-1 : R)^t * evenLinear p t (-2)) := by
     have hsplit := prod_parity_reflect (fun n : ℕ => (p : R) + (n : R)) p t h
     have hpos : (∏ j ∈ range t, ((p : R) + ((2 * (j + 1) : ℕ) : R))) = evenLinear p t 1 := by
       unfold evenLinear
-      apply Finset.prod_congr rfl
+      apply 𝒝 rfl
       intro j _
       push_cast
       ring
@@ -2347,22 +2352,22 @@ private theorem centralBinom_shift {R : Type*} [CommRing R] (p t : ℕ) (h : p =
         (-1 : R)^t * evenLinear p t (-2) := by
       have hconst : (∏ _ ∈ range t, (-1 : R)) = (-1 : R)^t := by simp
       unfold evenLinear
-      rw [← hconst, ← Finset.prod_mul_distrib]
-      apply Finset.prod_congr rfl
+      rw [← hconst, ← 𝒡]
+      apply 𝒝 rfl
       intro j hj
       have hj' := mem_range.mp hj
-      rw [Nat.cast_sub (show 2 * (j + 1) ≤ p by omega)]
+      rw [𝒩 (show 2 * (j + 1) ≤ p by omega)]
       push_cast
       ring
     rw [hpos, hneg] at hsplit
-    simpa [Nat.cast_add, Nat.cast_one, add_assoc] using hsplit
+    simpa [𝒤, 𝒢, add_assoc] using hsplit
   rw [h₁, h₂] at hh
   apply (isUnit_one.neg.pow t).mul_left_cancel
   linear_combination (norm := ring) hh
 
 theorem modular_closed_product (p t : ℕ) (hp : p.Prime) (hbig : 5 < p) (ht : p = 2 * t + 1) :
     IsUnit (evenLinear p t (2 : ZMod (p ^ 5)) * evenLinear p t (-2) * conjugateQuadratic p t 1) ∧
-      (Nat.centralBinom p : ZMod (p ^ 5)) ^ 7 *
+      (𝒜 p : ZMod (p ^ 5)) ^ 7 *
         (evenLinear p t (-4) * evenLinear p t 0 * conjugateQuadratic p t (-1)) =
       (2 : ZMod (p ^ 5)) ^ 7 * 256 ^ (p - 1) *
         (evenLinear p t 2 * evenLinear p t (-2) * conjugateQuadratic p t 1) := by
@@ -2372,28 +2377,28 @@ theorem modular_closed_product (p t : ℕ) (hp : p.Prime) (hbig : 5 < p) (ht : p
   let B₀ : ZMod (p ^ 5) := evenLinear p t 0
   let F := linearProduct P (range t) f
   let J := quadraticProduct P (range t) f
-  let C := (Nat.centralBinom p : ZMod (p ^ 5)) * half
+  let C := (𝒜 p : ZMod (p ^ 5)) * half
   let G := (4 : ZMod (p ^ 5)) ^ (p - 1)
   have hP : P ^ 5 = 0 := by
     change (p : ZMod (p ^ 5)) ^ 5 = 0
-    rw [← Nat.cast_pow, ZMod.natCast_self]
+    rw [← 𝓀, 𝒯]
   have hu (n : ℕ) (hn : 0 < n) (hnp : n < p) : IsUnit (n : ZMod (p ^ 5)) :=
-    (ZMod.isUnit_natCast_iff_not_dvd_pow hp (by decide : 0 < (5 : ℕ))).2
-      (Nat.not_dvd_of_pos_of_lt hn hnp)
+    (𝒬 hp (by decide : 0 < (5 : ℕ))).2
+      (𝒧 hn hnp)
   have hhalf : 2 * half = 1 := by
-    apply ZMod.mul_inv_of_unit
+    apply 𝒰
     simpa using hu 2 (by decide) (by omega)
   have hF (j : ℕ) (hj : j ∈ range t) : 2 * ((j : ZMod (p ^ 5)) + 1) * f j = 1 := by
     have hj' := mem_range.mp hj
-    have h := ZMod.mul_inv_of_unit _ (hu (2 * (j + 1)) (by omega) (by omega))
-    simpa only [f, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_add, Nat.cast_one] using h
+    have h := 𝒰 _ (hu (2 * (j + 1)) (by omega) (by omega))
+    simpa only [f, 𝒪, 𝒵, 𝒤, 𝒢] using h
   have hB₀ : IsUnit B₀ := by
     unfold B₀ evenLinear
     apply IsUnit.prod_iff.mpr
     intro j hj
     have hj' := mem_range.mp hj
     simp only [zero_mul, add_zero]
-    simpa only [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_add, Nat.cast_one] using
+    simpa only [𝒪, 𝒵, 𝒤, 𝒢] using
       hu (2 * (j + 1)) (by omega) (by omega)
   have hfe (s : ZMod (p ^ 5)) : evenLinear p t s = B₀ * F s := scaled_even p t s f hF
   have hfj (s : ZMod (p ^ 5)) : conjugateQuadratic p t s = B₀ ^ 2 * J s := scaled_quadratic p t s f hF
@@ -2421,9 +2426,9 @@ theorem modular_closed_product (p t : ℕ) (hp : p.Prime) (hbig : 5 < p) (ht : p
     exact ((hB₀.mul (hfu 2)).mul (hB₀.mul (hfu (-2)))).mul ((hB₀.pow 2).mul (hju 1))
   have hC : C * F (-1) = F 1 * F (-2) := by
     have hbase := centralBinom_shift (R := ZMod (p ^ 5)) p t ht
-    change (Nat.centralBinom p : ZMod (p ^ 5)) * B₀ * evenLinear p t (-1) = _ at hbase
+    change (𝒜 p : ZMod (p ^ 5)) * B₀ * evenLinear p t (-1) = _ at hbase
     rw [hfe (-1), hfe 1, hfe (-2)] at hbase
-    have h : (Nat.centralBinom p : ZMod (p ^ 5)) * F (-1) = 2 * F 1 * F (-2) := by
+    have h : (𝒜 p : ZMod (p ^ 5)) * F (-1) = 2 * F 1 * F (-2) := by
       apply (hB₀.pow 2).mul_right_cancel
       linear_combination (norm := ring) hbase
     unfold C
@@ -2433,13 +2438,13 @@ theorem modular_closed_product (p t : ℕ) (hp : p.Prime) (hbig : 5 < p) (ht : p
       apply IsUnit.prod_iff.mpr
       intro j hj
       have hj' := mem_range.mp hj
-      simpa only [Nat.cast_add, Nat.cast_one] using hu (j + 1) (by omega) (by omega)
+      simpa only [𝒤, 𝒢] using hu (j + 1) (by omega) (by omega)
     have hd := double_shift_product p t ht htunit
     have hb₁ : (∏ j ∈ range t, (2 * ((j : ZMod (p ^ 5)) + 1) - P)) = evenLinear p t (-1) := by
       simp [evenLinear, P, sub_eq_add_neg]
     have hb₂ : (∏ j ∈ range t, (2 * ((j : ZMod (p ^ 5)) + 1) - 2 * P)) = evenLinear p t (-2) := by
       unfold evenLinear P
-      apply Finset.prod_congr rfl
+      apply 𝒝 rfl
       intro j _
       ring
     change (∏ j ∈ range t, (2 * ((j : ZMod (p ^ 5)) + 1) - P)) *
@@ -2449,7 +2454,7 @@ theorem modular_closed_product (p t : ℕ) (hp : p.Prime) (hbig : 5 < p) (ht : p
     change (B₀ * F (-1)) * (B₀ * F (-2)) = 4 ^ t * (2 ^ t * B₀ * F (-half)) ^ 2 at hd
     have hscalar : (4 : ZMod (p ^ 5)) ^ t * ((2 : ZMod (p ^ 5)) ^ t)^2 = G := by
       have he : ((2 : ZMod (p ^ 5)) ^ t)^2 = (4 : ZMod (p ^ 5)) ^ t := by
-        rw [← pow_mul, Nat.mul_comm, pow_mul]
+        rw [← pow_mul, 𝒾, pow_mul]
         norm_num
       rw [he]
       unfold G
@@ -2463,12 +2468,12 @@ theorem modular_closed_product (p t : ℕ) (hp : p.Prime) (hbig : 5 < p) (ht : p
     (even_inverse_harmonic_relation p t hp hbig ht) (half_inverse_fourth p t hp hbig ht)
   have hclose := close_product (F (-4)) (J (-1)) (F 1) (F (-2)) (F (-half)) (F 2) (J 1) (F (-1)) C G
     (hfu (-1)) (hfu (-half)) hC hG hprod
-  have hc : 2 * C = (Nat.centralBinom p : ZMod (p ^ 5)) := by
+  have hc : 2 * C = (𝒜 p : ZMod (p ^ 5)) := by
     unfold C
-    linear_combination (norm := ring) (Nat.centralBinom p : ZMod (p ^ 5)) * hhalf
+    linear_combination (norm := ring) (𝒜 p : ZMod (p ^ 5)) * hhalf
   have hg : G ^ 4 = (256 : ZMod (p ^ 5)) ^ (p - 1) := by
     unfold G
-    rw [← pow_mul, Nat.mul_comm, pow_mul]
+    rw [← pow_mul, 𝒾, pow_mul]
     norm_num
   rw [hfe (-4), hfe 2, hfe (-2), hfj (-1), hfj 1, ← hg, ← hc]
   change (2 * C)^7 * ((B₀ * F (-4)) * B₀ * (B₀^2 * J (-1))) =
@@ -2494,8 +2499,8 @@ private theorem scaleUpperQuartic (p k m : ℕ) :
     (intUpperQuartic p k m : ℚ) = 2 ^ (4 * k) * rationalQuartic p k m ((p : ℚ) + 1 / 2) := by
   have hc : (∏ _ ∈ range k, ((2 : ℚ) ^ 4)) = (2 : ℚ) ^ (4 * k) := by simp [pow_mul]
   unfold intUpperQuartic rationalQuartic
-  rw [Int.cast_prod, ← hc, ← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
+  rw [𝒺, ← hc, ← 𝒡]
+  apply 𝒝 rfl
   intro j _
   push_cast
   ring
@@ -2504,8 +2509,8 @@ private theorem scaleLowerQuartic (p k m : ℕ) :
     (intLowerQuartic p k m : ℚ) = 2 ^ (4 * k) * rationalQuartic p k m (1 + (p : ℚ) / 2) := by
   have hc : (∏ _ ∈ range k, ((2 : ℚ) ^ 4)) = (2 : ℚ) ^ (4 * k) := by simp [pow_mul]
   unfold intLowerQuartic rationalQuartic
-  rw [Int.cast_prod, ← hc, ← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
+  rw [𝒺, ← hc, ← 𝒡]
+  apply 𝒝 rfl
   intro j _
   push_cast
   ring
@@ -2529,7 +2534,7 @@ def analyticSummand (p t k m : ℕ) : ℚ :=
 theorem rationalCommon_scaled (p t k : ℕ) (ht : 0 < t) (hp : p = 2 * t + 1) (hk : k ≤ t) :
     rationalCommon p t k = (commonNumerator p t k : ℚ) / (commonDenominator p t k : ℚ) := by
   have hneg (m : ℕ) : (∏ j ∈ range m, (-(t : ℚ) + (j : ℚ))) = ∏ j ∈ range m, ((j : ℚ) - t) := by
-    apply Finset.prod_congr rfl
+    apply 𝒝 rfl
     intro j _
     ring
   cases k with
@@ -2551,18 +2556,14 @@ theorem rationalCommon_scaled (p t k : ℕ) (ht : 0 < t) (hp : p = 2 * t + 1) (h
           ((commonNumerator p t (k + 1) : ℚ) / (commonDenominator p t (k + 1) : ℚ)) *
             ((p : ℚ) * (p : ℚ)⁻¹) := by
         unfold rationalCommon commonNumerator commonDenominator
-        rw [hstart, hden, hmin, Nat.add_sub_cancel, if_pos (Or.inr hlast)]
-        simp only [rising_prod, Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat,
-          Nat.cast_prod, Int.cast_mul, Int.cast_add, Int.cast_one, Int.cast_ofNat,
-          Int.cast_natCast, Int.cast_prod, Int.cast_sub, hneg, div_eq_mul_inv, mul_inv_rev]
+        rw [hstart, hden, hmin, 𝓂, if_pos (Or.inr hlast)]
+        simp only [rising_prod, 𝒪, 𝒤, 𝒢, 𝒵, 𝓪, 𝓁, 𝓭, 𝓬, 𝓾, 𝒲, 𝒺, 𝔂, hneg, div_eq_mul_inv, mul_inv_rev]
         ring
       simpa only [mul_inv_cancel₀ hn, mul_one] using he
     · have hmin : min (k + 1) (t - 1) = k + 1 := by omega
       unfold rationalCommon commonNumerator commonDenominator
-      rw [hstart, hmin, Nat.add_sub_cancel, if_neg (by omega)]
-      simp only [rising_prod, Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat,
-        Nat.cast_prod, Int.cast_mul, Int.cast_add, Int.cast_one, Int.cast_ofNat,
-        Int.cast_natCast, Int.cast_prod, Int.cast_sub]
+      rw [hstart, hmin, 𝓂, if_neg (by omega)]
+      simp only [rising_prod, 𝒪, 𝒤, 𝒢, 𝒵, 𝓪, 𝓁, 𝓭, 𝓬, 𝓾, 𝒲, 𝒺, 𝔂]
       rw [hneg]
       simp only [div_eq_mul_inv, mul_inv_rev]
       ring
@@ -2571,57 +2572,57 @@ theorem commonDenominator_unit (p t k : ℕ) (hp : p.Prime) (hpt : p = 2 * t + 1
     IsUnit (commonDenominator p t k : ZMod (p ^ 5)) := by
   let : Fact p.Prime := ⟨hp⟩
   have hu (n : ℕ) (hn : ((n : ℕ) : ZMod p) ≠ 0) : IsUnit (n : ZMod (p ^ 5)) := by
-    apply (ZMod.isUnit_natCast_iff_not_dvd_pow hp (by decide : 0 < (5 : ℕ))).2
-    simpa only [ne_eq, ZMod.natCast_eq_zero_iff] using hn
+    apply (𝒬 hp (by decide : 0 < (5 : ℕ))).2
+    simpa only [ne_eq, 𝒭] using hn
   have hsmall (n : ℕ) (hn : 0 < n) (hnp : n < p) : (n : ZMod p) ≠ 0 := by
-    rw [ne_eq, ZMod.natCast_eq_zero_iff]
-    exact Nat.not_dvd_of_pos_of_lt hn hnp
+    rw [ne_eq, 𝒭]
+    exact 𝒧 hn hnp
   unfold commonDenominator
   push_cast
   apply IsUnit.mul (IsUnit.mul ?_ ?_) ?_
   · have h := hu (3 * p + 1) (by simp)
-    simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one] using h
+    simpa only [𝒤, 𝒪, 𝒵, 𝒢] using h
   · apply IsUnit.prod_iff.mpr
     intro j hj
-    have hj' := Finset.mem_range.mp hj
+    have hj' := 𝒠.mp hj
     have hb : ((2 * p + 1 + j : ℕ) : ZMod p) ≠ 0 := by
-      simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_one, ZMod.natCast_self, mul_zero, zero_add, add_comm]
+      simpa only [𝒤, 𝒪, 𝒢, 𝒯, mul_zero, zero_add, add_comm]
         using hsmall (j + 1) (by omega) (by omega)
-    simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one] using hu (2 * p + 1 + j) hb
+    simpa only [𝒤, 𝒪, 𝒵, 𝒢] using hu (2 * p + 1 + j) hb
   · apply IsUnit.prod_iff.mpr
     intro j hj
-    have hj' := Finset.mem_range.mp hj
-    simpa only [Nat.cast_add, Nat.cast_ofNat] using hu (t + 2 + j) (hsmall _ (by omega) (by omega))
+    have hj' := 𝒠.mp hj
+    simpa only [𝒤, 𝒵] using hu (t + 2 + j) (hsmall _ (by omega) (by omega))
 
 private theorem upper_nonzero (p t j : ℕ) (hpt : p = 2 * t + 1) (hj : j < t) :
     (2 * (p : ZMod p) + 1 + 2 * (j : ZMod p)) ≠ 0 := by
-  rw [ZMod.natCast_self, mul_zero, zero_add, ← Nat.cast_two, ← Nat.cast_mul, ← Nat.cast_one,
-    ← Nat.cast_add, ne_eq, ZMod.natCast_eq_zero_iff]
-  exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega)
+  rw [𝒯, mul_zero, zero_add, ← 𝒿, ← 𝒪, ← 𝒢,
+    ← 𝒤, ne_eq, 𝒭]
+  exact 𝒧 (by omega) (by omega)
 
 private theorem lower_nonzero (p t j : ℕ) (hpt : p = 2 * t + 1) (hj : j < t) :
     ((p : ZMod p) + 2 + 2 * (j : ZMod p)) ≠ 0 := by
-  rw [ZMod.natCast_self, zero_add, ← Nat.cast_two, ← Nat.cast_mul, ← Nat.cast_add,
-    ne_eq, ZMod.natCast_eq_zero_iff]
-  exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega)
+  rw [𝒯, zero_add, ← 𝒿, ← 𝒪, ← 𝒤,
+    ne_eq, 𝒭]
+  exact 𝒧 (by omega) (by omega)
 
 theorem lowerQuartic_unit (p t k m : ℕ) (hp : p.Prime) (hpt : p = 2 * t + 1) (hk : k ≤ t) :
     IsUnit (intLowerQuartic p k m : ZMod (p ^ 5)) := by
   let : Fact p.Prime := ⟨hp⟩
-  rw [intLowerQuartic, Int.cast_prod]
+  rw [intLowerQuartic, 𝒺]
   apply IsUnit.prod_iff.mpr
   intro j hj
   apply A176477.isUnit_of_nonzero_reduce p hp
   have h := lower_nonzero p t j hpt ((mem_range.mp hj).trans_le hk)
   push_cast
-  simpa [ZMod.natCast_self] using pow_ne_zero (4 : ℕ) h
+  simpa [𝒯] using pow_ne_zero (4 : ℕ) h
 
 def intTermNum (p t k m : ℕ) : ℤ := commonNumerator p t k * intUpperQuartic p k m
 def intTermDen (p t k m : ℕ) : ℤ := (commonDenominator p t k : ℤ) * intLowerQuartic p k m
 
 theorem termDen_unit (p t k m : ℕ) (hp : p.Prime) (hpt : p = 2 * t + 1) (hk : k ≤ t) :
     IsUnit (intTermDen p t k m : ZMod (p ^ 5)) := by
-  rw [intTermDen, Int.cast_mul, Int.cast_natCast]
+  rw [intTermDen, 𝓁, 𝒲]
   exact (commonDenominator_unit p t k hp hpt hk).mul (lowerQuartic_unit p t k m hp hpt hk)
 
 noncomputable def localSummand (p t k m : ℕ) (hp : p.Prime) (hpt : p = 2 * t + 1) (hk : k ≤ t) :
@@ -2637,7 +2638,7 @@ theorem rationalSummand_analytic (p t k m : ℕ) (hp : p.Prime) (hpt : p = 2 * t
     A176477.ratHom p hp.one_lt (localSummand p t k m hp hpt hk) = analyticSummand p t k m := by
   rw [rationalSummand]
   unfold intTermNum intTermDen analyticSummand
-  rw [Int.cast_mul, Int.cast_mul, Int.cast_natCast, scaleUpperQuartic, scaleLowerQuartic,
+  rw [𝓁, 𝓁, 𝒲, scaleUpperQuartic, scaleLowerQuartic,
     rationalCommon_scaled p t k (by have := hp.two_le; omega) hpt hk]
   rw [div_mul_div_comm]
   let s : ℚ := 2 ^ (4 * k)
@@ -2662,17 +2663,17 @@ theorem projectedSummands_agree (p t k : ℕ) (hp : p.Prime) (hpt : p = 2 * t + 
   let D : ZMod (p ^ 5) := commonDenominator p t k
   have hP : P ^ 5 = 0 := by
     change (p : ZMod (p ^ 5)) ^ 5 = 0
-    rw [← Nat.cast_pow, ZMod.natCast_self]
+    rw [← 𝓀, 𝒯]
   have hdu (m : ℕ) (hm : m = 0 ∨ m = 1) :
       (intUpperQuartic p k m : ZMod (p ^ 5)) =
         if m = 0 then oldQuarticProduct (range k) U else newQuarticProduct P 1 (range k) U := by
     rcases hm with rfl | rfl <;>
-      simp [intUpperQuartic, oldQuarticProduct, newQuarticProduct, P, U, Int.cast_prod]
+      simp [intUpperQuartic, oldQuarticProduct, newQuarticProduct, P, U, 𝒺]
   have hdv (m : ℕ) (hm : m = 0 ∨ m = 1) :
       (intLowerQuartic p k m : ZMod (p ^ 5)) =
         if m = 0 then oldQuarticProduct (range k) V else newQuarticProduct P 1 (range k) V := by
     rcases hm with rfl | rfl <;>
-      simp [intLowerQuartic, oldQuarticProduct, newQuarticProduct, P, V, Int.cast_prod]
+      simp [intLowerQuartic, oldQuarticProduct, newQuarticProduct, P, V, 𝒺]
   have heq : C * (newQuarticProduct P 1 (range k) U * oldQuarticProduct (range k) V) =
       C * (oldQuarticProduct (range k) U * newQuarticProduct P 1 (range k) V) := by
     by_cases h0 : k = 0
@@ -2682,13 +2683,13 @@ theorem projectedSummands_agree (p t k : ℕ) (hp : p.Prime) (hpt : p = 2 * t + 
       apply congrArg (fun a => C * a)
       apply endpointCrossProduct P 1 4 hP t U V (fun j => (U j)⁻¹) (fun j => (V j)⁻¹)
       · intro j hj
-        apply ZMod.mul_inv_of_unit
+        apply 𝒰
         have hu := A176477.isUnit_of_nonzero_reduce p hp
           (2 * (p : ℤ) + 1 + 2 * (j : ℤ))
         push_cast at hu
         exact hu (upper_nonzero p t j hpt (mem_range.mp hj))
       · intro j hj
-        apply ZMod.mul_inv_of_unit
+        apply 𝒰
         have hv := A176477.isUnit_of_nonzero_reduce p hp
           ((p : ℤ) + 2 + 2 * (j : ℤ))
         push_cast at hv
@@ -2696,7 +2697,7 @@ theorem projectedSummands_agree (p t k : ℕ) (hp : p.Prime) (hpt : p = 2 * t + 
       · intro j hj
         have hj' := mem_range.mp hj
         unfold U V P
-        rw [Nat.cast_sub (show j ≤ t - 1 by omega), Nat.cast_sub (show 1 ≤ t by omega), Nat.cast_one]
+        rw [𝒩 (show j ≤ t - 1 by omega), 𝒩 (show 1 ≤ t by omega), 𝒢]
         have hp' := congrArg (fun n : ℕ => (n : ZMod (p ^ 5))) hpt
         push_cast at hp'
         linear_combination (norm := ring) -hp'
@@ -2714,7 +2715,7 @@ theorem projectedSummands_agree (p t k : ℕ) (hp : p.Prime) (hpt : p = 2 * t + 
   have heq' : (intTermNum p t k 1 : ZMod (p ^ 5)) * (intTermDen p t k 0 : ZMod (p ^ 5)) =
       (intTermNum p t k 0 : ZMod (p ^ 5)) * (intTermDen p t k 1 : ZMod (p ^ 5)) := by
     unfold intTermNum intTermDen
-    simp only [Int.cast_mul, Int.cast_natCast]
+    simp only [𝓁, 𝒲]
     rw [hdu 1 (Or.inr rfl), hdu 0 (Or.inl rfl), hdv 1 (Or.inr rfl), hdv 0 (Or.inl rfl)]
     simp only [if_pos rfl, if_neg one_ne_zero]
     change (C * newQuarticProduct P 1 (range k) U) * (D * oldQuarticProduct (range k) V) =
@@ -2725,13 +2726,13 @@ theorem projectedSummands_agree (p t k : ℕ) (hp : p.Prime) (hpt : p = 2 * t + 
     _ = ((intTermNum p t k 0 : ZMod (p ^ 5)) * (intTermDen p t k 1 : ZMod (p ^ 5))) *
         ((intTermDen p t k 0 : ZMod (p ^ 5))⁻¹ * (intTermDen p t k 0 : ZMod (p ^ 5))) := by ring
     _ = (intTermNum p t k 1 : ZMod (p ^ 5)) * (intTermDen p t k 0 : ZMod (p ^ 5)) := by
-      rw [ZMod.inv_mul_of_unit _ hun, mul_one, heq']
+      rw [𝓮 _ hun, mul_one, heq']
     _ = _ := by
       symm
       calc
         _ = ((intTermNum p t k 1 : ZMod (p ^ 5)) * (intTermDen p t k 0 : ZMod (p ^ 5))) *
             ((intTermDen p t k 1 : ZMod (p ^ 5))⁻¹ * (intTermDen p t k 1 : ZMod (p ^ 5))) := by ring
-        _ = _ := by rw [ZMod.inv_mul_of_unit _ hvn, mul_one]
+        _ = _ := by rw [𝓮 _ hvn, mul_one]
 
 end A176477.Dougall
 
@@ -2742,36 +2743,36 @@ namespace A176477
 def polynomial (n : ℕ) : ℕ := 21 * n ^ 3 + 22 * n ^ 2 + 8 * n + 1
 
 def scaledSum (n : ℕ) : ℕ :=
-  ∑ k ∈ range (n + 1), polynomial k * Nat.centralBinom k ^ 7 * 256 ^ (n - k)
+  ∑ k ∈ range (n + 1), polynomial k * 𝒜 k ^ 7 * 256 ^ (n - k)
 
 private theorem scaledSum_succ (n : ℕ) : scaledSum (n + 1) =
-    256 * scaledSum n + polynomial (n + 1) * Nat.centralBinom (n + 1) ^ 7 := by
+    256 * scaledSum n + polynomial (n + 1) * 𝒜 (n + 1) ^ 7 := by
   unfold scaledSum
-  rw [Finset.sum_range_succ, Nat.sub_self, pow_zero, mul_one, Finset.mul_sum]
+  rw [𝒥, 𝔁, pow_zero, mul_one, 𝒣]
   congr 1
-  apply Finset.sum_congr rfl
+  apply 𝒞 rfl
   intro k hk
-  have hk' := Finset.mem_range.mp hk
+  have hk' := 𝒠.mp hk
   rw [show n + 1 - k = (n - k) + 1 by omega, pow_succ]
   ring
 
 private theorem centralBinom_twice (n : ℕ) :
-    Nat.centralBinom (n + 1) = 2 * (2 * (n + 1) - 1).choose (n + 1) := by
-  rw [Nat.centralBinom, show 2 * (n + 1) = (2 * n + 1) + 1 by omega,
-    show (2 * n + 1) + 1 - 1 = 2 * n + 1 by omega, Nat.choose_succ_succ]
-  have h := Nat.choose_symm (n := 2 * n + 1) (k := n) (by omega)
+    𝒜 (n + 1) = 2 * (2 * (n + 1) - 1).choose (n + 1) := by
+  rw [𝒜, show 2 * (n + 1) = (2 * n + 1) + 1 by omega,
+    show (2 * n + 1) + 1 - 1 = 2 * n + 1 by omega, 𝓱]
+  have h := 𝓽 (n := 2 * n + 1) (k := n) (by omega)
   rw [show 2 * n + 1 - n = n + 1 by omega] at h
   simpa [h] using (two_mul ((2 * n + 1).choose n)).symm
 
 theorem scaledSum_eq (n : ℕ) :
     (scaledSum (n + 1) : ℚ) = 16 * (2 * ((n + 1 : ℕ) : ℚ) + 1) ^ 3 *
-      (Nat.centralBinom (n + 1) : ℚ) ^ 3 * OMA.S_oeis_a176477.a (n + 1) := by
+      (𝒜 (n + 1) : ℚ) ^ 3 * OMA.S_oeis_a176477.a (n + 1) := by
   induction n with
-  | zero => norm_num [scaledSum, polynomial, Nat.centralBinom, Finset.sum_range_succ,
+  | zero => norm_num [scaledSum, polynomial, 𝒜, 𝒥,
       OMA.S_oeis_a176477.a]
   | succ n ih =>
-    rw [scaledSum_succ, Nat.cast_add, Nat.cast_mul, Nat.cast_mul, Nat.cast_pow, ih]
-    have hc := congrArg (fun k : ℕ => (k : ℚ)) (Nat.succ_mul_centralBinom_succ (n + 1))
+    rw [scaledSum_succ, 𝒤, 𝒪, 𝒪, 𝓀, ih]
+    have hc := congrArg (fun k : ℕ => (k : ℚ)) (𝒼 (n + 1))
     push_cast at hc
     have hb := congrArg (fun k : ℕ => (k : ℚ)) (centralBinom_twice (n + 1))
     push_cast at hb
@@ -2784,31 +2785,31 @@ theorem scaledSum_eq (n : ℕ) :
     rw [hs] at hc hb hp ⊢
     rw [hp, OMA.S_oeis_a176477.a]
     have hn : (2 * ((n + 2 : ℕ) : ℚ) + 1) ^ 3 ≠ 0 := by positivity
-    rw [mul_right_comm (16 : ℚ) _ ((Nat.centralBinom (n + 2) : ℚ)^3),
-      mul_assoc (16 * (Nat.centralBinom (n + 2) : ℚ)^3), mul_div_cancel₀ _ hn]
+    rw [mul_right_comm (16 : ℚ) _ ((𝒜 (n + 2) : ℚ)^3),
+      mul_assoc (16 * (𝒜 (n + 2) : ℚ)^3), mul_div_cancel₀ _ hn]
     have hc3 := congrArg (fun x : ℚ => x ^ 3) hc
     have hb4 := congrArg (fun x : ℚ => x ^ 4) hb
     push_cast
     linear_combination (norm := ring) -512 * OMA.S_oeis_a176477.a (n + 1) * hc3 +
       (21 * ((n : ℚ) + 2) ^ 3 + 22 * ((n : ℚ) + 2) ^ 2 + 8 * ((n : ℚ) + 2) + 1) *
-      (Nat.centralBinom (n + 2) : ℚ) ^ 3 * hb4
+      (𝒜 (n + 2) : ℚ) ^ 3 * hb4
 
 theorem congruence_iff (p m : ℕ) (hp : 2 ≤ p) (hm : OMA.S_oeis_a176477.a (p - 1) = m) :
     ((p : ℤ) ^ 8 ∣ (scaledSum (p - 1) : ℤ) - (p : ℤ) ^ 3 * 256 ^ (p - 1)) ↔
-      ((p : ℤ) ^ 5 ∣ 2 * (Nat.centralBinom p : ℤ) ^ 3 * m - 256 ^ (p - 1)) := by
+      ((p : ℤ) ^ 5 ∣ 2 * (𝒜 p : ℤ) ^ 3 * m - 256 ^ (p - 1)) := by
   have hpred : p - 1 + 1 = p := by omega
   have hindex : p - 2 + 1 = p - 1 := by omega
-  have hb := Nat.succ_mul_centralBinom_succ (p - 1)
+  have hb := 𝒼 (p - 1)
   rw [hpred] at hb
   have hbc := congrArg (fun x : ℕ => (x : ℚ)) hb
   push_cast at hbc
   have hbc3 := congrArg (fun x : ℚ => x ^ 3) hbc
   have hsq : (scaledSum (p - 1) : ℚ) =
-      (p : ℚ) ^ 3 * (2 * (Nat.centralBinom p : ℚ) ^ 3 * m) := by
+      (p : ℚ) ^ 3 * (2 * (𝒜 p : ℚ) ^ 3 * m) := by
     rw [← hindex, scaledSum_eq, hindex, hm]
     linear_combination (norm := ring) -2 * (m : ℚ) * hbc3
   have hsi : (scaledSum (p - 1) : ℤ) =
-      (p : ℤ) ^ 3 * (2 * (Nat.centralBinom p : ℤ) ^ 3 * m) := by
+      (p : ℤ) ^ 3 * (2 * (𝒜 p : ℤ) ^ 3 * m) := by
     exact_mod_cast hsq
   rw [hsi, ← mul_sub, show (p : ℤ) ^ 8 = (p : ℤ) ^ 3 * (p : ℤ) ^ 5 by ring]
   exact mul_dvd_mul_iff_left (by positivity)
@@ -2816,7 +2817,7 @@ theorem congruence_iff (p m : ℕ) (hp : 2 ≤ p) (hm : OMA.S_oeis_a176477.a (p 
 /-- The additional prime in Sun's paper version of the first congruence in A42. -/
 theorem congruence_at_three : (3 : ℤ) ^ 8 ∣
     (scaledSum 2 : ℤ) - (3 : ℤ) ^ 3 * 256 ^ 2 := by
-  norm_num [scaledSum, Finset.sum_range_succ, polynomial, Nat.centralBinom, Nat.choose]
+  norm_num [scaledSum, 𝒥, polynomial, 𝒜, 𝔆]
 
 end A176477
 
@@ -2841,19 +2842,19 @@ def numerator : ℕ → ℕ
       numeratorFactor (n + 2) * oddDenominator (n + 1)
 
 theorem denominator_odd (n : ℕ) : Odd (oddDenominator n) := by
-  induction n using Nat.twoStepInduction with
+  induction n using 𝓰 with
   | zero => decide
   | one => decide
   | more n _ ih =>
-    rw [oddDenominator, Nat.odd_mul, Nat.odd_pow_iff (by decide : 3 ≠ 0)]
-    exact ⟨ih, Nat.odd_iff.mpr (by omega)⟩
+    rw [oddDenominator, 𝓢, 𝓼 (by decide : 3 ≠ 0)]
+    exact ⟨ih, 𝒹.mpr (by omega)⟩
 
 theorem denominator_pos (n : ℕ) : 0 < oddDenominator n := by
-  have h := Nat.odd_iff.mp (denominator_odd n)
+  have h := 𝒹.mp (denominator_odd n)
   omega
 
 theorem cleared_recurrence (n : ℕ) : (oddDenominator n : ℚ) * a n = numerator n := by
-  induction n using Nat.twoStepInduction with
+  induction n using 𝓰 with
   | zero => norm_num [oddDenominator, a, numerator]
   | one => norm_num [oddDenominator, a, numerator]
   | more n _ ih =>
@@ -2884,24 +2885,24 @@ private theorem odd_centralBinom_iff_zero (n : ℕ) : Odd ((2 * n).choose n) ↔
     · intro h
       have h₂ : 2 ∣ (2 * n.succ).choose n.succ := Nat.two_dvd_centralBinom_succ n
       have hz := Nat.mod_eq_zero_of_dvd h₂
-      have ho := Nat.odd_iff.mp h
+      have ho := 𝒹.mp h
       exact False.elim ((by decide : (0 : ℕ) ≠ 1) (hz.symm.trans ho))
     · omega
 
 private theorem odd_binomial_even_index (m : ℕ) (hm : 0 < m) :
     Odd (binomial (2 * m)) ↔ Odd (binomial m) := by
-  let : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  let : Fact (𝔇 2) := ⟨𝔀⟩
   have hl := Choose.choose_modEq_choose_mod_mul_choose_div_nat
     (n := 2 * (2 * m) - 1) (k := 2 * m) (p := 2)
   have hk : 2 * m / 2 = m := by omega
   have ht : (2 * (2 * m) - 1) / 2 = 2 * m - 1 := by omega
   rw [hk, ht, show 2 * m % 2 = 0 by omega, Nat.choose_zero_right, one_mul] at hl
-  simp only [Nat.odd_iff, binomial]
+  simp only [𝒹, binomial]
   rw [hl]
 
 private theorem odd_binomial_odd_index (m : ℕ) :
     Odd (binomial (2 * m + 1)) ↔ m = 0 := by
-  let : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  let : Fact (𝔇 2) := ⟨𝔀⟩
   have hl := Choose.choose_modEq_choose_mod_mul_choose_div_nat
     (n := 2 * (2 * m + 1) - 1) (k := 2 * m + 1) (p := 2)
   rw [show (2 * (2 * m + 1) - 1) % 2 = 1 by omega,
@@ -2909,7 +2910,7 @@ private theorem odd_binomial_odd_index (m : ℕ) :
     show (2 * m + 1) % 2 = 1 by omega, show (2 * m + 1) / 2 = m by omega,
     Nat.choose_self, one_mul] at hl
   unfold binomial
-  rw [Nat.odd_iff, hl, ← Nat.odd_iff, odd_centralBinom_iff_zero]
+  rw [𝒹, hl, ← 𝒹, odd_centralBinom_iff_zero]
 
 theorem odd_binomial (n : ℕ) (hn : 0 < n) :
     Odd (binomial n) ↔ ∃ k : ℕ, n = 2 ^ k := by
@@ -2929,7 +2930,7 @@ theorem odd_binomial (n : ℕ) (hn : 0 < n) :
         | zero => simp at hk <;> omega
         | succ k =>
           rw [pow_succ, mul_comm (2 ^ k)] at hk
-          exact ⟨k, Nat.eq_of_mul_eq_mul_left (by decide) hk⟩
+          exact ⟨k, 𝓧 (by decide) hk⟩
     · let m := n / 2
       have he : n = 2 * m + 1 := by dsimp [m]; omega
       rw [he, odd_binomial_odd_index]
@@ -2951,10 +2952,10 @@ private theorem coefficient_odd (n : ℕ) : Odd (coefficient n) ↔ Even n := by
     have h21 : 21 ≡ 1 [MOD 2] := by decide
     have h22 : 22 ≡ 0 [MOD 2] := by decide
     have h8 : 8 ≡ 0 [MOD 2] := by decide
-    have hh := (((h21.mul hpow).add (h22.mul (Nat.ModEq.refl (n ^ 2)))).add
-      (h8.mul (Nat.ModEq.refl n))).add (Nat.ModEq.refl 1)
+    have hh := (((h21.mul hpow).add (h22.mul (𝓙 (n ^ 2)))).add
+      (h8.mul (𝓙 n))).add (𝓙 1)
     simpa [coefficient] using hh
-  rw [Nat.odd_iff, hcoeff, ← Nat.odd_iff, Nat.odd_add_one, Nat.not_odd_iff_even]
+  rw [𝒹, hcoeff, ← 𝒹, Nat.odd_add_one, Nat.not_odd_iff_even]
 
 theorem numerator_odd (n : ℕ) (hn : 1 ≤ n) :
     Odd (numerator n) ↔ ∃ k : ℕ, 1 ≤ k ∧ n = 2 ^ k := by
@@ -2969,8 +2970,8 @@ theorem numerator_odd (n : ℕ) (hn : 1 ≤ n) :
       ((by decide : Even (32 : ℕ)).mul_right _).mul_right _
     rw [numerator, Nat.odd_add']
     simp only [ha, iff_true]
-    rw [Nat.odd_mul, and_iff_left (denominator_odd _),
-      numeratorFactor, Nat.odd_mul, Nat.odd_pow_iff (by decide : 4 ≠ 0),
+    rw [𝓢, and_iff_left (denominator_odd _),
+      numeratorFactor, 𝓢, 𝓼 (by decide : 4 ≠ 0),
       coefficient_odd, odd_binomial _ (by omega)]
     constructor
     · rintro ⟨_, k, hk⟩
@@ -2986,7 +2987,7 @@ theorem recurrence_parity (n m : ℕ) (hn : 1 ≤ n) (hm : a n = m) :
   have ht := cleared_recurrence n
   rw [hm] at ht
   have he : oddDenominator n * m = numerator n := by exact_mod_cast ht
-  rw [← numerator_odd n hn, ← he, Nat.odd_mul, and_iff_right (denominator_odd n)]
+  rw [← numerator_odd n hn, ← he, 𝓢, and_iff_right (denominator_odd n)]
 
 end A176477.Independent
 
@@ -3022,16 +3023,16 @@ theorem denominator_dvd_of_scaled (x : ℚ) (d : ℕ) (hd : 0 < d) (z : ℤ)
   exact_mod_cast h
 
 private theorem adjacent_coprime (n : ℕ) : (stepDivisor n).Coprime (stepMultiplier (n + 1)) := by
-  have hodd : Odd (2 * n + 1) := Nat.odd_iff.mpr (by omega)
+  have hodd : Odd (2 * n + 1) := 𝒹.mpr (by omega)
   have hleft : (2 * n + 1).Coprime 32 := by
     rw [show (32 : ℕ) = 2 ^ 5 by decide]
-    exact (Nat.coprime_two_right.mpr hodd).pow_right _
+    exact (𝓯.mpr hodd).pow_right _
   have hright : (2 * n + 1).Coprime (n + 1) := by
     have h₁ := Nat.gcd_dvd_left (2 * n + 1) (n + 1)
     have h₂ := Nat.gcd_dvd_right (2 * n + 1) (n + 1)
     have h₃ := Nat.dvd_sub (dvd_mul_of_dvd_right h₂ 2) h₁
     rw [show 2 * (n + 1) - (2 * n + 1) = 1 by omega] at h₃
-    exact Nat.dvd_one.mp h₃
+    exact 𝔅.mp h₃
   exact (hleft.mul_right (hright.pow_right 3)).pow_left 3
 
 theorem odd_index_den_eq_one (t : ℕ) (ht : 0 < t) (u v : ℤ)
@@ -3052,7 +3053,7 @@ theorem odd_index_den_eq_one (t : ℕ) (ht : 0 < t) (u v : ℤ)
     (by push_cast; exact hpost')
   have hm := Nat.dvd_gcd h₁ h₂
   rw [(adjacent_coprime (2 * t + 1)).gcd_eq_one] at hm
-  exact Nat.dvd_one.mp hm
+  exact 𝔅.mp hm
 
 theorem integrality_from_even (hEven : ∀ t : ℕ, ∃ z : ℤ, a (2 * t) = z)
     (n : ℕ) (hn : 1 ≤ n) : ∃ m : ℕ, 0 < m ∧ a n = m := by
@@ -3068,13 +3069,13 @@ theorem integrality_from_even (hEven : ∀ t : ℕ, ∃ z : ℤ, a (2 * t) = z)
       · rcases hEven t with ⟨u, hu⟩
         rcases hEven (t + 1) with ⟨v, hv⟩
         exact odd_index_den_eq_one t (Nat.pos_of_ne_zero ht) u v hu hv
-  have ha : ((a n).num : ℚ) = a n := (Rat.den_eq_one_iff _).mp hden
+  have ha : ((a n).num : ℚ) = a n := (𝓵 _).mp hden
   have hpos : 0 < (a n).num := by
     exact_mod_cast (ha.symm ▸ recurrence_pos n hn : 0 < ((a n).num : ℚ))
   refine ⟨(a n).num.toNat, Int.pos_iff_toNat_pos.mp hpos, ?_⟩
   calc
     a n = ((a n).num : ℚ) := ha.symm
-    _ = ((a n).num.toNat : ℚ) := by exact_mod_cast (Int.toNat_of_nonneg hpos.le).symm
+    _ = ((a n).num.toNat : ℚ) := by exact_mod_cast (𝒽 hpos.le).symm
 
 end A176477.Independent
 
@@ -3088,12 +3089,12 @@ def affineProduct (x d : ℚ) (k : ℕ) : ℚ := ∏ j ∈ range k, (x + d * j)
 
 theorem affineProduct_succ (x d : ℚ) (k : ℕ) :
     affineProduct x d (k + 1) = affineProduct x d k * (x + d * k) := by
-  simp only [affineProduct, Finset.prod_range_succ]
+  simp only [affineProduct, 𝒨]
 
 theorem affineProduct_pos (x d : ℚ) (hx : 0 < x) (hd : 0 ≤ d) (k : ℕ) :
     0 < affineProduct x d k := by
   unfold affineProduct
-  apply Finset.prod_pos
+  apply 𝔔
   intro j hj
   positivity
 
@@ -3132,7 +3133,7 @@ theorem rising_one (k : ℕ) : affineProduct 1 1 k = (k.factorial : ℚ) := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [affineProduct_succ, ih, Nat.factorial_succ]
+    rw [affineProduct_succ, ih, 𝒻]
     push_cast
     ring
 
@@ -3143,7 +3144,7 @@ theorem rising_extend (x : ℚ) (k : ℕ) :
 
 theorem rising_prefix_ne (x : ℚ) {n k : ℕ} (hk : k ≤ n) (hn : affineProduct x 1 n ≠ 0) :
     affineProduct x 1 k ≠ 0 := by
-  rw [← Nat.add_sub_of_le hk, affineProduct_add] at hn
+  rw [← 𝓘 hk, affineProduct_add] at hn
   exact left_ne_zero_of_mul hn
 
 theorem rising_terminates (n : ℕ) : affineProduct (-(n : ℚ)) 1 (n + 1) = 0 := by
@@ -3325,7 +3326,7 @@ theorem kernel_shift (t : ℚ) (k : ℕ) (ht : 2 ≤ t) :
     (ne_of_gt (affineProduct_pos _ _ (by linarith) (by norm_num) _))
   have hw := affineProduct_shift_backward (2 * t + 1) 2 1 k
     (ne_of_gt (affineProduct_pos _ _ (by linarith) (by norm_num) _))
-  simp only [Nat.cast_one, Nat.cast_ofNat, affineProduct_one, affineProduct_two, affineProduct_four] at hx hy hz hu hv hw
+  simp only [𝒢, 𝒵, affineProduct_one, affineProduct_two, affineProduct_four] at hx hy hz hu hv hw
   have hxa : -(t - 1) = -t + 1 * 1 := by ring
   have hya : 2 * (t - 1) + 1 = 2 * t - 1 := by ring
   have hza : 4 * (t - 1) + 3 = 4 * t - 1 := by ring
@@ -3384,7 +3385,7 @@ private theorem sum_differences (f : ℕ → ℚ) (n : ℕ) :
     ∑ k ∈ range n, (f (k + 1) - f k) = f n - f 0 := by
   induction n with
   | zero => simp
-  | succ n ih => rw [Finset.sum_range_succ, ih]; ring
+  | succ n ih => rw [𝒥, ih]; ring
 
 theorem weightedSum_step (t : ℕ) (ht : 2 ≤ t) :
     leading t * weightedSum t - lagAmplitude t * weightedSum (t - 1) = boundary t := by
@@ -3396,18 +3397,18 @@ theorem weightedSum_step (t : ℕ) (ht : 2 ≤ t) :
     rw [show t - 1 + 1 = t by omega] at h
     rw [h, mul_zero]
   have hlag : ∑ k ∈ range (t + 1), weightedTerm (↑(t - 1) : ℚ) k = weightedSum (t - 1) := by
-    rw [Finset.sum_range_succ, hlast, add_zero, weightedSum, show t - 1 + 1 = t by omega]
+    rw [𝒥, hlast, add_zero, weightedSum, show t - 1 + 1 = t by omega]
   let accum (k : ℕ) : ℚ := walk t k * kernel t k
   calc
     _ = ∑ k ∈ range (t + 1),
         (leading t * weightedTerm t k - lagAmplitude t * weightedTerm (↑(t - 1) : ℚ) k) := by
-      rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hlag, weightedSum]
+      rw [𝒶, ← 𝒣, ← 𝒣, hlag, weightedSum]
     _ = ∑ k ∈ range (t + 1), (accum (k + 1) - accum k) := by
-      apply Finset.sum_congr rfl
+      apply 𝒞 rfl
       intro k _
       have hkq : 0 ≤ (k : ℚ) := by positivity
       unfold accum weightedTerm
-      rw [Nat.cast_sub (by omega : 1 ≤ t), Nat.cast_one, kernel_shift t k htq,
+      rw [𝒩 (by omega : 1 ≤ t), 𝒢, kernel_shift t k htq,
         kernel_step t k ht1]
       push_cast
       have h₁ := telescope_step t k ht1 hkq
@@ -3424,7 +3425,7 @@ namespace A176477.Independent
 
 open EvenCertificate
 
-def amplitude (t : ℕ) : ℚ := (Nat.centralBinom (2 * t + 1) : ℚ) ^ 4 / (512 * ((t : ℚ) + 1))
+def amplitude (t : ℕ) : ℚ := (𝒜 (2 * t + 1) : ℚ) ^ 4 / (512 * ((t : ℚ) + 1))
 
 def evenValue (t : ℕ) : ℚ := amplitude t * weightedSum t
 
@@ -3436,43 +3437,43 @@ open OMA.S_oeis_a176477 (a)
 open EvenCertificate
 
 private theorem central_previous (m : ℕ) :
-    (Nat.centralBinom m : ℚ) =
-      (Nat.centralBinom (m + 1) : ℚ) * ((m : ℚ) + 1) / (2 * (2 * (m : ℚ) + 1)) := by
-  have h := congrArg (fun x : ℕ => (x : ℚ)) (Nat.succ_mul_centralBinom_succ m)
+    (𝒜 m : ℚ) =
+      (𝒜 (m + 1) : ℚ) * ((m : ℚ) + 1) / (2 * (2 * (m : ℚ) + 1)) := by
+  have h := congrArg (fun x : ℕ => (x : ℚ)) (𝒼 m)
   push_cast at h
   apply (eq_div_iff (by positivity)).2
   linear_combination (norm := ring) -h
 
 private theorem central_even (t : ℕ) :
-    (Nat.centralBinom (2 * t) : ℚ) =
-      (Nat.centralBinom (2 * t + 1) : ℚ) * ((2 * (t : ℚ) + 1) / (2 * (4 * (t : ℚ) + 1))) := by
+    (𝒜 (2 * t) : ℚ) =
+      (𝒜 (2 * t + 1) : ℚ) * ((2 * (t : ℚ) + 1) / (2 * (4 * (t : ℚ) + 1))) := by
   rw [central_previous (2 * t), ← mul_div_assoc]
   push_cast
   ring
 
 private theorem central_odd (t : ℕ) (ht : 1 ≤ t) :
-    (Nat.centralBinom (2 * t - 1) : ℚ) = (Nat.centralBinom (2 * t + 1) : ℚ) * centralRatio t := by
+    (𝒜 (2 * t - 1) : ℚ) = (𝒜 (2 * t + 1) : ℚ) * centralRatio t := by
   have htq : (1 : ℚ) ≤ t := by exact_mod_cast ht
   have h₁ : 0 < 4 * (t : ℚ) - 1 := by linarith
   rw [central_previous (2 * t - 1), show 2 * t - 1 + 1 = 2 * t by omega, central_even t]
-  rw [Nat.cast_sub (show 1 ≤ 2 * t by omega)]
+  rw [𝒩 (show 1 ≤ 2 * t by omega)]
   push_cast
   unfold centralRatio
   field_simp (disch := first | positivity | linarith)
   ring
 
 private theorem choose_half (n : ℕ) (hn : 1 ≤ n) :
-    (binomial n : ℚ) = (Nat.centralBinom n : ℚ) / 2 := by
+    (binomial n : ℚ) = (𝒜 n : ℚ) / 2 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hn
   have hi : 1 + m = m + 1 := by omega
   rw [hi]
   have h₁ : (2 * m + 1).choose m = (2 * m + 1).choose (m + 1) := by
     simpa only [show 2 * m + 1 - m = m + 1 by omega] using
-      (Nat.choose_symm (n := 2 * m + 1) (k := m) (by omega)).symm
-  unfold Nat.centralBinom binomial
-  have hpascal := Nat.choose_succ_succ (2 * m + 1) m
-  rw [show 2 * (m + 1) = (2 * m + 1) + 1 by omega, Nat.add_sub_cancel,
-    hpascal, h₁, Nat.cast_add]
+      (𝓽 (n := 2 * m + 1) (k := m) (by omega)).symm
+  unfold 𝒜 binomial
+  have hpascal := 𝓱 (2 * m + 1) m
+  rw [show 2 * (m + 1) = (2 * m + 1) + 1 by omega, 𝓂,
+    hpascal, h₁, 𝒤]
   ring
 
 private theorem amplitude_lag (t : ℕ) (ht : 2 ≤ t) :
@@ -3480,9 +3481,8 @@ private theorem amplitude_lag (t : ℕ) (ht : 2 ≤ t) :
       (stepMultiplier (2 * t) : ℚ) * (stepMultiplier (2 * t - 1) : ℚ) * amplitude (t - 1) := by
   have htq : (2 : ℚ) ≤ t := by exact_mod_cast ht
   unfold amplitude stepMultiplier lagAmplitude
-  rw [show 2 * (t - 1) + 1 = 2 * t - 1 by omega, central_odd t (by omega),
-    Nat.cast_sub (by omega : 1 ≤ t)]
-  push_cast [Nat.cast_sub (by omega : 1 ≤ 2 * t)]
+  rw [show 2 * (t - 1) + 1 = 2 * t - 1 by omega, central_odd t (by omega), 𝒩 (by omega : 1 ≤ t)]
+  push_cast [𝒩 (by omega : 1 ≤ 2 * t)]
   field_simp (disch := first | positivity | linarith)
   ring
 
@@ -3494,8 +3494,7 @@ private theorem forcing_normalization (t : ℕ) (ht : 1 ≤ t) :
   have h₁ : 0 < 4 * (t : ℚ) - 1 := by linarith
   unfold amplitude boundary stepDivisor stepMultiplier numeratorFactor coefficient recurrencePolynomial
   push_cast
-  rw [choose_half _ (by omega), choose_half _ (by omega), central_even t, central_odd t ht,
-    Nat.cast_sub (by omega : 1 ≤ 2 * t)]
+  rw [choose_half _ (by omega), choose_half _ (by omega), central_even t, central_odd t ht, 𝒩 (by omega : 1 ≤ 2 * t)]
   push_cast
   field_simp (disch := first | positivity | linarith)
   ring
@@ -3516,8 +3515,7 @@ theorem evenValue_eq (t : ℕ) (ht : 1 ≤ t) : evenValue t = a (2 * t) := by
   | succ t ih =>
     by_cases ht₀ : t = 0
     · subst t
-      norm_num [evenValue, amplitude, weightedSum, weightedTerm, kernel, affineProduct, a,
-        Finset.sum_range_succ, Finset.prod_range_succ, Nat.centralBinom, Nat.choose]
+      norm_num [evenValue, amplitude, weightedSum, weightedTerm, kernel, affineProduct, a, 𝒥, 𝒨, 𝒜, 𝔆]
     · have ht₂ : 2 ≤ t + 1 := by omega
       have htq : (2 : ℚ) ≤ (t + 1 : ℕ) := by exact_mod_cast ht₂
       have hs := weightedSum_step (t + 1) ht₂
@@ -3527,11 +3525,11 @@ theorem evenValue_eq (t : ℕ) (ht : 1 ≤ t) : evenValue t = a (2 * t) := by
       rw [show 2 * (t + 1) - 2 = 2 * t by omega] at hr
       have hi := ih (by omega)
       change amplitude t * weightedSum t = _ at hi
-      simp only [Nat.add_sub_cancel] at hs hl
+      simp only [𝓂] at hs hl
       have hprod : (stepDivisor (2 * (t + 1)) : ℚ) * (stepDivisor (2 * (t + 1) - 1) : ℚ) =
           leading (↑(t + 1) : ℚ) := by
         unfold stepDivisor leading
-        push_cast [Nat.cast_sub (by omega : 1 ≤ 2 * (t + 1))]
+        push_cast [𝒩 (by omega : 1 ≤ 2 * (t + 1))]
         ring
       rw [hprod] at hr
       change amplitude (t + 1) * weightedSum (t + 1) = a (2 * (t + 1))
@@ -3593,8 +3591,8 @@ private theorem next_summand (a b c : ℚ) (n k : ℕ)
     summand a b c n (k + 1) =
       ((k - (n : ℚ)) * (a + k) * (b + k) /
         ((c + k) * (offset a b c - n + k) * (1 + k))) * summand a b c n k := by
-  have hc₀ := rising_prefix_ne c (Nat.le_succ k) hc
-  have hd₀ := rising_prefix_ne (offset a b c - n) (Nat.le_succ k) hd
+  have hc₀ := rising_prefix_ne c (𝓐 k) hc
+  have hd₀ := rising_prefix_ne (offset a b c - n) (𝓐 k) hd
   have hf : (fun a k => affineProduct a 1 k) 1 k ≠ 0 := ne_of_gt (affineProduct_pos 1 1 (by norm_num) (by norm_num) k)
   simp only [affineProduct_succ, one_mul] at hc hd
   have hc₁ := right_ne_zero_of_mul hc
@@ -3611,11 +3609,11 @@ private theorem previous_summand (a b c : ℚ) (n k : ℕ)
         summand a b c (n + 1) k := by
   let d := offset a b c - ((n + 1 : ℕ) : ℚ)
   let z : ℚ := -((n + 1 : ℕ) : ℚ)
-  have hzn : z ≠ 0 := neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n))
+  have hzn : z ≠ 0 := neg_ne_zero.mpr (𝓈.mpr (Nat.succ_ne_zero n))
   have hdc : d ≠ 0 := by
     simpa only [affineProduct_one] using rising_prefix_ne d (show 1 ≤ k + 1 by omega) hd
-  have hd₀ := rising_prefix_ne d (Nat.le_succ k) hd
-  have hc₀ := rising_prefix_ne c (Nat.le_succ k) hc
+  have hd₀ := rising_prefix_ne d (𝓐 k) hd
+  have hc₀ := rising_prefix_ne c (𝓐 k) hc
   have hdk : d + k ≠ 0 := by
     change affineProduct d 1 (k + 1) ≠ 0 at hd
     rw [affineProduct_succ, one_mul] at hd
@@ -3623,7 +3621,7 @@ private theorem previous_summand (a b c : ℚ) (n k : ℕ)
   have hf : (fun a k => affineProduct a 1 k) 1 k ≠ 0 := ne_of_gt (affineProduct_pos 1 1 (by norm_num) (by norm_num) k)
   have shift (u : ℚ) (hu : u ≠ 0) :
       (fun a k => affineProduct a 1 k) (u + 1) k = (fun a k => affineProduct a 1 k) u k * ((u + k) / u) := by
-    simpa only [Nat.cast_one, mul_one, one_mul, affineProduct_one] using
+    simpa only [𝒢, mul_one, one_mul, affineProduct_one] using
       affineProduct_shift_forward u 1 1 k (by rwa [affineProduct_one])
   have hz : -(n : ℚ) = z + 1 := by dsimp [z]; push_cast; ring
   have hδ : offset a b c - (n : ℚ) = d + 1 := by dsimp [d]; push_cast; ring
@@ -3657,7 +3655,7 @@ private theorem sum_forward_difference (f : ℕ → ℚ) (n : ℕ) :
     ∑ k ∈ range n, (f (k + 1) - f k) = f n - f 0 := by
   induction n with
   | zero => simp
-  | succ n ih => rw [Finset.sum_range_succ, ih]; ring
+  | succ n ih => rw [𝒥, ih]; ring
 
 theorem total_step (a b c : ℚ) (n : ℕ)
     (hc : (fun a k => affineProduct a 1 k) c (n + 1) ≠ 0) (hd : (fun a k => affineProduct a 1 k) (offset a b c - (n + 1 : ℕ)) (n + 1) ≠ 0) :
@@ -3668,17 +3666,17 @@ theorem total_step (a b c : ℚ) (n : ℕ)
   have hm : (m : ℚ) ≠ 0 := by dsimp [m]; positivity
   have hd' : (fun a k => affineProduct a 1 k) (offset a b c - (m : ℚ)) m ≠ 0 := hd
   have hsum : ∑ k ∈ range (m + 1), summand a b c n k = total a b c n := by
-    rw [Finset.sum_range_succ]
+    rw [𝒥]
     change total a b c n + summand a b c n (n + 1) = total a b c n
     rw [terminal, add_zero]
   have h : leading a b c (m : ℚ) * total a b c m -
       lagged a b c (m : ℚ) * total a b c n =
       ∑ k ∈ range (m + 1), (v (k + 1) - v k) := by
     nth_rw 1 [total]
-    rw [← hsum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
+    rw [← hsum, 𝒣, 𝒣, ← 𝒶]
+    apply 𝒞 rfl
     intro k hk
-    have hkₘ : k ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hk)
+    have hkₘ : k ≤ m := 𝒸.mp (mem_range.mp hk)
     by_cases he : k = m
     · subst k
       have hz : summand a b c n m = 0 := terminal a b c n
@@ -3696,12 +3694,12 @@ theorem total_step (a b c : ℚ) (n : ℕ)
     have hprev : summand a b c n k =
         (((m : ℚ) - k) / (m : ℚ) * ((offset a b c - m) / (offset a b c - m + k))) *
           summand a b c m k := by
-      simpa only [m, Nat.cast_add, Nat.cast_one] using
+      simpa only [m, 𝒤, 𝒢] using
         previous_summand a b c n k (rising_prefix_ne c hk' hc) (rising_prefix_ne _ hk' hd')
     unfold v
     rw [next_summand a b c m k (rising_prefix_ne c hk' hc)
       (rising_prefix_ne _ hk' hd'), hprev]
-    simp only [Nat.cast_add, Nat.cast_one]
+    simp only [𝒤, 𝒢]
     linear_combination (norm := ring) summand a b c m k * heq
   rw [sum_forward_difference] at h
   simpa only [v, terminal, Nat.cast_zero, lower_endpoint, mul_zero, zero_mul, sub_zero, sub_eq_zero] using h
@@ -3716,7 +3714,7 @@ theorem total_cleared (a b c : ℚ) (n : ℕ)
     change affineProduct (offset a b c - (n + 1 : ℕ)) 1 (n + 1) ≠ 0 at hd
     rw [rising_extend, show offset a b c - ((n + 1 : ℕ) : ℚ) + 1 =
       offset a b c - (n : ℚ) by push_cast; ring] at hd
-    have hp := ih (rising_prefix_ne c (Nat.le_succ n) hc) (right_ne_zero_of_mul hd)
+    have hp := ih (rising_prefix_ne c (𝓐 n) hc) (right_ne_zero_of_mul hd)
     simp only [affineProduct_succ, one_mul]
     unfold leading lagged at hstep
     push_cast at hstep
@@ -3737,15 +3735,13 @@ theorem rising_reflect (x : ℚ) (n k : ℕ) (hk : k ≤ n) :
     unfold affineProduct
     calc
       _ = ∏ j ∈ range k, (-1 : ℚ) * (x + ((n - k : ℕ) : ℚ) + 1 * ↑(k - 1 - j)) := by
-        apply Finset.prod_congr rfl
+        apply 𝒝 rfl
         intro j hj
-        have hj' := Finset.mem_range.mp hj
-        push_cast [Nat.cast_sub hk, Nat.cast_sub (show j ≤ k - 1 by omega),
-          Nat.cast_sub (show 1 ≤ k by omega)]
+        have hj' := 𝒠.mp hj
+        push_cast [𝒩 hk, 𝒩 (show j ≤ k - 1 by omega), 𝒩 (show 1 ≤ k by omega)]
         ring
       _ = _ := by
-        rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range,
-          Finset.prod_range_reflect (fun j : ℕ => x + ((n - k : ℕ) : ℚ) + 1 * j) k]
+        rw [𝒡, 𝓔, 𝓖, 𝒳 (fun j : ℕ => x + ((n - k : ℕ) : ℚ) + 1 * j) k]
   have h := affineProduct_add x 1 (n - k) k
   rw [Nat.sub_add_cancel hk, one_mul] at h
   rw [hr, h]
@@ -3760,17 +3756,17 @@ theorem convolution (a b c : ℚ) (n : ℕ)
   have hdx : 1 - x - (n : ℚ) = offset a b c - n := by unfold x offset; ring
   have hd : affineProduct (offset a b c - n) 1 n ≠ 0 := by
     have he := rising_reflect x n n le_rfl
-    rw [hdx, Nat.sub_self, affineProduct_zero, mul_one] at he
+    rw [hdx, 𝔁, affineProduct_zero, mul_one] at he
     rw [he]
     exact mul_ne_zero (pow_ne_zero _ (by norm_num)) hx
   have hf (j : ℕ) : affineProduct 1 1 j ≠ 0 := ne_of_gt (affineProduct_pos 1 1 (by norm_num) (by norm_num) j)
   have hsum : total a b c n * (affineProduct x 1 n / affineProduct 1 1 n) =
       ∑ k ∈ range (n + 1),
         affineProduct a 1 k * affineProduct b 1 k * affineProduct x 1 (n - k) / (affineProduct c 1 k * affineProduct 1 1 k * affineProduct 1 1 (n - k)) := by
-    rw [total, Finset.sum_mul]
-    apply Finset.sum_congr rfl
+    rw [total, 𝓷]
+    apply 𝒞 rfl
     intro k hk
-    have hk' := Nat.lt_succ_iff.mp (mem_range.mp hk)
+    have hk' := 𝒸.mp (mem_range.mp hk)
     have hl := rising_reflect (1 : ℚ) n k hk'
     rw [sub_self, zero_sub] at hl
     have hr := rising_reflect x n k hk'
@@ -3834,8 +3830,8 @@ private theorem kernel_convolution (A b c : ℚ) (r m : ℕ)
     _ = F * ∑ k ∈ range (m + 1),
         affineProduct (b + r) 1 k * affineProduct (c + r) 1 k * affineProduct (A - b - c) 1 (m - k) /
           (affineProduct (A + ↑(r + r)) 1 k * affineProduct 1 1 k * affineProduct 1 1 (m - k)) := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [𝒣]
+      apply 𝒞 rfl
       intro k hk
       unfold lower kernel F
       rw [show r + m - (r + k) = m - k by omega,
@@ -3860,10 +3856,10 @@ theorem lower_kernel (A b c : ℚ) (n r : ℕ) (hr : r ≤ n)
     (hA : 0 < A) (hb : b < A) (hc : c < A) (hx : affineProduct (A - b - c) 1 (n - r) ≠ 0) :
     ∑ j ∈ Ico r (n + 1), lower A b c n j * kernel A j r =
       upper A b c r * kernel A n r := by
-  rw [Finset.sum_Ico_eq_sum_range,
+  rw [𝔑,
     show n + 1 - r = n - r + 1 by omega]
   have he := kernel_convolution A b c r (n - r) hA hb hc hx
-  rw [Nat.add_sub_of_le hr] at he
+  rw [𝓘 hr] at he
   simpa [add_comm, add_left_comm] using he
 
 private theorem sum_lower_swap (f : ℕ → ℕ → ℚ) (n : ℕ) :
@@ -3871,22 +3867,22 @@ private theorem sum_lower_swap (f : ℕ → ℕ → ℚ) (n : ℕ) :
       ∑ r ∈ range (n + 1), ∑ j ∈ Ico r (n + 1), f j r := by
   calc
     _ = ∑ j ∈ range (n + 1), ∑ r ∈ range (n + 1), if r ≤ j then f j r else 0 := by
-      apply Finset.sum_congr rfl
+      apply 𝒞 rfl
       intro j hj
-      rw [← Finset.sum_filter]
+      rw [← 𝓳]
       congr 1
-      have hi := Finset.mem_range.mp hj
+      have hi := 𝒠.mp hj
       ext r
-      simp only [Finset.mem_filter, Finset.mem_range]
+      simp only [𝔘, 𝒠]
       omega
-    _ = ∑ r ∈ range (n + 1), ∑ j ∈ range (n + 1), if r ≤ j then f j r else 0 := Finset.sum_comm
+    _ = ∑ r ∈ range (n + 1), ∑ j ∈ range (n + 1), if r ≤ j then f j r else 0 := 𝓶
     _ = _ := by
-      apply Finset.sum_congr rfl
+      apply 𝒞 rfl
       intro r hr
-      rw [← Finset.sum_filter]
+      rw [← 𝓳]
       congr 1
       ext j
-      simp [Finset.mem_Ico, and_comm]
+      simp [𝓸, and_comm]
 
 def advance (A b c : ℚ) (β : ℕ → ℚ) (n : ℕ) : ℚ :=
   ∑ j ∈ range (n + 1), lower A b c n j * β j
@@ -3900,17 +3896,17 @@ theorem advance_pair {A b c : ℚ} {cap : ℕ} {α β : ℕ → ℚ}
     _ = ∑ j ∈ range (n + 1), ∑ r ∈ range (j + 1),
         lower A b c n j * kernel A j r * α r := by
       unfold advance
-      apply Finset.sum_congr rfl
+      apply 𝒞 rfl
       intro j hj
-      rw [h j (by have := Finset.mem_range.mp hj; omega), Finset.mul_sum]
-      exact Finset.sum_congr rfl (fun _ _ => by ring)
+      rw [h j (by have := 𝒠.mp hj; omega), 𝒣]
+      exact 𝒞 rfl (fun _ _ => by ring)
     _ = ∑ r ∈ range (n + 1), ∑ j ∈ Ico r (n + 1),
         lower A b c n j * kernel A j r * α r := sum_lower_swap _ _
     _ = _ := by
-      apply Finset.sum_congr rfl
+      apply 𝒞 rfl
       intro r hr
-      have hr' := Nat.lt_succ_iff.mp (mem_range.mp hr)
-      rw [← Finset.sum_mul, lower_kernel A b c n r hr' hA hb hc (hx _ (by omega))]
+      have hr' := 𝒸.mp (mem_range.mp hr)
+      rw [← 𝓷, lower_kernel A b c n r hr' hA hb hc (hx _ (by omega))]
       ring
 
 end A176477.Independent.Bailey
@@ -3933,12 +3929,12 @@ private def unitWalk (a : ℚ) (n r : ℕ) : ℚ :=
 
 private theorem unitWalk_step (a : ℚ) (n r : ℕ) (ha : 0 < a) (hn : n ≠ 0) :
     unitWalk a n (r + 1) - unitWalk a n r = (a + 2 * r) * unitTerm a n r := by
-  have hn' : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+  have hn' : (n : ℚ) ≠ 0 := 𝓈.mpr hn
   have h₁ : (1 : ℚ) + r ≠ 0 := by positivity
   have h₂ : 1 + a + (n : ℚ) + r ≠ 0 := by positivity
   have h₃ : affineProduct 1 1 r ≠ 0 := rising_ne_of_pos 1 (by norm_num) r
   have h₄ : affineProduct (1 + a + n) 1 r ≠ 0 := rising_ne_of_pos _ (by positivity) r
-  simp only [unitWalk, unitTerm, affineProduct_succ, one_mul, Nat.cast_add, Nat.cast_one]
+  simp only [unitWalk, unitTerm, affineProduct_succ, one_mul, 𝒤, 𝒢]
   field_simp [hn', h₁, h₂, h₃, h₄] <;> ring
 
 private theorem unit_sum (a : ℚ) (n : ℕ) (ha : 0 < a) (hn : n ≠ 0) :
@@ -3948,7 +3944,7 @@ private theorem unit_sum (a : ℚ) (n : ℕ) (ha : 0 < a) (hn : n ≠ 0) :
         unitWalk a n m - unitWalk a n 0 := by
     induction m with
     | zero => simp
-    | succ m ih => rw [Finset.sum_range_succ, ih]; ring
+    | succ m ih => rw [𝒥, ih]; ring
   simp_rw [← unitWalk_step a n _ ha hn]
   rw [telescope]
   simp [unitWalk, unitTerm, rising_terminates]
@@ -3976,10 +3972,10 @@ theorem unit_pair (a : ℚ) (cap : ℕ) (ha : 0 < a) :
       mul_ne_zero (mul_ne_zero ha.ne' (rising_ne_of_pos 1 (by norm_num) n))
         (rising_ne_of_pos _ (by positivity) n)
     apply mul_left_cancel₀ hd
-    rw [Finset.mul_sum, unitLower, if_neg h, mul_zero]
+    rw [𝒣, unitLower, if_neg h, mul_zero]
     rw [← unit_sum a n ha h]
-    refine Finset.sum_congr rfl fun r hr => ?_
-    exact (normalized_unit_term a n r (Nat.lt_succ_iff.mp (mem_range.mp hr)) ha).symm
+    refine 𝒞 rfl fun r hr => ?_
+    exact (normalized_unit_term a n r (𝒸.mp (mem_range.mp hr)) ha).symm
 
 end A176477.Independent.Bailey
 
@@ -4018,8 +4014,7 @@ theorem rising_half_factorial (r k : ℕ) :
     simp only [affineProduct_succ, one_mul]
     rw [ih, show r + (k + 1) = r + k + 1 by omega,
       show 2 * (r + k + 1) = 2 * (r + k) + 1 + 1 by omega]
-    rw [Nat.factorial_succ (r + k), Nat.factorial_succ (2 * (r + k) + 1),
-      Nat.factorial_succ (2 * (r + k)), pow_succ]
+    rw [𝒻 (r + k), 𝒻 (2 * (r + k) + 1), 𝒻 (2 * (r + k)), pow_succ]
     push_cast
     have h₁ : ((r + k).factorial : ℚ) ≠ 0 := by exact_mod_cast (r + k).factorial_ne_zero
     have h₂ : ((2 * r).factorial : ℚ) ≠ 0 := by exact_mod_cast (2 * r).factorial_ne_zero
@@ -4041,9 +4036,9 @@ def repeatedUpper (t : ℕ) : ℚ := 2 * (t : ℚ) + 3 / 2
 
 private theorem neg_rising_ne (t m : ℕ) (hm : m ≤ t) : affineProduct (-(t : ℚ)) 1 m ≠ 0 := by
   unfold affineProduct
-  apply Finset.prod_ne_zero_iff.mpr
+  apply 𝓆.mpr
   intro j hj
-  have gt : j < t := (Finset.mem_range.mp hj).trans_le hm
+  have gt : j < t := (𝒠.mp hj).trans_le hm
   have hq : (j : ℚ) < t := by exact_mod_cast gt
   exact ne_of_lt (by linarith)
 
@@ -4106,16 +4101,16 @@ theorem andrews_even (t : ℕ) :
   change β₃ t = _ at h
   let prefactor := amplitude t * (a * affineProduct 1 1 t * affineProduct A 1 t)
   have eqweighted : evenValue t = prefactor * β₃ t := by
-    rw [h, Finset.mul_sum]
+    rw [h, 𝒣]
     unfold evenValue weightedSum
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [𝒣]
+    apply 𝒞 rfl
     intro r hr
     let U := upper A b b r
     let V := upper A 1 p r
     change amplitude t * weightedTerm t r =
       prefactor * (Bailey.kernel A t r * (U * (U * (V * unitUpper a r))))
-    have hr' := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
+    have hr' := 𝒸.mp (𝒠.mp hr)
     have hs : (a * affineProduct 1 1 t * affineProduct A 1 t) * (Bailey.kernel A t r * unitUpper a r) =
         (a + 2 * r) * unitTerm a t r := normalized_unit_term a t r hr' ha
     have he : unitTerm a t r * V * U ^ 2 = EvenCertificate.kernel t r := combine_upper t r
@@ -4125,17 +4120,17 @@ theorem andrews_even (t : ℕ) :
   rw [eqweighted]
   have hbase (x : ℕ) : β₁ x = lower A 1 p x 0 := by
     unfold β₁ advance
-    rw [Finset.sum_eq_single (0 : ℕ)]
+    rw [𝓋 (0 : ℕ)]
     · simp [unitLower]
     · intro r _ hn
       simp [unitLower, hn]
     · simp
   unfold β₃ β₂ advance
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [𝒣]
+  apply 𝒞 rfl
   intro s hs
-  rw [← mul_assoc, Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [← mul_assoc, 𝒣]
+  apply 𝒞 rfl
   intro x hx
   rw [hbase]
   unfold prefactor transformedTerm
@@ -5542,8 +5537,8 @@ private theorem affine_mod_div (f : FloorTerm) (q t x y : ℤ) (hq : q ≠ 0) :
   have h : affine f t x y = affine f (t % q) (x % q) (y % q) +
       q * (f.x * (t / q) + f.y * (x / q) + f.z * (y / q)) := by
     unfold affine
-    linear_combination (norm := ring) -f.x * (Int.emod_add_mul_ediv t q) -
-      f.y * (Int.emod_add_mul_ediv x q) - f.z * (Int.emod_add_mul_ediv y q)
+    linear_combination (norm := ring) -f.x * (𝓍 t q) -
+      f.y * (𝓍 x q) - f.z * (𝓍 y q)
   rw [h, Int.add_ediv_of_dvd_right (dvd_mul_right _ _), Int.mul_ediv_cancel_left _ hq]
 
 theorem evenFloorBound_global (q t x y : ℤ) (hq : 2 ≤ q) :
@@ -5551,14 +5546,14 @@ theorem evenFloorBound_global (q t x y : ℤ) (hq : 2 ≤ q) :
   have hpos : 0 < q := by omega
   have hnz := ne_of_gt hpos
   have h := independentEvenFloorBound q (t % q) (x % q) (y % q) hq
-    (Int.emod_nonneg t hnz) (by have := Int.emod_lt_of_pos t hpos; omega)
-    (Int.emod_nonneg x hnz) (by have := Int.emod_lt_of_pos x hpos; omega)
-    (Int.emod_nonneg y hnz) (by have := Int.emod_lt_of_pos y hpos; omega)
+    (𝓉 t hnz) (by have := 𝓃 t hpos; omega)
+    (𝓉 x hnz) (by have := 𝓃 x hpos; omega)
+    (𝓉 y hnz) (by have := 𝓃 y hpos; omega)
   have hc (a b c : ℤ) :
       (∑ j ∈ range evenFloorTerms.size,
         let row := evenFloorTerms[j]?.getD default
         row.weight * (row.x * a + row.y * b + row.z * c)) = 0 := by
-    simp [evenFloorTerms, Finset.sum_range_succ] <;> ring
+    simp [evenFloorTerms, 𝒥] <;> ring
   have he : floorSum evenFloorTerms q t x y =
       floorSum evenFloorTerms q (t % q) (x % q) (y % q) := by
     unfold floorSum
@@ -5567,11 +5562,11 @@ theorem evenFloorBound_global (q t x y : ℤ) (hq : 2 ≤ q) :
           let row := evenFloorTerms[j]?.getD default
           row.weight * (affine row (t % q) (x % q) (y % q) / q) +
             row.weight * (row.x * (t / q) + row.y * (x / q) + row.z * (y / q)) := by
-        apply Finset.sum_congr rfl
+        apply 𝒞 rfl
         intro j hj
         dsimp only
         rw [affine_mod_div _ q t x y hnz, mul_add]
-      _ = _ := by rw [Finset.sum_add_distrib, hc, add_zero]
+      _ = _ := by rw [𝓩, hc, add_zero]
   exact he ▸ h
 
 private theorem evenFloor_affine_nonneg (t x y : ℕ) (hxy : x + y ≤ t) (j : ℕ)
@@ -5591,9 +5586,9 @@ def negativeWeight (row : FloorTerm) : ℕ := (-row.weight).toNat
 
 theorem evenFactorialProduct_ne_zero (weight : FloorTerm → ℕ) (t x y : ℕ) :
     evenFactorialProduct weight t x y ≠ 0 := by
-  apply Finset.prod_ne_zero_iff.mpr
+  apply 𝓆.mpr
   intro j hj
-  exact pow_ne_zero _ (Nat.factorial_ne_zero _)
+  exact pow_ne_zero _ (𝓌 _)
 
 private theorem factorization_evenFactorialProduct (weight : FloorTerm → ℕ) (t x y p : ℕ) :
     (evenFactorialProduct weight t x y).factorization p =
@@ -5601,8 +5596,8 @@ private theorem factorization_evenFactorialProduct (weight : FloorTerm → ℕ) 
       let row := evenFloorTerms[j]?.getD default
       weight row * ((affine row t x y).toNat.factorial).factorization p := by
   unfold evenFactorialProduct
-  rw [Nat.factorization_prod_apply (fun _ _ => pow_ne_zero _ (Nat.factorial_ne_zero _))]
-  apply Finset.sum_congr rfl
+  rw [Nat.factorization_prod_apply (fun _ _ => pow_ne_zero _ (𝓌 _))]
+  apply 𝒞 rfl
   intro j hj
   rw [Nat.factorization_pow]
   rfl
@@ -5615,9 +5610,9 @@ theorem evenFactorialValuation (t x y p : ℕ) (hxy : x + y ≤ t) (hp : p.Prime
     Nat.log p (affine (evenFloorTerms[j]?.getD default) t x y).toNat
   have hb (j : ℕ) (hj : j ∈ range evenFloorTerms.size) :
       Nat.log p (affine (evenFloorTerms[j]?.getD default) t x y).toNat < b := by
-    have h := Finset.single_le_sum (f := fun j =>
+    have h := 𝔒 (f := fun j =>
       Nat.log p (affine (evenFloorTerms[j]?.getD default) t x y).toNat)
-      (fun _ _ => Nat.zero_le _) hj
+      (fun _ _ => 𝔄 _) hj
     dsimp [b]
     omega
   have he (weight : FloorTerm → ℕ) : ((evenFactorialProduct weight t x y).factorization p : ℤ) =
@@ -5626,23 +5621,23 @@ theorem evenFactorialValuation (t x y p : ℕ) (hxy : x + y ≤ t) (hp : p.Prime
         (weight row : ℤ) * (∑ i ∈ Ico 1 b, affine row t x y / (p : ℤ) ^ i) := by
     rw [factorization_evenFactorialProduct]
     push_cast
-    apply Finset.sum_congr rfl
+    apply 𝒞 rfl
     intro j hj
     rw [Nat.factorization_factorial hp (hb j hj)]
     push_cast
-    rw [Int.toNat_of_nonneg (evenFloor_affine_nonneg t x y hxy j (mem_range.mp hj))]
+    rw [𝒽 (evenFloor_affine_nonneg t x y hxy j (mem_range.mp hj))]
   suffices h : 0 ≤ ((evenFactorialProduct positiveWeight t x y).factorization p : ℤ) -
       ((evenFactorialProduct negativeWeight t x y).factorization p : ℤ) by exact_mod_cast sub_nonneg.mp h
-  rw [he, he, ← Finset.sum_sub_distrib]
+  rw [he, he, ← 𝒶]
   simp only [← sub_mul]
   have hw (row : FloorTerm) : (positiveWeight row : ℤ) - (negativeWeight row : ℤ) = row.weight := by
     unfold positiveWeight negativeWeight
     omega
-  simp_rw [hw, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  apply Finset.sum_nonneg
+  simp_rw [hw, 𝒣]
+  rw [𝓶]
+  apply 𝔍
   intro i hi
-  have hi' := (Finset.mem_Ico.mp hi).1
+  have hi' := (𝓸.mp hi).1
   have hq : 2 ≤ (p : ℤ) ^ i := by
     exact_mod_cast (hp.two_le.trans (Nat.le_pow hi' : p ≤ p ^ i))
   exact evenFloorBound_global ((p : ℤ) ^ i) t x y hq
@@ -5655,7 +5650,7 @@ theorem evenFactorialDivisibility (t x y : ℕ) (hxy : x + y ≤ t) :
   by_cases hp : p.Prime
   · exact evenFactorialValuation _ _ _ _ hxy hp
   · rw [Nat.factorization_eq_zero_of_not_prime _ hp]
-    exact Nat.zero_le _
+    exact 𝔄 _
 
 end A176477.Independent
 
@@ -5673,12 +5668,11 @@ private theorem naturalArg_eq (t x y : ℕ) (hxy : x + y ≤ t) (i : ℕ) :
   by_cases h : i < 19
   · interval_cases i <;> simp [naturalArg, evenFloorTerms, affine] <;> omega
   · unfold naturalArg
-    have h₁ : evenFloorTerms.size ≤ i := by simpa [evenFloorTerms] using Nat.le_of_not_gt h
+    have h₁ : evenFloorTerms.size ≤ i := by simpa [evenFloorTerms] using 𝓺 h
     have h₂ : (#[y, x, x + y, t - (x + y), t - y, t, t + 1, t + x, t + x + 1, t + x + y + 1,
       2 * t + 1, 2 * t + 2, 2 * t + x + 1, 2 * t + x + y + 1, 2 * t + 2 * x + 2 * y + 2,
-      3 * t + x + 1, 4 * t + 2, 4 * t + 2 * x + 2, 4 * t + 2 * x + 2 * y + 2] : Array ℕ).size ≤ i :=
-      Nat.le_of_not_gt h
-    rw [Array.getElem?_eq_none h₁, Array.getElem?_eq_none h₂]
+      3 * t + x + 1, 4 * t + 2, 4 * t + 2 * x + 2, 4 * t + 2 * x + 2 * y + 2] : Array ℕ).size ≤ i := 𝓺 h
+    rw [𝒱 h₁, 𝒱 h₂]
     change (0 * (t : ℤ) + 0 * (x : ℤ) + 0 * (y : ℤ) + 0).toNat = 0
     simp
 
@@ -5689,7 +5683,7 @@ theorem evenFactorialNumerator (t x y : ℕ) (hxy : x + y ≤ t) :
         (4 * t + 2 * x + 2 * y + 2).factorial ^ 2 := by
   unfold evenFactorialProduct
   simp_rw [naturalArg_eq t x y hxy]
-  simp [evenFloorTerms, positiveWeight, naturalArg, Finset.prod_range_succ] <;> ring
+  simp [evenFloorTerms, positiveWeight, naturalArg, 𝒨] <;> ring
 
 theorem evenFactorialDenominator (t x y : ℕ) (hxy : x + y ≤ t) :
     evenFactorialProduct negativeWeight t x y =
@@ -5700,7 +5694,7 @@ theorem evenFactorialDenominator (t x y : ℕ) (hxy : x + y ≤ t) :
         (3 * t + x + 1).factorial * (4 * t + 2).factorial := by
   unfold evenFactorialProduct
   simp_rw [naturalArg_eq t x y hxy]
-  simp [evenFloorTerms, negativeWeight, naturalArg, Finset.prod_range_succ] <;> ring
+  simp [evenFloorTerms, negativeWeight, naturalArg, 𝒨] <;> ring
 
 end A176477.Independent
 
@@ -5738,12 +5732,12 @@ theorem dyadic_pow {u : ℚ} (hu : IsDyadic u) (n : ℕ) : IsDyadic (u ^ n) := b
 theorem dyadic_sum {α : Type*} (s : Finset α) (f : α → ℚ)
     (hf : ∀ x ∈ s, IsDyadic (f x)) : IsDyadic (∑ x ∈ s, f x) := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓏 with
   | empty => simpa using dyadic_integer 0
   | @insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    exact dyadic_add (hf a (Finset.mem_insert_self _ _))
-      (ih (fun x hx => hf x (Finset.mem_insert_of_mem hx)))
+    rw [𝓲 ha]
+    exact dyadic_add (hf a (𝔖 _ _))
+      (ih (fun x hx => hf x (𝔗 hx)))
 
 theorem dyadic_factorial_ratio (t x y : ℕ) (hxy : x + y ≤ t) :
     IsDyadic ((evenFactorialProduct positiveWeight t x y : ℚ) /
@@ -5753,7 +5747,7 @@ theorem dyadic_factorial_ratio (t x y : ℕ) (hxy : x + y ≤ t) :
   rw [hv]
   push_cast
   have h : (evenFactorialProduct negativeWeight t x y : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (evenFactorialProduct_ne_zero negativeWeight t x y)
+    𝓈.mpr (evenFactorialProduct_ne_zero negativeWeight t x y)
   field_simp [h]
 
 end A176477.Independent
@@ -5763,26 +5757,26 @@ namespace A176477.Independent
 open EvenCertificate Bailey Saalschutz Finset
 
 
-private theorem factorial_ne (n : ℕ) : ((Nat.factorial n : ℕ) : ℚ) ≠ 0 :=
-  Nat.cast_ne_zero.mpr n.factorial_ne_zero
+private theorem factorial_ne (n : ℕ) : ((𝒦 n : ℕ) : ℚ) ≠ 0 :=
+  𝓈.mpr n.factorial_ne_zero
 
 private theorem rising_negative_factorial (t k : ℕ) (h : k ≤ t) :
-    affineProduct (-(t : ℚ)) 1 k = (-1 : ℚ) ^ k * ((Nat.factorial t : ℕ) : ℚ) / ((Nat.factorial (t - k) : ℕ) : ℚ) := by
+    affineProduct (-(t : ℚ)) 1 k = (-1 : ℚ) ^ k * ((𝒦 t : ℕ) : ℚ) / ((𝒦 (t - k) : ℕ) : ℚ) := by
   have he := rising_reflect (1 : ℚ) t k h
   rw [sub_self, zero_sub, rising_one, rising_one] at he
   exact (eq_div_iff (factorial_ne _)).2 he
 
 private theorem central_factorial (m : ℕ) :
-    (Nat.centralBinom m : ℚ) = ((Nat.factorial (2 * m) : ℕ) : ℚ) / (((Nat.factorial m : ℕ) : ℚ)) ^ 2 := by
+    (𝒜 m : ℚ) = ((𝒦 (2 * m) : ℕ) : ℚ) / (((𝒦 m : ℕ) : ℚ)) ^ 2 := by
   apply (eq_div_iff (pow_ne_zero _ (factorial_ne m))).2
-  have h := Nat.choose_mul_factorial_mul_factorial (show m ≤ 2 * m by omega)
+  have h := 𝓑 (show m ≤ 2 * m by omega)
   rw [show 2 * m - m = m by omega] at h
-  exact_mod_cast (by simpa [pow_two, Nat.mul_assoc, Nat.centralBinom] using h :
-    Nat.centralBinom m * m.factorial ^ 2 = (2 * m).factorial)
+  exact_mod_cast (by simpa [pow_two, Nat.mul_assoc, 𝒜] using h :
+    𝒜 m * m.factorial ^ 2 = (2 * m).factorial)
 
 private theorem primary_factor (t x : ℕ) :
-    primary t * affineProduct (1 + primary t) 1 t / affineProduct (primary t) 1 x = ((Nat.factorial (4 * t + 2) : ℕ) : ℚ) / ((Nat.factorial (3 * t + x + 1) : ℕ) : ℚ) := by
-  have ha (k : ℕ) : affineProduct (primary t) 1 k = ((Nat.factorial (3 * t + k + 1) : ℕ) : ℚ) / ((Nat.factorial (3 * t + 1) : ℕ) : ℚ) := by
+    primary t * affineProduct (1 + primary t) 1 t / affineProduct (primary t) 1 x = ((𝒦 (4 * t + 2) : ℕ) : ℚ) / ((𝒦 (3 * t + x + 1) : ℕ) : ℚ) := by
+  have ha (k : ℕ) : affineProduct (primary t) 1 k = ((𝒦 (3 * t + k + 1) : ℕ) : ℚ) / ((𝒦 (3 * t + 1) : ℕ) : ℚ) := by
     simpa only [show primary t = ((3 * t + 1 : ℕ) : ℚ) + 1 by unfold primary; push_cast; ring,
       show 3 * t + 1 + k = 3 * t + k + 1 by omega] using rising_nat_factorial (3 * t + 1) k
   have he := rising_extend (primary t) t
@@ -5792,7 +5786,7 @@ private theorem primary_factor (t x : ℕ) :
 
 private theorem first_factor (t x : ℕ) :
     affineProduct ((t : ℚ) + 1) 1 x / (((t : ℚ) + 1) * affineProduct ((t : ℚ) + 2) 1 x) =
-      ((Nat.factorial (t + x) : ℕ) : ℚ) / ((Nat.factorial (t + x + 1) : ℕ) : ℚ) := by
+      ((𝒦 (t + x) : ℕ) : ℚ) / ((𝒦 (t + x + 1) : ℕ) : ℚ) := by
   have he := rising_extend ((t : ℚ) + 1) x
   rw [show (t : ℚ) + 1 + 1 = (t : ℚ) + 2 by ring] at he
   rw [← he, rising_nat_factorial, rising_nat_factorial, show t + (x + 1) = t + x + 1 by omega]
@@ -5800,8 +5794,8 @@ private theorem first_factor (t x : ℕ) :
 
 private theorem upper_half (t k : ℕ) :
     affineProduct (repeatedUpper t) 1 k =
-      ((Nat.factorial (4 * t + 2 * k + 2) : ℕ) : ℚ) * ((Nat.factorial (2 * t + 1) : ℕ) : ℚ) /
-        ((4 : ℚ) ^ k * ((Nat.factorial (2 * t + k + 1) : ℕ) : ℚ) * ((Nat.factorial (4 * t + 2) : ℕ) : ℚ)) := by
+      ((𝒦 (4 * t + 2 * k + 2) : ℕ) : ℚ) * ((𝒦 (2 * t + 1) : ℕ) : ℚ) /
+        ((4 : ℚ) ^ k * ((𝒦 (2 * t + k + 1) : ℕ) : ℚ) * ((𝒦 (4 * t + 2) : ℕ) : ℚ)) := by
   simpa only [show repeatedUpper t = ((2 * t + 1 : ℕ) : ℚ) + 1 / 2 by
       unfold repeatedUpper; push_cast; ring,
     show 2 * (2 * t + k + 1) = 4 * t + 2 * k + 2 by omega,
@@ -5810,8 +5804,8 @@ private theorem upper_half (t k : ℕ) :
 
 private theorem lower_half (t k : ℕ) :
     affineProduct ((t : ℚ) + 3 / 2) 1 k =
-      ((Nat.factorial (2 * t + 2 * k + 2) : ℕ) : ℚ) * ((Nat.factorial (t + 1) : ℕ) : ℚ) /
-        ((4 : ℚ) ^ k * ((Nat.factorial (t + k + 1) : ℕ) : ℚ) * ((Nat.factorial (2 * t + 2) : ℕ) : ℚ)) := by
+      ((𝒦 (2 * t + 2 * k + 2) : ℕ) : ℚ) * ((𝒦 (t + 1) : ℕ) : ℚ) /
+        ((4 : ℚ) ^ k * ((𝒦 (t + k + 1) : ℕ) : ℚ) * ((𝒦 (2 * t + 2) : ℕ) : ℚ)) := by
   simpa only [show (t : ℚ) + 3 / 2 = ((t + 1 : ℕ) : ℚ) + 1 / 2 by push_cast; ring,
     show 2 * (t + k + 1) = 2 * t + 2 * k + 2 by omega,
     show 2 * (t + 1) = 2 * t + 2 by omega,
@@ -5840,13 +5834,13 @@ theorem transformed_factorial (t x y : ℕ) (h : x + y ≤ t) :
     show x + y - x = y by omega]
   calc
     _ =
-      (((Nat.factorial t : ℕ) : ℚ) * (Nat.centralBinom (2 * t + 1) : ℚ) ^ 4 / 512) *
+      (((𝒦 t : ℕ) : ℚ) * (𝒜 (2 * t + 1) : ℚ) ^ 4 / 512) *
         (primary t * affineProduct (1 + primary t) 1 t / affineProduct (primary t) 1 x) *
         (affineProduct ((t : ℚ) + 1) 1 x / (((t : ℚ) + 1) * affineProduct ((t : ℚ) + 2) 1 x)) *
         ((affineProduct (repeatedUpper t) 1 (x + y)) ^ 2 * (affineProduct (repeatedUpper t) 1 x) ^ 2) /
           (((affineProduct ((t : ℚ) + 3 / 2) 1 t) ^ 2) * ((affineProduct ((t : ℚ) + 3 / 2) 1 (x + y)) ^ 2)) *
         (affineProduct (-(t : ℚ)) 1 (t - (x + y)) * affineProduct (-(t : ℚ)) 1 y) /
-          (((Nat.factorial (t - (x + y)) : ℕ) : ℚ) * ((Nat.factorial y : ℕ) : ℚ) * ((Nat.factorial x : ℕ) : ℚ)) := by
+          (((𝒦 (t - (x + y)) : ℕ) : ℚ) * ((𝒦 y : ℕ) : ℚ) * ((𝒦 x : ℕ) : ℚ)) := by
       simp only [rising_one, div_eq_mul_inv, mul_inv_rev]
       ring
     _ = _ := by
@@ -5882,10 +5876,10 @@ theorem evenValue_dyadic (t : ℕ) : IsDyadic (evenValue t) := by
   intro s hs
   apply dyadic_sum
   intro x hx
-  have hst := Nat.lt_succ_iff.mp (Finset.mem_range.mp hs)
-  have hxs := Nat.lt_succ_iff.mp (Finset.mem_range.mp hx)
+  have hst := 𝒸.mp (𝒠.mp hs)
+  have hxs := 𝒸.mp (𝒠.mp hx)
   let y := s - x
-  have hy : x + y = s := Nat.add_sub_of_le hxs
+  have hy : x + y = s := 𝓘 hxs
   rw [← hy, transformed_factorial t x y (by omega)]
   exact dyadic_mul (powerFactor_dyadic t x y) (dyadic_factorial_ratio t x y (by omega))
 
@@ -5907,8 +5901,8 @@ theorem recurrence_integer_of_dyadic (n : ℕ) (h : IsDyadic (OMA.S_oeis_a176477
     apply denominator_dvd_of_scaled q (oddDenominator n) (denominator_pos n) (numerator n : ℤ)
     simpa using cleared_recurrence n
   have hodd : Odd q.den := Odd.of_dvd_nat (denominator_odd n) hc
-  have hcop := (Nat.coprime_two_right.mpr hodd).pow_right k
-  exact ⟨q.num, ((Rat.den_eq_one_iff q).mp (hcop.eq_one_of_dvd hd)).symm⟩
+  have hcop := (𝓯.mpr hodd).pow_right k
+  exact ⟨q.num, ((𝓵 q).mp (hcop.eq_one_of_dvd hd)).symm⟩
 
 theorem all_even_integral (t : ℕ) : ∃ z : ℤ, OMA.S_oeis_a176477.a (2 * t) = z := by
   by_cases ht : t = 0
@@ -5949,13 +5943,13 @@ private theorem kernel_rising (t : ℚ) (k : ℕ) :
 
 theorem independent_even_index_sum (p t : ℕ) (ht : 1 ≤ t) (hp : p = 2 * t + 1) :
     OMA.S_oeis_a176477.a (p - 1) =
-      ((Nat.centralBinom p : ℚ) ^ 4 * (3 * (p : ℚ) + 1) / (512 * ((p : ℚ) + 1))) *
+      ((𝒜 p : ℚ) ^ 4 * (3 * (p : ℚ) + 1) / (512 * ((p : ℚ) + 1))) *
         ∑ k ∈ range (t + 1), independentOriginalTerm p t k := by
   have hpQ : (p : ℚ) = 2 * (t : ℚ) + 1 := by exact_mod_cast hp
   rw [show p - 1 = 2 * t by omega, ← evenValue_eq t ht]
   unfold evenValue weightedSum
-  rw [Finset.mul_sum, Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [𝒣, 𝒣]
+  apply 𝒞 rfl
   intro k hk
   unfold weightedTerm amplitude independentOriginalTerm
   rw [kernel_rising, hpQ, ← hp]
@@ -5975,7 +5969,7 @@ open Finset
 
 theorem old_analytic (p t k : ℕ) : analyticSummand p t k 0 = A176477.Independent.independentOriginalTerm p t k := by
   have hquartic (z : ℚ) : rationalQuartic p k 0 z = rising z k ^ 4 := by
-    rw [rationalQuartic, rising_prod, ← Finset.prod_pow]
+    rw [rationalQuartic, rising_prod, ← 𝓛]
     simp
   have hA : ((3 * (p : ℚ) + 1) / 2 + 2 * k) / ((3 * (p : ℚ) + 1) / 2) =
       (3 * (p : ℚ) + 1 + 4 * k) / (3 * (p : ℚ) + 1) := by
@@ -5998,11 +5992,11 @@ theorem new_analytic (p t k : ℕ) (hp : p = 2 * t + 1) : analyticSummand p t k 
   have hden : 2 * (p : ℚ) + 1 = 4 * (t : ℚ) + 3 := by rw [hp']; ring
   unfold analyticSummand rationalCommon rationalQuartic deformedTerm
   rw [hB, hz₁, hz₂, hu, hden, hp']
-  simp only [Nat.cast_one, one_mul, div_eq_mul_inv, mul_inv_rev]
+  simp only [𝒢, one_mul, div_eq_mul_inv, mul_inv_rev]
   ring
 
 noncomputable def localSum (p t m : ℕ) (hp : p.Prime) (hpt : p = 2 * t + 1) : A176477.LocalIntegers p :=
-  ∑ k : Fin (t + 1), localSummand p t k m hp hpt (Nat.le_of_lt_succ k.isLt)
+  ∑ k : Fin (t + 1), localSummand p t k m hp hpt (𝓅 k.isLt)
 
 theorem rational_localSum (p t m : ℕ) (hp : p.Prime) (hpt : p = 2 * t + 1) :
     A176477.ratHom p hp.one_lt (localSum p t m hp hpt) = ∑ k ∈ range (t + 1), analyticSummand p t k m := by
@@ -6014,9 +6008,9 @@ theorem mod_localSum_eq (p t : ℕ) (hp : p.Prime) (hpt : p = 2 * t + 1) :
     A176477.modHom p (localSum p t 0 hp hpt) = A176477.modHom p (localSum p t 1 hp hpt) := by
   unfold localSum
   rw [map_sum, map_sum]
-  apply Finset.sum_congr rfl
+  apply 𝒞 rfl
   intro k _
-  exact projectedSummands_agree p t k hp hpt (Nat.le_of_lt_succ k.isLt)
+  exact projectedSummands_agree p t k hp hpt (𝓅 k.isLt)
 
 theorem hom_evenLinear {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (p t : ℕ) (s : R) :
     f (evenLinear p t s) = evenLinear p t (f s) := by
@@ -6044,9 +6038,9 @@ private theorem rationalProduct_denominator_ne (p t : ℕ) (hpt : p = 2 * t + 1)
   unfold evenLinear conjugateQuadratic
   apply mul_ne_zero (mul_ne_zero ?_ ?_) ?_
   all_goals
-    apply Finset.prod_ne_zero_iff.mpr
+    apply 𝓆.mpr
     intro j hj
-    have hj' : (j : ℚ) < (t : ℚ) := by exact_mod_cast Finset.mem_range.mp hj
+    have hj' : (j : ℚ) < (t : ℚ) := by exact_mod_cast 𝒠.mp hj
     have hj₀ : 0 ≤ (j : ℚ) := by positivity
   · intro h
     linarith
@@ -6056,14 +6050,14 @@ private theorem rationalProduct_denominator_ne (p t : ℕ) (hpt : p = 2 * t + 1)
 
 theorem normalized_prime_congruence (p m : ℕ) (hp : p.Prime) (hbig : 5 < p)
     (hm : OMA.S_oeis_a176477.a (p - 1) = m) :
-    (p : ℤ) ^ 5 ∣ 2 * (Nat.centralBinom p : ℤ) ^ 3 * m - 256 ^ (p - 1) := by
+    (p : ℤ) ^ 5 ∣ 2 * (𝒜 p : ℤ) ^ 3 * m - 256 ^ (p - 1) := by
   have hOdd : Odd p := hp.odd_of_ne_two (by omega)
   let : Fact p.Prime := ⟨hp⟩
   obtain ⟨t, hpt₀⟩ := hOdd
   have hpt : p = 2 * t + 1 := by omega
   have ht : 1 ≤ t := by omega
   let P : A176477.LocalIntegers p := p
-  let C : A176477.LocalIntegers p := Nat.centralBinom p
+  let C : A176477.LocalIntegers p := 𝒜 p
   let U : A176477.LocalIntegers p := evenLinear p t (-4) * evenLinear p t 0 * conjugateQuadratic p t (-1)
   let B : A176477.LocalIntegers p := evenLinear p t 2 * evenLinear p t (-2) * conjugateQuadratic p t 1
   have hOld : 512 * (P + 1) * (m : A176477.LocalIntegers p) = C ^ 4 * (1 + 3 * P) * localSum p t 0 hp hpt := by
@@ -6092,14 +6086,14 @@ theorem normalized_prime_congruence (p m : ℕ) (hp : p.Prime) (hbig : 5 < p)
   rw [← mod_localSum_eq p t hp hpt] at hNewR
   obtain ⟨hden, hprod⟩ := modular_closed_product p t hp hbig hpt
   have h2 : IsUnit (2 : ZMod (p ^ 5)) := by
-    rw [← Nat.cast_two]
-    exact (ZMod.isUnit_natCast_iff_not_dvd_pow hp (by decide : 0 < (5 : ℕ))).2
-      (Nat.not_dvd_of_pos_of_lt (by decide) (by omega))
+    rw [← 𝒿]
+    exact (𝒬 hp (by decide : 0 < (5 : ℕ))).2
+      (𝒧 (by decide) (by omega))
   have hup : IsUnit ((p : ZMod (p ^ 5)) + 1) := by
     have hh := A176477.isUnit_of_nonzero_reduce p hp ((p : ℤ) + 1) (by simp)
-    simpa only [Int.cast_add, Int.cast_natCast, Int.cast_one] using hh
+    simpa only [𝓭, 𝒲, 𝓬] using hh
   have hcongr := combine_modular _ _ _ _ _ _ _ h2 hup hden hOldR hNewR hprod
-  rw [← Nat.cast_pow, ← ZMod.intCast_zmod_eq_zero_iff_dvd]
+  rw [← 𝓀, ← ZMod.intCast_zmod_eq_zero_iff_dvd]
   push_cast
   exact sub_eq_zero.mpr hcongr
 
@@ -6112,5 +6106,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a176477.main := by
   obtain ⟨m, _, hm⟩ := hIntegral (p - 1) (by omega)
   have h5 := A176477.Dougall.normalized_prime_congruence p m hp hbig hm
   have h8 := (A176477.congruence_iff p m (by omega) hm).mpr h5
-  simpa [A176477.scaledSum, A176477.polynomial, Nat.centralBinom,
+  simpa [A176477.scaledSum, A176477.polynomial, 𝒜,
     show p - 1 + 1 = p by omega] using h8

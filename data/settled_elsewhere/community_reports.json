@@ -8876,6 +8876,17 @@
     "jswiergo",
     "NikolaACTesla"
    ]
+  },
+  "Erdos94.erdos_94.variants.regular_ngon": {
+   "reason": "Community review (issue 193926): A Lean proof of this statement is public: https://conjectures.io/results/e79e9454-4782-4504-846a-092f147ac9c9 (conjectures.io, solver shown as \"Jordan\"; verified there 10 Nov 2026, review approved 16 Nov 2026; full source: https://conjectures.io/results/e79e9454-4782-4504-846a-092f147ac9c9/solution). The credit for the proof is theirs; I only checked it. I compiled their published file, source unchanged, against the formal-conjectures revision this problem uses (`9097e2f90e66d2f6244209cb1c07f7120d17ec53`, Lean v4.33.1) with [code] No errors, and `#print axioms OMA_guard` gives `[propext, Classical.choice, Quot.sound]` (no `sorryAx`, so it does not go through the upstream `sorry`; no `native_decide`). The statements also agree in the source: I applied their audit patch to their base revision `7d1a8c9912747679d0093f6d1216420c33ee5ffa`; the target declaration and `regularNGon`, `distanceSet`, `distanceMultiplicity`, `ConvexIndep` are textually the same as at `9097e2f9`. detailssummaryHow to reproduce/summary 1. Take the `source` field of `https://conjectures.io/v1/results/e79e9454-4782-4504-846a-092f147ac9c9/solution` (29,604 lines, SHA-256 `f3030a12f4363e49dfaddcf01fdae2268d5df0fa5db…",
+   "source": "https://conjectures.io/results/e79e9454-4782-4504-846a-092f147ac9c9",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/193926",
+   "date": "2026-12-18",
+   "reporter": "StanislavHronek94",
+   "confirmed_by": [
+    "Alienchisel",
+    "jswiergo"
+   ]
   }
  }
 }
