@@ -1,4 +1,24 @@
 import OMAReductions.R_GromovPolynomialGrowth_GromovPolynomialGrowthTheorem_R1
+open Algebra renaming EssFiniteType → 𝔐,ofId → 𝕵
+open Algebra.IsIntegral renaming isIntegral → 𝓲
+open Filter renaming eventually_gt_atTop → 𝓧,exists_lt_of_tendsto_atTop → ė
+open Finite renaming of_injective → 𝓆,of_surjective → ĕ,of_summable_const → Ė
+open Finset renaming mem_image → 𝒦,mul_sum → 𝒪,sum_le_sum → 𝒬,mem_univ → 𝒯,sum_add_distrib → 𝒲,mem_union_right → 𝒳,sum_le_sum_of_subset_of_nonneg → 𝒴,univ → 𝒵,mem_filter → 𝒶,sum_congr → 𝒹,mem_union_left → 𝒽,mem_union → 𝓇,card_image_of_injective → 𝓈,range → 𝓉,sum_sub_distrib → 𝓊,sum_comm → 𝓋,sum_nonneg → 𝓌,sum_const → 𝓎,card_pos → 𝓜,card_le_card → 𝓢,mem_singleton_self → 𝓩,prod_ne_zero_iff → 𝓮,mem_image_of_mem → 𝓯,sum_mul → 𝓵,single_le_sum → 𝓶,mem_product → 𝓺,sum_lt_sum → 𝓼,sum_filter → 𝓽,sum_eq_zero_iff_of_nonneg → 𝓿,sum_nbij' → 𝔁,sum_image → 𝔂,abs_sum_le_sum_abs → 𝔊,prod_lt_prod → 𝔛,prod_le_prod → 𝔜,prod_eq_zero → 𝔞,one_le_prod → 𝔡,mem_biUnion → 𝔢,mem_insert → 𝔨,sum_apply → 𝔬,mem_range → 𝔭,sum_range_succ' → 𝖏,sum_range_succ → 𝖐,sum_pi_single → 𝖑,sum_insert → 𝖒,sum_eq_zero → 𝖓,sum_eq_single_of_mem → 𝖔,sum_eq_single → 𝖕,sum_div → 𝖖,sum_attach → 𝖗,subset_union_left → 𝖘,prod_nonneg → 𝖙,prod_mul_prod_compl → 𝖚,prod_eq_multiset_prod → 𝖛,prod_congr → 𝖜,not_nonempty_iff_eq_empty → 𝖝,not_disjoint_iff → 𝖞,mem_singleton → 𝖟,mem_insert_of_mem → Ā,mem_erase → ā,mem_coe → Ă,insert_subset → ă,insert_eq_of_mem → Ą,induction_on → ą,image_subset_iff → Ć,filter_subset → ć,exists_ne_zero_of_sum_ne_zero → Ĉ,erase_val → ĉ,coe_insert → Ċ,coe_empty → ċ,card_range → Č,card_product → č,card_insert_of_notMem → Ď,card_image_le → ď,card_compl → Đ,card_biUnion → đ,card → Ē,add_mem_add → ē,abs_prod → Ĕ
+open Fintype renaming card → 𝓔,card_fin → 𝔦,card_coe → 𝔧,linearCombination_apply → 𝕰,linearCombination → 𝕱,card_ne_zero → 𝕲
+open Function renaming Surjective → 𝒜,Injective → 𝒥,surjInv_eq → 𝕭,surjInv → 𝕮,comp_apply → 𝕯
+open Group renaming IsVirtuallyNilpotent → 𝒞,FG → 𝒢,IsNilpotent → 𝒩,nilpotent_of_mulEquiv → 𝓍,fg_iff → 𝓗,fg_of_surjective → 𝓱,nilpotencyClass → 𝔙,nilpotent_of_surjective → Ę,nilpotencyClass_zero_iff_subsingleton → ę,nilpotencyClass_quotient_center → Ě,isSolvable_of_comm → ě,fg_iff_subgroup_fg → Ĝ
+open List renaming length_cons → 𝒻,prod_cons → 𝓁,mem_cons → 𝓅,length_append → 𝔫,prod_append → 𝔲,mem_append → 𝔵,ofFn → 𝕔,prod_nil → Ĥ,ofFn_injective → ĥ,mem_map → Ħ,mem_cons_of_mem → ħ,length_eq_zero_iff → Ĩ,cons → ĩ
+open Matrix renaming toLinAlgEquiv' → 𝒿,charpoly_map → 𝓷,charpoly_natDegree_eq_dim → 𝓾,star_eq_conjTranspose → 𝔅,charpoly_toLin' → 𝔏,map_injective → 𝔘,det → 𝔟,of → 𝔩,det_apply → 𝔪,vecMul_diagonal → 𝕸,transpose_apply → 𝕹,trace_eq_sum_roots_charpoly → 𝕺,scalar_apply → 𝕻,scalar → 𝕼,one_apply → 𝕽,of_apply → 𝕾,mul_apply → 𝕿,mulVec_injective_iff_isUnit → 𝖀,mulVec → 𝖁,mem_spectrum_of_isRoot_charpoly → 𝖂,map_one → 𝖃,map_mul → 𝖄,ext_iff_trace_mul_right → 𝖅,det_transpose → 𝖆,det_of_isUpperTriangular → 𝖇,det_eq_prod_roots_charpoly → 𝖈,det_apply' → 𝖉,conjTranspose_eq_transpose_of_trivial → 𝖊,conjTranspose_apply → 𝖋,charpoly_of_isUpperTriangular → 𝖌,charpoly → 𝖍,charmatrix → 𝖎
+open Matrix.GeneralLinearGroup renaming det → 𝒰,toLin' → 𝓦,map → 𝓪,toLin → 𝔔
+open Multiset renaming induction_on → 𝓘,prod_cons → 𝓣,map_cons → 𝓨,mem_map → 𝓻,bind_singleton → 𝔉,card_cons → 𝔗,sum_cons → 𝕧,mem_cons_self → 𝕨,map → 𝕩,count_eq_zero → 𝕪,cons_erase → 𝕫,card_pos_iff_exists_mem → 𝕬
+open MvPolynomial renaming aeval → 𝔎,cardinalMk_le_max_lift → 𝕒
+open Nat renaming mul_le_mul_left → 𝒷,pow_le_pow_left → 𝒾,mul_le_mul → 𝓏,add_comm → 𝓑,add_assoc → 𝓒,cast_nonneg → 𝓓,one_le_pow → 𝓙,cast_add_one → 𝓛,mul_ne_zero → 𝓴,mul_pos → 𝓹,mul_succ → 𝔚,le_succ → 𝔣,cast_le → 𝔤,mul_le_mul_right → 𝔥,add_left_comm → 𝔱,card → 𝕀,cast_ofNat → 𝕂,find_spec → 𝕆,find_min' → 𝕊,cast_mul → 𝕌,card_fun → 𝕍,le_ceil → 𝕐
+open Polynomial renaming mem_roots' → 𝓭,lifts_iff_coeff_lifts → 𝓸,X_sub_C_ne_zero → 𝔃,roots_X_sub_C → 𝔄,roots_prod → 𝔈,splits_iff_card_roots → 𝕖,rootSet_def → 𝕗,mem_roots → 𝕘,map_map → 𝕙,lifts_and_natDegree_eq_and_monic → 𝕚,lifts → 𝕛,isIntegral_coeff_of_dvd → 𝕜,eval_map → 𝕝,eq_C_of_natDegree_eq_zero → 𝕞,degree_ne_of_natDegree_ne → 𝕟,count_roots → 𝕠,coeff_map → 𝕡,aroots_def → 𝕢,aeval_map_algebraMap → 𝕣,aeval → 𝕤,X → 𝕥,C → 𝕦
+open Real renaming log → 𝓀,exp → 𝓰,log_le_log → 𝓳,log_pow → 𝔀,exp_log → 𝔖,exp_le_exp → 𝔴,log_mul → 𝕃,exp_add → 𝕄,sqrt → 𝕓,sqrt_nonneg → ĝ,sq_sqrt → Ğ,one_lt_exp_iff → ğ,norm_eq_abs → Ġ,le_sqrt_of_sq_le → ġ,exp_pos → Ģ,exp_nat_mul → ģ
+open Set renaming ncard_le_ncard → 𝒱,range → 𝒸,ncard_eq_toFinset_card → 𝓃,finite_singleton → 𝓐,finite_range → 𝓚,mem_image_of_mem → 𝓠,ncard_range_of_injective → 𝓥,mem_insert → 𝓫,disjoint_left → 𝓬,ncard_le_ncard_of_injOn → 𝔍,ncard_pos → 𝔑,singleton_subset_iff → 𝔒,ncard_image_le → 𝔮,mem_range_self → 𝔯,mem_ofPred_eq → 𝔰,union_subset → 𝔳,univ → 𝔾,ncard_prod → 𝕁
+open Set.Finite renaming induction_on → 𝔇,mem_toFinset → 𝕕
+open Set.powersetCard renaming ofFinEmbEquiv → 𝓂,mem_range_ofFinEmbEquiv_symm_iff_mem → 𝓖,exists_mem_notMem_iff_ne → 𝔸
+
 
 
 /-! Step H1 of reduction GromovPolynomialGrowth.GromovPolynomialGrowthTheorem.R1: Gromov's theorem
@@ -47,7 +67,7 @@ variable {G : Type u} [Group G]
 theorem exists_radius {S : Set G} (hS : Subgroup.closure S = ⊤)
     {T : Set G} (hT : T.Finite) : ∃ k > 0, T ⊆ CayleyBall S k := by
   classical
-  induction T, hT using Set.Finite.induction_on with
+  induction T, hT using 𝔇                       with
   | empty => exact ⟨1, by decide, Set.empty_subset _⟩
   | @insert a T _ _ ih =>
     obtain ⟨k, hk, h⟩ := ih
@@ -61,13 +81,13 @@ private theorem word_bound {S : Set G} {k : ℕ} (l : List G)
   induction l with
   | nil => simpa using one_mem_cayleyBall S 0
   | cons a l ih =>
-    simpa [Nat.mul_succ, Nat.add_comm] using
+    simpa [𝔚           , 𝓑           ] using
       cayleyBall_mul S (h a (by simp)) (ih fun b hb => h b (by simp [hb]))
 
 theorem compare_balls {S T : Set G} {k : ℕ} (h : T ⊆ CayleyBall S k) (n : ℕ) :
     CayleyBall T n ⊆ CayleyBall S (k * n) := by
   rintro _ ⟨l, hl, ha, rfl⟩
-  apply cayleyBall_monotone S (Nat.mul_le_mul_left k hl)
+  apply cayleyBall_monotone S (𝒷                   k hl)
   apply word_bound
   intro a hla
   rcases ha a hla with h' | h'
@@ -85,10 +105,10 @@ theorem exists_growth_degree (h : HasPolynomialGrowth G) : ∃ d, GrowthAtMost G
   obtain ⟨k, hk, h⟩ := exists_radius hgen hT
   refine ⟨C * (k : ℝ)^d, by positivity, fun n hn => ?_⟩
   have hcard : GrowthFunction T n ≤ GrowthFunction S (k*n) :=
-    Set.ncard_le_ncard (compare_balls h n) (cayleyBall_finite hS _)
+    𝒱                  (compare_balls h n) (cayleyBall_finite hS _)
   calc
     (GrowthFunction T n : ℝ) ≤ GrowthFunction S (k*n) := by exact_mod_cast hcard
-    _ ≤ _ := (hb _ (Nat.mul_pos hk hn)).trans_eq (by push_cast; ring)
+    _ ≤ _ := (hb _ (𝓹           hk hn)).trans_eq (by push_cast; ring)
 
 /-- Rewriting a word by keeping a representative of its left coset puts its remainder
 in a subgroup ball of the original radius, over a finite alphabet of corrections. -/
@@ -98,8 +118,8 @@ theorem finite_index_ball_cover (H : Subgroup G) [H.FiniteIndex]
       ∀ n, CayleyBall S n ⊆ (fun p : G × H => p.1 * p.2) '' (R ×ˢ CayleyBall T n) := by
   classical
   let : Finite (Quotient (QuotientGroup.leftRel H)) := Subgroup.finite_quotient_of_finiteIndex
-  let R : Set G := insert 1 (Set.range (Quotient.out : G ⧸ H → G))
-  have hR : R.Finite := (Set.finite_range _).insert _
+  let R : Set G := insert 1 (𝒸         (Quotient.out : G ⧸ H → G))
+  have hR : R.Finite := (𝓚                _).insert _
   let A : Set G := S ∪ (·⁻¹) '' S
   have hA : A.Finite := hS.union (hS.image _)
   let rep (g : G) : G := (QuotientGroup.mk g : G ⧸ H).out
@@ -109,12 +129,12 @@ theorem finite_index_ball_cover (H : Subgroup G) [H.FiniteIndex]
   have rewriteWord (l : List G) (hl : ∀ a ∈ l, a ∈ A) :
       ∃ r ∈ R, ∃ b ∈ CayleyBall T l.length, r * (b : G) = l.prod := by
     induction l with
-    | nil => exact ⟨1, Set.mem_insert .., 1, one_mem_cayleyBall .., by simp⟩
+    | nil => exact ⟨1, 𝓫              .., 1, one_mem_cayleyBall .., by simp⟩
     | cons a l ih =>
-      obtain ⟨r, hr, b, hb, he⟩ := ih fun x hx => hl x (List.mem_cons_of_mem _ hx)
+      obtain ⟨r, hr, b, hb, he⟩ := ih fun x hx => hl x (ħ                    _ hx)
       have hc : corr (a*r) ∈ T := ⟨(a,r), ⟨hl a (by simp), hr⟩, rfl⟩
       refine ⟨rep (a*r), Or.inr ⟨_, rfl⟩, corr (a*r) * b, ?_, ?_⟩
-      · simpa [Nat.add_comm] using cayleyBall_mul T (mem_cayleyBall_one_of_mem hc) hb
+      · simpa [𝓑           ] using cayleyBall_mul T (mem_cayleyBall_one_of_mem hc) hb
       · change rep (a*r) * (((rep (a*r))⁻¹ * (a*r)) * (b : G)) = a * l.prod
         rw [← mul_assoc, mul_inv_cancel_left, mul_assoc, he]
   intro n x
@@ -126,28 +146,28 @@ theorem finite_index_ball_cover (H : Subgroup G) [H.FiniteIndex]
     · exact Or.inr ⟨a⁻¹, h, inv_inv a⟩)
   exact ⟨(r,b), ⟨hr, cayleyBall_monotone T hn hb⟩, he⟩
 
-theorem polynomial_of_finite_index [Group.FG G] (H : Subgroup G) [H.FiniteIndex]
+theorem polynomial_of_finite_index [𝒢        G] (H : Subgroup G) [H.FiniteIndex]
     (hg : HasPolynomialGrowth H) : HasPolynomialGrowth G := by
-  obtain ⟨S, hgen, hS⟩ := Group.fg_iff.mp (inferInstance : Group.FG G)
+  obtain ⟨S, hgen, hS⟩ := 𝓗.mp            (inferInstance : 𝒢        G)
   obtain ⟨R, T, hR, hT, hc⟩ := finite_index_ball_cover H hS
   obtain ⟨d, hd⟩ := exists_growth_degree hg
   obtain ⟨C, hC, hb⟩ := hd T hT
   refine ⟨S, hS, hgen, (R.ncard + 1 : ℝ) * C, d, by positivity, fun n hn => ?_⟩
   have hf := hR.prod (cayleyBall_finite hT n)
-  have hh := (Set.ncard_le_ncard (hc n) (hf.image _)).trans (Set.ncard_image_le hf)
-  rw [Set.ncard_prod] at hh
+  have hh := (𝒱                  (hc n) (hf.image _)).trans (𝔮                  hf)
+  rw [𝕁             ] at hh
   calc
     (GrowthFunction S n : ℝ) ≤ (R.ncard : ℝ) * GrowthFunction T n := by exact_mod_cast hh
     _ ≤ (R.ncard + 1 : ℝ) * (C * (n : ℝ)^d) := by gcongr <;> first | linarith | exact hb n hn
     _ = _ := by ring
 
-theorem finite_case [Finite G] : HasPolynomialGrowth G ∧ Group.IsVirtuallyNilpotent G := by
-  refine ⟨⟨Set.univ, Set.finite_univ, by simp, (Nat.card G + 1 : ℝ), 0, by positivity, ?_⟩,
+theorem finite_case [Finite G] : HasPolynomialGrowth G ∧ 𝒞                          G := by
+  refine ⟨⟨𝔾       , Set.finite_univ, by simp, (𝕀        G + 1 : ℝ), 0, by positivity, ?_⟩,
     ⟨⊥, inferInstance, inferInstance⟩⟩
   intro n _
   simpa only [pow_zero, mul_one] using
-    (show (GrowthFunction (Set.univ : Set G) n : ℝ) ≤ Nat.card G + 1 by
-      exact_mod_cast ((Set.ncard_le_card (CayleyBall (Set.univ : Set G) n)).trans (Nat.le_succ _)))
+    (show (GrowthFunction (𝔾        : Set G) n : ℝ) ≤ 𝕀        G + 1 by
+      exact_mod_cast ((Set.ncard_le_card (CayleyBall (𝔾        : Set G) n)).trans (𝔣           _)))
 
 open scoped commutatorElement
 
@@ -195,20 +215,20 @@ private lemma conj_pow_word {G : Type*} [Group G] [DecidableEq G] (y : G) :
     subst hu0
     refine ⟨[], by simp, by simp, ?_⟩
     have hip : (y⁻¹) ^ t = (y ^ t)⁻¹ := by simp
-    rw [List.prod_nil, hip]
+    rw [Ĥ            , hip]
     group
   | succ k ih =>
     intro U hU
     let U₁ : Finset G := U.image (delta y)
     have hU₁ : ∀ w ∈ U₁, w ∈ Subgroup.upperCentralSeries G k := by
       intro w hw
-      obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hw
+      obtain ⟨u, hu, rfl⟩ := 𝒦.mp                hw
       exact delta_mem_upperCentralSeries (hU u hu)
     obtain ⟨W₁, hW₁_mem, hW₁_conj⟩ := ih U₁ hU₁
     let W : Finset G := U₁ ∪ W₁
     have hW_mem : ∀ w ∈ W, w ∈ Subgroup.upperCentralSeries G k := by
       intro w hw
-      rcases Finset.mem_union.mp hw with hw1 | hw2
+      rcases 𝓇.mp                hw with hw1 | hw2
       · exact hU₁ w hw1
       · exact Subgroup.upperCentralSeries_mono G (Nat.sub_le k 1) (hW₁_mem w hw2)
     refine ⟨W, hW_mem, ?_⟩
@@ -218,11 +238,11 @@ private lemma conj_pow_word {G : Type*} [Group G] [DecidableEq G] (y : G) :
       exact ⟨[], by simp, by simp, by simp⟩
     | succ t iht =>
       obtain ⟨l₁, hl₁_len, hl₁_mem, hl₁_prod⟩ := iht
-      have hdu_mem : delta y u ∈ U₁ := Finset.mem_image_of_mem (delta y) hu
+      have hdu_mem : delta y u ∈ U₁ := 𝓯                       (delta y) hu
       obtain ⟨l₂, hl₂_len, hl₂_mem, hl₂_prod⟩ := hW₁_conj (delta y u) hdu_mem t
       refine ⟨l₁ ++ (delta y u :: l₂), ?_, ?_, ?_⟩
-      · rw [List.length_append, List.length_cons]
-        have h1_le : 1 ≤ (t + 1) ^ k := Nat.one_le_pow k (t + 1) (by omega)
+      · rw [𝔫                 , 𝒻               ]
+        have h1_le : 1 ≤ (t + 1) ^ k := 𝓙              k (t + 1) (by omega)
         have hstep1 : l₁.length + (l₂.length + 1) ≤
             t * (t + 1) ^ (k + 1) + (t + 1) * (t + 1) ^ k := by
           have hexp1 : (t + 1) * (t + 1) ^ k = t * (t + 1) ^ k + 1 * (t + 1) ^ k := by ring
@@ -230,15 +250,15 @@ private lemma conj_pow_word {G : Type*} [Group G] [DecidableEq G] (y : G) :
         have hstep2 : t * (t + 1) ^ (k + 1) + (t + 1) * (t + 1) ^ k =
             (t + 1) * (t + 1) ^ (k + 1) := by ring
         have hstep3 : (t + 1) * (t + 1) ^ (k + 1) ≤ (t + 1) * (t + 1 + 1) ^ (k + 1) :=
-          Nat.mul_le_mul_left (t + 1) (Nat.pow_le_pow_left (by omega) (k + 1))
+          𝒷                   (t + 1) (𝒾                   (by omega) (k + 1))
         omega
       · intro x hx
-        rcases List.mem_append.mp hx with hx1 | hx2
+        rcases 𝔵.mp               hx with hx1 | hx2
         · exact hl₁_mem x hx1
-        · rcases List.mem_cons.mp hx2 with rfl | hx3
-          · exact Finset.mem_union_left W₁ hdu_mem
-          · exact Finset.mem_union_right U₁ (hl₂_mem x hx3)
-      · rw [conj_succ_eq y u t, hl₁_prod, hl₂_prod, List.prod_append, List.prod_cons]
+        · rcases 𝓅.mp             hx2 with rfl | hx3
+          · exact 𝒽                     W₁ hdu_mem
+          · exact 𝒳                      U₁ (hl₂_mem x hx3)
+      · rw [conj_succ_eq y u t, hl₁_prod, hl₂_prod, 𝔲               , 𝓁             ]
         group
 
 private lemma pull_letter_front {G : Type*} [Group G] {y : G} {U₀ B : Finset G} {K : ℕ}
@@ -258,34 +278,34 @@ private lemma pull_letter_front {G : Type*} [Group G] {y : G} {U₀ B : Finset G
   | cons a l' ih =>
     intro hl
     obtain ⟨t, w', ht_le, hw'_len, hw'_mem, hw'_prod⟩ :=
-      ih (fun x hx => hl x (List.mem_cons.mpr (Or.inr hx)))
-    rcases hl a (List.mem_cons.mpr (Or.inl rfl)) with rfl | haU
+      ih (fun x hx => hl x (𝓅.mpr             (Or.inr hx)))
+    rcases hl a (𝓅.mpr             (Or.inl rfl)) with rfl | haU
     · refine ⟨t + 1, w', ?_, ?_, hw'_mem, ?_⟩
-      · simp only [List.length_cons]
+      · simp only [𝒻               ]
         omega
-      · simp only [List.length_cons]
+      · simp only [𝒻               ]
         calc w'.length
             ≤ l'.length * (l'.length + 1) ^ K := hw'_len
           _ ≤ (l'.length + 1) * (l'.length + 1 + 1) ^ K :=
-              Nat.mul_le_mul (by omega) (Nat.pow_le_pow_left (by omega) K)
-      · rw [List.prod_cons, hw'_prod, ← mul_assoc, ← pow_succ' a t]
+              𝓏              (by omega) (𝒾                   (by omega) K)
+      · rw [𝓁             , hw'_prod, ← mul_assoc, ← pow_succ' a t]
     · obtain ⟨wa, hwa_len, hwa_mem, hwa_prod⟩ := hcomm a haU t
       refine ⟨t, wa ++ w', ?_, ?_, ?_, ?_⟩
-      · simp only [List.length_cons]
+      · simp only [𝒻               ]
         omega
-      · simp only [List.length_cons, List.length_append]
+      · simp only [𝒻               , 𝔫                 ]
         have hwa_le : wa.length ≤ (l'.length + 1 + 1) ^ K :=
-          hwa_len.trans (Nat.pow_le_pow_left (by omega) K)
+          hwa_len.trans (𝒾                   (by omega) K)
         have hw'_le : w'.length ≤ l'.length * (l'.length + 1 + 1) ^ K :=
-          hw'_len.trans (Nat.mul_le_mul_left l'.length (Nat.pow_le_pow_left (by omega) K))
+          hw'_len.trans (𝒷                   l'.length (𝒾                   (by omega) K))
         have hsum_eq : (l'.length + 1 + 1) ^ K + l'.length * (l'.length + 1 + 1) ^ K =
             (l'.length + 1) * (l'.length + 1 + 1) ^ K := by ring
         omega
       · intro x hx
-        rcases List.mem_append.mp hx with hx1 | hx2
+        rcases 𝔵.mp               hx with hx1 | hx2
         · exact hwa_mem x hx1
         · exact hw'_mem x hx2
-      · rw [List.prod_cons, hw'_prod, ← mul_assoc, hwa_prod, mul_assoc, List.prod_append]
+      · rw [𝓁             , hw'_prod, ← mul_assoc, hwa_prod, mul_assoc, 𝔲               ]
 
 private def wordBall {G : Type*} [Group G] [DecidableEq G] (A : Finset G) : ℕ → Finset G
   | 0 => {1}
@@ -293,8 +313,8 @@ private def wordBall {G : Type*} [Group G] [DecidableEq G] (A : Finset G) : ℕ 
 
 private lemma one_mem_wordBall {G : Type*} [Group G] [DecidableEq G] (A : Finset G) :
     ∀ n : ℕ, (1 : G) ∈ wordBall A n
-  | 0 => Finset.mem_singleton_self 1
-  | n + 1 => Finset.mem_union_left _ (one_mem_wordBall A n)
+  | 0 => 𝓩                         1
+  | n + 1 => 𝒽                     _ (one_mem_wordBall A n)
 
 private lemma mem_wordBall_iff {G : Type*} [Group G] [DecidableEq G] (A : Finset G) :
     ∀ (n : ℕ) (g : G),
@@ -305,26 +325,26 @@ private lemma mem_wordBall_iff {G : Type*} [Group G] [DecidableEq G] (A : Finset
     intro g
     constructor
     · intro hg
-      rw [wordBall, Finset.mem_singleton] at hg
+      rw [wordBall, 𝖟                   ] at hg
       exact ⟨[], le_rfl, by simp, hg.symm⟩
     · rintro ⟨l, hl_len, _, rfl⟩
       cases l with
-      | nil => exact Finset.mem_singleton_self 1
+      | nil => exact 𝓩                         1
       | cons _ _ => simp at hl_len
   | succ n ih =>
     intro g
     constructor
     · intro hg
       rw [wordBall] at hg
-      rcases Finset.mem_union.mp hg with hg1 | hg2
+      rcases 𝓇.mp                hg with hg1 | hg2
       · obtain ⟨l, hl_len, hl_mem, hl_prod⟩ := (ih g).mp hg1
         exact ⟨l, Nat.le_succ_of_le hl_len, hl_mem, hl_prod⟩
-      · obtain ⟨⟨a, b⟩, hab, rfl⟩ := Finset.mem_image.mp hg2
-        obtain ⟨ha, hb⟩ := Finset.mem_product.mp hab
+      · obtain ⟨⟨a, b⟩, hab, rfl⟩ := 𝒦.mp                hg2
+        obtain ⟨ha, hb⟩ := 𝓺.mp                  hab
         obtain ⟨l, hl_len, hl_mem, rfl⟩ := (ih b).mp hb
-        refine ⟨a :: l, Nat.succ_le_succ hl_len, ?_, List.prod_cons⟩
+        refine ⟨a :: l, Nat.succ_le_succ hl_len, ?_, 𝓁             ⟩
         intro x hx
-        rcases List.mem_cons.mp hx with rfl | hxl
+        rcases 𝓅.mp             hx with rfl | hxl
         · exact ha
         · exact hl_mem x hxl
     · rintro ⟨l, hl_len, hl_mem, rfl⟩
@@ -333,21 +353,21 @@ private lemma mem_wordBall_iff {G : Type*} [Group G] [DecidableEq G] (A : Finset
         simpa using one_mem_wordBall A (n + 1)
       | cons a l' =>
         rw [wordBall]
-        apply Finset.mem_union_right
-        apply Finset.mem_image.mpr
-        refine ⟨(a, l'.prod), Finset.mem_product.mpr ⟨hl_mem a (List.mem_cons.mpr (Or.inl rfl)), ?_⟩,
-          List.prod_cons.symm⟩
+        apply 𝒳                     
+        apply 𝒦.mpr               
+        refine ⟨(a, l'.prod), 𝓺.mpr                  ⟨hl_mem a (𝓅.mpr             (Or.inl rfl)), ?_⟩,
+          𝓁.symm             ⟩
         apply (ih l'.prod).mpr
-        refine ⟨l', ?_, fun x hx => hl_mem x (List.mem_cons.mpr (Or.inr hx)), rfl⟩
-        simp only [List.length_cons] at hl_len
+        refine ⟨l', ?_, fun x hx => hl_mem x (𝓅.mpr             (Or.inr hx)), rfl⟩
+        simp only [𝒻               ] at hl_len
         omega
 
 private lemma list_prod_eq_one {G : Type*} [Group G] :
     ∀ l : List G, (∀ x ∈ l, x = (1 : G)) → l.prod = 1
   | [], _ => rfl
   | a :: l, hl => by
-    rw [List.prod_cons, hl a (List.mem_cons.mpr (Or.inl rfl)),
-      list_prod_eq_one l (fun x hx => hl x (List.mem_cons.mpr (Or.inr hx))), mul_one]
+    rw [𝓁             , hl a (𝓅.mpr             (Or.inl rfl)),
+      list_prod_eq_one l (fun x hx => hl x (𝓅.mpr             (Or.inr hx))), mul_one]
 
 private lemma wordBall_poly_upperCentralSeries {G : Type*} [Group G] [DecidableEq G] :
     ∀ (r : ℕ) (T : Finset G),
@@ -367,9 +387,9 @@ private lemma wordBall_poly_upperCentralSeries {G : Type*} [Group G] [DecidableE
         have hx0 := hT x (hl_mem x hx)
         rwa [Subgroup.upperCentralSeries_zero, Subgroup.mem_bot] at hx0
       rw [list_prod_eq_one l hl1]
-      exact Finset.mem_singleton_self 1
+      exact 𝓩                         1
     calc (wordBall T n).card
-        ≤ ({1} : Finset G).card := Finset.card_le_card hsub
+        ≤ ({1} : Finset G).card := 𝓢                   hsub
       _ = 1 * n ^ 0 := by simp
   | succ r ih_r =>
     have h_inner : ∀ s : Finset G,
@@ -377,25 +397,25 @@ private lemma wordBall_poly_upperCentralSeries {G : Type*} [Group G] [DecidableE
         ∀ V : Finset G, (∀ v ∈ V, v ∈ Subgroup.upperCentralSeries G r) →
         ∃ C d : ℕ, 1 ≤ C ∧ ∀ n : ℕ, 1 ≤ n → (wordBall (s ∪ V) n).card ≤ C * n ^ d := by
       intro s
-      induction s using Finset.induction_on with
+      induction s using ą                   with
       | empty =>
         intro _ V hV
         simpa using ih_r V hV
       | insert y s' _ ih_s =>
         intro hs V hV
         have hs' : ∀ x ∈ s', x ∈ Subgroup.upperCentralSeries G (r + 1) :=
-          fun x hx => hs x (Finset.mem_insert_of_mem hx)
+          fun x hx => hs x (Ā                        hx)
         let U₀ : Finset G := s' ∪ V
         have hU₀ : ∀ z ∈ U₀, z ∈ Subgroup.upperCentralSeries G (r + 1) := by
           intro z hz
-          rcases Finset.mem_union.mp hz with hzs | hzv
+          rcases 𝓇.mp                hz with hzs | hzv
           · exact hs' z hzs
-          · exact Subgroup.upperCentralSeries_mono G (Nat.le_succ r) (hV z hzv)
+          · exact Subgroup.upperCentralSeries_mono G (𝔣           r) (hV z hzv)
         obtain ⟨W, hW_mem, hW_conj⟩ := conj_pow_word y (r + 1) U₀ hU₀
         let V' : Finset G := V ∪ W
         have hV' : ∀ v ∈ V', v ∈ Subgroup.upperCentralSeries G r := by
           intro v hv
-          rcases Finset.mem_union.mp hv with hvv | hvw
+          rcases 𝓇.mp                hv with hvv | hvw
           · exact hV v hvv
           · exact hW_mem v hvw
         obtain ⟨C', d', hC'1, hBound'⟩ := ih_s hs' V' hV'
@@ -407,19 +427,19 @@ private lemma wordBall_poly_upperCentralSeries {G : Type*} [Group G] [DecidableE
           intro z hz t
           obtain ⟨lz, hlz_len, hlz_mem, hlz_prod⟩ := hW_conj z hz t
           refine ⟨z :: lz, ?_, ?_, ?_⟩
-          · simp only [List.length_cons]
-            have h1_le : 1 ≤ (t + 1) ^ (r + 1) := Nat.one_le_pow (r + 1) (t + 1) (by omega)
+          · simp only [𝒻               ]
+            have h1_le : 1 ≤ (t + 1) ^ (r + 1) := 𝓙              (r + 1) (t + 1) (by omega)
             have hexp : (t + 1) ^ K = t * (t + 1) ^ (r + 1) + 1 * (t + 1) ^ (r + 1) := by
               dsimp [K]
               ring
             omega
           · intro x hx
-            rcases List.mem_cons.mp hx with rfl | hxl
-            · rcases Finset.mem_union.mp hz with hzs | hzv
-              · exact Finset.mem_union_left V' hzs
-              · exact Finset.mem_union_right s' (Finset.mem_union_left W hzv)
-            · exact Finset.mem_union_right s' (Finset.mem_union_right V (hlz_mem x hxl))
-          · rw [List.prod_cons, ← hlz_prod]
+            rcases 𝓅.mp             hx with rfl | hxl
+            · rcases 𝓇.mp                hz with hzs | hzv
+              · exact 𝒽                     V' hzs
+              · exact 𝒳                      s' (𝒽                     W hzv)
+            · exact 𝒳                      s' (𝒳                      V (hlz_mem x hxl))
+          · rw [𝓁             , ← hlz_prod]
             have hip : (y⁻¹) ^ t = (y ^ t)⁻¹ := by simp
             rw [hip]
             group
@@ -428,47 +448,47 @@ private lemma wordBall_poly_upperCentralSeries {G : Type*} [Group G] [DecidableE
         have hC1 : 1 ≤ C := by
           dsimp [C]
           have hpow1 : 1 ≤ (2 ^ K) ^ d' :=
-            Nat.one_le_pow d' (2 ^ K) (Nat.one_le_pow K 2 (by omega))
-          exact Nat.mul_pos (by omega) hpow1
+            𝓙              d' (2 ^ K) (𝓙              K 2 (by omega))
+          exact 𝓹           (by omega) hpow1
         refine ⟨C, d, hC1, ?_⟩
         intro n hn
         let R_n : ℕ := 2 ^ K * n ^ (K + 1)
         have hRn1 : 1 ≤ R_n :=
-          Nat.mul_pos (Nat.one_le_pow K 2 (by omega)) (Nat.one_le_pow (K + 1) n hn)
+          𝓹           (𝓙              K 2 (by omega)) (𝓙              (K + 1) n hn)
         have hsub : wordBall (insert y s' ∪ V) n ⊆
-            (Finset.range (n + 1) ×ˢ wordBall B R_n).image (fun p => y ^ p.1 * p.2) := by
+            (𝓉            (n + 1) ×ˢ wordBall B R_n).image (fun p => y ^ p.1 * p.2) := by
           intro g hg
           obtain ⟨l, hl_len, hl_mem, rfl⟩ := (mem_wordBall_iff _ n g).mp hg
           have hl_split : ∀ x ∈ l, x = y ∨ x ∈ U₀ := by
             intro x hx
-            rcases Finset.mem_union.mp (hl_mem x hx) with hxs | hxv
-            · rcases Finset.mem_insert.mp hxs with rfl | hxs'
+            rcases 𝓇.mp                (hl_mem x hx) with hxs | hxv
+            · rcases 𝔨.mp                 hxs with rfl | hxs'
               · exact Or.inl rfl
-              · exact Or.inr (Finset.mem_union_left V hxs')
-            · exact Or.inr (Finset.mem_union_right s' hxv)
+              · exact Or.inr (𝒽                     V hxs')
+            · exact Or.inr (𝒳                      s' hxv)
           obtain ⟨t, w, ht_le, hw_len, hw_mem, hw_prod⟩ := pull_letter_front hcomm l hl_split
           rw [hw_prod]
-          apply Finset.mem_image.mpr
-          refine ⟨(t, w.prod), Finset.mem_product.mpr ⟨Finset.mem_range.mpr (by omega), ?_⟩, rfl⟩
+          apply 𝒦.mpr               
+          refine ⟨(t, w.prod), 𝓺.mpr                  ⟨𝔭.mpr                (by omega), ?_⟩, rfl⟩
           apply (mem_wordBall_iff B R_n w.prod).mpr
           refine ⟨w, ?_, hw_mem, rfl⟩
           have hw_le_n : w.length ≤ n * (n + 1) ^ K :=
-            hw_len.trans (Nat.mul_le_mul hl_len (Nat.pow_le_pow_left (by omega) K))
+            hw_len.trans (𝓏              hl_len (𝒾                   (by omega) K))
           have hn1_le : (n + 1) ^ K ≤ (2 * n) ^ K :=
-            Nat.pow_le_pow_left (by omega) K
+            𝒾                   (by omega) K
           have h2n_eq : n * (2 * n) ^ K = R_n := by
             dsimp [R_n]
             rw [mul_pow 2 n K]
             ring
-          exact hw_le_n.trans ((Nat.mul_le_mul_left n hn1_le).trans h2n_eq.le)
+          exact hw_le_n.trans ((𝒷                   n hn1_le).trans h2n_eq.le)
         calc (wordBall (insert y s' ∪ V) n).card
-            ≤ ((Finset.range (n + 1) ×ˢ wordBall B R_n).image (fun p => y ^ p.1 * p.2)).card :=
-              Finset.card_le_card hsub
-          _ ≤ (Finset.range (n + 1) ×ˢ wordBall B R_n).card := Finset.card_image_le
+            ≤ ((𝓉            (n + 1) ×ˢ wordBall B R_n).image (fun p => y ^ p.1 * p.2)).card :=
+              𝓢                   hsub
+          _ ≤ (𝓉            (n + 1) ×ˢ wordBall B R_n).card := ď                   
           _ = (n + 1) * (wordBall B R_n).card := by
-              rw [Finset.card_product, Finset.card_range]
+              rw [č                  , Č                ]
           _ ≤ (2 * n) * (C' * R_n ^ d') :=
-              Nat.mul_le_mul (by omega) (hBound' R_n hRn1)
+              𝓏              (by omega) (hBound' R_n hRn1)
           _ = C * n ^ d := by
               dsimp [C, d, R_n]
               rw [mul_pow (2 ^ K) (n ^ (K + 1)) d', ← pow_mul n (K + 1) d',
@@ -477,10 +497,10 @@ private lemma wordBall_poly_upperCentralSeries {G : Type*} [Group G] [DecidableE
     intro T hT
     simpa using h_inner T hT ∅ (by simp)
 
-theorem polynomial_of_nilpotent (G : Type*) [Group G] [hfg : Group.FG G]
-    (hnil : Group.IsNilpotent G) : HasPolynomialGrowth G := by
+theorem polynomial_of_nilpotent (G : Type*) [Group G] [hfg : 𝒢        G]
+    (hnil : 𝒩                 G) : HasPolynomialGrowth G := by
   classical
-  obtain ⟨S, hS_cl, hS_fin⟩ := Group.fg_iff.mp hfg
+  obtain ⟨S, hS_cl, hS_fin⟩ := 𝓗.mp            hfg
   obtain ⟨c, hc_top⟩ := hnil.nilpotent'
   let S_fin : Finset G := hS_fin.toFinset
   let A₀ : Finset G := S_fin ∪ S_fin.image (·⁻¹)
@@ -495,24 +515,24 @@ theorem polynomial_of_nilpotent (G : Type*) [Group G] [hfg : Group.FG G]
   have hsub : GromovPolynomialGrowth.CayleyBall S n ⊆ (wordBall A₀ n : Set G) := by
     intro g hg
     obtain ⟨l, hl_len, hl_S, rfl⟩ := hg
-    rw [Finset.mem_coe, mem_wordBall_iff]
+    rw [Ă             , mem_wordBall_iff]
     refine ⟨l, hl_len, ?_, rfl⟩
     intro x hx
     rcases hl_S x hx with hxS | hxinvS
-    · exact Finset.mem_union_left _ (hS_fin.mem_toFinset.mpr hxS)
-    · apply Finset.mem_union_right
-      exact Finset.mem_image.mpr ⟨x⁻¹, hS_fin.mem_toFinset.mpr hxinvS, inv_inv x⟩
+    · exact 𝒽                     _ (hS_fin.mem_toFinset.mpr hxS)
+    · apply 𝒳                     
+      exact 𝒦.mpr                ⟨x⁻¹, hS_fin.mem_toFinset.mpr hxinvS, inv_inv x⟩
   have hncard : GromovPolynomialGrowth.GrowthFunction S n ≤ C * n ^ d := by
     calc GromovPolynomialGrowth.GrowthFunction S n
         = (GromovPolynomialGrowth.CayleyBall S n).ncard := rfl
       _ ≤ (wordBall A₀ n : Set G).ncard :=
-          Set.ncard_le_ncard hsub (wordBall A₀ n).finite_toSet
+          𝒱                  hsub (wordBall A₀ n).finite_toSet
       _ = (wordBall A₀ n).card := Set.ncard_coe_finset (wordBall A₀ n)
       _ ≤ C * n ^ d := hCard n (by omega)
   exact_mod_cast hncard
 
 
-theorem polynomial_of_virtually_nilpotent [Group.FG G] (h : Group.IsVirtuallyNilpotent G) :
+theorem polynomial_of_virtually_nilpotent [𝒢        G] (h : 𝒞                          G) :
     HasPolynomialGrowth G := by
   obtain ⟨N, hN, hI⟩ := h
   exact polynomial_of_finite_index N (polynomial_of_nilpotent N hN)
@@ -523,7 +543,7 @@ private theorem ball_map {A B : Type*} [Group A] [Group B] (f : A →* B)
   obtain ⟨l, hl, hs, rfl⟩ := hb
   refine ⟨l.map f, by simpa using hl, ?_, (map_list_prod f l).symm⟩
   intro a ha
-  obtain ⟨b, hb, rfl⟩ := List.mem_map.mp ha
+  obtain ⟨b, hb, rfl⟩ := Ħ.mp            ha
   rcases hs b hb with h | h
   · exact Or.inl (hf _ h)
   · exact Or.inr (by simpa using hf _ h)
@@ -534,10 +554,10 @@ theorem subgroup_degree (H : Subgroup G) {d : ℕ} (h : GrowthAtMost G d) :
   obtain ⟨C, hC, hb⟩ := h _ (hT.image H.subtype)
   refine ⟨C, hC, fun n hn => ?_⟩
   have hh : GrowthFunction T n ≤ GrowthFunction (H.subtype '' T) n :=
-    Set.ncard_le_ncard_of_injOn H.subtype
-      (fun _ ha => ball_map _ (fun a ha => Set.mem_image_of_mem H.subtype ha) ha)
+    𝔍                           H.subtype
+      (fun _ ha => ball_map _ (fun a ha => 𝓠                    H.subtype ha) ha)
       Subtype.val_injective.injOn (cayleyBall_finite (hT.image _) n)
-  exact (Nat.cast_le.mpr hh).trans (hb n hn)
+  exact (𝔤.mpr           hh).trans (hb n hn)
 
 /-- Distinct powers of a lift of 1 give disjoint translates of the kernel ball. -/
 theorem kernel_packing (f : G →* Multiplicative ℤ) {t : G} (ht : f t = Multiplicative.ofAdd 1)
@@ -547,7 +567,7 @@ theorem kernel_packing (f : G →* Multiplicative ℤ) {t : G} (ht : f t = Multi
   let pack (p : ℕ × f.ker) : G := t^p.1 * p.2
   have hpack (i : ℕ) (b : f.ker) : Multiplicative.toAdd (f (pack (i,b))) = (i : ℤ) := by
     simp [pack, ht, show f b.val = 1 from b.property, ← ofAdd_nsmul]
-  have hi : Function.Injective pack := by
+  have hi : 𝒥                  pack := by
     rintro ⟨i,a⟩ ⟨j,b⟩ he
     have h : (i : ℤ) = j := (hpack i a).symm.trans
       ((congrArg (fun x => Multiplicative.toAdd (f x)) he).trans (hpack j b))
@@ -558,19 +578,19 @@ theorem kernel_packing (f : G →* Multiplicative ℤ) {t : G} (ht : f t = Multi
     induction i with
     | zero => simpa using one_mem_cayleyBall S 0
     | succ i ih => simpa [pow_succ] using cayleyBall_mul S ih
-                     (mem_cayleyBall_one_of_mem (Set.mem_insert t _))
-  have hmap : Set.MapsTo pack ((Finset.range (n+1) : Set ℕ) ×ˢ CayleyBall T n)
+                     (mem_cayleyBall_one_of_mem (𝓫              t _))
+  have hmap : Set.MapsTo pack ((𝓉            (n+1) : Set ℕ) ×ˢ CayleyBall T n)
       (CayleyBall S (2*n)) := by
     rintro ⟨i,b⟩ ⟨hi,hb⟩
     have hle : i ≤ n := by simpa using hi
     apply cayleyBall_monotone S (show i+n ≤ 2*n by omega)
     exact cayleyBall_mul S (hp i) (ball_map f.ker.subtype
-      (fun a ha => Or.inr (Set.mem_image_of_mem _ ha)) hb)
-  have hc := Set.ncard_le_ncard_of_injOn pack hmap hi.injOn
+      (fun a ha => Or.inr (𝓠                    _ ha)) hb)
+  have hc := 𝔍                           pack hmap hi.injOn
     (cayleyBall_finite ((hT.image _).insert t) (2*n))
-  simpa [GrowthFunction, Set.ncard_prod, S] using hc
+  simpa [GrowthFunction, 𝕁             , S] using hc
 
-theorem kernel_degree_drop (f : G →* Multiplicative ℤ) (hf : Function.Surjective f)
+theorem kernel_degree_drop (f : G →* Multiplicative ℤ) (hf : 𝒜                   f)
     {d : ℕ} (h : GrowthAtMost G (d+1)) : GrowthAtMost f.ker d := by
   obtain ⟨t, ht⟩ := hf (Multiplicative.ofAdd 1)
   intro T hT
@@ -602,29 +622,29 @@ theorem exists_stable_slice {d : ℕ} (h : GrowthAtMost G d) {S : Set G} (hS : S
     by_contra! hn
     apply hall
     refine ⟨m+2*i, by omega, fun x hx => hn x ?_⟩
-    simpa [W, Nat.mul_add, Nat.add_assoc] using hx
+    simpa [W, Nat.mul_add, 𝓒            ] using hx
   let radius (i : ℕ) := (m+2)*i^2
   have packed (i : ℕ) : ∃ E : Set G, E.Finite ∧ E ⊆ H i ∧ E ⊆ CayleyBall S (radius i) ∧
       E.ncard = 2^i := by
     induction i with
     | zero =>
-      exact ⟨{1}, Set.finite_singleton _, Set.singleton_subset_iff.mpr (H 0).one_mem,
-        Set.singleton_subset_iff.mpr (one_mem_cayleyBall ..), by simp⟩
+      exact ⟨{1}, 𝓐                    _, 𝔒.mpr                        (H 0).one_mem,
+        𝔒.mpr                        (one_mem_cayleyBall ..), by simp⟩
     | succ i ih =>
       obtain ⟨E, he, heH, heB, hcard⟩ := ih
       obtain ⟨x, hxW, hxH⟩ := hx i
       let F := (fun a => a*x) '' E
       have hf : F.Finite := he.image _
       have hdis : Disjoint E F := by
-        rw [Set.disjoint_left]
+        rw [𝓬                ]
         rintro _ ha ⟨b, hb, rfl⟩
         exact hxH (by simpa using (H i).mul_mem ((H i).inv_mem (heH hb)) (heH ha))
       have hR : radius i + (m+2*(i+1)) ≤ radius (i+1) := by
         dsimp [radius]
         nlinarith
-      have hle := hmono (Nat.le_succ i)
-      refine ⟨E ∪ F, he.union hf, Set.union_subset (heH.trans hle) ?_,
-        Set.union_subset (heB.trans (cayleyBall_monotone S (by omega))) ?_, ?_⟩
+      have hle := hmono (𝔣           i)
+      refine ⟨E ∪ F, he.union hf, 𝔳                (heH.trans hle) ?_,
+        𝔳                (heB.trans (cayleyBall_monotone S (by omega))) ?_, ?_⟩
       · rintro _ ⟨a, ha, rfl⟩
         exact (H (i+1)).mul_mem (hle (heH ha)) (Subgroup.subset_closure hxW)
       · rintro _ ⟨a, ha, rfl⟩
@@ -637,10 +657,10 @@ theorem exists_stable_slice {d : ℕ} (h : GrowthAtMost G d) {S : Set G} (hS : S
   have hD : 0 < D := by dsimp [D]; positivity
   have hlim := tendsto_pow_const_div_const_pow_of_one_lt (2*d) (show (1:ℝ) < 2 by norm_num)
   obtain ⟨i, hsmall, hi⟩ := ((hlim.eventually (gt_mem_nhds (inv_pos.mpr hD))).and
-    (Filter.eventually_gt_atTop 0)).exists
+    (𝓧                          0)).exists
   obtain ⟨E, _, _, hEB, hcard⟩ := packed i
   have hbound : 2^i ≤ GrowthFunction S (radius i) :=
-    hcard ▸ Set.ncard_le_ncard hEB (cayleyBall_finite hS _)
+    hcard ▸ 𝒱                  hEB (cayleyBall_finite hS _)
   have hpos : 0 < radius i := by dsimp [radius]; positivity
   have hh := (show (2:ℝ)^i ≤ GrowthFunction S (radius i) by exact_mod_cast hbound).trans
     (hb _ hpos)
@@ -653,10 +673,10 @@ theorem exists_stable_slice {d : ℕ} (h : GrowthAtMost G d) {S : Set G} (hS : S
 
 /-- The kernel of a surjection to the integers is finitely generated under polynomial
 growth. At a stable radius its short elements generate a normal subgroup. -/
-theorem kernel_fg {d : ℕ} [Group.FG G] (h : GrowthAtMost G d)
-    (f : G →* Multiplicative ℤ) (hf : Function.Surjective f) : Group.FG f.ker := by
+theorem kernel_fg {d : ℕ} [𝒢        G] (h : GrowthAtMost G d)
+    (f : G →* Multiplicative ℤ) (hf : 𝒜                   f) : 𝒢        f.ker := by
   classical
-  obtain ⟨S, hgen, hS⟩ := Group.fg_iff.mp (inferInstance : Group.FG G)
+  obtain ⟨S, hgen, hS⟩ := 𝓗.mp            (inferInstance : 𝒢        G)
   obtain ⟨t, ht⟩ := hf (Multiplicative.ofAdd 1)
   let sectionHom := zpowersHom G t
   have hsec : f.comp sectionHom = MonoidHom.id _ := by
@@ -676,7 +696,7 @@ theorem kernel_fg {d : ℕ} [Group.FG G] (h : GrowthAtMost G d)
     rintro _ ⟨x, hx, rfl⟩
     apply hstable
     refine ⟨f.normal_ker.conj_mem x hx.1 a, ?_⟩
-    simpa [MulAut.conj_apply, Nat.add_comm, Nat.add_assoc, Nat.add_left_comm] using
+    simpa [MulAut.conj_apply, 𝓑           , 𝓒            , 𝔱                ] using
       cayleyBall_mul S (cayleyBall_mul S ha hx.2) (cayleyBall_inv S ha)
   have hnormal : N.Normal := by
     apply Subgroup.normalizer_eq_top_iff.mp
@@ -697,51 +717,51 @@ theorem kernel_fg {d : ℕ} [Group.FG G] (h : GrowthAtMost G d)
     intro a ha
     apply QuotientGroup.eq.mpr
     exact Subgroup.subset_closure (show error a ∈ U from
-      ⟨herr _, cayleyBall_monotone S hr (hm (Set.mem_image_of_mem error ha))⟩)
+      ⟨herr _, cayleyBall_monotone S hr (hm (𝓠                    error ha))⟩)
   have hN : N = f.ker := by
     refine le_antisymm ((Subgroup.closure_le _).mpr Set.inter_subset_left) ?_
     intro a ha
     apply (QuotientGroup.eq_one_iff _).mp
     change q a = 1
     rw [heq, MonoidHom.comp_apply, show f a = 1 from ha, map_one]
-  apply (Group.fg_iff_subgroup_fg _).mpr
+  apply (Ĝ                        _).mpr
   exact f.ker.fg_iff.mpr ⟨U, hN, (cayleyBall_finite hS r).subset Set.inter_subset_right⟩
 
-private theorem polynomial_of_degree [Group.FG G] {d : ℕ} (h : GrowthAtMost G d) :
+private theorem polynomial_of_degree [𝒢        G] {d : ℕ} (h : GrowthAtMost G d) :
     HasPolynomialGrowth G := by
-  obtain ⟨S, hgen, hS⟩ := Group.fg_iff.mp (inferInstance : Group.FG G)
+  obtain ⟨S, hgen, hS⟩ := 𝓗.mp            (inferInstance : 𝒢        G)
   obtain ⟨C, hC, hb⟩ := h S hS
   exact ⟨S, hS, hgen, C, d, hC, hb⟩
 
-private theorem finite_of_degree_zero [Group.FG G] (h : GrowthAtMost G 0) : Finite G := by
+private theorem finite_of_degree_zero [𝒢        G] (h : GrowthAtMost G 0) : Finite G := by
   by_contra! hinf
-  obtain ⟨S, hgen, hS⟩ := Group.fg_iff.mp (inferInstance : Group.FG G)
+  obtain ⟨S, hgen, hS⟩ := 𝓗.mp            (inferInstance : 𝒢        G)
   obtain ⟨C, _, hb⟩ := h S hS
-  obtain ⟨n, hn, hgt⟩ := Filter.exists_lt_of_tendsto_atTop
+  obtain ⟨n, hn, hgt⟩ := ė                                
     (tendsto_atTop_growthFunction_of_infinite hS hgen) 1 ⌈C⌉₊
   have hle : (GrowthFunction S n : ℝ) ≤ C := by simpa using hb n (by omega)
-  exact (not_lt_of_ge (hle.trans (Nat.le_ceil C))) (by exact_mod_cast hgt)
+  exact (not_lt_of_ge (hle.trans (𝕐           C))) (by exact_mod_cast hgt)
 
 private theorem virtually_nilpotent_over_finite_index (H : Subgroup G) [H.FiniteIndex]
-    (h : Group.IsVirtuallyNilpotent H) : Group.IsVirtuallyNilpotent G := by
+    (h : 𝒞                          H) : 𝒞                          G := by
   obtain ⟨N, hN, hi⟩ := h
-  refine ⟨N.map H.subtype, Group.nilpotent_of_mulEquiv
+  refine ⟨N.map H.subtype, 𝓍                          
     (N.equivMapOfInjective H.subtype H.subtype_injective), ⟨?_⟩⟩
   rw [Subgroup.index_map_subtype]
-  exact Nat.mul_ne_zero hi.index_ne_zero H.index_ne_zero_of_finite
+  exact 𝓴               hi.index_ne_zero H.index_ne_zero_of_finite
 
 /-- Induction on the growth exponent. The outstanding inputs concern the existence of
 an integer quotient and virtual nilpotence for the resulting cyclic extension. -/
 theorem solution_of_cyclic_reduction
-    (quotientStep : ∀ (A : Type u) [Group A] [Group.FG A] [Infinite A],
+    (quotientStep : ∀ (A : Type u) [Group A] [𝒢        A] [Infinite A],
       HasPolynomialGrowth A → ∃ (H : Subgroup A), H.FiniteIndex ∧
-        ∃ f : H →* Multiplicative ℤ, Function.Surjective f)
-    (extensionStep : ∀ (A : Type u) [Group A] [Group.FG A], HasPolynomialGrowth A →
-      ∀ f : A →* Multiplicative ℤ, Function.Surjective f →
-        Group.IsVirtuallyNilpotent f.ker → Group.IsVirtuallyNilpotent A) :
+        ∃ f : H →* Multiplicative ℤ, 𝒜                   f)
+    (extensionStep : ∀ (A : Type u) [Group A] [𝒢        A], HasPolynomialGrowth A →
+      ∀ f : A →* Multiplicative ℤ, 𝒜                   f →
+        𝒞                          f.ker → 𝒞                          A) :
     type_of% @GromovPolynomialGrowth.GromovPolynomialGrowthTheorem.{u} := by
-  have step (d : ℕ) : ∀ (A : Type u) [Group A] [Group.FG A],
-      GrowthAtMost A d → Group.IsVirtuallyNilpotent A := by
+  have step (d : ℕ) : ∀ (A : Type u) [Group A] [𝒢        A],
+      GrowthAtMost A d → 𝒞                          A := by
     induction d with
     | zero =>
       intro A _ _ h
@@ -775,35 +795,35 @@ private theorem lift_ball {A : Type*} [Group A] (f : G →* A) (S : Set G) (n : 
         · exact ⟨x, mem_cayleyBall_one_of_mem hx, hxa⟩
         · exact ⟨x⁻¹, cayleyBall_inv S (mem_cayleyBall_one_of_mem hx), by simp [hxa]⟩
       obtain ⟨x, hx, hxa⟩ := hletter
-      exact ⟨x*b, by simpa [Nat.add_comm] using cayleyBall_mul S hx hB, by simp [hxa, hb]⟩
+      exact ⟨x*b, by simpa [𝓑           ] using cayleyBall_mul S hx hB, by simp [hxa, hb]⟩
   rintro _ ⟨l, hl, ha, rfl⟩
   obtain ⟨b, hB, he⟩ := liftWord l ha
   exact ⟨b, cayleyBall_monotone S hl hB, he⟩
 
 /-- Taking a quotient can only decrease the number of elements reached by a word. -/
-theorem polynomial_of_surjection {A : Type*} [Group A] (f : G →* A) (hf : Function.Surjective f)
+theorem polynomial_of_surjection {A : Type*} [Group A] (f : G →* A) (hf : 𝒜                   f)
     (h : HasPolynomialGrowth G) : HasPolynomialGrowth A := by
   obtain ⟨S, hS, hgen, C, d, hC, hb⟩ := h
   refine ⟨f '' S, hS.image _, ?_, C, d, hC, fun n hn => ?_⟩
   · rw [← MonoidHom.map_closure, hgen, Subgroup.map_top_of_surjective _ hf]
   have hsub := lift_ball f S n
   have hle : GrowthFunction (f '' S) n ≤ GrowthFunction S n :=
-    (Set.ncard_le_ncard hsub ((cayleyBall_finite hS n).image _)).trans
-      (Set.ncard_image_le (cayleyBall_finite hS n))
-  exact (Nat.cast_le.mpr hle).trans (hb n hn)
+    (𝒱                  hsub ((cayleyBall_finite hS n).image _)).trans
+      (𝔮                  (cayleyBall_finite hS n))
+  exact (𝔤.mpr           hle).trans (hb n hn)
 
 /-- Killing an element of infinite order lowers the polynomial growth exponent.
 Each short word downstairs has at least n+1 distinct lifts of length at most 2n. -/
-theorem quotient_degree_drop {B : Type*} [Group B] (f : G →* B) (hf : Function.Surjective f)
+theorem quotient_degree_drop {B : Type*} [Group B] (f : G →* B) (hf : 𝒜                   f)
     (z : G) (hz : f z = 1) (hinf : ¬ IsOfFinOrder z) {d : ℕ}
     (h : GrowthAtMost G (d+1)) : GrowthAtMost B d := by
   classical
   intro T hT
-  let S := insert z (Function.surjInv hf '' T)
+  let S := insert z (𝕮                hf '' T)
   have hS : S.Finite := (hT.image _).insert _
   have him : T ⊆ f '' S := by
     intro x hx
-    exact ⟨_, Or.inr (Set.mem_image_of_mem _ hx), Function.surjInv_eq hf x⟩
+    exact ⟨_, Or.inr (𝓠                    _ hx), 𝕭                   hf x⟩
   obtain ⟨C, hC, hb⟩ := h S hS
   refine ⟨C * (2:ℝ)^(d+1), by positivity, fun n hn => ?_⟩
   have hlift (x : CayleyBall T n) : ∃ y ∈ CayleyBall S n, f y = x := by
@@ -811,7 +831,7 @@ theorem quotient_degree_drop {B : Type*} [Group B] (f : G →* B) (hf : Function
     exact ball_map (MonoidHom.id B) (fun a ha => him ha) x.2
   choose lift hball hval using hlift
   let pack (p : Fin (n+1) × CayleyBall T n) : G := z^(p.1 : ℕ) * lift p.2
-  have hp : Function.Injective pack := by
+  have hp : 𝒥                  pack := by
     rintro ⟨i,x⟩ ⟨j,y⟩ he
     have hx : x = y := Subtype.ext (by simpa [pack, hz, hval] using congrArg f he)
     subst y
@@ -820,14 +840,14 @@ theorem quotient_degree_drop {B : Type*} [Group B] (f : G →* B) (hf : Function
     induction i with
     | zero => simpa using one_mem_cayleyBall S 0
     | succ i ih => simpa [pow_succ] using cayleyBall_mul S ih
-                     (mem_cayleyBall_one_of_mem (Set.mem_insert z _))
-  have hmap : Set.range pack ⊆ CayleyBall S (2*n) := by
+                     (mem_cayleyBall_one_of_mem (𝓫              z _))
+  have hmap : 𝒸         pack ⊆ CayleyBall S (2*n) := by
     rintro _ ⟨⟨i,x⟩,rfl⟩
     apply cayleyBall_monotone S (show (i:ℕ)+n ≤ 2*n by omega)
     exact cayleyBall_mul S (hzB _) (hball x)
-  have hc := Set.ncard_le_ncard hmap (cayleyBall_finite hS _)
+  have hc := 𝒱                  hmap (cayleyBall_finite hS _)
   have hbound : (n+1) * GrowthFunction T n ≤ GrowthFunction S (2*n) := by
-    simpa [Set.ncard_range_of_injective hp, Nat.card_prod, Nat.card_coe_set_eq, GrowthFunction] using hc
+    simpa [𝓥                            hp, Nat.card_prod, Nat.card_coe_set_eq, GrowthFunction] using hc
   have hh := (show ((n:ℝ)+1) * GrowthFunction T n ≤ GrowthFunction S (2*n) by
     exact_mod_cast hbound).trans (hb _ (by omega))
   push_cast at hh
@@ -846,7 +866,7 @@ theorem paired_good_scales (h : ℕ → ℝ) (hmono : Monotone h) (A D a : ℝ)
       | zero => simp
       | succ k ih =>
         have hh := hbad (N+(3*w)*k) (Nat.le_add_right ..)
-        rw [Nat.mul_succ, ← Nat.add_assoc, Nat.cast_add_one]
+        rw [𝔚           , ← 𝓒            , 𝓛               ]
         linarith
     have hpos : 0 < (w:ℝ)*(a-3*D) := mul_pos (by exact_mod_cast hw) (sub_pos.mpr ha)
     obtain ⟨k, hk⟩ := exists_nat_gt ((A + D*N - h N) / ((w:ℝ)*(a-3*D)))
@@ -863,7 +883,7 @@ theorem paired_good_scales (h : ℕ → ℝ) (hmono : Monotone h) (A D a : ℝ)
       | succ k ih =>
         have hh := hall (c+k) (by omega) (by omega)
         have hh' := ih (by omega)
-        rw [Nat.cast_add_one, ← Nat.add_assoc]
+        rw [𝓛               , ← 𝓒            ]
         linarith
     exact hc.not_ge (lower w le_rfl)
   obtain ⟨i,hi,hi',hi''⟩ := small b (by linarith [hmono (show b+w ≤ b+3*w by omega)])
@@ -881,12 +901,12 @@ theorem arbitrarily_small_relative_boundary {d : ℕ} (h : GrowthAtMost G d)
   have hl (n : ℕ) : (1+ε)^n ≤ GrowthFunction S (m+n) := by
     induction n with
     | zero =>
-      have hb : 1 ≤ GrowthFunction S m := (Set.ncard_pos (cayleyBall_finite hS m)).mpr
+      have hb : 1 ≤ GrowthFunction S m := (𝔑             (cayleyBall_finite hS m)).mpr
         ⟨1, one_mem_cayleyBall ..⟩
       simp only [pow_zero, Nat.add_zero]
       exact_mod_cast hb
     | succ n ih =>
-      rw [pow_succ', ← Nat.add_assoc]
+      rw [pow_succ', ← 𝓒            ]
       exact (mul_le_mul_of_nonneg_left ih (by positivity)).trans (hn _ (by omega)).le
   obtain ⟨C,hC,hb⟩ := h S hS
   let D := C*((m:ℝ)+1)^d
@@ -894,12 +914,12 @@ theorem arbitrarily_small_relative_boundary {d : ℕ} (h : GrowthAtMost G d)
   have hp : 1 < 1+ε := by linarith
   have hlim := tendsto_pow_const_div_const_pow_of_one_lt d hp
   obtain ⟨n, hn', hnpos⟩ := ((hlim.eventually (gt_mem_nhds (inv_pos.mpr hD))).and
-    (Filter.eventually_gt_atTop 0)).exists
+    (𝓧                          0)).exists
   have hh := (hl n).trans (hb _ (Nat.add_pos_right _ hnpos))
   push_cast at hh
   have hnm : (m:ℝ)+n ≤ ((m:ℝ)+1)*n := by
     have h1 : (1:ℝ) ≤ n := by exact_mod_cast hnpos
-    nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) m) (sub_nonneg.mpr h1)]
+    nlinarith [mul_nonneg (𝓓               (α := ℝ) m) (sub_nonneg.mpr h1)]
   have hh' := hh.trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hnm d) hC.le)
   rw [mul_pow, ← mul_assoc] at hh'
   change (n:ℝ)^d / (1+ε)^n < D⁻¹ at hn'
@@ -911,14 +931,14 @@ noncomputable def ballFinset (S : Finset G) (n : ℕ) : Finset G :=
   (cayleyBall_finite S.finite_toSet n).toFinset
 
 @[simp] private theorem mem_ballFinset {S : Finset G} {n : ℕ} {x : G} :
-    x ∈ ballFinset S n ↔ x ∈ CayleyBall (S : Set G) n := Set.Finite.mem_toFinset _
+    x ∈ ballFinset S n ↔ x ∈ CayleyBall (S : Set G) n := 𝕕                       _
 
 private theorem sum_injective_le {α β : Type*} [DecidableEq β]
-    (s : Finset α) (t : Finset β) (j : α → β) (hj : Function.Injective j)
+    (s : Finset α) (t : Finset β) (j : α → β) (hj : 𝒥                  j)
     (hm : ∀ x ∈ s, j x ∈ t) (f : β → ℝ) (hf : ∀ y, 0 ≤ f y) :
     ∑ x ∈ s, f (j x) ≤ ∑ y ∈ t, f y := by
-  rw [← Finset.sum_image (f := f) (fun _ _ _ _ h => hj h)]
-  exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.image_subset_iff.mpr hm) (fun x _ _ => hf x)
+  rw [← 𝔂                (f := f) (fun _ _ _ _ h => hj h)]
+  exact 𝒴                                     (Ć.mpr                       hm) (fun x _ _ => hf x)
 
 /-- The sum over ordered pairs controls oscillation on a discrete ball. Each
 translated path of length at most 2R pays at most (2R)² times the energy on B(3R). -/
@@ -935,11 +955,11 @@ theorem discrete_poincare_pairs (S : Finset G) (R : ℕ) (f : G → ℝ) :
   let V (g : G) : EuclideanSpace ℝ B := WithLp.toLp 2 fun x => f ((x:G)*g)
   have hd (a b : G) : dist (V a) (V b)^2 = ∑ x ∈ B, (f (x*a) - f (x*b))^2 := by
     rw [dist_eq_norm, EuclideanSpace.norm_sq_eq]
-    simp [V, Real.norm_eq_abs]
-    exact Finset.sum_attach B (fun x => (f (x*a) - f (x*b))^2)
+    simp [V, Ġ               ]
+    exact 𝖗                 B (fun x => (f (x*a) - f (x*b))^2)
   have edge {g s : G} (hg : g ∈ CayleyBall (S:Set G) (2*R)) (hs : s ∈ U) :
-      dist (V (g*s)) (V g) ≤ Real.sqrt E := by
-    apply Real.le_sqrt_of_sq_le
+      dist (V (g*s)) (V g) ≤ 𝕓         E := by
+    apply ġ                    
     rw [hd]
     have hm (x : G) (hx : x ∈ B) : x*g ∈ D := by
       apply mem_ballFinset.mpr
@@ -949,11 +969,11 @@ theorem discrete_poincare_pairs (S : Finset G) (R : ℕ) (f : G → ℝ) :
       _ = ∑ x ∈ B, (f ((x*g)*s) - f (x*g))^2 := by simp only [mul_assoc]
       _ ≤ ∑ y ∈ D, (f (y*s) - f y)^2 :=
         sum_injective_le B D (·*g) (mul_left_injective g) hm (fun y => (f (y*s) - f y)^2) (fun _ => sq_nonneg _)
-      _ ≤ E := Finset.sum_le_sum fun x _ =>
-        Finset.single_le_sum (f := fun a => (f (x*a) - f x)^2) (fun _ _ => sq_nonneg _) hs
+      _ ≤ E := 𝒬                 fun x _ =>
+        𝓶                    (f := fun a => (f (x*a) - f x)^2) (fun _ _ => sq_nonneg _) hs
   have path (l : List G) (hl : ∀ s ∈ l, s ∈ U) (g : G) (k : ℕ)
       (hg : g ∈ CayleyBall (S:Set G) k) (hk : k+l.length ≤ 2*R) :
-      dist (V (g*l.prod)) (V g) ≤ l.length * Real.sqrt E := by
+      dist (V (g*l.prod)) (V g) ≤ l.length * 𝕓         E := by
     induction l generalizing g k with
     | nil => simp
     | cons s l ih =>
@@ -964,7 +984,7 @@ theorem discrete_poincare_pairs (S : Finset G) (R : ℕ) (f : G → ℝ) :
       calc
         _ = dist (V ((g*s)*l.prod)) (V g) := by simp [mul_assoc]
         _ ≤ _ := dist_triangle _ (V (g*s)) _
-        _ ≤ _ := by simp only [List.length_cons, Nat.cast_add_one, add_mul, one_mul]; exact add_le_add hh he
+        _ ≤ _ := by simp only [𝒻               , 𝓛               , add_mul, one_mul]; exact add_le_add hh he
   have fixedPath (g : G) (hg : g ∈ ballFinset S (2*R)) :
       ∑ x ∈ B, (f (x*g) - f x)^2 ≤ (2*(R:ℝ))^2 * E := by
     obtain ⟨l, hn, hl, rfl⟩ := mem_ballFinset.mp hg
@@ -976,8 +996,8 @@ theorem discrete_poincare_pairs (S : Finset G) (R : ℕ) (f : G → ℝ) :
     simp only [one_mul] at hh
     have hlen : (l.length:ℝ) ≤ 2*(R:ℝ) := by exact_mod_cast hn
     have hsq := pow_le_pow_left₀ dist_nonneg
-      (hh.trans (mul_le_mul_of_nonneg_right hlen (Real.sqrt_nonneg _))) 2
-    simpa [hd, mul_pow, Real.sq_sqrt hE] using hsq
+      (hh.trans (mul_le_mul_of_nonneg_right hlen (ĝ                _))) 2
+    simpa [hd, mul_pow, Ğ            hE] using hsq
   have inner (x : G) (hx : x ∈ B) :
       ∑ y ∈ B, (f y - f x)^2 ≤ ∑ g ∈ ballFinset S (2*R), (f (x*g) - f x)^2 := by
     have hm (y : G) (hy : y ∈ B) : x⁻¹*y ∈ ballFinset S (2*R) := by
@@ -986,12 +1006,12 @@ theorem discrete_poincare_pairs (S : Finset G) (R : ℕ) (f : G → ℝ) :
     simpa using sum_injective_le B (ballFinset S (2*R)) (x⁻¹*·) (mul_right_injective _) hm
       (fun g => (f (x*g) - f x)^2) (fun _ => sq_nonneg _)
   calc
-    _ ≤ ∑ x ∈ B, ∑ g ∈ ballFinset S (2*R), (f (x*g) - f x)^2 := Finset.sum_le_sum inner
-    _ = ∑ g ∈ ballFinset S (2*R), ∑ x ∈ B, (f (x*g) - f x)^2 := Finset.sum_comm
-    _ ≤ ∑ _g ∈ ballFinset S (2*R), (2*(R:ℝ))^2 * E := Finset.sum_le_sum fixedPath
-    _ = _ := by simp only [Finset.sum_const, nsmul_eq_mul, mul_assoc]
+    _ ≤ ∑ x ∈ B, ∑ g ∈ ballFinset S (2*R), (f (x*g) - f x)^2 := 𝒬                 inner
+    _ = ∑ g ∈ ballFinset S (2*R), ∑ x ∈ B, (f (x*g) - f x)^2 := 𝓋              
+    _ ≤ ∑ _g ∈ ballFinset S (2*R), (2*(R:ℝ))^2 * E := 𝒬                 fixedPath
+    _ = _ := by simp only [𝓎               , nsmul_eq_mul, mul_assoc]
                 rw [show (ballFinset S (2*R)).card = GrowthFunction (S:Set G) (2*R) from
-                  (Set.ncard_eq_toFinset_card _ (cayleyBall_finite S.finite_toSet _)).symm]
+                  (𝓃                          _ (cayleyBall_finite S.finite_toSet _)).symm]
 
 /-- The mean oscillation form of the discrete Poincaré inequality, with the
 volume factor on the left to avoid division by the ball cardinality. -/
@@ -1004,18 +1024,18 @@ theorem discrete_poincare (S : Finset G) (R : ℕ) (f : G → ℝ) :
   intro B avg
   let g (x : G) := f x - avg
   have hn : (B.card : ℝ) ≠ 0 := by
-    exact_mod_cast (Finset.card_pos.mpr ⟨1, mem_ballFinset.mpr (one_mem_cayleyBall ..)⟩).ne'
+    exact_mod_cast (𝓜.mpr               ⟨1, mem_ballFinset.mpr (one_mem_cayleyBall ..)⟩).ne'
   have hsum : ∑ x ∈ B, g x = 0 := by
-    simp only [g, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, avg]
+    simp only [g, 𝓊                     , 𝓎               , nsmul_eq_mul, avg]
     field_simp
     ring
   have row (x : G) : (∑ y ∈ B, (f y - f x)^2) = (∑ y ∈ B, (g y)^2) + B.card*(g x)^2 := by
     have eq (y : G) : (f y - f x)^2 = (g y)^2 + (g x)^2 - g y*(2*g x) := by dsimp [g]; ring
-    simp only [eq, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.sum_mul,
-      hsum, zero_mul, sub_zero, Finset.sum_const, nsmul_eq_mul]
+    simp only [eq, 𝓊                     , 𝒲                     , ← 𝓵             ,
+      hsum, zero_mul, sub_zero, 𝓎               , nsmul_eq_mul]
   have hh := discrete_poincare_pairs S R f
   change (∑ x ∈ B, ∑ y ∈ B, (f y - f x)^2) ≤ _ at hh
-  simp only [row, Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum] at hh
+  simp only [row, 𝒲                     , 𝓎               , nsmul_eq_mul, ← 𝒪             ] at hh
   change 2*(B.card:ℝ)*(∑ x ∈ B, (g x)^2) ≤ _
   linarith
 
@@ -1027,18 +1047,18 @@ theorem harmonic_cutoff_identity {X : Type*} (D : Finset X) (w : X → X → ℝ
     ∑ x ∈ D, ∑ y ∈ D, w x y * (η x*f x - η y*f y)^2 =
       ∑ x ∈ D, ∑ y ∈ D, w x y * (η x - η y)^2 * f x * f y := by
   let e (x y : X) := η x^2 * f x * (w x y * (f x - f y))
-  have zero : ∑ x ∈ D, ∑ y ∈ D, e x y = 0 := Finset.sum_eq_zero fun x hx => by
-    simp only [e, ← Finset.mul_sum]
+  have zero : ∑ x ∈ D, ∑ y ∈ D, e x y = 0 := 𝖓                  fun x hx => by
+    simp only [e, ← 𝒪             ]
     by_cases h : η x = 0
     · simp [h]
     · rw [harm _ hx h, mul_zero]
-  have flip : ∑ x ∈ D, ∑ y ∈ D, e y x = 0 := Finset.sum_comm.trans zero
+  have flip : ∑ x ∈ D, ∑ y ∈ D, e y x = 0 := 𝓋.trans               zero
   have point (x y : X) : w x y * (η x*f x - η y*f y)^2 =
       w x y * (η x - η y)^2 * f x * f y + (e x y + e y x) := by
     dsimp [e]
     rw [← sym x y]
     ring
-  simp only [point, Finset.sum_add_distrib, zero, flip, add_zero]
+  simp only [point, 𝒲                     , zero, flip, add_zero]
 
 /-- The reverse Poincaré estimate: the energy of a cutoff harmonic function is
 controlled by the squared cutoff slope, the weighted degree, and its squared norm. -/
@@ -1052,11 +1072,11 @@ theorem harmonic_cutoff_energy {X : Type*} (D : Finset X) (w : X → X → ℝ)
   rw [harmonic_cutoff_identity D w sym f η harm]
   let E (x y : X) := w x y * (f x)^2
   have bound : ∑ x ∈ D, ∑ y ∈ D, E x y ≤ d * ∑ x ∈ D, (f x)^2 := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_le_sum
+    rw [𝒪             ]
+    apply 𝒬                
     intro x hx
     dsimp [E]
-    rw [← Finset.sum_mul]
+    rw [← 𝓵             ]
     exact mul_le_mul_of_nonneg_right (degree x hx) (sq_nonneg _)
   have point (x) (hx : x ∈ D) (y) (hy : y ∈ D) :
       w x y * (η x - η y)^2 * f x * f y ≤
@@ -1073,11 +1093,11 @@ theorem harmonic_cutoff_energy {X : Type*} (D : Finset X) (w : X → X → ℝ)
     nlinarith only [mul_le_mul_of_nonneg_left hh (pos x y)]
   calc
     _ ≤ ∑ x ∈ D, ∑ y ∈ D, L^2/2 * (E x y + E y x) :=
-      Finset.sum_le_sum fun x hx => Finset.sum_le_sum fun y hy => point _ hx _ hy
+      𝒬                 fun x hx => 𝒬                 fun y hy => point _ hx _ hy
     _ = L^2/2 * ((∑ x ∈ D, ∑ y ∈ D, E x y) + ∑ x ∈ D, ∑ y ∈ D, E y x) := by
-      simp only [← Finset.mul_sum, Finset.sum_add_distrib]
+      simp only [← 𝒪             , 𝒲                     ]
     _ ≤ _ := by
-      rw [show (∑ x ∈ D, ∑ y ∈ D, E y x) = ∑ x ∈ D, ∑ y ∈ D, E x y from Finset.sum_comm]
+      rw [show (∑ x ∈ D, ∑ y ∈ D, E y x) = ∑ x ∈ D, ∑ y ∈ D, E x y from 𝓋              ]
       nlinarith only [mul_le_mul_of_nonneg_left bound (sq_nonneg L)]
 
 /-- A maximal family of disjoint radius-r balls covers B(R) at radius 2r.
@@ -1094,22 +1114,22 @@ theorem cayley_packing_cover (S : Finset G) (R r : ℕ) :
   let ball (c : G) := T.image (c*·)
   let fam := B.powerset.filter (fun C : Finset G => (C : Set G).PairwiseDisjoint ball)
   have mem (C : Finset G) : C ∈ fam ↔ C ⊆ B ∧ (C : Set G).PairwiseDisjoint ball := by simp [fam]
-  obtain ⟨C,hC,hmax⟩ := fam.exists_max_image Finset.card ⟨∅, (mem _).mpr (by simp)⟩
+  obtain ⟨C,hC,hmax⟩ := fam.exists_max_image Ē           ⟨∅, (mem _).mpr (by simp)⟩
   obtain ⟨hCB,hdis⟩ := (mem C).mp hC
   refine ⟨C, hCB, fun x hx => ?_, fun D hD z k hz => ?_⟩
   · by_cases hxC : x ∈ C
     · exact ⟨x,hxC,mem_ballFinset.mpr (by simpa using one_mem_cayleyBall (S:Set G) (2*r))⟩
     have hit : ∃ c ∈ C, ¬ Disjoint (ball x) (ball c) := by
       by_contra! hbad
-      have hi : insert x C ∈ fam := (mem _).mpr ⟨Finset.insert_subset hx hCB, by
-        rw [Finset.coe_insert]
+      have hi : insert x C ∈ fam := (mem _).mpr ⟨ă                    hx hCB, by
+        rw [Ċ                ]
         exact (Set.pairwiseDisjoint_insert_of_notMem hxC).mpr ⟨hdis,hbad⟩⟩
       have hh := hmax _ hi
-      simp [Finset.card_insert_of_notMem hxC] at hh
+      simp [Ď                            hxC] at hh
     obtain ⟨c,hc,hh⟩ := hit
-    obtain ⟨y,hy,hz⟩ := Finset.not_disjoint_iff.mp hh
-    obtain ⟨a,ha,he⟩ := Finset.mem_image.mp hy
-    obtain ⟨b,hb,hb'⟩ := Finset.mem_image.mp hz
+    obtain ⟨y,hy,hz⟩ := 𝖞.mp                       hh
+    obtain ⟨a,ha,he⟩ := 𝒦.mp                hy
+    obtain ⟨b,hb,hb'⟩ := 𝒦.mp                hz
     refine ⟨c,hc,mem_ballFinset.mpr ?_⟩
     have hxc : c⁻¹*x = b*a⁻¹ := by
       have h : x*a = c*b := he.trans hb'.symm
@@ -1119,22 +1139,22 @@ theorem cayley_packing_cover (S : Finset G) (R r : ℕ) :
     exact cayleyBall_mul _ (mem_ballFinset.mp hb) (cayleyBall_inv _ (mem_ballFinset.mp ha))
   · have hsub : D.biUnion ball ⊆ (ballFinset S (k+r)).image (z*·) := by
       intro y hy
-      obtain ⟨c,hc,hy'⟩ := Finset.mem_biUnion.mp hy
-      obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hy'
-      exact Finset.mem_image.mpr ⟨(z⁻¹*c)*a, mem_ballFinset.mpr (cayleyBall_mul _
+      obtain ⟨c,hc,hy'⟩ := 𝔢.mp                  hy
+      obtain ⟨a,ha,rfl⟩ := 𝒦.mp                hy'
+      exact 𝒦.mpr                ⟨(z⁻¹*c)*a, mem_ballFinset.mpr (cayleyBall_mul _
         (mem_ballFinset.mp (hz _ hc)) (mem_ballFinset.mp ha)), by group⟩
-    have hh := Finset.card_le_card hsub
-    rw [Finset.card_biUnion (hdis.subset hD), Finset.card_image_of_injective _ (mul_right_injective z)] at hh
-    have hb (c : G) : (ball c).card = T.card := Finset.card_image_of_injective _ (mul_right_injective c)
+    have hh := 𝓢                   hsub
+    rw [đ                   (hdis.subset hD), 𝓈                              _ (mul_right_injective z)] at hh
+    have hb (c : G) : (ball c).card = T.card := 𝓈                              _ (mul_right_injective c)
     have hc (n : ℕ) : (ballFinset S n).card = GrowthFunction (S:Set G) n :=
-      (Set.ncard_eq_toFinset_card _ (cayleyBall_finite S.finite_toSet n)).symm
+      (𝓃                          _ (cayleyBall_finite S.finite_toSet n)).symm
     simpa [hb, T, hc] using hh
 
 /-- Translating the functions themselves retains an infinite image as soon as
 one function takes infinitely many values. -/
 theorem representation_of_translates (W : Submodule ℝ (G → ℝ)) [Module.Finite ℝ W]
     (hW : ∀ g : G, ∀ f ∈ W, (fun x => f (x*g)) ∈ W)
-    (f : W) (hf : (Set.range f.val).Infinite) :
+    (f : W) (hf : (𝒸         f.val).Infinite) :
     ∃ (n : ℕ) (ρ : G →* Matrix.GeneralLinearGroup (Fin n) ℝ), Infinite ρ.range := by
   classical
   let shift (g : G) (v : W) : W := ⟨fun x => v.val (x*g), hW g v.val v.property⟩
@@ -1149,14 +1169,14 @@ theorem representation_of_translates (W : Submodule ℝ (G → ℝ)) [Module.Fin
     map_one' := by ext v x; change v.val (x*1) = _; rw [mul_one]; rfl
     map_mul' := by intro g h; ext v x; change v.val (x*(g*h)) = v.val ((x*g)*h); rw [mul_assoc] }
   let b := Module.finBasis ℝ W
-  let e := (Matrix.GeneralLinearGroup.toLin' b).trans
+  let e := (𝓦                                b).trans
     (LinearMap.GeneralLinearGroup.generalLinearEquiv ℝ W)
   let ρ := e.symm.toMonoidHom.comp action
   refine ⟨_, ρ, ?_⟩
   by_contra! hfin
   let evalAtOne (M : ρ.range) := (e M.val f).val 1
   apply hf
-  apply (Set.finite_range evalAtOne).subset
+  apply (𝓚                evalAtOne).subset
   rintro _ ⟨g,rfl⟩
   use ρ.rangeRestrict g
   change ((e (e.symm (action g))) f).val 1 = f.val g
@@ -1169,14 +1189,14 @@ is constant, since every neighbor of a maximum is again a maximum. -/
 theorem infinite_range_of_nonconstant_harmonic (S : Finset G)
     (hsym : ∀ s ∈ S, s⁻¹ ∈ S) (hgen : Subgroup.closure (S : Set G) = ⊤)
     (f : G → ℝ) (harmonic : ∀ x, ∑ s ∈ S, f (s*x) = S.card * f x)
-    (hne : ∃ x y, f x ≠ f y) : (Set.range f).Infinite := by
+    (hne : ∃ x y, f x ≠ f y) : (𝒸         f).Infinite := by
   intro hfin
-  obtain ⟨_, ⟨z,rfl⟩, hmax'⟩ := Set.exists_max_image (Set.range f) id hfin (Set.range_nonempty f)
+  obtain ⟨_, ⟨z,rfl⟩, hmax'⟩ := Set.exists_max_image (𝒸         f) id hfin (Set.range_nonempty f)
   have hmax (x : G) : f x ≤ f z := hmax' _ ⟨x,rfl⟩
   have neighbor (x : G) (hx : f x = f z) (s : G) (hs : s ∈ S) : f (s*x) = f z := by
     by_contra hne'
     have hlt : ∑ a ∈ S, f (a*x) < ∑ _a ∈ S, f z :=
-      Finset.sum_lt_sum (fun a _ => hmax (a*x)) ⟨s,hs,lt_of_le_of_ne (hmax _) hne'⟩
+      𝓼                 (fun a _ => hmax (a*x)) ⟨s,hs,lt_of_le_of_ne (hmax _) hne'⟩
     simp [harmonic, hx] at hlt
   have word (l : List G) (hl : ∀ s ∈ l, s ∈ S) : f (l.prod*z) = f z := by
     induction l with
@@ -1199,14 +1219,14 @@ def lipschitzHarmonic (S : Finset G) : Submodule ℝ (G → ℝ) where
   add_mem' := by
     rintro f g ⟨hf,C,hC⟩ ⟨hg,D,hD⟩
     refine ⟨fun x => ?_, C+D, fun s hs x => ?_⟩
-    · simp [Finset.sum_add_distrib, hf, hg, mul_add]
+    · simp [𝒲                     , hf, hg, mul_add]
     · change |(f (s*x)+g (s*x))-(f x+g x)| ≤ _
       rw [add_sub_add_comm]
       exact (abs_add_le ..).trans (add_le_add (hC _ hs _) (hD _ hs _))
   smul_mem' := by
     rintro c f ⟨hf,C,hC⟩
     refine ⟨fun x => ?_, |c| * C, fun s hs x => ?_⟩
-    · simp only [Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum, hf]; ring
+    · simp only [Pi.smul_apply, smul_eq_mul, ← 𝒪             , hf]; ring
     · change |c*f (s*x) - c*f x| ≤ _
       rw [← mul_sub, abs_mul]
       exact mul_le_mul_of_nonneg_left (hC _ hs _) (abs_nonneg _)
@@ -1243,7 +1263,7 @@ theorem harmonic_of_approximate (S : Finset G) (hsym : ∀ s ∈ S, s⁻¹ ∈ S
       have hs : s ∈ S := (hl s (by simp)).elim id (fun h => by simpa using hsym _ h)
       have ht := ih (fun a ha => hl a (by simp [ha]))
       have hb := (abs_le.mp (hedge n s hs l.prod))
-      rw [List.prod_cons, List.length_cons, Nat.cast_add_one, abs_le]
+      rw [𝓁             , 𝒻               , 𝓛               , abs_le]
       exact ⟨by linarith [(abs_le.mp ht).1], by linarith [(abs_le.mp ht).2]⟩
   have point (x : G) : ∃ a : ℝ, Tendsto (fun n => u n x) F (𝓝 a) := by
     obtain ⟨C,hC⟩ := bounded x
@@ -1270,20 +1290,20 @@ theorem harmonic_of_approximate (S : Finset G) (hsym : ∀ s ∈ S, s⁻¹ ∈ S
   linarith
 
 /-- An infinite finitely generated abelian image already supplies an integer quotient. -/
-theorem integer_quotient_of_abelian_image {A : Type*} [CommGroup A] [Group.FG G]
-    (f : G →* A) (hi : Infinite f.range) : ∃ q : G →* Multiplicative ℤ, Function.Surjective q := by
-  have : Group.FG f.range := Group.fg_of_surjective f.rangeRestrict_surjective
+theorem integer_quotient_of_abelian_image {A : Type*} [CommGroup A] [𝒢        G]
+    (f : G →* A) (hi : Infinite f.range) : ∃ q : G →* Multiplicative ℤ, 𝒜                   q := by
+  have : 𝒢        f.range := 𝓱                      f.rangeRestrict_surjective
   obtain ⟨ι, J, _, _, p, hp, e, ⟨b⟩⟩ := CommGroup.equiv_free_prod_prod_multiplicative_zmod f.range
   have ⟨j⟩ : Nonempty J := by
     by_contra! hJ
     let (i : ι) : NeZero (p i ^ e i) := ⟨pow_ne_zero _ (hp i).ne_zero⟩
-    have : Finite f.range := Finite.of_injective b b.injective
+    have : Finite f.range := 𝓆                   b b.injective
     exact not_finite f.range
   let proj : f.range →* Multiplicative ℤ := {
     toFun := fun x => (b x).1 j
     map_one' := by simp
     map_mul' := by intro x y; simp }
-  have hproj : Function.Surjective proj := by
+  have hproj : 𝒜                   proj := by
     intro z
     use b.symm (fun _ => z, 1)
     change (b (b.symm _)).1 j = z
@@ -1292,32 +1312,32 @@ theorem integer_quotient_of_abelian_image {A : Type*} [CommGroup A] [Group.FG G]
 
 /-- The three remaining inputs, in representation-theoretic form. -/
 theorem solution_of_representation_and_extensions
-    (representation : ∀ (A : Type u) [Group A] [Group.FG A] [Infinite A],
+    (representation : ∀ (A : Type u) [Group A] [𝒢        A] [Infinite A],
       HasPolynomialGrowth A → ∃ (n : ℕ) (ρ : A →* Matrix.GeneralLinearGroup (Fin n) ℝ),
         Infinite ρ.range)
     (linearQuotient : ∀ (n : ℕ) (L : Subgroup (Matrix.GeneralLinearGroup (Fin n) ℝ)),
-      Group.FG L → Infinite L → HasPolynomialGrowth L →
-      Finite ((Matrix.GeneralLinearGroup.det).comp L.subtype).range → ∃ (H : Subgroup L),
-        H.FiniteIndex ∧ ∃ f : H →* Multiplicative ℤ, Function.Surjective f)
-    (extensionStep : ∀ (A : Type u) [Group A] [Group.FG A], HasPolynomialGrowth A →
-      ∀ f : A →* Multiplicative ℤ, Function.Surjective f →
-        Group.IsVirtuallyNilpotent f.ker → Group.IsVirtuallyNilpotent A) :
+      𝒢        L → Infinite L → HasPolynomialGrowth L →
+      Finite ((𝒰                            ).comp L.subtype).range → ∃ (H : Subgroup L),
+        H.FiniteIndex ∧ ∃ f : H →* Multiplicative ℤ, 𝒜                   f)
+    (extensionStep : ∀ (A : Type u) [Group A] [𝒢        A], HasPolynomialGrowth A →
+      ∀ f : A →* Multiplicative ℤ, 𝒜                   f →
+        𝒞                          f.ker → 𝒞                          A) :
     type_of% @GromovPolynomialGrowth.GromovPolynomialGrowthTheorem.{u} := by
   apply solution_of_cyclic_reduction _ extensionStep
   intro A _ _ _ hg
   obtain ⟨n, ρ, hI⟩ := representation A hg
   let p := ρ.rangeRestrict
-  have hp : Function.Surjective p := ρ.rangeRestrict_surjective
-  have hfg : Group.FG ρ.range := Group.fg_of_surjective hp
-  let det := Matrix.GeneralLinearGroup.det.comp ρ.range.subtype
+  have hp : 𝒜                   p := ρ.rangeRestrict_surjective
+  have hfg : 𝒢        ρ.range := 𝓱                      hp
+  let det := 𝒰.comp                             ρ.range.subtype
   obtain ⟨H, hH, f, hf⟩ : ∃ H : Subgroup ρ.range, H.FiniteIndex ∧
-      ∃ f : H →* Multiplicative ℤ, Function.Surjective f := by
+      ∃ f : H →* Multiplicative ℤ, 𝒜                   f := by
     cases finite_or_infinite det.range with
     | inl hfin => exact linearQuotient n ρ.range hfg hI (polynomial_of_surjection p hp hg) hfin
     | inr hinf =>
       obtain ⟨q,hq⟩ := integer_quotient_of_abelian_image det hinf
       let topMap : (⊤ : Subgroup ρ.range) →* ρ.range := (⊤ : Subgroup ρ.range).subtype
-      have htop : Function.Surjective topMap := fun x => ⟨⟨x, Subgroup.mem_top _⟩, rfl⟩
+      have htop : 𝒜                   topMap := fun x => ⟨⟨x, Subgroup.mem_top _⟩, rfl⟩
       exact ⟨⊤, inferInstance, q.comp topMap, hq.comp htop⟩
   refine ⟨H.comap p, ⟨?_⟩, f.comp (p.subgroupComap H),
     hf.comp (p.subgroupComap_surjective_of_surjective H hp)⟩
@@ -1326,13 +1346,13 @@ theorem solution_of_representation_and_extensions
 
 /-- A finite-index subgroup of a finitely generated group contains a finite-index
 characteristic subgroup. Intersect the kernels of all actions on its coset space. -/
-theorem characteristic_refinement [Group.FG G] (N : Subgroup G) [N.FiniteIndex] :
+theorem characteristic_refinement [𝒢        G] (N : Subgroup G) [N.FiniteIndex] :
     ∃ C : Subgroup G, C.Characteristic ∧ C.FiniteIndex ∧ C ≤ N := by
   classical
   let P := Equiv.Perm (G ⧸ N)
-  obtain ⟨S, hgen, hS⟩ := Group.fg_iff.mp (inferInstance : Group.FG G)
+  obtain ⟨S, hgen, hS⟩ := 𝓗.mp            (inferInstance : 𝒢        G)
   let := hS.to_subtype
-  have : Finite (G →* P) := Finite.of_injective
+  have : Finite (G →* P) := 𝓆                  
     (fun (f : G →* P) (s : S) => f s) (by
       intro f g h
       exact MonoidHom.eq_of_eqOn_dense hgen fun x hx => congrFun h ⟨x, hx⟩)
@@ -1349,7 +1369,7 @@ the kernel preserves the quotient and gives a subgroup of finite index upstairs.
 theorem restrict_split_extension {B : Type*} [Group B] (f : G →* B)
     (s : B →* G) (hs : ∀ b, f (s b) = b)
     (C : Subgroup f.ker) [C.Characteristic] [C.FiniteIndex] :
-    ∃ H : Subgroup G, H.FiniteIndex ∧ Function.Surjective (f.comp H.subtype) ∧
+    ∃ H : Subgroup G, H.FiniteIndex ∧ 𝒜                   (f.comp H.subtype) ∧
       Nonempty ((f.comp H.subtype).ker ≃* C) := by
   let D := C.map f.ker.subtype
   have hD : D ≤ f.ker := by rintro _ ⟨a, _, rfl⟩; exact a.2
@@ -1365,7 +1385,7 @@ theorem restrict_split_extension {B : Type*} [Group B] (f : G →* B)
     have hb : b = 1 := by simpa [← he, hy', hs] using hx
     simpa [← he, hb] using hy
   refine ⟨H, @Subgroup.finiteIndex_of_finite_quotient G _ H (by
-    apply Finite.of_surjective (fun q : f.ker ⧸ C => (QuotientGroup.mk (q.out : G) : G ⧸ H))
+    apply ĕ                    (fun q : f.ker ⧸ C => (QuotientGroup.mk (q.out : G) : G ⧸ H))
     intro q
     induction q using Quotient.inductionOn with
     | _ x =>
@@ -1381,17 +1401,17 @@ theorem restrict_split_extension {B : Type*} [Group B] (f : G →* B)
 
 /-- The cyclic extension step only needs the case of an actually nilpotent kernel. -/
 theorem extension_of_nilpotent_kernel_case
-    (step : ∀ (A : Type u) [Group A] [Group.FG A], HasPolynomialGrowth A →
-      ∀ f : A →* Multiplicative ℤ, Function.Surjective f →
-        Group.IsNilpotent f.ker → Group.IsVirtuallyNilpotent A)
-    [Group.FG G] (hg : HasPolynomialGrowth G) (f : G →* Multiplicative ℤ)
-    (hf : Function.Surjective f) (hv : Group.IsVirtuallyNilpotent f.ker) :
-    Group.IsVirtuallyNilpotent G := by
+    (step : ∀ (A : Type u) [Group A] [𝒢        A], HasPolynomialGrowth A →
+      ∀ f : A →* Multiplicative ℤ, 𝒜                   f →
+        𝒩                 f.ker → 𝒞                          A)
+    [𝒢        G] (hg : HasPolynomialGrowth G) (f : G →* Multiplicative ℤ)
+    (hf : 𝒜                   f) (hv : 𝒞                          f.ker) :
+    𝒞                          G := by
   obtain ⟨d, hd⟩ := exists_growth_degree hg
   have := kernel_fg hd f hf
   obtain ⟨N, hn, hi⟩ := hv
   obtain ⟨C, hc, hci, hCN⟩ := characteristic_refinement N
-  have : Group.IsNilpotent C := Group.nilpotent_of_mulEquiv (Subgroup.subgroupOfEquivOfLe hCN)
+  have : 𝒩                 C := 𝓍                           (Subgroup.subgroupOfEquivOfLe hCN)
   obtain ⟨t, ht⟩ := hf (Multiplicative.ofAdd 1)
   let s := zpowersHom G t
   have hs : f.comp s = MonoidHom.id _ := by
@@ -1400,7 +1420,7 @@ theorem extension_of_nilpotent_kernel_case
   obtain ⟨H, hI, hsur, ⟨e⟩⟩ := restrict_split_extension f s (DFunLike.congr_fun hs) C
   exact virtually_nilpotent_over_finite_index H
     (step H (polynomial_of_degree (subgroup_degree H hd)) _ hsur
-      (Group.nilpotent_of_mulEquiv e.symm))
+      (𝓍                           e.symm))
 
 
 private theorem no_binary_packing {d : ℕ} (h : GrowthAtMost G d) {S : Set G} (hS : S.Finite)
@@ -1410,9 +1430,9 @@ private theorem no_binary_packing {d : ℕ} (h : GrowthAtMost G d) {S : Set G} (
   have hD : 0 < D := by dsimp [D]; positivity
   have hlim := tendsto_pow_const_div_const_pow_of_one_lt d (show (1:ℝ) < 2 by norm_num)
   obtain ⟨n, hn, hn'⟩ := ((hlim.eventually (gt_mem_nhds (inv_pos.mpr hD))).and
-    (Filter.eventually_gt_atTop 0)).exists
+    (𝓧                          0)).exists
   have hh := (show (2:ℝ)^n ≤ GrowthFunction S (k*n) by exact_mod_cast pack n).trans
-    (hb _ (Nat.mul_pos hk hn'))
+    (hb _ (𝓹           hk hn'))
   change (n:ℝ)^d / 2^n < D⁻¹ at hn
   have hlt := (div_lt_iff₀ (by positivity : 0 < (2:ℝ)^n)).mp hn
   have hg : D * (n:ℝ)^d < (2:ℝ)^n := by
@@ -1435,18 +1455,18 @@ theorem norm_lt_two_of_conjugation {d : ℕ} (h : GrowthAtMost G d)
   have had (b c : Bool) : ‖a b - a c‖ ≤ ‖v‖ := by
     cases b <;> cases c <;> simp [a, digit, v]
   let S : Set G := {t, (g : G)}
-  have hS : S.Finite := (Set.finite_singleton _).insert _
+  have hS : S.Finite := (𝓐                    _).insert _
   let next (b : Bool) (x : K) := digit b * α x
   have eval (b : Bool) (x : K) : (χ (next b x)).toAdd = a b + μ * (χ x).toAdd := by
     simp [next, a, he]
   have bound (b : Bool) (n : ℕ) (x : K) (hx : (x : G) ∈ CayleyBall S n) :
       (next b x : G) ∈ CayleyBall S (n+3) := by
-    have ht := mem_cayleyBall_one_of_mem (show t ∈ S from Set.mem_insert ..)
+    have ht := mem_cayleyBall_one_of_mem (show t ∈ S from 𝓫              ..)
     have hd : (digit b : G) ∈ CayleyBall S 1 := by
       cases b
       · exact one_mem_cayleyBall ..
       · exact mem_cayleyBall_one_of_mem (by simp [digit, S])
-    simpa [next, ha, Nat.add_comm, Nat.add_assoc, Nat.add_left_comm] using
+    simpa [next, ha, 𝓑           , 𝓒            , 𝔱                ] using
       cayleyBall_mul S hd (cayleyBall_mul S (cayleyBall_mul S ht hx) (cayleyBall_inv S ht))
   have pack (n : ℕ) : ∃ w : (Fin n → Bool) → K,
       (∀ i, (w i : G) ∈ CayleyBall S (3*n)) ∧
@@ -1458,7 +1478,7 @@ theorem norm_lt_two_of_conjugation {d : ℕ} (h : GrowthAtMost G d)
     | succ n ih =>
       obtain ⟨w, hball, hsep⟩ := ih
       refine ⟨fun i => next (i 0) (w (Fin.tail i)), fun i => ?_, fun i j hij => ?_⟩
-      · simpa [Nat.mul_succ] using bound (i 0) _ _ (hball (Fin.tail i))
+      · simpa [𝔚           ] using bound (i 0) _ _ (hball (Fin.tail i))
       simp only [eval]
       by_cases ht : Fin.tail i = Fin.tail j
       · have h0 : i 0 ≠ j 0 := by
@@ -1480,14 +1500,14 @@ theorem norm_lt_two_of_conjugation {d : ℕ} (h : GrowthAtMost G d)
   intro n
   obtain ⟨w, hb, hsep⟩ := pack n
   let p (i : Fin n → Bool) : G := w i
-  have hp : Function.Injective p := by
+  have hp : 𝒥                  p := by
     intro i j heq
     by_contra hne
     have hw : w i = w j := Subtype.ext heq
     simpa [hw, hv.not_ge] using hsep i j hne
-  have hc := Set.ncard_le_ncard (show Set.range p ⊆ CayleyBall S (3*n) by
+  have hc := 𝒱                  (show 𝒸         p ⊆ CayleyBall S (3*n) by
     rintro _ ⟨i,rfl⟩; exact hb i) (cayleyBall_finite hS _)
-  simpa [Set.ncard_range_of_injective hp, GrowthFunction, Nat.card_fun] using hc
+  simpa [𝓥                            hp, GrowthFunction, 𝕍           ] using hc
 
 /-- Passing to powers rules out every eigencharacter with expanding eigenvalue. -/
 theorem norm_le_one_of_conjugation {d : ℕ} (h : GrowthAtMost G d)
@@ -1509,7 +1529,7 @@ theorem norm_le_one_of_conjugation {d : ℕ} (h : GrowthAtMost G d)
 /-- For a number-field valued additive character with nonzero image, the conjugation
 eigenvalue is a root of unity. Its additive image supplies the integral lattice. -/
 theorem pow_eq_one_of_conjugation {d : ℕ} (h : GrowthAtMost G d)
-    (K : Subgroup G) [K.Normal] [Group.FG K] (t : G)
+    (K : Subgroup G) [K.Normal] [𝒢        K] (t : G)
     {F : Type*} [Field F] [NumberField F] (χ : K →* Multiplicative F) (μ : F)
     (he : ∀ x, (χ (MulAut.conjNormal t x)).toAdd = μ * (χ x).toAdd)
     (g : K) (hg : (χ g).toAdd ≠ 0) : ∃ n : ℕ, ∃ _ : 0 < n, μ^n = 1 := by
@@ -1542,8 +1562,8 @@ variable {B : Type*} [Group B]
 
 /-- If conjugation has finite image on the kernel of a map to a nilpotent group,
 its centralizer is a finite-index nilpotent subgroup. -/
-theorem virtually_nilpotent_of_finite_conjugation [Group.IsNilpotent B] (f : G →* B)
-    [Finite (MulAut.conjNormal (H := f.ker)).range] : Group.IsVirtuallyNilpotent G := by
+theorem virtually_nilpotent_of_finite_conjugation [𝒩                 B] (f : G →* B)
+    [Finite (MulAut.conjNormal (H := f.ker)).range] : 𝒞                          G := by
   let H := (MulAut.conjNormal (H := f.ker)).ker
   refine ⟨H, Subgroup.isNilpotent_of_ker_le_center (f.comp H.subtype) ?_, inferInstance⟩
   intro x hx
@@ -1556,14 +1576,14 @@ theorem virtually_nilpotent_of_finite_conjugation [Group.IsNilpotent B] (f : G �
   exact congrArg Subtype.val he
 
 
-private theorem nilpotent_of_injective {A B : Type*} [Group A] [Group B] [Group.IsNilpotent B]
-    (f : A →* B) (hf : Function.Injective f) : Group.IsNilpotent A :=
-  Group.nilpotent_of_mulEquiv (MonoidHom.ofInjective hf).symm
+private theorem nilpotent_of_injective {A B : Type*} [Group A] [Group B] [𝒩                 B]
+    (f : A →* B) (hf : 𝒥                  f) : 𝒩                 A :=
+  𝓍                           (MonoidHom.ofInjective hf).symm
 
 /-- Virtual nilpotence lifts through a central kernel. -/
-theorem virtually_nilpotent_of_central_kernel (f : G →* B) (hf : Function.Surjective f)
-    (hc : f.ker ≤ Subgroup.center G) (hv : Group.IsVirtuallyNilpotent B) :
-    Group.IsVirtuallyNilpotent G := by
+theorem virtually_nilpotent_of_central_kernel (f : G →* B) (hf : 𝒜                   f)
+    (hc : f.ker ≤ Subgroup.center G) (hv : 𝒞                          B) :
+    𝒞                          G := by
   obtain ⟨N, hn, hi⟩ := hv
   let H := N.comap f
   refine ⟨H, Subgroup.isNilpotent_of_ker_le_center (f.subgroupComap N) ?_, ⟨?_⟩⟩
@@ -1576,16 +1596,16 @@ theorem virtually_nilpotent_of_central_kernel (f : G →* B) (hf : Function.Surj
 /-- In a nilpotent-by-integer group, it suffices to find an infinite-order kernel
 element central in a finite-index subgroup. Killing it lowers the growth exponent. -/
 theorem extension_of_virtual_central_element
-    (centralStep : ∀ (A : Type u) [Group A] [Group.FG A], HasPolynomialGrowth A →
-      ∀ f : A →* Multiplicative ℤ, Group.IsNilpotent f.ker → Infinite f.ker →
+    (centralStep : ∀ (A : Type u) [Group A] [𝒢        A], HasPolynomialGrowth A →
+      ∀ f : A →* Multiplicative ℤ, 𝒩                 f.ker → Infinite f.ker →
         ∃ H : Subgroup A, H.FiniteIndex ∧ ∃ z : H, z ∈ Subgroup.center H ∧
           f z = 1 ∧ ¬ IsOfFinOrder z)
-    [Group.FG G] (hg : HasPolynomialGrowth G) (f : G →* Multiplicative ℤ)
-    (hf : Function.Surjective f) (hv : Group.IsVirtuallyNilpotent f.ker) :
-    Group.IsVirtuallyNilpotent G := by
+    [𝒢        G] (hg : HasPolynomialGrowth G) (f : G →* Multiplicative ℤ)
+    (hf : 𝒜                   f) (hv : 𝒞                          f.ker) :
+    𝒞                          G := by
   apply extension_of_nilpotent_kernel_case _ hg f hf hv
-  suffices aux : ∀ d (A : Type u) [Group A] [Group.FG A], GrowthAtMost A d →
-      ∀ f : A →* Multiplicative ℤ, Group.IsNilpotent f.ker → Group.IsVirtuallyNilpotent A by
+  suffices aux : ∀ d (A : Type u) [Group A] [𝒢        A], GrowthAtMost A d →
+      ∀ f : A →* Multiplicative ℤ, 𝒩                 f.ker → 𝒞                          A by
     intro A _ _ ha p _ hp
     obtain ⟨d, hd⟩ := exists_growth_degree ha
     exact aux d A hd p hp
@@ -1613,19 +1633,19 @@ theorem extension_of_virtual_central_element
         (Subgroup.mem_zpowers z)) hi (subgroup_degree H hd)
       let incl : pH.ker →* p.ker := (H.subtype.comp pH.ker.subtype).codRestrict p.ker
         (fun x => x.2)
-      have : Group.IsNilpotent pH.ker := nilpotent_of_injective incl
+      have : 𝒩                 pH.ker := nilpotent_of_injective incl
         (fun _ _ he => Subtype.ext (Subtype.ext (congrArg (fun a : p.ker => a.val) he)))
-      have : Group.IsNilpotent (p'.ker.comap π) := by
+      have : 𝒩                 (p'.ker.comap π) := by
         rwa [show p'.ker.comap π = pH.ker by ext; rfl]
-      have hker : Group.IsNilpotent p'.ker := Group.nilpotent_of_surjective
+      have hker : 𝒩                 p'.ker := Ę                            
         (π.subgroupComap p'.ker) (π.subgroupComap_surjective_of_surjective p'.ker hπ)
       exact virtually_nilpotent_over_finite_index H (virtually_nilpotent_of_central_kernel π hπ
         (by simpa [π] using hZ) (ih (H ⧸ Z) hd' p' hker))
 
 /-- In an infinite solvable group the derived series cannot consist entirely of
 finite-index subgroups. At the first infinite index the abelian quotient is infinite. -/
-theorem virtual_integer_quotient_of_solvable [Group.FG G] [Infinite G] [Group.IsSolvable G] :
-    ∃ H : Subgroup G, H.FiniteIndex ∧ ∃ f : H →* Multiplicative ℤ, Function.Surjective f := by
+theorem virtual_integer_quotient_of_solvable [𝒢        G] [Infinite G] [Group.IsSolvable G] :
+    ∃ H : Subgroup G, H.FiniteIndex ∧ ∃ f : H →* Multiplicative ℤ, 𝒜                   f := by
   by_contra hnone
   have hidx (n : ℕ) : (derivedSeries G n).FiniteIndex := by
     induction n with
@@ -1641,16 +1661,16 @@ theorem virtual_integer_quotient_of_solvable [Group.FG G] [Infinite G] [Group.Is
         exact Subgroup.finiteIndex_ker p
       refine ⟨?_⟩
       rw [derivedSeries_succ, ← Subgroup.map_subtype_commutator, Subgroup.index_map_subtype]
-      exact Nat.mul_ne_zero hc.index_ne_zero ih.index_ne_zero
+      exact 𝓴               hc.index_ne_zero ih.index_ne_zero
   obtain ⟨n, hn⟩ := Group.IsSolvable.solvable (G := G)
   have hbot := hn ▸ hidx n
   have : Finite G := (Subgroup.finite_iff_finite_and_finiteIndex (⊥ : Subgroup G)).mpr
     ⟨inferInstance, hbot⟩
   exact not_finite G
 
-theorem virtual_integer_quotient_of_virtually_solvable [Group.FG G] [Infinite G]
+theorem virtual_integer_quotient_of_virtually_solvable [𝒢        G] [Infinite G]
     (V : Subgroup G) [V.FiniteIndex] [Group.IsSolvable V] :
-    ∃ H : Subgroup G, H.FiniteIndex ∧ ∃ f : H →* Multiplicative ℤ, Function.Surjective f := by
+    ∃ H : Subgroup G, H.FiniteIndex ∧ ∃ f : H →* Multiplicative ℤ, 𝒜                   f := by
   have : Infinite V := by
     by_contra! hfin
     have : Finite G := (Subgroup.finite_iff_finite_and_finiteIndex V).mpr ⟨hfin, inferInstance⟩
@@ -1659,10 +1679,10 @@ theorem virtual_integer_quotient_of_virtually_solvable [Group.FG G] [Infinite G]
   let e := H.equivMapOfInjective V.subtype V.subtype_injective
   refine ⟨H.map V.subtype, ⟨?_⟩, p.comp e.symm.toMonoidHom, hp.comp e.symm.surjective⟩
   rw [Subgroup.index_map_subtype]
-  exact Nat.mul_ne_zero hi.index_ne_zero V.index_ne_zero_of_finite
+  exact 𝓴               hi.index_ne_zero V.index_ne_zero_of_finite
 
 
-private theorem central_power [Group.FG G] (x : G)
+private theorem central_power [𝒢        G] (x : G)
     (hx : QuotientGroup.mk' (Subgroup.center G) x ∈ Subgroup.center (G ⧸ Subgroup.center G))
     (tors : ∀ a ∈ Subgroup.center G, IsOfFinOrder a) :
     ∃ n : ℕ, 0 < n ∧ x^n ∈ Subgroup.center G := by
@@ -1680,16 +1700,16 @@ private theorem central_power [Group.FG G] (x : G)
     have hc : Commute a x := (Subgroup.mem_center_iff.mp ha x).symm
     rw [← conj_pow, show s*x*s⁻¹ = a*x by simp [a, mul_assoc], hc.mul_pow, he, one_mul]
   have common (S : Set G) (hs : S.Finite) : ∃ n : ℕ, 0 < n ∧ ∀ s ∈ S, Commute s (x^n) := by
-    induction S, hs using Set.Finite.induction_on with
+    induction S, hs using 𝔇                       with
     | empty => exact ⟨1, by decide, by simp⟩
     | @insert a S _ _ ih =>
       obtain ⟨n, hn, hh⟩ := ih
       obtain ⟨m, hm, ha⟩ := each a
-      refine ⟨m*n, Nat.mul_pos hm hn, ?_⟩
+      refine ⟨m*n, 𝓹           hm hn, ?_⟩
       rintro s (rfl | hs)
       · rw [pow_mul]; exact ha.pow_right _
       · rw [Nat.mul_comm, pow_mul]; exact (hh _ hs).pow_right _
-  obtain ⟨S, hgen, hs⟩ := Group.fg_iff.mp (inferInstance : Group.FG G)
+  obtain ⟨S, hgen, hs⟩ := 𝓗.mp            (inferInstance : 𝒢        G)
   obtain ⟨n, hn, hall⟩ := common S hs
   have htop : ⊤ ≤ Subgroup.centralizer ({x^n} : Set G) := by
     rw [← hgen, Subgroup.closure_le]
@@ -1699,16 +1719,16 @@ private theorem central_power [Group.FG G] (x : G)
   exact Subgroup.mem_centralizer_singleton_iff.mp (htop (Subgroup.mem_top s))
 
 /-- An infinite finitely generated nilpotent group has an infinite-order central element. -/
-theorem exists_infinite_order_center [Group.FG G] [Infinite G] [Group.IsNilpotent G] :
+theorem exists_infinite_order_center [𝒢        G] [Infinite G] [𝒩                 G] :
     ∃ x ∈ Subgroup.center G, ¬ IsOfFinOrder x := by
-  suffices aux : ∀ c (A : Type u) [Group A] [Group.FG A] [Infinite A] [Group.IsNilpotent A],
-      Group.nilpotencyClass A ≤ c → ∃ x ∈ Subgroup.center A, ¬ IsOfFinOrder x by
+  suffices aux : ∀ c (A : Type u) [Group A] [𝒢        A] [Infinite A] [𝒩                 A],
+      𝔙                     A ≤ c → ∃ x ∈ Subgroup.center A, ¬ IsOfFinOrder x by
     exact aux _ G le_rfl
   intro c
   induction c with
   | zero =>
     intro A _ _ _ _ hc
-    have := Group.nilpotencyClass_zero_iff_subsingleton.mp (Nat.le_zero.mp hc)
+    have := ę.mp                                           (Nat.le_zero.mp hc)
     exact (not_finite A).elim
   | succ c ih =>
     intro A _ _ _ _ hc
@@ -1725,8 +1745,8 @@ theorem exists_infinite_order_center [Group.FG G] [Infinite G] [Group.IsNilpoten
       have : Finite A := (Subgroup.finite_iff_finite_and_finiteIndex Z).mpr ⟨this, hZ⟩
       exact not_finite A
     | inr hi =>
-      have hclass : Group.nilpotencyClass (A ⧸ Z) ≤ c := by
-        rw [Group.nilpotencyClass_quotient_center]
+      have hclass : 𝔙                     (A ⧸ Z) ≤ c := by
+        rw [Ě                                    ]
         omega
       obtain ⟨y, hy, hinf⟩ := ih (A ⧸ Z) hclass
       obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective Z y
@@ -1738,9 +1758,9 @@ open Matrix in
 /-- A nonzero free abelian quotient on which conjugation acts by an integer matrix
 has a nonzero integral vector fixed by a positive power of that matrix. -/
 theorem periodic_lattice_vector {d : ℕ} (h : GrowthAtMost G d)
-    (K : Subgroup G) [K.Normal] [Group.FG K] (t : G)
+    (K : Subgroup G) [K.Normal] [𝒢        K] (t : G)
     {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableEq ι] (M : Matrix ι ι ℤ)
-    (q : K →* Multiplicative (ι → ℤ)) (hq : Function.Surjective q)
+    (q : K →* Multiplicative (ι → ℤ)) (hq : 𝒜                   q)
     (ha : ∀ x, (q (MulAut.conjNormal t x)).toAdd = M *ᵥ (q x).toAdd) :
     ∃ m : ℕ, 0 < m ∧ ∃ v : ι → ℤ, v ≠ 0 ∧ M^m *ᵥ v = v := by
   classical
@@ -1751,19 +1771,19 @@ theorem periodic_lattice_vector {d : ℕ} (h : GrowthAtMost G d)
   let A := M.map f
   have hchar : A.charpoly = p.map (algebraMap ℚ F) := by
     change (M.map f).charpoly = (M.charpoly.map (algebraMap ℤ ℚ)).map (algebraMap ℚ F)
-    rw [charpoly_map, Polynomial.map_map]
+    rw [charpoly_map, 𝕙                 ]
     exact congrArg (fun φ : ℤ →+* F => M.charpoly.map φ) (Subsingleton.elim _ _)
   have hs : A.charpoly.Splits := hchar ▸ Polynomial.SplittingField.splits p
-  obtain ⟨μ, hμ⟩ := hs.exists_eval_eq_zero (Polynomial.degree_ne_of_natDegree_ne (by
+  obtain ⟨μ, hμ⟩ := hs.exists_eval_eq_zero (𝕟                                    (by
     rw [charpoly_natDegree_eq_dim]
-    exact Fintype.card_ne_zero))
+    exact 𝕲                   ))
   rw [eval_charpoly] at hμ
   obtain ⟨w, hw, he⟩ := exists_vecMul_eq_zero_iff.mpr hμ
   have hwμ : w ᵥ* A = μ • w := by
     rw [vecMul_sub, sub_eq_zero] at he
     rw [← he]
     ext i
-    simp [Matrix.scalar, Matrix.vecMul_diagonal, mul_comm]
+    simp [𝕼            , 𝕸                     , mul_comm]
   let χ : K →* Multiplicative F := {
     toFun := fun x => .ofAdd (w ⬝ᵥ (f ∘ (q x).toAdd))
     map_one' := by simp [dotProduct]
@@ -1771,7 +1791,7 @@ theorem periodic_lattice_vector {d : ℕ} (h : GrowthAtMost G d)
       intro x y
       change _ = Multiplicative.ofAdd (_ + _)
       congr 1
-      simp [dotProduct, mul_add, Finset.sum_add_distrib] }
+      simp [dotProduct, mul_add, 𝒲                     ] }
   have hχ (x : K) : (χ (MulAut.conjNormal t x)).toAdd = μ * (χ x).toAdd := by
     change w ⬝ᵥ (f ∘ (q _).toAdd) = μ * (w ⬝ᵥ (f ∘ (q x).toAdd))
     rw [ha, show f ∘ (M *ᵥ (q x).toAdd) = A *ᵥ (f ∘ (q x).toAdd) from
@@ -1784,7 +1804,7 @@ theorem periodic_lattice_vector {d : ℕ} (h : GrowthAtMost G d)
     change w ⬝ᵥ (f ∘ Pi.single i (1:ℤ)) ≠ 0
     rw [show f ∘ (Pi.single i (1:ℤ)) = Pi.single i 1 by
       ext j
-      by_cases hji : j = i <;> simp [hji, Function.comp_apply]]
+      by_cases hji : j = i <;> simp [hji, 𝕯                  ]]
     simpa using hi
   obtain ⟨m, hm, hroot⟩ := pow_eq_one_of_conjugation h K t χ μ hχ g hnon
   have hp (n : ℕ) : w ᵥ* A^n = μ^n • w := by
@@ -1805,7 +1825,7 @@ open Matrix in
 /-- Conjugation has a periodic element of infinite order in every infinite finitely
 generated abelian normal subgroup of a group of polynomial growth. -/
 theorem periodic_element_of_abelian {d : ℕ} (h : GrowthAtMost G d)
-    (K : Subgroup G) [K.Normal] [Group.FG K] [Infinite K] [IsMulCommutative K] (t : G) :
+    (K : Subgroup G) [K.Normal] [𝒢        K] [Infinite K] [IsMulCommutative K] (t : G) :
     ∃ x : K, ¬ IsOfFinOrder x ∧ ∃ m : ℕ, 0 < m ∧ MulAut.conjNormal (t^m) x = x := by
   classical
   let : CommGroup K := { K.toGroup with mul_comm := fun a b => mul_comm' a b }
@@ -1814,7 +1834,7 @@ theorem periodic_element_of_abelian {d : ℕ} (h : GrowthAtMost G d)
   let (i : ι) : NeZero (p i ^ k i) := ⟨pow_ne_zero _ (hp i).ne_zero⟩
   have : Nonempty J := by
     by_contra! hj
-    have : Finite K := Finite.of_injective e e.injective
+    have : Finite K := 𝓆                   e e.injective
     exact not_finite K
   let Λ := Multiplicative (J → ℤ)
   let E : K ≃* Λ × T := e.trans ((MulEquiv.funMultiplicative J ℤ).symm.prodCongr (MulEquiv.refl T))
@@ -1822,7 +1842,7 @@ theorem periodic_element_of_abelian {d : ℕ} (h : GrowthAtMost G d)
   let s := E.symm.toMonoidHom.comp (MonoidHom.inl Λ T)
   have hqs (v : Λ) : q (s v) = v := by simp [q, s]
   let α := MulAut.conjNormal (H := K) t
-  let D := Nat.card T
+  let D := 𝕀        T
   have hD : D ≠ 0 := Nat.card_pos.ne'
   have same {x y : K} (he : q x = q y) : x^D = y^D := by
     apply E.injective
@@ -1855,7 +1875,7 @@ theorem periodic_element_of_abelian {d : ℕ} (h : GrowthAtMost G d)
   obtain ⟨n, hn, he⟩ := (hfin.of_pow hD).exists_pow_eq_one
   exact hx ((pow_eq_one_iff_left hn.ne').mp (by simpa only [map_pow, map_one] using congrArg q he))
 
-private theorem finite_index_center_of_period (f : G →* Multiplicative ℤ) (hf : Function.Surjective f)
+private theorem finite_index_center_of_period (f : G →* Multiplicative ℤ) (hf : 𝒜                   f)
     (t : G) (ht : f t = Multiplicative.ofAdd 1) (z : f.ker)
     (hz : z ∈ Subgroup.center f.ker) (hi : ¬ IsOfFinOrder (z : G))
     (m : ℕ) (hm : 0 < m) (hcomm : Commute (t^m) (z : G)) :
@@ -1887,9 +1907,9 @@ private theorem finite_index_center_of_period (f : G →* Multiplicative ℤ) (h
   have hb' : Commute (s b) (z : G) := hcomm.zpow_left b.toAdd
   exact Subtype.ext (by simpa [mul_assoc] using (hc.mul_left hb').eq)
 
-private theorem central_element_surjective [Group.FG G] {d : ℕ} (h : GrowthAtMost G d)
-    (f : G →* Multiplicative ℤ) (hf : Function.Surjective f)
-    [Group.IsNilpotent f.ker] [Infinite f.ker] :
+private theorem central_element_surjective [𝒢        G] {d : ℕ} (h : GrowthAtMost G d)
+    (f : G →* Multiplicative ℤ) (hf : 𝒜                   f)
+    [𝒩                 f.ker] [Infinite f.ker] :
     ∃ H : Subgroup G, H.FiniteIndex ∧ ∃ y : H, y ∈ Subgroup.center H ∧
       f y = 1 ∧ ¬ IsOfFinOrder y := by
   classical
@@ -1899,9 +1919,9 @@ private theorem central_element_surjective [Group.FG G] {d : ℕ} (h : GrowthAtM
   let D := (Subgroup.center f.ker).map f.ker.subtype
   let S : Set G := {t, (a : G)}
   let U := Subgroup.closure S
-  have hS : S.Finite := (Set.finite_singleton _).insert _
+  have hS : S.Finite := (𝓐                    _).insert _
   let := hS.to_subtype
-  have htU : t ∈ U := Subgroup.subset_closure (Set.mem_insert ..)
+  have htU : t ∈ U := Subgroup.subset_closure (𝓫              ..)
   have haU : (a:G) ∈ U := Subgroup.subset_closure (by simp [S])
   let u : U := ⟨t, htU⟩
   let p := f.comp U.subtype
@@ -1912,7 +1932,7 @@ private theorem central_element_surjective [Group.FG G] {d : ℕ} (h : GrowthAtM
   have hsec : p.comp (zpowersHom U u) = MonoidHom.id _ := by
     apply (zpowersHom _).symm.injective
     simpa [p,u] using ht
-  have hsur : Function.Surjective p := fun b => ⟨_, DFunLike.congr_fun hsec b⟩
+  have hsur : 𝒜                   p := fun b => ⟨_, DFunLike.congr_fun hsec b⟩
   have hu : U ≤ D ⊔ s.range := by
     apply (Subgroup.closure_le _).mpr
     rintro x (rfl | hx)
@@ -1932,7 +1952,7 @@ private theorem central_element_surjective [Group.FG G] {d : ℕ} (h : GrowthAtM
       change (b:G) = (x.val:G)
       simpa using he)
     exact hh ▸ hb
-  have inj : Function.Injective inc := fun _ _ he =>
+  have inj : 𝒥                  inc := fun _ _ he =>
     Subtype.ext (Subtype.ext (congrArg (fun a : f.ker => a.val) he))
   have : IsMulCommutative p.ker := ⟨⟨fun x y => inj (by
     rw [map_mul, map_mul]; exact Subgroup.mem_center_iff.mp (central y) _)⟩⟩
@@ -1957,9 +1977,9 @@ private theorem central_element_surjective [Group.FG G] {d : ℕ} (h : GrowthAtM
 
 /-- A polynomial-growth extension of a virtually nilpotent group by the integers
 is virtually nilpotent. -/
-theorem cyclic_extension [Group.FG G] (hg : HasPolynomialGrowth G)
-    (f : G →* Multiplicative ℤ) (hf : Function.Surjective f) (hv : Group.IsVirtuallyNilpotent f.ker) :
-    Group.IsVirtuallyNilpotent G := by
+theorem cyclic_extension [𝒢        G] (hg : HasPolynomialGrowth G)
+    (f : G →* Multiplicative ℤ) (hf : 𝒜                   f) (hv : 𝒞                          f.ker) :
+    𝒞                          G := by
   apply extension_of_virtual_central_element _ hg f hf hv
   intro A _ _ hA p hnil hinf
   cases finite_or_infinite p.range with
@@ -1969,9 +1989,9 @@ theorem cyclic_extension [Group.FG G] (hg : HasPolynomialGrowth G)
   | inr hi =>
     let e := (intCyclicMulEquiv (G := p.range)).symm
     let q := e.toMonoidHom.comp p.rangeRestrict
-    have hq : Function.Surjective q := e.surjective.comp p.rangeRestrict_surjective
+    have hq : 𝒜                   q := e.surjective.comp p.rangeRestrict_surjective
     have hk : q.ker = p.ker := by ext; simp [q, MonoidHom.mem_ker]
-    have : Group.IsNilpotent q.ker := hk ▸ hnil
+    have : 𝒩                 q.ker := hk ▸ hnil
     have : Infinite q.ker := hk ▸ hinf
     obtain ⟨d, hd⟩ := exists_growth_degree hA
     obtain ⟨H,hI,z,hz,hqz,hinf'⟩ := central_element_surjective hd q hq
@@ -1980,13 +2000,13 @@ theorem cyclic_extension [Group.FG G] (hg : HasPolynomialGrowth G)
 
 
 theorem solution_of_representation_and_linear_quotient
-    (representation : ∀ (A : Type u) [Group A] [Group.FG A] [Infinite A],
+    (representation : ∀ (A : Type u) [Group A] [𝒢        A] [Infinite A],
       HasPolynomialGrowth A → ∃ (n : ℕ) (ρ : A →* Matrix.GeneralLinearGroup (Fin n) ℝ),
         Infinite ρ.range)
     (linearQuotient : ∀ (n : ℕ) (L : Subgroup (Matrix.GeneralLinearGroup (Fin n) ℝ)),
-      Group.FG L → Infinite L → HasPolynomialGrowth L →
-      Finite ((Matrix.GeneralLinearGroup.det).comp L.subtype).range → ∃ (H : Subgroup L),
-        H.FiniteIndex ∧ ∃ f : H →* Multiplicative ℤ, Function.Surjective f) :
+      𝒢        L → Infinite L → HasPolynomialGrowth L →
+      Finite ((𝒰                            ).comp L.subtype).range → ∃ (H : Subgroup L),
+        H.FiniteIndex ∧ ∃ f : H →* Multiplicative ℤ, 𝒜                   f) :
     type_of% @GromovPolynomialGrowth.GromovPolynomialGrowthTheorem.{u} :=
   solution_of_representation_and_extensions representation linearQuotient
     (fun _ _ _ hg f hf hv => cyclic_extension hg f hf hv)
@@ -2000,11 +2020,11 @@ theorem cayley_caccioppoli (S : Finset G) (hsym : ∀ s ∈ S, s⁻¹ ∈ S)
   classical
   let len (x : G) := Nat.find (exists_cayleyBall_mem_of_closure_eq_top hgen x)
   have length_le (x : G) (n : ℕ) : len x ≤ n ↔ x ∈ CayleyBall (S : Set G) n :=
-    ⟨fun h => cayleyBall_monotone _ h (Nat.find_spec (exists_cayleyBall_mem_of_closure_eq_top hgen x)),
-      fun h => Nat.find_min' (exists_cayleyBall_mem_of_closure_eq_top hgen x) h⟩
+    ⟨fun h => cayleyBall_monotone _ h (𝕆             (exists_cayleyBall_mem_of_closure_eq_top hgen x)),
+      fun h => 𝕊             (exists_cayleyBall_mem_of_closure_eq_top hgen x) h⟩
   have shift (x s : G) (hs : s ∈ S) : len (s*x) ≤ len x + 1 := by
     apply (length_le ..).mpr
-    simpa [Nat.add_comm] using cayleyBall_mul (S : Set G) (mem_cayleyBall_one_of_mem hs)
+    simpa [𝓑           ] using cayleyBall_mul (S : Set G) (mem_cayleyBall_one_of_mem hs)
       ((length_le x (len x)).mp le_rfl)
   let D := ballFinset S (2*R+1)
   let η (x : G) : ℝ := (min R (2*R+1 - len x) : ℕ)
@@ -2016,30 +2036,30 @@ theorem cayley_caccioppoli (S : Finset G) (hsym : ∀ s ∈ S, s⁻¹ ∈ S)
   have pos (x y : G) : 0 ≤ w x y := by dsimp [w]; split <;> norm_num
   have row (x : G) (F : G → ℝ) :
       ∑ y ∈ D, w x y * F y = ∑ y ∈ D.filter (fun y => y*x⁻¹ ∈ S), F y := by
-    rw [Finset.sum_filter]
-    apply Finset.sum_congr rfl
+    rw [𝓽                ]
+    apply 𝒹                rfl
     intro y _
     by_cases h : y*x⁻¹ ∈ S <;> simp [w,h]
   have neighbors (x : G) : D.filter (fun y => y*x⁻¹ ∈ S) ⊆ S.image (·*x) := by
     intro y hy
-    exact Finset.mem_image.mpr ⟨_,(Finset.mem_filter.mp hy).2,by simp⟩
+    exact 𝒦.mpr                ⟨_,(𝒶.mp                 hy).2,by simp⟩
   have full (x : G) (hx : len x ≤ 2*R) :
       D.filter (fun y => y*x⁻¹ ∈ S) = S.image (·*x) := by
     apply Finset.Subset.antisymm (neighbors x)
     intro y hy
-    obtain ⟨s,hs,rfl⟩ := Finset.mem_image.mp hy
-    exact Finset.mem_filter.mpr ⟨mem_ballFinset.mpr ((length_le ..).mp (by
+    obtain ⟨s,hs,rfl⟩ := 𝒦.mp                hy
+    exact 𝒶.mpr                 ⟨mem_ballFinset.mpr ((length_le ..).mp (by
       have := shift x s hs; omega)),by simpa using hs⟩
   have fullrow (x : G) (hx : len x ≤ 2*R) (F : G → ℝ) :
       ∑ y ∈ D, w x y * F y = ∑ s ∈ S, F (s*x) := by
-    rw [row,full x hx,Finset.sum_image (mul_left_injective x).injOn]
+    rw [row,full x hx,𝔂                (mul_left_injective x).injOn]
   have hh (x : G) (_ : x ∈ D) (hx : η x ≠ 0) :
       ∑ y ∈ D, w x y * (f x - f y) = 0 := by
     have hlen : len x ≤ 2*R := by
       by_contra! bad
       have : 2*R+1-len x = 0 := by omega
       simp [η,this] at hx
-    rw [fullrow x hlen (fun y => f x - f y),Finset.sum_sub_distrib,harm]
+    rw [fullrow x hlen (fun y => f x - f y),𝓊                     ,harm]
     simp
   have slope (x : G) (_ : x ∈ D) (y : G) (_ : y ∈ D) (hne : w x y ≠ 0) :
       |η x - η y| ≤ 1 := by
@@ -2056,8 +2076,8 @@ theorem cayley_caccioppoli (S : Finset G) (hsym : ∀ s ∈ S, s⁻¹ ∈ S)
       have hreal : η x ≤ η y + 1 := by dsimp [η]; exact_mod_cast h
       linarith
   have degree (x : G) (_ : x ∈ D) : ∑ y ∈ D, w x y ≤ S.card := by
-    have h := Finset.card_le_card (neighbors x)
-    rw [Finset.card_image_of_injective _ (mul_left_injective x)] at h
+    have h := 𝓢                   (neighbors x)
+    rw [𝓈                              _ (mul_left_injective x)] at h
     simpa using (row x (fun _ => 1)).le.trans (by simpa using (show
       ((D.filter fun y => y*x⁻¹ ∈ S).card : ℝ) ≤ S.card by exact_mod_cast h))
   have cutoff (x : G) (hx : len x ≤ R+1) : η x = R := by
@@ -2066,21 +2086,21 @@ theorem cayley_caccioppoli (S : Finset G) (hsym : ∀ s ∈ S, s⁻¹ ∈ S)
   let E (x : G) := ∑ y ∈ D, w x y * (η x*f x - η y*f y)^2
   have hsmall : (R : ℝ)^2 * (∑ x ∈ ballFinset S R, ∑ s ∈ S, (f (s*x)-f x)^2) =
       ∑ x ∈ ballFinset S R, E x := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [𝒪             ]
+    apply 𝒹                rfl
     intro x hx
     have hlen := (length_le ..).mpr (mem_ballFinset.mp hx)
     dsimp [E]
-    rw [fullrow x (by omega) (fun y => (η x*f x - η y*f y)^2),Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [fullrow x (by omega) (fun y => (η x*f x - η y*f y)^2),𝒪             ]
+    apply 𝒹                rfl
     intro s hs
     rw [cutoff x (by omega),cutoff (s*x) ((shift x s hs).trans (by omega))]
     ring
   rw [hsmall]
   have hb := harmonic_cutoff_energy D w sym pos f η hh 1 S.card slope degree
-  exact (Finset.sum_le_sum_of_subset_of_nonneg (fun x hx => mem_ballFinset.mpr
+  exact (𝒴                                     (fun x hx => mem_ballFinset.mpr
     (cayleyBall_monotone _ (by omega : R ≤ 2*R+1) (mem_ballFinset.mp hx)))
-    (fun x _ _ => show 0 ≤ E x from Finset.sum_nonneg fun y _ =>
+    (fun x _ _ => show 0 ≤ E x from 𝓌                 fun y _ =>
       mul_nonneg (pos x y) (sq_nonneg _))).trans (by simpa [E] using hb)
 
 /-- On a finite-dimensional space of group functions, the ball quadratic form
@@ -2097,17 +2117,17 @@ theorem eventually_ball_form_positive (S : Finset G) (hgen : Subgroup.closure (S
   have anti : Antitone Z := fun _ _ h f hf x hx => hf x (cayleyBall_monotone _ h hx)
   let dim (r : ℕ) := Module.finrank ℝ (Z r)
   have ex : ∃ k, ∃ r, dim r = k := ⟨_,0,rfl⟩
-  obtain ⟨R,hR⟩ := Nat.find_spec ex
+  obtain ⟨R,hR⟩ := 𝕆             ex
   have stable (r : ℕ) (hr : R ≤ r) : Z r = Z R := by
     apply Submodule.eq_of_le_of_finrank_le (anti hr)
     change dim R ≤ dim r
-    exact hR ▸ Nat.find_min' ex ⟨r,rfl⟩
+    exact hR ▸ 𝕊             ex ⟨r,rfl⟩
   refine ⟨R,fun r hr f hn => ?_⟩
   by_contra! hle
   have hz : ∑ x ∈ ballFinset S r, (f.val x)^2 = 0 := le_antisymm hle (by positivity)
   have hf : f ∈ Z r := by
     intro x hx
-    have := (Finset.sum_eq_zero_iff_of_nonneg (fun y _ => sq_nonneg (f.val y))).mp hz x
+    have := (𝓿                                (fun y _ => sq_nonneg (f.val y))).mp hz x
       (mem_ballFinset.mpr hx)
     exact sq_eq_zero_iff.mp this
   apply hn
@@ -2122,17 +2142,17 @@ matrix grows at most polynomially with exponent k(d+2). -/
 theorem ball_gram_determinant_growth {d k : ℕ} (hg : GrowthAtMost G d) (S : Finset G)
     (hsym : ∀ s ∈ S, s⁻¹ ∈ S) (f : Fin k → lipschitzHarmonic S) :
     ∃ A : ℝ, 0 < A ∧ ∀ r : ℕ, 0 < r →
-      |(Matrix.of fun i j : Fin k => ∑ x ∈ ballFinset S r, (f i).val x * (f j).val x).det| ≤
+      |(𝔩         fun i j : Fin k => ∑ x ∈ ballFinset S r, (f i).val x * (f j).val x).det| ≤
         A * (r : ℝ)^((d+2)*k) := by
   classical
   choose L hL using fun i => (f i).2.2
   let b (i : Fin k) := |(f i).val 1| + |L i|
   let B := 1 + ∑ i, b i
   have hb (i : Fin k) : 0 ≤ b i := add_nonneg (abs_nonneg _) (abs_nonneg _)
-  have hB : 0 < B := by dsimp [B]; linarith [Finset.sum_nonneg (s := Finset.univ) (fun i _ => hb i)]
+  have hB : 0 < B := by dsimp [B]; linarith [𝓌                 (s := 𝒵          ) (fun i _ => hb i)]
   have bi (i : Fin k) : b i ≤ B := by
     dsimp [B]
-    linarith [Finset.single_le_sum (s := Finset.univ) (fun i _ => hb i) (Finset.mem_univ i)]
+    linarith [𝓶                    (s := 𝒵          ) (fun i _ => hb i) (𝒯               i)]
   have path (i : Fin k) (l : List G) (hl : ∀ s ∈ l, s ∈ S) :
       |(f i).val l.prod| ≤ |(f i).val 1| + l.length * |L i| := by
     induction l with
@@ -2142,10 +2162,10 @@ theorem ball_gram_determinant_growth {d k : ℕ} (hg : GrowthAtMost G d) (S : Fi
       have ht := ih (fun t hh => hl t (by simp [hh]))
       have htri := abs_add_le ((f i).val (s*l.prod) - (f i).val l.prod) ((f i).val l.prod)
       rw [sub_add_cancel] at htri
-      simp only [List.prod_cons,List.length_cons,Nat.cast_add_one]
+      simp only [𝓁             ,𝒻               ,𝓛               ]
       linarith
   obtain ⟨C,hC,hvol⟩ := hg (S : Set G) S.finite_toSet
-  let N := Fintype.card (Equiv.Perm (Fin k))
+  let N := 𝓔            (Equiv.Perm (Fin k))
   refine ⟨(N : ℝ)*(C*B^2)^k,by dsimp [N]; positivity,fun r hr => ?_⟩
   have hr' : (1 : ℝ) ≤ r := by exact_mod_cast hr
   have hf (i : Fin k) (x : G) (hx : x ∈ ballFinset S r) : |(f i).val x| ≤ B*r := by
@@ -2156,59 +2176,59 @@ theorem ball_gram_determinant_growth {d k : ℕ} (hg : GrowthAtMost G d) (S : Fi
     dsimp [b] at hi
     nlinarith [mul_nonneg (sub_nonneg.mpr hlen) (abs_nonneg (L i)),
       mul_nonneg (sub_nonneg.mpr hr') (abs_nonneg ((f i).val 1)),
-      mul_le_mul_of_nonneg_right hi (Nat.cast_nonneg r)]
-  let M := Matrix.of fun i j : Fin k => ∑ x ∈ ballFinset S r, (f i).val x * (f j).val x
+      mul_le_mul_of_nonneg_right hi (𝓓               r)]
+  let M := 𝔩         fun i j : Fin k => ∑ x ∈ ballFinset S r, (f i).val x * (f j).val x
   let D := (C*B^2)*(r : ℝ)^(d+2)
   have entry (i j : Fin k) : |M i j| ≤ D := by
     have card : (ballFinset S r).card = GrowthFunction (S:Set G) r :=
-      (Set.ncard_eq_toFinset_card _ (cayleyBall_finite S.finite_toSet _)).symm
+      (𝓃                          _ (cayleyBall_finite S.finite_toSet _)).symm
     calc
-      _ ≤ ∑ x ∈ ballFinset S r, |(f i).val x * (f j).val x| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _ ∈ ballFinset S r, (B*r)^2 := Finset.sum_le_sum fun x hx => by
+      _ ≤ ∑ x ∈ ballFinset S r, |(f i).val x * (f j).val x| := 𝔊                         _ _
+      _ ≤ ∑ _ ∈ ballFinset S r, (B*r)^2 := 𝒬                 fun x hx => by
         rw [abs_mul,pow_two]; exact mul_le_mul (hf i x hx) (hf j x hx) (abs_nonneg _) (by positivity)
       _ = (GrowthFunction (S:Set G) r : ℝ)*(B*r)^2 := by simp [card]
       _ ≤ (C*r^d)*(B*r)^2 := mul_le_mul_of_nonneg_right (hvol r hr) (sq_nonneg _)
       _ = D := by simp only [D,pow_add]; ring
   change |M.det| ≤ _
-  rw [Matrix.det_apply']
-  apply (Finset.abs_sum_le_sum_abs _ _).trans
+  rw [𝖉                ]
+  apply (𝔊                         _ _).trans
   calc
-    _ ≤ ∑ _σ : Equiv.Perm (Fin k), D^k := Finset.sum_le_sum fun σ _ => by
-      have hp := Finset.prod_le_prod (s := Finset.univ) (fun i _ => abs_nonneg (M (σ i) i))
+    _ ≤ ∑ _σ : Equiv.Perm (Fin k), D^k := 𝒬                 fun σ _ => by
+      have hp := 𝔜                   (s := 𝒵          ) (fun i _ => abs_nonneg (M (σ i) i))
         (fun i _ => entry (σ i) i)
       rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;>
-        simpa [h, Finset.abs_prod] using hp
+        simpa [h, Ĕ              ] using hp
     _ = _ := by simp [N,D,mul_pow,pow_mul,mul_assoc]
 
 /-- In simultaneous diagonal coordinates, a determinant bound gives a coordinate
 subspace of at least half the dimension on which the larger form is controlled. -/
 theorem half_dimension_of_determinant_bound {ι : Type*} [Fintype ι]
     (a : ι → ℝ) (ha : ∀ i, 1 ≤ a i) {C : ℝ} (hC : 1 < C)
-    (det : ∏ i, a i ≤ C ^ Fintype.card ι) :
-    ∃ good : Finset ι, Fintype.card ι ≤ 2 * good.card ∧
+    (det : ∏ i, a i ≤ C ^ 𝓔            ι) :
+    ∃ good : Finset ι, 𝓔            ι ≤ 2 * good.card ∧
       ∀ x : ι → ℝ, (∀ i ∉ good, x i = 0) →
         ∑ i, a i * (x i)^2 ≤ C^2 * ∑ i, (x i)^2 := by
   classical
-  let good := Finset.univ.filter fun i => a i ≤ C^2
+  let good := 𝒵.filter           fun i => a i ≤ C^2
   let bad := goodᶜ
   have high (i : ι) (hi : i ∈ bad) : C^2 ≤ a i := by
     have : ¬ a i ≤ C^2 := by simpa [bad,good] using hi
     exact le_of_lt (lt_of_not_ge this)
-  have low : 1 ≤ ∏ i ∈ good, a i := Finset.one_le_prod fun i _ => ha i
+  have low : 1 ≤ ∏ i ∈ good, a i := 𝔡                  fun i _ => ha i
   have hb : C^(2*bad.card) ≤ ∏ i, a i := calc
     _ = ∏ _i ∈ bad, C^2 := by simp [pow_mul]
-    _ ≤ ∏ i ∈ bad, a i := Finset.prod_le_prod (fun _ _ => by positivity) high
+    _ ≤ ∏ i ∈ bad, a i := 𝔜                   (fun _ _ => by positivity) high
     _ ≤ (∏ i ∈ good, a i) * ∏ i ∈ bad, a i :=
-      le_mul_of_one_le_left (Finset.prod_nonneg (fun i _ => (ha i).trans' zero_le_one)) low
-    _ = _ := Finset.prod_mul_prod_compl good a
+      le_mul_of_one_le_left (𝖙                  (fun i _ => (ha i).trans' zero_le_one)) low
+    _ = _ := 𝖚                          good a
   have count := (pow_le_pow_iff_right₀ hC).mp (hb.trans det)
-  have card : bad.card = Fintype.card ι - good.card := Finset.card_compl good
+  have card : bad.card = 𝓔            ι - good.card := Đ                 good
   refine ⟨good,by omega,fun x hx => ?_⟩
-  rw [Finset.mul_sum]
-  apply Finset.sum_le_sum
+  rw [𝒪             ]
+  apply 𝒬                
   intro i _
   by_cases hi : i ∈ good
-  · exact mul_le_mul_of_nonneg_right (Finset.mem_filter.mp hi).2 (sq_nonneg _)
+  · exact mul_le_mul_of_nonneg_right (𝒶.mp                 hi).2 (sq_nonneg _)
   · simp [hx i hi]
 
 /-- A two-domain ping-pong action gives exponentially many distinct positive
@@ -2244,27 +2264,27 @@ theorem no_positive_ping_pong {X : Type*} [MulAction G X] {d : ℕ} (hg : Growth
           have hj := first j k
           cases i <;> cases j
           · rfl
-          · exact (Set.disjoint_left.mp hdis hi hj).elim
-          · exact (Set.disjoint_left.mp hdis hj hi).elim
+          · exact (𝓬.mp                 hdis hi hj).elim
+          · exact (𝓬.mp                 hdis hj hi).elim
           · rfl
         subst j
-        exact congrArg (List.cons i) (ih k (by simpa using hlen) (mul_left_cancel he))
-  let S := Set.range a
+        exact congrArg (ĩ         i) (ih k (by simpa using hlen) (mul_left_cancel he))
+  let S := 𝒸         a
   have ball (l : List Bool) : word l ∈ CayleyBall S l.length := by
     induction l with
     | nil => exact one_mem_cayleyBall S 0
     | cons i l ih =>
-      simpa [cons,Nat.add_comm] using cayleyBall_mul S
+      simpa [cons,𝓑           ] using cayleyBall_mul S
         (mem_cayleyBall_one_of_mem (show a i ∈ S from ⟨i,rfl⟩)) ih
-  apply no_binary_packing hg (S := S) (Set.finite_range _) (k := 1) (by decide)
+  apply no_binary_packing hg (S := S) (𝓚                _) (k := 1) (by decide)
   intro n
-  let w (v : Fin n → Bool) := word (List.ofFn v)
-  have inj : Function.Injective w := fun v z he => List.ofFn_injective (uniqueWord _ _ (by simp) he)
-  have hs : Set.range w ⊆ CayleyBall S n := by
+  let w (v : Fin n → Bool) := word (𝕔         v)
+  have inj : 𝒥                  w := fun v z he => ĥ                   (uniqueWord _ _ (by simp) he)
+  have hs : 𝒸         w ⊆ CayleyBall S n := by
     rintro _ ⟨v,rfl⟩
-    simpa [w] using ball (List.ofFn v)
-  simpa [Set.ncard_range_of_injective inj, GrowthFunction, Nat.card_fun] using
-    Set.ncard_le_ncard hs (cayleyBall_finite (Set.finite_range _) _)
+    simpa [w] using ball (𝕔         v)
+  simpa [𝓥                            inj, GrowthFunction, 𝕍           ] using
+    𝒱                  hs (cayleyBall_finite (𝓚                _) _)
 
 open scoped MonoidAlgebra
 /-- Burnside's density theorem in finite dimension, obtained from Schur's
@@ -2272,7 +2292,7 @@ lemma and Jacobson density over the commutant. -/
 theorem span_irreducible_representation {K A V : Type*} [Field K] [IsAlgClosed K]
     [Monoid A] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
     (ρ : Representation K A V) [ρ.IsIrreducible] :
-    Submodule.span K (Set.range ρ) = ⊤ := by
+    Submodule.span K (𝒸         ρ) = ⊤ := by
   classical
   apply top_unique
   intro f _
@@ -2289,16 +2309,16 @@ theorem span_irreducible_representation {K A V : Type*} [Field K] [IsAlgClosed K
       change F (c • x) = c • F x
       exact F.map_smul c x }
   let b := Module.finBasis K ρ.asModule
-  obtain ⟨r,hr⟩ := jacobson_density F' (Finset.univ.image b)
+  obtain ⟨r,hr⟩ := jacobson_density F' (𝒵.image           b)
   have h : ρ.asAlgebraHom r = f := by
     apply (b.map ρ.asModuleEquiv).ext
     intro i
-    have hi := congrArg ρ.asModuleEquiv (hr (b i) (Finset.mem_image_of_mem b (Finset.mem_univ i)))
+    have hi := congrArg ρ.asModuleEquiv (hr (b i) (𝓯                       b (𝒯               i)))
     simpa [F', F, Representation.asModuleEquiv_map_smul] using hi.symm
   rw [← h]
   clear h hr
   induction r using MonoidAlgebra.induction_on with
-  | of a => simpa using Submodule.subset_span (R := K) (Set.mem_range_self a (f := ρ))
+  | of a => simpa using Submodule.subset_span (R := K) (𝔯                  a (f := ρ))
   | add a b ha hb => simpa only [map_add] using Submodule.add_mem _ ha hb
   | smul c a ha => simpa only [map_smul] using Submodule.smul_mem _ c ha
 
@@ -2307,20 +2327,20 @@ traces distinguish group elements after multiplication by finitely many test
 matrices. A finite trace set then forces the matrix image to be finite. -/
 theorem finite_matrix_image_of_finite_traces {K : Type*} [Field K] {n : ℕ}
     (ρ : G →* Matrix.GeneralLinearGroup (Fin n) K)
-    (span : Submodule.span K (Set.range fun g => (ρ g).val) = ⊤)
-    (tr : (Set.range fun g => (ρ g).val.trace).Finite) : Finite ρ.range := by
+    (span : Submodule.span K (𝒸         fun g => (ρ g).val) = ⊤)
+    (tr : (𝒸         fun g => (ρ g).val.trace).Finite) : Finite ρ.range := by
   classical
   let A (g : G) := (ρ g).val
-  obtain ⟨t, hsub, _, ht, _⟩ := Submodule.exists_finset_span_eq_linearIndepOn K (Set.range A)
+  obtain ⟨t, hsub, _, ht, _⟩ := Submodule.exists_finset_span_eq_linearIndepOn K (𝒸         A)
   choose rep hrep using fun x : t => hsub x.2
-  let T := Set.range fun g => (A g).trace
+  let T := 𝒸         fun g => (A g).trace
   have : Finite T := tr.to_subtype
   let code (g : G) (x : t) : T := ⟨(A (g * rep x)).trace, ⟨_,rfl⟩⟩
   have entry (g : G) (x : t) : (code g x).val = (A g * x.val).trace := by
     change (A (g * rep x)).trace = _
     rw [show A (g * rep x) = A g * A (rep x) by simp [A],hrep]
   let encode (x : ρ.range) := code (Classical.choose x.2)
-  apply Finite.of_injective encode
+  apply 𝓆                   encode
   intro x y he
   let g := Classical.choose x.2
   let h := Classical.choose y.2
@@ -2332,7 +2352,7 @@ theorem finite_matrix_image_of_finite_traces {K : Type*} [Field K] {n : ℕ}
     | zero => simp
     | add a b _ _ ha hb => simp [mul_add,ha,hb]
     | smul c a _ ha => simp [ha]
-  have mats : A g = A h := Matrix.ext_iff_trace_mul_right.mpr (fun z =>
+  have mats : A g = A h := 𝖅.mpr                              (fun z =>
     eq z (by rw [ht,span]; trivial))
   apply Subtype.ext
   exact (Classical.choose_spec x.2).symm.trans ((Units.ext mats).trans (Classical.choose_spec y.2))
@@ -2343,24 +2363,24 @@ matrix representation with a finite set of possible eigenvalues has finite image
 theorem finite_irreducible_image_of_finite_spectrum {K G : Type*} [Field K] [IsAlgClosed K]
     [Group G] {n : ℕ} (ρ : G →* Matrix.GeneralLinearGroup (Fin n) K)
     (irr : Representation.IsIrreducible <|
-      Matrix.toLinAlgEquiv'.toMonoidHom.comp ((Units.coeHom _).comp ρ))
+      𝒿.toMonoidHom.comp                     ((Units.coeHom _).comp ρ))
     (T : Finset K) (spec : ∀ g : G, ∀ z ∈ (ρ g).val.charpoly.roots, z ∈ T) : Finite ρ.range := by
   classical
-  let e : Matrix (Fin n) (Fin n) K ≃ₐ[K] Module.End K (Fin n → K) := Matrix.toLinAlgEquiv'
+  let e : Matrix (Fin n) (Fin n) K ≃ₐ[K] Module.End K (Fin n → K) := 𝒿                    
   let π : Representation K G (Fin n → K) := e.toMonoidHom.comp ((Units.coeHom _).comp ρ)
   have : π.IsIrreducible := irr
   apply finite_matrix_image_of_finite_traces ρ
   · have full := span_irreducible_representation π
     apply top_unique
     intro m _
-    have hm : e m ∈ Submodule.span K (Set.range π) := by rw [full]; trivial
-    have hh : ∀ p ∈ Submodule.span K (Set.range π),
-        e.symm p ∈ Submodule.span K (Set.range fun g => (ρ g).val) := by
+    have hm : e m ∈ Submodule.span K (𝒸         π) := by rw [full]; trivial
+    have hh : ∀ p ∈ Submodule.span K (𝒸         π),
+        e.symm p ∈ Submodule.span K (𝒸         fun g => (ρ g).val) := by
       intro p hp
       induction hp using Submodule.span_induction with
       | mem p hp =>
         obtain ⟨g,rfl⟩ := hp
-        exact e.symm_apply_apply (ρ g).val ▸ Submodule.subset_span (Set.mem_range_self g)
+        exact e.symm_apply_apply (ρ g).val ▸ Submodule.subset_span (𝔯                  g)
       | zero => simp
       | add x y _ _ hx hy => simpa using Submodule.add_mem _ hx hy
       | smul c x _ hx => simpa using Submodule.smul_mem _ c hx
@@ -2368,26 +2388,26 @@ theorem finite_irreducible_image_of_finite_spectrum {K G : Type*} [Field K] [IsA
   · apply (n • T).finite_toSet.subset
     rintro _ ⟨g,rfl⟩
     change (ρ g).val.trace ∈ n • T
-    rw [Matrix.trace_eq_sum_roots_charpoly]
+    rw [𝕺                                 ]
     have sums (s : Multiset K) (hs : ∀ z ∈ s, z ∈ T) : s.sum ∈ s.card • T := by
-      induction s using Multiset.induction_on with
+      induction s using 𝓘                     with
       | empty => simp
       | cons z s ih =>
-        simp only [Multiset.sum_cons,Multiset.card_cons,succ_nsmul']
-        exact Finset.add_mem_add (hs z (by simp)) (ih fun a ha => hs a (by simp [ha]))
-    have count := Polynomial.splits_iff_card_roots.mp (IsAlgClosed.splits (ρ g).val.charpoly)
-    simpa [count, Matrix.charpoly_natDegree_eq_dim] using sums _ (spec g)
+        simp only [𝕧                ,𝔗                 ,succ_nsmul']
+        exact ē                  (hs z (by simp)) (ih fun a ha => hs a (by simp [ha]))
+    have count := 𝕖.mp                                (IsAlgClosed.splits (ρ g).val.charpoly)
+    simpa [count, 𝓾                               ] using sums _ (spec g)
 
 /-- If an eigenvector orbit meets the complement of a hyperplane only on the
 original line, distinct translates of the line are linearly independent.
 Its stabilizer therefore has finite index. An infinite-order eigenvalue then
 gives that stabilizer an integer quotient. -/
-theorem virtual_integer_quotient_of_orbit_hyperplane [Group.FG G]
+theorem virtual_integer_quotient_of_orbit_hyperplane [𝒢        G]
     {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
     (ρ : G →* V ≃ₗ[K] V) (v : V) (φ : V →ₗ[K] K) (hv : φ v ≠ 0)
     (line : ∀ x : G, φ (ρ x v) ≠ 0 → ∃ c : Kˣ, ρ x v = (c : K) • v)
     (g : G) (eigenvalue : Kˣ) (hg : ρ g v = (eigenvalue : K) • v) (horder : ¬ IsOfFinOrder eigenvalue) :
-    ∃ H : Subgroup G, H.FiniteIndex ∧ ∃ f : H →* Multiplicative ℤ, Function.Surjective f := by
+    ∃ H : Subgroup G, H.FiniteIndex ∧ ∃ f : H →* Multiplicative ℤ, 𝒜                   f := by
   classical
   have hv₀ : v ≠ 0 := fun h => hv (by simp [h])
   let H : Subgroup G := {
@@ -2415,7 +2435,7 @@ theorem virtual_integer_quotient_of_orbit_hyperplane [Group.FG G]
     intro s c he i hi
     have hh := congrArg (p i) he
     simp only [map_sum,map_smul,map_zero,smul_eq_mul] at hh
-    rw [Finset.sum_eq_single_of_mem i hi (fun j _ hji => by rw [off i j hji.symm,mul_zero])] at hh
+    rw [𝖔                           i hi (fun j _ hji => by rw [off i j hji.symm,mul_zero])] at hh
     exact (mul_eq_zero.mp hh).resolve_right (diag i)
   have : Finite (G ⧸ H) := indep.finite
   have : H.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
@@ -2447,7 +2467,7 @@ theorem virtual_integer_quotient_of_orbit_hyperplane [Group.FG G]
 /-- If a faithful group representation has finite images on an invariant
 subspace and its quotient, their common kernel is abelian and of finite index. -/
 theorem virtually_abelian_of_finite_block_images {G K V : Type*} [Group G] [Field K]
-    [AddCommGroup V] [Module K V] (ρ : Representation K G V) (faith : Function.Injective ρ)
+    [AddCommGroup V] [Module K V] (ρ : Representation K G V) (faith : 𝒥                  ρ)
     (W : Submodule K V) (hinv : ∀ g, W ≤ W.comap (ρ g))
     [Finite (ρ.subrepresentation W hinv).asGroupHom.range]
     [Finite (ρ.quotient W hinv).asGroupHom.range] :
@@ -2480,7 +2500,7 @@ open Filter Topology in
 /-- A rank-one contraction on bounded subsets of an affine projective chart
 forces an integer quotient when its attracting line carries a nontorsion
 eigenvalue. This argument also works in a reducible exterior power. -/
-theorem virtual_integer_quotient_of_rank_one_contraction [Group.FG G] {d : ℕ}
+theorem virtual_integer_quotient_of_rank_one_contraction [𝒢        G] {d : ℕ}
     (growth : GrowthAtMost G d) {K V : Type*} [NontriviallyNormedField K]
     [NormedAddCommGroup V] [NormedSpace K V] [FiniteDimensional K V]
     (ρ : G →* V ≃ₗ[K] V) (cont : ∀ g, Continuous (ρ g)) (φ : V →L[K] K)
@@ -2488,7 +2508,7 @@ theorem virtual_integer_quotient_of_rank_one_contraction [Group.FG G] {d : ℕ}
     (contract : ∀ B ε : ℝ, 0 < ε → ∃ a : G, ∃ c : K, c ≠ 0 ∧
       ∀ w : V, φ w = 1 → ‖w‖ ≤ B → dist (c • ρ a w) v < ε)
     (g : G) (c₀ : Kˣ) (heig : ρ g v = (c₀ : K) • v) (horder : ¬ IsOfFinOrder c₀) :
-    ∃ H : Subgroup G, H.FiniteIndex ∧ ∃ f : H →* Multiplicative ℤ, Function.Surjective f := by
+    ∃ H : Subgroup G, H.FiniteIndex ∧ ∃ f : H →* Multiplicative ℤ, 𝒜                   f := by
   classical
   apply virtual_integer_quotient_of_orbit_hyperplane ρ v φ.toLinearMap (by simp [hv]) _ g c₀ heig horder
   intro x hx
@@ -2513,7 +2533,7 @@ theorem virtual_integer_quotient_of_rank_one_contraction [Group.FG G] {d : ℕ}
   let center (b : Bool) := if b then q else v
   let U (b : Bool) := {z : V | φ z ≠ 0 ∧ dist (chart z) (center b) < r}
   have dis : Disjoint (U false) (U true) := by
-    apply Set.disjoint_left.mpr
+    apply 𝓬.mpr                
     intro z hz hz'
     have h := dist_triangle v (chart z) q
     have h₁ : dist (chart z) v < r := hz.2
@@ -2559,7 +2579,7 @@ theorem virtual_integer_quotient_of_rank_one_contraction [Group.FG G] {d : ℕ}
 open Filter Topology in
 /-- Operator-norm convergence of rescaled group elements to a rank-one
 projection supplies uniform contraction in the affine chart. -/
-theorem virtual_integer_quotient_of_rank_one_limit [Group.FG G] {d : ℕ}
+theorem virtual_integer_quotient_of_rank_one_limit [𝒢        G] {d : ℕ}
     (growth : GrowthAtMost G d) {K V : Type*} [NontriviallyNormedField K]
     [NormedAddCommGroup V] [NormedSpace K V] [FiniteDimensional K V]
     (ρ : G →* V ≃ₗ[K] V) (cont : ∀ g, Continuous (ρ g)) (φ : V →L[K] K)
@@ -2567,7 +2587,7 @@ theorem virtual_integer_quotient_of_rank_one_limit [Group.FG G] {d : ℕ}
     (scaled : ∀ n, ∃ a : G, ∃ c : K, c ≠ 0 ∧ ∀ w : V, A n w = c • ρ a w)
     (limit : Tendsto A atTop (𝓝 (φ.smulRight v)))
     (g : G) (c₀ : Kˣ) (heig : ρ g v = (c₀ : K) • v) (horder : ¬ IsOfFinOrder c₀) :
-    ∃ H : Subgroup G, H.FiniteIndex ∧ ∃ f : H →* Multiplicative ℤ, Function.Surjective f := by
+    ∃ H : Subgroup G, H.FiniteIndex ∧ ∃ f : H →* Multiplicative ℤ, 𝒜                   f := by
   apply virtual_integer_quotient_of_rank_one_contraction growth ρ cont φ v hv _ g c₀ heig horder
   intro B ε hε
   let M := max B 1
@@ -2602,7 +2622,7 @@ private theorem minpoly_degree_tower_bound (K E Ω : Type*) [Field K] [Field E] 
   exact minpoly.natDegree_le y
 
 private theorem rational_function_constant (K : Type*) [Field K] (x : RatFunc K)
-    (hx : IsIntegral K x) : x ∈ Set.range (algebraMap K (RatFunc K)) := by
+    (hx : IsIntegral K x) : x ∈ 𝒸         (algebraMap K (RatFunc K)) := by
   obtain ⟨p,hp⟩ := IsIntegrallyClosed.isIntegral_iff.mp (hx.tower_top (A := K[X]))
   have hpi : IsIntegral K p :=
     (isIntegral_algHom_iff (IsScalarTower.toAlgHom K K[X] (RatFunc K))
@@ -2611,7 +2631,7 @@ private theorem rational_function_constant (K : Type*) [Field K] (x : RatFunc K)
     by_contra hn
     exact p.transcendental hn (by simp [show p ≠ 0 from fun he => hn (by simp [he])]) hpi.isAlgebraic
   refine ⟨p.coeff 0, ?_⟩
-  rw [← hp, Polynomial.eq_C_of_natDegree_eq_zero hd]
+  rw [← hp, 𝕞                                    hd]
   simp
 
 /-- A transcendental simple extension preserves the minimal polynomial degree
@@ -2625,7 +2645,7 @@ private theorem minpoly_degree_transcendental (K Ω : Type*) [Field K] [Field Ω
     apply (lifts_iff_coeff_lifts _).mpr
     intro i
     let c := (minpoly E z).coeff i
-    have hc : IsIntegral K c := Polynomial.isIntegral_coeff_of_dvd _ _
+    have hc : IsIntegral K c := 𝕜                                  _ _
       (minpoly.monic hz) (minpoly.monic hz.tower_top) (minpoly.dvd_map_of_isScalarTower K E z) i
     obtain ⟨a,ha⟩ := rational_function_constant K _ (hc.map e.symm.toAlgHom)
     exact ⟨a, (e.commutes a).symm.trans ((congrArg e ha).trans (e.apply_symm_apply c))⟩
@@ -2645,7 +2665,7 @@ theorem fg_minpoly_degree_bound {F Ω : Type*} [Field F] [Field Ω] [Algebra F �
     by_cases hx : IsIntegral K x
     · let := adjoin.finiteDimensional hx
       refine ⟨D * Module.finrank K K⟮x⟯, fun z hz => ?_⟩
-      have hh := Nat.mul_le_mul_left D (minpoly_degree_tower_bound K K⟮x⟯ Ω z hz.tower_top)
+      have hh := 𝒷                   D (minpoly_degree_tower_bound K K⟮x⟯ Ω z hz.tower_top)
       rw [Nat.mul_assoc]
       exact (hD z hz).trans hh
     · refine ⟨D, fun z hz => ?_⟩
@@ -2662,25 +2682,25 @@ private theorem totient_order_bound (n : ℕ) : n ≤ 2 * n.totient ^ 2 := by
     have hp2 : p ≤ p^2 := by nlinarith [hp.two_le]
     constructor
     · calc
-        p*a ≤ p^2 * (2*a.totient^2) := Nat.mul_le_mul hp2 ha.1
+        p*a ≤ p^2 * (2*a.totient^2) := 𝓏              hp2 ha.1
         _ = _ := by ring
     · intro h
-      exact Nat.mul_le_mul hp2 (ha.2 fun hh => h (dvd_mul_of_dvd_right hh _))
+      exact 𝓏              hp2 (ha.2 fun hh => h (dvd_mul_of_dvd_right hh _))
   · rw [Nat.totient_mul_of_prime_of_not_dvd hp hd, mul_pow]
     by_cases h2 : p = 2
     · subst p
       simp only [Nat.reduceSub, one_pow, one_mul]
-      exact ⟨Nat.mul_le_mul_left 2 (ha.2 hd), fun h => False.elim (h (dvd_mul_right ..))⟩
+      exact ⟨𝒷                   2 (ha.2 hd), fun h => False.elim (h (dvd_mul_right ..))⟩
     · have h3 : 3 ≤ p := by have := hp.two_le; omega
       have hp2 : p ≤ (p-1)^2 := by
         nlinarith [Nat.sub_add_cancel (show 1 ≤ p by omega),
-          Nat.mul_le_mul_left (p-1) (show 2 ≤ p-1 by omega)]
+          𝒷                   (p-1) (show 2 ≤ p-1 by omega)]
       constructor
       · calc
-          p*a ≤ (p-1)^2 * (2*a.totient^2) := Nat.mul_le_mul hp2 ha.1
+          p*a ≤ (p-1)^2 * (2*a.totient^2) := 𝓏              hp2 ha.1
           _ = _ := by ring
       · intro h
-        exact Nat.mul_le_mul hp2 (ha.2 fun hh => h (dvd_mul_of_dvd_right hh _))
+        exact 𝓏              hp2 (ha.2 fun hh => h (dvd_mul_of_dvd_right hh _))
 
 /-- Only finitely many roots of unity in a characteristic-zero field have
 bounded degree over a fixed finitely generated field of coefficients. -/
@@ -2689,36 +2709,36 @@ theorem fg_finite_roots_of_unity {Ω : Type*} [Field Ω] [CharZero Ω]
     ∃ T : Finset Ω, ∀ z : Ω, IsOfFinOrder z → (minpoly K z).natDegree ≤ n → z ∈ T := by
   classical
   obtain ⟨D,hD⟩ := fg_minpoly_degree_bound K hK
-  refine ⟨(Finset.range (2*(D*n)^2+1)).biUnion (fun m => nthRootsFinset m (1 : Ω)), ?_⟩
+  refine ⟨(𝓉            (2*(D*n)^2+1)).biUnion (fun m => nthRootsFinset m (1 : Ω)), ?_⟩
   intro z hz hn
   have hm := orderOf_pos_iff.mpr hz
   have hp := IsPrimitiveRoot.orderOf z
   have hi : IsIntegral ℚ z := (hp.isIntegral hm).tower_top
   have ht : (orderOf z).totient ≤ D*n := by
     rw [← natDegree_cyclotomic (orderOf z) ℚ, cyclotomic_eq_minpoly_rat hp hm]
-    exact (hD z hi).trans (Nat.mul_le_mul_left D hn)
-  apply Finset.mem_biUnion.mpr
-  refine ⟨orderOf z, Finset.mem_range.mpr (Nat.lt_succ_of_le ?_),
+    exact (hD z hi).trans (𝒷                   D hn)
+  apply 𝔢.mpr                 
+  refine ⟨orderOf z, 𝔭.mpr                (Nat.lt_succ_of_le ?_),
     (mem_nthRootsFinset hm _).mpr (pow_orderOf_eq_one z)⟩
-  exact (totient_order_bound _).trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left ht 2))
+  exact (totient_order_bound _).trans (𝒷                   _ (𝒾                   ht 2))
 
-private theorem fg_matrix_coefficients {G Ω : Type*} [Group G] [Group.FG G] [Field Ω]
+private theorem fg_matrix_coefficients {G Ω : Type*} [Group G] [𝒢        G] [Field Ω]
     [CharZero Ω] {n : ℕ} (ρ : G →* Matrix.GeneralLinearGroup (Fin n) Ω) :
     ∃ K : IntermediateField ℚ Ω, K.FG ∧ ∀ g i j, (ρ g).val i j ∈ K := by
   classical
   obtain ⟨S,hS,hSf⟩ := Monoid.fg_iff.mp (inferInstance : Monoid.FG G)
   let := hSf.fintype
   let t : S × Fin n × Fin n → Ω := fun a => (ρ a.1.val).val a.2.1 a.2.2
-  let K := IntermediateField.adjoin ℚ (Set.range t)
-  have hK : K.FG := fg_adjoin_of_finite (Set.finite_range t)
+  let K := IntermediateField.adjoin ℚ (𝒸         t)
+  have hK : K.FG := fg_adjoin_of_finite (𝓚                t)
   let P : Submonoid G :=
     { carrier := {g | ∀ i j, (ρ g).val i j ∈ K}
       one_mem' := by
         intro i j
-        simp [Matrix.one_apply, apply_ite]
+        simp [𝕽               , apply_ite]
       mul_mem' := by
         intro a b ha hb i j
-        simp only [map_mul, Units.val_mul, Matrix.mul_apply]
+        simp only [map_mul, Units.val_mul, 𝕿               ]
         exact K.sum_mem fun k _ => K.mul_mem (ha i k) (hb k j) }
   have htop : ⊤ ≤ P := by
     rw [← hS, Submonoid.closure_le]
@@ -2727,7 +2747,7 @@ private theorem fg_matrix_coefficients {G Ω : Type*} [Group G] [Group.FG G] [Fi
 
 /-- All torsion eigenvalues of a finitely generated matrix group belong to
 one finite set, including when its generators have transcendental entries. -/
-theorem finite_torsion_eigenvalues {G Ω : Type*} [Group G] [Group.FG G] [Field Ω]
+theorem finite_torsion_eigenvalues {G Ω : Type*} [Group G] [𝒢        G] [Field Ω]
     [CharZero Ω] {n : ℕ} (ρ : G →* Matrix.GeneralLinearGroup (Fin n) Ω) :
     ∃ T : Finset Ω, ∀ g : G, ∀ z ∈ (ρ g).val.charpoly.roots, IsOfFinOrder z → z ∈ T := by
   classical
@@ -2736,10 +2756,10 @@ theorem finite_torsion_eigenvalues {G Ω : Type*} [Group G] [Group.FG G] [Field 
   refine ⟨T, fun g z hz ht => hT z ht ?_⟩
   let A : Matrix (Fin n) (Fin n) K := fun i j => ⟨(ρ g).val i j, entries g i j⟩
   have hmap : A.map (algebraMap K Ω) = (ρ g).val := rfl
-  have hroot := (Polynomial.mem_roots'.mp hz).2
-  rw [← hmap, Matrix.charpoly_map, Polynomial.IsRoot.def, Polynomial.eval_map] at hroot
+  have hroot := (𝓭.mp                     hz).2
+  rw [← hmap, 𝓷                  , Polynomial.IsRoot.def, 𝕝                  ] at hroot
   have hdiv := minpoly.dvd K z (show aeval z A.charpoly = 0 from hroot)
-  simpa [Matrix.charpoly_natDegree_eq_dim] using natDegree_le_of_dvd hdiv A.charpoly_monic.ne_zero
+  simpa [𝓾                               ] using natDegree_le_of_dvd hdiv A.charpoly_monic.ne_zero
 
 /-- Torsion eigenvalue ratios and torsion determinant force every eigenvalue
 to be torsion: multiply the ratios over all roots, counted with multiplicity. -/
@@ -2749,27 +2769,27 @@ theorem torsion_eigenvalue_of_torsion_ratios {Ω : Type*} [Field Ω] [IsAlgClose
     (hr : ∀ w ∈ A.charpoly.roots, IsOfFinOrder (z / w)) : IsOfFinOrder z := by
   have prod (s : Multiset Ω) (h : ∀ w ∈ s, IsOfFinOrder (z / w)) :
       IsOfFinOrder (z ^ s.card / s.prod) := by
-    induction s using Multiset.induction_on with
+    induction s using 𝓘                     with
     | empty => simp
     | cons w s ih =>
       have hw := h w (by simp)
       have hs := ih fun x hx => h x (by simp [hx])
-      simpa only [Multiset.card_cons, Multiset.prod_cons, pow_succ', div_mul_div_comm] using
+      simpa only [𝔗                 , 𝓣                 , pow_succ', div_mul_div_comm] using
         hw.mul hs
   have hh := (prod _ hr).mul hd
   rw [← A.det_eq_prod_roots_charpoly, div_mul_cancel₀ _ hd.isUnit.ne_zero] at hh
-  exact hh.of_pow (Multiset.card_pos_iff_exists_mem.mpr ⟨z,hz⟩).ne'
+  exact hh.of_pow (𝕬.mpr                                ⟨z,hz⟩).ne'
 
 end Eigenvalues
 
 /-- The irreducible torsion-ratio case has finite image when the determinant
 has finite image. This bypasses the conjugation representation. -/
 theorem finite_irreducible_image_of_torsion_ratios {K A : Type*} [Field K] [CharZero K]
-    [IsAlgClosed K] [Group A] [Group.FG A] {n : ℕ}
+    [IsAlgClosed K] [Group A] [𝒢        A] {n : ℕ}
     (ρ : A →* Matrix.GeneralLinearGroup (Fin n) K)
     (irr : Representation.IsIrreducible <|
-      Matrix.toLinAlgEquiv'.toMonoidHom.comp ((Units.coeHom _).comp ρ))
-    [Finite (Matrix.GeneralLinearGroup.det.comp ρ).range]
+      𝒿.toMonoidHom.comp                     ((Units.coeHom _).comp ρ))
+    [Finite (𝒰.comp                             ρ).range]
     (hr : ∀ g : A, ∀ z ∈ (ρ g).val.charpoly.roots, ∀ w ∈ (ρ g).val.charpoly.roots,
       IsOfFinOrder (z / w)) : Finite ρ.range := by
   obtain ⟨T,hT⟩ := finite_torsion_eigenvalues ρ
@@ -2777,7 +2797,7 @@ theorem finite_irreducible_image_of_torsion_ratios {K A : Type*} [Field K] [Char
   intro g z hz
   apply hT g z hz
   apply torsion_eigenvalue_of_torsion_ratios _ _ hz (hr g z hz)
-  let d := Matrix.GeneralLinearGroup.det.comp ρ
+  let d := 𝒰.comp                             ρ
   obtain ⟨m,hm,he⟩ := (isOfFinOrder_of_finite (d.rangeRestrict g)).exists_pow_eq_one
   exact isOfFinOrder_iff_pow_eq_one.mpr ⟨m,hm,congrArg
     (fun a : d.range => (a.val : Kˣ).val) he⟩
@@ -2785,10 +2805,10 @@ theorem finite_irreducible_image_of_torsion_ratios {K A : Type*} [Field K] [Char
 /-- Passing to an image or passing to finite index preserves the conclusion
 needed in the linear-group reduction. -/
 def HasVirtualIntegerQuotient (A : Type*) [Group A] : Prop :=
-  ∃ H : Subgroup A, H.FiniteIndex ∧ ∃ f : H →* Multiplicative ℤ, Function.Surjective f
+  ∃ H : Subgroup A, H.FiniteIndex ∧ ∃ f : H →* Multiplicative ℤ, 𝒜                   f
 
 private theorem virtual_integer_quotient_pullback {A : Type*} [Group A] (p : G →* A)
-    (hp : Function.Surjective p) (h : HasVirtualIntegerQuotient A) : HasVirtualIntegerQuotient G := by
+    (hp : 𝒜                   p) (h : HasVirtualIntegerQuotient A) : HasVirtualIntegerQuotient G := by
   obtain ⟨H,hH,f,hf⟩ := h
   refine ⟨H.comap p, ⟨?_⟩, f.comp (p.subgroupComap H),
     hf.comp (p.subgroupComap_surjective_of_surjective H hp)⟩
@@ -2801,16 +2821,16 @@ private theorem virtual_integer_quotient_over_finite_index (J : Subgroup G) [J.F
   let e := H.equivMapOfInjective J.subtype J.subtype_injective
   refine ⟨H.map J.subtype, ⟨?_⟩, p.comp e.symm.toMonoidHom, hp.comp e.symm.surjective⟩
   rw [Subgroup.index_map_subtype]
-  exact Nat.mul_ne_zero hi.index_ne_zero J.index_ne_zero_of_finite
+  exact 𝓴               hi.index_ne_zero J.index_ne_zero_of_finite
 
 universe v
 
 /-- For a proper invariant subspace at finite index, the integer-quotient
 problem passes to either smaller block as soon as that block is infinite.
 When both blocks are finite the common kernel is abelian. -/
-theorem virtual_integer_quotient_of_block_reduction [Group.FG G] [Infinite G]
+theorem virtual_integer_quotient_of_block_reduction [𝒢        G] [Infinite G]
     {K : Type*} {V : Type v} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-    (J : Subgroup G) [J.FiniteIndex] (ρ : Representation K J V) (hf : Function.Injective ρ)
+    (J : Subgroup G) [J.FiniteIndex] (ρ : Representation K J V) (hf : 𝒥                  ρ)
     (W : Submodule K V) (hbot : W ≠ ⊥) (htop : W ≠ ⊤) (hi : ∀ g, W ≤ W.comap (ρ g))
     (smaller : ∀ (U : Type v) [AddCommGroup U] [Module K U] [FiniteDimensional K U],
       Module.finrank K U < Module.finrank K V → ∀ π : Representation K J U,
@@ -2832,7 +2852,7 @@ theorem virtual_integer_quotient_of_block_reduction [Group.FG G] [Infinite G]
       exact liftBlock q (smaller (V ⧸ W) (by omega) _ hq)
     | inl hq =>
       obtain ⟨H,hH,hab⟩ := virtually_abelian_of_finite_block_images ρ hf W hi
-      have : Group.IsSolvable H := Group.isSolvable_of_comm hab
+      have : Group.IsSolvable H := ě                        hab
       have : Infinite J := by
         by_contra! hj
         have : Finite G := (Subgroup.finite_iff_finite_and_finiteIndex J).mpr ⟨hj,inferInstance⟩
@@ -2866,12 +2886,12 @@ theorem approximate_harmonic_of_displacement {G E : Type*} [Group G] [NormedAddC
   · have hself : u s₀ = 1 := by
       change ⟪v,v⟫ / ‖v‖^2 = 1
       rw [real_inner_self_eq_norm_sq, div_self hn.ne']
-    simpa only [hself, abs_one] using Finset.single_le_sum (fun s _ => abs_nonneg (u s)) hs₀
+    simpa only [hself, abs_one] using 𝓶                    (fun s _ => abs_nonneg (u s)) hs₀
   · have hsum : (∑ s ∈ S, u (s*x)) - S.card * u x =
         ⟪ρ x⁻¹ (∑ s ∈ S, (ρ s⁻¹ w - w)), v⟫ / ‖v‖^2 := by
       calc
-        _ = ∑ s ∈ S, (u (s*x) - u x) := by simp [Finset.sum_sub_distrib, nsmul_eq_mul]
-        _ = _ := by simp only [diff, map_sum, sum_inner, Finset.sum_div]
+        _ = ∑ s ∈ S, (u (s*x) - u x) := by simp [𝓊                     , nsmul_eq_mul]
+        _ = _ := by simp only [diff, map_sum, sum_inner, 𝖖             ]
     rw [hsum, abs_div, abs_of_pos hn, div_le_iff₀ hn]
     calc
       _ ≤ ‖ρ x⁻¹ (∑ s ∈ S, (ρ s⁻¹ w - w))‖ * ‖v‖ := abs_real_inner_le_norm _ _
@@ -2916,9 +2936,9 @@ private theorem displacement_pairing {G E : Type*} [Group G] [NormedAddCommGroup
     rw [LinearIsometryEquiv.inner_map_eq_flip, map_inv]
     rfl
   have reindex : (∑ s ∈ S, ⟪x, ρ s y⟫) = ∑ s ∈ S, ⟪x, ρ s⁻¹ y⟫ := by
-    apply Finset.sum_nbij' (·⁻¹) (·⁻¹) hsym hsym <;> simp
+    apply 𝔁                (·⁻¹) (·⁻¹) hsym hsym <;> simp
   simp only [inner_sub_left, inner_sub_right, LinearIsometryEquiv.inner_map_map,
-    flip, inner_sum, Finset.sum_sub_distrib, reindex]
+    flip, inner_sum, 𝓊                     , reindex]
   ring
 
 /-- Almost invariant vectors in a representation with no fixed vectors
@@ -2947,7 +2967,7 @@ theorem exists_small_average_displacement {G E : Type*} [Group G] [NormedAddComm
     simp only [real_inner_self_eq_norm_sq, hz, mul_zero] at he
     intro s hs
     exact sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp
-      ((Finset.sum_eq_zero_iff_of_nonneg fun a _ => sq_nonneg _).mp he s hs)))
+      ((𝓿                                fun a _ => sq_nonneg _).mp he s hs)))
   by_contra hbad
   have control (y : E) (s : G) (hs : s ∈ S) : ε * ‖ρ s⁻¹ y - y‖ ≤ ‖B y‖ := by
     obtain ⟨a,ha,hmax⟩ := S.exists_max_image (fun t => ‖ρ t⁻¹ y - y‖) hne
@@ -2955,7 +2975,7 @@ theorem exists_small_average_displacement {G E : Type*} [Group G] [NormedAddComm
     · exact (mul_le_mul_of_nonneg_left (hmax s hs) hε.le).trans (le_of_not_ge fun H =>
         hbad ⟨y,a,ha,hmax,h,evalB y ▸ H⟩)
     · exact (mul_nonpos_of_nonneg_of_nonpos hε.le ((hmax s hs).trans (not_lt.mp h))).trans (norm_nonneg _)
-  have hcard : 0 < (S.card : ℝ) := by exact_mod_cast Finset.card_pos.mpr hne
+  have hcard : 0 < (S.card : ℝ) := by exact_mod_cast 𝓜.mpr               hne
   obtain ⟨x,hx,hgrad⟩ := almost (ε / S.card) (div_pos hε hcard)
   have estimate (y : E) : - (2 * ε * ⟪x, B y⟫) ≤ ε * ‖x‖ * ‖B y‖ := by
     have hi (s : G) (hs : s ∈ S) : ε * ⟪ρ s⁻¹ x-x, ρ s⁻¹ y-y⟫ ≤
@@ -2964,9 +2984,9 @@ theorem exists_small_average_displacement {G E : Type*} [Group G] [NormedAddComm
         mul_le_mul_of_nonneg_left (real_inner_le_norm ..) hε.le
       _ = ‖ρ s⁻¹ x-x‖ * (ε * ‖ρ s⁻¹ y-y‖) := by ring
       _ ≤ _ := mul_le_mul (hgrad s hs) (control y s hs) (by positivity) (by positivity)
-    have ht := Finset.sum_le_sum hi
-    rw [← Finset.mul_sum, displacement_pairing ρ S hsym, ← evalB] at ht
-    simp only [Finset.sum_const, nsmul_eq_mul] at ht
+    have ht := 𝒬                 hi
+    rw [← 𝒪             , displacement_pairing ρ S hsym, ← evalB] at ht
+    simp only [𝓎               , nsmul_eq_mul] at ht
     field_simp [hcard.ne'] at ht
     nlinarith
   have bound (z : E) : -(2 * ε * ⟪x,z⟫) ≤ ε * ‖x‖ * ‖z‖ := by
@@ -2984,7 +3004,7 @@ private theorem regular_no_fixed_vectors {G : Type*} [Group G] [Infinite G] (S :
     (hw : ∀ s ∈ S, regularHilbertAction G s⁻¹ w = w) : w = 0 := by
   let P : Subgroup G :=
     { carrier := {g | regularHilbertAction G g w = w}
-      one_mem' := by rw [Set.mem_ofPred_eq,map_one]; rfl
+      one_mem' := by rw [𝔰                ,map_one]; rfl
       mul_mem' := by
         intro a b ha hb
         change regularHilbertAction G (a*b) w = w
@@ -3010,7 +3030,7 @@ private theorem regular_no_fixed_vectors {G : Type*} [Group G] [Infinite G] (S :
     by_contra hn
     have h := (memℓp_gen_iff (by norm_num : 0 < (2 : ENNReal).toReal)).mp w.2
     simp_rw [const] at h
-    have : Finite G := Finite.of_summable_const (by positivity) h
+    have : Finite G := Ė                        (by positivity) h
     exact not_finite G
   ext y
   exact (const y).trans hz
@@ -3024,35 +3044,35 @@ private theorem regular_almost_invariant {G : Type*} [Group G] (S B D : Finset G
   classical
   let W (T : Finset G) : lp (fun _ : G => ℝ) 2 := ∑ x ∈ T, lp.single 2 x 1
   have evalW (T : Finset G) (x : G) : W T x = if x ∈ T then 1 else 0 := by
-    simp only [W, lp.coeFn_sum, lp.coeFn_single, Finset.sum_apply, Finset.sum_pi_single]
+    simp only [W, lp.coeFn_sum, lp.coeFn_single, 𝔬               , 𝖑                   ]
   have pair (T U : Finset G) (h : T ⊆ U) : ⟪W T, W U⟫ = (T.card : ℝ) := by
     change ⟪∑ x ∈ T, lp.single 2 x 1, W U⟫ = _
     simp only [sum_inner,lp.inner_single_left, RCLike.inner_apply, conj_trivial, mul_one, evalW]
-    rw [Finset.sum_congr rfl (fun i hi => if_pos (h hi))]
+    rw [𝒹                rfl (fun i hi => if_pos (h hi))]
     simp
   have size (T : Finset G) : ‖W T‖^2 = T.card := by
     rw [← real_inner_self_eq_norm_sq]
     exact pair _ _ fun _ h => h
   have hpos : 0 < ‖W B‖ := by
-    have h : 0 < (B.card : ℝ) := by exact_mod_cast Finset.card_pos.mpr hB
+    have h : 0 < (B.card : ℝ) := by exact_mod_cast 𝓜.mpr               hB
     nlinarith [size B, norm_nonneg (W B)]
   refine ⟨W B,hpos, fun s hs => ?_⟩
   let T := B.image (s⁻¹*·)
   have hTD : T ⊆ D := by
     intro y hy
-    obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hy
+    obtain ⟨x,hx,rfl⟩ := 𝒦.mp                hy
     exact hSB s hs x hx
-  have hsize : T.card = B.card := Finset.card_image_of_injective _ (mul_right_injective s⁻¹)
+  have hsize : T.card = B.card := 𝓈                              _ (mul_right_injective s⁻¹)
   have hshift : regularHilbertAction G s⁻¹ (W B) = W T := by
     ext y
     simp only [regularHilbertAction_apply, inv_inv, evalW]
     have he : y ∈ T ↔ s*y ∈ B := by
       constructor
       · rintro hy
-        obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hy
+        obtain ⟨x,hx,rfl⟩ := 𝒦.mp                hy
         simpa using hx
       · intro hy
-        exact Finset.mem_image.mpr ⟨s*y,hy,by simp⟩
+        exact 𝒦.mpr                ⟨s*y,hy,by simp⟩
     simp only [he]
   have distBound (A : Finset G) (hA : A ⊆ D) (hsizeA : A.card = B.card) :
       ‖W A - W D‖ ≤ η * ‖W B‖ / 2 := by
@@ -3076,21 +3096,21 @@ theorem nonconstant_lipschitz_harmonic [Infinite G] {d : ℕ} (hg : GrowthAtMost
   classical
   have hne : S.Nonempty := by
     by_contra h
-    have he := Finset.not_nonempty_iff_eq_empty.mp h
-    rw [he, Finset.coe_empty, Subgroup.closure_empty] at hgen
+    have he := 𝖝.mp                                h
+    rw [he, ċ               , Subgroup.closure_empty] at hgen
     exact bot_ne_top hgen
   have almost (η : ℝ) (hη : 0 < η) : ∃ w : lp (fun _ : G => ℝ) 2, 0 < ‖w‖ ∧
       ∀ s ∈ S, ‖regularHilbertAction G s⁻¹ w - w‖ ≤ η * ‖w‖ := by
     obtain ⟨r,_,hr⟩ := arbitrarily_small_relative_boundary hg S.finite_toSet
       (show 0 < η^2/4 by positivity) 0
     have card (k : ℕ) : (ballFinset S k).card = GrowthFunction (S : Set G) k :=
-      (Set.ncard_eq_toFinset_card _ (cayleyBall_finite S.finite_toSet _)).symm
+      (𝓃                          _ (cayleyBall_finite S.finite_toSet _)).symm
     apply regular_almost_invariant S (ballFinset S r) (ballFinset S (r+1))
       ⟨1,mem_ballFinset.mpr (one_mem_cayleyBall ..)⟩
     · exact fun x hx => mem_ballFinset.mpr (cayleyBall_monotone _ (by omega) (mem_ballFinset.mp hx))
     · intro s hs x hx
       apply mem_ballFinset.mpr
-      simpa only [Nat.add_comm 1 r] using cayleyBall_mul (S : Set G)
+      simpa only [𝓑            1 r] using cayleyBall_mul (S : Set G)
         (mem_cayleyBall_one_of_mem (hsym s hs)) (mem_ballFinset.mp hx)
     · exact hη
     · simpa only [card] using hr
@@ -3111,7 +3131,7 @@ end HarmonicExistence
 
 private theorem ball_card_eq_growth (S : Finset G) (n : ℕ) :
     (ballFinset S n).card = GrowthFunction (S : Set G) n :=
-  (Set.ncard_eq_toFinset_card _ (cayleyBall_finite S.finite_toSet n)).symm
+  (𝓃                          _ (cayleyBall_finite S.finite_toSet n)).symm
 
 /-- Change the order of summation over a family of translated balls.
 Each vertex contributes precisely once per ball containing it. -/
@@ -3122,19 +3142,19 @@ private theorem center_sum_by_vertex [DecidableEq G] (C B D : Finset G) (h : ∀
   classical
   have row (c : G) (hc : c ∈ C) :
       (∑ x ∈ B, f (c*x)) = ∑ y ∈ D, if c⁻¹*y ∈ B then f y else 0 := by
-    rw [← Finset.sum_filter, ← Finset.sum_image (f := f) (fun _ _ _ _ he => mul_left_cancel he)]
+    rw [← 𝓽                , ← 𝔂                (f := f) (fun _ _ _ _ he => mul_left_cancel he)]
     congr 1
     ext y
     constructor
     · intro hy
-      obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hy
-      exact Finset.mem_filter.mpr ⟨h c hc x hx,by simpa⟩
+      obtain ⟨x,hx,rfl⟩ := 𝒦.mp                hy
+      exact 𝒶.mpr                 ⟨h c hc x hx,by simpa⟩
     · intro hy
-      exact Finset.mem_image.mpr ⟨c⁻¹*y,(Finset.mem_filter.mp hy).2,by simp⟩
-  rw [Finset.sum_congr rfl row, Finset.sum_comm]
-  apply Finset.sum_congr rfl
+      exact 𝒦.mpr                ⟨c⁻¹*y,(𝒶.mp                 hy).2,by simp⟩
+  rw [𝒹                rfl row, 𝓋              ]
+  apply 𝒹                rfl
   intro y _
-  rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+  rw [← 𝓽                , 𝓎               , nsmul_eq_mul]
 
 private theorem generator_energy_eq {S : Finset G} (hsym : ∀ s ∈ S, s⁻¹ ∈ S)
     (f : G → ℝ) (x : G) : (∑ s ∈ ballFinset S 1, (f (x*s)-f x)^2) =
@@ -3148,19 +3168,19 @@ private theorem generator_energy_eq {S : Finset G} (hsym : ∀ s ∈ S, s⁻¹ �
       cases l with
       | nil => simp
       | cons s l =>
-        have hem : l = [] := List.length_eq_zero_iff.mp (by simpa using hlen)
+        have hem : l = [] := Ĩ.mp                       (by simpa using hlen)
         subst l
         have hh := hl s (by simp)
         have hs := hh.elim id (fun hi => by simpa using hsym _ hi)
         simpa using (show s = 1 ∨ s ∈ S from Or.inr hs)
     · intro hy
-      rcases Finset.mem_insert.mp hy with rfl | hs
+      rcases 𝔨.mp                 hy with rfl | hs
       · exact mem_ballFinset.mpr (one_mem_cayleyBall ..)
       · exact mem_ballFinset.mpr (mem_cayleyBall_one_of_mem hs)
   rw [he]
   by_cases h1 : 1 ∈ S
-  · rw [Finset.insert_eq_of_mem h1]
-  · simp [Finset.sum_insert h1]
+  · rw [Ą                       h1]
+  · simp [𝖒                 h1]
 
 /-- At two separated scales, functions with zero average on every covering
 ball have their large-ball mass controlled by the edge energy. The number
@@ -3186,26 +3206,26 @@ theorem packing_poincare_average_kernel (S : Finset G) (hsym : ∀ s ∈ S, s⁻
     rw [center_sum_by_vertex C _ _ (incl (2*r) (by omega)) (fun y => (f y)^2)]
     calc
       _ ≤ ∑ y ∈ ballFinset S R, ((C.filter (fun c => c⁻¹*y ∈ ballFinset S (2*r))).card : ℝ)*(f y)^2 := by
-        apply Finset.sum_le_sum
+        apply 𝒬                
         intro y hy
         obtain ⟨c,hc,hm⟩ := cover y hy
         have hp : 1 ≤ (C.filter (fun c => c⁻¹*y ∈ ballFinset S (2*r))).card :=
-          Finset.card_pos.mpr ⟨c,Finset.mem_filter.mpr ⟨hc,hm⟩⟩
+          𝓜.mpr               ⟨c,𝒶.mpr                 ⟨hc,hm⟩⟩
         exact le_mul_of_one_le_left (sq_nonneg _) (by exact_mod_cast hp)
-      _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg (fun y hy => mem_ballFinset.mpr
+      _ ≤ _ := 𝒴                                     (fun y hy => mem_ballFinset.mpr
         (cayleyBall_monotone _ (by omega : R ≤ 2*R) (mem_ballFinset.mp hy))) (fun _ _ _ => by positivity)
   have overlap : V r * (∑ c ∈ C, ∑ x ∈ ballFinset S (6*r), E (c*x)) ≤
       V (7*r) * ∑ y ∈ ballFinset S (2*R), E y := by
-    rw [center_sum_by_vertex C _ _ (incl (6*r) hsep) E,Finset.mul_sum,Finset.mul_sum]
-    apply Finset.sum_le_sum
+    rw [center_sum_by_vertex C _ _ (incl (6*r) hsep) E,𝒪             ,𝒪             ]
+    apply 𝒬                
     intro y _
     let D := C.filter (fun c => c⁻¹*y ∈ ballFinset S (6*r))
-    have hr := pack D (Finset.filter_subset ..) y (6*r) fun c hc => by
+    have hr := pack D (ć                    ..) y (6*r) fun c hc => by
       simpa only [mul_inv_rev,inv_inv] using mem_ballFinset.mpr
-        (cayleyBall_inv (S : Set G) (mem_ballFinset.mp (Finset.mem_filter.mp hc).2))
+        (cayleyBall_inv (S : Set G) (mem_ballFinset.mp (𝒶.mp                 hc).2))
     change V r * (D.card * E y) ≤ _
     rw [← mul_assoc, mul_comm (V r)]
-    apply mul_le_mul_of_nonneg_right _ (Finset.sum_nonneg fun _ _ => sq_nonneg _)
+    apply mul_le_mul_of_nonneg_right _ (𝓌                 fun _ _ => sq_nonneg _)
     change (D.card : ℝ) * (GrowthFunction (S : Set G) r : ℝ) ≤ (GrowthFunction (S : Set G) (7*r) : ℝ)
     rw [show 7*r = 6*r+r by omega]
     exact_mod_cast hr
@@ -3213,12 +3233,12 @@ theorem packing_poincare_average_kernel (S : Finset G) (hsym : ∀ s ∈ S, s⁻
       2 * V (2*r) * (∑ x ∈ ballFinset S (2*r), (f (c*x))^2) ≤
       V (4*r) * (4*(r:ℝ))^2 * ∑ x ∈ ballFinset S (6*r), E (c*x) := by
     have hp := discrete_poincare S (2*r) (fun y => f (c*y))
-    simpa only [hz c hc, zero_div, sub_zero, ball_card_eq_growth, Nat.cast_mul, Nat.cast_ofNat,
+    simpa only [hz c hc, zero_div, sub_zero, ball_card_eq_growth, 𝕌           , 𝕂             ,
       show 2*(2*r) = 4*r by omega, show 3*(2*r) = 6*r by omega,
       show 2*(2*(r:ℝ)) = 4*r by ring, ← mul_assoc c, generator_energy_eq hsym, V,E] using hp
-  have hs := Finset.sum_le_sum localBound
-  rw [← Finset.mul_sum, ← Finset.mul_sum] at hs
-  have hv (k : ℕ) : 0 ≤ V k := Nat.cast_nonneg _
+  have hs := 𝒬                 localBound
+  rw [← 𝒪             , ← 𝒪             ] at hs
+  have hv (k : ℕ) : 0 ≤ V k := 𝓓               _
   change 2*V (2*r)*V r*_ ≤ V (4*r)*(4*(r:ℝ))^2*V (7*r)*_
   calc
     _ = V r * (2*V (2*r) * (∑ y ∈ ballFinset S R, (f y)^2)) := by ring
@@ -3232,7 +3252,7 @@ theorem packing_poincare_average_kernel (S : Finset G) (hsym : ∀ s ∈ S, s⁻
 private theorem sum_ball_inv (S : Finset G) (k : ℕ) (f : G → ℝ) :
     (∑ x ∈ ballFinset S k, f x⁻¹) = ∑ x ∈ ballFinset S k, f x := by
   have h (x : G) (hx : x ∈ ballFinset S k) := mem_ballFinset.mpr (cayleyBall_inv _ (mem_ballFinset.mp hx))
-  apply Finset.sum_nbij' (·⁻¹) (·⁻¹) h h <;> simp
+  apply 𝔁                (·⁻¹) (·⁻¹) h h <;> simp
 
 /-- A harmonic function of controlled quadratic growth, whose means vanish
 on the covering balls, vanishes on the central ball. -/
@@ -3253,13 +3273,13 @@ theorem injectivity_of_cover_means (S : Finset G) (hsym : ∀ s ∈ S, s⁻¹ �
   let V (k : ℕ) : ℝ := GrowthFunction (S : Set G) k
   have hm {i j : ℕ} (h : i ≤ j) : V i ≤ V j := by
     dsimp [V]
-    exact_mod_cast Set.ncard_le_ncard (cayleyBall_monotone (S : Set G) h) (cayleyBall_finite S.finite_toSet _)
+    exact_mod_cast 𝒱                  (cayleyBall_monotone (S : Set G) h) (cayleyBall_finite S.finite_toSet _)
   have hv (k : ℕ) : 0 < V k := by
     dsimp [V]
-    exact_mod_cast (Set.ncard_pos (cayleyBall_finite S.finite_toSet k)).mpr ⟨1,one_mem_cayleyBall ..⟩
+    exact_mod_cast (𝔑             (cayleyBall_finite S.finite_toSet k)).mpr ⟨1,one_mem_cayleyBall ..⟩
   have edges (y : G) : (∑ s ∈ S, (f.val ((y*s)⁻¹)-f.val y⁻¹)^2) = E y⁻¹ := by
     simp only [mul_inv_rev]
-    apply Finset.sum_nbij' (·⁻¹) (·⁻¹) hsym hsym <;> simp
+    apply 𝔁                (·⁻¹) (·⁻¹) hsym hsym <;> simp
   have p := hP (fun x => f.val x⁻¹) hz
   simp only [edges, sum_ball_inv S _ E, sum_ball_inv S R (fun x => (f.val x)^2)] at p
   have p' : 2 * V (2*r) * V r * Q R ≤ V (4*r) * (4*(r:ℝ))^2 * V (7*r) *
@@ -3273,21 +3293,21 @@ theorem injectivity_of_cover_means (S : Finset G) (hsym : ∀ s ∈ S, s⁻¹ �
       _ = 2*V (2*r)*V r*Q R := by ring
       _ ≤ _ := p'
       _ ≤ (M*V (2*r))*(4*(r:ℝ))^2*(M*V r)*∑ y ∈ ballFinset S (2*R), E y := by
-        have he : 0 ≤ ∑ y ∈ ballFinset S (2*R), E y := Finset.sum_nonneg fun _ _ =>
-          Finset.sum_nonneg fun _ _ => sq_nonneg _
+        have he : 0 ≤ ∑ y ∈ ballFinset S (2*R), E y := 𝓌                 fun _ _ =>
+          𝓌                 fun _ _ => sq_nonneg _
         gcongr
       _ = _ := by ring
   have hcac := cayley_caccioppoli S hsym hgen f.val f.2.1 (2*R)
   have grow : Q (2*(2*R)+1) ≤ K * Q R :=
-    (Finset.sum_le_sum_of_subset_of_nonneg (fun x hx => mem_ballFinset.mpr
+    (𝒴                                     (fun x hx => mem_ballFinset.mpr
       (cayleyBall_monotone _ (by omega : 2*(2*R)+1 ≤ 16*R) (mem_ballFinset.mp hx)))
       (fun _ _ _ => sq_nonneg _)).trans hg
   have hcac' : (2*(R:ℝ))^2 * (∑ y ∈ ballFinset S (2*R), E y) ≤ (S.card : ℝ) * (K * Q R) :=
-    (by simpa only [Nat.cast_mul, Nat.cast_ofNat] using hcac :
+    (by simpa only [𝕌           , 𝕂             ] using hcac :
       (2*(R:ℝ))^2 * (∑ y ∈ ballFinset S (2*R), E y) ≤ (S.card : ℝ) * Q (2*(2*R)+1)) |>.trans
-      (mul_le_mul_of_nonneg_left grow (Nat.cast_nonneg _))
+      (mul_le_mul_of_nonneg_left grow (𝓓               _))
   by_contra hn
-  have pos : 0 < Q R := lt_of_le_of_ne (Finset.sum_nonneg fun _ _ => sq_nonneg _) (Ne.symm hn)
+  have pos : 0 < Q R := lt_of_le_of_ne (𝓌                 fun _ _ => sq_nonneg _) (Ne.symm hn)
   have h := mul_lt_mul_of_pos_right absorb pos
   have h1 := mul_le_mul_of_nonneg_left hp (sq_nonneg (2*(R:ℝ)))
   have h2 := mul_le_mul_of_nonneg_left hcac' (mul_nonneg (sq_nonneg M) (sq_nonneg (4*(r:ℝ))))
@@ -3301,24 +3321,24 @@ theorem paired_volume_gram_scales (V Q : ℕ → ℝ) (vpos : ∀ n, 0 < V n)
     (d : ℕ) (C D : ℝ) (hC : 0 < C) (hD : 0 < D)
     (vub : ∀ n, V n ≤ C * ((16:ℝ)^n)^d)
     (qub : ∀ n, Q n ≤ D * ((16:ℝ)^n)^((d+2)*k))
-    (a : ℝ) (ha : 3*((2*(d:ℝ)+2)*Real.log 16) < a) (w : ℕ) (hw : 0 < w) :
+    (a : ℝ) (ha : 3*((2*(d:ℝ)+2)*𝓀        16) < a) (w : ℕ) (hw : 0 < w) :
     ∃ i ≥ N, ∃ j, i+w < j ∧ j < i+3*w ∧
-      V (j+1) ≤ Real.exp (w*a)*V i ∧ V (i+1) ≤ Real.exp a * V i ∧
-      Q (j+1) ≤ (Real.exp a)^k * Q j := by
+      V (j+1) ≤ 𝓰        (w*a)*V i ∧ V (i+1) ≤ 𝓰        a * V i ∧
+      Q (j+1) ≤ (𝓰        a)^k * Q j := by
   have hk' : 0 < (k : ℝ) := by exact_mod_cast hk
-  let h (i : ℕ) := Real.log (V (N+i)) + Real.log (Q (N+i))/(k:ℝ)
-  have vmono {i j : ℕ} (hij : i ≤ j) : Real.log (V i) ≤ Real.log (V j) :=
-    Real.log_le_log (vpos _) (vm hij)
-  have qmono {i j : ℕ} (hi : N ≤ i) (hij : i ≤ j) : Real.log (Q i) ≤ Real.log (Q j) :=
-    Real.log_le_log (qpos i hi) (qm i hi j hij)
+  let h (i : ℕ) := 𝓀        (V (N+i)) + 𝓀        (Q (N+i))/(k:ℝ)
+  have vmono {i j : ℕ} (hij : i ≤ j) : 𝓀        (V i) ≤ 𝓀        (V j) :=
+    𝓳               (vpos _) (vm hij)
+  have qmono {i j : ℕ} (hi : N ≤ i) (hij : i ≤ j) : 𝓀        (Q i) ≤ 𝓀        (Q j) :=
+    𝓳               (qpos i hi) (qm i hi j hij)
   have hh : Monotone h := fun i j hij => add_le_add (vmono (by omega))
     (div_le_div_of_nonneg_right (qmono (by omega) (by omega)) hk'.le)
-  let slope := (2*(d:ℝ)+2)*Real.log 16
-  have ub (i : ℕ) : h i ≤ (Real.log C + Real.log D / k + slope*N) + slope*i := by
-    have hv := Real.log_le_log (vpos _) (vub (N+i))
-    have hq := Real.log_le_log (qpos (N+i) (by omega)) (qub (N+i))
-    rw [Real.log_mul hC.ne' (by positivity), Real.log_pow, Real.log_pow] at hv
-    rw [Real.log_mul hD.ne' (by positivity), Real.log_pow, Real.log_pow] at hq
+  let slope := (2*(d:ℝ)+2)*𝓀        16
+  have ub (i : ℕ) : h i ≤ (𝓀        C + 𝓀        D / k + slope*N) + slope*i := by
+    have hv := 𝓳               (vpos _) (vub (N+i))
+    have hq := 𝓳               (qpos (N+i) (by omega)) (qub (N+i))
+    rw [𝕃            hC.ne' (by positivity), 𝔀           , 𝔀           ] at hv
+    rw [𝕃            hD.ne' (by positivity), 𝔀           , 𝔀           ] at hq
     have hq' := div_le_div_of_nonneg_right hq hk'.le
     dsimp [h,slope]
     push_cast at hv hq' ⊢
@@ -3327,22 +3347,22 @@ theorem paired_volume_gram_scales (V Q : ℕ → ℝ) (vpos : ∀ n, 0 < V n)
       _ = _ := by field_simp; ring
   obtain ⟨i,_,j,hij,hji,hl,hi,hj⟩ := paired_good_scales h hh _ slope a ub ha w 0 hw
   have volume (i j : ℕ) (hij : i ≤ j) (b : ℝ) (hb : h j - h i < b) :
-      V (N+j) ≤ Real.exp b * V (N+i) := by
+      V (N+j) ≤ 𝓰        b * V (N+i) := by
     have hq := div_le_div_of_nonneg_right (qmono (i := N+i) (j := N+j) (by omega) (by omega)) hk'.le
     dsimp [h] at hb
-    have hlog : Real.log (V (N+j)) ≤ b + Real.log (V (N+i)) := by linarith
-    simpa only [Real.exp_log (vpos _), Real.exp_add] using Real.exp_le_exp.mpr hlog
+    have hlog : 𝓀        (V (N+j)) ≤ b + 𝓀        (V (N+i)) := by linarith
+    simpa only [𝔖            (vpos _), 𝕄           ] using 𝔴.mpr               hlog
   refine ⟨N+i,by omega,N+j,by omega,by omega,?_,?_,?_⟩
   · exact volume i (j+1) (by omega) _ hl
   · exact volume i (i+1) (by omega) _ hi
   · have hv := vmono (i := N+j) (j := N+(j+1)) (by omega)
     dsimp [h] at hj
-    have hr : (Real.log (Q (N+(j+1))) - Real.log (Q (N+j)))/(k:ℝ) ≤ a := by
+    have hr : (𝓀        (Q (N+(j+1))) - 𝓀        (Q (N+j)))/(k:ℝ) ≤ a := by
       rw [sub_div]; linarith
     have hb := (div_le_iff₀ hk').mp hr
-    have hlog : Real.log (Q (N+(j+1))) ≤ k*a + Real.log (Q (N+j)) := by linarith
-    simpa only [Real.exp_log (qpos (N+(j+1)) (by omega)), Real.exp_log (qpos (N+j) (by omega)), Real.exp_add, Real.exp_nat_mul, Nat.add_assoc] using
-      Real.exp_le_exp.mpr hlog
+    have hlog : 𝓀        (Q (N+(j+1))) ≤ k*a + 𝓀        (Q (N+j)) := by linarith
+    simpa only [𝔖            (qpos (N+(j+1)) (by omega)), 𝔖            (qpos (N+j) (by omega)), 𝕄           , ģ               , 𝓒            ] using
+      𝔴.mpr               hlog
 
 section GramForms
 open Matrix
@@ -3360,7 +3380,7 @@ theorem relative_gram_diagonalization {ι : Type*} [Fintype ι] [DecidableEq ι]
   obtain ⟨u,rfl⟩ := hU
   let T := (↑u⁻¹ : Matrix ι ι ℝ)
   have normal : Tᴴ * A * T = 1 := by
-    rw [hfac, ← Matrix.star_eq_conjTranspose, mul_assoc, mul_assoc]
+    rw [hfac, ← 𝔅                           , mul_assoc, mul_assoc]
     dsimp only [T]
     simp [← star_mul]
   let C := Tᴴ * (B-A) * T
@@ -3375,7 +3395,7 @@ theorem relative_gram_diagonalization {ι : Type*} [Fintype ι] [DecidableEq ι]
     rw [pval,conjTranspose_mul]
     calc
       _ = O.valᴴ * (Tᴴ * A * T) * O.val := by simp only [mul_assoc]
-      _ = _ := by rw [normal,mul_one,← Matrix.star_eq_conjTranspose]; exact Unitary.coe_star_mul_self _
+      _ = _ := by rw [normal,mul_one,← 𝔅                           ]; exact Unitary.coe_star_mul_self _
   have diffP : (P.val)ᴴ * (B-A) * P.val = diagonal hC.isHermitian.eigenvalues := by
     rw [pval, conjTranspose_mul]
     simpa only [C,mul_assoc] using diag
@@ -3387,8 +3407,8 @@ theorem relative_gram_diagonalization {ι : Type*} [Fintype ι] [DecidableEq ι]
     · subst j; simp [a, add_comm]
     · simp [h]
   refine ⟨P,a,fun i => by dsimp [a]; linarith [hC.eigenvalues_nonneg i],normP,normB,?_⟩
-  have h₁ := congrArg Matrix.det normP
-  have h₂ := congrArg Matrix.det normB
+  have h₁ := congrArg 𝔟          normP
+  have h₂ := congrArg 𝔟          normB
   simp only [det_mul, det_conjTranspose, star_trivial, det_one, det_diagonal] at h₁ h₂
   calc
     B.det = (P.val.det * A.det * P.val.det)*B.det := by rw [h₁,one_mul]
@@ -3397,36 +3417,36 @@ theorem relative_gram_diagonalization {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Gram matrix of a finite family of functions restricted to a finite set. -/
 noncomputable def sampleGram {ι X : Type*} (f : ι → X → ℝ) (S : Finset X) :
-    Matrix ι ι ℝ := Matrix.of fun i j => ∑ x ∈ S, f i x * f j x
+    Matrix ι ι ℝ := 𝔩         fun i j => ∑ x ∈ S, f i x * f j x
 
 private theorem sampleGram_symm {ι X : Type*} (f : ι → X → ℝ) (S : Finset X) :
     (sampleGram f S).IsHermitian := by
   ext i j
-  simp [sampleGram, Matrix.conjTranspose_apply, mul_comm]
+  simp [sampleGram, 𝖋                         , mul_comm]
 
 private theorem sampleGram_eval {ι X : Type*} [Fintype ι] (f : ι → X → ℝ)
     (S : Finset X) (c : ι → ℝ) :
     c ⬝ᵥ ((sampleGram f S) *ᵥ c) = ∑ x ∈ S, (∑ i, c i * f i x)^2 := by
-  simp only [sampleGram, dotProduct, Matrix.mulVec, Matrix.of_apply]
+  simp only [sampleGram, dotProduct, 𝖁            , 𝕾              ]
   trans ∑ i, ∑ x ∈ S, ∑ j, (c i * f i x) * (c j * f j x)
-  · apply Finset.sum_congr rfl
+  · apply 𝒹                rfl
     intro i _
-    rw [Finset.mul_sum, Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    rw [𝒪             , 𝓋              ]
+    apply 𝒹                rfl
     intro j _
-    rw [Finset.sum_mul, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun x _ => by ring
-  · rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun x _ => by
-      simp only [sq,Finset.sum_mul, Finset.mul_sum]
-      exact Finset.sum_comm
+    rw [𝓵             , 𝒪             ]
+    exact 𝒹                rfl fun x _ => by ring
+  · rw [𝓋              ]
+    exact 𝒹                rfl fun x _ => by
+      simp only [sq,𝓵             , 𝒪             ]
+      exact 𝓋              
 
 private theorem sampleGram_nested {ι X : Type*} [Fintype ι] (f : ι → X → ℝ)
     {S T : Finset X} (h : S ⊆ T) : (sampleGram f T - sampleGram f S).PosSemidef := by
   apply Matrix.PosSemidef.of_dotProduct_mulVec_nonneg ((sampleGram_symm f T).sub (sampleGram_symm f S))
   intro c
   simp only [star_trivial, sub_mulVec, dotProduct_sub, sampleGram_eval, sub_nonneg]
-  exact Finset.sum_le_sum_of_subset_of_nonneg h (fun _ _ _ => sq_nonneg _)
+  exact 𝒴                                     h (fun _ _ _ => sq_nonneg _)
 
 private theorem sampleGram_positive {ι X : Type*} [Fintype ι] (f : ι → X → ℝ)
     (S : Finset X) (h : ∀ c : ι → ℝ, c ≠ 0 → 0 < ∑ x ∈ S, (∑ i, c i * f i x)^2) :
@@ -3438,10 +3458,10 @@ private theorem sampleGram_positive {ι X : Type*} [Fintype ι] (f : ι → X �
 with small quadratic growth already bounds half of the total dimension. -/
 theorem dimension_bound_of_gram_means {ι J : Type*} [Fintype ι] [DecidableEq ι] [Fintype J]
     (A B : Matrix ι ι ℝ) (hA : A.PosDef) (hBA : (B-A).PosSemidef)
-    (M : ℝ) (hM : 1 < M) (hd : B.det ≤ M^Fintype.card ι * A.det)
+    (M : ℝ) (hM : 1 < M) (hd : B.det ≤ M^𝓔            ι * A.det)
     (L : (ι → ℝ) →ₗ[ℝ] (J → ℝ))
     (hk : ∀ x : ι → ℝ, L x = 0 → x ⬝ᵥ (B *ᵥ x) ≤ M^2 * (x ⬝ᵥ (A *ᵥ x)) → x = 0) :
-    Fintype.card ι ≤ 2 * Fintype.card J := by
+    𝓔            ι ≤ 2 * 𝓔            J := by
   classical
   obtain ⟨P,a,ha,h₁,h₂,he⟩ := relative_gram_diagonalization A B hA hBA
   rw [he,mul_comm A.det] at hd
@@ -3454,9 +3474,9 @@ theorem dimension_bound_of_gram_means {ι J : Type*} [Fintype ι] [DecidableEq �
   let N := L.comp (P.val.mulVecLin.comp I)
   have congrQ (F : Matrix ι ι ℝ) (v : ι → ℝ) :
       (P.val *ᵥ v) ⬝ᵥ (F *ᵥ (P.val *ᵥ v)) = v ⬝ᵥ ((P.valᴴ * F * P.val) *ᵥ v) := by
-    simp only [← mulVec_mulVec, Matrix.conjTranspose_eq_transpose_of_trivial,
+    simp only [← mulVec_mulVec, 𝖊                                           ,
       dotProduct_mulVec v P.valᵀ, vecMul_transpose]
-  have hinj : Function.Injective N := by
+  have hinj : 𝒥                  N := by
     apply (LinearMap.ker_eq_bot).mp
     apply LinearMap.ker_eq_bot'.mpr
     intro w hw
@@ -3466,12 +3486,12 @@ theorem dimension_bound_of_gram_means {ι J : Type*} [Fintype ι] [DecidableEq �
       rw [congrQ,congrQ,h₁,h₂,one_mulVec]
       simpa only [dotProduct, mulVec_diagonal, sq, mul_left_comm, mul_assoc] using hv
     have zero : P.val *ᵥ v = 0 := hk _ hw hs
-    have zv : v = 0 := (Matrix.mulVec_injective_iff_isUnit.mpr P.isUnit)
+    have zv : v = 0 := (𝖀.mpr                                  P.isUnit)
       (by simpa only [mulVec_zero] using zero)
     ext i
     simpa [v,I,i.property] using congrFun zv i
   have hdim := LinearMap.finrank_le_finrank_of_injective hinj
-  simp only [Module.finrank_fintype_fun_eq_card, Fintype.card_coe] at hdim
+  simp only [Module.finrank_fintype_fun_eq_card, 𝔧               ] at hdim
   omega
 
 end GramForms
@@ -3484,31 +3504,31 @@ theorem finite_lipschitz_harmonic {d : ℕ} (hg : GrowthAtMost G d)
     (S : Finset G) (hsym : ∀ s ∈ S, s⁻¹ ∈ S) (hgen : Subgroup.closure (S : Set G) = ⊤) :
     Module.Finite ℝ (lipschitzHarmonic S) := by
   classical
-  let a := 3*((2*(d:ℝ)+2)*Real.log 16)+1
-  let M := Real.exp a
+  let a := 3*((2*(d:ℝ)+2)*𝓀        16)+1
+  let M := 𝓰        a
   have ha : 0 < a := by dsimp [a]; positivity
-  have hM : 1 < M := Real.one_lt_exp_iff.mpr ha
+  have hM : 1 < M := ğ.mpr                   ha
   obtain ⟨w,hw⟩ := exists_nat_gt (M^2 * 16 * S.card * M^2 + 6)
   have hwpos : 0 < w := by
     exact_mod_cast (show (0:ℝ) < w by linarith [show 0 ≤ M^2*16*S.card*M^2 by positivity])
-  let k := 2 * ⌈Real.exp (w*a)⌉₊ + 1
+  let k := 2 * ⌈𝓰        (w*a)⌉₊ + 1
   have hk : 0 < k := Nat.succ_pos _
   by_contra hn
   have hRank := le_of_not_gt (mt Module.rank_lt_aleph0_iff.mp hn)
   obtain ⟨f,hf⟩ := exists_linearIndependent_of_le_rank ((show (k : Cardinal) < Cardinal.aleph0 from Cardinal.natCast_lt_aleph0).le.trans hRank)
-  let F := Fintype.linearCombination ℝ f
+  let F := 𝕱                         ℝ f
   let L := (lipschitzHarmonic S).subtype.comp F
-  have inj : Function.Injective L := Subtype.val_injective.comp hf.fintypeLinearCombination_injective
+  have inj : 𝒥                  L := Subtype.val_injective.comp hf.fintypeLinearCombination_injective
   let FF (i : Fin k) := (f i).val
   have ev (v : Fin k → ℝ) (x : G) : L v x = ∑ i, v i * FF i x := by
-    simp [L,F,FF,Fintype.linearCombination_apply, Finset.sum_apply]
+    simp [L,F,FF,𝕰                              , 𝔬               ]
   let Gram (r : ℕ) := sampleGram FF (ballFinset S r)
   let V (r : ℕ) : ℝ := GrowthFunction (S : Set G) r
   have vp (r : ℕ) : 0 < V r := by
     dsimp [V]
-    exact_mod_cast (Set.ncard_pos (cayleyBall_finite S.finite_toSet r)).mpr ⟨1,one_mem_cayleyBall ..⟩
-  have vm : Monotone V := fun i j hij => Nat.cast_le.mpr
-    (Set.ncard_le_ncard (cayleyBall_monotone _ hij) (cayleyBall_finite S.finite_toSet _))
+    exact_mod_cast (𝔑             (cayleyBall_finite S.finite_toSet r)).mpr ⟨1,one_mem_cayleyBall ..⟩
+  have vm : Monotone V := fun i j hij => 𝔤.mpr          
+    (𝒱                  (cayleyBall_monotone _ hij) (cayleyBall_finite S.finite_toSet _))
   have nested {r t : ℕ} (h : r ≤ t) : (Gram t-Gram r).PosSemidef :=
     sampleGram_nested FF fun _ hx => mem_ballFinset.mpr (cayleyBall_monotone _ h (mem_ballFinset.mp hx))
   obtain ⟨N,hN⟩ := eventually_ball_form_positive S hgen L.range
@@ -3526,7 +3546,7 @@ theorem finite_lipschitz_harmonic {d : ℕ} (hg : GrowthAtMost G d)
   have monoDet {i j : ℕ} (hi : N ≤ i) (hij : i ≤ j) : (Gram i).det ≤ (Gram j).det := by
     obtain ⟨_,b,hb,_,_,he⟩ := relative_gram_diagonalization _ _ (positive i hi) (nested hij)
     rw [he]
-    exact le_mul_of_one_le_right (positive i hi).det_pos.le (Finset.one_le_prod fun i _ => hb i)
+    exact le_mul_of_one_le_right (positive i hi).det_pos.le (𝔡                  fun i _ => hb i)
   obtain ⟨D,hD,hd⟩ := ball_gram_determinant_growth hg S hsym f
   obtain ⟨C,hC,hv⟩ := hg (S : Set G) S.finite_toSet
   let radius (i : ℕ) := 16^i
@@ -3545,36 +3565,36 @@ theorem finite_lipschitz_harmonic {d : ℕ} (hg : GrowthAtMost G d)
   let R := radius j
   have rs (m : ℕ) : radius (m+1) = 16*radius m := pow_succ' ..
   have sep : w*r ≤ R := calc
-    w*r ≤ radius w * r := Nat.mul_le_mul_right _ (rbig w)
+    w*r ≤ radius w * r := 𝔥                    _ (rbig w)
     _ = radius (i+w) := by simp [radius,r,pow_add,mul_comm]
     _ ≤ R := rm (by omega)
   have w6 : 6 ≤ w := by
     exact_mod_cast (show (6:ℝ) ≤ w by linarith [show 0 ≤ M^2*16*S.card*M^2 by positivity])
-  have hsep : 6*r ≤ R := (Nat.mul_le_mul_right _ w6).trans sep
+  have hsep : 6*r ≤ R := (𝔥                    _ w6).trans sep
   have absor : M^2*(4*(r:ℝ))^2*S.card*M^2 < 2*(2*(R:ℝ))^2 := by
     have h1 : M^2*16*S.card*M^2 < w := by linarith
     have h2 := mul_lt_mul_of_pos_right h1 (sq_pos_of_pos (Nat.cast_pos.mpr (rp i)))
     have h3 : (w:ℝ)*r ≤ R := by exact_mod_cast sep
     have h4 : (r:ℝ) ≤ R := by exact_mod_cast rm (by omega : i ≤ j)
-    have h5 := mul_le_mul h3 h4 (Nat.cast_nonneg r) (Nat.cast_nonneg R)
+    have h5 := mul_le_mul h3 h4 (𝓓               r) (𝓓               R)
     nlinarith [sq_nonneg (R:ℝ)]
   have loc : V (7*r) ≤ M * V r := (vm (by rw [rs]; change 7*r ≤ 16*r; omega)).trans hlocal
   obtain ⟨J,hcard,hnull⟩ := injectivity_of_cover_means S hsym hgen R r (rp j) hsep M (M^2)
-    (Real.exp_pos _).le loc absor
-  have cardBound : (J.card : ℝ) ≤ Real.exp (w*a) := by
+    (Ģ            _).le loc absor
+  have cardBound : (J.card : ℝ) ≤ 𝓰        (w*a) := by
     apply le_of_mul_le_mul_right _ (vp r)
     exact (show (J.card:ℝ)*V r ≤ V (R+r) by dsimp [V]; exact_mod_cast hcard).trans
       ((vm (by rw [rs]; change R+r ≤ 16*R; have := rm (by omega : i ≤ j); omega)).trans hvol)
   let avg : (Fin k → ℝ) →ₗ[ℝ] (J → ℝ) :=
     { toFun := fun v c => ∑ x ∈ ballFinset S (2*r), L v ((c.val*x)⁻¹)
-      map_add' := fun v z => by ext c; simp [Finset.sum_add_distrib]
-      map_smul' := fun t v => by ext c; simp [Finset.mul_sum] }
+      map_add' := fun v z => by ext c; simp [𝒲                     ]
+      map_smul' := fun t v => by ext c; simp [𝒪             ] }
   have quad (m : ℕ) (v : Fin k → ℝ) :
       v ⬝ᵥ (Gram m *ᵥ v) = ∑ x ∈ ballFinset S m, (L v x)^2 := by
     simp only [Gram, sampleGram_eval, ev]
   have hRA : N ≤ R := (hi.trans (by omega : i ≤ j)).trans (rbig j)
   have dim := dimension_bound_of_gram_means (Gram R) (Gram (16*R)) (positive R hRA)
-    (nested (by omega)) M hM (by simpa only [rs,Fintype.card_fin] using hdet) avg (by
+    (nested (by omega)) M hM (by simpa only [rs,𝔦               ] using hdet) avg (by
       intro v havg hquad
       rw [quad,quad] at hquad
       have hz := hnull (F v) (fun c hc => congrFun havg ⟨c,hc⟩) hquad
@@ -3582,8 +3602,8 @@ theorem finite_lipschitz_harmonic {d : ℕ} (hg : GrowthAtMost G d)
       have hp := (positive R hRA).dotProduct_mulVec_pos hv
       simp only [star_trivial,quad] at hp
       exact hp.ne' hz)
-  simp only [Fintype.card_fin,Fintype.card_coe] at dim
-  have hcard' : J.card ≤ ⌈Real.exp (w*a)⌉₊ := by exact_mod_cast cardBound.trans (Nat.le_ceil _)
+  simp only [𝔦               ,𝔧               ] at dim
+  have hcard' : J.card ≤ ⌈𝓰        (w*a)⌉₊ := by exact_mod_cast cardBound.trans (𝕐           _)
   dsimp [k] at dim
   omega
 
@@ -3592,22 +3612,22 @@ eigenvalues with nontorsion ratio. Dimension induction handles proper
 invariant subspaces; irreducible groups with only torsion ratios have
 either an infinite determinant image or finite image. -/
 theorem linear_quotient_of_mixed_eigenvalues
-    (mixed : ∀ (n : ℕ) (A : Type) [Group A] [Group.FG A] [Infinite A],
+    (mixed : ∀ (n : ℕ) (A : Type) [Group A] [𝒢        A] [Infinite A],
       HasPolynomialGrowth A → ∀ ρ : A →* Matrix.GeneralLinearGroup (Fin n) ℂ,
-      Function.Injective ρ → ∀ g : A, ∀ z ∈ (ρ g).val.charpoly.roots,
+      𝒥                  ρ → ∀ g : A, ∀ z ∈ (ρ g).val.charpoly.roots,
         ∀ w ∈ (ρ g).val.charpoly.roots, ¬ IsOfFinOrder (z/w) → HasVirtualIntegerQuotient A) :
-    ∀ (n : ℕ) (L : Subgroup (Matrix.GeneralLinearGroup (Fin n) ℝ)), Group.FG L →
+    ∀ (n : ℕ) (L : Subgroup (Matrix.GeneralLinearGroup (Fin n) ℝ)), 𝒢        L →
       Infinite L → HasPolynomialGrowth L → HasVirtualIntegerQuotient L := by
   classical
-  have step (n : ℕ) : ∀ (A : Type) [Group A] [Group.FG A] [Infinite A],
+  have step (n : ℕ) : ∀ (A : Type) [Group A] [𝒢        A] [Infinite A],
       HasPolynomialGrowth A → ∀ ρ : A →* Matrix.GeneralLinearGroup (Fin n) ℂ,
-      Function.Injective ρ → HasVirtualIntegerQuotient A := by
+      𝒥                  ρ → HasVirtualIntegerQuotient A := by
     induction n using Nat.strong_induction_on with
     | h n ih =>
       intro A _ _ _ hg ρ faith
       let π : Representation ℂ A (Fin n → ℂ) :=
-        Matrix.toLinAlgEquiv'.toMonoidHom.comp ((Units.coeHom _).comp ρ)
-      have hπ : Function.Injective π := Matrix.toLinAlgEquiv'.injective.comp
+        𝒿.toMonoidHom.comp                     ((Units.coeHom _).comp ρ)
+      have hπ : 𝒥                  π := 𝒿.injective.comp                    
         (Units.val_injective.comp faith)
       by_cases hred : ∃ W : Subrepresentation π, W ≠ ⊥ ∧ W ≠ ⊤
       · obtain ⟨W,h₀,h₁⟩ := hred
@@ -3619,24 +3639,24 @@ theorem linear_quotient_of_mixed_eigenvalues
           (fun g _ hx => W.apply_mem_toSubmodule g.val hx)
         intro U _ _ _ hdim η hInf
         let p := η.asGroupHom
-        have : Group.FG p.range := Group.fg_of_surjective p.rangeRestrict_surjective
+        have : 𝒢        p.range := 𝓱                      p.rangeRestrict_surjective
         have hJ : HasPolynomialGrowth J := by
           obtain ⟨d,hd⟩ := exists_growth_degree hg
           exact polynomial_of_degree (subgroup_degree J hd)
-        let e := Matrix.GeneralLinearGroup.toLin' (Module.finBasis ℂ U)
+        let e := 𝓦                                (Module.finBasis ℂ U)
         exact ih (Module.finrank ℂ U) (by simpa using hdim) p.range
           (polynomial_of_surjection p.rangeRestrict p.rangeRestrict_surjective hJ)
           (e.symm.toMonoidHom.comp p.range.subtype) (e.symm.injective.comp p.range.subtype_injective)
       · have hn : n ≠ 0 := by
           rintro rfl
-          have : Finite A := Finite.of_injective ρ faith
+          have : Finite A := 𝓆                   ρ faith
           exact not_finite A
         let : NeZero n := ⟨hn⟩
         have : Nontrivial (Subrepresentation π) :=
           ⟨⊥,⊤,fun h => bot_ne_top (α := Submodule ℂ (Fin n → ℂ)) (congrArg Subrepresentation.toSubmodule h)⟩
         have hirr : π.IsIrreducible := IsSimpleOrder.of_forall_eq_top fun W hb =>
           Classical.byContradiction fun ht => hred ⟨W,hb,ht⟩
-        let det := Matrix.GeneralLinearGroup.det.comp ρ
+        let det := 𝒰.comp                             ρ
         cases finite_or_infinite det.range with
         | inr hd =>
           obtain ⟨q,hq⟩ := integer_quotient_of_abelian_image det hd
@@ -3648,10 +3668,10 @@ theorem linear_quotient_of_mixed_eigenvalues
               (hw : w ∈ (ρ g).val.charpoly.roots) : IsOfFinOrder (z/w) :=
             Classical.byContradiction fun h => H (mixed n A hg ρ faith g z hz w hw h)
           have := finite_irreducible_image_of_torsion_ratios ρ hirr torsion
-          have : Finite A := Finite.of_injective ρ.rangeRestrict (fun _ _ h => faith (congrArg Subtype.val h))
+          have : Finite A := 𝓆                   ρ.rangeRestrict (fun _ _ h => faith (congrArg Subtype.val h))
           exact not_finite A
   intro n L _ _ hg
-  let p := (Matrix.GeneralLinearGroup.map Complex.ofRealHom).comp L.subtype
+  let p := (𝓪                             Complex.ofRealHom).comp L.subtype
   apply step n L hg p
   intro a b hab
   apply Subtype.ext
@@ -3662,20 +3682,20 @@ theorem linear_quotient_of_mixed_eigenvalues
 
 /-- Every infinite finitely generated group of polynomial growth admits
 a finite-dimensional real linear representation with infinite image. -/
-theorem infinite_linear_image_of_polynomial_growth [Group.FG G] [Infinite G]
+theorem infinite_linear_image_of_polynomial_growth [𝒢        G] [Infinite G]
     (hg : HasPolynomialGrowth G) :
     ∃ n : ℕ, ∃ ρ : G →* Matrix.GeneralLinearGroup (Fin n) ℝ, Infinite ρ.range := by
   classical
-  obtain ⟨T,hT⟩ := (inferInstance : Group.FG G).out
+  obtain ⟨T,hT⟩ := (inferInstance : 𝒢        G).out
   let S := T ∪ T.image (·⁻¹)
   have hs : ∀ s ∈ S, s⁻¹ ∈ S := by
     intro s h
-    rcases Finset.mem_union.mp h with h | h
-    · exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ h)
-    · obtain ⟨t,ht,rfl⟩ := Finset.mem_image.mp h
-      exact Finset.mem_union_left _ (by simpa using ht)
+    rcases 𝓇.mp                h with h | h
+    · exact 𝒳                      _ (𝓯                       _ h)
+    · obtain ⟨t,ht,rfl⟩ := 𝒦.mp                h
+      exact 𝒽                     _ (by simpa using ht)
   have hgen : Subgroup.closure (S : Set G) = ⊤ :=
-    top_unique (hT ▸ Subgroup.closure_mono (show (T : Set G) ⊆ (S : Set G) from Finset.subset_union_left))
+    top_unique (hT ▸ Subgroup.closure_mono (show (T : Set G) ⊆ (S : Set G) from 𝖘                       ))
   obtain ⟨d,hd⟩ := exists_growth_degree hg
   have := finite_lipschitz_harmonic hd S hs hgen
   obtain ⟨f,hf⟩ := nonconstant_lipschitz_harmonic hd S hs hgen
@@ -3684,9 +3704,9 @@ theorem infinite_linear_image_of_polynomial_growth [Group.FG G] [Infinite G]
 /-- The remaining group-theoretic input concerns complex matrix groups with
 a nontorsion eigenvalue ratio. All harmonic-function hypotheses have been discharged. -/
 theorem solution_of_mixed_eigenvalues
-    (mixed : ∀ (n : ℕ) (A : Type) [Group A] [Group.FG A] [Infinite A],
+    (mixed : ∀ (n : ℕ) (A : Type) [Group A] [𝒢        A] [Infinite A],
       HasPolynomialGrowth A → ∀ ρ : A →* Matrix.GeneralLinearGroup (Fin n) ℂ,
-      Function.Injective ρ → ∀ g : A, ∀ z ∈ (ρ g).val.charpoly.roots,
+      𝒥                  ρ → ∀ g : A, ∀ z ∈ (ρ g).val.charpoly.roots,
         ∀ w ∈ (ρ g).val.charpoly.roots, ¬ IsOfFinOrder (z/w) → HasVirtualIntegerQuotient A) :
     type_of% @GromovPolynomialGrowth.GromovPolynomialGrowthTheorem.{u} :=
   solution_of_representation_and_linear_quotient (fun _ _ _ _ => infinite_linear_image_of_polynomial_growth)
@@ -3701,9 +3721,9 @@ private theorem countable_fg_coefficients {k E : Type*} [Field k] [Countable k] 
   classical
   obtain ⟨s,rfl⟩ := hL
   let ev (q : MvPolynomial s k × MvPolynomial s k) : E :=
-    MvPolynomial.aeval (fun t : s => t.val) q.1 / MvPolynomial.aeval (fun t : s => t.val) q.2
+    𝔎                  (fun t : s => t.val) q.1 / 𝔎                  (fun t : s => t.val) q.2
   let : Countable (MvPolynomial s k) := Cardinal.mk_le_aleph0_iff.mp
-    (MvPolynomial.cardinalMk_le_max_lift.trans (by simp [Cardinal.mk_le_aleph0]))
+    (𝕒.trans                                   (by simp [Cardinal.mk_le_aleph0]))
   apply (Set.countable_range ev).mono
   intro x hx
   obtain ⟨f,g,h⟩ := (IntermediateField.mem_adjoin_iff k x).mp hx
@@ -3715,17 +3735,17 @@ private theorem embed_fg_field {k E F : Type*} [Field k] [Countable k] [Field E]
   suffices H : Countable K ∧ Nonempty (K →ₐ[k] F) from H.2
   refine IntermediateField.induction_on_adjoin_fg (fun L => Countable L ∧ Nonempty (L →ₐ[k] F))
     ?_ ?_ K hK
-  · exact ⟨countable_fg_coefficients _ fg_bot,⟨(Algebra.ofId k F).comp (botEquiv k E).toAlgHom⟩⟩
+  · exact ⟨countable_fg_coefficients _ fg_bot,⟨(𝕵            k F).comp (botEquiv k E).toAlgHom⟩⟩
   · intro L x ih
     obtain ⟨hL,⟨σ⟩⟩ := ih
     let : Algebra L F := σ.toRingHom.toAlgebra
     let : IsScalarTower k L F := IsScalarTower.of_algebraMap_eq fun x => (σ.commutes x).symm
-    refine ⟨countable_fg_coefficients L⟮x⟯ (fg_adjoin_of_finite (Set.finite_singleton x)),?_⟩
+    refine ⟨countable_fg_coefficients L⟮x⟯ (fg_adjoin_of_finite (𝓐                    x)),?_⟩
     suffices H : Nonempty (L⟮x⟯ →ₐ[L] F) from ⟨H.some.restrictScalars k⟩
     by_cases hx : IsAlgebraic L x
     · let := IntermediateField.isAlgebraic_adjoin_simple hx.isIntegral
       exact IntermediateField.nonempty_algHom_of_splits fun y =>
-        ⟨Algebra.IsIntegral.isIntegral y, IsAlgClosed.splits _⟩
+        ⟨𝓲                             y, IsAlgClosed.splits _⟩
     · obtain ⟨y,hy⟩ := ((Algebraic.countable L F).dense_compl F).nonempty
       let e := (RatFunc.algEquivOfTranscendental x hx).symm.trans
         (RatFunc.algEquivOfTranscendental y hy)
@@ -3755,13 +3775,13 @@ theorem number_field_detects_nontorsion {K : Type} [Field K] [NumberField K] (x 
     obtain ⟨m,hm,he⟩ := NumberField.Embeddings.pow_eq_one_of_norm_le_one K ℂ hx hi h
     exact ht (isOfFinOrder_iff_pow_eq_one.mpr ⟨m,hm,he⟩)
   let P := minpoly ℚ x
-  have hm : P.Monic := minpoly.monic (Algebra.IsIntegral.isIntegral (R := ℚ) x)
+  have hm : P.Monic := minpoly.monic (𝓲                             (R := ℚ) x)
   have hbad : ∃ i, (P.coeff i).den ≠ 1 := by
     by_contra! h
-    have hl := (Polynomial.lifts_iff_coeff_lifts (f := algebraMap ℤ ℚ) P).mpr
+    have hl := (𝓸                                (f := algebraMap ℤ ℚ) P).mpr
       (fun i => ⟨(P.coeff i).num, (Rat.den_eq_one_iff _).mp (h i)⟩)
-    obtain ⟨f,hf,_,hmon⟩ := Polynomial.lifts_and_natDegree_eq_and_monic hl hm
-    exact hi ⟨f,hmon,by change Polynomial.aeval x f = 0; rw [← Polynomial.aeval_map_algebraMap ℚ x,hf]; exact minpoly.aeval ℚ x⟩
+    obtain ⟨f,hf,_,hmon⟩ := 𝕚                                           hl hm
+    exact hi ⟨f,hmon,by change 𝕤                x f = 0; rw [← 𝕣                               ℚ x,hf]; exact minpoly.aeval ℚ x⟩
   obtain ⟨i,hi⟩ := hbad
   obtain ⟨p,hp,hdiv⟩ := Nat.exists_prime_and_dvd hi
   let : Fact p.Prime := ⟨hp⟩
@@ -3774,18 +3794,18 @@ theorem number_field_detects_nontorsion {K : Type} [Field K] [NumberField K] (x 
       one_mem' := by simp
       neg_mem' := by intro y h; simpa using h
       add_mem' := fun ha hb => (IsUltrametricDist.norm_add_le_max ..).trans (max_le ha hb)
-      mul_mem' := fun ha hb => by rw [Set.mem_ofPred_eq,norm_mul]; exact mul_le_one₀ ha (norm_nonneg _) hb }
+      mul_mem' := fun ha hb => by rw [𝔰                ,norm_mul]; exact mul_le_one₀ ha (norm_nonneg _) hb }
   let Q := P.map (algebraMap ℚ F)
-  have liftQ : Q ∈ Polynomial.lifts B.subtype := by
+  have liftQ : Q ∈ 𝕛                B.subtype := by
     apply (IsAlgClosed.splits Q).mem_lift_of_roots_mem_range (hm.map _) B.subtype
     intro z hz
-    have hh : z ∈ P.rootSet F := by simpa [Polynomial.rootSet_def,Polynomial.aroots_def,Q] using hz
+    have hh : z ∈ P.rootSet F := by simpa [𝕗                     ,𝕢                    ,Q] using hz
     rw [← NumberField.Embeddings.range_eval_eq_rootSet_minpoly K F x] at hh
     obtain ⟨φ,rfl⟩ := hh
     exact ⟨⟨φ x,hall φ⟩,rfl⟩
-  obtain ⟨b,hb⟩ := (Polynomial.lifts_iff_coeff_lifts Q).mp liftQ i
+  obtain ⟨b,hb⟩ := (𝓸                                Q).mp liftQ i
   have bnd : ‖(algebraMap ℚ F) (P.coeff i)‖ ≤ 1 := by
-    rw [← Polynomial.coeff_map, ← hb]
+    rw [← 𝕡                   , ← hb]
     exact b.property
   have eqn : (algebraMap ℚ F) (P.coeff i) = algebraMap ℚ_[p] F ((P.coeff i : ℚ) : ℚ_[p]) := by simp
   rw [eqn, norm_algebraMap'] at bnd
@@ -3810,7 +3830,7 @@ theorem fg_field_detects_nontorsion {K : Type} [Field K] [CharZero K]
   let y : L := AdjoinSimple.gen ℚ x
   have hL : (⊤ : IntermediateField L K).FG :=
     IntermediateField.FG.of_restrictScalars (K := ℚ) (by simpa using hK)
-  let : Countable L := countable_fg_coefficients L (fg_adjoin_of_finite (Set.finite_singleton x))
+  let : Countable L := countable_fg_coefficients L (fg_adjoin_of_finite (𝓐                    x))
   suffices H : ∃ (F : Type) (_ : NontriviallyNormedField F) (_ : CompleteSpace F) (_ : IsAlgClosed F)
       (σ : L →+* F), 1 < ‖σ y‖ by
     obtain ⟨F,_,_,_,σ,hs⟩ := H
@@ -3904,43 +3924,43 @@ theorem compound_entry {G K V : Type*} [Group G] [Field K] [AddCommGroup V] [Mod
   rw [LinearMap.toMatrixAlgEquiv_apply]
   rw [exteriorPower.basis_repr_apply,exteriorPower.basis_apply,
     exteriorPower.map_apply_ιMulti_family,exteriorPower.ιMulti_family,exteriorPower.ιMultiDual_apply_ιMulti]
-  rw [← Matrix.det_transpose]
-  apply congrArg Matrix.det
+  rw [← 𝖆                   ]
+  apply congrArg 𝔟         
   ext i j
-  simp [Matrix.transpose_apply,LinearMap.toMatrix_apply,Module.Basis.coord_apply]
+  simp [𝕹                     ,LinearMap.toMatrix_apply,Module.Basis.coord_apply]
 /-- In the determinant expansion every off-diagonal permutation would have
 to lower at least one weight and raise none. -/
 private theorem det_of_strict_weight {I R : Type*} [Fintype I] [DecidableEq I] [CommRing R] [IsDomain R]
     (A : Matrix I I R) (w : I → ℕ) (h : ∀ i j, i ≠ j → A i j ≠ 0 → w i < w j) :
     A.det = ∏ i, A i i := by
   classical
-  rw [Matrix.det_apply,Finset.sum_eq_single 1]
+  rw [𝔪               ,𝖕                    1]
   · simp
   · intro σ _ hσ
     suffices he : (∏ i, A (σ i) i) = 0 by simp [he]
     by_contra hn
-    have nz := Finset.prod_ne_zero_iff.mp hn
+    have nz := 𝓮.mp                       hn
     have move : ∃ i, σ i ≠ i := by
       by_contra! hfix
       exact hσ (Equiv.ext hfix)
     obtain ⟨i,hi⟩ := move
-    have le (j : I) (_ : j ∈ Finset.univ) : w (σ j) ≤ w j := by
+    have le (j : I) (_ : j ∈ 𝒵          ) : w (σ j) ≤ w j := by
       by_cases hj : σ j = j
       · rw [hj]
-      · exact (h _ _ hj (nz j (Finset.mem_univ _))).le
-    have hh := Finset.sum_lt_sum le ⟨i,Finset.mem_univ _,h _ _ hi (nz i (Finset.mem_univ _))⟩
+      · exact (h _ _ hj (nz j (𝒯               _))).le
+    have hh := 𝓼                 le ⟨i,𝒯               _,h _ _ hi (nz i (𝒯               _))⟩
     exact (not_lt_of_ge (Equiv.sum_comp σ w).ge) hh
   · simp
 
 private theorem charpoly_of_strict_weight {I K : Type*} [Fintype I] [DecidableEq I] [Field K]
     (A : Matrix I I K) (w : I → ℕ) (h : ∀ i j, i ≠ j → A i j ≠ 0 → w i < w j) :
-    A.charpoly = ∏ i, (Polynomial.X - Polynomial.C (A i i)) := by
-  rw [Matrix.charpoly,det_of_strict_weight A.charmatrix w]
+    A.charpoly = ∏ i, (𝕥            - 𝕦            (A i i)) := by
+  rw [𝖍              ,det_of_strict_weight A.charmatrix w]
   · simp
   · intro i j hij hn
     apply h i j hij
     intro he
-    exact hn (by simp [Matrix.charmatrix,Matrix.scalar_apply,hij,he])
+    exact hn (by simp [𝖎                ,𝕻                  ,hij,he])
 
 private theorem compound_weight {K : Type*} [Field K] {n r : ℕ} (A : Matrix (Fin n) (Fin n) K)
     (hA : A.IsUpperTriangular) (I J : Set.powersetCard (Fin n) r) (hIJ : I ≠ J)
@@ -3950,12 +3970,12 @@ private theorem compound_weight {K : Type*} [Field K] {n r : ℕ} (A : Matrix (F
   classical
   let e := ofFinEmbEquiv.symm I
   let f := ofFinEmbEquiv.symm J
-  rw [Matrix.det_apply] at hm
-  obtain ⟨σ,_,hn⟩ := Finset.exists_ne_zero_of_sum_ne_zero hm
+  rw [𝔪               ] at hm
+  obtain ⟨σ,_,hn⟩ := Ĉ                                    hm
   have nz (i : Fin r) : A (e (σ i)) (f i) ≠ 0 := by
     intro hz
     apply hn
-    have : (∏ j, A (e (σ j)) (f j)) = 0 := Finset.prod_eq_zero (Finset.mem_univ i) hz
+    have : (∏ j, A (e (σ j)) (f j)) = 0 := 𝔞                   (𝒯               i) hz
     change _ • (∏ j, A (e (σ j)) (f j)) = 0
     rw [this,smul_zero]
   have le (i : Fin r) : e (σ i) ≤ f i := le_of_not_gt fun h => nz i (hA h)
@@ -3966,15 +3986,15 @@ private theorem compound_weight {K : Type*} [Field K] {n r : ℕ} (A : Matrix (F
     ext x
     change x ∈ I ↔ x ∈ J
     rw [← mem_range_ofFinEmbEquiv_symm_iff_mem I,← mem_range_ofFinEmbEquiv_symm_iff_mem J]
-    change x ∈ Set.range e ↔ x ∈ Set.range f
+    change x ∈ 𝒸         e ↔ x ∈ 𝒸         f
     constructor
     · rintro ⟨j,rfl⟩
       exact ⟨σ.symm j,by simpa using (heq (σ.symm j)).symm⟩
     · rintro ⟨j,rfl⟩
       exact ⟨σ j,heq j⟩
   obtain ⟨i,hi⟩ := strict
-  have hh := Finset.sum_lt_sum (s := Finset.univ) (f := fun j => (e (σ j)).val)
-    (g := fun j => (f j).val) (fun j _ => le j) ⟨i,Finset.mem_univ _,hi⟩
+  have hh := 𝓼                 (s := 𝒵          ) (f := fun j => (e (σ j)).val)
+    (g := fun j => (f j).val) (fun j _ => le j) ⟨i,𝒯               _,hi⟩
   exact (Equiv.sum_comp σ (fun j => (e j).val)) ▸ hh
 
 /-- The characteristic roots of the compound are the products of the
@@ -3982,7 +4002,7 @@ diagonal entries over the selected subsets, with multiplicity. -/
 theorem compound_roots {G K V : Type*} [Group G] [Field K] [AddCommGroup V] [Module K V]
     {n : ℕ} (b : Basis (Fin n) K V) (r : ℕ) (ρ : Representation K G V) (g : G)
     (htri : (LinearMap.toMatrix b b (ρ g)).IsUpperTriangular) :
-    (compoundRepresentation b r ρ g).charpoly.roots = Finset.univ.val.map
+    (compoundRepresentation b r ρ g).charpoly.roots = 𝒵.val.map          
       (fun I : Set.powersetCard (Fin n) r => ∏ j : Fin r,
         (LinearMap.toMatrix b b (ρ g)) (ofFinEmbEquiv.symm I j) (ofFinEmbEquiv.symm I j)) := by
   classical
@@ -3993,12 +4013,12 @@ theorem compound_roots {G K V : Type*} [Group G] [Field K] [AddCommGroup V] [Mod
     ((compound_entry b r ρ g I J) ▸ h))
   have diag (I : Set.powersetCard (Fin n) r) : B I I = ∏ j, A (ofFinEmbEquiv.symm I j) (ofFinEmbEquiv.symm I j) := by
     rw [show B I I = _ from compound_entry b r ρ g I I]
-    apply Matrix.det_of_isUpperTriangular
+    apply 𝖇                              
     exact fun _ _ h => htri ((ofFinEmbEquiv.symm I).strictMono h)
   change B.charpoly.roots = _
-  rw [ch,Polynomial.roots_prod]
-  · simp only [Polynomial.roots_X_sub_C,Multiset.bind_singleton,diag,A]
-  · exact Finset.prod_ne_zero_iff.mpr fun _ _ => Polynomial.X_sub_C_ne_zero _
+  rw [ch,𝔈                    ]
+  · simp only [𝔄                       ,𝔉                      ,diag,A]
+  · exact 𝓮.mpr                       fun _ _ => 𝔃                          _
 
 end CompoundMatrices
 
@@ -4011,11 +4031,11 @@ private theorem summable_contracting_recurrence (a e : ℕ → ℝ) (q : ℝ)
     (step : ∀ n, a (n+1) ≤ q*a n + e n) : Summable a := by
   apply summable_of_sum_range_le ha (c := (a 0 + ∑' n, e n)/(1-q))
   intro n
-  have h := Finset.sum_le_sum (s := Finset.range n) (fun i _ => step i)
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum] at h
-  have hsums : (∑ i ∈ Finset.range n, a (i+1)) + a 0 = (∑ i ∈ Finset.range n, a i) + a n := by
-    rw [← Finset.sum_range_succ', ← Finset.sum_range_succ]
-  have hb := hs.sum_le_tsum (Finset.range n) (fun i _ => he i)
+  have h := 𝒬                 (s := 𝓉            n) (fun i _ => step i)
+  rw [𝒲                     , ← 𝒪             ] at h
+  have hsums : (∑ i ∈ 𝓉            n, a (i+1)) + a 0 = (∑ i ∈ 𝓉            n, a i) + a n := by
+    rw [← 𝖏                     , ← 𝖐                    ]
+  have hb := hs.sum_le_tsum (𝓉            n) (fun i _ => he i)
   apply (le_div_iff₀ (by linarith : 0 < 1-q)).mpr
   linarith [ha n]
 
@@ -4026,14 +4046,14 @@ private theorem summable_scaled_powers {K V : Type*} [NontriviallyNormedField K]
     (s : Multiset K) (low : ∀ a ∈ s, ‖a‖ < ‖c‖) (x : V)
     (hx : (aeval T ((s.map fun a => X - C a).prod)) x = 0) :
     Summable (fun n : ℕ => ‖(c⁻¹)^n • (T^n) x‖) := by
-  induction s using Multiset.induction_on generalizing x with
+  induction s using 𝓘                     generalizing x with
   | empty =>
     have h : x = 0 := by simpa using hx
     simp [h]
   | cons a s ih =>
     let y := T x - a • x
     have ann : (aeval T ((s.map fun b => X-C b).prod)) y = 0 := by
-      rw [Multiset.map_cons, Multiset.prod_cons, mul_comm, map_mul, Module.End.mul_apply] at hx
+      rw [𝓨                , 𝓣                 , mul_comm, map_mul, Module.End.mul_apply] at hx
       simpa [y,Module.algebraMap_end_apply] using hx
     have sy := ih (fun b hb => low b (by simp [hb])) y ann
     let u (n : ℕ) := c⁻¹^n • (T^n) x
@@ -4065,7 +4085,7 @@ private theorem tendsto_on_basis {K V : Type*} [NontriviallyNormedField K] [Comp
     change (∑ i, (b.repr x i) • T (b i)) = T x
     simpa only [map_sum,map_smul] using congrArg T (b.sum_repr x)
   have hi (i) := ((ContinuousLinearMap.smulRightL K V V (f i)).continuous.tendsto (P (b i))).comp (h (b i))
-  have hh := tendsto_finsetSum Finset.univ (fun i _ => hi i)
+  have hh := tendsto_finsetSum 𝒵           (fun i _ => hi i)
   change Tendsto (fun n => ∑ i, (f i).smulRight (A n (b i))) atTop (𝓝 (∑ i, (f i).smulRight (P (b i)))) at hh
   simpa only [expand] using hh
 
@@ -4079,25 +4099,25 @@ theorem limit_of_dominant_simple_root {K V : Type*} [NontriviallyNormedField K] 
       Tendsto (fun n : ℕ => (c⁻¹^n) • (LinearMap.toContinuousLinearMap (T^n : Module.End K V))) atTop (𝓝 (φ.smulRight v)) := by
   classical
   have hnot : c ∉ s := fun h => (lt_irrefl _) (low c h)
-  have hroot : c ∈ T.charpoly.roots := hs ▸ Multiset.mem_cons_self _ _
+  have hroot : c ∈ T.charpoly.roots := hs ▸ 𝕨                      _ _
   have heig := (T.hasEigenvalue_iff_isRoot_charpoly c).mpr ((mem_roots T.charpoly_monic.ne_zero).mp hroot)
   obtain ⟨v,hv⟩ := heig.exists_hasEigenvector
   have hdim : Module.finrank K (T.eigenspace c) = 1 := by
     have h := T.finrank_eigenspace_le c
-    rw [← Polynomial.count_roots,hs] at h
+    rw [← 𝕠                     ,hs] at h
     have hp := Submodule.one_le_finrank_iff.mpr heig
-    exact le_antisymm (by simpa [Multiset.count_eq_zero.mpr hnot] using h) hp
+    exact le_antisymm (by simpa [𝕪.mpr                      hnot] using h) hp
   let q : K[X] := (s.map fun a => X-C a).prod
   have eval_ne (t : Multiset K) (ht : c ∉ t) : ((t.map fun a => X-C a).prod).eval c ≠ 0 := by
-    induction t using Multiset.induction_on with
+    induction t using 𝓘                     with
     | empty => simp
     | cons a t ih =>
-      simp only [Multiset.map_cons,Multiset.prod_cons,eval_mul,eval_sub,eval_X,eval_C]
+      simp only [𝓨                ,𝓣                 ,eval_mul,eval_sub,eval_X,eval_C]
       exact mul_ne_zero (sub_ne_zero.mpr (fun h => ht (by simp [h]))) (ih fun h => ht (by simp [h]))
   have hq : q.eval c ≠ 0 := eval_ne s hnot
   have fac : T.charpoly = (X-C c)*q := by
     rw [(IsAlgClosed.splits T.charpoly).eq_prod_roots_of_monic T.charpoly_monic,hs]
-    simp only [Multiset.map_cons,Multiset.prod_cons,q]
+    simp only [𝓨                ,𝓣                 ,q]
   have inLine (x : V) : (aeval T q) x ∈ T.eigenspace c := by
     have h := T.aeval_self_charpoly
     rw [fac,map_mul] at h
@@ -4132,7 +4152,7 @@ end SpectralLimit
 
 /-- Re-embed the coefficient field of the group together with the given roots.
 The group law and the two root identities survive the field change. -/
-theorem transport_mixed_eigenvalues {G : Type*} [Group G] [Group.FG G] {n : ℕ}
+theorem transport_mixed_eigenvalues {G : Type*} [Group G] [𝒢        G] {n : ℕ}
     (ρ : G →* Matrix.GeneralLinearGroup (Fin n) ℂ) (g : G) (z w : ℂ)
     (hz : z ∈ (ρ g).val.charpoly.roots) (hw : w ∈ (ρ g).val.charpoly.roots)
     (hn : ¬ IsOfFinOrder (z/w)) :
@@ -4153,15 +4173,15 @@ theorem transport_mixed_eigenvalues {G : Type*} [Group G] [Group.FG G] {n : ℕ}
   let p : G →* Matrix (Fin n) (Fin n) K :=
     { toFun := M
       map_one' := by
-        apply Matrix.map_injective (algebraMap K ℂ).injective
+        apply 𝔘                    (algebraMap K ℂ).injective
         change (M 1).map (algebraMap K ℂ) = (1 : Matrix (Fin n) (Fin n) K).map (algebraMap K ℂ)
-        rw [mval,map_one,Units.val_one,Matrix.map_one _ (map_zero _) (map_one _)]
+        rw [mval,map_one,Units.val_one,𝖃              _ (map_zero _) (map_one _)]
       map_mul' := fun h j => by
-        apply Matrix.map_injective (algebraMap K ℂ).injective
-        simp only [Matrix.map_mul (f := algebraMap K ℂ),mval,map_mul,Units.val_mul] }
+        apply 𝔘                    (algebraMap K ℂ).injective
+        simp only [𝖄              (f := algebraMap K ℂ),mval,map_mul,Units.val_mul] }
   have nz (t : ℂ) (h : t ∈ (ρ g).val.charpoly.roots) : t ≠ 0 := by
     intro he
-    have hz' := Matrix.mem_spectrum_of_isRoot_charpoly (Polynomial.mem_roots'.mp h).2
+    have hz' := 𝖂                                      (𝓭.mp                     h).2
     rw [he, spectrum.zero_mem_iff] at hz'
     exact hz' (ρ g).isUnit
   have hnK : ¬ IsOfFinOrder (a/b) := by
@@ -4170,104 +4190,104 @@ theorem transport_mixed_eigenvalues {G : Type*} [Group G] [Group.FG G] {n : ℕ}
     exact hn (isOfFinOrder_iff_pow_eq_one.mpr ⟨m,hm,congrArg Subtype.val hh⟩)
   have topfg : (⊤ : IntermediateField ℚ K).FG := by
     apply IntermediateField.fg_top_iff.mpr
-    have transfer (α β : Algebra ℚ K) (h : @Algebra.EssFiniteType ℚ K _ _ α) :
-        @Algebra.EssFiniteType ℚ K _ _ β := (Subsingleton.elim α β) ▸ h
+    have transfer (α β : Algebra ℚ K) (h : @𝔐                     ℚ K _ _ α) :
+        @𝔐                     ℚ K _ _ β := (Subsingleton.elim α β) ▸ h
     exact transfer _ _ (IntermediateField.essFiniteType_iff.mpr hK)
   obtain ⟨F,_,_,_,σ,hs⟩ := fg_field_detects_nontorsion topfg (a/b)
     (div_ne_zero (fun h => nz z hz (congrArg Subtype.val h)) (fun h => nz w hw (congrArg Subtype.val h))) hnK
-  let π := (Matrix.GeneralLinearGroup.map σ).comp p.toHomUnits
+  let π := (𝓪                             σ).comp p.toHomUnits
   have pm : (π g).val = (M g).map σ := rfl
   have root (v : K) (h : v.val ∈ (ρ g).val.charpoly.roots) : σ v ∈ (π g).val.charpoly.roots := by
-    rw [pm,Matrix.charpoly_map]
-    apply (Polynomial.mem_roots ((M g).charpoly_monic.map σ).ne_zero).mpr
+    rw [pm,𝓷                  ]
+    apply (𝕘                    ((M g).charpoly_monic.map σ).ne_zero).mpr
     apply Polynomial.IsRoot.map
-    rw [← mval g,Matrix.charpoly_map] at h
-    exact (Polynomial.mem_roots'.mp h).2.of_map (algebraMap K ℂ).injective
+    rw [← mval g,𝓷                  ] at h
+    exact (𝓭.mp                     h).2.of_map (algebraMap K ℂ).injective
   refine ⟨F,inferInstance,inferInstance,inferInstance,π,σ a,σ b,root a hz,root b hw,?_⟩
   have hnz : σ b ≠ 0 := (map_ne_zero σ).mpr fun h => nz w hw (congrArg Subtype.val h)
   rwa [map_div₀,norm_div,one_lt_div (norm_pos_iff.mpr hnz)] at hs
 
 
-private theorem virtual_quotient_of_separated_roots {G F : Type*} [Group G] [Group.FG G]
+private theorem virtual_quotient_of_separated_roots {G F : Type*} [Group G] [𝒢        G]
     [NontriviallyNormedField F] [CompleteSpace F] [IsAlgClosed F] {n : ℕ}
     (growth : HasPolynomialGrowth G) (π : G →* Matrix.GeneralLinearGroup (Fin n) F)
     (g : G) (a b : F) (ha : a ∈ (π g).val.charpoly.roots) (hb : b ∈ (π g).val.charpoly.roots)
     (hl : ‖b‖ < ‖a‖) : HasVirtualIntegerQuotient G := by
   classical
-  let D := Matrix.GeneralLinearGroup.det.comp π
+  let D := 𝒰.comp                             π
   cases finite_or_infinite D.range with
   | inr hi =>
     obtain ⟨q,hq⟩ := integer_quotient_of_abelian_image D hi
     exact ⟨⊤,inferInstance,q.comp (⊤ : Subgroup G).subtype,hq.comp fun x => ⟨⟨x,trivial⟩,rfl⟩⟩
   | inl hfin =>
-    let τ : Representation F G (Fin n → F) := Matrix.toLinAlgEquiv'.toMonoidHom.comp ((Units.coeHom _).comp π)
+    let τ : Representation F G (Fin n → F) := 𝒿.toMonoidHom.comp                     ((Units.coeHom _).comp π)
     obtain ⟨e,he⟩ := triangular_basis n (Fin n → F) (by simp) (τ g)
     let A := LinearMap.toMatrix e e (τ g)
     let v (i : Fin n) := A i i
     have charEq : A.charpoly = (π g).val.charpoly :=
-      ((τ g).charpoly_toMatrix e).trans (Matrix.charpoly_toLin' _)
-    have roots : (π g).val.charpoly.roots = Finset.univ.val.map v := by
-      rw [← charEq,Matrix.charpoly_of_isUpperTriangular A he,Polynomial.roots_prod]
-      · simp only [Polynomial.roots_X_sub_C,Multiset.bind_singleton,v]
-      · exact Finset.prod_ne_zero_iff.mpr fun _ _ => Polynomial.X_sub_C_ne_zero _
-    obtain ⟨ia,_,hea⟩ := Multiset.mem_map.mp (roots ▸ ha)
-    obtain ⟨ib,_,heb⟩ := Multiset.mem_map.mp (roots ▸ hb)
-    obtain ⟨j,_,hmax⟩ := Finset.univ.exists_max_image (fun i => ‖v i‖) ⟨ia,Finset.mem_univ _⟩
+      ((τ g).charpoly_toMatrix e).trans (𝔏                      _)
+    have roots : (π g).val.charpoly.roots = 𝒵.val.map           v := by
+      rw [← charEq,𝖌                                    A he,𝔈                    ]
+      · simp only [𝔄                       ,𝔉                      ,v]
+      · exact 𝓮.mpr                       fun _ _ => 𝔃                          _
+    obtain ⟨ia,_,hea⟩ := 𝓻.mp                (roots ▸ ha)
+    obtain ⟨ib,_,heb⟩ := 𝓻.mp                (roots ▸ hb)
+    obtain ⟨j,_,hmax⟩ := 𝒵.exists_max_image           (fun i => ‖v i‖) ⟨ia,𝒯               _⟩
     let M := ‖v j‖
-    have leM (i : Fin n) : ‖v i‖ ≤ M := hmax i (Finset.mem_univ _)
+    have leM (i : Fin n) : ‖v i‖ ≤ M := hmax i (𝒯               _)
     have detNorm : ‖(π g).val.det‖ = 1 :=
       ((Units.coeHom F).comp D.range.subtype).isOfFinOrder (isOfFinOrder_of_finite (D.rangeRestrict g)) |>.norm_eq_one
     have prodNorm : (∏ i, ‖v i‖) = 1 := by
       rw [← norm_prod]
-      simpa only [Matrix.det_eq_prod_roots_charpoly,roots,Finset.prod_eq_multiset_prod] using detNorm
+      simpa only [𝖈                                ,roots,𝖛                           ] using detNorm
     have pos (i : Fin n) : 0 < ‖v i‖ := lt_of_le_of_ne (norm_nonneg _) (by
       intro h
-      have := Finset.prod_eq_zero (f := fun j => ‖v j‖) (s := Finset.univ) (Finset.mem_univ i) h.symm
+      have := 𝔞                   (f := fun j => ‖v j‖) (s := 𝒵          ) (𝒯               i) h.symm
       linarith [prodNorm])
     have hM : 1 < M := by
       by_contra! h
-      have lt := Finset.prod_lt_prod (s := Finset.univ) (fun i _ => pos i)
+      have lt := 𝔛                   (s := 𝒵          ) (fun i _ => pos i)
         (g := fun _ => (1:ℝ)) (fun i _ => (leM i).trans h)
-        ⟨ib,Finset.mem_univ _,(show ‖v ib‖ < ‖v ia‖ by rwa [heb,hea]).trans_le ((leM ia).trans h)⟩
+        ⟨ib,𝒯               _,(show ‖v ib‖ < ‖v ia‖ by rwa [heb,hea]).trans_le ((leM ia).trans h)⟩
       simp [prodNorm] at lt
-    let J := Finset.univ.filter (fun i => ‖v i‖ = M)
+    let J := 𝒵.filter           (fun i => ‖v i‖ = M)
     let r := J.card
     let I : Set.powersetCard (Fin n) r := ⟨J,rfl⟩
-    let root (s : Set.powersetCard (Fin n) r) := ∏ i : Fin r, v (Set.powersetCard.ofFinEmbEquiv.symm s i)
+    let root (s : Set.powersetCard (Fin n) r) := ∏ i : Fin r, v (𝓂.symm                              s i)
     have mem (s : Set.powersetCard (Fin n) r) (i : Fin r) :
-        Set.powersetCard.ofFinEmbEquiv.symm s i ∈ s :=
-      (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s _).mp ⟨_,rfl⟩
+        𝓂.symm                              s i ∈ s :=
+      (𝓖                                                     s _).mp ⟨_,rfl⟩
     have mainNorm : ‖root I‖ = M^r := by
       rw [show ‖root I‖ = _ from norm_prod ..]
       calc
-        _ = ∏ _i : Fin r, M := Finset.prod_congr rfl fun i _ => (Finset.mem_filter.mp (mem I i)).2
+        _ = ∏ _i : Fin r, M := 𝖜                 rfl fun i _ => (𝒶.mp                 (mem I i)).2
         _ = _ := by simp
     have gt : 1 < ‖root I‖ := by
       rw [mainNorm]
-      have hp : 0 < J.card := Finset.card_pos.mpr ⟨j,Finset.mem_filter.mpr ⟨Finset.mem_univ _,rfl⟩⟩
+      have hp : 0 < J.card := 𝓜.mpr               ⟨j,𝒶.mpr                 ⟨𝒯               _,rfl⟩⟩
       exact one_lt_pow₀ hM hp.ne'
     have low (s : Set.powersetCard (Fin n) r) (h : s ≠ I) : ‖root s‖ < ‖root I‖ := by
-      obtain ⟨u,hus,hu⟩ := (Set.powersetCard.exists_mem_notMem_iff_ne s I).mp h
-      obtain ⟨i,rfl⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s u).mpr hus
+      obtain ⟨u,hus,hu⟩ := (𝔸                                         s I).mp h
+      obtain ⟨i,rfl⟩ := (𝓖                                                     s u).mpr hus
       rw [mainNorm, show ‖root s‖ = _ from norm_prod ..]
-      have hi : ‖v (Set.powersetCard.ofFinEmbEquiv.symm s i)‖ < M :=
-        (leM _).lt_of_ne fun h => hu (Finset.mem_filter.mpr ⟨Finset.mem_univ _,h⟩)
-      simpa using Finset.prod_lt_prod (s := Finset.univ) (g := fun _ : Fin r => M)
-        (fun i _ => pos (Set.powersetCard.ofFinEmbEquiv.symm s i)) (fun i _ => leM _)
-        ⟨i,Finset.mem_univ _,hi⟩
+      have hi : ‖v (𝓂.symm                              s i)‖ < M :=
+        (leM _).lt_of_ne fun h => hu (𝒶.mpr                 ⟨𝒯               _,h⟩)
+      simpa using 𝔛                   (s := 𝒵          ) (g := fun _ : Fin r => M)
+        (fun i _ => pos (𝓂.symm                              s i)) (fun i _ => leM _)
+        ⟨i,𝒯               _,hi⟩
     let B := compoundRepresentation e r τ
     let U := Set.powersetCard (Fin n) r → F
     let β := (LinearMap.GeneralLinearGroup.generalLinearEquiv F U).toMonoidHom.comp
-      (Matrix.GeneralLinearGroup.toLin.toMonoidHom.comp B.toHomUnits)
+      (𝔔.toMonoidHom.comp                               B.toHomUnits)
     let T : Module.End F U := (β g).toLinearMap
-    have ch : T.charpoly = (B g).charpoly := Matrix.charpoly_toLin' _
-    let rest := ((Finset.univ.erase I).val).map root
+    have ch : T.charpoly = (B g).charpoly := 𝔏                      _
+    let rest := ((𝒵.erase           I).val).map root
     have hc : T.charpoly.roots = root I ::ₘ rest := by
       rw [ch,compound_roots e r τ g he]
-      simpa only [Multiset.map_cons,Finset.erase_val,rest] using congrArg (Multiset.map root) (Multiset.cons_erase (Finset.mem_univ I)).symm
+      simpa only [𝓨                ,ĉ               ,rest] using congrArg (𝕩            root) (𝕫                   (𝒯               I)).symm
     have hl' (x : F) (hx : x ∈ rest) : ‖x‖ < ‖root I‖ := by
-      obtain ⟨s,hs,rfl⟩ := Multiset.mem_map.mp hx
-      exact low s (Finset.mem_erase.mp hs).1
+      obtain ⟨s,hs,rfl⟩ := 𝓻.mp                hx
+      exact low s (ā.mp                hs).1
     have nz : root I ≠ 0 := norm_pos_iff.mp (zero_lt_one.trans gt)
     obtain ⟨φ,z,hz,heig,hlim⟩ := limit_of_dominant_simple_root T (root I) nz rest hc hl'
     obtain ⟨d,hd⟩ := exists_growth_degree growth
