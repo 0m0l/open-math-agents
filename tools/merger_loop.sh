@@ -2116,7 +2116,7 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
     RUNNING_REVIEWS=$(( RUNNING_REVIEWS + 1 ))
   done
   BUSY=$RUNNING_REVIEWS
-  echo "$BUSY" > "$ROOT/busy"
+  echo "$BUSY" > "$ROOT/busy.new" && mv "$ROOT/busy.new" "$ROOT/busy"
   resyncing_slots > "$ROOT/resyncing.new" && mv "$ROOT/resyncing.new" "$ROOT/resyncing"
   if (( HANDOFF_LIMIT > 0 || WRITER_WAITING > 0 )) && (( NOW - ${LAST_HANDOFF_LOG:-0} >= 15 )); then
     LAST_HANDOFF_LOG=$NOW
