@@ -61,7 +61,8 @@ export async function GET(req: Request) {
       // its path, marked accepted, while the holds are on: lib/acceptholds.ts; off, the same read as before)
       const acc = await acceptHolds();
       const v = await cachedJSON(`${await earliestCacheKey(paths, by)}${acc ? ":acc" : ""}`, EARLIEST_TTL, () => earliestView(store, true, paths, by, acc));
-      queued = new Map(Object.entries(v.earliest ?? {}) as [string, { seq: number; handle: string; receivedAt: string }][]);
+      // (accepted kept: lib/taken-core.ts takenView answers such a receipt whatever its age, handle or author)
+      queued = new Map(Object.entries(v.earliest ?? {}) as [string, { seq: number; handle: string; receivedAt: string; accepted?: true }][]);
       sources.push("queue");
     }
   } catch { /* the queue cannot tell: nothing added */ }
