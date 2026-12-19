@@ -9,7 +9,7 @@ noncomputable def sumFour (i) :=
   term i + term (i + 1) + term (i + 2) + term (i + 3)
 
 theorem term_succ (i) : term (i + 1) = next (terms (i + 1)) := by
-  simp [term, a, terms]
+  simp only [term, a, terms, List.getLastD_concat]
 
 -- Express the finite history in sequence indices, so subsequent steps can use the greedy rule directly.
 theorem history (n) : terms n = ofFn (fun i : Fin n => term i.val) := by
@@ -39,14 +39,14 @@ theorem greedy (n) : term (n + 1) = sInf (eligible n) := by
   unfold sumFour
   have get (i) (hi : i < n + 1) :
       (ofFn (fun j : Fin (n + 1) => term j.val)).getD i 0 = term i := by
-    rw [getD_eq_getElem _ _ (by simpa using hi), getElem_ofFn]
+    rw [getD_eq_getElem _ _ (by simpa using hi), List.getElem_ofFn]
   rw [get k (by omega), get (k + 1) (by omega), get (k + 2) (by omega), get (k + 3) (by omega)]
 
 theorem chosen (n) : term (n + 1) ∈ eligible n := by
   rw [greedy]
-  apply Nat.sInf_mem
+  apply sInf_mem
   let M := (Finset.range (n + 1)).sup sumFour
-  refine ⟨max (term n) M + 1, Nat.lt_succ_of_le (le_max_left _ _), fun k hk => ?_⟩
+  refine ⟨max (term n) M + 1, lt_succ_of_le (le_max_left _ _), fun k hk => ?_⟩
   have : sumFour k ≤ M := Finset.le_sup (f := sumFour) (Finset.mem_range.mpr (by omega))
   omega
 
@@ -55,7 +55,7 @@ theorem term_mono : StrictMono term :=
 
 theorem index_le_term (i) : i + 1 ≤ term i := by
   induction i with
-  | zero => change 1 ≤ 1
+  | zero => exact le_rfl
   | succ i ih =>
     exact (succ_le_succ ih).trans (term_mono (lt_succ_self i))
 
@@ -85,14 +85,14 @@ theorem skipped (n m) (hm : 0 < m) (hn : m ≤ term n)
   induction n with
   | zero =>
     change m ≤ 1 at hn
-    exact (hne 0 le_rfl (by omega)).elim
+    exact (hne 0 le_rfl (by change 1 ≠ m; omega)).elim
   | succ n ih =>
     by_cases h : m ≤ term n
     · obtain ⟨k, hk, he⟩ := ih h (fun i hi => hne i (by omega))
       exact ⟨k, by omega, he⟩
     · by_contra! hall
       have hel : m ∈ eligible n := ⟨by omega, fun k hk => hall k (by omega)⟩
-      have hmin := Nat.sInf_le hel
+      have hmin := sInf_le hel
       rw [← greedy] at hmin
       exact hne (n + 1) le_rfl (by omega)
 
@@ -153,11 +153,11 @@ theorem bounds (n) :
         obtain ⟨hpos, hle⟩ := mem_Icc.mp hm
         have hne (i : ℕ) (hi : i ≤ n) : term i ≠ m := by
           intro he
-          exact hmiss (mem_image.mpr ⟨i, Finset.Finset.mem_range.mpr (by omega), he⟩)
+          exact hmiss (mem_image.mpr ⟨i, mem_range.mpr (by omega), he⟩)
         obtain ⟨k, hk, rfl⟩ := skipped n m hpos hle hne
         have hb := (bracket k hk).1
         have ht := hne n le_rfl
-        exact mem_image.mpr ⟨k, Finset.Finset.mem_range.mpr (by omega), rfl⟩
+        exact mem_image.mpr ⟨k, mem_range.mpr (by omega), rfl⟩
       have hc := card_le_card hsub
       rw [card_missing n _ le_rfl, card_image_of_injective _ sum_mono.injective, card_range] at hc
       omega
