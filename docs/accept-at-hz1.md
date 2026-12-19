@@ -134,12 +134,21 @@ main lacks it).
   Conservative: another site receipt of the same path landing other bytes before the row's outcome counts too.
 - **After go-live a credit is never revoked automatically.** A row credited at acceptance whose path main then holds
   with other bytes keeps its credit and stays on the normal landing path (the mirror sees a conflict), with a red
-  ALERT for a person to decide. This is the rule; round 4 adds no alert code (where the live conflict raises it is the
-  mirror's, open). Nothing in the accept, the mirror actions, the ledger or the summary changes a credit, a queue state
+  ALERT for a person to decide (r5: the RED ALERT below). Nothing in the accept, the mirror actions, the ledger or the summary changes a credit, a queue state
   or points; the double-credit record is bookkeeping on shadow rows only (`mirror_state` NULL).
 
 ## Round 3 (Julian's review of claude/shadow-accept-r2 @ a29ee11)
 
+- **The double-credit RED ALERT (Julian, 19 Dec 08:29Z: required before go-live; migration `0014_sub_accept_alert.sql`).**
+  Raised, never acted on (no credit revoked, no point removed, the row stays on its normal path), as three things at
+  once: a durable row in `sub_accept_alert` (one per receipt and kind), the counters `redAlerts` and `redAlertDrills`
+  (and the first 50 in `redAlertRows`) in `accept_summary`, and one log line `ACCEPT_RED_ALERT {json}` per alert in the
+  Worker's logs (grep the fixed prefix). Kinds, checked in every accept call: `would_double_credit` (shadow: a
+  would-have-double-credited case recorded in that call, above), `credited_on_main` (live: a credited row whose mirror is
+  pending while the index's main holds its path with other bytes), `credited_twice` (live: a receipt credited while
+  another receipt of the same path is credited too). The drill: the queue's `accept_red_alert_drill {seq}` (the lanes'
+  OIDC token, shadow or credit on) forces one `drill` alert (`forced`) for a shadow row, never a credited one, through
+  the same row, counter and log line, and credits nothing.
 - P1-a pre-state: the lane sends `replacesBlob` (null: a new file, absent at its env_commit; else the blob it replaces,
   `tools/site_batch.sh accept_pre_state`). The accept row's own statement compares it with `main_files` at the loaded
   generation: `pre_state_changed` (a path an earlier PR merged since, a predecessor replaced since), or

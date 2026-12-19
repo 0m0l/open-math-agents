@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { D1SubmitStore } from "../lib/submitstore.ts";
-import { ACCEPT_SCHEMA, prLedgerRead, acceptUnmirroredExist, resetAcceptUnmirrored, ACCEPT_MAX_PREREQS, acceptKillRecord, acceptRecheck, acceptShadow, acceptShadowOn, acceptSummary, acceptedCreditGate, parseAcceptFiles, parsePrLedgerPut, PR_LEDGER_SCHEMA, prLedgerPut, resetAcceptSchema, resetPrLedgerSchema, acceptCreditArmed, ACCEPT_CREDIT_ARM_MS, ACCEPT_UNMIRRORED_TTL_MS, ACCEPT_OUTCOME_FILL, ACCEPT_FILL_ADVANCE } from "../lib/acceptshadow.ts";
+import { ACCEPT_SCHEMA, ACCEPT_RED_ALERT_PREFIX, acceptRedAlertDrill, prLedgerRead, acceptUnmirroredExist, resetAcceptUnmirrored, ACCEPT_MAX_PREREQS, acceptKillRecord, acceptRecheck, acceptShadow, acceptShadowOn, acceptSummary, acceptedCreditGate, parseAcceptFiles, parsePrLedgerPut, PR_LEDGER_SCHEMA, prLedgerPut, resetAcceptSchema, resetPrLedgerSchema, acceptCreditArmed, ACCEPT_CREDIT_ARM_MS, ACCEPT_UNMIRRORED_TTL_MS, ACCEPT_OUTCOME_FILL, ACCEPT_FILL_ADVANCE } from "../lib/acceptshadow.ts";
 import { canonicalJson, parseReceiptKeys, verifyReceipt } from "../lib/hzreceipt.ts";
 
 const NOW = new Date("2026-12-19T00:00:00Z");
@@ -65,7 +65,7 @@ async function setup(rows, { stale = false, ledger = true } = {}) {
   if (ledger) db.prepare("INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at) VALUES (1, 1, NULL, 1, 1, NULL, 1, 1, ?, ?)").run(ISO(0), ISO(0));
   return { db, dbx: d1(db), store };
 }
-const dump = (db) => Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('sub_accept', 'sub_accept_fill', 'sub_accept_double', 'pr_ledger_c9_rows', 'pr_ledger_c9_head', 'pr_ledger_c9_stage') ORDER BY name").all()
+const dump = (db) => Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('sub_accept', 'sub_accept_fill', 'sub_accept_double', 'sub_accept_alert', 'pr_ledger_c9_rows', 'pr_ledger_c9_head', 'pr_ledger_c9_stage') ORDER BY name").all()
   .map(({ name }) => [name, db.prepare(`SELECT * FROM ${name}`).all()]));
 // (the lane's fields: admitted against the index's commit (admitAt), a new file (replacesBlob: null), r2 review P1-a/b)
 const file = (seq, path, o = {}) => ({ seq, path, sha256: sha(seq), gitBlob: blob(seq), envCommit: ENV, verdict: "accepted", prereqs: [{ path: STMT, blob: STMT_BLOB }], admit: "ok", admitAt: ENV, replacesBlob: null, ...o });
@@ -97,7 +97,10 @@ test("the flag, the files' shapes and the table's two statements (migration and 
   const MIG11 = readFileSync(new URL("../migrations/submissions/0011_pr_ledger_c9.sql", import.meta.url), "utf8")
     + readFileSync(new URL("../migrations/submissions/0013_pr_ledger_epoch.sql", import.meta.url), "utf8");
   const objs = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return db.prepare("SELECT type, name, tbl_name FROM sqlite_master WHERE name LIKE 'sub_accept%' ORDER BY name").all().map((x) => ({ ...x })); };
-  assert.deepEqual(objs([MIG, MIG5, MIG11]), objs(ACCEPT_SCHEMA));
+  const MIG14 = readFileSync(new URL("../migrations/submissions/0014_sub_accept_alert.sql", import.meta.url), "utf8");
+  assert.deepEqual(objs([MIG, MIG5, MIG11, MIG14]), objs(ACCEPT_SCHEMA));
+  const acols = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return db.prepare("PRAGMA table_info(sub_accept_alert)").all().map((x) => ({ ...x })); };
+  assert.deepEqual(acols([MIG14]), acols(ACCEPT_SCHEMA), "0014 and the code: the RED ALERT table");
   // (contract 9: 0011 creates the ledger's three tables and sub_accept_double; 0006's and 0009's are no longer used)
   const lcols = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return ["pr_ledger_c9_rows", "pr_ledger_c9_head", "pr_ledger_c9_stage", "sub_accept_double"].map((n) => db.prepare(`PRAGMA table_info(${n})`).all().map((x) => ({ ...x }))); };
   assert.deepEqual(lcols([MIG11]), lcols([...PR_LEDGER_SCHEMA, ...ACCEPT_SCHEMA]));
@@ -724,7 +727,7 @@ test("the shadow next to the real outcome: filled by the next accept call, count
   const sum = await acceptSummary(t.dbx, NOW);
   assert.deepEqual({ ...sum, mirror: undefined }, { since: ISO(-7 * 86_400_000), rows: 5, decided: 4, agree: 2, disagree: 2, undecided: 1, byReason: { would_credit: 1, unsigned: 1 },
     wouldCredit: 3, wouldCreditSansLedger: 3, sansLedger: { agree: 2, disagree: 2, byReason: { would_credit: 1, unsigned: 1 } }, mirror: undefined,
-    wouldDoubleCredit: 0, wouldDoubleCreditRows: [] });
+    wouldDoubleCredit: 0, wouldDoubleCreditRows: [], redAlerts: 0, redAlertDrills: 0, redAlertRows: [] });
   await run(t, [await sig(file(104, "proofs/e.lean"))], new Date(NOW.getTime() + 1000));
   assert.deepEqual(t.db.prepare("SELECT seq, outcome, outcome_sha, outcome_reason FROM sub_accept ORDER BY seq").all().map((x) => ({ ...x })), [
     { seq: 100, outcome: "landed", outcome_sha: "a".repeat(40), outcome_reason: null }, { seq: 101, outcome: "rejected", outcome_sha: null, outcome_reason: "compile error" },
@@ -791,7 +794,7 @@ test("no ledger (pr_ledger_unknown on every row): would_credit_sans_ledger and t
   const sum = await acceptSummary(t.dbx, NOW);
   assert.deepEqual({ ...sum, mirror: undefined }, { since: ISO(-7 * 86_400_000), rows: 4, decided: 4, agree: 2, disagree: 2, undecided: 0, byReason: { pr_ledger_unknown: 2, unsigned: 1 },
     wouldCredit: 0, wouldCreditSansLedger: 2, sansLedger: { agree: 2, disagree: 2, byReason: { unsigned: 1, would_credit: 1 } }, mirror: undefined,
-    wouldDoubleCredit: 0, wouldDoubleCreditRows: [] });
+    wouldDoubleCredit: 0, wouldDoubleCreditRows: [], redAlerts: 0, redAlertDrills: 0, redAlertRows: [] });
 });
 
 // --- the kill switch and the runner re-check --------------------------------------------------------------------------
@@ -1129,4 +1132,75 @@ test("r3 review P2: mirrorPending reads sub_accept_mirror_pending as the OUTER l
   // (59a65d2: 'SEARCH q USING COVERING INDEX sub_queue_state (state=? AND seq>?)' first, then a temp b-tree for the order)
   assert.match(plan[0], /^SEARCH a USING INDEX sub_accept_mirror_pending/, plan.join(" | "));
   assert.ok(!plan.some((x) => /TEMP B-TREE/.test(x)), plan.join(" | "));
+});
+
+// --- the double-credit RED ALERT (Julian, 08:29Z: required before go-live) ---------------------------------------------
+// (the log lines an accept call writes: console.error captured)
+async function logged(fn) {
+  const lines = [], orig = console.error;
+  console.error = (...a) => { lines.push(a.join(" ")); };
+  try { return { value: await fn(), lines: lines.filter((l) => l.startsWith(`${ACCEPT_RED_ALERT_PREFIX} `)).map((l) => JSON.parse(l.slice(ACCEPT_RED_ALERT_PREFIX.length + 1))) }; }
+  finally { console.error = orig; }
+}
+const alerts = (t) => t.db.prepare("SELECT seq, kind, path, detail, forced FROM sub_accept_alert ORDER BY seq, kind").all().map((x) => [x.seq, x.kind, x.detail, x.forced]);
+test("RED ALERT (shadow): a would-double-credit row is alerted: a durable row, accept_summary's counter, one ACCEPT_RED_ALERT log line; nothing revoked or moved", async () => {
+  const P = { 330: "proofs/r0.lean", 331: "proofs/r1.lean" };
+  const t = await setup(Object.entries(P).map(([s, p]) => [Number(s), p, "claimed", CLAIM])); const { k, deps: dp } = await deps(); t.deps = dp;
+  const go = async (n) => { const f = file(n, P[n]); return (await run(t, [{ ...f, receipt: await receiptFor(k, f) }]))[0]; };
+  assert.equal((await go(330)).wouldCredit, true);
+  t.db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 2)").run(P[330], "7".repeat(40));
+  const before = dump(t.db);
+  const a = await logged(() => go(330));   // (the lane sends it again: path_on_main on a row that would have credited)
+  assert.ok(a.value.refuse.includes("path_on_main"));
+  assert.deepEqual(alerts(t), [[330, "would_double_credit", "path_on_main", 0]]);
+  assert.deepEqual(a.lines.map((x) => [x.seq, x.kind, x.path, x.forced]), [[330, "would_double_credit", P[330], false]], "one log line");
+  // once: later calls neither add a row nor log it again
+  const b = await logged(async () => { await go(331); return go(330); });
+  assert.deepEqual([alerts(t).length, b.lines.length], [1, 0]);
+  const sum = await acceptSummary(t.dbx, NOW);
+  assert.deepEqual([sum.redAlerts, sum.redAlertDrills, sum.redAlertRows.map((x) => [x.seq, x.kind, x.forced])], [1, 0, [[330, "would_double_credit", false]]]);
+  // nothing else: sub_queue, receipts, main as they were (the shadow's own tables aside)
+  assert.deepEqual(dump(t.db), before);
+});
+
+test("RED ALERT (live): a credited row whose path main holds with other bytes, and a path credited twice, are alerted; the credits stay, the rows stay on their path", async () => {
+  const t = await setup([[340, "proofs/q.lean", "claimed", CLAIM], [341, "proofs/q.lean", "claimed", CLAIM], [342, "proofs/w.lean", "claimed", CLAIM]]);
+  const { k, deps: dp } = await deps({ store: t.store }); t.deps = dp;
+  const go = async (n, path) => { const f = file(n, path); return (await logged(async () => (await run(t, [{ ...f, receipt: await receiptFor(k, f) }]))[0])); };
+  const a = await go(340, "proofs/q.lean");
+  assert.deepEqual([a.value.credited, a.lines.length], [true, 0], "the first credit: no alert");
+  // (a second receipt of the same path credited too: forced here, as a lane bug or a race would)
+  t.db.exec("UPDATE sub_queue SET state = 'accepted' WHERE seq = 341");
+  const b = await go(341, "proofs/q.lean");
+  assert.deepEqual(b.lines.map((x) => [x.seq, x.kind, x.detail]), [[341, "credited_twice", "also credited: 340"]]);
+  // main then holds the path with other bytes while 340's mirror is pending
+  t.db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 2)").run("proofs/q.lean", "7".repeat(40));
+  const c = await go(342, "proofs/w.lean");
+  assert.deepEqual(c.lines.map((x) => [x.seq, x.kind, x.detail]), [[340, "credited_on_main", "main has " + "7".repeat(40)], [341, "credited_on_main", "main has " + "7".repeat(40)]]);
+  assert.deepEqual(alerts(t), [[340, "credited_on_main", "main has " + "7".repeat(40), 0], [341, "credited_on_main", "main has " + "7".repeat(40), 0], [341, "credited_twice", "also credited: 340", 0]]);
+  // never revoked: still accepted, credit owed, mirror pending
+  assert.deepEqual({ ...t.db.prepare("SELECT q.state, q.credit, a.mirror_state FROM sub_queue q JOIN sub_accept a ON a.seq = q.seq WHERE q.seq = 340").get() },
+    { state: "accepted", credit: "owed", mirror_state: "pending" });
+  assert.equal((await acceptSummary(t.dbx, NOW)).redAlerts, 3);
+});
+
+test("RED ALERT drill: one forced alert for a shadow row (row, counter, log line, forced); never for a credited row; nothing credited or moved", async () => {
+  const t = await setup([[350, "proofs/x.lean", "claimed", CLAIM], [351, "proofs/y.lean", "claimed", CLAIM]]);
+  const { k, deps: dp } = await deps({ store: t.store }); t.deps = dp;
+  const f = file(351, "proofs/y.lean");
+  assert.equal((await run(t, [{ ...f, receipt: await receiptFor(k, f) }]))[0].credited, true);
+  t.deps = (await deps()).deps;   // (the shadow alone for 350)
+  const g = file(350, "proofs/x.lean", { admit: "flagged" });
+  await run(t, [{ ...g, receipt: await receiptFor(k, g) }]);
+  const before = { d: dump(t.db), a: t.db.prepare("SELECT * FROM sub_accept ORDER BY seq").all() };
+  const d = await logged(() => acceptRedAlertDrill(t.dbx, 350, NOW));
+  assert.deepEqual(d.value, { alerted: true });
+  assert.deepEqual(d.lines.map((x) => [x.seq, x.kind, x.forced]), [[350, "drill", true]]);
+  assert.deepEqual(alerts(t), [[350, "drill", "forced in shadow", 1]]);
+  assert.deepEqual((await logged(() => acceptRedAlertDrill(t.dbx, 350, NOW))).value, { alerted: false }, "once");
+  assert.deepEqual((await logged(() => acceptRedAlertDrill(t.dbx, 351, NOW))).value, { alerted: false }, "never a credited row");
+  assert.deepEqual((await logged(() => acceptRedAlertDrill(t.dbx, 999, NOW))).value, { alerted: false }, "no such row");
+  const sum = await acceptSummary(t.dbx, NOW);
+  assert.deepEqual([sum.redAlerts, sum.redAlertDrills], [0, 1], "a drill is counted apart");
+  assert.deepEqual({ d: dump(t.db), a: t.db.prepare("SELECT * FROM sub_accept ORDER BY seq").all() }, before, "nothing credited, nothing moved");
 });

@@ -111,6 +111,10 @@ export const ACCEPT_SCHEMA = [
      FROM sub_accept a LEFT JOIN sub_queue q ON q.seq = a.seq`,
   // (the would-have-double-credited cases, ACCEPT_DOUBLE_*: also migration 0011)
   `CREATE TABLE IF NOT EXISTS sub_accept_double (seq INTEGER PRIMARY KEY, credit_at TEXT NOT NULL, double_at TEXT, double_why TEXT)`,
+  // (the RED ALERTs, ACCEPT_ALERT_*: also migration 0014)
+  `CREATE TABLE IF NOT EXISTS sub_accept_alert (seq INTEGER NOT NULL, kind TEXT NOT NULL, path TEXT NOT NULL, at TEXT NOT NULL,
+     detail TEXT, forced INTEGER NOT NULL DEFAULT 0, op TEXT, PRIMARY KEY (seq, kind)) WITHOUT ROWID`,
+  `CREATE INDEX IF NOT EXISTS sub_accept_alert_at ON sub_accept_alert (at)`,
 ];
 /**
  * The real outcome of rows not decided yet, run in every accept batch: never changes anything but sub_accept (and its
@@ -164,6 +168,69 @@ export const ACCEPT_DOUBLE_FILL = `UPDATE sub_accept_double SET double_at = ?1, 
      AND EXISTS (SELECT 1 FROM sub_accept a JOIN main_files f ON f.path = a.path AND f.load_gen = (SELECT load_gen FROM main_sync WHERE k = 1)
        WHERE a.seq = sub_accept_double.seq AND a.mirror_state IS NULL AND f.blob IS NOT a.git_blob
        AND EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND pending IS NULL))`;
+/**
+ * The double-credit RED ALERT (Julian, 19 Dec 2026 08:29Z: required before go-live). A row that would be, or is, credited
+ * twice for its path raises a loud alert, and NOTHING else: no credit is ever revoked automatically, no point removed,
+ * the row stays on its normal path (landing, mirror, outcome). The alert is three things at once:
+ *  - a durable row in sub_accept_alert (one per receipt and kind, never cleared; forced 1: a drill),
+ *  - counters in acceptSummary (redAlerts, real ones; redAlertDrills, forced ones; the first 50 in redAlertRows),
+ *  - a log line per alert, `ACCEPT_RED_ALERT {json}` (console.error: the Worker's logs, which monitoring can grep).
+ * Kinds, checked in every accept call (in its batch, read only but for the alert row):
+ *  - 'would_double_credit' (shadow): a row of this call or of the fill window whose would-have-double-credited case
+ *    (sub_accept_double, ACCEPT_DOUBLE_*) was recorded in this batch (detail: path_on_main or main_other_bytes);
+ *  - 'credited_on_main' (live): a row credited at acceptance whose mirror is not done (mirror_state 'pending') while the
+ *    index's main (main_files at load_gen, a published load) holds its path with other bytes (detail: main's blob);
+ *  - 'credited_twice' (live): a receipt of this call credited at acceptance (state 'accepted') while another receipt of
+ *    the same path is credited at acceptance too (detail: the other seq).
+ * acceptRedAlertDrill forces one 'drill' alert for a shadow row (never a credited one), through the same row, counter
+ * and log line, crediting nothing: the queue's 'accept_red_alert_drill {seq}'.
+ */
+export const ACCEPT_RED_ALERT_PREFIX = "ACCEPT_RED_ALERT";
+// ?1 now ?2 the call's seqs (JSON) ?3 the call's own id (op: the log line reads the rows this call wrote, no other)
+export const ACCEPT_ALERT_DOUBLE = `INSERT INTO sub_accept_alert (seq, kind, path, at, detail, op)
+   SELECT d.seq, 'would_double_credit', a.path, ?1, d.double_why, ?3 FROM sub_accept_double d JOIN sub_accept a ON a.seq = d.seq
+   WHERE d.double_at = ?1 AND (d.seq IN (SELECT value FROM json_each(?2))
+     OR d.seq IN (SELECT seq FROM sub_accept WHERE outcome IS NULL AND seq <= ${FILL_CUR} ORDER BY seq DESC LIMIT ${ACCEPT_FILL_WINDOW}))
+   ON CONFLICT (seq, kind) DO NOTHING`;
+export const ACCEPT_ALERT_ON_MAIN = `INSERT INTO sub_accept_alert (seq, kind, path, at, detail, op)
+   SELECT a.seq, 'credited_on_main', a.path, ?1, 'main has ' || COALESCE(f.blob, 'no blob'), ?3 FROM sub_accept a INDEXED BY sub_accept_mirror_pending
+     JOIN main_files f ON f.path = a.path AND f.load_gen = (SELECT load_gen FROM main_sync WHERE k = 1)
+   WHERE a.mirror_state = 'pending' AND f.blob IS NOT a.git_blob
+     AND EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND pending IS NULL) AND ?2 IS NOT NULL AND ?3 IS NOT NULL
+   ON CONFLICT (seq, kind) DO NOTHING`;
+export const ACCEPT_ALERT_TWICE = `INSERT INTO sub_accept_alert (seq, kind, path, at, detail, op)
+   SELECT r.seq, 'credited_twice', r.path, ?1, 'also credited: ' || MIN(o.seq), ?3 FROM sub_receipts r
+     JOIN sub_queue q ON q.seq = r.seq AND q.state = 'accepted'
+     JOIN sub_receipts o ON o.path = r.path AND o.seq != r.seq JOIN sub_queue oq ON oq.seq = o.seq AND oq.state = 'accepted'
+   WHERE r.seq IN (SELECT value FROM json_each(?2)) GROUP BY r.seq, r.path
+   ON CONFLICT (seq, kind) DO NOTHING`;
+const ALERT_READ = `SELECT seq, kind, path, at, detail, forced FROM sub_accept_alert INDEXED BY sub_accept_alert_at WHERE at = ?1 AND op = ?2 ORDER BY seq, kind`;
+type AlertRow = { seq: number; kind: string; path: string; at: string; detail: string | null; forced: number };
+function logRedAlerts(rows: AlertRow[]) {
+  for (const x of rows) {
+    console.error(`${ACCEPT_RED_ALERT_PREFIX} ${JSON.stringify({ seq: Number(x.seq), kind: x.kind, path: x.path, at: x.at, detail: x.detail,
+      forced: Number(x.forced) === 1, action: "none: never revoked automatically; explain by hand (docs/accept-at-hz1.md)" })}`);
+  }
+}
+/**
+ * The drill (the queue's 'accept_red_alert_drill {seq}'): one forced RED ALERT for the shadow row seq (sub_accept, never
+ * credited at acceptance: mirror_state NULL and its receipt not 'accepted'), recorded, counted and logged as a real one
+ * but marked forced. Changes nothing else. {alerted: false} when there is no such row or it already had its drill.
+ */
+export async function acceptRedAlertDrill(db: D1Like, seq: number, now: Date): Promise<{ alerted: boolean }> {
+  await ensureAcceptSchema(db);
+  const at = now.toISOString(), op = crypto.randomUUID();
+  const [ins, got] = (await db.batch([
+    db.prepare(`INSERT INTO sub_accept_alert (seq, kind, path, at, detail, forced, op)
+        SELECT a.seq, 'drill', a.path, ?2, 'forced in shadow', 1, ?3 FROM sub_accept a WHERE a.seq = ?1 AND a.mirror_state IS NULL
+          AND NOT EXISTS (SELECT 1 FROM sub_queue q WHERE q.seq = a.seq AND q.state = 'accepted')
+      ON CONFLICT (seq, kind) DO NOTHING`).bind(seq, at, op),
+    db.prepare(`SELECT seq, kind, path, at, detail, forced FROM sub_accept_alert WHERE seq = ?1 AND kind = 'drill' AND op = ?2`).bind(seq, op),
+  ])) as { meta?: { changes?: number }; changes?: number | bigint; results?: AlertRow[] }[];
+  const n = Number(ins?.meta?.changes ?? ins?.changes ?? 0);
+  if (n > 0) logRedAlerts(got.results ?? []);
+  return { alerted: n > 0 };
+}
 /** The kill switch's D1 row (sub_meta k): written by a runner re-check mismatch, removed by an operator only. */
 export const ACCEPT_KILL_KEY = "accept_kill";
 export const ACCEPT_MAX_FILES = 200;
@@ -379,11 +446,16 @@ export async function acceptShadow(db: D1Like, claim: string, files: AcceptFile[
     stmts.push(db.prepare(ACCEPT_DOUBLE_REEVAL).bind(f.seq, nowIso), db.prepare(ACCEPT_DOUBLE_FIRST).bind(f.seq, nowIso));
     if (deps.live) stmts.push(...deps.live(f.seq, claim, now));
   }
-  stmts.push(db.prepare(ACCEPT_FILL_ADVANCE), db.prepare(ACCEPT_DOUBLE_FILL).bind(nowIso), db.prepare(ACCEPT_OUTCOME_FILL).bind(nowIso));
+  const seqs = JSON.stringify(files.map((f) => f.seq)), op = crypto.randomUUID();
+  // (the RED ALERTs: after the double cases are recorded and the live credits written, before the fill closes rows)
+  stmts.push(db.prepare(ACCEPT_FILL_ADVANCE), db.prepare(ACCEPT_DOUBLE_FILL).bind(nowIso),
+    db.prepare(ACCEPT_ALERT_DOUBLE).bind(nowIso, seqs, op), db.prepare(ACCEPT_ALERT_ON_MAIN).bind(nowIso, seqs, op), db.prepare(ACCEPT_ALERT_TWICE).bind(nowIso, seqs, op),
+    db.prepare(ACCEPT_OUTCOME_FILL).bind(nowIso), db.prepare(ALERT_READ).bind(nowIso, op));
   // (credited: the row is in state 'accepted' now, whether this call or an earlier one made it so: a retry answers the same)
   stmts.push(db.prepare(`SELECT a.seq, a.would_credit, a.would_credit_sans_ledger, a.refuse_reason, q.state FROM sub_accept a LEFT JOIN sub_queue q ON q.seq = a.seq
-      WHERE a.seq IN (SELECT value FROM json_each(?)) ORDER BY a.seq`).bind(JSON.stringify(files.map((f) => f.seq))));
+      WHERE a.seq IN (SELECT value FROM json_each(?)) ORDER BY a.seq`).bind(seqs));
   const res = (await db.batch(stmts)) as { results?: { seq: number; would_credit: number; would_credit_sans_ledger: number; refuse_reason: string | null; state: string | null }[] }[];
+  logRedAlerts((res.at(-2)?.results ?? []) as unknown as AlertRow[]);
   return (res.at(-1)?.results ?? []).map((x) => ({
     seq: Number(x.seq), wouldCredit: Number(x.would_credit) === 1, wouldCreditSansLedger: Number(x.would_credit_sans_ledger) === 1, refuse: x.refuse_reason ? x.refuse_reason.split(",") : [], sigOk: sigOk.get(Number(x.seq)) ?? false,
     credited: x.state === "accepted",
@@ -501,7 +573,7 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
   await ensureAcceptSchema(db);
   const w = Number.isFinite(windowMs) && windowMs > 0 ? Math.min(windowMs, 90 * 86_400_000) : ACCEPT_SUMMARY_WINDOW_MS;
   const since = new Date(now.getTime() - w).toISOString();
-  const [g, m, pm, dc] = (await db.batch([
+  const [g, m, pm, dc, ra, rc] = (await db.batch([
     db.prepare(`SELECT would_credit, would_credit_sans_ledger, refuse_reason, outcome, COUNT(*) AS n FROM sub_accept_vs_outcome
       WHERE accepted_at >= ?1 GROUP BY would_credit, would_credit_sans_ledger, refuse_reason, outcome`).bind(since),
     // (the lag of the newest 5000 mirrored rows of the window; the pending rows counted whole and their oldest read through
@@ -512,6 +584,9 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
     // (the would-have-double-credited cases of the window: counted whole, the first 50 listed to be explained)
     db.prepare(`SELECT d.seq, a.path, d.double_why, d.double_at, d.credit_at, COUNT(*) OVER () AS n FROM sub_accept_double d JOIN sub_accept a ON a.seq = d.seq
       WHERE d.double_at IS NOT NULL AND a.accepted_at >= ?1 ORDER BY d.seq LIMIT 50`).bind(since),
+    // (the RED ALERTs raised in the window: the first 50, then the counts, real and forced)
+    db.prepare(`SELECT seq, kind, path, at, detail, forced FROM sub_accept_alert INDEXED BY sub_accept_alert_at WHERE at >= ?1 ORDER BY at, seq LIMIT 50`).bind(since),
+    db.prepare(`SELECT COALESCE(SUM(forced = 0), 0) AS real, COALESCE(SUM(forced = 1), 0) AS drills FROM sub_accept_alert INDEXED BY sub_accept_alert_at WHERE at >= ?1`).bind(since),
   ])) as { results?: Record<string, unknown>[] }[];
   let rows = 0, decided = 0, agree = 0, undecided = 0, wouldCredit = 0, wouldCreditSansLedger = 0, agreeSans = 0;
   const byReason: Record<string, number> = {}, byReasonSans: Record<string, number> = {};
@@ -543,6 +618,9 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
     // (go-live gate: 0, or each one explained; ACCEPT_DOUBLE_*)
     wouldDoubleCredit: Number(dc.results?.[0]?.n ?? 0),
     wouldDoubleCreditRows: (dc.results ?? []).map((x) => ({ seq: Number(x.seq), path: String(x.path), why: String(x.double_why), at: String(x.double_at), creditAt: String(x.credit_at) })),
+    // (RED ALERT: never revoked automatically; each one explained by hand. Drills counted apart)
+    redAlerts: Number(rc.results?.[0]?.real ?? 0), redAlertDrills: Number(rc.results?.[0]?.drills ?? 0),
+    redAlertRows: (ra.results ?? []).map((x) => ({ seq: Number(x.seq), kind: String(x.kind), path: String(x.path), at: String(x.at), detail: x.detail === null ? null : String(x.detail), forced: Number(x.forced) === 1 })),
     mirror: { done: lags.length, medianLagS: lags.length ? lags[Math.floor(lags.length / 2)] : null, maxLagS: lags.length ? lags[lags.length - 1] : null, pending, oldestPendingS },
   };
 }

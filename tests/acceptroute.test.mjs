@@ -262,3 +262,24 @@ test("r2 review P2: OMA_ACCEPT_CREDIT turned on is a shadow until its D1 arm row
   const [s2, sum] = await post({ action: "accept_summary", oidc: "good", days: 30 });
   assert.deepEqual([s2, sum.rows, Math.round((Date.now() - Date.parse(sum.since)) / 86_400_000)], [200, 1, 30]);
 });
+
+test("RED ALERT drill (Julian, 08:29Z): accept_red_alert_drill {seq} forces one alert for a shadow row, crediting nothing; 404 while off; 400 a bad seq; the summary counts it apart", async () => {
+  const { db, dbx } = await setup();
+  const { POST } = await import("../app/api/queue/route.ts");
+  const post = async (b) => { const r = await POST(new Request("https://x.y/api/queue", { method: "POST", body: JSON.stringify(b) })); return [r.status, await r.json()]; };
+  globalThis.__acc = null;
+  assert.equal((await post({ action: "accept_red_alert_drill", oidc: "good", seq: 5 }))[0], 404, "off");
+  assert.deepEqual((await post({ action: "accept_red_alert_drill", seq: 5 }))[0], 401, "no token");
+  globalThis.__acc = acc(dbx);
+  assert.equal((await post(accept))[0], 200);   // (the shadow row of receipt 5)
+  for (const seq of [undefined, 0, "5", 1.5]) assert.equal((await post({ action: "accept_red_alert_drill", oidc: "good", seq }))[0], 400, String(seq));
+  const q0 = { ...db.prepare("SELECT * FROM sub_queue WHERE seq = 5").get() };
+  const errs = []; const oe = console.error; console.error = (...x) => errs.push(x.join(" "));
+  let r;
+  try { r = await post({ action: "accept_red_alert_drill", oidc: "good", seq: 5 }); } finally { console.error = oe; }
+  assert.deepEqual(r, [200, { ok: true, alerted: true }]);
+  assert.ok(errs.some((x) => /^ACCEPT_RED_ALERT \{"seq":5,"kind":"drill",.*"forced":true/.test(x)), errs.join("\n"));
+  assert.deepEqual({ ...db.prepare("SELECT * FROM sub_queue WHERE seq = 5").get() }, q0, "nothing credited or moved");
+  const [, sum] = await post({ action: "accept_summary", oidc: "good" });
+  assert.deepEqual([sum.redAlerts, sum.redAlertDrills, sum.redAlertRows.map((x) => [x.seq, x.kind, x.forced])], [0, 1, [[5, "drill", true]]]);
+});

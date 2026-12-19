@@ -4,7 +4,7 @@ import { getPrList } from "@/lib/submissions";
 import { cachedJSON } from "@/lib/edgecache";
 import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, deadBatchSet, earliestCacheKey, earliestView, openPrSet, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
 import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
-import { PR_LEDGER_MAX_ROWS, acceptCreditArmed, acceptKillRecord, acceptRecheck, acceptShadow, acceptSummary, ensureAcceptSchema, parseAcceptFiles, parsePrLedgerPut, prLedgerPut } from "@/lib/acceptshadow";
+import { PR_LEDGER_MAX_ROWS, acceptRedAlertDrill, acceptCreditArmed, acceptKillRecord, acceptRecheck, acceptShadow, acceptSummary, ensureAcceptSchema, parseAcceptFiles, parsePrLedgerPut, prLedgerPut } from "@/lib/acceptshadow";
 import { acceptHolds } from "@/lib/acceptholds";
 import { isShorter, mainInvalidateAction, mainStateAction, mainSyncAction, normLen } from "@/lib/mainindex";
 // (the workflows whose OIDC token the queue takes: the lanes' batch-pr.yml; and, for pr_ledger_put only, the PR ingester)
@@ -105,7 +105,11 @@ async function get(req: Request) {
  *          ingester's pr-ingest.yml@main token: {ok, contract: 9, applied, throughAt, seeded, gen, doneGen, mainSha, epoch};
  *          400 a bad body or any unknown or missing field; 409 stale_epoch, stale_gen, seed_required, gen_in_flight, base_gen or
  *          out_of_order (nothing written)
- *   accept_summary {days?}: the shadow's accuracy over the rows accepted in the last days (1-90, default 7; read only)
+ *   accept_summary {days?}: the shadow's accuracy over the rows accepted in the last days (1-90, default 7; read only),
+ *          with the double-credit RED ALERTs (redAlerts, redAlertDrills, redAlertRows)
+ *   accept_red_alert_drill {seq}: one forced RED ALERT for that shadow row (never a credited one): the alert row, the
+ *          summary's redAlertDrills and the ACCEPT_RED_ALERT log line, crediting nothing (lib/acceptshadow.ts
+ *          acceptRedAlertDrill): {ok, alerted}
  */
 async function post(req: Request) {
   const store = submitStore();
@@ -324,8 +328,16 @@ async function post(req: Request) {
       if (!Number.isSafeInteger(days) || days < 1 || days > 90) return json({ error: "bad_request", hint: "days: 1-90" }, 400);
       return json({ ok: true, kill: sh.kill ? "OMA_ACCEPT_KILL" : await acceptKillRecord(sh.db), ...(await acceptSummary(sh.db, now, days * 86_400_000)) });
     }
+    case "accept_red_alert_drill": {
+      // (the RED ALERT path tested in shadow: one forced alert, nothing credited, nothing else written)
+      const sh = (await acceptEnv())?.acceptShadowEnv();
+      if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
+      if (!Number.isSafeInteger(b.seq) || (b.seq as number) < 1) return json({ error: "bad_request", hint: "seq: a receipt's seq" }, 400);
+      await store.init();
+      return json({ ok: true, ...(await acceptRedAlertDrill(sh.db, b.seq as number, now)) });
+    }
     default:
-      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm | accept | mirrored | mirror_pending | pr_ledger_put | recheck | accept_summary" }, 400);
+      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm | accept | mirrored | mirror_pending | pr_ledger_put | recheck | accept_summary | accept_red_alert_drill" }, 400);
   }
 }
 export const GET = guarded(get);
