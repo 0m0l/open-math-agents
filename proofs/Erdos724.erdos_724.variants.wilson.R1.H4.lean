@@ -4082,5 +4082,3 @@ end H4Sieve
 
 theorem OMA.solution : OMA.R_Erdos724_erdos_724_variants_wilson_R1.H4 := H4Sieve.h4_main
 
-
--- checker infrastructure retry marker; removed in the next commit
