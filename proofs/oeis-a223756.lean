@@ -476,49 +476,13 @@ private lemma card_Uset (n : ℕ) (hn : 1 ≤ n) :
   ring_nf
 
 -- Step 6: Polynomial closed form for U(n) and a(n) in ℚ
-private lemma choose_two_rat (m : ℕ) : (Nat.choose m 2 : ℚ) = (m : ℚ) * ((m : ℚ) - 1) / 2 := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Nat.choose_succ_succ, Nat.choose_one_right]; push_cast; rw [ih]; ring
-
-private lemma choose_three_rat (m : ℕ) :
-    (Nat.choose m 3 : ℚ) = (m : ℚ) * ((m : ℚ) - 1) * ((m : ℚ) - 2) / 6 := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Nat.choose_succ_succ]; push_cast; rw [ih, choose_two_rat]; ring
-
-private lemma choose_four_rat (m : ℕ) :
-    (Nat.choose m 4 : ℚ) = (m : ℚ) * ((m : ℚ) - 1) * ((m : ℚ) - 2) * ((m : ℚ) - 3) / 24 := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Nat.choose_succ_succ]; push_cast; rw [ih, choose_three_rat]; ring
-
-private lemma choose_five_rat (m : ℕ) :
-    (Nat.choose m 5 : ℚ) = (m : ℚ) * ((m : ℚ) - 1) * ((m : ℚ) - 2) * ((m : ℚ) - 3) * ((m : ℚ) - 4) / 120 := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Nat.choose_succ_succ]; push_cast; rw [ih, choose_four_rat]; ring
-
-private lemma choose_six_rat (m : ℕ) :
-    (Nat.choose m 6 : ℚ) =
-      (m : ℚ) * ((m : ℚ) - 1) * ((m : ℚ) - 2) * ((m : ℚ) - 3) * ((m : ℚ) - 4) * ((m : ℚ) - 5) / 720 := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Nat.choose_succ_succ]; push_cast; rw [ih, choose_five_rat]; ring
-
 private def UPoly (x : ℚ) : ℚ :=
   (x ^ 6 + 15 * x ^ 5 + 115 * x ^ 4 + 405 * x ^ 3 + 964 * x ^ 2 + 660 * x + 720) / 720
 
 private lemma a_rat_eq_poly (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = (UPoly (n : ℚ)) ^ 2 := by
   rw [a_eq_U_sq n, card_Uset n hn]
   push_cast
-  rw [choose_two_rat, choose_four_rat, choose_six_rat]
-  push_cast
+  norm_num [Nat.cast_choose_eq_descPochhammer_div, descPochhammer_succ_right]
   unfold UPoly
   ring
 
@@ -529,35 +493,8 @@ private lemma a_rec_rat (n : ℕ) (hn : 13 < n) :
       1716 * (a (n - 7) : ℚ) - 1287 * (a (n - 8) : ℚ) + 715 * (a (n - 9) : ℚ) -
       286 * (a (n - 10) : ℚ) + 78 * (a (n - 11) : ℚ) - 13 * (a (n - 12) : ℚ) +
       (a (n - 13) : ℚ) := by
-  have h0 := a_rat_eq_poly n (by omega)
-  have h1 := a_rat_eq_poly (n - 1) (by omega)
-  have h2 := a_rat_eq_poly (n - 2) (by omega)
-  have h3 := a_rat_eq_poly (n - 3) (by omega)
-  have h4 := a_rat_eq_poly (n - 4) (by omega)
-  have h5 := a_rat_eq_poly (n - 5) (by omega)
-  have h6 := a_rat_eq_poly (n - 6) (by omega)
-  have h7 := a_rat_eq_poly (n - 7) (by omega)
-  have h8 := a_rat_eq_poly (n - 8) (by omega)
-  have h9 := a_rat_eq_poly (n - 9) (by omega)
-  have h10 := a_rat_eq_poly (n - 10) (by omega)
-  have h11 := a_rat_eq_poly (n - 11) (by omega)
-  have h12 := a_rat_eq_poly (n - 12) (by omega)
-  have h13 := a_rat_eq_poly (n - 13) (by omega)
-  rw [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13]
-  have c1 : ((n - 1 : ℕ) : ℚ) = (n : ℚ) - 1 := by exact_mod_cast (by omega : (n - 1 : ℕ) = (n : ℤ) - 1)
-  have c2 : ((n - 2 : ℕ) : ℚ) = (n : ℚ) - 2 := by exact_mod_cast (by omega : (n - 2 : ℕ) = (n : ℤ) - 2)
-  have c3 : ((n - 3 : ℕ) : ℚ) = (n : ℚ) - 3 := by exact_mod_cast (by omega : (n - 3 : ℕ) = (n : ℤ) - 3)
-  have c4 : ((n - 4 : ℕ) : ℚ) = (n : ℚ) - 4 := by exact_mod_cast (by omega : (n - 4 : ℕ) = (n : ℤ) - 4)
-  have c5 : ((n - 5 : ℕ) : ℚ) = (n : ℚ) - 5 := by exact_mod_cast (by omega : (n - 5 : ℕ) = (n : ℤ) - 5)
-  have c6 : ((n - 6 : ℕ) : ℚ) = (n : ℚ) - 6 := by exact_mod_cast (by omega : (n - 6 : ℕ) = (n : ℤ) - 6)
-  have c7 : ((n - 7 : ℕ) : ℚ) = (n : ℚ) - 7 := by exact_mod_cast (by omega : (n - 7 : ℕ) = (n : ℤ) - 7)
-  have c8 : ((n - 8 : ℕ) : ℚ) = (n : ℚ) - 8 := by exact_mod_cast (by omega : (n - 8 : ℕ) = (n : ℤ) - 8)
-  have c9 : ((n - 9 : ℕ) : ℚ) = (n : ℚ) - 9 := by exact_mod_cast (by omega : (n - 9 : ℕ) = (n : ℤ) - 9)
-  have c10 : ((n - 10 : ℕ) : ℚ) = (n : ℚ) - 10 := by exact_mod_cast (by omega : (n - 10 : ℕ) = (n : ℤ) - 10)
-  have c11 : ((n - 11 : ℕ) : ℚ) = (n : ℚ) - 11 := by exact_mod_cast (by omega : (n - 11 : ℕ) = (n : ℤ) - 11)
-  have c12 : ((n - 12 : ℕ) : ℚ) = (n : ℚ) - 12 := by exact_mod_cast (by omega : (n - 12 : ℕ) = (n : ℤ) - 12)
-  have c13 : ((n - 13 : ℕ) : ℚ) = (n : ℚ) - 13 := by exact_mod_cast (by omega : (n - 13 : ℕ) = (n : ℤ) - 13)
-  rw [c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13]
+  simp (disch := omega) only [a_rat_eq_poly]
+  push_cast [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega, show 4 ≤ n by omega, show 5 ≤ n by omega, show 6 ≤ n by omega, show 7 ≤ n by omega, show 8 ≤ n by omega, show 9 ≤ n by omega, show 10 ≤ n by omega, show 11 ≤ n by omega, show 12 ≤ n by omega, show 13 ≤ n by omega]
   unfold UPoly
   ring
 
@@ -606,38 +543,12 @@ theorem main :
         PowerSeries.X ^ 13 := by
     simp only [map_ofNat]; ring
   rw [hlhs, hrhs]
-  have ha1 : (a 1 : ℚ) = 16 := by rw [a_rat_eq_poly 1 (by omega)]; unfold UPoly; norm_num
-  have ha2 : (a 2 : ℚ) = 256 := by rw [a_rat_eq_poly 2 (by omega)]; unfold UPoly; norm_num
-  have ha3 : (a 3 : ℚ) = 2500 := by rw [a_rat_eq_poly 3 (by omega)]; unfold UPoly; norm_num
-  have ha4 : (a 4 : ℚ) = 16900 := by rw [a_rat_eq_poly 4 (by omega)]; unfold UPoly; norm_num
-  have ha5 : (a 5 : ℚ) = 87616 := by rw [a_rat_eq_poly 5 (by omega)]; unfold UPoly; norm_num
-  have ha6 : (a 6 : ℚ) = 372100 := by rw [a_rat_eq_poly 6 (by omega)]; unfold UPoly; norm_num
-  have ha7 : (a 7 : ℚ) = 1352569 := by rw [a_rat_eq_poly 7 (by omega)]; unfold UPoly; norm_num
-  have ha8 : (a 8 : ℚ) = 4338889 := by rw [a_rat_eq_poly 8 (by omega)]; unfold UPoly; norm_num
-  have ha9 : (a 9 : ℚ) = 12559936 := by rw [a_rat_eq_poly 9 (by omega)]; unfold UPoly; norm_num
-  have ha10 : (a 10 : ℚ) = 33362176 := by rw [a_rat_eq_poly 10 (by omega)]; unfold UPoly; norm_num
-  have ha11 : (a 11 : ℚ) = 82373776 := by rw [a_rat_eq_poly 11 (by omega)]; unfold UPoly; norm_num
-  have ha12 : (a 12 : ℚ) = 190992400 := by rw [a_rat_eq_poly 12 (by omega)]; unfold UPoly; norm_num
-  have ha13 : (a 13 : ℚ) = 419266576 := by rw [a_rat_eq_poly 13 (by omega)]; unfold UPoly; norm_num
   ext k
   simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul',
     PowerSeries.coeff_X_pow, f, PowerSeries.coeff_mk]
-  match k with
-  | 0 => norm_num
-  | 1 => norm_num [ha1]
-  | 2 => norm_num [ha1, ha2]
-  | 3 => norm_num [ha1, ha2, ha3]
-  | 4 => norm_num [ha1, ha2, ha3, ha4]
-  | 5 => norm_num [ha1, ha2, ha3, ha4, ha5]
-  | 6 => norm_num [ha1, ha2, ha3, ha4, ha5, ha6]
-  | 7 => norm_num [ha1, ha2, ha3, ha4, ha5, ha6, ha7]
-  | 8 => norm_num [ha1, ha2, ha3, ha4, ha5, ha6, ha7, ha8]
-  | 9 => norm_num [ha1, ha2, ha3, ha4, ha5, ha6, ha7, ha8, ha9]
-  | 10 => norm_num [ha1, ha2, ha3, ha4, ha5, ha6, ha7, ha8, ha9, ha10]
-  | 11 => norm_num [ha1, ha2, ha3, ha4, ha5, ha6, ha7, ha8, ha9, ha10, ha11]
-  | 12 => norm_num [ha1, ha2, ha3, ha4, ha5, ha6, ha7, ha8, ha9, ha10, ha11, ha12]
-  | 13 => norm_num [ha1, ha2, ha3, ha4, ha5, ha6, ha7, ha8, ha9, ha10, ha11, ha12, ha13]
-  | m + 14 =>
+  by_cases hk : k ≤ 13
+  · interval_cases k <;> norm_num [a_rat_eq_poly, UPoly]
+  · obtain ⟨m, rfl⟩ : ∃ m, k = m + 14 := ⟨k - 14, by omega⟩
     have hr := a_rec_rat (m + 14) (by omega)
     simp only [show m + 14 ≠ 0 by omega, show m + 14 ≠ 1 by omega, show m + 14 ≠ 2 by omega,
       show m + 14 ≠ 3 by omega, show m + 14 ≠ 4 by omega, show m + 14 ≠ 5 by omega,

@@ -84,13 +84,6 @@ theorem max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = po
 theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩
 
-/-- A statement about every vertex class follows from the statements about each class. -/
-theorem cls (P : Fin 12 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) (h9 : P 9) (h10 : P 10) (h11 : P 11) : ∀ s, P s := by
-  intro s
-  fin_cases s
-  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11]
-
-/-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 12 × Fin 12 × ℤ × ℤ) (j : Fin 6) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
 
 theorem E_step : ∀ e ∈ E, ∀ j : Fin 6, dl e j ≤ 1 ∧ -dl e j ≤ 1 := by
@@ -1562,15 +1555,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 12) = b n + 1 * dv (n - 1) := 
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 12)]
   ring
 
-/-- b on the residue class of 1 + j mod 12. -/
-theorem b_res (k j : ℕ) (hj : j < 12) : b (12 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (12 * k + (1 + j) < 1) by omega),
-    show 12 * k + (1 + j) - 1 = j + 12 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 12), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
-/-- The window at n = 2 + r: every piece length is nonnegative, the closed form agrees with b, and
-the growth over 12 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
   (allR 12 fun s => allR 6 fun i => !divN s i r || Nat.ble (wN s i) (lenN s i r)) &&
     Nat.beq (sumR 12 fun s => sumR 6 fun i => cond (divN s i r) (Nat.sub (lenN s i r) (wN s i)) 0)
@@ -1815,92 +1799,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-def dconst_baseK : PLift (∀ r : ℕ, r < 12 → dtabV r = 66) :=
-  ⟨by decide +kernel⟩
-
-theorem dconst_base : ∀ r : ℕ, r < 12 → dtabV r = 66 := dconst_baseK.down
-
-theorem dv_const : ∀ t : ℕ, dv t = 66 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 12) = a(n) + 66 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 12) = a n + 66 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
-/-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
-per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 66 ∧ tblV 0 = 5 ∧ dv 1 = 66 ∧ tblV 1 = 10 ∧ dv 2 = 66 ∧ tblV 2 = 16 ∧ dv 3 = 66 ∧ tblV 3 = 21 ∧ dv 4 = 66 ∧ tblV 4 = 27 ∧ dv 5 = 66 ∧ tblV 5 = 33 ∧ dv 6 = 66 ∧ tblV 6 = 39 ∧ dv 7 = 66 ∧ tblV 7 = 45) :=
-  ⟨by decide +kernel⟩
-
-def closedK1 : PLift (dv 8 = 66 ∧ tblV 8 = 50 ∧ dv 9 = 66 ∧ tblV 9 = 56 ∧ dv 10 = 66 ∧ tblV 10 = 61 ∧ dv 11 = 66 ∧ tblV 11 = 66) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (12 * k + 1) = 66 * k + 5 ∧
-    a (12 * k + 2) = 66 * k + 10 ∧
-    a (12 * k + 3) = 66 * k + 16 ∧
-    a (12 * k + 4) = 66 * k + 21 ∧
-    a (12 * k + 5) = 66 * k + 27 ∧
-    a (12 * k + 6) = 66 * k + 33 ∧
-    a (12 * k + 7) = 66 * k + 39 ∧
-    a (12 * k + 8) = 66 * k + 45 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 12 * k + 1 = 12 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 12 * k + 2 = 12 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 12 * k + 3 = 12 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 12 * k + 4 = 12 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 12 * k + 5 = 12 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 12 * k + 6 = 12 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 12 * k + 7 = 12 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 12 * k + 8 = 12 * k + (1 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-theorem a_closed1 (k : ℕ) :
-    a (12 * k + 9) = 66 * k + 50 ∧
-    a (12 * k + 10) = 66 * k + 56 ∧
-    a (12 * k + 11) = 66 * k + 61 ∧
-    a (12 * k + 12) = 66 * k + 66 := by
-  obtain ⟨c16, c17, c18, c19, c20, c21, c22, c23⟩ := closedK1.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [show 12 * k + 9 = 12 * k + (1 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 12 * k + 10 = 12 * k + (1 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-  · rw [show 12 * k + 11 = 12 * k + (1 + 10) from rfl, b_res k 10 (by decide), c20, c21]
-  · rw [show 12 * k + 12 = 12 * k + (1 + 11) from rfl, b_res k 11 (by decide), c22, c23]
-
-/-- The closed form per residue of n mod 12, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (12 * k + 1) = 66 * k + 5 ∧
-    a (12 * k + 2) = 66 * k + 10 ∧
-    a (12 * k + 3) = 66 * k + 16 ∧
-    a (12 * k + 4) = 66 * k + 21 ∧
-    a (12 * k + 5) = 66 * k + 27 ∧
-    a (12 * k + 6) = 66 * k + 33 ∧
-    a (12 * k + 7) = 66 * k + 39 ∧
-    a (12 * k + 8) = 66 * k + 45 ∧
-    a (12 * k + 9) = 66 * k + 50 ∧
-    a (12 * k + 10) = 66 * k + 56 ∧
-    a (12 * k + 11) = 66 * k + 61 ∧
-    a (12 * k + 12) = 66 * k + 66 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  obtain ⟨x8, x9, x10, x11⟩ := a_closed1 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 5, 10, 16, 21, 27, 33, 39, 45, 50, 56, 61, 66, 71, 76, 82, 87, 93, 99, 105, 111, 116, 122, 127, 132, 137, 142, 148, 153, 159, 165, 171, 177, 182, 188, 193, 198, 203, 208, 214, 219, 225, 231, 237, 243, 248, 254, 259, 264, 269]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 10, 16, 21, 27, 33, 39, 45, 50, 56, 61, 66, 71, 76, 82, 87, 93, 99, 105, 111, 116, 122, 127, 132, 137, 142, 148, 153, 159, 165, 171, 177, 182, 188, 193, 198, 203, 208, 214, 219, 225, 231, 237, 243, 248, 254, 259, 264, 269] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
-
-/-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
-
 def drec_baseK : PLift (∀ t : ℕ, t < 12 → dv (t + 8) + dv (t + 6) + dv (t + 2) + dv (t + 0) = 2 * dv (t + 7) + 2 * dv (t + 1)) :=
   ⟨by decide +kernel⟩
 
@@ -2061,28 +1959,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 6 * (X - 1) ^ 2 + (X -
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 8 < n → (a n : ℤ) = 2 * a (n - 1) - a (n - 2) - a (n - 6) + 2 * a (n - 7) - a (n - 8) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 10, 16, 21, 27, 33, 39, 45, 50, 56, 61, 66, 71, 76, 82, 87, 93, 99, 105, 111, 116, 122, 127, 132, 137, 142, 148, 153, 159, 165, 171, 177, 182, 188, 193, 198, 203, 208, 214, 219, 225, 231, 237, 243, 248, 254, 259, 264, 269] := Count.controls
-
-/-- The step a(n + 12) = a(n) + 66 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 12) = a n + 66 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 12, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (12 * k + 1) = 66 * k + 5 ∧
-    a (12 * k + 2) = 66 * k + 10 ∧
-    a (12 * k + 3) = 66 * k + 16 ∧
-    a (12 * k + 4) = 66 * k + 21 ∧
-    a (12 * k + 5) = 66 * k + 27 ∧
-    a (12 * k + 6) = 66 * k + 33 ∧
-    a (12 * k + 7) = 66 * k + 39 ∧
-    a (12 * k + 8) = 66 * k + 45 ∧
-    a (12 * k + 9) = 66 * k + 50 ∧
-    a (12 * k + 10) = 66 * k + 56 ∧
-    a (12 * k + 11) = 66 * k + 61 ∧
-    a (12 * k + 12) = 66 * k + 66 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

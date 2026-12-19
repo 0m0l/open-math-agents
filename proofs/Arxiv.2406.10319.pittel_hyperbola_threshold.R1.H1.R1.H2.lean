@@ -1,0 +1,4 @@
+import OMAReductions.R_Arxiv_2406_10319_pittel_hyperbola_threshold_R1_H1_R1
+import Mathlib
+
+theorem OMA.solution : OMA.R_Arxiv_2406_10319_pittel_hyperbola_threshold_R1_H1_R1.H2 := OMA.R_Arxiv_2406_10319_pittel_hyperbola_threshold_R1_H1_R1.iSup_mono_bridge

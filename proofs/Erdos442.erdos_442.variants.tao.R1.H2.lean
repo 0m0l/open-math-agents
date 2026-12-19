@@ -1,7 +1,4 @@
 import OMAReductions.R_Erdos442_erdos_442_variants_tao_R1
-import Mathlib
-import Mathlib.NumberTheory.EulerProduct.Basic
-import Mathlib.NumberTheory.Harmonic.Bounds
 
 
 -- Reduction Erdos442.erdos_442.variants.tao.R1.H2.R1 of step Erdos442.erdos_442.variants.tao.R1.H2
@@ -13,7 +10,6 @@ The construction follows https://arxiv.org/abs/2407.04226v1. -/
 namespace OMA.R_Erdos442_erdos_442_variants_tao_R1_H2_R1
 
 open Filter
-open scoped BigOperators
 
 /-- A cutoff block whose small primes have reciprocal mass bounded below by
 a fixed positive multiple of the square of the block index. -/
@@ -583,19 +579,6 @@ theorem main : H1 → H2 → OMA.R_Erdos442_erdos_442_variants_tao_R1.H2 := by
 
 end OMA.R_Erdos442_erdos_442_variants_tao_R1_H2_R1
 
-/- Child proof H1 inlined below -/
-namespace Erdos442H1
-
-
-/- A finite Euler product bounds the harmonic sum and gives the needed prime reciprocal mass. -/
-
--- Step Erdos442.erdos_442.variants.tao.R1.H2.R1.H1: hypothesis H1 of reduction Erdos442.erdos_442.variants.tao.R1.H2.R1
--- Credit: @dk8827
--- H1 := ∀ t : ℕ → ℝ, (∀ k, t k = Real.exp (Real.exp ((k : ℝ) ^ 2))) →     ∃ c : ℝ, 0 < c ∧ ∀ᶠ x : ℝ in atTop,       ∃ k : ℕ, 1 ≤ k ∧ t k < x ∧ x ≤ t (k + 1) ∧         let a := ∑ p ∈ Nat.primesLE ⌊t k⌋₊, (1 : ℝ) / p         2 * (k : ℝ) ≤ a ∧ c * (k : ℝ) ^ 2 ≤ a  /-- The lower reciprocal-mass estimate for Tao's explicit set, in terms of the small-prime reciprocal mass and the additional contribution of one large prime. -/
-
-open Filter
-open scoped BigOperators
-
 lemma log_le_exp_prime_reciprocal_sum (N : ℕ) :
     Real.log ((N + 1 : ℕ) : ℝ) ≤ Real.exp (2 * (∑ p ∈ N.primesLE, (1 : ℝ) / p)) := by
   classical
@@ -605,9 +588,8 @@ lemma log_le_exp_prime_reciprocal_sum (N : ℕ) :
     map_mul' := by intro n m; simp [Nat.cast_mul, one_div, mul_comm] }
   have hnorm {p : ℕ} (hp : p.Prime) : ‖f p‖ < 1 := by
     change ‖(1 : ℝ) / p‖ < 1
-    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-    have hp' : 0 < (p : ℝ) := by exact_mod_cast hp.pos
-    exact (div_lt_one hp').mpr (by exact_mod_cast hp.one_lt)
+    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), div_lt_one (by exact_mod_cast hp.pos)]
+    exact_mod_cast hp.one_lt
   obtain ⟨hs, hsum⟩ :=
     EulerProduct.summable_and_hasSum_smoothNumbers_prod_primesBelow_geometric (f := f) hnorm (N + 1)
   let s := Finset.Icc 1 N
@@ -635,12 +617,8 @@ lemma log_le_exp_prime_reciprocal_sum (N : ℕ) :
       linarith
     have hden : 0 < 1 - q := by linarith
     have hratio : q / (1 - q) ≤ 2 * q := by
-      apply (div_le_iff₀ hden).mpr
-      have h : 1 ≤ 2 * (1 - q) := by linarith
-      calc
-        q = q * 1 := by ring
-        _ ≤ q * (2 * (1 - q)) := mul_le_mul_of_nonneg_left h hq0
-        _ = _ := by ring
+      rw [div_le_iff₀ hden]
+      nlinarith [mul_nonneg hq0 (by linarith : (0 : ℝ) ≤ 1 - 2 * q)]
     change (1 - q)⁻¹ ≤ Real.exp (2 * q)
     calc
       _ = q / (1 - q) + 1 := by field_simp; ring
@@ -649,19 +627,32 @@ lemma log_le_exp_prime_reciprocal_sum (N : ℕ) :
   calc
     _ ≤ (harmonic N : ℝ) := log_add_one_le_harmonic N
     _ = ∑ n ∈ s, (1 : ℝ) / n := by
-      simp only [s, harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast, one_div]
+      simp [s, harmonic_eq_sum_Icc]
     _ ≤ ∏ p ∈ (N + 1).primesBelow, (1 - f p)⁻¹ := hpart
     _ ≤ ∏ p ∈ (N + 1).primesBelow, Real.exp (2 * ((1 : ℝ) / p)) := by
       apply Finset.prod_le_prod
       · intro p hp
         apply inv_nonneg.mpr
         have h := hnorm (Nat.prime_of_mem_primesBelow hp)
-        have habs : f p ≤ ‖f p‖ := by rw [Real.norm_eq_abs]; exact le_abs_self _
+        have habs : f p ≤ ‖f p‖ := Real.le_norm_self _
         linarith
       · exact hexp
     _ = _ := by
       rw [← Real.exp_sum, ← Finset.mul_sum]
       rfl
+
+
+/- Child proof H1 inlined below -/
+namespace Erdos442H1
+
+
+/- A finite Euler product bounds the harmonic sum and gives the needed prime reciprocal mass. -/
+
+-- Step Erdos442.erdos_442.variants.tao.R1.H2.R1.H1: hypothesis H1 of reduction Erdos442.erdos_442.variants.tao.R1.H2.R1
+-- Credit: @dk8827
+-- H1 := ∀ t : ℕ → ℝ, (∀ k, t k = Real.exp (Real.exp ((k : ℝ) ^ 2))) →     ∃ c : ℝ, 0 < c ∧ ∀ᶠ x : ℝ in atTop,       ∃ k : ℕ, 1 ≤ k ∧ t k < x ∧ x ≤ t (k + 1) ∧         let a := ∑ p ∈ Nat.primesLE ⌊t k⌋₊, (1 : ℝ) / p         2 * (k : ℝ) ≤ a ∧ c * (k : ℝ) ^ 2 ≤ a  /-- The lower reciprocal-mass estimate for Tao's explicit set, in terms of the small-prime reciprocal mass and the additional contribution of one large prime. -/
+
+open Filter
 
 theorem h1_sol : OMA.R_Erdos442_erdos_442_variants_tao_R1_H2_R1.H1 := by
   intro t hT
@@ -718,7 +709,6 @@ of distinct primes are counted by a finite subset recurrence. -/
 -- H2 := ∀ (t : ℕ → ℝ) (A : Set ℕ),     (∀ k, t k = Real.exp (Real.exp ((k : ℝ) ^ 2))) →     (∀ n, n ∈ A ↔ Squarefree n ∧ ∃ k : ℕ, 1 ≤ k ∧       t k < (n : ℝ) ∧ (n : ℝ) ≤ t (k + 1) ∧       (n.primeFactors.filter (fun p : ℕ => (p : ℝ) ≤ t k)).card ≤ k ∧       (n.primeFactors.filter (fun p : ℕ => t k < (p : ℝ))).card ≤ 1) →     ∃ δ : ℝ, 0 < δ ∧ ∀ᶠ x : ℝ in atTop,       ∀ k : ℕ, 1 ≤ k → t k < x → x ≤ t (k + 1) →         let S := (A ∩ Set.Icc 1 ⌊x⌋₊ : Set ℕ).toFinset         let a := ∑ p ∈ Nat.primesLE ⌊t k⌋₊, (1 : ℝ) / p         let Q := (Nat.primesLE ⌊x⌋₊).filter (fun p : ℕ => t k < (p : ℝ))         let q := ∑ p ∈ Q, (1 : ℝ) / p         δ * (1 + q) * (a ^ k / (k.factorial : ℝ)) ≤ ∑ n ∈ S, (1 : ℝ) / n
 
 open Filter MeasureTheory
-open scoped BigOperators Topology
 
 namespace OMA.TaoMass
 
@@ -896,11 +886,6 @@ lemma prime_mass_sub_eq {a b : ℝ} (hab : a ≤ b) :
     by_cases h : p.Prime <;> simp [h, not_le, and_comm]
   rw [← he, primeMass, primeMass]
   exact (eq_sub_iff_add_eq.mpr (Finset.sum_sdiff hsub)).symm
-
-lemma prime_mass_mono : Monotone primeMass := by
-  intro a b hab
-  have h := prime_mass_sub_eq hab
-  exact sub_nonneg.mp (h ▸ Finset.sum_nonneg (fun _ _ => by positivity))
 
 lemma prime_mass_nonneg (x : ℝ) : 0 ≤ primeMass x := Finset.sum_nonneg (fun _ _ => by positivity)
 
@@ -1244,72 +1229,6 @@ lemma tao_mass_from_prime_products (t : ℕ → ℝ) (A : Set ℕ)
     _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg hsubset (fun _ _ _ => by positivity)
 
 
-lemma log_le_exp_prime_reciprocal_sum (N : ℕ) :
-    Real.log ((N + 1 : ℕ) : ℝ) ≤ Real.exp (2 * (∑ p ∈ N.primesLE, (1 : ℝ) / p)) := by
-  classical
-  let f : ℕ →* ℝ := {
-    toFun := fun n => (1 : ℝ) / n
-    map_one' := by simp
-    map_mul' := by intro n m; simp [Nat.cast_mul, one_div, mul_comm] }
-  have hnorm {p : ℕ} (hp : p.Prime) : ‖f p‖ < 1 := by
-    change ‖(1 : ℝ) / p‖ < 1
-    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-    have hp' : 0 < (p : ℝ) := by exact_mod_cast hp.pos
-    exact (div_lt_one hp').mpr (by exact_mod_cast hp.one_lt)
-  obtain ⟨hs, hsum⟩ :=
-    EulerProduct.summable_and_hasSum_smoothNumbers_prod_primesBelow_geometric (f := f) hnorm (N + 1)
-  let s := Finset.Icc 1 N
-  let e : ↥s ↪ (N + 1).smoothNumbers :=
-    ⟨fun n => ⟨n.val, Nat.mem_smoothNumbers_of_lt (Finset.mem_Icc.mp n.property).1
-      (Nat.lt_succ_of_le (Finset.mem_Icc.mp n.property).2)⟩,
-    fun a b h => Subtype.ext (congrArg (fun n : (N + 1).smoothNumbers => n.val) h)⟩
-  have hpart : (∑ n ∈ s, (1 : ℝ) / n) ≤ ∏ p ∈ (N + 1).primesBelow, (1 - f p)⁻¹ := by
-    rw [← hsum.tsum_eq]
-    have hle : (∑ n ∈ s.attach.map e, f n) ≤ ∑' n : (N + 1).smoothNumbers, f n :=
-      hs.of_norm.sum_le_tsum _ (fun _ _ => by change 0 ≤ (1 : ℝ) / _; positivity)
-    rw [Finset.sum_map] at hle
-    change (∑ n ∈ s.attach, (1 : ℝ) / (n.val : ℝ)) ≤ _ at hle
-    rw [Finset.sum_attach s (fun n : ℕ => (1 : ℝ) / n)] at hle
-    exact hle
-  have hexp (p : ℕ) (hp : p ∈ (N + 1).primesBelow) :
-      (1 - f p)⁻¹ ≤ Real.exp (2 * ((1 : ℝ) / p)) := by
-    let q := (1 : ℝ) / p
-    have hp' := Nat.prime_of_mem_primesBelow hp
-    have hp0 : 0 < (p : ℝ) := by exact_mod_cast hp'.pos
-    have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp'.two_le
-    have hq0 : 0 ≤ q := by dsimp [q]; positivity
-    have hq : q ≤ 1 / 2 := by
-      apply (div_le_div_iff₀ hp0 (by norm_num : (0 : ℝ) < 2)).mpr
-      linarith
-    have hden : 0 < 1 - q := by linarith
-    have hratio : q / (1 - q) ≤ 2 * q := by
-      apply (div_le_iff₀ hden).mpr
-      have h : 1 ≤ 2 * (1 - q) := by linarith
-      calc
-        q = q * 1 := by ring
-        _ ≤ q * (2 * (1 - q)) := mul_le_mul_of_nonneg_left h hq0
-        _ = _ := by ring
-    change (1 - q)⁻¹ ≤ Real.exp (2 * q)
-    calc
-      _ = q / (1 - q) + 1 := by field_simp; ring
-      _ ≤ Real.exp (q / (1 - q)) := Real.add_one_le_exp _
-      _ ≤ _ := Real.exp_le_exp.mpr hratio
-  calc
-    _ ≤ (harmonic N : ℝ) := log_add_one_le_harmonic N
-    _ = ∑ n ∈ s, (1 : ℝ) / n := by
-      simp only [s, harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast, one_div]
-    _ ≤ ∏ p ∈ (N + 1).primesBelow, (1 - f p)⁻¹ := hpart
-    _ ≤ ∏ p ∈ (N + 1).primesBelow, Real.exp (2 * ((1 : ℝ) / p)) := by
-      apply Finset.prod_le_prod
-      · intro p hp
-        apply inv_nonneg.mpr
-        have h := hnorm (Nat.prime_of_mem_primesBelow hp)
-        have habs : f p ≤ ‖f p‖ := by rw [Real.norm_eq_abs]; exact le_abs_self _
-        linarith
-      · exact hexp
-    _ = _ := by
-      rw [← Real.exp_sum, ← Finset.mul_sum]
-      rfl
 lemma small_prime_subsets_lower {a B z : ℝ} {j k : ℕ}
     (hB : 0 ≤ B) (hk : 0 < k) (hj : j ≤ k)
     (ha : (k : ℝ) ^ 2 / 2 ≤ a) (hbig : 4 * B ≤ (k : ℝ))

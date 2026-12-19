@@ -14,21 +14,6 @@ private lemma prod_le_prod_nat {s : Finset ℕ} {f g : ℕ → ℕ} (h : ∀ x �
     exact Nat.mul_le_mul (h a (Finset.mem_insert_self a t))
       (ih fun x hx => h x (Finset.mem_insert_of_mem hx))
 
-private lemma prime_dvd_prod_mem {p : ℕ} (hp : p.Prime) {s : Finset ℕ} {f : ℕ → ℕ}
-    (hd : p ∣ ∏ x ∈ s, f x) : ∃ x ∈ s, p ∣ f x := by
-  induction s using Finset.induction_on with
-  | empty =>
-    rw [Finset.prod_empty] at hd
-    have := Nat.le_of_dvd zero_lt_one hd
-    have := hp.two_le
-    omega
-  | @insert a t hat ih =>
-    rw [Finset.prod_insert hat] at hd
-    rcases hp.dvd_mul.mp hd with hpa | hpt
-    · exact ⟨a, Finset.mem_insert_self a t, hpa⟩
-    · obtain ⟨x, hxt, hpx⟩ := ih hpt
-      exact ⟨x, Finset.mem_insert_of_mem hxt, hpx⟩
-
 private lemma pow_sum_eq_prod_pow (q : ℕ) (s : Finset ℕ) (f : ℕ → ℕ) :
     q ^ (∑ x ∈ s, f x) = ∏ x ∈ s, q ^ f x := by
   induction s using Finset.induction_on with

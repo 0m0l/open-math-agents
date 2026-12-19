@@ -46,6 +46,17 @@ private lemma continuousOn_memLp {ℓ : ℝ} (_hℓ : 0 ≤ ℓ) {f : ℝ → �
     (hf.pow 2).integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self
   exact (memLp_two_iff_integrable_sq hint1.aestronglyMeasurable).mpr hint2
 
+private lemma memLp_mul_of_le_one {ℓ : ℝ} (hℓ : 0 ≤ ℓ) {f c : ℝ → ℝ}
+    (hf : MemLp f 2 (volume.restrict (Set.Ioc 0 ℓ)))
+    (hc : ContinuousOn c (Set.Icc 0 ℓ)) (h1 : ∀ x, |c x| ≤ 1) :
+    MemLp (fun x => f x * c x) 2 (volume.restrict (Set.Ioc 0 ℓ)) :=
+  hf.of_le_mul
+    (hf.aestronglyMeasurable.mul
+      (hc.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self).aestronglyMeasurable)
+    (Eventually.of_forall fun x => by
+      rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul]
+      exact (mul_le_of_le_one_right (abs_nonneg (f x)) (h1 x)).trans_eq (one_mul _).symm)
+
 private lemma l2Sq_norm_toLp {ℓ : ℝ} (hℓ : 0 ≤ ℓ) {f : ℝ → ℝ}
     (hf : MemLp f 2 (volume.restrict (Set.Ioc 0 ℓ))) :
     ‖hf.toLp f‖ ^ 2 = l2Sq ℓ f := by
@@ -345,6 +356,8 @@ private lemma lower_bound {ℓ A B C l : ℝ} (hℓ : 0 < ℓ) (hA : 0 < A) (hB 
   let sinl : ℝ → ℝ := fun x => Real.sin (l * x)
   let P : ℝ → ℝ := fun x => φ x * cosl x + w x * sinl x
   let Q : ℝ → ℝ := fun x => -φ x * sinl x + w x * cosl x
+  have hcos_c : ContinuousOn cosl (Set.Icc 0 ℓ) := by fun_prop
+  have hsin_c : ContinuousOn sinl (Set.Icc 0 ℓ) := by fun_prop
   have hcs := cos_sin_ac (l := l) hℓ.le
   have hP_ac : AbsolutelyContinuousOnInterval P 0 ℓ :=
     (hφ.1.1.mul hcs.1).add (hw.1.1.mul hcs.2)
@@ -399,23 +412,9 @@ private lemma lower_bound {ℓ A B C l : ℝ} (hℓ : 0 < ℓ) (hA : 0 < A) (hB 
   have hP'_sq : l2Sq ℓ (deriv P) ≤ 4 * Nfgψ := by
     rw [l2Sq_congr_ae hℓ.le hP_ae]
     have hm1 : MemLp (fun x => (f x - ψ x) * cosl x) 2 (volume.restrict (Set.Ioc 0 ℓ)) :=
-      ((hf_m.sub hψ_m).of_le_mul (by
-        exact ((hf_m.sub hψ_m).aestronglyMeasurable.mul
-          (ContinuousOn.aestronglyMeasurable (by fun_prop) measurableSet_Icc |>.mono_measure
-            (Measure.restrict_mono Set.Ioc_subset_Icc_self le_rfl))))
-        (Eventually.of_forall fun x => by
-          rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul]
-          exact (mul_le_of_le_one_right (abs_nonneg (f x - ψ x))
-            (Real.abs_cos_le_one (l * x))).trans_eq (one_mul _).symm))
+      memLp_mul_of_le_one hℓ.le (hf_m.sub hψ_m) hcos_c (fun x => Real.abs_cos_le_one (l * x))
     have hm2 : MemLp (fun x => g x * sinl x) 2 (volume.restrict (Set.Ioc 0 ℓ)) :=
-      (hg_m.of_le_mul
-        ((hg_m.aestronglyMeasurable.mul
-          (ContinuousOn.aestronglyMeasurable (by fun_prop) measurableSet_Icc |>.mono_measure
-            (Measure.restrict_mono Set.Ioc_subset_Icc_self le_rfl))))
-        (Eventually.of_forall fun x => by
-          rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul]
-          exact (mul_le_of_le_one_right (abs_nonneg (g x))
-            (Real.abs_sin_le_one (l * x))).trans_eq (one_mul _).symm))
+      memLp_mul_of_le_one hℓ.le (hg_m) hsin_c (fun x => Real.abs_sin_le_one (l * x))
     have hstep := l2Sq_add_le hℓ.le hm1 hm2
     have hsub := l2Sq_sub_le hℓ.le hf_m hψ_m
     have hm1_le : l2Sq ℓ (fun x => (f x - ψ x) * cosl x) ≤ l2Sq ℓ (fun x => f x - ψ x) := by
@@ -440,23 +439,9 @@ private lemma lower_bound {ℓ A B C l : ℝ} (hℓ : 0 < ℓ) (hA : 0 < A) (hB 
   have hQ'_sq : l2Sq ℓ (deriv Q) ≤ 4 * Nfgψ := by
     rw [l2Sq_congr_ae hℓ.le hQ_ae]
     have hm1 : MemLp (fun x => -(f x - ψ x) * sinl x) 2 (volume.restrict (Set.Ioc 0 ℓ)) :=
-      (((hf_m.sub hψ_m).neg).of_le_mul
-        ((((hf_m.sub hψ_m).neg).aestronglyMeasurable.mul
-          (ContinuousOn.aestronglyMeasurable (by fun_prop) measurableSet_Icc |>.mono_measure
-            (Measure.restrict_mono Set.Ioc_subset_Icc_self le_rfl))))
-        (Eventually.of_forall fun x => by
-          rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul]
-          exact (mul_le_of_le_one_right (abs_nonneg (-(f x - ψ x)))
-            (Real.abs_sin_le_one (l * x))).trans_eq (one_mul _).symm))
+      memLp_mul_of_le_one hℓ.le ((hf_m.sub hψ_m).neg) hsin_c (fun x => Real.abs_sin_le_one (l * x))
     have hm2 : MemLp (fun x => g x * cosl x) 2 (volume.restrict (Set.Ioc 0 ℓ)) :=
-      (hg_m.of_le_mul
-        ((hg_m.aestronglyMeasurable.mul
-          (ContinuousOn.aestronglyMeasurable (by fun_prop) measurableSet_Icc |>.mono_measure
-            (Measure.restrict_mono Set.Ioc_subset_Icc_self le_rfl))))
-        (Eventually.of_forall fun x => by
-          rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul]
-          exact (mul_le_of_le_one_right (abs_nonneg (g x))
-            (Real.abs_cos_le_one (l * x))).trans_eq (one_mul _).symm))
+      memLp_mul_of_le_one hℓ.le (hg_m) hcos_c (fun x => Real.abs_cos_le_one (l * x))
     have hstep := l2Sq_add_le hℓ.le hm1 hm2
     have hsub := l2Sq_sub_le hℓ.le hf_m hψ_m
     have hm1_le : l2Sq ℓ (fun x => -(f x - ψ x) * sinl x) ≤ l2Sq ℓ (fun x => f x - ψ x) := by
@@ -483,41 +468,17 @@ private lemma lower_bound {ℓ A B C l : ℝ} (hℓ : 0 < ℓ) (hA : 0 < A) (hB 
     have hcos_c : ContinuousOn cosl (Set.Icc 0 ℓ) := by fun_prop
     have hsin_c : ContinuousOn sinl (Set.Icc 0 ℓ) := by fun_prop
     have h1 : MemLp (fun x => (f x - ψ x) * cosl x) 2 (volume.restrict (Set.Ioc 0 ℓ)) :=
-      (hf_m.sub hψ_m).of_le_mul
-        ((hf_m.sub hψ_m).aestronglyMeasurable.mul
-          (hcos_c.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self).aestronglyMeasurable)
-        (Eventually.of_forall fun x => by
-          rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul]
-          exact (mul_le_of_le_one_right (abs_nonneg (f x - ψ x))
-            (Real.abs_cos_le_one (l * x))).trans_eq (one_mul _).symm)
+      memLp_mul_of_le_one hℓ.le (hf_m.sub hψ_m) hcos_c (fun x => Real.abs_cos_le_one (l * x))
     have h2 : MemLp (fun x => g x * sinl x) 2 (volume.restrict (Set.Ioc 0 ℓ)) :=
-      hg_m.of_le_mul
-        (hg_m.aestronglyMeasurable.mul
-          (hsin_c.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self).aestronglyMeasurable)
-        (Eventually.of_forall fun x => by
-          rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul]
-          exact (mul_le_of_le_one_right (abs_nonneg (g x))
-            (Real.abs_sin_le_one (l * x))).trans_eq (one_mul _).symm)
+      memLp_mul_of_le_one hℓ.le (hg_m) hsin_c (fun x => Real.abs_sin_le_one (l * x))
     exact (h1.add h2).ae_eq hP_ae.symm
   have hQ_memLp : MemLp (deriv Q) 2 (volume.restrict (Set.Ioc 0 ℓ)) := by
     have hcos_c : ContinuousOn cosl (Set.Icc 0 ℓ) := by fun_prop
     have hsin_c : ContinuousOn sinl (Set.Icc 0 ℓ) := by fun_prop
     have h1 : MemLp (fun x => -(f x - ψ x) * sinl x) 2 (volume.restrict (Set.Ioc 0 ℓ)) :=
-      ((hf_m.sub hψ_m).neg).of_le_mul
-        (((hf_m.sub hψ_m).neg).aestronglyMeasurable.mul
-          (hsin_c.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self).aestronglyMeasurable)
-        (Eventually.of_forall fun x => by
-          rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul]
-          exact (mul_le_of_le_one_right (abs_nonneg (-(f x - ψ x)))
-            (Real.abs_sin_le_one (l * x))).trans_eq (one_mul _).symm)
+      memLp_mul_of_le_one hℓ.le ((hf_m.sub hψ_m).neg) hsin_c (fun x => Real.abs_sin_le_one (l * x))
     have h2 : MemLp (fun x => g x * cosl x) 2 (volume.restrict (Set.Ioc 0 ℓ)) :=
-      hg_m.of_le_mul
-        (hg_m.aestronglyMeasurable.mul
-          (hcos_c.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self).aestronglyMeasurable)
-        (Eventually.of_forall fun x => by
-          rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul]
-          exact (mul_le_of_le_one_right (abs_nonneg (g x))
-            (Real.abs_cos_le_one (l * x))).trans_eq (one_mul _).symm)
+      memLp_mul_of_le_one hℓ.le (hg_m) hcos_c (fun x => Real.abs_cos_le_one (l * x))
     exact (h1.add h2).ae_eq hQ_ae.symm
   have hP_bd : l2Sq ℓ P ≤ ℓ ^ 2 * l2Sq ℓ (deriv P) := poincare_zero hℓ ⟨hP_ac, hP_memLp⟩ hP0
   have hQℓ_eq : Q ℓ * sinl ℓ = P ℓ * cosl ℓ := by
@@ -802,39 +763,15 @@ private lemma integral_cosl_mul_sub_sinl {ℓ l : ℝ} (hℓ : 0 < ℓ) (hl : 0 
   have hsin_ae : ContinuousOn sinl (Set.Icc 0 ℓ) := by fun_prop
   have hpInt_m : MemLp pInt 2 (volume.restrict (Set.Ioc 0 ℓ)) := by
     have h1 : MemLp (fun x => ftilde x * cosl x) 2 (volume.restrict (Set.Ioc 0 ℓ)) :=
-      hftilde_m.of_le_mul
-        (hftilde_m.aestronglyMeasurable.mul
-          (hcos_ae.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self).aestronglyMeasurable)
-        (Eventually.of_forall fun x => by
-          rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul]
-          exact (mul_le_of_le_one_right (abs_nonneg (ftilde x))
-            (Real.abs_cos_le_one (l * x))).trans_eq (one_mul _).symm)
+      memLp_mul_of_le_one hℓ.le (hftilde_m) hcos_ae (fun x => Real.abs_cos_le_one (l * x))
     have h2 : MemLp (fun x => g x * sinl x) 2 (volume.restrict (Set.Ioc 0 ℓ)) :=
-      hg.of_le_mul
-        (hg.aestronglyMeasurable.mul
-          (hsin_ae.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self).aestronglyMeasurable)
-        (Eventually.of_forall fun x => by
-          rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul]
-          exact (mul_le_of_le_one_right (abs_nonneg (g x))
-            (Real.abs_sin_le_one (l * x))).trans_eq (one_mul _).symm)
+      memLp_mul_of_le_one hℓ.le (hg) hsin_ae (fun x => Real.abs_sin_le_one (l * x))
     exact h1.add h2
   have hqInt_m : MemLp qInt 2 (volume.restrict (Set.Ioc 0 ℓ)) := by
     have h1 : MemLp (fun x => -ftilde x * sinl x) 2 (volume.restrict (Set.Ioc 0 ℓ)) :=
-      hftilde_m.neg.of_le_mul
-        (hftilde_m.neg.aestronglyMeasurable.mul
-          (hsin_ae.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self).aestronglyMeasurable)
-        (Eventually.of_forall fun x => by
-          rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul]
-          exact (mul_le_of_le_one_right (abs_nonneg (-ftilde x))
-            (Real.abs_sin_le_one (l * x))).trans_eq (one_mul _).symm)
+      memLp_mul_of_le_one hℓ.le (hftilde_m.neg) hsin_ae (fun x => Real.abs_sin_le_one (l * x))
     have h2 : MemLp (fun x => g x * cosl x) 2 (volume.restrict (Set.Ioc 0 ℓ)) :=
-      hg.of_le_mul
-        (hg.aestronglyMeasurable.mul
-          (hcos_ae.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self).aestronglyMeasurable)
-        (Eventually.of_forall fun x => by
-          rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul]
-          exact (mul_le_of_le_one_right (abs_nonneg (g x))
-            (Real.abs_cos_le_one (l * x))).trans_eq (one_mul _).symm)
+      memLp_mul_of_le_one hℓ.le (hg) hcos_ae (fun x => Real.abs_cos_le_one (l * x))
     exact h1.add h2
   have hpInt_int : IntervalIntegrable pInt volume 0 ℓ := memLp_to_intervalIntegrable hℓ.le hpInt_m
   have hqInt_int : IntervalIntegrable qInt volume 0 ℓ := memLp_to_intervalIntegrable hℓ.le hqInt_m

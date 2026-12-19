@@ -245,12 +245,15 @@ theorem pr54 : Nat.Prime 443 :=
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl
     exacts [pr6, pr5])
-theorem pr55 : Nat.Prime 499 :=
-  chk_prime _ [(83, 1, 2)] (by decide +kernel) (by
+private def w0 : List (ℕ × ℕ × ℕ) := [(83, 1, 2)]
+private lemma p0 : ∀ x ∈ w0, x.1.Prime := by
     intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+    simp only [w0, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl
-    exacts [pr20])
+    exacts [pr20]
+private lemma c0 (N : ℕ) (h : chk N w0 = true) : N.Prime := chk_prime _ _ h p0
+theorem pr55 : Nat.Prime 499 :=
+  c0 _ (by decide +kernel)
 theorem pr56 : Nat.Prime 547 :=
   chk_prime _ [(13, 1, 2), (7, 1, 2)] (by decide +kernel) (by
     intro w hw
@@ -275,12 +278,15 @@ theorem pr59 : Nat.Prime 691 :=
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl
     exacts [pr8, pr2])
-theorem pr60 : Nat.Prime 733 :=
-  chk_prime _ [(61, 1, 2)] (by decide +kernel) (by
+private def w1 : List (ℕ × ℕ × ℕ) := [(61, 1, 2)]
+private lemma p1 : ∀ x ∈ w1, x.1.Prime := by
     intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+    simp only [w1, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl
-    exacts [pr17])
+    exacts [pr17]
+private lemma c1 (N : ℕ) (h : chk N w1 = true) : N.Prime := chk_prime _ _ h p1
+theorem pr60 : Nat.Prime 733 :=
+  c1 _ (by decide +kernel)
 theorem pr61 : Nat.Prime 739 :=
   chk_prime _ [(41, 1, 2)] (by decide +kernel) (by
     intro w hw
@@ -294,11 +300,7 @@ theorem pr62 : Nat.Prime 919 :=
     rcases hw with rfl | rfl
     exacts [pr1, pr6])
 theorem pr63 : Nat.Prime 977 :=
-  chk_prime _ [(61, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl
-    exacts [pr17])
+  c1 _ (by decide +kernel)
 theorem pr64 : Nat.Prime 1009 :=
   chk_prime _ [(2, 4, 11), (3, 2, 2)] (by decide +kernel) (by
     intro w hw
@@ -323,12 +325,15 @@ theorem pr67 : Nat.Prime 1229 :=
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl
     exacts [pr45])
-theorem pr68 : Nat.Prime 1373 :=
-  chk_prime _ [(7, 3, 2)] (by decide +kernel) (by
+private def w2 : List (ℕ × ℕ × ℕ) := [(7, 3, 2)]
+private lemma p2 : ∀ x ∈ w2, x.1.Prime := by
     intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+    simp only [w2, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl
-    exacts [pr3])
+    exacts [pr3]
+private lemma c2 (N : ℕ) (h : chk N w2 = true) : N.Prime := chk_prime _ _ h p2
+theorem pr68 : Nat.Prime 1373 :=
+  c2 _ (by decide +kernel)
 theorem pr69 : Nat.Prime 1699 :=
   chk_prime _ [(283, 1, 2)] (by decide +kernel) (by
     intro w hw
@@ -389,12 +394,15 @@ theorem pr78 : Nat.Prime 2843 :=
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl
     exacts [pr3, pr9])
-theorem pr79 : Nat.Prime 3407 :=
-  chk_prime _ [(131, 1, 2)] (by decide +kernel) (by
+private def w3 : List (ℕ × ℕ × ℕ) := [(131, 1, 2)]
+private lemma p3 : ∀ x ∈ w3, x.1.Prime := by
     intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+    simp only [w3, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl
-    exacts [pr25])
+    exacts [pr25]
+private lemma c3 (N : ℕ) (h : chk N w3 = true) : N.Prime := chk_prime _ _ h p3
+theorem pr79 : Nat.Prime 3407 :=
+  c3 _ (by decide +kernel)
 theorem pr80 : Nat.Prime 3461 :=
   chk_prime _ [(173, 1, 2)] (by decide +kernel) (by
     intro w hw
@@ -426,11 +434,7 @@ theorem pr84 : Nat.Prime 4441 :=
     rcases hw with rfl | rfl
     exacts [pr11, pr0])
 theorem pr85 : Nat.Prime 4649 :=
-  chk_prime _ [(83, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl
-    exacts [pr20])
+  c0 _ (by decide +kernel)
 theorem pr86 : Nat.Prime 5009 :=
   chk_prime _ [(313, 1, 2)] (by decide +kernel) (by
     intro w hw
@@ -450,11 +454,7 @@ theorem pr88 : Nat.Prime 5471 :=
     rcases hw with rfl
     exacts [pr56])
 theorem pr89 : Nat.Prime 5503 :=
-  chk_prime _ [(131, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl
-    exacts [pr25])
+  c3 _ (by decide +kernel)
 theorem pr90 : Nat.Prime 5791 :=
   chk_prime _ [(193, 1, 2)] (by decide +kernel) (by
     intro w hw
@@ -612,11 +612,7 @@ theorem pr115 : Nat.Prime 84481 :=
     rcases hw with rfl
     exacts [pr0])
 theorem pr116 : Nat.Prime 89867 :=
-  chk_prime _ [(7, 3, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl
-    exacts [pr3])
+  c2 _ (by decide +kernel)
 theorem pr117 : Nat.Prime 111871 :=
   chk_prime _ [(113, 1, 2), (11, 1, 2)] (by decide +kernel) (by
     intro w hw
@@ -1283,36 +1279,34 @@ theorem pr227 : Nat.Prime 253225322752723553322523752273355253 :=
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl
     exacts [pr224])
+private def w4 : List (ℕ × ℕ × ℕ) := [(99990001, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2)]
+private lemma p4 : ∀ x ∈ w4, x.1.Prime := by
+    intro w hw
+    simp only [w4, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr154, pr98, pr26, pr21, pr19, pr11]
+private lemma c4 (N : ℕ) (h : chk N w4 = true) : N.Prime := chk_prime _ _ h p4
 theorem pr228 : Nat.Prime 2225555552525777777777775552222225253 :=
-  chk_prime _ [(99990001, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr154, pr98, pr26, pr21, pr19, pr11])
+  c4 _ (by decide +kernel)
 theorem pr229 : Nat.Prime 52225525225555777777777725552252552223 :=
-  chk_prime _ [(99990001, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr154, pr98, pr26, pr21, pr19, pr11])
+  c4 _ (by decide +kernel)
 theorem pr230 : Nat.Prime 252225222252225777777777525552555525553 :=
   chk_prime _ [(99990001, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 3)] (by decide +kernel) (by
     intro w hw
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl
     exacts [pr154, pr98, pr26, pr21, pr19, pr11])
+private def w5 : List (ℕ × ℕ × ℕ) := [(99990001, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (13, 1, 2)]
+private lemma p5 : ∀ x ∈ w5, x.1.Prime := by
+    intro w hw
+    simp only [w5, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr154, pr98, pr26, pr21, pr19, pr11, pr5]
+private lemma c5 (N : ℕ) (h : chk N w5 = true) : N.Prime := chk_prime _ _ h p5
 theorem pr231 : Nat.Prime 5522225552252525777777772255552225525253 :=
-  chk_prime _ [(99990001, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (13, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr154, pr98, pr26, pr21, pr19, pr11, pr5])
+  c5 _ (by decide +kernel)
 theorem pr232 : Nat.Prime 55252222555225525777777722525555222552253 :=
-  chk_prime _ [(99990001, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (13, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr154, pr98, pr26, pr21, pr19, pr11, pr5])
+  c5 _ (by decide +kernel)
 theorem pr233 : Nat.Prime 525522252222225255777777252255525555552523 :=
   chk_prime _ [(99990001, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (13, 1, 3), (11, 1, 2)] (by decide +kernel) (by
     intro w hw
@@ -1343,60 +1337,52 @@ theorem pr237 : Nat.Prime 2555222522255522555555775222555255522255222223 :=
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [pr154, pr98, pr26, pr21, pr19, pr11, pr5, pr4, pr3, pr1])
+private def w6 : List (ℕ × ℕ × ℕ) := [(2906161, 1, 2), (9091, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (41, 1, 2), (37, 1, 2)]
+private lemma p6 : ∀ x ∈ w6, x.1.Prime := by
+    intro w hw
+    simp only [w6, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr138, pr96, pr73, pr41, pr39, pr34, pr12, pr11]
+private lemma c6 (N : ℕ) (h : chk N w6 = true) : N.Prime := chk_prime _ _ h p6
 theorem pr238 : Nat.Prime 55552555225555525777777777777722225222552222253 :=
-  chk_prime _ [(2906161, 1, 2), (9091, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (41, 1, 2), (37, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr138, pr96, pr73, pr41, pr39, pr34, pr12, pr11])
+  c6 _ (by decide +kernel)
 theorem pr239 : Nat.Prime 522522255222552225777777777777255255522555225553 :=
-  chk_prime _ [(2906161, 1, 2), (9091, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (41, 1, 2), (37, 1, 2)] (by decide +kernel) (by
+  c6 _ (by decide +kernel)
+private def w7 : List (ℕ × ℕ × ℕ) := [(2906161, 1, 2), (9091, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (41, 1, 2), (37, 1, 2), (31, 1, 2)]
+private lemma p7 : ∀ x ∈ w7, x.1.Prime := by
     intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr138, pr96, pr73, pr41, pr39, pr34, pr12, pr11])
+    simp only [w7, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr138, pr96, pr73, pr41, pr39, pr34, pr12, pr11, pr10]
+private lemma c7 (N : ℕ) (h : chk N w7 = true) : N.Prime := chk_prime _ _ h p7
 theorem pr240 : Nat.Prime 2555525255255525525777777777775222252522522252253 :=
-  chk_prime _ [(2906161, 1, 2), (9091, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (41, 1, 2), (37, 1, 2), (31, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr138, pr96, pr73, pr41, pr39, pr34, pr12, pr11, pr10])
+  c7 _ (by decide +kernel)
 theorem pr241 : Nat.Prime 25555222252555552555777777777752222555525222225223 :=
-  chk_prime _ [(2906161, 1, 2), (9091, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (41, 1, 2), (37, 1, 2), (31, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr138, pr96, pr73, pr41, pr39, pr34, pr12, pr11, pr10])
+  c7 _ (by decide +kernel)
 theorem pr242 : Nat.Prime 222252525525525555555777777777555525252252252222223 :=
-  chk_prime _ [(2906161, 1, 2), (9091, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (41, 1, 2), (37, 1, 2), (31, 1, 2)] (by decide +kernel) (by
+  c7 _ (by decide +kernel)
+private def w8 : List (ℕ × ℕ × ℕ) := [(2906161, 1, 2), (9091, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (41, 1, 2), (37, 1, 2), (31, 1, 2), (13, 1, 2)]
+private lemma p8 : ∀ x ∈ w8, x.1.Prime := by
     intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr138, pr96, pr73, pr41, pr39, pr34, pr12, pr11, pr10])
+    simp only [w8, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr138, pr96, pr73, pr41, pr39, pr34, pr12, pr11, pr10, pr5]
+private lemma c8 (N : ℕ) (h : chk N w8 = true) : N.Prime := chk_prime _ _ h p8
 theorem pr243 : Nat.Prime 2252225555555522225555777777775525552222222255552223 :=
-  chk_prime _ [(2906161, 1, 2), (9091, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (41, 1, 2), (37, 1, 2), (31, 1, 2), (13, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr138, pr96, pr73, pr41, pr39, pr34, pr12, pr11, pr10, pr5])
+  c8 _ (by decide +kernel)
 theorem pr244 : Nat.Prime 25255222552522222552525777777752522555225255555225253 :=
-  chk_prime _ [(2906161, 1, 2), (9091, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (41, 1, 2), (37, 1, 2), (31, 1, 2), (13, 1, 2)] (by decide +kernel) (by
+  c8 _ (by decide +kernel)
+private def w9 : List (ℕ × ℕ × ℕ) := [(2906161, 1, 2), (9091, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (41, 1, 2), (37, 1, 2), (31, 1, 2), (13, 1, 2), (11, 1, 2)]
+private lemma p9 : ∀ x ∈ w9, x.1.Prime := by
     intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr138, pr96, pr73, pr41, pr39, pr34, pr12, pr11, pr10, pr5])
+    simp only [w9, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr138, pr96, pr73, pr41, pr39, pr34, pr12, pr11, pr10, pr5, pr4]
+private lemma c9 (N : ℕ) (h : chk N w9 = true) : N.Prime := chk_prime _ _ h p9
 theorem pr245 : Nat.Prime 552225552252522552225225777777225552225525255225552553 :=
-  chk_prime _ [(2906161, 1, 2), (9091, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (41, 1, 2), (37, 1, 2), (31, 1, 2), (13, 1, 2), (11, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr138, pr96, pr73, pr41, pr39, pr34, pr12, pr11, pr10, pr5, pr4])
+  c9 _ (by decide +kernel)
 theorem pr246 : Nat.Prime 2525552222522552552522255777775252225555255225225255523 :=
-  chk_prime _ [(2906161, 1, 2), (9091, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (41, 1, 2), (37, 1, 2), (31, 1, 2), (13, 1, 2), (11, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr138, pr96, pr73, pr41, pr39, pr34, pr12, pr11, pr10, pr5, pr4])
+  c9 _ (by decide +kernel)
 theorem pr247 : Nat.Prime 55552552252252525255525525777722225225525525252522252253 :=
   chk_prime _ [(2906161, 1, 2), (9091, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (41, 1, 2), (37, 1, 2), (31, 1, 2), (13, 1, 2), (11, 1, 2), (7, 1, 3)] (by decide +kernel) (by
     intro w hw
@@ -1415,30 +1401,28 @@ theorem pr249 : Nat.Prime 522525552525555255555222525577255252225252222522222555
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [pr138, pr96, pr73, pr41, pr39, pr34, pr12, pr11, pr10, pr5, pr4, pr3, pr1])
+private def w10 : List (ℕ × ℕ × ℕ) := [(999999000001, 1, 2), (333667, 1, 2), (52579, 1, 2), (9901, 1, 2), (101, 1, 2), (37, 1, 2)]
+private lemma p10 : ∀ x ∈ w10, x.1.Prime := by
+    intro w hw
+    simp only [w10, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr180, pr124, pr111, pr98, pr21, pr11]
+private lemma c10 (N : ℕ) (h : chk N w10 = true) : N.Prime := chk_prime _ _ h p10
 theorem pr250 : Nat.Prime 25222222222252555225255777777777777752555555555525222552523 :=
-  chk_prime _ [(999999000001, 1, 2), (333667, 1, 2), (52579, 1, 2), (9901, 1, 2), (101, 1, 2), (37, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr180, pr124, pr111, pr98, pr21, pr11])
+  c10 _ (by decide +kernel)
 theorem pr251 : Nat.Prime 222525525552252522225255777777777777555252252225525255552523 :=
-  chk_prime _ [(999999000001, 1, 2), (333667, 1, 2), (52579, 1, 2), (9901, 1, 2), (101, 1, 2), (37, 1, 2)] (by decide +kernel) (by
+  c10 _ (by decide +kernel)
+private def w11 : List (ℕ × ℕ × ℕ) := [(999999000001, 1, 2), (333667, 1, 2), (52579, 1, 2), (9901, 1, 2), (101, 1, 2), (37, 1, 2), (19, 1, 2)]
+private lemma p11 : ∀ x ∈ w11, x.1.Prime := by
     intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr180, pr124, pr111, pr98, pr21, pr11])
+    simp only [w11, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr180, pr124, pr111, pr98, pr21, pr11, pr7]
+private lemma c11 (N : ℕ) (h : chk N w11 = true) : N.Prime := chk_prime _ _ h p11
 theorem pr252 : Nat.Prime 5255525222522255555522555777777777772522252555255522222255223 :=
-  chk_prime _ [(999999000001, 1, 2), (333667, 1, 2), (52579, 1, 2), (9901, 1, 2), (101, 1, 2), (37, 1, 2), (19, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr180, pr124, pr111, pr98, pr21, pr11, pr7])
+  c11 _ (by decide +kernel)
 theorem pr253 : Nat.Prime 55525225552222522555252555777777777722252552225555255222525223 :=
-  chk_prime _ [(999999000001, 1, 2), (333667, 1, 2), (52579, 1, 2), (9901, 1, 2), (101, 1, 2), (37, 1, 2), (19, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr180, pr124, pr111, pr98, pr21, pr11, pr7])
+  c11 _ (by decide +kernel)
 theorem pr254 : Nat.Prime 525252552522222225522555225777777777252525225255555552255222553 :=
   chk_prime _ [(999999000001, 1, 2), (333667, 1, 2), (52579, 1, 2), (9901, 1, 2), (101, 1, 2), (37, 1, 2), (19, 1, 2), (13, 1, 3)] (by decide +kernel) (by
     intro w hw
@@ -1451,30 +1435,28 @@ theorem pr255 : Nat.Prime 525552222555525252252522555577777777252225555222252525
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [pr180, pr124, pr111, pr98, pr21, pr11, pr7, pr5])
+private def w12 : List (ℕ × ℕ × ℕ) := [(999999000001, 1, 2), (333667, 1, 2), (52579, 1, 2), (9901, 1, 2), (101, 1, 2), (37, 1, 2), (19, 1, 2), (13, 1, 2), (11, 1, 2)]
+private lemma p12 : ∀ x ∈ w12, x.1.Prime := by
+    intro w hw
+    simp only [w12, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr180, pr124, pr111, pr98, pr21, pr11, pr7, pr5, pr4]
+private lemma c12 (N : ℕ) (h : chk N w12 = true) : N.Prime := chk_prime _ _ h p12
 theorem pr256 : Nat.Prime 52225255555222522552252222255777777725552522222555255225525555523 :=
-  chk_prime _ [(999999000001, 1, 2), (333667, 1, 2), (52579, 1, 2), (9901, 1, 2), (101, 1, 2), (37, 1, 2), (19, 1, 2), (13, 1, 2), (11, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr180, pr124, pr111, pr98, pr21, pr11, pr7, pr5, pr4])
+  c12 _ (by decide +kernel)
 theorem pr257 : Nat.Prime 225525522522252222525525525255777777552252255255525555252252252523 :=
-  chk_prime _ [(999999000001, 1, 2), (333667, 1, 2), (52579, 1, 2), (9901, 1, 2), (101, 1, 2), (37, 1, 2), (19, 1, 2), (13, 1, 2), (11, 1, 2)] (by decide +kernel) (by
+  c12 _ (by decide +kernel)
+private def w13 : List (ℕ × ℕ × ℕ) := [(999999000001, 1, 2), (333667, 1, 2), (52579, 1, 2), (9901, 1, 2), (101, 1, 2), (37, 1, 2), (19, 1, 2), (13, 1, 2), (11, 1, 2), (3, 2, 2)]
+private lemma p13 : ∀ x ∈ w13, x.1.Prime := by
     intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr180, pr124, pr111, pr98, pr21, pr11, pr7, pr5, pr4])
+    simp only [w13, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr180, pr124, pr111, pr98, pr21, pr11, pr7, pr5, pr4, pr1]
+private lemma c13 (N : ℕ) (h : chk N w13 = true) : N.Prime := chk_prime _ _ h p13
 theorem pr258 : Nat.Prime 5222222552522222255525555225255777772555555225255555522252222552523 :=
-  chk_prime _ [(999999000001, 1, 2), (333667, 1, 2), (52579, 1, 2), (9901, 1, 2), (101, 1, 2), (37, 1, 2), (19, 1, 2), (13, 1, 2), (11, 1, 2), (3, 2, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr180, pr124, pr111, pr98, pr21, pr11, pr7, pr5, pr4, pr1])
+  c13 _ (by decide +kernel)
 theorem pr259 : Nat.Prime 52555255222525552525225555255555777725222522555252225252552222522223 :=
-  chk_prime _ [(999999000001, 1, 2), (333667, 1, 2), (52579, 1, 2), (9901, 1, 2), (101, 1, 2), (37, 1, 2), (19, 1, 2), (13, 1, 2), (11, 1, 2), (3, 2, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr180, pr124, pr111, pr98, pr21, pr11, pr7, pr5, pr4, pr1])
+  c13 _ (by decide +kernel)
 theorem pr260 : Nat.Prime 252255252525555555252522225252555777525522525252222222525255552525223 :=
   chk_prime _ [(999999000001, 1, 2), (333667, 1, 2), (52579, 1, 2), (9901, 1, 2), (101, 1, 2), (37, 1, 2), (19, 1, 2), (13, 1, 2), (11, 1, 2), (3, 2, 2), (7, 1, 2)] (by decide +kernel) (by
     intro w hw
@@ -1493,30 +1475,28 @@ theorem pr262 : Nat.Prime 525525522525222525555522522257777777777777252252255252
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [pr145, pr134, pr129, pr85, pr76, pr71, pr38, pr24, pr3, pr13])
+private def w14 : List (ℕ × ℕ × ℕ) := [(10838689, 1, 2), (909091, 1, 2), (459691, 1, 2), (4649, 1, 2), (2689, 1, 2), (1933, 1, 2), (239, 1, 2), (127, 1, 2), (7, 2, 2), (43, 1, 2)]
+private lemma p14 : ∀ x ∈ w14, x.1.Prime := by
+    intro w hw
+    simp only [w14, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr145, pr134, pr129, pr85, pr76, pr71, pr38, pr24, pr3, pr13]
+private lemma c14 (N : ℕ) (h : chk N w14 = true) : N.Prime := chk_prime _ _ h p14
 theorem pr263 : Nat.Prime 222552552525552522525555555255777777777777555225225252225255252222222523 :=
-  chk_prime _ [(10838689, 1, 2), (909091, 1, 2), (459691, 1, 2), (4649, 1, 2), (2689, 1, 2), (1933, 1, 2), (239, 1, 2), (127, 1, 2), (7, 2, 2), (43, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr145, pr134, pr129, pr85, pr76, pr71, pr38, pr24, pr3, pr13])
+  c14 _ (by decide +kernel)
 theorem pr264 : Nat.Prime 2522522525555552252252555252525777777777775255255252222225525525222525253 :=
-  chk_prime _ [(10838689, 1, 2), (909091, 1, 2), (459691, 1, 2), (4649, 1, 2), (2689, 1, 2), (1933, 1, 2), (239, 1, 2), (127, 1, 2), (7, 2, 2), (43, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr145, pr134, pr129, pr85, pr76, pr71, pr38, pr24, pr3, pr13])
+  c14 _ (by decide +kernel)
 theorem pr265 : Nat.Prime 22252555255522522222522525222525777777777755525222522255255555255252555253 :=
-  chk_prime _ [(10838689, 1, 2), (909091, 1, 2), (459691, 1, 2), (4649, 1, 2), (2689, 1, 2), (1933, 1, 2), (239, 1, 2), (127, 1, 2), (7, 2, 2), (43, 1, 2)] (by decide +kernel) (by
+  c14 _ (by decide +kernel)
+private def w15 : List (ℕ × ℕ × ℕ) := [(10838689, 1, 2), (909091, 1, 2), (459691, 1, 2), (4649, 1, 2), (2689, 1, 2), (1933, 1, 2), (239, 1, 2), (127, 1, 2), (7, 2, 2), (43, 1, 2), (37, 1, 2)]
+private lemma p15 : ∀ x ∈ w15, x.1.Prime := by
     intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr145, pr134, pr129, pr85, pr76, pr71, pr38, pr24, pr3, pr13])
-theorem pr266 : Nat.Prime 225222525552222225255222222255525777777777552555252225555552522555555522253 :=
-  chk_prime _ [(10838689, 1, 2), (909091, 1, 2), (459691, 1, 2), (4649, 1, 2), (2689, 1, 2), (1933, 1, 2), (239, 1, 2), (127, 1, 2), (7, 2, 2), (43, 1, 2), (37, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+    simp only [w15, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr145, pr134, pr129, pr85, pr76, pr71, pr38, pr24, pr3, pr13, pr11])
+    exacts [pr145, pr134, pr129, pr85, pr76, pr71, pr38, pr24, pr3, pr13, pr11]
+private lemma c15 (N : ℕ) (h : chk N w15 = true) : N.Prime := chk_prime _ _ h p15
+theorem pr266 : Nat.Prime 225222525552222225255222222255525777777777552555252225555552522555555522253 :=
+  c15 _ (by decide +kernel)
 theorem pr267 : Nat.Prime 5255555225552522222225555522252225777777772522222552225255555552222255525553 :=
   chk_prime _ [(10838689, 1, 2), (909091, 1, 2), (459691, 1, 2), (4649, 1, 2), (2689, 1, 2), (1933, 1, 2), (239, 1, 2), (127, 1, 2), (7, 2, 3), (43, 1, 2), (37, 1, 2)] (by decide +kernel) (by
     intro w hw
@@ -1524,11 +1504,7 @@ theorem pr267 : Nat.Prime 525555522555252222222555552225222577777777252222255222
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [pr145, pr134, pr129, pr85, pr76, pr71, pr38, pr24, pr3, pr13, pr11])
 theorem pr268 : Nat.Prime 22522225222255525225255252525555255777777755255552555522252552522525252222523 :=
-  chk_prime _ [(10838689, 1, 2), (909091, 1, 2), (459691, 1, 2), (4649, 1, 2), (2689, 1, 2), (1933, 1, 2), (239, 1, 2), (127, 1, 2), (7, 2, 2), (43, 1, 2), (37, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr145, pr134, pr129, pr85, pr76, pr71, pr38, pr24, pr3, pr13, pr11])
+  c15 _ (by decide +kernel)
 theorem pr269 : Nat.Prime 522552525255222552525222255522552525777777255225252522555225252555522255225253 :=
   chk_prime _ [(10838689, 1, 2), (909091, 1, 2), (459691, 1, 2), (4649, 1, 2), (2689, 1, 2), (1933, 1, 2), (239, 1, 2), (127, 1, 2), (7, 2, 2), (43, 1, 2), (37, 1, 2), (13, 1, 2)] (by decide +kernel) (by
     intro w hw
@@ -1559,115 +1535,95 @@ theorem pr273 : Nat.Prime 555225225552225555552525255222522555522577222552552225
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [pr145, pr134, pr129, pr85, pr76, pr71, pr38, pr24, pr3, pr13, pr11, pr5, pr4, pr1])
+private def w16 : List (ℕ × ℕ × ℕ) := [(9999999900000001, 1, 2), (99990001, 1, 2), (5882353, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2)]
+private lemma p16 : ∀ x ∈ w16, x.1.Prime := by
+    intro w hw
+    simp only [w16, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr193, pr154, pr143, pr98, pr26, pr21, pr19, pr11]
+private lemma c16 (N : ℕ) (h : chk N w16 = true) : N.Prime := chk_prime _ _ h p16
 theorem pr274 : Nat.Prime 22522522225552522255552525255525525777777777777755255255552225255522225252522252253 :=
-  chk_prime _ [(9999999900000001, 1, 2), (99990001, 1, 2), (5882353, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr193, pr154, pr143, pr98, pr26, pr21, pr19, pr11])
+  c16 _ (by decide +kernel)
 theorem pr275 : Nat.Prime 225225555555222555522255555225255255777777777777552552222222555222255522222552522523 :=
-  chk_prime _ [(9999999900000001, 1, 2), (99990001, 1, 2), (5882353, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2)] (by decide +kernel) (by
+  c16 _ (by decide +kernel)
+private def w17 : List (ℕ × ℕ × ℕ) := [(9999999900000001, 1, 2), (99990001, 1, 2), (5882353, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (17, 1, 2)]
+private lemma p17 : ∀ x ∈ w17, x.1.Prime := by
     intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr193, pr154, pr143, pr98, pr26, pr21, pr19, pr11])
+    simp only [w17, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr193, pr154, pr143, pr98, pr26, pr21, pr19, pr11, pr6]
+private lemma c17 (N : ℕ) (h : chk N w17 = true) : N.Prime := chk_prime _ _ h p17
 theorem pr276 : Nat.Prime 5252522525225552552225255555255225255777777777772525255252552225225552522222522552523 :=
-  chk_prime _ [(9999999900000001, 1, 2), (99990001, 1, 2), (5882353, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (17, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr193, pr154, pr143, pr98, pr26, pr21, pr19, pr11, pr6])
+  c17 _ (by decide +kernel)
 theorem pr277 : Nat.Prime 22255255555255225252222222525525255255777777777755522522222522552525555555252252522523 :=
-  chk_prime _ [(9999999900000001, 1, 2), (99990001, 1, 2), (5882353, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (17, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr193, pr154, pr143, pr98, pr26, pr21, pr19, pr11, pr6])
+  c17 _ (by decide +kernel)
 theorem pr278 : Nat.Prime 222522252555555525555222222255522555555777777777555255525222222252222555555522255222223 :=
-  chk_prime _ [(9999999900000001, 1, 2), (99990001, 1, 2), (5882353, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (17, 1, 2)] (by decide +kernel) (by
+  c17 _ (by decide +kernel)
+private def w18 : List (ℕ × ℕ × ℕ) := [(9999999900000001, 1, 2), (99990001, 1, 2), (5882353, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (17, 1, 2), (13, 1, 2)]
+private lemma p18 : ∀ x ∈ w18, x.1.Prime := by
     intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr193, pr154, pr143, pr98, pr26, pr21, pr19, pr11, pr6])
+    simp only [w18, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr193, pr154, pr143, pr98, pr26, pr21, pr19, pr11, pr6, pr5]
+private lemma c18 (N : ℕ) (h : chk N w18 = true) : N.Prime := chk_prime _ _ h p18
 theorem pr279 : Nat.Prime 5255555255225252522552225552222525525255777777772522222522552525255225552225555252252523 :=
-  chk_prime _ [(9999999900000001, 1, 2), (99990001, 1, 2), (5882353, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (17, 1, 2), (13, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr193, pr154, pr143, pr98, pr26, pr21, pr19, pr11, pr6, pr5])
+  c18 _ (by decide +kernel)
 theorem pr280 : Nat.Prime 22255255222552522522522555522525222525255777777755522522555225255255255222255252555252523 :=
-  chk_prime _ [(9999999900000001, 1, 2), (99990001, 1, 2), (5882353, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (17, 1, 2), (13, 1, 2)] (by decide +kernel) (by
+  c18 _ (by decide +kernel)
+private def w19 : List (ℕ × ℕ × ℕ) := [(9999999900000001, 1, 2), (99990001, 1, 2), (5882353, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (17, 1, 2), (13, 1, 3), (11, 1, 2)]
+private lemma p19 : ∀ x ∈ w19, x.1.Prime := by
     intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr193, pr154, pr143, pr98, pr26, pr21, pr19, pr11, pr6, pr5])
+    simp only [w19, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr193, pr154, pr143, pr98, pr26, pr21, pr19, pr11, pr6, pr5, pr4]
+private lemma c19 (N : ℕ) (h : chk N w19 = true) : N.Prime := chk_prime _ _ h p19
 theorem pr281 : Nat.Prime 255555525255552552252225252522525225225525777777522222252522225225525552525255252552552253 :=
-  chk_prime _ [(9999999900000001, 1, 2), (99990001, 1, 2), (5882353, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (17, 1, 2), (13, 1, 3), (11, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr193, pr154, pr143, pr98, pr26, pr21, pr19, pr11, pr6, pr5, pr4])
+  c19 _ (by decide +kernel)
 theorem pr282 : Nat.Prime 2255525525222525255552525525222255255252255777775522252252555252522225252252555522522525523 :=
-  chk_prime _ [(9999999900000001, 1, 2), (99990001, 1, 2), (5882353, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (17, 1, 2), (13, 1, 3), (11, 1, 2)] (by decide +kernel) (by
+  c19 _ (by decide +kernel)
+private def w20 : List (ℕ × ℕ × ℕ) := [(9999999900000001, 1, 2), (99990001, 1, 2), (5882353, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (17, 1, 2), (13, 1, 2), (11, 1, 2), (7, 1, 2)]
+private lemma p20 : ∀ x ∈ w20, x.1.Prime := by
     intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr193, pr154, pr143, pr98, pr26, pr21, pr19, pr11, pr6, pr5, pr4])
+    simp only [w20, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr193, pr154, pr143, pr98, pr26, pr21, pr19, pr11, pr6, pr5, pr4, pr3]
+private lemma c20 (N : ℕ) (h : chk N w20 = true) : N.Prime := chk_prime _ _ h p20
 theorem pr283 : Nat.Prime 52552522252255522552522525525552522555222255777725225255525522255225255252252225255222555523 :=
-  chk_prime _ [(9999999900000001, 1, 2), (99990001, 1, 2), (5882353, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (17, 1, 2), (13, 1, 2), (11, 1, 2), (7, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr193, pr154, pr143, pr98, pr26, pr21, pr19, pr11, pr6, pr5, pr4, pr3])
+  c20 _ (by decide +kernel)
 theorem pr284 : Nat.Prime 522552222525222555252525555255525522252525525777255225555252555222525252222522252255525252253 :=
-  chk_prime _ [(9999999900000001, 1, 2), (99990001, 1, 2), (5882353, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (17, 1, 2), (13, 1, 2), (11, 1, 2), (7, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr193, pr154, pr143, pr98, pr26, pr21, pr19, pr11, pr6, pr5, pr4, pr3])
+  c20 _ (by decide +kernel)
 theorem pr285 : Nat.Prime 2222555522225225525252555555255252555225555225775555222255552552252525222222522525222552222553 :=
   chk_prime _ [(9999999900000001, 1, 2), (99990001, 1, 2), (5882353, 1, 2), (9901, 1, 2), (137, 1, 2), (101, 1, 2), (73, 1, 2), (37, 1, 2), (17, 1, 2), (13, 1, 2), (11, 1, 2), (7, 1, 2), (3, 1, 3)] (by decide +kernel) (by
     intro w hw
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [pr193, pr154, pr143, pr98, pr26, pr21, pr19, pr11, pr6, pr5, pr4, pr3, pr1])
+private def w21 : List (ℕ × ℕ × ℕ) := [(39526741, 1, 2), (4188901, 1, 2), (2906161, 1, 2), (27961, 1, 2), (9901, 1, 2), (9091, 1, 2), (3541, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (101, 1, 2)]
+private lemma p21 : ∀ x ∈ w21, x.1.Prime := by
+    intro w hw
+    simp only [w21, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr153, pr141, pr138, pr106, pr98, pr96, pr81, pr73, pr41, pr39, pr34, pr21]
+private lemma c21 (N : ℕ) (h : chk N w21 = true) : N.Prime := chk_prime _ _ h p21
 theorem pr286 : Nat.Prime 25555252552225555525252252555525525777777777777777777777777752222525225552222252525525222252253 :=
-  chk_prime _ [(39526741, 1, 2), (4188901, 1, 2), (2906161, 1, 2), (27961, 1, 2), (9901, 1, 2), (9091, 1, 2), (3541, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (101, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr153, pr141, pr138, pr106, pr98, pr96, pr81, pr73, pr41, pr39, pr34, pr21])
+  c21 _ (by decide +kernel)
 theorem pr287 : Nat.Prime 222255555225525522552255222525225225777777777777777777777777555522222552252255225522555252552553 :=
-  chk_prime _ [(39526741, 1, 2), (4188901, 1, 2), (2906161, 1, 2), (27961, 1, 2), (9901, 1, 2), (9091, 1, 2), (3541, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (101, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr153, pr141, pr138, pr106, pr98, pr96, pr81, pr73, pr41, pr39, pr34, pr21])
+  c21 _ (by decide +kernel)
 theorem pr288 : Nat.Prime 5555555255522252555552252555555555555777777777777777777777772222222522255525222225525222222222223 :=
-  chk_prime _ [(39526741, 1, 2), (4188901, 1, 2), (2906161, 1, 2), (27961, 1, 2), (9901, 1, 2), (9091, 1, 2), (3541, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (101, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr153, pr141, pr138, pr106, pr98, pr96, pr81, pr73, pr41, pr39, pr34, pr21])
+  c21 _ (by decide +kernel)
 theorem pr289 : Nat.Prime 22225525225252222225522225522225552255777777777777777777777755552252552525555552255552255552225523 :=
-  chk_prime _ [(39526741, 1, 2), (4188901, 1, 2), (2906161, 1, 2), (27961, 1, 2), (9901, 1, 2), (9091, 1, 2), (3541, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (101, 1, 2)] (by decide +kernel) (by
+  c21 _ (by decide +kernel)
+private def w22 : List (ℕ × ℕ × ℕ) := [(39526741, 1, 2), (4188901, 1, 2), (2906161, 1, 2), (27961, 1, 2), (9901, 1, 2), (9091, 1, 2), (3541, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (101, 1, 2), (61, 1, 2)]
+private lemma p22 : ∀ x ∈ w22, x.1.Prime := by
     intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr153, pr141, pr138, pr106, pr98, pr96, pr81, pr73, pr41, pr39, pr34, pr21])
+    simp only [w22, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [pr153, pr141, pr138, pr106, pr98, pr96, pr81, pr73, pr41, pr39, pr34, pr21, pr17]
+private lemma c22 (N : ℕ) (h : chk N w22 = true) : N.Prime := chk_prime _ _ h p22
 theorem pr290 : Nat.Prime 255255255552552525255252225555522522525777777777777777777777522522522225225252522525552222255255253 :=
-  chk_prime _ [(39526741, 1, 2), (4188901, 1, 2), (2906161, 1, 2), (27961, 1, 2), (9901, 1, 2), (9091, 1, 2), (3541, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (101, 1, 2), (61, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr153, pr141, pr138, pr106, pr98, pr96, pr81, pr73, pr41, pr39, pr34, pr21, pr17])
+  c22 _ (by decide +kernel)
 theorem pr291 : Nat.Prime 2525225222222222522552255255555552255555777777777777777777775252552555555555255225522522222225522223 :=
-  chk_prime _ [(39526741, 1, 2), (4188901, 1, 2), (2906161, 1, 2), (27961, 1, 2), (9901, 1, 2), (9091, 1, 2), (3541, 1, 2), (2161, 1, 2), (271, 1, 2), (241, 1, 2), (211, 1, 2), (101, 1, 2), (61, 1, 2)] (by decide +kernel) (by
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [pr153, pr141, pr138, pr106, pr98, pr96, pr81, pr73, pr41, pr39, pr34, pr21, pr17])
-
+  c22 _ (by decide +kernel)
 end OMA.A069837
 
 theorem OMA.solution : OMA.R_oeis_a069837_R1.H1 := by

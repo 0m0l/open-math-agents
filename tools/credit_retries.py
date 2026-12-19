@@ -6,6 +6,15 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import tempfile
+
+# Failed tries carried over a hand-over: "COUNT RECORD" lines, written by `snapshot TRIES_OUT` into the merger-state
+# checkpoint and restored next to the inbox by state_load (tools/merger_loop.sh). Without them every new runner
+# started with an empty attempt journal and retried the same lowest-numbered records first: the ~900 oldest records,
+# which keep failing (mostly step_not_registered_yet), took every pass of every job, and the rest of the list was
+# never retried at all (12,600 records on 1 Dec, nothing above #55,000 ever reached).
+TRIES = "credit_tries.txt"
+ERROR_RE = re.compile(rb'"error":"([a-z_]{1,40})"')
 
 
 def records(path):
@@ -51,10 +60,17 @@ def pending(root):
                 del waiting[record]
             elif kind == b"try":
                 tries[record] = tries.get(record, 0) + 1
+    # Failed tries of earlier runners (the checkpoint's credit_tries.txt, see TRIES). They only order the list:
+    # a count never adds, removes or confirms a record, and an unreadable or malformed line is simply ignored.
+    for line in records(root / TRIES):
+        count, _, record = line.partition(b" ")
+        if record in waiting and re.fullmatch(rb"[1-9][0-9]{0,5}", count):
+            tries[record] = tries.get(record, 0) + int(count)
     # Fewest failed tries first (a failed or interrupted retry gives other PRs a turn), then parents first: a
     # reduction's children are merged after it (higher PR number), and their credit fails with
     # step_not_registered_yet until the parent's is recorded, so one pass in this order settles a whole chain.
-    return dict.fromkeys(sorted(waiting, key=lambda r: (tries.get(r, 0), int(r.split(b" ")[0]))))
+    order = sorted(waiting, key=lambda r: (tries.get(r, 0), int(r.split(b" ")[0])))
+    return {record: tries.get(record, 0) for record in order}
 
 
 def batch_limit(root):
@@ -143,9 +159,8 @@ def credit_acknowledged(result):
         return False
 
 
-def retry(root, waiting):
-    work = root / "credit_retry_work"
-    work.mkdir(exist_ok=True)
+def retry_plan(root, waiting):
+    """Both transports share the existing budget and exact-receipt reservation."""
     limit = batch_limit(root)
     # Reserve a small share of the ordinary budget to recover new atomic
     # receipts even when older, one-number retries have their own backlog.
@@ -157,6 +172,42 @@ def retry(root, waiting):
             if len(exact) == 5:
                 break
     numbers = [*exact, *(record for record in waiting if record.isdigit())][:max(30, limit)]
+    return limit, exact, numbers
+
+
+def retry(root, waiting):
+    work = root / "credit_retry_work"
+    work.mkdir(exist_ok=True)
+    limit, exact, numbers = retry_plan(root, waiting)
+    outcomes = {}
+    try:
+        if os.environ.get("OMA_CREDIT_BATCH") == "1":
+            retry_bulk(root, work, limit, exact, numbers, outcomes)
+        else:
+            attempt(root, work, limit, exact, numbers, outcomes)
+    finally:
+        # One line per pass, whatever ended it: what the retries cost and why they failed (the site's error code,
+        # "no_answer" when credit.sh stopped before the site answered, e.g. a GitHub read).
+        summary = " ".join(f"{k}={v}" for k, v in sorted(outcomes.items(), key=lambda kv: (-kv[1], kv[0])))
+        try:
+            with (root / "merger_out.txt").open("a") as log:
+                print(f"{time.strftime('%H:%M:%S', time.gmtime())} credit retry pass: {len(waiting)} waiting, "
+                      f"{sum(outcomes.values())} attempted: {summary or 'nothing'}", file=log)
+        except OSError:
+            pass
+
+
+def outcome(result, confirmed, exact):
+    if confirmed:
+        return "ok"
+    if result.returncode == 0:
+        # An exact receipt stays until the site acknowledges it; a one-number record is done (final refusal).
+        return "unconfirmed" if exact else "final"
+    found = ERROR_RE.search(result.stdout or b"")
+    return found.group(1).decode("ascii") if found else "no_answer"
+
+
+def attempt(root, work, limit, exact, numbers, outcomes):
     confirmations = 0
     attempts = 0
     env = {**os.environ, "CREDIT_RETRY_FILE": os.devnull}
@@ -170,7 +221,7 @@ def retry(root, waiting):
             for number in chunk:
                 extra = attempts >= 30
                 if extra and (number not in inputs or batch_limit(root) <= attempts):
-                    return
+                    return attempts
                 call_env = env
                 record = number
                 if number in exact:
@@ -186,10 +237,11 @@ def retry(root, waiting):
                 started = time.monotonic()
                 journal.write(b"try " + record + b"\n")
                 result = subprocess.run(["bash", root / "base/tools/credit.sh", number], cwd=work,
-                                        env=call_env, stdout=subprocess.PIPE if active_limit or number in exact else subprocess.DEVNULL,
-                                        stderr=subprocess.DEVNULL)
+                                        env=call_env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
                 attempts += 1
                 confirmed = credit_acknowledged(result)
+                kind = outcome(result, confirmed, number in exact)
+                outcomes[kind] = outcomes.get(kind, 0) + 1
                 if confirmed or (number not in exact and result.returncode == 0):
                     journal.write(b"done " + record + b"\n")
                 # credit.sh also returns zero for a final refusal. Only a site
@@ -197,13 +249,118 @@ def retry(root, waiting):
                 if active_limit:
                     confirmations += int(confirmed)
                     if extra and not confirmed:
-                        return
+                        return attempts
                 if number in inputs:
                     time.sleep(max(0, 1 - (time.monotonic() - started)))
             if active_limit:
                 with (root / "merger_out.txt").open("a") as log:
                     print(f"credit retries: {attempts} attempted, {confirmations} acknowledged, "
                           f"{len(inputs)}/{len(chunk)} batched inputs in this group", file=log)
+    return attempts
+
+
+def retry_bulk(root, work, limit, exact, numbers, outcomes):
+    """Batch transport under the serial path's 30 / guarded-60 GitHub policy.
+
+    Flush each baseline group before measuring success. Beyond 30, send one at a
+    time so the first unconfirmed credit stops the pass, just like attempt().
+    """
+    tool = root / "base/tools/credit.sh"
+    confirmations = attempts = 0
+    with tempfile.TemporaryDirectory(prefix="batch-", dir=work) as temp, \
+            (root / "credit_attempts.log").open("ab", buffering=0) as journal:
+        directory = Path(temp)
+        entries, records_by_id = [], {}
+        last_flush = time.monotonic()
+
+        def flush():
+            nonlocal last_flush, confirmations
+            if not entries:
+                return True
+            source, output = directory / "items.jsonl", directory / "results.jsonl"
+            source.write_text("".join(json.dumps(entry) + "\n" for entry in entries))
+            output.write_text("")
+            subprocess.run(["bash", tool, "--batch", source, output], cwd=directory,
+                           env={**os.environ, "CREDIT_RETRY_FILE": os.devnull}, check=False)
+            answers = {}
+            for line in records(output):
+                try:
+                    answer = json.loads(line)
+                    if isinstance(answer, dict) and isinstance(answer.get("id"), str):
+                        answers[answer["id"]] = answer
+                except (ValueError, TypeError):
+                    pass
+            all_confirmed = True
+            for ident, (record, is_exact) in records_by_id.items():
+                answer = answers.get(ident, {})
+                state = answer.get("state", "owed")
+                confirmed = state == "ok"
+                if confirmed:
+                    kind = "ok"
+                elif state == "refused":
+                    kind = "unconfirmed" if is_exact else "final"
+                else:
+                    body = answer.get("body")
+                    kind = body.get("error", "no_answer") if isinstance(body, dict) else "no_answer"
+                outcomes[kind] = outcomes.get(kind, 0) + 1
+                if confirmed or (state == "refused" and not is_exact):
+                    journal.write(b"done " + record + b"\n")
+                if active_limit:
+                    confirmations += int(confirmed)
+                all_confirmed &= confirmed
+            entries.clear()
+            records_by_id.clear()
+            last_flush = time.monotonic()
+            return all_confirmed
+
+        for offset in range(0, len(numbers), 10):
+            chunk = numbers[offset:offset + 10]
+            active_limit = batch_limit(root) if limit else 0
+            if offset >= 30 and (offset >= active_limit or confirmations < 24):
+                break
+            inputs = batch_inputs([number for number in chunk if number not in exact]) if active_limit else {}
+            for number in chunk:
+                extra = attempts >= 30
+                if extra and (number not in inputs or batch_limit(root) <= attempts):
+                    return attempts
+                record = number
+                item_dir = directory / str(attempts)
+                item_dir.mkdir()
+                payload = item_dir / "payload.json"
+                env = {**os.environ, "CREDIT_RETRY_FILE": os.devnull, "CREDIT_PREPARE": str(payload)}
+                if number in exact:
+                    record, head, sha = exact[number]
+                    env.update(CREDIT_EXPECT_HEAD=head.decode("ascii"), CREDIT_EXPECT_MERGE=sha.decode("ascii"))
+                elif number in inputs:
+                    pr, files = inputs[number]
+                    (item_dir / "pr.json").write_text(json.dumps(pr))
+                    (item_dir / "files.json").write_text(json.dumps(files))
+                    env.update(MERGE_SHA=pr["merge_commit_sha"], CREDIT_PR=str(item_dir / "pr.json"),
+                               CREDIT_FILES=str(item_dir / "files.json"))
+                started = time.monotonic()
+                journal.write(b"try " + record + b"\n")
+                result = subprocess.run(["bash", tool, number], cwd=item_dir, env=env,
+                                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+                attempts += 1
+                if result.returncode == 0 and payload.exists():
+                    ident = str(attempts)
+                    entries.append({"id": ident, "item": json.loads(payload.read_text())})
+                    records_by_id[ident] = (record, number in exact)
+                else:
+                    kind = outcome(result, False, number in exact)
+                    outcomes[kind] = outcomes.get(kind, 0) + 1
+                    if result.returncode == 0 and number not in exact:
+                        journal.write(b"done " + record + b"\n")
+                    if extra:
+                        return attempts
+                if extra or time.monotonic() - last_flush >= 30:
+                    confirmed = flush()
+                    if extra and not confirmed:
+                        return attempts
+                if number in inputs:
+                    time.sleep(max(0, 1 - (time.monotonic() - started)))
+            flush()
+    return attempts
 
 
 def main():
@@ -211,6 +368,14 @@ def main():
     root = Path(os.environ["CREDIT_RETRY_FILE"]).parent
     waiting = pending(root)
     if mode == "snapshot":
+        # snapshot [TRIES_OUT]: the records still waiting, in retry order, on stdout (the checkpoint's
+        # credit_retry.txt, unchanged format), and their failed tries so far in TRIES_OUT for the next runner.
+        if len(sys.argv) > 2:
+            try:
+                with open(sys.argv[2], "wb") as out:
+                    out.writelines(b"%d %s\n" % (count, record) for record, count in waiting.items() if count)
+            except OSError:
+                pass  # the counts only order retries; the list itself below is what must be complete
         for number in waiting:
             print(number.decode("ascii"))
         return

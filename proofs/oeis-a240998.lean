@@ -9,42 +9,14 @@ theorem two_eq : (2 : ZMod 2) = 0 := rfl
 
 theorem sq_coeff (B : PowerSeries (ZMod 2)) (n : ℕ) :
     coeff n (B ^ 2) = if n % 2 = 0 then coeff (n / 2) B else 0 := by
-  rw [sq, coeff_mul]
-  split_ifs with hn
-  · obtain ⟨m, rfl⟩ : ∃ m, n = 2 * m := ⟨n / 2, by omega⟩
-    have hmem : (m, m) ∈ Finset.HasAntidiagonal.antidiagonal (2 * m) := by simp; ring
-    rw [← Finset.add_sum_erase _ _ hmem]
-    have hz : ∑ x ∈ (Finset.HasAntidiagonal.antidiagonal (2 * m)).erase (m, m), coeff x.1 B * coeff x.2 B = 0 := by
-      apply Finset.sum_involution (fun x _ => (x.2, x.1))
-      · intro a _
-        rw [mul_comm (coeff a.2 B), ← two_mul, two_eq, zero_mul]
-      · intro a ha _ heq
-        simp only [Finset.mem_erase, Finset.HasAntidiagonal.mem_antidiagonal] at ha
-        have e1 := congrArg Prod.fst heq
-        have e2 := congrArg Prod.snd heq
-        simp only at e1 e2
-        apply ha.1
-        ext <;> simp <;> omega
-      · intro a ha
-        simp only [Finset.mem_erase, Finset.HasAntidiagonal.mem_antidiagonal, ne_eq, Prod.mk.injEq] at ha ⊢
-        refine ⟨fun h => ha.1 (by ext <;> simp <;> omega), by omega⟩
-      · intro a _; rfl
-    rw [hz, add_zero, show 2 * m / 2 = m by omega]
-    have : ∀ x : ZMod 2, x * x = x := by decide
-    exact this _
-  · apply Finset.sum_involution (fun x _ => (x.2, x.1))
-    · intro a _
-      rw [mul_comm (coeff a.2 B), ← two_mul, two_eq, zero_mul]
-    · intro a ha _ heq
-      have := Finset.HasAntidiagonal.mem_antidiagonal.mp ha
-      have e1 := congrArg Prod.fst heq
-      have e2 := congrArg Prod.snd heq
-      simp only at e1 e2
-      omega
-    · intro a ha
-      have := Finset.HasAntidiagonal.mem_antidiagonal.mp ha
-      exact Finset.HasAntidiagonal.mem_antidiagonal.mpr (by simp only; omega)
-    · intro a _; rfl
+  have hf : frobenius (ZMod 2) 2 = RingHom.id (ZMod 2) := by
+    ext x
+    fin_cases x <;> rfl
+  have he := MvPowerSeries.map_frobenius_expand (f := B) 2 two_ne_zero
+  rw [hf, MvPowerSeries.map_id] at he
+  change expand 2 two_ne_zero B = B^2 at he
+  rw [← he, coeff_expand]
+  simp [Nat.dvd_iff_mod_eq_zero]
 
 theorem pow2 (n : ℕ) (hn : 1 ≤ n) (b : ℕ → ZMod 2)
     (hb : ∀ n, 1 ≤ n → b n = (if n % 2 = 0 then b (n / 2) else 0) - (if n = 1 then 1 else 0)) :

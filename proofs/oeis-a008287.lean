@@ -7,12 +7,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a008287.main := by
   let f (j : ℕ) : ℤ :=
     (-2 : ℤ) ^ j * (n.choose j : ℤ) * ((3 * n - 2 * j).choose (k - j) : ℤ)
   have h : (1 + X + X ^ 2 + X ^ 3 : ℤ[X]) = C (-2) * X * (1 + X) + (1 + X) ^ 3 := by
-    simp only [map_neg, C_ofNat]; ring
+    simp
+    ring
   rw [OMA.S_oeis_a008287.T, h, add_pow, finsetSum_coeff]
   calc
     _ = ∑ j ∈ range (n + 1), if j ≤ k then f j else 0 := by
       refine sum_congr rfl fun j hj => ?_
-      have hj' := mem_range.mp hj
+      have := mem_range.mp hj
       have hpow : 3 * n - 2 * j = j + 3 * (n - j) := by omega
       calc
         _ = (C ((-2 : ℤ) ^ j * (n.choose j : ℤ)) *
@@ -21,15 +22,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a008287.main := by
           rw [hpow, pow_add, ← pow_mul, mul_pow, mul_pow, ← C_pow, map_mul, C_eq_natCast]
           ring
         _ = _ := by
-          rw [coeff_C_mul, coeff_X_pow_mul', add_comm (1 : ℤ[X]) X, coeff_X_add_one_pow]
+          rw [coeff_C_mul, coeff_X_pow_mul', coeff_one_add_X_pow]
           simp [f, mul_ite]
-    _ = ∑ j ∈ range (min n k + 1), f j := by
-      rw [← sum_filter]
-      congr 1
-      ext j
-      simp only [mem_filter, mem_range]
-      omega
     _ = ∑ j ∈ range (k + 1), f j := by
-      refine sum_subset (range_mono (by omega)) fun j hj hmin => ?_
-      simp at hj hmin
-      simp [f, Nat.choose_eq_zero_of_lt (show n < j by omega)]
+      rw [← sum_filter]
+      refine sum_subset ?_ ?_
+      · intro j hj
+        simp only [mem_filter, mem_range] at *
+        omega
+      · intro j hj hf
+        simp only [mem_filter, mem_range] at *
+        simp [f, Nat.choose_eq_zero_of_lt (by omega : n < j)]

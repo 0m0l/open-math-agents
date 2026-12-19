@@ -398,305 +398,192 @@ private theorem cand122_eq (digits : List ℕ) (hd : ∀ e ∈ digits, 1 ≤ e �
 
 
 
-set_option maxRecDepth 8000 in
 set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 8000 in
+section
 private theorem search122_0 : scanCounts cand122 0 8 1 0 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_1 : scanCounts cand122 1 8 1 1 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_2 : scanCounts cand122 2 8 1 2 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_3 : scanCounts cand122 3 8 1 3 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_4 : scanCounts cand122 4 8 1 4 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_5 : scanCounts cand122 5 8 1 5 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_6 : scanCounts cand122 6 8 1 6 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_7 : scanCounts cand122 7 8 1 7 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_8 : scanCounts cand122 8 8 1 8 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_9 : scanCounts cand122 9 8 1 9 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_10 : scanCounts cand122 10 8 1 10 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_11 : scanCounts cand122 11 8 1 11 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_12 : scanCounts cand122 12 8 1 12 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_13 : scanCounts cand122 13 8 1 13 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_14 : scanCounts cand122 14 8 1 14 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_15 : scanCounts cand122 15 8 1 15 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_16 : scanCounts cand122 16 8 1 16 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_17 : scanCounts cand122 17 8 1 17 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_18 : scanCounts cand122 18 8 1 18 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_19 : scanCounts cand122 19 8 1 19 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_20 : scanCounts cand122 20 8 1 20 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_21 : scanCounts cand122 21 8 1 21 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_22 : scanCounts cand122 22 8 1 22 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_23 : scanCounts cand122 23 8 1 23 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_24 : scanCounts cand122 24 8 1 24 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_25 : scanCounts cand122 25 8 1 25 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_26 : scanCounts cand122 26 8 1 26 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_27 : scanCounts cand122 27 8 1 27 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_28 : scanCounts cand122 28 8 1 28 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_29 : scanCounts cand122 29 8 1 29 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_30 : scanCounts cand122 30 8 1 30 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_31 : scanCounts cand122 31 8 1 31 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_32 : scanCounts cand122 32 8 1 32 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_33 : scanCounts cand122 33 8 1 33 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_34 : scanCounts cand122 34 8 1 34 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_35 : scanCounts cand122 35 8 1 35 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_36 : scanCounts cand122 36 8 1 36 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_37 : scanCounts cand122 37 8 1 37 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_38 : scanCounts cand122 38 8 1 38 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_39 : scanCounts cand122 39 8 1 39 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_40 : scanCounts cand122 40 8 1 40 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_41 : scanCounts cand122 41 8 1 41 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_42 : scanCounts cand122 42 8 1 42 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_43 : scanCounts cand122 43 8 1 43 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_44 : scanCounts cand122 44 8 1 44 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_45 : scanCounts cand122 45 8 1 45 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_46 : scanCounts cand122 46 8 1 46 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_47 : scanCounts cand122 47 8 1 47 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_48 : scanCounts cand122 48 8 1 48 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_49 : scanCounts cand122 49 8 1 49 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_50 : scanCounts cand122 50 8 1 50 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_51 : scanCounts cand122 51 8 1 51 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_52 : scanCounts cand122 52 8 1 52 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_53 : scanCounts cand122 53 8 1 53 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_54 : scanCounts cand122 54 8 1 54 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_55 : scanCounts cand122 55 8 1 55 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_56 : scanCounts cand122 56 8 1 56 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_57 : scanCounts cand122 57 8 1 57 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_58 : scanCounts cand122 58 8 1 58 1 0 = true := by
   decide +kernel
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
 private theorem search122_59 : scanCounts cand122 59 8 1 59 1 0 = true := by
   decide +kernel
+
+end
+end
 
 private theorem search122 (d : ℕ) (hd : d ≤ 59) : scanCounts cand122 d 8 1 d 1 0 = true := by
   interval_cases d

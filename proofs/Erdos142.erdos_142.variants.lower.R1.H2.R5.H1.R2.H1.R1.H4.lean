@@ -693,15 +693,15 @@ theorem count_high (Q : ℕ) [NeZero Q] (c : ℝ) (hc : 0 ≤ c) :
 
 /-- the mass lost by the cutoff -/
 theorem cutoff_loss (Q : ℕ) [NeZero Q] (η : ℝ) (hη : 0 < η) :
-    (𝔼 u : ZMod Q, (1 - min (max 0 (min 1 (((u.val : ℝ) / Q) / η)))
-      (max 0 (min 1 ((1 - (u.val : ℝ) / Q) / η))))) ≤ 2 * η + 2 / Q := by
+    (𝔼 u : ZMod Q, (1 - min (max 0 (min 1 ((u.val / Q) / η)))
+      (max 0 (min 1 ((1 - u.val / Q) / η))))) ≤ 2 * η + 2 / Q := by
   classical
   have hQ0 : (0 : ℝ) < Q := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne Q)
-  have hpt : ∀ u : ZMod Q, (1 - min (max 0 (min 1 (((u.val : ℝ) / Q) / η)))
-      (max 0 (min 1 ((1 - (u.val : ℝ) / Q) / η)))) ≤
+  have hpt : ∀ u : ZMod Q, (1 - min (max 0 (min 1 ((u.val / Q) / η)))
+      (max 0 (min 1 ((1 - u.val / Q) / η)))) ≤
       (if (u.val : ℝ) < η * Q then (1 : ℝ) else 0) + (if (Q : ℝ) - (u.val : ℝ) < η * Q then 1 else 0) := by
     intro u
-    have hm := chi_mem η ((u.val : ℝ) / Q)
+    have hm := chi_mem η (u.val / Q)
     by_cases h1 : (u.val : ℝ) < η * Q
     · rw [if_pos h1]
       split_ifs <;> linarith [hm.1]
@@ -710,14 +710,14 @@ theorem cutoff_loss (Q : ℕ) [NeZero Q] (η : ℝ) (hη : 0 < η) :
         linarith [hm.1]
       · rw [if_neg h1, if_neg h2]
         rw [not_lt] at h1 h2
-        have e1 : η ≤ (u.val : ℝ) / Q := (le_div_iff₀ hQ0).mpr h1
-        have e2 : (u.val : ℝ) / Q ≤ 1 - η := by
+        have e1 : η ≤ u.val / Q := (le_div_iff₀ hQ0).mpr h1
+        have e2 : u.val / Q ≤ 1 - η := by
           rw [div_le_iff₀ hQ0]
           nlinarith
         rw [chi_one hη e1 e2]
         norm_num
-  calc (𝔼 u : ZMod Q, (1 - min (max 0 (min 1 (((u.val : ℝ) / Q) / η)))
-      (max 0 (min 1 ((1 - (u.val : ℝ) / Q) / η)))))
+  calc (𝔼 u : ZMod Q, (1 - min (max 0 (min 1 ((u.val / Q) / η)))
+      (max 0 (min 1 ((1 - u.val / Q) / η)))))
       ≤ 𝔼 u : ZMod Q, ((if (u.val : ℝ) < η * Q then (1 : ℝ) else 0) +
           (if (Q : ℝ) - (u.val : ℝ) < η * Q then 1 else 0)) :=
         Finset.expect_le_expect fun u _ => hpt u
@@ -739,82 +739,73 @@ set_option maxHeartbeats 1600000 in
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R5_H1_R2_H1_R1.H4 := by
   intro s n N inst hs hprime hinj d w P φ L hmono hw hP hφ hsupp hlip G r hr hG hQ hin
   classical
+  set Q : ℕ := ∏ i, N i
+  let η := exp (-r) / 8
+  let S : ZMod Q → ℝ := fun u => ∑' z : Fin d → ℤ,
+    φ (fun i => (z i:ℝ)-aeval (Sum.elim (fun _ => (u.val:ℝ))
+      (fun j : Fin i.val => (z (j.castLE i.isLt.le):ℝ))) (P i))
+  let cc : ZMod Q → ℝ := fun u => min (max 0 (min 1 ((u.val / Q) / η)))
+    (max 0 (min 1 ((1 - u.val / Q) / η)))
+  let Gg : ZMod Q → ℝ := fun u => G (fun i => u.val % N i)
   obtain ⟨a, ha⟩ := crt_lin n N hprime hinj
-  have hQ0 : (0:ℝ) < ((∏ i, N i : ℕ) : ℝ) := by
+  have hQ0 : (0:ℝ) < Q := by
     exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne _)
-  have her : 1 ≤ exp r := one_le_exp hr
   have hern : exp (-r) = (exp r)⁻¹ := exp_neg r
-  have hη : 0 < exp (-r) / 8 := by positivity
-  have hLψ : 1 / (exp (-r) / 8) + 8 ≤ ((Real.toNNReal (16 * exp r) : ℝ≥0) : ℝ) := by
+  have hη : 0 < η := by dsimp only [η]; positivity
+  have hLψ : 1 / η + 8 ≤ ((Real.toNNReal (16 * exp r) : ℝ≥0) : ℝ) := by
+    dsimp only [η]
     rw [Real.coe_toNNReal _ (by positivity), hern]
     have : 1 / ((exp r)⁻¹ / 8) = 8 * exp r := by field_simp
     rw [this]
-    linarith
+    linarith [one_le_exp hr]
   -- the given chart value
-  have hg0 : ∀ u : ZMod (∏ i, N i), 0 ≤ ∑' z : Fin d → ℤ,
-      φ (fun i => (z i:ℝ)-aeval (Sum.elim (fun _ => (u.val:ℝ))
-        (fun j : Fin i.val => (z (j.castLE i.isLt.le):ℝ))) (P i)) :=
+  have hg0 : ∀ u : ZMod Q, 0 ≤ S u :=
     fun u => tsum_nonneg fun z => (hφ _).1
-  have hg1 : ∀ u : ZMod (∏ i, N i), (∑' z : Fin d → ℤ,
-      φ (fun i => (z i:ℝ)-aeval (Sum.elim (fun _ => (u.val:ℝ))
-        (fun j : Fin i.val => (z (j.castLE i.isLt.le):ℝ))) (P i))) ≤ 1 := fun u =>
+  have hg1 : ∀ u : ZMod Q, (S u) ≤ 1 := fun u =>
     tri_le_one d (fun i zz => aeval (Sum.elim (fun _ => (u.val:ℝ)) (fun j => (zz j : ℝ))) (P i)) φ
       (fun x => (hφ x).2) hsupp
   -- sum over the five windows
-  have hsum : (∑ κ ∈ Finset.range 5, 𝔼 u : ZMod (∏ i, N i), G (fun i => u.val % N i) *
-      (psi (exp (-r) / 8) κ ((u.val : ℝ) / ((∏ i, N i : ℕ) : ℝ)) * ∑' z : Fin d → ℤ,
-        φ (fun i => (z i:ℝ)-aeval (Sum.elim (fun _ => (u.val:ℝ))
-          (fun j : Fin i.val => (z (j.castLE i.isLt.le):ℝ))) (P i)))) =
-      𝔼 u : ZMod (∏ i, N i), (G (fun i => u.val % N i) * ∑' z : Fin d → ℤ,
-        φ (fun i => (z i:ℝ)-aeval (Sum.elim (fun _ => (u.val:ℝ))
-          (fun j : Fin i.val => (z (j.castLE i.isLt.le):ℝ))) (P i))) *
-        min (max 0 (min 1 (((u.val : ℝ) / ((∏ i, N i : ℕ) : ℝ)) / (exp (-r) / 8))))
-          (max 0 (min 1 ((1 - (u.val : ℝ) / ((∏ i, N i : ℕ) : ℝ)) / (exp (-r) / 8)))) := by
+  have hsum : (∑ κ ∈ Finset.range 5, 𝔼 u : ZMod Q, Gg u *
+      (psi η κ (u.val / Q) * S u)) =
+      𝔼 u : ZMod Q, (Gg u * S u) *
+        cc u := by
     rw [← Finset.expect_sum_comm]
     apply Finset.expect_congr rfl
     intro u _
-    have hu0 : 0 ≤ (u.val:ℝ) / ((∏ i, N i : ℕ) : ℝ) := by positivity
-    have hu1 : (u.val:ℝ) / ((∏ i, N i : ℕ) : ℝ) ≤ 1 :=
+    have hu0 : 0 ≤ (u.val:ℝ) / Q := by positivity
+    have hu1 : (u.val:ℝ) / Q ≤ 1 :=
       (div_le_one hQ0).mpr (by exact_mod_cast (ZMod.val_lt u).le)
-    rw [← psi_sum (exp (-r) / 8) _ hu0 hu1, Finset.mul_sum]
+    dsimp only [cc]
+    rw [← psi_sum η _ hu0 hu1, Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro κ _
     ring
-  have hloss := cutoff_loss (∏ i, N i) (exp (-r) / 8) hη
+  have hloss := cutoff_loss Q η hη
   have hbig : exp (-r) / 2 - 4 * exp (-(r + 4)) ≤
-      ∑ κ ∈ Finset.range 5, 𝔼 u : ZMod (∏ i, N i), G (fun i => u.val % N i) *
-      (psi (exp (-r) / 8) κ ((u.val : ℝ) / ((∏ i, N i : ℕ) : ℝ)) * ∑' z : Fin d → ℤ,
-        φ (fun i => (z i:ℝ)-aeval (Sum.elim (fun _ => (u.val:ℝ))
-          (fun j : Fin i.val => (z (j.castLE i.isLt.le):ℝ))) (P i))) := by
+      ∑ κ ∈ Finset.range 5, 𝔼 u : ZMod Q, Gg u *
+      (psi η κ (u.val / Q) * S u) := by
     rw [hsum]
-    have hpt : ∀ u : ZMod (∏ i, N i),
-        (G (fun i => u.val % N i) * ∑' z : Fin d → ℤ,
-          φ (fun i => (z i:ℝ)-aeval (Sum.elim (fun _ => (u.val:ℝ))
-            (fun j : Fin i.val => (z (j.castLE i.isLt.le):ℝ))) (P i))) -
-          2 * (1 - min (max 0 (min 1 (((u.val : ℝ) / ((∏ i, N i : ℕ) : ℝ)) / (exp (-r) / 8))))
-          (max 0 (min 1 ((1 - (u.val : ℝ) / ((∏ i, N i : ℕ) : ℝ)) / (exp (-r) / 8))))) ≤
-        (G (fun i => u.val % N i) * ∑' z : Fin d → ℤ,
-          φ (fun i => (z i:ℝ)-aeval (Sum.elim (fun _ => (u.val:ℝ))
-            (fun j : Fin i.val => (z (j.castLE i.isLt.le):ℝ))) (P i))) *
-        min (max 0 (min 1 (((u.val : ℝ) / ((∏ i, N i : ℕ) : ℝ)) / (exp (-r) / 8))))
-          (max 0 (min 1 ((1 - (u.val : ℝ) / ((∏ i, N i : ℕ) : ℝ)) / (exp (-r) / 8)))) := by
+    have hpt : ∀ u : ZMod Q,
+        (Gg u * S u) -
+          2 * (1 - cc u) ≤
+        (Gg u * S u) *
+        cc u := by
       intro u
+      dsimp only [Gg]
       have h1 := abs_le.mp (hG (fun i => u.val % N i))
       have h2 := hg0 u
       have h3 := hg1 u
-      have h4 := chi_mem (exp (-r) / 8) ((u.val : ℝ) / ((∏ i, N i : ℕ) : ℝ))
-      generalize (∑' z : Fin d → ℤ,
-          φ (fun i => (z i:ℝ)-aeval (Sum.elim (fun _ => (u.val:ℝ))
-            (fun j : Fin i.val => (z (j.castLE i.isLt.le):ℝ))) (P i))) = gg at h2 h3 ⊢
-      generalize min (max 0 (min 1 (((u.val : ℝ) / ((∏ i, N i : ℕ) : ℝ)) / (exp (-r) / 8))))
-          (max 0 (min 1 ((1 - (u.val : ℝ) / ((∏ i, N i : ℕ) : ℝ)) / (exp (-r) / 8)))) = cc at h4 ⊢
-      generalize G (fun i => u.val % N i) = GG at h1 ⊢
+      have h4 : 0 ≤ cc u ∧ cc u ≤ 1 := chi_mem η (u.val / (Q:ℝ))
+      generalize (S u) = gg at h2 h3 ⊢
+      generalize cc u = c0 at h4 ⊢
+      generalize (G fun i => u.val % N i) = GG at h1 ⊢
       have h5 : GG * gg ≥ -2 := by nlinarith [h1.1, h1.2]
       have h6 : GG * gg ≤ 2 := by nlinarith [h1.1, h1.2]
       nlinarith [h4.1, h4.2]
     have h7 := Finset.expect_le_expect (s := Finset.univ) fun u _ => hpt u
     rw [Finset.expect_sub_distrib, ← Finset.mul_expect] at h7
-    have h8 : 2 / ((∏ i, N i : ℕ) : ℝ) ≤ 2 * exp (-(r + 4)) := by
+    simp only [cc, η, Gg, S] at hloss h7 ⊢
+    have h8 : 2 / Q ≤ 2 * exp (-(r + 4)) := by
       rw [exp_neg, div_eq_mul_inv]
       exact mul_le_mul_of_nonneg_left (inv_anti₀ (exp_pos _) hQ) (by norm_num)
     linarith
@@ -836,10 +827,8 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R5_H1_R2_H1
     have : (7.29 : ℝ) ≤ exp 1 ^ 2 := by nlinarith
     nlinarith
   obtain ⟨κ, -, hκ⟩ : ∃ κ ∈ Finset.range 5, exp (-(r + 3)) ≤
-      𝔼 u : ZMod (∏ i, N i), G (fun i => u.val % N i) *
-      (psi (exp (-r) / 8) κ ((u.val : ℝ) / ((∏ i, N i : ℕ) : ℝ)) * ∑' z : Fin d → ℤ,
-        φ (fun i => (z i:ℝ)-aeval (Sum.elim (fun _ => (u.val:ℝ))
-          (fun j : Fin i.val => (z (j.castLE i.isLt.le):ℝ))) (P i))) := by
+      𝔼 u : ZMod Q, Gg u *
+      (psi η κ (u.val / Q) * S u) := by
     by_contra hcon
     push Not at hcon
     have h9 := Finset.sum_lt_sum_of_nonempty (s := Finset.range 5) (by simp) hcon
@@ -849,15 +838,16 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R5_H1_R2_H1
     rw [h5] at h9
     linarith
   obtain ⟨w', P', φ', hw', hmono', hP', hφ', hsupp', hlip', htsum⟩ :=
-    window_patch s n N hs d w P φ L hmono hw hP hφ hsupp hlip a ha (exp (-r) / 8) hη κ
+    window_patch s n N hs d w P φ L hmono hw hP hφ hsupp hlip a ha η hη κ
       (Real.toNNReal (16 * exp r)) hLψ
   refine ⟨w', P', φ', L + Real.toNNReal (16 * exp r), hw', hmono', hP', hφ', hsupp', hlip', ?_, ?_⟩
   · rw [NNReal.coe_add, Real.coe_toNNReal _ (by positivity)]
   · refine hκ.trans_eq ?_
-    refine Fintype.expect_bijective (fun (u : ZMod (∏ i, N i)) (i : Fin n) =>
+    refine Fintype.expect_bijective (fun (u : ZMod Q) (i : Fin n) =>
       (⟨u.val % N i, Nat.mod_lt _ (hprime i).pos⟩ : Fin (N i))) (rho_bij n N hprime hinj) _ _ ?_
     intro u
-    change _ = G (fun i => u.val % N i) * (∑' b : Fin (d+1) → ℤ, φ' fun i => b i -
+    change _ = Gg u * (∑' b : Fin (d+1) → ℤ, φ' fun i => b i -
       aeval (Sum.elim (fun j => (((u.val % N j : ℕ) : ℝ)))
         fun j => (b (j.castLE i.2.le) : ℝ)) (P' i))
     rw [htsum u]
+

@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a051924
+open Finset Nat
 
 /-!
 McIntosh gives the binomial congruence for the composite witness 16843² in
@@ -19,19 +20,19 @@ private lemma choose_product (q : ℕ) :
     (∏ k ∈ Ico 1 q, k) * central q = ∏ k ∈ Ico 1 q, (q + k) := by
   have shift (f : ℕ → ℕ) :
       (∏ k ∈ Ico 1 q, f k) = ∏ i ∈ range (q - 1), f (i + 1) := by
-    refine Finset.prod_bij' (fun k _ ↦ k - 1) (fun i _ ↦ i + 1) ?_ ?_ ?_ ?_ ?_
-    · simp only [Finset.mem_Ico, Finset.mem_range]
+    refine prod_bij' (fun k _ ↦ k - 1) (fun i _ ↦ i + 1) ?_ ?_ ?_ ?_ ?_
+    · simp only [mem_Ico, mem_range]
       omega
-    · simp only [Finset.mem_Ico, Finset.mem_range]
+    · simp only [mem_Ico, mem_range]
       omega
-    · simp only [Finset.mem_Ico]
+    · simp only [mem_Ico]
       omega
     · omega
     · intro k hk
       rw [Nat.sub_add_cancel (Finset.mem_Ico.mp hk).1]
-  rw [shift, shift, ← Nat.factorial_eq_prod_range_add_one, central,
-    ← Nat.ascFactorial_eq_factorial_mul_choose, Nat.ascFactorial_eq_prod_range]
-  exact Finset.prod_congr rfl fun i _ ↦ by omega
+  rw [shift, shift, ← factorial_eq_prod_range_add_one, central,
+    ← ascFactorial_eq_factorial_mul_choose, ascFactorial_eq_prod_range]
+  exact prod_congr rfl fun i _ ↦ by omega
 
 private def productLoop (m start : ℕ) : ℕ → ℕ
   | 0 => 1 % m
@@ -42,7 +43,7 @@ private lemma productLoop_cast (m start count : ℕ) :
       ∏ i ∈ range count, ((start + i : ℕ) : ZMod m) := by
   induction count with
   | zero => simp [productLoop, ZMod.natCast_mod]
-  | succ i ih => rw [productLoop, ZMod.natCast_mod, Nat.cast_mul, ih, Finset.prod_range_succ]
+  | succ i ih => rw [productLoop, ZMod.natCast_mod, cast_mul, ih, prod_range_succ]
 
 -- Split the modular product to keep kernel reduction shallow.
 private def productBlocks (m start count : ℕ) : ℕ → ℕ
@@ -58,10 +59,10 @@ private lemma productBlocks_cast (m start count fuel : ℕ) :
   | zero => exact productLoop_cast m start count
   | succ fuel ih =>
     let k := count / 2
-    have hk : k + (count - k) = count := Nat.add_sub_of_le (Nat.div_le_self ..)
-    conv_rhs => rw [← hk, Finset.prod_range_add]
-    simp only [productBlocks, ZMod.natCast_mod, Nat.cast_mul, ih]
-    simp only [k, Nat.add_assoc]
+    have hk : k + (count - k) = count := add_sub_of_le (div_le_self ..)
+    conv_rhs => rw [← hk, prod_range_add]
+    simp only [productBlocks, ZMod.natCast_mod, cast_mul, ih]
+    simp only [k, add_assoc]
 
 set_option maxRecDepth 2500 in
 set_option maxHeartbeats 0 in
@@ -77,24 +78,24 @@ private lemma numeric : (central 16843 : ZMod (16843 ^ 4)) = 1 := by
   have hright := productBlocks_cast (16843 ^ 4) 1 (16843 - 1) 8
   have hprod := hleft.symm.trans ((congrArg (fun x : ℕ ↦ (x : ZMod (16843 ^ 4)))
     numericCertificate).trans hright)
-  have h := Nat.ascFactorial_eq_factorial_mul_choose 16843 (16843 - 1)
+  have h := ascFactorial_eq_factorial_mul_choose 16843 (16843 - 1)
   have hu : IsUnit (((16843 - 1).factorial : ℕ) : ZMod (16843 ^ 4)) := by
     rw [ZMod.isUnit_natCast_iff_not_dvd_pow prime16843 (by decide),
       prime16843.dvd_factorial]
     decide
   apply hu.mul_left_cancel
   simp only [mul_one]
-  rw [← Nat.cast_mul, central, ← h, Nat.ascFactorial_eq_prod_range,
-    Nat.factorial_eq_prod_range_add_one, Nat.cast_prod, Nat.cast_prod]
-  simpa only [Nat.add_comm 1] using hprod
+  rw [← cast_mul, central, ← h, ascFactorial_eq_prod_range,
+    factorial_eq_prod_range_add_one, cast_prod, cast_prod]
+  simpa only [add_comm 1] using hprod
 
 private lemma multiples_product (p q : ℕ) (hp : 0 < p) :
     (∏ k ∈ (Ico 1 (p * p)).filter (fun k ↦ p ∣ k), (p * q + k)) =
       p ^ (Ico 1 p).card * ∏ j ∈ Ico 1 p, (q + j) := by
-  rw [← Finset.prod_const, ← Finset.prod_mul_distrib]
-  refine Finset.prod_nbij' (fun k ↦ k / p) (fun j ↦ p * j) ?_ ?_ ?_ ?_ ?_
+  rw [← prod_const, ← prod_mul_distrib]
+  refine prod_nbij' (fun k ↦ k / p) (fun j ↦ p * j) ?_ ?_ ?_ ?_ ?_
   · intro k hk
-    simp only [Finset.mem_filter, Finset.mem_Ico] at hk ⊢
+    simp only [mem_filter, mem_Ico] at hk ⊢
     obtain ⟨⟨hklo, hkhi⟩, hkdiv⟩ := hk
     have he := Nat.mul_div_cancel_left' hkdiv
     constructor
@@ -104,7 +105,7 @@ private lemma multiples_product (p q : ℕ) (hp : 0 < p) :
     · apply (Nat.mul_lt_mul_left hp).mp
       simpa only [he] using hkhi
   · intro j hj
-    simp only [Finset.mem_filter, Finset.mem_Ico] at hj ⊢
+    simp only [mem_filter, mem_Ico] at hj ⊢
     exact ⟨⟨Nat.mul_pos hp (by omega), (Nat.mul_lt_mul_left hp).mpr hj.2⟩,
       dvd_mul_right p j⟩
   · intro k hk
@@ -125,7 +126,7 @@ private lemma paired_product (p : ℕ) (hodd : Odd p) :
   let U := S.filter fun k ↦ ¬ (2 * k < q)
   have hqodd : Odd q := hodd.mul hodd
   have hreflect (k : ℕ) (hk : k ∈ S) : q - k ∈ S := by
-    simp only [S, Finset.mem_filter, Finset.mem_Ico] at hk ⊢
+    simp only [S, mem_filter, mem_Ico] at hk ⊢
     refine ⟨⟨by omega, by omega⟩, fun hd ↦ hk.2 ?_⟩
     have hsum : p ∣ q - k + k := by
       rw [Nat.sub_add_cancel (by omega : k ≤ q)]
@@ -133,38 +134,38 @@ private lemma paired_product (p : ℕ) (hodd : Odd p) :
     exact (Nat.dvd_add_iff_right hd).mpr hsum
   have hswap (f : ℕ → ZMod (p ^ 4)) :
       (∏ k ∈ U, f k) = ∏ k ∈ L, f (q - k) := by
-    refine Finset.prod_nbij' (q - ·) (q - ·) ?_ ?_ ?_ ?_ ?_
+    refine prod_nbij' (q - ·) (q - ·) ?_ ?_ ?_ ?_ ?_
     · intro k hk
-      have ⟨hks, hkhalf⟩ := Finset.mem_filter.mp hk
-      have hklt := (Finset.mem_Ico.mp (Finset.mem_filter.mp hks).1).2
+      have ⟨hks, hkhalf⟩ := mem_filter.mp hk
+      have hklt := (mem_Ico.mp (mem_filter.mp hks).1).2
       obtain ⟨t, ht⟩ := hqodd
-      exact Finset.mem_filter.mpr ⟨hreflect k hks, by omega⟩
+      exact mem_filter.mpr ⟨hreflect k hks, by omega⟩
     · intro k hk
-      have ⟨hks, hkhalf⟩ := Finset.mem_filter.mp hk
-      have hklt := (Finset.mem_Ico.mp (Finset.mem_filter.mp hks).1).2
-      exact Finset.mem_filter.mpr ⟨hreflect k hks, by omega⟩
+      have ⟨hks, hkhalf⟩ := mem_filter.mp hk
+      have hklt := (mem_Ico.mp (mem_filter.mp hks).1).2
+      exact mem_filter.mpr ⟨hreflect k hks, by omega⟩
     · intro k hk
-      have hklt := (Finset.mem_Ico.mp (Finset.mem_filter.mp (Finset.mem_filter.mp hk).1).1).2
+      have hklt := (mem_Ico.mp (mem_filter.mp (mem_filter.mp hk).1).1).2
       omega
     · intro k hk
-      have hklt := (Finset.mem_Ico.mp (Finset.mem_filter.mp (Finset.mem_filter.mp hk).1).1).2
+      have hklt := (mem_Ico.mp (mem_filter.mp (mem_filter.mp hk).1).1).2
       omega
     · intro k hk
-      have hklt := (Finset.mem_Ico.mp (Finset.mem_filter.mp (Finset.mem_filter.mp hk).1).1).2
+      have hklt := (mem_Ico.mp (mem_filter.mp (mem_filter.mp hk).1).1).2
       rw [show q - (q - k) = k by omega]
   change (∏ k ∈ S, ((q + k : ℕ) : ZMod (p ^ 4))) = ∏ k ∈ S, (k : ZMod (p ^ 4))
-  rw [← Finset.prod_filter_mul_prod_filter_not S (fun k ↦ 2 * k < q),
-    ← Finset.prod_filter_mul_prod_filter_not S (fun k ↦ 2 * k < q) (fun k ↦ (k : ZMod (p ^ 4)))]
+  rw [← prod_filter_mul_prod_filter_not S (fun k ↦ 2 * k < q),
+    ← prod_filter_mul_prod_filter_not S (fun k ↦ 2 * k < q) (fun k ↦ (k : ZMod (p ^ 4)))]
   change (∏ k ∈ L, ((q + k : ℕ) : ZMod (p ^ 4))) * (∏ k ∈ U, ((q + k : ℕ) : ZMod (p ^ 4))) =
     (∏ k ∈ L, (k : ZMod (p ^ 4))) * ∏ k ∈ U, (k : ZMod (p ^ 4))
   rw [hswap (fun k ↦ ((q + k : ℕ) : ZMod (p ^ 4))), hswap (fun k ↦ (k : ZMod (p ^ 4))),
-    ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun k hk ↦ ?_
-  have hklt := (Finset.mem_Ico.mp (Finset.mem_filter.mp (Finset.mem_filter.mp hk).1).1).2
+    ← prod_mul_distrib, ← prod_mul_distrib]
+  refine prod_congr rfl fun k hk ↦ ?_
+  have hklt := (mem_Ico.mp (mem_filter.mp (mem_filter.mp hk).1).1).2
   have hsum : (k : ZMod (p ^ 4)) + ((q - k : ℕ) : ZMod (p ^ 4)) = q := by
-    rw [← Nat.cast_add, Nat.add_sub_of_le (by omega : k ≤ q)]
+    rw [← cast_add, add_sub_of_le (by omega : k ≤ q)]
   have hqzero : (q : ZMod (p ^ 4)) * q = 0 := by
-    rw [← Nat.cast_mul, show q * q = p ^ 4 by dsimp [q]; ring, ZMod.natCast_self]
+    rw [← cast_mul, show q * q = p ^ 4 by dsimp [q]; ring, ZMod.natCast_self]
   push_cast
   calc
     ((q : ZMod (p ^ 4)) + k) * (q + ((q - k : ℕ) : ZMod (p ^ 4))) =
@@ -179,12 +180,12 @@ private lemma central_square (p : ℕ) (hp : p.Prime) (hodd : Odd p) :
   let S := (Ico 1 q).filter (fun k ↦ ¬ p ∣ k)
   let D := ∏ k ∈ Ico 1 p, k
   have hD : 0 < D := by
-    exact Finset.prod_pos fun k hk ↦ (Finset.mem_Ico.mp hk).1
+    exact prod_pos fun k hk ↦ (mem_Ico.mp hk).1
   have h := choose_product q
-  rw [← Finset.prod_filter_mul_prod_filter_not (Ico 1 q) (fun k ↦ p ∣ k),
-    ← Finset.prod_filter_mul_prod_filter_not (Ico 1 q) (fun k ↦ p ∣ k) (fun k ↦ q + k)] at h
+  rw [← prod_filter_mul_prod_filter_not (Ico 1 q) (fun k ↦ p ∣ k),
+    ← prod_filter_mul_prod_filter_not (Ico 1 q) (fun k ↦ p ∣ k) (fun k ↦ q + k)] at h
   have hmult0 := multiples_product p 0 hp.pos
-  simp only [Nat.mul_zero, Nat.zero_add] at hmult0
+  simp only [mul_zero, zero_add] at hmult0
   rw [hmult0, multiples_product p p hp.pos, ← choose_product p] at h
   change (p ^ (Ico 1 p).card * D * (∏ k ∈ S, k)) * central q =
     p ^ (Ico 1 p).card * (D * central p) * ∏ k ∈ S, (q + k) at h
@@ -197,12 +198,12 @@ private lemma central_square (p : ℕ) (hp : p.Prime) (hodd : Odd p) :
       _ = _ := h
       _ = _ := by ac_rfl
   have hz := congrArg (fun x : ℕ ↦ (x : ZMod (p ^ 4))) hcancel
-  simp only [Nat.cast_mul, Nat.cast_prod] at hz
+  simp only [cast_mul, cast_prod] at hz
   rw [paired_product p hodd] at hz
   have hu : IsUnit (∏ k ∈ S, (k : ZMod (p ^ 4))) := by
     apply IsUnit.prod_iff.mpr
     intro k hk
-    exact (ZMod.isUnit_natCast_iff_not_dvd_pow hp (by decide)).mpr (Finset.mem_filter.mp hk).2
+    exact (ZMod.isUnit_natCast_iff_not_dvd_pow hp (by decide)).mpr (mem_filter.mp hk).2
   exact hu.mul_left_cancel hz
 
 private lemma sequence_relation (m : ℕ) :
@@ -210,11 +211,11 @@ private lemma sequence_relation (m : ℕ) :
       (3 * m + 1) * central (m + 1) := by
   have htop : (2 * (m + 1)).choose (m + 1) = 2 * central (m + 1) := by
     simpa only [central, show 2 * (m + 1) - 1 = (m + 1) + (m + 1 - 1) by omega]
-      using Nat.choose_mul_right (m := 2) (n := m + 1) (by omega)
+      using choose_mul_right (m := 2) (n := m + 1) (by omega)
   have hbot : (2 * m).choose m * (2 * m + 1) = central (m + 1) * (m + 1) := by
     simpa only [central, show m + 1 - 1 = m by omega, show 2 * m + 1 - m = m + 1 by omega,
       show (m + 1) + m = 2 * m + 1 by omega]
-      using Nat.choose_mul_succ_eq (2 * m) m
+      using choose_mul_succ_eq (2 * m) m
   rw [OMA.S_oeis_a051924.a, htop, show 2 * (m + 1) - 2 = 2 * m by omega,
     show m + 1 - 1 = m by omega, Nat.mul_sub_left_distrib,
     mul_comm (2 * m + 1) ((2 * m).choose m), hbot]
@@ -228,14 +229,14 @@ private lemma residue (n modulus : ℕ) (hn : 0 < n)
     (ht : (2 * (n - 1) + 1) * (n + 2) % modulus = (3 * (n - 1) + 1) % modulus)
     (hlt : n + 2 < modulus) :
     OMA.S_oeis_a051924.a n % modulus = n + 2 := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel] at hz hu ht hlt ⊢
+  obtain ⟨m, rfl⟩ := exists_eq_succ_of_ne_zero hn.ne'
+  simp only [succ_eq_add_one, add_sub_cancel] at hz hu ht hlt ⊢
   have hrel := congrArg (fun x : ℕ ↦ (x : ZMod modulus)) (sequence_relation m)
-  simp only [Nat.cast_mul, hz, mul_one] at hrel
+  simp only [cast_mul, hz, mul_one] at hrel
   have hc := (ZMod.natCast_eq_natCast_iff' _ _ _).mpr ht
-  rw [Nat.cast_mul] at hc
+  rw [cast_mul] at hc
   have h := hu.mul_left_cancel (hrel.trans hc.symm)
-  exact ((ZMod.natCast_eq_natCast_iff' _ _ _).mp h).trans (Nat.mod_eq_of_lt hlt)
+  exact ((ZMod.natCast_eq_natCast_iff' _ _ _).mp h).trans (mod_eq_of_lt hlt)
 
 private lemma counterexample :
     OMA.S_oeis_a051924.a (16843 * 16843) % (16843 * 16843) ^ 2 =
@@ -254,4 +255,4 @@ end A051924
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a051924.main) := by
   intro h
   have hp := ((h (16843 * 16843) (by decide)).mp A051924.counterexample).1
-  exact (Nat.not_prime_mul (by decide) (by decide)) hp
+  exact (not_prime_mul (by decide) (by decide)) hp

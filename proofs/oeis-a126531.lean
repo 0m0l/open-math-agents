@@ -114,33 +114,31 @@ set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem generating : mk (fun n => (a n : ℚ)) * ((1 + X) * (1 - 9 * X + 6 * X ^ 2 + 3 * X ^ 3 - 2 * X ^ 4)) = (1 - X) * (1 + 3 * X - X ^ 3) := by
   have hD : (((1 + X) * (1 - 9 * X + 6 * X ^ 2 + 3 * X ^ 3 - 2 * X ^ 4)) : ℚ⟦X⟧) = term (1) 0 + term (-8) 1 + term (-3) 2 + term (9) 3 + term (1) 4 + term (-2) 5 := by
-    simp only [term,map_neg,map_ofNat,map_one]
+    simp [term, map_neg, map_ofNat]
     ring
   have hN : ((1 - X) * (1 + 3 * X - X ^ 3) : ℚ⟦X⟧) = term (1) 0 + term (2) 1 + term (-3) 2 + term (-1) 3 + term (1) 4 := by
-    simp only [term,map_neg,map_ofNat,map_one]
+    simp [term, map_neg, map_ofNat]
     ring
   rw [hD,hN]
   ext n
   simp only [mul_add,map_add,coeff_mulTerm,coeff_term,coeff_mk]
   by_cases hn : n ≤ 5
-  · interval_cases n <;> simp only [a_zero,a_rat] <;> decide +kernel
+  · interval_cases n <;> simp only [a_rat] <;> decide +kernel
   · obtain ⟨m,rfl⟩ : ∃ m, n = m+6 := ⟨n-6, by omega⟩
     have h : (1) * (a (m+6) : ℚ) + (-8) * (a (m+5) : ℚ) + (-3) * (a (m+4) : ℚ) + (9) * (a (m+3) : ℚ) + (1) * (a (m+2) : ℚ) + (-2) * (a (m+1) : ℚ) = 0 := by exact_mod_cast shifted m
-    simp only [Nat.sub_zero, Nat.zero_le, if_true, if_false,
-      show m+6 ≠ 1 by omega, show m+6 ≠ 2 by omega, show m+6 ≠ 3 by omega,
-      show m+6 ≠ 4 by omega, Nat.reduceLeDiff, Nat.reduceEqDiff, Nat.reduceSubDiff]
+    simp
     linear_combination h
 
 end OMA.DigitWalks
 
-open OMA.S_oeis_a126531 in
+open OMA.S_oeis_a126531 OMA.DigitWalks in
 theorem OMA.solution : type_of% @OMA.S_oeis_a126531.main := by
-  refine ⟨OMA.DigitWalks.generating, ?_⟩
+  refine ⟨generating, ?_⟩
   intro n hn
   by_cases hs : n = 5
   · subst n
-    simp only [OMA.DigitWalks.a_zero, OMA.DigitWalks.a_succ] <;> decide +kernel
+    simp only [a_zero, a_succ] <;> decide +kernel
   obtain ⟨m, rfl⟩ : ∃ m, n = m+6 := ⟨n-6, by omega⟩
-  have h := OMA.DigitWalks.shifted m
-  simp only [Nat.reduceSubDiff]
+  have h := shifted m
+  simp
   linear_combination h

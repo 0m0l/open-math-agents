@@ -21,14 +21,6 @@ namespace LR8
 
 /-! ## Kernel helpers -/
 
-/-- `force x f = f x`, but the kernel evaluates `x` once before continuing. -/
-def force {α : Type} (x : ℕ) (f : ℕ → α) : α :=
-  Nat.rec (motive := fun _ => α) (f 0) (fun m _ => f (m + 1)) x
-
-theorem force_eq {α : Type} (x : ℕ) (f : ℕ → α) : force x f = f x := by
-  cases x <;> rfl
-
-/-- Run `f lo`, `f (lo + 1)`, ..., `f (lo + n - 1)` on a state, stopping at the first `none`. -/
 def forUp {σ : Type} (f : ℕ → σ → Option σ) : ℕ → ℕ → σ → Option σ :=
   Nat.rec (motive := fun _ => ℕ → σ → Option σ) (fun _ s => some s)
     (fun _ ih lo s => match f lo s with
@@ -637,40 +629,6 @@ def liftStep (p : ℕ) (t : List ℕ) (s : List ℕ) : Option (List ℕ) :=
   | [] => none
   | c :: cs => bif liftCheck p t c then some cs else none
 
-/-- Sorted tuples `(1, a1, ..., a6)`, `lo ≤ a1 < lo + n`, `a6 ≤ h = p / 2`: either the vectorized
-level `p` test finds a lonely time `s / p`, or the next certificate proves the lifts. -/
-def mainCheck (p lo n : ℕ) (cs : List ℕ) : Option (List ℕ) :=
-  let h := p / 2
-  let T := TB p
-  let R := RR p
-  let O := OO p
-  let G := GG p
-  let B := h + 1 + 1
-  let M := 2 ^ (h + 1) - 1
-  let m0 := Nat.land (Nat.shiftRight T (Nat.mul B 1)) M
-  forUp (fun a1 s =>
-    let m1 := Nat.land m0 (Nat.land (Nat.shiftRight T (Nat.mul B a1)) M)
-    forUp (fun a2 s =>
-      let m2 := Nat.land m1 (Nat.land (Nat.shiftRight T (Nat.mul B a2)) M)
-      forUp (fun a3 s =>
-        let m3 := Nat.land m2 (Nat.land (Nat.shiftRight T (Nat.mul B a3)) M)
-        forUp (fun a4 s =>
-          let m4 := Nat.land m3 (Nat.land (Nat.shiftRight T (Nat.mul B a4)) M)
-          forUp (fun a5 s =>
-            let K := Nat.shiftRight
-              (zeroBits T R O G (Nat.land m4 (Nat.land (Nat.shiftRight T (Nat.mul B a5)) M)))
-              (Nat.mul B a5)
-            bif Nat.beq K 0 then some s else
-            forUp (fun a6 s =>
-              bif K.testBit ((h + 1 + 1) * (a6 - a5) + (h + 1)) then
-                liftStep p [1, a1, a2, a3, a4, a5, a6] s
-              else some s) (h + 1 - a5) a5 s)
-          (h + 1 - a4) a4 s)
-        (h + 1 - a3) a3 s)
-      (h + 1 - a2) a2 s)
-    (h + 1 - a1) a1 s)
-  n lo cs
-
 theorem Q_of_mask {p a1 a2 a3 a4 a5 a6 : ℕ}
     (hne : row p (p / 2 + 1) 1 &&& row p (p / 2 + 1) a1 &&& row p (p / 2 + 1) a2 &&&
       row p (p / 2 + 1) a3 &&& row p (p / 2 + 1) a4 &&& row p (p / 2 + 1) a5 &&&
@@ -687,79 +645,6 @@ theorem Q_of_mask {p a1 a2 a3 a4 a5 a6 : ℕ}
   refine Q_of_good s (fun i hi => ?_)
   interval_cases i <;> simpa
 
-theorem mainCheck_sound {p lo n : ℕ} {cs cs' : List ℕ} (h : mainCheck p lo n cs = some cs') :
-    ∀ a1 a2 a3 a4 a5 a6, lo ≤ a1 → a1 < lo + n → 1 ≤ a1 → a1 ≤ a2 → a2 ≤ a3 → a3 ≤ a4 →
-      a4 ≤ a5 → a5 ≤ a6 → a6 ≤ p / 2 → Q p [1, a1, a2, a3, a4, a5, a6] := by
-  simp only [mainCheck] at h
-  have hra : ∀ a ≤ p / 2,
-      Nat.land (Nat.shiftRight (TB p) (Nat.mul (p / 2 + 1 + 1) a)) (2 ^ (p / 2 + 1) - 1) =
-        row p (p / 2 + 1) a :=
-    fun a ha => rowAt_eq p a ha
-  intro a1 a2 a3 a4 a5 a6 hlo hhi h1 h12 h23 h34 h45 h56 h6
-  refine forUp_sound (P := fun b1 => 1 ≤ b1 → ∀ b2 b3 b4 b5 b6, b1 ≤ b2 → b2 ≤ b3 → b3 ≤ b4 →
-      b4 ≤ b5 → b5 ≤ b6 → b6 ≤ p / 2 → Q p [1, b1, b2, b3, b4, b5, b6]) ?_ n lo cs cs' h a1 hlo hhi
-      h1 a2 a3 a4 a5 a6 h12 h23 h34 h45 h56 h6
-  intro b1 s1 s1' hs1 hb1 b2 b3 b4 b5 b6 g12 g23 g34 g45 g56 g6
-  refine forUp_sound (P := fun c2 => ∀ c3 c4 c5 c6, c2 ≤ c3 → c3 ≤ c4 → c4 ≤ c5 → c5 ≤ c6 →
-      c6 ≤ p / 2 → Q p [1, b1, c2, c3, c4, c5, c6]) ?_ _ b1 s1 s1' hs1 b2 g12 (by omega)
-      b3 b4 b5 b6 g23 g34 g45 g56 g6
-  intro c2 s2 s2' hs2 c3 c4 c5 c6 k23 k34 k45 k56 k6
-  refine forUp_sound (P := fun d3 => ∀ d4 d5 d6, d3 ≤ d4 → d4 ≤ d5 → d5 ≤ d6 → d6 ≤ p / 2 →
-      Q p [1, b1, c2, d3, d4, d5, d6]) ?_ _ c2 s2 s2' hs2 c3 k23 (by omega) c4 c5 c6 k34 k45 k56 k6
-  intro d3 s3 s3' hs3 d4 d5 d6 l34 l45 l56 l6
-  refine forUp_sound (P := fun e4 => ∀ e5 e6, e4 ≤ e5 → e5 ≤ e6 → e6 ≤ p / 2 →
-      Q p [1, b1, c2, d3, e4, e5, e6]) ?_ _ d3 s3 s3' hs3 d4 l34 (by omega) d5 d6 l45 l56 l6
-  intro e4 s4 s4' hs4 e5 e6 m45 m56 m6
-  refine forUp_sound (P := fun f5 => ∀ f6, f5 ≤ f6 → f6 ≤ p / 2 →
-      Q p [1, b1, c2, d3, e4, f5, f6]) ?_ _ e4 s4 s4' hs4 e5 m45 (by omega) e6 m56 m6
-  intro f5 s5 s5' hs5 f6 n56 n6
-  have hb1h : b1 ≤ p / 2 := by omega
-  have hc2h : c2 ≤ p / 2 := by omega
-  have hd3h : d3 ≤ p / 2 := by omega
-  have he4h : e4 ≤ p / 2 := by omega
-  have hf5h : f5 ≤ p / 2 := by omega
-  rw [hra 1 (by omega), hra b1 hb1h, hra c2 hc2h, hra d3 hd3h, hra e4 he4h, hra f5 hf5h] at hs5
-  set m5 := Nat.land (Nat.land (Nat.land (Nat.land (Nat.land (row p (p / 2 + 1) 1)
-    (row p (p / 2 + 1) b1)) (row p (p / 2 + 1) c2)) (row p (p / 2 + 1) d3))
-    (row p (p / 2 + 1) e4)) (row p (p / 2 + 1) f5) with hm5
-  set K := Nat.shiftRight (zeroBits (TB p) (RR p) (OO p) (GG p) m5) (Nat.mul (p / 2 + 1 + 1) f5)
-    with hKdef
-  have hm5lt : m5 < 2 ^ (p / 2 + 1) := Nat.and_lt_two_pow _ (row_lt _ _ _)
-  have hK : ∀ a6, f5 ≤ a6 → a6 ≤ p / 2 →
-      K.testBit ((p / 2 + 1 + 1) * (a6 - f5) + (p / 2 + 1)) =
-        decide (m5 &&& row p (p / 2 + 1) a6 = 0) := by
-    intro a6 ha6 ha6'
-    show ((zeroBits (TB p) (RR p) (OO p) (GG p) m5) >>> ((p / 2 + 1 + 1) * f5)).testBit _ = _
-    rw [Nat.testBit_shiftRight, ← testBit_zeroBits p m5 a6 hm5lt ha6']
-    congr 1
-    have : (p / 2 + 1 + 1) * a6 = (p / 2 + 1 + 1) * f5 + (p / 2 + 1 + 1) * (a6 - f5) := by
-      rw [← Nat.mul_add, Nat.add_sub_cancel' ha6]
-    omega
-  have hgood : ∀ a6, f5 ≤ a6 → a6 ≤ p / 2 →
-      K.testBit ((p / 2 + 1 + 1) * (a6 - f5) + (p / 2 + 1)) = false →
-        Q p [1, b1, c2, d3, e4, f5, a6] := by
-    intro a6 ha6 ha6' hf
-    rw [hK a6 ha6 ha6'] at hf
-    exact Q_of_mask (of_decide_eq_false hf)
-  cases hk0 : Nat.beq K 0
-  · rw [hk0, cond_false] at hs5
-    refine forUp_sound (P := fun g6 => f5 ≤ g6 → g6 ≤ p / 2 → Q p [1, b1, c2, d3, e4, f5, g6]) ?_ _
-      f5 s5 s5' hs5 f6 n56 (by omega) n56 n6
-    intro g6 s6 s6' hs6 hg6 hg6'
-    cases hbit : K.testBit ((p / 2 + 1 + 1) * (g6 - f5) + (p / 2 + 1))
-    · exact hgood g6 hg6 hg6' hbit
-    · rw [hbit, cond_true] at hs6
-      unfold liftStep at hs6
-      split at hs6
-      · simp at hs6
-      · rename_i c cs
-        cases hl : liftCheck p [1, b1, c2, d3, e4, f5, g6] c
-        · rw [hl] at hs6; simp at hs6
-        · exact Q_of_lift hl
-  · have hk : K = 0 := Nat.eq_of_beq_eq_true hk0
-    exact hgood f6 n56 n6 (by rw [hk]; simp)
-
-/-- `mainCheck` for one value `a1` and `lo2 ≤ a2 < lo2 + n2` (`a1 ≤ lo2`). -/
 def mainCheck2 (p a1 lo2 n2 : ℕ) (cs : List ℕ) : Option (List ℕ) :=
   let h := p / 2
   let T := TB p
@@ -878,26 +763,6 @@ theorem leaf2 {p a1 lo2 n2 : ℕ} {cs cs' : List ℕ} (h : mainCheck2 p a1 lo2 n
   · simp [ha1]
   all_goals rfl
 
-/-- The leaf statement for the sorted tuples with `lo ≤ a 1 < lo + n`. -/
-theorem leaf {p lo n : ℕ} {cs cs' : List ℕ} (h : mainCheck p lo n cs = some cs') :
-    ∀ a : Fin 7 → ℕ, lo ≤ a 1 → a 1 < lo + n → a 0 = 1 → Monotone a → a 6 ≤ p / 2 →
-      ∀ y : Fin 7 → ℕ, (∀ i, y i % p = a i) →
-      1 ≤ (Finset.univ.filter (fun i => 2 ∣ y i)).card →
-      (Finset.univ.filter (fun i => 2 ∣ y i)).card ≤ 5 → (∃ i, 8 ∣ y i) →
-      ∃ s : ℕ, ∀ i, p ≤ s * y i % (8 * p) ∧ s * y i % (8 * p) ≤ 7 * p := by
-  intro a hlo hhi h0 hmono h6 y hy
-  have m : ∀ i j : Fin 7, i ≤ j → a i ≤ a j := fun i j hij => hmono hij
-  have hQ := mainCheck_sound h (a 1) (a 2) (a 3) (a 4) (a 5) (a 6) hlo hhi
-    (by have := m 0 1 (by decide); omega) (m 1 2 (by decide)) (m 2 3 (by decide))
-    (m 3 4 (by decide)) (m 4 5 (by decide)) (m 5 6 (by decide)) h6
-  apply hQ y
-  intro i
-  rw [hy i]
-  fin_cases i
-  · simp [h0]
-  all_goals rfl
-
--- p = 163, a1 = 9, a2 in [9, 11], 0 certified tuples
 set_option maxHeartbeats 0 in
 theorem call0 :
     (mainCheck2 163 9 9 3
@@ -964,126 +829,7 @@ theorem call0 :
     0x09a0990ba0910a109f] = some []) ∧
     (mainCheck2 163 12 40 42
     [] = some []) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-
-theorem c0 : mainCheck2 163 9 9 3
-    [] = some [] := call0.1
-
-theorem c1 : mainCheck2 163 9 12 3
-    [] = some [] := call0.2.1
-
-theorem c2 : mainCheck2 163 9 15 4
-    [0x09c0a40a2096084099] = some [] := call0.2.2.1
-
-theorem c3 : mainCheck2 163 9 19 5
-    [0x09c0a50a10a009009f] = some [] := call0.2.2.2.1
-
-theorem c4 : mainCheck2 163 9 24 6
-    [0x0970a10b509f099085,
-    0x09d0b90a00a2084099] = some [] := call0.2.2.2.2.1
-
-theorem c5 : mainCheck2 163 9 30 10
-    [] = some [] := call0.2.2.2.2.2.1
-
-theorem c6 : mainCheck2 163 9 40 42
-    [] = some [] := call0.2.2.2.2.2.2.1
-
-theorem c7 : mainCheck2 163 10 10 3
-    [] = some [] := call0.2.2.2.2.2.2.2.1
-
-theorem c8 : mainCheck2 163 10 13 3
-    [] = some [] := call0.2.2.2.2.2.2.2.2.1
-
-theorem c9 : mainCheck2 163 10 16 4
-    [] = some [] := call0.2.2.2.2.2.2.2.2.2.1
-
-theorem c10 : mainCheck2 163 10 20 5
-    [0x09608c09c0af09e09f] = some [] := call0.2.2.2.2.2.2.2.2.2.2.1
-
-theorem c11 : mainCheck2 163 10 25 7
-    [] = some [] := call0.2.2.2.2.2.2.2.2.2.2.2.1
-
-theorem c12 : mainCheck2 163 10 32 13
-    [0x09c0bd0a60b70b8087,
-    0x09c0b708d0a40b809f] = some [] := call0.2.2.2.2.2.2.2.2.2.2.2.2.1
-
-theorem c13 : mainCheck2 163 10 45 37
-    [0x1a70a70000760000bf08508e09e09f0cf0820a6] = some [] := call0.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-
-theorem c14 : mainCheck2 163 11 11 3
-    [0x0960a90ba0a009a083,
-    0x09e0850a10b30a309c,
-    0x0970960890a009c09a,
-    0x09c0980ad0a10b3083,
-    0x0960b70a10a009a083,
-    0x0a709a0b30a00830a8] = some [] := call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-
-theorem c15 : mainCheck2 163 11 14 3
-    [] = some [] := call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-
-theorem c16 : mainCheck2 163 11 17 4
-    [] = some [] := call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-
-theorem c17 : mainCheck2 163 11 21 5
-    [] = some [] := call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-
-theorem c18 : mainCheck2 163 11 26 7
-    [0x1b70b700007d0000a90a40a209b0a509608608b09e] = some [] := call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-
-theorem c19 : mainCheck2 163 11 33 14
-    [] = some [] := call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-
-theorem c20 : mainCheck2 163 11 47 35
-    [] = some [] := call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-
-theorem c21 : mainCheck2 163 12 12 3
-    [0x09c0c30860a50a109a,
-    0x28208200038218200002d0180001a20a218308318508518408408700003c0000ca0a109e09c0a30830a009a] = some [] := call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-
-theorem c22 : mainCheck2 163 12 15 4
-    [] = some [] := call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-
-theorem c23 : mainCheck2 163 12 19 5
-    [] = some [] := call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-
-theorem c24 : mainCheck2 163 12 24 6
-    [0x0870a309c0a009a0a6,
-    0x0a00970a90b409f09e083] = some [] := call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-
-theorem c25 : mainCheck2 163 12 30 10
-    [0x0a209d0980840b40a1,
-    0x09a0990ba0910a109f] = some [] := call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-
-theorem c26 : mainCheck2 163 12 40 42
-    [] = some [] := call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
-
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 end LR8
 
@@ -1095,57 +841,57 @@ theorem OMA.solution : OMA.R_LonelyRunnerConjecture_lonely_runner_conjecture_R1_
   · rcases Nat.lt_or_ge (a 1) 10 with hc | hc
     · have ha1 : a 1 = 9 := by omega
       rcases Nat.lt_or_ge (a 2) 12 with hd | hd
-      · exact LR8.leaf2 LR8.c0 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
       rcases Nat.lt_or_ge (a 2) 15 with hd | hd
-      · exact LR8.leaf2 LR8.c1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
       rcases Nat.lt_or_ge (a 2) 19 with hd | hd
-      · exact LR8.leaf2 LR8.c2 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
       rcases Nat.lt_or_ge (a 2) 24 with hd | hd
-      · exact LR8.leaf2 LR8.c3 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
       rcases Nat.lt_or_ge (a 2) 30 with hd | hd
-      · exact LR8.leaf2 LR8.c4 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
       rcases Nat.lt_or_ge (a 2) 40 with hd | hd
-      · exact LR8.leaf2 LR8.c5 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
-      exact LR8.leaf2 LR8.c6 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
     rcases Nat.lt_or_ge (a 1) 11 with hc | hc
     · have ha1 : a 1 = 10 := by omega
       rcases Nat.lt_or_ge (a 2) 13 with hd | hd
-      · exact LR8.leaf2 LR8.c7 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
       rcases Nat.lt_or_ge (a 2) 16 with hd | hd
-      · exact LR8.leaf2 LR8.c8 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
       rcases Nat.lt_or_ge (a 2) 20 with hd | hd
-      · exact LR8.leaf2 LR8.c9 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
       rcases Nat.lt_or_ge (a 2) 25 with hd | hd
-      · exact LR8.leaf2 LR8.c10 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
       rcases Nat.lt_or_ge (a 2) 32 with hd | hd
-      · exact LR8.leaf2 LR8.c11 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
       rcases Nat.lt_or_ge (a 2) 45 with hd | hd
-      · exact LR8.leaf2 LR8.c12 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
-      exact LR8.leaf2 LR8.c13 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
     rcases Nat.lt_or_ge (a 1) 12 with hc | hc
     · have ha1 : a 1 = 11 := by omega
       rcases Nat.lt_or_ge (a 2) 14 with hd | hd
-      · exact LR8.leaf2 LR8.c14 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
       rcases Nat.lt_or_ge (a 2) 17 with hd | hd
-      · exact LR8.leaf2 LR8.c15 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
       rcases Nat.lt_or_ge (a 2) 21 with hd | hd
-      · exact LR8.leaf2 LR8.c16 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
       rcases Nat.lt_or_ge (a 2) 26 with hd | hd
-      · exact LR8.leaf2 LR8.c17 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
       rcases Nat.lt_or_ge (a 2) 33 with hd | hd
-      · exact LR8.leaf2 LR8.c18 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
       rcases Nat.lt_or_ge (a 2) 47 with hd | hd
-      · exact LR8.leaf2 LR8.c19 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
-      exact LR8.leaf2 LR8.c20 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      · exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
     have ha1 : a 1 = 12 := by omega
     rcases Nat.lt_or_ge (a 2) 15 with hd | hd
-    · exact LR8.leaf2 LR8.c21 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+    · exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
     rcases Nat.lt_or_ge (a 2) 19 with hd | hd
-    · exact LR8.leaf2 LR8.c22 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+    · exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
     rcases Nat.lt_or_ge (a 2) 24 with hd | hd
-    · exact LR8.leaf2 LR8.c23 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+    · exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
     rcases Nat.lt_or_ge (a 2) 30 with hd | hd
-    · exact LR8.leaf2 LR8.c24 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+    · exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
     rcases Nat.lt_or_ge (a 2) 40 with hd | hd
-    · exact LR8.leaf2 LR8.c25 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
-    exact LR8.leaf2 LR8.c26 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+    · exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+    exact LR8.leaf2 LR8.call0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8

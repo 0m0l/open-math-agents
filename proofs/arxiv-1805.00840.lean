@@ -7,8 +7,12 @@ unweighted theorem. Six matchings allow each bridge to be counted twice.
 The final cubic case is proved by greedy deletion or a six-vertex cut around
 two vertices with three common neighbors. -/
 
-namespace OMA.R_arxiv_1805_00840_R1
 open SimpleGraph OMA.S_arxiv_1805_00840
+
+namespace OMA.R_arxiv_1805_00840_R1
+section
+
+
 
 variable {V : Type*} {G : SimpleGraph V} {A N : G.Subgraph} {u v : V}
 
@@ -69,11 +73,13 @@ theorem uniquelyRestricted_add_forced (hA : IsUniquelyRestricted A) (e : G.Adj u
     have h : (N.induce A.verts).Adj x y := heq ▸ ha
     exact h.2.2
   · exact (subgraphOfAdj_le_iff e N).2 forced
+end
 
-end OMA.R_arxiv_1805_00840_R1
 
-namespace OMA.R_arxiv_1805_00840_R1
-open SimpleGraph OMA.S_arxiv_1805_00840
+
+section
+
+
 variable {V : Type*} {G : SimpleGraph V}
 
 
@@ -142,11 +148,13 @@ theorem split_insert {M : G.Subgraph} (hM : M.IsMatching) {u v : V} (e : M.Adj u
     have hys := inS (.inr hy)
     have eq := hlow x hxs.1 y hys.1 hux huy hxs.2.2 hys.2.2
     exact Set.disjoint_left.mp hAB hx (eq ▸ hy)
+end
 
-end OMA.R_arxiv_1805_00840_R1
 
-namespace OMA.R_arxiv_1805_00840_R1
-open SimpleGraph OMA.S_arxiv_1805_00840
+
+section
+
+
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 /-- In every nonempty vertex set of a connected noncubic subcubic graph,
@@ -193,11 +201,13 @@ theorem unique_other_neighbor {s : Finset V} {u v : V} (hv : v ∈ s) (huv : G.A
   have hcard := Finset.card_le_card hsub
   simp [hxy, hxv, hyv] at hcard
   omega
+end
 
-end OMA.R_arxiv_1805_00840_R1
 
-namespace OMA.R_arxiv_1805_00840_R1
-open SimpleGraph OMA.S_arxiv_1805_00840
+
+section
+
+
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 /-- Every matching of a connected noncubic subcubic graph is a disjoint union of
@@ -232,11 +242,13 @@ decreasing_by
   exact Set.ssubset_iff_subset_ne.mpr ⟨fun _ h => h.1, fun he =>
     have h : u ∈ S := (congrArg (fun t : Set V => u ∈ t) he).mpr hum
     h.2.1 rfl⟩
+end
 
-end OMA.R_arxiv_1805_00840_R1
 
-namespace OMA.R_arxiv_1805_00840_R1
-open SimpleGraph OMA.S_arxiv_1805_00840
+
+section
+
+
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 /-- Three copies of each half of a matching give enough internal edges in
@@ -270,15 +282,19 @@ theorem six_slots_from_matching (hc : G.Connected) (hd : ∀ v, G.degree v ≤ 3
         rcases hi with rfl | rfl | rfl <;> simpa [L] using hx
       exact le_trans (by decide : 3 ≤ ({0,1,2} : Finset (Fin 6)).card)
         (by simpa using Set.ncard_le_ncard hs)
+end
+
+
+
+
 
 end OMA.R_arxiv_1805_00840_R1
 
-namespace OMA.R_arxiv_1805_00840_R1
-open SimpleGraph OMA.S_arxiv_1805_00840
-end OMA.R_arxiv_1805_00840_R1
-
+open OMA.R_arxiv_1805_00840_R1
 namespace BridgeMatching
-open SimpleGraph
+section
+
+
 
 variable {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
@@ -600,11 +616,17 @@ theorem ordinary_block_bound :
   have hmax : ∑ j, (L j).edgeSet.ncard ≤ 3 * (L i).edgeSet.ncard :=
     (Finset.sum_le_sum (fun j hj => hi j hj)).trans (by simp [f])
   exact ⟨L i, hl i, by omega⟩
+end
+
+
 
 end BridgeMatching
 
+open BridgeMatching
 namespace OMA.R_arxiv_1805_00840_R1
-open SimpleGraph OMA.S_arxiv_1805_00840
+section
+
+
 variable {V : Type*} [Finite V] {G : SimpleGraph V}
 
 /-- Free any chosen port in a uniquely restricted matching at a cost of at most one edge. -/
@@ -651,11 +673,16 @@ theorem free_port (M : G.Subgraph) (hm : IsUniquelyRestricted M) (x : V) :
       rw [← Subgraph.edgeSet_sup, rebuild] at card
       simpa [E,edgeSet_subgraphOfAdj] using card
   · exact ⟨M,hm,hx,by omega⟩
+end
+
+
 
 end OMA.R_arxiv_1805_00840_R1
 
 namespace BridgeMatching
-open SimpleGraph OMA.S_arxiv_1805_00840 OMA.R_arxiv_1805_00840_R1
+section
+
+
 
 theorem small_degree_singleton {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (hc : G.Connected) (hb : ∀ e ∈ G.edgeSet, ¬G.IsBridge e) (x : V) (hx : G.degree x < 2) :
@@ -710,11 +737,13 @@ theorem one_port_slots {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel
       rw [Set.ncard_pair (by decide)] at count
       omega
     · simp [hz x eq]
+end
 
-end BridgeMatching
 
-namespace BridgeMatching
-open SimpleGraph OMA.S_arxiv_1805_00840 OMA.R_arxiv_1805_00840_R1
+
+section
+
+
 
 /-- The exceptional slot statement follows from the unweighted published bound
     on cubic graphs and on graphs with a single degree-two vertex. -/
@@ -776,16 +805,18 @@ theorem exceptional_from_unweighted
     rw [hslots]
     simp only [Set.ncard_univ, Nat.card_fin]
     omega
+end
+
+
+
+
 
 end BridgeMatching
 
-namespace OMA.R_arxiv_1805_00840_R1
-open SimpleGraph OMA.S_arxiv_1805_00840
-
-end OMA.R_arxiv_1805_00840_R1
-
 namespace BridgeCubic
-open SimpleGraph OMA.S_arxiv_1805_00840 OMA.R_arxiv_1805_00840_R1 BridgeMatching
+section
+
+
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 theorem sparse_proper (hc : G.Connected) (hd : ∀ v, G.degree v ≤ 3)
@@ -887,11 +918,16 @@ theorem cubic_four (hc : G.Connected) (hd : ∀ v, G.degree v = 3)
   by_cases h : L.edgeSet.ncard ≤ R.edgeSet.ncard
   · exact ⟨R,hR,by omega⟩
   · exact ⟨L,hL,by omega⟩
+end
+
+
 
 end BridgeCubic
 
 namespace BridgePortHelpers
-open SimpleGraph
+section
+
+
 variable {V : Type*} [Finite V] {G : SimpleGraph V}
 theorem lift_in_side {s : Set V} (M : (G.induce s).Subgraph) : (M.map (Embedding.induce s).toHom).verts ⊆ s := by
   rintro x ⟨y,_,rfl⟩
@@ -910,12 +946,17 @@ theorem sup_size (A B : G.Subgraph) (hd : Disjoint A.verts B.verts) :
   intro e ea eb
   obtain ⟨x,y⟩ := e
   exact Set.disjoint_left.mp hd (A.edge_vert ea) (B.edge_vert eb)
+end
+
 
 
 end BridgePortHelpers
 
+open BridgePortHelpers
 namespace BridgePort
-open SimpleGraph BridgeMatching OMA.S_arxiv_1805_00840
+section
+
+
 variable {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 theorem odd_internal_cut (hb : ∀ e ∈ G.edgeSet, ¬G.IsBridge e)
@@ -928,12 +969,13 @@ theorem odd_internal_cut (hb : ∀ e ∈ G.edgeSet, ¬G.IsBridge e)
   obtain ⟨k,hk⟩ := hs
   have := cut_not_one G hb s
   omega
+end
 
 
-end BridgePort
 
-namespace BridgePort
-open SimpleGraph BridgeMatching
+section
+
+
 variable {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 
@@ -1010,11 +1052,13 @@ theorem perfect_small_cut (W : Set V) (even : Even W.ncard) (hd : ∀ x : W, G.d
   simp only [Nat.odd_iff] at parity
   obtain ⟨k,hk⟩ := even
   omega
+end
 
-end BridgePort
 
-namespace BridgePort
-open SimpleGraph BridgePortHelpers BridgeMatching OMA.S_arxiv_1805_00840
+
+section
+
+
 variable {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 theorem add_outside_star (hc : G.Connected) (hd : ∀ x, G.degree x ≤ 3)
@@ -1114,11 +1158,13 @@ theorem one_port_bound (hc : G.Connected) (p : V) (hp : G.degree p = 2)
   obtain ⟨M,hm,size⟩ := add_outside_star hc (fun x => (deg x).2) Dᶜ
     ((G.mem_neighborFinset p u).mp hu) (fun h => h din) (fun _ h adj => h (dn adj)) P hP
   exact ⟨M,hm,by omega⟩
+end
 
-end BridgePort
 
-namespace BridgePort
-open SimpleGraph BridgeMatching OMA.S_arxiv_1805_00840
+
+section
+
+
 variable {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 /- The closed neighborhood of a vertex on a triangle contains four vertices
@@ -1168,11 +1214,17 @@ theorem cubic_triangle (hc : G.Connected) (hd : ∀ x, G.degree x = 3)
   obtain ⟨M,hm,size⟩ := add_outside_star hc (fun x => (hd x).le) Dᶜ pu
     (fun h => h din) (fun _ h adj => h (dn adj)) P hP
   exact ⟨M,hm,by omega⟩
+end
+
+
 
 end BridgePort
 
+open BridgePort
 namespace OMA.R_arxiv_1805_00840_R1
-open SimpleGraph OMA.S_arxiv_1805_00840
+section
+
+
 
 /-- The remaining triangle-free cubic case of the published unweighted bound. -/
 def H1 : Prop :=
@@ -1282,76 +1334,25 @@ theorem main : H1 → H2 → type_of% @OMA.S_arxiv_1805_00840.main := by
   obtain ⟨i, _, hi⟩ := Finset.exists_max_image Finset.univ f (by simp)
   refine ⟨L i, hL i, hs.trans ?_⟩
   exact (Finset.sum_le_sum (fun j hj => hi j hj)).trans (by simp [f])
+end
+
+
 
 end OMA.R_arxiv_1805_00840_R1
 
 namespace OMA.S_arxiv_1805_00840
-open SimpleGraph
+section
+
+
 
 variable {V : Type*} {G : SimpleGraph V} {A N : G.Subgraph} {u v : V}
+end
 
-/-- Restricting a matching to a set closed under taking partners preserves matching. -/
-theorem matching_induce_closed (hN : N.IsMatching) {s : Set V} (hs : s ⊆ N.verts)
-    (hc : ∀ {x y}, x ∈ s → N.Adj x y → y ∈ s) : (N.induce s).IsMatching := by
-  intro x hx
-  obtain ⟨y, hy, _⟩ := hN (hs hx)
-  exact ⟨y, ⟨hx, hc hx hy, hy⟩, fun z hz => hN.eq_of_adj_left hz.2.2 hy⟩
 
-/-- A matching already covering every vertex of a larger matching is maximal inside it. -/
-theorem matching_eq_of_le_verts (hA : A.IsMatching) (hN : N.IsMatching)
-    (hle : A ≤ N) (hv : N.verts = A.verts) : N = A := by
-  apply le_antisymm _ hle
-  refine ⟨hv.le, ?_⟩
-  intro x y hxy
-  obtain ⟨z, hz, _⟩ := hA (hv ▸ hxy.fst_mem)
-  rwa [hN.eq_of_adj_left hxy (hle.2 hz)]
 
-/-- If u cannot reach an old covered vertex, its new partner v is forced. -/
-theorem uniquelyRestricted_add_forced (hA : IsUniquelyRestricted A) (e : G.Adj u v)
-    (hu : u ∉ A.verts) (hv : v ∉ A.verts)
-    (hfree : ∀ x ∈ A.verts, ¬G.Adj u x) :
-    IsUniquelyRestricted (A ⊔ G.subgraphOfAdj e) := by
-  have hd : Disjoint A.support (G.subgraphOfAdj e).support := by
-    apply Set.disjoint_left.mpr
-    intro x hx he
-    have hxa := A.support_subset_verts hx
-    have hxe := (G.subgraphOfAdj e).support_subset_verts he
-    simp only [subgraphOfAdj_verts, Set.mem_insert_iff, Set.mem_singleton_iff] at hxe
-    rcases hxe with rfl | rfl
-    · exact hu hxa
-    · exact hv hxa
-  have hsup := hA.1.sup (Subgraph.IsMatching.subgraphOfAdj e) hd
-  refine ⟨hsup, ?_⟩
-  intro N hN hverts
-  have memN (x : V) : x ∈ N.verts ↔ x ∈ A.verts ∨ x = u ∨ x = v := by
-    rw [hverts]
-    change x ∈ A.verts ∪ {u, v} ↔ _
-    simp only [Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff]
-  obtain ⟨w, hw, _⟩ := hN ((memN u).2 (.inr (.inl rfl)))
-  have forced : N.Adj u v := by
-    rcases (memN w).1 hw.snd_mem with ha | rfl | rfl
-    · exact (hfree w ha (N.adj_sub hw)).elim
-    · exact (G.loopless.irrefl _ (N.adj_sub hw)).elim
-    · exact hw
-  have closed {x y : V} (hx : x ∈ A.verts) (hxy : N.Adj x y) : y ∈ A.verts := by
-    rcases (memN y).1 hxy.snd_mem with h | rfl | rfl
-    · exact h
-    · exact (hv (hN.eq_of_adj_left hxy.symm forced ▸ hx)).elim
-    · exact (hu (hN.eq_of_adj_left hxy.symm forced.symm ▸ hx)).elim
-  have hres := matching_induce_closed hN (fun x hx => (memN x).2 (.inl hx)) @closed
-  have heq := hA.2 (N.induce A.verts) hres rfl
-  apply matching_eq_of_le_verts hsup hN _ hverts
-  apply sup_le
-  · refine ⟨fun x hx => (memN x).2 (.inl hx), ?_⟩
-    intro x y ha
-    have h : (N.induce A.verts).Adj x y := heq ▸ ha
-    exact h.2.2
-  · exact (subgraphOfAdj_le_iff e N).2 forced
+section
 
-end OMA.S_arxiv_1805_00840
 
-namespace OMA.S_arxiv_1805_00840
-open SimpleGraph
 open scoped symmDiff
 
 variable {V : Type*} {G : SimpleGraph V} {M N : G.Subgraph}
@@ -1421,11 +1422,16 @@ theorem uniquelyRestricted_of_bridge_pieces [Finite V] {I : Type*} (P : I → G.
   rcases cover h with hb | ⟨i, hi⟩
   · exact (agree hb).1 h
   · exact (part i).2 hi
+end
+
+
 
 end OMA.S_arxiv_1805_00840
 
 namespace BridgeJoin
-open SimpleGraph
+section
+
+
 variable {V : Type*} {G : SimpleGraph V} {a b : V}
 
 abbrev side (G : SimpleGraph V) (a b : V) : Set V :=
@@ -1504,11 +1510,13 @@ theorem side_connected (x y : V) : (G.induce (side G x y)).Connected := by
 
 theorem side_smaller [Fintype V] (C : CutSides G a b) [Fintype C.left] :
     Fintype.card C.left < Fintype.card V := Fintype.card_subtype_lt ((C.partition b).mp C.right_port)
+end
 
-end BridgeJoin
 
-namespace BridgeJoin
-open SimpleGraph OMA.S_arxiv_1805_00840
+
+section
+
+
 variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 
 theorem ur_map (f : G ↪g H) (M : G.Subgraph) (hM : IsUniquelyRestricted M) :
@@ -1572,11 +1580,13 @@ theorem ur_insert_bridge [Finite W] (M : H.Subgraph) (hm : IsUniquelyRestricted 
     rcases (show y = a ∨ y = b from hv.resolve_left hout) with rfl | rfl
     · exact ⟨b,.inr (subgraphOfAdj_adj_self e),hb⟩
     · exact ⟨a,.inr (subgraphOfAdj_adj_self e).symm,Sym2.eq_swap ▸ hb⟩
+end
 
-end BridgeJoin
 
-namespace BridgeJoin
-open SimpleGraph
+
+section
+
+
 variable {V : Type*} {G : SimpleGraph V} {a b : V}
 
 theorem bridge_induce (S : Set V) (x y : S) (hb : G.IsBridge s(x.1,y.1)) :
@@ -1638,11 +1648,13 @@ theorem total_cost [Fintype V] [DecidableRel G.Adj] (C : CutSides G a b)
   simp only [counted,forall_const] at b
   simp only [edgeFinset_card,Set.fintypeCard_eq_ncard]
   omega
+end
 
-end BridgeJoin
 
-namespace BridgeJoin
-open SimpleGraph
+
+section
+
+
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
 variable {a b : V} (C : CutSides G a b) [Fintype C.left]
 
@@ -1678,19 +1690,17 @@ theorem side_not_K33 (e : G.Adj a b) (hd : ∀ x, G.degree x ≤ 3) :
   change (G.induce C.left).degree x + (if a = a then 1 else 0) ≤ G.degree a at strict
   rw [if_pos rfl] at strict
   exact (by omega : False)
+end
 
-end BridgeJoin
 
-namespace BridgeJoin
-open SimpleGraph OMA.S_arxiv_1805_00840
+
+section
+
+
 variable {V : Type*} [Finite V] {G : SimpleGraph V} {a b : V}
 
 abbrev liftSide {s : Set V} (M : (G.induce s).Subgraph) : G.Subgraph :=
   M.map (Embedding.induce s).toHom
-
-theorem lift_in_side {s : Set V} (M : (G.induce s).Subgraph) : (liftSide M).verts ⊆ s := by
-  rintro x ⟨y,_,rfl⟩
-  exact y.2
 
 theorem lift_mem {s : Set V} (M : (G.induce s).Subgraph) (x : s) :
     x.1 ∈ (liftSide M).verts ↔ x ∈ M.verts := by
@@ -1700,19 +1710,9 @@ theorem lift_mem {s : Set V} (M : (G.induce s).Subgraph) (x : s) :
   · intro h
     exact ⟨x,h,rfl⟩
 
-theorem lift_size {s : Set V} (M : (G.induce s).Subgraph) :
-    (liftSide M).edgeSet.ncard = M.edgeSet.ncard := by
-  rw [Subgraph.edgeSet_map]
-  exact Set.ncard_image_of_injective _ (Sym2.map.injective (Embedding.induce (G := G) s).injective)
-
 theorem sup_size (A B : G.Subgraph) (hd : Disjoint A.verts B.verts) :
-    (A ⊔ B).edgeSet.ncard = A.edgeSet.ncard + B.edgeSet.ncard := by
-  rw [Subgraph.edgeSet_sup]
-  refine Set.ncard_union_eq ?_ (Set.toFinite _) (Set.toFinite _)
-  apply Set.disjoint_left.mpr
-  intro e ea eb
-  obtain ⟨x,y⟩ := e
-  exact Set.disjoint_left.mp hd (A.edge_vert ea) (B.edge_vert eb)
+    (A ⊔ B).edgeSet.ncard = A.edgeSet.ncard + B.edgeSet.ncard :=
+  BridgePortHelpers.sup_size A B hd
 
 def joinSlot (e : G.Adj a b) (A B : G.Subgraph) (mark : Prop) [Decidable mark] :=
   if mark then (A ⊔ B) ⊔ G.subgraphOfAdj e else A ⊔ B
@@ -1777,10 +1777,12 @@ theorem free_right (C : CutSides G a b) (e : G.Adj a b)
   have hf := free_left C.flip e.symm B A mark x free h
   change x.1 ∉ (joinSlot e.symm (liftSide B) (liftSide A) mark).verts at hf
   simpa only [joinSlot, subgraphOfAdj_symm e, sup_comm (liftSide B) (liftSide A)] using hf
+end
 
-end BridgeJoin
 
-namespace BridgeJoin
+
+section
+
 
 theorem marks_for (L R : Set (Fin 6)) (hl : 2 ≤ L.ncard) (hr : 2 ≤ R.ncard) :
     ∃ (K : Finset (Fin 6)) (σ : Equiv.Perm (Fin 6)), K.card = 2 ∧
@@ -1820,11 +1822,13 @@ theorem sum_marks (K : Finset (Fin 6)) : (∑ j : Fin 6, if j ∈ K then 1 else 
   classical
   rw [← Finset.sum_filter]
   simp
+end
 
-end BridgeJoin
 
-namespace BridgeJoin
-open SimpleGraph OMA.S_arxiv_1805_00840
+
+section
+
+
 variable {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 def Certificate (G : SimpleGraph V) [DecidableRel G.Adj] (t : V → ℕ) : Prop :=
@@ -1869,11 +1873,13 @@ theorem glue {a b : V} [DecidableEq V] (C : CutSides G a b) (e : G.Adj a b)
       · rw [reindex_size]
         exact fR w
       · exact fun j hj h => free_right C e (L j) (R (σ j)) (j ∈ K) w hj h
+end
 
-end BridgeJoin
 
-namespace BridgeJoin
-open SimpleGraph OMA.S_arxiv_1805_00840
+
+section
+
+
 variable {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 def ComponentOracle (G : SimpleGraph V) (e : Sym2 V) : Prop :=
@@ -1923,11 +1929,17 @@ theorem gluing_step : OMA.R_arxiv_1805_00840_R1.H2 := by
     apply glue C e hb t
     · exact local_certificate hc hd e hb oracle t ht
     · exact local_certificate hc hd e.symm rb ro t ht
+end
+
+
 
 end BridgeJoin
 
+open BridgeJoin
 namespace BridgePort
-open SimpleGraph OMA.S_arxiv_1805_00840
+section
+
+
 variable {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 theorem extend_matching (W : Set V) {x y : V} (edge : G.Adj x y) (hx : x ∈ W) (hy : y ∈ W)
@@ -1946,11 +1958,13 @@ theorem extend_matching (W : Set V) {x y : V} (edge : G.Adj x y) (hx : x ∈ W) 
     · exact covered old
     · rcases (show z=x ∨ z=y from h) with rfl | rfl <;> assumption
   · rw [BridgeJoin.sup_size _ _ dis,edgeSet_subgraphOfAdj,Set.ncard_singleton]
+end
 
-end BridgePort
 
-namespace BridgePort
-open SimpleGraph OMA.S_arxiv_1805_00840
+
+section
+
+
 variable {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 theorem small_biclique (hd : ∀ x, G.degree x ≤ 3)
@@ -2044,17 +2058,22 @@ theorem unweighted_without_biclique (hd : ∀ x, G.degree x = 3)
   simp only [hd,Finset.sum_const,Finset.card_univ,smul_eq_mul] at edges
   rw [Finset.card_univ] at sz
   exact ⟨M,hm,by omega⟩
+end
 
-end BridgePort
 
-namespace BridgePort
-open SimpleGraph
+
+section
+
+
 variable {V : Type} [Fintype V]
 abbrev Incoming (G : SimpleGraph V) (W : Set V) := Σ v : ↥(Wᶜ), {y : G.neighborSet v // (y : V) ∈ W}
-end BridgePort
+end
 
-namespace BridgePort
-open SimpleGraph BridgeJoin BridgeMatching OMA.S_arxiv_1805_00840
+
+
+section
+
+
 variable {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 structure SixRegion (G : SimpleGraph V) where
@@ -2137,11 +2156,13 @@ theorem use_six_region (hc : G.Connected) (hd : ∀ x, G.degree x = 3)
   · by_cases larger : L.edgeSet.ncard ≥ R.edgeSet.ncard
     · exact addOne L hL lc (by omega)
     · exact addOne R hR rc (by omega)
+end
 
-end BridgePort
 
-namespace BridgePort
-open SimpleGraph
+
+section
+
+
 variable {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 theorem third_neighbor {p q x : V} (pq : p ≠ q) (px : G.Adj p x) (qx : G.Adj q x)
@@ -2209,11 +2230,13 @@ theorem bounded_twin_cut (hd : ∀ x, G.degree x = 3) (D : Set V) (dsize : D.nca
   change Nat.card (Incoming G Dᶜ) + 2 * (G.induce D).edgeSet.ncard ≤ 3 * D.ncard at cap
   change 3 + 3 < (G.induce D).edgeSet.ncard at strict
   omega
+end
 
-end BridgePort
 
-namespace BridgePort
-open SimpleGraph
+
+section
+
+
 variable {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 /-- At the minimum possible order, a triangle-free regular graph containing a
@@ -2277,11 +2300,13 @@ theorem residual_order (hc : G.Connected) (hd : ∀ x, G.degree x = 3)
   have order : Fintype.card V = 2*3 := by omega
   obtain ⟨iso⟩ := balanced_of_order_twice p 3 hd triangleFree order
   exact hk.false iso
+end
 
-end BridgePort
 
-namespace BridgePort
-open SimpleGraph OMA.S_arxiv_1805_00840
+
+section
+
+
 variable {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 theorem region_from_twins (hc : G.Connected) (hd : ∀ x, G.degree x = 3)
@@ -2379,8 +2404,10 @@ theorem residual_bound (hc : G.Connected) (hb : ∀ e ∈ G.edgeSet, ¬G.IsBridg
   have big := residual_order hc hd triangle modulo hk
   obtain ⟨C⟩ := region_from_twins hc hd triangle (by omega) pq (right.symm.trans left)
   exact use_six_region hc hd hb modulo C
+end
 
 end BridgePort
+
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_1805_00840.main := by
   apply OMA.R_arxiv_1805_00840_R1.main _ BridgeJoin.gluing_step

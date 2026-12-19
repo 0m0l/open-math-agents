@@ -17,7 +17,15 @@ Trusted: reads git objects only, never runs or parses pull request content.
                                                          path "-" when not provable; parent empty when the answer
                                                          may change (it is not cached); cache rows "head parent path"
                                                          spare the objects, and are checked against main again
-  batch_heads.py files <git> <graph> <main> <pr> <head>  the merger's files.json for one head, or exit 1
+  batch_heads.py files <git> <graph> <main> <pr> <head>  the merger's files.json for one head, or exit 1: the added
+                                                         file above (also when main holds it by now as a regular file:
+                                                         the review decides it already on main), or one modified
+                                                         proofs/<id>.lean that main holds exactly as the head's parent
+                                                         does (a shorter replacement)
+  batch_heads.py merges <store> <graph> <main>           stdin "pr head merge", stdout the rows whose merge commit M is
+                                                         provably read the same through its head (see merges() below);
+                                                         <store>: M fetched commits-only at depth 2 (M, M^1, the head; no
+                                                         trees), <graph>: main's commits (batch_check.sh probe_merges)
 """
 import json
 import os
@@ -205,16 +213,146 @@ def list_open(refs_path, repo, pages=int(os.environ.get("HEAD_LIST_PAGES", "80")
         cursor = page["pageInfo"]["endCursor"]
 
 
+def blob_at(repo, commit, path):
+    """the object id of path in commit (trees only, no blob is read), or None"""
+    run = git(repo, "rev-parse", "--verify", "-q", f"{commit}:{path}")
+    oid = run.stdout.decode().strip()
+    return oid if run.returncode == 0 and OID.fullmatch(oid) else None
+
+
 def files(repo, graph, main, pr, head):
-    if not (pr.isdigit() and OID.fullmatch(head)):
+    """Prove the one requested diff without listing all submissions or materializing main's ancestry."""
+    if not (pr.isdigit() and OID.fullmatch(head) and OID.fullmatch(main)):
         sys.exit(1)
-    reach = ancestors(graph, main)
-    if reach is None:
+    parents = raw_parents(repo, [head]).get(head)
+    if not parents or len(parents) != 1 or not OID.fullmatch(parents[0]):
         sys.exit(1)
-    parent, path, _, _ = judge(repo, head, raw_parents(repo, [head]).get(head), reach, main_files(repo, main))
-    if path == "-":
+    parent = parents[0]
+    if git(graph, "merge-base", "--is-ancestor", parent, main).returncode:
         sys.exit(1)
-    json.dump([{"filename": path, "status": "added"}], sys.stdout)
+    diff = changes(repo, head, parent)
+    if not diff or len(diff) != 1:
+        sys.exit(1)
+    change, path = diff[0]
+    if not FILE.fullmatch(path):
+        sys.exit(1)
+    if change == "A":
+        # Only a successful tree lookup counts: empty proves absence. A file main already holds as a regular blob is
+        # still this head's one added file (GitHub's file list says "added" too), and the review decides it as
+        # already on main (verdict_one.sh EARLY_ON_MAIN) without the merge-ref fallback, which took ~50 s and sent
+        # half of all reviews to a late filing-order path (11 Dec: 95% of already-on-main reviews fell back).
+        # A missing tree, a directory, a symlink or any other entry still takes the usual fallback.
+        found = git(repo, "ls-tree", "-z", main, "--", path)
+        if found.returncode:
+            sys.exit(1)
+        if found.stdout:
+            entry = found.stdout.split(b"\0")
+            meta, _, name = entry[0].partition(b"\t")
+            parts = meta.split()
+            if (len(entry) != 2 or entry[1] != b"" or name != path.encode() or len(parts) != 3
+                    or parts[0] != b"100644" or parts[1] != b"blob" or not OID.fullmatch(parts[2].decode())):
+                sys.exit(1)
+        status = "added"
+    elif change == "M" and path.startswith("proofs/"):
+        before = blob_at(repo, parent, path)
+        if not before or before != blob_at(repo, main, path):
+            sys.exit(1)
+        status = "modified"
+    else:
+        sys.exit(1)
+    json.dump([{"filename": path, "status": status}], sys.stdout)
+
+
+def commit_trees(repo, oids):
+    """the root tree each commit object names ("tree <oid>", its first line); commits not held are left out"""
+    out = git(repo, "cat-file", "--batch", stdin=("\n".join(oids) + "\n").encode()).stdout
+    found, i = {}, 0
+    while i < len(out):
+        end = out.index(b"\n", i)
+        header = out[i:end].split()
+        i = end + 1
+        if len(header) != 3:
+            continue   # "<oid> missing"
+        size = int(header[2])
+        body = out[i:i + size]
+        i += size + 1
+        m = re.match(rb"tree ([0-9a-f]{40})\n", body)
+        if header[1] == b"commit" and m:
+            found[header[0].decode()] = m.group(1).decode()
+    return found
+
+
+def main_parents(graph, main):
+    """main's commit graph within its depth: commit -> parents (a shallow boundary commit has none listed)"""
+    run = subprocess.run(["git", "-C", graph, "rev-list", "--parents", main], capture_output=True, text=True)
+    if run.returncode or not run.stdout:
+        return None
+    return {f[0]: f[1:] for f in (line.split() for line in run.stdout.splitlines()) if f}
+
+
+def merges(store, graph, main, skip_path=None):
+    """keep "pr head merge" rows whose merge commit M gives, provably, the answer its head gives (describe()).
+
+    prepare() reads M^1..M (the diff rule) and M:<file>; the head route reads P..head and head:<file>. With
+      1. M's raw parents exactly (M1, head): GitHub's merge of this very head, not of an older one;
+      2. the head's raw parents exactly (P);
+      3. M1 on main (within the graph): main as GitHub merged it, not another base branch;
+      4. P an ancestor of M1 (or M1 itself): the merge base of M1 and the head is P, so M is M1 plus the head's own
+         change. A head stacked on a commit that reached main only after GitHub computed M (an agent's earlier pull
+         request, merged since) fails here: its M1..M also shows that earlier pull request's files;
+      5. M's tree differs from M1's: the head's one added file (describe() proves it: P..head is exactly one added
+         proofs|reductions|statements file) is not in M1 already. With that file in M1 (identical, or the merge would
+         conflict), M1..M is empty; with it absent, M1..M is exactly that added file, with the head's blob.
+    Then M1..M is P..head and M:<file> is head:<file>, so prepare(), meta.tsv and the routes are the same either way.
+    This trusts GitHub's merge commit to be the merge of its parents, as reading M at all does. Anything else, or any
+    commit object missing, is left out. A worker can record exact stale and empty rows separately in skip_path."""
+    rows = [l.split() for l in sys.stdin if len(l.split()) == 3]
+    rows = [r for r in rows if r[0].isdigit() and OID.fullmatch(r[1]) and OID.fullmatch(r[2])]
+    if not rows:
+        return
+    graph_parents = main_parents(graph, main)
+    if graph_parents is None:
+        return
+    parents = raw_parents(store, sorted({m for _, _, m in rows} | {h for _, h, _ in rows}))
+    candidates = []
+    for pr, head, merge in rows:
+        found, based = parents.get(merge), parents.get(head)
+        if not (found and len(found) == 2 and found[1] == head and based and len(based) == 1):
+            continue
+        first, parent = found[0], based[0]
+        if OID.fullmatch(first) and OID.fullmatch(parent) and first in graph_parents:
+            candidates.append((first, parent, pr, head, merge))
+    # For long-running workers, omit the expensive merge-tree read only where
+    # pick() cannot possibly use the result. A different second parent is a
+    # stale merge ref. Identical root trees give an empty first-parent diff.
+    # Neither is a verdict. Missing or malformed objects keep the full path.
+    roots = {m: p for m, p in parents.items() if len(p) == 2 and all(OID.fullmatch(x) for x in p)}
+    needed = {c[0] for c in candidates} | {c[4] for c in candidates}
+    if skip_path:
+        needed.update(roots)
+        needed.update(p[0] for p in roots.values())
+    trees = commit_trees(store, sorted(needed))
+    if skip_path:
+        with open(skip_path, "w") as skipped:
+            for pr, head, merge in rows:
+                if merge not in roots:
+                    continue
+                first, second = roots[merge]
+                if second != head or (merge in trees and trees[merge] == trees.get(first)):
+                    print(pr, head, merge, file=skipped)
+    seen, stack, current = set(), [], None
+    for first, parent, pr, head, merge in sorted(candidates):
+        if not (trees.get(first) and trees.get(merge) and trees[first] != trees[merge]):
+            continue
+        if first != current:   # one walk per M1, resumed for each P (rows sorted by M1)
+            current, seen, stack = first, {first}, [first]
+        while parent not in seen and stack:
+            for p in graph_parents.get(stack.pop(), ()):
+                if p not in seen:
+                    seen.add(p)
+                    stack.append(p)
+        if parent in seen:
+            print(pr, head, merge)
 
 
 if __name__ == "__main__":
@@ -225,5 +363,7 @@ if __name__ == "__main__":
         describe(*args)
     elif mode == "files":
         files(*args)
+    elif mode == "merges":
+        merges(*args)
     else:
         sys.exit(2)

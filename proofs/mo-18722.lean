@@ -29,18 +29,18 @@ instance : Sub QSqrt2 := ⟨fun x y => ⟨x.re - y.re, x.im - y.im⟩⟩
 instance : Mul QSqrt2 :=
   ⟨fun x y => ⟨x.re * y.re + 2 * x.im * y.im, x.re * y.im + x.im * y.re⟩⟩
 
-@[simp] lemma re_zero : (0 : QSqrt2).re = 0 := rfl
-@[simp] lemma im_zero : (0 : QSqrt2).im = 0 := rfl
+@[simp] lemma q110 : (0 : QSqrt2).re = 0 := rfl
+@[simp] lemma q46 : (0 : QSqrt2).im = 0 := rfl
 @[simp] lemma re_one : (1 : QSqrt2).re = 1 := rfl
-@[simp] lemma im_one : (1 : QSqrt2).im = 0 := rfl
-@[simp] lemma re_add (x y : QSqrt2) : (x + y).re = x.re + y.re := rfl
-@[simp] lemma im_add (x y : QSqrt2) : (x + y).im = x.im + y.im := rfl
-@[simp] lemma re_neg (x : QSqrt2) : (-x).re = -x.re := rfl
-@[simp] lemma im_neg (x : QSqrt2) : (-x).im = -x.im := rfl
-@[simp] lemma re_sub (x y : QSqrt2) : (x - y).re = x.re - y.re := rfl
-@[simp] lemma im_sub (x y : QSqrt2) : (x - y).im = x.im - y.im := rfl
-@[simp] lemma re_mul (x y : QSqrt2) : (x * y).re = x.re * y.re + 2 * x.im * y.im := rfl
-@[simp] lemma im_mul (x y : QSqrt2) : (x * y).im = x.re * y.im + x.im * y.re := rfl
+@[simp] lemma q44 : (1 : QSqrt2).im = 0 := rfl
+@[simp] lemma q103 (x y : QSqrt2) : (x + y).re = x.re + y.re := rfl
+@[simp] lemma q41 (x y : QSqrt2) : (x + y).im = x.im + y.im := rfl
+@[simp] lemma q106 (x : QSqrt2) : (-x).re = -x.re := rfl
+@[simp] lemma q43 (x : QSqrt2) : (-x).im = -x.im := rfl
+@[simp] lemma q109 (x y : QSqrt2) : (x - y).re = x.re - y.re := rfl
+@[simp] lemma q45 (x y : QSqrt2) : (x - y).im = x.im - y.im := rfl
+@[simp] lemma q105 (x y : QSqrt2) : (x * y).re = x.re * y.re + 2 * x.im * y.im := rfl
+@[simp] lemma q42 (x y : QSqrt2) : (x * y).im = x.re * y.im + x.im * y.re := rfl
 
 instance : CommRing QSqrt2 where
   add_assoc a b c := by apply ext <;> simp <;> ring
@@ -69,14 +69,14 @@ noncomputable def toReal : QSqrt2 →+* ℝ where
   map_zero' := by simp
   map_add' x y := by simp; ring
   map_mul' x y := by
-    simp only [re_mul, im_mul, Rat.cast_add, Rat.cast_mul, Rat.cast_ofNat]
+    simp only [q105, q42, Rat.cast_add, Rat.cast_mul, Rat.cast_ofNat]
     have hsq : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
     linear_combination -((x.im : ℝ) * (y.im : ℝ) * hsq)
 
 lemma toReal_injective : Function.Injective toReal := by
   intro x y h
   have h0 : toReal (x - y) = 0 := by rw [map_sub, h, sub_self]
-  simp only [toReal, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, re_sub, im_sub] at h0
+  simp only [toReal, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, q109, q45] at h0
   by_cases him : x.im - y.im = 0
   · have hre : x.re - y.re = 0 := by
       have himR : ((x.im - y.im : ℚ) : ℝ) = 0 := by exact_mod_cast him
@@ -91,7 +91,7 @@ lemma toReal_injective : Function.Injective toReal := by
       linarith
     exact absurd hsqrt (irrational_sqrt_two.ne_rat _)
 
-lemma norm_ne_zero {x : QSqrt2} (hx : x ≠ 0) : x.re ^ 2 - 2 * x.im ^ 2 ≠ 0 := by
+lemma q65 {x : QSqrt2} (hx : x ≠ 0) : x.re ^ 2 - 2 * x.im ^ 2 ≠ 0 := by
   intro h
   have hreal : toReal x * toReal ⟨x.re, -x.im⟩ = 0 := by
     have hre : ((x.re : ℝ) ^ 2 - 2 * (x.im : ℝ) ^ 2) = 0 := by exact_mod_cast h
@@ -111,7 +111,7 @@ noncomputable instance : Inv QSqrt2 :=
 noncomputable instance : Field QSqrt2 where
   inv_zero := by apply ext <;> simp [Inv.inv]
   mul_inv_cancel x hx := by
-    have hn := norm_ne_zero hx
+    have hn := q65 hx
     apply ext <;> simp [Inv.inv] <;> field_simp [hn] <;> ring
   nnqsmul := _
   nnqsmul_def _ _ := rfl
@@ -121,7 +121,7 @@ noncomputable instance : Field QSqrt2 where
 instance : CharZero QSqrt2 :=
   ⟨fun m n h => by have := congrArg toReal h; simpa using this⟩
 
-lemma sum_four_squares_eq_zero {a b c d : QSqrt2}
+lemma q145 {a b c d : QSqrt2}
     (h : a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 = 0) :
     a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0 := by
   have hr : (toReal a) ^ 2 + (toReal b) ^ 2 + (toReal c) ^ 2 + (toReal d) ^ 2 = 0 := by
@@ -138,18 +138,18 @@ lemma sum_four_squares_eq_zero {a b c d : QSqrt2}
   refine ⟨toReal_injective (by simpa using ha), toReal_injective (by simpa using hb),
     toReal_injective (by simpa using hc), toReal_injective (by simpa using hd)⟩
 
-def inclQ : ℚ →+* QSqrt2 where
+def q49 : ℚ →+* QSqrt2 where
   toFun q := ⟨q, 0⟩
   map_one' := rfl
   map_zero' := rfl
   map_add' _ _ := by apply ext <;> simp
   map_mul' _ _ := by apply ext <;> simp
 
-lemma inclQ_injective : Function.Injective inclQ := by
+lemma q50 : Function.Injective q49 := by
   intro a b h
   exact congrArg QSqrt2.re h
 
-def sigmaQ : QSqrt2 ≃+* QSqrt2 where
+def q127 : QSqrt2 ≃+* QSqrt2 where
   toFun x := ⟨x.re, -x.im⟩
   invFun x := ⟨x.re, -x.im⟩
   left_inv x := by apply ext <;> simp
@@ -157,14 +157,14 @@ def sigmaQ : QSqrt2 ≃+* QSqrt2 where
   map_mul' x y := by apply ext <;> simp; ring
   map_add' x y := by apply ext <;> simp; ring
 
-@[simp] lemma sigmaQ_sigmaQ (x : QSqrt2) : sigmaQ (sigmaQ x) = x := by
-  apply ext <;> simp [sigmaQ]
+@[simp] lemma q131 (x : QSqrt2) : q127 (q127 x) = x := by
+  apply ext <;> simp [q127]
 
-@[simp] lemma sigmaQ_inclQ (q : ℚ) : sigmaQ (inclQ q) = inclQ q := by
-  apply ext <;> simp [sigmaQ, inclQ]
+@[simp] lemma q130 (q : ℚ) : q127 (q49 q) = q49 q := by
+  apply ext <;> simp [q127, q49]
 
-@[simp] lemma sigmaQ_sqrt2 : sigmaQ ⟨0, 1⟩ = -⟨0, 1⟩ := by
-  apply ext <;> simp [sigmaQ]
+@[simp] lemma q132 : q127 ⟨0, 1⟩ = -⟨0, 1⟩ := by
+  apply ext <;> simp [q127]
 
 end QSqrt2
 
@@ -177,118 +177,118 @@ section Fields
 
 open scoped nonZeroDivisors Polynomial
 
-noncomputable def inclF : Z →+* F2 :=
-  RatFunc.mapRingHom (Polynomial.mapRingHom QSqrt2.inclQ) (by
+noncomputable def q47 : Z →+* F2 :=
+  RatFunc.mapRingHom (Polynomial.mapRingHom QSqrt2.q49) (by
     intro p hp
     rw [Submonoid.mem_comap]
     rw [mem_nonZeroDivisors_iff_ne_zero] at hp ⊢
     intro h0
     apply hp
-    exact Polynomial.map_injective QSqrt2.inclQ QSqrt2.inclQ_injective (by simpa using h0))
+    exact Polynomial.map_injective QSqrt2.q49 QSqrt2.q50 (by simpa using h0))
 
-lemma inclF_injective : Function.Injective inclF := by
+lemma q48 : Function.Injective q47 := by
   intro a b h
   induction a using RatFunc.induction_on with | f p1 q1 hq1 =>
   induction b using RatFunc.induction_on with | f p2 q2 hq2 =>
-  simp only [inclF, RatFunc.coe_mapRingHom_eq_coe_map, RatFunc.map_apply_div_ne_zero _ _ _ _ hq1,
+  simp only [q47, RatFunc.coe_mapRingHom_eq_coe_map, RatFunc.map_apply_div_ne_zero _ _ _ _ hq1,
     RatFunc.map_apply_div_ne_zero _ _ _ _ hq2] at h
-  have hq1' : Polynomial.map QSqrt2.inclQ q1 ≠ 0 :=
-    fun h0 => hq1 (Polynomial.map_injective _ QSqrt2.inclQ_injective (by simpa using h0))
-  have hq2' : Polynomial.map QSqrt2.inclQ q2 ≠ 0 :=
-    fun h0 => hq2 (Polynomial.map_injective _ QSqrt2.inclQ_injective (by simpa using h0))
+  have hq1' : Polynomial.map QSqrt2.q49 q1 ≠ 0 :=
+    fun h0 => hq1 (Polynomial.map_injective _ QSqrt2.q50 (by simpa using h0))
+  have hq2' : Polynomial.map QSqrt2.q49 q2 ≠ 0 :=
+    fun h0 => hq2 (Polynomial.map_injective _ QSqrt2.q50 (by simpa using h0))
   have h1 := (div_eq_div_iff (RatFunc.algebraMap_ne_zero hq1') (RatFunc.algebraMap_ne_zero hq2')).mp h
   rw [← map_mul, ← map_mul] at h1
   have h2 := RatFunc.algebraMap_injective QSqrt2 h1
   simp only [Polynomial.coe_mapRingHom, ← Polynomial.map_mul] at h2
-  have h3 := Polynomial.map_injective _ QSqrt2.inclQ_injective h2
+  have h3 := Polynomial.map_injective _ QSqrt2.q50 h2
   rw [div_eq_div_iff (RatFunc.algebraMap_ne_zero hq1) (RatFunc.algebraMap_ne_zero hq2)]
   rw [← map_mul, ← map_mul, h3]
 
-noncomputable def sigmaP : Polynomial QSqrt2 ≃+* Polynomial QSqrt2 :=
-  Polynomial.mapEquiv QSqrt2.sigmaQ
+noncomputable def q122 : Polynomial QSqrt2 ≃+* Polynomial QSqrt2 :=
+  Polynomial.mapEquiv QSqrt2.q127
 
-@[simp] lemma sigmaP_sigmaP (p : Polynomial QSqrt2) : sigmaP (sigmaP p) = p := by
-  simp only [sigmaP, Polynomial.mapEquiv_apply, Polynomial.map_map]
-  rw [show (QSqrt2.sigmaQ : QSqrt2 →+* QSqrt2).comp (QSqrt2.sigmaQ : QSqrt2 →+* QSqrt2) =
+@[simp] lemma q126 (p : Polynomial QSqrt2) : q122 (q122 p) = p := by
+  simp only [q122, Polynomial.mapEquiv_apply, Polynomial.map_map]
+  rw [show (QSqrt2.q127 : QSqrt2 →+* QSqrt2).comp (QSqrt2.q127 : QSqrt2 →+* QSqrt2) =
       RingHom.id _ from RingHom.ext (fun x => by simp)]
   simp
 
-@[simp] lemma sigmaP_X : sigmaP Polynomial.X = Polynomial.X := by
-  simp [sigmaP]
+@[simp] lemma q124 : q122 Polynomial.X = Polynomial.X := by
+  simp [q122]
 
-@[simp] lemma sigmaP_C (c : QSqrt2) : sigmaP (Polynomial.C c) = Polynomial.C (QSqrt2.sigmaQ c) := by
-  simp [sigmaP]
+@[simp] lemma q123 (c : QSqrt2) : q122 (Polynomial.C c) = Polynomial.C (QSqrt2.q127 c) := by
+  simp [q122]
 
-noncomputable def sigmaFHom : F2 →+* F2 :=
-  RatFunc.mapRingHom sigmaP.toRingHom (by
+noncomputable def q115 : F2 →+* F2 :=
+  RatFunc.mapRingHom q122.toRingHom (by
     intro p hp
     rw [Submonoid.mem_comap]
     rw [mem_nonZeroDivisors_iff_ne_zero] at hp ⊢
     intro h0
     apply hp
-    exact sigmaP.injective (by simpa using h0))
+    exact q122.injective (by simpa using h0))
 
-lemma sigmaFHom_invol (x : F2) : sigmaFHom (sigmaFHom x) = x := by
+lemma q116 (x : F2) : q115 (q115 x) = x := by
   induction x using RatFunc.induction_on with | f p q hq =>
-  have hq' : sigmaP q ≠ 0 := fun h => hq (sigmaP.injective (by simpa using h))
-  simp only [sigmaFHom, RatFunc.coe_mapRingHom_eq_coe_map, RingEquiv.toRingHom_eq_coe,
+  have hq' : q122 q ≠ 0 := fun h => hq (q122.injective (by simpa using h))
+  simp only [q115, RatFunc.coe_mapRingHom_eq_coe_map, RingEquiv.toRingHom_eq_coe,
     RatFunc.map_apply_div_ne_zero _ _ _ _ hq, RatFunc.map_apply_div_ne_zero _ _ _ _ hq',
-    RingHom.coe_coe, sigmaP_sigmaP]
+    RingHom.coe_coe, q126]
 
-noncomputable def sigmaF : F2 ≃+* F2 where
-  toFun := sigmaFHom
-  invFun := sigmaFHom
-  left_inv := sigmaFHom_invol
-  right_inv := sigmaFHom_invol
-  map_mul' := sigmaFHom.map_mul
-  map_add' := sigmaFHom.map_add
+noncomputable def q114 : F2 ≃+* F2 where
+  toFun := q115
+  invFun := q115
+  left_inv := q116
+  right_inv := q116
+  map_mul' := q115.map_mul
+  map_add' := q115.map_add
 
-@[simp] lemma sigmaF_sigmaF (x : F2) : sigmaF (sigmaF x) = x := sigmaFHom_invol x
+@[simp] lemma q121 (x : F2) : q114 (q114 x) = x := q116 x
 
-@[simp] lemma sigmaF_X : sigmaF RatFunc.X = RatFunc.X := by
-  change sigmaFHom (algebraMap (Polynomial QSqrt2) F2 Polynomial.X) = _
+@[simp] lemma q118 : q114 RatFunc.X = RatFunc.X := by
+  change q115 (algebraMap (Polynomial QSqrt2) F2 Polynomial.X) = _
   rw [← div_one (algebraMap (Polynomial QSqrt2) F2 Polynomial.X),
     ← map_one (algebraMap (Polynomial QSqrt2) F2),
-    sigmaFHom, RatFunc.coe_mapRingHom_eq_coe_map,
+    q115, RatFunc.coe_mapRingHom_eq_coe_map,
     RatFunc.map_apply_div_ne_zero _ _ _ _ (one_ne_zero : (1 : Polynomial QSqrt2) ≠ 0)]
-  simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, sigmaP_X, map_one, div_one]
+  simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, q124, map_one, div_one]
   rfl
 
-@[simp] lemma sigmaF_C (c : QSqrt2) : sigmaF (RatFunc.C c) = RatFunc.C (QSqrt2.sigmaQ c) := by
-  change sigmaFHom (algebraMap (Polynomial QSqrt2) F2 (Polynomial.C c)) = _
+@[simp] lemma q117 (c : QSqrt2) : q114 (RatFunc.C c) = RatFunc.C (QSqrt2.q127 c) := by
+  change q115 (algebraMap (Polynomial QSqrt2) F2 (Polynomial.C c)) = _
   rw [← div_one (algebraMap (Polynomial QSqrt2) F2 (Polynomial.C c)),
     ← map_one (algebraMap (Polynomial QSqrt2) F2),
-    sigmaFHom, RatFunc.coe_mapRingHom_eq_coe_map,
+    q115, RatFunc.coe_mapRingHom_eq_coe_map,
     RatFunc.map_apply_div_ne_zero _ _ _ _ (one_ne_zero : (1 : Polynomial QSqrt2) ≠ 0)]
-  simp [sigmaP_C]
+  simp [q123]
 
-@[simp] lemma sigmaF_algebraMap (p : Polynomial QSqrt2) :
-    sigmaF (algebraMap (Polynomial QSqrt2) F2 p) = algebraMap (Polynomial QSqrt2) F2 (sigmaP p) := by
+@[simp] lemma q119 (p : Polynomial QSqrt2) :
+    q114 (algebraMap (Polynomial QSqrt2) F2 p) = algebraMap (Polynomial QSqrt2) F2 (q122 p) := by
   rw [← div_one (algebraMap (Polynomial QSqrt2) F2 p),
     ← map_one (algebraMap (Polynomial QSqrt2) F2)]
-  change sigmaFHom _ = _
-  rw [sigmaFHom, RatFunc.coe_mapRingHom_eq_coe_map,
+  change q115 _ = _
+  rw [q115, RatFunc.coe_mapRingHom_eq_coe_map,
     RatFunc.map_apply_div_ne_zero _ _ _ _ (one_ne_zero : (1 : Polynomial QSqrt2) ≠ 0)]
   simp
 
-@[simp] lemma sigmaP_map_inclQ (r : Polynomial ℚ) :
-    sigmaP (Polynomial.map QSqrt2.inclQ r) = Polynomial.map QSqrt2.inclQ r := by
-  simp only [sigmaP, Polynomial.mapEquiv_apply, Polynomial.map_map]
-  rw [show (QSqrt2.sigmaQ : QSqrt2 →+* QSqrt2).comp QSqrt2.inclQ = QSqrt2.inclQ from
+@[simp] lemma q125 (r : Polynomial ℚ) :
+    q122 (Polynomial.map QSqrt2.q49 r) = Polynomial.map QSqrt2.q49 r := by
+  simp only [q122, Polynomial.mapEquiv_apply, Polynomial.map_map]
+  rw [show (QSqrt2.q127 : QSqrt2 →+* QSqrt2).comp QSqrt2.q49 = QSqrt2.q49 from
     RingHom.ext (fun x => by simp)]
 
-@[simp] lemma sigmaF_inclF (z : Z) : sigmaF (inclF z) = inclF z := by
+@[simp] lemma q120 (z : Z) : q114 (q47 z) = q47 z := by
   induction z using RatFunc.induction_on with | f p q hq =>
-  have h1 : inclF (algebraMap (Polynomial ℚ) Z p / algebraMap (Polynomial ℚ) Z q) =
-      algebraMap (Polynomial QSqrt2) F2 (Polynomial.map QSqrt2.inclQ p) /
-        algebraMap (Polynomial QSqrt2) F2 (Polynomial.map QSqrt2.inclQ q) := by
-    rw [inclF, RatFunc.coe_mapRingHom_eq_coe_map, RatFunc.map_apply_div_ne_zero _ _ _ _ hq]
+  have h1 : q47 (algebraMap (Polynomial ℚ) Z p / algebraMap (Polynomial ℚ) Z q) =
+      algebraMap (Polynomial QSqrt2) F2 (Polynomial.map QSqrt2.q49 p) /
+        algebraMap (Polynomial QSqrt2) F2 (Polynomial.map QSqrt2.q49 q) := by
+    rw [q47, RatFunc.coe_mapRingHom_eq_coe_map, RatFunc.map_apply_div_ne_zero _ _ _ _ hq]
     rfl
-  rw [h1, map_div₀, sigmaF_algebraMap, sigmaF_algebraMap, sigmaP_map_inclQ, sigmaP_map_inclQ]
+  rw [h1, map_div₀, q119, q119, q125, q125]
 
-lemma poly_eq_decomp (p : Polynomial QSqrt2) :
+lemma q67 (p : Polynomial QSqrt2) :
     ∃ p1 p2 : Polynomial ℚ,
-      p = Polynomial.map QSqrt2.inclQ p1 + Polynomial.C ⟨0, 1⟩ * Polynomial.map QSqrt2.inclQ p2 := by
+      p = Polynomial.map QSqrt2.q49 p1 + Polynomial.C ⟨0, 1⟩ * Polynomial.map QSqrt2.q49 p2 := by
   refine ⟨∑ k ∈ p.support, Polynomial.monomial k (p.coeff k).re,
     ∑ k ∈ p.support, Polynomial.monomial k (p.coeff k).im, ?_⟩
   ext n
@@ -296,25 +296,25 @@ lemma poly_eq_decomp (p : Polynomial QSqrt2) :
     Polynomial.map_sum, Polynomial.map_monomial, Polynomial.coeff_monomial, Finset.sum_ite_eq']
   by_cases hn : n ∈ p.support
   · simp only [hn, ↓reduceIte]
-    dsimp [QSqrt2.inclQ]
-    apply QSqrt2.ext <;> simp only [QSqrt2.re_add, QSqrt2.im_add, QSqrt2.re_mul, QSqrt2.im_mul] <;> ring
+    dsimp [QSqrt2.q49]
+    apply QSqrt2.ext <;> simp only [QSqrt2.q103, QSqrt2.q41, QSqrt2.q105, QSqrt2.q42] <;> ring
   · simp only [hn, ↓reduceIte, mul_zero, add_zero]
     rw [Polynomial.notMem_support_iff] at hn
     exact hn
 
-lemma poly_fixed_by_sigma {p : Polynomial QSqrt2} (hp : sigmaP p = p) :
-    ∃ p0 : Polynomial ℚ, p = Polynomial.map QSqrt2.inclQ p0 := by
-  rcases poly_eq_decomp p with ⟨p1, p2, rfl⟩
+lemma q68 {p : Polynomial QSqrt2} (hp : q122 p = p) :
+    ∃ p0 : Polynomial ℚ, p = Polynomial.map QSqrt2.q49 p0 := by
+  rcases q67 p with ⟨p1, p2, rfl⟩
   refine ⟨p1, ?_⟩
-  have hsig : sigmaP (Polynomial.map QSqrt2.inclQ p1 +
-      Polynomial.C ⟨0, 1⟩ * Polynomial.map QSqrt2.inclQ p2) =
-      Polynomial.map QSqrt2.inclQ p1 -
-        Polynomial.C ⟨0, 1⟩ * Polynomial.map QSqrt2.inclQ p2 := by
-    simp only [map_add, map_mul, sigmaP_C, QSqrt2.sigmaQ_sqrt2, Polynomial.C_neg,
-      sigmaP_map_inclQ]
+  have hsig : q122 (Polynomial.map QSqrt2.q49 p1 +
+      Polynomial.C ⟨0, 1⟩ * Polynomial.map QSqrt2.q49 p2) =
+      Polynomial.map QSqrt2.q49 p1 -
+        Polynomial.C ⟨0, 1⟩ * Polynomial.map QSqrt2.q49 p2 := by
+    simp only [map_add, map_mul, q123, QSqrt2.q132, Polynomial.C_neg,
+      q125]
     ring
   rw [hsig] at hp
-  have hzero : 2 * (Polynomial.C (⟨0, 1⟩ : QSqrt2) * Polynomial.map QSqrt2.inclQ p2) = 0 := by
+  have hzero : 2 * (Polynomial.C (⟨0, 1⟩ : QSqrt2) * Polynomial.map QSqrt2.q49 p2) = 0 := by
     linear_combination -hp
   have hc2 : (2 : Polynomial QSqrt2) ≠ 0 := two_ne_zero
   have hcs : Polynomial.C (⟨0, 1⟩ : QSqrt2) ≠ 0 := by
@@ -322,7 +322,7 @@ lemma poly_fixed_by_sigma {p : Polynomial QSqrt2} (hp : sigmaP p = p) :
     have := congrArg (fun q : Polynomial QSqrt2 => q.coeff 0) h
     simp only [Polynomial.coeff_C_zero, Polynomial.coeff_zero] at this
     exact one_ne_zero (congrArg QSqrt2.im this)
-  have hm0 : Polynomial.map QSqrt2.inclQ p2 = 0 := by
+  have hm0 : Polynomial.map QSqrt2.q49 p2 = 0 := by
     rcases mul_eq_zero.mp hzero with h2 | hrest
     · exact absurd h2 hc2
     · rcases mul_eq_zero.mp hrest with hs | hm
@@ -330,50 +330,50 @@ lemma poly_fixed_by_sigma {p : Polynomial QSqrt2} (hp : sigmaP p = p) :
       · exact hm
   simp [hm0]
 
-lemma f2_fixed_by_sigma {x : F2} (hx : sigmaF x = x) :
-    ∃ z : Z, inclF z = x := by
-  let d : Polynomial QSqrt2 := x.denom * sigmaP x.denom
+lemma q16 {x : F2} (hx : q114 x = x) :
+    ∃ z : Z, q47 z = x := by
+  let d : Polynomial QSqrt2 := x.denom * q122 x.denom
   have hd_ne : d ≠ 0 := mul_ne_zero (RatFunc.denom_ne_zero x)
-    (fun h => RatFunc.denom_ne_zero x (sigmaP.injective (by simpa using h)))
-  have hd_fix : sigmaP d = d := by
+    (fun h => RatFunc.denom_ne_zero x (q122.injective (by simpa using h)))
+  have hd_fix : q122 d = d := by
     simp [d, map_mul, mul_comm]
-  let n : Polynomial QSqrt2 := x.num * sigmaP x.denom
+  let n : Polynomial QSqrt2 := x.num * q122 x.denom
   have hx_eq : x = algebraMap _ F2 n / algebraMap _ F2 d := by
     rw [← RatFunc.num_div_denom x]
-    have hs_ne : algebraMap (Polynomial QSqrt2) F2 (sigmaP x.denom) ≠ 0 :=
-      RatFunc.algebraMap_ne_zero (fun h => RatFunc.denom_ne_zero x (sigmaP.injective (by simpa using h)))
+    have hs_ne : algebraMap (Polynomial QSqrt2) F2 (q122 x.denom) ≠ 0 :=
+      RatFunc.algebraMap_ne_zero (fun h => RatFunc.denom_ne_zero x (q122.injective (by simpa using h)))
     simp only [n, d, map_mul]
     field_simp [hs_ne, RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero x)]
-  have hn_fix : sigmaP n = n := by
-    have hsig : sigmaF x = algebraMap _ F2 (sigmaP n) / algebraMap _ F2 d := by
-      conv_lhs => rw [hx_eq, map_div₀, sigmaF_algebraMap, sigmaF_algebraMap, hd_fix]
+  have hn_fix : q122 n = n := by
+    have hsig : q114 x = algebraMap _ F2 (q122 n) / algebraMap _ F2 d := by
+      conv_lhs => rw [hx_eq, map_div₀, q119, q119, hd_fix]
     rw [hx, hx_eq] at hsig
     have hda : algebraMap (Polynomial QSqrt2) F2 d ≠ 0 := RatFunc.algebraMap_ne_zero hd_ne
     exact RatFunc.algebraMap_injective QSqrt2 ((div_eq_div_iff hda hda).mp hsig.symm |> fun h =>
       mul_right_cancel₀ hda h)
-  rcases poly_fixed_by_sigma hn_fix with ⟨n0, hn0⟩
-  rcases poly_fixed_by_sigma hd_fix with ⟨d0, hd0⟩
+  rcases q68 hn_fix with ⟨n0, hn0⟩
+  rcases q68 hd_fix with ⟨d0, hd0⟩
   have hd0_ne : d0 ≠ 0 := fun h => hd_ne (by simp [hd0, h])
   refine ⟨algebraMap (Polynomial ℚ) Z n0 / algebraMap (Polynomial ℚ) Z d0, ?_⟩
-  simp only [inclF, RatFunc.coe_mapRingHom_eq_coe_map, RatFunc.map_apply_div_ne_zero _ _ _ _ hd0_ne,
+  simp only [q47, RatFunc.coe_mapRingHom_eq_coe_map, RatFunc.map_apply_div_ne_zero _ _ _ _ hd0_ne,
     Polynomial.coe_mapRingHom, ← hn0, ← hd0, hx_eq]
 
-lemma f2_decomp (x : F2) :
-    ∃ z1 z2 : Z, x = inclF z1 + RatFunc.C ⟨0, 1⟩ * inclF z2 := by
-  let y1 : F2 := (x + sigmaF x) / 2
-  let y2 : F2 := (x - sigmaF x) / (2 * RatFunc.C ⟨0, 1⟩)
-  have hy1 : sigmaF y1 = y1 := by
+lemma q14 (x : F2) :
+    ∃ z1 z2 : Z, x = q47 z1 + RatFunc.C ⟨0, 1⟩ * q47 z2 := by
+  let y1 : F2 := (x + q114 x) / 2
+  let y2 : F2 := (x - q114 x) / (2 * RatFunc.C ⟨0, 1⟩)
+  have hy1 : q114 y1 = y1 := by
     simp [y1, map_div₀, map_add, map_ofNat, add_comm]
-  have hy2 : sigmaF y2 = y2 := by
-    simp only [y2, map_div₀, map_sub, map_mul, map_ofNat, sigmaF_C, QSqrt2.sigmaQ_sqrt2,
-      map_neg, sigmaF_sigmaF]
+  have hy2 : q114 y2 = y2 := by
+    simp only [y2, map_div₀, map_sub, map_mul, map_ofNat, q117, QSqrt2.q132,
+      map_neg, q121]
     have hc : (RatFunc.C (⟨0, 1⟩ : QSqrt2)) ≠ 0 := by
       rw [← map_zero RatFunc.C]
       exact RatFunc.C_injective.ne (fun h => one_ne_zero (congrArg QSqrt2.im h))
     field_simp [hc]
     ring
-  rcases f2_fixed_by_sigma hy1 with ⟨z1, hz1⟩
-  rcases f2_fixed_by_sigma hy2 with ⟨z2, hz2⟩
+  rcases q16 hy1 with ⟨z1, hz1⟩
+  rcases q16 hy2 with ⟨z2, hz2⟩
   refine ⟨z1, z2, ?_⟩
   rw [hz1, hz2]
   have hc : (RatFunc.C (⟨0, 1⟩ : QSqrt2)) ≠ 0 := by
@@ -383,12 +383,12 @@ lemma f2_decomp (x : F2) :
   field_simp [hc]
   ring
 
-lemma f2_decomp_unique {z1 z2 : Z}
-    (h : inclF z1 + RatFunc.C ⟨0, 1⟩ * inclF z2 = 0) : z1 = 0 ∧ z2 = 0 := by
-  have hs := congrArg sigmaF h
-  simp only [map_add, map_mul, sigmaF_inclF, sigmaF_C, QSqrt2.sigmaQ_sqrt2, map_neg, map_zero] at hs
-  have h1 : 2 * inclF z1 = 0 := by linear_combination h + hs
-  have hz1 : z1 = 0 := inclF_injective (by
+lemma q15 {z1 z2 : Z}
+    (h : q47 z1 + RatFunc.C ⟨0, 1⟩ * q47 z2 = 0) : z1 = 0 ∧ z2 = 0 := by
+  have hs := congrArg q114 h
+  simp only [map_add, map_mul, q120, q117, QSqrt2.q132, map_neg, map_zero] at hs
+  have h1 : 2 * q47 z1 = 0 := by linear_combination h + hs
+  have hz1 : z1 = 0 := q48 (by
     rcases mul_eq_zero.mp h1 with h2 | hz
     · exact absurd h2 two_ne_zero
     · simpa using hz)
@@ -396,13 +396,13 @@ lemma f2_decomp_unique {z1 z2 : Z}
   have hc : (RatFunc.C (⟨0, 1⟩ : QSqrt2)) ≠ 0 := by
     rw [← map_zero RatFunc.C]
     exact RatFunc.C_injective.ne (fun h => one_ne_zero (congrArg QSqrt2.im h))
-  have hz2 : z2 = 0 := inclF_injective (by
+  have hz2 : z2 = 0 := q48 (by
     rcases mul_eq_zero.mp h with hc0 | hz
     · exact absurd hc0 hc
     · simpa using hz)
   exact ⟨hz1, hz2⟩
 
-lemma poly_sum_four_squares_eq_zero {p0 p1 p2 p3 : Polynomial QSqrt2}
+lemma q71 {p0 p1 p2 p3 : Polynomial QSqrt2}
     (h : p0 ^ 2 + p1 ^ 2 + p2 ^ 2 + p3 ^ 2 = 0) :
     p0 = 0 ∧ p1 = 0 ∧ p2 = 0 ∧ p3 = 0 := by
   by_contra hne
@@ -428,7 +428,7 @@ lemma poly_sum_four_squares_eq_zero {p0 p1 p2 p3 : Polynomial QSqrt2}
       hsq p2 (le_trans (le_max_left _ _) (le_max_right _ _)),
       hsq p3 (le_trans (le_max_right _ _) (le_max_right _ _))] at hcoeff
     exact hcoeff
-  obtain ⟨c0, c1, c2, c3⟩ := QSqrt2.sum_four_squares_eq_zero hc0
+  obtain ⟨c0, c1, c2, c3⟩ := QSqrt2.q145 hc0
   have hzero_of : ∀ p : Polynomial QSqrt2, p.natDegree = N → p.coeff N = 0 → p = 0 := by
     intro p hdeg hcz
     by_contra hp0
@@ -449,7 +449,7 @@ lemma poly_sum_four_squares_eq_zero {p0 p1 p2 p3 : Polynomial QSqrt2}
     · exact absurd (hzero_of p2 hp c2) (fun h0 => by simp [h0] at hp; exact hN hp.symm)
     · exact absurd (hzero_of p3 hp c3) (fun h0 => by simp [h0] at hp; exact hN hp.symm)
 
-lemma f2_sum_four_squares_eq_zero {a b c d : F2}
+lemma q17 {a b c d : F2}
     (h : a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 = 0) :
     a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0 := by
   let D := a.denom * b.denom * c.denom * d.denom
@@ -483,7 +483,7 @@ lemma f2_sum_four_squares_eq_zero {a b c d : F2}
     linear_combination (algebraMap (Polynomial QSqrt2) F2 D) ^ 2 * h
   have hsumP : pa ^ 2 + pb ^ 2 + pc ^ 2 + pd ^ 2 = 0 :=
     RatFunc.algebraMap_injective QSqrt2 (by simpa using hsumF)
-  obtain ⟨hpa, hpb, hpc, hpd⟩ := poly_sum_four_squares_eq_zero hsumP
+  obtain ⟨hpa, hpb, hpc, hpd⟩ := q71 hsumP
   have ha0 : a = 0 := mul_left_cancel₀ hDa (by rw [ha_eq, hpa, map_zero, mul_zero])
   have hb0 : b = 0 := mul_left_cancel₀ hDa (by rw [hb_eq, hpb, map_zero, mul_zero])
   have hc0 : c = 0 := mul_left_cancel₀ hDa (by rw [hc_eq, hpc, map_zero, mul_zero])
@@ -514,48 +514,48 @@ noncomputable def mapQ {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) :
     · simp only [Quaternion.imK_mul, map_sub, map_add, map_mul]
       erw [Quaternion.imK_mul]
 
-@[simp] lemma re_mapQ {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (q : Quaternion R) :
+@[simp] lemma q104 {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (q : Quaternion R) :
     (mapQ f q).re = f q.re := rfl
-@[simp] lemma imI_mapQ {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (q : Quaternion R) :
+@[simp] lemma q35 {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (q : Quaternion R) :
     (mapQ f q).imI = f q.imI := rfl
-@[simp] lemma imJ_mapQ {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (q : Quaternion R) :
+@[simp] lemma q37 {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (q : Quaternion R) :
     (mapQ f q).imJ = f q.imJ := rfl
-@[simp] lemma imK_mapQ {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (q : Quaternion R) :
+@[simp] lemma q39 {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (q : Quaternion R) :
     (mapQ f q).imK = f q.imK := rfl
 
-lemma mapQ_smul {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (r : R) (q : Quaternion R) :
+lemma q57 {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (r : R) (q : Quaternion R) :
     mapQ f (r • q) = f r • mapQ f q := by
   ext <;> simp
 
-lemma mapQ_algebraMap {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (r : R) :
+lemma q56 {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (r : R) :
     mapQ f (algebraMap R (Quaternion R) r) = algebraMap S (Quaternion S) (f r) := by
   ext <;> simp
 
-noncomputable def sigmaQuat : Q ≃+* Q where
-  toFun := mapQ sigmaF.toRingHom
-  invFun := mapQ sigmaF.toRingHom
+noncomputable def q133 : Q ≃+* Q where
+  toFun := mapQ q114.toRingHom
+  invFun := mapQ q114.toRingHom
   left_inv q := by ext <;> simp
   right_inv q := by ext <;> simp
-  map_mul' := (mapQ sigmaF.toRingHom).map_mul
-  map_add' := (mapQ sigmaF.toRingHom).map_add
+  map_mul' := (mapQ q114.toRingHom).map_mul
+  map_add' := (mapQ q114.toRingHom).map_add
 
-@[simp] lemma re_sigmaQuat (q : Q) : (sigmaQuat q).re = sigmaF q.re := rfl
-@[simp] lemma imI_sigmaQuat (q : Q) : (sigmaQuat q).imI = sigmaF q.imI := rfl
-@[simp] lemma imJ_sigmaQuat (q : Q) : (sigmaQuat q).imJ = sigmaF q.imJ := rfl
-@[simp] lemma imK_sigmaQuat (q : Q) : (sigmaQuat q).imK = sigmaF q.imK := rfl
+@[simp] lemma q108 (q : Q) : (q133 q).re = q114 q.re := rfl
+@[simp] lemma q36 (q : Q) : (q133 q).imI = q114 q.imI := rfl
+@[simp] lemma q38 (q : Q) : (q133 q).imJ = q114 q.imJ := rfl
+@[simp] lemma q40 (q : Q) : (q133 q).imK = q114 q.imK := rfl
 
-lemma sigmaQuat_apply (q : Q) :
-    sigmaQuat q = ⟨sigmaF q.re, sigmaF q.imI, sigmaF q.imJ, sigmaF q.imK⟩ := rfl
+lemma q135 (q : Q) :
+    q133 q = ⟨q114 q.re, q114 q.imI, q114 q.imJ, q114 q.imK⟩ := rfl
 
-@[simp] lemma sigmaQuat_sigmaQuat (q : Q) : sigmaQuat (sigmaQuat q) = q := by
+@[simp] lemma q136 (q : Q) : q133 (q133 q) = q := by
   ext <;> simp
 
-@[simp] lemma sigmaQuat_smul (f : F2) (q : Q) :
-    sigmaQuat (f • q) = sigmaF f • sigmaQuat q := by
+@[simp] lemma q137 (f : F2) (q : Q) :
+    q133 (f • q) = q114 f • q133 q := by
   ext <;> simp
 
-@[simp] lemma sigmaQuat_algebraMap (f : F2) :
-    sigmaQuat (algebraMap F2 Q f) = algebraMap F2 Q (sigmaF f) := by
+@[simp] lemma q134 (f : F2) :
+    q133 (algebraMap F2 Q f) = algebraMap F2 Q (q114 f) := by
   ext <;> simp
 
 structure DAlg : Type where
@@ -577,23 +577,23 @@ noncomputable instance : Add DAlg := ⟨fun x y => ⟨x.fst + y.fst, x.snd + y.s
 noncomputable instance : Neg DAlg := ⟨fun x => ⟨-x.fst, -x.snd⟩⟩
 noncomputable instance : Sub DAlg := ⟨fun x y => ⟨x.fst - y.fst, x.snd - y.snd⟩⟩
 noncomputable instance : Mul DAlg :=
-  ⟨fun x y => ⟨x.fst * y.fst + (RatFunc.X : F2) • (x.snd * sigmaQuat y.snd),
-    x.fst * y.snd + x.snd * sigmaQuat y.fst⟩⟩
+  ⟨fun x y => ⟨x.fst * y.fst + (RatFunc.X : F2) • (x.snd * q133 y.snd),
+    x.fst * y.snd + x.snd * q133 y.fst⟩⟩
 
-@[simp] lemma fst_zero : (0 : DAlg).fst = 0 := rfl
-@[simp] lemma snd_zero : (0 : DAlg).snd = 0 := rfl
-@[simp] lemma fst_one : (1 : DAlg).fst = 1 := rfl
-@[simp] lemma snd_one : (1 : DAlg).snd = 0 := rfl
-@[simp] lemma fst_add (x y : DAlg) : (x + y).fst = x.fst + y.fst := rfl
-@[simp] lemma snd_add (x y : DAlg) : (x + y).snd = x.snd + y.snd := rfl
-@[simp] lemma fst_neg (x : DAlg) : (-x).fst = -x.fst := rfl
-@[simp] lemma snd_neg (x : DAlg) : (-x).snd = -x.snd := rfl
-@[simp] lemma fst_sub (x y : DAlg) : (x - y).fst = x.fst - y.fst := rfl
-@[simp] lemma snd_sub (x y : DAlg) : (x - y).snd = x.snd - y.snd := rfl
-@[simp] lemma fst_mul (x y : DAlg) :
-    (x * y).fst = x.fst * y.fst + (RatFunc.X : F2) • (x.snd * sigmaQuat y.snd) := rfl
-@[simp] lemma snd_mul (x y : DAlg) :
-    (x * y).snd = x.fst * y.snd + x.snd * sigmaQuat y.fst := rfl
+@[simp] lemma q34 : (0 : DAlg).fst = 0 := rfl
+@[simp] lemma q144 : (0 : DAlg).snd = 0 := rfl
+@[simp] lemma q31 : (1 : DAlg).fst = 1 := rfl
+@[simp] lemma q141 : (1 : DAlg).snd = 0 := rfl
+@[simp] lemma q28 (x y : DAlg) : (x + y).fst = x.fst + y.fst := rfl
+@[simp] lemma q138 (x y : DAlg) : (x + y).snd = x.snd + y.snd := rfl
+@[simp] lemma q30 (x : DAlg) : (-x).fst = -x.fst := rfl
+@[simp] lemma q140 (x : DAlg) : (-x).snd = -x.snd := rfl
+@[simp] lemma q33 (x y : DAlg) : (x - y).fst = x.fst - y.fst := rfl
+@[simp] lemma q143 (x y : DAlg) : (x - y).snd = x.snd - y.snd := rfl
+@[simp] lemma q29 (x y : DAlg) :
+    (x * y).fst = x.fst * y.fst + (RatFunc.X : F2) • (x.snd * q133 y.snd) := rfl
+@[simp] lemma q139 (x y : DAlg) :
+    (x * y).snd = x.fst * y.snd + x.snd * q133 y.fst := rfl
 
 noncomputable instance : Ring DAlg where
   add_assoc a b c := by apply ext <;> simp [add_assoc]
@@ -610,18 +610,18 @@ noncomputable instance : Ring DAlg where
       intro r p q
       ext <;> simp <;> ring
     apply ext
-    · simp only [fst_mul, snd_mul, map_add, map_mul,
-        sigmaQuat_sigmaQuat, add_mul, mul_add, smul_add, q_smul_mul, q_mul_smul, mul_assoc]
+    · simp only [q29, q139, map_add, map_mul,
+        q136, add_mul, mul_add, smul_add, q_smul_mul, q_mul_smul, mul_assoc]
       abel
-    · simp only [fst_mul, snd_mul, map_add, map_mul, sigmaQuat_smul, sigmaF_X,
-        sigmaQuat_sigmaQuat, add_mul, mul_add, q_smul_mul, q_mul_smul, mul_assoc]
+    · simp only [q29, q139, map_add, map_mul, q137, q118,
+        q136, add_mul, mul_add, q_smul_mul, q_mul_smul, mul_assoc]
       abel
   one_mul a := by apply ext <;> simp
   mul_one a := by apply ext <;> simp
   left_distrib a b c := by
-    apply ext <;> simp only [fst_mul, snd_mul, fst_add, snd_add, map_add, mul_add, smul_add] <;> abel
+    apply ext <;> simp only [q29, q139, q28, q138, map_add, mul_add, smul_add] <;> abel
   right_distrib a b c := by
-    apply ext <;> simp only [fst_mul, snd_mul, fst_add, snd_add, add_mul, smul_add] <;> abel
+    apply ext <;> simp only [q29, q139, q28, q138, add_mul, smul_add] <;> abel
   zero_mul a := by apply ext <;> simp
   mul_zero a := by apply ext <;> simp
   nsmul := nsmulRec
@@ -631,37 +631,37 @@ instance : Nontrivial DAlg :=
   ⟨⟨0, 1, fun h => zero_ne_one (congrArg DAlg.fst h)⟩⟩
 
 noncomputable instance : SMul Z DAlg :=
-  ⟨fun z x => ⟨(inclF z) • x.fst, (inclF z) • x.snd⟩⟩
+  ⟨fun z x => ⟨(q47 z) • x.fst, (q47 z) • x.snd⟩⟩
 
-@[simp] lemma fst_smul (z : Z) (x : DAlg) : (z • x).fst = (inclF z) • x.fst := rfl
-@[simp] lemma snd_smul (z : Z) (x : DAlg) : (z • x).snd = (inclF z) • x.snd := rfl
+@[simp] lemma q32 (z : Z) (x : DAlg) : (z • x).fst = (q47 z) • x.fst := rfl
+@[simp] lemma q142 (z : Z) (x : DAlg) : (z • x).snd = (q47 z) • x.snd := rfl
 
 noncomputable instance : Algebra Z DAlg where
   algebraMap :=
-    { toFun := fun z => ⟨algebraMap F2 Q (inclF z), 0⟩
+    { toFun := fun z => ⟨algebraMap F2 Q (q47 z), 0⟩
       map_one' := by apply ext <;> simp
       map_zero' := by apply ext <;> simp
       map_add' := fun x y => by apply ext <;> simp
       map_mul' := fun x y => by apply ext <;> simp }
   commutes' z x := by
     apply ext
-    · simp only [RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, fst_mul, mul_zero,
+    · simp only [RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, q29, mul_zero,
         map_zero, smul_zero, add_zero, zero_mul]
       exact Algebra.commutes _ _
-    · simp only [RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, snd_mul, mul_zero,
-        zero_mul, add_zero, zero_add, sigmaQuat_algebraMap, sigmaF_inclF]
+    · simp only [RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, q139, mul_zero,
+        zero_mul, add_zero, zero_add, q134, q120]
       exact Algebra.commutes _ _
   smul_def' z x := by
     have hsm : ∀ (r : F2) (q : Q), r • q = algebraMap F2 Q r * q := by
       intro r q
       ext <;> simp
     apply ext
-    · simpa [fst_mul, map_zero, mul_zero, smul_zero, add_zero] using hsm (inclF z) x.fst
-    · simpa [snd_mul, map_zero, zero_mul, add_zero] using hsm (inclF z) x.snd
+    · simpa [q29, map_zero, mul_zero, smul_zero, add_zero] using hsm (q47 z) x.fst
+    · simpa [q139, map_zero, zero_mul, add_zero] using hsm (q47 z) x.snd
 
 /-! ## Step 4: No zero divisors and DivisionRing DAlg -/
 
-lemma quatSqrt2_mul_ne_zero {a b : Quaternion QSqrt2} (ha : a ≠ 0) (hb : b ≠ 0) : a * b ≠ 0 := by
+lemma q102 {a b : Quaternion QSqrt2} (ha : a ≠ 0) (hb : b ≠ 0) : a * b ≠ 0 := by
   intro h
   have hnorm : a.normSq * b.normSq = 0 := by
     rw [← map_mul Quaternion.normSq a b, h, map_zero]
@@ -669,7 +669,7 @@ lemma quatSqrt2_mul_ne_zero {a b : Quaternion QSqrt2} (ha : a ≠ 0) (hb : b ≠
     intro q hq hqz
     have hsum : q.re ^ 2 + q.imI ^ 2 + q.imJ ^ 2 + q.imK ^ 2 = 0 := by
       simpa [Quaternion.normSq_def', sq] using hqz
-    obtain ⟨h1, h2, h3, h4⟩ := QSqrt2.sum_four_squares_eq_zero hsum
+    obtain ⟨h1, h2, h3, h4⟩ := QSqrt2.q145 hsum
     exact hq (QuaternionAlgebra.ext h1 h2 h3 h4)
   rcases mul_eq_zero.mp hnorm with hna | hnb
   · exact hn_nz a ha hna
@@ -682,76 +682,76 @@ structure DPoly : Type where
 lemma DPoly.ext {x y : DPoly} (h1 : x.fst = y.fst) (h2 : x.snd = y.snd) : x = y := by
   cases x; cases y; cases h1; cases h2; rfl
 
-noncomputable def sigmaQP : QP →+* QP := mapQ sigmaP.toRingHom
+noncomputable def q128 : QP →+* QP := mapQ q122.toRingHom
 
-noncomputable def mulDP (x y : DPoly) : DPoly :=
-  ⟨x.fst * y.fst + (Polynomial.X : Polynomial QSqrt2) • (x.snd * sigmaQP y.snd),
-    x.fst * y.snd + x.snd * sigmaQP y.fst⟩
+noncomputable def q60 (x y : DPoly) : DPoly :=
+  ⟨x.fst * y.fst + (Polynomial.X : Polynomial QSqrt2) • (x.snd * q128 y.snd),
+    x.fst * y.snd + x.snd * q128 y.fst⟩
 
-noncomputable def toDAlg (x : DPoly) : DAlg :=
+noncomputable def q146 (x : DPoly) : DAlg :=
   ⟨mapQ (algebraMap (Polynomial QSqrt2) F2) x.fst,
     mapQ (algebraMap (Polynomial QSqrt2) F2) x.snd⟩
 
-lemma toDAlg_mul (x y : DPoly) : toDAlg (mulDP x y) = toDAlg x * toDAlg y := by
+lemma q148 (x y : DPoly) : q146 (q60 x y) = q146 x * q146 y := by
   have hsig : ∀ q : QP,
-      mapQ (algebraMap (Polynomial QSqrt2) F2) (sigmaQP q) =
-        sigmaQuat (mapQ (algebraMap (Polynomial QSqrt2) F2) q) := by
+      mapQ (algebraMap (Polynomial QSqrt2) F2) (q128 q) =
+        q133 (mapQ (algebraMap (Polynomial QSqrt2) F2) q) := by
     intro q
-    rw [sigmaQuat_apply]
+    rw [q135]
     exact QuaternionAlgebra.ext
-      (by simp [sigmaQP]) (by simp [sigmaQP]) (by simp [sigmaQP]) (by simp [sigmaQP])
+      (by simp [q128]) (by simp [q128]) (by simp [q128]) (by simp [q128])
   apply ext
-  · simp only [toDAlg, mulDP, map_add, map_mul, mapQ_smul, RatFunc.algebraMap_X, fst_mul, hsig]
-  · simp only [toDAlg, mulDP, map_add, map_mul, snd_mul, hsig]
+  · simp only [q146, q60, map_add, map_mul, q57, RatFunc.algebraMap_X, q29, hsig]
+  · simp only [q146, q60, map_add, map_mul, q139, hsig]
 
-lemma toDAlg_eq_zero_iff (x : DPoly) : toDAlg x = 0 ↔ x = ⟨0, 0⟩ := by
+lemma q147 (x : DPoly) : q146 x = 0 ↔ x = ⟨0, 0⟩ := by
   constructor
   · intro h
     have h1 := congrArg DAlg.fst h
     have h2 := congrArg DAlg.snd h
     apply DPoly.ext
     · exact QuaternionAlgebra.ext
-        (RatFunc.algebraMap_injective QSqrt2 (by simpa [toDAlg] using congrArg QuaternionAlgebra.re h1))
-        (RatFunc.algebraMap_injective QSqrt2 (by simpa [toDAlg] using congrArg QuaternionAlgebra.imI h1))
-        (RatFunc.algebraMap_injective QSqrt2 (by simpa [toDAlg] using congrArg QuaternionAlgebra.imJ h1))
-        (RatFunc.algebraMap_injective QSqrt2 (by simpa [toDAlg] using congrArg QuaternionAlgebra.imK h1))
+        (RatFunc.algebraMap_injective QSqrt2 (by simpa [q146] using congrArg QuaternionAlgebra.re h1))
+        (RatFunc.algebraMap_injective QSqrt2 (by simpa [q146] using congrArg QuaternionAlgebra.imI h1))
+        (RatFunc.algebraMap_injective QSqrt2 (by simpa [q146] using congrArg QuaternionAlgebra.imJ h1))
+        (RatFunc.algebraMap_injective QSqrt2 (by simpa [q146] using congrArg QuaternionAlgebra.imK h1))
     · exact QuaternionAlgebra.ext
-        (RatFunc.algebraMap_injective QSqrt2 (by simpa [toDAlg] using congrArg QuaternionAlgebra.re h2))
-        (RatFunc.algebraMap_injective QSqrt2 (by simpa [toDAlg] using congrArg QuaternionAlgebra.imI h2))
-        (RatFunc.algebraMap_injective QSqrt2 (by simpa [toDAlg] using congrArg QuaternionAlgebra.imJ h2))
-        (RatFunc.algebraMap_injective QSqrt2 (by simpa [toDAlg] using congrArg QuaternionAlgebra.imK h2))
+        (RatFunc.algebraMap_injective QSqrt2 (by simpa [q146] using congrArg QuaternionAlgebra.re h2))
+        (RatFunc.algebraMap_injective QSqrt2 (by simpa [q146] using congrArg QuaternionAlgebra.imI h2))
+        (RatFunc.algebraMap_injective QSqrt2 (by simpa [q146] using congrArg QuaternionAlgebra.imJ h2))
+        (RatFunc.algebraMap_injective QSqrt2 (by simpa [q146] using congrArg QuaternionAlgebra.imK h2))
   · intro h
     subst h
-    apply ext <;> exact QuaternionAlgebra.ext (by simp [toDAlg]) (by simp [toDAlg])
-      (by simp [toDAlg]) (by simp [toDAlg])
+    apply ext <;> exact QuaternionAlgebra.ext (by simp [q146]) (by simp [q146])
+      (by simp [q146]) (by simp [q146])
 
 noncomputable def qdeg (q : QP) : ℕ :=
   max (max q.re.natDegree q.imI.natDegree) (max q.imJ.natDegree q.imK.natDegree)
 
-noncomputable def qcoeff (q : QP) (n : ℕ) : Quaternion QSqrt2 :=
+noncomputable def q72 (q : QP) (n : ℕ) : Quaternion QSqrt2 :=
   ⟨q.re.coeff n, q.imI.coeff n, q.imJ.coeff n, q.imK.coeff n⟩
 
-lemma qdeg_re_le (q : QP) : q.re.natDegree ≤ qdeg q := le_trans (le_max_left _ _) (le_max_left _ _)
-lemma qdeg_imI_le (q : QP) : q.imI.natDegree ≤ qdeg q := le_trans (le_max_right _ _) (le_max_left _ _)
-lemma qdeg_imJ_le (q : QP) : q.imJ.natDegree ≤ qdeg q := le_trans (le_max_left _ _) (le_max_right _ _)
-lemma qdeg_imK_le (q : QP) : q.imK.natDegree ≤ qdeg q := le_trans (le_max_right _ _) (le_max_right _ _)
+lemma q87 (q : QP) : q.re.natDegree ≤ qdeg q := le_trans (le_max_left _ _) (le_max_left _ _)
+lemma q83 (q : QP) : q.imI.natDegree ≤ qdeg q := le_trans (le_max_right _ _) (le_max_left _ _)
+lemma q84 (q : QP) : q.imJ.natDegree ≤ qdeg q := le_trans (le_max_left _ _) (le_max_right _ _)
+lemma q85 (q : QP) : q.imK.natDegree ≤ qdeg q := le_trans (le_max_right _ _) (le_max_right _ _)
 
-lemma qcoeff_zero (n : ℕ) : qcoeff 0 n = 0 :=
+lemma q82 (n : ℕ) : q72 0 n = 0 :=
   QuaternionAlgebra.ext rfl rfl rfl rfl
 
-lemma qcoeff_add (p q : QP) (n : ℕ) : qcoeff (p + q) n = qcoeff p n + qcoeff q n := by
-  have h1 : (qcoeff (p + q) n).re = (qcoeff p n + qcoeff q n).re := by
+lemma q76 (p q : QP) (n : ℕ) : q72 (p + q) n = q72 p n + q72 q n := by
+  have h1 : (q72 (p + q) n).re = (q72 p n + q72 q n).re := by
     rw [Quaternion.re_add]; rfl
-  have h2 : (qcoeff (p + q) n).imI = (qcoeff p n + qcoeff q n).imI := by
+  have h2 : (q72 (p + q) n).imI = (q72 p n + q72 q n).imI := by
     rw [Quaternion.imI_add]; rfl
-  have h3 : (qcoeff (p + q) n).imJ = (qcoeff p n + qcoeff q n).imJ := by
+  have h3 : (q72 (p + q) n).imJ = (q72 p n + q72 q n).imJ := by
     rw [Quaternion.imJ_add]; rfl
-  have h4 : (qcoeff (p + q) n).imK = (qcoeff p n + qcoeff q n).imK := by
+  have h4 : (q72 (p + q) n).imK = (q72 p n + q72 q n).imK := by
     rw [Quaternion.imK_add]; rfl
   exact QuaternionAlgebra.ext h1 h2 h3 h4
 
-lemma qcoeff_X_smul (q : QP) (n : ℕ) :
-    qcoeff ((Polynomial.X : Polynomial QSqrt2) • q) (n + 1) = qcoeff q n := by
+lemma q73 (q : QP) (n : ℕ) :
+    q72 ((Polynomial.X : Polynomial QSqrt2) • q) (n + 1) = q72 q n := by
   refine QuaternionAlgebra.ext ?_ ?_ ?_ ?_
   · change ((Polynomial.X : Polynomial QSqrt2) * q.re).coeff (n + 1) = q.re.coeff n
     exact Polynomial.coeff_X_mul q.re n
@@ -762,8 +762,8 @@ lemma qcoeff_X_smul (q : QP) (n : ℕ) :
   · change ((Polynomial.X : Polynomial QSqrt2) * q.imK).coeff (n + 1) = q.imK.coeff n
     exact Polynomial.coeff_X_mul q.imK n
 
-lemma qcoeff_X_smul_zero (q : QP) :
-    qcoeff ((Polynomial.X : Polynomial QSqrt2) • q) 0 = 0 := by
+lemma q75 (q : QP) :
+    q72 ((Polynomial.X : Polynomial QSqrt2) • q) 0 = 0 := by
   refine QuaternionAlgebra.ext ?_ ?_ ?_ ?_
   · change ((Polynomial.X : Polynomial QSqrt2) * q.re).coeff 0 = 0
     exact Polynomial.coeff_X_mul_zero q.re
@@ -774,49 +774,49 @@ lemma qcoeff_X_smul_zero (q : QP) :
   · change ((Polynomial.X : Polynomial QSqrt2) * q.imK).coeff 0 = 0
     exact Polynomial.coeff_X_mul_zero q.imK
 
-lemma qcoeff_gt (q : QP) {n : ℕ} (hn : qdeg q < n) : qcoeff q n = 0 := by
+lemma q77 (q : QP) {n : ℕ} (hn : qdeg q < n) : q72 q n = 0 := by
   exact QuaternionAlgebra.ext
-    (Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt (qdeg_re_le q) hn))
-    (Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt (qdeg_imI_le q) hn))
-    (Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt (qdeg_imJ_le q) hn))
-    (Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt (qdeg_imK_le q) hn))
+    (Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt (q87 q) hn))
+    (Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt (q83 q) hn))
+    (Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt (q84 q) hn))
+    (Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt (q85 q) hn))
 
-lemma qcoeff_X_smul_gt (q : QP) {n : ℕ} (hn : qdeg q + 1 < n) :
-    qcoeff ((Polynomial.X : Polynomial QSqrt2) • q) n = 0 := by
+lemma q74 (q : QP) {n : ℕ} (hn : qdeg q + 1 < n) :
+    q72 ((Polynomial.X : Polynomial QSqrt2) • q) n = 0 := by
   cases n with
-  | zero => exact qcoeff_X_smul_zero q
+  | zero => exact q75 q
   | succ m =>
-    rw [qcoeff_X_smul]
-    exact qcoeff_gt q (by omega)
+    rw [q73]
+    exact q77 q (by omega)
 
-lemma qcoeff_sigmaQP (q : QP) (n : ℕ) :
-    qcoeff (sigmaQP q) n = mapQ QSqrt2.sigmaQ.toRingHom (qcoeff q n) := by
-  have h1 : (qcoeff (sigmaQP q) n).re = (mapQ QSqrt2.sigmaQ.toRingHom (qcoeff q n)).re := by
-    rw [re_mapQ]; simp [qcoeff, sigmaQP, sigmaP, Polynomial.coeff_map]
-  have h2 : (qcoeff (sigmaQP q) n).imI = (mapQ QSqrt2.sigmaQ.toRingHom (qcoeff q n)).imI := by
-    rw [imI_mapQ]; simp [qcoeff, sigmaQP, sigmaP, Polynomial.coeff_map]
-  have h3 : (qcoeff (sigmaQP q) n).imJ = (mapQ QSqrt2.sigmaQ.toRingHom (qcoeff q n)).imJ := by
-    rw [imJ_mapQ]; simp [qcoeff, sigmaQP, sigmaP, Polynomial.coeff_map]
-  have h4 : (qcoeff (sigmaQP q) n).imK = (mapQ QSqrt2.sigmaQ.toRingHom (qcoeff q n)).imK := by
-    rw [imK_mapQ]; simp [qcoeff, sigmaQP, sigmaP, Polynomial.coeff_map]
+lemma q81 (q : QP) (n : ℕ) :
+    q72 (q128 q) n = mapQ QSqrt2.q127.toRingHom (q72 q n) := by
+  have h1 : (q72 (q128 q) n).re = (mapQ QSqrt2.q127.toRingHom (q72 q n)).re := by
+    rw [q104]; simp [q72, q128, q122, Polynomial.coeff_map]
+  have h2 : (q72 (q128 q) n).imI = (mapQ QSqrt2.q127.toRingHom (q72 q n)).imI := by
+    rw [q35]; simp [q72, q128, q122, Polynomial.coeff_map]
+  have h3 : (q72 (q128 q) n).imJ = (mapQ QSqrt2.q127.toRingHom (q72 q n)).imJ := by
+    rw [q37]; simp [q72, q128, q122, Polynomial.coeff_map]
+  have h4 : (q72 (q128 q) n).imK = (mapQ QSqrt2.q127.toRingHom (q72 q n)).imK := by
+    rw [q39]; simp [q72, q128, q122, Polynomial.coeff_map]
   exact QuaternionAlgebra.ext h1 h2 h3 h4
 
-lemma qdeg_sigmaQP (q : QP) : qdeg (sigmaQP q) = qdeg q := by
-  simp only [qdeg, sigmaQP, re_mapQ, imI_mapQ, imJ_mapQ, imK_mapQ, RingEquiv.toRingHom_eq_coe]
-  have hnd : ∀ p : Polynomial QSqrt2, (sigmaP p).natDegree = p.natDegree := fun p =>
-    Polynomial.natDegree_map_eq_of_injective QSqrt2.sigmaQ.injective p
+lemma q88 (q : QP) : qdeg (q128 q) = qdeg q := by
+  simp only [qdeg, q128, q104, q35, q37, q39, RingEquiv.toRingHom_eq_coe]
+  have hnd : ∀ p : Polynomial QSqrt2, (q122 p).natDegree = p.natDegree := fun p =>
+    Polynomial.natDegree_map_eq_of_injective QSqrt2.q127.injective p
   simp [hnd]
 
-lemma sigmaQP_ne_zero {q : QP} (hq : q ≠ 0) : sigmaQP q ≠ 0 := by
+lemma q129 {q : QP} (hq : q ≠ 0) : q128 q ≠ 0 := by
   intro h
   apply hq
   exact QuaternionAlgebra.ext
-    (sigmaP.injective (by simpa [sigmaQP] using congrArg QuaternionAlgebra.re h))
-    (sigmaP.injective (by simpa [sigmaQP] using congrArg QuaternionAlgebra.imI h))
-    (sigmaP.injective (by simpa [sigmaQP] using congrArg QuaternionAlgebra.imJ h))
-    (sigmaP.injective (by simpa [sigmaQP] using congrArg QuaternionAlgebra.imK h))
+    (q122.injective (by simpa [q128] using congrArg QuaternionAlgebra.re h))
+    (q122.injective (by simpa [q128] using congrArg QuaternionAlgebra.imI h))
+    (q122.injective (by simpa [q128] using congrArg QuaternionAlgebra.imJ h))
+    (q122.injective (by simpa [q128] using congrArg QuaternionAlgebra.imK h))
 
-private lemma poly_mul_coeff_eq {a b : Polynomial QSqrt2} {N1 N2 : ℕ}
+private lemma q69 {a b : Polynomial QSqrt2} {N1 N2 : ℕ}
     (ha : a.natDegree ≤ N1) (hb : b.natDegree ≤ N2) :
     (a * b).coeff (N1 + N2) = a.coeff N1 * b.coeff N2 := by
   rw [Polynomial.coeff_mul, Finset.sum_eq_single (N1, N2)]
@@ -829,7 +829,7 @@ private lemma poly_mul_coeff_eq {a b : Polynomial QSqrt2} {N1 N2 : ℕ}
       rw [Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hb hj), mul_zero]
   · simp
 
-private lemma poly_mul_coeff_gt {a b : Polynomial QSqrt2} {N1 N2 n : ℕ}
+private lemma q70 {a b : Polynomial QSqrt2} {N1 N2 n : ℕ}
     (ha : a.natDegree ≤ N1) (hb : b.natDegree ≤ N2) (hn : N1 + N2 < n) :
     (a * b).coeff n = 0 := by
   rw [Polynomial.coeff_mul, Finset.sum_eq_zero]
@@ -840,71 +840,71 @@ private lemma poly_mul_coeff_gt {a b : Polynomial QSqrt2} {N1 N2 n : ℕ}
   · have hj : N2 < j := by omega
     rw [Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hb hj), mul_zero]
 
-lemma qcoeff_mul_eq (p q : QP) :
-    qcoeff (p * q) (qdeg p + qdeg q) = qcoeff p (qdeg p) * qcoeff q (qdeg q) := by
-  have h1 : (qcoeff (p * q) (qdeg p + qdeg q)).re = (qcoeff p (qdeg p) * qcoeff q (qdeg q)).re := by
-    rw [Quaternion.re_mul (qcoeff p (qdeg p)) (qcoeff q (qdeg q))]
-    dsimp [qcoeff]
+lemma q78 (p q : QP) :
+    q72 (p * q) (qdeg p + qdeg q) = q72 p (qdeg p) * q72 q (qdeg q) := by
+  have h1 : (q72 (p * q) (qdeg p + qdeg q)).re = (q72 p (qdeg p) * q72 q (qdeg q)).re := by
+    rw [Quaternion.re_mul (q72 p (qdeg p)) (q72 q (qdeg q))]
+    dsimp [q72]
     rw [Quaternion.re_mul p q]
-    simp [poly_mul_coeff_eq (qdeg_re_le p) (qdeg_re_le q),
-      poly_mul_coeff_eq (qdeg_imI_le p) (qdeg_imI_le q),
-      poly_mul_coeff_eq (qdeg_imJ_le p) (qdeg_imJ_le q),
-      poly_mul_coeff_eq (qdeg_imK_le p) (qdeg_imK_le q)]
-  have h2 : (qcoeff (p * q) (qdeg p + qdeg q)).imI = (qcoeff p (qdeg p) * qcoeff q (qdeg q)).imI := by
-    rw [Quaternion.imI_mul (qcoeff p (qdeg p)) (qcoeff q (qdeg q))]
-    dsimp [qcoeff]
+    simp [q69 (q87 p) (q87 q),
+      q69 (q83 p) (q83 q),
+      q69 (q84 p) (q84 q),
+      q69 (q85 p) (q85 q)]
+  have h2 : (q72 (p * q) (qdeg p + qdeg q)).imI = (q72 p (qdeg p) * q72 q (qdeg q)).imI := by
+    rw [Quaternion.imI_mul (q72 p (qdeg p)) (q72 q (qdeg q))]
+    dsimp [q72]
     rw [Quaternion.imI_mul p q]
-    simp [poly_mul_coeff_eq (qdeg_re_le p) (qdeg_imI_le q),
-      poly_mul_coeff_eq (qdeg_imI_le p) (qdeg_re_le q),
-      poly_mul_coeff_eq (qdeg_imJ_le p) (qdeg_imK_le q),
-      poly_mul_coeff_eq (qdeg_imK_le p) (qdeg_imJ_le q)]
-  have h3 : (qcoeff (p * q) (qdeg p + qdeg q)).imJ = (qcoeff p (qdeg p) * qcoeff q (qdeg q)).imJ := by
-    rw [Quaternion.imJ_mul (qcoeff p (qdeg p)) (qcoeff q (qdeg q))]
-    dsimp [qcoeff]
+    simp [q69 (q87 p) (q83 q),
+      q69 (q83 p) (q87 q),
+      q69 (q84 p) (q85 q),
+      q69 (q85 p) (q84 q)]
+  have h3 : (q72 (p * q) (qdeg p + qdeg q)).imJ = (q72 p (qdeg p) * q72 q (qdeg q)).imJ := by
+    rw [Quaternion.imJ_mul (q72 p (qdeg p)) (q72 q (qdeg q))]
+    dsimp [q72]
     rw [Quaternion.imJ_mul p q]
-    simp [poly_mul_coeff_eq (qdeg_re_le p) (qdeg_imJ_le q),
-      poly_mul_coeff_eq (qdeg_imI_le p) (qdeg_imK_le q),
-      poly_mul_coeff_eq (qdeg_imJ_le p) (qdeg_re_le q),
-      poly_mul_coeff_eq (qdeg_imK_le p) (qdeg_imI_le q)]
-  have h4 : (qcoeff (p * q) (qdeg p + qdeg q)).imK = (qcoeff p (qdeg p) * qcoeff q (qdeg q)).imK := by
-    rw [Quaternion.imK_mul (qcoeff p (qdeg p)) (qcoeff q (qdeg q))]
-    dsimp [qcoeff]
+    simp [q69 (q87 p) (q84 q),
+      q69 (q83 p) (q85 q),
+      q69 (q84 p) (q87 q),
+      q69 (q85 p) (q83 q)]
+  have h4 : (q72 (p * q) (qdeg p + qdeg q)).imK = (q72 p (qdeg p) * q72 q (qdeg q)).imK := by
+    rw [Quaternion.imK_mul (q72 p (qdeg p)) (q72 q (qdeg q))]
+    dsimp [q72]
     rw [Quaternion.imK_mul p q]
-    simp [poly_mul_coeff_eq (qdeg_re_le p) (qdeg_imK_le q),
-      poly_mul_coeff_eq (qdeg_imI_le p) (qdeg_imJ_le q),
-      poly_mul_coeff_eq (qdeg_imJ_le p) (qdeg_imI_le q),
-      poly_mul_coeff_eq (qdeg_imK_le p) (qdeg_re_le q)]
+    simp [q69 (q87 p) (q85 q),
+      q69 (q83 p) (q84 q),
+      q69 (q84 p) (q83 q),
+      q69 (q85 p) (q87 q)]
   exact QuaternionAlgebra.ext h1 h2 h3 h4
 
-lemma qcoeff_mul_gt (p q : QP) {n : ℕ} (hn : qdeg p + qdeg q < n) :
-    qcoeff (p * q) n = 0 := by
+lemma q79 (p q : QP) {n : ℕ} (hn : qdeg p + qdeg q < n) :
+    q72 (p * q) n = 0 := by
   refine QuaternionAlgebra.ext ?_ ?_ ?_ ?_
-  · dsimp [qcoeff]
+  · dsimp [q72]
     rw [Quaternion.re_mul p q]
-    simp [poly_mul_coeff_gt (qdeg_re_le p) (qdeg_re_le q) hn,
-      poly_mul_coeff_gt (qdeg_imI_le p) (qdeg_imI_le q) hn,
-      poly_mul_coeff_gt (qdeg_imJ_le p) (qdeg_imJ_le q) hn,
-      poly_mul_coeff_gt (qdeg_imK_le p) (qdeg_imK_le q) hn]
-  · dsimp [qcoeff]
+    simp [q70 (q87 p) (q87 q) hn,
+      q70 (q83 p) (q83 q) hn,
+      q70 (q84 p) (q84 q) hn,
+      q70 (q85 p) (q85 q) hn]
+  · dsimp [q72]
     rw [Quaternion.imI_mul p q]
-    simp [poly_mul_coeff_gt (qdeg_re_le p) (qdeg_imI_le q) hn,
-      poly_mul_coeff_gt (qdeg_imI_le p) (qdeg_re_le q) hn,
-      poly_mul_coeff_gt (qdeg_imJ_le p) (qdeg_imK_le q) hn,
-      poly_mul_coeff_gt (qdeg_imK_le p) (qdeg_imJ_le q) hn]
-  · dsimp [qcoeff]
+    simp [q70 (q87 p) (q83 q) hn,
+      q70 (q83 p) (q87 q) hn,
+      q70 (q84 p) (q85 q) hn,
+      q70 (q85 p) (q84 q) hn]
+  · dsimp [q72]
     rw [Quaternion.imJ_mul p q]
-    simp [poly_mul_coeff_gt (qdeg_re_le p) (qdeg_imJ_le q) hn,
-      poly_mul_coeff_gt (qdeg_imI_le p) (qdeg_imK_le q) hn,
-      poly_mul_coeff_gt (qdeg_imJ_le p) (qdeg_re_le q) hn,
-      poly_mul_coeff_gt (qdeg_imK_le p) (qdeg_imI_le q) hn]
-  · dsimp [qcoeff]
+    simp [q70 (q87 p) (q84 q) hn,
+      q70 (q83 p) (q85 q) hn,
+      q70 (q84 p) (q87 q) hn,
+      q70 (q85 p) (q83 q) hn]
+  · dsimp [q72]
     rw [Quaternion.imK_mul p q]
-    simp [poly_mul_coeff_gt (qdeg_re_le p) (qdeg_imK_le q) hn,
-      poly_mul_coeff_gt (qdeg_imI_le p) (qdeg_imJ_le q) hn,
-      poly_mul_coeff_gt (qdeg_imJ_le p) (qdeg_imI_le q) hn,
-      poly_mul_coeff_gt (qdeg_imK_le p) (qdeg_re_le q) hn]
+    simp [q70 (q87 p) (q85 q) hn,
+      q70 (q83 p) (q84 q) hn,
+      q70 (q84 p) (q83 q) hn,
+      q70 (q85 p) (q87 q) hn]
 
-lemma qdeg_mul_le (p q : QP) : qdeg (p * q) ≤ qdeg p + qdeg q := by
+lemma q86 (p q : QP) : qdeg (p * q) ≤ qdeg p + qdeg q := by
   have hle : ∀ a : Polynomial QSqrt2,
       (∀ n, qdeg p + qdeg q < n → a.coeff n = 0) → a.natDegree ≤ qdeg p + qdeg q := by
     intro a ha
@@ -914,12 +914,12 @@ lemma qdeg_mul_le (p q : QP) : qdeg (p * q) ≤ qdeg p + qdeg q := by
     · simp [ha0] at hgt
     · exact Polynomial.leadingCoeff_ne_zero.mpr ha0 (ha a.natDegree hgt)
   refine max_le (max_le (hle _ ?_) (hle _ ?_)) (max_le (hle _ ?_) (hle _ ?_))
-  · intro n hn; exact congrArg QuaternionAlgebra.re (qcoeff_mul_gt p q hn)
-  · intro n hn; exact congrArg QuaternionAlgebra.imI (qcoeff_mul_gt p q hn)
-  · intro n hn; exact congrArg QuaternionAlgebra.imJ (qcoeff_mul_gt p q hn)
-  · intro n hn; exact congrArg QuaternionAlgebra.imK (qcoeff_mul_gt p q hn)
+  · intro n hn; exact congrArg QuaternionAlgebra.re (q79 p q hn)
+  · intro n hn; exact congrArg QuaternionAlgebra.imI (q79 p q hn)
+  · intro n hn; exact congrArg QuaternionAlgebra.imJ (q79 p q hn)
+  · intro n hn; exact congrArg QuaternionAlgebra.imK (q79 p q hn)
 
-lemma qcoeff_qdeg_ne_zero {q : QP} (hq : q ≠ 0) : qcoeff q (qdeg q) ≠ 0 := by
+lemma q80 {q : QP} (hq : q ≠ 0) : q72 q (qdeg q) ≠ 0 := by
   intro hcz
   have hzero_of : ∀ p : Polynomial QSqrt2, p.natDegree = qdeg q → p.coeff (qdeg q) = 0 → p = 0 := by
     intro p hp hpc
@@ -933,10 +933,10 @@ lemma qcoeff_qdeg_ne_zero {q : QP} (hq : q ≠ 0) : qcoeff q (qdeg q) ≠ 0 := b
   by_cases hN : qdeg q = 0
   · apply hq
     exact QuaternionAlgebra.ext
-      (hzero_of q.re (by have := qdeg_re_le q; omega) c0)
-      (hzero_of q.imI (by have := qdeg_imI_le q; omega) c1)
-      (hzero_of q.imJ (by have := qdeg_imJ_le q; omega) c2)
-      (hzero_of q.imK (by have := qdeg_imK_le q; omega) c3)
+      (hzero_of q.re (by have := q87 q; omega) c0)
+      (hzero_of q.imI (by have := q83 q; omega) c1)
+      (hzero_of q.imJ (by have := q84 q; omega) c2)
+      (hzero_of q.imK (by have := q85 q; omega) c3)
   · have hpos : q.re.natDegree = qdeg q ∨ q.imI.natDegree = qdeg q ∨
         q.imJ.natDegree = qdeg q ∨ q.imK.natDegree = qdeg q := by
       dsimp [qdeg]; omega
@@ -946,14 +946,14 @@ lemma qcoeff_qdeg_ne_zero {q : QP} (hq : q ≠ 0) : qcoeff q (qdeg q) ≠ 0 := b
     · exact absurd (hzero_of q.imJ hp c2) (fun h0 => by simp [h0] at hp; exact hN hp.symm)
     · exact absurd (hzero_of q.imK hp c3) (fun h0 => by simp [h0] at hp; exact hN hp.symm)
 
-lemma mulDP_ne_zero {x y : DPoly} (hx : x ≠ ⟨0, 0⟩) (hy : y ≠ ⟨0, 0⟩) :
-    mulDP x y ≠ ⟨0, 0⟩ := by
+lemma q61 {x y : DPoly} (hx : x ≠ ⟨0, 0⟩) (hy : y ≠ ⟨0, 0⟩) :
+    q60 x y ≠ ⟨0, 0⟩ := by
   classical
   intro hmul
   have hf := congrArg DPoly.fst hmul
   have hs := congrArg DPoly.snd hmul
-  have hfc : x.fst * y.fst + (Polynomial.X : Polynomial QSqrt2) • (x.snd * sigmaQP y.snd) = 0 := hf
-  have hsc : x.fst * y.snd + x.snd * sigmaQP y.fst = 0 := hs
+  have hfc : x.fst * y.fst + (Polynomial.X : Polynomial QSqrt2) • (x.snd * q128 y.snd) = 0 := hf
+  have hsc : x.fst * y.snd + x.snd * q128 y.fst = 0 := hs
   let wx1 : ℕ := if x.fst = 0 then 0 else 2 * qdeg x.fst + 1
   let wx2 : ℕ := if x.snd = 0 then 0 else 2 * qdeg x.snd + 2
   let wy1 : ℕ := if y.fst = 0 then 0 else 2 * qdeg y.fst + 1
@@ -966,24 +966,24 @@ lemma mulDP_ne_zero {x y : DPoly} (hx : x ≠ ⟨0, 0⟩) (hy : y ≠ ⟨0, 0⟩
   · -- Both first-dominant (odd + odd -> fst at qdeg x.fst + qdeg y.fst)
     have hxf0 : x.fst ≠ 0 := by intro h0; dsimp [wx1] at hxf; rw [if_pos h0] at hxf; omega
     have hyf0 : y.fst ≠ 0 := by intro h0; dsimp [wy1] at hyf; rw [if_pos h0] at hyf; omega
-    have hc := congrArg (fun q => qcoeff q (qdeg x.fst + qdeg y.fst)) hfc
-    rw [qcoeff_add, qcoeff_mul_eq] at hc
-    have hvan : qcoeff ((Polynomial.X : Polynomial QSqrt2) • (x.snd * sigmaQP y.snd))
+    have hc := congrArg (fun q => q72 q (qdeg x.fst + qdeg y.fst)) hfc
+    rw [q76, q78] at hc
+    have hvan : q72 ((Polynomial.X : Polynomial QSqrt2) • (x.snd * q128 y.snd))
         (qdeg x.fst + qdeg y.fst) = 0 := by
       by_cases hxs0 : x.snd = 0
-      · rw [hxs0, zero_mul, smul_zero, qcoeff_zero]
+      · rw [hxs0, zero_mul, smul_zero, q82]
       · by_cases hys0 : y.snd = 0
-        · rw [hys0, map_zero, mul_zero, smul_zero, qcoeff_zero]
+        · rw [hys0, map_zero, mul_zero, smul_zero, q82]
         · have hxdeg : qdeg x.snd + 1 ≤ qdeg x.fst := by
             dsimp [wx1, wx2] at hxf; rw [if_neg hxf0, if_neg hxs0] at hxf; omega
           have hydeg : qdeg y.snd + 1 ≤ qdeg y.fst := by
             dsimp [wy1, wy2] at hyf; rw [if_neg hyf0, if_neg hys0] at hyf; omega
-          apply qcoeff_X_smul_gt
-          have := qdeg_mul_le x.snd (sigmaQP y.snd)
-          rw [qdeg_sigmaQP] at this
+          apply q74
+          have := q86 x.snd (q128 y.snd)
+          rw [q88] at this
           omega
-    rw [hvan, add_zero, qcoeff_zero] at hc
-    exact quatSqrt2_mul_ne_zero (qcoeff_qdeg_ne_zero hxf0) (qcoeff_qdeg_ne_zero hyf0) hc
+    rw [hvan, add_zero, q82] at hc
+    exact q102 (q80 hxf0) (q80 hyf0) hc
   · -- x first-dominant, y second-dominant (odd + even -> snd at qdeg x.fst + qdeg y.snd)
     have hxf0 : x.fst ≠ 0 := by intro h0; dsimp [wx1] at hxf; rw [if_pos h0] at hxf; omega
     have hys0 : y.snd ≠ 0 := by
@@ -997,18 +997,18 @@ lemma mulDP_ne_zero {x y : DPoly} (hx : x ≠ ⟨0, 0⟩) (hy : y ≠ ⟨0, 0⟩
       by_cases hyf0 : y.fst = 0
       · simp [hyf0, qdeg]
       · dsimp [wy1, wy2] at hyf; rw [if_neg hyf0, if_neg hys0] at hyf; omega
-    have hc := congrArg (fun q => qcoeff q (qdeg x.fst + qdeg y.snd)) hsc
-    rw [qcoeff_add, qcoeff_mul_eq] at hc
-    have hvan : qcoeff (x.snd * sigmaQP y.fst) (qdeg x.fst + qdeg y.snd) = 0 := by
+    have hc := congrArg (fun q => q72 q (qdeg x.fst + qdeg y.snd)) hsc
+    rw [q76, q78] at hc
+    have hvan : q72 (x.snd * q128 y.fst) (qdeg x.fst + qdeg y.snd) = 0 := by
       by_cases hxs0 : x.snd = 0
-      · rw [hxs0, zero_mul, qcoeff_zero]
+      · rw [hxs0, zero_mul, q82]
       · have hxdeg : qdeg x.snd + 1 ≤ qdeg x.fst := by
           dsimp [wx1, wx2] at hxf; rw [if_neg hxf0, if_neg hxs0] at hxf; omega
-        apply qcoeff_mul_gt
-        rw [qdeg_sigmaQP]
+        apply q79
+        rw [q88]
         omega
-    rw [hvan, add_zero, qcoeff_zero] at hc
-    exact quatSqrt2_mul_ne_zero (qcoeff_qdeg_ne_zero hxf0) (qcoeff_qdeg_ne_zero hys0) hc
+    rw [hvan, add_zero, q82] at hc
+    exact q102 (q80 hxf0) (q80 hys0) hc
   · -- x second-dominant, y first-dominant (even + odd -> snd at qdeg x.snd + qdeg y.fst)
     have hxs0 : x.snd ≠ 0 := by
       intro h0
@@ -1022,22 +1022,22 @@ lemma mulDP_ne_zero {x y : DPoly} (hx : x ≠ ⟨0, 0⟩) (hy : y ≠ ⟨0, 0⟩
       by_cases hxf0 : x.fst = 0
       · simp [hxf0, qdeg]
       · dsimp [wx1, wx2] at hxf; rw [if_neg hxf0, if_neg hxs0] at hxf; omega
-    have hc := congrArg (fun q => qcoeff q (qdeg x.snd + qdeg y.fst)) hsc
-    have hq := qcoeff_mul_eq x.snd (sigmaQP y.fst)
-    rw [qdeg_sigmaQP] at hq
-    rw [qcoeff_add, hq] at hc
-    have hvan : qcoeff (x.fst * y.snd) (qdeg x.snd + qdeg y.fst) = 0 := by
+    have hc := congrArg (fun q => q72 q (qdeg x.snd + qdeg y.fst)) hsc
+    have hq := q78 x.snd (q128 y.fst)
+    rw [q88] at hq
+    rw [q76, hq] at hc
+    have hvan : q72 (x.fst * y.snd) (qdeg x.snd + qdeg y.fst) = 0 := by
       by_cases hys0 : y.snd = 0
-      · rw [hys0, mul_zero, qcoeff_zero]
+      · rw [hys0, mul_zero, q82]
       · have hydeg : qdeg y.snd + 1 ≤ qdeg y.fst := by
           dsimp [wy1, wy2] at hyf; rw [if_neg hyf0, if_neg hys0] at hyf; omega
-        apply qcoeff_mul_gt
+        apply q79
         omega
-    rw [hvan, zero_add, qcoeff_zero] at hc
-    have hsig : qcoeff (sigmaQP y.fst) (qdeg (sigmaQP y.fst)) ≠ 0 :=
-      qcoeff_qdeg_ne_zero (sigmaQP_ne_zero hyf0)
-    rw [qdeg_sigmaQP] at hsig
-    exact quatSqrt2_mul_ne_zero (qcoeff_qdeg_ne_zero hxs0) hsig hc
+    rw [hvan, zero_add, q82] at hc
+    have hsig : q72 (q128 y.fst) (qdeg (q128 y.fst)) ≠ 0 :=
+      q80 (q129 hyf0)
+    rw [q88] at hsig
+    exact q102 (q80 hxs0) hsig hc
   · -- Both second-dominant (even + even -> fst at qdeg x.snd + qdeg y.snd + 1)
     have hxs0 : x.snd ≠ 0 := by
       intro h0
@@ -1061,55 +1061,55 @@ lemma mulDP_ne_zero {x y : DPoly} (hx : x ≠ ⟨0, 0⟩) (hy : y ≠ ⟨0, 0⟩
       by_cases hyf0 : y.fst = 0
       · simp [hyf0, qdeg]
       · dsimp [wy1, wy2] at hyf; rw [if_neg hyf0, if_neg hys0] at hyf; omega
-    have hc := congrArg (fun q => qcoeff q (qdeg x.snd + qdeg y.snd + 1)) hfc
-    have hq := qcoeff_mul_eq x.snd (sigmaQP y.snd)
-    rw [qdeg_sigmaQP] at hq
-    rw [qcoeff_add, qcoeff_X_smul, hq] at hc
-    have hvan : qcoeff (x.fst * y.fst) (qdeg x.snd + qdeg y.snd + 1) = 0 := by
-      apply qcoeff_mul_gt
+    have hc := congrArg (fun q => q72 q (qdeg x.snd + qdeg y.snd + 1)) hfc
+    have hq := q78 x.snd (q128 y.snd)
+    rw [q88] at hq
+    rw [q76, q73, hq] at hc
+    have hvan : q72 (x.fst * y.fst) (qdeg x.snd + qdeg y.snd + 1) = 0 := by
+      apply q79
       omega
-    rw [hvan, zero_add, qcoeff_zero] at hc
-    have hsig : qcoeff (sigmaQP y.snd) (qdeg (sigmaQP y.snd)) ≠ 0 :=
-      qcoeff_qdeg_ne_zero (sigmaQP_ne_zero hys0)
-    rw [qdeg_sigmaQP] at hsig
-    exact quatSqrt2_mul_ne_zero (qcoeff_qdeg_ne_zero hxs0) hsig hc
+    rw [hvan, zero_add, q82] at hc
+    have hsig : q72 (q128 y.snd) (qdeg (q128 y.snd)) ≠ 0 :=
+      q80 (q129 hys0)
+    rw [q88] at hsig
+    exact q102 (q80 hxs0) hsig hc
 
-noncomputable def sd (f : F2) : Polynomial QSqrt2 := f.denom * sigmaP f.denom
+noncomputable def sd (f : F2) : Polynomial QSqrt2 := f.denom * q122 f.denom
 
-lemma sd_ne_zero (f : F2) : sd f ≠ 0 :=
-  mul_ne_zero (RatFunc.denom_ne_zero f) (fun h => RatFunc.denom_ne_zero f (sigmaP.injective (by simpa using h)))
+lemma q113 (f : F2) : sd f ≠ 0 :=
+  mul_ne_zero (RatFunc.denom_ne_zero f) (fun h => RatFunc.denom_ne_zero f (q122.injective (by simpa using h)))
 
-lemma sd_fixed (f : F2) : sigmaP (sd f) = sd f := by
+lemma q112 (f : F2) : q122 (sd f) = sd f := by
   simp [sd, map_mul, mul_comm]
 
-lemma sd_clear (f : F2) (d : Polynomial QSqrt2) (hd : sd f ∣ d) :
+lemma q111 (f : F2) (d : Polynomial QSqrt2) (hd : sd f ∣ d) :
     ∃ p : Polynomial QSqrt2, algebraMap (Polynomial QSqrt2) F2 d * f = algebraMap (Polynomial QSqrt2) F2 p := by
   rcases hd with ⟨m, hdm⟩
-  refine ⟨m * f.num * sigmaP f.denom, ?_⟩
+  refine ⟨m * f.num * q122 f.denom, ?_⟩
   have hfn : algebraMap (Polynomial QSqrt2) F2 f.denom * f = algebraMap (Polynomial QSqrt2) F2 f.num := by
     conv_lhs => arg 2; rw [← RatFunc.num_div_denom f]
     rw [mul_div_cancel₀ _ (RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero f))]
   rw [hdm, sd]
   simp only [map_mul]
-  calc algebraMap _ F2 f.denom * algebraMap _ F2 (sigmaP f.denom) * algebraMap _ F2 m * f
-      = algebraMap _ F2 (sigmaP f.denom) * algebraMap _ F2 m * (algebraMap _ F2 f.denom * f) := by ring
-    _ = algebraMap _ F2 (sigmaP f.denom) * algebraMap _ F2 m * algebraMap _ F2 f.num := by rw [hfn]
-    _ = algebraMap _ F2 m * algebraMap _ F2 f.num * algebraMap _ F2 (sigmaP f.denom) := by ring
+  calc algebraMap _ F2 f.denom * algebraMap _ F2 (q122 f.denom) * algebraMap _ F2 m * f
+      = algebraMap _ F2 (q122 f.denom) * algebraMap _ F2 m * (algebraMap _ F2 f.denom * f) := by ring
+    _ = algebraMap _ F2 (q122 f.denom) * algebraMap _ F2 m * algebraMap _ F2 f.num := by rw [hfn]
+    _ = algebraMap _ F2 m * algebraMap _ F2 f.num * algebraMap _ F2 (q122 f.denom) := by ring
 
-lemma clear_quat (q : Q) :
+lemma q6 (q : Q) :
     ∃ (d : Polynomial QSqrt2) (qp : QP),
-      d ≠ 0 ∧ sigmaP d = d ∧
+      d ≠ 0 ∧ q122 d = d ∧
       mapQ (algebraMap (Polynomial QSqrt2) F2) qp = algebraMap (Polynomial QSqrt2) F2 d • q := by
   refine ⟨sd q.re * sd q.imI * sd q.imJ * sd q.imK, ?_⟩
   have hd_ne : sd q.re * sd q.imI * sd q.imJ * sd q.imK ≠ 0 :=
-    mul_ne_zero (mul_ne_zero (mul_ne_zero (sd_ne_zero _) (sd_ne_zero _)) (sd_ne_zero _)) (sd_ne_zero _)
-  have hd_fix : sigmaP (sd q.re * sd q.imI * sd q.imJ * sd q.imK) =
+    mul_ne_zero (mul_ne_zero (mul_ne_zero (q113 _) (q113 _)) (q113 _)) (q113 _)
+  have hd_fix : q122 (sd q.re * sd q.imI * sd q.imJ * sd q.imK) =
       sd q.re * sd q.imI * sd q.imJ * sd q.imK := by
-    simp [map_mul, sd_fixed]
-  rcases sd_clear q.re _ (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_right _ _) _) _) with ⟨p1, hp1⟩
-  rcases sd_clear q.imI _ (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_left _ _) _) _) with ⟨p2, hp2⟩
-  rcases sd_clear q.imJ _ (dvd_mul_of_dvd_left (dvd_mul_left _ _) _) with ⟨p3, hp3⟩
-  rcases sd_clear q.imK _ (dvd_mul_left _ _) with ⟨p4, hp4⟩
+    simp [map_mul, q112]
+  rcases q111 q.re _ (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_right _ _) _) _) with ⟨p1, hp1⟩
+  rcases q111 q.imI _ (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_left _ _) _) _) with ⟨p2, hp2⟩
+  rcases q111 q.imJ _ (dvd_mul_of_dvd_left (dvd_mul_left _ _) _) with ⟨p3, hp3⟩
+  rcases q111 q.imK _ (dvd_mul_left _ _) with ⟨p4, hp4⟩
   refine ⟨⟨p1, p2, p3, p4⟩, hd_ne, hd_fix, ?_⟩
   ext
   · exact hp1.symm
@@ -1117,30 +1117,30 @@ lemma clear_quat (q : Q) :
   · exact hp3.symm
   · exact hp4.symm
 
-lemma clear_DAlg (x : DAlg) :
+lemma q5 (x : DAlg) :
     ∃ (d : Polynomial QSqrt2) (xp : DPoly),
-      d ≠ 0 ∧ sigmaP d = d ∧
-      toDAlg xp = ⟨algebraMap (Polynomial QSqrt2) F2 d • x.fst,
+      d ≠ 0 ∧ q122 d = d ∧
+      q146 xp = ⟨algebraMap (Polynomial QSqrt2) F2 d • x.fst,
         algebraMap (Polynomial QSqrt2) F2 d • x.snd⟩ := by
-  rcases clear_quat x.fst with ⟨d1, qp1, hd1_ne, hd1_fix, hq1⟩
-  rcases clear_quat x.snd with ⟨d2, qp2, hd2_ne, hd2_fix, hq2⟩
+  rcases q6 x.fst with ⟨d1, qp1, hd1_ne, hd1_fix, hq1⟩
+  rcases q6 x.snd with ⟨d2, qp2, hd2_ne, hd2_fix, hq2⟩
   refine ⟨d1 * d2, ⟨d2 • qp1, d1 • qp2⟩,
     mul_ne_zero hd1_ne hd2_ne, by simp [map_mul, hd1_fix, hd2_fix], ?_⟩
   apply ext
-  · simp only [toDAlg, mapQ_smul, hq1, map_mul]
+  · simp only [q146, q57, hq1, map_mul]
     rw [mul_comm (algebraMap _ F2 d1) (algebraMap _ F2 d2), mul_smul]
-  · simp only [toDAlg, mapQ_smul, hq2, map_mul]
+  · simp only [q146, q57, hq2, map_mul]
     rw [mul_smul]
 
-lemma mul_eq_zero_iff (x y : DAlg) (h : x * y = 0) : x = 0 ∨ y = 0 := by
+lemma q63 (x y : DAlg) (h : x * y = 0) : x = 0 ∨ y = 0 := by
   by_contra hne
   push Not at hne
-  rcases clear_DAlg x with ⟨dx, xp, hdx, hdx_fix, hxp⟩
-  rcases clear_DAlg y with ⟨dy, yp, hdy, hdy_fix, hyp⟩
+  rcases q5 x with ⟨dx, xp, hdx, hdx_fix, hxp⟩
+  rcases q5 y with ⟨dy, yp, hdy, hdy_fix, hyp⟩
   have hxp0 : xp ≠ ⟨0, 0⟩ := by
     intro h0
     rw [h0] at hxp
-    have h0' : toDAlg ⟨0, 0⟩ = 0 := (toDAlg_eq_zero_iff ⟨0, 0⟩).mpr rfl
+    have h0' : q146 ⟨0, 0⟩ = 0 := (q147 ⟨0, 0⟩).mpr rfl
     rw [h0'] at hxp
     have hda : algebraMap (Polynomial QSqrt2) F2 dx ≠ 0 := RatFunc.algebraMap_ne_zero hdx
     have hf0 : algebraMap (Polynomial QSqrt2) F2 dx • x.fst = 0 :=
@@ -1154,7 +1154,7 @@ lemma mul_eq_zero_iff (x y : DAlg) (h : x * y = 0) : x = 0 ∨ y = 0 := by
   have hyp0 : yp ≠ ⟨0, 0⟩ := by
     intro h0
     rw [h0] at hyp
-    have h0' : toDAlg ⟨0, 0⟩ = 0 := (toDAlg_eq_zero_iff ⟨0, 0⟩).mpr rfl
+    have h0' : q146 ⟨0, 0⟩ = 0 := (q147 ⟨0, 0⟩).mpr rfl
     rw [h0'] at hyp
     have hda : algebraMap (Polynomial QSqrt2) F2 dy ≠ 0 := RatFunc.algebraMap_ne_zero hdy
     have hf0 : algebraMap (Polynomial QSqrt2) F2 dy • y.fst = 0 :=
@@ -1173,58 +1173,58 @@ lemma mul_eq_zero_iff (x y : DAlg) (h : x * y = 0) : x = 0 ∨ y = 0 := by
     intro r s a; ext <;> simp <;> ring
   have q_smul_add : ∀ (r : F2) (a b : Q), r • a + r • b = r • (a + b) :=
     fun r a b => (smul_add r a b).symm
-  have hprod0 : toDAlg (mulDP xp yp) = 0 := by
-    rw [toDAlg_mul, hxp, hyp]
-    have hdy_sig : sigmaF (algebraMap (Polynomial QSqrt2) F2 dy) = algebraMap _ F2 dy := by
-      rw [sigmaF_algebraMap, hdy_fix]
+  have hprod0 : q146 (q60 xp yp) = 0 := by
+    rw [q148, hxp, hyp]
+    have hdy_sig : q114 (algebraMap (Polynomial QSqrt2) F2 dy) = algebraMap _ F2 dy := by
+      rw [q119, hdy_fix]
     let dxf := algebraMap (Polynomial QSqrt2) F2 dx
     let dyf := algebraMap (Polynomial QSqrt2) F2 dy
     apply ext
     · have hf := congrArg DAlg.fst h
-      simp only [fst_mul, fst_zero] at hf
-      simp only [fst_mul, sigmaQuat_smul, hdy_sig]
+      simp only [q29, q34] at hf
+      simp only [q29, q137, hdy_sig]
       change (dxf • x.fst) * (dyf • y.fst) +
-          (RatFunc.X : F2) • ((dxf • x.snd) * (dyf • sigmaQuat y.snd)) = 0
+          (RatFunc.X : F2) • ((dxf • x.snd) * (dyf • q133 y.snd)) = 0
       rw [q_smul_mul, q_mul_smul, q_smul_mul, q_mul_smul,
         q_smul_comm (RatFunc.X : F2) dxf, q_smul_comm (RatFunc.X : F2) dyf,
         q_smul_add, q_smul_add, hf, smul_zero, smul_zero]
     · have hs := congrArg DAlg.snd h
-      simp only [snd_mul, snd_zero] at hs
-      simp only [snd_mul, sigmaQuat_smul, hdy_sig]
-      change (dxf • x.fst) * (dyf • y.snd) + (dxf • x.snd) * (dyf • sigmaQuat y.fst) = 0
+      simp only [q139, q144] at hs
+      simp only [q139, q137, hdy_sig]
+      change (dxf • x.fst) * (dyf • y.snd) + (dxf • x.snd) * (dyf • q133 y.fst) = 0
       rw [q_smul_mul, q_mul_smul, q_smul_mul, q_mul_smul, q_smul_add, q_smul_add,
         hs, smul_zero, smul_zero]
-  exact mulDP_ne_zero hxp0 hyp0 ((toDAlg_eq_zero_iff _).mp hprod0)
+  exact q61 hxp0 hyp0 ((q147 _).mp hprod0)
 
 instance : NoZeroDivisors DAlg where
-  eq_zero_or_eq_zero_of_mul_eq_zero := mul_eq_zero_iff _ _
+  eq_zero_or_eq_zero_of_mul_eq_zero := q63 _ _
 
-noncomputable local instance instAlgZF2 : Algebra Z F2 := RingHom.toAlgebra inclF
+noncomputable local instance instAlgZF2 : Algebra Z F2 := RingHom.toAlgebra q47
 
-noncomputable def f2ToPair : (Z × Z) →ₗ[Z] F2 where
-  toFun p := inclF p.1 + RatFunc.C ⟨0, 1⟩ * inclF p.2
+noncomputable def q13 : (Z × Z) →ₗ[Z] F2 where
+  toFun p := q47 p.1 + RatFunc.C ⟨0, 1⟩ * q47 p.2
   map_add' p q := by simp [map_add]; ring
   map_smul' z p := by
     simp only [RingHom.id_apply, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, map_mul]
-    change inclF z * inclF p.1 + RatFunc.C ⟨0, 1⟩ * (inclF z * inclF p.2) =
-      inclF z * (inclF p.1 + RatFunc.C ⟨0, 1⟩ * inclF p.2)
+    change q47 z * q47 p.1 + RatFunc.C ⟨0, 1⟩ * (q47 z * q47 p.2) =
+      q47 z * (q47 p.1 + RatFunc.C ⟨0, 1⟩ * q47 p.2)
     ring
 
-noncomputable def f2EquivPair : (Z × Z) ≃ₗ[Z] F2 :=
-  LinearEquiv.ofBijective f2ToPair
+noncomputable def q12 : (Z × Z) ≃ₗ[Z] F2 :=
+  LinearEquiv.ofBijective q13
     ⟨fun p q hpq => by
-      have h0 : f2ToPair (p - q) = 0 := by rw [map_sub, hpq, sub_self]
-      obtain ⟨h1, h2⟩ := f2_decomp_unique h0
+      have h0 : q13 (p - q) = 0 := by rw [map_sub, hpq, sub_self]
+      obtain ⟨h1, h2⟩ := q15 h0
       exact sub_eq_zero.mp (Prod.ext h1 h2),
      fun x => by
-      rcases f2_decomp x with ⟨z1, z2, rfl⟩
+      rcases q14 x with ⟨z1, z2, rfl⟩
       exact ⟨(z1, z2), rfl⟩⟩
 
-lemma finrank_F2 : Module.finrank Z F2 = 2 := by
-  rw [← f2EquivPair.finrank_eq, Module.finrank_prod]
+lemma q24 : Module.finrank Z F2 = 2 := by
+  rw [← q12.finrank_eq, Module.finrank_prod]
   norm_num
 
-noncomputable def quatLinearEquiv : Q ≃ₗ[Z] (F2 × F2 × F2 × F2) where
+noncomputable def q101 : Q ≃ₗ[Z] (F2 × F2 × F2 × F2) where
   toFun q := (q.re, q.imI, q.imJ, q.imK)
   invFun t := ⟨t.1, t.2.1, t.2.2.1, t.2.2.2⟩
   left_inv q := by ext <;> rfl
@@ -1232,7 +1232,7 @@ noncomputable def quatLinearEquiv : Q ≃ₗ[Z] (F2 × F2 × F2 × F2) where
   map_add' x y := rfl
   map_smul' z x := rfl
 
-noncomputable def dalgLinearEquiv : DAlg ≃ₗ[Z] (Q × Q) where
+noncomputable def q10 : DAlg ≃ₗ[Z] (Q × Q) where
   toFun x := (x.fst, x.snd)
   invFun p := ⟨p.1, p.2⟩
   left_inv x := by apply ext <;> rfl
@@ -1240,28 +1240,28 @@ noncomputable def dalgLinearEquiv : DAlg ≃ₗ[Z] (Q × Q) where
   map_add' x y := rfl
   map_smul' z x := rfl
 
-lemma finite_F2 : Module.Finite Z F2 :=
-  Module.Finite.equiv f2EquivPair
+lemma q19 : Module.Finite Z F2 :=
+  Module.Finite.equiv q12
 
-lemma finite_Q : Module.Finite Z Q := by
-  have := finite_F2
-  exact Module.Finite.equiv quatLinearEquiv.symm
+lemma q22 : Module.Finite Z Q := by
+  have := q19
+  exact Module.Finite.equiv q101.symm
 
-lemma finite_DAlg : Module.Finite Z DAlg := by
-  have := finite_Q
-  exact Module.Finite.equiv dalgLinearEquiv.symm
+lemma q18 : Module.Finite Z DAlg := by
+  have := q22
+  exact Module.Finite.equiv q10.symm
 
-lemma finrank_Q : Module.finrank Z Q = 8 := by
-  have := finite_F2
-  rw [quatLinearEquiv.finrank_eq, Module.finrank_prod, Module.finrank_prod,
-    Module.finrank_prod, finrank_F2]
+lemma q27 : Module.finrank Z Q = 8 := by
+  have := q19
+  rw [q101.finrank_eq, Module.finrank_prod, Module.finrank_prod,
+    Module.finrank_prod, q24]
 
-lemma finrank_DAlg : Module.finrank Z DAlg = 16 := by
-  have := finite_Q
-  rw [dalgLinearEquiv.finrank_eq, Module.finrank_prod, finrank_Q]
+lemma q23 : Module.finrank Z DAlg = 16 := by
+  have := q22
+  rw [q10.finrank_eq, Module.finrank_prod, q27]
 
-lemma exists_right_inv {x : DAlg} (hx : x ≠ 0) : ∃ y : DAlg, x * y = 1 := by
-  have := finite_DAlg
+lemma q11 {x : DAlg} (hx : x ≠ 0) : ∃ y : DAlg, x * y = 1 := by
+  have := q18
   let L : DAlg →ₗ[Z] DAlg :=
     { toFun := fun y => x * y
       map_add' := fun a b => mul_add x a b
@@ -1279,17 +1279,17 @@ lemma exists_right_inv {x : DAlg} (hx : x ≠ 0) : ∃ y : DAlg, x * y = 1 := by
 
 open scoped Classical in
 noncomputable instance : Inv DAlg :=
-  ⟨fun x => if hx : x = 0 then 0 else Classical.choose (exists_right_inv hx)⟩
+  ⟨fun x => if hx : x = 0 then 0 else Classical.choose (q11 hx)⟩
 
 open scoped Classical in
 noncomputable instance : DivisionRing DAlg where
   inv_zero := by
-    change (if hx : (0 : DAlg) = 0 then 0 else Classical.choose (exists_right_inv hx)) = 0
+    change (if hx : (0 : DAlg) = 0 then 0 else Classical.choose (q11 hx)) = 0
     exact dif_pos rfl
   mul_inv_cancel x hx := by
-    change x * (if hx' : x = 0 then 0 else Classical.choose (exists_right_inv hx')) = 1
+    change x * (if hx' : x = 0 then 0 else Classical.choose (q11 hx')) = 1
     rw [dif_neg hx]
-    exact Classical.choose_spec (exists_right_inv hx)
+    exact Classical.choose_spec (q11 hx)
   nnqsmul := _
   nnqsmul_def _ _ := rfl
   qsmul := _
@@ -1301,25 +1301,25 @@ noncomputable def qi : Q := ⟨0, 1, 0, 0⟩
 noncomputable def qj : Q := ⟨0, 0, 1, 0⟩
 noncomputable def qi2 : Q := ⟨RatFunc.C ⟨0, 1⟩, 0, 0, 0⟩
 
-lemma Q_ext {a b : Q} (h1 : a.re = b.re) (h2 : a.imI = b.imI)
+lemma q3 {a b : Q} (h1 : a.re = b.re) (h2 : a.imI = b.imI)
     (h3 : a.imJ = b.imJ) (h4 : a.imK = b.imK) : a = b :=
   QuaternionAlgebra.ext h1 h2 h3 h4
 
-@[simp] lemma qi_re : qi.re = 0 := rfl
-@[simp] lemma qi_imI : qi.imI = 1 := rfl
-@[simp] lemma qi_imJ : qi.imJ = 0 := rfl
-@[simp] lemma qi_imK : qi.imK = 0 := rfl
-@[simp] lemma qj_re : qj.re = 0 := rfl
-@[simp] lemma qj_imI : qj.imI = 0 := rfl
-@[simp] lemma qj_imJ : qj.imJ = 1 := rfl
-@[simp] lemma qj_imK : qj.imK = 0 := rfl
+@[simp] lemma q92 : qi.re = 0 := rfl
+@[simp] lemma q89 : qi.imI = 1 := rfl
+@[simp] lemma q90 : qi.imJ = 0 := rfl
+@[simp] lemma q91 : qi.imK = 0 := rfl
+@[simp] lemma q96 : qj.re = 0 := rfl
+@[simp] lemma q93 : qj.imI = 0 := rfl
+@[simp] lemma q94 : qj.imJ = 1 := rfl
+@[simp] lemma q95 : qj.imK = 0 := rfl
 
 noncomputable def i1 : DAlg := ⟨qi, 0⟩
 noncomputable def j1 : DAlg := ⟨qj, 0⟩
 noncomputable def i2 : DAlg := ⟨qi2, 0⟩
 noncomputable def j2 : DAlg := ⟨0, 1⟩
 
-lemma two_ne_zero_F2 : (2 : F2) ≠ 0 := by
+lemma q149 : (2 : F2) ≠ 0 := by
   intro h
   have h2q : (2 : QSqrt2) = ⟨2, 0⟩ := by
     rw [← one_add_one_eq_two]
@@ -1330,33 +1330,33 @@ lemma two_ne_zero_F2 : (2 : F2) ≠ 0 := by
   have hre := congrArg QSqrt2.re h20
   norm_num at hre
 
-lemma noncomm_DAlg : i1 * j1 ≠ j1 * i1 := by
+lemma q64 : i1 * j1 ≠ j1 * i1 := by
   intro h
   have hk := congrArg (fun x : DAlg => x.fst.imK) h
-  simp only [i1, j1, fst_mul, map_zero, mul_zero, smul_zero, add_zero] at hk
+  simp only [i1, j1, q29, map_zero, mul_zero, smul_zero, add_zero] at hk
   rw [Quaternion.imK_mul qi qj, Quaternion.imK_mul qj qi] at hk
-  simp only [qi_re, qi_imI, qi_imJ, qi_imK, qj_re, qj_imI, qj_imJ, qj_imK,
+  simp only [q92, q89, q90, q91, q96, q93, q94, q95,
     mul_zero, mul_one, add_zero, zero_add, sub_zero, zero_sub] at hk
   have h2 : (2 : F2) = 0 := by linear_combination hk
-  exact two_ne_zero_F2 h2
+  exact q149 h2
 
-lemma commute_i1_iff (x : DAlg) :
+lemma q7 (x : DAlg) :
     x * i1 = i1 * x ↔ x.fst.imJ = 0 ∧ x.fst.imK = 0 ∧ x.snd.imJ = 0 ∧ x.snd.imK = 0 := by
-  have hsig : sigmaQuat qi = qi := by
-    rw [sigmaQuat_apply]
-    exact Q_ext (map_zero _) (map_one _) (map_zero _) (map_zero _)
+  have hsig : q133 qi = qi := by
+    rw [q135]
+    exact q3 (map_zero _) (map_one _) (map_zero _) (map_zero _)
   have h1 : x * i1 = i1 * x ↔ x.fst * qi = qi * x.fst ∧ x.snd * qi = qi * x.snd := by
     constructor
     · intro h
       have hf := congrArg DAlg.fst h
       have hs := congrArg DAlg.snd h
-      simp only [i1, fst_mul, snd_mul, map_zero, mul_zero, smul_zero, add_zero, zero_mul, zero_add] at hf hs
+      simp only [i1, q29, q139, map_zero, mul_zero, smul_zero, add_zero, zero_mul, zero_add] at hf hs
       rw [hsig] at hs
       exact ⟨hf, hs⟩
     · intro ⟨hf, hs⟩
       apply ext
-      · simpa [i1, fst_mul] using hf
-      · simpa [i1, snd_mul, hsig] using hs
+      · simpa [i1, q29] using hf
+      · simpa [i1, q139, hsig] using hs
   rw [h1]
   have hq : ∀ q : Q, q * qi = qi * q ↔ q.imJ = 0 ∧ q.imK = 0 := by
     intro q
@@ -1366,14 +1366,14 @@ lemma commute_i1_iff (x : DAlg) :
       have hk := congrArg QuaternionAlgebra.imK h
       rw [Quaternion.imJ_mul q qi, Quaternion.imJ_mul qi q] at hj
       rw [Quaternion.imK_mul q qi, Quaternion.imK_mul qi q] at hk
-      simp only [qi_re, qi_imI, qi_imJ, qi_imK, mul_zero, sub_zero, add_zero, zero_add,
+      simp only [q92, q89, q90, q91, mul_zero, sub_zero, add_zero, zero_add,
         mul_one, one_mul, zero_mul, zero_sub] at hj hk
       have hk2 : (2 : F2) * q.imJ = 0 := by linear_combination -hk
       have hj2 : (2 : F2) * q.imK = 0 := by linear_combination hj
-      exact ⟨mul_eq_zero.mp hk2 |>.resolve_left two_ne_zero_F2,
-        mul_eq_zero.mp hj2 |>.resolve_left two_ne_zero_F2⟩
+      exact ⟨mul_eq_zero.mp hk2 |>.resolve_left q149,
+        mul_eq_zero.mp hj2 |>.resolve_left q149⟩
     · intro ⟨hj, hk⟩
-      exact Q_ext
+      exact q3
         (by rw [Quaternion.re_mul q qi, Quaternion.re_mul qi q]; simp [hj, hk])
         (by rw [Quaternion.imI_mul q qi, Quaternion.imI_mul qi q]; simp [hj, hk])
         (by rw [Quaternion.imJ_mul q qi, Quaternion.imJ_mul qi q]; simp [hj, hk])
@@ -1381,20 +1381,20 @@ lemma commute_i1_iff (x : DAlg) :
   rw [hq x.fst, hq x.snd]
   tauto
 
-lemma commute_i2_iff (x : DAlg) : x * i2 = i2 * x ↔ x.snd = 0 := by
+lemma q8 (x : DAlg) : x * i2 = i2 * x ↔ x.snd = 0 := by
   have hc : (RatFunc.C (⟨0, 1⟩ : QSqrt2)) ≠ 0 := by
     intro h
     have h0 := RatFunc.C_injective (by simpa using h : RatFunc.C (⟨0, 1⟩ : QSqrt2) = RatFunc.C 0)
     exact one_ne_zero (congrArg QSqrt2.im h0)
   have hq2 : qi2 = algebraMap F2 Q (RatFunc.C ⟨0, 1⟩) :=
-    Q_ext rfl (by simp [qi2]) (by simp [qi2]) (by simp [qi2])
-  have hsig : sigmaQuat qi2 = -(algebraMap F2 Q (RatFunc.C ⟨0, 1⟩)) := by
-    rw [sigmaQuat_apply]
-    exact Q_ext (by simp [qi2]) (by simp [qi2]) (by simp [qi2]) (by simp [qi2])
+    q3 rfl (by simp [qi2]) (by simp [qi2]) (by simp [qi2])
+  have hsig : q133 qi2 = -(algebraMap F2 Q (RatFunc.C ⟨0, 1⟩)) := by
+    rw [q135]
+    exact q3 (by simp [qi2]) (by simp [qi2]) (by simp [qi2]) (by simp [qi2])
   constructor
   · intro h
     have hs := congrArg DAlg.snd h
-    simp only [i2, snd_mul, mul_zero, add_zero, zero_mul, zero_add] at hs
+    simp only [i2, q139, mul_zero, add_zero, zero_mul, zero_add] at hs
     rw [hsig, hq2] at hs
     have hmn : ∀ a b : Q, a * (-b) = -(a * b) := fun a b => mul_neg a b
     have hcomm : ∀ (f : F2) (q : Q), q * algebraMap F2 Q f = algebraMap F2 Q f * q :=
@@ -1403,54 +1403,54 @@ lemma commute_i2_iff (x : DAlg) : x * i2 = i2 * x ↔ x.snd = 0 := by
     have hs' : (RatFunc.C (⟨0, 1⟩ : QSqrt2)) • x.snd + (RatFunc.C (⟨0, 1⟩ : QSqrt2)) • x.snd = 0 :=
       eq_neg_iff_add_eq_zero.mp hs.symm
     rw [← two_smul F2, ← mul_smul] at hs'
-    exact smul_right_injective Q (mul_ne_zero two_ne_zero_F2 hc) (hs'.trans (smul_zero _).symm)
+    exact smul_right_injective Q (mul_ne_zero q149 hc) (hs'.trans (smul_zero _).symm)
   · intro h
     apply ext
-    · simp only [i2, fst_mul, h, map_zero, mul_zero, smul_zero, add_zero]
+    · simp only [i2, q29, h, map_zero, mul_zero, smul_zero, add_zero]
       rw [hq2]
       exact (Algebra.commutes _ _).symm
-    · simp [i2, snd_mul, h]
+    · simp [i2, q139, h]
 
-lemma center_DAlg : ∀ x : DAlg, x ∈ Subring.center DAlg → x ∈ (⊥ : Subalgebra Z DAlg) := by
+lemma q4 : ∀ x : DAlg, x ∈ Subring.center DAlg → x ∈ (⊥ : Subalgebra Z DAlg) := by
   intro x hx
   have hi1 : x * i1 = i1 * x := (Subring.mem_center_iff.mp hx i1).symm
   have hj1 : x * j1 = j1 * x := (Subring.mem_center_iff.mp hx j1).symm
   have hi2 : x * i2 = i2 * x := (Subring.mem_center_iff.mp hx i2).symm
   have hj2 : x * j2 = j2 * x := (Subring.mem_center_iff.mp hx j2).symm
-  have hsnd : x.snd = 0 := (commute_i2_iff x).mp hi2
-  obtain ⟨hJ, hK, _, _⟩ := (commute_i1_iff x).mp hi1
+  have hsnd : x.snd = 0 := (q8 x).mp hi2
+  obtain ⟨hJ, hK, _, _⟩ := (q7 x).mp hi1
   have hI : x.fst.imI = 0 := by
     have hjf := congrArg DAlg.fst hj1
-    simp only [j1, fst_mul, hsnd, map_zero, mul_zero, smul_zero, add_zero] at hjf
+    simp only [j1, q29, hsnd, map_zero, mul_zero, smul_zero, add_zero] at hjf
     have hk := congrArg QuaternionAlgebra.imK hjf
     rw [Quaternion.imK_mul x.fst qj, Quaternion.imK_mul qj x.fst] at hk
-    simp only [qj_re, qj_imI, qj_imJ, qj_imK, mul_zero, zero_mul, add_zero, sub_zero,
+    simp only [q96, q93, q94, q95, mul_zero, zero_mul, add_zero, sub_zero,
       mul_one, one_mul, zero_sub] at hk
     rw [zero_add] at hk
     have h2 : (2 : F2) * x.fst.imI = 0 := by
       rw [two_mul]
       exact eq_neg_iff_add_eq_zero.mp hk
-    exact mul_eq_zero.mp h2 |>.resolve_left two_ne_zero_F2
-  have hfix : sigmaF x.fst.re = x.fst.re := by
+    exact mul_eq_zero.mp h2 |>.resolve_left q149
+  have hfix : q114 x.fst.re = x.fst.re := by
     have hj2s := congrArg DAlg.snd hj2
-    simp only [j2, snd_mul, hsnd, mul_one, zero_mul, add_zero, one_mul, zero_add] at hj2s
+    simp only [j2, q139, hsnd, mul_one, zero_mul, add_zero, one_mul, zero_add] at hj2s
     have hr := congrArg QuaternionAlgebra.re hj2s
-    rw [sigmaQuat_apply] at hr
+    rw [q135] at hr
     exact hr.symm
-  rcases f2_fixed_by_sigma hfix with ⟨z, hz⟩
+  rcases q16 hfix with ⟨z, hz⟩
   rw [Algebra.mem_bot]
   refine ⟨z, ?_⟩
   apply ext
-  · exact Q_ext (show (algebraMap F2 Q (inclF z)).re = x.fst.re by simpa using hz)
-      (show (algebraMap F2 Q (inclF z)).imI = x.fst.imI by simpa using hI.symm)
-      (show (algebraMap F2 Q (inclF z)).imJ = x.fst.imJ by simpa using hJ.symm)
-      (show (algebraMap F2 Q (inclF z)).imK = x.fst.imK by simpa using hK.symm)
+  · exact q3 (show (algebraMap F2 Q (q47 z)).re = x.fst.re by simpa using hz)
+      (show (algebraMap F2 Q (q47 z)).imI = x.fst.imI by simpa using hI.symm)
+      (show (algebraMap F2 Q (q47 z)).imJ = x.fst.imJ by simpa using hJ.symm)
+      (show (algebraMap F2 Q (q47 z)).imK = x.fst.imK by simpa using hK.symm)
   · exact hsnd.symm
 
 noncomputable def K : Subalgebra Z DAlg where
   carrier := {x : DAlg | x.snd = 0 ∧ x.fst.imJ = 0 ∧ x.fst.imK = 0}
   mul_mem' {a b} ha hb := by
-    simp only [Set.mem_ofPred_eq, fst_mul, snd_mul, ha.1, hb.1, map_zero, mul_zero,
+    simp only [Set.mem_ofPred_eq, q29, q139, ha.1, hb.1, map_zero, mul_zero,
       smul_zero, add_zero, zero_mul, true_and]
     rw [Quaternion.imJ_mul a.fst b.fst, Quaternion.imK_mul a.fst b.fst]
     simp [ha.2.1, ha.2.2, hb.2.1, hb.2.2]
@@ -1459,22 +1459,22 @@ noncomputable def K : Subalgebra Z DAlg where
   zero_mem' := by simp
   algebraMap_mem' z := by simp [Algebra.algebraMap_eq_smul_one]
 
-lemma isField_K : IsField K where
+lemma q52 : IsField K where
   exists_pair_ne := ⟨0, 1, fun h => zero_ne_one (congrArg Subtype.val h)⟩
   mul_comm a b := by
     apply Subtype.ext
     apply ext
-    · refine Q_ext ?_ ?_ ?_ ?_
-      · simp only [Subalgebra.coe_mul, fst_mul, a.2.1, b.2.1, map_zero, mul_zero, smul_zero, add_zero]
+    · refine q3 ?_ ?_ ?_ ?_
+      · simp only [Subalgebra.coe_mul, q29, a.2.1, b.2.1, map_zero, mul_zero, smul_zero, add_zero]
         rw [Quaternion.re_mul a.1.fst b.1.fst, Quaternion.re_mul b.1.fst a.1.fst]
         simp [a.2.2.1, a.2.2.2, b.2.2.1, b.2.2.2]; ring
-      · simp only [Subalgebra.coe_mul, fst_mul, a.2.1, b.2.1, map_zero, mul_zero, smul_zero, add_zero]
+      · simp only [Subalgebra.coe_mul, q29, a.2.1, b.2.1, map_zero, mul_zero, smul_zero, add_zero]
         rw [Quaternion.imI_mul a.1.fst b.1.fst, Quaternion.imI_mul b.1.fst a.1.fst]
         simp [a.2.2.1, a.2.2.2, b.2.2.1, b.2.2.2]; ring
-      · simp only [Subalgebra.coe_mul, fst_mul, a.2.1, b.2.1, map_zero, mul_zero, smul_zero, add_zero]
+      · simp only [Subalgebra.coe_mul, q29, a.2.1, b.2.1, map_zero, mul_zero, smul_zero, add_zero]
         rw [Quaternion.imJ_mul a.1.fst b.1.fst, Quaternion.imJ_mul b.1.fst a.1.fst]
         simp [a.2.2.1, a.2.2.2, b.2.2.1, b.2.2.2]
-      · simp only [Subalgebra.coe_mul, fst_mul, a.2.1, b.2.1, map_zero, mul_zero, smul_zero, add_zero]
+      · simp only [Subalgebra.coe_mul, q29, a.2.1, b.2.1, map_zero, mul_zero, smul_zero, add_zero]
         rw [Quaternion.imK_mul a.1.fst b.1.fst, Quaternion.imK_mul b.1.fst a.1.fst]
         simp [a.2.2.1, a.2.2.2, b.2.2.1, b.2.2.2]
     · simp [a.2.1, b.2.1]
@@ -1485,10 +1485,10 @@ lemma isField_K : IsField K where
       intro hnz
       have h4 : (a : DAlg).fst.re ^ 2 + (a : DAlg).fst.imI ^ 2 + 0 ^ 2 + 0 ^ 2 = 0 := by
         simpa [n] using hnz
-      obtain ⟨hre, him, _, _⟩ := f2_sum_four_squares_eq_zero h4
+      obtain ⟨hre, him, _, _⟩ := q17 h4
       apply ha0
       apply ext
-      · exact Q_ext (by simpa using hre) (by simpa using him) (by simpa using a.2.2.1)
+      · exact q3 (by simpa using hre) (by simpa using him) (by simpa using a.2.2.1)
           (by simpa using a.2.2.2)
       · exact a.2.1
     let bq : Q := ⟨(a : DAlg).fst.re / n, -(a : DAlg).fst.imI / n, 0, 0⟩
@@ -1496,32 +1496,32 @@ lemma isField_K : IsField K where
     have hbK : b ∈ K := by simp [K, b, bq]
     refine ⟨⟨b, hbK⟩, Subtype.ext ?_⟩
     apply ext
-    · refine Q_ext ?_ ?_ ?_ ?_
-      · simp only [Subalgebra.coe_mul, Subalgebra.coe_one, fst_mul, a.2.1, b,
-          map_zero, mul_zero, smul_zero, add_zero, fst_one]
+    · refine q3 ?_ ?_ ?_ ?_
+      · simp only [Subalgebra.coe_mul, Subalgebra.coe_one, q29, a.2.1, b,
+          map_zero, mul_zero, smul_zero, add_zero, q31]
         rw [Quaternion.re_mul a.1.fst bq]
         simp only [bq, a.2.2.1, a.2.2.2, mul_zero, sub_zero, re_one]
         dsimp [n] at hn ⊢
         field_simp [hn]
         ring
-      · simp only [Subalgebra.coe_mul, Subalgebra.coe_one, fst_mul, a.2.1, b,
-          map_zero, mul_zero, smul_zero, add_zero, fst_one]
+      · simp only [Subalgebra.coe_mul, Subalgebra.coe_one, q29, a.2.1, b,
+          map_zero, mul_zero, smul_zero, add_zero, q31]
         rw [Quaternion.imI_mul a.1.fst bq]
         simp only [bq, a.2.2.1, a.2.2.2, mul_zero, add_zero, sub_zero, imI_one]
         dsimp [n] at hn ⊢
         field_simp [hn]
         ring
-      · simp only [Subalgebra.coe_mul, Subalgebra.coe_one, fst_mul, a.2.1, b,
-          map_zero, mul_zero, smul_zero, add_zero, fst_one]
+      · simp only [Subalgebra.coe_mul, Subalgebra.coe_one, q29, a.2.1, b,
+          map_zero, mul_zero, smul_zero, add_zero, q31]
         rw [Quaternion.imJ_mul a.1.fst bq]
         simp [bq, a.2.2.1, a.2.2.2]
-      · simp only [Subalgebra.coe_mul, Subalgebra.coe_one, fst_mul, a.2.1, b,
-          map_zero, mul_zero, smul_zero, add_zero, fst_one]
+      · simp only [Subalgebra.coe_mul, Subalgebra.coe_one, q29, a.2.1, b,
+          map_zero, mul_zero, smul_zero, add_zero, q31]
         rw [Quaternion.imK_mul a.1.fst bq]
         simp [bq, a.2.2.1, a.2.2.2]
     · simp [b, a.2.1]
 
-lemma max_K : ∀ M : Subalgebra Z DAlg, IsField M → K ≤ M → M = K := by
+lemma q58 : ∀ M : Subalgebra Z DAlg, IsField M → K ≤ M → M = K := by
   intro M hM hKM
   apply le_antisymm _ hKM
   intro m hm
@@ -1531,43 +1531,43 @@ lemma max_K : ∀ M : Subalgebra Z DAlg, IsField M → K ≤ M → M = K := by
     simpa using congrArg Subtype.val (hM.mul_comm ⟨m, hm⟩ ⟨i1, hKM hi1K⟩)
   have h2 : m * i2 = i2 * m := by
     simpa using congrArg Subtype.val (hM.mul_comm ⟨m, hm⟩ ⟨i2, hKM hi2K⟩)
-  obtain ⟨hJ, hK, _, _⟩ := (commute_i1_iff m).mp h1
-  have hsnd := (commute_i2_iff m).mp h2
+  obtain ⟨hJ, hK, _, _⟩ := (q7 m).mp h1
+  have hsnd := (q8 m).mp h2
   exact ⟨hsnd, hJ, hK⟩
 
 noncomputable def qu : Q := ⟨1, 0, 1, 0⟩
-@[simp] lemma qu_re : qu.re = 1 := rfl
-@[simp] lemma qu_imI : qu.imI = 0 := rfl
-@[simp] lemma qu_imJ : qu.imJ = 1 := rfl
-@[simp] lemma qu_imK : qu.imK = 0 := rfl
+@[simp] lemma q100 : qu.re = 1 := rfl
+@[simp] lemma q97 : qu.imI = 0 := rfl
+@[simp] lemma q98 : qu.imJ = 1 := rfl
+@[simp] lemma q99 : qu.imK = 0 := rfl
 
 noncomputable def u : DAlg := ⟨qu, 1⟩
 
-lemma u_ne_zero : u ≠ 0 := by
+lemma q150 : u ≠ 0 := by
   intro h
   have := congrArg DAlg.snd h
   simp [u] at this
 
-noncomputable def conjU : DAlg ≃ₐ[Z] DAlg where
+noncomputable def q9 : DAlg ≃ₐ[Z] DAlg where
   toFun x := u * x * u⁻¹
   invFun x := u⁻¹ * x * u
   left_inv x := by
-    simp only [mul_assoc, inv_mul_cancel₀ u_ne_zero, mul_one]
-    rw [← mul_assoc, inv_mul_cancel₀ u_ne_zero, one_mul]
+    simp only [mul_assoc, inv_mul_cancel₀ q150, mul_one]
+    rw [← mul_assoc, inv_mul_cancel₀ q150, one_mul]
   right_inv x := by
-    simp only [mul_assoc, mul_inv_cancel₀ u_ne_zero, mul_one]
-    rw [← mul_assoc, mul_inv_cancel₀ u_ne_zero, one_mul]
+    simp only [mul_assoc, mul_inv_cancel₀ q150, mul_one]
+    rw [← mul_assoc, mul_inv_cancel₀ q150, one_mul]
   map_mul' x y := by
     calc u * (x * y) * u⁻¹ = u * (x * (1 * (y * u⁻¹))) := by simp only [one_mul, mul_assoc]
-      _ = u * (x * ((u⁻¹ * u) * (y * u⁻¹))) := by rw [inv_mul_cancel₀ u_ne_zero]
+      _ = u * (x * ((u⁻¹ * u) * (y * u⁻¹))) := by rw [inv_mul_cancel₀ q150]
       _ = (u * x * u⁻¹) * (u * y * u⁻¹) := by simp only [mul_assoc]
   map_add' x y := by simp [mul_add, add_mul]
   commutes' z := by
-    rw [← Algebra.commutes z u, mul_assoc, mul_inv_cancel₀ u_ne_zero, mul_one]
+    rw [← Algebra.commutes z u, mul_assoc, mul_inv_cancel₀ q150, mul_one]
 
-noncomputable def L : Subalgebra Z DAlg := K.map conjU.toAlgHom
+noncomputable def L : Subalgebra Z DAlg := K.map q9.toAlgHom
 
-lemma isField_L : IsField L :=
+lemma q53 : IsField L :=
   { exists_pair_ne := ⟨0, 1, fun h => zero_ne_one (congrArg Subtype.val h)⟩
     mul_comm := fun a b => by
       rcases a.2 with ⟨a0, ha0, ha_eq⟩
@@ -1575,10 +1575,10 @@ lemma isField_L : IsField L :=
       apply Subtype.ext
       change (a : DAlg) * (b : DAlg) = (b : DAlg) * (a : DAlg)
       rw [← ha_eq, ← hb_eq]
-      change conjU a0 * conjU b0 = conjU b0 * conjU a0
+      change q9 a0 * q9 b0 = q9 b0 * q9 a0
       rw [← map_mul, ← map_mul]
       congr 1
-      simpa using congrArg Subtype.val (isField_K.mul_comm ⟨a0, ha0⟩ ⟨b0, hb0⟩)
+      simpa using congrArg Subtype.val (q52.mul_comm ⟨a0, ha0⟩ ⟨b0, hb0⟩)
     mul_inv_cancel := fun {a} ha => by
       rcases a.2 with ⟨a0, ha0, h_eq⟩
       have ha0_ne : (⟨a0, ha0⟩ : K) ≠ 0 := by
@@ -1588,24 +1588,24 @@ lemma isField_L : IsField L :=
         have h0' : a0 = 0 := congrArg Subtype.val h0
         change (a : DAlg) = 0
         rw [← h_eq]
-        change conjU a0 = 0
+        change q9 a0 = 0
         rw [h0', map_zero]
-      obtain ⟨b0, hb0⟩ := isField_K.mul_inv_cancel ha0_ne
-      refine ⟨⟨conjU b0.1, b0.1, b0.2, rfl⟩, Subtype.ext ?_⟩
-      change (a : DAlg) * conjU b0.1 = 1
+      obtain ⟨b0, hb0⟩ := q52.mul_inv_cancel ha0_ne
+      refine ⟨⟨q9 b0.1, b0.1, b0.2, rfl⟩, Subtype.ext ?_⟩
+      change (a : DAlg) * q9 b0.1 = 1
       rw [← h_eq]
-      change conjU a0 * conjU b0.1 = 1
+      change q9 a0 * q9 b0.1 = 1
       rw [← map_mul]
       have hmul : a0 * b0.1 = 1 := by simpa using congrArg Subtype.val hb0
       rw [hmul, map_one] }
 
-lemma max_L : ∀ M : Subalgebra Z DAlg, IsField M → L ≤ M → M = L := by
+lemma q59 : ∀ M : Subalgebra Z DAlg, IsField M → L ≤ M → M = L := by
   intro M hM hLM
-  let M' : Subalgebra Z DAlg := M.map conjU.symm.toAlgHom
+  let M' : Subalgebra Z DAlg := M.map q9.symm.toAlgHom
   have hKM' : K ≤ M' := by
     intro k hk
-    refine ⟨conjU k, hLM ⟨k, hk, rfl⟩, ?_⟩
-    exact conjU.symm_apply_apply k
+    refine ⟨q9 k, hLM ⟨k, hk, rfl⟩, ?_⟩
+    exact q9.symm_apply_apply k
   have hM' : IsField M' :=
     { exists_pair_ne := ⟨0, 1, fun h => zero_ne_one (congrArg Subtype.val h)⟩
       mul_comm := fun a b => by
@@ -1614,7 +1614,7 @@ lemma max_L : ∀ M : Subalgebra Z DAlg, IsField M → L ≤ M → M = L := by
         apply Subtype.ext
         change (a : DAlg) * (b : DAlg) = (b : DAlg) * (a : DAlg)
         rw [← ha_eq, ← hb_eq]
-        change conjU.symm a0 * conjU.symm b0 = conjU.symm b0 * conjU.symm a0
+        change q9.symm a0 * q9.symm b0 = q9.symm b0 * q9.symm a0
         rw [← map_mul, ← map_mul]
         congr 1
         simpa using congrArg Subtype.val (hM.mul_comm ⟨a0, ha0⟩ ⟨b0, hb0⟩)
@@ -1627,136 +1627,136 @@ lemma max_L : ∀ M : Subalgebra Z DAlg, IsField M → L ≤ M → M = L := by
           have h0' : a0 = 0 := congrArg Subtype.val h0
           change (a : DAlg) = 0
           rw [← h_eq]
-          change conjU.symm a0 = 0
+          change q9.symm a0 = 0
           rw [h0', map_zero]
         obtain ⟨b0, hb0⟩ := hM.mul_inv_cancel ha0_ne
-        refine ⟨⟨conjU.symm b0.1, b0.1, b0.2, rfl⟩, Subtype.ext ?_⟩
-        change (a : DAlg) * conjU.symm b0.1 = 1
+        refine ⟨⟨q9.symm b0.1, b0.1, b0.2, rfl⟩, Subtype.ext ?_⟩
+        change (a : DAlg) * q9.symm b0.1 = 1
         rw [← h_eq]
-        change conjU.symm a0 * conjU.symm b0.1 = 1
+        change q9.symm a0 * q9.symm b0.1 = 1
         rw [← map_mul]
         have hmul : a0 * b0.1 = 1 := by simpa using congrArg Subtype.val hb0
         rw [hmul, map_one] }
-  have heq : M' = K := max_K M' hM' hKM'
+  have heq : M' = K := q58 M' hM' hKM'
   apply le_antisymm _ hLM
   intro m hm
-  have hm' : conjU.symm m ∈ M' := ⟨m, hm, rfl⟩
+  have hm' : q9.symm m ∈ M' := ⟨m, hm, rfl⟩
   rw [heq] at hm'
-  exact ⟨conjU.symm m, hm', conjU.apply_symm_apply m⟩
+  exact ⟨q9.symm m, hm', q9.apply_symm_apply m⟩
 
-lemma inter_K_L : K ⊓ L = ⊥ := by
+lemma q51 : K ⊓ L = ⊥ := by
   rw [eq_bot_iff]
   intro x hx
   obtain ⟨hxK, y, hyK, hyx⟩ := hx
   have hxy : x * u = u * y := by
-    have : conjU y = x := hyx
+    have : q9 y = x := hyx
     change u * y * u⁻¹ = x at this
-    rw [← this, mul_assoc, inv_mul_cancel₀ u_ne_zero, mul_one]
+    rw [← this, mul_assoc, inv_mul_cancel₀ q150, mul_one]
   have h1 := congrArg (fun d : DAlg => d.fst.imI) hxy
   have h2 := congrArg (fun d : DAlg => d.fst.imK) hxy
   have h3 := congrArg (fun d : DAlg => d.fst.re) hxy
   have h4 := congrArg (fun d : DAlg => d.snd.re) hxy
-  simp only [fst_mul, snd_mul, u, hxK.1, hyK.1, zero_mul, map_zero, mul_zero, smul_zero,
+  simp only [q29, q139, u, hxK.1, hyK.1, zero_mul, map_zero, mul_zero, smul_zero,
     add_zero, zero_add] at h1 h2 h3 h4
   rw [Quaternion.imI_mul x.fst qu, Quaternion.imI_mul qu y.fst] at h1
   rw [Quaternion.imK_mul x.fst qu, Quaternion.imK_mul qu y.fst] at h2
   rw [Quaternion.re_mul x.fst qu, Quaternion.re_mul qu y.fst] at h3
-  rw [mul_one, one_mul, sigmaQuat_apply] at h4
-  simp only [qu_re, qu_imI, qu_imJ, qu_imK, hxK.2.1, hxK.2.2, hyK.2.1, hyK.2.2,
+  rw [mul_one, one_mul, q135] at h4
+  simp only [q100, q97, q98, q99, hxK.2.1, hxK.2.2, hyK.2.1, hyK.2.2,
     mul_zero, mul_one, one_mul, sub_zero, zero_sub, zero_add, add_zero] at h1 h2 h3 h4
   have hxI : x.fst.imI = 0 := by
     have : (2 : F2) * x.fst.imI = 0 := by linear_combination h1 + h2
-    exact mul_eq_zero.mp this |>.resolve_left two_ne_zero_F2
-  have hfix : sigmaF x.fst.re = x.fst.re := by
+    exact mul_eq_zero.mp this |>.resolve_left q149
+  have hfix : q114 x.fst.re = x.fst.re := by
     rw [zero_mul, sub_zero] at h3
     rw [← h3] at h4
     exact h4.symm
-  rcases f2_fixed_by_sigma hfix with ⟨z, hz⟩
+  rcases q16 hfix with ⟨z, hz⟩
   rw [Algebra.mem_bot]
   refine ⟨z, ?_⟩
   apply ext
-  · exact Q_ext (show (algebraMap F2 Q (inclF z)).re = x.fst.re by simpa using hz)
-      (show (algebraMap F2 Q (inclF z)).imI = x.fst.imI by simpa using hxI.symm)
-      (show (algebraMap F2 Q (inclF z)).imJ = x.fst.imJ by simpa using hxK.2.1.symm)
-      (show (algebraMap F2 Q (inclF z)).imK = x.fst.imK by simpa using hxK.2.2.symm)
+  · exact q3 (show (algebraMap F2 Q (q47 z)).re = x.fst.re by simpa using hz)
+      (show (algebraMap F2 Q (q47 z)).imI = x.fst.imI by simpa using hxI.symm)
+      (show (algebraMap F2 Q (q47 z)).imJ = x.fst.imJ by simpa using hxK.2.1.symm)
+      (show (algebraMap F2 Q (q47 z)).imK = x.fst.imK by simpa using hxK.2.2.symm)
   · exact hxK.1.symm
 
-noncomputable def kEquiv : K ≃ₗ[Z] (F2 × F2) where
+noncomputable def q54 : K ≃ₗ[Z] (F2 × F2) where
   toFun k := (k.1.fst.re, k.1.fst.imI)
   invFun p := ⟨⟨⟨p.1, p.2, 0, 0⟩, 0⟩, by simp [K]⟩
   left_inv k := by
     apply Subtype.ext
     apply ext
-    · exact Q_ext rfl rfl k.2.2.1.symm k.2.2.2.symm
+    · exact q3 rfl rfl k.2.2.1.symm k.2.2.2.symm
     · exact k.2.1.symm
   right_inv p := by rfl
   map_add' x y := rfl
   map_smul' z x := rfl
 
-lemma finite_K : Module.Finite Z K := by
-  have := finite_F2
-  exact Module.Finite.equiv kEquiv.symm
+lemma q20 : Module.Finite Z K := by
+  have := q19
+  exact Module.Finite.equiv q54.symm
 
-lemma finrank_K : Module.finrank Z K = 4 := by
-  have := finite_F2
-  rw [kEquiv.finrank_eq, Module.finrank_prod, finrank_F2]
+lemma q25 : Module.finrank Z K = 4 := by
+  have := q19
+  rw [q54.finrank_eq, Module.finrank_prod, q24]
 
-noncomputable def lEquivK : K ≃ₗ[Z] L where
-  toFun k := ⟨conjU k.1, k.1, k.2, rfl⟩
-  invFun l := ⟨conjU.symm l.1, by
+noncomputable def q55 : K ≃ₗ[Z] L where
+  toFun k := ⟨q9 k.1, k.1, k.2, rfl⟩
+  invFun l := ⟨q9.symm l.1, by
     rcases l.2 with ⟨k0, hk0, h_eq⟩
-    change conjU k0 = l.1 at h_eq
-    rw [← h_eq, conjU.symm_apply_apply]
+    change q9 k0 = l.1 at h_eq
+    rw [← h_eq, q9.symm_apply_apply]
     exact hk0⟩
-  left_inv k := by apply Subtype.ext; exact conjU.symm_apply_apply k.1
-  right_inv l := by apply Subtype.ext; exact conjU.apply_symm_apply l.1
-  map_add' x y := by apply Subtype.ext; exact map_add conjU x.1 y.1
-  map_smul' z x := by apply Subtype.ext; exact map_smul conjU z x.1
+  left_inv k := by apply Subtype.ext; exact q9.symm_apply_apply k.1
+  right_inv l := by apply Subtype.ext; exact q9.apply_symm_apply l.1
+  map_add' x y := by apply Subtype.ext; exact map_add q9 x.1 y.1
+  map_smul' z x := by apply Subtype.ext; exact map_smul q9 z x.1
 
-lemma finite_L : Module.Finite Z L := by
-  have := finite_K
-  exact Module.Finite.equiv lEquivK
+lemma q21 : Module.Finite Z L := by
+  have := q20
+  exact Module.Finite.equiv q55
 
-lemma finrank_L : Module.finrank Z L = 4 := by
-  have := finite_K
-  rw [← lEquivK.finrank_eq, finrank_K]
+lemma q26 : Module.finrank Z L = 4 := by
+  have := q20
+  rw [← q55.finrank_eq, q25]
 
-lemma mulMap_snd_imJ_eq_zero (w : K ⊗[Z] L) :
+lemma q62 (w : K ⊗[Z] L) :
     ((OMA.S_mo_18722.mulMap K L w) * u).snd.imJ = 0 := by
   induction w using TensorProduct.induction_on with
   | zero => simp
   | tmul k l =>
     rcases l.2 with ⟨y, hyK, hyl⟩
-    have hl_eq : (l : DAlg) = conjU y := hyl.symm
+    have hl_eq : (l : DAlg) = q9 y := hyl.symm
     change ((k : DAlg) * (l : DAlg) * u).snd.imJ = 0
     rw [hl_eq]
-    have hconj : conjU y * u = u * y := by
+    have hconj : q9 y * u = u * y := by
       change u * y * u⁻¹ * u = u * y
-      rw [mul_assoc, inv_mul_cancel₀ u_ne_zero, mul_one]
+      rw [mul_assoc, inv_mul_cancel₀ q150, mul_one]
     rw [mul_assoc, hconj, ← mul_assoc]
-    simp only [u, fst_mul, snd_mul, k.2.1, hyK.1, mul_zero, smul_zero, add_zero,
+    simp only [u, q29, q139, k.2.1, hyK.1, mul_zero, smul_zero, add_zero,
       zero_mul, mul_one, zero_add]
-    rw [Quaternion.imJ_mul k.1.fst (sigmaQuat y.fst), sigmaQuat_apply]
+    rw [Quaternion.imJ_mul k.1.fst (q133 y.fst), q135]
     simp [k.2.2.1, k.2.2.2, hyK.2.1, hyK.2.2]
   | add x y hx hy =>
-    simp only [map_add, add_mul, snd_add]
+    simp only [map_add, add_mul, q138]
     rw [Quaternion.imJ_add, hx, hy, add_zero]
 
-lemma not_injective_mulMap : ¬ Function.Injective (OMA.S_mo_18722.mulMap K L) := by
-  have := finite_K
-  have := finite_L
-  have := finite_DAlg
+lemma q66 : ¬ Function.Injective (OMA.S_mo_18722.mulMap K L) := by
+  have := q20
+  have := q21
+  have := q18
   have hfin : Module.finrank Z (K ⊗[Z] L) = Module.finrank Z DAlg := by
-    rw [Module.finrank_tensorProduct, finrank_K, finrank_L, finrank_DAlg]
+    rw [Module.finrank_tensorProduct, q25, q26, q23]
   rw [LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin]
   intro hsurj
   let target : DAlg := (⟨0, qj⟩ : DAlg) * u⁻¹
   rcases hsurj target with ⟨w, hw⟩
-  have h0 := mulMap_snd_imJ_eq_zero w
+  have h0 := q62 w
   rw [hw] at h0
   have h1 : (target * u).snd.imJ = 1 := by
     change ((⟨0, qj⟩ : DAlg) * u⁻¹ * u).snd.imJ = 1
-    rw [mul_assoc, inv_mul_cancel₀ u_ne_zero, mul_one]
+    rw [mul_assoc, inv_mul_cancel₀ q150, mul_one]
     rfl
   rw [h0] at h1
   exact zero_ne_one h1
@@ -1767,12 +1767,12 @@ end OMA.P_mo_18722
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_18722.main) := by
   intro h
-  exact OMA.P_mo_18722.DAlg.not_injective_mulMap
+  exact OMA.P_mo_18722.DAlg.q66
     (h OMA.P_mo_18722.DAlg OMA.P_mo_18722.Z
-      OMA.P_mo_18722.DAlg.center_DAlg
-      OMA.P_mo_18722.DAlg.finite_DAlg
-      ⟨OMA.P_mo_18722.DAlg.i1, OMA.P_mo_18722.DAlg.j1, OMA.P_mo_18722.DAlg.noncomm_DAlg⟩
+      OMA.P_mo_18722.DAlg.q4
+      OMA.P_mo_18722.DAlg.q18
+      ⟨OMA.P_mo_18722.DAlg.i1, OMA.P_mo_18722.DAlg.j1, OMA.P_mo_18722.DAlg.q64⟩
       OMA.P_mo_18722.DAlg.K OMA.P_mo_18722.DAlg.L
-      OMA.P_mo_18722.DAlg.isField_K OMA.P_mo_18722.DAlg.isField_L
-      OMA.P_mo_18722.DAlg.max_K OMA.P_mo_18722.DAlg.max_L
-      OMA.P_mo_18722.DAlg.inter_K_L)
+      OMA.P_mo_18722.DAlg.q52 OMA.P_mo_18722.DAlg.q53
+      OMA.P_mo_18722.DAlg.q58 OMA.P_mo_18722.DAlg.q59
+      OMA.P_mo_18722.DAlg.q51)

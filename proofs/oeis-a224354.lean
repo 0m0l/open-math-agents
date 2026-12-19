@@ -229,33 +229,33 @@ def Mt (i j : ℕ) : ℕ :=
 /-- V n c: the number of walks of n + 2 lines starting with a given pair of lines of class c. -/
 def V : ℕ → ℕ → ℕ
   | 0, c => ([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1] : List ℕ).getD c 0
-  | n + 1, 0 => 0 + 1 * V n 0 + 2 * V n 1 + 2 * V n 2 + 1 * V n 3 + 2 * V n 4 + 2 * V n 5 + 1 * V n 6 + 2 * V n 7 + 2 * V n 8 + 1 * V n 9 + 2 * V n 10 + 1 * V n 11 + 2 * V n 12 + 1 * V n 13 + 2 * V n 14 + 1 * V n 15 + 1 * V n 16 + 1 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 1 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 1 * V n 4 + 1 * V n 5 + 0 * V n 6 + 1 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 1 * V n 11 + 2 * V n 12 + 1 * V n 13 + 2 * V n 14 + 0 * V n 15 + 1 * V n 16 + 1 * V n 17 + 9 * V n 18 + 1 * V n 19 + 1 * V n 20 + 4 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 2 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 1 * V n 14 + 0 * V n 15 + 0 * V n 16 + 1 * V n 17 + 18 * V n 18 + 0 * V n 19 + 1 * V n 20 + 2 * V n 21 + 1 * V n 22 + 1 * V n 23 + 1 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 3 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 1 * V n 3 + 2 * V n 4 + 2 * V n 5 + 1 * V n 6 + 2 * V n 7 + 2 * V n 8 + 0 * V n 9 + 0 * V n 10 + 1 * V n 11 + 2 * V n 12 + 1 * V n 13 + 2 * V n 14 + 0 * V n 15 + 1 * V n 16 + 1 * V n 17 + 9 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 4 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 1 * V n 4 + 1 * V n 5 + 0 * V n 6 + 1 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 1 * V n 11 + 2 * V n 12 + 1 * V n 13 + 2 * V n 14 + 0 * V n 15 + 1 * V n 16 + 1 * V n 17 + 15 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 5 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 1 * V n 14 + 0 * V n 15 + 0 * V n 16 + 1 * V n 17 + 21 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 1 * V n 22 + 1 * V n 23 + 1 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 6 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 1 * V n 6 + 2 * V n 7 + 2 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 1 * V n 13 + 2 * V n 14 + 0 * V n 15 + 0 * V n 16 + 1 * V n 17 + 18 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 7 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 1 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 1 * V n 13 + 2 * V n 14 + 0 * V n 15 + 0 * V n 16 + 1 * V n 17 + 21 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 8 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 1 * V n 14 + 0 * V n 15 + 0 * V n 16 + 1 * V n 17 + 24 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 9 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 1 * V n 11 + 2 * V n 12 + 1 * V n 13 + 2 * V n 14 + 0 * V n 15 + 1 * V n 16 + 1 * V n 17 + 15 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 4 * V n 25 + 0 * V n 26
-  | n + 1, 10 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 1 * V n 14 + 0 * V n 15 + 0 * V n 16 + 1 * V n 17 + 21 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 1 * V n 23 + 1 * V n 24 + 2 * V n 25 + 0 * V n 26
-  | n + 1, 11 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 1 * V n 11 + 2 * V n 12 + 1 * V n 13 + 2 * V n 14 + 0 * V n 15 + 1 * V n 16 + 1 * V n 17 + 19 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 12 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 1 * V n 14 + 0 * V n 15 + 0 * V n 16 + 1 * V n 17 + 23 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 1 * V n 23 + 1 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 13 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 1 * V n 13 + 2 * V n 14 + 0 * V n 15 + 0 * V n 16 + 1 * V n 17 + 23 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 14 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 1 * V n 14 + 0 * V n 15 + 0 * V n 16 + 1 * V n 17 + 25 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 15 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 1 * V n 17 + 24 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 1 * V n 25 + 1 * V n 26
-  | n + 1, 16 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 1 * V n 17 + 25 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 1 * V n 26
-  | n + 1, 17 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 1 * V n 17 + 26 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 18 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 19 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 1 * V n 4 + 1 * V n 5 + 0 * V n 6 + 1 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 3 * V n 18 + 1 * V n 19 + 1 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 20 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 6 * V n 18 + 0 * V n 19 + 1 * V n 20 + 0 * V n 21 + 1 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 21 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 9 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 22 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 1 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 14 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 1 * V n 22 + 1 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 23 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 1 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 16 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 1 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 24 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 18 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 25 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 3 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
-  | n + 1, 26 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 12 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21 + 0 * V n 22 + 0 * V n 23 + 0 * V n 24 + 0 * V n 25 + 0 * V n 26
+  | n + 1, 0 => V n 0 + 2 * V n 1 + 2 * V n 2 + V n 3 + 2 * V n 4 + 2 * V n 5 + V n 6 + 2 * V n 7 + 2 * V n 8 + V n 9 + 2 * V n 10 + V n 11 + 2 * V n 12 + V n 13 + 2 * V n 14 + V n 15 + V n 16 + V n 17
+  | n + 1, 1 => V n 4 + V n 5 + V n 7 + V n 8 + V n 11 + 2 * V n 12 + V n 13 + 2 * V n 14 + V n 16 + V n 17 + 9 * V n 18 + V n 19 + V n 20 + 4 * V n 21
+  | n + 1, 2 => V n 8 + V n 14 + V n 17 + 18 * V n 18 + V n 20 + 2 * V n 21 + V n 22 + V n 23 + V n 24
+  | n + 1, 3 => V n 3 + 2 * V n 4 + 2 * V n 5 + V n 6 + 2 * V n 7 + 2 * V n 8 + V n 11 + 2 * V n 12 + V n 13 + 2 * V n 14 + V n 16 + V n 17 + 9 * V n 18
+  | n + 1, 4 => V n 4 + V n 5 + V n 7 + V n 8 + V n 11 + 2 * V n 12 + V n 13 + 2 * V n 14 + V n 16 + V n 17 + 15 * V n 18
+  | n + 1, 5 => V n 8 + V n 14 + V n 17 + 21 * V n 18 + V n 22 + V n 23 + V n 24
+  | n + 1, 6 => V n 6 + 2 * V n 7 + 2 * V n 8 + V n 13 + 2 * V n 14 + V n 17 + 18 * V n 18
+  | n + 1, 7 => V n 7 + V n 8 + V n 13 + 2 * V n 14 + V n 17 + 21 * V n 18
+  | n + 1, 8 => V n 8 + V n 14 + V n 17 + 24 * V n 18
+  | n + 1, 9 => V n 11 + 2 * V n 12 + V n 13 + 2 * V n 14 + V n 16 + V n 17 + 15 * V n 18 + 4 * V n 25
+  | n + 1, 10 => V n 14 + V n 17 + 21 * V n 18 + V n 23 + V n 24 + 2 * V n 25
+  | n + 1, 11 => V n 11 + 2 * V n 12 + V n 13 + 2 * V n 14 + V n 16 + V n 17 + 19 * V n 18
+  | n + 1, 12 => V n 14 + V n 17 + 23 * V n 18 + V n 23 + V n 24
+  | n + 1, 13 => V n 13 + 2 * V n 14 + V n 17 + 23 * V n 18
+  | n + 1, 14 => V n 14 + V n 17 + 25 * V n 18
+  | n + 1, 15 => V n 17 + 24 * V n 18 + V n 25 + V n 26
+  | n + 1, 16 => V n 17 + 25 * V n 18 + V n 26
+  | n + 1, 17 => V n 17 + 26 * V n 18
+  | n + 1, 18 => 0
+  | n + 1, 19 => V n 4 + V n 5 + V n 7 + V n 8 + 3 * V n 18 + V n 19 + V n 20
+  | n + 1, 20 => V n 8 + 6 * V n 18 + V n 20 + V n 22
+  | n + 1, 21 => 9 * V n 18
+  | n + 1, 22 => V n 8 + V n 14 + 14 * V n 18 + V n 22 + V n 23
+  | n + 1, 23 => V n 14 + 16 * V n 18 + V n 23
+  | n + 1, 24 => 18 * V n 18
+  | n + 1, 25 => 3 * V n 18
+  | n + 1, 26 => 12 * V n 18
   | _ + 1, _ => 0
 
 theorem cls2_lt : ∀ s t : R, cls2 s t < 27 := by decide +kernel
@@ -281,141 +281,16 @@ theorem sum_clsf (f : R → ℕ) (hf : ∀ t, f t < 27) (g : ℕ → ℕ) (P : R
 /-- The lines, numbered by their base-3 digits. -/
 abbrev E : R ≃ Fin (3 ^ 3) := finFunctionFinEquiv
 
-theorem cntN_0 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 0 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
-theorem cntN_1 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 1 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
-theorem cntN_2 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 2 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
-theorem cntN_3 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 3 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
-theorem cntN_4 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 4 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
-theorem cntN_5 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 5 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
-theorem cntN_6 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 6 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
-theorem cntN_7 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 7 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
-theorem cntN_8 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 8 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
-theorem cntN_9 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 9 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
-theorem cntN_10 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 10 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
-theorem cntN_11 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 11 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
-theorem cntN_12 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 12 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
-theorem cntN_13 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 13 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
-theorem cntN_14 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 14 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
-theorem cntN_15 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 15 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
-theorem cntN_16 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 16 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
-theorem cntN_17 : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 = 17 → ∀ c < 27,
-    (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
-      (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
-      Mt (cls2 (E.symm a) (E.symm b)) c := by
-  decide +kernel
-
 theorem chunk_lt : ∀ a b : Fin (3 ^ 3), ((a : ℕ) * 27 + (b : ℕ)) / 41 < 18 := by decide +kernel
 
+set_option maxHeartbeats 2000000 in
 theorem cntN (a b : Fin (3 ^ 3)) : ∀ c < 27,
     (Finset.univ.filter (fun x : Fin (3 ^ 3) => cls2 (E.symm b) (E.symm x) = c ∧
       (ok (E.symm a) ∧ compat (E.symm a) (E.symm b) ∧ tri (E.symm a) (E.symm b) (E.symm x)))).card =
       Mt (cls2 (E.symm a) (E.symm b)) c := by
   have h := chunk_lt a b
   generalize hq : ((a : ℕ) * 27 + (b : ℕ)) / 41 = q at h
-  interval_cases q
-  · exact cntN_0 a b hq
-  · exact cntN_1 a b hq
-  · exact cntN_2 a b hq
-  · exact cntN_3 a b hq
-  · exact cntN_4 a b hq
-  · exact cntN_5 a b hq
-  · exact cntN_6 a b hq
-  · exact cntN_7 a b hq
-  · exact cntN_8 a b hq
-  · exact cntN_9 a b hq
-  · exact cntN_10 a b hq
-  · exact cntN_11 a b hq
-  · exact cntN_12 a b hq
-  · exact cntN_13 a b hq
-  · exact cntN_14 a b hq
-  · exact cntN_15 a b hq
-  · exact cntN_16 a b hq
-  · exact cntN_17 a b hq
+  interval_cases q <;> revert a b <;> decide +kernel
 
 theorem cnt (s t : R) (c : ℕ) (hc : c < 27) :
     (Finset.univ.filter (fun u : R => cls2 t u = c ∧ (ok s ∧ compat s t ∧ tri s t u))).card =
@@ -433,9 +308,10 @@ theorem cnt0 : ∀ s t : R, (if (ok s ∧ ok t) ∧ compat s t then 1 else 0) = 
 theorem tcnt : ∀ c < 27, (∑ s : R, (Finset.univ.filter (fun t : R => cls2 s t = c ∧ ini s)).card) =
     ([1, 2, 2, 2, 8, 8, 3, 12, 18, 1, 2, 8, 16, 12, 36, 1, 8, 27, 513, 2, 4, 12, 4, 8, 8, 9, 2] : List ℕ).getD c 0 := by decide +kernel
 
+set_option maxHeartbeats 1000000 in
 theorem step (n : ℕ) : ∀ i < 27, (∑ c ∈ Finset.range 27, Mt i c * V n c) = V (n + 1) i := by
   intro i hi
-  interval_cases i <;> (simp only [Finset.sum_range_succ, Finset.sum_range_zero]; rfl)
+  interval_cases i <;> simp [Finset.sum_range_succ, V, Mt]
 
 theorem F2_eq (n : ℕ) : ∀ s t : R, F2 n s t = V n (cls2 s t) := by
   induction n with
@@ -560,13 +436,8 @@ theorem up7 (n : ℕ) : U (n + 7) = V n 0 + 2 * V n 1 + 2 * V n 2 + 9 * V n 3 + 
   simp only [V]
   ring
 
-theorem kry (n : ℕ) :
-    (75 * (V n 18 : ℚ) = 0) := by
-  induction n with
-  | zero => simp [V]
-  | succ n ih =>
-    have h0 := ih
-    simp only [V]; push_cast; linear_combination (0 : ℚ) * h0
+theorem kry (n : ℕ) : (75 * (V n 18 : ℚ) = 0) := by
+  cases n <;> norm_num [V]
 
 theorem a_v2 : a 2 = 216 := by
   rw [show a 2 = U 0 from a_eq _]; decide +kernel

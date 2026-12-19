@@ -20,29 +20,13 @@ private def pointed (p : Bool) : TopologicalSpace Bool where
 private theorem pointedSheaf (p : Bool) : SheafOn twoSections (pointed p) := by
   intro C hC s _
   by_cases hf : univ ∈ C
-  · have hu : ⋃₀ C = univ := eq_univ_of_univ_subset (subset_sUnion_of_mem hf)
-    let topMember : C := ⟨univ, hf⟩
-    refine ⟨fun _ => s topMember rfl, ?_, ?_⟩
-    · intro V
-      funext h
-      have he : V = topMember := Subtype.ext h
-      subst V
-      rfl
-    · intro b hb
-      funext h
-      exact congrFun (hb topMember) rfl
-  · have hu : ⋃₀ C ≠ univ := by
-      intro he
-      have hp : p ∈ ⋃₀ C := he ▸ mem_univ _
-      obtain ⟨V, hv, hp⟩ := hp
+  · let topMember : C := ⟨univ, hf⟩
+    exact ⟨fun _ => s topMember rfl, fun V => funext fun h => by obtain rfl : V = topMember := Subtype.ext h; rfl,
+      fun b hb => funext fun h => congrFun (hb topMember) rfl⟩
+  · have hu : ⋃₀ C ≠ univ := fun he => by
+      obtain ⟨V, hv, hp⟩ := (he ▸ mem_univ p : p ∈ ⋃₀ C)
       exact hf (hC V hv hp ▸ hv)
-    refine ⟨fun _ => false, ?_, ?_⟩
-    · intro V
-      funext h
-      exact (hf (h ▸ V.property)).elim
-    · intro b _
-      funext h
-      exact (hu h).elim
+    exact ⟨fun _ => false, fun V => funext fun h => (hf (h ▸ V.property)).elim, fun b _ => funext fun h => (hu h).elim⟩
 
 private theorem sep_of_sheaf {X : Type} {Q : Presheaf.{0,0} X} {t}
     (h : SheafOn Q t) : SeparatedOn Q t := by
@@ -61,10 +45,7 @@ private theorem notSeparated : ¬ SeparatedOn twoSections (pointed true ⊓ poin
     · apply (inf_le_right : pointed true ⊓ pointed false ≤ pointed false)
       intro h
       simp at h
-  have hu : ⋃₀ C = univ := by
-    apply eq_univ_of_forall
-    intro x
-    exact ⟨{x}, ⟨x, rfl⟩, rfl⟩
+  have hu : ⋃₀ C = univ := eq_univ_of_forall fun x => ⟨{x}, ⟨x, rfl⟩, rfl⟩
   have hn (V : C) : V.val ≠ univ := by
     obtain ⟨x, hx⟩ := V.property
     rw [hx]
@@ -73,24 +54,12 @@ private theorem notSeparated : ¬ SeparatedOn twoSections (pointed true ⊓ poin
     cases x <;> simp at hh
   let s : (V : C) → twoSections.obj V.val := fun _ _ => false
   have matchS : Matching twoSections C s := fun _ _ => rfl
-  have ha (x : Bool) : Glues twoSections C s (fun _ => x) := by
-    intro V
-    funext h
-    exact (hn V h).elim
+  have ha (x : Bool) : Glues twoSections C s (fun _ => x) := fun V => funext fun h => (hn V h).elim
   intro hs
   have e := hs C ho s matchS _ _ (ha true) (ha false)
   exact Bool.noConfusion (congrFun e hu)
 
-theorem OMA.solution : type_of% @OMA.S_mo_163276.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro X Q t r
-    constructor
-    · intro ht _ C hC
-      exact ht C (fun V hv => (hC V hv).1)
-    · intro ht _ C hC
-      exact ht C (fun V hv => (hC V hv).1)
-  · intro h
-    exact notSeparated (sep_of_sheaf (h _ _ _ _ (pointedSheaf true) (pointedSheaf false)))
-  · intro h
-    exact notSeparated (h _ _ _ _ (sep_of_sheaf (pointedSheaf true))
-      (sep_of_sheaf (pointedSheaf false)))
+theorem OMA.solution : type_of% @OMA.S_mo_163276.main :=
+  ⟨fun X Q t r => ⟨fun ht _ C hC => ht C fun V hv => (hC V hv).1, fun ht _ C hC => ht C fun V hv => (hC V hv).1⟩,
+    fun h => notSeparated (sep_of_sheaf (h _ _ _ _ (pointedSheaf true) (pointedSheaf false))),
+    fun h => notSeparated (h _ _ _ _ (sep_of_sheaf (pointedSheaf true)) (sep_of_sheaf (pointedSheaf false)))⟩

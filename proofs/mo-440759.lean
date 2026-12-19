@@ -3,12 +3,14 @@ import Mathlib
 
 open TrivSqZeroExt
 
-def OMA.fpart : DualNumber (ZMod 3) →ₗ[ZMod 3] DualNumber (ZMod 3) where
+abbrev DD := DualNumber (ZMod 3)
+
+def OMA.fpart : DD →ₗ[ZMod 3] DD where
   toFun x := TrivSqZeroExt.inl x.snd
   map_add' x y := by ext <;> simp
   map_smul' c x := by ext <;> simp
 
-def OMA.W : Submodule (DualNumber (ZMod 3)) (DualNumber (ZMod 3) →ₗ[ZMod 3] DualNumber (ZMod 3)) where
+def OMA.W : Submodule DD (DD →ₗ[ZMod 3] DD) where
   carrier := {h | (h DualNumber.eps).fst = 0}
   add_mem' := by
     intro a b ha hb
@@ -20,9 +22,9 @@ def OMA.W : Submodule (DualNumber (ZMod 3)) (DualNumber (ZMod 3) →ₗ[ZMod 3] 
     simp only [Set.mem_setOf_eq] at *
     simp [hh]
 
-theorem OMA.hs_fst (k : ℕ) (D : ℕ → (DualNumber (ZMod 3) →ₗ[ZMod 3] DualNumber (ZMod 3)))
-    (h0 : D 0 = (AlgHom.id (ZMod 3) (DualNumber (ZMod 3))).toLinearMap)
-    (hL : ∀ i ≤ k, ∀ a b : DualNumber (ZMod 3),
+theorem OMA.hs_fst (k : ℕ) (D : ℕ → (DD →ₗ[ZMod 3] DD))
+    (h0 : D 0 = (AlgHom.id (ZMod 3) DD).toLinearMap)
+    (hL : ∀ i ≤ k, ∀ a b : DD,
       D i (a*b) = ∑ j ∈ Finset.range (i+1), D j a * D (i-j) b) :
     ∀ i ≤ k, (D i DualNumber.eps).fst = 0 := by
   intro i
@@ -51,13 +53,13 @@ theorem OMA.hs_fst (k : ℕ) (D : ℕ → (DualNumber (ZMod 3) →ₗ[ZMod 3] Du
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_440759.main) := by
   intro h
-  have hord : OMA.S_mo_440759.orderAtMost (AlgHom.id (ZMod 3) (DualNumber (ZMod 3))) 2 OMA.fpart := by
+  have hord : OMA.S_mo_440759.orderAtMost (AlgHom.id (ZMod 3) DD) 2 OMA.fpart := by
     simp only [OMA.S_mo_440759.orderAtMost]
     intro a1 a2 a b
     ext <;> simp [OMA.fpart, fst_mul, snd_mul] <;> ring
-  have hmem := (h (ZMod 3) (DualNumber (ZMod 3)) (DualNumber (ZMod 3))
+  have hmem := (h (ZMod 3) DD DD
     (by rw [ZMod.ringChar_zmod_n]; norm_num)
-    (AlgHom.id (ZMod 3) (DualNumber (ZMod 3))) 2 OMA.fpart).mp hord
+    (AlgHom.id (ZMod 3) DD) 2 OMA.fpart).mp hord
   have h2 : OMA.fpart ∈ OMA.W := (Submodule.span_le.mpr (by
       rintro hh ⟨k, hk, D, h0, hD, hL⟩
       show (hh DualNumber.eps).fst = 0

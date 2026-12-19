@@ -469,96 +469,7 @@ theorem quadraticMark_pair {p i j k l : ℕ} (hp : p.Prime) (hodd : p ≠ 2)
   · exact Or.inl ⟨hinj hi hk h.1, hinj hj hl h.2⟩
   · exact Or.inr ⟨hinj hi hl h.1, hinj hj hk h.2⟩
 
-/-- A field difference lifts to an actual integer difference with two binary carries. -/
-theorem quadratic_difference_lift {p d H : ℕ} (hp : p.Prime) (hodd : p ≠ 2)
-    (hd0 : 0 < d) (hdp : d < p) (hH0 : 0 < H) (hHp : H < p) :
-    ∃ t < p, ∃ u < p, ∃ σ : ℕ, σ ≤ 1 ∧ ∃ ε : ℕ, ε ≤ 1 ∧
-      (quadraticMark p t : ℤ) - quadraticMark p u =
-        d - (p : ℤ) * σ + 2 * p * H - 2 * (p : ℤ) ^ 2 * ε := by
-  let : Fact p.Prime := ⟨hp⟩
-  have htwo : (2 : ZMod p) ≠ 0 := by
-    intro heq
-    have hd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp heq
-    rcases (Nat.dvd_prime Nat.prime_two).mp hd with h | h
-    · exact hp.ne_one h
-    · exact hodd h
-  have hd : (d : ZMod p) ≠ 0 := by
-    intro heq
-    have hm := (ZMod.natCast_eq_natCast_iff' d 0 p).mp (by simpa using heq)
-    simp only [Nat.mod_eq_of_lt hdp, Nat.zero_mod] at hm
-    omega
-  have hden : (2 * (d : ZMod p)) ≠ 0 := mul_ne_zero htwo hd
-  let t := (((H : ZMod p) + (d : ZMod p) ^ 2) / (2 * d)).val
-  have ht : t < p := ZMod.val_lt _
-  have htf : (t : ZMod p) = ((H : ZMod p) + (d : ZMod p) ^ 2) / (2 * d) :=
-    ZMod.natCast_zmod_val _
-  have hlin : 2 * (d : ZMod p) * t = H + (d : ZMod p) ^ 2 := by
-    rw [htf]
-    field_simp
-  let σ : ℕ := if d ≤ t then 0 else 1
-  let u : ℕ := if d ≤ t then t - d else t + p - d
-  have hσ : σ ≤ 1 := by dsimp [σ]; split_ifs <;> omega
-  have hu : u < p := by dsimp [u]; split_ifs <;> omega
-  have husum : u + d = t + p * σ := by
-    dsimp [u, σ]
-    split_ifs <;> simp <;> omega
-  have hsub : (t : ℤ) - u = d - (p : ℤ) * σ := by
-    have hz : (u : ℤ) + d = t + (p : ℤ) * σ := by exact_mod_cast husum
-    omega
-  have huf : (u : ZMod p) = (t : ZMod p) - d := by
-    apply eq_sub_of_add_eq
-    have hz := congrArg (fun n : ℕ => (n : ZMod p)) husum
-    simpa using hz
-  have hq : (t : ZMod p) ^ 2 - (u : ZMod p) ^ 2 = H := by
-    rw [huf]
-    linear_combination hlin
-  have hdiv : (p : ℤ) ∣ ((t ^ 2 % p : ℕ) : ℤ) - (u ^ 2 % p : ℕ) - H := by
-    apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp
-    push_cast
-    simpa using sub_eq_zero.mpr hq
-  obtain ⟨z, hz⟩ := hdiv
-  have hpz : (0 : ℤ) < p := by exact_mod_cast hp.pos
-  have htq0 : (0 : ℤ) ≤ (t ^ 2 % p : ℕ) := Nat.cast_nonneg _
-  have huq0 : (0 : ℤ) ≤ (u ^ 2 % p : ℕ) := Nat.cast_nonneg _
-  have htq : ((t ^ 2 % p : ℕ) : ℤ) < p := by exact_mod_cast Nat.mod_lt (t ^ 2) hp.pos
-  have huq : ((u ^ 2 % p : ℕ) : ℤ) < p := by exact_mod_cast Nat.mod_lt (u ^ 2) hp.pos
-  have hHz0 : (0 : ℤ) < H := by exact_mod_cast hH0
-  have hHzp : (H : ℤ) < p := by exact_mod_cast hHp
-  have hzlo : -1 ≤ z := by
-    by_contra! h
-    have : z ≤ -2 := by omega
-    nlinarith
-  have hzhi : z ≤ 0 := by
-    by_contra! h
-    have : 1 ≤ z := h
-    nlinarith
-  have hzcases : z = -1 ∨ z = 0 := by omega
-  refine ⟨t, ht, u, hu, σ, hσ, ?_⟩
-  rcases hzcases with rfl | rfl
-  · refine ⟨1, by decide, ?_⟩
-    simp only [quadraticMark, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one, mul_one]
-    nlinarith
-  · refine ⟨0, by decide, ?_⟩
-    simp only [quadraticMark, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_zero, mul_zero,
-      sub_zero]
-    nlinarith
 
-/-- Six translates already suffice for the local step called the eight-option fact. -/
-theorem quadratic_six_option_cover {p d H k τ : ℕ} (hp : p.Prime) (hodd : p ≠ 2)
-    (hd0 : 0 < d) (hdp : d < p) (hH0 : 0 < H) (hHp : H < p) (hτ : τ ≤ 1) :
-    ∃ s : ℕ, s ≤ 2 ∧ ∃ ε : ℕ, ε ≤ 1 ∧ ∃ a ∈ quadraticSeed p,
-      ∃ b ∈ quadraticSeed p,
-        (d : ℤ) + p * τ + 2 * p * (H + k) =
-          a - b + (p : ℤ) * (2 * k + s) + ε * (2 * (p : ℤ) ^ 2) := by
-  obtain ⟨t, ht, u, hu, σ, hσ, ε, hε, hid⟩ :=
-    quadratic_difference_lift hp hodd hd0 hdp hH0 hHp
-  refine ⟨τ + σ, by omega, ε, hε, quadraticMark p t,
-    mem_image.mpr ⟨t, mem_range.mpr ht, rfl⟩, quadraticMark p u,
-    mem_image.mpr ⟨u, mem_range.mpr hu, rfl⟩, ?_⟩
-  push_cast
-  nlinarith [hid]
-
-/-- The quadratic seed is a strong Sidon set, including diagonal pair sums. -/
 theorem quadraticSeed_isSidon {p : ℕ} (hp : p.Prime) (hodd : p ≠ 2) :
     IsSidon (quadraticSeed p : Set ℕ) := by
   intro x hx y hy z hz w hw h
@@ -734,91 +645,7 @@ theorem exists_maximal_completion_with_exception_bounds
   have hu₃ := card_union_le (S ∪ (A ∩ E₁) ∪ (A ∩ E₂)) (A ∩ E₃)
   exact ⟨A, hSA, hA, by omega⟩
 
-/-- The manuscript's two short boundary intervals and one residue class cost `12 p` marks. -/
-theorem maximal_completion_card_le_fourteen_mul
-    {N p u₁ u₂ L₁ L₂ : ℕ} {S : Finset ℕ}
-    (hp : 1 ≤ p) (hN : N / p ≤ p ^ 2)
-    (hL₁ : L₁ ≤ 10 * p ^ 2) (hL₂ : L₂ ≤ 10 * p ^ 2)
-    (hS : S ⊆ Icc 1 N) (hs : IsSidon (S : Set ℕ)) (hcard : S.card ≤ 2 * p)
-    (hblocked : ∀ x ∈ Icc 1 N, x ∉ S →
-      x ∉ Icc u₁ (u₁ + L₁) → x ∉ Icc u₂ (u₂ + L₂) → ¬ p ∣ x →
-      ¬ IsSidon ((S : Set ℕ) ∪ {x})) :
-    ∃ A : Finset ℕ, Set.IsMaximalSidonSetIn (A : Set ℕ) N ∧ A.card ≤ 14 * p := by
-  let E₃ := (Icc 1 N).filter fun x => p ∣ x
-  have h₁ : ∀ T : Finset ℕ, T ⊆ Icc u₁ (u₁ + L₁) →
-      IsSidon (T : Set ℕ) → T.card ≤ 5 * p := by
-    intro T hT hsid
-    exact sidon_interval_count_five_mul hp hL₁ hsid fun x hx => mem_Icc.mp (hT hx)
-  have h₂ : ∀ T : Finset ℕ, T ⊆ Icc u₂ (u₂ + L₂) →
-      IsSidon (T : Set ℕ) → T.card ≤ 5 * p := by
-    intro T hT hsid
-    exact sidon_interval_count_five_mul hp hL₂ hsid fun x hx => mem_Icc.mp (hT hx)
-  have h₃ : ∀ T : Finset ℕ, T ⊆ E₃ → IsSidon (T : Set ℕ) → T.card ≤ 2 * p := by
-    intro T hT hsid
-    apply sidon_multiples_count hp hN hsid
-    · intro x hx
-      exact (mem_filter.mp (hT hx)).2
-    · intro x hx
-      exact (mem_Icc.mp (mem_filter.mp (hT hx)).1).2
-  have hb : ∀ x ∈ Icc 1 N, x ∉ S → x ∉ Icc u₁ (u₁ + L₁) →
-      x ∉ Icc u₂ (u₂ + L₂) → x ∉ E₃ → ¬ IsSidon ((S : Set ℕ) ∪ {x}) := by
-    intro x hx hxS hx₁ hx₂ hx₃
-    apply hblocked x hx hxS hx₁ hx₂
-    intro hdiv
-    exact hx₃ (mem_filter.mpr ⟨hx, hdiv⟩)
-  obtain ⟨A, _, hA, hbound⟩ :=
-    exists_maximal_completion_with_exception_bounds hS hs hb h₁ h₂ h₃
-  exact ⟨A, hA, by omega⟩
 
-/-- A maximal set gives an upper bound on the challenge's minimum cardinality. -/
-theorem minMaximalSidonSet_le {N : ℕ} {A : Finset ℕ}
-    (hA : Set.IsMaximalSidonSetIn (A : Set ℕ) N) :
-    Erdos156.minMaximalSidonSet N ≤ A.card := by
-  classical
-  apply Nat.sInf_le
-  change A.card ∈ ((Icc 1 N).powerset.filter fun B : Finset ℕ =>
-    Set.IsMaximalSidonSetIn (B : Set ℕ) N).image card
-  apply mem_image.mpr
-  refine ⟨A, mem_filter.mpr ⟨mem_powerset.mpr ?_, hA⟩, rfl⟩
-  intro x hx
-  exact mem_Icc.mpr (hA.1 hx)
-
-/-- The minimum in the problem statement is attained by a maximal Sidon set. -/
-theorem minMaximalSidonSet_attained (N : ℕ) :
-    ∃ A : Finset ℕ, Set.IsMaximalSidonSetIn (A : Set ℕ) N ∧
-      A.card = Erdos156.minMaximalSidonSet N := by
-  classical
-  obtain ⟨S, _, hS⟩ := exists_maximal_completion (N := N) (S := ∅)
-    (empty_subset _) (by simp [IsSidon])
-  let candidates := (Icc 1 N).powerset.filter fun A : Finset ℕ =>
-    Set.IsMaximalSidonSetIn (A : Set ℕ) N
-  have hmem : S ∈ candidates := by
-    simp only [candidates, mem_filter, mem_powerset]
-    exact ⟨fun x hx => mem_Icc.mpr (hS.1 hx), hS⟩
-  have hne : ((candidates.image card : Finset ℕ) : Set ℕ).Nonempty :=
-    ⟨S.card, mem_image.mpr ⟨S, hmem, rfl⟩⟩
-  obtain ⟨A, hA, heq⟩ := mem_image.mp (Nat.sInf_mem hne)
-  exact ⟨A, (mem_filter.mp hA).2, heq⟩
-
-/-- Exact reformulation of the challenge as the manuscript's construction goal. -/
-theorem target_iff_small_maximal_sets :
-    ((type_of% @Erdos156.erdos_156)) ↔
-      ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in atTop, ∃ A : Finset ℕ,
-        Set.IsMaximalSidonSetIn (A : Set ℕ) N ∧
-        (A.card : ℝ) ≤ C * (N : ℝ) ^ (1 / 3 : ℝ) := by
-  rw [Asymptotics.isBigO_iff']
-  constructor
-  · rintro ⟨C, hC, h⟩
-    refine ⟨C, hC, h.mono fun N hN => ?_⟩
-    obtain ⟨A, hA, heq⟩ := minMaximalSidonSet_attained N
-    refine ⟨A, hA, ?_⟩
-    simpa [heq, Real.norm_eq_abs, abs_of_nonneg, Real.rpow_nonneg] using hN
-  · rintro ⟨C, hC, h⟩
-    refine ⟨C, hC, h.mono fun N hN => ?_⟩
-    obtain ⟨A, hA, hbound⟩ := hN
-    have hmin : (Erdos156.minMaximalSidonSet N : ℝ) ≤ A.card := by
-      exact_mod_cast minMaximalSidonSet_le hA
-    simpa [Real.norm_eq_abs, abs_of_nonneg, Real.rpow_nonneg] using hmin.trans hbound
 
 end
 
@@ -970,8 +797,6 @@ theorem secondPhase_apply (k : ℕ) (v : PhaseVector) :
 
 theorem firstThreshold_apply (v : PhaseVector) : firstThreshold v = v 5 := rfl
 
-theorem secondThreshold_apply (k : ℕ) (v : PhaseVector) :
-    secondThreshold k v = v 6 - (k : ℝ) * v 7 := rfl
 
 noncomputable def phaseChoice (k : ℕ) (τ : Fin 2) (v : PhaseVector) : Fin 6 :=
   ⟨2 * (τ.val + if Int.fract (firstPhase k v) < firstThreshold v then 1 else 0) +
@@ -1108,33 +933,6 @@ theorem phaseFamilyAll_card_polynomial {m : ℕ} (hm : 1 ≤ m) :
 noncomputable def rulerFamily (m : ℕ) : Finset (Fin m → Finset (Fin 6)) :=
   if m = 0 then ∅ else phaseFamilyAll (rulerIndex m)
 
-theorem exists_sparse_phase_word :
-    ∃ m ≥ 1, ∃ w : Fin m → Fin 6, ∀ v : PhaseBox, ∀ τ : Fin 2,
-      ∃ i, w i = phaseChoice (rulerIndex m i) τ v := by
-  classical
-  have hne : ∀ m, ∀ G ∈ rulerFamily m, ∀ i, (G i).Nonempty := by
-    intro m G hG i
-    by_cases hm : m = 0
-    · simp [rulerFamily, hm] at hG
-    · simp only [rulerFamily, hm, ite_false, phaseFamilyAll, mem_biUnion, mem_univ,
-        true_and] at hG
-      obtain ⟨τ, hτ⟩ := hG
-      exact phaseFamily_rows_nonempty _ τ hτ i
-  have hc : ∀ m, (rulerFamily m).card ≤ (200 * 2048 ^ 18) * m ^ 126 := by
-    intro m
-    by_cases hm : m = 0
-    · simp [rulerFamily, hm]
-    · simpa only [rulerFamily, hm, ite_false] using phaseFamilyAll_card_polynomial (by omega : 1 ≤ m)
-  obtain ⟨m, hm, w, hw⟩ := exists_hitting_word_of_polynomial_bound (by decide : 1 < 6)
-    rulerFamily hne hc 1
-  refine ⟨m, hm, w, ?_⟩
-  intro v τ
-  have hmem : phaseMatrix (rulerIndex m) τ v ∈ rulerFamily m := by
-    simp only [rulerFamily, show m ≠ 0 by omega, ite_false, phaseFamilyAll, mem_biUnion,
-      mem_univ, true_and]
-    refine ⟨τ, mem_filter.mpr ⟨mem_univ _, v, rfl⟩⟩
-  obtain ⟨i, hi⟩ := hw _ hmem
-  exact ⟨i, mem_singleton.mp hi⟩
 
 noncomputable def modularVector {p : ℕ} (u r : ZMod p) (d Y : ℕ) : PhaseVector :=
   ![residueReal u, residueReal r, residueReal (u ^ 2), residueReal (-2 * u * r),
@@ -1314,17 +1112,6 @@ theorem alphabetDelta_pair {m : ℕ} (hm : 1 ≤ m) (w : Fin m → Fin 6)
   · exact Or.inl ⟨Fin.ext h.1, Fin.ext h.2⟩
   · exact Or.inr ⟨Fin.ext h.1, Fin.ext h.2⟩
 
-theorem alphabetDelta_isSidon {m : ℕ} (hm : 1 ≤ m) (w : Fin m → Fin 6) :
-    IsSidon ((univ.image (alphabetDelta w) : Finset ℕ) : Set ℕ) := by
-  classical
-  intro a ha b hb c hc d hd heq
-  obtain ⟨i, _, rfl⟩ := mem_image.mp ha
-  obtain ⟨j, _, rfl⟩ := mem_image.mp hb
-  obtain ⟨k, _, rfl⟩ := mem_image.mp hc
-  obtain ⟨l, _, rfl⟩ := mem_image.mp hd
-  rcases alphabetDelta_pair hm w i k j l heq with h | h
-  · exact Or.inl ⟨congrArg (alphabetDelta w) h.1, congrArg (alphabetDelta w) h.2⟩
-  · exact Or.inr ⟨congrArg (alphabetDelta w) h.1, congrArg (alphabetDelta w) h.2⟩
 
 theorem exists_inverse_twice {p d : ℕ} (hp : p.Prime) (hodd : p ≠ 2)
     (hd0 : 0 < d) (hdp : d < p) : ∃ r : ZMod p, 2 * (d : ZMod p) * r = 1 := by
@@ -1403,20 +1190,6 @@ theorem sparse_word_covers {m : ℕ} (hm : 1 ≤ m) (w : Fin m → Fin 6)
   have hyz : (y : ℤ) = (d : ℤ) + (p : ℤ) * τ.val + 2 * p * Y := by exact_mod_cast hy
   simpa only [alphabetDelta, alphabetEpsilon] using hyz.trans hab
 
-/-- A fixed finite Sidon alphabet covers every required interior nonmultiple of every odd prime. -/
-theorem exists_fixed_translate_alphabet :
-    ∃ m ≥ 1, ∃ w : Fin m → Fin 6,
-      IsSidon ((univ.image (alphabetDelta w) : Finset ℕ) : Set ℕ) ∧
-      (∀ i, alphabetDelta w i ≤ alphabetMax m ∧ alphabetEpsilon w i ≤ 1) ∧
-      ∀ (p y : ℕ), p.Prime → p ≠ 2 →
-        2 * p * (alphabetMax m + 2) ≤ y → y < 2 * p * (p - 1) → ¬ p ∣ y →
-        ∃ i, ∃ a ∈ quadraticSeed p, ∃ b ∈ quadraticSeed p,
-          (y : ℤ) = a - b + (p : ℤ) * alphabetDelta w i + alphabetEpsilon w i * (2 * (p : ℤ) ^ 2) := by
-  obtain ⟨m, hm, w, hw⟩ := exists_sparse_phase_word
-  refine ⟨m, hm, w, alphabetDelta_isSidon hm w,
-    fun i => ⟨alphabetDelta_le hm w i, alphabetEpsilon_le w i⟩, ?_⟩
-  intro p y hp hodd hlo hhi hdiv
-  exact sparse_word_covers hm w hw hp hodd hlo hhi hdiv
 
 end
 
@@ -1548,7 +1321,6 @@ theorem squarePhase_apply (F : Feature) (v : CoeffVector) :
 theorem heightPhase_apply (F : Feature) (v : CoeffVector) :
     heightPhase F v = ∑ i, (F i : ℝ) * v.2.2.1 i := rfl
 
-theorem residueThreshold_apply (v : CoeffVector) : residueThreshold v = v.2.2.2 := rfl
 
 theorem sum_product_abs_bound {ι : Type*} [Fintype ι] (a x : ι → ℝ) {L : ℝ}
     (hL : 0 ≤ L) (ha : ∀ i, |a i| ≤ L) (hx : ∀ i, 0 ≤ x i ∧ x i ≤ 1) :
@@ -3731,8 +3503,6 @@ end Construction
 
 section
 
-theorem target : (type_of% @Erdos156.erdos_156) :=
-  target_iff_small_maximal_sets.mpr Construction.eventual_small_maximal_sets
 
 end
 

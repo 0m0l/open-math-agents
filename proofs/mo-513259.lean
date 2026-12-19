@@ -17,12 +17,12 @@ equals the permanent of its inverse. The mixed moment of the coordinate
 products of x and Ax is invariant under the change of variables y = Ax. -/
 
 open Matrix Finset
-namespace Mo513259
+namespace N10
 abbrev K := ZMod 3
 
 private def coord {n : ℕ} (x : Fin n → K) : K := ∏ i, x i
 
-private theorem moments {n : ℕ} (f : Fin n → Fin n) :
+private lemma moments {n : ℕ} (f : Fin n → Fin n) :
     (∑ x : Fin n → K, coord x * ∏ i, x (f i)) =
       if Function.Bijective f then (-1 : K)^n else 0 := by
   classical
@@ -51,7 +51,7 @@ private theorem moments {n : ℕ} (f : Fin n → Fin n) :
 private def moment {n : ℕ} (A : Matrix (Fin n) (Fin n) K) : K :=
   ∑ x : Fin n → K, coord x * coord (A *ᵥ x)
 
-private theorem moment_eq {n : ℕ} (A : Matrix (Fin n) (Fin n) K) :
+lemma Q42 {n : ℕ} (A : Matrix (Fin n) (Fin n) K) :
     moment A = A.permanent * (-1)^n := by
   classical
   have exp (x : Fin n → K) :
@@ -82,7 +82,7 @@ private theorem moment_eq {n : ℕ} (A : Matrix (Fin n) (Fin n) K) :
   · intro f hf
     rfl
 
-theorem permanent_inv_mod_three {n : ℕ} (A : Matrix (Fin n) (Fin n) K) (h : IsUnit A.det) :
+lemma Q11 {n : ℕ} (A : Matrix (Fin n) (Fin n) K) (h : IsUnit A.det) :
     A⁻¹.permanent = A.permanent := by
   classical
   let e : (Fin n → K) ≃ (Fin n → K) := {
@@ -94,18 +94,18 @@ theorem permanent_inv_mod_three {n : ℕ} (A : Matrix (Fin n) (Fin n) K) (h : Is
     intro x
     change coord x * coord (A *ᵥ x) = coord (A *ᵥ x) * coord (A⁻¹ *ᵥ (A *ᵥ x))
     simp [mulVec_mulVec, nonsing_inv_mul A h, mul_comm]
-  rw [moment_eq, moment_eq] at same
+  rw [Q42, Q42] at same
   exact mul_right_cancel₀ (by simp) same.symm
 
-end Mo513259
+end N10
 end
 
 section
-namespace OeisRyser
+namespace N4
 open Finset
 
 /-- Ryser's inclusion-exclusion formula for the permanent. -/
-theorem permanent_eq {n : ℕ} {R : Type*} [CommRing R] (A : Matrix (Fin n) (Fin n) R) :
+lemma Q47 {n : ℕ} {R : Type*} [CommRing R] (A : Matrix (Fin n) (Fin n) R) :
     A.permanent = ∑ s ∈ (univ : Finset (Fin n)).powerset,
       (-1 : R)^(n-s.card) * ∏ i, ∑ j ∈ s, A i j := by
   classical
@@ -149,14 +149,14 @@ theorem permanent_eq {n : ℕ} {R : Type*} [CommRing R] (A : Matrix (Fin n) (Fin
 
 
 /-- For even dimension the sign is the product of one sign for each selected column. -/
-theorem permanent_eq_bits {n : ℕ} {R : Type*} [CommRing R] (hn : Even n)
+lemma Q8 {n : ℕ} {R : Type*} [CommRing R] (hn : Even n)
     (A : Matrix (Fin n) (Fin n) R) :
     A.permanent = ∑ x : Fin n → ZMod 2,
       (∏ i, if x i = 0 then (1 : R) else -1) *
         ∏ i, ∑ j, A i j * (if x j = 0 then 0 else 1) := by
   classical
   let χ (s : Finset (Fin n)) (i : Fin n) : ZMod 2 := if i ∈ s then 1 else 0
-  rw [permanent_eq]
+  rw [Q47]
   apply sum_bij (fun s _ => χ s)
   · intros; simp
   · intro t _ s _ h
@@ -182,36 +182,36 @@ theorem permanent_eq_bits {n : ℕ} {R : Type*} [CommRing R] (hn : Even n)
     · apply prod_congr rfl
       intro i hi
       simp [χ, mul_ite]
-end OeisRyser
+end N4
 end
 
 section
-namespace OeisRyser
+namespace N4
 
 open Finset
 
-private def linearPart {n : ℕ} (y c : Fin n → ZMod 8) (s : Finset (Fin n)) : ZMod 8 :=
+def Q1 {n : ℕ} (y c : Fin n → ZMod 8) (s : Finset (Fin n)) : ZMod 8 :=
   ∑ i ∈ s, c i * ∏ j ∈ s.erase i, y j
 
-private def quadraticPart {n : ℕ} (y c : Fin n → ZMod 8) (s : Finset (Fin n)) : ZMod 8 :=
+def Q0 {n : ℕ} (y c : Fin n → ZMod 8) (s : Finset (Fin n)) : ZMod 8 :=
   ∑ i ∈ s, ∑ j ∈ s with i < j, c i * c j * ∏ k ∈ (s.erase i).erase j, y k
 
-private theorem truncated_on {n : ℕ} (y c : Fin n → ZMod 8) (s : Finset (Fin n)) :
+lemma Q48 {n : ℕ} (y c : Fin n → ZMod 8) (s : Finset (Fin n)) :
     (∏ i ∈ s, (y i - 2 * c i)) =
-      (∏ i ∈ s, y i) - 2 * linearPart y c s + 4 * quadraticPart y c s := by
-  refine Finset.induction_on_min s (by simp [linearPart, quadraticPart]) ?_
+      (∏ i ∈ s, y i) - 2 * Q1 y c s + 4 * Q0 y c s := by
+  refine Finset.induction_on_min s (by simp [Q1, Q0]) ?_
   intro a t ha ih
   have hnot : a ∉ t := fun h => (ha a h).false
-  have hL : linearPart y c (insert a t) =
-      c a * (∏ i ∈ t, y i) + y a * linearPart y c t := by
-    simp only [linearPart, sum_insert hnot, erase_insert hnot, mul_sum]
+  have hL : Q1 y c (insert a t) =
+      c a * (∏ i ∈ t, y i) + y a * Q1 y c t := by
+    simp only [Q1, sum_insert hnot, erase_insert hnot, mul_sum]
     congr 1
     refine sum_congr rfl fun i hi => ?_
     rw [erase_insert_of_ne (ha i hi).ne, prod_insert (fun h => hnot (mem_of_mem_erase h))]
     ring
-  have hQ : quadraticPart y c (insert a t) =
-      c a * linearPart y c t + y a * quadraticPart y c t := by
-    simp only [quadraticPart, sum_insert hnot, erase_insert hnot, linearPart, mul_sum]
+  have hQ : Q0 y c (insert a t) =
+      c a * Q1 y c t + y a * Q0 y c t := by
+    simp only [Q0, sum_insert hnot, erase_insert hnot, Q1, mul_sum]
     congr 1
     · rw [filter_insert, if_neg (lt_irrefl a), filter_true_of_mem ha]
       refine sum_congr rfl fun i _ => ?_
@@ -225,42 +225,42 @@ private theorem truncated_on {n : ℕ} (y c : Fin n → ZMod 8) (s : Finset (Fin
       ring
   rw [prod_insert hnot, prod_insert hnot, ih, hL, hQ]
   have h8 : (8 : ZMod 8) = 0 := by decide
-  linear_combination -(c a * quadraticPart y c t) * h8
+  linear_combination -(c a * Q0 y c t) * h8
 
 /-- Expanding a product of even perturbations modulo eight retains only
 the constant, linear and quadratic terms. -/
-theorem truncated_product {n : ℕ} (y c : Fin n → ZMod 8) :
+lemma Q23 {n : ℕ} (y c : Fin n → ZMod 8) :
     (∏ i, (y i - 2 * c i)) = (∏ i, y i) -
       2 * (∑ i, c i * ∏ j ∈ univ.erase i, y j) +
       4 * (∑ i, ∑ j ∈ Ioi i, c i * c j * ∏ k ∈ (univ.erase i).erase j, y k) := by
   have intervals (i : Fin n) : (univ.filter (fun j => i < j)) = Ioi i := by ext; simp
-  simpa only [linearPart, quadraticPart, intervals] using truncated_on y c univ
+  simpa only [Q1, Q0, intervals] using Q48 y c univ
 
-end OeisRyser
+end N4
 end
 
 section
-namespace Mo513259BooleanFaces
+namespace N6
 
 open Finset
 
 abbrev Cube (n : ℕ) := Fin n → ZMod 2
 abbrev ones {n : ℕ} : Cube n := fun _ => 1
 
-private theorem update_ones {n : ℕ} (i : Fin n) : Function.update ones i 1 = ones :=
+private lemma update_ones {n : ℕ} (i : Fin n) : Function.update ones i 1 = ones :=
   Function.update_eq_self i ones
 
 def weighted {n : ℕ} (f : Cube n → ZMod 8) (T : Finset (Fin n)) : ZMod 8 :=
   ∑ y : Cube n, f y * ∏ k ∈ T, (if y k = 0 then 0 else 1)
 
-theorem weighted_eq_filter {n : ℕ} (f : Cube n → ZMod 8) (T : Finset (Fin n)) :
+lemma weighted_eq_filter {n : ℕ} (f : Cube n → ZMod 8) (T : Finset (Fin n)) :
     weighted f T = ∑ y ∈ univ.filter (fun y : Cube n => ∀ k ∈ T, y k = 1), f y := by
   classical
   have hz (a : ZMod 2) : (if a = 0 then (0 : ZMod 8) else 1) =
       (if a = 1 then 1 else 0) := by fin_cases a <;> decide
   simp only [weighted, hz, Finset.prod_boole, Finset.sum_filter, mul_ite, mul_one, mul_zero]
 
-theorem weighted_univ {n : ℕ} (f : Cube n → ZMod 8) :
+lemma weighted_univ {n : ℕ} (f : Cube n → ZMod 8) :
     weighted f univ = f ones := by
   rw [weighted_eq_filter]
   have hu : univ.filter (fun y : Cube n => ∀ k ∈ (univ : Finset (Fin n)), y k = 1) =
@@ -269,7 +269,7 @@ theorem weighted_univ {n : ℕ} (f : Cube n → ZMod 8) :
     simp [funext_iff, ones]
   rw [hu, sum_singleton]
 
-theorem weighted_erase {n : ℕ} (f : Cube n → ZMod 8) (i : Fin n) :
+lemma weighted_erase {n : ℕ} (f : Cube n → ZMod 8) (i : Fin n) :
     weighted f (univ.erase i) = f (Function.update ones i 0) + f ones := by
   classical
   rw [weighted_eq_filter]
@@ -295,7 +295,7 @@ theorem weighted_erase {n : ℕ} (f : Cube n → ZMod 8) (i : Fin n) :
     change f (v 0) + f (v 1) = _
     simp only [v, update_ones]
 
-theorem weighted_erase_erase {n : ℕ} (f : Cube n → ZMod 8) (i j : Fin n) (hij : i ≠ j) :
+lemma Q16 {n : ℕ} (f : Cube n → ZMod 8) (i j : Fin n) (hij : i ≠ j) :
     weighted f ((univ.erase i).erase j) =
       f (Function.update (Function.update ones i 0) j 0) + f (Function.update ones i 0) +
         (f (Function.update ones j 0) + f ones) := by
@@ -333,27 +333,27 @@ theorem weighted_erase_erase {n : ℕ} (f : Cube n → ZMod 8) (i j : Fin n) (hi
     rw [hjone, hjone]
     simp only [v, update_ones]
 
-end Mo513259BooleanFaces
+end N6
 end
 
 section
-namespace Mo513259Principal
+namespace N1
 
 open Finset Matrix
 
 private abbrev Pair (n : ℕ) := (i : Fin n) × ↥(Ioi i)
 
-private theorem sum_pairs {n : ℕ} {R : Type*} [AddCommMonoid R] (f : Fin n → Fin n → R) :
+lemma Q27 {n : ℕ} {R : Type*} [AddCommMonoid R] (f : Fin n → Fin n → R) :
     (∑ p : Pair n, f p.1 p.2.val) = ∑ i, ∑ j ∈ Ioi i, f i j := by
   rw [Fintype.sum_sigma (fun p : Pair n => f p.1 p.2.val)]
   apply sum_congr rfl
   intro i hi
   exact sum_coe_sort (Ioi i) (f i)
 
-private theorem fold_pairs {n : ℕ} {R : Type*} [AddCommMonoid R]
+lemma Q59 {n : ℕ} {R : Type*} [AddCommMonoid R]
     (f : Fin n → Fin n → R) (hd : ∀ i, f i i = 0) :
     (∑ i, ∑ j, f i j) = ∑ p : Pair n, (f p.1 p.2.val + f p.2.val p.1) := by
-  rw [sum_pairs (fun i j => f i j + f j i)]
+  rw [Q27 (fun i j => f i j + f j i)]
   have split (i j) : f i j = (if i < j then f i j else 0) +
       (if j < i then f i j else 0) := by
     rcases lt_trichotomy i j with h | rfl | h
@@ -377,7 +377,7 @@ private def minor {n : ℕ} {R : Type*} [CommRing R]
     (A : Matrix (Fin n) (Fin n) R) (i j k l : Fin n) : R :=
   A i k * A j l - A i l * A j k
 
-private theorem minor_mul {n : ℕ} {R : Type*} [CommRing R]
+lemma Q65 {n : ℕ} {R : Type*} [CommRing R]
     (X Y : Matrix (Fin n) (Fin n) R) (i j a b : Fin n) :
     minor (X*Y) i j a b = ∑ p : Pair n,
       minor X i j p.1 p.2.val * minor Y p.1 p.2.val a b := by
@@ -386,7 +386,7 @@ private theorem minor_mul {n : ℕ} {R : Type*} [CommRing R]
   have he : minor (X*Y) i j a b = ∑ k, ∑ l, f k l := by
     simp only [minor,Matrix.mul_apply,Finset.sum_mul,Finset.mul_sum,← Finset.sum_sub_distrib,f]
     exact sum_comm
-  rw [he,fold_pairs f (fun k => by dsimp [f]; ring)]
+  rw [he,Q59 f (fun k => by dsimp [f]; ring)]
   apply sum_congr rfl
   intro p hp
   dsimp [f,minor]
@@ -395,14 +395,14 @@ private theorem minor_mul {n : ℕ} {R : Type*} [CommRing R]
 def eTwo {n : ℕ} (P : Matrix (Fin n) (Fin n) (ZMod 2)) :=
   ∑ i, ∑ j ∈ Ioi i, (P i i * P j j - P i j * P j i)
 
-private theorem eTwo_mul {n : ℕ} (X Y : Matrix (Fin n) (Fin n) (ZMod 2)) :
+lemma Q34 {n : ℕ} (X Y : Matrix (Fin n) (Fin n) (ZMod 2)) :
     eTwo (X*Y) = ∑ p : Pair n, ∑ q : Pair n,
       minor X p.1 p.2.val q.1 q.2.val * minor Y q.1 q.2.val p.1 p.2.val := by
   change (∑ i, ∑ j ∈ Ioi i, minor (X*Y) i j i j) = _
-  rw [← sum_pairs]
-  exact sum_congr rfl fun p _ => minor_mul X Y _ _ _ _
+  rw [← Q27]
+  exact sum_congr rfl fun p _ => Q65 X Y _ _ _ _
 
-private theorem cancel_symmetric {α : Type*} (s : Finset α) (f : α → α → ZMod 2)
+lemma Q28 {α : Type*} (s : Finset α) (f : α → α → ZMod 2)
     (hs : ∀ a b, f a b = f b a) :
     (∑ a ∈ s, ∑ b ∈ s, f a b) = ∑ a ∈ s, f a a := by
   classical
@@ -414,7 +414,7 @@ private theorem cancel_symmetric {α : Type*} (s : Finset α) (f : α → α →
     have h := ZModModule.add_self (∑ b ∈ s, f a b)
     linear_combination h
 
-theorem eTwo_mul_symmetric_hollow {n : ℕ} (M A : Matrix (Fin n) (Fin n) (ZMod 2))
+lemma Q6 {n : ℕ} (M A : Matrix (Fin n) (Fin n) (ZMod 2))
     (hM : M.IsSymm) (hA : A.IsSymm) (hMd : ∀ i, M i i = 0) (hAd : ∀ i, A i i = 0) :
     eTwo (M*A) = ∑ i, ∑ j ∈ Ioi i, M i j * A i j := by
   have sym {B : Matrix (Fin n) (Fin n) (ZMod 2)} (h : B.IsSymm) (i j k l : Fin n) :
@@ -426,30 +426,30 @@ theorem eTwo_mul_symmetric_hollow {n : ℕ} (M A : Matrix (Fin n) (Fin n) (ZMod 
       (d : ∀ i, B i i = 0) (i j : Fin n) : minor B i j i j = B i j := by
     simp only [minor,d,zero_mul,zero_sub,h.apply i j,ZModModule.neg_eq_self]
     exact (by decide : ∀ x : ZMod 2, x*x=x) _
-  rw [eTwo_mul, cancel_symmetric]
-  · simpa only [diag hM hMd,diag hA hAd] using sum_pairs (fun i j => M i j * A i j)
+  rw [Q34, Q28]
+  · simpa only [diag hM hMd,diag hA hAd] using Q27 (fun i j => M i j * A i j)
   · intro p q
     rw [sym hM p.1 p.2.val q.1 q.2.val,sym hA q.1 q.2.val p.1 p.2.val]
 
-theorem eTwo_mul_comm {n : ℕ} (X Y : Matrix (Fin n) (Fin n) (ZMod 2)) :
+lemma Q39 {n : ℕ} (X Y : Matrix (Fin n) (Fin n) (ZMod 2)) :
     eTwo (X*Y) = eTwo (Y*X) := by
-  rw [eTwo_mul,eTwo_mul,sum_comm]
+  rw [Q34,Q34,sum_comm]
   exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => mul_comm _ _
 
-theorem eTwo_conjugated_diagonal {n : ℕ} (U V : Matrix (Fin n) (Fin n) (ZMod 2))
+lemma Q9 {n : ℕ} (U V : Matrix (Fin n) (Fin n) (ZMod 2))
     (t : Fin n → ZMod 2) (h : U*V=1) :
     eTwo (V * diagonal t * U) = ∑ i, ∑ j ∈ Ioi i, t i * t j := by
-  rw [eTwo_mul_comm _ U, ← Matrix.mul_assoc,h,one_mul]
+  rw [Q39 _ U, ← Matrix.mul_assoc,h,one_mul]
   unfold eTwo
   refine sum_congr rfl fun i _ => sum_congr rfl fun j hj => ?_
   have hij := (mem_Ioi.mp hj).ne
   simp [Matrix.diagonal_apply_ne _ hij]
 
-end Mo513259Principal
+end N1
 end
 
 section
-namespace Mo513259Bookkeeping
+namespace N0
 
 open Matrix Finset
 open scoped Matrix
@@ -464,15 +464,15 @@ def C {n : ℕ} (A B : Mat n) := B * diagonal (t A) * A
 
 variable {n : ℕ} (A B : Mat n)
 
-theorem M_symm (hA : A.IsSymm) (hB : B.IsSymm) : (M A B).IsSymm := by
+lemma Q49 (hA : A.IsSymm) (hB : B.IsSymm) : (M A B).IsSymm := by
   change (A.hadamard B).transpose = A.hadamard B
   rw [transpose_hadamard, hA.eq, hB.eq]
 
-theorem M_hollow (hA : ∀ i, A i i = 0) : ∀ i, M A B i i = 0 := by
+lemma Q52 (hA : ∀ i, A i i = 0) : ∀ i, M A B i i = 0 := by
   intro i
   simp [M, hadamard_apply, hA]
 
-theorem row_M (hB : B.IsSymm) (hAB : A*B = 1) (i : Fin n) :
+lemma row_M (hB : B.IsSymm) (hAB : A*B = 1) (i : Fin n) :
     (∑ j, M A B i j) = 1 := by
   calc
     _ = (A*B) i i := by
@@ -480,10 +480,10 @@ theorem row_M (hB : B.IsSymm) (hAB : A*B = 1) (i : Fin n) :
       exact sum_congr rfl fun j _ => by rw [M, hadamard_apply, hB.apply i j]
     _ = 1 := by simp [hAB]
 
-private theorem absorb (a b : ZMod 2) : a * b * a = a * b :=
+private lemma absorb (a b : ZMod 2) : a * b * a = a * b :=
   (by decide : ∀ x y : ZMod 2, x*y*x=x*y) a b
 
-theorem P_diag (hA : A.IsSymm) (hB : B.IsSymm) (hAB : A*B = 1) (i : Fin n) :
+lemma Q60 (hA : A.IsSymm) (hB : B.IsSymm) (hAB : A*B = 1) (i : Fin n) :
     P A B i i = 1 := by
   rw [← row_M A B hB hAB i]
   unfold P
@@ -492,10 +492,10 @@ theorem P_diag (hA : A.IsSymm) (hB : B.IsSymm) (hAB : A*B = 1) (i : Fin n) :
     rw [hA.apply i j]
     exact absorb _ _
 
-theorem P_col_sum (hA : A.IsSymm) (hB : B.IsSymm) (hAB : A*B = 1) (j : Fin n) :
+lemma Q66 (hA : A.IsSymm) (hB : B.IsSymm) (hAB : A*B = 1) (j : Fin n) :
     (∑ i, P A B i j) = t A j + 1 := by
   have hm (k : Fin n) : (∑ i, M A B i k) = 1 := by
-    simpa only [(M_symm A B hA hB).apply k] using row_M A B hB hAB k
+    simpa only [(Q49 A B hA hB).apply k] using row_M A B hB hAB k
   simp only [P, Matrix.mul_apply]
   rw [sum_comm]
   simp only [← sum_mul, hm, one_mul]
@@ -503,28 +503,28 @@ theorem P_col_sum (hA : A.IsSymm) (hB : B.IsSymm) (hAB : A*B = 1) (j : Fin n) :
   rw [he]
   exact (by decide : ∀ x : ZMod 2, x = (1+x)+1) _
 
-theorem trace_C (hAB : A*B = 1) : (C A B).trace = ∑ i, t A i := by
+lemma Q81 (hAB : A*B = 1) : (C A B).trace = ∑ i, t A i := by
   unfold C
   rw [trace_mul_cycle, hAB, one_mul, trace_diagonal]
 
-theorem trace_PC (hA : A.IsSymm) (hB : B.IsSymm) (hAB : A*B = 1) :
+lemma Q79 (hA : A.IsSymm) (hB : B.IsSymm) (hAB : A*B = 1) :
     (P A B * C A B).trace = (C A B).trace := by
   have hrev : (P A B).transpose = A * M A B := by
-    rw [P, transpose_mul, hA.eq, (M_symm A B hA hB).eq]
+    rw [P, transpose_mul, hA.eq, (Q49 A B hA hB).eq]
   have hprod : P A B * C A B = (M A B * diagonal (t A)) * A := by
     change (M A B * A) * (B * diagonal (t A) * A) = _
     simp only [Matrix.mul_assoc]
     rw [← Matrix.mul_assoc A B, hAB, one_mul]
-  rw [hprod, trace_mul_cycle, ← hrev, trace_C A B hAB]
-  simp [Matrix.trace, Matrix.diag, Matrix.mul_diagonal, P_diag A B hA hB hAB]
+  rw [hprod, trace_mul_cycle, ← hrev, Q81 A B hAB]
+  simp [Matrix.trace, Matrix.diag, Matrix.mul_diagonal, Q60 A B hA hB hAB]
 
-theorem eTwo_P (hA : A.IsSymm) (hB : B.IsSymm) (hAd : ∀ i, A i i = 0) :
-    Mo513259Principal.eTwo (P A B) = ∑ i, ∑ j ∈ Ioi i, A i j * B i j := by
-  rw [P, Mo513259Principal.eTwo_mul_symmetric_hollow _ _ (M_symm A B hA hB) hA
-    (M_hollow A B hAd) hAd]
+lemma Q85 (hA : A.IsSymm) (hB : B.IsSymm) (hAd : ∀ i, A i i = 0) :
+    N1.eTwo (P A B) = ∑ i, ∑ j ∈ Ioi i, A i j * B i j := by
+  rw [P, N1.Q6 _ _ (Q49 A B hA hB) hA
+    (Q52 A B hAd) hAd]
   exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => absorb _ _
 
-theorem sum_entries_zero (hA : A.IsSymm) (hAd : ∀ i, A i i = 0) :
+lemma Q12 (hA : A.IsSymm) (hAd : ∀ i, A i i = 0) :
     (∑ i, ∑ j, A i j) = 0 := by
   classical
   have aux (s : Finset (Fin n)) : (∑ i ∈ s, ∑ j ∈ s, A i j) = 0 := by
@@ -537,22 +537,22 @@ theorem sum_entries_zero (hA : A.IsSymm) (hAd : ∀ i, A i i = 0) :
       rw [h, ZModModule.add_self]
   exact aux univ
 
-theorem n_even (hA : A.IsSymm) (hB : B.IsSymm) (hAd : ∀ i, A i i = 0)
+lemma Q61 (hA : A.IsSymm) (hB : B.IsSymm) (hAd : ∀ i, A i i = 0)
     (hAB : A*B = 1) : Even n := by
-  have h := sum_entries_zero (M A B) (M_symm A B hA hB) (M_hollow A B hAd)
+  have h := Q12 (M A B) (Q49 A B hA hB) (Q52 A B hAd)
   simp only [row_M A B hB hAB, sum_const, card_univ, Fintype.card_fin,
     nsmul_eq_mul, mul_one] at h
   exact even_iff_two_dvd.mpr ((ZMod.natCast_eq_zero_iff n 2).mp h)
 
-theorem degree_sum_zero (hA : A.IsSymm) (hAd : ∀ i, A i i = 0) :
-    (∑ i, d A i) = 0 := sum_entries_zero A hA hAd
+lemma Q14 (hA : A.IsSymm) (hAd : ∀ i, A i i = 0) :
+    (∑ i, d A i) = 0 := Q12 A hA hAd
 
-theorem t_sum_zero (hA : A.IsSymm) (hB : B.IsSymm) (hAd : ∀ i, A i i = 0)
+lemma Q62 (hA : A.IsSymm) (hB : B.IsSymm) (hAd : ∀ i, A i i = 0)
     (hAB : A*B = 1) : (∑ i, t A i) = 0 := by
-  have hn := (ZMod.natCast_eq_zero_iff n 2).mpr (n_even A B hA hB hAd hAB).two_dvd
-  simp [t, sum_add_distrib, degree_sum_zero A hA hAd, hn]
+  have hn := (ZMod.natCast_eq_zero_iff n 2).mpr (Q61 A B hA hB hAd hAB).two_dvd
+  simp [t, sum_add_distrib, Q14 A hA hAd, hn]
 
-theorem even_card_ones (f : Fin n → ZMod 2) (hf : ∑ i, f i = 0) :
+lemma Q80 (f : Fin n → ZMod 2) (hf : ∑ i, f i = 0) :
     Even (univ.filter fun i => f i = 1).card := by
   have hbit (x : ZMod 2) : (if x = 1 then 1 else 0) = x :=
     (by decide : ∀ x : ZMod 2, (if x = 1 then 1 else 0) = x) x
@@ -563,18 +563,18 @@ theorem even_card_ones (f : Fin n → ZMod 2) (hf : ∑ i, f i = 0) :
       _ = 0 := hf
   exact even_iff_two_dvd.mpr ((ZMod.natCast_eq_zero_iff _ 2).mp h)
 
-end Mo513259Bookkeeping
+end N0
 end
 
 section
-namespace Mo513259Mod8
+namespace N2
 open Finset
 abbrev F2 := ZMod 2
 
 section Sums
 variable {n : ℕ} {R : Type*} [AddCommMonoid R]
 
-theorem sum_upper_swap (f : Fin n → Fin n → R) :
+lemma Q17 (f : Fin n → Fin n → R) :
     (∑ i, ∑ j ∈ Ioi i, (f i j + f j i)) =
       ∑ i, ∑ j, if i = j then 0 else f i j := by
   classical
@@ -591,7 +591,7 @@ theorem sum_upper_swap (f : Fin n → Fin n → R) :
   · simp
   · simp [h, h.ne', h.not_gt]
 
-theorem sum_off_diag_add (f : Fin n → Fin n → R) :
+lemma Q13 (f : Fin n → Fin n → R) :
     (∑ i, ∑ j, if i = j then 0 else f i j) + (∑ i, f i i) = ∑ i, ∑ j, f i j := by
   rw [← sum_add_distrib]
   apply sum_congr rfl
@@ -606,37 +606,37 @@ end Sums
 def eTwoC {n : ℕ} (C : Matrix (Fin n) (Fin n) F2) : F2 :=
   ∑ i, ∑ j ∈ Ioi i, (C i i*C j j - C i j*C j i)
 
-def fourValues (x y u v w z p q : F2) : F2 :=
+def Q3 (x y u v w z p q : F2) : F2 :=
   x*y + (x+u)*(y+w) + (x+v)*(y+z) + (x+u+v+p)*(y+w+z+q)
 
-theorem fourValues_eq (x y u v w z p q : F2) :
-    fourValues x y u v w z p q = (u*z-v*w) +
+lemma Q40 (x y u v w z p q : F2) :
+    Q3 x y u v w z p q = (u*z-v*w) +
       (p*(y+z)+p*w + (q*(x+u)+q*v)) + p*q := by
-  unfold fourValues
+  unfold Q3
   decide +revert
 
-theorem quadratic_sum {n : ℕ} (v t : Fin n → F2)
+lemma Q41 {n : ℕ} (v t : Fin n → F2)
     (C P : Matrix (Fin n) (Fin n) F2)
     (hP : ∀ i, P i i = 1)
     (hcol : ∀ j, (∑ i, P i j) = t j + 1)
     (htr : (∑ i, ∑ j, P i j*C j i) = ∑ i, C i i) :
     (∑ i, ∑ j ∈ Ioi i,
-        fourValues (v i) (v j) (C i i) (C i j) (C j i) (C j j) (P i j) (P j i)) =
+        Q3 (v i) (v j) (C i i) (C i j) (C j i) (C j j) (P i j) (P j i)) =
       eTwoC C + (∑ i, t i * (v i+C i i)) + ∑ i, ∑ j ∈ Ioi i, P i j * P j i := by
   classical
   let f (i j : Fin n) := P i j * (v j+C j j) + P i j * C j i
   have split (i j : Fin n) :
-      fourValues (v i) (v j) (C i i) (C i j) (C j i) (C j j) (P i j) (P j i) =
+      Q3 (v i) (v j) (C i i) (C i j) (C j i) (C j j) (P i j) (P j i) =
       (C i i*C j j-C i j*C j i)+(f i j+f j i)+P i j*P j i := by
-    exact fourValues_eq ..
+    exact Q40 ..
   have hsplit : (∑ i, ∑ j ∈ Ioi i,
-        fourValues (v i) (v j) (C i i) (C i j) (C j i) (C j j) (P i j) (P j i)) =
+        Q3 (v i) (v j) (C i i) (C i j) (C j i) (C j j) (P i j) (P j i)) =
       eTwoC C + (∑ i, ∑ j ∈ Ioi i, (f i j+f j i)) +
       ∑ i, ∑ j ∈ Ioi i, P i j*P j i := by simp only [split, eTwoC, sum_add_distrib]
   rw [hsplit]
   congr 1
   congr 1
-  have hadd := sum_off_diag_add f
+  have hadd := Q13 f
   have hdiag : (∑ i, f i i) = ∑ i, (v i + C i i) + ∑ i, C i i := by
     simp [f, hP, sum_add_distrib]
   have hall : (∑ i, ∑ j, f i j) = (∑ i, (t i+1) * (v i + C i i)) + ∑ i, C i i := by
@@ -646,26 +646,26 @@ theorem quadratic_sum {n : ℕ} (v t : Fin n → F2)
     simp only [← sum_mul, hcol]
   rw [hdiag, hall] at hadd
   simp_rw [add_mul, one_mul, sum_add_distrib] at hadd
-  exact (sum_upper_swap f).trans (by simpa [add_assoc] using hadd)
+  exact (Q17 f).trans (by simpa [add_assoc] using hadd)
 
-end Mo513259Mod8
+end N2
 end
 
 section
-namespace Mo513259TraceParity
-open Finset Matrix Mo513259Bookkeeping
+namespace N7
+open Finset Matrix N0
 
 abbrev rho : ZMod 8 →+* ZMod 2 := ZMod.castHom (by decide : 2 ∣ 8) (ZMod 2)
 abbrev Mat8 (n : ℕ) := Matrix (Fin n) (Fin n) (ZMod 8)
 
-theorem two_upper {n : ℕ} (A B : Mat8 n) (hA : A.IsSymm) (hB : B.IsSymm)
+lemma Q67 {n : ℕ} (A B : Mat8 n) (hA : A.IsSymm) (hB : B.IsSymm)
     (hAd : ∀ i, A i i = 0) (hAB : A*B = 1) :
     2 * (∑ i, ∑ j ∈ Ioi i, A i j * B i j) = (n : ZMod 8) := by
   let f (i j : Fin n) := A i j * B i j
   have hs (i j) : f j i = f i j := by simp only [f, hA.apply i j, hB.apply i j]
   have hd (i) : f i i = 0 := by simp [f, hAd]
-  have split := Mo513259Mod8.sum_upper_swap f
-  have total := Mo513259Mod8.sum_off_diag_add f
+  have split := N2.Q17 f
+  have total := N2.Q13 f
   simp only [hd, sum_const_zero, add_zero] at total
   calc
     _ = ∑ i, ∑ j ∈ Ioi i, (f i j + f j i) := by
@@ -679,21 +679,21 @@ theorem two_upper {n : ℕ} (A B : Mat8 n) (hA : A.IsSymm) (hB : B.IsSymm)
         rw [hB.apply i j]
     _ = _ := by simp [hAB]
 
-private theorem range_pairs (r : ℕ) : (∑ i ∈ range (r+r), (i : ZMod 2)) = (r : ZMod 2) := by
+lemma Q53 (r : ℕ) : (∑ i ∈ range (r+r), (i : ZMod 2)) = (r : ZMod 2) := by
   induction r with
   | zero => simp
   | succ r ih =>
     rw [show r+1+(r+1) = (r+r+1)+1 by omega, sum_range_succ, sum_range_succ, ih]
     simp [Nat.cast_add, ZModModule.add_self]
 
-theorem count_upper {n r : ℕ} (hn : n = r+r) :
+lemma Q54 {n r : ℕ} (hn : n = r+r) :
     (∑ i : Fin n, ∑ _j ∈ Ioi i, (1 : ZMod 2)) = (r : ZMod 2) := by
   simp only [sum_const, nsmul_eq_mul, mul_one, Fin.card_Ioi]
   rw [Fin.sum_univ_eq_sum_range (fun j => ((n-1-j : ℕ) : ZMod 2))]
   rw [sum_range_reflect (fun j => (j : ZMod 2))]
-  simpa only [hn] using range_pairs r
+  simpa only [hn] using Q53 r
 
-theorem upper_P_zero {n : ℕ} (A B : Mat8 n) (hA : A.IsSymm) (hB : B.IsSymm)
+lemma Q50 {n : ℕ} (A B : Mat8 n) (hA : A.IsSymm) (hB : B.IsSymm)
     (hAd : ∀ i, A i i = 0) (hAB : A*B = 1) :
     (∑ i, ∑ j ∈ Ioi i, (P (A.map rho) (B.map rho)) i j *
       (P (A.map rho) (B.map rho)) j i) = 0 := by
@@ -704,32 +704,32 @@ theorem upper_P_zero {n : ℕ} (A B : Mat8 n) (hA : A.IsSymm) (hB : B.IsSymm)
   have hUd (i) : U i i = 0 := by simp [U, hAd]
   have hUV : U * V = 1 := by
     simpa [U, V] using congrArg (fun X : Mat8 n => rho.mapMatrix X) hAB
-  obtain ⟨r, hr⟩ := n_even U V hU hV hUd hUV
+  obtain ⟨r, hr⟩ := Q61 U V hU hV hUd hUV
   let q := ∑ i, ∑ j ∈ Ioi i, A i j * B i j
   have hdouble : (2 : ZMod 8)*q = 2 * (r : ZMod 8) := by
     change 2 * (∑ i, ∑ j ∈ Ioi i, A i j * B i j) = _
-    rw [two_upper A B hA hB hAd hAB, hr, Nat.cast_add, two_mul]
+    rw [Q67 A B hA hB hAd hAB, hr, Nat.cast_add, two_mul]
   have half (a b : ZMod 8) : 2*a = 2*b → rho a = rho b :=
     (by decide : ∀ x y : ZMod 8, 2*x=2*y → rho x=rho y) a b
   have hq : (∑ i, ∑ j ∈ Ioi i, U i j * V i j) = (r : ZMod 2) := by
     simpa only [q, map_sum, map_mul, map_natCast, U, V, Matrix.map_apply] using
       half q (r : ZMod 8) hdouble
-  have he := eTwo_P U V hU hV hUd
-  rw [Mo513259Principal.eTwo, hq] at he
-  simp only [P_diag U V hU hV hUV, one_mul, sum_sub_distrib, count_upper hr] at he
+  have he := Q85 U V hU hV hUd
+  rw [N1.eTwo, hq] at he
+  simp only [Q60 U V hU hV hUV, one_mul, sum_sub_distrib, Q54 hr] at he
   exact sub_eq_self.mp he
 
-end Mo513259TraceParity
+end N7
 end
 
 section
-namespace Mo513259Scalar
+namespace N9
 
 open Finset Matrix
 
 abbrev rho : ZMod 8 →+* ZMod 2 := ZMod.castHom (by decide : 2 ∣ 8) (ZMod 2)
 
-private theorem square_sum {n : ℕ} (t : Fin n → ZMod 8) (ht : ∀ i, t i = 0 ∨ t i = 1)
+lemma Q63 {n : ℕ} (t : Fin n → ZMod 8) (ht : ∀ i, t i = 0 ∨ t i = 1)
     (s : Finset (Fin n)) : (∑ i ∈ s, t i) ^ 2 = (∑ i ∈ s, t i) +
       2 * (∑ i ∈ s, ∑ j ∈ s with i < j, t i * t j) := by
   refine Finset.induction_on_min s (by simp) ?_
@@ -747,21 +747,21 @@ private theorem square_sum {n : ℕ} (t : Fin n → ZMod 8) (ht : ∀ i, t i = 0
   rw [pairs, sum_insert hnot]
   linear_combination ih + hsq
 
-theorem scalar_cancellation {n : ℕ} (t : Fin n → ZMod 8)
+lemma Q20 {n : ℕ} (t : Fin n → ZMod 8)
     (ht : ∀ i, t i = 0 ∨ t i = 1) (he : ∑ i, rho (t i) = 0) :
     4 * (∑ i, ∑ j ∈ Ioi i, t i * t j) - 2 * (∑ i, t i) = 0 := by
   have intervals (i : Fin n) : (univ.filter (fun j => i < j)) = Ioi i := by ext; simp
-  have hsq := square_sum t ht univ
+  have hsq := Q63 t ht univ
   simp only [intervals] at hsq
   have even_residue : ∀ x : ZMod 8, rho x = 0 → 2 * x ^ 2 - 4 * x = 0 := by decide
   have h := even_residue (∑ i, t i) (by simpa only [map_sum] using he)
   linear_combination h - 2 * hsq
 
-end Mo513259Scalar
+end N9
 end
 
 section
-namespace Mo513259Faces
+namespace N3
 open Matrix Finset
 abbrev R := ZMod 8
 abbrev K := ZMod 2
@@ -787,55 +787,55 @@ def half (r : R) : R := (r.val/2 : ℕ)
 def c {n : ℕ} (A B : Mat n) (y : Cube n) (i : Fin n) := half (bit (y i) - alpha A B y i)
 def v {n : ℕ} (A B : Mat n) := c A B ones
 
-private theorem cast_bit (b : K) : rho (bit b) = b := by decide +revert
-private theorem half_spec (r : R) (h : rho r = 0) : 2 * half r = r := by decide +revert
-private theorem eight_two {x y : R} (h : 2*x=2*y) : rho x = rho y := by decide +revert
+lemma Q55 (b : K) : rho (bit b) = b := by decide +revert
+lemma Q68 (r : R) (h : rho r = 0) : 2 * half r = r := by decide +revert
+lemma Q43 {x y : R} (h : 2*x=2*y) : rho x = rho y := by decide +revert
 
-private theorem atOne_vec {n : ℕ} (j : Fin n) : atOne j = ones - Pi.single j 1 := by
+lemma Q69 {n : ℕ} (j : Fin n) : atOne j = ones - Pi.single j 1 := by
   funext k
   by_cases h : k=j <;> simp [atOne, ones, h]
 
-private theorem atTwo_vec {n : ℕ} (j k : Fin n) (h : j ≠ k) :
+lemma Q70 {n : ℕ} (j k : Fin n) (h : j ≠ k) :
     atTwo j k = atOne j - Pi.single k 1 := by
   funext l
   by_cases hl : l=k <;> simp [atTwo, hl, atOne, ones, h.symm]
 
-private theorem U_one {n : ℕ} (A : Mat n) (j i : Fin n) :
-    (U A *ᵥ atOne j) i = d A i - U A i j := by simp [atOne_vec, mulVec_sub, d]
-private theorem U_two {n : ℕ} (A : Mat n) (j k i : Fin n) (h : j ≠ k) :
+private lemma U_one {n : ℕ} (A : Mat n) (j i : Fin n) :
+    (U A *ᵥ atOne j) i = d A i - U A i j := by simp [Q69, mulVec_sub, d]
+private lemma U_two {n : ℕ} (A : Mat n) (j k i : Fin n) (h : j ≠ k) :
     (U A *ᵥ atTwo j k) i = d A i - U A i j - U A i k := by
-  simp [atTwo_vec j k h, mulVec_sub, U_one]
+  simp [Q70 j k h, mulVec_sub, U_one]
 
-private theorem bit_one (u a : K) :
+lemma Q82 (u a : K) :
     bit (u-a) = bit u + (1-2*bit u)*bit a := by decide +revert
-private theorem bit_two (u a b : K) :
+lemma Q83 (u a b : K) :
     bit (u-a-b) = bit u + (1-2*bit u)*bit a + (1-2*bit u)*bit b -
         2*(1-2*bit u)*bit a*bit b := by decide +revert
-private theorem bit_entry {n : ℕ} (A : Mat n) (h01 : ∀ i j, A i j=0 ∨ A i j=1)
+lemma Q44 {n : ℕ} (A : Mat n) (h01 : ∀ i j, A i j=0 ∨ A i j=1)
     (i j : Fin n) : bit (U A i j) = A i j := by
   rcases h01 i j with h | h <;> simp [U, Matrix.map_apply, h, bit]
 
-theorem actual {n : ℕ} (A B : Mat n) (hBA : B*A=1) (y : Cube n) (i : Fin n) :
+lemma actual {n : ℕ} (A B : Mat n) (hBA : B*A=1) (y : Cube n) (i : Fin n) :
     alpha A B y i = bit (y i) - 2*c A B y i := by
   have hp : rho (alpha A B y i) = y i := by
     have hmat : U B * U A = 1 := by
       simpa [U] using congrArg (fun M : Mat n => rho.mapMatrix M) hBA
     calc
       _ = ((U B) *ᵥ ((U A) *ᵥ y)) i := by
-        simp only [alpha, U, mulVec, dotProduct, map_sum, map_mul, cast_bit, Matrix.map_apply]
+        simp only [alpha, U, mulVec, dotProduct, map_sum, map_mul, Q55, Matrix.map_apply]
       _ = _ := by rw [mulVec_mulVec, hmat, one_mulVec]
-  rw [c, half_spec _ (by rw [map_sub, cast_bit, hp, sub_self])]
+  rw [c, Q68 _ (by rw [map_sub, Q55, hp, sub_self])]
   abel
 
-private theorem C_apply {n : ℕ} (A B : Mat n) (i j : Fin n) :
+lemma Q84 {n : ℕ} (A B : Mat n) (i j : Fin n) :
     C A B i j = ∑ k, B i k * t A k * A k j := by
   rw [C, Matrix.mul_apply]
   simp only [Matrix.mul_diagonal]
 
-private theorem delta {n : ℕ} (A B : Mat n) (hBA : B*A=1) (i j : Fin n) :
+private lemma delta {n : ℕ} (A B : Mat n) (hBA : B*A=1) (i j : Fin n) :
     (∑ k, B i k * ((1-2*bit (d A k))*A k j)) = 2 * C A B i j - (1 : Mat n) i j := by
   have hd : (1 : Mat n) i j = ∑ k, B i k*A k j := by rw [← hBA, Matrix.mul_apply]
-  rw [hd, C_apply, mul_sum, ← sum_sub_distrib]
+  rw [hd, Q84, mul_sum, ← sum_sub_distrib]
   apply sum_congr rfl
   intro k _
   unfold t
@@ -844,23 +844,23 @@ private theorem delta {n : ℕ} (A B : Mat n) (hBA : B*A=1) (i j : Fin n) :
 private def D {n : ℕ} (A B : Mat n) (i j k : Fin n) : R :=
   ∑ l, B i l * (1-2*bit (d A l)) * A l j * A l k
 
-private theorem alpha_one {n : ℕ} (A B : Mat n) (hBA : B*A=1)
+lemma Q71 {n : ℕ} (A B : Mat n) (hBA : B*A=1)
     (h01 : ∀ i j, A i j=0 ∨ A i j=1) (i j : Fin n) :
     alpha A B (atOne j) i = alpha A B ones i + (2*C A B i j-(1:Mat n) i j) := by
   rw [← delta A B hBA]
   unfold alpha
   simp only [mulVec, dotProduct] at ⊢
   change (∑ k, B i k * bit ((U A *ᵥ atOne j) k)) = _
-  simp_rw [U_one, bit_one, bit_entry A h01, mul_add, sum_add_distrib]
+  simp_rw [U_one, Q82, Q44 A h01, mul_add, sum_add_distrib]
   rfl
 
-private theorem alpha_two {n : ℕ} (A B : Mat n) (hBA : B*A=1)
+lemma Q72 {n : ℕ} (A B : Mat n) (hBA : B*A=1)
     (h01 : ∀ i j, A i j=0 ∨ A i j=1) (i j k : Fin n) (hjk : j ≠ k) :
     alpha A B (atTwo j k) i = alpha A B ones i + (2*C A B i j-(1:Mat n) i j) +
       (2*C A B i k-(1:Mat n) i k) - 2*D A B i j k := by
   rw [← delta A B hBA, ← delta A B hBA]
   change (∑ l, B i l * bit ((U A *ᵥ atTwo j k) l)) = _
-  simp_rw [U_two A j k _ hjk, bit_two, bit_entry A h01, mul_sub, mul_add, sum_sub_distrib,
+  simp_rw [U_two A j k _ hjk, Q83, Q44 A h01, mul_sub, mul_add, sum_sub_distrib,
     sum_add_distrib]
   unfold D
   rw [mul_sum]
@@ -869,42 +869,42 @@ private theorem alpha_two {n : ℕ} (A B : Mat n) (hBA : B*A=1)
   intro l _
   ring
 
-private theorem bit_atOne {n : ℕ} (i j : Fin n) :
+lemma Q73 {n : ℕ} (i j : Fin n) :
     bit (atOne j i) = 1 - (1 : Mat n) i j := by
   by_cases h : i=j
   · subst j; simp [bit, atOne]
   · simp [bit, atOne, ones, h]
 
-private theorem bit_atTwo {n : ℕ} (i j k : Fin n) (hjk : j ≠ k) :
+lemma Q74 {n : ℕ} (i j k : Fin n) (hjk : j ≠ k) :
     bit (atTwo j k i) = 1 - (1 : Mat n) i j - (1 : Mat n) i k := by
   by_cases h : i=k <;> by_cases g : i=j <;> simp_all [bit, atTwo, atOne, ones, Matrix.one_apply]
 
-theorem c_one_double {n : ℕ} (A B : Mat n) (hBA : B*A=1)
+lemma Q24 {n : ℕ} (A B : Mat n) (hBA : B*A=1)
     (h01 : ∀ i j, A i j=0 ∨ A i j=1) (i j : Fin n) :
     2*c A B (atOne j) i = 2*(v A B i-C A B i j) := by
-  have h := alpha_one A B hBA h01 i j
-  rw [actual A B hBA (atOne j), actual A B hBA ones, bit_atOne] at h
+  have h := Q71 A B hBA h01 i j
+  rw [actual A B hBA (atOne j), actual A B hBA ones, Q73] at h
   simp only [ones, bit, one_ne_zero, ↓reduceIte] at h
   unfold v
   linear_combination -h
 
-theorem c_one_rho {n : ℕ} (A B : Mat n) (hBA : B*A=1)
+lemma Q75 {n : ℕ} (A B : Mat n) (hBA : B*A=1)
     (h01 : ∀ i j, A i j=0 ∨ A i j=1) (i j : Fin n) :
     rho (c A B (atOne j) i) = rho (v A B i)+rho (C A B i j) := by
-  rw [eight_two (c_one_double A B hBA h01 i j), map_sub]
+  rw [Q43 (Q24 A B hBA h01 i j), map_sub]
   have hsub (a b : K) : a-b=a+b := by decide +revert
   exact hsub ..
 
-private theorem c_two_double {n : ℕ} (A B : Mat n) (hBA : B*A=1)
+lemma Q51 {n : ℕ} (A B : Mat n) (hBA : B*A=1)
     (h01 : ∀ i j, A i j=0 ∨ A i j=1) (i j k : Fin n) (hjk : j ≠ k) :
     2*c A B (atTwo j k) i = 2*(v A B i-C A B i j-C A B i k+D A B i j k) := by
-  have h := alpha_two A B hBA h01 i j k hjk
-  rw [actual A B hBA (atTwo j k), actual A B hBA ones, bit_atTwo _ _ _ hjk] at h
+  have h := Q72 A B hBA h01 i j k hjk
+  rw [actual A B hBA (atTwo j k), actual A B hBA ones, Q74 _ _ _ hjk] at h
   simp only [ones, bit, one_ne_zero, ↓reduceIte] at h
   unfold v
   linear_combination -h
 
-theorem c_two_rho {n : ℕ} (A B : Mat n) (hBA : B*A=1)
+lemma Q45 {n : ℕ} (A B : Mat n) (hBA : B*A=1)
     (h01 : ∀ i j, A i j=0 ∨ A i j=1) (hA : A.IsSymm)
     (i j : Fin n) (hij : i ≠ j) :
     rho (c A B (atTwo i j) i) =
@@ -917,31 +917,31 @@ theorem c_two_rho {n : ℕ} (A B : Mat n) (hBA : B*A=1)
     rw [hA.apply l i]
     have h2 : (2 : K) = 0 := by decide
     simp [h2, mul_comm]
-  rw [eight_two (c_two_double A B hBA h01 i i j hij), map_add, map_sub, map_sub, hd]
+  rw [Q43 (Q51 A B hBA h01 i i j hij), map_add, map_sub, map_sub, hd]
   have hsub (a b : K) : a-b=a+b := by decide +revert
   simp only [hsub]
 
-theorem c_two_rho_right {n : ℕ} (A B : Mat n) (hBA : B*A=1)
+lemma Q33 {n : ℕ} (A B : Mat n) (hBA : B*A=1)
     (h01 : ∀ i j, A i j=0 ∨ A i j=1) (hA : A.IsSymm)
     (i j : Fin n) (hij : i ≠ j) :
     rho (c A B (atTwo i j) j) =
       rho (v A B j)+rho (C A B j i)+rho (C A B j j)+P A B j i := by
   have sw : atTwo i j = atTwo j i := Function.update_comm hij ..
-  rw [sw, c_two_rho A B hBA h01 hA j i hij.symm]
+  rw [sw, Q45 A B hBA h01 hA j i hij.symm]
   abel
 
-theorem map_mul_eq_one {n : ℕ} (A B : Mat n) (h : A*B=1) : U A * U B = 1 := by
+lemma Q4 {n : ℕ} (A B : Mat n) (h : A*B=1) : U A * U B = 1 := by
   simpa [U] using congrArg (fun M : Mat n => rho.mapMatrix M) h
 
 def e {n : ℕ} (A B : Mat n) (hAB : A*B=1) (hBA : B*A=1) : Cube n ≃ Cube n where
   toFun := (U A).mulVec
   invFun := (U B).mulVec
-  left_inv := fun x => by rw [mulVec_mulVec, map_mul_eq_one B A hBA, one_mulVec]
-  right_inv := fun x => by rw [mulVec_mulVec, map_mul_eq_one A B hAB, one_mulVec]
+  left_inv := fun x => by rw [mulVec_mulVec, Q4 B A hBA, one_mulVec]
+  right_inv := fun x => by rw [mulVec_mulVec, Q4 A B hAB, one_mulVec]
 
 def phase {n : ℕ} (A : Mat n) (y : Cube n) := ∏ i, sign ((U A *ᵥ y) i)
 
-private theorem sign_sum {n : ℕ} (s : Finset (Fin n)) (f : Fin n → K) :
+lemma Q56 {n : ℕ} (s : Finset (Fin n)) (f : Fin n → K) :
     (∏ i ∈ s, sign (f i)) = sign (∑ i ∈ s, f i) := by
   induction s using Finset.induction_on with
   | empty => rfl
@@ -949,13 +949,13 @@ private theorem sign_sum {n : ℕ} (s : Finset (Fin n)) (f : Fin n → K) :
     rw [prod_insert hi, sum_insert hi, ih]
     exact (by decide : ∀ x y : K, sign x * sign y = sign (x+y)) _ _
 
-theorem phase_ones {n : ℕ} (A : Mat n) (hd : (∑ i, d A i) = 0) :
+lemma Q35 {n : ℕ} (A : Mat n) (hd : (∑ i, d A i) = 0) :
     phase A ones = 1 := by
   change (∏ i, sign (d A i)) = 1
-  rw [sign_sum, hd]
+  rw [Q56, hd]
   decide
 
-theorem phase_one {n : ℕ} (A : Mat n) (hA : A.IsSymm) (hd : (∑ i, d A i) = 0)
+lemma Q76 {n : ℕ} (A : Mat n) (hA : A.IsSymm) (hd : (∑ i, d A i) = 0)
     (j : Fin n) : phase A (atOne j) = 2*t A j - 1 := by
   have hcol : (∑ i, U A i j) = d A j := by
     unfold d
@@ -963,113 +963,113 @@ theorem phase_one {n : ℕ} (A : Mat n) (hA : A.IsSymm) (hd : (∑ i, d A i) = 0
     exact sum_congr rfl fun i _ => congrArg rho (hA.apply j i)
   unfold phase
   simp_rw [U_one]
-  rw [sign_sum, sum_sub_distrib, hd, zero_sub, hcol]
+  rw [Q56, sum_sub_distrib, hd, zero_sub, hcol]
   exact (by decide : ∀ x : K, sign (-x) = 2*(1-bit x)-1) _
 
-theorem phase_rho {n : ℕ} (A : Mat n) (y : Cube n) : rho (phase A y) = 1 := by
+lemma Q77 {n : ℕ} (A : Mat n) (y : Cube n) : rho (phase A y) = 1 := by
   have hs (x : K) : rho (sign x) = 1 := by decide +revert
   simp only [phase, map_prod, hs, prod_const_one]
 
-end Mo513259Faces
+end N3
 end
 
 section
-namespace Mo513259Faces
+namespace N3
 open Finset Matrix
 
-def linearAt {n : ℕ} (A B : Mat n) (i : Fin n) : R :=
+def Q18 {n : ℕ} (A B : Mat n) (i : Fin n) : R :=
   phase A (atOne i) * c A B (atOne i) i + phase A ones * c A B ones i
 
 def qAt {n : ℕ} (A B : Mat n) (i j : Fin n) (y : Cube n) : R :=
   phase A y * c A B y i * c A B y j
 
-def faceAt {n : ℕ} (A B : Mat n) (i j : Fin n) : R :=
+def Q29 {n : ℕ} (A B : Mat n) (i j : Fin n) : R :=
   qAt A B i j (atTwo i j) + qAt A B i j (atOne i) +
     (qAt A B i j (atOne j) + qAt A B i j ones)
 
-theorem degree_agrees {n : ℕ} (A : Mat n) (i : Fin n) :
-    d A i = Mo513259Bookkeeping.d (U A) i := by
-  simp [d, Mo513259Bookkeeping.d, mulVec, dotProduct, ones]
+lemma Q21 {n : ℕ} (A : Mat n) (i : Fin n) :
+    d A i = N0.d (U A) i := by
+  simp [d, N0.d, mulVec, dotProduct, ones]
 
-theorem t_agrees {n : ℕ} (A : Mat n) (i : Fin n) :
-    rho (t A i) = Mo513259Bookkeeping.t (U A) i := by
+lemma Q25 {n : ℕ} (A : Mat n) (i : Fin n) :
+    rho (t A i) = N0.t (U A) i := by
   have h (x : K) : rho (1 - bit x) = 1+x := by decide +revert
-  simp only [t, h, degree_agrees, Mo513259Bookkeeping.t]
+  simp only [t, h, Q21, N0.t]
 
-theorem C_agrees {n : ℕ} (A B : Mat n) :
-    U (C A B) = Mo513259Bookkeeping.C (U A) (U B) := by
+lemma Q57 {n : ℕ} (A B : Mat n) :
+    U (C A B) = N0.C (U A) (U B) := by
   change rho.mapMatrix (B*diagonal (t A)*A) = _
-  have hdiag : rho.mapMatrix (diagonal (t A)) = diagonal (Mo513259Bookkeeping.t (U A)) := by
+  have hdiag : rho.mapMatrix (diagonal (t A)) = diagonal (N0.t (U A)) := by
     ext i j
     by_cases h : i=j
-    · subst j; simpa using t_agrees A i
+    · subst j; simpa using Q25 A i
     · simp [h]
   rw [map_mul, map_mul, hdiag]
   rfl
 
-theorem P_agrees {n : ℕ} (A B : Mat n) :
-    P A B = Mo513259Bookkeeping.P (U A) (U B) := rfl
+lemma Q86 {n : ℕ} (A B : Mat n) :
+    P A B = N0.P (U A) (U B) := rfl
 
-theorem linear_eval {n : ℕ} (A B : Mat n) (hBA : B*A=1)
+lemma Q58 {n : ℕ} (A B : Mat n) (hBA : B*A=1)
     (h01 : ∀ i j, A i j=0 ∨ A i j=1) (hA : A.IsSymm) (hd : (∑ i, d A i) = 0) :
-    2*(∑ i, linearAt A B i) =
+    2*(∑ i, Q18 A B i) =
       4*(∑ i, t A i*(v A B i-C A B i i)) + 2*(∑ i, C A B i i) := by
-  simp only [mul_sum, ← sum_add_distrib, linearAt, phase_one A hA hd, phase_ones A hd, one_mul]
+  simp only [mul_sum, ← sum_add_distrib, Q18, Q76 A hA hd, Q35 A hd, one_mul]
   apply sum_congr rfl
   intro i _
   change 2*((2*t A i-1)*c A B (atOne i) i+v A B i) = _
-  linear_combination (2*t A i-1)*c_one_double A B hBA h01 i i
+  linear_combination (2*t A i-1)*Q24 A B hBA h01 i i
 
-theorem face_eval {n : ℕ} (A B : Mat n) (hBA : B*A=1)
+lemma Q78 {n : ℕ} (A B : Mat n) (hBA : B*A=1)
     (h01 : ∀ i j, A i j=0 ∨ A i j=1) (hA : A.IsSymm)
     (i j : Fin n) (hij : i ≠ j) :
-    rho (faceAt A B i j) = Mo513259Mod8.fourValues
+    rho (Q29 A B i j) = N2.Q3
       (rho (v A B i)) (rho (v A B j)) (rho (C A B i i)) (rho (C A B i j))
       (rho (C A B j i)) (rho (C A B j j)) (P A B i j) (P A B j i) := by
-  simp only [faceAt, qAt, map_add, map_mul, phase_rho, one_mul,
-    c_two_rho A B hBA h01 hA i j hij, c_two_rho_right A B hBA h01 hA i j hij,
-    c_one_rho A B hBA h01, Mo513259Mod8.fourValues, v]
+  simp only [Q29, qAt, map_add, map_mul, Q77, one_mul,
+    Q45 A B hBA h01 hA i j hij, Q33 A B hBA h01 hA i j hij,
+    Q75 A B hBA h01, N2.Q3, v]
   ring
 
-theorem quadratic_eval {n : ℕ} (A B : Mat n) (hBA : B*A=1) (hAB : A*B=1)
+lemma Q36 {n : ℕ} (A B : Mat n) (hBA : B*A=1) (hAB : A*B=1)
     (h01 : ∀ i j, A i j=0 ∨ A i j=1) (hA : A.IsSymm) (hB : B.IsSymm)
     (hpair : (∑ i, ∑ j ∈ Ioi i, P A B i j * P A B j i) = 0) :
-    4*(∑ i, ∑ j ∈ Ioi i, faceAt A B i j) =
+    4*(∑ i, ∑ j ∈ Ioi i, Q29 A B i j) =
       4*((∑ i, ∑ j ∈ Ioi i, t A i * t A j) + ∑ i, t A i*(v A B i+C A B i i)) := by
   have cast4 (r s : R) (h : rho r = rho s) : 4*r = 4*s := by decide +revert
   apply cast4
   simp only [map_sum, map_add, map_mul]
-  have step := Mo513259Mod8.quadratic_sum (fun i => rho (v A B i)) (fun i => rho (t A i))
+  have step := N2.Q41 (fun i => rho (v A B i)) (fun i => rho (t A i))
     (U (C A B)) (P A B)
-  have hAB' := map_mul_eq_one A B hAB
+  have hAB' := Q4 A B hAB
   have hA' : (U A).IsSymm := hA.map _
   have hB' : (U B).IsSymm := hB.map _
-  have diagP := Mo513259Bookkeeping.P_diag (U A) (U B) hA' hB' hAB'
-  have colP := Mo513259Bookkeeping.P_col_sum (U A) (U B) hA' hB' hAB'
-  have htr := Mo513259Bookkeeping.trace_PC (U A) (U B) hA' hB' hAB'
-  have hp := step diagP (fun j => (colP j).trans (by rw [t_agrees])) (by
-    rw [C_agrees]; exact htr)
-  have e2 : Mo513259Mod8.eTwoC (U (C A B)) =
+  have diagP := N0.Q60 (U A) (U B) hA' hB' hAB'
+  have colP := N0.Q66 (U A) (U B) hA' hB' hAB'
+  have htr := N0.Q79 (U A) (U B) hA' hB' hAB'
+  have hp := step diagP (fun j => (colP j).trans (by rw [Q25])) (by
+    rw [Q57]; exact htr)
+  have e2 : N2.eTwoC (U (C A B)) =
       ∑ i, ∑ j ∈ Ioi i, rho (t A i)*rho (t A j) := by
-    change Mo513259Principal.eTwo _ = _
-    rw [C_agrees]
-    simp_rw [t_agrees]
-    exact Mo513259Principal.eTwo_conjugated_diagonal _ _ _ hAB'
+    change N1.eTwo _ = _
+    rw [Q57]
+    simp_rw [Q25]
+    exact N1.Q9 _ _ _ hAB'
   rw [e2, hpair, add_zero] at hp
   refine Eq.trans ?_ hp
   apply sum_congr rfl
   intro i _
   apply sum_congr rfl
   intro j hj
-  exact face_eval A B hBA h01 hA i j (mem_Ioi.mp hj).ne
+  exact Q78 A B hBA h01 hA i j (mem_Ioi.mp hj).ne
 
-theorem final_arithmetic {n : ℕ} (A B : Mat n) (hAB : A*B=1)
+lemma Q30 {n : ℕ} (A B : Mat n) (hAB : A*B=1)
     (hq : 4*(∑ i, ∑ j ∈ Ioi i, t A i*t A j) - 2*(∑ i, t A i) = 0)
-    (hl : 2*(∑ i, linearAt A B i) =
+    (hl : 2*(∑ i, Q18 A B i) =
       4*(∑ i, t A i*(v A B i-C A B i i)) + 2*(∑ i, C A B i i))
-    (hf : 4*(∑ i, ∑ j ∈ Ioi i, faceAt A B i j) =
+    (hf : 4*(∑ i, ∑ j ∈ Ioi i, Q29 A B i j) =
       4*((∑ i, ∑ j ∈ Ioi i, t A i*t A j) + ∑ i, t A i*(v A B i+C A B i i))) :
-    1 - 2*(∑ i, linearAt A B i) + 4*(∑ i, ∑ j ∈ Ioi i, faceAt A B i j) = 1 := by
+    1 - 2*(∑ i, Q18 A B i) + 4*(∑ i, ∑ j ∈ Ioi i, Q29 A B i j) = 1 := by
   have ht : (∑ i, C A B i i) = ∑ i, t A i := by
     change (B*diagonal (t A)*A).trace = _
     rw [trace_mul_cycle, hAB, one_mul, trace_diagonal]
@@ -1078,13 +1078,13 @@ theorem final_arithmetic {n : ℕ} (A B : Mat n) (hAB : A*B=1)
   have hz : (8 : R)=0 := by decide
   linear_combination hq + (∑ i, t A i*C A B i i)*hz
 
-end Mo513259Faces
+end N3
 end
 
 section
-open Finset Mo513259BooleanFaces
+open Finset N6
 
-namespace Mo513259FaceExpansion
+namespace N5
 
 abbrev bit (a : ZMod 2) : ZMod 8 := if a = 0 then 0 else 1
 abbrev sign {n : ℕ} (e : Cube n ≃ Cube n) (y : Cube n) : ZMod 8 :=
@@ -1096,7 +1096,7 @@ abbrev linear {n : ℕ} (e : Cube n ≃ Cube n) (c : Cube n → Fin n → ZMod 8
 abbrev quadratic {n : ℕ} (e : Cube n ≃ Cube n) (c : Cube n → Fin n → ZMod 8)
     (i j : Fin n) (y : Cube n) := sign e y * c y i * c y j
 
-theorem permanent_eq_faces {n : ℕ} (hn : Even n) (B : Matrix (Fin n) (Fin n) (ZMod 8))
+lemma Q22 {n : ℕ} (hn : Even n) (B : Matrix (Fin n) (Fin n) (ZMod 8))
     (e : Cube n ≃ Cube n) (c : Cube n → Fin n → ZMod 8)
     (h : ∀ y i, (∑ j, B i j * bit (e y j)) = bit (y i) - 2 * c y i) :
     B.permanent = sign e ones -
@@ -1109,12 +1109,12 @@ theorem permanent_eq_faces {n : ℕ} (hn : Even n) (B : Matrix (Fin n) (Fin n) (
       sign e y * P y univ -
         2 * (∑ i, linear e c i y * P y (univ.erase i)) +
         4 * (∑ i : Fin n, ∑ j ∈ Ioi i, quadratic e c i j y * P y ((univ.erase i).erase j)) := by
-    rw [OeisRyser.truncated_product (fun i => bit (y i)) (c y)]
+    rw [N4.Q23 (fun i => bit (y i)) (c y)]
     simp only [P, mul_add, mul_sub, mul_left_comm (sign e y) 2, mul_left_comm (sign e y) 4,
       Finset.mul_sum, linear, quadratic, ← mul_assoc]
   calc
     B.permanent = ∑ y : Cube n, sign e y * ∏ i, ∑ j, B i j * bit (e y j) := by
-      rw [OeisRyser.permanent_eq_bits hn B]
+      rw [N4.Q8 hn B]
       exact (Equiv.sum_comp e (fun x : Cube n =>
         (∏ i, if x i = 0 then (1 : ZMod 8) else -1) * ∏ i, ∑ j, B i j * bit (x j))).symm
     _ = weighted (sign e) univ -
@@ -1137,16 +1137,16 @@ theorem permanent_eq_faces {n : ℕ} (hn : Even n) (B : Matrix (Fin n) (Fin n) (
       intro i _
       apply sum_congr rfl
       intro j hj
-      exact weighted_erase_erase _ i j (mem_Ioi.mp hj).ne
+      exact Q16 _ i j (mem_Ioi.mp hj).ne
 
-end Mo513259FaceExpansion
+end N5
 end
 
 section
-namespace Mo513259Faces
+namespace N3
 open Finset Matrix
 
-theorem permanent_eight_of_parity {n : ℕ} (A B : Mat n) (hAB : A*B=1) (hBA : B*A=1)
+lemma Q7 {n : ℕ} (A B : Mat n) (hAB : A*B=1) (hBA : B*A=1)
     (h01 : ∀ i j, A i j=0 ∨ A i j=1) (hA : A.IsSymm) (hB : B.IsSymm)
     (hAd : ∀ i, A i i = 0)
     (hpair : (∑ i, ∑ j ∈ Ioi i, P A B i j * P A B j i) = 0) :
@@ -1154,49 +1154,49 @@ theorem permanent_eight_of_parity {n : ℕ} (A B : Mat n) (hAB : A*B=1) (hBA : B
   have hA' : (U A).IsSymm := hA.map _
   have hB' : (U B).IsSymm := hB.map _
   have hAd' (i) : U A i i = 0 := by change rho (A i i) = 0; rw [hAd, map_zero]
-  have hAB' := map_mul_eq_one A B hAB
-  have hn := Mo513259Bookkeeping.n_even (U A) (U B) hA' hB' hAd' hAB'
+  have hAB' := Q4 A B hAB
+  have hn := N0.Q61 (U A) (U B) hA' hB' hAd' hAB'
   have hd : (∑ i, d A i) = 0 := by
-    simp_rw [degree_agrees]
-    exact Mo513259Bookkeeping.degree_sum_zero (U A) hA' hAd'
+    simp_rw [Q21]
+    exact N0.Q14 (U A) hA' hAd'
   have ht (i) : t A i=0 ∨ t A i=1 := by
     exact (by decide : ∀ x : K, 1-bit x=0 ∨ 1-bit x=1) _
   have ht0 : (∑ i, rho (t A i)) = 0 := by
-    simp_rw [t_agrees]
-    exact Mo513259Bookkeeping.t_sum_zero (U A) (U B) hA' hB' hAd' hAB'
-  have hbase := Mo513259FaceExpansion.permanent_eq_faces hn B (e A B hAB hBA) (c A B)
+    simp_rw [Q25]
+    exact N0.Q62 (U A) (U B) hA' hB' hAd' hAB'
+  have hbase := N5.Q22 hn B (e A B hAB hBA) (c A B)
     (actual A B hBA)
-  change B.permanent = phase A ones - 2*(∑ i, linearAt A B i) +
-    4*(∑ i, ∑ j ∈ Ioi i, faceAt A B i j) at hbase
-  rw [phase_ones A hd] at hbase
-  exact hbase.trans (final_arithmetic A B hAB (Mo513259Scalar.scalar_cancellation _ ht ht0)
-    (linear_eval A B hBA h01 hA hd) (quadratic_eval A B hBA hAB h01 hA hB hpair))
+  change B.permanent = phase A ones - 2*(∑ i, Q18 A B i) +
+    4*(∑ i, ∑ j ∈ Ioi i, Q29 A B i j) at hbase
+  rw [Q35 A hd] at hbase
+  exact hbase.trans (Q30 A B hAB (N9.Q20 _ ht ht0)
+    (Q58 A B hBA h01 hA hd) (Q36 A B hBA hAB h01 hA hB hpair))
 
-end Mo513259Faces
+end N3
 end
 
 section
-namespace Mo513259ModFour
+namespace N8
 open Finset Matrix
 
 private abbrev π₄ := ZMod.castHom (show 2 ∣ 4 by decide) (ZMod 2)
 private def bit (z : ZMod 2) : ZMod 4 := if z = 0 then 0 else 1
 
-private theorem pbit (z : ZMod 2) : π₄ (bit z) = z := (by decide : ∀ z : ZMod 2, π₄ (bit z) = z) z
-private theorem two_eq {a b : ZMod 4} (h : π₄ a = π₄ b) : 2*a = 2*b :=
+private lemma pbit (z : ZMod 2) : π₄ (bit z) = z := (by decide : ∀ z : ZMod 2, π₄ (bit z) = z) z
+lemma Q64 {a b : ZMod 4} (h : π₄ a = π₄ b) : 2*a = 2*b :=
   (by decide : ∀ a b : ZMod 4, π₄ a = π₄ b → 2*a = 2*b) a b h
-private theorem kill {a b : ZMod 4} (ha : π₄ a = 0) (hb : π₄ b = 0) : a*b = 0 :=
+private lemma kill {a b : ZMod 4} (ha : π₄ a = 0) (hb : π₄ b = 0) : a*b = 0 :=
   (by decide : ∀ a b : ZMod 4, π₄ a = 0 → π₄ b = 0 → a*b = 0) a b ha hb
 
 -- The diagonal trace of a symmetric even correction paired with a hollow
 -- symmetric matrix vanishes because off-diagonal terms occur in equal pairs.
-private theorem trace_even {n : ℕ} (B E : Matrix (Fin n) (Fin n) (ZMod 4))
+lemma Q37 {n : ℕ} (B E : Matrix (Fin n) (Fin n) (ZMod 4))
     (hB : B.IsSymm) (hE : E.IsSymm) (hD : ∀ i, B i i = 0) (he : ∀ i j, π₄ (E i j) = 0) :
     (B*E).trace = 0 := by
   let f (i j : Fin n) := B i j * E j i
   have sym (i j) : f i j = f j i := by simp only [f, hB.apply i j, hE.apply i j]
   have dbl (i j) : f i j + f i j = 0 := by
-    have h := two_eq (a := E j i) (b := 0) (by simp [he])
+    have h := Q64 (a := E j i) (b := 0) (by simp [he])
     dsimp only [f]
     linear_combination B i j * h
   have vanish (s : Finset (Fin n)) : (∑ i ∈ s, ∑ j ∈ s, f i j) = 0 := by
@@ -1210,7 +1210,7 @@ private theorem trace_even {n : ℕ} (B E : Matrix (Fin n) (Fin n) (ZMod 4))
       exact sum_eq_zero fun j _ => dbl i j
   exact vanish univ
 
-private theorem product_linear {n : ℕ} (s : Finset (Fin n)) (f g : Fin n → ZMod 4)
+lemma Q38 {n : ℕ} (s : Finset (Fin n)) (f g : Fin n → ZMod 4)
     (h : ∀ i, π₄ (f i) = π₄ (g i)) :
     (∏ i ∈ s, f i) = ∏ i ∈ s, g i +
       ∑ i ∈ s, (f i - g i) * ∏ j ∈ s.erase i, g j := by
@@ -1233,20 +1233,20 @@ private theorem product_linear {n : ℕ} (s : Finset (Fin n)) (f g : Fin n → Z
 abbrev Cube (n : ℕ) := Fin n → ZMod 2
 abbrev ones {n : ℕ} : Cube n := fun _ => 1
 
-private theorem update_ones {n : ℕ} (i : Fin n) : Function.update ones i 1 = ones :=
+private lemma update_ones {n : ℕ} (i : Fin n) : Function.update ones i 1 = ones :=
   Function.update_eq_self i ones
 
 def weighted {n : ℕ} (f : Cube n → ZMod 4) (T : Finset (Fin n)) : ZMod 4 :=
   ∑ y : Cube n, f y * ∏ k ∈ T, (if y k = 0 then 0 else 1)
 
-theorem weighted_eq_filter {n : ℕ} (f : Cube n → ZMod 4) (T : Finset (Fin n)) :
+lemma weighted_eq_filter {n : ℕ} (f : Cube n → ZMod 4) (T : Finset (Fin n)) :
     weighted f T = ∑ y ∈ univ.filter (fun y : Cube n => ∀ k ∈ T, y k = 1), f y := by
   classical
   have hz (a : ZMod 2) : (if a = 0 then (0 : ZMod 4) else 1) =
       (if a = 1 then 1 else 0) := by fin_cases a <;> decide
   simp only [weighted, hz, Finset.prod_boole, Finset.sum_filter, mul_ite, mul_one, mul_zero]
 
-theorem weighted_univ {n : ℕ} (f : Cube n → ZMod 4) :
+lemma weighted_univ {n : ℕ} (f : Cube n → ZMod 4) :
     weighted f univ = f ones := by
   rw [weighted_eq_filter]
   have hu : univ.filter (fun y : Cube n => ∀ k ∈ (univ : Finset (Fin n)), y k = 1) =
@@ -1255,7 +1255,7 @@ theorem weighted_univ {n : ℕ} (f : Cube n → ZMod 4) :
     simp [funext_iff, ones]
   rw [hu, sum_singleton]
 
-theorem weighted_erase {n : ℕ} (f : Cube n → ZMod 4) (i : Fin n) :
+lemma weighted_erase {n : ℕ} (f : Cube n → ZMod 4) (i : Fin n) :
     weighted f (univ.erase i) = f (Function.update ones i 0) + f ones := by
   classical
   rw [weighted_eq_filter]
@@ -1282,7 +1282,7 @@ theorem weighted_erase {n : ℕ} (f : Cube n → ZMod 4) (i : Fin n) :
     simp only [v, update_ones]
 
 
-private theorem sign_prod {n : ℕ} (x : Cube n) :
+lemma Q46 {n : ℕ} (x : Cube n) :
     (∏ i, if x i = 0 then (1 : ZMod 4) else -1) = 1-2*(∑ i, bit (x i)) := by
   have hi (s : Finset (Fin n)) :
       (∏ i ∈ s, if x i = 0 then (1 : ZMod 4) else -1) = 1-2*(∑ i ∈ s, bit (x i)) := by
@@ -1297,7 +1297,7 @@ private theorem sign_prod {n : ℕ} (x : Cube n) :
         linear_combination (∑ i ∈ s, bit (x i)) * h4
   exact hi univ
 
-private theorem evaluate {n : ℕ} (x : Cube n → Cube n) (F : Cube n → Fin n → ZMod 4)
+private lemma evaluate {n : ℕ} (x : Cube n → Cube n) (F : Cube n → Fin n → ZMod 4)
     (h : ∀ y i, π₄ (F y i) = y i) :
     (∑ y, (∏ i, if x y i = 0 then (1 : ZMod 4) else -1) * ∏ i, F y i) =
       1-2*(∑ i, bit (x ones i)) + ∑ i, (F (Function.update ones i 0) i + F ones i - 1) := by
@@ -1306,7 +1306,7 @@ private theorem evaluate {n : ℕ} (x : Cube n → Cube n) (F : Cube n → Fin n
   have he (y i) : π₄ (e y i) = 0 := by dsimp only [e]; rw [map_sub, h, pbit, sub_self]
   have hw (y i) : w y * e y i = e y i := by
     have hv := kill (a := w y - 1) (b := e y i) (by
-      dsimp only [w]; rw [sign_prod, map_sub, map_sub, map_mul, map_one]
+      dsimp only [w]; rw [Q46, map_sub, map_sub, map_mul, map_one]
       rw [show π₄ 2 = 0 by decide, zero_mul, sub_zero, sub_self]) (he _ _)
     linear_combination hv
   calc
@@ -1315,14 +1315,14 @@ private theorem evaluate {n : ℕ} (x : Cube n → Cube n) (F : Cube n → Fin n
       rw [sum_comm (f := fun i (y : Cube n) => e y i * _), ← sum_add_distrib]
       apply sum_congr rfl
       intro y _
-      rw [product_linear univ (F y) (fun i => bit (y i)) (by intro i; rw [h,pbit]), mul_add, mul_sum]
+      rw [Q38 univ (F y) (fun i => bit (y i)) (by intro i; rw [h,pbit]), mul_add, mul_sum]
       congr 1
       apply sum_congr rfl
       intro i _
       change w y * (e y i * _) = e y i * _
       rw [← mul_assoc, hw]; rfl
     _ = _ := by
-      rw [weighted_univ]; dsimp only [w]; rw [sign_prod]
+      rw [weighted_univ]; dsimp only [w]; rw [Q46]
       congr 1
       apply sum_congr rfl
       intro i _
@@ -1331,7 +1331,7 @@ private theorem evaluate {n : ℕ} (x : Cube n → Cube n) (F : Cube n → Fin n
 
 
 
-theorem permanent_eq_one_of_even {n : ℕ} (hn : Even n) (B : Matrix (Fin n) (Fin n) (ZMod 4))
+lemma Q10 {n : ℕ} (hn : Even n) (B : Matrix (Fin n) (Fin n) (ZMod 4))
     (hs : B.IsSymm) (hd : ∀ i, B i i = 0) (hunit : IsUnit B.det) : B.permanent = 1 := by
   classical
   let V := B⁻¹
@@ -1352,10 +1352,10 @@ theorem permanent_eq_one_of_even {n : ℕ} (hn : Even n) (B : Matrix (Fin n) (Fi
     change (U *ᵥ (T *ᵥ y)) i = y i
     rw [mulVec_mulVec,hUT,one_mulVec]
   let W := V.map (fun a => bit (π₄ a))
-  have hW (i j) : 2*W i j = 2*V i j := two_eq (pbit _)
+  have hW (i j) : 2*W i j = 2*V i j := Q64 (pbit _)
   have hsW : W.IsSymm := hsV.map _
   have htrace : (B*W).trace = n := by
-    have h := trace_even B (W-V) hs (hsW.sub hsV) hd (by
+    have h := Q37 B (W-V) hs (hsW.sub hsV) hd (by
       intro i j
       change π₄ (bit (π₄ (V i j)) - V i j)=0
       rw [map_sub,pbit,sub_self])
@@ -1390,7 +1390,7 @@ theorem permanent_eq_one_of_even {n : ℕ} (hn : Even n) (B : Matrix (Fin n) (Fi
     change _ = B i j * d j + _ - _
     ring
   have dblF (i : Fin n) : 2*F ones i=2 := by
-    simpa using two_eq (a:=F ones i) (b:=1) (by rw [hF,map_one])
+    simpa using Q64 (a:=F ones i) (b:=1) (by rw [hF,map_one])
   have sw : (∑ i, 2*∑ j, d j * (B i j * W j i)) = ∑ j, 2*d j := by
     simp only [mul_sum]
     rw [sum_comm]
@@ -1402,7 +1402,7 @@ theorem permanent_eq_one_of_even {n : ℕ} (hn : Even n) (B : Matrix (Fin n) (Fi
         apply sum_congr rfl
         intros; ring
       _ = _ := by rw [hWB]; ring
-  rw [OeisRyser.permanent_eq_bits hn B]
+  rw [N4.Q8 hn B]
   rw [← e.sum_comp]
   change (∑ y, (∏ i, if e y i=0 then (1:ZMod 4) else -1)*∏ i, F y i) = _
   rw [evaluate e F hF]
@@ -1422,10 +1422,10 @@ theorem permanent_eq_one_of_even {n : ℕ} (hn : Even n) (B : Matrix (Fin n) (Fi
 
 
 /-- A symmetric hollow matrix with unit determinant over Z/4 has permanent one. -/
-theorem permanent_eq_one {n : ℕ} (B : Matrix (Fin n) (Fin n) (ZMod 4))
+lemma Q31 {n : ℕ} (B : Matrix (Fin n) (Fin n) (ZMod 4))
     (hs : B.IsSymm) (hd : ∀ i, B i i = 0) (hu : IsUnit B.det) : B.permanent = 1 := by
   have hv : B⁻¹.IsSymm := by change B⁻¹ᵀ=B⁻¹; rw [transpose_nonsing_inv,hs.eq]
-  have hz := trace_even B ((2 : ZMod 4) • B⁻¹) hs (hv.smul _) hd (by
+  have hz := Q37 B ((2 : ZMod 4) • B⁻¹) hs (hv.smul _) hd (by
     intro i j
     change π₄ (2*(B⁻¹ i j))=0
     rw [map_mul,show π₄ 2=0 by decide,zero_mul])
@@ -1433,18 +1433,18 @@ theorem permanent_eq_one {n : ℕ} (B : Matrix (Fin n) (Fin n) (ZMod 4))
     Fintype.card_fin,smul_eq_mul] at hz
   have hc : (((2*n : ℕ) : ZMod 4)) = 0 := by simpa only [Nat.cast_mul,Nat.cast_ofNat] using hz
   have hdiv := (ZMod.natCast_eq_zero_iff (2*n) 4).mp hc
-  apply permanent_eq_one_of_even _ B hs hd hu
+  apply Q10 _ B hs hd hu
   rw [even_iff_two_dvd]
   omega
 
-end Mo513259ModFour
+end N8
 end
 
 section
-namespace Mo513259
+namespace N10
 open OMA.S_mo_513259 Matrix
 
-private theorem reduce_graph {n m k : ℕ} (φ : ZMod m →+* ZMod k)
+lemma Q26 {n m k : ℕ} (φ : ZMod m →+* ZMod k)
     {A : Matrix (Fin n) (Fin n) (ZMod m)} (h : IsGraphMatrix A) :
     IsGraphMatrix (φ.mapMatrix A) := by
   obtain ⟨hs, hd, he⟩ := h
@@ -1456,34 +1456,34 @@ private theorem reduce_graph {n m k : ℕ} (φ : ZMod m →+* ZMod k)
   · change φ (A i j) = 0 ∨ φ (A i j) = 1
     rcases he i j with h | h <;> simp [h]
 
-private theorem reduce_unit {n m k : ℕ} (φ : ZMod m →+* ZMod k)
+lemma Q19 {n m k : ℕ} (φ : ZMod m →+* ZMod k)
     (A : Matrix (Fin n) (Fin n) (ZMod m)) (h : IsUnit A.det) :
     IsUnit (φ.mapMatrix A).det := by
   rw [← φ.map_det]
   exact h.map φ
 
-private theorem reduce_permanent {n m k : ℕ} (φ : ZMod m →+* ZMod k)
+lemma Q5 {n m k : ℕ} (φ : ZMod m →+* ZMod k)
     (A : Matrix (Fin n) (Fin n) (ZMod m)) :
     (φ.mapMatrix A).permanent = φ A.permanent := by
   simp [Matrix.permanent, RingHom.mapMatrix_apply, Matrix.map_apply]
 
-private theorem reduce_inverse_permanent {n m k : ℕ} (φ : ZMod m →+* ZMod k)
+lemma Q2 {n m k : ℕ} (φ : ZMod m →+* ZMod k)
     (A : Matrix (Fin n) (Fin n) (ZMod m)) (h : IsUnit A.det) :
     (φ.mapMatrix A)⁻¹.permanent = φ (A⁻¹).permanent := by
   have hi : (φ.mapMatrix A)⁻¹ = φ.mapMatrix (A⁻¹) := by
     apply inv_eq_left_inv
     rw [← map_mul, nonsing_inv_mul A h, map_one]
-  rw [hi, reduce_permanent]
+  rw [hi, Q5]
 
 private abbrev mod8 := ZMod.castHom (show 8 ∣ 24 by decide) (ZMod 8)
 private abbrev mod4 := ZMod.castHom (show 4 ∣ 24 by decide) (ZMod 4)
 private abbrev mod3 := ZMod.castHom (show 3 ∣ 24 by decide) (ZMod 3)
 
-private theorem combine_residues :
+lemma Q32 :
     ∀ p q : ZMod 24, mod4 p = 1 → mod8 q = 1 → mod3 q = mod3 p →
       2 * p + q - 3 = 0 := by decide
 
-theorem final_of_graph_lemmas
+lemma Q15
     (h8 : ∀ n : ℕ, ∀ A : Matrix (Fin n) (Fin n) (ZMod 8),
       IsGraphMatrix A → IsUnit A.det → (A⁻¹).permanent = 1)
     (h4 : ∀ n : ℕ, ∀ A : Matrix (Fin n) (Fin n) (ZMod 4),
@@ -1491,26 +1491,26 @@ theorem final_of_graph_lemmas
     type_of% @OMA.S_mo_513259.main := by
   refine ⟨h8, ?_⟩
   intro n A hg hu
-  apply combine_residues
-  · rw [← reduce_permanent]
-    exact h4 _ _ (reduce_graph _ hg) (reduce_unit _ A hu)
-  · rw [← reduce_inverse_permanent mod8 A hu]
-    exact h8 _ _ (reduce_graph _ hg) (reduce_unit _ A hu)
-  · rw [← reduce_inverse_permanent mod3 A hu, ← reduce_permanent]
-    exact permanent_inv_mod_three _ (reduce_unit _ A hu)
+  apply Q32
+  · rw [← Q5]
+    exact h4 _ _ (Q26 _ hg) (Q19 _ A hu)
+  · rw [← Q2 mod8 A hu]
+    exact h8 _ _ (Q26 _ hg) (Q19 _ A hu)
+  · rw [← Q2 mod3 A hu, ← Q5]
+    exact Q11 _ (Q19 _ A hu)
 
-end Mo513259
+end N10
 end
 
 theorem OMA.solution : type_of% @OMA.S_mo_513259.main := by
-  apply Mo513259.final_of_graph_lemmas
+  apply N10.Q15
   · intro n A hg hu
     obtain ⟨hA, hAd, h01⟩ := hg
     have hB : (A⁻¹).IsSymm := by
       change Matrix.transpose (A⁻¹) = A⁻¹
       rw [Matrix.transpose_nonsing_inv, hA.eq]
     have hAB := Matrix.mul_nonsing_inv A hu
-    exact Mo513259Faces.permanent_eight_of_parity A A⁻¹ hAB (Matrix.nonsing_inv_mul A hu)
-      h01 hA hB hAd (Mo513259TraceParity.upper_P_zero A A⁻¹ hA hB hAd hAB)
+    exact N3.Q7 A A⁻¹ hAB (Matrix.nonsing_inv_mul A hu)
+      h01 hA hB hAd (N7.Q50 A A⁻¹ hA hB hAd hAB)
   · intro n A hg hu
-    exact Mo513259ModFour.permanent_eq_one A hg.1 hg.2.1 hu
+    exact N8.Q31 A hg.1 hg.2.1 hu

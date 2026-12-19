@@ -11,23 +11,23 @@ private def secondM : Matrix (Fin 5) (Fin 5) ℝ :=
 private abbrev Reach := Relation.ReflTransGen (fun s t => 0 < firstM s t)
 
 private theorem connectedM (i j : Fin 5) : Reach i j := by
-  have e (s t : Fin 5) (h : 0 < firstM s t) : Reach s t := .single h
-  have h34 := e 3 4 (by change (0 : ℝ) < 5; norm_num)
-  have h40 := e 4 0 (by change (0 : ℝ) < 3; norm_num)
-  have h03 := e 0 3 (by change (0 : ℝ) < 1; norm_num)
+  have e (s t : Fin 5) (h : 0 < firstM s t := by simp [firstM, Matrix.cons_val]) : Reach s t := .single h
+  have h34 := e 3 4
+  have h40 := e 4 0
+  have h03 := e 0 3
   have h30 := h34.trans h40
   have hi : Reach i 0 := by
     fin_cases i
     · exact .refl
-    · exact (e 1 3 (by change (0 : ℝ) < 1; norm_num)).trans h30
-    · exact (e 2 3 (by change (0 : ℝ) < 3; norm_num)).trans h30
+    · exact (e 1 3).trans h30
+    · exact (e 2 3).trans h30
     · exact h30
     · exact h40
   apply hi.trans
   fin_cases j
   · exact .refl
-  · exact e 0 1 (by change (0 : ℝ) < 1; norm_num)
-  · exact e 0 2 (by change (0 : ℝ) < 1; norm_num)
+  · exact e 0 1
+  · exact e 0 2
   · exact h03
   · exact h03.trans h34
 
@@ -81,12 +81,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_363618.main) := by
     rfl
   have row (i : Fin 5) := congrFun hz i
   simp only [Matrix.mulVec, dotProduct, sum5, Pi.zero_apply] at row
-  have row0 : (0) * x 0 + ((1) * x 1 + ((1) * x 2 + ((1) * x 3 + ((-3) * x 4 + (0))))) = 0 := by
-    exact row 0
-  have row1 : (-1) * x 0 + ((0) * x 1 + ((1) * x 2 + ((1) * x 3 + ((-3) * x 4 + (0))))) = 0 := by
-    exact row 1
-  have row2 : (-1) * x 0 + ((-1) * x 1 + ((0) * x 2 + ((3) * x 3 + ((-3) * x 4 + (0))))) = 0 := by
-    exact row 2
-  have row3 : (-1) * x 0 + ((-1) * x 1 + ((-3) * x 2 + ((0) * x 3 + ((3) * x 4 + (0))))) = 0 := by
-    exact row 3
+  have row0 : (0) * x 0 + ((1) * x 1 + ((1) * x 2 + ((1) * x 3 + ((-3) * x 4 + (0))))) = 0 := row 0
+  have row1 : (-1) * x 0 + ((0) * x 1 + ((1) * x 2 + ((1) * x 3 + ((-3) * x 4 + (0))))) = 0 := row 1
+  have row2 : (-1) * x 0 + ((-1) * x 1 + ((0) * x 2 + ((3) * x 3 + ((-3) * x 4 + (0))))) = 0 := row 2
+  have row3 : (-1) * x 0 + ((-1) * x 1 + ((-3) * x 2 + ((0) * x 3 + ((3) * x 4 + (0))))) = 0 := row 3
   linarith only [row0, row1, row2, row3, hx 0, hx 4]

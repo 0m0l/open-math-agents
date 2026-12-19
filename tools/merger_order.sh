@@ -39,7 +39,9 @@ finish_ordered_review() {
     # Workers finish independently. Only the local receipt snapshot takes an
     # exclusive lock. A failed lock leaves the original row available to retry.
     ( flock -s -w 30 9 && rm -f -- "${OMA_WRITER_TURN:-$ORDER_ROW}" "$ORDER_ROW" \
-      "$ORDER_ROWS/.pr/${ORDER_ROW##*/}" "$ORDER_ROWS/.graphql-merge/${ORDER_ROW##*/}" ) 9>> "$ROOT/review-checkpoint.lock"
+      "$ORDER_ROWS/.pr/${ORDER_ROW##*/}" "$ORDER_ROWS/.graphql-merge/${ORDER_ROW##*/}" \
+      "$ORDER_ROWS/.credit/${ORDER_ROW##*/}" \
+      "$ORDER_ROWS/.fails/${ORDER_ROW##*/}" ) 9>> "$ROOT/review-checkpoint.lock"
   fi
 }
 # A saved batch row whose head can never take its verdict: the pull request was closed, merged or deleted, or its head
@@ -50,8 +52,10 @@ finish_ordered_review() {
 # - the listing of the pull request refs that batch_verdicts.sh takes (git, no API; written whole), younger than 10
 #   minutes and taken at least 5 minutes after the verdict, names another commit as the head;
 # - it names this commit but lists no merge ref (a closed or merged pull request has none; neither has one in conflict
-#   or one GitHub has not computed yet), and one REST read finds it closed or at another head, or answers 404 on pulls
-#   and issues alike while the repository answers (deleted). An open pull request at this head keeps its row.
+#   or one GitHub has not computed yet), and one REST read of the issue finds it closed, or it answers 404 on issues
+#   and pulls alike while the repository answers (deleted). An open pull request keeps its row (a head that moved since
+#   the listing is dropped by a later listing). The issue is read, not pulls/<n>: reading a pull request without a
+#   merge ref makes GitHub compute its test merge (a full tree and a ref, under the repository's write lock).
 batch_row_dead() {  # $1 pr, $2 head, $3 verdict time (unix); sets DEAD_REASON
   local pr=$1 sha=$2 when=${3:-} refs="$ROOT/batchv/refs.txt" listed now line head state out name extra
   now=${EPOCHSECONDS:-$(date -u +%s)}; DEAD_REASON=""
@@ -64,16 +68,13 @@ batch_row_dead() {  # $1 pr, $2 head, $3 verdict time (unix); sets DEAD_REASON
   if [[ $head != "$sha" ]]; then DEAD_REASON="head moved to ${head:0:12}"; return 0; fi
   line=$(grep -m1 -F -e $'\trefs/pull/'"$pr"$'/merge' "$refs") && [[ $line =~ ^[0-9a-f]{40}$'\t'refs/pull/$pr/merge$ ]] && return 1
   [[ ! -e "$ROOT/budget_low" ]] || return 1
-  if out=$(gh api "repos/$REPO/pulls/$pr" --jq '"\(.state) \(.head.sha)"' 2>&1); then
-    read -r state head extra <<< "$out"
+  if out=$(gh api "repos/$REPO/issues/$pr" --jq 'if (.pull_request | type) == "object" then .state else "-" end' 2>&1); then
+    read -r state extra <<< "$out"
     if [[ $state == closed && -z $extra ]]; then DEAD_REASON="pull request closed"; return 0; fi
-    if [[ $state == open && -z $extra && $head =~ ^[0-9a-f]{40}$ && $head != "$sha" ]]; then
-      DEAD_REASON="head moved to ${head:0:12}"; return 0
-    fi
     return 1
   fi
   [[ $out == *"HTTP 404"* ]] || return 1
-  out=$(gh api "repos/$REPO/issues/$pr" 2>&1 >/dev/null) && return 1
+  out=$(gh api "repos/$REPO/pulls/$pr" 2>&1 >/dev/null) && return 1   # a 404 again: nothing to compute
   [[ $out == *"HTTP 404"* ]] || return 1
   name=$(gh api "repos/$REPO" --jq .full_name 2>/dev/null) && [[ ${name,,} == "${REPO,,}" ]] || return 1
   DEAD_REASON="pull request not found (deleted)"
@@ -89,30 +90,38 @@ batch_row_dead() {  # $1 pr, $2 head, $3 verdict time (unix); sets DEAD_REASON
 #   gives it a new verdict (a new row);
 # - the head can no longer take a verdict (batch_row_dead: closed, merged, deleted, moved): dropped likewise;
 # - otherwise the row stays for a later retry (ORDER_RETRY), as before.
+# A row held by the land audit's stop (done/landhold.<pr>.<head>: tools/verdict_one.sh land_audit_hold) is never dropped
+# for its age: it keeps its place (its row and its file turn) until the batch checker's stock verdict for the head (the
+# census lists it at once) gives the head its verdict, whenever that is. A head that can take no verdict is still dropped.
 missing_batch_verdict() {  # $1 row id, $2 head, $3 attempt, $4 url, $5 title
   local id=$1 sha=$2 att=$3 url=$4 title=$5 pr="" run="" when="" upd="" entry expiry extra now covered=0
   now=${EPOCHSECONDS:-$(date -u +%s)}
   if [[ $title =~ ^batch\ \#([1-9][0-9]*)$ ]]; then pr=${BASH_REMATCH[1]}; fi
   if [[ -n $pr && $sha =~ ^[0-9a-f]{40}$ && ( $id == "b$pr-${sha:0:12}" || $id =~ ^b$pr-${sha:0:12}-r[1-9][0-9]*$ ) ]]; then
     if [[ -e "$ROOT/done/pr.$pr.$sha" ]]; then
+      defer_open_credit_once && return 0
       echo "$(date -u +%H:%M:%S) #$pr row $id.$att: head already given, saved batch row acknowledged" >> "$ROOT/vlog.txt"
       return 0
     fi
     if [[ $url =~ ^https://github\.com/[^/]+/[^/]+/actions/runs/([1-9][0-9]*)\#pr- ]]; then run=${BASH_REMATCH[1]}; fi
     if [[ -n ${ORDER_ROW:-} && -r $ORDER_ROW ]]; then IFS=$'\t' read -r _ _ _ _ upd _ < "$ORDER_ROW" || upd=""; fi
     if [[ $upd =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; then when=$(date -u -d "$upd" +%s 2>/dev/null) || when=""; fi
-    if [[ -n $run && $when =~ ^[1-9][0-9]*$ && ${START:-} =~ ^[1-9][0-9]*$ ]] && (( when < START - 10800 )); then
+    if [[ -e "$ROOT/done/landhold.$pr.$sha" ]]; then
+      :   # (held by the land audit's stop: never left to the census for its age, above)
+    elif [[ -n $run && $when =~ ^[1-9][0-9]*$ && ${START:-} =~ ^[1-9][0-9]*$ ]] && (( when < START - 10800 )); then
       if [[ -r "$ROOT/base/.github/merger-batch-recovery" ]]; then
         while read -r entry expiry extra; do
           if [[ $entry == "$run" && $expiry =~ ^[1-9][0-9]{9}$ && -z $extra ]] && (( now < expiry )); then covered=1; fi
         done < "$ROOT/base/.github/merger-batch-recovery"
       fi
       if (( ! covered )); then
+        defer_open_credit_once && return 0
         echo "$(date -u +%H:%M:%S) #$pr row $id.$att: batch verdict of $upd (run $run) cannot be reloaded on this runner, left to the census for a new check" >> "$ROOT/vlog.txt"
         return 0
       fi
     fi
     if batch_row_dead "$pr" "$sha" "$when"; then
+      if [[ $DEAD_REASON == "pull request closed" ]] && late_credit_without_artifact closed; then return 0; fi
       echo "$(date -u +%H:%M:%S) #$pr row $id.$att: $DEAD_REASON, saved batch row dropped" >> "$ROOT/vlog.txt"
       return 0
     fi

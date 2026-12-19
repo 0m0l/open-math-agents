@@ -19,17 +19,17 @@ open OMA.S_oeis_a289587 Finset
 
 /-! ## The record-envelope encoding of 321-avoiding permutations -/
 
-private structure Shape (n : ℕ) where
+structure Shape (n : ℕ) where
   cap : Fin n → Fin n
   mono : Monotone cap
   above : ∀ i, i ≤ cap i
 
-private theorem shape_ext {n} {a b : Shape n} (h : a.cap=b.cap) : a=b := by
+lemma shape_ext {n} {a b : Shape n} (h : a.cap=b.cap) : a=b := by
   cases a; cases b; congr
 
-private def rise {n} (s : Shape n) (i : Fin n) := ∀ j < i, s.cap j < s.cap i
+def rise {n} (s : Shape n) (i : Fin n) := ∀ j < i, s.cap j < s.cap i
 
-private theorem preimage_rise {n} (s : Shape n) (i : Fin n) :
+lemma preimage_rise {n} (s : Shape n) (i : Fin n) :
     ∃ j ≤ i, rise s j ∧ s.cap j=s.cap i := by
   let ix := (univ : Finset (Fin n)).filter (fun k => s.cap k=s.cap i)
   have im : i∈ix := by simp [ix]
@@ -43,7 +43,7 @@ private theorem preimage_rise {n} (s : Shape n) (i : Fin n) :
   have km : k∈ix := mem_filter.mpr ⟨mem_univ _,eq.trans je⟩
   exact hk.not_ge (min'_le _ _ km)
 
-private theorem rise_inj {n} (s : Shape n) {i j} (a : rise s i) (b : rise s j)
+lemma rise_inj {n} (s : Shape n) {i j} (a : rise s i) (b : rise s j)
     (e : s.cap i=s.cap j) : i=j := by
   rcases lt_trichotomy i j with lt|eq|gt
   · exact ((b _ lt).ne e).elim
@@ -52,7 +52,7 @@ private theorem rise_inj {n} (s : Shape n) {i j} (a : rise s i) (b : rise s j)
 
 /-- If a permutation sends the entire initial segment through i below v,
 then the cardinalities of the initial segments give i ≤ v. -/
-private theorem initial_bound {n} (p : Equiv.Perm (Fin n)) (i v : Fin n)
+lemma initial_bound {n} (p : Fin n ≃ Fin n) (i v : Fin n)
     (h : ∀ j ≤ i, p j ≤ v) : i ≤ v := by
   let g (z : Fin (i.val+1)) : Fin (v.val+1) :=
     ⟨(p ⟨z.val,by omega⟩).val,by
@@ -66,25 +66,25 @@ private theorem initial_bound {n} (p : Equiv.Perm (Fin n)) (i v : Fin n)
   simp only [Fintype.card_fin] at hc
   exact Nat.le_of_succ_le_succ hc
 
-private def envelope {n} (p : Equiv.Perm (Fin n)) (i : Fin n) : Fin n :=
+def envelope {n} (p : Fin n ≃ Fin n) (i : Fin n) : Fin n :=
   ⟨(Iic i).sup (fun j => (p j).val),by
     obtain ⟨j,_,eq⟩ := (Iic i).exists_mem_eq_sup ⟨i,mem_Iic.mpr le_rfl⟩ (fun j => (p j).val)
     rw [eq]; exact (p j).isLt⟩
 
-private theorem envelops {n} (p : Equiv.Perm (Fin n)) {i j} (h : i ≤ j) :
+lemma envelops {n} (p : Fin n ≃ Fin n) {i j} (h : i ≤ j) :
     p i ≤ envelope p j := le_sup (f:=fun k => (p k).val) (mem_Iic.mpr h)
 
-private theorem attained {n} (p : Equiv.Perm (Fin n)) (i : Fin n) :
+lemma attained {n} (p : Fin n ≃ Fin n) (i : Fin n) :
     ∃ j ≤ i, envelope p i=p j := by
   obtain ⟨j,h,eq⟩ := (Iic i).exists_mem_eq_sup ⟨i,mem_Iic.mpr le_rfl⟩ (fun j => (p j).val)
   exact ⟨j,mem_Iic.mp h,Fin.ext eq⟩
 
-private def shapeOf {n} (p : Equiv.Perm (Fin n)) : Shape n where
+def shapeOf {n} (p : Fin n ≃ Fin n) : Shape n where
   cap := envelope p
   mono _ _ h := sup_mono (f:=fun k => (p k).val) (Iic_subset_Iic.mpr h)
   above i := initial_bound p i _ (fun _ h => envelops p h)
 
-private theorem record_eq {n} (p : Equiv.Perm (Fin n)) {i} :
+lemma record_eq {n} (p : Fin n ≃ Fin n) {i} :
     rise (shapeOf p) i ↔ ∀ j < i, p j < p i := by
   constructor
   · intro hr j hj
@@ -106,14 +106,14 @@ private theorem record_eq {n} (p : Equiv.Perm (Fin n)) {i} :
     rw [eq]
     exact lt_of_lt_of_le (hr k (lt_of_le_of_lt hk hj)) (envelops p le_rfl)
 
-private theorem at_rise {n} (p : Equiv.Perm (Fin n)) {i} (h : rise (shapeOf p) i) :
+lemma at_rise {n} (p : Fin n ≃ Fin n) {i} (h : rise (shapeOf p) i) :
     p i=(shapeOf p).cap i := by
   obtain ⟨k,hk,e⟩ := attained p i
   rcases hk.lt_or_eq with hl|rfl
   · exact ((record_eq p).1 h k hl).not_ge (e ▸ envelops p le_rfl) |>.elim
   · exact e.symm
 
-private theorem av_nonrec {n} (p : Equiv.Perm (Fin n)) : avoids321 p ↔
+lemma av_nonrec {n} (p : Fin n ≃ Fin n) : avoids321 p ↔
     ∀ i j, ¬rise (shapeOf p) i → ¬rise (shapeOf p) j → i < j → p i < p j := by
   constructor
   · intro av i j hi _ ij
@@ -129,15 +129,15 @@ private theorem av_nonrec {n} (p : Equiv.Perm (Fin n)) : avoids321 p ↔
 
 /-! ## Filling nonrecord entries in increasing order -/
 
-private structure Match {n} (s : Shape n) (p : Equiv.Perm (Fin n)) : Prop where
+structure Match {n} (s : Shape n) (p : Fin n ≃ Fin n) : Prop where
   top : ∀ i, rise s i → p i=s.cap i
   below : ∀ i, p i ≤ s.cap i
   bot : ∀ i j, ¬rise s i → ¬rise s j → i < j → p i < p j
 
-private theorem match_shapeOf {n} {p : Equiv.Perm (Fin n)} (h : avoids321 p) :
+lemma match_shapeOf {n} {p : Fin n ≃ Fin n} (h : avoids321 p) :
     Match (shapeOf p) p := ⟨fun _ => at_rise p,fun _ => envelops p le_rfl,(av_nonrec p).1 h⟩
 
-private theorem match_cap {n} {p : Equiv.Perm (Fin n)} {s : Shape n} (h : Match s p) :
+lemma match_cap {n} {p : Fin n ≃ Fin n} {s : Shape n} (h : Match s p) :
     shapeOf p=s := by
   have eq : ∀ i, envelope p i=s.cap i := by
     intro i
@@ -147,7 +147,7 @@ private theorem match_cap {n} {p : Equiv.Perm (Fin n)} {s : Shape n} (h : Match 
       (by rw [←cap,←h.top j rj]; exact envelops p hj)
   exact shape_ext (funext eq)
 
-private theorem match_exists {n} (s : Shape n) : ∃ p, Match s p := by
+lemma match_exists {n} (s : Shape n) : ∃ p, Match s p := by
   classical
   let used (y : Fin n) := ∃ j, s.cap j=y
   let recMap (i : {i // rise s i}) : {y // used y} := ⟨s.cap i.val,i.val,rfl⟩
@@ -205,7 +205,7 @@ private theorem match_exists {n} (s : Shape n) : ∃ p, Match s p := by
   change i.val ≤ i.val-1 at h
   omega
 
-private theorem match_unique {n} {s : Shape n} {p q : Equiv.Perm (Fin n)}
+lemma match_unique {n} {s : Shape n} {p q : Fin n ≃ Fin n}
     (hp : Match s p) (hq : Match s q) : p=q := by
   classical
   by_contra ne
@@ -225,7 +225,7 @@ private theorem match_unique {n} {s : Shape n} {p q : Equiv.Perm (Fin n)}
     by_contra e
     exact lt.not_ge (min'_le ds k (mem_filter.mpr ⟨mem_univ _,e⟩))
   have ni : ¬rise s i := fun hi => neq ((hp.top _ hi).trans (hq.top _ hi).symm)
-  have noLt (a b : Equiv.Perm (Fin n)) (ha : Match s a) (hb : Match s b)
+  have noLt (a b : Fin n ≃ Fin n) (ha : Match s a) (hb : Match s b)
       (ag : ∀ k < i,a k=b k) : ¬a i < b i := by
     intro ab
     let k := b.symm (a i)
@@ -242,8 +242,8 @@ private theorem match_unique {n} {s : Shape n} {p q : Equiv.Perm (Fin n)}
   exact neq (le_antisymm (le_of_not_gt (noLt q p hq hp (fun k hk => (agree k hk).symm)))
     (le_of_not_gt (noLt p q hp hq agree)))
 
-private noncomputable def shapeEquiv (n : ℕ) :
-    {p : Equiv.Perm (Fin n) // avoids321 p} ≃ Shape n := by
+noncomputable def shapeEquiv (n : ℕ) :
+    {p : Fin n ≃ Fin n // avoids321 p} ≃ Shape n := by
   apply Equiv.ofBijective (fun p => shapeOf p.val)
   constructor
   · intro p q eq
@@ -256,28 +256,28 @@ private noncomputable def shapeEquiv (n : ℕ) :
 
 /-! ## Mesh 174 occurrences are bonds or pairs of singleton sum components -/
 
-private def recAt {n} (p : Equiv.Perm (Fin n)) (i : Fin n) :=
+def recAt {n} (p : Fin n ≃ Fin n) (i : Fin n) :=
   ∀ z < i, p z < p i
-private def pivot {n} (p : Equiv.Perm (Fin n)) (i : Fin n) :=
+def pivot {n} (p : Fin n ≃ Fin n) (i : Fin n) :=
   recAt p i ∧ ∀ z > i, p i < p z
-private def blockAt {n} (p : Equiv.Perm (Fin n)) (i j : Fin n) :=
+def blockAt {n} (p : Fin n ≃ Fin n) (i j : Fin n) :=
   recAt p i ∧ ∀ z, (i < z ∧ z < j) ↔ (p i < p z ∧ p z < p j)
-private def bondP {n} (p : Equiv.Perm (Fin n)) :=
+def bondP {n} (p : Fin n ≃ Fin n) :=
   ∃ i j, j.val=i.val+1 ∧ (p j).val=(p i).val+1 ∧ recAt p i
 
-private theorem cell_lt {n} (a b z : Fin n) : cell a b z < 3 := by
+lemma cell_lt {n} (a b z : Fin n) : cell a b z < 3 := by
   unfold cell; split_ifs <;> decide
-private theorem cell0 {n} (a b z : Fin n) : cell a b z=0 ↔ z < a := by
+lemma cell0 {n} (a b z : Fin n) : cell a b z=0 ↔ z < a := by
   by_cases h : z < a <;> by_cases k : z < b <;> simp [cell,h,k]
-private theorem cell1 {n} (a b z : Fin n) (nz : z≠a) :
+lemma cell1 {n} (a b z : Fin n) (nz : z≠a) :
     cell a b z=1 ↔ a < z ∧ z < b := by
   by_cases h : z < a <;> by_cases k : z < b <;> simp [cell,h,k] <;> omega
 
-private theorem mask174 {x y : ℕ} (hx : x < 3) (hy : y < 3) :
+lemma mask174 {x y : ℕ} (hx : x < 3) (hy : y < 3) :
     (174:ℕ).testBit (3*x+y)=false ↔ (x=0 → y=0) ∧ (x=1 ↔ y=1) := by
   interval_cases x <;> interval_cases y <;> decide
 
-private theorem block_spec {n} (p : Equiv.Perm (Fin n)) (i j : Fin n) (ij : i < j) (_pv : p i < p j) :
+lemma block_spec {n} (p : Fin n ≃ Fin n) (i j : Fin n) (ij : i < j) (_pv : p i < p j) :
     (∀ z, z≠i → z≠j → (174:ℕ).testBit (3*cell i j z+cell (p i) (p j) (p z))=false)
       ↔ blockAt p i j := by
   have point (z : Fin n) (zi : z≠i) :
@@ -296,7 +296,7 @@ private theorem block_spec {n} (p : Equiv.Perm (Fin n)) (i j : Fin n) (ij : i < 
   · rintro ⟨r,m⟩ z zi _
     exact (point z zi).2 ⟨r z,m z⟩
 
-private theorem mesh_local {n} (p : Equiv.Perm (Fin n)) (av : avoids321 p) :
+lemma mesh_local {n} (p : Fin n ≃ Fin n) (av : avoids321 p) :
     occurs 174 p ↔ bondP p ∨ ∃ i j, i < j ∧ pivot p i ∧ pivot p j := by
   constructor
   · rintro ⟨i,j,ij,ab,mesh⟩
@@ -373,31 +373,31 @@ private theorem mesh_local {n} (p : Equiv.Perm (Fin n)) (av : avoids321 p) :
 
 /-! ## Rotation interchanges the two masks -/
 
-private def rc {n} (p : Equiv.Perm (Fin n)) : Equiv.Perm (Fin n) :=
+def rc {n} (p : Fin n ≃ Fin n) : Fin n ≃ Fin n :=
   Fin.revPerm.trans (p.trans Fin.revPerm)
 
-private theorem rc_apply {n} (p : Equiv.Perm (Fin n)) (i : Fin n) :
+lemma rc_apply {n} (p : Fin n ≃ Fin n) (i : Fin n) :
     rc p i=(p i.rev).rev := rfl
 
-private theorem rc_twice {n} (p : Equiv.Perm (Fin n)) : rc (rc p)=p := by
+lemma rc_twice {n} (p : Fin n ≃ Fin n) : rc (rc p)=p := by
   apply Equiv.ext
   intro i
   simp [rc_apply]
 
-private theorem rc_av {n} {p : Equiv.Perm (Fin n)} (h : avoids321 p) : avoids321 (rc p) := by
+lemma rc_av {n} {p : Fin n ≃ Fin n} (h : avoids321 p) : avoids321 (rc p) := by
   rintro ⟨i,j,k,ij,jk,ab,bc⟩
   simp only [rc_apply,Fin.rev_lt_rev] at ab bc
   exact h ⟨k.rev,j.rev,i.rev,Fin.rev_lt_rev.mpr jk,Fin.rev_lt_rev.mpr ij,bc,ab⟩
 
-private theorem mirror_cell {n} (a b z : Fin n) (ab : a < b) (za : z≠a) (zb : z≠b) :
+lemma mirror_cell {n} (a b z : Fin n) (ab : a < b) (za : z≠a) (zb : z≠b) :
     cell b.rev a.rev z.rev=2-cell a b z := by
   simp only [cell,Fin.rev_lt_rev]
   split_ifs <;> omega
 
-private theorem mask_mirror : ∀ x y : Fin 3,
+lemma mask_mirror : ∀ x y : Fin 3,
     (234:ℕ).testBit (3*(2-x.val)+(2-y.val))=(174:ℕ).testBit (3*x.val+y.val) := by decide
 
-private theorem rc_occurs {n} (p : Equiv.Perm (Fin n)) : occurs 174 p ↔ occurs 234 (rc p) := by
+lemma rc_occurs {n} (p : Fin n ≃ Fin n) : occurs 174 p ↔ occurs 234 (rc p) := by
   have pair (i j z : Fin n) (ij : i < j) (pv : p i < p j) (zi : z≠i) (zj : z≠j) :
       (234:ℕ).testBit (3*cell j.rev i.rev z.rev+
         cell (rc p j.rev) (rc p i.rev) (rc p z.rev)) =
@@ -422,7 +422,7 @@ private theorem rc_occurs {n} (p : Equiv.Perm (Fin n)) : occurs 174 p ↔ occurs
     simp only [Fin.rev_rev] at hh
     exact hh.symm.trans (m _ h1 h2)
 
-private theorem same_mask (n : ℕ) : a 174 n=a 234 n := by
+lemma same_mask (n : ℕ) : a 174 n=a 234 n := by
   apply Nat.card_congr
   refine ⟨fun p => ⟨rc p.val,rc_av p.property.1,fun h => p.property.2 ((rc_occurs _).2 h)⟩,
     fun q => ⟨rc q.val,rc_av q.property.1,fun h => q.property.2 (by
@@ -431,59 +431,59 @@ private theorem same_mask (n : ℕ) : a 174 n=a 234 n := by
 
 /-! ## Ordered forests and their height profiles -/
 
-private inductive Forest
-  | nil | node (inside outside : Forest)
+inductive Ft
+  | nil | node (inside outside : Ft)
   deriving DecidableEq
 
-private def sz : Forest → ℕ
+def sz : Ft → ℕ
   | .nil => 0
   | .node u v => sz u+1+sz v
 
 /-- The number of up-steps preceding the i-th down-step, minus one.
 Outside the path the height function is extended by the identity. -/
-private def profile : Forest → ℕ → ℕ
+def pf : Ft → ℕ → ℕ
   | .nil,i => i
-  | .node u v,i => if i < sz u then profile u i+1 else if i=sz u then i
-      else sz u+1+profile v (i-(sz u+1))
+  | .node u v,i => if i < sz u then pf u i+1 else if i=sz u then i
+      else sz u+1+pf v (i-(sz u+1))
 
-private theorem prof_ge (t : Forest) (i : ℕ) : i ≤ profile t i := by
+lemma prof_ge (t : Ft) (i : ℕ) : i ≤ pf t i := by
   induction t generalizing i with
   | nil => rfl
   | node u v hu hv =>
-    simp only [profile]; split_ifs with h e
+    simp only [pf]; split_ifs with h e
     · have := hu i; omega
     · omega
     · have := hv (i-(sz u+1)); omega
 
-private theorem prof_lt (t : Forest) {i : ℕ} (hi : i < sz t) : profile t i < sz t := by
+lemma prof_lt (t : Ft) {i : ℕ} (hi : i < sz t) : pf t i < sz t := by
   induction t generalizing i with
   | nil => simp [sz] at hi
   | node u v hu hv =>
     simp only [sz] at hi ⊢
-    simp only [profile]; split_ifs with h e
+    simp only [pf]; split_ifs with h e
     · have := hu h; omega
     · omega
     · have := hv (show i-(sz u+1) < sz v by omega); omega
 
-private theorem prof_mono (t : Forest) : Monotone (profile t) := by
+lemma prof_mono (t : Ft) : Monotone (pf t) := by
   induction t with
   | nil => exact fun _ _ h => h
   | node u v hu hv =>
     intro i j hij
-    simp only [profile]; split_ifs with hi hei hj hej <;>
+    simp only [pf]; split_ifs with hi hei hj hej <;>
       first | exact Nat.succ_le_succ (hu hij) | omega |
         (have := prof_lt u (i:=i) (by omega); omega) |
         (have := hv (show i-(sz u+1) ≤ j-(sz u+1) by omega); omega)
 
-private def trees (n : ℕ) := {t : Forest // sz t=n}
+def trees (n : ℕ) := {t : Ft // sz t=n}
 
-private def forestShape {n} (t : trees n) : Shape n where
-  cap i := ⟨profile t.val i.val,by have e := t.property; have hi := i.isLt; have := prof_lt t.val (i:=i.val) (by omega); omega⟩
+def forestShape {n} (t : trees n) : Shape n where
+  cap i := ⟨pf t.val i.val,by have e := t.property; have hi := i.isLt; have := prof_lt t.val (i:=i.val) (by omega); omega⟩
   mono _ _ h := prof_mono _ h
   above i := prof_ge _ i.val
 
-private theorem prof_injective (u v : Forest) (hs : sz u=sz v)
-    (he : ∀ i < sz u, profile u i=profile v i) : u=v := by
+lemma prof_injective (u v : Ft) (hs : sz u=sz v)
+    (he : ∀ i < sz u, pf u i=pf v i) : u=v := by
   induction u generalizing v with
   | nil =>
     cases v with | nil => rfl | node a b => simp [sz] at hs; omega
@@ -495,25 +495,25 @@ private theorem prof_injective (u v : Forest) (hs : sz u=sz v)
       have ac : sz a=sz c := by
         rcases lt_trichotomy (sz a) (sz c) with lt|eq|gt
         · have h := he (sz a) (by simp [sz]; omega)
-          simp [profile,lt] at h
+          simp [pf,lt] at h
           have := prof_ge c (sz a); omega
         · exact eq
         · have h := he (sz c) (by simp [sz]; omega)
-          simp [profile,gt] at h
+          simp [pf,gt] at h
           have := prof_ge a (sz c); omega
       have e1 := ha c ac (by
         intro i hi
         have h := he i (by simp [sz]; omega)
-        simpa [profile,hi,←ac] using h)
+        simpa [pf,hi,←ac] using h)
       have e2 := hb d (by omega) (by
         intro i hi
         have h := he (sz a+1+i) (by simp [sz]; omega)
-        simpa [profile,←ac,show ¬sz a+1+i < sz a by omega,show sz a+1+i≠sz a by omega] using h)
+        simpa [pf,←ac,show ¬sz a+1+i < sz a by omega,show sz a+1+i≠sz a by omega] using h)
       rw [e1,e2]
 
-private theorem prof_exists (n : ℕ) (f : ℕ → ℕ) (mono : Monotone f)
+lemma prof_exists (n : ℕ) (f : ℕ → ℕ) (mono : Monotone f)
     (lower : ∀ i, i ≤ f i) (bound : ∀ i < n, f i < n) :
-    ∃ t : Forest, sz t=n ∧ ∀ i < n,profile t i=f i := by
+    ∃ t : Ft, sz t=n ∧ ∀ i < n,pf t i=f i := by
   induction n using Nat.strong_induction_on generalizing f with
   | h n ih =>
     rcases n with _|N
@@ -544,7 +544,7 @@ private theorem prof_exists (n : ℕ) (f : ℕ → ℕ) (mono : Monotone f)
       (by intro i hi; have h := bound (k+1+i) (by dsimp [m] at hi; omega); dsimp [outside,m]; omega)
     refine ⟨.node a b,by simp [sz,ha,hb,m]; omega,?_⟩
     intro i hi
-    simp only [profile,ha]
+    simp only [pf,ha]
     split_ifs with less eq
     · have h := va i less
       have hl := strict i less
@@ -558,7 +558,7 @@ private theorem prof_exists (n : ℕ) (f : ℕ → ℕ) (mono : Monotone f)
       have := lower i
       omega
 
-private noncomputable def forestEquiv (n : ℕ) : trees n ≃ Shape n := by
+noncomputable def forestEquiv (n : ℕ) : trees n ≃ Shape n := by
   apply Equiv.ofBijective forestShape
   constructor
   · intro a b e
@@ -574,16 +574,16 @@ private noncomputable def forestEquiv (n : ℕ) : trees n ≃ Shape n := by
       · exact s.above ⟨i,hi⟩
       · omega) (by intro i hi; simp [f,hi])
     refine ⟨⟨t,sz_t⟩,shape_ext (funext (fun i => Fin.ext ?_))⟩
-    change profile t i.val=(s.cap i).val
+    change pf t i.val=(s.cap i).val
     simpa [f,i.isLt] using eq i.val i.isLt
 
 /-! ## Transporting bonds and singleton components to forests -/
 
-private def shapeBond {n} (s : Shape n) :=
+def shapeBond {n} (s : Shape n) :=
   ∃ i j, j.val=i.val+1 ∧ (s.cap j).val=(s.cap i).val+1 ∧ rise s i
-private def shapePivot {n} (s : Shape n) (i : Fin n) := rise s i ∧ s.cap i=i
+def shapePivot {n} (s : Shape n) (i : Fin n) := rise s i ∧ s.cap i=i
 
-private theorem bond_shape {n} (p : Equiv.Perm (Fin n)) : bondP p ↔ shapeBond (shapeOf p) := by
+lemma bond_shape {n} (p : Fin n ≃ Fin n) : bondP p ↔ shapeBond (shapeOf p) := by
   constructor
   · rintro ⟨i,j,ij,pv,r⟩
     have ri := (record_eq p).2 r
@@ -603,7 +603,7 @@ private theorem bond_shape {n} (p : Equiv.Perm (Fin n)) : bondP p ↔ shapeBond 
       exact kk.trans_lt ii
     exact ⟨i,j,ij,by simpa only [at_rise p ri,at_rise p rj] using pv,(record_eq p).1 ri⟩
 
-private theorem pivot_shape {n} (p : Equiv.Perm (Fin n)) (i : Fin n) :
+lemma pivot_shape {n} (p : Fin n ≃ Fin n) (i : Fin n) :
     pivot p i ↔ shapePivot (shapeOf p) i := by
   constructor
   · rintro ⟨rec,last⟩
@@ -640,18 +640,18 @@ private theorem pivot_shape {n} (p : Equiv.Perm (Fin n)) (i : Fin n) :
     change x.val=z.val at h
     omega
 
-private def hasBond (t : Forest) :=
-  ∃ i, i+1 < sz t ∧ profile t (i+1)=profile t i+1 ∧ ∀ j < i, profile t j < profile t i
-private def atGround (t : Forest) (i : ℕ) :=
-  i < sz t ∧ profile t i=i ∧ ∀ j < i,profile t j < profile t i
-private def twoGround (t : Forest) := ∃ i j, i < j ∧ atGround t i ∧ atGround t j
+def hasBond (t : Ft) :=
+  ∃ i, i+1 < sz t ∧ pf t (i+1)=pf t i+1 ∧ ∀ j < i, pf t j < pf t i
+def atGround (t : Ft) (i : ℕ) :=
+  i < sz t ∧ pf t i=i ∧ ∀ j < i,pf t j < pf t i
+def twoGround (t : Ft) := ∃ i j, i < j ∧ atGround t i ∧ atGround t j
 
-private theorem bond_forest {n} (t : trees n) : shapeBond (forestShape t) ↔ hasBond t.val := by
+lemma bond_forest {n} (t : trees n) : shapeBond (forestShape t) ↔ hasBond t.val := by
   have st := t.property
   constructor
   · rintro ⟨i,j,hi,hp,r⟩
     refine ⟨i.val,by omega,?_,?_⟩
-    · change profile t.val j.val=profile t.val i.val+1 at hp
+    · change pf t.val j.val=pf t.val i.val+1 at hp
       simpa [hi] using hp
     · intro k hk
       exact r ⟨k,by omega⟩ hk
@@ -660,7 +660,7 @@ private theorem bond_forest {n} (t : trees n) : shapeBond (forestShape t) ↔ ha
     intro j hj
     exact r j.val hj
 
-private theorem pivot_forest {n} (t : trees n) (i : Fin n) :
+lemma pivot_forest {n} (t : trees n) (i : Fin n) :
     shapePivot (forestShape t) i ↔ atGround t.val i.val := by
   have st := t.property
   constructor
@@ -671,11 +671,11 @@ private theorem pivot_forest {n} (t : trees n) (i : Fin n) :
   · rintro ⟨_,eq,r⟩
     exact ⟨fun j hj => r j.val hj,Fin.ext eq⟩
 
-private theorem class_count (n : ℕ) :
+lemma class_count (n : ℕ) :
     a 174 n=Nat.card {t : trees n // ¬hasBond t.val ∧ ¬twoGround t.val} := by
   let e := (shapeEquiv n).trans (forestEquiv n).symm
-  let source := {p : Equiv.Perm (Fin n) // avoids321 p ∧ ¬occurs 174 p}
-  let mid := {v : {p : Equiv.Perm (Fin n) // avoids321 p} // ¬occurs 174 v.val}
+  let source := {p : Fin n ≃ Fin n // avoids321 p ∧ ¬occurs 174 p}
+  let mid := {v : {p : Fin n ≃ Fin n // avoids321 p} // ¬occurs 174 v.val}
   let group : source ≃ mid :=
     ⟨fun p => ⟨⟨p.val,p.property.1⟩,p.property.2⟩,
      fun q => ⟨q.val.val,q.val.property,q.property⟩,fun _ => rfl,fun _ => rfl⟩
@@ -696,16 +696,16 @@ private theorem class_count (n : ℕ) :
 
 /-! ## The local forest grammar -/
 
-private def rising (t : Forest) (i : ℕ) := ∀ j < i, profile t j < profile t i
+def rising (t : Ft) (i : ℕ) := ∀ j < i, pf t j < pf t i
 
-private theorem leftP (a b : Forest) (i : ℕ) (h : i < sz a) :
-    profile (.node a b) i=profile a i+1 := by simp [profile,h]
-private theorem centerP (a b : Forest) : profile (.node a b) (sz a)=sz a := by simp [profile]
-private theorem rightP (a b : Forest) (i : ℕ) :
-    profile (.node a b) (sz a+1+i)=sz a+1+profile b i := by
-  simp [profile,show ¬sz a+1+i < sz a by omega,show sz a+1+i≠sz a by omega]
-private theorem sz0 (t : Forest) : sz t=0 ↔ t=.nil := by cases t <;> simp [sz]
-private theorem rising_left (a b : Forest) (i : ℕ) (hi : i < sz a) :
+lemma leftP (a b : Ft) (i : ℕ) (h : i < sz a) :
+    pf (.node a b) i=pf a i+1 := by simp [pf,h]
+lemma centerP (a b : Ft) : pf (.node a b) (sz a)=sz a := by simp [pf]
+lemma rightP (a b : Ft) (i : ℕ) :
+    pf (.node a b) (sz a+1+i)=sz a+1+pf b i := by
+  simp [pf,show ¬sz a+1+i < sz a by omega,show sz a+1+i≠sz a by omega]
+lemma sz0 (t : Ft) : sz t=0 ↔ t=.nil := by cases t <;> simp [sz]
+lemma rising_left (a b : Ft) (i : ℕ) (hi : i < sz a) :
     rising (.node a b) i ↔ rising a i := by
   unfold rising
   constructor <;> intro h j hj
@@ -713,7 +713,7 @@ private theorem rising_left (a b : Forest) (i : ℕ) (hi : i < sz a) :
     simpa only [leftP _ _ i hi,leftP _ _ j (hj.trans hi),Nat.add_lt_add_iff_right] using h'
   · rw [leftP _ _ i hi,leftP _ _ j (hj.trans hi)]
     exact Nat.succ_lt_succ (h j hj)
-private theorem rising_center (a b : Forest) : rising (.node a b) (sz a) ↔ a=.nil := by
+lemma rising_center (a b : Ft) : rising (.node a b) (sz a) ↔ a=.nil := by
   constructor
   · intro h
     apply (sz0 a).1
@@ -726,7 +726,7 @@ private theorem rising_center (a b : Forest) : rising (.node a b) (sz a) ↔ a=.
   · rintro rfl
     intro j h
     exact False.elim (Nat.not_lt_zero _ h)
-private theorem rising_right (a b : Forest) (i : ℕ) :
+lemma rising_right (a b : Ft) (i : ℕ) :
     rising (.node a b) (sz a+1+i) ↔ rising b i := by
   constructor
   · intro h j hj
@@ -743,21 +743,21 @@ private theorem rising_right (a b : Forest) (i : ℕ) :
       rw [eq,rightP]
       have := h k (by omega); omega
 
-private def startsLeaf (t : Forest) := ∃ v, t=.node .nil v
+def sl (t : Ft) := ∃ v, t=.node .nil v
 
-private theorem leafAtZero (t : Forest) : startsLeaf t ↔ 0<sz t ∧ profile t 0=0 := by
+lemma leafAtZero (t : Ft) : sl t ↔ 0<sz t ∧ pf t 0=0 := by
   cases t with
-  | nil => simp [startsLeaf,sz]
+  | nil => simp [sl,sz]
   | node a b =>
     cases a with
-    | nil => simp [startsLeaf,sz,profile]
+    | nil => simp [sl,sz,pf]
     | node a c =>
       have pos : 0<sz (.node a c) := by simp [sz]
       rw [leftP _ _ _ pos]
-      simp [startsLeaf]
+      simp [sl]
 
-private theorem node_bond (a b : Forest) :
-    hasBond (.node a b) ↔ hasBond a ∨ hasBond b ∨ (a=.nil ∧ startsLeaf b) := by
+lemma node_bond (a b : Ft) :
+    hasBond (.node a b) ↔ hasBond a ∨ hasBond b ∨ (a=.nil ∧ sl b) := by
   constructor
   · rintro ⟨i,ih,eq,r⟩
     change i+1<sz a+1+sz b at ih
@@ -789,10 +789,10 @@ private theorem node_bond (a b : Forest) :
       rw [show sz a+1+i+1=sz a+1+(i+1) by omega,rightP,rightP,eq]
       omega
     · obtain ⟨v,rfl⟩ := lf
-      exact ⟨0,by simp [sz],by simp [profile,sz],by simp⟩
+      exact ⟨0,by simp [sz],by simp [pf,sz],by simp⟩
 
-private def hasTop (t : Forest) := ∃ i, atGround t i
-private theorem node_ground (a b : Forest) (i : ℕ) :
+def hasTop (t : Ft) := ∃ i, atGround t i
+lemma node_ground (a b : Ft) (i : ℕ) :
     atGround (.node a b) i ↔
     (a=.nil ∧ i=0) ∨ ∃ j, i=sz a+1+j ∧ atGround b j := by
   constructor
@@ -810,10 +810,10 @@ private theorem node_ground (a b : Forest) (i : ℕ) :
       rw [ej] at r
       exact Or.inr ⟨j,ej,by omega,by omega,(rising_right _ _ _).1 r⟩
   · rintro (⟨rfl,rfl⟩|⟨j,rfl,hj,eq,r⟩)
-    · exact ⟨by simp [sz],by simp [sz,profile],by simp⟩
+    · exact ⟨by simp [sz],by simp [sz,pf],by simp⟩
     · exact ⟨by simp [sz]; omega,by rw [rightP,eq],(rising_right _ _ _).2 r⟩
 
-private theorem node_top (a b : Forest) :
+lemma node_top (a b : Ft) :
     hasTop (.node a b) ↔ a=.nil ∨ hasTop b := by
   constructor
   · rintro ⟨i,h⟩
@@ -824,7 +824,7 @@ private theorem node_top (a b : Forest) :
     · exact ⟨0,(node_ground _ _ _).2 (Or.inl ⟨e,rfl⟩)⟩
     · exact ⟨_,(node_ground _ _ _).2 (Or.inr ⟨j,rfl,z⟩)⟩
 
-private theorem node_two (a b : Forest) :
+lemma node_two (a b : Ft) :
     twoGround (.node a b) ↔ twoGround b ∨ (a=.nil ∧ hasTop b) := by
   constructor
   · rintro ⟨i,j,ij,h,k⟩
@@ -844,34 +844,34 @@ private theorem node_two (a b : Forest) :
 
 open PowerSeries
 
-private def fam (P : Forest → Prop) (n : ℕ) := {t : Forest // sz t=n ∧ P t}
-private instance famFinite (P : Forest → Prop) (n : ℕ) : Finite (fam P n) := by
+def fam (P : Ft → Prop) (n : ℕ) := {t : Ft // sz t=n ∧ P t}
+instance famFinite (P : Ft → Prop) (n : ℕ) : Finite (fam P n) := by
   let e := ((shapeEquiv n).trans (forestEquiv n).symm).symm
   apply Finite.of_injective (fun t : fam P n => e ⟨t.val,t.property.1⟩)
   intro t u h
   exact Subtype.ext (congrArg (fun w : trees n => w.val) (e.injective h))
-private noncomputable def seq (P : Forest → Prop) : PowerSeries ℚ :=
+noncomputable def seq (P : Ft → Prop) : PowerSeries ℚ :=
   mk (fun n => (Nat.card (fam P n) : ℚ))
-private def onlyNil (t : Forest) := t=.nil
-private def compose (P Q : Forest → Prop) : Forest → Prop
+def oo (t : Ft) := t=.nil
+def cp (P Q : Ft → Prop) : Ft → Prop
   | .nil => False
   | .node a b => P a ∧ Q b
 
-private theorem seq_nil : seq onlyNil=1 := by
+lemma seq_nil : seq oo=1 := by
   ext n
   rcases n with _|n
-  · have h : Unique (fam onlyNil 0) :=
+  · have h : Unique (fam oo 0) :=
       ⟨⟨⟨.nil,rfl,rfl⟩⟩,fun t => Subtype.ext t.property.2⟩
     let := h
     simp [seq]
-  · have h : IsEmpty (fam onlyNil (n+1)) := ⟨fun t => by
+  · have h : IsEmpty (fam oo (n+1)) := ⟨fun t => by
       have e := t.property.1
       rw [show t.val=.nil from t.property.2] at e
       simp [sz] at e⟩
     let := h
     simp [seq]
 
-private theorem seq_or (P Q : Forest → Prop) (dis : ∀ t,P t → Q t → False) :
+lemma seq_or (P Q : Ft → Prop) (dis : ∀ t,P t → Q t → False) :
     seq (fun t => P t ∨ Q t)=seq P+seq Q := by
   classical
   ext n
@@ -888,17 +888,17 @@ private theorem seq_or (P Q : Forest → Prop) (dis : ∀ t,P t → Q t → Fals
         · simp [show ¬P t from fun p => dis _ p k] }
   simpa [seq,Nat.card_sum] using congrArg (fun x : ℕ => (x : ℚ)) (Nat.card_congr e)
 
-private noncomputable def pairEquiv (P Q : Forest → Prop) (n : ℕ) :
-    (Σ i : Fin (n+1), fam P i.val × fam Q (n-i.val)) ≃ fam (compose P Q) (n+1) := by
-  let glue (s : Σ i : Fin (n+1), fam P i.val × fam Q (n-i.val)) : fam (compose P Q) (n+1) :=
+noncomputable def pairEquiv (P Q : Ft → Prop) (n : ℕ) :
+    (Σ i : Fin (n+1), fam P i.val × fam Q (n-i.val)) ≃ fam (cp P Q) (n+1) := by
+  let glue (s : Σ i : Fin (n+1), fam P i.val × fam Q (n-i.val)) : fam (cp P Q) (n+1) :=
     ⟨.node s.2.1.val s.2.2.val,by
       simp only [sz,s.2.1.property.1,s.2.2.property.1]
       have := s.1.isLt; omega,s.2.1.property.2,s.2.2.property.2⟩
   apply Equiv.ofBijective glue
   constructor
   · rintro ⟨i,⟨⟨u,hu⟩,⟨v,hv⟩⟩⟩ ⟨j,⟨⟨w,hw⟩,⟨z,hz⟩⟩⟩ h
-    have hh : Forest.node u v=Forest.node w z := congrArg Subtype.val h
-    obtain ⟨rfl,rfl⟩ := Forest.node.inj hh
+    have hh : Ft.node u v=Ft.node w z := congrArg Subtype.val h
+    obtain ⟨rfl,rfl⟩ := Ft.node.inj hh
     have eq : i=j := Fin.ext (hu.1.symm.trans hw.1)
     subst j
     rfl
@@ -909,11 +909,11 @@ private noncomputable def pairEquiv (P Q : Forest → Prop) (n : ℕ) :
       change sz u+1+sz v=n+1 at h
       exact ⟨⟨⟨sz u,by omega⟩,⟨u,rfl,k.1⟩,⟨v,show sz v=n-sz u by omega,k.2⟩⟩,rfl⟩
 
-private theorem seq_node (P Q : Forest → Prop) :
-    seq (compose P Q)=X*(seq P*seq Q) := by
+lemma seq_node (P Q : Ft → Prop) :
+    seq (cp P Q)=X*(seq P*seq Q) := by
   ext n
   rcases n with _|n
-  · have h : IsEmpty (fam (compose P Q) 0) := ⟨fun t => by
+  · have h : IsEmpty (fam (cp P Q) 0) := ⟨fun t => by
       have z := (sz0 t.val).1 t.property.1
       have h := t.property.2; rw [z] at h; exact h⟩
     let := h
@@ -925,56 +925,56 @@ private theorem seq_node (P Q : Forest → Prop) :
     rw [coeff_succ_X_mul,coeff_mul,Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
     simpa [seq] using congrArg (fun x : ℕ => (x : ℚ)) count
 
-private def good (t : Forest) := ¬hasBond t
-private def nonemptyGood (t : Forest) := good t ∧ t≠.nil
-private def beginning (t : Forest) := good t ∧ ¬startsLeaf t
-private def noLeaves (t : Forest) := good t ∧ ¬hasTop t
-private def target (t : Forest) := good t ∧ ¬twoGround t
+def good (t : Ft) := ¬hasBond t
+def nG (t : Ft) := good t ∧ t≠.nil
+def beginning (t : Ft) := good t ∧ ¬sl t
+def noLeaves (t : Ft) := good t ∧ ¬hasTop t
+def target (t : Ft) := good t ∧ ¬twoGround t
 
-private theorem nil_good : good .nil := by
+lemma nil_good : good .nil := by
   rintro ⟨i,h,_⟩; exact Nat.not_lt_zero _ h
-private theorem nil_top : ¬hasTop .nil := by
+lemma nil_top : ¬hasTop .nil := by
   rintro ⟨i,h,_⟩; exact Nat.not_lt_zero _ h
-private theorem top_of_leaf {t : Forest} : startsLeaf t → hasTop t := by
+lemma top_of_leaf {t : Ft} : sl t → hasTop t := by
   rintro ⟨v,rfl⟩
   exact (node_top _ _).2 (Or.inl rfl)
-private theorem top_of_two {t : Forest} : twoGround t → hasTop t :=
+lemma top_of_two {t : Ft} : twoGround t → hasTop t :=
   fun ⟨i,_,_,h,_⟩ => ⟨i,h⟩
 
-private theorem grammar_V :
-    beginning=fun t => onlyNil t ∨ compose nonemptyGood good t := by
+lemma grammar_V :
+    beginning=fun t => oo t ∨ cp nG good t := by
   funext t; apply propext
   cases t with
-  | nil => simp [beginning,onlyNil,compose,nil_good,startsLeaf]
-  | node u v => simp [beginning,good,onlyNil,compose,nonemptyGood,node_bond,startsLeaf]; tauto
+  | nil => simp [beginning,oo,cp,nil_good,sl]
+  | node u v => simp [beginning,good,oo,cp,nG,node_bond,sl]; tauto
 
-private theorem grammar_F :
-    good=fun t => beginning t ∨ compose onlyNil beginning t := by
+lemma grammar_F :
+    good=fun t => beginning t ∨ cp oo beginning t := by
   funext t; apply propext
   cases t with
-  | nil => simp [beginning,compose,nil_good,startsLeaf]
+  | nil => simp [beginning,cp,nil_good,sl]
   | node u v =>
-    rw [show good (.node u v) ↔ ¬(hasBond u ∨ hasBond v ∨ u=.nil ∧ startsLeaf v) by
+    rw [show good (.node u v) ↔ ¬(hasBond u ∨ hasBond v ∨ u=.nil ∧ sl v) by
       rw [good,node_bond]]
-    simp [beginning,good,node_bond,compose,startsLeaf,onlyNil] at *
+    simp [beginning,good,node_bond,cp,sl,oo] at *
     have hn := nil_good
     change ¬hasBond .nil at hn
     by_cases hu : u=.nil <;> simp_all
 
-private theorem grammar_W :
-    noLeaves=fun t => onlyNil t ∨ compose nonemptyGood noLeaves t := by
+lemma grammar_W :
+    noLeaves=fun t => oo t ∨ cp nG noLeaves t := by
   funext t; apply propext
   cases t with
-  | nil => simp [noLeaves,nil_good,nil_top,onlyNil,compose]
-  | node u v => simp [noLeaves,good,onlyNil,compose,nonemptyGood,node_bond,node_top]; tauto
+  | nil => simp [noLeaves,nil_good,nil_top,oo,cp]
+  | node u v => simp [noLeaves,good,oo,cp,nG,node_bond,node_top]; tauto
 
-private theorem grammar_A :
-    target=fun t => (onlyNil t ∨ compose nonemptyGood target t) ∨ compose onlyNil noLeaves t := by
+lemma grammar_A :
+    target=fun t => (oo t ∨ cp nG target t) ∨ cp oo noLeaves t := by
   funext t; apply propext
   cases t with
-  | nil => simp [target,nil_good,show ¬twoGround .nil from fun k => nil_top (top_of_two k),onlyNil,compose]
+  | nil => simp [target,nil_good,show ¬twoGround .nil from fun k => nil_top (top_of_two k),oo,cp]
   | node u v =>
-    simp [target,good,onlyNil,compose,nonemptyGood,noLeaves,node_bond,node_two]
+    simp [target,good,oo,cp,nG,noLeaves,node_bond,node_two]
     have a := @top_of_leaf v
     have b := @top_of_two v
     have hn := nil_good
@@ -983,13 +983,13 @@ private theorem grammar_A :
     · subst u; simp_all; tauto
     · simp [hu]; tauto
 
-private theorem nilDis (P Q : Forest → Prop) (t : Forest) :
-    onlyNil t → compose P Q t → False := by rintro rfl h; exact h
+lemma nilDis (P Q : Ft → Prop) (t : Ft) :
+    oo t → cp P Q t → False := by rintro rfl h; exact h
 
-private theorem seq_equations :
+lemma seq_equations :
     let F := seq good
     let V := seq beginning
-    let N := seq nonemptyGood
+    let N := seq nG
     let W := seq noLeaves
     let A := seq target
     F=(1+X)*V ∧ V=1+X*(N*F) ∧ W=1+X*(N*W) ∧
@@ -1012,23 +1012,23 @@ private theorem seq_equations :
     · cases t with
       | nil => exact h
       | node u v => exact h.1.2 k.1),seq_or _ _ (nilDis _ _),seq_nil,seq_node,seq_node,seq_nil,one_mul] at eqA
-  have N : good = fun t => nonemptyGood t ∨ onlyNil t := by
+  have N : good = fun t => nG t ∨ oo t := by
     funext t; apply propext
-    by_cases h : t=.nil <;> simp [nonemptyGood,onlyNil,h,nil_good]
+    by_cases h : t=.nil <;> simp [nG,oo,h,nil_good]
   have eqN := congrArg seq N
   rw [seq_or _ _ (fun t h k => h.2 k),seq_nil] at eqN
   exact ⟨by rw [add_mul,one_mul];exact eqF,eqV,eqW,eqA,eqN⟩
 
 /-! ## Eliminating auxiliary series and identifying the square root -/
 
-private theorem target_seq (n : ℕ) :
+lemma target_seq (n : ℕ) :
     a 174 n=Nat.card (fam target n) := by
   rw [class_count]
   apply Nat.card_congr
   exact ⟨fun t => ⟨t.val.val,t.val.property,t.property⟩,
     fun t => ⟨⟨t.val,t.property.1⟩,t.property.2⟩,fun _ => rfl,fun _ => rfl⟩
 
-private theorem formal_elim (x F V N W A : PowerSeries ℚ)
+lemma formal_elim (x F V N W A : PowerSeries ℚ)
     (fv : F=(1+x)*V) (vg : V=1+x*(N*F)) (wg : W=1+x*(N*W))
     (ag : A=1+x*(N*A)+x*W) (ng : F=N+1) :
     let S := 1+x+x^2-2*x*(1+x)*F
@@ -1055,7 +1055,7 @@ private theorem formal_elim (x F V N W A : PowerSeries ℚ)
       _=H*(E^2*W^2) := by rw [←mul_assoc,h,mul_assoc]
       _=H := by rw [unit,mul_one]
 
-private theorem finish : ∃ S : PowerSeries ℚ,
+lemma finish : ∃ S : PowerSeries ℚ,
     coeff 0 S=1 ∧ S^2=X^4-2*X^3-5*X^2-2*X+1 ∧
     ∀ m ∈ ({174,234} : Finset ℕ),
       8*X*(1+X)^2*PowerSeries.mk (fun n => (a m n : ℚ)) =

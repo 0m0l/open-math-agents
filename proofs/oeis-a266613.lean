@@ -2,6 +2,9 @@ import OMAStatements.S_oeis_a266613
 
 open OMA.S_oeis_a266613
 
+abbrev f8 : List Bool := [false, false, false, false, false, false, false, false]
+abbrev t8 : List Bool := [true, true, true, true, true, true, true, true]
+
 lemma pow16 (k : ℕ) : (16 : ℚ) ^ k = (2 ^ k : ℚ) ^ 4 * (5 ^ k : ℚ) ^ 0 := by
   calc _ = (((2 : ℚ) ^ 4) * (5 ^ 0)) ^ k := by norm_num
        _ = _ := by rw [mul_pow, pow_right_comm, pow_right_comm (5 : ℚ)]
@@ -17,54 +20,54 @@ lemma blocks_append (w : List Bool) (k : ℕ) (u v : List Bool) :
   | succ k ih => simp only [blocks, List.append_assoc, ih]
 
 def word0 (k : ℕ) : List Bool :=
-  blocks [false, false, false, false, false, false, false, false] k ([false, false, false, false, false, false, false, false, true])
+  blocks f8 k ([false, false, false, false, false, false, false, false, true])
 
 def word1 (k : ℕ) : List Bool :=
-  blocks [true, true, true, true, true, true, true, true] k ([true, true, true, true, true, true, true, true, false, false, false])
+  blocks t8 k ([true, true, true, true, true, true, true, true, false, false, false])
 
 def word2 (k : ℕ) : List Bool :=
-  blocks [false, false, false, false, false, false, false, false] k ([false, false, false, false, false, false, false, false, false, false, true, false, true])
+  blocks f8 k ([false, false, false, false, false, false, false, false, false, false, true, false, true])
 
 def word3 (k : ℕ) : List Bool :=
-  blocks [true, true, true, true, true, true, true, true] k ([true, true, true, true, true, true, true, true, true, true, false, false, true, false, false])
+  blocks t8 k ([true, true, true, true, true, true, true, true, true, true, false, false, true, false, false])
 
 lemma align1 (k : ℕ) (tail : List Bool) :
-    blocks [false, false, false, false, false, false, false, false] (k + 1) tail =
-      [false, false] ++ blocks [false, false, false, false, false, false, false, false] k ([false, false, false, false, false, false] ++ tail) := by
+    blocks f8 (k + 1) tail =
+      [false, false] ++ blocks f8 k ([false, false, false, false, false, false] ++ tail) := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    exact congrArg (fun rest => [false, false, false, false, false, false, false, false] ++ rest) ih
+    exact congrArg (fun rest => f8 ++ rest) ih
 
 lemma align2 (k : ℕ) (tail : List Bool) :
-    blocks [true, true, true, true, true, true, true, true] (k + 1) tail =
-      [true, true] ++ blocks [true, true, true, true, true, true, true, true] k ([true, true, true, true, true, true] ++ tail) := by
+    blocks t8 (k + 1) tail =
+      [true, true] ++ blocks t8 k ([true, true, true, true, true, true] ++ tail) := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    exact congrArg (fun rest => [true, true, true, true, true, true, true, true] ++ rest) ih
+    exact congrArg (fun rest => t8 ++ rest) ih
 
 lemma scanBlock1 (k : ℕ) (tail : List Bool) :
-    scan false false (blocks [false, false, false, false, false, false, false, false] k tail) =
-      blocks [true, true, true, true, true, true, true, true] k (scan false false tail) := by
+    scan false false (blocks f8 k tail) =
+      blocks t8 k (scan false false tail) := by
   induction k with
   | zero => rfl
-  | succ k ih => exact congrArg (fun rest => [true, true, true, true, true, true, true, true] ++ rest) ih
+  | succ k ih => exact congrArg (fun rest => t8 ++ rest) ih
 
 lemma scanBlock2 (k : ℕ) (tail : List Bool) :
-    scan true true (blocks [true, true, true, true, true, true, true, true] k tail) =
-      blocks [false, false, false, false, false, false, false, false] k (scan true true tail) := by
+    scan true true (blocks t8 k tail) =
+      blocks f8 k (scan true true tail) := by
   induction k with
   | zero => rfl
-  | succ k ih => exact congrArg (fun rest => [false, false, false, false, false, false, false, false] ++ rest) ih
+  | succ k ih => exact congrArg (fun rest => f8 ++ rest) ih
 
 lemma align3 (k : ℕ) (tail : List Bool) :
-    blocks [false, false, false, false, false, false, false, false] (k + 2) tail =
-      [false, false] ++ blocks [false, false, false, false, false, false, false, false] k ([false, false, false, false, false, false, false, false, false, false, false, false, false, false] ++ tail) := by
+    blocks f8 (k + 2) tail =
+      [false, false] ++ blocks f8 k ([false, false, false, false, false, false, false, false, false, false, false, false, false, false] ++ tail) := by
   induction k with
   | zero => rfl
   | succ k ih =>
-    exact congrArg (fun rest => [false, false, false, false, false, false, false, false] ++ rest) ih
+    exact congrArg (fun rest => f8 ++ rest) ih
 
 lemma phase0 (k : ℕ) :
     scan false false ((word0 k) ++ [false, false]) =
@@ -73,7 +76,7 @@ lemma phase0 (k : ℕ) :
   | zero => rfl
   | succ k =>
     simp only [word0, word1, List.append_assoc, blocks_append, List.cons_append, List.nil_append]
-    change scan false false (blocks [false, false, false, false, false, false, false, false] (k + 1) ([false, false, false, false, false, false, false, false, true] ++ [false, false])) = blocks [true, true, true, true, true, true, true, true] (k + 1) ([true, true, true, true, true, true, true, true, false, false, false])
+    change scan false false (blocks f8 (k + 1) ([false, false, false, false, false, false, false, false, true] ++ [false, false])) = blocks t8 (k + 1) ([true, true, true, true, true, true, true, true, false, false, false])
     conv => lhs; rw [align1]
     conv => rhs; rw [align2]
     simp only [List.cons_append, List.nil_append, scan, scanBlock1]
@@ -86,7 +89,7 @@ lemma phase1 (k : ℕ) :
   | zero => rfl
   | succ k =>
     simp only [word1, word2, List.append_assoc, blocks_append, List.cons_append, List.nil_append]
-    change scan true true (blocks [true, true, true, true, true, true, true, true] (k + 1) ([true, true, true, true, true, true, true, true, false, false, false] ++ [true, true])) = blocks [false, false, false, false, false, false, false, false] (k + 1) ([false, false, false, false, false, false, false, false, false, false, true, false, true])
+    change scan true true (blocks t8 (k + 1) ([true, true, true, true, true, true, true, true, false, false, false] ++ [true, true])) = blocks f8 (k + 1) ([false, false, false, false, false, false, false, false, false, false, true, false, true])
     conv => lhs; rw [align2]
     conv => rhs; rw [align1]
     simp only [List.cons_append, List.nil_append, scan, scanBlock2]
@@ -99,7 +102,7 @@ lemma phase2 (k : ℕ) :
   | zero => rfl
   | succ k =>
     simp only [word2, word3, List.append_assoc, blocks_append, List.cons_append, List.nil_append]
-    change scan false false (blocks [false, false, false, false, false, false, false, false] (k + 1) ([false, false, false, false, false, false, false, false, false, false, true, false, true] ++ [false, false])) = blocks [true, true, true, true, true, true, true, true] (k + 1) ([true, true, true, true, true, true, true, true, true, true, false, false, true, false, false])
+    change scan false false (blocks f8 (k + 1) ([false, false, false, false, false, false, false, false, false, false, true, false, true] ++ [false, false])) = blocks t8 (k + 1) ([true, true, true, true, true, true, true, true, true, true, false, false, true, false, false])
     conv => lhs; rw [align1]
     conv => rhs; rw [align2]
     simp only [List.cons_append, List.nil_append, scan, scanBlock1]
@@ -112,7 +115,7 @@ lemma phase3 (k : ℕ) :
   | zero => rfl
   | succ k =>
     simp only [word3, word0, List.append_assoc, blocks_append, List.cons_append, List.nil_append]
-    change scan true true (blocks [true, true, true, true, true, true, true, true] (k + 1) ([true, true, true, true, true, true, true, true, true, true, false, false, true, false, false] ++ [true, true])) = blocks [false, false, false, false, false, false, false, false] (k + 2) ([false, false, false, false, false, false, false, false, true])
+    change scan true true (blocks t8 (k + 1) ([true, true, true, true, true, true, true, true, true, true, false, false, true, false, false] ++ [true, true])) = blocks f8 (k + 2) ([false, false, false, false, false, false, false, false, true])
     conv => lhs; rw [align2]
     conv => rhs; rw [align3]
     simp only [List.cons_append, List.nil_append, scan, scanBlock2]
@@ -402,87 +405,9 @@ lemma claim2 : ∀ n : ℕ, 5 < n → (a n : ℤ) = 2 * (a (n - 1) : ℤ) + (a (
 
 lemma claim3Tail : ∀ n : ℕ, 5 < n → (a n : ℚ) = -(2 * (a (n - 3) : ℚ) + -1 * (a (n - 2) : ℚ) + -2 * (a (n - 1) : ℚ)) := by
   intro n hn
-  by_cases small : n < 8
-  · interval_cases n <;> norm_num [Nat.odd_iff, Nat.even_iff, Int.toNat, Complex.I_pow_four, Complex.I_pow_three, Complex.I_sq, initial0, initial1, initial2, initial3, initial4, initial5, initial6, initial7] at *
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, n = 4 * k + 8 ∨ n = 4 * k + 9 ∨ n = 4 * k + 10 ∨ n = 4 * k + 11 := by
-    exact ⟨(n - 8) / 4, by omega⟩
-  rcases hk with hk | hk | hk | hk
-  · have v0 : (a n : ℚ) = (-2 / 3) + (62 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n = 4 * (k + 1) + 4 by omega]
-      exact value0 (k + 1)
-    have v1 : (a (n - 1) : ℚ) = (-1 / 3) + (496 / 3) * (16 : ℚ) ^ k := by
-      rw [show n - 1 = 4 * k + 7 by omega]
-      exact value3 k
-    have v2 : (a (n - 3) : ℚ) = (-1 / 3) + (124 / 3) * (16 : ℚ) ^ k := by
-      rw [show n - 3 = 4 * k + 5 by omega]
-      exact value1 k
-    have v3 : (a (n - 2) : ℚ) = (-2 / 3) + (248 / 3) * (16 : ℚ) ^ k := by
-      rw [show n - 2 = 4 * k + 6 by omega]
-      exact value2 k
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow16 k]
-      all_goals ring
-  · have v0 : (a n : ℚ) = (-1 / 3) + (124 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n = 4 * (k + 1) + 5 by omega]
-      exact value1 (k + 1)
-    have v1 : (a (n - 1) : ℚ) = (-2 / 3) + (62 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 1 = 4 * (k + 1) + 4 by omega]
-      exact value0 (k + 1)
-    have v2 : (a (n - 3) : ℚ) = (-2 / 3) + (248 / 3) * (16 : ℚ) ^ k := by
-      rw [show n - 3 = 4 * k + 6 by omega]
-      exact value2 k
-    have v3 : (a (n - 2) : ℚ) = (-1 / 3) + (496 / 3) * (16 : ℚ) ^ k := by
-      rw [show n - 2 = 4 * k + 7 by omega]
-      exact value3 k
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow16 k]
-      all_goals ring
-  · have v0 : (a n : ℚ) = (-2 / 3) + (248 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n = 4 * (k + 1) + 6 by omega]
-      exact value2 (k + 1)
-    have v1 : (a (n - 1) : ℚ) = (-1 / 3) + (124 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 1 = 4 * (k + 1) + 5 by omega]
-      exact value1 (k + 1)
-    have v2 : (a (n - 3) : ℚ) = (-1 / 3) + (496 / 3) * (16 : ℚ) ^ k := by
-      rw [show n - 3 = 4 * k + 7 by omega]
-      exact value3 k
-    have v3 : (a (n - 2) : ℚ) = (-2 / 3) + (62 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 2 = 4 * (k + 1) + 4 by omega]
-      exact value0 (k + 1)
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow16 k]
-      all_goals ring
-  · have v0 : (a n : ℚ) = (-1 / 3) + (496 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n = 4 * (k + 1) + 7 by omega]
-      exact value3 (k + 1)
-    have v1 : (a (n - 1) : ℚ) = (-2 / 3) + (248 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 1 = 4 * (k + 1) + 6 by omega]
-      exact value2 (k + 1)
-    have v2 : (a (n - 3) : ℚ) = (-2 / 3) + (62 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 3 = 4 * (k + 1) + 4 by omega]
-      exact value0 (k + 1)
-    have v3 : (a (n - 2) : ℚ) = (-1 / 3) + (124 / 3) * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 2 = 4 * (k + 1) + 5 by omega]
-      exact value1 (k + 1)
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow16 k]
-      all_goals ring
+  have h := congrArg (Int.cast : ℤ → ℚ) (claim2 n hn)
+  push_cast at h
+  linarith
 
 open PowerSeries in
 lemma claim3 : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 + X) * (1 - 2 * X)) = 1 - X ^ 4 + X ^ 5 := by

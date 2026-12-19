@@ -120,25 +120,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_9654.main := by
     Fin.append (Fin.append (Fin.append (fun _ : Fin q => n) (fun _ : Fin a => 2))
       (fun _ : Fin b => 3)) (fun _ : Fin o => 1), ?_, ?_⟩
   · intro i
-    induction i using Fin.addCases with
-    | left i =>
-      rw [Fin.append_left]
-      induction i using Fin.addCases with
-      | left i =>
-        rw [Fin.append_left]
-        induction i using Fin.addCases with
-        | left i =>
-          rw [Fin.append_left]
-          exact hn
-        | right i =>
-          rw [Fin.append_right]
-          norm_num
-      | right i =>
-        rw [Fin.append_right]
-        norm_num
-    | right i =>
-      rw [Fin.append_right]
-      norm_num
+    repeat' (induction i using Fin.addCases <;> rename_i i <;> simp only [Fin.append_left, Fin.append_right])
+    all_goals first | exact hn | norm_num
   · rw [hval, Fin.sum_univ_add, Fin.sum_univ_add, Fin.sum_univ_add]
     simp only [Fin.append_left, Fin.append_right, Finset.sum_const, Finset.card_univ,
       Fintype.card_fin, smul_eq_mul]

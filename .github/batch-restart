@@ -1,0 +1,80 @@
+# Changing this file starts the batch loop (batch-pr.yml, push trigger); it queues behind a running loop.
+2026-12-02T11:12Z restart after refused self-dispatches
+2026-12-02T11:25Z second try: the push event of 48787d6 was lost
+2026-12-02T11:46Z hourly watch: no batch landed for 90 min
+watchdog 2026-12-02T16:07:53Z
+watchdog 2026-12-02T20:26:28Z
+restart 2026-12-03T14:52:57Z: start the loop on main with the listing fix
+watchdog restart 2026-12-03T15:42:14Z: no [batch]/[site] commit on main since 13:55; run 47132141396 (14:54) landed nothing
+restart 2026-12-03T17:50:20Z: queue the loop on main with the open-batch map cache (0a45d517)
+watchdog 2026-12-04T05:29Z
+watchdog restart 2026-12-04T09:49:44Z
+2026-12-04T11:40:46Z watchdog: no [batch] landing since 10:17 UTC
+watchdog restart 2026-12-04T14:07:48Z: no [batch] landing since 12:16Z (second push; first 13:27Z)
+watchdog restart 2026-12-04T17:02:01Z: no [batch] landing since 15:30Z (4,990 open [batch] PRs); the new run picks up 8040456fa6 (site-pass-map-budget)
+watchdog 2026-12-04T17:57:37Z
+2026-12-04T22:12:10Z watchdog restart (no [batch] commit since 20:53Z)
+2026-12-04T22:46:44Z watchdog restart again (22:12Z restart did not resume batches; last [batch] commit 20:53Z)
+watchdog restart 2026-12-05T02:16:32Z: no [batch] files commit in 60 min, 5796 open [batch] PRs
+watchdog restart again 2026-12-05T02:25:57Z: 02:16Z restart did not resume batches; last [batch] files commit 01:09Z
+watchdog restart again 2026-12-05T02:36:19Z: 02:16Z and 02:26Z restarts did not resume batches; last [batch] files commit 01:09Z
+watchdog restart 2026-12-05T05:28:00Z: no [batch] files commit since 04:23Z, 5985 open [batch] PRs
+watchdog restart 2026-12-05T06:59:07Z: no [batch] files commit since 2026-12-05T05:50:13.000Z, 6044 open [batch] PRs
+watchdog restart again 2026-12-05T07:26:13Z: 06:56Z restart did not resume batches; last [batch] files commit 05:50Z, last [site] commit 06:53Z
+watchdog restart 2026-12-05T08:11:47Z: no [batch] commit since 05:50; restarts 06:56/07:26 did not resume
+watchdog restart 2026-12-05T10:06:45Z: no [batch] commit in 60 min
+watchdog restart 2026-12-05T14:11:10Z
+watchdog restart 2026-12-05T15:46:52Z
+watchdog restart 2026-12-05T15:55:54Z
+watchdog restart 2026-12-05T16:16:01Z
+2026-12-05T18:42:58Z watchdog: no [batch] commit in 60 min
+watchdog restart 2026-12-05T19:49:16Z
+watchdog restart 2026-12-05T20:36:54Z
+watchdog 2026-12-06T00:06:07Z
+watchdog 2026-12-06T03:49:07Z
+watchdog 2026-12-06T04:15:18Z
+watchdog 2026-12-06T04:35:51Z
+watchdog 2026-12-06T08:18:42Z
+watchdog 2026-12-06T10:06:15Z no batch commit since 09:04
+watchdog 2026-12-06T11:36:39Z no batch commit since 10:32
+watchdog 2026-12-06T11:46:14Z second restart, no batch commit since 10:32
+watchdog 2026-12-06T11:56:01Z third restart, no batch commit since 10:32
+watchdog 2026-12-06T12:05:52Z fourth restart, no batch commit since 10:32
+watchdog 2026-12-06T12:16:13Z fifth restart, no batch commit since 10:32
+2026-12-06T15:30:14Z watchdog: no [batch] commit since 14:20
+2026-12-06T15:46:54Z watchdog: still no [batch] commit since 14:20 (second push)
+2026-12-06T15:56:01Z watchdog: no [batch] commit since 14:20 (third push)
+watchdog restart 2026-12-06T16:07:15Z
+watchdog restart 2026-12-06T16:16:05Z
+watchdog restart 2026-12-06T16:25:37Z
+watchdog restart 2026-12-06T16:37:05Z
+watchdog restart 2026-12-06T16:58:58Z
+watchdog restart 2026-12-06T17:05:48Z
+restart 2026-12-08T07:49:57Z watchdog: no [batch] commit in 60 min
+restart 2026-12-08T08:06:46Z watchdog: batch lane did not resume after 07:49
+watchdog restart 2026-12-08T10:31:18Z
+watchdog restart 2026-12-08T14:08:20Z after #226512 merge
+watchdog restart 2026-12-08T19:26:57Z: no [batch] commit since 18:07Z
+watchdog restart 2026-12-09T03:36:33Z
+watchdog restart 2026-12-09T04:05:47Z
+restart 2026-12-09T09:24:10Z loop after #151 cancel (SITE_CLAIMS_PER_PASS=0)
+restart 2026-12-09T12:00:59Z loop on e70dc92b (merger-yield)
+watchdog restart 2026-12-09T17:27:16Z: no [batch] commit since 16:11Z
+watchdog restart 2026-12-10T05:50:04Z
+watchdog restart 2026-12-10T09:58:09Z
+2026-12-10T13:48:39Z watchdog: no [batch] commit for 60 min
+watchdog 2026-12-10T15:14:50Z
+watchdog 2026-12-10T16:23:07Z
+watchdog 2026-12-10T16:45:02Z
+watchdog 2026-12-10T18:20:06Z
+watchdog 2026-12-10T18:32:33Z
+watchdog 2026-12-10T22:50:22Z
+watchdog 2026-12-11T02:25:47Z
+watchdog 2026-12-11T06:47:11Z
+watchdog 2026-12-11T07:09:30Z
+watchdog 2026-12-11T17:38:03Z
+watchdog 2026-12-11T18:17:50Z
+watchdog 2026-12-11T22:31:34Z: no [batch] commit since 21:21Z
+watchdog 2026-12-12T02:36:46Z: no [batch] commit since 01:30Z
+2026-12-12T07:07:54Z watchdog: no [batch] commit since 06:05:54Z
+watchdog 2026-12-12T11:19:14Z

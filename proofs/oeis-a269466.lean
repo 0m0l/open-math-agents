@@ -89,17 +89,11 @@ private theorem a_succ (n : ℕ) : a (n + 1) = 8 * (cnt 8 n).1 := by
   change (∑ c : Fin 8, F none c n) = _
   simp [F_eq, cls]
 
-private theorem cnt_rec (n : ℕ) :
-    (cnt 8 (n + 3)).1 + 28 * (cnt 8 (n + 1)).1 + 98 * (cnt 8 n).1 = 13 * (cnt 8 (n + 2)).1 := by
-  simp only [cnt]
-  norm_num
-  ring
-
 private theorem a_rec (n : ℕ) :
     a (n + 4) + 28 * a (n + 2) + 98 * a (n + 1) = 13 * a (n + 3) := by
-  rw [a_succ, a_succ, a_succ, a_succ]
-  have := cnt_rec n
-  omega
+  simp only [a_succ, cnt]
+  norm_num
+  ring
 
 private theorem a1 : a 1 = 8 := by rw [a_succ]; rfl
 private theorem a2 : a 2 = 64 := by rw [a_succ]; rfl
@@ -120,37 +114,18 @@ private theorem gf :
   rw [hd, hn]
   ext n
   simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n) with h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have := a_rec m
-    simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega,
-      show m + 4 - 3 = m + 1 by omega]
-    simp
-    omega
+  match n with
+  | 0 | 1 | 2 | 3 => simp [a1, a2, a3]
+  | m + 4 => have := a_rec m; simp; omega
 
 private noncomputable def R (n : ℕ) : ℝ :=
   2 * (-92 * 7 ^ n + (345 - 67 * Real.sqrt 23) * (3 - Real.sqrt 23) ^ n +
     (3 + Real.sqrt 23) ^ n * (345 + 67 * Real.sqrt 23)) / 1127
 
-private theorem root_step (x : ℝ) (h : x ^ 2 = 6 * x + 14) (j : ℕ) :
-    x ^ (j + 3) = 13 * x ^ (j + 2) - 28 * x ^ (j + 1) - 98 * x ^ j := by
-  linear_combination (x ^ j * (x - 7)) * h
-
 private theorem R_rec (j : ℕ) :
     R (j + 4) = 13 * R (j + 3) - 28 * R (j + 2) - 98 * R (j + 1) := by
-  have hs : Real.sqrt 23 ^ 2 = 23 := Real.sq_sqrt (by norm_num)
-  have h1 := root_step (3 - Real.sqrt 23) (by linear_combination hs) (j + 1)
-  have h2 := root_step (3 + Real.sqrt 23) (by linear_combination hs) (j + 1)
-  have h3 : (7 : ℝ) ^ (j + 1 + 3) =
-      13 * 7 ^ (j + 1 + 2) - 28 * 7 ^ (j + 1 + 1) - 98 * 7 ^ (j + 1) := by ring
   unfold R
-  rw [show j + 4 = j + 1 + 3 by ring, show j + 3 = j + 1 + 2 by ring,
-    show j + 2 = j + 1 + 1 by ring, h1, h2, h3]
-  ring
+  linear_combination (2 * ((345 - 67 * √23) * (3 - √23) ^ (j + 1) * (-4 - √23) + (345 + 67 * √23) * (3 + √23) ^ (j + 1) * (√23 - 4)) / 1127) * Real.sq_sqrt (show (0:ℝ) ≤ 23 by norm_num)
 
 private theorem closed (m : ℕ) :
     (a (m + 1) : ℝ) = R (m + 1) ∧ (a (m + 2) : ℝ) = R (m + 2) ∧ (a (m + 3) : ℝ) = R (m + 3) := by

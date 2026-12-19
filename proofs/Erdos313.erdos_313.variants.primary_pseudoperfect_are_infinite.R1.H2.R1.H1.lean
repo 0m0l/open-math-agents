@@ -39,10 +39,10 @@ theorem L (p a : ℕ) (l : List ℕ) (hl : ∀ q ∈ l, q.Prime)
   rw [(Nat.prime_dvd_prime_iff_eq hq (hl r hr)).mp hqr, Ne, k _ (Nat.div_le_self _ _)]
   simpa using List.all_eq_true.mp h4 r hr
 
-lemma prime_2217342227 : Nat.Prime 2217342227 := L _ 2 [2,11,100788283] (by norm_num)
-lemma prime_78595501069 : Nat.Prime 78595501069 := L _ 2 [2,3,7,29,398323] (by norm_num)
-lemma prime_1729101023519 : Nat.Prime 1729101023519 :=
-  L _ 11 [2,11,78595501069] (by simp [prime_78595501069]; norm_num)
+lemma p1 : Nat.Prime 2217342227 := L _ 2 [2,11,100788283] (by norm_num)
+lemma p2 : Nat.Prime 78595501069 := L _ 2 [2,3,7,29,398323] (by norm_num)
+lemma p3 : Nat.Prime 1729101023519 :=
+  L _ 11 [2,11,78595501069] (by simp [p2]; norm_num)
 
 end P7E313H1
 
@@ -50,10 +50,10 @@ open P7E313H1
 
 theorem OMA.solution :
     OMA.R_Erdos313_erdos_313_variants_primary_pseudoperfect_are_infinite_R1_H2_R1.H1 := by
-  unfold OMA.R_Erdos313_erdos_313_variants_primary_pseudoperfect_are_infinite_R1_H2_R1.H1
   refine ⟨{2, 3, 11, 23, 31, 47059, 2217342227, 1729101023519}, by decide, ⟨2, by simp⟩, ?_, ?_, ?_⟩
-  · simp [prime_2217342227, prime_1729101023519]; norm_num
+  · simp [p1, p3]; norm_num
   · decide
   · rw [← sub_pos]
     norm_num [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton]
+
 

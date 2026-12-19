@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a266449
+open Finset
 
 namespace OMA.S_oeis_a266449
 
@@ -41,27 +42,27 @@ lemma E_step (n : ℕ) (i : ℤ) :
   rcases Nat.mod_two_eq_zero_or_one n with h2 | h2
   · have h3 : (n + 1) % 2 = 1 := by omega
     have h4 : (n + 1) / 2 = n / 2 := by omega
-    simp only [E, h2, h3, h4, if_true, show ¬ (1 = 0) from by omega, if_false]
+    simp only [E, h2, h3, h4, if_true, show ¬ (1 = 0) by omega, if_false]
     generalize ((n / 2 : ℕ) : ℤ) = m
     cases h1 : decide (i - 1 = m - 4 ∨ i - 1 = m - 3 ∨ i - 1 = m - 2 ∨ i - 1 = m) <;>
     cases h0 : decide (i = m - 4 ∨ i = m - 3 ∨ i = m - 2 ∨ i = m) <;>
     cases h5 : decide (i + 1 = m - 4 ∨ i + 1 = m - 3 ∨ i + 1 = m - 2 ∨ i + 1 = m) <;>
     simp only [decide_eq_true_eq, decide_eq_false_iff_not] at h1 h0 h5 <;>
     simp only [Bool.not_true, Bool.not_false, Bool.and_true, Bool.and_false, Bool.or_false,
-      Bool.false_or, Bool.true_or, Bool.or_true, Bool.true_and, Bool.false_and] <;>
+      Bool.or_true] <;>
     symm <;> simp only [decide_eq_true_eq, decide_eq_false_iff_not] <;> omega
   · have h3 : (n + 1) % 2 = 0 := by omega
     have h4 : (((n + 1) / 2 : ℕ) : ℤ) = ((n / 2 : ℕ) : ℤ) + 1 := by
       have : (n + 1) / 2 = n / 2 + 1 := by omega
       rw [this]; push_cast; ring
-    simp only [E, h2, h3, h4, if_true, show ¬ (1 = 0) from by omega, if_false]
+    simp only [E, h2, h3, h4, if_true, show ¬ (1 = 0) by omega, if_false]
     generalize ((n / 2 : ℕ) : ℤ) = m
     cases h1 : decide (i - 1 ≤ m - 6 ∨ i - 1 = m - 4 ∨ m + 1 ≤ i - 1) <;>
     cases h0 : decide (i ≤ m - 6 ∨ i = m - 4 ∨ m + 1 ≤ i) <;>
     cases h5 : decide (i + 1 ≤ m - 6 ∨ i + 1 = m - 4 ∨ m + 1 ≤ i + 1) <;>
     simp only [decide_eq_true_eq, decide_eq_false_iff_not] at h1 h0 h5 <;>
     simp only [Bool.not_true, Bool.not_false, Bool.and_true, Bool.and_false, Bool.or_false,
-      Bool.false_or, Bool.true_or, Bool.or_true, Bool.true_and, Bool.false_and] <;>
+      Bool.or_true] <;>
     symm <;> simp only [decide_eq_true_eq, decide_eq_false_iff_not] <;> omega
 
 lemma row4 (i : ℤ) : row 25 4 i = E 4 i := by
@@ -82,29 +83,29 @@ lemma pattern (n : ℕ) (hn : 4 ≤ n) (i : ℤ) : row 25 n i = E n i := by
     rw [ih, ih, ih, E_step]
 
 lemma a_even (n : ℕ) (hn : 4 ≤ n) (he : n % 2 = 0) : a n = 2 * n - 3 := by
-  have hs : (Finset.range (2 * n + 1)).filter (fun k : ℕ => row 25 n ((k : ℤ) - n) = false) =
-      (Finset.range (3 * (n / 2) - 4) ∪ {3 * (n / 2) - 1}) ∪
-        Finset.Icc (3 * (n / 2) + 1) (2 * n) := by
+  have hs : (range (2 * n + 1)).filter (fun k : ℕ => row 25 n ((k : ℤ) - n) = false) =
+      (range (3 * (n / 2) - 4) ∪ {3 * (n / 2) - 1}) ∪
+        Icc (3 * (n / 2) + 1) (2 * n) := by
     ext k
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Icc, Finset.mem_union,
-      Finset.mem_singleton, pattern n hn, E, he, if_true, decide_eq_false_iff_not]
+    simp only [mem_filter, mem_range, mem_Icc, mem_union,
+      mem_singleton, pattern n hn, E, he, if_true, decide_eq_false_iff_not]
     omega
-  rw [a, hs, Finset.card_union_of_disjoint (by
-      rw [Finset.disjoint_union_left]; constructor <;> simp [Finset.disjoint_left] <;> omega),
-    Finset.card_union_of_disjoint (by simp <;> omega), Finset.card_range,
-    Finset.card_singleton, Nat.card_Icc]
+  rw [a, hs, card_union_of_disjoint (by
+      rw [disjoint_union_left]; constructor <;> simp [disjoint_left] <;> omega),
+    card_union_of_disjoint (by simp <;> omega), card_range,
+    card_singleton, Nat.card_Icc]
   omega
 
 lemma a_odd (n : ℕ) (hn : 4 ≤ n) (ho : n % 2 = 1) : a n = 5 := by
-  have hs : (Finset.range (2 * n + 1)).filter (fun k : ℕ => row 25 n ((k : ℤ) - n) = false) =
-      {3 * (n / 2) - 4} ∪ Finset.Icc (3 * (n / 2) - 2) (3 * (n / 2) + 1) := by
+  have hs : (range (2 * n + 1)).filter (fun k : ℕ => row 25 n ((k : ℤ) - n) = false) =
+      {3 * (n / 2) - 4} ∪ Icc (3 * (n / 2) - 2) (3 * (n / 2) + 1) := by
     ext k
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Icc, Finset.mem_union,
-      Finset.mem_singleton, pattern n hn, E, ho, show ¬ (1 = 0) from by omega, if_false,
+    simp only [mem_filter, mem_range, mem_Icc, mem_union,
+      mem_singleton, pattern n hn, E, ho, show ¬ (1 = 0) by omega, if_false,
       decide_eq_false_iff_not]
     omega
-  rw [a, hs, Finset.card_union_of_disjoint (by simp <;> omega), Nat.card_Icc,
-    Finset.card_singleton]
+  rw [a, hs, card_union_of_disjoint (by simp <;> omega), Nat.card_Icc,
+    card_singleton]
   omega
 
 lemma small : a 0 = 0 ∧ a 1 = 2 ∧ a 2 = 3 ∧ a 3 = 4 := by decide +kernel
@@ -125,11 +126,11 @@ theorem recurrence (n : ℕ) (hn : 7 < n) : (a n : ℤ) = 2 * a (n - 2) - a (n -
   rw [show m + 4 - 2 = m + 2 by omega, show m + 4 - 4 = m by omega, closed (m + 4) (by omega),
     closed (m + 2) (by omega), closed m (by omega)]
   rcases Nat.even_or_odd m with h | h
-  · rw [(show Even (m + 4) by exact h.add (by decide)).neg_one_pow,
-      (show Even (m + 2) by exact h.add (by decide)).neg_one_pow, h.neg_one_pow]
+  · rw [(show Even (m + 4) from h.add (by decide)).neg_one_pow,
+      (show Even (m + 2) from h.add (by decide)).neg_one_pow, h.neg_one_pow]
     push_cast; ring
-  · rw [(show Odd (m + 4) by exact h.add_even (by decide)).neg_one_pow,
-      (show Odd (m + 2) by exact h.add_even (by decide)).neg_one_pow, h.neg_one_pow]
+  · rw [(show Odd (m + 4) from h.add_even (by decide)).neg_one_pow,
+      (show Odd (m + 2) from h.add_even (by decide)).neg_one_pow, h.neg_one_pow]
     push_cast; ring
 
 /-- Barker's generating function, as an identity of formal power series. -/

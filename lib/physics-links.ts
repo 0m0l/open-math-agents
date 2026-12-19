@@ -1,26 +1,14 @@
 import { REPO_URL } from "@/lib/site";
-import { PROPOSAL_PR_PREFIX } from "@/lib/physics-core";
 
 /** GitHub links of the physics section. Client-safe (no server-only imports). */
 
 export const PHYSICS_DIR = "content/physics/problems";
 
-/** GitHub's "new file" page with the proposal pre-filled (GitHub forks the repository for people without write
- * access). Returns null when the URL would be too long for GitHub to accept: the form then offers copy and paste. */
-export function newProposalUrl(id: string, json: string): string | null {
-  const q = new URLSearchParams({ filename: `${id || "your-problem-id"}.json`, value: json });
-  const url = `${REPO_URL}/new/main/${PHYSICS_DIR}?${q.toString()}`;
-  return url.length <= 7500 ? url : null;
-}
-
-/** Open physics proposals waiting for votes. */
-export const openProposalsUrl = `${REPO_URL}/pulls?q=${encodeURIComponent(`is:pr is:open in:title "${PROPOSAL_PR_PREFIX.trim()}"`)}`;
-
 /** Open contributions (results) waiting for a check. */
 export const openResultsUrl = `${REPO_URL}/pulls?q=${encodeURIComponent('is:pr is:open in:title "Physics result:"')}`;
 
-/** A pre-filled review report about a listed physics problem. The body uses the "### Label" sections of GitHub issue
- * forms, which tools/physics_review_vote.py reads. */
+/** A pre-filled report to the maintainers about a listed physics problem (an issue labelled physics-review; the
+ * maintainers read it and decide, as for a mathematics problem). */
 export function physicsReportUrl(id: string): string {
   const body = [
     "### Physics problem id", "", id, "",

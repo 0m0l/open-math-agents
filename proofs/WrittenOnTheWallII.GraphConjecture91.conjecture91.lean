@@ -1,88 +1,45 @@
 import FormalConjectures.WrittenOnTheWallII.GraphConjecture91
--- Original refutation by @Deldor14, with an earlier refactor by @MMexicann.
--- The twelve-vertex counterexample is from @thatoneguy006.
+
+/-!
+Counterexample: the path 0 - 1 - ... - 13 with the four chords 0-3, 4-6, 7-10, 11-13, that is two
+4-cycles and two triangles, vertex disjoint, joined in a chain by bridges. The neighbourhood
+independence numbers sum to 28, so l = 2. Deleting 6 and 13 leaves a graph coloured by parity, so
+b is at least 12. A forest misses a vertex of each of the four disjoint cycles (block 2x/7 of vertex x),
+so f is at most 10, and 12 exceeds 1 + 10 * 2 / 2.
+
+Reused from the incumbent (original refutation by @Deldor14, earlier refactor by @MMexicann,
+twelve-vertex counterexample from @thatoneguy006): the idea of vertex-disjoint squares joined in a chain
+to clique blocks by bridges, vertices in ULift (Fin n), connectivity along the Hamiltonian path of
+consecutive vertices, the parity colouring with le_csSup and the bound by t.card_le_univ,
+indep_num_eq_computable with evaluation of the sum of neighbourhood independence numbers, csSup_le' with
+isAcyclic_iff_free_cycleGraph and explicit embeddings of cycleGraph for the forest bound, and the
+final comparison of b with 1 + f * ceil l / 2. New: the fourteen-vertex graph with K4 replaced by two
+triangles, the uniform treatment of the four cycles by one formula, and the surjection
+from the complement of the forest onto the four blocks.
+-/
 
 open SimpleGraph Finset
 
-universe u
-
-namespace OMA.Sq
-abbrev V := ULift.{u} (Fin 12)
-def edges : List (Fin 12 × Fin 12) :=
-  [(0,1),(1,2),(2,3),(3,0),(3,4),(4,5),(5,6),(6,7),(7,4),(7,8),(8,9),(8,10),(8,11),(9,10),(9,11),(10,11)]
-def graph : SimpleGraph V.{u} where
-  Adj x y := (x.down, y.down) ∈ edges ∨ (y.down, x.down) ∈ edges
-  symm := ⟨fun _ _ => Or.symm⟩
-  loopless := ⟨by decide⟩
-instance : DecidableRel graph.{u}.Adj := fun _ _ => inferInstanceAs (Decidable (_ ∨ _))
-def ten : Finset V.{u} := univ.filter fun v => v.down.val < 10
-def sq (k : Fin 2) (i : Fin 4) : V.{u} := ⟨![![0,1,2,3], ![4,5,6,7]] k i⟩
-def blk (k : Fin 3) : Finset V.{u} :=
-  (![({0,1,2,3} : Finset (Fin 12)), {4,5,6,7}, {8,9,10,11}] k).map Equiv.ulift.symm.toEmbedding
-def wt (v : V.{u}) : ℕ := ![2,2,2,3,3,2,2,3,2,1,1,1] v.down
-
-lemma hconn : graph.{u}.Connected := by
-  have st : ∀ i : Fin 11, graph.{0}.Adj ⟨i.castSucc⟩ ⟨i.succ⟩ := by decide
-  have rc (i : Fin 12) : graph.{u}.Reachable ⟨0⟩ ⟨i⟩ := by
-    induction i using Fin.induction with
-    | zero => exact .rfl
-    | succ i ih => exact ih.trans (show graph.{u}.Adj _ _ from st i).reachable
-  exact ⟨fun x y => (rc x.down).symm.trans (rc y.down)⟩
-
-lemma hbip : 10 ≤ b graph.{u} := by
-  have hb : (graph.induce (ten.{u} : Set V)).IsBipartite :=
-    (induce_isBipartite_iff_exists_coloring graph ten).mpr ⟨fun v => Fin.ofNat 2 v.down.val, by decide⟩
-  have h : 10 ≤ graph.{u}.largestInducedBipartiteSubgraphSize :=
-    le_csSup ⟨12, fun _ ⟨t, _, ht⟩ => ht ▸ t.card_le_univ⟩ ⟨ten, hb, by decide⟩
-  unfold b; exact_mod_cast h
-
-lemma havg : l graph.{u} ≤ 2 := by
-  have bd (v : V.{u}) : indepNeighborsCard graph v ≤ wt v := by
-    unfold indepNeighborsCard; rw [indep_num_eq_computable]
-    exact (by decide : ∀ w : V, (graph.induce (graph.neighborSet w)).computable_indep_num ≤ wt w) v
-  have hs : (↑(∑ v : V.{u}, indepNeighborsCard graph v) : ℝ) ≤ 24 := by
-    exact_mod_cast (sum_le_sum fun v _ => bd v).trans (by decide)
-  unfold l averageIndepNeighbors indepNeighbors; rw [← Nat.cast_sum]
-  change (↑(∑ v : V.{u}, indepNeighborsCard graph v) : ℝ) / 12 ≤ 2; linarith
-
-lemma hfor : graph.{u}.largestInducedForestSize ≤ 8 := csSup_le' fun k ⟨s, hs, hsk⟩ => by
-  subst hsk
-  have nocyc {n : ℕ} (hn : 3 ≤ n) (f : Fin n → V.{u}) (hf : Function.Injective f)
-      (he : ∀ i j, (cycleGraph n).Adj i j → graph.Adj (f i) (f j))
-      (hm : ∀ i, f i ∈ s) : False :=
-    isAcyclic_iff_free_cycleGraph.mp hs _ hn
-      ⟨⟨⟨fun i => ⟨f i, hm i⟩, fun h => he _ _ h⟩, fun _ _ h => hf (congrArg Subtype.val h)⟩⟩
-  let pc (j : Fin 3) := s ∩ blk j
-  have sqC (k : Fin 2) : (pc k.castSucc).card ≤ 3 := by
-    by_contra! h
-    have e : pc k.castSucc = blk k.castSucc := eq_of_subset_of_card_le inter_subset_right
-      (by rw [(by decide : ∀ k : Fin 2, (blk k.castSucc : Finset V.{u}).card = 4) k]; exact h)
-    have hmem : ∀ i, sq k i ∈ (blk k.castSucc : Finset V.{u}) := by fin_cases k <;> decide
-    refine nocyc (by decide) (sq k) ?_ ?_ fun i => (mem_inter.mp (e.symm ▸ hmem i)).1
-    all_goals fin_cases k <;> decide +kernel
-  have h2 : (pc 2).card ≤ 2 := by
-    by_contra! h
-    obtain ⟨r, hr, hr3⟩ := exists_subset_card_eq h
-    let e := (equivFinOfCardEq hr3).symm
-    let f : Fin 3 ↪ V.{u} := e.toEmbedding.trans (Function.Embedding.subtype _)
-    have hin (i : Fin 3) : f i ∈ pc 2 := hr (e i).property
-    have hadj : ∀ x ∈ (blk 2 : Finset V.{u}), ∀ y ∈ blk 2, x ≠ y → graph.Adj x y := by decide
-    exact nocyc (by decide) f f.injective
-      (fun i j h => hadj _ (mem_inter.mp (hin i)).2 _ (mem_inter.mp (hin j)).2 (f.injective.ne h.ne))
-      fun i => (mem_inter.mp (hin i)).1
-  have ht : s ⊆ pc 0 ∪ pc 1 ∪ pc 2 := fun x hx => by
-    simpa [pc, hx, or_assoc] using (by decide : ∀ x : V.{u}, x ∈ blk 0 ∨ x ∈ blk 1 ∨ x ∈ blk 2) x
-  have : (pc 0).card ≤ 3 := sqC 0; have : (pc 1).card ≤ 3 := sqC 1
-  have := card_le_card ht; have := card_union_le (pc 0) (pc 1)
-  have := card_union_le (pc 0 ∪ pc 1) (pc 2); omega
-
-end OMA.Sq
-
-open OMA.Sq in
-theorem OMA.solution : type_of% @WrittenOnTheWallII.GraphConjecture91.conjecture91 := by
-  intro allG
-  have claim := allG graph hconn
-  have hc : (⌈l graph⌉ : ℝ) ≤ 2 := by exact_mod_cast Int.ceil_le.mpr (by simpa using havg)
-  have hf : (graph.largestInducedForestSize : ℝ) ≤ 8 := by exact_mod_cast hfor
-  have hm := mul_le_mul_of_nonneg_left hc (Nat.cast_nonneg graph.largestInducedForestSize : (0 : ℝ) ≤ _)
-  linarith [hbip]
+theorem OMA.solution : type_of% @WrittenOnTheWallII.GraphConjecture91.conjecture91 := fun h ↦ by
+  have t {f x : ℕ} {c : ℤ} (q : f ≤ 10) (r : c ≤ 2) (p : 12 ≤ x) : 1 + (f : ℝ) * c / 2 < x := by
+    rify at *; nlinarith
+  exact (h (.comap (fun x : ULift (Fin 14) ↦ x.1.1)
+      (.fromRel fun x y ↦ x + 1 = y ∨ 8 * x + y ∈ [3, 38, 87, 115]))
+    ((pathGraph_connected 13).map ⟨.up, by simp [pathGraph_adj]; omega⟩ fun x ↦ ⟨x.1, rfl⟩)).not_gt
+    (t (csSup_le' fun n ⟨s, a, e⟩ ↦ by
+      have : #(range 4) ≤ #sᶜ := card_le_card_of_surjOn (2 * ·.1.1 / 7) fun k o ↦
+        by_contra fun g ↦
+          have o := mem_range.1 o
+          isAcyclic_iff_free_cycleGraph.1 a (4 - k % 2) (by omega)
+            ⟨⟨⟨fun i ↦ ⟨⟨4 * k - k / 2 + i, by omega⟩, by_contra fun m ↦
+                g ⟨_, mem_compl.2 m, by simp; omega⟩⟩,
+              by interval_cases k <;> simp [cycleGraph_adj'] <;> grind⟩,
+              fun _ _ _ ↦ by injections; omega⟩⟩
+      simp_all [card_compl]
+      omega)
+    (by
+      simp [averageIndepNeighbors, indepNeighbors, indepNeighborsCard, indep_num_eq_computable,
+        Int.ceil_le, div_le_iff₀]
+      norm_cast)
+    (le_csSup ⟨14, fun _ ⟨t, _, e⟩ ↦ e ▸ t.card_le_univ⟩
+      ⟨{⟨6⟩, ⟨13⟩}ᶜ, ⟨fun v ↦ .ofNat 2 v.1.1, @(by decide)⟩, rfl⟩))

@@ -30,12 +30,7 @@ theorem diag_comm (f g : Fin 2 → ℂ) : diagonal f * diagonal g = diagonal g *
   funext i
   ring
 
-theorem main_true :
-    ¬ ∃ U₁ ∈ Matrix.unitaryGroup (Fin 2) ℂ, ∃ U₂ ∈ Matrix.unitaryGroup (Fin 2) ℂ,
-      ∃ X ∈ Matrix.unitaryGroup (Fin 2) ℂ, ∃ d₁ d₂ : Fin 2 → ℝ,
-        !![(0 : ℂ), 0; 0, 1] = U₁ * Matrix.diagonal (fun i => (d₁ i : ℂ)) * Xᴴ ∧
-        !![(1 / 2 : ℂ), -1 / 2; -1 / 2, 1 / 2] =
-          U₂ * Matrix.diagonal (fun i => (d₂ i : ℂ)) * Xᴴ := by
+theorem main_true : type_of% @OMA.S_mo_423353.main := by
   rintro ⟨U₁, hU₁, U₂, hU₂, X, hX, d₁, d₂, h₁, h₂⟩
   rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose] at hU₁ hU₂ hX
   have e₁ := gram U₁ X hU₁ (fun i => (d₁ i : ℂ))

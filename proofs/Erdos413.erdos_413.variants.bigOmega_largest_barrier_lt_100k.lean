@@ -1,36 +1,31 @@
 import FormalConjectures.ErdosProblems.«413»
 
-/-! Selfridge's barrier bound. Search backward from each candidate directly to check
-that a smaller integer crosses it, rather than storing a table of witnesses. -/
+/-! Below the last sixteen candidates, the elementary bound 2^Ω(m) ≤ m suffices.
+For each later candidate an explicit violation lies among the preceding sixteen numbers. -/
 
-open ArithmeticFunction
-open scoped Omega
+open scoped ArithmeticFunction.Omega
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 theorem OMA.solution : type_of% @Erdos413.erdos_413.variants.bigOmega_largest_barrier_lt_100k := by
-  have near : ∀ d : Fin 16, 99824 + d.1 + Ω (99824 + d.1) ≤ 99840 := by decide +kernel
-  have crosses : ∀ d : Fin 159, ∃ i : Fin 15,
-      d.1 + 1 < (d.1 - i.1) + Ω (99840 + (d.1 - i.1)) := by decide +kernel
-  refine ⟨⟨by decide, fun m hm => ?_⟩, fun n ⟨hsmall, hbar⟩ => ?_⟩
-  · change (m : ℝ) + (Ω m : ℝ) ≤ 99840
-    suffices m + Ω m ≤ 99840 by exact_mod_cast this
-    by_cases h : m < 99824
-    · rcases eq_or_ne m 0 with rfl | hne
+  simp only [Erdos413.IsBarrier, ← Nat.cast_add, Nat.cast_le]
+  refine ⟨⟨by decide, fun m hm => ?_⟩, ?_⟩
+  · by_cases lo : m < 99824
+    · obtain rfl | h := Nat.eq_zero_or_pos m
       · simp
-      · by_contra! hbig
-        have hle : 2 ^ Ω m ≤ m := by
-          rw [cardFactors_apply]
-          exact (List.pow_card_le_prod _ _ fun p hp =>
-            (Nat.prime_of_mem_primeFactorsList hp).two_le).trans_eq (Nat.prod_primeFactorsList hne)
-        have : 2 ^ 17 ≤ 2 ^ Ω m := pow_le_pow_right₀ (by decide) (by omega)
-        omega
-    · simpa [show 99824 + (m - 99824) = m by omega] using near ⟨m - 99824, by omega⟩
-  · by_contra! hbig
-    obtain ⟨i, hi⟩ := crosses ⟨n - 99841, by omega⟩
-    dsimp only at hi
-    let m := 99840 + (n - 99841 - i.1)
-    have hreal : (m : ℝ) + (Ω m : ℝ) ≤ n := hbar m (by dsimp [m]; omega)
-    have hbound : m + Ω m ≤ n := by exact_mod_cast hreal
-    dsimp [m] at hbound
-    omega
+      have bound := List.pow_card_le_prod m.primeFactorsList 2
+        (fun p hp => (Nat.prime_of_mem_primeFactorsList hp).two_le)
+      rw [Nat.prod_primeFactorsList h.ne'] at bound
+      have := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp
+        (bound.trans_lt (show m < 2 ^ 17 by omega))
+      change m + m.primeFactorsList.length ≤ 99840
+      omega
+    · have cert : ∀ i : Fin 16, 99824 + i.val + Ω (99824 + i.val) ≤ 99840 := by decide +kernel
+      obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le (Nat.le_of_not_gt lo)
+      exact cert ⟨j, by omega⟩
+  · rintro n ⟨hn, hb⟩
+    by_contra! h
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le (show 99841 ≤ n by omega)
+    have cert : ∀ j : Fin 159, ∃ i : Fin 16, let m := 99840 + j.val - i.val
+      99841 + j.val < m + Ω m := by decide +kernel
+    obtain ⟨i, hi⟩ := cert ⟨j, by omega⟩
+    dsimp at hi
+    exact (not_le.mpr hi) (hb _ (by omega))

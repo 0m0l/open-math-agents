@@ -2,7 +2,7 @@ import OMAStatements.S_mo_275117
 
 namespace OMA.S_mo_275117_Proof
 
-private lemma prime_dvd_totient_imp {q : ℕ} (hq : q.Prime) :
+lemma Q6 {q : ℕ} (hq : q.Prime) :
     ∀ m : ℕ, m ≠ 0 → q ∣ m.totient →
       ∃ p : ℕ, p.Prime ∧ p ∣ m ∧ ((p = q ∧ q ^ 2 ∣ m) ∨ q ∣ p - 1) := by
   intro m
@@ -52,12 +52,12 @@ private lemma prime_dvd_totient_imp {q : ℕ} (hq : q.Prime) :
         · exact Or.inl ⟨hrq, dvd_trans hq2u (hmul ▸ dvd_mul_left u (p ^ k))⟩
         · exact Or.inr hqr
 
-private lemma totient_ne_68 (m : ℕ) : m.totient ≠ 68 := by
+lemma Q17 (m : ℕ) : m.totient ≠ 68 := by
   intro hm
   have hm0 : m ≠ 0 := by intro h; subst h; simp at hm
   have h17p : Nat.Prime 17 := by decide
   have h17d : 17 ∣ m.totient := by rw [hm]; decide
-  obtain ⟨p, hp, hpm, hcond⟩ := prime_dvd_totient_imp h17p m hm0 h17d
+  obtain ⟨p, hp, hpm, hcond⟩ := Q6 h17p m hm0 h17d
   rcases hcond with ⟨rfl, h17sq⟩ | h17pm1
   · have hdvd : (17 ^ 2).totient ∣ m.totient := Nat.totient_dvd_of_dvd h17sq
     rw [Nat.totient_prime_pow h17p (by decide : 0 < 2), hm] at hdvd
@@ -81,7 +81,7 @@ private lemma totient_ne_68 (m : ℕ) : m.totient ≠ 68 := by
     · have : p = 69 := by omega
       subst this; exact absurd hp (by decide)
 
-private lemma two_dvd_totient_of_odd_gt_one {u : ℕ} (hu1 : 1 < u) (hodd : u % 2 = 1) :
+lemma Q1 {u : ℕ} (hu1 : 1 < u) (hodd : u % 2 = 1) :
     2 ∣ u.totient := by
   obtain ⟨p, hp, hpu⟩ := Nat.exists_prime_and_dvd (by omega : u ≠ 1)
   have hp_odd : p % 2 = 1 := by
@@ -93,7 +93,7 @@ private lemma two_dvd_totient_of_odd_gt_one {u : ℕ} (hu1 : 1 < u) (hodd : u % 
   rw [Nat.totient_prime hp] at hd2
   exact dvd_trans hd1 hd2
 
-private lemma totient_mod_four_eq_two {m : ℕ} (hmod : m.totient % 4 = 2) (hgt : 2 < m.totient) :
+lemma Q3 {m : ℕ} (hmod : m.totient % 4 = 2) (hgt : 2 < m.totient) :
     ∃ p e : ℕ, p.Prime ∧ p % 2 = 1 ∧ m.totient = p ^ e * (p - 1) := by
   have hm0 : m ≠ 0 := by intro h; subst h; simp at hmod
   set a := m.factorization 2
@@ -125,7 +125,7 @@ private lemma totient_mod_four_eq_two {m : ℕ} (hmod : m.totient % 4 = 2) (hgt 
         rw [htot]
         exact dvd_mul_of_dvd_left h4 _
       omega
-  have h2u : 2 ∣ u.totient := two_dvd_totient_of_odd_gt_one hu_gt1 hu_odd
+  have h2u : 2 ∣ u.totient := Q1 hu_gt1 hu_odd
   have ha_le1 : a ≤ 1 := by
     by_contra hge
     have ha2 : 2 ≤ a := by omega
@@ -165,7 +165,7 @@ private lemma totient_mod_four_eq_two {m : ℕ} (hmod : m.totient % 4 = 2) (hgt 
   have hv1 : v = 1 := by
     by_contra hne
     have hv_gt1 : 1 < v := by omega
-    have h2v : 2 ∣ v.totient := two_dvd_totient_of_odd_gt_one hv_gt1 hv_odd
+    have h2v : 2 ∣ v.totient := Q1 hv_gt1 hv_odd
     have h2pk : 2 ∣ (p ^ k).totient := by
       rw [Nat.totient_prime_pow hp (by omega : 0 < k)]
       exact dvd_mul_of_dvd_right (by omega : 2 ∣ p - 1) _
@@ -178,14 +178,14 @@ private lemma totient_mod_four_eq_two {m : ℕ} (hmod : m.totient % 4 = 2) (hgt 
   refine ⟨p, k - 1, hp, hp_odd, ?_⟩
   rw [htot, htot_u, hv1, Nat.totient_one, mul_one, Nat.totient_prime_pow hp (by omega : 0 < k)]
 
-private lemma pow_mod_periodic {p e d M : ℕ} (hM : 1 < M) (hper : p ^ d % M = 1) :
+lemma Q0 {p e d M : ℕ} (hM : 1 < M) (hper : p ^ d % M = 1) :
     p ^ e % M = (p % M) ^ (e % d) % M := by
   have hdiv : e = d * (e / d) + e % d := (Nat.div_add_mod e d).symm
   conv_lhs => rw [hdiv]
   rw [pow_add, pow_mul, Nat.mul_mod, Nat.pow_mod, hper, one_pow,
     Nat.mod_eq_of_lt hM, one_mul, Nat.mod_mod, Nat.pow_mod]
 
-private lemma mod_of_add_two_dvd {x M y : ℕ} (hM : 2 < M) (hd : M ∣ y) (h : x + 2 = y) :
+lemma Q2 {x M y : ℕ} (hM : 2 < M) (hd : M ∣ y) (h : x + 2 = y) :
     x % M = M - 2 := by
   obtain ⟨t, rfl⟩ := hd
   cases t with
@@ -196,15 +196,15 @@ private lemma mod_of_add_two_dvd {x M y : ℕ} (hM : 2 < M) (hd : M ∣ y) (h : 
       omega
     rw [hx, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
 
-private lemma mod_three_of_add_two {x y : ℕ} (hy : y % 3 = 1) (h : x + 2 = y) :
+lemma Q8 {x y : ℕ} (hy : y % 3 = 1) (h : x + 2 = y) :
     x % 3 = 2 := by
   omega
 
-private lemma mod_nine_of_add_two {x y : ℕ} (hy : y % 9 = 7) (h : x + 2 = y) :
+lemma Q10 {x y : ℕ} (hy : y % 9 = 7) (h : x + 2 = y) :
     x % 9 = 5 := by
   omega
 
-private lemma mod_three_deduction {p e : ℕ} (hp : p.Prime) (hgt : 2 < p ^ e * (p - 1))
+lemma Q11 {p e : ℕ} (hp : p.Prime) (hgt : 2 < p ^ e * (p - 1))
     (hmod3 : (p ^ e * (p - 1)) % 3 = 2) : p % 3 = 2 ∧ e % 2 = 1 := by
   have hp2 : 2 ≤ p := hp.two_le
   have hp3 : p % 3 = 2 := by
@@ -228,14 +228,14 @@ private lemma mod_three_deduction {p e : ℕ} (hp : p.Prime) (hgt : 2 < p ^ e * 
     have he0 : e % 2 = 0 := by omega
     have hp2_3 : p ^ 2 % 3 = 1 := by rw [Nat.pow_mod, hp3]
     have hpe3 : p ^ e % 3 = 1 := by
-      rw [pow_mod_periodic (by decide : 1 < 3) hp2_3, he0]
+      rw [Q0 (by decide : 1 < 3) hp2_3, he0]
       norm_num
     have hpm1_3 : (p - 1) % 3 = 1 := by omega
     rw [Nat.mul_mod, hpe3, hpm1_3] at hmod3
     omega
   exact ⟨hp3, he_odd⟩
 
-private lemma mod_four_deduction {p e : ℕ} (hp_odd : p % 2 = 1)
+lemma Q14 {p e : ℕ} (hp_odd : p % 2 = 1)
     (hmod4 : (p ^ e * (p - 1)) % 4 = 2) : p % 4 = 3 := by
   have hcases : p % 4 = 1 ∨ p % 4 = 3 := by omega
   rcases hcases with h1 | h3
@@ -244,7 +244,7 @@ private lemma mod_four_deduction {p e : ℕ} (hp_odd : p % 2 = 1)
     omega
   · exact h3
 
-private lemma mod_five_deduction {p e : ℕ} (hp : p.Prime) (he_odd : e % 2 = 1)
+lemma Q15 {p e : ℕ} (hp : p.Prime) (he_odd : e % 2 = 1)
     (hmod5 : (p ^ e * (p - 1)) % 5 = 3) : p % 5 = 2 := by
   have hp2 : 2 ≤ p := hp.two_le
   have he_pos : 1 ≤ e := by omega
@@ -261,18 +261,18 @@ private lemma mod_five_deduction {p e : ℕ} (hp : p.Prime) (he_odd : e % 2 = 1)
   · rfl
   · have hp4_5 : p ^ 4 % 5 = 1 := by rw [Nat.pow_mod, h]
     have hpe5 : p ^ e % 5 = 3 ^ (e % 4) % 5 := by
-      rw [pow_mod_periodic (by decide : 1 < 5) hp4_5, h]
+      rw [Q0 (by decide : 1 < 5) hp4_5, h]
     have hpm1_5 : (p - 1) % 5 = 2 := by omega
     rw [Nat.mul_mod, hpe5, hpm1_5] at hmod5
     rcases he4_cases with he4 | he4 <;> rw [he4] at hmod5 <;> norm_num at hmod5
   · have hp4_5 : p ^ 4 % 5 = 1 := by rw [Nat.pow_mod, h]
     have hpe5 : p ^ e % 5 = 4 ^ (e % 4) % 5 := by
-      rw [pow_mod_periodic (by decide : 1 < 5) hp4_5, h]
+      rw [Q0 (by decide : 1 < 5) hp4_5, h]
     have hpm1_5 : (p - 1) % 5 = 3 := by omega
     rw [Nat.mul_mod, hpe5, hpm1_5] at hmod5
     rcases he4_cases with he4 | he4 <;> rw [he4] at hmod5 <;> norm_num at hmod5
 
-private lemma mod_eight_deduction {p e : ℕ} (hp : p.Prime) (hp4 : p % 4 = 3)
+lemma Q12 {p e : ℕ} (hp : p.Prime) (hp4 : p % 4 = 3)
     (he_odd : e % 2 = 1) (hmod8 : (p ^ e * (p - 1)) % 8 = 6) : p % 8 = 3 := by
   have hp2 : 2 ≤ p := hp.two_le
   have hcases : p % 8 = 3 ∨ p % 8 = 7 := by omega
@@ -280,13 +280,13 @@ private lemma mod_eight_deduction {p e : ℕ} (hp : p.Prime) (hp4 : p % 4 = 3)
   · exact h3
   · have hp2_8 : p ^ 2 % 8 = 1 := by rw [Nat.pow_mod, h7]
     have hpe8 : p ^ e % 8 = 7 := by
-      rw [pow_mod_periodic (by decide : 1 < 8) hp2_8, h7, he_odd]
+      rw [Q0 (by decide : 1 < 8) hp2_8, h7, he_odd]
       norm_num
     have hpm1_8 : (p - 1) % 8 = 6 := by omega
     rw [Nat.mul_mod, hpe8, hpm1_8] at hmod8
     omega
 
-private lemma mod_nine_deduction {p e : ℕ} (hp : p.Prime) (hp3 : p % 3 = 2)
+lemma Q16 {p e : ℕ} (hp : p.Prime) (hp3 : p % 3 = 2)
     (he_odd : e % 2 = 1) (hmod9 : (p ^ e * (p - 1)) % 9 = 5) : e % 3 ≠ 1 := by
   intro he3_eq
   have hp2 : 2 ≤ p := hp.two_le
@@ -296,7 +296,7 @@ private lemma mod_nine_deduction {p e : ℕ} (hp : p.Prime) (hp3 : p % 3 = 2)
     rw [Nat.pow_mod]
     rcases hp9_cases with h | h | h <;> rw [h]
   have hpe9 : p ^ e % 9 = p % 9 := by
-    rw [pow_mod_periodic (by decide : 1 < 9) hp6_9, he6, pow_one, Nat.mod_mod]
+    rw [Q0 (by decide : 1 < 9) hp6_9, he6, pow_one, Nat.mod_mod]
   rw [Nat.mul_mod, hpe9] at hmod9
   rcases hp9_cases with h | h | h
   · have hpm1 : (p - 1) % 9 = 1 := by omega
@@ -306,12 +306,12 @@ private lemma mod_nine_deduction {p e : ℕ} (hp : p.Prime) (hp3 : p % 3 = 2)
   · have hpm1 : (p - 1) % 9 = 7 := by omega
     rw [h, hpm1] at hmod9; omega
 
-private lemma not_sq_two_mod_five : ¬ IsSquare (2 : ZMod 5) := by decide
-private lemma not_sq_three_mod_seven : ¬ IsSquare (3 : ZMod 7) := by decide
-private lemma not_sq_five_mod_seven : ¬ IsSquare (5 : ZMod 7) := by decide
-private lemma not_sq_six_mod_seven : ¬ IsSquare (6 : ZMod 7) := by decide
+lemma Q13 : ¬ IsSquare (2 : ZMod 5) := by decide
+lemma Q5 : ¬ IsSquare (3 : ZMod 7) := by decide
+lemma Q7 : ¬ IsSquare (5 : ZMod 7) := by decide
+lemma Q9 : ¬ IsSquare (6 : ZMod 7) := by decide
 
-private lemma qr_mod_seven {p e l : ℕ} (hp : p.Prime) (he_pos : 1 ≤ e)
+lemma Q18 {p e l : ℕ} (hp : p.Prime) (he_pos : 1 ≤ e)
     (hp8 : p % 8 = 3) (hp5 : p % 5 = 2)
     (heq : p ^ e * (p - 1) + 2 = 7 * 10 ^ (l + 3)) :
     p % 7 = 1 ∨ p % 7 = 2 ∨ p % 7 = 4 := by
@@ -331,7 +331,7 @@ private lemma qr_mod_seven {p e l : ℕ} (hp : p.Prime) (he_pos : 1 ≤ e)
     rw [legendreSym.mod 5 (p : ℤ)]
     have hp5_int : ((p : ℤ) % (5 : ℕ)) = 2 := by exact_mod_cast hp5
     rw [hp5_int, legendreSym.eq_neg_one_iff 5]
-    exact not_sq_two_mod_five
+    exact Q13
   have hleg10 : legendreSym p 10 = 1 := by
     have : (10 : ℤ) = 2 * 5 := by norm_num
     rw [this, legendreSym.mul p, hleg2, hleg5]
@@ -372,23 +372,23 @@ private lemma qr_mod_seven {p e l : ℕ} (hp : p.Prime) (he_pos : 1 ≤ e)
     rw [hint] at hleg7p
     have hnsq : legendreSym 7 3 = -1 := by
       rw [legendreSym.eq_neg_one_iff 7]
-      exact not_sq_three_mod_seven
+      exact Q5
     omega
   · exact Or.inr (Or.inr rfl)
   · have hint : ((p : ℤ) % (7 : ℕ)) = 5 := by exact_mod_cast h
     rw [hint] at hleg7p
     have hnsq : legendreSym 7 5 = -1 := by
       rw [legendreSym.eq_neg_one_iff 7]
-      exact not_sq_five_mod_seven
+      exact Q7
     omega
   · have hint : ((p : ℤ) % (7 : ℕ)) = 6 := by exact_mod_cast h
     rw [hint] at hleg7p
     have hnsq : legendreSym 7 6 = -1 := by
       rw [legendreSym.eq_neg_one_iff 7]
-      exact not_sq_six_mod_seven
+      exact Q9
     omega
 
-private lemma mod_seven_contradiction {p e : ℕ} (hp : p.Prime)
+lemma Q4 {p e : ℕ} (hp : p.Prime)
     (hp7 : p % 7 = 1 ∨ p % 7 = 2 ∨ p % 7 = 4) (he3 : e % 3 ≠ 1)
     (hmod7 : (p ^ e * (p - 1)) % 7 = 5) : False := by
   have hp2 : 2 ≤ p := hp.two_le
@@ -399,13 +399,13 @@ private lemma mod_seven_contradiction {p e : ℕ} (hp : p.Prime)
     omega
   · have hp3_7 : p ^ 3 % 7 = 1 := by rw [Nat.pow_mod, h2]
     have hpe7 : p ^ e % 7 = 2 ^ (e % 3) % 7 := by
-      rw [pow_mod_periodic (by decide : 1 < 7) hp3_7, h2]
+      rw [Q0 (by decide : 1 < 7) hp3_7, h2]
     have hpm1_7 : (p - 1) % 7 = 1 := by omega
     rw [Nat.mul_mod, hpe7, hpm1_7] at hmod7
     interval_cases e % 3 <;> norm_num at hmod7
   · have hp3_7 : p ^ 3 % 7 = 1 := by rw [Nat.pow_mod, h4]
     have hpe7 : p ^ e % 7 = 4 ^ (e % 3) % 7 := by
-      rw [pow_mod_periodic (by decide : 1 < 7) hp3_7, h4]
+      rw [Q0 (by decide : 1 < 7) hp3_7, h4]
     have hpm1_7 : (p - 1) % 7 = 3 := by omega
     rw [Nat.mul_mod, hpe7, hpm1_7] at hmod7
     interval_cases h3 : e % 3
@@ -413,7 +413,7 @@ private lemma mod_seven_contradiction {p e : ℕ} (hp : p.Prime)
     · exact absurd rfl he3
     · norm_num at hmod7
 
-private lemma no_sol_n_1 {p e : ℕ} (hp : p.Prime) (he_odd : e % 2 = 1)
+lemma Q19 {p e : ℕ} (hp : p.Prime) (he_odd : e % 2 = 1)
     (hp3 : p % 3 = 2) (hp4 : p % 4 = 3) (hp5 : p % 5 = 2)
     (heq : p ^ e * (p - 1) + 2 = 7 * 10 ^ 2) : False := by
   have hp_ge : 47 ≤ p := by omega
@@ -428,7 +428,7 @@ private lemma main_proof : ∀ l m : ℕ, Nat.totient m ≠ 7 * 10 ^ (l + 1) - 2
   intro l m hm
   rcases l with _ | l
   · norm_num at hm
-    exact totient_ne_68 m hm
+    exact Q17 m hm
   · have hm' : m.totient = 7 * 10 ^ (l + 2) - 2 := by simpa [Nat.add_assoc] using hm
     have h10_ge : 100 ≤ 10 ^ (l + 2) := by
       calc 100 = 10 ^ 2 := by norm_num
@@ -437,38 +437,38 @@ private lemma main_proof : ∀ l m : ℕ, Nat.totient m ≠ 7 * 10 ^ (l + 1) - 2
     have hmt_add : m.totient + 2 = 7 * 10 ^ (l + 2) := by omega
     have h4_dvd : 4 ∣ 7 * 10 ^ (l + 2) :=
       dvd_mul_of_dvd_right (dvd_trans (by decide : 4 ∣ 10 ^ 2) (Nat.pow_dvd_pow 10 (Nat.le_add_left 2 l))) 7
-    have hmod4 : m.totient % 4 = 2 := mod_of_add_two_dvd (by decide) h4_dvd hmt_add
-    obtain ⟨p, e, hp, hp_odd, hpe⟩ := totient_mod_four_eq_two hmod4 hgt
+    have hmod4 : m.totient % 4 = 2 := Q2 (by decide) h4_dvd hmt_add
+    obtain ⟨p, e, hp, hp_odd, hpe⟩ := Q3 hmod4 hgt
     have heq : p ^ e * (p - 1) + 2 = 7 * 10 ^ (l + 2) := hpe ▸ hmt_add
     have h7_mod3 : (7 * 10 ^ (l + 2)) % 3 = 1 := by
       rw [Nat.mul_mod, Nat.pow_mod]
       norm_num
-    have hmod3 : (p ^ e * (p - 1)) % 3 = 2 := mod_three_of_add_two h7_mod3 heq
-    obtain ⟨hp3, he_odd⟩ := mod_three_deduction hp (hpe ▸ hgt) hmod3
-    have hp4 : p % 4 = 3 := mod_four_deduction hp_odd (hpe ▸ hmod4)
+    have hmod3 : (p ^ e * (p - 1)) % 3 = 2 := Q8 h7_mod3 heq
+    obtain ⟨hp3, he_odd⟩ := Q11 hp (hpe ▸ hgt) hmod3
+    have hp4 : p % 4 = 3 := Q14 hp_odd (hpe ▸ hmod4)
     have h5_dvd : 5 ∣ 7 * 10 ^ (l + 2) :=
       dvd_mul_of_dvd_right
         (dvd_trans (by decide : 5 ∣ 10 ^ 1) (Nat.pow_dvd_pow 10 (Nat.le_trans (by decide : 1 ≤ 2) (Nat.le_add_left 2 l)))) 7
-    have hmod5 : (p ^ e * (p - 1)) % 5 = 3 := mod_of_add_two_dvd (by decide) h5_dvd heq
-    have hp5 : p % 5 = 2 := mod_five_deduction hp he_odd hmod5
+    have hmod5 : (p ^ e * (p - 1)) % 5 = 3 := Q2 (by decide) h5_dvd heq
+    have hp5 : p % 5 = 2 := Q15 hp he_odd hmod5
     rcases l with _ | l
-    · exact no_sol_n_1 hp he_odd hp3 hp4 hp5 heq
+    · exact Q19 hp he_odd hp3 hp4 hp5 heq
     · have heq' : p ^ e * (p - 1) + 2 = 7 * 10 ^ (l + 3) := by simpa [Nat.add_assoc] using heq
       have h8_dvd : 8 ∣ 7 * 10 ^ (l + 3) :=
         dvd_mul_of_dvd_right (dvd_trans (by decide : 8 ∣ 10 ^ 3) (Nat.pow_dvd_pow 10 (Nat.le_add_left 3 l))) 7
-      have hmod8 : (p ^ e * (p - 1)) % 8 = 6 := mod_of_add_two_dvd (by decide) h8_dvd heq'
-      have hp8 : p % 8 = 3 := mod_eight_deduction hp hp4 he_odd hmod8
+      have hmod8 : (p ^ e * (p - 1)) % 8 = 6 := Q2 (by decide) h8_dvd heq'
+      have hp8 : p % 8 = 3 := Q12 hp hp4 he_odd hmod8
       have h7_mod9 : (7 * 10 ^ (l + 3)) % 9 = 7 := by
         rw [Nat.mul_mod, Nat.pow_mod]
         norm_num
-      have hmod9 : (p ^ e * (p - 1)) % 9 = 5 := mod_nine_of_add_two h7_mod9 heq'
-      have he3 : e % 3 ≠ 1 := mod_nine_deduction hp hp3 he_odd hmod9
+      have hmod9 : (p ^ e * (p - 1)) % 9 = 5 := Q10 h7_mod9 heq'
+      have he3 : e % 3 ≠ 1 := Q16 hp hp3 he_odd hmod9
       have he_pos : 1 ≤ e := Nat.pos_of_ne_zero (fun h => by rw [h] at he_odd; simp at he_odd)
       have hp7 : p % 7 = 1 ∨ p % 7 = 2 ∨ p % 7 = 4 :=
-        qr_mod_seven hp he_pos hp8 hp5 heq'
+        Q18 hp he_pos hp8 hp5 heq'
       have hmod7 : (p ^ e * (p - 1)) % 7 = 5 :=
-        mod_of_add_two_dvd (by decide) (dvd_mul_right 7 _) heq'
-      exact mod_seven_contradiction hp hp7 he3 hmod7
+        Q2 (by decide) (dvd_mul_right 7 _) heq'
+      exact Q4 hp hp7 he3 hmod7
 
 end OMA.S_mo_275117_Proof
 

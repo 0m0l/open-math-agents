@@ -240,16 +240,6 @@ lemma v3 : a 3 = 1011 := vals 3 (by norm_num)
 lemma v4 : a 4 = 11111 := vals 4 (by norm_num)
 lemma v5 : a 5 = 101111 := vals 5 (by norm_num)
 lemma v6 : a 6 = 1111111 := vals 6 (by norm_num)
-lemma v7 : a 7 = 10111111 := vals 7 (by norm_num)
-lemma v8 : a 8 = 111111111 := vals 8 (by norm_num)
-lemma v9 : a 9 = 1011111111 := vals 9 (by norm_num)
-lemma v10 : a 10 = 11111111111 := vals 10 (by norm_num)
-lemma v11 : a 11 = 101111111111 := vals 11 (by norm_num)
-lemma v12 : a 12 = 1111111111111 := vals 12 (by norm_num)
-lemma v13 : a 13 = 10111111111111 := vals 13 (by norm_num)
-lemma v14 : a 14 = 111111111111111 := vals 14 (by norm_num)
-lemma v15 : a 15 = 1011111111111111 := vals 15 (by norm_num)
-
 lemma rel (n : ℕ) (hn : 3 ≤ n) :
     a (n + 2) = 10 ^ 2 * a n + (if bgOf n then ∑ j ∈ Finset.range 2, 10 ^ (2 - 1 - j) else 0) := by
   unfold a
@@ -384,43 +374,10 @@ theorem closed1 (n : ℕ)  : (a n : ℚ) = ((((-(20 : ℚ)) + ((9 : ℚ) * ((-(1
 
 /-- a(n) = a(n-1) + 100*a(n-2) - 100*a(n-3) for n>2 -/
 theorem recurrence2 (n : ℕ) (hn : 3 ≤ n) : (a n : ℤ) = (((a (n - 1) : ℤ) + ((100 : ℤ) * (a (n - 2) : ℤ))) - ((100 : ℤ) * (a (n - 3) : ℤ))) := by
-  rcases Nat.lt_or_ge n 6 with hlt | hge
-  · interval_cases n <;> norm_num [v0, v1, v2, v3, v4, v5, v6] at *
-  · suffices hq : (a n : ℚ) = (((a (n - 1) : ℚ) + ((100 : ℚ) * (a (n - 2) : ℚ))) - ((100 : ℚ) * (a (n - 3) : ℚ))) by exact_mod_cast hq
-    rcases Nat.mod_two_eq_zero_or_one n with hpar | hpar
-    · obtain ⟨q, rfl⟩ : ∃ q, n = 6 + 2 * q := ⟨(n - 6) / 2, by omega⟩
-      have c0 := cfn0 (6 + 2 * q) (by omega) (by omega)
-      rw [show 6 + 2 * q - 1 = 5 + 2 * q by omega]
-      have c1 := cfn1 (5 + 2 * q) (by omega) (by omega)
-      rw [show 6 + 2 * q - 2 = 4 + 2 * q by omega]
-      have c2 := cfn0 (4 + 2 * q) (by omega) (by omega)
-      rw [show 6 + 2 * q - 3 = 3 + 2 * q by omega]
-      have c3 := cfn1 (3 + 2 * q) (by omega) (by omega)
-      simp only [pow_add, pow_mul, neg_one_sq, one_pow, mul_one, one_mul] at c0 c1 c2 c3 ⊢
-      push_cast at c0 c1 c2 c3 ⊢
-      linear_combination (1 / ((10 : ℚ) ^ 4 * ((10 : ℚ) - 1))) * c0 + (-((1 : ℚ)) / ((10 : ℚ) ^ 3 * ((10 : ℚ) - 1))) * c1 + (-((100 : ℚ)) / ((10 : ℚ) ^ 4 * ((10 : ℚ) - 1))) * c2 + (-((-100 : ℚ)) / ((10 : ℚ) ^ 3 * ((10 : ℚ) - 1))) * c3
-    · obtain ⟨q, rfl⟩ : ∃ q, n = 7 + 2 * q := ⟨(n - 7) / 2, by omega⟩
-      have c0 := cfn1 (7 + 2 * q) (by omega) (by omega)
-      rw [show 7 + 2 * q - 1 = 6 + 2 * q by omega]
-      have c1 := cfn0 (6 + 2 * q) (by omega) (by omega)
-      rw [show 7 + 2 * q - 2 = 5 + 2 * q by omega]
-      have c2 := cfn1 (5 + 2 * q) (by omega) (by omega)
-      rw [show 7 + 2 * q - 3 = 4 + 2 * q by omega]
-      have c3 := cfn0 (4 + 2 * q) (by omega) (by omega)
-      simp only [pow_add, pow_mul, neg_one_sq, one_pow, mul_one, one_mul] at c0 c1 c2 c3 ⊢
-      push_cast at c0 c1 c2 c3 ⊢
-      linear_combination (1 / ((10 : ℚ) ^ 3 * ((10 : ℚ) - 1))) * c0 + (-((1 : ℚ)) / ((10 : ℚ) ^ 4 * ((10 : ℚ) - 1))) * c1 + (-((100 : ℚ)) / ((10 : ℚ) ^ 3 * ((10 : ℚ) - 1))) * c2 + (-((-100 : ℚ)) / ((10 : ℚ) ^ 4 * ((10 : ℚ) - 1))) * c3
-
+  qify
+  linarith [gfrec0 n hn]
 
 open PowerSeries in
-/-- All the proved formula lines of the entry, together. -/
-theorem formulas :
-    (PowerSeries.mk (fun n => (a n : ℚ)) = ((1 + 9*X + X ^ 2)) * (((1 - X)*(1 - 10*X)*(1 + 10*X)))⁻¹) ∧
-    (∀ n : ℕ, (a n : ℚ) = ((((-(20 : ℚ)) + ((9 : ℚ) * ((-(10 : ℚ)) ^ n))) + ((191 : ℚ) * ((10 : ℚ) ^ n))) / (180 : ℚ))) ∧
-    (∀ n : ℕ, 3 ≤ n → (a n : ℤ) = (((a (n - 1) : ℤ) + ((100 : ℤ) * (a (n - 2) : ℤ))) - ((100 : ℤ) * (a (n - 3) : ℤ)))) :=
-  ⟨gf0, closed1, recurrence2⟩
-
-
 /-! ## The statement's definitions and the bridge -/
 
 open PowerSeries

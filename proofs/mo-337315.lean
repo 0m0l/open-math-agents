@@ -217,18 +217,20 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell0 : valid witnesses 100 (9501*256^2) 64 (-64) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell1 : valid witnesses 100 (9501*256^2) 64 (-63) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell2 : valid witnesses 100 (9501*256^2) 64 (-62) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell3 : valid witnesses 100 (9501*256^2) 64 (-61) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell4 : valid witnesses 100 (9501*256^2) 64 (-60) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell5 : valid witnesses 100 (9501*256^2) 64 (-59) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell6 : valid witnesses 100 (9501*256^2) 64 (-58) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell7 : valid witnesses 100 (9501*256^2) 64 (-57) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell8 : valid witnesses 100 (9501*256^2) 64 (-56) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell9 : valid witnesses 100 (9501*256^2) 64 (-55) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell10 : valid witnesses 100 (9501*256^2) 64 (-54) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell11 : valid witnesses 100 (9501*256^2) 64 (-53) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+abbrev ok (d k : ℤ) : Prop := valid witnesses 100 (9501*256^2) d k
+
+theorem cell0 : ok 64 (-64) := by apply leaf <;> decide +kernel
+theorem cell1 : ok 64 (-63) := by apply leaf <;> decide +kernel
+theorem cell2 : ok 64 (-62) := by apply leaf <;> decide +kernel
+theorem cell3 : ok 64 (-61) := by apply leaf <;> decide +kernel
+theorem cell4 : ok 64 (-60) := by apply leaf <;> decide +kernel
+theorem cell5 : ok 64 (-59) := by apply leaf <;> decide +kernel
+theorem cell6 : ok 64 (-58) := by apply leaf <;> decide +kernel
+theorem cell7 : ok 64 (-57) := by apply leaf <;> decide +kernel
+theorem cell8 : ok 64 (-56) := by apply leaf <;> decide +kernel
+theorem cell9 : ok 64 (-55) := by apply leaf <;> decide +kernel
+theorem cell10 : ok 64 (-54) := by apply leaf <;> decide +kernel
+theorem cell11 : ok 64 (-53) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -241,18 +243,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell12 : valid witnesses 100 (9501*256^2) 64 (-52) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell13 : valid witnesses 100 (9501*256^2) 64 (-51) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell14 : valid witnesses 100 (9501*256^2) 128 (-100) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell15 : valid witnesses 100 (9501*256^2) 128 (-99) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell16 : valid witnesses 100 (9501*256^2) 128 (-98) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell17 : valid witnesses 100 (9501*256^2) 128 (-97) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell18 : valid witnesses 100 (9501*256^2) 64 (-48) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell19 : valid witnesses 100 (9501*256^2) 128 (-94) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell20 : valid witnesses 100 (9501*256^2) 128 (-93) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell21 : valid witnesses 100 (9501*256^2) 128 (-92) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell22 : valid witnesses 100 (9501*256^2) 128 (-91) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell23 : valid witnesses 100 (9501*256^2) 128 (-90) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell12 : ok 64 (-52) := by apply leaf <;> decide +kernel
+theorem cell13 : ok 64 (-51) := by apply leaf <;> decide +kernel
+theorem cell14 : ok 128 (-100) := by apply leaf <;> decide +kernel
+theorem cell15 : ok 128 (-99) := by apply leaf <;> decide +kernel
+theorem cell16 : ok 128 (-98) := by apply leaf <;> decide +kernel
+theorem cell17 : ok 128 (-97) := by apply leaf <;> decide +kernel
+theorem cell18 : ok 64 (-48) := by apply leaf <;> decide +kernel
+theorem cell19 : ok 128 (-94) := by apply leaf <;> decide +kernel
+theorem cell20 : ok 128 (-93) := by apply leaf <;> decide +kernel
+theorem cell21 : ok 128 (-92) := by apply leaf <;> decide +kernel
+theorem cell22 : ok 128 (-91) := by apply leaf <;> decide +kernel
+theorem cell23 : ok 128 (-90) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -265,18 +267,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell24 : valid witnesses 100 (9501*256^2) 128 (-89) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell25 : valid witnesses 100 (9501*256^2) 128 (-88) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell26 : valid witnesses 100 (9501*256^2) 256 (-174) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell27 : valid witnesses 100 (9501*256^2) 256 (-173) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell28 : valid witnesses 100 (9501*256^2) 256 (-172) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell29 : valid witnesses 100 (9501*256^2) 256 (-171) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell30 : valid witnesses 100 (9501*256^2) 256 (-170) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell31 : valid witnesses 100 (9501*256^2) 256 (-169) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell32 : valid witnesses 100 (9501*256^2) 256 (-168) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell33 : valid witnesses 100 (9501*256^2) 256 (-167) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell34 : valid witnesses 100 (9501*256^2) 256 (-166) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell35 : valid witnesses 100 (9501*256^2) 256 (-165) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell24 : ok 128 (-89) := by apply leaf <;> decide +kernel
+theorem cell25 : ok 128 (-88) := by apply leaf <;> decide +kernel
+theorem cell26 : ok 256 (-174) := by apply leaf <;> decide +kernel
+theorem cell27 : ok 256 (-173) := by apply leaf <;> decide +kernel
+theorem cell28 : ok 256 (-172) := by apply leaf <;> decide +kernel
+theorem cell29 : ok 256 (-171) := by apply leaf <;> decide +kernel
+theorem cell30 : ok 256 (-170) := by apply leaf <;> decide +kernel
+theorem cell31 : ok 256 (-169) := by apply leaf <;> decide +kernel
+theorem cell32 : ok 256 (-168) := by apply leaf <;> decide +kernel
+theorem cell33 : ok 256 (-167) := by apply leaf <;> decide +kernel
+theorem cell34 : ok 256 (-166) := by apply leaf <;> decide +kernel
+theorem cell35 : ok 256 (-165) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -289,18 +291,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell36 : valid witnesses 100 (9501*256^2) 128 (-82) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell37 : valid witnesses 100 (9501*256^2) 128 (-81) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell38 : valid witnesses 100 (9501*256^2) 256 (-160) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell39 : valid witnesses 100 (9501*256^2) 256 (-159) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell40 : valid witnesses 100 (9501*256^2) 128 (-79) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell41 : valid witnesses 100 (9501*256^2) 128 (-78) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell42 : valid witnesses 100 (9501*256^2) 128 (-77) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell43 : valid witnesses 100 (9501*256^2) 128 (-76) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell44 : valid witnesses 100 (9501*256^2) 128 (-75) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell45 : valid witnesses 100 (9501*256^2) 128 (-74) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell46 : valid witnesses 100 (9501*256^2) 128 (-73) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell47 : valid witnesses 100 (9501*256^2) 128 (-72) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell36 : ok 128 (-82) := by apply leaf <;> decide +kernel
+theorem cell37 : ok 128 (-81) := by apply leaf <;> decide +kernel
+theorem cell38 : ok 256 (-160) := by apply leaf <;> decide +kernel
+theorem cell39 : ok 256 (-159) := by apply leaf <;> decide +kernel
+theorem cell40 : ok 128 (-79) := by apply leaf <;> decide +kernel
+theorem cell41 : ok 128 (-78) := by apply leaf <;> decide +kernel
+theorem cell42 : ok 128 (-77) := by apply leaf <;> decide +kernel
+theorem cell43 : ok 128 (-76) := by apply leaf <;> decide +kernel
+theorem cell44 : ok 128 (-75) := by apply leaf <;> decide +kernel
+theorem cell45 : ok 128 (-74) := by apply leaf <;> decide +kernel
+theorem cell46 : ok 128 (-73) := by apply leaf <;> decide +kernel
+theorem cell47 : ok 128 (-72) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -313,18 +315,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell48 : valid witnesses 100 (9501*256^2) 128 (-71) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell49 : valid witnesses 100 (9501*256^2) 128 (-70) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell50 : valid witnesses 100 (9501*256^2) 128 (-69) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell51 : valid witnesses 100 (9501*256^2) 128 (-68) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell52 : valid witnesses 100 (9501*256^2) 128 (-67) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell53 : valid witnesses 100 (9501*256^2) 128 (-66) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell54 : valid witnesses 100 (9501*256^2) 128 (-65) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell55 : valid witnesses 100 (9501*256^2) 128 (-64) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell56 : valid witnesses 100 (9501*256^2) 128 (-63) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell57 : valid witnesses 100 (9501*256^2) 128 (-62) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell58 : valid witnesses 100 (9501*256^2) 128 (-61) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell59 : valid witnesses 100 (9501*256^2) 128 (-60) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell48 : ok 128 (-71) := by apply leaf <;> decide +kernel
+theorem cell49 : ok 128 (-70) := by apply leaf <;> decide +kernel
+theorem cell50 : ok 128 (-69) := by apply leaf <;> decide +kernel
+theorem cell51 : ok 128 (-68) := by apply leaf <;> decide +kernel
+theorem cell52 : ok 128 (-67) := by apply leaf <;> decide +kernel
+theorem cell53 : ok 128 (-66) := by apply leaf <;> decide +kernel
+theorem cell54 : ok 128 (-65) := by apply leaf <;> decide +kernel
+theorem cell55 : ok 128 (-64) := by apply leaf <;> decide +kernel
+theorem cell56 : ok 128 (-63) := by apply leaf <;> decide +kernel
+theorem cell57 : ok 128 (-62) := by apply leaf <;> decide +kernel
+theorem cell58 : ok 128 (-61) := by apply leaf <;> decide +kernel
+theorem cell59 : ok 128 (-60) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -337,18 +339,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell60 : valid witnesses 100 (9501*256^2) 128 (-59) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell61 : valid witnesses 100 (9501*256^2) 128 (-58) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell62 : valid witnesses 100 (9501*256^2) 128 (-57) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell63 : valid witnesses 100 (9501*256^2) 128 (-56) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell64 : valid witnesses 100 (9501*256^2) 128 (-55) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell65 : valid witnesses 100 (9501*256^2) 128 (-54) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell66 : valid witnesses 100 (9501*256^2) 128 (-53) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell67 : valid witnesses 100 (9501*256^2) 128 (-52) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell68 : valid witnesses 100 (9501*256^2) 128 (-51) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell69 : valid witnesses 100 (9501*256^2) 128 (-50) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell70 : valid witnesses 100 (9501*256^2) 128 (-49) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell71 : valid witnesses 100 (9501*256^2) 128 (-48) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell60 : ok 128 (-59) := by apply leaf <;> decide +kernel
+theorem cell61 : ok 128 (-58) := by apply leaf <;> decide +kernel
+theorem cell62 : ok 128 (-57) := by apply leaf <;> decide +kernel
+theorem cell63 : ok 128 (-56) := by apply leaf <;> decide +kernel
+theorem cell64 : ok 128 (-55) := by apply leaf <;> decide +kernel
+theorem cell65 : ok 128 (-54) := by apply leaf <;> decide +kernel
+theorem cell66 : ok 128 (-53) := by apply leaf <;> decide +kernel
+theorem cell67 : ok 128 (-52) := by apply leaf <;> decide +kernel
+theorem cell68 : ok 128 (-51) := by apply leaf <;> decide +kernel
+theorem cell69 : ok 128 (-50) := by apply leaf <;> decide +kernel
+theorem cell70 : ok 128 (-49) := by apply leaf <;> decide +kernel
+theorem cell71 : ok 128 (-48) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -361,18 +363,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell72 : valid witnesses 100 (9501*256^2) 128 (-47) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell73 : valid witnesses 100 (9501*256^2) 128 (-46) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell74 : valid witnesses 100 (9501*256^2) 128 (-45) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell75 : valid witnesses 100 (9501*256^2) 128 (-44) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell76 : valid witnesses 100 (9501*256^2) 128 (-43) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell77 : valid witnesses 100 (9501*256^2) 256 (-84) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell78 : valid witnesses 100 (9501*256^2) 256 (-83) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell79 : valid witnesses 100 (9501*256^2) 256 (-82) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell80 : valid witnesses 100 (9501*256^2) 256 (-81) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell81 : valid witnesses 100 (9501*256^2) 256 (-80) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell82 : valid witnesses 100 (9501*256^2) 256 (-79) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell83 : valid witnesses 100 (9501*256^2) 256 (-78) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell72 : ok 128 (-47) := by apply leaf <;> decide +kernel
+theorem cell73 : ok 128 (-46) := by apply leaf <;> decide +kernel
+theorem cell74 : ok 128 (-45) := by apply leaf <;> decide +kernel
+theorem cell75 : ok 128 (-44) := by apply leaf <;> decide +kernel
+theorem cell76 : ok 128 (-43) := by apply leaf <;> decide +kernel
+theorem cell77 : ok 256 (-84) := by apply leaf <;> decide +kernel
+theorem cell78 : ok 256 (-83) := by apply leaf <;> decide +kernel
+theorem cell79 : ok 256 (-82) := by apply leaf <;> decide +kernel
+theorem cell80 : ok 256 (-81) := by apply leaf <;> decide +kernel
+theorem cell81 : ok 256 (-80) := by apply leaf <;> decide +kernel
+theorem cell82 : ok 256 (-79) := by apply leaf <;> decide +kernel
+theorem cell83 : ok 256 (-78) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -385,18 +387,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell84 : valid witnesses 100 (9501*256^2) 256 (-77) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell85 : valid witnesses 100 (9501*256^2) 256 (-76) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell86 : valid witnesses 100 (9501*256^2) 256 (-75) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell87 : valid witnesses 100 (9501*256^2) 256 (-74) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell88 : valid witnesses 100 (9501*256^2) 256 (-73) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell89 : valid witnesses 100 (9501*256^2) 256 (-72) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell90 : valid witnesses 100 (9501*256^2) 256 (-71) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell91 : valid witnesses 100 (9501*256^2) 256 (-70) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell92 : valid witnesses 100 (9501*256^2) 256 (-69) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell93 : valid witnesses 100 (9501*256^2) 128 (-34) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell94 : valid witnesses 100 (9501*256^2) 128 (-33) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell95 : valid witnesses 100 (9501*256^2) 128 (-32) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell84 : ok 256 (-77) := by apply leaf <;> decide +kernel
+theorem cell85 : ok 256 (-76) := by apply leaf <;> decide +kernel
+theorem cell86 : ok 256 (-75) := by apply leaf <;> decide +kernel
+theorem cell87 : ok 256 (-74) := by apply leaf <;> decide +kernel
+theorem cell88 : ok 256 (-73) := by apply leaf <;> decide +kernel
+theorem cell89 : ok 256 (-72) := by apply leaf <;> decide +kernel
+theorem cell90 : ok 256 (-71) := by apply leaf <;> decide +kernel
+theorem cell91 : ok 256 (-70) := by apply leaf <;> decide +kernel
+theorem cell92 : ok 256 (-69) := by apply leaf <;> decide +kernel
+theorem cell93 : ok 128 (-34) := by apply leaf <;> decide +kernel
+theorem cell94 : ok 128 (-33) := by apply leaf <;> decide +kernel
+theorem cell95 : ok 128 (-32) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -409,18 +411,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell96 : valid witnesses 100 (9501*256^2) 128 (-31) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell97 : valid witnesses 100 (9501*256^2) 64 (-15) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell98 : valid witnesses 100 (9501*256^2) 64 (-14) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell99 : valid witnesses 100 (9501*256^2) 64 (-13) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell100 : valid witnesses 100 (9501*256^2) 32 (-6) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell101 : valid witnesses 100 (9501*256^2) 32 (-5) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell102 : valid witnesses 100 (9501*256^2) 32 (-4) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell103 : valid witnesses 100 (9501*256^2) 32 (-3) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell104 : valid witnesses 100 (9501*256^2) 32 (-2) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell105 : valid witnesses 100 (9501*256^2) 32 (-1) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell106 : valid witnesses 100 (9501*256^2) 64 (0) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell107 : valid witnesses 100 (9501*256^2) 64 (1) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell96 : ok 128 (-31) := by apply leaf <;> decide +kernel
+theorem cell97 : ok 64 (-15) := by apply leaf <;> decide +kernel
+theorem cell98 : ok 64 (-14) := by apply leaf <;> decide +kernel
+theorem cell99 : ok 64 (-13) := by apply leaf <;> decide +kernel
+theorem cell100 : ok 32 (-6) := by apply leaf <;> decide +kernel
+theorem cell101 : ok 32 (-5) := by apply leaf <;> decide +kernel
+theorem cell102 : ok 32 (-4) := by apply leaf <;> decide +kernel
+theorem cell103 : ok 32 (-3) := by apply leaf <;> decide +kernel
+theorem cell104 : ok 32 (-2) := by apply leaf <;> decide +kernel
+theorem cell105 : ok 32 (-1) := by apply leaf <;> decide +kernel
+theorem cell106 : ok 64 (0) := by apply leaf <;> decide +kernel
+theorem cell107 : ok 64 (1) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -433,18 +435,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell108 : valid witnesses 100 (9501*256^2) 64 (2) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell109 : valid witnesses 100 (9501*256^2) 64 (3) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell110 : valid witnesses 100 (9501*256^2) 64 (4) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell111 : valid witnesses 100 (9501*256^2) 128 (10) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell112 : valid witnesses 100 (9501*256^2) 128 (11) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell113 : valid witnesses 100 (9501*256^2) 256 (24) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell114 : valid witnesses 100 (9501*256^2) 256 (25) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell115 : valid witnesses 100 (9501*256^2) 256 (26) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell116 : valid witnesses 100 (9501*256^2) 256 (27) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell117 : valid witnesses 100 (9501*256^2) 128 (14) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell118 : valid witnesses 100 (9501*256^2) 128 (15) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell119 : valid witnesses 100 (9501*256^2) 64 (8) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell108 : ok 64 (2) := by apply leaf <;> decide +kernel
+theorem cell109 : ok 64 (3) := by apply leaf <;> decide +kernel
+theorem cell110 : ok 64 (4) := by apply leaf <;> decide +kernel
+theorem cell111 : ok 128 (10) := by apply leaf <;> decide +kernel
+theorem cell112 : ok 128 (11) := by apply leaf <;> decide +kernel
+theorem cell113 : ok 256 (24) := by apply leaf <;> decide +kernel
+theorem cell114 : ok 256 (25) := by apply leaf <;> decide +kernel
+theorem cell115 : ok 256 (26) := by apply leaf <;> decide +kernel
+theorem cell116 : ok 256 (27) := by apply leaf <;> decide +kernel
+theorem cell117 : ok 128 (14) := by apply leaf <;> decide +kernel
+theorem cell118 : ok 128 (15) := by apply leaf <;> decide +kernel
+theorem cell119 : ok 64 (8) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -457,18 +459,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell120 : valid witnesses 100 (9501*256^2) 64 (9) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell121 : valid witnesses 100 (9501*256^2) 32 (5) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell122 : valid witnesses 100 (9501*256^2) 64 (12) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell123 : valid witnesses 100 (9501*256^2) 64 (13) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell124 : valid witnesses 100 (9501*256^2) 32 (7) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell125 : valid witnesses 100 (9501*256^2) 32 (8) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell126 : valid witnesses 100 (9501*256^2) 32 (9) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell127 : valid witnesses 100 (9501*256^2) 32 (10) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell128 : valid witnesses 100 (9501*256^2) 32 (11) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell129 : valid witnesses 100 (9501*256^2) 32 (12) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell130 : valid witnesses 100 (9501*256^2) 32 (13) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell131 : valid witnesses 100 (9501*256^2) 32 (14) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell120 : ok 64 (9) := by apply leaf <;> decide +kernel
+theorem cell121 : ok 32 (5) := by apply leaf <;> decide +kernel
+theorem cell122 : ok 64 (12) := by apply leaf <;> decide +kernel
+theorem cell123 : ok 64 (13) := by apply leaf <;> decide +kernel
+theorem cell124 : ok 32 (7) := by apply leaf <;> decide +kernel
+theorem cell125 : ok 32 (8) := by apply leaf <;> decide +kernel
+theorem cell126 : ok 32 (9) := by apply leaf <;> decide +kernel
+theorem cell127 : ok 32 (10) := by apply leaf <;> decide +kernel
+theorem cell128 : ok 32 (11) := by apply leaf <;> decide +kernel
+theorem cell129 : ok 32 (12) := by apply leaf <;> decide +kernel
+theorem cell130 : ok 32 (13) := by apply leaf <;> decide +kernel
+theorem cell131 : ok 32 (14) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -481,18 +483,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell132 : valid witnesses 100 (9501*256^2) 32 (15) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell133 : valid witnesses 100 (9501*256^2) 64 (32) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell134 : valid witnesses 100 (9501*256^2) 64 (33) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell135 : valid witnesses 100 (9501*256^2) 64 (34) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell136 : valid witnesses 100 (9501*256^2) 64 (35) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell137 : valid witnesses 100 (9501*256^2) 64 (36) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell138 : valid witnesses 100 (9501*256^2) 64 (37) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell139 : valid witnesses 100 (9501*256^2) 128 (76) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell140 : valid witnesses 100 (9501*256^2) 128 (77) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell141 : valid witnesses 100 (9501*256^2) 128 (78) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell142 : valid witnesses 100 (9501*256^2) 128 (79) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell143 : valid witnesses 100 (9501*256^2) 128 (80) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell132 : ok 32 (15) := by apply leaf <;> decide +kernel
+theorem cell133 : ok 64 (32) := by apply leaf <;> decide +kernel
+theorem cell134 : ok 64 (33) := by apply leaf <;> decide +kernel
+theorem cell135 : ok 64 (34) := by apply leaf <;> decide +kernel
+theorem cell136 : ok 64 (35) := by apply leaf <;> decide +kernel
+theorem cell137 : ok 64 (36) := by apply leaf <;> decide +kernel
+theorem cell138 : ok 64 (37) := by apply leaf <;> decide +kernel
+theorem cell139 : ok 128 (76) := by apply leaf <;> decide +kernel
+theorem cell140 : ok 128 (77) := by apply leaf <;> decide +kernel
+theorem cell141 : ok 128 (78) := by apply leaf <;> decide +kernel
+theorem cell142 : ok 128 (79) := by apply leaf <;> decide +kernel
+theorem cell143 : ok 128 (80) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -505,18 +507,18 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell144 : valid witnesses 100 (9501*256^2) 128 (81) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell145 : valid witnesses 100 (9501*256^2) 64 (41) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell146 : valid witnesses 100 (9501*256^2) 64 (42) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell147 : valid witnesses 100 (9501*256^2) 64 (43) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell148 : valid witnesses 100 (9501*256^2) 64 (44) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell149 : valid witnesses 100 (9501*256^2) 64 (45) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell150 : valid witnesses 100 (9501*256^2) 32 (23) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell151 : valid witnesses 100 (9501*256^2) 64 (48) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell152 : valid witnesses 100 (9501*256^2) 64 (49) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell153 : valid witnesses 100 (9501*256^2) 64 (50) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell154 : valid witnesses 100 (9501*256^2) 64 (51) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell155 : valid witnesses 100 (9501*256^2) 32 (26) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell144 : ok 128 (81) := by apply leaf <;> decide +kernel
+theorem cell145 : ok 64 (41) := by apply leaf <;> decide +kernel
+theorem cell146 : ok 64 (42) := by apply leaf <;> decide +kernel
+theorem cell147 : ok 64 (43) := by apply leaf <;> decide +kernel
+theorem cell148 : ok 64 (44) := by apply leaf <;> decide +kernel
+theorem cell149 : ok 64 (45) := by apply leaf <;> decide +kernel
+theorem cell150 : ok 32 (23) := by apply leaf <;> decide +kernel
+theorem cell151 : ok 64 (48) := by apply leaf <;> decide +kernel
+theorem cell152 : ok 64 (49) := by apply leaf <;> decide +kernel
+theorem cell153 : ok 64 (50) := by apply leaf <;> decide +kernel
+theorem cell154 : ok 64 (51) := by apply leaf <;> decide +kernel
+theorem cell155 : ok 32 (26) := by apply leaf <;> decide +kernel
 end
 
 end
@@ -529,12 +531,12 @@ section
 set_option maxHeartbeats 0 in
 section
 
-theorem cell156 : valid witnesses 100 (9501*256^2) 32 (27) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell157 : valid witnesses 100 (9501*256^2) 32 (28) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell158 : valid witnesses 100 (9501*256^2) 32 (29) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell159 : valid witnesses 100 (9501*256^2) 32 (30) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell160 : valid witnesses 100 (9501*256^2) 64 (62) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
-theorem cell161 : valid witnesses 100 (9501*256^2) 64 (63) := by refine leaf ?_ ?_ ?_ ?_ <;> decide +kernel
+theorem cell156 : ok 32 (27) := by apply leaf <;> decide +kernel
+theorem cell157 : ok 32 (28) := by apply leaf <;> decide +kernel
+theorem cell158 : ok 32 (29) := by apply leaf <;> decide +kernel
+theorem cell159 : ok 32 (30) := by apply leaf <;> decide +kernel
+theorem cell160 : ok 64 (62) := by apply leaf <;> decide +kernel
+theorem cell161 : ok 64 (63) := by apply leaf <;> decide +kernel
 end
 
 end

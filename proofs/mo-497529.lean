@@ -18,9 +18,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_497529.main := by
   let fRep (q : G ⧸ H) : R := ρ (MulOpposite.op (s q)⁻¹) f
   let F : R := ∏ q, fRep q
   change ρ (MulOpposite.op g) F = (c : ℂ) • F ↔ c = MonoidHom.transfer χ g
-  have htrans : MonoidHom.transfer χ g = ∏ q, χ (a q) := by
-    rw [MonoidHom.transfer_def χ T g]
-    rfl
   have hprod : F ≠ 0 := by
     refine Finset.prod_ne_zero_iff.mpr fun q _ hzero => hf ?_
     exact (ρ (MulOpposite.op (s q)⁻¹)).injective (hzero.trans (map_zero _).symm)
@@ -40,20 +37,18 @@ theorem OMA.solution : type_of% @OMA.S_mo_497529.main := by
         algebraMap ℂ R (χ (a q) : ℂ) * fRep (p q) := by
     change ρ (MulOpposite.op g) (ρ (MulOpposite.op (s q)⁻¹) f) =
       algebraMap ℂ R (χ (a q) : ℂ) * ρ (MulOpposite.op (s (p q))⁻¹) f
-    rw [haction, hrep, ← haction, heig, Algebra.smul_def, map_mul]
-    rw [AlgEquiv.commutes]
+    rw [haction, hrep, ← haction, heig, Algebra.smul_def, map_mul, AlgEquiv.commutes]
   have hF :
       ρ (MulOpposite.op g) F = ((MonoidHom.transfer χ g : ℂˣ) : ℂ) • F := by
     change ρ (MulOpposite.op g) (∏ q, fRep q) =
       ((MonoidHom.transfer χ g : ℂˣ) : ℂ) • (∏ q, fRep q)
-    have hreindex : (∏ q, fRep (p q)) = ∏ q, fRep q :=
-      Fintype.prod_equiv p _ _ fun _ => rfl
     calc
       _ = ∏ q, ρ (MulOpposite.op g) (fRep q) := map_prod _ _ _
       _ = ∏ q, algebraMap ℂ R (χ (a q) : ℂ) * fRep (p q) :=
         Finset.prod_congr rfl fun q _ => hfactor q
       _ = ((MonoidHom.transfer χ g : ℂˣ) : ℂ) • (∏ q, fRep q) := by
-        rw [Finset.prod_mul_distrib, hreindex, htrans]
+        rw [Finset.prod_mul_distrib, Fintype.prod_equiv p _ _ fun _ => rfl,
+          MonoidHom.transfer_def χ T g]
         change (∏ q, ((algebraMap ℂ R).toMonoidHom.comp (Units.coeHom ℂ)) (χ (a q))) * (∏ q, fRep q) = _
         rw [← map_prod, Algebra.smul_def]
         rfl

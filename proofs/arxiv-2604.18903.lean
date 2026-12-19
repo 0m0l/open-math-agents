@@ -1,14 +1,24 @@
 import OMAStatements.S_arxiv_2604_18903
 
+/-! Shorter proof based on the energy identity of @marcusbuffett (#65999).
+At a zero substrate minimum the input vanishes. At the substrate maximum,
+positivity of both consumption terms then forces zero substrate throughout. -/
+
 open OMA.S_arxiv_2604_18903 Set MeasureTheory
 namespace AM2Proof
 
-private lemma extrema {f : ℝ → ℝ} {T : ℝ} (h : Function.Periodic f T) (hT : 0 < T)
-    (hc : Continuous f) : ∃ a b, (∀ t, f a ≤ f t) ∧ (∀ t, f t ≤ f b) := by
+private lemma extrema {f v : ℝ → ℝ} {T : ℝ} (h : Function.Periodic f T) (hT : 0 < T)
+    (hd : ∀ t, HasDerivAt f (v t) t) :
+    ∃ a b, v a = 0 ∧ v b = 0 ∧ ∀ t, f a ≤ f t ∧ f t ≤ f b := by
+  have hc : Continuous f := continuous_iff_continuousAt.2 fun t => (hd t).continuousAt
   have hh : IsCompact (range f) := by rw [← h.image_Icc hT 0]; exact isCompact_Icc.image hc
   obtain ⟨_,⟨a,rfl⟩,ha⟩ := hh.exists_isMinOn (range_nonempty _) continuous_id.continuousOn
   obtain ⟨_,⟨b,rfl⟩,hb⟩ := hh.exists_isMaxOn (range_nonempty _) continuous_id.continuousOn
-  exact ⟨a,b,fun t => ha (mem_range_self t),fun t => hb (mem_range_self t)⟩
+  have hmin : IsMinOn f univ a := fun t _ => ha (mem_range_self t)
+  have hmax : IsMaxOn f univ b := fun t _ => hb (mem_range_self t)
+  exact ⟨a,b,(hd a).deriv.symm.trans (hmin.isLocalMin (by simp)).deriv_eq_zero,
+    (hd b).deriv.symm.trans (hmax.isLocalMax (by simp)).deriv_eq_zero,
+    fun t => ⟨hmin (mem_univ t),hmax (mem_univ t)⟩⟩
 
 private lemma periodic_const {f : ℝ → ℝ} {T : ℝ} (hp : Function.Periodic f T) (hT : 0 < T)
     (hm : Monotone f) : ∀ t, f t = f 0 := by
@@ -31,36 +41,26 @@ private lemma constant_block {D α k A B T : ℝ} {m s x : ℝ → ℝ}
   let w := fun t => B+(m (s t)-α*D)*x t
   have ds (t) : HasDerivAt s (v t) t := (hb t).1
   have dx (t) : HasDerivAt x (w t) t := (hb t).2
-  obtain ⟨a,_,ha,_⟩ := extrema ps hT (continuous_iff_continuousAt.mpr fun t => (ds t).continuousAt)
+  obtain ⟨a,b,va,vb,hsb⟩ := extrema ps hT ds
+  have ha (t) := (hsb t).1
   by_cases ha0 : s a = 0
-  · have hmin : IsLocalMin s a := (show IsMinOn s univ a from fun t _ => ha t).isLocalMin (by simp)
-    have hA := hmin.deriv_eq_zero
-    rw [(ds a).deriv] at hA
-    dsimp [v] at hA
-    simp [ha0,hm0] at hA
-    have hs : ∀ t, s t = s 0 := by
-      have hh := periodic_const (ps.comp (fun u => -u)) hT (monotone_of_hasDerivAt_nonneg
-        (fun t => (ds t).neg) (fun t => by
-          change 0 ≤ -(A-D*s t-k*m (s t)*x t)
-          have hm : 0 ≤ m (s t) := by
-            rcases (hn t).1.eq_or_lt with e|e
-            · rw [← e,hm0]
-            · exact (hmp _ e).le
-          rw [hA]; nlinarith [mul_nonneg hD.le (hn t).1,
-            mul_nonneg (mul_nonneg hk.le hm) (hn t).2]))
-      intro t; exact neg_injective (hh t)
-    have hz (t) : s t = 0 := (hs t).trans ((hs a).symm.trans ha0)
-    obtain ⟨i,j,hi,hj⟩ := extrema px hT (continuous_iff_continuousAt.mpr fun t => (dx t).continuousAt)
-    have hmin' : IsLocalMin x i := (show IsMinOn x univ i from fun t _ => hi t).isLocalMin (by simp)
-    have hmax' : IsLocalMax x j := (show IsMaxOn x univ j from fun t _ => hj t).isLocalMax (by simp)
-    have h1 := hmin'.deriv_eq_zero
-    have h2 := hmax'.deriv_eq_zero
-    rw [(dx i).deriv] at h1
-    rw [(dx j).deriv] at h2
-    simp [w,hz,hm0] at h1 h2
-    have hmul : α*D ≠ 0 := mul_ne_zero hα.1.ne' hD.ne'
-    have he : x i = x j := by apply mul_left_cancel₀ hmul; linarith
-    exact ⟨hs,fun t => by linarith [hi t,hj t,hi 0,hj 0]⟩
+  · have hA : A = 0 := by simpa [v,ha0,hm0] using va
+    have hb0 : s b = 0 := by
+      by_contra! h
+      have hpos := lt_of_le_of_ne (hn b).1 (Ne.symm h)
+      have hc := mul_nonneg (mul_nonneg hk.le (hmp _ hpos).le) (hn b).2
+      dsimp [v] at vb
+      nlinarith [mul_pos hD hpos]
+    have hz (t) : s t = 0 := le_antisymm (hb0 ▸ (hsb t).2) (hn t).1
+    obtain ⟨i,j,wi,wj,hij⟩ := extrema px hT dx
+    simp [w,hz,hm0] at wi wj
+    have he : x i = x j := by
+      apply mul_left_cancel₀ (mul_ne_zero hα.1.ne' hD.ne')
+      linarith
+    exact ⟨fun t => (hz t).trans (hz 0).symm,fun t => by
+      have := hij t
+      have := hij 0
+      grind⟩
   have ha' : 0 < s a := lt_of_le_of_ne (hn a).1 (Ne.symm ha0)
   let m₀ := fun u : ℝ => m (max u (s a))
   have hm₀ (u) : 0 < m₀ u := hmp _ (ha'.trans_le (le_max_right _ _))
@@ -91,20 +91,12 @@ private lemma constant_block {D α k A B T : ℝ} {m s x : ℝ → ℝ}
   have enn (t) : 0 ≤ e t := by dsimp [e]; positivity [hm₀ (s t)]
   have pU : Function.Periodic U T := by intro t; simp [U,z,ps t,px t]
   have hU := periodic_const pU hT (monotone_of_hasDerivAt_nonneg du enn)
-  have hez (t) : e t = 0 := by
-    have hu : U = fun _ => U 0 := funext hU
-    calc
-      _ = deriv U t := (du t).deriv.symm
-      _ = 0 := by rw [hu]; simp
   have hv (t) : v t = 0 ∧ g t = 0 := by
-    have h := hez t
-    change q*(v t)^2/m₀ (s t)+(g t)^2=0 at h
-    have h1 := div_nonneg (mul_nonneg hq.le (sq_nonneg (v t))) (hm₀ (s t)).le
-    have hg : g t = 0 := by nlinarith [sq_nonneg (g t)]
-    simp only [hg,ne_eq,OfNat.ofNat_ne_zero,not_false_eq_true,zero_pow,add_zero] at h
-    rcases div_eq_zero_iff.mp h with h|h
-    · exact ⟨by simpa [hq.ne'] using h,hg⟩
-    · exact ((hm₀ _).ne' h).elim
+    have he := (du t).deriv
+    rw [show U = fun _ => U 0 from funext hU, deriv_const] at he
+    have hn₁ := div_nonneg (mul_nonneg hq.le (sq_nonneg (v t))) (hm₀ (s t)).le
+    obtain ⟨h₁,h₂⟩ := (add_eq_zero_iff_of_nonneg hn₁ (sq_nonneg (g t))).mp he.symm
+    simpa [hq.ne', (hm₀ (s t)).ne'] using And.intro h₁ h₂
   have flat {f : ℝ → ℝ} (hf : ∀ t, HasDerivAt f 0 t) (t : ℝ) : f t = f 0 :=
     is_const_of_deriv_eq_zero (fun t => (hf t).differentiableAt) (fun t => (hf t).deriv) t 0
   have hs := flat (fun t => (hv t).1 ▸ ds t)

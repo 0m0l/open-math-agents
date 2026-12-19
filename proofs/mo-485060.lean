@@ -1,175 +1,148 @@
 import OMAStatements.S_mo_485060
-
 open MeasureTheory Set ProbabilityTheory
 open scoped ENNReal ProbabilityTheory
+namespace OMA.S_mo_485060
+private noncomputable def enc : (ℝ × ℝ) ≃ᵐ ℝ :=
+  PolishSpace.measurableEquivOfNotCountable not_countable not_countable
 
-private lemma part1 (μ : Measure ℝ) [IsProbabilityMeasure μ] :
-    ∃ (π : Measure (ℝ × ℝ)) (_ : IsProbabilityMeasure π), π.snd = μ ∧
-      (∀ A : Set ℝ, MeasurableSet A →
-        π.fst (OMA.S_mo_485060.certainty π A) = (μ A) ^ 2) ∧
-      π.fst (OMA.S_mo_485060.diracPoints π) = (μ.prod μ) (diagonal ℝ) := by
-  have hR : ¬ Countable ℝ := not_countable_iff.mpr inferInstance
-  have hRR : ¬ Countable (ℝ × ℝ) := fun h =>
-    hR (Function.Injective.countable (f := fun x : ℝ => (x, (0 : ℝ)))
-      fun _ _ hxy => (Prod.mk.inj hxy).1)
-  let e : ℝ × ℝ ≃ᵐ ℝ := PolishSpace.measurableEquivOfNotCountable hRR hR
-  let κ : Kernel ℝ ℝ :=
-    { toFun := fun y => ((2 : ℝ≥0∞)⁻¹ • Measure.dirac (e.symm y).1) +
-        ((2 : ℝ≥0∞)⁻¹ • Measure.dirac (e.symm y).2)
-      measurable' := by
-        refine Measure.measurable_of_measurable_coe _ fun s hs => ?_
-        have h1 : Measurable (fun y : ℝ => (2 : ℝ≥0∞)⁻¹ * s.indicator 1 (e.symm y).1) :=
-          measurable_const.mul
-            ((measurable_const.indicator hs).comp (measurable_fst.comp e.symm.measurable))
-        have h2 : Measurable (fun y : ℝ => (2 : ℝ≥0∞)⁻¹ * s.indicator 1 (e.symm y).2) :=
-          measurable_const.mul
-            ((measurable_const.indicator hs).comp (measurable_snd.comp e.symm.measurable))
-        have h12 : Measurable (fun y : ℝ =>
-            (2 : ℝ≥0∞)⁻¹ * s.indicator 1 (e.symm y).1 +
-            (2 : ℝ≥0∞)⁻¹ * s.indicator 1 (e.symm y).2) := h1.add h2
-        simpa only [Measure.add_apply, Measure.smul_apply, smul_eq_mul,
-          Measure.dirac_apply' _ hs] using h12 }
-  have hκ_apply : ∀ y s, MeasurableSet s →
-      κ y s = (2 : ℝ≥0∞)⁻¹ * s.indicator 1 (e.symm y).1 +
-        (2 : ℝ≥0∞)⁻¹ * s.indicator 1 (e.symm y).2 := by
-    intro y s hs
-    simp [κ, Measure.add_apply, Measure.smul_apply, smul_eq_mul, Measure.dirac_apply' _ hs]
-  have hκ_markov : IsMarkovKernel κ := by
-    refine ⟨fun y => ⟨?_⟩⟩
-    rw [hκ_apply y univ MeasurableSet.univ]
-    simp [ENNReal.inv_two_add_inv_two]
-  let ν : Measure ℝ := (μ.prod μ).map e
-  have hν : IsProbabilityMeasure ν :=
-    Measure.isProbabilityMeasure_map e.measurable.aemeasurable
-  let π : Measure (ℝ × ℝ) := ν ⊗ₘ κ
-  have hπ : IsProbabilityMeasure π := inferInstance
-  have hfst : π.fst = ν := Measure.fst_compProd ν κ
-  have hcond : ∀ᵐ y ∂π.fst, π.condKernel y = κ y := by
-    rw [hfst]
-    exact ProbabilityTheory.condKernel_compProd ν κ
-  refine ⟨π, hπ, ?_, ?_, ?_⟩
-  · ext A hA
-    rw [Measure.snd_apply hA, Measure.compProd_apply (measurable_snd hA)]
-    have hpre : ∀ y : ℝ, Prod.mk y ⁻¹' (Prod.snd ⁻¹' A) = A := fun _ => rfl
-    simp_rw [hpre, hκ_apply _ A hA]
-    have hmeas1 : Measurable (fun y : ℝ => (2 : ℝ≥0∞)⁻¹ * A.indicator (1 : ℝ → ℝ≥0∞) (e.symm y).1) :=
-      measurable_const.mul
-        ((measurable_const.indicator hA).comp (measurable_fst.comp e.symm.measurable))
-    have hmeas2 : Measurable (fun y : ℝ => (2 : ℝ≥0∞)⁻¹ * A.indicator (1 : ℝ → ℝ≥0∞) (e.symm y).2) :=
-      measurable_const.mul
-        ((measurable_const.indicator hA).comp (measurable_snd.comp e.symm.measurable))
-    have hmeas : Measurable (fun y : ℝ =>
-        (2 : ℝ≥0∞)⁻¹ * A.indicator (1 : ℝ → ℝ≥0∞) (e.symm y).1 +
-        (2 : ℝ≥0∞)⁻¹ * A.indicator (1 : ℝ → ℝ≥0∞) (e.symm y).2) := hmeas1.add hmeas2
-    dsimp only [ν]
-    rw [lintegral_map hmeas e.measurable]
-    simp_rw [e.symm_apply_apply]
-    have hm1 : Measurable (fun p : ℝ × ℝ => (2 : ℝ≥0∞)⁻¹ * A.indicator (1 : ℝ → ℝ≥0∞) p.1) :=
-      measurable_const.mul ((measurable_const.indicator hA).comp measurable_fst)
-    have hm1' : Measurable (fun p : ℝ × ℝ => A.indicator (1 : ℝ → ℝ≥0∞) p.1) :=
-      (measurable_const.indicator hA).comp measurable_fst
-    have hm2' : Measurable (fun p : ℝ × ℝ => A.indicator (1 : ℝ → ℝ≥0∞) p.2) :=
-      (measurable_const.indicator hA).comp measurable_snd
-    rw [lintegral_add_left hm1, lintegral_const_mul _ hm1', lintegral_const_mul _ hm2']
-    have hint1 : ∫⁻ p : ℝ × ℝ, A.indicator (1 : ℝ → ℝ≥0∞) p.1 ∂(μ.prod μ) = μ A := by
-      have heq : (fun p : ℝ × ℝ => A.indicator (1 : ℝ → ℝ≥0∞) p.1) =
-          (A ×ˢ (univ : Set ℝ)).indicator 1 := by
-        ext ⟨x, y⟩
-        by_cases hx : x ∈ A <;> simp [hx]
-      rw [heq, lintegral_indicator_one (hA.prod MeasurableSet.univ), Measure.prod_prod,
-        measure_univ, mul_one]
-    have hint2 : ∫⁻ p : ℝ × ℝ, A.indicator (1 : ℝ → ℝ≥0∞) p.2 ∂(μ.prod μ) = μ A := by
-      have heq : (fun p : ℝ × ℝ => A.indicator (1 : ℝ → ℝ≥0∞) p.2) =
-          ((univ : Set ℝ) ×ˢ A).indicator 1 := by
-        ext ⟨x, y⟩
-        by_cases hy : y ∈ A <;> simp [hy]
-      rw [heq, lintegral_indicator_one (MeasurableSet.univ.prod hA), Measure.prod_prod,
-        measure_univ, one_mul]
-    rw [hint1, hint2, ← add_mul, ENNReal.inv_two_add_inv_two, one_mul]
-  · intro A hA
-    have hae : OMA.S_mo_485060.certainty π A =ᵐ[π.fst] e.symm ⁻¹' (A ×ˢ A) := by
-      filter_upwards [hcond] with y hy
-      change (π.condKernel y A = 1) = ((e.symm y).1 ∈ A ∧ (e.symm y).2 ∈ A)
-      rw [hy, hκ_apply y A hA]
-      apply propext
-      by_cases h1 : (e.symm y).1 ∈ A <;> by_cases h2 : (e.symm y).2 ∈ A
-      · simp [h1, h2, ENNReal.inv_two_add_inv_two]
-      · simp [h1, h2]
-      · simp [h1, h2]
-      · simp [h1, h2]
-    rw [measure_congr hae, hfst,
-      Measure.map_apply e.measurable ((hA.prod hA).preimage e.symm.measurable)]
-    have hpre : e ⁻¹' (e.symm ⁻¹' (A ×ˢ A)) = A ×ˢ A := by
-      ext p; simp
-    rw [hpre, Measure.prod_prod, sq]
-  · have hae : OMA.S_mo_485060.diracPoints π =ᵐ[π.fst] e.symm ⁻¹' (diagonal ℝ) := by
-      filter_upwards [hcond] with y hy
-      change (∃ x : ℝ, π.condKernel y = Measure.dirac x) = ((e.symm y).1 = (e.symm y).2)
-      rw [hy]
-      apply propext
-      constructor
-      · rintro ⟨x, hx⟩
-        by_contra hneq
-        have heval := congrArg (fun m : Measure ℝ => m {(e.symm y).1}) hx
-        rw [hκ_apply y {(e.symm y).1} (MeasurableSet.singleton _)] at heval
-        have hnotmem : (e.symm y).2 ∉ ({(e.symm y).1} : Set ℝ) := by
-          simp [Ne.symm hneq]
-        simp only [indicator_of_mem (mem_singleton _), Pi.one_apply, mul_one,
-          indicator_of_notMem hnotmem, mul_zero, add_zero] at heval
-        rw [Measure.dirac_apply' _ (MeasurableSet.singleton _)] at heval
-        by_cases hxeq : x = (e.symm y).1
-        · subst hxeq
-          simp at heval
-        · have hnot : x ∉ ({(e.symm y).1} : Set ℝ) := by simp [hxeq]
-          simp [hnot] at heval
-      · intro heq
-        refine ⟨(e.symm y).1, ?_⟩
-        ext s hs
-        rw [hκ_apply y s hs, ← heq, ← add_mul, ENNReal.inv_two_add_inv_two, one_mul,
-          Measure.dirac_apply' _ hs]
-    rw [measure_congr hae, hfst,
-      Measure.map_apply e.measurable (isClosed_diagonal.measurableSet.preimage e.symm.measurable)]
-    have hpre : e ⁻¹' (e.symm ⁻¹' diagonal ℝ) = diagonal ℝ := by
-      ext p; simp
-    rw [hpre]
+private noncomputable def mix (u v : ℝ) : Measure ℝ :=
+  (2 : ℝ≥0∞)⁻¹ • Measure.dirac u + (2 : ℝ≥0∞)⁻¹ • Measure.dirac v
+
+private noncomputable def pairKernel : Kernel ℝ ℝ where
+  toFun y := mix (enc.symm y).1 (enc.symm y).2
+  measurable' := by
+    apply Measure.measurable_of_measurable_coe
+    intro A hA
+    simp only [mix, Measure.add_apply, Measure.smul_apply, smul_eq_mul]
+    apply Measurable.add <;> apply Measurable.const_mul <;> apply (Measure.measurable_coe hA).comp <;>
+      apply Measure.measurable_dirac.comp
+    · exact enc.symm.measurable.fst
+    · exact enc.symm.measurable.snd
+
+private lemma kernel_eq (y : ℝ) : pairKernel y = mix (enc.symm y).1 (enc.symm y).2 := rfl
+
+private instance : IsMarkovKernel pairKernel := ⟨fun y => ⟨by
+  rw [kernel_eq]
+  simp [mix, ENNReal.inv_two_add_inv_two]⟩⟩
+
+private lemma mix_one_iff {A : Set ℝ} (hA : MeasurableSet A) (u v : ℝ) :
+    mix u v A = 1 ↔ u ∈ A ∧ v ∈ A := by
+  by_cases hu : u ∈ A <;> by_cases hv : v ∈ A <;>
+    simp [mix, Measure.dirac_apply' _ hA, *, ENNReal.inv_two_add_inv_two,
+      ENNReal.one_half_lt_one.ne, indicator]
+
+private lemma mix_dirac_iff (u v : ℝ) : (∃ z, mix u v = Measure.dirac z) ↔ u = v := by
+  constructor
+  · rintro ⟨z,hz⟩
+    have ht : mix u v {z} = 1 := by rw [hz]; simp
+    obtain ⟨h₁,h₂⟩ := (mix_one_iff (measurableSet_singleton z) u v).mp ht
+    exact h₁.trans h₂.symm
+  · rintro rfl
+    exact ⟨u, by simp [mix, ← add_smul, ENNReal.inv_two_add_inv_two]⟩
+
+private noncomputable def ν (μ : Measure ℝ) : Measure ℝ := (μ.prod μ).map enc
+
+private noncomputable def joint (μ : Measure ℝ) : Measure (ℝ × ℝ) := ν μ ⊗ₘ pairKernel
+
+private instance (μ : Measure ℝ) [IsProbabilityMeasure μ] : IsProbabilityMeasure (ν μ) :=
+  Measure.isProbabilityMeasure_map enc.measurable.aemeasurable
+
+private instance (μ : Measure ℝ) [IsProbabilityMeasure μ] : IsProbabilityMeasure (joint μ) := by
+  unfold joint
+  infer_instance
+
+private lemma joint_fst (μ : Measure ℝ) [IsProbabilityMeasure μ] : (joint μ).fst = ν μ :=
+  Measure.fst_compProd _ _
+
+private lemma kernel_ae (μ : Measure ℝ) [IsProbabilityMeasure μ] :
+    ∀ᵐ y ∂(joint μ).fst, pairKernel y = (joint μ).condKernel y :=
+  eq_condKernel_of_measure_eq_compProd pairKernel (by rw [joint_fst]; rfl)
+
+private lemma joint_snd (μ : Measure ℝ) [IsProbabilityMeasure μ] : (joint μ).snd = μ := by
+  ext A hA
+  have H := Measure.compProd_apply_prod (μ := ν μ) (κ := pairKernel) MeasurableSet.univ hA
+  rw [Measure.snd_apply hA]
+  have e : Prod.snd ⁻¹' A = (univ : Set ℝ) ×ˢ A := by ext y; simp
+  rw [e, joint, H, Measure.restrict_univ, ν, lintegral_map (Kernel.measurable_coe _ hA) enc.measurable]
+  simp only [kernel_eq, enc.symm_apply_apply, mix, Measure.add_apply, Measure.smul_apply, smul_eq_mul]
+  have h₁ : Measurable (fun a : ℝ × ℝ => Measure.dirac a.1 A) :=
+    (Measure.measurable_coe hA).comp (Measure.measurable_dirac.comp measurable_fst)
+  have h₂ : Measurable (fun a : ℝ × ℝ => Measure.dirac a.2 A) :=
+    (Measure.measurable_coe hA).comp (Measure.measurable_dirac.comp measurable_snd)
+  have h₃ : Measurable (fun a : ℝ × ℝ => ((2:ℝ≥0∞)⁻¹) * Measure.dirac a.1 A) := h₁.const_mul _
+  rw [lintegral_add_left h₃, lintegral_const_mul _ h₁,
+    lintegral_const_mul _ h₂]
+  have c₁ : ∫⁻ t : ℝ × ℝ, Measure.dirac t.1 A ∂μ.prod μ = μ A := by
+    simp only [Measure.dirac_apply' _ hA]
+    rw [show (fun t : ℝ × ℝ => A.indicator 1 t.1) = (A ×ˢ (univ : Set ℝ)).indicator 1 by
+      ext t; by_cases h : t.1 ∈ A <;> simp [indicator, h]]
+    simp [lintegral_indicator (hA.prod MeasurableSet.univ)]
+  have c₂ : ∫⁻ t : ℝ × ℝ, Measure.dirac t.2 A ∂μ.prod μ = μ A := by
+    simp only [Measure.dirac_apply' _ hA]
+    rw [show (fun t : ℝ × ℝ => A.indicator 1 t.2) = ((univ : Set ℝ) ×ˢ A).indicator 1 by
+      ext t; by_cases h : t.2 ∈ A <;> simp [indicator, h]]
+    simp [lintegral_indicator (MeasurableSet.univ.prod hA)]
+  rw [c₁, c₂, ← add_mul, ENNReal.inv_two_add_inv_two, one_mul]
+private lemma certainty_square (μ : Measure ℝ) [IsProbabilityMeasure μ] (A : Set ℝ)
+    (hA : MeasurableSet A) : (joint μ).fst (certainty (joint μ) A) = (μ A)^2 := by
+  let S : Set ℝ := enc.symm ⁻¹' (A ×ˢ A)
+  have he : certainty (joint μ) A =ᵐ[(joint μ).fst] S := by
+    filter_upwards [kernel_ae μ] with y hy
+    apply propext
+    change (joint μ).condKernel y A = 1 ↔ (enc.symm y).1 ∈ A ∧ (enc.symm y).2 ∈ A
+    rw [← hy, kernel_eq, mix_one_iff hA]
+  rw [measure_congr he, joint_fst, ν, enc.map_apply]
+  have eq : enc ⁻¹' S = A ×ˢ A := by ext t; simp [S]
+  rw [eq, Measure.prod_prod, pow_two]
+
+private lemma dirac_diagonal (μ : Measure ℝ) [IsProbabilityMeasure μ] :
+    (joint μ).fst (diracPoints (joint μ)) = (μ.prod μ) (diagonal ℝ) := by
+  let S : Set ℝ := enc.symm ⁻¹' diagonal ℝ
+  have he : diracPoints (joint μ) =ᵐ[(joint μ).fst] S := by
+    filter_upwards [kernel_ae μ] with y hy
+    apply propext
+    change (∃ z, (joint μ).condKernel y = Measure.dirac z) ↔ (enc.symm y).1 = (enc.symm y).2
+    rw [← hy, kernel_eq, mix_dirac_iff]
+  rw [measure_congr he, joint_fst, ν, enc.map_apply]
+  congr 1
+  ext t
+  simp [S]
+
+private lemma diagonal_null (μ : Measure ℝ) [IsProbabilityMeasure μ] [NullSingletonClass μ] :
+    (μ.prod μ) (diagonal ℝ) = 0 := by
+  rw [Measure.prod_apply measurableSet_diagonal]
+  have h (x : ℝ) : Prod.mk x ⁻¹' diagonal ℝ = {x} := by ext y; simp [diagonal, eq_comm]
+  simp [h]
+
+private lemma certainty_atom (π : Measure (ℝ × ℝ)) [IsProbabilityMeasure π] (z : ℝ) :
+    certainty π {z} ⊆ diracPoints π := by
+  intro y hy
+  change π.condKernel y {z} = 1 at hy
+  refine ⟨z, ?_⟩
+  have hp : (π.condKernel y) ({z} : Set ℝ)ᶜ = 0 := by
+    rw [measure_compl (measurableSet_singleton z) (measure_ne_top _ _), measure_univ, hy, tsub_self]
+  ext A hA
+  by_cases hz : z ∈ A
+  · rw [Measure.dirac_apply_of_mem hz]
+    apply le_antisymm (prob_le_one)
+    rw [← hy]
+    exact measure_mono (singleton_subset_iff.mpr hz)
+  · rw [(dirac_eq_zero_iff_not_mem hA).mpr hz]
+    apply measure_mono_null _ hp
+    intro x hx he
+    exact hz ((mem_singleton_iff.mp he) ▸ hx)
+end OMA.S_mo_485060
+open OMA.S_mo_485060
 
 theorem OMA.solution : type_of% @OMA.S_mo_485060.main := by
-  refine ⟨part1, ?_, ?_⟩
-  · let μ : Measure ℝ := volume.restrict (Icc (0 : ℝ) 1)
-    have hμ : IsProbabilityMeasure μ := by
-      refine ⟨?_⟩
-      simp [μ, Real.volume_Icc]
-    obtain ⟨π, hπ, hsnd, hcert, hdirac⟩ := part1 μ
-    refine ⟨π, hπ, ?_, ?_⟩
-    · intro A hA hpos
-      rw [hcert A hA, sq]
-      rw [hsnd] at hpos
-      exact ENNReal.mul_pos hpos.ne' hpos.ne'
-    · rw [hdirac, Measure.prod_apply isClosed_diagonal.measurableSet]
-      have hzero : ∀ x : ℝ, μ (Prod.mk x ⁻¹' diagonal ℝ) = 0 := by
-        intro x
-        have hpre : Prod.mk x ⁻¹' diagonal ℝ = {x} := by
-          ext y
-          simp [diagonal, eq_comm]
-        rw [hpre]
-        exact measure_singleton x
-      simp [hzero]
-  · intro π hπ hcert ⟨z, hz⟩
-    have hpos : 0 < π.fst (OMA.S_mo_485060.certainty π {z}) :=
-      hcert {z} (MeasurableSet.singleton z) hz
-    have hsub : OMA.S_mo_485060.certainty π {z} ⊆ OMA.S_mo_485060.diracPoints π := by
-      intro y hy
-      refine ⟨z, ?_⟩
-      ext s hs
-      by_cases hzs : z ∈ s
-      · rw [Measure.dirac_apply' _ hs, indicator_of_mem hzs, Pi.one_apply]
-        apply le_antisymm
-        · calc π.condKernel y s ≤ π.condKernel y univ := measure_mono (subset_univ s)
-            _ = 1 := measure_univ
-        · calc (1 : ℝ≥0∞) = π.condKernel y {z} := hy.symm
-            _ ≤ π.condKernel y s := measure_mono (singleton_subset_iff.mpr hzs)
-      · rw [Measure.dirac_apply' _ hs, indicator_of_notMem hzs]
-        have hcompl : π.condKernel y ({z}ᶜ) = 0 := by
-          rwa [prob_compl_eq_zero_iff (MeasurableSet.singleton z)]
-        exact measure_mono_null (subset_compl_singleton_iff.mpr hzs) hcompl
-    exact lt_of_lt_of_le hpos (measure_mono hsub)
+  refine ⟨fun μ _ => ⟨joint μ, inferInstance, joint_snd μ, certainty_square μ, dirac_diagonal μ⟩,
+    ?_, ?_⟩
+  · let μ := gaussianReal 0 1
+    have : NullSingletonClass μ := nullSingletonClass_gaussianReal one_ne_zero
+    refine ⟨joint μ, inferInstance, ?_, (dirac_diagonal μ).trans (diagonal_null μ)⟩
+    intro A hA hμ
+    rw [joint_snd] at hμ
+    rw [certainty_square _ _ hA]
+    exact pos_iff_ne_zero.mpr (pow_ne_zero 2 hμ.ne')
+  · intro π _ hp ⟨z,hz⟩
+    exact (hp {z} (measurableSet_singleton z) hz).trans_le (measure_mono (certainty_atom π z))

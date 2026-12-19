@@ -305,68 +305,12 @@ end JaegerPivotRank
 
 namespace JaegerCounting
 open Finset
-abbrev Table := ℕ × ℕ → ℕ
-def grid (n : ℕ) := (range (n+1)) ×ˢ (range (n+1))
 
-inductive Rule where
-  | marg (dual flip : Bool) (k : ℕ)
-  | zero (dual : Bool) (i j : ℕ)
-  | moment (reverse : Bool) (s t : ℕ)
-  deriving DecidableEq, Repr
 
-def extCount (n k w : ℕ) : ℕ := if w ≤ k then (n-w).choose (k-w) else 0
-def coef (n : ℕ) (r : Rule) (b : Bool) (w : ℕ × ℕ) : ℤ :=
-  match r with
-  | .marg d flip k => if b = d ∧ (if flip then w.2 else w.1) = k then 1 else 0
-  | .zero d i j => if b = d ∧ w = (i,j) then 1 else 0
-  | .moment d s t =>
-    if b = d then ↑((n-w.1).choose s * (n-w.2).choose t)
-    else -(↑(5^(n-(s+t)) * (extCount n s w.1 * extCount n t w.2)) : ℤ)
-def rhs (n : ℕ) : Rule → ℤ
-  | .marg _ _ k => ↑(n.choose k * 4^k)
-  | _ => 0
 
-def eval (n : ℕ) (f : Bool → ℕ × ℕ → ℤ) (W V : Table) : ℤ :=
-  (∑ p ∈ grid n, f false p * ↑(W p)) + ∑ p ∈ grid n, f true p * ↑(V p)
-def Valid (n : ℕ) (W V : Table) (r : Rule) := eval n (coef n r) W V = rhs n r
-abbrev Certificate := List (ℤ × Rule)
-def combined (n : ℕ) : Certificate → Bool → ℕ × ℕ → ℤ
-  | [],_,_ => 0
-  | (a,r)::rs,b,p => a * coef n r b p + combined n rs b p
-def total (n : ℕ) : Certificate → ℤ
-  | [] => 0
-  | (a,r)::rs => a * rhs n r + total n rs
 
-theorem sum_valid {n : ℕ} (W V : Table) (c : Certificate)
-    (h : ∀ z ∈ c, Valid n W V z.2) : eval n (combined n c) W V = total n c := by
-  induction c with
-  | nil => simp [eval,combined,total]
-  | cons z c ih =>
-    obtain ⟨a,r⟩ := z
-    have hr := h (a,r) (List.mem_cons_self ..)
-    have hi := ih (fun z hz => h z (List.mem_cons_of_mem _ hz))
-    change eval n (coef n r) W V = rhs n r at hr
-    simp only [eval] at hi hr ⊢
-    simp only [combined,total,add_mul,Finset.sum_add_distrib,mul_assoc,← Finset.mul_sum]
-    linear_combination a*hr + hi
 
-def check (n : ℕ) (c : Certificate) : Bool :=
-  decide (total n c < 0) && decide (∀ p ∈ grid n,
-    0 ≤ combined n c false p ∧ 0 ≤ combined n c true p)
 
-theorem impossible {n : ℕ} (W V : Table) (c : Certificate) (hc : check n c = true)
-    (h : ∀ z ∈ c, Valid n W V z.2) : False := by
-  obtain ⟨bad,pos⟩ := Bool.and_eq_true_iff.mp hc
-  have neg : total n c < 0 := of_decide_eq_true bad
-  have positive (p) (hp : p ∈ grid n) :
-      0 ≤ combined n c false p ∧ 0 ≤ combined n c true p := by
-    exact (of_decide_eq_true pos) p hp
-  have hn : 0 ≤ eval n (combined n c) W V := by
-    exact add_nonneg
-      (sum_nonneg fun p hp => mul_nonneg (positive p hp).1 (Int.natCast_nonneg _))
-      (sum_nonneg fun p hp => mul_nonneg (positive p hp).2 (Int.natCast_nonneg _))
-  rw [sum_valid W V c h] at hn
-  exact (not_lt_of_ge hn) neg
 
 end JaegerCounting
 
@@ -379,19 +323,6 @@ variable {F V W : Type*} [Field F] [Fintype F]
   [AddCommGroup V] [Module F V] [FiniteDimensional F V]
   [AddCommGroup W] [Module F W] [FiniteDimensional F W]
 
-/-- For projection onto a fixed set of coordinates, the kernel of the dual map
-counts the dual vectors supported on those coordinates. -/
-theorem card_ker_eq_pow_mul_card_dual_ker (f : V →ₗ[F] W)
-    [Fintype f.ker] [Fintype f.dualMap.ker] (hd : finrank F W ≤ finrank F V) :
-    Fintype.card f.ker = Fintype.card F ^ (finrank F V - finrank F W) *
-      Fintype.card f.dualMap.ker := by
-  have hr := f.finrank_range_add_finrank_ker
-  have hd' := Subspace.finrank_add_finrank_dualAnnihilator_eq f.range
-  rw [← f.ker_dualMap_eq_dualAnnihilator_range] at hd'
-  have hdim : finrank F f.ker = finrank F V - finrank F W + finrank F f.dualMap.ker := by
-    omega
-  rw [Module.card_eq_pow_finrank (K := F) (V := f.ker),
-    Module.card_eq_pow_finrank (K := F) (V := f.dualMap.ker), hdim, pow_add]
 
 section Coordinates
 
@@ -453,12 +384,6 @@ private theorem extendZero_restrict (s : Finset ι) (y : ι → F)
   · simp [extendZero, hi]
   · simp [extendZero, hi, h i hi]
 
-private def vanishingKernelEquiv (C : Submodule F (ι → F)) (s : Finset ι) :
-    ↥(projection C s).ker ≃ {x : C // ∀ i ∈ s, x.val i = 0} where
-  toFun x := ⟨x.val, fun i hi => congrFun (LinearMap.mem_ker.mp x.property) ⟨i, hi⟩⟩
-  invFun x := ⟨x.val, LinearMap.mem_ker.mpr (funext fun i => x.property i.val i.property)⟩
-  left_inv x := Subtype.ext rfl
-  right_inv x := Subtype.ext rfl
 
 private noncomputable def supportedDualEquiv (C : Submodule F (ι → F)) (s : Finset ι) :
     ↥(projection C s).dualMap.ker ≃
@@ -484,42 +409,7 @@ private noncomputable def supportedDualEquiv (C : Submodule F (ι → F)) (s : F
     change extendZero s ((dotDual F s).symm (dotDual F s (fun i : s => y.val i))) = y.val
     rw [LinearEquiv.symm_apply_apply, extendZero_restrict s _ y.property.1]
 
-/-- The counting identity for a fixed coordinate set in a linear code. -/
-theorem card_vanishing_eq_pow_mul_card_supported_dual
-    (C : Submodule F (ι → F)) (s : Finset ι) (hs : s.card ≤ finrank F C) :
-    Nat.card {x : C // ∀ i ∈ s, x.val i = 0} =
-      Fintype.card F ^ (finrank F C - s.card) *
-      Nat.card {y : ι → F // (∀ i ∉ s, y i = 0) ∧ ∀ x : C, dotProduct y x.val = 0} := by
-  classical
-  let f := projection C s
-  letI : Fintype f.ker := Fintype.ofFinite _
-  letI : Fintype (Module.Dual F (s → F)) := Fintype.ofEquiv (s → F) (dotDual F s)
-  letI : Fintype f.dualMap.ker := Fintype.ofFinite _
-  have hs' : finrank F (s → F) = s.card := by simp [finrank_fintype_fun_eq_card]
-  rw [← Nat.card_congr (vanishingKernelEquiv C s), ← Nat.card_congr (supportedDualEquiv C s),
-    Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← hs']
-  exact card_ker_eq_pow_mul_card_dual_ker f (hs' ▸ hs)
 
-/-- Clearing the field-size factor gives a projection identity valid at every order. -/
-theorem card_vanishing_scaled (C : Submodule F (ι → F)) (s : Finset ι) :
-    Fintype.card F ^ s.card * Nat.card {x : C // ∀ i ∈ s, x.val i = 0} =
-    Fintype.card F ^ finrank F C *
-      Nat.card {y : ι → F // (∀ i ∉ s, y i = 0) ∧ ∀ x : C, dotProduct y x.val = 0} := by
-  classical
-  let f := projection C s
-  letI : Fintype f.ker := Fintype.ofFinite _
-  letI : Fintype (Module.Dual F (s → F)) := Fintype.ofEquiv (s → F) (dotDual F s)
-  letI : Fintype f.dualMap.ker := Fintype.ofFinite _
-  have rank := f.finrank_range_add_finrank_ker
-  have dual := Subspace.finrank_add_finrank_dualAnnihilator_eq f.range
-  rw [← f.ker_dualMap_eq_dualAnnihilator_range] at dual
-  have size : finrank F (s → F) = s.card := by simp [finrank_fintype_fun_eq_card]
-  rw [← Nat.card_congr (vanishingKernelEquiv C s), ← Nat.card_congr (supportedDualEquiv C s),
-    Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
-    Module.card_eq_pow_finrank (K := F) (V := f.ker),
-    Module.card_eq_pow_finrank (K := F) (V := f.dualMap.ker), ← pow_add, ← pow_add]
-  congr 1
-  omega
 
 end Coordinates
 
@@ -536,63 +426,10 @@ namespace JaegerMoment
 variable {I J X Y : Type*} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
   [Fintype X] [Fintype Y]
 
-def extensions (n k w : ℕ) : ℕ :=
-  if w ≤ k then (n - w).choose (k - w) else 0
 
-private theorem countInside (u : Finset I) (k : ℕ) :
-    (∑ s ∈ (univ : Finset I).powersetCard k, if s ⊆ u then 1 else 0) =
-      u.card.choose k := by
-  classical
-  rw [← card_filter, ← card_powersetCard]
-  congr 1
-  ext s
-  simp only [mem_filter, mem_powersetCard, subset_univ, true_and]
-  exact and_comm
 
-private theorem countOutside (u : Finset I) (k : ℕ) :
-    (∑ s ∈ (univ : Finset I).powersetCard k, if u ⊆ s then 1 else 0) =
-      extensions (Fintype.card I) k u.card := by
-  classical
-  rw [← card_filter, extensions]
-  split_ifs with h
-  · simpa using card_filter_powersetCard_subset u univ k (subset_univ _) h
-  · apply card_eq_zero.mpr
-    apply eq_empty_iff_forall_notMem.mpr
-    intro s hs
-    obtain ⟨hs, hus⟩ := mem_filter.mp hs
-    exact h ((card_le_card hus).trans_eq (mem_powersetCard.mp hs).2)
 
-private theorem interchange (S : Finset (Finset I)) (T : Finset (Finset J)) {Z : Type*} [Fintype Z] (f : Finset I → Z → ℕ)
-      (g : Finset J → Z → ℕ) :
-      (∑ z : Z, (∑ s ∈ S, f s z) * ∑ t ∈ T, g t z) =
-        ∑ s ∈ S, ∑ t ∈ T, ∑ z : Z, f s z * g t z := by
-    simp_rw [Finset.sum_mul, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro s _
-    rw [Finset.sum_comm]
 
-/-- Summing fixed-coordinate projection identities gives the two-block binomial moments.
-The factor is constant for the selected block sizes. -/
-theorem mixed_moment_of_projections
-    (u : X → Finset I) (v : X → Finset J) (u' : Y → Finset I) (v' : Y → Finset J)
-    (a b factor : ℕ)
-    (projection : ∀ s ∈ (univ : Finset I).powersetCard a,
-      ∀ t ∈ (univ : Finset J).powersetCard b,
-      (∑ x : X, (if s ⊆ u x then 1 else 0) * (if t ⊆ v x then 1 else 0)) =
-        factor * ∑ y : Y, (if u' y ⊆ s then 1 else 0) * (if v' y ⊆ t then 1 else 0)) :
-    (∑ x : X, (u x).card.choose a * (v x).card.choose b) =
-      factor * ∑ y : Y, extensions (Fintype.card I) a (u' y).card *
-        extensions (Fintype.card J) b (v' y).card := by
-  classical
-  let S := (univ : Finset I).powersetCard a
-  let T := (univ : Finset J).powersetCard b
-  simp_rw [← countInside, ← countOutside]
-  rw [interchange S T (fun s x => if s ⊆ u x then 1 else 0) (fun t x => if t ⊆ v x then 1 else 0), interchange S T (fun s y => if u' y ⊆ s then 1 else 0) (fun t y => if v' y ⊆ t then 1 else 0), Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro s hs
-  rw [Finset.mul_sum]
-  exact Finset.sum_congr rfl (fun t ht => projection s hs t ht)
 
 end JaegerMoment
 
@@ -602,85 +439,17 @@ namespace JaegerMoment
 open Finset Module
 open scoped BigOperators
 
-private theorem sum_pair_indicators {X : Type*} [Fintype X]
-    (P Q : X → Prop) [DecidablePred P] [DecidablePred Q] :
-    (∑ x : X, (if P x then 1 else 0) * (if Q x then 1 else 0)) =
-      Nat.card {x : X // P x ∧ Q x} := by
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
-  apply Finset.sum_congr rfl
-  intro x _
-  by_cases hp : P x <;> by_cases hq : Q x <;> simp [hp, hq]
 
 variable {F I J : Type*} [Field F] [Fintype F] [DecidableEq F]
   [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
 
-def zeroPositions {K : Type*} [Fintype K] (v : K → F) : Finset K :=
-  univ.filter fun i => v i = 0
 
 def supportPositions {K : Type*} [Fintype K] (v : K → F) : Finset K :=
   univ.filter fun i => v i ≠ 0
 
-abbrev OrthogonalWords (C : Submodule F (I ⊕ J → F)) :=
-  {y : I ⊕ J → F // ∀ x : C, dotProduct y x.val = 0}
 
-private theorem vanish_iff (v : I ⊕ J → F) (s : Finset I) (t : Finset J) :
-    (s ⊆ zeroPositions (v ∘ Sum.inl) ∧ t ⊆ zeroPositions (v ∘ Sum.inr)) ↔
-      ∀ i ∈ s.disjSum t, v i = 0 := by
-  simp only [zeroPositions, Finset.subset_iff, Finset.mem_filter, Finset.mem_univ,
-    true_and, Function.comp_apply]
-  constructor
-  · rintro ⟨h, k⟩ (i | j) hi
-    · exact h (by simpa using hi)
-    · exact k (by simpa using hi)
-  · intro h
-    exact ⟨fun i hi => h (.inl i) (by simpa using hi),
-      fun j hj => h (.inr j) (by simpa using hj)⟩
 
-private theorem supported_iff (v : I ⊕ J → F) (s : Finset I) (t : Finset J) :
-    (supportPositions (v ∘ Sum.inl) ⊆ s ∧ supportPositions (v ∘ Sum.inr) ⊆ t) ↔
-      ∀ i ∉ s.disjSum t, v i = 0 := by
-  simp only [supportPositions, Finset.subset_iff, Finset.mem_filter, Finset.mem_univ,
-    true_and, Function.comp_apply]
-  constructor
-  · rintro ⟨h, k⟩ (i | j) hi
-    · by_contra hn
-      exact hi (Finset.inl_mem_disjSum.mpr (h hn))
-    · by_contra hn
-      exact hi (Finset.inr_mem_disjSum.mpr (k hn))
-  · intro h
-    constructor
-    · intro i hi
-      by_contra hn
-      exact hi (h (.inl i) (by simpa using hn))
-    · intro j hj
-      by_contra hn
-      exact hj (h (.inr j) (by simpa using hn))
 
-/-- Two-block binomial moments for a code and its orthogonal code, over any finite field. -/
-theorem code_two_block_moments (C : Submodule F (I ⊕ J → F))
-    [Fintype C] [Fintype (OrthogonalWords C)] (a b : ℕ) (hab : a + b ≤ finrank F C) :
-    (∑ x : C, (zeroPositions (x.val ∘ Sum.inl)).card.choose a *
-      (zeroPositions (x.val ∘ Sum.inr)).card.choose b) =
-      Fintype.card F ^ (finrank F C - (a + b)) * ∑ y : OrthogonalWords C,
-        extensions (Fintype.card I) a (supportPositions (y.val ∘ Sum.inl)).card *
-        extensions (Fintype.card J) b (supportPositions (y.val ∘ Sum.inr)).card := by
-  classical
-  apply mixed_moment_of_projections
-  intro s hs t ht
-  have hsize : (s.disjSum t).card = a + b := by
-    rw [Finset.card_disjSum, (Finset.mem_powersetCard.mp hs).2, (Finset.mem_powersetCard.mp ht).2]
-  rw [sum_pair_indicators, sum_pair_indicators]
-  have h := card_vanishing_eq_pow_mul_card_supported_dual C (s.disjSum t) (hsize ▸ hab)
-  rw [hsize] at h
-  refine Eq.trans (Nat.card_congr (Equiv.subtypeEquivRight fun x : C => vanish_iff x.val s t)) ?_
-  rw [h]
-  congr 1
-  apply Nat.card_congr
-  exact {
-    toFun := fun y => ⟨⟨y.val, y.property.2⟩, (supported_iff _ s t).mpr y.property.1⟩
-    invFun := fun y => ⟨y.val.val, (supported_iff _ s t).mp y.property, y.val.property⟩
-    left_inv := fun _ => Subtype.ext rfl
-    right_inv := fun _ => Subtype.ext (Subtype.ext rfl) }
 
 end JaegerMoment
 
@@ -699,39 +468,9 @@ def blockWeights (v : I ⊕ J → F) : ℕ × ℕ :=
 def weightTable {X : Type*} [Fintype X] (words : X → I ⊕ J → F) (w : ℕ × ℕ) : ℕ :=
   (univ.filter fun x => blockWeights (words x) = w).card
 
-def weightPairs (I J : Type*) [Fintype I] [Fintype J] : Finset (ℕ × ℕ) :=
-  (range (Fintype.card I + 1)) ×ˢ (range (Fintype.card J + 1))
 
-private theorem sum_by_weight {X : Type*} [Fintype X] (words : X → I ⊕ J → F)
-    (f : ℕ × ℕ → ℕ) :
-    (∑ w ∈ weightPairs I J, weightTable words w * f w) =
-    ∑ x : X, f (blockWeights (words x)) := by
-  have hm : ∀ x ∈ (univ : Finset X), blockWeights (words x) ∈ weightPairs I J := by
-    intro x _
-    simp only [weightPairs, blockWeights, mem_product, mem_range, Nat.lt_succ_iff]
-    exact ⟨Finset.card_le_univ _, Finset.card_le_univ _⟩
-  simpa [weightTable] using Finset.sum_fiberwise_of_maps_to' hm f
 
-private theorem zero_count {K : Type*} [Fintype K] (v : K → F) :
-    (zeroPositions v).card = Fintype.card K - (supportPositions v).card := by
-  have h := Finset.card_filter_add_card_filter_not (s := (univ : Finset K)) (fun i => v i = 0)
-  simp only [card_univ] at h
-  exact Nat.eq_sub_of_add_eq h
 
-/-- The equations for the split weight enumerators in the certificate, indexed by actual
-support sizes. The conditional in `extensions` handles the case of a negative lower index. -/
-theorem table_moment_equation (C : Submodule F (I ⊕ J → F))
-    [Fintype C] [Fintype (OrthogonalWords C)] (a b : ℕ) (hab : a + b ≤ finrank F C) :
-    (∑ w ∈ weightPairs I J, weightTable (fun x : C => x.val) w *
-      ((Fintype.card I - w.1).choose a * (Fintype.card J - w.2).choose b)) =
-    Fintype.card F ^ (finrank F C - (a + b)) *
-      ∑ w ∈ weightPairs I J, weightTable (fun y : OrthogonalWords C => y.val) w *
-        (extensions (Fintype.card I) a w.1 * extensions (Fintype.card J) b w.2) := by
-  rw [sum_by_weight _ (fun w => (Fintype.card I - w.1).choose a *
-    (Fintype.card J - w.2).choose b),
-    sum_by_weight _ (fun w => extensions (Fintype.card I) a w.1 *
-      extensions (Fintype.card J) b w.2)]
-  simpa only [blockWeights, zero_count] using code_two_block_moments C a b hab
 
 end JaegerMoment
 
@@ -750,68 +489,11 @@ def graphWord (A : Matrix J I F) (x : I → F) : I ⊕ J → F :=
 def dualWord (A : Matrix J I F) (y : J → F) : I ⊕ J → F :=
   Sum.elim (-(vecMul y A)) y
 
-private def graphMap (A : Matrix J I F) : (I → F) →ₗ[F] (I ⊕ J → F) where
-  toFun := graphWord A
-  map_add' x y := by funext k; cases k <;> simp [graphWord, Matrix.mulVec_add]
-  map_smul' c x := by funext k; cases k <;> simp [graphWord, Matrix.mulVec_smul]
 
-private noncomputable def graphEquiv (A : Matrix J I F) :
-    (I → F) ≃ₗ[F] (graphMap A).range :=
-  LinearEquiv.ofInjective (graphMap A) fun _ _ h => funext fun i => congrFun h (.inl i)
 
-private theorem dual_graph_orthogonal (A : Matrix J I F) (y : J → F) (x : I → F) :
-    dotProduct (dualWord A y) (graphWord A x) = 0 := by
-  simp [dualWord, graphWord, Matrix.dotProduct_mulVec]
 
-private noncomputable def dualEquiv (A : Matrix J I F) :
-    (J → F) ≃ OrthogonalWords (graphMap A).range where
-  toFun y := ⟨dualWord A y, fun x => by
-    obtain ⟨v, hv⟩ := x.property
-    rw [← hv]
-    exact dual_graph_orthogonal A y v⟩
-  invFun y := y.val ∘ Sum.inr
-  left_inv _ := rfl
-  right_inv y := by
-    apply Subtype.ext
-    funext k
-    cases k with
-    | inr j => rfl
-    | inl i =>
-      have h := y.property (graphEquiv A (Pi.single i 1))
-      change dotProduct y.val (graphWord A (Pi.single i 1)) = 0 at h
-      conv at h => lhs; arg 1; rw [← Sum.elim_comp_inl_inr y.val]
-      rw [graphWord, sumElim_dotProduct_sumElim, Matrix.dotProduct_mulVec,
-        dotProduct_single_one, dotProduct_single_one] at h
-      exact (eq_neg_of_add_eq_zero_left h).symm
 
-private theorem weightTable_equiv {X Y : Type*} [Fintype X] [Fintype Y]
-    (e : X ≃ Y) (x : X → I ⊕ J → F) (y : Y → I ⊕ J → F) (h : ∀ i, x i = y (e i))
-    (w : ℕ × ℕ) : weightTable x w = weightTable y w := by
-  unfold weightTable
-  rw [← Fintype.card_subtype, ← Fintype.card_subtype]
-  exact Fintype.card_congr (e.subtypeEquiv fun i => by rw [h i])
 
-/-- The certificate's moment equations for an actual matrix, with its primal and dual
-weight tables indexed by input and output vectors respectively. -/
-theorem matrix_table_moments (A : Matrix J I F) (a b : ℕ) (hab : a + b ≤ Fintype.card I) :
-    (∑ w ∈ weightPairs I J, weightTable (graphWord A) w *
-      ((Fintype.card I - w.1).choose a * (Fintype.card J - w.2).choose b)) =
-    Fintype.card F ^ (Fintype.card I - (a + b)) *
-      ∑ w ∈ weightPairs I J, weightTable (dualWord A) w *
-        (extensions (Fintype.card I) a w.1 * extensions (Fintype.card J) b w.2) := by
-  classical
-  let C := (graphMap A).range
-  letI : Fintype C := Fintype.ofEquiv (I → F) (graphEquiv A).toEquiv
-  letI : Fintype (OrthogonalWords C) := Fintype.ofEquiv (J → F) (dualEquiv A)
-  have hd : finrank F C = Fintype.card I := by
-    rw [← (graphEquiv A).finrank_eq, finrank_fintype_fun_eq_card]
-  have h := table_moment_equation C a b (hd ▸ hab)
-  rw [hd] at h
-  have hp := weightTable_equiv (graphEquiv A).toEquiv (graphWord A)
-    (fun x : C => x.val) (fun _ => rfl)
-  have hq := weightTable_equiv (dualEquiv A) (dualWord A)
-    (fun y : OrthogonalWords C => y.val) (fun _ => rfl)
-  simpa only [← hp, ← hq] using h
 
 end JaegerMoment
 
@@ -823,61 +505,11 @@ open scoped BigOperators
 
 variable {F I : Type*} [Field F] [Fintype F] [DecidableEq F] [Fintype I] [DecidableEq I]
 
-private theorem mem_supportPositions (v : I → F) (i : I) :
-    i ∈ supportPositions v ↔ v i ≠ 0 := by simp [supportPositions]
 
-private def fixedSupportEquiv (s : Finset I) :
-    {v : I → F // supportPositions v = s} ≃ (s → {a : F // a ≠ 0}) where
-  toFun v i := ⟨v.val i, (mem_supportPositions _ _).mp (by rw [v.property]; exact i.property)⟩
-  invFun f := ⟨fun i => if h : i ∈ s then (f ⟨i,h⟩).val else 0, by
-    ext i
-    rw [mem_supportPositions]
-    by_cases h : i ∈ s <;> simp [h, (f _).property]⟩
-  left_inv v := by
-    apply Subtype.ext
-    funext i
-    by_cases hi : i ∈ s
-    · simp [hi]
-    · have hz : v.val i = 0 := by
-        by_contra hn
-        exact hi (v.property ▸ (mem_supportPositions _ _).mpr hn)
-      simp [hi, hz]
-  right_inv f := by
-    funext i
-    apply Subtype.ext
-    simp [i.property]
 
-/-- The number of input vectors of a given weight, including zero and the out-of-range cases. -/
-theorem card_words_of_weight (k : ℕ) :
-    (univ.filter (fun v : I → F => (supportPositions v).card = k)).card =
-      (Fintype.card I).choose k * (Fintype.card F - 1)^k := by
-  classical
-  have hf := Finset.sum_card_fiberwise_eq_card_filter (univ : Finset (I → F))
-    ((univ : Finset I).powersetCard k) supportPositions
-  simp only [mem_powersetCard, subset_univ, true_and] at hf
-  rw [← hf]
-  calc
-    _ = ∑ _s ∈ (univ : Finset I).powersetCard k, (Fintype.card F - 1)^k := by
-      apply Finset.sum_congr rfl
-      intro s hs
-      rw [← Fintype.card_subtype, Fintype.card_congr (fixedSupportEquiv (F := F) s),
-        Fintype.card_fun, Fintype.card_coe, (mem_powersetCard.mp hs).2]
-      congr 1
-      simpa using Fintype.card_subtype_compl (fun a : F => a = 0)
-    _ = _ := by simp [card_powersetCard]
 
 variable {J : Type*} [Fintype J] [DecidableEq J]
 
-/-- A block projection that is a bijection gives the binomial marginal of the table. -/
-theorem table_marginal {X K : Type*} [Fintype X] [Fintype K] [DecidableEq K]
-    (words : X → I ⊕ J → F) (coord : ℕ × ℕ → ℕ) (e : X ≃ (K → F))
-    (h : ∀ x, coord (blockWeights (words x)) = (supportPositions (e x)).card) (k : ℕ) :
-    (∑ w ∈ weightPairs I J, weightTable words w * (if coord w = k then 1 else 0)) =
-    (Fintype.card K).choose k * (Fintype.card F - 1)^k := by
-  rw [sum_by_weight words (fun w => if coord w = k then 1 else 0)]
-  simp_rw [h]
-  rw [e.sum_comp (fun v => if (supportPositions v).card = k then 1 else 0), ← Finset.card_filter]
-  exact card_words_of_weight k
 
 end JaegerMoment
 
@@ -890,44 +522,10 @@ open scoped BigOperators
 
 variable {F I : Type*} [Field F] [Fintype F] [DecidableEq F] [Fintype I] [DecidableEq I]
 
-private theorem support_neg (v : I → F) : supportPositions (-v) = supportPositions v := by
-  ext i
-  simp [supportPositions]
 
-def marginal {X : Type*} [Fintype X] (words : X → I ⊕ I → F) (c : ℕ × ℕ → ℕ) (k : ℕ) : ℕ :=
-  ∑ w ∈ weightPairs I I, weightTable words w * (if c w = k then 1 else 0)
 
-theorem four_matrix_marginals (A : Matrix I I F) (ha : IsUnit A.det) (k : ℕ) :
-    let m := (Fintype.card I).choose k * (Fintype.card F - 1)^k
-    marginal (graphWord A) Prod.fst k = m ∧ marginal (graphWord A) Prod.snd k = m ∧
-    marginal (dualWord A) Prod.fst k = m ∧ marginal (dualWord A) Prod.snd k = m := by
-  classical
-  have hu := A.isUnit_iff_isUnit_det.mpr ha
-  let e := Equiv.ofBijective A.mulVec
-    ⟨Matrix.mulVec_injective_iff_isUnit.mpr hu, Matrix.mulVec_surjective_iff_isUnit.mpr hu⟩
-  let d := Equiv.ofBijective A.vecMul
-    ⟨Matrix.vecMul_injective_iff_isUnit.mpr hu, Matrix.vecMul_surjective_iff_isUnit.mpr hu⟩
-  exact ⟨table_marginal _ _ (Equiv.refl (I → F)) (fun _ => rfl) k,
-    table_marginal _ _ e (fun _ => rfl) k,
-    table_marginal _ _ d (fun y => congrArg Finset.card (support_neg (A.vecMul y))) k,
-    table_marginal _ _ (Equiv.refl (I → F)) (fun _ => rfl) k⟩
 
-private theorem full_support (v : I → F) :
-    (supportPositions v).card = Fintype.card I ↔ ∀ i, v i ≠ 0 := by
-  rw [Finset.card_eq_iff_eq_univ, Finset.eq_univ_iff_forall]
-  simp [supportPositions]
 
-/-- The extreme cell of the primal table counts exactly the witnesses in the conjecture. -/
-theorem full_cell_positive_iff (A : Matrix I I F) :
-    0 < weightTable (graphWord A) (Fintype.card I, Fintype.card I) ↔
-      ∃ x y : I → F, (∀ i, x i ≠ 0) ∧ (∀ i, y i ≠ 0) ∧ A.mulVec x = y := by
-  simp only [weightTable, Finset.card_pos, Finset.Nonempty, Finset.mem_filter,
-    Finset.mem_univ, true_and, blockWeights, Prod.mk.injEq, full_support]
-  constructor
-  · rintro ⟨x, hx, hy⟩
-    exact ⟨x, A.mulVec x, hx, hy, rfl⟩
-  · rintro ⟨x, _, hx, hy, rfl⟩
-    exact ⟨x, hx, hy⟩
 
 end JaegerMoment
 
@@ -941,24 +539,7 @@ open scoped BigOperators
 
 variable {F I : Type*} [Field F] [Fintype F] [DecidableEq F] [Fintype I] [DecidableEq I]
 
-private theorem dual_weights (A : Matrix I I F) (x : I → F) :
-    blockWeights (dualWord A x) = (blockWeights (graphWord A.transpose x)).swap := by
-  change ((supportPositions (-(x ᵥ* A))).card,(supportPositions x).card) =
-    ((supportPositions (A.transpose *ᵥ x)).card,(supportPositions x).card)
-  rw [Matrix.mulVec_transpose,support_neg]
 
-/-- The moment equations with the two codes interchanged. -/
-theorem dual_matrix_table_moments (A : Matrix I I F) (a b : ℕ) (hab : a+b ≤ Fintype.card I) :
-    (∑ w ∈ weightPairs I I, weightTable (dualWord A) w *
-      ((Fintype.card I - w.1).choose a * (Fintype.card I - w.2).choose b)) =
-    Fintype.card F ^ (Fintype.card I - (a+b)) *
-      ∑ w ∈ weightPairs I I, weightTable (graphWord A) w *
-        (extensions (Fintype.card I) a w.1 * extensions (Fintype.card I) b w.2) := by
-  classical
-  have h := matrix_table_moments A.transpose b a (by omega)
-  simp only [sum_by_weight] at h ⊢
-  simp only [dual_weights,transpose_transpose,Prod.fst_swap,Prod.snd_swap] at h ⊢
-  simpa only [Nat.add_comm b a,Nat.mul_comm] using h
 
 end JaegerMoment
 
@@ -972,70 +553,8 @@ open scoped BigOperators
 
 variable {F I : Type*} [Field F] [Fintype F] [DecidableEq F] [Fintype I] [DecidableEq I]
 
-private theorem support_singleton (i : I) (c : F) (hc : c ≠ 0) :
-    supportPositions (Pi.single i c : I → F) = {i} := by
-  ext j
-  by_cases h : j = i <;> simp [supportPositions, Pi.single_apply,h,hc]
 
-private theorem support_column (A : Matrix I I F) (i : I) (c : F) (hc : c ≠ 0) :
-    supportPositions (A.mulVec (Pi.single i c)) = supportPositions (A.col i) := by
-  rw [Matrix.mulVec_single]
-  ext j
-  rw [mem_supportPositions,mem_supportPositions]
-  change A j i * c ≠ 0 ↔ A j i ≠ 0
-  simp [hc]
 
-/-- The weight-one row counts the columns of each weight, with one input
-for each possible nonzero scalar on the chosen coordinate. -/
-theorem weight_one_columns (A : Matrix I I F) (j : ℕ) :
-    weightTable (graphWord A) (1,j) =
-      (univ.filter fun i => (supportPositions (A.col i)).card = j).card * (Fintype.card F-1) := by
-  classical
-  let X := {i : I // (supportPositions (A.col i)).card = j} × {c : F // c ≠ 0}
-  let Y := {v : I → F // blockWeights (graphWord A v) = (1,j)}
-  let f : X → Y := fun u => ⟨Pi.single u.1.val u.2.val, by
-    change ((supportPositions (Pi.single u.1.val u.2.val)).card,
-      (supportPositions (A.mulVec (Pi.single u.1.val u.2.val))).card) = _
-    rw [support_singleton _ _ u.2.property,card_singleton,support_column _ _ _ u.2.property,u.1.property]⟩
-  have hinj : Function.Injective f := by
-    rintro ⟨⟨i,hi⟩,⟨c,hc⟩⟩ ⟨⟨k,hk⟩,⟨d,hd⟩⟩ he
-    have hh : (Pi.single i c : I → F) = Pi.single k d := congrArg Subtype.val he
-    have hpos := congrArg supportPositions hh
-    rw [support_singleton _ _ hc,support_singleton _ _ hd,Finset.singleton_inj] at hpos
-    subst k
-    have hcd := congrFun hh i
-    simp at hcd
-    subst d
-    rfl
-  have hsurj : Function.Surjective f := by
-    rintro ⟨v,hv⟩
-    change ((supportPositions v).card,(supportPositions (A.mulVec v)).card) = (1,j) at hv
-    obtain ⟨h₁,h₂⟩ := Prod.mk.inj hv
-    obtain ⟨i,hi⟩ := Finset.card_eq_one.mp h₁
-    have hn : v i ≠ 0 := (mem_supportPositions _ _).mp (hi ▸ mem_singleton_self i)
-    have he : v = Pi.single i (v i) := by
-      funext k
-      by_cases hk : k = i
-      · subst k; simp
-      · have hz : v k = 0 := by
-          by_contra hh
-          have hmem := (mem_supportPositions _ _).mpr hh
-          rw [hi,mem_singleton] at hmem
-          exact hk hmem
-        simp [Pi.single_apply,hk,hz]
-    have hj : (supportPositions (A.col i)).card = j := by
-      rw [he,support_column _ _ _ hn] at h₂
-      exact h₂
-    exact ⟨(⟨i,hj⟩,⟨v i,hn⟩),Subtype.ext he.symm⟩
-  have sizes := Fintype.card_congr (Equiv.ofBijective f ⟨hinj,hsurj⟩)
-  change Fintype.card X = Fintype.card Y at sizes
-  unfold weightTable
-  rw [← Fintype.card_subtype,← Fintype.card_subtype]
-  change Fintype.card Y = _
-  rw [← sizes]
-  simp only [X,Fintype.card_prod]
-  congr 1
-  simpa using Fintype.card_subtype_compl (fun c : F => c = 0)
 
 end JaegerMoment
 
@@ -1049,54 +568,9 @@ open scoped BigOperators
 
 variable {F I : Type*} [Field F] [Fintype F] [DecidableEq F] [Fintype I] [DecidableEq I]
 
-/-- Normalizing the first nonzero coordinate leaves the output support unchanged. -/
-private theorem normalize_two_columns (A : Matrix I I F) (i k : I) (c d : F) (hc : c ≠ 0) :
-    supportPositions (A.mulVec (Pi.single i c + Pi.single k d)) =
-      supportPositions (A.col i + (d/c) • A.col k) := by
-  rw [Matrix.mulVec_add,Matrix.mulVec_single,Matrix.mulVec_single]
-  ext r
-  rw [mem_supportPositions,mem_supportPositions]
-  change (A r i*c + A r k*d ≠ 0) ↔ (A r i + (d/c)*A r k ≠ 0)
-  rw [show A r i*c + A r k*d = (A r i+(d/c)*A r k)*c by field_simp]
-  simp [hc]
 
-private abbrev nonzeroValue := {x : F // x ≠ 0}
 
-private def normalizePair :
-    (nonzeroValue (F:=F) × nonzeroValue (F:=F)) ≃
-      (nonzeroValue (F:=F) × nonzeroValue (F:=F)) where
-  toFun p := (p.1,⟨p.2.val/p.1.val,div_ne_zero p.2.property p.1.property⟩)
-  invFun p := (p.1,⟨p.2.val*p.1.val,mul_ne_zero p.2.property p.1.property⟩)
-  left_inv p := by ext <;> simp [p.1.property]
-  right_inv p := by ext <;> simp [p.1.property]
 
-/-- For each fixed pair of input coordinates, every nonzero cancellation ratio
-is represented by exactly q-1 pairs of nonzero coefficients. -/
-theorem column_pair_ratio_count (A : Matrix I I F) (i k : I) (j : ℕ) :
-    (univ.filter fun p : {c : F // c ≠ 0} × {c : F // c ≠ 0} =>
-      (supportPositions (A.mulVec (Pi.single i p.1.val + Pi.single k p.2.val))).card = j).card =
-    (Fintype.card F-1) * (univ.filter fun d : {c : F // c ≠ 0} =>
-      (supportPositions (A.col i + d.val • A.col k)).card = j).card := by
-  classical
-  let e := normalizePair (F:=F)
-  let P (p : nonzeroValue (F:=F) × nonzeroValue (F:=F)) :=
-    (supportPositions (A.mulVec (Pi.single i p.1.val + Pi.single k p.2.val))).card = j
-  let Q (d : nonzeroValue (F:=F)) := (supportPositions (A.col i + d.val • A.col k)).card = j
-  have eqv : {p // P p} ≃ {p : nonzeroValue (F:=F) × nonzeroValue (F:=F) // Q p.2} :=
-    e.subtypeEquiv fun p => by
-      dsimp [P,Q,e,normalizePair]
-      rw [normalize_two_columns _ _ _ _ _ p.1.property]
-  let separate : {p : nonzeroValue (F:=F) × nonzeroValue (F:=F) // Q p.2} ≃
-        nonzeroValue (F:=F) × {d // Q d} :=
-    { toFun := fun p => (p.val.1,⟨p.val.2,p.property⟩)
-      invFun := fun p => ⟨(p.1,p.2.val),p.2.property⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl }
-  have hq : Fintype.card (nonzeroValue (F:=F)) = Fintype.card F-1 := by
-    simpa [nonzeroValue] using Fintype.card_subtype_compl (fun c : F => c = 0)
-  rw [← Fintype.card_subtype,← Fintype.card_subtype]
-  change Fintype.card {p // P p} = _ * Fintype.card {d // Q d}
-  rw [Fintype.card_congr (eqv.trans separate),Fintype.card_prod,hq]
 
 end JaegerMoment
 
@@ -1108,33 +582,6 @@ open Finset
 
 variable {F I : Type*} [Field F] [Fintype F] [Fintype I] [DecidableEq I] [DecidableEq F]
 
-/-- Inside the union of two column supports, a coordinate vanishes at exactly
-the ratio prescribed by its two entries. -/
-theorem column_cancellations (u v : I → F) (c : F) :
-    (supportPositions (u + c • v)).card +
-      (univ.filter fun i => v i ≠ 0 ∧ -u i / v i = c).card =
-      (supportPositions u ∪ supportPositions v).card := by
-  classical
-  let S := supportPositions (u + c • v)
-  let T := univ.filter fun i => v i ≠ 0 ∧ -u i / v i = c
-  have cancel (i : I) (hv : v i ≠ 0) : (-u i / v i = c) ↔ u i + c*v i = 0 := by
-    rw [div_eq_iff hv]
-    constructor <;> intro h <;> linear_combination -h
-  have hS (i : I) : i ∈ S ↔ u i + c*v i ≠ 0 := by simp [S,supportPositions]
-  have hT (i : I) : i ∈ T ↔ v i ≠ 0 ∧ u i+c*v i = 0 := by
-    simp only [T,mem_filter,mem_univ,true_and]
-    by_cases hv : v i = 0
-    · simp [hv]
-    · simp [hv,cancel i hv]
-  have hdis : Disjoint S T := Finset.disjoint_left.mpr fun i hi ht =>
-    (hS i).mp hi ((hT i).mp ht).2
-  have hu : S ∪ T = supportPositions u ∪ supportPositions v := by
-    ext i
-    rw [mem_union,mem_union,hS,hT,mem_supportPositions,mem_supportPositions]
-    by_cases hv : v i = 0
-    · simp [hv]
-    · by_cases hs : u i + c*v i = 0 <;> simp [hv,hs]
-  rw [← hu,Finset.card_union_of_disjoint hdis]
 
 end JaegerMoment
 
@@ -1559,59 +1006,10 @@ abbrev Witness {n} (A : Mat n) :=
   ∃ x y, (∀ k, x k ≠ 0) ∧ (∀ k, y k ≠ 0) ∧ A.mulVec x = y
 abbrev Good (n : ℕ) := ∀ A : Mat n, IsUnit A.det → Witness A
 
-private theorem weighted_indicator (P : Prop) [Decidable P] (x : ℕ) :
-    ((if P then 1 else 0) : ℤ) * (x : ℤ) = ↑(x * (if P then 1 else 0 : ℕ)) := by
-  by_cases h : P <;> simp [h]
 
-theorem marg_valid {n} (A : Mat n) (ha : IsUnit A.det) (d f : Bool) (k : ℕ) :
-    Valid n (W A) (V A) (.marg d f k) := by
-  have h := four_matrix_marginals A ha k
-  simp only [Fintype.card_fin,ZMod.card] at h
-  obtain ⟨h0,h1,h2,h3⟩ := h
-  simp [marginal,weightPairs,mul_ite] at h0 h1 h2 h3
-  cases d <;> cases f <;>
-    simp [Valid,eval,coef,rhs,grid] <;>
-    first | exact_mod_cast h0 | exact_mod_cast h1 | exact_mod_cast h2 | exact_mod_cast h3
 
-private theorem moment_nat {n s t} (W V : Table)
-    (h : (∑ p ∈ grid n, W p * ((n-p.1).choose s * (n-p.2).choose t)) =
-      5^(n-(s+t)) * ∑ p ∈ grid n, V p * (extCount n s p.1 * extCount n t p.2)) :
-    (∑ p ∈ grid n, (↑((n-p.1).choose s * (n-p.2).choose t) : ℤ) * ↑(W p)) +
-    (∑ p ∈ grid n, -(↑(5^(n-(s+t))*(extCount n s p.1 * extCount n t p.2)) : ℤ) * ↑(V p)) = 0 := by
-  rw [Finset.mul_sum] at h
-  have hc := congrArg (fun a : ℕ => (a : ℤ)) h
-  push_cast at hc ⊢
-  simp only [neg_mul,Finset.sum_neg_distrib]
-  rw [← sub_eq_add_neg,sub_eq_zero]
-  convert hc using 1 <;> apply Finset.sum_congr rfl <;> intro p _ <;> ring
 
-theorem moment_valid {n} (A : Mat n) (d : Bool) (s t : ℕ) (hst : s+t ≤ n) :
-    Valid n (W A) (V A) (.moment d s t) := by
-  have hst' : s+t ≤ Fintype.card (Fin n) := by simpa using hst
-  cases d with
-  | false =>
-    have h := matrix_table_moments A s t hst'
-    simp only [Fintype.card_fin,ZMod.card] at h
-    have got := moment_nat (n:=n) (s:=s) (t:=t) (W A) (V A)
-      (by simpa only [grid,weightPairs,Fintype.card_fin,extCount,extensions] using h)
-    simpa only [Valid,eval,coef,rhs,Bool.false_eq_true,Bool.true_eq_false,if_true,if_false] using got
-  | true =>
-    have h := dual_matrix_table_moments A s t hst'
-    simp only [Fintype.card_fin,ZMod.card] at h
-    have got := moment_nat (n:=n) (s:=s) (t:=t) (V A) (W A)
-      (by simpa only [grid,weightPairs,Fintype.card_fin,extCount,extensions] using h)
-    rw [add_comm] at got
-    simpa only [Valid,eval,coef,rhs,Bool.false_eq_true,Bool.true_eq_false,if_true,if_false] using got
 
-theorem zero_valid {n} (A : Mat n) (d : Bool) (i j : ℕ)
-    (h : (if d then V A else W A) (i,j) = 0) :
-    Valid n (W A) (V A) (.zero d i j) := by
-  have hz (T : Table) (ht : T (i,j) = 0) :
-      ∑ p ∈ grid n, ((if p = (i,j) then 1 else 0 : ℤ) * ↑(T p)) = 0 := by
-    apply Finset.sum_eq_zero
-    intro p _
-    by_cases hp : p = (i,j) <;> simp [hp,ht]
-  cases d <;> simpa [Valid,eval,coef,rhs] using hz _ h
 
 end JaegerMatrix
 
@@ -1969,22 +1367,6 @@ end JaegerRectangle
 namespace JaegerMatrix
 open JaegerCounting JaegerMoment Finset Matrix
 
-theorem rectangle {n} (A : Mat n) (ha : IsUnit A.det) (no : ¬ Witness A)
-    (smaller : ∀ m < n, Good m) : Valid n (W A) (V A) (.zero false 3 3) := by
-  apply zero_valid
-  apply Finset.card_eq_zero.mpr
-  apply Finset.eq_empty_iff_forall_notMem.mpr
-  intro x hm
-  have eqn := (Finset.mem_filter.mp hm).2
-  change ((supportPositions x).card,(supportPositions (A.mulVec x)).card) = (3,3) at eqn
-  obtain ⟨hx,hy⟩ := Prod.mk.inj eqn
-  have cx : Fintype.card (JaegerMoving.Moving x) = 3 := by
-    simpa [JaegerMoving.Moving,Fintype.card_subtype,supportPositions] using hx
-  have cy : Fintype.card (JaegerMoving.Moving (A.mulVec x)) = 3 := by
-    simpa [JaegerMoving.Moving,Fintype.card_subtype,supportPositions] using hy
-  apply no
-  exact JaegerRectangle.transfer_rectangle A A⁻¹ (Matrix.mul_nonsing_inv A ha) x
-    (by omega) (by omega) (by simp [cx,cy,ZMod.card]) smaller
 
 end JaegerMatrix
 

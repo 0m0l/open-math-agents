@@ -159,15 +159,7 @@ theorem A123709_eq (n : ℕ) : A123709 n = cnt n := by
   intro k hk
   rw [Finset.mem_Icc] at hk
   rw [T_eq n k hk.1 hk.2]
-  constructor
-  · intro h he
-    apply h
-    rw [he]
-    simp
-  · intro h he
-    apply h
-    have : g n k - g n (k + 1) = 0 := by exact_mod_cast he
-    omega
+  simp [sub_eq_zero]
 
 theorem g_self (n : ℕ) (hn : 1 ≤ n) : g n n = 1 := by
   unfold g
@@ -285,35 +277,28 @@ theorem cnt_composite (n q : ℕ) (hn : 1 ≤ n) (hq : q.Prime) (hqn : q ∣ n)
     intro h
     have := Nat.le_of_dvd (by omega) h
     omega
-  have gnm : g n (n - 1) = 0 := by
+  -- Every proper divisor is at most a = n / p, since its cofactor is at least p.
+  have gap (k : ℕ) (hak : a < k) (hkn : k < n) : g n k = 0 := by
     apply g_not_dvd
-    intro h
-    have h1 : n - 1 ∣ n - (n - 1) := Nat.dvd_sub h (dvd_refl _)
-    have h2 : n - (n - 1) = 1 := by omega
-    rw [h2] at h1
-    have := Nat.dvd_one.mp h1
-    omega
+    rintro ⟨d, hd⟩
+    have hd2 : 2 ≤ d := by
+      by_contra! h
+      interval_cases d <;> simp_all
+    have hpd := hmin d hd2 ⟨k, hd.trans (Nat.mul_comm _ _)⟩
+    have : n < n := calc
+      n = p * a := ha
+      _ < p * k := Nat.mul_lt_mul_of_pos_left hak hp.pos
+      _ ≤ d * k := Nat.mul_le_mul_right k hpd
+      _ = n := (Nat.mul_comm _ _).trans hd.symm
+    exact (Nat.lt_irrefl n) this
+  have gnm : g n (n - 1) = 0 := gap _ (by omega) (by omega)
   have ga : g n a = -1 := by
     have := g_quot n p hn hp ⟨a, ha⟩
     rwa [hdivp] at this
   have gb : g n b = -1 := by
     have := g_quot n q hn hq ⟨b, hb⟩
     rwa [hdivq] at this
-  have ga1 : g n (a + 1) = 0 := by
-    apply g_not_dvd
-    rintro ⟨c, hc⟩
-    have hc0 : 1 ≤ c := by
-      rcases Nat.eq_zero_or_pos c with h | h
-      · subst h; omega
-      · exact h
-    by_cases hc1 : c = 1
-    · subst hc1; omega
-    · have hcp : p ≤ c := hmin c (by omega) ⟨a + 1, by rw [hc, Nat.mul_comm]⟩
-      have : p * a < (a + 1) * c := calc
-        p * a < p * (a + 1) := Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
-        _ = (a + 1) * p := Nat.mul_comm _ _
-        _ ≤ (a + 1) * c := Nat.mul_le_mul_left _ hcp
-      omega
+  have ga1 : g n (a + 1) = 0 := gap _ (by omega) (by omega)
   have gam : g n (a - 1) = 0 := by
     apply g_not_dvd
     intro h
@@ -400,73 +385,16 @@ theorem cnt_prime_pow (p e : ℕ) (hp : p.Prime) (he : 2 ≤ e) : cnt (p ^ e) = 
     rw [mem_changes, g_prime_pow p e k hp he, g_prime_pow p e (k + 1) hp he, hq]
     generalize p ^ e = n at *
     simp only [Finset.mem_insert, Finset.mem_singleton]
-    constructor
-    · rintro ⟨⟨h1, h2⟩, h3⟩
-      by_contra hcon
-      apply h3
-      rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
-    · intro h
-      rcases h with rfl | rfl | rfl | rfl
-      · refine ⟨by omega, ?_⟩
-        rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
-        decide
-      · refine ⟨by omega, ?_⟩
-        rw [if_neg (by omega), if_pos rfl, if_neg (by omega), if_neg (by omega)]
-        decide
-      · refine ⟨by omega, ?_⟩
-        rw [if_neg (by omega), if_neg (by omega), if_pos (by omega)]
-        decide
-      · refine ⟨by omega, ?_⟩
-        rw [if_pos rfl, if_neg (by omega), if_neg (by omega)]
-        decide
+    split_ifs <;> omega
   rw [hset]
   exact card4 _ _ _ _ (by omega) (by omega) (by omega)
 
-theorem mu6 : ArithmeticFunction.moebius 6 = 1 := by
-  have h : (6 : ℕ) = 2 * 3 := by norm_num
-  rw [h, ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime (by norm_num),
-    ArithmeticFunction.moebius_apply_prime Nat.prime_two,
-    ArithmeticFunction.moebius_apply_prime Nat.prime_three]
-  norm_num
-
+/-- The exceptional row has changes exactly at positions 1, 3, 5 and 6. -/
 theorem cnt_six : cnt 6 = 4 := by
-  have g1 : g 6 1 = 1 := by unfold g; simp [mu6]
-  have g2 : g 6 2 = -1 := by
-    unfold g
-    rw [if_pos (by norm_num)]
-    exact ArithmeticFunction.moebius_apply_prime Nat.prime_three
-  have g3 : g 6 3 = -1 := by
-    unfold g
-    rw [if_pos (by norm_num)]
-    exact ArithmeticFunction.moebius_apply_prime Nat.prime_two
-  have g4 : g 6 4 = 0 := g_not_dvd 6 4 (by norm_num)
-  have g5 : g 6 5 = 0 := g_not_dvd 6 5 (by norm_num)
-  have g6 : g 6 6 = 1 := g_self 6 (by norm_num)
-  have g7 : g 6 7 = 0 := g_not_dvd 6 7 (by norm_num)
+  have changes : (Finset.Icc 1 6).filter (fun k => g 6 k ≠ g 6 (k + 1)) = {1, 3, 5, 6} := by
+    decide +kernel
   unfold cnt
-  have hset : (Finset.Icc 1 6).filter (fun k => g 6 k ≠ g 6 (k + 1)) = {1, 3, 5, 6} := by
-    ext k
-    rw [mem_changes]
-    simp only [Finset.mem_insert, Finset.mem_singleton]
-    constructor
-    · rintro ⟨⟨h1, h2⟩, h3⟩
-      by_contra hcon
-      apply h3
-      have : k = 2 ∨ k = 4 := by omega
-      rcases this with rfl | rfl
-      · rw [g2, g3]
-      · rw [g4, g5]
-    · intro h
-      rcases h with rfl | rfl | rfl | rfl
-      · refine ⟨by omega, ?_⟩
-        rw [g1, g2]; decide
-      · refine ⟨by omega, ?_⟩
-        rw [g3, g4]; decide
-      · refine ⟨by omega, ?_⟩
-        rw [g5, g6]; decide
-      · refine ⟨by omega, ?_⟩
-        rw [g6, g7]; decide
-  rw [hset]
+  rw [changes]
   rfl
 
 /-- The proper prime powers. -/
@@ -510,93 +438,39 @@ theorem cnt_four_iff (n : ℕ) : cnt n = 4 ↔ (n = 6 ∨ PP n) := by
 theorem pp_small (k : ℕ) (hk : k < 8) : PP k ↔ k = 4 := by
   constructor
   · rintro ⟨p, e, hp, he, rfl⟩
-    have hp2 := hp.two_le
-    have h1 : p ^ 2 ≤ p ^ e := Nat.pow_le_pow_right (by omega) he
-    have hp3 : p < 3 := by
-      by_contra hcon
-      have : 3 ^ 2 ≤ p ^ 2 := Nat.pow_le_pow_left (by omega) 2
+    obtain rfl | hp' := eq_or_lt_of_le hp.two_le
+    · obtain rfl | he' := eq_or_lt_of_le he
+      · rfl
+      · have := Nat.pow_le_pow_right (by decide : 0 < 2) he'
+        omega
+    · have : 3 ^ 2 ≤ p ^ e :=
+        (Nat.pow_le_pow_left hp' 2).trans (Nat.pow_le_pow_right hp.pos he)
       omega
-    have hpe : p = 2 := by omega
-    subst hpe
-    have he3 : e < 3 := by
-      by_contra hcon
-      have : 2 ^ 3 ≤ 2 ^ e := Nat.pow_le_pow_right (by omega) (by omega)
-      omega
-    have : e = 2 := by omega
-    subst this
-    norm_num
   · rintro rfl
     exact ⟨2, 2, Nat.prime_two, le_rfl, by norm_num⟩
 
 theorem nth_eq (A B : ℕ → Prop) (hA : ∀ k, A k ↔ (k = 6 ∨ PP k)) (hB : ∀ k, B k ↔ (k = 1 ∨ PP k))
     (m : ℕ) (hm : 2 ≤ m) : Nat.nth A m = Nat.nth B m := by
   classical
-  have hAB : ∀ k, 7 ≤ k → (A k ↔ B k) := by
-    intro k hk
-    rw [hA, hB]
-    constructor
-    · rintro (h | h)
-      · omega
-      · exact Or.inr h
-    · rintro (h | h)
-      · omega
-      · exact Or.inr h
-  have hA6 : Nat.count A 6 = 1 := by
-    rw [Nat.count_eq_card_filter_range]
-    have : (Finset.range 6).filter A = {4} := by
-      ext k
-      rw [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton, hA]
-      constructor
-      · rintro ⟨h1, h2 | h2⟩
-        · omega
-        · exact (pp_small k (by omega)).mp h2
-      · rintro rfl
-        exact ⟨by omega, Or.inr ((pp_small 4 (by omega)).mpr rfl)⟩
-    rw [this]
-    rfl
-  have hA7 : Nat.count A 7 = 2 := by
-    rw [Nat.count_succ, hA6, if_pos ((hA 6).mpr (Or.inl rfl))]
-  have hB7 : Nat.count B 7 = 2 := by
-    rw [Nat.count_eq_card_filter_range]
-    have : (Finset.range 7).filter B = {1, 4} := by
-      ext k
-      rw [Finset.mem_filter, Finset.mem_range, Finset.mem_insert, Finset.mem_singleton, hB]
-      constructor
-      · rintro ⟨h1, h2 | h2⟩
-        · exact Or.inl h2
-        · exact Or.inr ((pp_small k (by omega)).mp h2)
-      · rintro (rfl | rfl)
-        · exact ⟨by omega, Or.inl rfl⟩
-        · exact ⟨by omega, Or.inr ((pp_small 4 (by omega)).mpr rfl)⟩
-    rw [this]
-    rfl
-  have hcount : ∀ x, 7 ≤ x → Nat.count A x = Nat.count B x := by
-    intro x hx
+  have hsmall : Nat.count A 7 = 2 ∧ Nat.count B 7 = 2 := by
+    norm_num [Nat.count, List.range_succ, hA, hB, pp_small]
+  have tail (k : ℕ) (hk : 7 ≤ k) : A k ↔ B k := by
+    simp [hA, hB, show k ≠ 6 by omega, show k ≠ 1 by omega]
+  have hcount (x : ℕ) (hx : 7 ≤ x) : Nat.count A x = Nat.count B x := by
     induction x, hx using Nat.le_induction with
-    | base => rw [hA7, hB7]
-    | succ x hx ih =>
-      rw [Nat.count_succ, Nat.count_succ, ih]
-      by_cases hb : B x
-      · rw [if_pos hb, if_pos ((hAB x hx).mpr hb)]
-      · rw [if_neg hb, if_neg (fun h => hb ((hAB x hx).mp h))]
+    | base => omega
+    | succ x hx ih => simp only [Nat.count_succ, ih, tail x hx]
   have hinf : (Set.ofPred A).Infinite := by
     apply Set.infinite_of_injective_forall_mem (f := fun e : ℕ => 2 ^ (e + 2))
-    · intro x y hxy
-      have := Nat.pow_right_injective (le_refl 2) hxy
-      omega
+    · exact (Nat.pow_right_injective (le_refl 2)).comp (add_left_injective 2)
     · intro e
       exact (hA _).mpr (Or.inr ⟨2, e + 2, Nat.prime_two, by omega, rfl⟩)
-  have hx : A (Nat.nth A m) := Nat.nth_mem_of_infinite hinf m
-  have hc : Nat.count A (Nat.nth A m) = m := Nat.count_nth_of_infinite hinf m
-  generalize Nat.nth A m = x at hx hc ⊢
-  have hx7 : 7 ≤ x := by
-    by_contra hcon
-    have := Nat.count_monotone A (show x ≤ 6 by omega)
-    omega
-  have hbx : B x := (hAB x hx7).mp hx
-  have := Nat.nth_count hbx
-  rw [← hcount x hx7, hc] at this
-  exact this.symm
+  let x := Nat.nth A m
+  have hx : 7 ≤ x := (Nat.count_le_iff_le_nth hinf).mp (by omega)
+  have hBx := (tail x hx).mp (Nat.nth_mem_of_infinite hinf m)
+  calc
+    x = Nat.nth B (Nat.count B x) := (Nat.nth_count hBx).symm
+    _ = _ := by rw [← hcount x hx, Nat.count_nth_of_infinite hinf]
 
 theorem main' : ∀ n : ℕ, 2 < n → a n = A025475 n := by
   intro n hn

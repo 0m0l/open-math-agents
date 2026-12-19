@@ -16,8 +16,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a026019.main := by
     · interval_cases n <;> norm_num [Nat.choose]
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-  rw [show m + 2 - 1 = m + 1 by omega, Nat.add_sub_cancel, tf, tf, tf, bf, bf, bf, show 3 * (m + 2) = 3 * m + 6 by ring,
-    show 3 * (m + 1) = 3 * m + 3 by ring, show 2 * (m + 2) = 2 * m + 4 by ring, show 2 * (m + 1) = 2 * m + 2 by ring]
+  rw [show m + 2 - 1 = m + 1 by omega, Nat.add_sub_cancel, tf, tf, tf, bf, bf, bf]
+  simp only [mul_add]
   push_cast [factorial_succ]
   field_simp
   ring

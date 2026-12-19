@@ -182,6 +182,9 @@ private lemma checked (mask fuel : Nat) (s : St) (ok : check mask fuel s = true)
         exact ih _ ok c hn (fitsL hn f ((show t = pick mask (rest s) by have := of_decide_eq_true bit; omega) ▸ hr))
       · exact bb _ (ih _ (Bool.and_eq_true_iff.mp ok).1) (ih _ (Bool.and_eq_true_iff.mp ok).2)
 
+private lemma ck {s : St} (m : Nat) (h : check m 70 s = true) : Closed s :=
+  checked m 70 s h
+
 private def initial : St := ⟨0,0x108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421,high⟩
 private def insertKnown (s : St) (p : Nat) :=
   if s.a.testBit (5*p) then left s p else {s with a := 0}
@@ -240,1025 +243,389 @@ private def s0 := initialCase [91, 103] [92, 93, 94, 95, 96, 97, 98, 99, 100, 10
 private def s1 := left s0 86
 private def s2 := left s1 88
 private def s3 := left s2 75
-private def s4 := left s3 105
 private def s5 := right s3 105
-private def s6 := left s5 108
-private def s7 := right s5 108
 private def s8 := right s2 75
-private def s9 := left s8 78
-private def s10 := right s8 78
 private def s11 := right s1 88
 private def s12 := left s11 90
 private def s13 := left s12 104
-private def s14 := left s13 85
 private def s15 := right s13 85
-private def s16 := left s15 109
 private def s17 := right s15 109
-private def s18 := left s17 113
-private def s19 := right s17 113
 private def s20 := right s12 104
 private def s21 := left s20 106
-private def s22 := left s21 85
 private def s23 := right s21 85
-private def s24 := left s23 105
-private def s25 := right s23 105
 private def s26 := right s20 106
-private def s27 := left s26 108
 private def s28 := right s26 108
-private def s29 := left s28 110
 private def s30 := right s28 110
 private def s31 := left s30 112
-private def s32 := left s31 107
 private def s33 := right s31 107
-private def s34 := left s33 113
 private def s35 := right s33 113
-private def s36 := left s35 119
 private def s37 := right s35 119
-private def s38 := left s37 122
 private def s39 := right s37 122
-private def s40 := left s39 125
-private def s41 := right s39 125
 private def s42 := right s30 112
-private def s43 := left s42 114
 private def s44 := right s42 114
 private def s45 := left s44 118
-private def s46 := left s45 80
-private def s47 := right s45 80
-private def s48 := right s44 118
 private def s49 := right s11 90
 private def s50 := left s49 104
 private def s51 := left s50 87
-private def s52 := left s51 109
-private def s53 := right s51 109
 private def s54 := right s50 87
-private def s55 := left s54 84
 private def s56 := right s54 84
 private def s57 := left s56 75
-private def s58 := left s57 108
-private def s59 := right s57 108
 private def s60 := right s56 75
 private def s61 := left s60 72
-private def s62 := left s61 108
 private def s63 := right s61 108
-private def s64 := left s63 111
-private def s65 := right s63 111
-private def s66 := right s60 72
 private def s67 := right s49 104
 private def s68 := left s67 106
-private def s69 := left s68 87
 private def s70 := right s68 87
 private def s71 := left s70 84
-private def s72 := left s71 89
 private def s73 := right s71 89
-private def s74 := left s73 105
-private def s75 := right s73 105
 private def s76 := right s70 84
-private def s77 := left s76 75
 private def s78 := right s76 75
-private def s79 := left s78 78
-private def s80 := right s78 78
 private def s81 := right s67 106
 private def s82 := left s81 108
-private def s83 := left s82 87
 private def s84 := right s82 87
-private def s85 := left s84 84
 private def s86 := right s84 84
 private def s87 := left s86 75
-private def s88 := left s87 49
 private def s89 := right s87 49
-private def s90 := left s89 54
-private def s91 := right s89 54
 private def s92 := right s86 75
-private def s93 := left s92 78
 private def s94 := right s92 78
 private def s95 := left s94 72
-private def s96 := left s95 85
-private def s97 := right s95 85
 private def s98 := right s94 72
-private def s99 := left s98 63
-private def s100 := right s98 63
 private def s101 := right s81 108
 private def s102 := left s101 110
-private def s103 := left s102 87
 private def s104 := right s102 87
-private def s105 := left s104 105
-private def s106 := right s104 105
 private def s107 := right s101 110
 private def s108 := left s107 112
-private def s109 := left s108 87
 private def s110 := right s108 87
 private def s111 := left s110 105
-private def s112 := left s111 84
 private def s113 := right s111 84
-private def s114 := left s113 75
 private def s115 := right s113 75
-private def s116 := left s115 78
 private def s117 := right s115 78
 private def s118 := left s117 72
-private def s119 := left s118 89
-private def s120 := right s118 89
-private def s121 := right s117 72
 private def s122 := right s110 105
-private def s123 := left s122 84
 private def s124 := right s122 84
-private def s125 := left s124 75
 private def s126 := right s124 75
-private def s127 := left s126 78
-private def s128 := right s126 78
 private def s129 := right s107 112
 private def s130 := left s129 114
 private def s131 := left s130 80
-private def s132 := left s131 87
 private def s133 := right s131 87
-private def s134 := left s133 105
 private def s135 := right s133 105
-private def s136 := left s135 84
 private def s137 := right s135 84
-private def s138 := left s137 75
-private def s139 := right s137 75
 private def s140 := right s130 80
-private def s141 := left s140 84
 private def s142 := right s140 84
 private def s143 := left s142 76
-private def s144 := left s143 116
-private def s145 := right s143 116
 private def s146 := right s142 76
 private def s147 := left s146 116
-private def s148 := left s147 72
-private def s149 := right s147 72
 private def s150 := right s146 116
 private def s151 := left s150 72
-private def s152 := left s151 124
-private def s153 := right s151 124
-private def s154 := right s150 72
-private def s155 := right s129 114
 private def s156 := right s0 86
 private def s157 := left s156 88
 private def s158 := left s157 104
-private def s159 := left s158 87
 private def s160 := right s158 87
 private def s161 := left s160 90
-private def s162 := left s161 81
 private def s163 := right s161 81
-private def s164 := left s163 109
-private def s165 := right s163 109
 private def s166 := right s160 90
 private def s167 := left s166 81
-private def s168 := left s167 84
 private def s169 := right s167 84
-private def s170 := left s169 108
-private def s171 := right s169 108
 private def s172 := right s166 81
-private def s173 := left s172 84
 private def s174 := right s172 84
-private def s175 := left s174 75
-private def s176 := right s174 75
 private def s177 := right s157 104
 private def s178 := left s177 106
 private def s179 := left s178 89
-private def s180 := left s179 81
-private def s181 := right s179 81
 private def s182 := right s178 89
-private def s183 := left s182 105
 private def s184 := right s182 105
-private def s185 := left s184 81
 private def s186 := right s184 81
-private def s187 := left s186 113
-private def s188 := right s186 113
 private def s189 := right s177 106
 private def s190 := left s189 108
-private def s191 := left s190 89
 private def s192 := right s190 89
 private def s193 := left s192 80
-private def s194 := left s193 107
-private def s195 := right s193 107
 private def s196 := right s192 80
-private def s197 := left s196 83
 private def s198 := right s196 83
-private def s199 := left s198 77
-private def s200 := right s198 77
 private def s201 := right s189 108
 private def s202 := left s201 110
 private def s203 := left s202 105
-private def s204 := left s203 89
 private def s205 := right s203 89
-private def s206 := left s205 80
-private def s207 := right s205 80
 private def s208 := right s202 105
-private def s209 := left s208 111
 private def s210 := right s208 111
 private def s211 := left s210 114
-private def s212 := left s211 89
 private def s213 := right s211 89
-private def s214 := left s213 109
-private def s215 := right s213 109
 private def s216 := right s210 114
 private def s217 := left s216 120
-private def s218 := left s217 87
-private def s219 := right s217 87
-private def s220 := right s216 120
 private def s221 := right s201 110
 private def s222 := left s221 112
-private def s223 := left s222 90
 private def s224 := right s222 90
-private def s225 := left s224 82
 private def s226 := right s224 82
-private def s227 := left s226 74
-private def s228 := right s226 74
 private def s229 := right s221 112
 private def s230 := left s229 114
 private def s231 := left s230 89
-private def s232 := left s231 105
 private def s233 := right s231 105
-private def s234 := left s233 80
-private def s235 := right s233 80
 private def s236 := right s230 89
-private def s237 := left s236 107
 private def s238 := right s236 107
 private def s239 := left s238 113
-private def s240 := left s239 80
 private def s241 := right s239 80
-private def s242 := left s241 83
-private def s243 := right s241 83
 private def s244 := right s238 113
 private def s245 := left s244 116
-private def s246 := left s245 80
-private def s247 := right s245 80
-private def s248 := right s244 116
 private def s249 := right s229 114
 private def s250 := left s249 116
-private def s251 := left s250 82
 private def s252 := right s250 82
-private def s253 := left s252 74
 private def s254 := right s252 74
-private def s255 := left s254 78
-private def s256 := right s254 78
-private def s257 := right s249 116
 private def s258 := right s156 88
 private def s259 := left s258 90
 private def s260 := left s259 104
 private def s261 := left s260 85
-private def s262 := left s261 83
 private def s263 := right s261 83
-private def s264 := left s263 74
 private def s265 := right s263 74
-private def s266 := left s265 68
 private def s267 := right s265 68
-private def s268 := left s267 71
 private def s269 := right s267 71
-private def s270 := left s269 62
-private def s271 := right s269 62
 private def s272 := right s260 85
 private def s273 := left s272 87
-private def s274 := left s273 80
 private def s275 := right s273 80
-private def s276 := left s275 74
-private def s277 := right s275 74
 private def s278 := right s272 87
 private def s279 := left s278 80
-private def s280 := left s279 81
 private def s281 := right s279 81
-private def s282 := left s281 73
-private def s283 := right s281 73
 private def s284 := right s278 80
 private def s285 := left s284 81
-private def s286 := left s285 83
 private def s287 := right s285 83
-private def s288 := left s287 74
 private def s289 := right s287 74
-private def s290 := left s289 68
 private def s291 := right s289 68
-private def s292 := left s291 62
-private def s293 := right s291 62
 private def s294 := right s284 81
 private def s295 := left s294 82
-private def s296 := left s295 69
-private def s297 := right s295 69
 private def s298 := right s294 82
-private def s299 := left s298 83
-private def s300 := right s298 83
 private def s301 := right s259 104
 private def s302 := left s301 107
-private def s303 := left s302 106
 private def s304 := right s302 106
 private def s305 := left s304 108
-private def s306 := left s305 85
-private def s307 := right s305 85
 private def s308 := right s304 108
-private def s309 := left s308 110
 private def s310 := right s308 110
 private def s311 := left s310 112
-private def s312 := left s311 80
 private def s313 := right s311 80
-private def s314 := left s313 83
-private def s315 := right s313 83
 private def s316 := right s310 112
-private def s317 := left s316 114
 private def s318 := right s316 114
 private def s319 := left s318 118
-private def s320 := left s319 117
-private def s321 := right s319 117
-private def s322 := right s318 118
 private def s323 := right s301 107
 private def s324 := left s323 80
 private def s325 := left s324 83
-private def s326 := left s325 110
 private def s327 := right s325 110
-private def s328 := left s327 113
-private def s329 := right s327 113
 private def s330 := right s324 83
 private def s331 := left s330 110
-private def s332 := left s331 81
 private def s333 := right s331 81
-private def s334 := left s333 73
 private def s335 := right s333 73
-private def s336 := left s335 61
 private def s337 := right s335 61
-private def s338 := left s337 65
-private def s339 := right s337 65
 private def s340 := right s330 110
 private def s341 := left s340 113
-private def s342 := left s341 106
 private def s343 := right s341 106
-private def s344 := left s343 112
-private def s345 := right s343 112
 private def s346 := right s340 113
 private def s347 := left s346 119
-private def s348 := left s347 81
-private def s349 := right s347 81
 private def s350 := right s346 119
 private def s351 := left s350 122
-private def s352 := left s351 108
-private def s353 := right s351 108
-private def s354 := right s350 122
 private def s355 := right s323 80
 private def s356 := left s355 83
-private def s357 := left s356 110
 private def s358 := right s356 110
-private def s359 := left s358 113
 private def s360 := right s358 113
 private def s361 := left s360 119
-private def s362 := left s361 106
 private def s363 := right s361 106
-private def s364 := left s363 108
-private def s365 := right s363 108
 private def s366 := right s360 119
 private def s367 := left s366 122
-private def s368 := left s367 108
-private def s369 := right s367 108
-private def s370 := right s366 122
 private def s371 := right s355 83
 private def s372 := left s371 110
 private def s373 := left s372 74
-private def s374 := left s373 84
-private def s375 := right s373 84
 private def s376 := right s372 74
 private def s377 := left s376 68
-private def s378 := left s377 84
 private def s379 := right s377 84
-private def s380 := left s379 108
-private def s381 := right s379 108
-private def s382 := right s376 68
 private def s383 := right s371 110
 private def s384 := left s383 113
 private def s385 := left s384 74
-private def s386 := left s385 112
-private def s387 := right s385 112
-private def s388 := right s384 74
-private def s389 := right s383 113
 private def s390 := right s258 90
 private def s391 := left s390 80
 private def s392 := left s391 104
 private def s393 := left s392 87
-private def s394 := left s393 85
-private def s395 := right s393 85
 private def s396 := right s392 87
 private def s397 := left s396 81
-private def s398 := left s397 108
 private def s399 := right s397 108
-private def s400 := left s399 111
 private def s401 := right s399 111
-private def s402 := left s401 114
-private def s403 := right s401 114
 private def s404 := right s396 81
-private def s405 := left s404 84
 private def s406 := right s404 84
-private def s407 := left s406 75
 private def s408 := right s406 75
 private def s409 := left s408 72
-private def s410 := left s409 108
-private def s411 := right s409 108
-private def s412 := right s408 72
 private def s413 := right s391 104
 private def s414 := left s413 106
 private def s415 := left s414 89
-private def s416 := left s415 81
-private def s417 := right s415 81
 private def s418 := right s414 89
 private def s419 := left s418 84
-private def s420 := left s419 85
 private def s421 := right s419 85
-private def s422 := left s421 105
-private def s423 := right s421 105
 private def s424 := right s418 84
 private def s425 := left s424 74
-private def s426 := left s425 87
 private def s427 := right s425 87
-private def s428 := left s427 105
-private def s429 := right s427 105
 private def s430 := right s424 74
 private def s431 := left s430 64
-private def s432 := left s431 114
-private def s433 := right s431 114
 private def s434 := right s430 64
 private def s435 := left s434 59
-private def s436 := left s435 114
-private def s437 := right s435 114
 private def s438 := right s434 59
-private def s439 := left s438 49
-private def s440 := right s438 49
 private def s441 := right s413 106
 private def s442 := left s441 82
-private def s443 := left s442 108
-private def s444 := right s442 108
 private def s445 := right s441 82
 private def s446 := left s445 84
-private def s447 := left s446 108
 private def s448 := right s446 108
 private def s449 := left s448 110
-private def s450 := left s449 105
-private def s451 := right s449 105
 private def s452 := right s448 110
 private def s453 := left s452 112
-private def s454 := left s453 74
-private def s455 := right s453 74
-private def s456 := right s452 112
 private def s457 := right s445 84
 private def s458 := left s457 108
-private def s459 := left s458 110
 private def s460 := right s458 110
 private def s461 := left s460 78
-private def s462 := left s461 89
 private def s463 := right s461 89
-private def s464 := left s463 107
 private def s465 := right s463 107
-private def s466 := left s465 116
-private def s467 := right s465 116
 private def s468 := right s460 78
 private def s469 := left s468 114
-private def s470 := left s469 70
-private def s471 := right s469 70
 private def s472 := right s468 114
-private def s473 := left s472 118
-private def s474 := right s472 118
-private def s475 := right s457 108
 private def s476 := right s390 80
 private def s477 := left s476 82
 private def s478 := left s477 104
 private def s479 := left s478 87
-private def s480 := left s479 74
 private def s481 := right s479 74
-private def s482 := left s481 68
-private def s483 := right s481 68
 private def s484 := right s478 87
 private def s485 := left s484 81
-private def s486 := left s485 108
 private def s487 := right s485 108
-private def s488 := left s487 111
 private def s489 := right s487 111
 private def s490 := left s489 114
-private def s491 := left s490 89
-private def s492 := right s490 89
 private def s493 := right s489 114
-private def s494 := left s493 120
-private def s495 := right s493 120
 private def s496 := right s484 81
 private def s497 := left s496 84
-private def s498 := left s497 89
-private def s499 := right s497 89
 private def s500 := right s496 84
 private def s501 := left s500 108
-private def s502 := left s501 75
 private def s503 := right s501 75
-private def s504 := left s503 69
-private def s505 := right s503 69
 private def s506 := right s500 108
 private def s507 := left s506 111
-private def s508 := left s507 75
 private def s509 := right s507 75
-private def s510 := left s509 69
-private def s511 := right s509 69
-private def s512 := right s506 111
 private def s513 := right s477 104
 private def s514 := left s513 106
-private def s515 := left s514 84
 private def s516 := right s514 84
-private def s517 := left s516 108
 private def s518 := right s516 108
-private def s519 := left s518 112
-private def s520 := right s518 112
 private def s521 := right s513 106
 private def s522 := left s521 84
-private def s523 := left s522 108
 private def s524 := right s522 108
 private def s525 := left s524 110
-private def s526 := left s525 89
 private def s527 := right s525 89
-private def s528 := left s527 74
-private def s529 := right s527 74
-private def s530 := right s524 110
 private def s531 := right s521 84
 private def s532 := left s531 108
 private def s533 := left s532 89
-private def s534 := left s533 81
 private def s535 := right s533 81
-private def s536 := left s535 78
 private def s537 := right s535 78
 private def s538 := left s537 69
-private def s539 := left s538 76
-private def s540 := right s538 76
-private def s541 := right s537 69
 private def s542 := right s532 89
-private def s543 := left s542 107
 private def s544 := right s542 107
-private def s545 := left s544 83
 private def s546 := right s544 83
-private def s547 := left s546 110
-private def s548 := right s546 110
 private def s549 := right s531 108
 private def s550 := left s549 110
-private def s551 := left s550 112
 private def s552 := right s550 112
-private def s553 := left s552 76
 private def s554 := right s552 76
-private def s555 := left s554 116
-private def s556 := right s554 116
-private def s557 := right s549 110
 private def s558 := right s476 82
 private def s559 := left s558 84
 private def s560 := left s559 104
 private def s561 := left s560 89
-private def s562 := left s561 106
-private def s563 := right s561 106
 private def s564 := right s560 89
-private def s565 := left s564 83
 private def s566 := right s564 83
 private def s567 := left s566 74
-private def s568 := left s567 87
-private def s569 := right s567 87
 private def s570 := right s566 74
-private def s571 := left s570 68
 private def s572 := right s570 68
-private def s573 := left s572 71
-private def s574 := right s572 71
 private def s575 := right s559 104
 private def s576 := left s575 106
-private def s577 := left s576 89
 private def s578 := right s576 89
-private def s579 := left s578 83
 private def s580 := right s578 83
-private def s581 := left s580 74
-private def s582 := right s580 74
 private def s583 := right s575 106
-private def s584 := left s583 108
 private def s585 := right s583 108
 private def s586 := left s585 110
 private def s587 := left s586 89
-private def s588 := left s587 107
-private def s589 := right s587 107
 private def s590 := right s586 89
-private def s591 := left s590 83
 private def s592 := right s590 83
 private def s593 := left s592 74
-private def s594 := left s593 87
-private def s595 := right s593 87
-private def s596 := right s592 74
 private def s597 := right s585 110
 private def s598 := left s597 112
 private def s599 := left s598 74
-private def s600 := left s599 89
-private def s601 := right s599 89
-private def s602 := right s598 74
-private def s603 := right s597 112
 private def s604 := right s558 84
 private def s605 := left s604 76
 private def s606 := left s605 104
 private def s607 := left s606 87
-private def s608 := left s607 74
-private def s609 := right s607 74
 private def s610 := right s606 87
 private def s611 := left s610 81
-private def s612 := left s611 108
 private def s613 := right s611 108
-private def s614 := left s613 111
-private def s615 := right s613 111
 private def s616 := right s610 81
-private def s617 := left s616 108
-private def s618 := right s616 108
-private def s619 := right s605 104
 private def s620 := right s604 76
 private def s621 := left s620 78
 private def s622 := left s621 106
-private def s623 := left s622 108
 private def s624 := right s622 108
 private def s625 := left s624 112
-private def s626 := left s625 68
-private def s627 := right s625 68
 private def s628 := right s624 112
 private def s629 := left s628 116
-private def s630 := left s629 68
-private def s631 := right s629 68
-private def s632 := right s628 116
-private def s633 := right s621 106
-private def s634 := right s620 78
-private theorem v4 : check r30 70 s4 = true := by decide +kernel
-private theorem v6 : check r28 70 s6 = true := by decide +kernel
-private theorem v7 : check r27 70 s7 = true := by decide +kernel
-private theorem v9 : check r28 70 s9 = true := by decide +kernel
-private theorem v10 : check r28 70 s10 = true := by decide +kernel
-private theorem v14 : check r44 70 s14 = true := by decide +kernel
-private theorem v16 : check r28 70 s16 = true := by decide +kernel
-private theorem v18 : check r44 70 s18 = true := by decide +kernel
-private theorem v19 : check r48 70 s19 = true := by decide +kernel
-private theorem v22 : check r28 70 s22 = true := by decide +kernel
-private theorem v24 : check r28 70 s24 = true := by decide +kernel
-private theorem v25 : check r25 70 s25 = true := by decide +kernel
-private theorem v27 : check r43 70 s27 = true := by decide +kernel
-private theorem v29 : check r29 70 s29 = true := by decide +kernel
-private theorem v32 : check r48 70 s32 = true := by decide +kernel
-private theorem v34 : check r27 70 s34 = true := by decide +kernel
-private theorem v36 : check r27 70 s36 = true := by decide +kernel
-private theorem v38 : check r27 70 s38 = true := by decide +kernel
-private theorem v40 : check r27 70 s40 = true := by decide +kernel
-private theorem v41 : check r29 70 s41 = true := by decide +kernel
-private theorem v43 : check r29 70 s43 = true := by decide +kernel
-private theorem v46 : check r27 70 s46 = true := by decide +kernel
-private theorem v47 : check r28 70 s47 = true := by decide +kernel
-private theorem v48 : check r1 70 s48 = true := by decide +kernel
-private theorem v52 : check r27 70 s52 = true := by decide +kernel
-private theorem v53 : check r25 70 s53 = true := by decide +kernel
-private theorem v55 : check r25 70 s55 = true := by decide +kernel
-private theorem v58 : check r48 70 s58 = true := by decide +kernel
-private theorem v59 : check r44 70 s59 = true := by decide +kernel
-private theorem v62 : check r27 70 s62 = true := by decide +kernel
-private theorem v64 : check r28 70 s64 = true := by decide +kernel
-private theorem v65 : check r30 70 s65 = true := by decide +kernel
-private theorem v66 : check r44 70 s66 = true := by decide +kernel
-private theorem v69 : check r29 70 s69 = true := by decide +kernel
-private theorem v72 : check r29 70 s72 = true := by decide +kernel
-private theorem v74 : check r48 70 s74 = true := by decide +kernel
-private theorem v75 : check r44 70 s75 = true := by decide +kernel
-private theorem v77 : check r28 70 s77 = true := by decide +kernel
-private theorem v79 : check r28 70 s79 = true := by decide +kernel
-private theorem v80 : check r28 70 s80 = true := by decide +kernel
-private theorem v83 : check r27 70 s83 = true := by decide +kernel
-private theorem v85 : check r28 70 s85 = true := by decide +kernel
-private theorem v88 : check r28 70 s88 = true := by decide +kernel
-private theorem v90 : check r48 70 s90 = true := by decide +kernel
-private theorem v91 : check r31 70 s91 = true := by decide +kernel
-private theorem v93 : check r29 70 s93 = true := by decide +kernel
-private theorem v96 : check r27 70 s96 = true := by decide +kernel
-private theorem v97 : check r30 70 s97 = true := by decide +kernel
-private theorem v99 : check r28 70 s99 = true := by decide +kernel
-private theorem v100 : check r44 70 s100 = true := by decide +kernel
-private theorem v103 : check r28 70 s103 = true := by decide +kernel
-private theorem v105 : check r29 70 s105 = true := by decide +kernel
-private theorem v106 : check r45 70 s106 = true := by decide +kernel
-private theorem v109 : check r27 70 s109 = true := by decide +kernel
-private theorem v112 : check r48 70 s112 = true := by decide +kernel
-private theorem v114 : check r45 70 s114 = true := by decide +kernel
-private theorem v116 : check r25 70 s116 = true := by decide +kernel
-private theorem v119 : check r25 70 s119 = true := by decide +kernel
-private theorem v120 : check r27 70 s120 = true := by decide +kernel
-private theorem v121 : check r28 70 s121 = true := by decide +kernel
-private theorem v123 : check r43 70 s123 = true := by decide +kernel
-private theorem v125 : check r28 70 s125 = true := by decide +kernel
-private theorem v127 : check r48 70 s127 = true := by decide +kernel
-private theorem v128 : check r29 70 s128 = true := by decide +kernel
-private theorem v132 : check r28 70 s132 = true := by decide +kernel
-private theorem v134 : check r28 70 s134 = true := by decide +kernel
-private theorem v136 : check r44 70 s136 = true := by decide +kernel
-private theorem v138 : check r30 70 s138 = true := by decide +kernel
-private theorem v139 : check r28 70 s139 = true := by decide +kernel
-private theorem v141 : check r29 70 s141 = true := by decide +kernel
-private theorem v144 : check r30 70 s144 = true := by decide +kernel
-private theorem v145 : check r27 70 s145 = true := by decide +kernel
-private theorem v148 : check r29 70 s148 = true := by decide +kernel
-private theorem v149 : check r28 70 s149 = true := by decide +kernel
-private theorem v152 : check r46 70 s152 = true := by decide +kernel
-private theorem v153 : check r25 70 s153 = true := by decide +kernel
-private theorem v154 : check r1 70 s154 = true := by decide +kernel
-private theorem v155 : check r1 70 s155 = true := by decide +kernel
-private theorem v159 : check r28 70 s159 = true := by decide +kernel
-private theorem v162 : check r27 70 s162 = true := by decide +kernel
-private theorem v164 : check r45 70 s164 = true := by decide +kernel
-private theorem v165 : check r27 70 s165 = true := by decide +kernel
-private theorem v168 : check r28 70 s168 = true := by decide +kernel
-private theorem v170 : check r27 70 s170 = true := by decide +kernel
-private theorem v171 : check r31 70 s171 = true := by decide +kernel
-private theorem v173 : check r28 70 s173 = true := by decide +kernel
-private theorem v175 : check r28 70 s175 = true := by decide +kernel
-private theorem v176 : check r28 70 s176 = true := by decide +kernel
-private theorem v180 : check r27 70 s180 = true := by decide +kernel
-private theorem v181 : check r30 70 s181 = true := by decide +kernel
-private theorem v183 : check r29 70 s183 = true := by decide +kernel
-private theorem v185 : check r28 70 s185 = true := by decide +kernel
-private theorem v187 : check r28 70 s187 = true := by decide +kernel
-private theorem v188 : check r28 70 s188 = true := by decide +kernel
-private theorem v191 : check r44 70 s191 = true := by decide +kernel
-private theorem v194 : check r28 70 s194 = true := by decide +kernel
-private theorem v195 : check r28 70 s195 = true := by decide +kernel
-private theorem v197 : check r27 70 s197 = true := by decide +kernel
-private theorem v199 : check r30 70 s199 = true := by decide +kernel
-private theorem v200 : check r27 70 s200 = true := by decide +kernel
-private theorem v204 : check r49 70 s204 = true := by decide +kernel
-private theorem v206 : check r45 70 s206 = true := by decide +kernel
-private theorem v207 : check r28 70 s207 = true := by decide +kernel
-private theorem v209 : check r27 70 s209 = true := by decide +kernel
-private theorem v212 : check r28 70 s212 = true := by decide +kernel
-private theorem v214 : check r45 70 s214 = true := by decide +kernel
-private theorem v215 : check r28 70 s215 = true := by decide +kernel
-private theorem v218 : check r27 70 s218 = true := by decide +kernel
-private theorem v219 : check r28 70 s219 = true := by decide +kernel
-private theorem v220 : check r29 70 s220 = true := by decide +kernel
-private theorem v223 : check r31 70 s223 = true := by decide +kernel
-private theorem v225 : check r29 70 s225 = true := by decide +kernel
-private theorem v227 : check r27 70 s227 = true := by decide +kernel
-private theorem v228 : check r25 70 s228 = true := by decide +kernel
-private theorem v232 : check r28 70 s232 = true := by decide +kernel
-private theorem v234 : check r43 70 s234 = true := by decide +kernel
-private theorem v235 : check r28 70 s235 = true := by decide +kernel
-private theorem v237 : check r27 70 s237 = true := by decide +kernel
-private theorem v240 : check r27 70 s240 = true := by decide +kernel
-private theorem v242 : check r28 70 s242 = true := by decide +kernel
-private theorem v243 : check r28 70 s243 = true := by decide +kernel
-private theorem v246 : check r27 70 s246 = true := by decide +kernel
-private theorem v247 : check r28 70 s247 = true := by decide +kernel
-private theorem v248 : check r47 70 s248 = true := by decide +kernel
-private theorem v251 : check r27 70 s251 = true := by decide +kernel
-private theorem v253 : check r29 70 s253 = true := by decide +kernel
-private theorem v255 : check r27 70 s255 = true := by decide +kernel
-private theorem v256 : check r29 70 s256 = true := by decide +kernel
-private theorem v257 : check r1 70 s257 = true := by decide +kernel
-private theorem v262 : check r27 70 s262 = true := by decide +kernel
-private theorem v264 : check r29 70 s264 = true := by decide +kernel
-private theorem v266 : check r29 70 s266 = true := by decide +kernel
-private theorem v268 : check r43 70 s268 = true := by decide +kernel
-private theorem v270 : check r43 70 s270 = true := by decide +kernel
-private theorem v271 : check r28 70 s271 = true := by decide +kernel
-private theorem v274 : check r31 70 s274 = true := by decide +kernel
-private theorem v276 : check r29 70 s276 = true := by decide +kernel
-private theorem v277 : check r48 70 s277 = true := by decide +kernel
-private theorem v280 : check r30 70 s280 = true := by decide +kernel
-private theorem v282 : check r25 70 s282 = true := by decide +kernel
-private theorem v283 : check r27 70 s283 = true := by decide +kernel
-private theorem v286 : check r25 70 s286 = true := by decide +kernel
-private theorem v288 : check r27 70 s288 = true := by decide +kernel
-private theorem v290 : check r29 70 s290 = true := by decide +kernel
-private theorem v292 : check r27 70 s292 = true := by decide +kernel
-private theorem v293 : check r25 70 s293 = true := by decide +kernel
-private theorem v296 : check r27 70 s296 = true := by decide +kernel
-private theorem v297 : check r25 70 s297 = true := by decide +kernel
-private theorem v299 : check r27 70 s299 = true := by decide +kernel
-private theorem v300 : check r28 70 s300 = true := by decide +kernel
-private theorem v303 : check r28 70 s303 = true := by decide +kernel
-private theorem v306 : check r27 70 s306 = true := by decide +kernel
-private theorem v307 : check r27 70 s307 = true := by decide +kernel
-private theorem v309 : check r47 70 s309 = true := by decide +kernel
-private theorem v312 : check r48 70 s312 = true := by decide +kernel
-private theorem v314 : check r48 70 s314 = true := by decide +kernel
-private theorem v315 : check r27 70 s315 = true := by decide +kernel
-private theorem v317 : check r48 70 s317 = true := by decide +kernel
-private theorem v320 : check r29 70 s320 = true := by decide +kernel
-private theorem v321 : check r31 70 s321 = true := by decide +kernel
-private theorem v322 : check r1 70 s322 = true := by decide +kernel
-private theorem v326 : check r29 70 s326 = true := by decide +kernel
-private theorem v328 : check r27 70 s328 = true := by decide +kernel
-private theorem v329 : check r43 70 s329 = true := by decide +kernel
-private theorem v332 : check r27 70 s332 = true := by decide +kernel
-private theorem v334 : check r27 70 s334 = true := by decide +kernel
-private theorem v336 : check r27 70 s336 = true := by decide +kernel
-private theorem v338 : check r28 70 s338 = true := by decide +kernel
-private theorem v339 : check r29 70 s339 = true := by decide +kernel
-private theorem v342 : check r27 70 s342 = true := by decide +kernel
-private theorem v344 : check r27 70 s344 = true := by decide +kernel
-private theorem v345 : check r27 70 s345 = true := by decide +kernel
-private theorem v348 : check r27 70 s348 = true := by decide +kernel
-private theorem v349 : check r27 70 s349 = true := by decide +kernel
-private theorem v352 : check r27 70 s352 = true := by decide +kernel
-private theorem v353 : check r27 70 s353 = true := by decide +kernel
-private theorem v354 : check r1 70 s354 = true := by decide +kernel
-private theorem v357 : check r29 70 s357 = true := by decide +kernel
-private theorem v359 : check r28 70 s359 = true := by decide +kernel
-private theorem v362 : check r27 70 s362 = true := by decide +kernel
-private theorem v364 : check r29 70 s364 = true := by decide +kernel
-private theorem v365 : check r46 70 s365 = true := by decide +kernel
-private theorem v368 : check r27 70 s368 = true := by decide +kernel
-private theorem v369 : check r25 70 s369 = true := by decide +kernel
-private theorem v370 : check r43 70 s370 = true := by decide +kernel
-private theorem v374 : check r47 70 s374 = true := by decide +kernel
-private theorem v375 : check r28 70 s375 = true := by decide +kernel
-private theorem v378 : check r25 70 s378 = true := by decide +kernel
-private theorem v380 : check r27 70 s380 = true := by decide +kernel
-private theorem v381 : check r27 70 s381 = true := by decide +kernel
-private theorem v382 : check r25 70 s382 = true := by decide +kernel
-private theorem v386 : check r27 70 s386 = true := by decide +kernel
-private theorem v387 : check r27 70 s387 = true := by decide +kernel
-private theorem v388 : check r28 70 s388 = true := by decide +kernel
-private theorem v389 : check r1 70 s389 = true := by decide +kernel
-private theorem v394 : check r27 70 s394 = true := by decide +kernel
-private theorem v395 : check r31 70 s395 = true := by decide +kernel
-private theorem v398 : check r43 70 s398 = true := by decide +kernel
-private theorem v400 : check r31 70 s400 = true := by decide +kernel
-private theorem v402 : check r31 70 s402 = true := by decide +kernel
-private theorem v403 : check r43 70 s403 = true := by decide +kernel
-private theorem v405 : check r29 70 s405 = true := by decide +kernel
-private theorem v407 : check r25 70 s407 = true := by decide +kernel
-private theorem v410 : check r27 70 s410 = true := by decide +kernel
-private theorem v411 : check r27 70 s411 = true := by decide +kernel
-private theorem v412 : check r44 70 s412 = true := by decide +kernel
-private theorem v416 : check r31 70 s416 = true := by decide +kernel
-private theorem v417 : check r28 70 s417 = true := by decide +kernel
-private theorem v420 : check r28 70 s420 = true := by decide +kernel
-private theorem v422 : check r46 70 s422 = true := by decide +kernel
-private theorem v423 : check r29 70 s423 = true := by decide +kernel
-private theorem v426 : check r30 70 s426 = true := by decide +kernel
-private theorem v428 : check r48 70 s428 = true := by decide +kernel
-private theorem v429 : check r27 70 s429 = true := by decide +kernel
-private theorem v432 : check r27 70 s432 = true := by decide +kernel
-private theorem v433 : check r27 70 s433 = true := by decide +kernel
-private theorem v436 : check r29 70 s436 = true := by decide +kernel
-private theorem v437 : check r28 70 s437 = true := by decide +kernel
-private theorem v439 : check r30 70 s439 = true := by decide +kernel
-private theorem v440 : check r44 70 s440 = true := by decide +kernel
-private theorem v443 : check r43 70 s443 = true := by decide +kernel
-private theorem v444 : check r27 70 s444 = true := by decide +kernel
-private theorem v447 : check r47 70 s447 = true := by decide +kernel
-private theorem v450 : check r25 70 s450 = true := by decide +kernel
-private theorem v451 : check r29 70 s451 = true := by decide +kernel
-private theorem v454 : check r30 70 s454 = true := by decide +kernel
-private theorem v455 : check r43 70 s455 = true := by decide +kernel
-private theorem v456 : check r1 70 s456 = true := by decide +kernel
-private theorem v459 : check r27 70 s459 = true := by decide +kernel
-private theorem v462 : check r44 70 s462 = true := by decide +kernel
-private theorem v464 : check r28 70 s464 = true := by decide +kernel
-private theorem v466 : check r43 70 s466 = true := by decide +kernel
-private theorem v467 : check r27 70 s467 = true := by decide +kernel
-private theorem v470 : check r27 70 s470 = true := by decide +kernel
-private theorem v471 : check r47 70 s471 = true := by decide +kernel
-private theorem v473 : check r29 70 s473 = true := by decide +kernel
-private theorem v474 : check r29 70 s474 = true := by decide +kernel
-private theorem v475 : check r1 70 s475 = true := by decide +kernel
-private theorem v480 : check r48 70 s480 = true := by decide +kernel
-private theorem v482 : check r48 70 s482 = true := by decide +kernel
-private theorem v483 : check r48 70 s483 = true := by decide +kernel
-private theorem v486 : check r28 70 s486 = true := by decide +kernel
-private theorem v488 : check r47 70 s488 = true := by decide +kernel
-private theorem v491 : check r43 70 s491 = true := by decide +kernel
-private theorem v492 : check r29 70 s492 = true := by decide +kernel
-private theorem v494 : check r25 70 s494 = true := by decide +kernel
-private theorem v495 : check r27 70 s495 = true := by decide +kernel
-private theorem v498 : check r29 70 s498 = true := by decide +kernel
-private theorem v499 : check r27 70 s499 = true := by decide +kernel
-private theorem v502 : check r28 70 s502 = true := by decide +kernel
-private theorem v504 : check r46 70 s504 = true := by decide +kernel
-private theorem v505 : check r28 70 s505 = true := by decide +kernel
-private theorem v508 : check r28 70 s508 = true := by decide +kernel
-private theorem v510 : check r27 70 s510 = true := by decide +kernel
-private theorem v511 : check r29 70 s511 = true := by decide +kernel
-private theorem v512 : check r29 70 s512 = true := by decide +kernel
-private theorem v515 : check r28 70 s515 = true := by decide +kernel
-private theorem v517 : check r43 70 s517 = true := by decide +kernel
-private theorem v519 : check r28 70 s519 = true := by decide +kernel
-private theorem v520 : check r45 70 s520 = true := by decide +kernel
-private theorem v523 : check r29 70 s523 = true := by decide +kernel
-private theorem v526 : check r27 70 s526 = true := by decide +kernel
-private theorem v528 : check r27 70 s528 = true := by decide +kernel
-private theorem v529 : check r27 70 s529 = true := by decide +kernel
-private theorem v530 : check r29 70 s530 = true := by decide +kernel
-private theorem v534 : check r47 70 s534 = true := by decide +kernel
-private theorem v536 : check r43 70 s536 = true := by decide +kernel
-private theorem v539 : check r29 70 s539 = true := by decide +kernel
-private theorem v540 : check r27 70 s540 = true := by decide +kernel
-private theorem v541 : check r28 70 s541 = true := by decide +kernel
-private theorem v543 : check r27 70 s543 = true := by decide +kernel
-private theorem v545 : check r31 70 s545 = true := by decide +kernel
-private theorem v547 : check r47 70 s547 = true := by decide +kernel
-private theorem v548 : check r27 70 s548 = true := by decide +kernel
-private theorem v551 : check r25 70 s551 = true := by decide +kernel
-private theorem v553 : check r28 70 s553 = true := by decide +kernel
-private theorem v555 : check r29 70 s555 = true := by decide +kernel
-private theorem v556 : check r28 70 s556 = true := by decide +kernel
-private theorem v557 : check r1 70 s557 = true := by decide +kernel
-private theorem v562 : check r28 70 s562 = true := by decide +kernel
-private theorem v563 : check r50 70 s563 = true := by decide +kernel
-private theorem v565 : check r28 70 s565 = true := by decide +kernel
-private theorem v568 : check r27 70 s568 = true := by decide +kernel
-private theorem v569 : check r28 70 s569 = true := by decide +kernel
-private theorem v571 : check r29 70 s571 = true := by decide +kernel
-private theorem v573 : check r27 70 s573 = true := by decide +kernel
-private theorem v574 : check r28 70 s574 = true := by decide +kernel
-private theorem v577 : check r27 70 s577 = true := by decide +kernel
-private theorem v579 : check r28 70 s579 = true := by decide +kernel
-private theorem v581 : check r27 70 s581 = true := by decide +kernel
-private theorem v582 : check r31 70 s582 = true := by decide +kernel
-private theorem v584 : check r29 70 s584 = true := by decide +kernel
-private theorem v588 : check r48 70 s588 = true := by decide +kernel
-private theorem v589 : check r27 70 s589 = true := by decide +kernel
-private theorem v591 : check r44 70 s591 = true := by decide +kernel
-private theorem v594 : check r29 70 s594 = true := by decide +kernel
-private theorem v595 : check r28 70 s595 = true := by decide +kernel
-private theorem v596 : check r28 70 s596 = true := by decide +kernel
-private theorem v600 : check r29 70 s600 = true := by decide +kernel
-private theorem v601 : check r29 70 s601 = true := by decide +kernel
-private theorem v602 : check r28 70 s602 = true := by decide +kernel
-private theorem v603 : check r1 70 s603 = true := by decide +kernel
-private theorem v608 : check r25 70 s608 = true := by decide +kernel
-private theorem v609 : check r27 70 s609 = true := by decide +kernel
-private theorem v612 : check r29 70 s612 = true := by decide +kernel
-private theorem v614 : check r28 70 s614 = true := by decide +kernel
-private theorem v615 : check r29 70 s615 = true := by decide +kernel
-private theorem v617 : check r28 70 s617 = true := by decide +kernel
-private theorem v618 : check r43 70 s618 = true := by decide +kernel
-private theorem v619 : check r1 70 s619 = true := by decide +kernel
-private theorem v623 : check r30 70 s623 = true := by decide +kernel
-private theorem v626 : check r29 70 s626 = true := by decide +kernel
-private theorem v627 : check r29 70 s627 = true := by decide +kernel
-private theorem v630 : check r30 70 s630 = true := by decide +kernel
-private theorem v631 : check r45 70 s631 = true := by decide +kernel
-private theorem v632 : check r28 70 s632 = true := by decide +kernel
-private theorem v633 : check r1 70 s633 = true := by decide +kernel
-private theorem v634 : check r1 70 s634 = true := by decide +kernel
-private theorem h5 : Closed s5 := bb 108 (checked _ _ _ v6) (checked _ _ _ v7)
-private theorem h3 : Closed s3 := bb 105 (checked _ _ _ v4) h5
-private theorem h8 : Closed s8 := bb 78 (checked _ _ _ v9) (checked _ _ _ v10)
+private theorem h5 : Closed s5 := bb 108 (ck r28 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h3 : Closed s3 := bb 105 (ck r30 (by decide +kernel)) h5
+private theorem h8 : Closed s8 := bb 78 (ck r28 (by decide +kernel)) (ck r28 (by decide +kernel))
 private theorem h2 : Closed s2 := bb 75 h3 h8
-private theorem h17 : Closed s17 := bb 113 (checked _ _ _ v18) (checked _ _ _ v19)
-private theorem h15 : Closed s15 := bb 109 (checked _ _ _ v16) h17
-private theorem h13 : Closed s13 := bb 85 (checked _ _ _ v14) h15
-private theorem h23 : Closed s23 := bb 105 (checked _ _ _ v24) (checked _ _ _ v25)
-private theorem h21 : Closed s21 := bb 85 (checked _ _ _ v22) h23
-private theorem h39 : Closed s39 := bb 125 (checked _ _ _ v40) (checked _ _ _ v41)
-private theorem h37 : Closed s37 := bb 122 (checked _ _ _ v38) h39
-private theorem h35 : Closed s35 := bb 119 (checked _ _ _ v36) h37
-private theorem h33 : Closed s33 := bb 113 (checked _ _ _ v34) h35
-private theorem h31 : Closed s31 := bb 107 (checked _ _ _ v32) h33
-private theorem h45 : Closed s45 := bb 80 (checked _ _ _ v46) (checked _ _ _ v47)
-private theorem h44 : Closed s44 := bb 118 h45 (checked _ _ _ v48)
-private theorem h42 : Closed s42 := bb 114 (checked _ _ _ v43) h44
+private theorem h17 : Closed s17 := bb 113 (ck r44 (by decide +kernel)) (ck r48 (by decide +kernel))
+private theorem h15 : Closed s15 := bb 109 (ck r28 (by decide +kernel)) h17
+private theorem h13 : Closed s13 := bb 85 (ck r44 (by decide +kernel)) h15
+private theorem h23 : Closed s23 := bb 105 (ck r28 (by decide +kernel)) (ck r25 (by decide +kernel))
+private theorem h21 : Closed s21 := bb 85 (ck r28 (by decide +kernel)) h23
+private theorem h39 : Closed s39 := bb 125 (ck r27 (by decide +kernel)) (ck r29 (by decide +kernel))
+private theorem h37 : Closed s37 := bb 122 (ck r27 (by decide +kernel)) h39
+private theorem h35 : Closed s35 := bb 119 (ck r27 (by decide +kernel)) h37
+private theorem h33 : Closed s33 := bb 113 (ck r27 (by decide +kernel)) h35
+private theorem h31 : Closed s31 := bb 107 (ck r48 (by decide +kernel)) h33
+private theorem h45 : Closed s45 := bb 80 (ck r27 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h44 : Closed s44 := bb 118 h45 (ck r1 (by decide +kernel))
+private theorem h42 : Closed s42 := bb 114 (ck r29 (by decide +kernel)) h44
 private theorem h30 : Closed s30 := bb 112 h31 h42
-private theorem h28 : Closed s28 := bb 110 (checked _ _ _ v29) h30
-private theorem h26 : Closed s26 := bb 108 (checked _ _ _ v27) h28
+private theorem h28 : Closed s28 := bb 110 (ck r29 (by decide +kernel)) h30
+private theorem h26 : Closed s26 := bb 108 (ck r43 (by decide +kernel)) h28
 private theorem h20 : Closed s20 := bb 106 h21 h26
 private theorem h12 : Closed s12 := bb 104 h13 h20
-private theorem h51 : Closed s51 := bb 109 (checked _ _ _ v52) (checked _ _ _ v53)
-private theorem h57 : Closed s57 := bb 108 (checked _ _ _ v58) (checked _ _ _ v59)
-private theorem h63 : Closed s63 := bb 111 (checked _ _ _ v64) (checked _ _ _ v65)
-private theorem h61 : Closed s61 := bb 108 (checked _ _ _ v62) h63
-private theorem h60 : Closed s60 := bb 72 h61 (checked _ _ _ v66)
+private theorem h51 : Closed s51 := bb 109 (ck r27 (by decide +kernel)) (ck r25 (by decide +kernel))
+private theorem h57 : Closed s57 := bb 108 (ck r48 (by decide +kernel)) (ck r44 (by decide +kernel))
+private theorem h63 : Closed s63 := bb 111 (ck r28 (by decide +kernel)) (ck r30 (by decide +kernel))
+private theorem h61 : Closed s61 := bb 108 (ck r27 (by decide +kernel)) h63
+private theorem h60 : Closed s60 := bb 72 h61 (ck r44 (by decide +kernel))
 private theorem h56 : Closed s56 := bb 75 h57 h60
-private theorem h54 : Closed s54 := bb 84 (checked _ _ _ v55) h56
+private theorem h54 : Closed s54 := bb 84 (ck r25 (by decide +kernel)) h56
 private theorem h50 : Closed s50 := bb 87 h51 h54
-private theorem h73 : Closed s73 := bb 105 (checked _ _ _ v74) (checked _ _ _ v75)
-private theorem h71 : Closed s71 := bb 89 (checked _ _ _ v72) h73
-private theorem h78 : Closed s78 := bb 78 (checked _ _ _ v79) (checked _ _ _ v80)
-private theorem h76 : Closed s76 := bb 75 (checked _ _ _ v77) h78
+private theorem h73 : Closed s73 := bb 105 (ck r48 (by decide +kernel)) (ck r44 (by decide +kernel))
+private theorem h71 : Closed s71 := bb 89 (ck r29 (by decide +kernel)) h73
+private theorem h78 : Closed s78 := bb 78 (ck r28 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h76 : Closed s76 := bb 75 (ck r28 (by decide +kernel)) h78
 private theorem h70 : Closed s70 := bb 84 h71 h76
-private theorem h68 : Closed s68 := bb 87 (checked _ _ _ v69) h70
-private theorem h89 : Closed s89 := bb 54 (checked _ _ _ v90) (checked _ _ _ v91)
-private theorem h87 : Closed s87 := bb 49 (checked _ _ _ v88) h89
-private theorem h95 : Closed s95 := bb 85 (checked _ _ _ v96) (checked _ _ _ v97)
-private theorem h98 : Closed s98 := bb 63 (checked _ _ _ v99) (checked _ _ _ v100)
+private theorem h68 : Closed s68 := bb 87 (ck r29 (by decide +kernel)) h70
+private theorem h89 : Closed s89 := bb 54 (ck r48 (by decide +kernel)) (ck r31 (by decide +kernel))
+private theorem h87 : Closed s87 := bb 49 (ck r28 (by decide +kernel)) h89
+private theorem h95 : Closed s95 := bb 85 (ck r27 (by decide +kernel)) (ck r30 (by decide +kernel))
+private theorem h98 : Closed s98 := bb 63 (ck r28 (by decide +kernel)) (ck r44 (by decide +kernel))
 private theorem h94 : Closed s94 := bb 72 h95 h98
-private theorem h92 : Closed s92 := bb 78 (checked _ _ _ v93) h94
+private theorem h92 : Closed s92 := bb 78 (ck r29 (by decide +kernel)) h94
 private theorem h86 : Closed s86 := bb 75 h87 h92
-private theorem h84 : Closed s84 := bb 84 (checked _ _ _ v85) h86
-private theorem h82 : Closed s82 := bb 87 (checked _ _ _ v83) h84
-private theorem h104 : Closed s104 := bb 105 (checked _ _ _ v105) (checked _ _ _ v106)
-private theorem h102 : Closed s102 := bb 87 (checked _ _ _ v103) h104
-private theorem h118 : Closed s118 := bb 89 (checked _ _ _ v119) (checked _ _ _ v120)
-private theorem h117 : Closed s117 := bb 72 h118 (checked _ _ _ v121)
-private theorem h115 : Closed s115 := bb 78 (checked _ _ _ v116) h117
-private theorem h113 : Closed s113 := bb 75 (checked _ _ _ v114) h115
-private theorem h111 : Closed s111 := bb 84 (checked _ _ _ v112) h113
-private theorem h126 : Closed s126 := bb 78 (checked _ _ _ v127) (checked _ _ _ v128)
-private theorem h124 : Closed s124 := bb 75 (checked _ _ _ v125) h126
-private theorem h122 : Closed s122 := bb 84 (checked _ _ _ v123) h124
+private theorem h84 : Closed s84 := bb 84 (ck r28 (by decide +kernel)) h86
+private theorem h82 : Closed s82 := bb 87 (ck r27 (by decide +kernel)) h84
+private theorem h104 : Closed s104 := bb 105 (ck r29 (by decide +kernel)) (ck r45 (by decide +kernel))
+private theorem h102 : Closed s102 := bb 87 (ck r28 (by decide +kernel)) h104
+private theorem h118 : Closed s118 := bb 89 (ck r25 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h117 : Closed s117 := bb 72 h118 (ck r28 (by decide +kernel))
+private theorem h115 : Closed s115 := bb 78 (ck r25 (by decide +kernel)) h117
+private theorem h113 : Closed s113 := bb 75 (ck r45 (by decide +kernel)) h115
+private theorem h111 : Closed s111 := bb 84 (ck r48 (by decide +kernel)) h113
+private theorem h126 : Closed s126 := bb 78 (ck r48 (by decide +kernel)) (ck r29 (by decide +kernel))
+private theorem h124 : Closed s124 := bb 75 (ck r28 (by decide +kernel)) h126
+private theorem h122 : Closed s122 := bb 84 (ck r43 (by decide +kernel)) h124
 private theorem h110 : Closed s110 := bb 105 h111 h122
-private theorem h108 : Closed s108 := bb 87 (checked _ _ _ v109) h110
-private theorem h137 : Closed s137 := bb 75 (checked _ _ _ v138) (checked _ _ _ v139)
-private theorem h135 : Closed s135 := bb 84 (checked _ _ _ v136) h137
-private theorem h133 : Closed s133 := bb 105 (checked _ _ _ v134) h135
-private theorem h131 : Closed s131 := bb 87 (checked _ _ _ v132) h133
-private theorem h143 : Closed s143 := bb 116 (checked _ _ _ v144) (checked _ _ _ v145)
-private theorem h147 : Closed s147 := bb 72 (checked _ _ _ v148) (checked _ _ _ v149)
-private theorem h151 : Closed s151 := bb 124 (checked _ _ _ v152) (checked _ _ _ v153)
-private theorem h150 : Closed s150 := bb 72 h151 (checked _ _ _ v154)
+private theorem h108 : Closed s108 := bb 87 (ck r27 (by decide +kernel)) h110
+private theorem h137 : Closed s137 := bb 75 (ck r30 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h135 : Closed s135 := bb 84 (ck r44 (by decide +kernel)) h137
+private theorem h133 : Closed s133 := bb 105 (ck r28 (by decide +kernel)) h135
+private theorem h131 : Closed s131 := bb 87 (ck r28 (by decide +kernel)) h133
+private theorem h143 : Closed s143 := bb 116 (ck r30 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h147 : Closed s147 := bb 72 (ck r29 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h151 : Closed s151 := bb 124 (ck r46 (by decide +kernel)) (ck r25 (by decide +kernel))
+private theorem h150 : Closed s150 := bb 72 h151 (ck r1 (by decide +kernel))
 private theorem h146 : Closed s146 := bb 116 h147 h150
 private theorem h142 : Closed s142 := bb 76 h143 h146
-private theorem h140 : Closed s140 := bb 84 (checked _ _ _ v141) h142
+private theorem h140 : Closed s140 := bb 84 (ck r29 (by decide +kernel)) h142
 private theorem h130 : Closed s130 := bb 80 h131 h140
-private theorem h129 : Closed s129 := bb 114 h130 (checked _ _ _ v155)
+private theorem h129 : Closed s129 := bb 114 h130 (ck r1 (by decide +kernel))
 private theorem h107 : Closed s107 := bb 112 h108 h129
 private theorem h101 : Closed s101 := bb 110 h102 h107
 private theorem h81 : Closed s81 := bb 108 h82 h101
@@ -1266,239 +633,239 @@ private theorem h67 : Closed s67 := bb 106 h68 h81
 private theorem h49 : Closed s49 := bb 104 h50 h67
 private theorem h11 : Closed s11 := bb 90 h12 h49
 private theorem h1 : Closed s1 := bb 88 h2 h11
-private theorem h163 : Closed s163 := bb 109 (checked _ _ _ v164) (checked _ _ _ v165)
-private theorem h161 : Closed s161 := bb 81 (checked _ _ _ v162) h163
-private theorem h169 : Closed s169 := bb 108 (checked _ _ _ v170) (checked _ _ _ v171)
-private theorem h167 : Closed s167 := bb 84 (checked _ _ _ v168) h169
-private theorem h174 : Closed s174 := bb 75 (checked _ _ _ v175) (checked _ _ _ v176)
-private theorem h172 : Closed s172 := bb 84 (checked _ _ _ v173) h174
+private theorem h163 : Closed s163 := bb 109 (ck r45 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h161 : Closed s161 := bb 81 (ck r27 (by decide +kernel)) h163
+private theorem h169 : Closed s169 := bb 108 (ck r27 (by decide +kernel)) (ck r31 (by decide +kernel))
+private theorem h167 : Closed s167 := bb 84 (ck r28 (by decide +kernel)) h169
+private theorem h174 : Closed s174 := bb 75 (ck r28 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h172 : Closed s172 := bb 84 (ck r28 (by decide +kernel)) h174
 private theorem h166 : Closed s166 := bb 81 h167 h172
 private theorem h160 : Closed s160 := bb 90 h161 h166
-private theorem h158 : Closed s158 := bb 87 (checked _ _ _ v159) h160
-private theorem h179 : Closed s179 := bb 81 (checked _ _ _ v180) (checked _ _ _ v181)
-private theorem h186 : Closed s186 := bb 113 (checked _ _ _ v187) (checked _ _ _ v188)
-private theorem h184 : Closed s184 := bb 81 (checked _ _ _ v185) h186
-private theorem h182 : Closed s182 := bb 105 (checked _ _ _ v183) h184
+private theorem h158 : Closed s158 := bb 87 (ck r28 (by decide +kernel)) h160
+private theorem h179 : Closed s179 := bb 81 (ck r27 (by decide +kernel)) (ck r30 (by decide +kernel))
+private theorem h186 : Closed s186 := bb 113 (ck r28 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h184 : Closed s184 := bb 81 (ck r28 (by decide +kernel)) h186
+private theorem h182 : Closed s182 := bb 105 (ck r29 (by decide +kernel)) h184
 private theorem h178 : Closed s178 := bb 89 h179 h182
-private theorem h193 : Closed s193 := bb 107 (checked _ _ _ v194) (checked _ _ _ v195)
-private theorem h198 : Closed s198 := bb 77 (checked _ _ _ v199) (checked _ _ _ v200)
-private theorem h196 : Closed s196 := bb 83 (checked _ _ _ v197) h198
+private theorem h193 : Closed s193 := bb 107 (ck r28 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h198 : Closed s198 := bb 77 (ck r30 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h196 : Closed s196 := bb 83 (ck r27 (by decide +kernel)) h198
 private theorem h192 : Closed s192 := bb 80 h193 h196
-private theorem h190 : Closed s190 := bb 89 (checked _ _ _ v191) h192
-private theorem h205 : Closed s205 := bb 80 (checked _ _ _ v206) (checked _ _ _ v207)
-private theorem h203 : Closed s203 := bb 89 (checked _ _ _ v204) h205
-private theorem h213 : Closed s213 := bb 109 (checked _ _ _ v214) (checked _ _ _ v215)
-private theorem h211 : Closed s211 := bb 89 (checked _ _ _ v212) h213
-private theorem h217 : Closed s217 := bb 87 (checked _ _ _ v218) (checked _ _ _ v219)
-private theorem h216 : Closed s216 := bb 120 h217 (checked _ _ _ v220)
+private theorem h190 : Closed s190 := bb 89 (ck r44 (by decide +kernel)) h192
+private theorem h205 : Closed s205 := bb 80 (ck r45 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h203 : Closed s203 := bb 89 (ck r49 (by decide +kernel)) h205
+private theorem h213 : Closed s213 := bb 109 (ck r45 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h211 : Closed s211 := bb 89 (ck r28 (by decide +kernel)) h213
+private theorem h217 : Closed s217 := bb 87 (ck r27 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h216 : Closed s216 := bb 120 h217 (ck r29 (by decide +kernel))
 private theorem h210 : Closed s210 := bb 114 h211 h216
-private theorem h208 : Closed s208 := bb 111 (checked _ _ _ v209) h210
+private theorem h208 : Closed s208 := bb 111 (ck r27 (by decide +kernel)) h210
 private theorem h202 : Closed s202 := bb 105 h203 h208
-private theorem h226 : Closed s226 := bb 74 (checked _ _ _ v227) (checked _ _ _ v228)
-private theorem h224 : Closed s224 := bb 82 (checked _ _ _ v225) h226
-private theorem h222 : Closed s222 := bb 90 (checked _ _ _ v223) h224
-private theorem h233 : Closed s233 := bb 80 (checked _ _ _ v234) (checked _ _ _ v235)
-private theorem h231 : Closed s231 := bb 105 (checked _ _ _ v232) h233
-private theorem h241 : Closed s241 := bb 83 (checked _ _ _ v242) (checked _ _ _ v243)
-private theorem h239 : Closed s239 := bb 80 (checked _ _ _ v240) h241
-private theorem h245 : Closed s245 := bb 80 (checked _ _ _ v246) (checked _ _ _ v247)
-private theorem h244 : Closed s244 := bb 116 h245 (checked _ _ _ v248)
+private theorem h226 : Closed s226 := bb 74 (ck r27 (by decide +kernel)) (ck r25 (by decide +kernel))
+private theorem h224 : Closed s224 := bb 82 (ck r29 (by decide +kernel)) h226
+private theorem h222 : Closed s222 := bb 90 (ck r31 (by decide +kernel)) h224
+private theorem h233 : Closed s233 := bb 80 (ck r43 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h231 : Closed s231 := bb 105 (ck r28 (by decide +kernel)) h233
+private theorem h241 : Closed s241 := bb 83 (ck r28 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h239 : Closed s239 := bb 80 (ck r27 (by decide +kernel)) h241
+private theorem h245 : Closed s245 := bb 80 (ck r27 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h244 : Closed s244 := bb 116 h245 (ck r47 (by decide +kernel))
 private theorem h238 : Closed s238 := bb 113 h239 h244
-private theorem h236 : Closed s236 := bb 107 (checked _ _ _ v237) h238
+private theorem h236 : Closed s236 := bb 107 (ck r27 (by decide +kernel)) h238
 private theorem h230 : Closed s230 := bb 89 h231 h236
-private theorem h254 : Closed s254 := bb 78 (checked _ _ _ v255) (checked _ _ _ v256)
-private theorem h252 : Closed s252 := bb 74 (checked _ _ _ v253) h254
-private theorem h250 : Closed s250 := bb 82 (checked _ _ _ v251) h252
-private theorem h249 : Closed s249 := bb 116 h250 (checked _ _ _ v257)
+private theorem h254 : Closed s254 := bb 78 (ck r27 (by decide +kernel)) (ck r29 (by decide +kernel))
+private theorem h252 : Closed s252 := bb 74 (ck r29 (by decide +kernel)) h254
+private theorem h250 : Closed s250 := bb 82 (ck r27 (by decide +kernel)) h252
+private theorem h249 : Closed s249 := bb 116 h250 (ck r1 (by decide +kernel))
 private theorem h229 : Closed s229 := bb 114 h230 h249
 private theorem h221 : Closed s221 := bb 112 h222 h229
 private theorem h201 : Closed s201 := bb 110 h202 h221
 private theorem h189 : Closed s189 := bb 108 h190 h201
 private theorem h177 : Closed s177 := bb 106 h178 h189
 private theorem h157 : Closed s157 := bb 104 h158 h177
-private theorem h269 : Closed s269 := bb 62 (checked _ _ _ v270) (checked _ _ _ v271)
-private theorem h267 : Closed s267 := bb 71 (checked _ _ _ v268) h269
-private theorem h265 : Closed s265 := bb 68 (checked _ _ _ v266) h267
-private theorem h263 : Closed s263 := bb 74 (checked _ _ _ v264) h265
-private theorem h261 : Closed s261 := bb 83 (checked _ _ _ v262) h263
-private theorem h275 : Closed s275 := bb 74 (checked _ _ _ v276) (checked _ _ _ v277)
-private theorem h273 : Closed s273 := bb 80 (checked _ _ _ v274) h275
-private theorem h281 : Closed s281 := bb 73 (checked _ _ _ v282) (checked _ _ _ v283)
-private theorem h279 : Closed s279 := bb 81 (checked _ _ _ v280) h281
-private theorem h291 : Closed s291 := bb 62 (checked _ _ _ v292) (checked _ _ _ v293)
-private theorem h289 : Closed s289 := bb 68 (checked _ _ _ v290) h291
-private theorem h287 : Closed s287 := bb 74 (checked _ _ _ v288) h289
-private theorem h285 : Closed s285 := bb 83 (checked _ _ _ v286) h287
-private theorem h295 : Closed s295 := bb 69 (checked _ _ _ v296) (checked _ _ _ v297)
-private theorem h298 : Closed s298 := bb 83 (checked _ _ _ v299) (checked _ _ _ v300)
+private theorem h269 : Closed s269 := bb 62 (ck r43 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h267 : Closed s267 := bb 71 (ck r43 (by decide +kernel)) h269
+private theorem h265 : Closed s265 := bb 68 (ck r29 (by decide +kernel)) h267
+private theorem h263 : Closed s263 := bb 74 (ck r29 (by decide +kernel)) h265
+private theorem h261 : Closed s261 := bb 83 (ck r27 (by decide +kernel)) h263
+private theorem h275 : Closed s275 := bb 74 (ck r29 (by decide +kernel)) (ck r48 (by decide +kernel))
+private theorem h273 : Closed s273 := bb 80 (ck r31 (by decide +kernel)) h275
+private theorem h281 : Closed s281 := bb 73 (ck r25 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h279 : Closed s279 := bb 81 (ck r30 (by decide +kernel)) h281
+private theorem h291 : Closed s291 := bb 62 (ck r27 (by decide +kernel)) (ck r25 (by decide +kernel))
+private theorem h289 : Closed s289 := bb 68 (ck r29 (by decide +kernel)) h291
+private theorem h287 : Closed s287 := bb 74 (ck r27 (by decide +kernel)) h289
+private theorem h285 : Closed s285 := bb 83 (ck r25 (by decide +kernel)) h287
+private theorem h295 : Closed s295 := bb 69 (ck r27 (by decide +kernel)) (ck r25 (by decide +kernel))
+private theorem h298 : Closed s298 := bb 83 (ck r27 (by decide +kernel)) (ck r28 (by decide +kernel))
 private theorem h294 : Closed s294 := bb 82 h295 h298
 private theorem h284 : Closed s284 := bb 81 h285 h294
 private theorem h278 : Closed s278 := bb 80 h279 h284
 private theorem h272 : Closed s272 := bb 87 h273 h278
 private theorem h260 : Closed s260 := bb 85 h261 h272
-private theorem h305 : Closed s305 := bb 85 (checked _ _ _ v306) (checked _ _ _ v307)
-private theorem h313 : Closed s313 := bb 83 (checked _ _ _ v314) (checked _ _ _ v315)
-private theorem h311 : Closed s311 := bb 80 (checked _ _ _ v312) h313
-private theorem h319 : Closed s319 := bb 117 (checked _ _ _ v320) (checked _ _ _ v321)
-private theorem h318 : Closed s318 := bb 118 h319 (checked _ _ _ v322)
-private theorem h316 : Closed s316 := bb 114 (checked _ _ _ v317) h318
+private theorem h305 : Closed s305 := bb 85 (ck r27 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h313 : Closed s313 := bb 83 (ck r48 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h311 : Closed s311 := bb 80 (ck r48 (by decide +kernel)) h313
+private theorem h319 : Closed s319 := bb 117 (ck r29 (by decide +kernel)) (ck r31 (by decide +kernel))
+private theorem h318 : Closed s318 := bb 118 h319 (ck r1 (by decide +kernel))
+private theorem h316 : Closed s316 := bb 114 (ck r48 (by decide +kernel)) h318
 private theorem h310 : Closed s310 := bb 112 h311 h316
-private theorem h308 : Closed s308 := bb 110 (checked _ _ _ v309) h310
+private theorem h308 : Closed s308 := bb 110 (ck r47 (by decide +kernel)) h310
 private theorem h304 : Closed s304 := bb 108 h305 h308
-private theorem h302 : Closed s302 := bb 106 (checked _ _ _ v303) h304
-private theorem h327 : Closed s327 := bb 113 (checked _ _ _ v328) (checked _ _ _ v329)
-private theorem h325 : Closed s325 := bb 110 (checked _ _ _ v326) h327
-private theorem h337 : Closed s337 := bb 65 (checked _ _ _ v338) (checked _ _ _ v339)
-private theorem h335 : Closed s335 := bb 61 (checked _ _ _ v336) h337
-private theorem h333 : Closed s333 := bb 73 (checked _ _ _ v334) h335
-private theorem h331 : Closed s331 := bb 81 (checked _ _ _ v332) h333
-private theorem h343 : Closed s343 := bb 112 (checked _ _ _ v344) (checked _ _ _ v345)
-private theorem h341 : Closed s341 := bb 106 (checked _ _ _ v342) h343
-private theorem h347 : Closed s347 := bb 81 (checked _ _ _ v348) (checked _ _ _ v349)
-private theorem h351 : Closed s351 := bb 108 (checked _ _ _ v352) (checked _ _ _ v353)
-private theorem h350 : Closed s350 := bb 122 h351 (checked _ _ _ v354)
+private theorem h302 : Closed s302 := bb 106 (ck r28 (by decide +kernel)) h304
+private theorem h327 : Closed s327 := bb 113 (ck r27 (by decide +kernel)) (ck r43 (by decide +kernel))
+private theorem h325 : Closed s325 := bb 110 (ck r29 (by decide +kernel)) h327
+private theorem h337 : Closed s337 := bb 65 (ck r28 (by decide +kernel)) (ck r29 (by decide +kernel))
+private theorem h335 : Closed s335 := bb 61 (ck r27 (by decide +kernel)) h337
+private theorem h333 : Closed s333 := bb 73 (ck r27 (by decide +kernel)) h335
+private theorem h331 : Closed s331 := bb 81 (ck r27 (by decide +kernel)) h333
+private theorem h343 : Closed s343 := bb 112 (ck r27 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h341 : Closed s341 := bb 106 (ck r27 (by decide +kernel)) h343
+private theorem h347 : Closed s347 := bb 81 (ck r27 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h351 : Closed s351 := bb 108 (ck r27 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h350 : Closed s350 := bb 122 h351 (ck r1 (by decide +kernel))
 private theorem h346 : Closed s346 := bb 119 h347 h350
 private theorem h340 : Closed s340 := bb 113 h341 h346
 private theorem h330 : Closed s330 := bb 110 h331 h340
 private theorem h324 : Closed s324 := bb 83 h325 h330
-private theorem h363 : Closed s363 := bb 108 (checked _ _ _ v364) (checked _ _ _ v365)
-private theorem h361 : Closed s361 := bb 106 (checked _ _ _ v362) h363
-private theorem h367 : Closed s367 := bb 108 (checked _ _ _ v368) (checked _ _ _ v369)
-private theorem h366 : Closed s366 := bb 122 h367 (checked _ _ _ v370)
+private theorem h363 : Closed s363 := bb 108 (ck r29 (by decide +kernel)) (ck r46 (by decide +kernel))
+private theorem h361 : Closed s361 := bb 106 (ck r27 (by decide +kernel)) h363
+private theorem h367 : Closed s367 := bb 108 (ck r27 (by decide +kernel)) (ck r25 (by decide +kernel))
+private theorem h366 : Closed s366 := bb 122 h367 (ck r43 (by decide +kernel))
 private theorem h360 : Closed s360 := bb 119 h361 h366
-private theorem h358 : Closed s358 := bb 113 (checked _ _ _ v359) h360
-private theorem h356 : Closed s356 := bb 110 (checked _ _ _ v357) h358
-private theorem h373 : Closed s373 := bb 84 (checked _ _ _ v374) (checked _ _ _ v375)
-private theorem h379 : Closed s379 := bb 108 (checked _ _ _ v380) (checked _ _ _ v381)
-private theorem h377 : Closed s377 := bb 84 (checked _ _ _ v378) h379
-private theorem h376 : Closed s376 := bb 68 h377 (checked _ _ _ v382)
+private theorem h358 : Closed s358 := bb 113 (ck r28 (by decide +kernel)) h360
+private theorem h356 : Closed s356 := bb 110 (ck r29 (by decide +kernel)) h358
+private theorem h373 : Closed s373 := bb 84 (ck r47 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h379 : Closed s379 := bb 108 (ck r27 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h377 : Closed s377 := bb 84 (ck r25 (by decide +kernel)) h379
+private theorem h376 : Closed s376 := bb 68 h377 (ck r25 (by decide +kernel))
 private theorem h372 : Closed s372 := bb 74 h373 h376
-private theorem h385 : Closed s385 := bb 112 (checked _ _ _ v386) (checked _ _ _ v387)
-private theorem h384 : Closed s384 := bb 74 h385 (checked _ _ _ v388)
-private theorem h383 : Closed s383 := bb 113 h384 (checked _ _ _ v389)
+private theorem h385 : Closed s385 := bb 112 (ck r27 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h384 : Closed s384 := bb 74 h385 (ck r28 (by decide +kernel))
+private theorem h383 : Closed s383 := bb 113 h384 (ck r1 (by decide +kernel))
 private theorem h371 : Closed s371 := bb 110 h372 h383
 private theorem h355 : Closed s355 := bb 83 h356 h371
 private theorem h323 : Closed s323 := bb 80 h324 h355
 private theorem h301 : Closed s301 := bb 107 h302 h323
 private theorem h259 : Closed s259 := bb 104 h260 h301
-private theorem h393 : Closed s393 := bb 85 (checked _ _ _ v394) (checked _ _ _ v395)
-private theorem h401 : Closed s401 := bb 114 (checked _ _ _ v402) (checked _ _ _ v403)
-private theorem h399 : Closed s399 := bb 111 (checked _ _ _ v400) h401
-private theorem h397 : Closed s397 := bb 108 (checked _ _ _ v398) h399
-private theorem h409 : Closed s409 := bb 108 (checked _ _ _ v410) (checked _ _ _ v411)
-private theorem h408 : Closed s408 := bb 72 h409 (checked _ _ _ v412)
-private theorem h406 : Closed s406 := bb 75 (checked _ _ _ v407) h408
-private theorem h404 : Closed s404 := bb 84 (checked _ _ _ v405) h406
+private theorem h393 : Closed s393 := bb 85 (ck r27 (by decide +kernel)) (ck r31 (by decide +kernel))
+private theorem h401 : Closed s401 := bb 114 (ck r31 (by decide +kernel)) (ck r43 (by decide +kernel))
+private theorem h399 : Closed s399 := bb 111 (ck r31 (by decide +kernel)) h401
+private theorem h397 : Closed s397 := bb 108 (ck r43 (by decide +kernel)) h399
+private theorem h409 : Closed s409 := bb 108 (ck r27 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h408 : Closed s408 := bb 72 h409 (ck r44 (by decide +kernel))
+private theorem h406 : Closed s406 := bb 75 (ck r25 (by decide +kernel)) h408
+private theorem h404 : Closed s404 := bb 84 (ck r29 (by decide +kernel)) h406
 private theorem h396 : Closed s396 := bb 81 h397 h404
 private theorem h392 : Closed s392 := bb 87 h393 h396
-private theorem h415 : Closed s415 := bb 81 (checked _ _ _ v416) (checked _ _ _ v417)
-private theorem h421 : Closed s421 := bb 105 (checked _ _ _ v422) (checked _ _ _ v423)
-private theorem h419 : Closed s419 := bb 85 (checked _ _ _ v420) h421
-private theorem h427 : Closed s427 := bb 105 (checked _ _ _ v428) (checked _ _ _ v429)
-private theorem h425 : Closed s425 := bb 87 (checked _ _ _ v426) h427
-private theorem h431 : Closed s431 := bb 114 (checked _ _ _ v432) (checked _ _ _ v433)
-private theorem h435 : Closed s435 := bb 114 (checked _ _ _ v436) (checked _ _ _ v437)
-private theorem h438 : Closed s438 := bb 49 (checked _ _ _ v439) (checked _ _ _ v440)
+private theorem h415 : Closed s415 := bb 81 (ck r31 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h421 : Closed s421 := bb 105 (ck r46 (by decide +kernel)) (ck r29 (by decide +kernel))
+private theorem h419 : Closed s419 := bb 85 (ck r28 (by decide +kernel)) h421
+private theorem h427 : Closed s427 := bb 105 (ck r48 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h425 : Closed s425 := bb 87 (ck r30 (by decide +kernel)) h427
+private theorem h431 : Closed s431 := bb 114 (ck r27 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h435 : Closed s435 := bb 114 (ck r29 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h438 : Closed s438 := bb 49 (ck r30 (by decide +kernel)) (ck r44 (by decide +kernel))
 private theorem h434 : Closed s434 := bb 59 h435 h438
 private theorem h430 : Closed s430 := bb 64 h431 h434
 private theorem h424 : Closed s424 := bb 74 h425 h430
 private theorem h418 : Closed s418 := bb 84 h419 h424
 private theorem h414 : Closed s414 := bb 89 h415 h418
-private theorem h442 : Closed s442 := bb 108 (checked _ _ _ v443) (checked _ _ _ v444)
-private theorem h449 : Closed s449 := bb 105 (checked _ _ _ v450) (checked _ _ _ v451)
-private theorem h453 : Closed s453 := bb 74 (checked _ _ _ v454) (checked _ _ _ v455)
-private theorem h452 : Closed s452 := bb 112 h453 (checked _ _ _ v456)
+private theorem h442 : Closed s442 := bb 108 (ck r43 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h449 : Closed s449 := bb 105 (ck r25 (by decide +kernel)) (ck r29 (by decide +kernel))
+private theorem h453 : Closed s453 := bb 74 (ck r30 (by decide +kernel)) (ck r43 (by decide +kernel))
+private theorem h452 : Closed s452 := bb 112 h453 (ck r1 (by decide +kernel))
 private theorem h448 : Closed s448 := bb 110 h449 h452
-private theorem h446 : Closed s446 := bb 108 (checked _ _ _ v447) h448
-private theorem h465 : Closed s465 := bb 116 (checked _ _ _ v466) (checked _ _ _ v467)
-private theorem h463 : Closed s463 := bb 107 (checked _ _ _ v464) h465
-private theorem h461 : Closed s461 := bb 89 (checked _ _ _ v462) h463
-private theorem h469 : Closed s469 := bb 70 (checked _ _ _ v470) (checked _ _ _ v471)
-private theorem h472 : Closed s472 := bb 118 (checked _ _ _ v473) (checked _ _ _ v474)
+private theorem h446 : Closed s446 := bb 108 (ck r47 (by decide +kernel)) h448
+private theorem h465 : Closed s465 := bb 116 (ck r43 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h463 : Closed s463 := bb 107 (ck r28 (by decide +kernel)) h465
+private theorem h461 : Closed s461 := bb 89 (ck r44 (by decide +kernel)) h463
+private theorem h469 : Closed s469 := bb 70 (ck r27 (by decide +kernel)) (ck r47 (by decide +kernel))
+private theorem h472 : Closed s472 := bb 118 (ck r29 (by decide +kernel)) (ck r29 (by decide +kernel))
 private theorem h468 : Closed s468 := bb 114 h469 h472
 private theorem h460 : Closed s460 := bb 78 h461 h468
-private theorem h458 : Closed s458 := bb 110 (checked _ _ _ v459) h460
-private theorem h457 : Closed s457 := bb 108 h458 (checked _ _ _ v475)
+private theorem h458 : Closed s458 := bb 110 (ck r27 (by decide +kernel)) h460
+private theorem h457 : Closed s457 := bb 108 h458 (ck r1 (by decide +kernel))
 private theorem h445 : Closed s445 := bb 84 h446 h457
 private theorem h441 : Closed s441 := bb 82 h442 h445
 private theorem h413 : Closed s413 := bb 106 h414 h441
 private theorem h391 : Closed s391 := bb 104 h392 h413
-private theorem h481 : Closed s481 := bb 68 (checked _ _ _ v482) (checked _ _ _ v483)
-private theorem h479 : Closed s479 := bb 74 (checked _ _ _ v480) h481
-private theorem h490 : Closed s490 := bb 89 (checked _ _ _ v491) (checked _ _ _ v492)
-private theorem h493 : Closed s493 := bb 120 (checked _ _ _ v494) (checked _ _ _ v495)
+private theorem h481 : Closed s481 := bb 68 (ck r48 (by decide +kernel)) (ck r48 (by decide +kernel))
+private theorem h479 : Closed s479 := bb 74 (ck r48 (by decide +kernel)) h481
+private theorem h490 : Closed s490 := bb 89 (ck r43 (by decide +kernel)) (ck r29 (by decide +kernel))
+private theorem h493 : Closed s493 := bb 120 (ck r25 (by decide +kernel)) (ck r27 (by decide +kernel))
 private theorem h489 : Closed s489 := bb 114 h490 h493
-private theorem h487 : Closed s487 := bb 111 (checked _ _ _ v488) h489
-private theorem h485 : Closed s485 := bb 108 (checked _ _ _ v486) h487
-private theorem h497 : Closed s497 := bb 89 (checked _ _ _ v498) (checked _ _ _ v499)
-private theorem h503 : Closed s503 := bb 69 (checked _ _ _ v504) (checked _ _ _ v505)
-private theorem h501 : Closed s501 := bb 75 (checked _ _ _ v502) h503
-private theorem h509 : Closed s509 := bb 69 (checked _ _ _ v510) (checked _ _ _ v511)
-private theorem h507 : Closed s507 := bb 75 (checked _ _ _ v508) h509
-private theorem h506 : Closed s506 := bb 111 h507 (checked _ _ _ v512)
+private theorem h487 : Closed s487 := bb 111 (ck r47 (by decide +kernel)) h489
+private theorem h485 : Closed s485 := bb 108 (ck r28 (by decide +kernel)) h487
+private theorem h497 : Closed s497 := bb 89 (ck r29 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h503 : Closed s503 := bb 69 (ck r46 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h501 : Closed s501 := bb 75 (ck r28 (by decide +kernel)) h503
+private theorem h509 : Closed s509 := bb 69 (ck r27 (by decide +kernel)) (ck r29 (by decide +kernel))
+private theorem h507 : Closed s507 := bb 75 (ck r28 (by decide +kernel)) h509
+private theorem h506 : Closed s506 := bb 111 h507 (ck r29 (by decide +kernel))
 private theorem h500 : Closed s500 := bb 108 h501 h506
 private theorem h496 : Closed s496 := bb 84 h497 h500
 private theorem h484 : Closed s484 := bb 81 h485 h496
 private theorem h478 : Closed s478 := bb 87 h479 h484
-private theorem h518 : Closed s518 := bb 112 (checked _ _ _ v519) (checked _ _ _ v520)
-private theorem h516 : Closed s516 := bb 108 (checked _ _ _ v517) h518
-private theorem h514 : Closed s514 := bb 84 (checked _ _ _ v515) h516
-private theorem h527 : Closed s527 := bb 74 (checked _ _ _ v528) (checked _ _ _ v529)
-private theorem h525 : Closed s525 := bb 89 (checked _ _ _ v526) h527
-private theorem h524 : Closed s524 := bb 110 h525 (checked _ _ _ v530)
-private theorem h522 : Closed s522 := bb 108 (checked _ _ _ v523) h524
-private theorem h538 : Closed s538 := bb 76 (checked _ _ _ v539) (checked _ _ _ v540)
-private theorem h537 : Closed s537 := bb 69 h538 (checked _ _ _ v541)
-private theorem h535 : Closed s535 := bb 78 (checked _ _ _ v536) h537
-private theorem h533 : Closed s533 := bb 81 (checked _ _ _ v534) h535
-private theorem h546 : Closed s546 := bb 110 (checked _ _ _ v547) (checked _ _ _ v548)
-private theorem h544 : Closed s544 := bb 83 (checked _ _ _ v545) h546
-private theorem h542 : Closed s542 := bb 107 (checked _ _ _ v543) h544
+private theorem h518 : Closed s518 := bb 112 (ck r28 (by decide +kernel)) (ck r45 (by decide +kernel))
+private theorem h516 : Closed s516 := bb 108 (ck r43 (by decide +kernel)) h518
+private theorem h514 : Closed s514 := bb 84 (ck r28 (by decide +kernel)) h516
+private theorem h527 : Closed s527 := bb 74 (ck r27 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h525 : Closed s525 := bb 89 (ck r27 (by decide +kernel)) h527
+private theorem h524 : Closed s524 := bb 110 h525 (ck r29 (by decide +kernel))
+private theorem h522 : Closed s522 := bb 108 (ck r29 (by decide +kernel)) h524
+private theorem h538 : Closed s538 := bb 76 (ck r29 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h537 : Closed s537 := bb 69 h538 (ck r28 (by decide +kernel))
+private theorem h535 : Closed s535 := bb 78 (ck r43 (by decide +kernel)) h537
+private theorem h533 : Closed s533 := bb 81 (ck r47 (by decide +kernel)) h535
+private theorem h546 : Closed s546 := bb 110 (ck r47 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h544 : Closed s544 := bb 83 (ck r31 (by decide +kernel)) h546
+private theorem h542 : Closed s542 := bb 107 (ck r27 (by decide +kernel)) h544
 private theorem h532 : Closed s532 := bb 89 h533 h542
-private theorem h554 : Closed s554 := bb 116 (checked _ _ _ v555) (checked _ _ _ v556)
-private theorem h552 : Closed s552 := bb 76 (checked _ _ _ v553) h554
-private theorem h550 : Closed s550 := bb 112 (checked _ _ _ v551) h552
-private theorem h549 : Closed s549 := bb 110 h550 (checked _ _ _ v557)
+private theorem h554 : Closed s554 := bb 116 (ck r29 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h552 : Closed s552 := bb 76 (ck r28 (by decide +kernel)) h554
+private theorem h550 : Closed s550 := bb 112 (ck r25 (by decide +kernel)) h552
+private theorem h549 : Closed s549 := bb 110 h550 (ck r1 (by decide +kernel))
 private theorem h531 : Closed s531 := bb 108 h532 h549
 private theorem h521 : Closed s521 := bb 84 h522 h531
 private theorem h513 : Closed s513 := bb 106 h514 h521
 private theorem h477 : Closed s477 := bb 104 h478 h513
-private theorem h561 : Closed s561 := bb 106 (checked _ _ _ v562) (checked _ _ _ v563)
-private theorem h567 : Closed s567 := bb 87 (checked _ _ _ v568) (checked _ _ _ v569)
-private theorem h572 : Closed s572 := bb 71 (checked _ _ _ v573) (checked _ _ _ v574)
-private theorem h570 : Closed s570 := bb 68 (checked _ _ _ v571) h572
+private theorem h561 : Closed s561 := bb 106 (ck r28 (by decide +kernel)) (ck r50 (by decide +kernel))
+private theorem h567 : Closed s567 := bb 87 (ck r27 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h572 : Closed s572 := bb 71 (ck r27 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h570 : Closed s570 := bb 68 (ck r29 (by decide +kernel)) h572
 private theorem h566 : Closed s566 := bb 74 h567 h570
-private theorem h564 : Closed s564 := bb 83 (checked _ _ _ v565) h566
+private theorem h564 : Closed s564 := bb 83 (ck r28 (by decide +kernel)) h566
 private theorem h560 : Closed s560 := bb 89 h561 h564
-private theorem h580 : Closed s580 := bb 74 (checked _ _ _ v581) (checked _ _ _ v582)
-private theorem h578 : Closed s578 := bb 83 (checked _ _ _ v579) h580
-private theorem h576 : Closed s576 := bb 89 (checked _ _ _ v577) h578
-private theorem h587 : Closed s587 := bb 107 (checked _ _ _ v588) (checked _ _ _ v589)
-private theorem h593 : Closed s593 := bb 87 (checked _ _ _ v594) (checked _ _ _ v595)
-private theorem h592 : Closed s592 := bb 74 h593 (checked _ _ _ v596)
-private theorem h590 : Closed s590 := bb 83 (checked _ _ _ v591) h592
+private theorem h580 : Closed s580 := bb 74 (ck r27 (by decide +kernel)) (ck r31 (by decide +kernel))
+private theorem h578 : Closed s578 := bb 83 (ck r28 (by decide +kernel)) h580
+private theorem h576 : Closed s576 := bb 89 (ck r27 (by decide +kernel)) h578
+private theorem h587 : Closed s587 := bb 107 (ck r48 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h593 : Closed s593 := bb 87 (ck r29 (by decide +kernel)) (ck r28 (by decide +kernel))
+private theorem h592 : Closed s592 := bb 74 h593 (ck r28 (by decide +kernel))
+private theorem h590 : Closed s590 := bb 83 (ck r44 (by decide +kernel)) h592
 private theorem h586 : Closed s586 := bb 89 h587 h590
-private theorem h599 : Closed s599 := bb 89 (checked _ _ _ v600) (checked _ _ _ v601)
-private theorem h598 : Closed s598 := bb 74 h599 (checked _ _ _ v602)
-private theorem h597 : Closed s597 := bb 112 h598 (checked _ _ _ v603)
+private theorem h599 : Closed s599 := bb 89 (ck r29 (by decide +kernel)) (ck r29 (by decide +kernel))
+private theorem h598 : Closed s598 := bb 74 h599 (ck r28 (by decide +kernel))
+private theorem h597 : Closed s597 := bb 112 h598 (ck r1 (by decide +kernel))
 private theorem h585 : Closed s585 := bb 110 h586 h597
-private theorem h583 : Closed s583 := bb 108 (checked _ _ _ v584) h585
+private theorem h583 : Closed s583 := bb 108 (ck r29 (by decide +kernel)) h585
 private theorem h575 : Closed s575 := bb 106 h576 h583
 private theorem h559 : Closed s559 := bb 104 h560 h575
-private theorem h607 : Closed s607 := bb 74 (checked _ _ _ v608) (checked _ _ _ v609)
-private theorem h613 : Closed s613 := bb 111 (checked _ _ _ v614) (checked _ _ _ v615)
-private theorem h611 : Closed s611 := bb 108 (checked _ _ _ v612) h613
-private theorem h616 : Closed s616 := bb 108 (checked _ _ _ v617) (checked _ _ _ v618)
+private theorem h607 : Closed s607 := bb 74 (ck r25 (by decide +kernel)) (ck r27 (by decide +kernel))
+private theorem h613 : Closed s613 := bb 111 (ck r28 (by decide +kernel)) (ck r29 (by decide +kernel))
+private theorem h611 : Closed s611 := bb 108 (ck r29 (by decide +kernel)) h613
+private theorem h616 : Closed s616 := bb 108 (ck r28 (by decide +kernel)) (ck r43 (by decide +kernel))
 private theorem h610 : Closed s610 := bb 81 h611 h616
 private theorem h606 : Closed s606 := bb 87 h607 h610
-private theorem h605 : Closed s605 := bb 104 h606 (checked _ _ _ v619)
-private theorem h625 : Closed s625 := bb 68 (checked _ _ _ v626) (checked _ _ _ v627)
-private theorem h629 : Closed s629 := bb 68 (checked _ _ _ v630) (checked _ _ _ v631)
-private theorem h628 : Closed s628 := bb 116 h629 (checked _ _ _ v632)
+private theorem h605 : Closed s605 := bb 104 h606 (ck r1 (by decide +kernel))
+private theorem h625 : Closed s625 := bb 68 (ck r29 (by decide +kernel)) (ck r29 (by decide +kernel))
+private theorem h629 : Closed s629 := bb 68 (ck r30 (by decide +kernel)) (ck r45 (by decide +kernel))
+private theorem h628 : Closed s628 := bb 116 h629 (ck r28 (by decide +kernel))
 private theorem h624 : Closed s624 := bb 112 h625 h628
-private theorem h622 : Closed s622 := bb 108 (checked _ _ _ v623) h624
-private theorem h621 : Closed s621 := bb 106 h622 (checked _ _ _ v633)
-private theorem h620 : Closed s620 := bb 78 h621 (checked _ _ _ v634)
+private theorem h622 : Closed s622 := bb 108 (ck r30 (by decide +kernel)) h624
+private theorem h621 : Closed s621 := bb 106 h622 (ck r1 (by decide +kernel))
+private theorem h620 : Closed s620 := bb 78 h621 (ck r1 (by decide +kernel))
 private theorem h604 : Closed s604 := bb 76 h605 h620
 private theorem h558 : Closed s558 := bb 84 h559 h604
 private theorem h476 : Closed s476 := bb 82 h477 h558

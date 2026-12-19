@@ -12,14 +12,17 @@ minimizer among those normalized compact convex covers. -/
 open EuclideanGeometry MeasureTheory TopologicalSpace Set Filter
 open scoped Topology Pointwise ENNReal BigOperators EuclideanGeometry
 
+-- Original formalization by @Genbox, PR #2118.
+
 namespace WormCompact
 
 abbrev Plane := ℝ²
 abbrev Bodies := NonemptyCompacts Plane
 
-lemma closed_membership : IsClosed {p : Plane × Bodies | p.1 ∈ (p.2 : Set Plane)} := by
-  have h : {p : Plane × Bodies | p.1 ∈ (p.2 : Set Plane)} =
-      (fun p : Plane × Bodies => Metric.infDist p.1 (p.2 : Set Plane)) ⁻¹' {0} := by
+lemma closed_membership {E : Type*} [MetricSpace E] :
+    IsClosed {p : E × NonemptyCompacts E | p.1 ∈ (p.2 : Set E)} := by
+  have h : {p : E × NonemptyCompacts E | p.1 ∈ (p.2 : Set E)} =
+      (fun p : E × NonemptyCompacts E => Metric.infDist p.1 (p.2 : Set E)) ⁻¹' {0} := by
     ext p
     exact p.2.isCompact.isClosed.mem_iff_infDist_zero p.2.nonempty
   rw [h]
@@ -211,18 +214,10 @@ private noncomputable def center : ℝ² := point (3/8) (1/8)
 private lemma ball_in_convexHull : Metric.closedBall center (1/16) ⊆ convexHull ℝ (Set.range worm) := by
   intro z hz
   have hd : dist z center ≤ 1/16 := Metric.mem_closedBall.1 hz
-  have hs : dist z center ^ 2 ≤ (1/16 : ℝ) ^ 2 :=
-    (sq_le_sq₀ dist_nonneg (by norm_num)).2 hd
-  rw [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two] at hs
-  simp only [center, point_zero, point_one, Real.dist_eq, sq_abs] at hs
   have hxAbs : |z 0 - 3/8| ≤ 1/16 := by
-    apply (sq_le_sq₀ (abs_nonneg _) (by norm_num)).1
-    rw [sq_abs]
-    nlinarith only [hs,sq_nonneg (z 1 - 1/8)]
+    simpa [Real.dist_eq, center, point] using (PiLp.dist_apply_le z center 0).trans hd
   have hyAbs : |z 1 - 1/8| ≤ 1/16 := by
-    apply (sq_le_sq₀ (abs_nonneg _) (by norm_num)).1
-    rw [sq_abs]
-    nlinarith only [hs,sq_nonneg (z 0 - 3/8)]
+    simpa [Real.dist_eq, center, point] using (PiLp.dist_apply_le z center 1).trans hd
   rw [abs_le] at hxAbs hyAbs
   have hx : z 0 ≤ 1/2 := by linarith only [hxAbs.2]
   have hy : 0 ≤ z 1 := by linarith only [hyAbs.1]
@@ -273,14 +268,8 @@ theorem normalize :
   intro X hX hConv
   obtain ⟨e,v,_,hW⟩ := hX.2 (Set.range worm) ⟨worm,worm_lipschitz,rfl⟩
   have hConvImage : Convex ℝ ((fun x => e x + v) '' X) := by
-    let L := e.toLinearEquiv.toLinearMap
-    have h := (hConv.linear_image L).translate v
-    rw [Set.image_image] at h
-    have he : (fun x => v + L x) = (fun x => e x + v) := by
-      ext x
-      exact add_comm _ _
-    rw [he] at h
-    exact h
+    simpa [Set.image_image, add_comm] using
+      (hConv.linear_image e.toLinearEquiv.toLinearMap).translate v
   have hC : Metric.closedBall center (1/16) ⊆ (fun x => e x + v) '' X :=
     ball_in_convexHull.trans (convexHull_min hW hConvImage)
   let p := e.symm (center-v)
@@ -392,17 +381,8 @@ theorem exists_radius (r : ℝ) (hr : 0 < r) (M : ℝ≥0∞) (hM : M < ⊤) :
 
 /-- The closure of a convex set has the same area. -/
 theorem volume_closure {Y : Set ℝ²} (hY : Convex ℝ Y) :
-    volume (closure Y) = volume Y := by
-  apply le_antisymm _ (measure_mono subset_closure)
-  have hsub : closure Y ⊆ Y ∪ frontier Y := by
-    intro x hx
-    by_cases hy : x ∈ Y
-    · exact Or.inl hy
-    · exact Or.inr ⟨hx, fun hi => hy (interior_subset hi)⟩
-  calc
-    volume (closure Y) ≤ volume (Y ∪ frontier Y) := measure_mono hsub
-    _ ≤ volume Y + volume (frontier Y) := measure_union_le _ _
-    _ = volume Y := by rw [hY.addHaar_frontier volume, add_zero]
+    volume (closure Y) = volume Y :=
+  measure_closure_of_null_frontier (hY.addHaar_frontier volume)
 
 /-- Closing a worm cover preserves its covering property. -/
 theorem closure_cover {Y : Set ℝ²} (hY : Y ∈ MoserWorm.WormCovers) :
@@ -461,28 +441,13 @@ private abbrev Plane := EuclideanSpace ℝ (Fin 2)
 private lemma mem_limit {E : Type*} [MetricSpace E]
     {K : ℕ → NonemptyCompacts E} {Klim : NonemptyCompacts E} {x : ℕ → E} {xlim : E}
     (hK : Tendsto K atTop (𝓝 Klim)) (hx : Tendsto x atTop (𝓝 xlim))
-    (hmem : ∀ n, x n ∈ (K n : Set E)) : xlim ∈ (Klim : Set E) := by
-  have hc : Continuous (fun p : E × NonemptyCompacts E => Metric.infDist p.1 p.2) :=
-    Metric.lipschitz_infDist.continuous
-  have hc0 : IsClosed {p : E × NonemptyCompacts E | Metric.infDist p.1 p.2 = 0} :=
-    isClosed_eq hc continuous_const
-  have hprod : Tendsto (fun n => (x n, K n)) atTop (𝓝 (xlim, Klim)) :=
-    hx.prodMk_nhds hK
-  have hz : (xlim, Klim) ∈ {p : E × NonemptyCompacts E | Metric.infDist p.1 p.2 = 0} :=
-    hc0.mem_of_tendsto hprod (Eventually.of_forall (fun n => Metric.infDist_zero_of_mem (hmem n)))
-  exact (Klim.isCompact.isClosed.mem_iff_infDist_zero Klim.nonempty).mpr hz
+    (hmem : ∀ n, x n ∈ (K n : Set E)) : xlim ∈ (Klim : Set E) :=
+  WormCompact.closed_membership.mem_of_tendsto (hx.prodMk_nhds hK)
+    (Eventually.of_forall hmem)
 
 private lemma det_symm_eq_one {e : Plane ≃ₗᵢ[ℝ] Plane} (h : e.toLinearEquiv.det = 1) :
     e.symm.toLinearEquiv.det = 1 := by
-  have hR : LinearMap.det (e.toLinearEquiv : Plane →ₗ[ℝ] Plane) = 1 := by
-    simpa only [LinearEquiv.coe_det, Units.val_one] using
-      congrArg (fun u : ℝˣ => (u : ℝ)) h
-  have hh := LinearEquiv.det_mul_det_symm e.toLinearEquiv
-  rw [hR, one_mul] at hh
-  rw [LinearIsometryEquiv.toLinearEquiv_symm]
-  apply Units.ext
-  rw [LinearEquiv.coe_det]
-  exact hh
+  simp [LinearIsometryEquiv.toLinearEquiv_symm, LinearEquiv.det_symm, h]
 
 set_option maxHeartbeats 800000 in
 /-- A Hausdorff limit of worm covers lying in a fixed closed ball is a worm cover

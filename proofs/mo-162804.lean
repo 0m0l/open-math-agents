@@ -1,781 +1,537 @@
 import OMAStatements.S_mo_162804
 
-/-!
-# Proof of mo-162804
+namespace Mo162804
 
-We construct a 3-generated group `G = Multiplicative ℤ × E` whose automorphism group
-`MulAut G` surjects onto `Multiplicative (ℕ →₀ ZMod 2)` and hence is not finitely generated.
+private abbrev R4 := AddMonoidAlgebra (ZMod 4) ℤ
+private abbrev R2 := AddMonoidAlgebra (ZMod 2) ℤ
 
-Here `E` is the 2-generated central extension of `ZMod 2 ≀ ℤ` on carrier
-`(ℤ →₀ ZMod 2) × (ℕ →₀ ZMod 2) × ℤ` with multiplication
-`(f₁, z₁, n₁) * (f₂, z₂, n₂) = (f₁ + sh n₁ f₂, z₁ + z₂ + β f₁ (sh n₁ f₂), n₁ + n₂)`,
-where `(sh n f) i = f (i - n)` and `(β f g) k = ∑ i, f i * g (i + k + 1)`.
-Every `φ ∈ MulAut G` fixes `{1} × Z(E)` pointwise, inducing a surjective homomorphism
-`MulAut G →* Multiplicative (ℕ →₀ ZMod 2)` via the `Z(E)`-component of `φ (ofAdd 1, 1)`.
--/
+private noncomputable def X (n : ℤ) : R4 := AddMonoidAlgebra.single n 1
 
-namespace OMA.Mo162804
+private lemma X_zero : X 0 = 1 := rfl
 
-abbrev B := ℤ →₀ ZMod 2
-abbrev Z := ℕ →₀ ZMod 2
+private lemma X_add (m n : ℤ) : X (m + n) = X m * X n := by
+  rw [X, X, X, AddMonoidAlgebra.single_mul_single, mul_one]
 
-private def sh (n : ℤ) : B →+ B where
-  toFun f := Finsupp.equivMapDomain (Equiv.addRight n) f
-  map_zero' := by ext i; simp
-  map_add' f g := by ext i; simp
+private lemma X_neg_mul (n : ℤ) : X (-n) * X n = 1 := by
+  rw [← X_add, neg_add_cancel, X_zero]
 
-@[simp]
-private lemma sh_apply (n : ℤ) (f : B) (i : ℤ) : sh n f i = f (i - n) := by
-  rw [sh, AddMonoidHom.coe_mk, ZeroHom.coe_mk, Finsupp.equivMapDomain_apply]
-  simp [sub_eq_add_neg]
+private lemma X_mul_neg (n : ℤ) : X n * X (-n) = 1 := by
+  rw [← X_add, add_neg_cancel, X_zero]
 
-@[simp]
-private lemma sh_zero (f : B) : sh 0 f = f := by
-  ext i; simp
-
-@[simp]
-private lemma sh_add (m n : ℤ) (f : B) : sh (m + n) f = sh m (sh n f) := by
-  ext i; simp [sub_sub]
-
-@[simp]
-private lemma sh_single (n j : ℤ) (c : ZMod 2) :
-    sh n (Finsupp.single j c) = Finsupp.single (j + n) c := by
-  ext i
-  simp only [sh_apply, Finsupp.single_apply]
-  have hiff : j = i - n ↔ j + n = i := eq_sub_iff_add_eq
-  simp only [hiff]
-
-private noncomputable def β (f g : B) : Z :=
-  f.sum fun i fi =>
-    g.sum fun j gj =>
-      if (0 : ℤ) < j - i then Finsupp.single (j - i - 1).toNat (fi * gj) else 0
-
-@[simp]
-private lemma β_zero_left (g : B) : β 0 g = 0 := by simp [β]
-
-@[simp]
-private lemma β_zero_right (f : B) : β f 0 = 0 := by simp [β]
-
-private lemma β_add_left (f₁ f₂ g : B) : β (f₁ + f₂) g = β f₁ g + β f₂ g := by
-  unfold β
-  rw [Finsupp.sum_add_index']
-  · intro _; simp
-  · intro i a b
-    have hsplit : ∀ j gj,
-        (if (0 : ℤ) < j - i then Finsupp.single (j - i - 1).toNat ((a + b) * gj) else 0) =
-        (if (0 : ℤ) < j - i then Finsupp.single (j - i - 1).toNat (a * gj) else 0) +
-        (if (0 : ℤ) < j - i then Finsupp.single (j - i - 1).toNat (b * gj) else 0) :=
-      fun j gj => by split_ifs <;> simp [add_mul, Finsupp.single_add]
-    simp_rw [hsplit]
-    exact Finsupp.sum_add
-
-private lemma β_add_right (f g₁ g₂ : B) : β f (g₁ + g₂) = β f g₁ + β f g₂ := by
-  unfold β
-  have hterm : ∀ (i : ℤ) (fi : ZMod 2),
-      (g₁ + g₂).sum (fun j gj =>
-        if (0 : ℤ) < j - i then Finsupp.single (j - i - 1).toNat (fi * gj) else 0) =
-      g₁.sum (fun j gj =>
-        if (0 : ℤ) < j - i then Finsupp.single (j - i - 1).toNat (fi * gj) else 0) +
-      g₂.sum (fun j gj =>
-        if (0 : ℤ) < j - i then Finsupp.single (j - i - 1).toNat (fi * gj) else 0) := by
-    intro i fi
-    rw [Finsupp.sum_add_index']
-    · intro _; split_ifs <;> simp
-    · intro j a b; split_ifs <;> simp [mul_add, Finsupp.single_add]
-  simp_rw [hterm]
-  rw [Finsupp.sum_add]
-
-private lemma sh_eq_mapDomain (n : ℤ) (f : B) : sh n f = f.mapDomain (· + n) := by
-  ext i
-  rw [← sub_add_cancel i n, sh_apply, add_sub_cancel_right,
-    Finsupp.mapDomain_apply (add_left_injective n)]
-
-private lemma β_sh (n : ℤ) (f g : B) : β (sh n f) (sh n g) = β f g := by
-  unfold β
-  rw [sh_eq_mapDomain, sh_eq_mapDomain, Finsupp.sum_mapDomain_index]
-  · refine Finsupp.sum_congr fun i _ => ?_
-    rw [Finsupp.sum_mapDomain_index]
-    · refine Finsupp.sum_congr fun j _ => ?_
-      have hsub : (j + n) - (i + n) = j - i := by ring
-      simp only [hsub]
-    · intro _; split_ifs <;> simp
-    · intro j a b; split_ifs <;> simp [mul_add, Finsupp.single_add]
-  · intro _; simp
-  · intro i a b
-    have hsplit : ∀ j gj,
-        (if (0 : ℤ) < j - i then Finsupp.single (j - i - 1).toNat ((a + b) * gj) else 0) =
-        (if (0 : ℤ) < j - i then Finsupp.single (j - i - 1).toNat (a * gj) else 0) +
-        (if (0 : ℤ) < j - i then Finsupp.single (j - i - 1).toNat (b * gj) else 0) :=
-      fun j gj => by split_ifs <;> simp [add_mul, Finsupp.single_add]
-    simp_rw [hsplit]
-    exact Finsupp.sum_add
-
-@[simp]
-private lemma β_single_single (i j : ℤ) :
-    β (Finsupp.single i 1) (Finsupp.single j 1) =
-      if (0 : ℤ) < j - i then Finsupp.single (j - i - 1).toNat 1 else 0 := by
-  simp only [β]
-  rw [Finsupp.sum_single_index (by simp), Finsupp.sum_single_index (by split_ifs <;> simp)]
-  simp only [one_mul]
-
-private lemma zmod2_add_self (x : ZMod 2) : x + x = 0 := by
-  fin_cases x <;> decide
-
-private lemma b_add_self (f : B) : f + f = 0 := by
-  ext i; simp [zmod2_add_self]
-
-private lemma z_add_self (z : Z) : z + z = 0 := by
-  ext k; simp [zmod2_add_self]
-
-private structure E where
-  f : B
-  z : Z
+private structure G where
+  f : R4
   n : ℤ
 
-private lemma E.ext {x y : E} (hf : x.f = y.f) (hz : x.z = y.z) (hn : x.n = y.n) : x = y := by
-  cases x; cases y; subst hf; subst hz; subst hn; rfl
+private lemma G.ext {x y : G} (hf : x.f = y.f) (hn : x.n = y.n) : x = y := by
+  cases x; cases y; cases hf; cases hn; rfl
 
-private noncomputable instance : Group E where
-  one := ⟨0, 0, 0⟩
-  mul x y := ⟨x.f + sh x.n y.f, x.z + y.z + β x.f (sh x.n y.f), x.n + y.n⟩
-  inv x := ⟨sh (-x.n) x.f, x.z + β x.f x.f, -x.n⟩
+private noncomputable instance : Group G where
+  mul x y := ⟨x.f + X x.n * y.f, x.n + y.n⟩
+  one := ⟨0, 0⟩
+  inv x := ⟨-(X (-x.n) * x.f), -x.n⟩
   mul_assoc x y z := by
-    apply E.ext
-    · show (x.f + sh x.n y.f) + sh (x.n + y.n) z.f = x.f + sh x.n (y.f + sh y.n z.f)
-      simp [add_assoc]
-    · show (x.z + y.z + β x.f (sh x.n y.f)) + z.z + β (x.f + sh x.n y.f) (sh (x.n + y.n) z.f) =
-        x.z + (y.z + z.z + β y.f (sh y.n z.f)) + β x.f (sh x.n (y.f + sh y.n z.f))
-      simp only [β_add_left, β_add_right, sh_add, map_add, β_sh]
-      abel
-    · exact add_assoc _ _ _
+    apply G.ext
+    · change x.f + X x.n * y.f + X (x.n + y.n) * z.f = x.f + X x.n * (y.f + X y.n * z.f)
+      rw [X_add]; ring
+    · change (x.n + y.n) + z.n = x.n + (y.n + z.n)
+      rw [add_assoc]
   one_mul x := by
-    apply E.ext
-    · show 0 + sh 0 x.f = x.f; simp
-    · show 0 + x.z + β 0 (sh 0 x.f) = x.z; simp
-    · exact zero_add _
+    apply G.ext
+    · change 0 + X 0 * x.f = x.f
+      rw [X_zero, one_mul, zero_add]
+    · change 0 + x.n = x.n
+      rw [zero_add]
   mul_one x := by
-    apply E.ext
-    · show x.f + sh x.n 0 = x.f; simp
-    · show x.z + 0 + β x.f (sh x.n 0) = x.z; simp
-    · exact add_zero _
+    apply G.ext
+    · change x.f + X x.n * 0 = x.f
+      rw [mul_zero, add_zero]
+    · change x.n + 0 = x.n
+      rw [add_zero]
   inv_mul_cancel x := by
-    apply E.ext
-    · show sh (-x.n) x.f + sh (-x.n) x.f = 0
-      exact b_add_self _
-    · show (x.z + β x.f x.f) + x.z + β (sh (-x.n) x.f) (sh (-x.n) x.f) = 0
-      rw [β_sh]
-      ext k
-      simp only [Finsupp.coe_add, Finsupp.coe_zero, Pi.add_apply, Pi.zero_apply]
-      have h2 : (2 : ZMod 2) = 0 := rfl
-      ring_nf
-      simp [h2]
-    · exact neg_add_cancel _
+    apply G.ext
+    · change -(X (-x.n) * x.f) + X (-x.n) * x.f = 0
+      rw [neg_add_cancel]
+    · change -x.n + x.n = 0
+      rw [neg_add_cancel]
 
-@[simp] private lemma E.one_f : (1 : E).f = 0 := rfl
-@[simp] private lemma E.one_z : (1 : E).z = 0 := rfl
-@[simp] private lemma E.one_n : (1 : E).n = 0 := rfl
-@[simp] private lemma E.mul_f (x y : E) : (x * y).f = x.f + sh x.n y.f := rfl
-@[simp] private lemma E.mul_z (x y : E) : (x * y).z = x.z + y.z + β x.f (sh x.n y.f) := rfl
-@[simp] private lemma E.mul_n (x y : E) : (x * y).n = x.n + y.n := rfl
-@[simp] private lemma E.inv_f (x : E) : x⁻¹.f = sh (-x.n) x.f := rfl
-@[simp] private lemma E.inv_z (x : E) : x⁻¹.z = x.z + β x.f x.f := rfl
-@[simp] private lemma E.inv_n (x : E) : x⁻¹.n = -x.n := rfl
+@[simp] private lemma mul_f (x y : G) : (x * y).f = x.f + X x.n * y.f := rfl
+@[simp] private lemma mul_n (x y : G) : (x * y).n = x.n + y.n := rfl
+@[simp] private lemma one_f : (1 : G).f = 0 := rfl
+@[simp] private lemma one_n : (1 : G).n = 0 := rfl
+@[simp] private lemma inv_f (x : G) : x⁻¹.f = -(X (-x.n) * x.f) := rfl
+@[simp] private lemma inv_n (x : G) : x⁻¹.n = -x.n := rfl
 
-private lemma E.zpow_n (x : E) (m : ℤ) : (x ^ m).n = m * x.n := by
-  induction m using Int.induction_on with
+private def ι (f : R4) : G := ⟨f, 0⟩
+private noncomputable def a : G := ι 1
+private noncomputable def t : G := ⟨0, 1⟩
+
+@[simp] private lemma ι_f (f : R4) : (ι f).f = f := rfl
+@[simp] private lemma ι_n (f : R4) : (ι f).n = 0 := rfl
+
+private lemma ι_zero : ι 0 = 1 := rfl
+
+private lemma ι_add (f g : R4) : ι (f + g) = ι f * ι g := by
+  apply G.ext <;> simp [X_zero]
+
+private lemma ι_nsmul (m : ℕ) (f : R4) : ι (m • f) = (ι f) ^ m := by
+  induction m with
+  | zero => simp [ι_zero]
+  | succ m ih => rw [add_nsmul, one_nsmul, ι_add, ih, pow_succ]
+
+private lemma pow_n (g : G) (k : ℕ) : (g ^ k).n = k * g.n := by
+  induction k with
   | zero => simp
-  | succ k ih => rw [zpow_add, zpow_one, E.mul_n, ih]; ring
-  | pred k ih => rw [zpow_sub, zpow_one, E.mul_n, E.inv_n, ih]; ring
+  | succ k ih =>
+    rw [pow_succ, mul_n, ih]
+    push_cast
+    ring
 
-private noncomputable def aE : E := ⟨Finsupp.single 0 1, 0, 0⟩
-private noncomputable def tE : E := ⟨0, 0, 1⟩
+private lemma zpow_n (g : G) (k : ℤ) : (g ^ k).n = k * g.n := by
+  cases k with
+  | ofNat m => simpa using pow_n g m
+  | negSucc m =>
+    rw [zpow_negSucc, inv_n, pow_n, Int.negSucc_eq]
+    push_cast
+    ring
 
-private lemma tE_zpow (m : ℤ) : tE ^ m = ⟨0, 0, m⟩ := by
-  induction m using Int.induction_on with
+private lemma t_pow (k : ℕ) : t ^ k = ⟨0, k⟩ := by
+  induction k with
   | zero => rfl
-  | succ k ih => rw [zpow_add, zpow_one, ih]; apply E.ext <;> dsimp <;> simp [tE]
-  | pred k ih => rw [zpow_sub, zpow_one, ih]; apply E.ext <;> dsimp <;> simp [tE, sub_eq_add_neg]
+  | succ k ih =>
+    rw [pow_succ, ih]
+    apply G.ext <;> simp [t]
 
-private lemma conj_n0 (x y : E) (hy : y.n = 0) :
-    (x * y * x⁻¹).f = sh x.n y.f ∧ (x * y * x⁻¹).n = 0 := by
-  refine ⟨?_, ?_⟩
-  · simp only [E.mul_f, E.inv_f, E.mul_n, hy, add_zero, ← sh_add, add_neg_cancel, sh_zero]
-    calc
-      x.f + sh x.n y.f + x.f = (x.f + x.f) + sh x.n y.f := by abel
-      _ = sh x.n y.f := by rw [b_add_self, zero_add]
-  · simp [hy]
+private lemma t_zpow (k : ℤ) : t ^ k = ⟨0, k⟩ := by
+  cases k with
+  | ofNat m => simpa using t_pow m
+  | negSucc m =>
+    rw [zpow_negSucc, t_pow]
+    apply G.ext
+    · simp
+    · simp only [inv_n, Int.negSucc_eq]; push_cast; ring
 
-private lemma comm_n0 (x y : E) (hx : x.n = 0) (hy : y.n = 0) :
-    x * y * x⁻¹ * y⁻¹ = ⟨0, β x.f y.f + β y.f x.f, 0⟩ := by
-  have hxyf : (x * y * x⁻¹).f = y.f := by simpa [hx] using (conj_n0 x y hy).1
-  have hxy_n : (x * y * x⁻¹).n = 0 := (conj_n0 x y hy).2
-  apply E.ext
-  · simp [hxyf, hxy_n, hy, b_add_self]
-  · simp only [E.mul_z, E.mul_f, E.inv_z, E.inv_f, E.mul_n, hxyf, hxy_n, hx, hy,
-      neg_zero, sh_zero, β_add_left, add_zero]
-    ext k
-    simp only [Finsupp.coe_add, Pi.add_apply]
-    have h2 : (2 : ZMod 2) = 0 := rfl
-    ring_nf
-    simp [h2]
-  · simp [hxy_n, hy]
+private lemma conj_ι (h : G) (f : R4) : h * ι f * h⁻¹ = ι (X h.n * f) := by
+  apply G.ext
+  · simp only [mul_f, mul_n, ι_f, ι_n, inv_f, add_zero, ← mul_assoc, mul_neg, X_mul_neg, one_mul]
+    ring
+  · simp
 
-open Classical in
-private lemma E_fg : Group.FG E := by
-  refine ⟨⟨({aE, tE} : Finset E), ?_⟩⟩
-  set S := Subgroup.closure (({aE, tE} : Finset E) : Set E)
-  have haS : aE ∈ S := Subgroup.subset_closure (by simp)
-  have htS : tE ∈ S := Subgroup.subset_closure (by simp)
-  have ht_pow : ∀ m : ℤ, (⟨0, 0, m⟩ : E) ∈ S := fun m => by
-    rw [← tE_zpow m]; exact S.zpow_mem htS m
-  have hsingle_f : ∀ m : ℤ, (⟨Finsupp.single m 1, 0, 0⟩ : E) ∈ S := fun m => by
-    have heq : (⟨Finsupp.single m 1, 0, 0⟩ : E) = tE ^ m * aE * (tE ^ m)⁻¹ := by
-      rw [tE_zpow]
-      apply E.ext <;> simp [aE]
-    rw [heq]
-    exact S.mul_mem (S.mul_mem (S.zpow_mem htS m) haS) (S.inv_mem (S.zpow_mem htS m))
-  have hsingle_z : ∀ k : ℕ, (⟨0, Finsupp.single k 1, 0⟩ : E) ∈ S := fun k => by
-    let u : E := ⟨Finsupp.single ((k : ℤ) + 1) 1, 0, 0⟩
-    have huS : u ∈ S := hsingle_f ((k : ℤ) + 1)
-    have heq : (⟨0, Finsupp.single k 1, 0⟩ : E) = u * aE * u⁻¹ * aE⁻¹ := by
-      rw [comm_n0 u aE rfl rfl]
-      apply E.ext
-      · rfl
-      · dsimp [u, aE]
-        rw [β_single_single, β_single_single]
-        simp
-      · rfl
-    rw [heq]
-    exact S.mul_mem (S.mul_mem (S.mul_mem huS haS) (S.inv_mem huS)) (S.inv_mem haS)
-  have hZ : ∀ z : Z, (⟨0, z, 0⟩ : E) ∈ S := fun z => by
-    induction z using Finsupp.induction with
-    | zero => exact S.one_mem
-    | single_add k c g _ hc ih =>
-      have hc1 : c = 1 := by fin_cases c <;> first | exact (hc rfl).elim | rfl
-      subst hc1
-      have heq : (⟨0, Finsupp.single k 1 + g, 0⟩ : E) =
-          (⟨0, Finsupp.single k 1, 0⟩ : E) * ⟨0, g, 0⟩ := by
-        apply E.ext <;> simp
-      rw [heq]
-      exact S.mul_mem (hsingle_z k) ih
-  have hB : ∀ f : B, (⟨f, 0, 0⟩ : E) ∈ S := fun f => by
-    induction f using Finsupp.induction with
-    | zero => exact S.one_mem
-    | single_add m c g _ hc ih =>
-      have hc1 : c = 1 := by fin_cases c <;> first | exact (hc rfl).elim | rfl
-      subst hc1
-      have heq : (⟨Finsupp.single m 1 + g, 0, 0⟩ : E) =
-          (⟨Finsupp.single m 1, 0, 0⟩ : E) * ⟨g, 0, 0⟩ * ⟨0, β (Finsupp.single m 1) g, 0⟩ := by
-        apply E.ext
-        · simp
-        · simp [z_add_self]
-        · simp
-      rw [heq]
-      exact S.mul_mem (S.mul_mem (hsingle_f m) ih) (hZ _)
+private lemma single_eq_nsmul_X (k : ℤ) (c : ZMod 4) :
+    AddMonoidAlgebra.single k c = c.val • X k := by
+  have h : ∀ n : ℕ, AddMonoidAlgebra.single k (n : ZMod 4) = n • X k := by
+    intro n
+    induction n with
+    | zero => simp [AddMonoidAlgebra.single_zero]
+    | succ n ih =>
+      rw [Nat.cast_succ, AddMonoidAlgebra.single_add, ih, add_nsmul, one_nsmul, X]
+  simpa [ZMod.natCast_zmod_val] using h c.val
+
+private lemma fg_G : Group.FG G := by
+  classical
+  refine ⟨{a, t}, ?_⟩
   rw [eq_top_iff]
-  rintro ⟨f, z, n⟩ -
-  have heq : (⟨f, z, n⟩ : E) = ⟨f, 0, 0⟩ * ⟨0, z, 0⟩ * ⟨0, 0, n⟩ := by
-    apply E.ext <;> simp
-  rw [heq]
-  exact S.mul_mem (S.mul_mem (hB f) (hZ z)) (ht_pow n)
+  intro g _
+  simp only [Finset.coe_insert, Finset.coe_singleton]
+  have ha : a ∈ Subgroup.closure ({a, t} : Set G) :=
+    Subgroup.subset_closure (by simp)
+  have ht : t ∈ Subgroup.closure ({a, t} : Set G) :=
+    Subgroup.subset_closure (by simp)
+  have hι : ∀ f : R4, ι f ∈ Subgroup.closure ({a, t} : Set G) := by
+    intro f
+    refine AddMonoidAlgebra.induction_linear f ?_ ?_ ?_
+    · rw [ι_zero]; exact one_mem _
+    · intro f₁ f₂ h₁ h₂; rw [ι_add]; exact mul_mem h₁ h₂
+    · intro k c
+      rw [single_eq_nsmul_X, ι_nsmul]
+      apply pow_mem
+      have hXk : ι (X k) = t ^ k * a * (t ^ k)⁻¹ := by
+        change ι (X k) = t ^ k * ι 1 * (t ^ k)⁻¹
+        rw [conj_ι, t_zpow, mul_one]
+      rw [hXk]
+      exact mul_mem (mul_mem (zpow_mem ht k) ha) (inv_mem (zpow_mem ht k))
+  have hg : g = ι g.f * t ^ g.n := by
+    apply G.ext <;> simp [t_zpow]
+  rw [hg]
+  exact mul_mem (hι g.f) (zpow_mem ht g.n)
 
-abbrev G := Multiplicative ℤ × E
+private lemma four_smul_R4 (f : R4) : (4 : ℕ) • f = 0 := by
+  rw [show (4 : ℕ) • f = f + f + f + f by abel]
+  ext k
+  have h4 : ∀ z : ZMod 4, z + z + z + z = 0 := by decide
+  simp only [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_zero,
+    Finsupp.add_apply, Finsupp.zero_apply]
+  exact h4 (f.coeff k)
 
-@[simp] private lemma prod_fst_zpow (x : G) (m : ℤ) : (x ^ m).1 = x.1 ^ m := rfl
-@[simp] private lemma prod_snd_zpow (x : G) (m : ℤ) : (x ^ m).2 = x.2 ^ m := rfl
-
-private lemma sh_one_eq_self_imp_zero {f : B} (h : sh 1 f = f) : f = 0 := by
-  by_contra hne
-  have hsupp : f.support.Nonempty := Finsupp.support_nonempty_iff.mpr hne
-  set M := f.support.max' hsupp
-  have hM : M ∈ f.support := Finset.max'_mem f.support hsupp
-  have hmem : M + 1 ∈ (sh 1 f).support := by
-    rw [Finsupp.mem_support_iff, sh_apply]
-    simpa using Finsupp.mem_support_iff.mp hM
-  rw [h] at hmem
-  have hle := Finset.le_max' f.support (M + 1) hmem
-  omega
-
-private lemma center_G_iff (u : G) :
-    u ∈ Subgroup.center G ↔ u.2.f = 0 ∧ u.2.n = 0 := by
-  rw [Subgroup.mem_center_iff]
+private lemma pow_four_eq_one_iff (g : G) : g ^ 4 = 1 ↔ g.n = 0 := by
   constructor
   · intro h
-    have ht := h (1, tE)
-    have htf : ((1, tE) * u).2.f = (u * (1, tE)).2.f := congr_arg (fun x : G => x.2.f) ht
-    simp only [Prod.snd_mul, E.mul_f, tE, zero_add, map_zero, add_zero] at htf
-    have hf0 : u.2.f = 0 := sh_one_eq_self_imp_zero htf
-    have ha := h (1, aE)
-    have haf : ((1, aE) * u).2.f = (u * (1, aE)).2.f := congr_arg (fun x : G => x.2.f) ha
-    simp only [Prod.snd_mul, E.mul_f, aE, hf0, sh_zero, zero_add, add_zero, sh_single] at haf
-    have hmem : (0 : ℤ) ∈ (Finsupp.single u.2.n (1 : ZMod 2)).support := by
-      rw [← haf]; simp
-    simp only [Finsupp.mem_support_iff, Finsupp.single_apply] at hmem
-    have hn0 : u.2.n = 0 := by by_contra hne; simp [hne] at hmem
-    exact ⟨hf0, hn0⟩
-  · rintro ⟨hf0, hn0⟩ ⟨m, e⟩
-    apply Prod.ext
-    · exact mul_comm _ _
-    · apply E.ext
-      · simp [hf0, hn0]
-      · simp [hf0, hn0, add_comm]
-      · simp [hn0, add_comm]
-
-private lemma center_map (φ : MulAut G) (u : G) (hu : u ∈ Subgroup.center G) :
-    φ u ∈ Subgroup.center G := by
-  rw [Subgroup.mem_center_iff]
-  intro y
-  obtain ⟨x, rfl⟩ := φ.surjective y
-  rw [← map_mul, ← map_mul]
-  congr 1
-  exact Subgroup.mem_center_iff.mp hu x
-
-private lemma ker_pi_iff_sq_center (u : G) :
-    u.2.n = 0 ↔ u ^ 2 ∈ Subgroup.center G := by
-  rw [sq, center_G_iff]
-  simp only [Prod.snd_mul, E.mul_f, E.mul_n]
-  constructor
+    have hn : (g ^ 4).n = 0 := by rw [h]; rfl
+    rw [pow_n] at hn
+    omega
   · intro hn
-    simp [hn, b_add_self]
-  · rintro ⟨_, hn⟩
+    have hg : g = ι g.f := by apply G.ext <;> simp [hn]
+    rw [hg, ← ι_nsmul, four_smul_R4, ι_zero]
+
+private lemma aut_n_eq_zero (φ : MulAut G) (g : G) : (φ g).n = 0 ↔ g.n = 0 := by
+  rw [← pow_four_eq_one_iff, ← pow_four_eq_one_iff, ← map_pow, MulEquiv.map_eq_one_iff]
+
+private noncomputable def ε (φ : MulAut G) : ℤ := (φ t).n
+
+private lemma aut_n (φ : MulAut G) (g : G) : (φ g).n = ε φ * g.n := by
+  have hg : g = ι g.f * t ^ g.n := by apply G.ext <;> simp [t_zpow]
+  conv_lhs => rw [hg]
+  rw [map_mul, map_zpow, mul_n, zpow_n]
+  have h0 : (φ (ι g.f)).n = 0 := (aut_n_eq_zero φ (ι g.f)).2 rfl
+  rw [h0, zero_add, mul_comm]
+  rfl
+
+private lemma ε_one : ε 1 = 1 := rfl
+
+private lemma ε_mul (φ₁ φ₂ : MulAut G) : ε (φ₁ * φ₂) = ε φ₁ * ε φ₂ := by
+  show (φ₁ (φ₂ t)).n = ε φ₁ * (φ₂ t).n
+  exact aut_n φ₁ (φ₂ t)
+
+private lemma ε_eq_one_or_neg_one (φ : MulAut G) : ε φ = 1 ∨ ε φ = -1 := by
+  have h : ε φ * ε φ⁻¹ = 1 := by
+    rw [← ε_mul, mul_inv_cancel, ε_one]
+  rcases Int.mul_eq_one_iff_eq_one_or_neg_one.mp h with ⟨h1, _⟩ | ⟨h1, _⟩
+  · exact Or.inl h1
+  · exact Or.inr h1
+
+private noncomputable def refl (e : ℤ) : R4 →+* R4 :=
+  AddMonoidAlgebra.mapDomainRingHom (ZMod 4) (AddMonoidHom.mulLeft e)
+
+private lemma refl_single (e : ℤ) (k : ℤ) (c : ZMod 4) :
+    refl e (AddMonoidAlgebra.single k c) = AddMonoidAlgebra.single (e * k) c := by
+  rw [refl, AddMonoidAlgebra.mapDomainRingHom_apply, AddMonoidAlgebra.mapDomain_single]
+  rfl
+
+private lemma refl_one (x : R4) : refl 1 x = x := by
+  have h : AddMonoidHom.mulLeft (1 : ℤ) = AddMonoidHom.id ℤ := by
+    ext; simp
+  simp [refl, h]
+
+private lemma refl_neg_one_invol (x : R4) : refl (-1) (refl (-1) x) = x := by
+  have h : (AddMonoidHom.mulLeft (-1 : ℤ)).comp (AddMonoidHom.mulLeft (-1 : ℤ)) =
+      AddMonoidHom.id ℤ := by
+    ext; simp
+  have hcomp := AddMonoidAlgebra.mapDomainRingHom_comp (R := ZMod 4)
+    (AddMonoidHom.mulLeft (-1 : ℤ)) (AddMonoidHom.mulLeft (-1 : ℤ))
+  rw [h, AddMonoidAlgebra.mapDomainRingHom_id] at hcomp
+  exact RingHom.congr_fun hcomp.symm x
+
+private noncomputable def u (φ : MulAut G) : R4 := (φ a).f
+
+private lemma aut_ι (φ : MulAut G) (f : R4) : φ (ι f) = ι (refl (ε φ) f * u φ) := by
+  refine AddMonoidAlgebra.induction_linear f ?_ ?_ ?_
+  · rw [ι_zero, map_one, map_zero, zero_mul, ι_zero]
+  · intro f₁ f₂ h₁ h₂
+    rw [ι_add, map_mul, h₁, h₂, ← ι_add, map_add, add_mul]
+  · intro k c
+    rw [single_eq_nsmul_X, ι_nsmul, map_pow, map_nsmul, smul_mul_assoc, ι_nsmul]
+    congr 1
+    have hXk : ι (X k) = t ^ k * a * (t ^ k)⁻¹ := by
+      change ι (X k) = t ^ k * ι 1 * (t ^ k)⁻¹
+      rw [conj_ι, t_zpow, mul_one]
+    have hφa : φ a = ι (u φ) := by
+      apply G.ext
+      · rfl
+      · exact (aut_n_eq_zero φ a).2 rfl
+    rw [hXk, map_mul, map_mul, map_inv, map_zpow, hφa, conj_ι, zpow_n]
+    have hrefl : refl (ε φ) (X k) = X (k * (φ t).n) := by
+      rw [X, refl_single, mul_comm]; rfl
+    rw [hrefl]
+
+private lemma u_one : u 1 = 1 := rfl
+
+private lemma u_mul (φ₁ φ₂ : MulAut G) : u (φ₁ * φ₂) = refl (ε φ₁) (u φ₂) * u φ₁ := by
+  have hφ₂a : φ₂ a = ι (u φ₂) := by
+    apply G.ext
+    · rfl
+    · exact (aut_n_eq_zero φ₂ a).2 rfl
+  show (φ₁ (φ₂ a)).f = refl (ε φ₁) (u φ₂) * u φ₁
+  rw [hφ₂a, aut_ι]
+  rfl
+
+private lemma u_isUnit (φ : MulAut G) : IsUnit (u φ) :=
+  isUnit_iff_exists_inv.mpr ⟨refl (ε φ) (u φ⁻¹), by
+    rw [mul_comm, ← u_mul, mul_inv_cancel, u_one]⟩
+
+private lemma R2_unit_eq_single {p : R2} (hp : IsUnit p) :
+    ∃ m : ℤ, p = AddMonoidAlgebra.single m 1 := by
+  obtain ⟨q, hpq⟩ := hp.exists_right_inv
+  have h1ne0 : (1 : R2) ≠ 0 := by
+    intro h
+    have h0 : ((1 : R2).coeff 0) = ((0 : R2).coeff 0) := congrArg (fun x => x.coeff 0) h
+    rw [AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_zero,
+      Finsupp.single_eq_same, Finsupp.zero_apply] at h0
+    exact one_ne_zero h0
+  have hp0 : p ≠ 0 := by intro h; rw [h, zero_mul] at hpq; exact h1ne0 hpq.symm
+  have hq0 : q ≠ 0 := by intro h; rw [h, mul_zero] at hpq; exact h1ne0 hpq.symm
+  have hps : p.coeff.support.Nonempty := by
+    rw [Finset.nonempty_iff_ne_empty]
+    intro h
+    apply hp0
+    ext k
+    have hk : k ∉ p.coeff.support := by simp [h]
+    simpa [Finsupp.mem_support_iff] using hk
+  have hqs : q.coeff.support.Nonempty := by
+    rw [Finset.nonempty_iff_ne_empty]
+    intro h
+    apply hq0
+    ext k
+    have hk : k ∉ q.coeff.support := by simp [h]
+    simpa [Finsupp.mem_support_iff] using hk
+  let m₁ := p.coeff.support.min' hps
+  let M₁ := p.coeff.support.max' hps
+  let m₂ := q.coeff.support.min' hqs
+  let M₂ := q.coeff.support.max' hqs
+  have hcoeff_min : (p * q).coeff (m₁ + m₂) = p.coeff m₁ * q.coeff m₂ := by
+    rw [AddMonoidAlgebra.coeff_mul]
+    simp only [Finsupp.sum]
+    rw [Finset.sum_eq_single m₁]
+    · rw [Finset.sum_eq_single m₂]
+      · simp
+      · intro b hb hne
+        have hle : m₂ ≤ b := Finset.min'_le _ b hb
+        have hne' : m₁ + b ≠ m₁ + m₂ := by omega
+        simp [hne']
+      · intro hnot; exact absurd (Finset.min'_mem _ hqs) hnot
+    · intro a ha hne
+      apply Finset.sum_eq_zero
+      intro b hb
+      have h1 : m₁ ≤ a := Finset.min'_le _ a ha
+      have h2 : m₂ ≤ b := Finset.min'_le _ b hb
+      have hne' : a + b ≠ m₁ + m₂ := by omega
+      simp [hne']
+    · intro hnot; exact absurd (Finset.min'_mem _ hps) hnot
+  have hcoeff_max : (p * q).coeff (M₁ + M₂) = p.coeff M₁ * q.coeff M₂ := by
+    rw [AddMonoidAlgebra.coeff_mul]
+    simp only [Finsupp.sum]
+    rw [Finset.sum_eq_single M₁]
+    · rw [Finset.sum_eq_single M₂]
+      · simp
+      · intro b hb hne
+        have hle : b ≤ M₂ := Finset.le_max' _ b hb
+        have hne' : M₁ + b ≠ M₁ + M₂ := by omega
+        simp [hne']
+      · intro hnot; exact absurd (Finset.max'_mem _ hqs) hnot
+    · intro a ha hne
+      apply Finset.sum_eq_zero
+      intro b hb
+      have h1 : a ≤ M₁ := Finset.le_max' _ a ha
+      have h2 : b ≤ M₂ := Finset.le_max' _ b hb
+      have hne' : a + b ≠ M₁ + M₂ := by omega
+      simp [hne']
+    · intro hnot; exact absurd (Finset.max'_mem _ hps) hnot
+  have hm_ne : (p * q).coeff (m₁ + m₂) ≠ 0 := by
+    rw [hcoeff_min]
+    have h1 : p.coeff m₁ ≠ 0 := Finsupp.mem_support_iff.mp (Finset.min'_mem _ hps)
+    have h2 : q.coeff m₂ ≠ 0 := Finsupp.mem_support_iff.mp (Finset.min'_mem _ hqs)
+    exact mul_ne_zero h1 h2
+  have hM_ne : (p * q).coeff (M₁ + M₂) ≠ 0 := by
+    rw [hcoeff_max]
+    have h1 : p.coeff M₁ ≠ 0 := Finsupp.mem_support_iff.mp (Finset.max'_mem _ hps)
+    have h2 : q.coeff M₂ ≠ 0 := Finsupp.mem_support_iff.mp (Finset.max'_mem _ hqs)
+    exact mul_ne_zero h1 h2
+  have hm0 : m₁ + m₂ = 0 := by
+    by_contra hne
+    apply hm_ne
+    rw [hpq, AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+    simp [Ne.symm hne]
+  have hM0 : M₁ + M₂ = 0 := by
+    by_contra hne
+    apply hM_ne
+    rw [hpq, AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+    simp [Ne.symm hne]
+  have h1le : m₁ ≤ M₁ := Finset.min'_le _ _ (Finset.max'_mem _ hps)
+  have h2le : m₂ ≤ M₂ := Finset.min'_le _ _ (Finset.max'_mem _ hqs)
+  have hmM : m₁ = M₁ := by omega
+  refine ⟨m₁, ?_⟩
+  ext k
+  rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  by_cases hk : m₁ = k
+  · subst hk
+    simp only [↓reduceIte]
+    have hne : p.coeff m₁ ≠ 0 := Finsupp.mem_support_iff.mp (Finset.min'_mem _ hps)
+    have h2 : ∀ z : ZMod 2, z ≠ 0 → z = 1 := by decide
+    exact h2 _ hne
+  · simp only [hk, ↓reduceIte]
+    by_contra hne
+    have hmem : k ∈ p.coeff.support := Finsupp.mem_support_iff.mpr hne
+    have hlo : m₁ ≤ k := Finset.min'_le _ k hmem
+    have hhi : k ≤ M₁ := Finset.le_max' _ k hmem
     omega
 
-private lemma ker_pi_map (φ : MulAut G) (u : G) (hu : u.2.n = 0) : (φ u).2.n = 0 := by
-  rw [ker_pi_iff_sq_center, ← map_pow]
-  exact center_map φ (u ^ 2) ((ker_pi_iff_sq_center u).mp hu)
+private noncomputable def N (x : R4) : R4 := x * refl (-1) x
 
-private lemma z2_iff (u : G) :
-    (u.1 = 1 ∧ u.2.f = 0 ∧ u.2.n = 0) ↔ u ∈ Subgroup.center G ∧ u ^ 2 = 1 := by
-  rw [center_G_iff, sq]
-  constructor
-  · rintro ⟨h1, hf, hn⟩
-    refine ⟨⟨hf, hn⟩, Prod.ext ?_ (E.ext ?_ ?_ ?_)⟩
-    · simp [h1]
-    · simp [hf]
-    · simp [hf, z_add_self]
-    · simp [hn]
-  · rintro ⟨⟨hf, hn⟩, hsq⟩
-    have h1 : u.1 * u.1 = 1 := congr_arg Prod.fst hsq
-    have hadd : (Multiplicative.toAdd u.1) + (Multiplicative.toAdd u.1) = 0 := by
-      simpa [← toAdd_mul] using congr_arg Multiplicative.toAdd h1
-    have hu1 : u.1 = 1 := by
-      have : Multiplicative.toAdd u.1 = 0 := by omega
-      exact Multiplicative.toAdd.injective this
-    exact ⟨hu1, hf, hn⟩
+private lemma N_one : N 1 = 1 := by simp [N]
 
-private noncomputable def tG : G := (1, tE)
-private noncomputable def aG : G := (1, aE)
+private lemma N_mul (x y : R4) : N (x * y) = N x * N y := by
+  simp only [N, map_mul]
+  ring
 
-private lemma aut_tG_n (φ : MulAut G) : (φ tG).2.n = 1 ∨ (φ tG).2.n = -1 := by
-  obtain ⟨u, hu⟩ := φ.surjective tG
-  let u₀ : G := (u.1, ⟨u.2.f, u.2.z, 0⟩)
-  have hu_eq : u = u₀ * tG ^ u.2.n := by
-    apply Prod.ext
-    · simp [u₀, tG]
-    · rw [Prod.snd_mul, prod_snd_zpow, tG, tE_zpow]
-      apply E.ext <;> simp [u₀]
-  have h1 : (1 : ℤ) = tG.2.n := rfl
-  rw [← hu, hu_eq, map_mul, map_zpow, Prod.snd_mul, E.mul_n, ker_pi_map φ u₀ rfl,
-    zero_add, prod_snd_zpow, E.zpow_n] at h1
-  exact (Int.eq_one_or_neg_one_of_mul_eq_one' h1.symm).imp And.right And.right
-
-private lemma G_ker_f_eq_psi (φ : MulAut G) (u : G) (hu : u.2.n = 0) :
-    (φ u).2.f = (φ (1, ⟨u.2.f, 0, 0⟩)).2.f := by
-  have heq : u = (u.1, ⟨0, u.2.z, 0⟩) * (1, ⟨u.2.f, 0, 0⟩) := by
-    apply Prod.ext
-    · simp
-    · apply E.ext <;> simp [hu]
-  have hc : (u.1, ⟨0, u.2.z, 0⟩) ∈ Subgroup.center G := (center_G_iff _).mpr ⟨rfl, rfl⟩
-  have hcf : (φ (u.1, ⟨0, u.2.z, 0⟩)).2.f = 0 := ((center_G_iff _).mp (center_map φ _ hc)).1
-  have hcn : (φ (u.1, ⟨0, u.2.z, 0⟩)).2.n = 0 := ((center_G_iff _).mp (center_map φ _ hc)).2
-  conv_lhs => rw [heq, map_mul, Prod.snd_mul, E.mul_f, hcf, hcn, sh_zero, zero_add]
-
-private noncomputable def psi (φ : MulAut G) : B →+ B where
-  toFun f := (φ (1, ⟨f, 0, 0⟩)).2.f
-  map_zero' := by
-    have heq : ((1, ⟨0, 0, 0⟩) : G) = 1 := Prod.ext rfl (E.ext rfl rfl rfl)
-    rw [heq, map_one]; rfl
-  map_add' f₁ f₂ := by
-    have heq : ((1, ⟨f₁ + f₂, 0, 0⟩) : G) =
-        (1, ⟨f₁, 0, 0⟩) * (1, ⟨f₂, 0, 0⟩) * (1, ⟨0, β f₁ f₂, 0⟩) := by
-      apply Prod.ext
-      · simp
-      · apply E.ext <;> simp [z_add_self]
-    have hc : ((1, ⟨0, β f₁ f₂, 0⟩) : G) ∈ Subgroup.center G := (center_G_iff _).mpr ⟨rfl, rfl⟩
-    have hcf : (φ (1, ⟨0, β f₁ f₂, 0⟩)).2.f = 0 := ((center_G_iff _).mp (center_map φ _ hc)).1
-    have hn₂ : (φ (1, ⟨f₂, 0, 0⟩)).2.n = 0 := ker_pi_map φ _ rfl
-    have hn₁ : (φ (1, ⟨f₁, 0, 0⟩)).2.n = 0 := ker_pi_map φ _ rfl
-    rw [heq, map_mul, map_mul, Prod.snd_mul, Prod.snd_mul, E.mul_f, E.mul_f,
-      E.mul_n, hn₁, hn₂, add_zero, sh_zero, sh_zero, hcf, add_zero]
-
-private lemma psi_inv (φ : MulAut G) (f : B) : psi φ⁻¹ (psi φ f) = f := by
-  have hn : (φ (1, ⟨f, 0, 0⟩)).2.n = 0 := ker_pi_map φ _ rfl
-  dsimp [psi]
-  have h : (φ.symm (1, ⟨(φ (1, ⟨f, 0, 0⟩)).2.f, 0, 0⟩)).2.f =
-      (φ.symm (φ (1, ⟨f, 0, 0⟩))).2.f :=
-    (G_ker_f_eq_psi φ.symm (φ (1, ⟨f, 0, 0⟩)) hn).symm
-  change (φ.symm (1, ⟨(φ (1, ⟨f, 0, 0⟩)).2.f, 0, 0⟩)).2.f = f
-  rw [h, φ.symm_apply_apply]
-
-private lemma psi_sh (φ : MulAut G) (k : ℤ) (f : B) :
-    psi φ (sh k f) = sh (k * (φ tG).2.n) (psi φ f) := by
-  have h1 : ∀ g : B, psi φ (sh 1 g) = sh (φ tG).2.n (psi φ g) := fun g => by
-    have hconj : tG * (1, ⟨g, 0, 0⟩) * tG⁻¹ = (1, ⟨sh 1 g, 0, 0⟩) := by
-      apply Prod.ext
-      · simp [tG]
-      · rw [Prod.snd_mul, Prod.snd_mul, Prod.snd_inv]
-        apply E.ext
-        · simp [tG, tE]
-        · simp [tG, tE]
-        · simp [tG, tE]
-    have h := congr_arg (fun x : G => x.2.f) (congr_arg φ hconj)
-    rw [map_mul, map_mul, map_inv] at h
-    have hn : (φ (1, ⟨g, 0, 0⟩)).2.n = 0 := ker_pi_map φ _ rfl
-    have hc := (conj_n0 (φ tG).2 (φ (1, ⟨g, 0, 0⟩)).2 hn).1
-    rw [Prod.snd_mul, Prod.snd_mul, Prod.snd_inv] at h
-    dsimp [psi]
-    rw [← h, hc]
-  induction k using Int.induction_on with
-  | zero => simp
-  | succ m ih =>
-    have hadd : (m : ℤ) + 1 = 1 + m := add_comm _ _
-    rw [hadd, sh_add, h1, ih, ← sh_add]
-    congr 1
-    ring
-  | pred m ih =>
-    have hsub : -(m : ℤ) - 1 = -1 + (-m) := by ring
-    have hinv : ∀ g : B, psi φ (sh (-1) g) = sh (-(φ tG).2.n) (psi φ g) := fun g => by
-      have hg := h1 (sh (-1) g)
-      rw [← sh_add, add_neg_cancel, sh_zero] at hg
-      have hsh := congr_arg (sh (-(φ tG).2.n)) hg
-      rw [← sh_add, neg_add_cancel, sh_zero] at hsh
-      exact hsh.symm
-    rw [hsub, sh_add, hinv, ih, ← sh_add]
-    congr 1
+private lemma N_refl (e : ℤ) (he : e = 1 ∨ e = -1) (x : R4) : N (refl e x) = N x := by
+  rcases he with rfl | rfl
+  · simp [refl_one]
+  · simp only [N, refl_neg_one_invol]
     ring
 
-private lemma psi_single_zero (φ : MulAut G) :
-    ∃ m : ℤ, psi φ (Finsupp.single 0 1) = Finsupp.single m 1 := by
-  have hε := aut_tG_n φ
-  set ε := (φ tG).2.n
-  set p := psi φ (Finsupp.single 0 1)
-  set q := psi φ⁻¹ (Finsupp.single 0 1)
-  have hε2 : ε * ε = 1 := by rcases hε with h | h <;> simp [h]
-  have hinv_id : ∀ x : B, psi φ (psi φ⁻¹ x) = x := fun x => by
-    have := psi_inv φ⁻¹ x
-    rwa [inv_inv] at this
-  have hpsi2_sh : ∀ (k : ℤ) (g : B), psi φ⁻¹ (sh k g) = sh (k * ε) (psi φ⁻¹ g) := fun k g => by
-    have h := psi_sh φ (k * ε) (psi φ⁻¹ g)
-    rw [hinv_id g, mul_assoc, hε2, mul_one] at h
-    have h' := congr_arg (psi φ⁻¹) h
-    rw [psi_inv φ] at h'
-    exact h'.symm
-  have hdecomp : ∀ g : B, g = ∑ k ∈ g.support, sh k (Finsupp.single 0 1) := fun g => by
-    ext i
-    simp only [Finsupp.coe_finsetSum, Finset.sum_apply, sh_single, zero_add,
-      Finsupp.single_apply, Finset.sum_ite_eq', Finsupp.mem_support_iff]
-    split_ifs with hi
-    · generalize hv : g i = v at hi ⊢
-      fin_cases v
-      · exact (hi rfl).elim
-      · rfl
-    · exact not_not.mp hi
-  have hconv : Finsupp.single (0 : ℤ) (1 : ZMod 2) =
-      ∑ k ∈ p.support, sh (k * ε) q := by
-    calc
-      Finsupp.single (0 : ℤ) 1 = psi φ⁻¹ p := (psi_inv φ _).symm
-      _ = psi φ⁻¹ (∑ k ∈ p.support, sh k (Finsupp.single 0 1)) := by rw [← hdecomp p]
-      _ = ∑ k ∈ p.support, psi φ⁻¹ (sh k (Finsupp.single 0 1)) := map_sum (psi φ⁻¹) _ _
-      _ = ∑ k ∈ p.support, sh (k * ε) q := Finset.sum_congr rfl fun k _ => hpsi2_sh k _
-  have hp0 : p ≠ 0 := by
-    intro h
-    rw [h, Finsupp.support_zero, Finset.sum_empty] at hconv
-    have h0 := congr_arg (fun f : B => f 0) hconv
-    simp at h0
-  have hq0 : q ≠ 0 := by
-    intro h
-    simp [h] at hconv
-  have hA : (p.support.image (· * ε)).Nonempty :=
-    (Finsupp.support_nonempty_iff.mpr hp0).image _
-  have hQ : q.support.Nonempty := Finsupp.support_nonempty_iff.mpr hq0
-  let A := p.support.image (· * ε)
-  set a₁ := A.min' hA
-  set a₂ := A.max' hA
-  set b₁ := q.support.min' hQ
-  set b₂ := q.support.max' hQ
-  have hconv_A : Finsupp.single (0 : ℤ) (1 : ZMod 2) = ∑ a ∈ A, sh a q := by
-    rw [hconv]
-    symm
-    refine Finset.sum_image fun x _ y _ hxy => ?_
-    have h := congr_arg (· * ε) hxy
-    simpa [mul_assoc, hε2] using h
-  have hmin_val : (∑ a ∈ A, sh a q) (a₁ + b₁) = q b₁ := by
-    simp only [Finsupp.coe_finsetSum, Finset.sum_apply, sh_apply]
-    rw [Finset.sum_eq_single a₁ _ _, add_sub_cancel_left]
-    · intro a ha hne
-      by_contra hnz
-      have ha_ge : a₁ ≤ a := Finset.min'_le A a ha
-      have hb_ge : b₁ ≤ a₁ + b₁ - a := Finset.min'_le q.support _ (Finsupp.mem_support_iff.mpr hnz)
-      exact hne (by omega)
-    · intro hnot; exact (hnot (Finset.min'_mem A hA)).elim
-  have hmax_val : (∑ a ∈ A, sh a q) (a₂ + b₂) = q b₂ := by
-    simp only [Finsupp.coe_finsetSum, Finset.sum_apply, sh_apply]
-    rw [Finset.sum_eq_single a₂ _ _, add_sub_cancel_left]
-    · intro a ha hne
-      by_contra hnz
-      have ha_le : a ≤ a₂ := Finset.le_max' A a ha
-      have hb_le : a₂ + b₂ - a ≤ b₂ := Finset.le_max' q.support _ (Finsupp.mem_support_iff.mpr hnz)
-      exact hne (by omega)
-    · intro hnot; exact (hnot (Finset.max'_mem A hA)).elim
-  have hmin0 : a₁ + b₁ = 0 := by
-    have hm : a₁ + b₁ ∈ (Finsupp.single (0 : ℤ) (1 : ZMod 2)).support := by
-      rw [hconv_A, Finsupp.mem_support_iff, hmin_val]
-      exact Finsupp.mem_support_iff.mp (Finset.min'_mem q.support hQ)
-    simpa using hm
-  have hmax0 : a₂ + b₂ = 0 := by
-    have hm : a₂ + b₂ ∈ (Finsupp.single (0 : ℤ) (1 : ZMod 2)).support := by
-      rw [hconv_A, Finsupp.mem_support_iff, hmax_val]
-      exact Finsupp.mem_support_iff.mp (Finset.max'_mem q.support hQ)
-    simpa using hm
-  have ha_le : a₁ ≤ a₂ := Finset.min'_le A a₂ (Finset.max'_mem A hA)
-  have hb_le : b₁ ≤ b₂ := Finset.min'_le q.support b₂ (Finset.max'_mem q.support hQ)
-  have ha_eq : a₁ = a₂ := by omega
-  refine ⟨a₁ * ε, ?_⟩
+private def cast42 : ZMod 4 →+* ZMod 2 := ZMod.castHom (by decide : 2 ∣ 4) (ZMod 2)
+
+private noncomputable def π : R4 →+* R2 := AddMonoidAlgebra.mapRingHom ℤ cast42
+
+private lemma π_N_eq_one {x : R4} (hx : IsUnit x) : π (N x) = 1 := by
+  obtain ⟨m, hm⟩ := R2_unit_eq_single (hx.map π)
+  have hcomm : π (refl (-1) x) =
+      AddMonoidAlgebra.mapDomainRingHom (ZMod 2) (AddMonoidHom.mulLeft (-1 : ℤ)) (π x) := by
+    have h := AddMonoidAlgebra.mapRingHom_comp_mapDomainRingHom cast42
+      (AddMonoidHom.mulLeft (-1 : ℤ))
+    exact RingHom.congr_fun h x
+  rw [N, map_mul, hcomm, hm, AddMonoidAlgebra.mapDomainRingHom_apply,
+    AddMonoidAlgebra.mapDomain_single, AddMonoidAlgebra.single_mul_single]
+  change AddMonoidAlgebra.single (m + (-1) * m) (1 * 1) = 1
+  rw [neg_one_mul, add_neg_cancel, mul_one]
+  rfl
+
+private lemma zmod4_mul_eq_zero_of_cast42 {x y : ZMod 4}
+    (hx : cast42 x = 0) (hy : cast42 y = 0) : x * y = 0 := by
+  revert x y hx hy
+  decide
+
+private lemma mul_eq_zero_of_π_eq_zero {a b : R4} (ha : π a = 0) (hb : π b = 0) : a * b = 0 := by
   ext k
-  by_cases hk : k = a₁ * ε
-  · subst hk
-    have hmem : a₁ * ε ∈ p.support := by
-      have ha1 : a₁ ∈ A := Finset.min'_mem A hA
-      rcases Finset.mem_image.mp ha1 with ⟨x, hx, hxa⟩
-      have hxeq : a₁ * ε = x := by rw [← hxa, mul_assoc, hε2, mul_one]
-      rwa [hxeq]
-    have hpk := Finsupp.mem_support_iff.mp hmem
-    have hp1 : p (a₁ * ε) = 1 := by
-      generalize hv : p (a₁ * ε) = v at hpk ⊢
-      fin_cases v
-      · exact (hpk rfl).elim
-      · rfl
-    simp [hp1]
-  · have hnot : k ∉ p.support := by
-      intro hmem
-      have hka : k * ε ∈ A := Finset.mem_image_of_mem _ hmem
-      have h1 : a₁ ≤ k * ε := Finset.min'_le A _ hka
-      have h2 : k * ε ≤ a₂ := Finset.le_max' A _ hka
-      have hkε : k * ε = a₁ := by omega
-      exact hk (by simpa [mul_assoc, hε2] using congr_arg (· * ε) hkε)
-    have hpk0 : p k = 0 := by
-      by_contra hnz
-      exact hnot (Finsupp.mem_support_iff.mpr hnz)
-    simp [hpk0, hk]
+  rw [AddMonoidAlgebra.coeff_mul, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  simp only [Finsupp.sum]
+  apply Finset.sum_eq_zero
+  intro i _
+  apply Finset.sum_eq_zero
+  intro j _
+  split_ifs
+  · have hai : cast42 (a.coeff i) = 0 := by
+      have := congrArg (fun x : R2 => x.coeff i) ha
+      simpa [π] using this
+    have hbj : cast42 (b.coeff j) = 0 := by
+      have := congrArg (fun x : R2 => x.coeff j) hb
+      simpa [π] using this
+    exact zmod4_mul_eq_zero_of_cast42 hai hbj
+  · rfl
 
-private lemma fixes_Z2 (φ : MulAut G) (z : Z) :
-    φ (1, ⟨0, z, 0⟩) = (1, ⟨0, z, 0⟩) := by
-  have hsingle : ∀ k : ℕ, φ (1, ⟨0, Finsupp.single k 1, 0⟩) = (1, ⟨0, Finsupp.single k 1, 0⟩) :=
-    fun k => by
-      obtain ⟨m, hm⟩ := psi_single_zero φ
-      have hε := aut_tG_n φ
-      let u : G := tG ^ ((k : ℤ) + 1) * aG * (tG ^ ((k : ℤ) + 1))⁻¹
-      have huE : u.2 = ⟨Finsupp.single ((k : ℤ) + 1) 1, 0, 0⟩ := by
-        simp only [u, Prod.snd_mul, Prod.snd_inv, prod_snd_zpow, tG, tE_zpow, aG, aE]
-        apply E.ext <;> simp
-      have hcomm : (1, ⟨0, Finsupp.single k 1, 0⟩) = u * aG * u⁻¹ * aG⁻¹ := by
-        apply Prod.ext
-        · simp [u, tG, aG]
-        · rw [Prod.snd_mul, Prod.snd_mul, Prod.snd_mul, Prod.snd_inv, Prod.snd_inv, huE]
-          have hun : (⟨Finsupp.single ((k : ℤ) + 1) 1, 0, 0⟩ : E).n = 0 := rfl
-          change ⟨0, Finsupp.single k 1, 0⟩ =
-            ⟨Finsupp.single ((k : ℤ) + 1) 1, 0, 0⟩ * aE *
-              (⟨Finsupp.single ((k : ℤ) + 1) 1, 0, 0⟩ : E)⁻¹ * aE⁻¹
-          rw [comm_n0 _ aE hun rfl]
-          apply E.ext
-          · rfl
-          · dsimp [aE]
-            rw [β_single_single, β_single_single]
-            simp
-          · rfl
-      conv_lhs => rw [hcomm, map_mul, map_mul, map_mul, map_inv, map_inv]
-      apply Prod.ext
-      · simp [mul_comm]
-      · simp only [Prod.snd_mul, Prod.snd_inv]
-        have ha_n : (φ aG).2.n = 0 := ker_pi_map φ aG rfl
-        have ha_f : (φ aG).2.f = Finsupp.single m 1 := hm
-        have hu_conj : (φ u).2 = ((φ tG).2 ^ ((k : ℤ) + 1)) * (φ aG).2 *
-            ((φ tG).2 ^ ((k : ℤ) + 1))⁻¹ := by
-          simp [u, map_mul, map_inv, map_zpow]
-        have hu_n : (φ u).2.n = 0 := by
-          rw [hu_conj]; exact (conj_n0 _ _ ha_n).2
-        have hu_f : (φ u).2.f = Finsupp.single (m + ((k : ℤ) + 1) * (φ tG).2.n) 1 := by
-          rw [hu_conj, (conj_n0 _ _ ha_n).1, E.zpow_n, ha_f, sh_single, add_comm m]
-        rw [comm_n0 (φ u).2 (φ aG).2 hu_n ha_n, hu_f, ha_f, β_single_single, β_single_single]
-        apply E.ext
-        · rfl
-        · rcases hε with h1 | h1
-          · rw [h1]
-            have hlt1 : ¬ (0 : ℤ) < m - (m + ((k : ℤ) + 1) * 1) := by omega
-            have hlt2 : (0 : ℤ) < (m + ((k : ℤ) + 1) * 1) - m := by omega
-            rw [if_neg hlt1, if_pos hlt2]
-            simp
-          · rw [h1]
-            have hlt1 : (0 : ℤ) < m - (m + ((k : ℤ) + 1) * (-1)) := by omega
-            have hlt2 : ¬ (0 : ℤ) < (m + ((k : ℤ) + 1) * (-1)) - m := by omega
-            rw [if_pos hlt1, if_neg hlt2]
-            simp
-        · rfl
-  induction z using Finsupp.induction with
-  | zero =>
-    have heq : ((1, ⟨0, 0, 0⟩) : G) = 1 := Prod.ext rfl (E.ext rfl rfl rfl)
-    rw [heq, map_one]
-  | single_add k c g _ hc ih =>
-    have hc1 : c = 1 := by fin_cases c <;> first | exact (hc rfl).elim | rfl
-    subst hc1
-    have heq : ((1, ⟨0, Finsupp.single k 1 + g, 0⟩) : G) =
-        (1, ⟨0, Finsupp.single k 1, 0⟩) * (1, ⟨0, g, 0⟩) := by
-      apply Prod.ext
-      · rfl
-      · apply E.ext <;> simp
-    rw [heq, map_mul, hsingle k, ih]
+private noncomputable def Ψ (φ : MulAut G) : R4 := N (u φ) - 1
 
-private noncomputable def g₀ : G := (Multiplicative.ofAdd 1, 1)
+private lemma Ψ_one : Ψ 1 = 0 := by simp [Ψ, u_one, N_one]
 
-private noncomputable def cHom : MulAut G →* Multiplicative Z where
-  toFun φ := Multiplicative.ofAdd (φ g₀).2.z
-  map_one' := rfl
-  map_mul' φ₁ φ₂ := by
-    have hg0 : g₀ ∈ Subgroup.center G := (center_G_iff g₀).mpr ⟨rfl, rfl⟩
-    have hc2 := (center_G_iff (φ₂ g₀)).mp (center_map φ₂ g₀ hg0)
-    set m₂ : ℤ := Multiplicative.toAdd (φ₂ g₀).1
-    have heq : φ₂ g₀ = g₀ ^ m₂ * (1, ⟨0, (φ₂ g₀).2.z, 0⟩) := by
-      apply Prod.ext
-      · simp [g₀, m₂, ← ofAdd_zsmul]
-      · rw [Prod.snd_mul, prod_snd_zpow]
-        apply E.ext
-        · rw [hc2.1]; simp [g₀]
-        · simp [g₀]
-        · rw [hc2.2]; simp [g₀]
-    have hc1 := (center_G_iff (φ₁ g₀)).mp (center_map φ₁ g₀ hg0)
-    have hc1pow' : ∀ m : ℤ, (φ₁ (g₀ ^ m)).2.f = 0 ∧ (φ₁ (g₀ ^ m)).2.n = 0 := fun m =>
-      (center_G_iff _).mp (center_map φ₁ _ (Subgroup.zpow_mem (Subgroup.center G) hg0 m))
-    have hc1pow'' : ∀ m : ℤ, (φ₁ g₀ ^ m).2.f = 0 ∧ (φ₁ g₀ ^ m).2.n = 0 := fun m => by
-      rw [← map_zpow]; exact hc1pow' m
-    have hmult : (φ₁ (g₀ ^ m₂)).2.z = m₂ • (φ₁ g₀).2.z := by
-      rw [map_zpow]
-      induction m₂ using Int.induction_on with
-      | zero => simp
-      | succ k ih =>
-        rw [zpow_add, zpow_one, Prod.snd_mul, E.mul_z,
-          (hc1pow'' k).1, (hc1pow'' k).2, ih, add_zsmul, one_zsmul]
-        simp
-      | pred k ih =>
-        rw [zpow_sub, zpow_one, Prod.snd_mul, Prod.snd_inv, E.mul_z, E.inv_z,
-          (hc1pow'' (-k)).1, (hc1pow'' (-k)).2, hc1.1, ih, sub_eq_add_neg, add_zsmul,
-          neg_one_zsmul]
-        simp [neg_eq_iff_add_eq_zero.mpr (z_add_self _)]
-    have hm2 : m₂ = 1 ∨ m₂ = -1 := by
-      have hcinv := (center_G_iff (φ₂⁻¹ g₀)).mp (center_map φ₂⁻¹ g₀ hg0)
-      set r : ℤ := Multiplicative.toAdd (φ₂⁻¹ g₀).1
-      have hinv_eq : φ₂⁻¹ g₀ = g₀ ^ r * (1, ⟨0, (φ₂⁻¹ g₀).2.z, 0⟩) := by
-        apply Prod.ext
-        · simp [g₀, r, ← ofAdd_zsmul]
-        · rw [Prod.snd_mul, prod_snd_zpow]
-          apply E.ext
-          · rw [hcinv.1]; simp [g₀]
-          · simp [g₀]
-          · rw [hcinv.2]; simp [g₀]
-      have hg_app : g₀ = φ₂ (φ₂⁻¹ g₀) := (φ₂.apply_symm_apply g₀).symm
-      rw [hinv_eq, map_mul, map_zpow, fixes_Z2] at hg_app
-      have hfst := congr_arg (fun x : G => Multiplicative.toAdd x.1) hg_app
-      simp only [Prod.fst_mul, prod_fst_zpow, toAdd_mul, toAdd_one, add_zero] at hfst
-      have hpow_fst : Multiplicative.toAdd ((φ₂ g₀).1 ^ r) = r * m₂ := by
-        rw [toAdd_zpow, smul_eq_mul]
-      have hg0_fst : Multiplicative.toAdd g₀.1 = 1 := rfl
-      rw [hg0_fst, hpow_fst] at hfst
-      exact (Int.eq_one_or_neg_one_of_mul_eq_one' hfst.symm).imp And.right And.right
-    have hm_smul : m₂ • (φ₁ g₀).2.z = (φ₁ g₀).2.z := by
-      rcases hm2 with hm | hm <;> rw [hm]
-      · exact one_zsmul _
-      · rw [neg_one_zsmul, neg_eq_iff_add_eq_zero.mpr (z_add_self _)]
-    change Multiplicative.ofAdd (φ₁ (φ₂ g₀)).2.z =
-      Multiplicative.ofAdd (φ₁ g₀).2.z * Multiplicative.ofAdd (φ₂ g₀).2.z
-    conv_lhs =>
-      rw [heq, map_mul, fixes_Z2, Prod.snd_mul, E.mul_z, (hc1pow' m₂).1, (hc1pow' m₂).2,
-        sh_zero, β_zero_left, add_zero, hmult, hm_smul]
-    rfl
+private lemma Ψ_mul (φ₁ φ₂ : MulAut G) : Ψ (φ₁ * φ₂) = Ψ φ₁ + Ψ φ₂ := by
+  have hN : N (u (φ₁ * φ₂)) = N (u φ₁) * N (u φ₂) := by
+    rw [u_mul, N_mul, N_refl (ε φ₁) (ε_eq_one_or_neg_one φ₁), mul_comm]
+  have hπ₁ : π (N (u φ₁) - 1) = 0 := by
+    rw [map_sub, map_one, π_N_eq_one (u_isUnit φ₁), sub_self]
+  have hπ₂ : π (N (u φ₂) - 1) = 0 := by
+    rw [map_sub, map_one, π_N_eq_one (u_isUnit φ₂), sub_self]
+  have hprod : (N (u φ₁) - 1) * (N (u φ₂) - 1) = 0 :=
+    mul_eq_zero_of_π_eq_zero hπ₁ hπ₂
+  have hid : N (u φ₁) * N (u φ₂) - 1 =
+      (N (u φ₁) - 1) + (N (u φ₂) - 1) + (N (u φ₁) - 1) * (N (u φ₂) - 1) := by ring
+  simp only [Ψ, hN, hid, hprod, add_zero]
 
-private noncomputable def tau (z : Z) : MulAut G where
-  toFun u := (u.1, ⟨u.2.f, u.2.z + (Multiplicative.toAdd u.1) • z, u.2.n⟩)
-  invFun u := (u.1, ⟨u.2.f, u.2.z + (Multiplicative.toAdd u.1) • z, u.2.n⟩)
-  left_inv u := by
-    dsimp
-    apply Prod.ext
+private lemma Ψ_inv (φ : MulAut G) : Ψ φ⁻¹ = -Ψ φ := by
+  have h : Ψ φ + Ψ φ⁻¹ = 0 := by rw [← Ψ_mul, mul_inv_cancel, Ψ_one]
+  exact eq_neg_of_add_eq_zero_right h
+
+private noncomputable def uk (k : ℕ) : R4 := 1 + AddMonoidAlgebra.single (k + 1 : ℤ) 2
+
+private lemma uk_mul_uk (k : ℕ) : uk k * uk k = 1 := by
+  have h22 : (2 : ZMod 4) * 2 = 0 := by decide
+  have h2a : (2 : ZMod 4) + 2 = 0 := by decide
+  let s : R4 := AddMonoidAlgebra.single (k + 1 : ℤ) 2
+  have hsq : s * s = 0 := by
+    change AddMonoidAlgebra.single (k + 1 : ℤ) (2 : ZMod 4) *
+      AddMonoidAlgebra.single (k + 1 : ℤ) 2 = 0
+    rw [AddMonoidAlgebra.single_mul_single, h22, AddMonoidAlgebra.single_zero]
+  have hdbl : s + s = 0 := by
+    change AddMonoidAlgebra.single (k + 1 : ℤ) (2 : ZMod 4) +
+      AddMonoidAlgebra.single (k + 1 : ℤ) 2 = 0
+    rw [← AddMonoidAlgebra.single_add, h2a, AddMonoidAlgebra.single_zero]
+  change (1 + s) * (1 + s) = 1
+  calc (1 + s) * (1 + s) = 1 + (s + s) + s * s := by ring
+    _ = 1 := by rw [hdbl, hsq, add_zero, add_zero]
+
+private noncomputable def φk (k : ℕ) : MulAut G where
+  toFun g := ⟨g.f * uk k, g.n⟩
+  invFun g := ⟨g.f * uk k, g.n⟩
+  left_inv g := by
+    apply G.ext
+    · simp only [mul_assoc, uk_mul_uk, mul_one]
     · rfl
-    · apply E.ext
-      · rfl
-      · have hsm : (Multiplicative.toAdd u.1) • z + (Multiplicative.toAdd u.1) • z = 0 := z_add_self _
-        dsimp
-        rw [add_assoc, hsm, add_zero]
-      · rfl
-  right_inv u := by
-    dsimp
-    apply Prod.ext
+  right_inv g := by
+    apply G.ext
+    · simp only [mul_assoc, uk_mul_uk, mul_one]
     · rfl
-    · apply E.ext
-      · rfl
-      · have hsm : (Multiplicative.toAdd u.1) • z + (Multiplicative.toAdd u.1) • z = 0 := z_add_self _
-        dsimp
-        rw [add_assoc, hsm, add_zero]
-      · rfl
-  map_mul' u v := by
-    dsimp
-    apply Prod.ext
+  map_mul' x y := by
+    apply G.ext
+    · simp only [mul_f]; ring
     · rfl
-    · apply E.ext
-      · rfl
-      · dsimp
-        rw [add_zsmul]
-        abel
-      · rfl
 
-private lemma cHom_surjective : Function.Surjective cHom := fun w => by
-  refine ⟨tau (Multiplicative.toAdd w), ?_⟩
-  change Multiplicative.ofAdd (tau (Multiplicative.toAdd w) g₀).2.z = w
-  simp [tau, g₀]
+private lemma Ψ_φk_apply (k : ℕ) : (Ψ (φk k)).coeff (k + 1 : ℤ) = 2 := by
+  let s₁ : R4 := AddMonoidAlgebra.single (k + 1 : ℤ) 2
+  let s₂ : R4 := AddMonoidAlgebra.single (-(k + 1 : ℤ)) 2
+  have hu : u (φk k) = 1 + s₁ := by
+    change (1 : R4) * uk k = 1 + s₁
+    rw [one_mul]; rfl
+  have h22 : (2 : ZMod 4) * 2 = 0 := by decide
+  have href : refl (-1) (1 + s₁) = 1 + s₂ := by
+    rw [map_add, map_one]
+    congr 1
+    change refl (-1) (AddMonoidAlgebra.single (k + 1 : ℤ) 2) =
+      AddMonoidAlgebra.single (-(k + 1 : ℤ)) 2
+    rw [refl_single, neg_one_mul]
+  have hmul : s₁ * s₂ = 0 := by
+    change AddMonoidAlgebra.single (k + 1 : ℤ) (2 : ZMod 4) *
+      AddMonoidAlgebra.single (-(k + 1 : ℤ)) 2 = 0
+    rw [AddMonoidAlgebra.single_mul_single, h22, AddMonoidAlgebra.single_zero]
+  have hΨ : Ψ (φk k) = s₁ + s₂ := by
+    rw [Ψ, hu, N, href]
+    calc (1 + s₁) * (1 + s₂) - 1 = s₁ + s₂ + s₁ * s₂ := by ring
+      _ = s₁ + s₂ := by rw [hmul, add_zero]
+  rw [hΨ]
+  have hne : (k + 1 : ℤ) ≠ -(k + 1 : ℤ) := by omega
+  change (AddMonoidAlgebra.single (k + 1 : ℤ) (2 : ZMod 4) +
+      AddMonoidAlgebra.single (-(k + 1 : ℤ)) 2).coeff (k + 1 : ℤ) = 2
+  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_single,
+    AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne,
+    add_zero]
 
-private lemma not_fg_Z : ¬ Group.FG (Multiplicative Z) := by
-  intro hfg
-  obtain ⟨S, hS⟩ := hfg
-  let S' : Finset Z := S.image Multiplicative.toAdd
-  let M : ℕ := S'.sup fun z => z.support.sup id
-  have hbdd : ∀ w ∈ Subgroup.closure (S : Set (Multiplicative Z)),
-      ∀ k ∈ (Multiplicative.toAdd w).support, k ≤ M := by
-    intro w hw
-    induction hw using Subgroup.closure_induction with
-    | mem x hx =>
-      intro k hk
-      exact (Finset.le_sup hk).trans (Finset.le_sup (f := fun z : Z => z.support.sup id)
-        (Finset.mem_image_of_mem _ hx))
-    | one => simp
-    | mul x y _ _ hx hy =>
-      intro k hk
-      rw [toAdd_mul] at hk
-      rcases Finset.mem_union.mp (Finsupp.support_add hk) with h | h
-      · exact hx k h
-      · exact hy k h
-    | inv x _ hx =>
-      intro k hk
-      rw [toAdd_inv, Finsupp.support_neg] at hk
-      exact hx k hk
-  have hmem : Multiplicative.ofAdd (Finsupp.single (M + 1) (1 : ZMod 2)) ∈
-      Subgroup.closure (S : Set (Multiplicative Z)) := by
+private lemma not_fg_aut : ¬ Group.FG (MulAut G) := by
+  rintro ⟨S, hS⟩
+  let B : Finset ℤ := S.biUnion fun φ => (Ψ φ).coeff.support
+  have hcl : ∀ φ ∈ Subgroup.closure (S : Set (MulAut G)),
+      ∀ j ∉ B, (Ψ φ).coeff j = 0 := by
+    intro φ hφ
+    refine Subgroup.closure_induction
+      (p := fun φ _ => ∀ j ∉ B, (Ψ φ).coeff j = 0) ?_ ?_ ?_ ?_ hφ
+    · intro x hx j hj
+      by_contra hne
+      apply hj
+      exact Finset.mem_biUnion.mpr ⟨x, hx, Finsupp.mem_support_iff.mpr hne⟩
+    · intro j _
+      simp [Ψ_one]
+    · intro x y _ _ hx hy j hj
+      rw [Ψ_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hx j hj, hy j hj, add_zero]
+    · intro x _ hx j hj
+      rw [Ψ_inv, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply, hx j hj, neg_zero]
+  let k : ℕ := B.sup Int.natAbs
+  have hk_not_mem : (k + 1 : ℤ) ∉ B := by
+    intro hmem
+    have hle : (k + 1 : ℤ).natAbs ≤ k := Finset.le_sup (f := Int.natAbs) hmem
+    have hnat : (k + 1 : ℤ).natAbs = k + 1 := by omega
+    omega
+  have hmem : φk k ∈ Subgroup.closure (S : Set (MulAut G)) := by
     rw [hS]; trivial
-  have hk := hbdd _ hmem (M + 1) (by simp)
-  omega
+  have hzero : (Ψ (φk k)).coeff (k + 1 : ℤ) = 0 := hcl (φk k) hmem (k + 1 : ℤ) hk_not_mem
+  rw [Ψ_φk_apply] at hzero
+  exact absurd hzero (by decide)
 
-end OMA.Mo162804
+end Mo162804
 
-open OMA.Mo162804 in
-theorem OMA.solution : type_of% @OMA.S_mo_162804.main := by
-  refine ⟨G, inferInstance, ?_, ?_⟩
-  · have : Group.FG E := E_fg
-    infer_instance
-  · intro hfg
-    exact not_fg_Z (Group.fg_of_surjective cHom_surjective)
+theorem OMA.solution : type_of% @OMA.S_mo_162804.main :=
+  ⟨Mo162804.G, inferInstance, Mo162804.fg_G, Mo162804.not_fg_aut⟩

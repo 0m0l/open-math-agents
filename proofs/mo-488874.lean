@@ -70,54 +70,54 @@ def lobes (k : ℕ) : Multigraph (LobeV k) (LobeE k) where
     fin_cases j <;> simp
   multiplicity e := ![1,k,k,k+1] e.2
 
-lemma lobes_edges (k : ℕ) : (lobes k).edges = (2*k)*(3*k+2) := by
+lemma ru (k : ℕ) : (lobes k).edges = (2*k)*(3*k+2) := by
   simp [Multigraph.edges, lobes, Fintype.sum_prod_type, Fin.sum_univ_succ]
   left
   ring
 
-lemma lobes_degree_hub (k : ℕ) (c : LobeE k → ℕ) :
+lemma qm (k : ℕ) (c : LobeE k → ℕ) :
     (lobes k).degree c none = ∑ i, c (i,0) := by
   simp [Multigraph.degree, lobes, Fintype.sum_prod_type, Fin.sum_univ_succ]
 
-lemma lobes_degree_a (k : ℕ) (c : LobeE k → ℕ) (i : Fin (2*k)) :
+lemma qE (k : ℕ) (c : LobeE k → ℕ) (i : Fin (2*k)) :
     (lobes k).degree c (some (i,0)) = c (i,0)+c (i,1)+c (i,2) := by
   simp [Multigraph.degree, lobes, Fintype.sum_prod_type, Fin.sum_univ_succ, ← ite_add_zero, add_assoc]
 
-lemma lobes_degree_b (k : ℕ) (c : LobeE k → ℕ) (i : Fin (2*k)) :
+lemma qF (k : ℕ) (c : LobeE k → ℕ) (i : Fin (2*k)) :
     (lobes k).degree c (some (i,1)) = c (i,1)+c (i,3) := by
   simp [Multigraph.degree, lobes, Fintype.sum_prod_type, Fin.sum_univ_succ, ← ite_add_zero]
 
-lemma lobes_degree_c (k : ℕ) (c : LobeE k → ℕ) (i : Fin (2*k)) :
+lemma qG (k : ℕ) (c : LobeE k → ℕ) (i : Fin (2*k)) :
     (lobes k).degree c (some (i,2)) = c (i,2)+c (i,3) := by
   simp [Multigraph.degree, lobes, Fintype.sum_prod_type, Fin.sum_univ_succ, ← ite_add_zero]
 
-lemma lobes_sat (k : ℕ) (i : Fin (2*k)) (j : Fin 3) :
+lemma r2 (k : ℕ) (i : Fin (2*k)) (j : Fin 3) :
     (lobes k).degree (lobes k).multiplicity (some (i,j)) = 2*k+1 := by
   fin_cases j
   · change (lobes k).degree (lobes k).multiplicity (some (i,0)) = _
-    rw [lobes_degree_a k _ i]; simp [lobes]; omega
+    rw [qE k _ i]; simp [lobes]; omega
   · change (lobes k).degree (lobes k).multiplicity (some (i,1)) = _
-    rw [lobes_degree_b k _ i]; simp [lobes]; omega
+    rw [qF k _ i]; simp [lobes]; omega
   · change (lobes k).degree (lobes k).multiplicity (some (i,2)) = _
-    rw [lobes_degree_c k _ i]; simp [lobes]; omega
+    rw [qG k _ i]; simp [lobes]; omega
 
-lemma lobes_max {k : ℕ} (hk : 0 < k) : (lobes k).maxDegree (lobes k).multiplicity = 2*k+1 := by
+lemma ro {k : ℕ} (hk : 0 < k) : (lobes k).maxDegree (lobes k).multiplicity = 2*k+1 := by
   let i : Fin (2*k) := ⟨0, by omega⟩
   apply le_antisymm
   · apply Finset.sup_le
     intro v _
     cases v with
-    | none => rw [lobes_degree_hub]; simp [lobes]
-    | some a => exact (lobes_sat k a.1 a.2).le
-  · rw [← lobes_sat k i 0]
+    | none => rw [qm]; simp [lobes]
+    | some a => exact (r2 k a.1 a.2).le
+  · rw [← r2 k i 0]
     exact Multigraph.degree_le_max ..
 
-theorem lobes_indecomposable {k : ℕ} (hk : 0 < k) : (lobes k).indecomposable := by
+theorem qH {k : ℕ} (hk : 0 < k) : (lobes k).indecomposable := by
   intro x y he hx hy
   let G := lobes k
   let j := G.maxDegree x
   let b := G.maxDegree y
-  rw [lobes_max hk]
+  rw [ro hk]
   by_contra! hbad
   change j+b ≤ 2*k+1 at hbad
   have hjpos : 0 < j := G.maxDegree_pos hx
@@ -126,16 +126,16 @@ theorem lobes_indecomposable {k : ℕ} (hk : 0 < k) : (lobes k).indecomposable :
     have hv := G.degree_add x y he (some (i,v))
     have h1 : G.degree x (some (i,v)) ≤ j := G.degree_le_max _ _
     have h2 : G.degree y (some (i,v)) ≤ b := G.degree_le_max _ _
-    have h3 : G.degree G.multiplicity (some (i,v)) = 2*k+1 := lobes_sat ..
+    have h3 : G.degree G.multiplicity (some (i,v)) = 2*k+1 := r2 ..
     omega
   have bridge (i : Fin (2*k)) : x (i,0) = j % 2 := by
     have h0 := hd i 0
     have h1 := hd i 1
     have h2 := hd i 2
     change (lobes k).degree x _ = _ at h0 h1 h2
-    rw [lobes_degree_a] at h0
-    rw [lobes_degree_b] at h1
-    rw [lobes_degree_c] at h2
+    rw [qE] at h0
+    rw [qF] at h1
+    rw [qG] at h2
     have hbr := he (i,0)
     change x (i,0)+y (i,0) = 1 at hbr
     omega
@@ -146,28 +146,28 @@ theorem lobes_indecomposable {k : ℕ} (hk : 0 < k) : (lobes k).indecomposable :
       rw [bridge, hj] at he'
       omega
     have hh : (lobes k).degree y none ≤ b := G.degree_le_max _ _
-    rw [lobes_degree_hub] at hh
+    rw [qm] at hh
     simp [hblue] at hh
     omega
   · have hred (i : Fin (2*k)) : x (i,0) = 1 := by rw [bridge]; omega
     have hh : (lobes k).degree x none ≤ j := G.degree_le_max _ _
-    rw [lobes_degree_hub] at hh
+    rw [qm] at hh
     simp [hred] at hh
     omega
 
 /-- For each odd maximum degree at least three, a finite loopless multigraph
 attains the claimed upper bound on the minimum number of edges. -/
-theorem lobes_witness {k : ℕ} (hk : 0 < k) :
+theorem rj {k : ℕ} (hk : 0 < k) :
     (lobes k).indecomposable ∧ (lobes k).maxDegree (lobes k).multiplicity = 2*k+1 ∧
     (lobes k).edges = (2*k)*(3*k+2) :=
-  ⟨lobes_indecomposable hk, lobes_max hk, lobes_edges k⟩
+  ⟨qH hk, ro hk, ru k⟩
 
 end OMA.S_mo_488874
 
 namespace OMA.S_mo_488874
 
 /-- Counts for the saturated odd-boundary components of a Lovász deficiency certificate. -/
-structure BarrierCounts (ι : Type*) [Fintype ι] where
+structure qy (ι : Type*) [Fintype ι] where
   degree : ℤ
   degree_ge : 3 ≤ degree
   leftCount : ℤ
@@ -186,7 +186,7 @@ structure BarrierCounts (ι : Type*) [Fintype ι] where
   obstruction : 2*leftCount + (degree-2)*rightCount < between + Fintype.card ι
 
 /-- Every certificate requires at least 3(r−1) saturated vertices and r−1 edges to T. -/
-theorem count_saturated {ι : Type*} [Fintype ι] (c : BarrierCounts ι) :
+theorem r7 {ι : Type*} [Fintype ι] (c : qy ι) :
     3*(c.degree-1) ≤ ∑ i, c.vertices i ∧ c.degree-1 ≤ ∑ i, c.rightEdges i := by
   classical
   let q : ℤ := Fintype.card ι
@@ -256,10 +256,10 @@ theorem count_saturated {ι : Type*} [Fintype ι] (c : BarrierCounts ι) :
 
 /-- The degree sum of any loopless multigraph with such a certificate is at least
 (r−1)(3r+1), with the T-side of the cut included separately. -/
-theorem degree_sum_lower_bound {ι : Type*} [Fintype ι] (c : BarrierCounts ι) (edges : ℤ)
+theorem qB {ι : Type*} [Fintype ι] (c : qy ι) (edges : ℤ)
     (hdeg : c.degree*(∑ i, c.vertices i) + (∑ i, c.rightEdges i) ≤ 2*edges) :
     (c.degree-1)*(3*c.degree+1) ≤ 2*edges := by
-  obtain ⟨hv, ht⟩ := count_saturated c
+  obtain ⟨hv, ht⟩ := r7 c
   have h := mul_le_mul_of_nonneg_left hv (show 0 ≤ c.degree by linarith [c.degree_ge])
   nlinarith only [hdeg, h, ht]
 
@@ -271,7 +271,7 @@ open Finset
 
 /-- In an integer-weighted regular bipartite graph of positive degree, the
 positive edges contain a perfect matching. The two vertex types may differ. -/
-theorem weighted_matching {I J : Type*} [Fintype I] [Fintype J] (a : I → J → ℕ)
+theorem qu {I J : Type*} [Fintype I] [Fintype J] (a : I → J → ℕ)
     (d : ℕ) (hd : 0 < d) (hr : ∀ i, ∑ j, a i j = d) (hc : ∀ j, ∑ i, a i j = d) :
     ∃ p : I ≃ J, ∀ i, 0 < a i (p i) := by
   classical
@@ -307,14 +307,14 @@ open Finset
 section
 variable {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V]
 
-/-- The contribution at a vertex of one specified endpoint of an edge. -/
+/-- The contribution at a vertex of one specified q1 of an edge. -/
 def pt (v w : V) : ℕ := if w = v then 1 else 0
 
-lemma sum_pt (v : V) : ∑ w, pt v w = 1 := by simp [pt]
+lemma rz (v : V) : ∑ w, pt v w = 1 := by simp [pt]
 
 /-- Petersen's 2-factor theorem on an explicitly indexed edge set.
 Incidences count both ends; in particular this lemma also permits loops. -/
-theorem regular_two_factor (s t : E → V) (k : ℕ) (hk : 0 < k)
+theorem qU (s t : E → V) (k : ℕ) (hk : 0 < k)
     (hreg : ∀ v, ∑ e, (pt v (s e) + pt v (t e)) = 2*k) :
     ∃ red : E → ℕ, (∀ e, red e ≤ 1) ∧
       ∀ v, ∑ e, (pt v (s e) + pt v (t e))*red e = 2 := by
@@ -327,7 +327,7 @@ theorem regular_two_factor (s t : E → V) (k : ℕ) (hk : 0 < k)
       ← Finset.mul_sum, Finset.sum_add_distrib, pt, Finset.sum_ite_eq, Finset.mem_univ, if_true]
     simp [mul_comm]
   have hcol (vi : V × Fin k) : ∑ e, a e vi = 2*k := hreg _
-  obtain ⟨p, hp⟩ := weighted_matching a (2*k) (by omega) hrow hcol
+  obtain ⟨p, hp⟩ := qu a (2*k) (by omega) hrow hcol
   let dst (e : E) := (p e).1
   let src (e : E) := if dst e = s e then t e else s e
   have hinc (e : E) (v : V) : pt v (s e) + pt v (t e) = pt v (src e) + pt v (dst e) := by
@@ -343,7 +343,7 @@ theorem regular_two_factor (s t : E → V) (k : ℕ) (hk : 0 < k)
       _ = k := by
         rw [Fintype.sum_prod_type]
         simp only [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,
-          ← Finset.mul_sum, sum_pt, mul_one, Nat.cast_id]
+          ← Finset.mul_sum, rz, mul_one, Nat.cast_id]
   have hout (v : V) : ∑ e, pt v (src e) = k := by
     have h := hreg v
     simp_rw [fun e => hinc e v] at h
@@ -358,7 +358,7 @@ theorem regular_two_factor (s t : E → V) (k : ℕ) (hk : 0 < k)
     dsimp [arcs]
     rw [Finset.sum_comm]
     simpa [← Finset.sum_mul,pt] using hin v
-  obtain ⟨q,hq⟩ := weighted_matching arcs k hk har hac
+  obtain ⟨q,hq⟩ := qu arcs k hk har hac
   have hex (u : V) : ∃ e, src e = u ∧ dst e = q u := by
     by_contra! h
     have hz : arcs u (q u) = 0 := by
@@ -381,7 +381,7 @@ theorem regular_two_factor (s t : E → V) (k : ℕ) (hk : 0 < k)
     rw [Finset.sum_comm]
     simp only [mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', mem_univ, if_true]
     simp_rw [fun e => hinc e v, hsrc, hdst]
-    rw [Finset.sum_add_distrib, sum_pt, q.sum_comp (fun w => pt v w), sum_pt]
+    rw [Finset.sum_add_distrib, rz, q.sum_comp (fun w => pt v w), rz]
 
 end
 end OMA.S_mo_488874
@@ -391,7 +391,7 @@ open Finset
 variable {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V]
 
 omit [Fintype V] in
-lemma degree_as_endpoints (G : Multigraph V E) (c : E → ℕ) (v : V) :
+lemma qc (G : Multigraph V E) (c : E → ℕ) (v : V) :
     G.degree c v = ∑ e, (pt v (G.source e) + pt v (G.target e))*c e := by
   apply Finset.sum_congr rfl
   intro e _
@@ -401,35 +401,35 @@ lemma degree_as_endpoints (G : Multigraph V E) (c : E → ℕ) (v : V) :
 
 /-- Double an irregular graph, joining the two copies at each vertex with enough
 parallel edges to fill its degree deficit. -/
-abbrev DoubleEdge (G : Multigraph V E) (k : ℕ) :=
+abbrev qV (G : Multigraph V E) (k : ℕ) :=
   ((Σ e : E, Fin (G.multiplicity e)) × Bool) ⊕
   (Σ v : V, Fin (2*k - G.degree G.multiplicity v))
 
-def doubleSrc (G : Multigraph V E) (k : ℕ) : DoubleEdge G k → V × Bool
+def qq (G : Multigraph V E) (k : ℕ) : qV G k → V × Bool
   | .inl (⟨e,_⟩,b) => (G.source e,b)
   | .inr ⟨v,_⟩ => (v,false)
 
-def doubleDst (G : Multigraph V E) (k : ℕ) : DoubleEdge G k → V × Bool
+def qr (G : Multigraph V E) (k : ℕ) : qV G k → V × Bool
   | .inl (⟨e,_⟩,b) => (G.target e,b)
   | .inr ⟨v,_⟩ => (v,true)
 
-lemma double_degree (G : Multigraph V E) (k : ℕ) (c : DoubleEdge G k → ℕ) (v : V) (b : Bool) :
-    ∑ e, (pt (v,b) (doubleSrc G k e) + pt (v,b) (doubleDst G k e))*c e =
+lemma qP (G : Multigraph V E) (k : ℕ) (c : qV G k → ℕ) (v : V) (b : Bool) :
+    ∑ e, (pt (v,b) (qq G k e) + pt (v,b) (qr G k e))*c e =
     G.degree (fun e => ∑ i, c (.inl (⟨e,i⟩,b))) v + ∑ i, c (.inr ⟨v,i⟩) := by
   classical
   rw [Fintype.sum_sum_type, Fintype.sum_prod_type, Fintype.sum_sigma, Fintype.sum_sigma,
-    degree_as_endpoints]
+    qc]
   congr 1
   · apply Finset.sum_congr rfl
     intro e _
     rw [Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro i _
-    cases b <;> simp [doubleSrc, doubleDst, pt]
+    cases b <;> simp [qq, qr, pt]
   · have ha (w : V) (i : Fin (2*k - G.degree G.multiplicity w)) :
-        (pt (v,b) (doubleSrc G k (.inr ⟨w,i⟩)) + pt (v,b) (doubleDst G k (.inr ⟨w,i⟩))) *
+        (pt (v,b) (qq G k (.inr ⟨w,i⟩)) + pt (v,b) (qr G k (.inr ⟨w,i⟩))) *
           c (.inr ⟨w,i⟩) = (if w=v then c (.inr ⟨w,i⟩) else 0) := by
-      by_cases hw : w=v <;> cases b <;> simp [doubleSrc,doubleDst,pt,hw]
+      by_cases hw : w=v <;> cases b <;> simp [qq,qr,pt,hw]
     simp_rw [ha]
     rw [Finset.sum_eq_single v]
     · simp
@@ -439,18 +439,18 @@ lemma double_degree (G : Multigraph V E) (k : ℕ) (c : DoubleEdge G k → ℕ) 
 
 /-- Extract a subgraph of maximum degree at most two whose removal lowers the
 maximum degree bound from 2k to 2k−2. -/
-theorem even_split_bounds (G : Multigraph V E) {k : ℕ} (hk : 0 < k)
+theorem qX (G : Multigraph V E) {k : ℕ} (hk : 0 < k)
     (hmax : G.maxDegree G.multiplicity ≤ 2*k) :
     ∃ x y : E → ℕ, (∀ e, x e + y e = G.multiplicity e) ∧
       G.maxDegree x ≤ 2 ∧ G.maxDegree y ≤ 2*k-2 := by
   have hv (v : V) : G.degree G.multiplicity v ≤ 2*k := (G.degree_le_max _ _).trans hmax
   have hreg (vb : V × Bool) :
-      ∑ e, (pt vb (doubleSrc G k e) + pt vb (doubleDst G k e)) = 2*k := by
+      ∑ e, (pt vb (qq G k e) + pt vb (qr G k e)) = 2*k := by
     obtain ⟨v,b⟩ := vb
-    have h := double_degree G k (fun _ => 1) v b
+    have h := qP G k (fun _ => 1) v b
     simp only [mul_one, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at h
     simpa [h] using Nat.add_sub_of_le (hv v)
-  obtain ⟨red, hred, htwo⟩ := regular_two_factor (doubleSrc G k) (doubleDst G k) k hk hreg
+  obtain ⟨red, hred, htwo⟩ := qU (qq G k) (qr G k) k hk hreg
   let x (e : E) := ∑ i, red (.inl (⟨e,i⟩,false))
   let y (e : E) := G.multiplicity e - x e
   have hle (e : E) : x e ≤ G.multiplicity e := by
@@ -459,7 +459,7 @@ theorem even_split_bounds (G : Multigraph V E) {k : ℕ} (hk : 0 < k)
   have hadd (e : E) : x e + y e = G.multiplicity e := by dsimp [y]; have := hle e; omega
   have hpoint (v : V) : G.degree x v ≤ 2 ∧ G.degree y v ≤ 2*k-2 := by
     have ht := htwo (v,false)
-    rw [double_degree] at ht
+    rw [qP] at ht
     change G.degree x v + _ = 2 at ht
     have h := Finset.sum_le_sum (s := Finset.univ) (fun i _ => hred (.inr ⟨v,i⟩))
     simp at h
@@ -468,7 +468,7 @@ theorem even_split_bounds (G : Multigraph V E) {k : ℕ} (hk : 0 < k)
     omega
   exact ⟨x,y,hadd, Finset.sup_le (fun v _ => (hpoint v).1), Finset.sup_le (fun v _ => (hpoint v).2)⟩
 
-lemma not_indecomposable_of_bounds (G : Multigraph V E) {a b : ℕ}
+lemma q9 (G : Multigraph V E) {a b : ℕ}
     (ha : 0<a) (hb : 0<b) (hab : G.maxDegree G.multiplicity = a+b)
     (x y : E → ℕ) (he : ∀ e, x e + y e = G.multiplicity e)
     (hx : G.maxDegree x ≤ a) (hy : G.maxDegree y ≤ b) : ¬ G.indecomposable := by
@@ -487,10 +487,10 @@ lemma not_indecomposable_of_bounds (G : Multigraph V E) {a b : ℕ}
   omega
 
 /-- Every loopless multigraph of even maximum degree at least four is decomposable. -/
-theorem even_decomposable (G : Multigraph V E) {k : ℕ} (hk : 2 ≤ k)
+theorem qY (G : Multigraph V E) {k : ℕ} (hk : 2 ≤ k)
     (hmax : G.maxDegree G.multiplicity = 2*k) : ¬ G.indecomposable := by
-  obtain ⟨x,y,he,hx,hy⟩ := even_split_bounds G (by omega : 0 < k) hmax.le
-  exact not_indecomposable_of_bounds G (by decide : 0<2) (by omega : 0 < 2*k-2)
+  obtain ⟨x,y,he,hx,hy⟩ := qX G (by omega : 0 < k) hmax.le
+  exact q9 G (by decide : 0<2) (by omega : 0 < 2*k-2)
     (by omega) x y he hx hy
 
 end OMA.S_mo_488874
@@ -501,25 +501,25 @@ open Finset
 variable {V E K : Type*} [Fintype V] [Fintype E] [DecidableEq V] [Fintype K] [DecidableEq K]
 
 /-- Number of vertices carrying a given label. -/
-def population (l : V → K) (a : K) := ∑ v, pt a (l v)
+def q5 (l : V → K) (a : K) := ∑ v, pt a (l v)
 
 /-- Number of edge copies whose arbitrarily recorded direction goes from label a to b. -/
-def directedEdges (G : Multigraph V E) (l : V → K) (a b : K) : ℕ :=
+def q7 (G : Multigraph V E) (l : V → K) (a b : K) : ℕ :=
   ∑ e, pt a (l (G.source e)) * pt b (l (G.target e)) * G.multiplicity e
 
 /-- Number of crossing edge copies between different labels. An internal edge
 contributes twice when both labels agree. -/
-def weight (G : Multigraph V E) (l : V → K) (a b : K) : ℕ :=
-  directedEdges G l a b + directedEdges G l b a
+def qa (G : Multigraph V E) (l : V → K) (a b : K) : ℕ :=
+  q7 G l a b + q7 G l b a
 
 omit [Fintype V] [DecidableEq V] [Fintype K] in
-lemma weight_symm (G : Multigraph V E) (l : V → K) (a b : K) :
-    weight G l a b = weight G l b a := Nat.add_comm ..
+lemma qI (G : Multigraph V E) (l : V → K) (a b : K) :
+    qa G l a b = qa G l b a := Nat.add_comm ..
 
-lemma degree_weight (G : Multigraph V E) (l : V → K) (a : K) :
-    ∑ b, weight G l a b = ∑ v, pt a (l v) * G.degree G.multiplicity v := by
-  unfold weight directedEdges
-  simp_rw [Finset.sum_add_distrib, degree_as_endpoints, Finset.mul_sum]
+lemma qQ (G : Multigraph V E) (l : V → K) (a : K) :
+    ∑ b, qa G l a b = ∑ v, pt a (l v) * G.degree G.multiplicity v := by
+  unfold qa q7
+  simp_rw [Finset.sum_add_distrib, qc, Finset.mul_sum]
   rw [Finset.sum_comm (s := (univ : Finset K)), Finset.sum_comm (s := (univ : Finset K)),
     ← Finset.sum_add_distrib, Finset.sum_comm]
   apply Finset.sum_congr rfl
@@ -529,28 +529,28 @@ lemma degree_weight (G : Multigraph V E) (l : V → K) (a : K) :
   simp only [add_mul, mul_add, Finset.sum_add_distrib]
   congr 1 <;> simp [pt, mul_ite, ite_mul, Finset.sum_ite_eq]
 
-lemma weight_row_bound (G : Multigraph V E) (l : V → K) (a : K) :
-    ∑ b, weight G l a b ≤ G.maxDegree G.multiplicity * population l a := by
-  rw [degree_weight, population, Finset.mul_sum]
+lemma qn (G : Multigraph V E) (l : V → K) (a : K) :
+    ∑ b, qa G l a b ≤ G.maxDegree G.multiplicity * q5 l a := by
+  rw [qQ, q5, Finset.mul_sum]
   apply Finset.sum_le_sum
   intro v _
   rw [mul_comm (G.maxDegree _) _]
   exact Nat.mul_le_mul_left _ (G.degree_le_max _ _)
 
-lemma weight_row_exact (G : Multigraph V E) (l : V → K) (a : K) {r : ℕ}
+lemma r3 (G : Multigraph V E) (l : V → K) (a : K) {r : ℕ}
     (h : ∀ v, l v = a → G.degree G.multiplicity v = r) :
-    ∑ b, weight G l a b = r * population l a := by
-  rw [degree_weight, population, Finset.mul_sum]
+    ∑ b, qa G l a b = r * q5 l a := by
+  rw [qQ, q5, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro v _
   by_cases hv : l v = a <;> simp [pt,hv,h,mul_comm]
 
 omit [Fintype V] [DecidableEq V] in
-lemma weight_total (G : Multigraph V E) (l : V → K) : ∑ a, ∑ b, weight G l a b = 2*G.edges := by
-  simp only [weight, Finset.sum_add_distrib]
-  rw [Finset.sum_comm (f := fun a b => directedEdges G l b a)]
-  have h : ∑ a, ∑ b, directedEdges G l a b = G.edges := by
-    unfold directedEdges Multigraph.edges
+lemma rq (G : Multigraph V E) (l : V → K) : ∑ a, ∑ b, qa G l a b = 2*G.edges := by
+  simp only [qa, Finset.sum_add_distrib]
+  rw [Finset.sum_comm (f := fun a b => q7 G l b a)]
+  have h : ∑ a, ∑ b, q7 G l a b = G.edges := by
+    unfold q7 Multigraph.edges
     conv_lhs =>
       enter [2,a]
       rw [Finset.sum_comm]
@@ -563,20 +563,20 @@ lemma weight_total (G : Multigraph V E) (l : V → K) : ∑ a, ∑ b, weight G l
   omega
 
 omit [DecidableEq V] [Fintype K] in
-lemma singleton_weight (G : Multigraph V E) (l : V → K) (a : K) (h : population l a = 1) :
-    weight G l a a = 0 := by
+lemma r4 (G : Multigraph V E) (l : V → K) (a : K) (h : q5 l a = 1) :
+    qa G l a a = 0 := by
   classical
-  have hp : (univ.filter (fun v => l v=a)).card = 1 := by simpa [population,pt] using h
+  have hp : (univ.filter (fun v => l v=a)).card = 1 := by simpa [q5,pt] using h
   obtain ⟨z,hz⟩ := Finset.card_eq_one.mp hp
   have hu (v) (hv : l v = a) : v=z := by
     have : v ∈ univ.filter (fun w => l w=a) := Finset.mem_filter.mpr ⟨mem_univ _,hv⟩
     simpa [hz] using this
-  have hw : directedEdges G l a a = 0 := by
+  have hw : q7 G l a a = 0 := by
     apply Finset.sum_eq_zero
     intro e _
     by_cases hs : l (G.source e) = a <;> by_cases ht : l (G.target e) = a <;> simp [pt,hs,ht]
     exact ((G.no_loops e) ((hu _ hs).trans (hu _ ht).symm)).elim
-  simp [weight,hw]
+  simp [qa,hw]
 
 end OMA.S_mo_488874
 
@@ -584,86 +584,86 @@ namespace OMA.S_mo_488874
 open Finset
 
 abbrev Part (I : Type*) := Option Bool ⊕ I
-abbrev leftPart {I : Type*} : Part I := .inl (some false)
-abbrev rightPart {I : Type*} : Part I := .inl (some true)
-abbrev restPart {I : Type*} : Part I := .inl none
+abbrev q3 {I : Type*} : Part I := .inl (some false)
+abbrev q0 {I : Type*} : Part I := .inl (some true)
+abbrev qe {I : Type*} : Part I := .inl none
 abbrev block {I : Type*} (i : I) : Part I := .inr i
 
-lemma part_sum {I : Type*} [Fintype I] (f : Part I → ℕ) :
-    ∑ p, f p = f leftPart + f rightPart + f restPart + ∑ i, f (block i) := by
+lemma qJ {I : Type*} [Fintype I] (f : Part I → ℕ) :
+    ∑ p, f p = f q3 + f q0 + f qe + ∑ i, f (block i) := by
   rw [Fintype.sum_sum_type,Fintype.sum_option]
-  simp [leftPart,rightPart,restPart,block,add_comm,add_assoc]
+  simp [q3,q0,qe,block,add_comm,add_assoc]
 
 variable {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V]
 
 /-- The deficient components of the Lovász upper-bound factor theorem, with two
 distinguished vertex sets and one label for vertices in all remaining components.
-Internal edges are counted twice by weight. -/
-structure FactorCertificate (G : Multigraph V E) (r : ℕ) (I : Type*) [Fintype I] [DecidableEq I] where
+Internal edges are counted twice by qa. -/
+structure qv (G : Multigraph V E) (r : ℕ) (I : Type*) [Fintype I] [DecidableEq I] where
   label : V → Part I
-  nonempty_block : ∀ i, 0 < population label (block i)
+  nonempty_block : ∀ i, 0 < q5 label (block i)
   saturated : ∀ i v, label v = block i → G.degree G.multiplicity v = r
-  no_rest : ∀ i, weight G label (block i) restPart = 0
-  no_cross : ∀ i j, j ≠ i → weight G label (block i) (block j) = 0
-  odd_right : ∀ i, Odd (weight G label (block i) rightPart)
-  deficient : 2 * population label leftPart + (r-2) * population label rightPart
-    < weight G label leftPart rightPart + Fintype.card I
+  no_rest : ∀ i, qa G label (block i) qe = 0
+  no_cross : ∀ i j, j ≠ i → qa G label (block i) (block j) = 0
+  odd_right : ∀ i, Odd (qa G label (block i) q0)
+  deficient : 2 * q5 label q3 + (r-2) * q5 label q0
+    < qa G label q3 q0 + Fintype.card I
 
 variable {I : Type*} [Fintype I] [DecidableEq I] {G : Multigraph V E} {r : ℕ}
 
-theorem certificate_lower_bound (hr : 3 ≤ r) (hmax : G.maxDegree G.multiplicity = r)
-    (C : FactorCertificate G r I) : (r-1)*(3*r+1) ≤ 2*G.edges := by
-  let w := weight G C.label
-  let n := population C.label
-  have hcomm (a b) : w a b = w b a := weight_symm .. 
-  have hleft : w leftPart rightPart + ∑ i, w (block i) leftPart ≤ r*n leftPart := by
-    have h := weight_row_bound G C.label leftPart
-    change (∑ b, w leftPart b) ≤ _ at h
-    rw [part_sum, hmax] at h
-    change _ ≤ r*n leftPart at h
-    simp_rw [fun i => hcomm (block i) leftPart]
+theorem qz (hr : 3 ≤ r) (hmax : G.maxDegree G.multiplicity = r)
+    (C : qv G r I) : (r-1)*(3*r+1) ≤ 2*G.edges := by
+  let w := qa G C.label
+  let n := q5 C.label
+  have hcomm (a b) : w a b = w b a := qI .. 
+  have hleft : w q3 q0 + ∑ i, w (block i) q3 ≤ r*n q3 := by
+    have h := qn G C.label q3
+    change (∑ b, w q3 b) ≤ _ at h
+    rw [qJ, hmax] at h
+    change _ ≤ r*n q3 at h
+    simp_rw [fun i => hcomm (block i) q3]
     omega
-  have hright : w leftPart rightPart + ∑ i, w (block i) rightPart ≤ r*n rightPart := by
-    have h := weight_row_bound G C.label rightPart
-    change (∑ b, w rightPart b) ≤ _ at h
-    rw [part_sum, hmax] at h
-    change _ ≤ r*n rightPart at h
-    simp_rw [fun i => hcomm (block i) rightPart]
-    rw [hcomm leftPart rightPart]
+  have hright : w q3 q0 + ∑ i, w (block i) q0 ≤ r*n q0 := by
+    have h := qn G C.label q0
+    change (∑ b, w q0 b) ≤ _ at h
+    rw [qJ, hmax] at h
+    change _ ≤ r*n q0 at h
+    simp_rw [fun i => hcomm (block i) q0]
+    rw [hcomm q3 q0]
     omega
   have hsum (i : I) : ∑ p, w (block i) p = r*n (block i) :=
-    weight_row_exact G C.label (block i) (C.saturated i)
-  have hlocal (i) : w (block i) leftPart + w (block i) rightPart + w (block i) (block i)
+    r3 G C.label (block i) (C.saturated i)
+  have hlocal (i) : w (block i) q3 + w (block i) q0 + w (block i) (block i)
       = r*n (block i) := by
     have h := hsum i
     have off (j : I) (hne : j ≠ i) : w (block i) (block j) = 0 := C.no_cross i j hne
-    rw [part_sum, Finset.sum_eq_single i (fun j _ hji => off j hji) (by simp)] at h
-    have h0 : w (block i) restPart = 0 := C.no_rest i
+    rw [qJ, Finset.sum_eq_single i (fun j _ hji => off j hji) (by simp)] at h
+    have h0 : w (block i) qe = 0 := C.no_rest i
     omega
   have hsing (i) (hi : n (block i) = 1) :
-      w (block i) leftPart + w (block i) rightPart = r := by
+      w (block i) q3 + w (block i) q0 = r := by
     have h := hlocal i
-    have hh := singleton_weight G C.label (block i) hi
+    have hh := r4 G C.label (block i) hi
     change w (block i) (block i) = 0 at hh
     rw [hi, Nat.mul_one, hh, Nat.add_zero] at h
     exact h
-  have hpair (i) (hi : n (block i) = 2) : 1 ≤ w (block i) leftPart := by
+  have hpair (i) (hi : n (block i) = 2) : 1 ≤ w (block i) q3 := by
     have h := hlocal i
     obtain ⟨m,hm⟩ := C.odd_right i
-    change w (block i) rightPart = _ at hm
-    have hdiag : w (block i) (block i) = 2*directedEdges G C.label (block i) (block i) := by
-      dsimp [w,weight]; omega
+    change w (block i) q0 = _ at hm
+    have hdiag : w (block i) (block i) = 2*q7 G C.label (block i) (block i) := by
+      dsimp [w,qa]; omega
     rw [hi] at h
     omega
-  have hrpos (i) : 1 ≤ w (block i) rightPart := by
+  have hrpos (i) : 1 ≤ w (block i) q0 := by
     obtain ⟨m,hm⟩ := C.odd_right i
-    change w (block i) rightPart = _ at hm
+    change w (block i) q0 = _ at hm
     omega
-  let counts : BarrierCounts I := {
+  let counts : qy I := {
     degree := r, degree_ge := by exact_mod_cast hr,
-    leftCount := n leftPart, rightCount := n rightPart, between := w leftPart rightPart,
-    vertices := fun i => n (block i), leftEdges := fun i => w (block i) leftPart,
-    rightEdges := fun i => w (block i) rightPart,
+    leftCount := n q3, rightCount := n q0, between := w q3 q0,
+    vertices := fun i => n (block i), leftEdges := fun i => w (block i) q3,
+    rightEdges := fun i => w (block i) q0,
     nonempty := fun i => by exact_mod_cast C.nonempty_block i,
     left_nonneg := fun _ => by positivity,
     right_pos := fun i => by exact_mod_cast hrpos i,
@@ -672,19 +672,19 @@ theorem certificate_lower_bound (hr : 3 ≤ r) (hmax : G.maxDegree G.multiplicit
     left_capacity := by exact_mod_cast hleft, right_capacity := by exact_mod_cast hright,
     obstruction := by
       have h := C.deficient
-      change 2*n leftPart + (r-2)*n rightPart < w leftPart rightPart + _ at h
+      change 2*n q3 + (r-2)*n q0 < w q3 q0 + _ at h
       have hcast : ((r-2 : ℕ) : ℤ) = (r : ℤ)-2 := by exact_mod_cast Nat.cast_sub (R := ℤ) (by omega : 2 ≤ r)
       rw [←hcast]
       exact_mod_cast h }
-  have hhand : r * (∑ i, n (block i)) + (∑ i, w (block i) rightPart) ≤ 2 * G.edges := by
-    have h := weight_total G C.label
+  have hhand : r * (∑ i, n (block i)) + (∑ i, w (block i) q0) ≤ 2 * G.edges := by
+    have h := rq G C.label
     change (∑ a, ∑ b, w a b) = _ at h
-    rw [part_sum, part_sum (fun b => w rightPart b)] at h
+    rw [qJ, qJ (fun b => w q0 b)] at h
     simp_rw [hsum] at h
     rw [← Finset.mul_sum] at h
-    simp_rw [fun i => hcomm (block i) rightPart]
+    simp_rw [fun i => hcomm (block i) q0]
     omega
-  have h := degree_sum_lower_bound counts (G.edges : ℤ) (by
+  have h := qB counts (G.edges : ℤ) (by
     dsimp [counts]
     exact_mod_cast hhand)
   dsimp [counts] at h
@@ -721,7 +721,7 @@ section Label
 
 variable {X L : Type*} (H : SimpleGraph X) (φ : X → L)
 
-theorem label_eq_of_reachable (h1 : ∀ x y, H.Adj x y → φ x = φ y) {x y : X}
+theorem qg (h1 : ∀ x y, H.Adj x y → φ x = φ y) {x y : X}
     (h : H.Reachable x y) : φ x = φ y := by
   obtain ⟨p⟩ := h
   induction p with
@@ -733,7 +733,7 @@ theorem oddComponents_ncard_eq_of_label [Fintype X]
     (h1 : ∀ x y, H.Adj x y → φ x = φ y) (h2 : ∀ x y, φ x = φ y → H.Reachable x y) :
     H.oddComponents.ncard = #{l ∈ univ.image φ | Odd #{x | φ x = l}} := by
   let ψ : H.ConnectedComponent → L :=
-    ConnectedComponent.lift φ (fun v w p _ => label_eq_of_reachable H φ h1 ⟨p⟩)
+    ConnectedComponent.lift φ (fun v w p _ => qg H φ h1 ⟨p⟩)
   have hψ : ∀ x, ψ (H.connectedComponentMk x) = φ x := fun x => rfl
   have hinj : Function.Injective ψ := by
     intro c d hcd
@@ -786,16 +786,16 @@ abbrev del (U : Set W) : SimpleGraph ((⊤ : Γ.Subgraph).deleteVerts U).verts :
   · intro h; exact Subgraph.deleteVerts_adj.mpr ⟨trivial, a.2.2, trivial, b.2.2, h⟩
 
 /-- The inclusion `Γ - U → Γ - (U \ {x})`. -/
-def delIncl (U : Set W) (x : W) : del Γ U →g del Γ (U \ {x}) where
+def rI (U : Set W) (x : W) : del Γ U →g del Γ (U \ {x}) where
   toFun a := ⟨a.1, ⟨trivial, fun h => a.2.2 h.1⟩⟩
   map_rel' h := (del_adj Γ (U := U \ {x})).mpr ((del_adj Γ (U := U)).mp h)
 
-theorem delIncl_injective (U : Set W) (x : W) : Function.Injective (delIncl Γ U x) := by
+theorem qZ (U : Set W) (x : W) : Function.Injective (rI Γ U x) := by
   intro a b h
   have h' := congrArg Subtype.val h
   exact Subtype.ext h'
 
-theorem ncard_oddComponents_del_le [Finite W] (U : Set W) (x : W) (hx : x ∈ U)
+theorem qs [Finite W] (U : Set W) (x : W) (hx : x ∈ U)
     (h3 : ∀ a b c : ((⊤ : Γ.Subgraph).deleteVerts U).verts, Γ.Adj x a → Γ.Adj x b →
       Γ.Adj x c → (del Γ U).Reachable a b ∨ (del Γ U).Reachable a c ∨
         (del Γ U).Reachable b c) :
@@ -803,7 +803,7 @@ theorem ncard_oddComponents_del_le [Finite W] (U : Set W) (x : W) (hx : x ∈ U)
   classical
   set H := del Γ U
   set H' := del Γ (U \ {x})
-  let ι := delIncl Γ U x
+  let ι := rI Γ U x
   let A : Set H.ConnectedComponent :=
     {c | ∃ a : ((⊤ : Γ.Subgraph).deleteVerts U).verts, c = H.connectedComponentMk a ∧ Γ.Adj x a}
   let B : Set H.ConnectedComponent := {c | c ∉ A ∧ Odd c.supp.ncard}
@@ -873,7 +873,7 @@ theorem ncard_oddComponents_del_le [Finite W] (U : Set W) (x : W) (hx : x ∈ U)
         · intro hz
           have hzψ : ψ z = some (H.connectedComponentMk a) := by
             rw [← hψι a hcA]
-            exact label_eq_of_reachable H' ψ hψ1 (ConnectedComponent.exact hz)
+            exact qg H' ψ hψ1 (ConnectedComponent.exact hz)
           have hzU : (z : W) ∉ U := by
             intro h; simp [ψ, h] at hzψ
           refine ⟨⟨z.1, by simpa using hzU⟩, ?_, rfl⟩
@@ -882,7 +882,7 @@ theorem ncard_oddComponents_del_le [Finite W] (U : Set W) (x : W) (hx : x ∈ U)
           exact Option.some_injective _ hzψ
         · rintro ⟨b, hb, rfl⟩
           rw [← ConnectedComponent.map_mk, ← ConnectedComponent.map_mk, hb]
-      rw [hsupp, Set.ncard_image_of_injective _ (delIncl_injective Γ U x)]
+      rw [hsupp, Set.ncard_image_of_injective _ (qZ Γ U x)]
       exact hcodd
     · intro c hc d hd hcd
       induction c using ConnectedComponent.ind with | h a => ?_
@@ -890,7 +890,7 @@ theorem ncard_oddComponents_del_le [Finite W] (U : Set W) (x : W) (hx : x ∈ U)
       have hr : H'.Reachable (ι a) (ι b) := by
         apply ConnectedComponent.exact
         exact hcd
-      have := label_eq_of_reachable H' ψ hψ1 hr
+      have := qg H' ψ hψ1 hr
       rw [hψι a hc.1, hψι b hd.1] at this
       exact Option.some_injective _ this
   -- parity
@@ -909,20 +909,20 @@ theorem ncard_oddComponents_del_le [Finite W] (U : Set W) (x : W) (hx : x ∈ U)
   omega
 
 /-- The neighbours of `x` outside `U` meet at most two components of `Γ - U`. -/
-def TwoComp (U : Set W) (x : W) : Prop :=
+def rr (U : Set W) (x : W) : Prop :=
   ∀ a b c : ((⊤ : Γ.Subgraph).deleteVerts U).verts, Γ.Adj x a → Γ.Adj x b →
       Γ.Adj x c → (del Γ U).Reachable a b ∨ (del Γ U).Reachable a c ∨
         (del Γ U).Reachable b c
 
-/-- There is a Tutte violator none of whose vertices satisfies `TwoComp`. -/
+/-- There is a Tutte violator none of whose vertices satisfies `rr`. -/
 theorem exists_min_violator [Finite W] (h : ∃ U, Γ.IsTutteViolator U) :
-    ∃ U, Γ.IsTutteViolator U ∧ ∀ x ∈ U, ¬ TwoComp Γ U x := by
+    ∃ U, Γ.IsTutteViolator U ∧ ∀ x ∈ U, ¬ rr Γ U x := by
   classical
   have hex : ∃ n, ∃ U, U.ncard = n ∧ Γ.IsTutteViolator U := by
     obtain ⟨U, hU⟩ := h; exact ⟨_, U, rfl, hU⟩
   obtain ⟨U, hUn, hU⟩ := Nat.find_spec hex
   refine ⟨U, hU, fun x hx htwo => ?_⟩
-  have hle := ncard_oddComponents_del_le Γ U x hx htwo
+  have hle := qs Γ U x hx htwo
   have hcard : (U \ {x}).ncard + 1 = U.ncard := Set.ncard_sdiff_singleton_add_one hx
   have hviol : Γ.IsTutteViolator (U \ {x}) := by
     unfold IsTutteViolator at hU ⊢
@@ -944,27 +944,27 @@ abbrev Copy (G : Multigraph V E) := Σ e : E, Fin (G.multiplicity e)
 abbrev Slack (G : Multigraph V E) (r : ℕ) := Σ v : V, Fin (r-G.degree G.multiplicity v)
 abbrev Port (G : Multigraph V E) (r : ℕ) := (Copy G × Bool) ⊕ Slack G r
 abbrev Inner (V : Type*) (r : ℕ) := V × Fin (r-2)
-abbrev SplitNode (G : Multigraph V E) (r : ℕ) := Port G r ⊕ Inner V r
+abbrev q2 (G : Multigraph V E) (r : ℕ) := Port G r ⊕ Inner V r
 
-def endpoint (G : Multigraph V E) (e : Copy G) (b : Bool) : V :=
+def q1 (G : Multigraph V E) (e : Copy G) (b : Bool) : V :=
   if b then G.target e.1 else G.source e.1
 
 def owner (G : Multigraph V E) (r : ℕ) : Port G r → V
-  | .inl (e,b) => endpoint G e b
+  | .inl (e,b) => q1 G e b
   | .inr z => z.1
 
-def bundle (G : Multigraph V E) (r : ℕ) : Port G r → Option (Copy G)
+def qK (G : Multigraph V E) (r : ℕ) : Port G r → Option (Copy G)
   | .inl (e,_) => some e
   | .inr _ => none
 
-def splitAdj (G : Multigraph V E) (r : ℕ) : SplitNode G r → SplitNode G r → Prop
-  | .inl p, .inl q => p ≠ q ∧ bundle G r p = bundle G r q
+def rN (G : Multigraph V E) (r : ℕ) : q2 G r → q2 G r → Prop
+  | .inl p, .inl q => p ≠ q ∧ qK G r p = qK G r q
   | .inl p, .inr u => owner G r p = u.1
   | .inr u, .inl p => owner G r p = u.1
   | .inr _, .inr _ => False
 
-def splitGadget (G : Multigraph V E) (r : ℕ) : SimpleGraph (SplitNode G r) where
-  Adj := splitAdj G r
+def qb (G : Multigraph V E) (r : ℕ) : SimpleGraph (q2 G r) where
+  Adj := rN G r
   symm := by
     constructor
     rintro (p|i) (q|j) h
@@ -975,25 +975,25 @@ def splitGadget (G : Multigraph V E) (r : ℕ) : SimpleGraph (SplitNode G r) whe
   loopless := by constructor; rintro (p|i) h; exacts [h.1 rfl,h]
 
 omit [Fintype V] in
-lemma real_port_card (G : Multigraph V E) (v : V) :
-    #{p : Copy G × Bool | endpoint G p.1 p.2 = v} = G.degree G.multiplicity v := by
+lemma ra (G : Multigraph V E) (v : V) :
+    #{p : Copy G × Bool | q1 G p.1 p.2 = v} = G.degree G.multiplicity v := by
   classical
-  rw [card_filter, Fintype.sum_prod_type, Fintype.sum_sigma, degree_as_endpoints]
+  rw [card_filter, Fintype.sum_prod_type, Fintype.sum_sigma, qc]
   apply sum_congr rfl
   intro e _
   simp_rw [Fintype.sum_bool]
-  simp only [endpoint, Bool.false_eq_true, if_false, if_true, pt, sum_const, card_univ,
+  simp only [q1, Bool.false_eq_true, if_false, if_true, pt, sum_const, card_univ,
     Fintype.card_fin, nsmul_eq_mul]
   simp only [Nat.cast_id]
   ring
 
-lemma owner_card (G : Multigraph V E) {r : ℕ} (hmax : G.maxDegree G.multiplicity ≤ r) (v : V) :
+lemma qW (G : Multigraph V E) {r : ℕ} (hmax : G.maxDegree G.multiplicity ≤ r) (v : V) :
     #{p : Port G r | owner G r p = v} = r := by
   classical
   rw [card_filter, Fintype.sum_sum_type]
-  have hreal := real_port_card G v
+  have hreal := ra G v
   rw [card_filter] at hreal
-  change (∑ p : Copy G × Bool, if endpoint G p.1 p.2 = v then 1 else 0) + _ = r
+  change (∑ p : Copy G × Bool, if q1 G p.1 p.2 = v then 1 else 0) + _ = r
   rw [hreal, Fintype.sum_sigma]
   have h := (G.degree_le_max _ v).trans hmax
   rw [Finset.sum_eq_single v]
@@ -1008,62 +1008,62 @@ namespace OMA.S_mo_488874.Normal
 open SimpleGraph TutteLib
 variable {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V]
 omit [Fintype V]
-variable {G : Multigraph V E} {r : ℕ} {U : Set (SplitNode G r)}
+variable {G : Multigraph V E} {r : ℕ} {U : Set (q2 G r)}
 
-abbrev Fiber (G : Multigraph V E) (r : ℕ) (U : Set (SplitNode G r)) :=
-  ((⊤ : (splitGadget G r).Subgraph).deleteVerts U).verts
+abbrev Fiber (G : Multigraph V E) (r : ℕ) (U : Set (q2 G r)) :=
+  ((⊤ : (qb G r).Subgraph).deleteVerts U).verts
 
-abbrev Core (G : Multigraph V E) (r : ℕ) (U : Set (SplitNode G r)) :=
-  del (splitGadget G r) U
+abbrev Core (G : Multigraph V E) (r : ℕ) (U : Set (q2 G r)) :=
+  del (qb G r) U
 
-def survivor {z : SplitNode G r} (h : z ∉ U) : Fiber G r U := ⟨z,(mem_del_verts _).mpr h⟩
+def q8 {z : q2 G r} (h : z ∉ U) : Fiber G r U := ⟨z,(mem_del_verts _).mpr h⟩
 
-lemma survived (z : Fiber G r U) : z.val ∉ U := (mem_del_verts _).mp z.prop
+lemma rb (z : Fiber G r U) : z.val ∉ U := (mem_del_verts _).mp z.prop
 
-abbrev Minimal (G : Multigraph V E) (r : ℕ) (U : Set (SplitNode G r)) :=
-  ∀ x ∈ U, ¬TwoComp (splitGadget G r) U x
+abbrev q4 (G : Multigraph V E) (r : ℕ) (U : Set (q2 G r)) :=
+  ∀ x ∈ U, ¬rr (qb G r) U x
 
-lemma inner_uniform (hmin : Minimal G r U) {v : V} {i j : Fin (r-2)}
-    (hi : (.inr (v,i) : SplitNode G r) ∈ U) : (.inr (v,j) : SplitNode G r) ∈ U := by
+lemma qR (hmin : q4 G r U) {v : V} {i j : Fin (r-2)}
+    (hi : (.inr (v,i) : q2 G r) ∈ U) : (.inr (v,j) : q2 G r) ∈ U := by
   by_contra hj
   apply hmin _ hi
   intro a b c ha hb hc
-  let y := survivor hj
-  have key (a : Fiber G r U) (ha : (splitGadget G r).Adj (.inr (v,i)) a) :
+  let y := q8 hj
+  have key (a : Fiber G r U) (ha : (qb G r).Adj (.inr (v,i)) a) :
       (Core G r U).Reachable a y := by
     rcases a with ⟨a|q,haU⟩
     · exact Adj.reachable ((del_adj _).mpr ha)
     · exact False.elim ha
   exact Or.inl ((key a ha).trans (key b hb).symm)
 
-def T (G : Multigraph V E) (r : ℕ) (U : Set (SplitNode G r)) (v : V) : Prop :=
-  ∀ i : Fin (r-2), (.inr (v,i) : SplitNode G r) ∈ U
+def T (G : Multigraph V E) (r : ℕ) (U : Set (q2 G r)) (v : V) : Prop :=
+  ∀ i : Fin (r-2), (.inr (v,i) : q2 G r) ∈ U
 
-def S (G : Multigraph V E) (r : ℕ) (U : Set (SplitNode G r)) (v : V) : Prop :=
-  ¬T G r U v ∧ ∀ p : Port G r, owner G r p = v → (.inl p : SplitNode G r) ∈ U
+def S (G : Multigraph V E) (r : ℕ) (U : Set (q2 G r)) (v : V) : Prop :=
+  ¬T G r U v ∧ ∀ p : Port G r, owner G r p = v → (.inl p : q2 G r) ∈ U
 
-def W (G : Multigraph V E) (r : ℕ) (U : Set (SplitNode G r)) (v : V) : Prop :=
+def W (G : Multigraph V E) (r : ℕ) (U : Set (q2 G r)) (v : V) : Prop :=
   ¬T G r U v ∧ ¬S G r U v
 
-lemma inner_survives (hmin : Minimal G r U) {v : V} (hv : ¬T G r U v) (i : Fin (r-2)) :
-    (.inr (v,i) : SplitNode G r) ∉ U := fun hi => hv (fun _ => inner_uniform hmin hi)
+lemma qt (hmin : q4 G r U) {v : V} (hv : ¬T G r U v) (i : Fin (r-2)) :
+    (.inr (v,i) : q2 G r) ∉ U := fun hi => hv (fun _ => qR hmin hi)
 
-lemma external_reach {p q : Port G r} (hp : (.inl p : SplitNode G r) ∉ U)
-    (hq : (.inl q : SplitNode G r) ∉ U) (h : bundle G r p = bundle G r q) :
-    (Core G r U).Reachable (survivor hp) (survivor hq) := by
+lemma qd {p q : Port G r} (hp : (.inl p : q2 G r) ∉ U)
+    (hq : (.inl q : q2 G r) ∉ U) (h : qK G r p = qK G r q) :
+    (Core G r U).Reachable (q8 hp) (q8 hq) := by
   by_cases heq : p=q
   · subst q
     exact Reachable.refl _
   · exact Adj.reachable ((del_adj _).mpr ⟨heq,h⟩)
 
-lemma t_ports (hmin : Minimal G r U) {p : Port G r} (ht : T G r U (owner G r p)) :
-    (.inl p : SplitNode G r) ∉ U := by
+lemma rs (hmin : q4 G r U) {p : Port G r} (ht : T G r U (owner G r p)) :
+    (.inl p : q2 G r) ∉ U := by
   intro hp
   apply hmin _ hp
   intro a b c ha hb hc
   left
   rcases a with ⟨a|⟨v,i⟩,haU⟩ <;> rcases b with ⟨b|⟨w,j⟩,hbU⟩
-  · exact external_reach ((mem_del_verts _).mp haU) ((mem_del_verts _).mp hbU) (ha.2.symm.trans hb.2)
+  · exact qd ((mem_del_verts _).mp haU) ((mem_del_verts _).mp hbU) (ha.2.symm.trans hb.2)
   · have he : owner G r p = w := hb
     exact False.elim (((mem_del_verts _).mp hbU) (he ▸ ht j))
   · have he : owner G r p = v := ha
@@ -1071,26 +1071,26 @@ lemma t_ports (hmin : Minimal G r U) {p : Port G r} (ht : T G r U (owner G r p))
   · have he : owner G r p = v := ha
     exact False.elim (((mem_del_verts _).mp haU) (he ▸ ht i))
 
-lemma w_ports (hmin : Minimal G r U) {p : Port G r} (hw : W G r U (owner G r p)) :
-    (.inl p : SplitNode G r) ∉ U := by
+lemma r0 (hmin : q4 G r U) {p : Port G r} (hw : W G r U (owner G r p)) :
+    (.inl p : q2 G r) ∉ U := by
   intro hp
-  have hn : ¬∀ t : Port G r, owner G r t = owner G r p → (.inl t : SplitNode G r) ∈ U :=
+  have hn : ¬∀ t : Port G r, owner G r t = owner G r p → (.inl t : q2 G r) ∈ U :=
     fun h => hw.2 ⟨hw.1,h⟩
   push Not at hn
   obtain ⟨t,ht,htU⟩ := hn
   apply hmin _ hp
-  let t₀ : Fiber G r U := survivor htU
-  let ext (a : Fiber G r U) : Prop := ∃ q : Port G r, a.val = .inl q ∧ bundle G r q = bundle G r p
+  let t₀ : Fiber G r U := q8 htU
+  let ext (a : Fiber G r U) : Prop := ∃ q : Port G r, a.val = .inl q ∧ qK G r q = qK G r p
   have ext_conn {a b : Fiber G r U} (ha : ext a) (hb : ext b) : (Core G r U).Reachable a b := by
     obtain ⟨q,hq,hqp⟩ := ha
     obtain ⟨s,hs,hsp⟩ := hb
-    have ha' : (.inl q : SplitNode G r) ∉ U := hq ▸ survived a
-    have hb' : (.inl s : SplitNode G r) ∉ U := hs ▸ survived b
-    have ea : a = survivor ha' := Subtype.ext hq
-    have eb : b = survivor hb' := Subtype.ext hs
+    have ha' : (.inl q : q2 G r) ∉ U := hq ▸ rb a
+    have hb' : (.inl s : q2 G r) ∉ U := hs ▸ rb b
+    have ea : a = q8 ha' := Subtype.ext hq
+    have eb : b = q8 hb' := Subtype.ext hs
     rw [ea,eb]
-    exact external_reach ha' hb' (hqp.trans hsp.symm)
-  have key (a : Fiber G r U) (h : (splitGadget G r).Adj (.inl p) a) :
+    exact qd ha' hb' (hqp.trans hsp.symm)
+  have key (a : Fiber G r U) (h : (qb G r).Adj (.inl p) a) :
       ext a ∨ (Core G r U).Reachable a t₀ := by
     rcases a with ⟨q|⟨v,i⟩,haU⟩
     · exact Or.inl ⟨q,rfl,h.2.symm⟩
@@ -1111,16 +1111,16 @@ namespace OMA.S_mo_488874.Normal
 open SimpleGraph TutteLib Finset
 variable {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V]
 omit [Fintype V]
-variable {G : Multigraph V E} {r : ℕ} {U : Set (SplitNode G r)}
+variable {G : Multigraph V E} {r : ℕ} {U : Set (q2 G r)}
 
-abbrev Component (G : Multigraph V E) (r : ℕ) (U : Set (SplitNode G r)) :=
+abbrev q6 (G : Multigraph V E) (r : ℕ) (U : Set (q2 G r)) :=
   (Core G r U).ConnectedComponent
 
-def Lives (c : Component G r U) (z : SplitNode G r) : Prop :=
-  ∃ h : z ∉ U, (Core G r U).connectedComponentMk (survivor h) = c
+def Lives (c : q6 G r U) (z : q2 G r) : Prop :=
+  ∃ h : z ∉ U, (Core G r U).connectedComponentMk (q8 h) = c
 
-lemma lives_of_reach {z w : SplitNode G r} (hz : z∉U) (hw : w∉U)
-    (h : (Core G r U).Reachable (survivor hz) (survivor hw)) (c : Component G r U) :
+lemma qk {z w : q2 G r} (hz : z∉U) (hw : w∉U)
+    (h : (Core G r U).Reachable (q8 hz) (q8 hw)) (c : q6 G r U) :
     Lives c z ↔ Lives c w := by
   have he := ConnectedComponent.sound h
   constructor
@@ -1130,7 +1130,7 @@ lemma lives_of_reach {z w : SplitNode G r} (hz : z∉U) (hw : w∉U)
     exact ⟨hz,he.trans hc⟩
 
 omit [DecidableEq V] in
-lemma transport_closed {H : SimpleGraph V} {P : V → Prop}
+lemma r5 {H : SimpleGraph V} {P : V → Prop}
     (h : ∀ a b, H.Adj a b → P a → P b) {a b : V}
     (hc : H.connectedComponentMk a = H.connectedComponentMk b) (ha : P a) : P b := by
   obtain ⟨w⟩ := ConnectedComponent.exact hc
@@ -1139,81 +1139,81 @@ lemma transport_closed {H : SimpleGraph V} {P : V → Prop}
   | nil => exact ha
   | cons hadj _ ih => exact ih (h _ _ hadj ha)
 
-noncomputable def home (hr : 3≤r) (hmin : Minimal G r U) (v : V) :
-    Option (Component G r U) := by
+noncomputable def home (hr : 3≤r) (hmin : q4 G r U) (v : V) :
+    Option (q6 G r U) := by
   classical
   exact if hw : W G r U v then some ((Core G r U).connectedComponentMk
-      (survivor (inner_survives hmin hw.1 ⟨0,by omega⟩))) else none
+      (q8 (qt hmin hw.1 ⟨0,by omega⟩))) else none
 
-lemma home_spec (hr : 3≤r) (hmin : Minimal G r U) {v : V} {c : Component G r U}
+lemma qf (hr : 3≤r) (hmin : q4 G r U) {v : V} {c : q6 G r U}
     (h : home hr hmin v = some c) : W G r U v := by
   classical
   by_contra hn
   simp [home,hn] at h
 
-lemma w_port_lives (hr : 3≤r) (hmin : Minimal G r U) {p : Port G r}
-    (hw : W G r U (owner G r p)) (c : Component G r U) :
+lemma qi (hr : 3≤r) (hmin : q4 G r U) {p : Port G r}
+    (hw : W G r U (owner G r p)) (c : q6 G r U) :
     Lives c (.inl p) ↔ home hr hmin (owner G r p) = some c := by
   classical
   let j : Fin (r-2) := ⟨0,by omega⟩
-  have hi := inner_survives hmin hw.1 j
-  have hp := w_ports hmin hw
-  have ha : (Core G r U).Adj (survivor hp) (survivor hi) := (del_adj _).mpr rfl
-  rw [lives_of_reach hp hi ha.reachable c]
+  have hi := qt hmin hw.1 j
+  have hp := r0 hmin hw
+  have ha : (Core G r U).Adj (q8 hp) (q8 hi) := (del_adj _).mpr rfl
+  rw [qk hp hi ha.reachable c]
   simp only [home, dif_pos hw, Option.some.injEq]
   exact ⟨fun ⟨_,h⟩ => h,fun h => ⟨hi,h⟩⟩
 
-lemma w_inner_lives (hr : 3≤r) (hmin : Minimal G r U) {v : V} (hw : W G r U v)
-    (i : Fin (r-2)) (c : Component G r U) :
+lemma rk (hr : 3≤r) (hmin : q4 G r U) {v : V} (hw : W G r U v)
+    (i : Fin (r-2)) (c : q6 G r U) :
     Lives c (.inr (v,i)) ↔ home hr hmin v = some c := by
-  have h : ¬∀ p : Port G r, owner G r p = v → (.inl p : SplitNode G r) ∈ U :=
+  have h : ¬∀ p : Port G r, owner G r p = v → (.inl p : q2 G r) ∈ U :=
     fun h => hw.2 ⟨hw.1,h⟩
   push Not at h
   obtain ⟨p,hp,hpU⟩ := h
-  have hi := inner_survives hmin hw.1 i
-  have ha : (Core G r U).Adj (survivor hi) (survivor hpU) := (del_adj _).mpr hp
-  rw [lives_of_reach hi hpU ha.reachable c, w_port_lives hr hmin (hp ▸ hw),hp]
+  have hi := qt hmin hw.1 i
+  have ha : (Core G r U).Adj (q8 hi) (q8 hpU) := (del_adj _).mpr hp
+  rw [qk hi hpU ha.reachable c, qi hr hmin (hp ▸ hw),hp]
 
-lemma w_link (hr : 3≤r) (hmin : Minimal G r U) {p q : Port G r}
-    (hp : W G r U (owner G r p)) (hq : W G r U (owner G r q)) (he : bundle G r p = bundle G r q) :
+lemma rQ (hr : 3≤r) (hmin : q4 G r U) {p q : Port G r}
+    (hp : W G r U (owner G r p)) (hq : W G r U (owner G r q)) (he : qK G r p = qK G r q) :
     home hr hmin (owner G r p) = home hr hmin (owner G r q) := by
   classical
-  have hp' := w_ports hmin hp
-  have hq' := w_ports hmin hq
-  let c := (Core G r U).connectedComponentMk (survivor hp')
+  have hp' := r0 hmin hp
+  have hq' := r0 hmin hq
+  let c := (Core G r U).connectedComponentMk (q8 hp')
   have ha : Lives c (.inl p) := ⟨hp',rfl⟩
-  have hb := (lives_of_reach hp' hq' (external_reach hp' hq' he) c).mp ha
-  exact ((w_port_lives hr hmin hp c).mp ha).trans ((w_port_lives hr hmin hq c).mp hb).symm
+  have hb := (qk hp' hq' (qd hp' hq' he) c).mp ha
+  exact ((qi hr hmin hp c).mp ha).trans ((qi hr hmin hq c).mp hb).symm
 
-def real (G : Multigraph V E) (r : ℕ) (e : Copy G) (b : Bool) : SplitNode G r :=
+def real (G : Multigraph V E) (r : ℕ) (e : Copy G) (b : Bool) : q2 G r :=
   .inl (.inl (e,b))
 
-lemma real_survives_iff (hmin : Minimal G r U) (e : Copy G) (b : Bool) :
-    real G r e b ∉ U ↔ ¬S G r U (endpoint G e b) := by
+lemma ql (hmin : q4 G r U) (e : Copy G) (b : Bool) :
+    real G r e b ∉ U ↔ ¬S G r U (q1 G e b) := by
   constructor
   · intro hn hs
     exact hn (hs.2 (.inl (e,b)) rfl)
   · intro hs
-    by_cases ht : T G r U (endpoint G e b)
-    · exact t_ports hmin ht
-    · exact w_ports hmin ⟨ht,hs⟩
+    by_cases ht : T G r U (q1 G e b)
+    · exact rs hmin ht
+    · exact r0 hmin ⟨ht,hs⟩
 
-lemma real_flip_lives (hmin : Minimal G r U) {e : Copy G} {b : Bool}
-    (h : ¬S G r U (endpoint G e b)) (h' : ¬S G r U (endpoint G e (!b))) (c : Component G r U) :
+lemma r8 (hmin : q4 G r U) {e : Copy G} {b : Bool}
+    (h : ¬S G r U (q1 G e b)) (h' : ¬S G r U (q1 G e (!b))) (c : q6 G r U) :
     Lives c (real G r e b) ↔ Lives c (real G r e (!b)) := by
-  have hp := (real_survives_iff hmin e b).2 h
-  have hq := (real_survives_iff hmin e (!b)).2 h'
-  exact lives_of_reach hp hq (external_reach hp hq rfl) c
+  have hp := (ql hmin e b).2 h
+  have hq := (ql hmin e (!b)).2 h'
+  exact qk hp hq (qd hp hq rfl) c
 
-lemma tt_not_odd (hmin : Minimal G r U) {e : Copy G}
-    (ht : ∀ b, T G r U (endpoint G e b)) {c : Component G r U}
+lemma rA (hmin : q4 G r U) {e : Copy G}
+    (ht : ∀ b, T G r U (q1 G e b)) {c : q6 G r U}
     {b : Bool} (hc : Lives c (real G r e b)) : c ∉ (Core G r U).oddComponents := by
   classical
-  have hu (b : Bool) : real G r e b ∉ U := t_ports hmin (ht b)
-  let port (b : Bool) : Fiber G r U := survivor (hu b)
+  have hu (b : Bool) : real G r e b ∉ U := rs hmin (ht b)
+  let port (b : Bool) : Fiber G r U := q8 (hu b)
   have hcc (i : Bool) : (Core G r U).connectedComponentMk (port i) = c := by
     obtain ⟨_,he⟩ := hc
-    exact (ConnectedComponent.sound (external_reach (hu i) (hu b) rfl)).trans he
+    exact (ConnectedComponent.sound (qd (hu i) (hu b) rfl)).trans he
   let P (a : Fiber G r U) := ∃ b, a = port b
   have hclosed (a z : Fiber G r U) (h : (Core G r U).Adj a z) (ha : P a) : P z := by
     obtain ⟨i,rfl⟩ := ha
@@ -1224,14 +1224,14 @@ lemma tt_not_odd (hmin : Minimal G r U) {e : Copy G}
       exact ⟨j,Subtype.ext rfl⟩
     · have he : some e = none := had.2
       contradiction
-    · have he : endpoint G e i = v := had
+    · have he : q1 G e i = v := had
       exact False.elim (((mem_del_verts _).mp hz) (he ▸ ht i k))
   have hs : c.supp = {port false,port true} := by
     ext z
     change (Core G r U).connectedComponentMk z = c ↔ _
     constructor
     · intro hz
-      have hz' := transport_closed (P:=P) hclosed ((hcc false).trans hz.symm) ⟨false,rfl⟩
+      have hz' := r5 (P:=P) hclosed ((hcc false).trans hz.symm) ⟨false,rfl⟩
       rcases hz' with ⟨(_|_),rfl⟩ <;> simp
     · intro hz
       rcases Set.mem_insert_iff.mp hz with rfl|hz
@@ -1252,24 +1252,24 @@ end OMA.S_mo_488874.Normal
 namespace OMA.S_mo_488874.Normal
 open SimpleGraph Finset
 variable {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V]
-variable {G : Multigraph V E} {r : ℕ} {U : Set (SplitNode G r)}
+variable {G : Multigraph V E} {r : ℕ} {U : Set (q2 G r)}
 
-structure Good (c : Component G r U) : Prop where
+structure Good (c : q6 G r U) : Prop where
   odd : c ∈ (Core G r U).oddComponents
   no_slack : ∀ z : Slack G r, ¬Lives c (.inl (.inr z))
   no_inner : ∀ v (i : Fin (r-2)), S G r U v → ¬Lives c (.inr (v,i))
-  no_crossing : ∀ (e : Copy G) (b : Bool), T G r U (endpoint G e b) →
-    S G r U (endpoint G e (!b)) → ¬Lives c (real G r e b)
+  no_crossing : ∀ (e : Copy G) (b : Bool), T G r U (q1 G e b) →
+    S G r U (q1 G e (!b)) → ¬Lives c (real G r e b)
 
-abbrev Index (G : Multigraph V E) (r : ℕ) (U : Set (SplitNode G r)) :=
-  {c : Component G r U // Good c}
+abbrev Index (G : Multigraph V E) (r : ℕ) (U : Set (q2 G r)) :=
+  {c : q6 G r U // Good c}
 
-noncomputable def tag (hr : 3≤r) (hm : Minimal G r U) (v : V) : Part (Index G r U) := by
+noncomputable def tag (hr : 3≤r) (hm : q4 G r U) (v : V) : Part (Index G r U) := by
   classical
   exact if h : ∃ i : Index G r U, home hr hm v = some i.1 then block h.choose
-    else if S G r U v then leftPart else if T G r U v then rightPart else restPart
+    else if S G r U v then q3 else if T G r U v then q0 else qe
 
-lemma tag_block (hr : 3≤r) (hm : Minimal G r U) (v : V) (i : Index G r U) :
+lemma qj (hr : 3≤r) (hm : q4 G r U) (v : V) (i : Index G r U) :
     tag hr hm v = block i ↔ home hr hm v = some i.1 := by
   classical
   by_cases h : ∃ i : Index G r U, home hr hm v = some i.1
@@ -1278,102 +1278,102 @@ lemma tag_block (hr : 3≤r) (hm : Minimal G r U) (v : V) (i : Index G r U) :
       fun he => Subtype.ext (Option.some.inj (h.choose_spec.symm.trans he))⟩
   · have hi : home hr hm v ≠ some i.1 := fun hi => h ⟨i,hi⟩
     by_cases hs : S G r U v <;> by_cases ht : T G r U v <;>
-      simp [tag,h,hs,ht,hi,leftPart,rightPart,restPart,block]
+      simp [tag,h,hs,ht,hi,q3,q0,qe,block]
 
-lemma tag_left (hr : 3≤r) (hm : Minimal G r U) (v : V) :
-    tag hr hm v = leftPart ↔ S G r U v := by
+lemma rc (hr : 3≤r) (hm : q4 G r U) (v : V) :
+    tag hr hm v = q3 ↔ S G r U v := by
   classical
   by_cases h : ∃ i : Index G r U, home hr hm v = some i.1
   · obtain ⟨i,hi⟩ := h
-    have hs := (home_spec hr hm hi).2
-    rw [(tag_block hr hm v i).2 hi]
-    simp [block,leftPart,hs]
+    have hs := (qf hr hm hi).2
+    rw [(qj hr hm v i).2 hi]
+    simp [block,q3,hs]
   · by_cases hs : S G r U v <;> by_cases ht : T G r U v <;>
-      simp [tag,h,hs,ht,leftPart,rightPart,restPart]
+      simp [tag,h,hs,ht,q3,q0,qe]
 
-lemma tag_right (hr : 3≤r) (hm : Minimal G r U) (v : V) :
-    tag hr hm v = rightPart ↔ T G r U v := by
+lemma qN (hr : 3≤r) (hm : q4 G r U) (v : V) :
+    tag hr hm v = q0 ↔ T G r U v := by
   classical
   by_cases h : ∃ i : Index G r U, home hr hm v = some i.1
   · obtain ⟨i,hi⟩ := h
-    have ht := (home_spec hr hm hi).1
-    rw [(tag_block hr hm v i).2 hi]
-    simp [block,rightPart,ht]
+    have ht := (qf hr hm hi).1
+    rw [(qj hr hm v i).2 hi]
+    simp [block,q0,ht]
   · by_cases hs : S G r U v
-    · simp [tag,h,hs,hs.1,leftPart,rightPart]
-    · by_cases ht : T G r U v <;> simp [tag,h,hs,ht,rightPart,restPart]
+    · simp [tag,h,hs,hs.1,q3,q0]
+    · by_cases ht : T G r U v <;> simp [tag,h,hs,ht,q0,qe]
 
 end OMA.S_mo_488874.Normal
 
 namespace OMA.S_mo_488874.Normal
 open SimpleGraph Finset Classical
 variable {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V]
-variable {G : Multigraph V E} {r : ℕ} {U : Set (SplitNode G r)}
+variable {G : Multigraph V E} {r : ℕ} {U : Set (q2 G r)}
 
-lemma live_inner_iff (hr : 3≤r) (hm : Minimal G r U) (i : Index G r U) (v : V) (j : Fin (r-2)) :
+lemma rd (hr : 3≤r) (hm : q4 G r U) (i : Index G r U) (v : V) (j : Fin (r-2)) :
     Lives i.val (.inr (v,j)) ↔ tag hr hm v = block i := by
-  rw [tag_block]
+  rw [qj]
   by_cases hs : S G r U v
-  · exact iff_of_false (i.prop.no_inner v j hs) (fun h => (home_spec hr hm h).2 hs)
+  · exact iff_of_false (i.prop.no_inner v j hs) (fun h => (qf hr hm h).2 hs)
   by_cases ht : T G r U v
-  · exact iff_of_false (fun ⟨hn,_⟩ => hn (ht j)) (fun h => (home_spec hr hm h).1 ht)
-  exact w_inner_lives hr hm ⟨ht,hs⟩ j i.val
+  · exact iff_of_false (fun ⟨hn,_⟩ => hn (ht j)) (fun h => (qf hr hm h).1 ht)
+  exact rk hr hm ⟨ht,hs⟩ j i.val
 
-lemma live_real_iff (hr : 3≤r) (hm : Minimal G r U) (i : Index G r U) (e : Copy G) (b : Bool) :
-    Lives i.val (real G r e b) ↔ tag hr hm (endpoint G e b) = block i ∨
-      tag hr hm (endpoint G e b) = rightPart ∧ tag hr hm (endpoint G e (!b)) = block i := by
-  rw [tag_block,tag_right,tag_block]
-  by_cases ht : T G r U (endpoint G e b)
-  · have hh : home hr hm (endpoint G e b) ≠ some i.val := fun h => (home_spec hr hm h).1 ht
+lemma rl (hr : 3≤r) (hm : q4 G r U) (i : Index G r U) (e : Copy G) (b : Bool) :
+    Lives i.val (real G r e b) ↔ tag hr hm (q1 G e b) = block i ∨
+      tag hr hm (q1 G e b) = q0 ∧ tag hr hm (q1 G e (!b)) = block i := by
+  rw [qj,qN,qj]
+  by_cases ht : T G r U (q1 G e b)
+  · have hh : home hr hm (q1 G e b) ≠ some i.val := fun h => (qf hr hm h).1 ht
     simp only [hh, false_or, ht, true_and]
-    have hs := fun h : S G r U (endpoint G e b) => h.1 ht
-    by_cases hs' : S G r U (endpoint G e (!b))
-    · exact iff_of_false (i.prop.no_crossing e b ht hs') (fun h => (home_spec hr hm h).2 hs')
-    by_cases ht' : T G r U (endpoint G e (!b))
-    · apply iff_of_false _ (fun h => (home_spec hr hm h).1 ht')
+    have hs := fun h : S G r U (q1 G e b) => h.1 ht
+    by_cases hs' : S G r U (q1 G e (!b))
+    · exact iff_of_false (i.prop.no_crossing e b ht hs') (fun h => (qf hr hm h).2 hs')
+    by_cases ht' : T G r U (q1 G e (!b))
+    · apply iff_of_false _ (fun h => (qf hr hm h).1 ht')
       intro h
-      have both (j : Bool) : T G r U (endpoint G e j) := by
+      have both (j : Bool) : T G r U (q1 G e j) := by
         cases b <;> cases j <;> first | exact ht | exact ht'
-      exact tt_not_odd hm both h i.prop.odd
-    rw [real_flip_lives hm hs hs' i.val]
-    exact w_port_lives hr hm (p:=.inl (e,!b)) ⟨ht',hs'⟩ i.val
+      exact rA hm both h i.prop.odd
+    rw [r8 hm hs hs' i.val]
+    exact qi hr hm (p:=.inl (e,!b)) ⟨ht',hs'⟩ i.val
   simp only [ht, false_and, or_false]
-  by_cases hs : S G r U (endpoint G e b)
-  · exact iff_of_false (fun ⟨hu,_⟩ => (real_survives_iff hm e b).mp hu hs) (fun h => (home_spec hr hm h).2 hs)
-  exact w_port_lives hr hm (p:=.inl (e,b)) ⟨ht,hs⟩ i.val
+  by_cases hs : S G r U (q1 G e b)
+  · exact iff_of_false (fun ⟨hu,_⟩ => (ql hm e b).mp hu hs) (fun h => (qf hr hm h).2 hs)
+  exact qi hr hm (p:=.inl (e,b)) ⟨ht,hs⟩ i.val
 
-lemma slack_not_block (hr : 3≤r) (hm : Minimal G r U) (i : Index G r U) (z : Slack G r) :
+lemma qC (hr : 3≤r) (hm : q4 G r U) (i : Index G r U) (z : Slack G r) :
     tag hr hm z.1 ≠ block i := by
   intro h
-  have hh := (tag_block hr hm _ _).1 h
-  have hl := (w_port_lives hr hm (p:=.inr z) (home_spec hr hm hh) i.val).2 hh
+  have hh := (qj hr hm _ _).1 h
+  have hl := (qi hr hm (p:=.inr z) (qf hr hm hh) i.val).2 hh
   exact i.prop.no_slack z hl
 
-lemma block_saturated (hr : 3≤r) (hm : Minimal G r U) (hg : G.maxDegree G.multiplicity ≤ r)
+lemma r9 (hr : 3≤r) (hm : q4 G r U) (hg : G.maxDegree G.multiplicity ≤ r)
     (i : Index G r U) {v : V} (h : tag hr hm v = block i) : G.degree G.multiplicity v = r := by
   have hd := (G.degree_le_max _ v).trans hg
   by_contra hne
-  exact slack_not_block hr hm i ⟨v,⟨0,by omega⟩⟩ h
+  exact qC hr hm i ⟨v,⟨0,by omega⟩⟩ h
 
 noncomputable def flag (P : Prop) : ℕ := by classical exact if P then 1 else 0
 
-lemma flag_pt {B : Type*} [DecidableEq B] (a b : B) : flag (b=a) = pt a b := by
+lemma rP {B : Type*} [DecidableEq B] (a b : B) : flag (b=a) = pt a b := by
   classical
   by_cases h : b=a <;> simp [flag,pt,h]
 
-lemma lives_card (c : Component G r U) :
-    c.supp.ncard = ∑ z : SplitNode G r, flag (Lives c z) := by
+lemma rB (c : q6 G r U) :
+    c.supp.ncard = ∑ z : q2 G r, flag (Lives c z) := by
   classical
-  let eqv : c.supp ≃ {z : SplitNode G r // Lives c z} :=
-    { toFun := fun x => ⟨x.val.val, ⟨survived x.val,x.prop⟩⟩
-      invFun := fun z => ⟨survivor z.prop.choose,z.prop.choose_spec⟩
+  let eqv : c.supp ≃ {z : q2 G r // Lives c z} :=
+    { toFun := fun x => ⟨x.val.val, ⟨rb x.val,x.prop⟩⟩
+      invFun := fun z => ⟨q8 z.prop.choose,z.prop.choose_spec⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
   rw [← Nat.card_coe_set_eq,Nat.card_congr eqv,Nat.card_eq_fintype_card,
     Fintype.card_subtype,card_filter]
   rfl
 
-lemma port_push (hg : G.maxDegree G.multiplicity ≤ r) (f : V → ℕ) :
+lemma rJ (hg : G.maxDegree G.multiplicity ≤ r) (f : V → ℕ) :
     ∑ p : Port G r, f (owner G r p) = r * ∑ v, f v := by
   classical
   calc
@@ -1383,66 +1383,66 @@ lemma port_push (hg : G.maxDegree G.multiplicity ≤ r) (f : V → ℕ) :
       rw [sum_comm]
       simp only [sum_mul]
     _ = _ := by
-      have h (v : V) := owner_card G hg v
+      have h (v : V) := qW G hg v
       simp_rw [←card_filter, h]
       rw [mul_sum]
 
 omit [Fintype V] [DecidableEq V] in
-lemma cross_port_sum {K : Type*} [DecidableEq K] (G : Multigraph V E) (l : V → K) (a b : K) :
-    ∑ p : Copy G × Bool, pt a (l (endpoint G p.1 p.2)) * pt b (l (endpoint G p.1 (!p.2)))
-    = weight G l a b := by
+lemma qL {K : Type*} [DecidableEq K] (G : Multigraph V E) (l : V → K) (a b : K) :
+    ∑ p : Copy G × Bool, pt a (l (q1 G p.1 p.2)) * pt b (l (q1 G p.1 (!p.2)))
+    = qa G l a b := by
   rw [Fintype.sum_prod_type, Fintype.sum_sigma]
   simp_rw [Fintype.sum_bool]
-  simp only [Bool.not_true, Bool.not_false, endpoint, Bool.false_eq_true, if_false, if_true,
+  simp only [Bool.not_true, Bool.not_false, q1, Bool.false_eq_true, if_false, if_true,
     sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_id]
-  rw [weight,directedEdges,directedEdges,←sum_add_distrib]
+  rw [qa,q7,q7,←sum_add_distrib]
   apply sum_congr rfl
   intro e _
   ring
 
 omit [Fintype V] [DecidableEq V] in
-lemma cross_port_card {K : Type*} [DecidableEq K] (G : Multigraph V E) (l : V → K) (a b : K) :
-    #{p : Copy G × Bool | l (endpoint G p.1 p.2)=a ∧ l (endpoint G p.1 (!p.2))=b}
-      = weight G l a b := by
+lemma qD {K : Type*} [DecidableEq K] (G : Multigraph V E) (l : V → K) (a b : K) :
+    #{p : Copy G × Bool | l (q1 G p.1 p.2)=a ∧ l (q1 G p.1 (!p.2))=b}
+      = qa G l a b := by
   classical
-  rw [←cross_port_sum,card_filter]
+  rw [←qL,card_filter]
   apply sum_congr rfl
   intro p _
-  by_cases ha : l (endpoint G p.1 p.2)=a <;> by_cases hb : l (endpoint G p.1 (!p.2))=b <;> simp [pt,ha,hb]
+  by_cases ha : l (q1 G p.1 p.2)=a <;> by_cases hb : l (q1 G p.1 (!p.2))=b <;> simp [pt,ha,hb]
 
 def extra {K : Type*} [DecidableEq K] (G : Multigraph V E) (r : ℕ) (l : V → K) (a b : K) :
     Port G r → ℕ
-  | .inl (e,j) => pt a (l (endpoint G e j)) * pt b (l (endpoint G e (!j)))
+  | .inl (e,j) => pt a (l (q1 G e j)) * pt b (l (q1 G e (!j)))
   | .inr _ => 0
 
-lemma port_flags (hr : 3≤r) (hm : Minimal G r U) (i : Index G r U) (p : Port G r) :
+lemma rC (hr : 3≤r) (hm : q4 G r U) (i : Index G r U) (p : Port G r) :
     flag (Lives i.val (.inl p)) = pt (block i) (tag hr hm (owner G r p)) +
-      extra G r (tag hr hm) rightPart (block i) p := by
+      extra G r (tag hr hm) q0 (block i) p := by
   classical
   rcases p with ⟨e,j⟩|z
   · change flag (Lives i.val (real G r e j)) = _
-    rw [live_real_iff hr hm]
-    by_cases ha : tag hr hm (endpoint G e j) = block i
+    rw [rl hr hm]
+    by_cases ha : tag hr hm (q1 G e j) = block i
     · simp [extra,owner,flag,pt,ha]
-    · by_cases hb : tag hr hm (endpoint G e j) = rightPart <;>
-        by_cases hc : tag hr hm (endpoint G e (!j)) = block i <;>
+    · by_cases hb : tag hr hm (q1 G e j) = q0 <;>
+        by_cases hc : tag hr hm (q1 G e (!j)) = block i <;>
         simp [extra,owner,flag,pt,ha,hb,hc]
   · have hs := i.prop.no_slack z
-    have ht := slack_not_block hr hm i z
+    have ht := qC hr hm i z
     simp [extra,owner,flag,pt,hs,ht]
 
-lemma block_card (hr : 3≤r) (hm : Minimal G r U) (hg : G.maxDegree G.multiplicity ≤ r)
+lemma rD (hr : 3≤r) (hm : q4 G r U) (hg : G.maxDegree G.multiplicity ≤ r)
     (i : Index G r U) :
-    i.val.supp.ncard = (r+(r-2)) * population (tag hr hm) (block i) +
-      weight G (tag hr hm) rightPart (block i) := by
+    i.val.supp.ncard = (r+(r-2)) * q5 (tag hr hm) (block i) +
+      qa G (tag hr hm) q0 (block i) := by
   classical
-  rw [lives_card, Fintype.sum_sum_type, Fintype.sum_prod_type]
-  simp_rw [port_flags hr hm i,live_inner_iff hr hm i, flag_pt]
-  rw [sum_add_distrib, port_push hg (fun v => pt (block i) (tag hr hm v)), Fintype.sum_sum_type]
+  rw [rB, Fintype.sum_sum_type, Fintype.sum_prod_type]
+  simp_rw [rC hr hm i,rd hr hm i, rP]
+  rw [sum_add_distrib, rJ hg (fun v => pt (block i) (tag hr hm v)), Fintype.sum_sum_type]
   change r * _ + ((∑ p : Copy G × Bool, _) + ∑ _ : Slack G r, 0) + _ = _
   simp only [sum_const_zero, add_zero, extra, sum_const, card_univ, Fintype.card_fin,
     nsmul_eq_mul, Nat.cast_id]
-  rw [cross_port_sum,←mul_sum,population]
+  rw [qL,←mul_sum,q5]
   ring
 
 end OMA.S_mo_488874.Normal
@@ -1450,129 +1450,129 @@ end OMA.S_mo_488874.Normal
 namespace OMA.S_mo_488874.Normal
 open SimpleGraph Finset Classical
 variable {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V]
-variable {G : Multigraph V E} {r : ℕ} {U : Set (SplitNode G r)}
+variable {G : Multigraph V E} {r : ℕ} {U : Set (q2 G r)}
 
-lemma block_odd (hr : 3≤r) (hm : Minimal G r U) (hg : G.maxDegree G.multiplicity ≤ r)
-    (i : Index G r U) : Odd (weight G (tag hr hm) (block i) rightPart) := by
-  rw [weight_symm]
+lemma rp (hr : 3≤r) (hm : q4 G r U) (hg : G.maxDegree G.multiplicity ≤ r)
+    (i : Index G r U) : Odd (qa G (tag hr hm) (block i) q0) := by
+  rw [qI]
   have h : Odd i.val.supp.ncard := i.prop.odd
-  rw [block_card hr hm hg] at h
+  rw [rD hr hm hg] at h
   have hh : r+(r-2)=2*(r-1) := by omega
   rw [hh,Nat.mul_assoc] at h
   rw [Nat.odd_iff] at h ⊢
   omega
 
-lemma block_nonempty (hr : 3≤r) (hm : Minimal G r U) (hg : G.maxDegree G.multiplicity ≤ r)
-    (i : Index G r U) : 0 < population (tag hr hm) (block i) := by
+lemma re (hr : 3≤r) (hm : q4 G r U) (hg : G.maxDegree G.multiplicity ≤ r)
+    (i : Index G r U) : 0 < q5 (tag hr hm) (block i) := by
   apply Nat.pos_of_ne_zero
   intro h
-  have hh := weight_row_bound G (tag hr hm) (block i)
+  have hh := qn G (tag hr hm) (block i)
   rw [h,Nat.mul_zero] at hh
-  have ht := (Finset.single_le_sum (f := weight G (tag hr hm) (block i))
-    (fun a _ => Nat.zero_le _) (mem_univ rightPart)).trans hh
-  have hpos := (block_odd hr hm hg i).pos
+  have ht := (Finset.single_le_sum (f := qa G (tag hr hm) (block i))
+    (fun a _ => Nat.zero_le _) (mem_univ q0)).trans hh
+  have hpos := (rp hr hm hg i).pos
   omega
 
-lemma adjacent_block (hr : 3≤r) (hm : Minimal G r U) (i : Index G r U) (e : Copy G) (b : Bool)
-    (ha : tag hr hm (endpoint G e b) = block i)
-    (hb : tag hr hm (endpoint G e (!b)) ≠ leftPart)
-    (hc : tag hr hm (endpoint G e (!b)) ≠ rightPart) :
-    tag hr hm (endpoint G e (!b)) = block i := by
-  have hw := (tag_block hr hm _ i).mp ha
-  have hw' : W G r U (endpoint G e (!b)) :=
-    ⟨fun ht => hc ((tag_right hr hm _).2 ht),fun hs => hb ((tag_left hr hm _).2 hs)⟩
-  have hh := w_link hr hm (p:=.inl (e,b)) (q:=.inl (e,!b)) (home_spec hr hm hw) hw' rfl
-  exact (tag_block hr hm _ i).2 (hh.symm.trans hw)
+lemma rf (hr : 3≤r) (hm : q4 G r U) (i : Index G r U) (e : Copy G) (b : Bool)
+    (ha : tag hr hm (q1 G e b) = block i)
+    (hb : tag hr hm (q1 G e (!b)) ≠ q3)
+    (hc : tag hr hm (q1 G e (!b)) ≠ q0) :
+    tag hr hm (q1 G e (!b)) = block i := by
+  have hw := (qj hr hm _ i).mp ha
+  have hw' : W G r U (q1 G e (!b)) :=
+    ⟨fun ht => hc ((qN hr hm _).2 ht),fun hs => hb ((rc hr hm _).2 hs)⟩
+  have hh := rQ hr hm (p:=.inl (e,b)) (q:=.inl (e,!b)) (qf hr hm hw) hw' rfl
+  exact (qj hr hm _ i).2 (hh.symm.trans hw)
 
-lemma block_weight_zero (hr : 3≤r) (hm : Minimal G r U) (i : Index G r U) (a : Part (Index G r U))
-    (hl : a ≠ leftPart) (ht : a ≠ rightPart) (hne : a ≠ block i) :
-    weight G (tag hr hm) (block i) a = 0 := by
-  rw [←cross_port_card,card_eq_zero]
+lemma qw (hr : 3≤r) (hm : q4 G r U) (i : Index G r U) (a : Part (Index G r U))
+    (hl : a ≠ q3) (ht : a ≠ q0) (hne : a ≠ block i) :
+    qa G (tag hr hm) (block i) a = 0 := by
+  rw [←qD,card_eq_zero]
   apply eq_empty_iff_forall_notMem.mpr
   rintro ⟨e,b⟩ hh
   obtain ⟨_,h,h'⟩ := mem_filter.mp hh
-  exact hne (h'.symm.trans (adjacent_block hr hm i e b h (h' ▸ hl) (h' ▸ ht)))
+  exact hne (h'.symm.trans (rf hr hm i e b h (h' ▸ hl) (h' ▸ ht)))
 
-lemma part_pop_S (hr : 3≤r) (hm : Minimal G r U) :
-    population (tag hr hm) leftPart = #{v : V | S G r U v} := by
-  rw [population,card_filter]
+lemma rE (hr : 3≤r) (hm : q4 G r U) :
+    q5 (tag hr hm) q3 = #{v : V | S G r U v} := by
+  rw [q5,card_filter]
   apply sum_congr rfl
   intro v _
-  simp only [pt,tag_left]
+  simp only [pt,rc]
 
-lemma part_pop_T (hr : 3≤r) (hm : Minimal G r U) :
-    population (tag hr hm) rightPart = #{v : V | T G r U v} := by
-  rw [population,card_filter]
+lemma rF (hr : 3≤r) (hm : q4 G r U) :
+    q5 (tag hr hm) q0 = #{v : V | T G r U v} := by
+  rw [q5,card_filter]
   apply sum_congr rfl
   intro v _
-  simp only [pt,tag_right]
+  simp only [pt,qN]
 
-lemma cross_TS (hr : 3≤r) (hm : Minimal G r U) :
-    weight G (tag hr hm) leftPart rightPart =
-      #{p : Copy G × Bool | T G r U (endpoint G p.1 p.2) ∧ S G r U (endpoint G p.1 (!p.2))} := by
-  rw [weight_symm,←cross_port_card]
+lemma rO (hr : 3≤r) (hm : q4 G r U) :
+    qa G (tag hr hm) q3 q0 =
+      #{p : Copy G × Bool | T G r U (q1 G p.1 p.2) ∧ S G r U (q1 G p.1 (!p.2))} := by
+  rw [qI,←qD]
   apply congrArg Finset.card
   apply Finset.filter_congr
   intro p _
-  simp only [tag_right,tag_left]
+  simp only [qN,rc]
 
 end OMA.S_mo_488874.Normal
 
 namespace OMA.S_mo_488874.Normal
 open Classical Finset SimpleGraph TutteLib
 variable {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V]
-variable {G : Multigraph V E} {r : ℕ} {U : Set (SplitNode G r)}
+variable {G : Multigraph V E} {r : ℕ} {U : Set (q2 G r)}
 
-private lemma port_count (hg : G.maxDegree G.multiplicity ≤ r) (P : V → Prop) :
+private lemma rg (hg : G.maxDegree G.multiplicity ≤ r) (P : V → Prop) :
     #{p : Port G r | P (owner G r p)} = r * #{v : V | P v} := by
   classical
   let t : Finset V := {v | P v}
   have h := sum_card_fiberwise_eq_card_filter (univ : Finset (Port G r)) t (owner G r)
-  simp_rw [owner_card G hg] at h
+  simp_rw [qW G hg] at h
   simpa [t,mul_comm] using h.symm
 
 omit [Fintype V] in
-private lemma inl_deleted (hmin : Minimal G r U) (p : Port G r) :
-    (Sum.inl p : SplitNode G r) ∈ U ↔ S G r U (owner G r p) := by
+private lemma rv (hmin : q4 G r U) (p : Port G r) :
+    (Sum.inl p : q2 G r) ∈ U ↔ S G r U (owner G r p) := by
   constructor
   · intro h
     by_contra hn
     by_cases ht : T G r U (owner G r p)
-    · exact t_ports hmin ht h
-    · exact w_ports hmin ⟨ht,hn⟩ h
+    · exact rs hmin ht h
+    · exact r0 hmin ⟨ht,hn⟩ h
   · intro h
     exact h.2 _ rfl
 
 omit [Fintype V] in
-private lemma inr_deleted (hmin : Minimal G r U) (v : V) (i : Fin (r-2)) :
-    (Sum.inr (v,i) : SplitNode G r) ∈ U ↔ T G r U v :=
-  ⟨fun h _ => inner_uniform hmin h, fun ht => ht i⟩
+private lemma rx (hmin : q4 G r U) (v : V) (i : Fin (r-2)) :
+    (Sum.inr (v,i) : q2 G r) ∈ U ↔ T G r U v :=
+  ⟨fun h _ => qR hmin h, fun ht => ht i⟩
 
-theorem deleted_card (hg : G.maxDegree G.multiplicity ≤ r) (hmin : Minimal G r U) :
+theorem rt (hg : G.maxDegree G.multiplicity ≤ r) (hmin : q4 G r U) :
     U.ncard = r * #{v : V | S G r U v} + (r-2)*#{v : V | T G r U v} := by
   classical
-  have hc : U.ncard = #{a : SplitNode G r | a ∈ U} := by
+  have hc : U.ncard = #{a : q2 G r | a ∈ U} := by
     rw [← Set.ncard_coe_finset]
     congr 1
     ext
     simp
   rw [hc, card_filter, Fintype.sum_sum_type]
   congr 1
-  · simp_rw [inl_deleted hmin]
+  · simp_rw [rv hmin]
     rw [← card_filter]
-    apply port_count hg
+    apply rg hg
   · rw [Fintype.sum_prod_type]
-    simp_rw [inr_deleted hmin]
+    simp_rw [rx hmin]
     simp only [sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul]
     rw [card_filter, Finset.mul_sum]
     simp [mul_comm]
 
-theorem violation_gap (hr : 3≤r) (hg : G.maxDegree G.multiplicity ≤ r)
-    (hu : (splitGadget G r).IsTutteViolator U) :
+theorem rm (hr : 3≤r) (hg : G.maxDegree G.multiplicity ≤ r)
+    (hu : (qb G r).IsTutteViolator U) :
     U.ncard + 2 ≤ (Core G r U).oddComponents.ncard := by
   have hport : Fintype.card (Port G r) = r * Fintype.card V := by
-    simpa using port_count (G:=G) hg (fun _ => True)
-  have htot : Even (Nat.card (SplitNode G r)) := by
+    simpa using rg (G:=G) hg (fun _ => True)
+  have htot : Even (Nat.card (q2 G r)) := by
     rw [Nat.card_eq_fintype_card,Fintype.card_sum,hport,Fintype.card_prod,Fintype.card_fin]
     obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_le (show 2≤r by omega)
     rw [hk]
@@ -1591,10 +1591,10 @@ theorem violation_gap (hr : 3≤r) (hg : G.maxDegree G.multiplicity ≤ r)
   omega
 
 omit [Fintype V] in
-private lemma charge_card {X : Type*} (s : Finset X) (node : X → SplitNode G r) :
-    ({c : Component G r U | ∃ x ∈ s, Lives c (node x)} : Set _).ncard ≤ #s := by
+private lemma r6 {X : Type*} (s : Finset X) (node : X → q2 G r) :
+    ({c : q6 G r U | ∃ x ∈ s, Lives c (node x)} : Set _).ncard ≤ #s := by
   classical
-  let A : Set (Component G r U) := {c | ∃ x ∈ s, Lives c (node x)}
+  let A : Set (q6 G r U) := {c | ∃ x ∈ s, Lives c (node x)}
   let pick (c : A) : s := ⟨c.prop.choose,c.prop.choose_spec.1⟩
   have hlive (c : A) : Lives c.1 (node (pick c)) := c.prop.choose_spec.2
   have hinj : Function.Injective pick := by
@@ -1607,24 +1607,24 @@ private lemma charge_card {X : Type*} (s : Finset X) (node : X → SplitNode G r
     exact ec.symm.trans ed
   exact (Nat.card_le_card_of_injective pick hinj).trans_eq (by simp)
 
-theorem odd_component_bound :
+theorem qO :
     (Core G r U).oddComponents.ncard ≤ Fintype.card (Index G r U) +
       (r-2)*#{v : V | S G r U v} +
-      #{p : Copy G × Bool | T G r U (endpoint G p.1 p.2) ∧ S G r U (endpoint G p.1 (!p.2))} + 1 := by
+      #{p : Copy G × Bool | T G r U (q1 G p.1 p.2) ∧ S G r U (q1 G p.1 (!p.2))} + 1 := by
   classical
   let inn : Finset (V × Fin (r-2)) := {u | S G r U u.1}
-  let cross : Finset (Copy G × Bool) := {p | T G r U (endpoint G p.1 p.2) ∧
-    S G r U (endpoint G p.1 (!p.2))}
-  let ok : Set (Component G r U) := {c | Good c}
-  let I : Set (Component G r U) := {c | ∃ u ∈ inn, Lives c (.inr u)}
-  let C : Set (Component G r U) := {c | ∃ p ∈ cross, Lives c (real G r p.1 p.2)}
-  let L : Set (Component G r U) := {c | ∃ z : Slack G r, Lives c (.inl (.inr z))}
+  let cross : Finset (Copy G × Bool) := {p | T G r U (q1 G p.1 p.2) ∧
+    S G r U (q1 G p.1 (!p.2))}
+  let ok : Set (q6 G r U) := {c | Good c}
+  let I : Set (q6 G r U) := {c | ∃ u ∈ inn, Lives c (.inr u)}
+  let C : Set (q6 G r U) := {c | ∃ p ∈ cross, Lives c (real G r p.1 p.2)}
+  let L : Set (q6 G r U) := {c | ∃ z : Slack G r, Lives c (.inl (.inr z))}
   have hL : L.ncard ≤ 1 := by
     apply Set.ncard_le_one_iff_subsingleton.mpr
     rintro c ⟨z,hz,ez⟩ d ⟨w,hw,ew⟩
-    exact ez.symm.trans ((ConnectedComponent.sound (external_reach hz hw rfl)).trans ew)
-  have hI : I.ncard ≤ #inn := charge_card inn Sum.inr
-  have hC : C.ncard ≤ #cross := charge_card cross (fun p => real G r p.1 p.2)
+    exact ez.symm.trans ((ConnectedComponent.sound (qd hz hw rfl)).trans ew)
+  have hI : I.ncard ≤ #inn := r6 inn Sum.inr
+  have hC : C.ncard ≤ #cross := r6 cross (fun p => real G r p.1 p.2)
   have hcov : (Core G r U).oddComponents ⊆ ok ∪ I ∪ C ∪ L := by
     intro c hc
     by_contra h
@@ -1658,16 +1658,16 @@ namespace OMA.S_mo_488874
 open Finset SimpleGraph Classical
 
 variable {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V]
-variable (G : Multigraph V E) {r : ℕ} (M : (splitGadget G r).Subgraph)
+variable (G : Multigraph V E) {r : ℕ} (M : (qb G r).Subgraph)
 
-private def innerAt (v : V) (p : Port G r) : Prop :=
+private def qx (v : V) (p : Port G r) : Prop :=
   ∃ i : Fin (r-2), M.Adj (.inr (v,i)) (.inl p)
 
-private def selected (e : Copy G) : Prop :=
+private def qo (e : Copy G) : Prop :=
   M.Adj (.inl (.inl (e,false))) (.inl (.inl (e,true)))
 
-private lemma internal_card (hM : M.IsPerfectMatching) (v : V) :
-    #{p | innerAt G M v p} = r-2 := by
+private lemma qS (hM : M.IsPerfectMatching) (v : V) :
+    #{p | qx G M v p} = r-2 := by
   classical
   have unique := Subgraph.isPerfectMatching_iff.mp hM
   let R (i : Fin (r-2)) (p : Port G r) := M.Adj (.inr (v,i)) (.inl p)
@@ -1682,8 +1682,8 @@ private lemma internal_card (hM : M.IsPerfectMatching) (v : V) :
       exact hu _ (by simpa [R] using hq)
     | inr z => exact False.elim (M.adj_sub hy)
   have hcol (p : Port G r) : (∑ i : Fin (r-2), if R i p then 1 else 0) =
-      (if innerAt G M v p then 1 else 0 : ℕ) := by
-    by_cases h : innerAt G M v p
+      (if qx G M v p then 1 else 0 : ℕ) := by
+    by_cases h : qx G M v p
     · rw [if_pos h, ← Finset.card_filter, Finset.card_eq_one_iff_existsUnique]
       obtain ⟨i,hi⟩ := h
       refine ⟨i, by simpa [R] using hi, ?_⟩
@@ -1698,14 +1698,14 @@ private lemma internal_card (hM : M.IsPerfectMatching) (v : V) :
   simp [hrow]
 
 omit [Fintype V] in
-private lemma internal_owner {v : V} {p : Port G r} (h : innerAt G M v p) :
+private lemma rh {v : V} {p : Port G r} (h : qx G M v p) :
     owner G r p = v := by
   obtain ⟨i,hi⟩ := h
   exact M.adj_sub hi
 
 omit [Fintype V] in
-private lemma real_internal (hM : M.IsPerfectMatching) (e : Copy G) (b : Bool) :
-    innerAt G M (endpoint G e b) (.inl (e,b)) ↔ ¬selected G M e := by
+private lemma qT (hM : M.IsPerfectMatching) (e : Copy G) (b : Bool) :
+    qx G M (q1 G e b) (.inl (e,b)) ↔ ¬qo G M e := by
   have unique := Subgraph.isPerfectMatching_iff.mp hM
   constructor
   · rintro ⟨i,hi⟩ he
@@ -1728,44 +1728,44 @@ private lemma real_internal (hM : M.IsPerfectMatching) (e : Copy G) (b : Bool) :
       · exact (hne rfl).elim
     · have h := (M.adj_sub hy).2
       cases h
-    · have he : endpoint G e b = w := M.adj_sub hy
+    · have he : q1 G e b = w := M.adj_sub hy
       subst w
       exact ⟨i,hy.symm⟩
 
 omit [Fintype V] in
-private lemma incidence_card (P : Copy G → Prop) [DecidablePred P] (v : V) :
-    #{p : Copy G × Bool | endpoint G p.1 p.2 = v ∧ P p.1} =
+private lemma qM (P : Copy G → Prop) [DecidablePred P] (v : V) :
+    #{p : Copy G × Bool | q1 G p.1 p.2 = v ∧ P p.1} =
       G.degree (fun e => #{i : Fin (G.multiplicity e) | P ⟨e,i⟩}) v := by
   classical
-  rw [Finset.card_filter, Fintype.sum_prod_type, Fintype.sum_sigma, degree_as_endpoints]
+  rw [Finset.card_filter, Fintype.sum_prod_type, Fintype.sum_sigma, qc]
   apply Finset.sum_congr rfl
   intro e _
   rw [Finset.card_filter, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro i _
   rw [Fintype.sum_bool]
-  by_cases h : P ⟨e,i⟩ <;> simp [endpoint, pt, h, add_comm]
+  by_cases h : P ⟨e,i⟩ <;> simp [q1, pt, h, add_comm]
 
-theorem perfect_split {r : ℕ} (hr : 3 ≤ r) (hg : G.maxDegree G.multiplicity = r)
-    (hm : ∃ M : (splitGadget G r).Subgraph, M.IsPerfectMatching) : ¬G.indecomposable := by
+theorem rn {r : ℕ} (hr : 3 ≤ r) (hg : G.maxDegree G.multiplicity = r)
+    (hm : ∃ M : (qb G r).Subgraph, M.IsPerfectMatching) : ¬G.indecomposable := by
   classical
   obtain ⟨M,hM⟩ := hm
-  let x (e : E) := #{i : Fin (G.multiplicity e) | selected G M ⟨e,i⟩}
-  let y (e : E) := #{i : Fin (G.multiplicity e) | ¬selected G M ⟨e,i⟩}
+  let x (e : E) := #{i : Fin (G.multiplicity e) | qo G M ⟨e,i⟩}
+  let y (e : E) := #{i : Fin (G.multiplicity e) | ¬qo G M ⟨e,i⟩}
   have hadd (e : E) : x e + y e = G.multiplicity e := by
     simpa [x,y] using card_filter_add_card_filter_not (s := (univ : Finset (Fin (G.multiplicity e))))
-      (fun i => selected G M ⟨e,i⟩)
-  apply not_indecomposable_of_bounds G (a := 2) (b := r-2) (by omega) (by omega) (by omega) x y hadd
+      (fun i => qo G M ⟨e,i⟩)
+  apply q9 G (a := 2) (b := r-2) (by omega) (by omega) (by omega) x y hadd
   · apply Finset.sup_le
     intro v _
-    have ht := owner_card G hg.le v
+    have ht := qW G hg.le v
     let D : Finset (Port G r) := {p | owner G r p = v}
-    let I (p : Port G r) := innerAt G M v p
-    have hi := internal_card G M hM v
+    let I (p : Port G r) := qx G M v p
+    have hi := qS G M hM v
     have hin : D.filter I = univ.filter I := by
       ext p
       simp only [D, mem_filter, mem_univ, true_and]
-      exact ⟨And.right, fun h => ⟨internal_owner G M h,h⟩⟩
+      exact ⟨And.right, fun h => ⟨rh G M h,h⟩⟩
     have hsum := card_filter_add_card_filter_not (s := D) I
     rw [hin] at hsum
     have he : #(D.filter fun p => ¬I p) ≤ 2 := by
@@ -1773,26 +1773,26 @@ theorem perfect_split {r : ℕ} (hr : 3 ≤ r) (hg : G.maxDegree G.multiplicity 
       change #(univ.filter I) = r-2 at hi
       omega
     apply le_trans _ he
-    rw [show G.degree x v = _ from (incidence_card G (selected G M) v).symm]
+    rw [show G.degree x v = _ from (qM G (qo G M) v).symm]
     apply Finset.card_le_card_of_injOn Sum.inl _ Sum.inl_injective.injOn
     intro p hp
-    obtain ⟨hv,hs⟩ := (show endpoint G p.1 p.2 = v ∧ selected G M p.1 by simpa using hp)
+    obtain ⟨hv,hs⟩ := (show q1 G p.1 p.2 = v ∧ qo G M p.1 by simpa using hp)
     change Sum.inl p ∈ D.filter (fun q => ¬ I q)
     simp only [D, mem_filter, mem_univ, true_and]
     refine ⟨hv,?_⟩
-    change ¬ innerAt G M v (.inl p)
+    change ¬ qx G M v (.inl p)
     rw [← hv]
-    exact fun h => ((real_internal G M hM p.1 p.2).mp h) hs
+    exact fun h => ((qT G M hM p.1 p.2).mp h) hs
   · apply Finset.sup_le
     intro v _
-    rw [← internal_card G M hM v, show G.degree y v = _ from
-      (incidence_card G (fun e => ¬selected G M e) v).symm]
+    rw [← qS G M hM v, show G.degree y v = _ from
+      (qM G (fun e => ¬qo G M e) v).symm]
     apply Finset.card_le_card_of_injOn Sum.inl _ Sum.inl_injective.injOn
     intro p hp
-    obtain ⟨hv,hs⟩ := (show endpoint G p.1 p.2 = v ∧ ¬selected G M p.1 by simpa using hp)
-    change Sum.inl p ∈ univ.filter (innerAt G M v)
+    obtain ⟨hv,hs⟩ := (show q1 G p.1 p.2 = v ∧ ¬qo G M p.1 by simpa using hp)
+    change Sum.inl p ∈ univ.filter (qx G M v)
     simp only [mem_filter, mem_univ, true_and, ← hv]
-    exact (real_internal G M hM p.1 p.2).mpr hs
+    exact (qT G M hM p.1 p.2).mpr hs
 
 end OMA.S_mo_488874
 
@@ -1800,7 +1800,7 @@ namespace OMA.S_mo_488874
 
 variable {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V]
 
-theorem maxDegree_le_size (G : Multigraph V E) (f : E → ℕ) :
+theorem qh (G : Multigraph V E) (f : E → ℕ) :
     G.maxDegree f ≤ ∑ e, f e := by
   apply Finset.sup_le
   intro v _
@@ -1808,11 +1808,11 @@ theorem maxDegree_le_size (G : Multigraph V E) (f : E → ℕ) :
   intro e _
   split <;> omega
 
-theorem two_lower (G : Multigraph V E) (hi : G.indecomposable)
+theorem rK (G : Multigraph V E) (hi : G.indecomposable)
     (hr : G.maxDegree G.multiplicity = 2) : 3 ≤ G.edges := by
   classical
   by_contra! ht
-  have hbound := maxDegree_le_size G G.multiplicity
+  have hbound := qh G G.multiplicity
   change G.maxDegree G.multiplicity ≤ G.edges at hbound
   have hs : ∑ i, G.multiplicity i = 2 := show G.edges = 2 by omega
   obtain ⟨e, he⟩ : ∃ e, 0 < G.multiplicity e := by
@@ -1832,45 +1832,45 @@ theorem two_lower (G : Multigraph V E) (hi : G.indecomposable)
       rw [← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun i _ => hadd i
     omega
-  exact not_indecomposable_of_bounds G (by decide : 0 < 1) (by decide : 0 < 1)
-    hr x y hadd ((maxDegree_le_size G x).trans hx.le) ((maxDegree_le_size G y).trans hy.le) hi
+  exact q9 G (by decide : 0 < 1) (by decide : 0 < 1)
+    hr x y hadd ((qh G x).trans hx.le) ((qh G y).trans hy.le) hi
 
-def zeroWitness : Multigraph (Fin 1) (Fin 0) where
+def ry : Multigraph (Fin 1) (Fin 0) where
   source := Fin.elim0
   target := Fin.elim0
   no_loops := fun e => nomatch e
   multiplicity := Fin.elim0
 
-def oneWitness : Multigraph (Fin 2) Unit where
+def rG : Multigraph (Fin 2) Unit where
   source := fun _ => 0
   target := fun _ => 1
   no_loops := by decide
   multiplicity := fun _ => 1
 
-def triangle : Multigraph (Fin 3) (Fin 3) where
+def qA : Multigraph (Fin 3) (Fin 3) where
   source := id
   target := fun e => e+1
   no_loops := by decide
   multiplicity := fun _ => 1
 
-theorem triangle_indec : triangle.indecomposable := by
+theorem ri : qA.indecomposable := by
   intro x y he hx hy
   let x' : Fin 3 → Fin 2 := fun i => ⟨x i, by have h := he i; change _ = 1 at h; omega⟩
   let y' : Fin 3 → Fin 2 := fun i => ⟨y i, by have h := he i; change _ = 1 at h; omega⟩
   have h : ∀ u v : Fin 3 → Fin 2,
       (∀ e, (u e).val + (v e).val = 1) → (∃ e, 0 < (u e).val) → (∃ e, 0 < (v e).val) →
-      triangle.maxDegree triangle.multiplicity <
-        triangle.maxDegree (fun e => (u e).val) + triangle.maxDegree (fun e => (v e).val) := by decide
+      qA.maxDegree qA.multiplicity <
+        qA.maxDegree (fun e => (u e).val) + qA.maxDegree (fun e => (v e).val) := by decide
   exact h x' y' he hx hy
 
-theorem least_zero : IsLeast (counts 0) 0 := by
-  refine ⟨⟨_, _, inferInstance, inferInstance, inferInstance, zeroWitness, ?_, by decide, by decide⟩,
+theorem rH : IsLeast (counts 0) 0 := by
+  refine ⟨⟨_, _, inferInstance, inferInstance, inferInstance, ry, ?_, by decide, by decide⟩,
     fun _ _ => Nat.zero_le _⟩
   rintro _ _ _ ⟨e,_⟩
   exact Fin.elim0 e
 
-theorem least_one : IsLeast (counts 1) 1 := by
-  refine ⟨⟨_, _, inferInstance, inferInstance, inferInstance, oneWitness, ?_, by decide, by decide⟩, ?_⟩
+theorem rL : IsLeast (counts 1) 1 := by
+  refine ⟨⟨_, _, inferInstance, inferInstance, inferInstance, rG, ?_, by decide, by decide⟩, ?_⟩
   · rintro x y he ⟨⟨⟩,hx⟩ ⟨⟨⟩,hy⟩
     change 0 < x () at hx
     change 0 < y () at hy
@@ -1880,15 +1880,15 @@ theorem least_one : IsLeast (counts 1) 1 := by
   · rintro m ⟨V,E,iV,iE,iD,G,_,hr,hm⟩
     calc
       1 = G.maxDegree G.multiplicity := hr.symm
-      _ ≤ G.edges := maxDegree_le_size G _
+      _ ≤ G.edges := qh G _
       _ = m := hm
 
-theorem least_two : IsLeast (counts 2) 3 := by
-  refine ⟨⟨_, _, inferInstance, inferInstance, inferInstance, triangle, triangle_indec, by decide, by decide⟩, ?_⟩
+theorem rM : IsLeast (counts 2) 3 := by
+  refine ⟨⟨_, _, inferInstance, inferInstance, inferInstance, qA, ri, by decide, by decide⟩, ?_⟩
   rintro m ⟨V,E,iV,iE,iD,G,hi,hr,hm⟩
-  exact hm ▸ two_lower G hi hr
+  exact hm ▸ rK G hi hr
 
-theorem counts_formula_of_odd_lower
+theorem qp
     (lower : ∀ {V E : Type} [Fintype V] [Fintype E] [DecidableEq V]
       (G : Multigraph V E) {k : ℕ}, 0 < k → G.indecomposable →
       G.maxDegree G.multiplicity = 2*k+1 → (2*k)*(3*k+2) ≤ G.edges) :
@@ -1897,9 +1897,9 @@ theorem counts_formula_of_odd_lower
       | none => counts r = ∅ := by
   intro r
   match r with
-  | 0 => exact least_zero
-  | 1 => exact least_one
-  | 2 => exact least_two
+  | 0 => exact rH
+  | 1 => exact rL
+  | 2 => exact rM
   | j+3 =>
     change (match (if Odd (j+3) then some ((j+2)*(3*(j+3)+1)/2) else none) with
       | some m => IsLeast (counts (j+3)) m
@@ -1913,7 +1913,7 @@ theorem counts_formula_of_odd_lower
         have h2 : 3*(j+3)+1=(3*k+2)*2 := by omega
         rw [h1,h2,← Nat.mul_assoc,Nat.mul_div_cancel _ (by decide : 0<2)]
       rw [eq]
-      obtain ⟨hi,hm,he⟩ := lobes_witness hpos
+      obtain ⟨hi,hm,he⟩ := rj hpos
       refine ⟨⟨_, _, inferInstance, inferInstance, inferInstance, lobes k, hi, by omega, he⟩, ?_⟩
       rintro m ⟨V,E,iV,iE,iD,G,hind,hmax,hedges⟩
       exact hedges ▸ lower G hpos hind (by omega)
@@ -1922,49 +1922,49 @@ theorem counts_formula_of_odd_lower
       rintro m ⟨V,E,iV,iE,iD,G,hind,hmax,_⟩
       have he : Even (j+3) := Nat.not_odd_iff_even.mp h
       obtain ⟨k,hk⟩ := he
-      exact even_decomposable G (k := k) (by omega) (by omega) hind
+      exact qY G (k := k) (by omega) (by omega) hind
 
 end OMA.S_mo_488874
 
 namespace OMA.S_mo_488874
 open SimpleGraph Finset Classical _root_.OMA.S_mo_488874.Normal
 
-theorem obstruction_lower {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V]
+theorem r1 {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V]
     (G : Multigraph V E) {r : ℕ} (hr : 3≤r) (hi : G.indecomposable)
     (hg : G.maxDegree G.multiplicity = r) :
     (r-1)*(3*r+1) ≤ 2*G.edges := by
-  have hv : ∃ U, (splitGadget G r).IsTutteViolator U := by
+  have hv : ∃ U, (qb G r).IsTutteViolator U := by
     by_contra! h
-    exact perfect_split G hr hg ((SimpleGraph.tutte).2 h) hi
+    exact rn G hr hg ((SimpleGraph.tutte).2 h) hi
   obtain ⟨U,hu,hm⟩ := TutteLib.exists_min_violator _ hv
   let L := tag hr hm
-  let C : FactorCertificate G r (Index G r U) := {
+  let C : qv G r (Index G r U) := {
     label := L
-    nonempty_block := block_nonempty hr hm hg.le
-    saturated := fun i v h => block_saturated hr hm hg.le i h
-    no_rest := fun i => block_weight_zero hr hm i restPart (by simp [restPart,leftPart]) (by simp [restPart,rightPart]) (by simp [restPart,block])
-    no_cross := fun i j h => block_weight_zero hr hm i (block j) (by simp [block,leftPart])
-      (by simp [block,rightPart]) (fun he => h (Sum.inr.inj he))
-    odd_right := block_odd hr hm hg.le
+    nonempty_block := re hr hm hg.le
+    saturated := fun i v h => r9 hr hm hg.le i h
+    no_rest := fun i => qw hr hm i qe (by simp [qe,q3]) (by simp [qe,q0]) (by simp [qe,block])
+    no_cross := fun i j h => qw hr hm i (block j) (by simp [block,q3])
+      (by simp [block,q0]) (fun he => h (Sum.inr.inj he))
+    odd_right := rp hr hm hg.le
     deficient := by
       dsimp only [L]
-      rw [part_pop_S,part_pop_T,cross_TS]
-      have h := (violation_gap hr hg.le hu).trans (odd_component_bound (G:=G) (r:=r) (U:=U))
-      rw [deleted_card hg.le hm] at h
+      rw [rE,rF,rO]
+      have h := (rm hr hg.le hu).trans (qO (G:=G) (r:=r) (U:=U))
+      rw [rt hg.le hm] at h
       have hh : r*#{v : V | S G r U v} =
         2*#{v : V | S G r U v} + (r-2)*#{v : V | S G r U v} := by
         rw [←Nat.add_mul, Nat.add_sub_of_le (by omega : 2≤r)]
       rw [hh] at h
       omega }
-  exact certificate_lower_bound hr hg C
+  exact qz hr hg C
 
 theorem complete_formula : ∀ r : ℕ,
     match minimum r with
     | some m => IsLeast (counts r) m
     | none => counts r = ∅ := by
-  apply counts_formula_of_odd_lower
+  apply qp
   intro V E iV iE iD G k hk hi hg
-  have h := obstruction_lower G (by omega : 3≤2*k+1) hi hg
+  have h := r1 G (by omega : 3≤2*k+1) hi hg
   have heq : ((2*k+1)-1)*(3*(2*k+1)+1) = 2*((2*k)*(3*k+2)) := by
     rw [Nat.add_sub_cancel]
     ring

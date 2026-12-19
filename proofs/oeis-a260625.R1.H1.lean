@@ -2,79 +2,9 @@
 import OMAReductions.R_oeis_a260625_R1
 import Mathlib
 
-/-! Legendre three-squares theorem and Cauchy lemma, self-contained on Mathlib. Route: Nathanson, Additive Number Theory: The Classical Bases, chapter 1. -/
-
-/-! ## A_Easy -/
-
 namespace ThreeSquares
 
-/-- Squares of integers are 0, 1 or 4 modulo 8. -/
-theorem sq_mod_eight (x : ℤ) : x ^ 2 % 8 = 0 ∨ x ^ 2 % 8 = 1 ∨ x ^ 2 % 8 = 4 := by
-  have h : x % 8 = 0 ∨ x % 8 = 1 ∨ x % 8 = 2 ∨ x % 8 = 3 ∨ x % 8 = 4 ∨ x % 8 = 5 ∨
-      x % 8 = 6 ∨ x % 8 = 7 := by omega
-  rcases h with h | h | h | h | h | h | h | h <;> simp [pow_two, Int.mul_emod, h]
-
-/-- The square of an integer is 0 mod 4 if the integer is even and 1 mod 4 otherwise. -/
-theorem sq_mod_four (x : ℤ) : (x % 2 = 0 ∧ x ^ 2 % 4 = 0) ∨ (x % 2 = 1 ∧ x ^ 2 % 4 = 1) := by
-  have h : x % 4 = 0 ∨ x % 4 = 1 ∨ x % 4 = 2 ∨ x % 4 = 3 := by omega
-  rcases h with h | h | h | h
-  · left; refine ⟨by omega, ?_⟩; simp [pow_two, Int.mul_emod, h]
-  · right; refine ⟨by omega, ?_⟩; simp [pow_two, Int.mul_emod, h]
-  · left; refine ⟨by omega, ?_⟩; simp [pow_two, Int.mul_emod, h]
-  · right; refine ⟨by omega, ?_⟩; simp [pow_two, Int.mul_emod, h]
-
-/-- If a sum of three squares is divisible by 4 then all three numbers are even. -/
-theorem even_of_sum_three_sq_mod_four (x y z : ℤ) (h : (x ^ 2 + y ^ 2 + z ^ 2) % 4 = 0) :
-    x % 2 = 0 ∧ y % 2 = 0 ∧ z % 2 = 0 := by
-  rcases sq_mod_four x with ⟨hx, hx'⟩ | ⟨hx, hx'⟩ <;>
-  rcases sq_mod_four y with ⟨hy, hy'⟩ | ⟨hy, hy'⟩ <;>
-  rcases sq_mod_four z with ⟨hz, hz'⟩ | ⟨hz, hz'⟩ <;>
-  omega
-
-theorem not_sum_three_sq_of_form (a b : ℕ) (x y z : ℤ) :
-    x ^ 2 + y ^ 2 + z ^ 2 ≠ ((4 ^ a * (8 * b + 7) : ℕ) : ℤ) := by
-  induction a generalizing x y z with
-  | zero =>
-    intro h
-    push_cast at h
-    rcases sq_mod_eight x with hx | hx | hx <;>
-    rcases sq_mod_eight y with hy | hy | hy <;>
-    rcases sq_mod_eight z with hz | hz | hz <;>
-    omega
-  | succ a ih =>
-    intro h
-    have h4 : (x ^ 2 + y ^ 2 + z ^ 2) % 4 = 0 := by
-      rw [h]; push_cast
-      have : (4 : ℤ) ^ (a + 1) * (8 * (b : ℤ) + 7) = 4 * (4 ^ a * (8 * (b : ℤ) + 7)) := by ring
-      rw [this]; omega
-    obtain ⟨hx, hy, hz⟩ := even_of_sum_three_sq_mod_four x y z h4
-    obtain ⟨x', rfl⟩ : ∃ x', x = 2 * x' := ⟨x / 2, by omega⟩
-    obtain ⟨y', rfl⟩ : ∃ y', y = 2 * y' := ⟨y / 2, by omega⟩
-    obtain ⟨z', rfl⟩ : ∃ z', z = 2 * z' := ⟨z / 2, by omega⟩
-    apply ih x' y' z'
-    push_cast at h ⊢
-    have h' : (4 : ℤ) ^ (a + 1) * (8 * (b : ℤ) + 7) = 4 * (4 ^ a * (8 * (b : ℤ) + 7)) := by ring
-    rw [h'] at h
-    linarith
-
-theorem sum_three_sq_four_mul (n : ℤ) :
-    (∃ x y z : ℤ, x ^ 2 + y ^ 2 + z ^ 2 = n) → ∃ x y z : ℤ, x ^ 2 + y ^ 2 + z ^ 2 = 4 * n := by
-  rintro ⟨x, y, z, rfl⟩
-  exact ⟨2 * x, 2 * y, 2 * z, by ring⟩
-
-theorem exists_form_decomp (n : ℕ) (hn : 0 < n) : ∃ a m : ℕ, n = 4 ^ a * m ∧ m % 4 ≠ 0 := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    by_cases h : n % 4 = 0
-    · obtain ⟨a, m, hk, hm⟩ := ih (n / 4) (by omega) (by omega)
-      refine ⟨a + 1, m, ?_, hm⟩
-      rw [pow_succ, mul_assoc, mul_comm 4 m, ← mul_assoc, ← hk]
-      omega
-    · exact ⟨0, n, by simp, h⟩
-
 end ThreeSquares
-
-/-! ## B_Forms -/
 
 namespace ThreeSquares
 
@@ -328,8 +258,6 @@ theorem forms_main (a11 a12 a13 a22 a23 a33 : ℤ) (h1 : 0 < a11) (h2 : 0 < a11 
 
 end ThreeSquares
 
-/-! ## C_Arith -/
-
 namespace ThreeSquares
 
 open scoped NumberTheorySymbols
@@ -517,10 +445,7 @@ theorem arith_main (n : ℤ) (hn : 2 ≤ n) (h4 : n % 4 ≠ 0) (h8 : n % 8 ≠ 7
 
 end ThreeSquares
 
-/-! ## D_Main -/
-
 namespace ThreeSquares
-
 
 /-- A nonnegative integer that is not divisible by 4 and not 7 mod 8 is a sum of three squares. -/
 theorem sum_three_sq_of_good (n : ℤ) (hn : 0 ≤ n) (h4 : n % 4 ≠ 0) (h8 : n % 8 ≠ 7) :
@@ -543,124 +468,6 @@ theorem sum_three_sq_of_good (n : ℤ) (hn : 0 ≤ n) (h4 : n % 4 ≠ 0) (h8 : n
     refine ⟨u13, u23, u33, ?_⟩
     have := hU 0 0 1
     linear_combination -this
-
-/-- Legendre's three-squares theorem. -/
-theorem sum_three_squares_iff (n : ℕ) :
-    (∃ x y z : ℤ, x ^ 2 + y ^ 2 + z ^ 2 = (n : ℤ)) ↔ ¬ ∃ a b : ℕ, n = 4 ^ a * (8 * b + 7) := by
-  constructor
-  · rintro ⟨x, y, z, h⟩ ⟨a, b, rfl⟩
-    exact not_sum_three_sq_of_form a b x y z h
-  · intro h
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · exact ⟨0, 0, 0, by norm_num⟩
-    · obtain ⟨a, m, rfl, hm4⟩ := exists_form_decomp n hn
-      have hm8 : m % 8 ≠ 7 := by
-        intro h7
-        exact h ⟨a, m / 8, by congr 1; omega⟩
-      have hm : ∃ x y z : ℤ, x ^ 2 + y ^ 2 + z ^ 2 = (m : ℤ) :=
-        sum_three_sq_of_good m (by positivity) (by omega) (by omega)
-      clear h hn
-      induction a with
-      | zero => simpa using hm
-      | succ a ih =>
-        have := sum_three_sq_four_mul _ ih
-        have e : ((4 ^ (a + 1) * m : ℕ) : ℤ) = 4 * ((4 ^ a * m : ℕ) : ℤ) := by
-          push_cast; ring
-        rw [e]
-        exact this
-
-/-- Legendre's three-squares theorem, with natural number summands. -/
-theorem sum_three_squares_nat_iff (n : ℕ) :
-    (∃ x y z : ℕ, x ^ 2 + y ^ 2 + z ^ 2 = n) ↔ ¬ ∃ a b : ℕ, n = 4 ^ a * (8 * b + 7) := by
-  rw [← sum_three_squares_iff]
-  constructor
-  · rintro ⟨x, y, z, h⟩
-    exact ⟨x, y, z, by exact_mod_cast h⟩
-  · rintro ⟨x, y, z, h⟩
-    refine ⟨x.natAbs, y.natAbs, z.natAbs, ?_⟩
-    zify
-    simpa [sq_abs] using h
-
-/-- Squares modulo 8, together with the parity information. -/
-theorem sq_mod_eight_parity (x : ℤ) :
-    (x ^ 2 % 8 = 0 ∧ x % 2 = 0) ∨ (x ^ 2 % 8 = 1 ∧ x % 2 = 1) ∨ (x ^ 2 % 8 = 4 ∧ x % 2 = 0) := by
-  have h : x % 8 = 0 ∨ x % 8 = 1 ∨ x % 8 = 2 ∨ x % 8 = 3 ∨ x % 8 = 4 ∨ x % 8 = 5 ∨
-      x % 8 = 6 ∨ x % 8 = 7 := by omega
-  have h2 : x % 2 = 0 ∨ x % 2 = 1 := by omega
-  rcases h with h | h | h | h | h | h | h | h <;> rcases h2 with h2 | h2 <;>
-    first
-      | omega
-      | (simp [pow_two, Int.mul_emod, h, h2])
-
-/-- A natural number that is 3 mod 8 is a sum of three odd squares. -/
-theorem sum_three_odd_squares (n : ℕ) (h : n % 8 = 3) :
-    ∃ x y z : ℕ, Odd x ∧ Odd y ∧ Odd z ∧ x ^ 2 + y ^ 2 + z ^ 2 = n := by
-  obtain ⟨x, y, z, hxyz⟩ := sum_three_sq_of_good (n : ℤ) (by positivity) (by omega) (by omega)
-  have key : x % 2 = 1 ∧ y % 2 = 1 ∧ z % 2 = 1 := by
-    rcases sq_mod_eight_parity x with ⟨hx, hx'⟩ | ⟨hx, hx'⟩ | ⟨hx, hx'⟩ <;>
-    rcases sq_mod_eight_parity y with ⟨hy, hy'⟩ | ⟨hy, hy'⟩ | ⟨hy, hy'⟩ <;>
-    rcases sq_mod_eight_parity z with ⟨hz, hz'⟩ | ⟨hz, hz'⟩ | ⟨hz, hz'⟩ <;>
-    omega
-  obtain ⟨hx, hy, hz⟩ := key
-  refine ⟨x.natAbs, y.natAbs, z.natAbs, ?_, ?_, ?_, ?_⟩
-  · rw [Int.natAbs_odd, Int.odd_iff]; exact hx
-  · rw [Int.natAbs_odd, Int.odd_iff]; exact hy
-  · rw [Int.natAbs_odd, Int.odd_iff]; exact hz
-  · zify
-    simpa [sq_abs] using hxyz
-
-/-- Cauchy's lemma. -/
-theorem cauchy_lemma (a b : ℕ) (ha : Odd a) (hb : Odd b) (h1 : b ^ 2 < 4 * a)
-    (h2 : 3 * a < b ^ 2 + 2 * b + 4) :
-    ∃ s t u v : ℕ, a = s ^ 2 + t ^ 2 + u ^ 2 + v ^ 2 ∧ b = s + t + u + v := by
-  have ha' : a % 2 = 1 := Nat.odd_iff.mp ha
-  have hb' : b % 2 = 1 := Nat.odd_iff.mp hb
-  have hb8 : b ^ 2 % 8 = 1 := by
-    have h : b % 8 = 1 ∨ b % 8 = 3 ∨ b % 8 = 5 ∨ b % 8 = 7 := by omega
-    rcases h with h | h | h | h <;> simp [pow_two, Nat.mul_mod, h]
-  obtain ⟨x, y, z, hx, hy, hz, hxyz⟩ := sum_three_odd_squares (4 * a - b ^ 2) (by omega)
-  have hx' : x % 2 = 1 := Nat.odd_iff.mp hx
-  have hy' : y % 2 = 1 := Nat.odd_iff.mp hy
-  have hz' : z % 2 = 1 := Nat.odd_iff.mp hz
-  -- the identity over the integers
-  have hI : (x : ℤ) ^ 2 + (y : ℤ) ^ 2 + (z : ℤ) ^ 2 = 4 * (a : ℤ) - (b : ℤ) ^ 2 := by
-    have : x ^ 2 + y ^ 2 + z ^ 2 + b ^ 2 = 4 * a := by omega
-    have : ((x ^ 2 + y ^ 2 + z ^ 2 + b ^ 2 : ℕ) : ℤ) = ((4 * a : ℕ) : ℤ) := by rw [this]
-    push_cast at this
-    linarith
-  -- choose the sign of z
-  obtain ⟨w, hw2, hwodd, hwle, hwge, hw4⟩ : ∃ w : ℤ, w ^ 2 = (z : ℤ) ^ 2 ∧ w % 2 = 1 ∧
-      w ≤ z ∧ -(z : ℤ) ≤ w ∧ ((b : ℤ) + x + y + w) % 4 = 0 := by
-    by_cases hc : ((b : ℤ) + x + y + z) % 4 = 0
-    · exact ⟨z, rfl, by omega, le_refl _, by omega, hc⟩
-    · exact ⟨-z, by ring, by omega, by omega, le_refl _, by omega⟩
-  -- the bound x + y + z < b + 4
-  have hbound : (x : ℤ) + y + z < b + 4 := by
-    have h2' : 3 * (a : ℤ) < (b : ℤ) ^ 2 + 2 * b + 4 := by exact_mod_cast h2
-    have hsq : ((x : ℤ) + y + z) ^ 2 < ((b : ℤ) + 4) ^ 2 := by
-      nlinarith [sq_nonneg ((x : ℤ) - y), sq_nonneg ((x : ℤ) - z), sq_nonneg ((y : ℤ) - z)]
-    exact lt_of_pow_lt_pow_left₀ 2 (by positivity) hsq
-  obtain ⟨s, hs⟩ : ∃ s : ℤ, (b : ℤ) + x + y + w = 4 * s := ⟨((b : ℤ) + x + y + w) / 4, by omega⟩
-  obtain ⟨t, ht⟩ : ∃ t : ℤ, (b : ℤ) + x - y - w = 4 * t := ⟨((b : ℤ) + x - y - w) / 4, by omega⟩
-  obtain ⟨u, hu⟩ : ∃ u : ℤ, (b : ℤ) - x + y - w = 4 * u := ⟨((b : ℤ) - x + y - w) / 4, by omega⟩
-  obtain ⟨v, hv⟩ : ∃ v : ℤ, (b : ℤ) - x - y + w = 4 * v := ⟨((b : ℤ) - x - y + w) / 4, by omega⟩
-  have hs0 : 0 ≤ s := by omega
-  have ht0 : 0 ≤ t := by omega
-  have hu0 : 0 ≤ u := by omega
-  have hv0 : 0 ≤ v := by omega
-  have hsum : (b : ℤ) = s + t + u + v := by omega
-  have hsq : (a : ℤ) = s ^ 2 + t ^ 2 + u ^ 2 + v ^ 2 := by
-    have e : 16 * (s ^ 2 + t ^ 2 + u ^ 2 + v ^ 2) = 16 * (a : ℤ) := by
-      have : (4 * s) ^ 2 + (4 * t) ^ 2 + (4 * u) ^ 2 + (4 * v) ^ 2 = 16 * (a : ℤ) := by
-        rw [← hs, ← ht, ← hu, ← hv]
-        linear_combination 4 * hI + 4 * hw2
-      linarith
-    linarith
-  lift s to ℕ using hs0
-  lift t to ℕ using ht0
-  lift u to ℕ using hu0
-  lift v to ℕ using hv0
-  exact ⟨s, t, u, v, by exact_mod_cast hsq, by exact_mod_cast hsum⟩
 
 end ThreeSquares
 

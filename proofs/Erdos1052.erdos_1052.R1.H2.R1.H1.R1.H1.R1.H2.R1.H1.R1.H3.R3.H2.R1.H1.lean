@@ -175,7 +175,6 @@ theorem fermatReject_sound {fuel p a : Nat} (h : fermatReject fuel p a = true) :
     rw [modPow_correct _ _ _ _ hp.pos hfuel,hf,Nat.mod_eq_of_lt hp.one_lt]
   simp [hmod] at hbad
 def trialBases : List Nat := [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53]
-def fermatBases : List Nat := [2,3,5,7,11,13,17,19,23,29,31,37]
 def trialReject (p : Nat) : Bool := trialBases.any (divisorReject p)
 
 theorem trialReject_sound {p : Nat} (h : trialReject p = true) : ¬ p.Prime := by
@@ -192,9 +191,7 @@ structure Frac where
   d : Nat
   deriving DecidableEq, Repr
 def Frac.mul (a b : Frac) : Frac := ⟨a.n*b.n, a.d*b.d⟩
-def Frac.pow (a : Frac) (k : Nat) : Frac := ⟨a.n^k,a.d^k⟩
 def Frac.val (a : Frac) : ℚ := (a.n : ℚ)/a.d
-def aWeight (p : Nat) : Frac := ⟨p+1,p⟩
 def bWeight (p : Nat) : Frac := ⟨p+1,p-1⟩
 
 def mExponents : List Nat := [2, 3, 5, 7, 13, 17, 19, 31, 61]
@@ -363,31 +360,6 @@ theorem present_root {a : ℕ} {T : Finset ℕ} (bal : balance a T)
       _ = 19*(2^(a+1)*2310687*(∏ p ∈ T.erase 37, p)) := by ring
   · rw [← add_sum_erase T (fun p : ℕ => (p+1).factorization 3) h] at cost
     simpa only [show (37+1 : ℕ).factorization 3 = 0 by decide +kernel, zero_add] using cost
-
-theorem absent_root {a : ℕ} {T : Finset ℕ} (bal : balance a T)
-    (cost : ∑ p ∈ T, (p+1).factorization 3 = 5) (h23 : 23 ∈ T) (h31 : 31 ∈ T) :
-    let S := (T.erase 23).erase 31
-    (2^a+1)*2^29*(∏ p ∈ S, (p+1)) = 2^(a+1)*282007899*(∏ p ∈ S, p) ∧
-    ∑ p ∈ S, (p+1).factorization 3 = 4 := by
-  classical
-  dsimp only
-  have still31 : 31 ∈ T.erase 23 := mem_erase.mpr ⟨by decide,h31⟩
-  unfold balance at bal
-  rw [← mul_prod_erase T (fun p : ℕ => p+1) h23, ← mul_prod_erase T (fun p : ℕ => p) h23,
-    ← mul_prod_erase (T.erase 23) (fun p : ℕ => p+1) still31,
-    ← mul_prod_erase (T.erase 23) (fun p : ℕ => p) still31] at bal
-  constructor
-  · apply Nat.eq_of_mul_eq_mul_left (by decide : 0 < 3)
-    calc
-      3*((2^a+1)*2^29*(∏ p ∈ (T.erase 23).erase 31, (p+1))) =
-          (2^a+1)*2^21*((23+1)*((31+1)*(∏ p ∈ (T.erase 23).erase 31, (p+1)))) := by ring
-      _ = 2^(a+1)*(3^5*257*19)*(23*(31*(∏ p ∈ (T.erase 23).erase 31, p))) := bal
-      _ = 3*(2^(a+1)*282007899*(∏ p ∈ (T.erase 23).erase 31, p)) := by ring
-  · rw [← add_sum_erase T (fun p : ℕ => (p+1).factorization 3) h23,
-      ← add_sum_erase (T.erase 23) (fun p : ℕ => (p+1).factorization 3) still31] at cost
-    simp only [show (23+1 : ℕ).factorization 3 = 1 by decide +kernel,
-      show (31+1 : ℕ).factorization 3 = 0 by decide +kernel, zero_add] at cost
-    omega
 end OMA.ElevenPartitionStart
 
 namespace OMA.ElevenPartitionBridge
@@ -454,21 +426,6 @@ private theorem five {p : Pattern} (hv : value p = 5) : p ∈ presentPatterns :=
   by_cases hv1 : v = 1
   · right; right; right; right; right; left; omega
   · right; right; right; right; right; right; omega
-
-private theorem four {p : Pattern} (hv : value p = 4) : p ∈ absentPatterns := by
-  rcases p with ⟨u,v,w,x,y⟩
-  change u+2*v+3*w+4*x+5*y = 4 at hv
-  simp only [absentPatterns,List.mem_cons,List.not_mem_nil,or_false,Pattern.mk.injEq]
-  by_cases hx : 0 < x
-  · left; omega
-  by_cases hw : 0 < w
-  · right; left; omega
-  by_cases hv2 : v = 2
-  · right; right; left; omega
-  by_cases hv1 : v = 1
-  · right; right; right; left; omega
-  · right; right; right; right; omega
-
 theorem bounded_cost {S : Finset ℕ} (h : ∑ p∈S,cost p ≤ 5) :
     ∀ p ∈ S, cost p ≤ 5 := by
   intro p hp
@@ -482,16 +439,6 @@ theorem present {a : ℕ} {T : Finset ℕ} (bal : ElevenPartitionStart.balance a
     partition S ∈ presentPatterns := by
   obtain ⟨eq,sum⟩ := ElevenPartitionStart.present_root bal budget h
   exact ⟨eq,five ((partition_value _ (bounded_cost sum.le)).trans sum)⟩
-
-/-- Every actual normalized solution in the 37-absent case starts in one of the five jobs. -/
-theorem absent {a : ℕ} {T : Finset ℕ} (bal : ElevenPartitionStart.balance a T)
-    (budget : ∑ p ∈ T,cost p = 5) (h23 : 23 ∈ T) (h31 : 31 ∈ T) :
-    let S := (T.erase 23).erase 31
-    (2^a+1)*2^29*(∏ p∈S,(p+1)) = 2^(a+1)*282007899*(∏ p∈S,p) ∧
-    partition S ∈ absentPatterns := by
-  obtain ⟨eq,sum⟩ := ElevenPartitionStart.absent_root bal budget h23 h31
-  exact ⟨eq,four ((partition_value _ (bounded_cost (sum.le.trans (by decide)))).trans sum)⟩
-
 /-- An actual positive cost is always admitted by its partition slot. -/
 theorem count_pos {S : Finset ℕ} {p : ℕ} (hp : p∈S) : 0 < count S (cost p) := by
   exact Finset.card_pos.mpr ⟨p,Finset.mem_filter.mpr ⟨hp,rfl⟩⟩
@@ -519,7 +466,6 @@ theorem erase_balance {S : Finset ℕ} {p a z k D d : ℕ} (hp : p∈S)
     _ = 2^(a+1)*D*(p*(∏ q∈S.erase p,q)) := bal
     _ = 2^(a+1)*((D/d)*d)*(p*(∏ q∈S.erase p,q)) := by rw [D_eq]
     _ = d*(2^(a+1)*((D/d)*p)*(∏ q∈S.erase p,q)) := by ring
-
 
 end OMA.ElevenPartitionBridge
 
@@ -584,24 +530,6 @@ theorem candidate_shape {p : ℕ}
     p+1 = ∏ c∈(p+1).primeFactors,f c := Nat.prod_primeFactors_pow_factorization (by omega)
     _ = ∏ c∈insert 2 (insert 3 (used p)),f c := same
     _ = _ := by rw [prod_insert first,prod_insert second,unweighted]; simp [f,cost,mul_assoc]
-
-/-- Erasing a chosen supplier removes each simple factor it consumed from
-the open set. Unique supply prevents any remaining successor from using it. -/
-theorem remaining_children {O S : Finset ℕ} {p : ℕ} (hp : p∈S)
-    (children : ∀ q∈S, ∀ c, c.Prime → c≠2 → c≠3 → c∣q+1 → c∈O∪S)
-    (unique : ∀ q∈S, ∀ r∈S, ∀ c, c.Prime → c≠2 → c≠3 → c∣q+1 → c∣r+1 → q=r) :
-    ∀ q∈S.erase p, ∀ c, c.Prime → c≠2 → c≠3 → c∣q+1 →
-      c∈insert p (O \ used p) ∪ S.erase p := by
-  intro q hq c prime c2 c3 dv
-  obtain ⟨ne,hs⟩ := mem_erase.mp hq
-  rcases mem_union.mp (children q hs c prime c2 c3 dv) with old|future
-  · refine mem_union_left _ (mem_insert_of_mem (mem_sdiff.mpr ⟨old,?_⟩))
-    intro hu
-    exact ne (unique q hs p hp c prime c2 c3 dv (used_iff.mp hu).2.2.2)
-  · by_cases e : c=p
-    · exact mem_union_left _ (mem_insert.mpr (Or.inl e))
-    · exact mem_union_right _ (mem_erase.mpr ⟨e,future⟩)
-
 end OMA.ElevenPartitionBridge
 
 namespace OMA.ElevenPartitionBridge
@@ -654,9 +582,6 @@ theorem recipient_count (S : Finset ℕ) (small : ∀ p∈S,cost p ≤ 5) :
       rcases cases with h|h|h|h|h|h <;> simp [h] at * <;> omega
     · have zero : cost p=0 := by have hn := mt hd.mpr v; omega
       simp [v,zero,ih']
-
-theorem listed_once : presentPatterns.Nodup ∧ absentPatterns.Nodup := by decide
-
 end OMA.ElevenPartitionBridge
 
 namespace OMA.ElevenPartitionBridge
@@ -806,61 +731,6 @@ theorem present_state {a : ℕ} {T : Finset ℕ} (h : InitialPrime T)
     subst p; decide
   · simp
   · simpa only [show denominator 5 {37}=2310687 by decide] using eq
-
-theorem absent_state {a : ℕ} {T : Finset ℕ} (h : InitialPrime T)
-    (bal : ElevenPartitionStart.balance a T) (no257 : ∀ p∈T,¬257∣p+1)
-    (budget : ∑p∈T,cost p=5) (h23 : 23∈T) (h31 : 31∈T) :
-    let S := (T.erase 23).erase 31
-    State a 29 4 {19,23,31} S ∧ partition S ∈ absentPatterns := by
-  obtain ⟨eq,sum⟩ := ElevenPartitionStart.absent_root bal budget h23 h31
-  let S := (T.erase 23).erase 31
-  have inc : S⊆T := fun _ hp => mem_of_mem_erase (mem_of_mem_erase hp)
-  refine ⟨⟨?_,fun _ hp => initial_prime h (inc hp),?_,fun p hp => no257 p (inc hp),sum,?_⟩,
-    (absent bal budget h23 h31).2⟩
-  · intro p hp
-    simp only [mem_insert,mem_singleton] at hp
-    rcases hp with rfl|rfl|rfl <;> decide
-  · apply Finset.disjoint_left.mpr
-    intro p ho hf
-    simp only [mem_insert,mem_singleton] at ho
-    rcases ho with rfl|rfl|rfl
-    · exact (h 19 (inc hf)).2.2 (by decide)
-    · exact (mem_erase.mp (mem_of_mem_erase hf)).1 rfl
-    · exact (mem_erase.mp hf).1 rfl
-  · simpa only [show denominator 4 {19,23,31}=282007899 by decide] using eq
-
-/-- An empty actual remainder necessarily triggers the recorded exact-terminal
-condition. The census requires the count of such terminal hits to be zero. -/
-theorem terminal {a z b : ℕ} {O : Finset ℕ} (ha : 0<a) (state : State a z b O ∅) :
-    b=0 ∧ z=a+1 ∧ denominator b O=2^a+1 ∧ 2*denominator b O-2^z=2 := by
-  have bzero : b=0 := by simpa using state.total.symm
-  have nodvd : ¬2 ∣ denominator b O := by
-    intro h
-    rcases Nat.prime_two.dvd_mul.mp h with v|v
-    · rcases Nat.prime_two.dvd_mul.mp v with w|w
-      · exact (by decide : ¬2∣257) w
-      · exact (by decide : ¬2∣3) (Nat.prime_two.dvd_of_dvd_pow w)
-    · obtain ⟨p,hp,dv⟩ := (Prime.dvd_finsetProd_iff Nat.prime_two.prime _).mp v
-      have eq := (Nat.prime_dvd_prime_iff_eq Nat.prime_two (state.old p hp).1).mp dv
-      have := (state.old p hp).2
-      omega
-  have E : (2^a+1)*2^z=2^(a+1)*denominator b O := by simpa using state.balance
-  have nodvd1 : ¬2∣2^a+1 := by
-    have even : 2∣(2:ℕ)^a := dvd_pow_self _ (by omega)
-    omega
-  have hd : denominator b O≠0 := fun he => nodvd (by simp [he])
-  have val := congrArg (fun n : ℕ => n.factorization 2) E
-  simp [Nat.factorization_mul (show 2^a+1≠0 by omega) (show (2:ℕ)^z≠0 by positivity),
-    Nat.factorization_mul (show (2:ℕ)^(a+1)≠0 by positivity) hd,
-    Nat.factorization_eq_zero_of_not_dvd nodvd1,Nat.factorization_eq_zero_of_not_dvd nodvd,
-    Nat.factorization_pow,Nat.prime_two.factorization] at val
-  have zeq : z=a+1 := val
-  rw [zeq,mul_comm (2^a+1)] at E
-  have deq : denominator b O = 2^a+1 := (Nat.eq_of_mul_eq_mul_left (by positivity) E).symm
-  refine ⟨bzero,zeq,deq,?_⟩
-  rw [zeq,deq,pow_succ]
-  omega
-
 end OMA.ElevenPartitionBridge
 
 namespace ElevenCensusState
@@ -1157,7 +1027,6 @@ theorem rootCap_sound {floor : ℕ} (hf : 2 ≤ floor) (b : ℕ) (es : List ℕ)
       · have hr : R = ∅ := Finset.not_nonempty_iff_eq_empty.mp hnon
         rw [hr, Finset.prod_empty]
         exact rootCap_one hf _ _ fun p hp => (he p hp).1
-
 
 end ElevenForest
 
@@ -1566,8 +1435,6 @@ namespace OMA.ElevenPartitionBridge
 open Finset
 
 def fixedPresent : Finset ℕ := {5,7,11,17,19,37,43,67,83,257,331,661}
-def fixedAbsent : Finset ℕ := insert 23 (insert 31 fixedPresent)
-
 theorem present_exclusions {T : Finset ℕ} (h : InitialPrime T) :
     Disjoint fixedPresent (T.erase 37) := by
   apply Finset.disjoint_left.mpr
@@ -1576,19 +1443,6 @@ theorem present_exclusions {T : Finset ℕ} (h : InitialPrime T) :
   have n37 := (mem_erase.mp hs).1
   simp only [fixedPresent,mem_insert,mem_singleton,not_or] at fixed hx
   tauto
-
-theorem absent_exclusions {T : Finset ℕ} (h : InitialPrime T) (no37 : 37∉T) :
-    Disjoint fixedAbsent ((T.erase 23).erase 31) := by
-  apply Finset.disjoint_left.mpr
-  intro p fixed hs
-  have ht := mem_of_mem_erase (mem_of_mem_erase hs)
-  have hx := (h p ht).2.2
-  have n31 := (mem_erase.mp hs).1
-  have n23 := (mem_erase.mp (mem_of_mem_erase hs)).1
-  have n37 : p≠37 := fun e => no37 (e ▸ ht)
-  simp only [fixedAbsent,fixedPresent,mem_insert,mem_singleton,not_or] at fixed hx
-  tauto
-
 /-- Every genuine state with positive gap has a genuine next choice. It passes the
 interval, fixed-prime, exact partition, factorization, and exact-division tests.
 The final conjunct preserves the lower endpoint for the recursive call. -/
@@ -2420,7 +2274,6 @@ theorem actual_cap_sound : CapSound := by
     (bounded_cost (r.state.total.le.trans r.small)) (fun j hj => r.counts j (mem_Icc.mp hj).1)
     (fun q hq raw short => choice_mem r hq raw short) head
 
-
 theorem closed_of_replay {present : Bool} {a : ℕ} (ha : 262≤a) (fuel : ℕ)
     (s : Node) (S : Finset ℕ) (yes : run present fuel s=true) : ¬Realizes present a s S :=
   run_sound actual_cap_sound ha fuel s S yes
@@ -2490,23 +2343,6 @@ theorem present_start {a : ℕ} {T : Finset ℕ} (h : InitialPrime T)
   · decide
   · decide
   · simpa only [show (excluded true).toFinset=fixedPresent by decide] using present_exclusions h
-
-theorem absent_start {a : ℕ} {T : Finset ℕ} (h : InitialPrime T)
-    (bal : ElevenPartitionStart.balance a T) (no257 : ∀p∈T,¬257∣p+1)
-    (budget : ∑p∈T,cost p=5) (no37 : 37∉T) (h23 : 23∈T) (h31 : 31∈T) :
-    let S := (T.erase 23).erase 31
-    let parts := encode (partition S)
-    parts∈jobs false ∧ Realizes false a (start false parts) S := by
-  obtain ⟨s,mem⟩ := absent_state h bal no257 budget h23 h31
-  refine ⟨List.mem_map_of_mem (f:=encode) mem,?_⟩
-  have setEq : ([19,23,31]:List ℕ).toFinset=({19,23,31}:Finset ℕ) := by decide
-  apply initialNode (opens:=[19,23,31]) (b:=4)
-  · simpa only [setEq] using s
-  · decide
-  · decide
-  · decide
-  · simpa only [show (excluded false).toFinset=fixedAbsent by decide] using absent_exclusions h no37
-
 end OMA.ElevenReplaySound
 
 /- The first two residual primes when 37 has been removed.
@@ -2547,7 +2383,6 @@ def pairs : List (ℕ × ℕ) := [(23,31),(23,47),(31,47),(31,53),(31,61)]
 def checked (parts : List ℕ) : Bool :=
   let s := start true parts
   accepts s (fun p => (p==23 || p==31) && accepts (after s p) (fun q => pairs.contains (p,q)))
-
 
 set_option maxHeartbeats 20000000 in
 set_option maxRecDepth 100000 in
@@ -2609,6 +2444,5 @@ theorem small_pair_cover : ∀ (a : ℕ) (T : Finset ℕ), 262 ≤ a →
   exact ⟨p,q,pq,pm,pl,qm,ql⟩
 
 end OMA.ElevenFirstPairs
-
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_R3_H2_R1.H1 := OMA.ElevenFirstPairs.small_pair_cover

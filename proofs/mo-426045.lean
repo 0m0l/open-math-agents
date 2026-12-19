@@ -16,7 +16,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_426045.main := by
     dsimp only; rw [abs_le]
     have h0 : 0 ≤ δ := le_max_right _ _
     have hi : 0 ≤ infDist y K := infDist_nonneg
-    rcases max_cases (infDist y K - δ) 0 with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] <;> constructor <;> linarith
+    grind
   have p2 {X : Type} [MetricSpace X] (K Y : Set X) {s ε : ℝ} (hs : 0 ≤ s) (hε : 0 < ε) :
       Safe K Y s ε ↔ {x | infDist x K < s + ε} ⊆ Y :=
     ⟨fun hS x hx => by

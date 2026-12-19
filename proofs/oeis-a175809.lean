@@ -8,37 +8,15 @@ relates the neighboring sets of shortest strings. For the de Bruijn count,
 we average a rooted determinant over the independent binary switches.
 The resulting fair shift has a uniform distribution after one word length.
 -/
+-- Shortening note: removed charge_places, occurrence_charge, word_bound, full_bound, power_bound,
+-- super_power_length, two_free_ones, saturated_starts, power_starts, swap_connects, swap_preserves,
+-- connected_matching and shift_cycle; added charge and power_charge; rewrote super_pred_length,
+-- minLen_power_lb, super_pred_two_length, pred_three_forces_two, decode_super, exact_minLen
+-- (a shift cycle now exists because count_shift_cycles is positive), pred_append, power_trim,
+-- rigid_windows, upper_cut and lower_cut.
 
 namespace OMA.A175809
 open Finset
-
-/-- The positions from a selected leading one through its initial zero run are disjoint. -/
-theorem charge_places {α : Type*} {C : Finset α} {s : List Bool} {start size : α → ℕ}
-    (inj : Set.InjOn start C) (lead : ∀ w ∈ C, s[start w]? = some true)
-    (inside : ∀ w ∈ C, ∀ j, start w < j → j < start w + size w → s[j]? = some false)
-    (fits : ∀ w ∈ C, start w + size w ≤ s.length) :
-    ∑ w ∈ C, size w ≤ s.length := by
-  classical
-  let P (w : α) := Ico (start w) (start w + size w)
-  have dis : (C : Set α).PairwiseDisjoint P := by
-    intro w hw v hv ne
-    apply disjoint_left.mpr
-    intro j hj hj'
-    have a := mem_Ico.mp hj
-    have b := mem_Ico.mp hj'
-    have sn : start w ≠ start v := fun e => ne (inj hw hv e)
-    rcases lt_or_gt_of_ne sn with h | h
-    · have z := inside w hw (start v) h (by omega)
-      simp [lead v hv] at z
-    · have z := inside v hv (start w) h (by omega)
-      simp [lead w hw] at z
-  have sub : C.biUnion P ⊆ range s.length := by
-    intro j hj
-    obtain ⟨w,hw,hj⟩ := mem_biUnion.mp hj
-    exact mem_range.mpr ((mem_Ico.mp hj).2.trans_le (fits w hw))
-  have le := card_le_card sub
-  rw [card_range,card_biUnion dis] at le
-  simpa [P] using le
 
 def zeros : List Bool → ℕ
   | [] => 0
@@ -54,30 +32,6 @@ private theorem zeros_split (t : List Bool) : ∃ u, t = List.replicate (zeros t
     | false =>
       obtain ⟨u,hu⟩ := ih
       exact ⟨u,by simpa [zeros,List.replicate_succ] using congrArg (false :: ·) hu⟩
-
-/-- An occurrence exposes the selected one and all the immediately following zeros. -/
-private theorem occurrence_charge (s pre t post : List Bool) (h : s = pre ++ (true::t) ++ post) :
-    s[pre.length]? = some true ∧
-    (∀ j, pre.length<j → j<pre.length+(1+zeros t) → s[j]?=some false) ∧
-    pre.length+(1+zeros t) ≤ s.length := by
-  obtain ⟨u,hu⟩ := zeros_split t
-  have zz : zeros t ≤ t.length := by
-    have e := congrArg List.length hu
-    simp only [List.length_append,List.length_replicate] at e
-    omega
-  subst s
-  constructor
-  · simp [List.append_assoc]
-  constructor
-  · intro j hlo hhi
-    have hj : j-pre.length-1 < zeros t := by omega
-    have neq : j-pre.length ≠ 0 := by omega
-    rw [List.append_assoc,List.getElem?_append_right (by omega),List.getElem?_append_left (by simp; omega)]
-    rw [show j-pre.length = (j-pre.length-1)+1 by omega,List.getElem?_cons_succ,hu]
-    rw [List.getElem?_append_left (by simpa using hj)]
-    simp [hj]
-  · simp
-    omega
 
 def tails : ℕ → Finset (List Bool)
   | 0 => {[]}
@@ -120,78 +74,70 @@ theorem weight_tails (k : ℕ) : (∑ w ∈ tails k, (1+zeros w)) + 1 = 2^(k+1) 
     simp only [Nat.cast_id] 
     omega
 
-/-- The same bound allows extending a distinguished block, provided its initial
-tail still identifies the word. -/
-theorem word_bound {C : Finset (List Bool)} {k : ℕ} {s : List Bool}
-    (g : List Bool → List Bool) (lengths : ∀ w ∈ C, w.length = k)
-    (prefixes : ∀ w ∈ C, (g w).take k = w)
-    (occ : ∀ w ∈ C, (true :: g w) <:+: s) :
-    ∑ w ∈ C, (1+zeros (g w)) ≤ s.length := by
-  classical
-  have split (w) (hw : w ∈ C) : ∃ pre post, s = pre ++ (true :: g w) ++ post := by
-    obtain ⟨u,v,h⟩ := occ w hw
-    exact ⟨u,v,h.symm⟩
-  choose pre post hs using split
-  let start (w : List Bool) := if h : w ∈ C then (pre w h).length else 0
-  have decode (w) (hw : w ∈ C) : ((s.drop (start w+1)).take k) = w := by
-    have en := congrArg List.length (prefixes w hw)
-    simp only [List.length_take,lengths w hw] at en
-    rw [hs w hw]
-    simp only [start,dif_pos hw,List.append_assoc,List.drop_append,
-      List.drop_eq_nil_of_le (show (pre w hw).length ≤ (pre w hw).length+1 by omega),List.nil_append]
-    simpa [List.take_append_of_le_length (show k≤(g w).length by omega)] using prefixes w hw
-  apply charge_places (start := start)
-  · intro w hw v hv eq
-    rw [← decode w hw,← decode v hv,eq]
-  · intro w hw
-    simpa [start,hw] using (occurrence_charge _ _ _ _ (hs w hw)).1
-  · intro w hw
-    simpa [start,hw] using (occurrence_charge _ _ _ _ (hs w hw)).2.1
-  · intro w hw
-    simpa [start,hw] using (occurrence_charge _ _ _ _ (hs w hw)).2.2
-
-theorem full_bound {k : ℕ} {s : List Bool} (occ : ∀ w ∈ tails k, (true :: w) <:+: s) :
-    2^(k+1) ≤ s.length+1 := by
-  have h := word_bound (C:=tails k) id (fun _ h => mem_tails.mp h)
-    (fun w h => by simp [id,← mem_tails.mp h]) occ
-  have t := weight_tails k
-  simp only [id_eq] at h
-  omega
-
 @[simp] theorem zeros_replicate (k : ℕ) : zeros (List.replicate k false) = k := by
   induction k with
   | zero => rfl
   | succ k ih => simp [List.replicate_succ,zeros,ih]
 
-theorem power_bound {k : ℕ} {s : List Bool}
-    (occ : ∀ w ∈ tails k, (true :: w) <:+: s)
-    (long : (true :: List.replicate (k+1) false) <:+: s) : 2^(k+1) ≤ s.length := by
+/-- Each selected occurrence pays for its leading one and the zeros right after it.
+These disjoint charges fit below L when the letters from L on are ones; with equality
+every one is a charged start. -/
+theorem charge {C : Finset (List Bool)} {k L : ℕ} {s : List Bool} (g : List Bool → List Bool)
+    (sub : C ⊆ tails k) (pre : ∀ w ∈ C, w <+: g w) (occ : ∀ w ∈ C, (true::g w) <:+: s)
+    (hL : s.length ≤ L+k) (tail : ∀ j, L ≤ j → j < s.length → s[j]? = some true) :
+    ∃ f : List Bool → ℕ, (∀ w ∈ C, (true::w) <+: s.drop (f w) ∧ (true::g w) <+: s.drop (f w)) ∧
+      ∑ w ∈ C, (1+zeros (g w)) ≤ L ∧
+      (∑ w ∈ C, (1+zeros (g w)) = L → ∀ j < L, s[j]? = some true → ∃ w ∈ C, f w = j) := by
   classical
-  let z := List.replicate k false
-  have mem : z ∈ tails k := mem_tails.mpr (List.length_replicate ..)
-  let g := fun w : List Bool => if w=z then List.replicate (k+1) false else w
-  have h := word_bound (C:=tails k) g (fun _ h => mem_tails.mp h) (by
-    intro w hw
-    by_cases eq : w=z
-    · subst w; simp [g,z]
-    · simp [g,eq,← mem_tails.mp hw]) (by
-    intro w hw
-    by_cases eq : w=z
-    · simpa [g,eq] using long
-    · simpa [g,eq] using occ w hw)
-  have ident : (∑ w ∈ tails k, (1+zeros (g w))) = (∑ w ∈ tails k, (1+zeros w))+1 := by
-    rw [← add_sum_erase (tails k) _ mem, ← add_sum_erase (tails k) (fun w => 1+zeros w) mem]
-    have rest : ∑ w ∈ (tails k).erase z, (1+zeros (g w)) =
-        ∑ w ∈ (tails k).erase z, (1+zeros w) := sum_congr rfl (fun w hw => by simp [g,(mem_erase.mp hw).1])
-    rw [rest]
-    simp [g,z]
-    omega
-  rwa [ident,weight_tails] at h
+  have e (w) (h : w ∈ C) : ∃ u v, u ++ (true::g w) ++ v = s := occ w h
+  choose u v hs using e
+  let f w := if h : w ∈ C then (u w h).length else 0
+  have D (w) (h : w ∈ C) : s.drop (f w) = true::g w ++ v w h := by simp [f,h,← hs w h]
+  have P (w) (h : w ∈ C) : (true::w) <+: s.drop (f w) :=
+    (List.cons_prefix_cons.mpr ⟨rfl,pre w h⟩).trans (D w h ▸ List.prefix_append ..)
+  have rd (w) (h : w ∈ C) (i : ℕ) : s[f w+i]? = (true::g w ++ v w h)[i]? := by
+    rw [← D w h,List.getElem?_drop]
+  have nz (w) (h : w ∈ C) (j) (a : f w < j) (b : j < f w+(1+zeros (g w))) : s[j]? = some false := by
+    obtain ⟨r,hr⟩ := zeros_split (g w)
+    obtain ⟨i,rfl⟩ : ∃ i, j = f w+(i+1) := ⟨j-f w-1,by omega⟩
+    rw [rd w h,List.cons_append,List.getElem?_cons_succ,hr,List.append_assoc,
+      List.getElem?_append_left (by simp; omega)]
+    simp [List.getElem?_replicate]; omega
+  have one (w) (h : w ∈ C) : s[f w]? = some true := by simpa using rd w h 0
+  let I (w : List Bool) := Ico (f w) (f w+(1+zeros (g w)))
+  have sb : C.biUnion I ⊆ range L := fun j hj => by
+    obtain ⟨w,hw,hj⟩ := mem_biUnion.mp hj
+    have := (P w hw).length_le
+    simp [mem_tails.mp (sub hw)] at this
+    simp [I] at hj
+    by_contra! c
+    simp at c
+    have z := nz w hw L (by omega) (by omega)
+    simp [tail L le_rfl (List.getElem?_eq_some_iff.mp z).1] at z
+  have dis : (C : Set (List Bool)).PairwiseDisjoint I := by
+    intro w hw w' hw' ne
+    refine disjoint_left.mpr fun j a b => ?_
+    simp only [I,mem_Ico] at a b
+    rcases lt_trichotomy (f w) (f w') with c|c|c
+    · simpa [one w' hw'] using nz w hw _ c (by omega)
+    · exact ne (List.cons.inj ((List.prefix_iff_eq_take.mp (P w hw)).trans
+        (by rw [c,List.prefix_iff_eq_take.mp (P w' hw')]; simp [mem_tails.mp (sub hw),mem_tails.mp (sub hw')]))).2
+    · simpa [one w hw] using nz w' hw' _ c (by omega)
+  have card := card_le_card sb
+  rw [card_range,card_biUnion dis] at card
+  refine ⟨f,fun w h => ⟨P w h,D w h ▸ List.prefix_append ..⟩,by simpa [I] using card,fun eq j hj t => ?_⟩
+  obtain ⟨w,hw,hjw⟩ := mem_biUnion.mp ((eq_of_subset_of_card_le sb (by
+    rw [card_range,card_biUnion dis]; simp [I,eq])).symm ▸ mem_range.mpr hj)
+  refine ⟨w,hw,?_⟩
+  by_contra c
+  simp only [I,mem_Ico] at hjw
+  simpa [t] using nz w hw j (by omega) hjw.2
 
 end OMA.A175809
 
+
 namespace OMA.A175809
-open OMA.S_oeis_a175809
+open Finset OMA.S_oeis_a175809
 
 private def digitsOf (t : List Bool) : List ℕ := (t.map Bool.toNat).reverse ++ [1]
 
@@ -234,16 +180,34 @@ theorem super_pred_length (n : ℕ) (hn : 1≤n) {s : List Bool} (hs : IsSuper (
     2^n-1 ≤ s.length := by
   cases n with
   | zero => omega
-  | succ k => have h := full_bound (all_windows hs); omega
-
-theorem super_power_length (n : ℕ) (hn : 1≤n) {s : List Bool} (hs : IsSuper (2^n) s) :
-    2^n ≤ s.length := by
-  cases n with
-  | zero => omega
   | succ k =>
-    apply power_bound (all_windows (fun v lo hi => hs v lo (by omega)))
-    rw [← bin_two_pow]
-    exact hs _ (Nat.one_le_pow _ _ (by decide)) le_rfl
+    obtain ⟨_,_,h,_⟩ := charge id subset_rfl (fun _ _ => List.prefix_refl _) (all_windows hs)
+      (L:=s.length) (by omega) (fun _ _ _ => by omega)
+    have := weight_tails k
+    simp only [id] at h
+    omega
+
+theorem power_charge (k : ℕ) {s : List Bool} (hs : IsSuper (2^(k+1)) s) :
+    ∃ f : List Bool → ℕ, (∀ w ∈ tails k, (true::w) <+: s.drop (f w)) ∧
+      (true::List.replicate (k+1) false) <+: s.drop (f (List.replicate k false)) ∧ 2^(k+1) ≤ s.length ∧
+      (s.length = 2^(k+1) → ∀ j < s.length, s[j]? = some true → ∃ w ∈ tails k, f w = j) := by
+  classical
+  let z := List.replicate k false
+  let g w := if w = z then List.replicate (k+1) false else w
+  have zm : z ∈ tails k := mem_tails.mpr (List.length_replicate ..)
+  have sum : ∑ w ∈ tails k, (1+zeros (g w)) = 2^(k+1) := by
+    rw [← weight_tails,← add_sum_erase _ _ zm,← add_sum_erase _ (fun w => 1+zeros w) zm]
+    have rest : ∑ w ∈ (tails k).erase z, (1+zeros (g w)) =
+        ∑ w ∈ (tails k).erase z, (1+zeros w) := sum_congr rfl (fun w hw => by simp [g,(mem_erase.mp hw).1])
+    rw [rest]
+    simp [g,z]; omega
+  obtain ⟨f,P,B,V⟩ := charge (L:=s.length) g subset_rfl (fun w _ => by
+      by_cases e : w = z <;> simp [g,e,z,List.replicate_succ']) (fun w h => by
+      by_cases e : w = z
+      · simpa [g,e,z,← bin_two_pow] using hs _ Nat.one_le_two_pow le_rfl
+      · simpa [g,e] using all_windows (k:=k) (fun v lo hi => hs v lo (by omega)) w h) (by omega)
+      (fun _ _ _ => by omega)
+  exact ⟨f,fun w h => (P w h).1,by simpa [g] using (P z zm).2,by omega,fun e => V (by omega)⟩
 
 theorem exists_super (b : ℕ) : ∃ s, IsSuper b s :=
   ⟨((List.range (b+1)).map bin).flatten,fun k _ h => List.infix_of_mem_flatten
@@ -255,7 +219,8 @@ theorem minLen_power_lb (n : ℕ) (hn : 1≤n) :
   · obtain ⟨s,hs⟩ := exists_super (2^n)
     exact ⟨_,s,rfl,hs⟩
   · rintro _ ⟨s,rfl,hs⟩
-    exact super_power_length n hn hs
+    obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n≠0)
+    exact (power_charge k hs).choose_spec.2.2.1
 
 end OMA.A175809
 
@@ -295,19 +260,12 @@ theorem super_pred_two_length (n : ℕ) (hn : 2≤n) {s : List Bool}
     (hs : IsSuper (2^n-2) s) : 2^n-2 ≤ s.length := by
   obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n≠0)
   let z := List.replicate k true
-  have m : z ∈ tails k := mem_tails.mpr (List.length_replicate ..)
-  let C := (tails k).erase z
-  have lens (w) (hw : w ∈ C) : w.length=k := mem_tails.mp (mem_erase.mp hw).2
-  have charge := word_bound (C:=C) id lens (fun w hw => by simp [id,←lens w hw])
-    (windows_pred_two k hs)
+  obtain ⟨_,_,h,_⟩ := charge id (erase_subset z _) (fun _ _ => List.prefix_refl _)
+    (windows_pred_two k hs) (L:=s.length) (by omega) (fun _ _ _ => by omega)
   have sum := weight_tails k
-  rw [← add_sum_erase (tails k) _ m] at sum
-  have z0 : zeros z = 0 := by
-    cases k with
-    | zero => rfl
-    | succ j => rw [show z= true::List.replicate j true by simp [z,List.replicate_succ]]; rfl
-  simp only [z0,add_zero] at sum
-  simp only [id_eq,C] at charge
+  rw [← add_sum_erase (tails k) _ (mem_tails.mpr (List.length_replicate ..) : z ∈ tails k)] at sum
+  have z0 : zeros z = 0 := by cases k <;> rfl
+  simp only [z0,id] at sum h
   omega
 
 end OMA.A175809
@@ -315,49 +273,6 @@ end OMA.A175809
 namespace OMA.A175809
 open Finset OMA.S_oeis_a175809
 
-/-- The last two ones of a word cannot pay for any of its length-three-or-longer windows. -/
-theorem two_free_ones {C : Finset (List Bool)} {k : ℕ} (hk : 2≤k) (pre : List Bool)
-    (lens : ∀ w ∈ C, w.length=k)
-    (occ : ∀ w ∈ C, (true::w) <:+: pre++[true,true]) :
-    ∑ w ∈ C, (1+zeros w) ≤ pre.length := by
-  classical
-  let s := pre++[true,true]
-  have split (w) (hw : w∈C) : ∃ u v : List Bool, s=u++(true::w)++v := by
-    obtain ⟨u,v,h⟩ := occ w hw
-    exact ⟨u,v,h.symm⟩
-  choose u v hs using split
-  let start (w : List Bool) := if h : w∈C then (u w h).length else 0
-  have len (w) (hw : w∈C) : start w+k+1 ≤ s.length := by
-    rw [hs w hw]
-    simp [start,hw,lens w hw]
-  have start_lt (w) (hw : w∈C) : start w<pre.length := by
-    have h := len w hw
-    simp only [s,List.length_append,List.length_cons,List.length_nil] at h
-    omega
-  have decode (w) (hw : w∈C) : (s.drop (start w+1)).take k=w := by
-    rw [hs w hw]
-    simp [start,hw,List.append_assoc,List.drop_append,
-      List.drop_eq_nil_of_le (show (u w hw).length ≤ (u w hw).length+1 by omega),
-      ←lens w hw]
-  have inner (w) (hw : w∈C) : ∀ j, start w<j → j<start w+(1+zeros w) → s[j]?=some false := by
-    simpa only [start,dif_pos hw] using (occurrence_charge _ _ _ _ (hs w hw)).2.1
-  apply charge_places (start:=start) (s:=pre)
-  · intro w hw v hv eq
-    rw [←decode w hw,←decode v hv,eq]
-  · intro w hw
-    have h : s[start w]? = some true := by
-      simpa only [start,dif_pos hw] using (occurrence_charge _ _ _ _ (hs w hw)).1
-    simpa [s,List.getElem?_append_left (start_lt w hw)] using h
-  · intro w hw j hlo hhi
-    have endBound : start w+(1+zeros w) ≤ pre.length := by
-      by_contra! h
-      have z := inner w hw pre.length (start_lt w hw) h
-      simp [s] at z
-    simpa only [s,List.getElem?_append_left (show j<pre.length by omega)] using inner w hw j hlo hhi
-  · intro w hw
-    by_contra! h
-    have z := inner w hw pre.length (start_lt w hw) h
-    simp [s] at z
 
 private theorem initial_ones (t : List Bool) :
     ∃ j, t = List.replicate j true ∨ ∃ r, t=List.replicate j true ++ false::r := by
@@ -439,11 +354,16 @@ theorem pred_three_forces_two (n : ℕ) (hn : 3≤n) {s : List Bool}
     exact hs _ spos (by change small≤N-3; omega)
   have missing : (List.replicate k true ++ [false]) <:+: s := by
     by_contra no
-    obtain ⟨pre,sp⟩ := run_at_end (by simp [k]) yes no
-    have charge := two_free_ones (by simp [k] : 2≤k) pre lens (by simpa only [←sp] using occ)
-    change s.length ≤ N-2 at short
-    rw [sp,List.length_append] at short
-    change pre.length+2 ≤ N-2 at short
+    obtain ⟨pre,rfl⟩ := run_at_end (by simp [k]) yes no
+    obtain ⟨_,_,h,_⟩ := charge id (C:=C) ((erase_subset _ _).trans (erase_subset _ _))
+      (fun _ _ => List.prefix_refl _) occ (L:=pre.length) (by simp [k]) (fun j a b => by
+        rw [List.getElem?_append_right a]
+        simp at b
+        obtain h|h : j-pre.length = 0 ∨ j-pre.length = 1 := by omega
+        all_goals simp [h])
+    change (pre++_).length ≤ N-2 at short
+    simp only [id,List.length_append] at short h
+    change _+2 ≤ N-2 at short
     omega
   intro v hv hvn
   by_cases lo : v≤2^(j+3)-3
@@ -572,111 +492,6 @@ theorem pred_two_upper (k : ℕ) (upper : minLen (2^(k+1)-1) ≤ 2^(k+1)-1) :
 
 end OMA.A175809
 
-namespace OMA.A175809
-open Finset OMA.S_oeis_a175809
-
-theorem saturated_starts {k : ℕ} {C : Finset (List Bool)} {s : List Bool}
-    (g : List Bool → List Bool) (lens : ∀ w ∈ C, w.length = k)
-    (prefixes : ∀ w ∈ C, (g w).take k = w)
-    (occ : ∀ w ∈ C, (true::g w) <:+: s)
-    (total : (∑ w ∈ C, (1+zeros (g w))) = s.length) :
-    ∃ start : List Bool → ℕ, Set.InjOn start C ∧
-      (∀ w ∈ C, s[start w]? = some true ∧ (s.drop (start w)).take (k+1) = true::w ∧
-        start w+(k+1) ≤ s.length ∧ (true::g w) <+: s.drop (start w)) ∧
-      (∀ j, s[j]? = some true → ∃ w∈C, start w=j) := by
-  classical
-  have split (w) (hw : w ∈ C) : ∃ u v, s = u ++ (true::g w) ++ v := by
-    obtain ⟨u,v,eq⟩ := occ w hw
-    exact ⟨u,v,eq.symm⟩
-  choose u v eq using split
-  let f (w : List Bool) := if h : w ∈ C then (u w h).length else 0
-  let d (w) := 1+zeros (g w)
-  have info (w) (hw : w ∈ C) : s[f w]? = some true ∧
-      (s.drop (f w)).take (k+1) = true::w ∧ f w+(k+1) ≤ s.length ∧
-      (true::g w) <+: s.drop (f w) := by
-    have en := congrArg List.length (prefixes w hw)
-    simp only [List.length_take,lens w hw] at en
-    have kg : k ≤ (g w).length := by omega
-    rw [eq w hw]
-    simp only [f,dif_pos hw,List.append_assoc,List.drop_left]
-    refine ⟨by simp,?_,by simp; omega,List.prefix_append ..⟩
-    simp [List.take_append_of_le_length kg,prefixes w hw]
-  have inj : Set.InjOn f C := by
-    intro w hw z hz h
-    have e := (info w hw).2.1.symm.trans (h ▸ (info z hz).2.1)
-    exact (List.cons.inj e).2
-  refine ⟨f,inj,info,?_⟩
-  have inner (w) (hw : w ∈ C) : ∀ j, f w<j → j<f w+d w → s[j]? = some false := by
-    simpa only [f,dif_pos hw,d] using (occurrence_charge _ _ _ _ (eq w hw)).2.1
-  have fits (w) (hw : w∈C) : f w+d w ≤ s.length := by
-    simpa only [f,dif_pos hw,d] using (occurrence_charge _ _ _ _ (eq w hw)).2.2
-  let I (w) := Ico (f w) (f w+d w)
-  have dis : (C : Set (List Bool)).PairwiseDisjoint I := by
-    intro w hw z hz ne
-    apply disjoint_left.mpr
-    intro j hj hj'
-    have a := mem_Ico.mp hj
-    have b := mem_Ico.mp hj'
-    have fn : f w ≠ f z := fun eq => ne (inj hw hz eq)
-    rcases lt_or_gt_of_ne fn with h|h
-    · have zero := inner w hw (f z) h (by omega)
-      simp [(info z hz).1] at zero
-    · have zero := inner z hz (f w) h (by omega)
-      simp [(info w hw).1] at zero
-  have sub : C.biUnion I ⊆ range s.length := by
-    intro j h
-    obtain ⟨w,hw,hi⟩ := mem_biUnion.mp h
-    exact mem_range.mpr ((mem_Ico.mp hi).2.trans_le (fits w hw))
-  have cover : C.biUnion I = range s.length := by
-    apply eq_of_subset_of_card_le sub
-    rw [card_range,card_biUnion dis,←total]
-    simp [I,d]
-  intro j hj
-  have bound : j<s.length := by
-    by_contra! invalid
-    simp [List.getElem?_eq_none invalid] at hj
-  have h := mem_range.mpr bound
-  rw [←cover] at h
-  obtain ⟨w,hw,hI⟩ := mem_biUnion.mp h
-  have v := mem_Ico.mp hI
-  refine ⟨w,hw,?_⟩
-  by_contra diff
-  have no := inner w hw j (lt_of_le_of_ne v.1 diff) v.2
-  simp [hj] at no
-
-theorem power_starts (k : ℕ) {s : List Bool} (hs : IsSuper (2^(k+1)) s) (hl : s.length=2^(k+1)) :
-    ∃ start : List Bool → ℕ, Set.InjOn start (tails k) ∧
-      (∀ w∈tails k, s[start w]?=some true ∧ (s.drop (start w)).take (k+1)=true::w ∧
-        start w+(k+1) ≤ s.length) ∧
-      (∀ i, s[i]?=some true → ∃ w∈tails k,start w=i) ∧
-      (true::List.replicate (k+1) false) <+: s.drop (start (List.replicate k false)) := by
-  classical
-  let z := List.replicate k false
-  let g := fun w : List Bool => if w=z then List.replicate (k+1) false else w
-  have mem : z ∈ tails k := mem_tails.mpr (List.length_replicate ..)
-  have normal := all_windows (k:=k) (s:=s) (fun v lo hi => hs v lo (by omega))
-  have long : (true::List.replicate (k+1) false) <:+: s := by
-    rw [← bin_two_pow]
-    exact hs _ (Nat.one_le_pow _ _ (by decide)) le_rfl
-  have total : (∑ w ∈ tails k, (1+zeros (g w))) = s.length := by
-    rw [hl,←weight_tails,←add_sum_erase (tails k) _ mem,
-      ←add_sum_erase (tails k) (fun w => 1+zeros w) mem]
-    have rest : ∑ w ∈ (tails k).erase z, (1+zeros (g w)) =
-        ∑ w ∈ (tails k).erase z, (1+zeros w) := sum_congr rfl (fun w hw => by simp [g,(mem_erase.mp hw).1])
-    rw [rest]
-    simp [g,z]
-    omega
-  obtain ⟨f,inj,h,surj⟩ := saturated_starts (k:=k) (C:=tails k) g (fun _ h => mem_tails.mp h)
-    (by intro w hw; by_cases eq : w=z
-        · subst w; simp [g,z]
-        · simp [g,eq,←mem_tails.mp hw])
-    (by intro w hw; by_cases eq : w=z
-        · simpa [g,eq] using long
-        · simpa [g,eq] using normal w hw) total
-  exact ⟨f,inj,fun w hw => ⟨(h w hw).1,(h w hw).2.1,(h w hw).2.2.1⟩,surj,
-    by simpa [g] using (h z mem).2.2.2⟩
-
-end OMA.A175809
 
 namespace OMA.A175809
 open OMA.S_oeis_a175809
@@ -812,139 +627,6 @@ end OMA.A175809
 
 namespace OMA.A175809
 
-open Equiv Equiv.Perm
-
-/-- Exchanging the successors of points on distinct cycles joins the two cycles. -/
-private theorem swap_connects {V : Type*} [Finite V] [DecidableEq V] (f : Perm V) (a b : V)
-    (apart : ¬ f.SameCycle a b) : (f * Equiv.swap a b).SameCycle a b := by
-  let g := f * Equiv.swap a b
-  change g.SameCycle a b
-  by_contra sep
-  have walk (n : ℕ) : g.SameCycle b ((f^n) (f a)) := by
-    induction n with
-    | zero =>
-      have w : g.SameCycle b (g b) := sameCycle_apply_right.mpr SameCycle.rfl
-      simpa [g] using w
-    | succ n ih =>
-      let x := (f^n) (f a)
-      have xa : x ≠ a := by
-        intro h
-        exact sep (show g.SameCycle b a from h ▸ ih).symm
-      have old : f.SameCycle a x :=
-        sameCycle_pow_right.mpr (sameCycle_apply_right.mpr SameCycle.rfl)
-      have xb : x ≠ b := fun h => apart (h ▸ old)
-      have edge : g x = f x := by simp [g,Equiv.swap_apply_of_ne_of_ne xa xb]
-      rw [pow_succ',Equiv.Perm.mul_apply]
-      exact edge ▸ (sameCycle_apply_right.mpr ih : g.SameCycle b (g x))
-  obtain ⟨k,hk⟩ := (sameCycle_apply_left.mpr (SameCycle.rfl : f.SameCycle a a)).exists_nat_pow_eq
-  exact sep (hk ▸ walk k : g.SameCycle b a).symm
-
-private theorem swap_preserves {V : Type*} [Finite V] [DecidableEq V] (f : Perm V) (a b : V)
-    (apart : ¬ f.SameCycle a b) {x y : V} (h : f.SameCycle x y) :
-    (f * Equiv.swap a b).SameCycle x y := by
-  let g := f * Equiv.swap a b
-  obtain ⟨k,rfl⟩ := h.exists_nat_pow_eq
-  change g.SameCycle x ((f^k) x)
-  clear h
-  induction k with
-  | zero => simp [SameCycle.rfl]
-  | succ k ih =>
-    let z := (f^k) x
-    have linked : g.SameCycle z (Equiv.swap a b z) := by
-      by_cases za : z=a
-      · simpa [za] using swap_connects f a b apart
-      by_cases zb : z=b
-      · simpa [zb] using (swap_connects f a b apart).symm
-      simp [Equiv.swap_apply_of_ne_of_ne za zb, SameCycle.rfl]
-    have eq : g (Equiv.swap a b z) = f z := by simp [g]
-    rw [pow_succ',Equiv.Perm.mul_apply]
-    exact eq ▸ (sameCycle_apply_right.mpr (ih.trans linked) :
-      g.SameCycle x (g (Equiv.swap a b z)))
-
-
-/-- A matching of arrivals to departures in a connected finite balanced graph
-can be chosen to be a single tour of its edges. -/
-theorem connected_matching {V K : Type*} [Fintype V] (src dst : V → K) (o : V)
-    (init : ∃ f : Perm V, ∀ x, src (f x) = dst x)
-    (reach : ∀ S : V → Prop, S o → (∀ x y, S x → src y = dst x → S y) → ∀ y, S y) :
-    ∃ f : Perm V, (∀ x, src (f x) = dst x) ∧ f.IsCycleOn Set.univ := by
-  classical
-  let admissible := Finset.univ.filter (fun f : Perm V => ∀ x, src (f x) = dst x)
-  let orbit (f : Perm V) := Finset.univ.filter (f.SameCycle o)
-  obtain ⟨f₀,h₀⟩ := init
-  have hi : admissible.Nonempty := ⟨f₀, by simpa [admissible] using h₀⟩
-  obtain ⟨f,hf,maximal⟩ := Finset.exists_max_image admissible (fun f => (orbit f).card) hi
-  have valid : ∀ x, src (f x) = dst x := by simpa [admissible] using hf
-  have all : ∀ y, f.SameCycle o y := by
-    apply reach _ SameCycle.rfl
-    intro a y ha edge
-    let b := f.symm y
-    have fb : f b = y := f.apply_symm_apply _
-    have ab : dst a = dst b := edge.symm.trans (fb ▸ valid b)
-    by_contra h
-    have apart : ¬ f.SameCycle a b := by
-      intro q
-      exact h (fb ▸ (sameCycle_apply_right.mpr (ha.trans q) : f.SameCycle o (f b)))
-    let g := f * Equiv.swap a b
-    have hg : g ∈ admissible := by
-      simp only [admissible, Finset.mem_filter,Finset.mem_univ,true_and]
-      intro z
-      by_cases za : z = a
-      · simpa [g,za,ab] using valid b
-      by_cases zb : z = b
-      · simpa [g,zb,ab] using valid a
-      simpa [g, Equiv.swap_apply_of_ne_of_ne za zb] using valid z
-    have sub : orbit f ⊆ orbit g := by
-      intro z hz
-      simp only [orbit,Finset.mem_filter,Finset.mem_univ,true_and] at hz ⊢
-      exact swap_preserves f a b apart hz
-    have hb : g.SameCycle o b := (swap_preserves f a b apart ha).trans (swap_connects f a b apart)
-    have strict : orbit f ⊂ orbit g := by
-      refine lt_of_le_of_ne sub ?_
-      intro eq
-      have mem : b ∈ orbit g := by simpa [orbit] using hb
-      rw [←eq] at mem
-      have old : f.SameCycle o b := by simpa [orbit] using mem
-      exact apart (ha.symm.trans old)
-    exact (Finset.card_lt_card strict).not_ge (maximal g hg)
-  exact ⟨f,valid,Set.bijOn_univ.mpr f.bijective,fun x _ y _ => (all x).symm.trans (all y)⟩
-
-/-- A cyclic ordering of all length n+1 binary words, whose next word is
-formed by dropping the first bit and appending one bit. -/
-theorem shift_cycle (n : ℕ) :
-    ∃ f : Perm (Fin (n+1) → Bool),
-      (∀ x (i : Fin n), f x i.castSucc = x i.succ) ∧ f.IsCycleOn Set.univ := by
-  let src (x : Fin (n+1) → Bool) (i : Fin n) := x i.castSucc
-  let dst (x : Fin (n+1) → Bool) (i : Fin n) := x i.succ
-  let zero : Fin (n+1) → Bool := fun _ => false
-  obtain ⟨f,hf,hcycle⟩ := connected_matching src dst zero (by
-    let r := Equiv.arrowCongr (finRotate (n+1)).symm (Equiv.refl Bool)
-    refine ⟨r,?_⟩
-    intro x
-    funext i
-    change x (finRotate (n+1) i.castSucc) = x i.succ
-    exact congrArg x (finRotate_of_lt i.isLt)) (by
-    intro S hzero next y
-    let w (k : ℕ) (i : Fin (n+1)) : Bool :=
-      if i.val+k < n+1 then false else y ⟨(i.val+k)%(n+1),Nat.mod_lt _ (Nat.succ_pos _)⟩
-    have wzero : w 0 = zero := by funext i; simp only [w,zero,Nat.add_zero,if_pos i.isLt]
-    have inc (k : ℕ) : src (w (k+1)) = dst (w k) := by
-      funext i
-      simp only [src,dst,w,Fin.val_castSucc,Fin.val_succ,show (i:ℕ)+1+k=i+(k+1) by omega]
-    have inS (k : ℕ) : S (w k) := by
-      induction k with
-      | zero => rwa [wzero]
-      | succ k ih => exact next _ _ ih (inc k)
-    have wy : w (n+1) = y := by
-      funext i
-      simp only [w,if_neg (show ¬ (i:ℕ)+(n+1)<n+1 by omega),Nat.add_mod_right,Nat.mod_eq_of_lt i.isLt]
-    exact wy ▸ inS (n+1))
-  exact ⟨f,fun x i => congrFun (hf x) i,hcycle⟩
-
-end OMA.A175809
-
-namespace OMA.A175809
-
 def cycWindow {N : ℕ} (b : ZMod N → Bool) (m : ℕ) (i : ZMod N) : Fin m → Bool :=
   fun t => b (i+(t.val:ZMod N))
 
@@ -1053,30 +735,28 @@ theorem decode_super {k : ℕ} {s : List Bool} (hs : IsSuper (2^(k+1)) s)
   change Function.Bijective W ∧ W ((N-(k+1) : ℕ) : ZMod N) = fun _ => false
   have hlen : s.length=N := hl
   have big : k+1<N := Nat.lt_two_pow_self
-  obtain ⟨start,inj,info,cover,special⟩ := power_starts k hs hl
+  obtain ⟨start,info,special,_,cover⟩ := power_charge k hs
   let root := fun u : Fin k → Bool => start (List.ofFn u)
   have dec (u : Fin k → Bool) : W (root u) = Fin.cons true u := by
-    have h := info (List.ofFn u) (mem_tails.mpr (by simp))
-    have room : root u+(k+1)≤N := hlen ▸ h.2.2
-    apply List.ofFn_injective
-    rw [List.ofFn_cons]
-    rw [←h.2.1]
-    apply List.ext_getElem (by simp [root] at room; simp; omega)
-    intro j hj _
-    have hj' : j<k+1 := by simpa using hj
-    have inside : root u+j<N := by omega
-    simp only [List.getElem_ofFn,W,cycWindow,wordBit,←Nat.cast_add,ZMod.val_natCast_of_lt inside,
-      List.getElem_take,List.getElem_drop]
-    simp only [List.getElem?_eq_getElem (by omega : root u+j<s.length), Option.getD_some,root]
+    funext j
+    have h := List.prefix_iff_getElem?.mp (List.ofFn_cons .. ▸ info (List.ofFn u) (mem_tails.mpr (by simp)))
+      j (by simp; omega)
+    rw [List.getElem?_drop,List.getElem_ofFn] at h
+    simp only [W,cycWindow,wordBit,root,←Nat.cast_add]
+    rw [ZMod.val_natCast_of_lt (hlen ▸ (List.getElem?_eq_some_iff.mp h).1),h]
+    rfl
   have chosen (i : ℕ) (hi : s[i]?=some true) : ∃ u : Fin k → Bool, root u=i := by
-    obtain ⟨w,hw,eq⟩ := cover i hi
+    obtain ⟨w,hw,eq⟩ := cover hl i (List.getElem?_eq_some_iff.mp hi).1 hi
     have len := mem_tails.mp hw
     let u : Fin k → Bool := fun j => w[j.val]'(by omega)
     have ww : List.ofFn u=w := List.ext_getElem (by simp [len]) (by intros; simp [u])
     exact ⟨u,by simpa [root,ww] using eq⟩
   have bound (i : ℕ) (hi : s[i]?=some true) : i+(k+1)≤N := by
     obtain ⟨u,rfl⟩ := chosen i hi
-    exact hlen ▸ (info _ (mem_tails.mpr (by simp : (List.ofFn u).length=k))).2.2
+    have := (info _ (mem_tails.mpr (by simp : (List.ofFn u).length=k))).length_le
+    simp at this
+    show start _ + _ ≤ _
+    omega
   have read (j d : ℕ) (hd : d<k+1) (h : j+d<N) :
       W (j : ZMod N) ⟨d,hd⟩ = s[j+d]?.getD false := by
     simp only [W,cycWindow,wordBit,←Nat.cast_add,ZMod.val_natCast_of_lt h]
@@ -1743,11 +1423,10 @@ namespace OMA.A175809
 open OMA.S_oeis_a175809
 
 theorem exact_minLen (n : ℕ) (hn : 1 ≤ n) : minLen (2^n) = 2^n := by
-  cases n with
-  | zero => omega
-  | succ k =>
-    obtain ⟨f,hs,hc⟩ := shift_cycle k
-    exact minLen_power_eq_of_cycle f hs hc
+  classical
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n≠0)
+  obtain ⟨f,hf⟩ := Finset.card_pos.mp (count_shift_cycles k ▸ Nat.two_pow_pos (2^k-(k+1)))
+  exact minLen_power_eq_of_cycle f (Finset.mem_filter.mp hf).2.1 (Finset.mem_filter.mp hf).2.2
 
 theorem exact_count (k : ℕ) : a (2^(k+1)) = 2^(2^k-(k+1)) := by
   classical
@@ -1801,14 +1480,13 @@ private theorem pred_append {k : ℕ} {s : List Bool} (hs : IsSuper (2^(k+1)-1) 
     (hl : s.length=2^(k+1)-1) : IsSuper (2^(k+1)) (s++[false]) := by
   have big : k+1 < 2^(k+1) := Nat.lt_two_pow_self
   obtain ⟨u,t,eq⟩ := zero_split_super (by omega) hs
-  obtain ⟨f,_,info,cover⟩ := saturated_starts (k:=k) (C:=tails k) id
-    (fun _ h => mem_tails.mp h) (fun w hw => by simp [←mem_tails.mp hw])
-    (all_windows hs) (by have h := weight_tails k; simp only [id_eq,hl]; omega)
-  have bit : s[u.length]?=some true := by rw [eq]; simp
-  obtain ⟨w,hw,iw⟩ := cover _ bit
-  have room := (info w hw).2.2.1
+  obtain ⟨f,info,_,cover⟩ := charge id subset_rfl (fun _ _ => List.prefix_refl _) (all_windows hs)
+    (L:=s.length) (by omega) (fun _ _ _ => by omega)
+  obtain ⟨w,hw,iw⟩ := cover (by have h := weight_tails k; simp only [id_eq,hl]; omega) u.length
+    (by simp [eq]) (by rw [eq]; simp)
+  have room := (info w hw).1.length_le
   rw [iw,eq] at room
-  simp only [List.length_append,List.length_cons,List.length_replicate] at room
+  simp [mem_tails.mp hw] at room
   intro v lo hi
   by_cases e : v=2^(k+1)
   · rw [e,bin_two_pow,eq,List.append_assoc,List.cons_append,←List.replicate_succ']
@@ -1839,18 +1517,13 @@ private theorem power_trim {k : ℕ} {s : List Bool} (hs : IsSuper (2^(k+1)) s)
     IsSuper (2^(k+1)-1) s.dropLast ∧ s.dropLast++[false]=s := by
   have big : k+1 < 2^(k+1) := Nat.lt_two_pow_self
   obtain ⟨u,t,eq⟩ := zero_split_super (by omega) hs
-  obtain ⟨f,_,info,cover,long⟩ := power_starts k hs hl
-  have bit : s[u.length]?=some true := by rw [eq]; simp
-  obtain ⟨w,hw,iw⟩ := cover _ bit
-  have detail := info w hw
-  have room := detail.2.2
-  rw [iw,eq] at room
-  simp only [List.length_append,List.length_cons,List.length_replicate] at room
-  have decode := detail.2.1
+  obtain ⟨f,info,long,_,cover⟩ := power_charge k hs
+  obtain ⟨w,hw,iw⟩ := cover hl u.length (by simp [eq]) (by rw [eq]; simp)
+  have decode := info w hw
   rw [iw,eq,List.drop_left] at decode
-  simp only [List.take_succ_cons,List.take_replicate,Nat.min_eq_left (by omega : k≤t),
-    List.cons.injEq,true_and] at decode
-  rw [decode,iw,eq,List.drop_left] at long
+  obtain ⟨room,decode⟩ := List.prefix_replicate_iff.mp (List.cons_prefix_cons.mp decode).2
+  rw [mem_tails.mp hw] at room decode
+  rw [←decode,iw,eq,List.drop_left] at long
   have lx := long.length_le
   simp only [List.length_cons,List.length_replicate] at lx
   have eq' : s=(u++[true])++List.replicate t false := by simpa using eq
@@ -1898,26 +1571,21 @@ namespace OMA.A175809
 open Finset OMA.S_oeis_a175809
 
 private theorem rigid_windows {k : ℕ} (hk : 0<k) {s : List Bool} {C : Finset (List Bool)}
-    (lens : ∀ w∈C, w.length=k) (occ : ∀ w∈C, (true::w) <:+: s)
+    (sub : C ⊆ tails k) (occ : ∀ w∈C, (true::w) <:+: s)
     (total : (∑ w∈C, (1+zeros w)) = s.length) :
     (∃ f : List Bool → ℕ, ∀ u w v : List Bool, w.length=k →
       s=u++((true::w)++v) → f w=u.length) ∧ (∀ u : List Bool, s≠u++[true]) := by
-  classical
-  obtain ⟨f,_,info,cover⟩ := saturated_starts (k:=k) id lens
-    (by intro w hw; simp [←lens w hw]) occ total
-  constructor
-  · refine ⟨f,?_⟩
-    intro u w v len eq
-    obtain ⟨z,hz,h⟩ := cover u.length (by simp [eq])
-    have d := (info z hz).2.1
+  obtain ⟨f,info,_,cover⟩ := charge id sub (fun _ _ => List.prefix_refl _) occ (L:=s.length)
+    (by omega) (fun _ _ _ => by omega)
+  refine ⟨⟨f,fun u w v len eq => ?_⟩,fun u eq => ?_⟩ <;>
+    obtain ⟨z,hz,h⟩ := cover total u.length (by simp [eq]) (by simp [eq])
+  · have d := (info z hz).1
     rw [h,eq,List.drop_left] at d
-    have zw : w=z := (List.cons.inj (by simpa [←len] using d : true::w=true::z)).2
-    simpa [zw] using h
-  · intro u eq
-    obtain ⟨z,hz,h⟩ := cover u.length (by simp [eq])
-    have l := (info z hz).2.2.1
+    simp [List.prefix_iff_eq_take,mem_tails.mp (sub hz),←len] at d
+    simpa [d] using h
+  · have l := (info z hz).1.length_le
     rw [h,eq] at l
-    simp only [List.length_append,List.length_singleton] at l
+    simp [mem_tails.mp (sub hz)] at l
     omega
 
 private def markedRun (n : ℕ) (p : List Bool × List Bool) : List Bool :=
@@ -1948,7 +1616,7 @@ private theorem upper_cut (k : ℕ) {s : List Bool} (hl : s.length = 2^(k+2)-1)
   have weight := weight_tails (k+1)
   change (∑ w∈tails (k+1), (1+zeros w))+1=2^(k+2) at weight
   obtain ⟨⟨f,rigid⟩,ending⟩ := rigid_windows (k:=k+1) (by omega)
-    (C:=tails (k+1)) (fun _ hw => mem_tails.mp hw) (all_windows hs) (by omega)
+    (C:=tails (k+1)) subset_rfl (all_windows hs) (by omega)
   have big : 2 ≤ 2^(k+2) := by have := @Nat.lt_two_pow_self (k+2); omega
   have block := hs (2^(k+2)-1) (by omega) le_rfl
   rw [bin_max] at block
@@ -1977,7 +1645,7 @@ private theorem lower_cut (k : ℕ) {s : List Bool} (hl : s.length = 2^(k+2)-2)
     change 1+zeros z+(∑ w∈C, (1+zeros w))+1=2^(k+2) at weight
     omega
   obtain ⟨⟨f,rigid⟩,_⟩ := rigid_windows (k:=k+1) (by omega) (C:=C)
-    (fun _ hw => mem_tails.mp (mem_erase.mp hw).2) (windows_pred_two _ hs) sum
+    (erase_subset _ _) (windows_pred_two _ hs) sum
   let w := List.replicate k true ++ [false]
   have len : w.length=k+1 := by simp [w]
   have neq : w≠z := by

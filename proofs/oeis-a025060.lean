@@ -1,8 +1,10 @@
 import OMAStatements.S_oeis_a025060
 
--- Original proof: @Raimo33. Retains the construction t = |z| + 3.
+-- The two fixed pairs put the third integer strictly outside the pair.
+-- The project credits @justusklocke-cloud with the first solve.
+-- The previous proof credits @Raimo33 for its absolute-value construction.
 theorem OMA.solution : type_of% @OMA.S_oeis_a025060.main := by
   intro z
-  let t := |z| + 3
-  refine ⟨t, 1 - t, z + t ^ 2 - t, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    dsimp [t] <;> nlinarith [neg_abs_le z, le_abs_self z, abs_nonneg z]
+  by_cases z < -5
+  · exact ⟨1, -2, -2 - z, by grind⟩
+  · exact ⟨3, -4, -12 - z, by grind⟩

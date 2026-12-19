@@ -10,9 +10,8 @@ open Polynomial Finset UniqueFactorizationMonoid
 private theorem digit_add {α : Type*} (B : ℕ) (L : List α) (f g : α → ℕ) :
     Nat.ofDigits B (L.map fun q => f q + g q) =
       Nat.ofDigits B (L.map f) + Nat.ofDigits B (L.map g) := by
-  induction L with
-  | nil => simp
-  | cons q L ih => simp only [List.map_cons, Nat.ofDigits_cons, ih]; ring
+  induction L <;> simp [Nat.ofDigits_cons, *]
+  ring
 
 theorem OMA.solution : type_of% @OMA.S_mo_164725.main := by
   intro K _ F h
@@ -33,20 +32,19 @@ theorem OMA.solution : type_of% @OMA.S_mo_164725.main := by
     have := Multiset.count_le_card q (normalizedFactors a)
     dsimp [B]
     omega
-  have support {a q} (ha : a ∈ S) (hq : q ∈ normalizedFactors a) : q ∈ L := by
-    exact mem_toList.mpr (mem_biUnion.mpr ⟨a, ha, Multiset.mem_toFinset.mpr hq⟩)
+  have absent {a q} (ha : a ∈ S) (hq : q ∉ L) : (normalizedFactors a).count q = 0 :=
+    Multiset.count_eq_zero_of_notMem fun h => hq (by
+      simp only [L, mem_toList, mem_biUnion, Multiset.mem_toFinset]
+      exact ⟨a, ha, h⟩)
   have decode {a b} (ha : a ∈ S) (hb : b ∈ S) (hm : a.Monic) (hn : b.Monic)
       (hw : w a = w b) : a = b := by
-    have radix : 1 < B := by dsimp [B]; omega
-    have ds := Nat.ofDigits_inj_of_len_eq radix (by simp) (bound ha) (bound hb) hw
+    have ds := Nat.ofDigits_inj_of_len_eq (by dsimp [B]; omega) (by simp) (bound ha) (bound hb) hw
     apply eq_of_monic_of_associated hm hn
-    apply (associated_iff_normalizedFactors_eq_normalizedFactors hm.ne_zero hn.ne_zero).2
-    apply Multiset.ext.2
-    intro q
+    rw [associated_iff_normalizedFactors_eq_normalizedFactors hm.ne_zero hn.ne_zero]
+    refine Multiset.ext.mpr fun q => ?_
     by_cases hq : q ∈ L
     · exact List.map_inj_left.1 ds q hq
-    · simp [Multiset.count_eq_zero_of_notMem (fun h => hq (support ha h)),
-        Multiset.count_eq_zero_of_notMem (fun h => hq (support hb h))]
+    · rw [absent ha hq, absent hb hq]
   have add {a b} (ha : a ∈ F) (hb : b ∈ F) : w (a*b) = w a + w b := by
     dsimp [w]
     rw [normalizedFactors_mul (h a ha).ne_zero (h b hb).ne_zero]

@@ -3,42 +3,43 @@ import OMAStatements.S_oeis_a255928
 namespace OMA.P_oeis_a255928
 
 open OMA.S_oeis_a255928
+open PowerSeries
 
-/-! ## Step 1: Combinatorial interpretation `u255928 m n = ∑_{s=0}^n m^s * Teven n s` -/
+/-! ## Step 1: Combinatorial interpretation `u255928 m n = ∑_{s=0}^n m^s * q33 n s` -/
 
 /-- Surjective functions `Fin (2 * n) → Fin s` whose fibers all have even cardinality. -/
-private def EvenSurj (n s : ℕ) : Type :=
+private def q29 (n s : ℕ) : Type :=
   { f : Fin (2 * n) → Fin s //
     Function.Surjective f ∧ ∀ j : Fin s, Even (Finset.univ.filter (fun x => f x = j)).card }
 
-private noncomputable instance (n s : ℕ) : Fintype (EvenSurj n s) := by
-  unfold EvenSurj; infer_instance
+private noncomputable instance (n s : ℕ) : Fintype (q29 n s) := by
+  unfold q29; infer_instance
 
-private noncomputable def Teven (n s : ℕ) : ℕ :=
-  Fintype.card (EvenSurj n s)
+private noncomputable def q33 (n s : ℕ) : ℕ :=
+  Fintype.card (q29 n s)
 
-private lemma Teven_zero_zero : Teven 0 0 = 1 := by
-  unfold Teven EvenSurj
+private lemma q21 : q33 0 0 = 1 := by
+  unfold q33 q29
   have huniq : Unique { f : Fin 0 → Fin 0 //
       Function.Surjective f ∧ ∀ j : Fin 0, Even (Finset.univ.filter (fun x => f x = j)).card } :=
     { default := ⟨Fin.elim0, fun j => Fin.elim0 j, fun j => Fin.elim0 j⟩
       uniq := fun ⟨f, _⟩ => Subtype.ext (funext fun x => Fin.elim0 x) }
   exact Fintype.card_unique
 
-private lemma Teven_zero_succ (s : ℕ) : Teven 0 (s + 1) = 0 := by
-  unfold Teven
+private lemma q22 (s : ℕ) : q33 0 (s + 1) = 0 := by
+  unfold q33
   rw [Fintype.card_eq_zero_iff]
   refine ⟨fun ⟨f, hsurj, _⟩ => ?_⟩
   obtain ⟨x, _⟩ := hsurj 0
   exact Fin.elim0 x
 
-private lemma Teven_succ_zero (n : ℕ) : Teven (n + 1) 0 = 0 := by
-  unfold Teven
+private lemma q23 (n : ℕ) : q33 (n + 1) 0 = 0 := by
+  unfold q33
   rw [Fintype.card_eq_zero_iff]
   refine ⟨fun ⟨f, _, _⟩ => Fin.elim0 (f ⟨0, by omega⟩)⟩
 
-private lemma Teven_eq_zero_of_lt {n s : ℕ} (h : n < s) : Teven n s = 0 := by
-  unfold Teven
+private lemma q17 {n s : ℕ} (h : n < s) : q33 n s = 0 := by
+  unfold q33
   rw [Fintype.card_eq_zero_iff]
   refine ⟨fun ⟨f, hsurj, heven⟩ => ?_⟩
   have hsum : ∑ j : Fin s, (Finset.univ.filter (fun x => f x = j)).card = 2 * n := by
@@ -59,11 +60,11 @@ private lemma Teven_eq_zero_of_lt {n s : ℕ} (h : n < s) : Teven n s = 0 := by
             Finset.sum_le_sum fun j _ => hge2 j
   omega
 
-/-- For a fixed subset `A ⊆ Fin (2*n)` of size `2*k < 2*n`, the fiber of `EvenSurj n (s+1)`
-consisting of functions whose non-zero support is `A` is in bijection with `EvenSurj k s`. -/
-private noncomputable def evenSurjFiberEquiv {n k s : ℕ} (hk : k < n)
+/-- For a fixed subset `A ⊆ Fin (2*n)` of size `2*k < 2*n`, the fiber of `q29 n (s+1)`
+consisting of functions whose non-zero support is `A` is in bijection with `q29 k s`. -/
+private noncomputable def q18 {n k s : ℕ} (hk : k < n)
     (A : Finset (Fin (2 * n))) (hA : A.card = 2 * k) :
-    { f : EvenSurj n (s + 1) // Finset.univ.filter (fun x => f.1 x ≠ 0) = A } ≃ EvenSurj k s := by
+    { f : q29 n (s + 1) // Finset.univ.filter (fun x => f.1 x ≠ 0) = A } ≃ q29 k s := by
   classical
   let e : Fin (2 * k) ≃o A := A.orderIsoOfFin hA
   refine {
@@ -183,15 +184,15 @@ private noncomputable def evenSurjFiberEquiv {n k s : ℕ} (hk : k < n)
       simp
   }
 
-private lemma Teven_rec (n s : ℕ) :
-    Teven n (s + 1) = ∑ k ∈ Finset.range n, Nat.choose (2 * n) (2 * k) * Teven k s := by
+private lemma q28 (n s : ℕ) :
+    q33 n (s + 1) = ∑ k ∈ Finset.range n, Nat.choose (2 * n) (2 * k) * q33 k s := by
   classical
-  unfold Teven
-  let supp : EvenSurj n (s + 1) → Finset (Fin (2 * n)) :=
+  unfold q33
+  let supp : q29 n (s + 1) → Finset (Fin (2 * n)) :=
     fun f => Finset.univ.filter (fun x => f.1 x ≠ 0)
   let validSets : Finset (Finset (Fin (2 * n))) :=
     (Finset.range n).biUnion fun k => (Finset.univ : Finset (Fin (2 * n))).powersetCard (2 * k)
-  have hmaps : ∀ f ∈ (Finset.univ : Finset (EvenSurj n (s + 1))), supp f ∈ validSets := by
+  have hmaps : ∀ f ∈ (Finset.univ : Finset (q29 n (s + 1))), supp f ∈ validSets := by
     intro ⟨f, hsurj, heven⟩ _
     have hcomp : (supp ⟨f, hsurj, heven⟩).card +
         (Finset.univ.filter (fun x : Fin (2 * n) => f x = 0)).card = 2 * n := by
@@ -212,15 +213,15 @@ private lemma Teven_rec (n s : ℕ) :
     intro k hk
     have hklt : k < n := Finset.mem_range.mp hk
     have hconst : ∀ A ∈ (Finset.univ : Finset (Fin (2 * n))).powersetCard (2 * k),
-        (Finset.univ.filter (fun f : EvenSurj n (s + 1) => supp f = A)).card =
-          Fintype.card (EvenSurj k s) := by
+        (Finset.univ.filter (fun f : q29 n (s + 1) => supp f = A)).card =
+          Fintype.card (q29 k s) := by
       intro A hA
       have hAcard : A.card = 2 * k := (Finset.mem_powersetCard.mp hA).2
       rw [← Fintype.card_coe]
-      have heq1 : { f : EvenSurj n (s + 1) // f ∈ Finset.univ.filter (fun f => supp f = A) } ≃
-          { f : EvenSurj n (s + 1) // supp f = A } :=
+      have heq1 : { f : q29 n (s + 1) // f ∈ Finset.univ.filter (fun f => supp f = A) } ≃
+          { f : q29 n (s + 1) // supp f = A } :=
         Equiv.subtypeEquivRight fun f => by simp
-      exact Fintype.card_congr (heq1.trans (evenSurjFiberEquiv hklt A hAcard))
+      exact Fintype.card_congr (heq1.trans (q18 hklt A hAcard))
     rw [Finset.sum_congr rfl hconst, Finset.sum_const, smul_eq_mul, Finset.card_powersetCard,
       Finset.card_univ, Fintype.card_fin]
   · intro k1 _ k2 _ hne
@@ -231,13 +232,13 @@ private lemma Teven_rec (n s : ℕ) :
     have h2 := (Finset.mem_powersetCard.mp hA2).2
     omega
 
-private lemma u255928_eq_sum_Teven (m : ℤ) (n : ℕ) :
-    u255928 m n = ∑ s ∈ Finset.range (n + 1), m ^ s * (Teven n s : ℤ) := by
+private lemma q13 (m : ℤ) (n : ℕ) :
+    u255928 m n = ∑ s ∈ Finset.range (n + 1), m ^ s * (q33 n s : ℤ) := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     cases n with
     | zero =>
-      simp [u255928, Teven_zero_zero]
+      simp [u255928, q21]
     | succ n =>
       rw [u255928, Fin.sum_univ_eq_sum_range (fun k => (Nat.choose (2 * (n + 1)) (2 * k) : ℤ) * u255928 m k)]
       have hih :
@@ -245,7 +246,7 @@ private lemma u255928_eq_sum_Teven (m : ℤ) (n : ℕ) :
             (Nat.choose (2 * (n + 1)) (2 * k) : ℤ) * u255928 m k) =
           ∑ k ∈ Finset.range (n + 1),
             (Nat.choose (2 * (n + 1)) (2 * k) : ℤ) *
-              ∑ s ∈ Finset.range (n + 1), m ^ s * (Teven k s : ℤ) := by
+              ∑ s ∈ Finset.range (n + 1), m ^ s * (q33 k s : ℤ) := by
         apply Finset.sum_congr rfl
         intro k hk
         have hklt : k < n + 1 := Finset.mem_range.mp hk
@@ -254,27 +255,27 @@ private lemma u255928_eq_sum_Teven (m : ℤ) (n : ℕ) :
         apply Finset.sum_subset (Finset.range_mono (by omega))
         intro s _ hnot
         have hlt : k < s := by simp only [Finset.mem_range, not_lt] at hnot; omega
-        rw [Teven_eq_zero_of_lt hlt]
+        rw [q17 hlt]
         simp
       rw [hih]
       simp_rw [Finset.mul_sum]
       rw [Finset.sum_comm]
-      rw [Finset.sum_range_succ' (fun s => m ^ s * (Teven (n + 1) s : ℤ)) (n + 1)]
-      rw [Teven_succ_zero, Nat.cast_zero, mul_zero, add_zero]
+      rw [Finset.sum_range_succ' (fun s => m ^ s * (q33 (n + 1) s : ℤ)) (n + 1)]
+      rw [q23, Nat.cast_zero, mul_zero, add_zero]
       apply Finset.sum_congr rfl
       intro s _
-      rw [Teven_rec (n + 1) s, Nat.cast_sum, pow_succ', mul_assoc, Finset.mul_sum, Finset.mul_sum]
+      rw [q28 (n + 1) s, Nat.cast_sum, pow_succ', mul_assoc, Finset.mul_sum, Finset.mul_sum]
       apply Finset.sum_congr rfl
       intro k _
       push_cast
       ring
 
-/-! ## Step 2: Cyclic group action lemma on `ZMod M` and Gauss congruence for `Teven` -/
+/-! ## Step 2: Cyclic group action lemma on `ZMod M` and Gauss congruence for `q33` -/
 
 /-- For any finite type `α` with a `MulAction` of `Multiplicative (ZMod M)` where `M = p ^ e * t`
 (`p` prime, `e ≥ 1`, `t ≥ 1`), let `h₀ : ZMod M := (p ^ (e - 1) * t : ℕ)`.
 Then `p ^ e` divides `Fintype.card α - Fintype.card {x : α // Multiplicative.ofAdd h₀ • x = x}`. -/
-private lemma zmod_action_prime_pow_dvd {M p e t : ℕ} [NeZero M] (hp : p.Prime)
+private lemma q7 {M p e t : ℕ} [NeZero M] (hp : p.Prime)
     (he : 1 ≤ e) (ht : 1 ≤ t) (hM : M = p ^ e * t)
     {α : Type*} [Fintype α] [DecidableEq α]
     [MulAction (Multiplicative (ZMod M)) α] :
@@ -423,17 +424,17 @@ private lemma zmod_action_prime_pow_dvd {M p e t : ℕ} [NeZero M] (hp : p.Prime
   exact hcop.dvd_of_dvd_mul_right hdvd_prod
 
 /-- Surjective functions `ZMod N → Fin s` with all fibers of even cardinality. -/
-private def EvenSurjZMod (N s : ℕ) [NeZero N] : Type :=
+private def q24 (N s : ℕ) [NeZero N] : Type :=
   { f : ZMod N → Fin s //
     Function.Surjective f ∧ ∀ j : Fin s, Even (Finset.univ.filter (fun x => f x = j)).card }
 
-private noncomputable instance (N s : ℕ) [NeZero N] : Fintype (EvenSurjZMod N s) := by
-  unfold EvenSurjZMod; infer_instance
+private noncomputable instance (N s : ℕ) [NeZero N] : Fintype (q24 N s) := by
+  unfold q24; infer_instance
 
-private lemma card_EvenSurjZMod (n s : ℕ) [NeZero (2 * n)] :
-    Fintype.card (EvenSurjZMod (2 * n) s) = Teven n s := by
+private lemma q20 (n s : ℕ) [NeZero (2 * n)] :
+    Fintype.card (q24 (2 * n) s) = q33 n s := by
   classical
-  unfold Teven
+  unfold q33
   let e : ZMod (2 * n) ≃ Fin (2 * n) := (ZMod.finEquiv (2 * n)).symm.toEquiv
   apply Fintype.card_congr
   refine {
@@ -459,8 +460,8 @@ private lemma card_EvenSurjZMod (n s : ℕ) [NeZero (2 * n)] :
     right_inv := fun ⟨g, _, _⟩ => Subtype.ext (funext fun x => by simp)
   }
 
-/-- Translation action of `Multiplicative (ZMod N)` on `EvenSurjZMod N s`. -/
-private instance (N s : ℕ) [NeZero N] : MulAction (Multiplicative (ZMod N)) (EvenSurjZMod N s) where
+/-- Translation action of `Multiplicative (ZMod N)` on `q24 N s`. -/
+private instance (N s : ℕ) [NeZero N] : MulAction (Multiplicative (ZMod N)) (q24 N s) where
   smul a f :=
     ⟨fun x => f.1 (x + Multiplicative.toAdd a),
      fun j => by
@@ -488,7 +489,7 @@ private instance (N s : ℕ) [NeZero N] : MulAction (Multiplicative (ZMod N)) (E
 /-- Quotient bijection for periodic functions on `ZMod (p * d)`:
 functions `f : ZMod (p * d) → Fin s` with `f (x + d) = f x` are in bijection with
 `g : ZMod d → Fin s`, with fiber cardinalities scaling by `p`. -/
-private lemma fiber_card_castHom {p d s : ℕ} [NeZero d] [NeZero (p * d)] (hp : 0 < p)
+private lemma q19 {p d s : ℕ} [NeZero d] [NeZero (p * d)] (hp : 0 < p)
     (g : ZMod d → Fin s) (j : Fin s) :
     (Finset.univ.filter (fun x : ZMod (p * d) => g (ZMod.castHom (dvd_mul_left d p) (ZMod d) x) = j)).card =
       p * (Finset.univ.filter (fun y : ZMod d => g y = j)).card := by
@@ -556,7 +557,7 @@ private lemma fiber_card_castHom {p d s : ℕ} [NeZero d] [NeZero (p * d)] (hp :
     rw [hcard, Finset.card_univ, Fintype.card_fin]
   rw [Finset.sum_congr rfl hfib, Finset.sum_const, smul_eq_mul, mul_comm]
 
-private lemma periodic_factors_castHom {p d : ℕ} [NeZero d] [NeZero (p * d)] {β : Type*}
+private lemma q9 {p d : ℕ} [NeZero d] [NeZero (p * d)] {β : Type*}
     (f : ZMod (p * d) → β) (hper : ∀ x : ZMod (p * d), f (x + (d : ZMod (p * d))) = f x) :
     ∃ g : ZMod d → β, ∀ x : ZMod (p * d),
       f x = g (ZMod.castHom (dvd_mul_left d p) (ZMod d) x) := by
@@ -589,10 +590,10 @@ private lemma periodic_factors_castHom {p d : ℕ} [NeZero d] [NeZero (p * d)] {
   conv_lhs => rw [hx]
   exact hshift (x.val / d) ((x.val % d : ℕ) : ZMod (p * d))
 
-/-- Gauss congruence for `Teven`: for any prime `p`, `r ≥ 1`, `k ≥ 1`, and `s`,
-`(p ^ r : ℤ) ∣ (Teven (p ^ r * k) s : ℤ) - (Teven (p ^ (r - 1) * k) s : ℤ)`. -/
-private lemma Teven_gauss_congruence {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r) (hk : 1 ≤ k) (s : ℕ) :
-    (p ^ r : ℤ) ∣ (Teven (p ^ r * k) s : ℤ) - (Teven (p ^ (r - 1) * k) s : ℤ) := by
+/-- Gauss congruence for `q33`: for any prime `p`, `r ≥ 1`, `k ≥ 1`, and `s`,
+`(p ^ r : ℤ) ∣ (q33 (p ^ r * k) s : ℤ) - (q33 (p ^ (r - 1) * k) s : ℤ)`. -/
+private lemma q12 {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r) (hk : 1 ≤ k) (s : ℕ) :
+    (p ^ r : ℤ) ∣ (q33 (p ^ r * k) s : ℤ) - (q33 (p ^ (r - 1) * k) s : ℤ) := by
   classical
   have hne1 : NeZero (2 * (p ^ r * k)) :=
     ⟨Nat.ne_of_gt (Nat.mul_pos (by omega) (Nat.mul_pos (pow_pos hp.pos r) (by omega)))⟩
@@ -605,7 +606,7 @@ private lemma Teven_gauss_congruence {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
   · -- Case `p = 2`: `M = 2^(r+1) * k`, fixed points of `+ 2^r * k` are ALL surjections `ZMod (2^r * k) → Fin s`
     subst hp2
     have hM2 : 2 * (2 ^ r * k) = 2 ^ (r + 1) * k := by rw [pow_succ']; ring
-    have hdvd1 := zmod_action_prime_pow_dvd (α := EvenSurjZMod (2 * (2 ^ r * k)) s)
+    have hdvd1 := q7 (α := q24 (2 * (2 ^ r * k)) s)
       (M := 2 * (2 ^ r * k)) (p := 2) (e := r + 1) (t := k) hp (by omega) hk hM2
     dsimp only at hdvd1
     rw [Nat.add_sub_cancel] at hdvd1
@@ -614,10 +615,10 @@ private lemma Teven_gauss_congruence {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
     have hne_half : NeZero (2 ^ r * k) :=
       ⟨Nat.ne_of_gt (Nat.mul_pos (pow_pos (by omega : 0 < 2) r) (by omega))⟩
     have hM_half : 2 * (2 ^ r * k) = 2 * (2 ^ r * k) := rfl
-    -- Bijection between `{f : EvenSurjZMod (2 * (2^r * k)) s // h₀ • f = f}` and `{g : ZMod (2^r * k) → Fin s // Surjective g}`
+    -- Bijection between `{f : q24 (2 * (2^r * k)) s // h₀ • f = f}` and `{g : ZMod (2^r * k) → Fin s // Surjective g}`
     let SurjHalf := { g : ZMod (2 ^ r * k) → Fin s // Function.Surjective g }
     have hcard_fix :
-        Fintype.card { f : EvenSurjZMod (2 * (2 ^ r * k)) s // h₀ • f = f } =
+        Fintype.card { f : q24 (2 * (2 ^ r * k)) s // h₀ • f = f } =
           Fintype.card SurjHalf := by
       let φ : ZMod (2 * (2 ^ r * k)) →+* ZMod (2 ^ r * k) :=
         ZMod.castHom (dvd_mul_left (2 ^ r * k) 2) (ZMod (2 ^ r * k))
@@ -629,7 +630,7 @@ private lemma Teven_gauss_congruence {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
             fun x => congrFun (congrArg Subtype.val hfix) x
           let g : ZMod (2 ^ r * k) → Fin s := fun y => f (y.val : ZMod (2 * (2 ^ r * k)))
           have hg_eq : ∀ x, f x = g (φ x) := by
-            obtain ⟨g', hg'⟩ := periodic_factors_castHom (p := 2) (d := 2 ^ r * k) f hper
+            obtain ⟨g', hg'⟩ := q9 (p := 2) (d := 2 ^ r * k) f hper
             intro x
             have hgg' : ∀ y : ZMod (2 ^ r * k), g y = g' y := fun y => by
               dsimp only [g]
@@ -642,7 +643,7 @@ private lemma Teven_gauss_congruence {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
           exact ⟨φ x, by rw [← hg_eq x, hx]⟩
         invFun := fun ⟨g, hgsurj⟩ => by
           refine ⟨⟨fun x => g (φ x), hgsurj.comp hφ_surj, fun j => ?_⟩, ?_⟩
-          · rw [fiber_card_castHom (p := 2) (d := 2 ^ r * k) (by omega) g j]
+          · rw [q19 (p := 2) (d := 2 ^ r * k) (by omega) g j]
             exact even_two_mul _
           · apply Subtype.ext
             funext x
@@ -654,7 +655,7 @@ private lemma Teven_gauss_congruence {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
           funext x
           have hper : ∀ y : ZMod (2 * (2 ^ r * k)), f (y + ((2 ^ r * k : ℕ) : ZMod (2 * (2 ^ r * k)))) = f y :=
             fun y => congrFun (congrArg Subtype.val hfix) y
-          obtain ⟨g', hg'⟩ := periodic_factors_castHom (p := 2) (d := 2 ^ r * k) f hper
+          obtain ⟨g', hg'⟩ := q9 (p := 2) (d := 2 ^ r * k) f hper
           dsimp only
           rw [hg', hg' x]
           congr 1
@@ -666,13 +667,13 @@ private lemma Teven_gauss_congruence {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
           congr 1
           simp [φ]
       }
-    -- Split `SurjHalf` into `EvenSurjZMod (2^r * k) s` and `OddHalf`
+    -- Split `SurjHalf` into `q24 (2^r * k) s` and `OddHalf`
     let OddHalf := { g : ZMod (2 ^ r * k) → Fin s //
       Function.Surjective g ∧ ¬ ∀ j : Fin s, Even (Finset.univ.filter (fun x => g x = j)).card }
     have hsplit_half :
         Fintype.card SurjHalf =
-          Fintype.card (EvenSurjZMod (2 ^ r * k) s) + Fintype.card OddHalf := by
-      have heq1 : EvenSurjZMod (2 ^ r * k) s ≃
+          Fintype.card (q24 (2 ^ r * k) s) + Fintype.card OddHalf := by
+      have heq1 : q24 (2 ^ r * k) s ≃
           { g : SurjHalf // ∀ j : Fin s, Even (Finset.univ.filter (fun x => g.1 x = j)).card } :=
         { toFun := fun ⟨g, h1, h2⟩ => ⟨⟨g, h1⟩, h2⟩
           invFun := fun ⟨⟨g, h1⟩, h2⟩ => ⟨g, h1, h2⟩
@@ -715,7 +716,7 @@ private lemma Teven_gauss_congruence {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
           g ((x + Multiplicative.toAdd a) + Multiplicative.toAdd b)
         rw [toAdd_mul, add_assoc])
     }
-    have hdvd2 := zmod_action_prime_pow_dvd (α := OddHalf)
+    have hdvd2 := q7 (α := OddHalf)
       (M := 2 ^ r * k) (p := 2) (e := r) (t := k) hp hr hk rfl
     dsimp only at hdvd2
     let h₁ : Multiplicative (ZMod (2 ^ r * k)) :=
@@ -737,7 +738,7 @@ private lemma Teven_gauss_congruence {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
         dsimp only [f']
         rw [map_add, map_natCast]
         exact hper (eZ x)
-      obtain ⟨g', hg'⟩ := periodic_factors_castHom (p := 2) (d := 2 ^ (r - 1) * k) f' hper'
+      obtain ⟨g', hg'⟩ := q9 (p := 2) (d := 2 ^ (r - 1) * k) f' hper'
       have hcard_eq :
           (Finset.univ.filter (fun x : ZMod (2 ^ r * k) => g x = j)).card =
           (Finset.univ.filter (fun x : ZMod (2 * (2 ^ (r - 1) * k)) =>
@@ -755,13 +756,13 @@ private lemma Teven_gauss_congruence {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
           simp only [Finset.mem_filter, Finset.mem_univ, true_and]
           have : f' (eZ.symm y) = j := by simpa [f'] using hy
           rwa [hg'] at this
-      rw [hcard_eq, fiber_card_castHom (p := 2) (d := 2 ^ (r - 1) * k) (by omega) g' j]
+      rw [hcard_eq, q19 (p := 2) (d := 2 ^ (r - 1) * k) (by omega) g' j]
       exact even_two_mul _
     rw [hfix_empty, Nat.sub_zero] at hdvd2
-    have hcard_half_eq : Fintype.card (EvenSurjZMod (2 ^ r * k) s) = Teven (2 ^ (r - 1) * k) s := by
+    have hcard_half_eq : Fintype.card (q24 (2 ^ r * k) s) = q33 (2 ^ (r - 1) * k) s := by
       have hmul2 : 2 ^ r * k = 2 * (2 ^ (r - 1) * k) := by
         rw [← mul_assoc, ← pow_succ', Nat.sub_add_cancel hr]
-      rw [← card_EvenSurjZMod (2 ^ (r - 1) * k) s]
+      rw [← q20 (2 ^ (r - 1) * k) s]
       let eZ : ZMod (2 ^ r * k) ≃ ZMod (2 * (2 ^ (r - 1) * k)) :=
         (ZMod.ringEquivCongr hmul2).toEquiv
       apply Fintype.card_congr
@@ -789,13 +790,13 @@ private lemma Teven_gauss_congruence {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
         left_inv := fun ⟨g, _, _⟩ => Subtype.ext (funext fun y => by simp)
         right_inv := fun ⟨g, _, _⟩ => Subtype.ext (funext fun x => by simp)
       }
-    -- Combine: `2^r ∣ Teven (2^r * k) s - card SurjHalf` and `card SurjHalf = Teven (2^(r-1) * k) s + card OddHalf`
-    have hdvd1' : 2 ^ r ∣ Fintype.card (EvenSurjZMod (2 * (2 ^ r * k)) s) -
-        Fintype.card { f : EvenSurjZMod (2 * (2 ^ r * k)) s // h₀ • f = f } :=
+    -- Combine: `2^r ∣ q33 (2^r * k) s - card SurjHalf` and `card SurjHalf = q33 (2^(r-1) * k) s + card OddHalf`
+    have hdvd1' : 2 ^ r ∣ Fintype.card (q24 (2 * (2 ^ r * k)) s) -
+        Fintype.card { f : q24 (2 * (2 ^ r * k)) s // h₀ • f = f } :=
       dvd_trans (pow_dvd_pow 2 (Nat.le_succ r)) hdvd1
-    rw [card_EvenSurjZMod, hcard_fix, hsplit_half, hcard_half_eq] at hdvd1'
-    have hle1 : Teven (2 ^ (r - 1) * k) s + Fintype.card OddHalf ≤ Teven (2 ^ r * k) s := by
-      rw [← hcard_half_eq, ← hsplit_half, ← hcard_fix, ← card_EvenSurjZMod]
+    rw [q20, hcard_fix, hsplit_half, hcard_half_eq] at hdvd1'
+    have hle1 : q33 (2 ^ (r - 1) * k) s + Fintype.card OddHalf ≤ q33 (2 ^ r * k) s := by
+      rw [← hcard_half_eq, ← hsplit_half, ← hcard_fix, ← q20]
       exact Fintype.card_subtype_le _
     obtain ⟨q1, hq1⟩ := hdvd1'
     obtain ⟨q2, hq2⟩ := hdvd2
@@ -803,18 +804,18 @@ private lemma Teven_gauss_congruence {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
     push_cast
     zify [hle1] at hq1
     linarith
-  · -- Case `p` odd: `M = p^r * (2 * k)`, fixed points of `+ (2 * p^(r-1) * k)` are in bijection with `EvenSurjZMod (2 * p^(r-1) * k) s`
+  · -- Case `p` odd: `M = p^r * (2 * k)`, fixed points of `+ (2 * p^(r-1) * k)` are in bijection with `q24 (2 * p^(r-1) * k) s`
     have hp_odd : Odd p := hp.odd_of_ne_two hp2
     have hM_odd : 2 * (p ^ r * k) = p ^ r * (2 * k) := by ring
-    have hdvd := zmod_action_prime_pow_dvd (α := EvenSurjZMod (2 * (p ^ r * k)) s)
+    have hdvd := q7 (α := q24 (2 * (p ^ r * k)) s)
       (M := 2 * (p ^ r * k)) (p := p) (e := r) (t := 2 * k) hp hr (by omega) hM_odd
     dsimp only at hdvd
     let h₀ : Multiplicative (ZMod (2 * (p ^ r * k))) :=
       Multiplicative.ofAdd ((p ^ (r - 1) * (2 * k) : ℕ) : ZMod (2 * (p ^ r * k)))
     have hd_eq : p ^ (r - 1) * (2 * k) = 2 * (p ^ (r - 1) * k) := by ring
     have hcard_fix :
-        Fintype.card { f : EvenSurjZMod (2 * (p ^ r * k)) s // h₀ • f = f } =
-          Fintype.card (EvenSurjZMod (2 * (p ^ (r - 1) * k)) s) := by
+        Fintype.card { f : q24 (2 * (p ^ r * k)) s // h₀ • f = f } =
+          Fintype.card (q24 (2 * (p ^ (r - 1) * k)) s) := by
       let d := 2 * (p ^ (r - 1) * k)
       haveI hne_pd : NeZero (p * d) := ⟨by dsimp only [d]; rw [← hM_eq]; exact hne1.out⟩
       let eZ : ZMod (2 * (p ^ r * k)) ≃+* ZMod (p * d) := ZMod.ringEquivCongr hM_eq
@@ -838,7 +839,7 @@ private lemma Teven_gauss_congruence {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
             refine ⟨eZ.symm z, ?_, by simp⟩
             simp only [Finset.mem_filter, Finset.mem_univ, true_and, ψ]
             simpa using hz
-        rw [h1, fiber_card_castHom (p := p) (d := d) hp.pos g j]
+        rw [h1, q19 (p := p) (d := d) hp.pos g j]
       apply Fintype.card_congr
       refine {
         toFun := fun ⟨⟨f, hsurj, heven⟩, hfix⟩ => by
@@ -855,7 +856,7 @@ private lemma Teven_gauss_congruence {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
             exact hper (eZ.symm z)
           let g : ZMod d → Fin s := fun y => f (eZ.symm (y.val : ZMod (p * d)))
           have hg_eq : ∀ x, f x = g (ψ x) := by
-            obtain ⟨g', hg'⟩ := periodic_factors_castHom (p := p) (d := d) f' hper'
+            obtain ⟨g', hg'⟩ := q9 (p := p) (d := d) f' hper'
             intro x
             have hgg' : ∀ y : ZMod d, g y = g' y := fun y => by
               change f' (y.val : ZMod (p * d)) = g' y
@@ -900,7 +901,7 @@ private lemma Teven_gauss_congruence {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
           let f' : ZMod (p * d) → Fin s := fun z => f (eZ.symm z)
           have hper' : ∀ z : ZMod (p * d), f' (z + ((d : ℕ) : ZMod (p * d))) = f' z := by
             intro z; dsimp only [f']; rw [map_add, map_natCast]; exact hper (eZ.symm z)
-          obtain ⟨g', hg'⟩ := periodic_factors_castHom (p := p) (d := d) f' hper'
+          obtain ⟨g', hg'⟩ := q9 (p := p) (d := d) f' hper'
           dsimp only
           change f' ((ψ x).val : ZMod (p * d)) = f x
           rw [hg']
@@ -915,46 +916,46 @@ private lemma Teven_gauss_congruence {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
           congr 1
           simp [ψ, φ]
       }
-    have hle : Teven (p ^ (r - 1) * k) s ≤ Teven (p ^ r * k) s := by
-      rw [← card_EvenSurjZMod, ← card_EvenSurjZMod, ← hcard_fix]
+    have hle : q33 (p ^ (r - 1) * k) s ≤ q33 (p ^ r * k) s := by
+      rw [← q20, ← q20, ← hcard_fix]
       exact Fintype.card_subtype_le _
-    rw [card_EvenSurjZMod, hcard_fix, card_EvenSurjZMod] at hdvd
+    rw [q20, hcard_fix, q20] at hdvd
     obtain ⟨q, hq⟩ := hdvd
     refine ⟨(q : ℤ), ?_⟩
     push_cast
     zify [hle] at hq
     linarith
 
-private lemma u255928_gauss_congruence (m : ℤ) {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r) (hk : 1 ≤ k) :
+private lemma q10 (m : ℤ) {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r) (hk : 1 ≤ k) :
     (p ^ r : ℤ) ∣ u255928 m (p ^ r * k) - u255928 m (p ^ (r - 1) * k) := by
-  rw [u255928_eq_sum_Teven, u255928_eq_sum_Teven]
+  rw [q13, q13]
   have hle : p ^ (r - 1) * k ≤ p ^ r * k :=
     Nat.mul_le_mul_right k (Nat.pow_le_pow_right hp.pos (by omega))
   have hext :
-      (∑ s ∈ Finset.range (p ^ (r - 1) * k + 1), m ^ s * (Teven (p ^ (r - 1) * k) s : ℤ)) =
-      ∑ s ∈ Finset.range (p ^ r * k + 1), m ^ s * (Teven (p ^ (r - 1) * k) s : ℤ) := by
+      (∑ s ∈ Finset.range (p ^ (r - 1) * k + 1), m ^ s * (q33 (p ^ (r - 1) * k) s : ℤ)) =
+      ∑ s ∈ Finset.range (p ^ r * k + 1), m ^ s * (q33 (p ^ (r - 1) * k) s : ℤ) := by
     apply Finset.sum_subset (Finset.range_mono (by omega))
     intro s _ hnot
     have hgt : p ^ (r - 1) * k < s := by simp only [Finset.mem_range, not_lt] at hnot; omega
-    rw [Teven_eq_zero_of_lt hgt]
+    rw [q17 hgt]
     simp
   rw [hext, ← Finset.sum_sub_distrib]
   apply Finset.dvd_sum
   intro s _
   rw [← mul_sub]
-  exact dvd_mul_of_dvd_right (Teven_gauss_congruence hp hr hk s) _
+  exact dvd_mul_of_dvd_right (q12 hp hr hk s) _
 
 /-! ## Step 3: Möbius inversion and divisibility `d ∣ ∑_{e ∣ d} μ(d / e) * u(e)` -/
 
 open scoped ArithmeticFunction.Moebius
 
-private def mobSum (m : ℤ) (d : ℕ) : ℤ :=
+private def q31 (m : ℤ) (d : ℕ) : ℤ :=
   ∑ e ∈ d.divisors, μ (d / e) * u255928 m e
 
-private lemma prime_pow_dvd_mobSum (m : ℤ) {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
+private lemma q14 (m : ℤ) {p r k : ℕ} (hp : p.Prime) (hr : 1 ≤ r)
     (hk : 1 ≤ k) (hcop : ¬ p ∣ k) :
-    (p ^ r : ℤ) ∣ mobSum m (p ^ r * k) := by
-  unfold mobSum
+    (p ^ r : ℤ) ∣ q31 m (p ^ r * k) := by
+  unfold q31
   have hcop_nat : Nat.Coprime (p ^ r) k := (hp.coprime_iff_not_dvd.mpr hcop).pow_left r
   have hmul_div :
       (∑ e ∈ (p ^ r * k).divisors, μ ((p ^ r * k) / e) * u255928 m e) =
@@ -1050,10 +1051,10 @@ private lemma prime_pow_dvd_mobSum (m : ℤ) {p r k : ℕ} (hp : p.Prime) (hr : 
   apply Finset.dvd_sum
   intro b hb
   have hbpos : 1 ≤ b := Nat.pos_of_mem_divisors hb
-  exact dvd_mul_of_dvd_right (u255928_gauss_congruence m hp (by omega) hbpos) _
+  exact dvd_mul_of_dvd_right (q10 m hp (by omega) hbpos) _
 
-private lemma dvd_mobSum (m : ℤ) (d : ℕ) (hd : 1 ≤ d) :
-    (d : ℤ) ∣ mobSum m d := by
+private lemma q27 (m : ℤ) (d : ℕ) (hd : 1 ≤ d) :
+    (d : ℤ) ∣ q31 m d := by
   have hprod : (d : ℤ) = ∏ q ∈ d.primeFactors, ((q ^ d.factorization q : ℕ) : ℤ) := by
     conv_lhs => rw [← Nat.prod_factorization_pow_eq_self (show d ≠ 0 by omega)]
     push_cast
@@ -1085,22 +1086,22 @@ private lemma dvd_mobSum (m : ℤ) (d : ℕ) (hd : 1 ≤ d) :
         rw [hd_eq', pow_succ]; exact mul_dvd_mul_left (q ^ e) hqk
       have hle := (hqp.pow_dvd_iff_le_factorization (by omega : d ≠ 0)).mp hqe1
       omega
-    change ((q ^ e : ℕ) : ℤ) ∣ mobSum m d
+    change ((q ^ e : ℕ) : ℤ) ∣ q31 m d
     rw [hd_eq']
-    simpa [Nat.cast_pow] using prime_pow_dvd_mobSum m hqp he hk'_pos hq_ndvd
+    simpa [Nat.cast_pow] using q14 m hqp he hk'_pos hq_ndvd
 
-private def c255928 (m : ℤ) (d : ℕ) : ℤ :=
-  mobSum m d / (d : ℤ)
+private def q30 (m : ℤ) (d : ℕ) : ℤ :=
+  q31 m d / (d : ℤ)
 
-private lemma sum_divisors_c255928 (m : ℤ) (n : ℕ) (hn : 1 ≤ n) :
-    ∑ d ∈ n.divisors, (d : ℤ) * c255928 m d = u255928 m n := by
-  have hmul : ∀ d ∈ n.divisors, (d : ℤ) * c255928 m d = mobSum m d := by
+private lemma q15 (m : ℤ) (n : ℕ) (hn : 1 ≤ n) :
+    ∑ d ∈ n.divisors, (d : ℤ) * q30 m d = u255928 m n := by
+  have hmul : ∀ d ∈ n.divisors, (d : ℤ) * q30 m d = q31 m d := by
     intro d hd
     have hdpos : 1 ≤ d := Nat.pos_of_mem_divisors hd
-    unfold c255928
-    exact Int.mul_ediv_cancel' (dvd_mobSum m d hdpos)
+    unfold q30
+    exact Int.mul_ediv_cancel' (q27 m d hdpos)
   rw [Finset.sum_congr rfl hmul]
-  unfold mobSum
+  unfold q31
   have hswap :
       (∑ d ∈ n.divisors, ∑ e ∈ d.divisors, μ (d / e) * u255928 m e) =
       ∑ e ∈ n.divisors, u255928 m e * ∑ t ∈ (n / e).divisors, μ t := by
@@ -1181,14 +1182,14 @@ private lemma sum_divisors_c255928 (m : ℤ) (n : ℕ) (hn : 1 ≤ n) :
 
 /-! ## Step 4: Finite Euler product `E_N ∈ ℤ⟦X⟧` and matching with `expSeries255928 m` -/
 
-private noncomputable def geomPS (d : ℕ) : PowerSeries ℤ :=
-  PowerSeries.mk fun n => if d ∣ n then 1 else 0
+private noncomputable def q32 (d : ℕ) : PowerSeries ℤ :=
+  mk fun n => if d ∣ n then 1 else 0
 
-private lemma one_sub_X_pow_mul_geomPS (d : ℕ) (hd : 1 ≤ d) :
-    (1 - PowerSeries.X ^ d : PowerSeries ℤ) * geomPS d = 1 := by
+private lemma q11 (d : ℕ) (hd : 1 ≤ d) :
+    (1 - X ^ d : PowerSeries ℤ) * q32 d = 1 := by
   ext n
-  rw [sub_mul, one_mul, map_sub, PowerSeries.coeff_X_pow_mul']
-  simp only [geomPS, PowerSeries.coeff_mk, PowerSeries.coeff_one]
+  rw [sub_mul, one_mul, map_sub, coeff_X_pow_mul']
+  simp only [q32, coeff_mk, coeff_one]
   by_cases hn0 : n = 0
   · subst hn0
     have hnot : ¬ d ≤ 0 := by omega
@@ -1214,83 +1215,83 @@ private lemma one_sub_X_pow_mul_geomPS (d : ℕ) (hd : 1 ≤ d) :
       have hndvd : ¬ d ∣ n := fun h => hle (Nat.le_of_dvd (by omega) h)
       simp [hndvd]
 
-private noncomputable def eulerFactor (d : ℕ) (c : ℤ) : PowerSeries ℤ :=
-  if 0 ≤ c then (geomPS d) ^ c.toNat else (1 - PowerSeries.X ^ d) ^ (-c).toNat
+private noncomputable def q26 (d : ℕ) (c : ℤ) : PowerSeries ℤ :=
+  if 0 ≤ c then (q32 d) ^ c.toNat else (1 - X ^ d) ^ (-c).toNat
 
-private noncomputable def eulerFinProd (m : ℤ) (N : ℕ) : PowerSeries ℤ :=
-  ∏ d ∈ Finset.Icc 1 N, eulerFactor d (c255928 m d)
+private noncomputable def q25 (m : ℤ) (N : ℕ) : PowerSeries ℤ :=
+  ∏ d ∈ Finset.Icc 1 N, q26 d (q30 m d)
 
-private lemma constantCoeff_geomPS (d : ℕ) :
-    PowerSeries.constantCoeff (geomPS d) = 1 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
-  simp [geomPS]
+private lemma q16 (d : ℕ) :
+    constantCoeff (q32 d) = 1 := by
+  rw [← coeff_zero_eq_constantCoeff_apply]
+  simp [q32]
 
-private lemma constantCoeff_eulerFactor (d : ℕ) (hd : 1 ≤ d) (c : ℤ) :
-    PowerSeries.constantCoeff (eulerFactor d c) = 1 := by
-  unfold eulerFactor
+private lemma q8 (d : ℕ) (hd : 1 ≤ d) (c : ℤ) :
+    constantCoeff (q26 d c) = 1 := by
+  unfold q26
   split_ifs
-  · rw [map_pow, constantCoeff_geomPS, one_pow]
-  · rw [map_pow, map_sub, map_one, map_pow, PowerSeries.constantCoeff_X,
+  · rw [map_pow, q16, one_pow]
+  · rw [map_pow, map_sub, map_one, map_pow, constantCoeff_X,
       zero_pow (by omega), sub_zero, one_pow]
 
-private lemma constantCoeff_eulerFinProd (m : ℤ) (N : ℕ) :
-    PowerSeries.constantCoeff (eulerFinProd m N) = 1 := by
-  unfold eulerFinProd
+private lemma q4 (m : ℤ) (N : ℕ) :
+    constantCoeff (q25 m N) = 1 := by
+  unfold q25
   rw [map_prod]
   apply Finset.prod_eq_one
   intro d hd
-  exact constantCoeff_eulerFactor d (Finset.mem_Icc.mp hd).1 _
+  exact q8 d (Finset.mem_Icc.mp hd).1 _
 
-private noncomputable def toQ : PowerSeries ℤ →+* PowerSeries ℚ :=
-  PowerSeries.map (Int.castRingHom ℚ)
+private noncomputable def q34 : PowerSeries ℤ →+* PowerSeries ℚ :=
+  map (Int.castRingHom ℚ)
 
-private lemma derivative_toQ_eulerFactor (d : ℕ) (hd : 1 ≤ d) (c : ℤ) :
-    PowerSeries.X * PowerSeries.derivative ℚ (toQ (eulerFactor d c)) =
+private lemma q5 (d : ℕ) (hd : 1 ≤ d) (c : ℤ) :
+    X * derivative ℚ (q34 (q26 d c)) =
       (((d : ℤ) * c : ℤ) : ℚ) •
-        (PowerSeries.X ^ d * toQ (geomPS d) * toQ (eulerFactor d c)) := by
-  have hinv : (1 - PowerSeries.X ^ d : PowerSeries ℚ) * toQ (geomPS d) = 1 := by
-    have h := congrArg toQ (one_sub_X_pow_mul_geomPS d hd)
-    simpa [toQ] using h
-  have hderiv_base : PowerSeries.X * PowerSeries.derivative ℚ (1 - PowerSeries.X ^ d : PowerSeries ℚ) =
-      -((d : ℚ) • PowerSeries.X ^ d) := by
-    rw [map_sub, Derivation.map_one_eq_zero, zero_sub, PowerSeries.derivative_pow,
-      PowerSeries.derivative_X, mul_one]
-    have hX : PowerSeries.X * (PowerSeries.X ^ (d - 1) : PowerSeries ℚ) = PowerSeries.X ^ d := by
+        (X ^ d * q34 (q32 d) * q34 (q26 d c)) := by
+  have hinv : (1 - X ^ d : PowerSeries ℚ) * q34 (q32 d) = 1 := by
+    have h := congrArg q34 (q11 d hd)
+    simpa [q34] using h
+  have hderiv_base : X * derivative ℚ (1 - X ^ d : PowerSeries ℚ) =
+      -((d : ℚ) • X ^ d) := by
+    rw [map_sub, Derivation.map_one_eq_zero, zero_sub, derivative_pow,
+      derivative_X, mul_one]
+    have hX : X * (X ^ (d - 1) : PowerSeries ℚ) = X ^ d := by
       rw [← pow_succ', Nat.sub_add_cancel hd]
     calc
-      PowerSeries.X * -((d : PowerSeries ℚ) * PowerSeries.X ^ (d - 1))
-          = -((d : PowerSeries ℚ) * (PowerSeries.X * PowerSeries.X ^ (d - 1))) := by ring
-      _ = -((d : PowerSeries ℚ) * PowerSeries.X ^ d) := by rw [hX]
-      _ = -((d : ℚ) • PowerSeries.X ^ d) := by rw [Algebra.smul_def]; simp
-  have hderiv_geom : PowerSeries.X * PowerSeries.derivative ℚ (toQ (geomPS d)) =
-      (d : ℚ) • (PowerSeries.X ^ d * toQ (geomPS d) * toQ (geomPS d)) := by
-    have h0 := congrArg (fun s => PowerSeries.X * PowerSeries.derivative ℚ s) hinv
+      X * -((d : PowerSeries ℚ) * X ^ (d - 1))
+          = -((d : PowerSeries ℚ) * (X * X ^ (d - 1))) := by ring
+      _ = -((d : PowerSeries ℚ) * X ^ d) := by rw [hX]
+      _ = -((d : ℚ) • X ^ d) := by rw [Algebra.smul_def]; simp
+  have hderiv_geom : X * derivative ℚ (q34 (q32 d)) =
+      (d : ℚ) • (X ^ d * q34 (q32 d) * q34 (q32 d)) := by
+    have h0 := congrArg (fun s => X * derivative ℚ s) hinv
     rw [Derivation.map_one_eq_zero, mul_zero, Derivation.leibniz] at h0
-    have h1 := congrArg (fun s => toQ (geomPS d) * s) h0
+    have h1 := congrArg (fun s => q34 (q32 d) * s) h0
     simp only [mul_zero, mul_add] at h1
     have hterm1 :
-        toQ (geomPS d) * (PowerSeries.X * (((1 : PowerSeries ℚ) - PowerSeries.X ^ d) • PowerSeries.derivative ℚ (toQ (geomPS d)))) =
-        PowerSeries.X * PowerSeries.derivative ℚ (toQ (geomPS d)) := by
+        q34 (q32 d) * (X * (((1 : PowerSeries ℚ) - X ^ d) • derivative ℚ (q34 (q32 d)))) =
+        X * derivative ℚ (q34 (q32 d)) := by
       simp only [smul_eq_mul]
       calc
-        toQ (geomPS d) * (PowerSeries.X * (((1 : PowerSeries ℚ) - PowerSeries.X ^ d) * PowerSeries.derivative ℚ (toQ (geomPS d))))
-            = ((1 - PowerSeries.X ^ d) * toQ (geomPS d)) * (PowerSeries.X * PowerSeries.derivative ℚ (toQ (geomPS d))) := by ring
-        _ = PowerSeries.X * PowerSeries.derivative ℚ (toQ (geomPS d)) := by rw [hinv, one_mul]
+        q34 (q32 d) * (X * (((1 : PowerSeries ℚ) - X ^ d) * derivative ℚ (q34 (q32 d))))
+            = ((1 - X ^ d) * q34 (q32 d)) * (X * derivative ℚ (q34 (q32 d))) := by ring
+        _ = X * derivative ℚ (q34 (q32 d)) := by rw [hinv, one_mul]
     have hterm2 :
-        toQ (geomPS d) * (PowerSeries.X * (toQ (geomPS d) • PowerSeries.derivative ℚ ((1 : PowerSeries ℚ) - PowerSeries.X ^ d))) =
-        -((d : ℚ) • (PowerSeries.X ^ d * toQ (geomPS d) * toQ (geomPS d))) := by
+        q34 (q32 d) * (X * (q34 (q32 d) • derivative ℚ ((1 : PowerSeries ℚ) - X ^ d))) =
+        -((d : ℚ) • (X ^ d * q34 (q32 d) * q34 (q32 d))) := by
       simp only [smul_eq_mul]
       calc
-        toQ (geomPS d) * (PowerSeries.X * (toQ (geomPS d) * PowerSeries.derivative ℚ (1 - PowerSeries.X ^ d)))
-            = (toQ (geomPS d) * toQ (geomPS d)) * (PowerSeries.X * PowerSeries.derivative ℚ (1 - PowerSeries.X ^ d)) := by ring
-        _ = (toQ (geomPS d) * toQ (geomPS d)) * -((d : ℚ) • PowerSeries.X ^ d) := by rw [hderiv_base]
-        _ = -((d : ℚ) • (PowerSeries.X ^ d * toQ (geomPS d) * toQ (geomPS d))) := by
+        q34 (q32 d) * (X * (q34 (q32 d) * derivative ℚ (1 - X ^ d)))
+            = (q34 (q32 d) * q34 (q32 d)) * (X * derivative ℚ (1 - X ^ d)) := by ring
+        _ = (q34 (q32 d) * q34 (q32 d)) * -((d : ℚ) • X ^ d) := by rw [hderiv_base]
+        _ = -((d : ℚ) • (X ^ d * q34 (q32 d) * q34 (q32 d))) := by
               rw [mul_neg, mul_smul_comm]; congr 2; ring
     rw [hterm1, hterm2] at h1
     exact eq_of_sub_eq_zero (by simpa [sub_eq_add_neg] using h1)
-  unfold eulerFactor
+  unfold q26
   split_ifs with hc
-  · rw [map_pow, PowerSeries.derivative_pow]
+  · rw [map_pow, derivative_pow]
     cases hk_eq : c.toNat with
     | zero =>
       have hc0 : c = 0 := by omega
@@ -1299,66 +1300,66 @@ private lemma derivative_toQ_eulerFactor (d : ℕ) (hd : 1 ≤ d) (c : ℤ) :
       have hk_cast : ((k + 1 : ℕ) : ℚ) = (c : ℚ) := by
         have : ((k + 1 : ℕ) : ℤ) = c := by rw [← hk_eq]; exact Int.toNat_of_nonneg hc
         exact_mod_cast this
-      have hpow : (toQ (geomPS d)) ^ (k + 1) = toQ (geomPS d) * (toQ (geomPS d)) ^ k := pow_succ' _ _
+      have hpow : (q34 (q32 d)) ^ (k + 1) = q34 (q32 d) * (q34 (q32 d)) ^ k := pow_succ' _ _
       simp only [Nat.add_sub_cancel]
       calc
-        PowerSeries.X * (((k + 1 : ℕ) : PowerSeries ℚ) * (toQ (geomPS d)) ^ k *
-            PowerSeries.derivative ℚ (toQ (geomPS d)))
-            = ((k + 1 : ℕ) : ℚ) • ((toQ (geomPS d)) ^ k *
-                (PowerSeries.X * PowerSeries.derivative ℚ (toQ (geomPS d)))) := by
+        X * (((k + 1 : ℕ) : PowerSeries ℚ) * (q34 (q32 d)) ^ k *
+            derivative ℚ (q34 (q32 d)))
+            = ((k + 1 : ℕ) : ℚ) • ((q34 (q32 d)) ^ k *
+                (X * derivative ℚ (q34 (q32 d)))) := by
               rw [Algebra.smul_def]; simp only [map_natCast]; ring
-        _ = ((k + 1 : ℕ) : ℚ) • ((toQ (geomPS d)) ^ k *
-              ((d : ℚ) • (PowerSeries.X ^ d * toQ (geomPS d) * toQ (geomPS d)))) := by
+        _ = ((k + 1 : ℕ) : ℚ) • ((q34 (q32 d)) ^ k *
+              ((d : ℚ) • (X ^ d * q34 (q32 d) * q34 (q32 d)))) := by
               rw [hderiv_geom]
-        _ = (((d : ℤ) * c : ℤ) : ℚ) • (PowerSeries.X ^ d * toQ (geomPS d) * (toQ (geomPS d)) ^ (k + 1)) := by
+        _ = (((d : ℤ) * c : ℤ) : ℚ) • (X ^ d * q34 (q32 d) * (q34 (q32 d)) ^ (k + 1)) := by
               rw [mul_smul_comm, smul_smul, hk_cast]
               push_cast
               rw [mul_comm (c : ℚ) (d : ℚ)]
               congr 1
               rw [hpow]; ring
-  · have htoQ_base : toQ (1 - PowerSeries.X ^ d) = (1 - PowerSeries.X ^ d : PowerSeries ℚ) := by
-      simp [toQ]
-    rw [map_pow, htoQ_base, PowerSeries.derivative_pow]
+  · have htoQ_base : q34 (1 - X ^ d) = (1 - X ^ d : PowerSeries ℚ) := by
+      simp [q34]
+    rw [map_pow, htoQ_base, derivative_pow]
     cases hk_eq : (-c).toNat with
     | zero => omega
     | succ k =>
       have hk_cast : ((k + 1 : ℕ) : ℚ) = -(c : ℚ) := by
         have : ((k + 1 : ℕ) : ℤ) = -c := by rw [← hk_eq]; exact Int.toNat_of_nonneg (by omega)
         exact_mod_cast this
-      have hpow : (1 - PowerSeries.X ^ d : PowerSeries ℚ) ^ (k + 1) =
-          (1 - PowerSeries.X ^ d) * (1 - PowerSeries.X ^ d) ^ k := pow_succ' _ _
+      have hpow : (1 - X ^ d : PowerSeries ℚ) ^ (k + 1) =
+          (1 - X ^ d) * (1 - X ^ d) ^ k := pow_succ' _ _
       simp only [Nat.add_sub_cancel]
       calc
-        PowerSeries.X * (((k + 1 : ℕ) : PowerSeries ℚ) * (1 - PowerSeries.X ^ d) ^ k *
-            PowerSeries.derivative ℚ (1 - PowerSeries.X ^ d))
-            = ((k + 1 : ℕ) : ℚ) • ((1 - PowerSeries.X ^ d) ^ k *
-                (PowerSeries.X * PowerSeries.derivative ℚ (1 - PowerSeries.X ^ d))) := by
+        X * (((k + 1 : ℕ) : PowerSeries ℚ) * (1 - X ^ d) ^ k *
+            derivative ℚ (1 - X ^ d))
+            = ((k + 1 : ℕ) : ℚ) • ((1 - X ^ d) ^ k *
+                (X * derivative ℚ (1 - X ^ d))) := by
               rw [Algebra.smul_def]; simp only [map_natCast]; ring
-        _ = ((k + 1 : ℕ) : ℚ) • ((1 - PowerSeries.X ^ d) ^ k * -((d : ℚ) • PowerSeries.X ^ d)) := by
+        _ = ((k + 1 : ℕ) : ℚ) • ((1 - X ^ d) ^ k * -((d : ℚ) • X ^ d)) := by
               rw [hderiv_base]
-        _ = -(((k + 1 : ℕ) : ℚ) * (d : ℚ)) • (PowerSeries.X ^ d * (1 - PowerSeries.X ^ d) ^ k) := by
+        _ = -(((k + 1 : ℕ) : ℚ) * (d : ℚ)) • (X ^ d * (1 - X ^ d) ^ k) := by
               rw [mul_neg, mul_smul_comm, smul_neg, smul_smul, neg_smul]; congr 2; ring
-        _ = (((d : ℤ) * c : ℤ) : ℚ) • (PowerSeries.X ^ d * toQ (geomPS d) * (1 - PowerSeries.X ^ d) ^ (k + 1)) := by
+        _ = (((d : ℤ) * c : ℤ) : ℚ) • (X ^ d * q34 (q32 d) * (1 - X ^ d) ^ (k + 1)) := by
               rw [hk_cast]
               push_cast
               have hcoef : -(-(c : ℚ) * (d : ℚ)) = (d : ℚ) * (c : ℚ) := by ring
               rw [hcoef]
               congr 1
               calc
-                PowerSeries.X ^ d * (1 - PowerSeries.X ^ d) ^ k
-                    = PowerSeries.X ^ d * ((1 - PowerSeries.X ^ d) * toQ (geomPS d)) * (1 - PowerSeries.X ^ d) ^ k := by
+                X ^ d * (1 - X ^ d) ^ k
+                    = X ^ d * ((1 - X ^ d) * q34 (q32 d)) * (1 - X ^ d) ^ k := by
                       rw [hinv, mul_one]
-                _ = PowerSeries.X ^ d * toQ (geomPS d) * ((1 - PowerSeries.X ^ d) * (1 - PowerSeries.X ^ d) ^ k) := by ring
-                _ = PowerSeries.X ^ d * toQ (geomPS d) * (1 - PowerSeries.X ^ d) ^ (k + 1) := by rw [← hpow]
+                _ = X ^ d * q34 (q32 d) * ((1 - X ^ d) * (1 - X ^ d) ^ k) := by ring
+                _ = X ^ d * q34 (q32 d) * (1 - X ^ d) ^ (k + 1) := by rw [← hpow]
 
-private lemma derivative_toQ_eulerFinProd (m : ℤ) (N : ℕ) :
-    PowerSeries.X * PowerSeries.derivative ℚ (toQ (eulerFinProd m N)) =
+private lemma q3 (m : ℤ) (N : ℕ) :
+    X * derivative ℚ (q34 (q25 m N)) =
       (∑ d ∈ Finset.Icc 1 N,
-        (((d : ℤ) * c255928 m d : ℤ) : ℚ) • (PowerSeries.X ^ d * toQ (geomPS d))) *
-        toQ (eulerFinProd m N) := by
-  unfold eulerFinProd
+        (((d : ℤ) * q30 m d : ℤ) : ℚ) • (X ^ d * q34 (q32 d))) *
+        q34 (q25 m N) := by
+  unfold q25
   induction N with
-  | zero => simp [toQ]
+  | zero => simp [q34]
   | succ N ih =>
     have hIcc : Finset.Icc 1 (N + 1) = insert (N + 1) (Finset.Icc 1 N) := by
       ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
@@ -1367,135 +1368,135 @@ private lemma derivative_toQ_eulerFinProd (m : ℤ) (N : ℕ) :
     simp only [smul_eq_mul]
     rw [Finset.sum_insert hnot, add_mul]
     have h1 :
-        PowerSeries.X * (toQ (eulerFactor (N + 1) (c255928 m (N + 1))) *
-          PowerSeries.derivative ℚ (toQ (∏ d ∈ Finset.Icc 1 N, eulerFactor d (c255928 m d)))) =
+        X * (q34 (q26 (N + 1) (q30 m (N + 1))) *
+          derivative ℚ (q34 (∏ d ∈ Finset.Icc 1 N, q26 d (q30 m d)))) =
         (∑ d ∈ Finset.Icc 1 N,
-          (((d : ℤ) * c255928 m d : ℤ) : ℚ) • (PowerSeries.X ^ d * toQ (geomPS d))) *
-          (toQ (eulerFactor (N + 1) (c255928 m (N + 1))) *
-            toQ (∏ d ∈ Finset.Icc 1 N, eulerFactor d (c255928 m d))) := by
+          (((d : ℤ) * q30 m d : ℤ) : ℚ) • (X ^ d * q34 (q32 d))) *
+          (q34 (q26 (N + 1) (q30 m (N + 1))) *
+            q34 (∏ d ∈ Finset.Icc 1 N, q26 d (q30 m d))) := by
       calc
-        PowerSeries.X * (toQ (eulerFactor (N + 1) (c255928 m (N + 1))) *
-            PowerSeries.derivative ℚ (toQ (∏ d ∈ Finset.Icc 1 N, eulerFactor d (c255928 m d))))
-            = toQ (eulerFactor (N + 1) (c255928 m (N + 1))) *
-                (PowerSeries.X * PowerSeries.derivative ℚ
-                  (toQ (∏ d ∈ Finset.Icc 1 N, eulerFactor d (c255928 m d)))) := by ring
-        _ = toQ (eulerFactor (N + 1) (c255928 m (N + 1))) *
+        X * (q34 (q26 (N + 1) (q30 m (N + 1))) *
+            derivative ℚ (q34 (∏ d ∈ Finset.Icc 1 N, q26 d (q30 m d))))
+            = q34 (q26 (N + 1) (q30 m (N + 1))) *
+                (X * derivative ℚ
+                  (q34 (∏ d ∈ Finset.Icc 1 N, q26 d (q30 m d)))) := by ring
+        _ = q34 (q26 (N + 1) (q30 m (N + 1))) *
               ((∑ d ∈ Finset.Icc 1 N,
-                (((d : ℤ) * c255928 m d : ℤ) : ℚ) • (PowerSeries.X ^ d * toQ (geomPS d))) *
-                toQ (∏ d ∈ Finset.Icc 1 N, eulerFactor d (c255928 m d))) := by rw [ih]
+                (((d : ℤ) * q30 m d : ℤ) : ℚ) • (X ^ d * q34 (q32 d))) *
+                q34 (∏ d ∈ Finset.Icc 1 N, q26 d (q30 m d))) := by rw [ih]
         _ = _ := by ring
     have h2 :
-        PowerSeries.X * (toQ (∏ d ∈ Finset.Icc 1 N, eulerFactor d (c255928 m d)) *
-          PowerSeries.derivative ℚ (toQ (eulerFactor (N + 1) (c255928 m (N + 1))))) =
-        ((((N + 1 : ℕ) : ℤ) * c255928 m (N + 1) : ℤ) : ℚ) •
-          (PowerSeries.X ^ (N + 1) * toQ (geomPS (N + 1))) *
-          (toQ (eulerFactor (N + 1) (c255928 m (N + 1))) *
-            toQ (∏ d ∈ Finset.Icc 1 N, eulerFactor d (c255928 m d))) := by
+        X * (q34 (∏ d ∈ Finset.Icc 1 N, q26 d (q30 m d)) *
+          derivative ℚ (q34 (q26 (N + 1) (q30 m (N + 1))))) =
+        ((((N + 1 : ℕ) : ℤ) * q30 m (N + 1) : ℤ) : ℚ) •
+          (X ^ (N + 1) * q34 (q32 (N + 1))) *
+          (q34 (q26 (N + 1) (q30 m (N + 1))) *
+            q34 (∏ d ∈ Finset.Icc 1 N, q26 d (q30 m d))) := by
       calc
-        PowerSeries.X * (toQ (∏ d ∈ Finset.Icc 1 N, eulerFactor d (c255928 m d)) *
-            PowerSeries.derivative ℚ (toQ (eulerFactor (N + 1) (c255928 m (N + 1)))))
-            = toQ (∏ d ∈ Finset.Icc 1 N, eulerFactor d (c255928 m d)) *
-                (PowerSeries.X * PowerSeries.derivative ℚ
-                  (toQ (eulerFactor (N + 1) (c255928 m (N + 1))))) := by ring
-        _ = toQ (∏ d ∈ Finset.Icc 1 N, eulerFactor d (c255928 m d)) *
-              (((((N + 1 : ℕ) : ℤ) * c255928 m (N + 1) : ℤ) : ℚ) •
-                (PowerSeries.X ^ (N + 1) * toQ (geomPS (N + 1)) *
-                  toQ (eulerFactor (N + 1) (c255928 m (N + 1))))) := by
-              rw [derivative_toQ_eulerFactor (N + 1) (by omega)]
+        X * (q34 (∏ d ∈ Finset.Icc 1 N, q26 d (q30 m d)) *
+            derivative ℚ (q34 (q26 (N + 1) (q30 m (N + 1)))))
+            = q34 (∏ d ∈ Finset.Icc 1 N, q26 d (q30 m d)) *
+                (X * derivative ℚ
+                  (q34 (q26 (N + 1) (q30 m (N + 1))))) := by ring
+        _ = q34 (∏ d ∈ Finset.Icc 1 N, q26 d (q30 m d)) *
+              (((((N + 1 : ℕ) : ℤ) * q30 m (N + 1) : ℤ) : ℚ) •
+                (X ^ (N + 1) * q34 (q32 (N + 1)) *
+                  q34 (q26 (N + 1) (q30 m (N + 1))))) := by
+              rw [q5 (N + 1) (by omega)]
         _ = _ := by
               rw [mul_smul_comm, smul_mul_assoc]
               congr 1; ring
     rw [h1, h2, add_comm]
 
-private lemma derivative_expSeries255928 (m : ℤ) :
-    PowerSeries.X * PowerSeries.derivative ℚ (expSeries255928 m) =
-      (PowerSeries.mk fun n => if n = 0 then 0 else (u255928 m n : ℚ)) * expSeries255928 m := by
+private lemma q6 (m : ℤ) :
+    X * derivative ℚ (expSeries255928 m) =
+      (mk fun n => if n = 0 then 0 else (u255928 m n : ℚ)) * expSeries255928 m := by
   unfold expSeries255928
-  have hconst0 : PowerSeries.constantCoeff (logSeries255928 m) = 0 := by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+  have hconst0 : constantCoeff (logSeries255928 m) = 0 := by
+    rw [← coeff_zero_eq_constantCoeff_apply]
     simp [logSeries255928]
-  have hsubst : PowerSeries.HasSubst (logSeries255928 m) :=
-    PowerSeries.HasSubst.of_constantCoeff_zero' hconst0
-  rw [PowerSeries.derivative_subst hsubst, PowerSeries.derivative_exp]
+  have hsubst : HasSubst (logSeries255928 m) :=
+    HasSubst.of_constantCoeff_zero' hconst0
+  rw [derivative_subst hsubst, derivative_exp]
   have hXdlog :
-      PowerSeries.X * PowerSeries.derivative ℚ (logSeries255928 m) =
-        PowerSeries.mk fun n => if n = 0 then 0 else (u255928 m n : ℚ) := by
+      X * derivative ℚ (logSeries255928 m) =
+        mk fun n => if n = 0 then 0 else (u255928 m n : ℚ) := by
     ext n
     cases n with
     | zero => simp
     | succ n =>
-      rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative]
-      simp only [logSeries255928, PowerSeries.coeff_mk, show n + 1 ≠ 0 by omega, ↓reduceIte]
+      rw [coeff_succ_X_mul, coeff_derivative]
+      simp only [logSeries255928, coeff_mk, show n + 1 ≠ 0 by omega, ↓reduceIte]
       have hne : ((n + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
       push_cast at hne ⊢
       field_simp [hne]
   calc
-    PowerSeries.X * ((PowerSeries.exp ℚ).subst (logSeries255928 m) *
-        PowerSeries.derivative ℚ (logSeries255928 m))
-        = (PowerSeries.X * PowerSeries.derivative ℚ (logSeries255928 m)) *
-            (PowerSeries.exp ℚ).subst (logSeries255928 m) := by ring
-    _ = (PowerSeries.mk fun n => if n = 0 then 0 else (u255928 m n : ℚ)) *
-          (PowerSeries.exp ℚ).subst (logSeries255928 m) := by rw [hXdlog]
+    X * ((exp ℚ).subst (logSeries255928 m) *
+        derivative ℚ (logSeries255928 m))
+        = (X * derivative ℚ (logSeries255928 m)) *
+            (exp ℚ).subst (logSeries255928 m) := by ring
+    _ = (mk fun n => if n = 0 then 0 else (u255928 m n : ℚ)) *
+          (exp ℚ).subst (logSeries255928 m) := by rw [hXdlog]
 
-private lemma coeff_expSeries_eq_toQ_eulerFinProd (m : ℤ) (N : ℕ) :
-    ∀ n ≤ N, PowerSeries.coeff n (expSeries255928 m) =
-      PowerSeries.coeff n (toQ (eulerFinProd m N)) := by
+private lemma q0 (m : ℤ) (N : ℕ) :
+    ∀ n ≤ N, coeff n (expSeries255928 m) =
+      coeff n (q34 (q25 m N)) := by
   intro n
   induction n using Nat.strong_induction_on with
   | h n ih =>
     intro hnN
     cases n with
     | zero =>
-      rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_zero_eq_constantCoeff_apply]
-      have h1 : PowerSeries.constantCoeff (expSeries255928 m) = 1 := by
+      rw [coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply]
+      have h1 : constantCoeff (expSeries255928 m) = 1 := by
         unfold expSeries255928
-        have hconst0 : PowerSeries.constantCoeff (logSeries255928 m) = 0 := by
-          rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+        have hconst0 : constantCoeff (logSeries255928 m) = 0 := by
+          rw [← coeff_zero_eq_constantCoeff_apply]
           simp [logSeries255928]
-        rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply,
-          PowerSeries.coeff_subst' (PowerSeries.HasSubst.of_constantCoeff_zero' hconst0)]
+        rw [← coeff_zero_eq_constantCoeff_apply,
+          coeff_subst' (HasSubst.of_constantCoeff_zero' hconst0)]
         rw [finsum_eq_single _ 0]
         · simp
         · intro d hd
-          rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, map_pow, hconst0, zero_pow hd, smul_zero]
-      have h2 : PowerSeries.constantCoeff (toQ (eulerFinProd m N)) = 1 := by
-        rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, toQ, PowerSeries.coeff_map,
-          PowerSeries.coeff_zero_eq_constantCoeff_apply, constantCoeff_eulerFinProd, map_one]
+          rw [coeff_zero_eq_constantCoeff_apply, map_pow, hconst0, zero_pow hd, smul_zero]
+      have h2 : constantCoeff (q34 (q25 m N)) = 1 := by
+        rw [← coeff_zero_eq_constantCoeff_apply, q34, coeff_map,
+          coeff_zero_eq_constantCoeff_apply, q4, map_one]
       rw [h1, h2]
     | succ n =>
       -- Compare `coeff (n + 1)` of `X * derivative` on both sides!
-      have hL := congrArg (PowerSeries.coeff (n + 1)) (derivative_expSeries255928 m)
-      have hR := congrArg (PowerSeries.coeff (n + 1)) (derivative_toQ_eulerFinProd m N)
-      rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative] at hL hR
+      have hL := congrArg (coeff (n + 1)) (q6 m)
+      have hR := congrArg (coeff (n + 1)) (q3 m N)
+      rw [coeff_succ_X_mul, coeff_derivative] at hL hR
       have hrhs_eq :
-          PowerSeries.coeff (n + 1)
-            ((PowerSeries.mk fun k => if k = 0 then 0 else (u255928 m k : ℚ)) * expSeries255928 m) =
-          PowerSeries.coeff (n + 1)
+          coeff (n + 1)
+            ((mk fun k => if k = 0 then 0 else (u255928 m k : ℚ)) * expSeries255928 m) =
+          coeff (n + 1)
             ((∑ d ∈ Finset.Icc 1 N,
-              (((d : ℤ) * c255928 m d : ℤ) : ℚ) • (PowerSeries.X ^ d * toQ (geomPS d))) *
-              toQ (eulerFinProd m N)) := by
-        rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul]
+              (((d : ℤ) * q30 m d : ℤ) : ℚ) • (X ^ d * q34 (q32 d))) *
+              q34 (q25 m N)) := by
+        rw [coeff_mul, coeff_mul]
         rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-            (fun i j => PowerSeries.coeff i (PowerSeries.mk fun k => if k = 0 then 0 else (u255928 m k : ℚ)) *
-              PowerSeries.coeff j (expSeries255928 m)),
+            (fun i j => coeff i (mk fun k => if k = 0 then 0 else (u255928 m k : ℚ)) *
+              coeff j (expSeries255928 m)),
           Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-            (fun i j => PowerSeries.coeff i (∑ d ∈ Finset.Icc 1 N,
-              (((d : ℤ) * c255928 m d : ℤ) : ℚ) • (PowerSeries.X ^ d * toQ (geomPS d))) *
-              PowerSeries.coeff j (toQ (eulerFinProd m N)))]
+            (fun i j => coeff i (∑ d ∈ Finset.Icc 1 N,
+              (((d : ℤ) * q30 m d : ℤ) : ℚ) • (X ^ d * q34 (q32 d))) *
+              coeff j (q34 (q25 m N)))]
         apply Finset.sum_congr rfl
         intro i hi
         have hile : i ≤ n + 1 := by simp only [Finset.mem_range] at hi; omega
         cases i with
         | zero =>
-          simp only [PowerSeries.coeff_mk, ↓reduceIte, zero_mul, map_sum]
+          simp only [coeff_mk, ↓reduceIte, zero_mul, map_sum]
           have h0 :
               ∑ d ∈ Finset.Icc 1 N,
-                PowerSeries.coeff 0
-                  ((((d : ℤ) * c255928 m d : ℤ) : ℚ) • (PowerSeries.X ^ d * toQ (geomPS d))) = 0 := by
+                coeff 0
+                  ((((d : ℤ) * q30 m d : ℤ) : ℚ) • (X ^ d * q34 (q32 d))) = 0 := by
             apply Finset.sum_eq_zero
             intro d hd
             have hd1 : 1 ≤ d := (Finset.mem_Icc.mp hd).1
-            rw [map_smul, smul_eq_mul, PowerSeries.coeff_X_pow_mul']
+            rw [map_smul, smul_eq_mul, coeff_X_pow_mul']
             have hnot : ¬ d ≤ 0 := by omega
             simp [hnot]
           rw [h0, zero_mul]
@@ -1503,22 +1504,22 @@ private lemma coeff_expSeries_eq_toQ_eulerFinProd (m : ℤ) (N : ℕ) :
           have hlt : n + 1 - (i + 1) < n + 1 := by omega
           rw [ih (n + 1 - (i + 1)) hlt (by omega)]
           congr 1
-          simp only [PowerSeries.coeff_mk, show i + 1 ≠ 0 by omega, ↓reduceIte, map_sum]
+          simp only [coeff_mk, show i + 1 ≠ 0 by omega, ↓reduceIte, map_sum]
           have hcoeff_log :
               (∑ d ∈ Finset.Icc 1 N,
-                PowerSeries.coeff (i + 1)
-                  ((((d : ℤ) * c255928 m d : ℤ) : ℚ) • (PowerSeries.X ^ d * toQ (geomPS d)))) =
-              ∑ d ∈ (i + 1).divisors, (((d : ℤ) * c255928 m d : ℤ) : ℚ) := by
+                coeff (i + 1)
+                  ((((d : ℤ) * q30 m d : ℤ) : ℚ) • (X ^ d * q34 (q32 d)))) =
+              ∑ d ∈ (i + 1).divisors, (((d : ℤ) * q30 m d : ℤ) : ℚ) := by
             have hterm : ∀ d ∈ Finset.Icc 1 N,
-                PowerSeries.coeff (i + 1)
-                  ((((d : ℤ) * c255928 m d : ℤ) : ℚ) • (PowerSeries.X ^ d * toQ (geomPS d))) =
-                if d ∣ i + 1 then (((d : ℤ) * c255928 m d : ℤ) : ℚ) else 0 := by
+                coeff (i + 1)
+                  ((((d : ℤ) * q30 m d : ℤ) : ℚ) • (X ^ d * q34 (q32 d))) =
+                if d ∣ i + 1 then (((d : ℤ) * q30 m d : ℤ) : ℚ) else 0 := by
               intro d hd
               have hd1 : 1 ≤ d := (Finset.mem_Icc.mp hd).1
-              rw [map_smul, smul_eq_mul, PowerSeries.coeff_X_pow_mul']
+              rw [map_smul, smul_eq_mul, coeff_X_pow_mul']
               by_cases hle : d ≤ i + 1
               · rw [if_pos hle]
-                simp only [toQ, PowerSeries.coeff_map, geomPS, PowerSeries.coeff_mk]
+                simp only [q34, coeff_map, q32, coeff_mk]
                 have hiff : d ∣ i + 1 - d ↔ d ∣ i + 1 := by
                   constructor
                   · rintro ⟨q, hq⟩
@@ -1549,21 +1550,21 @@ private lemma coeff_expSeries_eq_toQ_eulerFinProd (m : ℤ) (N : ℕ) :
                 exact ⟨⟨hd1, by omega⟩, hdvd⟩
             · intro d _; rfl
           rw [hcoeff_log]
-          have hsum := sum_divisors_c255928 m (i + 1) (by omega)
+          have hsum := q15 m (i + 1) (by omega)
           have hcast := congrArg (Int.cast (R := ℚ)) hsum
           simpa using hcast.symm
-      have heq_mul : PowerSeries.coeff (n + 1) (expSeries255928 m) * ((n : ℚ) + 1) =
-          PowerSeries.coeff (n + 1) (toQ (eulerFinProd m N)) * ((n : ℚ) + 1) := by
+      have heq_mul : coeff (n + 1) (expSeries255928 m) * ((n : ℚ) + 1) =
+          coeff (n + 1) (q34 (q25 m N)) * ((n : ℚ) + 1) := by
         rw [hL, hrhs_eq, ← hR]
       have hne : ((n : ℚ) + 1) ≠ 0 := by positivity
       exact mul_right_cancel₀ hne heq_mul
 
 private lemma main_proof :
-    ∀ (m : ℤ) (n : ℕ), ∃ z : ℤ, PowerSeries.coeff n (expSeries255928 m) = (z : ℚ) := by
+    ∀ (m : ℤ) (n : ℕ), ∃ z : ℤ, coeff n (expSeries255928 m) = (z : ℚ) := by
   intro m n
-  refine ⟨PowerSeries.coeff n (eulerFinProd m n), ?_⟩
-  rw [coeff_expSeries_eq_toQ_eulerFinProd m n n le_rfl]
-  simp [toQ]
+  refine ⟨coeff n (q25 m n), ?_⟩
+  rw [q0 m n n le_rfl]
+  simp [q34]
 
 end OMA.P_oeis_a255928
 

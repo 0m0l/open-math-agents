@@ -1,6 +1,7 @@
 import OMAStatements.S_oeis_a207385
-import Mathlib
 
+-- The interval counting argument is retained from the merged proof.
+-- The logarithmic estimates use direct comparisons of adjacent ratios.
 namespace OMA.P_oeis_a207385
 
 open OMA.S_oeis_a207385 Set
@@ -26,92 +27,62 @@ private theorem prime_span (n : ℕ) : primeTerms n + 2 ≤ primeTerms (n + 2) :
 
 private noncomputable def ratio (x : ℝ) : ℝ := x / Real.log x
 
-private theorem ratio_derivative {x : ℝ} (hx : 1 < x) :
-    HasDerivAt ratio ((Real.log x - 1) / Real.log x ^ 2) x := by
-  have h0 : x ≠ 0 := by linarith
-  have hl := (Real.log_pos hx).ne'
-  have hd := (hasDerivAt_id x).div (Real.hasDerivAt_log h0) hl
-  change HasDerivAt ratio ((1 * Real.log x - x * x⁻¹) / Real.log x ^ 2) x at hd
-  rw [one_mul, mul_inv_cancel₀ h0] at hd
-  exact hd
+private theorem ratio_increasing : MonotoneOn ratio (Ici 3) := by
+  intro x hx y hy hxy
+  have hx' : (3 : ℝ) ≤ x := hx
+  have hy' : (3 : ℝ) ≤ y := hy
+  have hex := Real.exp_one_lt_three.le
+  have h := Real.log_div_self_antitoneOn (hex.trans hx') (hex.trans hy') hxy
+  have hp : ∀ z : ℝ, 3 ≤ z → 0 < Real.log z / z := fun z hz =>
+    div_pos (Real.log_pos (by linarith)) (by linarith)
+  simpa [ratio, inv_div] using (inv_le_inv₀ (hp x hx') (hp y hy')).2 h
 
-private theorem ratio_bounds {x : ℝ} (hx : 2 ≤ x) :
-    -(1 : ℝ) < (Real.log x - 1) / Real.log x ^ 2 ∧
-    (Real.log x - 1) / Real.log x ^ 2 < 1 := by
-  have hl := Real.log_le_log (by norm_num : (0 : ℝ) < 2) hx
-  have htwo : (2 / 3 : ℝ) < Real.log x := by linarith [Real.log_two_gt_d9]
-  have hs : 0 < Real.log x ^ 2 := pow_pos (Real.log_pos (by linarith)) 2
-  constructor
-  · apply (lt_div_iff₀ hs).2
-    nlinarith [sq_nonneg (Real.log x - 2 / 3)]
-  · apply (div_lt_iff₀ hs).2
-    nlinarith [sq_nonneg (Real.log x - 1 / 2)]
-
-private theorem plus_increasing : StrictMonoOn (fun x : ℝ => x + ratio x) (Ici 2) := by
-  apply strictMonoOn_of_deriv_pos (convex_Ici _)
-  · intro x hx
-    have hx' : 1 < x := by have : 2 ≤ x := hx; linarith
-    exact ((hasDerivAt_id x).add (ratio_derivative hx')).continuousAt.continuousWithinAt
-  · intro x hx
-    rw [interior_Ici] at hx
-    have hx' : 2 < x := hx
-    have h := (hasDerivAt_id x).add (ratio_derivative (by linarith : 1 < x))
-    change 0 < deriv (id + ratio) x
-    rw [h.deriv]
-    linarith [(ratio_bounds hx'.le).1]
-
-private theorem minus_increasing : StrictMonoOn (fun x : ℝ => x - ratio x) (Ici 2) := by
-  apply strictMonoOn_of_deriv_pos (convex_Ici _)
-  · intro x hx
-    have hx' : 1 < x := by have : 2 ≤ x := hx; linarith
-    exact ((hasDerivAt_id x).sub (ratio_derivative hx')).continuousAt.continuousWithinAt
-  · intro x hx
-    rw [interior_Ici] at hx
-    have hx' : 2 < x := hx
-    have h := (hasDerivAt_id x).sub (ratio_derivative (by linarith : 1 < x))
-    change 0 < deriv (id - ratio) x
-    rw [h.deriv]
-    linarith [(ratio_bounds hx'.le).2]
-
-private theorem ratio_increasing : StrictMonoOn ratio (Ici 3) := by
-  apply strictMonoOn_of_deriv_pos (convex_Ici _)
-  · intro x hx
-    have hx' : 1 < x := by have : 3 ≤ x := hx; linarith
-    exact (ratio_derivative hx').continuousAt.continuousWithinAt
-  · intro x hx
-    rw [interior_Ici] at hx
-    have hx' : 3 < x := hx
-    have hl := Real.log_le_log (by norm_num : (0 : ℝ) < 3) hx'.le
-    have h := ratio_derivative (by linarith : 1 < x)
-    rw [h.deriv]
-    have hlog : 1 < Real.log x := by linarith [Real.log_three_gt_d9]
-    exact div_pos (by linarith) (pow_pos (by linarith) 2)
-
-private theorem log_strict : StrictMonoOn logTerms (Ici 1) := by
-  intro i hi j hj hij
-  have hiR : (1 : ℝ) ≤ (i : ℝ) := by exact_mod_cast (show 1 ≤ i from hi)
-  have hjR : (1 : ℝ) ≤ (j : ℝ) := by exact_mod_cast (show 1 ≤ j from hj)
-  have hijR : (i : ℝ) < (j : ℝ) := by exact_mod_cast hij
-  have h := plus_increasing
-    (show (i : ℝ) + 1 ∈ Ici (2 : ℝ) from by change 2 ≤ (i : ℝ) + 1; linarith)
-    (show (j : ℝ) + 1 ∈ Ici (2 : ℝ) from by change 2 ≤ (j : ℝ) + 1; linarith)
-    (by linarith : (i : ℝ) + 1 < (j : ℝ) + 1)
-  change (i : ℝ) + 1 + ratio ((i : ℝ) + 1) < (j : ℝ) + 1 + ratio ((j : ℝ) + 1) at h
-  unfold ratio at h
+private theorem log_mono_after {i j : ℕ} (hi : 2 ≤ i) (hij : i < j) :
+    logTerms i < logTerms j := by
+  have hi' : (2 : ℝ) ≤ i := by exact_mod_cast hi
+  have hij' : (i : ℝ) < j := by exact_mod_cast hij
+  have h := ratio_increasing (show (i : ℝ)+1 ∈ Ici 3 from by change 3 ≤ (i : ℝ)+1; linarith)
+    (show (j : ℝ)+1 ∈ Ici 3 from by change 3 ≤ (j : ℝ)+1; linarith)
+    (by linarith : (i : ℝ)+1 ≤ (j : ℝ)+1)
   unfold logTerms
+  unfold ratio at h
   linarith
 
+private theorem log_strict : StrictMonoOn logTerms (Ici 1) := by
+  intro i hi j _ hij
+  by_cases h : 2 ≤ i
+  · exact log_mono_after h hij
+  · have he : i = 1 := by have hi' : 1 ≤ i := hi; omega
+    subst i
+    have hb : logTerms 1 < logTerms 2 := by
+      have h₂ : (2 : ℝ) / Real.log 2 < 3 := by
+        apply (div_lt_iff₀ (Real.log_pos (by norm_num))).2
+        linarith [Real.log_two_gt_d9]
+      have h₃ : (2 : ℝ) < 3 / Real.log 3 := by
+        apply (lt_div_iff₀ (Real.log_pos (by norm_num))).2
+        linarith [Real.log_three_lt_d9]
+      norm_num [logTerms]; linarith
+    obtain rfl | hlt := eq_or_lt_of_le (show 2 ≤ j by omega)
+    · exact hb
+    · exact hb.trans (log_mono_after le_rfl hlt)
+
 private theorem log_step {n : ℕ} (hn : 1 ≤ n) : logTerms (n + 1) ≤ logTerms n + 2 := by
-  have hnR : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  have h := minus_increasing
-    (show (n : ℝ) + 1 ∈ Ici (2 : ℝ) from by change 2 ≤ (n : ℝ) + 1; linarith)
-    (show (n : ℝ) + 2 ∈ Ici (2 : ℝ) from by change 2 ≤ (n : ℝ) + 2; linarith)
-    (by linarith : (n : ℝ) + 1 < (n : ℝ) + 2)
-  change (n : ℝ) + 1 - ratio ((n : ℝ) + 1) < (n : ℝ) + 2 - ratio ((n : ℝ) + 2) at h
-  unfold ratio at h
-  push_cast [logTerms]
-  have heq : (n : ℝ) + 1 + 1 = (n : ℝ) + 2 := by ring
-  rw [heq]
+  have h : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hp : 0 < Real.log ((n : ℝ) + 1) := Real.log_pos (by linarith)
+  have hlog : Real.log ((n : ℝ) + 1) ≤ Real.log ((n : ℝ) + 2) :=
+    Real.log_le_log (by linarith) (by linarith)
+  have hm : (1 : ℝ) ≤ Real.log ((n : ℝ) + 2) :=
+    (by linarith [Real.log_three_gt_d9] : (1 : ℝ) ≤ Real.log 3).trans
+      (Real.log_le_log (by norm_num) (by linarith))
+  have hb := div_le_div_of_nonneg_left (by linarith : 0 ≤ (n : ℝ)+1) hp hlog
+  have hc : (1 : ℝ) / Real.log ((n : ℝ)+2) ≤ 1 := by
+    apply (div_le_iff₀ (hp.trans_le hlog)).2
+    simpa using hm
+  simp only [logTerms, Nat.cast_add, Nat.cast_one]
+  rw [show (n : ℝ)+1+1 = (n : ℝ)+2 by ring]
+  have hs : ((n : ℝ)+2) / Real.log ((n : ℝ)+2) =
+      ((n : ℝ)+1) / Real.log ((n : ℝ)+2) + 1 / Real.log ((n : ℝ)+2) := by
+    rw [← add_div]; congr 1; ring
   linarith
 
 private theorem log_span {n : ℕ} (hn : 1 ≤ n) : logTerms n + 2 ≤ logTerms (n + 2) := by
@@ -128,7 +99,7 @@ private theorem log_span {n : ℕ} (hn : 1 ≤ n) : logTerms n + 2 ≤ logTerms 
     have hm := ratio_increasing
       (show (n : ℝ) + 1 ∈ Ici (3 : ℝ) from by change 3 ≤ (n : ℝ) + 1; linarith)
       (show (n : ℝ) + 3 ∈ Ici (3 : ℝ) from by change 3 ≤ (n : ℝ) + 3; linarith)
-      (by linarith : (n : ℝ) + 1 < (n : ℝ) + 3)
+      (by linarith : (n : ℝ) + 1 ≤ (n : ℝ) + 3)
     unfold ratio at hm
     push_cast [logTerms]
     have heq : (n : ℝ) + 2 + 1 = (n : ℝ) + 3 := by ring

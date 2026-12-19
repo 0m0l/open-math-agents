@@ -1,473 +1,361 @@
 import OMAStatements.S_mo_66524
-import Mathlib
 
-/-!
-Proof outline. Write α = v⬝Av, w = tv - Av and, for t ≠ α, B = A + (t-α)⁻¹ w wᵀ, so Bv = tv.
-For the quadratic forms q_A(x) = x⬝Ax - t x⬝x and q_B, one has q_B(x) = q_A(x) + (w⬝x)²/(t-α)
-and q_A(y + (β - (w⬝y)/(t-α)) v) = q_B(y) + β²(α-t). The number of eigenvalues on one side of t
-is the largest dimension of a subspace on which the corresponding signed form is negative
-(spectral theorem). Comparing these subspaces gives the exact inertia shift by one in the
-direction of the sign of α - t. A symmetric rank-one H is c uuᵀ; the eigenvector equation forces
-H = (t-α)⁻¹ wwᵀ when t ≠ α, and Av = tv with u ⊥ v when t = α. In the latter case the matrix
-determinant lemma (adjugate form, via the fraction field of ℝ[X]) identifies the characteristic
-polynomial of A + c uuᵀ with the secular polynomial.
--/
+namespace OMA.S_mo_66524
+open Matrix Polynomial Finset
 
-open Matrix Polynomial Finset OMA.S_mo_66524
+private def scalarQ (d : ℝ) : QuadraticForm ℝ ℝ := d • QuadraticMap.sq
 
-namespace MO66524
+private lemma scalarQ_apply (d x : ℝ) : scalarQ d x = d * x ^ 2 := by
+  simp [scalarQ,QuadraticMap.sq,pow_two]
 
-
-
-noncomputable def Q {n : ℕ} (A : Mat n) (t : ℝ) (x : Vec n) : ℝ :=
-  x ⬝ᵥ (A *ᵥ x) - t * (x ⬝ᵥ x)
-
-lemma isHerm {n : ℕ} {A : Mat n} (hA : A.IsSymm) : A.IsHermitian := by
-  unfold Matrix.IsHermitian
-  rw [conjTranspose_eq_transpose_of_trivial]; exact hA
-
-lemma Q_diag {n : ℕ} (A U : Mat n) (d : Fin n → ℝ) (hU : U * Uᵀ = 1)
-    (hA : A = U * diagonal d * Uᵀ) (t : ℝ) (x : Vec n) :
-    Q A t x = ∑ i, (d i - t) * ((Uᵀ *ᵥ x) i)^2 := by
-  subst hA
-  have h1 : x ⬝ᵥ ((U * diagonal d * Uᵀ) *ᵥ x) = (Uᵀ *ᵥ x) ⬝ᵥ (diagonal d *ᵥ (Uᵀ *ᵥ x)) := by
-    rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec, ← mulVec_transpose]
-  have h2 : x ⬝ᵥ x = (Uᵀ *ᵥ x) ⬝ᵥ (Uᵀ *ᵥ x) := by
-    have : x ⬝ᵥ x = x ⬝ᵥ ((U * Uᵀ) *ᵥ x) := by rw [hU, one_mulVec]
-    rw [this, ← mulVec_mulVec, dotProduct_mulVec, ← mulVec_transpose]
-  unfold Q
-  rw [h1, h2]
-  simp only [dotProduct, mulVec_diagonal, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  ring
-
-lemma spec {n : ℕ} {A : Mat n} (hA : A.IsHermitian) :
-    let U : Mat n := (hA.eigenvectorUnitary : Mat n)
-    U * Uᵀ = 1 ∧ Uᵀ * U = 1 ∧ A = U * diagonal hA.eigenvalues * Uᵀ := by
-  intro U
-  have hsU : (star U) = Uᵀ := by
-    rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
-  refine ⟨?_, ?_, ?_⟩
-  · rw [← hsU]; exact Matrix.mem_unitaryGroup_iff.mp hA.eigenvectorUnitary.2
-  · rw [← hsU]; exact Matrix.mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.2
-  · have := hA.spectral_theorem
-    rw [Unitary.conjStarAlgAut_apply] at this
-    rw [← hsU]
-    simpa [RCLike.ofReal_real_eq_id] using this
-
-
-noncomputable def cnt {n : ℕ} (A : Mat n) (t ε : ℝ) : ℕ :=
-  (A.charpoly.roots.filter (fun r => ε * (r - t) < 0)).card
-
-lemma cnt_eq {n : ℕ} {A : Mat n} (hA : A.IsHermitian) (t ε : ℝ) :
-    cnt A t ε = Fintype.card {i // ε * (hA.eigenvalues i - t) < 0} := by
-  unfold cnt
-  rw [hA.roots_charpoly_eq_eigenvalues, Multiset.filter_map, Multiset.card_map,
-    Fintype.card_subtype]
-  simp [RCLike.ofReal_real_eq_id]
-  rfl
-
-lemma eps_Q {n : ℕ} {A : Mat n} (hA : A.IsHermitian) (t ε : ℝ) (x : Vec n) :
-    ε * Q A t x = ∑ i, ε * (hA.eigenvalues i - t) *
-      ((((hA.eigenvectorUnitary : Mat n))ᵀ *ᵥ x) i)^2 := by
-  obtain ⟨h1, -, h3⟩ := spec hA
-  rw [Q_diag A _ _ h1 h3, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => by ring
-
-lemma bound {n : ℕ} {A : Mat n} (hA : A.IsHermitian) (t ε : ℝ)
-    {E : Type*} [AddCommGroup E] [Module ℝ E] [FiniteDimensional ℝ E] (f : E →ₗ[ℝ] Vec n)
-    (hf : ∀ e, e ≠ 0 → ε * Q A t (f e) < 0) : Module.finrank ℝ E ≤ cnt A t ε := by
-  set U : Mat n := (hA.eigenvectorUnitary : Mat n)
-  let P : Fin n → Prop := fun i => ε * (hA.eigenvalues i - t) < 0
-  let h : E →ₗ[ℝ] ({i // P i} → ℝ) :=
-    (LinearMap.funLeft ℝ ℝ (Subtype.val : {i // P i} → Fin n)) ∘ₗ (Uᵀ.mulVecLin ∘ₗ f)
-  have hinj : Function.Injective h := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro e he
-    by_contra hne
-    have hlt := hf e hne
-    rw [eps_Q hA] at hlt
-    refine absurd hlt (not_lt.mpr (Finset.sum_nonneg fun i _ => ?_))
-    by_cases hi : P i
-    · have : (Uᵀ *ᵥ f e) i = 0 := congrFun he ⟨i, hi⟩
-      simp [U, this]
-    · exact mul_nonneg (not_lt.mp hi) (sq_nonneg _)
-  have := LinearMap.finrank_le_finrank_of_injective hinj
-  rw [cnt_eq hA]
-  simpa using this
-
-lemma achieve {n : ℕ} {A : Mat n} (hA : A.IsHermitian) (t ε : ℝ) :
-    ∃ f : (Fin (cnt A t ε) → ℝ) →ₗ[ℝ] Vec n, ∀ e, e ≠ 0 → ε * Q A t (f e) < 0 := by
-  obtain ⟨h1, h2, h3⟩ := spec hA
-  set U : Mat n := (hA.eigenvectorUnitary : Mat n)
-  let P : Fin n → Prop := fun i => ε * (hA.eigenvalues i - t) < 0
+private lemma sig_prod_scalar {E : Type} [AddCommGroup E] [Module ℝ E] [FiniteDimensional ℝ E]
+    (Q : QuadraticForm ℝ E) (d : ℝ) :
+    sigNeg (Q.prod (scalarQ d)) = sigNeg Q + (if d < 0 then 1 else 0) ∧
+    sigPos (Q.prod (scalarQ d)) = sigPos Q + (if 0 < d then 1 else 0) := by
   classical
-  let ext : ({i // P i} → ℝ) →ₗ[ℝ] (Fin n → ℝ) :=
-    LinearMap.pi (fun i => if h : P i then LinearMap.proj (R := ℝ) (φ := fun _ : {i // P i} => ℝ) ⟨i, h⟩ else 0)
-  let eqv : (Fin (cnt A t ε) → ℝ) ≃ₗ[ℝ] ({i // P i} → ℝ) :=
-    LinearEquiv.funCongrLeft ℝ ℝ (Fintype.equivFinOfCardEq (cnt_eq hA t ε).symm)
-  refine ⟨U.mulVecLin ∘ₗ ext ∘ₗ eqv.toLinearMap, fun e he => ?_⟩
-  set c := eqv e
-  have hc : c ≠ 0 := by
-    intro h0; apply he; simpa [c] using congrArg eqv.symm h0
-  obtain ⟨j, hj⟩ : ∃ j, c j ≠ 0 := by
-    by_contra hh; push Not at hh; exact hc (funext hh)
-  rw [eps_Q hA]
-  have hy : Uᵀ *ᵥ (U.mulVecLin ∘ₗ ext ∘ₗ eqv.toLinearMap) e = ext c := by
-    simp [c, mulVec_mulVec, h2]
-  rw [hy]
-  have hext : ∀ i, ext c i = if h : P i then c ⟨i, h⟩ else 0 := by
-    intro i; by_cases h : P i <;> simp [ext, h]
-  calc ∑ i, ε * (hA.eigenvalues i - t) * (ext c i)^2
-      < ∑ _i : Fin n, (0:ℝ) := by
-        refine Finset.sum_lt_sum (fun i _ => ?_) ⟨j.1, Finset.mem_univ _, ?_⟩
-        · rw [hext]; by_cases h : P i
-          · simp only [h, dite_true]; exact mul_nonpos_of_nonpos_of_nonneg h.le (sq_nonneg _)
-          · simp [h]
-        · rw [hext]; simp only [j.2, dite_true]
-          exact mul_neg_of_neg_of_pos j.2 (by positivity)
-    _ = 0 := by simp
-
-
-def dotL {n : ℕ} (w : Vec n) : Vec n →ₗ[ℝ] ℝ where
-  toFun x := w ⬝ᵥ x
-  map_add' x y := dotProduct_add w x y
-  map_smul' r x := by simp [dotProduct_smul]
-
-lemma Q_shift {n : ℕ} {A : Mat n} (hA : A.IsSymm) (v : Vec n) (hv : v ⬝ᵥ v = 1) (t δ : ℝ)
-    (x : Vec n) :
-    Q A t (x + δ • v) = Q A t x - 2 * δ * ((t • v - A *ᵥ v) ⬝ᵥ x) +
-      δ^2 * (v ⬝ᵥ (A *ᵥ v) - t) := by
-  have hs : v ⬝ᵥ (A *ᵥ x) = (A *ᵥ v) ⬝ᵥ x := by
-    rw [dotProduct_mulVec, ← mulVec_transpose, hA.eq]
-  have hs2 : x ⬝ᵥ (A *ᵥ v) = (A *ᵥ v) ⬝ᵥ x := dotProduct_comm _ _
-  unfold Q
-  simp only [mulVec_add, mulVec_smul, add_dotProduct, dotProduct_add, smul_dotProduct,
-    dotProduct_smul, sub_dotProduct, smul_eq_mul, hs, hs2, hv]
-  rw [dotProduct_comm v x]
-  ring
-
-lemma vvm' {n : ℕ} (w x : Vec n) : vecMulVec w w *ᵥ x = (w ⬝ᵥ x) • w := by
-  ext i
-  simp [vecMulVec, mulVec, dotProduct, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun j _ => by ring
-
-lemma vvm {n : ℕ} (w x : Vec n) : x ⬝ᵥ (vecMulVec w w *ᵥ x) = (w ⬝ᵥ x)^2 := by
-  rw [vvm', dotProduct_smul, smul_eq_mul, dotProduct_comm x w, sq]
-
-lemma Q_update {n : ℕ} (A : Mat n) (t c : ℝ) (w x : Vec n) :
-    Q (A + c • vecMulVec w w) t x = Q A t x + c * (w ⬝ᵥ x)^2 := by
-  unfold Q
-  rw [add_mulVec, dotProduct_add, smul_mulVec, dotProduct_smul, vvm, smul_eq_mul]
-  ring
-
-
-lemma symm_update {n : ℕ} {A : Mat n} (hA : A.IsSymm) (c : ℝ) (w : Vec n) :
-    (A + c • vecMulVec w w).IsSymm := by
-  refine hA.add (Matrix.IsSymm.smul ?_ c)
-  unfold Matrix.IsSymm; rw [transpose_vecMulVec]
-
-lemma key {n : ℕ} {A : Mat n} (hA : A.IsSymm) (v : Vec n) (hv : v ⬝ᵥ v = 1) (t : ℝ)
-    (ht : t ≠ v ⬝ᵥ (A *ᵥ v)) (y : Vec n) (β : ℝ) :
-    Q A t (y + (β - (t - v ⬝ᵥ (A *ᵥ v))⁻¹ * ((t • v - A *ᵥ v) ⬝ᵥ y)) • v) =
-      Q (A + (t - v ⬝ᵥ (A *ᵥ v))⁻¹ • vecMulVec (t • v - A *ᵥ v) (t • v - A *ᵥ v)) t y +
-        β^2 * (v ⬝ᵥ (A *ᵥ v) - t) := by
-  rw [Q_shift hA v hv, Q_update]
-  set c := (t - v ⬝ᵥ (A *ᵥ v))⁻¹
-  set p := (t • v - A *ᵥ v) ⬝ᵥ y
-  have hc : c * (t - v ⬝ᵥ (A *ᵥ v)) = 1 := inv_mul_cancel₀ (sub_ne_zero.mpr ht)
-  linear_combination (2*β*p - c*p^2) * hc
-
-lemma shift {n : ℕ} {A : Mat n} (hA : A.IsSymm) (v : Vec n) (hv : v ⬝ᵥ v = 1) (t : ℝ)
-    (ht : t ≠ v ⬝ᵥ (A *ᵥ v)) (ε : ℝ) (hε : ε = 1 ∨ ε = -1) :
-    cnt A t ε = cnt (A + (t - v ⬝ᵥ (A *ᵥ v))⁻¹ • vecMulVec (t • v - A *ᵥ v) (t • v - A *ᵥ v)) t ε
-      + (if ε * (v ⬝ᵥ (A *ᵥ v) - t) < 0 then 1 else 0) := by
-  set α := v ⬝ᵥ (A *ᵥ v)
-  set w := t • v - A *ᵥ v
-  set c := (t - α)⁻¹
-  set B := A + c • vecMulVec w w
-  have hB : B.IsSymm := symm_update hA c w
-  have hAh := isHerm hA
-  have hBh := isHerm hB
-  have hc : c * (t - α) = 1 := inv_mul_cancel₀ (sub_ne_zero.mpr ht)
-  have hε2 : ε * ε = 1 := by rcases hε with h | h <;> subst h <;> norm_num
-  set s := ε * (α - t)
-  have hs0 : s ≠ 0 := by
-    have : α - t ≠ 0 := sub_ne_zero.mpr (Ne.symm ht)
-    exact mul_ne_zero (fun h => by simp [h] at hε2) this
-  -- the map y ↦ y - c (w⬝y) v + β v
-  let g : Vec n × ℝ →ₗ[ℝ] Vec n :=
-    LinearMap.fst ℝ (Vec n) ℝ + (LinearMap.snd ℝ (Vec n) ℝ - c • (dotL w ∘ₗ LinearMap.fst ℝ (Vec n) ℝ)).smulRight v
-  have hg : ∀ y β, g (y, β) = y + (β - c * (w ⬝ᵥ y)) • v := by
-    intro y β; simp [g, dotL]
-  have hgQ : ∀ y β, ε * Q A t (g (y, β)) = ε * Q B t y + β^2 * s := by
-    intro y β; rw [hg, key hA v hv t ht]; ring
-  -- lower bound for cnt A
-  have hge : cnt B t ε + (if s < 0 then 1 else 0) ≤ cnt A t ε := by
-    obtain ⟨fB, hfB⟩ := achieve hBh t ε
-    by_cases hneg : s < 0
-    · rw [if_pos hneg]
-      let F := g ∘ₗ (LinearMap.prodMap fB LinearMap.id)
-      have := bound hAh t ε F (fun e he => by
-        obtain ⟨e1, β⟩ := e
-        change ε * Q A t (g (fB e1, β)) < 0
-        rw [hgQ]
-        by_cases he1 : e1 = 0
-        · have hβ : β ≠ 0 := by rintro rfl; exact he (by simp [he1])
-          have : Q B t (fB e1) = 0 := by simp [he1, Q]
-          rw [this, mul_zero, zero_add]
-          exact mul_neg_of_pos_of_neg (by positivity) hneg
-        · have := hfB e1 he1
-          nlinarith [sq_nonneg β])
-      simpa [Module.finrank_prod] using this
-    · rw [if_neg hneg, add_zero]
-      let F := g ∘ₗ (LinearMap.inl ℝ (Vec n) ℝ) ∘ₗ fB
-      have := bound hAh t ε F (fun e he => by
-        change ε * Q A t (g (fB e, 0)) < 0
-        rw [hgQ]; simpa using hfB e he)
-      simpa using this
-  -- upper bound for cnt A
-  have hle : cnt A t ε ≤ cnt B t ε + (if s < 0 then 1 else 0) := by
-    obtain ⟨fA, hfA⟩ := achieve hAh t ε
-    have hBQ : ∀ y, ε * Q B t y = ε * Q A t y + (ε * c) * (w ⬝ᵥ y)^2 := by
-      intro y; simp only [B, Q_update]; ring
-    by_cases hneg : s < 0
-    · rw [if_pos hneg]
-      let φ : (Fin (cnt A t ε) → ℝ) →ₗ[ℝ] ℝ := dotL w ∘ₗ fA
-      let K := LinearMap.ker φ
-      have hK := bound hBh t ε (fA ∘ₗ K.subtype) (fun e he => by
-        have hφ : w ⬝ᵥ fA e = 0 := e.2
-        change ε * Q B t (fA e) < 0
-        rw [hBQ, hφ]
-        have : (e : Fin (cnt A t ε) → ℝ) ≠ 0 := fun h => he (Subtype.ext h)
-        simpa using hfA _ this)
-      have hrn := LinearMap.finrank_range_add_finrank_ker φ
-      have hr : Module.finrank ℝ (LinearMap.range φ) ≤ 1 := by
-        simpa using Submodule.finrank_le (LinearMap.range φ)
-      simp only [Module.finrank_fin_fun] at hrn
-      change Module.finrank ℝ K ≤ _ at hK
-      change Module.finrank ℝ (LinearMap.range φ) + Module.finrank ℝ K = _ at hrn
-      omega
-    · rw [if_neg hneg, add_zero]
-      have hspos : 0 < s := lt_of_le_of_ne (not_lt.mp hneg) (Ne.symm hs0)
-      have hεc : ε * c < 0 := by
-        have : ε * c = - (1 / s) := by
-          simp only [s, c]
-          have : α - t ≠ 0 := sub_ne_zero.mpr (Ne.symm ht)
-          field_simp
-          rcases hε with h | h <;> subst h <;> ring
-        rw [this]; simp [hspos]
-      have := bound hBh t ε fA (fun e he => by
-        rw [hBQ]; nlinarith [hfA e he, sq_nonneg (w ⬝ᵥ fA e)])
-      simpa using this
-  change cnt A t ε = cnt B t ε + (if s < 0 then 1 else 0)
-  omega
-
-
-
-lemma det_field {K : Type*} [Field K] {m : Type*} [Fintype m] [DecidableEq m]
-    (P : Matrix m m K) (hP : P.det ≠ 0) (a b : m → K) :
-    (P + vecMulVec a b).det = P.det + b ⬝ᵥ (P.adjugate *ᵥ a) := by
-  rw [vecMulVec_eq Unit, det_add_replicateCol_mul_replicateRow (isUnit_iff_ne_zero.mpr hP),
-    det_unique (1 + replicateRow Unit b * P⁻¹ * replicateCol Unit a)]
-  rw [Matrix.inv_def, Ring.inverse_eq_inv']
-  simp only [Matrix.add_apply, one_apply_eq, Matrix.mul_apply, replicateRow_apply,
-    replicateCol_apply, Matrix.smul_apply, smul_eq_mul]
-  simp only [dotProduct, mulVec, Finset.mul_sum, mul_add, mul_one]
-  congr 1
-  simp only [Finset.sum_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  refine Finset.sum_congr rfl fun j _ => ?_
-  field_simp
-
-lemma det_dom {R : Type*} [CommRing R] [IsDomain R] {m : Type*} [Fintype m] [DecidableEq m]
-    (P : Matrix m m R) (hP : P.det ≠ 0) (a b : m → R) :
-    (P + vecMulVec a b).det = P.det + b ⬝ᵥ (P.adjugate *ᵥ a) := by
-  let K := FractionRing R
-  let f : R →+* K := algebraMap R K
-  have hf : Function.Injective f := IsFractionRing.injective R K
-  apply hf
-  have e1 : f.mapMatrix (P + vecMulVec a b) = f.mapMatrix P + vecMulVec (f ∘ a) (f ∘ b) := by
-    ext i j; simp [vecMulVec]
-  have e2 : f ∘ (P.adjugate *ᵥ a) = (f.mapMatrix P).adjugate *ᵥ (f ∘ a) := by
-    rw [← RingHom.map_adjugate]; ext i; simp [RingHom.map_mulVec]
-  rw [RingHom.map_det, e1, map_add, RingHom.map_det, RingHom.map_dotProduct, e2]
-  have hP' : (f.mapMatrix P).det ≠ 0 := by
-    rw [← RingHom.map_det]; exact fun h => hP (hf (by rw [h, map_zero]))
-  exact det_field _ hP' _ _
-
-
-
-lemma rank_one_struct {n : ℕ} (H : Mat n) (hH : H.IsSymm) (hr : H.rank = 1) :
-    ∃ c : ℝ, ∃ u : Vec n, c ≠ 0 ∧ u ≠ 0 ∧ H = c • vecMulVec u u := by
-  have hr' := hr
-  unfold Matrix.rank at hr'
-  obtain ⟨⟨u, hu⟩, hu0, hall⟩ := finrank_eq_one_iff'.mp hr'
-  have hu0' : u ≠ 0 := fun h => hu0 (Subtype.ext h)
-  have hcol : ∀ j, ∃ b : ℝ, ∀ i, H i j = b * u i := by
-    intro j
-    obtain ⟨b, hb⟩ := hall ⟨H *ᵥ Pi.single j 1, LinearMap.mem_range_self _ _⟩
-    refine ⟨b, fun i => ?_⟩
-    have := congrArg (fun z : LinearMap.range H.mulVecLin => (z : Vec n) i) hb
-    simp [mulVec_single] at this
-    rw [this]
-  choose b hb using hcol
-  obtain ⟨k, hk⟩ : ∃ k, u k ≠ 0 := by
-    by_contra h; push Not at h; exact hu0' (funext h)
-  have hsym : ∀ i j, H i j = H j i := fun i j => by
-    conv_lhs => rw [← hH.eq]
-    rfl
-  have hbj : ∀ j, b j = (b k / u k) * u j := by
-    intro j
-    have := hsym k j
-    rw [hb, hb] at this
-    field_simp
-    linarith [this]
-  have hHeq : H = (b k / u k) • vecMulVec u u := by
-    ext i j; rw [hb, hbj]; simp [vecMulVec]; ring
-  refine ⟨b k / u k, u, ?_, hu0', hHeq⟩
-  intro h0
-  rw [h0, zero_smul] at hHeq
-  rw [hHeq, Matrix.rank_zero] at hr
-  exact zero_ne_one hr
-
-lemma rank_update {n : ℕ} (c : ℝ) (w : Vec n) (hc : c ≠ 0) (hw : w ≠ 0) :
-    (c • vecMulVec w w).rank = 1 := by
-  apply le_antisymm
-  · rw [← smul_vecMulVec]; exact rank_vecMulVec_le _ _
-  · by_contra h
-    push Not at h
-    have h0 : (c • vecMulVec w w).rank = 0 := by omega
-    unfold Matrix.rank at h0
-    rw [Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at h0
-    have := LinearMap.congr_fun h0 w
-    simp only [mulVecLin_apply, LinearMap.zero_apply, smul_mulVec] at this
-    have hww : w ⬝ᵥ w ≠ 0 := by
-      intro h; exact hw (dotProduct_self_eq_zero.mp h)
-    have e : vecMulVec w w *ᵥ w = (w ⬝ᵥ w) • w := by
+  obtain ⟨w, ⟨e⟩⟩ := Q.equivalent_weightedSumSquares
+  let I := Fin (Module.finrank ℝ E)
+  let z : I ⊕ Unit → ℝ := Sum.elim w (fun _ => d)
+  let f : (E × ℝ) ≃ₗ[ℝ] (I ⊕ Unit → ℝ) :=
+    (e.toLinearEquiv.prodCongr (LinearEquiv.funUnique Unit ℝ ℝ).symm).trans
+      (LinearEquiv.sumPiEquivProdPi ℝ I Unit (fun _ => ℝ)).symm
+  have eqv : (Q.prod (scalarQ d)).Equivalent (QuadraticMap.weightedSumSquares ℝ z) := by
+    refine ⟨⟨f, ?_⟩⟩
+    rintro ⟨x,t⟩
+    simp only [QuadraticMap.weightedSumSquares_apply,Fintype.sum_sum_type,smul_eq_mul]
+    change (∑ j, w j * (e x j * e x j)) + (∑ _ : Unit, d * (t * t)) = _
+    rw [show (∑ j, w j * (e x j * e x j)) = Q x from by simpa only [QuadraticMap.weightedSumSquares_apply,smul_eq_mul] using e.map_app x]
+    simp [scalarQ_apply,pow_two]
+  have count (p : ℝ → Prop) [DecidablePred p] :
+      {i | p (z i)}.ncard = {i | p (w i)}.ncard + if p d then 1 else 0 := by
+    have hf : {i | p (z i)} = (Sum.inl '' {i | p (w i)}) ∪
+        (Sum.inr '' {i : Unit | p d}) := by
       ext i
-      simp [vecMulVec, mulVec, dotProduct, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun j _ => by ring
-    rw [e, smul_smul] at this
-    exact hw ((smul_eq_zero.mp this).resolve_left (mul_ne_zero hc hww))
+      cases i <;> simp [z]
+    have hd : Disjoint (Sum.inl '' {i | p (w i)}) (Sum.inr '' {i : Unit | p d}) :=
+      Set.disjoint_left.mpr (by rintro _ ⟨i,_,rfl⟩ ⟨j,_,hj⟩; cases hj)
+    rw [hf,Set.ncard_union_eq hd, Set.ncard_image_of_injective _ Sum.inl_injective,
+      Set.ncard_image_of_injective _ Sum.inr_injective]
+    by_cases h : p d <;> simp [h]
+  rw [QuadraticForm.sigNeg_of_equiv_weightedSumSquares eqv,
+    QuadraticForm.sigPos_of_equiv_weightedSumSquares eqv,
+    QuadraticForm.sigNeg_of_equiv_weightedSumSquares ⟨e⟩,
+    QuadraticForm.sigPos_of_equiv_weightedSumSquares ⟨e⟩]
+  exact ⟨count (fun t => t < 0), count (fun t => 0 < t)⟩
 
-
-lemma charpoly_update {n : ℕ} (A : Mat n) (c : ℝ) (u : Vec n) :
-    (A + OMA.S_mo_66524.update c u).charpoly = secular A c u := by
-  have e : charmatrix (A + OMA.S_mo_66524.update c u) =
-      charmatrix A + vecMulVec (-(Polynomial.C c) • (fun i => Polynomial.C (u i)))
-        (fun i => Polynomial.C (u i)) := by
-    refine Matrix.ext fun i j => ?_
-    by_cases h : i = j
-    · subst h; simp [charmatrix_apply, OMA.S_mo_66524.update, vecMulVec, map_mul]; ring
-    · simp [charmatrix_apply, OMA.S_mo_66524.update, vecMulVec, h, map_mul]; ring
-  unfold Matrix.charpoly secular
-  rw [e, det_dom _ (Matrix.charpoly_monic A).ne_zero, mulVec_smul, dotProduct_smul, smul_eq_mul]
-  unfold Matrix.charpoly
+private lemma sec_update {n : ℕ} (A : Mat n) (c : ℝ) (u : Vec n) :
+    (A + update c u).charpoly = secular A c u := by
+  classical
+  let B := A.charmatrix
+  let U : Matrix (Fin n) Unit ℝ[X] := fun i _ => C (u i)
+  let V : Matrix Unit (Fin n) ℝ[X] := fun _ j => -C c * C (u j)
+  have hM : (A + update c u).charmatrix = B + U*V := by
+    apply Matrix.ext
+    intro i j
+    rw [Matrix.add_apply,Matrix.mul_apply,Fintype.sum_unique]
+    simp [B,U,V,Matrix.charmatrix_apply,update,Matrix.vecMulVec_apply]
+    ring
+  let L := fromBlocks B U (-V) (1 : Matrix Unit Unit ℝ[X])
+  let Q := fromBlocks (1 : Matrix (Fin n) (Fin n) ℝ[X]) (-(B.adjugate*U))
+    (0 : Matrix Unit (Fin n) ℝ[X]) (B.det • (1 : Matrix Unit Unit ℝ[X]))
+  have he : L*Q = fromBlocks B 0 (-V) (B.det • (1: Matrix Unit Unit ℝ[X])+V*B.adjugate*U) := by
+    simp [L,Q,fromBlocks_multiply,← Matrix.mul_assoc,mul_adjugate,add_comm]
+  have hd := congrArg Matrix.det he
+  have hp : (B+U*V).det * B.det = B.det *
+      (B.det • (1: Matrix Unit Unit ℝ[X]) + V*B.adjugate*U) () () := by
+    simpa [L,Q,det_mul,det_fromBlocks_one₂₂,det_fromBlocks_zero₂₁,det_fromBlocks_zero₁₂,
+      det_smul,Matrix.det_unique] using hd
+  rw [mul_comm B.det] at hp
+  have hn : B.det ≠ 0 := A.charpoly_monic.ne_zero
+  have hm := mul_right_cancel₀ hn hp
+  rw [Matrix.charpoly,hM,hm]
+  rw [Matrix.add_apply,Matrix.smul_apply,Matrix.mul_apply]
+  simp only [Matrix.mul_apply,Matrix.one_apply_eq,smul_eq_mul,mul_one]
+  change B.det + ∑ i, (∑ j, (-C c * C (u j)) * B.adjugate j i) * C (u i) =
+    B.det - C c * (∑ j, C (u j) * ∑ i, B.adjugate j i * C (u i))
+  simp_rw [Finset.sum_mul,Finset.mul_sum]
+  rw [Finset.sum_comm]
+  rw [sub_eq_add_neg,← Finset.sum_neg_distrib]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [← Finset.sum_neg_distrib]
+  apply Finset.sum_congr rfl
+  intro j _
   ring
 
-lemma below_eq {n : ℕ} (A : Mat n) (t : ℝ) : below A t = cnt A t 1 := by
-  unfold below cnt; congr 1; exact Multiset.filter_congr fun x _ => by simp
+private lemma congr_split {n : ℕ} (M : Mat n) (hM : M.IsSymm) (v : Vec n)
+    (hd : v ⬝ᵥ (M *ᵥ v) ≠ 0) :
+    let d := v ⬝ᵥ (M *ᵥ v)
+    let H := M - update d⁻¹ (M *ᵥ v)
+    (H.toQuadraticForm'.prod (scalarQ d)).Equivalent (M.toQuadraticForm'.prod (scalarQ 0)) := by
+  let w := M *ᵥ v
+  let d := v ⬝ᵥ w
+  let l (x : Vec n) := (x ⬝ᵥ w) / d
+  have hl : l v = 1 := div_self hd
+  have hadd (x y : Vec n) : l (x+y) = l x + l y := by simp [l,add_dotProduct,add_div]
+  have hsmul (t : ℝ) (x : Vec n) : l (t • x) = t * l x := by
+    simp [l,smul_dotProduct,mul_div_assoc]
+  let f (p : Vec n × ℝ) := (p.1 + (p.2 - l p.1) • v, l p.1)
+  have inv : Function.Involutive f := by
+    rintro ⟨x,t⟩
+    change (x + (t-l x) • v + (l x - l (x+(t-l x) • v)) • v, l (x+(t-l x) • v)) = _
+    simp only [hadd,hsmul,hl,mul_one]
+    congr 1 <;> module
+  let L : (Vec n × ℝ) ≃ₗ[ℝ] (Vec n × ℝ) :=
+    { toFun := f, invFun := f, left_inv := inv, right_inv := inv
+      map_add' := by
+        rintro ⟨x,t⟩ ⟨y,s⟩
+        apply Prod.ext
+        · change x+y+((t+s)-l (x+y)) • v = (x+(t-l x) • v)+(y+(s-l y) • v)
+          rw [hadd]
+          module
+        · exact hadd _ _
+      map_smul' := by
+        rintro t ⟨x,s⟩
+        apply Prod.ext
+        · change t • x + (t*s - l (t • x)) • v = t • (x+(s-l x) • v)
+          rw [hsmul]
+          module
+        · exact hsmul _ _ }
+  refine ⟨⟨L, ?_⟩⟩
+  rintro ⟨x,t⟩
+  have hc : v ⬝ᵥ (M *ᵥ x) = x ⬝ᵥ w := by
+    simpa only [hM.eq] using M.dotProduct_transpose_mulVec v x
+  simp only [QuadraticMap.prod_apply,scalarQ_apply,zero_mul,add_zero]
+  simp only [Matrix.toQuadraticForm',LinearMap.BilinMap.toQuadraticMap_apply,Matrix.toLinearMap₂'_apply']
+  change (x+(t-l x) • v) ⬝ᵥ (M *ᵥ (x+(t-l x) • v)) =
+    x ⬝ᵥ ((M - update d⁻¹ w) *ᵥ x) + d * t^2
+  rw [mulVec_add,mulVec_smul,add_dotProduct,smul_dotProduct,dotProduct_add,dotProduct_smul,
+    dotProduct_add,dotProduct_smul,hc,sub_mulVec,dotProduct_sub]
+  simp only [update,smul_mulVec,vecMulVec_mulVec,dotProduct_smul,smul_eq_mul,
+    op_smul_eq_smul]
+  rw [dotProduct_comm w x]
+  change _ = x ⬝ᵥ (M *ᵥ x) - d⁻¹ * ((x ⬝ᵥ w) * (x ⬝ᵥ w)) + d * t^2
+  dsimp only [l]
+  change x ⬝ᵥ (M *ᵥ x) + _ * (x ⬝ᵥ w) + _ * ((x ⬝ᵥ w) + _ * d) = _
+  field_simp [show d ≠ 0 from hd]
+  ring
 
-lemma above_eq {n : ℕ} (A : Mat n) (t : ℝ) : above A t = cnt A t (-1) := by
-  unfold above cnt; congr 1; exact Multiset.filter_congr fun x _ => by
-    constructor <;> intro h <;> linarith
+open Unitary in
+private lemma eig_counts {n : ℕ} (A : Mat n) (hA : A.IsHermitian) (t : ℝ) :
+    sigNeg (A-t • 1).toQuadraticForm' = below A t ∧
+    sigPos (A-t • 1).toQuadraticForm' = above A t := by
+  classical
+  let U := hA.eigenvectorUnitary
+  let W : Mat n := U
+  let L : Vec n ≃ₗ[ℝ] Vec n :=
+    { W.mulVecLin with
+      invFun := (star W).mulVec
+      left_inv := fun x => by
+        change star (U : Mat n) *ᵥ ((U : Mat n) *ᵥ x) = x
+        rw [mulVec_mulVec,Unitary.coe_star_mul_self,one_mulVec]
+      right_inv := fun x => by
+        change (U : Mat n) *ᵥ (star (U : Mat n) *ᵥ x) = x
+        rw [mulVec_mulVec,show (U : Mat n) * star (U : Mat n) = 1 from Unitary.coe_mul_star_self U,one_mulVec] }
+  let D := diagonal hA.eigenvalues
+  have hs : A = W*D*star W := by simpa [W,U,D,conjStarAlgAut_apply] using hA.spectral_theorem
+  have hi : star W * W = 1 := Unitary.coe_star_mul_self U
+  have htr : Wᵀ = star W := by ext i j; rfl
+  let w (i : Fin n) := hA.eigenvalues i - t
+  have he : (QuadraticMap.weightedSumSquares ℝ w).Equivalent (A-t • 1).toQuadraticForm' := by
+    refine ⟨⟨L, ?_⟩⟩
+    intro x
+    simp only [Matrix.toQuadraticForm',LinearMap.BilinMap.toQuadraticMap_apply,
+      Matrix.toLinearMap₂'_apply',QuadraticMap.weightedSumSquares_apply,smul_eq_mul]
+    change (W *ᵥ x) ⬝ᵥ ((A-t • 1) *ᵥ (W *ᵥ x)) = _
+    have hAW : A*W = W*D := by rw [hs,Matrix.mul_assoc _ (star W),hi,mul_one]
+    rw [sub_mulVec,smul_mulVec,one_mulVec,dotProduct_sub,dotProduct_smul,
+      mulVec_mulVec x A W,hAW,← mulVec_mulVec]
+    have uip (y : Vec n) : (W *ᵥ x) ⬝ᵥ (W *ᵥ y) = x ⬝ᵥ y := by
+      rw [dotProduct_mulVec,← mulVec_transpose,htr,mulVec_mulVec,hi,one_mulVec]
+    rw [uip,uip]
+    simp only [D,w,dotProduct,smul_eq_mul,Finset.mul_sum,← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [Matrix.mulVec_diagonal]
+    ring
+  rw [he.symm.sigNeg_eq,he.symm.sigPos_eq,QuadraticForm.sigNeg_weightedSumSquares,
+    QuadraticForm.sigPos_weightedSumSquares]
+  simp only [below,above,hA.roots_charpoly_eq_eigenvalues,Multiset.filter_map,
+    Multiset.card_map,w,sub_neg,sub_pos,Function.comp_apply,RCLike.ofReal_real_eq_id,id_eq]
+  have cnt (p : Fin n → Prop) [DecidablePred p] :
+      {i | p i}.ncard = (Multiset.filter p (Finset.univ : Finset (Fin n)).val).card := by
+    have hs : {i | p i} = (Finset.univ.filter p : Finset (Fin n)) := by ext; simp
+    rw [hs,Set.ncard_coe_finset]
+    rfl
+  exact ⟨cnt _,cnt _⟩
 
-lemma second_iff {n : ℕ} {B : Mat n} (hB : B.IsSymm) (t : ℝ) :
-    secondRoot B.charpoly t ↔ below B t ≤ 1 ∧ above B t + 2 ≤ n := by
-  have hBh := isHerm hB
-  have hcard : Multiset.card B.charpoly.roots = n := by
-    rw [hBh.roots_charpoly_eq_eigenvalues]; simp
-  have hsplit := Multiset.filter_add_not (fun s => s ≤ t) B.charpoly.roots
-  have hnot : B.charpoly.roots.filter (fun s => ¬ s ≤ t) = B.charpoly.roots.filter (fun s => t < s) :=
-    Multiset.filter_congr fun x _ => by simp
-  rw [hnot] at hsplit
-  have := congrArg Multiset.card hsplit
-  rw [Multiset.card_add, hcard] at this
-  unfold secondRoot
-  unfold below above
+private lemma update_mul {n : ℕ} (c : ℝ) (u v : Vec n) :
+    update c u *ᵥ v = (c * (u ⬝ᵥ v)) • u := by
+  simp [update,smul_mulVec,vecMulVec_mulVec,op_smul_eq_smul,smul_smul]
+
+private lemma rank_outer {n : ℕ} (H : Mat n) (hH : H.IsSymm) (hr : H.rank = 1) :
+    ∃ c : ℝ, ∃ u : Vec n, c ≠ 0 ∧ u ≠ 0 ∧ H = update c u := by
+  classical
+  have hh : H.IsHermitian := Matrix.isHermitian_iff_isSymm.mpr hH
+  let W := hh.eigenvectorUnitary
+  let e := hh.eigenvalues
+  have hr' : Fintype.card {j // e j ≠ 0} = 1 := hh.rank_eq_card_non_zero_eigs.symm.trans hr
+  obtain ⟨j,hj⟩ := Fintype.card_eq_one_iff.mp hr'
+  have hrest (i : Fin n) (hi : i ≠ j.1) : e i = 0 := by
+    by_contra hn
+    exact hi (congrArg Subtype.val (hj ⟨i,hn⟩))
+  let u : Vec n := fun i => (W : Mat n) i j.1
+  have hs : H = update (e j.1) u := by
+    have hd : H = (W:Mat n) * diagonal e * star (W:Mat n) := by
+      simpa [W,e,Unitary.conjStarAlgAut_apply] using hh.spectral_theorem
+    rw [hd]
+    apply Matrix.ext
+    intro i k
+    rw [Matrix.mul_apply,Finset.sum_eq_single j.1]
+    · simp [u,update,Matrix.mul_diagonal,Matrix.vecMulVec_apply,Matrix.star_apply]
+      ring
+    · intro l _ hl
+      rw [Matrix.mul_diagonal,hrest l hl,mul_zero,zero_mul]
+    · simp
+  refine ⟨e j.1,u,j.2,?_,hs⟩
+  rintro hu
+  have Hz : H = 0 := by rw [hs,hu]; apply Matrix.ext; intro i j; simp [update]
+  simp [Hz] at hr
+
+private lemma forced {n : ℕ} (A : Mat n) (v : Vec n) (hv : v ⬝ᵥ v = 1)
+    (c : ℝ) (u : Vec n) (hc : c ≠ 0) (t : ℝ)
+    (he : (A + update c u) *ᵥ v = t • v) :
+    (t = ray A v ∧ A *ᵥ v = t • v ∧ u ⬝ᵥ v = 0) ∨
+    (t ≠ ray A v ∧ update c u = update (t-ray A v)⁻¹ (residual A v t)) := by
+  let k := u ⬝ᵥ v
+  have hw : residual A v t = (c*k) • u := by
+    rw [residual,sub_eq_iff_eq_add,← he,add_mulVec,update_mul,add_comm]
+  have hdot : v ⬝ᵥ residual A v t = t - ray A v := by
+    rw [residual,dotProduct_sub,dotProduct_smul,hv,smul_eq_mul,mul_one,ray]
+  rw [hw,dotProduct_smul,smul_eq_mul,dotProduct_comm v u] at hdot
+  by_cases hk : k = 0
+  · left
+    have ht : t = ray A v := by change c*k*k = t-ray A v at hdot; rw [hk] at hdot; linarith
+    refine ⟨ht,?_,hk⟩
+    simpa [add_mulVec,update_mul,show u ⬝ᵥ v = 0 from hk] using he
+  · right
+    have hn : c*k*k ≠ 0 := mul_ne_zero (mul_ne_zero hc hk) hk
+    have htr : t-ray A v ≠ 0 := by rwa [← hdot]
+    refine ⟨sub_ne_zero.mp htr,?_⟩
+    rw [hw]
+    apply Matrix.ext
+    intro i j
+    simp only [update,Matrix.smul_apply,Matrix.vecMulVec_apply,Pi.smul_apply,smul_eq_mul]
+    rw [← hdot]
+    change c * (u i * u j) = (c*k*k)⁻¹ * _
+    field_simp
+
+private lemma forced_eigen {n : ℕ} (A : Mat n) (v : Vec n) (hv : v ⬝ᵥ v = 1)
+    (t : ℝ) (ht : t ≠ ray A v) :
+    (A + update (t-ray A v)⁻¹ (residual A v t)) *ᵥ v = t • v := by
+  have hd : residual A v t ⬝ᵥ v = t-ray A v := by
+    rw [dotProduct_comm,residual,dotProduct_sub,dotProduct_smul,hv,smul_eq_mul,mul_one,ray]
+  rw [add_mulVec,update_mul,hd,inv_mul_cancel₀ (sub_ne_zero.mpr ht),one_smul,residual]
+  abel
+
+private lemma rank_update {n : ℕ} (c : ℝ) (u : Vec n) (hc : c ≠ 0) (hu : u ≠ 0) :
+    (update c u).rank = 1 := by
+  classical
+  rw [update,rank_smul_of_mem_nonZeroDivisors _ (mem_nonZeroDivisors_of_ne_zero hc)]
+  apply le_antisymm (rank_vecMulVec_le _ _)
+  obtain ⟨i,hi⟩ : ∃ i, u i ≠ 0 := by
+    by_contra! h
+    exact hu (funext h)
+  let r : Unit → Fin n := fun _ => i
+  have h := (vecMulVec u u).rank_submatrix_le r r
+  have hd : ((vecMulVec u u).submatrix r r).det ≠ 0 := by
+    simpa [Matrix.det_unique,r,vecMulVec_apply] using mul_ne_zero hi hi
+  simpa [rank_of_det_ne_zero hd] using h
+
+private lemma forced_rank {n : ℕ} (A : Mat n) (v : Vec n) (hv : v ⬝ᵥ v = 1)
+    (t : ℝ) (ht : t ≠ ray A v) :
+    (update (t-ray A v)⁻¹ (residual A v t)).rank = 1 := by
+  apply rank_update _ _ (inv_ne_zero (sub_ne_zero.mpr ht))
+  intro h
+  have hw : v ⬝ᵥ residual A v t = t-ray A v := by
+    rw [residual,dotProduct_sub,dotProduct_smul,hv,smul_eq_mul,mul_one,ray]
+  exact ht (sub_eq_zero.mp (by simpa [h] using hw.symm))
+
+private lemma update_symm {n : ℕ} (c : ℝ) (u : Vec n) : (update c u).IsSymm := by
+  apply Matrix.IsSymm.ext
+  intro i j
+  simp [update,vecMulVec_apply,mul_comm]
+
+private lemma inertia {n : ℕ} (A : Mat n) (hA : A.IsSymm) (v : Vec n)
+    (hv : v ⬝ᵥ v = 1) (t : ℝ) (ht : t ≠ ray A v) :
+    let B := A + update (t-ray A v)⁻¹ (residual A v t)
+    below A t = below B t + (if ray A v < t then 1 else 0) ∧
+    above A t = above B t + (if t < ray A v then 1 else 0) := by
+  let M := A - t • 1
+  let B := A + update (t-ray A v)⁻¹ (residual A v t)
+  let d := ray A v-t
+  have hm : M.IsSymm := hA.sub (Matrix.isSymm_one.smul t)
+  have hb : B.IsSymm := hA.add (update_symm _ _)
+  have hw : M *ᵥ v = -residual A v t := by
+    simp [M,residual,sub_mulVec,smul_mulVec]
+  have hd : v ⬝ᵥ (M *ᵥ v) = d := by
+    simp [M,d,ray,sub_mulVec,smul_mulVec,dotProduct_sub,dotProduct_smul,hv]
+  have hn : v ⬝ᵥ (M *ᵥ v) ≠ 0 := hd.trans_ne (sub_ne_zero.mpr ht.symm)
+  have hmat : M - update (v ⬝ᵥ (M *ᵥ v))⁻¹ (M *ᵥ v) = B - t • 1 := by
+    rw [hd,hw,show d = -(t-ray A v) by dsimp [d]; ring,inv_neg]
+    apply Matrix.ext
+    intro i j
+    simp [M,B,update,Matrix.vecMulVec_apply]
+    ring
+  have he := congr_split M hm v hn
+  dsimp only at he
+  rw [hmat,hd] at he
+  have hN := he.sigNeg_eq
+  have hP := he.sigPos_eq
+  rw [(sig_prod_scalar _ d).1,(sig_prod_scalar _ 0).1] at hN
+  rw [(sig_prod_scalar _ d).2,(sig_prod_scalar _ 0).2] at hP
+  have hAc := eig_counts A (Matrix.isHermitian_iff_isSymm.mpr hA) t
+  have hBc := eig_counts B (Matrix.isHermitian_iff_isSymm.mpr hb) t
+  change sigNeg (B-t • 1).toQuadraticForm' + _ = sigNeg (A-t • 1).toQuadraticForm' + _ at hN
+  change sigPos (B-t • 1).toQuadraticForm' + _ = sigPos (A-t • 1).toQuadraticForm' + _ at hP
+  rw [hBc.1,hAc.1] at hN
+  rw [hBc.2,hAc.2] at hP
+  simpa [B,d,sub_neg,sub_pos] using And.intro hN.symm hP.symm
+
+private lemma second_iff {n : ℕ} (A : Mat n) (hA : A.IsSymm) (t : ℝ) :
+    secondRoot A.charpoly t ↔ below A t ≤ 1 ∧ above A t + 2 ≤ n := by
+  let h := Matrix.isHermitian_iff_isSymm.mpr hA
+  have ht : A.charpoly.roots.card = n := by simp [h.roots_charpoly_eq_eigenvalues]
+  have hc := congrArg Multiset.card (Multiset.filter_add_not (fun s => t < s) A.charpoly.roots)
+  simp only [Multiset.card_add,not_lt,ht] at hc
+  unfold secondRoot above below
   omega
 
-lemma vvm_apply {n : ℕ} (c : ℝ) (u v : Vec n) : OMA.S_mo_66524.update c u *ᵥ v = (c * (u ⬝ᵥ v)) • u := by
-  unfold OMA.S_mo_66524.update; rw [smul_mulVec, vvm', smul_smul]
+private lemma classify {n : ℕ} (A H : Mat n) (v : Vec n) (t : ℝ) (hA : A.IsSymm)
+    (hH : H.IsSymm) (hr : H.rank = 1) (hv : v ⬝ᵥ v = 1) :
+    ((A+H) *ᵥ v = t • v ∧ secondRoot (A+H).charpoly t ↔
+      (t ≠ ray A v ∧ H = update (t-ray A v)⁻¹ (residual A v t) ∧
+        below A t ≤ 1 + (if ray A v < t then 1 else 0) ∧
+        above A t + 2 ≤ n + (if t < ray A v then 1 else 0)) ∨
+      (t = ray A v ∧ A *ᵥ v = t • v ∧ ∃ c : ℝ, ∃ u : Vec n,
+        c ≠ 0 ∧ u ≠ 0 ∧ u ⬝ᵥ v = 0 ∧ H = update c u ∧ secondRoot (secular A c u) t)) := by
+  constructor
+  · rintro ⟨he,hs⟩
+    obtain ⟨c,u,hc,hu,rfl⟩ := rank_outer H hH hr
+    rcases forced A v hv c u hc t he with ⟨ht,he',ho⟩ | ⟨ht,hm⟩
+    · exact Or.inr ⟨ht,he',c,u,hc,hu,ho,rfl,by rwa [← sec_update]⟩
+    · apply Or.inl
+      refine ⟨ht,hm,?_⟩
+      obtain ⟨hl,hh⟩ := (second_iff _ (hA.add hH) t).mp hs
+      obtain ⟨hn,hp⟩ := inertia A hA v hv t ht
+      rw [← hm] at hn hp
+      omega
+  · rintro (⟨ht,rfl,hl,hh⟩ | ⟨_,he,c,u,_,_,ho,rfl,hs⟩)
+    · refine ⟨forced_eigen A v hv t ht,(second_iff _ (hA.add hH) t).mpr ?_⟩
+      obtain ⟨hn,hp⟩ := inertia A hA v hv t ht
+      omega
+    · simpa [add_mulVec,update_mul,ho,he,sec_update] using And.intro (Eq.refl (t • v)) hs
 
-lemma wv {n : ℕ} (A : Mat n) (v : Vec n) (hv : v ⬝ᵥ v = 1) (t : ℝ) :
-    OMA.S_mo_66524.residual A v t ⬝ᵥ v = t - ray A v := by
-  unfold OMA.S_mo_66524.residual ray
-  rw [sub_dotProduct, smul_dotProduct, hv, smul_eq_mul, mul_one, dotProduct_comm]
-
-lemma part2 {n : ℕ} (A : Mat n) (v : Vec n) (t : ℝ) (hA : A.IsSymm) (hv : v ⬝ᵥ v = 1)
-    (ht : t ≠ ray A v) :
-    (OMA.S_mo_66524.update (t-ray A v)⁻¹ (OMA.S_mo_66524.residual A v t)).rank = 1 ∧
-      (A + OMA.S_mo_66524.update (t-ray A v)⁻¹ (OMA.S_mo_66524.residual A v t)) *ᵥ v = t • v ∧
-      below A t = below (A + OMA.S_mo_66524.update (t-ray A v)⁻¹ (OMA.S_mo_66524.residual A v t)) t +
-        (if ray A v < t then 1 else 0) ∧
-      above A t = above (A + OMA.S_mo_66524.update (t-ray A v)⁻¹ (OMA.S_mo_66524.residual A v t)) t +
-        (if t < ray A v then 1 else 0) := by
-  have hne : t - ray A v ≠ 0 := sub_ne_zero.mpr ht
-  have hwv := wv A v hv t
-  have hw : OMA.S_mo_66524.residual A v t ≠ 0 := by
-    intro h; rw [h, zero_dotProduct] at hwv; exact hne hwv.symm
-  refine ⟨rank_update _ _ (inv_ne_zero hne) hw, ?_, ?_, ?_⟩
-  · rw [add_mulVec, vvm_apply, hwv, inv_mul_cancel₀ hne, one_smul]
-    unfold OMA.S_mo_66524.residual; abel
-  · rw [below_eq, below_eq]
-    have := shift hA v hv t ht 1 (Or.inl rfl)
-    simp only [one_mul, sub_neg] at this
-    exact this
-  · rw [above_eq, above_eq]
-    have := shift hA v hv t ht (-1) (Or.inr rfl)
-    have e : (-1 * (v ⬝ᵥ (A *ᵥ v) - t) < 0) ↔ t < ray A v := by
-      unfold ray; constructor <;> intro h <;> linarith
-    simp only [e] at this
-    exact this
-
-end MO66524
-
-open MO66524 in
+end OMA.S_mo_66524
+open OMA.S_mo_66524 in
 theorem OMA.solution : type_of% @OMA.S_mo_66524.main := by
-  refine ⟨?_, ?_⟩
-  · intro n A H v t hA hH hr hv
-    obtain ⟨c, u, hc, hu, rfl⟩ := rank_one_struct H hH hr
-    have hHv : (c • vecMulVec u u) *ᵥ v = (c * (u ⬝ᵥ v)) • u := vvm_apply c u v
-    have hwv := wv A v hv t
-    have hsymB : (A + c • vecMulVec u u).IsSymm := symm_update hA c u
-    constructor
-    · rintro ⟨heig, hsec⟩
-      have hw : OMA.S_mo_66524.residual A v t = (c * (u ⬝ᵥ v)) • u := by
-        unfold OMA.S_mo_66524.residual; rw [← heig, add_mulVec, hHv]; abel
-      have hcp : c * (u ⬝ᵥ v)^2 = t - ray A v := by
-        rw [← hwv, hw, smul_dotProduct, smul_eq_mul]; ring
-      by_cases ht : t = ray A v
-      · right
-        have hp : u ⬝ᵥ v = 0 := by
-          have h0 : c * (u ⬝ᵥ v)^2 = 0 := by rw [hcp, ht, sub_self]
-          exact pow_eq_zero_iff two_ne_zero |>.mp ((mul_eq_zero.mp h0).resolve_left hc)
-        refine ⟨ht, ?_, c, u, hc, hu, hp, rfl, ?_⟩
-        · rw [add_mulVec, hHv, hp, mul_zero, zero_smul, add_zero] at heig; exact heig
-        · rw [← charpoly_update]; exact hsec
-      · left
-        have hne : t - ray A v ≠ 0 := sub_ne_zero.mpr ht
-        have hp0 : u ⬝ᵥ v ≠ 0 := by
-          intro h; rw [h] at hcp; simp at hcp; exact hne hcp.symm
-        have hH' : c • vecMulVec u u =
-            OMA.S_mo_66524.update (t - ray A v)⁻¹ (OMA.S_mo_66524.residual A v t) := by
-          rw [hw]; unfold OMA.S_mo_66524.update
-          rw [smul_vecMulVec, vecMulVec_smul, smul_smul, smul_smul, ← hcp]
-          congr 1; field_simp
-        obtain ⟨-, -, hb, ha⟩ := part2 A v t hA hv ht
-        rw [← hH'] at hb ha
-        rw [second_iff hsymB] at hsec
-        refine ⟨ht, hH', ?_, ?_⟩ <;> split_ifs at * <;> omega
-    · rintro (⟨ht, hH', hb1, ha1⟩ | ⟨ht, hAv, c', u', hc', hu', hp', hH', hsec'⟩)
-      · obtain ⟨-, heig, hb, ha⟩ := part2 A v t hA hv ht
-        rw [← hH'] at heig hb ha
-        refine ⟨heig, ?_⟩
-        rw [second_iff hsymB]
-        constructor <;> split_ifs at * <;> omega
-      · refine ⟨?_, ?_⟩
-        · rw [add_mulVec, hH', vvm_apply, hp', mul_zero, zero_smul, add_zero, hAv]
-        · rw [hH', charpoly_update]; exact hsec'
-  · intro n A v t hA hv ht
-    exact part2 A v t hA hv ht
+  refine ⟨fun A H v t hA hH hr hv => classify A H v t hA hH hr hv, ?_⟩
+  intro n A v t hA hv ht
+  exact ⟨forced_rank A v hv t ht, forced_eigen A v hv t ht, inertia A hA v hv t ht⟩

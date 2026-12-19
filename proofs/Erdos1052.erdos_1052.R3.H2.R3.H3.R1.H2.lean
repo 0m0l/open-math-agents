@@ -9,8 +9,6 @@ Take `.factorization 2` of `∏ (1 + p ^ e_p) = 2 * n` and evaluate `v_2(1 + p ^
 Credit: @DPS0340
 -/
 
-namespace ProofR3H2R3H3R1H2
-
 private lemma v2_eq_one_of_even_or_mod4 {p e : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
     (h : Even e ∨ p % 4 = 1) : (1 + p ^ e).factorization 2 = 1 := by
   have hp_odd : p % 2 = 1 := by
@@ -30,7 +28,7 @@ private lemma v2_eq_one_of_even_or_mod4 {p e : ℕ} (hp : p.Prime) (hp2 : p ≠ 
     hnot4 ((Nat.prime_two.pow_dvd_iff_le_factorization (by positivity)).mpr hle)
   omega
 
-theorem h2 : OMA.R_Erdos1052_erdos_1052_R3_H2_R3_H3_R1.H2 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R3_H3_R1.H2 := by
   intro n hpos hprod ha1
   set A := n.primeFactors.filter (fun p => p ≠ 2 ∧ (Even (n.factorization p) ∨ p % 4 = 1))
   set C := n.primeFactors.filter (fun p => p ≠ 2 ∧ ¬ (Even (n.factorization p) ∨ p % 4 = 1))
@@ -59,8 +57,3 @@ theorem h2 : OMA.R_Erdos1052_erdos_1052_R3_H2_R3_H3_R1.H2 := by
       _ = A.card := by simp
   rw [hA_sum] at hv
   omega
-
-end ProofR3H2R3H3R1H2
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R3_H3_R1.H2 :=
-  ProofR3H2R3H3R1H2.h2

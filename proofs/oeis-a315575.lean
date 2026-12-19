@@ -103,12 +103,6 @@ theorem max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = po
 theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩) ⟨6, rfl⟩) ⟨7, rfl⟩) ⟨8, rfl⟩) ⟨9, rfl⟩) ⟨10, rfl⟩) ⟨11, rfl⟩
 
-/-- A statement about every vertex class follows from the statements about each class. -/
-theorem cls (P : Fin 25 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) (h9 : P 9) (h10 : P 10) (h11 : P 11) (h12 : P 12) (h13 : P 13) (h14 : P 14) (h15 : P 15) (h16 : P 16) (h17 : P 17) (h18 : P 18) (h19 : P 19) (h20 : P 20) (h21 : P 21) (h22 : P 22) (h23 : P 23) (h24 : P 24) : ∀ s, P s := by
-  intro s
-  fin_cases s
-  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24]
-
 /-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 25 × Fin 25 × ℤ × ℤ) (j : Fin 12) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
 
@@ -1598,13 +1592,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 66) = b n + 2 * dv (n - 1) := 
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 33)]
   ring
 
-/-- b on the residue class of 1 + j mod 33. -/
-theorem b_res (k j : ℕ) (hj : j < 33) : b (33 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (33 * k + (1 + j) < 1) by omega),
-    show 33 * k + (1 + j) - 1 = j + 33 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 33), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
 /-- The window at n = 5 + r: every piece length is nonnegative, the closed form agrees with b, and
 the growth over 66 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
@@ -1904,178 +1891,8 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-def dconst_baseK : PLift (∀ r : ℕ, r < 33 → dtabV r = 150) :=
-  ⟨by decide +kernel⟩
-
-theorem dconst_base : ∀ r : ℕ, r < 33 → dtabV r = 150 := dconst_baseK.down
-
-theorem dv_const : ∀ t : ℕ, dv t = 150 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 33) = a(n) + 150 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 33) = a n + 150 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
 /-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
 per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 150 ∧ tblV 0 = 6 ∧ dv 1 = 150 ∧ tblV 1 = 12 ∧ dv 2 = 150 ∧ tblV 2 = 12 ∧ dv 3 = 150 ∧ tblV 3 = 18 ∧ dv 4 = 150 ∧ tblV 4 = 18 ∧ dv 5 = 150 ∧ tblV 5 = 30 ∧ dv 6 = 150 ∧ tblV 6 = 36 ∧ dv 7 = 150 ∧ tblV 7 = 36) :=
-  ⟨by decide +kernel⟩
-
-def closedK1 : PLift (dv 8 = 150 ∧ tblV 8 = 36 ∧ dv 9 = 150 ∧ tblV 9 = 48 ∧ dv 10 = 150 ∧ tblV 10 = 48 ∧ dv 11 = 150 ∧ tblV 11 = 54 ∧ dv 12 = 150 ∧ tblV 12 = 66 ∧ dv 13 = 150 ∧ tblV 13 = 60 ∧ dv 14 = 150 ∧ tblV 14 = 66 ∧ dv 15 = 150 ∧ tblV 15 = 72) :=
-  ⟨by decide +kernel⟩
-
-def closedK2 : PLift (dv 16 = 150 ∧ tblV 16 = 78 ∧ dv 17 = 150 ∧ tblV 17 = 84 ∧ dv 18 = 150 ∧ tblV 18 = 90 ∧ dv 19 = 150 ∧ tblV 19 = 84 ∧ dv 20 = 150 ∧ tblV 20 = 96 ∧ dv 21 = 150 ∧ tblV 21 = 102 ∧ dv 22 = 150 ∧ tblV 22 = 102 ∧ dv 23 = 150 ∧ tblV 23 = 114) :=
-  ⟨by decide +kernel⟩
-
-def closedK3 : PLift (dv 24 = 150 ∧ tblV 24 = 114 ∧ dv 25 = 150 ∧ tblV 25 = 114 ∧ dv 26 = 150 ∧ tblV 26 = 120 ∧ dv 27 = 150 ∧ tblV 27 = 132 ∧ dv 28 = 150 ∧ tblV 28 = 132 ∧ dv 29 = 150 ∧ tblV 29 = 138 ∧ dv 30 = 150 ∧ tblV 30 = 138 ∧ dv 31 = 150 ∧ tblV 31 = 144) :=
-  ⟨by decide +kernel⟩
-
-def closedK4 : PLift (dv 32 = 150 ∧ tblV 32 = 150) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (33 * k + 1) = 150 * k + 6 ∧
-    a (33 * k + 2) = 150 * k + 12 ∧
-    a (33 * k + 3) = 150 * k + 12 ∧
-    a (33 * k + 4) = 150 * k + 18 ∧
-    a (33 * k + 5) = 150 * k + 18 ∧
-    a (33 * k + 6) = 150 * k + 30 ∧
-    a (33 * k + 7) = 150 * k + 36 ∧
-    a (33 * k + 8) = 150 * k + 36 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 33 * k + 1 = 33 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 33 * k + 2 = 33 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 33 * k + 3 = 33 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 33 * k + 4 = 33 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 33 * k + 5 = 33 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 33 * k + 6 = 33 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 33 * k + 7 = 33 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 33 * k + 8 = 33 * k + (1 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-theorem a_closed1 (k : ℕ) :
-    a (33 * k + 9) = 150 * k + 36 ∧
-    a (33 * k + 10) = 150 * k + 48 ∧
-    a (33 * k + 11) = 150 * k + 48 ∧
-    a (33 * k + 12) = 150 * k + 54 ∧
-    a (33 * k + 13) = 150 * k + 66 ∧
-    a (33 * k + 14) = 150 * k + 60 ∧
-    a (33 * k + 15) = 150 * k + 66 ∧
-    a (33 * k + 16) = 150 * k + 72 := by
-  obtain ⟨c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31⟩ := closedK1.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 33 * k + 9 = 33 * k + (1 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 33 * k + 10 = 33 * k + (1 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-  · rw [show 33 * k + 11 = 33 * k + (1 + 10) from rfl, b_res k 10 (by decide), c20, c21]
-  · rw [show 33 * k + 12 = 33 * k + (1 + 11) from rfl, b_res k 11 (by decide), c22, c23]
-  · rw [show 33 * k + 13 = 33 * k + (1 + 12) from rfl, b_res k 12 (by decide), c24, c25]
-  · rw [show 33 * k + 14 = 33 * k + (1 + 13) from rfl, b_res k 13 (by decide), c26, c27]
-  · rw [show 33 * k + 15 = 33 * k + (1 + 14) from rfl, b_res k 14 (by decide), c28, c29]
-  · rw [show 33 * k + 16 = 33 * k + (1 + 15) from rfl, b_res k 15 (by decide), c30, c31]
-
-theorem a_closed2 (k : ℕ) :
-    a (33 * k + 17) = 150 * k + 78 ∧
-    a (33 * k + 18) = 150 * k + 84 ∧
-    a (33 * k + 19) = 150 * k + 90 ∧
-    a (33 * k + 20) = 150 * k + 84 ∧
-    a (33 * k + 21) = 150 * k + 96 ∧
-    a (33 * k + 22) = 150 * k + 102 ∧
-    a (33 * k + 23) = 150 * k + 102 ∧
-    a (33 * k + 24) = 150 * k + 114 := by
-  obtain ⟨c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47⟩ := closedK2.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 33 * k + 17 = 33 * k + (1 + 16) from rfl, b_res k 16 (by decide), c32, c33]
-  · rw [show 33 * k + 18 = 33 * k + (1 + 17) from rfl, b_res k 17 (by decide), c34, c35]
-  · rw [show 33 * k + 19 = 33 * k + (1 + 18) from rfl, b_res k 18 (by decide), c36, c37]
-  · rw [show 33 * k + 20 = 33 * k + (1 + 19) from rfl, b_res k 19 (by decide), c38, c39]
-  · rw [show 33 * k + 21 = 33 * k + (1 + 20) from rfl, b_res k 20 (by decide), c40, c41]
-  · rw [show 33 * k + 22 = 33 * k + (1 + 21) from rfl, b_res k 21 (by decide), c42, c43]
-  · rw [show 33 * k + 23 = 33 * k + (1 + 22) from rfl, b_res k 22 (by decide), c44, c45]
-  · rw [show 33 * k + 24 = 33 * k + (1 + 23) from rfl, b_res k 23 (by decide), c46, c47]
-
-theorem a_closed3 (k : ℕ) :
-    a (33 * k + 25) = 150 * k + 114 ∧
-    a (33 * k + 26) = 150 * k + 114 ∧
-    a (33 * k + 27) = 150 * k + 120 ∧
-    a (33 * k + 28) = 150 * k + 132 ∧
-    a (33 * k + 29) = 150 * k + 132 ∧
-    a (33 * k + 30) = 150 * k + 138 ∧
-    a (33 * k + 31) = 150 * k + 138 ∧
-    a (33 * k + 32) = 150 * k + 144 := by
-  obtain ⟨c48, c49, c50, c51, c52, c53, c54, c55, c56, c57, c58, c59, c60, c61, c62, c63⟩ := closedK3.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 33 * k + 25 = 33 * k + (1 + 24) from rfl, b_res k 24 (by decide), c48, c49]
-  · rw [show 33 * k + 26 = 33 * k + (1 + 25) from rfl, b_res k 25 (by decide), c50, c51]
-  · rw [show 33 * k + 27 = 33 * k + (1 + 26) from rfl, b_res k 26 (by decide), c52, c53]
-  · rw [show 33 * k + 28 = 33 * k + (1 + 27) from rfl, b_res k 27 (by decide), c54, c55]
-  · rw [show 33 * k + 29 = 33 * k + (1 + 28) from rfl, b_res k 28 (by decide), c56, c57]
-  · rw [show 33 * k + 30 = 33 * k + (1 + 29) from rfl, b_res k 29 (by decide), c58, c59]
-  · rw [show 33 * k + 31 = 33 * k + (1 + 30) from rfl, b_res k 30 (by decide), c60, c61]
-  · rw [show 33 * k + 32 = 33 * k + (1 + 31) from rfl, b_res k 31 (by decide), c62, c63]
-
-theorem a_closed4 (k : ℕ) :
-    a (33 * k + 33) = 150 * k + 150 := by
-  obtain ⟨c64, c65⟩ := closedK4.down
-  simp only [a_eq_b]
-  rw [show 33 * k + 33 = 33 * k + (1 + 32) from rfl, b_res k 32 (by decide), c64, c65]
-
-/-- The closed form per residue of n mod 33, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (33 * k + 1) = 150 * k + 6 ∧
-    a (33 * k + 2) = 150 * k + 12 ∧
-    a (33 * k + 3) = 150 * k + 12 ∧
-    a (33 * k + 4) = 150 * k + 18 ∧
-    a (33 * k + 5) = 150 * k + 18 ∧
-    a (33 * k + 6) = 150 * k + 30 ∧
-    a (33 * k + 7) = 150 * k + 36 ∧
-    a (33 * k + 8) = 150 * k + 36 ∧
-    a (33 * k + 9) = 150 * k + 36 ∧
-    a (33 * k + 10) = 150 * k + 48 ∧
-    a (33 * k + 11) = 150 * k + 48 ∧
-    a (33 * k + 12) = 150 * k + 54 ∧
-    a (33 * k + 13) = 150 * k + 66 ∧
-    a (33 * k + 14) = 150 * k + 60 ∧
-    a (33 * k + 15) = 150 * k + 66 ∧
-    a (33 * k + 16) = 150 * k + 72 ∧
-    a (33 * k + 17) = 150 * k + 78 ∧
-    a (33 * k + 18) = 150 * k + 84 ∧
-    a (33 * k + 19) = 150 * k + 90 ∧
-    a (33 * k + 20) = 150 * k + 84 ∧
-    a (33 * k + 21) = 150 * k + 96 ∧
-    a (33 * k + 22) = 150 * k + 102 ∧
-    a (33 * k + 23) = 150 * k + 102 ∧
-    a (33 * k + 24) = 150 * k + 114 ∧
-    a (33 * k + 25) = 150 * k + 114 ∧
-    a (33 * k + 26) = 150 * k + 114 ∧
-    a (33 * k + 27) = 150 * k + 120 ∧
-    a (33 * k + 28) = 150 * k + 132 ∧
-    a (33 * k + 29) = 150 * k + 132 ∧
-    a (33 * k + 30) = 150 * k + 138 ∧
-    a (33 * k + 31) = 150 * k + 138 ∧
-    a (33 * k + 32) = 150 * k + 144 ∧
-    a (33 * k + 33) = 150 * k + 150 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  obtain ⟨x8, x9, x10, x11, x12, x13, x14, x15⟩ := a_closed1 k
-  obtain ⟨x16, x17, x18, x19, x20, x21, x22, x23⟩ := a_closed2 k
-  obtain ⟨x24, x25, x26, x27, x28, x29, x30, x31⟩ := a_closed3 k
-  have x32 := a_closed4 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17, x18, x19, x20, x21, x22, x23, x24, x25, x26, x27, x28, x29, x30, x31, x32⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 6, 12, 12, 18, 18, 30, 36, 36, 36, 48, 48, 54, 66, 60, 66, 72, 78, 84, 90, 84, 96, 102, 102, 114, 114, 114, 120, 132, 132, 138, 138, 144, 150, 156, 162, 162, 168, 168, 180, 186, 186, 186, 198, 198, 204, 216, 210, 216, 222]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 6, 12, 12, 18, 18, 30, 36, 36, 36, 48, 48, 54, 66, 60, 66, 72, 78, 84, 90, 84, 96, 102, 102, 114, 114, 114, 120, 132, 132, 138, 138, 144, 150, 156, 162, 162, 168, 168, 180, 186, 186, 186, 198, 198, 204, 216, 210, 216, 222] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
 
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
@@ -2229,49 +2046,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 14 - X ^ 11 - X ^ 3 + 
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 14 < n → (a n : ℤ) = a (n - 3) + a (n - 11) - a (n - 14) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 6, 12, 12, 18, 18, 30, 36, 36, 36, 48, 48, 54, 66, 60, 66, 72, 78, 84, 90, 84, 96, 102, 102, 114, 114, 114, 120, 132, 132, 138, 138, 144, 150, 156, 162, 162, 168, 168, 180, 186, 186, 186, 198, 198, 204, 216, 210, 216, 222] := Count.controls
-
-/-- The step a(n + 33) = a(n) + 150 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 33) = a n + 150 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 33, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (33 * k + 1) = 150 * k + 6 ∧
-    a (33 * k + 2) = 150 * k + 12 ∧
-    a (33 * k + 3) = 150 * k + 12 ∧
-    a (33 * k + 4) = 150 * k + 18 ∧
-    a (33 * k + 5) = 150 * k + 18 ∧
-    a (33 * k + 6) = 150 * k + 30 ∧
-    a (33 * k + 7) = 150 * k + 36 ∧
-    a (33 * k + 8) = 150 * k + 36 ∧
-    a (33 * k + 9) = 150 * k + 36 ∧
-    a (33 * k + 10) = 150 * k + 48 ∧
-    a (33 * k + 11) = 150 * k + 48 ∧
-    a (33 * k + 12) = 150 * k + 54 ∧
-    a (33 * k + 13) = 150 * k + 66 ∧
-    a (33 * k + 14) = 150 * k + 60 ∧
-    a (33 * k + 15) = 150 * k + 66 ∧
-    a (33 * k + 16) = 150 * k + 72 ∧
-    a (33 * k + 17) = 150 * k + 78 ∧
-    a (33 * k + 18) = 150 * k + 84 ∧
-    a (33 * k + 19) = 150 * k + 90 ∧
-    a (33 * k + 20) = 150 * k + 84 ∧
-    a (33 * k + 21) = 150 * k + 96 ∧
-    a (33 * k + 22) = 150 * k + 102 ∧
-    a (33 * k + 23) = 150 * k + 102 ∧
-    a (33 * k + 24) = 150 * k + 114 ∧
-    a (33 * k + 25) = 150 * k + 114 ∧
-    a (33 * k + 26) = 150 * k + 114 ∧
-    a (33 * k + 27) = 150 * k + 120 ∧
-    a (33 * k + 28) = 150 * k + 132 ∧
-    a (33 * k + 29) = 150 * k + 132 ∧
-    a (33 * k + 30) = 150 * k + 138 ∧
-    a (33 * k + 31) = 150 * k + 138 ∧
-    a (33 * k + 32) = 150 * k + 144 ∧
-    a (33 * k + 33) = 150 * k + 150 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

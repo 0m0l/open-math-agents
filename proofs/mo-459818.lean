@@ -1,37 +1,14 @@
 import OMAStatements.S_mo_459818
 
 open OMA.S_mo_459818 Matrix
-open scoped Matrix.Norms.Elementwise
 
+-- Expand D v in the standard basis (lemma c), fold the sums back with c, and compare the
+-- bilinear map (a, b) mapsto D (g x a) b with its flip on basis vectors via LinearMap.ext_basis.
 theorem OMA.solution : type_of% @OMA.S_mo_459818.main := by
   intro n g _ _ x
-  let D := fderiv ℝ g x
-  let B := Pi.basisFun ℝ (Fin n)
-  let T : E n →ₗ[ℝ] E n →ₗ[ℝ] E n :=
-    Matrix.toLin'.toLinearMap.comp (D.toLinearMap.comp (g x).mulVecLin)
-  have direction (v : E n) (j k : Fin n) :
-      D v j k = ∑ s, v s * D (Pi.single s 1) j k := by
-    conv_lhs => rw [← B.sum_repr v]
-    simp [B, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
-  have component (i k j : Fin n) :
-      T (B i) (B k) j = ∑ s, g x s i * D (Pi.single s 1) j k := by
-    change ((D ((g x) *ᵥ B i)) *ᵥ B k) j = _
-    simp only [B, Pi.basisFun_apply, mulVec_single_one, col_apply]
-    exact direction _ _ _
-  constructor
-  · intro h
-    have hs : T = T.flip := by
-      apply B.ext
-      intro i
-      apply B.ext
-      intro k
-      funext j
-      change T (B i) (B k) j = T (B k) (B i) j
-      rw [component, component]
-      simpa [Finset.sum_sub_distrib, sub_eq_zero, D] using h i j k
-    exact fun a b => LinearMap.congr_fun (LinearMap.congr_fun hs a) b
-  · intro h i j k
-    have h' : T (B i) (B k) = T (B k) (B i) := h _ _
-    have e := congrFun h' j
-    rw [component, component] at e
-    simpa [Finset.sum_sub_distrib, sub_eq_zero, D] using e
+  have c v j k : fderiv ℝ g x v j k = ∑ s, v s * fderiv ℝ g x (Pi.single s 1) j k := by
+    conv_lhs => rw [← (Pi.basisFun ℝ _).sum_repr v]
+    simp [Matrix.sum_apply]
+  simp [← c, sub_eq_zero, ← col_apply']
+  let T := mulVecBilin ℝ ℝ ∘ₗ (fderiv ℝ g x).1 ∘ₗ (g x).mulVecLin
+  exact ⟨fun h a b => LinearMap.congr_fun₂ (LinearMap.ext_basis (Pi.basisFun _ _) (Pi.basisFun _ _) fun i k => funext fun j => by simpa [T] using h i j k : T = T.flip) a b, fun h i j k => by simpa using congrFun (h (Pi.single i 1) (Pi.single k 1)) j⟩

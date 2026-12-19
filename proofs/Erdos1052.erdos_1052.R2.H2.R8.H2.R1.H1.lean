@@ -47,9 +47,4 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R8_H2_R1.H1 := by
   have hlb_pow : (32 / 33 : ℚ) ≤ (2 : ℚ) ^ a / ((2 : ℚ) ^ a + 1) := by
     rw [ div_le_div_iff₀ (by norm_num) (by linarith) ]
     linarith
-  have hlb : (521667 / 360448 : ℚ) ≤ (2 * 1565001 / ((2 : ℚ) ^ 21)) * ((2 : ℚ) ^ a / ((2 : ℚ) ^ a + 1)) := by
-    calc
-      (521667 / 360448 : ℚ) = (2 * 1565001 / ((2 : ℚ) ^ 21)) * (32 / 33) := by norm_num
-      _ ≤ (2 * 1565001 / ((2 : ℚ) ^ 21)) * ((2 : ℚ) ^ a / ((2 : ℚ) ^ a + 1)) :=
-        mul_le_mul_of_nonneg_left hlb_pow (by positivity)
   linarith

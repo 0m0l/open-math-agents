@@ -123,14 +123,10 @@ private theorem generating : mk (fun n => (a n : ℚ)) * ((1 + X) * (1 - 8 * X +
   ext n
   simp only [mul_add,map_add,coeff_mulTerm,coeff_term,coeff_mk]
   by_cases hn : n ≤ 4
-  · interval_cases n <;> simp only [a_zero,a_rat] <;> decide +kernel
+  · interval_cases n <;> simp only [a_rat] <;> decide +kernel
   · obtain ⟨m,rfl⟩ : ∃ m, n = m+5 := ⟨n-5, by omega⟩
     have h : (1) * (a (m+5) : ℚ) + (-7) * (a (m+4) : ℚ) + (-7) * (a (m+3) : ℚ) + (4) * (a (m+2) : ℚ) + (3) * (a (m+1) : ℚ) = 0 := by exact_mod_cast shifted m
-    simp only [Nat.sub_zero, Nat.zero_le, if_true, if_false,
-      show 1 ≤ m+5 by omega, show 2 ≤ m+5 by omega, show 3 ≤ m+5 by omega,
-      show 4 ≤ m+5 by omega, show m+5 ≠ 0 by omega, show m+5 ≠ 1 by omega,
-      show m+5 ≠ 2 by omega, show m+5 ≠ 3 by omega, show m+5-1=m+4 by omega,
-      show m+5-2=m+3 by omega, show m+5-3=m+2 by omega, show m+5-4=m+1 by omega]
+    simp
     linear_combination h
 
 end OMA.DigitWalks
@@ -141,7 +137,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a126530.main := by
   intro n hn
   by_cases hs : n = 4
   · subst n
-    simp only [OMA.DigitWalks.a_zero, OMA.DigitWalks.a_succ] <;> decide +kernel
+    simp only [OMA.DigitWalks.a_succ] <;> decide +kernel
   obtain ⟨m, rfl⟩ : ∃ m, n = m+5 := ⟨n-5, by omega⟩
   have h := OMA.DigitWalks.shifted m
   simp only [show m+5-1=m+4 by omega, show m+5-2=m+3 by omega, show m+5-3=m+2 by omega, show m+5-4=m+1 by omega]

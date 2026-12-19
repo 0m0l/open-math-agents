@@ -13,7 +13,7 @@ Broadhurst-Kreimer generating function.
 
 namespace OMA.P_oeis_a340445
 
-open OMA.S_oeis_a340445
+open OMA.S_oeis_a340445 PowerSeries
 
 theorem a_zero : a 0 = 0 := by decide
 theorem a_one : a 1 = 0 := by decide
@@ -113,33 +113,24 @@ theorem coeff_id (m : ℕ) :
   by_cases hm : m < 8
   · interval_cases m <;> simp [c, a_zero, a_one, a_two, a_three, a_four, a_five, a_six] <;> norm_num
   · obtain ⟨k, rfl⟩ : ∃ k, m = k + 8 := ⟨m - 8, by omega⟩
-    have h := rec k
-    have h' : ((a (k + 7) : ℕ) : ℚ) + a (k + 3) + a (k + 2) = a (k + 6) + a (k + 5) + a (k + 1) := by
-      exact_mod_cast h
-    simp only [c, show k + 8 - 1 = k + 7 by omega, show k + 8 - 2 = k + 6 by omega,
-      show k + 8 - 4 = k + 4 by omega, show k + 8 - 5 = k + 3 by omega,
-      show k + 8 - 6 = k + 2 by omega, show k + 7 - 1 = k + 6 by omega,
-      show k + 6 - 1 = k + 5 by omega, show k + 4 - 1 = k + 3 by omega,
-      show k + 3 - 1 = k + 2 by omega, show k + 2 - 1 = k + 1 by omega]
-    simp only [show ¬ (k + 8 = 0) by omega, show ¬ (k + 7 = 0) by omega, show ¬ (k + 6 = 0) by omega,
-      show ¬ (k + 4 = 0) by omega, show ¬ (k + 3 = 0) by omega, show ¬ (k + 2 = 0) by omega,
-      show 1 ≤ k + 8 by omega, show 2 ≤ k + 8 by omega, show 4 ≤ k + 8 by omega,
-      show 5 ≤ k + 8 by omega, show 6 ≤ k + 8 by omega, show ¬ (k + 8 = 5) by omega,
-      show ¬ (k + 8 = 6) by omega, show ¬ (k + 8 = 7) by omega, if_true, if_false]
+    have h' : (a (k + 7) : ℚ) + a (k + 3) + a (k + 2) = a (k + 6) + a (k + 5) + a (k + 1) := by
+      exact_mod_cast rec k
+    simp (disch := omega) only [c, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
+    simp (disch := omega) only [if_pos, if_neg]
     linarith
 
-theorem gf : PowerSeries.mk c = bkGF := by
+theorem gf : mk c = bkGF := by
   unfold bkGF
-  rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
-  have hD : ((1 : PowerSeries ℚ) - PowerSeries.X) * (1 - PowerSeries.X ^ 2) * (1 - PowerSeries.X ^ 3)
-      = 1 - PowerSeries.X ^ 1 - PowerSeries.X ^ 2 + PowerSeries.X ^ 4 + PowerSeries.X ^ 5
-        - PowerSeries.X ^ 6 := by ring
-  have hN : (PowerSeries.X : PowerSeries ℚ) ^ 5 * (1 + PowerSeries.X - PowerSeries.X ^ 2)
-      = PowerSeries.X ^ 5 + PowerSeries.X ^ 6 - PowerSeries.X ^ 7 := by ring
+  rw [eq_mul_inv_iff_mul_eq (by simp)]
+  have hD : ((1 : PowerSeries ℚ) - X) * (1 - X ^ 2) * (1 - X ^ 3)
+      = 1 - X ^ 1 - X ^ 2 + X ^ 4 + X ^ 5
+        - X ^ 6 := by ring
+  have hN : (X : PowerSeries ℚ) ^ 5 * (1 + X - X ^ 2)
+      = X ^ 5 + X ^ 6 - X ^ 7 := by ring
   rw [hD, hN]
   ext m
-  simp only [mul_sub, mul_add, mul_one, map_sub, map_add, PowerSeries.coeff_mul_X_pow',
-    PowerSeries.coeff_mk, PowerSeries.coeff_X_pow]
+  simp only [mul_sub, mul_add, mul_one, map_sub, map_add, coeff_mul_X_pow',
+    coeff_mk, coeff_X_pow]
   exact coeff_id m
 
 end OMA.P_oeis_a340445

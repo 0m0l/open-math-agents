@@ -1,21 +1,14 @@
 import OMAReductions.R_CollatzConjecture_collatz_conjecture_R3_H2_R1_H3_R1
 
--- Proof of CollatzConjecture.collatz_conjecture.R3.H2.R1.H3.R1.H1 (Crandall 1978 Power-Law Predecessor Tree)
--- Credit: @Twalways
-
 /-!
-# Crandall (1978) Binary Predecessor Tree (`>= 2^L` distinct odd predecessors `<= 64^L * b`)
+# Collatz predecessor count
 
-For every odd integer `x` with `¬ 3 ∣ x`:
-* If `x % 6 = 5`, the three inverse Collatz children `(8x - 1)/3`, `(32x - 1)/3`, `(128x - 1)/3`
-  are all odd, `< 64 * x`, satisfy `oddPart (3 * c + 1) = x`, and cover all three residues mod `3`,
-  so exactly two are not divisible by `3`.
-* If `x % 6 = 1`, the three inverse Collatz children `(4x - 1)/3`, `(16x - 1)/3`, `(64x - 1)/3`
-  have the same properties.
+The original proof by @Twalways uses a binary tree of odd predecessors that
+are coprime to 3. The two exponents for each parent can be chosen directly
+from its residue modulo 18. The odd part of `3*m+1` recovers the parent
+from any selected predecessor `m`.
 
-Iterating these two children (`leftChild`, `rightChild`) to depth `L` from any `b` with `b % 6 = 5`
-produces an injection `Finset.range (2 ^ L) -> Finset.range (64 ^ L * b + 1)` into the odd
-non-multiples-of-3 reaching `b`, proving Crandall's `X^(1/6)` predecessor lower bound.
+See R. E. Crandall, On the 3x+1 problem, Math. Comp. 32 (1978), 1281–1292.
 -/
 
 open CollatzConjecture
@@ -73,81 +66,49 @@ private lemma collatz_odd_reach {c x e : ℕ} (hc : c % 2 = 1) (h3 : 3 * c + 1 =
   rw [hstep]
   exact collatz_even_pow e x
 
+/-- For a parent that is odd and coprime to 3, select two inverse
+steps of the form `m = (2^e * x - 1) / 3`. -/
+private def childExponents (x : ℕ) : ℕ × ℕ :=
+  match x % 18 with
+  | 1 => (2, 4)
+  | 5 => (3, 5)
+  | 7 => (4, 6)
+  | 11 => (1, 3)
+  | 13 => (2, 6)
+  | 17 => (1, 5)
+  | _ => (0, 0)
+
 private def childPair (x : ℕ) : ℕ × ℕ :=
-  if x % 6 = 5 then
-    let c1 := (8 * x - 1) / 3
-    let c2 := (32 * x - 1) / 3
-    let c3 := (128 * x - 1) / 3
-    if c1 % 3 = 0 then (c2, c3)
-    else if c2 % 3 = 0 then (c1, c3)
-    else (c1, c2)
-  else
-    let z1 := (4 * x - 1) / 3
-    let z2 := (16 * x - 1) / 3
-    let z3 := (64 * x - 1) / 3
-    if z1 % 3 = 0 then (z2, z3)
-    else if z2 % 3 = 0 then (z1, z3)
-    else (z1, z2)
+  let e := childExponents x
+  ((2 ^ e.1 * x - 1) / 3, (2 ^ e.2 * x - 1) / 3)
+
+set_option maxHeartbeats 1500000 in
+private lemma childPair_arithmetic {x : ℕ} (hodd : x % 2 = 1) (h3 : ¬ 3 ∣ x) :
+    let e := childExponents x
+    let p := childPair x
+    p.1 % 2 = 1 ∧ p.2 % 2 = 1 ∧ ¬ 3 ∣ p.1 ∧ ¬ 3 ∣ p.2 ∧
+      p.1 < p.2 ∧ p.2 < 64 * x ∧
+      3 * p.1 + 1 = 2 ^ e.1 * x ∧ 3 * p.2 + 1 = 2 ^ e.2 * x := by
+  have residues : x % 18 = 1 ∨ x % 18 = 5 ∨ x % 18 = 7 ∨
+      x % 18 = 11 ∨ x % 18 = 13 ∨ x % 18 = 17 := by omega
+  rcases residues with hr | hr | hr | hr | hr | hr <;>
+    norm_num [childPair, childExponents, hr] <;> omega
 
 private lemma childPair_spec {x : ℕ} (hodd : x % 2 = 1) (h3 : ¬ 3 ∣ x) :
-    let (u, v) := childPair x
-    u % 2 = 1 ∧ v % 2 = 1 ∧ ¬ 3 ∣ u ∧ ¬ 3 ∣ v ∧
-    u < v ∧ v < 64 * x ∧
-    oddPart (3 * u + 1) = x ∧ oddPart (3 * v + 1) = x ∧
-    (∃ t : ℕ, collatzStep^[t] u = x) ∧ (∃ t : ℕ, collatzStep^[t] v = x) := by
-  have hmod6 : x % 6 = 5 ∨ x % 6 = 1 := by omega
-  rcases hmod6 with h5 | h1
-  · simp only [childPair, if_pos h5]
-    set c1 := (8 * x - 1) / 3
-    set c2 := (32 * x - 1) / 3
-    set c3 := (128 * x - 1) / 3
-    have hc1_eq : 3 * c1 + 1 = 2 ^ 3 * x := by omega
-    have hc2_eq : 3 * c2 + 1 = 2 ^ 5 * x := by omega
-    have hc3_eq : 3 * c3 + 1 = 2 ^ 7 * x := by omega
-    have hc1_odd : c1 % 2 = 1 := by omega
-    have hc2_odd : c2 % 2 = 1 := by omega
-    have hc3_odd : c3 % 2 = 1 := by omega
-    have hr1 : ∃ t, collatzStep^[t] c1 = x := collatz_odd_reach hc1_odd hc1_eq
-    have hr2 : ∃ t, collatzStep^[t] c2 = x := collatz_odd_reach hc2_odd hc2_eq
-    have hr3 : ∃ t, collatzStep^[t] c3 = x := collatz_odd_reach hc3_odd hc3_eq
-    have ho1 : oddPart (3 * c1 + 1) = x := by rw [hc1_eq]; exact oddPart_two_pow_mul 3 x hodd
-    have ho2 : oddPart (3 * c2 + 1) = x := by rw [hc2_eq]; exact oddPart_two_pow_mul 5 x hodd
-    have ho3 : oddPart (3 * c3 + 1) = x := by rw [hc3_eq]; exact oddPart_two_pow_mul 7 x hodd
-    by_cases h10 : c1 % 3 = 0
-    · simp only [if_pos h10]
-      exact ⟨hc2_odd, hc3_odd, by omega, by omega, by omega, by omega, ho2, ho3, hr2, hr3⟩
-    · simp only [if_neg h10]
-      by_cases h20 : c2 % 3 = 0
-      · simp only [if_pos h20]
-        exact ⟨hc1_odd, hc3_odd, by omega, by omega, by omega, by omega, ho1, ho3, hr1, hr3⟩
-      · simp only [if_neg h20]
-        exact ⟨hc1_odd, hc2_odd, by omega, by omega, by omega, by omega, ho1, ho2, hr1, hr2⟩
-  · have hne5 : x % 6 ≠ 5 := by omega
-    simp only [childPair, if_neg hne5]
-    set z1 := (4 * x - 1) / 3
-    set z2 := (16 * x - 1) / 3
-    set z3 := (64 * x - 1) / 3
-    have hz1_eq : 3 * z1 + 1 = 2 ^ 2 * x := by omega
-    have hz2_eq : 3 * z2 + 1 = 2 ^ 4 * x := by omega
-    have hz3_eq : 3 * z3 + 1 = 2 ^ 6 * x := by omega
-    have hz1_odd : z1 % 2 = 1 := by omega
-    have hz2_odd : z2 % 2 = 1 := by omega
-    have hz3_odd : z3 % 2 = 1 := by omega
-    have hr1 : ∃ t, collatzStep^[t] z1 = x := collatz_odd_reach hz1_odd hz1_eq
-    have hr2 : ∃ t, collatzStep^[t] z2 = x := collatz_odd_reach hz2_odd hz2_eq
-    have hr3 : ∃ t, collatzStep^[t] z3 = x := collatz_odd_reach hz3_odd hz3_eq
-    have ho1 : oddPart (3 * z1 + 1) = x := by rw [hz1_eq]; exact oddPart_two_pow_mul 2 x hodd
-    have ho2 : oddPart (3 * z2 + 1) = x := by rw [hz2_eq]; exact oddPart_two_pow_mul 4 x hodd
-    have ho3 : oddPart (3 * z3 + 1) = x := by rw [hz3_eq]; exact oddPart_two_pow_mul 6 x hodd
-    by_cases h10 : z1 % 3 = 0
-    · simp only [if_pos h10]
-      exact ⟨hz2_odd, hz3_odd, by omega, by omega, by omega, by omega, ho2, ho3, hr2, hr3⟩
-    · simp only [if_neg h10]
-      by_cases h20 : z2 % 3 = 0
-      · simp only [if_pos h20]
-        exact ⟨hz1_odd, hz3_odd, by omega, by omega, by omega, by omega, ho1, ho3, hr1, hr3⟩
-      · simp only [if_neg h20]
-        exact ⟨hz1_odd, hz2_odd, by omega, by omega, by omega, by omega, ho1, ho2, hr1, hr2⟩
+    let p := childPair x
+    p.1 % 2 = 1 ∧ p.2 % 2 = 1 ∧ ¬ 3 ∣ p.1 ∧ ¬ 3 ∣ p.2 ∧
+    p.1 < p.2 ∧ p.2 < 64 * x ∧
+    oddPart (3 * p.1 + 1) = x ∧ oddPart (3 * p.2 + 1) = x ∧
+    (∃ t : ℕ, collatzStep^[t] p.1 = x) ∧ (∃ t : ℕ, collatzStep^[t] p.2 = x) := by
+  have arithmetic := childPair_arithmetic hodd h3
+  dsimp only at arithmetic ⊢
+  obtain ⟨hu, hv, hu3, hv3, huv, hv64, he₁, he₂⟩ := arithmetic
+  refine ⟨hu, hv, hu3, hv3, huv, hv64, ?_, ?_, collatz_odd_reach hu he₁,
+    collatz_odd_reach hv he₂⟩
+  · rw [he₁]
+    exact oddPart_two_pow_mul _ _ hodd
+  · rw [he₂]
+    exact oddPart_two_pow_mul _ _ hodd
 
 private def treeNode (b : ℕ) : ℕ → ℕ → ℕ
   | 0, _ => b

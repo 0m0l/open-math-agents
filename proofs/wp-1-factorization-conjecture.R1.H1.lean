@@ -144,69 +144,7 @@ namespace OMA.H1
 
 open SimpleGraph OMA.R_wp_1_factorization_conjecture_R1
 
-theorem coloring_succ_of_perfectMatching {V : Type*} (G : SimpleGraph V) (M : G.Subgraph)
-    (hM : M.IsPerfectMatching) {k : ℕ}
-    (C : (G \ M.spanningCoe).lineGraph.Coloring (Fin k)) :
-    Nonempty (G.lineGraph.Coloring (Fin (k + 1))) := by
-  classical
-  let c : V → V → Fin (k + 1) := fun v w =>
-    if M.Adj v w then Fin.last k else
-      if h : (G \ M.spanningCoe).Adj v w then (C ⟨s(v, w), h⟩).castSucc else 0
-  refine coloring_of_pair G c ?_ ?_
-  · intro x y
-    simp only [c]
-    by_cases hm : M.Adj x y
-    · simp [hm, hm.symm]
-    · have hm' : ¬ M.Adj y x := fun h => hm h.symm
-      simp only [hm, hm', if_false]
-      by_cases h : (G \ M.spanningCoe).Adj x y
-      · rw [dif_pos h, dif_pos h.symm]; simp [Sym2.eq_swap]
-      · rw [dif_neg h, dif_neg (fun h' => h h'.symm)]
-  · intro v y z hy hz e
-    have hpm := Subgraph.isPerfectMatching_iff.1 hM v
-    by_cases my : M.Adj v y <;> by_cases mz : M.Adj v z
-    · obtain ⟨w, -, hw⟩ := hpm
-      exact (hw y my).trans (hw z mz).symm
-    · have hz' : (G \ M.spanningCoe).Adj v z := by
-        rw [sdiff_adj]; exact ⟨hz, by simpa using mz⟩
-      simp only [c, my, mz, if_true, if_false, dif_pos hz'] at e
-      exact absurd e.symm (Fin.castSucc_lt_last _).ne
-    · have hy' : (G \ M.spanningCoe).Adj v y := by
-        rw [sdiff_adj]; exact ⟨hy, by simpa using my⟩
-      simp only [c, my, mz, if_true, if_false, dif_pos hy'] at e
-      exact absurd e (Fin.castSucc_lt_last _).ne
-    · have hy' : (G \ M.spanningCoe).Adj v y := by
-        rw [sdiff_adj]; exact ⟨hy, by simpa using my⟩
-      have hz' : (G \ M.spanningCoe).Adj v z := by
-        rw [sdiff_adj]; exact ⟨hz, by simpa using mz⟩
-      simp only [c, my, mz, if_false, dif_pos hy', dif_pos hz', Fin.castSucc_inj] at e
-      by_contra hne
-      have hadj : (G \ M.spanningCoe).lineGraph.Adj ⟨s(v, y), hy'⟩ ⟨s(v, z), hz'⟩ := by
-        rw [lineGraph_adj_iff_exists]
-        refine ⟨?_, v, Sym2.mem_mk_left _ _, Sym2.mem_mk_left _ _⟩
-        intro heq
-        have := congrArg Subtype.val heq
-        simp only [Sym2.eq, Sym2.rel_iff', Prod.mk.injEq, Prod.swap_prod_mk] at this
-        rcases this with ⟨-, h2⟩ | ⟨h1, h2⟩
-        · exact hne h2
-        · exact hne (h2.trans h1)
-      exact C.valid hadj e
 
-theorem isRegularOfDegree_sdiff {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (M : G.Subgraph) [DecidableRel (G \ M.spanningCoe).Adj]
-    (hM : M.IsPerfectMatching) {k : ℕ}
-    (hG : G.IsRegularOfDegree k) :
-    (G \ M.spanningCoe).IsRegularOfDegree (k - 1) := by
-  intro v
-  obtain ⟨w, hw, hu⟩ := Subgraph.isPerfectMatching_iff.1 hM v
-  have : (G \ M.spanningCoe).neighborFinset v = (G.neighborFinset v).erase w := by
-    ext x
-    simp only [mem_neighborFinset, sdiff_adj, Subgraph.spanningCoe_adj, Finset.mem_erase]
-    constructor
-    · rintro ⟨h1, h2⟩; exact ⟨fun h => h2 (h ▸ hw), h1⟩
-    · rintro ⟨h1, h2⟩; exact ⟨h2, fun h => h1 (hu x h)⟩
-  rw [← card_neighborFinset_eq_degree, this, Finset.card_erase_of_mem
-    ((mem_neighborFinset _ _ _).2 (M.adj_sub hw)), card_neighborFinset_eq_degree, hG v]
 
 end OMA.H1
 -- ===== LemmasGreedy.lean =====
@@ -215,39 +153,7 @@ namespace OMA.H1
 
 open SimpleGraph OMA.R_wp_1_factorization_conjecture_R1
 
-/-- Greedy step: a k-regular graph of even order `N ≤ 2k` is class 1 as soon as every
-(k-1)-regular spanning subgraph of it is class 1. -/
-theorem coloring_of_sub_regular {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] {k : ℕ} (hG : G.IsRegularOfDegree k) (hev : Even (Fintype.card V))
-    (hk : Fintype.card V ≤ 2 * k) (hk1 : 1 ≤ k)
-    (h : ∀ (H : SimpleGraph V) [DecidableRel H.Adj], H ≤ G → H.IsRegularOfDegree (k - 1) →
-      Nonempty (H.lineGraph.Coloring (Fin (k - 1)))) :
-    Nonempty (G.lineGraph.Coloring (Fin k)) := by
-  classical
-  obtain ⟨M, hM⟩ := exists_isPerfectMatching_of_minDegree G hev (fun v => by rw [hG v]; exact hk)
-  obtain ⟨C⟩ := h (G \ M.spanningCoe) sdiff_le (isRegularOfDegree_sdiff G M hM hG)
-  have := coloring_succ_of_perfectMatching G M hM C
-  rwa [Nat.sub_add_cancel hk1] at this
 
-/-- Iterated greedy step: to show a k-regular graph of even order `N` is class 1 it suffices to show
-all its `r`-regular spanning subgraphs are class 1, for any `r ≤ k` with `N ≤ 2 (r + 1)`. -/
-theorem coloring_of_sub_regular_iter {V : Type*} [Fintype V] [DecidableEq V]
-    (hev : Even (Fintype.card V)) (r : ℕ) :
-    ∀ j : ℕ, Fintype.card V ≤ 2 * (r + 1) → ∀ (G : SimpleGraph V) [DecidableRel G.Adj],
-      G.IsRegularOfDegree (r + j) →
-      (∀ (H : SimpleGraph V) [DecidableRel H.Adj], H ≤ G → H.IsRegularOfDegree r →
-        Nonempty (H.lineGraph.Coloring (Fin r))) →
-      Nonempty (G.lineGraph.Coloring (Fin (r + j))) := by
-  intro j
-  induction j with
-  | zero => intro _ G _ hG h; exact h G le_rfl hG
-  | succ j ih =>
-    intro hN G _ hG h
-    refine coloring_of_sub_regular G hG hev (by omega) (by omega) ?_
-    intro H _ hHG hH
-    have e : r + (j + 1) - 1 = r + j := by omega
-    rw [e] at hH ⊢
-    exact ih hN H hH (fun H' _ hH' hr => h H' (hH'.trans hHG) hr)
 
 end OMA.H1
 -- ===== LemmasDelete.lean =====
@@ -474,196 +380,6 @@ lemma even_coverCard {V : Type*} [Fintype V] (M : SimpleGraph V)
 /-- edge-disjointness, spelled out -/
 def EDisj {V : Type*} (A B : SimpleGraph V) : Prop := ∀ a b, A.Adj a b → ¬ B.Adj a b
 
-theorem exists_near_factors {V : Type*} [Fintype V] [DecidableEq V] (X : SimpleGraph V)
-    [DecidableRel X.Adj] (t δ : ℕ) (hδ : ∀ v, δ ≤ X.degree v) (hodd : Odd (Fintype.card V))
-    (M : ℕ → SimpleGraph V) (ξ : ℕ → V)
-    (hMX : ∀ i, M i ≤ X) (hMm : ∀ i v u u', (M i).Adj v u → (M i).Adj v u' → u = u')
-    (hξ : ∀ i u, ¬ (M i).Adj (ξ i) u) (hdisj : ∀ i j, i ≠ j → EDisj (M i) (M j))
-    (hsize : ∀ i < t, Fintype.card V - 1 - coverCard (M i) + 2 * (t + coverCard (M i)) ≤ 2 * δ) :
-    ∃ F : ℕ → SimpleGraph V, ∀ i < t, F i ≤ X ∧ M i ≤ F i ∧ (∀ u, ¬ (F i).Adj (ξ i) u) ∧
-      (∀ v, v ≠ ξ i → ∃! u, (F i).Adj v u) ∧ (∀ j < t, i ≠ j → EDisj (F i) (F j)) := by
-  classical
-  -- invariant for the first s factors
-  suffices H : ∀ s ≤ t, ∃ F : ℕ → SimpleGraph V, ∀ i < s, F i ≤ X ∧ M i ≤ F i ∧
-      (∀ u, ¬ (F i).Adj (ξ i) u) ∧ (∀ v, v ≠ ξ i → ∃! u, (F i).Adj v u) ∧
-      (∀ v u u', (F i).Adj v u → (F i).Adj v u' → u = u') ∧
-      (∀ j < s, i ≠ j → EDisj (F i) (F j)) ∧ (∀ j < t, i ≠ j → EDisj (F i) (M j)) by
-    obtain ⟨F, hF⟩ := H t le_rfl
-    exact ⟨F, fun i hi => ⟨(hF i hi).1, (hF i hi).2.1, (hF i hi).2.2.1, (hF i hi).2.2.2.1,
-      (hF i hi).2.2.2.2.2.1⟩⟩
-  intro s
-  induction s with
-  | zero => intro _; exact ⟨fun _ => ⊥, fun i hi => absurd hi (Nat.not_lt_zero _)⟩
-  | succ s ih =>
-    intro hst
-    obtain ⟨F, hF⟩ := ih (by omega)
-    have hs : s < t := by omega
-    -- the available graph
-    let R : SimpleGraph V :=
-      { Adj := fun a b => X.Adj a b ∧ (∀ i < s, ¬ (F i).Adj a b) ∧
-          (∀ j, s < j → j < t → ¬ (M j).Adj a b)
-        symm := ⟨fun a b h => ⟨h.1.symm, fun i hi h' => h.2.1 i hi h'.symm,
-          fun j h1 h2 h' => h.2.2 j h1 h2 h'.symm⟩⟩
-        loopless := ⟨fun a h => X.loopless.irrefl a h.1⟩ }
-    let W : Set V := {v | v ≠ ξ s ∧ ¬ ∃ u, (M s).Adj v u}
-    let D : Finset V := Finset.univ.filter (fun u => u = ξ s ∨ ∃ x, (M s).Adj u x)
-    have hDcard : D.card = coverCard (M s) + 1 := by
-      have : D = insert (ξ s) (Finset.univ.filter (fun u => ∃ x, (M s).Adj u x)) := by
-        ext u; simp [D]
-      rw [this, Finset.card_insert_of_notMem (by simpa using hξ s), coverCard]
-    have hWcard : Fintype.card W = Fintype.card V - 1 - coverCard (M s) := by
-      have h1 : Fintype.card W = (Finset.univ.filter (fun v => v ∈ W)).card := by
-        rw [Fintype.card_subtype]
-      have h2 : Finset.univ.filter (fun v => v ∈ W) = Finset.univ \ D := by
-        ext v; simp [W, D, not_or]
-      rw [h1, h2, Finset.card_sdiff_of_subset (Finset.subset_univ _), hDcard, Finset.card_univ]
-      omega
-    have hev : Even (Fintype.card W) := by
-      rw [hWcard]
-      obtain ⟨r, hr⟩ := even_coverCard (M s) (hMm s)
-      obtain ⟨q, hq⟩ := hodd
-      have : coverCard (M s) + 1 ≤ Fintype.card V := by
-        rw [← hDcard]; exact Finset.card_le_univ _
-      exact ⟨q - r, by omega⟩
-    -- minimum degree of R.induce W
-    have hdeg : ∀ x : W, Fintype.card W ≤ 2 * (R.induce W).degree x := by
-      intro ⟨v, hv⟩
-      let B1 : Finset V := (Finset.range s).biUnion (fun i => Finset.univ.filter (fun u => (F i).Adj v u))
-      let B2 : Finset V := (Finset.Ioo s t).biUnion (fun j => Finset.univ.filter (fun u => (M j).Adj v u))
-      have hB1 : B1.card ≤ s := by
-        refine (Finset.card_biUnion_le).trans ?_
-        have : ∀ i ∈ Finset.range s, (Finset.univ.filter (fun u => (F i).Adj v u)).card ≤ 1 := by
-          intro i hi
-          rw [Finset.card_le_one]
-          intro a ha b hb
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha hb
-          exact (hF i (Finset.mem_range.1 hi)).2.2.2.2.1 v a b ha hb
-        refine (Finset.sum_le_sum this).trans ?_
-        simp
-      have hB2 : B2.card ≤ t - 1 - s := by
-        refine (Finset.card_biUnion_le).trans ?_
-        have : ∀ j ∈ Finset.Ioo s t, (Finset.univ.filter (fun u => (M j).Adj v u)).card ≤ 1 := by
-          intro j _
-          rw [Finset.card_le_one]
-          intro a ha b hb
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha hb
-          exact hMm j v a b ha hb
-        refine (Finset.sum_le_sum this).trans ?_
-        simp only [Finset.sum_const, smul_eq_mul, mul_one, Nat.card_Ioo]
-        omega
-      let A : Finset V := X.neighborFinset v \ (B1 ∪ B2 ∪ D)
-      have hA : δ ≤ A.card + s + (t - 1 - s) + (coverCard (M s) + 1) := by
-        have h1 := Finset.card_le_card_sdiff_add_card (s := X.neighborFinset v) (t := B1 ∪ B2 ∪ D)
-        have h2 := Finset.card_union_le (B1 ∪ B2) D
-        have h3 := Finset.card_union_le B1 B2
-        rw [card_neighborFinset_eq_degree] at h1
-        have := hδ v
-        have hAeq : A.card = (X.neighborFinset v \ (B1 ∪ B2 ∪ D)).card := rfl
-        omega
-      have hinj : A.card ≤ (R.induce W).degree ⟨v, hv⟩ := by
-        rw [← card_neighborFinset_eq_degree]
-        refine Finset.card_le_card_of_injOn (fun u => if hu : u ∈ W then ⟨u, hu⟩ else ⟨v, hv⟩) ?_ ?_
-        · intro u hu
-          simp only [A, Finset.coe_sdiff, Set.mem_sdiff, Finset.mem_coe, mem_neighborFinset,
-            Finset.coe_union, Set.mem_union, not_or] at hu
-          obtain ⟨hxu, ⟨hu1, hu2⟩, hu3⟩ := hu
-          have huW : u ∈ W := by
-            simp only [D, Finset.mem_filter, Finset.mem_univ, true_and, not_or] at hu3
-            exact ⟨hu3.1, hu3.2⟩
-          simp only [Finset.mem_coe, dif_pos huW, mem_neighborFinset, comap_adj,
-            Function.Embedding.coe_subtype]
-          refine ⟨hxu, fun i hi h => hu1 ?_, fun j h1 h2 h => hu2 ?_⟩
-          · simp only [B1, Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter,
-              Finset.mem_univ, true_and]
-            exact ⟨i, hi, h⟩
-          · simp only [B2, Finset.mem_biUnion, Finset.mem_Ioo, Finset.mem_filter,
-              Finset.mem_univ, true_and]
-            exact ⟨j, ⟨h1, h2⟩, h⟩
-        · intro a ha b hb hab
-          have haW : a ∈ W := by
-            simp only [A, D, Finset.coe_sdiff, Set.mem_sdiff, Finset.mem_coe, Finset.coe_union,
-              Set.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, not_or] at ha
-            exact ⟨ha.2.2.1, ha.2.2.2⟩
-          have hbW : b ∈ W := by
-            simp only [A, D, Finset.coe_sdiff, Set.mem_sdiff, Finset.mem_coe, Finset.coe_union,
-              Set.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, not_or] at hb
-            exact ⟨hb.2.2.1, hb.2.2.2⟩
-          simp only [dif_pos haW, dif_pos hbW, Subtype.mk.injEq] at hab
-          exact hab
-      have := hsize s hs
-      rw [hWcard]
-      omega
-    obtain ⟨P, hP⟩ := exists_isPerfectMatching_of_minDegree (R.induce W) hev hdeg
-    -- lift P to V
-    let Pl : SimpleGraph V :=
-      { Adj := fun a b => ∃ (ha : a ∈ W) (hb : b ∈ W), P.Adj ⟨a, ha⟩ ⟨b, hb⟩
-        symm := ⟨fun a b ⟨ha, hb, h⟩ => ⟨hb, ha, h.symm⟩⟩
-        loopless := ⟨fun a ⟨ha, _, h⟩ => P.loopless.irrefl _ h⟩ }
-    have hPlR : ∀ a b, Pl.Adj a b → R.Adj a b := by
-      rintro a b ⟨ha, hb, h⟩
-      have := P.adj_sub h
-      simpa using this
-    have hPlW : ∀ a b, Pl.Adj a b → a ∈ W := fun a b ⟨ha, _, _⟩ => ha
-    let Fs : SimpleGraph V := M s ⊔ Pl
-    have hMWnot : ∀ a b, (M s).Adj a b → a ∉ W := fun a b h ha => ha.2 ⟨b, h⟩
-    refine ⟨Function.update F s Fs, fun i hi => ?_⟩
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | hi
-    swap
-    · subst i
-      simp only [Function.update_self]
-      refine ⟨sup_le (hMX s) (fun a b h => (hPlR a b h).1), le_sup_left, ?_, ?_, ?_, ?_, ?_⟩
-      · intro u h
-        rcases h with hm | hp
-        · exact hξ s u hm
-        · exact (hPlW _ _ hp).1 rfl
-      · intro v hv
-        by_cases hvM : ∃ u, (M s).Adj v u
-        · obtain ⟨u, hu⟩ := hvM
-          refine ⟨u, Or.inl hu, fun u' hu' => ?_⟩
-          rcases hu' with hm | hp
-          · exact hMm s v u' u hm hu
-          · exact absurd (hPlW _ _ hp) (hMWnot v u hu)
-        · have hvW : v ∈ W := ⟨hv, hvM⟩
-          obtain ⟨⟨u, huW⟩, hu, huniq⟩ := Subgraph.isPerfectMatching_iff.1 hP ⟨v, hvW⟩
-          refine ⟨u, Or.inr ⟨hvW, huW, hu⟩, fun u' hu' => ?_⟩
-          rcases hu' with hm | ⟨_, hu'W, hp⟩
-          · exact absurd ⟨u', hm⟩ hvM
-          · have := huniq ⟨u', hu'W⟩ hp
-            exact congrArg Subtype.val this
-      · intro v u u' h h'
-        rcases h with hm | ⟨hvW, huW, hp⟩ <;> rcases h' with hm' | ⟨hvW', hu'W, hp'⟩
-        · exact hMm s v u u' hm hm'
-        · exact absurd hvW' (hMWnot v u hm)
-        · exact absurd hvW (hMWnot v u' hm')
-        · have := hP.1.eq_of_adj_left hp hp'
-          exact congrArg Subtype.val this
-      · intro j hj hij
-        rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
-        · rw [Function.update_of_ne (by omega)]
-          intro a b hab hF'
-          rcases hab with hm | hp
-          · exact (hF j hj).2.2.2.2.2.2 s hs (Ne.symm hij) a b hF' hm
-          · exact (hPlR a b hp).2.1 j hj hF'
-        · exact absurd hj.symm hij
-      · intro j hj hij a b hab hmj
-        rcases hab with hm | hp
-        · exact hdisj s j hij a b hm hmj
-        · rcases lt_or_gt_of_ne hij with h | h
-          · exact (hPlR a b hp).2.2 j h hj hmj
-          · exact (hPlR a b hp).2.1 j h ((hF j h).2.1 hmj)
-    · -- old factors
-      have hne : i ≠ s := by omega
-      simp only [Function.update_of_ne hne]
-      obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hF i hi
-      refine ⟨h1, h2, h3, h4, h5, fun j hj hij => ?_, h7⟩
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
-      · rw [Function.update_of_ne (by omega)]; exact h6 j hj hij
-      · subst j
-        rw [Function.update_self]
-        intro a b hab hs'
-        rcases hs' with hm | hp
-        · exact h7 s hs hij a b hab hm
-        · exact (hPlR a b hp).2.1 i hi hab
 
 end OMA.H1
 -- ===== LemmasCount.lean =====
@@ -677,43 +393,6 @@ namespace OMA.H1
 
 open SimpleGraph
 
-theorem exists_many_common_neighbors {V : Type*} [Fintype V] [DecidableEq V] (H : SimpleGraph V)
-    [DecidableRel H.Adj] {D : ℕ} (hH : H.IsRegularOfDegree D) (hN : 2 ≤ Fintype.card V) :
-    ∃ x y, x ≠ y ∧
-      D * (D - 1) ≤ (Fintype.card V - 1) *
-        (Finset.univ.filter (fun z => H.Adj x z ∧ H.Adj y z)).card := by
-  classical
-  set N := Fintype.card V
-  let p : V × V → ℕ := fun xy => (Finset.univ.filter (fun z => H.Adj xy.1 z ∧ H.Adj xy.2 z)).card
-  have hsum : ∑ xy ∈ (Finset.univ : Finset V).offDiag, p xy = N * (D * (D - 1)) := by
-    have : ∀ z : V, ((Finset.univ : Finset V).offDiag.filter
-        (fun xy => H.Adj xy.1 z ∧ H.Adj xy.2 z)).card = D * (D - 1) := by
-      intro z
-      have e : (Finset.univ : Finset V).offDiag.filter (fun xy => H.Adj xy.1 z ∧ H.Adj xy.2 z) =
-          (H.neighborFinset z).offDiag := by
-        ext ⟨x, y⟩
-        simp only [Finset.mem_filter, Finset.mem_offDiag, Finset.mem_univ, true_and,
-          mem_neighborFinset]
-        constructor
-        · rintro ⟨hxy, hx, hy⟩; exact ⟨hx.symm, hy.symm, hxy⟩
-        · rintro ⟨hx, hy, hxy⟩; exact ⟨hxy, hx.symm, hy.symm⟩
-      rw [e, Finset.offDiag_card, card_neighborFinset_eq_degree, hH z, Nat.mul_sub_one]
-    simp only [p, Finset.card_filter]
-    rw [Finset.sum_comm]
-    simp only [← Finset.card_filter, this, Finset.sum_const, Finset.card_univ, smul_eq_mul]
-    rfl
-  have hne : ((Finset.univ : Finset V).offDiag).Nonempty := by
-    obtain ⟨a, b, hab⟩ := Fintype.exists_pair_of_one_lt_card (show 1 < N by omega)
-    exact ⟨(a, b), by simp [hab]⟩
-  have hle : ∑ xy ∈ (Finset.univ : Finset V).offDiag, D * (D - 1) ≤
-      ∑ xy ∈ (Finset.univ : Finset V).offDiag, (N - 1) * p xy := by
-    rw [Finset.sum_const, ← Finset.mul_sum, hsum, Finset.offDiag_card, Finset.card_univ,
-      smul_eq_mul]
-    have : N * N - N = N * (N - 1) := by rw [Nat.mul_sub_one]
-    rw [this]; apply le_of_eq; ring
-  obtain ⟨⟨x, y⟩, hxy, h⟩ := Finset.exists_le_of_sum_le hne hle
-  simp only [Finset.mem_offDiag, Finset.mem_univ, true_and] at hxy
-  exact ⟨x, y, hxy, h⟩
 
 end OMA.H1
 -- ===== LemmasExtendCH.lean =====
@@ -1094,9 +773,6 @@ lemma ProperOn.mono {V α : Type*} {G G' : SimpleGraph V} {c : V → V → α} (
     (hle : ∀ a b, G'.Adj a b → G.Adj a b) : ProperOn G' c :=
   fun v a b ha hb e => h v a b (hle _ _ ha) (hle _ _ hb) e
 
-lemma Miss.mono {V α : Type*} {G G' : SimpleGraph V} {c : V → V → α} {v : V} {γ : α}
-    (h : Miss G c v γ) (hle : ∀ a b, G'.Adj a b → G.Adj a b) : Miss G' c v γ :=
-  fun u hu => h u (hle _ _ hu)
 
 /-- a vertex of degree `< D` misses one of `D` colours -/
 lemma exists_miss_of_degree_lt {V : Type*} [Fintype V] (H : SimpleGraph V) [DecidableRel H.Adj]
@@ -1630,9 +1306,6 @@ lemma lineGraph_coloring_of_colorable {V : Type*} {D : ℕ} {G : SimpleGraph V}
     (h : Colorable D G) : Nonempty (G.lineGraph.Coloring (Fin D)) :=
   let ⟨c, hs, hp⟩ := h; coloring_of_pair G c hs hp
 
-lemma colorable_of_lineGraph_coloring {V : Type*} {D : ℕ} [NeZero D] {G : SimpleGraph V}
-    (C : G.lineGraph.Coloring (Fin D)) : Colorable D G :=
-  let ⟨c, hs, hp, _⟩ := pair_of_coloring G C; ⟨c, hs, hp⟩
 
 lemma degree_le_of_sub {V : Type*} [Fintype V] {G G' : SimpleGraph V} [DecidableRel G.Adj]
     [DecidableRel G'.Adj] (hle : ∀ a b, G'.Adj a b → G.Adj a b) (v : V) :
@@ -1791,57 +1464,9 @@ theorem colorable_of_independent_core {V : Type*} [Fintype V] [DecidableEq V] {D
   · push Not at hE
     exact ⟨fun _ _ => ⟨0, hD0⟩, fun _ _ => rfl, fun v a _ h => absurd h (hE v a)⟩
 
-/-- add a list of edges (pivot, other end) -/
-def addList {V : Type*} (Y : SimpleGraph V) : List (V × V) → SimpleGraph V
-  | [] => Y
-  | e :: L => addList (Y ⊔ edge e.1 e.2) L
 
-/-- each added edge has a pivot with at most one neighbour of degree `D` in the current graph -/
-def ValidSeq {V : Type*} [Fintype V] (D : ℕ) : SimpleGraph V → List (V × V) → Prop
-  | _, [] => True
-  | Y, e :: L => e.1 ≠ e.2 ∧
-      (∀ a b, (Y ⊔ edge e.1 e.2).Adj e.1 a → (Y ⊔ edge e.1 e.2).Adj e.1 b →
-        deg (Y ⊔ edge e.1 e.2) a = D → deg (Y ⊔ edge e.1 e.2) b = D → a = b) ∧
-      ValidSeq D (Y ⊔ edge e.1 e.2) L
 
-lemma le_addList {V : Type*} (Y : SimpleGraph V) (L : List (V × V)) :
-    ∀ a b, Y.Adj a b → (addList Y L).Adj a b := by
-  induction L generalizing Y with
-  | nil => intro a b h; exact h
-  | cons e L ih => intro a b h; exact ih _ a b (Or.inl h)
 
-theorem colorable_addList {V : Type*} [Fintype V] [DecidableEq V] (D : ℕ) (L : List (V × V)) :
-    ∀ Y : SimpleGraph V, Colorable D Y → (∀ v, deg (addList Y L) v ≤ D) → ValidSeq D Y L →
-      Colorable D (addList Y L) := by
-  classical
-  induction L with
-  | nil => intro Y hY _ _; exact hY
-  | cons e L ih =>
-    intro Y hY hD hV
-    obtain ⟨hne, hpiv, hV'⟩ := hV
-    apply ih _ _ hD hV'
-    -- colour the new edge with the fan lemma
-    let Y' := Y ⊔ edge e.1 e.2
-    have hle : ∀ a b, Y'.Adj a b → (addList Y' L).Adj a b := le_addList Y' L
-    have hdY' : ∀ v, Y'.degree v ≤ D := fun v => by
-      have := hD v
-      rw [deg_eq] at this
-      exact (degree_le_of_sub hle v).trans this
-    have hadj : Y'.Adj e.1 e.2 := Or.inr (by rw [edge_adj]; exact ⟨Or.inl ⟨rfl, rfl⟩, hne⟩)
-    refine colorable_of_pivot Y' hdY' hadj (fun a b ha hb hda hdb => hpiv a b ha hb
-      (by rw [deg_eq]; exact hda) (by rw [deg_eq]; exact hdb)) (hY.mono ?_)
-    intro a b h
-    have h1 := h.1
-    have h2 := h.2
-    rcases h1 with h1 | h1
-    · exact h1
-    · exfalso; apply h2
-      rw [fromEdgeSet_adj, Set.mem_singleton_iff]
-      rw [edge_adj] at h1
-      refine ⟨?_, h1.2⟩
-      rcases h1.1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · rfl
-      · exact Sym2.eq_swap
 
 end OMA.H1
 
@@ -1882,70 +1507,14 @@ pairs `l_a r_j` with `a - j = i`.
 -/
 namespace OMA.H1
 
-/-- `l_a l_b` (a < b) lies in matching `i` -/
-def AAin (t m i a b : ℤ) : Prop := 1 ≤ a ∧ a < b ∧ b ≤ m + 1 ∧ a + b = i + t
 
-/-- `l_a r_j` lies in matching `i` -/
-def ABin (t m i a j : ℤ) : Prop := t ≤ j ∧ j ≤ m ∧ 1 ≤ a ∧ a ≤ m + 1 ∧ a - j = i
 
-/-- at an A-vertex the three kinds of partner exclude each other and are unique -/
-lemma AA_AB_excl {t m i a b j : ℤ} (_hi : 1 ≤ i) (h1 : AAin t m i a b ∨ AAin t m i b a)
-    (h2 : ABin t m i a j) : False := by
-  unfold AAin ABin at *; omega
 
-lemma AA_unique {t m i a b b' : ℤ} (h : AAin t m i a b ∨ AAin t m i b a)
-    (h' : AAin t m i a b' ∨ AAin t m i b' a) : b = b' := by
-  unfold AAin at *; omega
 
-lemma AB_unique_left {t m i a j j' : ℤ} (h : ABin t m i a j) (h' : ABin t m i a j') : j = j' := by
-  unfold ABin at *; omega
 
-lemma AB_unique_right {t m i a a' j : ℤ} (h : ABin t m i a j) (h' : ABin t m i a' j) : a = a' := by
-  unfold ABin at *; omega
 
-/-- coverage of A–A pairs -/
-lemma AA_cover {t m a b : ℤ} (ht : t ≤ 1) (hab : 1 ≤ a ∧ a < b ∧ b ≤ m + 1) :
-    ∃ i, 1 ≤ i ∧ i ≤ 2 * m - t + 1 ∧ AAin t m i a b :=
-  ⟨a + b - t, by omega, by omega, by unfold AAin; omega⟩
 
-/-- coverage of A–B pairs `l_a r_j` with `a > j` -/
-lemma AB_cover {t m a j : ℤ} (hm : 0 ≤ m) (h : t ≤ j ∧ j < a ∧ j ≤ m ∧ 1 ≤ a ∧ a ≤ m + 1) :
-    ∃ i, 1 ≤ i ∧ i ≤ 2 * m - t + 1 ∧ ABin t m i a j :=
-  ⟨a - j, by omega, by omega, by unfold ABin; omega⟩
 
-open Finset Classical in
-/-- vertex count of matching `i` is at most `q + 2 - i = 2m + 3 - (i + t)` -/
-lemma matching_vertex_count (t m i : ℤ) (ht : t ≤ 1) (hm : 0 ≤ m) (hi : 1 ≤ i)
-    (hiq : i ≤ 2 * m - t + 1) :
-    (((Icc 1 (m + 1)).filter (fun a => ∃ b, AAin t m i a b ∨ AAin t m i b a)).card : ℤ) +
-      2 * ((Icc 1 (m + 1)).filter (fun a => ∃ j, ABin t m i a j)).card ≤ 2 * m + 3 - (i + t) := by
-  set σ := i + t with hσ
-  have hAA : (Icc 1 (m + 1)).filter (fun a => ∃ b, AAin t m i a b ∨ AAin t m i b a) ⊆
-      Icc (max 1 (σ - m - 1)) (min (m + 1) (σ - 1)) := by
-    intro a ha
-    simp only [mem_filter, mem_Icc] at ha ⊢
-    obtain ⟨⟨h1, h2⟩, b, hb⟩ := ha
-    unfold AAin at hb
-    omega
-  have hAB : (Icc 1 (m + 1)).filter (fun a => ∃ j, ABin t m i a j) ⊆ Icc (max 1 σ) (m + 1) := by
-    intro a ha
-    simp only [mem_filter, mem_Icc] at ha ⊢
-    obtain ⟨⟨h1, h2⟩, j, hj⟩ := ha
-    unfold ABin at hj
-    omega
-  have c1 := card_le_card hAA
-  have c2 := card_le_card hAB
-  rw [Int.card_Icc] at c1 c2
-  have e1 : ((min (m + 1) (σ - 1) + 1 - max 1 (σ - m - 1)).toNat : ℤ) =
-      max 0 (min (m + 1) (σ - 1) + 1 - max 1 (σ - m - 1)) := by
-    rw [Int.toNat_eq_max]; omega
-  have e2 : ((m + 1 + 1 - max 1 σ).toNat : ℤ) = max 0 (m + 1 + 1 - max 1 σ) := by
-    rw [Int.toNat_eq_max]; omega
-  have c1' : (((Icc 1 (m + 1)).filter (fun a => ∃ b, AAin t m i a b ∨ AAin t m i b a)).card : ℤ) ≤
-      max 0 (min (m + 1) (σ - 1) + 1 - max 1 (σ - m - 1)) := by rw [← e1]; exact_mod_cast c1
-  have c2' : (((Icc 1 (m + 1)).filter (fun a => ∃ j, ABin t m i a j)).card : ℤ) ≤
-      max 0 (m + 1 + 1 - max 1 σ) := by rw [← e2]; exact_mod_cast c2
-  omega
 
 end OMA.H1
 -- ===== LemmasStep.lean =====

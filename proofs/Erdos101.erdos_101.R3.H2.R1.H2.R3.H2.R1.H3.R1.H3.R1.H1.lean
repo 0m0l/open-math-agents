@@ -2,7 +2,7 @@ import OMAReductions.R_Erdos101_erdos_101_R3_H2_R1_H2_R3_H2_R1_H3_R1_H3_R1
 import Mathlib
 
 /-! Planar sets with no five points on a line have uniformly subcubic mixed additive energy.
-A large-energy pair yields a large subset A with small doubling. Sanders' small-neighbourhood
+A large-energy pair yields a large subset A with small doubling. Sanders' small-z62
 argument produces arbitrarily long arithmetic progressions in 4A - 4A once A is large.
 The translates of such a progression by A have multiplicity at most four, contradicting
 Plünnecke's upper bound for the size of 5A - 4A.
@@ -50,95 +50,95 @@ namespace Auto
 open scoped BigOperators Pointwise NNReal
 
 /-- Neighborhood in the first part of a finite bipartite relation. -/
-noncomputable def bipartiteNeighborhood {α β : Type*} [Fintype α]
+noncomputable def z0 {α β : Type*} [Fintype α]
     (E : α → β → Prop) (b : β) : Finset α := by
   classical
   exact Finset.univ.filter (fun a => E a b)
 
 /-- The ordinary counting cardinality of the bipartite edge set. -/
-noncomputable def bipartiteEdgeCount {α β : Type*} [Fintype α] [Fintype β]
+noncomputable def z7 {α β : Type*} [Fintype α] [Fintype β]
     (E : α → β → Prop) : ℕ := by
   classical
   exact ((Finset.univ : Finset (α × β)).filter (fun p => E p.1 p.2)).card
 
 /-- The number of common neighbors of an ordered pair of first-part vertices. -/
-noncomputable def bipartiteCodegree {α β : Type*} [Fintype β]
+noncomputable def z3 {α β : Type*} [Fintype β]
     (E : α → β → Prop) (a a' : α) : ℕ := by
   classical
   exact ((Finset.univ : Finset β).filter (fun b => E a b ∧ E a' b)).card
 
-theorem bipartiteCodegree_symm {α β : Type*} [Fintype β]
-    (E : α → β → Prop) (a a' : α) : bipartiteCodegree E a a' = bipartiteCodegree E a' a := by
+theorem z46 {α β : Type*} [Fintype β]
+    (E : α → β → Prop) (a a' : α) : z3 E a a' = z3 E a' a := by
   classical
-  unfold bipartiteCodegree
+  unfold z3
   congr 1
   ext b
   simp only [Finset.mem_filter, Finset.mem_univ, true_and]
   exact and_comm
 
 /-- Counting edges by their second-part endpoint gives the neighborhood first moment. -/
-theorem bipartite_sum_neighborhood_card {α β : Type*} [Fintype α] [Fintype β]
+theorem z14 {α β : Type*} [Fintype α] [Fintype β]
     (E : α → β → Prop) :
-    ∑ b, (bipartiteNeighborhood E b).card = bipartiteEdgeCount E := by
+    ∑ b, (z0 E b).card = z7 E := by
   classical
-  simp only [bipartiteNeighborhood, bipartiteEdgeCount, Finset.card_filter,
+  simp only [z0, z7, Finset.card_filter,
     Fintype.sum_prod_type]
   exact Finset.sum_comm
 
 /-- Finite Cauchy-Schwarz gives the lower second moment used by dependent random choice. -/
-theorem bipartite_edge_sq_le_neighborhood_sq {α β : Type*} [Fintype α] [Fintype β]
+theorem z20 {α β : Type*} [Fintype α] [Fintype β]
     (E : α → β → Prop) :
-    (bipartiteEdgeCount E : ℝ) ^ 2 ≤
-      (Fintype.card β : ℝ) * ∑ b, ((bipartiteNeighborhood E b).card : ℝ) ^ 2 := by
+    (z7 E : ℝ) ^ 2 ≤
+      (Fintype.card β : ℝ) * ∑ b, ((z0 E b).card : ℝ) ^ 2 := by
   classical
   have h := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset β)
-    (fun _ => (1 : ℝ)) (fun b => ((bipartiteNeighborhood E b).card : ℝ))
+    (fun _ => (1 : ℝ)) (fun b => ((z0 E b).card : ℝ))
   simpa only [one_mul, one_pow, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-    mul_one, ← Nat.cast_sum, bipartite_sum_neighborhood_card] using h
+    mul_one, ← Nat.cast_sum, z14] using h
 
 /-- Source second moment without division, valid also when the part-size bound is zero. -/
-theorem bipartite_second_moment_lower {α β : Type*} [Fintype α] [Fintype β]
+theorem z27 {α β : Type*} [Fintype α] [Fintype β]
     (E : α → β → Prop) {η : ℝ} {n : ℕ} (hη : 0 ≤ η)
-    (hβ : Fintype.card β ≤ n) (hedges : η * (n : ℝ) ^ 2 ≤ bipartiteEdgeCount E) :
+    (hβ : Fintype.card β ≤ n) (hedges : η * (n : ℝ) ^ 2 ≤ z7 E) :
     η ^ 2 * (n : ℝ) ^ 4 ≤ (n : ℝ) *
-      ∑ b, ((bipartiteNeighborhood E b).card : ℝ) ^ 2 := by
-  have h := bipartite_edge_sq_le_neighborhood_sq E
+      ∑ b, ((z0 E b).card : ℝ) ^ 2 := by
+  have h := z20 E
   have hsq := pow_le_pow_left₀ (mul_nonneg hη (sq_nonneg _)) hedges 2
   have hc : (Fintype.card β : ℝ) ≤ n := by exact_mod_cast hβ
   calc
     _ = (η * (n : ℝ) ^ 2) ^ 2 := by ring
-    _ ≤ (bipartiteEdgeCount E : ℝ) ^ 2 := hsq
+    _ ≤ (z7 E : ℝ) ^ 2 := hsq
     _ ≤ _ := h.trans (mul_le_mul_of_nonneg_right hc (Finset.sum_nonneg
       (fun _ _ => sq_nonneg _)))
 
 /- ### Bad-pair averaging -/
 
 /-- Ordered pairs in a finite set whose common-neighbor count is below a threshold. -/
-noncomputable def bipartiteBadPairs {α β : Type*} [Fintype β]
+noncomputable def z5 {α β : Type*} [Fintype β]
     (E : α → β → Prop) (τ : ℝ) (Y : Finset α) : Finset (α × α) := by
   classical
-  exact (Y ×ˢ Y).filter (fun p => (bipartiteCodegree E p.1 p.2 : ℝ) < τ)
+  exact (Y ×ˢ Y).filter (fun p => (z3 E p.1 p.2 : ℝ) < τ)
 
 /-- Bad partners of a specified vertex, with ordered-pair convention. -/
-noncomputable def bipartiteBadPartners {α β : Type*} [Fintype β]
+noncomputable def z2 {α β : Type*} [Fintype β]
     (E : α → β → Prop) (τ : ℝ) (Y : Finset α) (a : α) : Finset α := by
   classical
-  exact Y.filter (fun a' => (bipartiteCodegree E a a' : ℝ) < τ)
+  exact Y.filter (fun a' => (z3 E a a' : ℝ) < τ)
 
-theorem bipartiteBadPairs_card_eq_sum {α β : Type*} [Fintype β]
+theorem z28 {α β : Type*} [Fintype β]
     (E : α → β → Prop) (τ : ℝ) (Y : Finset α) :
-    (bipartiteBadPairs E τ Y).card = ∑ a ∈ Y, (bipartiteBadPartners E τ Y a).card := by
+    (z5 E τ Y).card = ∑ a ∈ Y, (z2 E τ Y a).card := by
   classical
-  simp only [bipartiteBadPairs, bipartiteBadPartners, Finset.card_filter, Finset.sum_product]
+  simp only [z5, z2, Finset.card_filter, Finset.sum_product]
 
 open scoped Classical in
-theorem bipartiteBadPairs_neighborhood_card {α β : Type*} [Fintype α] [Fintype β]
+theorem z21 {α β : Type*} [Fintype α] [Fintype β]
     (E : α → β → Prop) (τ : ℝ) (b : β) :
-    (bipartiteBadPairs E τ (bipartiteNeighborhood E b)).card =
-      ∑ a, ∑ a', if (bipartiteCodegree E a a' : ℝ) < τ then
+    (z5 E τ (z0 E b)).card =
+      ∑ a, ∑ a', if (z3 E a a' : ℝ) < τ then
         (if E a b ∧ E a' b then 1 else 0) else 0 := by
   classical
-  simp only [bipartiteBadPairs, bipartiteNeighborhood, Finset.card_filter,
+  simp only [z5, z0, Finset.card_filter,
     Finset.sum_product, Finset.sum_filter]
   apply Finset.sum_congr rfl
   intro a _
@@ -147,39 +147,39 @@ theorem bipartiteBadPairs_neighborhood_card {α β : Type*} [Fintype α] [Fintyp
     apply Finset.sum_congr rfl
     intro a' _
     by_cases ha' : E a' b <;>
-      by_cases hbad : (bipartiteCodegree E a a' : ℝ) < τ <;> simp [ha', hbad]
+      by_cases hbad : (z3 E a a' : ℝ) < τ <;> simp [ha', hbad]
   · simp [ha]
 
 /-- A bad ordered pair belongs to exactly its codegree many neighborhoods. -/
-theorem bipartite_bad_pairs_double_count {α β : Type*} [Fintype α] [Fintype β]
+theorem z24 {α β : Type*} [Fintype α] [Fintype β]
     (E : α → β → Prop) (τ : ℝ) :
-    ∑ b, (bipartiteBadPairs E τ (bipartiteNeighborhood E b)).card =
-      ∑ a, ∑ a', if (bipartiteCodegree E a a' : ℝ) < τ then
-        bipartiteCodegree E a a' else 0 := by
+    ∑ b, (z5 E τ (z0 E b)).card =
+      ∑ a, ∑ a', if (z3 E a a' : ℝ) < τ then
+        z3 E a a' else 0 := by
   classical
-  simp_rw [bipartiteBadPairs_neighborhood_card]
+  simp_rw [z21]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro a _
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro a' _
-  by_cases hbad : (bipartiteCodegree E a a' : ℝ) < τ
+  by_cases hbad : (z3 E a a' : ℝ) < τ
   · simp only [hbad, ite_true]
-    simp only [bipartiteCodegree, Finset.card_filter]
+    simp only [z3, Finset.card_filter]
   · simp [hbad]
 
 /-- The total bad-pair count is at most the codegree threshold times the
 number of ordered pairs in the first part. -/
-theorem bipartite_bad_pairs_sum_le {α β : Type*} [Fintype α] [Fintype β]
+theorem z34 {α β : Type*} [Fintype α] [Fintype β]
     (E : α → β → Prop) {τ : ℝ} (hτ : 0 ≤ τ) :
-    ∑ b, ((bipartiteBadPairs E τ (bipartiteNeighborhood E b)).card : ℝ) ≤
+    ∑ b, ((z5 E τ (z0 E b)).card : ℝ) ≤
       (Fintype.card α : ℝ) ^ 2 * τ := by
   classical
   calc
-    _ = ∑ a, ∑ a', ((if (bipartiteCodegree E a a' : ℝ) < τ then
-        bipartiteCodegree E a a' else 0 : ℕ) : ℝ) := by
-      exact_mod_cast bipartite_bad_pairs_double_count E τ
+    _ = ∑ a, ∑ a', ((if (z3 E a a' : ℝ) < τ then
+        z3 E a a' else 0 : ℕ) : ℝ) := by
+      exact_mod_cast z24 E τ
     _ ≤ ∑ _a : α, ∑ _a' : α, τ := by
       apply Finset.sum_le_sum
       intro a _
@@ -194,51 +194,51 @@ theorem bipartite_bad_pairs_sum_le {α β : Type*} [Fintype α] [Fintype β]
 whose squared size minus one hundred times its bad ordered pairs is at least
 half the density-squared scale. The zero-size case is handled separately by
 the final graph theorem, so the sampling step has a positive size bound. -/
-theorem bipartite_dense_neighborhood {α β : Type*} [Fintype α] [Fintype β]
+theorem z31 {α β : Type*} [Fintype α] [Fintype β]
     (E : α → β → Prop) {η : ℝ} {n : ℕ} (hn : 0 < n) (hη : 0 < η)
     (hα : Fintype.card α ≤ n) (hβ : Fintype.card β ≤ n)
-    (hedges : η * (n : ℝ) ^ 2 ≤ bipartiteEdgeCount E) :
+    (hedges : η * (n : ℝ) ^ 2 ≤ z7 E) :
     ∃ b : β, η ^ 2 * (n : ℝ) ^ 2 / 2 ≤
-      ((bipartiteNeighborhood E b).card : ℝ) ^ 2 -
-        100 * ((bipartiteBadPairs E (η ^ 2 * n / 100000)
-          (bipartiteNeighborhood E b)).card : ℝ) := by
+      ((z0 E b).card : ℝ) ^ 2 -
+        100 * ((z5 E (η ^ 2 * n / 100000)
+          (z0 E b)).card : ℝ) := by
   classical
   have hnr : (0 : ℝ) < n := by exact_mod_cast hn
-  have hm := bipartite_second_moment_lower E hη.le hβ hedges
+  have hm := z27 E hη.le hβ hedges
   have hmoment : η ^ 2 * (n : ℝ) ^ 3 ≤
-      ∑ b, ((bipartiteNeighborhood E b).card : ℝ) ^ 2 := by
+      ∑ b, ((z0 E b).card : ℝ) ^ 2 := by
     apply (mul_le_mul_iff_right₀ hnr).mp
     nlinarith only [hm]
-  have hbad := bipartite_bad_pairs_sum_le E
+  have hbad := z34 E
     (τ := η ^ 2 * n / 100000) (by positivity)
   have hαr : (Fintype.card α : ℝ) ≤ n := by exact_mod_cast hα
   have hβr : (Fintype.card β : ℝ) ≤ n := by exact_mod_cast hβ
-  have hbad' : ∑ b, ((bipartiteBadPairs E (η ^ 2 * n / 100000)
-      (bipartiteNeighborhood E b)).card : ℝ) ≤ η ^ 2 * (n : ℝ) ^ 3 / 100000 := by
+  have hbad' : ∑ b, ((z5 E (η ^ 2 * n / 100000)
+      (z0 E b)).card : ℝ) ≤ η ^ 2 * (n : ℝ) ^ 3 / 100000 := by
     apply hbad.trans
     calc
       _ ≤ (n : ℝ) ^ 2 * (η ^ 2 * n / 100000) := by gcongr
       _ = _ := by ring
-  have hepos : 0 < bipartiteEdgeCount E := by
-    have h : (0 : ℝ) < bipartiteEdgeCount E :=
+  have hepos : 0 < z7 E := by
+    have h : (0 : ℝ) < z7 E :=
       (mul_pos hη (sq_pos_of_pos hnr)).trans_le hedges
     exact_mod_cast h
   have hnonempty : (Finset.univ : Finset β).Nonempty := by
     apply Finset.nonempty_of_sum_ne_zero
-      (f := fun b => (bipartiteNeighborhood E b).card)
-    rw [bipartite_sum_neighborhood_card]
+      (f := fun b => (z0 E b).card)
+    rw [z14]
     exact hepos.ne'
   have hsum : (Fintype.card β : ℝ) * (η ^ 2 * (n : ℝ) ^ 2 / 2) ≤
-      ∑ b, (((bipartiteNeighborhood E b).card : ℝ) ^ 2 -
-        100 * ((bipartiteBadPairs E (η ^ 2 * n / 100000)
-          (bipartiteNeighborhood E b)).card : ℝ)) := by
+      ∑ b, (((z0 E b).card : ℝ) ^ 2 -
+        100 * ((z5 E (η ^ 2 * n / 100000)
+          (z0 E b)).card : ℝ)) := by
     apply (mul_le_mul_of_nonneg_right hβr (by positivity)).trans
     rw [Finset.sum_sub_distrib, ← Finset.mul_sum]
     nlinarith only [mul_nonneg (sq_nonneg η) (pow_nonneg hnr.le 3), hnr, hm, hbad']
   have hs : (∑ _b : β, η ^ 2 * (n : ℝ) ^ 2 / 2) ≤
-      ∑ b, (((bipartiteNeighborhood E b).card : ℝ) ^ 2 -
-        100 * ((bipartiteBadPairs E (η ^ 2 * n / 100000)
-          (bipartiteNeighborhood E b)).card : ℝ)) := by simpa using hsum
+      ∑ b, (((z0 E b).card : ℝ) ^ 2 -
+        100 * ((z5 E (η ^ 2 * n / 100000)
+          (z0 E b)).card : ℝ)) := by simpa using hsum
   obtain ⟨b, _, hb⟩ := Finset.exists_le_of_sum_le hnonempty hs
   exact ⟨b, hb⟩
 
@@ -246,109 +246,109 @@ theorem bipartite_dense_neighborhood {α β : Type*} [Fintype α] [Fintype β]
 
 /-- Retain exactly the vertices with at most one quarter of the neighborhood
 as bad partners, as in the source deletion step. -/
-noncomputable def bipartiteRetained {α β : Type*} [Fintype β]
+noncomputable def z4 {α β : Type*} [Fintype β]
     (E : α → β → Prop) (τ : ℝ) (Y : Finset α) : Finset α := by
   classical
-  exact Y.filter (fun a => ((bipartiteBadPartners E τ Y a).card : ℝ) ≤ Y.card / 4)
+  exact Y.filter (fun a => ((z2 E τ Y a).card : ℝ) ≤ Y.card / 4)
 
-theorem mem_bipartiteRetained {α β : Type*} [Fintype β]
+theorem z12 {α β : Type*} [Fintype β]
     (E : α → β → Prop) (τ : ℝ) (Y : Finset α) (a : α) :
-    a ∈ bipartiteRetained E τ Y ↔ a ∈ Y ∧
-      ((bipartiteBadPartners E τ Y a).card : ℝ) ≤ Y.card / 4 := by
+    a ∈ z4 E τ Y ↔ a ∈ Y ∧
+      ((z2 E τ Y a).card : ℝ) ≤ Y.card / 4 := by
   classical
-  simp [bipartiteRetained]
+  simp [z4]
 
-theorem bipartiteRetained_subset {α β : Type*} [Fintype β]
-    (E : α → β → Prop) (τ : ℝ) (Y : Finset α) : bipartiteRetained E τ Y ⊆ Y := by
+theorem z42 {α β : Type*} [Fintype β]
+    (E : α → β → Prop) (τ : ℝ) (Y : Finset α) : z4 E τ Y ⊆ Y := by
   intro a ha
-  exact ((mem_bipartiteRetained E τ Y a).mp ha).1
+  exact ((z12 E τ Y a).mp ha).1
 
 open Classical in
 /-- Source deletion count: fewer than `|Y|/25` vertices are deleted when
 fewer than `|Y|^2/100` ordered pairs are bad. -/
-theorem bipartite_deleted_card_lt {α β : Type*} [Fintype β]
+theorem z37 {α β : Type*} [Fintype β]
     (E : α → β → Prop) (τ : ℝ) (Y : Finset α)
-    (hbad : 100 * ((bipartiteBadPairs E τ Y).card : ℝ) < (Y.card : ℝ) ^ 2) :
-    ((Y \ bipartiteRetained E τ Y).card : ℝ) < (Y.card : ℝ) / 25 := by
+    (hbad : 100 * ((z5 E τ Y).card : ℝ) < (Y.card : ℝ) ^ 2) :
+    ((Y \ z4 E τ Y).card : ℝ) < (Y.card : ℝ) / 25 := by
   classical
   have hY : (0 : ℝ) < Y.card := by
     nlinarith only [Nat.cast_nonneg (α := ℝ) Y.card,
-      Nat.cast_nonneg (α := ℝ) (bipartiteBadPairs E τ Y).card, hbad]
-  have hd : ((Y \ bipartiteRetained E τ Y).card : ℝ) * (Y.card : ℝ) / 4 ≤
-      ((bipartiteBadPairs E τ Y).card : ℝ) := by
+      Nat.cast_nonneg (α := ℝ) (z5 E τ Y).card, hbad]
+  have hd : ((Y \ z4 E τ Y).card : ℝ) * (Y.card : ℝ) / 4 ≤
+      ((z5 E τ Y).card : ℝ) := by
     calc
-      _ = ∑ _a ∈ Y \ bipartiteRetained E τ Y, (Y.card : ℝ) / 4 := by simp; ring
-      _ ≤ ∑ a ∈ Y \ bipartiteRetained E τ Y, ((bipartiteBadPartners E τ Y a).card : ℝ) := by
+      _ = ∑ _a ∈ Y \ z4 E τ Y, (Y.card : ℝ) / 4 := by simp; ring
+      _ ≤ ∑ a ∈ Y \ z4 E τ Y, ((z2 E τ Y a).card : ℝ) := by
         apply Finset.sum_le_sum
         intro a ha
         rcases Finset.mem_sdiff.mp ha with ⟨haY, haN⟩
-        exact (lt_of_not_ge (fun h => haN ((mem_bipartiteRetained E τ Y a).mpr
+        exact (lt_of_not_ge (fun h => haN ((z12 E τ Y a).mpr
           ⟨haY, h⟩))).le
-      _ ≤ ∑ a ∈ Y, ((bipartiteBadPartners E τ Y a).card : ℝ) :=
+      _ ≤ ∑ a ∈ Y, ((z2 E τ Y a).card : ℝ) :=
         Finset.sum_le_sum_of_subset_of_nonneg Finset.sdiff_subset
           (fun _ _ _ => Nat.cast_nonneg _)
-      _ = _ := by exact_mod_cast (bipartiteBadPairs_card_eq_sum E τ Y).symm
+      _ = _ := by exact_mod_cast (z28 E τ Y).symm
   apply (mul_lt_mul_iff_right₀ hY).mp
   nlinarith only [hd, hbad]
 
 /-- At least twenty-four twenty-fifths of the neighborhood remains. -/
-theorem bipartiteRetained_card_lower {α β : Type*} [Fintype β]
+theorem z32 {α β : Type*} [Fintype β]
     (E : α → β → Prop) (τ : ℝ) (Y : Finset α)
-    (hbad : 100 * ((bipartiteBadPairs E τ Y).card : ℝ) < (Y.card : ℝ) ^ 2) :
-    24 * (Y.card : ℝ) / 25 < (bipartiteRetained E τ Y).card := by
+    (hbad : 100 * ((z5 E τ Y).card : ℝ) < (Y.card : ℝ) ^ 2) :
+    24 * (Y.card : ℝ) / 25 < (z4 E τ Y).card := by
   classical
-  have hd := bipartite_deleted_card_lt E τ Y hbad
-  have he : ((Y \ bipartiteRetained E τ Y).card : ℝ) +
-      (bipartiteRetained E τ Y).card = Y.card := by
-    exact_mod_cast Finset.card_sdiff_add_card_eq_card (bipartiteRetained_subset E τ Y)
+  have hd := z37 E τ Y hbad
+  have he : ((Y \ z4 E τ Y).card : ℝ) +
+      (z4 E τ Y).card = Y.card := by
+    exact_mod_cast Finset.card_sdiff_add_card_eq_card (z42 E τ Y)
   linarith only [hd, he]
 
 /-- Blueprint `lem:four-paths`, line 675: the selected neighborhood is large,
 and the actual retained set has size at least `eta*n/4`. Every retained vertex
 has at most a quarter of the original neighborhood as bad partners. -/
-theorem bipartite_dense_retained_neighborhood {α β : Type*} [Fintype α] [Fintype β]
+theorem z18 {α β : Type*} [Fintype α] [Fintype β]
     (E : α → β → Prop) {η : ℝ} {n : ℕ} (hn : 0 < n) (hη : 0 < η)
     (hα : Fintype.card α ≤ n) (hβ : Fintype.card β ≤ n)
-    (hedges : η * (n : ℝ) ^ 2 ≤ bipartiteEdgeCount E) :
-    ∃ b : β, η * n / 2 ≤ ((bipartiteNeighborhood E b).card : ℝ) ∧
-      η * n / 4 ≤ ((bipartiteRetained E (η ^ 2 * n / 100000)
-        (bipartiteNeighborhood E b)).card : ℝ) ∧
-      ∀ a ∈ bipartiteRetained E (η ^ 2 * n / 100000) (bipartiteNeighborhood E b),
-        ((bipartiteBadPartners E (η ^ 2 * n / 100000)
-          (bipartiteNeighborhood E b) a).card : ℝ) ≤ (bipartiteNeighborhood E b).card / 4 := by
-  obtain ⟨b, hb⟩ := bipartite_dense_neighborhood E hn hη hα hβ hedges
+    (hedges : η * (n : ℝ) ^ 2 ≤ z7 E) :
+    ∃ b : β, η * n / 2 ≤ ((z0 E b).card : ℝ) ∧
+      η * n / 4 ≤ ((z4 E (η ^ 2 * n / 100000)
+        (z0 E b)).card : ℝ) ∧
+      ∀ a ∈ z4 E (η ^ 2 * n / 100000) (z0 E b),
+        ((z2 E (η ^ 2 * n / 100000)
+          (z0 E b) a).card : ℝ) ≤ (z0 E b).card / 4 := by
+  obtain ⟨b, hb⟩ := z31 E hn hη hα hβ hedges
   have hnr : (0 : ℝ) < n := by exact_mod_cast hn
   have hbad0 := Nat.cast_nonneg (α := ℝ)
-    (bipartiteBadPairs E (η ^ 2 * n / 100000) (bipartiteNeighborhood E b)).card
-  have hY : η * n / 2 ≤ ((bipartiteNeighborhood E b).card : ℝ) := by
+    (z5 E (η ^ 2 * n / 100000) (z0 E b)).card
+  have hY : η * n / 2 ≤ ((z0 E b).card : ℝ) := by
     apply le_of_sq_le_sq _ (Nat.cast_nonneg _)
     nlinarith only [sq_nonneg (η * (n : ℝ)), hb]
-  have hbad : 100 * ((bipartiteBadPairs E (η ^ 2 * n / 100000)
-      (bipartiteNeighborhood E b)).card : ℝ) < ((bipartiteNeighborhood E b).card : ℝ) ^ 2 := by
+  have hbad : 100 * ((z5 E (η ^ 2 * n / 100000)
+      (z0 E b)).card : ℝ) < ((z0 E b).card : ℝ) ^ 2 := by
     have hp : 0 < η ^ 2 * (n : ℝ) ^ 2 / 2 := by positivity
     linarith
-  have hret := bipartiteRetained_card_lower E (η ^ 2 * n / 100000)
-    (bipartiteNeighborhood E b) hbad
+  have hret := z32 E (η ^ 2 * n / 100000)
+    (z0 E b) hbad
   refine ⟨b, hY, ?_, ?_⟩
   · have hx : 0 ≤ η * (n : ℝ) := mul_nonneg hη.le hnr.le
     linarith
   · intro a ha
-    exact ((mem_bipartiteRetained E _ _ a).mp ha).2
+    exact ((z12 E _ _ a).mp ha).2
 
 /- ### Common middle vertices and four-step paths -/
 
 /-- The common good partners of two retained endpoints inside the original neighborhood. -/
-noncomputable def bipartiteCommonGood {α β : Type*} [Fintype β]
+noncomputable def z10 {α β : Type*} [Fintype β]
     (E : α → β → Prop) (τ : ℝ) (Y : Finset α) (x y : α) : Finset α := by
   classical
-  exact Y \ (bipartiteBadPartners E τ Y x ∪ bipartiteBadPartners E τ Y y)
+  exact Y \ (z2 E τ Y x ∪ z2 E τ Y y)
 
-theorem mem_bipartiteCommonGood {α β : Type*} [Fintype β]
+theorem z43 {α β : Type*} [Fintype β]
     (E : α → β → Prop) (τ : ℝ) (Y : Finset α) (x y u : α) :
-    u ∈ bipartiteCommonGood E τ Y x y ↔ u ∈ Y ∧
-      τ ≤ (bipartiteCodegree E x u : ℝ) ∧ τ ≤ (bipartiteCodegree E y u : ℝ) := by
+    u ∈ z10 E τ Y x y ↔ u ∈ Y ∧
+      τ ≤ (z3 E x u : ℝ) ∧ τ ≤ (z3 E y u : ℝ) := by
   classical
-  simp only [bipartiteCommonGood, bipartiteBadPartners, Finset.mem_sdiff,
+  simp only [z10, z2, Finset.mem_sdiff,
     Finset.mem_union, Finset.mem_filter]
   constructor
   · rintro ⟨hu, hbad⟩
@@ -359,47 +359,47 @@ theorem mem_bipartiteCommonGood {α β : Type*} [Fintype β]
       (fun h => (not_lt_of_ge hy) h.2)⟩
 
 /-- At least half the original neighborhood is a good partner of both retained endpoints. -/
-theorem bipartiteCommonGood_card_lower {α β : Type*} [Fintype β]
+theorem z26 {α β : Type*} [Fintype β]
     (E : α → β → Prop) (τ : ℝ) (Y : Finset α) {x y : α}
-    (hx : x ∈ bipartiteRetained E τ Y) (hy : y ∈ bipartiteRetained E τ Y) :
-    (Y.card : ℝ) / 2 ≤ (bipartiteCommonGood E τ Y x y).card := by
+    (hx : x ∈ z4 E τ Y) (hy : y ∈ z4 E τ Y) :
+    (Y.card : ℝ) / 2 ≤ (z10 E τ Y x y).card := by
   classical
-  have hsub : bipartiteBadPartners E τ Y x ∪ bipartiteBadPartners E τ Y y ⊆ Y := by
+  have hsub : z2 E τ Y x ∪ z2 E τ Y y ⊆ Y := by
     intro u hu
     rcases Finset.mem_union.mp hu with hu | hu <;>
       exact (Finset.mem_filter.mp hu).1
-  have he : ((bipartiteCommonGood E τ Y x y).card : ℝ) +
-      (bipartiteBadPartners E τ Y x ∪ bipartiteBadPartners E τ Y y).card = Y.card := by
+  have he : ((z10 E τ Y x y).card : ℝ) +
+      (z2 E τ Y x ∪ z2 E τ Y y).card = Y.card := by
     exact_mod_cast Finset.card_sdiff_add_card_eq_card hsub
-  have hc : ((bipartiteBadPartners E τ Y x ∪ bipartiteBadPartners E τ Y y).card : ℝ) ≤
-      (bipartiteBadPartners E τ Y x).card + (bipartiteBadPartners E τ Y y).card := by
-    exact_mod_cast Finset.card_union_le (bipartiteBadPartners E τ Y x)
-      (bipartiteBadPartners E τ Y y)
-  have hxb := ((mem_bipartiteRetained E τ Y x).mp hx).2
-  have hyb := ((mem_bipartiteRetained E τ Y y).mp hy).2
+  have hc : ((z2 E τ Y x ∪ z2 E τ Y y).card : ℝ) ≤
+      (z2 E τ Y x).card + (z2 E τ Y y).card := by
+    exact_mod_cast Finset.card_union_le (z2 E τ Y x)
+      (z2 E τ Y y)
+  have hxb := ((z12 E τ Y x).mp hx).2
+  have hyb := ((z12 E τ Y y).mp hy).2
   linarith only [he, hc, hxb, hyb]
 
 /-- Actual four-step paths with fixed endpoints. The three interior vertices
 are freely chosen; repeated vertices are permitted. -/
-noncomputable def bipartiteFourPaths {α β : Type*} [Fintype α] [Fintype β]
+noncomputable def z8 {α β : Type*} [Fintype α] [Fintype β]
     (E : α → β → Prop) (x y : α) : Finset (β × α × β) := by
   classical
   exact Finset.univ.filter (fun p =>
     E x p.1 ∧ E p.2.1 p.1 ∧ E p.2.1 p.2.2 ∧ E y p.2.2)
 
-theorem mem_bipartiteFourPaths {α β : Type*} [Fintype α] [Fintype β]
+theorem z16 {α β : Type*} [Fintype α] [Fintype β]
     (E : α → β → Prop) (x y : α) (p : β × α × β) :
-    p ∈ bipartiteFourPaths E x y ↔ E x p.1 ∧ E p.2.1 p.1 ∧ E p.2.1 p.2.2 ∧ E y p.2.2 := by
+    p ∈ z8 E x y ↔ E x p.1 ∧ E p.2.1 p.1 ∧ E p.2.1 p.2.2 ∧ E y p.2.2 := by
   classical
-  simp [bipartiteFourPaths]
+  simp [z8]
 
 /-- Counting paths by their middle vertex gives the product of the two codegrees. -/
-theorem bipartiteFourPaths_card {α β : Type*} [Fintype α] [Fintype β]
+theorem z44 {α β : Type*} [Fintype α] [Fintype β]
     (E : α → β → Prop) (x y : α) :
-    (bipartiteFourPaths E x y).card =
-      ∑ u, bipartiteCodegree E x u * bipartiteCodegree E u y := by
+    (z8 E x y).card =
+      ∑ u, z3 E x u * z3 E u y := by
   classical
-  simp only [bipartiteFourPaths, bipartiteCodegree, Finset.card_filter,
+  simp only [z8, z3, Finset.card_filter,
     Fintype.sum_prod_type, Finset.sum_mul, Finset.mul_sum]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
@@ -414,35 +414,35 @@ theorem bipartiteFourPaths_card {α β : Type*} [Fintype α] [Fintype β]
 
 /-- Each common good middle vertex contributes at least the square of the
 codegree threshold many distinct paths. -/
-theorem bipartiteFourPaths_card_lower {α β : Type*} [Fintype α] [Fintype β]
+theorem z29 {α β : Type*} [Fintype α] [Fintype β]
     (E : α → β → Prop) {τ : ℝ} (hτ : 0 ≤ τ) (Y : Finset α) {x y : α}
-    (hx : x ∈ bipartiteRetained E τ Y) (hy : y ∈ bipartiteRetained E τ Y) :
-    (Y.card : ℝ) / 2 * τ ^ 2 ≤ (bipartiteFourPaths E x y).card := by
+    (hx : x ∈ z4 E τ Y) (hy : y ∈ z4 E τ Y) :
+    (Y.card : ℝ) / 2 * τ ^ 2 ≤ (z8 E x y).card := by
   classical
-  apply (mul_le_mul_of_nonneg_right (bipartiteCommonGood_card_lower E τ Y hx hy)
+  apply (mul_le_mul_of_nonneg_right (z26 E τ Y hx hy)
     (sq_nonneg τ)).trans
   calc
-    _ = ∑ _u ∈ bipartiteCommonGood E τ Y x y, τ ^ 2 := by simp
-    _ ≤ ∑ u ∈ bipartiteCommonGood E τ Y x y,
-        (bipartiteCodegree E x u : ℝ) * (bipartiteCodegree E u y : ℝ) := by
+    _ = ∑ _u ∈ z10 E τ Y x y, τ ^ 2 := by simp
+    _ ≤ ∑ u ∈ z10 E τ Y x y,
+        (z3 E x u : ℝ) * (z3 E u y : ℝ) := by
       apply Finset.sum_le_sum
       intro u hu
-      have hgood := (mem_bipartiteCommonGood E τ Y x y u).mp hu
-      rw [pow_two, bipartiteCodegree_symm E u y]
+      have hgood := (z43 E τ Y x y u).mp hu
+      rw [pow_two, z46 E u y]
       exact mul_le_mul hgood.2.1 hgood.2.2 hτ (Nat.cast_nonneg _)
-    _ ≤ ∑ u, (bipartiteCodegree E x u : ℝ) * (bipartiteCodegree E u y : ℝ) :=
+    _ ≤ ∑ u, (z3 E x u : ℝ) * (z3 E u y : ℝ) :=
       Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
         (fun _ _ _ => mul_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
-    _ = _ := by exact_mod_cast (bipartiteFourPaths_card E x y).symm
+    _ = _ := by exact_mod_cast (z44 E x y).symm
 
 /-- The quantitative path count at the exact source codegree threshold. -/
-theorem bipartite_retained_four_paths {α β : Type*} [Fintype α] [Fintype β]
+theorem z30 {α β : Type*} [Fintype α] [Fintype β]
     (E : α → β → Prop) {η : ℝ} {n : ℕ} (_hη : 0 ≤ η) (Y : Finset α)
     (hY : η * n / 2 ≤ (Y.card : ℝ)) {x y : α}
-    (hx : x ∈ bipartiteRetained E (η ^ 2 * n / 100000) Y)
-    (hy : y ∈ bipartiteRetained E (η ^ 2 * n / 100000) Y) :
-    η ^ 5 * (n : ℝ) ^ 3 / 40000000000 ≤ (bipartiteFourPaths E x y).card := by
-  have h := bipartiteFourPaths_card_lower E
+    (hx : x ∈ z4 E (η ^ 2 * n / 100000) Y)
+    (hy : y ∈ z4 E (η ^ 2 * n / 100000) Y) :
+    η ^ 5 * (n : ℝ) ^ 3 / 40000000000 ≤ (z8 E x y).card := by
+  have h := z29 E
     (τ := η ^ 2 * n / 100000) (by positivity) Y hx hy
   calc
     _ = (η * n / 2) / 2 * (η ^ 2 * n / 100000) ^ 2 := by ring
@@ -453,44 +453,44 @@ theorem bipartite_retained_four_paths {α β : Type*} [Fintype α] [Fintype β]
 
 /-- Blueprint `lem:four-paths`, lines 668-679. Both bounds use the same
 universal constant `1/40000000000`; paths may repeat vertices. -/
-theorem bipartite_dense_four_paths {α β : Type*} [Fintype α] [Fintype β]
+theorem z35 {α β : Type*} [Fintype α] [Fintype β]
     (E : α → β → Prop) {η : ℝ} {n : ℕ} (hη : 0 < η)
     (hα : Fintype.card α ≤ n) (hβ : Fintype.card β ≤ n)
-    (hedges : η * (n : ℝ) ^ 2 ≤ bipartiteEdgeCount E) :
+    (hedges : η * (n : ℝ) ^ 2 ≤ z7 E) :
     ∃ S : Finset α, η * n / 40000000000 ≤ (S.card : ℝ) ∧
       ∀ x ∈ S, ∀ y ∈ S,
-        η ^ 5 * (n : ℝ) ^ 3 / 40000000000 ≤ (bipartiteFourPaths E x y).card := by
+        η ^ 5 * (n : ℝ) ^ 3 / 40000000000 ≤ (z8 E x y).card := by
   by_cases hn : n = 0
   · subst n
     exact ⟨∅, by simp, by simp⟩
-  obtain ⟨b, hY, hS, _⟩ := bipartite_dense_retained_neighborhood E
+  obtain ⟨b, hY, hS, _⟩ := z18 E
     (Nat.pos_of_ne_zero hn) hη hα hβ hedges
-  refine ⟨bipartiteRetained E (η ^ 2 * n / 100000) (bipartiteNeighborhood E b), ?_, ?_⟩
+  refine ⟨z4 E (η ^ 2 * n / 100000) (z0 E b), ?_, ?_⟩
   · have hpos : 0 ≤ η * (n : ℝ) := mul_nonneg hη.le (Nat.cast_nonneg _)
     linarith only [hS]
   · intro x hx y hy
-    exact bipartite_retained_four_paths E hη.le _ hY hx hy
+    exact z30 E hη.le _ hY hx hy
 
 /-- Properness means that an incident color determines the opposite endpoint
 at a vertex in either part of a bipartite graph. -/
-def ProperBipartiteColoring {α β γ : Type*} (E : α → β → Prop)
+def z15 {α β γ : Type*} (E : α → β → Prop)
     (color : α → β → γ) : Prop :=
   (∀ a b b', E a b → E a b' → color a b = color a b' → b = b') ∧
   (∀ a a' b, E a b → E a' b → color a b = color a' b → a = a')
 
 /-- The ordered colors along a four-step path, including the final endpoint. -/
-def bipartitePathColors {α β γ : Type*} (color : α → β → γ)
+def z11 {α β γ : Type*} (color : α → β → γ)
     (x y : α) (p : β × α × β) : γ × γ × γ × γ :=
   (color x p.1, color p.2.1 p.1, color p.2.1 p.2.2, color y p.2.2)
 
 /-- Blueprint `lem:four-paths`, lines 679-680: a start vertex and four ordered
 colors recover all three interior vertices and the final endpoint. -/
-theorem bipartite_proper_color_recovery {α β γ : Type*}
-    (E : α → β → Prop) (color : α → β → γ) (hproper : ProperBipartiteColoring E color)
+theorem z25 {α β γ : Type*}
+    (E : α → β → Prop) (color : α → β → γ) (hproper : z15 E color)
     {x y y' : α} {p q : β × α × β}
     (hp : E x p.1 ∧ E p.2.1 p.1 ∧ E p.2.1 p.2.2 ∧ E y p.2.2)
     (hq : E x q.1 ∧ E q.2.1 q.1 ∧ E q.2.1 q.2.2 ∧ E y' q.2.2)
-    (hc : bipartitePathColors color x y p = bipartitePathColors color x y' q) :
+    (hc : z11 color x y p = z11 color x y' q) :
     p = q ∧ y = y' := by
   rcases p with ⟨b, u, c⟩
   rcases q with ⟨b', u', c'⟩
@@ -506,24 +506,24 @@ theorem bipartite_proper_color_recovery {α β γ : Type*}
   subst c'
   exact ⟨rfl, hproper.2 y y' c hp.2.2.2 hq.2.2.2 h4⟩
 
-theorem bipartitePathColors_injOn {α β γ : Type*} [Fintype α] [Fintype β]
-    (E : α → β → Prop) (color : α → β → γ) (hproper : ProperBipartiteColoring E color)
-    (x y : α) : Set.InjOn (bipartitePathColors color x y) (bipartiteFourPaths E x y) := by
+theorem z38 {α β γ : Type*} [Fintype α] [Fintype β]
+    (E : α → β → Prop) (color : α → β → γ) (hproper : z15 E color)
+    (x y : α) : Set.InjOn (z11 color x y) (z8 E x y) := by
   intro p hp q hq hc
-  exact (bipartite_proper_color_recovery E color hproper
-    ((mem_bipartiteFourPaths E x y p).mp hp)
-    ((mem_bipartiteFourPaths E x y q).mp hq) hc).1
+  exact (z25 E color hproper
+    ((z16 E x y p).mp hp)
+    ((z16 E x y q).mp hq) hc).1
 
 /- ### Popular sums and the energy graph -/
 
 /-- Number of ordered representations of a group element as a sum of two
 elements of the given finite set. -/
-def sumRepresentationCount {G : Type*} [AddCommGroup G] [DecidableEq G]
+def z1 {G : Type*} [AddCommGroup G] [DecidableEq G]
     (A : Finset G) (s : G) : ℕ :=
   ((A ×ˢ A).filter (fun p => p.1 + p.2 = s)).card
 
-theorem sumRepresentationCount_le {G : Type*} [AddCommGroup G] [DecidableEq G]
-    (A : Finset G) (s : G) : sumRepresentationCount A s ≤ A.card := by
+theorem z39 {G : Type*} [AddCommGroup G] [DecidableEq G]
+    (A : Finset G) (s : G) : z1 A s ≤ A.card := by
   apply Finset.card_le_card_of_injOn Prod.fst
   · intro p hp
     exact (Finset.mem_product.mp (Finset.mem_filter.mp hp).1).1
@@ -533,71 +533,71 @@ theorem sumRepresentationCount_le {G : Type*} [AddCommGroup G] [DecidableEq G]
     have hq' := (Finset.mem_filter.mp hq).2
     exact add_left_cancel (he ▸ hp'.trans hq'.symm)
 
-theorem sum_sumRepresentationCount {G : Type*} [AddCommGroup G] [DecidableEq G]
-    (A : Finset G) : ∑ s ∈ A + A, sumRepresentationCount A s = A.card ^ 2 := by
-  unfold sumRepresentationCount
+theorem z17 {G : Type*} [AddCommGroup G] [DecidableEq G]
+    (A : Finset G) : ∑ s ∈ A + A, z1 A s = A.card ^ 2 := by
+  unfold z1
   rw [Finset.sum_card_fiberwise_eq_card_filter]
   rw [Finset.filter_eq_self.mpr]
   · simp [pow_two]
   · intro p hp
     exact Finset.add_mem_add (Finset.mem_product.mp hp).1 (Finset.mem_product.mp hp).2
 
-theorem addEnergy_eq_sum_representation_sq {G : Type*} [AddCommGroup G] [DecidableEq G]
-    (A : Finset G) : Finset.addEnergy A A = ∑ s ∈ A + A, sumRepresentationCount A s ^ 2 :=
+theorem z22 {G : Type*} [AddCommGroup G] [DecidableEq G]
+    (A : Finset G) : Finset.addEnergy A A = ∑ s ∈ A + A, z1 A s ^ 2 :=
   Finset.addEnergy_eq_sum_sq' A A
 
 /-- Popular sums at a real threshold; restricting to the sumset makes this
 finite even when the ambient abelian group is infinite. -/
-noncomputable def popularSums {G : Type*} [AddCommGroup G] [DecidableEq G]
+noncomputable def z6 {G : Type*} [AddCommGroup G] [DecidableEq G]
     (A : Finset G) (t : ℝ) : Finset G := by
   classical
-  exact (A + A).filter (fun s => t ≤ (sumRepresentationCount A s : ℝ))
+  exact (A + A).filter (fun s => t ≤ (z1 A s : ℝ))
 
-theorem mem_popularSums {G : Type*} [AddCommGroup G] [DecidableEq G]
+theorem z64 {G : Type*} [AddCommGroup G] [DecidableEq G]
     (A : Finset G) (t : ℝ) (s : G) :
-    s ∈ popularSums A t ↔ s ∈ A + A ∧ t ≤ (sumRepresentationCount A s : ℝ) := by
+    s ∈ z6 A t ↔ s ∈ A + A ∧ t ≤ (z1 A s : ℝ) := by
   classical
-  simp [popularSums]
+  simp [z6]
 
-theorem popularSums_mass_le {G : Type*} [AddCommGroup G] [DecidableEq G]
+theorem z57 {G : Type*} [AddCommGroup G] [DecidableEq G]
     (A : Finset G) (t : ℝ) :
-    ∑ s ∈ popularSums A t, (sumRepresentationCount A s : ℝ) ≤ (A.card : ℝ) ^ 2 := by
+    ∑ s ∈ z6 A t, (z1 A s : ℝ) ≤ (A.card : ℝ) ^ 2 := by
   calc
-    _ ≤ ∑ s ∈ A + A, (sumRepresentationCount A s : ℝ) :=
+    _ ≤ ∑ s ∈ A + A, (z1 A s : ℝ) :=
       Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
         (fun _ _ _ => Nat.cast_nonneg _)
-    _ = _ := by exact_mod_cast sum_sumRepresentationCount A
+    _ = _ := by exact_mod_cast z17 A
 
-theorem popularSums_card_mul_threshold_le {G : Type*} [AddCommGroup G] [DecidableEq G]
-    (A : Finset G) (t : ℝ) : (popularSums A t).card * t ≤ (A.card : ℝ) ^ 2 := by
+theorem z23 {G : Type*} [AddCommGroup G] [DecidableEq G]
+    (A : Finset G) (t : ℝ) : (z6 A t).card * t ≤ (A.card : ℝ) ^ 2 := by
   calc
-    _ = ∑ _s ∈ popularSums A t, t := by simp
-    _ ≤ ∑ s ∈ popularSums A t, (sumRepresentationCount A s : ℝ) := by
+    _ = ∑ _s ∈ z6 A t, t := by simp
+    _ ≤ ∑ s ∈ z6 A t, (z1 A s : ℝ) := by
       apply Finset.sum_le_sum
       intro s hs
-      exact ((mem_popularSums A t s).mp hs).2
-    _ ≤ _ := popularSums_mass_le A t
+      exact ((z64 A t s).mp hs).2
+    _ ≤ _ := z57 A t
 
 /-- Splitting at the popularity threshold bounds the energy by the popular
 mass times `|A|`, plus the threshold times the total representation mass. -/
-theorem addEnergy_le_popular_mass {G : Type*} [AddCommGroup G] [DecidableEq G]
+theorem z40 {G : Type*} [AddCommGroup G] [DecidableEq G]
     (A : Finset G) {t : ℝ} (ht : 0 ≤ t) :
     (Finset.addEnergy A A : ℝ) ≤
-      A.card * (∑ s ∈ popularSums A t, (sumRepresentationCount A s : ℝ)) +
+      A.card * (∑ s ∈ z6 A t, (z1 A s : ℝ)) +
         t * (A.card : ℝ) ^ 2 := by
   classical
   have he : (Finset.addEnergy A A : ℝ) =
-      ∑ s ∈ A + A, (sumRepresentationCount A s : ℝ) ^ 2 := by
-    exact_mod_cast addEnergy_eq_sum_representation_sq A
-  have hm : ∑ s ∈ A + A, (sumRepresentationCount A s : ℝ) = (A.card : ℝ) ^ 2 := by
-    exact_mod_cast sum_sumRepresentationCount A
-  rw [he, popularSums, Finset.sum_filter]
+      ∑ s ∈ A + A, (z1 A s : ℝ) ^ 2 := by
+    exact_mod_cast z22 A
+  have hm : ∑ s ∈ A + A, (z1 A s : ℝ) = (A.card : ℝ) ^ 2 := by
+    exact_mod_cast z17 A
+  rw [he, z6, Finset.sum_filter]
   rw [← hm, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
   apply Finset.sum_le_sum
   intro s _
-  have hr : 0 ≤ (sumRepresentationCount A s : ℝ) := Nat.cast_nonneg _
-  have hrn : (sumRepresentationCount A s : ℝ) ≤ A.card := by
-    exact_mod_cast sumRepresentationCount_le A s
+  have hr : 0 ≤ (z1 A s : ℝ) := Nat.cast_nonneg _
+  have hrn : (z1 A s : ℝ) ≤ A.card := by
+    exact_mod_cast z39 A s
   split_ifs with hs
   · nlinarith only [mul_nonneg ht hr, hrn]
   · have hrt := (not_le.mp hs).le
@@ -605,11 +605,11 @@ theorem addEnergy_le_popular_mass {G : Type*} [AddCommGroup G] [DecidableEq G]
 
 /-- Blueprint `lem:BSG`, lines 685-692: at threshold `|A|/(2K)`, the popular
 sumset has at most `2K|A|` elements. -/
-theorem popularSums_card_le {G : Type*} [AddCommGroup G] [DecidableEq G]
+theorem z58 {G : Type*} [AddCommGroup G] [DecidableEq G]
     (A : Finset G) (hA : A.Nonempty) {K : ℝ} (hK : 0 < K) :
-    ((popularSums A ((A.card : ℝ) / (2 * K))).card : ℝ) ≤ 2 * K * A.card := by
+    ((z6 A ((A.card : ℝ) / (2 * K))).card : ℝ) ≤ 2 * K * A.card := by
   have hn : (0 : ℝ) < A.card := by exact_mod_cast hA.card_pos
-  have h := popularSums_card_mul_threshold_le A ((A.card : ℝ) / (2 * K))
+  have h := z23 A ((A.card : ℝ) / (2 * K))
   have ht : 0 < (A.card : ℝ) / (2 * K) := by positivity
   apply (mul_le_mul_iff_left₀ ht).mp
   calc
@@ -617,30 +617,30 @@ theorem popularSums_card_le {G : Type*} [AddCommGroup G] [DecidableEq G]
     _ = _ := by field_simp
 
 /-- The energy hypothesis forces at least `|A|^2/(2K)` popular ordered pairs. -/
-theorem popularSums_mass_lower {G : Type*} [AddCommGroup G] [DecidableEq G]
+theorem z47 {G : Type*} [AddCommGroup G] [DecidableEq G]
     (A : Finset G) (hA : A.Nonempty) {K : ℝ} (hK : 0 < K)
     (henergy : (A.card : ℝ) ^ 3 / K ≤ Finset.addEnergy A A) :
     (A.card : ℝ) ^ 2 / (2 * K) ≤
-      ∑ s ∈ popularSums A ((A.card : ℝ) / (2 * K)), (sumRepresentationCount A s : ℝ) := by
+      ∑ s ∈ z6 A ((A.card : ℝ) / (2 * K)), (z1 A s : ℝ) := by
   have hn : (0 : ℝ) < A.card := by exact_mod_cast hA.card_pos
-  have h := addEnergy_le_popular_mass A (t := (A.card : ℝ) / (2 * K)) (by positivity)
+  have h := z40 A (t := (A.card : ℝ) / (2 * K)) (by positivity)
   apply (mul_le_mul_iff_right₀ hn).mp
   have hid : (A.card : ℝ) * ((A.card : ℝ) ^ 2 / (2 * K)) +
       (A.card : ℝ) / (2 * K) * (A.card : ℝ) ^ 2 = (A.card : ℝ) ^ 3 / K := by ring
   linarith
 
 /-- Graph on two copies of `A`, colored by sums belonging to the popular set. -/
-def popularSumGraph {G : Type*} [AddCommGroup G] [DecidableEq G]
-    (A : Finset G) (t : ℝ) (a b : A) : Prop := (a : G) + (b : G) ∈ popularSums A t
+def z9 {G : Type*} [AddCommGroup G] [DecidableEq G]
+    (A : Finset G) (t : ℝ) (a b : A) : Prop := (a : G) + (b : G) ∈ z6 A t
 
-theorem popularSumGraph_edge_count {G : Type*} [AddCommGroup G] [DecidableEq G]
+theorem z36 {G : Type*} [AddCommGroup G] [DecidableEq G]
     (A : Finset G) (t : ℝ) :
-    bipartiteEdgeCount (popularSumGraph A t) =
-      ∑ s ∈ popularSums A t, sumRepresentationCount A s := by
+    z7 (z9 A t) =
+      ∑ s ∈ z6 A t, z1 A s := by
   classical
-  unfold sumRepresentationCount
+  unfold z1
   rw [Finset.sum_card_fiberwise_eq_card_filter]
-  unfold bipartiteEdgeCount
+  unfold z7
   apply Finset.card_bij (fun p _ => ((p.1 : G), (p.2 : G)))
   · intro p hp
     exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨p.1.property, p.2.property⟩,
@@ -653,9 +653,9 @@ theorem popularSumGraph_edge_count {G : Type*} [AddCommGroup G] [DecidableEq G]
     refine ⟨(⟨p.1, ha⟩, ⟨p.2, hb⟩), ?_, rfl⟩
     exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpD⟩
 
-theorem popularSumGraph_proper {G : Type*} [AddCommGroup G] [DecidableEq G]
+theorem z48 {G : Type*} [AddCommGroup G] [DecidableEq G]
     (A : Finset G) (t : ℝ) :
-    ProperBipartiteColoring (popularSumGraph A t) (fun a b : A => (a : G) + (b : G)) := by
+    z15 (z9 A t) (fun a b : A => (a : G) + (b : G)) := by
   constructor
   · intro a b b' _ _ h
     exact Subtype.ext (add_left_cancel h)
@@ -664,37 +664,37 @@ theorem popularSumGraph_proper {G : Type*} [AddCommGroup G] [DecidableEq G]
 
 /-- Blueprint `lem:BSG`, lines 685-692: the popular-sum graph has density
 at least `1/(2K)`, and addition gives a proper edge coloring. -/
-theorem popularSumGraph_dense {G : Type*} [AddCommGroup G] [DecidableEq G]
+theorem z50 {G : Type*} [AddCommGroup G] [DecidableEq G]
     (A : Finset G) (hA : A.Nonempty) {K : ℝ} (hK : 0 < K)
     (henergy : (A.card : ℝ) ^ 3 / K ≤ Finset.addEnergy A A) :
     (1 / (2 * K)) * (A.card : ℝ) ^ 2 ≤
-      bipartiteEdgeCount (popularSumGraph A ((A.card : ℝ) / (2 * K))) := by
-  have h := popularSums_mass_lower A hA hK henergy
-  have he : (bipartiteEdgeCount (popularSumGraph A ((A.card : ℝ) / (2 * K))) : ℝ) =
-      ∑ s ∈ popularSums A ((A.card : ℝ) / (2 * K)), (sumRepresentationCount A s : ℝ) := by
-    exact_mod_cast popularSumGraph_edge_count A ((A.card : ℝ) / (2 * K))
+      z7 (z9 A ((A.card : ℝ) / (2 * K))) := by
+  have h := z47 A hA hK henergy
+  have he : (z7 (z9 A ((A.card : ℝ) / (2 * K))) : ℝ) =
+      ∑ s ∈ z6 A ((A.card : ℝ) / (2 * K)), (z1 A s : ℝ) := by
+    exact_mod_cast z36 A ((A.card : ℝ) / (2 * K))
   rw [he]
   convert h using 1; ring
 
 /- ### Encoding paths for distinct differences -/
 
 /-- Alternating four sum colors recovers the difference of the endpoints. -/
-theorem sumPathColors_alternating {G : Type*} [AddCommGroup G]
+theorem z41 {G : Type*} [AddCommGroup G]
     {A : Finset G} (x y : A) (p : A × A × A) :
-    let c := bipartitePathColors (fun a b : A => (a : G) + (b : G)) x y p
+    let c := z11 (fun a b : A => (a : G) + (b : G)) x y p
     c.1 - c.2.1 + c.2.2.1 - c.2.2.2 = (x : G) - (y : G) := by
-  dsimp [bipartitePathColors]
+  dsimp [z11]
   abel
 
 /-- Blueprint `lem:BSG`, lines 693-697. For one chosen endpoint pair per
 difference, all four-step paths inject into ordered quadruples of popular
 sums. Consequently the difference count times any uniform path lower bound
 is at most the fourth power of the number of popular sums. -/
-theorem popularSumGraph_difference_card_bound {G : Type*} [AddCommGroup G] [DecidableEq G]
+theorem z19 {G : Type*} [AddCommGroup G] [DecidableEq G]
     (A : Finset G) (t : ℝ) (S : Finset A) (L : ℝ)
-    (hpaths : ∀ x ∈ S, ∀ y ∈ S, L ≤ (bipartiteFourPaths (popularSumGraph A t) x y).card) :
+    (hpaths : ∀ x ∈ S, ∀ y ∈ S, L ≤ (z8 (z9 A t) x y).card) :
     (((S.image (fun a : A => (a : G))) - (S.image (fun a : A => (a : G)))).card : ℝ) * L ≤
-      ((popularSums A t).card : ℝ) ^ 4 := by
+      ((z6 A t).card : ℝ) ^ 4 := by
   classical
   let T : Finset G := S.image (fun a : A => (a : G))
   let Δ : Finset G := T - T
@@ -706,14 +706,14 @@ theorem popularSumGraph_difference_card_bound {G : Type*} [AddCommGroup G] [Deci
     exact ⟨x, hx, y, hy, hab⟩
   choose x hx y hy hxy using hend
   let P : Finset (Σ _d : Δ, A × A × A) :=
-    Finset.univ.sigma (fun d => bipartiteFourPaths (popularSumGraph A t) (x d) (y d))
+    Finset.univ.sigma (fun d => z8 (z9 A t) (x d) (y d))
   let colors : (Σ _d : Δ, A × A × A) → G × G × G × G := fun p =>
-    bipartitePathColors (fun a b : A => (a : G) + (b : G)) (x p.1) (y p.1) p.2
+    z11 (fun a b : A => (a : G) + (b : G)) (x p.1) (y p.1) p.2
   have hmap : Set.MapsTo colors P
-      ((popularSums A t ×ˢ popularSums A t ×ˢ popularSums A t ×ˢ popularSums A t) :
+      ((z6 A t ×ˢ z6 A t ×ˢ z6 A t ×ˢ z6 A t) :
         Finset (G × G × G × G)) := by
     intro p hp
-    have hedges := (mem_bipartiteFourPaths _ _ _ _).mp (Finset.mem_sigma.mp hp).2
+    have hedges := (z16 _ _ _ _).mp (Finset.mem_sigma.mp hp).2
     exact Finset.mem_product.mpr ⟨hedges.1, Finset.mem_product.mpr
       ⟨hedges.2.1, Finset.mem_product.mpr ⟨hedges.2.2.1, hedges.2.2.2⟩⟩⟩
   have hinj : Set.InjOn colors P := by
@@ -722,18 +722,18 @@ theorem popularSumGraph_difference_card_bound {G : Type*} [AddCommGroup G] [Deci
     have hd : d = d' := by
       apply Subtype.ext
       rw [← hxy d, ← hxy d']
-      simpa only [colors, sumPathColors_alternating] using halt
+      simpa only [colors, z41] using halt
     subst d'
     have hp' := (Finset.mem_sigma.mp hp).2
     have hq' := (Finset.mem_sigma.mp hq).2
-    have heq := bipartitePathColors_injOn (popularSumGraph A t)
-      (fun a b : A => (a : G) + (b : G)) (popularSumGraph_proper A t) (x d) (y d) hp' hq' hc
+    have heq := z38 (z9 A t)
+      (fun a b : A => (a : G) + (b : G)) (z48 A t) (x d) (y d) hp' hq' hc
     exact congrArg (Sigma.mk d) heq
   have hcard := Finset.card_le_card_of_injOn colors hmap hinj
   have hlower : (Δ.card : ℝ) * L ≤ (P.card : ℝ) := by
     calc
       _ = ∑ _d : Δ, L := by simp
-      _ ≤ ∑ d : Δ, ((bipartiteFourPaths (popularSumGraph A t) (x d) (y d)).card : ℝ) := by
+      _ ≤ ∑ d : Δ, ((z8 (z9 A t) (x d) (y d)).card : ℝ) := by
         apply Finset.sum_le_sum
         intro d _
         exact hpaths (x d) (hx d) (y d) (hy d)
@@ -741,8 +741,8 @@ theorem popularSumGraph_difference_card_bound {G : Type*} [AddCommGroup G] [Deci
   change (Δ.card : ℝ) * L ≤ _
   apply hlower.trans
   have hu : (P.card : ℝ) ≤
-      ((popularSums A t).card : ℝ) * ((popularSums A t).card *
-        ((popularSums A t).card * (popularSums A t).card)) := by
+      ((z6 A t).card : ℝ) * ((z6 A t).card *
+        ((z6 A t).card * (z6 A t).card)) := by
     exact_mod_cast (by simpa only [Finset.card_product] using hcard)
   convert hu using 1 <;> first | ring | rfl
 
@@ -752,7 +752,7 @@ theorem popularSumGraph_difference_card_bound {G : Type*} [AddCommGroup G] [Deci
 abelian group has additive energy at least `|A|^3/K`, it has a subset of
 size at least `|A|/(80000000000 K)` whose difference set has size at most
 `10^25 K^10` times its own size. The two numerical constants are universal. -/
-theorem balog_szemeredi_gowers {G : Type*} [AddCommGroup G] [DecidableEq G]
+theorem z49 {G : Type*} [AddCommGroup G] [DecidableEq G]
     (A : Finset G) (hA : A.Nonempty) {K : ℝ} (hK : 1 ≤ K)
     (henergy : (A.card : ℝ) ^ 3 / K ≤ Finset.addEnergy A A) :
     ∃ S : Finset G, S ⊆ A ∧ (A.card : ℝ) / (80000000000 * K) ≤ S.card ∧
@@ -763,8 +763,8 @@ theorem balog_szemeredi_gowers {G : Type*} [AddCommGroup G] [DecidableEq G]
   let t : ℝ := (A.card : ℝ) / (2 * K)
   let η : ℝ := 1 / (2 * K)
   have hη : 0 < η := by dsimp [η]; positivity
-  obtain ⟨S, hS, hpaths⟩ := bipartite_dense_four_paths (popularSumGraph A t) hη
-    (n := A.card) (by simp) (by simp) (popularSumGraph_dense A hA hKpos henergy)
+  obtain ⟨S, hS, hpaths⟩ := z35 (z9 A t) hη
+    (n := A.card) (by simp) (by simp) (z50 A hA hKpos henergy)
   let T : Finset G := S.image (fun a : A => (a : G))
   have hcardT : T.card = S.card := Finset.card_image_of_injective _ Subtype.val_injective
   have hsub : T ⊆ A := by
@@ -777,15 +777,15 @@ theorem balog_szemeredi_gowers {G : Type*} [AddCommGroup G] [DecidableEq G]
   refine ⟨T, hsub, hsize, ?_⟩
   let L : ℝ := η ^ 5 * (A.card : ℝ) ^ 3 / 40000000000
   have hL : 0 < L := by dsimp [L]; positivity
-  have hcount : ((T - T).card : ℝ) * L ≤ ((popularSums A t).card : ℝ) ^ 4 :=
-    popularSumGraph_difference_card_bound A t S L hpaths
-  have hD : ((popularSums A t).card : ℝ) ≤ 2 * K * A.card := popularSums_card_le A hA hKpos
-  have hD4 : ((popularSums A t).card : ℝ) ^ 4 ≤ (2 * K * A.card) ^ 4 := by
+  have hcount : ((T - T).card : ℝ) * L ≤ ((z6 A t).card : ℝ) ^ 4 :=
+    z19 A t S L hpaths
+  have hD : ((z6 A t).card : ℝ) ≤ 2 * K * A.card := z58 A hA hKpos
+  have hD4 : ((z6 A t).card : ℝ) ^ 4 ≤ (2 * K * A.card) ^ 4 := by
     gcongr
   have hfirst : ((T - T).card : ℝ) ≤ 20480000000000 * K ^ 9 * A.card := by
     apply (mul_le_mul_iff_left₀ hL).mp
     calc
-      _ ≤ ((popularSums A t).card : ℝ) ^ 4 := hcount
+      _ ≤ ((z6 A t).card : ℝ) ^ 4 := hcount
       _ ≤ (2 * K * A.card) ^ 4 := hD4
       _ = _ := by dsimp [L, η]; field_simp; ring
   have hnT : (A.card : ℝ) ≤ 80000000000 * K * T.card := by
@@ -811,10 +811,10 @@ open scoped Pointwise BigOperators
 namespace MixedEnergy
 variable {G : Type*} [AddCommGroup G] [DecidableEq G]
 
-def diffRep (A : Finset G) (d : G) := ((A ×ˢ A).filter (fun u => u.1 - u.2 = d)).card
+def z33 (A : Finset G) (d : G) := ((A ×ˢ A).filter (fun u => u.1 - u.2 = d)).card
 
-theorem energy_eq (X Y D : Finset G) (hd : X - X ⊆ D) :
-    addEnergy X Y = ∑ d ∈ D, diffRep X d * diffRep Y d := by
+theorem z56 (X Y D : Finset G) (hd : X - X ⊆ D) :
+    addEnergy X Y = ∑ d ∈ D, z33 X d * z33 Y d := by
   classical
   let P := ((X ×ˢ X) ×ˢ (Y ×ˢ Y)).filter (fun z => z.1.1 - z.1.2 = z.2.1 - z.2.2)
   have h0 : addEnergy X Y = P.card := by
@@ -834,25 +834,25 @@ theorem energy_eq (X Y D : Finset G) (hd : X - X ⊆ D) :
       exact hd (sub_mem_sub (mem_product.mp h).1 (mem_product.mp h).2))]
   apply sum_congr rfl
   intro d _
-  rw [diffRep, diffRep, ← card_product]
+  rw [z33, z33, ← card_product]
   apply congrArg Finset.card
   ext z
   simp only [P, mem_filter, mem_product]
   grind
 
-theorem energy_cs (X Y : Finset G) :
+theorem z70 (X Y : Finset G) :
     addEnergy X Y ^ 2 ≤ addEnergy X X * addEnergy Y Y := by
   classical
   let D := (X-X) ∪ (Y-Y)
   have hx : X-X ⊆ D := subset_union_left
   have hy : Y-Y ⊆ D := subset_union_right
-  rw [energy_eq X Y D hx, energy_eq X X D hx, energy_eq Y Y D hy]
-  simpa only [sq] using sum_mul_sq_le_sq_mul_sq D (diffRep X) (diffRep Y)
+  rw [z56 X Y D hx, z56 X X D hx, z56 Y Y D hy]
+  simpa only [sq] using sum_mul_sq_le_sq_mul_sq D (z33 X) (z33 Y)
 
-theorem self_le_cube (Y : Finset G) : addEnergy Y Y ≤ Y.card ^ 3 := by
+theorem z66 (Y : Finset G) : addEnergy Y Y ≤ Y.card ^ 3 := by
   classical
   let D := Y - Y
-  have hr (d : G) : diffRep Y d ≤ Y.card := by
+  have hr (d : G) : z33 Y d ≤ Y.card := by
     apply card_le_card_of_injOn Prod.fst (fun u hu => (mem_product.mp (mem_filter.mp hu).1).1)
     intro u hu w hw he
     obtain ⟨_, hu⟩ := mem_filter.mp hu
@@ -863,13 +863,13 @@ theorem self_le_cube (Y : Finset G) : addEnergy Y Y ≤ Y.card ^ 3 := by
       u.1 - u.2 = d := hu
       _ = w.1 - w.2 := hw.symm
       _ = u.1 - w.2 := by rw [he]
-  have ht : ∑ d ∈ D, diffRep Y d = Y.card * Y.card := by
+  have ht : ∑ d ∈ D, z33 Y d = Y.card * Y.card := by
     rw [← card_product]
     exact (card_eq_sum_card_fiberwise (f := fun u : G × G => u.1-u.2)
       (fun u hu => sub_mem_sub (mem_product.mp hu).1 (mem_product.mp hu).2)).symm
   calc
-    addEnergy Y Y = _ := energy_eq Y Y D Subset.rfl
-    _ ≤ ∑ d ∈ D, diffRep Y d * Y.card := sum_le_sum (fun d _ => Nat.mul_le_mul_left _ (hr d))
+    addEnergy Y Y = _ := z56 Y Y D Subset.rfl
+    _ ≤ ∑ d ∈ D, z33 Y d * Y.card := sum_le_sum (fun d _ => Nat.mul_le_mul_left _ (hr d))
     _ = Y.card ^ 3 := by rw [← sum_mul, ht]; ring
 end MixedEnergy
 
@@ -877,7 +877,7 @@ open scoped BigOperators Pointwise
 open Finset
 
 namespace MixedEnergy
-theorem mixed_bsg {G : Type*} [AddCommGroup G] [DecidableEq G]
+theorem z71 {G : Type*} [AddCommGroup G] [DecidableEq G]
     (ε : ℝ) (he : 0 < ε) : ∃ K : ℕ, 0 < K ∧ ∀ X Y : Finset G,
       X.Nonempty → Y.card = X.card → ε * (X.card : ℝ)^3 ≤ (addEnergy X Y : ℝ) →
       ∃ A ⊆ X, X.card ≤ K * A.card ∧ (A + A).card ≤ K * A.card := by
@@ -897,9 +897,9 @@ theorem mixed_bsg {G : Type*} [AddCommGroup G] [DecidableEq G]
   have hn : (0:ℝ) < X.card := by exact_mod_cast hX.card_pos
   have hn3 : 0 < (X.card:ℝ)^3 := by positivity
   have hcs : (addEnergy X Y : ℝ)^2 ≤ (addEnergy X X : ℝ) * addEnergy Y Y := by
-    exact_mod_cast energy_cs X Y
+    exact_mod_cast z70 X Y
   have hey : (addEnergy Y Y : ℝ) ≤ (X.card:ℝ)^3 := by
-    exact_mod_cast (hYX ▸ self_le_cube Y : addEnergy Y Y ≤ X.card ^ 3)
+    exact_mod_cast (hYX ▸ z66 Y : addEnergy Y Y ≤ X.card ^ 3)
   have hbound := (pow_le_pow_left₀ (show 0 ≤ ε * (X.card:ℝ)^3 by positivity) hE 2).trans
     (hcs.trans (mul_le_mul_of_nonneg_left hey (Nat.cast_nonneg _)))
   have hexx : ε^2 * (X.card:ℝ)^3 ≤ addEnergy X X := by
@@ -911,7 +911,7 @@ theorem mixed_bsg {G : Type*} [AddCommGroup G] [DecidableEq G]
       _ ≤ (k * ε^2) * (X.card:ℝ)^3 := by simpa using mul_le_mul_of_nonneg_right hnrm hn3.le
       _ = (ε^2 * (X.card:ℝ)^3) * k := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_right hexx hkpos.le
-  obtain ⟨A, hsub, hsize, hdiff⟩ := Auto.balog_szemeredi_gowers X hX hk hnorm
+  obtain ⟨A, hsub, hsize, hdiff⟩ := Auto.z49 X hX hk hnorm
   have hkden : 0 < 80000000000 * k := by positivity
   have hlarge := (div_le_iff₀ hkden).mp hsize
   have ha : (0:ℝ) < A.card := by
@@ -939,9 +939,9 @@ variable {G : Type*} [Group G] [DecidableEq G]
 
 def ov (X : Finset G) (g : G) : ℕ := #(X ∩ op g • X)
 
-lemma ov_one (X : Finset G) : ov X 1 = #X := by simp [ov]
+lemma z73 (X : Finset G) : ov X 1 = #X := by simp [ov]
 
-lemma ov_mul (X : Finset G) (g h : G) : ov X g + ov X h ≤ ov X (g * h) + #X := by
+lemma z74 (X : Finset G) (g h : G) : ov X g + ov X h ≤ ov X (g * h) + #X := by
   set P := op h • (X ∩ op g • X) with hP
   set Q := X ∩ op h • X with hQ
   have hP' : P = op h • X ∩ op (g * h) • X := by
@@ -962,14 +962,14 @@ lemma ov_mul (X : Finset G) (g h : G) : ov X g + ov X h ≤ ov X (g * h) + #X :=
   calc ov X g + ov X h = #P + #Q := by rw [hPc]; rfl
     _ ≤ #(X ∩ op (g * h) • X) + #X := by omega
 
-lemma ov_pow (X S : Finset G) (δ : ℝ) (hS : ∀ s ∈ S, (1 - δ) * #X ≤ ov X s) (k : ℕ) :
+lemma z75 (X S : Finset G) (δ : ℝ) (hS : ∀ s ∈ S, (1 - δ) * #X ≤ ov X s) (k : ℕ) :
     ∀ g ∈ S ^ k, (1 - k * δ) * #X ≤ ov X g := by
   induction k with
   | zero =>
     intro g hg
     rw [pow_zero, mem_one] at hg
     subst hg
-    simp [ov_one]
+    simp [z73]
   | succ k ih =>
     intro g hg
     rw [pow_succ] at hg
@@ -977,11 +977,11 @@ lemma ov_pow (X S : Finset G) (δ : ℝ) (hS : ∀ s ∈ S, (1 - δ) * #X ≤ ov
     have h1 := ih a ha
     have h2 := hS s hs
     have h3 : ((ov X a : ℕ) : ℝ) + ov X s ≤ ov X (a * s) + #X := by
-      exact_mod_cast ov_mul X a s
+      exact_mod_cast z74 X a s
     push_cast
     nlinarith
 
-lemma mem_inv_mul_of_ov_pos (X : Finset G) (g : G) (h : 0 < ov X g) : g ∈ X⁻¹ * X := by
+lemma z51 (X : Finset G) (g : G) (h : 0 < ov X g) : g ∈ X⁻¹ * X := by
   obtain ⟨x, hx⟩ := card_pos.1 h
   rw [mem_inter] at hx
   obtain ⟨y, hy, hyx⟩ := mem_smul_finset.1 hx.2
@@ -990,7 +990,7 @@ lemma mem_inv_mul_of_ov_pos (X : Finset G) (g : G) (h : 0 < ov X g) : g ∈ X⁻
 
 /- ### Powers of approximate groups -/
 
-lemma exists_step (K δ : ℝ) (J : ℕ) (hδ1 : δ ≤ 1) (hJ : (1 - δ) ^ J * K < 1)
+lemma z69 (K δ : ℝ) (J : ℕ) (hδ1 : δ ≤ 1) (hJ : (1 - δ) ^ J * K < 1)
     (a : ℕ → ℝ) (lo : ℝ) (hlo : 0 < lo) (h0 : a 0 ≤ K * lo) (hlow : ∀ j, lo ≤ a j) :
     ∃ j < J, (1 - δ) * a j ≤ a (j + 1) := by
   by_contra hcon
@@ -1013,23 +1013,23 @@ lemma exists_step (K δ : ℝ) (J : ℕ) (hδ1 : δ ≤ 1) (hJ : (1 - δ) ^ J * 
 
 /-- The minimal size of `A B` over subsets `B ⊆ A` of density at least `t` (`|A| f(t)` in the
 notation of the paper). -/
-noncomputable def minDoubling (A : Finset G) (t : ℝ) : ℕ :=
+noncomputable def z13 (A : Finset G) (t : ℝ) : ℕ :=
   sInf {n | ∃ B ⊆ A, t * #A ≤ #B ∧ #(A * B) = n}
 
-lemma minDoubling_spec (A : Finset G) {t : ℝ} (ht : t ≤ 1) :
-    ∃ B ⊆ A, t * #A ≤ #B ∧ #(A * B) = minDoubling A t := by
+lemma z45 (A : Finset G) {t : ℝ} (ht : t ≤ 1) :
+    ∃ B ⊆ A, t * #A ≤ #B ∧ #(A * B) = z13 A t := by
   have hne : {n | ∃ B ⊆ A, t * #A ≤ #B ∧ #(A * B) = n}.Nonempty :=
     ⟨_, A, subset_rfl, by nlinarith [(Nat.cast_nonneg #A : (0 : ℝ) ≤ #A)], rfl⟩
   obtain ⟨B, hB, h1, h2⟩ := Nat.sInf_mem hne
   exact ⟨B, hB, h1, h2⟩
 
-lemma minDoubling_le (A B : Finset G) {t : ℝ} (hB : B ⊆ A) (h : t * #A ≤ #B) :
-    minDoubling A t ≤ #(A * B) :=
+lemma z52 (A B : Finset G) {t : ℝ} (hB : B ⊆ A) (h : t * #A ≤ #B) :
+    z13 A t ≤ #(A * B) :=
   Nat.sInf_le ⟨B, hB, h, rfl⟩
 
-lemma card_le_minDoubling (A : Finset G) (hA : A.Nonempty) {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
-    #A ≤ minDoubling A t := by
-  obtain ⟨B, -, h1, h2⟩ := minDoubling_spec A ht1
+lemma z59 (A : Finset G) (hA : A.Nonempty) {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    #A ≤ z13 A t := by
+  obtain ⟨B, -, h1, h2⟩ := z45 A ht1
   have hA' : (0 : ℝ) < #A := by exact_mod_cast hA.card_pos
   have hB : B.Nonempty := by
     rw [← card_pos]
@@ -1040,7 +1040,7 @@ lemma card_le_minDoubling (A : Finset G) (hA : A.Nonempty) {t : ℝ} (ht0 : 0 < 
 
 /- ### The energy / Cauchy–Schwarz step -/
 
-lemma exists_large_overlap (A B : Finset G) (hA : A.Nonempty) (hB : B ⊆ A) (K : ℝ)
+lemma z53 (A B : Finset G) (hA : A.Nonempty) (hB : B ⊆ A) (K : ℝ)
     (hAA : (#(A * A) : ℝ) ≤ K * #A) :
     ∃ a₀ ∈ A, ((#B : ℝ)) ^ 2 ≤ K * ∑ a ∈ A, (#(op a • B ∩ op a₀ • B) : ℝ) := by
   set U := B * A with hU
@@ -1106,9 +1106,9 @@ lemma exists_large_overlap (A B : Finset G) (hA : A.Nonempty) (hB : B ⊆ A) (K 
 
 /-- The core of the proof of Theorem 5.3, at a fixed density `t` at which the pigeonhole
 condition (5.1) holds. -/
-lemma sanders_step (A : Finset G) (hA1 : 1 ∈ A) (hAinv : A⁻¹ = A) (K : ℝ) (hK : 1 ≤ K)
+lemma z67 (A : Finset G) (hA1 : 1 ∈ A) (hAinv : A⁻¹ = A) (K : ℝ) (hK : 1 ≤ K)
     (hAA : (#(A * A) : ℝ) ≤ K * #A) (t δ : ℝ) (ht0 : 0 < t) (ht1 : t ≤ 1)
-    (hstep : (1 - δ) * minDoubling A t ≤ minDoubling A (t ^ 2 / (2 * K))) :
+    (hstep : (1 - δ) * z13 A t ≤ z13 A (t ^ 2 / (2 * K))) :
     ∃ S₀ : Finset G, 1 ∈ S₀ ∧ S₀⁻¹ = S₀ ∧ S₀ ⊆ A * A ∧ t ^ 2 / (2 * K) * #A ≤ #S₀ ∧
       ∀ k : ℕ, k * δ < 1 → S₀ ^ k ⊆ A * A * A * A := by
   have hA : A.Nonempty := ⟨1, hA1⟩
@@ -1118,8 +1118,8 @@ lemma sanders_step (A : Finset G) (hA1 : 1 ∈ A) (hAinv : A⁻¹ = A) (K : ℝ)
   have hc0 : 0 < c := by rw [hc]; positivity
   have hct : c ≤ t := by
     rw [hc, div_le_iff₀ (by positivity)]; nlinarith
-  obtain ⟨B, hBA, hBt, hBmin⟩ := minDoubling_spec A ht1
-  obtain ⟨a₀, ha₀, hen⟩ := exists_large_overlap A B hA hBA K hAA
+  obtain ⟨B, hBA, hBt, hBmin⟩ := z45 A ht1
+  obtain ⟨a₀, ha₀, hen⟩ := z53 A B hA hBA K hAA
   set C := A.filter (fun a => c * #A ≤ #(op a • B ∩ op a₀ • B)) with hCdef
   have hBle : (#B : ℝ) ≤ #A := by exact_mod_cast card_le_card hBA
   -- the set `C` is large
@@ -1210,7 +1210,7 @@ lemma sanders_step (A : Finset G) (hA1 : 1 ∈ A) (hAinv : A⁻¹ = A) (K : ℝ)
     have hov : ∀ h ∈ S₀, (1 - δ) * #X ≤ ov X h := by
       intro h hh
       have hD : B ∩ op h • B ⊆ A := inter_subset_left.trans hBA
-      have hm := minDoubling_le A _ hD (hlarge h hh)
+      have hm := z52 A _ hD (hlarge h hh)
       have hsub : A * (B ∩ op h • B) ⊆ X ∩ op h • X := by
         intro x hx
         obtain ⟨a, ha, d, hd, rfl⟩ := mem_mul.1 hx
@@ -1219,16 +1219,16 @@ lemma sanders_step (A : Finset G) (hA1 : 1 ∈ A) (hAinv : A⁻¹ = A) (K : ℝ)
         rw [mem_inter]
         refine ⟨mul_mem_mul ha hd.1, mem_smul_finset.2 ⟨a * b, mul_mem_mul ha hb, ?_⟩⟩
         simp [mul_assoc]
-      have h1 : minDoubling A c ≤ ov X h := hm.trans (card_le_card hsub)
-      calc (1 - δ) * (#X : ℝ) = (1 - δ) * minDoubling A t := by rw [hX, hBmin]
-        _ ≤ minDoubling A c := hstep
+      have h1 : z13 A c ≤ ov X h := hm.trans (card_le_card hsub)
+      calc (1 - δ) * (#X : ℝ) = (1 - δ) * z13 A t := by rw [hX, hBmin]
+        _ ≤ z13 A c := hstep
         _ ≤ ov X h := by exact_mod_cast h1
     intro k hk g hg
-    have h1 := ov_pow X S₀ δ hov k g hg
+    have h1 := z75 X S₀ δ hov k g hg
     have hpos : 0 < ov X g := by
       have : (0 : ℝ) < ov X g := lt_of_lt_of_le (by nlinarith) h1
       exact_mod_cast this
-    have hmem := mem_inv_mul_of_ov_pos X g hpos
+    have hmem := z51 X g hpos
     have hXinv : X⁻¹ ⊆ A * A := by
       rw [hX, mul_inv_rev]
       refine mul_subset_mul ?_ (by rw [hAinv])
@@ -1238,29 +1238,29 @@ lemma sanders_step (A : Finset G) (hA1 : 1 ∈ A) (hAinv : A⁻¹ = A) (K : ℝ)
       calc X⁻¹ * X ⊆ A * A * (A * A) := mul_subset_mul hXinv (mul_subset_mul_left hBA)
         _ = A * A * A * A := by rw [mul_assoc (A * A)]
     exact this hmem
-noncomputable def tseq (K : ℝ) : ℕ → ℝ
+noncomputable def z60 (K : ℝ) : ℕ → ℝ
   | 0 => 1
-  | j + 1 => tseq K j ^ 2 / (2 * K)
+  | j + 1 => z60 K j ^ 2 / (2 * K)
 
-lemma tseq_pos {K : ℝ} (hK : 0 < K) (j : ℕ) : 0 < tseq K j := by
+lemma z54 {K : ℝ} (hK : 0 < K) (j : ℕ) : 0 < z60 K j := by
   induction j with
-  | zero => simp [tseq]
-  | succ j ih => simp only [tseq]; positivity
+  | zero => simp [z60]
+  | succ j ih => simp only [z60]; positivity
 
-lemma tseq_le_one {K : ℝ} (hK : 1 ≤ K) (j : ℕ) : tseq K j ≤ 1 := by
+lemma z55 {K : ℝ} (hK : 1 ≤ K) (j : ℕ) : z60 K j ≤ 1 := by
   induction j with
-  | zero => simp [tseq]
+  | zero => simp [z60]
   | succ j ih =>
-    simp only [tseq]
-    have h0 := tseq_pos (by linarith : (0 : ℝ) < K) j
+    simp only [z60]
+    have h0 := z54 (by linarith : (0 : ℝ) < K) j
     rw [div_le_one (by positivity)]
     nlinarith
 
-lemma tseq_antitone {K : ℝ} (hK : 1 ≤ K) : Antitone (tseq K) := by
+lemma z65 {K : ℝ} (hK : 1 ≤ K) : Antitone (z60 K) := by
   refine antitone_nat_of_succ_le fun j => ?_
-  simp only [tseq]
-  have h0 := tseq_pos (by linarith : (0 : ℝ) < K) j
-  have h1 := tseq_le_one hK j
+  simp only [z60]
+  have h0 := z54 (by linarith : (0 : ℝ) < K) j
+  have h1 := z55 hK j
   rw [div_le_iff₀ (by positivity)]
   nlinarith
 
@@ -1272,7 +1272,7 @@ open Finset
 open EuclideanGeometry
 namespace FiberGrowth
 
-private theorem neighbourhood (K : ℝ) (hK : 1 ≤ K) (m : ℕ) :
+private theorem z62 (K : ℝ) (hK : 1 ≤ K) (m : ℕ) :
     ∃ c : ℝ, 0 < c ∧ ∀ {G : Type} [Group G] [DecidableEq G] (D : Finset G),
     1 ∈ D → D⁻¹ = D → ((D * D).card : ℝ) ≤ K * D.card →
     ∃ U : Finset G, c * D.card ≤ U.card ∧ ∀ i ≤ m, U^i ⊆ D*D*D*D := by
@@ -1283,26 +1283,26 @@ private theorem neighbourhood (K : ℝ) (hK : 1 ≤ K) (m : ℕ) :
   obtain ⟨J, hJ⟩ := exists_pow_lt_of_lt_one (inv_pos.mpr hK0) (by linarith : 1 - δ < 1)
   have hJ' : (1 - δ) ^ J * K < 1 := by
     simpa [hK0.ne'] using mul_lt_mul_of_pos_right hJ hK0
-  refine ⟨Lovasz.BGT.tseq K J, Lovasz.BGT.tseq_pos hK0 J, ?_⟩
+  refine ⟨Lovasz.BGT.z60 K J, Lovasz.BGT.z54 hK0 J, ?_⟩
   intro G _ _ D h1 hi hsum
   have hn : D.Nonempty := ⟨_,h1⟩
   have hp : (0:ℝ) < D.card := by exact_mod_cast hn.card_pos
-  obtain ⟨j, hj, hstep⟩ := Lovasz.BGT.exists_step K δ J hδ1 hJ'
-    (fun j => (Lovasz.BGT.minDoubling D (Lovasz.BGT.tseq K j) : ℝ)) D.card hp
+  obtain ⟨j, hj, hstep⟩ := Lovasz.BGT.z69 K δ J hδ1 hJ'
+    (fun j => (Lovasz.BGT.z13 D (Lovasz.BGT.z60 K j) : ℝ)) D.card hp
     (by
-      have h := Lovasz.BGT.minDoubling_le D D (t := Lovasz.BGT.tseq K 0) Subset.rfl (by simp [Lovasz.BGT.tseq])
-      exact (by exact_mod_cast h : (Lovasz.BGT.minDoubling D (Lovasz.BGT.tseq K 0) : ℝ) ≤ (D*D).card).trans hsum)
-    (fun j => by exact_mod_cast Lovasz.BGT.card_le_minDoubling D hn (Lovasz.BGT.tseq_pos hK0 j) (Lovasz.BGT.tseq_le_one hK j))
-  obtain ⟨U, _, _, _, hsize, hpow⟩ := Lovasz.BGT.sanders_step D h1 hi K hK hsum _ δ
-    (Lovasz.BGT.tseq_pos hK0 j) (Lovasz.BGT.tseq_le_one hK j) hstep
-  have hc : Lovasz.BGT.tseq K J ≤ Lovasz.BGT.tseq K j ^ 2 / (2*K) :=
-    Lovasz.BGT.tseq_antitone hK (show j+1 ≤ J by omega)
+      have h := Lovasz.BGT.z52 D D (t := Lovasz.BGT.z60 K 0) Subset.rfl (by simp [Lovasz.BGT.z60])
+      exact (by exact_mod_cast h : (Lovasz.BGT.z13 D (Lovasz.BGT.z60 K 0) : ℝ) ≤ (D*D).card).trans hsum)
+    (fun j => by exact_mod_cast Lovasz.BGT.z59 D hn (Lovasz.BGT.z54 hK0 j) (Lovasz.BGT.z55 hK j))
+  obtain ⟨U, _, _, _, hsize, hpow⟩ := Lovasz.BGT.z67 D h1 hi K hK hsum _ δ
+    (Lovasz.BGT.z54 hK0 j) (Lovasz.BGT.z55 hK j) hstep
+  have hc : Lovasz.BGT.z60 K J ≤ Lovasz.BGT.z60 K j ^ 2 / (2*K) :=
+    Lovasz.BGT.z65 hK (show j+1 ≤ J by omega)
   refine ⟨U, (mul_le_mul_of_nonneg_right hc hp.le).trans hsize, fun i hi => hpow i ?_⟩
   dsimp [δ]
   rw [mul_one_div, div_lt_one (by positivity)]
   exact_mod_cast (show i < m+1 by omega)
 
-private theorem sumdiff_bound {G : Type} [AddCommGroup G] [DecidableEq G] (A : Finset G)
+private theorem z63 {G : Type} [AddCommGroup G] [DecidableEq G] (A : Finset G)
     (ha : A.Nonempty) {K : ℕ} (hk : (A+A).card ≤ K*A.card) (i j : ℕ) :
     (i • A - j • A).card ≤ K ^ (i+j) * A.card := by
   have hp := pluennecke_ruzsa_inequality_nsmul_sub_nsmul_add ha A i j
@@ -1310,11 +1310,11 @@ private theorem sumdiff_bound {G : Type} [AddCommGroup G] [DecidableEq G] (A : F
     (by exact_mod_cast hk)
   exact_mod_cast hp.trans (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by positivity) hq _) (by positivity))
 
-private theorem prog_in_diff (K m : ℕ) (hK : 1 ≤ K) :
+private theorem z68 (K m : ℕ) (hK : 1 ≤ K) :
     ∃ N : ℕ, ∀ (A : Finset ℝ²), N ≤ A.card → A.Nonempty → (A+A).card ≤ K * A.card →
     ∃ v : ℝ², v ≠ 0 ∧ ∀ i ≤ m, i • v ∈ (4 • A - 4 • A) := by
   classical
-  obtain ⟨c, hc, hnb⟩ := neighbourhood ((K:ℝ)^4) (one_le_pow₀ (by exact_mod_cast hK)) m
+  obtain ⟨c, hc, hnb⟩ := z62 ((K:ℝ)^4) (one_le_pow₀ (by exact_mod_cast hK)) m
   obtain ⟨N,hN⟩ := exists_nat_gt (1/c)
   refine ⟨N, ?_⟩
   intro A hcard ha hsum
@@ -1326,7 +1326,7 @@ private theorem prog_in_diff (K m : ℕ) (hK : 1 ≤ K) :
   have hi : D⁻¹ = D := by change -(A-A) = A-A; exact neg_sub A A
   have hs : ((D*D).card : ℝ) ≤ (K:ℝ)^4 * D.card := by
     change (((A-A)+(A-A)).card : ℝ) ≤ _
-    have hg := sumdiff_bound A ha hsum 2 2
+    have hg := z63 A ha hsum 2 2
     rw [two_nsmul] at hg
     have subid : (A-A)+(A-A) = (A+A)-(A+A) := by
       simp only [sub_eq_add_neg, neg_add_rev]; ac_rfl
@@ -1351,7 +1351,7 @@ private theorem prog_in_diff (K m : ℕ) (hK : 1 ≤ K) :
     simp only [show (4:ℕ) = 2+2 by decide, add_nsmul, two_nsmul, sub_eq_add_neg, neg_add_rev]
     ac_rfl
   rwa [hh] at hp
-private theorem line_cap (A : Finset ℝ²) (hA : NonCollinearFor 5 (A : Set ℝ²))
+private theorem z72 (A : Finset ℝ²) (hA : NonCollinearFor 5 (A : Set ℝ²))
     (S : Finset ℝ²) (hS : S ⊆ A) (b v : ℝ²)
     (h : ∀ x ∈ S, ∃ t : ℝ, x = t • v + b) : S.card ≤ 4 := by
   classical
@@ -1362,7 +1362,7 @@ private theorem line_cap (A : Finset ℝ²) (hA : NonCollinearFor 5 (A : Set ℝ
       rw [collinear_iff_exists_forall_eq_smul_vadd]
       exact ⟨b, v, fun x hx => h x (hT hx)⟩)
 
-private theorem cap_progression_sum (A : Finset ℝ²) (ha : NonCollinearFor 5 (A : Set ℝ²))
+private theorem z61 (A : Finset ℝ²) (ha : NonCollinearFor 5 (A : Set ℝ²))
     (v : ℝ²) (hv : v ≠ 0) (m : ℕ) (T : Finset ℝ²)
     (hT : ∀ a ∈ A, ∀ i < m, a + i • v ∈ T) :
     A.card * m ≤ 4 * T.card := by
@@ -1383,7 +1383,7 @@ private theorem cap_progression_sum (A : Finset ℝ²) (ha : NonCollinearFor 5 (
         exact_mod_cast smul_left_injective ℝ hv hsm
       change F.card ≤ 4
       rw [← card_image_iff.mpr hinj]
-      refine line_cap A ha (F.image Prod.fst) ?_ z v ?_
+      refine z72 A ha (F.image Prod.fst) ?_ z v ?_
       · intro a hp
         obtain ⟨p,hpF,hpa⟩ := mem_image.mp hp
         subst a
@@ -1400,9 +1400,9 @@ private theorem cap_progression_sum (A : Finset ℝ²) (ha : NonCollinearFor 5 (
 theorem rootEnergy : OMA.R_Erdos101_erdos_101_R3_H2_R1_H2_R3_H2_R1_H3_R1_H3_R1.H1 := by
   classical
   intro ε he
-  obtain ⟨K,hK, hbs⟩ := MixedEnergy.mixed_bsg (G := ℝ²) ε he
+  obtain ⟨K,hK, hbs⟩ := MixedEnergy.z71 (G := ℝ²) ε he
   let m := 4*K^9 + 1
-  obtain ⟨N, hN⟩ := prog_in_diff K m hK
+  obtain ⟨N, hN⟩ := z68 K m hK
   refine ⟨K * N + 1, ?_⟩
   intro X Y hX hYX hx _
   by_contra! hE
@@ -1414,7 +1414,7 @@ theorem rootEnergy : OMA.R_Erdos101_erdos_101_R3_H2_R1_H2_R3_H2_R1_H3_R1_H3_R1.H
     have := Nat.mul_le_mul_left K h.le
     omega
   obtain ⟨v, hv, hp⟩ := hN A hNA (card_pos.mp ha) hsmall
-  have hs := cap_progression_sum A (hx.subset hsub) v hv m (5 • A - 4 • A) (by
+  have hs := z61 A (hx.subset hsub) v hv m (5 • A - 4 • A) (by
     intro a ha' i hi
     obtain ⟨x, hx, y, hy, hxy⟩ := mem_sub.mp (hp i hi.le)
     apply mem_sub.mpr
@@ -1422,7 +1422,7 @@ theorem rootEnergy : OMA.R_Erdos101_erdos_101_R3_H2_R1_H2_R3_H2_R1_H3_R1_H3_R1.H
     · rw [show 5 = 1+4 by decide, add_nsmul, one_nsmul]
       exact add_mem_add ha' hx
     · rw [← hxy]; abel)
-  have hg := sumdiff_bound A (card_pos.mp ha) hsmall 5 4
+  have hg := z63 A (card_pos.mp ha) hsmall 5 4
   have hc := hs.trans (Nat.mul_le_mul_left 4 hg)
   dsimp [m] at hc
   nlinarith only [hc,ha]

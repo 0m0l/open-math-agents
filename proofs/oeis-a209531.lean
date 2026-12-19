@@ -40,6 +40,119 @@ private instance (n : ℕ) (A : Fin (n + 1) × Fin 5 → Fin 3) : Decidable (isE
 private instance (n : ℕ) (A : Fin (n + 1) × Fin 5 → Fin 3) : Decidable (isOddOne n A) := by
   unfold isOddOne; infer_instance
 
+private def sw (x : Fin 3) : Fin 3 := if x = 1 then 1 else if x = 0 then 2 else 0
+
+private lemma sw_sw (x : Fin 3) : sw (sw x) = x := by
+  fin_cases x <;> simp [sw]
+
+private lemma sw_ite (c : Prop) [Decidable c] : sw (if c then 0 else 2) = (if c then 2 else 0) := by
+  by_cases h : c <;> simp [h, sw]
+
+private lemma validBlock_sw (a b c d : Fin 3) :
+    validBlock (sw a) (sw b) (sw c) (sw d) ↔ validBlock a b c d := by
+  fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases d <;> decide
+
+private lemma isValid_sw (n : ℕ) {A : Fin (n + 1) × Fin 5 → Fin 3} :
+    isValid n (fun p => sw (A p)) ↔ isValid n A := by
+  unfold isValid
+  constructor
+  · intro h i j; exact (validBlock_sw _ _ _ _).mp (h i j)
+  · intro h i j; exact (validBlock_sw _ _ _ _).mpr (h i j)
+
+private lemma checker0_cells {n : ℕ} (hn : 1 ≤ n) {A : Fin (n + 1) × Fin 5 → Fin 3}
+    (hA : isValid n A)
+    (ha : A (⟨0, by omega⟩, ⟨0, by omega⟩) = 0)
+    (hb : A (⟨0, by omega⟩, ⟨1, by omega⟩) = 2)
+    (hc : A (⟨1, by omega⟩, ⟨0, by omega⟩) = 2)
+    (hd : A (⟨1, by omega⟩, ⟨1, by omega⟩) = 0) :
+    ∀ p : Fin (n + 1) × Fin 5, A p = (if Even (p.1.1 + p.2.1) then 0 else 2) := by
+  have hblock : ∀ (i : Fin n) (j : Fin 4),
+      A (⟨i.1, by omega⟩, ⟨j.1, by omega⟩) = (if Even (i.1 + j.1) then 0 else 2) ∧
+      A (⟨i.1, by omega⟩, ⟨j.1 + 1, by omega⟩) = (if Even (i.1 + j.1) then 2 else 0) ∧
+      A (⟨i.1 + 1, by omega⟩, ⟨j.1, by omega⟩) = (if Even (i.1 + j.1) then 2 else 0) ∧
+      A (⟨i.1 + 1, by omega⟩, ⟨j.1 + 1, by omega⟩) = (if Even (i.1 + j.1) then 0 else 2) := by
+    intro ⟨i, hi⟩ ⟨j, hj⟩
+    induction i with
+    | zero =>
+      induction j with
+      | zero => dsimp at ha hb hc hd ⊢; exact ⟨ha, hb, hc, hd⟩
+      | succ j ih =>
+        have hprev := ih (by omega)
+        have hcur := (validBlock_iff _ _ _ _).mp (hA ⟨0, by omega⟩ ⟨j + 1, hj⟩)
+        by_cases hev : Even (0 + j)
+        · have ho : ¬ Even (0 + (j + 1)) := by rw [Nat.even_iff] at hev ⊢; omega
+          simp only [if_pos hev] at hprev
+          simp only [if_neg ho]
+          rcases hprev with ⟨_, h1, _, h2⟩
+          rcases hcur with ⟨c1, c2, c3, c4⟩ | ⟨c1, c2, c3, c4⟩ | ⟨c1, _, _, _⟩ | ⟨_, c3, _, _⟩
+          · rw [h1] at c1; exact absurd c1 (by decide)
+          · exact ⟨c1, c2, c3, c4⟩
+          · rw [h1] at c1; exact absurd c1 (by decide)
+          · rw [h2] at c3; exact absurd c3 (by decide)
+        · have he : Even (0 + (j + 1)) := by rw [Nat.even_iff] at hev ⊢; omega
+          simp only [if_neg hev] at hprev
+          simp only [if_pos he]
+          rcases hprev with ⟨_, h1, _, h2⟩
+          rcases hcur with ⟨c1, c2, c3, c4⟩ | ⟨c1, c2, c3, c4⟩ | ⟨c1, _, _, _⟩ | ⟨_, c3, _, _⟩
+          · exact ⟨c1, c2, c3, c4⟩
+          · rw [h1] at c1; exact absurd c1 (by decide)
+          · rw [h1] at c1; exact absurd c1 (by decide)
+          · rw [h2] at c3; exact absurd c3 (by decide)
+    | succ i ih =>
+      have hprev := ih (by omega)
+      have hcur := (validBlock_iff _ _ _ _).mp (hA ⟨i + 1, hi⟩ ⟨j, hj⟩)
+      by_cases hev : Even (i + j)
+      · have ho : ¬ Even (i + 1 + j) := by rw [Nat.even_iff] at hev ⊢; omega
+        simp only [if_pos hev] at hprev
+        simp only [if_neg ho]
+        rcases hprev with ⟨_, _, h1, h2⟩
+        rcases hcur with ⟨c1, c2, c3, c4⟩ | ⟨c1, c2, c3, c4⟩ | ⟨c1, _, _, _⟩ | ⟨c2, _, _, _⟩
+        · rw [h1] at c1; exact absurd c1 (by decide)
+        · exact ⟨c1, c2, c3, c4⟩
+        · rw [h1] at c1; exact absurd c1 (by decide)
+        · rw [h2] at c2; exact absurd c2 (by decide)
+      · have he : Even (i + 1 + j) := by rw [Nat.even_iff] at hev ⊢; omega
+        simp only [if_neg hev] at hprev
+        simp only [if_pos he]
+        rcases hprev with ⟨_, _, h1, h2⟩
+        rcases hcur with ⟨c1, c2, c3, c4⟩ | ⟨c1, c2, c3, c4⟩ | ⟨c1, _, _, _⟩ | ⟨c2, _, _, _⟩
+        · exact ⟨c1, c2, c3, c4⟩
+        · rw [h1] at c1; exact absurd c1 (by decide)
+        · rw [h1] at c1; exact absurd c1 (by decide)
+        · rw [h2] at c2; exact absurd c2 (by decide)
+  intro ⟨x, y⟩
+  by_cases hx : x.1 < n
+  · by_cases hy : y.1 < 4
+    · exact (hblock ⟨x.1, hx⟩ ⟨y.1, hy⟩).1
+    · have hy4 : y = ⟨4, by omega⟩ := Fin.ext (by have := y.isLt; dsimp; omega)
+      rw [hy4]
+      have h := (hblock ⟨x.1, hx⟩ ⟨3, by omega⟩).2.1
+      by_cases hev : Even (x.1 + 3)
+      · have ho : ¬ Even (x.1 + 4) := by rw [Nat.even_iff] at hev ⊢; omega
+        simpa [hev, ho] using h
+      · have he : Even (x.1 + 4) := by rw [Nat.even_iff] at hev ⊢; omega
+        simpa [hev, he] using h
+  · have hxn : x = ⟨n, by omega⟩ := Fin.ext (by have := x.isLt; dsimp; omega)
+    rw [hxn]
+    have hi : (⟨n - 1 + 1, by omega⟩ : Fin (n + 1)) = ⟨n, by omega⟩ := Fin.ext (by dsimp; omega)
+    by_cases hy : y.1 < 4
+    · have h := (hblock ⟨n - 1, by omega⟩ ⟨y.1, hy⟩).2.2.1
+      rw [hi] at h
+      by_cases hev : Even (n - 1 + y.1)
+      · have ho : ¬ Even (n + y.1) := by rw [Nat.even_iff] at hev ⊢; omega
+        simpa [hev, ho] using h
+      · have he : Even (n + y.1) := by rw [Nat.even_iff] at hev ⊢; omega
+        simpa [hev, he] using h
+    · have hy4 : y = ⟨4, by omega⟩ := Fin.ext (by have := y.isLt; dsimp; omega)
+      rw [hy4]
+      have h := (hblock ⟨n - 1, by omega⟩ ⟨3, by omega⟩).2.2.2
+      rw [hi] at h
+      by_cases hev : Even (n - 1 + 3)
+      · have he : Even (n + 4) := by rw [Nat.even_iff] at hev ⊢; omega
+        simpa [hev, he] using h
+      · have ho : ¬ Even (n + 4) := by rw [Nat.even_iff] at hev ⊢; omega
+        simpa [hev, ho] using h
+
 private lemma isValid_iff (n : ℕ) (hn : 1 ≤ n) (A : Fin (n + 1) × Fin 5 → Fin 3) :
     isValid n A ↔ isChecker02 n A ∨ isEvenOne n A ∨ isOddOne n A := by
   constructor
@@ -47,182 +160,19 @@ private lemma isValid_iff (n : ℕ) (hn : 1 ≤ n) (A : Fin (n + 1) × Fin 5 →
     -- Block-level propagation helpers
     have h00 := (validBlock_iff _ _ _ _).mp (hA ⟨0, by omega⟩ ⟨0, by omega⟩)
     rcases h00 with ⟨ha, hb, hc, hd⟩ | ⟨ha, hb, hc, hd⟩ | ⟨ha, hd, hb, hc⟩ | ⟨hb, hc, ha, hd⟩
-    · -- Case 1: B(0,0) = (0, 2, 2, 0) => checker0
+    · -- Case 1
       left; left
-      have hblock : ∀ (i : Fin n) (j : Fin 4),
-          A (⟨i.1, by omega⟩, ⟨j.1, by omega⟩) = (if Even (i.1 + j.1) then 0 else 2) ∧
-          A (⟨i.1, by omega⟩, ⟨j.1 + 1, by omega⟩) = (if Even (i.1 + j.1) then 2 else 0) ∧
-          A (⟨i.1 + 1, by omega⟩, ⟨j.1, by omega⟩) = (if Even (i.1 + j.1) then 2 else 0) ∧
-          A (⟨i.1 + 1, by omega⟩, ⟨j.1 + 1, by omega⟩) = (if Even (i.1 + j.1) then 0 else 2) := by
-        intro ⟨i, hi⟩ ⟨j, hj⟩
-        induction i with
-        | zero =>
-          induction j with
-          | zero => dsimp at ha hb hc hd ⊢; exact ⟨ha, hb, hc, hd⟩
-          | succ j ih =>
-            have hprev := ih (by omega)
-            have hcur := (validBlock_iff _ _ _ _).mp (hA ⟨0, by omega⟩ ⟨j + 1, hj⟩)
-            by_cases hev : Even (0 + j)
-            · have ho : ¬ Even (0 + (j + 1)) := by rw [Nat.even_iff] at hev ⊢; omega
-              simp only [if_pos hev] at hprev
-              simp only [if_neg ho]
-              rcases hprev with ⟨_, h1, _, h2⟩
-              rcases hcur with ⟨c1, c2, c3, c4⟩ | ⟨c1, c2, c3, c4⟩ | ⟨c1, _, _, _⟩ | ⟨_, c3, _, _⟩
-              · rw [h1] at c1; exact absurd c1 (by decide)
-              · exact ⟨c1, c2, c3, c4⟩
-              · rw [h1] at c1; exact absurd c1 (by decide)
-              · rw [h2] at c3; exact absurd c3 (by decide)
-            · have he : Even (0 + (j + 1)) := by rw [Nat.even_iff] at hev ⊢; omega
-              simp only [if_neg hev] at hprev
-              simp only [if_pos he]
-              rcases hprev with ⟨_, h1, _, h2⟩
-              rcases hcur with ⟨c1, c2, c3, c4⟩ | ⟨c1, c2, c3, c4⟩ | ⟨c1, _, _, _⟩ | ⟨_, c3, _, _⟩
-              · exact ⟨c1, c2, c3, c4⟩
-              · rw [h1] at c1; exact absurd c1 (by decide)
-              · rw [h1] at c1; exact absurd c1 (by decide)
-              · rw [h2] at c3; exact absurd c3 (by decide)
-        | succ i ih =>
-          have hprev := ih (by omega)
-          have hcur := (validBlock_iff _ _ _ _).mp (hA ⟨i + 1, hi⟩ ⟨j, hj⟩)
-          by_cases hev : Even (i + j)
-          · have ho : ¬ Even (i + 1 + j) := by rw [Nat.even_iff] at hev ⊢; omega
-            simp only [if_pos hev] at hprev
-            simp only [if_neg ho]
-            rcases hprev with ⟨_, _, h1, h2⟩
-            rcases hcur with ⟨c1, c2, c3, c4⟩ | ⟨c1, c2, c3, c4⟩ | ⟨c1, _, _, _⟩ | ⟨c2, _, _, _⟩
-            · rw [h1] at c1; exact absurd c1 (by decide)
-            · exact ⟨c1, c2, c3, c4⟩
-            · rw [h1] at c1; exact absurd c1 (by decide)
-            · rw [h2] at c2; exact absurd c2 (by decide)
-          · have he : Even (i + 1 + j) := by rw [Nat.even_iff] at hev ⊢; omega
-            simp only [if_neg hev] at hprev
-            simp only [if_pos he]
-            rcases hprev with ⟨_, _, h1, h2⟩
-            rcases hcur with ⟨c1, c2, c3, c4⟩ | ⟨c1, c2, c3, c4⟩ | ⟨c1, _, _, _⟩ | ⟨c2, _, _, _⟩
-            · exact ⟨c1, c2, c3, c4⟩
-            · rw [h1] at c1; exact absurd c1 (by decide)
-            · rw [h1] at c1; exact absurd c1 (by decide)
-            · rw [h2] at c2; exact absurd c2 (by decide)
-      intro ⟨x, y⟩
-      by_cases hx : x.1 < n
-      · by_cases hy : y.1 < 4
-        · exact (hblock ⟨x.1, hx⟩ ⟨y.1, hy⟩).1
-        · have hy4 : y = ⟨4, by omega⟩ := Fin.ext (by have := y.isLt; dsimp; omega)
-          rw [hy4]
-          have h := (hblock ⟨x.1, hx⟩ ⟨3, by omega⟩).2.1
-          by_cases hev : Even (x.1 + 3)
-          · have ho : ¬ Even (x.1 + 4) := by rw [Nat.even_iff] at hev ⊢; omega
-            simpa [hev, ho] using h
-          · have he : Even (x.1 + 4) := by rw [Nat.even_iff] at hev ⊢; omega
-            simpa [hev, he] using h
-      · have hxn : x = ⟨n, by omega⟩ := Fin.ext (by have := x.isLt; dsimp; omega)
-        rw [hxn]
-        have hi : (⟨n - 1 + 1, by omega⟩ : Fin (n + 1)) = ⟨n, by omega⟩ := Fin.ext (by dsimp; omega)
-        by_cases hy : y.1 < 4
-        · have h := (hblock ⟨n - 1, by omega⟩ ⟨y.1, hy⟩).2.2.1
-          rw [hi] at h
-          by_cases hev : Even (n - 1 + y.1)
-          · have ho : ¬ Even (n + y.1) := by rw [Nat.even_iff] at hev ⊢; omega
-            simpa [hev, ho] using h
-          · have he : Even (n + y.1) := by rw [Nat.even_iff] at hev ⊢; omega
-            simpa [hev, he] using h
-        · have hy4 : y = ⟨4, by omega⟩ := Fin.ext (by have := y.isLt; dsimp; omega)
-          rw [hy4]
-          have h := (hblock ⟨n - 1, by omega⟩ ⟨3, by omega⟩).2.2.2
-          rw [hi] at h
-          by_cases hev : Even (n - 1 + 3)
-          · have he : Even (n + 4) := by rw [Nat.even_iff] at hev ⊢; omega
-            simpa [hev, he] using h
-          · have ho : ¬ Even (n + 4) := by rw [Nat.even_iff] at hev ⊢; omega
-            simpa [hev, ho] using h
-    · -- Case 2: B(0,0) = (2, 0, 0, 2) => checker2
+      exact checker0_cells hn hA ha hb hc hd
+
+    · -- Case 2
       left; right
-      have hblock : ∀ (i : Fin n) (j : Fin 4),
-          A (⟨i.1, by omega⟩, ⟨j.1, by omega⟩) = (if Even (i.1 + j.1) then 2 else 0) ∧
-          A (⟨i.1, by omega⟩, ⟨j.1 + 1, by omega⟩) = (if Even (i.1 + j.1) then 0 else 2) ∧
-          A (⟨i.1 + 1, by omega⟩, ⟨j.1, by omega⟩) = (if Even (i.1 + j.1) then 0 else 2) ∧
-          A (⟨i.1 + 1, by omega⟩, ⟨j.1 + 1, by omega⟩) = (if Even (i.1 + j.1) then 2 else 0) := by
-        intro ⟨i, hi⟩ ⟨j, hj⟩
-        induction i with
-        | zero =>
-          induction j with
-          | zero => dsimp at ha hb hc hd ⊢; exact ⟨ha, hb, hc, hd⟩
-          | succ j ih =>
-            have hprev := ih (by omega)
-            have hcur := (validBlock_iff _ _ _ _).mp (hA ⟨0, by omega⟩ ⟨j + 1, hj⟩)
-            by_cases hev : Even (0 + j)
-            · have ho : ¬ Even (0 + (j + 1)) := by rw [Nat.even_iff] at hev ⊢; omega
-              simp only [if_pos hev] at hprev
-              simp only [if_neg ho]
-              rcases hprev with ⟨_, h1, _, h2⟩
-              rcases hcur with ⟨c1, c2, c3, c4⟩ | ⟨c1, c2, c3, c4⟩ | ⟨c1, _, _, _⟩ | ⟨_, c3, _, _⟩
-              · exact ⟨c1, c2, c3, c4⟩
-              · rw [h1] at c1; exact absurd c1 (by decide)
-              · rw [h1] at c1; exact absurd c1 (by decide)
-              · rw [h2] at c3; exact absurd c3 (by decide)
-            · have he : Even (0 + (j + 1)) := by rw [Nat.even_iff] at hev ⊢; omega
-              simp only [if_neg hev] at hprev
-              simp only [if_pos he]
-              rcases hprev with ⟨_, h1, _, h2⟩
-              rcases hcur with ⟨c1, c2, c3, c4⟩ | ⟨c1, c2, c3, c4⟩ | ⟨c1, _, _, _⟩ | ⟨_, c3, _, _⟩
-              · rw [h1] at c1; exact absurd c1 (by decide)
-              · exact ⟨c1, c2, c3, c4⟩
-              · rw [h1] at c1; exact absurd c1 (by decide)
-              · rw [h2] at c3; exact absurd c3 (by decide)
-        | succ i ih =>
-          have hprev := ih (by omega)
-          have hcur := (validBlock_iff _ _ _ _).mp (hA ⟨i + 1, hi⟩ ⟨j, hj⟩)
-          by_cases hev : Even (i + j)
-          · have ho : ¬ Even (i + 1 + j) := by rw [Nat.even_iff] at hev ⊢; omega
-            simp only [if_pos hev] at hprev
-            simp only [if_neg ho]
-            rcases hprev with ⟨_, _, h1, h2⟩
-            rcases hcur with ⟨c1, c2, c3, c4⟩ | ⟨c1, c2, c3, c4⟩ | ⟨c1, _, _, _⟩ | ⟨c2, _, _, _⟩
-            · exact ⟨c1, c2, c3, c4⟩
-            · rw [h1] at c1; exact absurd c1 (by decide)
-            · rw [h1] at c1; exact absurd c1 (by decide)
-            · rw [h2] at c2; exact absurd c2 (by decide)
-          · have he : Even (i + 1 + j) := by rw [Nat.even_iff] at hev ⊢; omega
-            simp only [if_neg hev] at hprev
-            simp only [if_pos he]
-            rcases hprev with ⟨_, _, h1, h2⟩
-            rcases hcur with ⟨c1, c2, c3, c4⟩ | ⟨c1, c2, c3, c4⟩ | ⟨c1, _, _, _⟩ | ⟨c2, _, _, _⟩
-            · rw [h1] at c1; exact absurd c1 (by decide)
-            · exact ⟨c1, c2, c3, c4⟩
-            · rw [h1] at c1; exact absurd c1 (by decide)
-            · rw [h2] at c2; exact absurd c2 (by decide)
-      intro ⟨x, y⟩
-      by_cases hx : x.1 < n
-      · by_cases hy : y.1 < 4
-        · exact (hblock ⟨x.1, hx⟩ ⟨y.1, hy⟩).1
-        · have hy4 : y = ⟨4, by omega⟩ := Fin.ext (by have := y.isLt; dsimp; omega)
-          rw [hy4]
-          have h := (hblock ⟨x.1, hx⟩ ⟨3, by omega⟩).2.1
-          by_cases hev : Even (x.1 + 3)
-          · have ho : ¬ Even (x.1 + 4) := by rw [Nat.even_iff] at hev ⊢; omega
-            simpa [hev, ho] using h
-          · have he : Even (x.1 + 4) := by rw [Nat.even_iff] at hev ⊢; omega
-            simpa [hev, he] using h
-      · have hxn : x = ⟨n, by omega⟩ := Fin.ext (by have := x.isLt; dsimp; omega)
-        rw [hxn]
-        have hi : (⟨n - 1 + 1, by omega⟩ : Fin (n + 1)) = ⟨n, by omega⟩ := Fin.ext (by dsimp; omega)
-        by_cases hy : y.1 < 4
-        · have h := (hblock ⟨n - 1, by omega⟩ ⟨y.1, hy⟩).2.2.1
-          rw [hi] at h
-          by_cases hev : Even (n - 1 + y.1)
-          · have ho : ¬ Even (n + y.1) := by rw [Nat.even_iff] at hev ⊢; omega
-            simpa [hev, ho] using h
-          · have he : Even (n + y.1) := by rw [Nat.even_iff] at hev ⊢; omega
-            simpa [hev, he] using h
-        · have hy4 : y = ⟨4, by omega⟩ := Fin.ext (by have := y.isLt; dsimp; omega)
-          rw [hy4]
-          have h := (hblock ⟨n - 1, by omega⟩ ⟨3, by omega⟩).2.2.2
-          rw [hi] at h
-          by_cases hev : Even (n - 1 + 3)
-          · have he : Even (n + 4) := by rw [Nat.even_iff] at hev ⊢; omega
-            simpa [hev, he] using h
-          · have ho : ¬ Even (n + 4) := by rw [Nat.even_iff] at hev ⊢; omega
-            simpa [hev, ho] using h
+      have hB : isValid n (fun p => sw (A p)) := (isValid_sw n).mpr hA
+      have h := checker0_cells hn hB (by rw [ha]; simp [sw]) (by rw [hb]; simp [sw])
+        (by rw [hc]; simp [sw]) (by rw [hd]; simp [sw])
+      intro p
+      rw [← sw_sw (A p), h p]
+      exact sw_ite _
+
     · -- Case 3: B(0,0) has A(0,0)=1 => isEvenOne
       right; left
       have hblock : ∀ (i : Fin n) (j : Fin 4),

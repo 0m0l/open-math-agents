@@ -100,21 +100,11 @@ theorem core {V : Type*} [Fintype V] [DecidableEq V] {ι : Type*} (r : ℕ) (hr 
         Fintype.piFinset (fun x => if x ∈ d i then {p i x} else univ) := by
       ext f
       simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset]
-      constructor
-      · intro h x
-        split_ifs with hx
-        · simp [h x hx]
-        · simp
-      · intro h x hx
-        have := h x
-        rw [if_pos hx] at this
-        simpa using this
-    rw [hEq, Fintype.card_piFinset]
-    have h1 : ∀ x : V, (if x ∈ d i then ({p i x} : Finset (Fin 2)) else univ).card =
-        if x ∈ d i then 1 else 2 := by
+      apply forall_congr'
       intro x
-      split_ifs <;> simp
-    simp only [h1]
+      split_ifs <;> simp_all
+    rw [hEq, Fintype.card_piFinset]
+    simp only [apply_ite, card_singleton, card_univ, Fintype.card_fin]
     rw [Finset.prod_ite, prod_const_one, one_mul, prod_const]
     congr 1
     have h2 : univ.filter (fun x => x ∉ d i) = (d i)ᶜ := by
@@ -165,16 +155,9 @@ theorem core {V : Type*} [Fintype V] [DecidableEq V] {ι : Type*} (r : ℕ) (hr 
         = ∑ f : V → Fin 2, chi (d i0) f *
             ∑ i, (if ∀ x ∈ d i, f x = p i x then (1 : ℤ) else 0) :=
           sum_congr rfl (fun f _ => by rw [hN f, mul_one])
-      _ = ∑ f : V → Fin 2, ∑ i, (if ∀ x ∈ d i, f x = p i x then chi (d i0) f else 0) := by
-          refine sum_congr rfl fun f _ => ?_
-          rw [mul_sum]
-          refine sum_congr rfl fun i _ => ?_
-          split_ifs <;> simp
-      _ = ∑ i, ∑ f : V → Fin 2, (if ∀ x ∈ d i, f x = p i x then chi (d i0) f else 0) :=
-          sum_comm
       _ = _ := by
-          refine sum_congr rfl fun i _ => ?_
-          rw [sum_filter]
+          simp_rw [mul_sum, mul_ite, mul_one, mul_zero, sum_filter]
+          exact sum_comm
   have hterm : ∀ i,
       ∑ f ∈ univ.filter (fun f : V → Fin 2 => ∀ x ∈ d i, f x = p i x), chi (d i0) f =
         if d i = d i0 then 2 ^ (n - r) * chi (d i0) (p i0) else 0 := by
@@ -237,18 +220,9 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1807_08178.main := by
       have hv1 : v.1 ∈ φ.1.1 := Finset.mem_subtype.mp hv
       have hv2 : v.1 ∈ ψ.1.1 := Finset.mem_subtype.mp (hdom ▸ hv)
       have hdom' : φ.1.1 = ψ.1.1 := by
-        ext x
-        constructor
-        · intro hx
-          have hxU : x ∈ U := hsub _ (hF1 φ.1 φ.2) hx
-          have : (⟨x, hxU⟩ : U) ∈ (ψ.1.1).subtype (fun x => x ∈ U) :=
-            hdom ▸ Finset.mem_subtype.mpr hx
-          exact Finset.mem_subtype.mp this
-        · intro hx
-          have hxU : x ∈ U := hsub _ (hF1 ψ.1 ψ.2) hx
-          have : (⟨x, hxU⟩ : U) ∈ (φ.1.1).subtype (fun x => x ∈ U) :=
-            hdom.symm ▸ Finset.mem_subtype.mpr hx
-          exact Finset.mem_subtype.mp this
+        have he := congrArg (Finset.map (Function.Embedding.subtype (fun x => x ∈ U))) hdom
+        simpa only [Finset.subtype_map_of_mem (hsub _ (hF1 φ.1 φ.2)),
+          Finset.subtype_map_of_mem (hsub _ (hF1 ψ.1 ψ.2))] using he
       simp only [dif_pos hv1, dif_pos hv2]
       exact hF2 φ.1 φ.2 ψ.1 ψ.2 (fun h => hne (Subtype.ext h)) hdom' v.1 hv1 hv2)
   refine ⟨fun x => if h : x ∈ U then f ⟨x, h⟩ else 0, fun φ hφ => ?_⟩

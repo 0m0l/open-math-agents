@@ -5,8 +5,8 @@ namespace QuinticRoots
 
 private lemma five_nonsquare (q : ℚ) : q^2 ≠ 5 := by
   intro h
-  have hs : IsSquare ((5:ℕ):ℚ) := ⟨q, by norm_cast; simpa only [pow_two] using h.symm⟩
-  exact (by decide : Nat.Prime 5).not_isSquare (Rat.isSquare_natCast_iff.mp hs)
+  exact (by decide : Nat.Prime 5).not_isSquare
+    (Rat.isSquare_natCast_iff.mp ⟨q, by norm_cast; nlinarith⟩)
 
 set_option maxHeartbeats 2000000 in
 private lemma parameter_identity (k t : ℚ) (h5 : 5-t^2≠0)
@@ -25,12 +25,10 @@ theorem parameter_of_root {k x : ℚ}
   by_cases h0 : x=0
   · subst x
     have hz : k*(k-4)=0 := by linear_combination -h
-    rcases mul_eq_zero.mp hz with he|he
-    · exact Or.inl he
-    · exact Or.inr (Or.inr (Or.inl (by linarith)))
+    rcases mul_eq_zero.mp hz with he|he <;> simp_all [sub_eq_zero]
   by_cases h1 : x=1
   · subst x
-    exact Or.inr (Or.inl (by linarith [show 16-8*k=0 by linear_combination h]))
+    exact Or.inr (Or.inl (by linear_combination -h/8))
   right; right; right
   let A := (x-1)*(4*x^2+2*x-1)^2
   let B := -32*x^5+20*x^3+4
@@ -67,10 +65,9 @@ theorem parameter_of_root {k x : ℚ}
     apply five_nonsquare (t+4)
     linear_combination he
   refine ⟨t, ?_⟩
-  have key := hy
-  dsimp only [A,B,d] at key
-  rw [hyt,hx] at key
-  have hf := parameter_identity k t h5 key
+  dsimp only [A,B,d] at hy
+  rw [hyt,hx] at hy
+  have hf := parameter_identity k t h5 hy
   exact sub_eq_zero.mp ((mul_eq_zero.mp hf).resolve_left
     (mul_ne_zero (sub_ne_zero.mpr hn1) (pow_ne_zero _ hn2)))
 
@@ -103,11 +100,9 @@ private theorem classify_integers {k b : ℕ} {u : ℤ} (hb : 0 < b)
   have hd : u*v^2 ∣ (128:ℤ) := hC.dvd_of_dvd_mul_right ⟨k, by simpa [mul_comm] using he.symm⟩
   have hbz : 0 < (b : ℤ) := by exact_mod_cast hb
   have hpr : 0 < (k:ℤ)*(u*v^2) := by rw [he]; positivity
-  have hw : 0 < u*v^2 := (mul_pos_iff.mp hpr).resolve_right (by
-    intro hh
-    exact (by positivity : (0:ℤ)≤k).not_gt hh.1) |>.2
-  have hu : 0 < u := (mul_pos_iff.mp hw).resolve_right (fun hh => (sq_nonneg v).not_gt hh.2) |>.1
-  have hval : 0 < v^2 := (mul_pos_iff.mp hw).resolve_right (fun hh => (sq_nonneg v).not_gt hh.2) |>.2
+  have hw : 0 < u*v^2 := pos_of_mul_pos_right hpr (by positivity)
+  have hu : 0 < u := pos_of_mul_pos_left hw (sq_nonneg v)
+  have hval : 0 < v^2 := pos_of_mul_pos_right hw hu.le
   have hbound : u*v^2 ≤ 128 := Int.le_of_dvd (by decide) hd
   have hu128 : u ≤ 128 := by nlinarith [mul_nonneg hu.le (show 0 ≤ v^2-1 by omega)]
   have hv128 : v^2 ≤ 128 := by nlinarith [mul_nonneg (show 0≤u-1 by omega) (sq_nonneg v)]
@@ -122,7 +117,6 @@ private theorem classify_integers {k b : ℕ} {u : ℤ} (hb : 0 < b)
   lift u to ℕ using hu.le
   have hu' : 0 < u := by omega
   have hcases := possibilities ⟨u,by omega⟩ ⟨b,by omega⟩ hu' hb hd
-  change (u=2 ∧ b=1) ∨ (u=4 ∧ b=1) ∨ (u=8 ∧ b=1) ∨ (u=8 ∧ b=3) at hcases
   rcases hcases with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;>
     norm_num [v,form] at he <;> omega
 

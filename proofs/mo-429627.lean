@@ -388,6 +388,54 @@ private lemma lyapV_step_R1 {n p q : ℝ} (hn : 2 ≤ n) (hq : 1 / 4 ≤ q) (hqp
   have hA' := mul_le_mul_of_nonneg_right hA (sq_nonneg n)
   linarith only [hA', hC]
 
+lemma dq_abs {n p q : ℝ} (hn : 2 ≤ n) (hq : 1 / 4 ≤ q) (hqp : q ≤ p) (hpq : p ≤ 3 * q) :
+    |(n ^ 2 * q + n + (n + 1) * (p * (n / (n + 1)) * (1 + 1 / (n * q)) ^ 2)) / (n + 1) ^ 2 - q| ≤
+      15 * q / n := by
+  have hn0 : 0 < n := by linarith
+  have hn1 : 0 < n + 1 := by linarith
+  have hq0 : 0 < q := by linarith
+  have hp0 : 0 < p := by linarith
+  have hdq_eq : (n ^ 2 * q + n + (n + 1) * (p * (n / (n + 1)) * (1 + 1 / (n * q)) ^ 2)) / (n + 1) ^ 2 - q =
+      (n ^ 2 * (p - 2 * q + 1) * q ^ 2 + 2 * n * p * q - n * q ^ 3 + p) /
+        (n * q ^ 2 * (n + 1) ^ 2) := by
+    field_simp [ne_of_gt hn0, ne_of_gt hn1, ne_of_gt hq0]
+    ring
+  rw [hdq_eq, abs_div, abs_of_pos (show 0 < n * q ^ 2 * (n + 1) ^ 2 by positivity),
+      div_le_div_iff₀ (by positivity) hn0]
+  have habs_p : |p - 2 * q + 1| ≤ 5 * q := by
+    rw [abs_le]; constructor <;> linarith
+  have h1 : |n ^ 2 * (p - 2 * q + 1) * q ^ 2 + 2 * n * p * q - n * q ^ 3 + p| ≤
+      n ^ 2 * (5 * q) * q ^ 2 + 2 * n * (3 * q) * q + n * q ^ 3 + 3 * q := by
+    have ha1 : |n ^ 2 * (p - 2 * q + 1) * q ^ 2| ≤ n ^ 2 * (5 * q) * q ^ 2 := by
+      rw [abs_mul, abs_mul, abs_of_pos (sq_pos_of_pos hn0), abs_of_pos (sq_pos_of_pos hq0)]
+      exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left habs_p (sq_nonneg n)) (sq_nonneg q)
+    have ha2 : |2 * n * p * q| ≤ 2 * n * (3 * q) * q := by
+      rw [abs_of_pos (by positivity)]
+      have hmul := mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_left hpq (show 0 ≤ 2 * n by linarith only [hn0])) (le_of_lt hq0)
+      linarith only [hmul]
+    have ha3 : |n * q ^ 3| = n * q ^ 3 := abs_of_pos (by positivity)
+    have ha4 : |p| ≤ 3 * q := by rw [abs_of_pos hp0]; exact hpq
+    calc |n ^ 2 * (p - 2 * q + 1) * q ^ 2 + 2 * n * p * q - n * q ^ 3 + p|
+        ≤ |n ^ 2 * (p - 2 * q + 1) * q ^ 2 + 2 * n * p * q - n * q ^ 3| + |p| := abs_add_le _ _
+      _ ≤ |n ^ 2 * (p - 2 * q + 1) * q ^ 2 + 2 * n * p * q| + |n * q ^ 3| + |p| := by
+          linarith only [abs_sub (n ^ 2 * (p - 2 * q + 1) * q ^ 2 + 2 * n * p * q) (n * q ^ 3)]
+      _ ≤ |n ^ 2 * (p - 2 * q + 1) * q ^ 2| + |2 * n * p * q| + |n * q ^ 3| + |p| := by
+          linarith only [abs_add_le (n ^ 2 * (p - 2 * q + 1) * q ^ 2) (2 * n * p * q)]
+      _ ≤ n ^ 2 * (5 * q) * q ^ 2 + 2 * n * (3 * q) * q + n * q ^ 3 + 3 * q := by
+          linarith only [ha1, ha2, ha3, ha4]
+  have hq2_le : q ^ 2 ≤ 4 * q ^ 3 := by nlinarith only [hq, sq_nonneg q]
+  have hq1_le : q ≤ 16 * q ^ 3 := by nlinarith only [hq, hq2_le, hq0]
+  have h2 : n ^ 2 * (5 * q) * q ^ 2 + 2 * n * (3 * q) * q + n * q ^ 3 + 3 * q ≤
+      15 * q ^ 3 * (n + 1) ^ 2 := by
+    have h5 : 5 * n ^ 2 + 25 * n + 48 ≤ 15 * (n + 1) ^ 2 := by nlinarith only [hn]
+    have hprod := mul_le_mul_of_nonneg_right h5 (pow_nonneg (le_of_lt hq0) 3)
+    have h3 : 2 * n * (3 * q) * q ≤ 24 * n * q ^ 3 := by nlinarith only [hq2_le, hn0]
+    have h4 : 3 * q ≤ 48 * q ^ 3 := by linarith only [hq1_le]
+    linarith only [hprod, h3, h4]
+  have hmul := mul_le_mul_of_nonneg_right (le_trans h1 h2) (le_of_lt hn0)
+  linarith only [hmul]
+
 lemma lyapV_step_bound {n p q : ℝ} (hn : 2 ≤ n) (hq : 1 / 4 ≤ q) (hqp : q ≤ p) (hpq : p ≤ 3 * q) :
     let p1 := p * (n / (n + 1)) * (1 + 1 / (n * q)) ^ 2
     let q1 := (n ^ 2 * q + n + (n + 1) * p1) / (n + 1) ^ 2
@@ -477,48 +525,7 @@ lemma lyapV_step_bound {n p q : ℝ} (hn : 2 ≤ n) (hq : 1 / 4 ≤ q) (hqp : q 
     calc (4 / 9 : ℝ) * q ≤ (n ^ 2 / (n + 1) ^ 2) * q := mul_le_mul_of_nonneg_right h2 (le_of_lt hq0)
       _ = n ^ 2 * q / (n + 1) ^ 2 := by ring
       _ ≤ q1 := h1
-  have hdq_abs : |q1 - q| ≤ 15 * q / n := by
-    have hdq_eq : q1 - q =
-        (n ^ 2 * (p - 2 * q + 1) * q ^ 2 + 2 * n * p * q - n * q ^ 3 + p) /
-          (n * q ^ 2 * (n + 1) ^ 2) := by
-      change (n ^ 2 * q + n + (n + 1) * (p * (n / (n + 1)) * (1 + 1 / (n * q)) ^ 2)) / (n + 1) ^ 2 - q = _
-      field_simp [ne_of_gt hn0, ne_of_gt hn1, ne_of_gt hq0]
-      ring
-    rw [hdq_eq, abs_div, abs_of_pos (show 0 < n * q ^ 2 * (n + 1) ^ 2 by positivity),
-        div_le_div_iff₀ (by positivity) hn0]
-    have habs_p : |p - 2 * q + 1| ≤ 5 * q := by
-      rw [abs_le]; constructor <;> linarith
-    have h1 : |n ^ 2 * (p - 2 * q + 1) * q ^ 2 + 2 * n * p * q - n * q ^ 3 + p| ≤
-        n ^ 2 * (5 * q) * q ^ 2 + 2 * n * (3 * q) * q + n * q ^ 3 + 3 * q := by
-      have ha1 : |n ^ 2 * (p - 2 * q + 1) * q ^ 2| ≤ n ^ 2 * (5 * q) * q ^ 2 := by
-        rw [abs_mul, abs_mul, abs_of_pos (sq_pos_of_pos hn0), abs_of_pos (sq_pos_of_pos hq0)]
-        exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left habs_p (sq_nonneg n)) (sq_nonneg q)
-      have ha2 : |2 * n * p * q| ≤ 2 * n * (3 * q) * q := by
-        rw [abs_of_pos (by positivity)]
-        have hmul := mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_left hpq (show 0 ≤ 2 * n by linarith only [hn0])) (le_of_lt hq0)
-        linarith only [hmul]
-      have ha3 : |n * q ^ 3| = n * q ^ 3 := abs_of_pos (by positivity)
-      have ha4 : |p| ≤ 3 * q := by rw [abs_of_pos hp0]; exact hpq
-      calc |n ^ 2 * (p - 2 * q + 1) * q ^ 2 + 2 * n * p * q - n * q ^ 3 + p|
-          ≤ |n ^ 2 * (p - 2 * q + 1) * q ^ 2 + 2 * n * p * q - n * q ^ 3| + |p| := abs_add_le _ _
-        _ ≤ |n ^ 2 * (p - 2 * q + 1) * q ^ 2 + 2 * n * p * q| + |n * q ^ 3| + |p| := by
-            linarith only [abs_sub (n ^ 2 * (p - 2 * q + 1) * q ^ 2 + 2 * n * p * q) (n * q ^ 3)]
-        _ ≤ |n ^ 2 * (p - 2 * q + 1) * q ^ 2| + |2 * n * p * q| + |n * q ^ 3| + |p| := by
-            linarith only [abs_add_le (n ^ 2 * (p - 2 * q + 1) * q ^ 2) (2 * n * p * q)]
-        _ ≤ n ^ 2 * (5 * q) * q ^ 2 + 2 * n * (3 * q) * q + n * q ^ 3 + 3 * q := by
-            linarith only [ha1, ha2, ha3, ha4]
-    have hq2_le : q ^ 2 ≤ 4 * q ^ 3 := by nlinarith only [hq, sq_nonneg q]
-    have hq1_le : q ≤ 16 * q ^ 3 := by nlinarith only [hq, hq2_le, hq0]
-    have h2 : n ^ 2 * (5 * q) * q ^ 2 + 2 * n * (3 * q) * q + n * q ^ 3 + 3 * q ≤
-        15 * q ^ 3 * (n + 1) ^ 2 := by
-      have h5 : 5 * n ^ 2 + 25 * n + 48 ≤ 15 * (n + 1) ^ 2 := by nlinarith only [hn]
-      have hprod := mul_le_mul_of_nonneg_right h5 (pow_nonneg (le_of_lt hq0) 3)
-      have h3 : 2 * n * (3 * q) * q ≤ 24 * n * q ^ 3 := by nlinarith only [hq2_le, hn0]
-      have h4 : 3 * q ≤ 48 * q ^ 3 := by linarith only [hq1_le]
-      linarith only [hprod, h3, h4]
-    have hmul := mul_le_mul_of_nonneg_right (le_trans h1 h2) (le_of_lt hn0)
-    linarith only [hmul]
+  have hdq_abs : |q1 - q| ≤ 15 * q / n := dq_abs hn hq hqp hpq
   have hR3 : 2 * (q1 - q) ^ 2 / (q * q1) ≤ 1020 / n ^ 2 := by
     have hsq : (q1 - q) ^ 2 ≤ (15 * q / n) ^ 2 := by
       rw [← sq_abs (q1 - q)]; exact sq_le_sq' (by linarith only [abs_nonneg (q1 - q), hdq_abs]) hdq_abs
@@ -539,40 +546,23 @@ lemma lyapV_step_bound {n p q : ℝ} (hn : 2 ≤ n) (hq : 1 / 4 ≤ q) (hqp : q 
   have hneg_eq : -2 * (q - 2) ^ 2 / (n * q) = -(2 * (q - 2) ^ 2 / (n * q)) := by ring
   linarith only [hV_le, hR1, hR2, hR3, hcombine, hneg_eq]
 
-lemma sum_inv_sq_le_two (N : ℕ) :
-    ∑ k ∈ Finset.Ico 1 N, (1 : ℝ) / (idx k) ^ 2 ≤ 1 := by
-  have hle : ∀ k ∈ Finset.Ico 1 N,
-      (1 : ℝ) / (idx k) ^ 2 ≤ 1 / (k : ℝ) - 1 / ((k : ℝ) + 1) := by
-    intro k hk
-    have hk1 : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast (Finset.mem_Ico.mp hk).1
-    have hk0 : (0 : ℝ) < (k : ℝ) := by linarith
-    have hk1' : (0 : ℝ) < (k : ℝ) + 1 := by linarith
-    unfold idx
-    rw [show (1 : ℝ) / (k : ℝ) - 1 / ((k : ℝ) + 1) = 1 / ((k : ℝ) * ((k : ℝ) + 1)) by
-      field_simp [ne_of_gt hk0, ne_of_gt hk1']; ring]
-    apply one_div_le_one_div_of_le (by positivity)
-    nlinarith
-  calc ∑ k ∈ Finset.Ico 1 N, (1 : ℝ) / (idx k) ^ 2
-      ≤ ∑ k ∈ Finset.Ico 1 N, ((1 : ℝ) / (k : ℝ) - 1 / ((k : ℝ) + 1)) := Finset.sum_le_sum hle
-    _ ≤ 1 := by
-        cases N with
-        | zero => simp
-        | succ m =>
-          cases m with
-          | zero => simp
-          | succ r =>
-            have htel : ∀ M : ℕ, ∑ k ∈ Finset.Ico 1 (M + 1),
-                ((1 : ℝ) / (k : ℝ) - 1 / ((k : ℝ) + 1)) = 1 - 1 / ((M : ℝ) + 1) := by
-              intro M
-              induction M with
-              | zero => simp
-              | succ t ih =>
-                rw [Finset.sum_Ico_succ_top (by omega : 1 ≤ t + 1), ih]
-                push_cast; ring
-            rw [htel (r + 1)]
-            have : (0 : ℝ) ≤ 1 / (((r + 1 : ℕ) : ℝ) + 1) := by positivity
-            linarith
-
+lemma sum_inv_idx_sq_Ico_le {N₀ k : ℕ} (hN : 1 ≤ N₀) :
+    ∑ j ∈ Finset.Ico N₀ k, (1 : ℝ) / (idx j) ^ 2 ≤ 1 / (N₀ : ℝ) := by
+  rcases le_total N₀ k with h | h
+  · have key : ∑ j ∈ Finset.Ico N₀ k, (1 : ℝ) / (idx j) ^ 2 ≤ 1 / N₀ - 1 / k := by
+      induction k, h using Nat.le_induction with
+      | base => simp
+      | succ k hk ih =>
+        rw [Finset.sum_Ico_succ_top hk]
+        have : (1 : ℝ) ≤ k := by exact_mod_cast hN.trans hk
+        have : 1 / idx k ^ 2 ≤ 1 / k - 1 / ((k + 1 : ℕ) : ℝ) := by
+          unfold idx; push_cast
+          rw [div_sub_div _ _ (by positivity) (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
+          nlinarith
+        linarith
+    have : 0 ≤ 1 / (k : ℝ) := by positivity
+    linarith
+  · rw [Finset.Ico_eq_empty_of_le h, Finset.sum_empty]; positivity
 lemma lyapV_bounded {a : ℝ} (ha : 0 < a) :
     ∃ M : ℝ, 1 ≤ M ∧ ∀ k, 1 ≤ k → lyapV (pSeq a k) (qSeq a k) ≤ M := by
   let C : ℝ := 15600
@@ -634,7 +624,7 @@ lemma lyapV_bounded {a : ℝ} (ha : 0 < a) :
   refine ⟨M, le_max_left _ _, fun k hk => ?_⟩
   have h1 := hind k hk
   have h2 : C * ∑ j ∈ Finset.Ico 1 k, (1 : ℝ) / (idx j) ^ 2 ≤ C := by
-    have hs := sum_inv_sq_le_two k
+    have hs := sum_inv_idx_sq_Ico_le (N₀ := 1) (k := k) le_rfl; rw [Nat.cast_one, div_one] at hs
     nlinarith [show (0 : ℝ) < C by norm_num [C]]
   have h3 := Real.exp_le_exp.mpr h2
   have hV1 : 0 ≤ 1 + lyapV (pSeq a 1) (qSeq a 1) := by
@@ -698,28 +688,18 @@ lemma sum_q_sub_two_sq_div_bounded {a : ℝ} (ha : 0 < a) :
   have htel : ∑ k ∈ Finset.Ico 1 N,
       (lyapV (pSeq a k) (qSeq a k) - lyapV (pSeq a (k + 1)) (qSeq a (k + 1))) ≤
         lyapV (pSeq a 1) (qSeq a 1) := by
-    cases N with
-    | zero => simp; exact lyapV_nonneg (pSeq_pos ha 1) (qSeq_pos ha 1)
-    | succ m =>
-      cases m with
-      | zero => simp; exact lyapV_nonneg (pSeq_pos ha 1) (qSeq_pos ha 1)
-      | succ r =>
-        have hteq : ∀ M : ℕ, ∑ k ∈ Finset.Ico 1 (M + 1),
-            (lyapV (pSeq a k) (qSeq a k) - lyapV (pSeq a (k + 1)) (qSeq a (k + 1))) =
-              lyapV (pSeq a 1) (qSeq a 1) - lyapV (pSeq a (M + 1)) (qSeq a (M + 1)) := by
-          intro M
-          induction M with
-          | zero => simp
-          | succ t ih =>
-            rw [Finset.sum_Ico_succ_top (by omega : 1 ≤ t + 1), ih]; ring
-        rw [hteq (r + 1)]
-        linarith [lyapV_nonneg (pSeq_pos ha (r + 2)) (qSeq_pos ha (r + 2))]
+    rcases le_total 1 N with h | h
+    · have h1 := Finset.sum_Ico_sub (f := fun k => lyapV (pSeq a k) (qSeq a k)) h
+      beta_reduce at h1
+      rw [Finset.sum_sub_distrib] at h1 ⊢
+      linarith [lyapV_nonneg (pSeq_pos ha N) (qSeq_pos ha N)]
+    · rw [Finset.Ico_eq_empty_of_le h, Finset.sum_empty]; exact lyapV_nonneg (pSeq_pos ha 1) (qSeq_pos ha 1)
   have hinv : ∑ k ∈ Finset.Ico 1 N, 1200 * (1 + B) / (idx k) ^ 2 ≤ 1200 * (1 + B) := by
     have : ∑ k ∈ Finset.Ico 1 N, 1200 * (1 + B) / (idx k) ^ 2 =
         (1200 * (1 + B)) * ∑ k ∈ Finset.Ico 1 N, (1 : ℝ) / (idx k) ^ 2 := by
       rw [Finset.mul_sum]; apply Finset.sum_congr rfl; intro k _; ring
     rw [this]
-    have := sum_inv_sq_le_two N
+    have := sum_inv_idx_sq_Ico_le (N₀ := 1) (k := N) le_rfl; rw [Nat.cast_one, div_one] at this
     nlinarith
   have : (B / 2) * (lyapV (pSeq a 1) (qSeq a 1) + 1200 * (1 + B)) = S := rfl
   nlinarith [show (0 : ℝ) < B / 2 by linarith]
@@ -731,67 +711,16 @@ lemma qSeq_step_lip {a : ℝ} (ha : 0 < a) :
   have hn : 2 ≤ idx k := by
     have : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
     unfold idx; linarith
-  have hn0 : 0 < idx k := by linarith
-  have hn1 : 0 < idx k + 1 := by linarith
   have hq : 1 / 4 ≤ qSeq a k := qSeq_ge_quarter ha hk
-  have hq0 : 0 < qSeq a k := by linarith
   have hqp := qSeq_le_pSeq ha k
   have hpq := pSeq_le_three_qSeq ha k
-  have hqB : qSeq a k ≤ B := (hB k hk).1
-  have hdq_eq : qSeq a (k + 1) - qSeq a k =
-      ((idx k) ^ 2 * (pSeq a k - 2 * qSeq a k + 1) * (qSeq a k) ^ 2 +
-        2 * idx k * pSeq a k * qSeq a k - idx k * (qSeq a k) ^ 3 + pSeq a k) /
-          (idx k * (qSeq a k) ^ 2 * (idx k + 1) ^ 2) := by
-    rw [qSeq_succ ha k, pSeq_succ ha k, idx_succ]
-    field_simp [ne_of_gt hn0, ne_of_gt hn1, ne_of_gt hq0]
-    ring
-  have h15q : |qSeq a (k + 1) - qSeq a k| ≤ 15 * qSeq a k / idx k := by
-    have hden_pos : 0 < idx k * (qSeq a k) ^ 2 * (idx k + 1) ^ 2 := by positivity
-    rw [hdq_eq, abs_div, abs_of_pos hden_pos, div_le_div_iff₀ hden_pos hn0]
-    have habs_p : |pSeq a k - 2 * qSeq a k + 1| ≤ 5 * qSeq a k := by
-      rw [abs_le]; constructor <;> linarith
-    have ha1 : |(idx k) ^ 2 * (pSeq a k - 2 * qSeq a k + 1) * (qSeq a k) ^ 2| ≤
-        (idx k) ^ 2 * (5 * qSeq a k) * (qSeq a k) ^ 2 := by
-      rw [abs_mul, abs_mul, abs_of_pos (sq_pos_of_pos hn0), abs_of_pos (sq_pos_of_pos hq0)]
-      have hpos : 0 < (idx k) ^ 2 * (qSeq a k) ^ 2 := mul_pos (sq_pos_of_pos hn0) (sq_pos_of_pos hq0)
-      nlinarith only [habs_p, hpos]
-    have ha2 : |2 * idx k * pSeq a k * qSeq a k| ≤ 2 * idx k * (3 * qSeq a k) * qSeq a k := by
-      rw [abs_of_pos (by have := pSeq_pos ha k; positivity)]
-      nlinarith only [hpq, mul_pos hn0 hq0]
-    have ha3 : |idx k * (qSeq a k) ^ 3| = idx k * (qSeq a k) ^ 3 := abs_of_pos (by positivity)
-    have ha4 : |pSeq a k| ≤ 3 * qSeq a k := by rw [abs_of_pos (pSeq_pos ha k)]; linarith
-    have htri : |(idx k) ^ 2 * (pSeq a k - 2 * qSeq a k + 1) * (qSeq a k) ^ 2 +
-        2 * idx k * pSeq a k * qSeq a k - idx k * (qSeq a k) ^ 3 + pSeq a k| ≤
-        (idx k) ^ 2 * (5 * qSeq a k) * (qSeq a k) ^ 2 + 2 * idx k * (3 * qSeq a k) * qSeq a k +
-          idx k * (qSeq a k) ^ 3 + 3 * qSeq a k := by
-      calc _ ≤ |(idx k) ^ 2 * (pSeq a k - 2 * qSeq a k + 1) * (qSeq a k) ^ 2 +
-              2 * idx k * pSeq a k * qSeq a k - idx k * (qSeq a k) ^ 3| + |pSeq a k| := abs_add_le _ _
-        _ ≤ |(idx k) ^ 2 * (pSeq a k - 2 * qSeq a k + 1) * (qSeq a k) ^ 2 +
-              2 * idx k * pSeq a k * qSeq a k| + |idx k * (qSeq a k) ^ 3| + |pSeq a k| := by
-            linarith [abs_sub ((idx k) ^ 2 * (pSeq a k - 2 * qSeq a k + 1) * (qSeq a k) ^ 2 +
-              2 * idx k * pSeq a k * qSeq a k) (idx k * (qSeq a k) ^ 3)]
-        _ ≤ |(idx k) ^ 2 * (pSeq a k - 2 * qSeq a k + 1) * (qSeq a k) ^ 2| +
-              |2 * idx k * pSeq a k * qSeq a k| + |idx k * (qSeq a k) ^ 3| + |pSeq a k| := by
-            linarith [abs_add_le ((idx k) ^ 2 * (pSeq a k - 2 * qSeq a k + 1) * (qSeq a k) ^ 2)
-              (2 * idx k * pSeq a k * qSeq a k)]
-        _ ≤ _ := by linarith
-    have hq2_le : (qSeq a k) ^ 2 ≤ 4 * (qSeq a k) ^ 3 := by nlinarith only [hq, sq_nonneg (qSeq a k)]
-    have hq1_le : qSeq a k ≤ 16 * (qSeq a k) ^ 3 := by nlinarith only [hq, hq2_le]
-    have hq3_pos : 0 < (qSeq a k) ^ 3 := pow_pos hq0 3
-    have hpoly : 5 * (idx k) ^ 2 + 25 * idx k + 48 ≤ 15 * (idx k + 1) ^ 2 := by nlinarith only [hn]
-    have hmid : (idx k) ^ 2 * (5 * qSeq a k) * (qSeq a k) ^ 2 + 2 * idx k * (3 * qSeq a k) * qSeq a k +
-        idx k * (qSeq a k) ^ 3 + 3 * qSeq a k ≤ 15 * (idx k + 1) ^ 2 * (qSeq a k) ^ 3 := by
-      have h1 : 2 * idx k * (3 * qSeq a k) * qSeq a k ≤ 24 * idx k * (qSeq a k) ^ 3 := by
-        nlinarith only [hn0, hq2_le]
-      have h2 : 3 * qSeq a k ≤ 48 * (qSeq a k) ^ 3 := by linarith only [hq1_le]
-      have h3 : (5 * (idx k) ^ 2 + 25 * idx k + 48) * (qSeq a k) ^ 3 ≤
-          15 * (idx k + 1) ^ 2 * (qSeq a k) ^ 3 :=
-        mul_le_mul_of_nonneg_right hpoly (le_of_lt hq3_pos)
-      linarith only [h1, h2, h3]
-    have hmul_n := mul_le_mul_of_nonneg_right (le_trans htri hmid) (le_of_lt hn0)
-    linarith only [hmul_n]
+  have hp1 := pSeq_succ ha k
+  have hq1 := qSeq_succ ha k
+  rw [idx_succ] at hp1 hq1
+  have h15q := dq_abs hn hq hqp hpq
+  rw [← hp1, ← hq1] at h15q
   calc |qSeq a (k + 1) - qSeq a k| ≤ 15 * qSeq a k / idx k := h15q
-    _ ≤ 15 * B / idx k := by apply div_le_div_of_nonneg_right _ (le_of_lt hn0); linarith
+    _ ≤ 15 * B / idx k := by gcongr; exact (hB k hk).1
 
 lemma pSeq_step_lip {a : ℝ} (ha : 0 < a) :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ k, 1 ≤ k → |pSeq a (k + 1) - pSeq a k| ≤ L / idx k := by
@@ -837,20 +766,41 @@ lemma pSeq_step_lip {a : ℝ} (ha : 0 < a) :
   have hmul2 := mul_le_mul_of_nonneg_right (le_trans hnum hmul1) (le_of_lt hn0)
   linarith only [hmul2]
 
-/-- Sum of `1 / idx k` over `[m, m + d)` is bounded below by `d / (idx m + d)`. -/
-lemma sum_inv_idx_ge (m d : ℕ) :
-    (d : ℝ) / (idx m + (d : ℝ)) ≤ ∑ k ∈ Finset.Ico m (m + d), (1 : ℝ) / idx k := by
-  have hle : ∀ k ∈ Finset.Ico m (m + d), (1 : ℝ) / (idx m + (d : ℝ)) ≤ 1 / idx k := by
-    intro k hk
-    have hlt : k < m + d := (Finset.mem_Ico.mp hk).2
-    have hidx_le : idx k ≤ idx m + (d : ℝ) := by
-      unfold idx; have : (k : ℝ) ≤ (m : ℝ) + (d : ℝ) := by exact_mod_cast le_of_lt hlt
-      linarith
-    exact one_div_le_one_div_of_le (idx_pos k) hidx_le
-  calc (d : ℝ) / (idx m + (d : ℝ))
-      = ∑ _k ∈ Finset.Ico m (m + d), (1 : ℝ) / (idx m + (d : ℝ)) := by
-          simp [Nat.card_Ico]; ring
-    _ ≤ ∑ k ∈ Finset.Ico m (m + d), (1 : ℝ) / idx k := Finset.sum_le_sum hle
+lemma block {x : ℕ → ℝ} {L ε : ℝ} (hL : 1 ≤ L) (hε : 0 < ε) (hε1 : ε ≤ 1)
+    (hx : ∀ k, 1 ≤ k → |x (k + 1) - x k| ≤ L / idx k) {m : ℕ} (hm : 4 * L / ε ≤ m) :
+    ∃ d : ℕ, (∀ k ∈ Finset.Ico m (m + d), |x k - x m| ≤ ε / 2) ∧
+      ε / (8 * L) ≤ ∑ k ∈ Finset.Ico m (m + d), (1 : ℝ) / idx k := by
+  have hm0 := idx_pos m
+  have h4 : 4 * L ≤ ε * idx m := by
+    rw [div_le_iff₀ hε] at hm; unfold idx; nlinarith
+  have hm1 : 1 ≤ m := by
+    have : (1 : ℝ) ≤ m := by unfold idx at h4; nlinarith
+    exact_mod_cast this
+  have hd_le : (⌊ε * idx m / (2 * L)⌋₊ : ℝ) ≤ ε * idx m / (2 * L) := Nat.floor_le (by positivity)
+  have hd_gt := Nat.lt_floor_add_one (ε * idx m / (2 * L))
+  rw [le_div_iff₀ (by positivity)] at hd_le
+  rw [div_lt_iff₀ (by positivity)] at hd_gt
+  refine ⟨⌊ε * idx m / (2 * L)⌋₊, fun k hk => ?_, ?_⟩
+  · obtain ⟨hk1, hk2⟩ := Finset.mem_Ico.mp hk
+    have h := dist_le_Ico_sum_of_dist_le (f := x) hk1 (d := fun _ => L / idx m) fun {j} hj _ => by
+      have : (m : ℝ) ≤ j := by exact_mod_cast hj
+      rw [dist_comm, Real.dist_eq]
+      refine (hx j (by omega)).trans
+        (div_le_div_of_nonneg_left (by linarith) hm0 (by unfold idx; linarith))
+    simp only [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul] at h
+    rw [Real.dist_eq, abs_sub_comm] at h
+    have : ((k - m : ℕ) : ℝ) ≤ ⌊ε * idx m / (2 * L)⌋₊ := by exact_mod_cast (by omega)
+    have := mul_le_mul_of_nonneg_right this (div_nonneg (by linarith : (0 : ℝ) ≤ L) hm0.le)
+    have h5 : (⌊ε * idx m / (2 * L)⌋₊ : ℝ) * (L / idx m) ≤ ε / 2 := by
+      rw [mul_div_assoc', div_le_iff₀ hm0]; linarith
+    linarith
+  · calc ε / (8 * L) ≤ ∑ _k ∈ Finset.Ico m (m + ⌊ε * idx m / (2 * L)⌋₊), 1 / (2 * idx m) := by
+          rw [Finset.sum_const, Nat.card_Ico, add_tsub_cancel_left, nsmul_eq_mul, mul_one_div,
+            div_le_div_iff₀ (by positivity) (by positivity)]
+          nlinarith
+      _ ≤ _ := Finset.sum_le_sum fun k hk => one_div_le_one_div_of_le (idx_pos k) (by
+          have : (k : ℝ) + 1 ≤ m + ⌊ε * idx m / (2 * L)⌋₊ := by exact_mod_cast (Finset.mem_Ico.mp hk).2
+          unfold idx at *; nlinarith)
 
 /-- Global convergence `q_k → 2` for every `a > 0`. -/
 lemma tendsto_qSeq_two {a : ℝ} (ha : 0 < a) : Tendsto (qSeq a) atTop (𝓝 2) := by
@@ -878,119 +828,32 @@ lemma tendsto_qSeq_two {a : ℝ} (ha : 0 < a) : Tendsto (qSeq a) atTop (𝓝 2) 
   intro ε hε
   let ε₀ : ℝ := min ε 1
   have hε₀ : 0 < ε₀ := lt_min hε one_pos
-  have hε₀_le : ε₀ ≤ ε := min_le_left _ _
-  -- Tail of summable series < c
-  let c : ℝ := ε₀ ^ 3 / (32 * L)
-  have hc : 0 < c := by positivity
-  have htail := (summable_iff_vanishing_norm.mp hsummable) c hc
-  rcases htail with ⟨s, hs⟩
-  let N₀ : ℕ := max 2 (max (s.sup id + 1) (Nat.ceil (4 * L / ε₀) + 1))
-  refine ⟨N₀, fun m hm => ?_⟩
+  obtain ⟨s, hs⟩ := (summable_iff_vanishing_norm.mp hsummable) (ε₀ ^ 3 / (32 * L)) (by positivity)
+  refine ⟨max 1 (max (s.sup id + 1) ⌈4 * L / ε₀⌉₊), fun m hm => ?_⟩
   rw [Real.dist_eq]
   by_contra hge
   push Not at hge
-  have hm1 : 1 ≤ m := by omega
-  have hmε : ε₀ ≤ |qSeq a m - 2| := le_trans hε₀_le hge
-  -- Take block length d = floor(ε₀ * idx m / (2 * L)) >= 1
-  let d : ℕ := Nat.floor (ε₀ * idx m / (2 * L))
-  have hd_ge1 : 1 ≤ d := by
-    apply Nat.le_floor
-    have hN : (4 * L / ε₀ : ℝ) ≤ (m : ℝ) := by
-      have : Nat.ceil (4 * L / ε₀) ≤ m := by omega
-      exact le_trans (Nat.le_ceil _) (by exact_mod_cast this)
-    have him : 4 * L / ε₀ ≤ idx m := by unfold idx; linarith
-    rw [le_div_iff₀ (by positivity)]
-    have h1 : 4 * L ≤ idx m * ε₀ := (div_le_iff₀ hε₀).mp him
-    push_cast
-    linarith
-  have hd_le : (d : ℝ) ≤ ε₀ * idx m / (2 * L) := Nat.floor_le (by have := idx_pos m; positivity)
-  have hd_gt : ε₀ * idx m / (4 * L) ≤ (d : ℝ) := by
-    have hlt : ε₀ * idx m / (2 * L) < (d : ℝ) + 1 := Nat.lt_floor_add_one (ε₀ * idx m / (2 * L))
-    have h1 : (1 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd_ge1
-    have hdiv : ε₀ * idx m / (2 * L) = 2 * (ε₀ * idx m / (4 * L)) := by ring
-    linarith only [hlt, h1, hdiv]
-  -- For every k in [m, m + d), |q_k - q_m| <= d * L / idx m <= ε₀ / 2, so |q_k - 2| >= ε₀ / 2
-  have hq_stay : ∀ k ∈ Finset.Ico m (m + d), ε₀ / 2 ≤ |qSeq a k - 2| := by
+  have hmε : ε₀ ≤ |qSeq a m - 2| := (min_le_left _ _).trans hge
+  obtain ⟨d, hd1, hd2⟩ := block hL1 hε₀ (min_le_right _ _) hL (m := m)
+    ((Nat.le_ceil _).trans (by exact_mod_cast (by omega)))
+  have hup := hs (Finset.Ico m (m + d)) (Finset.disjoint_left.2 fun {k} hk hks => by
+    have := (Finset.mem_Ico.mp hk).1; have := Finset.le_sup (f := id) hks; simp at *; omega)
+  rw [Finset.sum_congr rfl fun k hk => if_pos (by have := (Finset.mem_Ico.mp hk).1; omega),
+    Real.norm_eq_abs, abs_of_nonneg (Finset.sum_nonneg fun k _ =>
+      div_nonneg (sq_nonneg _) (idx_pos k).le)] at hup
+  have hterm : ∀ k ∈ Finset.Ico m (m + d),
+      (ε₀ / 2) ^ 2 * (1 / idx k) ≤ (qSeq a k - 2) ^ 2 / idx k := by
     intro k hk
-    have hkm : m ≤ k := (Finset.mem_Ico.mp hk).1
-    have hkd : k < m + d := (Finset.mem_Ico.mp hk).2
-    have hdiff : |qSeq a k - qSeq a m| ≤ ((k - m : ℕ) : ℝ) * (L / idx m) := by
-      have hgen : ∀ t : ℕ, |qSeq a (m + t) - qSeq a m| ≤ (t : ℝ) * (L / idx m) := by
-        intro t
-        induction t with
-        | zero => simp
-        | succ t iht =>
-          have hstep := hL (m + t) (by omega)
-          have hidx_le : idx m ≤ idx (m + t) := by unfold idx; push_cast; linarith
-          have hstep' : |qSeq a (m + t + 1) - qSeq a (m + t)| ≤ L / idx m :=
-            le_trans hstep (div_le_div_of_nonneg_left (by linarith) (idx_pos m) hidx_le)
-          have htri : |qSeq a (m + (t + 1)) - qSeq a m| ≤
-              |qSeq a (m + t + 1) - qSeq a (m + t)| + |qSeq a (m + t) - qSeq a m| := by
-            have : qSeq a (m + (t + 1)) - qSeq a m =
-                (qSeq a (m + t + 1) - qSeq a (m + t)) + (qSeq a (m + t) - qSeq a m) := by ring
-            rw [this]; exact abs_add_le _ _
-          push_cast; linarith
-      have := hgen (k - m)
-      rwa [Nat.add_sub_cancel' hkm] at this
-    have hkm_le : ((k - m : ℕ) : ℝ) ≤ (d : ℝ) := by exact_mod_cast (by omega : k - m ≤ d)
-    have hbound : |qSeq a k - qSeq a m| ≤ ε₀ / 2 := by
-      have h1 : (d : ℝ) * (L / idx m) ≤ ε₀ / 2 := by
-        rw [mul_div_assoc', div_le_iff₀ (idx_pos m)]
-        have := (le_div_iff₀ (by positivity : (0 : ℝ) < 2 * L)).mp hd_le
-        linarith
-      nlinarith [div_pos (show 0 < L by linarith) (idx_pos m)]
-    have htri : |qSeq a m - 2| ≤ |qSeq a k - 2| + |qSeq a k - qSeq a m| := by
-      have : qSeq a m - 2 = (qSeq a k - 2) - (qSeq a k - qSeq a m) := by ring
-      rw [this]; exact abs_sub _ _
-    linarith
-  -- Lower bound the block sum
-  have hblock_lb : c ≤ ∑ k ∈ Finset.Ico m (m + d), (qSeq a k - 2) ^ 2 / idx k := by
-    have hterm : ∀ k ∈ Finset.Ico m (m + d),
-        (ε₀ / 2) ^ 2 * ((1 : ℝ) / idx k) ≤ (qSeq a k - 2) ^ 2 / idx k := by
-      intro k hk
-      have h1 := hq_stay k hk
-      have hsq : (ε₀ / 2) ^ 2 ≤ (qSeq a k - 2) ^ 2 := by
-        rw [← sq_abs (qSeq a k - 2)]; exact sq_le_sq' (by linarith [abs_nonneg (qSeq a k - 2)]) h1
-      rw [mul_one_div]
-      exact div_le_div_of_nonneg_right hsq (le_of_lt (idx_pos k))
-    have hsum1 := Finset.sum_le_sum hterm
-    rw [← Finset.mul_sum] at hsum1
-    have hinv := sum_inv_idx_ge m d
-    have hfrac : ε₀ / (8 * L) ≤ (d : ℝ) / (idx m + (d : ℝ)) := by
-      have hd_le_idx : (d : ℝ) ≤ idx m := by
-        have h1 : ε₀ / (2 * L) ≤ 1 := by
-          rw [div_le_one (by positivity)]; have : ε₀ ≤ 1 := min_le_right _ _; linarith
-        have h2 : ε₀ * idx m / (2 * L) = (ε₀ / (2 * L)) * idx m := by ring
-        nlinarith only [hd_le, h1, h2, idx_pos m]
-      have hden_le : idx m + (d : ℝ) ≤ 2 * idx m := by linarith
-      have hd_pos : 0 < idx m + (d : ℝ) := by have := idx_pos m; positivity
-      rw [div_le_div_iff₀ (by positivity) hd_pos]
-      have h1 : ε₀ * (idx m + (d : ℝ)) ≤ 2 * ε₀ * idx m := by nlinarith only [hε₀, hden_le]
-      have h2 : 2 * ε₀ * idx m ≤ (d : ℝ) * (8 * L) := by
-        have := (div_le_iff₀ (by positivity : (0 : ℝ) < 4 * L)).mp hd_gt
-        linarith
-      linarith only [h1, h2]
-    have hprod : c ≤ (ε₀ / 2) ^ 2 * ((d : ℝ) / (idx m + (d : ℝ))) := by
-      have : c = (ε₀ / 2) ^ 2 * (ε₀ / (8 * L)) := by simp only [c]; ring
-      rw [this]
-      exact mul_le_mul_of_nonneg_left hfrac (sq_nonneg _)
-    nlinarith [sq_nonneg (ε₀ / 2)]
-  -- Upper bound the block sum via disjointness from s
-  have hdisj : Disjoint (Finset.Ico m (m + d)) s := by
-    rw [Finset.disjoint_left]
-    intro k hk hks
-    have h1 : m ≤ k := (Finset.mem_Ico.mp hk).1
-    have h2 : k ≤ s.sup id := Finset.le_sup (f := id) hks
-    omega
-  have hup := hs (Finset.Ico m (m + d)) hdisj
-  have heq : ∑ k ∈ Finset.Ico m (m + d), (if 1 ≤ k then (qSeq a k - 2) ^ 2 / idx k else 0) =
-      ∑ k ∈ Finset.Ico m (m + d), (qSeq a k - 2) ^ 2 / idx k := by
-    apply Finset.sum_congr rfl
-    intro k hk
-    have : 1 ≤ k := by have := (Finset.mem_Ico.mp hk).1; omega
-    simp [this]
-  rw [heq, Real.norm_eq_abs, abs_of_nonneg (Finset.sum_nonneg fun k _ =>
-    div_nonneg (sq_nonneg _) (le_of_lt (idx_pos k)))] at hup
+    have h3 := abs_sub_abs_le_abs_sub (qSeq a m - 2) (qSeq a k - 2)
+    rw [sub_sub_sub_cancel_right, abs_sub_comm (qSeq a m) (qSeq a k)] at h3
+    have h4 := pow_le_pow_left₀ (by positivity) (by linarith [hd1 k hk] : ε₀ / 2 ≤ |qSeq a k - 2|) 2
+    rw [sq_abs] at h4
+    rw [mul_one_div]
+    exact div_le_div_of_nonneg_right h4 (idx_pos k).le
+  have h5 := Finset.sum_le_sum hterm
+  rw [← Finset.mul_sum] at h5
+  have := mul_le_mul_of_nonneg_left hd2 (sq_nonneg (ε₀ / 2))
+  have : (ε₀ / 2) ^ 2 * (ε₀ / (8 * L)) = ε₀ ^ 3 / (32 * L) := by ring
   linarith
 
 /-- Global convergence `p_k → 3` for every `a > 0`. -/
@@ -1084,168 +947,65 @@ lemma tendsto_pSeq_three {a : ℝ} (ha : 0 < a) : Tendsto (pSeq a) atTop (𝓝 3
   intro ε hε
   let ε₀ : ℝ := min ε 1
   have hε₀ : 0 < ε₀ := lt_min hε one_pos
-  have hε₀_le : ε₀ ≤ ε := min_le_left _ _
-  -- Choose threshold so |q_k - 2| < δ for k >= N₁
   let δ : ℝ := min (ε₀ / 8) (ε₀ ^ 2 / (128 * Lp))
   have hδ : 0 < δ := lt_min (by positivity) (by positivity)
+  have hδ1 : δ ≤ ε₀ / 8 := min_le_left _ _
+  have hδ2 : 2 * δ ≤ (ε₀ / 8) * (ε₀ / (8 * Lp)) := by
+    have : δ ≤ ε₀ ^ 2 / (128 * Lp) := min_le_right _ _
+    have : 2 * (ε₀ ^ 2 / (128 * Lp)) = (ε₀ / 8) * (ε₀ / (8 * Lp)) := by ring
+    linarith
   rcases (Metric.tendsto_atTop.mp hq_lim) δ hδ with ⟨N₁, hN₁⟩
-  let N₀ : ℕ := max 2 (max N₁ (max (Nat.ceil (4 * Lp / ε₀) + 1) (Nat.ceil (32 * Cq / ε₀) + 1)))
-  refine ⟨N₀, fun m hm => ?_⟩
+  refine ⟨max N₁ (max ⌈4 * Lp / ε₀⌉₊ ⌈32 * Cq / ε₀⌉₊), fun m hm => ?_⟩
   rw [Real.dist_eq]
   by_contra hge
   push Not at hge
-  have hmε : ε₀ ≤ |pSeq a m - 3| := le_trans hε₀_le hge
-  let d : ℕ := Nat.floor (ε₀ * idx m / (2 * Lp))
-  have hd_ge1 : 1 ≤ d := by
-    apply Nat.le_floor
-    have hN : (4 * Lp / ε₀ : ℝ) ≤ (m : ℝ) := by
-      have : Nat.ceil (4 * Lp / ε₀) ≤ m := by omega
-      exact le_trans (Nat.le_ceil _) (by exact_mod_cast this)
-    have him : 4 * Lp / ε₀ ≤ idx m := by unfold idx; linarith
-    rw [le_div_iff₀ (by positivity)]
-    have h1 : 4 * Lp ≤ idx m * ε₀ := (div_le_iff₀ hε₀).mp him
-    push_cast
-    linarith
-  have hd_le : (d : ℝ) ≤ ε₀ * idx m / (2 * Lp) := Nat.floor_le (by have := idx_pos m; positivity)
-  have hd_gt : ε₀ * idx m / (4 * Lp) ≤ (d : ℝ) := by
-    have hlt : ε₀ * idx m / (2 * Lp) < (d : ℝ) + 1 := Nat.lt_floor_add_one (ε₀ * idx m / (2 * Lp))
-    have h1 : (1 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd_ge1
-    have hdiv : ε₀ * idx m / (2 * Lp) = 2 * (ε₀ * idx m / (4 * Lp)) := by ring
-    linarith only [hlt, h1, hdiv]
-  have hp_close : ∀ k ∈ Finset.Ico m (m + d), |pSeq a k - pSeq a m| ≤ ε₀ / 2 := by
+  have hmε : ε₀ ≤ |pSeq a m - 3| := (min_le_left _ _).trans hge
+  obtain ⟨d, hd1, hd2⟩ := block hLp1 hε₀ (min_le_right _ _) hLp (m := m)
+    ((Nat.le_ceil _).trans (by exact_mod_cast (by omega)))
+  have hC : 32 * Cq / ε₀ ≤ m := (Nat.le_ceil _).trans (by exact_mod_cast (by omega))
+  have hm1 : 1 ≤ m := Nat.cast_pos.mp (lt_of_lt_of_le (by positivity) hC)
+  rw [div_le_iff₀ hε₀] at hC
+  have key : ∀ k ∈ Finset.Ico m (m + d), |(qSeq a (k + 1) - qSeq a k) - (pSeq a k - 3) * (1 / idx k)| ≤
+      (3 * ε₀ / 8) * (1 / idx k) := by
     intro k hk
-    have hkm : m ≤ k := (Finset.mem_Ico.mp hk).1
-    have hkd : k < m + d := (Finset.mem_Ico.mp hk).2
-    have hgen : ∀ t : ℕ, |pSeq a (m + t) - pSeq a m| ≤ (t : ℝ) * (Lp / idx m) := by
-      intro t
-      induction t with
-      | zero => simp
-      | succ t iht =>
-        have hstep := hLp (m + t) (by omega)
-        have hidx_le : idx m ≤ idx (m + t) := by unfold idx; push_cast; linarith
-        have hstep' : |pSeq a (m + t + 1) - pSeq a (m + t)| ≤ Lp / idx m :=
-          le_trans hstep (div_le_div_of_nonneg_left (by linarith) (idx_pos m) hidx_le)
-        have htri : |pSeq a (m + (t + 1)) - pSeq a m| ≤
-            |pSeq a (m + t + 1) - pSeq a (m + t)| + |pSeq a (m + t) - pSeq a m| := by
-          have : pSeq a (m + (t + 1)) - pSeq a m =
-              (pSeq a (m + t + 1) - pSeq a (m + t)) + (pSeq a (m + t) - pSeq a m) := by ring
-          rw [this]; exact abs_add_le _ _
-        push_cast; linarith
-    have h1 := hgen (k - m)
-    rw [Nat.add_sub_cancel' hkm] at h1
-    have hkm_le : ((k - m : ℕ) : ℝ) ≤ (d : ℝ) := by exact_mod_cast (by omega : k - m ≤ d)
-    have h2 : (d : ℝ) * (Lp / idx m) ≤ ε₀ / 2 := by
-      rw [mul_div_assoc', div_le_iff₀ (idx_pos m)]
-      have := (le_div_iff₀ (by positivity : (0 : ℝ) < 2 * Lp)).mp hd_le
-      linarith
-    nlinarith [div_pos (show 0 < Lp by linarith) (idx_pos m)]
-  have hterm_err : ∀ k ∈ Finset.Ico m (m + d),
-      |2 * (qSeq a k - 2)| ≤ ε₀ / 4 ∧ Cq / (idx k) ^ 2 ≤ (ε₀ / 8) / idx k := by
-    intro k hk
-    have hkm : m ≤ k := (Finset.mem_Ico.mp hk).1
-    have hq_k := hN₁ k (by omega)
-    rw [Real.dist_eq] at hq_k
-    have h1 : |2 * (qSeq a k - 2)| ≤ ε₀ / 4 := by
-      rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-      have : δ ≤ ε₀ / 8 := min_le_left _ _
-      linarith
-    have h2 : Cq / (idx k) ^ 2 ≤ (ε₀ / 8) / idx k := by
-      have hN : (32 * Cq / ε₀ : ℝ) ≤ (m : ℝ) := by
-        have : Nat.ceil (32 * Cq / ε₀) ≤ m := by omega
-        exact le_trans (Nat.le_ceil _) (by exact_mod_cast this)
-      have hik : 32 * Cq / ε₀ ≤ idx k := by
-        have : (m : ℝ) ≤ (k : ℝ) := by exact_mod_cast hkm
-        unfold idx; linarith
-      rw [div_le_div_iff₀ (sq_pos_of_pos (idx_pos k)) (idx_pos k)]
-      have h1 : 32 * Cq ≤ idx k * ε₀ := (div_le_iff₀ hε₀).mp hik
-      nlinarith only [h1, idx_pos k, hε₀]
-    exact ⟨h1, h2⟩
-  have htel : ∑ k ∈ Finset.Ico m (m + d), (qSeq a (k + 1) - qSeq a k) =
-      qSeq a (m + d) - qSeq a m := by
-    have htel_gen : ∀ t : ℕ, ∑ k ∈ Finset.Ico m (m + t), (qSeq a (k + 1) - qSeq a k) =
-        qSeq a (m + t) - qSeq a m := by
-      intro t
-      induction t with
-      | zero => simp
-      | succ t iht =>
-        rw [← Nat.add_assoc, Finset.sum_Ico_succ_top (by omega : m ≤ m + t), iht]; ring
-    exact htel_gen d
-  have hq_diff_le : |qSeq a (m + d) - qSeq a m| < 2 * δ := by
+    have hkm := (Finset.mem_Ico.mp hk).1
+    have hi := idx_pos k
+    have h1 := hq_err k (by omega)
+    have h2 : |2 * (qSeq a k - 2)| ≤ ε₀ / 4 := by
+      have := hN₁ k (by omega); rw [Real.dist_eq] at this; rw [abs_mul]; norm_num; linarith
+    have h3 : Cq / idx k ^ 2 ≤ (ε₀ / 8) * (1 / idx k) := by
+      have : (m : ℝ) ≤ k := by exact_mod_cast hkm
+      have : Cq ≤ ε₀ / 8 * idx k := by unfold idx; nlinarith [mul_le_mul_of_nonneg_left this hε₀.le]
+      rw [mul_one_div, div_le_div_iff₀ (by positivity) hi]
+      nlinarith [mul_le_mul_of_nonneg_right this hi.le]
+    have h5 : |2 * (qSeq a k - 2) * (1 / idx k)| ≤ ε₀ / 4 * (1 / idx k) := by
+      rw [abs_mul, abs_of_pos (by positivity : 0 < 1 / idx k)]
+      exact mul_le_mul_of_nonneg_right h2 (by positivity)
+    rw [show (pSeq a k - 3 - 2 * (qSeq a k - 2)) / idx k =
+      (pSeq a k - 3) * (1 / idx k) - 2 * (qSeq a k - 2) * (1 / idx k) by ring] at h1
+    rw [abs_le] at *
+    constructor <;> linarith
+  have hq_diff : |qSeq a (m + d) - qSeq a m| < 2 * δ := by
     have h1 := hN₁ (m + d) (by omega)
     have h2 := hN₁ m (by omega)
     rw [Real.dist_eq] at h1 h2
-    have : qSeq a (m + d) - qSeq a m = (qSeq a (m + d) - 2) - (qSeq a m - 2) := by ring
-    rw [this]; linarith [abs_sub (qSeq a (m + d) - 2) (qSeq a m - 2)]
-  have hsum_inv_lb : ε₀ / (8 * Lp) ≤ ∑ k ∈ Finset.Ico m (m + d), (1 : ℝ) / idx k := by
-    have hinv := sum_inv_idx_ge m d
-    have hd_le_idx : (d : ℝ) ≤ idx m := by
-      have h1 : ε₀ / (2 * Lp) ≤ 1 := by
-        rw [div_le_one (by positivity)]; have : ε₀ ≤ 1 := min_le_right _ _; linarith
-      have h2 : ε₀ * idx m / (2 * Lp) = (ε₀ / (2 * Lp)) * idx m := by ring
-      nlinarith only [hd_le, h1, h2, idx_pos m]
-    have hden_le : idx m + (d : ℝ) ≤ 2 * idx m := by linarith
-    have hd_pos : 0 < idx m + (d : ℝ) := by have := idx_pos m; positivity
-    have hfrac : ε₀ / (8 * Lp) ≤ (d : ℝ) / (idx m + (d : ℝ)) := by
-      rw [div_le_div_iff₀ (by positivity) hd_pos]
-      have h1 : ε₀ * (idx m + (d : ℝ)) ≤ 2 * ε₀ * idx m := by nlinarith only [hε₀, hden_le]
-      have h2 : 2 * ε₀ * idx m ≤ (d : ℝ) * (8 * Lp) := by
-        have := (div_le_iff₀ (by positivity : (0 : ℝ) < 4 * Lp)).mp hd_gt
-        linarith
-      linarith only [h1, h2]
-    linarith
-  have h2δ_le : 2 * δ ≤ (ε₀ / 8) * (ε₀ / (8 * Lp)) := by
-    have h1 : δ ≤ ε₀ ^ 2 / (128 * Lp) := min_le_right _ _
-    have h2 : 2 * (ε₀ ^ 2 / (128 * Lp)) = (ε₀ / 8) * (ε₀ / (8 * Lp)) := by ring
-    linarith
-  rcases le_or_gt 0 (pSeq a m - 3) with hpos | hneg
-  · have hm_pos : ε₀ ≤ pSeq a m - 3 := by rwa [abs_of_nonneg hpos] at hmε
-    have hstep_lb : ∀ k ∈ Finset.Ico m (m + d),
-        (ε₀ / 8) * ((1 : ℝ) / idx k) ≤ qSeq a (k + 1) - qSeq a k := by
-      intro k hk
-      have hkm : m ≤ k := (Finset.mem_Ico.mp hk).1
-      have hpc := hp_close k hk
-      have hpk : ε₀ / 2 ≤ pSeq a k - 3 := by
-        have := (abs_le.mp hpc).1; linarith
-      obtain ⟨hq2, herr2⟩ := hterm_err k hk
-      have herr1 := hq_err k (by omega)
-      have hmain : (ε₀ / 4) / idx k ≤ (pSeq a k - 3 - 2 * (qSeq a k - 2)) / idx k := by
-        apply div_le_div_of_nonneg_right _ (le_of_lt (idx_pos k))
-        have := (abs_le.mp hq2).2; linarith
-      have hlo := (abs_le.mp herr1).1
-      have hsub_eq : (ε₀ / 4) / idx k - (ε₀ / 8) / idx k = (ε₀ / 8) / idx k := by ring
-      rw [mul_one_div]
-      linarith only [hmain, hlo, herr2, hsub_eq]
-    have hsum := Finset.sum_le_sum hstep_lb
-    rw [← Finset.mul_sum, htel] at hsum
-    have hlt : qSeq a (m + d) - qSeq a m < 2 * δ := (abs_lt.mp hq_diff_le).2
-    have hprod : (ε₀ / 8) * (ε₀ / (8 * Lp)) ≤ (ε₀ / 8) * ∑ k ∈ Finset.Ico m (m + d), (1 : ℝ) / idx k :=
-      mul_le_mul_of_nonneg_left hsum_inv_lb (by positivity)
-    linarith only [hsum, hlt, hprod, h2δ_le]
-  · have hm_neg : pSeq a m - 3 ≤ -ε₀ := by
-      rw [abs_of_neg hneg] at hmε; linarith
-    have hstep_ub : ∀ k ∈ Finset.Ico m (m + d),
-        qSeq a (k + 1) - qSeq a k ≤ -(ε₀ / 8) * ((1 : ℝ) / idx k) := by
-      intro k hk
-      have hkm : m ≤ k := (Finset.mem_Ico.mp hk).1
-      have hpc := hp_close k hk
-      have hpk : pSeq a k - 3 ≤ -(ε₀ / 2) := by
-        have := (abs_le.mp hpc).2; linarith
-      obtain ⟨hq2, herr2⟩ := hterm_err k hk
-      have herr1 := hq_err k (by omega)
-      have hmain : (pSeq a k - 3 - 2 * (qSeq a k - 2)) / idx k ≤ -(ε₀ / 4) / idx k := by
-        apply div_le_div_of_nonneg_right _ (le_of_lt (idx_pos k))
-        have := (abs_le.mp hq2).1; linarith
-      have hhi := (abs_le.mp herr1).2
-      have hsub_eq : -(ε₀ / 4) / idx k + (ε₀ / 8) / idx k = -((ε₀ / 8) / idx k) := by ring
-      rw [neg_mul, mul_one_div]
-      linarith only [hmain, hhi, herr2, hsub_eq]
-    have hsum := Finset.sum_le_sum hstep_ub
-    rw [← Finset.mul_sum, htel] at hsum
-    have hgt : -(2 * δ) < qSeq a (m + d) - qSeq a m := (abs_lt.mp hq_diff_le).1
-    have hprod : -(ε₀ / 8) * ∑ k ∈ Finset.Ico m (m + d), (1 : ℝ) / idx k ≤ -(ε₀ / 8) * (ε₀ / (8 * Lp)) := by
-      have := mul_le_mul_of_nonneg_left hsum_inv_lb (show 0 ≤ ε₀ / 8 by positivity)
-      linarith only [this]
-    linarith only [hsum, hgt, hprod, h2δ_le]
+    rw [abs_lt] at *
+    constructor <;> linarith
+  have hsum : ∀ σ : ℝ, (σ = 1 ∨ σ = -1) → ε₀ ≤ σ * (pSeq a m - 3) → False := by
+    intro σ hσ hσm
+    have h := Finset.sum_le_sum fun k hk =>
+      (show ε₀ / 8 * (1 / idx k) ≤ σ * (qSeq a (k + 1) - qSeq a k) by
+        have h1 := abs_le.mp (key k hk)
+        have h2 := abs_le.mp (hd1 k hk)
+        have := mul_le_mul_of_nonneg_right (show ε₀ / 2 ≤ σ * (pSeq a k - 3) by
+          rcases hσ with rfl | rfl <;> linarith) (show 0 ≤ 1 / idx k by have := idx_pos k; positivity)
+        rcases hσ with rfl | rfl <;> linarith)
+    rw [← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_Ico_sub (f := qSeq a) (by omega)] at h
+    have := mul_le_mul_of_nonneg_left hd2 (show 0 ≤ ε₀ / 8 by positivity)
+    rcases hσ with rfl | rfl <;> linarith [abs_lt.mp hq_diff]
+  rcases le_or_gt 0 (pSeq a m - 3) with h | h
+  · exact hsum 1 (.inl rfl) (by rw [abs_of_nonneg h] at hmε; linarith)
+  · exact hsum (-1) (.inr rfl) (by rw [abs_of_neg h] at hmε; linarith)
 
 -- ============================================================================
 -- Section 3: Complex rotation, O(1/n^2) step bound, bootstrap, and convergence
@@ -1828,42 +1588,13 @@ lemma wSeq_step_bound {a : ℝ} (ha : 0 < a) {k : ℕ} (hk : 19 ≤ k)
       (6 * ‖z a k‖ ^ 2 + 10 * ‖z a k‖ + 21 / 100) / n ^ 2 := by ring
   linarith only [htri, hnorm_lin, hEu_bound, hEv_bound, hph, htot]
 
-/-- Telescoping bound on `∑_{j ∈ [N₀, k)} 1 / (idx j)^2 ≤ 1 / N₀`. -/
-lemma sum_inv_idx_sq_Ico_le {N₀ k : ℕ} (hN : 1 ≤ N₀) :
-    ∑ j ∈ Finset.Ico N₀ k, (1 : ℝ) / (idx j) ^ 2 ≤ 1 / (N₀ : ℝ) := by
-  by_cases hle : N₀ ≤ k
-  · have hterm : ∀ j ∈ Finset.Ico N₀ k,
-        (1 : ℝ) / (idx j) ^ 2 ≤ 1 / (j : ℝ) - 1 / ((j : ℝ) + 1) := by
-      intro j hj
-      have hj1 : (1 : ℝ) ≤ (j : ℝ) := by
-        have : 1 ≤ j := by have := (Finset.mem_Ico.mp hj).1; omega
-        exact_mod_cast this
-      have hj0 : (0 : ℝ) < (j : ℝ) := by linarith
-      have hj1' : (0 : ℝ) < (j : ℝ) + 1 := by linarith
-      unfold idx
-      rw [show (1 : ℝ) / (j : ℝ) - 1 / ((j : ℝ) + 1) = 1 / ((j : ℝ) * ((j : ℝ) + 1)) by
-        field_simp [ne_of_gt hj0, ne_of_gt hj1']; ring]
-      apply one_div_le_one_div_of_le (by positivity)
-      nlinarith
-    have htel : ∀ d : ℕ, ∑ j ∈ Finset.Ico N₀ (N₀ + d),
-        ((1 : ℝ) / (j : ℝ) - 1 / ((j : ℝ) + 1)) = 1 / (N₀ : ℝ) - 1 / ((N₀ : ℝ) + (d : ℝ)) := by
-      intro d
-      induction d with
-      | zero => simp
-      | succ d ih =>
-        rw [← Nat.add_assoc, Finset.sum_Ico_succ_top (by omega : N₀ ≤ N₀ + d), ih]
-        push_cast; ring
-    calc ∑ j ∈ Finset.Ico N₀ k, (1 : ℝ) / (idx j) ^ 2
-        ≤ ∑ j ∈ Finset.Ico N₀ k, ((1 : ℝ) / (j : ℝ) - 1 / ((j : ℝ) + 1)) := Finset.sum_le_sum hterm
-      _ = 1 / (N₀ : ℝ) - 1 / ((N₀ : ℝ) + ((k - N₀ : ℕ) : ℝ)) := by
-          have hk_eq : k = N₀ + (k - N₀) := (Nat.add_sub_cancel' hle).symm
-          conv_lhs => rw [hk_eq]
-          exact htel (k - N₀)
-      _ ≤ 1 / (N₀ : ℝ) := by
-          have : (0 : ℝ) ≤ 1 / ((N₀ : ℝ) + ((k - N₀ : ℕ) : ℝ)) := by positivity
-          linarith
-  · rw [Finset.Ico_eq_empty (by omega), Finset.sum_empty]
-    positivity
+lemma w_drift {a K : ℝ} {m n : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n)
+    (h : ∀ j, m ≤ j → j < n → ‖wSeq a (j + 1) - wSeq a j‖ ≤ K / idx j ^ 2) (hK : 0 ≤ K) :
+    dist (wSeq a m) (wSeq a n) ≤ K / m := by
+  refine (dist_le_Ico_sum_of_dist_le hmn (d := fun j => K * (1 / idx j ^ 2)) fun hj hj' => ?_).trans ?_
+  · rw [dist_comm, dist_eq_norm, mul_one_div]; exact h _ hj hj'
+  · rw [← Finset.mul_sum]
+    exact (mul_le_mul_of_nonneg_left (sum_inv_idx_sq_Ico_le hm) hK).trans_eq (mul_one_div _ _)
 
 /-- Scale-invariant bootstrap gives boundedness of `z a k` and Cauchy convergence of `wSeq a`. -/
 lemma exists_limit_wSeq {a : ℝ} (ha : 0 < a) :
@@ -1907,126 +1638,39 @@ lemma exists_limit_wSeq {a : ℝ} (ha : 0 < a) :
       nlinarith [norm_nonneg (z a k), idx_pos k]
     exact ⟨by linarith, by linarith, hz⟩
   let R : ℝ := max 1 ‖z a N₀‖
-  have hR1 : 1 ≤ R := le_max_left _ _
-  have hR_le : R ≤ idx N₀ / 200 := by
-    apply max_le
-    · have : (1000 : ℝ) ≤ idx N₀ := by
-        have h1 : (1000 : ℝ) ≤ (N₀ : ℝ) := by exact_mod_cast hN₀_ge
-        unfold idx; linarith
-      linarith
-    · exact (hsmall N₀ (le_refl _)).2.2
+  have hN0_le : ‖z a N₀‖ ≤ R := le_max_right _ _
   have hN₀_real : (1000 : ℝ) ≤ (N₀ : ℝ) := by exact_mod_cast hN₀_ge
-  have hR_div : R / (N₀ : ℝ) ≤ 1 / 100 := by
-    rw [div_le_iff₀ (by linarith : (0 : ℝ) < N₀)]
-    unfold idx at hR_le
-    linarith
-  -- Strong induction: ‖z a k‖ ≤ 2 * R for all k ≥ N₀
+  have hRN : R ≤ N₀ / 100 :=
+    max_le (by linarith) (by have := (hsmall N₀ le_rfl).2.2; unfold idx at this; linarith)
+  let K : ℝ := 24 * R ^ 2 + 20 * R + 1
+  have hstep_K : ∀ k, N₀ ≤ k → ‖z a k‖ ≤ 2 * R → ‖wSeq a (k + 1) - wSeq a k‖ ≤ K / (idx k) ^ 2 := by
+    intro k hk hzk
+    obtain ⟨hYk, huk, _⟩ := hsmall k hk
+    refine (wSeq_step_bound ha (by omega) hYk huk).trans (div_le_div_of_nonneg_right ?_ (sq_nonneg _))
+    nlinarith [norm_nonneg (z a k), le_max_left 1 ‖z a N₀‖]
   have hbdd : ∀ k, N₀ ≤ k → ‖z a k‖ ≤ 2 * R := by
     intro k
     induction k using Nat.strong_induction_on with
     | h k ih =>
       intro hk
-      have htel : wSeq a k - wSeq a N₀ = ∑ j ∈ Finset.Ico N₀ k, (wSeq a (j + 1) - wSeq a j) := by
-        have hgen : ∀ d : ℕ, wSeq a (N₀ + d) - wSeq a N₀ =
-            ∑ j ∈ Finset.Ico N₀ (N₀ + d), (wSeq a (j + 1) - wSeq a j) := by
-          intro d
-          induction d with
-          | zero => simp
-          | succ d ihd =>
-            rw [← Nat.add_assoc, Finset.sum_Ico_succ_top (by omega : N₀ ≤ N₀ + d), ← ihd]; ring
-        have hk_eq : k = N₀ + (k - N₀) := (Nat.add_sub_cancel' hk).symm
-        conv_lhs => rw [hk_eq]
-        conv_rhs => rw [hk_eq]
-        exact hgen (k - N₀)
-      have hdiff_le : ‖wSeq a k - wSeq a N₀‖ ≤
-          (24 * R ^ 2 + 20 * R + 1) * ∑ j ∈ Finset.Ico N₀ k, (1 : ℝ) / (idx j) ^ 2 := by
-        rw [htel]
-        calc ‖∑ j ∈ Finset.Ico N₀ k, (wSeq a (j + 1) - wSeq a j)‖
-            ≤ ∑ j ∈ Finset.Ico N₀ k, ‖wSeq a (j + 1) - wSeq a j‖ := norm_sum_le _ _
-          _ ≤ ∑ j ∈ Finset.Ico N₀ k, (24 * R ^ 2 + 20 * R + 1) * ((1 : ℝ) / (idx j) ^ 2) := by
-              apply Finset.sum_le_sum
-              intro j hj
-              have hj1 : N₀ ≤ j := (Finset.mem_Ico.mp hj).1
-              have hj2 : j < k := (Finset.mem_Ico.mp hj).2
-              have hzj : ‖z a j‖ ≤ 2 * R := ih j hj2 hj1
-              obtain ⟨hYj, huj, _⟩ := hsmall j hj1
-              have hstep := wSeq_step_bound ha (by omega : 19 ≤ j) hYj huj
-              have hsq : ‖z a j‖ ^ 2 ≤ 4 * R ^ 2 := by
-                have := norm_nonneg (z a j); nlinarith
-              rw [mul_one_div]
-              have hnum : 6 * ‖z a j‖ ^ 2 + 10 * ‖z a j‖ + 21 / 100 ≤ 24 * R ^ 2 + 20 * R + 1 := by
-                linarith
-              exact le_trans hstep (div_le_div_of_nonneg_right hnum (sq_nonneg _))
-          _ = _ := by rw [← Finset.mul_sum]
-      have hsum_le := sum_inv_idx_sq_Ico_le (k := k) (by omega : 1 ≤ N₀)
-      have hdrift : ‖wSeq a k - wSeq a N₀‖ ≤ R := by
-        have h1 : (24 * R ^ 2 + 20 * R + 1) * (1 / (N₀ : ℝ)) ≤ R := by
-          rw [mul_one_div, div_le_iff₀ (by linarith : (0 : ℝ) < N₀)]
-          have hRN : R ≤ (N₀ : ℝ) / 100 := by
-            have := (div_le_iff₀ (by linarith : (0 : ℝ) < N₀)).mp hR_div
-            linarith
-          nlinarith
-        nlinarith [sq_nonneg R]
-      have htri : ‖wSeq a k‖ ≤ ‖wSeq a N₀‖ + ‖wSeq a k - wSeq a N₀‖ := by
-        have hsplit : wSeq a k = wSeq a N₀ + (wSeq a k - wSeq a N₀) := by ring
-        conv_lhs => rw [hsplit]
-        exact norm_add_le _ _
-      rw [norm_wSeq, norm_wSeq] at htri
-      have hN0_le : ‖z a N₀‖ ≤ R := le_max_right _ _
+      have h1 := w_drift (by omega) hk (fun j hj hjk => hstep_K j hj (ih j hjk hj)) (by positivity)
+      have h2 := norm_sub_norm_le (wSeq a k) (wSeq a N₀)
+      have h3 : K / N₀ ≤ R := by
+        rw [div_le_iff₀ (by linarith)]; nlinarith [le_max_left 1 ‖z a N₀‖]
+      rw [dist_comm, dist_eq_norm] at h1
+      rw [norm_wSeq, norm_wSeq] at h2
       linarith
-  -- Now wSeq is Cauchy since ‖wSeq a (k+1) - wSeq a k‖ ≤ K / (idx k)^2 is summable
-  let K : ℝ := 24 * R ^ 2 + 20 * R + 1
-  have hK_pos : 0 < K := by positivity
-  have hstep_K : ∀ k, N₀ ≤ k → ‖wSeq a (k + 1) - wSeq a k‖ ≤ K / (idx k) ^ 2 := by
-    intro k hk
-    obtain ⟨hYk, huk, _⟩ := hsmall k hk
-    have hzk := hbdd k hk
-    have hstep := wSeq_step_bound ha (by omega : 19 ≤ k) hYk huk
-    have hsq : ‖z a k‖ ^ 2 ≤ 4 * R ^ 2 := by have := norm_nonneg (z a k); nlinarith
-    exact le_trans hstep (div_le_div_of_nonneg_right (by simp only [K]; linarith) (sq_nonneg _))
-  have hcauchy : CauchySeq (wSeq a) := by
-    rw [Metric.cauchySeq_iff]
-    intro ε hε
-    let M : ℕ := max N₀ (Nat.ceil (K / ε) + 1)
-    refine ⟨M, fun m hm n hn => ?_⟩
-    wlog hmn : m ≤ n generalizing m n
-    · rw [dist_comm]; exact this n hn m hm (le_of_not_ge hmn)
-    rw [dist_eq_norm, norm_sub_rev]
-    have htel : wSeq a n - wSeq a m = ∑ j ∈ Finset.Ico m n, (wSeq a (j + 1) - wSeq a j) := by
-      have hgen : ∀ d : ℕ, wSeq a (m + d) - wSeq a m =
-          ∑ j ∈ Finset.Ico m (m + d), (wSeq a (j + 1) - wSeq a j) := by
-        intro d
-        induction d with
-        | zero => simp
-        | succ d ihd =>
-          rw [← Nat.add_assoc, Finset.sum_Ico_succ_top (by omega : m ≤ m + d), ← ihd]; ring
-      have hn_eq : n = m + (n - m) := (Nat.add_sub_cancel' hmn).symm
-      conv_lhs => rw [hn_eq]
-      conv_rhs => rw [hn_eq]
-      exact hgen (n - m)
-    rw [htel]
-    calc ‖∑ j ∈ Finset.Ico m n, (wSeq a (j + 1) - wSeq a j)‖
-        ≤ ∑ j ∈ Finset.Ico m n, ‖wSeq a (j + 1) - wSeq a j‖ := norm_sum_le _ _
-      _ ≤ ∑ j ∈ Finset.Ico m n, K * ((1 : ℝ) / (idx j) ^ 2) := by
-          apply Finset.sum_le_sum
-          intro j hj
-          have hjm : m ≤ j := (Finset.mem_Ico.mp hj).1
-          rw [mul_one_div]
-          exact hstep_K j (by omega)
-      _ = K * ∑ j ∈ Finset.Ico m n, (1 : ℝ) / (idx j) ^ 2 := by rw [← Finset.mul_sum]
-      _ ≤ K * (1 / (m : ℝ)) := by
-          exact mul_le_mul_of_nonneg_left (sum_inv_idx_sq_Ico_le (by omega : 1 ≤ m)) (le_of_lt hK_pos)
-      _ < ε := by
-          have hm_gt : K / ε < (m : ℝ) := by
-            have hceil : Nat.ceil (K / ε) + 1 ≤ m := by omega
-            have h1 : (K / ε : ℝ) ≤ (Nat.ceil (K / ε) : ℝ) := Nat.le_ceil _
-            have h2 : (Nat.ceil (K / ε) : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast hceil
-            linarith
-          have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
-          rw [mul_one_div, div_lt_iff₀ hm_pos]
-          have := (div_lt_iff₀ hε).mp hm_gt
-          linarith
-  exact cauchySeq_tendsto_of_complete hcauchy
+  refine cauchySeq_tendsto_of_complete (Metric.cauchySeq_iff'.2 fun ε hε =>
+    ⟨max N₀ (⌈K / ε⌉₊ + 1), fun n hn => ?_⟩)
+  have hM := le_max_left N₀ (⌈K / ε⌉₊ + 1)
+  have hc := Nat.le_ceil (K / ε)
+  have hM' : (⌈K / ε⌉₊ : ℝ) + 1 ≤ (max N₀ (⌈K / ε⌉₊ + 1) : ℕ) := by exact_mod_cast le_max_right N₀ _
+  rw [dist_comm]
+  refine (w_drift (by omega) hn (fun j hj _ => hstep_K j (by omega) (hbdd j (by omega)))
+    (by positivity)).trans_lt ?_
+  rw [div_le_iff₀ hε] at hc
+  rw [div_lt_iff₀ (by linarith)]
+  nlinarith
 
 /-- Connect `wSeq a k → zInf` to the target limit for `correction a k`. -/
 lemma tendsto_correction_of_wSeq {a : ℝ} (ha : 0 < a) {zInf : ℂ}
@@ -2620,39 +2264,10 @@ lemma limit_wSeq_ne_zero {a : ℝ} (ha : 0 < a) {zInf : ℂ}
     have hnum : 6 * ‖z a k‖ ^ 2 + 10 * ‖z a k‖ + 21 / 100 ≤ 1 / 4 := by
       have := norm_nonneg (z a k); nlinarith
     exact le_trans hstep (div_le_div_of_nonneg_right hnum (sq_nonneg _))
-  -- For every N ≥ M, ‖wSeq a M - wSeq a N‖ ≤ (1/4) / M; letting N → ∞ gives ‖z a M‖ ≤ (1/4)/M
-  have hdiff_M : ∀ N, M ≤ N → ‖wSeq a M - wSeq a N‖ ≤ (1 / 4 : ℝ) / (M : ℝ) := by
-    intro N hMN
-    rw [norm_sub_rev]
-    have htel : wSeq a N - wSeq a M = ∑ j ∈ Finset.Ico M N, (wSeq a (j + 1) - wSeq a j) := by
-      have hgen : ∀ d : ℕ, wSeq a (M + d) - wSeq a M =
-          ∑ j ∈ Finset.Ico M (M + d), (wSeq a (j + 1) - wSeq a j) := by
-        intro d
-        induction d with
-        | zero => simp
-        | succ d ihd =>
-          rw [← Nat.add_assoc, Finset.sum_Ico_succ_top (by omega : M ≤ M + d), ← ihd]; ring
-      have hN_eq : N = M + (N - M) := (Nat.add_sub_cancel' hMN).symm
-      conv_lhs => rw [hN_eq]
-      conv_rhs => rw [hN_eq]
-      exact hgen (N - M)
-    rw [htel]
-    calc ‖∑ j ∈ Finset.Ico M N, (wSeq a (j + 1) - wSeq a j)‖
-        ≤ ∑ j ∈ Finset.Ico M N, ‖wSeq a (j + 1) - wSeq a j‖ := norm_sum_le _ _
-      _ ≤ ∑ j ∈ Finset.Ico M N, (1 / 4 : ℝ) * ((1 : ℝ) / (idx j) ^ 2) := by
-          apply Finset.sum_le_sum
-          intro j hj
-          rw [mul_one_div]
-          exact hstep_quarter j (Finset.mem_Ico.mp hj).1
-      _ = (1 / 4 : ℝ) * ∑ j ∈ Finset.Ico M N, (1 : ℝ) / (idx j) ^ 2 := by rw [← Finset.mul_sum]
-      _ ≤ (1 / 4 : ℝ) * (1 / (M : ℝ)) :=
-          mul_le_mul_of_nonneg_left (sum_inv_idx_sq_Ico_le (by omega : 1 ≤ M)) (by norm_num)
-      _ = (1 / 4 : ℝ) / (M : ℝ) := by ring
   have hzM_le : ‖z a M‖ ≤ (1 / 4 : ℝ) / (M : ℝ) := by
-    have hlim : Tendsto (fun N => ‖wSeq a M - wSeq a N‖) atTop (𝓝 ‖wSeq a M - 0‖) :=
-      (tendsto_const_nhds.sub hw).norm
-    rw [sub_zero, norm_wSeq] at hlim
-    exact le_of_tendsto hlim (eventually_atTop.mpr ⟨M, hdiff_M⟩)
+    rw [← norm_wSeq, ← dist_zero_right]
+    exact le_of_tendsto (tendsto_const_nhds.dist hw) (eventually_atTop.mpr ⟨M, fun N hN =>
+      w_drift (by omega) hN (fun j hj _ => hstep_quarter j hj) (by norm_num)⟩)
   have hM_start : idx M * ‖z a M‖ ≤ 1 / 3 := by
     have hM_pos : (0 : ℝ) < (M : ℝ) := by exact_mod_cast (by omega : 0 < M)
     have hM20 : (20 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM_ge

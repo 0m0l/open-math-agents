@@ -2,7 +2,7 @@ import OMAStatements.S_oeis_a272888
 
 -- Problem: A272888 (n = w^2 + x^2 + y^2 + z^2 with w * (x^2 + 8 y^2 - z^2) a square, z > 0)
 -- Upstream: statements/oeis-a272888.lean (declaration OMA.S_oeis_a272888.main)
--- Credit: @Coglizer
+-- Credit: the disproof and its checker are from the previous proof.
 --
 -- Disproof. The statement says a(n) = 1 only for n in {1, 7, 39, 63, 87, 5116} or
 -- n = 2^(4k+2) * m with m in {1, 7}. But a(81856) = 1, with the single tuple (260, 36, 36, 108),
@@ -109,656 +109,81 @@ def chkW (p i : ℕ) : Bool :=
     f (p + 2 * i) (p + 2 * j) (p + 2 * l)
       ((p + 2 * i) * (p + 2 * i) + (p + 2 * j) * (p + 2 * j) + (p + 2 * l) * (p + 2 * l))
 
-set_option maxRecDepth 100000 in
-lemma c_0_0 : chkW 0 0 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_1 : chkW 0 1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_2 : chkW 0 2 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_3 : chkW 0 3 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_4 : chkW 0 4 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_5 : chkW 0 5 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_6 : chkW 0 6 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_7 : chkW 0 7 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_8 : chkW 0 8 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_9 : chkW 0 9 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_10 : chkW 0 10 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_11 : chkW 0 11 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_12 : chkW 0 12 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_13 : chkW 0 13 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_14 : chkW 0 14 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_15 : chkW 0 15 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_16 : chkW 0 16 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_17 : chkW 0 17 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_18 : chkW 0 18 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_19 : chkW 0 19 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_20 : chkW 0 20 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_21 : chkW 0 21 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_22 : chkW 0 22 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_23 : chkW 0 23 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_24 : chkW 0 24 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_25 : chkW 0 25 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_26 : chkW 0 26 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_27 : chkW 0 27 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_28 : chkW 0 28 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_29 : chkW 0 29 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_30 : chkW 0 30 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_31 : chkW 0 31 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_32 : chkW 0 32 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-lemma c_0_33 : chkW 0 33 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_0_34 : chkW 0 34 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_0_35 : chkW 0 35 = true := by decide +kernel
-
-lemma c_0_lt_0 : ∀ i < 0 + 1, chkW 0 i = true := by
-  intro i hi
-  obtain rfl : i = 0 := by omega
-  exact c_0_0
-
-lemma c_0_lt_1 : ∀ i < 1 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_0 i h
-  · exact c_0_1
-
-lemma c_0_lt_2 : ∀ i < 2 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_1 i h
-  · exact c_0_2
-
-lemma c_0_lt_3 : ∀ i < 3 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_2 i h
-  · exact c_0_3
-
-lemma c_0_lt_4 : ∀ i < 4 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_3 i h
-  · exact c_0_4
-
-lemma c_0_lt_5 : ∀ i < 5 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_4 i h
-  · exact c_0_5
-
-lemma c_0_lt_6 : ∀ i < 6 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_5 i h
-  · exact c_0_6
-
-lemma c_0_lt_7 : ∀ i < 7 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_6 i h
-  · exact c_0_7
-
-lemma c_0_lt_8 : ∀ i < 8 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_7 i h
-  · exact c_0_8
-
-lemma c_0_lt_9 : ∀ i < 9 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_8 i h
-  · exact c_0_9
-
-lemma c_0_lt_10 : ∀ i < 10 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_9 i h
-  · exact c_0_10
-
-lemma c_0_lt_11 : ∀ i < 11 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_10 i h
-  · exact c_0_11
-
-lemma c_0_lt_12 : ∀ i < 12 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_11 i h
-  · exact c_0_12
-
-lemma c_0_lt_13 : ∀ i < 13 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_12 i h
-  · exact c_0_13
-
-lemma c_0_lt_14 : ∀ i < 14 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_13 i h
-  · exact c_0_14
-
-lemma c_0_lt_15 : ∀ i < 15 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_14 i h
-  · exact c_0_15
-
-lemma c_0_lt_16 : ∀ i < 16 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_15 i h
-  · exact c_0_16
-
-lemma c_0_lt_17 : ∀ i < 17 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_16 i h
-  · exact c_0_17
-
-lemma c_0_lt_18 : ∀ i < 18 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_17 i h
-  · exact c_0_18
-
-lemma c_0_lt_19 : ∀ i < 19 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_18 i h
-  · exact c_0_19
-
-lemma c_0_lt_20 : ∀ i < 20 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_19 i h
-  · exact c_0_20
-
-lemma c_0_lt_21 : ∀ i < 21 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_20 i h
-  · exact c_0_21
-
-lemma c_0_lt_22 : ∀ i < 22 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_21 i h
-  · exact c_0_22
-
-lemma c_0_lt_23 : ∀ i < 23 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_22 i h
-  · exact c_0_23
-
-lemma c_0_lt_24 : ∀ i < 24 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_23 i h
-  · exact c_0_24
-
-lemma c_0_lt_25 : ∀ i < 25 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_24 i h
-  · exact c_0_25
-
-lemma c_0_lt_26 : ∀ i < 26 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_25 i h
-  · exact c_0_26
-
-lemma c_0_lt_27 : ∀ i < 27 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_26 i h
-  · exact c_0_27
-
-lemma c_0_lt_28 : ∀ i < 28 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_27 i h
-  · exact c_0_28
-
-lemma c_0_lt_29 : ∀ i < 29 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_28 i h
-  · exact c_0_29
-
-lemma c_0_lt_30 : ∀ i < 30 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_29 i h
-  · exact c_0_30
-
-lemma c_0_lt_31 : ∀ i < 31 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_30 i h
-  · exact c_0_31
-
-lemma c_0_lt_32 : ∀ i < 32 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_31 i h
-  · exact c_0_32
-
-lemma c_0_lt_33 : ∀ i < 33 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_32 i h
-  · exact c_0_33
-
-lemma c_0_lt_34 : ∀ i < 34 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_33 i h
-  · exact c_0_34
-
-lemma c_0_lt_35 : ∀ i < 35 + 1, chkW 0 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_0_lt_34 i h
-  · exact c_0_35
-
-set_option maxRecDepth 100000 in
-lemma c_1_0 : chkW 1 0 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_1 : chkW 1 1 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_2 : chkW 1 2 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_3 : chkW 1 3 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_4 : chkW 1 4 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_5 : chkW 1 5 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_6 : chkW 1 6 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_7 : chkW 1 7 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_8 : chkW 1 8 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_9 : chkW 1 9 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_10 : chkW 1 10 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_11 : chkW 1 11 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_12 : chkW 1 12 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_13 : chkW 1 13 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_14 : chkW 1 14 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_15 : chkW 1 15 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_16 : chkW 1 16 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_17 : chkW 1 17 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_18 : chkW 1 18 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_19 : chkW 1 19 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_20 : chkW 1 20 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_21 : chkW 1 21 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_22 : chkW 1 22 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_23 : chkW 1 23 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_24 : chkW 1 24 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_25 : chkW 1 25 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_26 : chkW 1 26 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_27 : chkW 1 27 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_28 : chkW 1 28 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_29 : chkW 1 29 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_30 : chkW 1 30 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_31 : chkW 1 31 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_32 : chkW 1 32 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_33 : chkW 1 33 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_34 : chkW 1 34 = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-lemma c_1_35 : chkW 1 35 = true := by decide +kernel
-
-lemma c_1_lt_0 : ∀ i < 0 + 1, chkW 1 i = true := by
-  intro i hi
-  obtain rfl : i = 0 := by omega
-  exact c_1_0
-
-lemma c_1_lt_1 : ∀ i < 1 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_0 i h
-  · exact c_1_1
-
-lemma c_1_lt_2 : ∀ i < 2 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_1 i h
-  · exact c_1_2
-
-lemma c_1_lt_3 : ∀ i < 3 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_2 i h
-  · exact c_1_3
-
-lemma c_1_lt_4 : ∀ i < 4 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_3 i h
-  · exact c_1_4
-
-lemma c_1_lt_5 : ∀ i < 5 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_4 i h
-  · exact c_1_5
-
-lemma c_1_lt_6 : ∀ i < 6 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_5 i h
-  · exact c_1_6
-
-lemma c_1_lt_7 : ∀ i < 7 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_6 i h
-  · exact c_1_7
-
-lemma c_1_lt_8 : ∀ i < 8 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_7 i h
-  · exact c_1_8
-
-lemma c_1_lt_9 : ∀ i < 9 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_8 i h
-  · exact c_1_9
-
-lemma c_1_lt_10 : ∀ i < 10 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_9 i h
-  · exact c_1_10
-
-lemma c_1_lt_11 : ∀ i < 11 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_10 i h
-  · exact c_1_11
-
-lemma c_1_lt_12 : ∀ i < 12 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_11 i h
-  · exact c_1_12
-
-lemma c_1_lt_13 : ∀ i < 13 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_12 i h
-  · exact c_1_13
-
-lemma c_1_lt_14 : ∀ i < 14 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_13 i h
-  · exact c_1_14
-
-lemma c_1_lt_15 : ∀ i < 15 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_14 i h
-  · exact c_1_15
-
-lemma c_1_lt_16 : ∀ i < 16 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_15 i h
-  · exact c_1_16
-
-lemma c_1_lt_17 : ∀ i < 17 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_16 i h
-  · exact c_1_17
-
-lemma c_1_lt_18 : ∀ i < 18 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_17 i h
-  · exact c_1_18
-
-lemma c_1_lt_19 : ∀ i < 19 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_18 i h
-  · exact c_1_19
-
-lemma c_1_lt_20 : ∀ i < 20 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_19 i h
-  · exact c_1_20
-
-lemma c_1_lt_21 : ∀ i < 21 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_20 i h
-  · exact c_1_21
-
-lemma c_1_lt_22 : ∀ i < 22 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_21 i h
-  · exact c_1_22
-
-lemma c_1_lt_23 : ∀ i < 23 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_22 i h
-  · exact c_1_23
-
-lemma c_1_lt_24 : ∀ i < 24 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_23 i h
-  · exact c_1_24
-
-lemma c_1_lt_25 : ∀ i < 25 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_24 i h
-  · exact c_1_25
-
-lemma c_1_lt_26 : ∀ i < 26 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_25 i h
-  · exact c_1_26
-
-lemma c_1_lt_27 : ∀ i < 27 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_26 i h
-  · exact c_1_27
-
-lemma c_1_lt_28 : ∀ i < 28 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_27 i h
-  · exact c_1_28
-
-lemma c_1_lt_29 : ∀ i < 29 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_28 i h
-  · exact c_1_29
-
-lemma c_1_lt_30 : ∀ i < 30 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_29 i h
-  · exact c_1_30
-
-lemma c_1_lt_31 : ∀ i < 31 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_30 i h
-  · exact c_1_31
-
-lemma c_1_lt_32 : ∀ i < 32 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_31 i h
-  · exact c_1_32
-
-lemma c_1_lt_33 : ∀ i < 33 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_32 i h
-  · exact c_1_33
-
-lemma c_1_lt_34 : ∀ i < 34 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_33 i h
-  · exact c_1_34
-
-lemma c_1_lt_35 : ∀ i < 35 + 1, chkW 1 i = true := by
-  intro i hi
-  rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h | rfl
-  · exact c_1_lt_34 i h
-  · exact c_1_35
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+set_option maxHeartbeats 400000000 in
 lemma chk_all (p i : ℕ) (hp : p < 2) (hi : i < 36) : chkW p i = true := by
-  rcases (show p = 0 ∨ p = 1 by omega) with rfl | rfl
-  · exact c_0_lt_35 i hi
-  · exact c_1_lt_35 i hi
+  interval_cases p <;> interval_cases i <;> decide +kernel
 
 lemma f_true (w x y : ℕ) (hw : w < 72) (hx : x < 72) (hy : y < 72)
     (hpx : w % 2 = x % 2) (hpy : w % 2 = y % 2) :

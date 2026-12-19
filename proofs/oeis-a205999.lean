@@ -259,63 +259,6 @@ namespace PartialThetaBallotDerivative
 open PowerSeries
 variable {R : Type*} [CommRing R]
 
-theorem derivative_identity (P : PowerSeries R) (hP : P-P^2=X) :
-    derivative R P = 1+(P*derivative R P+P*derivative R P) := by
-  have hd := congrArg (derivative R) hP
-  simp only [map_sub,pow_two,Derivation.leibniz,smul_eq_mul,derivative_X] at hd
-  linear_combination hd
-
-theorem ballot_step (P : PowerSeries R) (hP : P-P^2=X) (k j : ℕ) :
-    coeff (k+1) (P^(j+1)*derivative R P) =
-      coeff (k+1) (P^(j+2)*derivative R P) + coeff k (P^j*derivative R P) := by
-  have eq : P^(j+1)*derivative R P =
-      P^(j+2)*derivative R P+X*(P^j*derivative R P) := by
-    rw [show P^(j+2)=P^j*P^2 by rw [pow_add],pow_succ]
-    linear_combination (P^j*derivative R P)*hP
-  simpa [coeff_succ_X_mul] using congrArg (coeff (k+1)) eq
-
-theorem ballot_zero_of_lt (P : PowerSeries R) (h0 : constantCoeff P=0) (k j : ℕ) (hj : k<j) :
-    coeff k (P^j*derivative R P) = 0 := by
-  obtain ⟨Q,hQ⟩ := X_dvd_iff.mpr h0
-  have hp : P^j=(X:PowerSeries R)^j*Q^j := by rw [hQ,mul_pow]
-  rw [hp,mul_assoc,coeff_X_pow_mul',if_neg (by omega)]
-
-theorem ballot_coefficient (P : PowerSeries R) (hP : P-P^2=X) (h0 : constantCoeff P=0) :
-    ∀ k j : ℕ, j≤k → coeff k (P^j*derivative R P) = ((2*k-j).choose k : R) := by
-  have hd := derivative_identity P hP
-  intro k
-  induction k with
-  | zero =>
-    intro j hj
-    have hz : j=0 := by omega
-    subst j
-    have hdz := congrArg (constantCoeff (R:=R)) hd
-    simpa [h0] using hdz
-  | succ k ih =>
-    have positive (j : ℕ) (hj : j≤k) : coeff (k+1) (P^(j+1)*derivative R P) =
-        ((2*(k+1)-(j+1)).choose (k+1) : R) := by
-      induction hj using Nat.decreasingInduction with
-      | self =>
-        rw [ballot_step P hP,ballot_zero_of_lt P h0 _ _ (by omega),zero_add,ih k (by omega)]
-        rw [show 2*k-k=k by omega,show 2*(k+1)-(k+1)=k+1 by omega]
-        simp
-      | of_succ j hj inner =>
-        rw [ballot_step P hP,inner,ih j (by omega)]
-        have hs : 2*(k+1)-(j+1)=(2*k-j)+1 := by omega
-        have hp : 2*(k+1)-(j+1+1)=2*k-j := by omega
-        rw [hp,hs,Nat.choose_succ_succ',Nat.cast_add,add_comm]
-    rintro (_|j) hj
-    · have hdz := congrArg (coeff (R:=R) (k+1)) hd
-      simp only [map_add,coeff_one,Nat.succ_ne_zero,if_false,zero_add] at hdz
-      have one_case := positive 0 (by omega)
-      simp only [zero_add,pow_one] at one_case
-      rw [one_case] at hdz
-      rw [pow_zero,one_mul,hdz,Nat.sub_zero,
-        show 2*(k+1)=(2*k+1)+1 by omega,Nat.choose_succ_succ',Nat.cast_add,Nat.choose_symm_half]
-      simp [Nat.choose_symm_half]
-    · exact positive j (by omega)
-
-
 end PartialThetaBallotDerivative
 
 end
@@ -330,49 +273,6 @@ noncomputable section
 namespace PartialThetaBallotDerivative
 open PowerSeries Finset
 variable {R : Type*} [CommRing R]
-
-theorem inverse_weighted_sum (P D : PowerSeries R) (h0 : constantCoeff P=0)
-    (t : R) (k : ℕ) :
-    coeff k (invOfUnit (1+C t*P) 1*D) =
-      ∑ j ∈ range (k+1), (-t)^j*coeff k (P^j*D) := by
-  let z := C (-t)*P
-  let J := invOfUnit (1+C t*P) 1
-  have hz : constantCoeff z = 0 := by simp [z,h0]
-  have hi : (1-z)*J = 1 := by
-    have hz' : 1-z=1+C t*P := by simp [z]
-    rw [hz']
-    apply mul_invOfUnit
-    simp [h0]
-  have hj : J = (∑ j ∈ range (k+1), z^j) + z^(k+1)*J := by
-    calc J = ((∑ j ∈ range (k+1), z^j)*(1-z) + z^(k+1))*J := by
-              rw [geom_sum_mul_neg]; ring
-         _ = _ := by rw [add_mul,mul_assoc,hi,mul_one]
-  have hv : coeff k (z^(k+1)*(J*D))=0 := by
-    obtain ⟨Q,hQ⟩ := X_dvd_iff.mpr hz
-    have hpow : z^(k+1)=(X:PowerSeries R)^(k+1)*Q^(k+1) := by rw [hQ,mul_pow]
-    rw [hpow,mul_assoc,coeff_X_pow_mul',if_neg (by omega)]
-  change coeff k (J*D) = _
-  calc coeff k (J*D) = coeff k (((∑ j ∈ range (k+1), z^j)+z^(k+1)*J)*D) :=
-          congrArg (fun B ↦ coeff k (B*D)) hj
-       _ = ∑ j ∈ range (k+1), (-t)^j*coeff k (P^j*D) := by
-          rw [add_mul,map_add,mul_assoc,hv,add_zero,Finset.sum_mul,map_sum]
-          apply Finset.sum_congr rfl
-          intro j hj'
-          dsimp [z]
-          rw [mul_pow,←map_pow,mul_assoc,coeff_C_mul]
-
-theorem signed_logarithmic_derivative (P : PowerSeries R) (hP : P-P^2=X)
-    (h0 : constantCoeff P=0) (t : R) (k : ℕ) :
-    coeff k (invOfUnit (1+C t*P) 1 * derivative R (1+C t*P)) =
-      t*(∑ j ∈ range (k+1), (-t)^j*((2*k-j).choose k : R)) := by
-  have hd : derivative R (1+C t*P)=C t*derivative R P := by
-    simp [Derivation.leibniz,smul_eq_mul]
-  rw [hd,←mul_assoc,mul_comm _ (C t),mul_assoc,coeff_C_mul,inverse_weighted_sum P _ h0]
-  apply congrArg (t * ·)
-  apply Finset.sum_congr rfl
-  intro j hj
-  rw [ballot_coefficient P hP h0 k j (by simpa using hj)]
-
 
 end PartialThetaBallotDerivative
 
@@ -414,15 +314,6 @@ theorem logOf_derivative (B : PowerSeries R) (h0 : constantCoeff B=1) :
          _ = invOfUnit B 1 := by rw [mul_assoc,hi,mul_one]
   rw [logOf_eq,derivative_subst hs,heq]
   simp
-
-theorem signed_log_coefficient (P : PowerSeries R) (hP : P-P^2=X)
-    (h0 : constantCoeff P=0) (t : R) (k : ℕ) :
-    ((k:R)+1) * coeff (k+1) (logOf (1+C t*P)) =
-      t*(∑ j ∈ range (k+1), (-t)^j*((2*k-j).choose k : R)) := by
-  have eq := signed_logarithmic_derivative P hP h0 t k
-  rw [←logOf_derivative _ (by simp [h0]),coeff_derivative] at eq
-  simpa [mul_comm] using eq
-
 
 end PartialThetaBallotDerivative
 
@@ -630,29 +521,6 @@ end
 section
 
 namespace PartialThetaSignedGrowth
-
-/-- The rational lower bound from the second Lagrange term covers the entire
-large-index part of the registered growth hypothesis. -/
-theorem scalar_threshold {n b : ℚ} (hn : 32 ≤ n) (hb : 32 ≤ b) :
-    3*b/n ≤ 1/n - 2/(n-1) + b*(2*n-15)/512 := by
-  have hpos : 0 < n := by linarith
-  have hpred : 0 < n-1 := by linarith
-  have hprod : 49/16 ≤ n*(2*n-15)/512 := by
-    nlinarith [mul_nonneg (by linarith : 0 ≤ n-32) (by linarith : 0 ≤ 2*n+49)]
-  have hlarge : 3*b + 2 ≤ b * (n*(2*n-15)/512) := by
-    nlinarith [mul_le_mul_of_nonneg_left hprod (by linarith : 0 ≤ b)]
-  have hloss : -2 ≤ n * (1/n - 2/(n-1)) := by
-    field_simp [hpos.ne',hpred.ne']
-    nlinarith
-  apply (div_le_iff₀ hpos).mpr
-  linarith
-
-theorem signed_growth_threshold {n : ℕ} (hn : 32 ≤ n) :
-    3*(2:ℚ)^n/n ≤ 1/(n:ℚ) - 2/((n:ℚ)-1) + (2:ℚ)^n*(2*n-15)/512 := by
-  apply scalar_threshold (by exact_mod_cast hn)
-  have hfive : 5 ≤ n := by omega
-  calc (32 : ℚ) = 2^5 := by norm_num
-       _ ≤ 2^n := pow_le_pow_right₀ (by norm_num) hfive
 
 /-- For the unsigned logarithm, the first Catalan term supplies `2^n/16`.
 The remaining terms on the right are exactly the contribution from `log W`. -/
@@ -1904,20 +1772,8 @@ private theorem FiniteCertificate_margin_a_check : ∀ m : Fin 49, 9 ≤ m.val �
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem FiniteCertificate_margin_b_check : ∀ m : Fin 31, 12 ≤ m.val → hasMargin h m := by
-  unfold hasMargin
-  decide
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 theorem margin_a (m : ℕ) (lo : 9 ≤ m) (hi : m ≤ 48) : hasMargin g m :=
   FiniteCertificate_margin_a_check ⟨m, by omega⟩ lo
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
-theorem margin_b (m : ℕ) (lo : 12 ≤ m) (hi : m ≤ 30) : hasMargin h m :=
-  FiniteCertificate_margin_b_check ⟨m, by omega⟩ lo
-
 
 end FiniteEulerData
 
@@ -1951,20 +1807,6 @@ theorem finite_a205999 (A : PowerSeries ℚ) (ha : OMA.S_oeis_a205999.IsLeadingR
   have hm := FiniteEulerData.margin_a m lo hi
   unfold FiniteEulerData.hasMargin at hm
   exact_mod_cast hm
-
-/-- The finite portion of the registered principal-term bound for A206000. -/
-theorem finite_a206000 (A : PowerSeries ℚ) (ha : OMA.S_oeis_a205999.IsLeadingRoot A)
-    (m : ℕ) (lo : 12 ≤ m) (hi : m ≤ 30) :
-    let B := 2-invOfUnit A 1
-    let g := fun n : ℕ ↦ coeff n (invOfUnit B 1 * (X * derivative ℚ B))
-    3*(m:ℚ)*(2:ℚ)^(m+1) ≤ (m:ℚ)*g (m+1) - 2*((m:ℚ)+1)*g m := by
-  change _ ≤ (m:ℚ)*FiniteCertificate_ghost (2-invOfUnit A 1) (m+1) - 2*((m:ℚ)+1)*FiniteCertificate_ghost (2-invOfUnit A 1) m
-  have vals := (ghost_prefix A (fun n _ ↦ ha n)).2
-  rw [vals _ (by omega), vals _ (by omega)]
-  have hm := FiniteEulerData.margin_b m lo hi
-  unfold FiniteEulerData.hasMargin at hm
-  exact_mod_cast hm
-
 
 end PartialThetaPrincipal
 
@@ -2464,19 +2306,6 @@ theorem common_envelope (T : PowerSeries ℚ) (root : OMA.S_oeis_a205999.IsLeadi
       exact_mod_cast hi
   exact ⟨by simpa only [abs_of_nonneg (hg n)] using upper, (dom n).trans upper⟩
 
-theorem common_envelope_real (T : PowerSeries ℚ) (root : OMA.S_oeis_a205999.IsLeadingRoot T)
-    (t0 : constantCoeff T=1) (ht : ∀ n, 0 ≤ coeff n T)
-    (hS : ∀ n, 0 ≤ coeff n (1-invOfUnit T 1))
-    (weight : ∀ n, (coeff (R:=ℚ) n T : ℝ)*(3/10:ℝ)^n ≤ 2) (n : ℕ) (hn : 0<n) :
-    |coeff n (logDerivative T)| ≤ (4:ℚ)^(n-1) ∧
-    |coeff n (logDerivative (2-invOfUnit T 1))| ≤ (4:ℚ)^(n-1) := by
-  apply common_envelope T root t0 ht hS _ n hn
-  intro j
-  apply (Rat.cast_le (K:=ℝ)).mp
-  push_cast
-  exact weight j
-
-
 end PartialThetaEnvelope
 
 end
@@ -2541,17 +2370,6 @@ theorem registered_envelope (T : PowerSeries ℚ) (root : OMA.S_oeis_a205999.IsL
   | zero => simp [coeff_zero_eq_constantCoeff_apply]
   | succ j =>
     exact (by norm_num : (0:ℚ) ≤ 1).trans (PartialThetaHeine.positive_reciprocal_coeff root j)
-
-theorem registered_envelope_real (T : PowerSeries ℚ) (root : OMA.S_oeis_a205999.IsLeadingRoot T)
-    (weight : ∀ n, (coeff (R:=ℚ) n T : ℝ)*(3/10:ℝ)^n ≤ 2) (n : ℕ) (hn : 0<n) :
-    |coeff n (logDerivative T)| ≤ (4:ℚ)^(n-1) ∧
-    |coeff n (logDerivative (2-invOfUnit T 1))| ≤ (4:ℚ)^(n-1) := by
-  apply registered_envelope T root _ n hn
-  intro j
-  apply (Rat.cast_le (K:=ℝ)).mp
-  push_cast
-  exact weight j
-
 
 end PartialThetaEnvelope
 
@@ -2703,13 +2521,6 @@ theorem a205999_H2 (T : PowerSeries ℚ) (root : OMA.S_oeis_a205999.IsLeadingRoo
     (n : ℕ) (hn : 0 < n) :
     |coeff n (invOfUnit T 1 * (X * derivative ℚ T))| ≤ (4:ℚ)^(n-1) :=
   (common_from_native_root T root n hn).1
-
-theorem a206000_H2 (T : PowerSeries ℚ) (root : OMA.S_oeis_a205999.IsLeadingRoot T)
-    (n : ℕ) (hn : 0 < n) :
-    let B := 2 - invOfUnit T 1
-    |coeff n (invOfUnit B 1 * (X * derivative ℚ B))| ≤ (4:ℚ)^(n-1) :=
-  (common_from_native_root T root n hn).2
-
 
 end PartialThetaEnvelope
 

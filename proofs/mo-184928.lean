@@ -18,8 +18,7 @@ private noncomputable def p : MvPolynomial (Fin 2) ℝ := X 0 ^ 3 * X 1 - X 0 * 
 private theorem p_eval (a b : ℝ) : eval ![a, b] p = a ^ 3 * b - a * b ^ 3 := by
   simp [p]
 
-private theorem sol : ¬ ∀ n : ℕ, 3 ≤ n → ∀ q : MvPolynomial (Fin 2) ℝ, q ≠ 0 →
-    RotInvariant n q → OddInY q → Odd n ∧ imPow n ∣ q := by
+private theorem sol : type_of% @OMA.S_mo_184928.main := by
   intro h
   have hne : p ≠ 0 := by
     intro h0

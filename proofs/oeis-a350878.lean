@@ -35,18 +35,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a350878.main := by
       (∑ q ∈ (Finset.range m).filter (fun q => q.Prime ∧ s * q < m ∧ ¬ s * q ∣ m), s * q)
         ≤ sumDP m := by
     intro m s hm hs hs1
-    have hsub : ({1, s} : Finset ℕ) ⊆ m.divisors := by
-      intro x hx
-      rw [Finset.mem_insert, Finset.mem_singleton] at hx
-      rcases hx with hx | hx
-      · rw [hx]
-        exact Nat.mem_divisors.mpr ⟨one_dvd _, hm⟩
-      · rw [hx]
-        exact Nat.mem_divisors.mpr ⟨hs, hm⟩
+    have hsub : ({1, s} : Finset ℕ) ⊆ m.divisors := by simp [Finset.insert_subset_iff, Nat.mem_divisors, hm, hs]
     have h1 := Finset.sum_le_sum_of_subset (f := fun d =>
       ∑ q ∈ (Finset.range m).filter (fun q => q.Prime ∧ d * q < m ∧ ¬ d * q ∣ m), d * q) hsub
-    rw [Finset.sum_pair (Ne.symm hs1)] at h1
-    exact h1
+    rwa [Finset.sum_pair (Ne.symm hs1)] at h1
   have Pge : ∀ x : ℕ, 5 ≤ x → x + 2 ≤ ∑ q ∈ (Finset.range (x + 1)).filter Nat.Prime, q := by
     intro x
     induction x using Nat.strong_induction_on with
@@ -77,8 +69,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a350878.main := by
       by_cases hpr : m.Prime
       · have hm7 : 7 ≤ m := by
           by_contra hc
-          have h6' : m = 6 := by omega
-          rw [h6'] at hpr
+          obtain rfl : m = 6 := by omega
           exact absurd hpr (by decide)
         have hP := Pge (m - 1) (by omega)
         have hrange : m - 1 + 1 = m := by omega
@@ -96,23 +87,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a350878.main := by
             omega⟩, fun h => h.1⟩
         omega
       · have hqm : q < m := by
-          rcases Nat.lt_or_ge q m with h | h
-          · exact h
-          · exfalso
-            have hqe : q = m := by omega
-            rw [hqe] at hq
-            exact hpr hq
-        obtain ⟨s, hs⟩ : ∃ s, s = m.minFac := ⟨_, rfl⟩
-        have hsd : s ∣ m := by
-          rw [hs]
-          exact Nat.minFac_dvd m
-        have hsp : s.Prime := by
-          rw [hs]
-          exact Nat.minFac_prime (by omega)
+          by_contra h
+          obtain rfl : q = m := by omega
+          exact hpr hq
+        set s := m.minFac
+        have hsd : s ∣ m := Nat.minFac_dvd m
+        have hsp : s.Prime := Nat.minFac_prime (by omega)
         have hs2 : 2 ≤ s := hsp.two_le
-        have hsq : s ^ 2 ≤ m := by
-          rw [hs]
-          exact Nat.minFac_sq_le_self (by omega) hpr
+        have hsq : s ^ 2 ≤ m := Nat.minFac_sq_le_self (by omega) hpr
         obtain ⟨k, hk⟩ := hsd
         have hsk : s ≤ k := by nlinarith
         have hk2 : 2 ≤ k := le_trans hs2 hsk
@@ -138,8 +120,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a350878.main := by
           (by rw [hk]; exact nodvd (s * p) (s * k) hsp1 hsp2)
         have tt := two_terms m s (by omega) ⟨k, hk⟩ (by omega)
         omega
-    constructor
-    · intro h
-      omega
-    · intro h
-      omega
+    constructor <;> intro h <;> omega

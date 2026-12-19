@@ -1,17 +1,7 @@
 import OMAStatements.S_oeis_a094287
 
--- Problem: A094287: Number of (s(0), s(1), ..., s(n)) such that 0 < s(i) < 7 and |s(i) - s(i-1)| <= 1 for i = 1,2,...,n, s(0) = 1, s(n) = 1.
--- Upstream: formal-conjectures statements/oeis-a094287.lean:0 (declaration OMA.S_oeis_a094287.main)
--- Credit: @agchua (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
--- Proof idea: kB lo hi a R n k is the set of sequences s(0..n) with values in lo..hi, s(0) = a,
--- s(n) = k and R s(i-1) s(i) for consecutive values. Removing the last value (Fin.init, inverse
--- Fin.snoc) gives the transfer-matrix recursion |kB (n+1) k| = sum over j in lo..hi with R j k
--- of |kB n j| (kcard094287), and |kB 0 k| = [k = a, lo <= a <= hi] (kbase094287). Here
--- lo = 1, hi = 6, a = 1, R x y = (y <= x + 1 and x <= y + 1); the six counts c(n, k) satisfy
--- c(n+1, k) = c(n, k-1) + c(n, k) + c(n, k+1), and the characteristic polynomial of this 6 x 6
--- matrix gives the recurrence (a linear consequence of 21 instances, found by omega). The g.f.
--- follows by comparing coefficients.
+-- Credit: @vavo. Retains @agchua's walk decomposition and uses powers of
+-- the six-state transfer matrix to obtain both the recurrence and its initial terms.
 
 /-- Sequences s(0..n) with values in lo..hi, s(0) = a, s(n) = k and R between consecutive
 values. -/
@@ -178,107 +168,69 @@ theorem kr094287 (m : ℕ) :
       show (Finset.Icc 1 6).filter (fun j => kR094287 j 6) = {5, 6} by decide,
       Finset.sum_pair (show (5 : ℕ) ≠ 6 by decide)]
 
-open OMA.S_oeis_a094287 in
+namespace A094287Transfer
+
+def step : Matrix (Fin 6) (Fin 6) ℤ :=
+  fun i j => if i.val ≤ j.val + 1 ∧ j.val ≤ i.val + 1 then 1 else 0
+
+theorem recurrence_row (j : Fin 6) :
+    (step ^ 6) 0 j =
+      6 * (step ^ 5) 0 j - 10 * (step ^ 4) 0 j + 9 * (step ^ 2) 0 j -
+        2 * step 0 j - (1 : Matrix (Fin 6) (Fin 6) ℤ) 0 j := by
+  revert j
+  decide +kernel
+
+def counts (n : ℕ) (i : Fin 6) : ℤ :=
+  (kB094287 1 6 1 kR094287 n (i.val + 1)).card
+
+theorem advance (n : ℕ) : counts (n + 1) = step.mulVec (counts n) := by
+  funext i
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := kr094287 n
+  fin_cases i <;> norm_num [counts, step, Matrix.mulVec, dotProduct, Fin.sum_univ_succ] <;> omega
+
+theorem column (n : ℕ) : counts n = fun i => (step ^ n) i 0 := by
+  induction n with
+  | zero =>
+    funext i
+    simp only [counts, kbase094287, pow_zero, Matrix.one_apply]
+    fin_cases i <;> decide
+  | succ n ih =>
+    rw [advance, ih]
+    funext i
+    rw [pow_succ', Matrix.mul_apply]
+    rfl
+
+theorem entry (n : ℕ) : (OMA.S_oeis_a094287.a n : ℤ) = (step ^ n) 0 0 :=
+  congrFun (column n) 0
+
+theorem initial :
+    (step ^ 1) 0 0 = 1 ∧ (step ^ 2) 0 0 = 2 ∧ (step ^ 3) 0 0 = 4 ∧
+      (step ^ 4) 0 0 = 9 ∧ (step ^ 5) 0 0 = 21 ∧ (step ^ 6) 0 0 = 51 := by
+  decide +kernel
+
+end A094287Transfer
+
+open OMA.S_oeis_a094287 A094287Transfer in
 theorem OMA.solution : type_of% @OMA.S_oeis_a094287.main := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ → ℕ, ∀ n k, c n k = (kB094287 1 6 1 kR094287 n k).card :=
-    ⟨_, fun _ _ => rfl⟩
-  have ha : ∀ n, a n = c n 1 := fun n =>
-    (show a n = (kB094287 1 6 1 kR094287 n 1).card from rfl).trans (hc n 1).symm
-  have r : ∀ m, c (m + 1) 1 = c m 1 + c m 2 ∧ c (m + 1) 2 = c m 1 + (c m 2 + c m 3) ∧
-      c (m + 1) 3 = c m 2 + (c m 3 + c m 4) ∧ c (m + 1) 4 = c m 3 + (c m 4 + c m 5) ∧
-      c (m + 1) 5 = c m 4 + (c m 5 + c m 6) ∧ c (m + 1) 6 = c m 5 + c m 6 := by
-    intro m
-    simp only [hc]
-    exact kr094287 m
-  have b : c 0 1 = 1 ∧ c 0 2 = 0 ∧ c 0 3 = 0 ∧ c 0 4 = 0 ∧ c 0 5 = 0 ∧ c 0 6 = 0 := by
-    rw [hc, hc, hc, hc, hc, hc, kbase094287, kbase094287, kbase094287, kbase094287,
-      kbase094287, kbase094287]
-    decide
-  obtain ⟨b1, b2, b3, b4, b5, b6⟩ := b
-  have w1 : c 1 1 = 1 ∧ c 1 2 = 1 ∧ c 1 3 = 0 ∧ c 1 4 = 0 ∧ c 1 5 = 0 ∧
-      c 1 6 = 0 := by
-    obtain ⟨u1, u2, u3, u4, u5, u6⟩ : c 1 1 = c 0 1 + c 0 2 ∧ c 1 2 = c 0 1 + (c 0 2 + c 0 3) ∧
-        c 1 3 = c 0 2 + (c 0 3 + c 0 4) ∧ c 1 4 = c 0 3 + (c 0 4 + c 0 5) ∧
-        c 1 5 = c 0 4 + (c 0 5 + c 0 6) ∧ c 1 6 = c 0 5 + c 0 6 := r 0
-    omega
-  have w2 : c 2 1 = 2 ∧ c 2 2 = 2 ∧ c 2 3 = 1 ∧ c 2 4 = 0 ∧ c 2 5 = 0 ∧
-      c 2 6 = 0 := by
-    obtain ⟨u1, u2, u3, u4, u5, u6⟩ : c 2 1 = c 1 1 + c 1 2 ∧ c 2 2 = c 1 1 + (c 1 2 + c 1 3) ∧
-        c 2 3 = c 1 2 + (c 1 3 + c 1 4) ∧ c 2 4 = c 1 3 + (c 1 4 + c 1 5) ∧
-        c 2 5 = c 1 4 + (c 1 5 + c 1 6) ∧ c 2 6 = c 1 5 + c 1 6 := r 1
-    obtain ⟨z1, z2, z3, z4, z5, z6⟩ := w1
-    omega
-  have w3 : c 3 1 = 4 ∧ c 3 2 = 5 ∧ c 3 3 = 3 ∧ c 3 4 = 1 ∧ c 3 5 = 0 ∧
-      c 3 6 = 0 := by
-    obtain ⟨u1, u2, u3, u4, u5, u6⟩ : c 3 1 = c 2 1 + c 2 2 ∧ c 3 2 = c 2 1 + (c 2 2 + c 2 3) ∧
-        c 3 3 = c 2 2 + (c 2 3 + c 2 4) ∧ c 3 4 = c 2 3 + (c 2 4 + c 2 5) ∧
-        c 3 5 = c 2 4 + (c 2 5 + c 2 6) ∧ c 3 6 = c 2 5 + c 2 6 := r 2
-    obtain ⟨z1, z2, z3, z4, z5, z6⟩ := w2
-    omega
-  have w4 : c 4 1 = 9 ∧ c 4 2 = 12 ∧ c 4 3 = 9 ∧ c 4 4 = 4 ∧ c 4 5 = 1 ∧
-      c 4 6 = 0 := by
-    obtain ⟨u1, u2, u3, u4, u5, u6⟩ : c 4 1 = c 3 1 + c 3 2 ∧ c 4 2 = c 3 1 + (c 3 2 + c 3 3) ∧
-        c 4 3 = c 3 2 + (c 3 3 + c 3 4) ∧ c 4 4 = c 3 3 + (c 3 4 + c 3 5) ∧
-        c 4 5 = c 3 4 + (c 3 5 + c 3 6) ∧ c 4 6 = c 3 5 + c 3 6 := r 3
-    obtain ⟨z1, z2, z3, z4, z5, z6⟩ := w3
-    omega
-  have w5 : c 5 1 = 21 ∧ c 5 2 = 30 ∧ c 5 3 = 25 ∧ c 5 4 = 14 ∧ c 5 5 = 5 ∧
-      c 5 6 = 1 := by
-    obtain ⟨u1, u2, u3, u4, u5, u6⟩ : c 5 1 = c 4 1 + c 4 2 ∧ c 5 2 = c 4 1 + (c 4 2 + c 4 3) ∧
-        c 5 3 = c 4 2 + (c 4 3 + c 4 4) ∧ c 5 4 = c 4 3 + (c 4 4 + c 4 5) ∧
-        c 5 5 = c 4 4 + (c 4 5 + c 4 6) ∧ c 5 6 = c 4 5 + c 4 6 := r 4
-    obtain ⟨z1, z2, z3, z4, z5, z6⟩ := w4
-    omega
-  have v1 : a 1 = 1 := by
-    rw [ha]
-    exact w1.1
-  have v2 : a 2 = 2 := by
-    rw [ha]
-    exact w2.1
-  have v3 : a 3 = 4 := by
-    rw [ha]
-    exact w3.1
-  have v4 : a 4 = 9 := by
-    rw [ha]
-    exact w4.1
-  have v5 : a 5 = 21 := by
-    rw [ha]
-    exact w5.1
-  have v6 : a 6 = 51 := by
-    rw [ha]
-    have u : c 6 1 = c 5 1 + c 5 2 := (r 5).1
-    obtain ⟨z1, z2, -, -, -, -⟩ := w5
-    omega
+  obtain ⟨v1, v2, v3, v4, v5, v6⟩ := initial
+  rw [← entry 1] at v1
+  rw [← entry 2] at v2
+  rw [← entry 3] at v3
+  rw [← entry 4] at v4
+  rw [← entry 5] at v5
+  rw [← entry 6] at v6
   have hrec : ∀ n : ℕ, 6 ≤ n → (a n : ℤ) = 6 * a (n - 1) - 10 * a (n - 2) + 9 * a (n - 4) -
       2 * a (n - 5) - a (n - 6) := by
     intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-    rw [show m + 6 - 1 = m + 5 by omega, show m + 6 - 2 = m + 4 by omega,
-      show m + 6 - 4 = m + 2 by omega, show m + 6 - 5 = m + 1 by omega,
-      show m + 6 - 6 = m by omega, ha, ha, ha, ha, ha, ha]
-    have e61 : c (m + 6) 1 = c (m + 5) 1 + c (m + 5) 2 := (r (m + 5)).1
-    have e51 : c (m + 5) 1 = c (m + 4) 1 + c (m + 4) 2 := (r (m + 4)).1
-    have e52 : c (m + 5) 2 = c (m + 4) 1 + (c (m + 4) 2 + c (m + 4) 3) := (r (m + 4)).2.1
-    have e41 : c (m + 4) 1 = c (m + 3) 1 + c (m + 3) 2 := (r (m + 3)).1
-    have e42 : c (m + 4) 2 = c (m + 3) 1 + (c (m + 3) 2 + c (m + 3) 3) := (r (m + 3)).2.1
-    have e43 : c (m + 4) 3 = c (m + 3) 2 + (c (m + 3) 3 + c (m + 3) 4) := (r (m + 3)).2.2.1
-    have e31 : c (m + 3) 1 = c (m + 2) 1 + c (m + 2) 2 := (r (m + 2)).1
-    have e32 : c (m + 3) 2 = c (m + 2) 1 + (c (m + 2) 2 + c (m + 2) 3) := (r (m + 2)).2.1
-    have e33 : c (m + 3) 3 = c (m + 2) 2 + (c (m + 2) 3 + c (m + 2) 4) := (r (m + 2)).2.2.1
-    have e34 : c (m + 3) 4 = c (m + 2) 3 + (c (m + 2) 4 + c (m + 2) 5) :=
-      (r (m + 2)).2.2.2.1
-    have e21 : c (m + 2) 1 = c (m + 1) 1 + c (m + 1) 2 := (r (m + 1)).1
-    have e22 : c (m + 2) 2 = c (m + 1) 1 + (c (m + 1) 2 + c (m + 1) 3) := (r (m + 1)).2.1
-    have e23 : c (m + 2) 3 = c (m + 1) 2 + (c (m + 1) 3 + c (m + 1) 4) := (r (m + 1)).2.2.1
-    have e24 : c (m + 2) 4 = c (m + 1) 3 + (c (m + 1) 4 + c (m + 1) 5) :=
-      (r (m + 1)).2.2.2.1
-    have e25 : c (m + 2) 5 = c (m + 1) 4 + (c (m + 1) 5 + c (m + 1) 6) :=
-      (r (m + 1)).2.2.2.2.1
-    have e12 : c (m + 1) 2 = c m 1 + (c m 2 + c m 3) := (r m).2.1
-    have e13 : c (m + 1) 3 = c m 2 + (c m 3 + c m 4) := (r m).2.2.1
-    have e15 : c (m + 1) 5 = c m 4 + (c m 5 + c m 6) := (r m).2.2.2.2.1
-    have e16 : c (m + 1) 6 = c m 5 + c m 6 := (r m).2.2.2.2.2
-    omega
+    simp only [Nat.reduceSubDiff, Nat.add_sub_cancel, entry]
+    have split (r : ℕ) : (step ^ (m + r)) 0 0 = ∑ i, (step ^ r) 0 i * (step ^ m) i 0 := by
+      rw [Nat.add_comm, pow_add, Matrix.mul_apply]
+    have split_zero := split 0
+    rw [Nat.add_zero] at split_zero
+    rw [split 6, split 5, split 4, split 2, split 1, split_zero]
+    simp only [recurrence_row, pow_zero, pow_one, sub_mul, add_mul, mul_assoc,
+      Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
   refine ⟨hrec, ?_⟩
   have q1 : (a 1 : ℚ) = 1 := by exact_mod_cast v1
   have q2 : (a 2 : ℚ) = 2 := by exact_mod_cast v2

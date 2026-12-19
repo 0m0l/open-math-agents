@@ -13,6 +13,71 @@ import unittest
 
 
 class BatchHandover(unittest.TestCase):
+    def test_carry_only_outstanding_targets_from_selected_runs(self):
+        script = Path(__file__).resolve().parents[1] / "tools/batch_handover.py"
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            checkpoint = root / "snapshot"
+            checkpoint.mkdir()
+            gate = root / "base/.github/merger-batch-recovery"
+            gate.parent.mkdir(parents=True)
+            now = int(time.time())
+            head = "a" * 40
+            when = datetime.fromtimestamp(now - 86400, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+            def row(pr, run=42, repo="test/repo"):
+                vid = f"b{pr}-{head[:12]}-r100"
+                url = f"https://github.com/{repo}/actions/runs/{run}#pr-{pr}-{head[:12]}"
+                return f"{vid}\t{head}\t3\t{url}\t{when}\tsuccess\tbatch #{pr}\tbatch"
+
+            original = [row(1), row(1), row(2), row(3), row(4), row(5, 43), row(6, 44),
+                        row(7, repo="another/repo"), row(8).replace(when, "invalid")]
+            (root / "restored-queue.tsv").write_text("\n".join(original) + "\n")
+            queue = checkpoint / "queue.tsv"
+            queue.write_text(row(2, 51))  # a newer source is already queued for this revision
+            (checkpoint / "done.list").write_text(f"b3-{head[:12]}-r100.3\npr.4.{head}\n")
+            carry = [sys.executable, "-I", str(script), str(checkpoint), "--repo", "test/repo",
+                     "--carry-from", str(root)]
+            for policy in ("", f"42 {now - 1}\n", f"42 {now + 600}\n42 {now + 600}\n"):
+                gate.write_text(policy)
+                subprocess.run(carry, check=True)
+                self.assertEqual(queue.read_text(), row(2, 51))
+            gate.write_text(f"42 {now + 600}\n43 {now - 1}\n")
+            for _ in range(2):
+                subprocess.run(carry, check=True)
+                self.assertEqual(queue.read_text(), row(2, 51) + "\n" + row(1) + "\n")
+
+    def test_recovery_report_uses_exact_checkpoint_rows_and_live_refs(self):
+        script = Path(__file__).resolve().parents[1] / "tools/batch_handover.py"
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            head, moved = "a" * 40, "b" * 40
+            stamp = "2026-12-01T12:00:00Z"
+
+            def row(run, number, conclusion="success", when=stamp):
+                vid = f"b{number}-{head[:12]}"
+                url = f"https://github.com/test/repo/actions/runs/{run}#pr-{number}-{head[:12]}"
+                return f"{vid}\t{head}\t3\t{url}\t{when}\t{conclusion}\tbatch #{number}\tbatch\n"
+
+            (root / "queue.tsv").write_text(
+                row(42, 1) * 2 + row(42, 2, "failure") + row(42, 3) + row(42, 4) + row(42, 5)
+                + row(43, 6) + row(43, 7) + row(43, 8, when="2026-12-02T00:00:00Z")
+                + row(44, 9).replace("test/repo/", "another/repo/"))
+            (root / "done.list").write_text(f"b4-{head[:12]}.3\npr.5.{head}\n")
+            refs = root / "refs.tsv"
+            refs.write_text("".join(
+                f"{moved if n == 3 else head}\trefs/pull/{n}/head\n" +
+                (f"{moved}\trefs/pull/{n}/merge\n" if n != 6 else "") for n in range(1, 10)))
+            cmd = [sys.executable, "-I", str(script), str(root), "--repo", "test/repo", "--refs", str(refs),
+                   "--floor", str(int(datetime(2026, 12, 2, tzinfo=timezone.utc).timestamp()))]
+            out = subprocess.check_output(cmd, text=True)
+            self.assertEqual(out.splitlines(), ["run\tcheckpoint_rows\teligible_rows\taccepted_rows",
+                                                "42\t5\t2\t1", "43\t2\t1\t1"])
+            refs.write_text("")
+            unavailable = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertNotEqual(unavailable.returncode, 0)
+            self.assertEqual(unavailable.stdout, "")
+
     def test_rehydrate_original_run(self):
         src = Path(__file__).resolve().parents[1]
         with TemporaryDirectory() as directory:
@@ -82,6 +147,17 @@ esac
             self.assertEqual(poll(), "")
             self.assertNotIn("artifacts/24/zip", (root / "api-calls").read_text())
             (root / "run").write_text(json.dumps(run))
+            # Even valid-looking output from an interrupted read cannot
+            # authorize historical recovery. Empty success publishes zero bytes.
+            refs = root / "batchv/refs.txt"
+            git.write_text('#!/bin/sh\ncat "$ROOT/refs"\nexit 128\n')
+            self.assertEqual(poll(), "")
+            self.assertFalse(refs.exists())
+            self.assertFalse((root / "batchv/refs.tmp").exists())
+            git.write_text('#!/bin/sh\nexit 0\n')
+            self.assertEqual(poll(), "")
+            self.assertEqual(refs.read_bytes(), b"")
+            git.write_text('#!/bin/sh\ncat "$ROOT/refs"\n')
             self.assertEqual(poll(), row(2))
             self.assertEqual({p.name for p in (root / "batch").iterdir()}, {f"b1-{head[:12]}", f"b2-{head[:12]}"})
             self.assertEqual(json.loads((root / "batch" / f"b1-{head[:12]}" / "verdict.json").read_text())["reason"], "reason 1")
@@ -96,7 +172,7 @@ esac
 
             # Historical run 42 also contains a row for PR 9. The frozen
             # checkpoint names 43, so only that run's bytes are eligible.
-            row9 = row(9).replace("runs/42", "runs/43")
+            row9 = row(9).replace("runs/42", "runs/43").replace("failure", "success")
             with (root / "restored-queue.tsv").open("a") as restored:
                 restored.write(row9)
             (root / "run43").write_text(json.dumps({**run, "id": 43}))
@@ -104,13 +180,18 @@ esac
                 {**artifact, "id": 25, "workflow_run": {"id": 43}}])))
             with ZipFile(root / "25.zip", "w") as archive:
                 archive.writestr("verdicts.jsonl", json.dumps(dict(pr=9, head=head, t=when,
-                    verdict="rejected", reason="from run 43")) + "\n")
+                    verdict="accepted", problem="mo-tested", reason="from run 43")) + "\n")
             gate.write_text(f"42 {start+600}\n43 {start+600}\n43 {start+600}\n")
             self.assertNotIn(row9, poll())
             gate.write_text(f"42 {start+600}\n43 {start+600}\n")
             self.assertIn(row9, poll())
             self.assertEqual(json.loads((root / "batch" / f"b9-{head[:12]}" / "verdict.json").read_text())["reason"],
                              "from run 43")
+            record = json.loads((root / "batch" / f"b9-{head[:12]}" / "order.json").read_text())
+            self.assertEqual(record['problem'], 'mo-tested')
+            self.assertEqual(record['batch'], dict(id=f'b9-{head[:12]}', pr=9, head=head,
+                                                   checked_at=row9.split('\t')[4]))
+            self.assertFalse((root / "batch" / f"b1-{head[:12]}" / "order.json").exists())
             self.assertEqual((root / "api-calls").read_text().count("artifacts/25/zip"), 1)
             self.assertFalse((root / "done" / f"pr.9.{head}").exists())
 

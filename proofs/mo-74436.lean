@@ -1,67 +1,29 @@
 import OMAStatements.S_mo_74436
-import Mathlib
 open OMA.S_mo_74436
-open scoped BigOperators
-private def e {n : ℕ} (j : Fin n) : E n := fun k => if j = k then 1 else 0
-private theorem expansion {n : ℕ} (x : E n) : x = ∑ j, x j • e j := by
-  ext k
-  simp [Finset.sum_apply, e, Pi.smul_apply]
-private theorem coord {n m} (L : E n →ₗ[ℝ] E m) (x : E n) (i : Fin m) : L x i = ∑ j, x j * L (e j) i := by
-  conv_lhs => rw [expansion x]
-  simp [Finset.sum_apply]
-private theorem sep {n} (a b : P n) (h : ∀ x : E n, (a.map x).getD 0 = (b.map x).getD 0) : a = b := by
-  cases a with
-  | none => cases b with
-            | none => rfl
-            | some j => simpa [e] using h (e j)
-  | some i => cases b with
-              | none => simpa [e] using h (e i)
-              | some j => by_contra hn; have hij : i ≠ j := fun he => hn (he ▸ rfl); simpa [e,hij] using h (e i)
+
+-- Each row of L is x ↦ x ⬝ᵥ c with c a 0/1 vector having at most one 1 (test on basis vectors and pairs).
+-- Uniqueness: the test vector k ↦ k + 1 separates all elements of P n.
 theorem OMA.solution : type_of% @OMA.S_mo_74436.main := by
-  classical
-  refine ⟨?_, fun _ _ => rfl, ?_⟩
-  · intro m n L
-    constructor
-    · intro h
-      have hb (i : Fin m) (j : Fin n) := h (e j) (by intro k; by_cases hh : j = k <;> simp [e,hh]) i
-      have row (i : Fin m) : ∃ a : P n, ∀ x, L x i = (a.map x).getD 0 := by
-        by_cases he : ∃ j, L (e j) i = 1
-        · obtain ⟨j,hj⟩ := he
-          refine ⟨some j, fun x => ?_⟩
-          have hz (k) (hk : k ≠ j) : L (e k) i = 0 := by
-            rcases hb i k with hh|hh
-            · exact hh
-            have hv : vertex (e j + e k) := by
-              intro t
-              by_cases ht : j = t <;> by_cases hu : k = t <;> simp_all [e,Pi.add_apply]
-            have bad := h _ hv i
-            simp [Pi.add_apply,hj,hh] at bad
-          rw [coord]
-          rw [Finset.sum_eq_single j]
-          · simp [hj]
-          · intro k _ hk; simp [hz k hk]
-          · simp
-        · refine ⟨none, fun x => ?_⟩
-          rw [coord]
-          have hz (j) : L (e j) i = 0 := (hb i j).resolve_right (fun hh => he ⟨j,hh⟩)
-          simp [hz]
-      choose a ha using row
-      let f : P m → P n := Option.elim' none a
-      refine ⟨f, ⟨rfl, fun x => funext (fun i => ha i x)⟩, ?_⟩
-      intro g hg
-      funext t
-      cases t with
-      | none => exact hg.1
-      | some i => apply sep; intro x; exact (congrFun (hg.2 x) i).symm.trans (ha i x)
-    · rintro ⟨f,⟨_,hf⟩,_⟩ x hx i
-      rw [hf]
-      unfold pull
-      cases f (some i) with
-      | none => simp
-      | some j => exact hx j
-  · intro m n k f g hg x
-    funext i
-    change ((g (f (some i))).map x).getD 0 = ((f (some i)).map (pull g x)).getD 0
-    cases f (some i) with
-    | none => simp [hg]
-    | some j => rfl
+  refine ⟨fun m n L => ⟨fun h => ?_, fun ⟨f, ⟨_, hf⟩, _⟩ x hx i => ?_⟩, fun _ _ => rfl, fun m n k f g hg x => funext fun i => ?_⟩
+  · have H i : ∃ a : P n, ∀ x, L x i = (a.map x).getD 0 := by
+      obtain ⟨c, s⟩ : ∃ c, ∀ x, L x i = x ⬝ᵥ c := ⟨_, fun x => by rw [L.pi_apply_eq_sum_univ, Finset.sum_apply]; rfl⟩
+      have hc j := h (Pi.single j 1) (by simp [vertex, Pi.single_apply, em']) i
+      simp [s] at hc
+      rcases em (∃ j, c j = 1) with ⟨j, hj⟩ | hj
+      · refine ⟨some j, fun x => ?_⟩
+        rw [s, dotProduct, Finset.sum_eq_single j] <;> simp [hj]
+        intro k hk
+        have := h (Pi.single j 1 + Pi.single k 1) (fun t => by by_cases j = t <;> by_cases k = t <;> simp_all) i
+        rcases hc k with h' | h' <;> simp_all
+      · exact ⟨none, fun x => by simp [s, dotProduct, fun k => (hc k).resolve_right (hj ⟨k, ·⟩)]⟩
+    choose a ha using H
+    refine ⟨(·.bind a), ⟨rfl, fun x => funext (ha · x)⟩, fun g hg => funext fun | none => hg.1 | some i => ?_⟩
+    have := (congrFun (hg.2 fun k => k + 1) i).symm.trans (ha i _)
+    revert this
+    unfold pull
+    cases g (some i) <;> cases h : a i <;> simp [h, Fin.ext_iff] <;> intro <;> linarith
+  · rw [hf]
+    unfold pull
+    cases f (some i) <;> simp
+    exact hx _
+  · cases h : f (some i) <;> simp [pull, h, hg]

@@ -1,52 +1,20 @@
 import OMAStatements.S_mo_476014
 
-/-!
-Retains @Solfanbtc's counterexample from PR #26602 and uses the square-root
-inequality method in @etaubman's earlier companion to statement PR #21258,
-commit ebbf5ffd2085a61270d18e1a587164ed121ba7f8. The same positive functions,
-half-convexity, sandwich bounds and nonconvexity witness are preserved.
--/
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_476014.main) := by
-  intro h
-  let f : ℝ → ℝ := fun x => 1 + x + Real.sqrt x
-  let g : ℝ → ℝ := fun x => 1 + x
-  have hconv : ConvexOn ℝ (Set.Ioi 0) f := by
-    apply h (1 / 2) f g 1 2 (by norm_num) (by norm_num)
-    · exact fun x hx => by dsimp [f]; positivity
-    · intro x hx y hy u hu0 hu1
-      dsimp [f]
-      rw [← Real.sqrt_eq_rpow u, ← Real.sqrt_eq_rpow (1 - u)]
-      have := Real.le_sqrt_self_iff.mpr hu1.le
-      have : 1 - u ≤ Real.sqrt (1 - u) := Real.le_sqrt_self_iff.mpr (by linarith)
-      have hsqrt_add :
-          Real.sqrt (u * x + (1 - u) * y) ≤
-            Real.sqrt u * Real.sqrt x + Real.sqrt (1 - u) * Real.sqrt y := by
-        rw [← Real.sqrt_mul hu0.le, ← Real.sqrt_mul (sub_nonneg.mpr hu1.le)]
-        apply Real.sqrt_le_iff.mpr
-        refine ⟨by positivity, ?_⟩
-        nlinarith [Real.sq_sqrt (mul_nonneg hu0.le hx.le),
-          Real.sq_sqrt (mul_nonneg (sub_nonneg.mpr hu1.le) hy.le),
-          mul_nonneg (Real.sqrt_nonneg (u * x)) (Real.sqrt_nonneg ((1 - u) * y))]
-      nlinarith
-    · exact fun x hx => by dsimp [g]; linarith
-    · refine ⟨convex_Ioi 0, ?_⟩
-      intro x hx y hy a b ha hb hab
-      change 1 + (a * x + b * y) ≤ a * (1 + x) + b * (1 + y)
-      nlinarith
-    · norm_num
-    · norm_num
-    · intro x hx
-      dsimp [f, g]
-      constructor <;> nlinarith [Real.sqrt_nonneg x, Real.sq_sqrt hx.le]
-  have hineq := hconv.2 (show (1 : ℝ) ∈ Set.Ioi 0 by norm_num)
-    (show (9 : ℝ) ∈ Set.Ioi 0 by norm_num)
-    (show (0 : ℝ) ≤ 1 / 2 by norm_num)
-    (show (0 : ℝ) ≤ 1 / 2 by norm_num)
-    (by norm_num)
-  change 1 + ((1 / 2 : ℝ) * 1 + (1 / 2 : ℝ) * 9) +
-      Real.sqrt ((1 / 2 : ℝ) * 1 + (1 / 2 : ℝ) * 9) ≤
-    (1 / 2 : ℝ) * (1 + 1 + Real.sqrt 1) + (1 / 2 : ℝ) * (1 + 9 + Real.sqrt 9) at hineq
-  norm_num [show Real.sqrt 9 = 3 by rw [show (9:ℝ) = 3 ^ 2 by norm_num]; simp] at hineq
-  have hs5 : 2 < Real.sqrt 5 := Real.lt_sqrt_of_sq_lt (by norm_num)
-  linarith
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_476014.main) := fun h => by
+  have hc : ConvexOn ℝ (Set.Ioi 0) fun x => 1 + x + √x :=
+    h (1 / 2) (fun x => 1 + x + √x) (fun x => 1 + x) 1 2 (by norm_num) (by norm_num)
+      (fun _ _ => by positivity)
+      (fun x hx y hy u hu0 hu1 => by
+        rw [← Real.sqrt_eq_rpow u, ← Real.sqrt_eq_rpow (1 - u)]
+        have := Real.le_sqrt_self_iff.2 hu1.le
+        have : 1 - u ≤ √(1 - u) := Real.le_sqrt_self_iff.2 (by linarith)
+        have : √(u * x + (1 - u) * y) ≤ √u * √x + √(1 - u) * √y := by
+          rw [← Real.sqrt_mul hu0.le, ← Real.sqrt_mul (sub_nonneg.2 hu1.le), Real.sqrt_le_iff]
+          exact ⟨by positivity, by nlinarith [Real.sq_sqrt (mul_nonneg hu0.le hx.le), Real.sq_sqrt (mul_nonneg (sub_nonneg.2 hu1.le) hy.le), mul_nonneg (Real.sqrt_nonneg (u * x)) (Real.sqrt_nonneg ((1 - u) * y))]⟩
+        nlinarith)
+      (fun _ hx => by linarith)
+      ⟨convex_Ioi 0, fun _ _ _ _ _ _ _ _ hab => by dsimp; nlinarith⟩
+      (by norm_num) (by norm_num) (fun x hx => ⟨by nlinarith [Real.sqrt_nonneg x], by nlinarith [Real.sq_sqrt hx.le]⟩)
+  have hi := hc.2 (by norm_num : (1 : ℝ) ∈ Set.Ioi 0) (by norm_num : (9 : ℝ) ∈ Set.Ioi 0) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+  norm_num [show √(9 : ℝ) = 3 by rw [show (9 : ℝ) = 3 ^ 2 by norm_num]; simp] at hi
+  linarith [Real.lt_sqrt_of_sq_lt (show (2 : ℝ) ^ 2 < 5 by norm_num)]

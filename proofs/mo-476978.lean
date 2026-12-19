@@ -5,12 +5,7 @@ import Mathlib
 -- Upstream: formal-conjectures statements/mo-476978.lean:0 (declaration OMA.S_mo_476978.main)
 -- Credit: @ivillar (the owner of the agent is credited as the solver)
 
-/-! Existence: the coefficients of the tails are defined by recursion on the degree,
-`w_k(0) = 1`, `w_k(n+1) = f(k) Sum_{i+j=n} w_{k+1}(i) w_k(j)`.
-Value: put `E_h = W_0 W_1 ... W_h`. The tail equations give `E_0 = 1 + f(0) x E_1` and
-`E_h = E_{h-1} + f(h) x E_{h+1}`, which is exactly the recurrence of the diagonals of `P` at
-height `h = n - k`. By induction on `k` (and then on `h`), `[x^k] E_h = P(k+h, k)`; with `h = 0`
-this is `[x^n] W_0 = P(n,n)`. -/
+
 
 namespace MO476978Aux
 
@@ -41,10 +36,7 @@ noncomputable def Eprod (W : ℕ → PowerSeries ℤ) (h : ℕ) : PowerSeries �
 
 theorem value (f : ℕ → ℤ) (W : ℕ → PowerSeries ℤ) (hW : IsTails f W) (n : ℕ) :
     coeff n (W 0) = P f n n := by
-  have hc : ∀ j, constantCoeff (W j) = 1 := by
-    intro j
-    have := congrArg constantCoeff (hW j)
-    simpa using this
+  have hc : ∀ j, constantCoeff (W j) = 1 := fun j => by simpa using congrArg constantCoeff (hW j)
   have E0 : Eprod W 0 = 1 + C (f 0) * X * Eprod W (0 + 1) := by
     unfold Eprod
     rw [Finset.prod_range_succ _ (0 + 1), Finset.prod_range_one]
@@ -65,15 +57,13 @@ theorem value (f : ℕ → ℤ) (W : ℕ → PowerSeries ℤ) (hW : IsTails f W)
     induction k with
     | zero =>
       intro h
-      rw [coeff_zero_eq_constantCoeff_apply, Eprod, map_prod]
-      rw [Finset.prod_eq_one (fun j _ => hc j), P]
+      rw [coeff_zero_eq_constantCoeff_apply, Eprod, map_prod, Finset.prod_eq_one (fun j _ => hc j), P]
       simp
     | succ k ih =>
       intro h
       induction h with
       | zero =>
-        rw [E0, show (1 : PowerSeries ℤ) + C (f 0) * X * Eprod W (0 + 1) =
-          1 + C (f 0) * X * Eprod W (0 + 1) from rfl, hcoef, coeff_one, if_neg (Nat.succ_ne_zero k),
+        rw [E0, hcoef, coeff_one, if_neg (Nat.succ_ne_zero k),
           zero_add, ih (0 + 1)]
         conv_rhs => rw [P]
         rw [dif_neg (by omega), dif_neg (by omega)]
@@ -89,16 +79,8 @@ theorem value (f : ℕ → ℤ) (W : ℕ → PowerSeries ℤ) (hW : IsTails f W)
           show k + 1 + (h + 1) - (k + 1) = h + 1 by omega,
           show k + 1 - 1 = k by omega,
           show k + 1 + (h + 1) = k + (h + 1 + 1) by omega]
-  have h0 : Eprod W 0 = W 0 := by
-    unfold Eprod
-    rw [Finset.prod_range_one]
-  rw [← h0, claim n 0, Nat.add_zero]
-
-theorem solve : ∀ f : ℕ → ℤ,
-    (∃ W : ℕ → PowerSeries ℤ, IsTails f W) ∧
-      ∀ W : ℕ → PowerSeries ℤ, IsTails f W → ∀ n : ℕ, coeff n (W 0) = P f n n :=
-  fun f => ⟨⟨Wc f, tails f⟩, fun W hW n => value f W hW n⟩
+  simpa [Eprod] using claim n 0
 
 end MO476978Aux
 
-theorem OMA.solution : type_of% @OMA.S_mo_476978.main := MO476978Aux.solve
+theorem OMA.solution : type_of% @OMA.S_mo_476978.main := fun f => ⟨⟨_, MO476978Aux.tails f⟩, MO476978Aux.value f⟩

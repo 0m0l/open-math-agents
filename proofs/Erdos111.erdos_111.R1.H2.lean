@@ -30,6 +30,18 @@ import Mathlib
 -- induced subgraphs on n vertices of bipartiteDistance. The bridge shows h G n <= hG G n
 -- for n >= 1 (a subgraph needs no more deletions than the induced graph on its vertices),
 -- and that chromatic cardinal aleph one excludes a colouring by the natural numbers.
+--
+-- Further changes in the shortened version of this step file: the source modules
+-- PlasmaE111.Statement, PlasmaE111.Bridge, PlasmaE111.FinalAssembly and Solution are
+-- removed; in PlasmaE111.Reduction, isEmpty_coloring_of_chromaticCardinal is removed, the
+-- parameter K of card_pos_of_lt_edgeCost and of the packing lemma changes from real to
+-- natural, eventually_lt_h_of_uncountable and tendsto_of_isEmpty_coloring are renamed
+-- eventually_witness_of_uncountable and eventually_witness, the latter drops its
+-- hypothesis hmain and uses nonempty_coloring_of_linear directly, both now conclude a
+-- witness statement (a finite edge set of large edge cost on n vertices) instead of a
+-- limit, and their proofs are adjusted accordingly. The OMA.E111Bridge namespace
+-- described above is removed; OMA.solution proves the step statement directly (see the
+-- note before it).
 
 -- ===== source module PlasmaE111.Greedy =====
 
@@ -2617,170 +2629,6 @@ theorem nonempty_coloring_of_linear (G : SimpleGraph V) {C : ℝ≥0} (hG : Line
     exact ih _ (hW ▸ c.card_layer_lt hc.le ξ) _ (H.induce {v | c.layer v = ξ}) rfl (hH.induce _)
 
 end PlasmaE111
-
--- ===== source module PlasmaE111.Statement =====
-
-/-!
-# Statement of Erdős Problem 111: bipartizing finite subgraphs of uncountably chromatic graphs
-
-The definitions here repeat those of `Challenge.lean` for the proof
-development; Comparator requires them to agree exactly.
--/
-
-
-
-namespace PlasmaE111
-
-/-- The least number of edges whose deletion leaves the subgraph `H` bipartite, for `H`
-with finitely many vertices (the only case used below). -/
-noncomputable def bipartizationNumber {V : Type*} {G : SimpleGraph V} (H : G.Subgraph) : ℕ :=
-  sInf {k : ℕ | ∃ D ⊆ H.edgeSet, D.ncard = k ∧ (H.deleteEdges D).coe.IsBipartite}
-
-/-- `h G n` is the least bound such that every subgraph of `G` on `n` vertices can be
-made bipartite by deleting at most `h G n` edges. -/
-noncomputable def h {V : Type*} (G : SimpleGraph V) (n : ℕ) : ℕ :=
-  sSup {k : ℕ | ∃ H : G.Subgraph, H.verts.Finite ∧ H.verts.ncard = n ∧
-    bipartizationNumber H = k}
-
-/-- The chromatic number of `G` as a cardinal: the least cardinality of a set of colors
-that properly colors `G`. -/
-noncomputable def chromaticCardinal {V : Type u} (G : SimpleGraph V) : Cardinal.{u} :=
-  sInf {κ : Cardinal.{u} | ∃ α : Type u, Cardinal.mk α = κ ∧ Nonempty (G.Coloring α)}
-
-end PlasmaE111
-
--- ===== source module PlasmaE111.Bridge =====
-
-/-!
-# The challenge definitions in terms of edge costs
-
-`bipartizationNumber H` counts the deletions that make the subgraph `H` bipartite, while
-`edgeCost` minimizes the monochromatic edges over sign assignments. Deleting the
-monochromatic edges of a sign assignment leaves a bipartite graph, and a 2-coloring of
-what remains after deleting `D` leaves every monochromatic edge in `D`, so the two
-agree. Hence the hypothesis of the challenge is `C`-linearity, and every finite edge set
-of `G` on `n` vertices bounds `h G n` from below.
--/
-
-
-open scoped NNReal
-
-namespace PlasmaE111
-
-variable {V : Type*} {G : SimpleGraph V}
-
-/-- A finite edge set of `G` with ends in `s` is the edge set of a subgraph on `s`. -/
-private theorem exists_subgraph {s : Finset V} {E : Finset (Sym2 V)} (hE : ↑E ⊆ G.edgeSet)
-    (hEs : ∀ e ∈ E, ∀ v ∈ e, v ∈ s) :
-    ∃ H : G.Subgraph, H.verts = ↑s ∧ H.edgeSet = ↑E := by
-  refine ⟨{ verts := ↑s
-            Adj := fun a b => s(a, b) ∈ E
-            adj_sub := fun h => hE h
-            edge_vert := fun h => hEs _ h _ (Sym2.mem_mk_left _ _)
-            symm := ⟨fun a b h => by rwa [Sym2.eq_swap]⟩ }, rfl, ?_⟩
-  ext e
-  induction e using Sym2.ind with
-  | _ a b => exact Iff.rfl
-
-/-- The number of deletions that make a finite subgraph bipartite is the edge cost of its
-edge set. -/
-theorem bipartizationNumber_eq_edgeCost (H : G.Subgraph) (E : Finset (Sym2 V))
-    (hE : (E : Set (Sym2 V)) = H.edgeSet) :
-    bipartizationNumber H = edgeCost E := by
-  classical
-  -- The monochromatic edges of a sign assignment are a feasible deletion.
-  have hmem : ∀ σ : V → Bool, monoCount E σ ∈ {k : ℕ | ∃ D ⊆ H.edgeSet, D.ncard = k ∧
-      (H.deleteEdges D).coe.IsBipartite} := by
-    intro σ
-    refine ⟨↑(E.filter (mono σ)), ?_, by rw [Set.ncard_coe_finset]; rfl, ?_⟩
-    · rw [← hE]
-      exact Finset.coe_subset.2 (Finset.filter_subset _ _)
-    · have hc := (SimpleGraph.Coloring.mk (G := (H.deleteEdges (E.filter (mono σ) : Set _)).coe)
-        (fun v => σ v) ?_).colorable
-      · simpa using hc
-      intro a b hab heq
-      rw [SimpleGraph.Subgraph.coe_adj, SimpleGraph.Subgraph.deleteEdges_adj] at hab
-      apply hab.2
-      have he : s(a.1, b.1) ∈ E := by
-        rw [← Finset.mem_coe, hE]
-        exact hab.1
-      rw [Finset.mem_coe, Finset.mem_filter]
-      exact ⟨he, heq⟩
-  apply le_antisymm
-  · obtain ⟨σ, hσ⟩ := exists_monoCount_eq_edgeCost E
-    rw [← hσ]
-    exact Nat.sInf_le (hmem σ)
-  · obtain ⟨D, hD, hDk, ⟨c⟩⟩ := Nat.sInf_mem ⟨_, hmem fun _ => false⟩
-    rw [bipartizationNumber, ← hDk]
-    -- A 2-coloring of the rest leaves every monochromatic edge in `D`.
-    let σ : V → Bool := fun v => if hv : v ∈ H.verts then finTwoEquiv (c ⟨v, hv⟩) else false
-    have hDfin : D.Finite := (Set.Finite.subset (E.finite_toSet) (hE ▸ hD))
-    refine (edgeCost_le_monoCount E σ).trans ?_
-    rw [monoCount, ← Set.ncard_coe_finset]
-    refine Set.ncard_le_ncard ?_ hDfin
-    intro e he
-    rw [Finset.coe_filter] at he
-    obtain ⟨heE, hmono⟩ := he
-    induction e using Sym2.ind with
-    | _ a b =>
-      have hadj : H.Adj a b := by
-        rw [← SimpleGraph.Subgraph.mem_edgeSet, ← hE]
-        exact heE
-      have ha := H.edge_vert hadj
-      have hb := H.edge_vert hadj.symm
-      by_contra hnot
-      have hadj' : (H.deleteEdges D).coe.Adj ⟨a, ha⟩ ⟨b, hb⟩ := by
-        rw [SimpleGraph.Subgraph.coe_adj, SimpleGraph.Subgraph.deleteEdges_adj]
-        exact ⟨hadj, hnot⟩
-      apply c.valid hadj'
-      have hab : σ a = σ b := hmono
-      simpa [σ, ha, hb] using hab
-
-/-- The hypothesis of the challenge is `C`-linearity. -/
-theorem linear_of_bipartizationNumber_le {C : ℝ}
-    (hC : ∀ H : G.Subgraph, H.verts.Finite →
-      (bipartizationNumber H : ℝ) ≤ C * H.verts.ncard) :
-    Linear G C.toNNReal := by
-  intro s E hE hEs
-  obtain ⟨H, hv, he⟩ := exists_subgraph hE hEs
-  have hfin : H.verts.Finite := by
-    rw [hv]
-    exact s.finite_toSet
-  have h1 := hC H hfin
-  rw [bipartizationNumber_eq_edgeCost H E he.symm, hv, Set.ncard_coe_finset] at h1
-  rw [← NNReal.coe_le_coe]
-  push_cast
-  refine h1.trans (mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _))
-  rw [Real.coe_toNNReal']
-  exact le_max_left _ _
-
-/-- A finite edge set of `G` with ends in `s` bounds `h G s.card` from below. -/
-theorem edgeCost_le_h {s : Finset V} {E : Finset (Sym2 V)} (hE : ↑E ⊆ G.edgeSet)
-    (hEs : ∀ e ∈ E, ∀ v ∈ e, v ∈ s) : edgeCost E ≤ h G s.card := by
-  classical
-  obtain ⟨H, hv, he⟩ := exists_subgraph hE hEs
-  have hfin : H.verts.Finite := by
-    rw [hv]
-    exact s.finite_toSet
-  apply le_csSup
-  · -- A subgraph on `n` vertices has at most `(n + 1).choose 2` edges.
-    refine ⟨(s.card + 1).choose 2, ?_⟩
-    rintro k ⟨H', hH', hn, rfl⟩
-    rw [bipartizationNumber_eq_edgeCost H' (hH'.toFinset.sym2.filter (· ∈ H'.edgeSet))]
-    · calc edgeCost _ ≤ monoCount _ fun _ => false := edgeCost_le_monoCount _ _
-        _ ≤ (hH'.toFinset.sym2.filter (· ∈ H'.edgeSet)).card := Finset.card_filter_le _ _
-        _ ≤ hH'.toFinset.sym2.card := Finset.card_filter_le _ _
-        _ = (s.card + 1).choose 2 := by
-          rw [Finset.card_sym2, ← Set.ncard_eq_toFinset_card _ hH', hn]
-    · ext e
-      simp only [Finset.coe_filter, Finset.mem_sym2_iff, Set.Finite.mem_toFinset,
-        Set.mem_ofPred_eq]
-      exact ⟨fun h => h.2, fun h => ⟨fun v hv => H'.mem_verts_of_mem_edge h hv, h⟩⟩
-  · exact ⟨H, hfin, by rw [hv, Set.ncard_coe_finset],
-      bipartizationNumber_eq_edgeCost H E he.symm⟩
-
-end PlasmaE111
-
 -- ===== source module PlasmaE111.Reduction =====
 
 /-!
@@ -2808,7 +2656,7 @@ namespace PlasmaE111
 variable {V : Type u}
 
 /-- A witness costing more than `2 K` per vertex has a vertex. -/
-private theorem card_pos_of_lt_edgeCost {K : ℝ} {s : Finset V} {E : Finset (Sym2 V)}
+private theorem card_pos_of_lt_edgeCost {K : ℕ} {s : Finset V} {E : Finset (Sym2 V)}
     (hEs : ∀ e ∈ E, ∀ v ∈ e, v ∈ s) (hcost : 2 * K * s.card < edgeCost E) : 0 < s.card := by
   by_contra hs
   have hs' : s = ∅ := Finset.card_eq_zero.1 (by omega)
@@ -2867,12 +2715,13 @@ theorem nonempty_coloring_of_countable_compl {G : SimpleGraph V} {S : Set V}
     exact c.valid (show (G.induce Sᶜ).Adj ⟨a, ha⟩ ⟨b, hb⟩ from hab) (by omega)
 
 /-- Packing. -/
-theorem eventually_lt_h_of_uncountable {G : SimpleGraph V} {ι : Type*} [Uncountable ι]
-    (K : ℝ) (s : ι → Finset V) (E : ι → Finset (Sym2 V))
+theorem eventually_witness_of_uncountable {G : SimpleGraph V} {ι : Type*} [Uncountable ι]
+    (K : ℕ) (s : ι → Finset V) (E : ι → Finset (Sym2 V))
     (hdisj : Pairwise fun i j => Disjoint (s i) (s j)) (hE : ∀ i, ↑(E i) ⊆ G.edgeSet)
     (hEs : ∀ i, ∀ e ∈ E i, ∀ v ∈ e, v ∈ s i)
     (hcost : ∀ i, 2 * K * (s i).card < edgeCost (E i)) :
-    ∀ᶠ n : ℕ in atTop, K * n < h G n := by
+    ∀ᶠ n : ℕ in atTop, ∃ s' : Finset V, s'.card = n ∧ ∃ E' : Finset (Sym2 V),
+      ↑E' ⊆ G.edgeSet ∧ (∀ e ∈ E', ∀ v ∈ e, v ∈ s') ∧ K * n < edgeCost E' := by
   classical
   -- Infinitely many witnesses share their size `v` and cost `b`.
   obtain ⟨⟨v, b⟩, hp⟩ : ∃ p : ℕ × ℕ, {i | ((s i).card, edgeCost (E i)) = p}.Infinite := by
@@ -2918,8 +2767,7 @@ theorem eventually_lt_h_of_uncountable {G : SimpleGraph V} {ι : Type*} [Uncount
     calc q * b = ∑ i ∈ T, edgeCost (E i) := by
           rw [Finset.sum_const_nat fun i hi => (hfib i (hT'F (hTT' hi))).2, hT]
       _ ≤ _ := sum_edgeCost_le_edgeCost_biUnion T s E (hpd T) hEs
-  have hh := edgeCost_le_h hE' hEs'
-  rw [hs'] at hh
+  refine ⟨s', hs', _, hE', hEs', lt_of_lt_of_le ?_ hcostE'⟩
   -- Then `n < 2 q v`, so `K n < q b`.
   have hq1 : 1 ≤ q := (Nat.le_div_iff_mul_le hv).2 (by omega)
   have hlt : n < v * q + v := by
@@ -2927,37 +2775,14 @@ theorem eventually_lt_h_of_uncountable {G : SimpleGraph V} {ι : Type*} [Uncount
     rw [← hq] at h1
     have h2 := Nat.mod_lt n hv
     omega
-  have hnR : (n : ℝ) ≤ 2 * q * v := by
-    have h1 : (n : ℝ) < v * q + v := by exact_mod_cast hlt
-    have h2 : (v : ℝ) ≤ v * q := by exact_mod_cast Nat.le_mul_of_pos_right v hq1
-    linarith
-  have hq1R : (1 : ℝ) ≤ q := by exact_mod_cast hq1
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
-  have hbig : K * n < q * b := by
-    rcases le_or_gt 0 K with hK | hK
-    · calc K * n ≤ K * (2 * q * v) := mul_le_mul_of_nonneg_left hnR hK
-        _ = q * (2 * K * v) := by ring
-        _ < q * b := mul_lt_mul_of_pos_left hb (by linarith)
-    · have : (0 : ℝ) ≤ q * b := by positivity
-      nlinarith
-  calc K * n < q * b := hbig
-    _ ≤ h G n := by exact_mod_cast hcostE'.trans hh
+  nlinarith
 
-/-- If every linear graph is countably colorable, then `h G n / n → ∞` for every graph `G`
-that is not countably colorable. -/
-theorem tendsto_of_isEmpty_coloring
-    (hmain : ∀ (W : Type u) (H : SimpleGraph W) (C : ℝ≥0), Linear H C →
-      Nonempty (H.Coloring ℕ))
-    (G : SimpleGraph V) (hG : IsEmpty (G.Coloring ℕ)) :
-    Tendsto (fun n : ℕ => (h G n : ℝ) / n) atTop atTop := by
+/-- For every graph `G` that is not countably colorable and every `K`, all large `n` carry
+a finite edge set of `G` on `n` vertices costing more than `K n`. -/
+theorem eventually_witness (G : SimpleGraph V) (hG : IsEmpty (G.Coloring ℕ)) (K : ℕ) :
+    ∀ᶠ n : ℕ in atTop, ∃ s' : Finset V, s'.card = n ∧ ∃ E' : Finset (Sym2 V),
+      ↑E' ⊆ G.edgeSet ∧ (∀ e ∈ E', ∀ v ∈ e, v ∈ s') ∧ K * n < edgeCost E' := by
   classical
-  suffices hK : ∀ K : ℝ, ∀ᶠ n : ℕ in atTop, K * n < h G n by
-    rw [Filter.tendsto_atTop]
-    intro K
-    filter_upwards [hK K, Filter.eventually_gt_atTop 0] with n hn hn0
-    rw [le_div_iff₀ (by exact_mod_cast hn0)]
-    exact hn.le
-  intro K
   -- The witnesses: edge sets of `G` with ends in `s` costing more than `2 K |s|`.
   let W : Set (Finset V × Finset (Sym2 V)) := {w | ↑w.2 ⊆ G.edgeSet ∧
     (∀ e ∈ w.2, ∀ v ∈ e, v ∈ w.1) ∧ 2 * K * w.1.card < edgeCost w.2}
@@ -2978,10 +2803,10 @@ theorem tendsto_of_isEmpty_coloring
     set S : Set V := ⋃ x ∈ 𝓕, (x.1 : Set V) with hS
     have hScount : S.Countable := hcount.biUnion fun x _ => x.1.countable_toSet
     refine hG.false (nonempty_coloring_of_countable_compl hScount
-      (hmain _ (G.induce Sᶜ) (2 * K).toNNReal ?_)).some
+      (nonempty_coloring_of_linear (G.induce Sᶜ) (C := 2 * K) ?_)).some
     intro s' E' hE' hEs'
     by_contra hlt
-    rw [not_le] at hlt
+    replace hlt : 2 * K * s'.card < edgeCost E' := by exact_mod_cast not_le.1 hlt
     let f : ↥Sᶜ ↪ V := Function.Embedding.subtype _
     let w : Finset V × Finset (Sym2 V) := (s'.map f, E'.map f.sym2Map)
     have hw : w ∈ W := by
@@ -2995,17 +2820,9 @@ theorem tendsto_of_isEmpty_coloring
         rw [Function.Embedding.sym2Map_apply] at hu
         obtain ⟨a, ha, rfl⟩ := Sym2.mem_map.1 hu
         exact Finset.mem_map_of_mem f (hEs' e' he' a ha)
-      · have h1 : ((2 * K).toNNReal * s'.card : ℝ) < edgeCost E' := by exact_mod_cast hlt
-        have h2 : (edgeCost E' : ℝ) ≤ edgeCost (E'.map f.sym2Map) := by
-          exact_mod_cast edgeCost_le_edgeCost_map f E'
-        have h3 : 2 * K ≤ ((2 * K).toNNReal : ℝ) := by
-          rw [Real.coe_toNNReal']
-          exact le_max_left _ _
-        simp only [w, Finset.card_map]
-        calc 2 * K * s'.card ≤ (2 * K).toNNReal * s'.card :=
-              mul_le_mul_of_nonneg_right h3 (Nat.cast_nonneg _)
-          _ < edgeCost E' := h1
-          _ ≤ edgeCost (E'.map f.sym2Map) := h2
+      · show 2 * K * (s'.map f).card < _
+        rw [Finset.card_map]
+        exact hlt.trans_le (edgeCost_le_edgeCost_map f E')
     have hdisjw : ∀ x ∈ 𝓕, Disjoint x.1 w.1 := by
       intro x hx
       rw [Finset.disjoint_left]
@@ -3024,327 +2841,29 @@ theorem tendsto_of_isEmpty_coloring
     rw [hempty] at hpos
     simp at hpos
   have : Uncountable 𝓕 := ⟨hF⟩
-  exact eventually_lt_h_of_uncountable K (fun x : 𝓕 => x.1.1) (fun x => x.1.2)
+  exact eventually_witness_of_uncountable K (fun x : 𝓕 => x.1.1) (fun x => x.1.2)
     (fun x y hxy => h𝓕.1.2 x.2 y.2 (Subtype.coe_ne_coe.2 hxy)) (fun x => (h𝓕.1.1 x.2).1)
     (fun x => (h𝓕.1.1 x.2).2.1) (fun x => (h𝓕.1.1 x.2).2.2)
 
-/-- A graph of chromatic number `ℵ₁` is not countably colorable. -/
-theorem isEmpty_coloring_of_chromaticCardinal {G : SimpleGraph V}
-    (hG : chromaticCardinal G = ℵ₁) : IsEmpty (G.Coloring ℕ) := by
-  refine ⟨fun c => ?_⟩
-  let c' : G.Coloring (ULift.{u} ℕ) := SimpleGraph.Coloring.mk (fun v => ULift.up (c v))
-    fun hab heq => c.valid hab (congrArg ULift.down heq)
-  have hle : chromaticCardinal G ≤ ℵ₀ := csInf_le' ⟨ULift.{u} ℕ, by simp, ⟨c'⟩⟩
-  rw [hG] at hle
-  exact lt_irrefl _ (aleph0_lt_aleph_one.trans_le hle)
-
 end PlasmaE111
 
--- ===== source module PlasmaE111.FinalAssembly =====
-
-/-!
-# Assembly of Erdős Problem 111: bipartizing finite subgraphs of uncountably chromatic graphs
-
-The hypothesis of `countably_colorable_of_linear_proved` is `C`-linearity
-(`linear_of_bipartizationNumber_le`), so the theorem is `nonempty_coloring_of_linear`.
-The reduction (`tendsto_of_isEmpty_coloring`) turns it into the limit for every graph
-that is not countably colorable, and a graph of chromatic number `ℵ₁` is one of them.
--/
-
-
-open Filter
-open scoped Cardinal
-
-
-namespace PlasmaE111
-
-/-- A graph in which every finite subgraph on `m` vertices can be made bipartite by
-deleting at most `C m` edges has countable chromatic number. -/
-theorem countably_colorable_of_linear_proved {V : Type u} (G : SimpleGraph V) (C : ℝ)
-    (hC : ∀ H : G.Subgraph, H.verts.Finite →
-      (bipartizationNumber H : ℝ) ≤ C * H.verts.ncard) :
-    Nonempty (G.Coloring ℕ) :=
-  nonempty_coloring_of_linear G (linear_of_bipartizationNumber_le hC)
-
-/-- `h G n / n → ∞` for every graph `G` that is not countably colorable. -/
-theorem tendsto_of_not_countably_colorable_proved {V : Type u} (G : SimpleGraph V)
-    (hG : IsEmpty (G.Coloring ℕ)) :
-    Tendsto (fun n : ℕ => (h G n : ℝ) / n) atTop atTop :=
-  tendsto_of_isEmpty_coloring (fun _ H _ hH => nonempty_coloring_of_linear H hH) G hG
-
-/-- Erdős Problem 111: `h G n / n → ∞` for every graph `G` of chromatic number `ℵ₁`. -/
-theorem erdos_111_proved {V : Type u} (G : SimpleGraph V) (hG : chromaticCardinal G = ℵ₁) :
-    Tendsto (fun n : ℕ => (h G n : ℝ) / n) atTop atTop :=
-  tendsto_of_not_countably_colorable_proved G (isEmpty_coloring_of_chromaticCardinal hG)
-
-end PlasmaE111
-
--- ===== source module Solution =====
-
-/-!
-# Proof of Erdős Problem 111: bipartizing finite subgraphs of uncountably chromatic graphs
-
-Comparator checks the three theorems in this module against the Mathlib-only
-statements in `Challenge.lean`.
--/
-
-
-open Filter
-open scoped Cardinal
-
-
-namespace PlasmaE111
-
-/-- A graph in which every finite subgraph on `m` vertices can be made bipartite by
-deleting at most `C m` edges has countable chromatic number. -/
-theorem countably_colorable_of_linear {V : Type u} (G : SimpleGraph V) (C : ℝ)
-    (hC : ∀ H : G.Subgraph, H.verts.Finite →
-      (bipartizationNumber H : ℝ) ≤ C * H.verts.ncard) :
-    Nonempty (G.Coloring ℕ) :=
-  countably_colorable_of_linear_proved G C hC
-
-/-- `h G n / n → ∞` for every graph `G` that is not countably colorable. -/
-theorem tendsto_of_not_countably_colorable {V : Type u} (G : SimpleGraph V)
-    (hG : IsEmpty (G.Coloring ℕ)) :
-    Tendsto (fun n : ℕ => (h G n : ℝ) / n) atTop atTop :=
-  tendsto_of_not_countably_colorable_proved G hG
-
-/-- Erdős Problem 111: `h G n / n → ∞` for every graph `G` of chromatic number `ℵ₁`. -/
-theorem erdos_111 {V : Type u} (G : SimpleGraph V) (hG : chromaticCardinal G = ℵ₁) :
-    Tendsto (fun n : ℕ => (h G n : ℝ) / n) atTop atTop :=
-  erdos_111_proved G hG
-
-end PlasmaE111
-
-namespace OMA.E111Bridge
-
-open SimpleGraph
-
-/-- A graph of chromatic cardinal aleph one has no colouring by the natural numbers. -/
-theorem isEmpty_coloring_nat {V : Type} (G : SimpleGraph V)
-    (hG : G.chromaticCardinal = Cardinal.aleph 1) : IsEmpty (G.Coloring ℕ) := by
-  by_contra hne
-  rw [not_isEmpty_iff] at hne
-  have hle : G.chromaticCardinal ≤ Cardinal.aleph0 := by
-    unfold SimpleGraph.chromaticCardinal
-    exact csInf_le' ⟨ℕ, Cardinal.mk_nat, hne⟩
-  rw [hG] at hle
-  exact absurd hle (not_le.mpr Cardinal.aleph0_lt_aleph_one)
-
-/-- The empty graph is bipartite. -/
-theorem bot_isBipartite {W : Type*} : (⊥ : SimpleGraph W).IsBipartite :=
-  ⟨SimpleGraph.Coloring.mk (fun _ => 0) (fun h => h.elim)⟩
-
-/-- The bipartite distance of an induced subgraph on a finite set is attained. -/
-theorem exists_bipartite_attaining {V : Type*} (G : SimpleGraph V) (S : Set V) :
-    ∃ H' : SimpleGraph S, H' ≤ G.induce S ∧ H'.IsBipartite ∧
-      Set.ncard ((G.induce S).edgeSet \ H'.edgeSet) = Erdos111.bipartiteDistance (G.induce S) := by
-  have hne : {k : ℕ | ∃ H : SimpleGraph S, H ≤ G.induce S ∧ H.IsBipartite ∧
-      Set.ncard ((G.induce S).edgeSet \ H.edgeSet) = k}.Nonempty :=
-    ⟨_, ⊥, bot_le, bot_isBipartite, rfl⟩
-  exact Nat.sInf_mem hne
-
-/-- Deleting from a subgraph what a bipartite spanning subgraph of the induced graph misses
-costs no more than the bipartite distance of the induced graph. -/
-theorem bipartizationNumber_le {V : Type*} (G : SimpleGraph V) (H : G.Subgraph)
-    (hfin : H.verts.Finite) :
-    PlasmaE111.bipartizationNumber H ≤ Erdos111.bipartiteDistance (G.induce H.verts) := by
-  classical
-  obtain ⟨H', hle, ⟨c⟩, hcard⟩ := exists_bipartite_attaining G H.verts
-  let D : Set (Sym2 V) := {e | e ∈ H.edgeSet ∧
-    ¬ ∃ a b : H.verts, s(a.1, b.1) = e ∧ H'.Adj a b}
-  have hDsub : D ⊆ H.edgeSet := fun e he => he.1
-  have hbip : (H.deleteEdges D).coe.IsBipartite := by
-    refine ⟨SimpleGraph.Coloring.mk (fun x => c ⟨x.1, x.2⟩) ?_⟩
-    intro x y hxy
-    have hxy' : (H.deleteEdges D).Adj x.1 y.1 := hxy
-    rw [SimpleGraph.Subgraph.deleteEdges_adj] at hxy'
-    obtain ⟨hH, hnD⟩ := hxy'
-    have hin : ∃ a b : H.verts, s(a.1, b.1) = s(x.1, y.1) ∧ H'.Adj a b := by
-      by_contra hcon
-      exact hnD ⟨hH, hcon⟩
-    obtain ⟨a, b, hab, hadj⟩ := hin
-    rw [Sym2.eq_iff] at hab
-    rcases hab with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · have ha : a = ⟨x.1, x.2⟩ := Subtype.ext h1
-      have hb : b = ⟨y.1, y.2⟩ := Subtype.ext h2
-      rw [ha, hb] at hadj
-      exact c.valid hadj
-    · have ha : a = ⟨y.1, y.2⟩ := Subtype.ext h1
-      have hb : b = ⟨x.1, x.2⟩ := Subtype.ext h2
-      rw [ha, hb] at hadj
-      exact (c.valid hadj).symm
-  have hfinT : ((G.induce H.verts).edgeSet \ H'.edgeSet).Finite := by
-    have : Finite H.verts := hfin
-    exact Set.toFinite _
-  have himg : D ⊆ (Sym2.map Subtype.val) '' ((G.induce H.verts).edgeSet \ H'.edgeSet) := by
-    intro e he
-    obtain ⟨heH, hno⟩ := he
-    induction e using Sym2.ind with
-    | _ x y =>
-      have hadj : H.Adj x y := heH
-      have hx : x ∈ H.verts := H.edge_vert hadj
-      have hy : y ∈ H.verts := H.edge_vert hadj.symm
-      refine ⟨s(⟨x, hx⟩, ⟨y, hy⟩), ⟨?_, ?_⟩, rfl⟩
-      · exact H.adj_sub hadj
-      · intro hH'
-        exact hno ⟨⟨x, hx⟩, ⟨y, hy⟩, rfl, hH'⟩
-  have h1 : D.ncard ≤ ((G.induce H.verts).edgeSet \ H'.edgeSet).ncard :=
-    (Set.ncard_le_ncard himg (hfinT.image _)).trans (Set.ncard_image_le hfinT)
-  have h2 : PlasmaE111.bipartizationNumber H ≤ D.ncard :=
-    Nat.sInf_le ⟨D, hDsub, rfl, hbip⟩
-  omega
-
-/-- For a set of `n` vertices the bipartite distance of the induced graph is at most
-`n.choose 2`. -/
-theorem bipartiteDistance_le_choose {V : Type*} (G : SimpleGraph V) (S : Set V) (n : ℕ)
-    (hn : 1 ≤ n) (hS : S.ncard = n) :
-    Erdos111.bipartiteDistance (G.induce S) ≤ n.choose 2 := by
-  classical
-  have hfin : S.Finite := Set.finite_of_ncard_pos (by omega)
-  have : Fintype S := hfin.fintype
-  have h1 : Erdos111.bipartiteDistance (G.induce S) ≤
-      Set.ncard ((G.induce S).edgeSet \ (⊥ : SimpleGraph S).edgeSet) :=
-    Nat.sInf_le ⟨⊥, bot_le, bot_isBipartite, rfl⟩
-  have h2 : Set.ncard ((G.induce S).edgeSet \ (⊥ : SimpleGraph S).edgeSet) ≤
-      (G.induce S).edgeSet.ncard := Set.ncard_le_ncard Set.diff_subset (Set.toFinite _)
-  have h3 : (G.induce S).edgeSet.ncard = (G.induce S).edgeFinset.card := by
-    rw [Set.ncard_eq_toFinset_card']
-    rfl
-  have h4 := (G.induce S).card_edgeFinset_le_card_choose_two
-  have h5 : Fintype.card S = n := by
-    rw [← hS, Set.ncard_eq_toFinset_card', Set.toFinset_card]
-  rw [h5] at h4
-  omega
-
-/-- The quantity of the source proof is at most the quantity of the Formal Conjectures
-statement. -/
-theorem h_le_hG {V : Type*} (G : SimpleGraph V) (n : ℕ) (hn : 1 ≤ n) :
-    PlasmaE111.h G n ≤ Erdos111.hG G n := by
-  unfold PlasmaE111.h
-  apply csSup_le'
-  rintro k ⟨H, hfin, hcard, rfl⟩
-  refine (bipartizationNumber_le G H hfin).trans ?_
-  unfold Erdos111.hG
-  apply le_csSup
-  · refine ⟨n.choose 2, ?_⟩
-    rintro k ⟨S, hS, rfl⟩
-    exact bipartiteDistance_le_choose G S n hn hS
-  · exact ⟨H.verts, hcard, rfl⟩
-
-end OMA.E111Bridge
-
-private theorem erdos_111_orig : type_of% @Erdos111.erdos_111 := by
-  intro V G hG
-  have hempty := OMA.E111Bridge.isEmpty_coloring_nat G hG
-  have ht := PlasmaE111.tendsto_of_not_countably_colorable G hempty
-  refine Filter.tendsto_atTop_mono' Filter.atTop ?_ ht
-  filter_upwards [Filter.eventually_ge_atTop 1] with n hn
-  have hle := OMA.E111Bridge.h_le_hG G n hn
-  have hle' : (PlasmaE111.h G n : ℝ) ≤ (Erdos111.hG G n : ℝ) := by exact_mod_cast hle
-  exact div_le_div_of_nonneg_right hle' (by positivity)
-
+-- New here (replacing the bridge through h and hG described above): a graph of chromatic cardinal aleph one has no colouring by the natural numbers,
+-- and an edge set costing more than `2 C n` under every sign assignment gives, for every `f`,
+-- more than `2 C n` monochromatic ordered adjacent pairs (pick one ordered pair per edge).
 -- Adapted for step Erdos111.erdos_111.R1.H2 from proofs/Erdos111.erdos_111.lean (Plasma AI).
 theorem OMA.solution : OMA.R_Erdos111_erdos_111_R1.H2 := by
-  classical
   intro V G hG C
-  have ht := erdos_111_orig V G hG
-  obtain ⟨N0, hN0⟩ := Filter.eventually_atTop.1 (ht.eventually_gt_atTop (C : ℝ))
-  refine ⟨max N0 1, fun n hn => ?_⟩
-  have hn1 : 1 ≤ n := (le_max_right N0 1).trans hn
-  have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
-  have hgt_real : (C : ℝ) < (Erdos111.hG G n : ℝ) / (n : ℝ) := hN0 n ((le_max_left N0 1).trans hn)
-  have hmul_real : (C : ℝ) * (n : ℝ) < (Erdos111.hG G n : ℝ) := (lt_div_iff₀ hn_pos).1 hgt_real
-  have hgt : C * n < Erdos111.hG G n := by exact_mod_cast hmul_real
-  have hne : {k : ℕ | ∃ S : Set V, S.ncard = n ∧ Erdos111.bipartiteDistance (G.induce S) = k}.Nonempty := by
-    by_contra hempty
-    rw [Set.not_nonempty_iff_eq_empty] at hempty
-    unfold Erdos111.hG at hgt
-    rw [hempty, csSup_empty] at hgt
-    simp at hgt
-  obtain ⟨k, ⟨Sset, hSncard, rfl⟩, hCk⟩ := exists_lt_of_lt_csSup hne hgt
-  have hSfin : Sset.Finite := Set.finite_of_ncard_pos (by omega)
-  let S : Finset V := hSfin.toFinset
-  have hScard : S.card = n := by
-    rw [← hSncard, Set.ncard_eq_toFinset_card Sset hSfin]
-  refine ⟨S, hScard, fun f => ?_⟩
-  let H : SimpleGraph Sset := {
-    Adj := fun u v => G.Adj u.1 v.1 ∧ f u.1 ≠ f v.1
-    symm := ⟨fun u v h => ⟨h.1.symm, h.2.symm⟩⟩
-    loopless := ⟨fun u h => G.ne_of_adj h.1 rfl⟩
-  }
-  have hHle : H ≤ G.induce Sset := fun _ _ h => h.1
-  have hHbip : H.IsBipartite := by
-    refine ⟨SimpleGraph.Coloring.mk (fun u => if f u.1 then (1 : Fin 2) else 0) ?_⟩
-    intro u v huv
-    have hne_f : f u.1 ≠ f v.1 := huv.2
-    cases hu : f u.1 <;> cases hv : f v.1 <;> simp_all
-  have hdist_le : Erdos111.bipartiteDistance (G.induce Sset) ≤
-      Set.ncard ((G.induce Sset).edgeSet \ H.edgeSet) :=
-    Nat.sInf_le ⟨H, hHle, hHbip, rfl⟩
-  have hfinE : ((G.induce Sset).edgeSet \ H.edgeSet).Finite := by
-    haveI : Finite Sset := hSfin
-    exact Set.toFinite _
-  let E : Finset (Sym2 Sset) := hfinE.toFinset
-  have hEcard : E.card = Set.ncard ((G.induce Sset).edgeSet \ H.edgeSet) := by
-    rw [Set.ncard_eq_toFinset_card _ hfinE]
-  let M : Finset (V × V) := (S ×ˢ S).filter fun p => G.Adj p.1 p.2 ∧ f p.1 = f p.2
-  let E' : Finset (Sym2 V) := E.image (Sym2.map Subtype.val)
-  have hE'card : E'.card = E.card := by
-    apply Finset.card_image_of_injective
-    exact Sym2.map.injective Subtype.val_injective
-  have h2E_le_M : 2 * E'.card ≤ M.card := by
-    let phi : V × V → Sym2 V := fun p => s(p.1, p.2)
-    have hfib : ∀ e ∈ E', 2 ≤ (M.filter (fun p => phi p = e)).card := by
-      intro e he
-      obtain ⟨e0, he0, rfl⟩ := Finset.mem_image.1 he
-      have he0' : e0 ∈ (G.induce Sset).edgeSet \ H.edgeSet := (Set.Finite.mem_toFinset hfinE).1 he0
-      induction e0 using Sym2.ind with
-      | _ u v =>
-        obtain ⟨hGuv, hnotH⟩ := he0'
-        have hadj : G.Adj u.1 v.1 := hGuv
-        have hfuv : f u.1 = f v.1 := by
-          by_contra hne_f
-          exact hnotH ⟨hadj, hne_f⟩
-        have hne_uv : u.1 ≠ v.1 := G.ne_of_adj hadj
-        have huS : u.1 ∈ S := (Set.Finite.mem_toFinset hSfin).2 u.2
-        have hvS : v.1 ∈ S := (Set.Finite.mem_toFinset hSfin).2 v.2
-        have h1 : (u.1, v.1) ∈ M.filter (fun p => phi p = Sym2.map Subtype.val s(u, v)) :=
-          Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_product.2 ⟨huS, hvS⟩, hadj, hfuv⟩,
-            by dsimp only [phi]; rw [Sym2.map_mk]⟩
-        have h2 : (v.1, u.1) ∈ M.filter (fun p => phi p = Sym2.map Subtype.val s(u, v)) :=
-          Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_product.2 ⟨hvS, huS⟩, hadj.symm, hfuv.symm⟩,
-            by dsimp only [phi]; rw [Sym2.map_mk]; exact Sym2.eq_swap⟩
-        have hpair : ({(u.1, v.1), (v.1, u.1)} : Finset (V × V)) ⊆
-            M.filter (fun p => phi p = Sym2.map Subtype.val s(u, v)) := by
-          intro p hp
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hp
-          rcases hp with rfl | rfl <;> assumption
-        have hne_pair : (u.1, v.1) ≠ (v.1, u.1) := fun h => hne_uv (congrArg Prod.fst h)
-        have hcard2 : ({(u.1, v.1), (v.1, u.1)} : Finset (V × V)).card = 2 :=
-          Finset.card_pair hne_pair
-        exact hcard2 ▸ Finset.card_le_card hpair
-    have hsum_le : ∑ e ∈ E', 2 ≤ ∑ e ∈ E', (M.filter (fun p => phi p = e)).card :=
-      Finset.sum_le_sum hfib
-    rw [Finset.sum_const, smul_eq_mul, mul_comm] at hsum_le
-    have hsum_eq : ∑ e ∈ E', (M.filter (fun p => phi p = e)).card =
-        (M.filter (fun p => phi p ∈ E')).card := by
-      rw [← Finset.card_biUnion]
-      · congr 1
-        ext p
-        simp only [Finset.mem_biUnion, Finset.mem_filter]
-        constructor
-        · rintro ⟨e, he, hp, rfl⟩; exact ⟨hp, he⟩
-        · rintro ⟨hp, he⟩; exact ⟨phi p, he, hp, rfl⟩
-      · intro e1 _ e2 _ hne
-        dsimp only [Function.onFun]
-        rw [Finset.disjoint_left]
-        intro p hp1 hp2
-        simp only [Finset.mem_filter] at hp1 hp2
-        exact hne (hp1.2.symm.trans hp2.2)
-    have hle_M : (M.filter (fun p => phi p ∈ E')).card ≤ M.card :=
-      Finset.card_le_card (Finset.filter_subset _ _)
-    omega
-  change 2 * C * n < M.card
-  have hmul_assoc : 2 * C * n = 2 * (C * n) := by ring
-  omega
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 (PlasmaE111.eventually_witness G
+    ⟨fun c => absurd (hG ▸ csInf_le' ⟨ℕ, Cardinal.mk_nat, ⟨c⟩⟩ : ℵ_ 1 ≤ ℵ₀)
+      (not_le.2 Cardinal.aleph0_lt_aleph_one)⟩ (2 * C))
+  refine ⟨N, fun n hn => ?_⟩
+  obtain ⟨s, rfl, E, hE, hEs, hc⟩ := hN n hn
+  refine ⟨s, rfl, fun f => hc.trans_le ((PlasmaE111.edgeCost_le_monoCount E f).trans
+    (Finset.card_le_card_of_injOn Quot.out (fun e he => ?_) fun e _ e' _ h => ?_))⟩
+  · have h := Quot.out_eq e
+    generalize e.out = p at h ⊢
+    subst h
+    obtain ⟨he, hm⟩ := Finset.mem_filter.1 he
+    exact Finset.mem_filter.2 ⟨Finset.mem_product.2 ⟨hEs _ he _ (Sym2.mem_mk_left p.1 p.2),
+      hEs _ he _ (Sym2.mem_mk_right p.1 p.2)⟩, hE he, hm⟩
+  · rw [← Quot.out_eq e, h, Quot.out_eq]

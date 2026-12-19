@@ -47,39 +47,7 @@ theorem hasLineDerivAt_euclideanWavePhase {E : Type*} [NormedAddCommGroup E]
   change HasDerivAt (fun t : ℝ => ⟪X, ξ + t • v⟫ - T * ‖ξ + t • v‖) _ 0
   exact hi.sub (hn.const_mul T)
 
-/-- Any unit direction aligned with `X` gives a uniformly nonzero phase
-derivative away from the cone. -/
-theorem euclideanWavePhase_slope_lower_bound {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] (X ξ v : E) {T : ℝ} (hξ : ξ ≠ 0)
-    (hv : ‖v‖ = 1) (halign : ⟪X, v⟫ = ‖X‖)
-    (hT₀ : 0 ≤ T) (hT₁ : T ≤ 2) (hX : 3 ≤ ‖X‖) :
-    ‖X‖ / 3 ≤ ⟪X, v⟫ - T * (⟪ξ, v⟫ / ‖ξ‖) := by
-  have hξp : 0 < ‖ξ‖ := norm_pos_iff.mpr hξ
-  have hinner : ⟪ξ, v⟫ ≤ ‖ξ‖ := by
-    simpa only [hv, mul_one] using real_inner_le_norm ξ v
-  have hdiv : ⟪ξ, v⟫ / ‖ξ‖ ≤ 1 := (div_le_one hξp).mpr hinner
-  have hmul := mul_le_mul_of_nonneg_left hdiv hT₀
-  rw [halign]
-  linarith
 
-/-- The required direction always exists: choose the unit vector pointing
-towards the observation point. Its derivative lower bound is uniform over
-all nonzero frequencies and all observation times in `[0,2]`. -/
-theorem exists_off_cone_direction {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] (X : E) (hX : 3 ≤ ‖X‖) :
-    ∃ v : E, ‖v‖ = 1 ∧ ⟪X, v⟫ = ‖X‖ ∧ ∀ (ξ : E) (T : ℝ), ξ ≠ 0 → 0 ≤ T → T ≤ 2 →
-      ‖X‖ / 3 ≤ ⟪X, v⟫ - T * (⟪ξ, v⟫ / ‖ξ‖) := by
-  have hx : 0 < ‖X‖ := by linarith
-  let v : E := ‖X‖⁻¹ • X
-  have hv : ‖v‖ = 1 := by
-    simp only [v, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hx)]
-    exact inv_mul_cancel₀ hx.ne'
-  have ha : ⟪X, v⟫ = ‖X‖ := by
-    simp only [v, real_inner_smul_right, real_inner_self_eq_norm_sq]
-    field_simp
-  refine ⟨v, hv, ha, ?_⟩
-  intro ξ T hξ hT₀ hT₁
-  exact euclideanWavePhase_slope_lower_bound X ξ v hξ hv ha hT₀ hT₁ hX
 
 noncomputable def oscillation {E : Type*} (φ : E → ℝ) (h : ℝ) (x : E) : ℂ :=
   Complex.exp (((φ x / h : ℝ) : ℂ) * Complex.I)
@@ -195,55 +163,7 @@ theorem norm_integral_oscillation_mul_le
   simpa only [norm_mul, norm_oscillation, one_mul] using
     norm_integral_le_integral_norm (fun x => oscillation φ h x * a N x)
 
-/-- Applied to the Euclidean wave phase, the integration-by-parts estimate
-requires only the amplitude recursion and its integrability. The phase
-derivative is computed by the preceding theorem, not assumed. -/
-theorem norm_wave_integral_le
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {μ : Measure E} [Measure.IsAddHaarMeasure μ]
-    (X v : E) (T : ℝ) {a b : ℕ → E → ℂ} {h : ℝ} (hh : 0 < h) (N : ℕ)
-    (hsupp : ∀ k < N, (0 : E) ∉ tsupport (b k))
-    (hb : ∀ k < N, ∀ ξ, HasLineDerivAt ℝ (b k) (a (k + 1) ξ) ξ v)
-    (ha : ∀ k < N, ∀ ξ,
-      a k ξ = ((⟪X, v⟫ - T * (⟪ξ, v⟫ / ‖ξ‖) : ℝ) : ℂ) * b k ξ)
-    (hinta : ∀ k ≤ N, Integrable
-      (fun ξ => oscillation (euclideanWavePhase X T) h ξ * a k ξ) μ)
-    (hintb : ∀ k < N, Integrable
-      (fun ξ => oscillation (euclideanWavePhase X T) h ξ * b k ξ) μ) :
-    ‖∫ ξ, oscillation (euclideanWavePhase X T) h ξ * a 0 ξ ∂μ‖ ≤
-      h ^ N * ∫ ξ, ‖a N ξ‖ ∂μ := by
-  apply norm_integral_oscillation_mul_le hh v N ?_ hb ha hinta hintb
-  intro k hk ξ hξ
-  apply hasLineDerivAt_euclideanWavePhase
-  intro hzero
-  apply hsupp k hk
-  simpa only [hzero] using hξ
 
-/-- Compactly supported continuous amplitudes automatically satisfy all the
-integrability conditions in the repeated wave-kernel estimate. -/
-theorem norm_wave_integral_le_of_compactSupport
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {μ : Measure E} [Measure.IsAddHaarMeasure μ]
-    (X v : E) (T : ℝ) {a b : ℕ → E → ℂ} {h : ℝ} (hh : 0 < h) (N : ℕ)
-    (hsupp : ∀ k < N, (0 : E) ∉ tsupport (b k))
-    (hb : ∀ k < N, ∀ ξ, HasLineDerivAt ℝ (b k) (a (k + 1) ξ) ξ v)
-    (ha : ∀ k < N, ∀ ξ,
-      a k ξ = ((⟪X, v⟫ - T * (⟪ξ, v⟫ / ‖ξ‖) : ℝ) : ℂ) * b k ξ)
-    (hca : ∀ k ≤ N, Continuous (a k)) (hsa : ∀ k ≤ N, HasCompactSupport (a k))
-    (hcb : ∀ k < N, Continuous (b k)) (hsb : ∀ k < N, HasCompactSupport (b k)) :
-    ‖∫ ξ, oscillation (euclideanWavePhase X T) h ξ * a 0 ξ ∂μ‖ ≤
-      h ^ N * ∫ ξ, ‖a N ξ‖ ∂μ := by
-  have hc : Continuous (oscillation (euclideanWavePhase X T) h) := by
-    apply continuous_oscillation
-    unfold euclideanWavePhase
-    fun_prop
-  apply norm_wave_integral_le X v T hh N hsupp hb ha
-  · intro k hk
-    exact (hc.mul (hca k hk)).integrable_of_hasCompactSupport (hsa k hk).mul_left
-  · intro k hk
-    exact (hc.mul (hcb k hk)).integrable_of_hasCompactSupport (hsb k hk).mul_left
 
 noncomputable def quotientAmplitude {E : Type*} (d : E → ℂ) (a : E → ℂ) : E → ℂ :=
   fun ξ => a ξ / d ξ
@@ -254,146 +174,20 @@ theorem tsupport_quotientAmplitude_subset {E : Type*} [TopologicalSpace E]
   simp_rw [div_eq_mul_inv]
   exact tsupport_mul_subset_left
 
-theorem hasCompactSupport_quotientAmplitude {E : Type*} [TopologicalSpace E]
-    (d : E → ℂ) {a : E → ℂ} (ha : HasCompactSupport a) :
-    HasCompactSupport (quotientAmplitude d a) :=
-  ha.of_isClosed_subset (isClosed_tsupport _) (tsupport_quotientAmplitude_subset d a)
 
-/-- The apparent singularity of the radial phase at zero is harmless for a
-smooth amplitude supported away from zero. -/
-theorem contDiff_quotientAmplitude {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {d a : E → ℂ}
-    (ha : ContDiff ℝ ∞ a) (hzero : (0 : E) ∉ tsupport a)
-    (hd : ∀ ξ ≠ 0, ContDiffAt ℝ ∞ d ξ) (hd₀ : ∀ ξ, d ξ ≠ 0) :
-    ContDiff ℝ ∞ (quotientAmplitude d a) := by
-  rw [contDiff_iff_contDiffAt]
-  intro ξ
-  by_cases hξ : ξ = 0
-  · subst ξ
-    have hz : (0 : E) ∉ tsupport (quotientAmplitude d a) :=
-      fun h => hzero (tsupport_quotientAmplitude_subset d a h)
-    exact contDiffAt_const.congr_of_eventuallyEq
-      (notMem_tsupport_iff_eventuallyEq.mp hz)
-  · unfold quotientAmplitude
-    simp_rw [div_eq_mul_inv]
-    exact ha.contDiffAt.mul ((hd ξ hξ).inv (hd₀ ξ))
 
 noncomputable def differentiateAmplitude {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (d : E → ℂ) (v : E) (a : E → ℂ) : E → ℂ :=
   fun ξ => fderiv ℝ (quotientAmplitude d a) ξ v
 
-theorem differentiateAmplitude_regular {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {d a : E → ℂ} (v : E)
-    (ha : ContDiff ℝ ∞ a) (hzero : (0 : E) ∉ tsupport a)
-    (hs : HasCompactSupport a)
-    (hd : ∀ ξ ≠ 0, ContDiffAt ℝ ∞ d ξ) (hd₀ : ∀ ξ, d ξ ≠ 0) :
-    ContDiff ℝ ∞ (differentiateAmplitude d v a) ∧
-      (0 : E) ∉ tsupport (differentiateAmplitude d v a) ∧
-      HasCompactSupport (differentiateAmplitude d v a) := by
-  have hq := contDiff_quotientAmplitude ha hzero hd hd₀
-  have ht : tsupport (differentiateAmplitude d v a) ⊆ tsupport a :=
-    (tsupport_fderiv_apply_subset ℝ v).trans (tsupport_quotientAmplitude_subset d a)
-  refine ⟨?_, fun hz => hzero (ht hz), ?_⟩
-  · exact (hq.fderiv_right (by simp)).clm_apply contDiff_const
-  · exact (hasCompactSupport_quotientAmplitude d hs).fderiv_apply ℝ v
 
 noncomputable def iteratedAmplitude {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (d : E → ℂ) (v : E) (a : E → ℂ) : ℕ → E → ℂ
   | 0 => a
   | k + 1 => differentiateAmplitude d v (iteratedAmplitude d v a k)
 
-theorem iteratedAmplitude_regular {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {d a : E → ℂ} (v : E)
-    (ha : ContDiff ℝ ∞ a) (hzero : (0 : E) ∉ tsupport a) (hs : HasCompactSupport a)
-    (hd : ∀ ξ ≠ 0, ContDiffAt ℝ ∞ d ξ) (hd₀ : ∀ ξ, d ξ ≠ 0) (k : ℕ) :
-    ContDiff ℝ ∞ (iteratedAmplitude d v a k) ∧
-      (0 : E) ∉ tsupport (iteratedAmplitude d v a k) ∧
-      HasCompactSupport (iteratedAmplitude d v a k) := by
-  induction k with
-  | zero => exact ⟨ha, hzero, hs⟩
-  | succ k ih => exact differentiateAmplitude_regular v ih.1 ih.2.1 ih.2.2 hd hd₀
 
-/-- Full rapid semiclassical decay for a fixed nonstationary phase. The
-amplitudes are constructed by division and differentiation, rather than
-supplied as hypotheses. The constant is independent of `h`. -/
-theorem rapid_decay_of_nonstationary_phase
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {μ : Measure E} [Measure.IsAddHaarMeasure μ]
-    {φ d : E → ℝ} {a : E → ℂ} (v : E)
-    (hφc : Continuous φ)
-    (hφ : ∀ ξ ≠ 0, HasLineDerivAt ℝ φ (d ξ) ξ v)
-    (hd : ∀ ξ ≠ 0, ContDiffAt ℝ ∞ (fun ξ => (d ξ : ℂ)) ξ)
-    (hd₀ : ∀ ξ, d ξ ≠ 0)
-    (ha : ContDiff ℝ ∞ a) (hzero : (0 : E) ∉ tsupport a) (hs : HasCompactSupport a)
-    (N : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ h : ℝ, 0 < h →
-      ‖∫ ξ, oscillation φ h ξ * a ξ ∂μ‖ ≤ h ^ N * C := by
-  let A := iteratedAmplitude (fun ξ => (d ξ : ℂ)) v a
-  let B := fun k => quotientAmplitude (fun ξ => (d ξ : ℂ)) (A k)
-  have hdn : ∀ ξ, (d ξ : ℂ) ≠ 0 := by intro ξ; exact_mod_cast hd₀ ξ
-  have hA (k : ℕ) := iteratedAmplitude_regular v ha hzero hs hd hdn k
-  have hBc (k : ℕ) : ContDiff ℝ ∞ (B k) :=
-    contDiff_quotientAmplitude (hA k).1 (hA k).2.1 hd hdn
-  have hBs (k : ℕ) : HasCompactSupport (B k) :=
-    hasCompactSupport_quotientAmplitude _ (hA k).2.2
-  refine ⟨∫ ξ, ‖A N ξ‖ ∂μ, integral_nonneg (fun _ => norm_nonneg _), ?_⟩
-  intro h hh
-  apply norm_integral_oscillation_mul_le (a := A) (b := B) hh v N
-  · intro k _ ξ hξ
-    apply hφ ξ
-    intro hz
-    have hξA := tsupport_quotientAmplitude_subset (fun ξ => (d ξ : ℂ)) (A k) hξ
-    exact (hA k).2.1 (hz ▸ hξA)
-  · intro k _ ξ
-    exact ((hBc k).differentiable (by simp) ξ).hasFDerivAt.hasLineDerivAt v
-  · intro k _ ξ
-    dsimp [B, quotientAmplitude]
-    field_simp [hdn ξ]
-  · intro k _
-    exact ((continuous_oscillation hφc h).mul (hA k).1.continuous).integrable_of_hasCompactSupport
-      (hA k).2.2.mul_left
-  · intro k _
-    exact ((continuous_oscillation hφc h).mul (hBc k).continuous).integrable_of_hasCompactSupport
-      (hBs k).mul_left
 
-/-- The Euclidean wave integral is rapidly decreasing as `h → 0` at every
-fixed observation point outside the cone. The next step toward the uniform
-kernel lemma is to make `C` uniform in `(X,T)` with spatial decay. -/
-theorem rapid_decay_euclidean_wave_off_cone
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {μ : Measure E} [Measure.IsAddHaarMeasure μ]
-    (X : E) (T : ℝ) {a : E → ℂ}
-    (hX : 3 ≤ ‖X‖) (hT₀ : 0 ≤ T) (hT₁ : T ≤ 2)
-    (ha : ContDiff ℝ ∞ a) (hzero : (0 : E) ∉ tsupport a) (hs : HasCompactSupport a)
-    (N : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ h : ℝ, 0 < h →
-      ‖∫ ξ, oscillation (euclideanWavePhase X T) h ξ * a ξ ∂μ‖ ≤ h ^ N * C := by
-  obtain ⟨v, hv, halign, hbound⟩ := exists_off_cone_direction X hX
-  let d : E → ℝ := fun ξ => ⟪X, v⟫ - T * (⟪ξ, v⟫ / ‖ξ‖)
-  have hd₀ : ∀ ξ, d ξ ≠ 0 := by
-    intro ξ
-    apply ne_of_gt
-    by_cases hξ : ξ = 0
-    · subst ξ
-      simp only [d, inner_zero_left, norm_zero, div_zero, mul_zero, sub_zero, halign]
-      linarith
-    · have hb := hbound ξ T hξ hT₀ hT₁
-      dsimp [d]
-      linarith
-  apply rapid_decay_of_nonstationary_phase (d := d) v ?_ ?_ ?_ hd₀ ha hzero hs N
-  · unfold euclideanWavePhase
-    fun_prop
-  · intro ξ hξ
-    exact hasLineDerivAt_euclideanWavePhase X ξ v T hξ
-  · intro ξ hξ
-    have hn : ContDiffAt ℝ ∞ (fun y : E => ‖y‖) ξ := contDiffAt_norm ℝ hξ
-    have hi : ContDiffAt ℝ ∞ (fun y : E => ⟪y, v⟫) ξ := by
-      simpa only [coe_innerSL_apply, real_inner_comm] using (innerSL ℝ v).contDiff.contDiffAt
-    have hreal : ContDiffAt ℝ ∞ d ξ :=
-      contDiffAt_const.sub (contDiffAt_const.mul (hi.div hn (norm_ne_zero_iff.mpr hξ)))
-    exact Complex.ofRealCLM.contDiff.contDiffAt.comp ξ hreal
 
 end OAI.Analysis.Fourier.WavePackets
 end
@@ -746,43 +540,6 @@ theorem semiclassicalWaveKernel_off_cone [FiniteDimensional ℝ E]
       convert mul_le_mul_of_nonneg_left hpowers (mul_nonneg hC (pow_nonneg hh.le N)) using 1
       ring
 
-/-- The exact off-cone bound with arbitrary positive real decay exponent and
-Japanese-bracket weight from `sections/transfer.tex`. -/
-theorem semiclassicalWaveKernel_off_cone_rpow [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [Measure.IsAddHaarMeasure μ]
-    {a : E → ℂ} (ha : ContDiff ℝ ∞ a) (hzero : (0 : E) ∉ tsupport a)
-    (hs : HasCompactSupport a) (N : ℝ) (hN : 0 < N) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (X : E) (T h : ℝ), 3 ≤ ‖X‖ → 1 ≤ T → T ≤ 2 →
-      0 < h → h ≤ 1 → ‖semiclassicalWaveKernel μ a h T X‖ ≤
-        C * h ^ N * (Real.sqrt (1 + ‖X‖ ^ 2)) ^ (-N) := by
-  obtain ⟨C, hC, hb⟩ := semiclassicalWaveKernel_off_cone (μ := μ) ha hzero hs ⌈N⌉₊
-  refine ⟨C, hC, ?_⟩
-  intro X T h hX hT₀ hT₁ hh hh₁
-  have hr : 0 < 1 + ‖X‖ := by positivity
-  have hq : 0 < h / (1 + ‖X‖) := div_pos hh hr
-  have hq₁ : h / (1 + ‖X‖) ≤ 1 := by
-    apply (div_le_one hr).mpr
-    linarith [norm_nonneg X]
-  have hpower : (h / (1 + ‖X‖)) ^ ⌈N⌉₊ ≤ (h / (1 + ‖X‖)) ^ N := by
-    rw [← Real.rpow_natCast]
-    exact Real.rpow_le_rpow_of_exponent_ge hq hq₁ (Nat.le_ceil N)
-  have hsqrt : 0 < Real.sqrt (1 + ‖X‖ ^ 2) := by positivity
-  have hsqrtle : Real.sqrt (1 + ‖X‖ ^ 2) ≤ 1 + ‖X‖ := by
-    apply (Real.sqrt_le_iff).mpr
-    constructor
-    · positivity
-    · nlinarith [norm_nonneg X]
-  calc
-    ‖semiclassicalWaveKernel μ a h T X‖ ≤ C * h ^ ⌈N⌉₊ / (1 + ‖X‖) ^ ⌈N⌉₊ :=
-      hb X T h hX (by linarith) hT₁ hh
-    _ = C * (h / (1 + ‖X‖)) ^ ⌈N⌉₊ := by rw [div_pow]; ring
-    _ ≤ C * (h / (1 + ‖X‖)) ^ N := mul_le_mul_of_nonneg_left hpower hC
-    _ = C * h ^ N / (1 + ‖X‖) ^ N := by rw [Real.div_rpow hh.le hr.le]; ring
-    _ ≤ C * h ^ N / (Real.sqrt (1 + ‖X‖ ^ 2)) ^ N :=
-      div_le_div_of_nonneg_left (mul_nonneg hC (Real.rpow_nonneg hh.le _))
-        (Real.rpow_pos_of_pos hsqrt _) (Real.rpow_le_rpow hsqrt.le hsqrtle hN.le)
-    _ = C * h ^ N * (Real.sqrt (1 + ‖X‖ ^ 2)) ^ (-N) := by
-      rw [Real.rpow_neg hsqrt.le, div_eq_mul_inv]
 
 end WaveParameters
 
@@ -800,36 +557,11 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   {μ : Measure E} [Measure.IsAddHaarMeasure μ]
 
-omit [FiniteDimensional ℝ E] in
-/-- Continuity of the actual oscillatory kernel, by dominated convergence in
-the compactly supported frequency variable. -/
-theorem continuous_semiclassicalWaveKernel {a : E → ℂ}
-    (ha : Continuous a) (hs : HasCompactSupport a) (h T : ℝ) :
-    Continuous (semiclassicalWaveKernel μ a h T) := by
-  apply continuous_const.mul
-  apply continuous_of_dominated
-    (bound := fun ξ => ‖a ξ‖)
-  · intro X
-    apply Continuous.aestronglyMeasurable
-    exact (continuous_oscillation (by unfold euclideanWavePhase; fun_prop) h).mul ha
-  · intro X
-    exact Filter.Eventually.of_forall fun ξ => by simp [norm_oscillation]
-  · exact (ha.integrable_of_hasCompactSupport hs).norm
-  · apply Filter.Eventually.of_forall
-    intro ξ
-    unfold oscillation euclideanWavePhase
-    fun_prop
 
 /-- The kernel restricted to the region separated from the wave cone. -/
 noncomputable def waveTail (μ : Measure E) (a : E → ℂ) (h T : ℝ) : E → ℂ :=
   {X : E | 3 ≤ ‖X‖}.indicator (semiclassicalWaveKernel μ a h T)
 
-omit [FiniteDimensional ℝ E] in
-theorem stronglyMeasurable_waveTail {a : E → ℂ}
-    (ha : Continuous a) (hs : HasCompactSupport a) (h T : ℝ) :
-    StronglyMeasurable (waveTail μ a h T) := by
-  apply (continuous_semiclassicalWaveKernel ha hs h T).stronglyMeasurable.indicator
-  exact measurableSet_le measurable_const measurable_norm
 
 /-- Spatially integrable polynomial majorant for the tail. Both its constant
 and its spatial weight are independent of time and semiclassical scale. -/
@@ -863,27 +595,6 @@ theorem waveTail_uniform_majorant {a : E → ℂ}
   · simp only [waveTail, Set.indicator_of_notMem (show X ∉ {X : E | 3 ≤ ‖X‖} from hX), norm_zero]
     positivity
 
-/-- Uniform `O(h^N)` L¹ norm of the genuine spatial kernel tail. -/
-theorem waveTail_integrable_and_L1_bound {a : E → ℂ}
-    (ha : ContDiff ℝ ∞ a) (hzero : (0 : E) ∉ tsupport a)
-    (hs : HasCompactSupport a) (N : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (T h : ℝ), 0 ≤ T → T ≤ 2 → 0 < h → h ≤ 1 →
-      Integrable (waveTail μ a h T) μ ∧
-      (∫ X, ‖waveTail μ a h T X‖ ∂μ) ≤ C * h ^ N := by
-  let w : E → ℝ := fun X => (1 + ‖X‖) ^ (-(Module.finrank ℝ E + 1 : ℝ))
-  have hi : Integrable w μ := integrable_one_add_norm (by linarith)
-  obtain ⟨C, hC, hb⟩ := waveTail_uniform_majorant (μ := μ) ha hzero hs N
-  refine ⟨C * ∫ X, w X ∂μ, mul_nonneg hC (integral_nonneg fun X => by positivity), ?_⟩
-  intro T h hT₀ hT₁ hh hh₁
-  have hbound := hb T h hT₀ hT₁ hh hh₁
-  have hint : Integrable (waveTail μ a h T) μ :=
-    (hi.const_mul (C * h ^ N)).mono'
-      (stronglyMeasurable_waveTail ha.continuous hs h T).aestronglyMeasurable
-      (Filter.Eventually.of_forall hbound)
-  refine ⟨hint, ?_⟩
-  calc
-    _ ≤ ∫ X, C * h ^ N * w X ∂μ := integral_mono hint.norm (hi.const_mul _) hbound
-    _ = _ := by rw [integral_const_mul]; ring
 
 end OAI.Analysis.Fourier.WavePackets
 end
@@ -975,105 +686,13 @@ theorem lintegral_convolution_rpow_le {k f : G → ℝ≥0∞}
           (ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.mpr hp) zero_le_one).symm
         _ = _ := by congr 1; ring
 
-/-- Complex convolution, written explicitly to expose the operator used by
-the Euclidean transfer argument. -/
-noncomputable def complexConvolution (k f : G → ℂ) (μ : Measure G) (x : G) : ℂ :=
-  ∫ y, k y * f (x - y) ∂μ
 
-theorem aestronglyMeasurable_complexConvolution {k f : G → ℂ}
-    (hk : AEStronglyMeasurable k μ) (hf : AEStronglyMeasurable f μ) :
-    AEStronglyMeasurable (complexConvolution k f μ) μ := by
-  exact (hk.convolution_integrand (ContinuousLinearMap.mul ℂ ℂ) hf).integral_prod_right'
 
-theorem complexConvolution_rpow_integral_le {k f : G → ℂ}
-    (hk : Measurable k) (hf : Measurable f) {p : ℝ} (hp : 1 ≤ p) :
-    (∫⁻ x, ‖complexConvolution k f μ x‖ₑ ^ p ∂μ) ≤
-      (∫⁻ y, ‖k y‖ₑ ∂μ) ^ p * ∫⁻ x, ‖f x‖ₑ ^ p ∂μ := by
-  apply le_trans ?_ (lintegral_convolution_rpow_le hk.enorm hf.enorm hp)
-  apply lintegral_mono
-  intro x
-  apply ENNReal.rpow_le_rpow ?_ (by linarith)
-  simpa only [complexConvolution, enorm_mul] using
-    enorm_integral_le_lintegral_enorm (fun y => k y * f (x - y))
 
-/-- The finite-exponent `L¹ × Lᵖ → Lᵖ` Young inequality. -/
-theorem eLpNorm_complexConvolution_le_of_measurable {k f : G → ℂ}
-    (hk : Measurable k) (hf : Measurable f) {p : ℝ≥0∞}
-    (hp : 1 ≤ p) (hp_top : p ≠ ∞) :
-    eLpNorm (complexConvolution k f μ) p μ ≤ eLpNorm k 1 μ * eLpNorm f p μ := by
-  have hp₀ : p ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one hp)
-  have hpr : 1 ≤ p.toReal := by
-    simpa only [ENNReal.toReal_one] using (ENNReal.toReal_le_toReal ENNReal.one_ne_top hp_top).mpr hp
-  have hpr₀ : 0 < p.toReal := lt_of_lt_of_le zero_lt_one hpr
-  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp₀ hp_top,
-    eLpNorm_one_eq_lintegral_enorm,
-    eLpNorm_eq_lintegral_rpow_enorm_toReal hp₀ hp_top]
-  have hb := ENNReal.rpow_le_rpow (complexConvolution_rpow_integral_le (μ := μ) hk hf hpr)
-    (show 0 ≤ 1 / p.toReal by positivity)
-  simpa only [ENNReal.mul_rpow_of_nonneg _ _ (show 0 ≤ 1 / p.toReal by positivity),
-    ← ENNReal.rpow_mul, mul_one_div_cancel hpr₀.ne', ENNReal.rpow_one] using hb
 
-/-- Young's inequality for a.e.-strongly-measurable inputs. -/
-theorem eLpNorm_complexConvolution_le {k f : G → ℂ}
-    (hk : AEStronglyMeasurable k μ) (hf : AEStronglyMeasurable f μ) {p : ℝ≥0∞}
-    (hp : 1 ≤ p) (hp_top : p ≠ ∞) :
-    eLpNorm (complexConvolution k f μ) p μ ≤ eLpNorm k 1 μ * eLpNorm f p μ := by
-  have heq : complexConvolution k f μ = complexConvolution (hk.mk k) (hf.mk f) μ :=
-    convolution_congr (ContinuousLinearMap.mul ℂ ℂ) hk.ae_eq_mk hf.ae_eq_mk
-  rw [heq, eLpNorm_congr_ae hk.ae_eq_mk, eLpNorm_congr_ae hf.ae_eq_mk]
-  exact eLpNorm_complexConvolution_le_of_measurable hk.stronglyMeasurable_mk.measurable
-    hf.stronglyMeasurable_mk.measurable hp hp_top
 
-theorem memLp_complexConvolution {k f : G → ℂ}
-    (hk : Integrable k μ) {p : ℝ≥0∞} (hf : MemLp f p μ)
-    (hp : 1 ≤ p) (hp_top : p ≠ ∞) :
-    MemLp (complexConvolution k f μ) p μ := by
-  refine ⟨aestronglyMeasurable_complexConvolution hk.aestronglyMeasurable hf.aestronglyMeasurable, ?_⟩
-  exact (eLpNorm_complexConvolution_le hk.aestronglyMeasurable hf.aestronglyMeasurable hp hp_top).trans_lt
-    (ENNReal.mul_lt_top (memLp_one_iff_integrable.mpr hk).eLpNorm_lt_top hf.eLpNorm_lt_top)
 
-/-- For `L¹` and finite `Lᵖ` input the defining convolution integral really
-exists almost everywhere; the norm estimate is not using a default value
-for nonintegrable Bochner integrals. -/
-theorem complexConvolution_integrable_ae_of_measurable {k f : G → ℂ}
-    (hkm : Measurable k) (hfm : Measurable f)
-    (hk : Integrable k μ) {p : ℝ≥0∞} (hf : MemLp f p μ)
-    (hp : 1 ≤ p) (hp_top : p ≠ ∞) :
-    ∀ᵐ x ∂μ, Integrable (fun y => k y * f (x - y)) μ := by
-  have hp₀ : p ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one hp)
-  have hpr : 1 ≤ p.toReal := by
-    simpa only [ENNReal.toReal_one] using (ENNReal.toReal_le_toReal ENNReal.one_ne_top hp_top).mpr hp
-  have hpr₀ : 0 < p.toReal := lt_of_lt_of_le zero_lt_one hpr
-  let F : G → ℝ≥0∞ := fun x => ∫⁻ y, ‖k y‖ₑ * ‖f (x - y)‖ₑ ∂μ
-  have hFm : Measurable F := by dsimp [F]; fun_prop
-  have hfinite : (∫⁻ x, F x ^ p.toReal ∂μ) < ∞ := by
-    apply (lintegral_convolution_rpow_le hkm.enorm hfm.enorm hpr).trans_lt
-    exact ENNReal.mul_lt_top
-      (ENNReal.rpow_lt_top_of_nonneg hpr₀.le
-        (by simpa only [hasFiniteIntegral_iff_enorm] using hk.hasFiniteIntegral.ne))
-      (lintegral_rpow_enorm_lt_top_of_eLpNorm_lt_top hp₀ hp_top hf.eLpNorm_lt_top)
-  filter_upwards [ae_lt_top (hFm.pow_const p.toReal) hfinite.ne] with x hx
-  refine ⟨(hkm.mul (hfm.comp (measurable_const.sub measurable_id))).aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_iff_enorm]
-  simpa only [enorm_mul] using (ENNReal.rpow_lt_top_iff_of_pos hpr₀).mp hx
 
-theorem complexConvolution_integrable_ae {k f : G → ℂ}
-    (hk : Integrable k μ) {p : ℝ≥0∞} (hf : MemLp f p μ)
-    (hp : 1 ≤ p) (hp_top : p ≠ ∞) :
-    ∀ᵐ x ∂μ, Integrable (fun y => k y * f (x - y)) μ := by
-  let hkm := hk.aestronglyMeasurable
-  let hfm := hf.aestronglyMeasurable
-  have hki : Integrable (hkm.mk k) μ := hk.congr hkm.ae_eq_mk
-  have hfi : MemLp (hfm.mk f) p μ := hf.ae_eq hfm.ae_eq_mk
-  filter_upwards [complexConvolution_integrable_ae_of_measurable
-    hkm.stronglyMeasurable_mk.measurable hfm.stronglyMeasurable_mk.measurable
-    hki hfi hp hp_top] with x hx
-  apply hx.congr
-  filter_upwards [hkm.ae_eq_mk,
-    hfm.ae_eq_mk.comp_tendsto
-      (quasiMeasurePreserving_sub_left_of_right_invariant μ x).tendsto_ae] with y hy hz
-  change f (x - y) = hfm.mk f (x - y) at hz
-  simp only [hy, hz]
 
 end Convolution
 
@@ -1085,38 +704,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   {μ : Measure E} [Measure.IsAddHaarMeasure μ]
 
-theorem waveTail_convolution_integrable_ae {a : E → ℂ}
-    (ha : ContDiff ℝ ∞ a) (hzero : (0 : E) ∉ tsupport a)
-    (hs : HasCompactSupport a) {T h : ℝ}
-    (hT₀ : 0 ≤ T) (hT₁ : T ≤ 2) (hh : 0 < h) (hh₁ : h ≤ 1)
-    {f : E → ℂ} {p : ℝ≥0∞} (hf : MemLp f p μ) (hp : 1 ≤ p) (hp_top : p ≠ ⊤) :
-    ∀ᵐ x ∂μ, Integrable (fun y => waveTail μ a h T y * f (x - y)) μ := by
-  obtain ⟨C, hC, hb⟩ := waveTail_integrable_and_L1_bound (μ := μ) ha hzero hs 0
-  exact complexConvolution_integrable_ae (hb T h hT₀ hT₁ hh hh₁).1 hf hp hp_top
 
-/-- Uniform rapid-decay operator norm of the off-cone tail on every finite
-`Lᵖ`, including the critical exponent used in the transfer argument. -/
-theorem waveTail_convolution_eLpNorm_bound {a : E → ℂ}
-    (ha : ContDiff ℝ ∞ a) (hzero : (0 : E) ∉ tsupport a)
-    (hs : HasCompactSupport a) (N : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (T h : ℝ), 0 ≤ T → T ≤ 2 → 0 < h → h ≤ 1 →
-      ∀ (f : E → ℂ) (p : ℝ≥0∞), 1 ≤ p → p ≠ ⊤ → MemLp f p μ →
-        MemLp (complexConvolution (waveTail μ a h T) f μ) p μ ∧
-        eLpNorm (complexConvolution (waveTail μ a h T) f μ) p μ ≤
-          ENNReal.ofReal (C * h ^ N) * eLpNorm f p μ := by
-  obtain ⟨C, hC, hb⟩ := waveTail_integrable_and_L1_bound (μ := μ) ha hzero hs N
-  refine ⟨C, hC, ?_⟩
-  intro T h hT₀ hT₁ hh hh₁ f p hp hp_top hf
-  obtain ⟨hint, hnorm⟩ := hb T h hT₀ hT₁ hh hh₁
-  refine ⟨memLp_complexConvolution hint hf hp hp_top, ?_⟩
-  apply (eLpNorm_complexConvolution_le hint.aestronglyMeasurable
-    hf.aestronglyMeasurable hp hp_top).trans
-  apply mul_le_mul' ?_ le_rfl
-  have heq := (memLp_one_iff_integrable.mpr hint).eLpNorm_eq_integral_rpow_norm
-    one_ne_zero ENNReal.one_ne_top
-  simp only [ENNReal.toReal_one, Real.rpow_one, inv_one] at heq
-  rw [heq]
-  exact ENNReal.ofReal_le_ofReal hnorm
 
 end WaveTail
 
@@ -1179,70 +767,9 @@ theorem continuous_semiclassicalWaveKernel_spacetime {a : E → ℂ}
     unfold oscillation euclideanWavePhase
     fun_prop
 
-omit [FiniteDimensional ℝ E] in
-theorem measurable_waveTail_spacetime {a : E → ℂ}
-    (ha : Continuous a) (hs : HasCompactSupport a) (h : ℝ) :
-    Measurable (fun q : ℝ × E => waveTail μ a h q.1 q.2) := by
-  have heq : (fun q : ℝ × E => waveTail μ a h q.1 q.2) =
-      {q : ℝ × E | 3 ≤ ‖q.2‖}.indicator
-        (fun q => semiclassicalWaveKernel μ a h q.1 q.2) := by
-    funext q
-    by_cases hq : 3 ≤ ‖q.2‖ <;> simp [waveTail, Set.indicator, hq]
-  rw [heq]
-  apply (continuous_semiclassicalWaveKernel_spacetime ha hs h).measurable.indicator
-  exact measurableSet_le measurable_const (measurable_norm.comp measurable_snd)
 
-theorem stronglyMeasurable_waveTail_convolution_spacetime_of_measurable {a f : E → ℂ}
-    (ha : Continuous a) (hs : HasCompactSupport a) (h : ℝ) (hf : Measurable f) :
-    StronglyMeasurable (fun q : ℝ × E => complexConvolution (waveTail μ a h q.1) f μ q.2) := by
-  have hm : StronglyMeasurable (fun q : (ℝ × E) × E =>
-      waveTail μ a h q.1.1 q.2 * f (q.1.2 - q.2)) := by
-    apply Measurable.stronglyMeasurable
-    exact ((measurable_waveTail_spacetime ha hs h).comp
-      ((measurable_fst.comp measurable_fst).prodMk measurable_snd)).mul
-      (hf.comp ((measurable_snd.comp measurable_fst).sub measurable_snd))
-  exact hm.integral_prod_right'
 
-theorem stronglyMeasurable_waveTail_convolution_spacetime {a f : E → ℂ}
-    (ha : Continuous a) (hs : HasCompactSupport a) (h : ℝ)
-    (hf : AEStronglyMeasurable f μ) :
-    StronglyMeasurable (fun q : ℝ × E => complexConvolution (waveTail μ a h q.1) f μ q.2) := by
-  have heq : (fun q : ℝ × E => complexConvolution (waveTail μ a h q.1) f μ q.2) =
-      (fun q : ℝ × E => complexConvolution (waveTail μ a h q.1) (hf.mk f) μ q.2) := by
-    funext q
-    exact congrFun (convolution_congr (ContinuousLinearMap.mul ℂ ℂ)
-      (Filter.EventuallyEq.rfl : waveTail μ a h q.1 =ᵐ[μ] waveTail μ a h q.1) hf.ae_eq_mk) q.2
-  rw [heq]
-  exact stronglyMeasurable_waveTail_convolution_spacetime_of_measurable ha hs h
-    hf.stronglyMeasurable_mk.measurable
 
-/-- The full space-time version on `[1,2]` of the negligible far-input
-operator estimate used in the Euclidean transfer. -/
-theorem waveTail_convolution_spacetime_bound {a : E → ℂ}
-    (ha : ContDiff ℝ ∞ a) (hzero : (0 : E) ∉ tsupport a)
-    (hs : HasCompactSupport a) (N : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → h ≤ 1 →
-      ∀ (f : E → ℂ) (p : ℝ≥0∞), 1 ≤ p → p ≠ ⊤ → MemLp f p μ →
-        MemLp (fun q : ℝ × E => complexConvolution (waveTail μ a h q.1) f μ q.2)
-          p ((volume.restrict (Set.Icc (1 : ℝ) 2)).prod μ) ∧
-        eLpNorm (fun q : ℝ × E => complexConvolution (waveTail μ a h q.1) f μ q.2)
-          p ((volume.restrict (Set.Icc (1 : ℝ) 2)).prod μ) ≤
-          ENNReal.ofReal (C * h ^ N) * eLpNorm f p μ := by
-  obtain ⟨C, hC, hb⟩ := waveTail_convolution_eLpNorm_bound (μ := μ) ha hzero hs N
-  refine ⟨C, hC, ?_⟩
-  intro h hh hh₁ f p hp hp_top hf
-  have hp₀ : p ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one hp)
-  have hbound : eLpNorm (fun q : ℝ × E => complexConvolution (waveTail μ a h q.1) f μ q.2)
-      p ((volume.restrict (Set.Icc (1 : ℝ) 2)).prod μ) ≤
-      ENNReal.ofReal (C * h ^ N) * eLpNorm f p μ := by
-    apply eLpNorm_prod_le_of_slice_bound (by norm_num [Real.volume_Icc])
-      (stronglyMeasurable_waveTail_convolution_spacetime ha.continuous hs h
-        hf.aestronglyMeasurable).aestronglyMeasurable hp₀ hp_top
-    filter_upwards [ae_restrict_mem measurableSet_Icc] with T hT
-    exact (hb T h (by linarith [hT.1]) hT.2 hh hh₁ f p hp hp_top hf).2
-  exact ⟨⟨(stronglyMeasurable_waveTail_convolution_spacetime ha.continuous hs h
-        hf.aestronglyMeasurable).aestronglyMeasurable,
-      hbound.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)⟩, hbound⟩
 
 end WaveTail
 
@@ -1773,17 +1300,6 @@ noncomputable def periodicHalfWave {n : ℕ} (φ : EuclideanSpace ℝ (Fin n) �
   ∑' k : Fin n → ℤ, periodicSymbol φ h T k * UnitAddTorus.mFourierCoeff f k *
     UnitAddTorus.mFourier k x
 
-theorem summable_periodicHalfWave {n : ℕ} {φ : EuclideanSpace ℝ (Fin n) → ℂ}
-    (hs : HasCompactSupport φ) {h : ℝ} (hh : 0 < h) (T : ℝ)
-    (f : UnitAddTorus (Fin n) → ℂ) (x : UnitAddTorus (Fin n)) :
-    Summable (fun k : Fin n → ℤ => periodicSymbol φ h T k *
-      UnitAddTorus.mFourierCoeff f k * UnitAddTorus.mFourier k x) := by
-  apply summable_of_hasFiniteSupport
-  apply (finite_support_periodicSymbol hs hh T).subset
-  intro k hk
-  contrapose! hk
-  simp only [Function.mem_support, not_not] at *
-  simp [hk]
 
 theorem mFourier_sub {n : ℕ} (k : Fin n → ℤ) (x y : UnitAddTorus (Fin n)) :
     UnitAddTorus.mFourier k (x - y) =
@@ -2406,12 +1922,6 @@ def halfWaveL2 {n : ℕ} (t : ℝ) (f : WaveL2 n) : WaveL2 n :=
     ‖halfWaveL2 t f‖ = ‖f‖ := by
   simp [halfWaveL2]
 
-/-- The squared time-integrated `L²` norm on the paper's observation interval.
-This proves the zero-loss `p = 2` estimate in its iterated-norm form. -/
-theorem halfWaveL2_time_energy {n : ℕ} (f : WaveL2 n) :
-    (∫ t : ℝ in (1 : ℝ)..2, ‖halfWaveL2 t f‖ ^ 2) = ‖f‖ ^ 2 := by
-  simp only [norm_halfWaveL2, intervalIntegral.integral_const, smul_eq_mul]
-  norm_num
 
 @[simp] theorem wavePhase_zero {n : ℕ} (ξ : Space n) : wavePhase 0 ξ = 1 := by
   simp [wavePhase]
@@ -2470,9 +1980,6 @@ def halfWaveEquiv {n : ℕ} (t : ℝ) : WaveL2 n ≃ₗᵢ[ℂ] WaveL2 n :=
 @[simp] theorem halfWaveL2_zero {n : ℕ} (f : WaveL2 n) : halfWaveL2 0 f = f := by
   simp [halfWaveL2]
 
-theorem halfWaveL2_add {n : ℕ} (s t : ℝ) (f : WaveL2 n) :
-    halfWaveL2 (s + t) f = halfWaveL2 s (halfWaveL2 t f) := by
-  simp [halfWaveL2, phaseMultiply_add]
 
 end OAI.Analysis.Fourier.Wave
 end
@@ -2496,8 +2003,6 @@ open scoped RealInnerProductSpace ContDiff
 noncomputable section
 namespace OAI.Analysis.Fourier.LocalSmoothing
 
-def criticalExponent (n : ℕ) : ℝ := 2 * n / (n - 1)
-def smoothingOrder (n : ℕ) (p : ℝ) : ℝ := max 0 (((n : ℝ) - 1) / 2 - n / p)
 
 /-- The angular-frequency Fourier transform in the introduction. -/
 def angularFourier {n : ℕ} (f : Space n → ℂ) (ξ : Space n) : ℂ :=
@@ -2507,20 +2012,8 @@ def angularInverse {n : ℕ} (g : Space n → ℂ) (x : Space n) : ℂ :=
   (((2 * Real.pi) ^ n)⁻¹ : ℝ) •
     ∫ ξ, Complex.exp (Complex.I * ((inner ℝ x ξ : ℝ) : ℂ)) * g ξ
 
-/-- The exact oscillatory integral defining `U(t)` in the manuscript. -/
-def halfWaveIntegral {n : ℕ} (t : ℝ) (f : Space n → ℂ) : Space n → ℂ :=
-  angularInverse (fun ξ ↦ Complex.exp (-Complex.I * (t * ‖ξ‖ : ℝ)) *
-    angularFourier f ξ)
 
-/-- The multiplier `J^s`, with `J = (I - Δ)^(1/2)`. -/
-def besselPotential {n : ℕ} (s : ℝ) (f : Space n → ℂ) : Space n → ℂ :=
-  angularInverse (fun ξ ↦ ((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) • angularFourier f ξ)
 
-/-- The multiplier `J^s [log(2+J)]^B`. -/
-def logBesselPotential {n : ℕ} (s B : ℝ) (f : Space n → ℂ) : Space n → ℂ :=
-  angularInverse (fun ξ ↦
-    ((1 + ‖ξ‖ ^ 2) ^ (s / 2) *
-      Real.log (2 + Real.sqrt (1 + ‖ξ‖ ^ 2)) ^ B : ℝ) • angularFourier f ξ)
 
 def frequencyHalfWave {n : ℕ} (φ : Space n → ℂ) (h t : ℝ)
     (f : Space n → ℂ) : Space n → ℂ :=
@@ -2530,43 +2023,8 @@ def frequencyHalfWave {n : ℕ} (φ : Space n → ℂ) (h t : ℝ)
 def observationMeasure (n : ℕ) : Measure (Space n × ℝ) :=
   volume.prod (volume.restrict (Set.Icc 1 2))
 
-/-- Theorem `thm:local-smoothing`, including the zero-loss `p=2` case.
-No local-smoothing estimate is included as a hypothesis. -/
-def EuclideanLocalSmoothing : Prop :=
-  ∀ n : ℕ, 2 ≤ n → ∀ p ε : ℝ, 2 ≤ p → (0 < ε ∨ (p = 2 ∧ ε = 0)) →
-    ∃ C : ℝ, 0 < C ∧ ∀ f : SchwartzMap (Space n) ℂ,
-      MemLp (besselPotential (smoothingOrder n p + ε) f) (ENNReal.ofReal p) ∧
-      MemLp (fun z : Space n × ℝ ↦ halfWaveIntegral z.2 f z.1)
-        (ENNReal.ofReal p) (observationMeasure n) ∧
-      eLpNorm (fun z : Space n × ℝ ↦ halfWaveIntegral z.2 f z.1)
-        (ENNReal.ofReal p) (observationMeasure n) ≤
-      ENNReal.ofReal C *
-        eLpNorm (besselPotential (smoothingOrder n p + ε) f) (ENNReal.ofReal p) volume
 
-/-- Theorem `thm:main`, with compactly supported smooth cutoffs away from zero. -/
-def LogarithmicRefinement : Prop :=
-  ∀ n : ℕ, 2 ≤ n → ∀ φ : Space n → ℂ,
-    ContDiff ℝ ∞ φ → HasCompactSupport φ → 0 ∉ tsupport φ →
-    ∃ C : ℝ, 0 < C ∧ ∀ h : ℝ, 0 < h → h ≤ 1 →
-      ∀ f : SchwartzMap (Space n) ℂ,
-      MemLp (fun z : Space n × ℝ ↦ frequencyHalfWave φ h z.2 f z.1)
-        (ENNReal.ofReal (criticalExponent n)) (observationMeasure n) ∧
-      eLpNorm (fun z : Space n × ℝ ↦ frequencyHalfWave φ h z.2 f z.1)
-        (ENNReal.ofReal (criticalExponent n)) (observationMeasure n) ≤
-      ENNReal.ofReal (C * (1 + Real.log (1 / h)) ^ (2 * n + 5)) *
-        eLpNorm f (ENNReal.ofReal (criticalExponent n)) volume
 
-/-- Corollary `cor:log-sobolev`. -/
-def LogarithmicSobolev : Prop :=
-  ∀ n : ℕ, 2 ≤ n → ∀ p B : ℝ, 2 < p → 2 * n + 6 < B →
-    ∃ C : ℝ, 0 < C ∧ ∀ f : SchwartzMap (Space n) ℂ,
-      MemLp (logBesselPotential (smoothingOrder n p) B f) (ENNReal.ofReal p) ∧
-      MemLp (fun z : Space n × ℝ ↦ halfWaveIntegral z.2 f z.1)
-        (ENNReal.ofReal p) (observationMeasure n) ∧
-      eLpNorm (fun z : Space n × ℝ ↦ halfWaveIntegral z.2 f z.1)
-        (ENNReal.ofReal p) (observationMeasure n) ≤
-      ENNReal.ofReal C *
-        eLpNorm (logBesselPotential (smoothingOrder n p) B f) (ENNReal.ofReal p) volume
 
 end OAI.Analysis.Fourier.LocalSmoothing
 end
@@ -2654,17 +2112,6 @@ theorem frequencyHalfWave_eq_integral_kernel {n : ℕ}
       filter_upwards [] with Y
       exact hinner Y
 
-theorem frequencyHalfWave_eq_complexConvolution {n : ℕ}
-    {φ : EuclideanSpace ℝ (Fin n) → ℂ} (hφ : Continuous φ) (hs : HasCompactSupport φ)
-    {h : ℝ} (hh : 0 < h) (T : ℝ) {f : EuclideanSpace ℝ (Fin n) → ℂ}
-    (hf : Integrable f) (X : EuclideanSpace ℝ (Fin n)) :
-    OAI.Analysis.Fourier.LocalSmoothing.frequencyHalfWave φ h T f X = (((2 * Real.pi : ℝ) : ℂ) ^ n)⁻¹ *
-      complexConvolution (semiclassicalWaveKernel volume φ h T) f volume X := by
-  rw [(frequencyHalfWave_eq_integral_kernel hφ hs hh T hf X).2]
-  congr 1
-  simpa only [complexConvolution, sub_sub_cancel] using
-    (integral_sub_left_eq_self
-      (fun Y => semiclassicalWaveKernel volume φ h T (X - Y) * f Y) volume X).symm
 
 end OAI.Analysis.Fourier.WavePackets
 end
@@ -3043,27 +2490,7 @@ theorem measurableSet_translatedCube (n : ℕ) (r : ℝ) (k : Fin n → ℤ) :
     MeasurableSet (translatedCube n r k) :=
   (measurableSet_coordinateCube n r).preimage (by fun_prop)
 
-theorem exists_translatedCube (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
-    ∃ k : Fin n → ℤ, x ∈ translatedCube n (1 / 2) k := by
-  refine ⟨fun i => ⌊x i + 1 / 2⌋, ?_⟩
-  intro i
-  change |x i - (⌊x i + 1 / 2⌋ : ℝ)| ≤ 1 / 2
-  have h₁ := Int.floor_le (x i + 1 / 2)
-  have h₂ := Int.lt_floor_add_one (x i + 1 / 2)
-  exact abs_le.mpr ⟨by linarith, by linarith⟩
 
-theorem lintegral_le_tsum_translatedCube {n : ℕ}
-    {u : EuclideanSpace ℝ (Fin n) → ℝ≥0∞} (hu : Measurable u) :
-    (∫⁻ x, u x) ≤ ∑' k : Fin n → ℤ, ∫⁻ x in translatedCube n (1 / 2) k, u x := by
-  simp_rw [← lintegral_indicator (measurableSet_translatedCube n (1 / 2) _)]
-  rw [← lintegral_tsum fun k => (hu.indicator (measurableSet_translatedCube n (1 / 2) k)).aemeasurable]
-  apply lintegral_mono
-  intro x
-  obtain ⟨k, hk⟩ := exists_translatedCube n x
-  calc
-    u x = (translatedCube n (1 / 2) k).indicator u x := (Set.indicator_of_mem hk _).symm
-    _ ≤ ∑' j : Fin n → ℤ, (translatedCube n (1 / 2) j).indicator u x :=
-      ENNReal.le_tsum (f := fun j => (translatedCube n (1 / 2) j).indicator u x) k
 
 theorem enlarged_cube_multiplicity {n : ℕ} (x : EuclideanSpace ℝ (Fin n)) (a : ℝ≥0∞) :
     (∑' k : Fin n → ℤ, (translatedCube n 5 k).indicator (fun _ => a) x) ≤
@@ -3106,24 +2533,6 @@ noncomputable def cubeSpacetimeMeasure (n : ℕ) (k : Fin n → ℤ) :
     Measure (ℝ × EuclideanSpace ℝ (Fin n)) :=
   (volume.restrict (Set.Icc (1 : ℝ) 2)).prod (volume.restrict (translatedCube n (1 / 2) k))
 
-theorem lintegral_spacetime_le_tsum_cubes {n : ℕ}
-    {u : ℝ × EuclideanSpace ℝ (Fin n) → ℝ≥0∞} (hu : Measurable u) :
-    (∫⁻ q, u q ∂(volume.restrict (Set.Icc (1 : ℝ) 2)).prod volume) ≤
-      ∑' k : Fin n → ℤ, ∫⁻ q, u q ∂cubeSpacetimeMeasure n k := by
-  rw [lintegral_prod _ hu.aemeasurable]
-  calc
-    _ ≤ ∫⁻ T in Set.Icc (1 : ℝ) 2,
-        ∑' k : Fin n → ℤ, ∫⁻ X in translatedCube n (1 / 2) k, u (T, X) := by
-      apply lintegral_mono
-      intro T
-      exact lintegral_le_tsum_translatedCube (hu.comp (measurable_const.prodMk measurable_id))
-    _ = _ := by
-      rw [lintegral_tsum]
-      · congr 1
-        funext k
-        exact (lintegral_prod _ hu.aemeasurable).symm
-      · intro k
-        exact (hu.lintegral_prod_right').aemeasurable
 
 theorem eLpNorm_rpow_eq_lintegral {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {f : α → ℂ} {p : ℝ≥0∞} (hp0 : p ≠ 0) (hptop : p ≠ ⊤)
@@ -3132,42 +2541,6 @@ theorem eLpNorm_rpow_eq_lintegral {α : Type*} [MeasurableSpace α]
   rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hptop, ← ENNReal.rpow_mul]
   simp [ENNReal.toReal_ne_zero.mpr ⟨hp0, hptop⟩]
 
-/-- Cubewise `Lᵖ` estimates glue globally with the explicit overlap constant
-`11^(n/p)`. No partition-of-unity or unproved overlap hypothesis is needed. -/
-theorem eLpNorm_le_of_cube_bounds {n : ℕ}
-    {u : ℝ × EuclideanSpace ℝ (Fin n) → ℂ} (hu : Measurable u)
-    {f : EuclideanSpace ℝ (Fin n) → ℂ} (hf : Measurable f)
-    {p : ℝ≥0∞} (hp0 : p ≠ 0) (hptop : p ≠ ⊤) (A : ℝ≥0∞)
-    (hlocal : ∀ k : Fin n → ℤ, eLpNorm u p (cubeSpacetimeMeasure n k) ≤
-      A * eLpNorm f p (volume.restrict (translatedCube n 5 k))) :
-    eLpNorm u p ((volume.restrict (Set.Icc (1 : ℝ) 2)).prod volume) ≤
-      A * ((11 : ℝ≥0∞) ^ n) ^ (1 / p.toReal) * eLpNorm f p volume := by
-  have hp : 0 < p.toReal := ENNReal.toReal_pos hp0 hptop
-  have hi : (∫⁻ q, ‖u q‖ₑ ^ p.toReal ∂(volume.restrict (Set.Icc (1 : ℝ) 2)).prod volume) ≤
-      A ^ p.toReal * ((11 : ℝ≥0∞) ^ n * ∫⁻ x, ‖f x‖ₑ ^ p.toReal) := by
-    calc
-      _ ≤ ∑' k : Fin n → ℤ, ∫⁻ q, ‖u q‖ₑ ^ p.toReal ∂cubeSpacetimeMeasure n k :=
-        lintegral_spacetime_le_tsum_cubes (hu.enorm.pow_const _)
-      _ ≤ ∑' k : Fin n → ℤ,
-          A ^ p.toReal * ∫⁻ x in translatedCube n 5 k, ‖f x‖ₑ ^ p.toReal := by
-        apply ENNReal.tsum_le_tsum
-        intro k
-        have he := ENNReal.rpow_le_rpow (hlocal k) hp.le
-        rw [eLpNorm_rpow_eq_lintegral hp0 hptop hu.aestronglyMeasurable,
-          ENNReal.mul_rpow_of_nonneg _ _ hp.le,
-          eLpNorm_rpow_eq_lintegral hp0 hptop hf.aestronglyMeasurable] at he
-        exact he
-      _ = A ^ p.toReal * ∑' k : Fin n → ℤ,
-          ∫⁻ x in translatedCube n 5 k, ‖f x‖ₑ ^ p.toReal := ENNReal.tsum_mul_left
-      _ ≤ _ := mul_le_mul_right
-        (tsum_lintegral_enlargedCube_le (hf.enorm.pow_const _)) _
-  have hroot := ENNReal.rpow_le_rpow hi (show 0 ≤ 1 / p.toReal by positivity)
-  rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
-    ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
-    mul_one_div_cancel hp.ne', ENNReal.rpow_one] at hroot
-  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hptop,
-    eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hptop]
-  simpa only [mul_assoc] using hroot
 
 end OAI.Analysis.Fourier.WavePackets
 end

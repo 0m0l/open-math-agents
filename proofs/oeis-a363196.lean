@@ -1,15 +1,9 @@
 import OMAStatements.S_oeis_a363196
 import Mathlib
 
-/-!
-Proof of the A363196 conjecture: `a n = -1` iff `n = 1`.
-- `n = 1`: `3^k mod 100` has period 20 (`3^20 ≡ 1 mod 100`), and none of the 20 residues has tens digit 7 together
-  with a units digit other than 7. Digits 0 and 1 of `x` depend only on `x mod 100` (`digit_mod`).
-- `n = 0, 2, 3`: `k = 3, 6, 37`.
-- `n = k + 4`: `81^125 ≡ 1 + 10^4 (mod 10^5)` lifts, by `(1 + z)^s = 1 + s*z + z^2*Q` with `s = 10`, to
-  `81^(125*10^k) ≡ 1 + 10^(k+4) (mod 10^(k+5))`; then `3^(3500*10^k) = (81^(125*10^k))^7 ≡ 1 + 7*10^(k+4)
-  (mod 10^(k+5))` (the same identity with `s = 7`), and the rightmost 7 of `1 + 7*10^n` is at the `10^n` position.
--/
+/-! Robert Israel's A363196, statement PR #24686 and first proof PR #24692.
+We retain the modular digit test and the period-20 obstruction from that proof.
+Starting the lift at 70001 permits the digit 7 to propagate in one induction. -/
 
 namespace OMA.A363196Proof
 
@@ -18,28 +12,19 @@ open OMA.S_oeis_a363196
 /-- The definition in terms of `x / 10^i % 10`. -/
 theorem R_iff (x n : ℕ) :
     RightmostSevenAt x n ↔ x / 10 ^ n % 10 = 7 ∧ ∀ i < n, x / 10 ^ i % 10 ≠ 7 := by
-  have key : ∀ i, (Nat.digits 10 x).getD i 0 = x / 10 ^ i % 10 :=
-    fun i => Nat.getD_digits x i (by norm_num)
-  unfold RightmostSevenAt
-  simp only [key]
+  simp only [RightmostSevenAt, Nat.getD_digits _ _ (by decide : 2 ≤ 10)]
 
-/-- The digit at index `i ≤ n` depends only on `x mod 10^(n+1)`. -/
-theorem digit_mod (x n i : ℕ) (hi : i ≤ n) : x / 10 ^ i % 10 = x % 10 ^ (n + 1) / 10 ^ i % 10 := by
-  have h : 10 ^ (n + 1) = 10 ^ i * 10 ^ (n + 1 - i) := by
-    rw [← pow_add]; congr 1; omega
-  have hd : (10 : ℕ) ∣ 10 ^ (n + 1 - i) := dvd_pow_self 10 (by omega)
-  rw [h, Nat.mod_mul_right_div_self, Nat.mod_mod_of_dvd _ hd]
+private theorem digit_eq {x y i : ℕ} (h : x ≡ y [MOD 10^(i+1)]) :
+    x / 10^i % 10 = y / 10^i % 10 := by
+  rw [← Nat.mod_mul_right_div_self, ← Nat.mod_mul_right_div_self y]
+  exact congrArg (· / 10^i) h
 
-theorem R_congr {x y n : ℕ} (h : x % 10 ^ (n + 1) = y % 10 ^ (n + 1)) :
+private theorem R_congr {x y n : ℕ} (h : x ≡ y [MOD 10^(n+1)]) :
     RightmostSevenAt x n ↔ RightmostSevenAt y n := by
-  have key : ∀ i ≤ n, x / 10 ^ i % 10 = y / 10 ^ i % 10 := fun i hi => by
-    rw [digit_mod x n i hi, digit_mod y n i hi, h]
-  rw [R_iff, R_iff, key n le_rfl]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun i hi => by rw [← key i hi.le]; exact h2 i hi⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun i hi => by rw [key i hi.le]; exact h2 i hi⟩
+  have eq (i : ℕ) (hi : i ≤ n) : x / 10^i % 10 = y / 10^i % 10 :=
+    digit_eq (h.of_dvd (pow_dvd_pow _ (by omega)))
+  rw [R_iff, R_iff, eq n le_rfl]
+  grind
 
 theorem pow3_mod100 (k : ℕ) : 3 ^ k % 100 = 3 ^ (k % 20) % 100 := by
   conv_lhs => rw [← Nat.div_add_mod k 20, pow_add, pow_mul]
@@ -55,39 +40,6 @@ theorem not_one (k : ℕ) : ¬ RightmostSevenAt (3 ^ k) 1 := by
   have key : ∀ r < 20, ¬ (3 ^ r / 10 ^ 1 % 10 = 7 ∧ ∀ i < 1, 3 ^ r / 10 ^ i % 10 ≠ 7) := by decide
   exact key _ (Nat.mod_lt _ (by norm_num))
 
-theorem w0 : RightmostSevenAt (3 ^ 3) 0 := (R_iff _ _).2 (by decide)
-
-theorem w2 : RightmostSevenAt (3 ^ 6) 2 := (R_iff _ _).2 (by decide)
-
-theorem w3 : RightmostSevenAt (3 ^ 37) 3 := (R_iff _ _).2 (by decide)
-
-/-- `(1 + z)^s ≡ 1 + s*z (mod z^2)`. -/
-theorem binom (z : ℤ) (s : ℕ) : ∃ Q : ℤ, (1 + z) ^ s = 1 + (s : ℤ) * z + z ^ 2 * Q := by
-  induction s with
-  | zero => exact ⟨0, by simp⟩
-  | succ s ih =>
-    obtain ⟨Q, hQ⟩ := ih
-    refine ⟨s + Q + z * Q, ?_⟩
-    rw [pow_succ, hQ]
-    push_cast
-    ring
-
-/-- `81^(125*10^k) ≡ 1 + 10^(k+4) (mod 10^(k+5))`. -/
-theorem lift (k : ℕ) : ∃ e : ℤ, (81 : ℤ) ^ (125 * 10 ^ k) = 1 + 10 ^ (k + 4) + e * 10 ^ (k + 5) := by
-  induction k with
-  | zero => exact ⟨((81 : ℤ) ^ 125 - 10001) / 10 ^ 5, by norm_num⟩
-  | succ k ih =>
-    obtain ⟨e, he⟩ := ih
-    obtain ⟨Q, hQ⟩ := binom ((1 + 10 * e) * 10 ^ (k + 4)) 10
-    refine ⟨e + (1 + 10 * e) ^ 2 * 10 ^ (k + 2) * Q, ?_⟩
-    have h1 : (81 : ℤ) ^ (125 * 10 ^ (k + 1)) = ((81 : ℤ) ^ (125 * 10 ^ k)) ^ 10 := by
-      rw [← pow_mul]; congr 1; ring
-    have h2 : (81 : ℤ) ^ (125 * 10 ^ k) = 1 + (1 + 10 * e) * 10 ^ (k + 4) := by
-      rw [he]; ring
-    rw [h1, h2, hQ]
-    push_cast
-    ring
-
 /-- The rightmost 7 of `1 + 7*10^n` (`n ≥ 1`) is at the `10^n` position. -/
 theorem target (n : ℕ) (hn : 1 ≤ n) : RightmostSevenAt (1 + 7 * 10 ^ n) n := by
   rw [R_iff]
@@ -99,65 +51,50 @@ theorem target (n : ℕ) (hn : 1 ≤ n) : RightmostSevenAt (1 + 7 * 10 ^ n) n :=
     have h0 : 1 / 10 ^ n = 0 := Nat.div_eq_of_lt (by omega)
     omega
   · intro i hi
-    have hsplit : 1 + 7 * 10 ^ n = 1 + 10 * (7 * 10 ^ (n - i - 1)) * 10 ^ i := by
-      have hp : 10 ^ n = 10 ^ i * 10 * 10 ^ (n - i - 1) := by
-        rw [← pow_succ, ← pow_add]; congr 1; omega
-      rw [hp]; ring
-    rw [hsplit, Nat.add_mul_div_right _ _ (by positivity : 0 < 10 ^ i), Nat.add_mul_mod_self_left]
+    have h : 1 + 7*10^n ≡ 1 [MOD 10^n] := Nat.add_mul_modulus_modEq_iff.mpr .rfl
+    rw [digit_eq (i := i) (h.of_dvd (pow_dvd_pow _ hi))]
     have h1 : 1 / 10 ^ i % 10 ≤ 1 := (Nat.mod_le _ _).trans (Nat.div_le_self 1 _)
     exact ne_of_lt (lt_of_le_of_lt h1 (by norm_num))
 
-/-- `n = k + 4`: `k = 3500 * 10^k` works. -/
-theorem large (k : ℕ) : RightmostSevenAt (3 ^ (3500 * 10 ^ k)) (k + 4) := by
-  obtain ⟨e, he⟩ := lift k
-  obtain ⟨Q, hQ⟩ := binom ((1 + 10 * e) * 10 ^ (k + 4)) 7
-  have h3 : (3 : ℤ) ^ (3500 * 10 ^ k) = ((81 : ℤ) ^ (125 * 10 ^ k)) ^ 7 := by
-    rw [← pow_mul, show (81 : ℤ) = 3 ^ 4 by norm_num, ← pow_mul]
-    congr 1
-    ring
-  have h2 : (81 : ℤ) ^ (125 * 10 ^ k) = 1 + (1 + 10 * e) * 10 ^ (k + 4) := by
-    rw [he]; ring
-  have hfin : (3 : ℤ) ^ (3500 * 10 ^ k) =
-      1 + 7 * 10 ^ (k + 4) + 10 ^ (k + 5) * (7 * e + (1 + 10 * e) ^ 2 * 10 ^ (k + 3) * Q) := by
-    rw [h3, h2, hQ]
-    push_cast
-    ring
-  have hmod : 3 ^ (3500 * 10 ^ k) % 10 ^ (k + 4 + 1) = (1 + 7 * 10 ^ (k + 4)) % 10 ^ (k + 4 + 1) := by
-    have hm : 1 + 7 * 10 ^ (k + 4) ≡ 3 ^ (3500 * 10 ^ k) [MOD 10 ^ (k + 4 + 1)] := by
-      rw [Nat.modEq_iff_dvd]
-      push_cast
-      exact ⟨7 * e + (1 + 10 * e) ^ 2 * 10 ^ (k + 3) * Q, by linear_combination hfin⟩
-    exact hm.symm
-  rw [R_congr hmod]
-  exact target (k + 4) (by omega)
 
-theorem cast_ne_neg_one (m : ℕ) : (m : ℤ) ≠ -1 := by omega
-
-theorem a_eq_neg_one_iff (n : ℕ) : a n = -1 ↔ ¬ ∃ k, RightmostSevenAt (3 ^ k) n := by
-  by_cases h : ∃ k, RightmostSevenAt (3 ^ k) n
-  · unfold a
-    rw [dif_pos h]
-    exact ⟨fun h' => absurd h' (cast_ne_neg_one _), fun h' => absurd h h'⟩
-  · unfold a
-    rw [dif_neg h]
-    exact ⟨fun _ => h, fun _ => rfl⟩
-
-theorem exists_k (n : ℕ) (hn : n ≠ 1) : ∃ k, RightmostSevenAt (3 ^ k) n := by
-  rcases (by omega : n = 0 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n) with h | h | h | h
-  · subst h; exact ⟨3, w0⟩
-  · subst h; exact ⟨6, w2⟩
-  · subst h; exact ⟨37, w3⟩
-  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-    exact ⟨_, large k⟩
+/-- A power ending in 7, then zeros, then 1 lifts to the same pattern
+with one more zero by taking its tenth power. -/
+private theorem lift (j : ℕ) : ∃ k : ℕ, ∃ e : ℤ,
+    (3 : ℤ)^k = 1 + (7 + 10*e) * 10^(j+4) := by
+  induction j with
+  | zero =>
+    exact ⟨3500, (3^3500 : ℤ) / 100000, by decide +kernel⟩
+  | succ j ih =>
+    obtain ⟨k, e, he⟩ := ih
+    let a := (7 + 10*e) * 10^(j+4)
+    obtain ⟨q, hq⟩ := sq_dvd_add_pow_sub_sub a (1 : ℤ) 10
+    norm_num only [one_pow, Nat.cast_ofNat] at hq
+    refine ⟨k*10, e + (7 + 10*e)^2 * 10^(j+2) * q, ?_⟩
+    rw [pow_mul, he]
+    dsimp [a] at hq
+    linear_combination (norm := ring_nf) hq
 
 end OMA.A363196Proof
 
+open OMA.A363196Proof OMA.S_oeis_a363196 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a363196.main := by
   intro n
-  rw [OMA.A363196Proof.a_eq_neg_one_iff]
-  constructor
-  · intro h
+  by_cases h : ∃ k : ℕ, RightmostSevenAt (3 ^ k) n
+  · obtain ⟨k, hk⟩ := h
+    have hn : n ≠ 1 := fun e => not_one k (e ▸ hk)
+    simp [a, dif_pos (show ∃ k, RightmostSevenAt (3 ^ k) n from ⟨k, hk⟩), hn]
+  · simp only [a, dif_neg h, true_iff]
     by_contra hn
-    exact h (OMA.A363196Proof.exists_k n hn)
-  · rintro rfl ⟨k, hk⟩
-    exact OMA.A363196Proof.not_one k hk
+    apply h
+    match n with
+    | 0 => exact ⟨3, (R_iff _ _).2 (by decide)⟩
+    | 1 => contradiction
+    | 2 => exact ⟨6, (R_iff _ _).2 (by decide)⟩
+    | 3 => exact ⟨37, (R_iff _ _).2 (by decide)⟩
+    | j+4 =>
+      obtain ⟨k, e, he⟩ := lift j
+      have hm : 1 + 7*10^(j+4) ≡ 3^k [MOD 10^(j+4+1)] := by
+        rw [Nat.modEq_iff_dvd]
+        push_cast
+        exact ⟨e, by rw [he]; ring⟩
+      exact ⟨k, (R_congr hm).1 (target _ (by omega))⟩

@@ -1,94 +1,75 @@
 import OMAStatements.S_mo_397650
+import Mathlib
 
 open OMA.S_mo_397650
 
-def profileCount {n k : ℕ} (f : Fin n → Profile k) (p : Profile k) : ℕ :=
-  Fintype.card {x : Fin n // f x = p}
+def OMA.cnt {n k : ℕ} (s : Fin n → Profile k) (p : Profile k) : ℕ :=
+  ∑ x, if s x = p then 1 else 0
 
-theorem sumProfiles {n k : ℕ} (f : Fin n → Profile k) (g : Profile k → ℕ) :
-    (∑ x, g (f x)) = ∑ p, profileCount f p * g p := by
-  calc
-    (∑ x, g (f x)) = ∑ p, ∑ x : {x : Fin n // f x = p}, g (f x.1) :=
-      (Fintype.sum_fiberwise f _).symm
-    _ = ∑ p, profileCount f p * g p := by
-      apply Finset.sum_congr rfl
-      intro p _
-      have h (x : {x : Fin n // f x = p}) : g (f x.1) = g p := congrArg g x.2
-      simp_rw [h]
-      simp [profileCount]
+theorem OMA.regroup {n k : ℕ} (s : Fin n → Profile k) (f : Profile k → ℕ) :
+    ∑ x, f (s x) = ∑ p, OMA.cnt s p * f p := by
+  simp only [OMA.cnt, Finset.sum_mul, ite_mul, one_mul, zero_mul]
+  rw [Finset.sum_comm]
+  simp [Finset.sum_ite_eq]
 
-theorem profilesTotal {n k : ℕ} (f : Fin n → Profile k) :
-    (∑ p, profileCount f p) = n := by
-  simpa using (sumProfiles f (fun _ => 1)).symm
+theorem OMA.cnt_sum {n k : ℕ} (s : Fin n → Profile k) : ∑ p, OMA.cnt s p = n := by
+  have := OMA.regroup s (fun _ => 1)
+  simpa using this.symm
 
-theorem profilesAttendance {n k : ℕ} (f : Fin n → Profile k) (d : Fin k) :
-    attendance f d = countAttendance (profileCount f) d := by
+theorem OMA.att {n k : ℕ} (s : Fin n → Profile k) (d : Fin k) :
+    attendance s d = countAttendance (OMA.cnt s) d := by
   unfold attendance countAttendance
-  rw [sumProfiles f (fun p => if p d then 1 else 0)]
+  rw [OMA.regroup s (fun p => if p d then 1 else 0)]
   simp [mul_ite]
 
-theorem profilesMeetings {n k : ℕ} (f : Fin n → Profile k) :
-    meetingCount f = countMeetings (profileCount f) := by
-  have hp :
-      (∑ x : Fin n, ∑ y : Fin n, meets (f x) (f y)) =
-        ∑ p, ∑ q, profileCount f p * profileCount f q * meets p q := by
-    calc
-      (∑ x : Fin n, ∑ y : Fin n, meets (f x) (f y)) =
-          ∑ x : Fin n, ∑ q, profileCount f q * meets (f x) q := by
-        apply Finset.sum_congr rfl
-        intro x _
-        exact sumProfiles f (meets (f x))
-      _ = ∑ p, profileCount f p * (∑ q, profileCount f q * meets p q) :=
-        sumProfiles f (fun p => ∑ q, profileCount f q * meets p q)
-      _ = _ := by simp [Finset.mul_sum, mul_assoc]
-  have hd :
-      (∑ x : Fin n, ∑ y : Fin n, meets (f x) (f y)) =
-        meetingCount f + ∑ x : Fin n, meets (f x) (f x) := by
-    have hs (x y : Fin n) : meets (f x) (f y) =
-        (if x = y then 0 else meets (f x) (f y)) +
-          (if y = x then meets (f x) (f x) else 0) := by
-      by_cases h : x = y <;> simp [h, eq_comm (a := y)]
-    unfold meetingCount
-    calc
-      _ = ∑ x : Fin n, ∑ y : Fin n,
-          ((if x = y then 0 else meets (f x) (f y)) +
-            (if y = x then meets (f x) (f x) else 0)) := by
-        apply Finset.sum_congr rfl
-        intro x _
-        exact Finset.sum_congr rfl fun y _ => hs x y
-      _ = _ := by simp [Finset.sum_add_distrib]
-  unfold countMeetings
-  rw [← hp, hd, ← sumProfiles f (fun p => meets p p)]
-  simp
-
-theorem realizeProfiles {n k : ℕ} (C : Profile k → ℕ) (hn : (∑ p, C p) = n) :
-    ∃ f : Fin n → Profile k, profileCount f = C := by
-  have hc : Fintype.card (Fin n) = Fintype.card (Σ p : Profile k, Fin (C p)) := by
-    simpa using hn.symm
-  let e := Fintype.equivOfCardEq hc
-  let f := fun x => (e x).1
-  refine ⟨f, ?_⟩
-  funext p
-  let e₁ : {x : Fin n // f x = p} ≃ {z : (Σ q : Profile k, Fin (C q)) // z.1 = p} :=
-    e.subtypeEquiv fun _ => Iff.rfl
-  let e₂ : {z : (Σ q : Profile k, Fin (C q)) // z.1 = p} ≃ Fin (C p) := {
-    toFun := fun z => z.2 ▸ z.1.2
-    invFun := fun i => ⟨⟨p, i⟩, rfl⟩
-    left_inv := by rintro ⟨⟨q, i⟩, h⟩; dsimp at h; cases h; rfl
-    right_inv := fun _ => rfl }
-  simpa [profileCount] using Fintype.card_congr (e₁.trans e₂)
+theorem OMA.mc {n k : ℕ} (s : Fin n → Profile k) :
+    meetingCount s = countMeetings (OMA.cnt s) := by
+  unfold meetingCount countMeetings
+  have hT : ∑ x, ∑ y, meets (s x) (s y) = ∑ p, ∑ q, OMA.cnt s p * OMA.cnt s q * meets p q := by
+    rw [OMA.regroup s (fun p => ∑ y, meets p (s y))]
+    apply Finset.sum_congr rfl
+    intro p _
+    rw [OMA.regroup s (fun q => meets p q), Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro q _
+    ring
+  have hD : ∑ x, meets (s x) (s x) = ∑ p, OMA.cnt s p * meets p p :=
+    OMA.regroup s (fun p => meets p p)
+  have hsplit : ∀ x, (∑ y, if x = y then 0 else meets (s x) (s y)) + meets (s x) (s x)
+      = ∑ y, meets (s x) (s y) := by
+    intro x
+    have : ∀ y, meets (s x) (s y) = (if x = y then 0 else meets (s x) (s y))
+        + (if x = y then meets (s x) (s y) else 0) := by
+      intro y; split_ifs <;> simp
+    conv_rhs => rw [Finset.sum_congr rfl (fun y _ => this y)]
+    rw [Finset.sum_add_distrib, Finset.sum_ite_eq]
+    simp
+  have htot : (∑ x, ∑ y, if x = y then 0 else meets (s x) (s y)) + ∑ x, meets (s x) (s x)
+      = ∑ x, ∑ y, meets (s x) (s y) := by
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl (fun x _ => hsplit x)
+  rw [← hT, ← hD]
+  omega
 
 theorem OMA.solution : type_of% @OMA.S_mo_397650.main := by
   intro n k m score
   constructor
-  · rintro ⟨f, hd, hs⟩
-    refine ⟨profileCount f, profilesTotal f, ?_, ?_⟩
-    · intro d
-      rw [← profilesAttendance, hd]
-    · rw [← profilesMeetings, hs]
-  · rintro ⟨C, hn, hd, hs⟩
-    obtain ⟨f, hf⟩ := realizeProfiles C hn
-    refine ⟨f, ?_, ?_⟩
-    · intro d
-      rw [profilesAttendance, hf, hd]
-    · rw [profilesMeetings, hf, hs]
+  · rintro ⟨s, hatt, hmc⟩
+    refine ⟨OMA.cnt s, OMA.cnt_sum s, fun d => ?_, ?_⟩
+    · rw [← OMA.att]; exact hatt d
+    · rw [← OMA.mc]; exact hmc
+  · rintro ⟨C, hsum, hatt, hmc⟩
+    have hcard : Fintype.card (Fin n) = Fintype.card (Σ p : Profile k, Fin (C p)) := by
+      simp [Fintype.card_sigma, hsum]
+    let e : Fin n ≃ (Σ p : Profile k, Fin (C p)) := Fintype.equivOfCardEq hcard
+    let s : Fin n → Profile k := fun x => (e x).1
+    have hc : OMA.cnt s = C := by
+      funext p
+      unfold OMA.cnt
+      rw [Equiv.sum_comp e (fun σ => if σ.1 = p then 1 else 0)]
+      rw [Fintype.sum_sigma]
+      rw [Finset.sum_eq_single p (fun q _ hq => by simp [hq]) (by simp)]
+      simp
+    refine ⟨s, fun d => ?_, ?_⟩
+    · rw [OMA.att, hc]; exact hatt d
+    · rw [OMA.mc, hc]; exact hmc

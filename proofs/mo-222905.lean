@@ -1,10 +1,7 @@
 import OMAStatements.S_mo_222905
-import Mathlib
 
 open MeasureTheory
 open scoped BigOperators
-
-namespace OMA.MO222905
 
 open OMA.S_mo_222905
 
@@ -35,16 +32,7 @@ private theorem integrable_min_family {Ω I : Type} [MeasurableSpace Ω] {μ : M
       subst s
       simpa using hc i (Finset.mem_singleton_self i)
 
-private theorem main : ∀ (Ω I : Type) [MeasurableSpace Ω] [Fintype I] [Nonempty I]
-    (μ : Measure Ω) [IsProbabilityMeasure μ] (cost : I → Ω → ℝ),
-    (∀ i, Integrable (cost i) μ) →
-    let expected := fun i => ∫ ω, cost i ω ∂μ
-    let realized := fun ω => minimumCost (fun i => cost i ω)
-    let d₁ := ∫ ω, realized ω ∂μ
-    let d₂ := minimumCost expected
-    0 ≤ d₂ - d₁ ∧
-      d₂ - d₁ ≤ ∑ i, ∫ ω, |cost i ω - expected i| ∂μ ∧
-      (d₁ = d₂ ↔ ∃ i, cost i =ᵐ[μ] realized) := by
+theorem OMA.solution : type_of% @OMA.S_mo_222905.main := by
   classical
   intro Ω I _ _ _ μ _ cost hcost
   dsimp only
@@ -92,7 +80,3 @@ private theorem main : ∀ (Ω I : Type) [MeasurableSpace Ω] [Fintype I] [Nonem
     · rintro ⟨i, hi⟩
       have he : expected i = d₁ := integral_congr_ae hi
       exact hlower.antisymm ((min_le expected i).trans_eq he)
-
-end OMA.MO222905
-
-theorem OMA.solution : type_of% @OMA.S_mo_222905.main := OMA.MO222905.main

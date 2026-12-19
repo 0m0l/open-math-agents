@@ -20,7 +20,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_327837.main := by
       rw [h, div_self hz.ne']
     have hf : f n = ∑ k ∈ s, w k * logb 2 (b k) := by
       simp only [f, w, s, b, z, ← sum_div, div_mul_eq_mul_div]
-    have hlog : logb 2 z = n := by simp [z, logb_pow, logb_self_eq_one (by norm_num : (1:ℝ) < 2)]
+    have hlog : logb 2 z = n := by simp [z, logb_pow, logb_self_eq_one one_lt_two]
     have hle (k) (hk : k ∈ s) : b k ≤ z := by
       dsimp [b,z]
       exact_mod_cast Nat.choose_le_two_pow n k
@@ -37,7 +37,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_327837.main := by
       have step (k) (hk : k ∈ s) :
           w k • log (w k)⁻¹ = w k * ((n : ℝ) - logb 2 (b k)) * log 2 := by
         rw [smul_eq_mul, log_inv, show log (w k) = log (b k) - log z from log_div (hb k hk).ne' hz.ne']
-        have h₂ : log 2 ≠ 0 := (log_pos (by norm_num : (1:ℝ) < 2)).ne'
+        have h₂ : log 2 ≠ 0 := (log_pos one_lt_two).ne'
         rw [← hlog, logb, logb]
         field_simp
         <;> ring
@@ -47,7 +47,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_327837.main := by
       rw [sum_sub_distrib, ← sum_mul, hsum, one_mul, ← hf]
     rw [he] at hj
     constructor
-    · have ht : n - f n ≤ logb 2 (n+1) := (le_div_iff₀ (log_pos (by norm_num : (1:ℝ) < 2))).mpr hj
+    · have ht : n - f n ≤ logb 2 (n+1) := (le_div_iff₀ (log_pos one_lt_two)).mpr hj
       linarith
     · rw [hf, ← hlog]
       calc
@@ -55,10 +55,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_327837.main := by
           mul_le_mul_of_nonneg_left (logb_le_logb_of_le (by norm_num) (hb k hk) (hle k hk)) (hw k hk).le
         _ = _ := by rw [← sum_mul, hsum, one_mul]
   refine ⟨bounds, ?_⟩
-  have hl : Tendsto (fun n : ℕ => logb 2 n / n) atTop (nhds 0) :=
-    (isLittleO_logb_id_atTop (b := 2)).tendsto_div_nhds_zero.comp tendsto_natCast_atTop_atTop
-  have hsmall : Tendsto (fun n : ℕ => (1 : ℝ) / n + logb 2 n / n) atTop (nhds 0) := by
-    simpa using (tendsto_const_div_atTop_nhds_zero_nat (1 : ℝ)).add hl
+  have hsmall := (tendsto_const_div_atTop_nhds_zero_nat 1).add ((isLittleO_logb_id_atTop (b := 2)).tendsto_div_nhds_zero.comp tendsto_natCast_atTop_atTop)
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le'
     (g := fun n : ℕ => 1 - (1 / (n : ℝ) + logb 2 n / n)) (h := fun _ => (1 : ℝ))
     (by simpa using tendsto_const_nhds.sub hsmall) tendsto_const_nhds
@@ -68,10 +65,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_327837.main := by
     have hb := logb_le_logb_of_le (b := (2:ℝ)) (by norm_num) (by positivity : (0:ℝ) < n+1)
       (by linarith : (n:ℝ)+1 ≤ 2*n)
     rw [logb_mul (by norm_num) hp.ne', logb_self_eq_one (by norm_num)] at hb
-    have h := (bounds n).1
     apply (le_div_iff₀ hp).2
     rw [sub_mul, one_mul, add_mul, div_mul_cancel₀ _ hp.ne', div_mul_cancel₀ _ hp.ne']
-    linarith
+    linarith [(bounds n).1]
   · filter_upwards [eventually_ge_atTop 1] with n hn
     apply (div_le_iff₀ (by exact_mod_cast (by omega : 0 < n) : (0:ℝ) < n)).2
     simpa using (bounds n).2

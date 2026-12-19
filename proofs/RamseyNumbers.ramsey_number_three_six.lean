@@ -1,1294 +1,889 @@
 import FormalConjectures.Wikipedia.RamseyNumbers
-import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib
 
 /-!
-# The exact Ramsey number R(3,6)
+# The Ramsey number R(3,6)
 
-For the lower bound, verify the first 17-vertex Ramsey graph from Brendan
-McKay's collection: https://users.cecs.anu.edu.au/~bdm/data/r36_17.g6
+A degree-sum certificate gives 45 edges as a lower bound for a counterexample on
+18 vertices. Every degree is at most five, so all degrees would have to be five.
+The finite arithmetic table records lower bounds and integer affine inequalities
+for the graphs on the nonneighbors of each vertex. Lean checks every entry.
 
-For the upper bound, follow David Cariolaro, *On the Ramsey number R(3,6)*
-(2007). An avoiding graph on 18 vertices would be 5-regular. Counting
-common neighbors forces a four-cycle and three matchings, whose local
-adjacencies contradict the same common-neighbor bound.
+The lower-bound witness and the smaller Ramsey lemmas come from the merged R1
+reduction. The regular-case proof is from its merged H2 step.
 -/
+open RamseyNumbers SimpleGraph
+namespace OMA.Ramsey36Aux
+-- A clique search branches on its least vertex, retaining only larger neighbours.
+lemma exclude_search {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (k : ℕ)
+    (cert : (Nat.rec (motive := fun _ => List (Fin n) → Bool) (fun _ => true)
+      (fun _ rec vs => vs.any fun v => rec (vs.filter fun w => decide (v < w ∧ G.Adj v w)))
+      k (List.finRange n)) = false) : G.CliqueFree k := by
+  let search := Nat.rec (motive := fun _ => List (Fin n) → Bool) (fun _ => true)
+    (fun _ rec vs => vs.any fun v => rec (vs.filter fun w => decide (v < w ∧ G.Adj v w)))
+  have found (j : ℕ) (vs : List (Fin n)) (s : Finset (Fin n)) (hs : G.IsNClique j s)
+      (hsub : ∀ x ∈ s, x ∈ vs) : search j vs = true := by
+    induction j generalizing vs s with
+    | zero => rfl
+    | succ j ih =>
+      have hne : s.Nonempty := Finset.card_pos.mp (by rw [hs.card_eq]; omega)
+      let v := s.min' hne
+      have hv : v ∈ s := s.min'_mem hne
+      change (vs.any _) = true
+      apply List.any_eq_true.mpr
+      refine ⟨v, hsub v hv, ih _ (s.erase v) (hs.erase_of_mem hv) ?_⟩
+      intro w hw
+      obtain ⟨hne, hw⟩ := Finset.mem_erase.mp hw
+      exact List.mem_filter.mpr ⟨hsub w hw, decide_eq_true
+        ⟨lt_of_le_of_ne (s.min'_le _ hw) hne.symm, hs.isClique hv hw hne.symm⟩⟩
+  intro s hs
+  have yes := found k (List.finRange n) s hs (by simp)
+  change search k (List.finRange n) = false at cert
+  simp_all
 
--- Credit: @ysanatomic
+-- First 17-vertex graph in Brendan McKay's collection of Ramsey(3,6) graphs.
+-- The table lists each vertex's larger neighbours.
+set_option maxRecDepth 50000 in
+set_option maxHeartbeats 16000000 in
+lemma seventeen_fails : ¬ IsGraphRamsey 17 3 6 := by
+  let edge (i j : ℕ) : Bool :=
+    match i with
+    | 0 => j == 9 || j == 14 || j == 15 || j == 16
+    | 1 => j == 7 || j == 11 || j == 13 || j == 16
+    | 2 => j == 8 || j == 10 || j == 12 || j == 15
+    | 3 => j == 6 || j == 8 || j == 13 || j == 15 || j == 16
+    | 4 => j == 5 || j == 7 || j == 12 || j == 14 || j == 16
+    | 5 => j == 9 || j == 10 || j == 11 || j == 13
+    | 6 => j == 10 || j == 11 || j == 12 || j == 14
+    | 7 => j == 9 || j == 10 || j == 15
+    | 8 => j == 9 || j == 11 || j == 14
+    | 9 => j == 12
+    | 10 => j == 16
+    | 11 => j == 15
+    | 12 => j == 13
+    | 13 => j == 14
+    | _ => false
+  let G : SimpleGraph (Fin 17) :=
+    { Adj := fun u v => u ≠ v ∧ edge (min u.val v.val) (max u.val v.val) = true
+      symm := ⟨fun {u v} h => ⟨h.1.symm, by simpa only [min_comm v.val u.val, max_comm v.val u.val] using h.2⟩⟩
+      loopless := ⟨fun u h => h.1 rfl⟩ }
+  let : DecidableRel G.Adj := fun u v =>
+    inferInstanceAs (Decidable (u ≠ v ∧ edge (min u.val v.val) (max u.val v.val) = true))
+  intro h
+  apply h G
+  constructor
+  · exact exclude_search G 3 (by rfl)
+  · exact exclude_search Gᶜ 6 (by rfl)
 
-open Finset SimpleGraph
+-- With no triangle and no independent k-set, each vertex has fewer than k neighbours.
+lemma degree_lt {n k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+    (hG : G.CliqueFree 3) (hc : Gᶜ.CliqueFree k) (v : Fin n) : G.degree v < k := by
+  by_contra! h
+  apply hc.mono h (G.neighborFinset v)
+  refine ⟨?_, rfl⟩
+  rw [G.coe_neighborFinset, G.isClique_compl]
+  exact G.isIndepSet_neighborSet_of_triangleFree hG v
 
-private theorem ramsey36_not_triangle {V : Type} [DecidableEq V] {G : SimpleGraph V}
-    (ht : G.CliqueFree 3) {a b c : V}
-    (hab : G.Adj a b) (hac : G.Adj a c) : ¬ G.Adj b c :=
-  fun hbc ↦ ht _ (SimpleGraph.is3Clique_triple_iff.mpr ⟨hab, hac, hbc⟩)
+-- An independent k-set among non-neighbours extends to an independent (k+1)-set.
+lemma nonneighbors_lt {n k m : ℕ} (hr : IsGraphRamsey m 3 k)
+    (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (hG : G.CliqueFree 3)
+    (hc : Gᶜ.CliqueFree (k + 1)) (v : Fin n) : Gᶜ.degree v < m := by
+  classical
+  by_contra! h
+  obtain ⟨f, hf⟩ := Function.Embedding.exists_of_card_le_finset
+    (α := Fin m) (s := Gᶜ.neighborFinset v) (by simpa using h)
+  have hv (i : Fin m) : Gᶜ.Adj v (f i) :=
+    (Gᶜ.mem_neighborFinset v (f i)).mp (hf ⟨i, rfl⟩)
+  let H := G.comap f
+  let e : H ↪g G := SimpleGraph.Embedding.comap f G
+  let ec : Hᶜ ↪g Gᶜ := SimpleGraph.Embedding.complEquiv e
+  apply hr H
+  refine ⟨CliqueFree.comap e.isContained hG, ?_⟩
+  intro t ht
+  have hs : Gᶜ.IsNClique k (t.map f) := by
+    refine ⟨?_, (Finset.card_map _).trans ht.card_eq⟩
+    intro x hx y hy hxy
+    obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp hx
+    obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hy
+    exact ec.map_adj_iff.mpr (ht.isClique hi hj (fun he => hxy (congrArg f he)))
+  apply hc _ (hs.insert (a := v) ?_)
+  intro w hw
+  obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hw
+  exact hv i
 
-private theorem ramsey36_no_three_common {V : Type} [Fintype V] [DecidableEq V]
-    {G : SimpleGraph V} [DecidableRel G.Adj]
-    (hupper : ∀ x y, x ≠ y → ¬ G.Adj x y →
-        (G.neighborFinset x ∩ G.neighborFinset y).card ≤ 2)
-    {a b c d e : V} (hab : a ≠ b) (hn : ¬ G.Adj a b)
-    (hcd : c ≠ d) (hce : c ≠ e) (hde : d ≠ e)
-    (hac : G.Adj a c) (had : G.Adj a d) (hae : G.Adj a e)
-    (hbc : G.Adj b c) (hbd : G.Adj b d) (hbe : G.Adj b e) : False := by
-  have hsub : ({c, d, e} : Finset V) ⊆ G.neighborFinset a ∩ G.neighborFinset b := by
-    intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl | rfl <;> simp [*]
-  have ht := (Finset.card_le_card hsub).trans (hupper a b hab hn)
-  simp [card_insert_of_notMem, hcd, hce, hde] at ht
-
-/-- A triangle-free graph on four vertices of degree two has two common
-neighbors in that set for each nonadjacent pair. -/
-private theorem ramsey36_no_external_common {V : Type} [Fintype V] [DecidableEq V]
-    {G : SimpleGraph V} [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3)
-    (hupper : ∀ x y, x ≠ y → ¬ G.Adj x y →
-        (G.neighborFinset x ∩ G.neighborFinset y).card ≤ 2)
-    (P : Finset V) (hP : P.card = 4)
-    (hd : ∀ p ∈ P, (G.neighborFinset p ∩ P).card = 2)
-    {p q x : V} (hp : p ∈ P) (hq : q ∈ P) (hx : x ∉ P)
-    (hpx : G.Adj p x) (hqx : G.Adj q x) : p = q := by
-  by_contra hpq
-  have hn := ramsey36_not_triangle ht hpx.symm hqx.symm
-  let R := (P.erase p).erase q
-  have hqp : q ≠ p := fun he ↦ hpq he.symm
-  have hpq' : q ∈ P.erase p := by simp [hqp, hq]
-  have hR : R.card = 2 := by
-    rw [Finset.card_erase_of_mem hpq', Finset.card_erase_of_mem hp, hP]
-  have hnp : G.neighborFinset p ∩ P = R := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro y hy
-      have ⟨ha, hmem⟩ := Finset.mem_inter.mp hy
-      have ha' := (G.mem_neighborFinset _ _).mp ha
-      simp only [R, Finset.mem_erase]
-      exact ⟨fun h ↦ hn (h ▸ ha'), ha'.ne.symm, hmem⟩
-    · rw [hR, hd p hp]
-  have hnq : G.neighborFinset q ∩ P = R := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro y hy
-      have ⟨ha, hmem⟩ := Finset.mem_inter.mp hy
-      have ha' := (G.mem_neighborFinset _ _).mp ha
-      simp only [R, Finset.mem_erase]
-      exact ⟨ha'.ne.symm, fun h ↦ hn (h ▸ ha'.symm), hmem⟩
-    · rw [hR, hd q hq]
-  have hsub : insert x R ⊆ G.neighborFinset p ∩ G.neighborFinset q := by
-    intro y hy
-    rcases Finset.mem_insert.mp hy with rfl | hy
-    · simp [hpx, hqx]
-    · exact Finset.mem_inter.mpr
-        ⟨(Finset.mem_inter.mp (hnp ▸ hy)).1, (Finset.mem_inter.mp (hnq ▸ hy)).1⟩
-  have hnX : x ∉ R := fun hm ↦ hx (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hm))
-  have hbound := (Finset.card_le_card hsub).trans (hupper p q hpq hn)
-  rw [Finset.card_insert_of_notMem hnX, hR] at hbound
+lemma six_works : IsGraphRamsey 6 3 3 := by
+  classical
+  rintro G ⟨hG, hc⟩
+  have hd := degree_lt G hG hc 0
+  have hdc := degree_lt Gᶜ hc (by simpa using hG : Gᶜᶜ.CliqueFree 3) 0
+  rw [G.degree_compl, Fintype.card_fin] at hdc
   omega
 
-private theorem ramsey36_matching {V : Type} {G : SimpleGraph V}
-    {P Q : Finset V} (hcard : P.card = Q.card)
-    (hex : ∀ p ∈ P, ∃ q ∈ Q, G.Adj p q)
-    (huniq : ∀ {p p' q}, p ∈ P → p' ∈ P → q ∈ Q → G.Adj p q → G.Adj p' q → p = p') :
-    ∃ e : ↥P ≃ ↥Q, ∀ p : ↥P, ∀ q : ↥Q, G.Adj p.1 q.1 ↔ e p = q := by
-  choose f hf hfAdj using fun p : ↥P ↦ hex p.1 p.2
-  let g (p : ↥P) : ↥Q := ⟨f p, hf p⟩
-  have hi : Function.Injective g := by
-    intro x y hxy
-    apply Subtype.ext
-    have hval : f x = f y := congrArg Subtype.val hxy
-    refine huniq x.2 y.2 (hf x) (hfAdj x) ?_
-    rw [hval]
-    exact hfAdj y
-  let e₀ : ↥P ≃ ↥Q := Fintype.equivOfCardEq (by simpa using hcard)
-  have hsurj : Function.Surjective g := by
-    intro q
-    obtain ⟨a, ha⟩ := (Finite.injective_iff_surjective.mp (e₀.symm.injective.comp hi)) (e₀.symm q)
-    exact ⟨a, e₀.symm.injective ha⟩
-  let e := Equiv.ofBijective g ⟨hi, hsurj⟩
-  refine ⟨e, fun p q ↦ ⟨?_, ?_⟩⟩
-  · intro h
-    obtain ⟨r, hr⟩ := hsurj q
-    have hp : p = r := Subtype.ext <| huniq p.2 r.2 q.2 h
-      (congrArg Subtype.val hr ▸ hfAdj r)
-    change g p = q
-    rwa [hp]
-  · rintro rfl
-    exact hfAdj p
-
-private theorem ramsey36_last_contradiction {V ι : Type}
-    [Fintype V] [Fintype ι] [DecidableEq V] [DecidableEq ι]
-    {G : SimpleGraph V} [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3)
-    (hupper : ∀ x y, x ≠ y → ¬ G.Adj x y →
-        (G.neighborFinset x ∩ G.neighborFinset y).card ≤ 2)
-    (p s t w : ι → V) (hc : Fintype.card ι = 4)
-    (hps : ∀ i j, G.Adj (p i) (s j) ↔ i = j)
-    (hpt : ∀ i j, G.Adj (p i) (t j) ↔ i = j)
-    (hpw : ∀ i j, G.Adj (p i) (w j) ↔ i = j)
-    (hps' : ∀ i j, p i ≠ s j) (hpt' : ∀ i j, p i ≠ t j)
-    (hpw' : ∀ i j, p i ≠ w j) (hst' : ∀ i j, s i ≠ t j) (htw' : ∀ i j, t i ≠ w j)
-    (hpd : ∀ i, (Finset.univ.filter fun j ↦ G.Adj (p i) (p j)).card = 2)
-    (hws : ∀ i, (Finset.univ.filter fun j ↦ G.Adj (w i) (s j)).card = 2)
-    (hwt : ∀ i, (Finset.univ.filter fun j ↦ G.Adj (w i) (t j)).card = 2)
-    (hst : ∀ i, ∃ j, G.Adj (s i) (t j)) : False := by
-  have := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card ι)
-  let i : ι := Classical.choice inferInstance
-  let S := Finset.univ.filter fun j ↦ G.Adj (w i) (s j)
-  let T := Finset.univ.filter fun j ↦ G.Adj (w i) (t j)
-  have hcS : S.card = 2 := hws i
-  have hcT : T.card = 2 := hwt i
-  have hiS : i ∉ S := by
-    intro h
-    exact ramsey36_not_triangle ht ((hpw i i).mpr rfl) ((hps i i).mpr rfl)
-      (Finset.mem_filter.mp h).2
-  have hiT : i ∉ T := by
-    intro h
-    exact ramsey36_not_triangle ht ((hpw i i).mpr rfl) ((hpt i i).mpr rfl)
-      (Finset.mem_filter.mp h).2
-  have hST : (S ∩ T).Nonempty := by
-    by_contra h
-    have hempty : S ∩ T = ∅ := Finset.not_nonempty_iff_eq_empty.mp h
-    have hcard := Finset.card_union_add_card_inter S T
-    rw [hempty, card_empty, add_zero, hcS, hcT] at hcard
-    have hfin : S ∪ T ⊆ (Finset.univ : Finset ι).erase i := by
-      intro x hx
-      have hne : x ≠ i := fun hx' ↦ by
-        subst x
-        exact (Finset.mem_union.mp hx).elim hiS hiT
-      simp [hne]
-    have hle := Finset.card_le_card hfin
-    rw [hcard, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, hc] at hle
+lemma nine_works : IsGraphRamsey 9 3 4 := by
+  classical
+  rintro G ⟨hG, hc⟩
+  have hdegree (v : Fin 9) : G.degree v = 3 := by
+    have hd := degree_lt G hG hc v
+    have hdc := nonneighbors_lt six_works G hG hc v
+    rw [G.degree_compl, Fintype.card_fin] at hdc
     omega
-  obtain ⟨j, hj⟩ := hST
-  have hjS := (Finset.mem_inter.mp hj).1
-  have hjT := (Finset.mem_inter.mp hj).2
-  have hji : j ≠ i := fun h ↦ hiS (h ▸ hjS)
-  have hnot (k : ι) (hne : k ≠ i) (hS : k ∈ S) (hT : k ∈ T) :
-      ¬ G.Adj (p i) (p k) := by
-    intro h
-    exact ramsey36_no_three_common hupper (hpw' k i).symm (fun h' ↦ hne ((hpw k i).mp h'.symm))
-      (hps' i k) (hpt' i k) (hst' k k) ((hpw i i).mpr rfl).symm
-      (Finset.mem_filter.mp hS).2 (Finset.mem_filter.mp hT).2 h.symm
-      ((hps k k).mpr rfl) ((hpt k k).mpr rfl)
-  obtain ⟨k, hk⟩ : (S.erase j).Nonempty := by
-    apply Finset.card_pos.mp
-    rw [Finset.card_erase_of_mem hjS, hcS]
-    decide
-  obtain ⟨hkj, hkS⟩ := Finset.mem_erase.mp hk
-  have hki : k ≠ i := fun e ↦ hiS (e ▸ hkS)
-  let I := ((Finset.univ : Finset ι).erase i).erase j
-  have hI : I.card = 2 := by
-    have hj' : j ∈ (Finset.univ : Finset ι).erase i := by simp [hji]
-    rw [Finset.card_erase_of_mem hj', Finset.card_erase_of_mem (Finset.mem_univ _),
-      Finset.card_univ, hc]
-  have hP : (Finset.univ.filter fun a ↦ G.Adj (p i) (p a)) = I := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro a ha
-      have h := (Finset.mem_filter.mp ha).2
-      simp only [I, Finset.mem_erase, Finset.mem_univ, and_true]
-      exact ⟨fun e ↦ hnot j hji hjS hjT (e ▸ h), fun e ↦ G.loopless.irrefl (p i) (e ▸ h)⟩
-    · rw [hI, hpd]
-  have hik : G.Adj (p i) (p k) := by
-    have hmem : k ∈ I := by simp [I, hki, hkj]
-    rw [← hP] at hmem
-    exact (Finset.mem_filter.mp hmem).2
-  have hkT : k ∉ T := fun h ↦ hnot k hki hkS h hik
-  let J := ((Finset.univ : Finset ι).erase i).erase k
-  have hJ : J.card = 2 := by
-    have hk' : k ∈ (Finset.univ : Finset ι).erase i := by simp [hki]
-    rw [Finset.card_erase_of_mem hk', Finset.card_erase_of_mem (Finset.mem_univ _),
-      Finset.card_univ, hc]
-  have hT : T = J := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro a ha
-      have h₁ : a ≠ i := fun e ↦ hiT (e ▸ ha)
-      have h₂ : a ≠ k := fun e ↦ hkT (e ▸ ha)
-      simp [J, h₁, h₂]
-    · rw [hJ, hcT]
-  obtain ⟨a, ha⟩ := hst k
-  have hak : a ≠ k := fun e ↦ ramsey36_not_triangle ht ((hps k k).mpr rfl)
-    ((hpt k k).mpr rfl) (e ▸ ha)
-  have haT : a ∉ T := fun h ↦
-    ramsey36_not_triangle ht (Finset.mem_filter.mp hkS).2 (Finset.mem_filter.mp h).2 ha
-  have hai : a = i := by
-    by_contra hn
-    exact haT (hT.symm ▸ (show a ∈ J by simp [J, hn, hak]))
-  exact ramsey36_no_three_common hupper (hps' i k) (fun h ↦ hki.symm ((hps i k).mp h))
-    (hpw' k i) (hpt' k i) (htw' i i).symm hik ((hpw i i).mpr rfl) ((hpt i i).mpr rfl)
-    ((hps k k).mpr rfl).symm (Finset.mem_filter.mp hkS).2.symm (hai ▸ ha)
+  have hsum := G.sum_degrees_eq_twice_card_edges
+  simp [hdegree] at hsum
+  omega
 
-namespace OMA.RamseyThreeSix
+
+end OMA.Ramsey36Aux
+namespace RamseyEdges
+open SimpleGraph Finset
+variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+
+/-- Removing a vertex and its open neighborhood from a triangle-free graph
+removes exactly the sum of the degrees of the neighbors. -/
+theorem removeNeighborhood (tri : G.CliqueFree 3) (v : V) :
+    (G.induce (↑(Gᶜ.neighborFinset v) : Set V)).edgeFinset.card +
+    ∑ x ∈ G.neighborFinset v, G.degree x = G.edgeFinset.card := by
+  classical
+  let U := (G.neighborFinset v).biUnion (fun x => G.incidenceFinset x)
+  have subset : U ⊆ G.edgeFinset := by
+    intro e he
+    obtain ⟨x, _, hx⟩ := mem_biUnion.mp he
+    exact G.incidenceFinset_subset x hx
+  have distinct : (↑(G.neighborFinset v) : Set V).PairwiseDisjoint (fun x => G.incidenceFinset x) := by
+    intro x hx y hy hxy
+    apply Finset.disjoint_left.mpr
+    intro e hex hey
+    simp only [G.incidenceFinset_eq_filter, mem_filter] at hex hey
+    obtain rfl := (Sym2.mem_and_mem_iff hxy).mp ⟨hex.2, hey.2⟩
+    have adj : G.Adj x y := by simpa using hex.1
+    exact G.isIndepSet_neighborSet_of_triangleFree tri v
+      ((G.mem_neighborFinset _ _).mp hx) ((G.mem_neighborFinset _ _).mp hy) hxy adj
+  have size : U.card = ∑ x ∈ G.neighborFinset v, G.degree x := by
+    simp [U, card_biUnion distinct]
+  have keep : G.edgeFinset \ U = G.edgeFinset.filter (fun e => e.toFinset ⊆ Gᶜ.neighborFinset v) := by
+    ext e
+    induction e using Sym2.inductionOn with
+    | _ x y =>
+      simp only [mem_sdiff, mem_filter, U, mem_biUnion, G.incidenceFinset_eq_filter,
+        mem_filter, Sym2.mem_iff, mem_neighborFinset, mem_edgeFinset, mem_edgeSet,
+        Sym2.toFinset_mk_eq, insert_subset_iff, singleton_subset_iff, compl_adj]
+      grind [SimpleGraph.adj_symm]
+  rw [← size, ← G.card_filter_edgeFinset_toFinset_subset, ← keep]
+  exact card_sdiff_add_card_eq_card subset
+
+/-- Sum the neighborhood-deletion identity over all possible centers. -/
+theorem aggregate (tri : G.CliqueFree 3) :
+    ∑ v, ((G.induce (↑(Gᶜ.neighborFinset v) : Set V)).edgeFinset.card +
+        G.degree v * G.degree v) = Fintype.card V * G.edgeFinset.card := by
+  classical
+  have twice : (∑ v, ∑ w ∈ G.neighborFinset v, G.degree w) =
+      ∑ w, G.degree w * G.degree w := by
+    simp_rw [G.neighborFinset_eq_filter, Finset.sum_filter]
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro w _
+    simp_rw [G.adj_comm _ w]
+    rw [← Finset.sum_filter, ← G.neighborFinset_eq_filter]
+    simp
+  rw [sum_add_distrib, ← twice, ← sum_add_distrib]
+  simpa only [removeNeighborhood G tri, sum_const, card_univ, nsmul_eq_mul, Nat.cast_id]
+
+theorem smaller {k : ℕ} (ind : Gᶜ.CliqueFree (k+2)) (v : V) :
+    (G.induce (↑(Gᶜ.neighborFinset v) : Set V))ᶜ.CliqueFree (k+1) := by
+  classical
+  let S := (↑(Gᶜ.neighborFinset v) : Set V)
+  let f : S ↪ V := Function.Embedding.subtype _
+  intro T ht
+  have mapped : Gᶜ.IsNClique (k+1) (T.map f) := by
+    refine ⟨?_, (card_map _).trans ht.card_eq⟩
+    intro x hx y hy hxy
+    obtain ⟨a,ha,rfl⟩ := mem_map.mp hx
+    obtain ⟨b,hb,rfl⟩ := mem_map.mp hy
+    have hab := ht.isClique ha hb (fun h => hxy (congrArg f h))
+    exact ⟨hxy,hab.2⟩
+  apply ind _ (mapped.insert (a := v) ?_)
+  intro x hx
+  obtain ⟨a,ha,rfl⟩ := mem_map.mp hx
+  exact (Gᶜ.mem_neighborFinset v _).mp a.property
+
+end RamseyEdges
+namespace RamseyBounds
+
+def bound (k n : ℕ) : ℕ := ((#[
+  #[0, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
+  #[0, 0, 1, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
+  #[0, 0, 0, 1, 2, 5, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
+  #[0, 0, 0, 0, 1, 2, 3, 6, 10, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
+  #[0, 0, 0, 0, 0, 1, 2, 3, 4, 7, 10, 15, 20, 26, 100, 100, 100, 100, 100],
+  #[0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 8, 11, 15, 19, 25, 31, 38, 45]] : Array (Array ℕ))[k]!)[n]!
+
+def slope (k n : ℕ) : ℤ := ((#[
+  #[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  #[0, 0, -99, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  #[0, 0, 0, 0, -98, -95, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  #[0, 0, 0, 0, 0, 0, -2, 0, 1, -86, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  #[0, 0, 0, 0, 0, 0, 0, 0, -2, -3, -1, 1, 1, -37, 0, 0, 0, 0, 0],
+  #[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -2, -2, -2, 4, -1, 1, 5, 3, 3]] : Array (Array ℤ))[k]!)[n]!
+
+def scale (k n : ℕ) : ℤ := ((#[
+  #[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  #[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  #[1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  #[1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  #[1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 1, 1],
+  #[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 1, 1, 3, 1, 1]] : Array (Array ℤ))[k]!)[n]!
+
+def intercept (k n : ℕ) : ℤ := ((#[
+  #[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  #[0, 0, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
+  #[0, 0, 0, 1, 100, 200, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
+  #[0, 0, 0, 0, 1, 2, 5, 6, 7, 300, 100, 100, 100, 100, 100, 100, 100, 100, 100],
+  #[0, 0, 0, 0, 0, 1, 2, 3, 6, 17, 12, 12, 16, 200, 100, 100, 100, 100, 100],
+  #[0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 7, 10, 35, 34, 21, 21, 72, 24, 30]] : Array (Array ℤ))[k]!)[n]!
+
+
+set_option maxRecDepth 10000 in
+private theorem localCert : ∀ k : Fin 5, ∀ n : Fin 19, ∀ d : Fin 6,
+    d.val ≤ k.val+1 → d.val < n.val →
+    slope (k+1 : ℕ) n * d + intercept (k+1 : ℕ) n ≤
+      scale (k+1 : ℕ) n * ((bound k (n.val-1-d.val) : ℤ) + (d : ℤ) * d) := by decide
+
+set_option maxRecDepth 10000 in
+private theorem globalCert : ∀ k : Fin 5, ∀ n : Fin 19, ∀ e : Fin 46,
+    2*e.val ≤ n.val*(k.val+1) →
+    slope (k+1 : ℕ) n * (2*(e : ℤ)) + (n : ℤ)*intercept (k+1 : ℕ) n ≤
+      scale (k+1 : ℕ) n * ((n : ℤ)*e) →
+    bound (k+1 : ℕ) n ≤ e.val := by decide
+
+private theorem scale_nonneg : ∀ k : Fin 5, ∀ n : Fin 19, 0 ≤ scale (k+1 : ℕ) n := by decide
+end RamseyBounds
+namespace RamseyBounds
+open SimpleGraph Finset
+
+/-- Certified lower bound for the number of edges of a triangle-free graph with
+at most 18 vertices and independence number at most k. -/
+theorem certified (k : ℕ) (hk : k ≤ 5) (V : Type) [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (hn : Fintype.card V ≤ 18)
+    (tri : G.CliqueFree 3) (ind : Gᶜ.CliqueFree (k+1)) :
+    bound k (Fintype.card V) ≤ G.edgeFinset.card := by
+  classical
+  induction k generalizing V with
+  | zero =>
+    have hz := Fintype.card_eq_zero_iff.mpr (cliqueFree_one.mp ind)
+    rw [hz]
+    exact Nat.zero_le _
+  | succ k ih =>
+    let n := Fintype.card V
+    let E := G.edgeFinset.card
+    let A := slope (k+1) n
+    let B := scale (k+1) n
+    let C := intercept (k+1) n
+    have deg (v : V) : G.degree v ≤ k+1 := by
+      by_contra! hd
+      apply ind.mono hd (G.neighborFinset v)
+      refine ⟨?_,rfl⟩
+      rw [G.coe_neighborFinset, G.isClique_compl]
+      exact G.isIndepSet_neighborSet_of_triangleFree tri v
+    have edgeCap : 2*E ≤ n*(k+1) := by
+      simpa [n, E, ← G.sum_degrees_eq_twice_card_edges] using
+        (sum_le_sum (s := (univ : Finset V)) (fun v _ => deg v))
+    have eSmall : E < 46 := by dsimp [n] at edgeCap; nlinarith
+    let K : Fin 5 := ⟨k,by omega⟩
+    let N : Fin 19 := ⟨n,by dsimp [n]; omega⟩
+    apply globalCert K N ⟨E,eSmall⟩ edgeCap
+    have localIneq (v : V) :
+        A * G.degree v + C ≤ B *
+          (((G.induce (↑(Gᶜ.neighborFinset v) : Set V)).edgeFinset.card : ℤ) +
+            (G.degree v : ℤ) * G.degree v) := by
+      let S := (↑(Gᶜ.neighborFinset v) : Set V)
+      let H := G.induce S
+      have hcard : Fintype.card S = n - 1 - G.degree v := by
+        change Fintype.card (Gᶜ.neighborFinset v) = _
+        rw [Fintype.card_coe, card_neighborFinset_eq_degree, G.degree_compl]
+      have htri : H.CliqueFree 3 := by
+        exact CliqueFree.comap (SimpleGraph.Embedding.induce S).isContained tri
+      have low := ih (by omega) S H (by rw [hcard]; dsimp [n]; omega) htri
+        (RamseyEdges.smaller G ind v)
+      rw [hcard] at low
+      have dv := deg v
+      let D : Fin 6 := ⟨G.degree v,by omega⟩
+      have z := localCert K N D dv (G.degree_lt_card_verts v)
+      apply z.trans
+      apply mul_le_mul_of_nonneg_left _ (scale_nonneg K N)
+      gcongr
+    have total := sum_le_sum (s := (univ : Finset V)) (fun v _ => localIneq v)
+    rw [sum_add_distrib, ← mul_sum, sum_const, card_univ, nsmul_eq_mul, ← mul_sum] at total
+    have degSum : ∑ v, (G.degree v : ℤ) = 2 * E := by exact_mod_cast G.sum_degrees_eq_twice_card_edges
+    have edgeSum : ∑ v, (((G.induce (↑(Gᶜ.neighborFinset v) : Set V)).edgeFinset.card : ℤ)
+        + (G.degree v : ℤ) * G.degree v) = (n : ℤ) * E := by
+      exact_mod_cast RamseyEdges.aggregate G tri
+    rw [degSum,edgeSum] at total
+    exact total
+
+end RamseyBounds
+/-!
+# The regular case of the Ramsey number R(3,6)
+
+David Cariolaro, *On the Ramsey number R(3,6)*, Australasian Journal of
+Combinatorics 37 (2007), 301–304, gives the structure of the neighborhoods in
+a hypothetical counterexample. The twelve vertices outside a closed
+neighborhood have different masks on its five neighbors. These masks have
+size one or two, and each neighbor occurs four times. A finite calculation
+puts the masks in canonical order. Five potential independent sets then force
+an edge inside the independent neighborhood of a single vertex.
+-/
+
+-- Credit: @MrSeizy
+-- The 12-vertex neighborhood argument adapts the H1 proof by @michielkosters.
+
+open SimpleGraph Finset
+
+namespace OMA.RamseyRegular
+
+def mask : Fin 18 → Finset (Fin 18) :=
+  ![∅, ∅, ∅, ∅, ∅, ∅, {1}, {2}, {3}, {4}, {1, 3}, {1, 4}, {1, 5},
+    {2, 3}, {2, 4}, {2, 5}, {3, 5}, {4, 5}]
+
+private def blocked (i j : Fin 18) : Bool :=
+  decide ((1 ≤ i.val ∧ i.val < 6 ∧ 1 ≤ j.val ∧ j.val < 6) ∨
+    (1 ≤ i.val ∧ i.val < 6 ∧ 6 ≤ j.val ∧ i ∉ mask j) ∨
+    (∃ k : Fin 18, 1 ≤ k.val ∧ k.val < 6 ∧ k ∈ mask i ∧ k ∈ mask j ∧ 6 ≤ i.val ∧ 6 ≤ j.val))
+
+private theorem edge_in_six {V : Type*} (G : SimpleGraph V) (hc : Gᶜ.CliqueFree 6)
+    (f : Fin 18 ↪ V) (s : Finset (Fin 18)) (hs : s.card = 6) :
+    ∃ i ∈ s, ∃ j ∈ s, i < j ∧ G.Adj (f i) (f j) := by
+  classical
+  by_contra! hn
+  apply hc (s.map f)
+  refine ⟨?_, (card_map ..).trans hs⟩
+  intro x hx y hy hne
+  obtain ⟨i, hi, rfl⟩ := mem_map.mp hx
+  obtain ⟨j, hj, rfl⟩ := mem_map.mp hy
+  refine ⟨hne, ?_⟩
+  rcases lt_or_gt_of_ne (fun h => hne (congrArg f h)) with h | h
+  · exact hn i hi j hj h
+  · exact fun ha => hn j hj i hi h ha.symm
+
+theorem canonical_impossible {V : Type*} (G : SimpleGraph V)
+    (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 6) (f : Fin 18 ↪ V)
+    (ha : ∀ i j : Fin 18, 1 ≤ i.val → i.val < 6 → 1 ≤ j.val → j.val < 6 →
+      ¬ G.Adj (f i) (f j))
+    (hab : ∀ i j : Fin 18, 1 ≤ i.val → i.val < 6 → 6 ≤ j.val →
+      (G.Adj (f i) (f j) ↔ i ∈ mask j)) : False := by
+  classical
+  have impossible (i j : Fin 18) (h : blocked i j) : ¬ G.Adj (f i) (f j) := by
+    simp only [blocked, decide_eq_true_eq] at h
+    rcases h with ⟨hi, hi', hj, hj'⟩ | ⟨hi, hi', hj, hm⟩ | ⟨k, hk, hk', hki, hkj, hi, hj⟩
+    · exact ha i j hi hi' hj hj'
+    · exact fun hadj => hm ((hab i j hi hi' hj).mp hadj)
+    · intro hadj
+      exact (G.isIndepSet_neighborSet_of_triangleFree ht (f k))
+        ((hab k i hk hk' hi).mpr hki) ((hab k j hk hk' hj).mpr hkj) hadj.ne hadj
+  have forced (s : Finset (Fin 18)) (a b : Fin 18) (hs : s.card = 6)
+      (only : ∀ i ∈ s, ∀ j ∈ s, i < j → blocked i j ∨ (i = a ∧ j = b)) :
+      G.Adj (f a) (f b) := by
+    obtain ⟨i, hi, j, hj, hij, he⟩ := edge_in_six G hc f s hs
+    rcases only i hi j hj hij with hn | ⟨rfl, rfl⟩
+    · exact (impossible i j hn he).elim
+    · exact he
+  have e78 := forced {1,4,5,7,8,13} 7 8 (by decide +kernel) (by decide +kernel)
+  have e79 := forced {1,3,5,7,9,14} 7 9 (by decide +kernel) (by decide +kernel)
+  have e716 := forced {1,4,7,13,15,16} 7 16 (by decide +kernel) (by decide +kernel)
+  have e717 := forced {1,3,7,14,15,17} 7 17 (by decide +kernel) (by decide +kernel)
+  let neighbors : Finset (Fin 18) := {8,9,16,17}
+  have adjacent (i : Fin 18) (hi : i ∈ neighbors) : G.Adj (f 7) (f i) := by
+    simp only [neighbors, mem_insert, mem_singleton] at hi
+    rcases hi with rfl | rfl | rfl | rfl <;> assumption
+  let six : Finset (Fin 18) := {1,2,8,9,16,17}
+  have cases : ∀ i ∈ six, ∀ j ∈ six, i < j → blocked i j ∨
+      (i ∈ neighbors ∧ j ∈ neighbors) := by decide +kernel
+  obtain ⟨i, hi, j, hj, hij, he⟩ := edge_in_six G hc f six (by decide +kernel)
+  rcases cases i hi j hj hij with hn | ⟨hni, hnj⟩
+  · exact impossible i j hn he
+  · exact (G.isIndepSet_neighborSet_of_triangleFree ht (f 7))
+      (adjacent i hni) (adjacent j hnj) he.ne he
+
+end OMA.RamseyRegular
+
+namespace OMA.RamseyRegular
+
+def shape : Fin 15 → Finset (Fin 5) :=
+  ![{0}, {1}, {2}, {3}, {4}, {0, 1}, {0, 2}, {0, 3}, {0, 4}, {1, 2}, {1, 3}, {1, 4}, {2, 3}, {2, 4}, {3, 4}]
+
+def template : Fin 12 → Finset (Fin 5) :=
+  ![{0}, {1}, {2}, {3}, {0, 2}, {0, 3}, {0, 4}, {1, 2}, {1, 3}, {1, 4}, {2, 4}, {3, 4}]
+
+def permRow : Fin 15 → Fin 5 → Fin 5 :=
+  ![![1, 2, 3, 4, 0],
+    ![1, 3, 2, 4, 0],
+    ![1, 4, 2, 3, 0],
+    ![0, 2, 3, 4, 1],
+    ![0, 3, 2, 4, 1],
+    ![0, 4, 2, 3, 1],
+    ![0, 1, 3, 4, 2],
+    ![0, 3, 1, 4, 2],
+    ![0, 4, 1, 3, 2],
+    ![0, 1, 2, 4, 3],
+    ![0, 2, 1, 4, 3],
+    ![0, 4, 1, 2, 3],
+    ![0, 1, 2, 3, 4],
+    ![0, 2, 1, 3, 4],
+    ![0, 3, 1, 2, 4]]
+
+def imageIndex : Fin 15 → Fin 12 → Fin 15 :=
+  ![![1, 2, 3, 4, 10, 11, 5, 12, 13, 6, 7, 8],
+    ![1, 3, 2, 4, 9, 11, 5, 12, 14, 7, 6, 8],
+    ![1, 4, 2, 3, 9, 10, 5, 13, 14, 8, 6, 7],
+    ![0, 2, 3, 4, 7, 8, 5, 12, 13, 9, 10, 11],
+    ![0, 3, 2, 4, 6, 8, 5, 12, 14, 10, 9, 11],
+    ![0, 4, 2, 3, 6, 7, 5, 13, 14, 11, 9, 10],
+    ![0, 1, 3, 4, 7, 8, 6, 10, 11, 9, 12, 13],
+    ![0, 3, 1, 4, 5, 8, 6, 10, 14, 12, 9, 13],
+    ![0, 4, 1, 3, 5, 7, 6, 11, 14, 13, 9, 12],
+    ![0, 1, 2, 4, 6, 8, 7, 9, 11, 10, 12, 14],
+    ![0, 2, 1, 4, 5, 8, 7, 9, 13, 12, 10, 14],
+    ![0, 4, 1, 2, 5, 6, 7, 11, 13, 14, 10, 12],
+    ![0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 13, 14],
+    ![0, 2, 1, 3, 5, 7, 8, 9, 12, 13, 11, 14],
+    ![0, 3, 1, 2, 5, 6, 8, 10, 12, 14, 11, 13]]
+
+private theorem row_injective (r : Fin 15) : Function.Injective (permRow r) := by
+  exact (show ∀ d i j, permRow d i = permRow d j → i = j by decide +kernel) r
+
+def patternPerm (r : Fin 15) : Fin 5 ↪ Fin 5 :=
+  ⟨permRow r, row_injective r⟩
+
+private theorem image_correct : ∀ (r : Fin 15) (j : Fin 12),
+    shape (imageIndex r j) = (template j).map (patternPerm r) := by decide +kernel
+
+private def Covers (a b c : Fin 15) : Prop :=
+  let T := ({a,b,c} : Finset (Fin 15))ᶜ
+  (∀ x : Fin 5, (T.filter (fun i => x ∈ shape i)).card = 4) →
+  ∃ r : Fin 15, ∀ t : Fin 12, imageIndex r t ∈ T
+
+private instance (a b c : Fin 15) : Decidable (Covers a b c) := by
+  unfold Covers
+  infer_instance
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 4000000 in
+private theorem cover : ∀ a b c, Covers a b c := by
+  intro a
+  fin_cases a <;> decide +kernel
+
+theorem normalize_masks (S : Finset (Fin 15)) (hS : S.card = 12)
+    (hrow : ∀ x : Fin 5, (S.filter (fun i => x ∈ shape i)).card = 4) :
+    ∃ p : Fin 5 ↪ Fin 5, ∀ j : Fin 12, ∃ k ∈ S, shape k = (template j).map p := by
+  have hthree : Sᶜ.card = 3 := by rw [Finset.card_compl, Fintype.card_fin, hS]
+  obtain ⟨a,b,c, _, _, _, h⟩ := Finset.card_eq_three.mp hthree
+  have hS' : S = ({a,b,c} : Finset (Fin 15))ᶜ := by
+    simpa using congrArg (fun s : Finset (Fin 15) => sᶜ) h
+  subst S
+  obtain ⟨r, hr⟩ := cover a b c hrow
+  exact ⟨patternPerm r, fun j => ⟨imageIndex r j, hr j, image_correct r j⟩⟩
+
+end OMA.RamseyRegular
+
+namespace OMA.Ramsey36Canonical
+
 
 open SimpleGraph
 
-private def rowMask (i : Fin 17) : ℕ :=
-  ([115200, 75904, 38144, 106816, 86176, 11792, 23560, 34322, 18956,
-    4513, 65764, 33122, 8788, 20522, 8529, 2189, 1051] : List ℕ).getD i.val 0
-
-private def edge (i j : Fin 17) : Prop := (rowMask i).testBit j.val = true
-
-private instance : DecidableRel edge := fun i j => by
-  unfold edge
-  infer_instance
-
-set_option maxRecDepth 18000 in
-private def criticalGraph : SimpleGraph (Fin 17) where
-  Adj := edge
-  symm := ⟨by decide⟩
-  loopless := ⟨by decide⟩
-
-private instance : DecidableRel criticalGraph.Adj := fun i j => inferInstanceAs (Decidable (edge i j))
-
--- Following the project's R(3,5) proof, only check cliques with a fixed least vertex.
-private lemma exclude_by_least {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
-    (k : ℕ)
-    (cert : ∀ v : Fin n, ∀ t ∈ (Finset.univ.filter (fun w => v < w ∧ G.Adj v w)).powersetCard k,
-      ¬ G.IsClique t) : G.CliqueFree (k + 1) := by
-  intro s hs
-  have hnonempty : s.Nonempty := Finset.card_pos.mp (by rw [hs.card_eq]; omega)
-  let v := s.min' hnonempty
-  have hv : v ∈ s := s.min'_mem hnonempty
-  have ht := hs.erase_of_mem hv
-  apply cert v (s.erase v) _ ht.isClique
-  apply Finset.mem_powersetCard.mpr
-  refine ⟨?_, by simpa using ht.card_eq⟩
-  intro w hw
-  obtain ⟨hne, hw⟩ := Finset.mem_erase.mp hw
-  exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-    lt_of_le_of_ne (s.min'_le _ hw) hne.symm, hs.isClique hv hw hne.symm⟩
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
-private lemma criticalGraph_cliqueFree : criticalGraph.CliqueFree 3 := by
-  apply exclude_by_least criticalGraph 2
-  intro v
-  fin_cases v <;> exact @of_decide_eq_true _ Finset.decidableDforallFinset rfl
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 12000000 in
-private lemma criticalGraph_compl_cliqueFree : criticalGraphᶜ.CliqueFree 6 := by
-  apply exclude_by_least criticalGraphᶜ 5
-  intro v
-  fin_cases v <;> exact @of_decide_eq_true _ Finset.decidableDforallFinset rfl
-
-lemma seventeen_obstruction :
-    ∃ G : SimpleGraph (Fin 17), G.CliqueFree 3 ∧ Gᶜ.CliqueFree 6 :=
-  ⟨criticalGraph, criticalGraph_cliqueFree, criticalGraph_compl_cliqueFree⟩
-
-/-- The generic finite Ramsey bound makes the infimum in the definition nonempty. -/
-private lemma someRamseyOrder :
-    {n : ℕ | ∀ G : SimpleGraph (Fin n), ¬(G.CliqueFree 3 ∧ Gᶜ.CliqueFree 6)}.Nonempty := by
-  classical
-  refine ⟨(6 + 3).choose 6, ?_⟩
-  intro G h
-  let color (e : Finset (Fin ((6 + 3).choose 6))) : Bool := decide (G.IsClique (e : Set _))
-  have hPair (v w : Fin ((6 + 3).choose 6)) (hvw : v ≠ w) :
-      G.Adj v w ↔ color {v, w} = true := by
-    simp [color, hvw]
-  obtain ⟨s, -, hsCard, hs⟩ | ⟨s, -, hsCard, hs⟩ :=
-    Combinatorics.Diagonal.hasRamseyProperty_choose 6 3 color Finset.univ (by simp)
-  · apply h.2 s
-    refine ⟨?_, hsCard⟩
-    intro v hv w hw hvw
-    refine (SimpleGraph.compl_adj G v w).mpr ⟨hvw, fun hadj => ?_⟩
-    have hfalse := hs {v, w}
-      (Finset.insert_subset hv (Finset.singleton_subset_iff.mpr hw)) (Finset.card_pair hvw)
-    simp [(hPair v w hvw).mp hadj] at hfalse
-  · apply h.1 s
-    refine ⟨?_, hsCard⟩
-    intro v hv w hw hvw
-    exact (hPair v w hvw).mpr (hs {v, w}
-      (Finset.insert_subset hv (Finset.singleton_subset_iff.mpr hw)) (Finset.card_pair hvw))
-
-lemma lower_bound : 18 ≤ SimpleGraph.classicalRamsey 3 6 := by
-  classical
-  have heq : classicalRamsey 3 6 =
-      sInf {n : ℕ | ∀ G : SimpleGraph (Fin n), ¬(G.CliqueFree 3 ∧ Gᶜ.CliqueFree 6)} := by
-    simp only [classicalRamsey, graphRamsey, not_and_or, not_cliqueFree_iff_top_isContained]
-  rw [heq]
-  apply le_csInf someRamseyOrder
-  intro m hm
-  by_contra! hsmall
-  let e : Fin m ↪ Fin 17 := Fin.castLEEmb (by omega)
-  let H := criticalGraph.comap e
-  let emb : H ↪g criticalGraph := SimpleGraph.Embedding.comap e criticalGraph
-  let embc : Hᶜ ↪g criticalGraphᶜ := SimpleGraph.Embedding.complEquiv emb
-  exact hm H ⟨criticalGraph_cliqueFree.comap emb.isContained,
-    criticalGraph_compl_cliqueFree.comap embc.isContained⟩
-
-end OMA.RamseyThreeSix
-
-namespace OMA
-
-open Finset SimpleGraph
-
-private lemma ramsey36_nclique_pair {V : Type*} [DecidableEq V] {G : SimpleGraph V}
-    {a b : V} (hab : G.Adj a b) : G.IsNClique 2 {a,b} := by
-  refine ⟨?_, Finset.card_pair hab.ne⟩
-  simpa only [Finset.coe_insert, Finset.coe_singleton] using
-    G.isClique_pair.mpr (fun _ ↦ hab)
-
-private lemma ramsey36_map_clique {U V : Type*} {H : SimpleGraph U} {G : SimpleGraph V}
-    (e : H ↪g G) {S : Finset U} {k : ℕ} (hS : H.IsNClique k S) :
-    G.IsNClique k (S.map e.toEmbedding) := by
-  refine ⟨?_, by rw [Finset.card_map, hS.card_eq]⟩
-  intro a ha b hb hab
-  obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp ha
-  obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hb
-  exact e.toHom.map_adj (hS.isClique hi hj (fun h ↦ hab (congrArg e h)))
-
-private lemma ramsey36_on_subset {V : Type*} [DecidableEq V] (G : SimpleGraph V) {n k : ℕ}
-    (hR : RamseyNumbers.IsGraphRamsey n 3 k) (ht : G.CliqueFree 3)
-    {S : Finset V} (hcard : n ≤ S.card) :
-    ∃ I : Finset V, I ⊆ S ∧ Gᶜ.IsNClique k I := by
-  obtain ⟨T, hTS, hT⟩ := Finset.exists_subset_card_eq hcard
-  let e : Fin n ↪ V :=
-    (Finset.equivFinOfCardEq hT).symm.toEmbedding.trans (Function.Embedding.subtype _)
-  let H : SimpleGraph (Fin n) := G.comap e
-  let f : H ↪g G := SimpleGraph.Embedding.comap e G
-  let fc : Hᶜ ↪g Gᶜ := SimpleGraph.Embedding.complEquiv f
-  have htc : H.CliqueFree 3 := ht.comap f.isContained
-  have hrc : ¬ Hᶜ.CliqueFree k := fun h ↦ hR H ⟨htc, h⟩
-  unfold SimpleGraph.CliqueFree at hrc
-  push Not at hrc
-  obtain ⟨I, hI⟩ := hrc
-  refine ⟨I.map fc.toEmbedding, ?_, ramsey36_map_clique fc hI⟩
-  intro v hv
-  obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hv
-  exact hTS ((Finset.equivFinOfCardEq hT).symm i).property
-
-private lemma ramsey36_neighbors_clique {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (ht : G.CliqueFree 3) (v : V) :
-    Gᶜ.IsClique (G.neighborFinset v : Set V) := by
-  intro a ha b hb hab
-  rw [SimpleGraph.compl_adj]
-  refine ⟨hab, fun hadj ↦ ?_⟩
-  apply ht (insert v {a,b})
-  exact (ramsey36_nclique_pair hadj).insert (by
-    intro w hw
-    rcases (by simpa using hw : w = a ∨ w = b) with hwa | hwb
-    · rw [hwa]
-      exact (G.mem_neighborFinset v a).mp ha
-    · rw [hwb]
-      exact (G.mem_neighborFinset v b).mp hb)
-
-private lemma ramsey36_degree_lt {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] {k : ℕ}
-    (ht : G.CliqueFree 3) (hi : Gᶜ.CliqueFree k) (v : V) :
-    G.degree v < k := by
-  by_contra! h
-  exact (hi.mono h) _ ⟨ramsey36_neighbors_clique G ht v, rfl⟩
-
-private lemma ramsey36_compl_degree_lt {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] {n k : ℕ}
-    (hR : RamseyNumbers.IsGraphRamsey n 3 k) (ht : G.CliqueFree 3)
-    (hi : Gᶜ.CliqueFree (k + 1)) (v : V) :
-    Gᶜ.degree v < n := by
-  by_contra! h
-  obtain ⟨I, hI, hIc⟩ := ramsey36_on_subset G hR ht (S := Gᶜ.neighborFinset v) h
-  exact hi _ (hIc.insert fun a ha ↦ (Gᶜ.mem_neighborFinset v a).mp (hI ha))
-
-private lemma ramsey36_R32 : RamseyNumbers.IsGraphRamsey 3 3 2 := by
-  classical
-  intro G ⟨ht, hi⟩
-  apply ht Finset.univ
-  refine ⟨?_, by simp⟩
-  intro a _ b _ hab
-  by_contra hn
-  exact hi _ (ramsey36_nclique_pair ((SimpleGraph.compl_adj G a b).mpr ⟨hab, hn⟩))
-
-private lemma ramsey36_R33 : RamseyNumbers.IsGraphRamsey 6 3 3 := by
-  classical
-  intro G ⟨ht, hi⟩
-  have hd := ramsey36_degree_lt G ht hi 0
-  have hc := ramsey36_compl_degree_lt G ramsey36_R32 ht hi 0
-  rw [G.degree_compl] at hc
-  simp at hc
-  omega
-
-private lemma ramsey36_R34 : RamseyNumbers.IsGraphRamsey 9 3 4 := by
-  classical
-  intro G ⟨ht, hi⟩
-  have hd (v : Fin 9) := ramsey36_degree_lt G ht hi v
-  have hc (v : Fin 9) := ramsey36_compl_degree_lt G ramsey36_R33 ht hi v
-  have heq (v : Fin 9) : G.degree v = 3 := by
-    have h := hc v
-    rw [G.degree_compl] at h
-    simp at h
-    have := hd v
-    omega
-  have hsum := G.sum_degrees_eq_twice_card_edges
-  simp only [heq, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum
-  omega
-
-private lemma ramsey36_R35 : RamseyNumbers.IsGraphRamsey 14 3 5 := by
-  classical
-  intro G ⟨ht, hi⟩
-  have hd := ramsey36_degree_lt G ht hi 0
-  have hc := ramsey36_compl_degree_lt G ramsey36_R34 ht hi 0
-  rw [G.degree_compl] at hc
-  simp at hc
-  omega
-
-private lemma ramsey36_degree_four {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (hV : Fintype.card V = 13)
-    (ht : G.CliqueFree 3) (hi : Gᶜ.CliqueFree 5) (v : V) :
-    G.degree v = 4 := by
-  have hd := ramsey36_degree_lt G ht hi v
-  have hc := ramsey36_compl_degree_lt G ramsey36_R34 ht hi v
-  rw [G.degree_compl, hV] at hc
-  omega
-
-private lemma ramsey36_degree_at_least_four
+private lemma nonneighbors_five_regular
     (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3) (hi : Gᶜ.CliqueFree 6) (v : Fin 18) : 4 ≤ G.degree v := by
-  have hc := ramsey36_compl_degree_lt G ramsey36_R35 ht hi v
-  rw [G.degree_compl] at hc
-  simp at hc
-  omega
-
-/-- An eighteen-vertex triangle-free graph without an independent set of size six is 5-regular. -/
-lemma ramsey36_degree_eq_five (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3) (hi : Gᶜ.CliqueFree 6) (v : Fin 18) :
-    G.degree v = 5 := by
+    (hG : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 6)
+    (x : Fin 18) (hx : G.degree x = 5)
+    (y : Fin 18) (hy : y ∈ Gᶜ.neighborFinset x) :
+    (Gᶜ.neighborFinset x ∩ G.neighborFinset y).card ∈ ({3,4} : Finset ℕ) := by
   classical
-  have hd (w : Fin 18) := ramsey36_degree_lt G ht hi w
-  have hl (w : Fin 18) := ramsey36_degree_at_least_four G ht hi w
-  by_contra hneq
-  have h4 : G.degree v = 4 := by have := hd v; have := hl v; omega
-  let S := Gᶜ.neighborFinset v
-  let H := G.induce (S : Set (Fin 18))
-  let e : H ↪g G := SimpleGraph.Embedding.induce (G := G) (S : Set (Fin 18))
+  have hcard : (Gᶜ.neighborFinset x).card = 12 := by
+    rw [Gᶜ.card_neighborFinset_eq_degree, G.degree_compl, Fintype.card_fin, hx]
+  obtain ⟨f, hf⟩ := Function.Embedding.exists_of_card_le_finset
+    (α := Fin 12) (s := Gᶜ.neighborFinset x) (by simp [hcard])
+  have hsub_map : Finset.univ.map f ⊆ Gᶜ.neighborFinset x := by
+    intro z hz
+    obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hz
+    exact hf ⟨i, rfl⟩
+  have hmap : Finset.univ.map f = Gᶜ.neighborFinset x :=
+    Finset.eq_of_subset_of_card_le hsub_map (by simp [hcard])
+  let H := G.comap f
+  let e : H ↪g G := SimpleGraph.Embedding.comap f G
   let ec : Hᶜ ↪g Gᶜ := SimpleGraph.Embedding.complEquiv e
-  have h13 : S.card = 13 := by
-    rw [show S = Gᶜ.neighborFinset v from rfl, card_neighborFinset_eq_degree,
-      G.degree_compl, h4]
-    decide
-  have hHV : Fintype.card ↥(S : Set (Fin 18)) = 13 := (Fintype.card_coe S).trans h13
-  have hHt : H.CliqueFree 3 := ht.comap e.isContained
-  have hHi : Hᶜ.CliqueFree 5 := by
-    intro I hI
-    apply hi _
-    apply (ramsey36_map_clique ec hI).insert
+  have hH : H.CliqueFree 3 := CliqueFree.comap e.isContained hG
+  have hHc : Hᶜ.CliqueFree 5 := by
+    intro t ht
+    have hs : Gᶜ.IsNClique 5 (t.map f) := by
+      refine ⟨?_, (Finset.card_map _).trans ht.card_eq⟩
+      intro u hu v hv huv
+      obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp hu
+      obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hv
+      exact ec.map_adj_iff.mpr (ht.isClique hi hj (fun he => huv (congrArg f he)))
+    apply hc _ (hs.insert (a := x) ?_)
     intro w hw
-    obtain ⟨z, _, rfl⟩ := Finset.mem_map.mp hw
-    exact (Gᶜ.mem_neighborFinset v z.val).mp z.property
-  have h4S (u : Fin 18) (hu : u ∈ S) : (G.neighborFinset u ∩ S).card = 4 := by
-    let w : (S : Set (Fin 18)) := ⟨u, hu⟩
-    have hw := ramsey36_degree_four H hHV hHt hHi w
-    have hmap := G.map_neighborFinset_induce (s := (S : Set (Fin 18))) w
-    rw [Finset.toFinset_coe] at hmap
-    rw [← hmap, Finset.card_map, card_neighborFinset_eq_degree]
-    exact (congrArg (fun J : Fintype (H.neighborSet w) ↦ @SimpleGraph.degree _ H w J)
-      (Subsingleton.elim _ _)).trans hw
-  have hpos : (G.neighborFinset v).Nonempty := Finset.card_pos.mp (by
-    simpa only [card_neighborFinset_eq_degree, h4] using (by decide : 0 < 4))
-  obtain ⟨t, htA⟩ := hpos
-  have hvt := (G.mem_neighborFinset v t).mp htA
-  let A := (G.neighborFinset v).erase t
-  let B := (G.neighborFinset t).erase v
-  have hAcard : A.card = 3 := by
-    simp [A, Finset.card_erase_of_mem htA, h4]
-  have hBcard : 3 ≤ B.card := by
-    have hvt' := (G.mem_neighborFinset t v).mpr hvt.symm
-    have hlt := hl t
-    simp only [B, Finset.card_erase_of_mem hvt', card_neighborFinset_eq_degree]
+    obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hw
+    exact (Gᶜ.mem_neighborFinset x (f i)).mp (hf ⟨i, rfl⟩)
+  have hdeg_all : ∀ i : Fin 12, H.degree i ∈ ({3,4} : Finset ℕ) := by
+    intro i
+    have hlt := OMA.Ramsey36Aux.degree_lt H hH hHc i
+    have hnl := OMA.Ramsey36Aux.nonneighbors_lt
+      OMA.Ramsey36Aux.nine_works H hH hHc i
+    rw [H.degree_compl, Fintype.card_fin] at hnl
+    simp only [Finset.mem_insert, Finset.mem_singleton]
     omega
-  obtain ⟨J, hJB, hJcard⟩ := Finset.exists_subset_card_eq hBcard
-  have hJS : J ⊆ S := by
+  obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp (hmap ▸ hy)
+  have hinter : Gᶜ.neighborFinset x ∩ G.neighborFinset (f i) = (H.neighborFinset i).map f := by
+    ext w
+    simp only [← hmap, Finset.mem_inter, Finset.mem_map, Finset.mem_univ, true_and,
+      SimpleGraph.mem_neighborFinset]
+    constructor
+    · rintro ⟨⟨j, rfl⟩, hadj⟩
+      exact ⟨j, hadj, rfl⟩
+    · rintro ⟨j, hadj, rfl⟩
+      exact ⟨⟨j, rfl⟩, hadj⟩
+  rw [hinter, Finset.card_map, H.card_neighborFinset_eq_degree]
+  exact hdeg_all i
+
+theorem mask_arity (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
+    (hG : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 6) (hdeg : ∀ x, G.degree x = 5)
+    (v u : Fin 18) (hu : u ∈ Gᶜ.neighborFinset v) :
+    (G.neighborFinset v ∩ G.neighborFinset u).card ∈ ({1,2} : Finset ℕ) := by
+  have hv := hdeg v
+  let A := G.neighborFinset v
+  let B := Gᶜ.neighborFinset v
+  have hAB_disj : Disjoint A B := by
+    rw [Finset.disjoint_left]
+    intro w hwA hwB
+    rw [G.mem_neighborFinset] at hwA
+    rw [Gᶜ.mem_neighborFinset] at hwB
+    exact hwB.2 hwA
+  have hA_deg_u : ∀ u ∈ B, (A ∩ G.neighborFinset u).card ∈ ({1,2} : Finset ℕ) := by
     intro u hu
-    obtain ⟨huv, huA⟩ := Finset.mem_erase.mp (hJB hu)
-    apply (Gᶜ.mem_neighborFinset v u).mpr
-    rw [SimpleGraph.compl_adj]
-    exact ⟨huv.symm, fun hadj ↦
-      (ramsey36_neighbors_clique G ht v htA ((G.mem_neighborFinset v u).mpr hadj)
-        ((G.mem_neighborFinset t u).mp huA).ne).2 ((G.mem_neighborFinset t u).mp huA)⟩
-  have hSnot {u : Fin 18} (hu : u ∈ G.neighborFinset v) : u ∉ S := by
-    intro h
-    exact ((Gᶜ.mem_neighborFinset v u).mp h).2 ((G.mem_neighborFinset v u).mp hu)
-  have hdis : Disjoint A J := Finset.disjoint_left.mpr fun _ ha hj ↦
-    hSnot (Finset.mem_of_mem_erase ha) (hJS hj)
-  have hcross (a : Fin 18) (ha : a ∈ A) (b : Fin 18) (hb : b ∈ J) :
-      ¬ G.Adj a b := by
-    intro hab
-    let W := G.neighborFinset b ∩ S
-    have hWcard : W.card = 4 := h4S b (hJS hb)
-    have haW : a ∉ W := fun h ↦ hSnot (Finset.mem_of_mem_erase ha) (Finset.mem_inter.mp h).2
-    have htW : t ∉ W := fun h ↦ hSnot htA (Finset.mem_inter.mp h).2
-    have hat := (Finset.mem_erase.mp ha).1
-    have hmem : insert t (insert a W) ⊆ G.neighborFinset b := by
+    have hB_reg := nonneighbors_five_regular G hG hc v hv u hu
+    have hsub : G.neighborFinset u ⊆ A ∪ B := by
+      intro w hw
+      rw [G.mem_neighborFinset] at hw
+      have hvw : v ≠ w := by
+        rintro rfl
+        exact ((Gᶜ.mem_neighborFinset v u).mp hu).2 hw.symm
+      by_cases hvw_adj : G.Adj v w
+      · exact Finset.mem_union_left _ ((G.mem_neighborFinset v w).mpr hvw_adj)
+      · exact Finset.mem_union_right _ ((Gᶜ.mem_neighborFinset v w).mpr ⟨hvw, hvw_adj⟩)
+    have hsplit : G.neighborFinset u = (A ∩ G.neighborFinset u) ∪ (B ∩ G.neighborFinset u) := by
+      ext w
+      simp only [Finset.mem_union, Finset.mem_inter]
+      constructor
+      · intro hw
+        rcases Finset.mem_union.mp (hsub hw) with hA | hB
+        · exact Or.inl ⟨hA, hw⟩
+        · exact Or.inr ⟨hB, hw⟩
+      · rintro (⟨_, hw⟩ | ⟨_, hw⟩) <;> exact hw
+    have hdisj_u : Disjoint (A ∩ G.neighborFinset u) (B ∩ G.neighborFinset u) :=
+      hAB_disj.mono Finset.inter_subset_left Finset.inter_subset_left
+    have hdeg_u : G.degree u = (A ∩ G.neighborFinset u).card + (B ∩ G.neighborFinset u).card := by
+      conv_lhs => rw [← G.card_neighborFinset_eq_degree, hsplit, Finset.card_union_of_disjoint hdisj_u]
+    change (B ∩ G.neighborFinset u).card ∈ ({3,4} : Finset ℕ) at hB_reg
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hB_reg ⊢
+    have := hdeg u
+    omega
+  exact hA_deg_u u hu
+
+private theorem shared_neighbor_forbids (G : SimpleGraph (Fin 18))
+    (hG : G.CliqueFree 3) {a x y : Fin 18} (hx : G.Adj a x) (hy : G.Adj a y) :
+    ¬ G.Adj x y := fun h =>
+  G.isIndepSet_neighborSet_of_triangleFree hG a hx hy (G.ne_of_adj h) h
+
+theorem row_degree (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
+    (hG : G.CliqueFree 3) (hdeg : ∀ x, G.degree x = 5)
+    {v a : Fin 18} (ha : a ∈ G.neighborFinset v) :
+    (Gᶜ.neighborFinset v ∩ G.neighborFinset a).card = 4 := by
+  have hva := (G.mem_neighborFinset v a).mp ha
+  have hv_mem : v ∈ G.neighborFinset a := (G.mem_neighborFinset _ _).mpr hva.symm
+  have heq : Gᶜ.neighborFinset v ∩ G.neighborFinset a = (G.neighborFinset a).erase v := by
+    ext w
+    simp only [Finset.mem_inter, Finset.mem_erase, Gᶜ.mem_neighborFinset, G.mem_neighborFinset]
+    constructor
+    · rintro ⟨⟨hvw, _⟩, haw⟩
+      exact ⟨hvw.symm, haw⟩
+    · rintro ⟨hwv, haw⟩
+      exact ⟨⟨hwv.symm, shared_neighbor_forbids G hG hva.symm haw⟩, haw⟩
+  rw [heq, Finset.card_erase_of_mem hv_mem, G.card_neighborFinset_eq_degree, hdeg]
+
+theorem distinct_masks (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
+    (hG : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 6) (hdeg : ∀ x, G.degree x = 5)
+    (v : Fin 18) :
+    Set.InjOn (fun u => G.neighborFinset v ∩ G.neighborFinset u) (Gᶜ.neighborFinset v) := by
+  intro x hx y hy heq
+  by_contra hxy
+  let A := G.neighborFinset v
+  let mask := fun u => A ∩ G.neighborFinset u
+  change mask x = mask y at heq
+  have hx' := (Gᶜ.mem_neighborFinset v x).mp hx
+  have hy' := (Gᶜ.mem_neighborFinset v y).mp hy
+  have hadj {u z : Fin 18} (h : z ∈ mask u) : G.Adj u z :=
+    (G.mem_neighborFinset _ _).mp (Finset.mem_inter.mp h).2
+  have hA {u z : Fin 18} (h : z ∈ mask u) : G.Adj v z :=
+    (G.mem_neighborFinset _ _).mp (Finset.mem_inter.mp h).1
+  have hcard := mask_arity G hG hc hdeg v x hx
+  change (mask x).card ∈ ({1,2} : Finset ℕ) at hcard
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hcard
+  rcases hcard with h1 | h2
+  · obtain ⟨a, hmask⟩ := Finset.card_eq_one.mp h1
+    have ham : a ∈ mask x := by simp [hmask]
+    have hya : a ∈ mask y := heq ▸ ham
+    have hsub : Gᶜ.IsNClique 4 (A.erase a) := by
+      refine ⟨?_, ?_⟩
+      · intro i hi j hj hij
+        exact ⟨hij, shared_neighbor_forbids G hG
+          ((G.mem_neighborFinset _ _).mp (Finset.mem_of_mem_erase hi))
+          ((G.mem_neighborFinset _ _).mp (Finset.mem_of_mem_erase hj))⟩
+      · have ha : a ∈ A := Finset.mem_inter.mp ham |>.1
+        rw [Finset.card_erase_of_mem ha]
+        change (G.neighborFinset v).card - 1 = 4
+        rw [G.card_neighborFinset_eq_degree, hdeg]
+    have join {u : Fin 18} (hu : u ∈ Gᶜ.neighborFinset v) (hm : mask u = {a}) :
+        ∀ w ∈ A.erase a, Gᶜ.Adj u w := by
+      intro w hw
+      have hwA := Finset.mem_of_mem_erase hw
+      have hnot := ((Gᶜ.mem_neighborFinset v u).mp hu).2
+      refine ⟨?_, ?_⟩
+      · intro he
+        exact hnot (he ▸ (G.mem_neighborFinset v w).mp hwA)
+      · intro huw
+        have hwM : w ∈ mask u := Finset.mem_inter.mpr ⟨hwA,(G.mem_neighborFinset _ _).mpr huw⟩
+        exact (Finset.ne_of_mem_erase hw) (Finset.mem_singleton.mp (hm ▸ hwM))
+    have hxjoin := hsub.insert (join hx hmask)
+    apply hc _ (hxjoin.insert (a := y) ?_)
+    intro w hw
+    rcases Finset.mem_insert.mp hw with rfl | hw
+    · exact ⟨fun h => hxy h.symm, shared_neighbor_forbids G hG (hadj hya).symm (hadj ham).symm⟩
+    · exact join hy (heq.symm.trans hmask) w hw
+  · obtain ⟨a,b,hab,hm⟩ := Finset.card_eq_two.mp h2
+    have hax : a ∈ mask x := by simp [hm]
+    have hbx : b ∈ mask x := by simp [hm]
+    have hay : a ∈ mask y := heq ▸ hax
+    have hby : b ∈ mask y := heq ▸ hbx
+    have hcompl : b ∈ Gᶜ.neighborFinset a :=
+      (Gᶜ.mem_neighborFinset _ _).mpr ⟨hab, shared_neighbor_forbids G hG (hA hax) (hA hbx)⟩
+    have htwo := mask_arity G hG hc hdeg a b hcompl
+    simp only [Finset.mem_insert,Finset.mem_singleton] at htwo
+    have hmem {z : Fin 18} (haz : G.Adj z a) (hbz : G.Adj z b) :
+        z ∈ G.neighborFinset a ∩ G.neighborFinset b :=
+      Finset.mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr haz.symm,
+        (G.mem_neighborFinset _ _).mpr hbz.symm⟩
+    have hsub : ({v,x,y} : Finset (Fin 18)) ⊆ G.neighborFinset a ∩ G.neighborFinset b := by
       intro z hz
-      simp only [Finset.mem_insert] at hz
-      rcases hz with hzt | hza | hz
-      · rw [hzt]
-        exact (G.mem_neighborFinset b t).mpr
-          ((G.mem_neighborFinset t b).mp (Finset.mem_of_mem_erase (hJB hb))).symm
-      · rw [hza]
-        exact (G.mem_neighborFinset b a).mpr hab.symm
-      · exact (Finset.mem_inter.mp hz).1
-    have hcard := Finset.card_le_card hmem
-    rw [Finset.card_insert_of_notMem (by simp [hat.symm, htW]),
-      Finset.card_insert_of_notMem haW, hWcard, card_neighborFinset_eq_degree] at hcard
-    have := hd b
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+      rcases hz with rfl | rfl | rfl
+      · exact hmem (hA hax) (hA hbx)
+      · exact hmem (hadj hax) (hadj hbx)
+      · exact hmem (hadj hay) (hadj hby)
+    have hle := Finset.card_le_card hsub
+    rw [Finset.card_triple_eq_three_iff.mpr ⟨hx'.1,hy'.1,hxy⟩] at hle
     omega
-  apply hi (A ∪ J)
-  refine ⟨?_, by rw [Finset.card_union_of_disjoint hdis, hAcard, hJcard]⟩
-  rw [Finset.coe_union]
-  change ((↑A : Set (Fin 18)) ∪ ↑J).Pairwise Gᶜ.Adj
-  rw [Set.pairwise_union]
-  refine ⟨(ramsey36_neighbors_clique G ht v).subset ?_,
-    (ramsey36_neighbors_clique G ht t).subset ?_, ?_⟩
-  · exact fun _ ha ↦ Finset.mem_of_mem_erase ha
-  · exact fun _ hb ↦ Finset.mem_of_mem_erase (hJB hb)
-  · intro a ha b hb hab
-    have h := (SimpleGraph.compl_adj G a b).mpr ⟨hab, hcross a ha b hb⟩
-    exact ⟨h, h.symm⟩
 
-/-- Distinct nonadjacent vertices have either one or two common neighbors. -/
-lemma ramsey36_common_bounds (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3) (hi : Gᶜ.CliqueFree 6)
-    {x y : Fin 18} (hne : x ≠ y) (hnadj : ¬ G.Adj x y) :
-    1 ≤ (G.neighborFinset x ∩ G.neighborFinset y).card ∧
-      (G.neighborFinset x ∩ G.neighborFinset y).card ≤ 2 := by
+private theorem enumerateVertices {n : ℕ} (s : Finset (Fin 18)) (hn : s.card = n) :
+    ∃ e : Fin n ↪ Fin 18, (∀ i, e i ∈ s) ∧ (∀ z ∈ s, ∃ i, e i = z) := by
   classical
-  have hx := ramsey36_degree_eq_five G ht hi x
-  have hy := ramsey36_degree_eq_five G ht hi y
-  have hcx : Gᶜ.IsNClique 5 (G.neighborFinset x) :=
-    ⟨ramsey36_neighbors_clique G ht x, hx⟩
-  constructor
-  · by_contra! hz
-    have hz' : G.neighborFinset x ∩ G.neighborFinset y = ∅ :=
-      Finset.card_eq_zero.mp (by omega)
-    apply hi _
-    apply hcx.insert (a := y)
+  obtain ⟨e, he⟩ := Function.Embedding.exists_of_card_le_finset
+    (α := Fin n) (s := s) (by simp [hn])
+  have hin (i) : e i ∈ s := he ⟨i,rfl⟩
+  have hsub : Finset.univ.map e ⊆ s := by
     intro z hz
-    rw [SimpleGraph.compl_adj]
-    constructor
-    · intro h
-      apply hnadj
-      rw [h]
-      exact (G.mem_neighborFinset x z).mp hz
-    · intro haz
-      have him : z ∈ G.neighborFinset x ∩ G.neighborFinset y :=
-        Finset.mem_inter.mpr ⟨hz, (G.mem_neighborFinset y z).mpr haz⟩
-      simp [hz'] at him
-  · by_contra! hlarge
-    let U := G.neighborFinset x ∪ G.neighborFinset y
-    let W := Finset.univ \ insert x (insert y U)
-    have hUc : U.card + (G.neighborFinset x ∩ G.neighborFinset y).card = 10 := by
-      simpa only [U, card_neighborFinset_eq_degree, hx, hy] using
-        Finset.card_union_add_card_inter (G.neighborFinset x) (G.neighborFinset y)
-    have hUc' := Finset.card_insert_le x (insert y U)
-    have hUc'' := Finset.card_insert_le y U
-    have hWc : W.card + (insert x (insert y U)).card = 18 := by
-      simpa [W] using Finset.card_sdiff_add_card_eq_card
-        (Finset.subset_univ (insert x (insert y U)))
-    have hW9 : 9 ≤ W.card := by omega
-    obtain ⟨I, hIW, hIc⟩ := ramsey36_on_subset G ramsey36_R34 ht hW9
-    have hIx (z : Fin 18) (hz : z ∈ I) : Gᶜ.Adj x z := by
-      have h := hIW hz
-      simp only [W, U, Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_insert,
-        Finset.mem_union, G.mem_neighborFinset, not_or] at h
-      exact (SimpleGraph.compl_adj G x z).mpr ⟨fun hxz ↦ h.1 hxz.symm, h.2.2.1⟩
-    have hIy (z : Fin 18) (hz : z ∈ I) : Gᶜ.Adj y z := by
-      have h := hIW hz
-      simp only [W, U, Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_insert,
-        Finset.mem_union, G.mem_neighborFinset, not_or] at h
-      exact (SimpleGraph.compl_adj G y z).mpr ⟨fun hyz ↦ h.2.1 hyz.symm, h.2.2.2⟩
-    apply hi _
-    apply (hIc.insert hIx).insert
-    intro z hz
-    rcases Finset.mem_insert.mp hz with hzx | hz
-    · rw [hzx]
-      exact (SimpleGraph.compl_adj G y x).mpr ⟨hne.symm, fun h ↦ hnadj h.symm⟩
-    · exact hIy z hz
+    obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hz
+    exact hin i
+  have hmap := Finset.eq_of_subset_of_card_le hsub (by simp [hn])
+  refine ⟨e, hin, fun z hz => ?_⟩
+  obtain ⟨i,_,hi⟩ := Finset.mem_map.mp (hmap ▸ hz)
+  exact ⟨i,hi⟩
 
-end OMA
-
-namespace OMA.RamseyThreeSix
-
-open Finset SimpleGraph
-
-lemma has_neighbor_in_fourth_part {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] {p v t : V} {S P T W : Finset V}
-    (cover : ∀ x, x = v ∨ x = t ∨ x ∈ S ∨ x ∈ P ∨ x ∈ T ∨ x ∈ W)
-    (hpv : ¬ G.Adj p v) (hpt : ¬ G.Adj p t) (hdegree : G.degree p = 5)
-    (hs : (G.neighborFinset p ∩ S).card = 1) (hp : (G.neighborFinset p ∩ P).card = 2)
-    (ht : (G.neighborFinset p ∩ T).card = 1) : ∃ w ∈ W, G.Adj p w := by
-  by_contra hnone
-  let N := G.neighborFinset p
-  have hcover : N ⊆ (N ∩ S) ∪ (N ∩ P) ∪ (N ∩ T) := by
-    intro x hx
-    have hAdj : G.Adj p x := by simpa [N] using hx
-    rcases cover x with rfl | rfl | hS | hP | hT | hW
-    · exact (hpv hAdj).elim
-    · exact (hpt hAdj).elim
-    · exact mem_union_left _ (mem_union_left _ (mem_inter.mpr ⟨hx, hS⟩))
-    · exact mem_union_left _ (mem_union_right _ (mem_inter.mpr ⟨hx, hP⟩))
-    · exact mem_union_right _ (mem_inter.mpr ⟨hx, hT⟩)
-    · exact (hnone ⟨x, hW, hAdj⟩).elim
-  have hcount : N.card ≤ 4 := calc
-    N.card ≤ ((N ∩ S) ∪ (N ∩ P) ∪ (N ∩ T)).card := card_le_card hcover
-    _ ≤ ((N ∩ S) ∪ (N ∩ P)).card + (N ∩ T).card := card_union_le _ _
-    _ ≤ (N ∩ S).card + (N ∩ P).card + (N ∩ T).card :=
-      Nat.add_le_add_right (card_union_le _ _) _
-    _ = 4 := by simp [N, hs, hp, ht]
-  have hcard : N.card = 5 := hdegree
-  omega
-
-lemma card_neighborFinset_inter_equiv {V ι : Type*} [Fintype V] [DecidableEq V] [Fintype ι]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) {S : Finset V} (f : ι ≃ ↥S) :
-    (G.neighborFinset v ∩ S).card =
-      ((Finset.univ : Finset ι).filter (fun i => G.Adj v (f i).val)).card := by
-  symm
-  refine Finset.card_bij (fun i _ => (f i).val) ?_ ?_ ?_
-  · intro i hi
-    exact Finset.mem_inter.mpr ⟨by simpa using (Finset.mem_filter.mp hi).2, (f i).property⟩
-  · intro i _ j _ hij
-    exact f.injective (Subtype.ext hij)
-  · intro x hx
-    let y : ↥S := ⟨x, (Finset.mem_inter.mp hx).2⟩
-    have hadj : G.Adj v x := by simpa using (Finset.mem_inter.mp hx).1
-    refine ⟨f.symm y, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
-    · simpa [y] using hadj
-    · simp [y]
-
-end OMA.RamseyThreeSix
-
-namespace OMA.ER36
-
-open Finset SimpleGraph
-
-abbrev V := Fin 18
-
-structure LocalConfiguration (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) where
-  t : V
-  P : Finset V
-  S : Finset V
-  T : Finset V
-  W : Finset V
-  t_adj : G.Adj v t
-  P_eq : P = (univ.erase v \ G.neighborFinset v).filter
-    (fun p ↦ ((G.neighborFinset v) ∩ (G.neighborFinset p)).card = 1)
-  S_eq : S = (G.neighborFinset v).erase t
-  T_eq : T = (G.neighborFinset t).erase v
-  P_card : P.card = 4
-  S_card : S.card = 4
-  T_card : T.card = 4
-  W_card : W.card = 4
-  P_outside : P ⊆ univ.erase v \ G.neighborFinset v
-  T_outside : T ⊆ univ.erase v \ G.neighborFinset v
-  W_outside : W ⊆ univ.erase v \ G.neighborFinset v
-  P_disj_T : Disjoint P T
-  P_disj_W : Disjoint P W
-  T_disj_W : Disjoint T W
-  cover : ∀ x : V, x = v ∨ x = t ∨ x ∈ S ∨ x ∈ P ∨ x ∈ T ∨ x ∈ W
-  P_one_S : ∀ p ∈ P, (G.neighborFinset p ∩ S).card = 1
-  S_one_P : ∀ s ∈ S, (G.neighborFinset s ∩ P).card = 1
-  T_one_S : ∀ u ∈ T, (G.neighborFinset u ∩ S).card = 1
-  S_one_T : ∀ s ∈ S, (G.neighborFinset s ∩ T).card = 1
-  W_two_S : ∀ w ∈ W, (G.neighborFinset w ∩ S).card = 2
-  P_reg : ∀ p ∈ P, (G.neighborFinset p ∩ P).card = 2
-  P_has_T : ∀ p ∈ P, (G.neighborFinset p ∩ T).Nonempty
-
-variable (G : SimpleGraph V) [DecidableRel G.Adj]
-
-private theorem neighborhood_independent (htriangle : G.CliqueFree 3) (v : V)
-    {x y : V} (hx : x ∈ G.neighborFinset v) (hy : y ∈ G.neighborFinset v) : ¬ G.Adj x y := by
-  intro hxy
-  exact htriangle {v, x, y}
-    (SimpleGraph.is3Clique_triple_iff.mpr ⟨(G.mem_neighborFinset _ _).mp hx, (G.mem_neighborFinset _ _).mp hy, hxy⟩)
-
-omit [DecidableRel G.Adj] in
-private theorem independent_card_le (hindep : Gᶜ.CliqueFree 6) {A : Finset V}
-    (hA : ∀ x ∈ A, ∀ y ∈ A, ¬ G.Adj x y) : A.card ≤ 5 := by
-  by_contra! hn
-  obtain ⟨B, hBA, hBcard⟩ := Finset.exists_subset_card_eq (s := A) (n := 6) (by omega)
-  refine hindep B ⟨?_, hBcard⟩
-  intro x hx y hy hxy
-  exact ⟨hxy, hA x (hBA hx) y (hBA hy)⟩
-
-omit [DecidableRel G.Adj] in
-private theorem independent_insert {A : Finset V} {a : V}
-    (hA : ∀ x ∈ A, ∀ y ∈ A, ¬ G.Adj x y) (ha : ∀ x ∈ A, ¬ G.Adj a x) :
-    ∀ x ∈ insert a A, ∀ y ∈ insert a A, ¬ G.Adj x y := by
-  intro x hx y hy
-  rcases mem_insert.mp hx with hxa | hxA
-  · subst x
-    rcases mem_insert.mp hy with hya | hyA
-    · subst y
-      exact fun hadj ↦ (G.ne_of_adj hadj) rfl
-    · exact ha y hyA
-  · rcases mem_insert.mp hy with hya | hyA
-    · subst y
-      exact fun hadj ↦ ha x hxA hadj.symm
-    · exact hA x hxA y hyA
-
-private theorem incidence_count (A B : Finset V) :
-    (∑ a ∈ A, (G.neighborFinset a ∩ B).card) = ∑ b ∈ B, (G.neighborFinset b ∩ A).card := by
-  have hd (a : V) (S : Finset V) :
-      (G.neighborFinset a ∩ S).card = ∑ x ∈ S, if G.Adj a x then 1 else 0 := by
-    rw [Finset.sum_boole]
-    congr 1
-    ext x
-    simp [and_comm]
-  simp_rw [hd]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ by
-    simp only [G.adj_comm a b]
-
-private theorem reverse_matching {A B : Finset V}
-    (hcard : A.card = B.card)
-    (hA : ∀ a ∈ A, (G.neighborFinset a ∩ B).card = 1)
-    (hB : ∀ b ∈ B, (G.neighborFinset b ∩ A).card ≤ 1) :
-    ∀ b ∈ B, (G.neighborFinset b ∩ A).card = 1 := by
-  have hsum : ∑ b ∈ B, (G.neighborFinset b ∩ A).card = B.card := by
-    rw [incidence_count G B A]
-    calc
-      _ = ∑ _a ∈ A, 1 := Finset.sum_congr rfl hA
-      _ = _ := by simpa using hcard
-  intro b hb
-  have hrest : ∑ z ∈ B.erase b, (G.neighborFinset z ∩ A).card ≤ (B.erase b).card := by
-    calc
-      _ ≤ ∑ _z ∈ B.erase b, 1 := Finset.sum_le_sum fun z hz ↦ hB z (Finset.mem_of_mem_erase hz)
-      _ = _ := by simp
-  rw [Finset.card_erase_of_mem hb] at hrest
-  rw [← Finset.sum_erase_add B (fun z ↦ (G.neighborFinset z ∩ A).card) hb] at hsum
-  have hb' := hB b hb
-  have hBpos := Finset.card_pos.mpr ⟨b, hb⟩
-  omega
-
-private theorem inter_card_union {B C : Finset V} (A : Finset V) (h : Disjoint B C) :
-    (A ∩ (B ∪ C)).card = (A ∩ B).card + (A ∩ C).card := by
-  rw [inter_union_distrib_left, Finset.card_union_of_disjoint]
-  exact h.mono Finset.inter_subset_right Finset.inter_subset_right
-
-private theorem common_neighbor_unique_pair
-    (hcommon : ∀ x y, x ≠ y → ¬ G.Adj x y → ((G.neighborFinset x) ∩ (G.neighborFinset y)).card ≤ 2)
-    {v s t a b : V} (hst : s ≠ t) (hsnt : ¬ G.Adj s t)
-    (hvs : G.Adj s v) (hvt : G.Adj t v)
-    (hav : a ≠ v) (hbv : b ≠ v)
-    (hsa : G.Adj s a) (hta : G.Adj t a)
-    (hsb : G.Adj s b) (htb : G.Adj t b) : a = b := by
-  by_contra hab
-  have hsub : ({a, b, v} : Finset V) ⊆ G.neighborFinset s ∩ G.neighborFinset t := by
-    simp [Finset.insert_subset_iff, Finset.singleton_subset_iff, hvs, hvt, hsa, hta, hsb, htb]
-  have hcard := Finset.card_le_card hsub
-  simp [hab, hav, hbv] at hcard
-  have hbound := hcommon s t hst hsnt
-  omega
-
-theorem local_configuration (htriangle : G.CliqueFree 3) (hindep : Gᶜ.CliqueFree 6)
-    (hdeg : ∀ x, (G.neighborFinset x).card = 5)
-    (hcommon : ∀ x y, x ≠ y → ¬ G.Adj x y →
-      1 ≤ (G.neighborFinset x ∩ G.neighborFinset y).card ∧ (G.neighborFinset x ∩ G.neighborFinset y).card ≤ 2)
-    (v : V) : Nonempty (LocalConfiguration G v) := by
-  let U := G.neighborFinset v
-  let H := (univ.erase v) \ U
-  have hU : U.card = 5 := hdeg v
-  have hHmem {x : V} : x ∈ H ↔ x ≠ v ∧ ¬ G.Adj v x := by simp [H, U]
-  have hUind {x y : V} (hx : x ∈ U) (hy : y ∈ U) : ¬ G.Adj x y :=
-    neighborhood_independent G htriangle v hx hy
-  have hHcard : H.card = 12 := by
-    have hsub : U ⊆ (univ : Finset V).erase v := by
-      intro x hx
-      exact mem_erase.mpr ⟨(G.ne_of_adj ((G.mem_neighborFinset _ _).mp hx)).symm, mem_univ _⟩
-    dsimp only [H]
-    rw [card_sdiff_of_subset hsub, card_erase_of_mem (mem_univ _), hU]
-    decide
-  have hNoutside {x : V} (hx : x ∈ U) : G.neighborFinset x ∩ H = (G.neighborFinset x).erase v := by
+theorem canonical_parts
+    (shape : Fin 15 → Finset (Fin 5)) (template : Fin 12 → Finset (Fin 5))
+    (shape_full : ∀ t : Finset (Fin 5), t.card ∈ ({1,2} : Finset ℕ) → ∃ k, shape k = t)
+    (template_inj : Function.Injective template)
+    (normalize : ∀ S : Finset (Fin 15), S.card = 12 →
+      (∀ a : Fin 5, (S.filter (fun i => a ∈ shape i)).card = 4) →
+      ∃ p : Fin 5 ↪ Fin 5, ∀ j : Fin 12, ∃ k ∈ S, shape k = (template j).map p)
+    (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj] (hG : G.CliqueFree 3)
+    (hc : Gᶜ.CliqueFree 6) (hdeg : ∀ x, G.degree x = 5) (v : Fin 18) :
+    ∃ r : Fin 5 ↪ Fin 18, ∃ s : Fin 12 ↪ Fin 18,
+      (∀ i, r i ∈ G.neighborFinset v) ∧ (∀ j, s j ∈ Gᶜ.neighborFinset v) ∧
+      (∀ i j, G.Adj (r i) (s j) ↔ i ∈ template j) := by
+  classical
+  let A := G.neighborFinset v
+  let B := Gᶜ.neighborFinset v
+  have hAc : A.card = 5 := (G.card_neighborFinset_eq_degree v).trans (hdeg v)
+  have hBc : B.card = 12 := by
+    rw [Gᶜ.card_neighborFinset_eq_degree, G.degree_compl, Fintype.card_fin, hdeg]
+  obtain ⟨f,hf,fcover⟩ := enumerateVertices A hAc
+  obtain ⟨g,hg,gcover⟩ := enumerateVertices B hBc
+  let m (j : Fin 12) := Finset.univ.filter fun i => G.Adj (f i) (g j)
+  have mem_m (i : Fin 5) (j : Fin 12) : i ∈ m j ↔ G.Adj (f i) (g j) := by simp [m]
+  have map_m (j : Fin 12) : (m j).map f = A ∩ G.neighborFinset (g j) := by
     ext z
-    simp only [mem_inter, hHmem, mem_erase, mem_neighborFinset]
     constructor
-    · exact fun h ↦ ⟨h.2.1, h.1⟩
-    · rintro ⟨hne, hadj⟩
-      exact ⟨hadj, hne, fun hz ↦ hUind hx ((G.mem_neighborFinset _ _).mpr hz) hadj⟩
-  have hNoutside_card {x : V} (hx : x ∈ U) : (G.neighborFinset x ∩ H).card = 4 := by
-    rw [hNoutside hx, card_erase_of_mem, hdeg]
-    exact (G.mem_neighborFinset _ _).mpr ((G.mem_neighborFinset _ _).mp hx).symm
-  let P := H.filter fun x ↦ (U ∩ G.neighborFinset x).card = 1
-  let Q := H.filter fun x ↦ (U ∩ G.neighborFinset x).card = 2
-  have hPsub : P ⊆ H := filter_subset _ _
-  have hQsub : Q ⊆ H := filter_subset _ _
-  have hPdeg {x : V} (hx : x ∈ P) : (G.neighborFinset x ∩ U).card = 1 := by
-    rw [inter_comm]
-    exact (mem_filter.mp hx).2
-  have hQdeg {x : V} (hx : x ∈ Q) : (G.neighborFinset x ∩ U).card = 2 := by
-    rw [inter_comm]
-    exact (mem_filter.mp hx).2
-  have hPQ : P ∪ Q = H := by
-    ext x
-    constructor
-    · exact fun hx ↦ (mem_union.mp hx).elim (fun hp ↦ hPsub hp) (fun hq ↦ hQsub hq)
-    · intro hx
-      obtain ⟨hne, hnadj⟩ := hHmem.mp hx
-      have h := hcommon v x hne.symm hnadj
-      have hc : (U ∩ G.neighborFinset x).card = 1 ∨ (U ∩ G.neighborFinset x).card = 2 := by
-        change 1 ≤ (U ∩ G.neighborFinset x).card ∧ (U ∩ G.neighborFinset x).card ≤ 2 at h
-        omega
-      exact mem_union.mpr (hc.imp (fun hc ↦ mem_filter.mpr ⟨hx, hc⟩)
-        (fun hc ↦ mem_filter.mpr ⟨hx, hc⟩))
-  have hPQ_disj : Disjoint P Q := by
-    refine Finset.disjoint_left.mpr fun x hp hq ↦ ?_
-    exact (by decide : 1 ≠ 2) ((hPdeg hp).symm.trans (hQdeg hq))
-  have hPcard : P.card = 4 := by
-    have htot : (∑ x ∈ U, (G.neighborFinset x ∩ H).card) = 20 := by
-      calc
-        _ = ∑ _x ∈ U, 4 := sum_congr rfl fun _ hx ↦ hNoutside_card hx
-        _ = _ := by simp [hU]
-    rw [incidence_count G U H, ← hPQ, sum_union hPQ_disj,
-      sum_congr rfl (fun _ hx ↦ hPdeg hx),
-      sum_congr rfl (fun _ hx ↦ hQdeg hx)] at htot
-    simp at htot
-    have hcards := card_union_of_disjoint hPQ_disj
-    rw [hPQ, hHcard] at hcards
-    omega
-  have hQcard : Q.card = 8 := by
-    have h := card_union_of_disjoint hPQ_disj
-    rw [hPQ, hHcard, hPcard] at h
-    omega
-  have hPunique {p x y : V} (hp : p ∈ P) (hx : x ∈ U) (hy : y ∈ U)
-      (hpx : G.Adj p x) (hpy : G.Adj p y) : x = y :=
-    Finset.card_le_one_iff.mp (hPdeg hp).le
-      (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hpx, hx⟩)
-      (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hpy, hy⟩)
-  have hUPle {x : V} (hx : x ∈ U) : (G.neighborFinset x ∩ P).card ≤ 1 := by
-    apply Finset.card_le_one_iff.mpr
-    intro p q hp hq
-    obtain ⟨hxp', hpP⟩ := mem_inter.mp hp
-    obtain ⟨hxq', hqP⟩ := mem_inter.mp hq
-    have hxp := (G.mem_neighborFinset _ _).mp hxp'
-    have hxq := (G.mem_neighborFinset _ _).mp hxq'
-    by_contra hpq
-    have hp_out : p ∉ U := (mem_sdiff.mp (hPsub hpP)).2
-    have hq_out : q ∉ U := (mem_sdiff.mp (hPsub hqP)).2
-    have hn : ¬ G.Adj p q := neighborhood_independent G htriangle x hxp' hxq'
-    have hpU (z : V) (hz : z ∈ U.erase x) : ¬ G.Adj p z := fun h ↦
-      (mem_erase.mp hz).1 (hPunique hpP (mem_of_mem_erase hz) hx h hxp.symm)
-    have hqU (z : V) (hz : z ∈ U.erase x) : ¬ G.Adj q z := fun h ↦
-      (mem_erase.mp hz).1 (hPunique hqP (mem_of_mem_erase hz) hx h hxq.symm)
-    have hi : ∀ a ∈ insert p (insert q (U.erase x)), ∀ b ∈ insert p (insert q (U.erase x)),
-        ¬ G.Adj a b := by
-      intro a ha b hb
-      simp only [mem_insert] at ha hb
-      rcases ha with rfl | rfl | ha <;> rcases hb with rfl | rfl | hb
-      · exact fun hadj ↦ (G.ne_of_adj hadj) rfl
-      · exact hn
-      · exact hpU _ hb
-      · exact fun h ↦ hn h.symm
-      · exact fun hadj ↦ (G.ne_of_adj hadj) rfl
-      · exact hqU _ hb
-      · exact fun h ↦ hpU _ ha h.symm
-      · exact fun h ↦ hqU _ ha h.symm
-      · exact hUind (mem_of_mem_erase ha) (mem_of_mem_erase hb)
-    have hpc : p ∉ insert q (U.erase x) := by
-      simp only [mem_insert]
-      exact fun h ↦ h.elim hpq (fun hp ↦ hp_out (mem_of_mem_erase hp))
-    have hqc : q ∉ U.erase x := fun hq ↦ hq_out (mem_of_mem_erase hq)
-    have hbound := independent_card_le G hindep hi
-    rw [card_insert_of_notMem hpc, card_insert_of_notMem hqc, card_erase_of_mem hx, hU] at hbound
-    omega
-  let S := U.filter fun x ↦ (G.neighborFinset x ∩ P).Nonempty
-  have hSsub : S ⊆ U := filter_subset _ _
-  have hSPdeg {s : V} (hs : s ∈ S) : (G.neighborFinset s ∩ P).card = 1 := by
-    have hp := Finset.card_pos.mpr (mem_filter.mp hs).2
-    have hle := hUPle (hSsub hs)
-    omega
-  have hPSdeg {p : V} (hp : p ∈ P) : (G.neighborFinset p ∩ S).card = 1 := by
-    have heq : G.neighborFinset p ∩ S = G.neighborFinset p ∩ U := by
-      ext s
+    · intro hz
+      obtain ⟨a,ha,rfl⟩ := Finset.mem_map.mp hz
+      exact Finset.mem_inter.mpr ⟨hf a,(G.mem_neighborFinset _ _).mpr ((mem_m _ _).mp ha).symm⟩
+    · intro hz
+      obtain ⟨ha,hadj⟩ := Finset.mem_inter.mp hz
+      obtain ⟨a,rfl⟩ := fcover _ ha
+      exact Finset.mem_map.mpr ⟨a,(mem_m _ _).mpr ((G.mem_neighborFinset _ _).mp hadj).symm,rfl⟩
+  have size_m (j : Fin 12) : (m j).card ∈ ({1,2} : Finset ℕ) := by
+    have h := mask_arity G hG hc hdeg v (g j) (hg j)
+    change (A ∩ G.neighborFinset (g j)).card ∈ ({1,2} : Finset ℕ) at h
+    rwa [← map_m, Finset.card_map] at h
+  choose code code_spec using fun j => shape_full (m j) (size_m j)
+  have cinj : Function.Injective code := by
+    intro i j hij
+    have hm : m i = m j := (code_spec i).symm.trans ((congrArg shape hij).trans (code_spec j))
+    apply g.injective
+    apply distinct_masks G hG hc hdeg v (hg i) (hg j)
+    change A ∩ G.neighborFinset (g i) = A ∩ G.neighborFinset (g j)
+    rw [← map_m, ← map_m, hm]
+  let S := Finset.univ.image code
+  have size_S : S.card = 12 := by simp [S, Finset.card_image_of_injective _ cinj]
+  have rows (a : Fin 5) : (S.filter (fun i => a ∈ shape i)).card = 4 := by
+    let T := Finset.univ.filter fun j => G.Adj (f a) (g j)
+    have hinT (j : Fin 12) : j ∈ T ↔ G.Adj (f a) (g j) := by simp [T]
+    have hfilter : S.filter (fun i => a ∈ shape i) = T.image code := by
+      ext z
       constructor
-      · exact fun h ↦ mem_inter.mpr ⟨(mem_inter.mp h).1, hSsub (mem_inter.mp h).2⟩
-      · rintro h
-        obtain ⟨hps, hs⟩ := mem_inter.mp h
-        exact mem_inter.mpr ⟨hps, mem_filter.mpr ⟨hs, ⟨p, mem_inter.mpr
-          ⟨(G.mem_neighborFinset _ _).mpr ((G.mem_neighborFinset _ _).mp hps).symm, hp⟩⟩⟩⟩
-    rw [heq, hPdeg hp]
-  have hScard : S.card = 4 := by
-    have hs : (∑ s ∈ S, (G.neighborFinset s ∩ P).card) = S.card := by
-      calc
-        _ = ∑ _s ∈ S, 1 := Finset.sum_congr rfl fun _ hs ↦ hSPdeg hs
-        _ = _ := by simp
-    rw [incidence_count G S P, sum_congr rfl (fun _ hp ↦ hPSdeg hp)] at hs
-    simpa [hPcard] using hs.symm
-  obtain ⟨t, ht⟩ := card_eq_one.mp
-    (show (U \ S).card = 1 by rw [card_sdiff_of_subset hSsub, hU, hScard])
-  have htu : t ∈ U := (mem_sdiff.mp (show t ∈ U \ S by simp [ht])).1
-  have htS : t ∉ S := (mem_sdiff.mp (show t ∈ U \ S by simp [ht])).2
-  have htAdj : G.Adj v t := (G.mem_neighborFinset _ _).mp htu
-  have hS_eq : S = U.erase t := by
-    ext x
-    have heq : (x ∈ U ∧ x ∉ S) ↔ x = t := by
-      simpa only [mem_sdiff, mem_singleton] using Finset.ext_iff.mp ht x
-    simp only [mem_erase]
-    constructor
-    · exact fun hx ↦ ⟨fun h ↦ htS (h ▸ hx), hSsub hx⟩
-    · exact fun h ↦ by_contra fun hn ↦ h.1 (heq.mp ⟨h.2, hn⟩)
-  let T := (G.neighborFinset t).erase v
-  have hTH : T ⊆ H := by
-    rw [show T = G.neighborFinset t ∩ H from (hNoutside htu).symm]
-    exact inter_subset_right
-  have hTcard : T.card = 4 := by
-    simpa only [T, ← hNoutside htu] using hNoutside_card htu
-  have hTP_disj : Disjoint T P := by
-    refine Finset.disjoint_left.mpr fun x hxt hxp ↦ htS ?_
-    have htx := (G.mem_neighborFinset _ _).mp (mem_of_mem_erase hxt)
-    exact mem_filter.mpr ⟨htu, ⟨x, mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr htx, hxp⟩⟩⟩
-  have hTQ : T ⊆ Q := by
-    intro x hx
-    have hh : x ∈ P ∪ Q := hPQ ▸ hTH hx
-    exact (mem_union.mp hh).resolve_left fun hp ↦ Finset.disjoint_left.mp hTP_disj hx hp
-  let W := Q \ T
-  have hWQ : W ⊆ Q := sdiff_subset
-  have hWcard : W.card = 4 := by
-    dsimp only [W]
-    rw [card_sdiff_of_subset hTQ, hQcard, hTcard]
-  have hWnotT {x : V} (hx : x ∈ W) : x ∉ T := (mem_sdiff.mp hx).2
-  have hSTdeg {u : V} (hu : u ∈ T) : (G.neighborFinset u ∩ S).card = 1 := by
-    have htu' := (G.mem_neighborFinset _ _).mp (mem_of_mem_erase hu)
-    have hmem : t ∈ G.neighborFinset u ∩ U := mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr htu'.symm, htu⟩
-    rw [hS_eq, inter_erase, card_erase_of_mem hmem, hQdeg (hTQ hu)]
-  have hTSle {s : V} (hs : s ∈ S) : (G.neighborFinset s ∩ T).card ≤ 1 := by
-    refine Finset.card_le_one_iff.mpr fun hx hy ↦ ?_
-    obtain ⟨hxs, hxT⟩ := mem_inter.mp hx
-    obtain ⟨hys, hyT⟩ := mem_inter.mp hy
-    have hsv := (G.mem_neighborFinset _ _).mp (hSsub hs)
-    have hst : s ≠ t := (mem_erase.mp (hS_eq ▸ hs)).1
-    exact common_neighbor_unique_pair G (fun x y hne hadj ↦ (hcommon x y hne hadj).2)
-      hst (hUind (hSsub hs) htu) hsv.symm htAdj.symm
-      (mem_erase.mp hxT).1 (mem_erase.mp hyT).1
-      ((G.mem_neighborFinset _ _).mp hxs) ((G.mem_neighborFinset _ _).mp (mem_of_mem_erase hxT))
-      ((G.mem_neighborFinset _ _).mp hys) ((G.mem_neighborFinset _ _).mp (mem_of_mem_erase hyT))
-  have hTSdeg {s : V} (hs : s ∈ S) : (G.neighborFinset s ∩ T).card = 1 :=
-    reverse_matching G (hTcard.trans hScard.symm) (fun _ ↦ hSTdeg) (fun _ ↦ hTSle) s hs
-  have hWSdeg {w : V} (hw : w ∈ W) : (G.neighborFinset w ∩ S).card = 2 := by
-    have hne := (hHmem.mp (hQsub (hWQ hw))).1
-    have hnot : t ∉ G.neighborFinset w ∩ U := by
-      intro ht
-      have hadj := (G.mem_neighborFinset _ _).mp (mem_inter.mp ht).1
-      exact hWnotT hw (mem_erase.mpr ⟨hne, (G.mem_neighborFinset _ _).mpr hadj.symm⟩)
-    rw [hS_eq, inter_erase, erase_eq_of_notMem hnot, hQdeg (hWQ hw)]
-  have hPW_disj : Disjoint P W := hPQ_disj.mono_right hWQ
-  have hTW_disj : Disjoint T W := Finset.disjoint_left.mpr fun _ hx hy ↦ hWnotT hy hx
-  have hQTW : T ∪ W = Q := by
-    rw [union_comm]
-    exact Finset.sdiff_union_of_subset hTQ
-  have hcover (x : V) : x = v ∨ x = t ∨ x ∈ S ∨ x ∈ P ∨ x ∈ T ∨ x ∈ W := by
-    by_cases hxv : x = v
-    · exact Or.inl hxv
-    by_cases hxu : x ∈ U
-    · by_cases hxt : x = t
-      · exact Or.inr (Or.inl hxt)
-      · exact Or.inr (Or.inr (Or.inl (hS_eq.symm ▸ mem_erase.mpr ⟨hxt, hxu⟩)))
-    · have hxH : x ∈ H := mem_sdiff.mpr ⟨mem_erase.mpr ⟨hxv, mem_univ _⟩, hxu⟩
-      rcases mem_union.mp (hPQ.symm ▸ hxH) with hp | hq
-      · exact Or.inr (Or.inr (Or.inr (Or.inl hp)))
-      · rcases mem_union.mp (hQTW.symm ▸ hq) with ht | hw
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ht))))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hw))))
-  have hPTnonempty {p : V} (hp : p ∈ P) : (G.neighborFinset p ∩ T).Nonempty := by
-    obtain ⟨hpv, hvp⟩ := hHmem.mp (hPsub hp)
-    have hpt : ¬ G.Adj p t := by
-      intro hadj
-      exact htS (mem_filter.mpr ⟨htu, ⟨p,
-        mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hadj.symm, hp⟩⟩⟩)
-    have hpne : p ≠ t := fun h ↦ (mem_sdiff.mp (hPsub hp)).2 (h.symm ▸ htu)
-    obtain ⟨u, hu⟩ := Finset.card_pos.mp (hcommon p t hpne hpt).1
-    obtain ⟨hpu, htu⟩ := mem_inter.mp hu
-    have hne : u ≠ v := fun h ↦ hvp (h ▸ ((G.mem_neighborFinset _ _).mp hpu).symm)
-    exact ⟨u, mem_inter.mpr ⟨hpu, mem_erase.mpr ⟨hne, htu⟩⟩⟩
-  have hSWdeg {s : V} (hs : s ∈ S) : (G.neighborFinset s ∩ W).card = 2 := by
-    have h := hNoutside_card (hSsub hs)
-    rw [← hPQ, inter_card_union _ hPQ_disj, hSPdeg hs, ← hQTW,
-      inter_card_union _ hTW_disj, hTSdeg hs] at h
-    omega
-  have hforce {p q w s r : V} (hp : p ∈ P) (hq : q ∈ P) (hw : w ∈ W)
-      (hpq : p ≠ q) (hs : s ∈ S) (hr : r ∈ S) (hsr : s ≠ r)
-      (hps : G.Adj p s) (hqr : G.Adj q r) (hws : G.Adj w s) (hwr : G.Adj w r) :
-      G.Adj p q := by
-    by_contra hnadj
-    let R := (U.erase s).erase r
-    have hRU {x : V} (hx : x ∈ R) : x ∈ U :=
-      mem_of_mem_erase (mem_of_mem_erase hx)
-    have hmR {x : V} (hx : x ∈ R) : x ≠ s ∧ x ≠ r :=
-      ⟨(mem_erase.mp (mem_of_mem_erase hx)).1, (mem_erase.mp hx).1⟩
-    have hRcard : R.card = 3 := by
-      dsimp only [R]
-      rw [card_erase_of_mem (mem_erase.mpr ⟨hsr.symm, hSsub hr⟩),
-        card_erase_of_mem (hSsub hs), hU]
-    have hi_R : ∀ x ∈ R, ∀ y ∈ R, ¬ G.Adj x y :=
-      fun _ hx _ hy ↦ hUind (hRU hx) (hRU hy)
-    have hpR {x : V} (hx : x ∈ R) : ¬ G.Adj p x := fun hadj ↦
-      (hmR hx).1 (hPunique hp (hRU hx) (hSsub hs) hadj hps)
-    have hqR {x : V} (hx : x ∈ R) : ¬ G.Adj q x := fun hadj ↦
-      (hmR hx).2 (hPunique hq (hRU hx) (hSsub hr) hadj hqr)
-    have hwsr : ({s, r} : Finset V) = G.neighborFinset w ∩ U := by
-      apply Finset.eq_of_subset_of_card_le
-      · exact insert_subset (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hws, hSsub hs⟩)
-          (singleton_subset_iff.mpr (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hwr, hSsub hr⟩))
-      · rw [card_pair hsr, hQdeg (hWQ hw)]
-    have hwR {x : V} (hx : x ∈ R) : ¬ G.Adj w x := by
-      intro hadj
-      have hmem : x ∈ G.neighborFinset w ∩ U := mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hadj, hRU hx⟩
-      rw [← hwsr] at hmem
-      exact (mem_insert.mp hmem).elim (hmR hx).1 (fun h ↦ (hmR hx).2 (mem_singleton.mp h))
-    have hpw : ¬ G.Adj p w := neighborhood_independent G htriangle s
-      ((G.mem_neighborFinset _ _).mpr hps.symm) ((G.mem_neighborFinset _ _).mpr hws.symm)
-    have hqw : ¬ G.Adj q w := neighborhood_independent G htriangle r
-      ((G.mem_neighborFinset _ _).mpr hqr.symm) ((G.mem_neighborFinset _ _).mpr hwr.symm)
-    have hiw := independent_insert G hi_R (fun _ ↦ hwR)
-    have hiq := independent_insert G hiw (by
-      intro x hx
-      rcases mem_insert.mp hx with rfl | hx
-      · exact hqw
-      · exact hqR hx)
-    have hip := independent_insert G hiq (by
-      intro x hx
-      rcases mem_insert.mp hx with rfl | hx
-      · exact hnadj
-      · rcases mem_insert.mp hx with rfl | hx
-        · exact hpw
-        · exact hpR hx)
-    have hpU : p ∉ U := (mem_sdiff.mp (hPsub hp)).2
-    have hqU : q ∉ U := (mem_sdiff.mp (hPsub hq)).2
-    have hwU : w ∉ U := (mem_sdiff.mp (hQsub (hWQ hw))).2
-    have hpw_ne : p ≠ w := fun h ↦ Finset.disjoint_left.mp hPW_disj hp (h.symm ▸ hw)
-    have hqw_ne : q ≠ w := fun h ↦ Finset.disjoint_left.mp hPW_disj hq (h.symm ▸ hw)
-    have hw_not : w ∉ R := fun h ↦ hwU (hRU h)
-    have hq_not : q ∉ insert w R := by
-      rw [mem_insert, not_or]
-      exact ⟨hqw_ne, fun h ↦ hqU (hRU h)⟩
-    have hp_not : p ∉ insert q (insert w R) := by
-      simp only [mem_insert, not_or]
-      exact ⟨hpq, hpw_ne, fun h ↦ hpU (hRU h)⟩
-    have hsmall := independent_card_le G hindep hip
-    rw [card_insert_of_notMem hp_not, card_insert_of_notMem hq_not,
-      card_insert_of_notMem hw_not, hRcard] at hsmall
-    omega
-  have hWother {w s : V} (hw : w ∈ W) (hs : s ∈ S) (hws : G.Adj w s) :
-      ∃ r ∈ S, r ≠ s ∧ G.Adj w r := by
-    have hmem : s ∈ G.neighborFinset w ∩ S := mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hws, hs⟩
-    have hcard : ((G.neighborFinset w ∩ S).erase s).card = 1 := by
-      rw [card_erase_of_mem hmem, hWSdeg hw]
-    obtain ⟨r, hr⟩ := Finset.card_pos.mp (by rw [hcard]; decide)
-    obtain ⟨hrs, hm⟩ := mem_erase.mp hr
-    exact ⟨r, (mem_inter.mp hm).2, hrs, (G.mem_neighborFinset _ _).mp (mem_inter.mp hm).1⟩
-  have hSchoose {s : V} (hs : s ∈ S) : ∃ p ∈ P, G.Adj p s := by
-    obtain ⟨p, hp⟩ := Finset.card_pos.mp (show 0 < (G.neighborFinset s ∩ P).card by rw [hSPdeg hs]; decide)
-    exact ⟨p, (mem_inter.mp hp).2, ((G.mem_neighborFinset _ _).mp (mem_inter.mp hp).1).symm⟩
-  have hPdeg_lower {p : V} (hp : p ∈ P) : 2 ≤ (G.neighborFinset p ∩ P).card := by
-    obtain ⟨s, hps⟩ := Finset.card_pos.mp (show 0 < (G.neighborFinset p ∩ S).card by rw [hPSdeg hp]; decide)
-    obtain ⟨hps, hs⟩ := mem_inter.mp hps
-    have hpsA := (G.mem_neighborFinset _ _).mp hps
-    obtain ⟨w₁, w₂, hne, heq⟩ := Finset.card_eq_two.mp (hSWdeg hs)
-    obtain ⟨hsw₁, hw₁⟩ := mem_inter.mp (show w₁ ∈ G.neighborFinset s ∩ W by simp [heq])
-    obtain ⟨hsw₂, hw₂⟩ := mem_inter.mp (show w₂ ∈ G.neighborFinset s ∩ W by simp [heq])
-    have hw₁s := ((G.mem_neighborFinset _ _).mp hsw₁).symm
-    have hw₂s := ((G.mem_neighborFinset _ _).mp hsw₂).symm
-    obtain ⟨r₁, hr₁, hr₁s, hw₁r⟩ := hWother hw₁ hs hw₁s
-    obtain ⟨r₂, hr₂, hr₂s, hw₂r⟩ := hWother hw₂ hs hw₂s
-    have hrne : r₁ ≠ r₂ := by
-      intro heq
-      subst r₂
-      exact hne (common_neighbor_unique_pair G (fun x y hne hadj ↦ (hcommon x y hne hadj).2)
-        hr₁s.symm (hUind (hSsub hs) (hSsub hr₁)) (G.adj_symm ((G.mem_neighborFinset _ _).mp (hSsub hs)))
-        (G.adj_symm ((G.mem_neighborFinset _ _).mp (hSsub hr₁)))
-        (hHmem.mp (hQsub (hWQ hw₁))).1 (hHmem.mp (hQsub (hWQ hw₂))).1
-        hw₁s.symm hw₁r.symm hw₂s.symm hw₂r.symm)
-    obtain ⟨p₁, hp₁, hp₁r⟩ := hSchoose hr₁
-    obtain ⟨p₂, hp₂, hp₂r⟩ := hSchoose hr₂
-    have hp₁_ne : p ≠ p₁ := by
-      intro heq
-      subst p₁
-      exact hr₁s (hPunique hp (hSsub hr₁) (hSsub hs) hp₁r hpsA)
-    have hp₂_ne : p ≠ p₂ := by
-      intro heq
-      subst p₂
-      exact hr₂s (hPunique hp (hSsub hr₂) (hSsub hs) hp₂r hpsA)
-    have hpp_ne : p₁ ≠ p₂ := by
-      intro heq
-      subst p₂
-      exact hrne (hPunique hp₁ (hSsub hr₁) (hSsub hr₂) hp₁r hp₂r)
-    have h₁ := hforce hp hp₁ hw₁ hp₁_ne hs hr₁ hr₁s.symm hpsA hp₁r hw₁s hw₁r
-    have h₂ := hforce hp hp₂ hw₂ hp₂_ne hs hr₂ hr₂s.symm hpsA hp₂r hw₂s hw₂r
-    have hsub : ({p₁, p₂} : Finset V) ⊆ G.neighborFinset p ∩ P :=
-      insert_subset (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr h₁, hp₁⟩)
-        (singleton_subset_iff.mpr (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr h₂, hp₂⟩))
-    simpa only [card_pair hpp_ne] using Finset.card_le_card hsub
-  have hPreg {p : V} (hp : p ∈ P) : (G.neighborFinset p ∩ P).card = 2 := by
-    have hlo := hPdeg_lower hp
-    by_contra! hne
-    have hbig : 3 ≤ (G.neighborFinset p ∩ P).card := by omega
-    have hsub : G.neighborFinset p ∩ P ⊆ P.erase p := by
-      intro q hq
-      obtain ⟨hpq, hqP⟩ := mem_inter.mp hq
-      exact mem_erase.mpr ⟨(G.ne_of_adj ((G.mem_neighborFinset _ _).mp hpq)).symm, hqP⟩
-    have hfull : G.neighborFinset p ∩ P = P.erase p :=
-      Finset.eq_of_subset_of_card_le hsub (by simpa [card_erase_of_mem hp, hPcard] using hbig)
-    obtain ⟨q, hq⟩ := Finset.card_pos.mp (by omega : 0 < (G.neighborFinset p ∩ P).card)
-    have hqP := (mem_inter.mp hq).2
-    have hlow := hPdeg_lower hqP
-    have hqsub : G.neighborFinset q ∩ P ⊆ {p} := by
-      intro r hr
-      apply mem_singleton.mpr
-      by_contra hrp
-      have hrp' : r ∈ G.neighborFinset p ∩ P := by
-        rw [hfull]
-        exact mem_erase.mpr ⟨hrp, (mem_inter.mp hr).2⟩
-      exact neighborhood_independent G htriangle p (mem_inter.mp hq).1 (mem_inter.mp hrp').1
-        ((G.mem_neighborFinset _ _).mp (mem_inter.mp hr).1)
-    have hsmall := Finset.card_le_card hqsub
-    rw [card_singleton] at hsmall
-    omega
-  exact ⟨{ t := t, P := P, S := S, T := T, W := W, t_adj := htAdj, P_eq := rfl, S_eq := hS_eq
-           T_eq := rfl, P_card := hPcard, S_card := hScard, T_card := hTcard, W_card := hWcard
-           P_outside := hPsub, T_outside := hTH, W_outside := hWQ.trans hQsub
-           P_disj_T := hTP_disj.symm, P_disj_W := hPW_disj, T_disj_W := hTW_disj, cover := hcover
-           P_one_S := fun _ ↦ hPSdeg, S_one_P := fun _ ↦ hSPdeg
-           T_one_S := fun _ ↦ hSTdeg, S_one_T := fun _ ↦ hTSdeg
-           W_two_S := fun _ ↦ hWSdeg, P_reg := fun _ ↦ hPreg, P_has_T := fun _ ↦ hPTnonempty }⟩
-
-end OMA.ER36
-
-private theorem ramsey36_use_configuration (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3) (hdeg : ∀ x, G.degree x = 5)
-    (hcommon : ∀ x y, x ≠ y → ¬ G.Adj x y →
-      1 ≤ (G.neighborFinset x ∩ G.neighborFinset y).card ∧
-      (G.neighborFinset x ∩ G.neighborFinset y).card ≤ 2)
-    (v : Fin 18) (F : OMA.ER36.LocalConfiguration G v)
-    (F' : OMA.ER36.LocalConfiguration G F.t) : False := by
-  have hupper (x y) (hne : x ≠ y) (hn : ¬ G.Adj x y) := (hcommon x y hne hn).2
-  have hexternal {p q x} (hp : p ∈ F.P) (hq : q ∈ F.P) (hx : x ∉ F.P)
-      (hpx : G.Adj p x) (hqx : G.Adj q x) : p = q :=
-    ramsey36_no_external_common ht hupper F.P F.P_card F.P_reg hp hq hx hpx hqx
-  have outside {x} (hx : x ∈ Finset.univ.erase v \ G.neighborFinset v) :
-      x ≠ v ∧ ¬ G.Adj v x := by
-    obtain ⟨hm, hn⟩ := mem_sdiff.mp hx
-    exact ⟨(mem_erase.mp hm).1, fun h ↦ hn ((G.mem_neighborFinset _ _).mpr h)⟩
-  have not_t {x} (hv : ¬ G.Adj v x) : x ≠ F.t := fun h ↦ hv (h ▸ F.t_adj)
-  have nt_adj {x} (hv : x ≠ v) (hx : x ∉ F.T) : ¬ G.Adj F.t x := by
-    intro h
-    apply hx
-    rw [F.T_eq]
-    exact mem_erase.mpr ⟨hv, (G.mem_neighborFinset _ _).mpr h⟩
-  have s_not_outside {x} (hs : x ∈ F.S) :
-      x ∉ Finset.univ.erase v \ G.neighborFinset v := by
-    rw [F.S_eq] at hs
-    exact fun h ↦ (mem_sdiff.mp h).2 (mem_of_mem_erase hs)
-  have s_disj_p : Disjoint F.S F.P :=
-    disjoint_left.mpr fun _ hS hP ↦ s_not_outside hS (F.P_outside hP)
-  have s_disj_t : Disjoint F.S F.T :=
-    disjoint_left.mpr fun _ hS hT ↦ s_not_outside hS (F.T_outside hT)
-  obtain ⟨eS, heS⟩ := ramsey36_matching (G := G) (F.P_card.trans F.S_card.symm)
-    (fun p hp ↦ by
-      obtain ⟨x,hx⟩ := (Finset.card_pos.mp (by rw [F.P_one_S p hp]; decide))
-      exact ⟨x, (mem_inter.mp hx).2, (G.mem_neighborFinset _ _).mp (mem_inter.mp hx).1⟩)
-    (fun hp hq hx hpx hqx ↦ (Finset.card_le_one_iff.mp (by rw [F.S_one_P _ hx]))
-      (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hpx.symm, hp⟩)
-      (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hqx.symm, hq⟩))
-  obtain ⟨eT, heT⟩ := ramsey36_matching (G := G) (F.P_card.trans F.T_card.symm)
-    (fun p hp ↦ by
-      obtain ⟨x,hx⟩ := F.P_has_T p hp
-      exact ⟨x, (mem_inter.mp hx).2, (G.mem_neighborFinset _ _).mp (mem_inter.mp hx).1⟩)
-    (fun hp hq hx hpx hqx ↦ hexternal hp hq
-      (fun h ↦ Finset.disjoint_left.mp F.P_disj_T h hx) hpx hqx)
-  have hPT (p : ↥F.P) : (G.neighborFinset p.val ∩ F.T).card = 1 := by
-    have heq : G.neighborFinset p.val ∩ F.T = {(eT p).val} := by
-      ext x
+      · intro hz
+        obtain ⟨hz,ha⟩ := Finset.mem_filter.mp hz
+        obtain ⟨j,_,rfl⟩ := Finset.mem_image.mp hz
+        rw [code_spec] at ha
+        exact Finset.mem_image.mpr ⟨j,(hinT j).mpr ((mem_m _ _).mp ha),rfl⟩
+      · intro hz
+        obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hz
+        refine Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨j,Finset.mem_univ _,rfl⟩,?_⟩
+        rw [code_spec]
+        exact (mem_m _ _).mpr ((hinT _).mp hj)
+    have Tmap : T.map g = B ∩ G.neighborFinset (f a) := by
+      ext z
       constructor
-      · intro hx
-        obtain ⟨ha, hm⟩ := mem_inter.mp hx
-        exact mem_singleton.mpr (congrArg Subtype.val ((heT p ⟨x, hm⟩).mp
-          ((G.mem_neighborFinset _ _).mp ha))).symm
-      · intro hx
-        obtain rfl := mem_singleton.mp hx
-        exact mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr ((heT p (eT p)).mpr rfl), (eT p).property⟩
-    rw [heq, card_singleton]
-  have hpW (p : Fin 18) (hp : p ∈ F.P) : ∃ w ∈ F.W, G.Adj p w := by
-    exact OMA.RamseyThreeSix.has_neighbor_in_fourth_part G F.cover
-      (fun h ↦ (outside (F.P_outside hp)).2 h.symm)
-      (fun h ↦ nt_adj (outside (F.P_outside hp)).1
-        (Finset.disjoint_left.mp F.P_disj_T hp) h.symm)
-      (hdeg p) (F.P_one_S _ hp) (F.P_reg _ hp) (hPT ⟨p, hp⟩)
-  obtain ⟨eW, heW⟩ := ramsey36_matching (G := G) (F.P_card.trans F.W_card.symm) hpW
-    (fun hp hq hx hpx hqx ↦ hexternal hp hq
-      (fun h ↦ Finset.disjoint_left.mp F.P_disj_W h hx) hpx hqx)
-  have hT_eq {x} (hx : ¬ G.Adj v x) :
-      G.neighborFinset F.t ∩ G.neighborFinset x = G.neighborFinset x ∩ F.T := by
-    ext y
-    rw [F.T_eq]
-    simp only [mem_inter, mem_erase, G.mem_neighborFinset]
-    constructor
-    · rintro ⟨ht, hx'⟩
-      exact ⟨hx', fun he ↦ hx (he ▸ hx'.symm), ht⟩
-    · rintro ⟨hx', _, ht⟩
-      exact ⟨ht, hx'⟩
-  have hP'_eq : F.P = F'.P := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro x hx
-      have ⟨hnv, hnvAdj⟩ := outside (F.P_outside hx)
-      have hntAdj : ¬ G.Adj F.t x := nt_adj hnv (Finset.disjoint_left.mp F.P_disj_T hx)
-      rw [F'.P_eq]
-      exact mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_erase.mpr ⟨not_t hnvAdj, mem_univ _⟩,
-          fun h ↦ hntAdj ((G.mem_neighborFinset _ _).mp h)⟩,
-        by rw [hT_eq hnvAdj]; exact hPT ⟨x, hx⟩⟩
-    · rw [F.P_card, F'.P_card]
-  have hWT (w : Fin 18) (hw : w ∈ F.W) : (G.neighborFinset w ∩ F.T).card = 2 := by
-    have ⟨hnv, hnvAdj⟩ := outside (F.W_outside hw)
-    have hntAdj : ¬ G.Adj F.t w := nt_adj hnv
-      (fun h ↦ Finset.disjoint_left.mp F.T_disj_W h hw)
-    have hne : w ≠ F.t := not_t hnvAdj
-    have hb := hcommon F.t w hne.symm hntAdj
-    rw [hT_eq hnvAdj] at hb
-    have hone : (G.neighborFinset w ∩ F.T).card ≠ 1 := by
-      intro h1
-      have hP' : w ∈ F'.P := by
-        rw [F'.P_eq]
-        exact mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_erase.mpr ⟨hne, mem_univ _⟩,
-          fun h ↦ hntAdj ((G.mem_neighborFinset _ _).mp h)⟩, by rw [hT_eq hnvAdj, h1]⟩
-      exact Finset.disjoint_left.mp F.P_disj_W (hP'_eq.symm ▸ hP') hw
-    omega
-  have hmatched {Q : Finset (Fin 18)} (e : ↥F.P ≃ ↥Q)
-      (he : ∀ p : ↥F.P, ∀ q : ↥Q, G.Adj p.1 q.1 ↔ e p = q) (i j : ↥F.P) :
-      G.Adj i.1 (e j).1 ↔ i = j := (he i (e j)).trans e.injective.eq_iff
-  refine ramsey36_last_contradiction ht hupper Subtype.val
-    (fun i ↦ (eS i).val) (fun i ↦ (eT i).val) (fun i ↦ (eW i).val)
-    (by simpa using F.P_card) (hmatched eS heS) (hmatched eT heT) (hmatched eW heW)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-  · intro i j he
-    exact Finset.disjoint_left.mp s_disj_p (he ▸ (eS j).property) i.property
-  · intro i j he
-    exact Finset.disjoint_left.mp F.P_disj_T i.property (he ▸ (eT j).property)
-  · intro i j he
-    exact Finset.disjoint_left.mp F.P_disj_W i.property (he ▸ (eW j).property)
-  · intro i j he
-    exact Finset.disjoint_left.mp s_disj_t (eS i).property (he ▸ (eT j).property)
-  · intro i j he
-    exact Finset.disjoint_left.mp F.T_disj_W (eT i).property (he ▸ (eW j).property)
-  · intro i
-    exact (OMA.RamseyThreeSix.card_neighborFinset_inter_equiv G i.val
-      (Equiv.refl ↥F.P)).symm.trans (F.P_reg _ i.property)
-  · intro i
-    rw [← OMA.RamseyThreeSix.card_neighborFinset_inter_equiv G (eW i).val eS]
-    exact F.W_two_S _ (eW i).property
-  · intro i
-    rw [← OMA.RamseyThreeSix.card_neighborFinset_inter_equiv G (eW i).val eT]
-    exact hWT _ (eW i).property
-  · intro i
-    obtain ⟨x, hx⟩ := Finset.card_pos.mp (by rw [F.S_one_T _ (eS i).property]; decide)
-    obtain ⟨ha, hm⟩ := mem_inter.mp hx
-    refine ⟨eT.symm ⟨x, hm⟩, ?_⟩
-    rw [eT.apply_symm_apply]
-    exact (G.mem_neighborFinset _ _).mp ha
+      · intro hz
+        obtain ⟨j,hj,rfl⟩ := Finset.mem_map.mp hz
+        exact Finset.mem_inter.mpr ⟨hg j,(G.mem_neighborFinset _ _).mpr ((hinT _).mp hj)⟩
+      · intro hz
+        obtain ⟨hz,hz'⟩ := Finset.mem_inter.mp hz
+        obtain ⟨j,rfl⟩ := gcover _ hz
+        exact Finset.mem_map.mpr ⟨j,(hinT _).mpr ((G.mem_neighborFinset _ _).mp hz'),rfl⟩
+    rw [hfilter, Finset.card_image_of_injective _ cinj, ← Finset.card_map g, Tmap]
+    exact row_degree G hG hdeg (hf a)
+  obtain ⟨p,hp⟩ := normalize S size_S rows
+  have realize (i : Fin 12) : ∃ j, m j = (template i).map p := by
+    obtain ⟨k,hk,hshape⟩ := hp i
+    obtain ⟨j,_,rfl⟩ := Finset.mem_image.mp hk
+    exact ⟨j,(code_spec j).symm.trans hshape⟩
+  choose sel hsel using realize
+  have sel_inj : Function.Injective sel := by
+    intro i j heq
+    apply template_inj
+    apply Finset.map_injective p
+    rw [← hsel, ← hsel, heq]
+  let e : Fin 12 ↪ Fin 12 := ⟨sel,sel_inj⟩
+  refine ⟨p.trans f,e.trans g,fun i => hf (p i),fun j => hg (sel j),?_⟩
+  intro i j
+  change G.Adj (f (p i)) (g (sel j)) ↔ i ∈ template j
+  rw [← mem_m, hsel]
+  exact Finset.mem_map' p
 
-theorem OMA.solution : type_of% @RamseyNumbers.ramsey_number_three_six := by
-  apply le_antisymm ?_ OMA.RamseyThreeSix.lower_bound
-  rw [RamseyNumbers.classicalRamsey_eq_sInf]
-  apply Nat.sInf_le
-  intro G hbad
+
+private def joinVertices {V : Type*} (v : V) (r : Fin 5 ↪ V) (s : Fin 12 ↪ V)
+    (i : Fin 18) : V :=
+  if i.val = 0 then v else if h : i.val < 6 then r ⟨i.val-1, by omega⟩
+  else s ⟨i.val-6, by omega⟩
+
+private theorem join_injective {V : Type*} (v : V) (r : Fin 5 ↪ V) (s : Fin 12 ↪ V)
+    (hvr : ∀ i, v ≠ r i) (hvs : ∀ j, v ≠ s j) (hrs : ∀ i j, r i ≠ s j) :
+    Function.Injective (joinVertices v r s) := by
+  intro i j hh
+  apply Fin.ext
+  unfold joinVertices at hh
+  split_ifs at hh
+  all_goals first
+    | omega
+    | exact False.elim (hvr _ hh)
+    | exact False.elim (hvr _ hh.symm)
+    | exact False.elim (hvs _ hh)
+    | exact False.elim (hvs _ hh.symm)
+    | exact False.elim (hrs _ _ hh)
+    | exact False.elim (hrs _ _ hh.symm)
+    | have e := congrArg Fin.val (r.injective hh); dsimp at e; omega
+    | have e := congrArg Fin.val (s.injective hh); dsimp at e; omega
+
+private def rowTag (i : Fin 5) : Fin 18 := ⟨i.val+1, by omega⟩
+private def colTag (j : Fin 12) : Fin 18 := ⟨j.val+6, by omega⟩
+open OMA.RamseyRegular
+
+private theorem template_agrees : ∀ (i : Fin 5) (j : Fin 12),
+    i ∈ template j ↔ rowTag i ∈ mask (colTag j) := by decide +kernel
+
+private theorem shapes_complete : ∀ t : Finset (Fin 5),
+    t.card ∈ ({1,2} : Finset ℕ) → ∃ k, shape k = t := by decide +kernel
+
+private theorem template_injective : Function.Injective template := by
+  intro i j
+  exact (show ∀ i j : Fin 12, template i = template j → i = j by decide +kernel) i j
+
+theorem regular_impossible (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
+    (hG : G.CliqueFree 3) (hdeg : ∀ x, G.degree x = 5) (hc : Gᶜ.CliqueFree 6) : False := by
   classical
-  obtain ⟨ht, hi⟩ := hbad
-  have hdeg := OMA.ramsey36_degree_eq_five G ht hi
-  have hcommon (x y : Fin 18) (hne : x ≠ y) (hn : ¬ G.Adj x y) :=
-    OMA.ramsey36_common_bounds G ht hi hne hn
   let v : Fin 18 := 0
-  obtain ⟨F⟩ := OMA.ER36.local_configuration G ht hi hdeg hcommon v
-  obtain ⟨F'⟩ := OMA.ER36.local_configuration G ht hi hdeg hcommon F.t
-  exact ramsey36_use_configuration G ht hdeg hcommon v F F'
+  obtain ⟨r,s,hr,hs,hadj⟩ := canonical_parts shape template shapes_complete template_injective normalize_masks G hG hc hdeg v
+  have ra (i : Fin 5) : G.Adj v (r i) := (G.mem_neighborFinset _ _).mp (hr i)
+  have sb (j : Fin 12) : Gᶜ.Adj v (s j) := (Gᶜ.mem_neighborFinset _ _).mp (hs j)
+  have sep (i : Fin 5) (j : Fin 12) : r i ≠ s j := by
+    intro he
+    exact (sb j).2 (he ▸ ra i)
+  let f : Fin 18 ↪ Fin 18 :=
+    ⟨joinVertices v r s, join_injective v r s (fun i => (ra i).ne) (fun j => (sb j).1) sep⟩
+  have row (i : Fin 18) (hl : 1 ≤ i.val) (hu : i.val < 6) :
+      f i = r ⟨i.val-1, by omega⟩ := by
+    have h0 : i.val ≠ 0 := by omega
+    simp [f, joinVertices, h0, hu]
+  have col (j : Fin 18) (hl : 6 ≤ j.val) :
+      f j = s ⟨j.val-6, by omega⟩ := by
+    have h0 : j.val ≠ 0 := by omega
+    have h1 : ¬j.val < 6 := by omega
+    simp [f, joinVertices, h0, h1]
+  apply canonical_impossible G hG hc f
+  · intro i j hil hiu hjl hju
+    rw [row i hil hiu, row j hjl hju]
+    exact shared_neighbor_forbids G hG (ra _) (ra _)
+  · intro i j hil hiu hj
+    let a : Fin 5 := ⟨i.val-1,by omega⟩
+    let b : Fin 12 := ⟨j.val-6,by omega⟩
+    have ai : rowTag a = i := Fin.ext (by dsimp [rowTag,a]; omega)
+    have bj : colTag b = j := Fin.ext (by dsimp [colTag,b]; omega)
+    rw [row i hil hiu, col j hj]
+    exact (hadj a b).trans (by simpa only [ai,bj] using template_agrees a b)
+
+
+end OMA.Ramsey36Canonical
+
+
+open RamseyNumbers SimpleGraph Finset
+open OMA.Ramsey36Aux in
+theorem OMA.solution : type_of% @RamseyNumbers.ramsey_number_three_six := by
+  classical
+  have upper : IsGraphRamsey 18 3 6 := by
+    rintro G ⟨tri, ind⟩
+    have lb := RamseyBounds.certified 5 (by decide) (Fin 18) G (by simp) tri ind
+    change 45 ≤ G.edgeFinset.card at lb
+    have cap (x : Fin 18) : G.degree x ≤ 5 := Nat.le_of_lt_succ (degree_lt G tri ind x)
+    apply OMA.Ramsey36Canonical.regular_impossible G tri _ ind
+    intro v
+    by_contra! ne
+    have strict := Finset.sum_lt_sum (s := Finset.univ) (fun x _ => cap x)
+      ⟨v, Finset.mem_univ _, lt_of_le_of_ne (cap v) ne⟩
+    rw [G.sum_degrees_eq_twice_card_edges] at strict
+    norm_num at strict
+    omega
+  rw [classicalRamsey_eq_sInf]
+  apply IsLeast.csInf_eq
+  refine ⟨upper, ?_⟩
+  intro n hn
+  by_contra! hlt
+  have mono : Monotone (fun m => IsGraphRamsey m 3 6) :=
+    monotone_nat_of_le_succ fun m => IsGraphRamsey.succ m 3 6
+  exact seventeen_fails (mono (show n ≤ 17 by omega) hn)

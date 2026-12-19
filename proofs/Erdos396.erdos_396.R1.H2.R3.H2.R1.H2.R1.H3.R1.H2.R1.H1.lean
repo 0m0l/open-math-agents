@@ -50,22 +50,6 @@ theorem word_bijective {A R p c : ℕ} (prime : p.Prime) (odd : Odd p)
   have ij := Nat.ModEq.mul_left_cancel' prime.pos.ne' translated
   exact Fin.ext (ij.eq_of_lt_of_lt i.isLt j.isLt)
 
-theorem count_words {A R p c : ℕ} (prime : p.Prime) (odd : Odd p)
-    (uA : ¬p∣A) (uR : ¬p∣R) (uc : ¬p∣c) (h : ℕ)
-    (S : Finset (Fin (p^h))) :
-    (Finset.univ.filter (fun j => word A R p c h prime.pos j ∈ S)).card = S.card := by
-  classical
-  let f := word A R p c h prime.pos
-  have bij := word_bijective prime odd uA uR uc h
-  apply Finset.card_bij (fun x _ => f x)
-  · intro x hx
-    exact (Finset.mem_filter.mp hx).2
-  · intro x _ y _ eq
-    exact bij.1 eq
-  · intro y hy
-    obtain ⟨x,eq⟩ := bij.2 y
-    exact ⟨x,Finset.mem_filter.mpr ⟨Finset.mem_univ _,eq ▸ hy⟩,eq⟩
-
 open Finset
 
 theorem count_nat_words {A R p c : ℕ} (prime : p.Prime) (odd : Odd p)
@@ -146,26 +130,6 @@ theorem box_digits (p b h w : ℕ) (hp : 0<p) :
       · exact (Nat.div_lt_iff_lt_mul hp).mpr (by simpa [mul_comm] using hw)
       · intro j hj
         simpa only [pow_succ',←Nat.div_div_eq_div_mul] using all (j+1) (by omega)
-
-/-- Conditional on a unit parameter class modulo `p`, the number of complete
-higher blocks having all digits below `b` is exactly `b^h`. -/
-theorem polynomial_box_count {A R p c : ℕ} (prime : p.Prime) (odd : Odd p)
-    (uA : ¬p∣A) (uR : ¬p∣R) (uc : ¬p∣c) (b h : ℕ) (hb : b≤p) :
-    ((range (p^h)).filter (fun j => (A*(c+p*j)^R/p)%(p^h) ∈ box p b h)).card=b^h := by
-  rw [count_nat_words prime odd uA uR uc h _ (box_subset _ _ _),box_card _ _ _ prime.pos hb]
-
-/-- If the first cofactor digit is also required to be nonzero (a simple
-prime divisor), it has `b-1` choices and each further low digit has `b`. -/
-theorem polynomial_unit_box_count {A R p c : ℕ} (prime : p.Prime) (odd : Odd p)
-    (uA : ¬p∣A) (uR : ¬p∣R) (uc : ¬p∣c) (b h : ℕ) (hb : b≤p) :
-    let S := (range (p*p^h)).filter (fun w => w%p∈Ico 1 b ∧ w/p∈box p b h)
-    ((range (p^(h+1))).filter (fun j => (A*(c+p*j)^R/p)%(p^(h+1))∈S)).card=(b-1)*b^h := by
-  dsimp only
-  have li : Ico 1 b⊆range p := fun x hx => mem_range.mpr ((mem_Ico.mp hx).2.trans_le hb)
-  have sub := filter_subset (fun w => w%p∈Ico 1 b ∧ w/p∈box p b h) (range (p*p^h))
-  rw [count_nat_words prime odd uA uR uc (h+1) _ (by simpa only [pow_succ'] using sub),
-    radix_card p (p^h) prime.pos (Ico 1 b) (box p b h) li (box_subset _ _ _),
-    Nat.card_Ico,box_card p b h prime.pos hb]
 
 /-- Concatenate `m` blocks of `h` digits. Each block must contain a symbol
 at least `b`. The rest of the symbols in that block are unrestricted. -/
@@ -672,13 +636,6 @@ theorem medium_window {A R S N k P t : ℕ} (hk : 17≤k) (inRange : t∈range N
     dsimp only
     rw [diff,if_pos (by omega : p≤2*((i+1)-1))]
     omega
-
-theorem outside_of_margin {F : Finset ℕ} {A R S N k s : ℕ} (hr : 0<R) (align : R∣A)
-    (large : (2^s)^(blockWidth s*blockWidth s)*(2^s)≤N)
-    (many : N<2^s*F.card) : ∃ t∈F, t∉bandFailures A R S N (k+1) (2^s) := by
-  by_contra! all
-  have small := Nat.mul_le_mul_left (2^s) (card_le_card all)
-  exact (not_lt_of_ge (small.trans (growing_band hr align S N (k+1) s large))) many
 
 end OMA.PolynomialDigits
 

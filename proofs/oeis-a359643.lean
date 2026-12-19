@@ -4,45 +4,21 @@ namespace OMA.P359643
 
 open PowerSeries OMA.S_oeis_a359643
 
-lemma fact_ne (k : ℕ) : (k.factorial : ℚ) ≠ 0 := by
-  exact_mod_cast Nat.factorial_ne_zero k
-
 /-- The coefficients binomial(4k,k) / k!. -/
 def b (k : ℕ) : ℚ := ((4 * k).choose k : ℚ) / (k.factorial : ℚ)
-
-lemma choose_eq (k : ℕ) : ((4 * k).choose k : ℚ)
-    = ((4 * k).factorial : ℚ) / ((k.factorial : ℚ) * ((3 * k).factorial : ℚ)) := by
-  have hk : k ≤ 4 * k := by omega
-  have e : 4 * k - k = 3 * k := by omega
-  rw [Nat.cast_choose ℚ hk, e]
-
-lemma fact4 (k : ℕ) : ((4 * (k + 1)).factorial : ℚ)
-    = (4 * (k : ℚ) + 4) * (4 * (k : ℚ) + 3) * (4 * (k : ℚ) + 2) * (4 * (k : ℚ) + 1)
-      * ((4 * k).factorial : ℚ) := by
-  have e : 4 * (k + 1) = 4 * k + 1 + 1 + 1 + 1 := by ring
-  rw [e]
-  simp only [Nat.factorial_succ]
-  push_cast
-  ring
-
-lemma fact3 (k : ℕ) : ((3 * (k + 1)).factorial : ℚ)
-    = (3 * (k : ℚ) + 3) * (3 * (k : ℚ) + 2) * (3 * (k : ℚ) + 1) * ((3 * k).factorial : ℚ) := by
-  have e : 3 * (k + 1) = 3 * k + 1 + 1 + 1 := by ring
-  rw [e]
-  simp only [Nat.factorial_succ]
-  push_cast
-  ring
 
 lemma b_succ (k : ℕ) :
     3 * (3 * (k : ℚ) + 1) * (3 * (k : ℚ) + 2) * ((k : ℚ) + 1) ^ 2 * b (k + 1)
       = 4 * (4 * (k : ℚ) + 1) * (4 * (k : ℚ) + 2) * (4 * (k : ℚ) + 3) * b k := by
   unfold b
-  rw [choose_eq (k + 1), choose_eq k, fact4, fact3, Nat.factorial_succ]
+  rw [Nat.cast_choose ℚ (by omega : k + 1 ≤ 4 * (k + 1)),
+    Nat.cast_choose ℚ (by omega : k ≤ 4 * k),
+    show 4 * (k + 1) - (k + 1) = 3 * (k + 1) by omega,
+    show 4 * k - k = 3 * k by omega]
+  simp only [Nat.mul_add, Nat.mul_one, Nat.factorial_succ]
   push_cast
-  have h0 := fact_ne k
-  have h3 := fact_ne (3 * k)
-  have h4 := fact_ne (4 * k)
   field_simp
+  ring
 
 lemma coeff_theta (f : PowerSeries ℚ) (n : ℕ) :
     coeff n (X * d⁄dX ℚ f) = (n : ℚ) * coeff n f := by
@@ -115,9 +91,6 @@ lemma a_eq (n : ℕ) : ((a n : ℤ) : ℚ) = (n.factorial : ℚ) * c n := by
   have hk2 : k ≤ n := by
     have h := Finset.mem_range.mp hk
     omega
-  have h1 := fact_ne k
-  have h2 := fact_ne (n - k)
-  have h3 := fact_ne n
   rw [coeff_mk, coeff_exp, Nat.cast_choose ℚ hk2]
   simp only [b, eq_ratCast, Rat.cast_div, Rat.cast_one, Rat.cast_natCast]
   field_simp

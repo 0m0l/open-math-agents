@@ -903,78 +903,18 @@ theorem chunk_sound {z m K K' : ℕ} {P : Finset ℕ} (C : Ctx z P m K K') (hole
 
 
 -- Section 7. One evaluation for each prime.
-
 set_option maxHeartbeats 0 in
-theorem c37 : search 37 [] 100000 [3, 5] [37] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 37 [3, 5] 3) = true := by
+theorem call : ∀ z ∈ [37, 61, 79, 97, 139, 157, 199, 229, 331],
+    search z [] 100000 [3, 5] [z] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
+      (cands z [3, 5] 3) = true := by
   decide +kernel
 
-theorem d37 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 37 P m K K') : St P [3, 5] [37] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c37
+theorem dz {z m K K' : ℕ} {P : Finset ℕ} (hz : z ∈ [37, 61, 79, 97, 139, 157, 199, 229, 331])
+    (C : Ctx z P m K K') : St P [3, 5] [z] 3 → False :=
+  chunk_sound (z := z) (P := P) (m := m) (K := K) (K' := K') (f := 100000)
+    (X := [3, 5]) (Y := [z]) (N := 3) C [] (fun _ _ _ hmem => absurd hmem List.not_mem_nil)
+    (by norm_num) (call z hz)
 
-set_option maxHeartbeats 0 in
-theorem c61 : search 61 [] 100000 [3, 5] [61] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 61 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d61 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 61 P m K K') : St P [3, 5] [61] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c61
-
-set_option maxHeartbeats 0 in
-theorem c79 : search 79 [] 100000 [3, 5] [79] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 79 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d79 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 79 P m K K') : St P [3, 5] [79] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c79
-
-set_option maxHeartbeats 0 in
-theorem c97 : search 97 [] 100000 [3, 5] [97] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 97 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d97 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 97 P m K K') : St P [3, 5] [97] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c97
-
-set_option maxHeartbeats 0 in
-theorem c139 : search 139 [] 100000 [3, 5] [139] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 139 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d139 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 139 P m K K') : St P [3, 5] [139] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c139
-
-set_option maxHeartbeats 0 in
-theorem c157 : search 157 [] 100000 [3, 5] [157] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 157 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d157 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 157 P m K K') : St P [3, 5] [157] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c157
-
-set_option maxHeartbeats 0 in
-theorem c199 : search 199 [] 100000 [3, 5] [199] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 199 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d199 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 199 P m K K') : St P [3, 5] [199] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c199
-
-set_option maxHeartbeats 0 in
-theorem c229 : search 229 [] 100000 [3, 5] [229] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 229 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d229 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 229 P m K K') : St P [3, 5] [229] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c229
-
-set_option maxHeartbeats 0 in
-theorem c331 : search 331 [] 100000 [3, 5] [331] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 331 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d331 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 331 P m K K') : St P [3, 5] [331] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c331
 
 -- Section 8. The setting for a prime z, and the step.
 
@@ -1044,15 +984,7 @@ theorem step_proof : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1
       rcases hzmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
     obtain ⟨P, m, K, K', C, hSt⟩ := setup h hz hz7 hS he ha4 hm
     rcases hzmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact d37 C hSt
-    · exact d61 C hSt
-    · exact d79 C hSt
-    · exact d97 C hSt
-    · exact d139 C hSt
-    · exact d157 C hSt
-    · exact d199 C hSt
-    · exact d229 C hSt
-    · exact d331 C hSt
+    all_goals exact dz (by decide) C hSt
   · have := hsmall (if 3 ∣ padicValNat 2 n / 2 then padicValNat 2 n / 2 / 3 else padicValNat 2 n / 2)
       (by split_ifs <;> omega)
     omega

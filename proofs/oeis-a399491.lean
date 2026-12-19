@@ -1,132 +1,75 @@
 import OMAStatements.S_oeis_a399491
-import Mathlib
 
 /-!
-# OEIS A399491: if the least m > n with (n^2+1)(m^2+1) a square is 4n^3+3n, there is exactly one fundamental solution
+The conjecture was posed by Chai Wah Wu in OEIS A399491.
+Original formal proof credit: @Squee451. The proof was found with Claude
+(claude-fable-5-2) and Codex, and the Lean text was written by Codex.
 
-Credit: @Squee451. The proof was found with Claude (claude-fable-5-2) and Codex; the Lean text was
-written by Codex.
-
-Outline. Put D = n^2+1, u = 2n^2+1, v = 2n (u^2 - D v^2 = 1) and c = 4n^3+3n. A fundamental solution is a
-positive solution (x, y) of x^2 - D y^2 = D with u*y < v*x; (D, n) is one. From u^2 y^2 < v^2 x^2 =
-v^2 D (y^2+1) and u^2 - D v^2 = 1 one gets y^2 < 4n^2 D < (2n^2+1)^2, so y <= 2n^2 < c. Assume c is
-the least m > n with D(m^2+1) a square, and let (x, y) be fundamental. If y > n then y is a smaller
-admissible m: contradiction. If y < n, then x <= n^2 and x^2 - (ny+1)^2 = (n-y)^2 > 0 give x >=
-ny+2; the pair (X, Y) = (u x - D v y, v x - u y) is again a solution, with Y >= 2n(ny+2) - (2n^2+1)y
-= 4n - y > n and Y <= 2n x <= 2n^3 < c: contradiction again. So y = n and x = D: the fundamental
-solution is unique.
+A positive fundamental solution has y < 2n² + 1. If y is larger than n,
+it is a square partner below the cubic bound. If y is smaller than n,
+reflection by the norm-one unit gives such a partner instead. Both cases
+can use the same integer formulation of minimality.
 -/
 
 open OMA.S_oeis_a399491
 
-namespace OMA.A399491Proof
+private theorem least_partner_int (n : ℕ)
+    (h : IsLeast {m : ℕ | n < m ∧ IsSquare ((n ^ 2 + 1) * (m ^ 2 + 1))}
+      (4 * n ^ 3 + 3 * n)) {m w : ℤ} (hm : (n : ℤ) < m)
+    (hw : w ^ 2 = ((n : ℤ) ^ 2 + 1) * (m ^ 2 + 1)) :
+    4 * (n : ℤ) ^ 3 + 3 * n ≤ m := by
+  lift m to ℕ using (show 0 ≤ m by omega)
+  have hsq : w.natAbs ^ 2 = (n ^ 2 + 1) * (m ^ 2 + 1) := by
+    exact_mod_cast (show (w.natAbs : ℤ) ^ 2 = ((n : ℤ) ^ 2 + 1) * ((m : ℤ) ^ 2 + 1) by
+      rw [Int.natAbs_sq, hw])
+  have hnm : n < m := by exact_mod_cast hm
+  exact_mod_cast h.2 ⟨hnm, w.natAbs, by simpa only [pow_two] using hsq.symm⟩
 
-lemma canonical (n : ℕ) (hn : 1 ≤ n) : IsFundamental n (n ^ 2 + 1) n := by
-  refine ⟨by positivity, by omega, by ring, ?_⟩
-  nlinarith
-
-lemma reduced_bound (n x y : ℕ)
+private theorem y_eq {n x y : ℤ} (hn : 1 ≤ n) (hx : 0 ≤ x) (hy : 0 ≤ y)
     (heq : x ^ 2 = (n ^ 2 + 1) * (y ^ 2 + 1))
-    (hred : (2 * n ^ 2 + 1) * y < 2 * n * x) : y ≤ 2 * n ^ 2 := by
-  have hs := Nat.pow_lt_pow_left hred (by decide : 2 ≠ 0)
-  have hm := congrArg (fun t : ℕ => (2 * n) ^ 2 * t) heq
-  have hy : y ^ 2 < (2 * n ^ 2 + 1) ^ 2 := by
-    nlinarith only [hs, hm]
-  have := (Nat.pow_lt_pow_iff_left (by decide : 2 ≠ 0)).mp hy
-  omega
-
-lemma bound_lt_cubic (n : ℕ) (hn : 1 ≤ n) : 2 * n ^ 2 < 4 * n ^ 3 + 3 * n := by
-  have h := Nat.mul_le_mul_left (n ^ 2) hn
-  nlinarith only [h, hn]
-
-lemma smaller_x_bounds (n x y : ℕ) (hyn : y < n)
-    (heq : x ^ 2 = (n ^ 2 + 1) * (y ^ 2 + 1)) :
-    x ≤ n ^ 2 ∧ n * y + 2 ≤ x := by
-  have hy2 := Nat.pow_lt_pow_left hyn (by decide : 2 ≠ 0)
-  have hy2' : y ^ 2 + 1 ≤ n ^ 2 := by omega
-  have hm := Nat.mul_le_mul_left (n ^ 2 + 1) hy2'
-  have hx2 : x ^ 2 < (n ^ 2 + 1) ^ 2 := by nlinarith only [heq, hm]
-  have hx : x < n ^ 2 + 1 :=
-    (Nat.pow_lt_pow_iff_left (by decide : 2 ≠ 0)).mp hx2
-  have hdiff : 0 < ((n : ℤ) - y) ^ 2 := by
-    have : (n : ℤ) - y ≠ 0 := by omega
-    exact sq_pos_of_ne_zero this
-  have hcross : 2 * n * y < n ^ 2 + y ^ 2 := by
-    have hz : 2 * (n : ℤ) * y < (n : ℤ) ^ 2 + (y : ℤ) ^ 2 := by
-      nlinarith only [hdiff]
-    exact_mod_cast hz
-  have hlow2 : (n * y + 1) ^ 2 < x ^ 2 := by nlinarith only [heq, hcross]
-  have hlow : n * y + 1 < x :=
-    (Nat.pow_lt_pow_iff_left (by decide : 2 ≠ 0)).mp hlow2
-  omega
-
-lemma reflected_equation (n x y : ℤ)
-    (heq : x ^ 2 = (n ^ 2 + 1) * (y ^ 2 + 1)) :
-    ((2 * n ^ 2 + 1) * x - (n ^ 2 + 1) * 2 * n * y) ^ 2 =
-      (n ^ 2 + 1) * ((2 * n * x - (2 * n ^ 2 + 1) * y) ^ 2 + 1) := by
-  calc
-    _ = (n ^ 2 + 1) * (2 * n * x - (2 * n ^ 2 + 1) * y) ^ 2 +
-        (x ^ 2 - (n ^ 2 + 1) * y ^ 2) := by ring
-    _ = _ := by rw [heq]; ring
-
-lemma smaller_impossible (n x y : ℕ) (hn : 1 ≤ n)
-    (hleast : IsLeast {m : ℕ | n < m ∧ IsSquare ((n ^ 2 + 1) * (m ^ 2 + 1))}
-      (4 * n ^ 3 + 3 * n))
-    (hf : IsFundamental n x y) (hyn : y < n) : False := by
-  obtain ⟨hxpos, hypos, heq, hred⟩ := hf
-  obtain ⟨hxupper, hxlower⟩ := smaller_x_bounds n x y hyn heq
-  let Y : ℕ := 2 * n * x - (2 * n ^ 2 + 1) * y
-  have hYadd : Y + (2 * n ^ 2 + 1) * y = 2 * n * x :=
-    Nat.sub_add_cancel (Nat.le_of_lt hred)
-  have hmul_lower := Nat.mul_le_mul_left (2 * n) hxlower
-  have hYlower : n < Y := by nlinarith only [hYadd, hmul_lower, hyn, hn]
-  have hYupper : Y ≤ 2 * n ^ 3 := by
-    have hm := Nat.mul_le_mul_left (2 * n) hxupper
-    nlinarith only [hYadd, hm]
-  have hYc : Y < 4 * n ^ 3 + 3 * n := by nlinarith only [hYupper, hn]
-  let X : ℕ := ((2 * (n : ℤ) ^ 2 + 1) * x - ((n : ℤ) ^ 2 + 1) * 2 * n * y).natAbs
-  have heqz : (x : ℤ) ^ 2 = ((n : ℤ) ^ 2 + 1) * ((y : ℤ) ^ 2 + 1) := by
-    exact_mod_cast heq
-  have hYaddz : (Y : ℤ) + (2 * (n : ℤ) ^ 2 + 1) * y = 2 * (n : ℤ) * x := by
-    exact_mod_cast hYadd
-  have hYz : (Y : ℤ) = 2 * (n : ℤ) * x - (2 * (n : ℤ) ^ 2 + 1) * y := by
-    omega
-  have hXeq : (X : ℤ) ^ 2 = ((n : ℤ) ^ 2 + 1) * ((Y : ℤ) ^ 2 + 1) := by
-    dsimp [X]
-    rw [Int.natAbs_sq, hYz]
-    exact reflected_equation n x y heqz
-  have hXeq_nat : X ^ 2 = (n ^ 2 + 1) * (Y ^ 2 + 1) := by exact_mod_cast hXeq
-  have hsq : IsSquare ((n ^ 2 + 1) * (Y ^ 2 + 1)) :=
-    ⟨X, by simpa only [pow_two] using hXeq_nat.symm⟩
-  have hmin := hleast.2 ⟨hYlower, hsq⟩
-  omega
-
-lemma unique_coordinates (n x y : ℕ) (hn : 1 ≤ n)
-    (hleast : IsLeast {m : ℕ | n < m ∧ IsSquare ((n ^ 2 + 1) * (m ^ 2 + 1))}
-      (4 * n ^ 3 + 3 * n))
-    (hf : IsFundamental n x y) : x = n ^ 2 + 1 ∧ y = n := by
-  have heq := hf.2.2.1
-  have hyupper := reduced_bound n x y heq hf.2.2.2
-  have hc := bound_lt_cubic n hn
-  have hy : y = n := by
-    rcases lt_trichotomy y n with hlt | hequal | hgt
-    · exact False.elim (smaller_impossible n x y hn hleast hf hlt)
-    · exact hequal
-    · have hsq : IsSquare ((n ^ 2 + 1) * (y ^ 2 + 1)) :=
-        ⟨x, by simpa only [pow_two] using heq.symm⟩
-      have hmin := hleast.2 ⟨hgt, hsq⟩
-      omega
-  refine ⟨?_, hy⟩
-  apply Nat.pow_left_injective (by decide : 2 ≠ 0)
-  change x ^ 2 = (n ^ 2 + 1) ^ 2
-  rw [heq, hy]
-  ring
-
-end OMA.A399491Proof
+    (hred : (2 * n ^ 2 + 1) * y < 2 * n * x)
+    (hmin : ∀ {m w : ℤ}, n < m → w ^ 2 = (n ^ 2 + 1) * (m ^ 2 + 1) →
+      4 * n ^ 3 + 3 * n ≤ m) : y = n := by
+  by_contra hne
+  have hn0 : 0 ≤ n := by omega
+  have hn3 := mul_le_mul_of_nonneg_left hn (sq_nonneg n)
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · have hlow : n * y + 1 < x := by
+      have hdiff : 0 < (n - y) ^ 2 := sq_pos_of_ne_zero (by omega)
+      apply (sq_lt_sq₀ (by positivity) hx).mp
+      nlinarith only [heq, hdiff]
+    have hhigh : x ≤ n ^ 2 + 1 := by
+      apply (sq_le_sq₀ hx (by positivity)).mp
+      rw [heq, pow_two (n ^ 2 + 1)]
+      gcongr
+    let m := 2 * n * x - (2 * n ^ 2 + 1) * y
+    let w := (2 * n ^ 2 + 1) * x - (n ^ 2 + 1) * 2 * n * y
+    have hm : n < m := by
+      dsimp [m]
+      have := mul_le_mul_of_nonneg_left (show n * y + 2 ≤ x by omega)
+        (show 0 ≤ 2 * n by positivity)
+      nlinarith only [this, hlt, hn]
+    have hw : w ^ 2 = (n ^ 2 + 1) * (m ^ 2 + 1) := calc
+      _ = (n ^ 2 + 1) * m ^ 2 + (x ^ 2 - (n ^ 2 + 1) * y ^ 2) := by dsimp [w, m]; ring
+      _ = _ := by rw [heq]; ring
+    have := hmin hm hw
+    dsimp [m] at this
+    nlinarith only [this, hn, hn3, mul_nonneg (show 0 ≤ 2 * n ^ 2 + 1 by positivity) hy,
+      mul_le_mul_of_nonneg_left hhigh (show 0 ≤ 2 * n by positivity)]
+  · have hsq := (sq_lt_sq₀ (by positivity) (by positivity)).2 hred
+    have hmul := congrArg (fun z : ℤ => (2 * n) ^ 2 * z) heq
+    have hbound : y < 2 * n ^ 2 + 1 := (sq_lt_sq₀ hy (by positivity)).mp (by
+      nlinarith only [hsq, hmul])
+    nlinarith only [hbound, hmin hgt heq, hn3, hn]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a399491.main := by
   intro n hn hleast
-  refine ⟨(n ^ 2 + 1, n), OMA.A399491Proof.canonical n hn, ?_⟩
-  rintro ⟨x, y⟩ hf
-  obtain ⟨hx, hy⟩ := OMA.A399491Proof.unique_coordinates n x y hn hleast hf
-  exact Prod.ext hx hy
+  refine ⟨(n ^ 2 + 1, n), ⟨by positivity, by omega, by ring, by nlinarith⟩, ?_⟩
+  rintro ⟨x, y⟩ ⟨hx, hy, heq, hred⟩
+  have hy' : y = n := by
+    exact_mod_cast y_eq (n := (n : ℤ)) (x := (x : ℤ)) (y := (y : ℤ))
+      (by exact_mod_cast hn) (by positivity) (by positivity)
+      (by exact_mod_cast heq) (by exact_mod_cast hred) (least_partner_int n hleast)
+  subst y
+  refine Prod.ext (Nat.pow_left_injective (by decide : 2 ≠ 0) ?_) rfl
+  simpa only [pow_two] using heq

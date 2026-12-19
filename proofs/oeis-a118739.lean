@@ -5,8 +5,6 @@ open OMA.S_oeis_a118739
 -- The decimal rotation bound in Robert Israel's OEIS comment of December 26, 2017.
 private theorem rotateLeft_lt (d x : ℕ) (hx : x < 10 ^ (d + 1) + 10 ^ d) :
     rotateLeft x < 10 ^ (d + 1) := by
-  have hbase : 1 < (10 : ℕ) := by decide
-  have hB : 0 < (10 : ℕ) ^ d := Nat.pow_pos (by decide)
   have hplace : (10 : ℕ) ^ (d + 1) = 10 * 10 ^ d := pow_succ' _ _
   let w : ℕ := 10 ^ Nat.log 10 x
   have hwpos : 0 < w := Nat.pow_pos (by decide)
@@ -20,7 +18,7 @@ private theorem rotateLeft_lt (d x : ℕ) (hx : x < 10 ^ (d + 1) + 10 ^ d) :
     have hxw : x < 10 * w := by
       dsimp [w]
       rw [← pow_succ']
-      exact Nat.lt_pow_succ_log_self hbase x
+      exact Nat.lt_pow_succ_log_self (by decide) x
     have hfirst : x / w < 10 := (Nat.div_lt_iff_lt_mul hwpos).2 hxw
     have hsuffix : x % w < 10 ^ d := (Nat.mod_lt x hwpos).trans_le hwle
     omega
@@ -56,11 +54,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a118739.main := by
         have hrotate := rotateLeft_lt d (L n k) ih
         change rotateLeft (L n k) + n < 10 ^ (d + 1) + 10 ^ d
         omega
-  let states : Fin (bound + 1) → Fin bound :=
-    fun k => ⟨L n k.val, horbit k.val⟩
-  obtain ⟨i, j, hne, heq⟩ :=
-    Fintype.exists_ne_map_eq_of_card_lt states (by simp)
-  have hstates : L n i.val = L n j.val := congrArg Fin.val heq
-  rcases lt_or_gt_of_ne hne with hlt | hgt
-  · exact ⟨i.val, j.val, hlt, hstates⟩
-  · exact ⟨j.val, i.val, hgt, hstates.symm⟩
+  obtain ⟨i, j, hne, heq⟩ := Finite.exists_ne_map_eq_of_infinite fun k => (⟨L n k, horbit k⟩ : Fin bound)
+  have hs : L n i = L n j := congrArg Fin.val heq
+  exact (lt_or_gt_of_ne hne).elim (⟨i, j, ·, hs⟩) (⟨j, i, ·, hs.symm⟩)

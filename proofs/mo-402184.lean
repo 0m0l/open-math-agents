@@ -5,11 +5,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_402184.main := by
   intro A V g _ _ _ _ w H D C i L j K hsub hD hi hC hj hK hDD hii hL hjj
   dsimp only
   have square (X : g) (a : A) : (D - i X) ((D - i X) a) = -L X a := by
-    simp only [LinearMap.sub_apply, map_sub, hDD, hii, hL]
+    simp [hDD, hii, hL]
     abel
   have rule (X : g) (p : ℕ) (a : A) (v : V) (ha : H p a) :
       (C - j X) (w a v) = w ((D - i X) a) v + (-1 : ℂ)^p • w a ((C - j X) v) := by
-    simp only [LinearMap.sub_apply, hC p a v ha, hj X p a v ha, map_sub, smul_sub]
+    simp [hC p a v ha, hj X p a v ha, smul_sub]
     abel
   refine ⟨fun α X => square X (α X), ?_, ?_, ?_, ?_⟩
   · intro α h
@@ -17,7 +17,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_402184.main := by
     rw [square, h X, neg_zero]
     rfl
   · intro θ X
-    simp only [LinearMap.sub_apply, map_sub, hjj]
+    simp [hjj]
     abel
   · intro p α θ hα
     funext X

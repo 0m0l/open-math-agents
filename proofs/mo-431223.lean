@@ -1,35 +1,11 @@
 import OMAStatements.S_mo_431223
 
-open OMA.S_mo_431223
+open OMA.S_mo_431223 Equiv Perm Finset
 
+-- classSize is the fibre count of cycleType (card_of_cycleType); one simp then matches both quotients.
 theorem OMA.solution : type_of% @OMA.S_mo_431223.main := by
-  classical
-  intro n M k a
-  dsimp only
-  intro _
-  let G := Equiv.Perm (Fin n)
-  have member (σ : G) : σ.cycleType ∈ shapes n := by
-    apply Finset.mem_image.mpr
-    let p : Nat.Partition n := ⟨σ.partition.parts, σ.partition.parts_pos, by simpa using σ.partition.parts_sum⟩
-    refine ⟨p, Finset.mem_univ _, ?_⟩
-    simpa [p] using (Equiv.Perm.filter_parts_partition_eq_cycleType (σ := σ))
-  have obs (σ : G) : σ.partition.parts.filter (· ≤ M) = observed n M σ.cycleType := by
-    simp [observed, Equiv.Perm.parts_partition, Equiv.Perm.sum_cycleType]
-  have total (t : Finset (Multiset ℕ)) :
-      (Finset.univ.filter (fun σ : G => σ.cycleType ∈ t)).card =
-      ∑ s ∈ t, classSize n s := by
-    rw [← Finset.sum_card_fiberwise_eq_card_filter]
-    apply Finset.sum_congr rfl
-    intro s _
-    simpa [G, classSize] using Equiv.Perm.card_of_cycleType (Fin n) s
-  congr 1
-  · congr 1
-    rw [← total]
-    congr 1
-    ext σ
-    simp [member, obs, and_assoc]
-  · congr 1
-    rw [← total]
-    congr 1
-    ext σ
-    simp [member, obs]
+  have m n (σ : Perm (Fin n)) : σ.cycleType ∈ shapes n := by
+    simp [shapes]
+    exact ⟨⟨_, σ.partition.2, by simp [σ.partition.3]⟩, filter_parts_partition_eq_cycleType⟩
+  simp [show ∀ n s, classSize n s = #{σ : Perm (Fin n) | σ.cycleType = s} by simp [classSize, card_of_cycleType],
+    sum_card_fiberwise_eq_card_filter, m, observed, partition, sum_cycleType, filter_filter]

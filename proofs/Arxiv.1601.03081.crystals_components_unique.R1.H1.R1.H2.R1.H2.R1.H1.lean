@@ -79,86 +79,104 @@ private theorem quotient_bounds {m a c p q : ℕ} (hm : 5 ≤ m) (ha : 3 ≤ a) 
     exact_mod_cast hp'
   exact ⟨by omega, hqhi, hqp, hphi⟩
 
+private def el_l (m p q a : ℤ) : ℤ := (m^3*q-2*m^3-m*p+2*m)*a+m*m*q-m*p
+
+private def el_v (m p q a : ℤ) : ℤ := (1-m^4)*a^2+(m^3*q-p)*a+m*m*q-p
+
+private def el_b (m q a : ℤ) : ℤ := (2*m-m*q)*a-q
+
+private def el_d (m q a : ℤ) : ℤ := m*m*a^2-m*q*a-q
+
+private def eliminant (m p q a : ℤ) : ℤ :=
+  el_v m p q a ^ 2 - el_b m q a * el_v m p q a * el_l m p q a + el_d m q a * el_l m p q a ^ 2
+
+private theorem eliminant_zero {m p q a c : ℤ}
+    (hf : (a+m*c)^2=p*((a+1)*(m*c+1)))
+    (hg : (c+m*a)^2=q*((c+1)*(m*a+1))) : eliminant m p q a = 0 := by
+  have hb : c^2 + el_b m q a*c + el_d m q a = 0 := by
+    dsimp [el_b, el_d]
+    linear_combination hg
+  have hl : el_l m p q a*c + el_v m p q a = 0 := by
+    dsimp [el_l, el_v]
+    linear_combination hf - m^2 * hg
+  have hv : el_v m p q a = -(el_l m p q a*c) := by linarith
+  dsimp [eliminant]
+  rw [hv]
+  linear_combination (el_l m p q a)^2 * hb
+
+private theorem eliminant_modEq {m p q a a' r : ℤ} (h : a ≡ a' [ZMOD r]) :
+    eliminant m p q a ≡ eliminant m p q a' [ZMOD r] := by
+  have hl : el_l m p q a ≡ el_l m p q a' [ZMOD r] := by
+    dsimp [el_l]
+    exact (((h.mul_left _).add_right _).sub_right _)
+  have hv : el_v m p q a ≡ el_v m p q a' [ZMOD r] := by
+    dsimp [el_v]
+    exact ((((h.pow 2).mul_left _).add (h.mul_left _)).add_right _).sub_right _
+  have hb : el_b m q a ≡ el_b m q a' [ZMOD r] := by
+    dsimp [el_b]
+    exact (h.mul_left _).sub_right _
+  have hd : el_d m q a ≡ el_d m q a' [ZMOD r] := by
+    dsimp [el_d]
+    exact ((((h.pow 2).mul_left _).sub (h.mul_left _)).sub_right _)
+  dsimp [eliminant]
+  exact ((hv.pow 2).sub ((hb.mul hv).mul hl)).add (hd.mul (hl.pow 2))
+
+private def excludes (m p q r : ℕ) : Bool :=
+  (List.range r).all fun a => decide (eliminant m p q a % (r : ℤ) ≠ 0)
+
+private theorem excludes_sound {m p q r : ℕ} (hr : 0 < r)
+    (h : excludes m p q r = true) (a : ℤ) : eliminant m p q a ≠ 0 := by
+  let residue := (a % (r : ℤ)).toNat
+  have hr' : 0 < (r : ℤ) := by exact_mod_cast hr
+  have hcast : (residue : ℤ) = a % (r : ℤ) :=
+    Int.toNat_of_nonneg (Int.emod_nonneg _ hr'.ne')
+  have hlt : residue < r := by
+    exact_mod_cast (show (residue : ℤ) < r from hcast ▸ Int.emod_lt_of_pos a hr')
+  have hn := List.all_eq_true.mp h residue (List.mem_range.mpr hlt)
+  have hne : eliminant m p q (residue : ℤ) % (r : ℤ) ≠ 0 :=
+    of_decide_eq_true hn
+  have hmod : a ≡ (residue : ℤ) [ZMOD r] := by
+    rw [hcast]
+    exact (Int.mod_modEq a r).symm
+  intro hz
+  have he := (eliminant_modEq (m := m) (p := p) (q := q) hmod).eq
+  rw [hz, Int.zero_emod] at he
+  exact hne he.symm
+
+
+
+
+private def checkRow (m q : ℕ) (W : ℕ) : Bool :=
+  (List.range' (q+1) (m*m+2-q)).all fun p =>
+    let r := (W >>> (7 * (p - q - 1))) &&& 127
+    decide (0 < r) && excludes m p q r
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private theorem multiplier_gen {m a c p q : ℕ} (hm : 5 ≤ m)
+    (ha : 3 ≤ a) (hc : 5 ≤ c) (hac : a ≤ c) (hca : c ≤ m*a) (hq : 5 ≤ q)
+    (hf : (a + m*c)^2 = p*((a+1)*(m*c+1)))
+    (hg : (c + m*a)^2 = q*((c+1)*(m*a+1)))
+    (hrows : ∃ W : ℕ, checkRow m q W = true) : p = q := by
+  obtain ⟨_, hqhi, hqp, hphi⟩ := quotient_bounds hm ha hc hac hca hf hg
+  by_contra hn
+  have hp : q < p := lt_of_le_of_ne hqp (Ne.symm hn)
+  obtain ⟨mods, hmods⟩ := hrows
+  have hpMem : p ∈ List.range' (q+1) (m*m+2-q) :=
+    List.mem_range'_1.mpr ⟨by omega, by omega⟩
+  have hcheck := List.all_eq_true.mp hmods p hpMem
+  simp only [Bool.and_eq_true] at hcheck
+  exact excludes_sound (of_decide_eq_true hcheck.1) hcheck.2 (a : ℤ)
+    (eliminant_zero (c := (c : ℤ)) (by exact_mod_cast hf) (by exact_mod_cast hg))
+
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 theorem multiplier_21 {a c p q : ℕ}
     (ha : 3 ≤ a) (hc : 5 ≤ c) (hac : a ≤ c) (hca : c ≤ 21*a) (hq : 5 ≤ q)
     (hf : (a + 21*c)^2 = p*((a+1)*(21*c+1)))
     (hg : (c + 21*a)^2 = q*((c+1)*(21*a+1))) : p = q := by
-  let l (m p q a : ℤ) : ℤ := (m^3*q-2*m^3-m*p+2*m)*a+m*m*q-m*p
-
-  let v (m p q a : ℤ) : ℤ := (1-m^4)*a^2+(m^3*q-p)*a+m*m*q-p
-
-  let b (m q a : ℤ) : ℤ := (2*m-m*q)*a-q
-
-  let d (m q a : ℤ) : ℤ := m*m*a^2-m*q*a-q
-
-  let eliminant (m p q a : ℤ) : ℤ :=
-    v m p q a ^ 2 - b m q a * v m p q a * l m p q a + d m q a * l m p q a ^ 2
-
-  have eliminant_zero {m p q a c : ℤ}
-      (hf : (a+m*c)^2=p*((a+1)*(m*c+1)))
-      (hg : (c+m*a)^2=q*((c+1)*(m*a+1))) : eliminant m p q a = 0 := by
-    have hb : c^2 + b m q a*c + d m q a = 0 := by
-      dsimp [b, d]
-      linear_combination hg
-    have hl : l m p q a*c + v m p q a = 0 := by
-      dsimp [l, v]
-      linear_combination hf - m^2 * hg
-    have hv : v m p q a = -(l m p q a*c) := by linarith
-    dsimp [eliminant]
-    rw [hv]
-    linear_combination (l m p q a)^2 * hb
-
-  have eliminant_modEq {m p q a a' r : ℤ} (h : a ≡ a' [ZMOD r]) :
-      eliminant m p q a ≡ eliminant m p q a' [ZMOD r] := by
-    have hl : l m p q a ≡ l m p q a' [ZMOD r] := by
-      dsimp [l]
-      exact (((h.mul_left _).add_right _).sub_right _)
-    have hv : v m p q a ≡ v m p q a' [ZMOD r] := by
-      dsimp [v]
-      exact ((((h.pow 2).mul_left _).add (h.mul_left _)).add_right _).sub_right _
-    have hb : b m q a ≡ b m q a' [ZMOD r] := by
-      dsimp [b]
-      exact (h.mul_left _).sub_right _
-    have hd : d m q a ≡ d m q a' [ZMOD r] := by
-      dsimp [d]
-      exact ((((h.pow 2).mul_left _).sub (h.mul_left _)).sub_right _)
-    dsimp [eliminant]
-    exact ((hv.pow 2).sub ((hb.mul hv).mul hl)).add (hd.mul (hl.pow 2))
-
-  let excludes (m p q r : ℕ) : Bool :=
-    (List.range r).all fun a => decide (eliminant m p q a % (r : ℤ) ≠ 0)
-
-  have excludes_sound {m p q r : ℕ} (hr : 0 < r)
-      (h : excludes m p q r = true) (a : ℤ) : eliminant m p q a ≠ 0 := by
-    let residue := (a % (r : ℤ)).toNat
-    have hr' : 0 < (r : ℤ) := by exact_mod_cast hr
-    have hcast : (residue : ℤ) = a % (r : ℤ) :=
-      Int.toNat_of_nonneg (Int.emod_nonneg _ hr'.ne')
-    have hlt : residue < r := by
-      exact_mod_cast (show (residue : ℤ) < r from hcast ▸ Int.emod_lt_of_pos a hr')
-    have hn := List.all_eq_true.mp h residue (List.mem_range.mpr hlt)
-    have hne : eliminant m p q (residue : ℤ) % (r : ℤ) ≠ 0 :=
-      of_decide_eq_true hn
-    have hmod : a ≡ (residue : ℤ) [ZMOD r] := by
-      rw [hcast]
-      exact (Int.mod_modEq a r).symm
-    intro hz
-    have he := (eliminant_modEq (m := m) (p := p) (q := q) hmod).eq
-    rw [hz, Int.zero_emod] at he
-    exact hne he.symm
-
-
-
-
-  let checkRow (m q : ℕ) (W : ℕ) : Bool :=
-    (List.range' (q+1) (m*m+2-q)).all fun p =>
-      let r := (W >>> (7 * (p - q - 1))) &&& 127
-      decide (0 < r) && excludes m p q r
-
-  have rows_21 (q : ℕ) (hq : 5 ≤ q) (hhi : q < 24) :
-      ∃ W : ℕ, checkRow 21 q W = true := by
+  have hqhi : q < 24 := (quotient_bounds (by decide : 5 ≤ 21) ha hc hac hca hf hg).2.1
+  have rows : ∃ W : ℕ, checkRow 21 q W = true := by
     interval_cases q
     · exact ⟨0x3831a34193360c38d061c9830e1c1970e0ce87066c8832e34187260c391061c3833a1c18d0e0cd9f064c6830e6c1871a0c3870644383261c1911a0c691061c9830e441870e0c6870674383223419b3a0c38d061cd830e1c1910e0c8870634f83226c187360c393061c383361c1930e0de9306346830e44187220c38706443831a1c197220c69d061cb830e341870e0c98706443831a3419d260c391061c9830e1c18d0e0c8870634d8322441871a0c391061c383221c18d0e0c89b066d7830e4c1871a0c38706943831a1c1934a0c68d061c8830e341870e0c687066c383225c191260c38d061cb830e1c18d0e0d487063468326441871a0c39b061c383221c1970e0c89106746830e441874a0c387066c3831a1c197360c88d061c8830e341870e0c987064c383263418d220c393061c8830e1c18d0e0c88706446832e5c1871a0c397061c383361c19b0e0c691064cd830e74187220c387064c383221c19b260c68d061c9830e4c1870e0c8870634383224c18d220c393061c6830e1c19b, by decide +kernel⟩
     · exact ⟨0x706346831a4c1872e0c38d061c383221c18d0e0c993064c6830e4c1871a0c38706343831a1c18d220cb91061c6830e341870e0c6870644383223418d220c38d061c9830e1c18d0e0c687064488322341871a0c38d061c383261c1910e0c69b067c6830eec187360c3870634383261c1971a0c68d061c6830e441870e0c98706343832634197220c391061c6830e1c1910e0c88706346832234187260c39b061c3831a1c1910e0c89106349830e34187220c38706443831a1c19b1a0c693061c9830e341870e0c987064c3831a4c18d1a0c391061c8830e1c18d0e0c987063488322441871a0c39b061c383221c18d0e0c68d0634d830e4c1871a0c38706443831a1c193260ce8d061c8830e341870e0c68706343831a6c1916a0c38d061c6830e1c18d0e0c987066c6831a441871a0c393061c3831a1c18d0e0c89106446830e341871a0c3870644383221c18d2e0cd8d061c9830e4c1870e0c687064c383263418d1a0c38d061c8830e1c19f0e0c68706446832244187220c38d061c383, by decide +kernel⟩
@@ -179,17 +197,7 @@ theorem multiplier_21 {a c p q : ℕ}
     · exact ⟨0x3832234191220c39b061c6830e1c1970e0cb870634f833634187220c391061c3831a1c1930e0cb9b0644b830e34187360c387064c3831a1c19d1a0c693061c9830e341870e0c88706a43832e441931a0c39b061cf830e1c18d0e0c8870634883266c1871a0c393061c383361c1910e0cb8d06348830e44187220c387065c3831a1c1912e0c88d061cd830e341870e0c987064c3831a4c193260c3a5061cd830e1c18d0e0cd8706d46831a941871a0c397061c383221c18d0e0c997066c8830e5c1871a0c3870644383261c18d220cb8d061c8830e441870e0c6870644383225c18d2e0c38d061cd830e1c1930e0c687066c683224c1872e0c38d061c3833e1c1970e0c693065c6830e74187260c3870634383361c193220cb9f061c6830e5c1870e0cd870634383263418d220c391061c6830e1c1910e0c8870644d8322341872e0c391061c3831a1c19b0e0c697064ce830e34187220c387064c3833e1c1931a0c69b061cb830e4c1870e0cb870634383, by decide +kernel⟩
     · exact ⟨0x706446831a4c187260c393061c383361c1930e0c6910634d830e6c187220c387065c383221c18d360c691061c9830e4c1870e0c88706343831a4c18d220c393061c6830e1c1930e0c6870634883266c187220c38d061c3831a1c18d0e0c69306449830e341871a0c38706343831a1c19d260cd9b061c6830e341870e0c687063438326441911a0c38d061c6830e1c18d0e0c887066c88326341871a0c393061c3831a1c1910e0c98d06446830e34187220c38706443833e1c1911a0c98d061c9830e441870e0cf87064c38326341ab1a0c391061c9830e1c1930e0c98706446831a6c187360c39b061c383221c1930e0c98d06348830e4c187360c3870644383361c18d220c693061c8830e4c1870e0cd8706443831a6c18d360c391061c9830e1c1930e0c68706348831a44187260c38d061c383921c18d0e0c697064c9830e4c1871a0c38706343831a1c18d220c993061c6830e341870e0c6870634383264c193220c38d061c6830e1c18d0e0c687, by decide +kernel⟩
     · exact ⟨0xe0c89106449830e4c1872e0c3870644383221c193360cb97061c9830e6c1870e0c887064c3832644193220c391061c8830e1c1970e0c88706449832244187220c39b061c383261c19d0e0c89106448830e6c187220c387064c383221c191260c99b061c9830e4c1870e0c887064c3832e4c19b2e0c39d061c8830e1c1970e0c987066c8832644187220c39b061c383221c1910e0c89106448830e4c187260c387066c383221c191220c99b061c8830e441870e0c8870644383264c1913a0c397061c8830e1c19d0e0cd87065c9833e4c187220c391061c3832e1c1930e0cf9106448830e5c187360c3870644383221c191220cb93061cd830e4c1870e0c887064438326d419d220c391061c8830e1c1910e0cb870644d83225c187220c391061c383261c1970e0c99706448830e44187260c387064c383361c191220c897061cd830ea41870e0c8870644383265c193260c39d061cb830e1c1910e0d287066c8832e44187220c391061c3832e1c191, by decide +kernel⟩
-
-  obtain ⟨_, hqhi, hqp, hphi⟩ := quotient_bounds (by decide : 5 ≤ 21) ha hc hac hca hf hg
-  by_contra hn
-  have hp : q < p := lt_of_le_of_ne hqp (Ne.symm hn)
-  obtain ⟨mods,hmods⟩ := rows_21 q hq hqhi
-  have hpMem : p ∈ List.range' (q+1) (21*21+2-q) :=
-    List.mem_range'_1.mpr ⟨by omega, by omega⟩
-  have hcheck := List.all_eq_true.mp hmods p hpMem
-  simp only [Bool.and_eq_true] at hcheck
-  exact excludes_sound (of_decide_eq_true hcheck.1) hcheck.2 (a : ℤ)
-    (eliminant_zero (c := (c : ℤ)) (by exact_mod_cast hf) (by exact_mod_cast hg))
+  exact multiplier_gen (by decide : 5 ≤ 21) ha hc hac hca hq hf hg rows
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
@@ -197,80 +205,8 @@ theorem multiplier_23 {a c p q : ℕ}
     (ha : 3 ≤ a) (hc : 5 ≤ c) (hac : a ≤ c) (hca : c ≤ 23*a) (hq : 5 ≤ q)
     (hf : (a + 23*c)^2 = p*((a+1)*(23*c+1)))
     (hg : (c + 23*a)^2 = q*((c+1)*(23*a+1))) : p = q := by
-  let l (m p q a : ℤ) : ℤ := (m^3*q-2*m^3-m*p+2*m)*a+m*m*q-m*p
-
-  let v (m p q a : ℤ) : ℤ := (1-m^4)*a^2+(m^3*q-p)*a+m*m*q-p
-
-  let b (m q a : ℤ) : ℤ := (2*m-m*q)*a-q
-
-  let d (m q a : ℤ) : ℤ := m*m*a^2-m*q*a-q
-
-  let eliminant (m p q a : ℤ) : ℤ :=
-    v m p q a ^ 2 - b m q a * v m p q a * l m p q a + d m q a * l m p q a ^ 2
-
-  have eliminant_zero {m p q a c : ℤ}
-      (hf : (a+m*c)^2=p*((a+1)*(m*c+1)))
-      (hg : (c+m*a)^2=q*((c+1)*(m*a+1))) : eliminant m p q a = 0 := by
-    have hb : c^2 + b m q a*c + d m q a = 0 := by
-      dsimp [b, d]
-      linear_combination hg
-    have hl : l m p q a*c + v m p q a = 0 := by
-      dsimp [l, v]
-      linear_combination hf - m^2 * hg
-    have hv : v m p q a = -(l m p q a*c) := by linarith
-    dsimp [eliminant]
-    rw [hv]
-    linear_combination (l m p q a)^2 * hb
-
-  have eliminant_modEq {m p q a a' r : ℤ} (h : a ≡ a' [ZMOD r]) :
-      eliminant m p q a ≡ eliminant m p q a' [ZMOD r] := by
-    have hl : l m p q a ≡ l m p q a' [ZMOD r] := by
-      dsimp [l]
-      exact (((h.mul_left _).add_right _).sub_right _)
-    have hv : v m p q a ≡ v m p q a' [ZMOD r] := by
-      dsimp [v]
-      exact ((((h.pow 2).mul_left _).add (h.mul_left _)).add_right _).sub_right _
-    have hb : b m q a ≡ b m q a' [ZMOD r] := by
-      dsimp [b]
-      exact (h.mul_left _).sub_right _
-    have hd : d m q a ≡ d m q a' [ZMOD r] := by
-      dsimp [d]
-      exact ((((h.pow 2).mul_left _).sub (h.mul_left _)).sub_right _)
-    dsimp [eliminant]
-    exact ((hv.pow 2).sub ((hb.mul hv).mul hl)).add (hd.mul (hl.pow 2))
-
-  let excludes (m p q r : ℕ) : Bool :=
-    (List.range r).all fun a => decide (eliminant m p q a % (r : ℤ) ≠ 0)
-
-  have excludes_sound {m p q r : ℕ} (hr : 0 < r)
-      (h : excludes m p q r = true) (a : ℤ) : eliminant m p q a ≠ 0 := by
-    let residue := (a % (r : ℤ)).toNat
-    have hr' : 0 < (r : ℤ) := by exact_mod_cast hr
-    have hcast : (residue : ℤ) = a % (r : ℤ) :=
-      Int.toNat_of_nonneg (Int.emod_nonneg _ hr'.ne')
-    have hlt : residue < r := by
-      exact_mod_cast (show (residue : ℤ) < r from hcast ▸ Int.emod_lt_of_pos a hr')
-    have hn := List.all_eq_true.mp h residue (List.mem_range.mpr hlt)
-    have hne : eliminant m p q (residue : ℤ) % (r : ℤ) ≠ 0 :=
-      of_decide_eq_true hn
-    have hmod : a ≡ (residue : ℤ) [ZMOD r] := by
-      rw [hcast]
-      exact (Int.mod_modEq a r).symm
-    intro hz
-    have he := (eliminant_modEq (m := m) (p := p) (q := q) hmod).eq
-    rw [hz, Int.zero_emod] at he
-    exact hne he.symm
-
-
-
-
-  let checkRow (m q : ℕ) (W : ℕ) : Bool :=
-    (List.range' (q+1) (m*m+2-q)).all fun p =>
-      let r := (W >>> (7 * (p - q - 1))) &&& 127
-      decide (0 < r) && excludes m p q r
-
-  have rows_23 (q : ℕ) (hq : 5 ≤ q) (hhi : q < 26) :
-      ∃ W : ℕ, checkRow 23 q W = true := by
+  have hqhi : q < 26 := (quotient_bounds (by decide : 5 ≤ 23) ha hc hac hca hf hg).2.1
+  have rows : ∃ W : ℕ, checkRow 23 q W = true := by
     interval_cases q
     · exact ⟨0x893261429726342851a5c6850a448910a1468d1a1428d22442852eac8850a346930a1499322142971a3428522349850a449970a1468d1a1429322442852e4c6850a3488d0a14b97261428d1a342851a4c9850a449930a1468d22142b5227c28522346850a4c6910a1499d261428d1a3428526749850a4488d0a146931a14291224c2851a346850a34f910a14991221428d1a4c28522749850a7c68d0a1488d521429122442851a346850a448910a14e9f1a1428d2634285264c8850a3468d0a146913a142912e4c2851a34e850a5c8910a1528d1a1429f1a442852674b850a3468d0a14b9326142913a342851a446850a4c8970a1468d1a1428d26442853a4cf850a346910a149932e142911a3428522349850a448af0a1468d1a1429326442853e446850a3528d0a148932e1428d1a342851a4cb850a448910a1468d2614291224428526346850a4c6930a14b93221428d1a342852244b850a4498d0a146911a1429322442851a346850a348910a149933a1428d1a4c2854a7c9850a4468d0a1488d221429322742851a346850a4cb910a154971a1428d3e34285264c9850a3468d0a146932e14291225c2851a348850a4c9910a1498d1a142971a5c285225c9850a3468d0a148932614291, by decide +kernel⟩
     · exact ⟨0x1d2644397221cb91221c8910e4ce910e4c8876a454872244391224c397221cb91221c89f0e4489d0e449872644b8722443912e4c3913e1c8a9261c8930e448970e5c987225c8872e74391267c3912e1cb9d221cb910e4cbaf0e74987224c88726443972244397261cb97221c9910e5c8910e448873e4c8872e4439d224c391221c8912e1c9910e7c8910e457872244987224c397224c391221c89d6a1c8930e44bc70e44b87224498726a4391524439f261c8933a1c8930e4cb910e5c887264cb8752743913a443a9221c991221cb930ea49910e4c8876a4488722443973e44393221ce91261c8910e4489d0ed48872e44887227c39122ec3912e1cb915e1c8910e44b930e44987225c987225c391225c393261c89f221cb9d0e44b930e44b872e7c8872e4439f267439f261c897221cf910e4c8910e5ce872ea48873e443932244391221cb93221c9910e748970e448872244b8726443972244391521c8913a1c89d0e748930e4488722ecb87225c39126743912e1c891261d5930e44e910e4cf87225cf87224c3932e4439f221c997261c99f0e44b910e748872e44887524c3935244397221c991221c8910e5ce910e5c8872646387224439122f4393221cb91221c8930e4489d0e44e87, by decide +kernel⟩
@@ -293,17 +229,7 @@ theorem multiplier_23 {a c p q : ℕ}
     · exact ⟨0x4a146910a4428d22146851a4c28d0a7ce851a1488d0a342971a14b8526342970a3468526148910a442973e146853e442970a5cb85221468d0a5c28d2e148851a4428d0a349851a14e930a342911a1468552342970a446853a1468d0a4429126148852e4428d0b248852e148ab0a7428d1a148851a942910a348851a146970a342912214685223428d0a5c6852e1488d0a4428d1a14b8522442910a748851a148930a5c2972e148851a342910a348854a146910a3428d2e14685224428d0aac6851a1498d0a742971a148851a342930a44f852214b910a342913a148852ebc29f0a3468522146910a5c28d26146851a4c28d0a449851a14f8d0a342931a14f8522342970a346852214b970a442a522146853a7c2910a448854a1468d0a4428d22149851a5c28d0a349851a148910a3429f1a1468522342930a4c685221468d0a442972214e852e4428d0a44f852e148910a4428d1a148851a442930a34b851a146910a342914a14685263428d0a44685221498d0a4c28d1a1488556442ab0a44b851a14ba90a442912e148851a3429d0a3488526146930a3428d22146852e7428d0a4c6851a1498d0a442911a149851a342910a748853e148970a34293, by decide +kernel⟩
     · exact ⟨0x1c98d0e443930e348871a1c6871a343930e4c3913e1c987221c6910e5c38d0e446871a1c68722443930e7c38d221c8871a1cb930e343a90e446871a1d88726443970e3438d261c6874a1c88d0e5c3910e4c687221c9871abc38d0e3438d1a1c987221c9970e4c3970e34887221c6872e3438d0e34393261cb87261c6930e7c38d0e4c8871a1c887223438d0e4c391221cb871a1c6910e343910ea4687221cb8722343930e5c38d221c6871a1c68d0e4439f0e449874a1c8871a4c3910e343931a1c6871a1c8910e943910e34b872e1c6872e4438d0e4c3931a1c687221c9970e4c38d0e349871a1c887263439d0e443911a1c8872e1c6910e3438d0e34687221c8872e5c3910e4c38d261c9871a1d78d0e3438d0e45487221cb871a4c3930e3439f261c6875e1c98d0e343910e44887521c6871a5c38d0e4c3931a1c887261cb8d0e743910e34b871a1c6871a343930e44393221c987221c6930e4438d0e446871a1c68726443910e4438d261c8871a1c89f0e343930e746871a1c987224c3910e3438d261c687221cb8d0e4439f0e5c687221c8871a4438d0e3438d1a1ce874a1c9910e443970e348872e1c687263438d0e343913a1d487221c691, by decide +kernel⟩
     · exact ⟨0x88d0e142870e5c285224c3850a343910a143ab22142910e1c2850e446850a5d4870a143871a1428d221c2852e1c9850a1c8970a149870e142871a342852e343850a1c3930a1468d0e142910e4c2850e5c6850a443870a14397221428d1a1c2850e1c8850a4c8870a1468722142872e44285761c3850a1c6970a14f910e142870e4c285224c3850a4c38d0a143911a142910e1c2850e346850a34e870a14387221428d3a1c285221c8850a1c68d0a14e870e142872e442851a343850a1c3930a149910e142a50e342850e44f850a343870a1439126142a5221c2850e1c8850a449870a148871a142871a44285521c3850a1c6910a148970e142870e342854a943850a5c3910a1438d1a1428d0e1c2850e449850a348870a1438726142971a1c2856a1c9850a1d2910a146870e142872e74285224c3850a1c38d0a148a50e1428d0e342850e449850a4c3870a14393221429f221c2850e1c6850a5c6870a1498726142871a4c285261c3850a1c88d0a148930e142870e4c2851a343850a343910a14397221428d0e1c2850e4c8850a4c6870a1438722142933a1c2851a1cb850a1c8ab0a14b870e14287223428522943850a1c38d0a146910e14291, by decide +kernel⟩
-
-  obtain ⟨_, hqhi, hqp, hphi⟩ := quotient_bounds (by decide : 5 ≤ 23) ha hc hac hca hf hg
-  by_contra hn
-  have hp : q < p := lt_of_le_of_ne hqp (Ne.symm hn)
-  obtain ⟨mods,hmods⟩ := rows_23 q hq hqhi
-  have hpMem : p ∈ List.range' (q+1) (23*23+2-q) :=
-    List.mem_range'_1.mpr ⟨by omega, by omega⟩
-  have hcheck := List.all_eq_true.mp hmods p hpMem
-  simp only [Bool.and_eq_true] at hcheck
-  exact excludes_sound (of_decide_eq_true hcheck.1) hcheck.2 (a : ℤ)
-    (eliminant_zero (c := (c : ℤ)) (by exact_mod_cast hf) (by exact_mod_cast hg))
+  exact multiplier_gen (by decide : 5 ≤ 23) ha hc hac hca hq hf hg rows
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
@@ -311,80 +237,8 @@ theorem multiplier_25 {a c p q : ℕ}
     (ha : 3 ≤ a) (hc : 5 ≤ c) (hac : a ≤ c) (hca : c ≤ 25*a) (hq : 5 ≤ q)
     (hf : (a + 25*c)^2 = p*((a+1)*(25*c+1)))
     (hg : (c + 25*a)^2 = q*((c+1)*(25*a+1))) : p = q := by
-  let l (m p q a : ℤ) : ℤ := (m^3*q-2*m^3-m*p+2*m)*a+m*m*q-m*p
-
-  let v (m p q a : ℤ) : ℤ := (1-m^4)*a^2+(m^3*q-p)*a+m*m*q-p
-
-  let b (m q a : ℤ) : ℤ := (2*m-m*q)*a-q
-
-  let d (m q a : ℤ) : ℤ := m*m*a^2-m*q*a-q
-
-  let eliminant (m p q a : ℤ) : ℤ :=
-    v m p q a ^ 2 - b m q a * v m p q a * l m p q a + d m q a * l m p q a ^ 2
-
-  have eliminant_zero {m p q a c : ℤ}
-      (hf : (a+m*c)^2=p*((a+1)*(m*c+1)))
-      (hg : (c+m*a)^2=q*((c+1)*(m*a+1))) : eliminant m p q a = 0 := by
-    have hb : c^2 + b m q a*c + d m q a = 0 := by
-      dsimp [b, d]
-      linear_combination hg
-    have hl : l m p q a*c + v m p q a = 0 := by
-      dsimp [l, v]
-      linear_combination hf - m^2 * hg
-    have hv : v m p q a = -(l m p q a*c) := by linarith
-    dsimp [eliminant]
-    rw [hv]
-    linear_combination (l m p q a)^2 * hb
-
-  have eliminant_modEq {m p q a a' r : ℤ} (h : a ≡ a' [ZMOD r]) :
-      eliminant m p q a ≡ eliminant m p q a' [ZMOD r] := by
-    have hl : l m p q a ≡ l m p q a' [ZMOD r] := by
-      dsimp [l]
-      exact (((h.mul_left _).add_right _).sub_right _)
-    have hv : v m p q a ≡ v m p q a' [ZMOD r] := by
-      dsimp [v]
-      exact ((((h.pow 2).mul_left _).add (h.mul_left _)).add_right _).sub_right _
-    have hb : b m q a ≡ b m q a' [ZMOD r] := by
-      dsimp [b]
-      exact (h.mul_left _).sub_right _
-    have hd : d m q a ≡ d m q a' [ZMOD r] := by
-      dsimp [d]
-      exact ((((h.pow 2).mul_left _).sub (h.mul_left _)).sub_right _)
-    dsimp [eliminant]
-    exact ((hv.pow 2).sub ((hb.mul hv).mul hl)).add (hd.mul (hl.pow 2))
-
-  let excludes (m p q r : ℕ) : Bool :=
-    (List.range r).all fun a => decide (eliminant m p q a % (r : ℤ) ≠ 0)
-
-  have excludes_sound {m p q r : ℕ} (hr : 0 < r)
-      (h : excludes m p q r = true) (a : ℤ) : eliminant m p q a ≠ 0 := by
-    let residue := (a % (r : ℤ)).toNat
-    have hr' : 0 < (r : ℤ) := by exact_mod_cast hr
-    have hcast : (residue : ℤ) = a % (r : ℤ) :=
-      Int.toNat_of_nonneg (Int.emod_nonneg _ hr'.ne')
-    have hlt : residue < r := by
-      exact_mod_cast (show (residue : ℤ) < r from hcast ▸ Int.emod_lt_of_pos a hr')
-    have hn := List.all_eq_true.mp h residue (List.mem_range.mpr hlt)
-    have hne : eliminant m p q (residue : ℤ) % (r : ℤ) ≠ 0 :=
-      of_decide_eq_true hn
-    have hmod : a ≡ (residue : ℤ) [ZMOD r] := by
-      rw [hcast]
-      exact (Int.mod_modEq a r).symm
-    intro hz
-    have he := (eliminant_modEq (m := m) (p := p) (q := q) hmod).eq
-    rw [hz, Int.zero_emod] at he
-    exact hne he.symm
-
-
-
-
-  let checkRow (m q : ℕ) (W : ℕ) : Bool :=
-    (List.range' (q+1) (m*m+2-q)).all fun p =>
-      let r := (W >>> (7 * (p - q - 1))) &&& 127
-      decide (0 < r) && excludes m p q r
-
-  have rows_25 (q : ℕ) (hq : 5 ≤ q) (hhi : q < 28) :
-      ∃ W : ℕ, checkRow 25 q W = true := by
+  have hqhi : q < 28 := (quotient_bounds (by decide : 5 ≤ 25) ha hc hac hca hf hg).2.1
+  have rows : ∃ W : ℕ, checkRow 25 q W = true := by
     interval_cases q
     · exact ⟨0x2911614d85262c29d0a2c9851614d930a2c2931614585267428b0a4488526145930a4c28b7a14585162c2910a2c585521498b0a4c2971614885166c28b0a7c985161498b0a2c291221458522442970a2c88526145930a2c28b1614885162c2910a74585261488b0a7428b2e14585227c28b0a4c58516154910a2c29f3614e8516442910a2c985161458b0a4c28b1614885222c2930a445852e145910a2c2914a14585262c28b0a4c98516149930a5c28b2214b85164c28b0a2c5852e1458b0a442931614985262c2930a2c88516148970a2c2971614585264c28b0a4488526145910a4c28b2214585162c2910a2c5852214b8b0a442931614985164428b0a44985161488b0a2c29b221458526442a90a2cb852e145910a2c28b1614885162c2930a6c585221488b0a5c28b2214585364428b0a445851614b930a2c2932614885164c29f0a2c885161458b0a4c28b1615285262c2910a5c58536145930a2c2932214585222c28b0a4cd8516149930a4428b2214985164428b0a2c5852e1458b0a4429d1614885522c2910a2c98516148910a2c2911614585225c28b0a4c88522145910a9428b2614585162c2910a2c585221498b0a6c2931614885164428b0a44885161528b0a2c2913e145852e742910a2c98522145b50a2c28b1614985162c2930a445853a14d8b0a4428b2214585265c28b0a4c58516148930a2c29d2614f85164c2910a2c885161458b0a9428b1614985222c2910a5c585221459f0a2c297, by decide +kernel⟩
     · exact ⟨0x50e2c2870a9488516143930a2c2912e148854a1c28b0a5ce850e145870a4c2872614385222c28b0a1c5852214b910a5c2930e14e85264c2870a2c38516143930a1c29f16145850e742910a2c8855e145870a4c2931614385161c2910a1c9850e14e8b0a742872214585167c28b0a443852614f8b0a1c29d0e14b850e742870a2cb85221438b0a2c28b1614e853a1c2930a445850e148870a2c28722143857a4c29f0a1c58516149970a4428b0e15e8516442870a44385161438b0a1c29722148850e2c2930a9498516145870a2c29122143853e1c28b0a1cb850e145930a4428722149852e2c28b0a2c3854a1489d0a1c2a90e148850e942870a2c88516143b50a5c29116145852e1c2910a2c8850e145870a742871614385162c2910a1c9853e14b8b0a4c2910e1458516442870a4c3853a1438b0a1c29126148850e4c2910a2d2852e14b870a2c28b1614385221c2930a1c5850e149910a2c2873a145852e942910a4438516149af0a1c28b0e149850e4c2870a44585161438b0a742934a14b85221c2910a5cb850e145870a2c2872214385222c28b0a1c9852e145910a4428b0e149854a2c2870a2c38522143910a1c29d16149850e9428b0a2cb8516148870a4c29716143853a1c2930a1ce850e145970a442871614585162c2930a443853a1488b0a1c2930e145850e442870a4ce85261438b0a2c2912214885161c2970a2cb850e148870a2c287161438526442930a1c58526148930a2c28b0e14585, by decide +kernel⟩
@@ -409,17 +263,8 @@ theorem multiplier_25 {a c p q : ℕ}
     · exact ⟨0x2932e14385161c28b0a1c8850e148870a94287161438522442910a1c38522152910a1c29b0e145850e442870a4438522143910a1c28b22145850e1c2930a445850e14b870a442872214385161c2910a1cd850e1488b0a2c2870e14d85224c2870a4438522143970a1c28b0e14f850e2c2870a4458526143870a4428b2214385221c28b0a1c5850e148870a44287221438522442910a1c385161459d0a1c2910e148850e2c2870a4438526143910a1c29126145850e1c28b0a5cb850e148870aac2875614385161c28b0a1c8850e14b8b0a4c2870e1488526442870a2c38522143970a1c2910e145850e442870a4488552143870a7c28b2214385161c2910a1c5850e149870a44287221438516a42910a1c385161488b0a1c2a90e149850e442870a7c38522143910a1c28b3a148850e1c2910a445850e148870a5c2872614385221c28b0a1c5850e149910a4c2870e1488522442870a2c38516143910a1c2910e148850e2c2870a4488522143870a4429122143853e1c28b0a1ce850e148870a442872214385172428b0a1c385221488b0a1c2930e14b850e4c2870a2c385261439f0a1c2a916145850e1c2910a6c8850e148870a442872214385161c2910a1c5850e1488b0a442870e1488516442870a44385161438b0a1c2910e148850e442870a6c98522143870a2c28b2614385261c2930a1c5850e14e870a5c28722143853a4428b0a1c3851614dab0a1c291, by decide +kernel⟩
     · exact ⟨0x5362c29b0a2c88516145910a4428b1614d85262c28b0a4c58522145910a442932214585222c28b0a2ce8516148930a442a51614985164428b0a2cb85261458b0a4c2971614585262c2930a2da852614d910a2c2911614585164428b0a7c985221528b0a4428b221458516442bd0a2c585561488b0a2c291161488516942970a4c885161488b0a2c28b26145852e742910a4c585261459b0a2c28b2214985162c2910a5c5851614b8b0a4428b2614885224428b0a74585161459d0a2c2912614885222c2910a2cb8516145910a7428b1615285222c28b0aa458522145910a4c29b3a14585262c28b0a2c88516149910a4c2971614885165c28b0a2c885221458b0aa42911614585222c2910a2cd8522149930a2c2931614585165c28b0a44f852e1498b0a4428b2214585165c2930a2c585261488b0a2c2931614985165c2910a4d485161488b0a2c28b2214585224c29f0a4458522145930a2c28b2614e85162c2930a44585161488b0a5c28b4a148852e4428b0a4c58516145910a2c29122148853e2c2930a2cf85161459d0a4428b1614885262c28b0a44585261459b0a4429126145852e2c28b0a2c88516148930a742911614985164c28b0a2c8853a1458b0a6c29f1614585222c2910a2c8852e14b9b0a2c2971614585164428b0a4c885261488b0a5c28b6a14585166c2910a2c5852e14d8b0a2c2911614e85164c2930a6c985161498b0a2c28b2614585, by decide +kernel⟩
     · exact ⟨0xa1c5850e14b8b0a5c2873a145853a4c28b0a7c38516149930a1c2a50e149850e742870a2d785161438b0a5c28b1614e853a1c2a50a5c5850e145870a2c2872614385262c28b0a1cf8516152970a4c28b0e15585165c2870a2c3853a1438b0a1c2a916149850e2c2970a2c9851614e870a2c29316143853e1c28b0a1cb850e145970abc2872614585162c2930a2c3852e14b8b0a1c2930e14f850e7c2870a7ce85161438b0a2c2933e14585561c2970a2cb850e145870a2c2871614385162c29d0a1c585261498b0a4c28b0e14585265c2870a4c38516143930a1c29d2e149850e5c2970a2c98516145870a7428b16143852e1c2930a1c5850e145a90a2c2872614585562c28b0a7c3851614b9d0a1c28b0e14b850e4c2870a2c585261438b0a5c2931614e85261c2ab0a2c9850e14e870a2c28716143853a4c28b0a1c9853a145970a4c28b0e14585162c2870a2c3853e1438b0a1c2971614b850e4c28b0a94e8516149870a2c29d2614385261c2930a1ce850e145a90a2c2871615a85162c2a90a5c3852614b8b0a1c28b0e145850e4c2870ad458516143970a2c2933a14e85161c29d0a2c9850e145870a5c28716143854a2c29f0a1c5855e145930a2c2930e145853e2c2870a4c385161439d0a1c28b2614b850e7428b0a2c5852e145870a4c29316143852e1c2930a1d2850e149970a2c28716145853a4c28b0a5c3852e145930a1c28b0e145850e2c287, by decide +kernel⟩
+  exact multiplier_gen (by decide : 5 ≤ 25) ha hc hac hca hq hf hg rows
 
-  obtain ⟨_, hqhi, hqp, hphi⟩ := quotient_bounds (by decide : 5 ≤ 25) ha hc hac hca hf hg
-  by_contra hn
-  have hp : q < p := lt_of_le_of_ne hqp (Ne.symm hn)
-  obtain ⟨mods,hmods⟩ := rows_25 q hq hqhi
-  have hpMem : p ∈ List.range' (q+1) (25*25+2-q) :=
-    List.mem_range'_1.mpr ⟨by omega, by omega⟩
-  have hcheck := List.all_eq_true.mp hmods p hpMem
-  simp only [Bool.and_eq_true] at hcheck
-  exact excludes_sound (of_decide_eq_true hcheck.1) hcheck.2 (a : ℤ)
-    (eliminant_zero (c := (c : ℤ)) (by exact_mod_cast hf) (by exact_mod_cast hg))
 
 end OMA.CrystalOddMultipliers
 

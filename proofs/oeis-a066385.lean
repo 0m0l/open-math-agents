@@ -54,35 +54,30 @@ We give explicit two-block piecewise-linear permutations for each congruence cla
 `n = 6t + 1`, `n = 6t + 3`, and `n = 6t + 5` (`t ≥ 1`), proving injectivity (hence bijectivity on
 `Fin n`) and bounding every consecutive triple sum by `9t + 5`, `9t + 8`, `9t + 11` respectively.
 -/
+-- Note: the docstring above (step 1 and the parenthetical in the summary) describes the original
+-- lower bound for odd n ≥ 7, n ∉ {9, 15}; this file now proves the lower bound only for odd
+-- n ≥ 17, which is exactly the range the statement needs.
+
+-- Change note (shortened proof): the proof now works directly with the canonical
+-- `OMA.S_oeis_a066385.maxTriple` / `OMA.S_oeis_a066385.a` and the closed form
+-- `(3 * n + 1) / 2 + 3`, so `⌈(3 / 2) * n⌉` is no longer used. Removed declarations:
+-- `tripleSum`, `maxTripleSum`, `a`, `ceil_three_halves_odd`, `lower_bound_odd` (replaced by the
+-- added `lower_bound`), `f6t1_b1`, `f6t1_mid`, `f6t1_b2`, `f6t3_b1`, `f6t3_b2`, `f6t5_b1`,
+-- `f6t5_m1`, `f6t5_m2`, `f6t5_b2`, `upper_bound_odd`, `odd_exact`, `maxTriple_eq_maxTripleSum`,
+-- `a_eq_canonical`, `ceil_three_halves_eq_div`. Added: `lower_bound`, `g6t1`, `g6t3`, `g6t5`.
+-- Rewritten (statement and proof): `upper_bound_of_fn`, `upper_bound_6t1`, `upper_bound_6t3`,
+-- `upper_bound_6t5`; rewritten definitions (same values, new formulas): `f6t1`, `f6t3`, `f6t5`;
+-- rewritten (proof only): `OMA.solution`. Unchanged: `sum_Ico_sub_rev`, `cycle_variation_bound`.
+-- The lower bound is now proved only for odd `n ≥ 17` (all the statement needs), and injectivity
+-- of the constructions is now obtained from the left inverses `g6t1`, `g6t3`, `g6t5`.
 
 namespace NeonA066385
-
-/-- The consecutive triple sum at cyclic position `i` for a permutation `p` of `{1, ..., n}`. -/
-def tripleSum {n : ℕ} (p : Equiv.Perm (Fin n)) (i : Fin n) : ℕ :=
-  ((p i).val + 1) +
-  ((p ⟨(i.val + 1) % n, Nat.mod_lt _ (Fin.pos i)⟩).val + 1) +
-  ((p ⟨(i.val + 2) % n, Nat.mod_lt _ (Fin.pos i)⟩).val + 1)
-
-/-- The maximum consecutive triple sum of a circular permutation `p` of `{1, ..., n}`. -/
-def maxTripleSum {n : ℕ} (p : Equiv.Perm (Fin n)) : ℕ :=
-  Finset.univ.sup (tripleSum p)
-
-/-- OEIS A066385: the minimum over all circular permutations of `{1, ..., n}` of the maximum
-consecutive triple sum. -/
-noncomputable def a (n : ℕ) : ℕ :=
-  sInf (Set.range (maxTripleSum (n := n)))
 
 section ProofHelpers
 
 /-! ### Arithmetic helper for `⌈(3 / 2) * n⌉ + 3` -/
-
-private lemma ceil_three_halves_odd (k : ℕ) :
-    Nat.ceil ((3 : ℚ) * (2 * k + 1 : ℕ) / 2) + 3 = 3 * k + 5 := by
-  have hceil : Nat.ceil ((3 : ℚ) * (2 * k + 1 : ℕ) / 2) = 3 * k + 2 := by
-    rw [Nat.ceil_eq_iff (by omega : 3 * k + 2 ≠ 0)]
-    push_cast
-    constructor <;> linarith
-  omega
+-- Note: the lemma of this section, `ceil_three_halves_odd`, was removed (the proof now uses the
+-- statement's closed form `(3 * n + 1) / 2 + 3` directly).
 
 /-! ### Part 1: Cycle Variation Lower Bound -/
 
@@ -379,84 +374,40 @@ private lemma cycle_variation_bound {L : ℕ} [NeZero L] (hL : 2 ≤ L)
   · rw [hvar_eq, hsplit]
     omega
 
-/-! ### Part 2: Main Lower Bound for Odd `n ≥ 7`, `n ∉ {9, 15}` -/
 
-private lemma lower_bound_odd {n : ℕ} (hodd : Odd n) (hn7 : 7 ≤ n) (hn9 : n ≠ 9) (hn15 : n ≠ 15)
-    (p : Equiv.Perm (Fin n)) :
-    3 * ((n - 1) / 2) + 5 ≤ maxTripleSum p := by
-  obtain ⟨k, rfl⟩ := hodd
-  have hk3 : 3 ≤ k := by omega
-  have hdiv : (2 * k + 1 - 1) / 2 = k := by omega
-  rw [hdiv]
+/-! ### Part 2: Main Lower Bound for Odd `n ≥ 7`, `n ∉ {9, 15}` -/
+-- Note: `lower_bound_odd` was removed and replaced by the added `lower_bound`, which is stated for
+-- odd `n = 2 * k + 1` with `k ≥ 8` (so `n ≥ 17`) against the canonical
+-- `OMA.S_oeis_a066385.maxTriple`; its setup (`q`, `hq_inj`, `hs_le`, `hsum_q`) was rewritten, the
+-- rest of the argument (from the slack `d` on) is unchanged.
+
+private lemma lower_bound {k : ℕ} (hk : 8 ≤ k) (p : Equiv.Perm (Fin (2 * k + 1))) :
+    3 * k + 5 ≤ OMA.S_oeis_a066385.maxTriple p := by
   by_contra hlt
   push Not at hlt
-  have hle : maxTripleSum p ≤ 3 * k + 4 := by omega
-  have hn_pos : 0 < 2 * k + 1 := by omega
   let N := 2 * k + 1
   have : NeZero N := ⟨by omega⟩
   -- View p as an injective function q : ZMod N → ℤ taking values in {1, ..., N}
-  let q : ZMod N → ℤ := fun i => ((p ⟨i.val, ZMod.val_lt i⟩).val : ℤ) + 1
-  have hq_inj : Function.Injective q := by
-    intro a b hab
-    have hv : (p ⟨a.val, ZMod.val_lt a⟩).val = (p ⟨b.val, ZMod.val_lt b⟩).val := by
-      dsimp [q] at hab; omega
-    have hfin : (⟨a.val, ZMod.val_lt a⟩ : Fin N) = ⟨b.val, ZMod.val_lt b⟩ :=
-      p.injective (Fin.ext hv)
-    have hval : a.val = b.val := congrArg Fin.val hfin
-    rw [← ZMod.natCast_zmod_val a, ← ZMod.natCast_zmod_val b, hval]
+  let q : ZMod N → ℤ := fun i => ((p i : ℕ) : ℤ) + 1
+  have hq_inj : Function.Injective q := fun a b h => p.injective (Fin.ext (by simp only [q] at h; omega))
   -- Triple sum s(i) = q(i) + q(i+1) + q(i+2) ≤ 3k + 4
   let s : ZMod N → ℤ := fun i => q i + q (i + 1) + q (i + 2)
-  have hs_le : ∀ i : ZMod N, s i ≤ 3 * (k : ℤ) + 4 := by
-    intro i
-    have hi : tripleSum p ⟨i.val, ZMod.val_lt i⟩ ≤ maxTripleSum p :=
-      Finset.le_sup (f := tripleSum p) (Finset.mem_univ _)
-    have hi' : tripleSum p ⟨i.val, ZMod.val_lt i⟩ ≤ 3 * k + 4 := le_trans hi hle
-    have h1 : (i + 1).val = (i.val + 1) % N := by
-      rw [ZMod.val_add, ZMod.val_one'' (by omega)]
-    have h2 : (i + 2).val = (i.val + 2) % N := by
-      have h2v : (2 : ZMod N).val = 2 := by
-        simpa using ZMod.val_natCast_of_lt (by omega : 2 < N)
-      rw [ZMod.val_add, h2v]
-    have hs_eq : s i = (tripleSum p ⟨i.val, ZMod.val_lt i⟩ : ℤ) := by
-      simp only [s, q, tripleSum]
-      have hf1 : (⟨(i + 1).val, ZMod.val_lt (i + 1)⟩ : Fin N) =
-          ⟨(i.val + 1) % N, Nat.mod_lt _ hn_pos⟩ := Fin.ext h1
-      have hf2 : (⟨(i + 2).val, ZMod.val_lt (i + 2)⟩ : Fin N) =
-          ⟨(i.val + 2) % N, Nat.mod_lt _ hn_pos⟩ := Fin.ext h2
-      rw [hf1, hf2]
-      push_cast
-      ring
-    rw [hs_eq]
-    exact_mod_cast hi'
+  have hs_le : ∀ i : ZMod N, s i ≤ 3 * (k : ℤ) + 4 := fun i => by
+    have := (Finset.le_sup (f := fun j : Fin N => ((p j : ℕ) + 1) + ((p (j + 1) : ℕ) + 1) +
+      ((p (j + 2) : ℕ) + 1)) (Finset.mem_univ i)).trans_lt hlt
+    simp only [s, q]
+    omega
   -- Sum of q over ZMod N
   have hsum_q : ∑ i : ZMod N, q i = (N : ℤ) * ((k : ℤ) + 1) := by
-    have h1 : ∑ i : ZMod N, q i = ∑ i : Fin N, ((p i).val + 1 : ℤ) := by
-      refine Finset.sum_bij (fun i _ => ⟨i.val, ZMod.val_lt i⟩) ?_ ?_ ?_ ?_
-      · intro _ _; exact Finset.mem_univ _
-      · intro a _ b _ hab
-        have hv : a.val = b.val := congrArg Fin.val hab
-        rw [← ZMod.natCast_zmod_val a, ← ZMod.natCast_zmod_val b, hv]
-      · intro f _
-        refine ⟨(f.val : ZMod N), Finset.mem_univ _, Fin.ext ?_⟩
-        exact ZMod.val_natCast_of_lt f.isLt
-      · intro _ _; rfl
-    rw [h1]
-    have h2 : ∑ i : Fin N, ((p i).val + 1 : ℤ) = ∑ i : Fin N, ((i.val : ℤ) + 1) :=
-      Equiv.sum_comp p (fun i : Fin N => ((i.val : ℤ) + 1))
-    rw [h2, Fin.sum_univ_eq_sum_range (fun r : ℕ => ((r : ℤ) + 1))]
-    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
-    have hnat : 2 * ∑ r ∈ Finset.range N, r = N * (N - 1) := by
-      have := Finset.sum_range_id_mul_two N
-      omega
-    have hint : 2 * ∑ r ∈ Finset.range N, (r : ℤ) = (N : ℤ) * ((N : ℤ) - 1) := by
-      have hcast : ∑ r ∈ Finset.range N, (r : ℤ) = ((∑ r ∈ Finset.range N, r : ℕ) : ℤ) := by
-        push_cast; rfl
-      rw [hcast]
-      have : (N : ℤ) - 1 = ((N - 1 : ℕ) : ℤ) := by omega
-      rw [this]
-      exact_mod_cast hnat
-    have hN : (N : ℤ) = 2 * (k : ℤ) + 1 := by omega
-    nlinarith
+    have h2 := Finset.sum_range_id_mul_two (N + 1)
+    rw [Finset.sum_range_succ'] at h2
+    have h1 : ∑ i : ZMod N, q i = ((∑ i ∈ Finset.range N, (i + 1) : ℕ) : ℤ) := by
+      rw [← Fin.sum_univ_eq_sum_range (fun i => i + 1)]
+      push_cast
+      exact Equiv.sum_comp p (fun i : Fin N => ((i : ℕ) : ℤ) + 1)
+    have h3 : ((∑ i ∈ Finset.range N, (i + 1) : ℕ) : ℤ) * 2 = (N + 1) * N := by exact_mod_cast h2
+    push_cast [h1, N] at h3 ⊢
+    linarith
   -- Slack d(i) = (3k + 4) - s(i) ≥ 0, ∑ d(i) = N
   let d : ZMod N → ℤ := fun i => (3 * (k : ℤ) + 4) - s i
   have hd_nonneg : ∀ i : ZMod N, 0 ≤ d i := fun i => by dsimp [d]; linarith [hs_le i]
@@ -609,7 +560,7 @@ private lemma lower_bound_odd {n : ℕ} (hodd : Odd n) (hn7 : 7 ≤ n) (hn9 : n 
     omega
   -- Split into 3 ∤ N (1 cycle of length N) vs 3 ∣ N (3 cycles of length N / 3)
   by_cases h3dvd : 3 ∣ N
-  · -- Case 3 ∣ N: N = 3 * m, with m ≥ 7 (since N ≥ 7, odd, N ≠ 9, N ≠ 15)
+  · -- Case 3 ∣ N: N = 3 * m, with m ≥ 7 (since N ≥ 17, odd and divisible by 3, so N ≥ 21)
     obtain ⟨m, hmN⟩ := h3dvd
     have hm7 : 7 ≤ m := by omega
     have : NeZero m := ⟨by omega⟩
@@ -752,405 +703,163 @@ private lemma lower_bound_odd {n : ℕ} (hodd : Odd n) (hn7 : 7 ≤ n) (hn9 : n 
     omega
 
 /-! ### Part 3: Explicit Upper Bound Constructions for All Odd `n ≥ 7` -/
+-- Note: `upper_bound_of_fn` was rewritten (statement and proof): it now concludes
+-- `OMA.S_oeis_a066385.a n ≤ M`, takes a left inverse `g` instead of an injectivity hypothesis, and
+-- states the triple-sum bound via successor relations instead of `% n`. `upper_bound_odd` was
+-- removed (the case split on `n % 6` is now in `OMA.solution`).
 
-/-- Helper: constructing an `Equiv.Perm (Fin n)` with bounded `maxTripleSum` from a 0-based
-injective function `f : ℕ → ℕ` mapping `{0, ..., n - 1}` into itself. -/
-private lemma upper_bound_of_fn {n M : ℕ} (_hn : 0 < n) (f : ℕ → ℕ)
+/-- Helper: if `f : ℕ → ℕ` maps `{0, ..., n - 1}` into itself and has a left inverse `g` there,
+and for every `i < n` with cyclic successors `j` of `i` and `l` of `j` (given by the successor
+relations below) we have `f i + f j + f l + 3 ≤ M`, then the canonical `OMA.S_oeis_a066385.a n`
+is at most `M`. -/
+private lemma upper_bound_of_fn {n M : ℕ} [NeZero n] (f g : ℕ → ℕ)
     (hlt : ∀ i < n, f i < n)
-    (hinj : ∀ i < n, ∀ j < n, f i = f j → i = j)
-    (hsum : ∀ i < n, (f i + 1) + (f ((i + 1) % n) + 1) + (f ((i + 2) % n) + 1) ≤ M) :
-    a n ≤ M := by
-  let g : Fin n → Fin n := fun i => ⟨f i.val, hlt i.val i.isLt⟩
-  have hg_inj : Function.Injective g := fun i j hij =>
-    Fin.ext (hinj i.val i.isLt j.val j.isLt (congrArg Fin.val hij))
-  let p : Equiv.Perm (Fin n) := Equiv.ofBijective g (Finite.injective_iff_bijective.mp hg_inj)
-  have hmax : maxTripleSum p ≤ M := by
-    apply Finset.sup_le
-    intro i _
-    have hp : ∀ x : Fin n, (p x).val = f x.val := fun x => rfl
-    simp only [tripleSum, hp]
-    exact hsum i.val i.isLt
-  exact le_trans (Nat.sInf_le ⟨p, rfl⟩) hmax
+    (hinv : ∀ i < n, g (f i) = i)
+    (hsum : ∀ i j l, i < n → (j = i + 1 ∧ j < n ∨ j = 0 ∧ i + 1 = n) →
+      (l = j + 1 ∧ l < n ∨ l = 0 ∧ j + 1 = n) → f i + f j + f l + 3 ≤ M) :
+    OMA.S_oeis_a066385.a n ≤ M := by
+  let G : Fin n → Fin n := fun i => ⟨f i, hlt i i.2⟩
+  have hG : G.Injective := fun i j h =>
+    Fin.ext ((hinv _ i.2).symm.trans ((congrArg (g ∘ Fin.val) h).trans (hinv _ j.2)))
+  refine (Nat.sInf_le (Set.mem_range_self (Equiv.ofBijective G (Finite.injective_iff_bijective.mp hG)))).trans
+    (Finset.sup_le fun i _ => ?_)
+  have h : ∀ a < n, (a + 1) % n = a + 1 ∧ (a + 1) % n < n ∨ (a + 1) % n = 0 ∧ a + 1 = n := by
+    intro a ha
+    rcases (by omega : a + 1 < n ∨ a + 1 = n) with h | h
+    · exact .inl ⟨Nat.mod_eq_of_lt h, Nat.mod_lt _ (by omega)⟩
+    · exact .inr ⟨by rw [h, Nat.mod_self], h⟩
+  have e1 : (i + 1).1 = (i.1 + 1) % n := by simp [Fin.val_add]
+  have e2 : (i + 2).1 = ((i.1 + 1) % n + 1) % n := by simp [Fin.val_add, Nat.mod_add_mod]
+  have := hsum _ _ _ i.2 (h _ i.2) (h _ (Nat.mod_lt _ i.pos))
+  show f i.1 + 1 + (f (i + 1).1 + 1) + (f (i + 2).1 + 1) ≤ M
+  rw [e1, e2]
+  omega
 
 /-! #### Case 1: `n = 6 * t + 1` (`t ≥ 1`), bound `9 * t + 5` -/
+-- Note: `f6t1` was rewritten (same values, new formulas); `f6t1_b1`, `f6t1_mid`, `f6t1_b2` were removed;
+-- `g6t1` (left inverse of `f6t1`) was added; `upper_bound_6t1` was rewritten (statement and proof).
 
 private def f6t1 (t i : ℕ) : ℕ :=
   if i < 3 * t then
-    if i % 3 = 0 then i / 3
-    else if i % 3 = 1 then 3 * t + 1 + i / 3
+    if i % 3 < 1 then i / 3
+    else if i % 3 < 2 then 3 * t + 1 + i / 3
     else 6 * t - 1 - 2 * (i / 3)
-  else if i = 3 * t then
+  else if i < 3 * t + 1 then
     t
   else
-    if (i - (3 * t + 1)) % 3 = 0 then 2 * t - (i - (3 * t + 1)) / 3
-    else if (i - (3 * t + 1)) % 3 = 1 then 3 * t - (i - (3 * t + 1)) / 3
-    else 4 * t + 2 + 2 * ((i - (3 * t + 1)) / 3)
+    if (i + 2) % 3 < 1 then 3 * t + 1 - (i + 2) / 3
+    else if (i + 2) % 3 < 2 then 4 * t + 1 - (i + 2) / 3
+    else 2 * t + 2 * ((i + 2) / 3)
 
-private lemma f6t1_b1 {t i : ℕ} (hi : i < 3 * t) :
-    f6t1 t i =
-      if i % 3 = 0 then i / 3
-      else if i % 3 = 1 then 3 * t + 1 + i / 3
-      else 6 * t - 1 - 2 * (i / 3) := by
-  unfold f6t1; rw [if_pos hi]
-
-private lemma f6t1_mid (t : ℕ) : f6t1 t (3 * t) = t := by
-  unfold f6t1; simp
-
-private lemma f6t1_b2 {t i : ℕ} (hi : 3 * t < i) :
-    f6t1 t i =
-      if (i - (3 * t + 1)) % 3 = 0 then 2 * t - (i - (3 * t + 1)) / 3
-      else if (i - (3 * t + 1)) % 3 = 1 then 3 * t - (i - (3 * t + 1)) / 3
-      else 4 * t + 2 + 2 * ((i - (3 * t + 1)) / 3) := by
-  unfold f6t1; rw [if_neg (by omega), if_neg (by omega)]
+private def g6t1 (t v : ℕ) : ℕ :=
+  if v < t then 3 * v
+  else if v < t + 1 then 3 * t
+  else if v < 2 * t + 1 then 9 * t + 1 - 3 * v
+  else if v < 3 * t + 1 then 12 * t + 2 - 3 * v
+  else if v < 4 * t + 1 then 3 * v - 9 * t - 2
+  else if v % 2 < 1 then 3 * ((v - 2 * t) / 2)
+  else 3 * ((6 * t - 1 - v) / 2) + 2
 
 private lemma upper_bound_6t1 {t : ℕ} (ht : 1 ≤ t) :
-    a (6 * t + 1) ≤ 9 * t + 5 := by
-  apply upper_bound_of_fn (by omega) (f6t1 t)
-  · intro i hi
-    unfold f6t1
-    split_ifs <;> omega
-  · intro i hi j hj heq
-    unfold f6t1 at heq
-    split_ifs at heq <;> omega
-  · intro i hi
-    by_cases h1 : i + 2 < 3 * t
-    · rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-        f6t1_b1 (by omega), f6t1_b1 (by omega), f6t1_b1 (by omega)]
-      rcases (by omega : i % 3 = 0 ∨ i % 3 = 1 ∨ i % 3 = 2) with hr | hr | hr <;>
-        simp [show (i + 1) % 3 = (i % 3 + 1) % 3 by omega,
-              show (i + 2) % 3 = (i % 3 + 2) % 3 by omega, hr] <;> omega
-    · by_cases h2 : i = 3 * t - 2
-      · subst h2
-        rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-          show 3 * t - 2 + 2 = 3 * t by omega,
-          f6t1_b1 (by omega), f6t1_b1 (by omega), f6t1_mid]
-        have hm0 : (3 * t - 2) % 3 = 1 := by omega
-        have hm1 : (3 * t - 2 + 1) % 3 = 2 := by omega
-        simp [hm0, hm1]; omega
-      · by_cases h3 : i = 3 * t - 1
-        · subst h3
-          rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-            show 3 * t - 1 + 1 = 3 * t by omega,
-            f6t1_b1 (by omega), f6t1_mid, f6t1_b2 (by omega)]
-          have hm0 : (3 * t - 1) % 3 = 2 := by omega
-          have hm2 : (3 * t - 1 + 2 - (3 * t + 1)) % 3 = 0 := by omega
-          rw [hm0, hm2]; norm_num; omega
-        · by_cases h4 : i = 3 * t
-          · subst h4
-            rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-              f6t1_mid, f6t1_b2 (by omega), f6t1_b2 (by omega)]
-            have hm1 : (3 * t + 1 - (3 * t + 1)) % 3 = 0 := by omega
-            have hm2 : (3 * t + 2 - (3 * t + 1)) % 3 = 1 := by omega
-            rw [hm1, hm2]; norm_num; omega
-          · by_cases h5 : i + 2 < 6 * t + 1
-            · rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-                f6t1_b2 (by omega), f6t1_b2 (by omega), f6t1_b2 (by omega)]
-              rcases (by omega : (i - (3 * t + 1)) % 3 = 0 ∨ (i - (3 * t + 1)) % 3 = 1 ∨
-                  (i - (3 * t + 1)) % 3 = 2) with hr | hr | hr
-              · rw [show (i + 1 - (3 * t + 1)) % 3 = 1 by omega,
-                    show (i + 2 - (3 * t + 1)) % 3 = 2 by omega, hr]; norm_num; omega
-              · rw [show (i + 1 - (3 * t + 1)) % 3 = 2 by omega,
-                    show (i + 2 - (3 * t + 1)) % 3 = 0 by omega, hr]; norm_num; omega
-              · rw [show (i + 1 - (3 * t + 1)) % 3 = 0 by omega,
-                    show (i + 2 - (3 * t + 1)) % 3 = 1 by omega, hr]; norm_num; omega
-            · by_cases h6 : i = 6 * t - 1
-              · subst h6
-                have hm1 : (6 * t - 1 + 1) % (6 * t + 1) = 6 * t := by
-                  rw [show 6 * t - 1 + 1 = 6 * t by omega, Nat.mod_eq_of_lt (by omega)]
-                have hm2 : (6 * t - 1 + 2) % (6 * t + 1) = 0 := by
-                  rw [show 6 * t - 1 + 2 = 6 * t + 1 by omega, Nat.mod_self]
-                rw [hm1, hm2, f6t1_b2 (by omega), f6t1_b2 (by omega), f6t1_b1 (by omega)]
-                have hr0 : (6 * t - 1 - (3 * t + 1)) % 3 = 1 := by omega
-                have hr1 : (6 * t - (3 * t + 1)) % 3 = 2 := by omega
-                rw [hr0, hr1]; norm_num; omega
-              · have h7 : i = 6 * t := by omega
-                subst h7
-                have hm1 : (6 * t + 1) % (6 * t + 1) = 0 := Nat.mod_self _
-                have hm2 : (6 * t + 2) % (6 * t + 1) = 1 := by
-                  rw [show 6 * t + 2 = (6 * t + 1) + 1 by omega, Nat.add_mod_left,
-                    Nat.mod_eq_of_lt (by omega)]
-                rw [hm1, hm2, f6t1_b2 (by omega), f6t1_b1 (by omega), f6t1_b1 (by omega)]
-                have hr0 : (6 * t - (3 * t + 1)) % 3 = 2 := by omega
-                rw [hr0]; norm_num; omega
+    OMA.S_oeis_a066385.a (2 * (3 * t) + 1) ≤ 3 * (3 * t) + 5 := by
+  refine upper_bound_of_fn (f6t1 t) (g6t1 t) ?_ ?_ ?_
+  · intros; simp only [f6t1]; split_ifs <;> omega
+  · intros; simp only [f6t1]; split_ifs <;> simp (disch := omega) only [g6t1, if_pos, if_neg] <;> omega
+  · intro i j l hi hj hl
+    rcases hj with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> rcases hl with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;>
+    obtain ⟨q, rfl | rfl | rfl⟩ : ∃ q, i = 3 * q ∨ i = 3 * q + 1 ∨ i = 3 * q + 2 :=
+      ⟨i / 3, by omega⟩ <;>
+    simp (disch := omega) only [f6t1, if_pos, if_neg] <;> (try split_ifs) <;> omega
 
 /-! #### Case 2: `n = 6 * t + 3` (`t ≥ 1`), bound `9 * t + 8` -/
+-- Note: `f6t3` was rewritten (same values, new formulas); `f6t3_b1`, `f6t3_b2` were removed; `g6t3`
+-- (left inverse of `f6t3`) was added; `upper_bound_6t3` was rewritten (statement and proof).
 
 private def f6t3 (t i : ℕ) : ℕ :=
-  if i < 3 * t + 3 then
-    if i % 3 = 0 then i / 3
-    else if i % 3 = 1 then 3 * t + 1 + i / 3
+  if i % 3 < 1 then i / 3
+  else if i < 3 * t + 3 then
+    if i % 3 < 2 then 3 * t + 1 + i / 3
     else 6 * t + 2 - 2 * (i / 3)
   else
-    if (i - (3 * t + 3)) % 3 = 0 then t + 1 + (i - (3 * t + 3)) / 3
-    else if (i - (3 * t + 3)) % 3 = 1 then 2 * t + 1 + (i - (3 * t + 3)) / 3
-    else 6 * t + 1 - 2 * ((i - (3 * t + 3)) / 3)
+    if i % 3 < 2 then t + i / 3
+    else 8 * t + 3 - 2 * (i / 3)
 
-private lemma f6t3_b1 {t i : ℕ} (hi : i < 3 * t + 3) :
-    f6t3 t i =
-      if i % 3 = 0 then i / 3
-      else if i % 3 = 1 then 3 * t + 1 + i / 3
-      else 6 * t + 2 - 2 * (i / 3) := by
-  unfold f6t3; rw [if_pos hi]
-
-private lemma f6t3_b2 {t i : ℕ} (hi : 3 * t + 3 ≤ i) :
-    f6t3 t i =
-      if (i - (3 * t + 3)) % 3 = 0 then t + 1 + (i - (3 * t + 3)) / 3
-      else if (i - (3 * t + 3)) % 3 = 1 then 2 * t + 1 + (i - (3 * t + 3)) / 3
-      else 6 * t + 1 - 2 * ((i - (3 * t + 3)) / 3) := by
-  unfold f6t3; rw [if_neg (by omega)]
+private def g6t3 (t v : ℕ) : ℕ :=
+  if v < 2 * t + 1 then 3 * v
+  else if v < 3 * t + 1 then 3 * (v - t) + 1
+  else if v < 4 * t + 2 then 3 * v - 9 * t - 2
+  else if v % 2 < 1 then 3 * ((6 * t + 2 - v) / 2) + 2
+  else 3 * ((8 * t + 3 - v) / 2) + 2
 
 private lemma upper_bound_6t3 {t : ℕ} (ht : 1 ≤ t) :
-    a (6 * t + 3) ≤ 9 * t + 8 := by
-  apply upper_bound_of_fn (by omega) (f6t3 t)
-  · intro i hi
-    unfold f6t3
-    split_ifs <;> omega
-  · intro i hi j hj heq
-    unfold f6t3 at heq
-    split_ifs at heq <;> omega
-  · intro i hi
-    by_cases h1 : i + 2 < 3 * t + 3
-    · rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-        f6t3_b1 (by omega), f6t3_b1 (by omega), f6t3_b1 (by omega)]
-      rcases (by omega : i % 3 = 0 ∨ i % 3 = 1 ∨ i % 3 = 2) with hr | hr | hr <;>
-        simp [show (i + 1) % 3 = (i % 3 + 1) % 3 by omega,
-              show (i + 2) % 3 = (i % 3 + 2) % 3 by omega, hr] <;> omega
-    · by_cases h2 : i = 3 * t + 1
-      · subst h2
-        rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-          f6t3_b1 (by omega), f6t3_b1 (by omega), f6t3_b2 (by omega)]
-        have hr0 : (3 * t + 1) % 3 = 1 := by omega
-        have hr1 : (3 * t + 1 + 1) % 3 = 2 := by omega
-        have hr2 : (3 * t + 1 + 2 - (3 * t + 3)) % 3 = 0 := by omega
-        rw [hr0, hr1, hr2]; norm_num; omega
-      · by_cases h3 : i = 3 * t + 2
-        · subst h3
-          rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-            f6t3_b1 (by omega), f6t3_b2 (by omega), f6t3_b2 (by omega)]
-          have hr0 : (3 * t + 2) % 3 = 2 := by omega
-          have hr1 : (3 * t + 2 + 1 - (3 * t + 3)) % 3 = 0 := by omega
-          have hr2 : (3 * t + 2 + 2 - (3 * t + 3)) % 3 = 1 := by omega
-          rw [hr0, hr1, hr2]; norm_num; omega
-        · by_cases h4 : i + 2 < 6 * t + 3
-          · rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-              f6t3_b2 (by omega), f6t3_b2 (by omega), f6t3_b2 (by omega)]
-            rcases (by omega : (i - (3 * t + 3)) % 3 = 0 ∨ (i - (3 * t + 3)) % 3 = 1 ∨
-                (i - (3 * t + 3)) % 3 = 2) with hr | hr | hr
-            · rw [show (i + 1 - (3 * t + 3)) % 3 = 1 by omega,
-                  show (i + 2 - (3 * t + 3)) % 3 = 2 by omega, hr]; norm_num; omega
-            · rw [show (i + 1 - (3 * t + 3)) % 3 = 2 by omega,
-                  show (i + 2 - (3 * t + 3)) % 3 = 0 by omega, hr]; norm_num; omega
-            · rw [show (i + 1 - (3 * t + 3)) % 3 = 0 by omega,
-                  show (i + 2 - (3 * t + 3)) % 3 = 1 by omega, hr]; norm_num; omega
-          · by_cases h5 : i = 6 * t + 1
-            · subst h5
-              have hm1 : (6 * t + 1 + 1) % (6 * t + 3) = 6 * t + 2 := Nat.mod_eq_of_lt (by omega)
-              have hm2 : (6 * t + 1 + 2) % (6 * t + 3) = 0 := by
-                rw [show 6 * t + 1 + 2 = 6 * t + 3 by omega, Nat.mod_self]
-              rw [hm1, hm2, f6t3_b2 (by omega), f6t3_b2 (by omega), f6t3_b1 (by omega)]
-              have hr0 : (6 * t + 1 - (3 * t + 3)) % 3 = 1 := by omega
-              have hr1 : (6 * t + 2 - (3 * t + 3)) % 3 = 2 := by omega
-              rw [hr0, hr1]; norm_num; omega
-            · have h6 : i = 6 * t + 2 := by omega
-              subst h6
-              have hm1 : (6 * t + 2 + 1) % (6 * t + 3) = 0 := by
-                rw [show 6 * t + 2 + 1 = 6 * t + 3 by omega, Nat.mod_self]
-              have hm2 : (6 * t + 2 + 2) % (6 * t + 3) = 1 := by
-                rw [show 6 * t + 2 + 2 = (6 * t + 3) + 1 by omega, Nat.add_mod_left,
-                  Nat.mod_eq_of_lt (by omega)]
-              rw [hm1, hm2, f6t3_b2 (by omega), f6t3_b1 (by omega), f6t3_b1 (by omega)]
-              have hr0 : (6 * t + 2 - (3 * t + 3)) % 3 = 2 := by omega
-              rw [hr0]; norm_num; omega
+    OMA.S_oeis_a066385.a (2 * (3 * t + 1) + 1) ≤ 3 * (3 * t + 1) + 5 := by
+  refine upper_bound_of_fn (f6t3 t) (g6t3 t) ?_ ?_ ?_
+  · intros; simp only [f6t3]; split_ifs <;> omega
+  · intros; simp only [f6t3]; split_ifs <;> simp (disch := omega) only [g6t3, if_pos, if_neg] <;> omega
+  · intro i j l hi hj hl
+    rcases hj with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> rcases hl with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;>
+    obtain ⟨q, rfl | rfl | rfl⟩ : ∃ q, i = 3 * q ∨ i = 3 * q + 1 ∨ i = 3 * q + 2 :=
+      ⟨i / 3, by omega⟩ <;>
+    simp (disch := omega) only [f6t3, if_pos, if_neg] <;> (try split_ifs) <;> omega
 
 /-! #### Case 3: `n = 6 * t + 5` (`t ≥ 1`), bound `9 * t + 11` -/
+-- Note: `f6t5` was rewritten (same values, new formulas); `f6t5_b1`, `f6t5_m1`, `f6t5_m2`, `f6t5_b2` were
+-- removed; `g6t5` (left inverse of `f6t5`) was added; `upper_bound_6t5` was rewritten (statement
+-- and proof).
 
 private def f6t5 (t i : ℕ) : ℕ :=
   if i < 3 * t + 3 then
-    if i % 3 = 0 then i / 3
-    else if i % 3 = 1 then 3 * t + 2 + i / 3
+    if i % 3 < 1 then i / 3
+    else if i % 3 < 2 then 3 * t + 2 + i / 3
     else 6 * t + 4 - 2 * (i / 3)
-  else if i = 3 * t + 3 then
+  else if i < 3 * t + 4 then
     t + 1
-  else if i = 3 * t + 4 then
+  else if i < 3 * t + 5 then
     4 * t + 3
   else
-    if (i - (3 * t + 5)) % 3 = 0 then 2 * t + 1 - (i - (3 * t + 5)) / 3
-    else if (i - (3 * t + 5)) % 3 = 1 then 3 * t + 1 - (i - (3 * t + 5)) / 3
-    else 4 * t + 5 + 2 * ((i - (3 * t + 5)) / 3)
+    if (i + 1) % 3 < 1 then 3 * t + 3 - (i + 1) / 3
+    else if (i + 1) % 3 < 2 then 4 * t + 3 - (i + 1) / 3
+    else 2 * t + 1 + 2 * ((i + 1) / 3)
 
-private lemma f6t5_b1 {t i : ℕ} (hi : i < 3 * t + 3) :
-    f6t5 t i =
-      if i % 3 = 0 then i / 3
-      else if i % 3 = 1 then 3 * t + 2 + i / 3
-      else 6 * t + 4 - 2 * (i / 3) := by
-  unfold f6t5; rw [if_pos hi]
-
-private lemma f6t5_m1 (t : ℕ) : f6t5 t (3 * t + 3) = t + 1 := by
-  unfold f6t5; simp
-
-private lemma f6t5_m2 (t : ℕ) : f6t5 t (3 * t + 4) = 4 * t + 3 := by
-  unfold f6t5; rw [if_neg (by omega), if_neg (by omega), if_pos rfl]
-
-private lemma f6t5_b2 {t i : ℕ} (hi : 3 * t + 5 ≤ i) :
-    f6t5 t i =
-      if (i - (3 * t + 5)) % 3 = 0 then 2 * t + 1 - (i - (3 * t + 5)) / 3
-      else if (i - (3 * t + 5)) % 3 = 1 then 3 * t + 1 - (i - (3 * t + 5)) / 3
-      else 4 * t + 5 + 2 * ((i - (3 * t + 5)) / 3) := by
-  unfold f6t5; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+private def g6t5 (t v : ℕ) : ℕ :=
+  if v < t + 1 then 3 * v
+  else if v < t + 2 then 3 * t + 3
+  else if v < 2 * t + 2 then 9 * t + 8 - 3 * v
+  else if v < 3 * t + 2 then 12 * t + 9 - 3 * v
+  else if v < 4 * t + 3 then 3 * v - 9 * t - 5
+  else if v < 4 * t + 4 then 3 * t + 4
+  else if v % 2 < 1 then 3 * ((6 * t + 4 - v) / 2) + 2
+  else 3 * ((v - 2 * t - 1) / 2) + 1
 
 private lemma upper_bound_6t5 {t : ℕ} (ht : 1 ≤ t) :
-    a (6 * t + 5) ≤ 9 * t + 11 := by
-  apply upper_bound_of_fn (by omega) (f6t5 t)
-  · intro i hi
-    unfold f6t5
-    split_ifs <;> omega
-  · intro i hi j hj heq
-    unfold f6t5 at heq
-    split_ifs at heq <;> omega
-  · intro i hi
-    by_cases h1 : i + 2 < 3 * t + 3
-    · rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-        f6t5_b1 (by omega), f6t5_b1 (by omega), f6t5_b1 (by omega)]
-      rcases (by omega : i % 3 = 0 ∨ i % 3 = 1 ∨ i % 3 = 2) with hr | hr | hr <;>
-        simp [show (i + 1) % 3 = (i % 3 + 1) % 3 by omega,
-              show (i + 2) % 3 = (i % 3 + 2) % 3 by omega, hr] <;> omega
-    · by_cases h2 : i = 3 * t + 1
-      · subst h2
-        rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-          show 3 * t + 1 + 2 = 3 * t + 3 by omega,
-          f6t5_b1 (by omega), f6t5_b1 (by omega), f6t5_m1]
-        have hr0 : (3 * t + 1) % 3 = 1 := by omega
-        have hr1 : (3 * t + 1 + 1) % 3 = 2 := by omega
-        simp [hr0, hr1]; omega
-      · by_cases h3 : i = 3 * t + 2
-        · subst h3
-          rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-            show 3 * t + 2 + 1 = 3 * t + 3 by omega,
-            show 3 * t + 2 + 2 = 3 * t + 4 by omega,
-            f6t5_b1 (by omega), f6t5_m1, f6t5_m2]
-          have hr0 : (3 * t + 2) % 3 = 2 := by omega
-          simp [hr0]; omega
-        · by_cases h4 : i = 3 * t + 3
-          · subst h4
-            rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-              show 3 * t + 3 + 1 = 3 * t + 4 by omega,
-              f6t5_m1, f6t5_m2, f6t5_b2 (by omega)]
-            have hr2 : (3 * t + 3 + 2 - (3 * t + 5)) % 3 = 0 := by omega
-            rw [hr2]; norm_num; omega
-          · by_cases h5 : i = 3 * t + 4
-            · subst h5
-              rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-                f6t5_m2, f6t5_b2 (by omega), f6t5_b2 (by omega)]
-              have hr1 : (3 * t + 4 + 1 - (3 * t + 5)) % 3 = 0 := by omega
-              have hr2 : (3 * t + 4 + 2 - (3 * t + 5)) % 3 = 1 := by omega
-              rw [hr1, hr2]; norm_num; omega
-            · by_cases h6 : i + 2 < 6 * t + 5
-              · rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
-                  f6t5_b2 (by omega), f6t5_b2 (by omega), f6t5_b2 (by omega)]
-                rcases (by omega : (i - (3 * t + 5)) % 3 = 0 ∨ (i - (3 * t + 5)) % 3 = 1 ∨
-                    (i - (3 * t + 5)) % 3 = 2) with hr | hr | hr
-                · rw [show (i + 1 - (3 * t + 5)) % 3 = 1 by omega,
-                      show (i + 2 - (3 * t + 5)) % 3 = 2 by omega, hr]; norm_num; omega
-                · rw [show (i + 1 - (3 * t + 5)) % 3 = 2 by omega,
-                      show (i + 2 - (3 * t + 5)) % 3 = 0 by omega, hr]; norm_num; omega
-                · rw [show (i + 1 - (3 * t + 5)) % 3 = 0 by omega,
-                      show (i + 2 - (3 * t + 5)) % 3 = 1 by omega, hr]; norm_num; omega
-              · by_cases h7 : i = 6 * t + 3
-                · subst h7
-                  have hm1 : (6 * t + 3 + 1) % (6 * t + 5) = 6 * t + 4 := Nat.mod_eq_of_lt (by omega)
-                  have hm2 : (6 * t + 3 + 2) % (6 * t + 5) = 0 := by
-                    rw [show 6 * t + 3 + 2 = 6 * t + 5 by omega, Nat.mod_self]
-                  rw [hm1, hm2, f6t5_b2 (by omega), f6t5_b2 (by omega), f6t5_b1 (by omega)]
-                  have hr0 : (6 * t + 3 - (3 * t + 5)) % 3 = 1 := by omega
-                  have hr1 : (6 * t + 4 - (3 * t + 5)) % 3 = 2 := by omega
-                  rw [hr0, hr1]; norm_num; omega
-                · have h8 : i = 6 * t + 4 := by omega
-                  subst h8
-                  have hm1 : (6 * t + 4 + 1) % (6 * t + 5) = 0 := by
-                    rw [show 6 * t + 4 + 1 = 6 * t + 5 by omega, Nat.mod_self]
-                  have hm2 : (6 * t + 4 + 2) % (6 * t + 5) = 1 := by
-                    rw [show 6 * t + 4 + 2 = (6 * t + 5) + 1 by omega, Nat.add_mod_left,
-                      Nat.mod_eq_of_lt (by omega)]
-                  rw [hm1, hm2, f6t5_b2 (by omega), f6t5_b1 (by omega), f6t5_b1 (by omega)]
-                  have hr0 : (6 * t + 4 - (3 * t + 5)) % 3 = 2 := by omega
-                  rw [hr0]; norm_num; omega
-
-private lemma upper_bound_odd {n : ℕ} (hodd : Odd n) (hn7 : 7 ≤ n) :
-    a n ≤ 3 * ((n - 1) / 2) + 5 := by
-  have hmod : n % 6 = 1 ∨ n % 6 = 3 ∨ n % 6 = 5 := by
-    obtain ⟨k, rfl⟩ := hodd; omega
-  set t := n / 6
-  rcases hmod with h1 | h3 | h5
-  · have ht : 1 ≤ t := by omega
-    have hEq : n = 6 * t + 1 := by omega
-    have hval : 3 * ((n - 1) / 2) + 5 = 9 * t + 5 := by omega
-    rw [hval, hEq]
-    exact upper_bound_6t1 ht
-  · have ht : 1 ≤ t := by omega
-    have hEq : n = 6 * t + 3 := by omega
-    have hval : 3 * ((n - 1) / 2) + 5 = 9 * t + 8 := by omega
-    rw [hval, hEq]
-    exact upper_bound_6t3 ht
-  · have ht : 1 ≤ t := by omega
-    have hEq : n = 6 * t + 5 := by omega
-    have hval : 3 * ((n - 1) / 2) + 5 = 9 * t + 11 := by omega
-    rw [hval, hEq]
-    exact upper_bound_6t5 ht
+    OMA.S_oeis_a066385.a (2 * (3 * t + 2) + 1) ≤ 3 * (3 * t + 2) + 5 := by
+  refine upper_bound_of_fn (f6t5 t) (g6t5 t) ?_ ?_ ?_
+  · intros; simp only [f6t5]; split_ifs <;> omega
+  · intros; simp only [f6t5]; split_ifs <;> simp (disch := omega) only [g6t5, if_pos, if_neg] <;> omega
+  · intro i j l hi hj hl
+    rcases hj with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> rcases hl with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;>
+    obtain ⟨q, rfl | rfl | rfl⟩ : ∃ q, i = 3 * q ∨ i = 3 * q + 1 ∨ i = 3 * q + 2 :=
+      ⟨i / 3, by omega⟩ <;>
+    simp (disch := omega) only [f6t5, if_pos, if_neg] <;> (try split_ifs) <;> omega
 
 end ProofHelpers
 
-/-- Exact formula for all odd `n ≥ 7` outside the exceptional values `n = 9, 15`. -/
-theorem odd_exact : ∀ n : ℕ, Odd n → 7 ≤ n → n ≠ 9 → n ≠ 15 →
-    a n = Nat.ceil ((3 : ℚ) * n / 2) + 3 := by
-  intro n hodd hn7 hn9 hn15
-  obtain ⟨k, rfl⟩ := hodd
-  rw [ceil_three_halves_odd]
-  have hdiv : (2 * k + 1 - 1) / 2 = k := by omega
-  apply le_antisymm
-  · simpa [hdiv] using upper_bound_odd ⟨k, rfl⟩ hn7
-  · unfold a
-    have hne : (Set.range (maxTripleSum (n := 2 * k + 1))).Nonempty :=
-      ⟨maxTripleSum (Equiv.refl (Fin (2 * k + 1))), Equiv.refl _, rfl⟩
-    apply le_csInf hne
-    rintro _ ⟨p, rfl⟩
-    simpa [hdiv] using lower_bound_odd ⟨k, rfl⟩ hn7 hn9 hn15 p
-
 /-! ### Exact Bridge to Canonical Statement `OMA.S_oeis_a066385` -/
-
-lemma maxTriple_eq_maxTripleSum {n : ℕ} [NeZero n] (σ : Equiv.Perm (Fin n)) :
-    OMA.S_oeis_a066385.maxTriple σ = maxTripleSum σ := by
-  unfold OMA.S_oeis_a066385.maxTriple maxTripleSum tripleSum
-  congr 1
-  funext i
-  have h1 : i + 1 = ⟨(i.val + 1) % n, Nat.mod_lt _ (Fin.pos i)⟩ := by
-    apply Fin.ext
-    simp [Fin.val_add, Nat.add_mod_mod]
-  have h2 : i + 2 = ⟨(i.val + 2) % n, Nat.mod_lt _ (Fin.pos i)⟩ := by
-    apply Fin.ext
-    simp [Fin.val_add, Nat.add_mod_mod]
-  rw [h1, h2]
-
-lemma a_eq_canonical (n : ℕ) [NeZero n] :
-    OMA.S_oeis_a066385.a n = a n := by
-  unfold OMA.S_oeis_a066385.a a
-  congr 1
-  ext y
-  simp [maxTriple_eq_maxTripleSum]
-
-lemma ceil_three_halves_eq_div (n : ℕ) :
-    Nat.ceil ((3 : ℚ) * n / 2) + 3 = (3 * n + 1) / 2 + 3 := by
-  rcases Nat.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
-  · have hceil : Nat.ceil ((3 : ℚ) * (k + k : ℕ) / 2) = 3 * k := by
-      have hq : (3 : ℚ) * (k + k : ℕ) / 2 = (3 * k : ℕ) := by push_cast; ring
-      rw [hq, Nat.ceil_natCast]
-    omega
-  · rw [ceil_three_halves_odd]
-    omega
+-- Note: `odd_exact`, `maxTriple_eq_maxTripleSum`, `a_eq_canonical` and `ceil_three_halves_eq_div`
+-- were removed; `OMA.solution` (proof only rewritten) now combines `upper_bound_6t1`,
+-- `upper_bound_6t3`, `upper_bound_6t5` and `lower_bound` directly.
 
 end NeonA066385
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a066385.main := by
   intro m hm hodd
-  rw [NeonA066385.a_eq_canonical (m + 1),
-    NeonA066385.odd_exact (m + 1) hodd (by omega) (by omega) (by omega),
-    NeonA066385.ceil_three_halves_eq_div (m + 1)]
+  obtain ⟨k, hk⟩ := hodd
+  obtain rfl : m = 2 * k := by omega
+  rw [show (3 * (2 * k + 1) + 1) / 2 + 3 = 3 * k + 5 by omega]
+  refine le_antisymm ?_ (le_csInf ⟨_, Equiv.refl _, rfl⟩ ?_)
+  · obtain ⟨t, rfl | rfl | rfl⟩ : ∃ t, k = 3 * t ∨ k = 3 * t + 1 ∨ k = 3 * t + 2 := ⟨k / 3, by omega⟩
+    · exact NeonA066385.upper_bound_6t1 (by omega)
+    · exact NeonA066385.upper_bound_6t3 (by omega)
+    · exact NeonA066385.upper_bound_6t5 (by omega)
+  rintro _ ⟨p, rfl⟩
+  exact NeonA066385.lower_bound (by omega) p

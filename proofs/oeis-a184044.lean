@@ -79,14 +79,14 @@ def CP {n : ℕ} (f : Fin (n + 1) → Fin 6 → Fin 3) : Prop :=
   ∀ i j : ℕ, i + 1 < n → j < 6 → F f i j = F f (i + 2) j
 
 /-- All 2 X 2 subblocks carry the same multiset. -/
-def Valid {n : ℕ} (f : Fin (n + 1) → Fin 6 → Fin 3) : Prop :=
+def q36 {n : ℕ} (f : Fin (n + 1) → Fin 6 → Fin 3) : Prop :=
   ∀ i i' : Fin n, ∀ j j' : Fin 5, blk f i j = blk f i' j'
 
 /-- The subblock multiset at natural-number indices. -/
 def B {n : ℕ} (f : Fin (n + 1) → Fin 6 → Fin 3) (i j : ℕ) : Multiset (Fin 3) :=
   {F f i j, F f i (j + 1), F f (i + 1) j, F f (i + 1) (j + 1)}
 
-lemma valid_iff {n : ℕ} (f : Fin (n + 1) → Fin 6 → Fin 3) : Valid f ↔ Hc f ∧ Vc f := by
+lemma valid_iff {n : ℕ} (f : Fin (n + 1) → Fin 6 → Fin 3) : q36 f ↔ Hc f ∧ Vc f := by
   constructor
   · intro hv
     refine ⟨fun i j hi hj => ?_, fun i j hi hj => ?_⟩
@@ -116,7 +116,7 @@ lemma valid_iff {n : ℕ} (f : Fin (n + 1) → Fin 6 → Fin 3) : Valid f ↔ Hc
     change B f i j = B f i' j'
     rw [hrow i j i.isLt j.isLt, hrow i' j' i'.isLt j'.isLt, hcol i i.isLt, hcol i' i'.isLt]
 
-/-! ### The dichotomy: all rows or all columns have period 2 -/
+/-! ### The q43: all rows or all columns have period 2 -/
 
 /-- Row i has period 2. -/
 def rp {n : ℕ} (f : Fin (n + 1) → Fin 6 → Fin 3) (i : ℕ) : Prop :=
@@ -175,7 +175,7 @@ lemma v_lemma {n : ℕ} {f : Fin (n + 1) → Fin 6 → Fin 3} (hv : Vc f) (i : �
     have k2 := (key (j + 1) (by omega)).1
     exact k1.symm.trans k2
 
-lemma dichotomy {n : ℕ} {f : Fin (n + 1) → Fin 6 → Fin 3} (hh : Hc f) (hv : Vc f) :
+lemma q43 {n : ℕ} {f : Fin (n + 1) → Fin 6 → Fin 3} (hh : Hc f) (hv : Vc f) :
     RP f ∨ CP f := by
   by_cases h : rp f 0
   · left
@@ -283,7 +283,7 @@ lemma fiber_eq {K : ℕ} (h2 : 2 ≤ K) (p0 p1 : Fin 3 × Fin 3) :
             simpa [cls] using hi
     rw [pi, pj, show j.val % 2 = i.val % 2 by omega]
 
-lemma prod_range_par (c0 c1 : ℕ) : ∀ K, 2 ≤ K →
+lemma q42 (c0 c1 : ℕ) : ∀ K, 2 ≤ K →
     ∏ m ∈ range K, (if m = 0 then 1 else if m = 1 then 1 else if m % 2 = 0 then c0 else c1) =
       c0 ^ ((K + 1) / 2 - 1) * c1 ^ (K / 2 - 1) := by
   intro K hK
@@ -318,9 +318,9 @@ lemma prod_tt {K : ℕ} (h2 : 2 ≤ K) (p0 p1 : Fin 3 × Fin 3) :
   rw [Finset.prod_congr rfl (fun i _ => e i), Fin.prod_univ_eq_prod_range
     (fun m : ℕ => if m = 0 then 1 else if m = 1 then 1 else
       if m % 2 = 0 then (cls p0).card else (cls p1).card) K]
-  exact prod_range_par _ _ K h2
+  exact q42 _ _ K h2
 
-lemma sum_cls_pow (e : ℕ) : ∑ p : Fin 3 × Fin 3, (cls p).card ^ e = 3 + 6 * 2 ^ e := by
+lemma q39 (e : ℕ) : ∑ p : Fin 3 × Fin 3, (cls p).card ^ e = 3 + 6 * 2 ^ e := by
   have h : ∀ p : Fin 3 × Fin 3, (cls p).card ^ e = if p.1 = p.2 then 1 else 2 ^ e := by
     intro p
     rw [cls_card]
@@ -332,7 +332,7 @@ lemma sum_cls_pow (e : ℕ) : ∑ p : Fin 3 × Fin 3, (cls p).card ^ e = 3 + 6 *
   rw [c1, c2]
 
 /-- The number of sequences of K >= 2 pairs whose multisets have period 2. -/
-lemma card_per2 {K : ℕ} (h2 : 2 ≤ K) :
+lemma q40 {K : ℕ} (h2 : 2 ≤ K) :
     ((univ : Finset (Fin K → Fin 3 × Fin 3)).filter per2).card =
       (3 + 6 * 2 ^ ((K + 1) / 2 - 1)) * (3 + 6 * 2 ^ (K / 2 - 1)) := by
   rw [Finset.card_eq_sum_card_fiberwise (f := fun g => (g ⟨0, by omega⟩, g ⟨1, by omega⟩))
@@ -343,8 +343,8 @@ lemma card_per2 {K : ℕ} (h2 : 2 ≤ K) :
         (cls q.1).card ^ ((K + 1) / 2 - 1) * (cls q.2).card ^ (K / 2 - 1) := by
     rintro ⟨p0, p1⟩
     rw [fiber_eq h2 p0 p1, Fintype.card_piFinset, prod_tt h2]
-  rw [Finset.sum_congr rfl (fun q _ => hf q), Fintype.sum_prod_type, ← sum_cls_pow,
-    ← sum_cls_pow, Finset.sum_mul_sum]
+  rw [Finset.sum_congr rfl (fun q _ => hf q), Fintype.sum_prod_type, ← q39,
+    ← q39, Finset.sum_mul_sum]
 
 /-! ### Arrays with rows of period 2, with columns of period 2, and with both -/
 
@@ -378,15 +378,15 @@ def ofRows {n : ℕ} (g : Fin (n + 1) → Fin 3 × Fin 3) : Fin (n + 1) → Fin 
 def ofCols {n : ℕ} (h : Fin 6 → Fin 3 × Fin 3) : Fin (n + 1) → Fin 6 → Fin 3 :=
   fun i j => if i.val % 2 = 0 then (h j).1 else (h j).2
 
-lemma F_ofRows {n : ℕ} (g : Fin (n + 1) → Fin 3 × Fin 3) (i j : ℕ) (hi : i ≤ n) (hj : j < 6) :
+lemma q37 {n : ℕ} (g : Fin (n + 1) → Fin 3 × Fin 3) (i j : ℕ) (hi : i ≤ n) (hj : j < 6) :
     F (ofRows g) i j = if j % 2 = 0 then (g ⟨i, by omega⟩).1 else (g ⟨i, by omega⟩).2 := by
   simp [F, ofRows, show i < n + 1 by omega, hj]
 
-lemma F_ofCols {n : ℕ} (h : Fin 6 → Fin 3 × Fin 3) (i j : ℕ) (hi : i ≤ n) (hj : j < 6) :
+lemma q38 {n : ℕ} (h : Fin 6 → Fin 3 × Fin 3) (i j : ℕ) (hi : i ≤ n) (hj : j < 6) :
     F (ofCols (n := n) h) i j = if i % 2 = 0 then (h ⟨j, hj⟩).1 else (h ⟨j, hj⟩).2 := by
   simp [F, ofCols, show i < n + 1 by omega, hj]
 
-instance {n : ℕ} : DecidablePred (@Valid n) := fun f => by unfold Valid; infer_instance
+instance {n : ℕ} : DecidablePred (@q36 n) := fun f => by unfold q36; infer_instance
 
 open Classical in
 lemma card_RV (n : ℕ) :
@@ -404,10 +404,10 @@ lemma card_RV (n : ℕ) :
   · intro g hg
     simp only [mem_filter, mem_univ, true_and] at hg ⊢
     refine ⟨fun i j hi hj => ?_, fun i j hi hj => ?_⟩
-    · rw [F_ofRows g i j hi (by omega), F_ofRows g i (j + 2) hi hj,
+    · rw [q37 g i j hi (by omega), q37 g i (j + 2) hi hj,
         show (j + 2) % 2 = j % 2 by omega]
-    · rw [F_ofRows g i j (by omega) (by omega), F_ofRows g i (j + 1) (by omega) hj,
-        F_ofRows g (i + 2) j (by omega) (by omega), F_ofRows g (i + 2) (j + 1) (by omega) hj]
+    · rw [q37 g i j (by omega) (by omega), q37 g i (j + 1) (by omega) hj,
+        q37 g (i + 2) j (by omega) (by omega), q37 g (i + 2) (j + 1) (by omega) hj]
       have e := hg ⟨i, by omega⟩ ⟨i + 2, by omega⟩ rfl
       simp only [ms] at e
       by_cases hj2 : j % 2 = 0
@@ -450,10 +450,10 @@ lemma card_CH (n : ℕ) (hn : 1 ≤ n) :
   · intro h hh
     simp only [mem_filter, mem_univ, true_and] at hh ⊢
     refine ⟨fun i j hi hj => ?_, fun i j hi hj => ?_⟩
-    · rw [F_ofCols h i j (by omega) hj, F_ofCols h (i + 2) j (by omega) hj,
+    · rw [q38 h i j (by omega) hj, q38 h (i + 2) j (by omega) hj,
         show (i + 2) % 2 = i % 2 by omega]
-    · rw [F_ofCols h i j (by omega) (by omega), F_ofCols h (i + 1) j (by omega) (by omega),
-        F_ofCols h i (j + 2) (by omega) hj, F_ofCols h (i + 1) (j + 2) (by omega) hj]
+    · rw [q38 h i j (by omega) (by omega), q38 h (i + 1) j (by omega) (by omega),
+        q38 h i (j + 2) (by omega) hj, q38 h (i + 1) (j + 2) (by omega) hj]
       have e := hh ⟨j, by omega⟩ ⟨j + 2, hj⟩ rfl
       simp only [ms] at e
       by_cases hi2 : i % 2 = 0
@@ -518,17 +518,17 @@ lemma card_RC (n : ℕ) (hn : 1 ≤ n) :
 open Classical in
 /-- The number of (n+1) X 6 arrays with all subblocks carrying the same multiset. -/
 lemma count (n : ℕ) (hn : 1 ≤ n) :
-    ((univ : Finset (Fin (n + 1) → Fin 6 → Fin 3)).filter Valid).card + 81 =
+    ((univ : Finset (Fin (n + 1) → Fin 6 → Fin 3)).filter q36).card + 81 =
       (3 + 6 * 2 ^ ((n + 1 + 1) / 2 - 1)) * (3 + 6 * 2 ^ ((n + 1) / 2 - 1)) +
       (3 + 6 * 2 ^ ((6 + 1) / 2 - 1)) * (3 + 6 * 2 ^ (6 / 2 - 1)) := by
-  have hU : ((univ : Finset (Fin (n + 1) → Fin 6 → Fin 3)).filter Valid) =
+  have hU : ((univ : Finset (Fin (n + 1) → Fin 6 → Fin 3)).filter q36) =
       ((univ : Finset (Fin (n + 1) → Fin 6 → Fin 3)).filter (fun f => RP f ∧ Vc f)) ∪
       ((univ : Finset (Fin (n + 1) → Fin 6 → Fin 3)).filter (fun f => CP f ∧ Hc f)) := by
     ext f
     simp only [mem_filter, mem_univ, true_and, mem_union, valid_iff]
     constructor
     · rintro ⟨hh, hv⟩
-      rcases dichotomy hh hv with h | h
+      rcases q43 hh hv with h | h
       · exact Or.inl ⟨h, hv⟩
       · exact Or.inr ⟨h, hh⟩
     · rintro (⟨h, hv⟩ | ⟨h, hh⟩)
@@ -545,51 +545,51 @@ lemma count (n : ℕ) (hn : 1 ≤ n) :
     · rintro ⟨h1, h2⟩
       exact ⟨⟨h1, CP_Vc h2⟩, h2, RP_Hc h1⟩
   rw [hU, ← card_RC n hn, ← hI, Finset.card_union_add_card_inter, card_RV, card_CH n hn,
-    card_per2 (by omega), card_per2 (by omega)]
+    q40 (by omega), q40 (by omega)]
 
 /-! ### The closed forms, the recurrence and the generating function -/
 
-lemma a_valid (n : ℕ) : a n = ((univ : Finset (Fin (n + 1) → Fin 6 → Fin 3)).filter Valid).card / 9 :=
+lemma a_valid (n : ℕ) : a n = ((univ : Finset (Fin (n + 1) → Fin 6 → Fin 3)).filter q36).card / 9 :=
   rfl
 
-lemma closed_even' (t : ℕ) : a (2 * (t + 1)) = 3 * 2 ^ (t + 1) + 2 ^ (2 * t + 3) + 73 := by
+lemma q30 (t : ℕ) : a (2 * (t + 1)) = 3 * 2 ^ (t + 1) + 2 ^ (2 * t + 3) + 73 := by
   have h := count (2 * (t + 1)) (by omega)
   rw [show (2 * (t + 1) + 1 + 1) / 2 - 1 = t + 1 by omega,
     show (2 * (t + 1) + 1) / 2 - 1 = t by omega] at h
   rw [a_valid]
-  have e : ((univ : Finset (Fin (2 * (t + 1) + 1) → Fin 6 → Fin 3)).filter Valid).card =
+  have e : ((univ : Finset (Fin (2 * (t + 1) + 1) → Fin 6 → Fin 3)).filter q36).card =
       9 * (3 * 2 ^ (t + 1) + 2 ^ (2 * t + 3) + 73) := by
-    generalize ((univ : Finset (Fin (2 * (t + 1) + 1) → Fin 6 → Fin 3)).filter Valid).card = c at h
+    generalize ((univ : Finset (Fin (2 * (t + 1) + 1) → Fin 6 → Fin 3)).filter q36).card = c at h
     rw [show (2 : ℕ) ^ (t + 1) = 2 * 2 ^ t by ring] at h
     rw [show (2 : ℕ) ^ (t + 1) = 2 * 2 ^ t by ring, show (2 : ℕ) ^ (2 * t + 3) = 8 * (2 ^ t * 2 ^ t) by ring]
     norm_num at h
     nlinarith [h]
   rw [e, Nat.mul_div_cancel_left _ (by norm_num)]
 
-lemma closed_odd' (t : ℕ) : a (2 * t + 1) = 2 ^ (2 * t + 2) + 2 ^ (t + 2) + 73 := by
+lemma q31 (t : ℕ) : a (2 * t + 1) = 2 ^ (2 * t + 2) + 2 ^ (t + 2) + 73 := by
   have h := count (2 * t + 1) (by omega)
   rw [show (2 * t + 1 + 1 + 1) / 2 - 1 = t by omega,
     show (2 * t + 1 + 1) / 2 - 1 = t by omega] at h
   rw [a_valid]
-  have e : ((univ : Finset (Fin (2 * t + 1 + 1) → Fin 6 → Fin 3)).filter Valid).card =
+  have e : ((univ : Finset (Fin (2 * t + 1 + 1) → Fin 6 → Fin 3)).filter q36).card =
       9 * (2 ^ (2 * t + 2) + 2 ^ (t + 2) + 73) := by
-    generalize ((univ : Finset (Fin (2 * t + 1 + 1) → Fin 6 → Fin 3)).filter Valid).card = c at h
+    generalize ((univ : Finset (Fin (2 * t + 1 + 1) → Fin 6 → Fin 3)).filter q36).card = c at h
     rw [show (2 : ℕ) ^ (2 * t + 2) = 4 * (2 ^ t * 2 ^ t) by ring, show (2 : ℕ) ^ (t + 2) = 4 * 2 ^ t by ring]
     norm_num at h
     nlinarith [h]
   rw [e, Nat.mul_div_cancel_left _ (by norm_num)]
 
 /-- Barker's closed form for even n. -/
-theorem closed_even : ∀ n : ℕ, 1 ≤ n → n % 2 = 0 → a n = 3 * 2 ^ (n / 2) + 2 ^ (n + 1) + 73 := by
+theorem q32 : ∀ n : ℕ, 1 ≤ n → n % 2 = 0 → a n = 3 * 2 ^ (n / 2) + 2 ^ (n + 1) + 73 := by
   intro n hn he
   obtain ⟨t, rfl⟩ : ∃ t, n = 2 * (t + 1) := ⟨n / 2 - 1, by omega⟩
-  rw [closed_even' t, show 2 * (t + 1) / 2 = t + 1 by omega, show 2 * (t + 1) + 1 = 2 * t + 3 by omega]
+  rw [q30 t, show 2 * (t + 1) / 2 = t + 1 by omega, show 2 * (t + 1) + 1 = 2 * t + 3 by omega]
 
 /-- Barker's closed form for odd n. -/
-theorem closed_odd : ∀ n : ℕ, n % 2 = 1 → a n = 2 ^ (n + 1) + 2 ^ ((n + 3) / 2) + 73 := by
+theorem q33 : ∀ n : ℕ, n % 2 = 1 → a n = 2 ^ (n + 1) + 2 ^ ((n + 3) / 2) + 73 := by
   intro n ho
   obtain ⟨t, rfl⟩ : ∃ t, n = 2 * t + 1 := ⟨n / 2, by omega⟩
-  rw [closed_odd' t, show 2 * t + 1 + 1 = 2 * t + 2 by omega, show (2 * t + 1 + 3) / 2 = t + 2 by omega]
+  rw [q31 t, show 2 * t + 1 + 1 = 2 * t + 2 by omega, show (2 * t + 1 + 3) / 2 = t + 2 by omega]
 
 /-- a(n + 4) = 3 a(n + 3) - 6 a(n + 1) + 4 a(n) for n >= 1. -/
 lemma a_rec (n : ℕ) (hn : 1 ≤ n) :
@@ -597,19 +597,19 @@ lemma a_rec (n : ℕ) (hn : 1 ≤ n) :
   rcases Nat.even_or_odd' n with ⟨t, rfl | rfl⟩
   · obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
     rw [show 2 * (s + 1) + 4 = 2 * (s + 2 + 1) by ring, show 2 * (s + 1) + 3 = 2 * (s + 2) + 1 by ring,
-      closed_even' (s + 2), closed_odd' (s + 2), closed_odd' (s + 1), closed_even' s]
+      q30 (s + 2), q31 (s + 2), q31 (s + 1), q30 s]
     push_cast
     ring
   · rw [show 2 * t + 1 + 4 = 2 * (t + 2) + 1 by ring, show 2 * t + 1 + 3 = 2 * (t + 1 + 1) by ring,
-      show 2 * t + 1 + 1 = 2 * (t + 1) by ring, closed_odd' (t + 2), closed_even' (t + 1),
-      closed_even' t, closed_odd' t]
+      show 2 * t + 1 + 1 = 2 * (t + 1) by ring, q31 (t + 2), q30 (t + 1),
+      q30 t, q31 t]
     push_cast
     ring
 
-lemma a_one : a 1 = 81 := by rw [closed_odd 1 (by norm_num)]; norm_num
-lemma a_two : a 2 = 87 := by rw [closed_even 2 (by norm_num) (by norm_num)]; norm_num
-lemma a_three : a 3 = 97 := by rw [closed_odd 3 (by norm_num)]; norm_num
-lemma a_four : a 4 = 117 := by rw [closed_even 4 (by norm_num) (by norm_num)]; norm_num
+lemma q44 : a 1 = 81 := by rw [q33 1 (by norm_num)]; norm_num
+lemma q45 : a 2 = 87 := by rw [q32 2 (by norm_num) (by norm_num)]; norm_num
+lemma q41 : a 3 = 97 := by rw [q33 3 (by norm_num)]; norm_num
+lemma a_four : a 4 = 117 := by rw [q32 4 (by norm_num) (by norm_num)]; norm_num
 
 /-- Barker's g.f.: Sum_{n >= 1} a(n) x^n = x(81 - 156x - 164x^2 + 312x^3)/((1 - x)(1 - 2x)(1 - 2x^2)). -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
@@ -633,10 +633,10 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
   simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
   rcases n with _ | _ | _ | _ | _ | n
   · simp
-  · simp [a_one]
-  · simp [a_one, a_two] <;> norm_num
-  · simp [a_one, a_two, a_three] <;> norm_num
-  · simp [a_one, a_two, a_three, a_four] <;> norm_num
+  · simp [q44]
+  · simp [q44, q45] <;> norm_num
+  · simp [q44, q45, q41] <;> norm_num
+  · simp [q44, q45, q41, a_four] <;> norm_num
   · have hq : ((a (n + 5) : ℕ) : ℚ) = 3 * a (n + 4) - 6 * a (n + 2) + 4 * a (n + 1) := by
       have := a_rec (n + 1) (by omega)
       exact_mod_cast this
@@ -651,12 +651,12 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
 /-- exp(c x). -/
 noncomputable def Ex (c : ℝ) : PowerSeries ℝ := rescale c (exp ℝ)
 
-lemma coeff_Ex (c : ℝ) (n : ℕ) : coeff n (Ex c) = c ^ n / (n.factorial : ℝ) := by
+lemma q34 (c : ℝ) (n : ℕ) : coeff n (Ex c) = c ^ n / (n.factorial : ℝ) := by
   simp [Ex, coeff_rescale, coeff_exp, div_eq_mul_inv]
 
 lemma coshS_Ex (c : ℝ) : coshS c = C (1 / 2) * (Ex c + Ex (-c)) := by
   ext n
-  rw [coeff_C_mul, map_add, coeff_Ex, coeff_Ex, coshS, coeff_mk]
+  rw [coeff_C_mul, map_add, q34, q34, coshS, coeff_mk]
   rcases Nat.even_or_odd n with h | h
   · rw [if_pos (Nat.even_iff.mp h), h.neg_pow]
     ring
@@ -665,7 +665,7 @@ lemma coshS_Ex (c : ℝ) : coshS c = C (1 / 2) * (Ex c + Ex (-c)) := by
 
 lemma sinhS_Ex (c : ℝ) : sinhS c = C (1 / 2) * (Ex c - Ex (-c)) := by
   ext n
-  rw [coeff_C_mul, map_sub, coeff_Ex, coeff_Ex, sinhS, coeff_mk]
+  rw [coeff_C_mul, map_sub, q34, q34, sinhS, coeff_mk]
   rcases Nat.even_or_odd n with h | h
   · rw [if_neg (by rw [Nat.even_iff] at h; omega), h.neg_pow]
     ring
@@ -686,7 +686,7 @@ lemma cosh_sinh : coshS 1 * sinhS 1 = C (1 / 4) * (Ex 2 - Ex (-2)) := by
         rw [e1, e2, e3, sub_self, add_zero, ← map_mul]
         norm_num
 
-lemma sqrt2_pow_even (m : ℕ) : Real.sqrt 2 ^ (2 * m) = 2 ^ m := by
+lemma q35 (m : ℕ) : Real.sqrt 2 ^ (2 * m) = 2 ^ m := by
   rw [pow_mul, Real.sq_sqrt (by norm_num)]
 
 /-- The coefficients of the e.g.f., times n!. -/
@@ -708,7 +708,7 @@ theorem egf_coeff (n : ℕ) (hn : 1 ≤ n) :
     · field_simp
     · simp
   have fp : (n.factorial : ℝ) * coeff n (coshS 1 * sinhS 1) = (1 / 4) * ((2 : ℝ) ^ n - (-2) ^ n) := by
-    rw [cosh_sinh, coeff_C_mul, map_sub, coeff_Ex, coeff_Ex]
+    rw [cosh_sinh, coeff_C_mul, map_sub, q34, q34]
     field_simp
   have eC : ∀ c : ℝ, coeff n (C c) = 0 := by
     intro c
@@ -738,14 +738,14 @@ theorem egf_coeff (n : ℕ) (hn : 1 ≤ n) :
     have q1 : 2 * (k + 1) / 2 = k + 1 := by omega
     have q2 : ((-2 : ℝ)) ^ (2 * (k + 1)) = 2 ^ (2 * (k + 1)) := Even.neg_pow ⟨k + 1, by ring⟩ 2
     simp only [if_pos p0, if_neg p1]
-    rw [q1, q2, sqrt2_pow_even, one_pow]
+    rw [q1, q2, q35, one_pow]
     ring
   · have p0 : ¬ ((2 * m + 1) % 2 = 0) := by omega
     have p1 : (2 * m + 1) % 2 = 1 := by omega
     have q1 : (2 * m + 1 + 3) / 2 = m + 2 := by omega
     have q2 : ((-2 : ℝ)) ^ (2 * m + 1) = -2 ^ (2 * m + 1) := Odd.neg_pow ⟨m, rfl⟩ 2
     have q3 : 2 * Real.sqrt 2 * Real.sqrt 2 ^ (2 * m + 1) = 2 ^ (m + 2) := by
-      rw [mul_assoc, ← pow_succ', show 2 * m + 1 + 1 = 2 * (m + 1) by ring, sqrt2_pow_even]
+      rw [mul_assoc, ← pow_succ', show 2 * m + 1 + 1 = 2 * (m + 1) by ring, q35]
       ring
     simp only [if_neg p0, if_pos p1]
     rw [q1, q2, one_pow, q3]
@@ -756,10 +756,10 @@ theorem egf_thm : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) = (n.factorial : ℝ) * c
   intro n hn
   rw [egf_coeff n hn]
   rcases Nat.even_or_odd n with h | h
-  · rw [if_pos (Nat.even_iff.mp h), closed_even n hn (Nat.even_iff.mp h)]
+  · rw [if_pos (Nat.even_iff.mp h), q32 n hn (Nat.even_iff.mp h)]
     push_cast
     ring
-  · rw [if_neg (by rw [Nat.odd_iff] at h; omega), closed_odd n (Nat.odd_iff.mp h)]
+  · rw [if_neg (by rw [Nat.odd_iff] at h; omega), q33 n (Nat.odd_iff.mp h)]
     push_cast
     ring
 
@@ -771,22 +771,7 @@ theorem conjecture :
     (∀ n : ℕ, 1 ≤ n → n % 2 = 0 → a n = 3 * 2 ^ (n / 2) + 2 ^ (n + 1) + 73) ∧
     (∀ n : ℕ, n % 2 = 1 → a n = 2 ^ (n + 1) + 2 ^ ((n + 3) / 2) + 73) ∧
     (∀ n : ℕ, 1 ≤ n → (a n : ℝ) = (n.factorial : ℝ) * coeff n egf) :=
-  ⟨gf, closed_even, closed_odd, egf_thm⟩
-
-/-- Controls: the entry's terms a(1..12). -/
-theorem controls : a 1 = 81 ∧ a 2 = 87 ∧ a 3 = 97 ∧ a 4 = 117 ∧ a 5 = 153 ∧ a 6 = 225 ∧ a 7 = 361 ∧ a 8 = 633 ∧ a 9 = 1161 ∧ a 10 = 2217 ∧ a 11 = 4297 ∧ a 12 = 8457 :=
-  ⟨by rw [closed_odd 1 (by norm_num)]; norm_num,
-    by rw [closed_even 2 (by norm_num) (by norm_num)]; norm_num,
-    by rw [closed_odd 3 (by norm_num)]; norm_num,
-    by rw [closed_even 4 (by norm_num) (by norm_num)]; norm_num,
-    by rw [closed_odd 5 (by norm_num)]; norm_num,
-    by rw [closed_even 6 (by norm_num) (by norm_num)]; norm_num,
-    by rw [closed_odd 7 (by norm_num)]; norm_num,
-    by rw [closed_even 8 (by norm_num) (by norm_num)]; norm_num,
-    by rw [closed_odd 9 (by norm_num)]; norm_num,
-    by rw [closed_even 10 (by norm_num) (by norm_num)]; norm_num,
-    by rw [closed_odd 11 (by norm_num)]; norm_num,
-    by rw [closed_even 12 (by norm_num) (by norm_num)]; norm_num⟩
+  ⟨gf, q32, q33, egf_thm⟩
 
 end OMA.S_oeis_a184044
 

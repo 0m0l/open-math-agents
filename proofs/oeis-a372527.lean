@@ -28,35 +28,8 @@ theorem close_iff (n : ℕ) (a b : PS R) :
     Close n a b ↔ ∀ i<n,coeff i a=coeff i b := by simp only [Close,X_pow_dvd_iff,map_sub,sub_eq_zero]
 
 theorem close_refl (n : ℕ) (a : PS R) : Close n a a := by simp [Close]
-theorem close_add {n : ℕ} {a b f g : PS R} (h : Close n a b) (k : Close n f g) :
-    Close n (a+f) (b+g) := by
-  convert dvd_add h k using 1 <;> ring
-theorem close_sub {n : ℕ} {a b f g : PS R} (h : Close n a b) (k : Close n f g) :
-    Close n (a-f) (b-g) := by
-  change X^n ∣ (a-f)-(b-g)
-  rw [show (a-f)-(b-g)=(a-b)-(f-g) by ring]
-  exact dvd_sub h k
-theorem close_const_mul {n : ℕ} (c : PS R) {a b : PS R} (h : Close n a b) :
-    Close n (c*a) (c*b) := by simpa only [Close,← mul_sub] using dvd_mul_of_dvd_right h c
-
-theorem close_prod {n : ℕ} {a b f g : PS R} (h : Close n a b) (k : Close n f g)
-    (ha : Vanish a) (hg : Vanish g) : Close (n+1) (a*f) (b*g) := by
-  have p := mul_dvd_mul (X_dvd_iff.mpr ha) k
-  have q := mul_dvd_mul h (X_dvd_iff.mpr hg)
-  rw [← pow_succ'] at p
-  rw [← pow_succ] at q
-  convert dvd_add p q using 1 <;> ring
-
 theorem close_pow {n : ℕ} {a b : PS R} (h : Close n a b) (k : ℕ) : Close n (a^k) (b^k) :=
   h.trans (sub_dvd_pow_sub_pow a b k)
-
-theorem vanish_pow {a : PS R} (h : Vanish a) {k : ℕ} (hk : 0<k) : Vanish (a^k) := by
-  simp only [Vanish,map_pow,h,zero_pow hk.ne']
-
-theorem close_pow_succ {n : ℕ} {a b : PS R} (h : Close n a b) (ha : Vanish a) (hb : Vanish b)
-    (j : ℕ) (hj : 0<j) : Close (n+1) (a^(j+1)) (b^(j+1)) := by
-  rw [pow_succ,pow_succ]
-  exact close_prod (close_pow h j) h (vanish_pow ha hj) hb
 
 theorem coeff_comp (a f : PS R) (ha : Vanish a) (n : ℕ) :
     coeff n (subst a f)=∑ j∈range (n+1),coeff j f*coeff n (a^j) := by
@@ -255,18 +228,6 @@ variable {R : Type*} [CommRing R]
 def defines (A : PS R) := constantCoeff A=0 ∧ coeff 1 A=1 ∧
   subst (A^2) A*(1-2*A)=X*A
 
-theorem unit_to_series {u : PS R} (h : constantCoeff u=1) (e : u*factor u=1) :
-    defines (X*u) := by
-  refine ⟨by simp,by rw [show 1=0+1 by decide,coeff_succ_X_mul,coeff_zero_eq_constantCoeff_apply,h],?_⟩
-  have hx : Vanish ((X*u)^2) := by simp [Vanish]
-  let hs:=HasSubst.of_constantCoeff_zero' hx
-  rw [subst_mul hs,subst_X hs]
-  have q : (X*u)^2=inner u := by simp [inner,mul_pow]
-  rw [q]
-  calc
-    inner u*subst (inner u) u*(1-2*(X*u))=X^2*u*(u*factor u) := by simp only [factor,inner];ring
-    _ = X*(X*u) := by rw [e];ring
-
 theorem series_to_unit {A : PS ℤ} (h : defines A) : ∃ u : PS ℤ,
     A=X*u ∧ constantCoeff u=1 ∧ u*factor u=1 := by
   obtain ⟨zero,one,e⟩:=h
@@ -286,11 +247,6 @@ theorem series_to_unit {A : PS ℤ} (h : defines A) : ∃ u : PS ℤ,
     X^2*u*(u*factor u)=inner u*subst (inner u) u*(1-2*(X*u)) := by simp only [factor,inner];ring
     _ = X*(X*u) := e
     _ = X^2*u*1 := by ring
-
-theorem exactly_one : ∃! A : PS ℤ,defines A := by
-  refine ⟨X*solution ℤ,unit_to_series solution_one solution_eq,?_⟩
-  intro A h;obtain ⟨u,e,c,v⟩:=series_to_unit h
-  rw [e,solution_unique c v]
 
 theorem map_solution {S : Type*} [CommRing S] (φ : R →+* S) :
     map φ (solution R)=solution S := by
@@ -405,14 +361,6 @@ theorem residue {A : PS ℤ} (ha : defines A) (n : ℕ) (hn : 2≤n) :
     simp only [if_pos a,if_pos b]
     norm_num
   · rw [if_neg h,if_neg (by rintro ⟨k,hk⟩;exact h ⟨k,by omega⟩),add_zero]
-
-/-- The unqualified positive-index version in the OEIS comment fails at n = 1. -/
-theorem degree_one_exception : ∃ A : PS ℤ, defines A ∧
-    (¬∃ k : ℕ, 1=2^k+1) ∧ ((coeff 1 A : ℤ) : ZMod 4)≠0 := by
-  obtain ⟨A,h,_⟩:=exactly_one
-  refine ⟨A,h,?_,?_⟩
-  · rintro ⟨k,e⟩;have := Nat.two_pow_pos k;omega
-  · rw [h.2.1];decide
 
 end
 end Conjectures.SquaredSubstitution

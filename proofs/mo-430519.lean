@@ -42,12 +42,9 @@ theorem gg_nonneg (x : EuclideanSpace ℝ (Fin 2)) : 0 ≤ gg x := by
   positivity
 
 theorem ff_measurable : Measurable ff := by
-  have h : Measurable gg := by
-    rw [gg_eq]
-    have h0 := (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).continuous.measurable
-    have h1 := (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).continuous.measurable
-    exact (h0.pow_const 4).div ((h0.pow_const 4).add (h1.pow_const 2))
-  exact h.smul_const e1
+  unfold ff
+  rw [gg_eq]
+  fun_prop
 
 theorem den_pos {p : EuclideanSpace ℝ (Fin 2)} (hp : p ≠ 0) : 0 < p 0 ^ 4 + p 1 ^ 2 := by
   have h0 : 0 ≤ p 0 ^ 4 := by positivity
@@ -69,25 +66,8 @@ theorem den_pos {p : EuclideanSpace ℝ (Fin 2)} (hp : p ≠ 0) : 0 < p 0 ^ 4 + 
 
 theorem gg_differentiableAt {p : EuclideanSpace ℝ (Fin 2)} (hp : p ≠ 0) :
     DifferentiableAt ℝ gg p := by
-  have h0 : DifferentiableAt ℝ
-      (fun x : EuclideanSpace ℝ (Fin 2) => EuclideanSpace.proj (0 : Fin 2) x) p :=
-    (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).differentiableAt
-  have h1 : DifferentiableAt ℝ
-      (fun x : EuclideanSpace ℝ (Fin 2) => EuclideanSpace.proj (1 : Fin 2) x) p :=
-    (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).differentiableAt
-  have hnum : DifferentiableAt ℝ
-      (fun x : EuclideanSpace ℝ (Fin 2) => EuclideanSpace.proj (0 : Fin 2) x ^ 4) p := h0.pow 4
-  have hden : DifferentiableAt ℝ (fun x : EuclideanSpace ℝ (Fin 2) =>
-      EuclideanSpace.proj (0 : Fin 2) x ^ 4 + EuclideanSpace.proj (1 : Fin 2) x ^ 2) p :=
-    hnum.add (h1.pow 2)
-  have h := hnum.mul (hden.inv (den_pos hp).ne')
-  have e : gg = (fun x : EuclideanSpace ℝ (Fin 2) => EuclideanSpace.proj (0 : Fin 2) x ^ 4) *
-      (fun x : EuclideanSpace ℝ (Fin 2) =>
-        EuclideanSpace.proj (0 : Fin 2) x ^ 4 + EuclideanSpace.proj (1 : Fin 2) x ^ 2)⁻¹ := by
-    funext x
-    simp [gg, div_eq_mul_inv]
-  rw [e]
-  exact h
+  rw [gg_eq]
+  fun_prop (disch := exact (den_pos hp).ne')
 
 /-- Away from the origin `ff` is differentiable, so the exceptional set is empty for small `r`. -/
 theorem frechet_away {p : EuclideanSpace ℝ (Fin 2)} (hp : p ≠ 0) :
@@ -137,14 +117,7 @@ theorem bad_mem {ε r : ℝ} (hε : 0 < ε) (hr : 0 < r) {x : EuclideanSpace ℝ
     · rw [← h, div_zero] at hbad
       exact absurd hbad (not_lt.mpr hε.le)
   have hg : ε * ‖x‖ < gg x := (lt_div_iff₀ hnx).mp hbad
-  have hD : 0 < x 0 ^ 4 + x 1 ^ 2 := by
-    have h0 : 0 ≤ x 0 ^ 4 + x 1 ^ 2 := by positivity
-    rcases h0.lt_or_eq with h | h
-    · exact h
-    · exfalso
-      unfold gg at hg
-      rw [← h, div_zero] at hg
-      exact absurd hg (not_lt.mpr (by positivity))
+  have hD := den_pos (norm_pos_iff.mp hnx)
   have hnum : ε * ‖x‖ * (x 0 ^ 4 + x 1 ^ 2) < |x 0| ^ 4 := by
     unfold gg at hg
     rw [lt_div_iff₀ hD] at hg

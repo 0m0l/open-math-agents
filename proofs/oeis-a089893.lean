@@ -1,248 +1,230 @@
 import OMAStatements.S_oeis_a089893
-import Mathlib
 
-namespace A089893Aux
-open OMA.S_oeis_a089893 Finset Filter Topology
+namespace OMA.S_oeis_a089893
 
-lemma map_shift (s : ℕ) (L : List ℕ) :
-    (L.map (· + 1)).map (fun i => Nat.fermatNumber (s + i)) =
-      L.map (fun i => Nat.fermatNumber (s + 1 + i)) := by
-  rw [List.map_map]
-  apply List.map_congr_left
-  intro i _
-  show Nat.fermatNumber (s + (i + 1)) = Nat.fermatNumber (s + 1 + i)
-  rw [show s + (i + 1) = s + 1 + i by omega]
+open Finset Filter Topology
 
-lemma bp_zero (s : ℕ) : bitProduct s 0 = 1 := by simp [bitProduct]
+private lemma shift_product (s k n : ℕ) :
+    bitProduct s (2 ^ k * n) = bitProduct (s + k) n := by
+  simp [bitProduct, List.map_map, Function.comp_def, Nat.add_left_comm,
+    Nat.add_comm]
 
-lemma bp_two_mul (s y : ℕ) : bitProduct s (2 * y) = bitProduct (s + 1) y := by
-  unfold bitProduct
-  rw [Nat.bitIndices_two_mul, map_shift]
+private lemma odd_product (s n : ℕ) :
+    bitProduct s (2 * n + 1) = Nat.fermatNumber s * bitProduct (s + 1) n := by
+  rw [bitProduct, Nat.bitIndices_two_mul_add_one]
+  simp [bitProduct, List.map_map, Function.comp_def, Nat.add_left_comm,
+    Nat.add_comm]
 
-lemma bp_two_mul_add_one (s y : ℕ) :
-    bitProduct s (2 * y + 1) = Nat.fermatNumber s * bitProduct (s + 1) y := by
-  unfold bitProduct
-  rw [Nat.bitIndices_two_mul_add_one, List.map_cons, List.prod_cons, map_shift, Nat.add_zero]
-
-lemma bp_two_pow_mul (u : ℕ) : ∀ s x, bitProduct s (2 ^ u * x) = bitProduct (s + u) x := by
-  induction u with
-  | zero => intro s x; simp
-  | succ u ih =>
-    intro s x
-    rw [show 2 ^ (u + 1) * x = 2 * (2 ^ u * x) by ring, bp_two_mul, ih,
-      show s + 1 + u = s + (u + 1) by omega]
-
-lemma bp_block (u : ℕ) : ∀ s x, bitProduct s (2 ^ u * x + (2 ^ u - 1)) =
-    (∏ i ∈ range u, Nat.fermatNumber (s + i)) * bitProduct (s + u) x := by
-  induction u with
-  | zero => intro s x; simp
-  | succ u ih =>
-    intro s x
-    have hpos : 1 ≤ 2 ^ u := Nat.one_le_two_pow
-    have e : 2 ^ (u + 1) * x + (2 ^ (u + 1) - 1) = 2 * (2 ^ u * x + (2 ^ u - 1)) + 1 := by
-      have h2 : 2 ^ (u + 1) = 2 * 2 ^ u := by ring
-      rw [h2, mul_assoc]; omega
-    have h1 : ∏ k ∈ range u, Nat.fermatNumber (s + (k + 1)) =
-        ∏ i ∈ range u, Nat.fermatNumber (s + 1 + i) :=
-      Finset.prod_congr rfl (fun i _ => by rw [show s + (i + 1) = s + 1 + i by omega])
-    rw [e, bp_two_mul_add_one, ih, Finset.prod_range_succ', h1,
-      show s + 1 + u = s + (u + 1) by omega, Nat.add_zero]
-    ring_nf
-
-lemma fermat_mod (s : ℕ) (hs : 1 ≤ s) : Nat.fermatNumber s % 4 = 1 := by
-  obtain ⟨t, rfl⟩ : ∃ t, s = t + 1 := ⟨s - 1, by omega⟩
-  have hp : 1 ≤ 2 ^ t := Nat.one_le_two_pow
-  have hk : 2 ^ (t + 1) = 2 + (2 * 2 ^ t - 2) := by
-    rw [pow_succ]; omega
-  unfold Nat.fermatNumber
-  rw [hk, pow_add, show (2 : ℕ) ^ 2 = 4 by norm_num]
-  omega
-
-lemma bp_mod (n : ℕ) : ∀ s, 1 ≤ s → bitProduct s n % 4 = 1 := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro s hs
-    obtain ⟨y, hy⟩ := Nat.even_or_odd' n
-    rcases hy with rfl | rfl
-    · rcases Nat.eq_zero_or_pos y with rfl | hy
-      · simp [bp_zero]
-      · rw [bp_two_mul]; exact ih y (by omega) (s + 1) (by omega)
-    · rw [bp_two_mul_add_one, Nat.mul_mod, ih y (by omega) (s + 1) (by omega), fermat_mod s hs]
-
-lemma four_a (n : ℕ) : 4 * a n + 1 = bitProduct 1 n := by
-  unfold a
-  have := bp_mod n 1 le_rfl
-  omega
-
-lemma a_real (x : ℕ) : (a x : ℝ) = ((bitProduct 1 x : ℝ) - 1) / 4 := by
-  have h := four_a x
-  have h' : (4 * (a x : ℝ) + 1) = (bitProduct 1 x : ℝ) := by exact_mod_cast h
-  linarith
-
-lemma part1 (k : ℕ) : a (2 ^ k) = 2 ^ (2 ^ (k + 1) - 2) := by
-  have hb : bitProduct 1 (2 ^ k) = Nat.fermatNumber (1 + k) := by simp [bitProduct]
-  have hp : 1 ≤ 2 ^ k := Nat.one_le_two_pow
-  obtain ⟨m, hm⟩ : ∃ m, 2 ^ (k + 1) = m + 2 := ⟨2 ^ (k + 1) - 2, by
-    have h2 : 2 ^ (k + 1) = 2 * 2 ^ k := by ring
-    omega⟩
-  unfold a
-  rw [hb]
-  unfold Nat.fermatNumber
-  rw [show 1 + k = k + 1 by omega, hm, Nat.add_sub_cancel, Nat.add_sub_cancel, pow_add,
-    show (2 : ℕ) ^ 2 = 4 by norm_num]
-  exact Nat.mul_div_cancel _ (by norm_num)
-
-lemma part2 (n u : ℕ) :
-    (4 * (a (2 ^ (u + 1) * n + 2 ^ u) : ℝ) + 1) /
-      (4 * (a (2 ^ (u + 1) * n + 2 ^ u - 1) : ℝ) + 1) =
-      3 * (Nat.fermatNumber (u + 1) : ℝ) / ((Nat.fermatNumber (u + 1) : ℝ) - 2) := by
-  have h1 : (4 * (a (2 ^ (u + 1) * n + 2 ^ u) : ℝ) + 1) =
-      (bitProduct 1 (2 ^ (u + 1) * n + 2 ^ u) : ℝ) := by exact_mod_cast four_a _
-  have h2 : (4 * (a (2 ^ (u + 1) * n + 2 ^ u - 1) : ℝ) + 1) =
-      (bitProduct 1 (2 ^ (u + 1) * n + 2 ^ u - 1) : ℝ) := by exact_mod_cast four_a _
-  have e1 : 2 ^ (u + 1) * n + 2 ^ u = 2 ^ u * (2 * n + 1) := by ring
-  have e2 : 2 ^ (u + 1) * n + 2 ^ u - 1 = 2 ^ u * (2 * n) + (2 ^ u - 1) := by
-    have hp : 1 ≤ 2 ^ u := Nat.one_le_two_pow
-    have h3 : 2 ^ (u + 1) * n = 2 ^ u * (2 * n) := by ring
-    omega
-  have b1 : bitProduct 1 (2 ^ u * (2 * n + 1)) =
-      Nat.fermatNumber (1 + u) * bitProduct (1 + u + 1) n := by
-    rw [bp_two_pow_mul, bp_two_mul_add_one]
-  have b2 : bitProduct 1 (2 ^ u * (2 * n) + (2 ^ u - 1)) =
-      (∏ i ∈ range u, Nat.fermatNumber (1 + i)) * bitProduct (1 + u + 1) n := by
-    rw [bp_block, bp_two_mul]
-  have hprod : (∏ i ∈ range u, Nat.fermatNumber (1 + i)) * 3 = Nat.fermatNumber (u + 1) - 2 := by
-    have h := Nat.prod_fermatNumber (u + 1)
-    rw [Finset.prod_range_succ', Nat.fermatNumber_zero] at h
-    rw [← h]
-    congr 1
-    exact Finset.prod_congr rfl (fun i _ => by rw [add_comm])
-  have hF := Nat.three_le_fermatNumber (u + 1)
-  have hQ : 0 < bitProduct (1 + u + 1) n := by
-    have := bp_mod n (1 + u + 1) (by omega)
-    omega
-  obtain ⟨Pi, hPi⟩ : ∃ Pi : ℕ, ∏ i ∈ range u, Nat.fermatNumber (1 + i) = Pi := ⟨_, rfl⟩
-  rw [hPi] at b2 hprod
-  obtain ⟨Q, hQdef⟩ : ∃ Q : ℕ, bitProduct (1 + u + 1) n = Q := ⟨_, rfl⟩
-  rw [hQdef] at b1 b2 hQ
-  rw [show 1 + u = u + 1 by omega] at b1
-  obtain ⟨F, hFdef⟩ : ∃ F : ℕ, Nat.fermatNumber (u + 1) = F := ⟨_, rfl⟩
-  rw [hFdef] at b1 hprod hF ⊢
-  rw [h1, h2, e2, e1, b1, b2]
-  have hPi3 : (Pi : ℝ) * 3 = (F : ℝ) - 2 := by
-    have h4 : ((Pi * 3 : ℕ) : ℝ) = ((F - 2 : ℕ) : ℝ) := by rw [hprod]
-    rw [Nat.cast_sub (by omega)] at h4
-    push_cast at h4
-    exact h4
-  have hQ' : (0 : ℝ) < Q := by exact_mod_cast hQ
-  have hF' : (3 : ℝ) ≤ F := by exact_mod_cast hF
-  have hPi' : (0 : ℝ) < Pi := by nlinarith
-  push_cast
-  rw [div_eq_div_iff (mul_pos hPi' hQ').ne' (by linarith : (0 : ℝ) < (F : ℝ) - 2).ne']
-  rw [← hPi3]; ring
-
-lemma fermat_ge (s : ℕ) : 2 ^ s + 1 ≤ Nat.fermatNumber s := by
-  unfold Nat.fermatNumber
-  have : 2 ^ s ≤ 2 ^ 2 ^ s := Nat.pow_le_pow_right (by norm_num) Nat.lt_two_pow_self.le
-  omega
-
-lemma bp_ge (n : ℕ) : ∀ s, 2 ^ s * n + 1 ≤ bitProduct s n := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro s
-    obtain ⟨y, hy⟩ := Nat.even_or_odd' n
-    rcases hy with rfl | rfl
-    · rcases Nat.eq_zero_or_pos y with rfl | hy
-      · simp [bp_zero]
-      · have h := ih y (by omega) (s + 1)
-        rw [bp_two_mul]
-        have e : 2 ^ (s + 1) * y = 2 ^ s * (2 * y) := by ring
-        omega
-    · have h := ih y (by omega) (s + 1)
-      have hf := fermat_ge s
-      rw [bp_two_mul_add_one]
-      have e : 2 ^ (s + 1) * y = 2 ^ s * (2 * y) := by ring
-      have e2 : 2 ^ s * (2 * y + 1) = 2 ^ s * (2 * y) + 2 ^ s := by ring
-      have h3 : (2 ^ s + 1) * (2 ^ s * (2 * y) + 1) ≤
-          Nat.fermatNumber s * bitProduct (s + 1) y := Nat.mul_le_mul hf (by omega)
-      have h4 : (2 ^ s + 1) * (2 ^ s * (2 * y) + 1) =
-          2 ^ s * (2 ^ s * (2 * y) + 1) + (2 ^ s * (2 * y) + 1) := by ring
-      have h5 : 2 ^ s ≤ 2 ^ s * (2 ^ s * (2 * y) + 1) := Nat.le_mul_of_pos_right _ (by omega)
+private lemma trailing_ones (s k n : ℕ) :
+    bitProduct s (2 ^ k * n + (2 ^ k - 1)) =
+      (∏ i ∈ range k, Nat.fermatNumber (s + i)) * bitProduct (s + k) n := by
+  induction k generalizing s with
+  | zero => simp
+  | succ k ih =>
+    have hk : 0 < (2 : ℕ) ^ k := by positivity
+    have hi : 2 ^ (k + 1) * n + (2 ^ (k + 1) - 1) =
+        2 * (2 ^ k * n + (2 ^ k - 1)) + 1 := by
+      simp only [pow_succ', Nat.mul_assoc]
       omega
+    rw [hi, odd_product, ih, prod_range_succ']
+    simp only [Nat.add_zero]
+    have hs : s + (k + 1) = s + 1 + k := by omega
+    rw [hs]
+    have hprod : (∏ i ∈ range k, Nat.fermatNumber (s + 1 + i)) =
+        ∏ i ∈ range k, Nat.fermatNumber (s + (i + 1)) := by
+      apply prod_congr rfl
+      intro i _
+      congr 1
+      omega
+    rw [hprod]
+    ring
 
-lemma bp_tendsto (s : ℕ) : Tendsto (fun n : ℕ => (bitProduct s n : ℝ)) atTop atTop := by
-  refine tendsto_atTop_mono (fun n => ?_) tendsto_natCast_atTop_atTop
-  have h := bp_ge n s
-  have hp : 1 ≤ 2 ^ s := Nat.one_le_two_pow
-  have h2 : n ≤ 2 ^ s * n := Nat.le_mul_of_pos_left _ (by omega)
-  exact_mod_cast (by omega : n ≤ bitProduct s n)
+private lemma fermat_mod_four (i : ℕ) (hi : 0 < i) :
+    Nat.fermatNumber i ≡ 1 [MOD 4] := by
+  apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
+  have hk : 2 ≤ (2 : ℕ) ^ i :=
+    Nat.pow_le_pow_right (by decide : 0 < (2 : ℕ)) (show 1 ≤ i from hi)
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hk
+  have hz : (2 : ZMod 4) ^ 2 = 0 := by decide
+  rw [Nat.fermatNumber, Nat.cast_add, Nat.cast_one, Nat.cast_pow, Nat.cast_ofNat, hk,
+    pow_add, hz, zero_mul, zero_add]
 
-lemma lim_ratio (c1 c2 : ℝ) (hc2 : 0 < c2) (P : ℕ → ℝ) (hP : Tendsto P atTop atTop) :
-    Tendsto (fun n => ((c1 * P n - 1) / 4) / ((c2 * P n - 1) / 4)) atTop (𝓝 (c1 / c2)) := by
-  have h1 : Tendsto (fun n => (P n)⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_zero.comp hP
-  have hnum : Tendsto (fun n => c1 - (P n)⁻¹) atTop (𝓝 (c1 - 0)) := tendsto_const_nhds.sub h1
-  have hden : Tendsto (fun n => c2 - (P n)⁻¹) atTop (𝓝 (c2 - 0)) := tendsto_const_nhds.sub h1
-  rw [sub_zero] at hnum hden
-  have hdiv := hnum.div hden hc2.ne'
-  refine Tendsto.congr' ?_ hdiv
-  filter_upwards [hP.eventually_gt_atTop 0] with n hn
-  have hne : P n ≠ 0 := hn.ne'
-  have e1 : c1 - (P n)⁻¹ = (c1 * P n - 1) / P n := by field_simp
-  have e2 : c2 - (P n)⁻¹ = (c2 * P n - 1) / P n := by field_simp
-  show (c1 - (P n)⁻¹) / (c2 - (P n)⁻¹) = ((c1 * P n - 1) / 4) / ((c2 * P n - 1) / 4)
-  rw [div_div_div_cancel_right₀ (by norm_num : (4 : ℝ) ≠ 0), e1, e2,
-    div_div_div_cancel_right₀ hne]
+private lemma product_mod_four (s n : ℕ) (hs : 0 < s) :
+    bitProduct s n ≡ 1 [MOD 4] := by
+  unfold bitProduct
+  induction n.bitIndices with
+  | nil => exact Nat.ModEq.refl _
+  | cons i is ih =>
+    simp only [List.map_cons, List.prod_cons]
+    simpa using (fermat_mod_four (s + i) (by omega)).mul ih
 
-lemma F3 : Nat.fermatNumber 3 = 257 := by norm_num [Nat.fermatNumber]
+private lemma lower_bound (s n : ℕ) : 2 ^ n ≤ bitProduct s n := by
+  unfold bitProduct
+  conv_lhs => rw [← Nat.sum_map_two_pow_bitIndices n]
+  induction n.bitIndices with
+  | nil => simp
+  | cons i is ih =>
+    simp only [List.map_cons, List.sum_cons, List.prod_cons, pow_add]
+    apply Nat.mul_le_mul _ ih
+    have hpow : (2 : ℕ) ^ i ≤ 2 ^ (s + i) :=
+      Nat.pow_le_pow_right (by decide : 0 < (2 : ℕ)) (by omega)
+    exact (Nat.pow_le_pow_right (by decide : 0 < (2 : ℕ)) hpow).trans
+      (Nat.le_succ _)
 
-lemma lim3 : Tendsto (fun n : ℕ => (a (2 * n + 1) : ℝ) / (a (2 * n) : ℝ)) atTop (𝓝 5) := by
-  have key : (fun n : ℕ => (a (2 * n + 1) : ℝ) / (a (2 * n) : ℝ)) =
-      fun n => ((5 * (bitProduct 2 n : ℝ) - 1) / 4) / ((1 * (bitProduct 2 n : ℝ) - 1) / 4) := by
-    funext n
-    rw [a_real, a_real, bp_two_mul_add_one, bp_two_mul]
-    norm_num
-  rw [key]
-  have h := lim_ratio 5 1 one_pos _ (bp_tendsto 2)
-  rwa [div_one] at h
+private lemma four_times (n : ℕ) : 4 * a n + 1 = bitProduct 1 n := by
+  have hb := lower_bound 1 n
+  have hp : 0 < (2 : ℕ) ^ n := by positivity
+  have hmod := product_mod_four 1 n (by decide)
+  change bitProduct 1 n % 4 = 1 % 4 at hmod
+  unfold a
+  omega
 
-lemma lim4 : Tendsto (fun n : ℕ => (a (4 * n + 2) : ℝ) / (a (4 * n + 1) : ℝ)) atTop
-    (𝓝 (17 / 5)) := by
-  have key : (fun n : ℕ => (a (4 * n + 2) : ℝ) / (a (4 * n + 1) : ℝ)) =
-      fun n => ((17 * (bitProduct 3 n : ℝ) - 1) / 4) / ((5 * (bitProduct 3 n : ℝ) - 1) / 4) := by
-    funext n
-    rw [a_real, a_real, show 4 * n + 2 = 2 * (2 * n + 1) by ring,
-      show 4 * n + 1 = 2 * (2 * n) + 1 by ring, bp_two_mul, bp_two_mul_add_one,
-      bp_two_mul_add_one, bp_two_mul]
-    norm_num
-  rw [key]
-  exact lim_ratio 17 5 (by norm_num) _ (bp_tendsto 3)
+private theorem power_of_two (k : ℕ) : a (2 ^ k) = 2 ^ (2 ^ (k + 1) - 2) := by
+  have h := four_times (2 ^ k)
+  simp only [bitProduct, Nat.bitIndices_two_pow, List.map_cons, List.map_nil,
+    List.prod_cons, List.prod_nil, mul_one] at h
+  have hk : 2 ≤ (2 : ℕ) ^ (k + 1) :=
+    Nat.pow_le_pow_right (by decide : 0 < (2 : ℕ)) (by omega : 1 ≤ k + 1)
+  rw [Nat.add_comm 1 k, Nat.fermatNumber] at h
+  have he : (2 : ℕ) ^ (2 ^ (k + 1)) = 4 * 2 ^ (2 ^ (k + 1) - 2) := calc
+    _ = 2 ^ (2 + (2 ^ (k + 1) - 2)) := by congr 1; omega
+    _ = _ := by rw [pow_add]; rfl
+  omega
 
-lemma lim5 : Tendsto (fun n : ℕ => (a (8 * n + 4) : ℝ) / (a (8 * n + 3) : ℝ)) atTop
-    (𝓝 (257 / 85)) := by
-  have key : (fun n : ℕ => (a (8 * n + 4) : ℝ) / (a (8 * n + 3) : ℝ)) =
-      fun n => ((257 * (bitProduct 4 n : ℝ) - 1) / 4) / ((85 * (bitProduct 4 n : ℝ) - 1) / 4) := by
-    funext n
-    have b1 : bitProduct 1 (8 * n + 4) = 257 * bitProduct 4 n := by
-      rw [show 8 * n + 4 = 2 * (2 * (2 * n + 1)) by ring, bp_two_mul, bp_two_mul,
-        bp_two_mul_add_one]
-      show Nat.fermatNumber 3 * bitProduct 4 n = 257 * bitProduct 4 n
-      rw [F3]
-    have b2 : bitProduct 1 (8 * n + 3) = 85 * bitProduct 4 n := by
-      rw [show 8 * n + 3 = 2 * (2 * (2 * n) + 1) + 1 by ring, bp_two_mul_add_one,
-        bp_two_mul_add_one, bp_two_mul]
-      show Nat.fermatNumber 1 * (Nat.fermatNumber 2 * bitProduct 4 n) = 85 * bitProduct 4 n
-      rw [Nat.fermatNumber_one, Nat.fermatNumber_two]; ring
-    rw [a_real, a_real, b1, b2]
-    push_cast
-    rfl
-  rw [key]
-  exact lim_ratio 257 85 (by norm_num) _ (bp_tendsto 4)
-end A089893Aux
+private def lowerFermats (k : ℕ) : ℕ :=
+  ∏ i ∈ range k, Nat.fermatNumber (i + 1)
 
-open A089893Aux in
-theorem OMA.solution : type_of% @OMA.S_oeis_a089893.main := by
-  refine ⟨part1, ?_, lim3, lim4, lim5⟩
-  intro n t ht
-  obtain ⟨u, rfl⟩ : ∃ u, t = u + 1 := ⟨t - 1, by omega⟩
-  rw [Nat.add_sub_cancel]
-  exact part2 n u
+private lemma lowerFermats_identity (k : ℕ) :
+    3 * lowerFermats k + 2 = Nat.fermatNumber (k + 1) := by
+  rw [Nat.fermatNumber_eq_prod_add_two, prod_range_succ', Nat.fermatNumber_zero, lowerFermats]
+  ring
+
+private lemma upper_block (k n : ℕ) :
+    bitProduct 1 (block k n) = Nat.fermatNumber (k + 1) * bitProduct (k + 2) n := by
+  have h : block k n = 2 ^ k * (2 * n + 1) := by
+    unfold block
+    rw [pow_succ]
+    ring
+  rw [h, shift_product, odd_product]
+  have h₁ : 1 + k = k + 1 := by omega
+  rw [h₁, show k + 1 + 1 = k + 2 by omega]
+
+private lemma lower_block (k n : ℕ) :
+    bitProduct 1 (block k n - 1) = lowerFermats k * bitProduct (k + 2) n := by
+  have hpos : 0 < (2 : ℕ) ^ k := by positivity
+  have h : block k n - 1 = 2 ^ k * (2 * n) + (2 ^ k - 1) := by
+    unfold block
+    rw [pow_succ, Nat.mul_assoc]
+    omega
+  rw [h, trailing_ones]
+  have hp : bitProduct (1 + k) (2 * n) = bitProduct (k + 2) n := by
+    simpa only [pow_one, show 1 + k + 1 = k + 2 by omega] using shift_product (1 + k) 1 n
+  rw [hp, lowerFermats]
+  simp only [Nat.add_comm 1]
+
+private lemma bitProduct_positive (s n : ℕ) : 0 < bitProduct s n :=
+  (by positivity : 0 < (2 : ℕ) ^ n).trans_le (lower_bound s n)
+
+private lemma lowerFermats_positive (k : ℕ) : 0 < lowerFermats k := by
+  unfold lowerFermats
+  exact prod_pos (fun i _ => (by decide : 0 < 3).trans_le (Nat.three_le_fermatNumber _))
+
+private lemma constant_ratio (k : ℕ) :
+    (Nat.fermatNumber (k + 1) : ℝ) / (lowerFermats k : ℝ) =
+      3 * (Nat.fermatNumber (k + 1) : ℝ) / ((Nat.fermatNumber (k + 1) : ℝ) - 2) := by
+  have h : (3 : ℝ) * (lowerFermats k : ℝ) + 2 = (Nat.fermatNumber (k + 1) : ℝ) := by
+    exact_mod_cast lowerFermats_identity k
+  have he : (Nat.fermatNumber (k + 1) : ℝ) - 2 = 3 * (lowerFermats k : ℝ) := by
+    linarith
+  rw [he, mul_div_mul_left _ _ (by norm_num : (3 : ℝ) ≠ 0)]
+
+private theorem shifted_ratio (n t : ℕ) (ht : 1 ≤ t) :
+    (4 * (a (2 ^ t * n + 2 ^ (t - 1)) : ℝ) + 1) /
+      (4 * (a (2 ^ t * n + 2 ^ (t - 1) - 1) : ℝ) + 1) =
+      3 * (Nat.fermatNumber t : ℝ) / ((Nat.fermatNumber t : ℝ) - 2) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : t ≠ 0)
+  have hTop : 4 * (a (block k n) : ℝ) + 1 =
+      (Nat.fermatNumber (k + 1) : ℝ) * (bitProduct (k + 2) n : ℝ) := by
+    exact_mod_cast (four_times (block k n)).trans (upper_block k n)
+  have hBot : 4 * (a (block k n - 1) : ℝ) + 1 =
+      (lowerFermats k : ℝ) * (bitProduct (k + 2) n : ℝ) := by
+    exact_mod_cast (four_times (block k n - 1)).trans (lower_block k n)
+  simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel]
+  change (4 * (a (block k n) : ℝ) + 1) / (4 * (a (block k n - 1) : ℝ) + 1) = _
+  rw [hTop, hBot, mul_div_mul_right _ _ (by exact_mod_cast (bitProduct_positive _ _).ne'),
+    constant_ratio]
+
+private lemma block_limit (k : ℕ) :
+    Tendsto (fun n : ℕ => (a (block k n) : ℝ) / (a (block k n - 1) : ℝ))
+      atTop (𝓝 ((Nat.fermatNumber (k + 1) : ℝ) / (lowerFermats k : ℝ))) := by
+  let F : ℝ := Nat.fermatNumber (k + 1)
+  let D : ℝ := lowerFermats k
+  let H (n : ℕ) : ℝ := bitProduct (k + 2) n
+  have hH : Tendsto H atTop atTop := by
+    apply tendsto_atTop_mono (f := fun n : ℕ => (2 : ℝ) ^ n)
+    · intro n
+      dsimp [H]
+      exact_mod_cast lower_bound (k + 2) n
+    · exact tendsto_pow_atTop_atTop_of_one_lt (by norm_num)
+  have hInv : Tendsto (fun n => (H n)⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp hH
+  have hF : Tendsto (fun _ : ℕ => F) atTop (𝓝 F) := tendsto_const_nhds
+  have hD : Tendsto (fun _ : ℕ => D) atTop (𝓝 D) := tendsto_const_nhds
+  have hD0 : D ≠ 0 := by
+    dsimp [D]
+    exact_mod_cast (lowerFermats_positive k).ne'
+  have hLimit : Tendsto (fun n => (F - (H n)⁻¹) / (D - (H n)⁻¹))
+      atTop (𝓝 (F / D)) := by
+    have h := (hF.sub hInv).div (hD.sub hInv) (by simpa only [sub_zero])
+    change Tendsto (fun n => (F - (H n)⁻¹) / (D - (H n)⁻¹))
+      atTop (𝓝 ((F - 0) / (D - 0))) at h
+    simpa only [sub_zero] using h
+  have hEq (n : ℕ) : (a (block k n) : ℝ) / (a (block k n - 1) : ℝ) =
+      (F - (H n)⁻¹) / (D - (H n)⁻¹) := by
+    have hTop : 4 * (a (block k n) : ℝ) + 1 = F * H n := by
+      dsimp [F, H]
+      exact_mod_cast (four_times (block k n)).trans (upper_block k n)
+    have hBot : 4 * (a (block k n - 1) : ℝ) + 1 = D * H n := by
+      dsimp [D, H]
+      exact_mod_cast (four_times (block k n - 1)).trans (lower_block k n)
+    have hh : H n ≠ 0 := by
+      dsimp [H]
+      exact_mod_cast (bitProduct_positive (k + 2) n).ne'
+    have normal (c : ℝ) : (c * H n - 1) * (H n)⁻¹ = c - (H n)⁻¹ := by
+      rw [sub_mul, mul_assoc, mul_inv_cancel₀ hh, mul_one, one_mul]
+    calc
+      _ = (4 * (a (block k n) : ℝ)) / (4 * (a (block k n - 1) : ℝ)) :=
+        (mul_div_mul_left _ _ (by norm_num : (4 : ℝ) ≠ 0)).symm
+      _ = (F * H n - 1) / (D * H n - 1) := by
+        rw [show 4 * (a (block k n) : ℝ) = F * H n - 1 by linarith,
+          show 4 * (a (block k n - 1) : ℝ) = D * H n - 1 by linarith]
+      _ = ((F * H n - 1) * (H n)⁻¹) / ((D * H n - 1) * (H n)⁻¹) :=
+        (mul_div_mul_right _ _ (inv_ne_zero hh)).symm
+      _ = _ := by rw [normal, normal]
+  simpa only [← hEq] using hLimit
+
+private theorem first_limit :
+    Tendsto (fun n : ℕ => (a (2 * n + 1) : ℝ) / (a (2 * n) : ℝ)) atTop (𝓝 5) := by
+  simpa [block, lowerFermats] using block_limit 0
+
+private theorem second_limit :
+    Tendsto (fun n : ℕ => (a (4 * n + 2) : ℝ) / (a (4 * n + 1) : ℝ))
+      atTop (𝓝 (17 / 5 : ℝ)) := by
+  have hTop (n : ℕ) : block 1 n = 4 * n + 2 := by norm_num [block]
+  have hBot (n : ℕ) : block 1 n - 1 = 4 * n + 1 := by rw [hTop]; omega
+  simpa [hTop, hBot, lowerFermats, prod_range_succ] using block_limit 1
+
+private theorem third_limit :
+    Tendsto (fun n : ℕ => (a (8 * n + 4) : ℝ) / (a (8 * n + 3) : ℝ))
+      atTop (𝓝 (257 / 85 : ℝ)) := by
+  have hTop (n : ℕ) : block 2 n = 8 * n + 4 := by norm_num [block]
+  have hBot (n : ℕ) : 8 * n + 4 - 1 = 8 * n + 3 := by omega
+  have hF : Nat.fermatNumber 3 = 257 := by decide
+  have hD : lowerFermats 2 = 85 := by decide
+  simpa only [hTop, hBot, hF, hD, Nat.cast_ofNat] using block_limit 2
+
+end OMA.S_oeis_a089893
+
+open OMA.S_oeis_a089893 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a089893.main :=
+  ⟨power_of_two, shifted_ratio, first_limit, second_limit, third_limit⟩

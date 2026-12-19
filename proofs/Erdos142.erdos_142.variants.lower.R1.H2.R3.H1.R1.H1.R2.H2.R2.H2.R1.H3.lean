@@ -6,15 +6,15 @@ namespace GowersEngine
 open Finset Real Complex
 open scoped BigOperators ComplexConjugate
 
-noncomputable def eChar (q : ℕ) (t : ZMod q) : ℂ :=
+noncomputable def q1 (q : ℕ) (t : ZMod q) : ℂ :=
   Complex.exp (2 * Real.pi * Complex.I * ((t.val : ℕ) : ℂ) / (q : ℂ))
 
-lemma eChar_zero (q : ℕ) : eChar q 0 = 1 := by
-  simp [eChar]
+lemma q2 (q : ℕ) : q1 q 0 = 1 := by
+  simp [q1]
 
-lemma eChar_natCast (q : ℕ) [NeZero q] (n : ℕ) :
-    eChar q (n : ZMod q) = Complex.exp (2 * Real.pi * Complex.I * (n : ℂ) / (q : ℂ)) := by
-  unfold eChar
+lemma q3 (q : ℕ) [NeZero q] (n : ℕ) :
+    q1 q (n : ZMod q) = Complex.exp (2 * Real.pi * Complex.I * (n : ℂ) / (q : ℂ)) := by
+  unfold q1
   have hq : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne q)
   have hval : ((n : ZMod q).val : ℕ) = n % q := by simp [ZMod.val_natCast]
   rw [hval]
@@ -27,52 +27,52 @@ lemma eChar_natCast (q : ℕ) [NeZero q] (n : ℕ) :
     field_simp [hq]
   rw [harg, Complex.exp_add, Complex.exp_nat_mul_two_pi_mul_I, mul_one]
 
-lemma eChar_add (q : ℕ) [NeZero q] (a b : ZMod q) :
-    eChar q (a + b) = eChar q a * eChar q b := by
+lemma q4 (q : ℕ) [NeZero q] (a b : ZMod q) :
+    q1 q (a + b) = q1 q a * q1 q b := by
   have ha : (a.val : ZMod q) = a := ZMod.natCast_zmod_val a
   have hb : (b.val : ZMod q) = b := ZMod.natCast_zmod_val b
   have hab : ((a.val + b.val : ℕ) : ZMod q) = a + b := by
     push_cast
     rw [ha, hb]
-  rw [← hab, eChar_natCast]
-  unfold eChar
+  rw [← hab, q3]
+  unfold q1
   rw [← Complex.exp_add]
   congr 1
   push_cast
   ring
 
-lemma ofReal_norm_sq (z : ℂ) : ((‖z‖ : ℂ) ^ 2) = z * star z := by
+lemma q5 (z : ℂ) : ((‖z‖ : ℂ) ^ 2) = z * star z := by
   rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
   norm_cast
 
-lemma eChar_mul_conj (q : ℕ) [NeZero q] (t : ZMod q) :
-    star (eChar q t) = eChar q (-t) := by
-  have h1 : eChar q t * eChar q (-t) = 1 := by
-    rw [← eChar_add, add_neg_cancel, eChar_zero]
-  have hnorm : ‖eChar q t‖ = 1 := by
-    unfold eChar
+lemma q6 (q : ℕ) [NeZero q] (t : ZMod q) :
+    star (q1 q t) = q1 q (-t) := by
+  have h1 : q1 q t * q1 q (-t) = 1 := by
+    rw [← q4, add_neg_cancel, q2]
+  have hnorm : ‖q1 q t‖ = 1 := by
+    unfold q1
     have harg : 2 * Real.pi * Complex.I * ((t.val : ℕ) : ℂ) / (q : ℂ) =
         (((2 * Real.pi * (t.val : ℝ) / (q : ℝ)) : ℝ) : ℂ) * Complex.I := by
       push_cast
       ring
     rw [harg, Complex.norm_exp_ofReal_mul_I]
-  have h2 : eChar q t * star (eChar q t) = 1 := by
-    rw [← ofReal_norm_sq, hnorm]
+  have h2 : q1 q t * star (q1 q t) = 1 := by
+    rw [← q5, hnorm]
     simp
-  have hne : eChar q t ≠ 0 := Complex.exp_ne_zero _
+  have hne : q1 q t ≠ 0 := Complex.exp_ne_zero _
   exact mul_left_cancel₀ hne (h2.trans h1.symm)
 
-lemma eChar_norm (q : ℕ) (t : ZMod q) : ‖eChar q t‖ = 1 := by
-  unfold eChar
+lemma q7 (q : ℕ) (t : ZMod q) : ‖q1 q t‖ = 1 := by
+  unfold q1
   have harg : 2 * Real.pi * Complex.I * ((t.val : ℕ) : ℂ) / (q : ℂ) =
       (((2 * Real.pi * (t.val : ℝ) / (q : ℝ)) : ℝ) : ℂ) * Complex.I := by
     push_cast
     ring
   rw [harg, Complex.norm_exp_ofReal_mul_I]
 
-lemma eChar_ne_one_of_ne_zero (q : ℕ) [NeZero q] {t : ZMod q} (ht : t ≠ 0) :
-    eChar q t ≠ 1 := by
-  unfold eChar
+lemma q8 (q : ℕ) [NeZero q] {t : ZMod q} (ht : t ≠ 0) :
+    q1 q t ≠ 1 := by
+  unfold q1
   intro h
   rw [Complex.exp_eq_one_iff] at h
   obtain ⟨k, hk⟩ := h
@@ -104,137 +104,137 @@ lemma eChar_ne_one_of_ne_zero (q : ℕ) [NeZero q] {t : ZMod q} (ht : t ≠ 0) :
   have hk1 : 1 ≤ k := by omega
   nlinarith
 
-lemma eChar_orthog (q : ℕ) [NeZero q] (t : ZMod q) :
-    ∑ r : ZMod q, eChar q (t * r) = if t = 0 then (q : ℂ) else 0 := by
+lemma q9 (q : ℕ) [NeZero q] (t : ZMod q) :
+    ∑ r : ZMod q, q1 q (t * r) = if t = 0 then (q : ℂ) else 0 := by
   by_cases ht : t = 0
   · subst ht
-    simp [eChar_zero, ZMod.card]
+    simp [q2, ZMod.card]
   · simp only [ht, if_false]
-    have hshift : eChar q t * (∑ r : ZMod q, eChar q (t * r)) =
-        ∑ r : ZMod q, eChar q (t * r) := by
-      rw [Finset.mul_sum]
-      calc ∑ r : ZMod q, eChar q t * eChar q (t * r)
-          = ∑ r : ZMod q, eChar q (t * (r + 1)) := by
-            refine Finset.sum_congr rfl fun r _ => ?_
-            rw [← eChar_add]
+    have hshift : q1 q t * (∑ r : ZMod q, q1 q (t * r)) =
+        ∑ r : ZMod q, q1 q (t * r) := by
+      rw [mul_sum]
+      calc ∑ r : ZMod q, q1 q t * q1 q (t * r)
+          = ∑ r : ZMod q, q1 q (t * (r + 1)) := by
+            refine sum_congr rfl fun r _ => ?_
+            rw [← q4]
             congr 1
             ring
-        _ = ∑ r : ZMod q, eChar q (t * r) := by
-            exact Equiv.sum_comp (Equiv.addRight (1 : ZMod q)) (fun r => eChar q (t * r))
-    have hsub : (eChar q t - 1) * (∑ r : ZMod q, eChar q (t * r)) = 0 := by
+        _ = ∑ r : ZMod q, q1 q (t * r) := by
+            exact Equiv.sum_comp (Equiv.addRight (1 : ZMod q)) (fun r => q1 q (t * r))
+    have hsub : (q1 q t - 1) * (∑ r : ZMod q, q1 q (t * r)) = 0 := by
       linear_combination hshift
-    exact (mul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr (eChar_ne_one_of_ne_zero q ht))
+    exact (mul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr (q8 q ht))
 
-lemma parseval_zmod (q : ℕ) [NeZero q] (g : ZMod q → ℝ) :
-    ∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ^ 2 =
+lemma q10 (q : ℕ) [NeZero q] (g : ZMod q → ℝ) :
+    ∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ ^ 2 =
       (q : ℝ) * ∑ x : ZMod q, (g x) ^ 2 := by
-  have hC : ((∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ^ 2 : ℝ) : ℂ) =
+  have hC : ((∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ ^ 2 : ℝ) : ℂ) =
       (((q : ℝ) * ∑ x : ZMod q, (g x) ^ 2 : ℝ) : ℂ) := by
     push_cast
     have hterm : ∀ r : ZMod q,
-        ((‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ : ℂ) ^ 2) =
-          ∑ x : ZMod q, ∑ y : ZMod q, ((g x : ℂ) * (g y : ℂ)) * eChar q ((x - y) * r) := by
+        ((‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ : ℂ) ^ 2) =
+          ∑ x : ZMod q, ∑ y : ZMod q, ((g x : ℂ) * (g y : ℂ)) * q1 q ((x - y) * r) := by
       intro r
-      rw [ofReal_norm_sq, star_sum, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun x _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun y _ => ?_
-      rw [star_mul', Complex.star_def, Complex.conj_ofReal, ← Complex.star_def, eChar_mul_conj]
+      rw [q5, star_sum, sum_mul]
+      refine sum_congr rfl fun x _ => ?_
+      rw [mul_sum]
+      refine sum_congr rfl fun y _ => ?_
+      rw [star_mul', Complex.star_def, Complex.conj_ofReal, ← Complex.star_def, q6]
       have harg : (x - y) * r = x * r + -(y * r) := by ring
-      rw [harg, eChar_add]
+      rw [harg, q4]
       ring
     simp_rw [hterm]
-    rw [Finset.sum_comm]
-    trans ∑ x : ZMod q, ∑ y : ZMod q, ((g x : ℂ) * (g y : ℂ)) * ∑ r : ZMod q, eChar q ((x - y) * r)
-    · refine Finset.sum_congr rfl fun x _ => ?_
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun y _ => ?_
-      rw [← Finset.mul_sum]
-    · simp_rw [eChar_orthog]
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun x _ => ?_
+    rw [sum_comm]
+    trans ∑ x : ZMod q, ∑ y : ZMod q, ((g x : ℂ) * (g y : ℂ)) * ∑ r : ZMod q, q1 q ((x - y) * r)
+    · refine sum_congr rfl fun x _ => ?_
+      rw [sum_comm]
+      refine sum_congr rfl fun y _ => ?_
+      rw [← mul_sum]
+    · simp_rw [q9]
+      rw [mul_sum]
+      refine sum_congr rfl fun x _ => ?_
       have hinner : ∑ y : ZMod q, ((g x : ℂ) * (g y : ℂ)) * (if x - y = 0 then (q : ℂ) else 0) =
           (q : ℂ) * ((g x : ℂ) ^ 2) := by
-        rw [Finset.sum_eq_single x]
+        rw [sum_eq_single x]
         · simp [sq, mul_comm]
         · intro y _ hy
           have hne : x - y ≠ 0 := sub_ne_zero.mpr (Ne.symm hy)
           simp [hne]
-        · intro hx; exact absurd (Finset.mem_univ x) hx
+        · intro hx; exact absurd (mem_univ x) hx
       exact hinner
   exact Complex.ofReal_injective hC
 
-lemma u2_fourier_fourth (q : ℕ) [NeZero q] (g : ZMod q → ℝ) :
+lemma q11 (q : ℕ) [NeZero q] (g : ZMod q → ℝ) :
     (q : ℝ) * (∑ h₃ : ZMod q, ∑ h₄ : ZMod q, ∑ x : ZMod q,
         g x * g (x + h₃) * g (x + h₄) * g (x + h₃ + h₄)) =
-      ∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ^ 4 := by
+      ∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ ^ 4 := by
   have hC : (((q : ℝ) * (∑ h₃ : ZMod q, ∑ h₄ : ZMod q, ∑ x : ZMod q,
         g x * g (x + h₃) * g (x + h₄) * g (x + h₃ + h₄)) : ℝ) : ℂ) =
-      ((∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ^ 4 : ℝ) : ℂ) := by
+      ((∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ ^ 4 : ℝ) : ℂ) := by
     symm
     push_cast
     have h4 : ∀ r : ZMod q,
-        ((‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ : ℂ) ^ 4) =
+        ((‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ : ℂ) ^ 4) =
           ∑ a : ZMod q, ∑ b : ZMod q, ∑ c : ZMod q, ∑ d : ZMod q,
             ((g a : ℂ) * (g b : ℂ) * (g c : ℂ) * (g d : ℂ)) *
-              eChar q ((a - b + c - d) * r) := by
+              q1 q ((a - b + c - d) * r) := by
       intro r
-      have hsq : ((‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ : ℂ) ^ 2) =
-          ∑ a : ZMod q, ∑ b : ZMod q, ((g a : ℂ) * (g b : ℂ)) * eChar q ((a - b) * r) := by
-        rw [ofReal_norm_sq, star_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun a _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun b _ => ?_
-        rw [star_mul', Complex.star_def, Complex.conj_ofReal, ← Complex.star_def, eChar_mul_conj]
+      have hsq : ((‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ : ℂ) ^ 2) =
+          ∑ a : ZMod q, ∑ b : ZMod q, ((g a : ℂ) * (g b : ℂ)) * q1 q ((a - b) * r) := by
+        rw [q5, star_sum, sum_mul]
+        refine sum_congr rfl fun a _ => ?_
+        rw [mul_sum]
+        refine sum_congr rfl fun b _ => ?_
+        rw [star_mul', Complex.star_def, Complex.conj_ofReal, ← Complex.star_def, q6]
         have harg : (a - b) * r = a * r + -(b * r) := by ring
-        rw [harg, eChar_add]
+        rw [harg, q4]
         ring
-      have hpow : ((‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ : ℂ) ^ 4) =
-          ((‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ : ℂ) ^ 2) *
-          ((‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ : ℂ) ^ 2) := by ring
-      rw [hpow, hsq, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [Finset.sum_mul]
-      refine Finset.sum_congr rfl fun b _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun c _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun d _ => ?_
+      have hpow : ((‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ : ℂ) ^ 4) =
+          ((‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ : ℂ) ^ 2) *
+          ((‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ : ℂ) ^ 2) := by ring
+      rw [hpow, hsq, sum_mul]
+      refine sum_congr rfl fun a _ => ?_
+      rw [sum_mul]
+      refine sum_congr rfl fun b _ => ?_
+      rw [mul_sum]
+      refine sum_congr rfl fun c _ => ?_
+      rw [mul_sum]
+      refine sum_congr rfl fun d _ => ?_
       have harg : (a - b + c - d) * r = (a - b) * r + (c - d) * r := by ring
-      rw [harg, eChar_add]
+      rw [harg, q4]
       ring
     simp_rw [h4]
     -- Push sum over r to innermost position
     trans ∑ a : ZMod q, ∑ b : ZMod q, ∑ c : ZMod q, ∑ d : ZMod q,
         ((g a : ℂ) * (g b : ℂ) * (g c : ℂ) * (g d : ℂ)) *
-          ∑ r : ZMod q, eChar q ((a - b + c - d) * r)
-    · rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun b _ => ?_
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun c _ => ?_
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun d _ => ?_
-      rw [← Finset.mul_sum]
-    · simp_rw [eChar_orthog]
+          ∑ r : ZMod q, q1 q ((a - b + c - d) * r)
+    · rw [sum_comm]
+      refine sum_congr rfl fun a _ => ?_
+      rw [sum_comm]
+      refine sum_congr rfl fun b _ => ?_
+      rw [sum_comm]
+      refine sum_congr rfl fun c _ => ?_
+      rw [sum_comm]
+      refine sum_congr rfl fun d _ => ?_
+      rw [← mul_sum]
+    · simp_rw [q9]
       have hcollapse : ∀ a b c : ZMod q,
           ∑ d : ZMod q, ((g a : ℂ) * (g b : ℂ) * (g c : ℂ) * (g d : ℂ)) *
             (if a - b + c - d = 0 then (q : ℂ) else 0) =
           (q : ℂ) * ((g a : ℂ) * (g b : ℂ) * (g c : ℂ) * (g (a - b + c) : ℂ)) := by
         intro a b c
-        rw [Finset.sum_eq_single (a - b + c)]
+        rw [sum_eq_single (a - b + c)]
         · simp [mul_comm, mul_left_comm, mul_assoc]
         · intro d _ hd
           have hne : a - b + c - d ≠ 0 := sub_ne_zero.mpr (Ne.symm hd)
           simp [hne]
-        · intro hmem; exact absurd (Finset.mem_univ _) hmem
-      simp_rw [hcollapse, ← Finset.mul_sum]
+        · intro hmem; exact absurd (mem_univ _) hmem
+      simp_rw [hcollapse, ← mul_sum]
       congr 1
       -- Reindex (a, b, c) -> (x, h₃, h₄) via a = x, b = x + h₃, c = x + h₃ + h₄ (so a - b + c = x + h₄)
       trans ∑ x : ZMod q, ∑ h₃ : ZMod q, ∑ h₄ : ZMod q,
           (g x : ℂ) * (g (x + h₃) : ℂ) * (g (x + h₄) : ℂ) * (g (x + h₃ + h₄) : ℂ)
-      · refine Finset.sum_congr rfl fun x _ => ?_
+      · refine sum_congr rfl fun x _ => ?_
         calc ∑ b : ZMod q, ∑ c : ZMod q,
               (g x : ℂ) * (g b : ℂ) * (g c : ℂ) * (g (x - b + c) : ℂ)
             = ∑ h₃ : ZMod q, ∑ c : ZMod q,
@@ -243,139 +243,139 @@ lemma u2_fourier_fourth (q : ℕ) [NeZero q] (g : ZMod q → ℝ) :
                 (fun b => ∑ c : ZMod q, (g x : ℂ) * (g b : ℂ) * (g c : ℂ) * (g (x - b + c) : ℂ))).symm
           _ = ∑ h₃ : ZMod q, ∑ h₄ : ZMod q,
                 (g x : ℂ) * (g (x + h₃) : ℂ) * (g (x + h₄) : ℂ) * (g (x + h₃ + h₄) : ℂ) := by
-              refine Finset.sum_congr rfl fun h₃ _ => ?_
+              refine sum_congr rfl fun h₃ _ => ?_
               have hinner := (Equiv.sum_comp (Equiv.addLeft (x + h₃))
                 (fun c => (g x : ℂ) * (g (x + h₃) : ℂ) * (g c : ℂ) * (g (x - (x + h₃) + c) : ℂ))).symm
               rw [hinner]
-              refine Finset.sum_congr rfl fun h₄ _ => ?_
+              refine sum_congr rfl fun h₄ _ => ?_
               have hsimp : x - (x + h₃) + (x + h₃ + h₄) = x + h₄ := by ring
               show (g x : ℂ) * (g (x + h₃) : ℂ) * (g (x + h₃ + h₄) : ℂ) * (g (x - (x + h₃) + (x + h₃ + h₄)) : ℂ) =
                 (g x : ℂ) * (g (x + h₃) : ℂ) * (g (x + h₄) : ℂ) * (g (x + h₃ + h₄) : ℂ)
               rw [hsimp]
               ring
-      · rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun h₃ _ => ?_
-        rw [Finset.sum_comm]
+      · rw [sum_comm]
+        refine sum_congr rfl fun h₃ _ => ?_
+        rw [sum_comm]
   exact Complex.ofReal_injective hC
 
-lemma u2_parseval_extract (q : ℕ) [NeZero q] (g : ZMod q → ℝ) (hg : ∀ x, |g x| ≤ 1) :
+lemma q12 (q : ℕ) [NeZero q] (g : ZMod q → ℝ) (hg : ∀ x, |g x| ≤ 1) :
     ∃ r₀ : ZMod q,
       ∑ h₃ : ZMod q, ∑ h₄ : ZMod q, ∑ x : ZMod q,
           g x * g (x + h₃) * g (x + h₄) * g (x + h₃ + h₄) ≤
-        (q : ℝ) * ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r₀)‖ ^ 2 := by
-  have hne : (Finset.univ : Finset (ZMod q)).Nonempty := Finset.univ_nonempty
-  obtain ⟨r₀, _, hmax⟩ := Finset.exists_max_image (Finset.univ : Finset (ZMod q))
-    (fun r => ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ^ 2) hne
+        (q : ℝ) * ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r₀)‖ ^ 2 := by
+  have hne : (univ : Finset (ZMod q)).Nonempty := univ_nonempty
+  obtain ⟨r₀, _, hmax⟩ := exists_max_image (univ : Finset (ZMod q))
+    (fun r => ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ ^ 2) hne
   refine ⟨r₀, ?_⟩
   have hqpos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr (NeZero.pos q)
-  have hsum2 : ∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ^ 2 ≤ (q : ℝ) ^ 2 := by
-    rw [parseval_zmod]
+  have hsum2 : ∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ ^ 2 ≤ (q : ℝ) ^ 2 := by
+    rw [q10]
     have hgx : ∑ x : ZMod q, (g x) ^ 2 ≤ (q : ℝ) := by
       calc ∑ x : ZMod q, (g x) ^ 2
           ≤ ∑ _x : ZMod q, (1 : ℝ) := by
-            refine Finset.sum_le_sum fun x _ => ?_
+            refine sum_le_sum fun x _ => ?_
             have h1 : |g x| ^ 2 ≤ (1 : ℝ) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) (hg x) 2
             simpa [sq_abs] using h1
         _ = (q : ℝ) := by simp [ZMod.card]
     nlinarith
-  have hsum4 : ∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ^ 4 ≤
-      ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r₀)‖ ^ 2 *
-      ∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ^ 2 := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun r _ => ?_
-    have hr := hmax r (Finset.mem_univ r)
-    have hnn : 0 ≤ ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ^ 2 := sq_nonneg _
-    have hpow : ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ^ 4 =
-        ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ^ 2 *
-        ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ^ 2 := by ring
+  have hsum4 : ∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ ^ 4 ≤
+      ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r₀)‖ ^ 2 *
+      ∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ ^ 2 := by
+    rw [mul_sum]
+    refine sum_le_sum fun r _ => ?_
+    have hr := hmax r (mem_univ r)
+    have hnn : 0 ≤ ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ ^ 2 := sq_nonneg _
+    have hpow : ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ ^ 4 =
+        ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ ^ 2 *
+        ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ ^ 2 := by ring
     rw [hpow]
     exact mul_le_mul_of_nonneg_right hr hnn
   have h4le : (q : ℝ) * (∑ h₃ : ZMod q, ∑ h₄ : ZMod q, ∑ x : ZMod q,
       g x * g (x + h₃) * g (x + h₄) * g (x + h₃ + h₄)) ≤
-      (q : ℝ) * ((q : ℝ) * ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r₀)‖ ^ 2) := by
-    rw [u2_fourier_fourth]
-    calc ∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ^ 4
-        ≤ ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r₀)‖ ^ 2 *
-          ∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ^ 2 := hsum4
-      _ ≤ ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r₀)‖ ^ 2 * (q : ℝ) ^ 2 :=
+      (q : ℝ) * ((q : ℝ) * ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r₀)‖ ^ 2) := by
+    rw [q11]
+    calc ∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ ^ 4
+        ≤ ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r₀)‖ ^ 2 *
+          ∑ r : ZMod q, ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ ^ 2 := hsum4
+      _ ≤ ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r₀)‖ ^ 2 * (q : ℝ) ^ 2 :=
           mul_le_mul_of_nonneg_left hsum2 (sq_nonneg _)
-      _ = (q : ℝ) * ((q : ℝ) * ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r₀)‖ ^ 2) := by ring
+      _ = (q : ℝ) * ((q : ℝ) * ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r₀)‖ ^ 2) := by ring
   exact le_of_mul_le_mul_left h4le hqpos
 
-lemma fourier_sq_le_sq_card (q : ℕ) [NeZero q] (g : ZMod q → ℝ) (hg : ∀ x, |g x| ≤ 1) (r : ZMod q) :
-    ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ^ 2 ≤ (q : ℝ) ^ 2 := by
-  have h1 : ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖ ≤ (q : ℝ) := by
-    calc ‖∑ x : ZMod q, (g x : ℂ) * eChar q (x * r)‖
-        ≤ ∑ x : ZMod q, ‖(g x : ℂ) * eChar q (x * r)‖ := norm_sum_le _ _
+lemma q13 (q : ℕ) [NeZero q] (g : ZMod q → ℝ) (hg : ∀ x, |g x| ≤ 1) (r : ZMod q) :
+    ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ ^ 2 ≤ (q : ℝ) ^ 2 := by
+  have h1 : ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖ ≤ (q : ℝ) := by
+    calc ‖∑ x : ZMod q, (g x : ℂ) * q1 q (x * r)‖
+        ≤ ∑ x : ZMod q, ‖(g x : ℂ) * q1 q (x * r)‖ := norm_sum_le _ _
       _ ≤ ∑ _x : ZMod q, (1 : ℝ) := by
-          refine Finset.sum_le_sum fun x _ => ?_
-          rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, eChar_norm, mul_one]
+          refine sum_le_sum fun x _ => ?_
+          rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, q7, mul_one]
           exact hg x
       _ = (q : ℝ) := by simp [ZMod.card]
-  nlinarith [norm_nonneg (∑ x : ZMod q, (g x : ℂ) * eChar q (x * r))]
+  nlinarith [norm_nonneg (∑ x : ZMod q, (g x : ℂ) * q1 q (x * r))]
 
-lemma u3_additive_energy (q : ℕ) [NeZero q] (g : ZMod q → ℝ) (ξ : ZMod q → ZMod q) {η : ℝ}
+lemma q14 (q : ℕ) [NeZero q] (g : ZMod q → ℝ) (ξ : ZMod q → ZMod q) {η : ℝ}
     (hg : ∀ x, |g x| ≤ 1) (hη : 0 ≤ η)
     (hS : (q : ℝ) ^ 3 * η ≤
-      ∑ h : ZMod q, ‖∑ x : ZMod q, ((g x * g (x + h) : ℝ) : ℂ) * eChar q (x * ξ h)‖ ^ 2) :
+      ∑ h : ZMod q, ‖∑ x : ZMod q, ((g x * g (x + h) : ℝ) : ℂ) * q1 q (x * ξ h)‖ ^ 2) :
     (q : ℝ) ^ 3 * η ^ 4 ≤
-      ((((Finset.univ : Finset (ZMod q × ZMod q × ZMod q × ZMod q)).filter
+      ((((univ : Finset (ZMod q × ZMod q × ZMod q × ZMod q)).filter
         (fun r => r.1 + r.2.1 = r.2.2.1 + r.2.2.2 ∧
           ξ r.1 + ξ r.2.1 = ξ r.2.2.1 + ξ r.2.2.2)).card : ℕ) : ℝ) := by
   classical
-  let S : ℝ := ∑ h : ZMod q, ‖∑ x : ZMod q, ((g x * g (x + h) : ℝ) : ℂ) * eChar q (x * ξ h)‖ ^ 2
-  have hSnn : 0 ≤ S := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  let S : ℝ := ∑ h : ZMod q, ‖∑ x : ZMod q, ((g x * g (x + h) : ℝ) : ℂ) * q1 q (x * ξ h)‖ ^ 2
+  have hSnn : 0 ≤ S := sum_nonneg fun _ _ => sq_nonneg _
   -- Step 1: Rewrite S in terms of (x, u) and inner sum over h
   have hS_eq : (S : ℂ) = ∑ x : ZMod q, ∑ u : ZMod q,
       ((g x * g (x + u) : ℝ) : ℂ) *
-        (∑ h : ZMod q, ((g (x + h) * g (x + u + h) : ℝ) : ℂ) * eChar q (-(u * ξ h))) := by
+        (∑ h : ZMod q, ((g (x + h) * g (x + u + h) : ℝ) : ℂ) * q1 q (-(u * ξ h))) := by
     unfold S
     simp only [Complex.ofReal_sum, Complex.ofReal_pow]
     have hterm : ∀ h : ZMod q,
-        ((‖∑ x : ZMod q, ((g x * g (x + h) : ℝ) : ℂ) * eChar q (x * ξ h)‖ : ℂ) ^ 2) =
+        ((‖∑ x : ZMod q, ((g x * g (x + h) : ℝ) : ℂ) * q1 q (x * ξ h)‖ : ℂ) ^ 2) =
           ∑ x : ZMod q, ∑ u : ZMod q,
             ((g x * g (x + u) : ℝ) : ℂ) *
-              (((g (x + h) * g (x + u + h) : ℝ) : ℂ) * eChar q (-(u * ξ h))) := by
+              (((g (x + h) * g (x + u + h) : ℝ) : ℂ) * q1 q (-(u * ξ h))) := by
       intro h
-      rw [ofReal_norm_sq, star_sum, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun x _ => ?_
-      rw [Finset.mul_sum]
+      rw [q5, star_sum, sum_mul]
+      refine sum_congr rfl fun x _ => ?_
+      rw [mul_sum]
       calc ∑ y : ZMod q,
-            ((g x * g (x + h) : ℝ) : ℂ) * eChar q (x * ξ h) *
-              star (((g y * g (y + h) : ℝ) : ℂ) * eChar q (y * ξ h))
+            ((g x * g (x + h) : ℝ) : ℂ) * q1 q (x * ξ h) *
+              star (((g y * g (y + h) : ℝ) : ℂ) * q1 q (y * ξ h))
           = ∑ u : ZMod q,
-            ((g x * g (x + h) : ℝ) : ℂ) * eChar q (x * ξ h) *
-              star (((g (x + u) * g (x + u + h) : ℝ) : ℂ) * eChar q ((x + u) * ξ h)) := by
+            ((g x * g (x + h) : ℝ) : ℂ) * q1 q (x * ξ h) *
+              star (((g (x + u) * g (x + u + h) : ℝ) : ℂ) * q1 q ((x + u) * ξ h)) := by
             exact (Equiv.sum_comp (Equiv.addLeft x)
-              (fun y => ((g x * g (x + h) : ℝ) : ℂ) * eChar q (x * ξ h) *
-                star (((g y * g (y + h) : ℝ) : ℂ) * eChar q (y * ξ h)))).symm
+              (fun y => ((g x * g (x + h) : ℝ) : ℂ) * q1 q (x * ξ h) *
+                star (((g y * g (y + h) : ℝ) : ℂ) * q1 q (y * ξ h)))).symm
         _ = ∑ u : ZMod q,
             ((g x * g (x + u) : ℝ) : ℂ) *
-              (((g (x + h) * g (x + u + h) : ℝ) : ℂ) * eChar q (-(u * ξ h))) := by
-            refine Finset.sum_congr rfl fun u _ => ?_
-            rw [star_mul', Complex.star_def, Complex.conj_ofReal, ← Complex.star_def, eChar_mul_conj]
+              (((g (x + h) * g (x + u + h) : ℝ) : ℂ) * q1 q (-(u * ξ h))) := by
+            refine sum_congr rfl fun u _ => ?_
+            rw [star_mul', Complex.star_def, Complex.conj_ofReal, ← Complex.star_def, q6]
             have harg : -(u * ξ h) = x * ξ h + -((x + u) * ξ h) := by ring
-            rw [harg, eChar_add]
+            rw [harg, q4]
             push_cast
             ring
     simp_rw [hterm]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun u _ => ?_
-    rw [← Finset.mul_sum]
+    rw [sum_comm]
+    refine sum_congr rfl fun x _ => ?_
+    rw [sum_comm]
+    refine sum_congr rfl fun u _ => ?_
+    rw [← mul_sum]
   -- Step 2: Cauchy-Schwarz #1 over (x, u)
   let A (x u : ZMod q) : ℂ :=
-    ∑ h : ZMod q, ((g (x + h) * g (x + u + h) : ℝ) : ℂ) * eChar q (-(u * ξ h))
+    ∑ h : ZMod q, ((g (x + h) * g (x + u + h) : ℝ) : ℂ) * q1 q (-(u * ξ h))
   have hS_norm : S ≤ ∑ x : ZMod q, ∑ u : ZMod q, ‖A x u‖ := by
     have h1 : S = ‖(S : ℂ)‖ := by rw [Complex.norm_real, Real.norm_of_nonneg hSnn]
     rw [h1, hS_eq]
     calc ‖∑ x : ZMod q, ∑ u : ZMod q, ((g x * g (x + u) : ℝ) : ℂ) * A x u‖
         ≤ ∑ x : ZMod q, ‖∑ u : ZMod q, ((g x * g (x + u) : ℝ) : ℂ) * A x u‖ := norm_sum_le _ _
       _ ≤ ∑ x : ZMod q, ∑ u : ZMod q, ‖((g x * g (x + u) : ℝ) : ℂ) * A x u‖ :=
-          Finset.sum_le_sum fun x _ => norm_sum_le _ _
+          sum_le_sum fun x _ => norm_sum_le _ _
       _ ≤ ∑ x : ZMod q, ∑ u : ZMod q, ‖A x u‖ := by
-          refine Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun u _ => ?_
+          refine sum_le_sum fun x _ => sum_le_sum fun u _ => ?_
           rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_mul]
           have hle1 : |g x| * |g (x + u)| ≤ 1 := by
             calc |g x| * |g (x + u)| ≤ 1 * 1 := mul_le_mul (hg x) (hg (x + u)) (abs_nonneg _) zero_le_one
@@ -388,51 +388,51 @@ lemma u3_additive_energy (q : ℕ) [NeZero q] (g : ZMod q → ℝ) (ξ : ZMod q 
       Fintype.sum_prod_type _
     have hprod2 : ∑ p : ZMod q × ZMod q, ‖A p.1 p.2‖ ^ 2 = ∑ x : ZMod q, ∑ u : ZMod q, ‖A x u‖ ^ 2 :=
       Fintype.sum_prod_type _
-    have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (ZMod q × ZMod q))
+    have hcs := sum_mul_sq_le_sq_mul_sq (univ : Finset (ZMod q × ZMod q))
       (fun _ => (1 : ℝ)) (fun p => ‖A p.1 p.2‖)
-    simp only [one_mul, one_pow, Finset.sum_const, Finset.card_univ, Fintype.card_prod,
+    simp only [one_mul, one_pow, sum_const, card_univ, Fintype.card_prod,
       ZMod.card, nsmul_eq_mul, mul_one] at hcs
     rw [Nat.cast_mul, ← sq] at hcs
     rw [hprod, hprod2] at hcs
     calc S ^ 2 ≤ (∑ x : ZMod q, ∑ u : ZMod q, ‖A x u‖) ^ 2 :=
           pow_le_pow_left₀ hSnn hS_norm 2
       _ ≤ (q : ℝ) ^ 2 * ∑ x : ZMod q, ∑ u : ZMod q, ‖A x u‖ ^ 2 := hcs
-  -- Step 3: Exact identity for ∑ x u, ‖A x u‖^2 = ∑ h₁ t, ‖∑ z, g z * g (z + t) * eChar q (z * (ξ h₁ - ξ (h₁ + t)))‖^2
+  -- Step 3: Exact identity for ∑ x u, ‖A x u‖^2 = ∑ h₁ t, ‖∑ z, g z * g (z + t) * q1 q (z * (ξ h₁ - ξ (h₁ + t)))‖^2
   have hA2 : ∑ x : ZMod q, ∑ u : ZMod q, ‖A x u‖ ^ 2 =
       ∑ h₁ : ZMod q, ∑ t : ZMod q,
-        ‖∑ z : ZMod q, ((g z * g (z + t) : ℝ) : ℂ) * eChar q (z * (ξ h₁ - ξ (h₁ + t)))‖ ^ 2 := by
+        ‖∑ z : ZMod q, ((g z * g (z + t) : ℝ) : ℂ) * q1 q (z * (ξ h₁ - ξ (h₁ + t)))‖ ^ 2 := by
     have hC : ((∑ x : ZMod q, ∑ u : ZMod q, ‖A x u‖ ^ 2 : ℝ) : ℂ) =
         ((∑ h₁ : ZMod q, ∑ t : ZMod q,
-          ‖∑ z : ZMod q, ((g z * g (z + t) : ℝ) : ℂ) * eChar q (z * (ξ h₁ - ξ (h₁ + t)))‖ ^ 2 : ℝ) : ℂ) := by
+          ‖∑ z : ZMod q, ((g z * g (z + t) : ℝ) : ℂ) * q1 q (z * (ξ h₁ - ξ (h₁ + t)))‖ ^ 2 : ℝ) : ℂ) := by
       simp only [Complex.ofReal_sum, Complex.ofReal_pow]
       have hL : ∀ x u : ZMod q, ((‖A x u‖ : ℂ) ^ 2) =
           ∑ h₁ : ZMod q, ∑ t : ZMod q,
             ((g (x + h₁) * g (x + h₁ + t) : ℝ) : ℂ) *
             ((g (x + u + h₁) * g (x + u + h₁ + t) : ℝ) : ℂ) *
-            eChar q (-(u * (ξ h₁ - ξ (h₁ + t)))) := by
+            q1 q (-(u * (ξ h₁ - ξ (h₁ + t)))) := by
         intro x u
-        rw [ofReal_norm_sq]
+        rw [q5]
         dsimp only [A]
-        rw [star_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun h₁ _ => ?_
-        rw [Finset.mul_sum]
+        rw [star_sum, sum_mul]
+        refine sum_congr rfl fun h₁ _ => ?_
+        rw [mul_sum]
         calc ∑ h₂ : ZMod q,
-              ((g (x + h₁) * g (x + u + h₁) : ℝ) : ℂ) * eChar q (-(u * ξ h₁)) *
-                star (((g (x + h₂) * g (x + u + h₂) : ℝ) : ℂ) * eChar q (-(u * ξ h₂)))
+              ((g (x + h₁) * g (x + u + h₁) : ℝ) : ℂ) * q1 q (-(u * ξ h₁)) *
+                star (((g (x + h₂) * g (x + u + h₂) : ℝ) : ℂ) * q1 q (-(u * ξ h₂)))
             = ∑ t : ZMod q,
-              ((g (x + h₁) * g (x + u + h₁) : ℝ) : ℂ) * eChar q (-(u * ξ h₁)) *
-                star (((g (x + (h₁ + t)) * g (x + u + (h₁ + t)) : ℝ) : ℂ) * eChar q (-(u * ξ (h₁ + t)))) := by
+              ((g (x + h₁) * g (x + u + h₁) : ℝ) : ℂ) * q1 q (-(u * ξ h₁)) *
+                star (((g (x + (h₁ + t)) * g (x + u + (h₁ + t)) : ℝ) : ℂ) * q1 q (-(u * ξ (h₁ + t)))) := by
               exact (Equiv.sum_comp (Equiv.addLeft h₁)
-                (fun h₂ => ((g (x + h₁) * g (x + u + h₁) : ℝ) : ℂ) * eChar q (-(u * ξ h₁)) *
-                  star (((g (x + h₂) * g (x + u + h₂) : ℝ) : ℂ) * eChar q (-(u * ξ h₂))))).symm
+                (fun h₂ => ((g (x + h₁) * g (x + u + h₁) : ℝ) : ℂ) * q1 q (-(u * ξ h₁)) *
+                  star (((g (x + h₂) * g (x + u + h₂) : ℝ) : ℂ) * q1 q (-(u * ξ h₂))))).symm
           _ = ∑ t : ZMod q,
               ((g (x + h₁) * g (x + h₁ + t) : ℝ) : ℂ) *
               ((g (x + u + h₁) * g (x + u + h₁ + t) : ℝ) : ℂ) *
-              eChar q (-(u * (ξ h₁ - ξ (h₁ + t)))) := by
-              refine Finset.sum_congr rfl fun t _ => ?_
-              rw [star_mul', Complex.star_def, Complex.conj_ofReal, ← Complex.star_def, eChar_mul_conj]
+              q1 q (-(u * (ξ h₁ - ξ (h₁ + t)))) := by
+              refine sum_congr rfl fun t _ => ?_
+              rw [star_mul', Complex.star_def, Complex.conj_ofReal, ← Complex.star_def, q6]
               have harg : -(u * (ξ h₁ - ξ (h₁ + t))) = -(u * ξ h₁) + -(-(u * ξ (h₁ + t))) := by ring
-              rw [harg, eChar_add]
+              rw [harg, q4]
               have ha1 : x + (h₁ + t) = x + h₁ + t := by ring
               have ha2 : x + u + (h₁ + t) = x + u + h₁ + t := by ring
               rw [ha1, ha2]
@@ -443,130 +443,130 @@ lemma u3_additive_energy (q : ℕ) [NeZero q] (g : ZMod q → ℝ) (ξ : ZMod q 
       trans ∑ h₁ : ZMod q, ∑ t : ZMod q, ∑ x : ZMod q, ∑ u : ZMod q,
           ((g (x + h₁) * g (x + h₁ + t) : ℝ) : ℂ) *
           ((g (x + u + h₁) * g (x + u + h₁ + t) : ℝ) : ℂ) *
-          eChar q (-(u * (ξ h₁ - ξ (h₁ + t))))
-      · rw [Finset.sum_comm]
+          q1 q (-(u * (ξ h₁ - ξ (h₁ + t))))
+      · rw [sum_comm]
         calc ∑ u : ZMod q, ∑ x : ZMod q, ∑ h₁ : ZMod q, ∑ t : ZMod q,
               ((g (x + h₁) * g (x + h₁ + t) : ℝ) : ℂ) *
               ((g (x + u + h₁) * g (x + u + h₁ + t) : ℝ) : ℂ) *
-              eChar q (-(u * (ξ h₁ - ξ (h₁ + t))))
+              q1 q (-(u * (ξ h₁ - ξ (h₁ + t))))
             = ∑ u : ZMod q, ∑ h₁ : ZMod q, ∑ t : ZMod q, ∑ x : ZMod q,
               ((g (x + h₁) * g (x + h₁ + t) : ℝ) : ℂ) *
               ((g (x + u + h₁) * g (x + u + h₁ + t) : ℝ) : ℂ) *
-              eChar q (-(u * (ξ h₁ - ξ (h₁ + t)))) := by
-              refine Finset.sum_congr rfl fun u _ => ?_
-              rw [Finset.sum_comm]
-              refine Finset.sum_congr rfl fun h₁ _ => ?_
-              rw [Finset.sum_comm]
+              q1 q (-(u * (ξ h₁ - ξ (h₁ + t)))) := by
+              refine sum_congr rfl fun u _ => ?_
+              rw [sum_comm]
+              refine sum_congr rfl fun h₁ _ => ?_
+              rw [sum_comm]
           _ = ∑ h₁ : ZMod q, ∑ t : ZMod q, ∑ x : ZMod q, ∑ u : ZMod q,
               ((g (x + h₁) * g (x + h₁ + t) : ℝ) : ℂ) *
               ((g (x + u + h₁) * g (x + u + h₁ + t) : ℝ) : ℂ) *
-              eChar q (-(u * (ξ h₁ - ξ (h₁ + t)))) := by
-              rw [Finset.sum_comm]
-              refine Finset.sum_congr rfl fun h₁ _ => ?_
-              rw [Finset.sum_comm]
-              refine Finset.sum_congr rfl fun t _ => ?_
-              rw [Finset.sum_comm]
-      · refine Finset.sum_congr rfl fun h₁ _ => Finset.sum_congr rfl fun t _ => ?_
+              q1 q (-(u * (ξ h₁ - ξ (h₁ + t)))) := by
+              rw [sum_comm]
+              refine sum_congr rfl fun h₁ _ => ?_
+              rw [sum_comm]
+              refine sum_congr rfl fun t _ => ?_
+              rw [sum_comm]
+      · refine sum_congr rfl fun h₁ _ => sum_congr rfl fun t _ => ?_
         -- Reindex x -> z = x + h₁, then u -> w = z + u
-        rw [ofReal_norm_sq, star_sum, Finset.sum_mul]
+        rw [q5, star_sum, sum_mul]
         calc ∑ x : ZMod q, ∑ u : ZMod q,
               ((g (x + h₁) * g (x + h₁ + t) : ℝ) : ℂ) *
               ((g (x + u + h₁) * g (x + u + h₁ + t) : ℝ) : ℂ) *
-              eChar q (-(u * (ξ h₁ - ξ (h₁ + t))))
+              q1 q (-(u * (ξ h₁ - ξ (h₁ + t))))
             = ∑ z : ZMod q, ∑ u : ZMod q,
               ((g z * g (z + t) : ℝ) : ℂ) *
               ((g (z + u) * g (z + u + t) : ℝ) : ℂ) *
-              eChar q (-(u * (ξ h₁ - ξ (h₁ + t)))) := by
+              q1 q (-(u * (ξ h₁ - ξ (h₁ + t)))) := by
               have hcomp := Equiv.sum_comp (Equiv.addRight h₁)
                 (fun z => ∑ u : ZMod q,
                   ((g z * g (z + t) : ℝ) : ℂ) *
                   ((g (z + u) * g (z + u + t) : ℝ) : ℂ) *
-                  eChar q (-(u * (ξ h₁ - ξ (h₁ + t)))))
+                  q1 q (-(u * (ξ h₁ - ξ (h₁ + t)))))
               rw [← hcomp]
-              refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun u _ => ?_
+              refine sum_congr rfl fun x _ => sum_congr rfl fun u _ => ?_
               have h1 : x + h₁ + u = x + u + h₁ := by ring
               show ((g (x + h₁) * g (x + h₁ + t) : ℝ) : ℂ) * ((g (x + u + h₁) * g (x + u + h₁ + t) : ℝ) : ℂ) *
-                  eChar q (-(u * (ξ h₁ - ξ (h₁ + t)))) =
+                  q1 q (-(u * (ξ h₁ - ξ (h₁ + t)))) =
                 ((g (x + h₁) * g (x + h₁ + t) : ℝ) : ℂ) * ((g (x + h₁ + u) * g (x + h₁ + u + t) : ℝ) : ℂ) *
-                  eChar q (-(u * (ξ h₁ - ξ (h₁ + t))))
+                  q1 q (-(u * (ξ h₁ - ξ (h₁ + t))))
               rw [h1]
           _ = ∑ z : ZMod q,
-              ((g z * g (z + t) : ℝ) : ℂ) * eChar q (z * (ξ h₁ - ξ (h₁ + t))) *
-                ∑ w : ZMod q, star (((g w * g (w + t) : ℝ) : ℂ) * eChar q (w * (ξ h₁ - ξ (h₁ + t)))) := by
-              refine Finset.sum_congr rfl fun z _ => ?_
-              rw [Finset.mul_sum]
+              ((g z * g (z + t) : ℝ) : ℂ) * q1 q (z * (ξ h₁ - ξ (h₁ + t))) *
+                ∑ w : ZMod q, star (((g w * g (w + t) : ℝ) : ℂ) * q1 q (w * (ξ h₁ - ξ (h₁ + t)))) := by
+              refine sum_congr rfl fun z _ => ?_
+              rw [mul_sum]
               calc ∑ u : ZMod q,
                     ((g z * g (z + t) : ℝ) : ℂ) *
                     ((g (z + u) * g (z + u + t) : ℝ) : ℂ) *
-                    eChar q (-(u * (ξ h₁ - ξ (h₁ + t))))
+                    q1 q (-(u * (ξ h₁ - ξ (h₁ + t))))
                   = ∑ w : ZMod q,
                     ((g z * g (z + t) : ℝ) : ℂ) *
                     ((g w * g (w + t) : ℝ) : ℂ) *
-                    eChar q (-((w - z) * (ξ h₁ - ξ (h₁ + t)))) := by
+                    q1 q (-((w - z) * (ξ h₁ - ξ (h₁ + t)))) := by
                     have hcomp := (Equiv.sum_comp (Equiv.addLeft z)
                       (fun w => ((g z * g (z + t) : ℝ) : ℂ) *
                         ((g w * g (w + t) : ℝ) : ℂ) *
-                        eChar q (-((w - z) * (ξ h₁ - ξ (h₁ + t)))))).symm
+                        q1 q (-((w - z) * (ξ h₁ - ξ (h₁ + t)))))).symm
                     rw [hcomp]
-                    refine Finset.sum_congr rfl fun u _ => ?_
+                    refine sum_congr rfl fun u _ => ?_
                     simp
                 _ = ∑ w : ZMod q,
-                    ((g z * g (z + t) : ℝ) : ℂ) * eChar q (z * (ξ h₁ - ξ (h₁ + t))) *
-                      star (((g w * g (w + t) : ℝ) : ℂ) * eChar q (w * (ξ h₁ - ξ (h₁ + t)))) := by
-                    refine Finset.sum_congr rfl fun w _ => ?_
-                    rw [star_mul', Complex.star_def, Complex.conj_ofReal, ← Complex.star_def, eChar_mul_conj]
+                    ((g z * g (z + t) : ℝ) : ℂ) * q1 q (z * (ξ h₁ - ξ (h₁ + t))) *
+                      star (((g w * g (w + t) : ℝ) : ℂ) * q1 q (w * (ξ h₁ - ξ (h₁ + t)))) := by
+                    refine sum_congr rfl fun w _ => ?_
+                    rw [star_mul', Complex.star_def, Complex.conj_ofReal, ← Complex.star_def, q6]
                     have harg : -((w - z) * (ξ h₁ - ξ (h₁ + t))) =
                         z * (ξ h₁ - ξ (h₁ + t)) + -(w * (ξ h₁ - ξ (h₁ + t))) := by ring
-                    rw [harg, eChar_add]
+                    rw [harg, q4]
                     ring
     exact Complex.ofReal_injective hC
   -- Step 4: Group by (t, s) with N(t, s) = #{h₁ : ξ h₁ - ξ (h₁ + t) = s}
   let N (t s : ZMod q) : ℕ :=
-    ((Finset.univ : Finset (ZMod q)).filter (fun h₁ => ξ h₁ - ξ (h₁ + t) = s)).card
+    ((univ : Finset (ZMod q)).filter (fun h₁ => ξ h₁ - ξ (h₁ + t) = s)).card
   let G (t s : ZMod q) : ℝ :=
-    ‖∑ z : ZMod q, ((g z * g (z + t) : ℝ) : ℂ) * eChar q (z * s)‖ ^ 2
+    ‖∑ z : ZMod q, ((g z * g (z + t) : ℝ) : ℂ) * q1 q (z * s)‖ ^ 2
   have hgroup : ∑ h₁ : ZMod q, ∑ t : ZMod q, G t (ξ h₁ - ξ (h₁ + t)) =
       ∑ t : ZMod q, ∑ s : ZMod q, (N t s : ℝ) * G t s := by
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun t _ => ?_
+    rw [sum_comm]
+    refine sum_congr rfl fun t _ => ?_
     calc ∑ h₁ : ZMod q, G t (ξ h₁ - ξ (h₁ + t))
-        = ∑ s : ZMod q, ∑ h₁ ∈ (Finset.univ : Finset (ZMod q)).filter (fun h₁ => ξ h₁ - ξ (h₁ + t) = s),
+        = ∑ s : ZMod q, ∑ h₁ ∈ (univ : Finset (ZMod q)).filter (fun h₁ => ξ h₁ - ξ (h₁ + t) = s),
             G t (ξ h₁ - ξ (h₁ + t)) := by
           symm
-          exact Finset.sum_fiberwise_of_maps_to (fun _ _ => Finset.mem_univ _) _
+          exact sum_fiberwise_of_maps_to (fun _ _ => mem_univ _) _
       _ = ∑ s : ZMod q, (N t s : ℝ) * G t s := by
-          refine Finset.sum_congr rfl fun s _ => ?_
-          calc ∑ h₁ ∈ (Finset.univ : Finset (ZMod q)).filter (fun h₁ => ξ h₁ - ξ (h₁ + t) = s),
+          refine sum_congr rfl fun s _ => ?_
+          calc ∑ h₁ ∈ (univ : Finset (ZMod q)).filter (fun h₁ => ξ h₁ - ξ (h₁ + t) = s),
                 G t (ξ h₁ - ξ (h₁ + t))
-              = ∑ _h₁ ∈ (Finset.univ : Finset (ZMod q)).filter (fun h₁ => ξ h₁ - ξ (h₁ + t) = s),
+              = ∑ _h₁ ∈ (univ : Finset (ZMod q)).filter (fun h₁ => ξ h₁ - ξ (h₁ + t) = s),
                 G t s := by
-                refine Finset.sum_congr rfl fun h₁ hh => ?_
-                rw [(Finset.mem_filter.mp hh).2]
+                refine sum_congr rfl fun h₁ hh => ?_
+                rw [(mem_filter.mp hh).2]
             _ = (N t s : ℝ) * G t s := by simp [N]
   -- Step 5: Cauchy-Schwarz #2 over (t, s)
   have hCS2 : (∑ t : ZMod q, ∑ s : ZMod q, (N t s : ℝ) * G t s) ^ 2 ≤
       (∑ t : ZMod q, ∑ s : ZMod q, (N t s : ℝ) ^ 2) *
       (∑ t : ZMod q, ∑ s : ZMod q, (G t s) ^ 2) := by
-    have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (ZMod q × ZMod q))
+    have hcs := sum_mul_sq_le_sq_mul_sq (univ : Finset (ZMod q × ZMod q))
       (fun p => (N p.1 p.2 : ℝ)) (fun p => G p.1 p.2)
     simpa only [Fintype.sum_prod_type] using hcs
   -- Step 6: ∑ t s, (G t s)^2 ≤ q^5
   have hG4 : ∑ t : ZMod q, ∑ s : ZMod q, (G t s) ^ 2 ≤ (q : ℝ) ^ 5 := by
     calc ∑ t : ZMod q, ∑ s : ZMod q, (G t s) ^ 2
         ≤ ∑ _t : ZMod q, (q : ℝ) ^ 4 := by
-          refine Finset.sum_le_sum fun t _ => ?_
+          refine sum_le_sum fun t _ => ?_
           have hgt : ∀ z, |g z * g (z + t)| ≤ 1 := fun z => by
             rw [abs_mul]
             calc |g z| * |g (z + t)| ≤ 1 * 1 := mul_le_mul (hg z) (hg (z + t)) (abs_nonneg _) zero_le_one
               _ = 1 := one_mul 1
-          have hGmax : ∀ s, G t s ≤ (q : ℝ) ^ 2 := fun s => fourier_sq_le_sq_card q (fun z => g z * g (z + t)) hgt s
+          have hGmax : ∀ s, G t s ≤ (q : ℝ) ^ 2 := fun s => q13 q (fun z => g z * g (z + t)) hgt s
           have hGsum : ∑ s : ZMod q, G t s ≤ (q : ℝ) ^ 2 := by
             dsimp only [G]
-            rw [parseval_zmod]
+            rw [q10]
             have h1 : ∑ z : ZMod q, (g z * g (z + t)) ^ 2 ≤ (q : ℝ) := by
               calc ∑ z : ZMod q, (g z * g (z + t)) ^ 2
                   ≤ ∑ _z : ZMod q, (1 : ℝ) := by
-                    refine Finset.sum_le_sum fun z _ => ?_
+                    refine sum_le_sum fun z _ => ?_
                     have h : |g z * g (z + t)| ^ 2 ≤ (1 : ℝ) ^ 2 :=
                       pow_le_pow_left₀ (abs_nonneg _) (hgt z) 2
                     simpa [sq_abs] using h
@@ -574,16 +574,16 @@ lemma u3_additive_energy (q : ℕ) [NeZero q] (g : ZMod q → ℝ) (ξ : ZMod q 
             nlinarith
           calc ∑ s : ZMod q, (G t s) ^ 2
               ≤ ∑ s : ZMod q, (q : ℝ) ^ 2 * G t s := by
-                refine Finset.sum_le_sum fun s _ => ?_
+                refine sum_le_sum fun s _ => ?_
                 have hnn : 0 ≤ G t s := sq_nonneg _
                 rw [sq]
                 exact mul_le_mul_of_nonneg_right (hGmax s) hnn
-            _ = (q : ℝ) ^ 2 * ∑ s : ZMod q, G t s := by rw [← Finset.mul_sum]
+            _ = (q : ℝ) ^ 2 * ∑ s : ZMod q, G t s := by rw [← mul_sum]
             _ ≤ (q : ℝ) ^ 2 * (q : ℝ) ^ 2 := mul_le_mul_of_nonneg_left hGsum (sq_nonneg _)
             _ = (q : ℝ) ^ 4 := by ring
       _ = (q : ℝ) ^ 5 := by simp [ZMod.card]; ring
   -- Step 7: ∑ t s, (N t s)^2 = E(ξ)
-  let E : ℕ := ((Finset.univ : Finset (ZMod q × ZMod q × ZMod q × ZMod q)).filter
+  let E : ℕ := ((univ : Finset (ZMod q × ZMod q × ZMod q × ZMod q)).filter
     (fun r => r.1 + r.2.1 = r.2.2.1 + r.2.2.2 ∧
       ξ r.1 + ξ r.2.1 = ξ r.2.2.1 + ξ r.2.2.2)).card
   have hN2_eq : ∑ t : ZMod q, ∑ s : ZMod q, (N t s : ℝ) ^ 2 = (E : ℝ) := by
@@ -591,57 +591,57 @@ lemma u3_additive_energy (q : ℕ) [NeZero q] (g : ZMod q → ℝ) (ξ : ZMod q 
       exact_mod_cast hNat
     -- Bijection between {(t, h₁, h₂) : ξ h₁ - ξ (h₁ + t) = ξ h₂ - ξ (h₂ + t)} and E
     let Tset : Finset (ZMod q × ZMod q × ZMod q) :=
-      Finset.univ.filter (fun p => ξ p.2.1 - ξ (p.2.1 + p.1) = ξ p.2.2 - ξ (p.2.2 + p.1))
+      univ.filter (fun p => ξ p.2.1 - ξ (p.2.1 + p.1) = ξ p.2.2 - ξ (p.2.2 + p.1))
     have hLHS : ∑ t : ZMod q, ∑ s : ZMod q, (N t s) ^ 2 = Tset.card := by
       have h1 : ∀ t : ZMod q, ∑ s : ZMod q, (N t s) ^ 2 =
-          ((Finset.univ : Finset (ZMod q × ZMod q)).filter
+          ((univ : Finset (ZMod q × ZMod q)).filter
             (fun p => ξ p.1 - ξ (p.1 + t) = ξ p.2 - ξ (p.2 + t))).card := by
         intro t
-        have hfib : ((Finset.univ : Finset (ZMod q × ZMod q)).filter
+        have hfib : ((univ : Finset (ZMod q × ZMod q)).filter
             (fun p => ξ p.1 - ξ (p.1 + t) = ξ p.2 - ξ (p.2 + t))).card =
-          ∑ s : ZMod q, (((Finset.univ : Finset (ZMod q × ZMod q)).filter
+          ∑ s : ZMod q, (((univ : Finset (ZMod q × ZMod q)).filter
             (fun p => ξ p.1 - ξ (p.1 + t) = ξ p.2 - ξ (p.2 + t))).filter
             (fun p => ξ p.1 - ξ (p.1 + t) = s)).card := by
-          exact Finset.card_eq_sum_card_fiberwise (fun _ _ => Finset.mem_univ _)
+          exact card_eq_sum_card_fiberwise (fun _ _ => mem_univ _)
         rw [hfib]
-        refine Finset.sum_congr rfl fun s _ => ?_
-        let Fts := (Finset.univ : Finset (ZMod q)).filter (fun h => ξ h - ξ (h + t) = s)
-        have hprod : (((Finset.univ : Finset (ZMod q × ZMod q)).filter
+        refine sum_congr rfl fun s _ => ?_
+        let Fts := (univ : Finset (ZMod q)).filter (fun h => ξ h - ξ (h + t) = s)
+        have hprod : (((univ : Finset (ZMod q × ZMod q)).filter
             (fun p => ξ p.1 - ξ (p.1 + t) = ξ p.2 - ξ (p.2 + t))).filter
             (fun p => ξ p.1 - ξ (p.1 + t) = s)) = Fts ×ˢ Fts := by
           ext ⟨h₁, h₂⟩
-          simp only [Fts, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product]
+          simp only [Fts, mem_filter, mem_univ, true_and, mem_product]
           constructor
           · rintro ⟨heq, hs⟩
             exact ⟨hs, heq.symm.trans hs⟩
           · rintro ⟨h1s, h2s⟩
             exact ⟨h1s.trans h2s.symm, h1s⟩
-        rw [hprod, Finset.card_product, sq]
+        rw [hprod, card_product, sq]
       simp_rw [h1]
       have hfib2 : Tset.card = ∑ t : ZMod q, (Tset.filter (fun p => p.1 = t)).card := by
-        exact Finset.card_eq_sum_card_fiberwise (fun _ _ => Finset.mem_univ _)
+        exact card_eq_sum_card_fiberwise (fun _ _ => mem_univ _)
       rw [hfib2]
-      refine Finset.sum_congr rfl fun t _ => ?_
-      refine Finset.card_bij (fun p _ => (t, p.1, p.2)) ?_ ?_ ?_
+      refine sum_congr rfl fun t _ => ?_
+      refine card_bij (fun p _ => (t, p.1, p.2)) ?_ ?_ ?_
       · intro p hp
-        simp only [Tset, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
+        simp only [Tset, mem_filter, mem_univ, true_and] at hp ⊢
         exact ⟨hp, trivial⟩
       · intro p₁ _ p₂ _ heq
         simp only [Prod.mk.injEq] at heq
         exact Prod.ext heq.2.1 heq.2.2
       · intro p hp
-        simp only [Tset, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+        simp only [Tset, mem_filter, mem_univ, true_and] at hp
         rcases p with ⟨t', h₁, h₂⟩
         dsimp only at hp
         obtain ⟨hp1, rfl⟩ := hp
         refine ⟨(h₁, h₂), ?_, rfl⟩
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [mem_filter, mem_univ, true_and]
         exact hp1
     rw [hLHS]
     -- Bijection Tset ≃ E via (t, h₁, h₂) ↦ (h₁, h₂ + t, h₂, h₁ + t)
-    refine Finset.card_bij (fun p _ => (p.2.1, p.2.2 + p.1, p.2.2, p.2.1 + p.1)) ?_ ?_ ?_
+    refine card_bij (fun p _ => (p.2.1, p.2.2 + p.1, p.2.2, p.2.1 + p.1)) ?_ ?_ ?_
     · intro p hp
-      simp only [Tset, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
+      simp only [Tset, mem_filter, mem_univ, true_and] at hp ⊢
       refine ⟨by ring, ?_⟩
       linear_combination hp
     · intro p₁ _ p₂ _ heq
@@ -654,11 +654,11 @@ lemma u3_additive_energy (q : ℕ) [NeZero q] (g : ZMod q → ℝ) (ξ : ZMod q 
       subst ht'
       rfl
     · intro r hr
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
+      simp only [mem_filter, mem_univ, true_and] at hr
       rcases r with ⟨a, b, c, d⟩
       dsimp only at hr
       refine ⟨(d - a, a, c), ?_, ?_⟩
-      · simp only [Tset, Finset.mem_filter, Finset.mem_univ, true_and]
+      · simp only [Tset, mem_filter, mem_univ, true_and]
         have hcb : c + (d - a) = b := by linear_combination -hr.1
         have had : a + (d - a) = d := by ring
         rw [had, hcb]
@@ -695,7 +695,7 @@ lemma u3_additive_energy (q : ℕ) [NeZero q] (g : ZMod q → ℝ) (ξ : ZMod q 
       _ ≤ (q : ℝ) ^ 9 * (E : ℝ) := hS4
   exact le_of_mul_le_mul_left hmul (pow_pos hqpos 9)
 
-lemma u4_parseval_extract (q : ℕ) [NeZero q] (f : ZMod q → ℝ) (hf : ∀ x, |f x| ≤ 1) :
+lemma q15 (q : ℕ) [NeZero q] (f : ZMod q → ℝ) (hf : ∀ x, |f x| ≤ 1) :
     ∃ ξ : ZMod q → ZMod q → ZMod q,
       ∑ h₁ : ZMod q, ∑ h₂ : ZMod q, ∑ h₃ : ZMod q, ∑ h₄ : ZMod q, ∑ x : ZMod q,
         (f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂)) *
@@ -704,7 +704,7 @@ lemma u4_parseval_extract (q : ℕ) [NeZero q] (f : ZMod q → ℝ) (hf : ∀ x,
         (f (x + h₃ + h₄) * f (x + h₁ + h₃ + h₄) * f (x + h₂ + h₃ + h₄) * f (x + h₁ + h₂ + h₃ + h₄))) ≤
       (q : ℝ) * ∑ h₁ : ZMod q, ∑ h₂ : ZMod q,
         ‖∑ x : ZMod q, ((f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) : ℝ) : ℂ) *
-          eChar q (x * ξ h₁ h₂)‖ ^ 2 := by
+          q1 q (x * ξ h₁ h₂)‖ ^ 2 := by
   have hex : ∀ h₁ h₂ : ZMod q, ∃ r₀ : ZMod q,
       ∑ h₃ : ZMod q, ∑ h₄ : ZMod q, ∑ x : ZMod q,
         (f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂)) *
@@ -712,7 +712,7 @@ lemma u4_parseval_extract (q : ℕ) [NeZero q] (f : ZMod q → ℝ) (hf : ∀ x,
         ((f (x + h₄) * f (x + h₁ + h₄) * f (x + h₂ + h₄) * f (x + h₁ + h₂ + h₄)) *
         (f (x + h₃ + h₄) * f (x + h₁ + h₃ + h₄) * f (x + h₂ + h₃ + h₄) * f (x + h₁ + h₂ + h₃ + h₄))) ≤
       (q : ℝ) * ‖∑ x : ZMod q, ((f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) : ℝ) : ℂ) *
-        eChar q (x * r₀)‖ ^ 2 := by
+        q1 q (x * r₀)‖ ^ 2 := by
     intro h₁ h₂
     let g : ZMod q → ℝ := fun x => f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂)
     have hg : ∀ x, |g x| ≤ 1 := fun x => by
@@ -731,7 +731,7 @@ lemma u4_parseval_extract (q : ℕ) [NeZero q] (f : ZMod q → ℝ) (hf : ∀ x,
       calc |f x| * |f (x + h₁)| * |f (x + h₂)| * |f (x + h₁ + h₂)| ≤ 1 * 1 :=
             mul_le_mul hb h4 (abs_nonneg _) zero_le_one
         _ = 1 := one_mul 1
-    obtain ⟨r₀, hr₀⟩ := u2_parseval_extract q g hg
+    obtain ⟨r₀, hr₀⟩ := q12 q g hg
     refine ⟨r₀, ?_⟩
     have hEq : (∑ h₃ : ZMod q, ∑ h₄ : ZMod q, ∑ x : ZMod q,
         (f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂)) *
@@ -739,7 +739,7 @@ lemma u4_parseval_extract (q : ℕ) [NeZero q] (f : ZMod q → ℝ) (hf : ∀ x,
         ((f (x + h₄) * f (x + h₁ + h₄) * f (x + h₂ + h₄) * f (x + h₁ + h₂ + h₄)) *
         (f (x + h₃ + h₄) * f (x + h₁ + h₃ + h₄) * f (x + h₂ + h₃ + h₄) * f (x + h₁ + h₂ + h₃ + h₄)))) =
       ∑ h₃ : ZMod q, ∑ h₄ : ZMod q, ∑ x : ZMod q, g x * g (x + h₃) * g (x + h₄) * g (x + h₃ + h₄) := by
-      refine Finset.sum_congr rfl fun h₃ _ => Finset.sum_congr rfl fun h₄ _ => Finset.sum_congr rfl fun x _ => ?_
+      refine sum_congr rfl fun h₃ _ => sum_congr rfl fun h₄ _ => sum_congr rfl fun x _ => ?_
       dsimp only [g]
       have s9 : x + h₃ + h₄ + h₁ + h₂ = x + h₁ + h₂ + h₃ + h₄ := by ring
       have s6 : x + h₄ + h₁ + h₂ = x + h₁ + h₂ + h₄ := by ring
@@ -756,29 +756,29 @@ lemma u4_parseval_extract (q : ℕ) [NeZero q] (f : ZMod q → ℝ) (hf : ∀ x,
     exact hr₀
   choose ξ hξ using hex
   refine ⟨ξ, ?_⟩
-  rw [Finset.mul_sum]
-  refine Finset.sum_le_sum fun h₁ _ => ?_
-  rw [Finset.mul_sum]
-  exact Finset.sum_le_sum fun h₂ _ => hξ h₁ h₂
+  rw [mul_sum]
+  refine sum_le_sum fun h₁ _ => ?_
+  rw [mul_sum]
+  exact sum_le_sum fun h₂ _ => hξ h₁ h₂
 
-lemma u4_additive_energy (q : ℕ) [NeZero q] (f : ZMod q → ℝ) (ξ : ZMod q → ZMod q → ZMod q) {η : ℝ}
+lemma q16 (q : ℕ) [NeZero q] (f : ZMod q → ℝ) (ξ : ZMod q → ZMod q → ZMod q) {η : ℝ}
     (hf : ∀ x, |f x| ≤ 1) (hη : 0 ≤ η)
     (hS : (q : ℝ) ^ 4 * η ≤
       ∑ h₁ : ZMod q, ∑ h₂ : ZMod q,
         ‖∑ x : ZMod q, ((f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) : ℝ) : ℂ) *
-          eChar q (x * ξ h₁ h₂)‖ ^ 2) :
+          q1 q (x * ξ h₁ h₂)‖ ^ 2) :
     (q : ℝ) ^ 4 * η ^ 4 ≤
       ∑ h₁ : ZMod q,
-        ((((Finset.univ : Finset (ZMod q × ZMod q × ZMod q × ZMod q)).filter
+        ((((univ : Finset (ZMod q × ZMod q × ZMod q × ZMod q)).filter
           (fun r => r.1 + r.2.1 = r.2.2.1 + r.2.2.2 ∧
             ξ h₁ r.1 + ξ h₁ r.2.1 = ξ h₁ r.2.2.1 + ξ h₁ r.2.2.2)).card : ℕ) : ℝ) := by
   classical
   have hqpos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr (NeZero.pos q)
   let S (h₁ : ZMod q) : ℝ :=
     ∑ h₂ : ZMod q, ‖∑ x : ZMod q, ((f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) : ℝ) : ℂ) *
-      eChar q (x * ξ h₁ h₂)‖ ^ 2
+      q1 q (x * ξ h₁ h₂)‖ ^ 2
   let E (h₁ : ZMod q) : ℝ :=
-    ((((Finset.univ : Finset (ZMod q × ZMod q × ZMod q × ZMod q)).filter
+    ((((univ : Finset (ZMod q × ZMod q × ZMod q × ZMod q)).filter
       (fun r => r.1 + r.2.1 = r.2.2.1 + r.2.2.2 ∧
         ξ h₁ r.1 + ξ h₁ r.2.1 = ξ h₁ r.2.2.1 + ξ h₁ r.2.2.2)).card : ℕ) : ℝ)
   have hfiber : ∀ h₁ : ZMod q, (S h₁) ^ 4 ≤ (q : ℝ) ^ 9 * E h₁ := by
@@ -789,38 +789,38 @@ lemma u4_additive_energy (q : ℕ) [NeZero q] (f : ZMod q → ℝ) (ξ : ZMod q 
       rw [abs_mul]
       calc |f x| * |f (x + h₁)| ≤ 1 * 1 := mul_le_mul (hf x) (hf (x + h₁)) (abs_nonneg _) zero_le_one
         _ = 1 := one_mul 1
-    have hSeq : S h₁ = ∑ h₂ : ZMod q, ‖∑ x : ZMod q, ((g x * g (x + h₂) : ℝ) : ℂ) * eChar q (x * ξ h₁ h₂)‖ ^ 2 := by
+    have hSeq : S h₁ = ∑ h₂ : ZMod q, ‖∑ x : ZMod q, ((g x * g (x + h₂) : ℝ) : ℂ) * q1 q (x * ξ h₁ h₂)‖ ^ 2 := by
       dsimp only [S, g]
-      refine Finset.sum_congr rfl fun h₂ _ => ?_
+      refine sum_congr rfl fun h₂ _ => ?_
       congr 2
-      refine Finset.sum_congr rfl fun x _ => ?_
+      refine sum_congr rfl fun x _ => ?_
       have hs : x + h₂ + h₁ = x + h₁ + h₂ := by ring
       rw [hs]
       congr 1
       push_cast
       ring
-    have hSn : 0 ≤ S h₁ := Finset.sum_nonneg fun _ _ => sq_nonneg _
+    have hSn : 0 ≤ S h₁ := sum_nonneg fun _ _ => sq_nonneg _
     let η₁ : ℝ := S h₁ / (q : ℝ) ^ 3
     have hη₁ : 0 ≤ η₁ := div_nonneg hSn (by positivity)
     have hbound : (q : ℝ) ^ 3 * η₁ ≤
-        ∑ h₂ : ZMod q, ‖∑ x : ZMod q, ((g x * g (x + h₂) : ℝ) : ℂ) * eChar q (x * ξ h₁ h₂)‖ ^ 2 := by
+        ∑ h₂ : ZMod q, ‖∑ x : ZMod q, ((g x * g (x + h₂) : ℝ) : ℂ) * q1 q (x * ξ h₁ h₂)‖ ^ 2 := by
       rw [← hSeq]
       dsimp only [η₁]
       field_simp [hqpos.ne']
       exact le_rfl
-    have hE := u3_additive_energy q g (ξ h₁) hg hη₁ hbound
+    have hE := q14 q g (ξ h₁) hg hη₁ hbound
     have hcalc : (S h₁) ^ 4 = (q : ℝ) ^ 9 * ((q : ℝ) ^ 3 * η₁ ^ 4) := by
       dsimp only [η₁]
       field_simp [hqpos.ne']
     rw [hcalc]
     exact mul_le_mul_of_nonneg_left hE (by positivity)
   have hCS_a : (∑ h₁ : ZMod q, S h₁) ^ 2 ≤ (q : ℝ) * ∑ h₁ : ZMod q, (S h₁) ^ 2 := by
-    have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (ZMod q)) (fun _ => (1 : ℝ)) S
+    have hcs := sum_mul_sq_le_sq_mul_sq (univ : Finset (ZMod q)) (fun _ => (1 : ℝ)) S
     simpa [ZMod.card] using hcs
   have hCS_b : (∑ h₁ : ZMod q, (S h₁) ^ 2) ^ 2 ≤ (q : ℝ) * ∑ h₁ : ZMod q, ((S h₁) ^ 2) ^ 2 := by
-    have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (ZMod q)) (fun _ => (1 : ℝ)) (fun h₁ => (S h₁) ^ 2)
+    have hcs := sum_mul_sq_le_sq_mul_sq (univ : Finset (ZMod q)) (fun _ => (1 : ℝ)) (fun h₁ => (S h₁) ^ 2)
     simpa [ZMod.card] using hcs
-  have hsum_nn : 0 ≤ ∑ h₁ : ZMod q, S h₁ := Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hsum_nn : 0 ≤ ∑ h₁ : ZMod q, S h₁ := sum_nonneg fun _ _ => sum_nonneg fun _ _ => sq_nonneg _
   have hpow4 : (∑ h₁ : ZMod q, S h₁) ^ 4 ≤ (q : ℝ) ^ 3 * ∑ h₁ : ZMod q, (S h₁) ^ 4 := by
     have h1 := pow_le_pow_left₀ (sq_nonneg _) hCS_a 2
     have hL : ((∑ h₁ : ZMod q, S h₁) ^ 2) ^ 2 = (∑ h₁ : ZMod q, S h₁) ^ 4 := by ring
@@ -839,11 +839,11 @@ lemma u4_additive_energy (q : ℕ) [NeZero q] (f : ZMod q → ℝ) (ξ : ZMod q 
       _ ≤ (∑ h₁ : ZMod q, S h₁) ^ 4 := pow_le_pow_left₀ (by positivity) hS 4
       _ ≤ (q : ℝ) ^ 3 * ∑ h₁ : ZMod q, (S h₁) ^ 4 := hpow4
       _ ≤ (q : ℝ) ^ 3 * ∑ h₁ : ZMod q, (q : ℝ) ^ 9 * E h₁ :=
-          mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun h₁ _ => hfiber h₁) (by positivity)
-      _ = (q : ℝ) ^ 12 * ∑ h₁ : ZMod q, E h₁ := by rw [← Finset.mul_sum]; ring
+          mul_le_mul_of_nonneg_left (sum_le_sum fun h₁ _ => hfiber h₁) (by positivity)
+      _ = (q : ℝ) ^ 12 * ∑ h₁ : ZMod q, E h₁ := by rw [← mul_sum]; ring
   exact le_of_mul_le_mul_left hfinal (pow_pos hqpos 12)
 
-lemma u4_parseval_and_energy_poly (q : ℕ) [NeZero q] (f : ZMod q → ℝ) (hf : ∀ x, |f x| ≤ 1) :
+lemma q17 (q : ℕ) [NeZero q] (f : ZMod q → ℝ) (hf : ∀ x, |f x| ≤ 1) :
     ∃ ξ : ZMod q → ZMod q → ZMod q,
       (∑ h₁ : ZMod q, ∑ h₂ : ZMod q, ∑ h₃ : ZMod q, ∑ h₄ : ZMod q, ∑ x : ZMod q,
         (f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂)) *
@@ -852,34 +852,34 @@ lemma u4_parseval_and_energy_poly (q : ℕ) [NeZero q] (f : ZMod q → ℝ) (hf 
         (f (x + h₃ + h₄) * f (x + h₁ + h₃ + h₄) * f (x + h₂ + h₃ + h₄) * f (x + h₁ + h₂ + h₃ + h₄)))) ≤
       (q : ℝ) * ∑ h₁ : ZMod q, ∑ h₂ : ZMod q,
         ‖∑ x : ZMod q, ((f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) : ℝ) : ℂ) *
-          eChar q (x * ξ h₁ h₂)‖ ^ 2 ∧
+          q1 q (x * ξ h₁ h₂)‖ ^ 2 ∧
       (∑ h₁ : ZMod q, ∑ h₂ : ZMod q,
         ‖∑ x : ZMod q, ((f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) : ℝ) : ℂ) *
-          eChar q (x * ξ h₁ h₂)‖ ^ 2) ^ 4 ≤
+          q1 q (x * ξ h₁ h₂)‖ ^ 2) ^ 4 ≤
       (q : ℝ) ^ 12 *
         ∑ h₁ : ZMod q,
-          ((((Finset.univ : Finset (ZMod q × ZMod q × ZMod q × ZMod q)).filter
+          ((((univ : Finset (ZMod q × ZMod q × ZMod q × ZMod q)).filter
             (fun r => r.1 + r.2.1 = r.2.2.1 + r.2.2.2 ∧
               ξ h₁ r.1 + ξ h₁ r.2.1 = ξ h₁ r.2.2.1 + ξ h₁ r.2.2.2)).card : ℕ) : ℝ) := by
   have hqpos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr (NeZero.pos q)
-  obtain ⟨ξ, hξ⟩ := u4_parseval_extract q f hf
+  obtain ⟨ξ, hξ⟩ := q15 q f hf
   refine ⟨ξ, hξ, ?_⟩
   let S : ℝ := ∑ h₁ : ZMod q, ∑ h₂ : ZMod q,
-    ‖∑ x : ZMod q, ((f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) : ℝ) : ℂ) * eChar q (x * ξ h₁ h₂)‖ ^ 2
-  have hSnn : 0 ≤ S := Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+    ‖∑ x : ZMod q, ((f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) : ℝ) : ℂ) * q1 q (x * ξ h₁ h₂)‖ ^ 2
+  have hSnn : 0 ≤ S := sum_nonneg fun _ _ => sum_nonneg fun _ _ => sq_nonneg _
   let η : ℝ := S / (q : ℝ) ^ 4
   have hη : 0 ≤ η := div_nonneg hSnn (by positivity)
   have hbound : (q : ℝ) ^ 4 * η ≤ S := by
     dsimp only [η]; field_simp [hqpos.ne']; exact le_rfl
-  have hE := u4_additive_energy q f ξ hf hη hbound
+  have hE := q16 q f ξ hf hη hbound
   have hcalc : S ^ 4 = (q : ℝ) ^ 12 * ((q : ℝ) ^ 4 * η ^ 4) := by
     dsimp only [η]; field_simp [hqpos.ne']
   rw [show (∑ h₁ : ZMod q, ∑ h₂ : ZMod q,
-    ‖∑ x : ZMod q, ((f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) : ℝ) : ℂ) * eChar q (x * ξ h₁ h₂)‖ ^ 2) ^ 4 = S ^ 4 from rfl, hcalc]
+    ‖∑ x : ZMod q, ((f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) : ℝ) : ℂ) * q1 q (x * ξ h₁ h₂)‖ ^ 2) ^ 4 = S ^ 4 from rfl, hcalc]
   exact mul_le_mul_of_nonneg_left hE (by positivity)
 
 end GowersEngine
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R1_H1_R2_H2_R2_H2_R1.H3 := by
   intro p _ f hf
-  exact GowersEngine.u4_parseval_and_energy_poly p f hf
+  exact GowersEngine.q17 p f hf

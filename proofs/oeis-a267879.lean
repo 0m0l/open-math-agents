@@ -17,38 +17,38 @@ open OMA.S_oeis_a267879
 lemma s1 (x : ℤ) : state 233 1 x = decide (x ≠ -1 ∧ x ≠ 0 ∧ x ≠ 1) := by
   show step 233 (state 233 0) x = _
   simp only [step, state]
-  (rcases (show x ≤ -4 ∨ x = -3 ∨ x = -2 ∨ x = -1 ∨ x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 ∨ 4 ≤ x by omega)
-     with h|h|h|h|h|h|h|h|h <;>
-   first
-   | (subst h; decide)
-   | (simp (disch := omega) only [decide_eq_true, decide_eq_false]; decide))
+  by_cases h : -3 ≤ x ∧ x ≤ 3
+  · obtain ⟨h1, h2⟩ := h
+    interval_cases x <;> decide
+  · simp (disch := omega) only [decide_eq_true, decide_eq_false]
+    decide
 
 lemma s2 (x : ℤ) : state 233 2 x = decide (x ≠ -1 ∧ x ≠ 1) := by
   show step 233 (state 233 1) x = _
   simp only [step, s1]
-  (rcases (show x ≤ -4 ∨ x = -3 ∨ x = -2 ∨ x = -1 ∨ x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 ∨ 4 ≤ x by omega)
-     with h|h|h|h|h|h|h|h|h <;>
-   first
-   | (subst h; decide)
-   | (simp (disch := omega) only [decide_eq_true, decide_eq_false]; decide))
+  by_cases h : -3 ≤ x ∧ x ≤ 3
+  · obtain ⟨h1, h2⟩ := h
+    interval_cases x <;> decide
+  · simp (disch := omega) only [decide_eq_true, decide_eq_false]
+    decide
 
 lemma s3 (x : ℤ) : state 233 3 x = decide (x ≠ 0) := by
   show step 233 (state 233 2) x = _
   simp only [step, s2]
-  (rcases (show x ≤ -4 ∨ x = -3 ∨ x = -2 ∨ x = -1 ∨ x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 ∨ 4 ≤ x by omega)
-     with h|h|h|h|h|h|h|h|h <;>
-   first
-   | (subst h; decide)
-   | (simp (disch := omega) only [decide_eq_true, decide_eq_false]; decide))
+  by_cases h : -3 ≤ x ∧ x ≤ 3
+  · obtain ⟨h1, h2⟩ := h
+    interval_cases x <;> decide
+  · simp (disch := omega) only [decide_eq_true, decide_eq_false]
+    decide
 
 lemma s4 (x : ℤ) : state 233 4 x = true := by
   show step 233 (state 233 3) x = _
   simp only [step, s3]
-  (rcases (show x ≤ -4 ∨ x = -3 ∨ x = -2 ∨ x = -1 ∨ x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 ∨ 4 ≤ x by omega)
-     with h|h|h|h|h|h|h|h|h <;>
-   first
-   | (subst h; decide)
-   | (simp (disch := omega) only [decide_eq_true, decide_eq_false]; decide))
+  by_cases h : -3 ≤ x ∧ x ≤ 3
+  · obtain ⟨h1, h2⟩ := h
+    interval_cases x <;> decide
+  · simp (disch := omega) only [decide_eq_true, decide_eq_false]
+    decide
 
 lemma sge (n : ℕ) (x : ℤ) : state 233 (n + 4) x = true := by
   induction n generalizing x with

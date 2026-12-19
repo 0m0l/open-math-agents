@@ -40,85 +40,6 @@ lemma PolyFrom.mono {d a d' a' : ℕ} {u : ℕ → ℤ} (h : PolyFrom d a u) (hd
   rw [add_comm, Function.iterate_add_apply]
   exact fwdDiff_iter_vanish (fun m hm' => h m hm') e m (by omega)
 
-/-- **A sequence whose `d`-th difference vanishes is a polynomial.** If the `d`-th forward
-difference of `n ↦ u (n + c)` vanishes from `a` on, then `u` agrees with a polynomial of degree
-less than `d` from `a + c` on (Newton's forward difference formula). -/
-theorem PolyFrom.exists_poly {d a : ℕ} (c : ℕ) {u : ℕ → ℤ} (h : PolyFrom d a (fun n => u (n + c))) :
-    ∃ P : Polynomial ℚ, P.degree < d ∧ ∀ n, a + c ≤ n → (u n : ℚ) = P.eval (n : ℚ) := by
-  set v : ℕ → ℤ := fun n => u (n + c)
-  let B : ℕ → Polynomial ℚ := fun i =>
-    (Polynomial.C ((i.factorial : ℚ)⁻¹) * descPochhammer ℚ i).comp
-      (Polynomial.X - Polynomial.C ((a + c : ℕ) : ℚ))
-  refine ⟨∑ i ∈ range d, Polynomial.C (((fwdDiff 1)^[i] v a : ℤ) : ℚ) * B i, ?_, ?_⟩
-  · rw [← Polynomial.mem_degreeLT]
-    refine Submodule.sum_mem _ (fun i hi => ?_)
-    rw [Polynomial.mem_degreeLT]
-    have hi' : i < d := Finset.mem_range.1 hi
-    have h1 : (Polynomial.C (((fwdDiff 1)^[i] v a : ℤ) : ℚ) * B i).natDegree ≤ i := by
-      refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
-      refine Polynomial.natDegree_comp_le.trans ?_
-      have e1 := (Polynomial.natDegree_C_mul_le ((i.factorial : ℚ)⁻¹) (descPochhammer ℚ i)).trans
-        (descPochhammer_natDegree (R := ℚ) i).le
-      have e2 := Polynomial.natDegree_X_sub_C_le (((a + c : ℕ) : ℚ))
-      calc _ ≤ i * 1 := Nat.mul_le_mul e1 e2
-        _ = i := Nat.mul_one i
-    exact lt_of_le_of_lt Polynomial.degree_le_natDegree (by exact_mod_cast (show _ < d by omega))
-  · intro n hn
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hn
-    have hnewton := shift_eq_sum_fwdDiff_iter (1 : ℕ) v j a
-    simp only [smul_eq_mul, nsmul_eq_mul, mul_one] at hnewton
-    -- differences of order ≥ d vanish at a
-    have hz : ∀ i, d ≤ i → (fwdDiff 1)^[i] v a = 0 := by
-      intro i hi
-      obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le hi
-      rw [add_comm, Function.iterate_add_apply]
-      exact fwdDiff_iter_vanish (fun m hm => h m hm) e a le_rfl
-    have hsum : ∑ k ∈ range (j + 1), (j.choose k : ℤ) * (fwdDiff 1)^[k] v a =
-        ∑ k ∈ range d, (j.choose k : ℤ) * (fwdDiff 1)^[k] v a := by
-      have hs1 : ∀ s : Finset ℕ, s ⊆ range (j + 1 + d) →
-          (∀ k ∈ range (j + 1 + d), k ∉ s → (j.choose k : ℤ) * (fwdDiff 1)^[k] v a = 0) →
-          ∑ k ∈ s, (j.choose k : ℤ) * (fwdDiff 1)^[k] v a =
-            ∑ k ∈ range (j + 1 + d), (j.choose k : ℤ) * (fwdDiff 1)^[k] v a :=
-        fun s hs hz' => Finset.sum_subset hs hz'
-      rw [hs1 (range (j + 1)) (Finset.range_subset_range.2 (by omega)) (fun k _ hk => by
-          rw [Nat.choose_eq_zero_of_lt (by simp at hk; omega), Nat.cast_zero, zero_mul]),
-        hs1 (range d) (Finset.range_subset_range.2 (by omega)) (fun k _ hk => by
-          rw [hz k (by simp at hk; omega), mul_zero])]
-    have hu : u (a + c + j) = v (a + j) := by simp only [v]; congr 1; omega
-    rw [hu, show a + j = a + j by rfl, hnewton, hsum]
-    push_cast
-    rw [Polynomial.eval_finset_sum]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    simp only [B, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_comp, Polynomial.eval_sub,
-      Polynomial.eval_X]
-    have e : (a : ℚ) + c + j - ((a + c : ℕ) : ℚ) = (j : ℚ) := by push_cast; ring
-    rw [e, descPochhammer_eval_eq_descFactorial, Nat.descFactorial_eq_factorial_mul_choose]
-    have hf : (i.factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero i
-    push_cast
-    field_simp
-
-/-- A sequence whose `d`-th difference vanishes from `a` on, and which vanishes at the `d` points
-`a, ..., a + d - 1`, vanishes from `a` on. -/
-theorem PolyFrom.eq_zero {d a : ℕ} {w : ℕ → ℤ} (h : PolyFrom d a w) (h0 : ∀ i < d, w (a + i) = 0) :
-    ∀ n, a ≤ n → w n = 0 := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro hn
-    by_cases hlt : n < a + d
-    · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hn
-      exact h0 i (by omega)
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + d := ⟨n - d, by omega⟩
-      have hd := h m (by omega)
-      rw [fwdDiff_iter_eq_sum_shift, Finset.sum_range_succ] at hd
-      have hs : ∑ k ∈ range d, ((-1 : ℤ) ^ (d - k) * d.choose k) • w (m + k • 1) = 0 := by
-        refine Finset.sum_eq_zero (fun k hk => ?_)
-        have hk' := Finset.mem_range.1 hk
-        simp only [smul_eq_mul, mul_one]
-        rw [ih (m + k) (by omega) (by omega), mul_zero]
-      rw [hs, zero_add] at hd
-      simpa using hd
-
 /-- **Lowering the degree from initial terms.** If `u` agrees with a polynomial of degree less than
 `d` from `a` on, and its `e`-th difference vanishes at the `d - e` points `a, ..., a + d - e - 1`,
 then `u` agrees with a polynomial of degree less than `e` from `a` on. -/
@@ -130,65 +51,6 @@ lemma fwdDiff_iter_sum {ι : Type*} (s : Finset ι) (c : ι → ℤ) (v : ι →
   | succ j ih =>
     intro m
     simp only [Function.iterate_succ_apply', fwdDiff, ih, mul_sub, Finset.sum_sub_distrib]
-
-/-- **Transfer systems that only move one way.** -/
-theorem transfer_poly {S : Type*} [Fintype S] [DecidableEq S] (w : S → S → ℤ) (W : ℕ → S → ℤ)
-    (hW : ∀ m x, W (m + 1) x = ∑ y, w x y * W m y)
-    (ρ : S → ℕ) (hρ : ∀ x y, w x y ≠ 0 → y ≠ x → ρ x < ρ y)
-    (hloop : ∀ x, w x x = 0 ∨ w x x = 1) (L N : S → ℕ)
-    (hL : ∀ x y, w x y ≠ 0 → y ≠ x → (if w x x = 1 then L y + 1 else L y) ≤ L x)
-    (hN : ∀ x y, w x y ≠ 0 → y ≠ x → (if w x x = 1 then N y else N y + 1) ≤ N x)
-    (hL1 : ∀ x, w x x = 1 → 1 ≤ L x) (hN1 : ∀ x, w x x = 0 → 1 ≤ N x) :
-    ∀ x, PolyFrom (L x) (N x) (fun m => W m x) := by
-  set R := univ.sup ρ + 1
-  have hR : ∀ x, ρ x < R := fun x => Nat.lt_succ_of_le (Finset.le_sup (mem_univ x))
-  have hsplit : ∀ m x, W (m + 1) x = w x x * W m x + ∑ y ∈ univ.erase x, w x y * W m y := by
-    intro m x
-    rw [hW, ← Finset.add_sum_erase _ _ (mem_univ x)]
-  have key : ∀ k x, R - ρ x ≤ k → PolyFrom (L x) (N x) (fun m => W m x) := by
-    intro k
-    induction k with
-    | zero => intro x hx; have := hR x; omega
-    | succ k ih =>
-      intro x _
-      have hy : ∀ y, w x y ≠ 0 → y ≠ x → PolyFrom (L y) (N y) (fun m => W m y) :=
-        fun y h1 h2 => ih y (by have := hρ x y h1 h2; have := hR y; omega)
-      rcases hloop x with h0 | h1
-      · intro m hm
-        have hN' := hN1 x h0
-        obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-        rw [← fwdDiff_iter_comp_add]
-        have e : (fun r => W (r + 1) x) = fun r => ∑ y ∈ univ.erase x, w x y * W r y := by
-          funext r
-          rw [hsplit, h0, zero_mul, zero_add]
-        rw [e, fwdDiff_iter_sum]
-        refine Finset.sum_eq_zero (fun y hy' => ?_)
-        by_cases hw : w x y = 0
-        · rw [hw, zero_mul]
-        · have hyx : y ≠ x := Finset.ne_of_mem_erase hy'
-          have h1 := hL x y hw hyx
-          have h2 := hN x y hw hyx
-          rw [h0, if_neg (by norm_num)] at h1 h2
-          rw [(hy y hw hyx).mono h1 le_rfl m' (by omega), mul_zero]
-      · intro m hm
-        obtain ⟨l, hl⟩ : ∃ l, L x = l + 1 := ⟨L x - 1, by have := hL1 x h1; omega⟩
-        show ((fwdDiff 1)^[L x] (fun m => W m x)) m = 0
-        rw [hl, Function.iterate_succ_apply]
-        have e : fwdDiff 1 (fun r => W r x) = fun r => ∑ y ∈ univ.erase x, w x y * W r y := by
-          funext r
-          simp only [fwdDiff]
-          rw [hsplit, h1, one_mul]
-          ring
-        rw [e, fwdDiff_iter_sum]
-        refine Finset.sum_eq_zero (fun y hy' => ?_)
-        by_cases hw : w x y = 0
-        · rw [hw, zero_mul]
-        · have hyx : y ≠ x := Finset.ne_of_mem_erase hy'
-          have h1' := hL x y hw hyx
-          have h2' := hN x y hw hyx
-          rw [h1, if_pos rfl] at h1' h2'
-          rw [(hy y hw hyx).mono (by omega) le_rfl m (by omega), mul_zero]
-  exact fun x => key (R - ρ x) x le_rfl
 
 /-! ## Row automata -/
 
@@ -274,95 +136,6 @@ def Loop (q : St) : Prop := ∃ s, A.stepOk q s = true ∧ A.step q s = q
 instance decLoop [DecidableEq St] (q : St) : Decidable (A.Loop q) := by
   unfold Loop; infer_instance
 
-/-- **Row automata that only move one way.** If every allowed move either keeps the state (for at
-most one row) or raises the rank `ρ`, and the counts `L` (loop states) and `N` (other states) drop
-along moves as stated, then from every state `q` the number of continuations by `m` rows agrees
-with a polynomial in `m` of degree less than `L q` for `m ≥ N q`. -/
-theorem F_poly [Fintype St] [DecidableEq St] (ρ : St → ℕ)
-    (hρ : ∀ q s, A.stepOk q s = true → A.step q s ≠ q → ρ q < ρ (A.step q s))
-    (hone : ∀ q s s', A.stepOk q s = true → A.step q s = q → A.stepOk q s' = true →
-      A.step q s' = q → s = s')
-    (L N : St → ℕ)
-    (hL : ∀ q s, A.stepOk q s = true → A.step q s ≠ q →
-      (if A.Loop q then L (A.step q s) + 1 else L (A.step q s)) ≤ L q)
-    (hN : ∀ q s, A.stepOk q s = true → A.step q s ≠ q →
-      (if A.Loop q then N (A.step q s) else N (A.step q s) + 1) ≤ N q)
-    (hL1 : ∀ q, A.Loop q → 1 ≤ L q) (hN1 : ∀ q, ¬ A.Loop q → 1 ≤ N q) :
-    ∀ q, PolyFrom (L q) (N q) (fun m => (A.F m q : ℤ)) := by
-  classical
-  let w : St → St → ℤ := fun q q' =>
-    ((univ.filter (fun s => A.stepOk q s = true ∧ A.step q s = q')).card : ℤ)
-  have hw0 : ∀ q q', w q q' ≠ 0 → ∃ s, A.stepOk q s = true ∧ A.step q s = q' := by
-    intro q q' h
-    by_contra hc
-    push_neg at hc
-    apply h
-    simp only [w, Nat.cast_eq_zero, Finset.card_eq_zero, Finset.filter_eq_empty_iff,
-      Finset.mem_univ, true_implies, not_and]
-    exact hc
-  have hww : ∀ q, w q q = if A.Loop q then 1 else 0 := by
-    intro q
-    split_ifs with hq
-    · obtain ⟨s, hs1, hs2⟩ := hq
-      have : univ.filter (fun s => A.stepOk q s = true ∧ A.step q s = q) = {s} := by
-        ext s'
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-        exact ⟨fun h => hone q s' s h.1 h.2 hs1 hs2, fun h => h ▸ ⟨hs1, hs2⟩⟩
-      simp only [w, this, Finset.card_singleton, Nat.cast_one]
-    · simp only [w, Nat.cast_eq_zero, Finset.card_eq_zero, Finset.filter_eq_empty_iff,
-        Finset.mem_univ, true_implies]
-      exact fun s hs => hq ⟨s, hs⟩
-  have hiff : ∀ q, w q q = 1 ↔ A.Loop q := by
-    intro q; rw [hww]; split_ifs with h <;> simp [h]
-  refine transfer_poly w (fun m q => (A.F m q : ℤ)) ?_ ρ ?_ ?_ L N ?_ ?_ ?_ ?_
-  · intro m q
-    rw [F_succ]
-    push_cast
-    rw [← Finset.sum_filter, ← Finset.sum_fiberwise' (univ.filter (fun s => A.stepOk q s = true))
-      (A.step q) (fun q' => (A.F m q' : ℤ))]
-    refine Finset.sum_congr rfl (fun q' _ => ?_)
-    rw [Finset.sum_const, Finset.filter_filter, nsmul_eq_mul]
-  · intro q q' h hne
-    obtain ⟨s, hs1, rfl⟩ := hw0 q q' h
-    exact hρ q s hs1 hne
-  · intro q; rw [hww]; split_ifs <;> simp
-  · intro q q' h hne
-    obtain ⟨s, hs1, rfl⟩ := hw0 q q' h
-    have := hL q s hs1 hne
-    by_cases hq : A.Loop q
-    · rw [if_pos ((hiff q).2 hq)]; rw [if_pos hq] at this; exact this
-    · rw [if_neg (fun h => hq ((hiff q).1 h))]; rw [if_neg hq] at this; exact this
-  · intro q q' h hne
-    obtain ⟨s, hs1, rfl⟩ := hw0 q q' h
-    have := hN q s hs1 hne
-    by_cases hq : A.Loop q
-    · rw [if_pos ((hiff q).2 hq)]; rw [if_pos hq] at this; exact this
-    · rw [if_neg (fun h => hq ((hiff q).1 h))]; rw [if_neg hq] at this; exact this
-  · intro q h; exact hL1 q ((hiff q).1 h)
-  · intro q h
-    refine hN1 q (fun hq => ?_)
-    rw [hww, if_pos hq] at h
-    exact one_ne_zero h
-
-/-- The number of accepted arrays with `n + 1` rows agrees with a polynomial in `n` of degree less
-than `d` from `a` on, when every allowed first row leads to a state `q` with `L q ≤ d` and
-`N q ≤ a`. -/
-theorem count_poly (L N : St → ℕ) (hF : ∀ q, PolyFrom (L q) (N q) (fun m => (A.F m q : ℤ)))
-    (d a : ℕ) (hd : ∀ s, A.startOk s = true → L (A.start s) ≤ d)
-    (ha : ∀ s, A.startOk s = true → N (A.start s) ≤ a) :
-    PolyFrom d a (fun n => (A.count (n + 1) : ℤ)) := by
-  intro m hm
-  have e : (fun n => (A.count (n + 1) : ℤ)) =
-      fun n => ∑ s ∈ univ.filter (fun s => A.startOk s = true), 1 * (A.F n (A.start s) : ℤ) := by
-    funext n
-    rw [count_succ, Finset.sum_filter]
-    push_cast
-    simp only [one_mul]
-  rw [e, fwdDiff_iter_sum]
-  refine Finset.sum_eq_zero (fun s hs => ?_)
-  have hs' := (Finset.mem_filter.1 hs).2
-  rw [(hF _).mono (hd s hs') (ha s hs') m hm, mul_zero]
-
 /-! ### Reading two rows at a time
 
 When the moves that keep the rank cycle with period 2 (for example column residues mod 3 that a
@@ -392,24 +165,6 @@ lemma F_zero (q : St) : A.F 0 q = if A.acc q = true then 1 else 0 := by
     exact i.elim0
   rw [hu, Finset.filter_singleton]
   by_cases h : A.acc q = true <;> simp [accFrom, h]
-
-lemma F_pair (m : ℕ) (q : St) : A.F (2 * m) q = A.pair.F m q := by
-  induction m generalizing q with
-  | zero => rw [Nat.mul_zero, F_zero, F_zero, pair_acc]
-  | succ m ih =>
-    rw [show 2 * (m + 1) = 2 * m + 1 + 1 by ring, F_succ, F_succ, Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl (fun s _ => ?_)
-    rw [F_succ]
-    split_ifs with h
-    · refine Finset.sum_congr rfl (fun s' _ => ?_)
-      simp only [pair_stepOk, pair_step, h, Bool.true_and]
-      split_ifs
-      · rw [ih]
-      · rfl
-    · symm
-      refine Finset.sum_eq_zero (fun s' _ => ?_)
-      simp only [pair_stepOk, Bool.and_eq_true]
-      exact if_neg (fun h' => h h'.1)
 
 end RowAut
 
@@ -491,12 +246,6 @@ lemma lexRank_lt_of_lexLT {q : ℕ} : ∀ (m : ℕ) (u v : Fin m → Fin q), lex
       have := lexRank_lt_of_lexLT m _ _ h1
       omega
 
-lemma lexRank_le_of_lexLE {q m : ℕ} {u v : Fin m → Fin q} (h : lexLE u v) :
-    lexRank m u ≤ lexRank m v := by
-  rcases h with rfl | h
-  · exact le_rfl
-  · exact (lexRank_lt_of_lexLT m u v h).le
-
 lemma lexLT_of_lexLE_ne {q m : ℕ} {u v : Fin m → Fin q} (h : lexLE u v) (hne : u ≠ v) :
     lexLT u v := h.resolve_left hne
 
@@ -514,21 +263,6 @@ lemma ord_refl {m q : ℕ} (c : Bool) (u : Fin m → Fin q) : ord c u u := by
 /-- The rank along which rows ordered by `ord c` increase. -/
 def ordRank {q : ℕ} (c : Bool) (m : ℕ) (u : Fin m → Fin q) : ℕ :=
   if c then q ^ m - 1 - lexRank m u else lexRank m u
-
-lemma ordRank_lt {q : ℕ} (c : Bool) (m : ℕ) (u : Fin m → Fin q) : ordRank c m u < q ^ m := by
-  have := lexRank_lt m u
-  unfold ordRank
-  split_ifs <;> omega
-
-lemma ordRank_le {q m : ℕ} {c : Bool} {u v : Fin m → Fin q} (h : ord c u v) :
-    ordRank c m u ≤ ordRank c m v := by
-  cases c
-  · exact lexRank_le_of_lexLE h
-  · have := lexRank_le_of_lexLE h
-    have := lexRank_lt m u
-    unfold ordRank
-    simp only [if_true]
-    omega
 
 lemma ordRank_lt_of {q m : ℕ} {c : Bool} {u v : Fin m → Fin q} (h : ord c u v) (hne : u ≠ v) :
     ordRank c m u < ordRank c m v := by
@@ -914,132 +648,6 @@ lemma loop_step (hcv : ¬ (0 : ℤ) ≡ cv [ZMOD 3]) (τ : Fin k → T2) (s : Fi
 
 end width
 
-/-- **Every column of the table is a polynomial.** For every width k + 1 (and cv not 0 mod 3),
-`n ↦ T ch cv rdec cdec (n + 1) (k + 1)` agrees with a polynomial in n of degree less than
-3 ^ (k + 1). -/
-theorem T_poly (ch cv : ℤ) (rdec cdec : Bool) (hcv : ¬ (0 : ℤ) ≡ cv [ZMOD 3]) (k : ℕ) :
-    PolyFrom (3 ^ (k + 1)) 0 (fun n => (T ch cv rdec cdec (n + 1) (k + 1) : ℤ)) := by
-  classical
-  set A := aut ch cv rdec cdec (k := k)
-  let ρ : (Fin k → T2) × (Fin (k + 1) → Fin 3) → ℕ := fun q =>
-    ordRank rdec (k + 1) q.2 * (k + 1) + nd q.1
-  let L : (Fin k → T2) × (Fin (k + 1) → Fin 3) → ℕ := fun q =>
-    3 ^ (k + 1) - ordRank rdec (k + 1) q.2
-  let N : (Fin k → T2) × (Fin (k + 1) → Fin 3) → ℕ := fun q => if A.Loop q then 0 else 1
-  have hok : ∀ q s, A.stepOk q s = true → hrow ch s ∧ vcond cv rdec q.2 s ∧ okR cdec q.1 s :=
-    fun q s h => by simpa [A] using h
-  have hstep : ∀ q s, A.step q s = (stpR q.1 s, s) := fun q s => rfl
-  have hkeep : ∀ q s, A.step q s = q → s = q.2 ∧ stpR q.1 s = q.1 := by
-    intro q s h
-    rw [hstep] at h
-    exact ⟨congrArg Prod.snd h, congrArg Prod.fst h⟩
-  have hloopq : ∀ q, A.Loop q → stpR q.1 q.2 = q.1 := by
-    rintro q ⟨s, _, hs⟩
-    obtain ⟨h1, h2⟩ := hkeep q s hs
-    rw [← h1]
-    exact h2
-  have hsucc : ∀ q s, A.stepOk q s = true → A.Loop (A.step q s) := fun q s h =>
-    loop_step ch cv rdec cdec hcv q.1 s (hok q s h).1
-  have h1 : ∀ q s, A.stepOk q s = true → A.step q s ≠ q → ρ q < ρ (A.step q s) := by
-    rintro ⟨τ, r⟩ s hs hne
-    have hord : ord rdec r s := (hok (τ, r) s hs).2.1.2
-    rw [hstep] at hne ⊢
-    simp only [ρ]
-    by_cases hsr : s = r
-    · subst hsr
-      have hτ : stpR τ s ≠ τ := fun h => hne (by rw [h])
-      have := nd_stpR τ s hτ
-      omega
-    · have hlt := ordRank_lt_of hord (Ne.symm hsr)
-      have h2 := nd_le τ
-      have h3 : (ordRank rdec (k + 1) r + 1) * (k + 1) ≤ ordRank rdec (k + 1) s * (k + 1) :=
-        Nat.mul_le_mul_right _ hlt
-      nlinarith [nd_le (stpR τ s)]
-  have h2 : ∀ q s s', A.stepOk q s = true → A.step q s = q → A.stepOk q s' = true →
-      A.step q s' = q → s = s' := by
-    intro q s s' _ hs _ hs'
-    rw [(hkeep q s hs).1, (hkeep q s' hs').1]
-  have h3 : ∀ q s, A.stepOk q s = true → A.step q s ≠ q →
-      (if A.Loop q then L (A.step q s) + 1 else L (A.step q s)) ≤ L q := by
-    rintro ⟨τ, r⟩ s hs hne
-    have hord : ord rdec r s := (hok (τ, r) s hs).2.1.2
-    have hlt := ordRank_lt rdec (k + 1) s
-    have hle := ordRank_le hord
-    simp only [L, hstep]
-    split_ifs with hq
-    · have hsr : s ≠ r := by
-        rintro rfl
-        apply hne
-        rw [hstep]
-        have := hloopq (τ, s) hq
-        simp only at this
-        rw [this]
-      have := ordRank_lt_of hord (Ne.symm hsr)
-      omega
-    · omega
-  have h4 : ∀ q s, A.stepOk q s = true → A.step q s ≠ q →
-      (if A.Loop q then N (A.step q s) else N (A.step q s) + 1) ≤ N q := by
-    intro q s hs _
-    have e : N (A.step q s) = 0 := if_pos (hsucc q s hs)
-    by_cases hq : A.Loop q
-    · rw [if_pos hq, e]
-      exact Nat.zero_le _
-    · rw [if_neg hq, e]
-      exact (if_neg hq : N q = 1).ge
-  have h5 : ∀ q, A.Loop q → 1 ≤ L q := by
-    intro q _
-    have := ordRank_lt rdec (k + 1) q.2
-    simp only [L]
-    omega
-  have h6 : ∀ q, ¬ A.Loop q → 1 ≤ N q := by
-    intro q hq
-    simp only [N]
-    rw [if_neg hq]
-  have hF := A.F_poly ρ h1 h2 L N h3 h4 h5 h6
-  have hc := A.count_poly L N hF (3 ^ (k + 1)) 0 (fun s _ => Nat.sub_le _ _) (fun s hs => by
-    have hs0 : hrow ch s ∧ okR cdec (fun _ => .z) s := by simpa [A] using hs
-    show (if A.Loop (stpR (fun _ => T2.z) s, s) then 0 else 1) ≤ 0
-    rw [if_pos (loop_step ch cv rdec cdec hcv _ s hs0.1)])
-  have e : (fun n => (T ch cv rdec cdec (n + 1) (k + 1) : ℤ)) = fun n => (A.count (n + 1) : ℤ) := by
-    funext n
-    rw [T_eq_count]
-  rw [e]
-  exact hc
-
-/-- Every row of the table is a polynomial too (transpose; needs ch not 0 mod 3). -/
-theorem T_poly_row (ch cv : ℤ) (rdec cdec : Bool) (hch : ¬ (0 : ℤ) ≡ ch [ZMOD 3]) (h : ℕ) :
-    PolyFrom (3 ^ (h + 1)) 0 (fun n => (T ch cv rdec cdec (h + 1) (n + 1) : ℤ)) := by
-  have e : (fun n => (T ch cv rdec cdec (h + 1) (n + 1) : ℤ)) =
-      fun n => (T cv ch cdec rdec (n + 1) (h + 1) : ℤ) := by
-    funext n
-    rw [T_transpose]
-  rw [e]
-  exact T_poly cv ch cdec rdec hch h
-
-lemma not_zero_modEq_one : ¬ (0 : ℤ) ≡ 1 [ZMOD 3] := by decide
-
-lemma not_zero_modEq_neg_one : ¬ (0 : ℤ) ≡ -1 [ZMOD 3] := by decide
-
-/-- A229445: every column, n X (k + 1) arrays, is a polynomial in n of degree < 3 ^ (k + 1). -/
-theorem A229445_column (k : ℕ) :
-    PolyFrom (3 ^ (k + 1)) 0 (fun n => (T 1 (-1) false false (n + 1) (k + 1) : ℤ)) :=
-  T_poly 1 (-1) false false not_zero_modEq_neg_one k
-
-/-- A229445: every row, (h + 1) X n arrays, is a polynomial in n of degree < 3 ^ (h + 1). -/
-theorem A229445_row (h : ℕ) :
-    PolyFrom (3 ^ (h + 1)) 0 (fun n => (T 1 (-1) false false (h + 1) (n + 1) : ℤ)) :=
-  T_poly_row 1 (-1) false false not_zero_modEq_one h
-
-/-- A229428: every column is a polynomial in n of degree < 3 ^ (k + 1). -/
-theorem A229428_column (k : ℕ) :
-    PolyFrom (3 ^ (k + 1)) 0 (fun n => (T 1 (-1) false true (n + 1) (k + 1) : ℤ)) :=
-  T_poly 1 (-1) false true not_zero_modEq_neg_one k
-
-/-- A229428: every row is a polynomial in n of degree < 3 ^ (h + 1). -/
-theorem A229428_row (h : ℕ) :
-    PolyFrom (3 ^ (h + 1)) 0 (fun n => (T 1 (-1) false true (h + 1) (n + 1) : ℤ)) :=
-  T_poly_row 1 (-1) false true not_zero_modEq_one h
-
 end OMA.General.Mod3
 
 /-! # Transfer systems with an invariant
@@ -1216,26 +824,6 @@ lemma succ_mk {k : ℕ} (j : ℕ) (h : j < k) :
 
 lemma castSucc_mk {k : ℕ} (j : ℕ) (h : j < k) :
     (Fin.castSucc ⟨j, h⟩ : Fin (k + 1)) = ⟨j, by omega⟩ := Fin.ext rfl
-
-/-- A `PolyFrom D 0` statement about `n ↦ u (n + 1)` written as the linear recurrence with
-characteristic polynomial (x - 1)^D, valid from n = 1 on. -/
-lemma recurrence_of_polyFrom {D : ℕ} {u : ℕ → ℤ} (h : PolyFrom D 0 (fun n => u (n + 1))) (n : ℕ)
-    (hn : 1 ≤ n) : ∑ j ∈ range (D + 1), (-1 : ℤ) ^ j * (D.choose j : ℤ) * u (n + j) = 0 := by
-  have h0 := h (n - 1) (Nat.zero_le _)
-  rw [fwdDiff_iter_eq_sum_shift] at h0
-  simp only [smul_eq_mul, mul_one] at h0
-  have e : ∑ j ∈ range (D + 1), (-1 : ℤ) ^ j * (D.choose j : ℤ) * u (n + j) =
-      (-1) ^ D * ∑ j ∈ range (D + 1), (-1 : ℤ) ^ (D - j) * (D.choose j : ℤ) * u (n - 1 + j + 1) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun j hj => ?_)
-    have hjD : j ≤ D := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
-    have e1 : n - 1 + j + 1 = n + j := by omega
-    have e2 : (-1 : ℤ) ^ j = (-1) ^ D * (-1) ^ (D - j) := by
-      rw [← pow_add, show D + (D - j) = j + 2 * (D - j) by omega, pow_add, pow_mul]
-      norm_num
-    rw [e1, e2]
-    ring
-  rw [e, h0, mul_zero]
 
 end OMA.General
 

@@ -25,6 +25,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_273750.main := by
   rw [eqSeries, Nat.Partition.coeff_genFun, Polynomial.finsetSum_coeff]
   apply Finset.sum_congr rfl
   intro p _
-  simp only [Finsupp.prod, Multiset.toFinsupp_support, Multiset.toFinsupp_apply, h]
+  simp [Finsupp.prod, h]
   rw [monoProd, Multiset.toFinset_sum_count_eq, ← Finset.prod_multiset_map_count]
   simp [Polynomial.coeff_monomial, eq_comm]

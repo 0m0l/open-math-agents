@@ -64,15 +64,6 @@ theorem walkWeight_nonneg (n : ℕ) (u v : V) : 0 ≤ walkWeight G n u v := by
     rw [walkWeight_succ]
     exact sum_nonneg fun _ _ => mul_nonneg (step_nonneg G _ _) (ih _ _)
 
-theorem sum_walkWeight (hPos : ∀ u, 0 < G.degree u) (n : ℕ) (u : V) :
-    ∑ v : V, walkWeight G n u v = 1 := by
-  induction n generalizing u with
-  | zero => simp
-  | succ n ih =>
-    simp only [walkWeight_succ]
-    rw [sum_comm]
-    simp only [← mul_sum, ih, mul_one, sum_step G hPos]
-
 @[simp] theorem walkWeight_one (u v : V) : walkWeight G 1 u v = step G u v := by
   simp [walkWeight_succ, mul_ite]
 
@@ -117,47 +108,6 @@ theorem walkWeight_balance (hPos : ∀ u, 0 < G.degree u)
     apply sum_congr rfl
     intro x _
     rw [← mul_assoc, step_balance G hPos, mul_right_comm, ih, mul_assoc]
-
-theorem degree_stationary (hPos : ∀ u, 0 < G.degree u) (n : ℕ) (v : V) :
-    (∑ u : V, (G.degree u : ℝ) * walkWeight G n u v) = (G.degree v : ℝ) := by
-  simp only [walkWeight_balance G hPos n _ v, ← mul_sum, sum_walkWeight G hPos, mul_one]
-
-/-- The reversed kernel controls the forward kernel under a degree-ratio bound. -/
-theorem walkWeight_le_mul_reverse (hPos : ∀ u, 0 < G.degree u) (n : ℕ) (u v : V)
-    {C : ℝ} (hDegree : (G.degree v : ℝ) ≤ C * (G.degree u : ℝ)) :
-    walkWeight G n u v ≤ C * walkWeight G n v u := by
-  have hu : 0 < (G.degree u : ℝ) := by exact_mod_cast hPos u
-  apply (mul_le_mul_iff_right₀ hu).mp
-  calc
-    (G.degree u : ℝ) * walkWeight G n u v = (G.degree v : ℝ) * walkWeight G n v u :=
-      walkWeight_balance G hPos n u v
-    _ ≤ (C * (G.degree u : ℝ)) * walkWeight G n v u :=
-      mul_le_mul_of_nonneg_right hDegree (walkWeight_nonneg G n v u)
-    _ = (G.degree u : ℝ) * (C * walkWeight G n v u) := by ring
-
-omit [DecidableEq V] in
-theorem step_le_inv_minDegree {δ : ℕ} (hδ : 0 < δ) (hMin : ∀ u, δ ≤ G.degree u)
-    (u v : V) :
-    step G u v ≤ (δ : ℝ)⁻¹ := by
-  have hδ₀ : 0 < (δ : ℝ) := by exact_mod_cast hδ
-  unfold step
-  split
-  · exact inv_anti₀ hδ₀ (by exact_mod_cast hMin u)
-  · exact inv_nonneg.mpr hδ₀.le
-
-/-- After any positive number of steps, no single vertex has mass above
-the reciprocal minimum degree. -/
-theorem walkWeight_le_inv_minDegree {δ : ℕ} (hδ : 0 < δ) (hMin : ∀ u, δ ≤ G.degree u)
-    {n : ℕ} (hn : 0 < n) (u v : V) :
-    walkWeight G n u v ≤ (δ : ℝ)⁻¹ := by
-  obtain ⟨t,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  rw [walkWeight_succ_right]
-  calc
-    _ ≤ ∑ x : V, walkWeight G t u x * (δ : ℝ)⁻¹ :=
-      sum_le_sum fun x _ => mul_le_mul_of_nonneg_left
-        (step_le_inv_minDegree G hδ hMin x v) (walkWeight_nonneg G t u x)
-    _ = _ := by rw [← sum_mul, sum_walkWeight G (fun x => hδ.trans_le (hMin x)), one_mul]
-
 omit [DecidableEq V] in
 theorem step_pos_iff_adj (u v : V) : 0 < step G u v ↔ G.Adj u v := by
   by_cases hadj : G.Adj u v
@@ -595,11 +545,6 @@ theorem applyKernel_sub (K : V → V → ℝ) (f g : V → ℝ) (x : V) :
     applyKernel K (fun y => f y - g y) x = applyKernel K f x - applyKernel K g x := by
   simp only [applyKernel, mul_sub, sum_sub_distrib]
 
-theorem scalar_symm (d f g : V → ℝ) : scalar d f g = scalar d g f := by
-  apply sum_congr rfl
-  intro x _
-  ring
-
 theorem scalar_self (d f : V → ℝ) : scalar d f f = squareMass d f := by
   apply sum_congr rfl
   intro x _
@@ -950,19 +895,8 @@ def cutCapacity (S : Finset V) : ℝ :=
   ∑ u ∈ S, ∑ v ∈ Sᶜ, adjWeight G u v
 
 omit [Fintype V] [DecidableEq V] in
-theorem adjWeight_nonneg (u v : V) : 0 ≤ adjWeight G u v := by
-  unfold adjWeight
-  split <;> positivity
-
-omit [Fintype V] [DecidableEq V] in
 theorem adjWeight_symm (u v : V) : adjWeight G u v = adjWeight G v u := by
   simp only [adjWeight, adj_comm (G := G) (u := u) (v := v)]
-
-omit [DecidableEq V] in
-theorem sum_adjWeight (u : V) : ∑ v : V, adjWeight G u v = (G.degree u : ℝ) := by
-  unfold adjWeight
-  simp only [← Finset.sum_filter, ← G.neighborFinset_eq_filter,
-    Finset.sum_const, nsmul_eq_mul, G.card_neighborFinset_eq_degree, mul_one]
 
 theorem cutCapacity_compl (S : Finset V) : cutCapacity G Sᶜ = cutCapacity G S := by
   unfold cutCapacity
@@ -1319,23 +1253,6 @@ theorem uniform_walk_bounds_odd [Nonempty V] (C : G.Coloring (Fin 2)) (hPos : �
   change 2 * (j : ℝ) + 1 ≤ 10^10 * L^2 * Real.log M
   change (j : ℝ) ≤ 2 * 10^9 * L^2 * Real.log M at hjBound
   nlinarith only [hjBound, hUnit]
-
-theorem uniform_walk_bounds [Nonempty V] (C : G.Coloring (Fin 2)) (hPos : ∀ u, 0 < G.degree u)
-    (hreg : ∀ u v, (G.degree u : ℝ) ≤ 100 * (G.degree v : ℝ))
-    (hsize : 100 ≤ Fintype.card V) {L av : ℝ} (hL : 1 ≤ L)
-    (hMean : av = (∑ v : V, (G.degree v : ℝ)) / (Fintype.card V : ℝ))
-    (hexp : ∀ S : Finset V, 2 * S.card ≤ Fintype.card V →
-      (1 / (10*L)) * av * S.card ≤
-        ({e ∈ G.edgeSet | ∃ u v : V, u ∈ S ∧ v ∉ S ∧ e = s(u,v)}.ncard : ℝ)) :
-    ∃ k : ℕ, 0 < k ∧ (k : ℝ) ≤ 10^10 * L^2 * Real.log (Fintype.card V : ℝ) ∧
-      ∀ t : ℕ, k ≤ t → ∀ u v : V,
-        Erdos642RandomWalkKernel.walkWeight G t u v ≤ 400 / (Fintype.card V : ℝ) ∧
-        (((C u).val + (C v).val + t) ≡ 0 [MOD 2] →
-          1 / (100 * (Fintype.card V : ℝ)) ≤ Erdos642RandomWalkKernel.walkWeight G t u v) := by
-  obtain ⟨k, hk, _, hBound, hMix⟩ :=
-    uniform_walk_bounds_odd G C hPos hreg hsize hL hMean hexp
-  exact ⟨k, hk, hBound, hMix⟩
-
 end Erdos642WalkMixing
 
 end Erdos642WalkMixingFile
@@ -1511,8 +1428,8 @@ theorem mixing_leaf :
       (1/(10*Real.log n)) * (2*(H.edgeSet.ncard : ℝ)/m) * S.card ≤
         ({e ∈ H.edgeSet | ∃ u v : Fin m, u ∈ S ∧ v ∉ S ∧ e = s(u,v)}.ncard : ℝ) := by
     simpa only [Fintype.card_fin] using hExp
-  obtain ⟨j, _, _, hMix⟩ :=
-    Erdos642WalkMixing.uniform_walk_bounds H C hPos hReg' hSize' hlog1 hMean hExp'
+  obtain ⟨j, _, _, _, hMix⟩ :=
+    Erdos642WalkMixing.uniform_walk_bounds_odd H C hPos hReg' hSize' hlog1 hMean hExp'
   have hConn := connected_of_uniform_walk_bounds H C j hMix
   obtain ⟨k, hk, hBound, hError⟩ :=
     Erdos642WalkMixing.uniform_walk_error H C hPos hReg' hSize' hlog1 hMean hExp'

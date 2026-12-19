@@ -8,12 +8,16 @@ import Mathlib.Data.Nat.Squarefree
 
 -- Credit: @begcdn. Independent proof of the equal-angle triple-intersection count.
 -- The roots-of-unity section proves the six-term rational-relation bound directly.
+-- Shortening note: removed pattern, GridTriple, allowed, the Decidable (allowed r t) instance,
+-- table_list and allowed_mod; added gridList; rewritten gridMonomial, gridCandidates,
+-- grid_candidates_eq, eval_cyclotomic_120, classify_grid, grid_ratio_eq, first_grid_hit,
+-- second_grid_hit, pattern_iff, table, table_count and exceptional_count.
 
 namespace A387471
 
 def gridModulus : Nat := 4562284561
 
-def gridMonomial (u : Int) : Int := (2 : Int) ^ (u % 120).toNat
+def gridMonomial (u : Int) : Int := ((2 : Nat) ^ (u % 120).toNat : Nat)
 
 def gridSine (u : Int) : Int := gridMonomial u - gridMonomial (-u)
 
@@ -27,12 +31,16 @@ def gridCandidates : List (Nat × Nat × Nat) :=
   (List.range 20).flatMap fun a =>
     (List.range 20).flatMap fun b =>
       ((List.range 20).filter fun c =>
-        0 < a && a ≤ b && b ≤ c && a != 10 && b != 10 && c != 10 &&
+        0 < a && 0 < b && 0 < c && a != 10 && b != 10 && c != 10 &&
           gridTest a b c).map fun c => (a,b,c)
+
+def gridList : List (Nat × Nat × Nat) :=
+  [(2,14,16),(2,16,14),(4,6,18),(4,18,6),(6,4,18),(6,18,4),
+    (14,2,16),(14,16,2),(16,2,14),(16,14,2),(18,4,6),(18,6,4)]
 
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 8000000 in
-theorem grid_candidates_eq : gridCandidates = [(2,14,16),(4,6,18)] := by decide +kernel
+theorem grid_candidates_eq : gridCandidates = gridList := by decide +kernel
 
 end A387471
 
@@ -40,88 +48,19 @@ namespace A387471
 open Polynomial
 
 theorem eval_cyclotomic_120 : (cyclotomic 120 ℤ).eval 2 = 4562284561 := by
-  have product (n : ℕ) (hn : 0 < n) :
-      (∏ d ∈ n.divisors, (cyclotomic d ℤ).eval 2) = 2^n-1 := by
-    simpa only [eval_prod,eval_sub,eval_pow,eval_X,eval_one] using
-      congrArg (Polynomial.eval (2 : ℤ)) (prod_cyclotomic_eq_X_pow_sub_one hn ℤ)
-  have v1 : (cyclotomic 1 ℤ).eval 2 = 1 := by
-    have e := product 1 (by decide)
-    rw [show (1 : ℕ).divisors = {1} by decide] at e
-    norm_num [Finset.prod_insert,Finset.prod_singleton] at e ⊢
-  have v2 : (cyclotomic 2 ℤ).eval 2 = 3 := by
-    have e := product 2 (by decide)
-    rw [show (2 : ℕ).divisors = {1,2} by decide] at e
-    norm_num [Finset.prod_insert,Finset.prod_singleton,v1] at e ⊢
-  have v3 : (cyclotomic 3 ℤ).eval 2 = 7 := by
-    have e := product 3 (by decide)
-    rw [show (3 : ℕ).divisors = {1,3} by decide] at e
-    norm_num [Finset.prod_insert,Finset.prod_singleton,v1] at e ⊢
-  have v4 : (cyclotomic 4 ℤ).eval 2 = 5 := by
-    have e := product 4 (by decide)
-    rw [show (4 : ℕ).divisors = {1,2,4} by decide] at e
-    norm_num [Finset.prod_insert,Finset.prod_singleton,v1,v2] at e ⊢
-    all_goals linarith only [e]
-  have v5 : (cyclotomic 5 ℤ).eval 2 = 31 := by
-    have e := product 5 (by decide)
-    rw [show (5 : ℕ).divisors = {1,5} by decide] at e
-    norm_num [Finset.prod_insert,Finset.prod_singleton,v1] at e ⊢
-    all_goals linarith only [e]
-  have v6 : (cyclotomic 6 ℤ).eval 2 = 3 := by
-    have e := product 6 (by decide)
-    rw [show (6 : ℕ).divisors = {1,2,3,6} by decide] at e
-    norm_num [Finset.prod_insert,Finset.prod_singleton,v1,v2,v3] at e ⊢
-    all_goals linarith only [e]
-  have v8 : (cyclotomic 8 ℤ).eval 2 = 17 := by
-    have e := product 8 (by decide)
-    rw [show (8 : ℕ).divisors = {1,2,4,8} by decide] at e
-    norm_num [Finset.prod_insert,Finset.prod_singleton,v1,v2,v4] at e ⊢
-    all_goals linarith only [e]
-  have v10 : (cyclotomic 10 ℤ).eval 2 = 11 := by
-    have e := product 10 (by decide)
-    rw [show (10 : ℕ).divisors = {1,2,5,10} by decide] at e
-    norm_num [Finset.prod_insert,Finset.prod_singleton,v1,v2,v5] at e ⊢
-    all_goals linarith only [e]
-  have v12 : (cyclotomic 12 ℤ).eval 2 = 13 := by
-    have e := product 12 (by decide)
-    rw [show (12 : ℕ).divisors = {1,2,3,4,6,12} by decide] at e
-    norm_num [Finset.prod_insert,Finset.prod_singleton,v1,v2,v3,v4,v6] at e ⊢
-    all_goals linarith only [e]
-  have v15 : (cyclotomic 15 ℤ).eval 2 = 151 := by
-    have e := product 15 (by decide)
-    rw [show (15 : ℕ).divisors = {1,3,5,15} by decide] at e
-    norm_num [Finset.prod_insert,Finset.prod_singleton,v1,v3,v5] at e ⊢
-    all_goals linarith only [e]
-  have v20 : (cyclotomic 20 ℤ).eval 2 = 205 := by
-    have e := product 20 (by decide)
-    rw [show (20 : ℕ).divisors = {1,2,4,5,10,20} by decide] at e
-    norm_num [Finset.prod_insert,Finset.prod_singleton,v1,v2,v4,v5,v10] at e ⊢
-    all_goals linarith only [e]
-  have v24 : (cyclotomic 24 ℤ).eval 2 = 241 := by
-    have e := product 24 (by decide)
-    rw [show (24 : ℕ).divisors = {1,2,3,4,6,8,12,24} by decide] at e
-    norm_num [Finset.prod_insert,Finset.prod_singleton,v1,v2,v3,v4,v6,v8,v12] at e ⊢
-    all_goals linarith only [e]
-  have v30 : (cyclotomic 30 ℤ).eval 2 = 331 := by
-    have e := product 30 (by decide)
-    rw [show (30 : ℕ).divisors = {1,2,3,5,6,10,15,30} by decide] at e
-    norm_num [Finset.prod_insert,Finset.prod_singleton,v1,v2,v3,v5,v6,v10,v15] at e ⊢
-    all_goals linarith only [e]
-  have v40 : (cyclotomic 40 ℤ).eval 2 = 61681 := by
-    have e := product 40 (by decide)
-    rw [show (40 : ℕ).divisors = {1,2,4,5,8,10,20,40} by decide] at e
-    norm_num [Finset.prod_insert,Finset.prod_singleton,v1,v2,v4,v5,v8,v10,v20] at e ⊢
-    all_goals linarith only [e]
-  have v60 : (cyclotomic 60 ℤ).eval 2 = 80581 := by
-    have e := product 60 (by decide)
-    rw [show (60 : ℕ).divisors = {1,2,3,4,5,6,10,12,15,20,30,60} by decide] at e
-    norm_num [Finset.prod_insert,Finset.prod_singleton,v1,v2,v3,v4,v5,v6,v10,v12,v15,v20,v30] at e ⊢
-    all_goals linarith only [e]
-  have v120 : (cyclotomic 120 ℤ).eval 2 = 4562284561 := by
-    have e := product 120 (by decide)
-    rw [show (120 : ℕ).divisors = {1,2,3,4,5,6,8,10,12,15,20,24,30,40,60,120} by decide] at e
-    norm_num [Finset.prod_insert,Finset.prod_singleton,v1,v2,v3,v4,v5,v6,v8,v10,v12,v15,v20,v24,v30,v40,v60] at e ⊢
-    all_goals linarith only [e]
-  exact v120
+  have e (d n : ℕ) (s : Finset ℕ) (h : d ∣ n ∧ n ≠ 0 ∧ n.divisors \ d.divisors = s) :
+      (2^d-1) * ∏ x ∈ s, (cyclotomic x ℤ).eval 2 = 2^n-1 := by
+    simpa [← h.2.2, eval_prod] using
+      congrArg (eval 2) (X_pow_sub_one_mul_prod_cyclotomic_eq_X_pow_sub_one_of_dvd ℤ h.1 h.2.1)
+  have a := e 4 8 {8} (by decide)
+  have b := e 12 24 {8,24} (by decide)
+  have c := e 20 40 {8,40} (by decide)
+  have d := e 60 120 {8,24,40,120} (by decide)
+  norm_num [Finset.prod_insert] at a b c d
+  rw [show eval 2 (cyclotomic 8 ℤ) = 17 by linarith] at b c d
+  rw [show eval 2 (cyclotomic 24 ℤ) = 241 by linarith,
+    show eval 2 (cyclotomic 40 ℤ) = 61681 by linarith] at d
+  linarith
 
 theorem grid_divisibility {ζ : ℂ} (hζ : IsPrimitiveRoot ζ 120) (P : ℤ[X])
     (h : aeval ζ P = 0) : (4562284561 : ℤ) ∣ P.eval 2 := by
@@ -165,15 +104,15 @@ theorem grid_sine_dvd (u v w : ℤ)
   simp only [Complex.ofReal_add, Complex.ofReal_zero] at h'
   linear_combination 2 * Complex.I * h'
 
-theorem classify_grid (a b c : ℕ) (ha : 0 < a) (hab : a ≤ b) (hbc : b ≤ c)
-    (hc : c < 20) (hma : a ≠ 10) (hmb : b ≠ 10) (hmc : c ≠ 10)
+theorem classify_grid (a b c : ℕ) (ha : 0 < a ∧ a < 20 ∧ a ≠ 10)
+    (hb : 0 < b ∧ b < 20 ∧ b ≠ 10) (hc : 0 < c ∧ c < 20 ∧ c ≠ 10)
     (hs : let x : ℤ := (a : ℤ)-10
           let y : ℤ := (b : ℤ)-10
           let z : ℤ := (c : ℤ)-10
           Real.sin (((x+y-z : ℤ) : ℝ)*Real.pi/60) +
           Real.sin (((y+z-x : ℤ) : ℝ)*Real.pi/60) +
           Real.sin (((z+x-y : ℤ) : ℝ)*Real.pi/60) = 0) :
-    (a,b,c) = (2,14,16) ∨ (a,b,c) = (4,6,18) := by
+    (a,b,c) ∈ gridList := by
   let x : ℤ := (a : ℤ)-10
   let y : ℤ := (b : ℤ)-10
   let z : ℤ := (c : ℤ)-10
@@ -182,14 +121,9 @@ theorem classify_grid (a b c : ℕ) (ha : 0 < a) (hab : a ≤ b) (hbc : b ≤ c)
     apply beq_iff_eq.mpr
     apply Int.emod_eq_zero_of_dvd
     simpa only [sinePoly, eval_add, eval_sub, eval_pow, eval_X, gridSine, gridMonomial,
-      gridModulus, Nat.cast_ofNat] using div
-  have mem : (a,b,c) ∈ gridCandidates := by
-    apply List.mem_flatMap.mpr
-    refine ⟨a,List.mem_range.mpr (by omega),List.mem_flatMap.mpr ?_⟩
-    refine ⟨b,List.mem_range.mpr (by omega),List.mem_map.mpr ⟨c,?_,rfl⟩⟩
-    simp [List.mem_filter, hc, ha, hab, hbc, hma, hmb, hmc, ht]
-  rw [grid_candidates_eq] at mem
-  simpa only [List.mem_cons,List.not_mem_nil,or_false] using mem
+      gridModulus, Nat.cast_ofNat, Nat.cast_pow] using div
+  rw [← grid_candidates_eq]
+  simp [gridCandidates, ha, hb, hc, ht]
 
 end A387471
 
@@ -370,9 +304,6 @@ namespace A387471
 
 open OMA.S_oeis_a387471
 
-def pattern (a b c : ℕ) : Prop :=
-  [a,b,c].Perm [2,14,16] ∨ [a,b,c].Perm [4,6,18]
-
 private theorem small_sine :
     Real.sin (3*Real.pi/10) = Real.sin (Real.pi/6) + Real.sin (Real.pi/10) := by
   rw [show 3*Real.pi/10=Real.pi/2-Real.pi/5 by ring, Real.sin_pi_div_two_sub,
@@ -383,8 +314,8 @@ private theorem small_sine :
 noncomputable def gridRatio (a : ℕ) : ℝ :=
   Real.sin (a*Real.pi/60) / Real.sin (Real.pi/3-a*Real.pi/60)
 
-private theorem grid_ratio_eq (a b c : ℕ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
-    (ha' : a < 20) (hb' : b < 20) (hc' : c < 20) :
+private theorem grid_ratio_eq (a b c : ℕ) (ha : 0 < a ∧ a < 20) (hb : 0 < b ∧ b < 20)
+    (hc : 0 < c ∧ c < 20) :
     gridRatio a * gridRatio b * gridRatio c = 1 ↔
       let x : ℤ := (a : ℤ)-10
       let y : ℤ := (b : ℤ)-10
@@ -392,21 +323,20 @@ private theorem grid_ratio_eq (a b c : ℕ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < 
       Real.sin (((x+y-z : ℤ) : ℝ)*Real.pi/60) +
       Real.sin (((y+z-x : ℤ) : ℝ)*Real.pi/60) +
       Real.sin (((z+x-y : ℤ) : ℝ)*Real.pi/60) = 0 := by
-  have hd (j : ℕ) (hj : 0 < j) (hj' : j < 20) :
+  have hd (j : ℕ) (hj : 0 < j ∧ j < 20) :
       Real.sin (Real.pi/3-j*Real.pi/60) ≠ 0 := by
-    have hjr : (j : ℝ) < 20 := by exact_mod_cast hj'
+    have hjr : (j : ℝ) < 20 := by exact_mod_cast hj.2
     apply ne_of_gt
     apply Real.sin_pos_of_pos_of_lt_pi <;>
       nlinarith [Real.pi_pos, mul_pos (sub_pos.mpr hjr) Real.pi_pos,
         mul_nonneg (Nat.cast_nonneg (α := ℝ) j) Real.pi_pos.le]
   simp only [gridRatio,div_mul_div_comm,div_eq_one_iff_eq (mul_ne_zero
-    (mul_ne_zero (hd a ha ha') (hd b hb hb')) (hd c hc hc'))]
+    (mul_ne_zero (hd a ha) (hd b hb)) (hd c hc))]
   convert centered_ceva (((a:ℝ)-10)*Real.pi/60) (((b:ℝ)-10)*Real.pi/60)
     (((c:ℝ)-10)*Real.pi/60) using 1 <;> push_cast <;> ring_nf
 
 private theorem first_grid_hit : gridRatio 2 * gridRatio 14 * gridRatio 16 = 1 := by
-  apply (grid_ratio_eq 2 14 16 (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide)).mpr
+  apply (grid_ratio_eq 2 14 16 (by decide) (by decide) (by decide)).mpr
   norm_num
   have h := small_sine
   ring_nf at h ⊢
@@ -414,8 +344,7 @@ private theorem first_grid_hit : gridRatio 2 * gridRatio 14 * gridRatio 16 = 1 :
   linarith
 
 private theorem second_grid_hit : gridRatio 4 * gridRatio 6 * gridRatio 18 = 1 := by
-  apply (grid_ratio_eq 4 6 18 (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide)).mpr
+  apply (grid_ratio_eq 4 6 18 (by decide) (by decide) (by decide)).mpr
   norm_num
   have h := small_sine
   ring_nf at h ⊢
@@ -424,96 +353,30 @@ private theorem second_grid_hit : gridRatio 4 * gridRatio 6 * gridRatio 18 = 1 :
 
 theorem pattern_iff (a b c : ℕ) (ha : 0 < a ∧ a < 20 ∧ a ≠ 10)
     (hb : 0 < b ∧ b < 20 ∧ b ≠ 10) (hc : 0 < c ∧ c < 20 ∧ c ≠ 10) :
-    gridRatio a * gridRatio b * gridRatio c = 1 ↔ pattern a b c := by
-  constructor
-  · intro hit
-    have sorted (i j k : ℕ) (hi : 0 < i ∧ i < 20 ∧ i ≠ 10)
-        (hj : 0 < j ∧ j < 20 ∧ j ≠ 10) (hk : 0 < k ∧ k < 20 ∧ k ≠ 10)
-        (hij : i ≤ j) (hjk : j ≤ k) (ht : gridRatio i * gridRatio j * gridRatio k = 1) :=
-      classify_grid i j k hi.1 hij hjk hk.2.1 hi.2.2 hj.2.2 hk.2.2
-        ((grid_ratio_eq i j k hi.1 hj.1 hk.1 hi.2.1 hj.2.1 hk.2.1).mp ht)
-    have order : (a ≤ b ∧ b ≤ c) ∨ (a ≤ c ∧ c ≤ b) ∨ (b ≤ a ∧ a ≤ c) ∨
-      (b ≤ c ∧ c ≤ a) ∨ (c ≤ a ∧ a ≤ b) ∨ (c ≤ b ∧ b ≤ a) := by omega
-    rcases order with h | h | h | h | h | h
-    · have e := sorted a b c ha hb hc h.1 h.2 (by simpa [mul_comm,mul_left_comm,mul_assoc] using hit)
-      rcases e with e | e <;> simp only [Prod.mk.injEq] at e <;> rcases e with ⟨rfl,rfl,rfl⟩ <;> unfold pattern <;> decide
-    · have e := sorted a c b ha hc hb h.1 h.2 (by simpa [mul_comm,mul_left_comm,mul_assoc] using hit)
-      rcases e with e | e <;> simp only [Prod.mk.injEq] at e <;> rcases e with ⟨rfl,rfl,rfl⟩ <;> unfold pattern <;> decide
-    · have e := sorted b a c hb ha hc h.1 h.2 (by simpa [mul_comm,mul_left_comm,mul_assoc] using hit)
-      rcases e with e | e <;> simp only [Prod.mk.injEq] at e <;> rcases e with ⟨rfl,rfl,rfl⟩ <;> unfold pattern <;> decide
-    · have e := sorted b c a hb hc ha h.1 h.2 (by simpa [mul_comm,mul_left_comm,mul_assoc] using hit)
-      rcases e with e | e <;> simp only [Prod.mk.injEq] at e <;> rcases e with ⟨rfl,rfl,rfl⟩ <;> unfold pattern <;> decide
-    · have e := sorted c a b hc ha hb h.1 h.2 (by simpa [mul_comm,mul_left_comm,mul_assoc] using hit)
-      rcases e with e | e <;> simp only [Prod.mk.injEq] at e <;> rcases e with ⟨rfl,rfl,rfl⟩ <;> unfold pattern <;> decide
-    · have e := sorted c b a hc hb ha h.1 h.2 (by simpa [mul_comm,mul_left_comm,mul_assoc] using hit)
-      rcases e with e | e <;> simp only [Prod.mk.injEq] at e <;> rcases e with ⟨rfl,rfl,rfl⟩ <;> unfold pattern <;> decide
-  · rintro (h | h)
-    · have eq := (h.map gridRatio).prod_eq
-      simpa [mul_assoc] using eq.trans (by simpa [mul_assoc] using first_grid_hit)
-    · have eq := (h.map gridRatio).prod_eq
-      simpa [mul_assoc] using eq.trans (by simpa [mul_assoc] using second_grid_hit)
+    gridRatio a * gridRatio b * gridRatio c = 1 ↔ (a,b,c) ∈ gridList := by
+  refine ⟨fun hit => classify_grid a b c ha hb hc ((grid_ratio_eq a b c ⟨ha.1, ha.2.1⟩
+    ⟨hb.1, hb.2.1⟩ ⟨hc.1, hc.2.1⟩).mp hit), fun h => ?_⟩
+  simp only [gridList, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
+  rcases h with h|h|h|h|h|h|h|h|h|h|h|h <;> obtain ⟨rfl,rfl,rfl⟩ := h <;>
+    first | linear_combination first_grid_hit | linear_combination second_grid_hit
 
 end A387471
 
 namespace A387471
 open OMA.S_oeis_a387471
 
-abbrev GridTriple := Fin 20 × Fin 20 × Fin 20
+private def table (n : ℕ) : Finset (ℕ × ℕ × ℕ) :=
+  gridList.toFinset.filter fun t => 10 ∣ n*t.1 ∧ 10 ∣ n*t.2.1 ∧ 10 ∣ n*t.2.2
 
-def allowed (r : ℕ) (t : GridTriple) : Prop :=
-  let a := t.1.val
-  let b := t.2.1.val
-  let c := t.2.2.val
-  (0 < a ∧ a ≠ 10) ∧ (0 < b ∧ b ≠ 10) ∧ (0 < c ∧ c ≠ 10) ∧
-    pattern a b c ∧ (10 ∣ r*a ∧ 10 ∣ r*b ∧ 10 ∣ r*c)
-
-instance (r : ℕ) (t : GridTriple) : Decidable (allowed r t) := by
-  unfold allowed pattern
-  infer_instance
-
-private def table : Finset GridTriple :=
-  Finset.univ.filter fun t => allowed 0 t
-
-set_option maxHeartbeats 40000000 in
-set_option maxRecDepth 40000 in
-private theorem table_list : table = {
-    (2,14,16),(2,16,14),(14,2,16),(14,16,2),(16,2,14),(16,14,2),
-    (4,6,18),(4,18,6),(6,4,18),(6,18,4),(18,4,6),(18,6,4)} := by decide +kernel
-
-private theorem allowed_mod (n : ℕ) (t : GridTriple) :
-    allowed n t ↔ allowed (n%10) t := by
-  have mod_dvd (k : ℕ) : 10 ∣ n*k ↔ 10 ∣ (n%10)*k := by
+private theorem table_count (n : ℕ) : (table n).card = if 5 ∣ n then 12 else 0 := by
+  have h (k : ℕ) : 10 ∣ n*k ↔ 10 ∣ (n%10)*k := by
     simp only [Nat.dvd_iff_mod_eq_zero,Nat.mod_mul_mod]
-  unfold allowed
-  exact and_congr_right fun _ => and_congr_right fun _ => and_congr_right fun _ =>
-    and_congr_right fun _ => and_congr (mod_dvd _) (and_congr (mod_dvd _) (mod_dvd _))
-
-private theorem table_count (n : ℕ) :
-    Set.ncard {t : GridTriple | allowed n t} = if 5 ∣ n then 12 else 0 := by
-  let r : Fin 10 := ⟨n%10, Nat.mod_lt _ (by decide)⟩
-  let permitted (t : GridTriple) :=
-    decide (10 ∣ r.val*t.1.val ∧ 10 ∣ r.val*t.2.1.val ∧ 10 ∣ r.val*t.2.2.val)
-  have hset : {t : GridTriple | allowed n t} = ↑(table.filter (fun t => permitted t)) := by
-    apply Set.ext
-    intro t
-    change allowed n t ↔ t ∈ table.filter (fun j => permitted j)
-    rw [allowed_mod n]
-    have ht : t ∈ table ↔ allowed 0 t :=
-      ⟨fun h => (Finset.mem_filter.mp h).2, fun h => Finset.mem_filter.mpr ⟨Finset.mem_univ _,h⟩⟩
-    rw [Finset.mem_filter,ht]
-    simp only [allowed,permitted,decide_eq_true_eq,r,zero_mul,dvd_zero,and_true]
-    constructor
-    · rintro ⟨a,b,c,p,d⟩
-      exact ⟨⟨a,b,c,p⟩, d⟩
-    · rintro ⟨⟨a,b,c,p⟩,d⟩
-      exact ⟨a,b,c,p,d⟩
-  rw [hset, Set.ncard_coe_finset, table_list]
-  have hd : 5 ∣ n ↔ 5 ∣ r.val := by dsimp [r]; omega
-  simp only [hd]
-  change (Finset.filter (fun t : GridTriple => decide
-    (10 ∣ r.val*t.1.val ∧ 10 ∣ r.val*t.2.1.val ∧ 10 ∣ r.val*t.2.2.val)) _).card = _
-  generalize r = k
-  fin_cases k <;> decide
+  have h5 : 5 ∣ n ↔ 5 ∣ n%10 := by omega
+  simp only [table, h, h5]
+  have hr := Nat.mod_lt n (by decide : 10 > 0)
+  generalize n%10 = r at hr
+  revert r
+  decide +kernel
 
 private def ix {n : ℕ} (hn : 1 ≤ n) (i : Fin (2*n-1)) : Fin 20 :=
   ⟨10*(i.val+1)/n, by
@@ -541,8 +404,8 @@ theorem exceptional_count (n : ℕ) (hn : 1 ≤ n) :
       ¬ (t.1.val+1 = n ∨ t.2.1.val+1 = n ∨ t.2.2.val+1 = n) ∧
       (n ∣ 10*(t.1.val+1) ∧ n ∣ 10*(t.2.1.val+1) ∧ n ∣ 10*(t.2.2.val+1))} =
     if 5 ∣ n then 12 else 0 := by
-  let f (t : Fin (2*n-1) × Fin (2*n-1) × Fin (2*n-1)) : GridTriple :=
-    (ix hn t.1, ix hn t.2.1, ix hn t.2.2)
+  let f (t : Fin (2*n-1) × Fin (2*n-1) × Fin (2*n-1)) : ℕ × ℕ × ℕ :=
+    ((ix hn t.1).val, (ix hn t.2.1).val, (ix hn t.2.2).val)
   have np : n ≠ 0 := by omega
   have idx (i : Fin (2*n-1)) (h : n ∣ 10*(i.val+1)) :
       (ix hn i).val*n = 10*(i.val+1) := Nat.div_mul_cancel h
@@ -555,28 +418,29 @@ theorem exceptional_count (n : ℕ) (hn : 1 ≤ n) :
   have divides (i : Fin (2*n-1)) (h : n ∣ 10*(i.val+1)) :
       10 ∣ n*(ix hn i).val := ⟨i.val+1, by rw [Nat.mul_comm,idx i h]⟩
   have inj (i j : Fin (2*n-1)) (hi : n ∣ 10*(i.val+1)) (hj : n ∣ 10*(j.val+1))
-      (he : ix hn i = ix hn j) : i=j := by
+      (he : (ix hn i).val = (ix hn j).val) : i=j := by
     have := idx i hi
     rw [he,idx j hj] at this
     exact Fin.ext (by omega)
-  have pre (k : Fin 20) (hk : 0 < k.val ∧ k.val ≠ 10) (hd : 10 ∣ n*k.val) :
-      ∃ i : Fin (2*n-1), ix hn i = k ∧ n ∣ 10*(i.val+1) ∧ i.val+1 ≠ n := by
+  have pre (k : ℕ) (hk : 0 < k ∧ k < 20 ∧ k ≠ 10) (hd : 10 ∣ n*k) :
+      ∃ i : Fin (2*n-1), (ix hn i).val = k ∧ n ∣ 10*(i.val+1) ∧ i.val+1 ≠ n := by
     obtain ⟨q,hq⟩ := hd
     have hpos := Nat.mul_pos hn hk.1
-    have hlt := Nat.mul_lt_mul_of_pos_left k.isLt hn
+    have hlt := Nat.mul_lt_mul_of_pos_left hk.2.1 hn
     have hqpos : 0 < q := by omega
     let i : Fin (2*n-1) := ⟨q-1, by rw [Nat.mul_comm n 20] at hlt; omega⟩
     have hi : i.val+1=q := by dsimp [i]; omega
-    have hd' : n ∣ 10*(i.val+1) := ⟨k.val, by rw [hi,hq]⟩
+    have hd' : n ∣ 10*(i.val+1) := ⟨k, by rw [hi,hq]⟩
     refine ⟨i,?_,hd',?_⟩
-    · apply Fin.ext
-      apply Nat.eq_of_mul_eq_mul_right hn
+    · apply Nat.eq_of_mul_eq_mul_right hn
       rw [idx i hd',hi,←hq,Nat.mul_comm]
     · intro he
-      apply hk.2
+      apply hk.2.2
       apply Nat.eq_of_mul_eq_mul_left hn
       rw [hq,←hi,he,Nat.mul_comm]
-  rw [← table_count n]
+  have range : ∀ t ∈ gridList, (0<t.1 ∧ t.1<20 ∧ t.1≠10) ∧ (0<t.2.1 ∧ t.2.1<20 ∧ t.2.1≠10) ∧
+      (0<t.2.2 ∧ t.2.2<20 ∧ t.2.2≠10) := by decide
+  rw [← table_count n, ← Set.ncard_coe_finset]
   apply Set.BijOn.ncard_eq (f := f)
   constructor
   · rintro ⟨i,j,k⟩ ⟨hit,hm,di,dj,dk⟩
@@ -584,22 +448,24 @@ theorem exceptional_count (n : ℕ) (hn : 1 ≤ n) :
     have vj := valid j dj (fun h => hm (Or.inr (Or.inl h)))
     have vk := valid k dk (fun h => hm (Or.inr (Or.inr h)))
     rw [transfer hn i di,transfer hn j dj,transfer hn k dk] at hit
-    exact ⟨⟨vi.1,vi.2.2⟩,⟨vj.1,vj.2.2⟩,⟨vk.1,vk.2.2⟩,
-      (pattern_iff _ _ _ vi vj vk).mp hit,divides i di,divides j dj,divides k dk⟩
+    exact Finset.mem_filter.mpr ⟨List.mem_toFinset.mpr ((pattern_iff _ _ _ vi vj vk).mp hit),
+      divides i di,divides j dj,divides k dk⟩
   constructor
   · rintro ⟨i,j,k⟩ ⟨_,_,di,dj,dk⟩ ⟨u,v,w⟩ ⟨_,_,du,dv,dw⟩ e
     exact Prod.ext (inj i u di du (congrArg Prod.fst e))
       (Prod.ext (inj j v dj dv (congrArg (fun t => t.2.1) e))
         (inj k w dk dw (congrArg (fun t => t.2.2) e)))
-  · rintro ⟨a,b,c⟩ ⟨ha,hb,hc,hp,da,db,dc⟩
+  · rintro ⟨a,b,c⟩ h
+    obtain ⟨hp,da,db,dc⟩ := Finset.mem_filter.mp h
+    have hp := List.mem_toFinset.mp hp
+    obtain ⟨ha,hb,hc⟩ := range _ hp
     obtain ⟨i,hi,di,mi⟩ := pre a ha da
     obtain ⟨j,hj,dj,mj⟩ := pre b hb db
     obtain ⟨k,hk,dk,mk⟩ := pre c hc dc
     refine ⟨(i,j,k),⟨?_,by tauto,di,dj,dk⟩,Prod.ext hi (Prod.ext hj hk)⟩
     change ratio (2*n-1) i * ratio (2*n-1) j * ratio (2*n-1) k = 1
     rw [transfer hn i di,transfer hn j dj,transfer hn k dk,hi,hj,hk]
-    exact (pattern_iff _ _ _ ⟨ha.1,a.isLt,ha.2⟩ ⟨hb.1,b.isLt,hb.2⟩
-      ⟨hc.1,c.isLt,hc.2⟩).mpr hp
+    exact (pattern_iff _ _ _ ha hb hc).mpr hp
 
 end A387471
 

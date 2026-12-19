@@ -106,19 +106,19 @@ theorem key (F d e N : ℕ) (hd : 0 < d) (hF : d ≤ 2 ^ F) (he0 : e ≠ 0) (he 
   rw [h3]
   rfl
 
-theorem not_cong (F d n m : ℕ) (hdm : d ∣ m) (hd : 0 < d) (hF : d ≤ 2 ^ F)
-    (hm0 : m - 1 ≠ 0) (hm : m - 1 < 2 ^ 18)
-    (hne : chk F d (m - 1) (n - 1) ≠ (n - 1) % d) :
-    ¬ (∑ k ∈ Finset.Icc 1 (n - 1), k ^ (m - 1)) ≡ n - 1 [MOD m] := by
-  intro h
+theorem not_cong (F d n m : ℕ)
+    (h : (∑ k ∈ Finset.Icc 1 (n - 1), k ^ (m - 1)) ≡ n - 1 [MOD m])
+    (hdm : d ∣ m := by norm_num) (hd : 0 < d := by norm_num) (hF : d ≤ 2 ^ F := by norm_num)
+    (hm0 : m - 1 ≠ 0 := by norm_num) (hm : m - 1 < 2 ^ 18 := by norm_num)
+    (hne : chk F d (m - 1) (n - 1) ≠ (n - 1) % d := by decide +kernel) : False := by
   have h' := Nat.ModEq.of_dvd hdm h
   unfold Nat.ModEq at h'
   rw [key F d (m - 1) (n - 1) hd hF hm0 hm] at h'
   exact hne h'
 
-theorem cong_dvd (F d n m : ℕ) (hd : 0 < d) (hF : d ≤ 2 ^ F)
-    (hm0 : m - 1 ≠ 0) (hm : m - 1 < 2 ^ 18)
-    (heq : chk F d (m - 1) (n - 1) = (n - 1) % d) :
+theorem cong_dvd (F d n m : ℕ) (hd : 0 < d := by norm_num) (hF : d ≤ 2 ^ F := by norm_num)
+    (hm0 : m - 1 ≠ 0 := by norm_num) (hm : m - 1 < 2 ^ 18 := by norm_num)
+    (heq : chk F d (m - 1) (n - 1) = (n - 1) % d := by decide +kernel) :
     (∑ k ∈ Finset.Icc 1 (n - 1), k ^ (m - 1)) ≡ n - 1 [MOD d] := by
   unfold Nat.ModEq
   rw [key F d (m - 1) (n - 1) hd hF hm0 hm]
@@ -130,10 +130,8 @@ def S : Set ℕ :=
 
 theorem mem_S : (198151 : ℕ) ∈ S := by
   refine ⟨by norm_num, ?_⟩
-  have h19 := cong_dvd 5 19 198139 198151 (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by decide +kernel)
-  have h10429 := cong_dvd 14 10429 198139 198151 (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by decide +kernel)
+  have h19 := cong_dvd 5 19 198139 198151
+  have h10429 := cong_dvd 14 10429 198139 198151
   have hc : Nat.Coprime 19 10429 := by norm_num
   exact (Nat.modEq_and_modEq_iff_modEq_mul hc).mp ⟨h19, h10429⟩
 
@@ -142,28 +140,17 @@ theorem S_lower : ∀ m : ℕ, m ∈ S → 198151 ≤ m := by
   by_contra hcon
   have hm : m < 198151 := Nat.lt_of_not_le hcon
   interval_cases m
-  · exact not_cong 2 4 198139 198140 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by decide +kernel) hc
-  · exact not_cong 2 3 198139 198141 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by decide +kernel) hc
-  · exact not_cong 1 2 198139 198142 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by decide +kernel) hc
-  · exact not_cong 4 11 198139 198143 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by decide +kernel) hc
-  · exact not_cong 4 9 198139 198144 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by decide +kernel) hc
-  · exact not_cong 3 5 198139 198145 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by decide +kernel) hc
-  · exact not_cong 1 2 198139 198146 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by decide +kernel) hc
-  · exact not_cong 2 3 198139 198147 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by decide +kernel) hc
-  · exact not_cong 2 4 198139 198148 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by decide +kernel) hc
-  · exact not_cong 3 7 198139 198149 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by decide +kernel) hc
-  · exact not_cong 1 2 198139 198150 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by decide +kernel) hc
+  · exact not_cong 2 4 198139 198140 hc
+  · exact not_cong 2 3 198139 198141 hc
+  · exact not_cong 1 2 198139 198142 hc
+  · exact not_cong 4 11 198139 198143 hc
+  · exact not_cong 4 9 198139 198144 hc
+  · exact not_cong 3 5 198139 198145 hc
+  · exact not_cong 1 2 198139 198146 hc
+  · exact not_cong 2 3 198139 198147 hc
+  · exact not_cong 2 4 198139 198148 hc
+  · exact not_cong 3 7 198139 198149 hc
+  · exact not_cong 1 2 198139 198150 hc
 
 theorem a_eq : OMA.S_oeis_a317587.a 198139 = 198151 := by
   have hS : OMA.S_oeis_a317587.a 198139 = sInf S := rfl

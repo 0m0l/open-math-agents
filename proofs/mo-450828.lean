@@ -33,15 +33,6 @@ def r0 : Fin 3 → Fin 3 → ℝ := fun a b =>
   else if a = 1 ∧ b = 0 then -1
   else 0
 
-/-- `R = e_0 ∧ e_2 - e_0 ∧ e_1`. -/
-def R0 : Fin 3 → Fin 3 → ℝ := fun a b =>
-  if a = 0 ∧ b = 2 then 1
-  else if a = 2 ∧ b = 0 then -1
-  else if a = 0 ∧ b = 1 then -1
-  else if a = 1 ∧ b = 0 then 1
-  else 0
-
-/-- `δ = ad R`, written out: `δ(e_0) = - e_0 ∧ e_1`, `δ(e_1) = - e_1 ∧ e_2`, `δ(e_2) = 0`. -/
 def d0 : Fin 3 → Fin 3 → Fin 3 → ℝ := fun i a b =>
   if i = 0 ∧ a = 0 ∧ b = 1 then -1
   else if i = 0 ∧ a = 1 ∧ b = 0 then 1
@@ -114,22 +105,6 @@ theorem d0_not_jacobi : ¬ DualJacobi d0 := by
   intro h
   have key := h 0 1 2 0
   simp [d0] at key
-
-set_option maxHeartbeats 4000000 in
-/-- Controls: `δ` is the coboundary of `R`, `ξ` is the coboundary of `R + r`, and the Jacobiator of
-`δ` at `(e^0, e^1, e^2)` on the component `e^0` is `-1`. -/
-theorem controls :
-    (∀ i a b, d0 i a b = adBivector c0 i R0 a b) ∧
-    (∀ i a b, x0 i a b = adBivector c0 i (fun a b => R0 a b + r0 a b) a b) ∧
-    (∑ i : Fin 3, (d0 i 0 1 * d0 0 i 2 + d0 i 1 2 * d0 0 i 0 + d0 i 2 0 * d0 0 i 1) = -1) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro i a b
-    fin_cases i <;> fin_cases a <;> fin_cases b <;>
-      simp [adBivector, c0, R0, d0, Fin.sum_univ_three]
-  · intro i a b
-    fin_cases i <;> fin_cases a <;> fin_cases b <;>
-      simp [adBivector, c0, R0, r0, x0, Fin.sum_univ_three]
-  · simp [d0]
 
 end OMA.P_mo_450828
 

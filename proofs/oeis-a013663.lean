@@ -283,75 +283,24 @@ private lemma mul_div_mul_cancel_left' (x y z : ℚ) (hy : y ≠ 0) :
     (z * y) * (x / y) = z * x := by
   rw [mul_assoc, mul_div_cancel₀ _ hy]
 
-private lemma rational_step_0 (K u q a b g1 g2 : ℚ)
-    (hK : K ≠ 0) (h2K : 2 * K - 1 ≠ 0) (hu1 : u - K ≠ 0) (hu2 : u + K ≠ 0) (hq : q ≠ 0)
+private lemma rational_step (K u q a b g1 g2 w C den : ℚ) (hK : K ≠ 0) (h2K : 2 * K - 1 ≠ 0)
+    (hu1 : u - K ≠ 0) (hu2 : u + K ≠ 0) (hq : q ≠ 0) (hden : den ≠ 0) (hCD : C = 512 * den)
     (hid : (u - K) ^ 5 * g1 - (u + K) ^ 5 * g2 =
-      65536 * K ^ 9 * (2 * K - 1) ^ 7 - 512 * (a + b * u ^ 2) * (u ^ 2 - K ^ 2) ^ 5) :
-    1 / ((u - K) * (u + K) * q) ^ 5 =
-      a / (128 * K ^ 9 * (2 * K - 1) ^ 7) * (1 / q ^ 5) +
-        b / (128 * K ^ 9 * (2 * K - 1) ^ 7) * (u ^ 2 / q ^ 5) +
-        (g1 / (65536 * K ^ 9 * (2 * K - 1) ^ 7 * ((u + K) * q) ^ 5) -
-          g2 / (65536 * K ^ 9 * (2 * K - 1) ^ 7 * ((u - K) * q) ^ 5)) := by
-  let C9 : ℚ := 65536 * K ^ 9 * (2 * K - 1) ^ 7
-  let den : ℚ := 128 * K ^ 9 * (2 * K - 1) ^ 7
-  let D : ℚ := C9 * (u - K) ^ 5 * (u + K) ^ 5 * q ^ 5
-  have hC9 : C9 ≠ 0 := by dsimp [C9]; simp [hK, h2K]
-  have hden : den ≠ 0 := by dsimp [den]; simp [hK, h2K]
-  have hD : D ≠ 0 := by dsimp [D]; simp [hC9, hu1, hu2, hq]
+      C * w - 512 * (a + b * u ^ 2) * (u ^ 2 - K ^ 2) ^ 5) :
+    w / ((u - K) * (u + K) * q) ^ 5 =
+      a / den * (1 / q ^ 5) + b / den * (u ^ 2 / q ^ 5) +
+        (g1 / (C * ((u + K) * q) ^ 5) - g2 / (C * ((u - K) * q) ^ 5)) := by
+  let D : ℚ := C * (u - K) ^ 5 * (u + K) ^ 5 * q ^ 5
+  have hC : C ≠ 0 := by rw [hCD]; exact mul_ne_zero (by norm_num) hden
+  have hD : D ≠ 0 := by dsimp [D]; simp [hC, hu1, hu2, hq]
   have hden0 : ((u - K) * (u + K) * q) ^ 5 ≠ 0 :=
     pow_ne_zero 5 (mul_ne_zero (mul_ne_zero hu1 hu2) hq)
   have hdenq : den * q ^ 5 ≠ 0 := mul_ne_zero hden (pow_ne_zero 5 hq)
-  have hden1 : C9 * ((u + K) * q) ^ 5 ≠ 0 := mul_ne_zero hC9 (pow_ne_zero 5 (mul_ne_zero hu2 hq))
-  have hden2 : C9 * ((u - K) * q) ^ 5 ≠ 0 := mul_ne_zero hC9 (pow_ne_zero 5 (mul_ne_zero hu1 hq))
-  have hD2 : D = (512 * (u ^ 2 - K ^ 2) ^ 5) * (den * q ^ 5) := by dsimp [D, C9, den]; ring
-  have h1 : D * (1 / ((u - K) * (u + K) * q) ^ 5) = C9 := by
-    have hD1 : D = C9 * ((u - K) * (u + K) * q) ^ 5 := by dsimp [D]; ring
-    rw [hD1, mul_div_mul_cancel_left' _ _ _ hden0, mul_one]
-  have h2 : D * (a / den * (1 / q ^ 5)) = 512 * a * (u ^ 2 - K ^ 2) ^ 5 := by
-    rw [div_mul_div_comm, mul_one, hD2, mul_div_mul_cancel_left' _ _ _ hdenq]
-    ring
-  have h3 : D * (b / den * (u ^ 2 / q ^ 5)) = 512 * b * u ^ 2 * (u ^ 2 - K ^ 2) ^ 5 := by
-    rw [div_mul_div_comm, hD2, mul_div_mul_cancel_left' _ _ _ hdenq]
-    ring
-  have h4 : D * (g1 / (C9 * ((u + K) * q) ^ 5)) = (u - K) ^ 5 * g1 := by
-    have hD4 : D = (u - K) ^ 5 * (C9 * ((u + K) * q) ^ 5) := by dsimp [D]; ring
-    rw [hD4, mul_div_mul_cancel_left' _ _ _ hden1]
-  have h5 : D * (g2 / (C9 * ((u - K) * q) ^ 5)) = (u + K) ^ 5 * g2 := by
-    have hD5 : D = (u + K) ^ 5 * (C9 * ((u - K) * q) ^ 5) := by dsimp [D]; ring
-    rw [hD5, mul_div_mul_cancel_left' _ _ _ hden2]
-  apply mul_left_cancel₀ hD
-  rw [mul_add D, mul_add D, mul_sub D]
-  change D * (1 / ((u - K) * (u + K) * q) ^ 5) =
-    (D * (a / den * (1 / q ^ 5)) + D * (b / den * (u ^ 2 / q ^ 5))) +
-      (D * (g1 / (C9 * ((u + K) * q) ^ 5)) - D * (g2 / (C9 * ((u - K) * q) ^ 5)))
-  rw [h1, h2, h3, h4, h5]
-  dsimp [C9]
-  rw [hid]
-  ring
-
-private lemma rational_step_1 (K u q a b g1 g2 : ℚ)
-    (hK : K ≠ 0) (h2K : 2 * K - 1 ≠ 0) (hu1 : u - K ≠ 0) (hu2 : u + K ≠ 0) (hq : q ≠ 0)
-    (hid : (u - K) ^ 5 * g1 - (u + K) ^ 5 * g2 =
-      65536 * K ^ 7 * (2 * K - 1) ^ 7 * u ^ 2 - 512 * (a + b * u ^ 2) * (u ^ 2 - K ^ 2) ^ 5) :
-    u ^ 2 / ((u - K) * (u + K) * q) ^ 5 =
-      a / (128 * K ^ 7 * (2 * K - 1) ^ 7) * (1 / q ^ 5) +
-        b / (128 * K ^ 7 * (2 * K - 1) ^ 7) * (u ^ 2 / q ^ 5) +
-        (g1 / (65536 * K ^ 7 * (2 * K - 1) ^ 7 * ((u + K) * q) ^ 5) -
-          g2 / (65536 * K ^ 7 * (2 * K - 1) ^ 7 * ((u - K) * q) ^ 5)) := by
-  let C7 : ℚ := 65536 * K ^ 7 * (2 * K - 1) ^ 7
-  let den : ℚ := 128 * K ^ 7 * (2 * K - 1) ^ 7
-  let D : ℚ := C7 * (u - K) ^ 5 * (u + K) ^ 5 * q ^ 5
-  have hC7 : C7 ≠ 0 := by dsimp [C7]; simp [hK, h2K]
-  have hden : den ≠ 0 := by dsimp [den]; simp [hK, h2K]
-  have hD : D ≠ 0 := by dsimp [D]; simp [hC7, hu1, hu2, hq]
-  have hden0 : ((u - K) * (u + K) * q) ^ 5 ≠ 0 :=
-    pow_ne_zero 5 (mul_ne_zero (mul_ne_zero hu1 hu2) hq)
-  have hdenq : den * q ^ 5 ≠ 0 := mul_ne_zero hden (pow_ne_zero 5 hq)
-  have hden1 : C7 * ((u + K) * q) ^ 5 ≠ 0 := mul_ne_zero hC7 (pow_ne_zero 5 (mul_ne_zero hu2 hq))
-  have hden2 : C7 * ((u - K) * q) ^ 5 ≠ 0 := mul_ne_zero hC7 (pow_ne_zero 5 (mul_ne_zero hu1 hq))
-  have hD2 : D = (512 * (u ^ 2 - K ^ 2) ^ 5) * (den * q ^ 5) := by dsimp [D, C7, den]; ring
-  have h1 : D * (u ^ 2 / ((u - K) * (u + K) * q) ^ 5) = C7 * u ^ 2 := by
-    have hD1 : D = C7 * ((u - K) * (u + K) * q) ^ 5 := by dsimp [D]; ring
+  have hden1 : C * ((u + K) * q) ^ 5 ≠ 0 := mul_ne_zero hC (pow_ne_zero 5 (mul_ne_zero hu2 hq))
+  have hden2 : C * ((u - K) * q) ^ 5 ≠ 0 := mul_ne_zero hC (pow_ne_zero 5 (mul_ne_zero hu1 hq))
+  have hD2 : D = (512 * (u ^ 2 - K ^ 2) ^ 5) * (den * q ^ 5) := by dsimp [D]; rw [hCD]; ring
+  have h1 : D * (w / ((u - K) * (u + K) * q) ^ 5) = C * w := by
+    have hD1 : D = C * ((u - K) * (u + K) * q) ^ 5 := by dsimp [D]; ring
     rw [hD1, mul_div_mul_cancel_left' _ _ _ hden0]
   have h2 : D * (a / den * (1 / q ^ 5)) = 512 * a * (u ^ 2 - K ^ 2) ^ 5 := by
     rw [div_mul_div_comm, mul_one, hD2, mul_div_mul_cancel_left' _ _ _ hdenq]
@@ -359,21 +308,21 @@ private lemma rational_step_1 (K u q a b g1 g2 : ℚ)
   have h3 : D * (b / den * (u ^ 2 / q ^ 5)) = 512 * b * u ^ 2 * (u ^ 2 - K ^ 2) ^ 5 := by
     rw [div_mul_div_comm, hD2, mul_div_mul_cancel_left' _ _ _ hdenq]
     ring
-  have h4 : D * (g1 / (C7 * ((u + K) * q) ^ 5)) = (u - K) ^ 5 * g1 := by
-    have hD4 : D = (u - K) ^ 5 * (C7 * ((u + K) * q) ^ 5) := by dsimp [D]; ring
+  have h4 : D * (g1 / (C * ((u + K) * q) ^ 5)) = (u - K) ^ 5 * g1 := by
+    have hD4 : D = (u - K) ^ 5 * (C * ((u + K) * q) ^ 5) := by dsimp [D]; ring
     rw [hD4, mul_div_mul_cancel_left' _ _ _ hden1]
-  have h5 : D * (g2 / (C7 * ((u - K) * q) ^ 5)) = (u + K) ^ 5 * g2 := by
-    have hD5 : D = (u + K) ^ 5 * (C7 * ((u - K) * q) ^ 5) := by dsimp [D]; ring
+  have h5 : D * (g2 / (C * ((u - K) * q) ^ 5)) = (u + K) ^ 5 * g2 := by
+    have hD5 : D = (u + K) ^ 5 * (C * ((u - K) * q) ^ 5) := by dsimp [D]; ring
     rw [hD5, mul_div_mul_cancel_left' _ _ _ hden2]
   apply mul_left_cancel₀ hD
   rw [mul_add D, mul_add D, mul_sub D]
-  change D * (u ^ 2 / ((u - K) * (u + K) * q) ^ 5) =
+  change D * (w / ((u - K) * (u + K) * q) ^ 5) =
     (D * (a / den * (1 / q ^ 5)) + D * (b / den * (u ^ 2 / q ^ 5))) +
-      (D * (g1 / (C7 * ((u + K) * q) ^ 5)) - D * (g2 / (C7 * ((u - K) * q) ^ 5)))
+      (D * (g1 / (C * ((u + K) * q) ^ 5)) - D * (g2 / (C * ((u - K) * q) ^ 5)))
   rw [h1, h2, h3, h4, h5]
-  dsimp [C7]
   rw [hid]
   ring
+
 
 private lemma telescoping_0_rat (k m : ℕ) :
     1 / (Qℚ (k + 1) m) ^ 5 =
@@ -404,8 +353,9 @@ private lemma telescoping_0_rat (k m : ℕ) :
         p01 K / (128 * K ^ 9 * (2 * K - 1) ^ 7) * (u ^ 2 / (Qℚ k (m + 1)) ^ 5) +
         (tP0 K (2 * u + 1) / (65536 * K ^ 9 * (2 * K - 1) ^ 7 * ((u + K) * Qℚ k (m + 1)) ^ 5) -
           tP0 K (2 * u - 1) / (65536 * K ^ 9 * (2 * K - 1) ^ 7 * ((u - K) * Qℚ k (m + 1)) ^ 5))
-  exact rational_step_0 K u (Qℚ k (m + 1)) (p00 K) (p01 K) (tP0 K (2 * u + 1)) (tP0 K (2 * u - 1))
-    hK h2K1 huK1 huK2 hQ (poly_id_0 K u)
+  exact rational_step K u (Qℚ k (m + 1)) (p00 K) (p01 K) (tP0 K (2 * u + 1)) (tP0 K (2 * u - 1)) 1
+    (65536 * K ^ 9 * (2 * K - 1) ^ 7) (128 * K ^ 9 * (2 * K - 1) ^ 7) hK h2K1 huK1 huK2 hQ
+    (by simp [hK, h2K1]) (by ring) (by simpa using poly_id_0 K u)
 
 private lemma telescoping_1_rat (k m : ℕ) :
     ((m : ℚ) + 1 + (k : ℚ) + 1) ^ 2 / (Qℚ (k + 1) m) ^ 5 =
@@ -437,8 +387,9 @@ private lemma telescoping_1_rat (k m : ℕ) :
         p11 K / (128 * K ^ 7 * (2 * K - 1) ^ 7) * (u ^ 2 / (Qℚ k (m + 1)) ^ 5) +
         (tP1 K (2 * u + 1) / (65536 * K ^ 7 * (2 * K - 1) ^ 7 * ((u + K) * Qℚ k (m + 1)) ^ 5) -
           tP1 K (2 * u - 1) / (65536 * K ^ 7 * (2 * K - 1) ^ 7 * ((u - K) * Qℚ k (m + 1)) ^ 5))
-  exact rational_step_1 K u (Qℚ k (m + 1)) (p10 K) (p11 K) (tP1 K (2 * u + 1)) (tP1 K (2 * u - 1))
-    hK h2K1 huK1 huK2 hQ (poly_id_1 K u)
+  exact rational_step K u (Qℚ k (m + 1)) (p10 K) (p11 K) (tP1 K (2 * u + 1)) (tP1 K (2 * u - 1)) (u ^ 2)
+    (65536 * K ^ 7 * (2 * K - 1) ^ 7) (128 * K ^ 7 * (2 * K - 1) ^ 7) hK h2K1 huK1 huK2 hQ
+    (by simp [hK, h2K1]) (by ring) (by simpa using poly_id_1 K u)
 
 private lemma telescoping_0 (k m : ℕ) :
     f0 (k + 1) m =

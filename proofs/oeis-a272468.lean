@@ -1,21 +1,22 @@
 import OMAStatements.S_oeis_a272468
+open PowerSeries
 namespace OMA.P_oeis_a272468
 
 open OMA.S_oeis_a272468
 
 /-- Formal power series `cos(X) = ∑_{m ≥ 0} (-1)^m X^(2m) / (2m)!`. -/
 private noncomputable def cosPS : PowerSeries ℚ :=
-  PowerSeries.mk fun n =>
+  mk fun n =>
     if n % 2 = 0 then ((-1 : ℚ) ^ (n / 2)) / ((Nat.factorial n : ℕ) : ℚ) else 0
 
-private lemma cosPS_coeff0 : PowerSeries.coeff 0 cosPS = 1 := by
+private lemma cosPS_coeff0 : coeff 0 cosPS = 1 := by
   simp [cosPS]
 
-private lemma sinPS_coeff0 : PowerSeries.coeff 0 sinPS = 0 := by
+private lemma sinPS_coeff0 : coeff 0 sinPS = 0 := by
   simp [sinPS]
 
 private lemma cosPS_isUnit : IsUnit cosPS := by
-  rw [PowerSeries.isUnit_iff_constantCoeff, ← PowerSeries.coeff_zero_eq_constantCoeff, cosPS_coeff0]
+  rw [isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff, cosPS_coeff0]
   exact isUnit_one
 
 private noncomputable def invCosPS : PowerSeries ℚ :=
@@ -33,10 +34,10 @@ private lemma cosPS_mul_tanPS : cosPS * tanPS = sinPS := by
   calc cosPS * (sinPS * invCosPS) = sinPS * (cosPS * invCosPS) := by ring
     _ = sinPS := by rw [cosPS_mul_invCosPS, mul_one]
 
-private lemma deriv_cosPS : PowerSeries.derivative ℚ cosPS = -sinPS := by
-  apply PowerSeries.ext; intro n
-  rw [PowerSeries.coeff_derivative, map_neg]
-  simp only [cosPS, sinPS, PowerSeries.coeff_mk]
+private lemma deriv_cosPS : derivative ℚ cosPS = -sinPS := by
+  apply ext; intro n
+  rw [coeff_derivative, map_neg]
+  simp only [cosPS, sinPS, coeff_mk]
   by_cases h : n % 2 = 1
   · have h1 : (n + 1) % 2 = 0 := by omega
     have hd : (n + 1) / 2 = n / 2 + 1 := by omega
@@ -47,10 +48,10 @@ private lemma deriv_cosPS : PowerSeries.derivative ℚ cosPS = -sinPS := by
   · have h1 : (n + 1) % 2 ≠ 0 := by omega
     simp [h, h1]
 
-private lemma deriv_sinPS : PowerSeries.derivative ℚ sinPS = cosPS := by
-  apply PowerSeries.ext; intro n
-  rw [PowerSeries.coeff_derivative]
-  simp only [cosPS, sinPS, PowerSeries.coeff_mk]
+private lemma deriv_sinPS : derivative ℚ sinPS = cosPS := by
+  apply ext; intro n
+  rw [coeff_derivative]
+  simp only [cosPS, sinPS, coeff_mk]
   by_cases h : n % 2 = 0
   · have h1 : (n + 1) % 2 = 1 := by omega
     have hd : (n + 1) / 2 = n / 2 := by omega
@@ -62,99 +63,99 @@ private lemma deriv_sinPS : PowerSeries.derivative ℚ sinPS = cosPS := by
     simp [h, h1]
 
 private lemma deriv_rescale (c : ℚ) (f : PowerSeries ℚ) :
-    PowerSeries.derivative ℚ (PowerSeries.rescale c f) =
-      PowerSeries.C c * PowerSeries.rescale c (PowerSeries.derivative ℚ f) := by
-  apply PowerSeries.ext; intro n
-  rw [PowerSeries.coeff_derivative, PowerSeries.coeff_C_mul, PowerSeries.coeff_rescale,
-      PowerSeries.coeff_rescale, PowerSeries.coeff_derivative, pow_succ]
+    derivative ℚ (rescale c f) =
+      C c * rescale c (derivative ℚ f) := by
+  apply ext; intro n
+  rw [coeff_derivative, coeff_C_mul, coeff_rescale,
+      coeff_rescale, coeff_derivative, pow_succ]
   ring
 
 private lemma rescale_C (a b : ℚ) :
-    PowerSeries.rescale a (PowerSeries.C b) = PowerSeries.C b := by
-  apply PowerSeries.ext; intro n
-  rw [PowerSeries.coeff_rescale, PowerSeries.coeff_C]
+    rescale a (C b) = C b := by
+  apply ext; intro n
+  rw [coeff_rescale, coeff_C]
   by_cases h : n = 0 <;> simp [h]
 
 private lemma sin_add_formula (u v : ℚ) :
-    PowerSeries.rescale (u + v) sinPS =
-      PowerSeries.rescale u sinPS * PowerSeries.rescale v cosPS +
-      PowerSeries.rescale u cosPS * PowerSeries.rescale v sinPS ∧
-    PowerSeries.rescale (u + v) cosPS =
-      PowerSeries.rescale u cosPS * PowerSeries.rescale v cosPS -
-      PowerSeries.rescale u sinPS * PowerSeries.rescale v sinPS := by
+    rescale (u + v) sinPS =
+      rescale u sinPS * rescale v cosPS +
+      rescale u cosPS * rescale v sinPS ∧
+    rescale (u + v) cosPS =
+      rescale u cosPS * rescale v cosPS -
+      rescale u sinPS * rescale v sinPS := by
   let D1 : PowerSeries ℚ :=
-    PowerSeries.rescale (u + v) sinPS -
-      (PowerSeries.rescale u sinPS * PowerSeries.rescale v cosPS +
-       PowerSeries.rescale u cosPS * PowerSeries.rescale v sinPS)
+    rescale (u + v) sinPS -
+      (rescale u sinPS * rescale v cosPS +
+       rescale u cosPS * rescale v sinPS)
   let D2 : PowerSeries ℚ :=
-    PowerSeries.rescale (u + v) cosPS -
-      (PowerSeries.rescale u cosPS * PowerSeries.rescale v cosPS -
-       PowerSeries.rescale u sinPS * PowerSeries.rescale v sinPS)
-  have hd1 : PowerSeries.derivative ℚ D1 = PowerSeries.C (u + v) * D2 := by
+    rescale (u + v) cosPS -
+      (rescale u cosPS * rescale v cosPS -
+       rescale u sinPS * rescale v sinPS)
+  have hd1 : derivative ℚ D1 = C (u + v) * D2 := by
     dsimp only [D1, D2]
     rw [map_sub, map_add, Derivation.leibniz, Derivation.leibniz,
         deriv_rescale, deriv_rescale, deriv_rescale, deriv_rescale, deriv_rescale,
         deriv_sinPS, deriv_cosPS]
     simp only [smul_eq_mul, map_neg, map_add]
     ring
-  have hd2 : PowerSeries.derivative ℚ D2 = -(PowerSeries.C (u + v) * D1) := by
+  have hd2 : derivative ℚ D2 = -(C (u + v) * D1) := by
     dsimp only [D1, D2]
     rw [map_sub, map_sub, Derivation.leibniz, Derivation.leibniz,
         deriv_rescale, deriv_rescale, deriv_rescale, deriv_rescale, deriv_rescale,
         deriv_sinPS, deriv_cosPS]
     simp only [smul_eq_mul, map_neg, map_add]
     ring
-  have hzero : ∀ n, PowerSeries.coeff n D1 = 0 ∧ PowerSeries.coeff n D2 = 0 := by
+  have hzero : ∀ n, coeff n D1 = 0 ∧ coeff n D2 = 0 := by
     intro n
     induction n with
     | zero =>
-        have hsc : ∀ c : ℚ, PowerSeries.constantCoeff (PowerSeries.rescale c sinPS) = 0 := fun c => by
-          rw [← PowerSeries.coeff_zero_eq_constantCoeff, PowerSeries.coeff_rescale]; simp [sinPS]
-        have hcc : ∀ c : ℚ, PowerSeries.constantCoeff (PowerSeries.rescale c cosPS) = 1 := fun c => by
-          rw [← PowerSeries.coeff_zero_eq_constantCoeff, PowerSeries.coeff_rescale]; simp [cosPS]
+        have hsc : ∀ c : ℚ, constantCoeff (rescale c sinPS) = 0 := fun c => by
+          rw [← coeff_zero_eq_constantCoeff, coeff_rescale]; simp [sinPS]
+        have hcc : ∀ c : ℚ, constantCoeff (rescale c cosPS) = 1 := fun c => by
+          rw [← coeff_zero_eq_constantCoeff, coeff_rescale]; simp [cosPS]
         constructor
         · dsimp only [D1]
-          rw [PowerSeries.coeff_zero_eq_constantCoeff, map_sub, map_add, map_mul, map_mul,
+          rw [coeff_zero_eq_constantCoeff, map_sub, map_add, map_mul, map_mul,
               hsc, hsc, hsc, hcc, hcc]
           ring
         · dsimp only [D2]
-          rw [PowerSeries.coeff_zero_eq_constantCoeff, map_sub, map_sub, map_mul, map_mul,
+          rw [coeff_zero_eq_constantCoeff, map_sub, map_sub, map_mul, map_mul,
               hsc, hsc, hcc, hcc, hcc]
           ring
     | succ n ih =>
-        have h1 := congrArg (PowerSeries.coeff n) hd1
-        have h2 := congrArg (PowerSeries.coeff n) hd2
-        rw [PowerSeries.coeff_derivative, PowerSeries.coeff_C_mul, ih.2, mul_zero] at h1
-        rw [PowerSeries.coeff_derivative, map_neg, PowerSeries.coeff_C_mul, ih.1, mul_zero, neg_zero] at h2
+        have h1 := congrArg (coeff n) hd1
+        have h2 := congrArg (coeff n) hd2
+        rw [coeff_derivative, coeff_C_mul, ih.2, mul_zero] at h1
+        rw [coeff_derivative, map_neg, coeff_C_mul, ih.1, mul_zero, neg_zero] at h2
         have hn1 : ((n : ℚ) + 1) ≠ 0 := by positivity
         exact ⟨(mul_eq_zero.mp h1).resolve_right hn1, (mul_eq_zero.mp h2).resolve_right hn1⟩
-  exact ⟨sub_eq_zero.mp (PowerSeries.ext fun n => (hzero n).1),
-         sub_eq_zero.mp (PowerSeries.ext fun n => (hzero n).2)⟩
+  exact ⟨sub_eq_zero.mp (ext fun n => (hzero n).1),
+         sub_eq_zero.mp (ext fun n => (hzero n).2)⟩
 
 /-- Sum-to-product identities:
 `sin(a*X) + sin(b*X) = 2 * sin((a+b)/2 * X) * cos((a-b)/2 * X)` and
 `sin((a+b)*X) = 2 * sin((a+b)/2 * X) * cos((a+b)/2 * X)`. -/
 private lemma sin_sum_to_prod (a b : ℚ) :
-    PowerSeries.rescale a sinPS + PowerSeries.rescale b sinPS =
-      PowerSeries.C 2 * PowerSeries.rescale ((a + b) / 2) sinPS *
-        PowerSeries.rescale ((a - b) / 2) cosPS := by
+    rescale a sinPS + rescale b sinPS =
+      C 2 * rescale ((a + b) / 2) sinPS *
+        rescale ((a - b) / 2) cosPS := by
   have h1 := (sin_add_formula ((a + b) / 2) ((a - b) / 2)).1
   have h2 := (sin_add_formula ((a + b) / 2) (-((a - b) / 2))).1
   have ha : (a + b) / 2 + (a - b) / 2 = a := by ring
   have hb : (a + b) / 2 + -((a - b) / 2) = b := by ring
-  have hcos_neg : PowerSeries.rescale (-((a - b) / 2)) cosPS = PowerSeries.rescale ((a - b) / 2) cosPS := by
-    apply PowerSeries.ext; intro n
-    rw [PowerSeries.coeff_rescale, PowerSeries.coeff_rescale]
-    simp only [cosPS, PowerSeries.coeff_mk]
+  have hcos_neg : rescale (-((a - b) / 2)) cosPS = rescale ((a - b) / 2) cosPS := by
+    apply ext; intro n
+    rw [coeff_rescale, coeff_rescale]
+    simp only [cosPS, coeff_mk]
     by_cases h : n % 2 = 0
     · simp only [h, if_true]
       obtain ⟨m, rfl⟩ : ∃ m, n = 2 * m := ⟨n / 2, by omega⟩
       rw [pow_mul, pow_mul, neg_sq]
     · simp [h]
-  have hsin_neg : PowerSeries.rescale (-((a - b) / 2)) sinPS = -(PowerSeries.rescale ((a - b) / 2) sinPS) := by
-    apply PowerSeries.ext; intro n
-    rw [map_neg, PowerSeries.coeff_rescale, PowerSeries.coeff_rescale]
-    simp only [sinPS, PowerSeries.coeff_mk]
+  have hsin_neg : rescale (-((a - b) / 2)) sinPS = -(rescale ((a - b) / 2) sinPS) := by
+    apply ext; intro n
+    rw [map_neg, coeff_rescale, coeff_rescale]
+    simp only [sinPS, coeff_mk]
     by_cases h : n % 2 = 1
     · simp only [h, if_true]
       obtain ⟨m, rfl⟩ : ∃ m, n = 2 * m + 1 := ⟨n / 2, by omega⟩
@@ -163,70 +164,70 @@ private lemma sin_sum_to_prod (a b : ℚ) :
   rw [ha] at h1
   rw [hb, hcos_neg, hsin_neg] at h2
   rw [h1, h2]
-  have hC2 : PowerSeries.C (2 : ℚ) = (2 : PowerSeries ℚ) := rfl
+  have hC2 : C (2 : ℚ) = (2 : PowerSeries ℚ) := rfl
   rw [hC2]; ring
 
 private lemma sin_double_angle (c : ℚ) :
-    PowerSeries.rescale c sinPS =
-      PowerSeries.C 2 * PowerSeries.rescale (c / 2) sinPS * PowerSeries.rescale (c / 2) cosPS := by
+    rescale c sinPS =
+      C 2 * rescale (c / 2) sinPS * rescale (c / 2) cosPS := by
   have h := (sin_add_formula (c / 2) (c / 2)).1
   have hc : c / 2 + c / 2 = c := by ring
   rw [hc] at h
   rw [h]
-  have hC2 : PowerSeries.C (2 : ℚ) = (2 : PowerSeries ℚ) := rfl
+  have hC2 : C (2 : ℚ) = (2 : PowerSeries ℚ) := rfl
   rw [hC2]; ring
 
 /-- Step 1: Tangent numbers `T_m = m! * [X^m] tanPS` are integers, and `T_{2k} = 0`. -/
-private lemma tanPS_even_zero (k : ℕ) : PowerSeries.coeff (2 * k) tanPS = 0 := by
-  have hneg : PowerSeries.rescale (-1 : ℚ) tanPS = -tanPS := by
-    have hcos_even : PowerSeries.rescale (-1 : ℚ) cosPS = cosPS := by
-      apply PowerSeries.ext; intro n
-      rw [PowerSeries.coeff_rescale]; simp only [cosPS, PowerSeries.coeff_mk]
+private lemma tanPS_even_zero (k : ℕ) : coeff (2 * k) tanPS = 0 := by
+  have hneg : rescale (-1 : ℚ) tanPS = -tanPS := by
+    have hcos_even : rescale (-1 : ℚ) cosPS = cosPS := by
+      apply ext; intro n
+      rw [coeff_rescale]; simp only [cosPS, coeff_mk]
       by_cases h : n % 2 = 0
       · simp only [h, if_true]
         obtain ⟨m, rfl⟩ : ∃ m, n = 2 * m := ⟨n / 2, by omega⟩
         simp [pow_mul]
       · simp [h]
-    have hsin_odd : PowerSeries.rescale (-1 : ℚ) sinPS = -sinPS := by
-      apply PowerSeries.ext; intro n
-      rw [map_neg, PowerSeries.coeff_rescale]; simp only [sinPS, PowerSeries.coeff_mk]
+    have hsin_odd : rescale (-1 : ℚ) sinPS = -sinPS := by
+      apply ext; intro n
+      rw [map_neg, coeff_rescale]; simp only [sinPS, coeff_mk]
       by_cases h : n % 2 = 1
       · simp only [h, if_true]
         obtain ⟨m, rfl⟩ : ∃ m, n = 2 * m + 1 := ⟨n / 2, by omega⟩
         simp [pow_succ, pow_mul]
       · simp [h]
-    have hmul : cosPS * (PowerSeries.rescale (-1 : ℚ) tanPS + tanPS) = 0 := by
-      calc cosPS * (PowerSeries.rescale (-1 : ℚ) tanPS + tanPS)
-          = PowerSeries.rescale (-1 : ℚ) cosPS * PowerSeries.rescale (-1 : ℚ) tanPS +
+    have hmul : cosPS * (rescale (-1 : ℚ) tanPS + tanPS) = 0 := by
+      calc cosPS * (rescale (-1 : ℚ) tanPS + tanPS)
+          = rescale (-1 : ℚ) cosPS * rescale (-1 : ℚ) tanPS +
               cosPS * tanPS := by rw [hcos_even]; ring
-        _ = PowerSeries.rescale (-1 : ℚ) (cosPS * tanPS) + sinPS := by rw [← map_mul, cosPS_mul_tanPS]
-        _ = PowerSeries.rescale (-1 : ℚ) sinPS + sinPS := by rw [cosPS_mul_tanPS]
+        _ = rescale (-1 : ℚ) (cosPS * tanPS) + sinPS := by rw [← map_mul, cosPS_mul_tanPS]
+        _ = rescale (-1 : ℚ) sinPS + sinPS := by rw [cosPS_mul_tanPS]
         _ = 0 := by rw [hsin_odd]; ring
     exact eq_neg_of_add_eq_zero_left (cosPS_isUnit.mul_right_eq_zero.mp hmul)
-  have hc := congrArg (PowerSeries.coeff (2 * k)) hneg
-  rw [PowerSeries.coeff_rescale, map_neg, pow_mul, neg_one_sq, one_pow, one_mul] at hc
+  have hc := congrArg (coeff (2 * k)) hneg
+  rw [coeff_rescale, map_neg, pow_mul, neg_one_sq, one_pow, one_mul] at hc
   linarith
 
 private lemma tanPS_egf_int (m : ℕ) :
-    ∃ t : ℤ, ((Nat.factorial m : ℕ) : ℚ) * PowerSeries.coeff m tanPS = (t : ℚ) := by
+    ∃ t : ℤ, ((Nat.factorial m : ℕ) : ℚ) * coeff m tanPS = (t : ℚ) := by
   induction m using Nat.strong_induction_on with
   | h m ih =>
-      have hc := congrArg (PowerSeries.coeff m) cosPS_mul_tanPS
-      rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-            (fun i j => PowerSeries.coeff i cosPS * PowerSeries.coeff j tanPS) m,
+      have hc := congrArg (coeff m) cosPS_mul_tanPS
+      rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+            (fun i j => coeff i cosPS * coeff j tanPS) m,
           Finset.sum_range_succ', cosPS_coeff0, one_mul, Nat.sub_zero] at hc
       -- Multiply hc by m!:
       -- m! * coeff m tanPS = m! * coeff m sinPS - ∑_{i=0}^{m-1} C(m, i+1) * ((i+1)! * coeff (i+1) cosPS) * ((m-(i+1))! * coeff (m-(i+1)) tanPS)
-      have hsin_int : ∃ s : ℤ, ((Nat.factorial m : ℕ) : ℚ) * PowerSeries.coeff m sinPS = (s : ℚ) := by
-        simp only [sinPS, PowerSeries.coeff_mk]
+      have hsin_int : ∃ s : ℤ, ((Nat.factorial m : ℕ) : ℚ) * coeff m sinPS = (s : ℚ) := by
+        simp only [sinPS, coeff_mk]
         by_cases h : m % 2 = 1
         · refine ⟨(-1 : ℤ) ^ (m / 2), ?_⟩
           simp only [h, if_true]
           have hfm : ((Nat.factorial m : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
           field_simp [hfm]; push_cast; ring
         · exact ⟨0, by simp [h]⟩
-      have hcos_int : ∀ r : ℕ, ∃ c : ℤ, ((Nat.factorial r : ℕ) : ℚ) * PowerSeries.coeff r cosPS = (c : ℚ) := by
-        intro r; simp only [cosPS, PowerSeries.coeff_mk]
+      have hcos_int : ∀ r : ℕ, ∃ c : ℤ, ((Nat.factorial r : ℕ) : ℚ) * coeff r cosPS = (c : ℚ) := by
+        intro r; simp only [cosPS, coeff_mk]
         by_cases h : r % 2 = 0
         · refine ⟨(-1 : ℤ) ^ (r / 2), ?_⟩
           simp only [h, if_true]
@@ -235,11 +236,11 @@ private lemma tanPS_egf_int (m : ℕ) :
         · exact ⟨0, by simp [h]⟩
       have hsum_int : ∃ S : ℤ,
           ((Nat.factorial m : ℕ) : ℚ) *
-            (∑ i ∈ Finset.range m, PowerSeries.coeff (i + 1) cosPS * PowerSeries.coeff (m - (i + 1)) tanPS) = (S : ℚ) := by
+            (∑ i ∈ Finset.range m, coeff (i + 1) cosPS * coeff (m - (i + 1)) tanPS) = (S : ℚ) := by
         rw [Finset.mul_sum]
         have hterm : ∀ i ∈ Finset.range m, ∃ z : ℤ,
             ((Nat.factorial m : ℕ) : ℚ) *
-              (PowerSeries.coeff (i + 1) cosPS * PowerSeries.coeff (m - (i + 1)) tanPS) = (z : ℚ) := by
+              (coeff (i + 1) cosPS * coeff (m - (i + 1)) tanPS) = (z : ℚ) := by
           intro i hi
           have hi' : i + 1 ≤ m := Finset.mem_range.mp hi
           rcases hcos_int (i + 1) with ⟨ci, hci⟩
@@ -253,10 +254,10 @@ private lemma tanPS_egf_int (m : ℕ) :
           push_cast
           calc ((Nat.choose m (i + 1) : ℕ) : ℚ) * ((Nat.factorial (i + 1) : ℕ) : ℚ) *
                 ((Nat.factorial (m - (i + 1)) : ℕ) : ℚ) *
-                (PowerSeries.coeff (i + 1) cosPS * PowerSeries.coeff (m - (i + 1)) tanPS)
+                (coeff (i + 1) cosPS * coeff (m - (i + 1)) tanPS)
               = ((Nat.choose m (i + 1) : ℕ) : ℚ) *
-                  (((Nat.factorial (i + 1) : ℕ) : ℚ) * PowerSeries.coeff (i + 1) cosPS) *
-                  (((Nat.factorial (m - (i + 1)) : ℕ) : ℚ) * PowerSeries.coeff (m - (i + 1)) tanPS) := by ring
+                  (((Nat.factorial (i + 1) : ℕ) : ℚ) * coeff (i + 1) cosPS) *
+                  (((Nat.factorial (m - (i + 1)) : ℕ) : ℚ) * coeff (m - (i + 1)) tanPS) := by ring
             _ = ((Nat.choose m (i + 1) : ℕ) : ℚ) * (ci : ℚ) * (ti : ℚ) := by rw [hci, hti]
         choose f hf using hterm
         refine ⟨∑ i ∈ (Finset.range m).attach, f i.1 i.2, ?_⟩
@@ -272,100 +273,100 @@ private lemma tanPS_egf_int (m : ℕ) :
 
 /-- Step 2: Genocchi numbers `G_n = n! * [X^n] (2*X / (exp(X) + 1))` are integers!
 Proved in 10 lines via `2 * G_{2m} ∈ ℤ` and `(2m + 1) * G_{2m} ∈ ℤ`! -/
-private noncomputable def expPlusOne : PowerSeries ℚ := PowerSeries.exp ℚ + 1
+private noncomputable def expPlusOne : PowerSeries ℚ := exp ℚ + 1
 
 private lemma expPlusOne_isUnit : IsUnit expPlusOne := by
-  rw [PowerSeries.isUnit_iff_constantCoeff, expPlusOne, map_add, map_one,
-      ← PowerSeries.coeff_zero_eq_constantCoeff, PowerSeries.coeff_exp]
+  rw [isUnit_iff_constantCoeff, expPlusOne, map_add, map_one,
+      ← coeff_zero_eq_constantCoeff, coeff_exp]
   norm_num
 
 private noncomputable def genocchiEGF : PowerSeries ℚ :=
-  PowerSeries.C 2 * PowerSeries.X * ((expPlusOne_isUnit.unit⁻¹ : (PowerSeries ℚ)ˣ) : PowerSeries ℚ)
+  C 2 * X * ((expPlusOne_isUnit.unit⁻¹ : (PowerSeries ℚ)ˣ) : PowerSeries ℚ)
 
 private lemma expPlusOne_mul_genocchiEGF :
-    expPlusOne * genocchiEGF = PowerSeries.C 2 * PowerSeries.X := by
+    expPlusOne * genocchiEGF = C 2 * X := by
   rw [genocchiEGF]
   have hinv : expPlusOne * ((expPlusOne_isUnit.unit⁻¹ : (PowerSeries ℚ)ˣ) : PowerSeries ℚ) = 1 :=
     Units.mul_inv expPlusOne_isUnit.unit
-  calc expPlusOne * (PowerSeries.C 2 * PowerSeries.X * ((expPlusOne_isUnit.unit⁻¹ : (PowerSeries ℚ)ˣ) : PowerSeries ℚ))
-      = PowerSeries.C 2 * PowerSeries.X * (expPlusOne * ((expPlusOne_isUnit.unit⁻¹ : (PowerSeries ℚ)ˣ) : PowerSeries ℚ)) := by ring
-    _ = PowerSeries.C 2 * PowerSeries.X := by rw [hinv, mul_one]
+  calc expPlusOne * (C 2 * X * ((expPlusOne_isUnit.unit⁻¹ : (PowerSeries ℚ)ˣ) : PowerSeries ℚ))
+      = C 2 * X * (expPlusOne * ((expPlusOne_isUnit.unit⁻¹ : (PowerSeries ℚ)ˣ) : PowerSeries ℚ)) := by ring
+    _ = C 2 * X := by rw [hinv, mul_one]
 
 /-- `genocchiEGF - X` is an even power series, so `coeff (2*m + 1) genocchiEGF = 0` for `m ≥ 1`. -/
 private lemma genocchiEGF_odd_zero (m : ℕ) (hm : 1 ≤ m) :
-    PowerSeries.coeff (2 * m + 1) genocchiEGF = 0 := by
-  have hexp_inv : PowerSeries.exp ℚ * PowerSeries.rescale (-1 : ℚ) (PowerSeries.exp ℚ) = 1 := by
+    coeff (2 * m + 1) genocchiEGF = 0 := by
+  have hexp_inv : exp ℚ * rescale (-1 : ℚ) (exp ℚ) = 1 := by
     apply sub_eq_zero.mp
-    have h0 : PowerSeries.coeff 0 (PowerSeries.exp ℚ * PowerSeries.rescale (-1 : ℚ) (PowerSeries.exp ℚ) - 1) = 0 := by
-      rw [PowerSeries.coeff_zero_eq_constantCoeff, map_sub, map_mul, map_one,
-          ← PowerSeries.coeff_zero_eq_constantCoeff, PowerSeries.coeff_rescale,
-          PowerSeries.coeff_exp]
+    have h0 : coeff 0 (exp ℚ * rescale (-1 : ℚ) (exp ℚ) - 1) = 0 := by
+      rw [coeff_zero_eq_constantCoeff, map_sub, map_mul, map_one,
+          ← coeff_zero_eq_constantCoeff, coeff_rescale,
+          coeff_exp]
       norm_num
-    have hd : PowerSeries.derivative ℚ (PowerSeries.exp ℚ * PowerSeries.rescale (-1 : ℚ) (PowerSeries.exp ℚ) - 1) = 0 := by
+    have hd : derivative ℚ (exp ℚ * rescale (-1 : ℚ) (exp ℚ) - 1) = 0 := by
       rw [map_sub, Derivation.map_one_eq_zero, sub_zero, Derivation.leibniz,
-          deriv_rescale, PowerSeries.derivative_exp]
+          deriv_rescale, derivative_exp]
       simp only [smul_eq_mul, map_neg, map_one]
       ring
-    apply PowerSeries.ext; intro n
+    apply ext; intro n
     cases n with
     | zero => rw [h0, map_zero]
     | succ n =>
-        have hc := congrArg (PowerSeries.coeff n) hd
-        rw [PowerSeries.coeff_derivative, map_zero] at hc
+        have hc := congrArg (coeff n) hd
+        rw [coeff_derivative, map_zero] at hc
         have hn1 : ((n : ℚ) + 1) ≠ 0 := by positivity
         rw [(mul_eq_zero.mp hc).resolve_right hn1, map_zero]
-  have heven : PowerSeries.rescale (-1 : ℚ) (genocchiEGF - PowerSeries.X) = genocchiEGF - PowerSeries.X := by
-    have hmul : expPlusOne * (PowerSeries.rescale (-1 : ℚ) (genocchiEGF - PowerSeries.X) -
-        (genocchiEGF - PowerSeries.X)) = 0 := by
-      have hres_eq := congrArg (PowerSeries.rescale (-1 : ℚ)) expPlusOne_mul_genocchiEGF
-      rw [map_mul, map_mul, rescale_C, PowerSeries.rescale_X] at hres_eq
-      have hres_ep : PowerSeries.exp ℚ * PowerSeries.rescale (-1 : ℚ) expPlusOne = expPlusOne := by
+  have heven : rescale (-1 : ℚ) (genocchiEGF - X) = genocchiEGF - X := by
+    have hmul : expPlusOne * (rescale (-1 : ℚ) (genocchiEGF - X) -
+        (genocchiEGF - X)) = 0 := by
+      have hres_eq := congrArg (rescale (-1 : ℚ)) expPlusOne_mul_genocchiEGF
+      rw [map_mul, map_mul, rescale_C, rescale_X] at hres_eq
+      have hres_ep : exp ℚ * rescale (-1 : ℚ) expPlusOne = expPlusOne := by
         rw [expPlusOne, map_add, map_one, mul_add, hexp_inv, mul_one, add_comm]
-      have h1 : expPlusOne * PowerSeries.rescale (-1 : ℚ) genocchiEGF =
-          -(PowerSeries.C 2 * PowerSeries.X * PowerSeries.exp ℚ) := by
-        calc expPlusOne * PowerSeries.rescale (-1 : ℚ) genocchiEGF
-            = (PowerSeries.exp ℚ * PowerSeries.rescale (-1 : ℚ) expPlusOne) *
-                PowerSeries.rescale (-1 : ℚ) genocchiEGF := by rw [hres_ep]
-          _ = PowerSeries.exp ℚ * (PowerSeries.rescale (-1 : ℚ) expPlusOne *
-                PowerSeries.rescale (-1 : ℚ) genocchiEGF) := by ring
-          _ = PowerSeries.exp ℚ * (PowerSeries.C 2 * (PowerSeries.C (-1) * PowerSeries.X)) := by
+      have h1 : expPlusOne * rescale (-1 : ℚ) genocchiEGF =
+          -(C 2 * X * exp ℚ) := by
+        calc expPlusOne * rescale (-1 : ℚ) genocchiEGF
+            = (exp ℚ * rescale (-1 : ℚ) expPlusOne) *
+                rescale (-1 : ℚ) genocchiEGF := by rw [hres_ep]
+          _ = exp ℚ * (rescale (-1 : ℚ) expPlusOne *
+                rescale (-1 : ℚ) genocchiEGF) := by ring
+          _ = exp ℚ * (C 2 * (C (-1) * X)) := by
                 rw [hres_eq]
-          _ = -(PowerSeries.C 2 * PowerSeries.X * PowerSeries.exp ℚ) := by
+          _ = -(C 2 * X * exp ℚ) := by
                 rw [map_neg, map_one]; ring
-      rw [map_sub, PowerSeries.rescale_X, map_neg, map_one]
-      calc expPlusOne * (PowerSeries.rescale (-1 : ℚ) genocchiEGF - -1 * PowerSeries.X - (genocchiEGF - PowerSeries.X))
-          = expPlusOne * PowerSeries.rescale (-1 : ℚ) genocchiEGF -
-            expPlusOne * genocchiEGF + PowerSeries.C 2 * PowerSeries.X * expPlusOne := by
-              have hC2 : PowerSeries.C (2 : ℚ) = (2 : PowerSeries ℚ) := rfl
+      rw [map_sub, rescale_X, map_neg, map_one]
+      calc expPlusOne * (rescale (-1 : ℚ) genocchiEGF - -1 * X - (genocchiEGF - X))
+          = expPlusOne * rescale (-1 : ℚ) genocchiEGF -
+            expPlusOne * genocchiEGF + C 2 * X * expPlusOne := by
+              have hC2 : C (2 : ℚ) = (2 : PowerSeries ℚ) := rfl
               rw [hC2]; ring
-        _ = -(PowerSeries.C 2 * PowerSeries.X * PowerSeries.exp ℚ) -
-            PowerSeries.C 2 * PowerSeries.X + PowerSeries.C 2 * PowerSeries.X * (PowerSeries.exp ℚ + 1) := by
+        _ = -(C 2 * X * exp ℚ) -
+            C 2 * X + C 2 * X * (exp ℚ + 1) := by
               rw [h1, expPlusOne_mul_genocchiEGF, expPlusOne]
         _ = 0 := by ring
     exact sub_eq_zero.mp (expPlusOne_isUnit.mul_right_eq_zero.mp hmul)
-  have hc := congrArg (PowerSeries.coeff (2 * m + 1)) heven
-  rw [PowerSeries.coeff_rescale, map_sub, PowerSeries.coeff_X, if_neg (by omega), sub_zero,
+  have hc := congrArg (coeff (2 * m + 1)) heven
+  rw [coeff_rescale, map_sub, coeff_X, if_neg (by omega), sub_zero,
       pow_succ, pow_mul, neg_one_sq, one_pow, one_mul, neg_one_mul] at hc
   linarith
 
 private lemma genocchi_egf_int (n : ℕ) :
-    ∃ g : ℤ, ((Nat.factorial n : ℕ) : ℚ) * PowerSeries.coeff n genocchiEGF = (g : ℚ) := by
+    ∃ g : ℤ, ((Nat.factorial n : ℕ) : ℚ) * coeff n genocchiEGF = (g : ℚ) := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
       -- Helper: for any r ≥ 2, 2 * G_r + ∑_{k < r} C(r, k) * G_k = 0
       have hrec : ∀ r : ℕ, 2 ≤ r →
-          2 * (((Nat.factorial r : ℕ) : ℚ) * PowerSeries.coeff r genocchiEGF) +
+          2 * (((Nat.factorial r : ℕ) : ℚ) * coeff r genocchiEGF) +
             ∑ k ∈ Finset.range r,
               ((Nat.choose r k : ℕ) : ℚ) *
-                (((Nat.factorial k : ℕ) : ℚ) * PowerSeries.coeff k genocchiEGF) = 0 := by
+                (((Nat.factorial k : ℕ) : ℚ) * coeff k genocchiEGF) = 0 := by
         intro r hr
-        have hc := congrArg (PowerSeries.coeff r) expPlusOne_mul_genocchiEGF
-        rw [PowerSeries.coeff_C_mul, PowerSeries.coeff_X, if_neg (by omega), mul_zero] at hc
+        have hc := congrArg (coeff r) expPlusOne_mul_genocchiEGF
+        rw [coeff_C_mul, coeff_X, if_neg (by omega), mul_zero] at hc
         have halg0 : ∀ x : ℚ, algebraMap ℚ ℚ x = x := fun _ => rfl
-        rw [expPlusOne, add_mul, one_mul, map_add, PowerSeries.coeff_mul,
+        rw [expPlusOne, add_mul, one_mul, map_add, coeff_mul,
             Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-              (fun i j => PowerSeries.coeff i (PowerSeries.exp ℚ) * PowerSeries.coeff j genocchiEGF) r,
-            Finset.sum_range_succ', PowerSeries.coeff_exp, Nat.factorial_zero, Nat.cast_one,
+              (fun i j => coeff i (exp ℚ) * coeff j genocchiEGF) r,
+            Finset.sum_range_succ', coeff_exp, Nat.factorial_zero, Nat.cast_one,
             halg0, div_one, one_mul, Nat.sub_zero] at hc
         -- Flip sum index i ∈ range r -> k = r - (i + 1) ∈ range r!
         have hmul := congrArg (((Nat.factorial r : ℕ) : ℚ) * ·) hc
@@ -373,10 +374,10 @@ private lemma genocchi_egf_int (n : ℕ) :
         have hflip :
             ∑ i ∈ Finset.range r,
               ((Nat.factorial r : ℕ) : ℚ) *
-                (PowerSeries.coeff (i + 1) (PowerSeries.exp ℚ) * PowerSeries.coeff (r - (i + 1)) genocchiEGF) =
+                (coeff (i + 1) (exp ℚ) * coeff (r - (i + 1)) genocchiEGF) =
             ∑ k ∈ Finset.range r,
               ((Nat.choose r k : ℕ) : ℚ) *
-                (((Nat.factorial k : ℕ) : ℚ) * PowerSeries.coeff k genocchiEGF) := by
+                (((Nat.factorial k : ℕ) : ℚ) * coeff k genocchiEGF) := by
           refine Finset.sum_nbij (fun i => r - (i + 1)) ?_ ?_ ?_ ?_
           · intro i hi; simp only [Finset.mem_range] at hi ⊢; omega
           · intro a ha b hb hab; simp only [Finset.mem_coe, Finset.mem_range] at ha hb; dsimp only at hab; omega
@@ -395,44 +396,44 @@ private lemma genocchi_egf_int (n : ℕ) :
             have hfi : ((Nat.factorial (i + 1) : ℕ) : ℚ) ≠ 0 :=
               Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
             have halg : ∀ x : ℚ, algebraMap ℚ ℚ x = x := fun _ => rfl
-            rw [PowerSeries.coeff_exp, halg, ← hchq]
+            rw [coeff_exp, halg, ← hchq]
             field_simp [hfi]
         rw [hflip] at hmul
         linarith
       cases n with
       | zero =>
           refine ⟨0, ?_⟩
-          have hc := congrArg (PowerSeries.coeff 0) expPlusOne_mul_genocchiEGF
-          rw [PowerSeries.coeff_C_mul, PowerSeries.coeff_zero_X, mul_zero,
-              PowerSeries.coeff_mul, Finset.Nat.antidiagonal_zero, Finset.sum_singleton] at hc
-          have h0 : PowerSeries.coeff 0 expPlusOne = 2 := by
-            rw [expPlusOne, map_add, PowerSeries.coeff_one, if_pos rfl, PowerSeries.coeff_exp]
+          have hc := congrArg (coeff 0) expPlusOne_mul_genocchiEGF
+          rw [coeff_C_mul, coeff_zero_X, mul_zero,
+              coeff_mul, Finset.Nat.antidiagonal_zero, Finset.sum_singleton] at hc
+          have h0 : coeff 0 expPlusOne = 2 := by
+            rw [expPlusOne, map_add, coeff_one, if_pos rfl, coeff_exp]
             norm_num
           rw [h0] at hc
-          have hg0 : PowerSeries.coeff 0 genocchiEGF = 0 := by linarith
+          have hg0 : coeff 0 genocchiEGF = 0 := by linarith
           simp [hg0]
       | succ n =>
           cases n with
           | zero =>
               refine ⟨1, ?_⟩
-              have hc := congrArg (PowerSeries.coeff 1) expPlusOne_mul_genocchiEGF
-              rw [PowerSeries.coeff_C_mul, PowerSeries.coeff_X, if_pos rfl, mul_one,
-                  PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-                    (fun i j => PowerSeries.coeff i expPlusOne * PowerSeries.coeff j genocchiEGF) 1] at hc
-              have hg0 : PowerSeries.coeff 0 genocchiEGF = 0 := by
-                have hc0 := congrArg (PowerSeries.coeff 0) expPlusOne_mul_genocchiEGF
-                rw [PowerSeries.coeff_C_mul, PowerSeries.coeff_zero_X, mul_zero,
-                    PowerSeries.coeff_mul, Finset.Nat.antidiagonal_zero, Finset.sum_singleton] at hc0
-                have h0 : PowerSeries.coeff 0 expPlusOne = 2 := by
-                  rw [expPlusOne, map_add, PowerSeries.coeff_one, if_pos rfl, PowerSeries.coeff_exp]
+              have hc := congrArg (coeff 1) expPlusOne_mul_genocchiEGF
+              rw [coeff_C_mul, coeff_X, if_pos rfl, mul_one,
+                  coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+                    (fun i j => coeff i expPlusOne * coeff j genocchiEGF) 1] at hc
+              have hg0 : coeff 0 genocchiEGF = 0 := by
+                have hc0 := congrArg (coeff 0) expPlusOne_mul_genocchiEGF
+                rw [coeff_C_mul, coeff_zero_X, mul_zero,
+                    coeff_mul, Finset.Nat.antidiagonal_zero, Finset.sum_singleton] at hc0
+                have h0 : coeff 0 expPlusOne = 2 := by
+                  rw [expPlusOne, map_add, coeff_one, if_pos rfl, coeff_exp]
                   norm_num
                 rw [h0] at hc0; linarith
-              have h0 : PowerSeries.coeff 0 expPlusOne = 2 := by
-                rw [expPlusOne, map_add, PowerSeries.coeff_one, if_pos rfl, PowerSeries.coeff_exp]
+              have h0 : coeff 0 expPlusOne = 2 := by
+                rw [expPlusOne, map_add, coeff_one, if_pos rfl, coeff_exp]
                 norm_num
               simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
                   Nat.sub_zero, Nat.sub_self, hg0, mul_zero, add_zero, h0] at hc
-              have hg1 : PowerSeries.coeff 1 genocchiEGF = 1 := by linarith
+              have hg1 : coeff 1 genocchiEGF = 1 := by linarith
               simp [hg1]
           | succ n =>
               by_cases hodd : (n + 2) % 2 = 1
@@ -446,11 +447,11 @@ private lemma genocchi_egf_int (n : ℕ) :
                 have hsum_int : ∀ r : ℕ, ∃ S : ℤ,
                     ∑ k ∈ Finset.range (2 * m),
                       ((Nat.choose r k : ℕ) : ℚ) *
-                        (((Nat.factorial k : ℕ) : ℚ) * PowerSeries.coeff k genocchiEGF) = (S : ℚ) := by
+                        (((Nat.factorial k : ℕ) : ℚ) * coeff k genocchiEGF) = (S : ℚ) := by
                   intro r
                   have hterm : ∀ k ∈ Finset.range (2 * m), ∃ z : ℤ,
                       ((Nat.choose r k : ℕ) : ℚ) *
-                        (((Nat.factorial k : ℕ) : ℚ) * PowerSeries.coeff k genocchiEGF) = (z : ℚ) := by
+                        (((Nat.factorial k : ℕ) : ℚ) * coeff k genocchiEGF) = (z : ℚ) := by
                     intro k hk
                     have hk' : k < n + 2 := by
                       have := Finset.mem_range.mp hk
@@ -481,8 +482,8 @@ private lemma genocchi_egf_int (n : ℕ) :
 `(-1)^k * (2k)! * [X^(2k)] genocchiEGF = 2k * (2k - 1)! * [X^(2k - 1)] tanPS / 2^(2k - 1)`,
 i.e. `2^(2k - 1) * ((-1)^k * G_{2k}) = 2k * T_{2k - 1}`! -/
 private lemma genocchi_eq_tan_div_pow2 (k : ℕ) (hk : 1 ≤ k) :
-    (2 : ℚ) ^ (2 * k - 1) * ((-1 : ℚ) ^ k * (((Nat.factorial (2 * k) : ℕ) : ℚ) * PowerSeries.coeff (2 * k) genocchiEGF)) =
-      ((2 * k : ℕ) : ℚ) * (((Nat.factorial (2 * k - 1) : ℕ) : ℚ) * PowerSeries.coeff (2 * k - 1) tanPS) := by
+    (2 : ℚ) ^ (2 * k - 1) * ((-1 : ℚ) ^ k * (((Nat.factorial (2 * k) : ℕ) : ℚ) * coeff (2 * k) genocchiEGF)) =
+      ((2 * k : ℕ) : ℚ) * (((Nat.factorial (2 * k - 1) : ℕ) : ℚ) * coeff (2 * k - 1) tanPS) := by
   -- Compare `cos(X/2) * (X - genocchiEGF(i*X))` — even simpler, work over `ℚ` directly!
   -- `genocchiEGF(X) - X = -X * tanh(X/2)`!
   -- Check: `(exp(X) + 1) * (genocchiEGF - X) = 2*X - X*(exp(X) + 1) = -X * (exp(X) - 1)`!
@@ -492,23 +493,23 @@ private lemma genocchi_eq_tan_div_pow2 (k : ℕ) (hk : 1 ≤ k) :
   -- `coeff (2k-1) tanhPS = (-1)^(k-1) * coeff (2k-1) tanPS`!
   -- Let's prove `tanhPS` has `coeff (2k-1) tanhPS = (-1)^(k-1) * coeff (2k-1) tanPS` directly!
   let coshPS : PowerSeries ℚ :=
-    PowerSeries.mk fun n => if n % 2 = 0 then (1 : ℚ) / ((Nat.factorial n : ℕ) : ℚ) else 0
+    mk fun n => if n % 2 = 0 then (1 : ℚ) / ((Nat.factorial n : ℕ) : ℚ) else 0
   let sinhPS : PowerSeries ℚ :=
-    PowerSeries.mk fun n => if n % 2 = 1 then (1 : ℚ) / ((Nat.factorial n : ℕ) : ℚ) else 0
+    mk fun n => if n % 2 = 1 then (1 : ℚ) / ((Nat.factorial n : ℕ) : ℚ) else 0
   let altTan : PowerSeries ℚ :=
-    PowerSeries.mk fun n =>
-      if n % 2 = 1 then (-1 : ℚ) ^ (n / 2) * PowerSeries.coeff n tanPS else 0
+    mk fun n =>
+      if n % 2 = 1 then (-1 : ℚ) ^ (n / 2) * coeff n tanPS else 0
   have hcosh_altTan : coshPS * altTan = sinhPS := by
-    apply PowerSeries.ext; intro n
-    have hc := congrArg (PowerSeries.coeff n) cosPS_mul_tanPS
-    rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-          (fun i j => PowerSeries.coeff i cosPS * PowerSeries.coeff j tanPS) n] at hc
-    rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-          (fun i j => PowerSeries.coeff i coshPS * PowerSeries.coeff j altTan) n]
+    apply ext; intro n
+    have hc := congrArg (coeff n) cosPS_mul_tanPS
+    rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+          (fun i j => coeff i cosPS * coeff j tanPS) n] at hc
+    rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+          (fun i j => coeff i coshPS * coeff j altTan) n]
     by_cases hn : n % 2 = 1
     · have hmul := congrArg ((-1 : ℚ) ^ (n / 2) * ·) hc
-      have hR : (-1 : ℚ) ^ (n / 2) * PowerSeries.coeff n sinPS = PowerSeries.coeff n sinhPS := by
-        simp only [sinPS, sinhPS, PowerSeries.coeff_mk, hn, if_true]
+      have hR : (-1 : ℚ) ^ (n / 2) * coeff n sinPS = coeff n sinhPS := by
+        simp only [sinPS, sinhPS, coeff_mk, hn, if_true]
         rw [← mul_div_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
       rw [hR, Finset.mul_sum] at hmul
       rw [← hmul]
@@ -517,17 +518,17 @@ private lemma genocchi_eq_tan_div_pow2 (k : ℕ) (hk : 1 ≤ k) :
       by_cases hi_even : i % 2 = 0
       · have hj_odd : (n - i) % 2 = 1 := by omega
         have hdiv : n / 2 = i / 2 + (n - i) / 2 := by omega
-        simp only [coshPS, cosPS, altTan, PowerSeries.coeff_mk, hi_even, hj_odd, if_true]
+        simp only [coshPS, cosPS, altTan, coeff_mk, hi_even, hj_odd, if_true]
         rw [hdiv, pow_add]
         have hsq : (-1 : ℚ) ^ (i / 2) * (-1 : ℚ) ^ (i / 2) = 1 := by
           rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
-        calc (1 : ℚ) / ↑i.factorial * ((-1) ^ ((n - i) / 2) * (PowerSeries.coeff (n - i)) tanPS)
+        calc (1 : ℚ) / ↑i.factorial * ((-1) ^ ((n - i) / 2) * (coeff (n - i)) tanPS)
             = ((-1) ^ (i / 2) * (-1) ^ (i / 2)) * (1 / ↑i.factorial) *
-                ((-1) ^ ((n - i) / 2) * (PowerSeries.coeff (n - i)) tanPS) := by rw [hsq, one_mul]
+                ((-1) ^ ((n - i) / 2) * (coeff (n - i)) tanPS) := by rw [hsq, one_mul]
           _ = (-1) ^ (i / 2) * (-1) ^ ((n - i) / 2) *
-                ((-1) ^ (i / 2) / ↑i.factorial * (PowerSeries.coeff (n - i)) tanPS) := by ring
+                ((-1) ^ (i / 2) / ↑i.factorial * (coeff (n - i)) tanPS) := by ring
       · simp [coshPS, cosPS, hi_even]
-    · have hR : PowerSeries.coeff n sinhPS = 0 := by simp [sinhPS, hn]
+    · have hR : coeff n sinhPS = 0 := by simp [sinhPS, hn]
       rw [hR]
       apply Finset.sum_eq_zero; intro i hi
       have hi' : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
@@ -538,148 +539,148 @@ private lemma genocchi_eq_tan_div_pow2 (k : ℕ) (hk : 1 ≤ k) :
   -- Now relate `genocchiEGF - X` to `-X * rescale (1/2) altTan`!
   -- Note `exp(X) = cosh(X) + sinh(X)`, and `exp(X/2) * (cosh(X/2) + sinh(X/2))`...
   -- Even simpler: `2 * cosh(X/2) * exp(X/2) = exp(X) + 1` and `2 * sinh(X/2) * exp(X/2) = exp(X) - 1`!
-  have hcosh_add_sinh : coshPS + sinhPS = PowerSeries.exp ℚ := by
-    apply PowerSeries.ext; intro n
+  have hcosh_add_sinh : coshPS + sinhPS = exp ℚ := by
+    apply ext; intro n
     have halg : ∀ x : ℚ, algebraMap ℚ ℚ x = x := fun _ => rfl
-    rw [map_add, PowerSeries.coeff_exp, halg]
-    simp only [coshPS, sinhPS, PowerSeries.coeff_mk]
+    rw [map_add, coeff_exp, halg]
+    simp only [coshPS, sinhPS, coeff_mk]
     by_cases h : n % 2 = 0
     · simp [h]
     · have h1 : n % 2 = 1 := by omega
       simp [h1]
-  have hcosh_sub_sinh : coshPS - sinhPS = PowerSeries.rescale (-1 : ℚ) (PowerSeries.exp ℚ) := by
-    apply PowerSeries.ext; intro n
+  have hcosh_sub_sinh : coshPS - sinhPS = rescale (-1 : ℚ) (exp ℚ) := by
+    apply ext; intro n
     have halg : ∀ x : ℚ, algebraMap ℚ ℚ x = x := fun _ => rfl
-    rw [map_sub, PowerSeries.coeff_rescale, PowerSeries.coeff_exp, halg]
-    simp only [coshPS, sinhPS, PowerSeries.coeff_mk]
+    rw [map_sub, coeff_rescale, coeff_exp, halg]
+    simp only [coshPS, sinhPS, coeff_mk]
     by_cases h : n % 2 = 0
     · obtain ⟨m, rfl⟩ : ∃ m, n = 2 * m := ⟨n / 2, by omega⟩
       simp [h, pow_mul]
     · have h1 : n % 2 = 1 := by omega
       obtain ⟨m, rfl⟩ : ∃ m, n = 2 * m + 1 := ⟨n / 2, by omega⟩
       simp [h1, pow_succ, pow_mul]
-  have hexp_half_sq : PowerSeries.rescale ((1 : ℚ) / 2) (PowerSeries.exp ℚ) ^ 2 = PowerSeries.exp ℚ := by
+  have hexp_half_sq : rescale ((1 : ℚ) / 2) (exp ℚ) ^ 2 = exp ℚ := by
     apply sub_eq_zero.mp
-    have hd : PowerSeries.derivative ℚ (PowerSeries.rescale ((1 : ℚ) / 2) (PowerSeries.exp ℚ) ^ 2 - PowerSeries.exp ℚ) =
-        PowerSeries.rescale ((1 : ℚ) / 2) (PowerSeries.exp ℚ) ^ 2 - PowerSeries.exp ℚ := by
-      rw [map_sub, Derivation.leibniz_pow, deriv_rescale, PowerSeries.derivative_exp]
+    have hd : derivative ℚ (rescale ((1 : ℚ) / 2) (exp ℚ) ^ 2 - exp ℚ) =
+        rescale ((1 : ℚ) / 2) (exp ℚ) ^ 2 - exp ℚ := by
+      rw [map_sub, Derivation.leibniz_pow, deriv_rescale, derivative_exp]
       simp only [Nat.cast_ofNat, smul_eq_mul, nsmul_eq_mul]
       rw [show (2 : ℕ) - 1 = 1 from rfl, pow_one]
-      have h2 : (2 : PowerSeries ℚ) * PowerSeries.C ((1 : ℚ) / 2) = 1 := by
-        have : (2 : PowerSeries ℚ) = PowerSeries.C 2 := rfl
+      have h2 : (2 : PowerSeries ℚ) * C ((1 : ℚ) / 2) = 1 := by
+        have : (2 : PowerSeries ℚ) = C 2 := rfl
         rw [this, ← map_mul]; norm_num
-      calc 2 * (PowerSeries.rescale (1 / 2) (PowerSeries.exp ℚ) *
-              (PowerSeries.C (1 / 2) * PowerSeries.rescale (1 / 2) (PowerSeries.exp ℚ))) -
-            PowerSeries.exp ℚ
-          = (2 * PowerSeries.C (1 / 2)) * PowerSeries.rescale (1 / 2) (PowerSeries.exp ℚ) ^ 2 -
-            PowerSeries.exp ℚ := by ring
-        _ = PowerSeries.rescale (1 / 2) (PowerSeries.exp ℚ) ^ 2 - PowerSeries.exp ℚ := by rw [h2, one_mul]
-    have hzero : ∀ n, PowerSeries.coeff n
-        (PowerSeries.rescale ((1 : ℚ) / 2) (PowerSeries.exp ℚ) ^ 2 - PowerSeries.exp ℚ) = 0 := by
+      calc 2 * (rescale (1 / 2) (exp ℚ) *
+              (C (1 / 2) * rescale (1 / 2) (exp ℚ))) -
+            exp ℚ
+          = (2 * C (1 / 2)) * rescale (1 / 2) (exp ℚ) ^ 2 -
+            exp ℚ := by ring
+        _ = rescale (1 / 2) (exp ℚ) ^ 2 - exp ℚ := by rw [h2, one_mul]
+    have hzero : ∀ n, coeff n
+        (rescale ((1 : ℚ) / 2) (exp ℚ) ^ 2 - exp ℚ) = 0 := by
       intro n
       induction n with
       | zero =>
-          rw [PowerSeries.coeff_zero_eq_constantCoeff, map_sub, map_pow,
-              ← PowerSeries.coeff_zero_eq_constantCoeff, PowerSeries.coeff_rescale,
-              PowerSeries.coeff_exp]
+          rw [coeff_zero_eq_constantCoeff, map_sub, map_pow,
+              ← coeff_zero_eq_constantCoeff, coeff_rescale,
+              coeff_exp]
           norm_num
       | succ n ih =>
-          have hc := congrArg (PowerSeries.coeff n) hd
-          rw [PowerSeries.coeff_derivative, ih] at hc
+          have hc := congrArg (coeff n) hd
+          rw [coeff_derivative, ih] at hc
           have hn1 : ((n : ℚ) + 1) ≠ 0 := by positivity
           exact (mul_eq_zero.mp hc).resolve_right hn1
-    exact PowerSeries.ext hzero
-  have hexp_half_inv : PowerSeries.rescale ((1 : ℚ) / 2) (PowerSeries.exp ℚ) *
-      PowerSeries.rescale ((1 : ℚ) / 2) (PowerSeries.rescale (-1 : ℚ) (PowerSeries.exp ℚ)) = 1 := by
+    exact ext hzero
+  have hexp_half_inv : rescale ((1 : ℚ) / 2) (exp ℚ) *
+      rescale ((1 : ℚ) / 2) (rescale (-1 : ℚ) (exp ℚ)) = 1 := by
     apply sub_eq_zero.mp
-    have h0 : PowerSeries.coeff 0
-        (PowerSeries.rescale ((1 : ℚ) / 2) (PowerSeries.exp ℚ) *
-          PowerSeries.rescale ((1 : ℚ) / 2) (PowerSeries.rescale (-1 : ℚ) (PowerSeries.exp ℚ)) - 1) = 0 := by
-      rw [PowerSeries.coeff_zero_eq_constantCoeff, map_sub, map_mul, map_one,
-          ← PowerSeries.coeff_zero_eq_constantCoeff, PowerSeries.coeff_rescale,
-          PowerSeries.coeff_rescale, PowerSeries.coeff_exp]
+    have h0 : coeff 0
+        (rescale ((1 : ℚ) / 2) (exp ℚ) *
+          rescale ((1 : ℚ) / 2) (rescale (-1 : ℚ) (exp ℚ)) - 1) = 0 := by
+      rw [coeff_zero_eq_constantCoeff, map_sub, map_mul, map_one,
+          ← coeff_zero_eq_constantCoeff, coeff_rescale,
+          coeff_rescale, coeff_exp]
       norm_num
-    have hd : PowerSeries.derivative ℚ
-        (PowerSeries.rescale ((1 : ℚ) / 2) (PowerSeries.exp ℚ) *
-          PowerSeries.rescale ((1 : ℚ) / 2) (PowerSeries.rescale (-1 : ℚ) (PowerSeries.exp ℚ)) - 1) = 0 := by
+    have hd : derivative ℚ
+        (rescale ((1 : ℚ) / 2) (exp ℚ) *
+          rescale ((1 : ℚ) / 2) (rescale (-1 : ℚ) (exp ℚ)) - 1) = 0 := by
       rw [map_sub, Derivation.map_one_eq_zero, sub_zero, Derivation.leibniz,
-          deriv_rescale, deriv_rescale, deriv_rescale, PowerSeries.derivative_exp,
+          deriv_rescale, deriv_rescale, deriv_rescale, derivative_exp,
           map_mul, rescale_C]
       simp only [smul_eq_mul, map_neg, map_one]
       ring
-    apply PowerSeries.ext; intro n
+    apply ext; intro n
     cases n with
     | zero => rw [h0, map_zero]
     | succ n =>
-        have hc := congrArg (PowerSeries.coeff n) hd
-        rw [PowerSeries.coeff_derivative, map_zero] at hc
+        have hc := congrArg (coeff n) hd
+        rw [coeff_derivative, map_zero] at hc
         have hn1 : ((n : ℚ) + 1) ≠ 0 := by positivity
         rw [(mul_eq_zero.mp hc).resolve_right hn1, map_zero]
-  have h2cosh : PowerSeries.C 2 * PowerSeries.rescale ((1 : ℚ) / 2) coshPS *
-      PowerSeries.rescale ((1 : ℚ) / 2) (PowerSeries.exp ℚ) = expPlusOne := by
-    have h2c : PowerSeries.C 2 * coshPS =
-        PowerSeries.exp ℚ + PowerSeries.rescale (-1 : ℚ) (PowerSeries.exp ℚ) := by
-      have hC2 : PowerSeries.C (2 : ℚ) = (2 : PowerSeries ℚ) := rfl
+  have h2cosh : C 2 * rescale ((1 : ℚ) / 2) coshPS *
+      rescale ((1 : ℚ) / 2) (exp ℚ) = expPlusOne := by
+    have h2c : C 2 * coshPS =
+        exp ℚ + rescale (-1 : ℚ) (exp ℚ) := by
+      have hC2 : C (2 : ℚ) = (2 : PowerSeries ℚ) := rfl
       rw [← hcosh_sub_sinh, ← hcosh_add_sinh, hC2]; ring
-    have hres := congrArg (PowerSeries.rescale ((1 : ℚ) / 2)) h2c
+    have hres := congrArg (rescale ((1 : ℚ) / 2)) h2c
     rw [map_mul, rescale_C, map_add] at hres
-    calc PowerSeries.C 2 * PowerSeries.rescale (1 / 2) coshPS *
-          PowerSeries.rescale (1 / 2) (PowerSeries.exp ℚ)
-        = (PowerSeries.rescale (1 / 2) (PowerSeries.exp ℚ) +
-            PowerSeries.rescale (1 / 2) (PowerSeries.rescale (-1) (PowerSeries.exp ℚ))) *
-            PowerSeries.rescale (1 / 2) (PowerSeries.exp ℚ) := by rw [hres]
-      _ = PowerSeries.rescale (1 / 2) (PowerSeries.exp ℚ) ^ 2 +
-          PowerSeries.rescale (1 / 2) (PowerSeries.exp ℚ) *
-            PowerSeries.rescale (1 / 2) (PowerSeries.rescale (-1) (PowerSeries.exp ℚ)) := by ring
+    calc C 2 * rescale (1 / 2) coshPS *
+          rescale (1 / 2) (exp ℚ)
+        = (rescale (1 / 2) (exp ℚ) +
+            rescale (1 / 2) (rescale (-1) (exp ℚ))) *
+            rescale (1 / 2) (exp ℚ) := by rw [hres]
+      _ = rescale (1 / 2) (exp ℚ) ^ 2 +
+          rescale (1 / 2) (exp ℚ) *
+            rescale (1 / 2) (rescale (-1) (exp ℚ)) := by ring
       _ = expPlusOne := by rw [hexp_half_sq, hexp_half_inv, expPlusOne]
-  have h2sinh : PowerSeries.C 2 * PowerSeries.rescale ((1 : ℚ) / 2) sinhPS *
-      PowerSeries.rescale ((1 : ℚ) / 2) (PowerSeries.exp ℚ) = PowerSeries.exp ℚ - 1 := by
-    have h2s : PowerSeries.C 2 * sinhPS =
-        PowerSeries.exp ℚ - PowerSeries.rescale (-1 : ℚ) (PowerSeries.exp ℚ) := by
-      have hC2 : PowerSeries.C (2 : ℚ) = (2 : PowerSeries ℚ) := rfl
+  have h2sinh : C 2 * rescale ((1 : ℚ) / 2) sinhPS *
+      rescale ((1 : ℚ) / 2) (exp ℚ) = exp ℚ - 1 := by
+    have h2s : C 2 * sinhPS =
+        exp ℚ - rescale (-1 : ℚ) (exp ℚ) := by
+      have hC2 : C (2 : ℚ) = (2 : PowerSeries ℚ) := rfl
       rw [← hcosh_sub_sinh, ← hcosh_add_sinh, hC2]; ring
-    have hres := congrArg (PowerSeries.rescale ((1 : ℚ) / 2)) h2s
+    have hres := congrArg (rescale ((1 : ℚ) / 2)) h2s
     rw [map_mul, rescale_C, map_sub] at hres
-    calc PowerSeries.C 2 * PowerSeries.rescale (1 / 2) sinhPS *
-          PowerSeries.rescale (1 / 2) (PowerSeries.exp ℚ)
-        = (PowerSeries.rescale (1 / 2) (PowerSeries.exp ℚ) -
-            PowerSeries.rescale (1 / 2) (PowerSeries.rescale (-1) (PowerSeries.exp ℚ))) *
-            PowerSeries.rescale (1 / 2) (PowerSeries.exp ℚ) := by rw [hres]
-      _ = PowerSeries.rescale (1 / 2) (PowerSeries.exp ℚ) ^ 2 -
-          PowerSeries.rescale (1 / 2) (PowerSeries.exp ℚ) *
-            PowerSeries.rescale (1 / 2) (PowerSeries.rescale (-1) (PowerSeries.exp ℚ)) := by ring
-      _ = PowerSeries.exp ℚ - 1 := by rw [hexp_half_sq, hexp_half_inv]
-  have hgen_eq : genocchiEGF - PowerSeries.X = -(PowerSeries.X * PowerSeries.rescale ((1 : ℚ) / 2) altTan) := by
-    have hmul : expPlusOne * ((genocchiEGF - PowerSeries.X) +
-        PowerSeries.X * PowerSeries.rescale ((1 : ℚ) / 2) altTan) = 0 := by
-      have hres_ct := congrArg (PowerSeries.rescale ((1 : ℚ) / 2)) hcosh_altTan
+    calc C 2 * rescale (1 / 2) sinhPS *
+          rescale (1 / 2) (exp ℚ)
+        = (rescale (1 / 2) (exp ℚ) -
+            rescale (1 / 2) (rescale (-1) (exp ℚ))) *
+            rescale (1 / 2) (exp ℚ) := by rw [hres]
+      _ = rescale (1 / 2) (exp ℚ) ^ 2 -
+          rescale (1 / 2) (exp ℚ) *
+            rescale (1 / 2) (rescale (-1) (exp ℚ)) := by ring
+      _ = exp ℚ - 1 := by rw [hexp_half_sq, hexp_half_inv]
+  have hgen_eq : genocchiEGF - X = -(X * rescale ((1 : ℚ) / 2) altTan) := by
+    have hmul : expPlusOne * ((genocchiEGF - X) +
+        X * rescale ((1 : ℚ) / 2) altTan) = 0 := by
+      have hres_ct := congrArg (rescale ((1 : ℚ) / 2)) hcosh_altTan
       rw [map_mul] at hres_ct
-      have hterm : expPlusOne * (PowerSeries.X * PowerSeries.rescale ((1 : ℚ) / 2) altTan) =
-          PowerSeries.X * (PowerSeries.exp ℚ - 1) := by
-        calc expPlusOne * (PowerSeries.X * PowerSeries.rescale (1 / 2) altTan)
-            = PowerSeries.X * (PowerSeries.C 2 *
-                (PowerSeries.rescale (1 / 2) coshPS * PowerSeries.rescale (1 / 2) altTan) *
-                PowerSeries.rescale (1 / 2) (PowerSeries.exp ℚ)) := by rw [← h2cosh]; ring
-          _ = PowerSeries.X * (PowerSeries.C 2 * PowerSeries.rescale (1 / 2) sinhPS *
-                PowerSeries.rescale (1 / 2) (PowerSeries.exp ℚ)) := by rw [hres_ct]
-          _ = PowerSeries.X * (PowerSeries.exp ℚ - 1) := by rw [h2sinh]
-      calc expPlusOne * ((genocchiEGF - PowerSeries.X) + PowerSeries.X * PowerSeries.rescale (1 / 2) altTan)
-          = expPlusOne * genocchiEGF - expPlusOne * PowerSeries.X +
-            expPlusOne * (PowerSeries.X * PowerSeries.rescale (1 / 2) altTan) := by ring
-        _ = PowerSeries.C 2 * PowerSeries.X - (PowerSeries.exp ℚ + 1) * PowerSeries.X +
-            PowerSeries.X * (PowerSeries.exp ℚ - 1) := by rw [expPlusOne_mul_genocchiEGF, hterm, expPlusOne]
+      have hterm : expPlusOne * (X * rescale ((1 : ℚ) / 2) altTan) =
+          X * (exp ℚ - 1) := by
+        calc expPlusOne * (X * rescale (1 / 2) altTan)
+            = X * (C 2 *
+                (rescale (1 / 2) coshPS * rescale (1 / 2) altTan) *
+                rescale (1 / 2) (exp ℚ)) := by rw [← h2cosh]; ring
+          _ = X * (C 2 * rescale (1 / 2) sinhPS *
+                rescale (1 / 2) (exp ℚ)) := by rw [hres_ct]
+          _ = X * (exp ℚ - 1) := by rw [h2sinh]
+      calc expPlusOne * ((genocchiEGF - X) + X * rescale (1 / 2) altTan)
+          = expPlusOne * genocchiEGF - expPlusOne * X +
+            expPlusOne * (X * rescale (1 / 2) altTan) := by ring
+        _ = C 2 * X - (exp ℚ + 1) * X +
+            X * (exp ℚ - 1) := by rw [expPlusOne_mul_genocchiEGF, hterm, expPlusOne]
         _ = 0 := by
-            have hC2 : PowerSeries.C (2 : ℚ) = (2 : PowerSeries ℚ) := rfl
+            have hC2 : C (2 : ℚ) = (2 : PowerSeries ℚ) := rfl
             rw [hC2]; ring
     exact eq_neg_of_add_eq_zero_left (expPlusOne_isUnit.mul_right_eq_zero.mp hmul)
   -- Extract coeff (2*k) of hgen_eq!
-  have hc := congrArg (PowerSeries.coeff (2 * k)) hgen_eq
-  rw [map_sub, PowerSeries.coeff_X, if_neg (by omega), sub_zero, map_neg,
-      show 2 * k = (2 * k - 1) + 1 by omega, PowerSeries.coeff_succ_X_mul,
-      PowerSeries.coeff_rescale] at hc
+  have hc := congrArg (coeff (2 * k)) hgen_eq
+  rw [map_sub, coeff_X, if_neg (by omega), sub_zero, map_neg,
+      show 2 * k = (2 * k - 1) + 1 by omega, coeff_succ_X_mul,
+      coeff_rescale] at hc
   have ho : (2 * k - 1) % 2 = 1 := by omega
   have hdiv : (2 * k - 1) / 2 = k - 1 := by omega
-  simp only [altTan, PowerSeries.coeff_mk, ho, if_true, hdiv] at hc
+  simp only [altTan, coeff_mk, ho, if_true, hdiv] at hc
   rw [show (2 * k - 1) + 1 = 2 * k by omega] at hc
   rw [hc]
   have hfac : Nat.factorial (2 * k) = (2 * k) * Nat.factorial (2 * k - 1) := by
@@ -697,17 +698,17 @@ private lemma genocchi_eq_tan_div_pow2 (k : ℕ) (hk : 1 ≤ k) :
   rw [hfac, Nat.cast_mul]
   calc (2 : ℚ) ^ (2 * k - 1) *
         ((-1 : ℚ) ^ k * (((2 * k : ℕ) : ℚ) * ((Nat.factorial (2 * k - 1) : ℕ) : ℚ) *
-          -(((1 : ℚ) / 2) ^ (2 * k - 1) * ((-1 : ℚ) ^ (k - 1) * PowerSeries.coeff (2 * k - 1) tanPS))))
+          -(((1 : ℚ) / 2) ^ (2 * k - 1) * ((-1 : ℚ) ^ (k - 1) * coeff (2 * k - 1) tanPS))))
       = ((2 : ℚ) ^ (2 * k - 1) * ((1 : ℚ) / 2) ^ (2 * k - 1)) *
         ((-1 : ℚ) ^ k * -((-1 : ℚ) ^ (k - 1))) *
-        (((2 * k : ℕ) : ℚ) * (((Nat.factorial (2 * k - 1) : ℕ) : ℚ) * PowerSeries.coeff (2 * k - 1) tanPS)) := by ring
-    _ = ((2 * k : ℕ) : ℚ) * (((Nat.factorial (2 * k - 1) : ℕ) : ℚ) * PowerSeries.coeff (2 * k - 1) tanPS) := by
+        (((2 * k : ℕ) : ℚ) * (((Nat.factorial (2 * k - 1) : ℕ) : ℚ) * coeff (2 * k - 1) tanPS)) := by ring
+    _ = ((2 * k : ℕ) : ℚ) * (((Nat.factorial (2 * k - 1) : ℕ) : ℚ) * coeff (2 * k - 1) tanPS) := by
         rw [hpow, hsign, one_mul, one_mul]
 
 /-- Step 3: Divisibility! For every `k ≥ 1` and positive integers `a, b`,
 `((a+b)^(2k) - (a-b)^(2k)) * T_{2k-1}` is divisible by `2^(2k) * a * b` in `ℤ`! -/
 private lemma pow2_ab_dvd_diff_mul_tan (a b k : ℕ) (hk : 1 ≤ k) (T : ℤ)
-    (hT : ((Nat.factorial (2 * k - 1) : ℕ) : ℚ) * PowerSeries.coeff (2 * k - 1) tanPS = (T : ℚ)) :
+    (hT : ((Nat.factorial (2 * k - 1) : ℕ) : ℚ) * coeff (2 * k - 1) tanPS = (T : ℚ)) :
     ((2 : ℤ) ^ (2 * k) * (a : ℤ) * (b : ℤ)) ∣
       ((((a : ℤ) + (b : ℤ)) ^ (2 * k) - ((a : ℤ) - (b : ℤ)) ^ (2 * k)) * T) := by
   -- Write 2*k = 2^r * u with u odd!
@@ -838,140 +839,140 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a272468.main := by
   intro a b ha hb F hF0 hFsin n
   -- Step 1: Deduce `F ^ (a * b) * cos((a + b)/2 * X) = cos((a - b)/2 * X)` from `hFsin`!
   have hFcos :
-      F ^ (a * b) * PowerSeries.rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS =
-        PowerSeries.rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS := by
+      F ^ (a * b) * rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS =
+        rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS := by
     have h1 := OMA.P_oeis_a272468.sin_double_angle ((a : ℚ) + (b : ℚ))
     have h2 := OMA.P_oeis_a272468.sin_sum_to_prod (a : ℚ) (b : ℚ)
     have hcast : ((a + b : ℕ) : ℚ) = (a : ℚ) + (b : ℚ) := by push_cast; ring
     rw [hcast, h1, h2] at hFsin
     -- Factor out `2 * sin((a+b)/2 * X) = X * U` where `U` is a unit!
-    let S : PowerSeries ℚ := PowerSeries.rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.S_oeis_a272468.sinPS
-    let U : PowerSeries ℚ := PowerSeries.mk fun m => PowerSeries.coeff (m + 1) S
-    have hS : S = PowerSeries.X * U := by
-      apply PowerSeries.ext; intro m
+    let S : PowerSeries ℚ := rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.S_oeis_a272468.sinPS
+    let U : PowerSeries ℚ := mk fun m => coeff (m + 1) S
+    have hS : S = X * U := by
+      apply ext; intro m
       cases m with
       | zero =>
-          rw [PowerSeries.coeff_zero_X_mul]; simp [S, OMA.S_oeis_a272468.sinPS]
+          rw [coeff_zero_X_mul]; simp [S, OMA.S_oeis_a272468.sinPS]
       | succ m =>
-          rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_mk]
+          rw [coeff_succ_X_mul, coeff_mk]
     have hU_unit : IsUnit U := by
-      rw [PowerSeries.isUnit_iff_constantCoeff, ← PowerSeries.coeff_zero_eq_constantCoeff]
-      simp only [U, S, PowerSeries.coeff_mk, PowerSeries.coeff_rescale, OMA.S_oeis_a272468.sinPS]
+      rw [isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff]
+      simp only [U, S, coeff_mk, coeff_rescale, OMA.S_oeis_a272468.sinPS]
       norm_num
       have hab : (a : ℚ) + (b : ℚ) ≠ 0 := by positivity
       exact hab
-    have hmul : PowerSeries.X * (PowerSeries.C 2 * U *
-        (F ^ (a * b) * PowerSeries.rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS -
-         PowerSeries.rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS)) = 0 := by
-      have hsub : PowerSeries.C 2 * S *
-          (F ^ (a * b) * PowerSeries.rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS -
-           PowerSeries.rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS) = 0 := by
-        calc PowerSeries.C 2 * S *
-              (F ^ (a * b) * PowerSeries.rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS -
-               PowerSeries.rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS)
-            = F ^ (a * b) * (PowerSeries.C 2 * S *
-                PowerSeries.rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS) -
-              PowerSeries.C 2 * S * PowerSeries.rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS := by ring
+    have hmul : X * (C 2 * U *
+        (F ^ (a * b) * rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS -
+         rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS)) = 0 := by
+      have hsub : C 2 * S *
+          (F ^ (a * b) * rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS -
+           rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS) = 0 := by
+        calc C 2 * S *
+              (F ^ (a * b) * rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS -
+               rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS)
+            = F ^ (a * b) * (C 2 * S *
+                rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS) -
+              C 2 * S * rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS := by ring
           _ = 0 := sub_eq_zero.mpr hFsin
       rw [hS] at hsub
-      calc PowerSeries.X * (PowerSeries.C 2 * U * _)
-          = PowerSeries.C 2 * (PowerSeries.X * U) * _ := by ring
+      calc X * (C 2 * U * _)
+          = C 2 * (X * U) * _ := by ring
         _ = 0 := hsub
-    have h2U_unit : IsUnit (PowerSeries.C (2 : ℚ) * U) :=
-      IsUnit.mul (by rw [PowerSeries.isUnit_iff_constantCoeff, PowerSeries.constantCoeff_C]; norm_num) hU_unit
-    have hzero : PowerSeries.C 2 * U *
-        (F ^ (a * b) * PowerSeries.rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS -
-         PowerSeries.rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS) = 0 := by
-      apply PowerSeries.ext; intro m
-      have hc := congrArg (PowerSeries.coeff (m + 1)) hmul
-      rw [PowerSeries.coeff_succ_X_mul, map_zero] at hc
+    have h2U_unit : IsUnit (C (2 : ℚ) * U) :=
+      IsUnit.mul (by rw [isUnit_iff_constantCoeff, constantCoeff_C]; norm_num) hU_unit
+    have hzero : C 2 * U *
+        (F ^ (a * b) * rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS -
+         rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS) = 0 := by
+      apply ext; intro m
+      have hc := congrArg (coeff (m + 1)) hmul
+      rw [coeff_succ_X_mul, map_zero] at hc
       exact hc
     exact sub_eq_zero.mp (h2U_unit.mul_right_eq_zero.mp hzero)
   -- Step 2: Differentiate `hFcos` to obtain `F' = g * F`!
   let g : PowerSeries ℚ :=
-    PowerSeries.C (1 / (2 * (a : ℚ) * (b : ℚ))) *
-      (PowerSeries.C ((a : ℚ) + (b : ℚ)) * PowerSeries.rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS -
-       PowerSeries.C ((a : ℚ) - (b : ℚ)) * PowerSeries.rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS)
-  have hF_deriv : PowerSeries.derivative ℚ F = g * F := by
-    have hd := congrArg (PowerSeries.derivative ℚ) hFcos
+    C (1 / (2 * (a : ℚ) * (b : ℚ))) *
+      (C ((a : ℚ) + (b : ℚ)) * rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS -
+       C ((a : ℚ) - (b : ℚ)) * rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS)
+  have hF_deriv : derivative ℚ F = g * F := by
+    have hd := congrArg (derivative ℚ) hFcos
     rw [Derivation.leibniz, Derivation.leibniz_pow,
         OMA.P_oeis_a272468.deriv_rescale, OMA.P_oeis_a272468.deriv_rescale,
         OMA.P_oeis_a272468.deriv_cosPS] at hd
     simp only [smul_eq_mul, nsmul_eq_mul, map_neg] at hd
     -- Multiply by `invCos((a+b)/2 * X)`!
-    let cP := PowerSeries.rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS
-    let cM := PowerSeries.rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS
-    let icP := PowerSeries.rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.invCosPS
-    let icM := PowerSeries.rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.invCosPS
+    let cP := rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS
+    let cM := rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.cosPS
+    let icP := rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.invCosPS
+    let icM := rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.invCosPS
     have hcPicP : cP * icP = 1 := by
       rw [← map_mul, OMA.P_oeis_a272468.cosPS_mul_invCosPS, map_one]
     have hcMicM : cM * icM = 1 := by
       rw [← map_mul, OMA.P_oeis_a272468.cosPS_mul_invCosPS, map_one]
     have hF_unit : IsUnit F := by
-      rw [PowerSeries.isUnit_iff_constantCoeff, ← PowerSeries.coeff_zero_eq_constantCoeff, hF0]
+      rw [isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff, hF0]
       exact isUnit_one
     have hFpow_unit : IsUnit (F ^ (a * b - 1)) := hF_unit.pow (a * b - 1)
-    have hC_ab_unit : IsUnit (PowerSeries.C (((a * b : ℕ) : ℚ))) := by
-      rw [PowerSeries.isUnit_iff_constantCoeff, PowerSeries.constantCoeff_C]
+    have hC_ab_unit : IsUnit (C (((a * b : ℕ) : ℚ))) := by
+      rw [isUnit_iff_constantCoeff, constantCoeff_C]
       exact Ne.isUnit (by positivity)
     have hcP_unit : IsUnit cP := isUnit_iff_exists_inv.mpr ⟨icP, hcPicP⟩
-    have hmul_zero : (PowerSeries.C (((a * b : ℕ) : ℚ)) * F ^ (a * b - 1) * cP) *
-        (PowerSeries.derivative ℚ F - g * F) = 0 := by
+    have hmul_zero : (C (((a * b : ℕ) : ℚ)) * F ^ (a * b - 1) * cP) *
+        (derivative ℚ F - g * F) = 0 := by
       have hab_pos : 1 ≤ a * b := Nat.mul_pos ha hb
       have hFpow_eq : F ^ (a * b) = F ^ (a * b - 1) * F := by
         conv_lhs => rw [show a * b = (a * b - 1) + 1 by omega, pow_succ]
-      have hsinP : PowerSeries.rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.S_oeis_a272468.sinPS =
-          cP * PowerSeries.rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS := by
+      have hsinP : rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.S_oeis_a272468.sinPS =
+          cP * rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS := by
         rw [← map_mul, OMA.P_oeis_a272468.cosPS_mul_tanPS]
-      have hsinM : PowerSeries.rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.S_oeis_a272468.sinPS =
-          cM * PowerSeries.rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS := by
+      have hsinM : rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.S_oeis_a272468.sinPS =
+          cM * rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS := by
         rw [← map_mul, OMA.P_oeis_a272468.cosPS_mul_tanPS]
       have hab_ne : (a : ℚ) * (b : ℚ) ≠ 0 := by positivity
-      have hCab_mul : PowerSeries.C (((a * b : ℕ) : ℚ)) * PowerSeries.C (1 / (2 * (a : ℚ) * (b : ℚ))) =
-          PowerSeries.C ((1 : ℚ) / 2) := by
+      have hCab_mul : C (((a * b : ℕ) : ℚ)) * C (1 / (2 * (a : ℚ) * (b : ℚ))) =
+          C ((1 : ℚ) / 2) := by
         rw [← map_mul]; congr 1; push_cast; field_simp [hab_ne]
-      have hC_halfP : PowerSeries.C ((1 : ℚ) / 2) * PowerSeries.C ((a : ℚ) + (b : ℚ)) =
-          PowerSeries.C (((a : ℚ) + (b : ℚ)) / 2) := by
+      have hC_halfP : C ((1 : ℚ) / 2) * C ((a : ℚ) + (b : ℚ)) =
+          C (((a : ℚ) + (b : ℚ)) / 2) := by
         rw [← map_mul]; congr 1; ring
-      have hC_halfM : PowerSeries.C ((1 : ℚ) / 2) * PowerSeries.C ((a : ℚ) - (b : ℚ)) =
-          PowerSeries.C (((a : ℚ) - (b : ℚ)) / 2) := by
+      have hC_halfM : C ((1 : ℚ) / 2) * C ((a : ℚ) - (b : ℚ)) =
+          C (((a : ℚ) - (b : ℚ)) / 2) := by
         rw [← map_mul]; congr 1; ring
-      have hCastN : ((a * b : ℕ) : PowerSeries ℚ) = PowerSeries.C (((a * b : ℕ) : ℚ)) := by
+      have hCastN : ((a * b : ℕ) : PowerSeries ℚ) = C (((a * b : ℕ) : ℚ)) := by
         rw [map_natCast]
-      have hd' : PowerSeries.C (((a * b : ℕ) : ℚ)) * F ^ (a * b - 1) * cP * PowerSeries.derivative ℚ F =
-          PowerSeries.C (((a : ℚ) + (b : ℚ)) / 2) * (F ^ (a * b) * cP) *
-            PowerSeries.rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS -
-          PowerSeries.C (((a : ℚ) - (b : ℚ)) / 2) * cM *
-            PowerSeries.rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS := by
+      have hd' : C (((a * b : ℕ) : ℚ)) * F ^ (a * b - 1) * cP * derivative ℚ F =
+          C (((a : ℚ) + (b : ℚ)) / 2) * (F ^ (a * b) * cP) *
+            rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS -
+          C (((a : ℚ) - (b : ℚ)) / 2) * cM *
+            rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS := by
         rw [hsinP, hsinM, hCastN] at hd
         linear_combination hd
       have hFcos' : F ^ (a * b) * cP = cM := hFcos
       rw [mul_sub, hd', ← hFcos']
       dsimp only [g]
-      calc PowerSeries.C (((a : ℚ) + (b : ℚ)) / 2) * (F ^ (a * b) * cP) *
-              PowerSeries.rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS -
-            PowerSeries.C (((a : ℚ) - (b : ℚ)) / 2) * (F ^ (a * b) * cP) *
-              PowerSeries.rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS -
-            PowerSeries.C ↑(a * b) * F ^ (a * b - 1) * cP *
-              (PowerSeries.C (1 / (2 * ↑a * ↑b)) *
-                (PowerSeries.C (↑a + ↑b) * PowerSeries.rescale ((↑a + ↑b) / 2) OMA.P_oeis_a272468.tanPS -
-                 PowerSeries.C (↑a - ↑b) * PowerSeries.rescale ((↑a - ↑b) / 2) OMA.P_oeis_a272468.tanPS) * F)
-          = PowerSeries.C (((a : ℚ) + (b : ℚ)) / 2) * (F ^ (a * b) * cP) *
-              PowerSeries.rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS -
-            PowerSeries.C (((a : ℚ) - (b : ℚ)) / 2) * (F ^ (a * b) * cP) *
-              PowerSeries.rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS -
-            ((PowerSeries.C ↑(a * b) * PowerSeries.C (1 / (2 * ↑a * ↑b))) * PowerSeries.C (↑a + ↑b)) *
-              ((F ^ (a * b - 1) * F) * cP) * PowerSeries.rescale ((↑a + ↑b) / 2) OMA.P_oeis_a272468.tanPS +
-            ((PowerSeries.C ↑(a * b) * PowerSeries.C (1 / (2 * ↑a * ↑b))) * PowerSeries.C (↑a - ↑b)) *
-              ((F ^ (a * b - 1) * F) * cP) * PowerSeries.rescale ((↑a - ↑b) / 2) OMA.P_oeis_a272468.tanPS := by ring
+      calc C (((a : ℚ) + (b : ℚ)) / 2) * (F ^ (a * b) * cP) *
+              rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS -
+            C (((a : ℚ) - (b : ℚ)) / 2) * (F ^ (a * b) * cP) *
+              rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS -
+            C ↑(a * b) * F ^ (a * b - 1) * cP *
+              (C (1 / (2 * ↑a * ↑b)) *
+                (C (↑a + ↑b) * rescale ((↑a + ↑b) / 2) OMA.P_oeis_a272468.tanPS -
+                 C (↑a - ↑b) * rescale ((↑a - ↑b) / 2) OMA.P_oeis_a272468.tanPS) * F)
+          = C (((a : ℚ) + (b : ℚ)) / 2) * (F ^ (a * b) * cP) *
+              rescale (((a : ℚ) + (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS -
+            C (((a : ℚ) - (b : ℚ)) / 2) * (F ^ (a * b) * cP) *
+              rescale (((a : ℚ) - (b : ℚ)) / 2) OMA.P_oeis_a272468.tanPS -
+            ((C ↑(a * b) * C (1 / (2 * ↑a * ↑b))) * C (↑a + ↑b)) *
+              ((F ^ (a * b - 1) * F) * cP) * rescale ((↑a + ↑b) / 2) OMA.P_oeis_a272468.tanPS +
+            ((C ↑(a * b) * C (1 / (2 * ↑a * ↑b))) * C (↑a - ↑b)) *
+              ((F ^ (a * b - 1) * F) * cP) * rescale ((↑a - ↑b) / 2) OMA.P_oeis_a272468.tanPS := by ring
         _ = 0 := by rw [hCab_mul, hC_halfP, hC_halfM, ← hFpow_eq]; ring
     exact sub_eq_zero.mp (((hC_ab_unit.mul hFpow_unit).mul hcP_unit).mul_right_eq_zero.mp hmul_zero)
   -- Step 3: Show `m! * coeff m g ∈ ℤ` for EVERY `m : ℕ`!
-  have hg_int : ∀ m : ℕ, ∃ z : ℤ, ((Nat.factorial m : ℕ) : ℚ) * PowerSeries.coeff m g = (z : ℚ) := by
+  have hg_int : ∀ m : ℕ, ∃ z : ℤ, ((Nat.factorial m : ℕ) : ℚ) * coeff m g = (z : ℚ) := by
     intro m
     dsimp only [g]
-    rw [PowerSeries.coeff_C_mul, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul,
-        PowerSeries.coeff_rescale, PowerSeries.coeff_rescale]
+    rw [coeff_C_mul, map_sub, coeff_C_mul, coeff_C_mul,
+        coeff_rescale, coeff_rescale]
     by_cases hm : m % 2 = 0
     · obtain ⟨k, rfl⟩ : ∃ k, m = 2 * k := ⟨m / 2, by omega⟩
       rw [OMA.P_oeis_a272468.tanPS_even_zero k]
@@ -999,12 +1000,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a272468.main := by
         ring
       calc ((Nat.factorial (2 * k - 1) : ℕ) : ℚ) *
             (1 / (2 * (a : ℚ) * (b : ℚ)) *
-              (((a : ℚ) + (b : ℚ)) * ((((a : ℚ) + (b : ℚ)) / 2) ^ (2 * k - 1) * PowerSeries.coeff (2 * k - 1) OMA.P_oeis_a272468.tanPS) -
-               ((a : ℚ) - (b : ℚ)) * ((((a : ℚ) - (b : ℚ)) / 2) ^ (2 * k - 1) * PowerSeries.coeff (2 * k - 1) OMA.P_oeis_a272468.tanPS)))
+              (((a : ℚ) + (b : ℚ)) * ((((a : ℚ) + (b : ℚ)) / 2) ^ (2 * k - 1) * coeff (2 * k - 1) OMA.P_oeis_a272468.tanPS) -
+               ((a : ℚ) - (b : ℚ)) * ((((a : ℚ) - (b : ℚ)) / 2) ^ (2 * k - 1) * coeff (2 * k - 1) OMA.P_oeis_a272468.tanPS)))
           = (1 / (2 * (a : ℚ) * (b : ℚ))) *
               (((((a : ℚ) + (b : ℚ)) / 2) ^ (2 * k - 1) * ((a : ℚ) + (b : ℚ)) -
                 (((a : ℚ) - (b : ℚ)) / 2) ^ (2 * k - 1) * ((a : ℚ) - (b : ℚ))) *
-                (((Nat.factorial (2 * k - 1) : ℕ) : ℚ) * PowerSeries.coeff (2 * k - 1) OMA.P_oeis_a272468.tanPS)) := by ring
+                (((Nat.factorial (2 * k - 1) : ℕ) : ℚ) * coeff (2 * k - 1) OMA.P_oeis_a272468.tanPS)) := by ring
         _ = (1 / (2 * (a : ℚ) * (b : ℚ))) *
               ((((a : ℚ) + (b : ℚ)) ^ (2 * k) - ((a : ℚ) - (b : ℚ)) ^ (2 * k)) * (T : ℚ) / (2 : ℚ) ^ (2 * k - 1)) := by
               rw [hpowP, hpowM, hT]; ring
@@ -1014,24 +1015,24 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a272468.main := by
               have hab' : (a : ℚ) * (b : ℚ) ≠ 0 := by positivity
               field_simp [h2p, hab']
   -- Step 4: By strong induction on `m`, `m! * coeff m F ∈ ℤ` for ALL `m : ℕ`!
-  have hF_all : ∀ m : ℕ, ∃ z : ℤ, ((Nat.factorial m : ℕ) : ℚ) * PowerSeries.coeff m F = (z : ℚ) := by
+  have hF_all : ∀ m : ℕ, ∃ z : ℤ, ((Nat.factorial m : ℕ) : ℚ) * coeff m F = (z : ℚ) := by
     intro m
     induction m using Nat.strong_induction_on with
     | h m ih =>
         cases m with
         | zero => exact ⟨1, by simp [hF0]⟩
         | succ m =>
-            have hc := congrArg (PowerSeries.coeff m) hF_deriv
-            rw [PowerSeries.coeff_derivative, PowerSeries.coeff_mul,
+            have hc := congrArg (coeff m) hF_deriv
+            rw [coeff_derivative, coeff_mul,
                 Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-                  (fun i j => PowerSeries.coeff i g * PowerSeries.coeff j F) m] at hc
+                  (fun i j => coeff i g * coeff j F) m] at hc
             have hmul := congrArg (((Nat.factorial m : ℕ) : ℚ) * ·) hc
-            have hL : ((Nat.factorial m : ℕ) : ℚ) * (PowerSeries.coeff (m + 1) F * ((m : ℚ) + 1)) =
-                ((Nat.factorial (m + 1) : ℕ) : ℚ) * PowerSeries.coeff (m + 1) F := by
+            have hL : ((Nat.factorial m : ℕ) : ℚ) * (coeff (m + 1) F * ((m : ℚ) + 1)) =
+                ((Nat.factorial (m + 1) : ℕ) : ℚ) * coeff (m + 1) F := by
               rw [Nat.factorial_succ]; push_cast; ring
             rw [hL, Finset.mul_sum] at hmul
             have hterm : ∀ i ∈ Finset.range (m + 1), ∃ z : ℤ,
-                ((Nat.factorial m : ℕ) : ℚ) * (PowerSeries.coeff i g * PowerSeries.coeff (m - i) F) = (z : ℚ) := by
+                ((Nat.factorial m : ℕ) : ℚ) * (coeff i g * coeff (m - i) F) = (z : ℚ) := by
               intro i hi
               have hi' : i ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
               rcases hg_int i with ⟨zi, hzi⟩
@@ -1043,9 +1044,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a272468.main := by
                 exact_mod_cast hch
               rw [← hchq]; push_cast
               calc ((Nat.choose m i : ℕ) : ℚ) * ((Nat.factorial i : ℕ) : ℚ) *
-                    ((Nat.factorial (m - i) : ℕ) : ℚ) * (PowerSeries.coeff i g * PowerSeries.coeff (m - i) F)
-                  = ((Nat.choose m i : ℕ) : ℚ) * (((Nat.factorial i : ℕ) : ℚ) * PowerSeries.coeff i g) *
-                      (((Nat.factorial (m - i) : ℕ) : ℚ) * PowerSeries.coeff (m - i) F) := by ring
+                    ((Nat.factorial (m - i) : ℕ) : ℚ) * (coeff i g * coeff (m - i) F)
+                  = ((Nat.choose m i : ℕ) : ℚ) * (((Nat.factorial i : ℕ) : ℚ) * coeff i g) *
+                      (((Nat.factorial (m - i) : ℕ) : ℚ) * coeff (m - i) F) := by ring
                 _ = ((Nat.choose m i : ℕ) : ℚ) * (zi : ℚ) * (wi : ℚ) := by rw [hzi, hwi]
             choose f hf using hterm
             refine ⟨∑ i ∈ (Finset.range (m + 1)).attach, f i.1 i.2, ?_⟩

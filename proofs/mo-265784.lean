@@ -1,6 +1,10 @@
 import OMAStatements.S_mo_265784
 import Mathlib
 
+/-! Use Mathlib's pointwise finite sumsets for the counting obstruction. Membership
+of a list sum comes from `Finset.mem_nsmul`, and zero-padding from sumset monotonicity. -/
+open scoped Pointwise
+
 namespace OMA.P_mo_265784
 
 open OMA.S_mo_265784
@@ -46,37 +50,10 @@ lemma c_big (h N₀ : ℕ) :
   rw [← Real.rpow_natCast]
   exact Real.rpow_le_rpow_of_exponent_le hL1 (by exact_mod_cast hlogL)
 
-/-- Sums of exactly `k` elements of `T`. -/
-def R (T : Finset ℕ) : ℕ → Finset ℕ
-  | 0 => {0}
-  | k + 1 => Finset.image₂ (· + ·) T (R T k)
-
-lemma R_card (T : Finset ℕ) (k : ℕ) : (R T k).card ≤ T.card ^ k := by
-  induction k with
-  | zero => simp [R]
-  | succ k ih =>
-    simp only [R, pow_succ]
-    calc (Finset.image₂ (· + ·) T (R T k)).card ≤ T.card * (R T k).card :=
-          Finset.card_image₂_le _ _ _
-      _ ≤ T.card * T.card ^ k := Nat.mul_le_mul_left _ ih
-      _ = T.card ^ k * T.card := by ring
-
-lemma zero_mem_R (T : Finset ℕ) (h0 : 0 ∈ T) (k : ℕ) : 0 ∈ R T k := by
-  induction k with
-  | zero => simp [R]
-  | succ k ih => exact Finset.mem_image₂.2 ⟨0, h0, 0, ih, rfl⟩
-
-lemma sum_mem_R (T : Finset ℕ) (h0 : 0 ∈ T) (l : List ℕ) (hl : ∀ x ∈ l, x ∈ T) :
-    ∀ k, l.length ≤ k → l.sum ∈ R T k := by
-  induction l with
-  | nil => intro k _; simpa using zero_mem_R T h0 k
-  | cons x l ih =>
-    intro k hk
-    obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by simp at hk; omega⟩
-    simp only [List.length_cons, add_le_add_iff_right] at hk
-    simp only [List.sum_cons]
-    exact Finset.mem_image₂.2 ⟨x, hl x (by simp), l.sum,
-      ih (fun y hy => hl y (by simp [hy])) k hk, rfl⟩
+lemma sum_mem (T : Finset ℕ) (h0 : 0 ∈ T) (l : List ℕ) (hl : ∀ x ∈ l, x ∈ T)
+    (k : ℕ) (hk : l.length ≤ k) : l.sum ∈ k • T := by
+  apply Finset.nsmul_subset_nsmul_right h0 hk
+  exact Finset.mem_nsmul.2 ⟨fun i => ⟨l.get i, hl _ (List.get_mem _ _)⟩, by simp⟩
 
 end OMA.P_mo_265784
 
@@ -90,12 +67,12 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_265784.main) := by
   have hTc : T.card ≤ L := by
     calc T.card ≤ (Finset.range L).card := Finset.card_image_le
       _ = L := Finset.card_range L
-  have hsub : Finset.Ico N₀ (c L) ⊆ R T h := by
+  have hsub : Finset.Ico N₀ (c L) ⊆ h • T := by
     intro m hm
     rw [Finset.mem_Ico] at hm
     obtain ⟨l, hlen, hC, hsum⟩ := hb m hm.1
     rw [← hsum]
-    apply sum_mem_R T h0 l _ h hlen
+    apply sum_mem T h0 l _ h hlen
     intro x hx
     obtain ⟨n, hn1, rfl⟩ := hC x hx
     have hxle : ⌊(n : ℝ) ^ Real.log n⌋₊ ≤ m := hsum ▸ List.le_sum_of_mem hx
@@ -108,7 +85,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_265784.main) := by
     simp [d, c, show n ≠ 0 by omega]
   have hcard := Finset.card_le_card hsub
   rw [Nat.card_Ico] at hcard
-  have h1 := R_card T h
+  have h1 := Finset.card_nsmul_le (s := T) (n := h)
   have h2 : T.card ^ h ≤ L ^ h := Nat.pow_le_pow_left hTc h
   have h3 := c_big h N₀
   rw [← hL] at h3
