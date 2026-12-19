@@ -42,11 +42,11 @@ theorem test_101_r10_h2_r3_h1 :
   -- Sort U by rsq ascending via mergeSort
   let L := U.toList.mergeSort (fun a b => decide (rsq a ≤ rsq b))
   have hperm : L.Perm U.toList := List.mergeSort_perm _ _
-  have hnd : L.Nodup := hperm.nodup_iff.mpr (nodup_toList U)
+  have hnd := hperm.nodup_iff.mpr (nodup_toList U)
   have hlen := hperm.length_eq.trans (Finset.length_toList (s := U))
   have hpair : L.Pairwise (fun a b => rsq a ≤ rsq b) := by
     have hs := List.pairwise_mergeSort (le := fun a b => decide (rsq a ≤ rsq b))
-      (by intro a b c hab hbc; simpa only [decide_eq_true_eq] using le_trans hab hbc)
+      (by intro a b c hab hbc; exact le_trans (of_decide_eq_true hab) (of_decide_eq_true hbc))
       (by intro a b; simp only [Bool.or_eq_true, decide_eq_true_eq]; exact le_total (rsq a) (rsq b))
       U.toList
     exact hs.imp fun h => of_decide_eq_true h
