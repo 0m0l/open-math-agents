@@ -2962,7 +2962,10 @@ class SolePublisher:
                         elif mine['head'] == entry['head']:
                             mine.update(first=min(mine['first'], entry['first']),
                                         misses=max(mine['misses'], entry['misses']))
-                    if backoff is not None and not_before > self.fetch_not_before:
+                    # Only a backoff still running: one that ended on disk (100640b took it whenever its end was
+                    # later than this process's) would undo a reset after a fetch that succeeded here (note_fetch),
+                    # so the next failure would start at its doubled length instead of FETCH_BACKOFF_MIN.
+                    if backoff is not None and not_before > max(self.fetch_not_before, now):
                         self.fetch_backoff, self.fetch_not_before = backoff, not_before
                 if disk is not None:
                     # The lane waits merge the same way: ended elsewhere since last seen, taken in unless ended here,
@@ -4081,9 +4084,10 @@ class SolePublisher:
         row names after STAGING_SWEEP seconds (a lane that died between staging and offering), or at once when its
         claim started STAGING_ORPHAN seconds ago (round 9: whatever this process has seen). One ls-remote and at most
         one push per sweep, once lane rows have been seen (or the gate below holds), and at least every
-        STAGING_IDLE_SWEEP seconds where staging was ever used (round 11: never otherwise, not even at the start)."""
+        STAGING_IDLE_SWEEP seconds where staging was ever used (round 11: never otherwise, not even at the start). None
+        under the fetch backoff (100640b read the tags with ls-remote there too): the sweep runs once it ends."""
         now = time.time()
-        if now - self.staging_swept < STAGING_SWEEP:
+        if now - self.staging_swept < STAGING_SWEEP or now < self.fetch_not_before:
             return
         # Gated on lane rows seen by this process, the lanes switch (.github/publisher-lanes "use <expiry>"), or the
         # store's own record of [site] rows (undecided, or decided in the last week): a publisher restarted after the

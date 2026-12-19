@@ -3564,6 +3564,59 @@ class SolePublisherTest(PublisherTest):
                             for row_id in started if row_id not in returned))
         self.assertLessEqual(calls['fetch'], 30, calls)   # (the backoff still bounds the candidate fetches)
 
+    def test_the_staging_sweep_reads_no_tags_under_the_fetch_backoff(self):
+        """(r5, smaller) 100640b's sweep_staging ran its ls-remote of the staging tags on a pass between turns while
+        the fetch backoff held (tips kept). It now waits for the backoff to end, and sweeps once then."""
+        publisher, cold = self.cold_publisher()
+        publisher.lanes_seen = True
+        now = time.time()
+        publisher.fetch_not_before, publisher.not_before = now + 300, now + 100   # (between turns, under the backoff)
+        real_git, reads = writer.git, []
+
+        def git(repo, *args, **options):
+            if 'ls-remote' in args or 'push' in args:
+                reads.append(args)
+            return real_git(repo, *args, **options)
+        with (patch.object(writer, 'git', git), patch.object(writer, 'fetch_refs', side_effect=AssertionError('fetch')),
+              patch.object(writer, 'import_review_objects', return_value=set()),
+              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+            delay = publisher.step()
+            self.assertTrue(0.5 <= delay <= 5, delay)
+            self.assertEqual(reads, [])
+            publisher.fetch_not_before = time.time() - 1
+            publisher.sweep_staging()
+            publisher.sweep_staging()   # (STAGING_SWEEP apart)
+        publisher.heartbeat.stop()
+        self.assertEqual([args for args in reads if 'ls-remote' in args],
+                         [('ls-remote', '--refs', 'origin', writer.STAGING_TAGS + '*')])
+
+    def test_an_ended_backoff_on_disk_does_not_undo_a_reset_after_a_fetch_that_succeeded(self):
+        """(r5, smaller) save_fetch_waits took the disk's backoff whenever its end was later than this process's, ended
+        or not: a reset after a successful fetch came back as the doubled backoff, and the next failure then waited
+        FETCH_BACKOFF_MAX instead of FETCH_BACKOFF_MIN. A backoff still running on disk is still taken."""
+        publisher, cold = self.cold_publisher()
+        other = self.sole(cold, *self.cold_args)
+        now = time.time()
+        publisher.fetch_backoff, publisher.fetch_not_before = 480, now - 30
+        publisher.save_fetch_waits()
+        other.fetch_backoff, other.fetch_not_before = 600, now - 10   # (ended, but later than this process's)
+        other.save_fetch_waits()
+        with patch('sys.stdout', new_callable=__import__('io').StringIO):
+            publisher.note_fetch([], 1)   # A fetch that succeeded: the backoff ends.
+            self.assertEqual(publisher.fetch_backoff, 0)
+            publisher.save_fetch_waits()
+            self.assertEqual(publisher.fetch_backoff, 0)
+            self.assertEqual(json.loads((self.root / writer.FETCH_WAITS).read_text())['backoff'], 0)
+            publisher.note_fetch(['rate'], 1)
+        self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MIN)
+        # Another process's backoff that is still running holds for both.
+        other.fetch_backoff, other.fetch_not_before = 240, time.time() + 240
+        other.save_fetch_waits()
+        publisher.save_fetch_waits()
+        self.assertEqual((publisher.fetch_backoff, publisher.fetch_not_before), (240, other.fetch_not_before))
+        for process in (publisher, other):
+            process.heartbeat.stop()
+
     def test_status_line_every_interval(self):
         import io
         publisher = writer.SolePublisher.__new__(writer.SolePublisher)
