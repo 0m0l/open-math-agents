@@ -1351,6 +1351,30 @@ publisher_lanes_on() {
   read -r mode exp _ <<< "$line"
   [[ $mode == use && $exp =~ ^[0-9]{1,12}$ ]] && (( 10#$exp > $(date +%s) ))
 }
+# The site gate (.github/workflows/site-gate.yml, its workers tools/site_lane.sh SITE_LANE_GATE=1): .github/site-gate on
+# main, "use <expiry, epoch seconds>" while the workers may claim; absent, "off", expired or unreadable: they stop.
+# site_gate_on <commit of main>: 0 on, 1 off. Read from the trees alone first (no such file: no fetch at all); the blob
+# from $WS, else the job's own checkout ($ROOT, when its blob id is main's), else ONE lazy fetch of that blob (a switch
+# edited on main since the job started; in the clone after that, so once per edit). A read that fails: off (fail closed:
+# a worker that cannot read its switch claims nothing).
+site_gate_on() {
+  local line mode exp oid f
+  [[ -n ${1:-} ]] || return 1
+  line=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" ls-tree "$1" -- .github/site-gate 2>/dev/null) || return 1
+  oid=$(awk '$2 == "blob" { print $3; exit }' <<< "$line")
+  [[ $oid =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] || return 1
+  f=${ROOT:-}/.github/site-gate
+  if GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file -e "$oid" 2>/dev/null; then
+    line=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file blob "$oid" 2>/dev/null) || return 1
+  elif [[ -n ${ROOT:-} && -f $f && $(git -C "$WS" hash-object --no-filters -- "$f" 2>/dev/null) == "$oid" ]]; then
+    line=$(cat -- "$f") || return 1
+  else
+    line=$(timeout -k 5 60 git -C "$WS" cat-file blob "$oid" 2>/dev/null) || return 1
+  fi
+  line=${line%%$'\n'*}
+  read -r mode exp _ <<< "$line"
+  [[ $mode == use && $exp =~ ^[0-9]{1,12}$ ]] && (( 10#$exp > $(date +%s) ))
+}
 # Whose landing a commit on main is (round 7). Decided LOCALLY first, from the landing commit itself: every [batch]/[site]
 # commit the sole publisher builds ends with the line "Published-by: oma-sole-publisher" (tools/writer_publish.py
 # PUBLISHED_BY, lane_commit, since round 5), and no lane, nor anything else, writes that line. No publisher has ever run
