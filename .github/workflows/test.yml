@@ -203,6 +203,10 @@ jobs:
         run: bash tests/test_site_gate.sh
       - name: The accept mirror (tools/accept_mirror.sh against a mock site and a local origin; batch-pr.yml's job accept_mirror)
         run: bash tests/test_accept_mirror.sh
+      - name: The hz1 accept lane (tools/accept_lane.py against a stub site) and the path reservation (tools/path_reserve.sh)
+        run: bash tests/test_accept_lane.sh && bash tests/test_path_reserve.sh
+      - name: The shadow scorecard (tools/shadow_scorecard.sh on a local D1 copy) and the independent credit check (tools/credit_check.py)
+        run: bash tests/test_shadow_scorecard.sh && python3 -I tests/test_credit_check.py
       - name: The [batch] and [site] lanes through the publisher (.github/publisher-lanes, PB4; a stubbed decision store)
         run: bash tests/test_publisher_lanes.sh && bash tests/test_publisher_lanes_batch.sh && bash tests/test_publisher_lanes_site.sh
   site:
@@ -217,7 +221,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Submissions through the site (signed manifests, door checks, receipt chain, D1 store, the queue)
-        run: node --experimental-strip-types --no-warnings --test tests/submit.test.mjs tests/prereqhold.test.mjs tests/hzreceipt.test.mjs tests/acceptshadow.test.mjs tests/acceptroute.test.mjs tests/acceptaudit.test.mjs tests/acceptledger9.test.mjs tests/acceptledger10.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/submit.test.mjs tests/prereqhold.test.mjs tests/hzreceipt.test.mjs tests/acceptshadow.test.mjs tests/acceptroute.test.mjs tests/acceptaudit.test.mjs tests/acceptledger9.test.mjs tests/acceptledger10.test.mjs tests/acceptadmit.test.mjs tests/acceptenv.test.mjs tests/acceptlane.test.mjs
       - name: The site's index of main (lib/mainindex.ts, tools/main_sync.py, the main_sync queue action)
         run: node --experimental-strip-types --no-warnings --test tests/mainindex.test.mjs && bash tests/test_main_sync.sh
       - name: Team board helpers (snippet rules, PLAN parsing, credit matching, suggestions)

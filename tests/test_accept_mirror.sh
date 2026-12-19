@@ -330,6 +330,27 @@ grep -q "^::warning title=Accept mirror report::" "$fx/out" || fail "report fail
 rm -f "$MOCK_SITE/mirrored_fail"; run
 [[ $RC == 0 && $(omain) == "$m" && $(jq -c '[.seqs, .mirror_sha, .already]' "$MOCK_SITE/mirrored.log") == "[[1,2],\"$m\",true]" ]] || fail "report failed, next pass: ($RC) $(cat "$MOCK_SITE/mirrored.log" 2>/dev/null)"
 
+# --- 9b. the shorter-proof race (live-prep review P2, 19 Dec 21:07Z): the report of a mirror commit is lost, then a
+# shorter proof replaces one of its files on main; the next pass reports that row mirrored in the EARLIER commit (it was
+# a conflict, left pending forever, holding its path), the other as already on main; no conflict, nothing pushed ------
+setup; row 1 proofs/p1.lean "p1 a long proof"; row 2 proofs/p2.lean "p2"; publish; touch "$MOCK_SITE/mirrored_fail"
+run
+m=$(omain)
+[[ $RC == 5 && $(landed_files "$main0" "$m") == "proofs/p1.lean proofs/p2.lean " ]] || fail "9b: the mirror commit: exit $RC"
+rm -f "$MOCK_SITE/mirrored_fail"
+rm -rf "$fx/short"; git clone -q "file://$fx/origin.git" "$fx/short" 2>/dev/null
+printf 'p1 short' > "$fx/short/proofs/p1.lean"; git -C "$fx/short" commit -qam "Shorter proof of p1 (#456)"; git -C "$fx/short" push -q origin main 2>/dev/null
+s=$(omain); : > "$MOCK_SITE/mirrored.log"
+run
+[[ $RC == 0 && $(omain) == "$s" ]] || fail "9b: next pass: exit $RC, main moved: $(tail -3 "$fx/err")"
+[[ $(jq -sc 'map([.seqs, .mirror_sha, .already]) | sort' "$MOCK_SITE/mirrored.log") == "$(jq -nc --arg m "$m" --arg s "$s" '[[[1],$m,true],[[2],$s,true]] | sort')" ]] ||
+  fail "9b: reports: $(cat "$MOCK_SITE/mirrored.log")"
+grep -q "receipt 1 (proofs/p1.lean): mirrored earlier in ${m:0:12} (its report was lost), replaced on main since" "$fx/err" || fail "9b: not logged: $(cat "$fx/err")"
+! grep -q 'mirror_conflict' "$fx/err" || fail "9b: still a conflict: $(grep mirror_conflict "$fx/err")"
+# (a real conflict stays one: other bytes at the path that no mirror commit of this row ever put there)
+setup; row 3 proofs/old.lean "not the old proof"; publish; run
+grep -q 'receipt 3 (proofs/old.lean): mirror_conflict' "$fx/err" && ! grep -q 'mirrored earlier' "$fx/err" || fail "9b: a real conflict: $(cat "$fx/err")"
+
 # --- 10. the merger's turn: checked AFTER the site's check, and every wait for it bounded -----------------------------
 setup; row 1 proofs/p1.lean "p1"; publish
 cat >> "$fx/repo/tools/batch_lib.sh" <<EOF

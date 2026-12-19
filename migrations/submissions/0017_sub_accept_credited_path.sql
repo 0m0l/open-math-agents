@@ -1,0 +1,14 @@
+-- The submissions database (production: oma-submissions, binding SUBMISSIONS): the receipts credited at acceptance, by
+-- path (lib/acceptshadow.ts, in ACCEPT_SCHEMA, states the same; tests/acceptshadow.test.mjs checks that the migrations
+-- and the code agree). The RED ALERT 'credited_twice' (ACCEPT_ALERT_TWICE) reads, for each receipt an accept call
+-- credits, the OTHER receipts of its path credited at acceptance through this partial index, instead of every receipt
+-- ever filed for that path (Codex/Neon live-prep review, 19 Dec 2026 21:07Z, P1: unbounded on a popular path).
+-- mirror_state is set ('pending', later 'done') in the batch that makes a receipt 'accepted' and never cleared, so the
+-- index holds exactly the credited rows: empty while OMA_ACCEPT_CREDIT is "0" (shadow).
+-- Numbered 0017: 0016 is the PR ledger's gen index. Needs 0002 applied first (sub_accept).
+-- The accept action also creates the index on first use (CREATE INDEX IF NOT EXISTS, ensureAcceptSchema), so applying
+-- this is optional; it may be run more than once (a second run changes nothing). Additive only (no DROP, no data).
+-- Apply (owner, once, before OMA_ACCEPT_CREDIT "1"):
+--   npx wrangler d1 execute oma-submissions --remote --file migrations/submissions/0017_sub_accept_credited_path.sql
+-- It belongs to the submissions database only: never run it against oma-catalog or lts-bio-desk.
+CREATE INDEX IF NOT EXISTS sub_accept_credited_path ON sub_accept (path, seq) WHERE mirror_state IS NOT NULL;

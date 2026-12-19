@@ -100,7 +100,8 @@ test("the flag, the files' shapes and the table's two statements (migration and 
     + readFileSync(new URL("../migrations/submissions/0012_pr_ledger_epoch.sql", import.meta.url), "utf8");
   const objs = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return db.prepare("SELECT type, name, tbl_name FROM sqlite_master WHERE name LIKE 'sub_accept%' ORDER BY name").all().map((x) => ({ ...x })); };
   const MIG14 = readFileSync(new URL("../migrations/submissions/0013_sub_accept_alert.sql", import.meta.url), "utf8");
-  assert.deepEqual(objs([MIG, MIG5, MIG11, MIG14]), objs(ACCEPT_SCHEMA));
+  const MIG17 = readFileSync(new URL("../migrations/submissions/0017_sub_accept_credited_path.sql", import.meta.url), "utf8");
+  assert.deepEqual(objs([MIG, MIG5, MIG11, MIG14, MIG17]), objs(ACCEPT_SCHEMA));
   const acols = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return db.prepare("PRAGMA table_info(sub_accept_alert)").all().map((x) => ({ ...x })); };
   assert.deepEqual(acols([MIG14]), acols(ACCEPT_SCHEMA), "0013 and the code: the RED ALERT table");
   // (contract 9: 0011 creates the ledger's three tables and sub_accept_double; 0006's and 0009's are no longer used)
@@ -816,6 +817,12 @@ test("a re-check mismatch sets the kill switch in D1: nothing more is credited a
   const kill = JSON.parse(await acceptKillRecord(t.dbx));
   assert.deepEqual([kill.seq, kill.why, kill.detail], [110, "runner re-check mismatch", "runner: compile error"]);
   assert.equal(t.db.prepare("SELECT recheck FROM sub_accept WHERE seq = 110").get().recheck, "mismatch");
+  // (live-prep review P2, 19 Dec 21:07Z: a recorded mismatch is permanent) a later match for the same row (another
+  // runner, a resend) leaves it 'mismatch', its time the first one's; a second mismatch changes nothing either
+  const first = t.db.prepare("SELECT recheck, recheck_at FROM sub_accept WHERE seq = 110").get();
+  await acceptRecheck(t.dbx, [{ seq: 110, match: true, detail: "" }], new Date(NOW.getTime() + 5000));
+  await acceptRecheck(t.dbx, [{ seq: 110, match: false, detail: "again" }], new Date(NOW.getTime() + 6000));
+  assert.deepEqual({ ...t.db.prepare("SELECT recheck, recheck_at FROM sub_accept WHERE seq = 110").get() }, { ...first });
   // killed: a creditable file is not credited (the live statements' own guard, whatever the route checked), the mirror
   // marks nothing; the row credited before stays accepted, its credit owed
   const res = await run(t, [await sig(111, "proofs/b.lean")], new Date(NOW.getTime() + 1000));
@@ -1151,6 +1158,14 @@ test("Julian 19 Dec P1: ACCEPT_ALERT_TWICE reads only the call's seqs and the re
   for (const [seq, path, state] of [[900, "proofs/dup.lean", "landed"], [901, "proofs/dup.lean", "accepted"], [902, "proofs/dup.lean", "accepted"], [903, "proofs/one.lean", "accepted"]]) {
     rec.run(seq, ISO(0), path, blob(seq), sha(seq)); que.run(seq, state, ISO(0));
   }
+  // (live-prep review 19 Dec 21:07Z P1: 3000 more receipts of the call's own path, never credited (queued, rejected, and
+  // shadow rows in sub_accept with mirror_state NULL): the alert must not read them)
+  const acc = db.prepare(`INSERT INTO sub_accept (seq, path, sha256, accepted_at, updated_at, would_credit, would_credit_sans_ledger, mirror_state)
+    VALUES (?, ?, ?, ?, ?, 1, 1, ?)`);
+  for (let i = 0; i < 3000; i++) { const q = 20_000 + i; rec.run(q, ISO(0), "proofs/dup.lean", blob(q), sha(q)); que.run(q, i % 2 ? "queued" : "rejected", ISO(0)); acc.run(q, "proofs/dup.lean", sha(q), ISO(0), ISO(0), null); }
+  // (the credited ones: mirror_state set in the batch that made them 'accepted', lib/submitstore.ts acceptCreditStmts)
+  for (let i = 0; i < 2000; i++) acc.run(10_000 + i, `proofs/old${i >> 1}.lean`, sha(10_000 + i), ISO(0), ISO(0), i % 3 ? "done" : "pending");
+  for (const [seq, path] of [[901, "proofs/dup.lean"], [902, "proofs/dup.lean"], [903, "proofs/one.lean"]]) acc.run(seq, path, sha(seq), ISO(0), ISO(0), seq === 902 ? "done" : "pending");
   // the plan without statistics (a fresh D1) and with them (ANALYZE, as a long-running one may have): the same order
   // (e6c38ca without statistics: 'SEARCH oq USING COVERING INDEX sub_queue_state (state=?)' first: every accepted row ever,
   // each call)
@@ -1158,10 +1173,16 @@ test("Julian 19 Dec P1: ACCEPT_ALERT_TWICE reads only the call's seqs and the re
     if (stats) db.exec("ANALYZE");
     const plan = db.prepare(`EXPLAIN QUERY PLAN ${ACCEPT_ALERT_TWICE}`).all().map((x) => x.detail);
     assert.match(plan[0], /^SCAN s VIRTUAL TABLE/, `stats ${stats}: ${plan.join(" | ")}`);
-    assert.ok(plan.some((x) => /^SEARCH o USING (COVERING )?INDEX sub_receipts_path \(path=\?\)/.test(x)), `stats ${stats}: ${plan.join(" | ")}`);
+    assert.ok(plan.some((x) => /^SEARCH o USING (COVERING )?INDEX sub_accept_credited_path \(path=\?\)/.test(x)), `stats ${stats}: ${plan.join(" | ")}`);
+    assert.ok(!plan.some((x) => /sub_receipts_path/.test(x)), `stats ${stats}: every receipt of the path read: ${plan.join(" | ")}`);
     // (oq may be read through sub_queue_state as a point lookup, state AND seq: bounded; never by state alone, never a scan)
     assert.ok(!plan.some((x) => /sub_queue_state \(state=\?\)|^SCAN (q|oq|r|o)\b/.test(x)), `stats ${stats}: ${plan.join(" | ")}`);
   }
+  // (the work: the rows SQLite visits for the call's 3 seqs stay those of the credited receipts, not the 3000 others; a
+  // count of the inner side as the alert joins it)
+  const inner = db.prepare(`SELECT COUNT(*) AS n FROM json_each(?) s CROSS JOIN sub_receipts r ON r.seq = s.value
+    CROSS JOIN sub_accept o INDEXED BY sub_accept_credited_path ON o.path = r.path AND o.mirror_state IS NOT NULL`).get(JSON.stringify([901, 902, 903])).n;
+  assert.equal(inner, 5, "901 and 902 see each other and themselves (4), 903 itself (1)");
   db.prepare(ACCEPT_ALERT_TWICE).run(ISO(0), JSON.stringify([901, 902, 903]), "op1");
   assert.deepEqual(db.prepare("SELECT seq, kind, path, detail FROM sub_accept_alert ORDER BY seq").all().map((x) => [x.seq, x.kind, x.path, x.detail]),
     [[901, "credited_twice", "proofs/dup.lean", "also credited: 902"], [902, "credited_twice", "proofs/dup.lean", "also credited: 901"]]);

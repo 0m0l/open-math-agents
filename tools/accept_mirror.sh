@@ -39,7 +39,8 @@
 # snapshot_commit // env_commit // the row's envCommit, 40 hex, for the Land-audit line): any mismatch is logged and the file is never mirrored
 # (left pending). Then main fetched; a path main already has with the same blob: reported mirrored (already) with no
 # commit; a path main has with another blob: a conflict, logged, left pending and not looked at again in this job
-# ($BC/mirror.skip); when main's bytes there came from a merged pull request, said so (the site's path barrier should
+# ($BC/mirror.skip), unless an earlier mirror commit of this very row put its bytes there (its 'mirrored' report lost,
+# then a shorter proof replaced them on main: reported mirrored in that earlier commit, mirrored_earlier); when main's bytes there came from a merged pull request, said so (the site's path barrier should
 # have refused that accept: claude/shadow-accept-r2, live P1-2); two pending receipts of one path with different bytes:
 # the lower one only. The rest: ONE commit on main as fetched, built without a checkout and without reading any blob of
 # main's (a temporary index: read-tree, update-index, write-tree --missing-ok, all with GIT_NO_LAZY_FETCH=1, as
@@ -274,11 +275,11 @@ read_rows() {
 }
 
 # one round: rows read, checked, mirrored
-declare -a SEQ=() PATHS=() BLOB=() SHA=() ENV=() ACC=() ADD=() ALREADY=() CONFLICT=()
+declare -a SEQ=() PATHS=() BLOB=() SHA=() ENV=() ACC=() ADD=() ALREADY=() CONFLICT=() EARLIER=()
 round() {
   local rc
   # (nothing of the previous round's is used again: a lost push of the previous round is found on main as "already")
-  SEQ=(); PATHS=(); BLOB=(); SHA=(); ENV=(); ACC=(); ADD=(); ALREADY=(); CONFLICT=(); C=""; PUSHED=""; MORE=0; GOT=0; DEFERRED=0
+  SEQ=(); PATHS=(); BLOB=(); SHA=(); ENV=(); ACC=(); ADD=(); ALREADY=(); CONFLICT=(); EARLIER=(); C=""; PUSHED=""; MORE=0; GOT=0; DEFERRED=0
   # (the switches on main first: while one is on, nothing of the queue is read, checked or planned (a 5-minute pass was
   # its page reads, signature checks, plan and lookups for no push); exit 3 at once, the cursor kept. A fetch that fails
   # here: the rows read as before, and mirror()'s fetches (their tries) and its switch check decide before any push)
@@ -360,7 +361,7 @@ round_rows() {
 # the index from main's trees, main's blob ids from it, write-tree --missing-ok, every step with GIT_NO_LAZY_FETCH=1.
 plan_on_live() {
   local i idx onmain
-  ADD=(); ALREADY=(); CONFLICT=()
+  ADD=(); ALREADY=(); CONFLICT=(); EARLIER=()
   idx="$BC/mirror.index"; rm -f "$idx"
   GIT_NO_LAZY_FETCH=1 GIT_INDEX_FILE=$idx "${G[@]}" read-tree "$LIVE" || { rm -f "$idx"; return 1; }
   # main's blob at each path, from the index (one pass over it; no blob read)
@@ -393,6 +394,28 @@ message() {
   printf 'Mirror of files the checking server accepted with a signed receipt (credited by the site at acceptance; this\ncommit changes no credit).\n\n'
   for i in "${ADD[@]}"; do printf 'Mirrored: %s %s %s\n' "${SEQ[$i]}" "${PATHS[$i]}" "${SHA[$i]}"; done
   for i in "${ADD[@]}"; do [[ ${ENV[$i]} =~ ^[0-9a-f]{40}$ ]] || return 1; printf 'Land-audit: leanfast %s %s\n' "${PATHS[$i]}" "${ENV[$i]}"; done
+}
+# mirrored_earlier <index>: the row's bytes were put on main by an EARLIER mirror commit, since replaced there (live-prep
+# review P2, 19 Dec 21:07Z: the shorter-proof race). A mirror commit whose 'mirrored' report was lost (exit 5: the
+# cursor back at 0, "the next pass finds them on main") and whose file a shorter proof then replaced on main: the next
+# pass found other bytes at the path, a conflict, and the row stayed pending forever (holding its path). Here: the
+# first-parent commit of main's history (within the clone) that set the path with a "Mirrored: <seq> <path> <sha256>"
+# line for this very row AND whose tree has the row's blob at the path (trees only, no blob read). Sets EARLIER_C to
+# that commit; 1 when there is none (or the look ran out of the run's time). Shares conflict_origin's budget
+# (ORIGIN_LEFT; called in this shell, never in a command substitution, so the budget it spends is counted).
+mirrored_earlier() {
+  local i=$1 t t0 h rc
+  EARLIER_C=""
+  t=$ORIGIN_LEFT; (( t <= 60 )) || t=60
+  if (( deadline > 0 && deadline - $(date +%s) < t )); then t=$(( deadline - $(date +%s) )); fi
+  (( t >= 1 )) || return 1
+  t0=$(date +%s)
+  h=$(GIT_NO_LAZY_FETCH=1 timeout -k 5 "$t" "${G[@]}" log -1 --first-parent --format=%H --fixed-strings \
+        --grep="Mirrored: ${SEQ[$i]} ${PATHS[$i]} ${SHA[$i]}" "$LIVE" -- "${PATHS[$i]}" 2>/dev/null); rc=$?
+  ORIGIN_LEFT=$(( ORIGIN_LEFT - ($(date +%s) - t0) )); (( ORIGIN_LEFT > 0 )) || ORIGIN_LEFT=0
+  (( rc == 0 )) && [[ $h =~ ^[0-9a-f]{40}$ ]] || return 1
+  [[ $(GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse -q --verify "$h:${PATHS[$i]}" 2>/dev/null) == "${BLOB[$i]}" ]] || return 1
+  EARLIER_C=$h
 }
 # where main's other bytes at a conflicting path came from: the first-parent commit of main's that last set them (trees
 # only, no blob read; within the clone's history). Sets ORIGIN_R, "<kind>\t<text>": pr (a merged pull request: the
@@ -483,6 +506,18 @@ mirror() {
     # (a mirror_conflict: the site credited an accept for a path main has with other bytes. Left pending, the others
     # go on: one conflict never stops the fast path; not looked at again in this job (mirror.skip). Loud: a warning
     # annotation in the job's summary, with where main's bytes came from)
+    # (a conflict whose bytes an earlier mirror commit of this row put on main, since replaced by a shorter proof: its
+    # report was lost; reported now as mirrored in THAT commit (already), never a conflict: mirrored_earlier)
+    if (( ${#CONFLICT[@]} )); then
+      local -a still=()
+      for i in "${CONFLICT[@]}"; do
+        if mirrored_earlier "$i"; then
+          log "receipt ${SEQ[$i]} (${PATHS[$i]}): mirrored earlier in ${EARLIER_C:0:12} (its report was lost), replaced on main since: reported mirrored there"
+          report_mirrored "$EARLIER_C" true "$i"; EARLIER+=("$i")
+        else still+=("$i"); fi
+      done
+      CONFLICT=("${still[@]}")
+    fi
     if (( ${#CONFLICT[@]} )); then
       for i in "${CONFLICT[@]}"; do
         conflict_origin "${PATHS[$i]}"; kind=${ORIGIN_R%%$'\t'*}; r=${ORIGIN_R#*$'\t'}
@@ -547,14 +582,14 @@ mirror() {
 }
 drop_done() {  # the files reported already on main, and the conflicts, are not planned again (ADD renumbered)
   local -a s=() p=() b=() h=() e=() a=() t=(); local i; local -A al=() to=()
-  for i in "${ALREADY[@]}" "${CONFLICT[@]}"; do al[$i]=1; done
+  for i in "${ALREADY[@]}" "${CONFLICT[@]}" "${EARLIER[@]}"; do al[$i]=1; done
   (( ${#al[@]} )) || return 0
   for (( i = 0; i < ${#SEQ[@]}; i++ )); do
     [[ -n ${al[$i]:-} ]] && continue
     to[$i]=${#s[@]}; s+=("${SEQ[$i]}"); p+=("${PATHS[$i]}"); b+=("${BLOB[$i]}"); h+=("${SHA[$i]}"); e+=("${ENV[$i]}"); t+=("${ACC[$i]}")
   done
   for i in "${ADD[@]}"; do [[ -n ${to[$i]:-} ]] && a+=("${to[$i]}"); done
-  SEQ=("${s[@]}"); PATHS=("${p[@]}"); BLOB=("${b[@]}"); SHA=("${h[@]}"); ENV=("${e[@]}"); ACC=("${t[@]}"); ADD=("${a[@]}"); ALREADY=(); CONFLICT=()
+  SEQ=("${s[@]}"); PATHS=("${p[@]}"); BLOB=("${b[@]}"); SHA=("${h[@]}"); ENV=("${e[@]}"); ACC=("${t[@]}"); ADD=("${a[@]}"); ALREADY=(); CONFLICT=(); EARLIER=()
 }
 landed() {  # $1 the mirror commit, on main
   [[ -z ${BATCH_PUSH_STAMP:-} ]] || date +%s > "$BATCH_PUSH_STAMP"

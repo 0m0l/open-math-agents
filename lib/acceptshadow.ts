@@ -113,6 +113,10 @@ export const ACCEPT_SCHEMA = [
   `CREATE INDEX IF NOT EXISTS sub_accept_open ON sub_accept (seq) WHERE outcome IS NULL`,
   // (the mirror's work list and the holds: the rows credited at acceptance whose mirror is not done; also migration 0005)
   `CREATE INDEX IF NOT EXISTS sub_accept_mirror_pending ON sub_accept (seq) WHERE mirror_state = 'pending'`,
+  // (the receipts credited at acceptance, by path: mirror_state is set, 'pending' then 'done', in the very batch that makes
+  // the receipt 'accepted' (lib/submitstore.ts acceptCreditStmts) and never cleared; ACCEPT_ALERT_TWICE reads a path's
+  // credited receipts through it, never every receipt of the path. Also migration 0017)
+  `CREATE INDEX IF NOT EXISTS sub_accept_credited_path ON sub_accept (path, seq) WHERE mirror_state IS NOT NULL`,
   // (ACCEPT_OUTCOME_FILL's cursor: the last seq of the previous window, 0 to start a pass; also migration 0005)
   `CREATE TABLE IF NOT EXISTS sub_accept_fill (k INTEGER PRIMARY KEY CHECK (k = 1), after INTEGER NOT NULL)`,
   // the shadow's decision next to what really happened (landed at a sha, or rejected); agree (and agree_sans_ledger, the
@@ -233,14 +237,19 @@ export const ACCEPT_ALERT_ON_MAIN = `INSERT INTO sub_accept_alert (seq, kind, pa
    ON CONFLICT (seq, kind) DO NOTHING`;
 // (Julian 19 Dec 13:36Z P1: with plain JOINs SQLite started from sub_queue_state (state = 'accepted'), every accepted
 // row ever, on each accept. The order is fixed (CROSS JOIN): the call's seqs, their receipts and queue rows by primary
-// key, then only the receipts of the same path (sub_receipts_path) and their queue rows by primary key: the work is
-// bounded by the call's files and the receipts of their paths, never the table. tests/acceptshadow.test.mjs checks
-// the plan. No new index: sub_receipts_path (path, seq) is the store's own (lib/submitstore.ts).)
+// key, then the receipts of the same path. Codex/Neon live-prep review, 19 Dec 21:07Z P1: "the receipts of the same
+// path" was sub_receipts_path, EVERY receipt ever filed for that path (a popular problem: thousands, each with its queue
+// row, read on every accept of it): unbounded. Now the other side is only the path's receipts CREDITED at acceptance,
+// through the partial index sub_accept_credited_path (mirror_state IS NOT NULL: set in the same batch as the state
+// 'accepted', lib/submitstore.ts acceptCreditStmts, never cleared), normally none or one per path, two exactly when this
+// alert must fire. Each is still confirmed by its queue row (oq.state = 'accepted') by primary key.
+// tests/acceptshadow.test.mjs checks the plan, with and without statistics, and with thousands of uncredited receipts
+// of the same path.)
 export const ACCEPT_ALERT_TWICE = `INSERT INTO sub_accept_alert (seq, kind, path, at, detail, op)
    SELECT r.seq, 'credited_twice', r.path, ?1, 'also credited: ' || MIN(o.seq), ?3
      FROM json_each(?2) s CROSS JOIN sub_receipts r ON r.seq = s.value
      CROSS JOIN sub_queue q ON q.seq = r.seq
-     CROSS JOIN sub_receipts o INDEXED BY sub_receipts_path ON o.path = r.path
+     CROSS JOIN sub_accept o INDEXED BY sub_accept_credited_path ON o.path = r.path AND o.mirror_state IS NOT NULL
      CROSS JOIN sub_queue oq ON oq.seq = o.seq
    WHERE q.state = 'accepted' AND o.seq != r.seq AND oq.state = 'accepted' GROUP BY r.seq, r.path
    ON CONFLICT (seq, kind) DO NOTHING`;
@@ -714,7 +723,7 @@ export async function acceptKillRecord(db: D1Like): Promise<string | null> {
  * A runner's re-check of files credited (or that would be credited) at acceptance (the queue's 'recheck' action; the lane
  * re-checks about one accept in N through its own checking path when its RECHECK_ONE_IN=N, default 0: none; 100 meant;
  * tools/site_batch_remote.sh r_verdict, tools/site_batch.sh recheck_report): each result is stored on its row
- * (recheck ok|mismatch); ONE mismatch writes the kill switch's D1 row (sub_meta 'accept_kill': what, when) in the same
+ * (recheck ok|mismatch; a mismatch is never overwritten); ONE mismatch writes the kill switch's D1 row (sub_meta 'accept_kill': what, when) in the same
  * batch, so every later accept write and mirror call is refused until an operator removes it. Never a credit, a state
  * or points. Returns whether the switch is now set.
  */
@@ -722,7 +731,11 @@ export async function acceptRecheck(db: D1Like, items: { seq: number; match: boo
   await ensureAcceptSchema(db);
   const nowIso = now.toISOString(), stmts: D1Stmt[] = [];
   for (const it of items) {
-    stmts.push(db.prepare("UPDATE sub_accept SET recheck = ?2, recheck_at = ?3 WHERE seq = ?1").bind(it.seq, it.match ? "ok" : "mismatch", nowIso));
+    // (a recorded mismatch is permanent (live-prep review P2, 19 Dec 21:07Z): a later result for the same row, a match
+    // from another runner or a resend, never turns 'mismatch' back into 'ok', and a second mismatch keeps the first's
+    // time; only a row not yet 'mismatch' is written. The kill row is INSERT OR IGNORE: the first record stays too)
+    stmts.push(db.prepare("UPDATE sub_accept SET recheck = ?2, recheck_at = ?3 WHERE seq = ?1 AND (recheck IS NULL OR recheck != 'mismatch')")
+      .bind(it.seq, it.match ? "ok" : "mismatch", nowIso));
     if (!it.match) {
       stmts.push(db.prepare("INSERT OR IGNORE INTO sub_meta (k, v) VALUES (?1, ?2)")
         .bind(ACCEPT_KILL_KEY, JSON.stringify({ at: nowIso, seq: it.seq, why: "runner re-check mismatch", detail: it.detail.slice(0, 300) })));
