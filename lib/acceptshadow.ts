@@ -662,10 +662,11 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
 // --- the PR ledger bridge (gap B) --------------------------------------------------------------------------------------
 /**
  * The Worker cannot reach the writer Postgres, so the PR ingester (tools/pr_ledger.py, .github/workflows/pr-ingest.yml,
- * Julian's pr-ingest r9, 76441df) pushes per path the earliest pull request that may still land it (filing_at, pr,
- * merged, blob; null: none) into D1 with the queue's 'pr_ledger_put' (OIDC). The contract is CONTRACT 9, r9's
- * docs/pr-ledger-put.md (section 10 lists what a29ee11 and r3 lacked, section 11 its test vectors). Each request is
- * handled in ONE D1 batch; on any 400 or 409 nothing is written. The sender never releases a hold: the site does, by one
+ * Julian's pr-ingest r10, 718e5ee) pushes per path the earliest pull request that may still land it (filing_at, pr,
+ * merged, blob; null: none) into D1 with the queue's 'pr_ledger_put' (OIDC). The contract is CONTRACT 10, r10's
+ * docs/pr-ledger-put.md: contract 9 (r9, 76441df) plus the invalidation epoch below and a seed that replaces the
+ * ledger (section 10 lists the two changes from r5, section 11 its test vectors: tests/acceptledger10.test.mjs).
+ * Each request is handled in ONE D1 batch; on any 400 or 409 nothing is written. The sender never releases a hold: the site does, by one
  * rule (a merged row reads free only on its usable main's exact blob, below).
  *  - the PROBE {probe: true} (no other field): changes nothing, answers the state.
  *  - INVALIDATE {invalidate: true, reason} (reason ^[a-z][a-z0-9-]{0,39}$, no other field): epoch + 1, seeded = false and no
@@ -692,12 +693,16 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
  *    unknown), then copies the staged rows PR_LEDGER_MAX_ROWS at a time, one D1 batch each (r3 review P2: a 6,000-row
  *    generation was copied by one statement in one request), and the batch that copies the last of them sets done_gen
  *    = gen, next_part NULL and, for a seed, seeded and through_at = ITS through_at (a store reset is published as it
- *    is), for a delta through_at = max(old, its). A final request cut short leaves the generation publishing (unknown);
+ *    is), for a delta through_at = max(old, its). A SEED REPLACES THE LEDGER (contract 10, section 3.5): that same last
+ *    batch, before seeded is set, deletes every pr_ledger_c9_rows row the seed's generation did not stage (the rows it
+ *    copied carry gen = the seed's gen; a row of any other gen is a path the seed did not carry), under the head's own
+ *    completion guard (this request's op, the seed's gen and epoch, its generation publishing, nothing of it still
+ *    staged); a delta only upserts its rows. A final request cut short leaves the generation publishing (unknown);
  *    the same final chunk sent again resumes it (re-staged, the copy goes on), anything else waits for a new seed. Rows
  *    copied before such a cut stay (each a per-path fact of that later generation; the ledger reads unknown until a
  *    generation completes). (r2 review P1-c; Julian, 19 Dec 2026: compatible with contract 9, whose reader reads
  *    unknown while gen != done_gen, so a row is never read before its generation completes either way.)
- * Answer (every 200) {ok, contract: 9, applied (rows staged by this chunk; 0: a probe or an invalidate), throughAt,
+ * Answer (every 200) {ok, contract: 10, applied (rows staged by this chunk; 0: a probe or an invalidate), throughAt,
  * seeded, gen (the last part 0 applied), doneGen (the last final chunk applied), mainSha, epoch (invalidates so far)}:
  * mainSha the commit of main the site's index describes while that main is USABLE (published, not loading,
  * main_observed_at set, within PR_LEDGER_MAIN_USABLE_MS = 30 min and not after now), else null.
@@ -721,7 +726,8 @@ export const PR_LEDGER_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS pr_ledger_c9_stage (gen INTEGER NOT NULL, path TEXT NOT NULL, filing_at TEXT, pr INTEGER,
      merged INTEGER NOT NULL, blob TEXT, PRIMARY KEY (gen, path)) WITHOUT ROWID`,
 ];
-export const PR_LEDGER_CONTRACT = 9;
+/** The contract the answer names (pr-ingest r10's sender puts nothing to a site that does not answer 10). */
+export const PR_LEDGER_CONTRACT = 10;
 export const PR_LEDGER_MAX_LAG_MS = 60 * 60_000;
 /** Contract 9 section 7: the site's main is usable while confirmed within 30 min (MAIN_USABLE, tools/pr_ledger.py). */
 export const PR_LEDGER_MAIN_USABLE_MS = 30 * 60_000;
@@ -946,6 +952,13 @@ export async function prLedgerPut(db: D1Like, put: PrLedgerPutBody, now: Date, m
           gen = excluded.gen, updated_at = excluded.updated_at`,
       ).bind(op, c.gen, nowIso),
       db.prepare(`DELETE FROM pr_ledger_c9_stage WHERE gen = ?2 AND ${piece} AND ${mine}`).bind(op, c.gen),
+      // (contract 10: a seed replaces the ledger. In the batch that completes it, before seeded is set and under the
+      // head's completion guard below: every row this seed's generation did not copy (gen != its gen) goes; a delta
+      // deletes nothing)
+      db.prepare(`DELETE FROM pr_ledger_c9_rows WHERE ?5 = 1 AND gen != ?2 AND EXISTS (SELECT 1 FROM pr_ledger_c9_head
+          WHERE k = 1 AND op = ?1 AND gen = ?2 AND next_part = ?4 AND gen_seed = 1 AND epoch = ?6)
+          AND NOT EXISTS (SELECT 1 FROM pr_ledger_c9_stage WHERE gen = ?2)`,
+      ).bind(op, c.gen, null, c.parts, c.seed ? 1 : 0, c.epoch),
       db.prepare(`UPDATE pr_ledger_c9_head SET done_gen = ?2, next_part = NULL,
           seeded = CASE WHEN ?5 = 1 THEN 1 ELSE seeded END,
           -- (a seed's final: its own claim, even when older; a delta's final: the later of the two)
@@ -962,8 +975,9 @@ export async function prLedgerPut(db: D1Like, put: PrLedgerPutBody, now: Date, m
   if (changed(res[0]) === 0) return { error: ledgerConflict(c, await db.prepare(HEAD_SQL).first<LedgerHead>()) ?? "out_of_order" };
   if (c.final) {
     // (the rest of the copy, one batch a piece, while this request still owns the head and a piece moved rows)
-    let last = res.slice(-3);
-    while (changed(last[2]) === 0 && changed(last[1]) > 0) last = (await db.batch(publish())) as typeof res;
+    // (publish(): [copy, unstage, the seed's replace, complete])
+    let last = res.slice(-4);
+    while (changed(last[3]) === 0 && changed(last[1]) > 0) last = (await db.batch(publish())) as typeof res;
   }
   return answer(changed(res[stageAt]));
 }

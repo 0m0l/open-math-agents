@@ -151,9 +151,9 @@ test("pr_ledger_put (Julian's contract 9, pr-ingest r9): OIDC only; the probe; i
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name LIKE 'pr_ledger_%'").get().n, 0, "nothing written");
   const probe = { action: "pr_ledger_put", oidc: "good", probe: true };
   // (a29ee11 answered Julian's first probe 400: the probe as the r9 sender sends it, envelope and all)
-  assert.deepEqual(await post(probe), [200, { ok: true, contract: 9, applied: 0, throughAt: null, seeded: false, gen: 0, doneGen: 0, mainSha: null, epoch: 0 }]);
+  assert.deepEqual(await post(probe), [200, { ok: true, contract: 10, applied: 0, throughAt: null, seeded: false, gen: 0, doneGen: 0, mainSha: null, epoch: 0 }]);
   assert.deepEqual(await post({ action: "pr_ledger_put", oidc: "good", invalidate: true, reason: "catch-up-unproven" }),
-    [200, { ok: true, contract: 9, applied: 0, throughAt: null, seeded: false, gen: 0, doneGen: 0, mainSha: null, epoch: 1 }]);
+    [200, { ok: true, contract: 10, applied: 0, throughAt: null, seeded: false, gen: 0, doneGen: 0, mainSha: null, epoch: 1 }]);
   assert.deepEqual(await post(ch(5, 0, 1, true)), [409, { error: "stale_epoch" }], "a seed prepared before the invalidate");
   EP = 1;
   assert.equal((await post((({ epoch, ...x }) => x)(ch(5, 0, 1, true))))[0], 400, "a chunk without epoch");
@@ -166,16 +166,16 @@ test("pr_ledger_put (Julian's contract 9, pr-ingest r9): OIDC only; the probe; i
   assert.equal((await post({ ...ch(5, 0, 2, true), through_at: ISO(-60_000) }))[0], 400, "through_at on a non-final chunk");
   assert.equal((await post({ ...ch(5, 0, 1, true), extra: 1 }))[0], 400, "an unknown field");
   assert.equal((await post({ ...ch(5, 0, 1, true), base_gen: 4 }))[0], 400, "base_gen on a seed");
-  assert.deepEqual(await post(ch(5, 0, 2, true)), [200, { ok: true, contract: 9, applied: 1, throughAt: null, seeded: false, gen: 5, doneGen: 0, mainSha: null, epoch: 1 }]);
+  assert.deepEqual(await post(ch(5, 0, 2, true)), [200, { ok: true, contract: 10, applied: 1, throughAt: null, seeded: false, gen: 5, doneGen: 0, mainSha: null, epoch: 1 }]);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM pr_ledger_c9_rows").get().n, 0, "staged until the final chunk");
   assert.deepEqual(await post(ch(5, 0, 2, true)), [409, { error: "stale_gen" }]);
   assert.deepEqual(await post(ch(4, 0, 1, true)), [409, { error: "stale_gen" }]);
   assert.deepEqual(await post(ch(5, 1, 2, false, 0)), [409, { error: "out_of_order" }]);
   assert.deepEqual(await post(ch(6, 0, 1, false, 0)), [409, { error: "seed_required" }], "a delta before any complete seed");
-  assert.deepEqual(await post(ch(5, 1, 2, true)), [200, { ok: true, contract: 9, applied: 1, throughAt: ISO(-60_000), seeded: true, gen: 5, doneGen: 5, mainSha: null, epoch: 1 }]);
+  assert.deepEqual(await post(ch(5, 1, 2, true)), [200, { ok: true, contract: 10, applied: 1, throughAt: ISO(-60_000), seeded: true, gen: 5, doneGen: 5, mainSha: null, epoch: 1 }]);
   assert.deepEqual(await post(ch(5, 1, 2, true)), [409, { error: "out_of_order" }], "a replayed chunk");
   assert.deepEqual(await post(ch(6, 0, 1, false, 4)), [409, { error: "base_gen" }]);
-  assert.deepEqual(await post(ch(6, 0, 1, false, 5, ISO(-30_000))), [200, { ok: true, contract: 9, applied: 1, throughAt: ISO(-30_000), seeded: true, gen: 6, doneGen: 6, mainSha: null, epoch: 1 }]);
+  assert.deepEqual(await post(ch(6, 0, 1, false, 5, ISO(-30_000))), [200, { ok: true, contract: 10, applied: 1, throughAt: ISO(-30_000), seeded: true, gen: 6, doneGen: 6, mainSha: null, epoch: 1 }]);
   assert.deepEqual({ ...db.prepare("SELECT path, filing_at, pr, merged, blob, gen FROM pr_ledger_c9_rows").get() }, { path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12, merged: 0, blob: null, gen: 6 });
   assert.equal((await post({ ...ch(7, 0, 1, false, 6), rows: [{ path: "proofs/a.lean", filing_at: "soon", pr: 1, merged: false, blob: null }] }))[0], 400);
   assert.equal((await post({ ...ch(7, 0, 1, false, 6), rows: [{ path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12 }] }))[0], 400, "a row without merged and blob (r8's)");
@@ -204,7 +204,7 @@ test("C3: the PR ingester's pr-ingest.yml@main token is taken for pr_ledger_put 
   globalThis.__acc = acc(dbx);
   const put = { action: "pr_ledger_put", through_at: ISO(-60_000), rows: [{ path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12, merged: false, blob: null }], gen: 1, part: 0, parts: 1, seed: true, base_gen: null, final: true, epoch: 0 };
   globalThis.__allowed = [];
-  assert.deepEqual(await post({ ...put, oidc: "ingest" }), [200, { ok: true, contract: 9, applied: 1, throughAt: ISO(-60_000), seeded: true, gen: 1, doneGen: 1, mainSha: null, epoch: 0 }]);
+  assert.deepEqual(await post({ ...put, oidc: "ingest" }), [200, { ok: true, contract: 10, applied: 1, throughAt: ISO(-60_000), seeded: true, gen: 1, doneGen: 1, mainSha: null, epoch: 0 }]);
   assert.deepEqual(globalThis.__allowed, [["batch-pr.yml", "pr-ingest.yml"]], "pr_ledger_put names both");
   // every other action: the ingester's token refused (401) before anything is read or written; the lanes' still taken
   const before = db.prepare("SELECT (SELECT COUNT(*) FROM sub_queue WHERE state = 'claimed') AS q, (SELECT COUNT(*) FROM sqlite_master) AS t").get();

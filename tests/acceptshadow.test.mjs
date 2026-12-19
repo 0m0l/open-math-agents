@@ -523,7 +523,7 @@ const ch = (gen, part, parts, seed, through, rows = [], base = null) => ({ gen, 
 // unchanged on a site without it, to show which new tests fail there)
 const HAS_EPOCH = PR_LEDGER_SCHEMA[0].includes("epoch");
 const che = (...a) => HAS_EPOCH ? { ...ch(...a), epoch: 0 } : ch(...a);
-const C9 = HAS_EPOCH ? { contract: 9, epoch: 0 } : { contract: 9 };
+const C9 = HAS_EPOCH ? { contract: 10, epoch: 0 } : { contract: 10 };
 const E = (n) => HAS_EPOCH ? { epoch: n } : {};
 const st = (t) => ({ ...t.db.prepare("SELECT gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at FROM pr_ledger_c9_head").get() });
 const PROBE = { probe: true };

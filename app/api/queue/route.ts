@@ -105,8 +105,9 @@ async function get(req: Request) {
  *          accept_credit_off (OMA_ACCEPT_CREDIT off)
  *   pr_ledger_put {gen, part, parts, seed, base_gen, final, through_at, rows: [{path, filing_at, pr, merged, blob}], epoch}
  *          (or the probe {probe: true}, or {invalidate: true, reason}): the PR ledger bridge (lib/acceptshadow.ts
- *          prLedgerPut; Julian's contract 9, pr-ingest r9 docs/pr-ledger-put.md), the one action that also takes the PR
- *          ingester's pr-ingest.yml@main token: {ok, contract: 9, applied, throughAt, seeded, gen, doneGen, mainSha, epoch};
+ *          prLedgerPut; Julian's contract 10, pr-ingest r10 docs/pr-ledger-put.md: a seed replaces the ledger), the one
+ *          action that also takes the PR ingester's pr-ingest.yml@main token: {ok, contract: 10, applied, throughAt,
+ *          seeded, gen, doneGen, mainSha, epoch};
  *          400 a bad body or any unknown or missing field; 409 stale_epoch, stale_gen, seed_required, gen_in_flight, base_gen or
  *          out_of_order (nothing written)
  *   accept_summary {days?}: the shadow's accuracy over the rows accepted in the last days (1-90, default 7; read only),
@@ -348,7 +349,7 @@ async function post(req: Request) {
       const sh = (await acceptEnv())?.acceptShadowEnv();
       if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
       const put = parsePrLedgerPut(b, now);
-      if (!put) return json({ error: "bad_request", hint: `contract 9 (docs/pr-ledger-put.md): {probe: true} alone, {invalidate: true, reason: ^[a-z][a-z0-9-]{0,39}$} alone, or {gen, part, parts, seed, base_gen, final, through_at, rows, epoch} and no other field: epoch the answer's epoch (an integer >= 0), gen 1..2^53-1, 0 <= part < parts, final == (part == parts - 1), base_gen null on a seed and an integer >= 0 on a delta, through_at ISO (not 5 min ahead of now) on the final chunk and null on any other; rows: 0-${PR_LEDGER_MAX_ROWS} of exactly {path, filing_at: ISO or null, pr: integer > 0 or null (both null or both set), merged: boolean (true only with a filing), blob: 40 lowercase hex or null (set only when merged)}, each path once` }, 400);
+      if (!put) return json({ error: "bad_request", hint: `contract 10 (docs/pr-ledger-put.md): {probe: true} alone, {invalidate: true, reason: ^[a-z][a-z0-9-]{0,39}$} alone, or {gen, part, parts, seed, base_gen, final, through_at, rows, epoch} and no other field: epoch the answer's epoch (an integer >= 0), gen 1..2^53-1, 0 <= part < parts, final == (part == parts - 1), base_gen null on a seed and an integer >= 0 on a delta, through_at ISO (not 5 min ahead of now) on the final chunk and null on any other; rows: 0-${PR_LEDGER_MAX_ROWS} of exactly {path, filing_at: ISO or null, pr: integer > 0 or null (both null or both set), merged: boolean (true only with a filing), blob: 40 lowercase hex or null (set only when merged)}, each path once` }, 400);
       await store.init();   // (main_sync, for mainSha)
       // (mainSha: the site's main while usable, contract 9's 30 min, whatever the door's own window)
       const r = await prLedgerPut(sh.db, put, now);
