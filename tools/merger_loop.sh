@@ -1519,7 +1519,9 @@ if [[ -n ${OMA_WRITER_PG_URL:-} && ${OMA_DEDICATED_WRITER_STORE:-} == 1 ]]; then
   rm -f "$ROOT/writer-publisher-ready" "$ROOT/writer-stop" "$ROOT/writer-next-push"
 fi
 if [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 ]]; then
-  python3 -I "$ROOT/base/tools/writer_admission.py" restore "$ROOT" || exit 1
+  # Restarted in place, review-rows/ holds the files the previous version left, which the dispatcher may have rewritten
+  # with a later queue form of a stored review (tools/writer_admission.py restore_request): --resume restores those.
+  python3 -I "$ROOT/base/tools/writer_admission.py" restore "$ROOT" ${MERGER_RESUME:+--resume} || exit 1
   load_durable_writer_hints
 fi
 LAST_WRITER_SNAPSHOT=0

@@ -34,10 +34,13 @@ else
   # the site then refuses the credit (not_merged): wait for GitHub to agree, then send
   for TRY in 1 2 3; do
     pr=$(gh api "repos/$REPO/pulls/$PR") || pr=""
-    [ "$(printf '%s' "$pr" | jq -r '.merged // false' 2>/dev/null)" = true ] && break
+    if jq -e '.merged == true' <<< "$pr" >/dev/null 2>&1; then break; fi
+    if [[ $TRY == 3 ]]; then
+      echo "#$PR: GitHub has not confirmed the merge" >&2
+      exit 1
+    fi
     sleep 4
   done
-  [ -n "$pr" ] || exit 1
   own_merge_check=1
 fi
 merge_sha=$(jq -r '.merge_commit_sha // ""' <<< "$pr"); head_sha=$(jq -r '.head.sha // ""' <<< "$pr")

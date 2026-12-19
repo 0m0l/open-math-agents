@@ -22,7 +22,9 @@
 #   max-parallel. SITE_GATE_RUNNER_LIMIT is the account's concurrent hosted-job limit (GitHub's plan: Free 20, Pro 40,
 #   Team 60, ...); unset (or not a number): no worker. SITE_GATE_RESERVE (21, never less) is kept free for the jobs the
 #   gate needs or must not delay: backlog.yml's publisher and its standby (2), batch-pr.yml's loop (6 shards) and its
-#   two site lanes (8), check-proof.yml (4 pull requests at once) and land-audit.yml (its plan and 6 audit jobs, 7).
+#   two site lanes (8), check-proof.yml (4 pull requests at once) and land-audit.yml (its plan and 6 audit jobs, 7);
+#   plus one for each site lane past two (the variable SITE_LANE_COUNT, default 2, at most 6: batch-pr.yml), two under
+#   the site lane split (SITE_LANE_SPLIT=1: a lane's claim job, then its land and renew jobs at once). SITE_GATE_RUNNER_LIMIT is 60 since 18 Dec (Team): 6 lanes leave 35 (31 under the split) above the reserve.
 #   A worker also stops at once (it does not hold its runner) when .github/publisher-lanes is off, and within
 #   SITE_GATE_PUBLISHER_GRACE_SECONDS (600) when the publisher's admission is closed or unreadable (tools/site_lane.sh).
 #   The plan starts none while that admission is not open (or no decision store is set).
@@ -65,6 +67,8 @@ jobs:
           MAX: ${{ vars.SITE_GATE_MAX || '20' }}
           RUNNERS: ${{ vars.SITE_GATE_RUNNER_LIMIT || '' }}
           RESERVE: ${{ vars.SITE_GATE_RESERVE || '21' }}
+          LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
+          SPLIT: ${{ vars.SITE_LANE_SPLIT || '' }}   # (the split's switch alone: RENTED_RUNNER_LABEL is batch-pr.yml's only; over, never under)
           SITE: https://lefttosolve.com
         run: |
           now=$(date +%s); echo "t0=$now" >> "$GITHUB_OUTPUT"
@@ -80,7 +84,12 @@ jobs:
           # the runner cap (the header): at most SITE_GATE_MAX (20), and never more than the account's runners less the
           # reserve (21 at least) for the publisher, the loop, its lanes, check-proof and land-audit; 256 (the matrix)
           mx=20; [[ $MAX =~ ^[0-9]{1,6}$ ]] && mx=$(( 10#$MAX ))
-          rs=21; [[ $RESERVE =~ ^[0-9]{1,6}$ ]] && (( 10#$RESERVE > 21 )) && rs=$(( 10#$RESERVE ))
+          # (the floor: 21, plus one for each site lane past two, two under the site lane split; SITE_LANE_COUNT as
+          # batch-pr.yml reads it, 1..6)
+          nl=2; [[ ${LANE_COUNT:-} =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 6 )) || nl=6
+          per=1; [[ ${SPLIT:-} == 1 ]] && per=2
+          fl=$(( 21 + per * (nl > 2 ? nl - 2 : 0) ))
+          rs=$fl; [[ $RESERVE =~ ^[0-9]{1,6}$ ]] && (( 10#$RESERVE > fl )) && rs=$(( 10#$RESERVE ))
           room=0; [[ $RUNNERS =~ ^[0-9]{1,6}$ ]] && room=$(( 10#$RUNNERS - rs ))
           cap=$mx; (( cap <= room )) || cap=$room; (( cap <= 256 )) || cap=256
           why=""
