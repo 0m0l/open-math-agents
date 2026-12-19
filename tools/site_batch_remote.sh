@@ -123,12 +123,8 @@
 # busy) is sent again in this claim, on that same commit, after a pause that grows with each try (that many seconds
 # times the try, at most 300 or that many), at most that many times, and at once when a verdict shows the server's
 # main holds that commit now (r_sync_retry, r_srv_has);
-# SITE_REMOTE_ENV_FETCH_SECONDS (180, 30..600: the fetch of main for an env_commit not known here, r_env_ok, outside
-# remote_checks' wait: the land job), SITE_REMOTE_ENV_FETCH_TRIES (3, 0..10) and SITE_REMOTE_ENV_BG_SECONDS (900,
-# 30..3600): while remote_checks waits, an env_commit not known here is fetched in the background (main, into
-# refs/batch/main-env, each fetch cut at that and at the time left, that many fetches a claim at most) and the
-# verdicts against it are held (REWAIT), never read against a main not known here, until a fetch ends; the wait goes on
-# meanwhile (0: the fetch in the foreground, as the land job);
+# SITE_REMOTE_ENV_FETCH_SECONDS (180, 30..600: each fetch for an env_commit not known here, r_env_ok: the commit by
+# its id, then main),
 # SITE_REMOTE_MIN_PART (8, 1..500), SITE_REMOTE_MIN_LEAN_S (1500, or 5/6 of a shorter try: the Lean limit, lts-check's
 # timeout_s, a timeout needs to count as the author's). R_PART_MAX (not env: the caller's; 500): the most files in one
 # batch (tools/site_split.sh's work job: 40, its key's cap on open jobs).
@@ -137,7 +133,7 @@ r_num() {  # $1 value, $2 default, $3 min, $4 max
   local v=$1; [[ $v =~ ^[0-9]{1,7}$ ]] || v=$2; v=$(( 10#$v )); (( v < $3 )) && v=$3; (( v > $4 )) && v=$4; echo "$v"
 }
 r_ra() { r_num "${1:-}" 60 5 600; }   # a Retry-After, clamped to 5..600 s
-declare -gA RSTATE=() RBASE=() RBAT=() LOCAL=() LOCALWHY=() BYID=() RAFTER=() RDONE=() RCANCEL=() RFILE=() RENVF=() RCUT=() RAMB=() RFIN=() RSYNC=() RSYNCAT=() RSYNCB=() RSYNCWHY=() REWAIT=() R_ENVSEEN=() RSRVHAS=(); declare -ga RB=() R_TODO=()
+declare -gA RSTATE=() RBASE=() RBAT=() LOCAL=() LOCALWHY=() BYID=() RAFTER=() RDONE=() RCANCEL=() RFILE=() RENVF=() RCUT=() RAMB=() RFIN=() RSYNC=() RSYNCAT=() RSYNCB=() RSYNCWHY=() RENVO=() RSRVHAS=(); declare -ga RB=() R_TODO=()
 r_backoff=0; r_unsent=0; r_amb=0; r_silent=0; r_limit=120; r_room=""; r_hold=0; r_full=0; r_newround=1; r_part=1; r_wave_unl=0; r_until=0
 # (set by remote_checks; these values until then, so every function is safe under set -u: r_tail 0, the pre-claim
 # capacity call is cut at the deadline alone)
@@ -145,11 +141,8 @@ r_try=1800; r_tail=0
 # (sync busy: no resend outside remote_checks, e.g. the land job's r_verdict; r_params sets them. r_syncnext: the
 # earliest time a file held for it may be sent again, 0 none)
 r_synctries=0; r_syncwait=90; r_syncnext=0; r_envfetch=180
-# (an env_commit not known here: r_envhold 1 while remote_checks waits (the fetch in the background, the verdict held);
-# r_envdone 1 once that wait ended (no fetch at all: what is not known then is not known). R_ENVPID the background
-# fetch running ("" none), R_ENVN the fetches made, R_ENVOK_T0 when the last one that ended well started. RSRV: the
-# newest env_commit a verdict was read against (a commit of main the server's checkout held): r_srv_has)
-r_envhold=0; r_envdone=0; r_envtries=3; r_envbg=900; R_ENVPID=""; R_ENVN=0; R_ENVT0=0; R_ENVOK_T0=0; RSRV=""
+# (RSRV: the newest env_commit a verdict was read against, a commit of main the server's checkout held: r_srv_has)
+RSRV=""
 # r_budget <seconds>: <seconds> cut at the time left (the run's deadline less SITE_REMOTE_TAIL, r_tail: the tail is
 # never spent on a request; while remote_checks waits for verdicts, also its SITE_REMOTE_WAIT_MAX, r_until); 0 or less:
 # the budget is spent. A request never reaches into the tail: now + budget <= deadline - r_tail. The loops test the
@@ -507,89 +500,75 @@ r_submit() {
   return 0
 }
 
-# r_env_ok <env_commit> <base>: 0 the server checked against a commit of main (an ancestor of, or equal to,
-# refs/batch/main or refs/batch/main-env, main fetched for a commit not known or not on it yet) that contains the
-# commit the file was sent on; 1 it does not contain it; 3 it is not on main (an open pull request's commit, say); 2
-# env_commit malformed or not fetchable; 5 not known here yet, a fetch of main running for it (only while remote_checks
-# waits, r_envhold: the verdict is held, REWAIT, and read again once that fetch ended; never read against it before).
-# Every object probe with GIT_NO_LAZY_FETCH=1 (never a lazy fetch in the blob-less clone)
-# (19 Dec: the fetch was made in the foreground, once per env_commit, cut at 180 s, while GitHub's fetches of main took
-# 80-490 s: a cut fetch was never tried again, and every verdict against that env_commit, often a whole batch, went back
-# "did not say which main", its Lean run thrown away; the loop stood still meanwhile, files in flight at the deadline)
+# r_env_ok <env_commit> <base>: 0 the server checked against a commit of main that contains the commit the file was
+# sent on; 1 it does not contain it; 3 it is not on main (an open pull request's commit, say); 2 env_commit malformed,
+# or neither fetchable nor vouched for by GitHub. Every object probe with GIT_NO_LAZY_FETCH=1 (never a lazy fetch).
+# An env_commit not here (19 Dec: hz1's git sync v2 checks on main's newest commit when main only added proofs since
+# the commit asked for, lts-check's to_head rule, so env_commit is newer than this claim's main as the rule; the lane's
+# main fetch, all of main's new commits with their trees, took 80-490 s and was cut at 180 s, never tried again: every
+# such verdict, Lean already run, went back "did not say which main"): fetched by its id, commits only (r_fetch_oid,
+# once a commit, cut at SITE_REMOTE_ENV_FETCH_SECONDS), so its ancestry is read here; it is then on main if main as
+# fetched here holds it, or GitHub's compare of it with main says main holds it (r_gh_on_main), or, both failing, once
+# main is fetched again (as before). Not fetchable: GitHub's compare must say both (main holds it, it holds the commit
+# sent on); its trees are then not here, and every rule that reads them (r_ctx_rej, r_ctx_same) defers, as before.
+# Never capped at the commit asked for: the server's newest main is what it checked duplicates against
 r_env_ok() {
-  local e=$1 fb seen
+  local e=$1 b=$2
   [[ $e =~ ^[0-9a-f]{40}$ ]] || return 2
-  if ! r_env_known "$e"; then
-    if (( r_envhold )); then
-      [[ -n ${R_ENVSEEN[$e]:-} ]] || R_ENVSEEN[$e]=$(date +%s)
-      seen=${R_ENVSEEN[$e]}
-      r_envbg_poll
-      [[ -n $R_ENVPID ]] && return 5   # (a fetch running: it may bring it)
-      # (no fetch that started once this commit was seen ended well: one more, while tries and time are left)
-      (( R_ENVOK_T0 < seen )) && r_envbg_start && return 5
-    elif (( ! r_envdone )) && [[ -z ${RENVF[$e]:-} ]]; then
-      # (cut at SITE_REMOTE_ENV_FETCH_SECONDS, 180 s; and at the time left; none once that is spent: then the commit
-      # is not known, 2)
-      RENVF[$e]=1; fb=$(r_budget "$r_envfetch")
-      (( fb >= 1 )) && timeout -k 2 "$fb" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null
-    fi
+  GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$e^{commit}" 2>/dev/null || r_fetch_oid "$e"
+  if GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$e^{commit}" 2>/dev/null; then
+    GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$b" "$e" 2>/dev/null || return 1
+    r_on_main "$e" && return 0
+    r_gh_on_main "$e" && return 0
+    r_fetch_main "$e"; r_on_main "$e" || return 3
+    return 0
   fi
+  # (not fetchable: GitHub's word for both, else main fetched again, as before)
+  if r_gh_ahead "$b" "$e" && r_gh_on_main "$e"; then log "checking server: env_commit ${e:0:12} could not be fetched; GitHub's compare places it on main, after ${b:0:12}"; return 0; fi
+  r_fetch_main "$e"
   GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$e^{commit}" 2>/dev/null || return 2
-  GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$2" "$e" 2>/dev/null || return 1
+  GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$b" "$e" 2>/dev/null || return 1
   r_on_main "$e" || return 3
 }
-# r_on_main <commit>: 0 when it is a commit of main as fetched here (refs/batch/main, or refs/batch/main-env: main
-# fetched for an env_commit, r_envbg_start)
-r_on_main() {
-  GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$1" refs/batch/main 2>/dev/null && return 0
-  GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse -q --verify refs/batch/main-env > /dev/null 2>&1 &&
-    GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$1" refs/batch/main-env 2>/dev/null
-}
-# r_env_known <commit>: 0 when it is here and on main as fetched here
-r_env_known() { GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null && r_on_main "$1"; }
-# r_envbg_start: main fetched in the background into refs/batch/main-env (never refs/batch/main, which a wave's own
-# fetch writes meanwhile; no FETCH_HEAD, no gc), cut at SITE_REMOTE_ENV_BG_SECONDS and at the time left; 1 when no
-# fetch is started (SITE_REMOTE_ENV_FETCH_TRIES made already, or less than 30 s left)
-r_envbg_start() {
-  local b
-  [[ -z $R_ENVPID ]] || return 0
-  (( R_ENVN < r_envtries )) || return 1
-  b=$(r_budget "$r_envbg"); (( b >= 30 )) || return 1
-  R_ENVN=$(( R_ENVN + 1 )); R_ENVT0=$(date +%s)
-  timeout -k 5 "$b" "${G[@]}" -c gc.auto=0 -c maintenance.auto=false fetch -q --no-tags --no-write-fetch-head \
-    origin "+refs/heads/main:refs/batch/main-env" < /dev/null > /dev/null 2>&1 &
-  R_ENVPID=$!
-  log "checking server: a verdict against a main not known here: main fetched in the background (try $R_ENVN of $r_envtries, up to ${b}s); its verdicts wait for it"
-}
-# r_envbg_poll: the background fetch, once it ended: R_ENVPID cleared, R_ENVOK_T0 its start when it ended well
-r_envbg_poll() {
-  local rc
-  [[ -n $R_ENVPID ]] || return 0
-  kill -0 "$R_ENVPID" 2> /dev/null && return 0
-  wait "$R_ENVPID" 2> /dev/null; rc=$?
-  if (( rc == 0 )); then R_ENVOK_T0=$R_ENVT0; log "checking server: the background fetch of main ended ($(( $(date +%s) - R_ENVT0 ))s)"
-  else log "checking server: the background fetch of main failed or was cut (exit $rc, $(( $(date +%s) - R_ENVT0 ))s)"; fi
-  R_ENVPID=""
-}
-# r_envbg_stop: the background fetch stopped (the end of the wait, the exit)
-r_envbg_stop() {
-  [[ -n $R_ENVPID ]] || return 0
-  kill -TERM "$R_ENVPID" 2> /dev/null; wait "$R_ENVPID" 2> /dev/null; R_ENVPID=""
-}
-# r_envheld: the verdicts held for an env_commit not known here (REWAIT) read again, each once its commit is known here
-# or no fetch runs any more (then r_env_ok may start another, or say it is not known: 2, as before)
-r_envheld() {
-  local i ec
-  (( ${#REWAIT[@]} )) || return 0
-  r_envbg_poll
-  for i in "${!REWAIT[@]}"; do
-    ec=$(jq -r '.env_commit // ""' "$BC/v.$i.json" 2>/dev/null)
-    if [[ -n $R_ENVPID ]] && ! r_env_known "$ec"; then continue; fi
-    unset "REWAIT[$i]"
-    [[ -z ${VERDICT[$i]} ]] && R_AGAIN=1 r_verdict "$i"
-  done
+# r_on_main <commit>: 0 when main as fetched here (refs/batch/main) holds it
+r_on_main() { GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$1" refs/batch/main 2>/dev/null; }
+# r_fetch_oid <commit>: the commit fetched by its id, with every commit before it not here, and no tree (--filter=tree:0:
+# a few kilobytes a commit; never --depth, which would make the clone shallow and cut the ancestry read here; no ref
+# written, so no later fetch takes it for a commit whose trees are here); its own tree fetched next (tree_ready, one
+# request). Once a commit (RENVO), cut at SITE_REMOTE_ENV_FETCH_SECONDS and at the time left
+r_fetch_oid() {
+  local fb
+  [[ -z ${RENVO[$1]:-} ]] || return 0
+  RENVO[$1]=1; fb=$(r_budget "$r_envfetch"); (( fb >= 1 )) || return 1
+  timeout -k 2 "$fb" "${G[@]}" -c gc.auto=0 -c maintenance.auto=false -c fetch.writeCommitGraph=false fetch -q --no-tags \
+    --no-write-fetch-head --refmap= --recurse-submodules=no --filter=tree:0 origin "$1" < /dev/null > /dev/null 2>&1 || {
+    log "checking server: env_commit ${1:0:12} could not be fetched by its id"; return 1; }
+  tree_ready "$1" || log "checking server: env_commit ${1:0:12} fetched, its tree not (the rules that read it defer)"
   return 0
 }
+# r_fetch_main <commit>: main fetched again into refs/batch/main (once a commit, RENVF; cut at
+# SITE_REMOTE_ENV_FETCH_SECONDS and the time left), when nothing else placed <commit>
+r_fetch_main() {
+  local fb
+  [[ -z ${RENVF[$1]:-} ]] || return 0
+  RENVF[$1]=1; fb=$(r_budget "$r_envfetch")
+  (( fb >= 1 )) && timeout -k 2 "$fb" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null
+  return 0
+}
+# r_gh_cmp <base> <head>: GitHub's compare status of <head> against <base> (ahead, behind, identical, diverged), "" when
+# it could not be read (gh, its token, the repository REPO; cut at 30 s and the time left)
+r_gh_cmp() {
+  local fb out
+  [[ -n ${REPO:-} ]] || return 0
+  fb=$(r_budget 30); (( fb >= 1 )) || return 0
+  out=$(timeout -k 2 "$fb" gh api "repos/$REPO/compare/$1...$2" --jq .status 2>/dev/null) || out=""
+  [[ $out =~ ^(ahead|behind|identical|diverged)$ ]] && echo "$out"
+  return 0
+}
+# r_gh_on_main <commit>: 0 when GitHub's compare says main holds it (it is behind main, or main itself)
+r_gh_on_main() { local s; s=$(r_gh_cmp main "$1"); [[ $s == behind || $s == identical ]]; }
+# r_gh_ahead <base> <commit>: 0 when GitHub's compare says <commit> holds <base>
+r_gh_ahead() { local s; s=$(r_gh_cmp "$1" "$2"); [[ $s == ahead || $s == identical ]]; }
 # r_srv_has <commit>: 0 when a verdict was read against a main of the server's that holds it (RSRV): files held for a
 # sync on it are sent again at once
 r_srv_has() {
@@ -773,8 +752,7 @@ r_verdict() {
   to=$(jq -r '.timed_out == true' "$f" 2>/dev/null)
   ph=$(jq -r '.timeout_phase // "job" | tostring' "$f" 2>/dev/null)
   ec=$(jq -r '.env_commit // ""' "$f" 2>/dev/null)
-  # (R_AGAIN: a verdict held for its env_commit, read again (r_envheld): logged once, when it came)
-  [[ -n ${R_AGAIN:-} ]] || { log "${PATHS[$i]} (receipt ${SEQ[$i]}): checking server: $v $reason (attempt $(jq -r '.attempt // "?"' "$f" 2>/dev/null), env ${ec:0:12})"; r_times "$i"; }
+  log "${PATHS[$i]} (receipt ${SEQ[$i]}): checking server: $v $reason (attempt $(jq -r '.attempt // "?"' "$f" 2>/dev/null), env ${ec:0:12})"; r_times "$i"
   tos=$(jq -r '.timeout_s // 0 | numbers | floor' "$f" 2>/dev/null); [[ $tos =~ ^[0-9]{1,7}$ ]] || tos=0
   # (a Lean timeout that counts as the author's: Lean had (nearly) the whole try; the second-try rule below)
   lean=0
@@ -802,9 +780,6 @@ r_verdict() {
     r_env_ok "$ec" "${RBASE[$i]}"; rc=$?
     case $rc in
       0) if [[ -z $RSRV ]] || GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$RSRV" "$ec" 2>/dev/null; then RSRV=$ec; fi ;;
-      5) REWAIT[$i]=1   # (not read against a main not known here: held until main is fetched, r_envheld)
-         log "${PATHS[$i]} (receipt ${SEQ[$i]}): the checking server checked it against ${ec:0:12}, not known here yet: its verdict waits for main"
-         return ;;
       2) r_infra "the checking server did not say which main it checked against (${ec:-none}): tried again" "$i"; return ;;
       1) r_infra "the checking server checked it against an older main than this claim needs (${ec}): checked again" "$i"; return ;;
       3) r_infra "the checking server checked it against a commit that is not on main (${ec}): checked again" "$i"; return ;;
@@ -997,7 +972,6 @@ r_nap() {
   d=$(r_budget 86400); (( d >= 1 )) || return 0
   (( r_hold > now )) && s=$(( r_hold - now ))
   (( r_syncnext > now && r_syncnext - now < s )) && s=$(( r_syncnext - now ))   # (a file held for a sync: when it is due)
-  (( ${#REWAIT[@]} && s > 5 )) && s=5   # (verdicts held for a fetch of main: looked at every 5 s)
   (( d < s )) && s=$d
   if [[ $r_acc == land ]] && (( $(r_unlanded) > 0 )); then d=$(( r_last_wave + r_wave_s - now )); (( d < s )) && s=$d
     # (and the "nothing in flight" wave's minimum, SITE_WAVE_MIN_SECONDS: a nap for room never sleeps past it)
@@ -1049,7 +1023,7 @@ r_cancel_all() {
 # cancels still owed tried once more; what is left open or unresolved is logged
 r_exit() {   # (after renewal_stop: no renewal races the cancels; the wait's budget is over)
   local cbid
-  r_until=0; r_envhold=0; r_envdone=1; r_envbg_stop
+  r_until=0
   r_cancel_all 30 90
   [[ -s $BC/remote.batches ]] && log "error: batches still open on the checking server (their leases, ${r_lease:-?} s, end their queued jobs, not running ones): $(tr '\n' ' ' < "$BC/remote.batches")"
   if [[ -s $BC/remote.pending ]]; then
@@ -1068,7 +1042,6 @@ r_params() {
   r_roomwait=$(r_num "${SITE_REMOTE_ROOM_SECONDS:-}" 30 1 600); r_minpart=$(r_num "${SITE_REMOTE_MIN_PART:-}" 8 1 500)
   r_synctries=$(r_num "${SITE_REMOTE_SYNC_TRIES:-}" 8 0 20); r_syncwait=$(r_num "${SITE_REMOTE_SYNC_SECONDS:-}" 90 5 900)
   r_envfetch=$(r_num "${SITE_REMOTE_ENV_FETCH_SECONDS:-}" 180 30 600)
-  r_envtries=$(r_num "${SITE_REMOTE_ENV_FETCH_TRIES:-}" 3 0 10); r_envbg=$(r_num "${SITE_REMOTE_ENV_BG_SECONDS:-}" 900 30 3600)
   # (a Lean timeout is the author's only when Lean had (nearly) the whole try: lts-check's timeout_s is Lean's own limit)
   r_minlean=$(r_num "${SITE_REMOTE_MIN_LEAN_S:-}" $(( r_try * 5 / 6 < 1500 ? r_try * 5 / 6 : 1500 )) 1 3600)
   r_acc=${SITE_REMOTE_ACCEPT:-check}; [[ $r_acc == land ]] || r_acc=check
@@ -1120,7 +1093,6 @@ remote_checks() {
   r_presend || return 0
   r_params
   r_round=0; start=$(date +%s); r_silent=0; r_last_wave=$start; r_until=$(( start + r_wait ))
-  r_envhold=$(( r_envtries > 0 ))   # (an env_commit not known here: fetched in the background, its verdicts held)
   log "checking server: accepted files $([[ $r_acc == land ]] && echo land || echo "are checked here too"), faults $r_fault, $r_try s a try"
   if (( ! NOLOCAL && r_npre > 0 && deadline > 0 && deadline - check_max - 60 < r_until )); then
     r_until=$(( deadline - check_max - 60 )); resv=1
@@ -1138,7 +1110,6 @@ remote_checks() {
     if (( r_silent > r_lost )); then why=lost; log "the checking server has not answered for ${r_silent}s of polling: $n files left"; break; fi
     if (( now >= r_until && resv )); then why=reserve; log "the time left is kept for the files checked here (SITE_CHECK_MAX): $n files still on the checking server left"; break; fi
     if (( now >= r_until )); then why="wait"; log "no verdict for $n files, or no room, within ${r_wait}s: left"; break; fi
-    r_envheld   # (verdicts held for an env_commit not known here: read once main is fetched)
     r_settle; todo=(); due=(); held=(); r_syncnext=0
     # (a file sent again for a sync (r_sync_retry): held until its time, or until a verdict shows the server's main
     # holds its commit (r_srv_has), then sent on the commit it was sent on first)
@@ -1182,14 +1153,10 @@ remote_checks() {
       if (( resv )); then land_until=$r_until; fi
       r_wave; land_until=0; continue
     fi
-    (( n == 0 && rs != 3 && ${#REWAIT[@]} == 0 )) && break
+    (( n == 0 && rs != 3 )) && break
     (( $(date +%s) >= r_until )) && continue   # (the wait is over: never a poll or a nap past it; the top ends it)
     if (( n > 0 )); then r_poll; else r_nap; fi
   done
-  # (verdicts still held for an env_commit: no more fetch; read once more against main as fetched here, else not known:
-  # "did not say which main", as before)
-  r_envbg_stop; r_envhold=0; r_envdone=1
-  for ri in "${!REWAIT[@]}"; do unset "REWAIT[$ri]"; [[ -z ${VERDICT[$ri]} ]] && R_AGAIN=1 r_verdict "$ri"; done
   r_until=0
   # The files left undecided, routed before r_settle, so that their dependents follow them (checked here with a
   # prerequisite checked here; back with a prerequisite that went back; rejected with a rejected one):

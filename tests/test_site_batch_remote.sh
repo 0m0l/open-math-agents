@@ -161,6 +161,8 @@ printf '%s\n' '#!/usr/bin/env bash' 'echo "unexpected gh $*" >&2; exit 1' > "$fx
 cat > "$fx/bin/gh" <<EOF
 #!/usr/bin/env bash
 [[ -e "$fx/ghfail" ]] && exit 1   # (87: the open batches cannot be listed)
+# (99: GitHub's compare of two commits, its status as --jq .status prints it, from \$fx/ghcompare; every call logged)
+if [[ " \$* " == *"/compare/"* ]]; then echo "\$*" >> "$fx/ghcalls"; [[ -s "$fx/ghcompare" ]] && { cat "$fx/ghcompare"; exit 0; }; exit 1; fi
 if [[ " \$* " == *" search/issues "* ]]; then jq -r "\${!#}" <<< '{"total_count": 0, "incomplete_results": false, "items": []}'; exit \$?; fi
 echo "unexpected gh \$*" >&2; exit 1
 EOF
@@ -184,7 +186,7 @@ chmod +x "$fx/check.sh"; export CHECK="$fx/check.sh"
 # sleeping in it (a postlate POST whose client gave up, say) then takes none of this case's state files when it wakes
 setup() {
   curl -sf -o /dev/null -X POST "$LEANFAST_URL/mock/reset" || fail "the mock checking server did not start a new case"
-  rm -rf "$fx/origin.git" "$fx/seed" "$fx/ws" "$fx/bc"* "${MOCK_SITE:?}"/* "${MOCK_LF:?}"/* "$fx/groups" "$fx/calls" "$fx/slowflags" "$fx/ghfail"
+  rm -rf "$fx/origin.git" "$fx/seed" "$fx/ws" "$fx/bc"* "${MOCK_SITE:?}"/* "${MOCK_LF:?}"/* "$fx/groups" "$fx/calls" "$fx/slowflags" "$fx/ghfail" "$fx/ghcompare" "$fx/ghcalls"
   git init -q --bare -b main "$fx/origin.git"; git init -q -b main "$fx/seed"
   mkdir -p "$fx/seed/statements" "$fx/seed/proofs" "$fx/seed/data"; echo '{}' > "$fx/seed/data/catalog.json"
   echo "s2" > "$fx/seed/statements/s2.lean"; echo "s3" > "$fx/seed/statements/s3.lean"; echo "s4" > "$fx/seed/statements/s4.lean"
@@ -2131,38 +2133,43 @@ SITE_REMOTE_SYNC_TRIES=0 SITE_REMOTE_ACCEPT=land run || fail "98 off: $(tail -5 
   fail "98 off: $(reported 983), $(posts) POSTs"
 
 fi
-# 99. (19 Dec: "the checking server did not say which main it checked against", dozens a claim) The server checked
-# against a main newer than the claim's (its own sync, after the claim fetched main): the verdict is held, main is
-# fetched in the background (refs/batch/main-env), and the verdict is read against it once known: it lands. An
-# env_commit no fetch of main brings (a branch's commit) is still never read: after one background fetch, "did not say
-# which main", as before. SITE_REMOTE_ENV_FETCH_TRIES=0: the fetch in the foreground, as before.
+# 99. (19 Dec: "the checking server did not say which main it checked against", dozens a claim: hz1's git sync v2
+# checks on main's newest commit when main only added proofs since the commit asked for, so env_commit is newer than
+# the claim's main) An env_commit not in the clone is fetched by its id (commits only, the clone never made shallow), and
+# GitHub's compare places it on main: the accept lands, main not fetched for it. GitHub not answering: main fetched
+# again, as before (lands too). An env_commit on a branch, not on main: refused, "not on main".
 if want 99; then
 setup
 echo "s9" > "$fx/seed/statements/s9.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm s9
 git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"   # (on origin's main only once the claim's main was fetched)
-echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
+echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"; echo behind > "$fx/ghcompare"
 echo "991 proofs/s2.lean alice p-s2" | claim
 SITE_REMOTE_ACCEPT=land run || fail "99: $(tail -5 "$fx/err")"
 [[ $(reported 991) == landed* ]] || fail "99: $(reported 991)"
-grep -q "proofs/s2.lean (receipt 991): the checking server checked it against $(cut -c1-12 "$MOCK_LF/env"), not known here yet: its verdict waits for main" "$fx/err" &&
-  grep -q "main fetched in the background (try 1 of 3" "$fx/err" || fail "99: not held for the background fetch: $(grep -i 'background\|waits for main' "$fx/err")"
-[[ $(git -C "$fx/ws" rev-parse -q --verify refs/batch/main-env) == "$(cat "$MOCK_LF/env")" ]] || fail "99: refs/batch/main-env not fetched"
-(( $(grep -c "(receipt 991): checking server: accepted" "$fx/err") == 1 )) || fail "99: the held verdict logged twice"
-# (99b) the foreground fetch (SITE_REMOTE_ENV_FETCH_TRIES=0): lands as well, no background fetch
+grep -q "compare/main...$(cat "$MOCK_LF/env")" "$fx/ghcalls" || fail "99: GitHub's compare not asked: $(cat "$fx/ghcalls" 2>/dev/null)"
+[[ $(git -C "$fx/ws" rev-parse --is-shallow-repository) == false ]] || fail "99: the clone made shallow"
+! grep -q "did not say which main\|could not be fetched by its id" "$fx/err" || fail "99: deferred, or not fetched by its id"
+# (99b) GitHub's compare not answering: main fetched again, as before: lands as well
 setup
 echo "s9" > "$fx/seed/statements/s9.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm s9
 git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"; echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
 echo "992 proofs/s2.lean alice p-s2" | claim
-SITE_REMOTE_ENV_FETCH_TRIES=0 SITE_REMOTE_ACCEPT=land run || fail "99b: $(tail -5 "$fx/err")"
-[[ $(reported 992) == landed* ]] && ! grep -q "in the background" "$fx/err" || fail "99b: $(reported 992)"
-# (99c) an env_commit on a branch, not on main: one background fetch of main, then not known: tried again, as before
+SITE_REMOTE_ACCEPT=land run || fail "99b: $(tail -5 "$fx/err")"
+[[ $(reported 992) == landed* ]] || fail "99b: $(reported 992)"
+# (99c) an env_commit on a branch (it holds the claim's main, GitHub not answering): fetched by its id, not on main
 setup
 git -C "$fx/seed" checkout -q -b side; echo "x" > "$fx/seed/statements/s8.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm side
 git -C "$fx/seed" push -q "file://$fx/origin.git" side; git -C "$fx/seed" rev-parse side > "$MOCK_LF/env"; git -C "$fx/seed" checkout -q main
 echo "993 proofs/s2.lean alice p-s2" | claim
 SITE_REMOTE_ACCEPT=land run || fail "99c: $(tail -5 "$fx/err")"
-[[ $(reported 993) == "defer the checking server did not say which main it checked against ($(cat "$MOCK_LF/env")): tried again" ]] || fail "99c: $(reported 993)"
-(( $(grep -c "main fetched in the background" "$fx/err") == 1 )) || fail "99c: $(grep -c "main fetched in the background" "$fx/err") background fetches"
+[[ $(reported 993) == "defer the checking server checked it against a commit that is not on main ($(cat "$MOCK_LF/env")): checked again" ]] || fail "99c: $(reported 993)"
+# (99d) the same with GitHub's compare saying main holds it: no, "diverged": still not on main
+setup
+git -C "$fx/seed" checkout -q -b side; echo "x" > "$fx/seed/statements/s8.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm side
+git -C "$fx/seed" push -q "file://$fx/origin.git" side; git -C "$fx/seed" rev-parse side > "$MOCK_LF/env"; git -C "$fx/seed" checkout -q main
+echo diverged > "$fx/ghcompare"; echo "994 proofs/s2.lean alice p-s2" | claim
+SITE_REMOTE_ACCEPT=land run || fail "99d: $(tail -5 "$fx/err")"
+[[ $(reported 994) == "defer the checking server checked it against a commit that is not on main"* ]] || fail "99d: $(reported 994)"
 
 fi
 # 100. (19 Dec: "main checkout is behind oma_commit ... (sync busy)" after every wave) A file sent in a round after a wave
