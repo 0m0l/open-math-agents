@@ -76,23 +76,18 @@ private lemma sim_sound (q : ℕ) : ∀ (m a b : ℕ), (sim a b m).1 = true →
 private def residues : List ℕ :=
   [7, 15, 39, 59, 79, 95, 123, 135, 143, 175, 187, 199, 219]
 
-private def checkAll : Bool :=
-  residues.all fun r =>
-    (range 14).any fun m =>
-      decide (1 ≤ m) && (sim 256 r m).1 && decide (27 * m ≤ 44 * (sim 256 r m).2)
+private def checkAll : Prop :=
+  ∀ r ∈ residues, ∃ m ∈ range 14, 1 ≤ m ∧ (sim 256 r m).1 = true ∧
+    27 * m ≤ 44 * (sim 256 r m).2
 
-private lemma checkAll_eq : checkAll = true := by rfl
+private lemma checkAll_eq : checkAll := by decide
 
 end OMA.P_Collatz_R2_H2_R2_H1
 
 theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R2_H2_R2.H1 := by
   intro n hr
-  have hchk := OMA.P_Collatz_R2_H2_R2_H1.checkAll_eq
-  unfold OMA.P_Collatz_R2_H2_R2_H1.checkAll at hchk
-  rw [all_eq_true] at hchk
-  have h := hchk (n % 256) hr
-  simp only [any_eq_true, Bool.and_eq_true, decide_eq_true_eq, mem_range] at h
-  obtain ⟨m, hm14, ⟨hm1, hsim⟩, hlin⟩ := h
+  have h := OMA.P_Collatz_R2_H2_R2_H1.checkAll_eq (n % 256) hr
+  obtain ⟨m, hm14, hm1, hsim, hlin⟩ := h
   refine ⟨m, hm1, by omega, ?_⟩
   have hdecomp : n = 256 * (n / 256) + n % 256 := (div_add_mod n 256).symm
   conv_rhs => rw [hdecomp]
