@@ -2395,7 +2395,7 @@ class SolePublisherTest(PublisherTest):
         with patch.dict(os.environ, OMA_PUBLISHER_FETCH_CALLS='3'):
             self.assertEqual(writer.FetchBudget().calls, 3)
 
-    def test_backoff_grows_halves_the_chunk_and_defers_rows_at_least_a_gap(self):
+    def test_backoff_grows_halves_the_chunk_and_keeps_never_tried_rows_selectable(self):
         publisher, cold = self.cold_publisher()
         publisher.gap = 45
         with patch('sys.stdout', new_callable=__import__('io').StringIO):
@@ -2412,7 +2412,8 @@ class SolePublisherTest(PublisherTest):
             publisher.note_fetch([], 1)
             self.assertEqual((publisher.fetch_backoff, publisher.chunk()), (0, 2))
             publisher.fetch_not_before = time.time() + 60
-            # Under the backoff nothing is fetched, not even the tips (r3): every row waits a gap, no miss counted.
+            # Under the backoff nothing is fetched, not even the tips (r3): every row waits, no miss counted, and none
+            # is deferred (never tried: each keeps its place for the fetch when the backoff ends).
             calls, real = [], writer.fetch_refs
             with (patch.object(writer, 'import_review_objects', return_value=set()),
                   patch.object(writer, 'fetch_refs', side_effect=lambda repo, refs, **o: [calls.append(refs),
@@ -2420,8 +2421,9 @@ class SolePublisherTest(PublisherTest):
                 self.assertEqual(publisher.prepare(60), [])
         self.assertEqual(calls, [])
         self.assertEqual(len(publisher.fetch_waits), 3)
-        self.assertTrue(all(entry['misses'] == 0 and entry['next'] - entry['last'] == 45
+        self.assertTrue(all(entry['misses'] == 0 and entry['next'] == entry['last']
                             for entry in publisher.fetch_waits.values()), publisher.fetch_waits)
+        self.assertEqual(publisher.deferred, {})
         self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], [None] * 3)
 
     def test_fetch_timeouts_in_a_row_stop_the_fetches_but_not_the_publisher(self):
@@ -2433,7 +2435,8 @@ class SolePublisherTest(PublisherTest):
         # Two chunks timed out one after the other: the third ref was not tried, every row waits (none returned).
         self.assertEqual(calls, [[writer.OWNER, 'refs/pull/1/head'], [writer.OWNER], ['refs/pull/2/head']])
         self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], [None] * 3)
-        self.assertEqual(len(publisher.deferred), 3)
+        # Rows 1 and 2 missed (deferred until the backoff ends); row 3 was never tried, so it is not deferred.
+        self.assertEqual(sorted(member.pr for member in publisher.deferred), [1, 2])
         self.assertEqual(publisher.fetch_refs_skipped, 3)
 
     def test_fetch_timeout_with_a_stranded_shallow_lock_still_ends_the_pass(self):
@@ -2740,7 +2743,7 @@ class SolePublisherTest(PublisherTest):
         self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MAX)
         self.assertEqual(self.fake.credits, [])
         self.assertEqual(sorted(json.loads((self.root / writer.FETCH_WAITS).read_text())),
-                         ['backoff', 'chunk', 'lanes', 'not_before', 'rows'])
+                         ['backoff', 'backoff_kind', 'chunk', 'lanes', 'not_before', 'rows'])
 
     def test_an_hour_of_http_429_on_the_recovery_fetch_alone_is_bounded(self):
         """ls-remote answers but landed()'s fetch of main gets 429 (2 calls a pass, 1,440 an hour in b981821): one
@@ -2885,7 +2888,7 @@ class SolePublisherTest(PublisherTest):
         ends its deferral too, unless another wait (an offer of the same head again) still holds the revision."""
         publisher, cold = self.waiting_rows()
         members = [writer.Revision(row['pr'], row['head']) for row in self.rows]
-        self.assertTrue(all(member in publisher.deferred for member in members))
+        self.assertTrue(all(member in publisher.deferred for member in members[:2]))   # (row 3 was never tried)
         publisher.forget_wait(self.wait(1))
         self.assertNotIn(members[0], publisher.deferred)
         twin = dict(publisher.fetch_waits[self.wait(2)])
@@ -3068,9 +3071,11 @@ class SolePublisherTest(PublisherTest):
 
         publisher.deadline = start + 3600
         publisher.heartbeat = Heartbeat()
+        # (no jitter on the HTTP 429 backoff: the 10 s poll grid, the arrivals and the hour's end stay aligned)
         with (patch.object(writer, 'time', clock), patch.object(writer, 'git', git),
               patch.object(writer, 'fetch_refs', fetch), patch.object(writer, 'store', store),
               patch.object(writer, 'import_review_objects', return_value=set()),
+              patch.object(writer, 'FETCH_BACKOFF_JITTER', 0.0),
               patch('sys.stdout', new_callable=__import__('io').StringIO)):
             publisher.run()
         self.assertEqual(len(arrived), 120)
@@ -3266,7 +3271,7 @@ class SolePublisherTest(PublisherTest):
             publisher.clamp_backoff()   # (idempotent: passes do not push it back)
             self.assertAlmostEqual(publisher.fetch_not_before, started + writer.FETCH_BACKOFF_MERGER, delta=1)
             for _ in range(4):
-                publisher.note_fetch(['rate'], 1)
+                publisher.note_fetch(['timeout'], 1)
             self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MERGER)
             self.assertLess(publisher.fetch_not_before, time.time() + writer.FETCH_BACKOFF_MERGER + 1)
             # A longer backoff another process kept on disk is taken, then ends at the ceiling too.
@@ -3295,6 +3300,194 @@ class SolePublisherTest(PublisherTest):
             busy.write_text('0\n')
             self.assertTrue(writer.merger_active(self.root))
 
+    # --- Dec 19 review (Codex + Neon, publisher-backoff 82140d2): less GitHub load while GitHub throttles ---------------
+
+    def test_an_http_429_keeps_the_full_backoff_and_jitter_while_the_merger_runs(self):
+        """(P1.1) 82140d2 capped every backoff at FETCH_BACKOFF_MERGER while the merger ran, an HTTP 429 too: repeated
+        429s went 120/120/120 s (30 probes in the first hour) instead of 180/360/600 (8), all on the same grid. A 429's
+        backoff keeps FETCH_BACKOFF_MAX and ends up to FETCH_BACKOFF_JITTER later; a fetch that comes ends it."""
+        publisher, cold = self.cold_publisher()
+        publisher.heartbeat.stop()
+        busy = self.root / writer.MERGER_BUSY
+        busy.write_text('7\n')
+        publisher.gap, publisher.fetch_backoff, publisher.fetch_not_before = 180, 0, 0.0
+        seen, lengths = [], []
+        with (patch('sys.stdout', new_callable=__import__('io').StringIO),
+              patch('random.uniform', side_effect=lambda low, high: high)):
+            for _ in range(4):
+                before = time.time()
+                publisher.note_fetch(['rate'], 1)
+                seen.append(publisher.fetch_backoff)
+                lengths.append(publisher.fetch_not_before - before)
+            self.assertEqual(seen, [180, 360, writer.FETCH_BACKOFF_MAX, writer.FETCH_BACKOFF_MAX])
+            for backoff, length in zip(seen, lengths):   # (the drawn jitter at its top: FETCH_BACKOFF_JITTER later)
+                self.assertAlmostEqual(length, backoff * (1 + writer.FETCH_BACKOFF_JITTER), delta=2)
+            self.assertEqual(publisher.fetch_backoff_kind, 'rate')
+            publisher.note_fetch(['timeout'], 1)   # (another failure while the 429's backoff runs: still no cap)
+            self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MAX)
+            publisher.note_fetch([], 1)            # A fetch came: the backoff and its class end.
+            self.assertEqual((publisher.fetch_backoff, publisher.fetch_backoff_kind), (0, None))
+            publisher.note_fetch(['timeout'], 1)   # (a timeout keeps the merger ceiling, as before)
+            self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MERGER)
+        # An hour of 429s on every probe, the merger running all along: 8 probes at most, never closer than a gap.
+        start = time.time()
+
+        class Clock:
+            now = start
+
+            def time(self):
+                return self.now
+
+        clock, probes = Clock(), []
+        publisher.fetch_backoff, publisher.fetch_backoff_kind, publisher.fetch_not_before = 0, None, 0.0
+        with patch.object(writer, 'time', clock), patch('sys.stdout', new_callable=__import__('io').StringIO):
+            while clock.now < start + 3600:
+                probes.append(clock.now - start)
+                os.utime(busy, (clock.now, clock.now))
+                self.assertTrue(writer.merger_active(self.root))
+                publisher.note_fetch(['rate'], 1)
+                clock.now = max(clock.now + 1, publisher.fetch_not_before)
+        self.assertLessEqual(len(probes), 8, probes)
+        self.assertTrue(all(later - earlier >= 180 for earlier, later in zip(probes, probes[1:])), probes)
+
+    def test_an_http_429_backoff_is_kept_with_its_class_and_never_clamped_to_the_merger_ceiling(self):
+        """(P1.1) clamp_backoff (run on every save) cut a kept 600 s cooldown to the merger ceiling. A 429's backoff is
+        kept on disk with its class, a restart keeps both, and neither this process nor another one shortens it."""
+        publisher, cold = self.cold_publisher()
+        publisher.heartbeat.stop()
+        (self.root / writer.MERGER_BUSY).write_text('7\n')
+        publisher.gap = 180
+        with patch('sys.stdout', new_callable=__import__('io').StringIO):
+            for _ in range(3):
+                publisher.note_fetch(['rate'], 1)
+            publisher.save_fetch_waits()
+        self.assertEqual((publisher.fetch_backoff, getattr(publisher, 'fetch_backoff_kind', None)),
+                         (writer.FETCH_BACKOFF_MAX, 'rate'))
+        kept = json.loads((self.root / writer.FETCH_WAITS).read_text())
+        self.assertEqual((kept['backoff'], kept.get('backoff_kind')), (writer.FETCH_BACKOFF_MAX, 'rate'))
+        self.assertGreater(kept['not_before'], time.time() + writer.FETCH_BACKOFF_MAX - 5)
+        publisher.clamp_backoff()
+        self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MAX)
+        restarted = self.sole(cold, *self.cold_args)
+        restarted.heartbeat.stop()
+        self.assertEqual((restarted.fetch_backoff, restarted.fetch_backoff_kind), (writer.FETCH_BACKOFF_MAX, 'rate'))
+        restarted.save_fetch_waits()
+        self.assertEqual(restarted.fetch_not_before, kept['not_before'])
+        # Another process's running 429 backoff is taken whole, with its class.
+        other = self.sole(cold, *self.cold_args)
+        other.heartbeat.stop()
+        other.fetch_backoff, other.fetch_backoff_kind, other.fetch_not_before = 0, None, 0.0
+        other.save_fetch_waits()
+        self.assertEqual((other.fetch_backoff, other.fetch_backoff_kind), (writer.FETCH_BACKOFF_MAX, 'rate'))
+        self.assertEqual(other.fetch_not_before, kept['not_before'])
+
+    def test_the_direct_fetch_asks_nothing_without_the_merger_or_a_missing_ref_and_keeps_a_429_backoff(self):
+        """(P1.2) 82140d2's direct_fetch always added main: with no merger, an empty selection or everything here it
+        still fetched every DIRECT_FETCH_PACE seconds, and the main fetch that came ended any backoff."""
+        publisher, cold = self.cold_publisher()
+        publisher.heartbeat.stop()
+        publisher.tips = None
+        error = self.ls_remote_failure('timeout')
+        nothing = patch.object(writer, 'fetch_refs', side_effect=AssertionError('unexpected fetch'))
+        with (nothing, patch.object(writer, 'import_review_objects', return_value=set()),
+              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+            self.assertFalse(publisher.direct_fetch(60, error))   # (the rows' heads are missing; the merger is off)
+        self.assertEqual(publisher.fetch_waits, {})
+        writer.fetch_refs(cold, [f'refs/pull/{n}/head' for n in (1, 2, 3)])
+        (self.root / writer.MERGER_BUSY).write_text('3\n')
+        publisher.fetch_backoff, publisher.fetch_backoff_kind, publisher.fetch_not_before = 360, 'rate', 0.0
+        with (nothing, patch.object(writer, 'import_review_objects', return_value=set()),
+              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+            self.assertFalse(publisher.direct_fetch(60, error))   # (the merger runs; every input is here)
+            self.assertEqual((publisher.fetch_backoff, publisher.fetch_backoff_kind), (360, 'rate'))
+            publisher.remote_failed(error)                        # run() backs off for the ls-remote, as before
+        self.assertEqual((publisher.fetch_backoff, publisher.fetch_backoff_kind), (writer.FETCH_BACKOFF_MAX, 'rate'))
+        self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], [None] * 3)
+
+    def test_the_direct_fetch_returns_a_row_whose_pull_head_moved_instead_of_fetching_it_every_pace(self):
+        """(P2) A pull request force-pushed since its review: its pull ref comes with another head. 82140d2 counted the
+        fetch as come and left the row as it was (no wait, nothing returned), so it was fetched again every pace."""
+        publisher, cold = self.cold_publisher()
+        publisher.heartbeat.stop()
+        publisher.tips = None
+        (self.root / writer.MERGER_BUSY).write_text('3\n')
+        self.git('push', '-q', '-f', 'origin', f"{self.rows[1]['head']}:refs/pull/1/head")
+        with (patch.object(writer, 'import_review_objects', return_value=set()),
+              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+            self.assertTrue(publisher.direct_fetch(60, self.ls_remote_failure('timeout')))
+        self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], ['retry', None, None])
+        self.assertEqual(publisher.fetch_waits, {})
+        self.assertEqual(publisher.fetch_backoff, 0)
+        publisher.fetch_not_before = 0
+        with (patch.object(writer, 'fetch_refs', side_effect=AssertionError('unexpected fetch')),
+              patch.object(writer, 'import_review_objects', return_value=set()),
+              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+            self.assertFalse(publisher.direct_fetch(60, self.ls_remote_failure('timeout')))   # (nothing missing now)
+
+    def test_a_direct_fetch_that_leaves_shallow_lock_backs_off_and_its_rows_wait(self):
+        """(P2) A direct fetch whose timeout strands shallow.lock: the rows not here wait (their deadlines run, no miss
+        counted against them), the backoff starts, and the run loop restarts in a fresh checkout."""
+        publisher, cold = self.cold_publisher()
+        publisher.heartbeat.stop()
+        publisher.tips = None
+        (self.root / writer.MERGER_BUSY).write_text('3\n')
+        fetch, calls = self.slow_refs(writer.MAIN, lock=cold / '.git/shallow.lock')
+        with (patch.object(writer, 'fetch_refs', fetch),
+              patch.object(writer, 'import_review_objects', return_value=set()),
+              patch('sys.stdout', new_callable=__import__('io').StringIO) as out):
+            self.assertTrue(publisher.direct_fetch(60, self.ls_remote_failure('timeout')))
+        self.assertEqual(len(calls), 1)
+        self.assertIn('direct fetch left shallow.lock', out.getvalue())
+        self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MIN)
+        self.assertEqual(sorted(publisher.fetch_waits), sorted(self.wait(n) for n in (1, 2, 3)))
+        self.assertTrue(all(entry['misses'] == 0 for entry in publisher.fetch_waits.values()), publisher.fetch_waits)
+        self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], [None] * 3)
+        self.assertEqual(writer.stale_checkout_lock(cold), 'shallow.lock')
+
+    def test_rows_are_deferred_until_the_backoff_ends_and_never_tried_rows_not_at_all(self):
+        """(P1.3) settle_fetch deferred every waiting row at least a push gap (180 s), past the 120 s backoff and the
+        30 s pace, rows never tried (misses 0) too: the publisher woke at the backoff's end to skip them."""
+        publisher, cold = self.cold_publisher()
+        publisher.heartbeat.stop()
+        (self.root / writer.MERGER_BUSY).write_text('3\n')
+        publisher.gap = 180
+        fetch, calls = self.slow_refs(*(f'refs/pull/{n}/head' for n in (1, 2, 3)))
+        with (patch.object(writer, 'import_review_objects', return_value=set()),
+              patch.object(writer, 'FETCH_CHUNK', 1), patch.object(writer, 'fetch_refs', fetch),
+              patch('sys.stdout', new_callable=__import__('io').StringIO)):
+            publisher.prepare(60)
+        # Rows 1 and 2 timed out (a miss each); row 3 was never tried (the pass's failure cap).
+        self.assertEqual([publisher.fetch_waits[self.wait(n)]['misses'] for n in (1, 2, 3)], [1, 1, 0])
+        self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MERGER)
+        ends = publisher.fetch_not_before
+        members = [writer.Revision(row['pr'], row['head']) for row in self.rows]
+        for member, row_id in zip(members[:2], (1, 2)):
+            self.assertAlmostEqual(publisher.deferred[member] - time.monotonic(), ends - time.time(), delta=2)
+            entry = publisher.fetch_waits[self.wait(row_id)]
+            self.assertAlmostEqual(entry['next'], ends, delta=1)
+        self.assertNotIn(members[2], publisher.deferred)
+        # An offline pass under the backoff (hold_offline) keeps the never-tried row selectable, the others deferred to
+        # the backoff's end at most.
+        with patch('sys.stdout', new_callable=__import__('io').StringIO):
+            publisher.hold_offline(60)
+        self.assertNotIn(members[2], publisher.deferred)
+        self.assertEqual(publisher.fetch_waits[self.wait(3)]['next'], publisher.fetch_waits[self.wait(3)]['last'])
+        for member in members[:2]:
+            self.assertLessEqual(publisher.deferred[member] - time.monotonic(), ends - time.time() + 1)
+
+    def test_a_busy_file_caught_between_its_truncate_and_its_write_still_reads_as_the_merger_running(self):
+        """(P2) merger_loop.sh rewrites <root>/busy in place: a read between its truncate and its write found it empty,
+        and the merger was taken as stopped for that moment (the backoff ceiling jumped to FETCH_BACKOFF_MAX)."""
+        busy = self.root / writer.MERGER_BUSY
+        busy.write_text('')
+        with patch.object(writer.time, 'sleep', side_effect=lambda seconds: busy.write_text('5\n')) as sleep:
+            self.assertTrue(writer.merger_active(self.root))
+        self.assertEqual(sleep.call_count, 1)
+        busy.write_text('')
+        with patch.object(writer.time, 'sleep') as sleep:   # (still empty: not a count, so no merger)
+            self.assertFalse(writer.merger_active(self.root))
+        self.assertEqual(sleep.call_count, writer.MERGER_BUSY_READS - 1)
+
     def ls_remote_failure(self, kind):
         command = ['git', '-C', 'x', 'ls-remote', '--refs', '--heads', 'origin']
         if kind == 'timeout':
@@ -3306,6 +3499,7 @@ class SolePublisherTest(PublisherTest):
     def test_an_ls_remote_timeout_still_tries_the_fetch_and_only_a_failed_fetch_backs_off(self):
         publisher, cold = self.cold_publisher()
         publisher.tips = None
+        (self.root / writer.MERGER_BUSY).write_text('4\n')   # (the merger runs: its review slots offer the rows)
         calls, real = [], writer.fetch_refs
         heads = {row['head'] for row in self.rows}
         self.assertEqual(writer.local_commits(cold, heads), set())
@@ -3333,12 +3527,17 @@ class SolePublisherTest(PublisherTest):
         self.assertIsNone(self.fake.attempt)
         self.assertIn('ls-remote timeout: direct fetch of main and 3 refs came, 3 of 3 rows', out.getvalue())
 
-    def test_an_hour_of_ls_remote_timeouts_with_fetches_that_come_is_paced_and_returns_nothing(self):
-        """Every ls-remote times out (25 s, on the fake clock), every fetch comes: the fetch is tried after each one,
-        no backoff grows, GitHub is asked about once a DIRECT_FETCH_PACE plus the timeout, and no row goes back."""
+    def test_an_hour_of_ls_remote_timeouts_fetches_once_then_backs_off_with_nothing_missing(self):
+        """Every ls-remote times out (25 s, on the fake clock), the merger runs all hour, every fetch comes: the rows'
+        inputs are fetched once; with nothing missing after that no fetch is tried (82140d2 fetched main every
+        DIRECT_FETCH_PACE + 25 s for the hour, about 65 fetches, each ending the backoff), and the ls-remote backs off
+        up to the merger ceiling. No row goes back."""
         publisher, cold = self.cold_publisher()
         start = time.time()
         self.use(int(start) + 7200)
+        busy = self.root / writer.MERGER_BUSY
+        busy.write_text('4\n')
+        os.utime(busy, (start, start))
 
         class Clock:
             now = start
@@ -3351,6 +3550,7 @@ class SolePublisherTest(PublisherTest):
 
             def sleep(self, seconds):
                 self.now += max(0.0, seconds)
+                os.utime(busy, (self.now, self.now))   # (the merger's dispatcher rewrites it on every pass)
 
         class Heartbeat:
             def open(self, until):
@@ -3381,17 +3581,17 @@ class SolePublisherTest(PublisherTest):
               patch.object(writer, 'import_review_objects', return_value=set()),
               patch('sys.stdout', new_callable=__import__('io').StringIO)):
             publisher.run()
-        pace = 3600 // (25 + writer.DIRECT_FETCH_PACE)
-        self.assertGreaterEqual(counts['ls_remote'], pace // 2, counts)
-        self.assertLessEqual(counts['ls_remote'], pace + 2, counts)
-        self.assertLessEqual(counts['fetch'], counts['ls_remote'] + 2, counts)
+        self.assertEqual(counts['fetch'], 1, counts)
         self.assertEqual(backoffs, {0})
+        self.assertLessEqual(counts['ls_remote'], 3600 // (writer.FETCH_BACKOFF_MERGER + 25) + 6, counts)
+        self.assertEqual(publisher.fetch_backoff, writer.FETCH_BACKOFF_MERGER)
         self.assertEqual([self.fake.rows[n]['disposition'] for n in (1, 2, 3)], [None] * 3)
         self.assertEqual(publisher.fetch_waits, {})
 
     def test_a_direct_fetch_that_fails_backs_off_and_a_429_ls_remote_tries_no_fetch(self):
         publisher, cold = self.cold_publisher()
         publisher.tips = None
+        (self.root / writer.MERGER_BUSY).write_text('4\n')
         calls = []
 
         def refuse(repo, refs, **options):
@@ -3425,8 +3625,10 @@ class SolePublisherTest(PublisherTest):
             with patch('sys.stdout', new_callable=__import__('io').StringIO):
                 publisher.remote_failed(error)
             self.assertEqual(publisher.fetch_backoff, 2 * backoff)
-        # The turn's own ls-remote tries the fetch the same way.
+        # The turn's own ls-remote tries the fetch the same way (once the rows' deferral ran out: with no row whose
+        # inputs are missing in the selection, nothing is fetched, not even main).
         publisher.tips, publisher.fetch_not_before, calls[:] = dict(self.tips), 0, []
+        publisher.deferred.clear()
         with (patch.object(writer, 'remote_tips', side_effect=self.ls_remote_failure('timeout')),
               patch.object(writer, 'import_review_objects', return_value=set()),
               patch.object(writer, 'fetch_refs', side_effect=refuse),
@@ -3702,7 +3904,7 @@ class SolePublisherTest(PublisherTest):
         self.assertLessEqual(len([at for at in pushes if at < 1800]), 8, pushes)
         self.assertEqual(len([at for at in pushes if at >= 1800]), 1, pushes)   # Fenced once, then never again.
         healed = [at for at in pushes if at >= 1800][0]
-        self.assertLessEqual(healed, 1800 + writer.FETCH_BACKOFF_MAX + 11, pushes)
+        self.assertLessEqual(healed, 1800 + writer.FETCH_BACKOFF_MAX * (1 + writer.FETCH_BACKOFF_JITTER) + 11, pushes)
         self.assertEqual(writer.remote_tips(cold)[writer.OWNER], publisher.owner)
 
     def test_a_fence_push_refused_through_step_backs_off_before_run_sees_it_and_a_restart_keeps_it(self):
