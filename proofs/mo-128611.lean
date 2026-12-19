@@ -22,18 +22,6 @@ def H (n : ℕ) : Subgroup G where
     intro x a j h
     exact ⟨congrArg Inv.inv (a j h).1, by simpa using (a j h).2.inv⟩
 
-theorem separating : ⨅ n, H n = ⊥ := by
-  rw [Subgroup.eq_bot_iff_forall]
-  intro x hx
-  rw [Subgroup.mem_iInf] at hx
-  have c (j : ℕ) : x j = x 0 := by
-    cases j with
-    | zero => rfl
-    | succ k => exact (hx (k+1) k (by omega)).1
-  obtain ⟨k, hk⟩ := Eventually.exists (hx 1 0 (by decide)).2
-  exact funext fun j => (c j).trans ((c k).symm.trans hk)
-
--- The sign witness moves with the level, and also witnesses strict descent.
 def g (n : ℕ) : G := fun j => if j ≤ n then -1 else 1
 
 lemma mem (n : ℕ) : g n ∈ H n := by

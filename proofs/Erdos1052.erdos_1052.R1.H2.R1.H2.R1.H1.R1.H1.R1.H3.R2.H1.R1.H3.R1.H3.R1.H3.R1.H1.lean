@@ -23,6 +23,14 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.NormNum.Prime
 import Mathlib.Tactic.Positivity
+open Bool renaming and_eq_true → ze,or_eq_true → xt,false_eq_true → jg
+open Finset renaming mem_filter → z0,sum_le_sum_of_subset_of_nonneg → z6,sum_le_sum → z9,mem_singleton → za,sum_filter_add_sum_filter_not → zb,mem_insert → zc,prod_insert → zh,mul_sum → zi,sum_congr → zj,mem_image → zk,sum_nonneg → zl,prod_nonneg → zp,sum_image → zq,sum_insert → zu,mem_sdiff → zy,mem_erase → zz,mem_insert_of_mem → x0,prod_congr → x1,range → x2,insert_subset → x4,sum_mul → x5,card_insert_of_notMem → x7,singleton_subset_iff → x9,induction_on → xf,insert_subset_iff → xh,sum_add_distrib → xk,mem_insert_self → xl,dvd_prod_of_mem → xm,sum_fiberwise_of_maps_to → xn,le_sup → xw,sum_erase_add → q7,single_le_sum → q8,prod_filter_mul_prod_filter_not → q9,card_le_card → qc,Icc → qf,mem_range → qk,prod_dvd_prod_of_subset → ql,prod_pos → qu,sum_div → qw,mem_Icc → qx,prod_div_distrib → qz,mem_of_mem_erase → j0,mem_image_of_mem → j1,sum_range_succ' → j2,sum_singleton → ja,sdiff_subset → jb,sum_product → jd,sum_ite_eq' → je,mem_product → jf,sum_filter → jh,prod_sdiff → ji,sum_const → jn
+open List renaming not_mem_nil → z2,mem_cons → z3,map_cons → z4,map_nil → z5,isChain_cons_cons → zd,IsChain → zf,mem_cons_of_mem → zt,prod_cons → xb,mem_toFinset → xv,mem_map → q0,mem_cons_self → qg,range → jc
+open Nat renaming Prime → z1,mul_le_mul_right → z7,pow_le_pow_right → z8,prime_two → zg,prime_of_mem_primeFactors → zm,le_of_dvd → zn,dvd_prime → zo,mem_primeFactors → zr,ordProj_mul_ordCompl_eq_self → zv,mul_le_mul_left → zw,prod_primeFactorsList → zx,mul_mod → x3,dvd_of_mod_eq_zero → x6,dvd_of_mem_primeFactors → x8,minFac_dvd → xa,prime_dvd_prime_iff_eq → xc,minFac_prime → xd,add_le_add_left → xe,exists_prime_and_dvd → xg,odd_iff → xi,prime_of_mem_primeFactorsList → xj,mod_lt → xq,lt_of_not_ge → xr,add_sub_cancel → xu,ordCompl_dvd → xx,not_le → xy,mul_comm → xz,prod_primeFactors_pow_factorization → q1,primeFactorsList → q2,not_even_iff_odd → q4,coprime_two_left → q5,add_le_add_right → q6,mul_div_cancel' → qa,mul_assoc → qd,lt_succ_of_le → qh,dvd_of_mem_primeFactorsList → qi,mem_divisors → qj,exists_eq_two_pow_mul_odd → qs,mul_le_mul → qv,coprime_two_right → j3,mul_add → j5,dvd_gcd → j6,not_succ_le_self → j7,not_dvd_ordCompl → j8,coprime_ordCompl → j9,ModEq → jj,succ_ne_zero → jk,ordCompl_pos → jm,le_add_left → jo,even_or_odd → jq,cast_nonneg → jr,add_le_add → js
+open Option.some renaming inj → qt
+open Set renaming InjOn → xo
+open ZMod renaming orderOf_dvd_card_sub_one → qn,natCast_eq_zero_iff → qy
+
 
 /-!
 # The thick repeated-prime branch of Erdős 1052
@@ -68,14 +76,14 @@ theorem even_multiplier {c q : ℕ} (hc : c.Prime) (hc2 : c ≠ 2)
     ∃ m : ℕ, 2 ≤ m ∧ Even m ∧ q + 1 = m*c := by
   obtain ⟨m,hm⟩ := hd
   have hqc : (q + 1) % 2 = 0 := by
-    have := Nat.odd_iff.mp (hq.odd_of_ne_two hq2)
+    have := xi.mp (hq.odd_of_ne_two hq2)
     omega
-  rw [hm,Nat.mul_mod,Nat.odd_iff.mp (hc.odd_of_ne_two hc2),
+  rw [hm,x3,xi.mp (hc.odd_of_ne_two hc2),
     Nat.one_mul,Nat.mod_mod] at hqc
   have hm0 : m ≠ 0 := by
     rintro rfl
     simp at hm
-  exact ⟨m, by omega, Nat.even_iff.mpr hqc, hm.trans (Nat.mul_comm _ _)⟩
+  exact ⟨m, by omega, Nat.even_iff.mpr hqc, hm.trans (xz _ _)⟩
 
 theorem child_growth {P : Finset ℕ} (hP : ∀ q ∈ P, q.Prime ∧ q ≠ 2)
     {c q : ℕ} (hc : c ∈ P) (hq : q ∈ P) (hd : c ∣ q + 1) :
@@ -83,7 +91,7 @@ theorem child_growth {P : Finset ℕ} (hP : ∀ q ∈ P, q.Prime ∧ q ≠ 2)
   obtain ⟨m,hm,_,he⟩ := even_multiplier (hP _ hc).1 (hP _ hc).2
     (hP _ hq).1 (hP _ hq).2 hd
   rw [he]
-  exact Nat.mul_le_mul_right c hm
+  exact z7 c hm
 
 private theorem least_child_exists {P : Finset ℕ} {q : ℕ}
     (h : ¬ Terminal P q) : ∃ c ∈ P, LeastChild P c q := by
@@ -92,17 +100,17 @@ private theorem least_child_exists {P : Finset ℕ} {q : ℕ}
     unfold Terminal at h
     push Not at h
     obtain ⟨c,hc,hd⟩ := h
-    exact ⟨c,Finset.mem_filter.mpr ⟨hc,hd⟩⟩
+    exact ⟨c,z0.mpr ⟨hc,hd⟩⟩
   let c := (P.filter (fun c => c ∣ q+1)).min' hne
-  obtain ⟨hc,hd⟩ := Finset.mem_filter.mp (Finset.min'_mem _ hne)
-  exact ⟨c,hc,hd,fun r hr hrd => Finset.min'_le _ _ (Finset.mem_filter.mpr ⟨hr,hrd⟩)⟩
+  obtain ⟨hc,hd⟩ := z0.mp (Finset.min'_mem _ hne)
+  exact ⟨c,hc,hd,fun r hr hrd => Finset.min'_le _ _ (z0.mpr ⟨hr,hrd⟩)⟩
 
 /-- Follow the unique selected-child suppliers upward inside a finite set. -/
 private theorem extract_path {P T : Finset ℕ} (hTP : T ⊆ P)
     (hP : ∀ q ∈ P, q.Prime ∧ q ≠ 2)
     (hUnique : ∀ r ∈ P, ∀ u ∈ P, ∀ v ∈ P, r ∣ u+1 → r ∣ v+1 → u=v)
     (r : ℕ) (hr : r ∈ T) :
-    ∃ xs : List ℕ, List.IsChain (LeastChild P) (r::xs) ∧ (r::xs).Nodup ∧
+    ∃ xs : List ℕ, zf (LeastChild P) (r::xs) ∧ (r::xs).Nodup ∧
       (∀ v ∈ r::xs, v ∈ T ∧ r ≤ v) ∧
       (∀ v ∈ r::xs, ∀ q ∈ T, LeastChild P v q → q ∈ r::xs) := by
   classical
@@ -115,16 +123,16 @@ private theorem extract_path {P T : Finset ℕ} (hTP : T ⊆ P)
     refine ⟨s::xs,.cons_cons hedge hchain, List.nodup_cons.mpr
       ⟨fun h => (Nat.not_le_of_gt hrs) (hin r h).2,hnd⟩,?_ ,?_⟩
     · intro v hv
-      rcases List.mem_cons.mp hv with rfl | hv
+      rcases z3.mp hv with rfl | hv
       · exact ⟨hr,le_rfl⟩
       · exact ⟨(hin v hv).1,hrs.le.trans (hin v hv).2⟩
     · intro v hv q hq he
-      rcases List.mem_cons.mp hv with heq | hv
+      rcases z3.mp hv with heq | hv
       · subst v
         have hqs : q = s :=
           hUnique r (hTP hr) q (hTP hq) s (hTP hs) he.1 hedge.1
         simp [hqs]
-      · exact List.mem_cons_of_mem _ (hsafe v hv q hq he)
+      · exact zt _ (hsafe v hv q hq he)
   · refine ⟨[],.singleton _,by simp,?_ ,?_⟩
     · simpa using hr
     · intro v hv q hq he
@@ -132,15 +140,14 @@ private theorem extract_path {P T : Finset ℕ} (hTP : T ⊆ P)
       exact (hex ⟨q,hq,eq ▸ he⟩).elim
 termination_by T.sup id - r
 decreasing_by
-  have cap : s ≤ T.sup id := Finset.le_sup (f := id) hs
+  have cap : s ≤ T.sup id := xw (f := id) hs
   omega
 
 private theorem forest_aux {P : Finset ℕ}
     (hP : ∀ q ∈ P, q.Prime ∧ q ≠ 2)
     (hUnique : ∀ r ∈ P, ∀ u ∈ P, ∀ v ∈ P, r ∣ u+1 → r ∣ v+1 → u=v)
     (W : ℕ → ℚ)
-    (hCap : ∀ r ∈ P, Terminal P r → ∀ xs : List ℕ,
-      List.IsChain (LeastChild P) (r::xs) →
+    (hCap : ∀ r ∈ P, Terminal P r → ∀ xs : List ℕ, zf (LeastChild P) (r::xs) →
       (∀ q ∈ r::xs, q ∈ P) → pathAbundance r xs ≤ W r)
     (T : Finset ℕ) (hTP : T ⊆ P)
     (hClose : ∀ q ∈ T, ∀ c ∈ P, LeastChild P c q → c ∈ T) :
@@ -161,23 +168,23 @@ private theorem forest_aux {P : Finset ℕ}
     obtain ⟨xs,hchain,hnd,hin,hsafe⟩ := extract_path hTP hP hUnique r hr
     let path := (r::xs).toFinset
     let Q := T \ path
-    have hsub : path ⊆ T := fun x hx => (hin x (List.mem_toFinset.mp hx)).1
-    have hrem : Q ⊆ T := Finset.sdiff_subset
+    have hsub : path ⊆ T := fun x hx => (hin x (xv.mp hx)).1
+    have hrem : Q ⊆ T := jb
     have hQClose : ∀ q ∈ Q, ∀ c ∈ P, LeastChild P c q → c ∈ Q := by
       intro q hq c hc hd
-      refine Finset.mem_sdiff.mpr ⟨hClose q (hrem hq) c hc hd, ?_⟩
+      refine zy.mpr ⟨hClose q (hrem hq) c hc hd, ?_⟩
       intro hpath
-      exact (Finset.mem_sdiff.mp hq).2
-        (List.mem_toFinset.mpr (hsafe c (List.mem_toFinset.mp hpath) q (hrem hq) hd))
-    have hrpath : r ∈ path := List.mem_toFinset.mpr (List.mem_cons_self ..)
-    have hnr : r ∉ Q := fun he => (Finset.mem_sdiff.mp he).2 hrpath
+      exact (zy.mp hq).2
+        (xv.mpr (hsafe c (xv.mp hpath) q (hrem hq) hd))
+    have hrpath : r ∈ path := xv.mpr (qg ..)
+    have hnr : r ∉ Q := fun he => (zy.mp he).2 hrpath
     have hlt : Q.card < T.card := Finset.card_lt_card
       (Finset.ssubset_iff_of_subset hrem |>.mpr ⟨r,hr,hnr⟩)
     obtain ⟨R,hRQ,hRterm,hprod⟩ := forest_aux hP hUnique W hCap Q
       (hrem.trans hTP) hQClose
-    refine ⟨insert r R,Finset.insert_subset hr (hRQ.trans hrem),?_ ,?_⟩
+    refine ⟨insert r R,x4 hr (hRQ.trans hrem),?_ ,?_⟩
     · intro q hq
-      rcases Finset.mem_insert.mp hq with rfl | he
+      rcases zc.mp hq with rfl | he
       · exact hterm
       · exact hRterm _ he
     · let f : ℕ → ℚ := fun q => 1+1/(q:ℚ)
@@ -185,14 +192,14 @@ private theorem forest_aux {P : Finset ℕ}
         rw [show path.prod f = ((r::xs).map f).prod from List.prod_toFinset f hnd]
         simpa only [pathAbundance, f] using
           hCap r (hTP hr) hterm xs hchain (fun q hq => hTP (hin q hq).1)
-      have hQ0 : 0 ≤ Q.prod f := Finset.prod_nonneg (fun i _ => by
+      have hQ0 : 0 ≤ Q.prod f := zp (fun i _ => by
         change 0 ≤ 1+1/(i:ℚ)
         positivity)
-      have hp0 : 0 ≤ path.prod f := Finset.prod_nonneg (fun i _ => by
+      have hp0 : 0 ≤ path.prod f := zp (fun i _ => by
         change 0 ≤ 1+1/(i:ℚ)
         positivity)
       have hrR : r ∉ R := fun he => hnr (hRQ he)
-      rw [Finset.prod_insert hrR, ← Finset.prod_sdiff hsub]
+      rw [zh hrR, ← ji hsub]
       change Q.prod f * path.prod f ≤ W r * R.prod W
       rw [mul_comm (W r)]
       exact mul_le_mul hprod hpw hp0 (hQ0.trans hprod)
@@ -207,8 +214,7 @@ theorem forest_abundance_le {P : Finset ℕ}
     (hP : ∀ q ∈ P, q.Prime ∧ q ≠ 2)
     (hUnique : ∀ r ∈ P, ∀ u ∈ P, ∀ v ∈ P, r ∣ u+1 → r ∣ v+1 → u=v)
     (W : ℕ → ℚ)
-    (hCap : ∀ r ∈ P, Terminal P r → ∀ xs : List ℕ,
-      List.IsChain (LeastChild P) (r::xs) →
+    (hCap : ∀ r ∈ P, Terminal P r → ∀ xs : List ℕ, zf (LeastChild P) (r::xs) →
       (∀ q ∈ r::xs, q ∈ P) → pathAbundance r xs ≤ W r) :
     ∃ R : Finset ℕ, R ⊆ P ∧ (∀ r ∈ R, Terminal P r) ∧
       (∏ q ∈ P, (1+1/(q:ℚ))) ≤ ∏ r ∈ R,W r :=
@@ -245,28 +251,28 @@ theorem terminal_shift {P S : Finset ℕ} {q : ℕ}
   have h2 : 2 ∣ q+1 := by
     obtain ⟨v,hv⟩ := hq
     exact ⟨v+1,by omega⟩
-  have hk : 0 < k := Nat.prime_two.factorization_pos_of_dvd (Nat.succ_ne_zero _) h2
-  have ho : Odd u := Nat.coprime_two_left.mp (Nat.coprime_ordCompl Nat.prime_two (Nat.succ_ne_zero _))
-  refine ⟨k,u,hk,ho,(Nat.ordProj_mul_ordCompl_eq_self (q+1) 2).symm,?_⟩
+  have hk : 0 < k := zg.factorization_pos_of_dvd (jk _) h2
+  have ho : Odd u := q5.mp (j9 zg (jk _))
+  refine ⟨k,u,hk,ho,(zv (q+1) 2).symm,?_⟩
   intro r hr
-  obtain ⟨hp,hd,_⟩ := Nat.mem_primeFactors.mp hr
+  obtain ⟨hp,hd,_⟩ := zr.mp hr
   have hr2 : r ≠ 2 := by
     intro he
     subst r
-    exact (Nat.not_even_iff_odd.mpr ho) (even_iff_two_dvd.mpr hd)
-  have hd' := hd.trans (Nat.ordCompl_dvd (q+1) 2)
+    exact (q4.mpr ho) (even_iff_two_dvd.mpr hd)
+  have hd' := hd.trans (xx (q+1) 2)
   exact (hCover r hp hr2 hd').resolve_left (fun hmem => hTerminal r hmem hd')
 
 /-- The Graham cap follows directly from the doubling lower bound on each
 upward edge. -/
 theorem geometry_cap {r : ℕ} {xs : List ℕ} (hr : 2 ≤ r)
-    (hpath : List.IsChain (fun c q : ℕ => 2*c≤q+1) (r::xs)) :
+    (hpath : zf (fun c q : ℕ => 2*c≤q+1) (r::xs)) :
     pathAbundance r xs ≤ 1+2/((r:ℚ)-1) := by
   induction xs generalizing r with
   | nil =>
     have hr' : (2:ℚ) ≤ r := by exact_mod_cast hr
     have hr1 : 0 < (r:ℚ)-1 := by linarith
-    simp only [pathAbundance,List.map_cons,List.map_nil,List.prod_cons,List.prod_nil,mul_one]
+    simp only [pathAbundance,z4,z5,xb,List.prod_nil,mul_one]
     have hi : 1/(r:ℚ) ≤ 2/((r:ℚ)-1) := by
       apply (div_le_div_iff₀ (by positivity) hr1).mpr
       linarith
@@ -274,7 +280,7 @@ theorem geometry_cap {r : ℕ} {xs : List ℕ} (hr : 2 ≤ r)
   | cons q ys ih =>
     have hr' : (2:ℚ) ≤ r := by exact_mod_cast hr
     have hr1 : 0 < (r:ℚ)-1 := by linarith
-    obtain ⟨hg,htail⟩ := List.isChain_cons_cons.mp hpath
+    obtain ⟨hg,htail⟩ := zd.mp hpath
     have hq2 : 2 ≤ q := by omega
     have hq' : (2:ℚ) ≤ q := by exact_mod_cast hq2
     have hg' : 2*(r:ℚ) ≤ (q:ℚ)+1 := by exact_mod_cast hg
@@ -301,7 +307,7 @@ theorem selected_multiplier {P S : Finset ℕ} {p q : ℕ}
     (hedge : LeastChild P p q)
     (hCover : ∀ r : ℕ, r.Prime → r ≠ 2 → r ∣ q+1 → r ∈ P ∨ r ∈ S) :
     ∃ m : ℕ, 2 ≤ m ∧ q+1=m*p ∧
-      (2048 ≤ m ∨ ∃ k ∈ Finset.Icc 1 10, m=2^k) := by
+      (2048 ≤ m ∨ ∃ k ∈ qf 1 10, m=2^k) := by
   obtain ⟨m,hm,he,hmul⟩ := even_multiplier (hP _ hp).1 (hP _ hp).2
     (hP _ hq).1 (hP _ hq).2 hedge.1
   refine ⟨m,hm,hmul,?_⟩
@@ -310,14 +316,14 @@ theorem selected_multiplier {P S : Finset ℕ} {p q : ℕ}
   right
   let u := ordCompl[2] m
   have hm0 : m ≠ 0 := by omega
-  have huodd : Odd u := Nat.coprime_two_left.mp (Nat.coprime_ordCompl Nat.prime_two hm0)
-  have hudvd : u ∣ m := Nat.ordCompl_dvd m 2
+  have huodd : Odd u := q5.mp (j9 zg hm0)
+  have hudvd : u ∣ m := xx m 2
   have hu1 : u=1 := by
     by_contra hne
     let r := u.minFac
-    have hr : r.Prime := Nat.minFac_prime hne
-    have hru : r ∣ u := Nat.minFac_dvd u
-    have hr2 : r ≠ 2 := fun e => (Nat.not_even_iff_odd.mpr huodd)
+    have hr : r.Prime := xd hne
+    have hru : r ∣ u := xa u
+    have hr2 : r ≠ 2 := fun e => (q4.mpr huodd)
       (even_iff_two_dvd.mpr (e ▸ hru))
     have hrm : r ∣ m := hru.trans hudvd
     have hrd : r ∣ q+1 := by rw [hmul]; exact dvd_mul_of_dvd_left hrm p
@@ -325,20 +331,20 @@ theorem selected_multiplier {P S : Finset ℕ} {p q : ℕ}
       rcases hCover r hr hr2 hrd with hrP | hrS
       · exact hlarge.trans (hedge.2 r hrP hrd)
       · exact hFloor r hrS
-    have hrle : r ≤ m := Nat.le_of_dvd (by omega) hrm
+    have hrle : r ≤ m := zn (by omega) hrm
     omega
   let k := m.factorization 2
   have heq : m=2^k := by
-    have hs := (Nat.ordProj_mul_ordCompl_eq_self m 2).symm
+    have hs := (zv m 2).symm
     change m=2^k*u at hs
     simpa only [hu1,mul_one] using hs
-  have hk1 : 1≤k := Nat.prime_two.factorization_pos_of_dvd hm0 (even_iff_two_dvd.mp he)
+  have hk1 : 1≤k := zg.factorization_pos_of_dvd hm0 (even_iff_two_dvd.mp he)
   have hk10 : k≤10 := by
     by_contra hh
-    have hpow : (2:ℕ)^11≤2^k := Nat.pow_le_pow_right (by decide) (by omega)
+    have hpow : (2:ℕ)^11≤2^k := z8 (by decide) (by omega)
     rw [←heq] at hpow
     exact hmb hpow
-  exact ⟨k,Finset.mem_Icc.mpr ⟨hk1,hk10⟩,heq⟩
+  exact ⟨k,qx.mpr ⟨hk1,hk10⟩,heq⟩
 
 end E1052ThickPaths
 
@@ -350,33 +356,32 @@ namespace E1052ThickBudget
 theorem linear_product_bound (T : Finset ℕ) (f : ℕ → ℚ) :
     (∀ q ∈ T, 0 ≤ f q) → 1 + ∑ q ∈ T, f q ≤ ∏ q ∈ T, (1 + f q) := by
   classical
-  induction T using Finset.induction_on with
+  induction T using xf with
   | empty => simp
   | @insert q T hq ih =>
     intro hf
-    have hq0 := hf q (Finset.mem_insert_self q T)
-    have hT := fun r hr => hf r (Finset.mem_insert_of_mem hr)
+    have hq0 := hf q (xl q T)
+    have hT := fun r hr => hf r (x0 hr)
     have hi := ih hT
-    have hs : 0 ≤ ∑ r ∈ T, f r := Finset.sum_nonneg hT
-    rw [Finset.sum_insert hq, Finset.prod_insert hq]
+    have hs : 0 ≤ ∑ r ∈ T, f r := zl hT
+    rw [zu hq, zh hq]
     nlinarith [mul_nonneg hq0 hs]
 
 theorem product_majorant (T : Finset ℕ) (f : ℕ → ℚ) :
     (∀ q ∈ T, 0 ≤ f q) → (∑ q ∈ T, f q) < 1 →
       (∏ q ∈ T, (1 + f q)) * (1 - ∑ q ∈ T, f q) ≤ 1 := by
   classical
-  induction T using Finset.induction_on with
+  induction T using xf with
   | empty => simp
   | @insert q T hq ih =>
     intro hf hsum
-    have hq0 := hf q (Finset.mem_insert_self q T)
-    have hT := fun r hr => hf r (Finset.mem_insert_of_mem hr)
-    have hs : 0 ≤ ∑ r ∈ T, f r := Finset.sum_nonneg hT
-    have hp : 0 ≤ ∏ r ∈ T, (1 + f r) :=
-      Finset.prod_nonneg (fun r hr => by linarith [hT r hr])
-    rw [Finset.sum_insert hq] at hsum
+    have hq0 := hf q (xl q T)
+    have hT := fun r hr => hf r (x0 hr)
+    have hs : 0 ≤ ∑ r ∈ T, f r := zl hT
+    have hp : 0 ≤ ∏ r ∈ T, (1 + f r) := zp (fun r hr => by linarith [hT r hr])
+    rw [zu hq] at hsum
     have hi := ih hT (by linarith)
-    rw [Finset.sum_insert hq, Finset.prod_insert hq]
+    rw [zu hq, zh hq]
     calc
       _ = (∏ r ∈ T, (1 + f r)) *
           ((1 + f q) * (1 - (f q + ∑ r ∈ T, f r))) := by ring
@@ -396,7 +401,7 @@ theorem fat_budget (S : Finset ℕ) (h : ℕ)
     linarith
   have hqpos (q : ℕ) (hq : q ∈ S) : 0 < (q : ℚ) := by
     have := hden q hq
-    have hh : (0 : ℚ) ≤ h := Nat.cast_nonneg h
+    have hh : (0 : ℚ) ≤ h := jr h
     linarith
   let g : ℕ → ℚ := fun q => ((h : ℚ) + 3) / ((q : ℚ) - 2 - h)
   have hg (q : ℕ) (hq : q ∈ S) : 0 ≤ g q := by
@@ -408,14 +413,14 @@ theorem fat_budget (S : Finset ℕ) (h : ℕ)
     field_simp [(hden q hq).ne']
     ring
   have hprod : (∏ q ∈ S, (1 + g q)) ≤ (2101 : ℚ) / 2097 := by
-    simpa only [Finset.prod_congr rfl hfactor] using hfat
+    simpa only [x1 rfl hfactor] using hfat
   have hsum : (∑ q ∈ S, g q) ≤ (4 : ℚ) / 2097 := by
     have hh := linear_product_bound S g hg
     linarith
   constructor
   · intro q hq
     have hsingle : g q ≤ (4 : ℚ) / 2097 :=
-      (Finset.single_le_sum hg hq).trans hsum
+      (q8 hg hq).trans hsum
     have hz : (h : ℚ) + 3 ≤ (4 / 2097 : ℚ) * ((q : ℚ) - 2 - h) :=
       (div_le_iff₀ (hden q hq)).mp hsingle
     have hi : (2101 : ℚ) * h + 6299 ≤ 4 * q := by linarith
@@ -426,8 +431,8 @@ theorem fat_budget (S : Finset ℕ) (h : ℕ)
       apply (div_le_div_iff₀ (hqpos q hq) (hden q hq)).mpr
       nlinarith [sq_nonneg (h : ℚ)]
     have hscaled : ((h : ℚ) + 3) * (∑ q ∈ S, 1 / (q : ℚ)) ≤ (4 : ℚ) / 2097 := by
-      rw [Finset.mul_sum]
-      exact (Finset.sum_le_sum hterm).trans hsum
+      rw [zi]
+      exact (z9 hterm).trans hsum
     have hh : 0 < (h : ℚ) + 3 := by positivity
     apply (le_div_iff₀ (show (0 : ℚ) < 2097 * ((h : ℚ) + 3) by positivity)).mpr
     nlinarith
@@ -448,16 +453,15 @@ theorem square_reciprocal_sum (S : Finset ℕ) (L : ℕ) (B : ℚ)
     apply (div_le_div_iff₀ (mul_pos hq0 hq0) (mul_pos hq0 hl)).mpr
     nlinarith
   calc
-    _ ≤ ∑ q ∈ S, (1 / (q : ℚ)) / L := Finset.sum_le_sum hterm
-    _ = (∑ q ∈ S, 1 / (q : ℚ)) / L := (Finset.sum_div _ _ _).symm
+    _ ≤ ∑ q ∈ S, (1 / (q : ℚ)) / L := z9 hterm
+    _ = (∑ q ∈ S, 1 / (q : ℚ)) / L := (qw _ _ _).symm
     _ ≤ B / L := div_le_div_of_nonneg_right hsum hl.le
 
 theorem product_bound_of_sum (T : Finset ℕ) (f : ℕ → ℚ) (B : ℚ)
     (hf : ∀ q ∈ T, 0 ≤ f q) (hsum : (∑ q ∈ T, f q) ≤ B) (hB : B < 1) :
     (∏ q ∈ T, (1 + f q)) ≤ 1 / (1 - B) := by
   have hp := product_majorant T f hf (hsum.trans_lt hB)
-  have hprod : 0 ≤ ∏ q ∈ T, (1 + f q) :=
-    Finset.prod_nonneg (fun q hq => by linarith [hf q hq])
+  have hprod : 0 ≤ ∏ q ∈ T, (1 + f q) := zp (fun q hq => by linarith [hf q hq])
   apply (le_div_iff₀ (sub_pos.mpr hB)).mpr
   exact (mul_le_mul_of_nonneg_left (by linarith : 1 - B ≤ 1 - ∑ q ∈ T, f q)
     hprod).trans hp
@@ -474,7 +478,7 @@ theorem nonsimple_abundance (S : Finset ℕ) (L : ℕ) (B : ℚ) (e : ℕ → �
   apply product_bound_of_sum S (fun q => 1 / (q : ℚ) ^ e q) (B / L)
   · intro q hq
     positivity
-  · exact (Finset.sum_le_sum hterm).trans (square_reciprocal_sum S L B hL hfloor hsum)
+  · exact (z9 hterm).trans (square_reciprocal_sum S L B hL hfloor hsum)
   · exact hB
 
 end E1052ThickBudget
@@ -523,7 +527,7 @@ theorem consumed_unavailable {P : Finset ℕ}
     {p : ℕ} (hp : p ∈ P) (hp1899 : 1899 ≤ p) :
     ∀ r ∈ ({3, 5, 7, 31, 223} : Finset ℕ), ¬ r ∣ p + 1 := by
   intro r hr hd
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hr
+  simp only [zc, za] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl
   · have he := hUnique 3 (hKnown (by decide)) p hp 5 (hKnown (by decide)) hd (by decide)
     omega
@@ -543,14 +547,14 @@ theorem simple_mod_three {P : Finset ℕ}
     {p : ℕ} (hp : p ∈ P) (hp3 : p ≠ 3) (hp5 : p ≠ 5) : p % 3 = 1 := by
   have hnot0 : p % 3 ≠ 0 := by
     intro hz
-    have hd : 3 ∣ p := Nat.dvd_of_mod_eq_zero hz
-    have he := (Nat.prime_dvd_prime_iff_eq (by decide : Nat.Prime 3) (hPrime p hp)).mp hd
+    have hd : 3 ∣ p := x6 hz
+    have he := (xc (by decide : z1 3) (hPrime p hp)).mp hd
     exact hp3 he.symm
   have hnot2 : p % 3 ≠ 2 := by
     intro ht
     have hd : 3 ∣ p + 1 := by omega
     exact hp5 (hUnique 3 h3 p hp 5 h5 hd (by decide))
-  have hmod := Nat.mod_lt p (by decide : 0 < 3)
+  have hmod := xq p (by decide : 0 < 3)
   omega
 
 theorem known_simple {n : ℕ} {P S : Finset ℕ}
@@ -564,7 +568,7 @@ theorem known_simple {n : ℕ} {P S : Finset ℕ}
     apply (hMem p).mpr
     exact ⟨hprime, hp2, hpn, fun hs => (not_le_of_gt hsmall) (hFloor p hs)⟩
   intro p hp
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+  simp only [zc, za] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact hi 3 (by norm_num) (by decide) h3 (by decide)
   · exact hi 5 (by norm_num) (by decide) h5 (by decide)
@@ -583,7 +587,7 @@ theorem physical_gap {n : ℕ} {P S : Finset ℕ}
   intro p hp hlt
   obtain ⟨hprime, hp2, hpn, _⟩ := (hMem p).mp hp
   have hs := (hSmall p hprime hpn hlt).resolve_left hp2
-  simpa only [Finset.mem_insert, Finset.mem_singleton] using hs
+  simpa only [zc, za] using hs
 
 end E1052ThickSetup
 
@@ -593,7 +597,7 @@ namespace E1052ThickFibers
 open scoped BigOperators
 
 private theorem geometric_sum_le {x : ℚ} (hx : 0 ≤ x) (hx1 : x < 1) (n : ℕ) :
-    (∑ i ∈ Finset.range n, x^i) ≤ 1/(1-x) := by
+    (∑ i ∈ x2 n, x^i) ≤ 1/(1-x) := by
   apply (le_div_iff₀ (sub_pos.mpr hx1)).mpr
   rw [geom_sum_mul_neg]
   exact sub_le_self _ (pow_nonneg hx _)
@@ -602,7 +606,7 @@ theorem dyadic_stride_sum {K : Finset ℕ} {start step : ℕ} (hs : 0 < step)
     (hK : ∀ k ∈ K, ∃ j, k = start + step*j) :
     (∑ k ∈ K, (1:ℚ)/2^k) ≤ (1/2^start)/(1-1/2^step) := by
   let N := K.sup id + 1
-  let L := (Finset.range N).image (fun i => start+step*i)
+  let L := (x2 N).image (fun i => start+step*i)
   have hsub : K ⊆ L := by
     intro k hk
     obtain ⟨j,hj⟩ := hK k hk
@@ -610,11 +614,11 @@ theorem dyadic_stride_sum {K : Finset ℕ} {start step : ℕ} (hs : 0 < step)
       rw [hj]
       calc
         j = 1*j := (one_mul _).symm
-        _ ≤ step*j := Nat.mul_le_mul_right _ hs
-        _ ≤ start+step*j := Nat.le_add_left _ _
-    exact Finset.mem_image.mpr ⟨j,Finset.mem_range.mpr
-      (Nat.lt_succ_of_le (hle.trans (Finset.le_sup (f := id) hk))),hj.symm⟩
-  have hinj : ∀ a ∈ Finset.range N, ∀ b ∈ Finset.range N,
+        _ ≤ step*j := z7 _ hs
+        _ ≤ start+step*j := jo _ _
+    exact zk.mpr ⟨j,qk.mpr
+      (qh (hle.trans (xw (f := id) hk))),hj.symm⟩
+  have hinj : ∀ a ∈ x2 N, ∀ b ∈ x2 N,
       start+step*a = start+step*b → a=b := by
     intro a _ b _ he
     exact Nat.eq_of_mul_eq_mul_left hs (Nat.add_left_cancel he)
@@ -626,11 +630,10 @@ theorem dyadic_stride_sum {K : Finset ℕ} {start step : ℕ} (hs : 0 < step)
     norm_num at hp ⊢
     linarith
   calc
-    _ ≤ ∑ k ∈ L, (1:ℚ)/2^k :=
-      Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
-    _ = (1/2^start) * ∑ i ∈ Finset.range N, x^i := by
-      rw [show L = _ from rfl, Finset.sum_image hinj,Finset.mul_sum]
-      apply Finset.sum_congr rfl
+    _ ≤ ∑ k ∈ L, (1:ℚ)/2^k := z6 hsub (fun _ _ _ => by positivity)
+    _ = (1/2^start) * ∑ i ∈ x2 N, x^i := by
+      rw [show L = _ from rfl, zq hinj,zi]
+      apply zj rfl
       intro i _
       simp [x,pow_add,pow_mul,div_mul_eq_div_mul_one_div]
     _ ≤ (1/2^start) * (1/(1-x)) :=
@@ -643,7 +646,7 @@ theorem dyadic_tail {K : Finset ℕ} (m : ℕ) :
   have h := dyadic_stride_sum (K := K.filter (fun k => m<k)) (start := m+1)
     (step := 1) (by decide) (by
       intro k hk
-      have hgt := (Finset.mem_filter.mp hk).2
+      have hgt := (z0.mp hk).2
       exact ⟨k-(m+1),by omega⟩)
   convert h using 1
   rw [pow_succ]
@@ -651,10 +654,10 @@ theorem dyadic_tail {K : Finset ℕ} (m : ℕ) :
 
 private theorem pow_two_mod_three (j : ℕ) : (2:ℕ)^(2*j) % 3 = 1 := by
   have h : (2:ℕ)^2 ≡ 1 [MOD 3] := by decide
-  simpa only [pow_mul,one_pow,Nat.ModEq,show 1%3=1 by decide] using h.pow j
+  simpa only [pow_mul,one_pow,jj,show 1%3=1 by decide] using h.pow j
 
 private theorem pow_two_odd_mod_three (j : ℕ) : (2:ℕ)^(2*j+1) % 3 = 2 := by
-  rw [pow_succ, Nat.mul_mod, pow_two_mod_three]
+  rw [pow_succ, x3, pow_two_mod_three]
 
 /-- All exponents in one odd-part terminal fiber lie in one parity, so
 its sum of the geometric path coefficients is at most 4/3. -/
@@ -662,31 +665,31 @@ theorem dyadic_fiber {K : Finset ℕ} {u : ℕ}
     (hK : ∀ k ∈ K, 1 ≤ k ∧ (2^k*u)%3=2) :
     (∑ k ∈ K, (2:ℚ)/2^k) ≤ 4/3 := by
   have hs : (∑ k ∈ K, (2:ℚ)/2^k) = 2 * ∑ k ∈ K, (1:ℚ)/2^k := by
-    rw [Finset.mul_sum]
+    rw [zi]
     simp only [←mul_div_assoc,mul_one]
   rw [hs]
   have hmod : u%3=0 ∨ u%3=1 ∨ u%3=2 := by omega
   rcases hmod with hu | hu | hu
   · have he : K = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun k hk => by
       have h := (hK k hk).2
-      rw [Nat.mul_mod,hu,mul_zero] at h <;> contradiction
+      rw [x3,hu,mul_zero] at h <;> contradiction
     rw [he]
     norm_num
   · have h := dyadic_stride_sum (K := K) (start := 1) (step := 2) (by decide) (by
       intro k hk
-      rcases Nat.even_or_odd k with ⟨j,hj⟩ | ⟨j,hj⟩
+      rcases jq k with ⟨j,hj⟩ | ⟨j,hj⟩
       · have hp := (hK k hk).2
-        rw [show k=2*j by omega,Nat.mul_mod,pow_two_mod_three,hu] at hp <;> contradiction
+        rw [show k=2*j by omega,x3,pow_two_mod_three,hu] at hp <;> contradiction
       · exact ⟨j,by omega⟩)
     norm_num at h ⊢
     linarith
   · have h := dyadic_stride_sum (K := K) (start := 2) (step := 2) (by decide) (by
       intro k hk
       have hk1 := (hK k hk).1
-      rcases Nat.even_or_odd k with ⟨j,hj⟩ | ⟨j,hj⟩
+      rcases jq k with ⟨j,hj⟩ | ⟨j,hj⟩
       · exact ⟨j-1,by omega⟩
       · have hp := (hK k hk).2
-        rw [show k=2*j+1 by omega,Nat.mul_mod,pow_two_odd_mod_three,hu] at hp <;> contradiction)
+        rw [show k=2*j+1 by omega,x3,pow_two_odd_mod_three,hu] at hp <;> contradiction)
     norm_num at h ⊢
     linarith
 
@@ -702,8 +705,7 @@ private def prepend (S : Finset ℕ) (T : Finset (List ℕ)) : Finset (List ℕ)
 
 private theorem mem_prepend {S : Finset ℕ} {T : Finset (List ℕ)}
     {z : ℕ} {xs : List ℕ} (hz : z ∈ S) (hx : xs ∈ T) :
-    z::xs ∈ prepend S T :=
-  Finset.mem_image.mpr ⟨(z,xs),Finset.mem_product.mpr ⟨hz,hx⟩,rfl⟩
+    z::xs ∈ prepend S T := zk.mpr ⟨(z,xs),jf.mpr ⟨hz,hx⟩,rfl⟩
 
 private def boundedWords (S : Finset ℕ) : ℕ → Finset (List ℕ)
   | 0 => {[]}
@@ -720,7 +722,7 @@ private theorem mem_boundedWords {S : Finset ℕ} {xs : List ℕ} {n : ℕ}
     cases xs with
     | nil => simp [boundedWords]
     | cons z zs =>
-      exact Finset.mem_insert_of_mem (mem_prepend (hs z (by simp))
+      exact x0 (mem_prepend (hs z (by simp))
         (ih (by simpa using hlen) (fun r hr => hs r (by simp [hr]))))
 
 private def wordReciprocal : List ℕ → ℚ
@@ -737,35 +739,34 @@ private theorem wordReciprocal_eq (xs : List ℕ) :
     wordReciprocal xs = 1/(xs.prod:ℚ) := by
   induction xs with
   | nil => simp [wordReciprocal]
-  | cons z zs ih => simp [wordReciprocal,ih,List.prod_cons,Nat.cast_mul,one_div,mul_comm]
+  | cons z zs ih => simp [wordReciprocal,ih,xb,Nat.cast_mul,one_div,mul_comm]
 
 private theorem sum_prepend (S : Finset ℕ) (T : Finset (List ℕ)) :
     ∑ xs ∈ prepend S T, wordReciprocal xs =
       (∑ z ∈ S, 1/(z:ℚ)) * ∑ xs ∈ T, wordReciprocal xs := by
   unfold prepend
-  rw [Finset.sum_image (fun a _ b _ h => Prod.ext (List.cons.inj h).1 (List.cons.inj h).2),
-    Finset.sum_product,Finset.sum_mul]
-  apply Finset.sum_congr rfl
+  rw [zq (fun a _ b _ h => Prod.ext (List.cons.inj h).1 (List.cons.inj h).2), jd,x5]
+  apply zj rfl
   intro z _
-  simp only [wordReciprocal,Finset.mul_sum]
+  simp only [wordReciprocal,zi]
 
 private theorem sum_boundedWords (S : Finset ℕ) {B : ℚ}
     (hB : (∑ z ∈ S, 1/(z:ℚ)) ≤ B) (hB1 : B<1) (n : ℕ) :
     (∑ xs ∈ boundedWords S n, wordReciprocal xs) ≤ 1/(1-B) := by
-  have hB0 : 0 ≤ B := (Finset.sum_nonneg (fun _ _ => by positivity)).trans hB
+  have hB0 : 0 ≤ B := (zl (fun _ _ => by positivity)).trans hB
   have hden : 0 < 1-B := sub_pos.mpr hB1
   induction n with
   | zero =>
-    simp only [boundedWords,Finset.sum_singleton,wordReciprocal]
+    simp only [boundedWords,ja,wordReciprocal]
     exact (le_div_iff₀ hden).mpr (by linarith)
   | succ n ih =>
     have hnil : [] ∉ prepend S (boundedWords S n) := by
       intro h
-      obtain ⟨⟨z,zs⟩,_,he⟩ := Finset.mem_image.mp h
+      obtain ⟨⟨z,zs⟩,_,he⟩ := zk.mp h
       cases he
-    rw [boundedWords,Finset.sum_insert hnil,sum_prepend,wordReciprocal]
+    rw [boundedWords,zu hnil,sum_prepend,wordReciprocal]
     have hcoeff := mul_le_mul hB ih
-      (Finset.sum_nonneg (fun x _ => wordReciprocal_nonneg x)) hB0
+      (zl (fun x _ => wordReciprocal_nonneg x)) hB0
     have hgeom : 1+B*(1/(1-B)) = 1/(1-B) := by
       apply (eq_div_iff (ne_of_gt hden)).mpr
       rw [add_mul,mul_assoc,div_mul_cancel₀ _ (ne_of_gt hden)]
@@ -785,19 +786,18 @@ theorem sum_smooth_composites_le {S U : Finset ℕ} {B : ℚ}
     intro u hu
     obtain ⟨hu1,hun,hsub⟩ := hU u hu
     have hpos : u ≠ 0 := by omega
-    have hprod := Nat.prod_primeFactorsList hpos
-    have hlen : u.primeFactorsList.length ≤ N :=
-      Finset.le_sup (f := fun v : ℕ => v.primeFactorsList.length) hu
+    have hprod := zx hpos
+    have hlen : u.primeFactorsList.length ≤ N := xw (f := fun v : ℕ => v.primeFactorsList.length) hu
     have hmem : ∀ z ∈ u.primeFactorsList,z ∈ S := by
       intro z hz
       obtain ⟨hzp,hzd⟩ := (Nat.mem_primeFactorsList hpos).mp hz
-      exact hsub (Nat.mem_primeFactors.mpr ⟨hzp,hzd,hpos⟩)
+      exact hsub (zr.mpr ⟨hzp,hzd,hpos⟩)
     cases hlist : u.primeFactorsList with
     | nil => simp [hlist] at hprod; omega
     | cons z zs =>
       cases zs with
       | nil =>
-        have hz := Nat.prime_of_mem_primeFactorsList (show z ∈ u.primeFactorsList by simp [hlist])
+        have hz := xj (show z ∈ u.primeFactorsList by simp [hlist])
         simp [hlist] at hprod
         exact (hun (hprod ▸ hz)).elim
       | cons w ws =>
@@ -806,33 +806,32 @@ theorem sum_smooth_composites_le {S U : Finset ℕ} {B : ℚ}
           (mem_prepend (hmem w (by simp))
             (mem_boundedWords (by simpa using (show ws.length ≤ N by simp at hlen; omega))
               (fun r hr => hmem r (by simp [hr]))))
-  have hinj : Set.InjOn Nat.primeFactorsList U := by
+  have hinj : xo q2 U := by
     intro u hu v hv he
     have hu0 : u ≠ 0 := by have hh := (hU u hu).1; omega
     have hv0 : v ≠ 0 := by have hh := (hU v hv).1; omega
-    simpa only [Nat.prod_primeFactorsList hu0,Nat.prod_primeFactorsList hv0]
+    simpa only [zx hu0,zx hv0]
       using congrArg List.prod he
-  have hsub : U.image Nat.primeFactorsList ⊆ T := by
+  have hsub : U.image q2 ⊆ T := by
     intro xs hx
-    obtain ⟨u,hu,rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨u,hu,rfl⟩ := zk.mp hx
     exact hfactors u hu
   let A : ℚ := ∑ z ∈ S, 1/(z:ℚ)
-  have hA0 : 0 ≤ A := Finset.sum_nonneg (fun _ _ => by positivity)
+  have hA0 : 0 ≤ A := zl (fun _ _ => by positivity)
   calc
-    _ = ∑ xs ∈ U.image Nat.primeFactorsList, wordReciprocal xs := by
-      rw [Finset.sum_image hinj]
-      apply Finset.sum_congr rfl
+    _ = ∑ xs ∈ U.image q2, wordReciprocal xs := by
+      rw [zq hinj]
+      apply zj rfl
       intro u hu
       have hu0 : u ≠ 0 := by have hh := (hU u hu).1; omega
-      rw [wordReciprocal_eq,Nat.prod_primeFactorsList hu0]
-    _ ≤ ∑ xs ∈ T, wordReciprocal xs :=
-      Finset.sum_le_sum_of_subset_of_nonneg hsub (fun x _ _ => wordReciprocal_nonneg x)
+      rw [wordReciprocal_eq,zx hu0]
+    _ ≤ ∑ xs ∈ T, wordReciprocal xs := z6 hsub (fun x _ _ => wordReciprocal_nonneg x)
     _ = A^2 * ∑ xs ∈ boundedWords S N, wordReciprocal xs := by
       rw [show T = _ from rfl,sum_prepend,sum_prepend]
       change A*(A*_) = _
       rw [pow_two,mul_assoc]
     _ ≤ B^2 * (1/(1-B)) := mul_le_mul (pow_le_pow_left₀ hA0 hB _)
-      (sum_boundedWords S hB hB1 _) (Finset.sum_nonneg (fun x _ => wordReciprocal_nonneg x))
+      (sum_boundedWords S hB hB1 _) (zl (fun x _ => wordReciprocal_nonneg x))
       (sq_nonneg _)
     _ = _ := by rw [mul_one_div]
 
@@ -884,22 +883,22 @@ theorem sum_terminal_fibers_le {T U : Finset ℕ} {u e : ℕ → ℕ}
     div_nonneg (by positivity) (by linarith)
   calc
     _ ≤ ∑ q ∈ T, ((L:ℚ)/((L:ℚ)-1)) * (a q/2^(e q)/(u q:ℚ)) := by
-      apply Finset.sum_le_sum
+      apply z9
       intro q hq
       exact scaled_path_increment hL (hU _ (hmap q hq)) (hrep q hq).1 (hrep q hq).2 (ha q hq)
     _ = ((L:ℚ)/((L:ℚ)-1)) * ∑ q ∈ T, a q/2^(e q)/(u q:ℚ) := by
-      rw [Finset.mul_sum]
+      rw [zi]
     _ ≤ _ := by
       apply mul_le_mul_of_nonneg_left _ hf0
-      rw [← Finset.sum_fiberwise_of_maps_to hmap]
-      apply Finset.sum_le_sum
+      rw [← xn hmap]
+      apply z9
       intro z hz
       let F := T.filter (fun q => u q=z)
       have hz0 : 0 ≤ (z:ℚ) := by positivity
-      have hinj : Set.InjOn e F := by
+      have hinj : xo e F := by
         intro q hq r hr he
-        obtain ⟨hqT,hqz⟩ := Finset.mem_filter.mp hq
-        obtain ⟨hrT,hrz⟩ := Finset.mem_filter.mp hr
+        obtain ⟨hqT,hqz⟩ := z0.mp hq
+        obtain ⟨hrT,hrz⟩ := z0.mp hr
         have h1 := (hrep q hqT).2
         have h2 := (hrep r hrT).2
         rw [he,hqz] at h1
@@ -907,16 +906,16 @@ theorem sum_terminal_fibers_le {T U : Finset ℕ} {u e : ℕ → ℕ}
         omega
       calc
         _ = (∑ q ∈ F,a q/2^(e q))/(z:ℚ) := by
-          rw [div_eq_mul_inv,Finset.sum_mul]
-          apply Finset.sum_congr rfl
+          rw [div_eq_mul_inv,x5]
+          apply zj rfl
           intro q hq
-          rw [(Finset.mem_filter.mp hq).2,← div_eq_mul_inv]
+          rw [(z0.mp hq).2,← div_eq_mul_inv]
         _ = (∑ k ∈ F.image e,a (2^k*z-1)/2^k)/(z:ℚ) := by
-          rw [Finset.sum_image hinj]
+          rw [zq hinj]
           congr 1
-          apply Finset.sum_congr rfl
+          apply zj rfl
           intro q hq
-          obtain ⟨hqT,hqz⟩ := Finset.mem_filter.mp hq
+          obtain ⟨hqT,hqz⟩ := z0.mp hq
           have h1 := (hrep q hqT).2
           rw [hqz] at h1
           rw [show 2^(e q)*z-1=q by omega]
@@ -936,24 +935,24 @@ theorem sum_composite_terminal_increments {S T : Finset ℕ} {u e : ℕ → ℕ}
   let U := T.image u
   have hU : ∀ z∈U, 1<z ∧ ¬z.Prime ∧ z.primeFactors ⊆ S := by
     intro z hz
-    obtain ⟨q,hq,rfl⟩ := Finset.mem_image.mp hz
+    obtain ⟨q,hq,rfl⟩ := zk.mp hz
     exact hcomp q hq
   have hUf : ∀ z ∈ U, L≤z := by
     intro z hz
     obtain ⟨hz1,_,hsub⟩ := hU z hz
-    have hp := Nat.minFac_prime (show z ≠ 1 by omega)
-    have hd := Nat.minFac_dvd z
-    exact (hFloor _ (hsub (Nat.mem_primeFactors.mpr ⟨hp,hd,by omega⟩))).trans
-      (Nat.le_of_dvd (by omega) hd)
+    have hp := xd (show z ≠ 1 by omega)
+    have hd := xa z
+    exact (hFloor _ (hsub (zr.mpr ⟨hp,hd,by omega⟩))).trans
+      (zn (by omega) hd)
   have hbound := sum_terminal_fibers_le (T := T) (U := U) (u := u) (e := e)
     (a := fun _ => 2) (C := fun _ => 4/3) hL hUf
-    (fun _ hq => Finset.mem_image_of_mem _ hq) hrep (by norm_num)
+    (fun _ hq => j1 _ hq) hrep (by norm_num)
     (by
       intro z _
       apply dyadic_fiber (u := z)
       intro k hk
-      obtain ⟨q,hq,rfl⟩ := Finset.mem_image.mp hk
-      obtain ⟨hqT,hqz⟩ := Finset.mem_filter.mp hq
+      obtain ⟨q,hq,rfl⟩ := zk.mp hk
+      obtain ⟨hqT,hqz⟩ := z0.mp hq
       refine ⟨(hrep q hqT).1,?_⟩
       rw [← hqz,← (hrep q hqT).2]
       have h := hmod q hqT
@@ -962,7 +961,7 @@ theorem sum_composite_terminal_increments {S T : Finset ℕ} {u e : ℕ → ℕ}
   have hn : 0 ≤ (L:ℚ)/((L:ℚ)-1)*(4/3) :=
     mul_nonneg (div_nonneg (by positivity) (by linarith)) (by norm_num)
   apply hbound.trans
-  simp_rw [div_eq_mul_inv, ← Finset.mul_sum]
+  simp_rw [div_eq_mul_inv, ← zi]
   rw [← mul_assoc]
   exact mul_le_mul_of_nonneg_left
     (by simpa only [one_mul,div_eq_mul_inv] using sum_smooth_composites_le hB hB1 hU) hn
@@ -983,13 +982,13 @@ theorem terminal_shift_canonical {P S : Finset ℕ} {q : ℕ}
     1 ≤ k ∧ Odd u ∧ q+1=2^k*u ∧ u.primeFactors ⊆ S := by
   obtain ⟨k,u,hk,hu,he,hS⟩ := terminal_shift hq hTerminal hCover
   have hn : ¬ 2 ∣ u := fun hd =>
-    (Nat.not_even_iff_odd.mpr hu) (even_iff_two_dvd.mpr hd)
+    (q4.mpr hu) (even_iff_two_dvd.mpr hd)
   have hval : (q+1).factorization 2 = k := by
     rw [he,Nat.factorization_mul (pow_ne_zero _ (by decide : (2:ℕ) ≠ 0)) hu.pos.ne',
-      Finsupp.add_apply,Nat.factorization_pow_self Nat.prime_two,
+      Finsupp.add_apply,Nat.factorization_pow_self zg,
       Nat.factorization_eq_zero_of_not_dvd hn,add_zero]
   have hoddPart : ordCompl[2] (q+1) = u := by
-    rw [he,Nat.ordCompl_pow_mul_of_not_dvd k Nat.prime_two hn]
+    rw [he,Nat.ordCompl_pow_mul_of_not_dvd k zg hn]
   dsimp only
   rw [hoddPart,hval]
   exact ⟨hk,hu,he,hS⟩
@@ -1000,11 +999,9 @@ theorem forest_majorant {P : Finset ℕ}
     (hP : ∀ q ∈ P, q.Prime ∧ q ≠ 2)
     (hUnique : ∀ r ∈ P, ∀ u ∈ P, ∀ v ∈ P, r ∣ u+1 → r ∣ v+1 → u=v)
     (M : ℕ → Prop) (b f : ℕ → ℚ) (F D : ℚ)
-    (hM : ∀ r ∈ P, Terminal P r → M r → ∀ xs : List ℕ,
-      List.IsChain (LeastChild P) (r::xs) →
+    (hM : ∀ r ∈ P, Terminal P r → M r → ∀ xs : List ℕ, zf (LeastChild P) (r::xs) →
       (∀ q ∈ r::xs, q ∈ P) → pathAbundance r xs ≤ b r)
-    (hN : ∀ r ∈ P, Terminal P r → ¬ M r → ∀ xs : List ℕ,
-      List.IsChain (LeastChild P) (r::xs) →
+    (hN : ∀ r ∈ P, Terminal P r → ¬ M r → ∀ xs : List ℕ, zf (LeastChild P) (r::xs) →
       (∀ q ∈ r::xs, q ∈ P) → pathAbundance r xs ≤ 1+f r)
     (hf : ∀ r ∈ P, Terminal P r → ¬ M r → 0 ≤ f r)
     (hF : ∀ T : Finset ℕ, T ⊆ P → (∀ r ∈ T, Terminal P r ∧ M r) →
@@ -1015,7 +1012,7 @@ theorem forest_majorant {P : Finset ℕ}
   classical
   let W : ℕ → ℚ := fun r => if M r then b r else 1+f r
   have hW (r : ℕ) (hr : r ∈ P) (hT : Terminal P r) (xs : List ℕ)
-      (hc : List.IsChain (LeastChild P) (r::xs))
+      (hc : zf (LeastChild P) (r::xs))
       (hmem : ∀ q ∈ r::xs, q ∈ P) : pathAbundance r xs ≤ W r := by
     by_cases hm : M r
     · simpa only [W,if_pos hm] using hM r hr hT hm xs hc hmem
@@ -1024,14 +1021,14 @@ theorem forest_majorant {P : Finset ℕ}
   let B := R.filter M
   let U := R.filter (fun r => ¬ M r)
   have hB (r : ℕ) (hr : r ∈ B) : r ∈ P ∧ Terminal P r ∧ M r :=
-    ⟨hRP (Finset.mem_filter.mp hr).1,
-      hRT r (Finset.mem_filter.mp hr).1,(Finset.mem_filter.mp hr).2⟩
+    ⟨hRP (z0.mp hr).1,
+      hRT r (z0.mp hr).1,(z0.mp hr).2⟩
   have hU (r : ℕ) (hr : r ∈ U) : r ∈ P ∧ Terminal P r ∧ ¬ M r :=
-    ⟨hRP (Finset.mem_filter.mp hr).1,
-      hRT r (Finset.mem_filter.mp hr).1,(Finset.mem_filter.mp hr).2⟩
+    ⟨hRP (z0.mp hr).1,
+      hRT r (z0.mp hr).1,(z0.mp hr).2⟩
   have hsplit : B ∪ U = R := by
     ext r
-    simp only [B,U,Finset.mem_union,Finset.mem_filter]
+    simp only [B,U,Finset.mem_union,z0]
     by_cases hm : M r <;> simp [hm]
   have hdisj : Disjoint B U := Finset.disjoint_left.mpr
     (fun r hrB hrU => (hU r hrU).2.2 (hB r hrB).2.2)
@@ -1043,14 +1040,12 @@ theorem forest_majorant {P : Finset ℕ}
   have hcapU : (∏ r ∈ U, (1+f r)) * (1-D) ≤ 1 :=
     (le_div_iff₀ hDpos).mp (E1052ThickBudget.product_bound_of_sum U f D hfU hsumU hD)
   have hU0 : 0 ≤ (∏ r ∈ U, (1+f r)) * (1-D) :=
-    mul_nonneg (Finset.prod_nonneg (fun r hr => by linarith [hfU r hr])) hDpos.le
+    mul_nonneg (zp (fun r hr => by linarith [hfU r hr])) hDpos.le
   have hF0 : 0 ≤ F := by
     have hF1 : 1 ≤ F := by simpa using hF ∅ (by simp) (by simp)
     linarith
-  have heB : (∏ r ∈ B, W r) = ∏ r ∈ B, b r :=
-    Finset.prod_congr rfl (fun r hr => if_pos (hB r hr).2.2)
-  have heU : (∏ r ∈ U, W r) = ∏ r ∈ U, (1+f r) :=
-    Finset.prod_congr rfl (fun r hr => if_neg (hU r hr).2.2)
+  have heB : (∏ r ∈ B, W r) = ∏ r ∈ B, b r := x1 rfl (fun r hr => if_pos (hB r hr).2.2)
+  have heU : (∏ r ∈ U, W r) = ∏ r ∈ U, (1+f r) := x1 rfl (fun r hr => if_neg (hU r hr).2.2)
   calc
     _ ≤ (∏ r ∈ R, W r) * (1-D) := mul_le_mul_of_nonneg_right hprod hDpos.le
     _ = (∏ r ∈ B, b r) * ((∏ r ∈ U, (1+f r)) * (1-D)) := by
@@ -1121,18 +1116,18 @@ theorem allowed_of_good {q : ℕ} (hp : q.Prime) (hq : 2000 < q)
     (h3 : q%3=1) (h5 : ¬5∣q+1) (h7 : ¬7∣q+1) (h31 : ¬31∣q+1)
     (h223 : ¬223∣q+1) : allowed q = true := by
   have hc : q.Coprime wheel := hp.coprime_iff_not_dvd.mpr fun h =>
-    (Nat.not_le.mpr hq) (hp.dvd_factorial.mp (h.trans wheel_dvd_factorial))
-  simp only [allowed,Bool.and_eq_true,bne_iff_ne,beq_iff_eq]
-  exact ⟨⟨⟨⟨⟨h3,fun h => h5 (Nat.dvd_of_mod_eq_zero h)⟩,
-    fun h => h7 (Nat.dvd_of_mod_eq_zero h)⟩,fun h => h31 (Nat.dvd_of_mod_eq_zero h)⟩,
-    fun h => h223 (Nat.dvd_of_mod_eq_zero h)⟩,hc⟩
+    (xy.mpr hq) (hp.dvd_factorial.mp (h.trans wheel_dvd_factorial))
+  simp only [allowed,ze,bne_iff_ne,beq_iff_eq]
+  exact ⟨⟨⟨⟨⟨h3,fun h => h5 (x6 h)⟩,
+    fun h => h7 (x6 h)⟩,fun h => h31 (x6 h)⟩,
+    fun h => h223 (x6 h)⟩,hc⟩
 
 theorem allowed_mod_three {q : ℕ} (h : allowed q = true) : q % 3 = 1 := by
-  simp only [allowed,Bool.and_eq_true,bne_iff_ne,beq_iff_eq] at h
+  simp only [allowed,ze,bne_iff_ne,beq_iff_eq] at h
   exact h.1.1.1.1.1
 
 theorem allowed_coprime {q : ℕ} (h : allowed q = true) : q.Coprime wheel := by
-  simp only [allowed,Bool.and_eq_true,bne_iff_ne,beq_iff_eq] at h
+  simp only [allowed,ze,bne_iff_ne,beq_iff_eq] at h
   exact h.2
 
 theorem maxLevels_le {f : ℕ → ℕ} {n m : ℕ} (h : ∀ k, 1 ≤ k → k ≤ n → f k ≤ m) :
@@ -1172,9 +1167,9 @@ theorem cap_bounds (depth p : ℕ) : scale ≤ cap depth p ∧ cap depth p ≤ 2
           intro k hk _
           split
           · apply ceilingQuotient_le (by positivity)
-            exact (ih _).2.trans (Nat.mul_le_mul_right scale (Nat.pow_le_pow_right (show 0 < (2:ℕ) by decide) hk))
+            exact (ih _).2.trans (z7 scale (z8 (show 0 < (2:ℕ) by decide) hk))
           · omega
-        exact (Nat.add_le_add_left (max_le hb (maxLevels_le hc)) _).trans (by omega)
+        exact (xe (max_le hb (maxLevels_le hc)) _).trans (by omega)
 
 end E1052ThickFiber
 
@@ -1187,14 +1182,14 @@ def FiberEdge (p q : ℕ) : Prop :=
 
 theorem edge_of_selected_info {p q : ℕ} (hq : allowed q=true)
     (h : ∃ m : ℕ, 2 ≤ m ∧ q+1=m*p ∧
-      (2048 ≤ m ∨ ∃ k ∈ Finset.Icc 1 10, m=2^k)) : FiberEdge p q := by
+      (2048 ≤ m ∨ ∃ k ∈ qf 1 10, m=2^k)) : FiberEdge p q := by
   obtain ⟨m,hm,he,hmul⟩ := h
   refine ⟨hq,m,hm,he,?_⟩
   rcases hmul with large | ⟨k,hk,rfl⟩
   · exact Or.inl (by omega)
   · by_cases h8 : k≤8
-    · exact Or.inr ⟨k,(Finset.mem_Icc.mp hk).1,h8,rfl⟩
-    · exact Or.inl (Nat.pow_le_pow_right (by decide : 0 < (2:ℕ)) (by omega : 9≤k))
+    · exact Or.inr ⟨k,(qx.mp hk).1,h8,rfl⟩
+    · exact Or.inl (z8 (by decide : 0 < (2:ℕ)) (by omega : 9≤k))
 
 theorem coefficient_paid {d p q m : ℕ} (hm : 2 ≤ m) (hrel : q+1=m*p)
     (hcase : 512 ≤ m ∨ ∃ k, 1 ≤ k ∧ k ≤ 8 ∧ m=2^k) (hq : allowed q = true) :
@@ -1202,31 +1197,31 @@ theorem coefficient_paid {d p q m : ℕ} (hm : 2 ≤ m) (hrel : q+1=m*p)
   have h2 := (cap_bounds d q).2
   rw [cap]
   split
-  · have h' : cap d q ≤ m*scale := h2.trans (Nat.mul_le_mul_right scale hm)
-    rw [show 2*scale = scale+scale by omega,Nat.mul_add]
+  · have h' : cap d q ≤ m*scale := h2.trans (z7 scale hm)
+    rw [show 2*scale = scale+scale by omega,j5]
     omega
-  · rw [Nat.mul_add]
-    apply Nat.add_le_add_left
+  · rw [j5]
+    apply xe
     rcases hcase with hlarge | ⟨k,hk,hk8,rfl⟩
-    · apply le_trans _ (Nat.mul_le_mul_left m (le_max_left _ _))
-      have hmul := Nat.mul_le_mul_right (2*scale/512) hlarge
+    · apply le_trans _ (zw m (le_max_left _ _))
+      have hmul := z7 (2*scale/512) hlarge
       exact le_trans h2 (le_trans (by decide : 2*scale ≤ 512*(2*scale/512)) hmul)
     · have hval : 2^k*p-1=q := by omega
       have hmax := @le_maxLevels (fun j =>
         if allowed (2^j*p-1) then ceilingQuotient (cap d (2^j*p-1)) (2^j) else 0) k 8 hk hk8
       simp only [hval,hq,if_true] at hmax
       exact (le_mul_ceilingQuotient (by positivity : 0 < 2^k)).trans
-        (Nat.mul_le_mul_left _ (hmax.trans (le_max_right _ _)))
+        (zw _ (hmax.trans (le_max_right _ _)))
 
 theorem cap_path {r : ℕ} {xs : List ℕ} (depth : ℕ) (hr : 2 ≤ r)
-    (hedges : List.IsChain FiberEdge (r::xs)) :
+    (hedges : zf FiberEdge (r::xs)) :
     E1052ThickPaths.pathAbundance r xs ≤
       1+((cap depth r:ℕ):ℚ)/(scale:ℚ)/((r:ℚ)-1) := by
-  have hgeo : List.IsChain (fun p q : ℕ => 2*p≤q+1) (r::xs) := by
+  have hgeo : zf (fun p q : ℕ => 2*p≤q+1) (r::xs) := by
     apply hedges.imp
     intro p q e
     obtain ⟨m,hm,he,_⟩ := e.2
-    exact he ▸ Nat.mul_le_mul_right p hm
+    exact he ▸ z7 p hm
   have fallback := E1052ThickPaths.geometry_cap hr hgeo
   have hs : 0 < (scale:ℚ) := by decide
   have hrq : (2:ℚ) ≤ r := by exact_mod_cast hr
@@ -1239,19 +1234,19 @@ theorem cap_path {r : ℕ} {xs : List ℕ} (depth : ℕ) (hr : 2 ≤ r)
     cases xs with
     | nil =>
       have hc : (scale:ℚ) ≤ cap (d+1) r := by exact_mod_cast (cap_bounds (d+1) r).1
-      simp only [E1052ThickPaths.pathAbundance,List.map_cons,List.map_nil,List.prod_cons,
+      simp only [E1052ThickPaths.pathAbundance,z4,z5,xb,
         List.prod_nil,mul_one]
       apply add_le_add_right
       have hA : 1 ≤ ((cap (d+1) r:ℕ):ℚ)/scale := (one_le_div hs).mpr hc
       apply le_trans _ (div_le_div_of_nonneg_right hA hrn.le)
       exact one_div_le_one_div_of_le hrn (by linarith)
     | cons q ys =>
-      have he := (List.isChain_cons_cons.mp hedges).1
-      have tail := (List.isChain_cons_cons.mp hedges).2
+      have he := (zd.mp hedges).1
+      have tail := (zd.mp hedges).2
       obtain ⟨m,hm,hrel,hcase⟩ := he.2
       have hq : 2 ≤ q := by nlinarith
       have ti := ih hq tail
-      have htailgeo := (List.isChain_cons_cons.mp hgeo).2
+      have htailgeo := (zd.mp hgeo).2
       have hq1 : 0 < (q:ℚ)-1 := by
         have hh : (2:ℚ) ≤ q := by exact_mod_cast hq
         linarith
@@ -1266,7 +1261,7 @@ theorem cap_path {r : ℕ} {xs : List ℕ} (depth : ℕ) (hr : 2 ≤ r)
         field_simp [ne_of_gt hs,ne_of_gt hm']
         nlinarith only [hp']
       dsimp only [E1052ThickPaths.pathAbundance] at ti ⊢
-      rw [List.map_cons,List.prod_cons]
+      rw [z4,xb]
       exact (mul_le_mul_of_nonneg_left ti (by positivity)).trans
         (st.trans (add_le_add_right (div_le_div_of_nonneg_right hx hrn.le) _))
 
@@ -1278,7 +1273,7 @@ namespace E1052ThickFiber
 open scoped BigOperators
 
 theorem sumLevels_icc (f : ℕ → ℕ) (n : ℕ) :
-    sumLevels f n = ∑ k ∈ Finset.Icc 1 n, f k := by
+    sumLevels f n = ∑ k ∈ qf 1 n, f k := by
   induction n with
   | zero => simp [sumLevels]
   | succ n ih => rw [sumLevels,ih,Finset.sum_Icc_succ_top (by omega)]
@@ -1296,26 +1291,26 @@ theorem coefficient_sum {z : ℕ} {K : Finset ℕ}
   have ht : (∑ k ∈ K.filter (fun k => 10<k),w k) ≤ (2:ℚ)/2^10 := by
     calc
       _ ≤ ∑ k ∈ K.filter (fun k => 10<k), 2*(1/(2:ℚ)^k) := by
-        apply Finset.sum_le_sum
+        apply z9
         intro k _
         have hc : ((cap 5 (2^k*z-1):ℕ):ℚ)/scale ≤ 2 := (div_le_iff₀ hs).mpr
           (by exact_mod_cast (cap_bounds 5 (2^k*z-1)).2)
         rw [mul_one_div]
         exact div_le_div_of_nonneg_right hc (by positivity : 0 ≤ (2:ℚ)^k)
-      _ = 2 * ∑ k ∈ K.filter (fun k => 10<k), 1/(2:ℚ)^k := (Finset.mul_sum _ _ _).symm
+      _ = 2 * ∑ k ∈ K.filter (fun k => 10<k), 1/(2:ℚ)^k := (zi _ _ _).symm
       _ ≤ 2*(1/2^10) :=
         mul_le_mul_of_nonneg_left (E1052ThickFibers.dyadic_tail (K:=K) 10) (by norm_num : 0≤(2:ℚ))
       _ = 2/2^10 := by norm_num
-  have hm : (K.filter fun k => ¬10<k) ⊆ Finset.Icc 1 10 := by
+  have hm : (K.filter fun k => ¬10<k) ⊆ qf 1 10 := by
     intro k hk
-    obtain ⟨h'k,hnot⟩ := Finset.mem_filter.mp hk
-    exact Finset.mem_Icc.mpr ⟨(hK k h'k).1,by omega⟩
+    obtain ⟨h'k,hnot⟩ := z0.mp hk
+    exact qx.mpr ⟨(hK k h'k).1,by omega⟩
   have hhead : (∑ k ∈ K.filter (fun k => ¬10<k),w k) ≤ (sumLevels f 10 : ℕ)/ (scale:ℚ) := by
     calc
       _ ≤ ∑ k ∈ K.filter (fun k => ¬10<k),(f k:ℚ)/scale := by
-        apply Finset.sum_le_sum
+        apply z9
         intro k hk
-        have ha := (hK k (Finset.mem_filter.mp hk).1).2
+        have ha := (hK k (z0.mp hk).1).2
         simp only [w,f,ha,if_true]
         rw [div_right_comm]
         apply div_le_div_of_nonneg_right _ hs.le
@@ -1323,13 +1318,12 @@ theorem coefficient_sum {z : ℕ} {K : Finset ℕ}
         have hx : ((cap 5 (2^k*z-1):ℕ):ℚ) ≤ (2:ℚ)^k*(ceilingQuotient (cap 5 (2^k*z-1)) (2^k):ℚ) := by
           exact_mod_cast @le_mul_ceilingQuotient (cap 5 (2^k*z-1)) (2^k) (by positivity)
         exact hx.trans_eq (mul_comm _ _)
-      _ ≤ ∑ k ∈ Finset.Icc 1 10,(f k:ℚ)/scale :=
-        Finset.sum_le_sum_of_subset_of_nonneg hm fun k _ _ => by positivity
+      _ ≤ ∑ k ∈ qf 1 10,(f k:ℚ)/scale := z6 hm fun k _ _ => by positivity
       _ = (sumLevels f 10 : ℕ)/(scale:ℚ) := by
         rw [sumLevels_icc, Nat.cast_sum]
         simp_rw [div_eq_mul_inv]
-        rw [Finset.sum_mul]
-  rw [← Finset.sum_filter_add_sum_filter_not K (fun k => 10<k) w]
+        rw [x5]
+  rw [← zb K (fun k => 10<k) w]
   apply (add_le_add ht hhead).trans
   rw [Nat.cast_add,add_div]
   norm_num [scale]
@@ -1341,13 +1335,13 @@ namespace E1052ThickFiber
 
 theorem ceilingQuotient_mono {a b d : ℕ} (h : a ≤ b) :
     ceilingQuotient a d ≤ ceilingQuotient b d :=
-  Nat.div_le_div_right (Nat.sub_le_sub_right (Nat.add_le_add_right h _) _)
+  Nat.div_le_div_right (Nat.sub_le_sub_right (q6 h _) _)
 
 theorem sumLevels_le {f g : ℕ → ℕ} {n : ℕ}
     (h : ∀ k, 1 ≤ k → k ≤ n → f k ≤ g k) : sumLevels f n ≤ sumLevels g n := by
   induction n with
   | zero => rfl
-  | succ n ih => exact Nat.add_le_add (ih fun k hk hku => h k hk (by omega)) (h _ (by omega) le_rfl)
+  | succ n ih => exact js (ih fun k hk hku => h k hk (by omega)) (h _ (by omega) le_rfl)
 
 theorem shift_mod (z k : ℕ) (hz : 0 < z) :
     (2^k*z-1)%3 = (2^k*(z%3)+2)%3 := by
@@ -1355,12 +1349,12 @@ theorem shift_mod (z k : ℕ) (hz : 0 < z) :
   have he : 2^k*z-1+3 = 2^k*z+2 := by omega
   calc
     _ = (2^k*z+2)%3 := by omega
-    _ = _ := by simp [Nat.add_mod,Nat.mul_mod]
+    _ = _ := by simp [Nat.add_mod,x3]
 
 theorem cap_no_double {p d : ℕ} (hp : p ≤ 2^54) (h2 : allowed (2*p-1) = false)
     (h4 : allowed (4*p-1) = false) : cap (d+1) p ≤ scale+(scale/4) := by
   rw [cap,if_neg (by omega)]
-  apply Nat.add_le_add_left
+  apply xe
   apply max_le (by decide)
   apply maxLevels_le
   intro k hk _
@@ -1373,8 +1367,8 @@ theorem cap_no_double {p d : ℕ} (hp : p ≤ 2^54) (h2 : allowed (2*p-1) = fals
   dsimp only
   split
   · apply ceilingQuotient_le (by positivity)
-    have hge : 8 ≤ 2^k := Nat.pow_le_pow_right (by decide : 0 < (2:ℕ)) (by omega : 3≤k)
-    exact (cap_bounds _ _).2.trans ((by decide : 2*scale ≤ 8*(scale/4)).trans (Nat.mul_le_mul_right _ hge))
+    have hge : 8 ≤ 2^k := z8 (by decide : 0 < (2:ℕ)) (by omega : 3≤k)
+    exact (cap_bounds _ _).2.trans ((by decide : 2*scale ≤ 8*(scale/4)).trans (z7 _ hge))
   · omega
 
 def residueTerm (r first k : ℕ) : ℕ :=
@@ -1386,7 +1380,7 @@ theorem weight_template {z r first : ℕ}
     (hz : 0 < z) (hr : z%3=r)
     (h1 : (if allowed (2*z-1) then ceilingQuotient (cap 5 (2*z-1)) 2 else 0) ≤ first) :
     primeWeight z ≤ 2*scale/1024 + sumLevels (residueTerm r first) 10 := by
-  apply Nat.add_le_add_left
+  apply xe
   apply sumLevels_le
   intro k hk hku
   unfold residueTerm
@@ -1418,17 +1412,17 @@ theorem triple_from_large {z : ℕ} (hzlo : 5777 ≤ z) (hzhi : z ≤ 2000000)
     · exact ceilingQuotient_le (by decide) (cap_bounds _ _).2
     · omega
   have hrem : z%3=1 := by
-    have hr := Nat.mod_lt z (by decide : 0 < 3)
+    have hr := xq z (by decide : 0 < 3)
     by_contra hh
     rcases (show z%3=0 ∨ z%3=2 by omega) with h | h
-    · exact (Nat.not_le.mpr hw) ((weight_template hz h hbase).trans (by decide))
-    · exact (Nat.not_le.mpr hw) ((weight_template hz h hbase).trans (by decide))
+    · exact (xy.mpr hw) ((weight_template hz h hbase).trans (by decide))
+    · exact (xy.mpr hw) ((weight_template hz h hbase).trans (by decide))
   have hfirst : allowed (2*z-1)=true := by
     cases h : allowed (2*z-1) with
     | true => rfl
     | false =>
       have h1 : (if allowed (2*z-1) then ceilingQuotient (cap 5 (2*z-1)) 2 else 0) ≤ 0 := by simp [h]
-      exact ((Nat.not_le.mpr hw) ((weight_template hz hrem h1).trans (by decide))).elim
+      exact ((xy.mpr hw) ((weight_template hz hrem h1).trans (by decide))).elim
   refine ⟨hrem,hfirst,?_⟩
   cases hd : allowed (4*z-3) with
   | true => rfl
@@ -1447,7 +1441,7 @@ theorem triple_from_large {z : ℕ} (hzlo : 5777 ≤ z) (hzhi : z ≤ 2000000)
     have h1 : (if allowed (2*z-1) then ceilingQuotient (cap 5 (2*z-1)) 2 else 0) ≤ 5*scale/8 := by
       rw [if_pos hfirst]
       exact ceilingQuotient_le (by decide) (hb.trans (by decide))
-    exact ((Nat.not_le.mpr hw) ((weight_template hz hrem h1).trans (by decide))).elim
+    exact ((xy.mpr hw) ((weight_template hz hrem h1).trans (by decide))).elim
 
 end E1052ThickFiber
 
@@ -1496,7 +1490,7 @@ theorem rangeCheck_pointwise {f : ℕ → Bool} {start len : ℕ}
   induction len with
   | zero => omega
   | succ len ih =>
-    simp only [rangeCheck, Bool.and_eq_true] at h
+    simp only [rangeCheck, ze] at h
     intro x hlo hhi
     by_cases he : x=start+len
     · simpa only [he] using h.1
@@ -1517,10 +1511,10 @@ theorem localBounds_by_ranges {z : ℕ} (hp : z.Prime) (hlo : 5777 ≤ z)
   by_cases small : primeWeight z ≤ scale
   · exact localBounds_of_small small
   obtain ⟨hz3,hd1,hd2⟩ := triple_from_large hlo hhi (by omega)
-  have ho := Nat.odd_iff.mp (hp.odd_of_ne_two (by omega))
+  have ho := xi.mp (hp.odd_of_ne_two (by omega))
   obtain ⟨x,hx⟩ : ∃ x, z=6*x+1 := ⟨z/6,by omega⟩
   have hc : z.Coprime wheel := hp.coprime_iff_not_dvd.mpr fun h =>
-    (Nat.not_le.mpr (by omega : 2000 < z)) (hp.dvd_factorial.mp (h.trans wheel_dvd_factorial))
+    (xy.mpr (by omega : 2000 < z)) (hp.dvd_factorial.mp (h.trans wheel_dvd_factorial))
   have hcoprime : z.gcd wheel = 1 := hc
   have he₁ : 12*x+1 = 2*z-1 := by omega
   have he₂ : 24*x+1 = 4*z-3 := by omega
@@ -2863,9 +2857,9 @@ theorem weight_212851 : primeWeight 212851 ≤ 4802900 := by decide
 theorem weight_reserved {z : ℕ} (hp : z.Prime) (hlo : 36724≤z) (hhi : z≤2000000) (hn0 : z≠212851) :
     (primeWeight z:ℚ)/scale ≤ 1059/1000 + (2000/10^10:ℚ)*z := by
   have h := weight_at_prime hp (by omega) hhi
-  simp only [localBounds,Bool.and_eq_true] at h
+  simp only [localBounds,ze] at h
   have hc := h.1.1.2
-  simp only [Bool.or_eq_true,beq_iff_eq,decide_eq_true_eq] at hc
+  simp only [xt,beq_iff_eq,decide_eq_true_eq] at hc
   have hnot : ¬z<36724 := by omega
   have comp : linearComparison (primeWeight z) z 1059 2000 = true := by tauto
   exact linearComparison_rat comp
@@ -2873,18 +2867,18 @@ theorem weight_reserved {z : ℕ} (hp : z.Prime) (hlo : 36724≤z) (hhi : z≤20
 theorem weight_unreserved {z : ℕ} (hp : z.Prime) (hlo : 5777≤z) (hhi : z≤2000000) (hn0 : z≠6841) (hn1 : z≠10321) (hn2 : z≠35311) (hn3 : z≠212851) :
     (primeWeight z:ℚ)/scale ≤ 1098/1000 + (1500/10^10:ℚ)*z := by
   have h := weight_at_prime hp (by omega) hhi
-  simp only [localBounds,Bool.and_eq_true] at h
+  simp only [localBounds,ze] at h
   have hc := h.1.2
-  simp only [Bool.or_eq_true,beq_iff_eq,decide_eq_true_eq] at hc
+  simp only [xt,beq_iff_eq,decide_eq_true_eq] at hc
   have comp : linearComparison (primeWeight z) z 1098 1500 = true := by tauto
   exact linearComparison_rat comp
 
 theorem weight_many {z : ℕ} (hp : z.Prime) (hlo : 6302≤z) (hhi : z≤2000000) (hn0 : z≠6841) :
     (primeWeight z:ℚ)/scale ≤ 1123/1000 + (1800/10^10:ℚ)*z := by
   have h := weight_at_prime hp (by omega) hhi
-  simp only [localBounds,Bool.and_eq_true] at h
+  simp only [localBounds,ze] at h
   have hc := h.2
-  simp only [Bool.or_eq_true,beq_iff_eq,decide_eq_true_eq] at hc
+  simp only [xt,beq_iff_eq,decide_eq_true_eq] at hc
   have hnot : ¬z<6302 := by omega
   have comp : linearComparison (primeWeight z) z 1123 1800 = true := by tauto
   exact linearComparison_rat comp
@@ -2944,13 +2938,13 @@ private theorem terminal_data {P S : Finset ℕ} {q L : ℕ}
   change (oddPart q).primeFactors ⊆ S at hsub
   have hu0 := ho.pos
   have hu1 : 1 < oddPart q := by omega
-  have hp := Nat.minFac_prime hN
-  have hd := Nat.minFac_dvd (oddPart q)
-  have huf := (hFloor _ (hsub (Nat.mem_primeFactors.mpr ⟨hp,hd,hu0.ne'⟩))).trans
-    (Nat.le_of_dvd hu0 hd)
+  have hp := xd hN
+  have hd := xa (oddPart q)
+  have huf := (hFloor _ (hsub (zr.mpr ⟨hp,hd,hu0.ne'⟩))).trans
+    (zn hu0 hd)
   refine ⟨⟨hk,he⟩,⟨hu1,hsub⟩,?_⟩
   rw [he]
-  exact Nat.mul_le_mul (by simpa using Nat.pow_le_pow_right (by decide : 0 < (2:ℕ)) hk) huf
+  exact qv (by simpa using z8 (by decide : 0 < (2:ℕ)) hk) huf
 
 private theorem path_edges {P S : Finset ℕ}
     (hP : ∀ q ∈ P, q.Prime ∧ q ≠ 2)
@@ -2958,19 +2952,19 @@ private theorem path_edges {P S : Finset ℕ}
     (hUnique : ∀ r ∈ P, ∀ p ∈ P, ∀ q ∈ P, r ∣ p+1 → r ∣ q+1 → p=q)
     (hCover : ∀ q ∈ P, ∀ r : ℕ, r.Prime → r ≠ 2 → r ∣ q+1 → r ∈ P ∨ r ∈ S)
     (hFloor : ∀ z ∈ S, 2048 ≤ z) {r : ℕ} {xs : List ℕ}
-    (hr : 2048 ≤ r) (hC : List.IsChain (LeastChild P) (r::xs))
-    (hmem : ∀ q ∈ r::xs, q ∈ P) : List.IsChain FiberEdge (r::xs) := by
+    (hr : 2048 ≤ r) (hC : zf (LeastChild P) (r::xs))
+    (hmem : ∀ q ∈ r::xs, q ∈ P) : zf FiberEdge (r::xs) := by
   induction xs generalizing r with
   | nil => exact .singleton _
   | cons q ys ih =>
-    obtain ⟨he,hT⟩ := List.isChain_cons_cons.mp hC
+    obtain ⟨he,hT⟩ := zd.mp hC
     have hrP := hmem r (by simp)
     have hqP := hmem q (by simp)
     have hg := child_growth hP hrP hqP he.1
     have ha := allowed_large hP hKnown hUnique hqP (by omega)
     refine .cons_cons (edge_of_selected_info ha
       (selected_multiplier hP hFloor hrP hqP hr he (hCover q hqP))) ?_
-    exact ih (by omega) hT (fun p hp => hmem p (List.mem_cons_of_mem _ hp))
+    exact ih (by omega) hT (fun p hp => hmem p (zt _ hp))
 
 theorem path_le {P S : Finset ℕ} {L : ℕ}
     (hP : ∀ q ∈ P, q.Prime ∧ q ≠ 2)
@@ -2979,7 +2973,7 @@ theorem path_le {P S : Finset ℕ} {L : ℕ}
     (hCover : ∀ q ∈ P, ∀ z : ℕ, z.Prime → z ≠ 2 → z ∣ q+1 → z ∈ P ∨ z ∈ S)
     (hL : 5777 ≤ L) (hFloor : ∀ z ∈ S, L ≤ z)
     (r : ℕ) (hr : r ∈ P) (hT : Terminal P r) (hN : oddPart r ≠ 1)
-    (xs : List ℕ) (hC : List.IsChain (LeastChild P) (r::xs))
+    (xs : List ℕ) (hC : zf (LeastChild P) (r::xs))
     (hmem : ∀ q ∈ r::xs, q ∈ P) :
     pathAbundance r xs ≤ 1+increment r := by
   have hr2 := (hP r hr).1.two_le
@@ -2989,7 +2983,7 @@ theorem path_le {P S : Finset ℕ} {L : ℕ}
       (fun z hz => (by omega : 2048 ≤ L).trans (hFloor z hz))
       (by omega : 2048 ≤ r) hC hmem
     simpa only [increment,coefficient,if_pos hfit] using cap_path 5 hr2 he
-  · have hx : List.IsChain (fun p q : ℕ => 2*p≤q+1) (r::xs) :=
+  · have hx : zf (fun p q : ℕ => 2*p≤q+1) (r::xs) :=
       hC.imp_of_mem_imp fun p q hp hq he => child_growth hP (hmem p hp) (hmem q hq) he.1
     simpa only [increment,coefficient,if_neg hfit] using geometry_cap hr2 hx
 
@@ -3007,8 +3001,8 @@ private theorem prime_increment_sum {S T : Finset ℕ} {L : ℕ}
   let K := (T.filter fun q => oddPart q=z).image exponent
   have hK (k : ℕ) (hk : k ∈ K) :
       ∃ q ∈ T, k=exponent q ∧ oddPart q=z ∧ 1≤k ∧ 2^k*z-1=q := by
-    obtain ⟨q,hq,rfl⟩ := Finset.mem_image.mp hk
-    obtain ⟨hqT,hqz⟩ := Finset.mem_filter.mp hq
+    obtain ⟨q,hq,rfl⟩ := zk.mp hk
+    obtain ⟨hqT,hqz⟩ := z0.mp hq
     refine ⟨q,hqT,rfl,hqz,(hrep q hqT).1,?_⟩
     have he := (hrep q hqT).2
     rw [hqz] at he
@@ -3018,7 +3012,7 @@ private theorem prime_increment_sum {S T : Finset ℕ} {L : ℕ}
   · rw [weight,if_pos hsmall]
     calc
       _ = ∑ k ∈ K, (cap 5 (2^k*z-1):ℚ)/scale/(2:ℚ)^k := by
-        apply Finset.sum_congr rfl
+        apply zj rfl
         intro k hk
         obtain ⟨q,hq,_,hqz,_,he⟩ := hK k hk
         have hfit : (oddPart q).Prime ∧ oddPart q ≤ 2000000 :=
@@ -3030,7 +3024,7 @@ private theorem prime_increment_sum {S T : Finset ℕ} {L : ℕ}
   · rw [weight,if_neg hsmall]
     calc
       _ = ∑ k ∈ K, (2:ℚ)/2^k := by
-        apply Finset.sum_congr rfl
+        apply zj rfl
         intro k hk
         obtain ⟨q,_,_,hqz,_,he⟩ := hK k hk
         rw [he,coefficient,if_neg (fun h => hsmall (by simpa only [hqz] using h.2))]
@@ -3059,12 +3053,12 @@ theorem terminal_sum_le {P S T : Finset ℕ} {L : ℕ} {B : ℚ}
     exact allowed_large hP hKnown hUnique (hTP hq) (by omega)
   let Tp := T.filter fun q => (oddPart q).Prime
   let Tc := T.filter fun q => ¬(oddPart q).Prime
-  have hTp (q : ℕ) (hq : q ∈ Tp) : q ∈ T ∧ (oddPart q).Prime := Finset.mem_filter.mp hq
-  have hTc (q : ℕ) (hq : q ∈ Tc) : q ∈ T ∧ ¬(oddPart q).Prime := Finset.mem_filter.mp hq
+  have hTp (q : ℕ) (hq : q ∈ Tp) : q ∈ T ∧ (oddPart q).Prime := z0.mp hq
+  have hTc (q : ℕ) (hq : q ∈ Tc) : q ∈ T ∧ ¬(oddPart q).Prime := z0.mp hq
   have hL2 : 2 ≤ L := by omega
   have hp := prime_increment_sum (T := Tp) hL2 hFloor
     (fun q hq => (hinfo q (hTp q hq).1).2.1.2
-      (Nat.mem_primeFactors.mpr ⟨(hTp q hq).2,dvd_refl _,(hTp q hq).2.ne_zero⟩))
+      (zr.mpr ⟨(hTp q hq).2,dvd_refl _,(hTp q hq).2.ne_zero⟩))
     (fun q hq => (hinfo q (hTp q hq).1).1)
     (fun q hq => (hTp q hq).2) (fun q hq => hallow q (hTp q hq).1)
   have hc := E1052ThickFibers.sum_composite_terminal_increments (T := Tc)
@@ -3073,12 +3067,12 @@ theorem terminal_sum_le {P S T : Finset ℕ} {L : ℕ} {B : ℚ}
     (fun q hq => ⟨(hinfo q (hTc q hq).1).2.1.1,(hTc q hq).2,(hinfo q (hTc q hq).1).2.1.2⟩)
     (fun q hq => allowed_mod_three (hallow q (hTc q hq).1))
   have hcEq : (∑ q ∈ Tc, increment q) = ∑ q ∈ Tc,2/((q:ℚ)-1) := by
-    apply Finset.sum_congr rfl
+    apply zj rfl
     intro q hq
     rw [increment,coefficient,if_neg (fun h => (hTc q hq).2 h.1)]
   calc
     _ = (∑ q ∈ Tp,increment q)+(∑ q ∈ Tc,increment q) :=
-      (Finset.sum_filter_add_sum_filter_not T (fun q => (oddPart q).Prime) increment).symm
+      (zb T (fun q => (oddPart q).Prime) increment).symm
     _ ≤ ((L:ℚ)/((L:ℚ)-1))*(∑ z ∈ S,weight z/(z:ℚ)) +
         ((L:ℚ)/((L:ℚ)-1))*(4/3)*(B^2/(1-B)) :=
       add_le_add hp (hcEq.trans_le hc)
@@ -3103,7 +3097,7 @@ private theorem closed_check {u : ℕ} (hu : u = 1 ∨ u ∈ support) :
     u ∉ consumed → ∀ k : Fin 15, let q := 2 ^ k.val * u - 1
       1899 ≤ q → q < 24159 → q.Prime → q ∈ support := by
   intro hUsed k
-  simp only [support, known, Finset.mem_insert, Finset.mem_singleton] at hu
+  simp only [support, known, zc, za] at hu
   rcases hu with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     try norm_num [consumed] at hUsed
   all_goals
@@ -3126,31 +3120,31 @@ theorem small_support (P S : Finset ℕ) (L : ℕ)
     · exact known_subset_support (hGap p hp hlow)
     let k := (p + 1).factorization 2
     let u := ordCompl[2] (p + 1)
-    have hdecomp : 2 ^ k * u = p + 1 := Nat.ordProj_mul_ordCompl_eq_self _ _
-    have huPos : 0 < u := Nat.ordCompl_pos _ (by omega)
-    have huDvd : u ∣ p + 1 := Nat.ordCompl_dvd _ _
-    have huOdd : ¬ 2 ∣ u := Nat.not_dvd_ordCompl Nat.prime_two (by omega)
+    have hdecomp : 2 ^ k * u = p + 1 := zv _ _
+    have huPos : 0 < u := jm _ (by omega)
+    have huDvd : u ∣ p + 1 := xx _ _
+    have huOdd : ¬ 2 ∣ u := j8 zg (by omega)
     have hpOdd := (hPrime p hp).1.odd_of_ne_two (hPrime p hp).2
     have hTwo : 2 ∣ p + 1 := by
-      have := Nat.odd_iff.mp hpOdd
+      have := xi.mp hpOdd
       omega
-    have hkPos : 0 < k := Nat.prime_two.factorization_pos_of_dvd (by omega) hTwo
+    have hkPos : 0 < k := zg.factorization_pos_of_dvd (by omega) hTwo
     have huSmall : 2 * u ≤ p + 1 := by
       have hpw : 2 ≤ 2 ^ k := by
-        simpa using Nat.pow_le_pow_right (n := 2) (by decide) (show 1 ≤ k by omega)
+        simpa using z8 (n := 2) (by decide) (show 1 ≤ k by omega)
       calc
-        2 * u ≤ 2 ^ k * u := Nat.mul_le_mul_right _ hpw
+        2 * u ≤ 2 ^ k * u := z7 _ hpw
         _ = p + 1 := hdecomp
     have hPowBound : k < 15 := by
       by_contra! hk
-      have hpw := Nat.pow_le_pow_right (n := 2) (by decide) hk
+      have hpw := z8 (n := 2) (by decide) hk
       have hle : 2 ^ k ≤ 2 ^ k * u := by
-        simpa using Nat.mul_le_mul_left (2 ^ k) (show 1 ≤ u by omega)
+        simpa using zw (2 ^ k) (show 1 ≤ u by omega)
       norm_num at hpw
       omega
     have hDivisor (r : ℕ) (hr : r.Prime) (hrDvd : r ∣ u) :
         r ∈ P ∧ (r = 19 ∨ 991 ≤ r) := by
-      have hrLe := Nat.le_of_dvd huPos hrDvd
+      have hrLe := zn huPos hrDvd
       have hrDvdP := hrDvd.trans huDvd
       rcases hSource p hp r hr hrDvdP with he | hrP | hrS
       · exact (huOdd (he ▸ hrDvd)).elim
@@ -3167,17 +3161,17 @@ theorem small_support (P S : Finset ℕ) (L : ℕ)
     have huSupport : u = 1 ∨ u ∈ support := by
       by_cases hu1 : u = 1
       · exact Or.inl hu1
-      obtain ⟨r, hr, hrDvd⟩ := Nat.exists_prime_and_dvd hu1
+      obtain ⟨r, hr, hrDvd⟩ := xg hu1
       have hrFacts := hDivisor r hr hrDvd
-      have hrLe := Nat.le_of_dvd huPos hrDvd
+      have hrLe := zn huPos hrDvd
       have hrEq : u = r := by
         obtain ⟨v, hv⟩ := hrDvd
         by_cases hv1 : v = 1
         · simpa [hv1] using hv
-        obtain ⟨s, hs, hsDvd⟩ := Nat.exists_prime_and_dvd hv1
+        obtain ⟨s, hs, hsDvd⟩ := xg hv1
         have hrsDvd : r * s ∣ u := by
           obtain ⟨w, hw⟩ := hsDvd
-          exact ⟨w, by rw [hv, hw, Nat.mul_assoc]⟩
+          exact ⟨w, by rw [hv, hw, qd]⟩
         have hsFacts := hDivisor s hs ((dvd_mul_left s r).trans hrsDvd)
         have hrsNe : r ≠ s := by
           intro he
@@ -3188,10 +3182,10 @@ theorem small_support (P S : Finset ℕ) (L : ℕ)
           · rcases hsFacts.2 with he' | hsBig
             · omega
             · rw [he]
-              exact Nat.mul_le_mul_left 19 hsBig
+              exact zw 19 hsBig
           · have hsSmall : 19 ≤ s := by omega
-            exact Nat.mul_le_mul hrBig hsSmall
-        have hrsLe := Nat.le_of_dvd huPos hrsDvd
+            exact qv hrBig hsSmall
+        have hrsLe := zn huPos hrsDvd
         omega
       right
       rw [hrEq]
@@ -3199,7 +3193,7 @@ theorem small_support (P S : Finset ℕ) (L : ℕ)
     have huNot : u ∉ consumed := fun hu => hConsumed p hp (by omega) u hu huDvd
     have hcert := closed_check huSupport huNot ⟨k, hPowBound⟩
     dsimp at hcert
-    rw [hdecomp, Nat.add_sub_cancel] at hcert
+    rw [hdecomp, xu] at hcert
     exact hcert (by omega) (by omega) (hPrime p hp).1
 
 end E1052ThickMersenne
@@ -3289,15 +3283,15 @@ def possible (q : ℕ) : Bool :=
 
 theorem possible_of_prime {q : ℕ} (hq : q.Prime) (hq7 : 7 < q)
     (hq3 : q % 3 = 1) : possible q = true := by
-  simp only [possible, Bool.and_eq_true, beq_iff_eq, hq3, true_and, List.all_eq_true]
+  simp only [possible, ze, beq_iff_eq, hq3, true_and, List.all_eq_true]
   intro b hb
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hb
+  simp only [z3, z2, or_false] at hb
   have hb0 : 0 < b := by omega
   have hbq : b < q := by omega
-  have hn : ¬ q ∣ b := fun hd => (not_le_of_gt hbq) (Nat.le_of_dvd hb0 hd)
-  have hm := Nat.ModEq.pow_card_sub_one_eq_one hq ((hq.coprime_iff_not_dvd.mpr hn).symm)
+  have hn : ¬ q ∣ b := fun hd => (not_le_of_gt hbq) (zn hb0 hd)
+  have hm := jj.pow_card_sub_one_eq_one hq ((hq.coprime_iff_not_dvd.mpr hn).symm)
   rw [powMod_spec _ _ _ _ _ Nat.lt_log2_self, one_mul]
-  simpa only [Nat.ModEq, Nat.mod_eq_of_lt hq.one_lt] using hm
+  simpa only [jj, Nat.mod_eq_of_lt hq.one_lt] using hm
 
 end E1052ThickMersenne
 
@@ -3355,7 +3349,7 @@ def cofactors : List ℕ := [1,991,1783,7927,8191,6841]
 
 def candidates (mode : Mode) (f : Flags) (p : ℕ) : List ℕ :=
   cofactors.flatMap fun u =>
-    (List.range 17).filterMap fun k =>
+    (jc 17).filterMap fun k =>
       let m := 2^k*u
       let q := m*p-1
       if cofactorOK mode f p u && decide (1 ≤ k ∧ m < 2*floor mode p) &&
@@ -3390,7 +3384,7 @@ private theorem mem_le_fold (b : ℚ) {x : ℚ} {xs : List ℚ} :
   induction xs with
   | nil => simp
   | cons y ys ih =>
-    simp only [List.mem_cons, List.foldr_cons]
+    simp only [z3, List.foldr_cons]
     rintro (rfl | h)
     · exact le_max_left _ _
     · exact (ih h).trans (le_max_right _ _)
@@ -3442,20 +3436,19 @@ theorem beta_ge_one (mode : Mode) (f : Flags) (depth p : ℕ) (hp : 19 ≤ p) :
 
 theorem path_geometry {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     {p : ℕ} {xs : List ℕ}
-    (hC : List.IsChain (LeastChild P) (p::xs))
-    (hMem : ∀ q ∈ p::xs, q ∈ P) :
-    List.IsChain (fun c q : ℕ => 2*c ≤ q+1) (p::xs) := by
+    (hC : zf (LeastChild P) (p::xs))
+    (hMem : ∀ q ∈ p::xs, q ∈ P) : zf (fun c q : ℕ => 2*c ≤ q+1) (p::xs) := by
   induction xs generalizing p with
   | nil => simp
   | cons q xs ih =>
-    obtain ⟨hc,ht⟩ := List.isChain_cons_cons.mp hC
+    obtain ⟨hc,ht⟩ := zd.mp hC
     have hp := hP p (hMem p (by simp))
     have hq := hP q (hMem q (by simp))
     obtain ⟨m,hm,_,he⟩ := even_multiplier hp.1 hp.2 hq.1 hq.2 hc.1
-    apply List.isChain_cons_cons.mpr
-    refine ⟨?_, ih ht (fun z hz => hMem z (List.mem_cons_of_mem _ hz))⟩
+    apply zd.mpr
+    refine ⟨?_, ih ht (fun z hz => hMem z (zt _ hz))⟩
     rw [he]
-    exact Nat.mul_le_mul_right _ hm
+    exact z7 _ hm
 
 private theorem geometry_le_fallback {mode : Mode} {p q : ℕ} (hp : 19 ≤ p)
     (hlarge : 2*p*floor mode p ≤ q+1) :
@@ -3479,13 +3472,13 @@ private theorem next_unconsumed {p q : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
   · omega
   · omega
   · change p ∣ 2^5 at hDvd
-    exact hp2 (((Nat.dvd_prime Nat.prime_two).mp (hp.dvd_of_dvd_pow hDvd)).resolve_left
+    exact hp2 (((zo zg).mp (hp.dvd_of_dvd_pow hDvd)).resolve_left
       hp.ne_one)
   · change p ∣ 2^5*7 at hDvd
     rcases hp.dvd_mul.mp hDvd with h2 | h7
-    · exact hp2 (((Nat.dvd_prime Nat.prime_two).mp (hp.dvd_of_dvd_pow h2)).resolve_left
+    · exact hp2 (((zo zg).mp (hp.dvd_of_dvd_pow h2)).resolve_left
         hp.ne_one)
-    · have := ((Nat.dvd_prime (by norm_num : Nat.Prime 7)).mp h7).resolve_left hp.ne_one
+    · have := ((zo (by norm_num : z1 7)).mp h7).resolve_left hp.ne_one
       omega
 
 theorem beta_sound (mode : Mode) (f : Flags) {P : Finset ℕ}
@@ -3493,7 +3486,7 @@ theorem beta_sound (mode : Mode) (f : Flags) {P : Finset ℕ}
     (hroute : ∀ p ∈ P, ∀ q ∈ P, 19 ≤ p → p ∉ consumed →
       LeastChild P p q → routed mode f p q)
     (depth p : ℕ) (xs : List ℕ) (hp : 19 ≤ p) (hNo : p ∉ consumed)
-    (hC : List.IsChain (LeastChild P) (p::xs))
+    (hC : zf (LeastChild P) (p::xs))
     (hMem : ∀ q ∈ p::xs, q ∈ P) :
     pathAbundance p xs ≤ beta mode f p depth := by
   induction depth generalizing p xs with
@@ -3511,13 +3504,13 @@ theorem beta_sound (mode : Mode) (f : Flags) {P : Finset ℕ}
         · exact le_rfl
         · exact (fallback_ge_one mode hp).trans (base_le_fold _ _)
     | cons q xs =>
-      obtain ⟨hc,ht⟩ := List.isChain_cons_cons.mp hC
-      obtain ⟨hg,htg⟩ := List.isChain_cons_cons.mp (path_geometry hP hC hMem)
+      obtain ⟨hc,ht⟩ := zd.mp hC
+      obtain ⟨hg,htg⟩ := zd.mp (path_geometry hP hC hMem)
       have hpP := hMem p (by simp)
       have hqP := hMem q (by simp)
       have hqm : 19 ≤ q := by omega
       have hqn := next_unconsumed (hP p hpP).1 (hP p hpP).2 hp hc.1 hqm
-      have hrec := ih q xs hqm hqn ht (fun z hz => hMem z (List.mem_cons_of_mem _ hz))
+      have hrec := ih q xs hqm hqn ht (fun z hz => hMem z (zt _ hz))
       have hgeom := geometry_cap (by omega : 2 ≤ q) htg
       have hstep := hroute p hpP q hqP hp hNo hc
       unfold routed at hstep
@@ -3531,11 +3524,11 @@ theorem beta_sound (mode : Mode) (f : Flags) {P : Finset ℕ}
       | none =>
         simp only [hh] at hstep ⊢
         rw [hstep.1]
-        simp only [Bool.false_eq_true, if_false]
+        simp only [jg, if_false]
         rcases hstep.2 with hlarge | hlist
         · exact hgeom.trans ((geometry_le_fallback hp hlarge).trans (base_le_fold _ _))
         · exact (le_min hgeom hrec).trans
-            (mem_le_fold _ (List.mem_map.mpr ⟨q,hlist,rfl⟩))
+            (mem_le_fold _ (q0.mpr ⟨q,hlist,rfl⟩))
 
 end E1052ThickMersenne
 
@@ -3565,18 +3558,18 @@ private theorem forced_cases {f : Flags} {p q : ℕ} (h : forced f p = some q) :
   unfold forced at h
   split at h
   next h1 =>
-    simp only [Bool.and_eq_true, beq_iff_eq] at h1
-    exact Or.inl ⟨h1.1, (Option.some.inj h).symm, h1.2⟩
+    simp only [ze, beq_iff_eq] at h1
+    exact Or.inl ⟨h1.1, (qt h).symm, h1.2⟩
   next =>
     split at h
     next h2 =>
-      simp only [Bool.and_eq_true, beq_iff_eq] at h2
-      exact Or.inr (Or.inl ⟨h2.1, (Option.some.inj h).symm, h2.2⟩)
+      simp only [ze, beq_iff_eq] at h2
+      exact Or.inr (Or.inl ⟨h2.1, (qt h).symm, h2.2⟩)
     next =>
       split at h
       next h3 =>
-        simp only [Bool.and_eq_true, beq_iff_eq] at h3
-        exact Or.inr (Or.inr ⟨h3.1.1, (Option.some.inj h).symm, h3.1.2, h3.2⟩)
+        simp only [ze, beq_iff_eq] at h3
+        exact Or.inr (Or.inr ⟨h3.1.1, (qt h).symm, h3.1.2, h3.2⟩)
       next => cases h
 
 private theorem forced_realized {mode : Mode} {f : Flags} {P S : Finset ℕ}
@@ -3595,9 +3588,9 @@ private theorem least_binary {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p �
   · intro t ht hd
     rw [he] at hd
     rcases (hP t ht).1.dvd_mul.mp hd with h2 | h
-    · have ht2 := (Nat.dvd_prime Nat.prime_two).mp ((hP t ht).1.dvd_of_dvd_pow h2)
+    · have ht2 := (zo zg).mp ((hP t ht).1.dvd_of_dvd_pow h2)
       exact False.elim (ht2.elim (hP t ht).1.ne_one (hP t ht).2)
-    · exact le_of_eq (((Nat.dvd_prime (hP r hr).1).mp h).resolve_left
+    · exact le_of_eq (((zo (hP r hr).1).mp h).resolve_left
         (hP t ht).1.ne_one).symm
 
 private theorem least37657 {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2) :
@@ -3606,13 +3599,13 @@ private theorem least37657 {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠
   intro t ht hd
   change t ∣ 2*(19*991) at hd
   rcases (hP t ht).1.dvd_mul.mp hd with h2 | h
-  · exact False.elim (((Nat.dvd_prime Nat.prime_two).mp h2).elim
+  · exact False.elim (((zo zg).mp h2).elim
       (hP t ht).1.ne_one (hP t ht).2)
   rcases (hP t ht).1.dvd_mul.mp h with hl | hr
-  · have e := ((Nat.dvd_prime (by norm_num : Nat.Prime 19)).mp hl).resolve_left
+  · have e := ((zo (by norm_num : z1 19)).mp hl).resolve_left
       (hP t ht).1.ne_one
     omega
-  · have e := ((Nat.dvd_prime (by norm_num : Nat.Prime 991)).mp hr).resolve_left
+  · have e := ((zo (by norm_num : z1 991)).mp hr).resolve_left
       (hP t ht).1.ne_one
     omega
 
@@ -3620,7 +3613,7 @@ private theorem occupied_parent {mode : Mode} {f : Flags} {P S : Finset ℕ}
     (B : BranchFacts mode f P S) {r : ℕ} (h : used f r = true) :
     ∃ q t, q ∈ P ∧ r ∣ q+1 ∧ t ∈ P ∧ LeastChild P t q ∧
       (t = r ∨ forced f t = some q) := by
-  simp only [used, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, beq_iff_eq] at h
+  simp only [used, xt, decide_eq_true_eq, ze, beq_iff_eq] at h
   rcases h with (hc | hf) | ⟨rfl,hb⟩
   · simp [consumed] at hc
     rcases hc with rfl | rfl | rfl | rfl | rfl
@@ -3667,7 +3660,7 @@ theorem absent_false {mode : Mode} {f : Flags} {P S : Finset ℕ}
     (B : BranchFacts mode f P S) {q : ℕ} (hq : q ∈ P) : absent f q = false := by
   cases h : absent f q
   · rfl
-  simp only [absent, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq,
+  simp only [absent, xt, ze, beq_iff_eq,
     Bool.not_eq_true'] at h
   rcases h with ((⟨rfl,he⟩ | ⟨rfl,he⟩) | ⟨rfl,he⟩) | ⟨rfl,he⟩
   · simp [B.bit7927.mpr hq] at he
@@ -3683,7 +3676,7 @@ theorem allowed_of_mem {mode : Mode} {f : Flags} {P S : Finset ℕ}
   · have h3n : ¬3 ∣ q + 1 := consumed_excluded B q hq (by omega) 3 (by decide)
     have h3q : ¬3 ∣ q := by
       intro hd
-      have := (Nat.dvd_prime (B.prime q hq).1).mp hd
+      have := (zo (B.prime q hq).1).mp hd
       omega
     exact possible_of_prime (B.prime q hq).1 (by omega) (by omega)
 
@@ -3694,29 +3687,29 @@ private theorem cofactors_complete {mode : Mode} {f : Flags} {P S : Finset ℕ}
     (hmSmall : m < 2*floor mode p) : q ∈ candidates mode f p := by
   let k := m.factorization 2
   let u := ordCompl[2] m
-  have hmk : 2^k*u = m := Nat.ordProj_mul_ordCompl_eq_self _ _
-  have huPos : 0 < u := Nat.ordCompl_pos _ (by omega)
-  have huDvd : u ∣ m := Nat.ordCompl_dvd _ _
-  have huOdd : ¬2 ∣ u := Nat.not_dvd_ordCompl Nat.prime_two (by omega)
-  have hk : 1 ≤ k := Nat.prime_two.factorization_pos_of_dvd (by omega)
+  have hmk : 2^k*u = m := zv _ _
+  have huPos : 0 < u := jm _ (by omega)
+  have huDvd : u ∣ m := xx _ _
+  have huOdd : ¬2 ∣ u := j8 zg (by omega)
+  have hk : 1 ≤ k := zg.factorization_pos_of_dvd (by omega)
     (even_iff_two_dvd.mp hmEven)
   have hPow : 2 ≤ 2^k := by
-    simpa using Nat.pow_le_pow_right (n := 2) (by decide) hk
-  have hdouble := Nat.mul_le_mul_right u hPow
+    simpa using z8 (n := 2) (by decide) hk
+  have hdouble := z7 u hPow
   rw [hmk] at hdouble
   have huSmall : u < floor mode p := by omega
   have hFloor := floor_upper mode p
   have hkSmall : k < 17 := by
     by_contra! hkLarge
-    have h := Nat.pow_le_pow_right (n := 2) (by decide) hkLarge
+    have h := z8 (n := 2) (by decide) hkLarge
     have hmult : 2^k ≤ 2^k*u := by
-      simpa using Nat.mul_le_mul_left (2^k) (show 1 ≤ u by omega)
+      simpa using zw (2^k) (show 1 ≤ u by omega)
     rw [hmk] at hmult
     norm_num at h
     omega
   have hDivisors (r : ℕ) (hrP : r.Prime) (hrD : r ∣ u) :
       991 ≤ r ∧ r ∈ cofactors ∧ cofactorOK mode f p r = true := by
-    have hrLe := Nat.le_of_dvd huPos hrD
+    have hrLe := zn huPos hrD
     have hrM := hrD.trans huDvd
     have hrShift : r ∣ q+1 := by
       rw [he]
@@ -3772,19 +3765,19 @@ private theorem cofactors_complete {mode : Mode} {f : Flags} {P S : Finset ℕ}
     by_cases hu1 : u = 1
     · rw [hu1]
       exact ⟨by decide,by simp [cofactorOK]⟩
-    obtain ⟨r,hr,hrD⟩ := Nat.exists_prime_and_dvd hu1
+    obtain ⟨r,hr,hrD⟩ := xg hu1
     have hrData := hDivisors r hr hrD
     obtain ⟨v,hv⟩ := hrD
     by_cases hv1 : v = 1
     · simpa [hv,hv1] using hrData.2
-    obtain ⟨s,hs,hsD⟩ := Nat.exists_prime_and_dvd hv1
+    obtain ⟨s,hs,hsD⟩ := xg hv1
     have hrsD : r*s ∣ u := by
       obtain ⟨w,hw⟩ := hsD
-      exact ⟨w,by rw [hv,hw,Nat.mul_assoc]⟩
+      exact ⟨w,by rw [hv,hw,qd]⟩
     have hsD' := (dvd_mul_left s r).trans hrsD
     have hsData := hDivisors s hs hsD'
-    have hlower : 982081 ≤ r*s := Nat.mul_le_mul hrData.1 hsData.1
-    have hupper := Nat.le_of_dvd huPos hrsD
+    have hlower : 982081 ≤ r*s := qv hrData.1 hsData.1
+    have hupper := zn huPos hrsD
     omega
   unfold candidates
   apply List.mem_flatMap.mpr
@@ -3824,7 +3817,7 @@ theorem routes {mode : Mode} {f : Flags} {P S : Finset ℕ}
       by_contra! h
       apply hlarge
       rw [he]
-      simpa [mul_assoc,mul_left_comm,mul_comm] using Nat.mul_le_mul_right p h
+      simpa [mul_assoc,mul_left_comm,mul_comm] using z7 p h
     exact Or.inr (cofactors_complete B hp hq hp19 hc hforce hm hme he hmSmall)
 
 end E1052ThickMersenne
@@ -3878,7 +3871,7 @@ open scoped BigOperators
 
 private theorem abundance_cons (p q : ℕ) (xs : List ℕ) :
     pathAbundance p (q::xs) = (1+1/(p:ℚ))*pathAbundance q xs := by
-  simp only [pathAbundance,List.map_cons,List.prod_cons]
+  simp only [pathAbundance,z4,xb]
 
 private theorem abundance_nil (p : ℕ) : pathAbundance p [] = 1+1/(p:ℚ) := by
   simp [pathAbundance]
@@ -3886,7 +3879,7 @@ private theorem abundance_nil (p : ℕ) : pathAbundance p [] = 1+1/(p:ℚ) := by
 private theorem one_step_head {mode : Mode} {f : Flags} {P S : Finset ℕ}
     (B : BranchFacts mode f P S) {a b : ℕ} (ha : a ∈ P) (hb : b ∈ P)
     (hab : a ∣ b+1) (hb19 : 19 ≤ b) (hbNo : b ∉ consumed)
-    (xs : List ℕ) (hC : List.IsChain (LeastChild P) (a::xs))
+    (xs : List ℕ) (hC : zf (LeastChild P) (a::xs))
     (hMem : ∀ q ∈ a::xs, q ∈ P) :
     pathAbundance a xs ≤ (1+1/(a:ℚ))*beta mode f b 4 := by
   cases xs with
@@ -3896,19 +3889,19 @@ private theorem one_step_head {mode : Mode} {f : Flags} {P S : Finset ℕ}
       (1+1/(a:ℚ)) = (1+1/(a:ℚ))*1 := (mul_one _).symm
       _ ≤ _ := mul_le_mul_of_nonneg_left (beta_ge_one mode f 4 b hb19) (by positivity)
   | cons q xs =>
-    obtain ⟨hc,ht⟩ := List.isChain_cons_cons.mp hC
+    obtain ⟨hc,ht⟩ := zd.mp hC
     have hq := hMem q (by simp)
     have he := B.unique a ha q hq b hb hc.1 hab
     subst q
     rw [abundance_cons]
     exact mul_le_mul_of_nonneg_left
       (beta_sound mode f B.prime (routes B) 4 b xs hb19 hbNo ht
-        (fun q hq => hMem q (List.mem_cons_of_mem _ hq))) (by positivity)
+        (fun q hq => hMem q (zt _ hq))) (by positivity)
 
 private theorem two_step_head {mode : Mode} {f : Flags} {P S : Finset ℕ}
     (B : BranchFacts mode f P S) {a b c : ℕ} (ha : a ∈ P) (hb : b ∈ P) (hc : c ∈ P)
     (hab : a ∣ b+1) (hbc : b ∣ c+1) (hc19 : 19 ≤ c) (hcNo : c ∉ consumed)
-    (xs : List ℕ) (hC : List.IsChain (LeastChild P) (a::xs))
+    (xs : List ℕ) (hC : zf (LeastChild P) (a::xs))
     (hMem : ∀ q ∈ a::xs, q ∈ P) :
     pathAbundance a xs ≤ (1+1/(a:ℚ))*(1+1/(b:ℚ))*beta mode f c 4 := by
   rw [mul_assoc]
@@ -3921,19 +3914,18 @@ private theorem two_step_head {mode : Mode} {f : Flags} {P S : Finset ℕ}
       _ ≤ _ := mul_le_mul_of_nonneg_left
         (one_le_mul_of_one_le_of_one_le hb1 (beta_ge_one mode f 4 c hc19)) (by positivity)
   | cons q xs =>
-    obtain ⟨hcq,ht⟩ := List.isChain_cons_cons.mp hC
+    obtain ⟨hcq,ht⟩ := zd.mp hC
     have hq := hMem q (by simp)
     have he := B.unique a ha q hq b hb hcq.1 hab
     subst q
     rw [abundance_cons]
     exact mul_le_mul_of_nonneg_left
       (one_step_head B hb hc hbc hc19 hcNo xs ht
-        (fun q hq => hMem q (List.mem_cons_of_mem _ hq))) (by positivity)
+        (fun q hq => hMem q (zt _ hq))) (by positivity)
 
 theorem mersenne_path_le {mode : Mode} {f : Flags} {P S : Finset ℕ}
     (B : BranchFacts mode f P S) :
-    ∀ r ∈ P, Terminal P r → ordCompl[2](r+1)=1 → ∀ xs,
-      List.IsChain (LeastChild P) (r::xs) → (∀ q ∈ r::xs, q ∈ P) →
+    ∀ r ∈ P, Terminal P r → ordCompl[2](r+1)=1 → ∀ xs, zf (LeastChild P) (r::xs) → (∀ q ∈ r::xs, q ∈ P) →
       pathAbundance r xs ≤ terminalWeight mode f r := by
   intro r hr _ _ xs hC hMem
   unfold terminalWeight
@@ -3958,7 +3950,7 @@ theorem mersenne_path_le {mode : Mode} {f : Flags} {P S : Finset ℕ}
 
 private theorem not_prime_of_factor {p r : ℕ} (h1 : 1 < r) (h2 : r < p)
     (hd : r ∣ p) : ¬p.Prime :=
-  fun hp => ((Nat.dvd_prime hp).mp hd).elim (by omega) (by omega)
+  fun hp => ((zo hp).mp hd).elim (by omega) (by omega)
 
 private theorem small_mersenne {q : ℕ} (hprime : q.Prime)
     (hq : ∃ k : ℕ, q+1=2^k) (hlt : q < 2147483647) :
@@ -3966,13 +3958,13 @@ private theorem small_mersenne {q : ℕ} (hprime : q.Prime)
   obtain ⟨k,hk⟩ := hq
   have hk31 : k < 31 := by
     by_contra! h
-    have hp := Nat.pow_le_pow_right (n := 2) (by decide) h
+    have hp := z8 (n := 2) (by decide) h
     norm_num at hp
     omega
   have hM : q = mersenne k := by
     unfold mersenne
     omega
-  have hkP : k.Prime := Nat.Prime.of_mersenne (by simpa only [hM] using hprime)
+  have hkP : k.Prime := z1.of_mersenne (by simpa only [hM] using hprime)
   subst q
   interval_cases k
   all_goals norm_num at hkP
@@ -4002,9 +3994,7 @@ private theorem list_matches_product (mode : Mode) (f : Flags) :
     ((([3,7,31,8191,131071,524287] : List ℕ).map (terminalWeight mode f)).prod) =
       ∏ r ∈ mersenneTerminals, terminalWeight mode f r := by
   unfold mersenneTerminals
-  rw [Finset.prod_insert (by decide), Finset.prod_insert (by decide),
-    Finset.prod_insert (by decide),Finset.prod_insert (by decide),
-    Finset.prod_insert (by decide),Finset.prod_singleton]
+  rw [zh (by decide), zh (by decide), zh (by decide),zh (by decide), zh (by decide),Finset.prod_singleton]
   simp
 
 theorem mersenne_product_le {mode : Mode} {f : Flags} {P S : Finset ℕ}
@@ -4020,14 +4010,14 @@ theorem mersenne_product_le {mode : Mode} {f : Flags} {P S : Finset ℕ}
   let C := T.filter (fun q => ¬q < 2147483647)
   have hPower (q) (hq : q ∈ T) : ∃ k : ℕ, q+1=2^k := by
     refine ⟨(q+1).factorization 2,?_⟩
-    have h := Nat.ordProj_mul_ordCompl_eq_self (q+1) 2
+    have h := zv (q+1) 2
     rw [(hm q hq).2,mul_one] at h
     exact h.symm
   have hA : A ⊆ mersenneTerminals := by
     intro q hq
-    obtain ⟨hqT,hqSmall⟩ := Finset.mem_filter.mp hq
+    obtain ⟨hqT,hqSmall⟩ := z0.mp hq
     have hcases := small_mersenne (B.prime q (hT hqT)).1 (hPower q hqT) hqSmall
-    rcases Finset.mem_insert.mp hcases with rfl | h
+    rcases zc.mp hcases with rfl | h
     · have := B.gap 127 (hT hqT) (by decide)
       exact False.elim ((by decide : 127 ∉ known) this)
     · exact h
@@ -4037,17 +4027,17 @@ theorem mersenne_product_le {mode : Mode} {f : Flags} {P S : Finset ℕ}
       (fun i hi => (terminal_ge_one (hA hi)).trans' (by norm_num))
       (fun i hi _ => terminal_ge_one hi)
   have hBig (q) (hq : q ∈ C) : 2147483647 ≤ q := by
-    have := (Finset.mem_filter.mp hq).2
+    have := (z0.mp hq).2
     omega
   have hDouble : ∀ q ∈ C, ∀ q' ∈ C, q < q' → 2*q+1 ≤ q' := by
     intro q hq r hr hqr
-    obtain ⟨k,hk⟩ := hPower q (Finset.mem_filter.mp hq).1
-    obtain ⟨j,hj⟩ := hPower r (Finset.mem_filter.mp hr).1
+    obtain ⟨k,hk⟩ := hPower q (z0.mp hq).1
+    obtain ⟨j,hj⟩ := hPower r (z0.mp hr).1
     have hkj : k < j := by
       by_contra! h
-      have hx := Nat.pow_le_pow_right (n := 2) (by decide) h
+      have hx := z8 (n := 2) (by decide) h
       omega
-    have hx := Nat.pow_le_pow_right (n := 2) (by decide) (show k+1 ≤ j by omega)
+    have hx := z8 (n := 2) (by decide) (show k+1 ≤ j by omega)
     rw [pow_succ,← hk,← hj] at hx
     omega
   have hTail : ∏ q ∈ C, (((q:ℚ)+1)/((q:ℚ)-1)) ≤ 536870912/536870911 := by
@@ -4058,7 +4048,7 @@ theorem mersenne_product_le {mode : Mode} {f : Flags} {P S : Finset ℕ}
   have hC : ∏ r ∈ C, terminalWeight mode f r ≤ 536870912/536870911 := by
     have he : ∏ r ∈ C, terminalWeight mode f r =
         ∏ q ∈ C, (((q:ℚ)+1)/((q:ℚ)-1)) := by
-      apply Finset.prod_congr rfl
+      apply x1 rfl
       intro r hr
       have h := hBig r hr
       have r3 : r ≠ 3 := by omega
@@ -4074,10 +4064,10 @@ theorem mersenne_product_le {mode : Mode} {f : Flags} {P S : Finset ℕ}
     exact hTail
   have hBoth : ∏ r ∈ T, terminalWeight mode f r =
       (∏ r ∈ A, terminalWeight mode f r)*(∏ r ∈ C, terminalWeight mode f r) :=
-    (Finset.prod_filter_mul_prod_filter_not T _ _).symm
+    (q9 T _ _).symm
   rw [hBoth,mersenneWeight,list_matches_product]
   apply mul_le_mul hS hC
-  · apply Finset.prod_nonneg
+  · apply zp
     intro r hr
     have h := hBig r hr
     have r3 : r ≠ 3 := by omega
@@ -4089,7 +4079,7 @@ theorem mersenne_product_le {mode : Mode} {f : Flags} {P S : Finset ℕ}
     have hrR : (2147483647:ℚ) ≤ r := by exact_mod_cast h
     apply le_trans (by norm_num : (0:ℚ)≤1)
     exact le_add_of_nonneg_right (div_nonneg (by norm_num) (by linarith))
-  · exact Finset.prod_nonneg (fun q hq => (terminal_ge_one hq).trans' (by norm_num))
+  · exact zp (fun q hq => (terminal_ge_one hq).trans' (by norm_num))
 
 end E1052ThickMersenne
 
@@ -4113,11 +4103,11 @@ theorem affine_exception_sum (S E : Finset ℕ) (f R : ℕ → ℚ) (α δ B : �
     · simpa only [if_pos he] using hexc z hz he
     · simpa only [if_neg he, add_zero] using hgen z hz he
   have hcorr : (∑ z ∈ S, if z ∈ E then R z else 0) ≤ ∑ z ∈ E, R z := by
-    rw [← Finset.sum_filter]
-    exact Finset.sum_le_sum_of_subset_of_nonneg
-      (fun z hz => (Finset.mem_filter.mp hz).2) (fun z hz _ => hR z hz)
-  have hs := Finset.sum_le_sum hpoint
-  simp only [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const,
+    rw [← jh]
+    exact z6
+      (fun z hz => (z0.mp hz).2) (fun z hz _ => hR z hz)
+  have hs := z9 hpoint
+  simp only [xk, ← zi, jn,
     nsmul_eq_mul] at hs
   have hαB := mul_le_mul_of_nonneg_left hB hα
   linarith only [hs, hαB, hcorr]
@@ -4125,7 +4115,7 @@ theorem affine_exception_sum (S E : Finset ℕ) (f R : ℕ → ℚ) (α δ B : �
 theorem erase_reciprocal_budget (S : Finset ℕ) (B : ℚ) {p : ℕ}
     (hp : p ∈ S) (hB : (∑ z ∈ S, 1 / (z : ℚ)) ≤ B) :
     (∑ z ∈ S.erase p, 1 / (z : ℚ)) ≤ B - 1 / (p : ℚ) := by
-  have he := Finset.sum_erase_add S (fun z => 1 / (z : ℚ)) hp
+  have he := q7 S (fun z => 1 / (z : ℚ)) hp
   linarith
 
 set_option maxHeartbeats 1000000 in
@@ -4133,11 +4123,10 @@ theorem reserved_floor {S : Finset ℕ} (h6841 : 6841 ∈ S)
     (hB : (∑ z ∈ S, 1 / (z : ℚ)) ≤ 4 / 23067)
     {z : ℕ} (hz : z ∈ S) (hne : z ≠ 6841) (hz0 : 0 < z) : 36724 ≤ z := by
   have hrem := erase_reciprocal_budget S (4 / 23067) h6841 hB
-  have hzE : z ∈ S.erase 6841 := Finset.mem_erase.mpr ⟨hne, hz⟩
+  have hzE : z ∈ S.erase 6841 := zz.mpr ⟨hne, hz⟩
   have hnonneg (q : ℕ) : (0 : ℚ) ≤ 1 / (q : ℚ) :=
-    div_nonneg zero_le_one (Nat.cast_nonneg q)
-  have hsingle : 1 / (z : ℚ) ≤ ∑ q ∈ S.erase 6841, 1 / (q : ℚ) :=
-    Finset.single_le_sum (f := fun (q : ℕ) => 1 / (q : ℚ)) (fun q _ => hnonneg q) hzE
+    div_nonneg zero_le_one (jr q)
+  have hsingle : 1 / (z : ℚ) ≤ ∑ q ∈ S.erase 6841, 1 / (q : ℚ) := q8 (f := fun (q : ℕ) => 1 / (q : ℚ)) (fun q _ => hnonneg q) hzE
   have hzq : (0 : ℚ) < z := by exact_mod_cast hz0
   have hbound := (div_le_iff₀ hzq).mp (hsingle.trans hrem)
   by_contra hlt
@@ -4232,15 +4221,15 @@ theorem sum_reserved {S : Finset ℕ} {w : ℕ → ℚ}
     rw [Finset.card_erase_of_mem h6841, hcard]
   have hs := weighted_coefficient_sum (S.erase 6841) {212851} w exceptionCap
     (1059 / 1000) (2000 / 10^10) (4 / 23067 - 1 / 6841)
-    (fun z hz => hpos z (Finset.mem_of_mem_erase hz)) (by norm_num)
+    (fun z hz => hpos z (j0 hz)) (by norm_num)
     (erase_reciprocal_budget S _ h6841 hB)
-    (by intro z hz; simp only [Finset.mem_singleton] at hz; subst z; norm_num [exceptionCap])
+    (by intro z hz; simp only [za] at hz; subst z; norm_num [exceptionCap])
     (by intro z hz hn; exact hgen z hz (by simpa using hn))
-    (by intro z hz he; simp only [Finset.mem_singleton] at he; subst z
+    (by intro z hz he; simp only [za] at he; subst z
         simpa [exceptionCap] using hexc)
-  have hsplit := Finset.sum_erase_add S (fun z => w z / (z:ℚ)) h6841
+  have hsplit := q7 S (fun z => w z / (z:ℚ)) h6841
   have hterm := div_le_div_of_nonneg_right h6841cap (by norm_num : (0:ℚ) ≤ 6841)
-  simp only [Finset.sum_singleton, hcount, Nat.cast_ofNat] at hs
+  simp only [ja, hcount, Nat.cast_ofNat] at hs
   norm_num [exceptionCap, reservedPrimeBound] at hs ⊢
   linarith
 
@@ -4253,7 +4242,7 @@ theorem sum_unreserved {S : Finset ℕ} {w : ℕ → ℚ}
     (∑ z ∈ S, w z / (z:ℚ)) ≤ unreservedPrimeBound := by
   have hs := weighted_coefficient_sum S {10321,35311,212851} w exceptionCap
     (1098 / 1000) (1500 / 10^10) (4 / 23067) hpos (by norm_num) hB
-    (by intro z hz; simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+    (by intro z hz; simp only [zc, za] at hz
         rcases hz with rfl | rfl | rfl <;> norm_num [exceptionCap]) hgen hexc
   norm_num [hcard, exceptionCap, unreservedPrimeBound] at hs ⊢
   exact hs
@@ -4266,9 +4255,9 @@ theorem sum_many {S : Finset ℕ} {w : ℕ → ℚ}
     (∑ z ∈ S, w z / (z:ℚ)) ≤ manyPrimeBound := by
   have hs := weighted_coefficient_sum S {6841} w exceptionCap
     (1123 / 1000) (1800 / 10^10) (4 / 25164) hpos (by norm_num) hB
-    (by intro z hz; simp only [Finset.mem_singleton] at hz; subst z; norm_num [exceptionCap])
+    (by intro z hz; simp only [za] at hz; subst z; norm_num [exceptionCap])
     (by intro z hz hn; exact hgen z hz (by simpa using hn))
-    (by intro z hz he; simp only [Finset.mem_singleton] at he; subst z
+    (by intro z hz he; simp only [za] at he; subst z
         simpa [exceptionCap] using hexc)
   have hcount : (S.card:ℚ) ≤ 20 := by exact_mod_cast hcard
   norm_num [exceptionCap, manyPrimeBound] at hs ⊢
@@ -4290,8 +4279,7 @@ theorem abundance_identity {m K K' : ℕ} {P : Finset ℕ}
     (1 + 1 / (2 : ℚ) ^ m) * ((K' : ℚ) / K) *
       (∏ p ∈ P, (1 + 1 / (p : ℚ))) = 2 := by
   have hKq : (0 : ℚ) < K := by exact_mod_cast hK
-  have hprod : (0 : ℚ) < ∏ p ∈ P, (p : ℚ) :=
-    Finset.prod_pos fun p hp => by exact_mod_cast hP p hp
+  have hprod : (0 : ℚ) < ∏ p ∈ P, (p : ℚ) := qu fun p hp => by exact_mod_cast hP p hp
   have hcast : ((2 : ℚ) ^ m + 1) * K' * (∏ p ∈ P, ((p : ℚ) + 1)) =
       2 ^ (m + 1) * K * (∏ p ∈ P, (p : ℚ)) := by
     have h := congrArg (Nat.cast : ℕ → ℚ) hE
@@ -4299,8 +4287,8 @@ theorem abundance_identity {m K K' : ℕ} {P : Finset ℕ}
     exact h
   have he : (∏ p ∈ P, (1 + 1 / (p : ℚ))) =
       (∏ p ∈ P, ((p : ℚ) + 1)) / (∏ p ∈ P, (p : ℚ)) := by
-    rw [← Finset.prod_div_distrib]
-    refine Finset.prod_congr rfl fun p hp => ?_
+    rw [← qz]
+    refine x1 rfl fun p hp => ?_
     have hpq : (0 : ℚ) < p := by exact_mod_cast hP p hp
     field_simp
   have hpow : (0 : ℚ) < (2 : ℚ) ^ m := by positivity
@@ -4332,7 +4320,7 @@ theorem scaled_leaf_bound {m K K' : ℕ} {P : Finset ℕ} {F C W D : ℚ}
       (1 + 1 / (2 : ℚ) ^ 48) * C :=
     mul_le_mul hbin hC hk0 (by positivity)
   have hprod0 : (0 : ℚ) ≤ (∏ p ∈ P, (1 + 1 / (p : ℚ))) * (1 - D) := by
-    apply mul_nonneg (Finset.prod_nonneg fun p _ => by positivity)
+    apply mul_nonneg (zp fun p _ => by positivity)
     linarith
   have hmult := mul_le_mul hprele hF hprod0 (mul_nonneg (by positivity) hC0)
   calc
@@ -4522,7 +4510,7 @@ open E1052ThickNonMersenne
 theorem effective_exception_bound {z : ℕ}
     (hz : z ∈ ({6841, 10321, 35311, 212851} : Finset ℕ)) :
     weight z ≤ exceptionCap z := by
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+  simp only [zc, za] at hz
   rcases hz with rfl | rfl | rfl | rfl
   · change (primeWeight 6841 : ℚ) / 4194304 ≤ 4778129 / 4194304
     exact div_le_div_of_nonneg_right (by exact_mod_cast weight_6841) (by norm_num)
@@ -4538,7 +4526,7 @@ theorem effective_reserved {z : ℕ} (hp : z.Prime) (hlo : 36724 ≤ z)
   by_cases hsmall : z ≤ 2000000
   · simpa only [weight, if_pos hsmall] using weight_reserved hp hlo hsmall hne
   · rw [weight, if_neg hsmall]
-    have hzq : (2000000 : ℚ) < z := by exact_mod_cast Nat.lt_of_not_ge hsmall
+    have hzq : (2000000 : ℚ) < z := by exact_mod_cast xr hsmall
     norm_num
     linarith only [hzq]
 
@@ -4549,7 +4537,7 @@ theorem effective_unreserved {z : ℕ} (hp : z.Prime) (hlo : 5777 ≤ z)
   · simpa only [weight, if_pos hsmall] using
       weight_unreserved hp hlo hsmall h6841 h10321 h35311 h212851
   · rw [weight, if_neg hsmall]
-    have hzq : (2000000 : ℚ) < z := by exact_mod_cast Nat.lt_of_not_ge hsmall
+    have hzq : (2000000 : ℚ) < z := by exact_mod_cast xr hsmall
     norm_num
     linarith only [hzq]
 
@@ -4558,7 +4546,7 @@ theorem effective_many {z : ℕ} (hp : z.Prime) (hlo : 6302 ≤ z)
   by_cases hsmall : z ≤ 2000000
   · simpa only [weight, if_pos hsmall] using weight_many hp hlo hsmall hne
   · rw [weight, if_neg hsmall]
-    have hzq : (2000000 : ℚ) < z := by exact_mod_cast Nat.lt_of_not_ge hsmall
+    have hzq : (2000000 : ℚ) < z := by exact_mod_cast xr hsmall
     norm_num
     linarith only [hzq]
 
@@ -4570,7 +4558,7 @@ theorem kernel_weight_reserved {S : Finset ℕ}
   · simpa [exceptionCap] using
       effective_exception_bound (z := 6841) (by decide)
   · intro z hz hne
-    have hzS := Finset.mem_of_mem_erase hz
+    have hzS := j0 hz
     exact effective_reserved (hPrime z hzS)
       (reserved_floor h6841 hB hzS (Finset.ne_of_mem_erase hz) (hPrime z hzS).pos) hne
   · simpa only [exceptionCap, if_neg (by decide : (212851 : ℕ) ≠ 6841),
@@ -4585,10 +4573,10 @@ theorem kernel_weight_unreserved {S : Finset ℕ}
   apply sum_unreserved (fun z hz => (hPrime z hz).pos) hcard hB
   · intro z hz hne
     have hz6841 : z ≠ 6841 := fun he => h6841 (he ▸ hz)
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hne
+    simp only [zc, za, not_or] at hne
     exact effective_unreserved (hPrime z hz) (hFloor z hz) hz6841 hne.1 hne.2.1 hne.2.2
   · intro z hz he
-    exact effective_exception_bound (Finset.mem_insert_of_mem he)
+    exact effective_exception_bound (x0 he)
 
 theorem kernel_weight_many {S : Finset ℕ}
     (hPrime : ∀ z ∈ S, z.Prime) (hFloor : ∀ z ∈ S, 6302 ≤ z)
@@ -4618,7 +4606,7 @@ private theorem sevenBound :
     223 ∣ n → 991 ∣ n → 1783 ∣ n → 48 ≤ padicValNat 2 n → S.card ≤ 20 → S.card ≤ 7 := by
   intro n hn S hS hAdm hFat h3 h5 h7 h19 h31 hSmall h223 h991 h1783 ha h20
   by_contra hnot
-  have h8 : 8 ≤ S.card := Nat.lt_of_not_ge hnot
+  have h8 : 8 ≤ S.card := xr hnot
   have hPrime : ∀ z ∈ S, z.Prime := fun z hz => ((hS z).mp hz).1
   obtain ⟨hFloor8, hBudget8⟩ := uniform_eight S (fun z hz => (hAdm z hz).2) hFat h8
   obtain ⟨D⟩ := physical_data hn hS hAdm hFloor8 h3 h5 h7 h19 h31 hSmall
@@ -4688,26 +4676,26 @@ theorem sum_le_roots (T : Finset ℕ) (budget cost : ℕ → ℚ)
   let g := fun q : ℕ => if h : ∃r∈T,r∣q+1 then h.choose else 0
   let C := fun q : ℕ => budget q-cost q
   have spec {q : ℕ} (h : q∈N) : g q∈T ∧ g q∣q+1 := by
-    have ex := (Finset.mem_filter.mp h).2
+    have ex := (z0.mp h).2
     dsimp [root] at ex
     push Not at ex
     simpa only [g,dif_pos ex] using ex.choose_spec
-  have inj : Set.InjOn g (↑N) := by
+  have inj : xo g (↑N) := by
     intro p hp q hq eq
-    exact unique _ (spec hp).1 _ (Finset.mem_filter.mp hp).1 _ (Finset.mem_filter.mp hq).1
+    exact unique _ (spec hp).1 _ (z0.mp hp).1 _ (z0.mp hq).1
       (spec hp).2 (eq ▸ (spec hq).2)
   have mass : (∑q∈N,budget q) ≤ ∑q∈T,C q := calc
     _ ≤ ∑q∈N,C (g q) := by
-      apply Finset.sum_le_sum
+      apply z9
       intro q h
-      have hq := (Finset.mem_filter.mp h).1
+      have hq := (z0.mp h).1
       obtain ⟨hg,div⟩ := spec h
       exact edge_bound _ hg q hq div
-    _ = ∑q∈N.image g,C q := (Finset.sum_image inj).symm
-    _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg
-      (by intro q h; obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp h; exact (spec hx).1)
+    _ = ∑q∈N.image g,C q := (zq inj).symm
+    _ ≤ _ := z6
+      (by intro q h; obtain ⟨x,hx,rfl⟩ := zk.mp h; exact (spec hx).1)
       (fun q h _ => sub_nonneg.mpr (pos q h))
-  have split := Finset.sum_filter_add_sum_filter_not T root budget
+  have split := zb T root budget
   change (∑q∈T.filter root,budget q)+(∑q∈N,budget q)=∑q∈T,budget q at split
   simp only [C,Finset.sum_sub_distrib] at mass
   change _ ≤ ∑q∈T.filter root,budget q
@@ -4826,10 +4814,10 @@ theorem binary_test {p a h j u v : ℕ} (pp : p.Prime) (p2 : 2 < p)
   let : Fact p.Prime := ⟨pp⟩
   have nz : (2:ZMod p) ≠ 0 := by
     intro eq
-    have dv := (ZMod.natCast_eq_zero_iff 2 p).mp (by simpa using eq)
-    exact (not_le_of_gt p2) (Nat.le_of_dvd (by decide : 0<2) dv)
+    have dv := (qy 2 p).mp (by simpa using eq)
+    exact (not_le_of_gt p2) (zn (by decide : 0<2) dv)
   have neg : (2:ZMod p)^a = -1 := by
-    have eq := (ZMod.natCast_eq_zero_iff (2^a+1) p).mpr direct
+    have eq := (qy (2^a+1) p).mpr direct
     push_cast at eq
     exact eq_neg_of_add_eq_zero_left eq
   have neg_ne : (-1:ZMod p) ≠ 1 := by
@@ -4844,7 +4832,7 @@ theorem binary_test {p a h j u v : ℕ} (pp : p.Prime) (p2 : 2 < p)
     · rw [pow_succ,pow_mul,initial]
       norm_num
   constructor
-  · simpa [ord] using ZMod.orderOf_dvd_card_sub_one (pow_ne_zero v nz)
+  · simpa [ord] using qn (pow_ne_zero v nz)
   · let y : ZMod p := (2:ZMod p)^(2^h*u)
     have oddpow : y^v = -1 := by
       have eq : 2^h*u*v=a*u := by rw [shape]; ring
@@ -4852,11 +4840,11 @@ theorem binary_test {p a h j u v : ℕ} (pp : p.Prime) (p2 : 2 < p)
     have killed : y^(2^j)=1 := by
       have eq : 2^h*u*2^j=(p-1)*2^h := by rw [split]; ring
       rw [show y^(2^j)=(2:ZMod p)^((p-1)*2^h) by simp only [y,←pow_mul,eq],
-        pow_mul,orderOf_dvd_iff_pow_eq_one.mp (ZMod.orderOf_dvd_card_sub_one nz),one_pow]
+        pow_mul,orderOf_dvd_iff_pow_eq_one.mp (qn nz),one_pow]
     have other : y^(2*v)=1 := by rw [mul_comm,pow_mul,oddpow]; norm_num
     have ord2 : orderOf y ∣ 2^j := orderOf_dvd_of_pow_eq_one killed
     have cop : (orderOf y).Coprime v :=
-      ((Nat.coprime_two_left.mpr oddv).pow_left j).of_dvd_left ord2
+      ((q5.mpr oddv).pow_left j).of_dvd_left ord2
     have sq : y^2 = 1 :=
       orderOf_dvd_iff_pow_eq_one.mp (cop.dvd_of_dvd_mul_right (orderOf_dvd_of_pow_eq_one other))
     obtain ⟨w,hw⟩ := oddv
@@ -4911,7 +4899,7 @@ private theorem scan : ∀ block : Fin 50, ∀ i : Fin 50,
 theorem ordinary {s : ℕ} (hi : s≤80000) (residue : s%32=1) :
     ordinaryRow s=true := by
   have ix : s/32<2500 := by omega
-  have row := scan ⟨s/32/50,by omega⟩ ⟨s/32%50,Nat.mod_lt _ (by decide)⟩
+  have row := scan ⟨s/32/50,by omega⟩ ⟨s/32%50,xq _ (by decide)⟩
   change ordinaryRow (32*(50*(s/32/50)+(s/32%50))+1)=true at row
   rwa [show 32*(50*(s/32/50)+(s/32%50))+1=s by omega] at row
 
@@ -4952,8 +4940,8 @@ theorem compatible {s h : ℕ} (mem : s∈exceptional) (h0 : 4≤h) (hs : 1<s)
   have small := top s mem
   have hi : h<16 := by
     by_contra! big
-    have powbound : (2:ℕ)^17 ≤ 2^(h+1) := Nat.pow_le_pow_right (by decide) (by omega)
-    have := Nat.le_of_dvd (by omega : 0<s-1) dv
+    have powbound : (2:ℕ)^17 ≤ 2^(h+1) := z8 (by decide) (by omega)
+    have := zn (by omega : 0<s-1) dv
     norm_num at powbound
     omega
   have eq : h-4+4=h := by omega
@@ -5031,7 +5019,7 @@ private theorem ordinary_price {s k : ℕ} (lo : 2100≤ s) (hi : s≤80000) (pp
   have checked := ordinary hi residue
   have cop := outside_small_primes pp (by omega : 499<s)
   simp only [ordinaryRow,not_lt.mpr lo,cop,ne_eq,not_true_eq_false,ordinaryBase,
-    or_self,if_false,Bool.and_eq_true,allowance,decide_eq_true_eq] at checked
+    or_self,if_false,ze,allowance,decide_eq_true_eq] at checked
   interval_cases k <;> simp [price,threshold] <;> omega
 
 private def fees (k h s : ℕ) : List (ℕ × ℕ × ℕ) → ℕ
@@ -5043,24 +5031,24 @@ private theorem fee_covers {k h : ℕ} {r : ℕ × ℕ × ℕ} {rs : List (ℕ �
   induction rs with
   | nil => simp at mem
   | cons a rs ih =>
-    rcases List.mem_cons.mp mem with eq|rest
+    rcases z3.mp mem with eq|rest
     · subst r; simp [fees]
-    · exact (ih rest).trans (Nat.le_add_left _ _)
+    · exact (ih rest).trans (jo _ _)
 
 private theorem fees_total (S : Finset ℕ) (k h : ℕ) (rs : List (ℕ × ℕ × ℕ)) :
     (∑s∈S,fees k h s rs) ≤ (rs.map (extra k h)).sum := by
   induction rs with
   | nil => simp [fees]
   | cons r rs ih =>
-    simp only [fees,Finset.sum_add_distrib,List.map_cons,List.sum_cons,Finset.sum_ite_eq']
+    simp only [fees,xk,z4,List.sum_cons,je]
     split <;> omega
 
 private theorem ceil_budget {num den t : ℕ} (pos : 0<den) :
     num ≤ (t+((num+den-1)/den-t))*den := by
-  have r := Nat.mod_lt (num+den-1) pos
+  have r := xq (num+den-1) pos
   have eq := Nat.mod_add_div (num+den-1) den
-  have up : num ≤ (num+den-1)/den*den := by rw [Nat.mul_comm]; omega
-  exact up.trans (Nat.mul_le_mul_right den (by omega))
+  have up : num ≤ (num+den-1)/den*den := by rw [xz]; omega
+  exact up.trans (z7 den (by omega))
 
 private theorem scaled {s k b : ℕ} (pos : 0<s)
     (bound : 100000000*(10*score s-768*price k) ≤ b*7680*s) :
@@ -5068,8 +5056,8 @@ private theorem scaled {s k b : ℕ} (pos : 0<s)
   have aux : 10*score s ≤ (10*score s-768*price k)+768*price k := by omega
   have natBound : 100000000*(10*score s) ≤ b*7680*s+100000000*(768*price k) := by
     calc
-      _ ≤ 100000000*((10*score s-768*price k)+768*price k) := Nat.mul_le_mul_left _ aux
-      _ ≤ _ := by rw [Nat.mul_add]; omega
+      _ ≤ 100000000*((10*score s-768*price k)+768*price k) := zw _ aux
+      _ ≤ _ := by rw [j5]; omega
   have rat : (100000000:ℚ)*(10*score s) ≤ b*7680*s+100000000*(768*price k) := by
     exact_mod_cast natBound
   field_simp [show (s:ℚ)≠0 by positivity]
@@ -5084,8 +5072,8 @@ private theorem each_price {s k a h v : ℕ} (k0 : 1≤k) (k1 : k≤20) (h0 : 4�
     unitWeight s ≤ (price k:ℚ)/10/s+
       ((threshold k+fees k h s directRows:ℕ):ℚ)/100000000 := by
   have atOne : 4*2100≤4*s :=
-    (Nat.add_le_add (Nat.mul_le_mul_left 4 (Nat.add_le_add_right k0 2))
-      (Nat.mul_le_mul_left 2097 (Nat.add_le_add_right k0 3))).trans large
+    (js (zw 4 (q6 k0 2))
+      (zw 2097 (q6 k0 3))).trans large
   have lo : 2100≤ s := Nat.le_of_mul_le_mul_left atOne (by decide)
   have pos : 0<s := by omega
   by_cases small : s≤80000
@@ -5094,26 +5082,26 @@ private theorem each_price {s k a h v : ℕ} (k0 : 1≤k) (k1 : k≤20) (h0 : 4�
     by_cases mem : s∈exceptional
     · obtain ⟨split,odd⟩ := splits s mem
       obtain ⟨dv,neg⟩ := E1052DirectOrder.binary_test pp (by omega) shape oddv split
-        (Nat.odd_iff.mpr odd) (direct small)
+        (xi.mpr odd) (direct small)
       have tag := compatible mem h0 (by omega) dv neg
       have cover := fee_covers (k:=k) (h:=h) tag
       have nc : ¬4*s<4*(k+2)+2097*(k+3) := by omega
       simp only [extra,ne_eq,not_true_eq_false,nc,or_self,if_false] at cover
       have b := ceil_budget (num:=100000000*(10*score s-768*price k))
         (t:=threshold k) (by omega : 0<7680*s)
-      rw [Nat.mul_assoc]
-      exact b.trans (Nat.mul_le_mul_right _ (Nat.add_le_add_left cover _))
-    · obtain ⟨j,u,odd,split⟩ := Nat.exists_eq_two_pow_mul_odd (by omega : s-1≠0)
+      rw [qd]
+      exact b.trans (z7 _ (xe cover _))
+    · obtain ⟨j,u,odd,split⟩ := qs (by omega : s-1≠0)
       have dv := (E1052DirectOrder.binary_test pp (by omega) shape oddv split odd (direct small)).1
       have d32 : 32∣s-1 := (show (2:ℕ)^5∣2^(h+1) from pow_dvd_pow 2 (by omega)).trans dv
       have basic := ordinary_price lo small pp (by omega) mem k0 k1 large
-      exact basic.trans (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (Nat.le_add_right _ _)))
+      exact basic.trans (z7 _ (z7 _ (Nat.le_add_right _ _)))
   · rw [unitWeight,if_neg small]
     have idx : k-1+1=k := by omega
     have tail := infinite_tail ⟨k-1,by omega⟩
     change (4/3-(price (k-1+1):ℚ)/10)/80000 ≤ (threshold (k-1+1):ℚ)/100000000 at tail
     rw [idx] at tail
-    have big : (80000:ℚ) ≤ s := by exact_mod_cast (Nat.le_of_lt (Nat.lt_of_not_ge small))
+    have big : (80000:ℚ) ≤ s := by exact_mod_cast (Nat.le_of_lt (xr small))
     have tpos : 0 ≤ (threshold k:ℚ)/100000000 := by positivity
     have prod := mul_le_mul_of_nonneg_left big tpos
     push_cast
@@ -5127,15 +5115,15 @@ theorem support {a h v : ℕ} (S : Finset ℕ) (k0 : 1≤S.card) (k1 : S.card≤
     (direct : ∀ s∈S, s≤80000 → s∣2^a+1) :
     (∑s∈S,unitWeight s) ≤ (price S.card:ℚ)/10*(∑s∈S,1/(s:ℚ))+
       (budget S.card:ℚ)/100000000 := by
-  have point := Finset.sum_le_sum (fun s hs =>
+  have point := z9 (fun s hs =>
     each_price k0 k1 h0 (primes s hs) (large s hs) shape oddv (direct s hs))
   have charge := fees_total S S.card h directRows
   have total := excess_budget k0 k1 h0
   have bound : S.card*threshold S.card+(∑s∈S,fees S.card h s directRows)≤budget S.card := by omega
   have rat : (S.card:ℚ)*threshold S.card+(∑s∈S,(fees S.card h s directRows:ℚ))≤budget S.card := by
     exact_mod_cast bound
-  simp only [Nat.cast_add,Finset.sum_add_distrib,div_eq_mul_inv,←Finset.sum_mul,
-    ←Finset.mul_sum,Finset.sum_const,nsmul_eq_mul,one_mul] at point ⊢
+  simp only [Nat.cast_add,xk,div_eq_mul_inv,←x5,
+    ←zi,jn,nsmul_eq_mul,one_mul] at point ⊢
   linarith
 
 end E1052DirectSupport
@@ -5148,26 +5136,26 @@ private theorem strip_mass (G S D : Finset ℕ)
   classical
   let f (x : ℕ) := (x.minFac,x/x.minFac)
   let w (p : ℕ × ℕ) := 1/(p.1:ℚ)*(1/(p.2:ℚ))
-  have recover (x : ℕ) : (f x).1*(f x).2 = x := Nat.mul_div_cancel' (Nat.minFac_dvd x)
-  have inj : Set.InjOn f (↑G) := by
+  have recover (x : ℕ) : (f x).1*(f x).2 = x := qa (xa x)
+  have inj : xo f (↑G) := by
     intro x _ y _ eq
     rw [←recover x,eq,recover y]
   have image : G.image f ⊆ S ×ˢ D := by
     intro p hp
-    obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hp
-    exact Finset.mem_product.mpr (closed x hx)
+    obtain ⟨x,hx,rfl⟩ := zk.mp hp
+    exact jf.mpr (closed x hx)
   calc
     _ = ∑x∈G,w (f x) := by
-      apply Finset.sum_congr rfl
+      apply zj rfl
       intro x hx
       have eq : ((f x).1:ℚ)*(f x).2=x := by exact_mod_cast recover x
       simp only [w,one_div,←mul_inv_rev, mul_comm ((f x).2:ℚ) _,eq]
-    _ = ∑p∈G.image f,w p := (Finset.sum_image inj).symm
-    _ ≤ ∑p∈S ×ˢ D,w p := Finset.sum_le_sum_of_subset_of_nonneg image
+    _ = ∑p∈G.image f,w p := (zq inj).symm
+    _ ≤ ∑p∈S ×ˢ D,w p := z6 image
       (fun p _ _ => by dsimp only [w]; positivity)
     _ = _ := by
-      rw [Finset.sum_product,Finset.sum_mul]
-      exact Finset.sum_congr rfl (fun s _ => by rw [Finset.mul_sum])
+      rw [jd,x5]
+      exact zj rfl (fun s _ => by rw [zi])
 
 /-- A finite family of composite S-smooth integers may use arbitrarily
 many prime powers. The reciprocal sum is controlled by the square of the
@@ -5181,32 +5169,32 @@ theorem composite_mass {N : ℕ} (hn : 0<N) (S G : Finset ℕ)
   let D := N.divisors.erase 1
   let H : ℚ := ∑p∈S,1/(p:ℚ)
   let A : ℚ := ∑x∈D,1/(x:ℚ)
-  have hp : 0≤H := Finset.sum_nonneg (fun p _ => by positivity)
+  have hp : 0≤H := zl (fun p _ => by positivity)
   have hH : 0<1-H := sub_pos.mpr small
   have strip {x : ℕ} (d : x∣N) (ne : x≠1) : x.minFac∈S ∧ x/x.minFac∈N.divisors := by
-    have p := Nat.minFac_prime ne
-    have dv := Nat.minFac_dvd x
-    refine ⟨support _ p (dv.trans d),Nat.mem_divisors.mpr ⟨?_,hn.ne'⟩⟩
-    exact (dvd_of_mul_left_dvd (a:=x.minFac) ((Nat.mul_div_cancel' dv).symm ▸ d))
+    have p := xd ne
+    have dv := xa x
+    refine ⟨support _ p (dv.trans d),qj.mpr ⟨?_,hn.ne'⟩⟩
+    exact (dvd_of_mul_left_dvd (a:=x.minFac) ((qa dv).symm ▸ d))
   have divmass : (∑y∈N.divisors,1/(y:ℚ))=1+A := by
-    have one := Nat.mem_divisors.mpr (show 1∣N ∧ N≠0 from ⟨one_dvd _,hn.ne'⟩)
-    simpa [A,D,add_comm] using (Finset.sum_erase_add N.divisors (fun x : ℕ => 1/(x:ℚ)) one).symm
+    have one := qj.mpr (show 1∣N ∧ N≠0 from ⟨one_dvd _,hn.ne'⟩)
+    simpa [A,D,add_comm] using (q7 N.divisors (fun x : ℕ => 1/(x:ℚ)) one).symm
   have basic : A≤H*(1+A) := by
     rw [←divmass]
     apply strip_mass
     intro x hx
-    exact strip (Nat.mem_divisors.mp (Finset.mem_erase.mp hx).2).1 (Finset.mem_erase.mp hx).1
+    exact strip (qj.mp (zz.mp hx).2).1 (zz.mp hx).1
   have factor : A ≤ H/(1-H) := (le_div_iff₀ hH).mpr (by nlinarith [basic])
   have composites : (∑x∈G,1/(x:ℚ)) ≤ H*A := by
     apply strip_mass
     intro x hx
     obtain ⟨d,ne,np⟩ := members x hx
     obtain ⟨ins,ind⟩ := strip d ne
-    refine ⟨ins,Finset.mem_erase.mpr ⟨?_,ind⟩⟩
+    refine ⟨ins,zz.mpr ⟨?_,ind⟩⟩
     intro eq
-    have val := Nat.mul_div_cancel' (Nat.minFac_dvd x)
+    have val := qa (xa x)
     rw [eq,mul_one] at val
-    exact np (val ▸ Nat.minFac_prime ne)
+    exact np (val ▸ xd ne)
   change _ ≤ H^2/(1-H)
   calc
     _ ≤ H*A := composites
@@ -5220,13 +5208,13 @@ theorem smooth_composites (S G : Finset ℕ)
     (∑x∈G,1/(x:ℚ)) ≤ (∑p∈S,1/(p:ℚ))^2/(1-∑p∈S,1/(p:ℚ)) := by
   classical
   let N := ∏x∈G,x
-  have pos : 0<N := Finset.prod_pos (fun x hx => (show 0<x by have := (members x hx).1; omega))
+  have pos : 0<N := qu (fun x hx => (show 0<x by have := (members x hx).1; omega))
   apply composite_mass pos S G _ _ small
   · intro p pp hd
     obtain ⟨x,hx,dx⟩ := (pp.prime.dvd_finsetProd_iff (fun x : ℕ => x)).mp hd
     exact (members x hx).2.2 p pp dx
   · intro x hx
-    exact ⟨Finset.dvd_prod_of_mem _ hx,(members x hx).1.ne',(members x hx).2.1⟩
+    exact ⟨xm _ hx,(members x hx).1.ne',(members x hx).2.1⟩
 
 end E1052SmoothMass
 
@@ -5235,13 +5223,13 @@ namespace E1052ProductBudget
 private theorem linear_lower (S : Finset ℕ) (f : ℕ → ℚ) (pos : ∀ p∈S, 0≤f p) :
     1+(∑p∈S,f p) ≤ ∏p∈S,(1+f p) := by
   classical
-  induction S using Finset.induction_on with
+  induction S using xf with
   | empty => simp
   | @insert a S out ih =>
-    have ps : ∀ p∈S, 0≤f p := fun p hp => pos p (Finset.mem_insert_of_mem hp)
-    have pa := pos a (Finset.mem_insert_self _ _)
-    have s0 := Finset.sum_nonneg ps
-    rw [Finset.sum_insert out,Finset.prod_insert out]
+    have ps : ∀ p∈S, 0≤f p := fun p hp => pos p (x0 hp)
+    have pa := pos a (xl _ _)
+    have s0 := zl ps
+    rw [zu out,zh out]
     nlinarith [ih ps, mul_nonneg pa (sub_nonneg.mpr (show 1≤∏p∈S,(1+f p) by linarith [ih ps]))]
 
 theorem thin (S : Finset ℕ) (positive : ∀ p∈S, S.card+2<p)
@@ -5261,14 +5249,14 @@ theorem thin (S : Finset ℕ) (positive : ∀ p∈S, S.card+2<p)
     apply (linear_lower S f fp).trans
     apply le_trans (b := ∏p∈S, ((p:ℚ)+1)/((p:ℚ)-2-S.card)) _ prodBound
     apply le_of_eq
-    apply Finset.prod_congr rfl
+    apply x1 rfl
     intro p mem
     change 1+(k+3)/((p:ℚ)-2-k)=((p:ℚ)+1)/((p:ℚ)-2-k)
     field_simp [(denom p mem).ne']
     ring
   constructor
   · intro p mem
-    have b := Finset.single_le_sum fp mem
+    have b := q8 fp mem
     have fb : f p ≤ 4/2097 := by linarith
     have one := (div_le_iff₀ (denom p mem)).mp fb
     have rat : 4*(k+2)+2097*(k+3)≤4*(p:ℚ) := by linarith
@@ -5279,8 +5267,8 @@ theorem thin (S : Finset ℕ) (positive : ∀ p∈S, S.card+2<p)
       change (k+3)*(1/(p:ℚ))≤(k+3)/((p:ℚ)-2-k)
       rw [←mul_div_assoc,mul_one]
       exact div_le_div_of_nonneg_left (by linarith) den (by linarith)
-    have s := Finset.sum_le_sum cmp
-    rw [←Finset.mul_sum] at s
+    have s := z9 cmp
+    rw [←zi] at s
     change _ ≤ 4/(2097*(k+3))
     apply (le_div_iff₀ (by positivity : 0<2097*(k+3))).mpr
     linarith
@@ -5290,13 +5278,13 @@ theorem deficit {ι : Type*} (R : Finset ι) (g : ι → ℚ)
     (factor : ∀ i∈R, 0≤g i ∧ g i≤1) :
     1-(∏i∈R,g i) ≤ ∑i∈R,(1-g i) := by
   classical
-  induction R using Finset.induction_on with
+  induction R using xf with
   | empty => simp
   | @insert a R out ih =>
-    have fr : ∀ i∈R, 0≤g i ∧ g i≤1 := fun i hi => factor i (Finset.mem_insert_of_mem hi)
-    have fa := factor a (Finset.mem_insert_self _ _)
+    have fr : ∀ i∈R, 0≤g i ∧ g i≤1 := fun i hi => factor i (x0 hi)
+    have fa := factor a (xl _ _)
     have up : (∏i∈R,g i) ≤ 1 := Finset.prod_le_one (fun i hi => (fr i hi).1) (fun i hi => (fr i hi).2)
-    rw [Finset.prod_insert out,Finset.sum_insert out]
+    rw [zh out,zu out]
     nlinarith [ih fr,mul_nonneg (sub_nonneg.mpr fa.2) (sub_nonneg.mpr up)]
 
 end E1052ProductBudget
@@ -5343,32 +5331,32 @@ theorem special :
     weight 131071 ≤ 1+2/32 ∧ weight 228223 ≤ 1+2/38 := by decide +kernel
 
 private theorem range_tail (n : ℕ) (f : ℕ → ℚ) (bound : ∀ i, f i≤2) :
-    (∑ i∈Finset.range n, f i*(1/4:ℚ)^i) ≤ 8/3 := by
+    (∑ i∈x2 n, f i*(1/4:ℚ)^i) ≤ 8/3 := by
   induction n generalizing f with
   | zero => norm_num
   | succ n ih =>
     have shifted := ih (fun i => f (i+1)) (fun i => bound (i+1))
-    rw [Finset.sum_range_succ']
-    simp only [pow_succ,←mul_assoc,←Finset.sum_mul,pow_zero,mul_one]
+    rw [j2]
+    simp only [pow_succ,←mul_assoc,←x5,pow_zero,mul_one]
     linarith [bound 0]
 
 theorem first_three (I : Finset ℕ) (f : ℕ → ℚ) (lo : ∀ i, 0≤f i) (hi : ∀ i, f i≤2) :
     (∑i∈I,f i*(1/4:ℚ)^i) ≤ f 0+f 1/4+f 2/16+1/24 := by
   let n := I.sup id+1
-  have inside : I⊆Finset.range (3+n) := by
+  have inside : I⊆x2 (3+n) := by
     intro i mem
-    have aux : i≤I.sup id := Finset.le_sup (f:=id) mem
-    apply Finset.mem_range.mpr
+    have aux : i≤I.sup id := xw (f:=id) mem
+    apply qk.mpr
     dsimp [n]; omega
-  have enlarged := Finset.sum_le_sum_of_subset_of_nonneg (f:=fun i => f i*(1/4:ℚ)^i)
+  have enlarged := z6 (f:=fun i => f i*(1/4:ℚ)^i)
     inside (fun i _ _ => mul_nonneg (lo i) (by positivity))
   have tail := range_tail n (fun i => f (3+i)) (fun i => hi (3+i))
   rw [Finset.sum_range_add] at enlarged
   simp only [pow_add] at enlarged
-  have tail_eq : (∑i∈Finset.range n, f (3+i)*((1/4:ℚ)^3*(1/4:ℚ)^i)) =
-      ((∑i∈Finset.range n,f (3+i)*(1/4:ℚ)^i))*(1/4:ℚ)^3 := by
-    rw [Finset.sum_mul]
-    apply Finset.sum_congr rfl
+  have tail_eq : (∑i∈x2 n, f (3+i)*((1/4:ℚ)^3*(1/4:ℚ)^i)) =
+      ((∑i∈x2 n,f (3+i)*(1/4:ℚ)^i))*(1/4:ℚ)^3 := by
+    rw [x5]
+    apply zj rfl
     intro i _; ring
   rw [tail_eq] at enlarged
   norm_num [Finset.sum_range_succ] at enlarged
@@ -5388,7 +5376,7 @@ theorem single_series (s : ℕ) (I : Finset ℕ) :
     rw [div_pow,one_pow]
     ring
   simp_rw [eq]
-  rw [←Finset.sum_div]
+  rw [←qw]
   have a := screen (root s 0)
   have b := screen (root s 1)
   have c := screen (root s 2)
@@ -5401,13 +5389,13 @@ private theorem pow_mod_three (b : ℕ) : 2^b%3=if b%2=0 then 1 else 2 := by
   induction b with
   | zero => decide
   | succ b ih =>
-    rw [pow_succ,Nat.mul_mod,ih]
+    rw [pow_succ,x3,ih]
     split_ifs <;> omega
 
 theorem exponent_index {q s b : ℕ} (modq : q%3=1) (bp : 1≤b) (eq : q+1=2^b*s) :
     ∃ i, b=first s+2*i ∧ q=root s i := by
   have rem : (2^b%3)*(s%3)%3=2 := by
-    rw [←Nat.mul_mod,←eq]; omega
+    rw [←x3,←eq]; omega
   rw [pow_mod_three] at rem
   have indexEq : b=first s+2*((b-first s)/2) := by
     unfold first
@@ -5423,7 +5411,7 @@ theorem unscreened_series (s : ℕ) (I : Finset ℕ) :
       weight (root s i)*(1/4:ℚ)^i/(2:ℚ)^first s := by
     rw [pow_add,pow_mul]; norm_num; rw [div_pow,one_pow]; ring
   simp_rw [eq]
-  rw [←Finset.sum_div]
+  rw [←qw]
   by_cases mod : s%3=1 <;> simp only [first,mod,if_true,if_false] <;>
     norm_num <;> linarith [bounded (root s 0),bounded (root s 1),bounded (root s 2)]
 
@@ -5432,7 +5420,7 @@ private theorem correct_root {m : ℚ} {s : ℕ} (mp : 1 < m) (ms : m≤(s:ℚ))
     m/(m-1)/s*(weight (root s i)/(2:ℚ)^(first s+2*i)) := by
   let b := first s+2*i
   have bp : 1≤b := by unfold b first; split <;> omega
-  have powNat : 2≤2^b := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) bp
+  have powNat : 2≤2^b := z8 (by decide : 0<(2:ℕ)) bp
   have p2 : (2:ℚ)≤2^b := by exact_mod_cast powNat
   have sp : 0<(s:ℚ) := by linarith
   have natpos : 1≤2^b*s := Nat.mul_pos (by omega) (by exact_mod_cast (show (0:ℚ)<s from sp))
@@ -5464,17 +5452,17 @@ theorem root_family {m B : ℚ} {s : ℕ} (T : Finset ℕ)
   let index := fun q => if h : q∈T then (existsIndex q h).choose else 0
   have rootEq {q : ℕ} (hq : q∈T) : q=root s (index q) := by
     simpa only [index,dif_pos hq] using (existsIndex q hq).choose_spec
-  have inj : Set.InjOn index (↑T) := fun p hp q hq eq =>
+  have inj : xo index (↑T) := fun p hp q hq eq =>
     (rootEq hp).trans ((congrArg (root s) eq).trans (rootEq hq).symm)
   have nt : 0 ≤ m/(m-1)/s := by
     apply div_nonneg (div_nonneg (by linarith) (by linarith)) (by positivity)
   calc
     _ = ∑q∈T,weight (root s (index q))/((root s (index q):ℚ)-1) := by
-      apply Finset.sum_congr rfl; intro q hq; conv_lhs => rw [rootEq hq]
+      apply zj rfl; intro q hq; conv_lhs => rw [rootEq hq]
     _ ≤ ∑q∈T,m/(m-1)/s*(weight (root s (index q))/(2:ℚ)^(first s+2*index q)) := by
-      apply Finset.sum_le_sum; intro q _; exact correct_root mp ms _
+      apply z9; intro q _; exact correct_root mp ms _
     _ = m/(m-1)/s*(∑i∈T.image index,weight (root s i)/(2:ℚ)^(first s+2*i)) := by
-      rw [Finset.sum_image inj,Finset.mul_sum]
+      rw [zq inj,zi]
     _ ≤ _ := mul_le_mul_of_nonneg_left (series _) nt
 
 end E1052RootWeights
@@ -5517,11 +5505,11 @@ private theorem height {flag : Bool} {q d b : ℕ} (hd : d∈labels flag) (pp : 
   have bd := top flag d hd
   have row := fixed_table flag d hd ⟨b,by omega⟩
   change b%2=1 → b<firstExponent d → 1899≤2^b*d-1 → _ at row
-  rw [←eq,Nat.add_sub_cancel] at row
+  rw [←eq,xu] at row
   rcases row odd short lo absent with bad|⟨dv,lt⟩|⟨dv,lt⟩
   · exact bad (outside_small_primes pp (by omega))
-  · rcases (Nat.dvd_prime pp).mp dv with x|x <;> omega
-  · rcases (Nat.dvd_prime pp).mp dv with x|x <;> omega
+  · rcases (zo pp).mp dv with x|x <;> omega
+  · rcases (zo pp).mp dv with x|x <;> omega
 
 private theorem charge_le {q : ℕ} (lo : 1<q) : charge q≤2/((q:ℚ)-1) := by
   have rat : 1<(q:ℚ) := by exact_mod_cast lo
@@ -5536,7 +5524,7 @@ theorem fixed_one {flag : Bool} {q d b : ℕ} (hd : d∈labels flag) (pp : q.Pri
   have xnat : 2<x := xmin flag d hd
   have xp : (2:ℚ)<x := by exact_mod_cast xnat
   have qp : (1:ℚ)<q := by exact_mod_cast (by omega : 1<q)
-  have ex : x≤q+1 := by rw [eq]; exact Nat.mul_le_mul_right d (Nat.pow_le_pow_right (by decide) hb)
+  have ex : x≤q+1 := by rw [eq]; exact z7 d (z8 (by decide) hb)
   have ex' : (x:ℚ)≤(q:ℚ)+1 := by exact_mod_cast ex
   change _ ≤ if x=228224 then _ else _
   split
@@ -5550,7 +5538,7 @@ theorem fixed_one {flag : Bool} {q d b : ℕ} (hd : d∈labels flag) (pp : q.Pri
       have step : firstExponent d+2≤b := by have := oddmin flag d hd; omega
       have four : 4*x≤q+1 := calc
         _ = 2^(firstExponent d+2)*d := by simp [x,pow_add]; ring
-        _ ≤ _ := eq ▸ Nat.mul_le_mul_right d (Nat.pow_le_pow_right (by decide) step)
+        _ ≤ _ := eq ▸ z7 d (z8 (by decide) step)
       rw [specialRoot] at four
       have qr : (4*228224:ℚ)≤(q:ℚ)+1 := by exact_mod_cast four
       apply (charge_le (by omega : 1<q)).trans
@@ -5561,36 +5549,36 @@ theorem fixed_one {flag : Bool} {q d b : ℕ} (hd : d∈labels flag) (pp : q.Pri
       (div_le_div_of_nonneg_left (by norm_num) (by linarith) (by linarith))
 
 theorem fixed_family (flag : Bool) (Q : Finset ℕ) (label : ℕ → ℕ)
-    (inj : Set.InjOn label (↑Q))
+    (inj : xo label (↑Q))
     (roots : ∀ q∈Q, label q∈labels flag ∧ q.Prime ∧ 1899≤q ∧
       (flag=true ∨ q≠7927) ∧ ∃ b, b%2=1 ∧ q+1=2^b*label q) :
     (∑q∈Q,charge q)≤V flag := by
   classical
   calc
     _ ≤ ∑q∈Q,fixedPrice (label q) := by
-      apply Finset.sum_le_sum
+      apply z9
       intro q hq
       obtain ⟨hd,pp,lo,absent,b,odd,eq⟩ := roots q hq
       exact fixed_one hd pp lo absent odd eq
-    _ = ∑d∈Q.image label,fixedPrice d := (Finset.sum_image inj).symm
+    _ = ∑d∈Q.image label,fixedPrice d := (zq inj).symm
     _ ≤ _ := by
-      apply Finset.sum_le_sum_of_subset_of_nonneg
-      · intro d mem; obtain ⟨q,hq,rfl⟩ := Finset.mem_image.mp mem; exact (roots q hq).1
+      apply z6
+      · intro d mem; obtain ⟨q,hq,rfl⟩ := zk.mp mem; exact (roots q hq).1
       · have prices : ∀ f, ∀ t∈labels f, 0≤fixedPrice t := by decide +kernel
         exact fun d hd _ => prices flag d hd
 
 private theorem geometric (I : Finset ℕ) : (∑i∈I,(1/2:ℚ)^i)≤2 := by
   let n := I.sup id+1
-  have sub : I⊆Finset.range n := fun i hi => Finset.mem_range.mpr
-    (Nat.lt_succ_of_le (Finset.le_sup (f:=id) hi))
-  have partialSum (j : ℕ) : (∑i∈Finset.range j,(1/2:ℚ)^i) ≤ 2 := by
+  have sub : I⊆x2 n := fun i hi => qk.mpr
+    (qh (xw (f:=id) hi))
+  have partialSum (j : ℕ) : (∑i∈x2 j,(1/2:ℚ)^i) ≤ 2 := by
     induction j with
     | zero => norm_num
     | succ j ih =>
-      rw [Finset.sum_range_succ']
-      simp only [pow_succ,←Finset.sum_mul,pow_zero]
+      rw [j2]
+      simp only [pow_succ,←x5,pow_zero]
       linarith
-  exact (Finset.sum_le_sum_of_subset_of_nonneg sub (fun i _ _ => by positivity)).trans (partialSum n)
+  exact (z6 sub (fun i _ _ => by positivity)).trans (partialSum n)
 
 private theorem pure_tail (Q : Finset ℕ) (roots : ∀ q∈Q, ∃ b, 23≤b ∧ q+1=2^b) :
     (∑q∈Q,charge q) ≤ 4/(2^23-2) := by
@@ -5600,7 +5588,7 @@ private theorem pure_tail (Q : Finset ℕ) (roots : ∀ q∈Q, ∃ b, 23≤b ∧
     obtain ⟨b,eq⟩ := (roots q hq).choose_spec
     rw [←pow_add]
     simpa only [i,dif_pos hq,show 23+((roots q hq).choose-23)=(roots q hq).choose by omega] using eq
-  have inj : Set.InjOn i (↑Q) := by
+  have inj : xo i (↑Q) := by
     intro p hp q hq hh
     have a := rep hp; have b := rep hq; rw [hh] at a; omega
   have term (q : ℕ) (mem : q∈Q) : charge q≤(2/(2^23-2))*(1/2:ℚ)^(i q) := by
@@ -5612,30 +5600,30 @@ private theorem pure_tail (Q : Finset ℕ) (roots : ∀ q∈Q, ∃ b, 23≤b ∧
     apply (div_le_iff₀ (by linarith : 0<(q:ℚ)-1)).mpr
     field_simp
     linarith
-  have sum := Finset.sum_le_sum term
-  rw [←Finset.mul_sum,←Finset.sum_image inj] at sum
+  have sum := z9 term
+  rw [←zi,←zq inj] at sum
   linarith [geometric (Q.image i)]
 
 theorem pure_family (Q : Finset ℕ)
     (roots : ∀ q∈Q, q.Prime ∧ 1899≤q ∧ ∃ b, q+1=2^b) : (∑q∈Q,charge q) ≤ P := by
   classical
   let small : Finset ℕ := {8191,131071,524287}
-  have split := Finset.sum_filter_add_sum_filter_not Q (fun q => q∈small) charge
+  have split := zb Q (fun q => q∈small) charge
   have early : (∑q∈Q.filter (fun q => q∈small),charge q) ≤ ∑q∈small,charge q := by
-    apply Finset.sum_le_sum_of_subset_of_nonneg (fun q h => (Finset.mem_filter.mp h).2)
+    apply z6 (fun q h => (z0.mp h).2)
     intro q h _
     have lower : ∀ t∈small, 1<t := by decide +kernel
     have qr : (1:ℚ)<q := by exact_mod_cast lower q h
     exact div_nonneg (nonneg q) (by linarith)
   have rest := pure_tail (Q.filter (fun q => q∉small)) (by
     intro q h
-    obtain ⟨mem,out⟩ := Finset.mem_filter.mp h
+    obtain ⟨mem,out⟩ := z0.mp h
     obtain ⟨pp,lo,b,eq⟩ := roots q mem
     refine ⟨b,?_,eq⟩
     by_contra! hb
     have test := small_table ⟨b,hb⟩
     change 1899≤2^b-1 → _ at test
-    rw [←eq,Nat.add_sub_cancel] at test
+    rw [←eq,xu] at test
     rcases test lo (outside_small_primes pp (by omega)) with e|e|e <;> subst q <;> simp [small] at out)
   have short : (∑q∈small,charge q) ≤ P-4/(2^23-2) := by decide +kernel
   linarith
@@ -5651,26 +5639,26 @@ theorem unique {n r : ℕ} (T : Finset ℕ) (odd : Odd r) (once : ¬r^2∣n)
     (rp : r∣p+1) (rq : r∣q+1) : p=q := by
   by_contra ne
   have two : ({p,q}:Finset ℕ)⊆T := by
-    intro t ht; simp only [Finset.mem_insert,Finset.mem_singleton] at ht
+    intro t ht; simp only [zc,za] at ht
     rcases ht with rfl|rfl <;> assumption
-  have take := Finset.prod_dvd_prod_of_subset _ _ (fun t : ℕ => t+1) two
+  have take := ql _ _ (fun t : ℕ => t+1) two
   simp [ne] at take
   have copies : r^2∣(p+1)*(q+1) := by simpa [pow_two] using Nat.mul_dvd_mul rp rq
-  exact once (((Nat.coprime_two_right.mpr odd).pow_left 2).dvd_of_dvd_mul_left
+  exact once (((j3.mpr odd).pow_left 2).dvd_of_dvd_mul_left
     (copies.trans (take.trans product)))
 
 theorem successor {n q p : ℕ} (T : Finset ℕ) (product : (∏q∈T,(q+1))∣2*n)
     (hq : q∈T) (pp : p.Prime) (odd : 2<p) (dv : p∣q+1) : p∣n := by
-  have fact := (dv.trans (Finset.dvd_prod_of_mem (fun t : ℕ => t+1) hq)).trans product
+  have fact := (dv.trans (xm (fun t : ℕ => t+1) hq)).trans product
   rcases pp.dvd_mul.mp fact with two|done
-  · have := Nat.le_of_dvd (by decide : 0<2) two; omega
+  · have := zn (by decide : 0<2) two; omega
   · exact done
 
 theorem sqfree_at {n q p : ℕ} (T : Finset ℕ) (product : (∏q∈T,(q+1))∣2*n)
     (hq : q∈T) (odd : Odd p) (once : ¬ p^2∣n) : ¬p^2∣q+1 := by
   intro dv
-  exact once (((Nat.coprime_two_right.mpr odd).pow_left 2).dvd_of_dvd_mul_left
-    ((dv.trans (Finset.dvd_prod_of_mem (fun t : ℕ => t+1) hq)).trans product))
+  exact once (((j3.mpr odd).pow_left 2).dvd_of_dvd_mul_left
+    ((dv.trans (xm (fun t : ℕ => t+1) hq)).trans product))
 
 private theorem specialStep {r c : ℕ} (bad : c=8 ∨ c=32)
     (small : c<jump r) (jp : 8<jump r) :
@@ -5686,11 +5674,11 @@ theorem step {r q : ℕ} (pr : r.Prime) (pq : q.Prime) (hr : 7<r) (hq : 7<q)
     (rm : r%3=1) (qm : q%3=1) (f5 : ¬5∣q+1) (f7 : ¬7∣q+1) (f13 : ¬13∣q+1)
     (dv : r∣q+1) : q+1=2*r ∨ jump r*r≤q+1 := by
   obtain ⟨c,eq⟩ := dv
-  have ro := Nat.odd_iff.mp (pr.odd_of_ne_two (by omega))
-  have qo := Nat.odd_iff.mp (pq.odd_of_ne_two (by omega))
+  have ro := xi.mp (pr.odd_of_ne_two (by omega))
+  have qo := xi.mp (pq.odd_of_ne_two (by omega))
   have r6 : r%6=1 := by omega
   have c6 : (q+1)%6=2 := by omega
-  rw [eq,Nat.mul_mod,r6,one_mul,Nat.mod_mod] at c6
+  rw [eq,x3,r6,one_mul,Nat.mod_mod] at c6
   by_cases small : c<jump r
   · left
     have upper : jump r≤38 := by unfold jump; split <;> first | decide | split <;> decide
@@ -5703,14 +5691,14 @@ theorem step {r q : ℕ} (pr : r.Prime) (pq : q.Prime) (hr : 7<r) (hq : 7<q)
     have cases : c=2 ∨ c=8 ∨ c=32 :=
       finite ⟨c,lt_of_lt_of_le small upper⟩ c6 no5 no7 no13
     rcases cases with e|rest
-    · simpa [e,Nat.mul_comm] using eq
+    · simpa [e,xz] using eq
     · have high : 8<jump r := by rcases rest with e|e <;> omega
       have comp := specialStep rest small high
-      rw [Nat.mul_comm,←eq,Nat.add_sub_cancel] at comp
+      rw [xz,←eq,xu] at comp
       exact (comp pq).elim
   · right
-    rw [eq,Nat.mul_comm r c]
-    exact Nat.mul_le_mul_right _ (by omega)
+    rw [eq,xz r c]
+    exact z7 _ (by omega)
 
 theorem paths {n : ℕ} (U T : Finset ℕ) (sub : T⊆U)
     (product : (∏q∈U,(q+1))∣2*n)
@@ -5733,8 +5721,8 @@ theorem paths {n : ℕ} (U T : Finset ℕ) (sub : T⊆U)
     obtain ⟨rp,rb,_⟩ := pr r hr
     obtain ⟨qp,qb,_⟩ := pr q hq
     exact step rp qp (by omega) (by omega) rm qm f5 f7 f13 dv
-  · apply Finset.sum_congr rfl; intro q hq
-    simp [weight,aliveT q (Finset.mem_filter.mp hq).1]
+  · apply zj rfl; intro q hq
+    simp [weight,aliveT q (z0.mp hq).1]
 
 end E1052SimpleSupply
 
@@ -5749,8 +5737,7 @@ private theorem consumed : ∀ flag, ∀ p∈fixedSet flag, p∉free flag →
 
 private theorem fixed_primes : ∀ flag, ∀ p∈fixedSet flag, p.Prime ∧ 2<p := by
   intro flag p mem
-  cases flag <;> simp only [fixedSet,Bool.false_eq_true,if_false,if_true,
-    Finset.mem_insert,Finset.mem_singleton] at mem
+  cases flag <;> simp only [fixedSet,jg,if_false,if_true, zc,za] at mem
   · rcases mem with e|e|e|e|e|e|e|e <;> subst p <;> norm_num
   · rcases mem with e|e|e|e|e|e|e|e|e <;> subst p <;> norm_num
 
@@ -5778,7 +5765,7 @@ theorem path_filters {n q : ℕ} (flag : Bool) (U : Finset ℕ)
   have f3 := spent 3 (by simp)
   have q3 : ¬3∣q := by
     intro d
-    rcases (Nat.dvd_prime pp).mp d with e|e <;> omega
+    rcases (zo pp).mp d with e|e <;> omega
   exact ⟨by omega,spent 5 (by simp),spent 7 (by simp),
     fun d => no13 (successor U prod mem (by decide) (by decide) d)⟩
 
@@ -5798,50 +5785,50 @@ theorem decompose {n q : ℕ} (flag : Bool) (U S : Finset ℕ)
   let d := ∏p∈E,p
   let g := ∏p∈G,p^x.factorization p
   have nz : x≠0 := by dsimp [x]; omega
-  have even : 2∣x := by have := Nat.odd_iff.mp (pp.odd_of_ne_two (by omega)); dsimp [x]; omega
-  have two := Nat.mem_primeFactors.mpr ⟨Nat.prime_two,even,nz⟩
-  have bpos := Nat.prime_two.factorization_pos_of_dvd nz even
+  have even : 2∣x := by have := xi.mp (pp.odd_of_ne_two (by omega)); dsimp [x]; omega
+  have two := zr.mpr ⟨zg,even,nz⟩
+  have bpos := zg.factorization_pos_of_dvd nz even
   have ep {p : ℕ} (h : p∈E) : x.factorization p=1 := by
-    obtain ⟨base,ok⟩ := Finset.mem_filter.mp h
-    have prime := Nat.prime_of_mem_primeFactors (Finset.mem_erase.mp base).2
-    have div := Nat.dvd_of_mem_primeFactors (Finset.mem_erase.mp base).2
+    obtain ⟨base,ok⟩ := z0.mp h
+    have prime := zm (zz.mp base).2
+    have div := x8 (zz.mp base).2
     have pos := prime.factorization_pos_of_dvd nz div
     have fr := (free_info flag p ok).1
-    have notsq := sqfree_at U prod mem (prime.odd_of_ne_two (Finset.mem_erase.mp base).1)
+    have notsq := sqfree_at U prod mem (prime.odd_of_ne_two (zz.mp base).1)
       (once p (fixed fr))
     change ¬p^2∣x at notsq
     rw [prime.pow_dvd_iff_le_factorization nz] at notsq
     omega
   have dn : d=1 ∨ d∈labels flag := by
     have tab : ∀ f, ∀ A∈(free f).powerset, (∏p∈A,p)=1 ∨ (∏p∈A,p)∈labels f := by decide +kernel
-    exact tab flag E (Finset.mem_powerset.mpr (fun p h => (Finset.mem_filter.mp h).2))
-  have gp : 0<g := Finset.prod_pos fun p hp => pow_pos
-    (Nat.prime_of_mem_primeFactors (Finset.mem_erase.mp (Finset.mem_filter.mp hp).1).2).pos _
+    exact tab flag E (Finset.mem_powerset.mpr (fun p h => (z0.mp h).2))
+  have gp : 0<g := qu fun p hp => pow_pos
+    (zm (zz.mp (z0.mp hp).1).2).pos _
   refine ⟨x.factorization 2,d,g,bpos,dn,gp,?_,?_⟩
   · intro p prime div
     obtain ⟨t,ht,powdiv⟩ := (prime.prime.dvd_finsetProd_iff (fun t => t^x.factorization t)).mp div
     have pt := prime.dvd_of_dvd_pow powdiv
-    obtain ⟨htP,notfree⟩ := Finset.mem_filter.mp ht
-    obtain ⟨ne,hin⟩ := Finset.mem_erase.mp htP
-    have tp := Nat.prime_of_mem_primeFactors hin
-    obtain rfl := (Nat.prime_dvd_prime_iff_eq prime tp).mp pt
-    have pd := Nat.dvd_of_mem_primeFactors hin
+    obtain ⟨htP,notfree⟩ := z0.mp ht
+    obtain ⟨ne,hin⟩ := zz.mp htP
+    have tp := zm hin
+    obtain rfl := (xc prime tp).mp pt
+    have pd := x8 hin
     have pn := successor U prod mem prime (by have := prime.two_le; omega) pd
     rcases cover p prime pn with two|simple|done
     · contradiction
     · by_cases fr : p∈fixedSet flag
       · exact (filter_simple flag U once prod fixed mem out p fr notfree pd).elim
-      · exact (root p (Finset.mem_sdiff.mpr ⟨simple,fr⟩) pd).elim
+      · exact (root p (zy.mpr ⟨simple,fr⟩) pd).elim
     · exact done
-  · have parts := Finset.prod_filter_mul_prod_filter_not P (fun p => p∈free flag)
+  · have parts := q9 P (fun p => p∈free flag)
       (fun p => p^x.factorization p)
     change (∏p∈E,p^x.factorization p)*g=∏p∈P,p^x.factorization p at parts
-    have de : (∏p∈E,p^x.factorization p)=d := Finset.prod_congr rfl (fun p h => by rw [ep h,pow_one])
+    have de : (∏p∈E,p^x.factorization p)=d := x1 rfl (fun p h => by rw [ep h,pow_one])
     rw [de] at parts
     have whole := Finset.mul_prod_erase x.primeFactors (fun p => p^x.factorization p) two
     change 2^x.factorization 2*(∏p∈P,p^x.factorization p)=_ at whole
-    rw [←parts,←Nat.prod_primeFactors_pow_factorization nz] at whole
-    simpa [Nat.mul_assoc] using whole.symm
+    rw [←parts,←q1 nz] at whole
+    simpa [qd] using whole.symm
 
 end E1052RootFactors
 
@@ -5856,8 +5843,8 @@ private theorem pick_mem : ∀ f, ∀ d∈labels f, pick d∈free f ∧ pick d�
 
 private theorem smooth_min {g : ℕ} {m : ℚ} (gt : 1<g) (S : Finset ℕ)
     (smooth : ∀p,p.Prime → p∣g → p∈S) (minimum : ∀p∈S,m≤(p:ℚ)) : m≤(g:ℚ) := by
-  have p := Nat.minFac_prime (by omega : g≠1)
-  exact (minimum _ (smooth _ p (Nat.minFac_dvd g))).trans
+  have p := xd (by omega : g≠1)
+  exact (minimum _ (smooth _ p (xa g))).trans
     (by exact_mod_cast Nat.minFac_le (by omega : 0<g))
 
 theorem fixed_mixed {m : ℚ} {flag : Bool} {n : ℕ} (U Q S : Finset ℕ) (d g : ℕ → ℕ)
@@ -5873,9 +5860,9 @@ theorem fixed_mixed {m : ℚ} {flag : Bool} {n : ℕ} (U Q S : Finset ℕ) (d g 
       2*(j q:ℚ)*m≤(q:ℚ)+1 := by
     obtain ⟨lab,gt,smooth,b,bp,eq⟩ := form q mem
     obtain ⟨fr,pd,dp,_⟩ := pick_mem flag (d q) lab
-    have jp : j q≤d q := Nat.le_of_dvd dp pd
+    have jp : j q≤d q := zn dp pd
     have eq' : (q:ℚ)+1=(2:ℚ)^b*d q*g q := by exact_mod_cast eq
-    have two : 2≤2^b := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) bp
+    have two : 2≤2^b := z8 (by decide : 0<(2:ℕ)) bp
     refine ⟨fr,eq ▸ (pd.trans (dvd_mul_left _ _)).trans (dvd_mul_right _ _),?_⟩
     rw [eq']
     exact mul_le_mul (mul_le_mul (by exact_mod_cast two) (by exact_mod_cast jp)
@@ -5883,7 +5870,7 @@ theorem fixed_mixed {m : ℚ} {flag : Bool} {n : ℕ} (U Q S : Finset ℕ) (d g 
   have jprime : ∀ f, ∀p∈free f, p.Prime ∧ 2<p := by
     intro f p mem
     cases f <;> simp [free] at mem <;> rcases mem with e|e|e <;> subst p <;> norm_num
-  have inj : Set.InjOn j (↑Q) := by
+  have inj : xo j (↑Q) := by
     intro a ha b hb eq
     obtain ⟨pp,odd⟩ := jprime flag _ (facts ha).1
     exact unique U (pp.odd_of_ne_two (by omega)) (once _ (fixed (free_info flag _ (facts ha).1).1))
@@ -5893,7 +5880,7 @@ theorem fixed_mixed {m : ℚ} {flag : Bool} {n : ℕ} (U Q S : Finset ℕ) (d g 
     nlinarith [mul_nonneg (sub_nonneg.mpr low.le) (sub_nonneg.mpr mp.le)]
   calc
     _ ≤ ∑q∈Q,1/((j q:ℚ)*m-1) := by
-      apply Finset.sum_le_sum
+      apply z9
       intro q mem
       obtain ⟨fr,_,big⟩ := facts mem
       have pi := pos _ fr
@@ -5901,9 +5888,9 @@ theorem fixed_mixed {m : ℚ} {flag : Bool} {n : ℕ} (U Q S : Finset ℕ) (d g 
       change weight q/((q:ℚ)-1) ≤ _
       apply (div_le_div_iff₀ qr pi).mpr
       nlinarith [mul_nonneg (sub_nonneg.mpr (bounded q)) pi.le]
-    _ = ∑p∈Q.image j,1/((p:ℚ)*m-1) := by rw [Finset.sum_image inj]
-    _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg
-      (by intro p h; obtain ⟨q,mem,rfl⟩ := Finset.mem_image.mp h; exact (facts mem).1)
+    _ = ∑p∈Q.image j,1/((p:ℚ)*m-1) := by rw [zq inj]
+    _ ≤ _ := z6
+      (by intro p h; obtain ⟨q,mem,rfl⟩ := zk.mp h; exact (facts mem).1)
       (fun p mem _ => one_div_nonneg.mpr (pos p mem).le)
 
 theorem single {m : ℚ} (S Q : Finset ℕ) (g : ℕ → ℕ)
@@ -5911,12 +5898,12 @@ theorem single {m : ℚ} (S Q : Finset ℕ) (g : ℕ → ℕ)
     (form : ∀q∈Q, g q∈S ∧ q%3=1 ∧ ∃ b,1≤b ∧ q+1=2^b*g q) :
     (∑q∈Q,charge q) ≤ m/(m-1)*(∑s∈S,unitWeight s) := by
   classical
-  have group := Finset.sum_fiberwise_of_maps_to (fun q mem => (form q mem).1) charge
-  rw [←group,Finset.mul_sum]
-  apply Finset.sum_le_sum
+  have group := xn (fun q mem => (form q mem).1) charge
+  rw [←group,zi]
+  apply z9
   intro s mem
   have shapes : ∀q∈Q.filter (fun q => g q=s), q%3=1 ∧ ∃b,1≤b ∧ q+1=2^b*s := by
-    intro q h; obtain ⟨hq,eq⟩ := Finset.mem_filter.mp h; simpa [←eq] using (form q hq).2
+    intro q h; obtain ⟨hq,eq⟩ := z0.mp h; simpa [←eq] using (form q hq).2
   unfold unitWeight
   split
   · have b := root_family _ mp (minimum s mem) shapes (single_series s)
@@ -5935,9 +5922,9 @@ theorem composite {m H : ℚ} (S Q : Finset ℕ) (g : ℕ → ℕ)
   classical
   let G := Q.image g
   let A := ∑p∈S,1/(p:ℚ)
-  have ap : 0≤A := Finset.sum_nonneg (fun p _ => by positivity)
+  have ap : 0≤A := zl (fun p _ => by positivity)
   have smooth (t : ℕ) (mem : t∈G) : 1<t ∧ ¬t.Prime ∧ ∀p,p.Prime → p∣t → p∈S := by
-    obtain ⟨q,hq,rfl⟩ := Finset.mem_image.mp mem
+    obtain ⟨q,hq,rfl⟩ := zk.mp mem
     exact ⟨(form q hq).1,(form q hq).2.1,(form q hq).2.2.1⟩
   have all := E1052SmoothMass.smooth_composites S G smooth (lt_of_le_of_lt hs small)
   have scaled : A^2/(1-A)≤H^2/(1-H) := by
@@ -5945,19 +5932,19 @@ theorem composite {m H : ℚ} (S Q : Finset ℕ) (g : ℕ → ℕ)
     apply div_le_div₀ (by positivity) (by nlinarith [sq_nonneg (H-A)]) (by linarith) (by linarith)
   have cpos : 0 ≤ m/(m-1)*(4/3:ℚ) := by
     apply mul_nonneg (div_nonneg (by linarith) (by linarith)) (by norm_num)
-  have group := Finset.sum_fiberwise_of_maps_to (s:=Q) (t:=G) (g:=g)
-    (fun q h => Finset.mem_image_of_mem _ h) charge
+  have group := xn (s:=Q) (t:=G) (g:=g)
+    (fun q h => j1 _ h) charge
   calc
     _ = _ := group.symm
     _ ≤ ∑t∈G,m/(m-1)*(4/3)*(1/(t:ℚ)) := by
-      apply Finset.sum_le_sum
+      apply z9
       intro t ht
       have shapes : ∀q∈Q.filter (fun q => g q=t), q%3=1 ∧ ∃b,1≤b ∧ q+1=2^b*t := by
-        intro q h; obtain ⟨hq,eq⟩ := Finset.mem_filter.mp h; simpa [←eq] using (form q hq).2.2.2
+        intro q h; obtain ⟨hq,eq⟩ := z0.mp h; simpa [←eq] using (form q hq).2.2.2
       have lo := smooth_min (smooth t ht).1 S (smooth t ht).2.2 minimum
       have bound := root_family _ mp lo shapes (unscreened_series t)
       exact bound.trans_eq (by ring)
-    _ = _ := (Finset.mul_sum ..).symm
+    _ = _ := (zi ..).symm
     _ ≤ (m/(m-1)*(4/3))*(H^2/(1-H)) := mul_le_mul_of_nonneg_left (all.trans scaled) cpos
     _ = _ := by ring
 
@@ -5979,17 +5966,17 @@ theorem paths_total {n : ℕ} (flag : Bool) (U S : Finset ℕ) {m H : ℚ}
   classical
   let T := U\fixedSet flag
   let Q := T.filter (fun q => ∀r∈T, ¬r∣q+1)
-  have sub : T⊆U := Finset.sdiff_subset
+  have sub : T⊆U := jb
   have once := fun p hp => (up p hp).2
   have ok (q : ℕ) (hq : q∈T) := path_filters flag U once prod fixed (sub hq)
-    (Finset.mem_sdiff.mp hq).2 (up q (sub hq)).1 (by have := large q hq; omega) no13
+    (zy.mp hq).2 (up q (sub hq)).1 (by have := large q hq; omega) no13
   have physical : (∑q∈T,1/((q:ℚ)+1)) ≤ ∑q∈Q,charge q := paths U T sub prod
     (fun q hq => ⟨(up q (sub hq)).1,by have := large q hq; omega,(up q (sub hq)).2⟩) ok
   have all (q : ℕ) : ∃ b d g, q∈Q → 1≤b ∧ (d=1 ∨ d∈labels flag) ∧ 0<g ∧
       (∀p,p.Prime → p∣g → p∈S) ∧ q+1=2^b*d*g := by
     by_cases here : q∈Q
-    · obtain ⟨t,root⟩ := Finset.mem_filter.mp here
-      obtain ⟨b,d,g,val⟩ := decompose flag U S once prod fixed (sub t) (Finset.mem_sdiff.mp t).2
+    · obtain ⟨t,root⟩ := z0.mp here
+      obtain ⟨b,d,g,val⟩ := decompose flag U S once prod fixed (sub t) (zy.mp t).2
         (up q (sub t)).1 (by have := large q t; omega) root cover
       exact ⟨b,d,g,fun _ => val⟩
     · exact ⟨0,0,0,fun h => (here h).elim⟩
@@ -6002,7 +5989,7 @@ theorem paths_total {n : ℕ} (flag : Bool) (U S : Finset ℕ) {m H : ℚ}
   let labelled := mixed.filter (fun q => d q≠1)
   let singles := naked.filter (fun q => (g q).Prime)
   let composites := naked.filter (fun q => ¬(g q).Prime)
-  have tmem {q : ℕ} (h : q∈Q) : q∈T := (Finset.mem_filter.mp h).1
+  have tmem {q : ℕ} (h : q∈Q) : q∈T := (z0.mp h).1
   have nonsmall {q : ℕ} (h : q∈Q) := large q (tmem h)
   have isprime {q : ℕ} (h : q∈Q) := (up q (sub (tmem h))).1
   have rmod {q : ℕ} (h : q∈Q) := (ok q (tmem h)).1
@@ -6012,12 +5999,12 @@ theorem paths_total {n : ℕ} (flag : Bool) (U S : Finset ℕ) {m H : ℚ}
     · exact Or.inr (fun eq => no (eq ▸ sub (tmem h)))
   have specPure := pure_family pure (by
     intro q h
-    obtain ⟨hsimp,hd⟩ := Finset.mem_filter.mp h
-    obtain ⟨hq,hg⟩ := Finset.mem_filter.mp hsimp
+    obtain ⟨hsimp,hd⟩ := z0.mp h
+    obtain ⟨hq,hg⟩ := z0.mp hsimp
     exact ⟨isprime hq,nonsmall hq,b q,by simpa [hd,hg] using (specs q hq).2.2.2.2⟩)
   have fc {q : ℕ} (hc : q∈constant) : q∈Q ∧ d q∈labels flag ∧ q+1=2^(b q)*d q := by
-    obtain ⟨hsimp,hd⟩ := Finset.mem_filter.mp hc
-    obtain ⟨hq,hg⟩ := Finset.mem_filter.mp hsimp
+    obtain ⟨hsimp,hd⟩ := z0.mp hc
+    obtain ⟨hq,hg⟩ := z0.mp hsimp
     exact ⟨hq,(specs q hq).2.1.resolve_left hd,by simpa [hg] using (specs q hq).2.2.2.2⟩
   have tab : ∀ f, ∀ t∈labels f, pick t∈free f ∧ pick t∣t ∧ t%3=1 := by decide +kernel
   have memFree : ∀ f, ∀ p∈free f, Odd p := by
@@ -6025,7 +6012,7 @@ theorem paths_total {n : ℕ} (flag : Bool) (U S : Finset ℕ) {m H : ℚ}
     cases f <;> simp [free] at h <;> rcases h with e|e|e <;> subst p <;> decide
   have fixedUse {q : ℕ} (h : q∈constant) : pick (d q)∣q+1 :=
     (fc h).2.2 ▸ (tab flag _ (fc h).2.1).2.1.trans (dvd_mul_left _ _)
-  have inj : Set.InjOn d (↑constant) := by
+  have inj : xo d (↑constant) := by
     intro p hp q hq eq
     have fr := (tab flag _ (fc hp).2.1).1
     exact unique U (memFree flag _ fr) (once _ (fixed (free_info flag _ fr).1))
@@ -6037,36 +6024,32 @@ theorem paths_total {n : ℕ} (flag : Bool) (U S : Finset ℕ) {m H : ℚ}
     rw [first,if_pos (tab flag _ lab).2.2] at idx
     exact ⟨lab,isprime hq,nonsmall hq,is794 hq,b q,by omega,eq⟩)
   have specMixed := fixed_mixed (flag:=flag) U labelled S d g mp minimum once prod
-    (fun q h => sub (tmem (Finset.mem_filter.mp (Finset.mem_filter.mp h).1).1)) fixed (by
+    (fun q h => sub (tmem (z0.mp (z0.mp h).1).1)) fixed (by
       intro q h
-      obtain ⟨hm,hd⟩ := Finset.mem_filter.mp h
-      obtain ⟨hq,hg⟩ := Finset.mem_filter.mp hm
+      obtain ⟨hm,hd⟩ := z0.mp h
+      obtain ⟨hq,hg⟩ := z0.mp hm
       obtain ⟨bp,lab,gp,smooth,eq⟩ := specs q hq
       exact ⟨lab.resolve_left hd,by omega,smooth,b q,bp,eq⟩)
   have nakedSpec {q : ℕ} (h : q∈naked) : q∈Q ∧ 1<g q ∧ (∀p,p.Prime → p∣g q → p∈S) ∧
       ∃e,1≤e ∧ q+1=2^e*g q := by
-    obtain ⟨hm,hd⟩ := Finset.mem_filter.mp h
-    obtain ⟨hq,hg⟩ := Finset.mem_filter.mp hm
+    obtain ⟨hm,hd⟩ := z0.mp h
+    obtain ⟨hq,hg⟩ := z0.mp hm
     obtain ⟨bp,_,gp,smooth,eq⟩ := specs q hq
     exact ⟨hq,by omega,smooth,b q,bp,by simpa [hd] using eq⟩
   have specSingle := single S singles g mp minimum (by
     intro q h
-    obtain ⟨hn,pr⟩ := Finset.mem_filter.mp h
+    obtain ⟨hn,pr⟩ := z0.mp h
     obtain ⟨hq,_,smooth,eq⟩ := nakedSpec hn
     exact ⟨smooth _ pr (dvd_refl _),rmod hq,eq⟩)
   have specComposite := composite S composites g mp minimum hs small (by
     intro q h
-    obtain ⟨hn,pr⟩ := Finset.mem_filter.mp h
+    obtain ⟨hn,pr⟩ := z0.mp h
     obtain ⟨hq,gt,smooth,eq⟩ := nakedSpec hn
     exact ⟨gt,pr,smooth,rmod hq,eq⟩)
-  have splitQ : (∑q∈simple,charge q)+(∑q∈mixed,charge q)=∑q∈Q,charge q :=
-    Finset.sum_filter_add_sum_filter_not ..
-  have splitSimple : (∑q∈pure,charge q)+(∑q∈constant,charge q)=∑q∈simple,charge q :=
-    Finset.sum_filter_add_sum_filter_not ..
-  have splitMixed : (∑q∈naked,charge q)+(∑q∈labelled,charge q)=∑q∈mixed,charge q :=
-    Finset.sum_filter_add_sum_filter_not ..
-  have splitNaked : (∑q∈singles,charge q)+(∑q∈composites,charge q)=∑q∈naked,charge q :=
-    Finset.sum_filter_add_sum_filter_not ..
+  have splitQ : (∑q∈simple,charge q)+(∑q∈mixed,charge q)=∑q∈Q,charge q := zb ..
+  have splitSimple : (∑q∈pure,charge q)+(∑q∈constant,charge q)=∑q∈simple,charge q := zb ..
+  have splitMixed : (∑q∈naked,charge q)+(∑q∈labelled,charge q)=∑q∈mixed,charge q := zb ..
+  have splitNaked : (∑q∈singles,charge q)+(∑q∈composites,charge q)=∑q∈naked,charge q := zb ..
   change (∑q∈T,1/((q:ℚ)+1))≤_
   linarith
 
@@ -6080,19 +6063,19 @@ theorem simple_prod {n : ℕ} (perfect : (∏p∈n.primeFactors,(p^n.factorizati
     (∏p∈simple n,(p+1))∣2*n := by
   rw [←perfect]
   have same : (∏p∈simple n,(p+1))=∏p∈simple n,(p^n.factorization p+1) := by
-    apply Finset.prod_congr rfl
+    apply x1 rfl
     intro p hp
-    rw [(Finset.mem_filter.mp hp).2.2,pow_one]
-  exact same ▸ Finset.prod_dvd_prod_of_subset _ _ _ (Finset.filter_subset _ _)
+    rw [(z0.mp hp).2.2,pow_one]
+  exact same ▸ ql _ _ _ (Finset.filter_subset _ _)
 
 private theorem square_sum (S : Finset ℕ) : (∑p∈S,(1/(p:ℚ))^2)≤(∑p∈S,1/(p:ℚ))^2 := by
   classical
-  induction S using Finset.induction_on with
+  induction S using xf with
   | empty => simp
   | @insert p S out ih =>
-    rw [Finset.sum_insert out,Finset.sum_insert out]
+    rw [zu out,zu out]
     have pos : (0:ℚ)≤(1/(p:ℚ))*(∑t∈S,1/(t:ℚ)) :=
-      mul_nonneg (by positivity) (Finset.sum_nonneg (fun _ _ => by positivity))
+      mul_nonneg (by positivity) (zl (fun _ _ => by positivity))
     nlinarith only [pos,ih]
 
 private theorem reciprocal_deficit {n : ℕ} (nz : n≠0)
@@ -6105,22 +6088,22 @@ private theorem reciprocal_deficit {n : ℕ} (nz : n≠0)
   let v := fun p : ℕ => X p/(X p+1)
   have xp (p : ℕ) : 0≤X p := by dsimp [X]; positivity
   have prodX : (∏p∈P,X p)=(n:ℚ) := by
-    dsimp [P,X]; exact_mod_cast (Nat.prod_primeFactors_pow_factorization nz).symm
+    dsimp [P,X]; exact_mod_cast (q1 nz).symm
   have plus : (∏p∈P,(X p+1))=2*(n:ℚ) := by dsimp [P,X]; exact_mod_cast perfect
   have prodv : (∏p∈P,v p)=1/2 := by
-    dsimp [v]; rw [Finset.prod_div_distrib,prodX,plus]
+    dsimp [v]; rw [qz,prodX,plus]
     field_simp [show (n:ℚ)≠0 by exact_mod_cast nz]
-  have sub (p : ℕ) (hp : p∈F) : p∈P := (Finset.mem_filter.mp (fixed hp)).1
+  have sub (p : ℕ) (hp : p∈F) : p∈P := (z0.mp (fixed hp)).1
   have fixedMul : (∏p∈F,(1+1/(p:ℚ)))*(∏p∈F,v p)=1 := by
     rw [←Finset.prod_mul_distrib]
     apply Finset.prod_eq_one
     intro p h
-    have pp := Nat.prime_of_mem_primeFactors (sub p h)
+    have pp := zm (sub p h)
     have pos : 0<(p:ℚ) := by exact_mod_cast pp.pos
     dsimp [v,X]
-    rw [(Finset.mem_filter.mp (fixed h)).2.2,pow_one]
+    rw [(z0.mp (fixed h)).2.2,pow_one]
     field_simp
-  have comp := Finset.prod_sdiff (f:=v) (show F⊆P from fun p hp => sub p hp)
+  have comp := ji (f:=v) (show F⊆P from fun p hp => sub p hp)
   rw [prodv] at comp
   have remain : (∏p∈P\F,v p)=(∏p∈F,(1+1/(p:ℚ)))/2 := by
     calc
@@ -6152,9 +6135,9 @@ theorem necessary {n : ℕ} (nz : n≠0) (perfect : (∏p∈n.primeFactors,(p^n.
       1/(X p+1) ≤ (if p=2 then 1/(2:ℚ)^48 else 0)+
         (if p∈S then (1/(p:ℚ))^2 else 0)+
         (if p∈simple n\F then 1/((p:ℚ)+1) else 0) := by
-    have ⟨mem,out⟩ := Finset.mem_sdiff.mp hp
-    have pr := Nat.prime_of_mem_primeFactors mem
-    have ep := pr.factorization_pos_of_dvd nz (Nat.dvd_of_mem_primeFactors mem)
+    have ⟨mem,out⟩ := zy.mp hp
+    have pr := zm mem
+    have ep := pr.factorization_pos_of_dvd nz (x8 mem)
     have pos : (0:ℚ)<p := by exact_mod_cast pr.pos
     by_cases two : p=2
     · subst p
@@ -6166,7 +6149,7 @@ theorem necessary {n : ℕ} (nz : n≠0) (perfect : (∏p∈n.primeFactors,(p^n.
       split <;> positivity
     · rw [if_neg two]
       by_cases one : n.factorization p=1
-      · have single : p∈simple n\F := Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr ⟨mem,two,one⟩,out⟩
+      · have single : p∈simple n\F := zy.mpr ⟨z0.mpr ⟨mem,two,one⟩,out⟩
         rw [if_pos single,show X p=(p:ℚ) by simp [X,one]]
         split_ifs <;> linarith [sq_nonneg (1/(p:ℚ))]
       · have repeated := (rep p).mpr ⟨pr,two,(pr.pow_dvd_iff_le_factorization nz).mpr (by omega)⟩
@@ -6176,15 +6159,14 @@ theorem necessary {n : ℕ} (nz : n≠0) (perfect : (∏p∈n.primeFactors,(p^n.
           rw [div_pow,one_pow]; exact one_div_le_one_div_of_le (by positivity) (by linarith)
         rw [if_pos repeated,zero_add]
         split_ifs <;> linarith [show 0≤1/((p:ℚ)+1) by positivity]
-  have s := Finset.sum_le_sum upto
-  simp only [Finset.sum_add_distrib,Finset.sum_ite_eq',←Finset.sum_filter] at s
+  have s := z9 upto
+  simp only [xk,je,←jh] at s
   have bins : (if 2∈P\F then (1:ℚ)/2^48 else 0)≤1/2^48 := by split <;> norm_num
-  have smallS : (∑p∈(P\F).filter (fun p => p∈S),(1/(p:ℚ))^2)≤∑p∈S,(1/(p:ℚ))^2 :=
-    Finset.sum_le_sum_of_subset_of_nonneg (fun p hp => (Finset.mem_filter.mp hp).2)
+  have smallS : (∑p∈(P\F).filter (fun p => p∈S),(1/(p:ℚ))^2)≤∑p∈S,(1/(p:ℚ))^2 := z6 (fun p hp => (z0.mp hp).2)
       (fun p _ _ => sq_nonneg _)
   have smallU : (∑p∈(P\F).filter (fun p => p∈simple n\F),1/((p:ℚ)+1))≤
-      ∑p∈simple n\F,1/((p:ℚ)+1) := Finset.sum_le_sum_of_subset_of_nonneg
-    (fun p hp => (Finset.mem_filter.mp hp).2) (fun p _ _ => by positivity)
+      ∑p∈simple n\F,1/((p:ℚ)+1) := z6
+    (fun p hp => (z0.mp hp).2) (fun p _ _ => by positivity)
   have sq := square_sum S
   linarith only [s,deficit,bins,smallS,smallU,sq]
 
@@ -6197,7 +6179,7 @@ private theorem labels_cost (f : Bool) {m : ℚ} (lo : 1 < m) :
     (∑p∈free f,1/((p:ℚ)*m-1)) ≤ 1/(19*m-1)+1/(991*m-1)+1/(1783*m-1) := by
   have less : 1/(7927*m-1)≤1/(991*m-1) := one_div_le_one_div_of_le (by linarith) (by linarith)
   simp only [one_div] at less
-  cases f <;> norm_num [free,Finset.sum_insert] <;> linarith
+  cases f <;> norm_num [free,zu] <;> linarith
 
 theorem nondirect {n : ℕ} (nz : n≠0) (S : Finset ℕ)
     (perfect : (∏p∈n.primeFactors,(p^n.factorization p+1))=2*n)
@@ -6229,8 +6211,8 @@ theorem nondirect {n : ℕ} (nz : n≠0) (S : Finset ℕ)
     dsimp [m] at val
     exact_mod_cast (by linarith : (2100:ℚ)≤p)
   have up (p : ℕ) (h : p∈U) : p.Prime ∧ ¬p^2∣n := by
-    obtain ⟨mem,_,one⟩ := Finset.mem_filter.mp h
-    have pr := Nat.prime_of_mem_primeFactors mem
+    obtain ⟨mem,_,one⟩ := z0.mp h
+    have pr := zm mem
     exact ⟨pr,fun d => by have := (pr.pow_dvd_iff_le_factorization nz).mp d; omega⟩
   have cover (p : ℕ) (pr : p.Prime) (pn : p∣n) : p=2 ∨ p∈U ∨ p∈S := by
     by_cases two : p=2
@@ -6239,7 +6221,7 @@ theorem nondirect {n : ℕ} (nz : n≠0) (S : Finset ℕ)
     · exact Or.inr (Or.inr ((rep p).mpr ⟨pr,two,sq⟩))
     · have ep := pr.factorization_pos_of_dvd nz pn
       rw [pr.pow_dvd_iff_le_factorization nz] at sq
-      exact Or.inr (Or.inl (Finset.mem_filter.mpr ⟨Nat.mem_primeFactors.mpr ⟨pr,pn,nz⟩,two,by omega⟩))
+      exact Or.inr (Or.inl (z0.mpr ⟨zr.mpr ⟨pr,pn,nz⟩,two,by omega⟩))
   have fixed0 : fixedSet false⊆U := by
     intro p mem
     have elem : p.Prime ∧ p≠2 ∧ p<2100 := by
@@ -6252,16 +6234,16 @@ theorem nondirect {n : ℕ} (nz : n≠0) (S : Finset ℕ)
     by_cases inc : 7927∈U
     · have eq : fixedSet flag=insert 7927 (fixedSet false) := by
         simp only [flag,decide_eq_true inc]; decide +kernel
-      rw [eq]; exact Finset.insert_subset inc fixed0
+      rw [eq]; exact x4 inc fixed0
     · simpa [flag,inc] using fixed0
   have base : fixedSet false⊆fixedSet flag := by
     have all : ∀ f, fixedSet false⊆fixedSet f := by decide +kernel
     exact all flag
   have large (p : ℕ) (mem : p∈U\fixedSet flag) : 1899≤p := by
-    obtain ⟨inU,out⟩ := Finset.mem_sdiff.mp mem
-    obtain ⟨prmem,ne,_⟩ := Finset.mem_filter.mp inU
+    obtain ⟨inU,out⟩ := zy.mp mem
+    obtain ⟨prmem,ne,_⟩ := z0.mp inU
     by_contra! short
-    exact out (base ((only p (up p inU).1 (Nat.dvd_of_mem_primeFactors prmem) short).resolve_left ne))
+    exact out (base ((only p (up p inU).1 (x8 prmem) short).resolve_left ne))
   have no13 : ¬13∣n := by
     intro dv
     have a := only 13 (by decide) dv (by decide)
@@ -6270,7 +6252,7 @@ theorem nondirect {n : ℕ} (nz : n≠0) (S : Finset ℕ)
     · exact (by decide : 13∉fixedSet false) bad
   have stat : flag=true ∨ 7927∉U := by by_cases h : 7927∈U <;> simp [flag,h]
   obtain ⟨t,bt⟩ := d16
-  obtain ⟨j,v,odd,shape⟩ := Nat.exists_eq_two_pow_mul_odd (by omega : t≠0)
+  obtain ⟨j,v,odd,shape⟩ := qs (by omega : t≠0)
   have exp : n.factorization 2=2^(j+4)*v := by rw [bt,shape,pow_add]; ring
   have priced := support S k0 k1 (h:=j+4) (by omega) exp odd (fun p h => ((rep p).mp h).1) lower direct
   have paths := E1052PathTotal.paths_total flag U S mp minimum mass smallH (simple_prod perfect)
@@ -6278,7 +6260,7 @@ theorem nondirect {n : ℕ} (nz : n≠0) (S : Finset ℕ)
   have deficit := necessary nz perfect b48 (fixedSet flag) S fixed rep
   change L flag ≤ 1/2^48+(∑p∈S,1/(p:ℚ))^2+(∑p∈U\fixedSet flag,1/((p:ℚ)+1)) at deficit
   change (∑p∈S,1/(p:ℚ))≤H at mass
-  have ap : 0≤∑p∈S,1/(p:ℚ) := Finset.sum_nonneg (fun _ _ => by positivity)
+  have ap : 0≤∑p∈S,1/(p:ℚ) := zl (fun _ _ => by positivity)
   have sq : (∑p∈S,1/(p:ℚ))^2≤H^2 := pow_le_pow_left₀ ap mass 2
   have non : (0:ℚ)≤(price k:ℚ)/10 := by positivity
   have first := mul_le_mul_of_nonneg_left mass non
@@ -6314,7 +6296,7 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R2_H1_R1.Erdos1052
 
 
 private def bitsOf (e width : ℕ) : List Bool :=
-  (List.range width).reverse.map (fun j => e.testBit j)
+  (jc width).reverse.map (fun j => e.testBit j)
 
 private def modCheck (p g e width : ℕ) : ℕ :=
   (bitsOf e width).foldl
@@ -6358,35 +6340,35 @@ private theorem lucas_table (n g : ℕ) (rows : List (ℕ × ℕ))
   · intro p hp hd
     rw [←hfac] at hd
     obtain ⟨x,hx,hpx⟩ := (Prime.dvd_prod_iff hp.prime).mp hd
-    obtain ⟨⟨q,k⟩,hq,rfl⟩ := List.mem_map.mp hx
-    have hqPrime := hprime q (List.mem_map.mpr ⟨(q,k),hq,rfl⟩)
-    have he := (Nat.prime_dvd_prime_iff_eq hp hqPrime).mp (hp.dvd_of_dvd_pow hpx)
+    obtain ⟨⟨q,k⟩,hq,rfl⟩ := q0.mp hx
+    have hqPrime := hprime q (q0.mpr ⟨(q,k),hq,rfl⟩)
+    have he := (xc hp hqPrime).mp (hp.dvd_of_dvd_pow hpx)
     subst p
     have htest := hrows (q,k) hq
     exact check_power_ne_one (powerWidth ((n-1)/q)) htest.1 rfl htest.2
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_2 : Nat.Prime 2 := by norm_num
+private theorem checked_2 : z1 2 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_3 : Nat.Prime 3 := by norm_num
+private theorem checked_3 : z1 3 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_11 : Nat.Prime 11 := by norm_num
+private theorem checked_11 : z1 11 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_13 : Nat.Prime 13 := by norm_num
+private theorem checked_13 : z1 13 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_219649 : Nat.Prime 219649 := by
+private theorem checked_219649 : z1 219649 := by
   refine lucas_table 219649 7 [(2, 9), (3, 1), (11, 1), (13, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -6395,14 +6377,14 @@ private theorem checked_219649 : Nat.Prime 219649 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_79 : Nat.Prime 79 := by norm_num
+private theorem checked_79 : z1 79 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_444929 : Nat.Prime 444929 := by
+private theorem checked_444929 : z1 444929 := by
   refine lucas_table 444929 3 [(2, 9), (11, 1), (79, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl
   · exact checked_2
   · exact checked_11
@@ -6410,18 +6392,18 @@ private theorem checked_444929 : Nat.Prime 444929 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_5 : Nat.Prime 5 := by norm_num
+private theorem checked_5 : z1 5 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_163 : Nat.Prime 163 := by norm_num
+private theorem checked_163 : z1 163 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_21698561 : Nat.Prime 21698561 := by
+private theorem checked_21698561 : z1 21698561 := by
   refine lucas_table 21698561 3 [(2, 11), (5, 1), (13, 1), (163, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_5
@@ -6430,22 +6412,22 @@ private theorem checked_21698561 : Nat.Prime 21698561 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_37 : Nat.Prime 37 := by norm_num
+private theorem checked_37 : z1 37 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_59 : Nat.Prime 59 := by norm_num
+private theorem checked_59 : z1 59 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_97 : Nat.Prime 97 := by norm_num
+private theorem checked_97 : z1 97 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_558128203777 : Nat.Prime 558128203777 := by
+private theorem checked_558128203777 : z1 558128203777 := by
   refine lucas_table 558128203777 17 [(2, 11), (3, 2), (11, 1), (13, 1), (37, 1), (59, 1), (97, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -6457,18 +6439,18 @@ private theorem checked_558128203777 : Nat.Prime 558128203777 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_43 : Nat.Prime 43 := by norm_num
+private theorem checked_43 : z1 43 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_193 : Nat.Prime 193 := by norm_num
+private theorem checked_193 : z1 193 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_92641 : Nat.Prime 92641 := by
+private theorem checked_92641 : z1 92641 := by
   refine lucas_table 92641 11 [(2, 5), (3, 1), (5, 1), (193, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -6477,10 +6459,10 @@ private theorem checked_92641 : Nat.Prime 92641 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_1233948474881 : Nat.Prime 1233948474881 := by
+private theorem checked_1233948474881 : z1 1233948474881 := by
   refine lucas_table 1233948474881 13 [(2, 9), (5, 1), (11, 2), (43, 1), (92641, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_5
@@ -6490,22 +6472,22 @@ private theorem checked_1233948474881 : Nat.Prime 1233948474881 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_239 : Nat.Prime 239 := by norm_num
+private theorem checked_239 : z1 239 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_7 : Nat.Prime 7 := by norm_num
+private theorem checked_7 : z1 7 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_31 : Nat.Prime 31 := by norm_num
+private theorem checked_31 : z1 31 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_3041039 : Nat.Prime 3041039 := by
+private theorem checked_3041039 : z1 3041039 := by
   refine lucas_table 3041039 17 [(2, 1), (7, 3), (11, 1), (13, 1), (31, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_7
@@ -6515,10 +6497,10 @@ private theorem checked_3041039 : Nat.Prime 3041039 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_319283988182017 : Nat.Prime 319283988182017 := by
+private theorem checked_319283988182017 : z1 319283988182017 := by
   refine lucas_table 319283988182017 5 [(2, 10), (3, 1), (11, 1), (13, 1), (239, 1), (3041039, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -6529,14 +6511,14 @@ private theorem checked_319283988182017 : Nat.Prime 319283988182017 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_17 : Nat.Prime 17 := by norm_num
+private theorem checked_17 : z1 17 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_113153 : Nat.Prime 113153 := by
+private theorem checked_113153 : z1 113153 := by
   refine lucas_table 113153 3 [(2, 9), (13, 1), (17, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl
   · exact checked_2
   · exact checked_13
@@ -6544,14 +6526,14 @@ private theorem checked_113153 : Nat.Prime 113153 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_353 : Nat.Prime 353 := by norm_num
+private theorem checked_353 : z1 353 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_79885313 : Nat.Prime 79885313 := by
+private theorem checked_79885313 : z1 79885313 := by
   refine lucas_table 79885313 3 [(2, 10), (13, 1), (17, 1), (353, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_13
@@ -6560,18 +6542,18 @@ private theorem checked_79885313 : Nat.Prime 79885313 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_733 : Nat.Prime 733 := by norm_num
+private theorem checked_733 : z1 733 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_881 : Nat.Prime 881 := by norm_num
+private theorem checked_881 : z1 881 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_8037755714561 : Nat.Prime 8037755714561 := by
+private theorem checked_8037755714561 : z1 8037755714561 := by
   refine lucas_table 8037755714561 3 [(2, 10), (5, 1), (11, 1), (13, 1), (17, 1), (733, 1), (881, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_5
@@ -6583,14 +6565,14 @@ private theorem checked_8037755714561 : Nat.Prime 8037755714561 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_571 : Nat.Prime 571 := by norm_num
+private theorem checked_571 : z1 571 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_84509 : Nat.Prime 84509 := by
+private theorem checked_84509 : z1 84509 := by
   refine lucas_table 84509 2 [(2, 2), (37, 1), (571, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl
   · exact checked_2
   · exact checked_37
@@ -6598,10 +6580,10 @@ private theorem checked_84509 : Nat.Prime 84509 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_597312965317121 : Nat.Prime 597312965317121 := by
+private theorem checked_597312965317121 : z1 597312965317121 := by
   refine lucas_table 597312965317121 3 [(2, 9), (5, 1), (13, 2), (17, 1), (31, 2), (84509, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_5
@@ -6612,30 +6594,30 @@ private theorem checked_597312965317121 : Nat.Prime 597312965317121 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_103 : Nat.Prime 103 := by norm_num
+private theorem checked_103 : z1 103 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_19 : Nat.Prime 19 := by norm_num
+private theorem checked_19 : z1 19 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_73 : Nat.Prime 73 := by norm_num
+private theorem checked_73 : z1 73 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_1409 : Nat.Prime 1409 := by norm_num
+private theorem checked_1409 : z1 1409 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_19301 : Nat.Prime 19301 := by norm_num
+private theorem checked_19301 : z1 19301 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_108780437 : Nat.Prime 108780437 := by
+private theorem checked_108780437 : z1 108780437 := by
   refine lucas_table 108780437 2 [(2, 2), (1409, 1), (19301, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl
   · exact checked_2
   · exact checked_1409
@@ -6643,14 +6625,14 @@ private theorem checked_108780437 : Nat.Prime 108780437 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_4243 : Nat.Prime 4243 := by norm_num
+private theorem checked_4243 : z1 4243 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_28937261 : Nat.Prime 28937261 := by
+private theorem checked_28937261 : z1 28937261 := by
   refine lucas_table 28937261 2 [(2, 2), (5, 1), (11, 1), (31, 1), (4243, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_5
@@ -6660,10 +6642,10 @@ private theorem checked_28937261 : Nat.Prime 28937261 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_2541017560058523154339 : Nat.Prime 2541017560058523154339 := by
+private theorem checked_2541017560058523154339 : z1 2541017560058523154339 := by
   refine lucas_table 2541017560058523154339 2 [(2, 1), (3, 1), (19, 1), (73, 1), (97, 1), (108780437, 1), (28937261, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -6675,10 +6657,10 @@ private theorem checked_2541017560058523154339 : Nat.Prime 254101756005852315433
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_9112210939212746840571062273 : Nat.Prime 9112210939212746840571062273 := by
+private theorem checked_9112210939212746840571062273 : z1 9112210939212746840571062273 := by
   refine lucas_table 9112210939212746840571062273 3 [(2, 11), (17, 1), (103, 1), (2541017560058523154339, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_17
@@ -6687,42 +6669,42 @@ private theorem checked_9112210939212746840571062273 : Nat.Prime 911221093921274
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_149 : Nat.Prime 149 := by norm_num
+private theorem checked_149 : z1 149 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_76289 : Nat.Prime 76289 := by
+private theorem checked_76289 : z1 76289 := by
   refine lucas_table 76289 3 [(2, 9), (149, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl
   · exact checked_2
   · exact checked_149
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_4882433 : Nat.Prime 4882433 := by
+private theorem checked_4882433 : z1 4882433 := by
   refine lucas_table 4882433 3 [(2, 15), (149, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl
   · exact checked_2
   · exact checked_149
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_197 : Nat.Prime 197 := by norm_num
+private theorem checked_197 : z1 197 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_19973 : Nat.Prime 19973 := by norm_num
+private theorem checked_19973 : z1 19973 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_119839 : Nat.Prime 119839 := by
+private theorem checked_119839 : z1 119839 := by
   refine lucas_table 119839 6 [(2, 1), (3, 1), (19973, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -6730,10 +6712,10 @@ private theorem checked_119839 : Nat.Prime 119839 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_27015430402561 : Nat.Prime 27015430402561 := by
+private theorem checked_27015430402561 : z1 27015430402561 := by
   refine lucas_table 27015430402561 33 [(2, 9), (3, 1), (5, 1), (149, 1), (197, 1), (119839, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -6744,26 +6726,26 @@ private theorem checked_27015430402561 : Nat.Prime 27015430402561 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_67 : Nat.Prime 67 := by norm_num
+private theorem checked_67 : z1 67 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_18191 : Nat.Prime 18191 := by norm_num
+private theorem checked_18191 : z1 18191 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_601 : Nat.Prime 601 := by norm_num
+private theorem checked_601 : z1 601 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_5519 : Nat.Prime 5519 := by norm_num
+private theorem checked_5519 : z1 5519 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_6633839 : Nat.Prime 6633839 := by
+private theorem checked_6633839 : z1 6633839 := by
   refine lucas_table 6633839 7 [(2, 1), (601, 1), (5519, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl
   · exact checked_2
   · exact checked_601
@@ -6771,10 +6753,10 @@ private theorem checked_6633839 : Nat.Prime 6633839 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_15420290018313817601 : Nat.Prime 15420290018313817601 := by
+private theorem checked_15420290018313817601 : z1 15420290018313817601 := by
   refine lucas_table 15420290018313817601 3 [(2, 9), (5, 2), (67, 1), (149, 1), (18191, 1), (6633839, 1)] (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_5
@@ -6828,10 +6810,10 @@ theorem support_18304 {n : ℕ} {S : Finset ℕ}
     norm_num at this
   let U : Finset ℕ := {59649589127497217, 5704689200685129054721, 219649, 444929, 21698561, 558128203777, 1233948474881, 319283988182017}
   have sub : U ⊆ S := by
-    simp only [U, Finset.insert_subset_iff, Finset.singleton_subset_iff]
+    simp only [U, xh, x9]
     exact ⟨hF, hG, h0, h1, h2, h3, h4, h5⟩
   have size : U.card = 8 := by unfold U; decide
-  exact size ▸ Finset.card_le_card sub
+  exact size ▸ qc sub
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
@@ -6875,10 +6857,10 @@ theorem support_28288 {n : ℕ} {S : Finset ℕ}
     norm_num at this
   let U : Finset ℕ := {59649589127497217, 5704689200685129054721, 113153, 21698561, 79885313, 8037755714561, 597312965317121, 9112210939212746840571062273}
   have sub : U ⊆ S := by
-    simp only [U, Finset.insert_subset_iff, Finset.singleton_subset_iff]
+    simp only [U, xh, x9]
     exact ⟨hF, hG, h0, h1, h2, h3, h4, h5⟩
   have size : U.card = 8 := by unfold U; decide
-  exact size ▸ Finset.card_le_card sub
+  exact size ▸ qc sub
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
@@ -6890,20 +6872,20 @@ private theorem factor_two_mod_three {N : ℕ} (hN : N % 3 = 2) :
     | nil => simp
     | cons x xs ih =>
       intro h
-      rw [List.prod_cons, Nat.mul_mod] at h
+      rw [xb, x3] at h
       by_cases hx : x % 3 = 2
-      · exact ⟨x, List.mem_cons_self, hx⟩
+      · exact ⟨x, qg, hx⟩
       · have ht : xs.prod % 3 = 2 := by
-          have hx' := Nat.mod_lt x (by decide : 0 < 3)
-          have ht' := Nat.mod_lt xs.prod (by decide : 0 < 3)
+          have hx' := xq x (by decide : 0 < 3)
+          have ht' := xq xs.prod (by decide : 0 < 3)
           rcases (show x % 3 = 0 ∨ x % 3 = 1 by omega) with h0 | h1
           · simp [h0] at h
           · simpa [h1] using h
         obtain ⟨p, hp, hmod⟩ := ih ht
-        exact ⟨p, List.mem_cons_of_mem _ hp, hmod⟩
+        exact ⟨p, zt _ hp, hmod⟩
   have hn : N ≠ 0 := by omega
-  obtain ⟨p, hmem, hmod⟩ := hlist N.primeFactorsList (by simpa [Nat.prod_primeFactorsList hn] using hN)
-  exact ⟨p, Nat.prime_of_mem_primeFactorsList hmem, Nat.dvd_of_mem_primeFactorsList hmem, hmod⟩
+  obtain ⟨p, hmem, hmod⟩ := hlist N.primeFactorsList (by simpa [zx hn] using hN)
+  exact ⟨p, xj hmem, qi hmem, hmod⟩
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
@@ -6917,10 +6899,10 @@ private theorem repeated_square_successor {p n : ℕ} {S : Finset ℕ}
   have hlt : ¬ 2 ≤ n.factorization p :=
     fun h => hnot ((hS p).2 ⟨hp, hp2, (hp.pow_dvd_iff_le_factorization hn.2.ne').2 h⟩)
   have he : n.factorization p = 1 := by omega
-  have hmem := Nat.mem_primeFactors.mpr ⟨hp, hpn, hn.2.ne'⟩
+  have hmem := zr.mpr ⟨hp, hpn, hn.2.ne'⟩
   have hdiv : 49 ∣ 2 * n := by
     rw [← OMA.R_Erdos1052_erdos_1052_R1_H2_R1.prod_eq_two_mul hn]
-    apply Dvd.dvd.trans _ (Finset.dvd_prod_of_mem (fun z => 1 + z^n.factorization z) hmem)
+    apply Dvd.dvd.trans _ (xm (fun z => 1 + z^n.factorization z) hmem)
     simpa [he, Nat.add_comm] using h49
   have h7 : 7^2 ∣ n := (by decide : (7^2 : ℕ).Coprime 2).dvd_of_dvd_mul_left hdiv
   exact (by decide : ¬128 ≤ (7:ℕ)) (hm 7 ((hS 7).2 ⟨by norm_num, by decide, h7⟩))
@@ -6949,14 +6931,14 @@ theorem mass_19072 {n : ℕ} {S : Finset ℕ}
     have cop : Nat.gcd C (Nat.factorial 20000) = 1 := by
       rw [Nat.factorial_eq_factorialBinarySplitting]
       decide +kernel
-    exact hprime.not_dvd_one (cop ▸ Nat.dvd_gcd hpC hfac)
+    exact hprime.not_dvd_one (cop ▸ j6 hpC hfac)
   have hdiff : p ∉ K := by
     intro hx
     have hkp : p ∣ M := by
-      simp only [K, Finset.mem_insert, Finset.mem_singleton] at hx
+      simp only [K, zc, za] at hx
       rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
     have cop : Nat.gcd C M = 1 := by decide +kernel
-    exact hprime.not_dvd_one (cop ▸ Nat.dvd_gcd hpC hkp)
+    exact hprime.not_dvd_one (cop ▸ j6 hpC hkp)
   have hpS : p ∈ S :=
     charge_repeats hn hS hm h5 hprime (by omega) (by omega)
       (seed_member hn ha hd hprime (by omega) hpseed) hres
@@ -6974,15 +6956,15 @@ theorem mass_19072 {n : ℕ} {S : Finset ℕ}
     have := small 107 (by norm_num) bad (by decide)
     norm_num at this
   have sub : K ⊆ S := by
-    simp only [K, Finset.insert_subset_iff, Finset.singleton_subset_iff]
+    simp only [K, xh, x9]
     exact ⟨hF,hG,h0,h1,h2,h3⟩
-  have eq := Finset.eq_of_subset_of_card_le (Finset.insert_subset hpS sub)
-    (by simpa [Finset.card_insert_of_notMem hdiff, show K.card = 6 by decide] using hcard)
-  rw [←eq,Finset.prod_insert hdiff]
+  have eq := Finset.eq_of_subset_of_card_le (x4 hpS sub)
+    (by simpa [x7 hdiff, show K.card = 6 by decide] using hcard)
+  rw [←eq,zh hdiff]
   have hf : (20000:ℚ) ≤ p := by exact_mod_cast floor.le
   have hb : (1+5 / (p:ℚ)) ≤ 1+5/20000 := by gcongr
-  refine (mul_le_mul_of_nonneg_right hb (Finset.prod_nonneg fun z _ => by positivity)).trans ?_
-  norm_num [K, Finset.prod_insert]
+  refine (mul_le_mul_of_nonneg_right hb (zp fun z _ => by positivity)).trans ?_
+  norm_num [K, zh]
 
 
 end HalfOrder63120
@@ -7003,7 +6985,7 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R2_H1_R1.Erdos1052
 
 
 private def bitsOf (e width : ℕ) : List Bool :=
-  (List.range width).reverse.map (fun j => e.testBit j)
+  (jc width).reverse.map (fun j => e.testBit j)
 
 private def modCheck (p g e width : ℕ) : ℕ :=
   (bitsOf e width).foldl
@@ -7047,32 +7029,32 @@ private theorem lucas_table (n g : ℕ) (rows : List (ℕ × ℕ))
   · intro p hp hd
     rw [←hfac] at hd
     obtain ⟨x,hx,hpx⟩ := (Prime.dvd_prod_iff hp.prime).mp hd
-    obtain ⟨⟨q,k⟩,hq,rfl⟩ := List.mem_map.mp hx
-    have hqPrime := hprime q (List.mem_map.mpr ⟨(q,k),hq,rfl⟩)
-    have he := (Nat.prime_dvd_prime_iff_eq hp hqPrime).mp (hp.dvd_of_dvd_pow hpx)
+    obtain ⟨⟨q,k⟩,hq,rfl⟩ := q0.mp hx
+    have hqPrime := hprime q (q0.mpr ⟨(q,k),hq,rfl⟩)
+    have he := (xc hp hqPrime).mp (hp.dvd_of_dvd_pow hpx)
     subst p
     have htest := hrows (q,k) hq
     exact check_power_ne_one (powerWidth ((n-1)/q)) htest.1 rfl htest.2
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_2 : Nat.Prime 2 := by norm_num
+private theorem checked_2 : z1 2 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_11 : Nat.Prime 11 := by norm_num
+private theorem checked_11 : z1 11 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_79 : Nat.Prime 79 := by norm_num
+private theorem checked_79 : z1 79 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_444929 : Nat.Prime 444929 := by
+private theorem checked_444929 : z1 444929 := by
   refine lucas_table 444929 3 [(2, 9), (11, 1), (79, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl
   · exact checked_2
   · exact checked_11
@@ -7080,27 +7062,27 @@ private theorem checked_444929 : Nat.Prime 444929 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_5 : Nat.Prime 5 := by norm_num
+private theorem checked_5 : z1 5 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_43 : Nat.Prime 43 := by norm_num
+private theorem checked_43 : z1 43 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_3 : Nat.Prime 3 := by norm_num
+private theorem checked_3 : z1 3 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_193 : Nat.Prime 193 := by norm_num
+private theorem checked_193 : z1 193 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_92641 : Nat.Prime 92641 := by
+private theorem checked_92641 : z1 92641 := by
   refine lucas_table 92641 11 [(2, 5), (3, 1), (5, 1), (193, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -7109,11 +7091,11 @@ private theorem checked_92641 : Nat.Prime 92641 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_1233948474881 : Nat.Prime 1233948474881 := by
+private theorem checked_1233948474881 : z1 1233948474881 := by
   refine lucas_table 1233948474881 13 [(2, 9), (5, 1), (11, 2), (43, 1), (92641, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_5
@@ -7123,35 +7105,35 @@ private theorem checked_1233948474881 : Nat.Prime 1233948474881 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_31 : Nat.Prime 31 := by norm_num
+private theorem checked_31 : z1 31 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_277 : Nat.Prime 277 := by norm_num
+private theorem checked_277 : z1 277 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_23 : Nat.Prime 23 := by norm_num
+private theorem checked_23 : z1 23 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_131 : Nat.Prime 131 := by norm_num
+private theorem checked_131 : z1 131 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_17 : Nat.Prime 17 := by norm_num
+private theorem checked_17 : z1 17 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_1123 : Nat.Prime 1123 := by norm_num
+private theorem checked_1123 : z1 1123 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_343639 : Nat.Prime 343639 := by
+private theorem checked_343639 : z1 343639 := by
   refine lucas_table 343639 7 [(2, 1), (3, 2), (17, 1), (1123, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -7160,15 +7142,15 @@ private theorem checked_343639 : Nat.Prime 343639 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_19183 : Nat.Prime 19183 := by norm_num
+private theorem checked_19183 : z1 19183 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_1266079 : Nat.Prime 1266079 := by
+private theorem checked_1266079 : z1 1266079 := by
   refine lucas_table 1266079 3 [(2, 1), (3, 1), (11, 1), (19183, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -7177,27 +7159,27 @@ private theorem checked_1266079 : Nat.Prime 1266079 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_13 : Nat.Prime 13 := by norm_num
+private theorem checked_13 : z1 13 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_1187 : Nat.Prime 1187 := by norm_num
+private theorem checked_1187 : z1 1187 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_61 : Nat.Prime 61 := by norm_num
+private theorem checked_61 : z1 61 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_1019 : Nat.Prime 1019 := by norm_num
+private theorem checked_1019 : z1 1019 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_1243181 : Nat.Prime 1243181 := by
+private theorem checked_1243181 : z1 1243181 := by
   refine lucas_table 1243181 2 [(2, 2), (5, 1), (61, 1), (1019, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_5
@@ -7206,11 +7188,11 @@ private theorem checked_1243181 : Nat.Prime 1243181 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_306936416177 : Nat.Prime 306936416177 := by
+private theorem checked_306936416177 : z1 306936416177 := by
   refine lucas_table 306936416177 3 [(2, 4), (13, 1), (1187, 1), (1243181, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_13
@@ -7219,11 +7201,11 @@ private theorem checked_306936416177 : Nat.Prime 306936416177 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_374191355323940796356423706331 : Nat.Prime 374191355323940796356423706331 := by
+private theorem checked_374191355323940796356423706331 : z1 374191355323940796356423706331 := by
   refine lucas_table 374191355323940796356423706331 10 [(2, 1), (3, 1), (5, 1), (23, 1), (31, 1), (131, 1), (343639, 1), (1266079, 1), (306936416177, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -7237,11 +7219,11 @@ private theorem checked_374191355323940796356423706331 : Nat.Prime 3741913553239
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_72386545356458958441346486331202082817 : Nat.Prime 72386545356458958441346486331202082817 := by
+private theorem checked_72386545356458958441346486331202082817 : z1 72386545356458958441346486331202082817 := by
   refine lucas_table 72386545356458958441346486331202082817 5 [(2, 11), (11, 1), (31, 1), (277, 1), (374191355323940796356423706331, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_11
@@ -7251,19 +7233,19 @@ private theorem checked_72386545356458958441346486331202082817 : Nat.Prime 72386
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_89 : Nat.Prime 89 := by norm_num
+private theorem checked_89 : z1 89 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_3407 : Nat.Prime 3407 := by norm_num
+private theorem checked_3407 : z1 3407 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_931501057 : Nat.Prime 931501057 := by
+private theorem checked_931501057 : z1 931501057 := by
   refine lucas_table 931501057 5 [(2, 10), (3, 1), (89, 1), (3407, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -7272,35 +7254,35 @@ private theorem checked_931501057 : Nat.Prime 931501057 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_19 : Nat.Prime 19 := by norm_num
+private theorem checked_19 : z1 19 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_101 : Nat.Prime 101 := by norm_num
+private theorem checked_101 : z1 101 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_457 : Nat.Prime 457 := by norm_num
+private theorem checked_457 : z1 457 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_1039 : Nat.Prime 1039 := by norm_num
+private theorem checked_1039 : z1 1039 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_29 : Nat.Prime 29 := by norm_num
+private theorem checked_29 : z1 29 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_71 : Nat.Prime 71 := by norm_num
+private theorem checked_71 : z1 71 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_148249 : Nat.Prime 148249 := by
+private theorem checked_148249 : z1 148249 := by
   refine lucas_table 148249 11 [(2, 3), (3, 2), (29, 1), (71, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -7309,11 +7291,11 @@ private theorem checked_148249 : Nat.Prime 148249 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_26684821 : Nat.Prime 26684821 := by
+private theorem checked_26684821 : z1 26684821 := by
   refine lucas_table 26684821 6 [(2, 2), (3, 2), (5, 1), (148249, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -7322,25 +7304,25 @@ private theorem checked_26684821 : Nat.Prime 26684821 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_823 : Nat.Prime 823 := by norm_num
+private theorem checked_823 : z1 823 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_65537 : Nat.Prime 65537 := by
+private theorem checked_65537 : z1 65537 := by
   refine lucas_table 65537 3 [(2, 16)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl
   · exact checked_2
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_647243413 : Nat.Prime 647243413 := by
+private theorem checked_647243413 : z1 647243413 := by
   refine lucas_table 647243413 5 [(2, 2), (3, 1), (823, 1), (65537, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -7349,11 +7331,11 @@ private theorem checked_647243413 : Nat.Prime 647243413 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_71780664117952407389 : Nat.Prime 71780664117952407389 := by
+private theorem checked_71780664117952407389 : z1 71780664117952407389 := by
   refine lucas_table 71780664117952407389 2 [(2, 2), (1039, 1), (26684821, 1), (647243413, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_1039
@@ -7362,11 +7344,11 @@ private theorem checked_71780664117952407389 : Nat.Prime 71780664117952407389 :=
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_64461232291997958235368844289 : Nat.Prime 64461232291997958235368844289 := by
+private theorem checked_64461232291997958235368844289 : z1 64461232291997958235368844289 := by
   refine lucas_table 64461232291997958235368844289 3 [(2, 10), (19, 1), (101, 1), (457, 1), (71780664117952407389, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_19
@@ -7376,35 +7358,35 @@ private theorem checked_64461232291997958235368844289 : Nat.Prime 64461232291997
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_1087 : Nat.Prime 1087 := by norm_num
+private theorem checked_1087 : z1 1087 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_41 : Nat.Prime 41 := by norm_num
+private theorem checked_41 : z1 41 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_229 : Nat.Prime 229 := by norm_num
+private theorem checked_229 : z1 229 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_3727 : Nat.Prime 3727 := by norm_num
+private theorem checked_3727 : z1 3727 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_7 : Nat.Prime 7 := by norm_num
+private theorem checked_7 : z1 7 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_1811 : Nat.Prime 1811 := by norm_num
+private theorem checked_1811 : z1 1811 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_575811073 : Nat.Prime 575811073 := by
+private theorem checked_575811073 : z1 575811073 := by
   refine lucas_table 575811073 10 [(2, 9), (3, 3), (23, 1), (1811, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -7413,11 +7395,11 @@ private theorem checked_575811073 : Nat.Prime 575811073 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_48368130133 : Nat.Prime 48368130133 := by
+private theorem checked_48368130133 : z1 48368130133 := by
   refine lucas_table 48368130133 2 [(2, 2), (3, 1), (7, 1), (575811073, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -7426,11 +7408,11 @@ private theorem checked_48368130133 : Nat.Prime 48368130133 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_109408710360847 : Nat.Prime 109408710360847 := by
+private theorem checked_109408710360847 : z1 109408710360847 := by
   refine lucas_table 109408710360847 6 [(2, 1), (3, 1), (13, 1), (29, 1), (48368130133, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -7440,11 +7422,11 @@ private theorem checked_109408710360847 : Nat.Prime 109408710360847 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_2825445876728189352296059 : Nat.Prime 2825445876728189352296059 := by
+private theorem checked_2825445876728189352296059 : z1 2825445876728189352296059 := by
   refine lucas_table 2825445876728189352296059 7 [(2, 1), (3, 2), (41, 2), (229, 1), (3727, 1), (109408710360847, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -7455,11 +7437,11 @@ private theorem checked_2825445876728189352296059 : Nat.Prime 282544587672818935
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_36167153850409708542337930782209 : Nat.Prime 36167153850409708542337930782209 := by
+private theorem checked_36167153850409708542337930782209 : z1 36167153850409708542337930782209 := by
   refine lucas_table 36167153850409708542337930782209 3 [(2, 9), (23, 1), (1087, 1), (2825445876728189352296059, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl
   · exact checked_2
   · exact checked_23
@@ -7468,19 +7450,19 @@ private theorem checked_36167153850409708542337930782209 : Nat.Prime 36167153850
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_59 : Nat.Prime 59 := by norm_num
+private theorem checked_59 : z1 59 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_2281 : Nat.Prime 2281 := by norm_num
+private theorem checked_2281 : z1 2281 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_1102471169 : Nat.Prime 1102471169 := by
+private theorem checked_1102471169 : z1 1102471169 := by
   refine lucas_table 1102471169 3 [(2, 13), (59, 1), (2281, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl
   · exact checked_2
   · exact checked_59
@@ -7488,15 +7470,15 @@ private theorem checked_1102471169 : Nat.Prime 1102471169 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_443 : Nat.Prime 443 := by norm_num
+private theorem checked_443 : z1 443 := by norm_num
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
-private theorem checked_2721793 : Nat.Prime 2721793 := by
+private theorem checked_2721793 : z1 2721793 := by
   refine lucas_table 2721793 5 [(2, 11), (3, 1), (443, 1)]
     (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   intro p hp
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [z4, z5, z3, z2, or_false] at hp
   rcases hp with rfl | rfl | rfl
   · exact checked_2
   · exact checked_3
@@ -7512,20 +7494,20 @@ private theorem factor_two_mod_three {N : ℕ} (hN : N % 3 = 2) :
     | nil => simp
     | cons x xs ih =>
       intro h
-      rw [List.prod_cons, Nat.mul_mod] at h
+      rw [xb, x3] at h
       by_cases hx : x % 3 = 2
-      · exact ⟨x, List.mem_cons_self, hx⟩
+      · exact ⟨x, qg, hx⟩
       · have ht : xs.prod % 3 = 2 := by
-          have hx' := Nat.mod_lt x (by decide : 0 < 3)
-          have ht' := Nat.mod_lt xs.prod (by decide : 0 < 3)
+          have hx' := xq x (by decide : 0 < 3)
+          have ht' := xq xs.prod (by decide : 0 < 3)
           rcases (show x % 3 = 0 ∨ x % 3 = 1 by omega) with h0 | h1
           · simp [h0] at h
           · simpa [h1] using h
         obtain ⟨p, hp, hmod⟩ := ih ht
-        exact ⟨p, List.mem_cons_of_mem _ hp, hmod⟩
+        exact ⟨p, zt _ hp, hmod⟩
   have hn : N ≠ 0 := by omega
-  obtain ⟨p, hmem, hmod⟩ := hlist N.primeFactorsList (by simpa [Nat.prod_primeFactorsList hn] using hN)
-  exact ⟨p, Nat.prime_of_mem_primeFactorsList hmem, Nat.dvd_of_mem_primeFactorsList hmem, hmod⟩
+  obtain ⟨p, hmem, hmod⟩ := hlist N.primeFactorsList (by simpa [zx hn] using hN)
+  exact ⟨p, xj hmem, qi hmem, hmod⟩
 
 private abbrev Repeated (n : ℕ) (S : Finset ℕ) : Prop :=
   ∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n
@@ -7547,7 +7529,7 @@ private def cofactor11 : ℕ := (2^1408 + 1) / baseProduct
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
 private theorem dvd_baseProduct {p : ℕ} (hp : p ∈ base) : p ∣ baseProduct := by
-  simp only [base, Finset.mem_insert, Finset.mem_singleton] at hp
+  simp only [base, zc, za] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl <;> decide +kernel
 
 set_option maxRecDepth 10000 in
@@ -7555,7 +7537,7 @@ set_option maxHeartbeats 4000000 in
 private theorem prime_not_dvd_of_gcd {p x y : ℕ} (hp : p.Prime)
     (hx : p ∣ x) (hxy : Nat.gcd x y = 1) : ¬ p ∣ y := by
   intro hy
-  exact hp.not_dvd_one (hxy ▸ Nat.dvd_gcd hx hy)
+  exact hp.not_dvd_one (hxy ▸ j6 hx hy)
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
@@ -7615,7 +7597,7 @@ private theorem row_repeats {n r d : ℕ} {S : Finset ℕ}
       (70657, 2944), (155137, 12928), (183809, 45952), (211457, 7552), (226817, 56704)]) :
     r ∉ base ∧ (¬ r ∣ cofactor11) ∧
       ∃ p ∈ S, p ∉ base ∧ p ≠ r ∧ ¬ p ∣ cofactor11 := by
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hrow
+  simp only [z3, z2, or_false, Prod.mk.injEq] at hrow
   rcases hrow with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
     ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   all_goals refine ⟨by decide, by decide +kernel, ?_⟩
@@ -7625,26 +7607,26 @@ private theorem row_repeats {n r d : ℕ} {S : Finset ℕ}
       (by decide +kernel) (by decide +kernel)
   · refine ⟨931501057, ?_, by decide, by decide, by decide +kernel⟩
     exact forbidden_seed hn hS small ha hd checked_931501057 (by decide) (by decide +kernel)
-      (by norm_num : Nat.Prime 23) (by decide) (by decide) (by decide) (by decide)
+      (by norm_num : z1 23) (by decide) (by decide) (by decide) (by decide)
   · refine ⟨64461232291997958235368844289, ?_, by decide, by decide, by decide +kernel⟩
     exact forbidden_seed hn hS small ha hd checked_64461232291997958235368844289 (by decide) (by decide +kernel)
-      (by norm_num : Nat.Prime 163) (by decide) (by decide) (by decide) (by decide)
+      (by norm_num : z1 163) (by decide) (by decide) (by decide) (by decide)
   · refine ⟨36167153850409708542337930782209, ?_, by decide, by decide, by decide +kernel⟩
     exact forbidden_seed hn hS small ha hd checked_36167153850409708542337930782209 (by decide) (by decide +kernel)
-      (by norm_num : Nat.Prime 17) (by decide) (by decide) (by decide) (by decide)
+      (by norm_num : z1 17) (by decide) (by decide) (by decide) (by decide)
   · refine ⟨64461232291997958235368844289, ?_, by decide, by decide, by decide +kernel⟩
     exact forbidden_seed hn hS small ha hd checked_64461232291997958235368844289 (by decide) (by decide +kernel)
-      (by norm_num : Nat.Prime 163) (by decide) (by decide) (by decide) (by decide)
+      (by norm_num : z1 163) (by decide) (by decide) (by decide) (by decide)
   · let C : ℕ := (2^45952 + 1) / (59649589127497217 * 5704689200685129054721 * 183809)
     exact cofactor_row (r := 183809) (C := C) hn hS hm hFive ha hd
       (by decide +kernel) (by decide +kernel) (by decide +kernel)
       (by decide +kernel) (by decide +kernel)
   · refine ⟨1102471169, ?_, by decide, by decide, by decide +kernel⟩
     exact forbidden_seed hn hS small ha hd checked_1102471169 (by decide) (by decide +kernel)
-      (by norm_num : Nat.Prime 839) (by decide) (by decide) (by decide) (by decide)
+      (by norm_num : z1 839) (by decide) (by decide) (by decide) (by decide)
   · refine ⟨2721793, ?_, by decide, by decide, by decide +kernel⟩
     exact forbidden_seed hn hS small ha hd checked_2721793 (by decide) (by decide +kernel)
-      (by norm_num : Nat.Prime 37) (by decide) (by decide) (by decide) (by decide)
+      (by norm_num : z1 37) (by decide) (by decide) (by decide) (by decide)
 
 /- Under the eight residual pairs, divisibility by eleven forces eight repeats. -/
 set_option maxRecDepth 10000 in
@@ -7677,30 +7659,28 @@ theorem eight_repeats_of_eleven_dvd {n r d : ℕ} {S : Finset ℕ}
   have h1233948474881 : 1233948474881 ∈ S :=
     forbidden_seed hn hS small ha h1408 checked_1233948474881
       (by decide) (by decide +kernel)
-      (by norm_num : Nat.Prime 157) (by decide) (by decide) (by decide) (by decide)
+      (by norm_num : z1 157) (by decide) (by decide) (by decide) (by decide)
   have h723865 : 72386545356458958441346486331202082817 ∈ S :=
     forbidden_seed hn hS small ha h1408 checked_72386545356458958441346486331202082817
       (by decide) (by decide +kernel)
-      (by norm_num : Nat.Prime 691) (by decide) (by decide) (by decide) (by decide)
+      (by norm_num : z1 691) (by decide) (by decide) (by decide) (by decide)
   have hbase : base ⊆ S := by
-    simp only [base, Finset.insert_subset_iff, Finset.singleton_subset_iff]
+    simp only [base, xh, x9]
     exact ⟨hF, hG, h444929, h1233948474881, h723865⟩
   obtain ⟨hrBase, hrC, p, hpS, hpBase, hpr, hpC⟩ :=
     row_repeats hn hS hm hFive small ha hd hrow
   have hrq : r ≠ q := fun h => hrC (h.symm ▸ hqd)
   have hpq : p ≠ q := fun h => hpC (h.symm ▸ hqd)
   have hrOut : r ∉ insert q base := by
-    simpa only [Finset.mem_insert, not_or] using And.intro hrq hrBase
+    simpa only [zc, not_or] using And.intro hrq hrBase
   have hpOut : p ∉ insert r (insert q base) := by
-    simpa only [Finset.mem_insert, not_or] using And.intro hpr (And.intro hpq hpBase)
+    simpa only [zc, not_or] using And.intro hpr (And.intro hpq hpBase)
   let T := insert p (insert r (insert q base))
-  have hT : T ⊆ S := Finset.insert_subset hpS
-    (Finset.insert_subset hr (Finset.insert_subset hqS hbase))
+  have hT : T ⊆ S := x4 hpS
+    (x4 hr (x4 hqS hbase))
   have hsize : T.card = 8 := by
-    rw [show T = insert p (insert r (insert q base)) by rfl,
-      Finset.card_insert_of_notMem hpOut, Finset.card_insert_of_notMem hrOut,
-      Finset.card_insert_of_notMem hqBase, show base.card = 5 by decide]
-  exact hsize ▸ Finset.card_le_card hT
+    rw [show T = insert p (insert r (insert q base)) by rfl, x7 hpOut, x7 hrOut, x7 hqBase, show base.card = 5 by decide]
+  exact hsize ▸ qc hT
 
 end HalfOrder63120Eleven
 
@@ -7719,14 +7699,14 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_
   have b1 : d ≠ 18304 := by
     rintro rfl
     have h := HalfOrder63120.support_18304 hn hS minS h5 small pos hd hF hG
-    exact (Nat.not_succ_le_self 7) (h.trans seven)
+    exact (j7 7) (h.trans seven)
   have b2 : d ≠ 19072 := by
     rintro rfl
     exact (not_le_of_gt thick) (HalfOrder63120.mass_19072 hn hS minS h5 small pos hd hF hG seven)
   have b3 : d ≠ 28288 := by
     rintro rfl
     have h := HalfOrder63120.support_28288 hn hS minS h5 small pos hd hF hG
-    exact (Nat.not_succ_le_self 7) (h.trans seven)
+    exact (j7 7) (h.trans seven)
   have left : (r,d) ∈ [(36353,9088),(45569,11392),(51713,12928),(70657,2944),(155137,12928),(183809,45952),(211457,7552),(226817,56704)] := by
     have table : ∀ p ∈ ([(36353,9088),(45569,11392),(51713,12928),(70657,2944),(76289,19072),(113153,28288),(155137,12928),(183809,45952),(211457,7552),(219649,18304),(226817,56704)] : List (ℕ × ℕ)), p ∈ [(36353,9088),(45569,11392),(51713,12928),(70657,2944),(155137,12928),(183809,45952),(211457,7552),(226817,56704)] ∨
         p.2 = 18304 ∨ p.2 = 19072 ∨ p.2 = 28288 := by decide +kernel
@@ -7736,13 +7716,13 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_
     · exact (b2 h).elim
     · exact (b3 h).elim
   have e11 : ¬11 ∣ padicValNat 2 n := fun h =>
-    (Nat.not_le_of_lt (Nat.lt_succ_of_le seven)) (HalfOrder63120Eleven.eight_repeats_of_eleven_dvd hn hS minS h5 small hF hG hr hm hd left h)
+    (Nat.not_le_of_lt (qh seven)) (HalfOrder63120Eleven.eight_repeats_of_eleven_dvd hn hS minS h5 small hF hG hr hm hd left h)
   refine ⟨left, e11, seven, ?_⟩
   have k0 : 1 ≤ S.card := Finset.card_pos.mpr ⟨r,hr⟩
   have d16 : 16 ∣ padicValNat 2 n := by
     clear * - hm
     omega
-  have fact : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n Nat.prime_two
+  have fact : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n zg
   have perfect : (∏ p ∈ n.primeFactors, (p^n.factorization p+1)) = 2*n := by
     simpa only [Nat.add_comm 1] using OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul hn
   have fixed : ∀ p ∈ E1052FixedRoots.fixedSet false, p ∣ n := by
