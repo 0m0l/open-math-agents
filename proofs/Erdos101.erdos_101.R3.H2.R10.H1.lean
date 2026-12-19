@@ -11,10 +11,10 @@ Choose A inside G maximizing 4 s |A| - |T| |V(A)|, V(A) the points of T on lines
 4 s |A| >= 4 s |G| - |T|^2 >= |T|^2 and every point of U = V(A) has degree at least |T| / (4 s) (removing its lines
 cannot increase the functional). U avoids B and every line of A keeps its four points in U. -/
 
-namespace OMA101Core
-
 open EuclideanGeometry Set Nat Finset
 open scoped Classical
+
+namespace OMA101Core
 
 lemma four_lines_finite (S : Finset ℝ²) :
     (linesWithPointsFor 4 (S : Set ℝ²)).Finite := by
@@ -45,12 +45,12 @@ lemma core (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (m : ℕ) 
   let f : Finset (AffineSubspace ℝ ℝ²) → ℤ :=
     fun L' => (m : ℤ) * (L'.card : ℤ) - (T.card : ℤ) * ((V L').card : ℤ)
   obtain ⟨Ls, hLs, hmax⟩ := exists_max_image G.powerset f
-    ⟨G, mem_powerset.mpr (Subset.refl _)⟩
+    ⟨G, mem_powerset.mpr (Finset.Subset.refl _)⟩
   rw [mem_powerset] at hLs
   refine ⟨Ls, hLs, ?_, ?_⟩
   · have h1 : (m : ℤ) * (G.card : ℤ) - (T.card : ℤ) * ((V G).card : ℤ)
         ≤ (m : ℤ) * (Ls.card : ℤ) - (T.card : ℤ) * ((V Ls).card : ℤ) :=
-      hmax G (mem_powerset.mpr (Subset.refl _))
+      hmax G (mem_powerset.mpr (Finset.Subset.refl _))
     have hV' : ((V G).card : ℤ) ≤ (T.card : ℤ) := by
       exact_mod_cast card_le_card (filter_subset _ _)
     have a : (T.card : ℤ) * ((V G).card : ℤ) ≤ (T.card : ℤ) * (T.card : ℤ) :=
@@ -140,9 +140,9 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R10.H1 := by
     by_contra hcon
     have hcon' : T.card < 4 * s * B.card := not_le.mp hcon
     have h1 : T.card * T.card < (4 * s * B.card) * (4 * s * B.card) :=
-      mul_self_lt_mul_self hcon'
+      Nat.mul_self_lt_mul_self hcon'
     have ha := mul_le_mul_left (16 * s ^ 2) hBC
-    have hb := mul_le_mul_right T.card hN
+    have hb := Nat.mul_le_mul_right T.card hN
     nlinarith
   have hLB' : 4 * s * LB.card ≤ T.card * T.card :=
     calc 4 * s * LB.card ≤ 4 * s * (B.card * T.card) := mul_le_mul_left _ hLB
