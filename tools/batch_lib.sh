@@ -1803,7 +1803,7 @@ outbox_put() {
   f=$(outbox_file) || return 1
   now=$(date +%s)
   {
-    flock -x 9 || return 1
+    flock -w 15 -x 9 || return 1
     while read -r seq e p; do
       [[ -n $seq ]] || continue
       printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$now" "$st" "$cl" "$key" "$seq" "${e:--}" "${p:--}" "$c" >> "$f" || return 1
@@ -1854,6 +1854,8 @@ outbox_open() {
 outbox_replay() {
   local f w=${1:-1} cl key seq e p c res st now keep ans k r ok rest tok; local -a settle=(); local -A dec=()
   f=$(outbox_file) || return 0; [[ -s $f ]] || return 0
+  {
+  flock -n 8 || return 0
   now=$(date +%s); keep=${SITE_OUTBOX_HOURS:-72}; [[ $keep =~ ^[0-9]{1,4}$ ]] || keep=72
   # 1. offered: the store's decision, once per (claim, key) (lane_wait: a merged answer only with commit ids). Merged:
   # each receipt by its own row's decision (round 12: "<seq>=<commit>" or "<seq>=returned:<reason>"), and a landing only
@@ -1922,9 +1924,10 @@ outbox_replay() {
   done < <(outbox_open | awk -F'\t' '$2 == "credited" && $8 ~ /^[0-9a-f]{40}$/ && !s[$8]++ { print $8 }')
   # 4. compacted: only the rows still open (offered, merged, credited) are kept
   {
-    flock -x 9 || return 0
+    flock -w 15 -x 9 || return 0
     k=$(mktemp "$f.XXXXXX") || return 0
     awk -F'\t' 'NF >= 8 { kk = $3 "\t" $5 "\t" $6; if (!(kk in last)) keys[++n] = kk; last[kk] = $0 } END { for (i = 1; i <= n; i++) { split(last[keys[i]], a, "\t"); if (a[2] == "offered" || a[2] == "merged" || a[2] == "credited") print last[keys[i]] } }' "$f" > "$k" &&
       mv -f "$k" "$f" || rm -f "$k"
   } 9>> "$f.lock"
+  } 8>> "$f.replay.lock"
 }
