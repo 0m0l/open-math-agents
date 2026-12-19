@@ -6,6 +6,8 @@ import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUE
 import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
 import { PR_LEDGER_MAX_ROWS, acceptCreditArmed, acceptKillRecord, acceptRecheck, acceptShadow, acceptSummary, ensureAcceptSchema, parseAcceptFiles, parsePrLedgerPut, prLedgerPut } from "@/lib/acceptshadow";
 import { acceptHolds } from "@/lib/acceptholds";
+import { laneGate, laneKeyName, laneMode, laneRejections, laneSkipMarks, takeLaneRate, type LaneMode } from "@/lib/acceptlane";
+import { laneAdmit } from "@/lib/acceptadmit";
 import { isShorter, mainInvalidateAction, mainStateAction, mainSyncAction, normLen } from "@/lib/mainindex";
 // (the workflows whose OIDC token the queue takes: the lanes' batch-pr.yml; and, for pr_ledger_put only, the PR ingester)
 const QUEUE_FILES: readonly string[] = ["batch-pr.yml"];
@@ -93,7 +95,9 @@ async function get(req: Request) {
  *          With OMA_ACCEPT_CREDIT "1" (LIVE, off by default): a file whose row says would_credit with a production receipt,
  *          still held by this claim, becomes 'accepted' (final, credit owed, mirror pending) in the same batch;
  *          credited: true for each such file (shadow: false); the first ~75 s after the switch is first seen on (the D1
- *          row sub_meta 'accept_credit_on') still a shadow (shadow: true)
+ *          row sub_meta 'accept_credit_on') still a shadow (shadow: true). With a lane key (the accept lane): admit,
+ *          envOnMain, admitAt and replacesBlob are the site's own (lib/acceptadmit.ts laneAdmit), the lane's ignored;
+ *          refuse carries "admit:<code>"
  *   mirror_pending {limit, after?}: the bulk mirror's work list (tools/accept_mirror.sh; read only): {ok, more, files:
  *          [{seq, path, sha256, gitBlob, content, acceptedAt, envCommit, receipt: {record, sig, key_id}}]}, ascending seq
  *   mirrored {seqs, mirror_sha, already?, lagSeconds?}: those receipts' bytes are on main in mirror_sha (mirror_state
@@ -115,14 +119,57 @@ async function post(req: Request) {
   let b: Record<string, unknown> | null = null;
   try { b = JSON.parse(text) as Record<string, unknown> | null; } catch { b = null; }
   if (!b || typeof b !== "object" || Array.isArray(b)) return json({ error: "bad_request" }, 400);
-  // (the lanes' batch-pr.yml on main for every action; the PR ingester's pr-ingest.yml on main for pr_ledger_put ONLY)
-  const ledgerPut = b.action === "pr_ledger_put";
-  const files = ledgerPut ? QUEUE_LEDGER_FILES : QUEUE_FILES;
-  const claims = await verifyWorkflowToken(b.oidc, files);
-  if (!claims || !files.some((w) => claims.workflow_ref === `${claims.repository}/.github/workflows/${w}@refs/heads/main`)) {
-    return json({ error: "unauthorized" }, 401);
-  }
   const now = new Date();
+  // The accept lane (lib/acceptlane.ts, tools/accept_lane.py; DRAFT, off while OMA_ACCEPT_LANE_KEYS holds no key): a
+  // bearer token instead of the OIDC token, only when the body carries no oidc. Unknown or absent: today's 401. A valid
+  // key: only claim, renew, report (defer; an immediate release only in shadow; rejected only in live), accept and
+  // main_state, with its own claim ids, rate limited per key, and only while the accept is on (shadow or credit; off:
+  // renew and report only, for a claim in flight); the body passed on is the gate's, not the caller's
+  const authz = req.headers.get("authorization");
+  let lane: LaneMode | null = null;
+  if (authz !== null && b.oidc === undefined) {
+    const a = await acceptEnv();
+    const le = a && typeof a.acceptLaneEnv === "function" ? a.acceptLaneEnv() : null;
+    const name = le ? await laneKeyName(authz, le.keys) : null;
+    if (!le || !name) return json({ error: "unauthorized" }, 401);
+    const sh = a!.acceptShadowEnv();
+    const mode = laneMode(sh);
+    const db = sh?.db ?? le.db;
+    if (!db) return json({ error: "accept_shadow_disabled" }, 404);
+    // (killed: OMA_ACCEPT_KILL or the D1 row a re-check mismatch writes; unreadable: killed)
+    const killed = !!sh && (sh.kill || (await acceptKillRecord(sh.db).catch(() => "unreadable")) !== null);
+    const gate = laneGate(b, le.policy, mode, killed, now.getTime());
+    if (!gate.ok) {
+      console.log({ event: "queue_lane_refused", key: name, mode, error: gate.error, why: gate.why });
+      return json(gate.status === 404 || gate.status === 503 ? { error: gate.error } : { error: gate.error, why: gate.why }, gate.status);
+    }
+    const wait = await takeLaneRate(db, name, le.policy.rpm, now.getTime());
+    if (wait !== null) {
+      console.log({ event: "queue_lane_throttled", key: name, action: gate.action, retryAfter: wait });
+      return json({ error: "rate_limited", retry_after: wait }, 429);
+    }
+    console.log({ event: "queue_lane", key: name, mode, action: gate.action });
+    lane = mode;
+    if (gate.action === "report") {
+      // the receipts the lane is done with: marked, so no lane claim takes them again; a rejection only on a signed receipt
+      const marked = await laneSkipMarks(db, String(gate.body.claim), gate.body.results, now, mode);
+      if (mode === "live" && sh) {
+        const rj = await laneRejections(db, sh.verify, String(gate.body.claim), gate.body.results, now);
+        gate.body.results = rj.results;
+        if (Object.keys(rj.refused).length) console.log({ event: "queue_lane_rejection_refused", key: name, refused: rj.refused });
+      }
+      if (marked) console.log({ event: "queue_lane_skip", key: name, marked });
+    }
+    b = gate.body;
+  } else {
+    // (the lanes' batch-pr.yml on main for every action; the PR ingester's pr-ingest.yml on main for pr_ledger_put ONLY)
+    const ledgerPut = b.action === "pr_ledger_put";
+    const files = ledgerPut ? QUEUE_LEDGER_FILES : QUEUE_FILES;
+    const claims = await verifyWorkflowToken(b.oidc, files);
+    if (!claims || !files.some((w) => claims.workflow_ref === `${claims.repository}/.github/workflows/${w}@refs/heads/main`)) {
+      return json({ error: "unauthorized" }, 401);
+    }
+  }
   switch (b.action) {
     case "claim": {
       if (!(await submitLive())) return json({ live: false, files: [] });
@@ -159,7 +206,7 @@ async function post(req: Request) {
       // (unserved: files of submissions whose bodies the files' bucket could not serve, given back to the queue: lib/submitstore.ts serveClaim)
       const acceptedHolds = await acceptHolds();
       const files = await store.claim(n, MAX_BYTES, b.claim, LEASE_SECONDS, now, new Date(cutoff).toISOString(),
-        { main, noLocal, needsLocalOnly, openPrs, ...(acceptedHolds ? { acceptedHolds } : {}), onReplay: () => { replay = true; }, onUnserved: (k) => { unserved += k; } }).catch((e: unknown) => {
+        { main, noLocal, needsLocalOnly, openPrs, ...(acceptedHolds ? { acceptedHolds } : {}), ...(lane ? { laneSkip: lane === "live" ? "live" as const : "shadow" as const, strictN: true } : {}), onReplay: () => { replay = true; }, onUnserved: (k) => { unserved += k; } }).catch((e: unknown) => {
         // Keep payloads, tokens, file names and raw D1 errors out of this diagnostic.
         const message = String(e);
         const reason = /time.?out|timed out/i.test(message) ? "timeout" : /overload|busy/i.test(message) ? "busy"
@@ -204,7 +251,8 @@ async function post(req: Request) {
     }
     case "main_state": {
       const r = await mainStateAction(store);
-      return json(r.body, r.status);
+      // (the accept lane: its mode, which the gate above enforces)
+      return json(lane ? { ...r.body, acceptMode: lane } : r.body, r.status);
     }
     case "main_sync": {
       // (whether or not the site is live: the index is main's, and only read by the door while it is fresh)
@@ -244,8 +292,15 @@ async function post(req: Request) {
       const kill = sh.kill ? "OMA_ACCEPT_KILL" : await acceptKillRecord(sh.db);
       if (kill) return json({ error: "accept_killed", kill }, 503);
       if (typeof b.claim !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(b.claim)) return json({ error: "bad_request", hint: "claim: 8-64 [A-Za-z0-9_-]" }, 400);
-      const files = parseAcceptFiles(b.files);
+      let files = parseAcceptFiles(b.files);
       if (!files) return json({ error: "bad_request", hint: "files: 1-200 of {seq, path, sha256, ...}" }, 400);
+      if (lane) {
+        // the accept lane (a lane key): admit, envOnMain, admitAt and the pre-state are the site's own (lib/acceptadmit.ts),
+        // from the signed receipt, main_sync, main_sync_hist and main_files; whatever the lane sent for them is ignored
+        const ad = await laneAdmit(sh.db, files, now, sh.verify);
+        files = ad.files;
+        console.log({ event: "queue_lane_admit", mode: lane, main: ad.main, admit: ad.codes });
+      }
       // OMA_ACCEPT_CREDIT on: also credited at acceptance, in the same batch, each file only on its own row's evaluation
       // (lib/submitstore.ts acceptCreditStmts), once the switch has been armed longer than the holds' cache of "none"
       // (lib/acceptshadow.ts acceptCreditArmed: until then a shadow); off: shadow only

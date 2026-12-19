@@ -44,6 +44,8 @@ Round 2 (Julian's review of 08045ec, branch `claude/shadow-accept-r2`):
   is an ancestor of exactly that commit (`envOnMain: {env, main}`: tools/site_batch.sh reads `main_state`, read only,
   and runs `git merge-base --is-ancestor`); every prerequisite's blob must equal `main_files` now (`prereq_changed`).
   `prereq_unverifiable` now means only: the index has no commit loaded.
+  A lane accept's `envOnMain` is the site's own: set only when `env_commit` is a commit `main_sync_hist` recorded
+  (lib/acceptadmit.ts), else the file is deferred.
 - **Bounded outcome fill (S1).** Each accept call fills the real outcome of at most 200 open rows, from a cursor
   (`sub_accept_fill`), so rows open for long never stall the rest.
 - **Indexes (P1-8).** `sub_accept_mirror_pending` (rows credited, mirror pending); `accept_summary` counts every
@@ -91,6 +93,8 @@ migration `0009_pr_ledger_r8.sql`, also created on first use). `pr_ledger_state`
   answered by this receiver (a local bridge, no network): no difference in any answer, 409, state or row.
 - Migration numbers: D1 `migrations/submissions/` 0005, 0006 and 0009 here; claude/hz-accept-lane-r6 (e9c582d, built
   on a29ee11) holds 0002-0008 in one sequence (0007 sub_lane_skip, 0008 sub_lane_skip2), so 0009 is the next free;
+  the accept lane's r7 took 0010 (main_sync_hist). Shadow stack s1 (this branch, shadow-accept r3 + hz-accept-lane r8)
+  holds 0001-0010 in one gap-free sequence;
   039/040 are Postgres (another directory and database).
 
 ## Round 3 (Julian's review of claude/shadow-accept-r2 @ a29ee11)
@@ -127,6 +131,8 @@ migration `0009_pr_ledger_r8.sql`, also created on first use). `pr_ledger_state`
   since its env_commit, main's `-- Credit:`/`-- Source:` lines kept by a replacement, its statement not flagged in
   review, no land audit stop, all against the claim's START). Anything but `"ok"` (or no `admit`, an older lane) is
   refused `not_admitted`.
+  For a lane accept (bearer key) the site computes `admit` and `envOnMain` itself and ignores the lane's
+  (`lib/acceptadmit.ts`; docs/accept-lane.md "Admission (r7)"); the shadow row carries `admit:<code>`.
 - P1-5: a proof whose statement was credited at acceptance waits for it (plan(): kept 15 min) instead of being
   rejected; `site_split.sh split_progress` counts a credited file as progress.
 - P1-6 sampler: the checking server's result is kept aside (`v.<i>.hz.json`); a sampled file accepted here too is
@@ -134,8 +140,8 @@ migration `0009_pr_ledger_r8.sql`, also created on first use). `pr_ledger_state`
   for it); a timeout or runner fault here leaves the checking server's accept standing; landing-rule rejections
   (already on main, not shorter, headers, size) are not compared. A recheck is marked sent only on HTTP 200.
 - P1-7: more than 100 prerequisites is refused `prereqs_too_many` (never truncated).
-- Migrations: `0005_sub_accept_fill.sql` (round 2 shadow), `0006_pr_ledger_put.sql` (the r7 ledger). 0004 and 0009
-  are left to the hz-accept-lane branch (`0004_sub_lane_rate`, `0009_sub_lane_skip`).
+- Migrations: `0005_sub_accept_fill.sql` (round 2 shadow), `0006_pr_ledger_put.sql` (the r7 ledger). 0004, 0007 and
+  0008 are the accept lane's (`0004_sub_lane_rate`, `0007_sub_lane_skip`, `0008_sub_lane_skip2`).
 
 ## Mirror actions (tools/accept_mirror.sh, docs/accept-mirror.md on `claude/accept-mirror-r1`)
 
