@@ -109,6 +109,7 @@ class H(BaseHTTPRequestHandler):
                     if o == "defer":
                         if r.get("keep") is not None or r.get("needsLocal") or r.get("slowPassed") or away > 6 * 3600: why = "defer"
                         elif r.get("laneSkip") is not None and (r.get("laneSkip") is not True or away > imm): why = "laneSkip delayed"
+                        elif r.get("laneSkip") and (r.get("slow") or r.get("runnerFault")): why = "laneSkip with a mark"
                         elif mode != "live" and (away > imm or r.get("slow") or r.get("runnerFault")): why = "shadow: delayed"
                         elif mode == "live" and away <= imm and not r.get("laneSkip"): why = "live: immediate"
                     elif o == "rejected":
@@ -118,8 +119,9 @@ class H(BaseHTTPRequestHandler):
                     log("lane.log", {"action": a0, "auth": True, "mode": mode, "refused": "lane_outcome_refused", "why": why})
                     return self.send(403, {"error": "lane_outcome_refused", "why": why})
                 held0 = set(json.loads(read("held.json", "[]")))
-                marks = set(json.loads(read("lane_skip.json", "[]"))) | {r["seq"] for r in b.get("results", []) if r.get("laneSkip") is True and r.get("seq") in held0}
-                with open(os.path.join(D, "lane_skip.json"), "w") as f: json.dump(sorted(marks), f)
+                mf = "lane_skip.json" if mode == "live" else "lane_skip_shadow.json"   # (marks per mode: live ignores shadow's)
+                marks = set(json.loads(read(mf, "[]"))) | {r["seq"] for r in b.get("results", []) if r.get("laneSkip") is True and r.get("seq") in held0}
+                with open(os.path.join(D, mf), "w") as f: json.dump(sorted(marks), f)
                 for r in b.get("results", []):
                     if r.get("outcome") == "rejected" and not (isinstance(r.get("receipt"), dict) and r["receipt"].get("sig")):
                         q0 = r.get("seq"); r.clear(); r.update({"seq": q0, "outcome": "defer", "retryAt": iso(time.time() + 900), "reason": "accept lane: rejection receipt refused at the site (unsigned)"})
@@ -153,7 +155,7 @@ class H(BaseHTTPRequestHandler):
             src = "claim_local.json" if lo else "claim.json"
             files = json.loads(read(src, "[]"))
             if lane_mode:   # (the lane's claim: marked receipts' submissions left out, never more than n: as the site)
-                marked = set(json.loads(read("lane_skip.json", "[]")))
+                marked = set(json.loads(read("lane_skip.json", "[]"))) | (set(json.loads(read("lane_skip_shadow.json", "[]"))) if lane_mode != "live" else set())
                 skip_subs = {x.get("submission") for x in files if x["seq"] in marked}
                 files = [x for x in files if x.get("submission") not in skip_subs][:max(1, int(b.get("n") or 1))]
             if os.path.exists(os.path.join(D, src)): os.rename(os.path.join(D, src), os.path.join(D, src.replace(".json", ".served")))

@@ -3,7 +3,7 @@
 run under systemd on the checking box as its own Unix user (docs/accept-lane.md). One cycle:
 
   capacity  GET /v1/health (unsigned liveness: hz1's busy %, running / workers, queued; logged only) and the signed
-            GET /v1/capacity (room, limit_queued_all, the key's room/max_open: the claim's size) through the PUBLIC
+            GET /v1/capacity (its top-level room, the key's room as an extra cap: the claim's size) through the PUBLIC
             HTTPS gateway (LEANFAST_URL), with the lane's own gateway key lts-hzlane-1 (tools/leanfast.py: the same
             request signing and answer handling as tools/site_batch_remote.sh). No room: wait.
   mode      'main_state' gives the commit of main the site's index holds (sent as oma_commit) and the site's acceptMode,
@@ -52,7 +52,7 @@ unit does not restart), 3 (another refusal by the site, 403: restarted after Res
 Stops: SIGTERM/SIGINT: the claim's files given back FIRST (429/5xx retried within ACCEPT_LANE_STOP_BUDGET, 90 s), then
 the server batch cancelled, exit 0 (the unit's TimeoutStopSec, 180 s, covers a long poll, the give-back and the
 cancel); the site's kill switch (accept_killed, accept_credit_off, accept_shadow_disabled: files given back, exit 0,
-systemd leaves it down); the site refusing the key (401/403: exit 2, no restart). ACCEPT_LANE_ONCE=1: one claim, then
+systemd leaves it down); the site refusing the key (401: exit 2, no restart; any other refusal: exit 3, restarted). ACCEPT_LANE_ONCE=1: one claim, then
 exit (tests, a manual try).
 
 Config, environment only (no secret in the environment: both keys are read from files):
@@ -426,8 +426,8 @@ class Site:
 class Checks:
     """How many times the lane sent each receipt to hz1 (receipt numbers and times only; no path, no text): the bound
     on re-checks. Kept in <state dir>/checks.json (0600) when there is one, entries older than 7 days dropped."""
-    def __init__(self, state_dir: str):
-        self.path = os.path.join(state_dir, "checks.json") if state_dir else ""
+    def __init__(self, state_dir: str, name: str = "checks.json"):
+        self.path = os.path.join(state_dir, name) if state_dir else ""
         self.lock = threading.Lock()
         self.d = {}
         if self.path:
@@ -480,10 +480,10 @@ def defer(seq, reason, retry_s, **flags):
     return {"seq": seq, "outcome": "defer", "reason": ("accept lane: " + reason)[:300], "_delay": retry_s, **marks}
 
 
-def skip(row, live):
+def skip(row, live=False):
     """The lane is done with this receipt: released at once with laneSkip (the site marks it, so no lane claim takes it
-    again and the GitHub lanes take it at once); live keeps a slow/runnerFault mark for them."""
-    r = {k: v for k, v in row.items() if k in ("seq", "outcome", "reason") or (live and k in ("slow", "runnerFault"))}
+    again and the GitHub lanes take it at once). No slow/runnerFault mark: a skip row carries none, in any mode."""
+    r = {k: v for k, v in row.items() if k in ("seq", "outcome", "reason")}
     return {**r, "_delay": 0, "laneSkip": True}
 
 
@@ -523,22 +523,17 @@ def _whole(v):
 
 
 def room_of(cap: dict, cfg) -> int:
-    """The claim size from the SIGNED GET /v1/capacity, read as tools/site_batch_remote.sh r_cap does (Julian Q6):
-    body.room, bounded by limit_queued_all, the calling key's own room and max_open, ACCEPT_LANE_MAX_FILES and 200.
-    -1: no answer or no room figure (nothing claimed). /v1/health is unsigned liveness only: never used for sizing."""
+    """The claim size from the SIGNED GET /v1/capacity (Julian Q6): its top-level room (limit_queued_all - queued_all),
+    with the calling key's own room (key.room) as an extra cap, then min(200, ACCEPT_LANE_MAX_FILES). -1: no answer or
+    no room figure (nothing claimed). /v1/health is unsigned liveness only: never used for sizing."""
     b = cap.get("body") if isinstance(cap, dict) else None
     if cap.get("status") != 200 or not isinstance(b, dict) or _whole(b.get("room")) is None:
         return -1
     room = _whole(b["room"])
-    lim = _whole(b.get("limit_queued_all"))
-    if lim:
-        room = min(room, lim)
     k = b.get("key")
-    if isinstance(k, dict):
-        for f in ("room", "max_open"):
-            v = _whole(k.get(f))
-            if v is not None and (f == "room" or v > 0):
-                room = min(room, v)
+    kr = _whole(k.get("room")) if isinstance(k, dict) else None
+    if kr is not None:
+        room = min(room, kr)
     return max(0, min(room, cfg.max_files, 200))
 
 
@@ -547,9 +542,26 @@ SYNC_FAULT = "GitHub compare unavailable"
 
 def sync_fault(res: dict) -> bool:
     """hz1 could not sync to the oma_commit sent (Julian Q3: a newer main makes hz1 sync; on a GitHub error it answers
-    a fast fault "GitHub compare unavailable"): never a verdict, a plain retry, not counted as a check."""
-    return res.get("verdict") != "accepted" and any(isinstance(res.get(k), str) and SYNC_FAULT.lower() in res[k].lower()
-                                                     for k in ("reason", "error", "fault"))
+    a fast fault "GitHub compare unavailable"): only a result with verdict "fault" (a rejection stays a rejection); never
+    a verdict, a plain retry, not counted as a check, but counted per receipt (ACCEPT_LANE_MAX_SYNC_FAULTS, then
+    laneSkip) and the lane backs off (sync_backoff)."""
+    return res.get("verdict") == "fault" and any(isinstance(res.get(k), str) and SYNC_FAULT.lower() in res[k].lower()
+                                                   for k in ("reason", "error", "fault"))
+
+
+SYNC = {"n": 0, "lock": threading.Lock()}
+
+
+def sync_backoff(cfg, had: bool) -> int:
+    """The lane's wait after a batch: 0 when it had no sync fault (and the count starts over); else ACCEPT_LANE_SYNC_BACKOFF
+    doubling per batch in a row with sync faults, at most ACCEPT_LANE_SYNC_BACKOFF_MAX (60 s .. 15 min): a compare outage
+    must not have the lane sweep the queue."""
+    with SYNC["lock"]:
+        if not had:
+            SYNC["n"] = 0
+            return 0
+        SYNC["n"] += 1
+        return min(cfg.sync_backoff_max, cfg.sync_backoff * (2 ** min(SYNC["n"] - 1, 20)))
 
 
 def classify(res: dict):
@@ -608,7 +620,7 @@ def run_claim(cfg, site: Site, slot: int, stats: dict) -> str:
         return "idle"
     log(f"slot {slot}: claim {claim} ({mode}): {len(files)} files (receipts {files[0].get('seq')}..{files[-1].get('seq')}), oma_commit {commit[:12]}")
     r = check_claim(cfg, site, slot, claim, commit, files, stats, mode)
-    return "shadow" if mode == "shadow" and r != "error" else r
+    return "shadow" if mode == "shadow" and r not in ("error", "sync") else r
 
 
 def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> str:
@@ -631,6 +643,10 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
             prior[seq] = cfg.checks.count(seq)
             if prior[seq] >= limit:   # (never sent to hz1 again: marked for the other lanes)
                 out[seq] = skip(defer(seq, f"checked {prior[seq]} times by the accept lane: left to the other lanes", 0), mode == "live")
+                done_with.add(seq)
+                continue
+            if cfg.syncs.count(seq) >= cfg.max_syncs:   # (hz1 could not sync main for it that often: to the other lanes)
+                out[seq] = skip(defer(seq, f"the checking server could not sync main {cfg.syncs.count(seq)} times: left to the other lanes", 0), mode == "live")
                 done_with.add(seq)
                 continue
             try:
@@ -705,15 +721,19 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
                 sid = r.get("id") if r else None
                 if isinstance(sid, str) and sid in by_id:   # (the id looked up as sent, never parsed: Q8)
                     results[by_id[sid]] = r
-            after = int(body.get("next_after", after)) if isinstance(body.get("next_after"), int) else after
+            # (hz1's seq: unique and strictly increasing, a cursor only: never moved back, never read as a count)
+            after = max(after, body["next_after"]) if isinstance(body.get("next_after"), int) and not isinstance(body.get("next_after"), bool) else after
             if body.get("batch_done") and len(results) < len(rows):
                 break
         done_batch = len(results) == len(rows)
         synced = [s for s, res in results.items() if sync_fault(res)]
-        if synced:   # (hz1 could not sync main: no check ran, so none counted for the bound; a plain retry)
+        if synced:   # (hz1 could not sync main: no check ran, so none counted for the bound; a plain retry, capped)
             cfg.checks.add(synced, -1)
+            cfg.syncs.add(synced)
             done_with.difference_update(synced)
+            done_with.update(q for q in synced if cfg.syncs.count(q) >= cfg.max_syncs)
             log(f"slot {slot}: claim {claim}: {len(synced)} files: the checking server could not sync main (GitHub compare unavailable): given back")
+        had_sync = bool(synced)
         # verify, then accept
         now = time.time()
         sendable, refused = [], {}
@@ -783,7 +803,9 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
         elif sendable:
             for f in sendable:
                 out[f["seq"]] = defer(f["seq"], "stopped", rs(f["seq"]))
-        return "busy"
+        if results:
+            cfg.backoff = sync_backoff(cfg, had_sync)
+        return "sync" if had_sync else "busy"
     except SiteKilled as e:
         log(f"slot {slot}: claim {claim}: the site's kill switch ({e}): giving back and stopping")
         STOP.set()
@@ -812,7 +834,7 @@ def reshape(rows, step, mode, cfg):
         why = r.get("reason", "")
         why = why[len("accept lane: "):] if why.startswith("accept lane: ") else why
         if r.get("laneSkip"):
-            out.append(r)   # (released at once with its mark: taken in every mode)
+            out.append(skip(r))   # (released at once with its mark: taken in every mode; never slow/runnerFault)
         elif r["outcome"] == "rejected":
             out.append(defer(r["seq"], "rejected by the checking server (not reported now): " + why, retry_for(cfg, mode if step == 1 else other)))
         elif step == 2:
@@ -820,6 +842,22 @@ def reshape(rows, step, mode, cfg):
         else:
             out.append(r)
     return out
+
+
+def report_chunks(rows, max_bytes):
+    """The report's rows in parts of at most 200 rows and max_bytes of JSON (ACCEPT_LANE_ACCEPT_CHUNK_BYTES, as the accept
+    calls): a rejection carries its signed receipt, so 200 of them could pass the site's 512 KB body cap (a 413)."""
+    parts, cur, size = [], [], 128
+    for r in rows:
+        b = len(json.dumps(r, separators=(",", ":"))) + 1 + 40   # (+ its retryAt once timed)
+        if cur and (size + b > max_bytes or len(cur) >= 200):
+            parts.append(cur)
+            cur, size = [], 128
+        cur.append(r)
+        size += b
+    if cur:
+        parts.append(cur)
+    return parts
 
 
 def give_back(cfg, site, slot, claim, files, held, out, credited, stats, mode="shadow"):
@@ -830,8 +868,7 @@ def give_back(cfg, site, slot, claim, files, held, out, credited, stats, mode="s
             continue
         rows.append(out.get(s) or defer(s, "stopped" if STOP.is_set() else "not decided", retry_for(cfg, mode)))
     rej = given = 0
-    for i in range(0, len(rows), 200):
-        part = rows[i:i + 200]
+    for part in report_chunks(rows, cfg.accept_chunk):
         st, ans = 0, None
         for step in (0, 1, 2):
             try:
@@ -893,10 +930,14 @@ def slot_loop(cfg, site, slot, stats):
         except Exception as e:   # (never a file's text: the exception's type only)
             log(f"slot {slot}: error {type(e).__name__}: backing off")
             r = "error"
+        w = {"idle": cfg.idle_s, "error": cfg.error_s, "shadow": cfg.shadow_interval}.get(r, 0)
+        if r == "sync":   # (sync faults: back off, doubling; in shadow never sooner than the sample interval)
+            w = max(getattr(cfg, "backoff", cfg.sync_backoff), cfg.shadow_interval if stats.get("mode") == "shadow" else 0)
+            log(f"slot {slot}: the checking server could not sync main: backing off {w} s")
         if cfg.once:
             STOP.set()
             return
-        STOP.wait({"idle": cfg.idle_s, "error": cfg.error_s, "shadow": cfg.shadow_interval}.get(r, 0))
+        STOP.wait(w)
 
 
 def config() -> "Cfg | None":
@@ -952,6 +993,10 @@ def config() -> "Cfg | None":
     if sd and not os.path.isdir(sd):
         errs.append("ACCEPT_LANE_STATE_DIR is not a directory")
     c.checks = Checks(sd if sd and os.path.isdir(sd) else "")
+    c.syncs = Checks(sd if sd and os.path.isdir(sd) else "", "syncs.json")   # (hz1's sync faults per receipt: the cap)
+    c.max_syncs = num("ACCEPT_LANE_MAX_SYNC_FAULTS", 3, 1, 20)
+    c.sync_backoff = num("ACCEPT_LANE_SYNC_BACKOFF", 60, 1, 3600)
+    c.sync_backoff_max = num("ACCEPT_LANE_SYNC_BACKOFF_MAX", 900, 1, 21600)
     c.status_file = e.get("ACCEPT_LANE_STATUS_FILE", "").strip()
     c.once = e.get("ACCEPT_LANE_ONCE") == "1"
     if errs:

@@ -148,7 +148,7 @@ async function post(req: Request) {
     lane = mode;
     if (gate.action === "report") {
       // the receipts the lane is done with: marked, so no lane claim takes them again; a rejection only on a signed receipt
-      const marked = await laneSkipMarks(db, String(gate.body.claim), gate.body.results, now);
+      const marked = await laneSkipMarks(db, String(gate.body.claim), gate.body.results, now, mode);
       if (mode === "live" && sh) {
         const rj = await laneRejections(db, sh.verify, String(gate.body.claim), gate.body.results, now);
         gate.body.results = rj.results;
@@ -199,7 +199,7 @@ async function post(req: Request) {
       // (unserved: files of submissions whose bodies the files' bucket could not serve, given back to the queue: lib/submitstore.ts serveClaim)
       const acceptedHolds = await acceptHolds();
       const files = await store.claim(n, MAX_BYTES, b.claim, LEASE_SECONDS, now, new Date(cutoff).toISOString(),
-        { main, noLocal, needsLocalOnly, openPrs, ...(acceptedHolds ? { acceptedHolds } : {}), ...(lane ? { laneSkip: true, strictN: true } : {}), onReplay: () => { replay = true; }, onUnserved: (k) => { unserved += k; } }).catch((e: unknown) => {
+        { main, noLocal, needsLocalOnly, openPrs, ...(acceptedHolds ? { acceptedHolds } : {}), ...(lane ? { laneSkip: lane === "live" ? "live" as const : "shadow" as const, strictN: true } : {}), onReplay: () => { replay = true; }, onUnserved: (k) => { unserved += k; } }).catch((e: unknown) => {
         // Keep payloads, tokens, file names and raw D1 errors out of this diagnostic.
         const message = String(e);
         const reason = /time.?out|timed out/i.test(message) ? "timeout" : /overload|busy/i.test(message) ? "busy"

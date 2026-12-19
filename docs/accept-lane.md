@@ -52,8 +52,10 @@ and a 12 s batch: accepted now, refused with r2's rule.
 hz1, in `$STATE_DIRECTORY/checks.json` (receipt numbers and times only, 0600, entries older than 7 days dropped). In
 live each re-check's retryAt doubles (900 s, 1800 s, 3600 s). Once a receipt reaches the bound (after its last check,
 or when claimed past it) the lane gives it back released at once with `laneSkip: true`, and the site marks it in
-`sub_lane_skip` (D1, migration 0009; only for a file the reporting claim holds). Lane claims (`noLocal`, `hzl` ids)
-then leave out every submission with a marked queued or claimed file, so:
+`sub_lane_skip` (D1, migration 0009; only for a file the reporting claim holds) **for the mode it was given up in**
+(`mode` live, or shadow for shadow and off; primary key seq + mode). Lane claims (`noLocal`, `hzl` ids) then leave out
+every submission with a marked queued or claimed file: a live claim only live marks, so a shadow sample's marks never
+carry into live (every sampled file is marked in shadow); a shadow claim both. So:
 
 - the GitHub lanes take the file at once (r2 parked it ~5.8 h in live, blocking them);
 - the shadow sample never fills with stuck files (r2 re-claimed them every 10 minutes);
@@ -68,9 +70,9 @@ merge if needed (the table is also in `lib/submitstore.ts` SCHEMA, `CREATE TABLE
 1. **Room (Julian Q6).** Through the **public HTTPS gateway** (`LEANFAST_URL`), with the lane's own gateway key
    `lts-hzlane-1` (`tools/leanfast.py`, the same signing as `tools/site_batch_remote.sh`). `GET /v1/health` is unsigned
    liveness only (`{ok, queued, running, workers, version}`): logged as `hz1 busy N% (running r/w, queued q)`, never
-   used for sizing; a failed health call changes nothing. The size comes from the signed `GET /v1/capacity`, read as
-   site_batch_remote.sh's `r_cap`: `.body.room`, bounded by `limit_queued_all` and the key's own `room`/`max_open`;
-   claim size min(200, that, `ACCEPT_LANE_MAX_FILES`). No answer or no room figure: nothing claimed. No room: wait
+   used for sizing; a failed health call changes nothing. The size comes from the signed `GET /v1/capacity`: its
+   top-level `room` (= `limit_queued_all - queued_all`), with the key's own `key.room` as an extra cap; claim size
+   min(200, that, `ACCEPT_LANE_MAX_FILES`). No answer or no room figure: nothing claimed. No room: wait
    `ACCEPT_LANE_IDLE_SECONDS`.
 2. **Mode and claim.** `main_state` (main's commit, sent as `oma_commit`, and `acceptMode`; Julian Q3: hz1 takes any
    main ancestor up to 7 days old and syncs to a newer one in seconds), then `claim` with id
@@ -79,7 +81,8 @@ merge if needed (the table is also in `lib/submitstore.ts` SCHEMA, `CREATE TABLE
    other id, so it can never replay or report on a GitHub lane's claim. The site forces `noLocal`.
 3. **Check.** The bytes stay in memory and must hash to the claim's git blob; a proof whose prerequisite is in the
    same claim, or a receipt past the bound, is not sent. One `POST /v1/batches` (`id` `s<seq>`, looked up in the map
-   built when sending and never parsed back, since seq is opaque (Julian Q8); `order` = receipt ms × 1000 + the file's
+   built when sending and never parsed back (Julian Q8: hz1's own seq, its result counter, is unique and increasing,
+   used only as the events cursor `after`/`next_after`, never as a count); `order` = receipt ms × 1000 + the file's
    place in the claim, no arithmetic on seq; `client_batch_id`
    `<claim>-p1`, retried with the same id); the bytes are dropped once it is sent. Events polled until every file has a
    result or `ACCEPT_LANE_WAIT_MAX` (2400 s); the site claim renewed every 600 s, the batch every lease / 3
@@ -90,7 +93,9 @@ merge if needed (the table is also in `lib/submitstore.ts` SCHEMA, `CREATE TABLE
 5. **Accept, in chunks.** `accept` calls of at most `ACCEPT_LANE_ACCEPT_CHUNK_BYTES` (256 KiB) and 100 files each, since
    the site reads 512 KB of a body at most (r1 sent one call: 200 receipts could pass the cap, a 413, and every file
    deferred).
-6. **Give back** everything not credited (`report`, chunks of 200), as in the table. A report the site refuses for its
+6. **Give back** everything not credited (`report`, in parts of at most 200 rows and `ACCEPT_LANE_ACCEPT_CHUNK_BYTES`,
+   as the accept calls: a rejection carries its signed receipt, so 200 could pass the 512 KB cap), as in the table. A
+   `laneSkip` row never carries `slow`/`runnerFault`. A report the site refuses for its
    mode (the mode changed since `main_state`, or the accept was turned off mid-claim) is sent again without
    rejections, then in the other mode's form; while the accept is off the site still takes the lane's `renew` and
    `report`, so an in-flight claim is never stranded.
@@ -115,8 +120,13 @@ Live needs them on, or rejected submitters sit in limbo; they turn on with live 
 - **A Lean timeout** on the server (timeout phase lean, ≥ 1500 s): `defer` with `slow` (the site counts it in
   `sub_slow` and shows "waiting for a check alone"; the GitHub lanes' second-try rule takes it from there).
 - **A check that ran with no verdict** (fault in compile, not a server/gateway error): `defer` with `runnerFault`.
-- **hz1 could not sync main** (a fast fault `GitHub compare unavailable` when it syncs to a newer `oma_commit`,
-  Julian Q3): never a verdict. Plain `defer` (no mark), and not counted as a check for the bound (no check ran).
+- **hz1 could not sync main** (verdict `fault` with `GitHub compare unavailable`, when it syncs to a newer
+  `oma_commit`, Julian Q3; a rejection quoting that text stays a rejection): never a verdict. Plain `defer` (no
+  mark), not counted as a check for the bound (no check ran). Bounded both ways, so a compare outage cannot have live
+  sweep the queue: the lane backs off after a batch with sync faults (`ACCEPT_LANE_SYNC_BACKOFF` 60 s, doubling per
+  batch in a row, at most `ACCEPT_LANE_SYNC_BACKOFF_MAX` 900 s; in shadow never sooner than the sample interval; back
+  to 0 after a batch without), and each receipt gets at most `ACCEPT_LANE_MAX_SYNC_FAULTS` (3) of them
+  (`$STATE_DIRECTORY/syncs.json`), then it is released at once with `laneSkip` for the GitHub lanes.
 - **No verdict in time, the server took no batch, a server-side error**: plain `defer`.
 All defers are bounded by the re-check bound above.
 
@@ -148,8 +158,9 @@ would_accept, busy %, mode).
 - A request with `Authorization: Bearer <token>` and no `oidc` in its body takes the lane path; a body with `oidc` is
   checked exactly as today. The token's hash is compared with every configured hash with no early exit. Unknown,
   malformed or none configured: today's `401 {"error": "unauthorized"}`.
-- Scope: `claim` (with `strictN`: never more than `n` files, a submission larger than `n` is skipped; and without
-  submissions marked in `sub_lane_skip`), `renew`, `report` (as in the table; never `landed`/`fault`, never
+- Scope: `claim` (with `strictN`: never more than `n` files; a submission larger than `n` is left out of the claim's
+  window in SQL, so 200 oversized ones ahead never leave it empty; and without submissions marked in `sub_lane_skip`
+  for its mode), `renew`, `report` (as in the table; never `landed`/`fault`, never
   `keep`/`needsLocal`/`slowPassed`),
   `accept`, `main_state` (read only, with `acceptMode`), each with a lane claim id. Everything else 403
   (`lane_action_refused`, `lane_outcome_refused`, `lane_claim_refused`); with the accept off, everything but
