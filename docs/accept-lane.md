@@ -49,10 +49,12 @@ any batch over ~14 minutes turned a 900 s defer into one ≤ 60 s away by the ti
 and a 12 s batch: accepted now, refused with r2's rule.
 
 **The bound and the site's skip mark (Julian Q1/Q4, r3).** The lane counts how many times it has sent each receipt to
-hz1, in `$STATE_DIRECTORY/checks.json` (receipt numbers and times only, 0600, entries older than 7 days dropped). In
+hz1, in `$STATE_DIRECTORY/checks.json` (receipt numbers and times only, 0600, entries older than 7 days dropped),
+**per mode** (key `<mode>:<seq>`: a shadow sample's check never counts against live's bound; an entry of an older state
+file, without a mode, is read as shadow's). In
 live each re-check's retryAt doubles (900 s, 1800 s, 3600 s). Once a receipt reaches the bound (after its last check,
 or when claimed past it) the lane gives it back released at once with `laneSkip: true`, and the site marks it in
-`sub_lane_skip` (D1, migration 0009; only for a file the reporting claim holds) **for the mode it was given up in**
+`sub_lane_skip2` (D1, migration 0010; only for a file the reporting claim holds) **for the mode it was given up in**
 (`mode` live, or shadow for shadow and off; primary key seq + mode). Lane claims (`noLocal`, `hzl` ids) then leave out
 every submission with a marked queued or claimed file: a live claim only live marks, so a shadow sample's marks never
 carry into live (every sampled file is marked in shadow); a shadow claim both. So:
@@ -62,8 +64,12 @@ carry into live (every sampled file is marked in shadow); a shadow claim both. S
 - the mark is on the site, so it does not expire with the lane's 7-day count or depend on the box's state dir.
 
 The site accepts `laneSkip` only on a `defer` ≤ 60 s away (403 otherwise), in both modes. A rejected file in live is
-reported (terminal), so it is not re-claimed. Numbering: 0009 stays clear of shadow-accept-r2's 0005+; renumber at
-merge if needed (the table is also in `lib/submitstore.ts` SCHEMA, `CREATE TABLE IF NOT EXISTS`).
+reported (terminal), so it is not re-claimed. Migrations: 0009 is af4eeec's `sub_lane_skip` (no mode), left as it
+was in case it ran on a D1 (`CREATE TABLE IF NOT EXISTS` would keep that table, and live claims would then fail on
+`ls.mode`); 0010 creates `sub_lane_skip2` (with `mode`), moves any 0009 marks into it as **shadow** marks (a live claim
+retries those receipts, never skips one wrongly; this works for either shape of 0009) and drops `sub_lane_skip`.
+Numbering stays clear of shadow-accept-r2's 0005 and 0006; renumber at merge if needed (the table is also in
+`lib/submitstore.ts` SCHEMA and `lib/acceptlane.ts` LANE_SKIP_TABLE, `CREATE TABLE IF NOT EXISTS sub_lane_skip2`).
 
 ## What it does (one cycle)
 
@@ -123,10 +129,12 @@ Live needs them on, or rejected submitters sit in limbo; they turn on with live 
 - **hz1 could not sync main** (verdict `fault` with `GitHub compare unavailable`, when it syncs to a newer
   `oma_commit`, Julian Q3; a rejection quoting that text stays a rejection): never a verdict. Plain `defer` (no
   mark), not counted as a check for the bound (no check ran). Bounded both ways, so a compare outage cannot have live
-  sweep the queue: the lane backs off after a batch with sync faults (`ACCEPT_LANE_SYNC_BACKOFF` 60 s, doubling per
-  batch in a row, at most `ACCEPT_LANE_SYNC_BACKOFF_MAX` 900 s; in shadow never sooner than the sample interval; back
-  to 0 after a batch without), and each receipt gets at most `ACCEPT_LANE_MAX_SYNC_FAULTS` (3) of them
-  (`$STATE_DIRECTORY/syncs.json`), then it is released at once with `laneSkip` for the GitHub lanes.
+  sweep the queue: a slot backs off after a batch with sync faults (`ACCEPT_LANE_SYNC_BACKOFF` 60 s, doubling per
+  batch in a row on that slot, at most `ACCEPT_LANE_SYNC_BACKOFF_MAX` 900 s; in shadow never sooner than the sample
+  interval; back to 0 only after that slot's own batch without one: **per slot**, so with 2 slots the other slot's
+  clean batch never resets it), and each receipt gets at most `ACCEPT_LANE_MAX_SYNC_FAULTS` (3) of them per mode
+  (`$STATE_DIRECTORY/syncs.json`, keyed as checks.json), then it is released at once with `laneSkip` for the GitHub
+  lanes.
 - **No verdict in time, the server took no batch, a server-side error**: plain `defer`.
 All defers are bounded by the re-check bound above.
 
@@ -159,7 +167,8 @@ would_accept, busy %, mode).
   checked exactly as today. The token's hash is compared with every configured hash with no early exit. Unknown,
   malformed or none configured: today's `401 {"error": "unauthorized"}`.
 - Scope: `claim` (with `strictN`: never more than `n` files; a submission larger than `n` is left out of the claim's
-  window in SQL, so 200 oversized ones ahead never leave it empty; and without submissions marked in `sub_lane_skip`
+  window in SQL, so 200 oversized ones ahead never leave it empty, and out of the starvation guard's rows, so an
+  oversized starved one never hides a starved one that fits; and without submissions marked in `sub_lane_skip2`
   for its mode), `renew`, `report` (as in the table; never `landed`/`fault`, never
   `keep`/`needsLocal`/`slowPassed`),
   `accept`, `main_state` (read only, with `acceptMode`), each with a lane claim id. Everything else 403
@@ -313,13 +322,16 @@ revoke: remove the key from `OMA_ACCEPT_LANE_KEYS`.
   Cases: live loop (snapshot != env still sent), rejections (reported, switched off, unsigned), timeout, refused
   receipts, kill switch / accept off / off mid-claim, refused key and claim ids, config, SIGTERM (give-back first, 429
   retried), prerequisite in the claim, shadow sample + bound + marks + n cap, chunked accept vs the 413, 429 log
-  lines, live bound -> laneSkip mark, slow batch (retryAt at send time), exit codes 3/2.
+  lines, live bound -> laneSkip mark, slow batch (retryAt at send time), exit codes 3/2; case 18: the sync back-off
+  per slot (two slots, `tests/mock_site.py` claimq/: slot 2's clean batch never resets slot 1's 8 s, which doubles to
+  16 s), check and sync counts per mode (case 10 too: shadow's checks never use live's bound).
 - `tests/acceptlane.test.mjs` (r3): the D1 kill switch closing claim/main_state/accept, site-verified rejections
   (signed, unsigned, bad signature, wrong file, wrong verdict, unknown key, other blob, test key, not held), the skip
-  mark (only held files, laneSkip only immediate, migration 0009 = the schema, lane claims skip marked submissions and
-  respect n while a GitHub claim still takes them).
+  mark (only held files, laneSkip only immediate, migrations 0009 + 0010 = the schema, a D1 where af4eeec's 0009 ran
+  still works after 0010, lane claims skip marked submissions and respect n while a GitHub claim still takes them,
+  strictN in the starvation guard too).
 
 ## Open questions
 
 - Marks are never cleared: a file the lane gave up on stays with the GitHub lanes. If a marked file should come back
-  to the lane (e.g. after an hz1 fix), delete its `sub_lane_skip` row.
+  to the lane (e.g. after an hz1 fix), delete its `sub_lane_skip2` row(s).
