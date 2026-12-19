@@ -144,7 +144,7 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS main_sync (k INTEGER PRIMARY KEY CHECK (k = 1), commit_sha TEXT NOT NULL, synced_at TEXT NOT NULL,
      observed_at TEXT, obs_commit TEXT, gen INTEGER NOT NULL DEFAULT 0, load_gen INTEGER NOT NULL DEFAULT 0, pending TEXT,
      pending_at TEXT, sync_id TEXT, seq INTEGER NOT NULL DEFAULT 0)`,
-  // The commits of main the index published, most recent MAIN_HIST_KEEP (also migration 0009): when each was first and
+  // The commits of main the index published, most recent MAIN_HIST_KEEP (also migration 0010): when each was first and
   // last published, and the facts of its tree the sync's last chunk sent (lib/mainindex.ts MainFacts; NULL: not sent or
   // not read). Read by the accept lane's admission only (lib/acceptadmit.ts): an env_commit recorded here no later than
   // the index's commit is a commit main held before it (main only moves forward), its facts the site's own.

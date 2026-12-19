@@ -8,7 +8,7 @@
  * The data, all the site's own:
  *  - the receipt, signed by hz1 (lib/hzreceipt.ts, verified here with the accept's pinned keys): its env_commit
  *  - main_sync: the commit of main the index describes (the index commit), and main_files: the index's files
- *  - main_sync_hist (lib/submitstore.ts, migration 0009): every commit the index published (the newest MAIN_HIST_KEEP),
+ *  - main_sync_hist (lib/submitstore.ts, migration 0010): every commit the index published (the newest MAIN_HIST_KEEP),
  *    when it was first published, and the facts of its tree the GitHub lanes' sync sent (tools/main_sync.py facts,
  *    lib/mainindex.ts MainFacts): the land audit stop, the proof rules' blobs, the review flags
  *
@@ -26,7 +26,7 @@
  *   index_unknown         DEFERRED  no index commit (none published, a sync in progress, the index invalidated)
  *   land_stop                       the land audit's stop (.github/land-audit-stop) is on the index commit
  *   land_stop_unknown     DEFERRED  the index commit's land-stop fact was not sent (or not read) by the sync, or the
- *                                   commit has no main_sync_hist row yet (published before migration 0009)
+ *                                   commit has no main_sync_hist row yet (published before migration 0010)
  *   env_unknown           DEFERRED  env_commit is not the index commit, nor recorded in main_sync_hist no later than it
  *                                   within the window
  *   proof_rules_changed             (proofs/) tools/lint.py or tools/large_proofs.txt differ between env_commit and the
@@ -101,7 +101,7 @@ export async function laneAdmit(db: D1Like, files: AcceptFile[], now: Date, veri
       if (refused.has(f.seq)) return "receipt_refused";
       if (!env) return "no_env_commit";
       if (!main) return "index_unknown";
-      // (no history row for the index commit yet, as right after migration 0009: its facts unknown too)
+      // (no history row for the index commit yet, as right after migration 0010: its facts unknown too)
       if (!mh || mh.land_stop === null || mh.land_stop === undefined) return "land_stop_unknown";
       if (Number(mh.land_stop) !== 0) return "land_stop";
       const eh = hist.get(env);

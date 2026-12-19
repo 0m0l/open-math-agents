@@ -451,7 +451,7 @@ test("main_sync facts (the last chunk only) and main_sync_hist: each publish rec
   // the migration creates the table the Worker creates (and runs on a D1 with no main_sync)
   const { readFileSync } = await import("node:fs");
   const m = new sqlite.DatabaseSync(":memory:");
-  m.exec(readFileSync(new URL("../migrations/submissions/0009_main_sync_hist.sql", import.meta.url), "utf8"));
+  m.exec(readFileSync(new URL("../migrations/submissions/0010_main_sync_hist.sql", import.meta.url), "utf8"));
   const cols = (x) => x.prepare("PRAGMA table_info(main_sync_hist)").all().map((c) => [c.name, c.type, c.notnull, c.pk]);
   assert.deepEqual(cols(m), cols(db));
 });

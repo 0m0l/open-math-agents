@@ -133,7 +133,7 @@ const quietly = async (f) => { const logs = []; const ol = console.log; console.
 test("r7: a lane accept with a valid receipt and no admit is admitted by the site's own checks (r6: refused not_admitted)", async () => {
   const { db, dbx } = await setup();
   const { k, post } = await laneSite(dbx);
-  // before the index's history has the index commit's facts (as right after migration 0009): deferred, nothing marked
+  // before the index's history has the index commit's facts (as right after migration 0010): deferred, nothing marked
   const [[st0, b0], logs0] = await quietly(async () => post({ action: "accept", claim: CLAIM, files: [laneFile(70, "proofs/a.lean", null)] }));
   assert.equal(st0, 200);
   assert.deepEqual(b0.results.map((r) => [r.seq, r.credited, r.refuse.filter((x) => x !== "unsigned")]), [[70, false, ["not_admitted", "admit:receipt_refused"]]]);

@@ -41,7 +41,7 @@ when the index first and last held it, and the facts below) and `main_files`:
   deferred file is retried; it never sees a rejection for admission.
 - The facts come from the GitHub lanes' `tools/main_sync.py` (OIDC), which adds `facts: {landStop, rules, flagged}` to a
   sync's last chunk, read from the commit's tree with nothing fetched (flagged only when both review blobs are in the
-  clone). The site stores them in `main_sync_hist` (migration `0009_main_sync_hist.sql`, the newest
+  clone). The site stores them in `main_sync_hist` (migration `0010_main_sync_hist.sql`, the newest
   `MAIN_HIST_KEEP` 500 commits by `first_at`). Until a sync carries them, every lane accept is deferred
   `land_stop_unknown`: nothing is credited through the lane, as before r7.
 - The GitHub lanes' accepts (OIDC) are unchanged: their `admit` and `envOnMain` are still taken as sent.

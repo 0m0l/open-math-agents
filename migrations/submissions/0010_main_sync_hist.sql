@@ -4,7 +4,7 @@
 -- .github/land-audit-stop is in the tree), rules (the blobs of tools/lint.py and tools/large_proofs.txt), flagged (a JSON
 -- array of the statement ids flagged in content/open_review.json and content/community_review.json). Read only by the
 -- accept lane's admission (lib/acceptadmit.ts): main_sync keeps the latest commit alone. Also created on first use
--- (lib/submitstore.ts SCHEMA). Numbered 0009: after r6's 0002-0008.
+-- (lib/submitstore.ts SCHEMA). Numbered 0010: after r6's 0002-0008 and claude/shadow-accept-r3's 0009_pr_ledger_r8.sql.
 CREATE TABLE IF NOT EXISTS main_sync_hist (commit_sha TEXT PRIMARY KEY, first_at TEXT NOT NULL, last_at TEXT NOT NULL,
   land_stop INTEGER, rules TEXT, flagged TEXT) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS main_sync_hist_first ON main_sync_hist (first_at);
