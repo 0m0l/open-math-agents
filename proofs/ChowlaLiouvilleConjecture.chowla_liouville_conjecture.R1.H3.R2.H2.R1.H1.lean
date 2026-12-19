@@ -60,7 +60,7 @@ theorem OMA.solution :
       have hmod := congrArg (fun x => x % p) hab
       rw [mul_add_mod, mul_add_mod, mod_eq_of_lt ha2, mod_eq_of_lt hb2] at hmod
       have hmul : p * a.2 = p * b.2 := by omega
-      have h2 : a.2 = b.2 := mul_left_cancel hp.pos hmul
+      have h2 : a.2 = b.2 := Nat.eq_of_mul_eq_mul_left hp.pos hmul
       exact Prod.ext hmod h2
     · intro n hn
       obtain ⟨hnIcc, hndvd⟩ := mem_filter.mp hn
@@ -73,7 +73,7 @@ theorem OMA.solution :
       have hdiv_mod : p * (n / p) + n % p = n := div_add_mod n p
       have hm_lt : n / p < M := by
         have hmul_lt : p * (n / p) < p * M := by omega
-        exact lt_of_mul_lt_mul_left hmul_lt
+        exact Nat.lt_of_mul_lt_mul_left hmul_lt
       refine ⟨(n % p, n / p), ?_, hdiv_mod⟩
       exact mem_product.mpr ⟨mem_Ico.mpr ⟨hr_pos, hr_lt⟩, mem_range.mpr hm_lt⟩
     · intro rm _
