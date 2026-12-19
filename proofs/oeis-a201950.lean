@@ -1,6 +1,7 @@
 import OMAStatements.S_oeis_a201950
 import Mathlib
 
+open Finset Function Fin Fintype Polynomial
 namespace OMA.S_oeis_a201950
 
 open Polynomial BigOperators
@@ -10,13 +11,13 @@ shifting all values of `π` up by `1`. -/
 private def insertZero {n : ℕ} (p : Fin (n + 2)) (π : Equiv.Perm (Fin (n + 1))) :
     Equiv.Perm (Fin (n + 2)) where
   toFun := p.succAboveCases 0 (fun j => (π j).succ)
-  invFun := Fin.cases p (fun j => p.succAbove (π.symm j))
+  invFun := cases p (fun j => p.succAbove (π.symm j))
   left_inv x := by
     refine p.succAboveCases ?_ ?_ x
     · simp
     · intro j; simp
   right_inv y := by
-    refine Fin.cases ?_ ?_ y
+    refine cases ?_ ?_ y
     · simp
     · intro j; simp
 
@@ -51,7 +52,7 @@ private noncomputable def permInsertEquiv (n : ℕ) :
         ext j
         have hj := congr_arg (fun σ : Equiv.Perm (Fin (n + 2)) => σ (p₁.succAbove j)) h
         simp only [insertZero_succAbove] at hj
-        exact congr_arg Fin.val (Fin.succ_injective _ hj)
+        exact congr_arg Fin.val (succ_injective _ hj)
       subst hπ
       rfl,
      by
@@ -61,13 +62,13 @@ private noncomputable def permInsertEquiv (n : ℕ) :
       have hne0 : ∀ j : Fin (n + 1), σ (p.succAbove j) ≠ 0 := by
         intro j h
         have : p.succAbove j = p := σ.injective (h.trans hσp.symm)
-        exact Fin.succAbove_ne p j this
+        exact succAbove_ne p j this
       let f : Fin (n + 1) → Fin (n + 1) := fun j => (σ (p.succAbove j)).pred (hne0 j)
-      have hf_inj : Function.Injective f := by
+      have hf_inj : Injective f := by
         intro j₁ j₂ h
-        have hsucc : (f j₁).succ = (f j₂).succ := congr_arg Fin.succ h
-        simp only [f, Fin.succ_pred] at hsucc
-        exact Fin.succAbove_right_injective (σ.injective hsucc)
+        have hsucc : (f j₁).succ = (f j₂).succ := congr_arg succ h
+        simp only [f, succ_pred] at hsucc
+        exact succAbove_right_injective (σ.injective hsucc)
       let π : Equiv.Perm (Fin (n + 1)) :=
         Equiv.ofBijective f (Finite.injective_iff_bijective.mp hf_inj)
       refine ⟨(π, p), ?_⟩
@@ -81,119 +82,119 @@ private noncomputable def permInsertEquiv (n : ℕ) :
 private lemma lrMaxCount_insertZero {n : ℕ} (p : Fin (n + 2)) (π : Equiv.Perm (Fin (n + 1))) :
     lrMaxCount (insertZero p π) = lrMaxCount π + if p = 0 then 1 else 0 := by
   unfold lrMaxCount
-  set S := Finset.univ.filter fun i : Fin (n + 2) =>
+  set S := univ.filter fun i : Fin (n + 2) =>
     ∀ j : Fin (n + 2), j < i → insertZero p π j < insertZero p π i
-  set T := Finset.univ.filter fun i : Fin (n + 1) =>
+  set T := univ.filter fun i : Fin (n + 1) =>
     ∀ j : Fin (n + 1), j < i → π j < π i
   have hmem_succ : ∀ k : Fin (n + 1), p.succAbove k ∈ S ↔ k ∈ T := by
     intro k
-    simp only [S, T, Finset.mem_filter, Finset.mem_univ, true_and, insertZero_succAbove]
+    simp only [S, T, mem_filter, mem_univ, true_and, insertZero_succAbove]
     constructor
     · intro h j hj
-      have hlt : p.succAbove j < p.succAbove k := Fin.succAbove_lt_succAbove_iff.mpr hj
+      have hlt : p.succAbove j < p.succAbove k := succAbove_lt_succAbove_iff.mpr hj
       have := h (p.succAbove j) hlt
       simpa using this
     · intro h q hq
       refine p.succAboveCases ?_ ?_ q hq
       · intro _
         simp only [insertZero_self]
-        exact Fin.succ_pos (π k)
+        exact succ_pos (π k)
       · intro j hj
-        have hjk : j < k := Fin.succAbove_lt_succAbove_iff.mp hj
+        have hjk : j < k := succAbove_lt_succAbove_iff.mp hj
         simp only [insertZero_succAbove]
-        exact Fin.succ_lt_succ_iff.mpr (h j hjk)
+        exact succ_lt_succ_iff.mpr (h j hjk)
   have hmem_p : p ∈ S ↔ p = 0 := by
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, insertZero_self]
+    simp only [S, mem_filter, mem_univ, true_and, insertZero_self]
     constructor
     · intro h
       by_contra hp0
       have h0p : (0 : Fin (n + 2)) < p := Fin.pos_of_ne_zero hp0
       have := h 0 h0p
-      exact Fin.not_lt_zero _ this
+      exact not_lt_zero _ this
     · intro hp0 q hq
       subst hp0
-      exact absurd hq (Fin.not_lt_zero q)
+      exact absurd hq (not_lt_zero q)
   have himg : S.erase p = T.image p.succAbove := by
     ext x
-    simp only [Finset.mem_erase, Finset.mem_image]
+    simp only [mem_erase, mem_image]
     refine p.succAboveCases ?_ ?_ x
-    · simp [Fin.succAbove_ne]
+    · simp [succAbove_ne]
     · intro k
       constructor
       · intro ⟨_, hk⟩
         exact ⟨k, (hmem_succ k).mp hk, rfl⟩
       · rintro ⟨j, hj, hjk⟩
-        have hEq : j = k := Fin.succAbove_right_injective hjk
+        have hEq : j = k := succAbove_right_injective hjk
         subst hEq
-        exact ⟨Fin.succAbove_ne p j, (hmem_succ j).mpr hj⟩
+        exact ⟨succAbove_ne p j, (hmem_succ j).mpr hj⟩
   have hcard_img : (S.erase p).card = T.card := by
-    rw [himg, Finset.card_image_of_injective _ Fin.succAbove_right_injective]
+    rw [himg, card_image_of_injective _ succAbove_right_injective]
   by_cases hp0 : p = 0
   · have hpS : p ∈ S := hmem_p.mpr hp0
     simp only [hp0, ↓reduceIte]
-    rw [← hcard_img, Finset.card_erase_add_one hpS]
+    rw [← hcard_img, card_erase_add_one hpS]
   · have hpS : p ∉ S := fun h => hp0 (hmem_p.mp h)
     simp only [hp0, ↓reduceIte, add_zero]
-    rw [← hcard_img, Finset.erase_eq_of_notMem hpS]
+    rw [← hcard_img, erase_eq_of_notMem hpS]
 
-/-- `rlMaxCount` increases by `1` iff `0` is inserted at position `Fin.last (n + 1)`. -/
+/-- `rlMaxCount` increases by `1` iff `0` is inserted at position `last (n + 1)`. -/
 private lemma rlMaxCount_insertZero {n : ℕ} (p : Fin (n + 2)) (π : Equiv.Perm (Fin (n + 1))) :
-    rlMaxCount (insertZero p π) = rlMaxCount π + if p = Fin.last (n + 1) then 1 else 0 := by
+    rlMaxCount (insertZero p π) = rlMaxCount π + if p = last (n + 1) then 1 else 0 := by
   unfold rlMaxCount
-  set S := Finset.univ.filter fun i : Fin (n + 2) =>
+  set S := univ.filter fun i : Fin (n + 2) =>
     ∀ j : Fin (n + 2), i < j → insertZero p π j < insertZero p π i
-  set T := Finset.univ.filter fun i : Fin (n + 1) =>
+  set T := univ.filter fun i : Fin (n + 1) =>
     ∀ j : Fin (n + 1), i < j → π j < π i
   have hmem_succ : ∀ k : Fin (n + 1), p.succAbove k ∈ S ↔ k ∈ T := by
     intro k
-    simp only [S, T, Finset.mem_filter, Finset.mem_univ, true_and, insertZero_succAbove]
+    simp only [S, T, mem_filter, mem_univ, true_and, insertZero_succAbove]
     constructor
     · intro h j hj
-      have hlt : p.succAbove k < p.succAbove j := Fin.succAbove_lt_succAbove_iff.mpr hj
+      have hlt : p.succAbove k < p.succAbove j := succAbove_lt_succAbove_iff.mpr hj
       have := h (p.succAbove j) hlt
       simpa using this
     · intro h q hq
       refine p.succAboveCases ?_ ?_ q hq
       · intro _
         simp only [insertZero_self]
-        exact Fin.succ_pos (π k)
+        exact succ_pos (π k)
       · intro j hj
-        have hkj : k < j := Fin.succAbove_lt_succAbove_iff.mp hj
+        have hkj : k < j := succAbove_lt_succAbove_iff.mp hj
         simp only [insertZero_succAbove]
-        exact Fin.succ_lt_succ_iff.mpr (h j hkj)
-  have hmem_p : p ∈ S ↔ p = Fin.last (n + 1) := by
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, insertZero_self]
+        exact succ_lt_succ_iff.mpr (h j hkj)
+  have hmem_p : p ∈ S ↔ p = last (n + 1) := by
+    simp only [S, mem_filter, mem_univ, true_and, insertZero_self]
     constructor
     · intro h
       by_contra hplast
-      have hplt : p < Fin.last (n + 1) := lt_of_le_of_ne (Fin.le_last p) hplast
-      have := h (Fin.last (n + 1)) hplt
-      exact Fin.not_lt_zero _ this
+      have hplt : p < last (n + 1) := lt_of_le_of_ne (le_last p) hplast
+      have := h (last (n + 1)) hplt
+      exact not_lt_zero _ this
     · intro hplast q hq
       subst hplast
-      exact absurd hq (not_lt.mpr (Fin.le_last q))
+      exact absurd hq (not_lt.mpr (le_last q))
   have himg : S.erase p = T.image p.succAbove := by
     ext x
-    simp only [Finset.mem_erase, Finset.mem_image]
+    simp only [mem_erase, mem_image]
     refine p.succAboveCases ?_ ?_ x
-    · simp [Fin.succAbove_ne]
+    · simp [succAbove_ne]
     · intro k
       constructor
       · intro ⟨_, hk⟩
         exact ⟨k, (hmem_succ k).mp hk, rfl⟩
       · rintro ⟨j, hj, hjk⟩
-        have hEq : j = k := Fin.succAbove_right_injective hjk
+        have hEq : j = k := succAbove_right_injective hjk
         subst hEq
-        exact ⟨Fin.succAbove_ne p j, (hmem_succ j).mpr hj⟩
+        exact ⟨succAbove_ne p j, (hmem_succ j).mpr hj⟩
   have hcard_img : (S.erase p).card = T.card := by
-    rw [himg, Finset.card_image_of_injective _ Fin.succAbove_right_injective]
-  by_cases hplast : p = Fin.last (n + 1)
+    rw [himg, card_image_of_injective _ succAbove_right_injective]
+  by_cases hplast : p = last (n + 1)
   · have hpS : p ∈ S := hmem_p.mpr hplast
     simp only [hplast, ↓reduceIte]
-    rw [← hcard_img, Finset.card_erase_add_one hpS]
+    rw [← hcard_img, card_erase_add_one hpS]
   · have hpS : p ∉ S := fun h => hplast (hmem_p.mp h)
     simp only [hplast, ↓reduceIte, add_zero]
-    rw [← hcard_img, Finset.erase_eq_of_notMem hpS]
+    rw [← hcard_img, erase_eq_of_notMem hpS]
 
 /-- Bounds on `lrMaxCount` and `rlMaxCount`: for any permutation of `Fin (n + 1)`,
 both counts are between `1` and `n + 1`. -/
@@ -201,17 +202,17 @@ private lemma rlMaxCount_le {n : ℕ} (σ : Equiv.Perm (Fin (n + 1))) :
     rlMaxCount σ ≤ n + 1 := by
   unfold rlMaxCount
   calc
-    (Finset.univ.filter fun i : Fin (n + 1) => ∀ j : Fin (n + 1), i < j → σ j < σ i).card
-      ≤ (Finset.univ : Finset (Fin (n + 1))).card := Finset.card_filter_le _ _
+    (univ.filter fun i : Fin (n + 1) => ∀ j : Fin (n + 1), i < j → σ j < σ i).card
+      ≤ (univ : Finset (Fin (n + 1))).card := card_filter_le _ _
     _ = n + 1 := by simp
 
 private lemma lrMaxCount_pos {n : ℕ} (σ : Equiv.Perm (Fin (n + 1))) :
     1 ≤ lrMaxCount σ := by
   unfold lrMaxCount
-  refine Finset.card_pos.mpr ⟨0, ?_⟩
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  refine card_pos.mpr ⟨0, ?_⟩
+  simp only [mem_filter, mem_univ, true_and]
   intro j hj
-  exact absurd hj (Fin.not_lt_zero j)
+  exact absurd hj (not_lt_zero j)
 
 /-- Generating polynomial identity:
 `∑_{σ : Perm (Fin (n + 1))} X^(lrMaxCount σ + n - rlMaxCount σ) = ∏_{k=0}^{n-1} (1 + k * X + X^2)`. -/
@@ -219,20 +220,20 @@ private lemma genPoly_eq :
     ∀ n : ℕ,
       (∑ σ : Equiv.Perm (Fin (n + 1)),
         (Polynomial.X : Polynomial ℕ) ^ (lrMaxCount σ + n - rlMaxCount σ)) =
-      ∏ k ∈ Finset.range n, (1 + Polynomial.C k * Polynomial.X + Polynomial.X ^ 2 : Polynomial ℕ)
+      ∏ k ∈ range n, (1 + C k * Polynomial.X + Polynomial.X ^ 2 : Polynomial ℕ)
   | 0 => by
-      have huniv : (Finset.univ : Finset (Equiv.Perm (Fin 1))) = {1} := by
+      have huniv : (univ : Finset (Equiv.Perm (Fin 1))) = {1} := by
         ext σ; simp [Subsingleton.elim σ 1]
-      rw [huniv, Finset.sum_singleton, Finset.prod_range_zero]
+      rw [huniv, sum_singleton, prod_range_zero]
       have hlr : lrMaxCount (1 : Equiv.Perm (Fin 1)) = 1 := by decide
       have hrl : rlMaxCount (1 : Equiv.Perm (Fin 1)) = 1 := by decide
       simp [hlr, hrl]
   | n + 1 => by
-      rw [Finset.prod_range_succ, ← genPoly_eq n]
+      rw [prod_range_succ, ← genPoly_eq n]
       rw [← Equiv.sum_comp (permInsertEquiv n)]
-      rw [Fintype.sum_prod_type]
-      rw [Finset.sum_mul]
-      refine Finset.sum_congr rfl fun π _ => ?_
+      rw [sum_prod_type]
+      rw [sum_mul]
+      refine sum_congr rfl fun π _ => ?_
       have hbound : rlMaxCount π ≤ lrMaxCount π + n := by
         have h1 := rlMaxCount_le π
         have h2 := lrMaxCount_pos π
@@ -242,13 +243,13 @@ private lemma genPoly_eq :
             (lrMaxCount (insertZero p π) + (n + 1) - rlMaxCount (insertZero p π)) =
           (Polynomial.X : Polynomial ℕ) ^ (lrMaxCount π + n - rlMaxCount π) *
             (if p = 0 then Polynomial.X ^ 2
-             else if p = Fin.last (n + 1) then 1
+             else if p = last (n + 1) then 1
              else Polynomial.X) := by
         intro p
         rw [lrMaxCount_insertZero, rlMaxCount_insertZero]
         by_cases hp0 : p = 0
         · subst hp0
-          have hne : (0 : Fin (n + 2)) ≠ Fin.last (n + 1) := by
+          have hne : (0 : Fin (n + 2)) ≠ last (n + 1) := by
             intro h
             have := congr_arg Fin.val h
             simp at this
@@ -256,7 +257,7 @@ private lemma genPoly_eq :
           have hexp : lrMaxCount π + 1 + (n + 1) - rlMaxCount π =
               (lrMaxCount π + n - rlMaxCount π) + 2 := by omega
           rw [hexp, pow_add]
-        · by_cases hplast : p = Fin.last (n + 1)
+        · by_cases hplast : p = last (n + 1)
           · subst hplast
             simp only [hp0, ↓reduceIte, add_zero, mul_one]
             congr 1; omega
@@ -273,38 +274,38 @@ private lemma genPoly_eq :
           (Polynomial.X : Polynomial ℕ) ^ (lrMaxCount π + n - rlMaxCount π) *
             ∑ p : Fin (n + 2),
               (if p = 0 then Polynomial.X ^ 2
-               else if p = Fin.last (n + 1) then 1
+               else if p = last (n + 1) then 1
                else Polynomial.X) := by
-        rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun p _ => hsplit p
+        rw [mul_sum]
+        exact sum_congr rfl fun p _ => hsplit p
       rw [hsum_p]
       congr 1
       -- Evaluate `∑ p : Fin (n + 2), ... = 1 + n * X + X^2`
-      rw [Fin.sum_univ_succ]
+      rw [sum_univ_succ]
       simp only [↓reduceIte]
       have htail :
           ∑ i : Fin (n + 1),
             (if i.succ = (0 : Fin (n + 2)) then (Polynomial.X : Polynomial ℕ) ^ 2
-             else if i.succ = Fin.last (n + 1) then 1
+             else if i.succ = last (n + 1) then 1
              else Polynomial.X) =
-          1 + Polynomial.C n * Polynomial.X := by
-        rw [Fin.sum_univ_castSucc]
-        have hlast : (Fin.last n).succ = Fin.last (n + 1) := by ext; simp
-        have hlast_ne : Fin.last (n + 1) ≠ (0 : Fin (n + 2)) := by
+          1 + C n * Polynomial.X := by
+        rw [sum_univ_castSucc]
+        have hlast : (last n).succ = last (n + 1) := by ext; simp
+        have hlast_ne : last (n + 1) ≠ (0 : Fin (n + 2)) := by
           intro h; have := congr_arg Fin.val h; simp at this
-        simp only [Fin.succ_ne_zero, ↓reduceIte, hlast, hlast_ne]
+        simp only [succ_ne_zero, ↓reduceIte, hlast, hlast_ne]
         have hmid :
             ∑ i : Fin n,
-              (if i.castSucc.succ = Fin.last (n + 1) then (1 : Polynomial ℕ) else Polynomial.X) =
-            Polynomial.C n * Polynomial.X := by
-          have hne : ∀ i : Fin n, i.castSucc.succ ≠ Fin.last (n + 1) := by
+              (if i.castSucc.succ = last (n + 1) then (1 : Polynomial ℕ) else Polynomial.X) =
+            C n * Polynomial.X := by
+          have hne : ∀ i : Fin n, i.castSucc.succ ≠ last (n + 1) := by
             intro i h
             have := congr_arg Fin.val h
             simp at this
             omega
-          simp only [hne, ↓reduceIte, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+          simp only [hne, ↓reduceIte, Finset.sum_const, card_univ, Fintype.card_fin,
             nsmul_eq_mul]
-          rw [show (n : Polynomial ℕ) = Polynomial.C n by simp]
+          rw [show (n : Polynomial ℕ) = C n by simp]
         rw [hmid, add_comm]
       rw [htail]
       ring
@@ -312,14 +313,14 @@ private lemma genPoly_eq :
 theorem main_proof :
     ∀ n : ℕ,
       a201950 n =
-        (Finset.univ.filter fun σ : Equiv.Perm (Fin (n + 1)) =>
+        (univ.filter fun σ : Equiv.Perm (Fin (n + 1)) =>
           lrMaxCount σ = rlMaxCount σ).card := by
   intro n
   unfold a201950
-  rw [← genPoly_eq n, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_X_pow]
-  rw [Finset.card_filter]
-  refine Finset.sum_congr rfl fun σ _ => ?_
+  rw [← genPoly_eq n, finsetSum_coeff]
+  simp only [coeff_X_pow]
+  rw [card_filter]
+  refine sum_congr rfl fun σ _ => ?_
   have hbound : rlMaxCount σ ≤ lrMaxCount σ + n := by
     have h1 := rlMaxCount_le σ
     have h2 := lrMaxCount_pos σ
