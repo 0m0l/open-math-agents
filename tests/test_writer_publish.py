@@ -1159,6 +1159,43 @@ exec "$@"
         self.assertFalse(writer.writer_turn_clear([WriterTurn(0, '', '52.1', self.rows[2]['head'])],
                                                   12, self.rows[1]['path'], lookup))
 
+    def test_return_to_review_keeps_the_dispatchers_later_form_of_a_returned_review(self):
+        # Warm-restore round 2: return_to_review runs while the merger's dispatcher can rewrite review-rows/<key>
+        # (merger_order.sh save_merger_turn, which takes no lock the publisher holds). A file that is another queue form
+        # of the same review (same run id, head and attempt: a later url/time, the ranking's mode field) no longer stalls
+        # the return: it is kept as it is (not rewritten under a concurrent writer) and logged, the turn is written and
+        # the store is told. Another review in that file is still refused before the store is told anything.
+        (self.root / 'review-rows').mkdir()
+        head = self.rows[0]['head']
+        stored = f'101\t{head}\t1\turl\t2026-12-18T14:00:00Z\tsuccess\tÉtude d’un lemme'
+        row = dict(self.rows[0], queue_row=stored)
+        live = self.root / 'review-rows/101.1'
+        sent = []
+
+        def store(sql):
+            sent.append(sql)
+            return 't'
+
+        later = f'101\t{head}\t1\turl2\t2026-12-18T14:40:00Z\tsuccess\tÉtude d’un lemme\tnew\n'
+        live.write_text(later, encoding='utf-8')
+        from contextlib import redirect_stderr, redirect_stdout
+        from io import StringIO
+        with patch.object(writer, 'store', side_effect=store), redirect_stderr(StringIO()) as err, \
+                redirect_stdout(StringIO()):
+            writer.return_to_review(self.root, [row], 'test')
+        self.assertEqual(live.read_text(encoding='utf-8'), later)
+        self.assertEqual((self.root / 'writer-turns/101.1').read_text(), f"1\t{row['path']}\n")
+        self.assertIn('review row 101.1 kept: the dispatcher holds a later queue form of it', err.getvalue())
+        self.assertEqual(len(sent), 1)
+        self.assertIn('merger_handoff.return_to_review(ARRAY[1]::bigint[])', sent[0])
+        foreign = f"101\t{self.rows[1]['head']}\t1\turl\ttime\tsuccess\tother\n"
+        live.write_text(foreign)
+        sent.clear()
+        with patch.object(writer, 'store', side_effect=store):
+            with self.assertRaisesRegex(ValueError, 'saved queue row disagree'):
+                writer.return_to_review(self.root, [row], 'test')
+        self.assertEqual((live.read_text(), sent), (foreign, []))
+
     def test_live_batch_verdict_releases_other_problems_before_the_exact_file_is_known(self):
         _, order, _ = self.setup_handoff()
         lease = order / '0001.lock'

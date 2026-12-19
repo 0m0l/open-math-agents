@@ -801,7 +801,9 @@ def return_to_review(root, rows, reason=None):
     if not rows:
         return
     for row in rows:
-        restore_request(root, row)
+        # live: the merger's dispatcher may be rewriting review-rows/<key> right now (a same-review file is kept, see
+        # writer_admission.restore_request)
+        restore_request(root, row, live=True)
     ids = ','.join(str(int(row['id'])) for row in rows)
     if store(f'SET synchronous_commit = on;\nSELECT merger_handoff.return_to_review(ARRAY[{ids}]::bigint[]);') != 't':
         raise RuntimeError('writer still owns these reviews')
