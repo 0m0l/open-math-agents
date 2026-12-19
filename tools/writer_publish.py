@@ -13,6 +13,7 @@ import math
 import multiprocessing
 import os
 from pathlib import Path
+import random
 import re
 import subprocess
 import sys
@@ -762,7 +763,13 @@ FETCH_BACKOFF_MAX = 600   # ... up to this, until a pass fetches without one.
 # its review slots offer wait FETCH_DEFER_LIMIT at most, and on Dec 19 a 600 s backoff kept the publisher offline for
 # 1,674 of 1,801 s. With no merger running the ceiling stays FETCH_BACKOFF_MAX.
 FETCH_BACKOFF_MERGER = 120
+# An HTTP 429 (fetch_error 'rate') is GitHub throttling: its backoff keeps the FETCH_BACKOFF_MAX ceiling whether or not
+# the merger runs (180/360/600 s from a 180 s gap, not 120/120/120), is kept on disk with its class ('backoff_kind' in
+# FETCH_WAITS), is never shortened to the merger ceiling (clamp_backoff), and lasts until a fetch comes. Its end is
+# drawn up to FETCH_BACKOFF_JITTER of the backoff later, so the publisher does not ask GitHub in step with other clients.
+FETCH_BACKOFF_JITTER = 0.2
 MERGER_BUSY = 'busy'      # tools/merger_loop.sh: the dispatcher writes its running reviews there on every pass.
+MERGER_BUSY_READS = 3     # Reads of a fresh but empty busy file (caught between the dispatcher's truncate and write).
 MERGER_ACTIVE_SECONDS = 300
 # An ls-remote that failed so does not keep the candidate fetch off (SolePublisher.direct_fetch): the fetch is still
 # tried, by name and sha, and the publisher backs off only when the fetch fails too (on Dec 19 every 25 s ls-remote
@@ -801,12 +808,20 @@ def merger_active(root, now=None):
     loop): no."""
     path = Path(root) / MERGER_BUSY
     now = time.time() if now is None else now
-    try:
-        age = now - path.stat().st_mtime
-        text = path.read_text().strip()
-    except (OSError, ValueError):
-        return False
-    return age <= MERGER_ACTIVE_SECONDS and re.fullmatch(r'[0-9]{1,6}', text) is not None
+    for attempt in range(MERGER_BUSY_READS):
+        try:
+            age = now - path.stat().st_mtime
+            text = path.read_text().strip()
+        except (OSError, ValueError):
+            return False
+        if age > MERGER_ACTIVE_SECONDS:
+            return False
+        # merger_loop.sh rewrites the file in place (`echo > busy`): a read between its truncate and its write sees
+        # it fresh and empty. Read again shortly instead of taking the merger as stopped for that moment.
+        if text or attempt + 1 == MERGER_BUSY_READS:
+            break
+        time.sleep(0.05)
+    return re.fullmatch(r'[0-9]{1,6}', text) is not None
 
 
 def backoff_ceiling(root):
@@ -2603,13 +2618,22 @@ def parse_fetch_waits(text, now):
         backoff = not_before = None
     if backoff is not None:
         backoff = int(max(0, min(FETCH_BACKOFF_MAX, backoff)))
-        not_before = max(0.0, min(not_before, now + FETCH_BACKOFF_MAX))
+        not_before = max(0.0, min(not_before, now + FETCH_BACKOFF_MAX * (1 + FETCH_BACKOFF_JITTER)))
     chunk = state.get('chunk', False)
     try:
         chunk = chunk if chunk is None or chunk is False else max(1, min(FETCH_CHUNK, int(chunk)))
     except (TypeError, ValueError, OverflowError):
         chunk = False
     return rows, backoff, not_before, chunk
+
+
+def parse_backoff_kind(text):
+    """The class of the backoff kept in FETCH_WAITS ('backoff_kind'): 'rate' (an HTTP 429) or None (any other)."""
+    try:
+        state = json.loads(text)
+    except (TypeError, ValueError):
+        return None
+    return 'rate' if isinstance(state, dict) and state.get('backoff_kind') == 'rate' else None
 
 
 def parse_lane_waits(text, now):
@@ -2649,6 +2673,7 @@ class SolePublisher:
                               # pass that fetched cleanly (None: FETCH_CHUNK).
     fetch_backoff = 0         # Seconds of the publisher-wide backoff after transient fetch failures (0: none).
     fetch_not_before = 0.0    # Wall time before which no candidate ref is fetched (the backoff).
+    fetch_backoff_kind = None # 'rate' while the backoff follows an HTTP 429 (never clamped to the merger ceiling).
     fetch_budget = None       # This turn's GitHub fetches (FetchBudget, renewed by turn()).
     waits_read_at = 0.0       # The last store read for waits the frontier does not show (reconcile_waits).
 
@@ -3015,6 +3040,7 @@ class SolePublisher:
                 self.deferred[Revision(entry['pr'], entry['head'])] = clock + min(entry['next'] - now, FETCH_DEFER_MAX)
         if backoff is not None:
             self.fetch_backoff, self.fetch_not_before = backoff, not_before
+            self.fetch_backoff_kind = parse_backoff_kind(text) if backoff else None
         if chunk is not False:
             self.fetch_chunk = chunk
 
@@ -3069,7 +3095,10 @@ class SolePublisher:
                     # so the next failure would start at its doubled length instead of FETCH_BACKOFF_MIN.
                     if backoff is not None and not_before > max(self.fetch_not_before, now):
                         self.fetch_backoff, self.fetch_not_before = backoff, not_before
-                self.clamp_backoff()   # (a longer backoff taken from disk ends at the ceiling too)
+                        self.fetch_backoff_kind = parse_backoff_kind(disk) if backoff else None
+                    elif backoff and not_before > now and parse_backoff_kind(disk) == 'rate':
+                        self.fetch_backoff_kind = 'rate'   # (GitHub throttled the other process: no shorter ceiling)
+                self.clamp_backoff()   # (a longer backoff taken from disk ends at the ceiling too, unless an HTTP 429's)
                 if disk is not None:
                     # The lane waits merge the same way: ended elsewhere since last seen, taken in unless ended here,
                     # the earlier first miss kept.
@@ -3083,7 +3112,8 @@ class SolePublisher:
                             self.lane_waits[key] = first
                 rows = [dict(entry, id=key[0], offered_at=key[1]) for key, entry in sorted(self.fetch_waits.items())]
                 lanes = [dict(id=key[0], offered_at=key[1], first=first) for key, first in sorted(self.lane_waits.items())]
-                text = json.dumps(dict(rows=rows, lanes=lanes, backoff=self.fetch_backoff,
+                kind = getattr(self, 'fetch_backoff_kind', None) if self.fetch_backoff else None
+                text = json.dumps(dict(rows=rows, lanes=lanes, backoff=self.fetch_backoff, backoff_kind=kind,
                                        not_before=self.fetch_not_before, chunk=self.fetch_chunk), sort_keys=True) + '\n'
                 if text == disk:
                     self._disk_waits, self._disk_lane_waits = set(self.fetch_waits), set(parse_lane_waits(text, now))
@@ -3115,7 +3145,9 @@ class SolePublisher:
     def clamp_backoff(self):
         """A backoff longer than the ceiling now (backoff_ceiling: one that began before the merger ran, or one another
         process kept in FETCH_WAITS) ends at the ceiling counted from its start, not from now (a pass every few seconds
-        must not push it back)."""
+        must not push it back). An HTTP 429's backoff (fetch_backoff_kind 'rate') is never shortened."""
+        if getattr(self, 'fetch_backoff_kind', None) == 'rate':
+            return
         ceiling = backoff_ceiling(self.root)
         if self.fetch_backoff > ceiling:
             started = self.fetch_not_before - self.fetch_backoff
@@ -3125,18 +3157,23 @@ class SolePublisher:
     def note_fetch(self, failures, sent):
         """After fetches: a transient failure backs every candidate fetch off (FETCH_BACKOFF_MIN, at least a gap,
         doubling up to backoff_ceiling: FETCH_BACKOFF_MAX, or FETCH_BACKOFF_MERGER while the merger runs) and a timeout
-        halves the chunk; a pass that fetched without one ends both."""
+        halves the chunk; a pass that fetched without one ends both. An HTTP 429 ('rate'), or any failure while its
+        backoff runs, keeps the FETCH_BACKOFF_MAX ceiling (GitHub throttles: no shorter ceiling for the merger) and ends
+        up to FETCH_BACKOFF_JITTER of the backoff later, drawn at random."""
         if failures:
+            rate = 'rate' in failures or (self.fetch_backoff and getattr(self, 'fetch_backoff_kind', None) == 'rate')
             longer = max(FETCH_BACKOFF_MIN, self.gap, 2 * self.fetch_backoff)
-            self.fetch_backoff = min(backoff_ceiling(self.root), longer)
-            self.fetch_not_before = time.time() + self.fetch_backoff
+            self.fetch_backoff = min(FETCH_BACKOFF_MAX if rate else backoff_ceiling(self.root), longer)
+            self.fetch_backoff_kind = 'rate' if rate else None
+            jitter = random.uniform(0, FETCH_BACKOFF_JITTER * self.fetch_backoff) if rate else 0.0
+            self.fetch_not_before = time.time() + self.fetch_backoff + jitter
             if 'timeout' in failures:
                 self.fetch_chunk = max(1, self.chunk() // 2)
             self.log(f'GitHub fetch {"/".join(sorted(set(failures)))}: no candidate fetch for {self.fetch_backoff}s, '
                      f'chunk {self.chunk()}' + (f', stopped for the turn ({self.fetch_budget.stopped})'
                                                    if self.fetch_budget and self.fetch_budget.stopped else ''))
         elif sent:
-            self.fetch_backoff = 0
+            self.fetch_backoff, self.fetch_backoff_kind = 0, None
             self.fetch_chunk = None if 2 * self.chunk() >= FETCH_CHUNK else 2 * self.chunk()
 
     def reconcile_waits(self, now):
@@ -3218,18 +3255,25 @@ class SolePublisher:
 
     def direct_fetch(self, width, error):
         """The candidate fetch, tried although the ls-remote failed (`error`, of a kind in DIRECT_FETCH_KINDS: a
-        timeout, HTTP 5xx, the transport; never after a 429) and outside the backoff: main by name, and the selection's
-        pull heads and checked bases that are not here (review checkouts first, as checkout_inputs), objects only,
-        within a FetchBudget of its own. It decides nothing but when GitHub is asked: the tips stay what an ls-remote
-        reads, nothing is checked, staged or pushed here, and the rows are settled as a held pass (settle_fetch: a row
-        whose inputs are not here waits; one whose ref Git names gone goes back, as in any pass). Then the backoff
-        follows the fetch: a failure starts it (note_fetch); a fetch that came ends it, and the next ls-remote waits
-        DIRECT_FETCH_PACE seconds. True when it so decided the backoff; False (not tried, or the store failed) leaves
-        the ls-remote's failure to run() (remote_failed), as before."""
+        timeout, HTTP 5xx, the transport; never after a 429) and outside the backoff, while the merger runs
+        (merger_active: its review slots offer the rows) and some selected row's pull head or checked base is not here:
+        main by name with those refs (review checkouts first, as checkout_inputs), objects only, within a FetchBudget
+        of its own. With no such ref, or no merger, nothing is fetched (False): main alone is never fetched here, so a
+        fetch of main that came never ends a backoff (and never asks GitHub every DIRECT_FETCH_PACE seconds for
+        nothing). It decides nothing but when GitHub is asked: the tips stay what an ls-remote reads, nothing is
+        checked, staged or pushed here, and the rows are settled as a held pass (settle_fetch: a row whose inputs are
+        not here waits; one whose ref Git names gone goes back, as does one whose pull ref came with another head: the
+        pull request moved since its review). The backoff follows the fetch, before the rows are settled (their
+        deferral ends with it): a failure starts it (note_fetch); a fetch that came ends it, and the next ls-remote
+        waits DIRECT_FETCH_PACE seconds. A timeout that left shallow.lock backs off and ends the pass: the rows not here
+        wait (no miss counted against them), and the run loop restarts the publisher in a fresh checkout. True when it
+        so decided the backoff; False (not tried, or the store failed first) leaves the ls-remote's failure to run()
+        (remote_failed), as before."""
         kind = fetch_error(error)
-        if kind not in DIRECT_FETCH_KINDS or time.time() < self.fetch_not_before:
+        if kind not in DIRECT_FETCH_KINDS or time.time() < self.fetch_not_before or not merger_active(self.root):
             return False
         report = FetchOutcome()
+        noted, refs, fetched, eligible, stranded = False, set(), [], [], False
         try:
             eligible = self.expire_fetch_waits(self.select(width, False))
             wanted = {row[name] for row in eligible for name in ('head', 'checked_base')}
@@ -3242,6 +3286,8 @@ class SolePublisher:
                     pass
             refs = {f"refs/pull/{row['pr']}/head" for row in eligible if row['head'] not in present}
             refs |= {row['checked_base'] for row in eligible if row['checked_base'] not in present}
+            if not refs:
+                return False
             place = self.fetch_places(eligible)
             place[MAIN] = -1   # (main first: the next turn needs it, and it tells whether GitHub serves fetches)
             try:
@@ -3252,25 +3298,43 @@ class SolePublisher:
                 # (only a timeout that left shallow.lock: the run loop restarts in a fresh checkout)
                 report.merge(getattr(failure, 'fetch_outcome', None) or FetchOutcome())
                 report.failures.append(fetch_error(failure))
-                report.sent += 1
+                stranded = (self.repo / '.git/shallow.lock').exists()
             report.held = True
             present = local_commits(self.repo, wanted)
             fetched = [row for row in eligible if row['head'] in present and row['checked_base'] in present]
+            for row in eligible:
+                if row in fetched:
+                    continue
+                pull = f"refs/pull/{row['pr']}/head"
+                for ref, oid in ((pull, row['head']), (row['checked_base'],) * 2):
+                    if oid in present or ref in report.gone:
+                        continue
+                    if (ref == pull and not stranded and not report.failures and ref in refs
+                            and ref not in report.waiting):
+                        # The pull ref came, without the reviewed head: the pull request moved (a force push, or
+                        # commits pushed since its review). Gone for this row, as checkout_inputs would have it.
+                        report.gone.add(ref)
+                    else:
+                        report.waiting.add(ref)
+            report.waiting -= report.gone
+            if report.sent:
+                self.note_fetch(report.failures, report.sent)
+                noted = True
+                if not report.failures:
+                    self.fetch_not_before = max(self.fetch_not_before, time.time() + DIRECT_FETCH_PACE)
             self.settle_fetch(eligible, fetched, report)
         except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.SubprocessError) as failure:
             self.log(f'ls-remote {kind}: direct fetch not completed ({type(failure).__name__})')
-            return False
+            return noted
         finally:
             self.save_fetch_waits()
-        if not report.sent:
-            return False
-        self.note_fetch(report.failures, report.sent)
-        if not report.failures:
-            self.fetch_not_before = max(self.fetch_not_before, time.time() + DIRECT_FETCH_PACE)
+        if stranded:
+            self.log(f'ls-remote {kind}: direct fetch left shallow.lock; {len(fetched)} of {len(eligible)} rows have '
+                     'their inputs, the others wait')
+        elif noted and not report.failures:
             self.log(f'ls-remote {kind}: direct fetch of main and {len(refs)} refs came, {len(fetched)} of '
                      f'{len(eligible)} rows have their inputs; ls-remote again in {DIRECT_FETCH_PACE}s')
-        self.save_fetch_waits()
-        return True
+        return noted
 
     def hold_offline(self, width):
         """A pass without tips under the fetch backoff (GitHub refused the last read): no ls-remote, no fetch. The
@@ -3431,10 +3495,18 @@ class SolePublisher:
                 continue
             if refs & report.attempted:
                 entry['misses'] += 1
-            defer = max(self.gap, min(FETCH_DEFER_MAX, FETCH_DEFER_SECONDS << max(0, entry['misses'] - 1)))
-            entry.update(last=now, next=now + defer)
-            self.deferred[member] = clock + defer
             waits.append(row)
+            # A row never tried (misses 0: the turn's budget, the backoff, a stop) is not deferred: it keeps its place
+            # for the next fetch. A row that missed is deferred until the backoff ends when one runs (no longer: the
+            # publisher would wake to skip it), else FETCH_DEFER_SECONDS doubling with its misses (FETCH_DEFER_MAX).
+            backoff = max(0.0, min(FETCH_DEFER_MAX, self.fetch_not_before - now))
+            defer = (0.0 if not entry['misses'] else backoff if backoff > 0
+                     else min(FETCH_DEFER_MAX, FETCH_DEFER_SECONDS << (entry['misses'] - 1)))
+            entry.update(last=now, next=now + defer)
+            if defer > 0:
+                self.deferred[member] = clock + defer
+            else:
+                self.deferred.pop(member, None)
         for row in fetched:
             if wait_key(row) in self.fetch_waits:
                 self.forget_wait(wait_key(row))
