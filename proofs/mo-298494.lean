@@ -3,7 +3,7 @@ import OMAStatements.S_mo_298494
 namespace OMA.S_mo_298494
 
 
-theorem main' :
+theorem main_proof :
     ∀ i j : Fin 5, i ≠ j →
       ¬ ∃ f : AffineOrbits → ℂ, ∀ z : Configuration, f (orbit z) = z.val i - z.val j := by
   intro i j hij ⟨f, hf⟩
@@ -27,4 +27,4 @@ theorem main' :
 
 end OMA.S_mo_298494
 
-theorem OMA.solution : type_of% @OMA.S_mo_298494.main := OMA.S_mo_298494.main'
+theorem OMA.solution : type_of% @OMA.S_mo_298494.main := OMA.S_mo_298494.main_proof
