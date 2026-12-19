@@ -43,10 +43,10 @@ theorem test_101_r10_h2_r3_h1 :
   let L := U.toList.mergeSort (fun a b => decide (rsq a ≤ rsq b))
   have hperm : L.Perm U.toList := List.mergeSort_perm _ _
   have hnd : L.Nodup := hperm.nodup_iff.mpr (nodup_toList U)
-  have hlen : L.length = U.card := by rw [hperm.length_eq, List.length_toList]
+  have hlen := hperm.length_eq.trans (Finset.length_toList (s := U))
   have hpair : L.Pairwise (fun a b => rsq a ≤ rsq b) := by
-    have hs := pairwise_mergeSort (le := fun a b => decide (rsq a ≤ rsq b))
-      (by intro a b c hab hbc; simp only [decide_eq_true_eq] at hab hbc ⊢; exact le_trans hab hbc)
+    have hs := List.pairwise_mergeSort (le := fun a b => decide (rsq a ≤ rsq b))
+      (by intro a b c hab hbc; simpa only [decide_eq_true_eq] using le_trans hab hbc)
       (by intro a b; simp only [Bool.or_eq_true, decide_eq_true_eq]; exact le_total (rsq a) (rsq b))
       U.toList
     exact hs.imp fun h => of_decide_eq_true h
@@ -56,7 +56,7 @@ theorem test_101_r10_h2_r3_h1 :
   let umed : Fin 3 → ℝ := L[k]'hk_lt
   have humed_mem : umed ∈ U := by
     have : umed ∈ L := List.getElem_mem hk_lt
-    exact List.mem_toList.mp (hperm.subset this)
+    exact Finset.mem_toList.mp (hperm.subset this)
   -- Since index 0 < k, L[0] ≠ L[k], and rsq L[0] ≤ rsq L[k], so rsq umed > 0!
   have hmed_pos : 0 < rsq umed := by
     by_contra hle
@@ -66,7 +66,7 @@ theorem test_101_r10_h2_r3_h1 :
     have hL0_zero : rsq (L[0]'(by omega)) = 0 :=
       le_antisymm (h0_le.trans h0.le) (hrsq_nn _)
     have hL0_mem : L[0]'(by omega) ∈ U :=
-      List.mem_toList.mp (hperm.subset (List.getElem_mem (by omega)))
+      Finset.mem_toList.mp (hperm.subset (List.getElem_mem (by omega)))
     have eq1 : umed = ![(0 : ℝ), 0, -1] := (hrsq_zero_iff umed humed_mem).mp h0
     have eq2 : L[0]'(by omega) = ![(0 : ℝ), 0, -1] := (hrsq_zero_iff _ hL0_mem).mp hL0_zero
     have heq : L[0]'(by omega) = L[k]'hk_lt := eq2.trans eq1.symm
@@ -79,7 +79,7 @@ theorem test_101_r10_h2_r3_h1 :
   refine ⟨lam, hlam_pos, ?_⟩
   intro dil
   -- Show dil is injective on U!
-  have hdil_inj : InjOn dil (U : Set (Fin 3 → ℝ)) := by
+  have hdil_inj : Set.InjOn dil (U : Set (Fin 3 → ℝ)) := by
     intro u hu v hv heq
     obtain ⟨hun, hult⟩ := hUsph u hu
     obtain ⟨hvn, hvlt⟩ := hUsph v hv
@@ -171,13 +171,13 @@ theorem test_101_r10_h2_r3_h1 :
             mem_filter.mpr ⟨mem_univ _, mem_range.mp hm⟩, rfl⟩)
       rw [this, card_range]
     rw [← hS1_card]
-    have hinj : InjOn (fun i : Fin L.length => L[i]) (S1 : Set _) := by
+    have hinj : Set.InjOn (fun i : Fin L.length => L[i]) (S1 : Set _) := by
       intro i _ j _ h; exact List.nodup_iff_injective_getElem.mp hnd h
     rw [← card_image_of_injOn hinj]
     refine card_le_card fun u hu => ?_
     rcases mem_image.mp hu with ⟨i, hi, rfl⟩
     have hilt : i.1 < k := (mem_filter.mp hi).2
-    refine mem_filter.mpr ⟨List.mem_toList.mp (hperm.subset (List.getElem_mem i.2)), ?_⟩
+    refine mem_filter.mpr ⟨Finset.mem_toList.mp (hperm.subset (List.getElem_mem i.2)), ?_⟩
     exact List.pairwise_iff_getElem.mp hpair i.1 k i.2 hk_lt hilt
   have hcard_ge : U.card - k ≤ (U.filter (fun u => rsq umed ≤ rsq u)).card := by
     let S2 : Finset (Fin L.length) := univ.filter (fun i : Fin L.length => k ≤ i.1)
@@ -190,13 +190,13 @@ theorem test_101_r10_h2_r3_h1 :
             mem_filter.mpr ⟨mem_univ _, (mem_Ico.mp hm).1⟩, rfl⟩)
       rw [this, Nat.card_Ico, hlen]
     rw [← hS2_card]
-    have hinj : InjOn (fun i : Fin L.length => L[i]) (S2 : Set _) := by
+    have hinj : Set.InjOn (fun i : Fin L.length => L[i]) (S2 : Set _) := by
       intro i _ j _ h; exact List.nodup_iff_injective_getElem.mp hnd h
     rw [← card_image_of_injOn hinj]
     refine card_le_card fun u hu => ?_
     rcases mem_image.mp hu with ⟨i, hi, rfl⟩
     have hige : k ≤ i.1 := (mem_filter.mp hi).2
-    refine mem_filter.mpr ⟨List.mem_toList.mp (hperm.subset (List.getElem_mem i.2)), ?_⟩
+    refine mem_filter.mpr ⟨Finset.mem_toList.mp (hperm.subset (List.getElem_mem i.2)), ?_⟩
     rcases eq_or_lt_of_le hige with heq | hlt
     · have : i = ⟨k, hk_lt⟩ := Fin.ext heq.symm; rw [this]; exact le_rfl
     · exact List.pairwise_iff_getElem.mp hpair k i.1 hk_lt i.2 hlt
