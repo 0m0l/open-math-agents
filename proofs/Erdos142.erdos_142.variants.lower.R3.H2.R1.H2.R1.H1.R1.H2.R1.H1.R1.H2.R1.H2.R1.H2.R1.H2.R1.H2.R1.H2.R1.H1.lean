@@ -55,7 +55,7 @@ the available surplus in an incomplete final block, and keeps enough relative le
 to compose with an absolute slice of cost p. -/
 theorem exists_prime_block_size {p : ℝ} (hp : 2 ≤ p) {N : ℕ}
     (hN : exp ((p + 2) ^ 2) ≤ (N : ℝ)) :
-    ∃ P : ℕ, Prime P ∧ exp p ≤ P ∧
+    ∃ P : ℕ, Nat.Prime P ∧ exp p ≤ P ∧
       (N % P : ℕ) < exp (-p) * (N : ℝ) ∧
       exp (-((p + 2) ^ 2)) * (N : ℝ) ≤ exp (-p) * (P : ℝ) := by
   let x := exp (-p) * (N : ℝ) / 4
@@ -142,12 +142,12 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R1_H2_R1_H1
     exact ⟨hinside _ (block _ (gap j hj).1),(gap j hj).2⟩
   obtain ⟨d,J,s,v,H,hH,hd,hv,hin,hJ,hval⟩ := absolute P B hP
     ((exp_le_exp.mpr hy).trans hbig) hB hm
-  obtain ⟨w,T,φ,L,hmono,hwi,hT,hφ,hsup,hLip,hL,hrepr⟩ := hH
+  obtain ⟨w,T,phi,L,hmono,hwi,hT,hphi,hsup,hLip,hL,hrepr⟩ := hH
   have xU : x ≤ U := by
     have h := pow_le_pow_right₀ (show 1≤2+x by linarith) (show 1≤E by omega)
     exact (by linarith : x≤2+x).trans (by simpa [U] using h)
   refine ⟨d,J,u+q*(m*P+s),q*v,H,
-    ⟨w,T,φ,L,hmono,hwi,hT,hφ,hsup,hLip,hL.trans (exp_le_exp.mpr (sub_le_sub_right xU _)),hrepr⟩,
+    ⟨w,T,phi,L,hmono,hwi,hT,hphi,hsup,hLip,hL.trans (exp_le_exp.mpr (sub_le_sub_right xU _)),hrepr⟩,
     hd,mul_pos hq hv,?_,?_,?_⟩
   · intro j hj; rw [show u+q*(m*P+s)+q*v*j=u+q*(m*P+(s+v*j)) by ring]
     exact hinside _ (block _ (hin j hj))
