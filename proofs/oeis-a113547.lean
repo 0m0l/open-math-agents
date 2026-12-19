@@ -205,13 +205,13 @@ lemma mm_le (l : List ℕ) : maximin l ≤ l.length := by
 lemma mm_append (l : List ℕ) (v : ℕ) (h : IsRGF l) (hv1 : 1 ≤ v) (hv : v ≤ mx l + 1) :
     maximin (l ++ [v]) = if v ≤ mx l then maximin l else l.length + 1 := by
   unfold maximin
-  rw [length_append, length_singleton, range_succ, map_append, foldr_append]
+  rw [length_append, length_singleton, List.range_succ, map_append, foldr_append]
   simp only [List.map_cons, map_nil, foldr_cons, foldr_nil]
   have hprev : (List.range l.length).map (fun i => (l ++ [v]).idxOf ((l ++ [v]).getD i 0) + 1) =
       (List.range l.length).map (fun i => l.idxOf (l.getD i 0) + 1) := by
     apply map_congr_left
     intro i hi
-    rw [mem_range] at hi
+    rw [List.mem_range] at hi
     have hg : (l ++ [v]).getD i 0 = l.getD i 0 := by grind
     rw [hg, idxOf_append_of_mem]
     rw [getD_eq_getElem _ _ hi]; exact getElem_mem _
@@ -228,8 +228,8 @@ lemma mm_append (l : List ℕ) (v : ℕ) (h : IsRGF l) (hv1 : 1 ≤ v) (hv : v �
       unfold maximin
       have hi : l.idxOf v < l.length := idxOf_lt_length_iff.2 hmem
       have key : l.idxOf (l.getD (l.idxOf v) 0) + 1 ∈
-          (range l.length).map (fun i => l.idxOf (l.getD i 0) + 1) :=
-        mem_map.2 ⟨l.idxOf v, mem_range.2 hi, rfl⟩
+          (List.range l.length).map (fun i => l.idxOf (l.getD i 0) + 1) :=
+        mem_map.2 ⟨l.idxOf v, List.mem_range.2 hi, rfl⟩
       rw [getD_eq_getElem _ _ hi, getElem_idxOf hi] at key
       exact le_mx _ _ key
     omega
