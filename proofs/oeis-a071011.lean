@@ -23,3 +23,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a071011.main := by
   rw [show 2 * (k + 1) = m.factorization p + 1 by
     rw [factorization_def _ (prime_of_mem_primeFactors hp)]; omega]
   exact dvd_prod_of_mem _ hp
+ 
