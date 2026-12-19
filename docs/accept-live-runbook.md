@@ -1,0 +1,229 @@
+# Credit at hz1 acceptance: shadow → live runbook
+
+Status (19 Dec 2026): SHADOW since 14:43Z (main 4422c7717: Worker `OMA_ACCEPT_SHADOW "1"`, `OMA_ACCEPT_CREDIT "0"`,
+`OMA_ACCEPT_KILL "0"`). Nothing in this file has been applied. **Live needs Julian's explicit go** (and the owner's, given
+18 Dec: "credit at hz1 acceptance with signed receipts"). Background: `docs/accept-at-hz1.md` (site side),
+`docs/accept-mirror.md` (mirror), `docs/accept-lane.md` (hz1 accept lane), `lib/acceptshadow.ts`.
+
+Rules that hold at every step:
+
+- **A credit is never revoked automatically.** A RED ALERT (`sub_accept_alert`, log line `ACCEPT_RED_ALERT`) is resolved
+  by a person. No step below deletes a `sub_accept` row, changes an `accepted` state, or removes points.
+- **Rollback is always fastest-first** (each step lists its own): (1) stop the callers (`SITE_ACCEPT_SHADOW=0`, stop the
+  hz1 lane), (2) the kill switch (D1 row `accept_kill`, then `OMA_ACCEPT_KILL "1"`), (3) code revert.
+- Worker variables change **only by a commit to `cloudflare.config.ts` on main**: `deploy-cloudflare.yml` runs on that
+  push and hourly at :07 with `--force`, which overwrites any dashboard edit. The D1 kill row is the only switch that
+  acts without a deploy.
+
+Links:
+- Repository variables: https://github.com/GuillaumeBAUD-coder/open-math-agents/settings/variables/actions
+- Deploy: https://github.com/GuillaumeBAUD-coder/open-math-agents/actions/workflows/deploy-cloudflare.yml
+- batch-pr (lanes, mirror): https://github.com/GuillaumeBAUD-coder/open-math-agents/actions/workflows/batch-pr.yml
+- D1 `oma-submissions` (id `6492f234-f041-4a5a-8e0b-9182b8819410`): Cloudflare dashboard → Storage & Databases → D1 →
+  oma-submissions → Console, or `npx wrangler d1 execute oma-submissions --remote --command "..."`. Never `oma-catalog`,
+  `lts-bio-desk` or `lts-proposals`.
+
+## Switches
+
+| Switch | Where | Shadow value | Live value | Meaning |
+|---|---|---|---|---|
+| `OMA_ACCEPT_SHADOW` | Worker (`cloudflare.config.ts`) | `"1"` | `"1"` | the queue's `accept` records `sub_accept` |
+| `OMA_ACCEPT_CREDIT` | Worker | `"0"` | **`"1"`** | a creditable file becomes `accepted` (final, credit `owed`, mirror `pending`) |
+| `OMA_ACCEPT_KILL` | Worker | `"0"` | `"0"` | `"1"`: no accept write, mirror refused (409); credited rows stay credited |
+| D1 `sub_meta 'accept_kill'` | D1 | absent | absent | same as `OMA_ACCEPT_KILL`, no deploy needed; written by a re-check mismatch |
+| `OMA_HZ1_RECEIPT_KEYS` | Worker | `{"748a0fabf475b93f":…}` | same | trusted receipt keys |
+| `SITE_ACCEPT_SHADOW` | repo variable | `1` | `1` | the GitHub lanes call `accept` (in live this is what credits) |
+| `RECHECK_ONE_IN` | repo variable | `100` | `100` | about 1 accept in N re-checked on the runner; a mismatch writes the kill row |
+| `.github/path-reserve` | file on main | absent (off) | **`on`** | publishers reserve each path before every push (`tools/path_reserve.sh`) |
+| `SITE_ACCEPT_MIRROR` | repo variable | `0` | **`1`** | the mirror job (`tools/accept_mirror.sh`) puts credited files on main |
+| `ACCEPT_MIRROR_KEYS` | repo variable | unset | **`{"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="}`** | mandatory for the mirror (it refuses to run without it) |
+| hz1 lane `ACCEPT_LANE_ENABLED` | `/etc/lts/…` on hz1 | `1` | `1` | the lane follows the site's mode (`main_state` `acceptMode`) by itself |
+
+## 0. Preconditions (all before step L1)
+
+1. **Code on main** (each through review, CI `test.yml` green):
+   - `claude/fixes-tonight` (pr-ledger-c10 receiver, accept-outbox-audit, accept-path-reservation with migration 0014 and
+     `tools/path_reserve.sh`, publisher-backoff). Without it there is no `path_reserve` action and no 0014.
+   - `claude/live-prep` (this file, `tools/shadow_scorecard.*`, the accept mirror r4: `tools/accept_mirror.sh`,
+     batch-pr.yml job `accept_mirror`). Nothing in it acts while `SITE_ACCEPT_MIRROR` is unset.
+   - Check: `git merge-tree --write-tree origin/main <branch>` clean before each merge; deploy run green afterwards.
+2. **The PR ledger is seeded and fresh** (contract 10 sender running): scorecard `@ledger_now` shows `seeded = 1`,
+   `no_gen_in_flight = 1`, `through_age_min` < 60. Without it every accept refuses `pr_ledger_unknown`, so live would
+   credit nothing (safe, but useless). The shadow window (exit criterion 1) is counted from this moment.
+3. **Shadow exit criteria met** (Julian, 19 Dec 00:26Z/05:37Z), measured with the scorecard (below) over the window:
+   1. ≥ 24 h **and** ≥ 1,000 decided rows; breakdown by `refuse_reason` attached (`@volume`, `@by_refuse_reason`, `@by_reason`).
+   2. 0 would-credit rows later rejected **for a checker reason** (`@false_credits` class `checker` = 0); every other
+      class explained in writing (`@false_credit_rows`). Excluded: on main, not shorter, timeout.
+   3. `sig_ok` = 100 % of rows with a receipt (`@signatures`).
+   4. `RECHECK_ONE_IN=100` the whole window, 0 mismatches (`@recheck`, `@recheck_mismatches`, `@kill` empty).
+   5. No `pr_ledger_unknown` in hours the ledger was seeded and fresh (`@ledger_unknown` against the sender's log).
+   6. `sub_accept_double` with `double_at` set = 0, or each explained (`@double_credit`). Each one blocks live.
+   7. Row counts and outcome-fill lag flat (`@row_counts`, `@fill_lag` against the baseline at the window start).
+   8. In shadow, `@queue_accepted` = 0 and `@alerts` shows only the drill.
+4. **Supabase `035_events_once.sql`** (duplicate-event guard for points; Julian 14:45Z: hold until before live). Owner,
+   in order: count and back up the duplicates
+   (`select kind, problem_id, detail, count(*) from oma_events where kind in ('formalized','shorter') group by 1,2,3 having count(*)>1`,
+   then `create table oma_events_dup_bak_<date> as select ...`), build the unique index **CONCURRENTLY** in its own
+   step, then apply the rest of 035 (the `DELETE` and the new `oma_log`). Check: the index exists and is valid
+   (`select indisvalid from pg_index where indexrelid = 'oma_events_once'::regclass`). Rollback: in 035's header.
+5. **hz1 gateway key** `lts-hzlane-1` raised from the shadow limits (20 open / 60 files per min) to live limits (Julian's side).
+6. **Julian's written go**, with the scorecard output attached.
+
+## L1. D1 migration 0014 (`sub_path_reserve`) — owner
+
+```
+npx wrangler d1 execute oma-submissions --remote --file migrations/submissions/0014_sub_path_reserve.sql
+```
+Additive (`CREATE TABLE IF NOT EXISTS`, empty table, no ALTER/DROP); the Worker would also create it on first use.
+- Check: `SELECT name FROM sqlite_master WHERE name = 'sub_path_reserve';` one row; scorecard `@path_reserve` runs (no rows).
+- Rollback: none needed (an empty table nothing reads while the switch is off). Never drop it once live.
+
+## L2. Turn path reservation on (still shadow) — PR to main
+
+Commit a file `.github/path-reserve` containing exactly `on` (one line). From the next push of each publisher
+(`tools/batch_pr.sh`, `tools/verdict_one.sh`, `tools/site_batch.sh`, `tools/writer_publish.py`) every push first
+reserves its paths on the site, fail closed: no answer = the path is held (never rejected), tried again later.
+It must be on **before** `OMA_ACCEPT_CREDIT` is `"1"` (the cross-lane race: a PR passes the accepted-hold check, a site
+receipt of the same path is credited at acceptance, the PR still lands).
+- Check (30-60 min): `@path_reserve` shows `publish` leases appearing; the queue keeps landing (`@queue_states`
+  `landed` rising, the merger's and the lanes' pushes continue); Worker logs: `path_reserve_held` events ≈ 0 (nothing
+  is credited yet, so nothing should be held); no `path reserve: ... no usable answer` streak in the lane logs.
+- Rollback: change the file to `off` (or delete it) on main; callers read it on the main they push onto, so it acts on
+  the next push. No D1 change needed.
+
+## L3. RED ALERT drill, once, in shadow — operator + Julian watching
+
+The queue action `accept_red_alert_drill {seq}` forces one `drill` alert for a shadow row (never a credited one):
+same `sub_accept_alert` row, `redAlertDrills` counter and `ACCEPT_RED_ALERT {json}` log line as a real alert, nothing
+else written. It needs the lanes' OIDC token (`batch-pr.yml` on main); **no step on main calls it yet** (see "Open
+points"). Pick a decided shadow row: `SELECT seq FROM sub_accept WHERE mirror_state IS NULL ORDER BY seq DESC LIMIT 1;`.
+- Check: `@alerts` shows `drill | forced 1 | n 1`; the Worker log (Cloudflare → Workers → Logs, filter `ACCEPT_RED_ALERT`)
+  shows the line; `accept_summary` answers `redAlertDrills: 1`, `redAlerts: 0`. Whoever watches alerts confirms they saw it.
+- Rollback: nothing to undo (the drill row is bookkeeping; never delete it).
+
+## L4. Mirror ready (still shadow) — repo variables
+
+Set `ACCEPT_MIRROR_KEYS` = `{"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="}`. Leave
+`SITE_ACCEPT_MIRROR` at `0` until L5 has credited something (with credit off the site answers the mirror
+`409 accept_credit_off` and the tool exits 0, so turning it on early is harmless but noisy).
+- Check: nothing runs yet. Optional dry check: "Run workflow" on batch-pr with `lane = mirror` while
+  `SITE_ACCEPT_MIRROR=1` for one run: the log ends `accept_credit_off` with nothing pushed; then back to `0`.
+
+## L5. LIVE: `OMA_ACCEPT_CREDIT "1"` — PR to main, Julian's go
+
+The one-line change, in `cloudflare.config.ts`:
+```ts
+      OMA_ACCEPT_CREDIT: bindings.text("1"),
+```
+Keep `OMA_ACCEPT_SHADOW "1"`, `OMA_ACCEPT_KILL "0"`, the key, `SITE_ACCEPT_SHADOW=1`, `RECHECK_ONE_IN=100`. The push
+deploys by itself (or "Run workflow" on the deploy page). The first accept call with credit on writes D1
+`sub_meta 'accept_credit_on'`; every call for the next 75 s is still a shadow (no isolate's cached "no hold" outlives
+the switch), then files are credited.
+- Check, first 15 min (scorecard): `@kill` shows `accept_credit_on` (and no `accept_kill`); `@queue_accepted` > 0
+  rising; `@path_reserve` shows `accept` rows; `@mirror` shows `pending`; `@alerts` no real row (`credited_twice`,
+  `credited_on_main` = 0); `@accepted_credit` shows `owed` turning `done`. Lane logs: `credited at the checking
+  server's accept`. Worker logs: no 5xx spike on `/api/queue`.
+- Rollback, fastest first:
+  1. **Stop new credits, keep draining**: `SITE_ACCEPT_SHADOW=0` (GitHub lanes stop calling `accept` at their next job)
+     and on hz1 `systemctl stop lts-accept-lane` (files given back). Credit stays on, so the mirror keeps putting
+     credited files on main. Every other file lands the normal way.
+  2. **Emergency stop**: the D1 kill row (acts at once, no deploy):
+     ```sql
+     INSERT INTO sub_meta (k, v) VALUES ('accept_kill', '{"why":"manual","who":"<name>","at":"<UTC>"}')
+       ON CONFLICT (k) DO UPDATE SET v = excluded.v;
+     ```
+     then the durable form `OMA_ACCEPT_KILL: bindings.text("1")` in `cloudflare.config.ts`. No accept write at all, the
+     mirror is refused (409), the hz1 lane exits and **systemd leaves it down** (restart it by hand later). Credited,
+     unmirrored files stay credited and their paths stay held as landed until mirrored.
+  3. `OMA_ACCEPT_CREDIT "0"` only once `@mirror` shows no `pending` row (the mirror answers only while credit is on and
+     the kill is off). If rows must stay pending, keep `OMA_ACCEPT_KILL "1"` while any is unmirrored (`cloudflare.config.ts`
+     comment) and decide them one by one.
+  Never `git revert` the credit commit while `pending` rows exist without also setting the kill.
+
+## L6. Mirror on — repo variable
+
+`SITE_ACCEPT_MIRROR=1`. The loop's shard 0 starts the `mirror` lane (or "Run workflow", `lane = mirror`); it restarts
+itself. Each round: one commit `[site] <n> files (claim m...)` by github-actions[bot] with one `Mirrored: <seq> <path>
+<sha256>` and one `Land-audit:` line per file, **no `Receipt:` line** (nothing that credits from main's history reads
+it), then the queue's `mirrored`. Mirroring never credits.
+- Check: `@mirror` `done` rising and `pending` oldest < ~1 h; the job log's lag (median, max); no
+  `mirror_conflict` annotation (main holds other bytes at a credited path: the row stays pending, a RED ALERT
+  `credited_on_main` is raised; a person decides); land audit (`tools/land_audit.py`) accepts the commits.
+- Rollback: `SITE_ACCEPT_MIRROR=0` (the job exits 0 at its next pass; credited rows wait, paths stay held). The mirror
+  also stops by itself on the kill switch, on `.github/publisher-lanes` = `use` or unreadable, and on
+  `.github/land-audit-stop`.
+
+## L7. hz1 accept lane in live
+
+The lane reads the site's mode (`main_state` → `acceptMode`) and switches to live by itself: claims of up to 200 files,
+signed rejections reported (`OMA_ACCEPT_LANE_REJECT` on the Worker, `ACCEPT_LANE_REJECT=auto` on hz1). Do it after L5
+is stable (≥ 30 min, checks green).
+- Check: `journalctl -u lts-accept-lane` shows live claims and accepts; `@queue_accepted` grows with `hzl` claims;
+  no `lane_rejection_refused` streak in Worker logs.
+- Rollback: `systemctl stop lts-accept-lane` (files given back first). Revoke: remove its key from the Worker secret
+  `OMA_ACCEPT_LANE_KEYS`.
+
+## L8. Watch (first 24 h of live)
+
+Every hour: `bash tools/shadow_scorecard.sh <live start>` — `@kill` (no `accept_kill`), `@alerts` (no real row),
+`@recheck` (0 mismatch), `@mirror` (pending drains), `@accepted_credit` (`owed` → `done`, nothing stuck), `@per_hour`
+(throughput). Any red alert or mismatch: rollback 1 or 2 above, then a person explains it. Never revoke a credit.
+
+## Clearing the kill switch (operator, after a person explained the cause)
+
+A runner re-check mismatch writes `sub_meta 'accept_kill'` (`{at, seq, why: "runner re-check mismatch", detail}`) and
+logs `ALERT accept kill switch set`. From then on no accept write and no mirror, until an operator removes it:
+1. Read it: `SELECT v FROM sub_meta WHERE k = 'accept_kill';` and the row: `SELECT * FROM sub_accept WHERE seq = <seq>;`.
+2. Julian (and the owner) agree in writing on the cause and that it is fixed (a checker difference, a runner fault, …).
+3. Remove it, only then: `DELETE FROM sub_meta WHERE k = 'accept_kill';` and, if it was committed,
+   `OMA_ACCEPT_KILL "0"` in `cloudflare.config.ts`. Restart the hz1 lane (`systemctl start lts-accept-lane`).
+4. Check: `@kill` empty; the next lane accept answers 200; the mirror's next pass runs.
+Never remove the row to "get things moving" without step 2. The mismatching row keeps `recheck = 'mismatch'` forever.
+
+## Shadow scorecard (`tools/shadow_scorecard.sql`, `tools/shadow_scorecard.sh`)
+
+Read-only SELECTs over D1 `oma-submissions` computing the exit criteria above for a window start (`__SINCE__`):
+```
+bash tools/shadow_scorecard.sh 2026-12-19T14:43:00.000Z            # every statement
+bash tools/shadow_scorecard.sh 2026-12-19T14:43:00.000Z volume kill  # some, by name
+```
+The script runs each `-- @name` statement on its own through `npx wrangler d1 execute --remote --json` and reports a
+statement whose table does not exist yet as skipped (`sub_accept` appears with the first shadow call, `sub_path_reserve`
+with 0014). Without wrangler, paste a statement into the D1 Console after replacing `__SINCE__`.
+
+| Statement | Criterion | Pass |
+|---|---|---|
+| `@tables` | — | `sub_accept`, `sub_accept_vs_outcome` exist once lanes call `accept` |
+| `@kill` | 4 | no `accept_kill`; no `accept_credit_on` while shadow |
+| `@queue_accepted`, `@queue_states` | shadow | 0 `accepted` (`@queue_states` reads ~100k index entries) |
+| `@ledger_now`, `@main_now` | 5 | seeded 1, no generation in flight, through < 60 min |
+| `@volume`, `@by_refuse_reason`, `@by_reason`, `@per_hour` | 1 | ≥ 24 h, ≥ 1,000 decided |
+| `@false_credits`, `@false_credit_rows`, `@missed_credits` | 2 | class `checker` 0; others explained |
+| `@signatures` | 3 | sig_ok 100 % where a key is present |
+| `@recheck`, `@recheck_mismatches` | 4 | 0 `mismatch` |
+| `@ledger_unknown` | 5 | 0 in fresh hours |
+| `@double_credit`, `@double_credit_rows` | 6 | 0 with `double_at`, or explained |
+| `@alerts`, `@alert_rows` | drill | only `drill` rows (forced 1) |
+| `@fill_lag`, `@row_counts` | 7 | flat |
+| `@path_reserve`, `@mirror`, `@accepted_credit` | live | leases/accept rows; pending drains; owed → done |
+
+`@false_credits` classes come from the real rejection reason (`sub_accept.outcome_reason`, else `sub_queue.reason`):
+`checker` (`does not compile…`, `lint:…`, checker/sorry/axiom), `excluded_on_main` (`already on main…`),
+`excluded_not_shorter` (`already proved: … replaces it only if … shorter`), `excluded_timeout` (`kept since … not landed
+within 96 hours`, timeouts), and `admission (header rule)`, `ordering (prerequisite)`, `other`, which are not excluded:
+each needs a written explanation (the accept should have refused them: `not_admitted`, `prereq_*`).
+
+## Open points (Julian decides)
+
+- **The drill has no caller on main.** `accept_red_alert_drill` takes only the lanes' OIDC token (batch-pr.yml on main).
+  Options: a one-off reviewed step (e.g. a `workflow_dispatch` input of batch-pr.yml that sends `{action:
+  "accept_red_alert_drill", seq}` with `tools/site_batch.sh`'s token helper), or accept the drill as covered by
+  `tests/acceptshadow.test.mjs`.
+- **Shadow has not recorded anything yet** (19 Dec 15:4xZ): `sub_accept` does not exist in D1, so no lane has called
+  `accept` since the 14:43Z deploy; and `pr_ledger_c9_head` has no row (the ledger was never seeded). Check
+  `SITE_ACCEPT_SHADOW=1`, `RECHECK_ONE_IN=100`, that hz1 accepts reach the remote path, and the c10 sender. The 24 h
+  window cannot start before both.
+- **Window length vs tonight.** Criterion 1 asks ≥ 24 h; the owner asks for live tonight after ~5 h. Only Julian can
+  shorten it (and the ≥ 1,000 decided rows still apply).
+- The mirror pushes credited paths without a `path_reserve` lease; it relies on the site's own `accept` reservation
+  (kind `accept`, held until mirrored). Confirm that is the intended contract.

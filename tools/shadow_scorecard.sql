@@ -1,0 +1,175 @@
+-- Shadow scorecard: Julian's exit criteria for credit at hz1 acceptance (docs/accept-live-runbook.md, "Shadow
+-- scorecard"), computed from D1 oma-submissions. READ ONLY: every statement below is a SELECT; nothing is written.
+--
+-- Window: every row accepted at or after __SINCE__ (an ISO time, e.g. 2026-12-19T14:43:00.000Z: the moment the PR
+-- ledger was seeded and fresh). Replace it before running (tools/shadow_scorecard.sh does it for you):
+--   sed 's/__SINCE__/2026-12-19T14:43:00.000Z/g' tools/shadow_scorecard.sql
+-- Each statement starts with a line "-- @<name> [needs: <tables>]". sub_accept (and its view) exist only once a lane
+-- made its first shadow call, sub_path_reserve only once migration 0014 ran (or the path_reserve action was called):
+-- a statement whose table is missing fails alone ("no such table"); tools/shadow_scorecard.sh skips it and says so.
+-- Cost: every statement reads through an index (sub_accept_at, sub_queue_state, the primary keys) except @queue_states
+-- (one pass over the sub_queue_state index, ~100k entries). The column names are lib/acceptshadow.ts's (ACCEPT_SCHEMA).
+--
+-- Exit criteria (Julian, 19 Dec 2026 00:26Z and 05:37Z), and the statement that measures each:
+--   1. >= 24 h and >= 1,000 decided rows, with the breakdown by refuse_reason      @volume, @by_refuse_reason, @by_reason
+--   2. 0 would-credit rows later rejected for a checker reason; every other one
+--      explained (non-checker: on main, not shorter, timeout)                     @false_credits, @false_credit_rows
+--   3. sig_ok = 100 %                                                             @signatures
+--   4. RECHECK_ONE_IN=100 for the whole window, 0 checker mismatches              @recheck, @recheck_mismatches
+--   5. no pr_ledger_unknown while the ledger is seeded and fresh                  @ledger_unknown, @ledger_now
+--   6. would-have-double-credited (sub_accept_double) 0, or each explained       @double_credit
+--   7. D1 row counts and outcome-fill time flat                                   @fill_lag, @row_counts
+--   plus: no RED ALERT (@alerts), no kill row (@kill), and in shadow NO sub_queue row 'accepted' (@queue_accepted).
+
+-- @tables (what exists now; a missing sub_accept means no lane made a shadow call yet)
+SELECT name, type FROM sqlite_master
+WHERE name IN ('sub_accept', 'sub_accept_vs_outcome', 'sub_accept_fill', 'sub_accept_double', 'sub_accept_alert',
+               'pr_ledger_c9_head', 'pr_ledger_c9_rows', 'sub_path_reserve', 'main_sync_hist', 'sub_lane_skip2')
+ORDER BY name;
+
+-- @kill (must be empty; accept_credit_on appears once a call ran with OMA_ACCEPT_CREDIT "1": never in shadow)
+SELECT k, substr(v, 1, 300) AS v FROM sub_meta WHERE k IN ('accept_kill', 'accept_credit_on');
+
+-- @queue_accepted (shadow: MUST be 0. Live: the receipts credited at acceptance)
+SELECT COUNT(*) AS accepted FROM sub_queue WHERE state = 'accepted';
+
+-- @queue_states (one pass over the index sub_queue_state; shadow: no 'accepted' row)
+SELECT state, COUNT(*) AS n FROM sub_queue GROUP BY state ORDER BY n DESC;
+
+-- @ledger_now [needs: pr_ledger_c9_head] (the PR ledger as the accept reads it now: usable only when seeded = 1,
+-- gen = done_gen, through_at within 60 min; no row: never seeded, every accept reads pr_ledger_unknown)
+SELECT seeded, gen, done_gen, gen = done_gen AS no_gen_in_flight, through_at,
+       CAST((julianday('now') - julianday(through_at)) * 1440 AS INTEGER) AS through_age_min, epoch, invalid_reason,
+       invalid_at, updated_at, (SELECT COUNT(*) FROM pr_ledger_c9_rows) AS ledger_rows
+FROM pr_ledger_c9_head WHERE k = 1;
+
+-- @main_now (the site's index of main: the accept needs it usable, confirmed within 30 min)
+SELECT commit_sha, pending, load_gen FROM main_sync WHERE k = 1;
+
+-- @volume [needs: sub_accept] (criterion 1: decided = outcome landed or rejected; hours = the window's span so far)
+SELECT COUNT(*) AS rows_, SUM(o.outcome IN ('landed', 'rejected')) AS decided, SUM(o.outcome = 'landed') AS landed,
+       SUM(o.outcome = 'rejected') AS rejected, SUM(o.outcome IS NULL) AS undecided,
+       SUM(o.outcome = 'credited') AS credited_at_accept, SUM(o.would_credit) AS would_credit,
+       SUM(o.would_credit_sans_ledger) AS would_credit_sans_ledger,
+       SUM(o.agree) AS agree, SUM(o.agree_sans_ledger) AS agree_sans_ledger,
+       MIN(o.accepted_at) AS first_at, MAX(o.accepted_at) AS last_at,
+       ROUND((julianday('now') - julianday('__SINCE__')) * 24, 1) AS window_hours
+FROM sub_accept_vs_outcome o WHERE o.accepted_at >= '__SINCE__';
+
+-- @by_refuse_reason [needs: sub_accept] (criterion 1: the breakdown, the whole comma-joined reason as stored)
+SELECT COALESCE(a.refuse_reason, '(none: would credit)') AS refuse_reason, COUNT(*) AS n,
+       SUM(o.outcome = 'landed') AS landed, SUM(o.outcome = 'rejected') AS rejected, SUM(o.outcome IS NULL) AS undecided
+FROM sub_accept a JOIN sub_accept_vs_outcome o ON o.seq = a.seq
+WHERE a.accepted_at >= '__SINCE__' GROUP BY 1 ORDER BY n DESC LIMIT 60;
+
+-- @by_reason [needs: sub_accept] (each single reason counted once per row it appears in; admit:<code> kept apart)
+SELECT r.value AS reason, COUNT(*) AS n, SUM(o.outcome = 'landed') AS landed, SUM(o.outcome = 'rejected') AS rejected
+FROM sub_accept a JOIN sub_accept_vs_outcome o ON o.seq = a.seq,
+     json_each('["' || replace(a.refuse_reason, ',', '","') || '"]') r
+WHERE a.accepted_at >= '__SINCE__' AND a.refuse_reason IS NOT NULL AND a.refuse_reason != ''
+GROUP BY 1 ORDER BY n DESC LIMIT 60;
+
+-- @false_credits [needs: sub_accept] (criterion 2: would credit, then rejected by stock CI or the merger. 'checker' MUST
+-- be 0; excluded_* are Julian's non-checker exclusions; admission / ordering / other: each explained in writing.
+-- The reason is the real outcome's (sub_accept.outcome_reason once filled, else sub_queue.reason))
+SELECT CASE
+         WHEN r LIKE 'does not compile%' OR r LIKE 'lint:%' OR r LIKE '%checker%' OR r LIKE '%sorry%' OR r LIKE '%axiom%'
+           THEN 'checker'
+         WHEN r LIKE 'already on main%' THEN 'excluded_on_main'
+         WHEN r LIKE 'already proved:%' THEN 'excluded_not_shorter'
+         WHEN r LIKE 'kept since %not landed within%' OR r LIKE '%timed out%' OR r LIKE '%timeout%'
+           THEN 'excluded_timeout'
+         WHEN r LIKE 'replacement proof %' THEN 'admission (header rule)'
+         WHEN r LIKE 'filed early%' OR r LIKE 'its prerequisite %' THEN 'ordering (prerequisite)'
+         ELSE 'other' END AS class,
+       COUNT(*) AS n
+FROM (SELECT COALESCE(a.outcome_reason, q.reason, '') AS r
+      FROM sub_accept a LEFT JOIN sub_queue q ON q.seq = a.seq
+      WHERE a.accepted_at >= '__SINCE__' AND a.would_credit = 1
+        AND COALESCE(a.outcome, CASE WHEN q.state IN ('landed', 'rejected') THEN q.state END) = 'rejected')
+GROUP BY 1 ORDER BY 1;
+
+-- @false_credit_rows [needs: sub_accept] (the rows behind @false_credits, for the written explanations)
+SELECT a.seq, a.path, a.accepted_at, a.key_id, a.recheck, substr(COALESCE(a.outcome_reason, q.reason), 1, 200) AS reason
+FROM sub_accept a LEFT JOIN sub_queue q ON q.seq = a.seq
+WHERE a.accepted_at >= '__SINCE__' AND a.would_credit = 1
+  AND COALESCE(a.outcome, CASE WHEN q.state IN ('landed', 'rejected') THEN q.state END) = 'rejected'
+ORDER BY a.seq LIMIT 100;
+
+-- @missed_credits [needs: sub_accept] (safe disagreements: refused, then landed the normal way; each reason expected)
+SELECT a.refuse_reason, COUNT(*) AS n FROM sub_accept a JOIN sub_accept_vs_outcome o ON o.seq = a.seq
+WHERE a.accepted_at >= '__SINCE__' AND a.would_credit = 0 AND o.outcome = 'landed' GROUP BY 1 ORDER BY n DESC LIMIT 40;
+
+-- @signatures [needs: sub_accept] (criterion 3: every row with a receipt has sig_ok = 1. key_id NULL with 'unsigned':
+-- no receipt sent (counted apart); any other key_id, or sig_ok = 0 with a key: explain. would_credit needs sig_ok)
+SELECT COALESCE(key_id, '(none)') AS key_id, sig_ok, COUNT(*) AS n, SUM(would_credit) AS would_credit,
+       ROUND(100.0 * SUM(sig_ok) / COUNT(*), 2) AS sig_ok_pct
+FROM sub_accept WHERE accepted_at >= '__SINCE__' GROUP BY 1, 2 ORDER BY n DESC;
+
+-- @recheck [needs: sub_accept] (criterion 4: the runner's re-checks; 'mismatch' MUST be 0. With RECHECK_ONE_IN=100
+-- expect about 1 % of the rows the lanes accepted)
+SELECT COALESCE(recheck, '(not sampled)') AS recheck, COUNT(*) AS n, SUM(would_credit) AS would_credit
+FROM sub_accept WHERE accepted_at >= '__SINCE__' GROUP BY 1 ORDER BY n DESC;
+
+-- @recheck_mismatches [needs: sub_accept] (each one also set the kill row: @kill)
+SELECT seq, path, accepted_at, recheck_at, would_credit, refuse_reason FROM sub_accept
+WHERE accepted_at >= '__SINCE__' AND recheck = 'mismatch' ORDER BY seq LIMIT 50;
+
+-- @ledger_unknown [needs: sub_accept] (criterion 5: rows refused pr_ledger_unknown, per hour. Must be 0 in every hour
+-- in which @ledger_now / the sender's log show the ledger seeded and fresh; earlier_pr is the ledger working)
+SELECT substr(accepted_at, 1, 13) AS hour, COUNT(*) AS rows_,
+       SUM(instr(',' || COALESCE(refuse_reason, '') || ',', ',pr_ledger_unknown,') > 0) AS pr_ledger_unknown,
+       SUM(instr(',' || COALESCE(refuse_reason, '') || ',', ',earlier_pr,') > 0) AS earlier_pr,
+       SUM(would_credit) AS would_credit
+FROM sub_accept WHERE accepted_at >= '__SINCE__' GROUP BY 1 ORDER BY 1;
+
+-- @double_credit [needs: sub_accept_double, sub_accept] (criterion 6: double_at set = a would-have-double-credited
+-- case; each one blocks go-live until explained)
+SELECT COALESCE(d.double_why, '(not doubled)') AS double_why, COUNT(*) AS n, MIN(d.double_at) AS first_at
+FROM sub_accept_double d JOIN sub_accept a ON a.seq = d.seq
+WHERE a.accepted_at >= '__SINCE__' GROUP BY 1 ORDER BY n DESC;
+
+-- @double_credit_rows [needs: sub_accept_double, sub_accept]
+SELECT d.seq, a.path, d.credit_at, d.double_at, d.double_why FROM sub_accept_double d JOIN sub_accept a ON a.seq = d.seq
+WHERE d.double_at IS NOT NULL AND a.accepted_at >= '__SINCE__' ORDER BY d.seq LIMIT 50;
+
+-- @alerts [needs: sub_accept_alert] (RED ALERTs: forced = 1 is a drill (accept_red_alert_drill, one expected);
+-- any forced = 0 row is real and is explained by a person; nothing is revoked)
+SELECT kind, forced, COUNT(*) AS n, MIN(at) AS first_at, MAX(at) AS last_at FROM sub_accept_alert
+WHERE at >= '__SINCE__' GROUP BY 1, 2 ORDER BY 1, 2;
+
+-- @alert_rows [needs: sub_accept_alert]
+SELECT seq, kind, path, at, substr(detail, 1, 120) AS detail, forced FROM sub_accept_alert
+WHERE at >= '__SINCE__' ORDER BY at LIMIT 50;
+
+-- @fill_lag [needs: sub_accept] (criterion 7: rows whose real outcome is not recorded yet, through the partial index
+-- sub_accept_open; open_minutes_oldest should stay flat, not grow with the window)
+SELECT COUNT(*) AS open_rows, MIN(accepted_at) AS oldest_open,
+       CAST((julianday('now') - julianday(MIN(accepted_at))) * 1440 AS INTEGER) AS open_minutes_oldest,
+       (SELECT after FROM sub_accept_fill WHERE k = 1) AS fill_cursor
+FROM sub_accept INDEXED BY sub_accept_open WHERE outcome IS NULL;
+
+-- @row_counts [needs: sub_accept, sub_accept_double, sub_accept_alert] (criterion 7: compare with the pre-flight
+-- baseline; the queue's own size is @queue_states)
+SELECT (SELECT COUNT(*) FROM sub_accept) AS sub_accept, (SELECT COUNT(*) FROM sub_accept_double) AS sub_accept_double,
+       (SELECT COUNT(*) FROM sub_accept_alert) AS sub_accept_alert, (SELECT COUNT(*) FROM main_sync_hist) AS main_sync_hist,
+       (SELECT COUNT(*) FROM pr_ledger_c9_rows) AS pr_ledger_c9_rows;
+
+-- @per_hour [needs: sub_accept] (throughput: what live would credit per hour)
+SELECT substr(accepted_at, 1, 13) AS hour, COUNT(*) AS rows_, SUM(would_credit) AS would_credit,
+       SUM(would_credit_sans_ledger) AS would_credit_sans_ledger
+FROM sub_accept WHERE accepted_at >= '__SINCE__' GROUP BY 1 ORDER BY 1;
+
+-- @accepted_credit (live: the receipts credited at acceptance by credit state; 'owed' should turn 'done' as a landing's
+-- credit does; through the index sub_queue_state_credit. Shadow: no rows)
+SELECT credit, COUNT(*) AS n, MIN(landed_at) AS oldest_accepted_at FROM sub_queue WHERE state = 'accepted' GROUP BY credit;
+
+-- @path_reserve [needs: sub_path_reserve] (migration 0014: kind 'accept' rows exist only in live; 'publish' leases
+-- appear once .github/path-reserve is on)
+SELECT kind, COUNT(*) AS n, SUM(expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) AS live_leases, MAX(at) AS last_at
+FROM sub_path_reserve GROUP BY 1;
+
+-- @mirror [needs: sub_accept] (live only: credited rows and their mirror; pending should drain within about an hour.
+-- One pass over sub_accept: run it in live, not on every shadow check)
+SELECT mirror_state, COUNT(*) AS n, MIN(accepted_at) AS oldest_accepted, MAX(mirror_at) AS last_mirrored
+FROM sub_accept WHERE mirror_state IS NOT NULL GROUP BY 1;
