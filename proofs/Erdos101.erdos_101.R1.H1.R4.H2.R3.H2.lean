@@ -3,8 +3,8 @@ import OMAReductions.R_Erdos101_erdos_101_R1_H1_R4_H2_R3
 /-! Count singular samples by replacing the rows of the identity one at a time. -/
 
 open scoped Classical
+open Nat
 open Function Finset Matrix
-open _root_.Nat
 
 private lemma row_functional {I : Type} [Fintype I] [DecidableEq I]
     (M : Matrix I I ℝ) (i : I) (h : M.det ≠ 0) :
