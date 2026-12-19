@@ -218,6 +218,26 @@ class CheckTest(unittest.TestCase):
             data["_src"] = (work / "compiled.src").read_text(encoding="utf-8")
             return data
 
+    def test_source_open_failure_skips_compiler(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lake = Path(tmp) / "lake"
+            called = Path(tmp) / "called"
+            lake.write_text('#!/bin/sh\n[ "$1" = build ] && exit 0\ntouch "$CALLED"\nexit 1\n')
+            lake.chmod(0o755)
+            env = dict(os.environ, OMA_FC=str(self.fc), CALLED=str(called), PATH=tmp + os.pathsep + os.environ["PATH"])
+            # exec preserves the PID used by check.sh to name the generated source.
+            script = 'mkdir "$OMA_FC/OMASubmission_$$.lean" && exec bash tools/check.sh "$1"'
+            for submission in (self.statement, self.proof):
+                with self.subTest(submission=submission):
+                    result = subprocess.run(
+                        ["bash", "-c", script, "bash", submission], cwd=self.root, env=env,
+                        capture_output=True, text=True, timeout=20,
+                    )
+                    data = json.loads(result.stdout)
+                    self.assertEqual(data["verdict"], "fault")
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn("OMASubmission_", data["log"])
+                    self.assertFalse(called.exists())
     def _diagnose_import_timeout(self, checker, env, result):
         # Keep the original assertion red. Only on failure, retry the same local
         # fixture with timeout's signal messages and, if present, a process trace.

@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a110408
 
-open OMA.S_oeis_a110408 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a110408.main) := by
   intro h
   have d (m : ℕ) : 7 ∣ Nat.ofDigits 10 (List.replicate m [7,7]).flatten := by
