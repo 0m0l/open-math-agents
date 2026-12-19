@@ -40,7 +40,7 @@ noncomputable def read (n : ℕ) (z : V) : Block :=
   ((z n).1, (z n).2.1, (z n).1 + (z n).2.1 + weight n * (z n).2.2)
 
 theorem continuous_read (n : ℕ) : Continuous (read n) := by
-  have h : Continuous (fun z : V => z n) := by
+  let h : Continuous (fun z : V => z n) := by
     let : Fact (1 ≤ (⊤ : ENNReal)) := ⟨le_top⟩
     exact (lp.lipschitzWith_one_eval ⊤ n).continuous
   exact h.fst.prodMk (h.snd.fst.prodMk
@@ -90,10 +90,11 @@ theorem pointed_K (x : V) (hx : x ∈ K) (hnx : -x ∈ K) : x = 0 := by
   have hneg := hnx n
   rw [read_neg, neg_nonneg] at hneg
   have h := le_antisymm hneg (hx n)
-  have h₁ := congrArg Prod.fst h
-  have h₂ := congrArg (fun t : Block => t.2.1) h
+  have h₁ : (x n).1 = 0 := congrArg Prod.fst h
+  have h₂ : (x n).2.1 = 0 := congrArg (fun t : Block => t.2.1) h
   have h₃ :=
     congrArg (fun t : Block => t.2.2) h
+  unfold read at h₃
   rw [h₁, h₂, zero_add, zero_add] at h₃
   have hr := (mul_eq_zero.mp h₃).resolve_left (weight_pos n).ne'
   exact Prod.ext h₁ (Prod.ext h₂ hr)
@@ -123,9 +124,7 @@ theorem solid_K : (interior K).Nonempty := by
 noncomputable def spike (n : ℕ) (t : Block) : V :=
   bounded (fun j => if j = n then t else 0) ‖t‖ (by
     intro j
-    split_ifs
-    · exact le_rfl
-    · simp)
+    split_ifs <;> simp)
 
 theorem spike_apply (n j : ℕ) (t : Block) :
     spike n t j = if j = n then t else 0 := rfl
