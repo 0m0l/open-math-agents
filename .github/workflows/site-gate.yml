@@ -140,6 +140,8 @@ jobs:
       BATCH_MAP_KEEP: /mnt/oma/open-map
       SITE_ORDER_RETRY_SECONDS: "21600"
       OMA_CREDIT_BATCH: "1"
+      SITE_ACCEPT_SHADOW: ${{ vars.SITE_ACCEPT_SHADOW || '0' }}   # (as batch-pr.yml's: the accept shadow, records only)
+      RECHECK_ONE_IN: ${{ vars.RECHECK_ONE_IN || '0' }}   # (as batch-pr.yml's)
     steps:
       - name: The job's start
         run: date +%s > "$RUNNER_TEMP/job-start"
