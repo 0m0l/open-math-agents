@@ -1662,5 +1662,77 @@ SITE_BATCH_MAX=0 run || fail "batch max 0: exit $RC: $(tail -3 "$fx/err")"
 grep -q "SITE_BATCH_MAX=0: nothing claimed" "$fx/err" && ! jq -e 'select(.action == "claim")' "$MOCK_SITE/requests.log" > /dev/null &&
   [[ -e $MOCK_SITE/claim.json && -z $(reported 175) ]] || fail "batch max 0: a claim sent, or not logged: $(tail -3 "$fx/err")"
 
+# (18 Dec 18:04-18:09Z, a desk outage) The landing's renewal and the report are not given up after 3 tries while the
+# lease holds: a 503 or no answer is tried again with growing pauses until the lease's expiry less SITE_LEASE_MARGIN
+# (queue_api QA_UNTIL, hold_until). (a) 503 desk_unavailable 8 times, then 200: the claim is kept and lands. (b) A 4xx
+# (not this claim's): lapsed at once, no retry. (c) 503 until the margin: lapsed then, nothing lands.
+# (`sleep` is still section 6's no-op here: (c) gets a 1 s one so its tries spread over its window)
+setup
+echo "181 statements/rr1.lean alice rr1" | claim; echo 8 > "$MOCK_SITE/renew503n"
+run || fail "renew 503 then 200: $(tail -5 "$fx/err")"
+[[ $(reported 181) == landed* ]] || fail "renew 503 then 200: the claim was not kept: $(reported 181): $(grep -E 'renew|lapse' "$fx/err" | tail -4)"
+grep -qE "the site's queue \(renew\): try [4-9] failed, HTTP 503: desk_unavailable: again in [0-9]+s \(tried until [0-9:]+Z" "$fx/err" &&
+  ! grep -q "holds nothing any more" "$fx/err" || fail "renew 503 then 200: no retry past the 3 tries logged: $(grep -E 'renew' "$fx/err" | tail -4)"
+setup
+echo "182 statements/rr2.lean alice rr2" | claim; echo 409 > "$MOCK_SITE/renew_status"
+run || fail "renew 4xx: $(tail -5 "$fx/err")"
+[[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] && grep -q "the claim holds nothing any more (its lease lapsed): nothing lands" "$fx/err" ||
+  fail "renew 4xx: not lapsed: $(reported 182): $(grep -E 'renew|lapse' "$fx/err" | tail -3)"
+# (the renewal after each check phase keeps its 3 tries; the landing's, the last, stops at the 4xx: one request)
+k=$(grep -c "the site's queue answered HTTP 409" "$fx/err"); n=$(jq -r 'select(.action == "renew") | .action' "$MOCK_SITE/requests.log" | grep -c .)
+(( k >= 1 && n == 3 * (k - 1) + 1 )) || fail "renew 4xx: the landing's renewal tried again after a 4xx ($n renewals sent, $k answered 409)"
+setup
+echo "183 statements/rr3.lean alice rr3" | claim; echo 503 > "$MOCK_SITE/renew_status"
+t0=$(date +%s)
+( sleep() { command sleep 1; }; export -f sleep; SITE_LEASE_SECONDS=3600 SITE_LEASE_MARGIN=3540 run ) || fail "renew 503 to the margin: $(tail -5 "$fx/err")"
+t1=$(date +%s)
+[[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] && grep -q "the claim holds nothing any more (its lease lapsed): nothing lands" "$fx/err" ||
+  fail "renew 503 to the margin: not lapsed: $(reported 183): $(grep -E 'renew|lapse' "$fx/err" | tail -3)"
+grep -qE "the site's queue answered HTTP 503, then none \(the bound of its tries" "$fx/err" && grep -qE "\(renew\): try [4-9] failed" "$fx/err" ||
+  fail "renew 503 to the margin: $(grep -E 'renew|answered' "$fx/err" | tail -3)"
+(( t1 - t0 < 90 )) || fail "renew 503 to the margin: held $(( t1 - t0 ))s, past the lease's expiry less its margin (60 s)"
+# the report: 503 five times (past the 3 tries), then recorded
+setup
+echo "184 statements/rr4.lean alice rr4" | claim; echo 5 > "$MOCK_SITE/report503"
+run || fail "report 503 then 200: $(tail -5 "$fx/err")"
+[[ $(reported 184) == landed* ]] && ! grep -q "could not report the outcomes" "$fx/err" || fail "report 503 then 200: $(reported 184): $(grep -E 'report' "$fx/err" | tail -3)"
+
+# SITE_LAND_WAIT_MAX: a landing that waits (here a push gap) past its bound after the checks stops; the accepted file
+# goes back by the report, keeping its place (a deferral with no keep: no lapse, no keep), never reported landed.
+setup
+echo "185 statements/lw1.lean alice lw1" | claim; date +%s > "$fx/stamp"
+( sleep() { command sleep 1; }; export -f sleep; BATCH_PUSH_GAP=600 BATCH_STARVED_GAP=0 BATCH_PUSH_STAMP="$fx/stamp" SITE_LAND_WAIT_MAX=2 run ) ||
+  fail "landing bound: $(tail -5 "$fx/err")"
+[[ $(reported 185) == "defer not landed within 2s of the end of its checks"* && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] ||
+  fail "landing bound: $(reported 185): $(grep -E 'landing|gap' "$fx/err" | tail -3)"
+jq -e 'select(.seq == 185 and (has("keep") | not))' "$MOCK_SITE/reports.log" > /dev/null || fail "landing bound: a keep: $(jq -c 'select(.seq == 185)' "$MOCK_SITE/reports.log")"
+grep -qE "the landing has waited 2s since the checks ended|runs past the landing's bound \(2s after the checks\)" "$fx/err" || fail "landing bound: not logged"
+# the site's renewal failing (503) while the landing's bound comes: its retries stop at that bound (land_hold_until), and
+# the files go back as at the bound (a deferral, no keep), not as a lapse
+setup
+echo "186 statements/lw2.lean alice lw2" | claim; echo 503 > "$MOCK_SITE/renew_status"
+t0=$(date +%s)
+( sleep() { command sleep 1; }; export -f sleep; SITE_LAND_WAIT_MAX=8 run ) || fail "landing bound, renewal 503: $(tail -5 "$fx/err")"
+t1=$(date +%s)
+[[ $(reported 186) == "defer not landed within 8s of the end of its checks"* && $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] &&
+  ! grep -q "holds nothing any more" "$fx/err" && grep -q "the landing's bound (8s after the checks) came during the site's renewal" "$fx/err" ||
+  fail "landing bound, renewal 503: $(reported 186): $(grep -E 'renew|bound|lapse' "$fx/err" | tail -4)"
+jq -e 'select(.seq == 186 and (has("keep") | not))' "$MOCK_SITE/reports.log" > /dev/null || fail "landing bound, renewal 503: a keep"
+(( t1 - t0 < 60 )) || fail "landing bound, renewal 503: the renewal held $(( t1 - t0 ))s past the landing's bound"
+# the landing's bound reached: the report after it is not held through a site outage (3 tries, then the run ends)
+setup
+echo "188 statements/lw3.lean alice lw3" | claim; date +%s > "$fx/stamp"; echo 20 > "$MOCK_SITE/report503"
+t0=$(date +%s)
+( sleep() { command sleep 1; }; export -f sleep; BATCH_PUSH_GAP=600 BATCH_STARVED_GAP=0 BATCH_PUSH_STAMP="$fx/stamp" SITE_LAND_WAIT_MAX=2 run ); t1=$(date +%s)
+grep -q "could not report the outcomes" "$fx/err" && ! grep -qE "\(report\): try [4-9] failed" "$fx/err" && (( t1 - t0 < 60 )) ||
+  fail "landing bound, report 503: held past the bound ($(( t1 - t0 ))s): $(grep -E 'report|bound' "$fx/err" | tail -3)"
+rm -f "$MOCK_SITE/report503"
+# a renewal that answered "holds nothing" (lease.gone): the report is not held for the empty claim (3 tries, as before)
+setup
+echo "187 statements/rr5.lean alice rr5" | claim; touch "$MOCK_SITE/lapsed"; echo 20 > "$MOCK_SITE/report503"
+run; grep -q "the claim holds nothing any more" "$fx/err" && (( $(grep -c "(report): try" "$fx/err") <= 2 )) ||
+  fail "empty claim: the report was held: $(grep -E 'report' "$fx/err" | tail -3)"
+rm -f "$MOCK_SITE/report503"
+
 echo
 if (( FAILS == 0 )); then echo "site batch: all checks passed"; else echo "site batch: $FAILS FAILED"; exit 1; fi
