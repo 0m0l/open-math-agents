@@ -32,7 +32,7 @@ const STUBS = {
   "@/lib/ghoidc": `export const PR_INGEST_FILE = "pr-ingest.yml";
     export const verifyWorkflowToken = async (t, allowed = ["verdict.yml", "backlog.yml", "batch-pr.yml"]) => {
       globalThis.__allowed = [...(globalThis.__allowed ?? []), allowed];
-      const w = { good: "batch-pr.yml", ingest: "pr-ingest.yml" }[t];
+      const w = { good: "batch-pr.yml", ingest: "pr-ingest.yml", merger: "backlog.yml" }[t];
       return w && allowed.includes(w) ? { repository: "o/r", workflow_ref: "o/r/.github/workflows/" + w + "@refs/heads/main" } : null;
     };`,
   "@/lib/submissions": "export const getPrList = async () => null;",
@@ -151,9 +151,9 @@ test("pr_ledger_put (Julian's contract 9, pr-ingest r9): OIDC only; the probe; i
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name LIKE 'pr_ledger_%'").get().n, 0, "nothing written");
   const probe = { action: "pr_ledger_put", oidc: "good", probe: true };
   // (a29ee11 answered Julian's first probe 400: the probe as the r9 sender sends it, envelope and all)
-  assert.deepEqual(await post(probe), [200, { ok: true, contract: 9, applied: 0, throughAt: null, seeded: false, gen: 0, doneGen: 0, mainSha: null, epoch: 0 }]);
+  assert.deepEqual(await post(probe), [200, { ok: true, contract: 10, applied: 0, throughAt: null, seeded: false, gen: 0, doneGen: 0, mainSha: null, epoch: 0 }]);
   assert.deepEqual(await post({ action: "pr_ledger_put", oidc: "good", invalidate: true, reason: "catch-up-unproven" }),
-    [200, { ok: true, contract: 9, applied: 0, throughAt: null, seeded: false, gen: 0, doneGen: 0, mainSha: null, epoch: 1 }]);
+    [200, { ok: true, contract: 10, applied: 0, throughAt: null, seeded: false, gen: 0, doneGen: 0, mainSha: null, epoch: 1 }]);
   assert.deepEqual(await post(ch(5, 0, 1, true)), [409, { error: "stale_epoch" }], "a seed prepared before the invalidate");
   EP = 1;
   assert.equal((await post((({ epoch, ...x }) => x)(ch(5, 0, 1, true))))[0], 400, "a chunk without epoch");
@@ -166,16 +166,16 @@ test("pr_ledger_put (Julian's contract 9, pr-ingest r9): OIDC only; the probe; i
   assert.equal((await post({ ...ch(5, 0, 2, true), through_at: ISO(-60_000) }))[0], 400, "through_at on a non-final chunk");
   assert.equal((await post({ ...ch(5, 0, 1, true), extra: 1 }))[0], 400, "an unknown field");
   assert.equal((await post({ ...ch(5, 0, 1, true), base_gen: 4 }))[0], 400, "base_gen on a seed");
-  assert.deepEqual(await post(ch(5, 0, 2, true)), [200, { ok: true, contract: 9, applied: 1, throughAt: null, seeded: false, gen: 5, doneGen: 0, mainSha: null, epoch: 1 }]);
+  assert.deepEqual(await post(ch(5, 0, 2, true)), [200, { ok: true, contract: 10, applied: 1, throughAt: null, seeded: false, gen: 5, doneGen: 0, mainSha: null, epoch: 1 }]);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM pr_ledger_c9_rows").get().n, 0, "staged until the final chunk");
   assert.deepEqual(await post(ch(5, 0, 2, true)), [409, { error: "stale_gen" }]);
   assert.deepEqual(await post(ch(4, 0, 1, true)), [409, { error: "stale_gen" }]);
   assert.deepEqual(await post(ch(5, 1, 2, false, 0)), [409, { error: "out_of_order" }]);
   assert.deepEqual(await post(ch(6, 0, 1, false, 0)), [409, { error: "seed_required" }], "a delta before any complete seed");
-  assert.deepEqual(await post(ch(5, 1, 2, true)), [200, { ok: true, contract: 9, applied: 1, throughAt: ISO(-60_000), seeded: true, gen: 5, doneGen: 5, mainSha: null, epoch: 1 }]);
+  assert.deepEqual(await post(ch(5, 1, 2, true)), [200, { ok: true, contract: 10, applied: 1, throughAt: ISO(-60_000), seeded: true, gen: 5, doneGen: 5, mainSha: null, epoch: 1 }]);
   assert.deepEqual(await post(ch(5, 1, 2, true)), [409, { error: "out_of_order" }], "a replayed chunk");
   assert.deepEqual(await post(ch(6, 0, 1, false, 4)), [409, { error: "base_gen" }]);
-  assert.deepEqual(await post(ch(6, 0, 1, false, 5, ISO(-30_000))), [200, { ok: true, contract: 9, applied: 1, throughAt: ISO(-30_000), seeded: true, gen: 6, doneGen: 6, mainSha: null, epoch: 1 }]);
+  assert.deepEqual(await post(ch(6, 0, 1, false, 5, ISO(-30_000))), [200, { ok: true, contract: 10, applied: 1, throughAt: ISO(-30_000), seeded: true, gen: 6, doneGen: 6, mainSha: null, epoch: 1 }]);
   assert.deepEqual({ ...db.prepare("SELECT path, filing_at, pr, merged, blob, gen FROM pr_ledger_c9_rows").get() }, { path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12, merged: 0, blob: null, gen: 6 });
   assert.equal((await post({ ...ch(7, 0, 1, false, 6), rows: [{ path: "proofs/a.lean", filing_at: "soon", pr: 1, merged: false, blob: null }] }))[0], 400);
   assert.equal((await post({ ...ch(7, 0, 1, false, 6), rows: [{ path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12 }] }))[0], 400, "a row without merged and blob (r8's)");
@@ -204,7 +204,7 @@ test("C3: the PR ingester's pr-ingest.yml@main token is taken for pr_ledger_put 
   globalThis.__acc = acc(dbx);
   const put = { action: "pr_ledger_put", through_at: ISO(-60_000), rows: [{ path: "proofs/a.lean", filing_at: ISO(-7200_000), pr: 12, merged: false, blob: null }], gen: 1, part: 0, parts: 1, seed: true, base_gen: null, final: true, epoch: 0 };
   globalThis.__allowed = [];
-  assert.deepEqual(await post({ ...put, oidc: "ingest" }), [200, { ok: true, contract: 9, applied: 1, throughAt: ISO(-60_000), seeded: true, gen: 1, doneGen: 1, mainSha: null, epoch: 0 }]);
+  assert.deepEqual(await post({ ...put, oidc: "ingest" }), [200, { ok: true, contract: 10, applied: 1, throughAt: ISO(-60_000), seeded: true, gen: 1, doneGen: 1, mainSha: null, epoch: 0 }]);
   assert.deepEqual(globalThis.__allowed, [["batch-pr.yml", "pr-ingest.yml"]], "pr_ledger_put names both");
   // every other action: the ingester's token refused (401) before anything is read or written; the lanes' still taken
   const before = db.prepare("SELECT (SELECT COUNT(*) FROM sub_queue WHERE state = 'claimed') AS q, (SELECT COUNT(*) FROM sqlite_master) AS t").get();
@@ -282,4 +282,33 @@ test("RED ALERT drill (Julian, 08:29Z): accept_red_alert_drill {seq} forces one 
   assert.deepEqual({ ...db.prepare("SELECT * FROM sub_queue WHERE seq = 5").get() }, q0, "nothing credited or moved");
   const [, sum] = await post({ action: "accept_summary", oidc: "good" });
   assert.deepEqual([sum.redAlerts, sum.redAlertDrills, sum.redAlertRows.map((x) => [x.seq, x.kind, x.forced])], [0, 1, [[5, "drill", true]]]);
+});
+
+test("path_reserve (the final reservation, Julian's P1 19 Dec): every switch off answers all ok and writes nothing; the merger's backlog.yml token for this action only; a receipt credited at acceptance holds its path", async () => {
+  const { db, dbx } = await setup();
+  const { POST } = await import("../app/api/queue/route.ts");
+  const post = async (body) => { const r = await POST(new Request("http://x/api/queue", { method: "POST", body: JSON.stringify(body) })); return [r.status, await r.json()]; };
+  const ask = (oidc, paths) => post({ action: "path_reserve", oidc, holder: "merger:7", paths });
+  globalThis.__acc = null; globalThis.__hold = undefined;
+  // every switch off (no binding for the holds): all ok, nothing written, as today
+  assert.deepEqual(await ask("good", ["proofs/a.lean"]), [200, { ok: true, required: false, reserved: false, results: { "proofs/a.lean": { ok: true } } }]);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name = 'sub_path_reserve'").get().n, 0);
+  // the merger's token: path_reserve only
+  assert.equal((await ask("merger", ["proofs/a.lean"]))[0], 200);
+  assert.equal((await post({ ...accept, oidc: "merger" }))[0], 401, "the merger's token takes no other action");
+  assert.equal((await ask("nobody", ["proofs/a.lean"]))[0], 401);
+  assert.equal((await post({ action: "path_reserve", oidc: "good", holder: "x", paths: ["../a.lean"] }))[0], 400);
+  // the binding present, credit off, nothing unmirrored, shadow off: all ok, nothing written
+  globalThis.__hold = { db: dbx, credit: false, kill: false };
+  assert.deepEqual((await ask("good", ["proofs/a.lean"]))[1].reserved, false);
+  // live: receipt 5 credited at acceptance (mirror pending): its path is held; another path is reserved
+  for (const q of ACCEPT_SCHEMA) db.exec(q);
+  db.prepare("UPDATE sub_queue SET state = 'accepted' WHERE seq = 5").run();
+  db.prepare("INSERT INTO sub_accept (seq, path, sha256, accepted_at, updated_at, would_credit, would_credit_sans_ledger, mirror_state) VALUES (5, 'proofs/a.lean', ?, ?, ?, 1, 1, 'pending')").run("1".repeat(64), ISO(0), ISO(0));
+  globalThis.__hold = { db: dbx, credit: true, kill: false };
+  const [st, a] = await ask("merger", ["proofs/a.lean", "proofs/b.lean"]);
+  assert.equal(st, 200);
+  assert.deepEqual([a.required, a.reserved, a.results], [true, true, { "proofs/a.lean": { ok: false, by: "receipt 5" }, "proofs/b.lean": { ok: true } }]);
+  assert.deepEqual(db.prepare("SELECT path, kind, holder FROM sub_path_reserve ORDER BY path").all().map((x) => ({ ...x })), [{ path: "proofs/b.lean", kind: "publish", holder: "merger:7" }]);
+  globalThis.__hold = undefined;
 });

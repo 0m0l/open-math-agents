@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -2413,8 +2413,8 @@ if want 103g; then
   r=$fx/u99g; rm -rf "$r"; git init -q -b main "$r"; mkdir -p "$r/tools" "$r/statements" "$r/reductions" "$r/proofs"
   echo a > "$r/tools/lint.py"; echo s > "$r/statements/s2.lean"; echo d > "$r/reductions/r2.lean"; echo p > "$r/proofs/s2.lean"
   git -C "$r" add -A; git -C "$r" -c user.name=t -c user.email=t@t commit -qm a; c1=$(git -C "$r" rev-parse HEAD)
-  eval "$(sed -n '/^accept_admit() {/,/^}/p; /^recheck_post() {/,/^}/p; /^recheck_outbox_file() {/,/^}/p; /^recheck_outbox_add() {/,/^}/p; /^recheck_outbox_pull() {/,/^}/p; /^recheck_outbox_pending() {/,/^}/p; /^recheck_outbox_send() {/,/^}/p; /^index_of() {/p; /^on_tree() {/p' "$here/tools/site_batch.sh")"
-  for f in accept_admit recheck_post recheck_outbox_file recheck_outbox_add recheck_outbox_pull recheck_outbox_pending recheck_outbox_send index_of on_tree; do
+  eval "$(sed -n '/^accept_admit() {/,/^}/p; /^recheck_post() {/,/^}/p; /^recheck_outbox_file() {/,/^}/p; /^recheck_outbox_add() {/,/^}/p; /^recheck_outbox_list() {/,/^}/p; /^recheck_outbox_take() {/,/^}/p; /^recheck_outbox_pull() {/,/^}/p; /^recheck_outbox_pending() {/,/^}/p; /^recheck_outbox_send() {/,/^}/p; /^index_of() {/p; /^on_tree() {/p' "$here/tools/site_batch.sh")"
+  for f in accept_admit recheck_post recheck_outbox_file recheck_outbox_add recheck_outbox_list recheck_outbox_take recheck_outbox_pull recheck_outbox_pending recheck_outbox_send index_of on_tree; do
     declare -F "$f" > /dev/null || { echo "$f not found"; FAILS=1; }
   done
   (( FAILS == 0 )) || exit 1
@@ -2456,8 +2456,9 @@ if want 103g; then
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$GHLOG"
 case "$*" in
-  *"-X GET repos/o/r/actions/artifacts"*name=oma-recheck-outbox-0*) [[ -n ${GHFAIL:-} ]] && exit 1; echo 41 ;;
-  *"-X GET repos/o/r/actions/artifacts"*) exit 0 ;;
+  *"-X GET repos/o/r/actions/artifacts"*name=oma-recheck-outbox-0*) [[ -n ${GHFAIL:-} ]] && exit 1; echo '{"total_count": 1, "artifacts": [{"id": 41, "expired": false}]}' ;;
+  *"-X GET repos/o/r/actions/artifacts"*name=oma-recheck-outbox-1*) echo '{"total_count": 1, "artifacts": [{"id": 40, "expired": true}]}' ;;
+  *"-X GET repos/o/r/actions/artifacts"*) echo '{"total_count": 0, "artifacts": []}' ;;
   "api repos/o/r/actions/artifacts/41/zip") cat "$ZD/a41.zip" ;;
   "api -X DELETE repos/o/r/actions/artifacts/41") exit 0 ;;
   *) exit 1 ;;
@@ -2478,6 +2479,102 @@ GH
   grep -q "ALERT recheck: the artifacts oma-recheck-outbox-0 could not be listed" "$BC/log" || { echo "pull: not logged"; FAILS=1; }
   rm -rf "$r"; exit "$FAILS"
 ) || fail "103g: the lane's functions (above)"
+
+fi
+# 103h. (Julian 19 Dec 13:36Z P1, reproduced first against e6c38ca) recheck_outbox_pull, the lane's functions alone:
+# - the listing reads every page: 101 artifacts of one name (100 + 1) are all pulled (e6c38ca: the first 100 only)
+# - an artifact whose zip cannot be unzipped is NOT recovered: ALERT, every acceptance held, never recorded as pulled, so
+#   never deleted once the outbox empties, and pulled again by the next run (e6c38ca: counted as pulled, then deleted)
+# - an artifact holding a line that is not a result is not recovered either
+# - a multi-page listing that changes between its two reads, a page that is not a listing, or more pages than
+#   RECHECK_LIST_PAGES: fail closed
+if want 103h; then
+(
+  FAILS=0
+  r=$fx/u99h; rm -rf "$r"; mkdir -p "$r"
+  eval "$(sed -n '/^recheck_post() {/,/^}/p; /^recheck_outbox_file() {/,/^}/p; /^recheck_outbox_add() {/,/^}/p; /^recheck_outbox_list() {/,/^}/p; /^recheck_outbox_take() {/,/^}/p; /^recheck_outbox_pull() {/,/^}/p; /^recheck_outbox_pending() {/,/^}/p; /^recheck_outbox_send() {/,/^}/p' "$here/tools/site_batch.sh")"
+  for f in recheck_post recheck_outbox_file recheck_outbox_add recheck_outbox_pull recheck_outbox_pending recheck_outbox_send; do
+    declare -F "$f" > /dev/null || { echo "$f not found"; FAILS=1; }
+  done
+  (( FAILS == 0 )) || exit 1
+  BC=$r/.bc; mkdir -p "$BC/zip" "$BC/bin"; log() { printf '%s\n' "$*" >> "$BC/log"; }
+  token() { echo t; }; sleep() { :; }; SITE=http://127.0.0.1:9; REPO=o/r; export SITE_RECHECK_OUTBOX=$BC/rbox.jsonl
+  curl() { cat >> "$BC/rbody"; printf '%s' "${CODE:-200}"; }
+  # artifacts 1001..1101 (oma-recheck-outbox-0: 101, two pages), each one mismatch (seq = its id); 2001 (oma-recheck-
+  # outbox-1) a file that is no zip; 2002 a zip holding a line that is not JSON
+  for id in $(seq 1001 1101) 2003; do
+    d=$BC/zip/$id; mkdir -p "$d"; printf '{"seq": %s, "match": false, "detail": "x"}\n' "$id" > "$d/oma-recheck-outbox.jsonl"
+    (cd "$d" && zip -q "../$id.zip" oma-recheck-outbox.jsonl); rm -rf "$d"
+  done
+  echo "not a zip" > "$BC/zip/2001.zip"
+  d=$BC/zip/2002; mkdir -p "$d"; printf '%s\n' '{"seq": 2002, "match": false}' 'garbage{' > "$d/oma-recheck-outbox.jsonl"
+  (cd "$d" && zip -q ../2002.zip oma-recheck-outbox.jsonl); rm -rf "$d"
+  export GHLOG=$BC/gh.log ZD=$BC/zip
+  cat > "$BC/bin/gh" <<'GH'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$GHLOG"
+page() {   # page <first id> <last id> <page>: ids first..last, 100 a page, newest first as GitHub
+  local ids; ids=$(seq "$1" "$2" | sort -nr | sed -n "$(( ($3 - 1) * 100 + 1 )),$(( $3 * 100 ))p")
+  jq -cn --argjson t $(( $2 - $1 + 1 )) --arg ids "$ids" '{total_count: $t, artifacts: [$ids | split("\n")[] | select(length > 0) | {id: tonumber, expired: false}]}'
+}
+pg=1; [[ $* =~ " page="([0-9]+) ]] && pg=${BASH_REMATCH[1]}
+case "$*" in
+  *"-X GET repos/o/r/actions/artifacts"*name=oma-recheck-outbox-0*)
+    [[ -n ${BIG:-} ]] && { page 1001 $(( 1000 + BIG )) "$pg"; exit; }
+    if [[ -n ${SHIFT:-} ]]; then   # (the second read: 1101 deleted by another lane meanwhile)
+      n=$(grep -c 'name=oma-recheck-outbox-0' "$GHLOG"); (( n > 2 )) && { page 1001 1100 "$pg"; exit; }
+    fi
+    page 1001 1101 "$pg" ;;
+  *"-X GET repos/o/r/actions/artifacts"*name=oma-recheck-outbox-1*)
+    [[ -n ${NOTLIST:-} ]] && { echo '{"message": "Bad credentials"}'; exit 0; }
+    echo '{"total_count": 3, "artifacts": [{"id": 2003, "expired": false}, {"id": 2002, "expired": false}, {"id": 2001, "expired": false}]}' ;;
+  "api repos/o/r/actions/artifacts/"*/zip) id=${2#repos/o/r/actions/artifacts/}; cat "$ZD/${id%/zip}.zip" ;;
+  "api -X DELETE repos/o/r/actions/artifacts/"*) exit 0 ;;
+  *) exit 1 ;;
+esac
+GH
+  chmod +x "$BC/bin/gh"; PATH=$BC/bin:$PATH
+  # (1) 101 artifacts on two pages: all pulled, 1101 (the 101st) too
+  export SITE_RECHECK_ARTIFACTS="oma-recheck-outbox-0" GITHUB_RUN_ID=90 GITHUB_RUN_ATTEMPT=1
+  recheck_outbox_pull || { echo "pull 101: $(tail -3 "$BC/log")"; FAILS=1; }
+  [[ $(jq -s length "$SITE_RECHECK_OUTBOX") == 101 ]] && jq -se 'map(.seq) | index(1101) != null' "$SITE_RECHECK_OUTBOX" > /dev/null \
+    || { echo "pull 101: the outbox holds $(jq -s length "$SITE_RECHECK_OUTBOX" 2>/dev/null) (1101: $(grep -c '"seq": 1101' "$SITE_RECHECK_OUTBOX" 2>/dev/null))"; FAILS=1; }
+  grep -q 'page=2' "$GHLOG" || { echo "pull 101: no second page asked"; FAILS=1; }
+  [[ $(wc -l < "$SITE_RECHECK_OUTBOX.pulled") == 101 ]] || { echo "pull 101: $(wc -l < "$SITE_RECHECK_OUTBOX.pulled") recorded as pulled"; FAILS=1; }
+  recheck_outbox_send 1 && ! recheck_outbox_pending || { echo "pull 101: not all sent"; FAILS=1; }
+  grep -qx 'api -X DELETE repos/o/r/actions/artifacts/1101' "$GHLOG" || { echo "pull 101: the 101st not deleted once taken"; FAILS=1; }
+  # (2) a zip that cannot be unzipped (2001), a line that is not a result (2002), a good one (2003): only 2003 recovered
+  rm -f "$SITE_RECHECK_OUTBOX"* "$BC/log" "$BC/rbody"; : > "$GHLOG"
+  export SITE_RECHECK_ARTIFACTS="oma-recheck-outbox-1" GITHUB_RUN_ID=91
+  recheck_outbox_pull && { echo "unzip: pull 0 with a broken artifact"; FAILS=1; }
+  recheck_outbox_pending || { echo "unzip: a broken artifact does not hold acceptance"; FAILS=1; }
+  grep -q 'ALERT recheck: the artifact oma-recheck-outbox-1 (id 2001) could not be unzipped: NOT recovered' "$BC/log" || { echo "unzip: not logged: $(cat "$BC/log")"; FAILS=1; }
+  grep -q 'ALERT recheck: the artifact oma-recheck-outbox-1 (id 2002) holds a line that is not a result' "$BC/log" || { echo "bad line: not logged: $(cat "$BC/log")"; FAILS=1; }
+  [[ $(cat "$SITE_RECHECK_OUTBOX.pulled") == 2003 ]] || { echo "unzip: recorded as pulled: $(tr '\n' ' ' < "$SITE_RECHECK_OUTBOX.pulled")"; FAILS=1; }
+  # (the site takes 2003's mismatch: the outbox empties; 2001 and 2002 are never deleted, and acceptance stays held)
+  recheck_outbox_send 1
+  grep -qx 'api -X DELETE repos/o/r/actions/artifacts/2003' "$GHLOG" || { echo "unzip: 2003 not deleted once taken"; FAILS=1; }
+  grep -Eq 'DELETE repos/o/r/actions/artifacts/200[12]$' "$GHLOG" && { echo "unzip: a broken artifact was deleted: $(grep DELETE "$GHLOG")"; FAILS=1; }
+  recheck_outbox_pending || { echo "unzip: acceptance released in the run that could not read an artifact"; FAILS=1; }
+  # (the next run pulls 2001 and 2002 again)
+  : > "$GHLOG"; GITHUB_RUN_ID=92 recheck_outbox_pull
+  grep -qx 'api repos/o/r/actions/artifacts/2001/zip' "$GHLOG" && grep -qx 'api repos/o/r/actions/artifacts/2002/zip' "$GHLOG" \
+    || { echo "unzip: not pulled again by the next run"; FAILS=1; }
+  # (3) a listing that is not one: fail closed
+  rm -f "$SITE_RECHECK_OUTBOX"* "$BC/log"; : > "$GHLOG"
+  NOTLIST=1 GITHUB_RUN_ID=93 recheck_outbox_pull && { echo "not a listing: pull 0"; FAILS=1; }
+  recheck_outbox_pending || { echo "not a listing: acceptance not held"; FAILS=1; }
+  # (4) the multi-page listing changes between its two reads: fail closed
+  rm -f "$SITE_RECHECK_OUTBOX"* "$BC/log"; : > "$GHLOG"; export SITE_RECHECK_ARTIFACTS="oma-recheck-outbox-0"
+  SHIFT=1 GITHUB_RUN_ID=94 recheck_outbox_pull && { echo "shift: pull 0"; FAILS=1; }
+  grep -q 'ALERT recheck: the artifacts oma-recheck-outbox-0 changed while they were listed' "$BC/log" || { echo "shift: not logged: $(cat "$BC/log")"; FAILS=1; }
+  [[ ! -s $SITE_RECHECK_OUTBOX ]] || { echo "shift: pulled from a listing that changed"; FAILS=1; }
+  # (5) more pages than RECHECK_LIST_PAGES: fail closed
+  rm -f "$SITE_RECHECK_OUTBOX"* "$BC/log"; : > "$GHLOG"
+  BIG=300 RECHECK_LIST_PAGES=2 GITHUB_RUN_ID=95 recheck_outbox_pull && { echo "pages: pull 0 past the cap"; FAILS=1; }
+  grep -q 'more than 2 pages' "$BC/log" || { echo "pages: not logged: $(cat "$BC/log")"; FAILS=1; }
+  rm -rf "$r"; exit "$FAILS"
+) || fail "103h: the recheck outbox's pull (above)"
 
 fi
 # 103d. (review P1-5) A statement credited at the checking server's accept (final on the site, on main only once
