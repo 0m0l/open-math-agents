@@ -1,5 +1,8 @@
 import OMAStatements.S_oeis_a156849
 -- Credit: @ShoQo
+-- Source: https://oeis.org/A156849
+-- Each period contributes the same two residues, so advancing the index
+-- by two translates the witness by 529.
 
 theorem h : ∀ m, ∃ x : ℕ, x ^ 2 % 23 ^ 2 = 2 ∧ Nat.count (· ^ 2 % 23 ^ 2 = 2) x = m ∧
     x = (1058 * m + 529 + 95 * (-1 : ℚ) ^ m) / 4
