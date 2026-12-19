@@ -2231,14 +2231,14 @@ exec {real_git12} "$@"
         check12(r.returncode == 0 and got12 == want_cls and (n_f == 6 if name12 == '429' else n_f == 2),
                 f'(4) audit, {name12}: {got12} (fetches {n_f}) {r.returncode} {r.stderr[-300:]}')
 
-    # (5) record: a transport result keeps the file with no try counted (held), says it once (keyed); HELD_MAX runs
-    # in a row: a fault after all (a try); the queue row with "held" is a valid row (round 13: both items refused on
-    # their own reads here, so each is held; a held one is backed off)
+    # (5) record: a transport result keeps the file with no try counted (held), says it once (keyed); held for
+    # HELD_FAULT_S (wall clock, held_since: round 14): a fault after all (a try), still held; the queue row with "held"
+    # is a valid row (round 13: both items refused on their own reads here, so each is held; a held one is backed off)
     st12, o12 = fx / 'r12st', fx / 'r12out'
     st12.mkdir()
     q12 = [{k_: v_ for k_, v_ in x.items() if k_ != 'shard'} for x in items12]
     q12[0]['tries'] = q12[1]['tries'] = 0
-    q12[1]['held'] = la.HELD_MAX - 1
+    q12[1]['held'], q12[1]['held_since'] = 3, 7000 - getattr(la, 'HELD_FAULT_S', 2700)
     la.write_jsonl(st12 / 'queue.jsonl', q12)
     (st12 / 'cursor').write_text(c1 + '\n')
     (fx / 'r12res-both').mkdir()
@@ -2252,11 +2252,11 @@ exec {real_git12} "$@"
     a0, a1 = qo.get(q12[0]['id'], {}), qo.get(q12[1]['id'], {})
     check12(r.returncode == 0 and a0.get('held') == 1 and a0.get('tries', 0) == q12[0].get('tries', 0)
             and a0.get('not_before') == 7000 + getattr(la, 'held_backoff', lambda h_: -7001)(1)
-            and a1.get('tries') == q12[1].get('tries', 0) + 1 and 'held' not in a1
+            and a1.get('tries') == q12[1].get('tries', 0) + 1 and a1.get('held_since') == 7000 - getattr(la, 'HELD_FAULT_S', 2700)
             and all(la.queue_row_ok(x) for x in qo.values()) and '\theld-transport\t' in read(o12 / 'log.tsv')
             and 'retry-fault' in read(o12 / 'log.tsv') and 'left for the next run' in read(o12 / 'alerts.md')
             and la.alert_key('held-transport').strip() in read(o12 / 'alerts.md') and not (o12 / 'ALL-FAULT').exists(),
-            f'(5) record: held, not tried; at HELD_MAX a fault: {a0} {a1} {read(o12 / "log.tsv")[-400:]} {r.stderr[-300:]}')
+            f'(5) record: held, not tried; at HELD_FAULT_S a fault: {a0} {a1} {read(o12 / "log.tsv")[-400:]} {r.stderr[-300:]}')
 
     # (6) the workflow: the audit job never fails on GitHub's refusals (checkout and formal-conjectures tried again,
     # then its files left: "transport"), fail-fast kept for a MISMATCH; the plan reads the refs once and fetches by id
@@ -2286,9 +2286,11 @@ exec {real_git12} "$@"
     la.write_jsonl(rt12 / 'plan' / 'plan.jsonl', [dict(items12[0], shard=0), dict(items12[1], shard=1)])
     r = sh('bash', '-c', left['run'], env=dict(os.environ, RUNNER_TEMP=str(rt12), SHARD='1', LA_HELD="main's checkout"), ok=False)
     lines12 = la.jsonl(rt12 / 'res' / 'results-1.jsonl')
-    check12(r.returncode == 0 and [(x['id'], x['cls']) for x in lines12] == [(items12[1]['id'], 'unattempted')]
+    # (round 14: written as "setup", with the setup's last error, which record classifies: TRANSIENT held, else red)
+    check12(r.returncode == 0 and [(x['id'], x['cls']) for x in lines12] == [(items12[1]['id'], 'setup')]
+            and all('err' in x for x in lines12)
             and la.read_results([str(rt12 / 'res' / 'results-1.jsonl')], {x['id']: dict(x, shard=k_) for k_, x in enumerate(items12)}),
-            f'(6) workflow: the shard\'s files written as unattempted: {lines12} {r.stderr[-300:]}')
+            f'(6) workflow: the shard\'s files written as setup lines: {lines12} {r.stderr[-300:]}')
     print(f'round 12: {len(R12)} failed')
     # ==== round 13 (review of #314435: a held file never hides the files behind it; the stop owed is saved before it
     # is tried, within one deadline, never eaten by an older one; refs unread are red; main's first-parent line) ======
@@ -2565,7 +2567,7 @@ exec {real_git12} "$@"
     # could not run raises its own error, never the putting back's)
     saved_rc, saved_sp = la.run_check, la.set_prereqs
 
-    def fake_sp(ws_, source, changed_, written_):
+    def fake_sp(ws_, source, changed_, written_, end_=None):
         if source == 'HEAD':
             raise subprocess.CalledProcessError(128, ['git', 'restore'], b'', b'fatal: could not restore')
 
@@ -2684,6 +2686,383 @@ exec {real_git12} "$@"
     check13(all(co_ok) and 'stop-pending-more.jsonl' in wf13_text.split('\n  audit:')[0],
             f'(P2) workflow: the checkouts tried again; the queue read: {co_ok}')
     print(f'round 13: {len(R13)} failed')
+    # ==== round 14 (review of r2 ce7e11e: every blocking call of the record job within its deadline; a prerequisite
+    # left from one main never mixed into the check at the next; setup failures escalate; held files bounded by the wall
+    # clock and never starved; the pending queue read first; fetch-oid unread; --shallow-since clamped) ===============
+    R14 = []
+
+    def check14(cond, msg):
+        check(cond, msg)
+        if not cond:
+            R14.append(msg)
+    import argparse as _ap
+    import types as _types
+    wf14 = yaml.safe_load((ROOT / '.github/workflows/land-audit.yml').read_text())
+    rsteps14 = wf14['jobs']['record']['steps']
+    rstep14 = lambda name: next((x for x in rsteps14 if name in str(x.get('name'))), {}).get('run', 'exit 9')
+    early14 = '\n'.join(x.get('run', '') for x in wf14['jobs']['pending']['steps'] if x.get('run'))
+    o14 = fx / 'r14-origin.git'
+    sh('git', 'init', '-q', '--bare', '-b', 'main', str(o14))
+    for k_, v_ in (('uploadpack.allowFilter', 'true'), ('uploadpack.allowAnySHA1InWant', 'true')):
+        sh('git', '-C', str(o14), 'config', k_, v_)
+    sh('git', '-C', str(seed), 'push', '-q', f'file://{o14}', f'{c0}:refs/heads/main')   # (the switch on: .github/land-audit)
+    rec14 = fx / 'r14-rec'
+    sh('git', 'clone', '-q', '--filter=blob:none', '--depth', '1', '--no-checkout', f'file://{o14}', str(rec14))
+    pend14 = dict(mm, commit=c1, path='proofs/v14.lean', t=int(_t.time()))
+    (fx / 'r14-pend.json').write_text(json.dumps(pend14) + '\n')
+    (fx / 'r14-stop.txt').write_text(la.stop_text(pend14, 'R14'))
+
+    class VClock:
+        """A virtual clock: time.time and time.sleep read and move it; every command costs cost(cmd) seconds of it, and
+        one that costs more than its timeout raises TimeoutExpired once its timeout has passed (a hung git)."""
+        def __init__(self, t, cost):
+            self.t, self.cost, self.saved = t, cost, None
+
+        def run(self, cmd, *a, timeout=None, **k):
+            c = self.cost(' '.join(map(str, cmd)))
+            if timeout is not None and c > timeout:
+                self.t += timeout
+                raise subprocess.TimeoutExpired(cmd, timeout)
+            self.t += c
+            # (the real command run with the real clock: subprocess's own waits sleep)
+            fake_sleep, la.time.sleep = la.time.sleep, self.saved[1]
+            try:
+                return self.saved[2](cmd, *a, timeout=120, **k)
+            finally:
+                la.time.sleep = fake_sleep
+
+        def __enter__(self):
+            self.saved = (la.time.time, la.time.sleep, la.subprocess.run)
+            la.time.time = lambda: self.t
+            la.time.sleep = lambda s_: setattr(self, 't', self.t + s_)
+            la.subprocess.run = self.run
+            return self
+
+        def __exit__(self, *exc):
+            la.time.time, la.time.sleep, la.subprocess.run = self.saved
+            return False
+
+    # (1a) stop (Codex's virtual clock): started at minute 15 of the job, its deadline at minute 20; main's fetch takes
+    # 4.5 minutes, then every local command of the commit is slow (250 s each). r2: each had its own 300 s timeout, and
+    # the stop returned at minute 36. Now every command ends by the deadline: back by minute 20, out of time, pending
+    J14 = int(_t.time())
+    cost1a = lambda c_: (270 if ' fetch ' in c_ and 'refs/land-audit/main' in c_ else
+                         250 if any(w_ in c_ for w_ in (' read-tree ', ' update-index ', ' write-tree', ' commit-tree ')) else 1)
+    (fx / 'r14-sw1').mkdir()
+    a1 = _ap.Namespace(repo=str(rec14), text=str(fx / 'r14-stop.txt'), work=str(fx / 'r14-sw1'),
+                       pending=str(fx / 'r14-pend.json'), tries=8, deadline=J14 + 1200)
+    got1a, err1a = None, None
+    with VClock(J14 + 900, cost1a) as vc1a:
+        try:
+            got1a = la.stop(a1)
+        except BaseException as error:
+            err1a = repr(error)
+    check14(got1a == 1 and err1a is None and vc1a.t <= J14 + 1200 and (fx / 'r14-sw1' / 'out-of-time').exists()
+            and not sh('git', '--git-dir', str(o14), 'ls-tree', 'main', '.github/land-audit-stop').stdout.strip(),
+            f'(1a) stop: started at min 15, deadline min 20: back at min {(vc1a.t - J14) / 60:.1f}, exit {got1a} {err1a}')
+    # (1b) save-state: GitHub hangs (every network command); its deadline 2 minutes away. r2: its own 300 s timeouts,
+    # an uncaught TimeoutExpired. Now: not saved (1), by the deadline, never killed halfway
+    st14 = fx / 'r14-st'
+    st14.mkdir()
+    (st14 / 'cursor').write_text(c1 + '\n')
+    a1b = _ap.Namespace(repo=str(rec14), dir=str(st14), branch='land-audit-state', message='r14', deadline=J14 + 120,
+                        budget=600, tries=4)
+    net_c = lambda c_: any(w_ in c_ for w_ in (' fetch ', ' ls-remote ', ' push '))
+    got1b, err1b = None, None
+    with VClock(J14, lambda c_: 10 ** 6 if net_c(c_) else 1) as vc1b:
+        try:
+            got1b = la.save_state(a1b)
+        except BaseException as error:
+            err1b = repr(error)
+    check14(got1b == 1 and err1b is None and vc1b.t <= J14 + 121,
+            f'(1b) save-state: GitHub hanging, back by its deadline: {(vc1b.t - J14):.0f} s, exit {got1b} {err1b}')
+    # (1c) main_history: a slow local command (200 s) and a deadline 100 s away: back by it (None), never after
+    with VClock(J14, lambda c_: 200 if 'rev-parse' in c_ else 1) as vc1c:
+        try:
+            got1c = la.main_history(str(rec14), 'origin', None, '--filter=tree:0', J14 + 100)
+        except BaseException as error:
+            got1c = repr(error)
+    check14(got1c is None and vc1c.t <= J14 + 101, f'(1c) main_history: back by its deadline: {(vc1c.t - J14):.0f} s {got1c!r}')
+    # (1d) save-state: a push refused once by GitHub (a 500) is tried again (bounded), not "not saved"
+    g14 = fx / 'r14git'
+    g14.mkdir()
+    (g14 / 'git').write_text(f'''#!/usr/bin/env bash
+for a in "$@"; do
+  if [[ $a == push && -n ${{FAIL14_PUSH:-}} && ! -e $FAIL14_PUSH ]]; then
+    touch "$FAIL14_PUSH"; echo "error: RPC failed; HTTP 500 curl 22 The requested URL returned error: 500" >&2; exit 1
+  fi
+  if [[ $a == fetch && -n ${{FAIL14_FETCH:-}} ]]; then printf '%b\\n' "$FAIL14_FETCH" >&2; exit 128; fi
+  if [[ $a == fetch || $a == push ]]; then break; fi
+done
+exec {real_git12} "$@"
+''')
+    os.chmod(g14 / 'git', 0o755)
+    r = run13('save-state', '--repo', str(rec14), '--dir', str(st14), '--message', 'r14 push retried',
+              env=dict(os.environ, PATH=f"{g14}:{os.environ['PATH']}", FAIL14_PUSH=str(fx / 'r14-push-flag')))
+    saved14 = sh('git', '--git-dir', str(o14), 'show', 'refs/heads/land-audit-state:cursor', ok=False).stdout.strip()
+    check14(r.returncode == 0 and saved14 == c1 and (fx / 'r14-push-flag').exists(),
+            f'(1d) save-state: a refused push tried again: {r.returncode} {saved14!r} {r.stdout[-200:]} {r.stderr[-300:]}')
+    # (1e) refs and fetch-oid: never past the job's deadline (LAND_AUDIT_DEADLINE), whatever their own budget
+    t14 = _t.time()
+    r = run13('refs', '--url', 'file:///nonexistent-r14', '--out', str(fx / 'r14-refs'), '--budget', '240', '--must',
+              'refs/heads/main', 'refs/heads/main', env=dict(os.environ, LAND_AUDIT_STOP_SLEEP='1',
+                                                             LAND_AUDIT_DEADLINE=str(int(t14) + 3)), timeout=60)
+    took_r = _t.time() - t14
+    t14 = _t.time()
+    r2_ = run13('fetch-oid', '--repo', str(rec14), '--url', 'origin', '--oid', c1, '--depth', '1',
+                env=dict(os.environ, PATH=f"{g14}:{os.environ['PATH']}", LAND_AUDIT_STOP_SLEEP='1',
+                         FAIL14_FETCH='error: RPC failed; HTTP 429 curl 22', LAND_AUDIT_DEADLINE=str(int(t14) + 3)), timeout=60)
+    took_f = _t.time() - t14
+    check14(r.returncode == 1 and took_r < 20 and r2_.returncode == 1 and took_f < 20,
+            f'(1e) refs, fetch-oid: back by the job\'s deadline: {r.returncode} {took_r:.0f}s, {r2_.returncode} {took_f:.0f}s')
+    # (1f) the workflow: the state's saves have their deadlines (the stops', then the job's end)
+    cp14 = next((x for x in rsteps14 if 'Checkpoint' in str(x.get('name'))), {}).get('run', '')
+    sv14 = next((x for x in rsteps14 if x.get('name') == 'Save the state (land-audit-state)'), {}).get('run', '')
+    dl14 = next((x for x in rsteps14 if x.get('name') == 'Deadline'), {}).get('run', '')
+    check14('--deadline "${LAND_AUDIT_DEADLINE:-0}"' in cp14 and '--deadline "${LAND_AUDIT_JOB_END:-0}"' in sv14
+            and 'LAND_AUDIT_JOB_END=' in dl14 and '27 * 60' in dl14,
+            '(1f) workflow: save-state within the job\'s deadlines')
+
+    # (2) a prerequisite left from the check at one main is put back before the check at the next: X of the first main
+    # and Y of the second never checked together (r2: the restore's failure swallowed, the mix accepted:
+    # prereq-unknown, a MISMATCH hidden). Put back: a MISMATCH; never put back: a fault
+    E1, E2 = '1' * 40, '2' * 40
+    item14 = dict(id=f'batch-remote:{cB}::14', source='batch-remote', commit=cB, path=None, pr=14, head='', env=E1,
+                  envs=[E1, E2], shard=0)
+    la.write_jsonl(fx / 'r14-plan2.jsonl', [item14])
+    saved2 = (la.run_check, la.prereq_changed, la.set_prereqs)
+    outs2 = []
+    for fails in (1, 9):
+        wt, left_ = {'X': 'landing', 'Y': 'landing'}, [fails]
+
+        def fake_check(*a_, **k_):
+            if wt == {'X': E1, 'Y': E2}:
+                return 0, {'verdict': 'accepted', 'reason': 'ok'}, '', None
+            return 1, {'verdict': 'rejected', 'reason': 'does not compile', 'log': 'f:1:1: error: x'}, 'tail', 1
+
+        def fake_sp(ws_, source, changed_, written_, end_=None):
+            if source == 'HEAD' and left_[0] > 0:
+                left_[0] -= 1
+                raise subprocess.CalledProcessError(128, ['git', 'restore'], b'', b'fatal: could not restore')
+            for p_ in changed_:
+                wt[p_] = 'landing' if source == 'HEAD' else source
+        res2 = fx / f'r14-res2-{fails}' / 'results-0.jsonl'
+        res2.parent.mkdir()
+        try:
+            la.run_check = fake_check
+            la.prereq_changed = lambda ws_, it_, *a_, **k_: ['X'] if it_['env'] == E1 else ['Y']
+            la.set_prereqs = fake_sp
+            la.audit(_ap.Namespace(ws=str(ws13), results=str(res2), pin='', plan=str(fx / 'r14-plan2.jsonl'), shard='0',
+                                   budget=3600, deadline=0, work=str(fx / 'work14'), check_timeout=60, bwrap=str(bwrap),
+                                   oma_fc='', elan_home=''))
+        except Exception as error:
+            outs2.append(repr(error))
+        finally:
+            la.run_check, la.prereq_changed, la.set_prereqs = saved2
+        outs2.append([x.get('cls') for x in la.jsonl(res2)])
+    check14(outs2 == [['rejected'], ['fault']],
+            f'(2) audit: put back before the next main (a MISMATCH), or a fault; never a mix: {outs2}')
+    # (2b) set_prereqs reads through net: GitHub refusing the restore once (a 429) is tried again, not a failure
+    gr14 = fx / 'r14gitr'
+    gr14.mkdir()
+    (gr14 / 'git').write_text(f'''#!/usr/bin/env bash
+for a in "$@"; do
+  if [[ $a == restore && ! -e {fx}/r14-restore-flag ]]; then
+    touch {fx}/r14-restore-flag; echo "error: RPC failed; HTTP 429 curl 22" >&2; exit 128
+  fi
+done
+exec {real_git12} "$@"
+''')
+    os.chmod(gr14 / 'git', 0o755)
+    old_path, got2b = os.environ['PATH'], None
+    try:
+        os.environ['PATH'] = f"{gr14}:{old_path}"
+        la.set_prereqs(ws13, 'HEAD', ['statements/b13.lean'], [])
+        got2b = 'ok'
+    except Exception as error:
+        got2b = repr(error)
+    finally:
+        os.environ['PATH'] = old_path
+    check14(got2b == 'ok' and (fx / 'r14-restore-flag').exists(), f'(2b) set_prereqs: a 429 on the restore tried again: {got2b}')
+
+    # (3) setup failures: a pin GitHub will never serve is red at once; a refusal that passes is held (nothing counted)
+    # and red once it has lasted SETUP_HELD_S. r2: "unattempted" either way, green forever
+    left14 = next((x for x in wf14['jobs']['audit']['steps'] if 'left for the next run' in str(x.get('name'))), {})
+    fc14 = next((x for x in wf14['jobs']['audit']['steps'] if x.get('id') == 'fc'), {}).get('run', '')
+    again14 = next((x for x in wf14['jobs']['audit']['steps'] if "Main's checkout again" in str(x.get('name'))), {}).get('run', '')
+    plan_st14 = next(x.get('run', '') for x in wf14['jobs']['plan']['steps'] if 'fetch-main' in x.get('run', ''))
+    outs3 = []
+    for name3, err3, now3 in (('perm', f'fatal: remote error: upload-pack: not our ref {"9" * 40}', 1800005000),
+                              ('429', 'error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429', 1800005000)):
+        rt3 = fx / f'r14-rt3-{name3}'
+        shutil.copytree(p13, rt3 / 'plan')
+        (rt3 / 'setup-err').write_text(err3 + '\n')
+        r = sh('bash', '-c', left14.get('run', 'exit 9'), env=dict(os.environ, RUNNER_TEMP=str(rt3), SHARD='0',
+                                                                   LA_HELD='formal-conjectures'), ok=False)
+        r2_ = run13('record', '--state', str(rt3 / 'plan'), '--plan', str(rt3 / 'plan' / 'plan.jsonl'), '--out', str(rt3 / 'out'),
+                    '--now', str(now3), str(rt3 / 'res' / 'results-0.jsonl'))
+        red = sh('bash', '-c', rstep14('Red while'), env=dict(os.environ, RUNNER_TEMP=str(rt3), MODE='on'), ok=False).returncode
+        q3 = la.jsonl(rt3 / 'out' / 'queue.jsonl')
+        outs3.append((name3, r.returncode, r2_.returncode, (rt3 / 'out' / 'SETUP-FAULT').exists(), red,
+                      all(x.get('tries', 0) == 0 and 'held' not in x for x in q3) and len(q3) == 3))
+    # (the refusal that passes, 46 minutes on: red)
+    rt3b = fx / 'r14-rt3-429b'
+    shutil.copytree(fx / 'r14-rt3-429' / 'plan', rt3b / 'plan')
+    shutil.copy(fx / 'r14-rt3-429' / 'out' / 'setup-held.json', rt3b / 'plan' / 'setup-held.json') \
+        if (fx / 'r14-rt3-429' / 'out' / 'setup-held.json').exists() else None
+    r = run13('record', '--state', str(rt3b / 'plan'), '--plan', str(rt3b / 'plan' / 'plan.jsonl'), '--out', str(rt3b / 'out'),
+              '--now', str(1800005000 + 46 * 60), str(fx / 'r14-rt3-429' / 'res' / 'results-0.jsonl'))
+    red3b = sh('bash', '-c', rstep14('Red while'), env=dict(os.environ, RUNNER_TEMP=str(rt3b), MODE='on'), ok=False).returncode
+    check14(outs3 == [('perm', 0, 0, True, 1, True), ('429', 0, 0, False, 0, True)]
+            and (rt3b / 'out' / 'SETUP-FAULT').exists() and red3b == 1
+            and 'setup-err' in fc14 and 'setup-err' in again14 and 'setup-held.json' in plan_st14,
+            f'(3) setup: permanent red at once, a refusal that passes red after {la.__dict__.get("SETUP_HELD_S")} s: {outs3} '
+            f'{(rt3b / "out" / "SETUP-FAULT").exists()} {red3b}')
+
+    # (4) a held file: a fault within the hour and unresolved within two, by the wall clock (held_since), whatever the
+    # count of runs (r2: HELD_MAX=24 runs with 9 to 30 min pauses: 11 h to the first fault). Every 10 minutes: plan,
+    # GitHub refusing that landing, record
+    qA14 = next(x for x in la.jsonl(p13 / 'queue.jsonl') if x['commit'] == cA)
+    st4 = fx / 'r14-st4'
+    st4.mkdir()
+    (st4 / 'cursor').write_text(tip13 + '\n')
+    la.write_jsonl(st4 / 'queue.jsonl', [dict(qA14, tries=0)])
+    t4, first_fault, first_unres, seen4 = 1800010000, None, None, []
+    for k_ in range(14):
+        now4 = t4 + 600 * k_
+        pk = fx / f'r14-p4-{k_}'
+        run13('plan', '--repo', str(mirror13), '--state', str(st4), '--out', str(pk), '--main', tip13, '--now', str(now4),
+              '--max-items', '5', '--per-job', '5')
+        planned4 = la.jsonl(pk / 'plan.jsonl')
+        rk = fx / f'r14-r4-{k_}'
+        rk.mkdir()
+        la.write_jsonl(rk / 'results-0.jsonl', [dict(id=x['id'], source=x['source'], commit=x['commit'], path=x.get('path'),
+                                                     cls='transport', reason='GitHub refused: HTTP 429') for x in planned4])
+        ok_ = fx / f'r14-o4-{k_}'
+        run13('record', '--state', str(pk), '--plan', str(pk / 'plan.jsonl'), '--out', str(ok_), '--now', str(now4),
+              str(rk / 'results-0.jsonl'))
+        cls4 = [ln.split('\t')[1] for ln in read(ok_ / 'log.tsv').splitlines()[len(read(st4 / 'log.tsv').splitlines()):]]
+        seen4.append(','.join(cls4) or '-')
+        if first_fault is None and any('fault' in c_ for c_ in cls4):
+            first_fault = now4 - t4
+        if first_unres is None and any(c_.startswith('unresolved') for c_ in cls4):
+            first_unres = now4 - t4
+        st4 = ok_
+    check14(first_fault is not None and first_fault <= 3600 and first_unres is not None and first_unres <= 7200
+            and all(la.queue_row_ok(x) for x in la.jsonl(st4 / 'queue.jsonl')),
+            f'(4) held: a fault after {first_fault} s, unresolved after {first_unres} s: {seen4}')
+    # (4b) a held file not planned (never tried again) is unresolved all the same once held HELD_UNRESOLVED_S
+    st4b = fx / 'r14-st4b'
+    st4b.mkdir()
+    la.write_jsonl(st4b / 'queue.jsonl', [dict(qA14, tries=0, held=5, held_since=1800000000, not_before=1800000000)])
+    la.write_jsonl(st4b / 'plan.jsonl', [])
+    r = run13('record', '--state', str(st4b), '--plan', str(st4b / 'plan.jsonl'), '--out', str(fx / 'r14-o4b'),
+              '--now', str(1800000000 + 101 * 60))
+    q4b = la.jsonl(fx / 'r14-o4b' / 'queue.jsonl')
+    check14(r.returncode == 0 and len(q4b) == 1 and q4b[0].get('unresolved') == 'transport' and 'held' not in q4b[0]
+            and 'unresolved-transport' in read(fx / 'r14-o4b' / 'log.tsv'),
+            f'(4b) record: a held file not tried for 101 min is unresolved: {q4b} {r.stderr[-300:]}')
+
+    # (5) a held file is never starved by fresh work: a backlog of 10 fresh files, 5 a run, still plans the held one
+    # (last, so it never hides the others in its job). r2: every place to the fresh ones, the held one never planned
+    st5_ = fx / 'r14-st5'
+    st5_.mkdir()
+    (st5_ / 'cursor').write_text(tip13 + '\n')
+    fresh5 = [dict(id=f'site:{"%040x" % (0xabc000 + i)}:statements/f{i}.lean:', source='site', commit='%040x' % (0xabc000 + i),
+                   path=f'statements/f{i}.lean', env='', landed=1000 + i, tries=0, queued=1) for i in range(10)]
+    held5 = dict(qA14, tries=0, held=3, held_since=1800000000, not_before=1800000000, landed=5000)
+    la.write_jsonl(st5_ / 'queue.jsonl', fresh5 + [held5])
+    r = run13('plan', '--repo', str(mirror13), '--state', str(st5_), '--out', str(fx / 'r14-p5'), '--main', tip13,
+              '--now', '1800000600', '--max-items', '5', '--per-job', '5')
+    ids5 = [x['id'] for x in la.jsonl(fx / 'r14-p5' / 'plan.jsonl')]
+    check14(r.returncode == 0 and len(ids5) == 5 and ids5[-1] == held5['id'] and ids5[:4] == [x['id'] for x in fresh5[:4]],
+            f'(5) plan: the held file has its place, last: {[i_[:20] for i_ in ids5]} {r.stderr[-300:]}')
+
+    # (6a) the pending queue (stop-pending-more.jsonl) read by the early job and by the record job's first step: the
+    # older stop done (written before, removed by an operator), the newer one waiting behind it is written now, not
+    # hours later. r2: only stop-pending.json was tried there
+    try:
+        if stop_on_main():
+            op_commit('operator: removed (round 14)', rm=['.github/land-audit-stop'])
+        if la.mode_of(sh('git', '--git-dir', str(origin), 'show', 'main:.github/land-audit', ok=False).stdout) != 'on':
+            op_commit('switch: on (round 14)', add={'.github/land-audit': 'on\n'})
+        r_, _, _, pf_ = try_stop('proofs/o14.lean')
+        op_commit('operator: removed (round 14, o14)', rm=['.github/land-audit-stop'])
+        old14 = {k_: v_ for k_, v_ in json.loads(read(pf_)).items() if k_ != 'stop_commit'}
+        new14 = dict(mm, commit=c1, path='proofs/n14.lean', t=int(_t.time()))
+        sd14 = fx / 'r14-sd'
+        sd14.mkdir()
+        (sd14 / 'cursor').write_text(c1 + '\n')
+        (sd14 / 'stop-pending.json').write_text(json.dumps(old14, sort_keys=True) + '\n')
+        (sd14 / 'stop-pending-more.jsonl').write_text(json.dumps(new14, sort_keys=True) + '\n')
+        r = run13('save-state', '--repo', str(rec), '--dir', str(sd14), '--message', 'r14 pending queue')
+        sh('git', '-C', str(ws5), 'fetch', '-q', 'origin', 'main')
+        sh('git', '-C', str(ws5), 'reset', '-q', '--hard', 'FETCH_HEAD')
+        for f_ in ('land_audit.py', 'land_audit_stop.sh'):
+            shutil.copy(ROOT / 'tools' / f_, ws5 / 'tools' / f_)
+        env6 = lambda rt_: dict(os.environ, RUNNER_TEMP=str(rt_), GITHUB_WORKSPACE=str(ws5), REPO='o/r', RUN_URL='R14',
+                                MODE='on', OMA_APP_ID='', OMA_APP_KEY='', LAND_AUDIT_STOP_TRIES='2',
+                                PATH=f"{fx / 'r13ghfail'}:{os.environ['PATH']}")
+        (fx / 'r14-rt6').mkdir()
+        r2_ = sh('bash', '-c', early14, cwd=ws5, env=env6(fx / 'r14-rt6'), ok=False)
+        stop6 = sh('git', '--git-dir', str(origin), 'show', 'main:.github/land-audit-stop', ok=False).stdout
+        check14(r.returncode == 0 and r2_.returncode == 0 and 'proofs/n14.lean' in stop6,
+                f'(6a) the early job: the newer pending stop written after the older one is done: {r.returncode} '
+                f'{r2_.returncode} {stop6[:100]!r} {r2_.stdout[-300:]} {r2_.stderr[-300:]}')
+        (fx / 'r14-rt6b').mkdir()
+        r3_ = sh('bash', '-c', rstep14('Pending stop'), cwd=ws5, env=env6(fx / 'r14-rt6b'), ok=False)
+        d0 = json.loads(read(fx / 'r14-rt6b' / 'pend' / 'stop-done.json') or '{}')
+        d1 = json.loads(read(fx / 'r14-rt6b' / 'pend' / 'stop-done-1.json') or '{}')
+        rec6 = run13('record', '--state', str(sd14), '--plan', str(fx / 'r14-empty.jsonl'), '--out', str(fx / 'r14-o6'),
+                     '--now', '9000', '--stop-done', str(fx / 'r14-rt6b' / 'pend' / 'stop-done.json'),
+                     '--stop-done', str(fx / 'r14-rt6b' / 'pend' / 'stop-done-1.json'))
+        check14(r3_.returncode == 0 and d0.get('path') == 'proofs/o14.lean' and d1.get('path') == 'proofs/n14.lean'
+                and not (fx / 'r14-rt6b' / 'pend' / 'failed').exists() and rec6.returncode == 0
+                and not (fx / 'r14-o6' / 'stop-pending.json').exists() and not (fx / 'r14-o6' / 'stop-pending-more.jsonl').exists(),
+                f'(6a) the record job\'s first step: both pending stops done, both leave the state: {d0.get("path")} '
+                f'{d1.get("path")} {rec6.returncode} {r3_.stdout[-300:]} {rec6.stderr[-300:]}')
+        # (6b) the state branch's id read but the branch not fetched: unread (never tried; the stop step still tries the
+        # plan's copy), red; never "failed"
+        sid14 = sh('git', '--git-dir', str(origin), 'rev-parse', 'refs/heads/land-audit-state').stdout.strip()
+        (fx / 'r14-rt6c').mkdir()
+        r4_ = sh('bash', '-c', rstep14('Pending stop'), cwd=ws5, ok=False,
+                 env=dict(env6(fx / 'r14-rt6c'), PATH=f"{fx / 'r13ghfail'}:{g13}:{os.environ['PATH']}", FAIL13_OID=sid14,
+                          FAIL13_MSG='fatal: remote error: upload-pack: not our ref'))
+        red6 = sh('bash', '-c', rstep14('Red while'), env=dict(os.environ, RUNNER_TEMP=str(fx / 'r14-rt6c'), MODE='on'),
+                  ok=False).returncode
+        check14(r4_.returncode == 0 and (fx / 'r14-rt6c' / 'pend' / 'unread').exists()
+                and not (fx / 'r14-rt6c' / 'pend' / 'failed').exists() and red6 == 1,
+                f'(6b) the record job: the state branch not fetched is unread, not failed: {r4_.returncode} {red6} '
+                f'{sorted(p_.name for p_ in (fx / "r14-rt6c" / "pend").iterdir())}')
+        if stop_on_main():
+            op_commit('operator: removed (round 14, n14)', rm=['.github/land-audit-stop'])
+    except Exception as error:
+        check14(False, f'(6a) the pending queue e2e: {error!r}')
+
+    # (6c) fetch-main: --shallow-since clamped (a wanted commit dated past main's tip, or at 0: git selects no commit and
+    # says the remote hung up, which r2 tried again until the budget was spent: FATAL)
+    outs6c = []
+    for name6, odd in (('future', 1900000000), ('zero', 0)):
+        o16 = fx / f'r14-{name6}.git'
+        sh('git', 'init', '-q', '--bare', '-b', 'main', str(o16))
+        for k_, v_ in (('uploadpack.allowFilter', 'true'), ('uploadpack.allowAnySHA1InWant', 'true')):
+            sh('git', '-C', str(o16), 'config', k_, v_)
+        fi16 = ['reset refs/heads/main\n']
+        for i in range(1, 401):
+            fi16.append(f'commit refs/heads/main\nmark :{i}\ncommitter t <t@t> {odd if i == 100 else 1700000000 + i * 60} '
+                        f'+0000\ndata 2\nc\n' + (f'from :{i - 1}\n' if i > 1 else '') + f'M 644 inline f\ndata {len(str(i))}\n{i}\n\n')
+        sh('git', '-C', str(o16), 'fast-import', '--quiet', data=''.join(fi16))
+        tip16 = sh('git', '-C', str(o16), 'rev-parse', 'main').stdout.strip()
+        cur16 = sh('git', '-C', str(o16), 'rev-parse', 'main~300').stdout.strip()
+        mg16 = fx / f'r14-mg-{name6}.git'
+        sh('git', 'init', '-q', '--bare', str(mg16))
+        r = run13('fetch-main', '--repo', str(mg16), '--url', f'file://{o16}', '--problem', str(fx / f'r14fp-{name6}'),
+                  '--depth', '100', '--since-margin', '3600', '--budget', '20', '--tip', tip16, '--want', cur16,
+                  env=dict(os.environ, LAND_AUDIT_STOP_SLEEP='1'), timeout=120)
+        reached = sh('git', '-C', str(mg16), 'merge-base', '--is-ancestor', cur16, 'main', ok=False).returncode == 0
+        outs6c.append((name6, r.returncode, reached, read(fx / f'r14fp-{name6}').strip()[:80]))
+    check14(outs6c == [('future', 0, True, ''), ('zero', 0, True, '')], f'(6c) fetch-main: --shallow-since clamped: {outs6c}')
+    print(f'round 14: {len(R14)} failed')
 finally:
     shutil.rmtree(fx, ignore_errors=True)
 

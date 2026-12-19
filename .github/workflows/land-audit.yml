@@ -37,7 +37,10 @@ name: land-audit
 # until it is (tools/land_audit.py alert); an error annotation and the run's summary every run. Variables: LAND_AUDIT_MAX (files a run, 30), LAND_AUDIT_PER_JOB (files an audit
 # job, 5). Hosted runners only; the audit jobs have a read-only token and no secret (they run Lean on landed files).
 # GitHub's throttling: every checkout is tried again after a pause; a landing GitHub will not serve is held (no try
-# counted) and backed off, the files behind it in its job "unattempted" (nothing counted) and tried first next run.
+# counted) and backed off, the files behind it in its job "unattempted" (nothing counted) and tried first next run; a
+# held file has its share of every plan, and is a fault once held 45 min, unresolved once held 100 min (wall clock). A
+# job's setup refused while it passes leaves its files (nothing counted), red after 45 min; one that fails for good (a
+# pin GitHub does not have) is red at once.
 on:
   # (a push by the lanes' token starts nothing: the schedule is what keeps the audit going; a push by a person or the
   # App, or a change of this file or the switch, starts a run at once)
@@ -155,13 +158,24 @@ jobs:
           fi
           git show refs/land-audit/pend:stop-pending.json > "$D/stop-pending.json" 2>/dev/null || exit 0
           [ -s "$D/stop-pending.json" ] || exit 0
-          rc=0; bash tools/land_audit_stop.sh "$D/stop-pending.json" "$D/work" || rc=$?
-          case $rc in
-            0) echo "land audit: the pending stop is on main ($(cat "$D/work/stop-commit" 2>/dev/null || echo 'already there'))" ;;
-            5) echo "::warning title=Land audit::the switch on main is no longer on: the pending stop is not written (kept pending)" ;;
-            4) echo "::error title=Land audit::stop-pending.json on land-audit-state is damaged: no stop is written from it"; exit 1 ;;
-            *) echo "::error title=Land audit::the pending stop could not be written on main (exit $rc; the record job tries again, then every run)"; exit 1 ;;
-          esac
+          # (the pending stops in turn, the oldest first: stop-pending.json, then each newer one waiting behind it in
+          # stop-pending-more.jsonl (one record a line), so a stop owed is never left for the record job, hours later,
+          # because an older one was done (an operator removed it since: not added again) or is on main already. The
+          # first that is not done ends the loop; the record job records them done)
+          git show refs/land-audit/pend:stop-pending-more.jsonl > "$D/more.jsonl" 2>/dev/null || : > "$D/more.jsonl"
+          n=1; while IFS= read -r line || [ -n "$line" ]; do
+            [ -n "${line// }" ] || continue; printf '%s\n' "$line" > "$D/stop-pending-$n.json"; n=$((n + 1)); [ "$n" -le 8 ] || break
+          done < "$D/more.jsonl"
+          for ((i = 0; i < n; i++)); do
+            if [ "$i" = 0 ]; then P="$D/stop-pending.json" W="$D/work"; else P="$D/stop-pending-$i.json" W="$D/work$i"; fi
+            rc=0; bash tools/land_audit_stop.sh "$P" "$W" || rc=$?
+            case $rc in
+              0) echo "land audit: the pending stop $i is on main ($(cat "$W/stop-commit" 2>/dev/null || echo 'already there'))" ;;
+              5) echo "::warning title=Land audit::the switch on main is no longer on: the pending stop is not written (kept pending)"; exit 0 ;;
+              4) echo "::error title=Land audit::a pending stop on land-audit-state is damaged: no stop is written from it"; exit 1 ;;
+              *) echo "::error title=Land audit::the pending stop could not be written on main (exit $rc; the record job tries again, then every run)"; exit 1 ;;
+            esac
+          done
   plan:
     if: github.repository == 'lefttosolve2/open-math-agents'
     runs-on: ubuntu-latest
@@ -253,7 +267,7 @@ jobs:
             sid=$(awk -F '\t' '$2 == "refs/heads/land-audit-state" { print $1 }' "$T/refs")
             python3 -I tools/land_audit.py fetch-oid --repo "$T/main.git" --url "$url" --oid "$sid" --depth 50 \
               --to refs/land-audit/state || { echo "::error::cannot fetch land-audit-state"; exit 1; }
-            for f in cursor queue.jsonl remote.jsonl prs.jsonl log.tsv mismatch.tsv census-seen.json stop-pending.json stop-pending-more.jsonl stop-done.json alert-unsent.md; do
+            for f in cursor queue.jsonl remote.jsonl prs.jsonl log.tsv mismatch.tsv census-seen.json stop-pending.json stop-pending-more.jsonl stop-done.json alert-unsent.md setup-held.json; do
               git -C "$T/main.git" cat-file -e "refs/land-audit/state:$f" 2>/dev/null && git -C "$T/main.git" show "refs/land-audit/state:$f" > "$T/state/$f"
             done
             for c in $(git -C "$T/main.git" rev-list refs/land-audit/state); do
@@ -362,15 +376,19 @@ jobs:
         run: |
           # (the plan's main, by id: no ref listed; the same sparse checkout, its blobs on demand; pauses of 1 to 4
           # minutes. Still refused: LA_HELD, every later step skipped and this shard's files left for the next run)
-          cd "$GITHUB_WORKSPACE"
+          # (the last try's error is kept (setup-err): record tells a refusal that passes from one that never will)
+          cd "$GITHUB_WORKSPACE"; E="$RUNNER_TEMP/setup-err"
           for i in 1 2 3 4; do
             sleep $((i * 60))
             find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
-            git init -q . && git remote add origin "$URL" && git sparse-checkout set --cone tools data statements reductions \
-              && [[ $MAIN =~ ^[0-9a-f]{40}$ ]] \
+            : > "$E"; rc=0
+            { git init -q . && git remote add origin "$URL" && git sparse-checkout set --cone tools data statements reductions \
+              && { [[ $MAIN =~ ^[0-9a-f]{40}$ ]] || { echo "the plan's main is not a commit id" >&2; false; }; } \
               && timeout -k 10 300 git fetch -q --no-tags --filter=blob:none --depth 1 origin "$MAIN" \
-              && timeout -k 10 600 git checkout -q -f --detach FETCH_HEAD && { echo "main checked out (try $i)"; exit 0; }
-            echo "main's checkout: try $i failed"
+              && timeout -k 10 600 git checkout -q -f --detach FETCH_HEAD; } 2>> "$E" || rc=$?
+            [ "$rc" = 0 ] && { echo "main checked out (try $i)"; exit 0; }
+            [ "$rc" != 124 ] || echo "timed out" >> "$E"
+            echo "main's checkout: try $i failed: $(tail -c 300 "$E")"
           done
           echo "LA_HELD=main's checkout" >> "$GITHUB_ENV"
       - name: Auditor out of the checkout (the checkout moves to each landing commit); the sandbox (bubblewrap)
@@ -392,9 +410,14 @@ jobs:
           git init -q "$OMA_FC" && cd "$OMA_FC"
           git remote add origin https://github.com/google-deepmind/formal-conjectures
           # (GitHub refusing it: tried again with pauses; still refused: LA_HELD, this shard's files left for the next run)
+          # (the last try's error is kept (setup-err): record tells a refusal that passes (held, red after 45 min) from
+          # one that never will (a pin GitHub does not have: red at once))
+          E="$RUNNER_TEMP/setup-err"
           for i in 1 2 3 4; do
-            timeout -k 10 600 git fetch -q --depth 1 origin "$C" && { git checkout -q FETCH_HEAD; exit; }
-            [ "$i" = 4 ] || { echo "formal-conjectures: try $i failed"; sleep $((i * 60)); }
+            rc=0; timeout -k 10 600 git fetch -q --depth 1 origin "$C" 2> "$E" || rc=$?
+            [ "$rc" = 0 ] && { git checkout -q FETCH_HEAD; exit; }
+            [ "$rc" != 124 ] || echo "timed out" >> "$E"
+            [ "$i" = 4 ] || { echo "formal-conjectures: try $i failed: $(tail -c 300 "$E")"; sleep $((i * 60)); }
           done
           echo "LA_HELD=formal-conjectures" >> "$GITHUB_ENV"
       - uses: actions/cache/restore@v4
@@ -438,25 +461,30 @@ jobs:
           python3 -I "$RUNNER_TEMP/land_audit.py" audit --ws "$GITHUB_WORKSPACE" --plan "$RUNNER_TEMP/plan/plan.jsonl" \
             --shard "$SHARD" --results "$RUNNER_TEMP/res/results-$SHARD.jsonl" --work "$RUNNER_TEMP/work" \
             --pin "$RUNNER_TEMP/pin" --budget $(( 270 * 60 )) --deadline $(( LA_T0 + 270 * 60 )) --oma-fc "$OMA_FC" --elan-home "$ELAN_HOME"
-      # (GitHub refused the job's setup: one "unattempted" line for each of this shard's files, so record keeps them for
-      # the next run as they were: no try and no hold counted, none of them is the cause)
-      - name: This shard's files left for the next run (GitHub refused the setup)
+      # (the job's setup failed: one "setup" line for each of this shard's files, with the last error (setup-err), so
+      # record keeps them as they were (no try, no hold: none of them is the cause) and tells a refusal that passes
+      # (TRANSIENT: left for the next run, red once it has lasted 45 min) from one that never will (red at once))
+      - name: This shard's files left for the next run (the setup failed)
         if: env.LA_HELD != ''
         env:
           SHARD: ${{ matrix.shard }}
         run: |
           mkdir -p "$RUNNER_TEMP/res"
           [[ $SHARD =~ ^[0-9]{1,4}$ ]] || exit 1
-          echo "::warning title=Land audit::GitHub refused $LA_HELD: shard $SHARD's files are left for the next run"
+          echo "::warning title=Land audit::the setup failed ($LA_HELD): shard $SHARD's files are not tried: $(tail -c 300 "$RUNNER_TEMP/setup-err" 2>/dev/null)"
           python3 -I -c 'import json, sys
-          plan, shard, out, why = sys.argv[1:]
+          plan, shard, out, why, err = sys.argv[1:]
+          try:
+              err = open(err, errors="replace").read()[-1000:]
+          except OSError:
+              err = ""
           with open(plan) as f, open(out, "a") as o:
               for line in f:
                   r = json.loads(line) if line.strip() else {}
                   if str(r.get("shard")) == shard:
                       o.write(json.dumps(dict(id=r["id"], source=r["source"], commit=r["commit"], pr=r.get("pr"), path=r.get("path"),
-                                              cls="unattempted", reason="not tried: GitHub refused the setup of the audit job (%s): left for the next run" % why), sort_keys=True) + "\n")
-          ' "$RUNNER_TEMP/plan/plan.jsonl" "$SHARD" "$RUNNER_TEMP/res/results-$SHARD.jsonl" "$LA_HELD"
+                                              cls="setup", err=err, reason="not tried: the setup of the audit job failed (%s)" % why), sort_keys=True) + "\n")
+          ' "$RUNNER_TEMP/plan/plan.jsonl" "$SHARD" "$RUNNER_TEMP/res/results-$SHARD.jsonl" "$LA_HELD" "$RUNNER_TEMP/setup-err"
       # (the results file only: written by the auditor, outside the sandbox; the record job believes a line only in its
       # own shard's file)
       - uses: actions/upload-artifact@v4
@@ -482,9 +510,12 @@ jobs:
       actions: write    # the next run, when files are left queued
     steps:
       # (one time for every stop of this job (the pending one, then this run's), from its start: tools/land_audit.py
-      # stop never runs past it, so the state is always saved before the job's 30 minutes are up)
+      # stop, refs and fetch-oid never run past it; the state's last save has its own, LAND_AUDIT_JOB_END, before the
+      # job's 30 minutes are up: save-state never runs past it, so the job always ends with the state saved or said)
       - name: Deadline
-        run: echo "LAND_AUDIT_DEADLINE=$(( $(date +%s) + 20 * 60 ))" >> "${GITHUB_ENV:-/dev/null}"
+        run: |
+          echo "LAND_AUDIT_DEADLINE=$(( $(date +%s) + 20 * 60 ))" >> "${GITHUB_ENV:-/dev/null}"
+          echo "LAND_AUDIT_JOB_END=$(( $(date +%s) + 27 * 60 ))" >> "${GITHUB_ENV:-/dev/null}"
       # (the job's token, persisted by checkout in the repository's own git config: never on a command line)
       # (GitHub refusing the checkout (a 429, a 5xx): tried again after 1, then 3 minutes; the third failure fails the job)
       - uses: actions/checkout@v4
@@ -559,24 +590,36 @@ jobs:
           fi
           sid=$(awk -F '\t' '$2 == "refs/heads/land-audit-state" { print $1 }' "$D/refs")
           [ -n "$sid" ] || exit 0
+          # (fetched within the job's deadline (LAND_AUDIT_DEADLINE). Not fetched: the pending stop is unread, not failed:
+          # it was never tried, so the stop step below still tries the plan's copy of it; the run is red (pend/unread))
           if ! python3 -I tools/land_audit.py fetch-oid --repo . --url origin --oid "$sid" --depth 1 --to refs/land-audit/pend; then
-            echo "::error title=Land audit::the state branch could not be read: a pending stop could not be tried"; echo 1 > "$D/failed"
+            echo "::error title=Land audit::the state branch could not be read: a pending stop could not be tried"; echo 1 > "$D/unread"
             { echo "**Land audit: pending stop not tried** $(k pending-unread)"; echo
               echo "- The state branch could not be read: a stop pending there could not be tried (tried again next run). $(k pending-unread-line)"; echo; } >> "$T/stop-first.md"
             exit 0
           fi
           git show refs/land-audit/pend:stop-pending.json > "$D/stop-pending.json" 2>/dev/null || exit 0
           [ -s "$D/stop-pending.json" ] || exit 0
-          rc=0; bash tools/land_audit_stop.sh "$D/stop-pending.json" "$D/work" || rc=$?
+          # (the pending stops in turn, as the early job: stop-pending.json, then the newer ones of
+          # stop-pending-more.jsonl; each done is recorded (stop-done.json, stop-done-<i>.json: record --stop-done) and
+          # the next tried; the first that is not done ends the loop)
+          git show refs/land-audit/pend:stop-pending-more.jsonl > "$D/more.jsonl" 2>/dev/null || : > "$D/more.jsonl"
+          n=1; while IFS= read -r line || [ -n "$line" ]; do
+            [ -n "${line// }" ] || continue; printf '%s\n' "$line" > "$D/stop-pending-$n.json"; n=$((n + 1)); [ "$n" -le 8 ] || break
+          done < "$D/more.jsonl"
+          for ((i = 0; i < n; i++)); do
+          if [ "$i" = 0 ]; then P="$D/stop-pending.json" W="$D/work" F="$D/stop-done.json"; else P="$D/stop-pending-$i.json" W="$D/work$i" F="$D/stop-done-$i.json"; fi
+          rc=0; bash tools/land_audit_stop.sh "$P" "$W" || rc=$?
           if [ "$rc" = 0 ]; then
-            cp "$D/stop-pending.json" "$D/stop-done.json"   # (with the stop's commit: stop_commit)
-            c=$(cat "$D/work/stop-commit" 2>/dev/null || echo 'already there')
+            cp "$P" "$F"   # (with the stop's commit: stop_commit)
+            c=$(cat "$W/stop-commit" 2>/dev/null || echo 'already there')
             echo "**Land audit: pending stop** $(k "stop:$c")" >> "$T/stop-first.md"; echo >> "$T/stop-first.md"
-            if [ -s "$D/work/stop-earlier" ]; then
-              echo "- The stop pending from an earlier run was written on main before ($(cat "$D/work/stop-earlier")) and removed since: not added again; marked done. $(k "stop-line:$c")" >> "$T/stop-first.md"
+            if [ -s "$W/stop-earlier" ]; then
+              echo "- The stop pending from an earlier run was written on main before ($(cat "$W/stop-earlier")) and removed since: not added again; marked done. $(k "stop-line:$c")" >> "$T/stop-first.md"
             else
               echo "- The stop pending from an earlier run is on main (\`.github/land-audit-stop\`, $c): land mode and BATCH_REMOTE are off until an operator removes it. $(k "stop-line:$c")" >> "$T/stop-first.md"
             fi
+            echo >> "$T/stop-first.md"; continue
           elif [ "$rc" = 4 ]; then
             echo 1 > "$D/damaged"
             echo "::error title=Land audit::stop-pending.json on land-audit-state is damaged: no stop is written from it; check mismatch.tsv, write .github/land-audit-stop by hand if a stop is owed, then dispatch with reset_pending"
@@ -592,7 +635,8 @@ jobs:
             { echo "**Land audit: stop pending** $(k stop-pending)"; echo
               echo "- The stop pending from an earlier MISMATCH could not be written on main (it could not be pushed, or main's history could not be read to tell whether an operator removed it before): land mode and BATCH_REMOTE are still on. It stays pending and is tried again every run (this run is red); write \`.github/land-audit-stop\` by hand to end it now. $(k stop-unpushed)"; } >> "$T/stop-first.md"
           fi
-          echo >> "$T/stop-first.md"
+          echo >> "$T/stop-first.md"; break
+          done
       - uses: actions/download-artifact@v4
         if: needs.plan.result == 'success'
         with:
@@ -616,6 +660,7 @@ jobs:
           T="$RUNNER_TEMP"; mkdir -p "$T/res" "$T/out"
           shopt -s nullglob; results=("$T"/res/results-*.jsonl)
           done=(); [ ! -s "$T/pend/stop-done.json" ] || done=(--stop-done "$T/pend/stop-done.json")
+          for i in 1 2 3 4 5 6 7 8; do [ ! -s "$T/pend/stop-done-$i.json" ] || done+=(--stop-done "$T/pend/stop-done-$i.json"); done
           python3 -I tools/land_audit.py record --state "$T/plan" --plan "$T/plan/plan.jsonl" --out "$T/out" \
             --run-url "$RUN_URL" --mode "$MODE" "${done[@]}" -- "${results[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       # (a MISMATCH found this run is pending in the state BEFORE its stop is tried: the stop can take the rest of the
@@ -629,7 +674,7 @@ jobs:
           if same "$T/out/stop-pending.json" "$T/plan/stop-pending.json" && same "$T/out/stop-pending-more.jsonl" "$T/plan/stop-pending-more.jsonl"; then
             echo "no new pending stop: nothing to save before the stop"; exit 0
           fi
-          python3 -I tools/land_audit.py save-state --repo "$GITHUB_WORKSPACE" --dir "$T/out" --message "land audit (run ${{ github.run_id }}.${{ github.run_attempt }}, before the stop)" \
+          python3 -I tools/land_audit.py save-state --repo "$GITHUB_WORKSPACE" --dir "$T/out" --deadline "${LAND_AUDIT_DEADLINE:-0}" --message "land audit (run ${{ github.run_id }}.${{ github.run_attempt }}, before the stop)" \
             || echo "::warning title=Land audit::the state could not be saved before the stop (saved again after it)"
       - name: Stop (a MISMATCH of this run) and alert
         if: ${{ !cancelled() }}
@@ -709,7 +754,7 @@ jobs:
           # the state exactly as it was: record would rewrite a damaged queue without its bad lines, and a first run
           # would leave a branch with no cursor. A pending stop written this run is then found on main by the next run)
           if [ -s "$RUNNER_TEMP/plan/FATAL" ]; then echo "scan stopped (FATAL): the state kept as it was, not saved"; exit 0; fi
-          python3 -I tools/land_audit.py save-state --repo "$GITHUB_WORKSPACE" --dir "$RUNNER_TEMP/out" --message "land audit (run ${{ github.run_id }}.${{ github.run_attempt }})"
+          python3 -I tools/land_audit.py save-state --repo "$GITHUB_WORKSPACE" --dir "$RUNNER_TEMP/out" --deadline "${LAND_AUDIT_JOB_END:-0}" --message "land audit (run ${{ github.run_id }}.${{ github.run_attempt }})"
       - name: Next run while files are left queued
         if: needs.plan.result == 'success'
         env:
@@ -717,7 +762,7 @@ jobs:
         run: |
           b=$(cat "$RUNNER_TEMP/plan/backlog" 2>/dev/null || echo 0)
           if [[ $b =~ ^[1-9][0-9]*$ ]]; then timeout 60 gh workflow run land-audit.yml --repo "${{ github.repository }}" --ref main || true; echo "$b files left queued: next run requested"; fi
-      - name: Red while a stop is pending (or could not be looked for), the scan is stopped, every file faulted or the census is incomplete
+      - name: Red while a stop is pending (or could not be looked for), the scan is stopped, every file faulted, the setup failed or the census is incomplete
         if: ${{ !cancelled() }}
         env:
           MODE: ${{ needs.plan.outputs.mode }}
@@ -730,5 +775,6 @@ jobs:
           if [ -s "$T/out/stop-pending.json" ] && [ "$MODE" = on ]; then echo "::error title=Land audit::a stop is pending (not on main yet)"; bad=1; fi
           if [ -s "$T/plan/FATAL" ]; then echo "::error title=Land audit::$(cat "$T/plan/FATAL")"; bad=1; fi
           if [ -s "$T/out/ALL-FAULT" ]; then echo "::error title=Land audit::every file checked this run faulted (the sandbox or the toolchain is broken)"; bad=1; fi
+          if [ -s "$T/out/SETUP-FAULT" ]; then echo "::error title=Land audit::the audit job's setup failed (for good, or refused by GitHub for over 45 min): nothing is being audited"; bad=1; fi
           if [ -s "$T/plan/census-problem.txt" ]; then echo "::error title=Land audit::the census could not be read in full: $(head -c 300 "$T/plan/census-problem.txt")"; bad=1; fi
           exit "$bad"
