@@ -271,9 +271,10 @@ order_put_back() {
 # (<queue>.paths: none listed for them), and those that list a path of <needed> ("<path>" lines, the site's claim).
 # `git fetch origin refs/pull/<n>/head` asks GitHub for those refs only (protocol v2 ref-prefix), unlike ls-remote, which
 # downloads all ~290,000 pull refs. Each head is fetched now, so as current as a listing: a batch read so is mapped
-# exactly as a listed one. 50 refs a fetch; a fetch that fails is tried again one ref at a time; a ref GitHub says it
-# does not have ("couldn't find remote ref": no head, the batch cannot land) is "nohead", as a listing would find it;
-# any other failure leaves that batch unread (fail closed). Within BATCH_MAP_NAMED_SECONDS (180); none when over
+# exactly as a listed one. 50 refs a fetch; a fetch that fails because a ref is missing is tried again one ref at a
+# time; a ref GitHub says it does not have ("couldn't find remote ref": no head, the batch cannot land) is "nohead", as
+# a listing would find it; any other failure (a 429, a 5xx, a timeout) stops the fetches: that batch and the rest stay
+# unread (fail closed), no fetch one by one while GitHub refuses. Within BATCH_MAP_NAMED_SECONDS (180); none when over
 # BATCH_MAP_NAMED_MAX (300) batches qualify (0: never). Writes <heads> ("<sha>\trefs/pull/<n>/head", the heads read) and
 # <heads>.named ("<n>\tok" or "<n>\tnohead"); 1 when nothing was read.
 _open_heads_named() {
@@ -305,11 +306,13 @@ _open_heads_named() {
   for (( i = 0; i < ${#want[@]}; i += 50 )); do
     chunk=("${want[@]:i:50}")
     if _ohn_fetch "${chunk[@]}"; then for n in "${chunk[@]}"; do got[$n]=1; done; continue; fi
-    (( $(date +%s) < deadline - 5 )) || break
-    for n in "${chunk[@]}"; do   # (one ref missing fails the whole fetch: each again alone)
+    # (one ref missing fails the whole fetch: then each again alone. Any other failure (a 429, a 5xx, a timeout: GitHub
+    # refusing): no fetch one by one, and no further fetch; this chunk and the rest stay unread, fail closed)
+    grep -qi "couldn't find remote ref" "$err" 2>/dev/null || break
+    for n in "${chunk[@]}"; do
       if _ohn_fetch "$n"; then got[$n]=1
       elif grep -qi "couldn't find remote ref" "$err" 2>/dev/null; then none[$n]=1
-      elif (( $(date +%s) >= deadline - 5 )); then break 2; fi
+      else break 2; fi   # (refused or out of time: the rest unread)
     done
   done
   rm -f "$err"
@@ -409,16 +412,25 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
   # every batch unread, and #160638, listing no files, held every receipt. Now a chunk that fails is fetched again one
   # ref at a time; a ref GitHub says it does not have is a batch with no head ("nohead" in the map: it cannot land, as
   # a listing here finds it); any other failure: listed here, as before)
+  # The fetches one at a time end by BATCH_HEADS_SHARE_FETCH_SECONDS (180) in all: past it, listed here, as before (no
+  # batch taken from the tag unread: fail closed). Negotiated from main as here (--negotiation-tip), as main's fetch.
   local -A gone=()
-  local fetched=() errf="$out.fetch.err"
+  local fetched=() errf="$out.fetch.err" ntips=() t1 pdl
+  for t1 in refs/batch/main HEAD; do
+    GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "$t1^{commit}" > /dev/null 2>&1 && ntips+=("--negotiation-tip=$t1")
+  done
+  pdl=$(( $(date +%s) + $(_sob_n "${BATCH_HEADS_SHARE_FETCH_SECONDS:-}" 180 10 3600) ))
   for k in "${reread[@]}"; do specs+=("+refs/pull/$k/head:refs/batch/open/$k"); done
   for (( i = 0; i < ${#specs[@]}; i += 50 )); do
-    timeout -k 5 "${BATCH_MAP_LS_SECONDS:-180}" git -C "$WS" fetch -q --no-tags origin "${specs[@]:i:50}" 2> "$errf" && continue
+    timeout -k 5 "${BATCH_MAP_LS_SECONDS:-180}" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "${specs[@]:i:50}" 2> "$errf" && continue
     grep -qi "couldn't find remote ref" "$errf" 2>/dev/null || {
       echo "open batches map: the heads of the batches new or updated since heads/$at could not be fetched: listed here" >&2
       rm -f "$out.shared" "$errf"; return 1; }
     for k in "${reread[@]:i:50}"; do
-      timeout -k 5 60 git -C "$WS" fetch -q --no-tags origin "+refs/pull/$k/head:refs/batch/open/$k" 2> "$errf" && continue
+      t1=$(( pdl - $(date +%s) )); (( t1 > 60 )) && t1=60
+      (( t1 >= 5 )) || { echo "open batches map: the heads new or updated since heads/$at not all fetched one by one in time (BATCH_HEADS_SHARE_FETCH_SECONDS): listed here" >&2
+        rm -f "$out.shared" "$errf"; return 1; }
+      timeout -k 5 "$t1" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "+refs/pull/$k/head:refs/batch/open/$k" 2> "$errf" && continue
       if grep -qi "couldn't find remote ref" "$errf" 2>/dev/null; then gone[$k]=1; continue; fi
       echo "open batches map: the head of #$k (new or updated since heads/$at) could not be fetched: listed here" >&2
       rm -f "$out.shared" "$errf"; return 1

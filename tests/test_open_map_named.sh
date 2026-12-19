@@ -83,6 +83,8 @@ reset; touch "$T/lsfail" "$T/pullfail"
 map "$T/m3" || fail "3: map failed: $(cat "$T/m3.log")"
 [[ ! -s $T/m3 && $(nums "$T/m3.missing") == "101 102 103 104 105 " && -e $T/m3.partial ]] ||
   fail "3: map $(files "$T/m3"), missing $(nums "$T/m3.missing")"
+# (a 429/5xx/timeout: one fetch only, no fetch one by one while GitHub refuses)
+[[ $(grep -c . "$T/pullfetch") == 1 ]] || fail "3: $(grep -c . "$T/pullfetch") fetches by name after a refused chunk (want 1): $(tr '\n' '|' < "$T/pullfetch")"
 
 # 4. Over BATCH_MAP_NAMED_MAX batches would be read by name: none (as before); 0: never
 reset; touch "$T/lsfail"

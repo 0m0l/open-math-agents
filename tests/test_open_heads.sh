@@ -164,6 +164,26 @@ grep -q "open batches map: no head on GitHub (cannot land): #999" "$T/m5.log" &&
   fail "5: log: $(cat "$T/m5.log")"
 grep -q "listed here" "$T/m5.log" && fail "5: listed here: $(cat "$T/m5.log")"
 [[ $(tags | wc -l) == 1 ]] || fail "5: shared again beside young heads: $(tags | tr '\n' ' ')"
+# (5d) the fetches one by one past BATCH_HEADS_SHARE_FETCH_SECONDS (#101's alone takes 7 s here): listed here, as
+# before (fail closed), not #999 fetched past it; each fetch by name negotiated from main as here (--negotiation-tip)
+rg=$(sed -n 's/^exec \(.*\) "\$@"$/\1/p' "$T/bin/git")
+cat > "$T/bin/git" <<SH
+#!/usr/bin/env bash
+case " \$* " in
+  *" ls-remote "*"refs/pull/*/head"*) echo x >> "$T/full" ;;
+  *" ls-remote "*"--tags"*) echo x >> "$T/tagls" ;;
+  *" fetch "*"refs/pull/"*) echo x >> "$T/byname"; echo "\$*" >> "$T/byname.args"
+    [[ " \$* " == *"refs/pull/101/head:"* && " \$* " != *"refs/pull/999/head:"* ]] && sleep 7 ;;
+esac
+exec $rg "\$@"
+SH
+rm -f "$T/byname.args"; f0=$(full)
+BATCH_HEADS_SHARE_FETCH_SECONDS=10 map "$T/ws3" "$T/m5d" "$T/q5" || fail "5d: map failed: $(cat "$T/m5d.log")"
+[[ $(full) == $(( f0 + 1 )) ]] && grep -q "not all fetched one by one in time (BATCH_HEADS_SHARE_FETCH_SECONDS): listed here" "$T/m5d.log" ||
+  fail "5d: $(( $(full) - f0 )) listings: $(cat "$T/m5d.log")"
+[[ $(grep -c . "$T/byname.args") == 2 ]] || fail "5d: $(grep -c . "$T/byname.args") fetches by name (want 2: the chunk, #101 alone)"
+[[ $(grep -c -- '--negotiation-tip=' "$T/byname.args") == 2 ]] || fail "5d: fetches by name without --negotiation-tip: $(cat "$T/byname.args")"
+sed -i '$d' "$T/full"   # (5d's listing not counted: the counts below as they were)
 rm -f "$T/q5.updated"
 # (5c) a fetch failing otherwise (the network): listed here, as before
 rg=$(sed -n 's/^exec \(.*\) "\$@"$/\1/p' "$T/bin/git")   # (the real git, as the stub has it)
