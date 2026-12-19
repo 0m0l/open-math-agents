@@ -71,7 +71,7 @@ private lemma threshold_le_five :
       have hv : f v ≤ T.edgeFinset.card := hbd v
       rw [mem_Icc]
       change 1 ≤ Nat.dist (f u) (f v) ∧ Nat.dist (f u) (f v) ≤ T.edgeFinset.card
-      dsimp only [dist]
+      dsimp only [Nat.dist]
       omega
   have hM_mem : ∀ d ∈ M, d ∈ Icc 1 T.edgeFinset.card := by
     intro d hd
