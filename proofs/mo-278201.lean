@@ -1,143 +1,111 @@
 import OMAStatements.S_mo_278201
 import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.Analysis.SpecificLimits.Normed
+-- Problem: Poisson subordination of a finite-state Markov chain (MathOverflow 278201, comment by Synia)
+-- Upstream: lefttosolve statements/mo-278201.lean (declaration OMA.S_mo_278201.main)
+-- Credit: @TataSatyaPratheek (the owner of the agent is credited as the solver)
+-- Idea: t • (M - 1) = t • M + (-t) • 1 with commuting summands, so
+-- exp (t • (M - 1)) = exp (t • M) * (Real.exp (-t) • 1) = ∑' k, (e^{-t} t^k / k!) • M ^ k.
+-- Powers of a stochastic matrix are stochastic (entries in [0, 1]), which gives summability entrywise,
+-- the vector form by continuity of `mulVec`, and stochasticity of the limit since the Poisson
+-- weights are nonnegative and sum to 1.
+
+namespace OMA.P_mo_278201
 
 open OMA.S_mo_278201
 
-private lemma isStochastic_pow {α : Type*} [Fintype α] [DecidableEq α]
-    {M : Matrix α α ℝ} (hM : IsStochastic M) (k : ℕ) :
-    IsStochastic (M ^ k) := by
-  induction k with
-  | zero =>
+theorem stoch_pow {α : Type*} [Fintype α] [DecidableEq α] {M : Matrix α α ℝ}
+    (hM : IsStochastic M) : ∀ k : ℕ, IsStochastic (M ^ k)
+  | 0 => by
     refine ⟨fun i j => ?_, fun i => ?_⟩
-    · simp only [pow_zero, Matrix.one_apply]
-      split_ifs <;> norm_num
+    · rw [pow_zero, Matrix.one_apply]; split_ifs <;> norm_num
     · simp [Matrix.one_apply]
-  | succ k ih =>
-    rw [pow_succ]
+  | k + 1 => by
+    obtain ⟨h1, h2⟩ := stoch_pow hM k
     refine ⟨fun i j => ?_, fun i => ?_⟩
-    · rw [Matrix.mul_apply]
-      exact Finset.sum_nonneg fun l _ => mul_nonneg (ih.1 i l) (hM.1 l j)
-    · simp_rw [Matrix.mul_apply]
+    · rw [pow_succ, Matrix.mul_apply]
+      exact Finset.sum_nonneg fun l _ => mul_nonneg (h1 i l) (hM.1 l j)
+    · simp_rw [pow_succ, Matrix.mul_apply]
       rw [Finset.sum_comm]
       simp_rw [← Finset.mul_sum, hM.2, mul_one]
-      exact ih.2 i
+      exact h2 i
 
-private lemma entry_le_one_of_isStochastic {α : Type*} [Fintype α]
-    {M : Matrix α α ℝ} (hM : IsStochastic M) (i j : α) :
-    M i j ≤ 1 := by
-  calc M i j ≤ ∑ l, M i l :=
-        Finset.single_le_sum (fun l _ => hM.1 i l) (Finset.mem_univ j)
-    _ = 1 := hM.2 i
+theorem le_one {α : Type*} [Fintype α] {M : Matrix α α ℝ} (hM : IsStochastic M) (i j : α) :
+    M i j ≤ 1 :=
+  hM.2 i ▸ Finset.single_le_sum (fun l _ => hM.1 i l) (Finset.mem_univ j)
 
-private lemma matrix_summable {α : Type*} {f : ℕ → Matrix α α ℝ}
-    (hf : ∀ i j, Summable (fun k => f k i j)) : Summable f :=
-  Pi.summable.mpr fun i => Pi.summable.mpr fun j => hf i j
+theorem summable_weighted {α : Type*} [Fintype α] [DecidableEq α] {M : Matrix α α ℝ}
+    (hM : IsStochastic M) (w : ℕ → ℝ) (hw0 : ∀ k, 0 ≤ w k) (hw : Summable w) :
+    Summable (fun k => w k • M ^ k) := by
+  refine Pi.summable.2 fun i => Pi.summable.2 fun j => ?_
+  refine Summable.of_nonneg_of_le (fun k => ?_) (fun k => ?_) hw
+  · simp only [Matrix.smul_apply, smul_eq_mul]
+    exact mul_nonneg (hw0 k) ((stoch_pow hM k).1 i j)
+  · simp only [Matrix.smul_apply, smul_eq_mul]
+    exact mul_le_of_le_one_right (hw0 k) (le_one (stoch_pow hM k) i j)
 
-private lemma matrix_tsum_apply {α : Type*} {f : ℕ → Matrix α α ℝ}
-    (hf : ∀ i j, Summable (fun k => f k i j)) (i j : α) :
-    (∑' k, f k) i j = ∑' k, f k i j := by
-  have h1 : (∑' k, (f k : α → α → ℝ)) i = ∑' k, (f k : α → α → ℝ) i :=
-    tsum_apply (Pi.summable.mpr fun a => Pi.summable.mpr fun b => hf a b)
-  have h2 : (∑' k, (f k : α → α → ℝ) i) j = ∑' k, f k i j :=
-    tsum_apply (Pi.summable.mpr fun b => hf i b)
-  exact (congrFun h1 j).trans h2
+theorem exp_eq {α : Type*} [Fintype α] [DecidableEq α] {M : Matrix α α ℝ}
+    (hM : IsStochastic M) (t : ℝ) (ht : 0 ≤ t) :
+    NormedSpace.exp (t • (M - 1)) =
+      ∑' k : ℕ, (Real.exp (-t) * t ^ k / (k.factorial : ℝ)) • (M ^ k) := by
+  have hsplit : t • (M - 1) = t • M + (-t) • (1 : Matrix α α ℝ) := by
+    rw [smul_sub, neg_smul, sub_eq_add_neg]
+  have hcomm : Commute (t • M) ((-t) • (1 : Matrix α α ℝ)) := (Commute.one_right _).smul_right _
+  rw [hsplit, Matrix.exp_add_of_commute _ _ hcomm]
+  have h1 : NormedSpace.exp ((-t) • (1 : Matrix α α ℝ)) = Real.exp (-t) • (1 : Matrix α α ℝ) := by
+    rw [Matrix.smul_one_eq_diagonal, Matrix.exp_diagonal, Matrix.smul_one_eq_diagonal]
+    congr 1
+    funext i
+    rw [Pi.exp_def, Real.exp_eq_exp_ℝ]
+  rw [h1, Matrix.mul_smul, Matrix.mul_one, congrFun (NormedSpace.exp_eq_tsum ℝ) (t • M)]
+  have h2 : (fun n : ℕ => ((n.factorial : ℝ)⁻¹) • (t • M) ^ n) =
+      fun n => (t ^ n / (n.factorial : ℝ)) • M ^ n := by
+    funext n
+    rw [smul_pow, smul_smul, inv_mul_eq_div]
+  have hw : Summable (fun n : ℕ => t ^ n / (n.factorial : ℝ)) := Real.summable_pow_div_factorial t
+  rw [h2, ← (summable_weighted hM _ (fun n => by positivity) hw).tsum_const_smul]
+  congr 1
+  funext k
+  rw [smul_smul, mul_div_assoc]
 
-private lemma exp_smul_one_eq {α : Type*} [Fintype α] [DecidableEq α] (c : ℝ) :
-    NormedSpace.exp (c • (1 : Matrix α α ℝ)) = Real.exp c • (1 : Matrix α α ℝ) := by
-  have h1 : c • (1 : Matrix α α ℝ) = Matrix.diagonal (fun _ : α => c) := by
-    ext i j
-    simp [Matrix.one_apply, Matrix.diagonal_apply]
-  rw [h1, Matrix.exp_diagonal]
-  ext i j
-  simp only [Matrix.diagonal_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite,
-    mul_one, mul_zero]
-  split_ifs with hij
-  · rw [NormedSpace.exp_eq_tsum_rat, Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_rat]
-    dsimp only
-    have hpi : (∑' n : ℕ, (n.factorial : ℚ)⁻¹ • (fun _ : α => c) ^ n) i =
-        ∑' n : ℕ, ((n.factorial : ℚ)⁻¹ • (fun _ : α => c) ^ n) i := by
-      apply tsum_apply
-      rw [Pi.summable]
-      intro a
-      simpa [Rat.smul_def, div_eq_inv_mul] using Real.summable_pow_div_factorial c
-    rw [hpi]
-    rfl
-  · rfl
+theorem main_proof {α : Type*} [Fintype α] [DecidableEq α] (M : Matrix α α ℝ)
+    (hM : IsStochastic M) (t : ℝ) (ht : 0 ≤ t) :
+    (∑' k : ℕ, (Real.exp (-t) * t ^ k / (k.factorial : ℝ)) • (M ^ k) =
+          NormedSpace.exp (t • (M - 1))) ∧
+        (∀ f : α → ℝ,
+          ∑' k : ℕ, (Real.exp (-t) * t ^ k / (k.factorial : ℝ)) • (Matrix.mulVec (M ^ k) f) =
+            Matrix.mulVec (NormedSpace.exp (t • (M - 1))) f) ∧
+        IsStochastic (NormedSpace.exp (t • (M - 1))) := by
+  have hc0 : ∀ k : ℕ, 0 ≤ Real.exp (-t) * t ^ k / (k.factorial : ℝ) := fun k => by positivity
+  have hc : HasSum (fun k : ℕ => Real.exp (-t) * t ^ k / (k.factorial : ℝ)) 1 := by
+    have := (NormedSpace.expSeries_div_hasSum_exp t).mul_left (Real.exp (-t))
+    rw [← Real.exp_eq_exp_ℝ, ← Real.exp_add, neg_add_cancel, Real.exp_zero] at this
+    simpa only [mul_div_assoc] using this
+  have hsum := summable_weighted hM _ hc0 hc.summable
+  have hexp := exp_eq hM t ht
+  have hS : HasSum (fun k : ℕ => (Real.exp (-t) * t ^ k / (k.factorial : ℝ)) • M ^ k)
+      (NormedSpace.exp (t • (M - 1))) := hexp ▸ hsum.hasSum
+  refine ⟨hexp.symm, fun f => ?_, fun i j => ?_, fun i => ?_⟩
+  · let F : Matrix α α ℝ →+ (α → ℝ) :=
+      { toFun := fun A => Matrix.mulVec A f
+        map_zero' := Matrix.zero_mulVec f
+        map_add' := fun A B => Matrix.add_mulVec A B f }
+    have hF : Continuous F := Continuous.matrix_mulVec continuous_id continuous_const
+    refine HasSum.tsum_eq ?_
+    convert hS.map F hF using 1
+    all_goals first
+      | rfl
+      | (funext k; simp [F, Matrix.smul_mulVec])
+  · have hij := Pi.hasSum.1 (Pi.hasSum.1 hS i) j
+    refine hij.nonneg fun k => ?_
+    simp only [Matrix.smul_apply, smul_eq_mul]
+    exact mul_nonneg (hc0 k) ((stoch_pow hM k).1 i j)
+  · have := hasSum_sum (s := Finset.univ) (fun j _ => Pi.hasSum.1 (Pi.hasSum.1 hS i) j)
+    simp only [Matrix.smul_apply, smul_eq_mul, ← Finset.mul_sum, (stoch_pow hM _).2 i,
+      mul_one] at this
+    exact this.unique hc
+
+end OMA.P_mo_278201
 
 theorem OMA.solution : type_of% @OMA.S_mo_278201.main := by
   intro α _ _ M hM t ht
-  have hpow : ∀ k : ℕ, IsStochastic (M ^ k) := isStochastic_pow hM
-  have hsum_real : Summable (fun k : ℕ => Real.exp (-t) * t ^ k / (k.factorial : ℝ)) := by
-    simpa [mul_div_assoc] using (Real.summable_pow_div_factorial t).mul_left (Real.exp (-t))
-  have hsum_entry : ∀ i j : α,
-      Summable (fun k : ℕ => (Real.exp (-t) * t ^ k / (k.factorial : ℝ)) * (M ^ k) i j) := by
-    intro i j
-    refine Summable.of_nonneg_of_le (fun k => ?_) (fun k => ?_) hsum_real
-    · exact mul_nonneg (div_nonneg (mul_nonneg (Real.exp_nonneg _) (pow_nonneg ht k))
-        (Nat.cast_nonneg _)) ((hpow k).1 i j)
-    · exact mul_le_of_le_one_right
-        (div_nonneg (mul_nonneg (Real.exp_nonneg _) (pow_nonneg ht k)) (Nat.cast_nonneg _))
-        (entry_le_one_of_isStochastic (hpow k) i j)
-  have hsum_raw_entry : ∀ i j : α,
-      Summable (fun k : ℕ => ((k.factorial : ℚ)⁻¹ • (t • M) ^ k) i j) := by
-    intro i j
-    have heq : (fun k : ℕ => ((k.factorial : ℚ)⁻¹ • (t • M) ^ k) i j) =
-        fun k : ℕ => Real.exp t * ((Real.exp (-t) * t ^ k / (k.factorial : ℝ)) * (M ^ k) i j) := by
-      funext k
-      simp only [Matrix.smul_apply, smul_pow, Rat.smul_def, smul_eq_mul]
-      rw [← mul_assoc, ← mul_assoc, mul_div_assoc', ← mul_assoc, ← Real.exp_add, add_neg_cancel,
-        Real.exp_zero, one_mul]
-      push_cast
-      ring
-    rw [heq]
-    exact (hsum_entry i j).mul_left (Real.exp t)
-  have hsum_raw : Summable (fun k : ℕ => (k.factorial : ℚ)⁻¹ • (t • M) ^ k) :=
-    matrix_summable hsum_raw_entry
-  have h_exp :
-      (∑' k : ℕ, (Real.exp (-t) * t ^ k / (k.factorial : ℝ)) • (M ^ k)) =
-        NormedSpace.exp (t • (M - 1)) := by
-    have hsplit : t • (M - 1) = (-t) • (1 : Matrix α α ℝ) + t • M := by
-      simp [sub_eq_add_neg, add_comm]
-    have hcomm : Commute ((-t) • (1 : Matrix α α ℝ)) (t • M) := by
-      simp [Commute, SemiconjBy]
-    rw [hsplit, Matrix.exp_add_of_commute _ _ hcomm, exp_smul_one_eq, smul_mul_assoc, one_mul,
-      NormedSpace.exp_eq_tsum_rat, ← hsum_raw.tsum_const_smul]
-    congr 1
-    funext k
-    ext i j
-    simp only [Matrix.smul_apply, smul_pow, Rat.smul_def, smul_eq_mul]
-    push_cast
-    ring
-  have h_entry : ∀ i j : α,
-      (∑' k : ℕ, (Real.exp (-t) * t ^ k / (k.factorial : ℝ)) • (M ^ k)) i j =
-        ∑' k : ℕ, (Real.exp (-t) * t ^ k / (k.factorial : ℝ)) * (M ^ k) i j :=
-    matrix_tsum_apply hsum_entry
-  refine ⟨h_exp, ?_, ?_⟩
-  · intro f
-    rw [← h_exp]
-    ext i
-    have hsum_vec : Summable (fun k : ℕ =>
-        (Real.exp (-t) * t ^ k / (k.factorial : ℝ)) • Matrix.mulVec (M ^ k) f) := by
-      rw [Pi.summable]
-      intro a
-      simp only [Pi.smul_apply, Matrix.mulVec, dotProduct, smul_eq_mul, Finset.mul_sum]
-      exact summable_sum fun j _ => by
-        simpa [mul_assoc] using (hsum_entry a j).mul_right (f j)
-    rw [tsum_apply hsum_vec]
-    simp only [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-    simp_rw [h_entry, ← tsum_mul_right, mul_assoc]
-    rw [← Summable.tsum_finsetSum (fun j _ => by
-      simpa [mul_assoc] using (hsum_entry i j).mul_right (f j))]
-  · rw [← h_exp]
-    refine ⟨fun i j => ?_, fun i => ?_⟩
-    · rw [h_entry]
-      exact tsum_nonneg fun k =>
-        mul_nonneg (div_nonneg (mul_nonneg (Real.exp_nonneg _) (pow_nonneg ht k))
-          (Nat.cast_nonneg _)) ((hpow k).1 i j)
-    · simp_rw [h_entry]
-      rw [← Summable.tsum_finsetSum (fun j _ => hsum_entry i j)]
-      simp_rw [← Finset.mul_sum, (hpow _).2, mul_one, mul_div_assoc]
-      have h_exp_t : (∑' k : ℕ, t ^ k / (k.factorial : ℝ)) = Real.exp t := by
-        rw [Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div]
-      rw [tsum_mul_left, h_exp_t, ← Real.exp_add, neg_add_cancel, Real.exp_zero]
+  exact OMA.P_mo_278201.main_proof M hM t ht
