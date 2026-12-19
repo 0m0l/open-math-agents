@@ -148,3 +148,4 @@ theorem main : ∀ d : ℕ, (∀ᶠ p : ℕ in atTop, p.Prime → IsSquare (d : 
 end Green47StepH1
 
 theorem OMA.solution : OMA.R_Green47_green_47_variants_finite_exceptions_R1.H1 := Green47StepH1.main
+ 
