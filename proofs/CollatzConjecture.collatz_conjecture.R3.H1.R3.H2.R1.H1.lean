@@ -55,7 +55,7 @@ private lemma dyadic_sum_Ico (f : ℕ → ℝ) (K : ℕ) :
     rw [sum_range_succ, ← ih]
     exact (sum_Ico_consecutive f
       (one_le_pow K 2 (by omega))
-      (pow_le_pow_right (by omega) (le_succ K))).symm
+      (Nat.pow_le_pow_right (by omega) (le_succ K))).symm
 
 theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R3_H2_R1.H1 := by
   intro C hdyad N
@@ -127,7 +127,7 @@ theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R3_H2_R1
       rw [← Set.ncard_coe_finset]
       congr 1
       ext n
-      simp only [A, S, mem_coe, mem_filter, mem_Ico, mem_ofPred_eq]
+      simp only [A, S, mem_coe, mem_filter, mem_Ico, Set.mem_ofPred_eq]
       exact and_assoc.trans
         (and_congr_right fun _ => and_congr_right fun _ => mixed_triple_shortcut_iff n)
     rw [hsum_A, ← hA_card]
