@@ -1,5 +1,5 @@
 import OMAStatements.S_oeis_a156849
--- Credit: @ShoQo (earlier proof).
+-- Credit: @ShoQo
 
 theorem h : ∀ m, ∃ x : ℕ, x ^ 2 % 23 ^ 2 = 2 ∧ Nat.count (· ^ 2 % 23 ^ 2 = 2) x = m ∧
     x = (1058 * m + 529 + 95 * (-1 : ℚ) ^ m) / 4
