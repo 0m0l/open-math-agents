@@ -539,6 +539,42 @@ configure_durable_writer() {
   fi
 }
 
+# The start's restore of the dedicated writer's reviews (tools/writer_admission.py restore: three store reads, then the
+# journal files). A refusal (exit 3: the store and the saved files really disagree, or a configuration or usage error
+# no retry can fix) is final. Any other failure (a store, network or file error) is retried with backoff for at most
+# MERGER_RESTORE_RETRY (300) s and never past 10 minutes before END: one database blip no longer ends a restart in
+# place. The restore is idempotent, so a retry after a partial run is safe.
+# Round 3: the budget is checked before each attempt, and each attempt runs under timeout with what is left of it, so
+# a hung or slow restore cannot pass the cap and the caller still saves the state. A timeout (124, or 137 after the
+# kill) is a transient failure: retried while budget remains, final when none does. No budget, no attempt.
+# Round 4: the 5 s KILL grace (timeout -k 5) is inside the budget too, so a child that ignores TERM is still killed by
+# stop: an attempt starts only with more than 5 s left and is given 5 s less; a retry is not slept for when no attempt
+# could follow it (the same >= as configure_durable_writer's deadline check).
+restore_durable_writer() {
+  local rc=0 delay=5 now stop left
+  now=$(date -u +%s); stop=$(( now + ${MERGER_RESTORE_RETRY:-300} ))
+  (( stop <= END - 600 )) || stop=$(( END - 600 ))
+  while :; do
+    left=$(( stop - $(date -u +%s) ))
+    if (( left <= 5 )); then
+      echo 'merger: durable writer restore: no time left before the deadline, giving up' >&2
+      return 1
+    fi
+    left=$(( left - 5 ))
+    rc=0; timeout -k 5 "$left" python3 -I "$ROOT/base/tools/writer_admission.py" restore "$ROOT" ${MERGER_RESUME:+--resume} || rc=$?
+    (( rc )) || return 0
+    if (( rc == 3 )); then echo 'merger: durable writer restore refused' >&2; return 1; fi
+    if (( rc == 124 || rc == 137 )); then echo "merger: durable writer restore timed out after ${left}s" >&2; fi
+    if (( $(date -u +%s) + delay + 5 >= stop )); then
+      echo "merger: durable writer restore still failing (exit $rc), giving up" >&2
+      return 1
+    fi
+    echo "merger: durable writer restore failed (exit $rc); retrying in ${delay}s" >&2
+    sleep "$delay"
+    delay=$(( delay * 2 > 60 ? 60 : delay * 2 ))
+  done
+}
+
 # The merger's state (the queue, what was given, refused merges to retry, credits to resend) is pushed every 5 minutes
 # to the branch merger-state, as one commit that replaces the previous one, and read back by the next merger: a
 # hand-over used to drop the whole queue (2,805 items on 28 November). Git, not the API: no budget. Never main.
@@ -1521,7 +1557,11 @@ fi
 if [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 ]]; then
   # Restarted in place, review-rows/ holds the files the previous version left, which the dispatcher may have rewritten
   # with a later queue form of a stored review (tools/writer_admission.py restore_request): --resume restores those.
-  python3 -I "$ROOT/base/tools/writer_admission.py" restore "$ROOT" ${MERGER_RESUME:+--resume} || exit 1
+  if ! restore_durable_writer; then
+    # Restarted in place, the state is this job's own (saved before the exec): save it again before the exit (as above).
+    if [[ -n ${MERGER_RESUME:-} ]]; then state_save || echo "merger: state save failed" >&2; fi
+    exit 1
+  fi
   load_durable_writer_hints
 fi
 LAST_WRITER_SNAPSHOT=0

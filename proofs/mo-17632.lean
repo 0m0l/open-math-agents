@@ -1,7 +1,4 @@
 import OMAStatements.S_mo_17632
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Topology.Algebra.InfiniteSum.Real
-import Mathlib.Tactic.Positivity
 
 open Filter Topology
 
