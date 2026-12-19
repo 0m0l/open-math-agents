@@ -96,7 +96,7 @@ theorem skipped (n m) (hm : 0 < m) (hn : m ≤ term n)
       have hel : m ∈ eligible n := ⟨by omega, fun k hk => hall k (by omega)⟩
       have hmin := Nat.sInf_le hel
       rw [← greedy] at hmin
-      hne (n + 1) le_rfl (by omega)
+      exact hne (n + 1) le_rfl (by omega)
 
 open Finset
 
@@ -118,7 +118,7 @@ theorem card_missing n x (hx : term n ≤ x) :
 -- upper bound uses the lower bound on the summands of each skipped value.
 theorem bounds n :
     n + 1 + (n - 5) / 4 ≤ term n ∧ term n ≤ n + 1 + n / 4 := by
-  induction n using strong_induction_on with
+  induction n using Nat.strong_induction_on with
   | h n ih =>
     have bracket k (hk : k + 3 < n) :
         5 * (k + 1) ≤ sumFour k ∧ sumFour k ≤ 5 * k + 10 := by
