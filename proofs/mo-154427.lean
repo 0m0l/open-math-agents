@@ -50,7 +50,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_154427.main := by
         have d : dist y z ≤ 2 * mesh (j+1) := by
           rw [← msucc]; exact (hpar j hj y).2
         have l := f.2.1.dist_le_mul y z
-        rw [NNcoe_one, one_mul, dist_eq] at l
+        rw [NNReal.coe_one, one_mul, dist_eq] at l
         have l' := abs_le.mp (l.trans d)
         have mp := mpos (j+1)
         have f1 : (q f j z : ℝ) ≤ f.1 z / mesh j := Int.floor_le _
@@ -103,7 +103,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_154427.main := by
       rw [← sub_div, abs_div, abs_of_pos mp, div_lt_one mp] at a
       have lf := f.2.1.dist_le_mul x y
       have lg := g.2.1.dist_le_mul x y
-      rw [NNcoe_one, one_mul, dist_eq] at lf lg
+      rw [NNReal.coe_one, one_mul, dist_eq] at lf lg
       have u := abs_le.mp (lf.trans hd)
       have v := abs_le.mp (lg.trans hd)
       have w := abs_lt.mp a
@@ -114,7 +114,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_154427.main := by
       else ⟨fun _ => 0, LipschitzWith.const 0 |>.weaken zero_le_one, fun _ => by simp⟩
     refine ⟨univ.image rep, ?_, ?_⟩
     · refine card_image_le.trans (le_of_eq ?_)
-      rw [card_univ]
+      rw [Finset.card_univ]
       show Fintype.card ((i : Fin (n+1)) → (s i.1) → Fin 8) = _
       rw [Fintype.card_pi]
       simp only [Fintype.card_fun, Fintype.card_fin, Fintype.card_coe]
@@ -128,14 +128,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_154427.main := by
   refine ⟨part1, ?_, ?_⟩
   · intro K hK hdbl n
     classical
-    obtain ⟨x0⟩ := (inferInstance : Nonempty X)
+    obtain ⟨x0⟩ := inferInstance
     choose cov hcard hcov using hdbl
     let s : ℕ → Finset X := fun i => rec {x0}
       (fun j prev => prev.biUnion (fun y => cov y (mesh j) (mpos j))) i
     have s0 : s 0 = {x0} := rfl
     have ssucc j : s (j+1) = (s j).biUnion (fun y => cov y (mesh j) (mpos j)) := rfl
     have bc i : BaseCover (mesh i) (s i) := by
-      intro i
       induction i with
       | zero =>
         intro x
@@ -148,7 +147,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_154427.main := by
         · rw [ssucc, mem_biUnion]; exact ⟨y, hy, hz⟩
         · have := msucc j; linarith
     have sc i : (s i).card ≤ K^i := by
-      intro i
       induction i with
       | zero => simp [s0]
       | succ j ih =>
@@ -157,7 +155,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_154427.main := by
           ((sum_le_card_nsmul _ _ K (fun y _ => hcard _ _ _)).trans
             (by rw [smul_eq_mul]; exact mul_le_mul_right _ ih))
     have geo m : ∑ i ∈ range (m+1), K^i ≤ 2 * K^m := by
-      intro m
       induction m with
       | zero => simp
       | succ m ih =>
@@ -166,13 +163,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_154427.main := by
           rw [pow_succ']; exact mul_le_mul_right _ hK
         omega
     obtain ⟨t, ht, hf⟩ := part1 n s (fun i _ => bc i)
-    refine ⟨t, ht.trans (pow_le_pow_right (by norm_num) ?_), hf⟩
+    refine ⟨t, ht.trans (Nat.pow_le_pow_right (by norm_num) ?_), hf⟩
     exact (sum_le_sum (fun i _ => sc i)).trans (geo n)
   · rintro r t hr hr1 hsep ⟨M, hM, c, hc, hcov⟩
     classical
     let F : Finset X → X → ℝ := fun A x =>
-      A.fold max (-(3*r/2)) (fun a => 3*r/2 - dist x a)
-    have le_iff : ∀ A x v, F A x ≤ v ↔ -(3*r/2) ≤ v ∧ ∀ a ∈ A, 3*r/2 - dist x a ≤ v :=
+      A.fold max (-(3*r/2)) (fun a => 3*r/2 - Dist.dist x a)
+    have le_iff : ∀ A x v, F A x ≤ v ↔ -(3*r/2) ≤ v ∧ ∀ a ∈ A, 3*r/2 - Dist.dist x a ≤ v :=
       fun A x v => fold_max_le v
     have lower : ∀ A x, -(3*r/2) ≤ F A x := fun A x => ((le_iff A x _).mp le_rfl).1
     have term : ∀ A x, ∀ a ∈ A, 3*r/2 - dist x a ≤ F A x :=
@@ -197,7 +194,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_154427.main := by
       intro A a ha
       refine le_antisymm (upper A a) ?_
       have := term A a a ha
-      rwa [dist_self, sub_zero] at this
+      rwa [_root_.dist_self, sub_zero] at this
     have offA : ∀ A ⊆ t, ∀ b ∈ t, b ∉ A → F A b = -(3*r/2) := by
       intro A hA b hb hbA
       refine le_antisymm ?_ (lower A b)
