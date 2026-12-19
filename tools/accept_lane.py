@@ -288,7 +288,18 @@ def canonical(x) -> str:
     return json.dumps(x, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
-def verify_receipt(rc, keys: dict, seq: int, path: str, sha256: str, git_blob: str, now: float, verdict="accepted"):
+_BIND_CLAIM_RE = re.compile(r"[A-Za-z0-9_]{8,64}")
+_CBID_TAIL_RE = re.compile(r"(?:r[0-9]{1,6}-)?p[0-9]{1,6}")
+
+
+def same_claim_batch(claim, cbid) -> bool:
+    """lib/hzreceipt.ts sameClaimBatch: cbid is `<claim>-r<round>-p<part>` or `<claim>-p<part>` of exactly this claim."""
+    if not isinstance(claim, str) or not _BIND_CLAIM_RE.fullmatch(claim) or not isinstance(cbid, str):
+        return False
+    return cbid.startswith(claim + "-") and bool(_CBID_TAIL_RE.fullmatch(cbid[len(claim) + 1:]))
+
+
+def verify_receipt(rc, keys: dict, seq: int, path: str, sha256: str, git_blob: str, now: float, verdict="accepted", claim=None):
     """(ok, reason, record): lib/hzreceipt.ts verifyReceipt's checks in its order, then this lane's own: the verdict
     expected and the claimed file's git blob."""
     if rc is None:
@@ -326,8 +337,15 @@ def verify_receipt(rc, keys: dict, seq: int, path: str, sha256: str, git_blob: s
     exp = rec.get("expires")
     if not isinstance(exp, int) or isinstance(exp, bool) or (exp / 1000 if exp > 1e12 else exp) <= now:
         return False, "expired", rec
-    if rec.get("seq") != seq or rec.get("path") != path or rec.get("sha256") != sha256:
+    if rec.get("path") != path or rec.get("sha256") != sha256:
         return False, "receipt_mismatch", rec
+    if rec.get("seq") != seq:
+        # (as lib/hzreceipt.ts since b42d56d/8fb28d8: hz1's record seq is hz1's own counter; a record whose seq differs
+        # is still this receipt's when it was made for this very claim's batch, with the same git blob)
+        rs = rec.get("seq")
+        if not isinstance(rs, int) or isinstance(rs, bool) or abs(rs) > 2**53 - 1 \
+                or not same_claim_batch(claim, rec.get("client_batch_id")) or rec.get("git_blob") != git_blob:
+            return False, "receipt_mismatch", rec
     if rec.get("verdict") != verdict:
         return False, "verdict_mismatch", rec
     if isinstance(rec.get("git_blob"), str) and rec["git_blob"] != git_blob:
@@ -784,7 +802,7 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
                 out[s] = defer(s, "no verdict from the checking server in time" if not STOP.is_set() else "stopped", rs(s))
                 continue
             if res.get("verdict") == "accepted":
-                ok, why, rec = verify_receipt(res.get("receipt"), cfg.keys, s, r["path"], r["sha"], r["blob"], now)
+                ok, why, rec = verify_receipt(res.get("receipt"), cfg.keys, s, r["path"], r["sha"], r["blob"], now, claim=claim)
                 if not ok:
                     refused[why] = refused.get(why, 0) + 1
                     out[s] = defer(s, f"receipt refused here ({why})", rs(s))
@@ -798,7 +816,7 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
             kind, flags = classify(res)
             reason = res.get("reason") if isinstance(res.get("reason"), str) else ""
             if kind == "rejected" and mode == "live" and cfg.reject == "auto":
-                ok, why, _ = verify_receipt(res.get("receipt"), cfg.keys, s, r["path"], r["sha"], r["blob"], now, verdict="rejected")
+                ok, why, _ = verify_receipt(res.get("receipt"), cfg.keys, s, r["path"], r["sha"], r["blob"], now, verdict="rejected", claim=claim)
                 if ok and reason.strip():
                     # (with its receipt: the site verifies the signature itself before it takes a rejection)
                     out[s] = {"seq": s, "outcome": "rejected", "reason": ("checking server: " + reason.strip())[:300], "receipt": res.get("receipt")}
