@@ -524,6 +524,10 @@ jobs:
           # pull request's head every ~10 minutes, not one per job and pass): off by default (each job lists them, as before);
           # the repository variable BATCH_HEADS_SHARE=1 turns it on
           BATCH_HEADS_SHARE: ${{ vars.BATCH_HEADS_SHARE || '0' }}
+          # a site claim's whole read of the open batches' heads, at most (tools/batch_lib.sh build_open_paths; variable,
+          # seconds, 60 to 3600; 0: off, each step on its own budget as before): past it the heads not read are unread,
+          # holding only the files they may hold (19 Dec: 45+ minutes before a claim's first file reached the checking server)
+          SITE_HEADS_READ_SECONDS: ${{ vars.SITE_HEADS_READ_SECONDS || '300' }}
           BATCH_BLOCKERS_FIRST: ${{ vars.BATCH_BLOCKERS_FIRST || '1' }}   # (0: blockers first off, tools/batch_pr.sh)
           # a batch landing's wait for the merger's turn, at most (tools/batch_lib.sh land_yield_capped; variable, 0: the 90 waits' cap alone, as before)
           BATCH_LAND_YIELD_CAP: ${{ vars.BATCH_LAND_YIELD_CAP || '600' }}
