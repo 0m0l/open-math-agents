@@ -195,6 +195,57 @@ class RetryRecovery(unittest.TestCase):
             subprocess.run(cmd, cwd=root, env=env, check=True, capture_output=True)
             self.assertEqual(json.loads(posted.read_text())["mergeSha"], sha)
 
+    def test_default_credit_waits_for_github_merge_confirmation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "gh").write_text(
+                '#!/bin/sh\ncase "$2" in\n'
+                '*/pulls/17) n=$(grep -c "^pull$" "$CALLS" || :); echo pull >> "$CALLS";'
+                ' sed -n "$((n + 1))p" "$PULLS";;\n'
+                '*/commits/*) echo commit >> "$CALLS"; printf "%s\\n" "$COMMIT";;\n'
+                '*/pulls/17/files) echo files >> "$CALLS";'
+                ' echo \'[{"filename":"proofs/Demo.lean","status":"modified"}]\';;\n'
+                '*) exit 97;;\nesac\n'
+            )
+            (root / "sleep").write_text('#!/bin/sh\necho "wait:$1" >> "$CALLS"\n')
+            (root / "curl").write_text(
+                '#!/bin/sh\necho post >> "$CALLS"; cp credit.json "$POSTED"\n'
+                'if jq -e \'.merged == true\' credit.json >/dev/null; then\n'
+                '  echo \'{"ok":true}\'; else echo \'{"error":"not_merged"}\'; fi\n'
+            )
+            for name in ("gh", "sleep", "curl"):
+                (root / name).chmod(0o755)
+            pulls, posted, calls, retry = (root / name for name in ("pulls", "posted", "calls", "retry"))
+            sha = "b" * 40
+            pr = dict(number=17, base={"ref": "main"}, head={"sha": "a" * 40}, merge_commit_sha=sha,
+                      user={"login": "author"}, html_url="https://github.com/owner/repo/pull/17")
+            commit = {"sha": sha, "parents": [{"sha": "c" * 40}], "commit": {"message": "Demo proof (#17)"}}
+            env = {"PATH": f"{root}:{os.environ['PATH']}", "REPO": "owner/repo",
+                   "OMA_SITE": "https://desk.invalid", "CREDIT_RETRY_FILE": str(retry), "PULLS": str(pulls),
+                   "POSTED": str(posted), "CALLS": str(calls), "COMMIT": json.dumps(commit)}
+            for values, confirmed in (([False, False, False], False), (["true"] * 3, False),
+                                      ([True], True), ([False, False, True], True)):
+                with self.subTest(values=values):
+                    pulls.write_text("".join(json.dumps({**pr, "merged": value}) + "\n" for value in values))
+                    calls.write_text("")
+                    retry.unlink(missing_ok=True)
+                    posted.unlink(missing_ok=True)
+                    result = subprocess.run(["bash", HELPER.with_name("credit.sh"), "17"], cwd=root,
+                                            env=env, capture_output=True, text=True)
+                    expected = ["pull", "wait:4"] * (len(values) - 1) + ["pull"]
+                    if confirmed:
+                        expected += ["commit", "files", "post"]
+                    self.assertEqual(calls.read_text().splitlines(), expected, result.stdout + result.stderr)
+                    if confirmed:
+                        self.assertEqual(result.returncode, 0)
+                        self.assertFalse(retry.exists())
+                        self.assertEqual(json.loads(posted.read_text())["mergeSha"], sha)
+                    else:
+                        self.assertEqual(result.returncode, 1)
+                        self.assertEqual(retry.read_text(), "17\n")
+                        self.assertFalse(posted.exists())
+
+
     def test_default_credit_needs_the_pull_requests_own_merge_commit(self):
         # Default mode (verdict.yml, backlog_pass.sh): GitHub's merged flag follows the head commit, so a pull request
         # that only reuses the head of another merged one is "merged" too. Only its own merge commit earns a credit.

@@ -624,9 +624,11 @@ def local_commits(repo, oids):
     return {oid for oid, record in zip(ordered, records, strict=True) if record == f'{oid} commit'}
 
 
-def fetch_inputs(repo, tip_refs, refs, wide=False):
+def fetch_inputs(repo, tip_refs, refs, wide=False, missed=None):
     # A pull ref can disappear between review and fetch. Git names it precisely.
     # Retry all its neighbours together once before using the bounded fallback.
+    # missed: a list the refs not fetched for any reason but a vanished ref (an HTTP error such as 429, a refs not tried
+    # by the bounded fallback) are appended to: the sole publisher lets their rows wait instead of returning them.
     for _ in range(2):
         requested = tip_refs + sorted(refs)
         if not requested:
@@ -650,16 +652,27 @@ def fetch_inputs(repo, tip_refs, refs, wide=False):
         fetch_refs(repo, tip_refs)
     # The bounded fallback: 4 single fetches (wide: 4 per BASE_WIDTH refs, so a 200-row turn with one vanished pull ref
     # does not return all but 4 of its rows).
-    for item in sorted(refs)[:max(4, -(-4 * len(refs) // BASE_WIDTH)) if wide else 4]:
+    tried = sorted(refs)[:max(4, -(-4 * len(refs) // BASE_WIDTH)) if wide else 4]
+    if missed is not None:
+        missed.extend(sorted(refs)[len(tried):])
+    for item in tried:
         try:
             fetch_refs(repo, [item])
-        except subprocess.CalledProcessError:
+        except subprocess.CalledProcessError as err:
             if (repo / '.git/shallow.lock').exists():
                 raise
+            if missed is not None and "couldn't find remote ref" not in (err.stderr or ''):
+                missed.append(item)
 
 
 FETCH_CHUNK = 16          # Refs per fetch for the sole publisher (checkout_inputs chunk=): a slow fetch costs its own.
-FETCH_CHUNK_TIMEOUTS = 2  # Chunks timing out in a row: the pass's other refs are not tried (their rows go back).
+FETCH_CHUNK_TIMEOUTS = 2  # Chunks timing out in a row: the pass's other refs are not tried (their rows wait).
+# A sole publisher row whose head or checked base was not fetched because GitHub was slow or refused (a timeout, a 429)
+# is not returned to review (a whole new review and offer, and more GitHub reads): it stays undecided, keeps its place
+# on its path (scan_candidates), and is left out of selection for FETCH_DEFER_SECONDS so the next passes try the others.
+# A row still not fetched FETCH_DEFER_LIMIT seconds after its first such miss goes back to review, as before.
+FETCH_DEFER_SECONDS = 30
+FETCH_DEFER_LIMIT = 900
 
 
 def fetch_in_chunks(repo, tip_refs, refs, size, wide=False):
@@ -668,7 +681,7 @@ def fetch_in_chunks(repo, tip_refs, refs, size, wide=False):
     absent and the caller returns them to review, as after a plain fetch failure. After FETCH_CHUNK_TIMEOUTS timeouts
     in a row the remaining chunks are skipped too. Still raised: a timeout while shallow.lock remains (the run loop
     restarts in a fresh checkout), and a timeout of the tips themselves (nothing can be prepared without main).
-    The refs not fetched because of timeouts."""
+    The refs not fetched because of timeouts or of a fetch error other than a vanished ref (fetch_inputs missed=)."""
     ordered = sorted(refs)
     parts = [ordered[start:start + size] for start in range(0, len(ordered), size)] or [[]]
     skipped, timeouts = [], 0
@@ -678,7 +691,7 @@ def fetch_in_chunks(repo, tip_refs, refs, size, wide=False):
             skipped += part
             continue
         try:
-            fetch_inputs(repo, tips, set(part), wide)
+            fetch_inputs(repo, tips, set(part), wide, missed=skipped)
             timeouts = 0
         except subprocess.TimeoutExpired:
             if (repo / '.git/shallow.lock').exists() or not part:
@@ -687,7 +700,7 @@ def fetch_in_chunks(repo, tip_refs, refs, size, wide=False):
                 fetch_refs(repo, tips)   # main's objects alone; a timeout here ends the pass, as before.
             timeouts += 1
             skipped += part
-    return skipped
+    return list(dict.fromkeys(skipped))
 
 
 def import_review_objects(repo, root, missing):
@@ -784,7 +797,7 @@ def checkout_inputs(repo, tips, candidates, root=None, wide=False, chunk=None, s
     return [row for row in candidates if row['head'] in present and row['checked_base'] in present]
 
 
-def return_to_review(root, rows):
+def return_to_review(root, rows, reason=None):
     if not rows:
         return
     for row in rows:
@@ -792,7 +805,8 @@ def return_to_review(root, rows):
     ids = ','.join(str(int(row['id'])) for row in rows)
     if store(f'SET synchronous_commit = on;\nSELECT merger_handoff.return_to_review(ARRAY[{ids}]::bigint[]);') != 't':
         raise RuntimeError('writer still owns these reviews')
-    print(f'{datetime.now(timezone.utc):%H:%M:%S} durable writer: returned {len(rows)} checked reviews', flush=True)
+    print(f'{datetime.now(timezone.utc):%H:%M:%S} durable writer: returned {len(rows)} checked reviews'
+          + (f' ({reason})' if reason else ''), flush=True)
 
 
 def scan_candidates(rows, width, blockers, deferred, presence=None, trace=None):
@@ -2194,6 +2208,7 @@ class SolePublisher:
         self.trees = TreeCache(self.repo) if tree_cache_enabled() else None  # C1d: ls-tree answers per main SHA.
         self.byte_waits = 0       # C1e: rows that waited for a later turn under the per-turn byte cap (turn_bytes).
         self.cap_waits = {}       # C1e round 1: {lane: turns in a row a unit of it waited for the cap} (goes first).
+        self.fetch_misses = {}    # Revision -> monotonic time of its first transient fetch miss (FETCH_DEFER_LIMIT).
 
     def log(self, message):
         print(f'{datetime.now(timezone.utc):%H:%M:%S} sole publisher: {message}', flush=True)
@@ -2398,7 +2413,7 @@ class SolePublisher:
         undecided = store('SELECT row_to_json(r) FROM merger_handoff.waiting() r;').splitlines()
         lanes = [row for row in map(json.loads, undecided) if row.get('lane', 'pr') != 'pr']
         rows = [row for row in waiting() if row.get('lane', 'pr') == 'pr']
-        return_to_review(self.root, rows)
+        return_to_review(self.root, rows, 'publisher-off')
         return_lane(lanes, 'publisher-off')  # The lanes plan again; their next offer finds admission closed.
         if current_plan() is None:
             self.barrier(False)  # Nothing staged, nothing undecided of the publisher's: ordinary publication resumes.
@@ -2406,9 +2421,9 @@ class SolePublisher:
         self.log(f'control off: admission closed, {len(rows)} reviews and {len(lanes)} lane rows returned; '
                  'the ordinary path resumes')
 
-    def return_rows(self, rows):
+    def return_rows(self, rows, reason=None):
         if rows:
-            return_to_review(self.root, rows)
+            return_to_review(self.root, rows, reason)
             for row in rows:
                 self.checks.pop((self.tips[MAIN] if self.tips else None, review_inputs(row)), None)
 
@@ -2444,24 +2459,45 @@ class SolePublisher:
             return []
         main = self.tips[MAIN]
         # root: heads the review checkouts already hold are copied locally (exact commits, by sha) before GitHub.
-        # chunk: a fetch timeout returns only the rows it could not bring, and the pass goes on with the others.
+        # chunk: a fetch timeout or error holds back only the rows it could not bring (they wait, FETCH_DEFER_SECONDS),
+        # and the pass goes on with the others.
         skipped = []
         fetched = checkout_inputs(self.repo, self.tips, eligible, self.root, wide=width > CHAIN_WIDTH,
                                   chunk=FETCH_CHUNK, skipped=skipped)
-        returned = [row for row in eligible if row not in fetched]
+        absent = [row for row in eligible if row not in fetched]
+        # A row whose head or checked base GitHub did not send (timeout, HTTP error): it waits, undecided, and is tried
+        # again after FETCH_DEFER_SECONDS (FETCH_DEFER_LIMIT at most). Any other absent row (its pull ref vanished, or now
+        # names another head) goes back to review as before.
+        missed, now = set(skipped), time.monotonic()
+        self.fetch_misses = {member: first for member, first in self.fetch_misses.items()
+                             if now - first < 2 * FETCH_DEFER_LIMIT}
+        waits, returned = [], []
+        for row in absent:
+            member = Revision(row['pr'], row['head'])
+            first = self.fetch_misses.setdefault(member, now)
+            if ({f"refs/pull/{row['pr']}/head", row['checked_base']} & missed
+                    and now - first < FETCH_DEFER_LIMIT):
+                waits.append(row)
+                self.deferred[member] = now + FETCH_DEFER_SECONDS
+            else:
+                returned.append(row)
+                self.fetch_misses.pop(member, None)
+        for row in fetched:
+            self.fetch_misses.pop(Revision(row['pr'], row['head']), None)
         if skipped:
             self.fetch_timeouts += 1
             self.fetch_refs_skipped += len(skipped)
             self.fetch_rows_returned += len(returned)
-            self.log(f'fetch timed out for {len(skipped)} refs: {len(returned)} of {len(eligible)} rows returned to '
-                     f'review, {len(fetched)} go on')
-        self.return_rows(returned)
+            self.log(f'fetch failed or timed out for {len(skipped)} refs: {len(waits)} of {len(eligible)} rows wait '
+                     f'{FETCH_DEFER_SECONDS}s, {len(returned)} returned to review, {len(fetched)} go on')
+        self.return_rows(returned, 'fetch-missing')
         self.checks = {key: value for key, value in self.checks.items() if key[0] == main}
         todo = [row for row in fetched if (main, review_inputs(row)) not in self.checks]
         for row, result in zip(todo, self.pool.check(main, todo), strict=True):
             if result is not None:
                 self.checks[(main, review_inputs(row))] = result
-        self.return_rows([row for row in fetched if self.checks.get((main, review_inputs(row))) is False])
+        self.return_rows([row for row in fetched if self.checks.get((main, review_inputs(row))) is False],
+                         'inputs-changed')
         return [row for row in fetched if self.checks.get((main, review_inputs(row))) is True]
 
     def land_audit_rows(self, main, rows):
@@ -2492,7 +2528,7 @@ class SolePublisher:
         for row in prs:
             if OID.fullmatch(str(row.get('head'))):
                 land_hold_mark(self.root, row)
-        self.return_rows(prs)
+        self.return_rows(prs, 'land-audit-stop')
         return_lane([row for row in rows if row.get('lane') == 'site'], 'land-audit-stop')
         if rows:
             self.log(f'{len(rows)} checking server accepts held: the land audit stop ({STOP_FILE}) is on main')
@@ -2603,7 +2639,7 @@ class SolePublisher:
         Never published as it is: select() leaves it out."""
         rows = [row for row in waiting() if row.get('filing_known') is False]
         if rows:
-            return_to_review(self.root, rows)
+            return_to_review(self.root, rows, 'unknown-filing')
             self.log(f'{len(rows)} reviews of unknown filing time given back to review (offered again with their '
                      'filing time)')
 
@@ -2775,11 +2811,19 @@ class SolePublisher:
         out = lambda row: any(id(row) in {id(r) for r in group} for group in problems.values())  # noqa: E731
         bases = {row['checked_base'] for row in batch + site}
         missing = sorted(bases - local_commits(self.repo, bases))
+        timeouts = 0
         for base in missing:
+            if timeouts >= FETCH_CHUNK_TIMEOUTS:
+                break   # GitHub is not answering: the other bases stay missing (checked-base-missing), the turn goes on.
             try:
                 fetch_refs(self.repo, [base])
+                timeouts = 0
             except subprocess.CalledProcessError:
-                pass
+                timeouts = 0
+            except subprocess.TimeoutExpired:
+                if (self.repo / '.git/shallow.lock').exists():
+                    raise
+                timeouts += 1
         present = local_commits(self.repo, bases)
         for row in batch + site:
             if row['checked_base'] not in present and not out(row):
@@ -2984,7 +3028,7 @@ class SolePublisher:
             returned, failed = [], []
             with TemporaryDirectory(dir=self.repo.parent) as directory:
                 prepared = self.chain(tips, rows, Path(directory), returned, batch, site, failed)
-            self.return_rows(returned)
+            self.return_rows(returned, 'chain-refused')
             return_lane(failed, 'unbuildable')
             if not prepared:
                 return None
@@ -3102,7 +3146,7 @@ class SolePublisher:
             current = {(member.pr, member.head) for member in eligible}
             late_prs = [row for row in prs if (row['pr'], row['head']) not in current]
             late_batch = [row for row in batch if (int(row['ref_key']), row['head']) not in current]
-            self.return_rows(late_prs)
+            self.return_rows(late_prs, 'pr-changed')
             return_lane(late_batch, 'pr-changed')
             dropped.extend(late_prs + late_batch)
             prs = [row for row in prs if row not in late_prs]
