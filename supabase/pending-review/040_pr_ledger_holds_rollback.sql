@@ -1,4 +1,4 @@
--- Rollback of 040_pr_ledger_holds.sql (revision 3). PENDING REVIEW, NOT APPLIED. Idempotent.
+-- Rollback of 040_pr_ledger_holds.sql (revision 4; also undoes revisions 1-3). PENDING REVIEW, NOT APPLIED. Idempotent.
 -- Restores the filing times 040 first reset (pr_ingest_path_040_backup: 039's own, or r7's / r8's 040's when 040 was
 -- upgraded from those), drops pr_ingest_gone, pr_ingest_ledger, the backup, pr_ingest_pr.listed_at and
 -- pr_ingest_path.absent_at, and restores 039's pr_ingest_page (5 s sweep tail), byte for byte from 039. A path

@@ -195,6 +195,14 @@ def graphql(repo, query, variables, root, budget):
         reply = json.loads(run.stdout)
     except ValueError:
         reply = {}
+    # r10 (P2): the rate limit is recorded BEFORE any error is raised, so a RATE_LIMITED answer keeps its points and
+    # resetAt (tools/pr_ledger.py writes resetAt for the workflow's wait)
+    envelope = reply.get('data') if isinstance(reply, dict) else None
+    rate = envelope.get('rateLimit') if isinstance(envelope, dict) else None
+    if isinstance(rate, dict) and type(rate.get('remaining')) is int:
+        budget.points = rate['remaining']   # read by tools/pr_ledger.py (its points reserve)
+        if isinstance(rate.get('resetAt'), str):
+            budget.reset_at = rate['resetAt']   # tools/pr_ledger.py: the workflow waits for it when over budget
     note_github(root, run.stderr)
     if not isinstance(reply, dict) or not isinstance(reply.get('errors', []), list):
         raise ValueError('invalid GraphQL response')
@@ -202,12 +210,6 @@ def graphql(repo, query, variables, root, budget):
         note_github(root, 'HTTP 429')
     if run.returncode or reply.get('errors'):
         raise RuntimeError('PR intake GraphQL read failed')
-    envelope = reply.get('data')
-    rate = envelope.get('rateLimit') if isinstance(envelope, dict) else None
-    if isinstance(rate, dict) and type(rate.get('remaining')) is int:
-        budget.points = rate['remaining']   # read by tools/pr_ledger.py (its points reserve)
-        if isinstance(rate.get('resetAt'), str):
-            budget.reset_at = rate['resetAt']   # tools/pr_ledger.py: the workflow waits for it when over budget
     data = envelope.get('repository') if isinstance(envelope, dict) else None
     if not isinstance(data, dict) or str(data.get('nameWithOwner', '')).casefold() != repo.casefold():
         raise ValueError('PR intake repository mismatch')

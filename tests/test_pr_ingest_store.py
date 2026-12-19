@@ -49,6 +49,10 @@ DO $r$ BEGIN   -- 040 (r9): no publishable watermark unless a case makes one
                AND attname = 'caught_up_sweep') THEN
         EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET from_sweep = 1, caught_up_sweep = 0';
     END IF;
+    IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('merger_handoff.pr_ingest_ledger')
+               AND attname = 'sweep_of') THEN   -- 040 r10
+        EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET sweep_of = NULL, sweep_listed_at = NULL';
+    END IF;
 END $r$;
 
 CREATE FUNCTION pg_temp.require(ok boolean, message text) RETURNS void
@@ -254,13 +258,15 @@ class IngestStoreTest(unittest.TestCase):
         # 040 (r8, review P1-9): a path new to a known PR whose previous file list was complete AND carried
         # listed_at (the ledger's own reads) is filed at greatest(createdAt, that listed_at - 120 s); otherwise
         # (a new PR, the blob mode's pages without listed_at, a PR first listed behind the watermark) at createdAt.
-        # r9: the watermark here is not publishable (no catch-up certified the sweep), so it bounds nothing.
-        # 039 filed such paths when first seen (later than the push: not conservative).
+        # r10 (P1-4): the store's watermark is the filing floor (+ 1 ms) once a sweep completed; here it is set
+        # before every listing of the case, so the listing rule shows. 039 filed such paths when first seen (later
+        # than the push: not conservative).
         if not self.with_040:
             self.skipTest('040 not applied')
         listed = '2026-12-18T12:00:00Z'
         self.check(f"""
         SELECT pg_temp.ingest({wire([pr(), pr(8, 12, [file('proofs/b.lean', 12)], listed_at=listed)])});
+        UPDATE pr_ingest_state SET through_at = '1999-12-31T23:00:00Z';   -- (older than every createdAt here)
         SELECT pg_temp.ingest({wire([pr(41, 41, [file('proofs/old.lean', 41)]),
                                      pr(head=11, files=[file(), file('proofs/late.lean', 11)]),
                                      pr(8, 13, [file('proofs/b.lean', 12), file('proofs/b2.lean', 13)],
@@ -277,25 +283,26 @@ class IngestStoreTest(unittest.TestCase):
         SELECT pg_temp.require(listed_at = '2026-12-18T12:10:00Z', 'listed_at kept') FROM pr_ingest_pr WHERE pr = 8;
         """)
 
-    def test_040_r9_files_nothing_before_a_publishable_watermark_and_refiles_a_re_added_path(self):
-        # 040 (r9, review P1-7): once the watermark is publishable (a catch-up certified the complete sweep), a PR
-        # never listed before and a path new to a listed PR are filed no earlier than it (no retroactive priority
-        # over a receipt a published claim covered); a path a complete list stopped showing is filed anew when it
-        # comes back (r8 kept its first filing: ON CONFLICT DO NOTHING)
+    def test_040_r10_p1_4_the_filing_floor_never_vanishes_and_a_tie_is_later(self):
+        # 040 (r9, review P1-7; r10, review P1-4): a PR never listed before and a path new to a listed PR are filed
+        # AFTER the store's watermark (+ 1 ms: a receipt received exactly at a claim is not outranked), and so even
+        # while no catch-up has certified the latest complete sweep (r9 dropped the floor then: caught_up_sweep <
+        # complete_sweep after every sweep, and 11:18 filings went behind an 11:20 claim); a path a complete list
+        # stopped showing is filed anew when it comes back (r8 kept its first filing: ON CONFLICT DO NOTHING)
         if not self.with_040:
             self.skipTest('040 not applied')
         listed = '2026-12-18T12:00:00Z'
         self.check(f"""
         SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12), file('proofs/r.lean', 12)],
                                         listed_at=listed)])});
-        UPDATE pr_ingest_ledger SET caught_up_sweep = 100;   -- catch-ups certified every sweep: publishable
+        UPDATE pr_ingest_ledger SET caught_up_sweep = 0;   -- the sweep is complete, no catch-up after it yet
         UPDATE pr_ingest_state SET through_at = '2026-12-18T12:30:00Z';
         SELECT pg_temp.ingest({wire([pr(41, 41, [file('proofs/old.lean', 41)]),
                                      pr(8, 13, [file('proofs/b.lean', 12), file('proofs/n.lean', 13)],
                                         listed_at='2026-12-18T12:40:00Z')])});
-        SELECT pg_temp.require(filing_at = '2026-12-18T12:30:00Z', 'a PR never listed: not before the watermark: '
+        SELECT pg_temp.require(filing_at = '2026-12-18T12:30:00.001Z', 'a PR never listed: after the watermark: '
                                || filing_at) FROM pr_ingest_path WHERE pr = 41;
-        SELECT pg_temp.require(filing_at = '2026-12-18T12:30:00Z', 'a late path: not before the watermark: '
+        SELECT pg_temp.require(filing_at = '2026-12-18T12:30:00.001Z', 'a late path: after the watermark: '
                                || filing_at) FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/n.lean';
         SELECT pg_temp.require(filing_at = '{FILED}' AND absent_at IS NULL, 'a kept path keeps its filing')
             FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/b.lean';
@@ -304,13 +311,78 @@ class IngestStoreTest(unittest.TestCase):
         UPDATE pr_ingest_state SET through_at = '2026-12-18T12:50:00Z';
         SELECT pg_temp.ingest({wire([pr(8, 14, [file('proofs/b.lean', 12), file('proofs/n.lean', 13),
                                                 file('proofs/r.lean', 14)], listed_at='2026-12-18T13:00:00Z')])});
-        SELECT pg_temp.require(filing_at = '2026-12-18T12:50:00Z' AND absent_at IS NULL,
+        SELECT pg_temp.require(filing_at = '2026-12-18T12:50:00.001Z' AND absent_at IS NULL,
                                're-added: filed anew, not its first filing: ' || filing_at)
             FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/r.lean';
         SELECT pg_temp.ingest({wire([pr(8, 15, [file('proofs/b.lean', 12)])])});   -- blob mode: no listed_at
         SELECT pg_temp.require(absent_at IS NULL, 'blob mode marks nothing absent')
             FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/r.lean';
         """)
+
+    def test_040_r10_p1_3_a_ledger_sweeps_tail_is_bounded_by_its_certified_first_page(self):
+        # r10 (review P1-3): the database's clock may run fast (scan_started is clock_timestamp()); a ledger page
+        # carries listed_at = min(runner, database) and the sweep's tail is least(scan_started, its first page's
+        # listed_at) - 120 s. A ledger page of a sweep whose first page carried none raises no watermark; a listed_at
+        # ahead of the database's clock is refused
+        if not self.with_040:
+            self.skipTest('040 not applied')
+        page = ("pr_ingest_page(jsonb_build_object('generation', (SELECT generation FROM pr_ingest_state), "
+                "'cursor', (SELECT cursor FROM pr_ingest_state), 'main', '" + oid(1) + "', 'prs', {prs}::jsonb, "
+                "'complete', {complete}, 'next_cursor', {next}{extra}))")
+        first = page.format(prs="'[]'", complete='true', next='NULL',
+                            extra=", 'listed_at', '2026-12-18T12:00:00.500Z'")
+        self.check(f"""
+        SELECT merger_handoff.pr_ingest_begin((SELECT generation FROM pr_ingest_state));
+        UPDATE pr_ingest_state SET scan_started = '2026-12-18T12:10:00Z';   -- the database's clock, 10 min fast
+        SELECT {first};
+        SELECT pg_temp.require(through_at = '2026-12-18T11:58:00Z',
+                               'least(scan_started, first listed_at) - 120 s: ' || through_at) FROM pr_ingest_state;
+        """)
+        blob_first = page.format(prs=wire([pr()]).replace('::jsonb', ''), complete='false', next="'c1'", extra='')
+        ledger_next = page.format(prs="'[]'", complete='true', next='NULL',
+                                  extra=", 'listed_at', '2026-12-18T13:00:00Z'")
+        self.check(f"""
+        SELECT merger_handoff.pr_ingest_begin((SELECT generation FROM pr_ingest_state));
+        UPDATE pr_ingest_state SET scan_started = '2026-12-18T12:10:00Z';
+        SELECT {blob_first};
+        UPDATE pr_ingest_state SET through_at = '2026-12-18T09:00:00Z';
+        SELECT {ledger_next};
+        SELECT pg_temp.require(through_at = '2026-12-18T09:00:00Z' AND complete_sweep = sweep,
+                               'a ledger page of a sweep begun without listed_at: no watermark: ' || through_at)
+            FROM pr_ingest_state;
+        """)
+        future = page.format(prs="'[]'", complete='true', next='NULL',
+                             extra=", 'listed_at', (clock_timestamp() + interval '1 minute')::text")
+        result = subprocess.run(PSQL, input=FIXTURE + f"""
+        SELECT merger_handoff.pr_ingest_begin((SELECT generation FROM pr_ingest_state));
+        SELECT {future};
+        ROLLBACK;""", text=True, capture_output=True, env=database_environment(), timeout=30)
+        self.assertIn('invalid intake page listed_at', result.stderr)
+
+    def test_040_r10_p1_7_a_released_pr_listed_again_is_filed_anew(self):
+        # r10 (review P1-7): an operator released closed PR 8; it is listed open again (reopened): every path is
+        # filed anew at the floor, not at its old filing
+        if not self.with_040:
+            self.skipTest('040 not applied')
+        self.check(f"""
+        SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:00:00Z')])});
+        INSERT INTO pr_ingest_gone (pr, observed_at, state, checked_at, released_at)
+            SELECT pr, observed_at, 'CLOSED', now(), now() FROM pr_ingest_pr WHERE pr = 8;
+        UPDATE pr_ingest_state SET through_at = '2026-12-18T12:30:00Z';
+        SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:40:00Z')])});
+        SELECT pg_temp.require(filing_at = '2026-12-18T12:30:00.001Z', 'reopened after a release: filed anew: '
+                               || filing_at) FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/b.lean';
+        """)
+
+    def test_040_r10_p2_merged_needs_a_merge_commit(self):
+        if not self.with_040:
+            self.skipTest('040 not applied')
+        result = subprocess.run(PSQL, input=FIXTURE + f"""
+        SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)])])});
+        INSERT INTO pr_ingest_gone (pr, observed_at, state, merged_at, checked_at)
+            SELECT pr, observed_at, 'MERGED', now(), now() FROM pr_ingest_pr WHERE pr = 8;
+        ROLLBACK;""", text=True, capture_output=True, env=database_environment(), timeout=30)
+        self.assertIn('pr_ingest_gone_merge_oid', result.stderr)
 
     def test_ledger_leaves_the_publisher_untouched(self):
         # Blockers 3, 4, 6, 10, 11: nothing of 035 (review, review_file, offer, eligible, the publisher
