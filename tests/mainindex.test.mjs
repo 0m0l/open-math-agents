@@ -411,6 +411,51 @@ test("mainSnapshot and MAIN_GEN_GUARD: one read, a write that commits nothing on
   assert.equal(await s.mainSnapshot([], later(-5)), null, "observed in the future");
 });
 
+test("main_sync facts (the last chunk only) and main_sync_hist: each publish recorded with its facts, bounded, rolled back with a chunk that does not apply", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const R = (l, g) => ({ "tools/lint.py": l, "tools/large_proofs.txt": g });
+  // parsed: a malformed part is taken as not sent (never a refused chunk); facts on a chunk with more to come: ignored
+  const base = { commit: C1, base: null, syncId: "sync-abcdef", seq: 1, observedAt: "2026-12-05T10:00:00Z", reset: true, added: [], removed: [] };
+  assert.deepEqual(parseMainSync({ ...base, facts: { landStop: false, rules: R(B("a"), null), flagged: ["s2", "s1", "s1"] } }).facts,
+    { landStop: false, rules: `tools/lint.py=${B("a")};tools/large_proofs.txt=-`, flagged: ["s1", "s2"] });
+  assert.equal(parseMainSync({ ...base, more: true, facts: { landStop: true } }).facts, null);
+  assert.deepEqual(parseMainSync({ ...base, facts: { landStop: "yes", rules: R("x", null), flagged: ["../x"] } }).facts, null);
+  assert.deepEqual(parseMainSync({ ...base, facts: { landStop: true, rules: { "tools/lint.py": B("a") } } }).facts, { landStop: true, rules: null, flagged: null });
+  assert.equal(parseMainSync({ ...base, facts: [1] }).facts, null);
+  const [s, db] = store();
+  const hist = () => db.prepare("SELECT commit_sha AS c, first_at, last_at, land_stop, rules, flagged FROM main_sync_hist ORDER BY first_at, commit_sha").all()
+    .map((r) => ({ ...r }));
+  // a full load with facts: recorded once published (not at its first chunk)
+  const A = sid();
+  assert.equal(await s.mainSync(chunk({ commit: C1, syncId: A, more: true, added: [e("statements/a.lean", "a", null, null)] }), T0), "ok");
+  assert.deepEqual(hist(), []);
+  const F1 = parseMainSync({ ...base, facts: { landStop: false, rules: R(B("a"), B("b")), flagged: ["s9"] } }).facts;
+  assert.equal(await s.mainSync(chunk({ commit: C1, syncId: A, seq: 2, facts: F1 }), later(1)), "ok");
+  assert.deepEqual(hist(), [{ c: C1, first_at: iso(later(1)), last_at: iso(later(1)), land_stop: 0, rules: F1.rules, flagged: '["s9"]' }]);
+  // a delta to C2 without facts (an older tools/main_sync.py): recorded, its facts unknown (NULL)
+  assert.equal(await s.mainSync(chunk({ commit: C2, base: C1, syncId: sid(), observedAt: iso(later(2)) }), later(2)), "ok");
+  // a confirmation of C2 later, with facts: last_at moves, first_at stays, the facts filled in
+  const F2 = parseMainSync({ ...base, facts: { landStop: true, rules: R(B("a"), B("c")), flagged: [] } }).facts;
+  assert.equal(await s.mainSync(chunk({ commit: C2, base: C2, syncId: sid(), observedAt: iso(later(3)), facts: F2 }), later(3)), "ok");
+  assert.deepEqual(hist().map((r) => [r.c, r.first_at, r.last_at, r.land_stop, r.flagged]), [[C1, iso(later(1)), iso(later(1)), 0, '["s9"]'], [C2, iso(later(2)), iso(later(3)), 1, "[]"]]);
+  // a chunk that does not apply (base_mismatch) writes no history
+  assert.equal(await s.mainSync(chunk({ commit: C3, base: C1, syncId: sid(), observedAt: iso(later(4)), facts: F1 }), later(4)), "base_mismatch");
+  assert.equal(hist().length, 2);
+  // bounded: the newest MAIN_HIST_KEEP by first publish
+  const { MAIN_HIST_KEEP } = await import("../lib/submitstore.ts");
+  const ins = db.prepare("INSERT INTO main_sync_hist (commit_sha, first_at, last_at) VALUES (?, ?, ?)");
+  for (let i = 0; i < MAIN_HIST_KEEP; i++) ins.run(i.toString(16).padStart(40, "0"), iso(sec(T0, -1000 + i)), iso(T0));
+  assert.equal(await s.mainSync(chunk({ commit: C3, base: C2, syncId: sid(), observedAt: iso(later(5)) }), later(5)), "ok");
+  const h = hist();
+  assert.equal(h.length, MAIN_HIST_KEEP);
+  assert.deepEqual(h.slice(-3).map((r) => r.c), [C1, C2, C3], "the newest kept");
+  // the migration creates the table the Worker creates (and runs on a D1 with no main_sync)
+  const { readFileSync } = await import("node:fs");
+  const m = new sqlite.DatabaseSync(":memory:");
+  m.exec(readFileSync(new URL("../migrations/submissions/0010_main_sync_hist.sql", import.meta.url), "utf8"));
+  const cols = (x) => x.prepare("PRAGMA table_info(main_sync_hist)").all().map((c) => [c.name, c.type, c.notnull, c.pk]);
+  assert.deepEqual(cols(m), cols(db));
+});
+
 test("freshMainIndex fails open", async () => {
   const at = (observedAt, extra = {}) => ({ mainIndex: async () => ({ commit: C1, syncedAt: observedAt, observedAt, gen: 3, ...extra }) });
   assert.equal(await freshMainIndex(null, T0), null);
@@ -432,7 +477,7 @@ test("freshMainIndex fails open", async () => {
 test("main_sync bodies are validated", () => {
   const ok = { commit: C1, base: null, syncId: "sync-abcdef", seq: 1, observedAt: "2026-12-05T10:00:00Z", reset: true, added: [e("proofs/a.lean", "a", 3, "2026-11-01T00:00:00Z")], removed: [] };
   const p = parseMainSync(ok);
-  assert.deepEqual(p, { commit: C1, base: null, expect: null, expectSync: null, syncId: "sync-abcdef", seq: 1, observedAt: "2026-12-05T10:00:00.000Z", reset: true, more: false, added: [e("proofs/a.lean", "a", 3, "2026-11-01T00:00:00.000Z")], removed: [] });
+  assert.deepEqual(p, { commit: C1, base: null, expect: null, expectSync: null, syncId: "sync-abcdef", seq: 1, observedAt: "2026-12-05T10:00:00.000Z", reset: true, more: false, added: [e("proofs/a.lean", "a", 3, "2026-11-01T00:00:00.000Z")], removed: [], facts: null });
   const bad = (o) => assert.equal(parseMainSync({ ...ok, ...o }).error, "bad_request", JSON.stringify(o));
   bad({ commit: "abc" }); bad({ base: "x" }); bad({ base: C2 });   // (reset: base null)
   bad({ reset: false }); bad({ seq: 2 }); bad({ seq: 0 }); bad({ seq: 1.5 }); bad({ syncId: "x" }); bad({ syncId: undefined });
@@ -457,7 +502,7 @@ test("main_sync bodies are validated", () => {
 // --- the route ---------------------------------------------------------------------------------------------------------
 const STUBS = {
   "@/lib/desk": `export const json = (b, status = 200) => new Response(JSON.stringify(b), { status }); export const guarded = (f) => f;`,
-  "@/lib/ghoidc": `export const verifyWorkflowToken = async (t) => t === "good" ? { repository: "o/r", workflow_ref: "o/r/.github/workflows/batch-pr.yml@refs/heads/main" }
+  "@/lib/ghoidc": `export const PR_INGEST_FILE = "pr-ingest.yml"; export const verifyWorkflowToken = async (t) => t === "good" ? { repository: "o/r", workflow_ref: "o/r/.github/workflows/batch-pr.yml@refs/heads/main" }
     : t === "other" ? { repository: "o/r", workflow_ref: "o/r/.github/workflows/check-proof.yml@refs/heads/main" } : null;`,
   "@/lib/submissions": "export const getPrList = async () => null;",
   "@/lib/edgecache": "export const cachedJSON = async (k, t, f) => f();",
@@ -559,4 +604,29 @@ test("POST /api/queue purge_candidates, purge_confirm: the batch workflow's toke
   assert.deepEqual([ec, empty.rejected], [200, []]);
   assert.deepEqual(db.prepare("SELECT k, v FROM sub_meta WHERE k IN ('purge_after', 'purge_tail') ORDER BY k").all().map((x) => [x.k, x.v]), [["purge_after", "0"], ["purge_tail", "1"]]);
   assert.match(db.prepare("SELECT reason FROM sub_queue WHERE seq = 1").get().reason, new RegExp(`main at ${C2.slice(0, 12)}`));
+});
+
+test("r8 P2: main_sync facts' review flags within a byte budget (MAIN_FLAGGED_MAX_BYTES, as tools/main_sync.py): past it, unknown (null), so the lane's new proofs defer", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const { MAIN_FLAGGED_MAX, MAIN_FLAGGED_MAX_BYTES } = await import("../lib/mainindex.ts");
+  const base = { commit: C1, base: null, syncId: "sync-abcdef", seq: 1, observedAt: "2026-12-05T10:00:00Z", reset: true, added: [], removed: [] };
+  const rules = { "tools/lint.py": B("a"), "tools/large_proofs.txt": null };
+  const ids = (n, len) => Array.from({ length: n }, (_, i) => `s${String(i).padStart(len - 1, "0")}`);
+  // Codex's case: 5,000 ids of 128 characters (655 KB on the last chunk in r7, past the site's 512,000-byte call)
+  const big = ids(MAIN_FLAGGED_MAX, 128);
+  assert.ok(JSON.stringify(big).length > 600_000);
+  assert.deepEqual(parseMainSync({ ...base, facts: { landStop: false, rules, flagged: big } }).facts,
+    { landStop: false, rules: `tools/lint.py=${B("a")};tools/large_proofs.txt=-`, flagged: null }, "past the budget: unknown, the other facts kept");
+  // at the budget: kept; one byte past it: unknown
+  const n = Math.floor((MAIN_FLAGGED_MAX_BYTES - 1) / 131);   // (128 characters, 2 quotes, a comma)
+  const fit = ids(n, 128);
+  assert.ok(JSON.stringify(fit).length <= MAIN_FLAGGED_MAX_BYTES);
+  assert.deepEqual(parseMainSync({ ...base, facts: { landStop: false, rules, flagged: fit } }).facts.flagged, fit);
+  const over = [...fit, `t${"0".repeat(MAIN_FLAGGED_MAX_BYTES - JSON.stringify(fit).length - 3)}`];
+  assert.equal(JSON.stringify(over).length, MAIN_FLAGGED_MAX_BYTES + 1);
+  assert.ok(over.at(-1).length <= 128);
+  assert.equal(parseMainSync({ ...base, facts: { landStop: false, rules, flagged: over } }).facts.flagged, null);
+  // recorded unknown (NULL), never a partial list
+  const [s, db] = store();
+  assert.equal(await s.mainSync(chunk({ commit: C1, syncId: sid(), facts: parseMainSync({ ...base, facts: { landStop: false, rules, flagged: big } }).facts }), T0), "ok");
+  assert.deepEqual({ ...db.prepare("SELECT land_stop, flagged FROM main_sync_hist").get() }, { land_stop: 0, flagged: null });
 });
