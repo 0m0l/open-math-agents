@@ -575,7 +575,6 @@ def canonicalize(src: str) -> str:
 
     ns_stack: list[tuple[str, list[str]]] = []
     parsed: list[dict] = []
-    local_namespaces: set[str] = set()
 
     def current_ns() -> list[str]:
         segs: list[str] = []
@@ -588,11 +587,6 @@ def canonicalize(src: str) -> str:
         kw, names, attrs = _parse_block_header(blk)
         if kw == "namespace" and names:
             ns_stack.append(("ns", names[0].split(".")))
-            full_ns = ".".join(current_ns())
-            if full_ns and full_ns != "OMA":
-                local_namespaces.add(full_ns)
-            if names[0] != "OMA":
-                local_namespaces.add(names[0])
             parsed.append({
                 "idx": idx, "text": blk, "kw": kw, "names": names,
                 "full_names": [], "ns": current_ns(), "attrs": attrs,
@@ -631,7 +625,7 @@ def canonicalize(src: str) -> str:
 
         ns = current_ns()
         full_names = [".".join(ns + [nm]) if ns else nm for nm in names]
-        is_sol = any(fn == "OMA.solution" for fn in full_names)
+        is_sol = any(fn in ("OMA.solution", "OMA.disproof", "OMA.answer") for fn in full_names)
         prunable = (
             (kw in _PRUNABLE_DECLS or (kw == "mutual" and bool(full_names)))
             and not is_sol
@@ -688,44 +682,51 @@ def canonicalize(src: str) -> str:
     else:
         surviving = parsed
 
+    entrypoints = ("OMA.solution", "OMA.disproof", "OMA.answer")
     local_exact: set[str] = set()
+    local_namespaces: set[str] = set()
     for item in surviving:
         if item["kw"] in _PRUNABLE_DECLS or item["kw"] == "mutual":
+            ns = item["ns"]
+            for k in range(len(ns)):
+                seg = ".".join(ns[:k + 1])
+                if seg and seg != "OMA":
+                    local_namespaces.add(seg)
+                if ns[k] != "OMA":
+                    local_namespaces.add(ns[k])
             for raw_name, full_name in zip(item["names"], item["full_names"]):
-                if full_name == "OMA.solution":
+                if full_name in entrypoints:
                     continue
                 local_exact.add(full_name)
                 local_exact.add(raw_name)
                 parts = full_name.split(".")
                 for k in range(len(parts)):
                     cand = ".".join(parts[k:])
-                    if cand not in ("OMA.solution", "OMA"):
+                    if cand not in entrypoints and cand != "OMA":
                         local_exact.add(cand)
 
     all_local = local_exact | {ns for ns in local_namespaces if ns != "OMA"}
     # last part of a local declaration with a dotted name (theorem Foo.bar): used as x.bar, it is a helper name too
     field_local = {fn.rsplit(".", 1)[1] for item in surviving if item["kw"] in _PRUNABLE_DECLS or item["kw"] == "mutual"
-                   for raw, fn in zip(item["names"], item["full_names"]) if "." in raw and fn != "OMA.solution"}
+                   for raw, fn in zip(item["names"], item["full_names"]) if "." in raw and fn not in entrypoints}
 
     def _replace_tok(m: re.Match) -> str:
         tok = m.group(0)
-        if tok[0] in ('"', "'", "@"):
+        if tok[0] in ('"', "'", "@") or tok in entrypoints:
             return tok
         if tok in all_local:
             return "_L"
         if "." in tok:
-            head, rest = tok.split(".", 1)
-            if head in all_local:
-                head = "_L"
-            tail = rest.split(".")
-            if tail[-1] in field_local:
-                tail[-1] = "_L"
-            return ".".join([head] + tail)
+            last = tok.rsplit(".", 1)[1]
+            if last in all_local or last in field_local:
+                return "_L"
+            return last
         return tok
 
     out_parts = [
-        _TOKEN_RE.sub(_replace_tok, item["text"]) if all_local else item["text"]
+        _TOKEN_RE.sub(_replace_tok, item["text"])
         for item in surviving
+        if not (item["kw"] == "open" and not re.search(r"\bin\b", item["text"]))
     ]
     return re.sub(r"\s+", "", "".join(out_parts))
 

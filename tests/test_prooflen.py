@@ -300,7 +300,7 @@ end OMA.P3
 theorem OMA.solution (F : Fin 3 → Nat) : F 0 = F 0 + 0 := OMA.P3.main F
 """
         canon = prooflen.canonicalize(base)
-        for kept in ("n≠17", "Nat.add_assoc", "Fin_→Nat".replace("_", "r")):
+        for kept in ("n≠17", "add_assoc", "Fin_→Nat".replace("_", "r")):
             self.assertIn(kept, canon)
 
     def test_header_preservation(self):
@@ -343,6 +343,57 @@ theorem OMA.solution : True := trivial
             self.assertEqual(ok.returncode, 0)
             self.assertEqual(bad.returncode, 1)
             self.assertIn("-- Credit: @alice", bad.stderr)
+
+
+    def test_empty_mathlib_namespace_does_not_shrink_qualifiers(self):
+        base = (
+            "import Mathlib\n"
+            "theorem OMA.solution (s : Finset Nat) : s.card = s.card := by\n"
+            "  have h1 := Finset.card_empty (α := Nat)\n"
+            "  have h2 := Finset.card_empty (α := Nat)\n"
+            "  have h3 := Finset.card_empty (α := Nat)\n"
+            "  rfl\n"
+        )
+        gamed = "namespace Finset\nend Finset\n" + base
+        self.assertGreaterEqual(len(prooflen.canonicalize(gamed)), len(prooflen.canonicalize(base)))
+        self.assertFalse(prooflen.shorter(len(prooflen.canonicalize(base)), len(prooflen.canonicalize(gamed))))
+
+    def test_open_and_prefix_stripping_is_not_shorter(self):
+        base = (
+            "import Mathlib\n"
+            "theorem OMA.solution (n : Nat) : n + 0 = n := by\n"
+            "  have h1 := Nat.add_comm n 0\n"
+            "  have h2 := Nat.add_zero n\n"
+            "  have h3 := Finset.card_empty (α := Nat)\n"
+            "  have h4 := Finset.sum_empty (f := fun _ : Nat => 0)\n"
+            "  exact h2\n"
+        )
+        gamed = (
+            "import Mathlib\n"
+            "open Nat Finset\n"
+            "theorem OMA.solution (n : Nat) : n + 0 = n := by\n"
+            "  have h1 := add_comm n 0\n"
+            "  have h2 := add_zero n\n"
+            "  have h3 := card_empty (α := Nat)\n"
+            "  have h4 := sum_empty (f := fun _ : Nat => 0)\n"
+            "  exact h2\n"
+        )
+        self.assertEqual(prooflen.canonicalize(base), prooflen.canonicalize(gamed))
+        self.assertFalse(prooflen.shorter(len(prooflen.canonicalize(base)), len(prooflen.canonicalize(gamed))))
+
+    def test_disproof_prunes_dead_code_and_preserves_entrypoint(self):
+        old_src = (
+            "import Mathlib\n"
+            "private def unused_helper : Nat := 123456789012345678901234567890\n"
+            "theorem OMA.disproof : ¬ False := id\n"
+        )
+        new_src = (
+            "import Mathlib\n"
+            "theorem OMA.disproof : ¬ False := id\n"
+        )
+        self.assertIn("OMA.disproof", prooflen.canonicalize(new_src))
+        self.assertEqual(prooflen.canonicalize(old_src), prooflen.canonicalize(new_src))
+        self.assertFalse(prooflen.shorter(len(prooflen.canonicalize(old_src)), len(prooflen.canonicalize(new_src))))
 
 
 if __name__ == "__main__":
