@@ -45,14 +45,14 @@ lemma core (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (m : ℕ) 
   let f : Finset (AffineSubspace ℝ ℝ²) → ℤ :=
     fun L' => (m : ℤ) * (L'.card : ℤ) - (T.card : ℤ) * ((V L').card : ℤ)
   obtain ⟨Ls, hLs, hmax⟩ := exists_max_image G.powerset f
-    ⟨G, mem_powerset.mpr (Finset.Subset.refl _)⟩
-  rw [mem_powerset] at hLs
+    ⟨G, Finset.mem_powerset.mpr le_rfl⟩
+  rw [Finset.mem_powerset] at hLs
   refine ⟨Ls, hLs, ?_, ?_⟩
   · have h1 : (m : ℤ) * (G.card : ℤ) - (T.card : ℤ) * ((V G).card : ℤ)
         ≤ (m : ℤ) * (Ls.card : ℤ) - (T.card : ℤ) * ((V Ls).card : ℤ) :=
-      hmax G (mem_powerset.mpr (Finset.Subset.refl _))
+      hmax G (Finset.mem_powerset.mpr le_rfl)
     have hV' : ((V G).card : ℤ) ≤ (T.card : ℤ) := by
-      exact_mod_cast card_le_card (filter_subset _ _)
+      exact_mod_cast Finset.card_le_card (filter_subset _ _)
     have a : (T.card : ℤ) * ((V G).card : ℤ) ≤ (T.card : ℤ) * (T.card : ℤ) :=
       mul_le_mul_of_nonneg_left hV' (cast_nonneg _)
     have b : (0 : ℤ) ≤ (T.card : ℤ) * ((V Ls).card : ℤ) := by positivity
@@ -64,7 +64,7 @@ lemma core (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (m : ℕ) 
     have h2 : (m : ℤ) * ((Ls.filter (fun L => ¬ p ∈ L)).card : ℤ)
         - (T.card : ℤ) * ((V (Ls.filter (fun L => ¬ p ∈ L))).card : ℤ)
         ≤ (m : ℤ) * (Ls.card : ℤ) - (T.card : ℤ) * ((V Ls).card : ℤ) :=
-      hmax _ (mem_powerset.mpr ((filter_subset _ _).trans hLs))
+      hmax _ (Finset.mem_powerset.mpr ((filter_subset _ _).trans hLs))
     have hVsub : V (Ls.filter (fun L => ¬ p ∈ L)) ⊆ (V Ls).erase p := by
       intro q hq
       obtain ⟨hqT, L, hL, hqL⟩ := mem_filter.mp hq
@@ -73,7 +73,7 @@ lemma core (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (m : ℕ) 
       rintro rfl
       exact hpL hqL
     have hVc : (V (Ls.filter (fun L => ¬ p ∈ L))).card + 1 ≤ (V Ls).card := by
-      have h3 := card_le_card hVsub
+      have h3 := Finset.card_le_card hVsub
       rw [card_erase_of_mem hpV] at h3
       have h4 : 0 < (V Ls).card := card_pos.mpr ⟨p, hpV⟩
       omega
@@ -126,7 +126,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R10.H1 := by
       obtain ⟨hqT, hqL⟩ := mem_filter.mp hq
       exact mem_image.mpr ⟨(a, q), mem_product.mpr ⟨haB, hqT⟩,
         line_through hL' haL hqL (Ne.symm hqa)⟩
-    exact (card_le_card hsub).trans (card_image_le.trans (by rw [card_product]))
+    exact (Finset.card_le_card hsub).trans (card_image_le.trans (by rw [card_product]))
   let G := hfin.toFinset \ LB
   have hG : hfin.toFinset.card ≤ G.card + LB.card := by
     have h1 : hfin.toFinset ⊆ G ∪ LB := by
@@ -134,7 +134,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R10.H1 := by
       by_cases h : L ∈ LB
       · exact mem_union_right _ h
       · exact mem_union_left _ (mem_sdiff.mpr ⟨hL, h⟩)
-    exact (card_le_card h1).trans (card_union_le _ _)
+    exact (Finset.card_le_card h1).trans (card_union_le _ _)
   obtain ⟨A', hA'G, hA'size, hA'deg⟩ := core T G (4 * s)
   have hsB : 4 * s * B.card ≤ T.card := by
     by_contra hcon
