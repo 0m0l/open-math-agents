@@ -26,6 +26,10 @@ cat > "$fx/bin/gh" <<EOF
 #!/usr/bin/env bash
 if [[ " \$* " == *" search/issues "* ]]; then u=-; for a in "\$@"; do [[ \$a == *"updated:>="* ]] && u=\${a##*updated:>=}; done
   echo "x \$u" >> "$fx/searches"; [[ -e "$fx/search_sleep" ]] && sleep 1   # (the search's updated:>= bound recorded)
+  # (\$fx/listfail: every listing's first search fails, from the third search on; the searches of the batches updated
+  # since a list, updated:>=, still answer)
+  [[ -e "$fx/listfail" && \$u == - ]] && (( \$(wc -l < "$fx/searches") > 2 )) && { echo "HTTP 403: secondary rate limit (test)" >&2; exit 1; }
+  [[ -e "$fx/searchfail" ]] && { echo "HTTP 403: secondary rate limit (test)" >&2; exit 1; }
   f="$fx/search.json"; [[ -e "$fx/search2.json" ]] && (( \$(wc -l < "$fx/searches") > 2 )) && f="$fx/search2.json"   # (from the third search)
   jq -r "\${!#}" "\$f"; exit \$?; fi
 echo "unexpected gh \$*" >&2; exit 1
@@ -109,6 +113,34 @@ read -r _ at1 _ < <(sed -n 1p "$fx/given"); want=$(date -u -d "@$(( at1 - 120 ))
 k=$(calls); ups=$(sed -n '3,$p' "$fx/searches" | awk '{print $2}' | sort -u)
 (( RC == 0 && k >= 3 )) && [[ $ups == "$want" ]] || fail "the kept list searched from its own time ($want): $k claims, bounds $(echo $ups)"
 rm -f "$fx/search2.json"; echo "0 2" > "$fx/mode"
+# 1c. (19 Dec: GitHub's git slow, no shared list for an hour, every lane claim handed its files back, "the open batches
+# could not be read (filing order)") no shared list can be had (every listing fails) and the kept list is over
+# SITE_LANE_LIST_KEEP_MINUTES old (0 here): the kept list brought up to date (the search of the batches updated since
+# its own time) while under SITE_LANE_LIST_KEEP_MAX_MINUTES, and handed to the claims; SITE_LANE_LIST_KEEP_MAX_MINUTES=0:
+# not, and no claim
+echo "4 0" > "$fx/mode"; touch "$fx/listfail"
+lane env SITE_LANE_SECONDS=3 SITE_LANE_LIST_KEEP_MINUTES=0
+k=$(calls)
+(( RC == 0 && k >= 2 )) || fail "the kept list past its hour: $k claims"
+grep -q "the open batches: no shared list could be had: 1, the list kept from .* min old) brought up to date" "$fx/err" ||
+  fail "the kept list past its hour: no log line: $(grep 'open batches' "$fx/err" | tail -3)"
+[[ $(sed -n 2p "$fx/given") == *"7 bob 2026-11-01T00:00:00Z"*"proofs/x.lean"* ]] || fail "the kept list past its hour, handed over: $(sed -n 2p "$fx/given")"
+lane env SITE_LANE_SECONDS=3 SITE_LANE_LIST_KEEP_MINUTES=0 SITE_LANE_LIST_KEEP_MAX_MINUTES=0
+(( RC == 0 && $(calls) == 1 )) || fail "SITE_LANE_LIST_KEEP_MAX_MINUTES=0: $(calls) claims (want 1: none once the list is gone)"
+grep -q "the open batches could not all be listed: no claim until they are" "$fx/err" || fail "SITE_LANE_LIST_KEEP_MAX_MINUTES=0: $(grep 'open batches' "$fx/err" | tail -2)"
+rm -f "$fx/listfail"
+# 1d. No list at all (every search fails): no claim (a claim would only hand its files back), the lane looks again;
+# SITE_LANE_CLAIM_WITHOUT_LIST=1: as before, the claim lists them itself
+echo "0 2" > "$fx/mode"; touch "$fx/searchfail"
+lane env SITE_LANE_SECONDS=3
+(( RC == 0 && $(calls) == 0 )) || fail "no list: rc $RC, $(calls) claims (want none)"
+grep -q "the open batches could not all be listed: no claim until they are (a claim would hand its files back)" "$fx/err" ||
+  fail "no list: $(grep 'open batches' "$fx/err" | tail -2)"
+[[ $(why) == time ]] || fail "no list: why the lane stopped: $(why)"
+lane env SITE_LANE_SECONDS=2 SITE_LANE_CLAIM_WITHOUT_LIST=1
+(( RC == 0 && $(calls) >= 1 )) && grep -q "the claim lists them itself" "$fx/err" || fail "SITE_LANE_CLAIM_WITHOUT_LIST=1: $(calls) claims"
+[[ $(sed -n 1p "$fx/given") == *" none "* ]] || fail "SITE_LANE_CLAIM_WITHOUT_LIST=1: a list handed over: $(sed -n 1p "$fx/given")"
+rm -f "$fx/searchfail"
 
 # 2. A short queue: nothing claimed; the lane looks again, then stops once it has stayed short for the idle limit.
 echo '{"queued": 10}' > "$MOCK_SITE/counts.json"
