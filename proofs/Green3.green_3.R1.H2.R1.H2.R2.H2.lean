@@ -22,22 +22,18 @@ theorem hinge (a : ℝ) (ha : 0 ≤ a) :
       simpa using (hasDerivAt_neg x).exp
     have h2 : HasDerivAt (fun u : ℝ => u - a + 1) 1 x := by
       simpa using ((hasDerivAt_id x).sub_const a).add_const 1
-    have h3 : HasDerivAt (fun u : ℝ => -(exp (-u) * (u - a + 1)))
-        (-(-exp (-x) * (x - a + 1) + exp (-x) * 1)) x := (h1.mul h2).neg
     have e : exp (-x) * (x - a) = -(-exp (-x) * (x - a + 1) + exp (-x) * 1) := by ring
     rw [e]
-    exact h3
+    exact ((h1.mul h2).neg)
   have htend : Tendsto (fun u : ℝ => -(exp (-u) * (u - a + 1))) atTop (𝓝 0) := by
     have t1 := tendsto_pow_mul_exp_neg_atTop_nhds_zero 1
     have t0 := tendsto_pow_mul_exp_neg_atTop_nhds_zero 0
-    have t2 : Tendsto (fun u : ℝ => -(u ^ 1 * exp (-u) + (1 - a) * (u ^ 0 * exp (-u))))
-        atTop (𝓝 (-(0 + (1 - a) * 0))) := (t1.add (t0.const_mul (1 - a))).neg
     have e : (fun u : ℝ => -(exp (-u) * (u - a + 1))) =
         fun u : ℝ => -(u ^ 1 * exp (-u) + (1 - a) * (u ^ 0 * exp (-u))) := by
       funext u
       ring
     rw [e]
-    simpa using t2
+    simpa using ((t1.add (t0.const_mul (1 - a))).neg)
   have hint : IntegrableOn (fun u : ℝ => exp (-u) * (u - a)) (Ioi a) :=
     integrableOn_Ioi_deriv_of_nonneg' hderiv
       (fun x hx => mul_nonneg (exp_pos _).le (by linarith [hx.out])) htend

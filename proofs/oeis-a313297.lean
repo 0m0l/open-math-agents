@@ -16,7 +16,7 @@ open Finset PowerSeries OMA.S_oeis_a313297
 
 private abbrev Vertex := ℤ × ℤ × Fin 12
 
-private def siteParams : Fin 12 → ℤ × ℤ × ℤ
+private def q0 : Fin 12 → ℤ × ℤ × ℤ
   | ⟨0, _⟩ => (0, 0, 0)
   | ⟨1, _⟩ => (11, 7, 6)
   | ⟨2, _⟩ => (10, 6, 5)
@@ -32,23 +32,23 @@ private def siteParams : Fin 12 → ℤ × ℤ × ℤ
 
 private def absI (z : ℤ) : ℤ := max z (-z)
 
-private def fdist (v : Vertex) : ℤ :=
+private def q3 (v : Vertex) : ℤ :=
   let (x, y, s) := v
-  let (c0, c1, c2) := siteParams s
+  let (c0, c1, c2) := q0 s
   max (absI (12 * y + c0)) (max (absI (x + 8 * y + c1)) (absI (-x + 7 * y + c2)))
 
-private lemma fdist_nonneg (v : Vertex) : 0 ≤ fdist v := by
+private lemma fdist_nonneg (v : Vertex) : 0 ≤ q3 v := by
   rcases v with ⟨x, y, s⟩
-  dsimp only [fdist, absI]; omega
+  dsimp only [q3, absI]; omega
 
-private lemma fdist_v0 : fdist v0 = 0 := by
+private lemma fdist_v0 : q3 v0 = 0 := by
   decide
 
-private lemma fdist_zero_iff (v : Vertex) : fdist v ≤ 0 ↔ v = v0 := by
+private lemma fdist_zero_iff (v : Vertex) : q3 v ≤ 0 ↔ v = v0 := by
   constructor
   · rcases v with ⟨x, y, s⟩
     intro h
-    fin_cases s <;> simp only [fdist, absI, siteParams, max_le_iff] at h
+    fin_cases s <;> simp only [q3, absI, q0, max_le_iff] at h
     all_goals first
       | omega
       | (have hx : x = 0 := by omega
@@ -59,8 +59,8 @@ private lemma fdist_zero_iff (v : Vertex) : fdist v ≤ 0 ↔ v = v0 := by
 
 private lemma edge_lip :
     ∀ e ∈ OMA.S_oeis_a313297.E,
-      let (c0, c1, c2) := siteParams e.1
-      let (d0, d1, d2) := siteParams e.2.1
+      let (c0, c1, c2) := q0 e.1
+      let (d0, d1, d2) := q0 e.2.1
       let dx := e.2.2.1
       let dy := e.2.2.2;
       -1 ≤ 12 * dy + d0 - c0 ∧ 12 * dy + d0 - c0 ≤ 1 ∧
@@ -68,7 +68,7 @@ private lemma edge_lip :
       -1 ≤ -dx + 7 * dy + d2 - c2 ∧ -dx + 7 * dy + d2 - c2 ≤ 1 := by
   decide
 
-private lemma absI_le_add_one {a b : ℤ} (h1 : a - b ≤ 1) (h2 : b - a ≤ 1) :
+private lemma q6 {a b : ℤ} (h1 : a - b ≤ 1) (h2 : b - a ≤ 1) :
     absI a ≤ absI b + 1 := by
   dsimp [absI]; omega
 
@@ -78,32 +78,32 @@ private lemma max3_le_add_one {a1 a2 a3 b1 b2 b3 : ℤ}
   omega
 
 private lemma fdist_R_le {u v : Vertex} (h : R u v) :
-    fdist v ≤ fdist u + 1 ∧ fdist u ≤ fdist v + 1 := by
+    q3 v ≤ q3 u + 1 ∧ q3 u ≤ q3 v + 1 := by
   rcases u with ⟨ux, uy, us⟩
   rcases v with ⟨vx, vy, vs⟩
   rcases h with ⟨e, he, hus, hvs, hvx, hvy⟩
   have hlip := edge_lip e he
   dsimp only at hus hvs hvx hvy hlip
   subst hus; subst hvs; subst hvx; subst hvy
-  dsimp only [fdist]
+  dsimp only [q3]
   constructor
   · exact max3_le_add_one
-      (absI_le_add_one (by omega) (by omega))
-      (absI_le_add_one (by omega) (by omega))
-      (absI_le_add_one (by omega) (by omega))
+      (q6 (by omega) (by omega))
+      (q6 (by omega) (by omega))
+      (q6 (by omega) (by omega))
   · exact max3_le_add_one
-      (absI_le_add_one (by omega) (by omega))
-      (absI_le_add_one (by omega) (by omega))
-      (absI_le_add_one (by omega) (by omega))
+      (q6 (by omega) (by omega))
+      (q6 (by omega) (by omega))
+      (q6 (by omega) (by omega))
 
-private lemma fdist_adj_le {u v : Vertex} (h : G.Adj u v) : fdist v ≤ fdist u + 1 := by
+private lemma fdist_adj_le {u v : Vertex} (h : G.Adj u v) : q3 v ≤ q3 u + 1 := by
   rw [G, SimpleGraph.fromRel_adj] at h
   rcases h.2 with hr | hr
   · exact (fdist_R_le hr).1
   · exact (fdist_R_le hr).2
 
 private lemma walk_fdist_le {u v : Vertex} (p : G.Walk u v) :
-    fdist v ≤ fdist u + (p.length : ℤ) := by
+    q3 v ≤ q3 u + (p.length : ℤ) := by
   induction p with
   | nil => simp
   | cons hadj p ih =>
@@ -112,12 +112,12 @@ private lemma walk_fdist_le {u v : Vertex} (p : G.Walk u v) :
     omega
 
 private lemma fdist_ge_forms (x y : ℤ) (s : Fin 12) :
-    let (c0, c1, c2) := siteParams s
-    let d := fdist (x, y, s)
+    let (c0, c1, c2) := q0 s
+    let d := q3 (x, y, s)
     12 * y + c0 ≤ d ∧ -(12 * y + c0) ≤ d ∧
     x + 8 * y + c1 ≤ d ∧ -(x + 8 * y + c1) ≤ d ∧
     -x + 7 * y + c2 ≤ d ∧ -(-x + 7 * y + c2) ≤ d := by
-  dsimp only [fdist, absI]
+  dsimp only [q3, absI]
   exact ⟨le_trans (le_max_left _ _) (le_max_left _ _),
     le_trans (le_max_right _ _) (le_max_left _ _),
     le_trans (le_max_left _ _) (le_trans (le_max_left _ _) (le_max_right _ _)),
@@ -125,7 +125,7 @@ private lemma fdist_ge_forms (x y : ℤ) (s : Fin 12) :
     le_trans (le_max_left _ _) (le_trans (le_max_right _ _) (le_max_right _ _)),
     le_trans (le_max_right _ _) (le_trans (le_max_right _ _) (le_max_right _ _))⟩
 
-private lemma adj_of_edge {x y : ℤ} {s t : Fin 12} {dx dy : ℤ}
+private lemma q5 {x y : ℤ} {s t : Fin 12} {dx dy : ℤ}
     (he : (s, t, dx, dy) ∈ OMA.S_oeis_a313297.E)
     (hne : (x, y, s) ≠ (x + dx, y + dy, t)) :
     G.Adj (x + dx, y + dy, t) (x, y, s) := by
@@ -181,63 +181,63 @@ private lemma dn_in_E : ∀ s : Fin 12,
   decide
 
 private lemma site_cone_pos (x y : ℤ) (s : Fin 12)
-    (h0 : 0 < 12 * y + (siteParams s).1) :
-    (x + 8 * y + (siteParams s).2.1) + (-x + 7 * y + (siteParams s).2.2) ≤ 2 * (12 * y + (siteParams s).1) ∧
-    0 < (x + 8 * y + (siteParams s).2.1) + (-x + 7 * y + (siteParams s).2.2) := by
-  fin_cases s <;> dsimp only [siteParams] at h0 ⊢ <;> omega
+    (h0 : 0 < 12 * y + (q0 s).1) :
+    (x + 8 * y + (q0 s).2.1) + (-x + 7 * y + (q0 s).2.2) ≤ 2 * (12 * y + (q0 s).1) ∧
+    0 < (x + 8 * y + (q0 s).2.1) + (-x + 7 * y + (q0 s).2.2) := by
+  fin_cases s <;> dsimp only [q0] at h0 ⊢ <;> omega
 
 private lemma site_cone_neg (x y : ℤ) (s : Fin 12)
-    (h0 : 12 * y + (siteParams s).1 < 0) :
-    2 * (12 * y + (siteParams s).1) ≤ (x + 8 * y + (siteParams s).2.1) + (-x + 7 * y + (siteParams s).2.2) ∧
-    (x + 8 * y + (siteParams s).2.1) + (-x + 7 * y + (siteParams s).2.2) < 0 := by
-  fin_cases s <;> dsimp only [siteParams] at h0 ⊢ <;> omega
+    (h0 : 12 * y + (q0 s).1 < 0) :
+    2 * (12 * y + (q0 s).1) ≤ (x + 8 * y + (q0 s).2.1) + (-x + 7 * y + (q0 s).2.2) ∧
+    (x + 8 * y + (q0 s).2.1) + (-x + 7 * y + (q0 s).2.2) < 0 := by
+  fin_cases s <;> dsimp only [q0] at h0 ⊢ <;> omega
 
 private lemma up_step1_lt (x y : ℤ) (s : Fin 12)
-    (h0 : 0 < 12 * y + (siteParams s).1)
-    (h1 : x + 8 * y + (siteParams s).2.1 ≤ 12 * y + (siteParams s).1)
-    (h2 : -x + 7 * y + (siteParams s).2.2 ≤ 12 * y + (siteParams s).1)
-    (h12 : -x + 7 * y + (siteParams s).2.2 ≤ x + 8 * y + (siteParams s).2.1) :
+    (h0 : 0 < 12 * y + (q0 s).1)
+    (h1 : x + 8 * y + (q0 s).2.1 ≤ 12 * y + (q0 s).1)
+    (h2 : -x + 7 * y + (q0 s).2.2 ≤ 12 * y + (q0 s).1)
+    (h12 : -x + 7 * y + (q0 s).2.2 ≤ x + 8 * y + (q0 s).2.1) :
     let u := (upEdges s).1
-    fdist (x + u.1, y + u.2.1, u.2.2) < fdist (x, y, s) := by
+    q3 (x + u.1, y + u.2.1, u.2.2) < q3 (x, y, s) := by
   have hgf := fdist_ge_forms x y s
-  dsimp only [fdist, absI] at hgf ⊢
-  fin_cases s <;> simp only [upEdges, siteParams, max_lt_iff] at h0 h1 h2 h12 hgf ⊢ <;> omega
+  dsimp only [q3, absI] at hgf ⊢
+  fin_cases s <;> simp only [upEdges, q0, max_lt_iff] at h0 h1 h2 h12 hgf ⊢ <;> omega
 
 private lemma up_step2_lt (x y : ℤ) (s : Fin 12)
-    (h0 : 0 < 12 * y + (siteParams s).1)
-    (h1 : x + 8 * y + (siteParams s).2.1 ≤ 12 * y + (siteParams s).1)
-    (h2 : -x + 7 * y + (siteParams s).2.2 ≤ 12 * y + (siteParams s).1)
-    (h12 : x + 8 * y + (siteParams s).2.1 < -x + 7 * y + (siteParams s).2.2) :
+    (h0 : 0 < 12 * y + (q0 s).1)
+    (h1 : x + 8 * y + (q0 s).2.1 ≤ 12 * y + (q0 s).1)
+    (h2 : -x + 7 * y + (q0 s).2.2 ≤ 12 * y + (q0 s).1)
+    (h12 : x + 8 * y + (q0 s).2.1 < -x + 7 * y + (q0 s).2.2) :
     let u := (upEdges s).2
-    fdist (x + u.1, y + u.2.1, u.2.2) < fdist (x, y, s) := by
+    q3 (x + u.1, y + u.2.1, u.2.2) < q3 (x, y, s) := by
   have hgf := fdist_ge_forms x y s
-  dsimp only [fdist, absI] at hgf ⊢
-  fin_cases s <;> simp only [upEdges, siteParams, max_lt_iff] at h0 h1 h2 h12 hgf ⊢ <;> omega
+  dsimp only [q3, absI] at hgf ⊢
+  fin_cases s <;> simp only [upEdges, q0, max_lt_iff] at h0 h1 h2 h12 hgf ⊢ <;> omega
 
 private lemma dn_step1_lt (x y : ℤ) (s : Fin 12)
-    (h0 : 12 * y + (siteParams s).1 < 0)
-    (h1 : -(x + 8 * y + (siteParams s).2.1) ≤ -(12 * y + (siteParams s).1))
-    (h2 : -(-x + 7 * y + (siteParams s).2.2) ≤ -(12 * y + (siteParams s).1))
-    (h12 : -(x + 8 * y + (siteParams s).2.1) ≤ -(-x + 7 * y + (siteParams s).2.2)) :
+    (h0 : 12 * y + (q0 s).1 < 0)
+    (h1 : -(x + 8 * y + (q0 s).2.1) ≤ -(12 * y + (q0 s).1))
+    (h2 : -(-x + 7 * y + (q0 s).2.2) ≤ -(12 * y + (q0 s).1))
+    (h12 : -(x + 8 * y + (q0 s).2.1) ≤ -(-x + 7 * y + (q0 s).2.2)) :
     let u := (dnEdges s).1
-    fdist (x + u.1, y + u.2.1, u.2.2) < fdist (x, y, s) := by
+    q3 (x + u.1, y + u.2.1, u.2.2) < q3 (x, y, s) := by
   have hgf := fdist_ge_forms x y s
-  dsimp only [fdist, absI] at hgf ⊢
-  fin_cases s <;> simp only [dnEdges, siteParams, max_lt_iff] at h0 h1 h2 h12 hgf ⊢ <;> omega
+  dsimp only [q3, absI] at hgf ⊢
+  fin_cases s <;> simp only [dnEdges, q0, max_lt_iff] at h0 h1 h2 h12 hgf ⊢ <;> omega
 
 private lemma dn_step2_lt (x y : ℤ) (s : Fin 12)
-    (h0 : 12 * y + (siteParams s).1 < 0)
-    (h1 : -(x + 8 * y + (siteParams s).2.1) ≤ -(12 * y + (siteParams s).1))
-    (h2 : -(-x + 7 * y + (siteParams s).2.2) ≤ -(12 * y + (siteParams s).1))
-    (h12 : -(-x + 7 * y + (siteParams s).2.2) < -(x + 8 * y + (siteParams s).2.1)) :
+    (h0 : 12 * y + (q0 s).1 < 0)
+    (h1 : -(x + 8 * y + (q0 s).2.1) ≤ -(12 * y + (q0 s).1))
+    (h2 : -(-x + 7 * y + (q0 s).2.2) ≤ -(12 * y + (q0 s).1))
+    (h12 : -(-x + 7 * y + (q0 s).2.2) < -(x + 8 * y + (q0 s).2.1)) :
     let u := (dnEdges s).2
-    fdist (x + u.1, y + u.2.1, u.2.2) < fdist (x, y, s) := by
+    q3 (x + u.1, y + u.2.1, u.2.2) < q3 (x, y, s) := by
   have hgf := fdist_ge_forms x y s
-  dsimp only [fdist, absI] at hgf ⊢
-  fin_cases s <;> simp only [dnEdges, siteParams, max_lt_iff] at h0 h1 h2 h12 hgf ⊢ <;> omega
+  dsimp only [q3, absI] at hgf ⊢
+  fin_cases s <;> simp only [dnEdges, q0, max_lt_iff] at h0 h1 h2 h12 hgf ⊢ <;> omega
 
-private lemma exists_adj_lt (v : Vertex) (hv : 0 < fdist v) :
-    ∃ w : Vertex, G.Adj w v ∧ fdist w < fdist v := by
+private lemma exists_adj_lt (v : Vertex) (hv : 0 < q3 v) :
+    ∃ w : Vertex, G.Adj w v ∧ q3 w < q3 v := by
   rcases v with ⟨x, y, s⟩
   have hgf := fdist_ge_forms x y s
   dsimp only at hgf
@@ -245,21 +245,21 @@ private lemma exists_adj_lt (v : Vertex) (hv : 0 < fdist v) :
     intro h; simp only [Prod.mk.injEq] at h; omega
   have hneR : (x, y, s) ≠ (x + 1, y + 0, s) := by
     intro h; simp only [Prod.mk.injEq] at h; omega
-  by_cases hf0p : 0 < 12 * y + (siteParams s).1
+  by_cases hf0p : 0 < 12 * y + (q0 s).1
   · have hcone := site_cone_pos x y s hf0p
-    by_cases hL : 12 * y + (siteParams s).1 < x + 8 * y + (siteParams s).2.1
-    · refine ⟨(x + (-1), y + 0, s), adj_of_edge (lr_in_E s).1 hneL, ?_⟩
-      simp only [fdist, absI, max_lt_iff]
-      rcases hsp : siteParams s with ⟨c0, c1, c2⟩
+    by_cases hL : 12 * y + (q0 s).1 < x + 8 * y + (q0 s).2.1
+    · refine ⟨(x + (-1), y + 0, s), q5 (lr_in_E s).1 hneL, ?_⟩
+      simp only [q3, absI, max_lt_iff]
+      rcases hsp : q0 s with ⟨c0, c1, c2⟩
       simp only [hsp] at hf0p hcone hL hgf ⊢
       omega
-    · by_cases hR : 12 * y + (siteParams s).1 < -x + 7 * y + (siteParams s).2.2
-      · refine ⟨(x + 1, y + 0, s), adj_of_edge (lr_in_E s).2 hneR, ?_⟩
-        simp only [fdist, absI, max_lt_iff]
-        rcases hsp : siteParams s with ⟨c0, c1, c2⟩
+    · by_cases hR : 12 * y + (q0 s).1 < -x + 7 * y + (q0 s).2.2
+      · refine ⟨(x + 1, y + 0, s), q5 (lr_in_E s).2 hneR, ?_⟩
+        simp only [q3, absI, max_lt_iff]
+        rcases hsp : q0 s with ⟨c0, c1, c2⟩
         simp only [hsp] at hf0p hcone hL hR hgf ⊢
         omega
-      · by_cases h12 : -x + 7 * y + (siteParams s).2.2 ≤ x + 8 * y + (siteParams s).2.1
+      · by_cases h12 : -x + 7 * y + (q0 s).2.2 ≤ x + 8 * y + (q0 s).2.1
         · have hu := up_in_E s
           have hne : (x, y, s) ≠ (x + (upEdges s).1.1, y + (upEdges s).1.2.1, (upEdges s).1.2.2) := by
             intro h; simp only [Prod.mk.injEq] at h
@@ -267,7 +267,7 @@ private lemma exists_adj_lt (v : Vertex) (hv : 0 < fdist v) :
             · exact ht h.2.2.symm
             · omega
             · omega
-          exact ⟨_, adj_of_edge hu.1 hne, up_step1_lt x y s hf0p (by omega) (by omega) h12⟩
+          exact ⟨_, q5 hu.1 hne, up_step1_lt x y s hf0p (by omega) (by omega) h12⟩
         · have hu := up_in_E s
           have hne : (x, y, s) ≠ (x + (upEdges s).2.1, y + (upEdges s).2.2.1, (upEdges s).2.2.2) := by
             intro h; simp only [Prod.mk.injEq] at h
@@ -275,22 +275,22 @@ private lemma exists_adj_lt (v : Vertex) (hv : 0 < fdist v) :
             · exact ht h.2.2.symm
             · omega
             · omega
-          exact ⟨_, adj_of_edge hu.2.1 hne, up_step2_lt x y s hf0p (by omega) (by omega) (by omega)⟩
-  · by_cases hf0n : 12 * y + (siteParams s).1 < 0
+          exact ⟨_, q5 hu.2.1 hne, up_step2_lt x y s hf0p (by omega) (by omega) (by omega)⟩
+  · by_cases hf0n : 12 * y + (q0 s).1 < 0
     · have hcone := site_cone_neg x y s hf0n
-      by_cases hR : -(12 * y + (siteParams s).1) < -(x + 8 * y + (siteParams s).2.1)
-      · refine ⟨(x + 1, y + 0, s), adj_of_edge (lr_in_E s).2 hneR, ?_⟩
-        simp only [fdist, absI, max_lt_iff]
-        rcases hsp : siteParams s with ⟨c0, c1, c2⟩
+      by_cases hR : -(12 * y + (q0 s).1) < -(x + 8 * y + (q0 s).2.1)
+      · refine ⟨(x + 1, y + 0, s), q5 (lr_in_E s).2 hneR, ?_⟩
+        simp only [q3, absI, max_lt_iff]
+        rcases hsp : q0 s with ⟨c0, c1, c2⟩
         simp only [hsp] at hf0n hcone hR hgf ⊢
         omega
-      · by_cases hL : -(12 * y + (siteParams s).1) < -(-x + 7 * y + (siteParams s).2.2)
-        · refine ⟨(x + (-1), y + 0, s), adj_of_edge (lr_in_E s).1 hneL, ?_⟩
-          simp only [fdist, absI, max_lt_iff]
-          rcases hsp : siteParams s with ⟨c0, c1, c2⟩
+      · by_cases hL : -(12 * y + (q0 s).1) < -(-x + 7 * y + (q0 s).2.2)
+        · refine ⟨(x + (-1), y + 0, s), q5 (lr_in_E s).1 hneL, ?_⟩
+          simp only [q3, absI, max_lt_iff]
+          rcases hsp : q0 s with ⟨c0, c1, c2⟩
           simp only [hsp] at hf0n hcone hR hL hgf ⊢
           omega
-        · by_cases h12 : -(x + 8 * y + (siteParams s).2.1) ≤ -(-x + 7 * y + (siteParams s).2.2)
+        · by_cases h12 : -(x + 8 * y + (q0 s).2.1) ≤ -(-x + 7 * y + (q0 s).2.2)
           · have hd := dn_in_E s
             have hne : (x, y, s) ≠ (x + (dnEdges s).1.1, y + (dnEdges s).1.2.1, (dnEdges s).1.2.2) := by
               intro h; simp only [Prod.mk.injEq] at h
@@ -298,7 +298,7 @@ private lemma exists_adj_lt (v : Vertex) (hv : 0 < fdist v) :
               · exact ht h.2.2.symm
               · omega
               · omega
-            exact ⟨_, adj_of_edge hd.1 hne, dn_step1_lt x y s hf0n (by omega) (by omega) h12⟩
+            exact ⟨_, q5 hd.1 hne, dn_step1_lt x y s hf0n (by omega) (by omega) h12⟩
           · have hd := dn_in_E s
             have hne : (x, y, s) ≠ (x + (dnEdges s).2.1, y + (dnEdges s).2.2.1, (dnEdges s).2.2.2) := by
               intro h; simp only [Prod.mk.injEq] at h
@@ -306,28 +306,28 @@ private lemma exists_adj_lt (v : Vertex) (hv : 0 < fdist v) :
               · exact ht h.2.2.symm
               · omega
               · omega
-            exact ⟨_, adj_of_edge hd.2.1 hne, dn_step2_lt x y s hf0n (by omega) (by omega) (by omega)⟩
-    · have hc0_eq : 12 * y + (siteParams s).1 = 0 := by omega
+            exact ⟨_, q5 hd.2.1 hne, dn_step2_lt x y s hf0n (by omega) (by omega) (by omega)⟩
+    · have hc0_eq : 12 * y + (q0 s).1 = 0 := by omega
       have hs0 : s = 0 ∧ y = 0 := by
-        fin_cases s <;> dsimp only [siteParams] at hc0_eq
+        fin_cases s <;> dsimp only [q0] at hc0_eq
         all_goals first | omega | exact ⟨rfl, by omega⟩
       rcases hs0 with ⟨rfl, rfl⟩
       have hxne : x ≠ 0 := by
         intro hx0; subst hx0
-        have : fdist (0, 0, (0 : Fin 12)) = 0 := fdist_v0
+        have : q3 (0, 0, (0 : Fin 12)) = 0 := fdist_v0
         omega
       by_cases hxp : x > 0
-      · refine ⟨(x + (-1), 0 + 0, 0), adj_of_edge (lr_in_E 0).1 hneL, ?_⟩
-        simp only [fdist, absI, siteParams, max_lt_iff] at hv ⊢
-        dsimp only [siteParams] at hgf
+      · refine ⟨(x + (-1), 0 + 0, 0), q5 (lr_in_E 0).1 hneL, ?_⟩
+        simp only [q3, absI, q0, max_lt_iff] at hv ⊢
+        dsimp only [q0] at hgf
         omega
-      · refine ⟨(x + 1, 0 + 0, 0), adj_of_edge (lr_in_E 0).2 hneR, ?_⟩
-        simp only [fdist, absI, siteParams, max_lt_iff] at hv ⊢
-        dsimp only [siteParams] at hgf
+      · refine ⟨(x + 1, 0 + 0, 0), q5 (lr_in_E 0).2 hneR, ?_⟩
+        simp only [q3, absI, q0, max_lt_iff] at hv ⊢
+        dsimp only [q0] at hgf
         omega
 
 private lemma exists_walk_le_aux (k : ℕ) :
-    ∀ v : Vertex, fdist v = (k : ℤ) → ∃ p : G.Walk v0 v, (p.length : ℤ) ≤ fdist v := by
+    ∀ v : Vertex, q3 v = (k : ℤ) → ∃ p : G.Walk v0 v, (p.length : ℤ) ≤ q3 v := by
   induction k using Nat.strong_induction_on with
   | h k ih =>
     intro v hfk
@@ -337,51 +337,51 @@ private lemma exists_walk_le_aux (k : ℕ) :
       subst hv0
       exact ⟨SimpleGraph.Walk.nil, by simp [fdist_v0]⟩
     | succ m =>
-      have hpos : 0 < fdist v := by omega
+      have hpos : 0 < q3 v := by omega
       obtain ⟨w, hadj, hlt⟩ := exists_adj_lt v hpos
       have hwnn := fdist_nonneg w
-      have hwlt : (fdist w).toNat < m + 1 := by omega
-      obtain ⟨p, hp⟩ := ih (fdist w).toNat hwlt w (Int.toNat_of_nonneg hwnn).symm
+      have hwlt : (q3 w).toNat < m + 1 := by omega
+      obtain ⟨p, hp⟩ := ih (q3 w).toNat hwlt w (Int.toNat_of_nonneg hwnn).symm
       refine ⟨p.concat hadj, ?_⟩
       simp only [SimpleGraph.Walk.length_concat, Nat.cast_add, Nat.cast_one]
       omega
 
 private lemma exists_walk_le (v : Vertex) :
-    ∃ p : G.Walk v0 v, (p.length : ℤ) ≤ fdist v :=
-  exists_walk_le_aux (fdist v).toNat v (Int.toNat_of_nonneg (fdist_nonneg v)).symm
+    ∃ p : G.Walk v0 v, (p.length : ℤ) ≤ q3 v :=
+  exists_walk_le_aux (q3 v).toNat v (Int.toNat_of_nonneg (fdist_nonneg v)).symm
 
-private lemma G_dist_eq (v : Vertex) : (G.dist v0 v : ℤ) = fdist v := by
+private lemma G_dist_eq (v : Vertex) : (G.dist v0 v : ℤ) = q3 v := by
   obtain ⟨p, hp⟩ := exists_walk_le v
   have hreach : G.Reachable v0 v := ⟨p⟩
-  have hle : (G.dist v0 v : ℤ) ≤ fdist v := le_trans (Nat.cast_le.mpr (G.dist_le p)) hp
+  have hle : (G.dist v0 v : ℤ) ≤ q3 v := le_trans (Nat.cast_le.mpr (G.dist_le p)) hp
   obtain ⟨q, hq⟩ := hreach.exists_walk_length_eq_dist
   have hge := walk_fdist_le q
   rw [fdist_v0, zero_add, hq] at hge
   omega
 
-private def yLow (s : Fin 12) (n : ℕ) : ℤ := (-(n : ℤ) - (siteParams s).1 + 11) / 12
-private def yHigh (s : Fin 12) (n : ℕ) : ℤ := ((n : ℤ) - (siteParams s).1) / 12
+private def yLow (s : Fin 12) (n : ℕ) : ℤ := (-(n : ℤ) - (q0 s).1 + 11) / 12
+private def yHigh (s : Fin 12) (n : ℕ) : ℤ := ((n : ℤ) - (q0 s).1) / 12
 
 private def uBound (s : Fin 12) (n : ℕ) (y : ℤ) : ℤ :=
-  let (_, c1, c2) := siteParams s
+  let (_, c1, c2) := q0 s
   min ((n : ℤ) - c1 - 8 * y) ((n : ℤ) + c2 + 7 * y)
 
 private def vBound (s : Fin 12) (n : ℕ) (y : ℤ) : ℤ :=
-  let (_, c1, c2) := siteParams s
+  let (_, c1, c2) := q0 s
   min ((n : ℤ) - c2 - 7 * y) ((n : ℤ) + c1 + 8 * y)
 
 private lemma fdist_le_iff_bounds (s : Fin 12) (n : ℕ) (x y : ℤ) :
-    fdist (x, y, s) ≤ (n : ℤ) ↔
+    q3 (x, y, s) ≤ (n : ℤ) ↔
       (yLow s n ≤ y ∧ y ≤ yHigh s n) ∧ (-vBound s n y ≤ x ∧ x ≤ uBound s n y) := by
-  simp only [fdist, absI, yLow, yHigh, uBound, vBound, max_le_iff, le_min_iff, neg_le]
-  fin_cases s <;> dsimp only [siteParams] <;> omega
+  simp only [q3, absI, yLow, yHigh, uBound, vBound, max_le_iff, le_min_iff, neg_le]
+  fin_cases s <;> dsimp only [q0] <;> omega
 
 private noncomputable def siteSlice (s : Fin 12) (n : ℕ) : Finset Vertex :=
   ((Finset.Icc (yLow s n) (yHigh s n)).sigma (fun y =>
     Finset.Icc (-vBound s n y) (uBound s n y))).image (fun p => (p.2, p.1, s))
 
 private lemma mem_siteSlice (s : Fin 12) (n : ℕ) (v : Vertex) :
-    v ∈ siteSlice s n ↔ v.2.2 = s ∧ fdist v ≤ (n : ℤ) := by
+    v ∈ siteSlice s n ↔ v.2.2 = s ∧ q3 v ≤ (n : ℤ) := by
   rcases v with ⟨x, y, s'⟩
   simp only [siteSlice, Finset.mem_image, Finset.mem_sigma, Finset.mem_Icc, Prod.mk.injEq]
   constructor
@@ -409,7 +409,7 @@ private noncomputable def ballFinset (n : ℕ) : Finset Vertex :=
   siteSlice 0 n ∪ (siteSlice 1 n ∪ (siteSlice 2 n ∪ (siteSlice 3 n ∪ (siteSlice 4 n ∪ (siteSlice 5 n ∪ (siteSlice 6 n ∪ (siteSlice 7 n ∪ (siteSlice 8 n ∪ (siteSlice 9 n ∪ (siteSlice 10 n ∪ (siteSlice 11 n)))))))))))
 
 private lemma mem_ballFinset (n : ℕ) (v : Vertex) :
-    v ∈ ballFinset n ↔ fdist v ≤ (n : ℤ) := by
+    v ∈ ballFinset n ↔ q3 v ≤ (n : ℤ) := by
   rcases v with ⟨x, y, s⟩
   simp only [ballFinset, Finset.mem_union, mem_siteSlice]
   fin_cases s <;> simp
@@ -465,11 +465,11 @@ private lemma sum_Icc_split (a m b : ℤ) (h1 : a ≤ m + 1) (h2 : m ≤ b) (f :
   rw [hunion, Finset.sum_union hdisj]
 
 private def yBreak (s : Fin 12) : ℤ :=
-  let (_, c1, c2) := siteParams s
+  let (_, c1, c2) := q0 s
   (-c1 - c2) / 15
 
 private def twiceSiteClosed (s : Fin 12) (n : ℕ) : ℤ :=
-  let (_, c1, c2) := siteParams s
+  let (_, c1, c2) := q0 s
   let A := yLow s n
   let B := yHigh s n
   let yb := yBreak s
@@ -484,28 +484,28 @@ private lemma twice_card_siteSlice_eq (s : Fin 12) (n : ℕ) :
     intro y hy
     rw [Finset.mem_Icc] at hy
     dsimp [yLow, yHigh, uBound, vBound] at hy ⊢
-    fin_cases s <;> dsimp [siteParams] at hy ⊢ <;> omega
+    fin_cases s <;> dsimp [q0] at hy ⊢ <;> omega
   have h1 : ∀ y ∈ Finset.Icc (yLow s n) (yHigh s n),
       ((uBound s n y + vBound s n y + 1).toNat : ℤ) = uBound s n y + vBound s n y + 1 :=
     fun y hy => Int.toNat_of_nonneg (hnonneg y hy)
   rw [Finset.sum_congr rfl h1]
   have hord1 : yLow s n ≤ yBreak s + 1 := by
-    fin_cases s <;> dsimp [yLow, yBreak, siteParams] <;> omega
+    fin_cases s <;> dsimp [yLow, yBreak, q0] <;> omega
   have hord2 : yBreak s ≤ yHigh s n := by
-    fin_cases s <;> dsimp [yHigh, yBreak, siteParams] <;> omega
+    fin_cases s <;> dsimp [yHigh, yBreak, q0] <;> omega
   rw [sum_Icc_split (yLow s n) (yBreak s) (yHigh s n) hord1 hord2, mul_add]
   have hp1 : ∑ y ∈ Finset.Icc (yLow s n) (yBreak s), (uBound s n y + vBound s n y + 1) =
       ∑ y ∈ Finset.Icc (yLow s n) (yBreak s),
-        ((2 * (n : ℤ) + (siteParams s).2.1 + (siteParams s).2.2 + 1) + 15 * y) := by
+        ((2 * (n : ℤ) + (q0 s).2.1 + (q0 s).2.2 + 1) + 15 * y) := by
     refine Finset.sum_congr rfl fun y hy => ?_
     rw [Finset.mem_Icc] at hy
-    fin_cases s <;> dsimp [uBound, vBound, yBreak, siteParams] at hy ⊢ <;> omega
+    fin_cases s <;> dsimp [uBound, vBound, yBreak, q0] at hy ⊢ <;> omega
   have hp2 : ∑ y ∈ Finset.Icc (yBreak s + 1) (yHigh s n), (uBound s n y + vBound s n y + 1) =
       ∑ y ∈ Finset.Icc (yBreak s + 1) (yHigh s n),
-        ((2 * (n : ℤ) - (siteParams s).2.1 - (siteParams s).2.2 + 1) + (-15) * y) := by
+        ((2 * (n : ℤ) - (q0 s).2.1 - (q0 s).2.2 + 1) + (-15) * y) := by
     refine Finset.sum_congr rfl fun y hy => ?_
     rw [Finset.mem_Icc] at hy
-    fin_cases s <;> dsimp [uBound, vBound, yBreak, siteParams] at hy ⊢ <;> omega
+    fin_cases s <;> dsimp [uBound, vBound, yBreak, q0] at hy ⊢ <;> omega
   rw [hp1, hp2, twice_sum_Icc_linear _ _ _ _ hord1, twice_sum_Icc_linear _ _ _ _ (by omega)]
   rfl
 
@@ -524,8 +524,8 @@ private def ballFormula (n : ℕ) : ℤ :=
   let r : ℕ := n % 12
   396 * q * q + ballB r * q + ballC r
 
-private def twiceSiteShift (s : Fin 12) (q r : ℤ) : ℤ :=
-  let (c0, c1, c2) := siteParams s
+private def q2 (s : Fin 12) (q r : ℤ) : ℤ :=
+  let (c0, c1, c2) := q0 s
   let A := -q + (-r - c0 + 11) / 12
   let B := q + (r - c0) / 12
   let yb := (-c1 - c2) / 15
@@ -533,12 +533,12 @@ private def twiceSiteShift (s : Fin 12) (q r : ℤ) : ℤ :=
   twiceArith (yb + 1) B (2 * (12 * q + r) - c1 - c2 + 1) (-15)
 
 private lemma twiceSiteClosed_eq_shift (s : Fin 12) (q r : ℕ) :
-    twiceSiteClosed s (12 * q + r) = twiceSiteShift s (q : ℤ) (r : ℤ) := by
-  have hA : yLow s (12 * q + r) = -(q : ℤ) + (-(r : ℤ) - (siteParams s).1 + 11) / 12 := by
+    twiceSiteClosed s (12 * q + r) = q2 s (q : ℤ) (r : ℤ) := by
+  have hA : yLow s (12 * q + r) = -(q : ℤ) + (-(r : ℤ) - (q0 s).1 + 11) / 12 := by
     dsimp [yLow]; omega
-  have hB : yHigh s (12 * q + r) = (q : ℤ) + ((r : ℤ) - (siteParams s).1) / 12 := by
+  have hB : yHigh s (12 * q + r) = (q : ℤ) + ((r : ℤ) - (q0 s).1) / 12 := by
     dsimp [yHigh]; omega
-  dsimp only [twiceSiteClosed, twiceSiteShift, yBreak]
+  dsimp only [twiceSiteClosed, q2, yBreak]
   rw [hA, hB]
   push_cast
   rfl
@@ -564,15 +564,15 @@ private lemma quad_eq_of_three_vals (f g : ℤ → ℤ)
       push_cast at hk0 hk1 hk2 ⊢
       linarith
 
-private lemma twiceSiteShift_diff3 (s : Fin 12) (r q : ℤ) :
-    twiceSiteShift s (q + 3) r - 3 * twiceSiteShift s (q + 2) r +
-    3 * twiceSiteShift s (q + 1) r - twiceSiteShift s q r = 0 := by
-  dsimp only [twiceSiteShift, twiceArith]
+private lemma q1 (s : Fin 12) (r q : ℤ) :
+    q2 s (q + 3) r - 3 * q2 s (q + 2) r +
+    3 * q2 s (q + 1) r - q2 s q r = 0 := by
+  dsimp only [q2, twiceArith]
   ring
 
 private lemma twiceSiteShift_sum_three :
     ∀ r : Fin 12, ∀ q : Fin 3,
-      (allSites.map (fun s => twiceSiteShift s (q.val : ℤ) (r.val : ℤ))).sum =
+      (allSites.map (fun s => q2 s (q.val : ℤ) (r.val : ℤ))).sum =
         2 * (396 * (q.val : ℤ) * (q.val : ℤ) + ballB r.val * (q.val : ℤ) + ballC r.val) := by
   decide
 
@@ -592,7 +592,7 @@ private lemma ballFinset_card_eq (n : ℕ) : ((ballFinset n).card : ℤ) = ballF
         2 * (396 * (q : ℤ) * (q : ℤ) + ballB r * (q : ℤ) + ballC r) := by
       simp_rw [twiceSiteClosed_eq_shift]
       refine quad_eq_of_three_vals
-        (fun t => (allSites.map (fun s => twiceSiteShift s t (r : ℤ))).sum)
+        (fun t => (allSites.map (fun s => q2 s t (r : ℤ))).sum)
         (fun t => 2 * (396 * t * t + ballB r * t + ballC r))
         ?_
         (twiceSiteShift_sum_three ⟨r, hr⟩ 0)
@@ -601,23 +601,23 @@ private lemma ballFinset_card_eq (n : ℕ) : ((ballFinset n).card : ℤ) = ballF
         q
       intro t
       have hlin :
-          (allSites.map (fun s => twiceSiteShift s (t + 3) (r : ℤ))).sum -
-          3 * (allSites.map (fun s => twiceSiteShift s (t + 2) (r : ℤ))).sum +
-          3 * (allSites.map (fun s => twiceSiteShift s (t + 1) (r : ℤ))).sum -
-          (allSites.map (fun s => twiceSiteShift s t (r : ℤ))).sum = 0 := by
+          (allSites.map (fun s => q2 s (t + 3) (r : ℤ))).sum -
+          3 * (allSites.map (fun s => q2 s (t + 2) (r : ℤ))).sum +
+          3 * (allSites.map (fun s => q2 s (t + 1) (r : ℤ))).sum -
+          (allSites.map (fun s => q2 s t (r : ℤ))).sum = 0 := by
         simp only [allSites, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
-        have h0 := twiceSiteShift_diff3 0 (r : ℤ) t
-        have h1 := twiceSiteShift_diff3 1 (r : ℤ) t
-        have h2 := twiceSiteShift_diff3 2 (r : ℤ) t
-        have h3 := twiceSiteShift_diff3 3 (r : ℤ) t
-        have h4 := twiceSiteShift_diff3 4 (r : ℤ) t
-        have h5 := twiceSiteShift_diff3 5 (r : ℤ) t
-        have h6 := twiceSiteShift_diff3 6 (r : ℤ) t
-        have h7 := twiceSiteShift_diff3 7 (r : ℤ) t
-        have h8 := twiceSiteShift_diff3 8 (r : ℤ) t
-        have h9 := twiceSiteShift_diff3 9 (r : ℤ) t
-        have h10 := twiceSiteShift_diff3 10 (r : ℤ) t
-        have h11 := twiceSiteShift_diff3 11 (r : ℤ) t
+        have h0 := q1 0 (r : ℤ) t
+        have h1 := q1 1 (r : ℤ) t
+        have h2 := q1 2 (r : ℤ) t
+        have h3 := q1 3 (r : ℤ) t
+        have h4 := q1 4 (r : ℤ) t
+        have h5 := q1 5 (r : ℤ) t
+        have h6 := q1 6 (r : ℤ) t
+        have h7 := q1 7 (r : ℤ) t
+        have h8 := q1 8 (r : ℤ) t
+        have h9 := q1 9 (r : ℤ) t
+        have h10 := q1 10 (r : ℤ) t
+        have h11 := q1 11 (r : ℤ) t
         linarith
       linarith
     rw [ballFormula]
@@ -652,13 +652,13 @@ private lemma a_eq_diff (n : ℕ) :
     have hle : (ballFinset m).card ≤ (ballFinset (m + 1)).card := Finset.card_le_card hsub
     rw [Nat.cast_sub hle, ballFinset_card_eq, ballFinset_card_eq]
 
-private def bfShift (k : ℕ) (q : ℤ) : ℤ :=
+private def q4 (k : ℕ) (q : ℤ) : ℤ :=
   let q' := q + (k / 12 : ℕ)
   396 * q' * q' + ballB (k % 12) * q' + ballC (k % 12)
 
 private lemma ballFormula_shift (q k : ℕ) :
-    ballFormula (12 * q + k) = bfShift k (q : ℤ) := by
-  dsimp only [ballFormula, bfShift]
+    ballFormula (12 * q + k) = q4 k (q : ℤ) := by
+  dsimp only [ballFormula, q4]
   have h1 : (12 * q + k) / 12 = q + k / 12 := by omega
   have h2 : (12 * q + k) % 12 = k % 12 := by omega
   rw [h1, h2]
@@ -666,16 +666,16 @@ private lemma ballFormula_shift (q k : ℕ) :
   rfl
 
 private def recShift (r : ℕ) (q : ℤ) : ℤ :=
-  (bfShift (r + 11) q - bfShift (r + 10) q)
-   - 3 * (bfShift (r + 10) q - bfShift (r + 9) q)
-   + 4 * (bfShift (r + 9) q - bfShift (r + 8) q)
-   - 3 * (bfShift (r + 8) q - bfShift (r + 7) q)
-   + (bfShift (r + 7) q - bfShift (r + 6) q)
-   + (bfShift (r + 5) q - bfShift (r + 4) q)
-   - 3 * (bfShift (r + 4) q - bfShift (r + 3) q)
-   + 4 * (bfShift (r + 3) q - bfShift (r + 2) q)
-   - 3 * (bfShift (r + 2) q - bfShift (r + 1) q)
-   + (bfShift (r + 1) q - bfShift r q)
+  (q4 (r + 11) q - q4 (r + 10) q)
+   - 3 * (q4 (r + 10) q - q4 (r + 9) q)
+   + 4 * (q4 (r + 9) q - q4 (r + 8) q)
+   - 3 * (q4 (r + 8) q - q4 (r + 7) q)
+   + (q4 (r + 7) q - q4 (r + 6) q)
+   + (q4 (r + 5) q - q4 (r + 4) q)
+   - 3 * (q4 (r + 4) q - q4 (r + 3) q)
+   + 4 * (q4 (r + 3) q - q4 (r + 2) q)
+   - 3 * (q4 (r + 2) q - q4 (r + 1) q)
+   + (q4 (r + 1) q - q4 r q)
 
 private lemma recShift_three : ∀ r : Fin 12, ∀ q : Fin 3, recShift r.val (q.val : ℤ) = 0 := by
   decide
@@ -684,7 +684,7 @@ private lemma recShift_zero (r : ℕ) (hr : r < 12) (q : ℕ) : recShift r (q : 
   refine quad_eq_of_three_vals (recShift r) (fun _ => 0) ?_
     (recShift_three ⟨r, hr⟩ 0) (recShift_three ⟨r, hr⟩ 1) (recShift_three ⟨r, hr⟩ 2) q
   intro t
-  dsimp only [recShift, bfShift]
+  dsimp only [recShift, q4]
   ring
 
 private lemma a_rec (n : ℕ) (hn : 10 < n) :

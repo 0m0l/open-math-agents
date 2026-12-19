@@ -19,25 +19,24 @@ theorem k_d1688 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p �
     (hd : 2 ^ 1688 + 1 ∣ 2 ^ m + 1) : False := by
   have hK : ∀ c : ℕ, c.Prime → c ∣ 3 ^ e → c ∈ ({3} : Finset ℕ) :=
     prime_dvd_prime_pow (by norm_num)
-  have hnz : ∀ {c : ℕ}, c ≠ 3 → c ∉ ({3} : Finset ℕ) := fun h h' => h (Finset.mem_singleton.mp h')
   obtain ⟨S1, S2, S3, S4, S5, S6, S7, S8⟩ := facts hP hK E
   rw [show (2 : ℕ) ^ 1688 = (2 ^ 200) ^ 8 * 2 ^ 88 by rw [← pow_mul, ← pow_add]] at hd
   have R : ∀ x : ℕ, x ∣ (2 ^ 200) ^ 8 * 2 ^ 88 + 1 → x ∣ 2 ^ m + 1 := fun x hx => hx.trans hd
-  have g257 : 257 ∈ P :=
-    S2 257 (by norm_num) (by norm_num) (hnz (by norm_num)) (R 257 (by norm_num))
-  have g94529 : 94529 ∈ P :=
-    S2 94529 (by norm_num) (by norm_num) (hnz (by norm_num)) (R 94529 (by norm_num))
-  have g43 : 43 ∈ P :=
-    S1 43 (by norm_num) (by norm_num) (hnz (by norm_num)) 257 g257 (by norm_num)
-  have g5 : 5 ∈ P :=
-    S1 5 (by norm_num) (by norm_num) (hnz (by norm_num)) 94529 g94529 (by norm_num)
-  have g23 : 23 ∈ P :=
-    S1 23 (by norm_num) (by norm_num) (hnz (by norm_num)) 94529 g94529 (by norm_num)
-  have g137 : 137 ∈ P :=
-    S1 137 (by norm_num) (by norm_num) (hnz (by norm_num)) 94529 g94529 (by norm_num)
-  have g11 : 11 ∈ P :=
-    S1 11 (by norm_num) (by norm_num) (hnz (by norm_num)) 43 g43 (by norm_num)
-  exact absurd (S3 23 (by norm_num) (by norm_num) (hnz (by norm_num)) 94529 g94529 137 g137 (by norm_num)
+  have g257 :=
+    S2 257 (by norm_num) (by norm_num) (by norm_num) (R 257 (by norm_num))
+  have g94529 :=
+    S2 94529 (by norm_num) (by norm_num) (by norm_num) (R 94529 (by norm_num))
+  have g43 :=
+    S1 43 (by norm_num) (by norm_num) (by norm_num) 257 g257 (by norm_num)
+  have g5 :=
+    S1 5 (by norm_num) (by norm_num) (by norm_num) 94529 g94529 (by norm_num)
+  have g23 :=
+    S1 23 (by norm_num) (by norm_num) (by norm_num) 94529 g94529 (by norm_num)
+  have g137 :=
+    S1 137 (by norm_num) (by norm_num) (by norm_num) 94529 g94529 (by norm_num)
+  have g11 :=
+    S1 11 (by norm_num) (by norm_num) (by norm_num) 43 g43 (by norm_num)
+  exact absurd (S3 23 (by norm_num) (by norm_num) (by norm_num) 94529 g94529 137 g137 (by norm_num)
     (by norm_num)) (by norm_num)
 
 end OMA.Helpers
@@ -59,6 +58,5 @@ theorem OMA.solution :
   have ha : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n Nat.prime_two
   obtain ⟨hP, E⟩ := kernel_balance_one h h3pf (by norm_num) hsimple
   have hD : n.factorization 2 % (2 * 1688) = 1688 := by
-    rw [ha]
-    exact hcls
+    rwa [ha]
   exact OMA.Helpers.k_d1688 hP E (two_pow_add_one_dvd_of_odd_mul (d := 1688) hD)

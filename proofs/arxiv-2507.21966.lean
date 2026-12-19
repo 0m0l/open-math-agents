@@ -9,11 +9,10 @@ namespace OMA.Proof_arxiv_2507_21966
 
 open Module OMA.S_arxiv_2507_21966
 
-theorem main_proof : ∀ (k l V : Type*) [Field k] [Field l] [Algebra k l] [AddCommGroup V] [Module l V]
-    [Module k V] [IsScalarTower k l V] [FiniteDimensional l V],
-    Module.finrank k l = 2 → ∀ W : Submodule k V,
-    Module.finrank l (closure k l W) + Module.finrank l (interior k l W) =
-      Module.finrank k W := by
+end OMA.Proof_arxiv_2507_21966
+
+open Module OMA.S_arxiv_2507_21966 OMA.Proof_arxiv_2507_21966 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2507_21966.main := by
   intro k l V _ _ _ _ _ _ _ _ hkl W
   have : FiniteDimensional k l := Module.finite_of_finrank_pos (by omega)
   have : FiniteDimensional k V := FiniteDimensional.trans k l V
@@ -107,8 +106,3 @@ theorem main_proof : ∀ (k l V : Type*) [Field k] [Field l] [Algebra k l] [AddC
   rw [hA, hB]
   rw [hkl] at d1 d2
   omega
-
-end OMA.Proof_arxiv_2507_21966
-
-open OMA.Proof_arxiv_2507_21966 in
-theorem OMA.solution : type_of% @OMA.S_arxiv_2507_21966.main := main_proof

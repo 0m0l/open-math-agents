@@ -17,14 +17,14 @@ causing exact cancellation of `dist K - mix (weights K) (dist K)` on all interio
 each individual involution satisfies `tv (dist K) (push (perm K t) (dist K)) ≥ 1 / 3 - 2 / (3 * K) > 1 / 6`.
 -/
 
-namespace MO225618Disproof
+namespace N0
 
 open OMA.S_mo_225618
 
 private abbrev State (K : ℕ) : Type :=
   Σ j : Fin K, Fin 3 × Fin (2 ^ j.val)
 
-private lemma state_ext {K : ℕ} {x y : State K}
+lemma Q14 {K : ℕ} {x y : State K}
     (h1 : x.1 = y.1) (h2 : x.2.1 = y.2.1) (h3 : x.2.2.val = y.2.2.val) : x = y := by
   rcases x with ⟨j1, c1, m1⟩
   rcases y with ⟨j2, c2, m2⟩
@@ -38,11 +38,11 @@ private lemma state_ext {K : ℕ} {x y : State K}
 private noncomputable def dist (K : ℕ) (x : State K) : ℝ :=
   1 / (3 * (K : ℝ) * (2 : ℝ) ^ x.1.val)
 
-private lemma dist_nonneg (K : ℕ) (x : State K) : 0 ≤ dist K x := by
+lemma Q4 (K : ℕ) (x : State K) : 0 ≤ dist K x := by
   unfold dist
   positivity
 
-private lemma sum_dist_fiber (K : ℕ) (j : Fin K) (c : Fin 3) :
+lemma Q6 (K : ℕ) (j : Fin K) (c : Fin 3) :
     ∑ m : Fin (2 ^ j.val), dist K ⟨j, (c, m)⟩ = 1 / (3 * (K : ℝ)) := by
   have hK : (K : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by have := j.isLt; omega)
   have h2 : (2 : ℝ) ^ j.val ≠ 0 := by positivity
@@ -50,34 +50,34 @@ private lemma sum_dist_fiber (K : ℕ) (j : Fin K) (c : Fin 3) :
     Nat.cast_pow, Nat.cast_ofNat]
   field_simp
 
-private lemma sum_dist_layer (K : ℕ) (j : Fin K) :
+lemma Q9 (K : ℕ) (j : Fin K) :
     ∑ cm : Fin 3 × Fin (2 ^ j.val), dist K ⟨j, cm⟩ = 1 / (K : ℝ) := by
   rw [Fintype.sum_prod_type]
-  simp only [sum_dist_fiber, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+  simp only [Q6, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
     Nat.cast_ofNat]
   have hK : (K : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by have := j.isLt; omega)
   field_simp
 
-private lemma isProb_dist {K : ℕ} (hK : 0 < K) : IsProb (dist K) := by
-  refine ⟨dist_nonneg K, ?_⟩
+lemma Q21 {K : ℕ} (hK : 0 < K) : IsProb (dist K) := by
+  refine ⟨Q4 K, ?_⟩
   rw [Fintype.sum_sigma]
-  simp only [sum_dist_layer, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  simp only [Q9, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   have hK0 : (K : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   field_simp
 
-private lemma fin3_add_one_ne (t : Fin 3) : t + 1 ≠ t := by
+lemma Q1 (t : Fin 3) : t + 1 ≠ t := by
   fin_cases t <;> decide
 
-private lemma fin3_add_two_ne (t : Fin 3) : t + 2 ≠ t := by
+lemma Q2 (t : Fin 3) : t + 2 ≠ t := by
   fin_cases t <;> decide
 
-private lemma fin3_add_two_ne_add_one (t : Fin 3) : t + 2 ≠ t + 1 := by
+lemma Q10 (t : Fin 3) : t + 2 ≠ t + 1 := by
   fin_cases t <;> decide
 
-private lemma fin3_eq_add_two {c t : Fin 3} (h0 : c ≠ t) (h1 : c ≠ t + 1) : c = t + 2 := by
+lemma Q15 {c t : Fin 3} (h0 : c ≠ t) (h1 : c ≠ t + 1) : c = t + 2 := by
   fin_cases c <;> fin_cases t <;> simp_all
 
-private lemma sum_fin3_shift (c : Fin 3) (g : Fin 3 → ℝ) :
+lemma Q7 (c : Fin 3) (g : Fin 3 → ℝ) :
     ∑ t : Fin 3, g t = g c + g (c + 1) + g (c + 2) := by
   rw [Fin.sum_univ_three]
   fin_cases c <;> dsimp <;> ring
@@ -107,7 +107,7 @@ private def step (K : ℕ) (t : Fin 3) (x : State K) : State K :=
     else
       x
 
-private lemma step_involutive (K : ℕ) (t : Fin 3) : Function.Involutive (step K t) := by
+lemma Q16 (K : ℕ) (t : Fin 3) : Function.Involutive (step K t) := by
   intro x
   rcases x with ⟨j, c, m⟩
   by_cases hct : c = t
@@ -124,15 +124,15 @@ private lemma step_involutive (K : ℕ) (t : Fin 3) : Function.Involutive (step 
         simp [step, hct, hj]
       rw [hstep]
       by_cases hm2 : m.val % 2 = 0
-      · have hne : t + 1 ≠ t := fin3_add_one_ne t
+      · have hne : t + 1 ≠ t := Q1 t
         have hlt : j.val - 1 + 1 < K := by have := j.isLt; omega
         simp only [step, hm2, hne, hlt, ↓reduceIte, ↓reduceDIte]
-        exact state_ext (Fin.ext (by dsimp; omega)) hct.symm (by dsimp; omega)
-      · have hne : t + 2 ≠ t := fin3_add_two_ne t
-        have hne1 : t + 2 ≠ t + 1 := fin3_add_two_ne_add_one t
+        exact Q14 (Fin.ext (by dsimp; omega)) hct.symm (by dsimp; omega)
+      · have hne : t + 2 ≠ t := Q2 t
+        have hne1 : t + 2 ≠ t + 1 := Q10 t
         have hlt : j.val - 1 + 1 < K := by have := j.isLt; omega
         simp only [step, hm2, hne, hne1, hlt, ↓reduceIte, ↓reduceDIte]
-        exact state_ext (Fin.ext (by dsimp; omega)) hct.symm (by dsimp; omega)
+        exact Q14 (Fin.ext (by dsimp; omega)) hct.symm (by dsimp; omega)
     · have hstep : step K t ⟨j, (c, m)⟩ = ⟨j, (c, m)⟩ := by simp [step, hct, hj]
       rw [hstep, hstep]
   · by_cases hj : j.val + 1 < K
@@ -150,21 +150,21 @@ private lemma step_involutive (K : ℕ) (t : Fin 3) : Function.Involutive (step 
       by_cases h1 : c = t + 1
       · have hmod : (2 * m.val + 0) % 2 = 0 := by omega
         simp only [step, hpos, h1, hmod, ↓reduceIte, ↓reduceDIte]
-        exact state_ext (Fin.ext rfl) rfl (by dsimp; omega)
-      · have hc2 : c = t + 2 := fin3_eq_add_two hct h1
+        exact Q14 (Fin.ext rfl) rfl (by dsimp; omega)
+      · have hc2 : c = t + 2 := Q15 hct h1
         have hmod : (2 * m.val + 1) % 2 ≠ 0 := by omega
         simp only [step, hpos, h1, hmod, ↓reduceIte, ↓reduceDIte]
-        exact state_ext (Fin.ext rfl) hc2.symm (by dsimp; omega)
+        exact Q14 (Fin.ext rfl) hc2.symm (by dsimp; omega)
     · have hstep : step K t ⟨j, (c, m)⟩ = ⟨j, (c, m)⟩ := by simp [step, hct, hj]
       rw [hstep, hstep]
 
 private def perm (K : ℕ) (t : Fin 3) : Equiv.Perm (State K) :=
-  (step_involutive K t).toPerm (step K t)
+  (Q16 K t).toPerm (step K t)
 
-private lemma push_perm (K : ℕ) (t : Fin 3) (x : State K) :
+lemma Q20 (K : ℕ) (t : Fin 3) (x : State K) :
     push (perm K t) (dist K) x = dist K (step K t x) := rfl
 
-private lemma dist_step_eq_mul_two {K : ℕ} {t : Fin 3} {x : State K}
+lemma Q3 {K : ℕ} {t : Fin 3} {x : State K}
     (hc : x.2.1 = t) (hj : 0 < x.1.val) :
     dist K (step K t x) = 2 * dist K x := by
   have h1 : (step K t x).1.val = x.1.val - 1 := by simp [step, hc, hj]
@@ -176,13 +176,13 @@ private lemma dist_step_eq_mul_two {K : ℕ} {t : Fin 3} {x : State K}
   rw [h1, hpow]
   field_simp
 
-private lemma dist_step_eq_self_of_eq {K : ℕ} {t : Fin 3} {x : State K}
+lemma Q11 {K : ℕ} {t : Fin 3} {x : State K}
     (hc : x.2.1 = t) (hj : x.1.val = 0) :
     dist K (step K t x) = dist K x := by
   have hnot : ¬ 0 < x.1.val := by omega
   simp [step, hc, hnot]
 
-private lemma dist_step_eq_div_two {K : ℕ} {t : Fin 3} {x : State K}
+lemma Q0 {K : ℕ} {t : Fin 3} {x : State K}
     (hc : x.2.1 ≠ t) (hj : x.1.val + 1 < K) :
     dist K (step K t x) = dist K x / 2 := by
   have h1 : (step K t x).1.val = x.1.val + 1 := by simp [step, hc, hj]
@@ -192,7 +192,7 @@ private lemma dist_step_eq_div_two {K : ℕ} {t : Fin 3} {x : State K}
   rw [h1, pow_succ']
   field_simp
 
-private lemma dist_step_eq_self_of_ne {K : ℕ} {t : Fin 3} {x : State K}
+lemma Q5 {K : ℕ} {t : Fin 3} {x : State K}
     (hc : x.2.1 ≠ t) (hj : ¬ x.1.val + 1 < K) :
     dist K (step K t x) = dist K x := by
   simp [step, hc, hj]
@@ -200,60 +200,60 @@ private lemma dist_step_eq_self_of_ne {K : ℕ} {t : Fin 3} {x : State K}
 private noncomputable def weights (K : ℕ) (p : Equiv.Perm (State K)) : ℝ :=
   ∑ t : Fin 3, if p = perm K t then (1 / 3 : ℝ) else 0
 
-private lemma sum_weights_mul (K : ℕ) (g : Equiv.Perm (State K) → ℝ) :
+lemma Q8 (K : ℕ) (g : Equiv.Perm (State K) → ℝ) :
     ∑ p : Equiv.Perm (State K), weights K p * g p = (1 / 3 : ℝ) * ∑ t : Fin 3, g (perm K t) := by
   simp only [weights, Finset.sum_mul]
   rw [Finset.sum_comm]
   simp only [ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, ← Finset.mul_sum]
 
-private lemma isProb_weights (K : ℕ) : IsProb (weights K) := by
+lemma Q19 (K : ℕ) : IsProb (weights K) := by
   refine ⟨fun p => Finset.sum_nonneg fun t _ => ?_, ?_⟩
   · split_ifs <;> norm_num
-  · have h := sum_weights_mul K (fun _ => (1 : ℝ))
+  · have h := Q8 K (fun _ => (1 : ℝ))
     simp only [mul_one, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
       Nat.cast_ofNat] at h
     linarith
 
-private lemma mix_eq (K : ℕ) (x : State K) :
+lemma Q22 (K : ℕ) (x : State K) :
     mix (weights K) (dist K) x = (1 / 3 : ℝ) * ∑ t : Fin 3, dist K (step K t x) := by
   unfold mix
-  rw [sum_weights_mul]
-  simp only [push_perm]
+  rw [Q8]
+  simp only [Q20]
 
-private lemma abs_sub_mix_interior {K : ℕ} {x : State K}
+lemma Q13 {K : ℕ} {x : State K}
     (hlo : 0 < x.1.val) (hhi : x.1.val + 1 < K) :
     |dist K x - mix (weights K) (dist K) x| = 0 := by
-  rw [mix_eq, sum_fin3_shift x.2.1,
-    dist_step_eq_mul_two rfl hlo,
-    dist_step_eq_div_two (fin3_add_one_ne x.2.1).symm hhi,
-    dist_step_eq_div_two (fin3_add_two_ne x.2.1).symm hhi]
+  rw [Q22, Q7 x.2.1,
+    Q3 rfl hlo,
+    Q0 (Q1 x.2.1).symm hhi,
+    Q0 (Q2 x.2.1).symm hhi]
   have hval : dist K x - 1 / 3 * (2 * dist K x + dist K x / 2 + dist K x / 2) = 0 := by ring
   rw [hval, abs_zero]
 
-private lemma abs_sub_mix_bot {K : ℕ} (hK : 2 ≤ K) {x : State K} (h0 : x.1.val = 0) :
+lemma Q17 {K : ℕ} (hK : 2 ≤ K) {x : State K} (h0 : x.1.val = 0) :
     |dist K x - mix (weights K) (dist K) x| = (1 / 3 : ℝ) * dist K x := by
   have hhi : x.1.val + 1 < K := by omega
-  rw [mix_eq, sum_fin3_shift x.2.1,
-    dist_step_eq_self_of_eq rfl h0,
-    dist_step_eq_div_two (fin3_add_one_ne x.2.1).symm hhi,
-    dist_step_eq_div_two (fin3_add_two_ne x.2.1).symm hhi]
+  rw [Q22, Q7 x.2.1,
+    Q11 rfl h0,
+    Q0 (Q1 x.2.1).symm hhi,
+    Q0 (Q2 x.2.1).symm hhi]
   have hval : dist K x - 1 / 3 * (dist K x + dist K x / 2 + dist K x / 2) =
       (1 / 3 : ℝ) * dist K x := by ring
-  rw [hval, abs_of_nonneg (mul_nonneg (by norm_num) (dist_nonneg K x))]
+  rw [hval, abs_of_nonneg (mul_nonneg (by norm_num) (Q4 K x))]
 
-private lemma abs_sub_mix_top {K : ℕ} (hK : 2 ≤ K) {x : State K} (htop : x.1.val + 1 = K) :
+lemma Q18 {K : ℕ} (hK : 2 ≤ K) {x : State K} (htop : x.1.val + 1 = K) :
     |dist K x - mix (weights K) (dist K) x| = (1 / 3 : ℝ) * dist K x := by
   have hlo : 0 < x.1.val := by omega
   have hnot : ¬ x.1.val + 1 < K := by omega
-  rw [mix_eq, sum_fin3_shift x.2.1,
-    dist_step_eq_mul_two rfl hlo,
-    dist_step_eq_self_of_ne (fin3_add_one_ne x.2.1).symm hnot,
-    dist_step_eq_self_of_ne (fin3_add_two_ne x.2.1).symm hnot]
+  rw [Q22, Q7 x.2.1,
+    Q3 rfl hlo,
+    Q5 (Q1 x.2.1).symm hnot,
+    Q5 (Q2 x.2.1).symm hnot]
   have hval : dist K x - 1 / 3 * (2 * dist K x + dist K x + dist K x) =
       -((1 / 3 : ℝ) * dist K x) := by ring
-  rw [hval, abs_neg, abs_of_nonneg (mul_nonneg (by norm_num) (dist_nonneg K x))]
+  rw [hval, abs_neg, abs_of_nonneg (mul_nonneg (by norm_num) (Q4 K x))]
 
-private lemma tv_mix {K : ℕ} (hK : 2 ≤ K) :
+lemma Q24 {K : ℕ} (hK : 2 ≤ K) :
     tv (dist K) (mix (weights K) (dist K)) = 1 / (3 * (K : ℝ)) := by
   unfold tv
   rw [Fintype.sum_sigma]
@@ -275,16 +275,16 @@ private lemma tv_mix {K : ℕ} (hK : 2 ≤ K) :
       have hsum : ∀ cm : Fin 3 × Fin (2 ^ j0.val),
           |dist K ⟨j0, cm⟩ - mix (weights K) (dist K) ⟨j0, cm⟩| =
             (1 / 3 : ℝ) * dist K ⟨j0, cm⟩ :=
-        fun cm => abs_sub_mix_bot hK rfl
-      simp_rw [hsum, ← Finset.mul_sum, sum_dist_layer, one_div_mul_one_div]
+        fun cm => Q17 hK rfl
+      simp_rw [hsum, ← Finset.mul_sum, Q9, one_div_mul_one_div]
     · by_cases hlast : j = jlast
       · subst hlast
         simp only [↓reduceIte, hj_ne.symm, zero_add]
         have hsum : ∀ cm : Fin 3 × Fin (2 ^ jlast.val),
             |dist K ⟨jlast, cm⟩ - mix (weights K) (dist K) ⟨jlast, cm⟩| =
               (1 / 3 : ℝ) * dist K ⟨jlast, cm⟩ :=
-          fun cm => abs_sub_mix_top hK (by dsimp [jlast]; omega)
-        simp_rw [hsum, ← Finset.mul_sum, sum_dist_layer, one_div_mul_one_div]
+          fun cm => Q18 hK (by dsimp [jlast]; omega)
+        simp_rw [hsum, ← Finset.mul_sum, Q9, one_div_mul_one_div]
       · simp only [h0, hlast, ↓reduceIte, add_zero]
         have hlo : 0 < j.val := by
           by_contra h
@@ -295,27 +295,27 @@ private lemma tv_mix {K : ℕ} (hK : 2 ≤ K) :
           apply hlast
           have := j.isLt
           exact Fin.ext (by dsimp [jlast]; omega)
-        exact Finset.sum_eq_zero fun cm _ => abs_sub_mix_interior hlo hhi
+        exact Finset.sum_eq_zero fun cm _ => Q13 hlo hhi
   simp_rw [hlayer]
   rw [Finset.sum_add_distrib]
   simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
   ring
 
-private lemma sum_abs_step_interior {K : ℕ} (t : Fin 3) {j : Fin K}
+lemma Q12 {K : ℕ} (t : Fin 3) {j : Fin K}
     (hlo : 0 < j.val) (hhi : j.val + 1 < K) :
     ∑ cm : Fin 3 × Fin (2 ^ j.val), |dist K ⟨j, cm⟩ - dist K (step K t ⟨j, cm⟩)| =
       2 / (3 * (K : ℝ)) := by
-  rw [Fintype.sum_prod_type, sum_fin3_shift t]
+  rw [Fintype.sum_prod_type, Q7 t]
   have h0 : ∑ m : Fin (2 ^ j.val), |dist K ⟨j, (t, m)⟩ - dist K (step K t ⟨j, (t, m)⟩)| =
       1 / (3 * (K : ℝ)) := by
     have hterm : ∀ m : Fin (2 ^ j.val),
         |dist K ⟨j, (t, m)⟩ - dist K (step K t ⟨j, (t, m)⟩)| = dist K ⟨j, (t, m)⟩ := by
       intro m
-      rw [dist_step_eq_mul_two (x := ⟨j, (t, m)⟩) rfl hlo]
+      rw [Q3 (x := ⟨j, (t, m)⟩) rfl hlo]
       have : dist K ⟨j, (t, m)⟩ - 2 * dist K ⟨j, (t, m)⟩ = -dist K ⟨j, (t, m)⟩ := by ring
-      rw [this, abs_neg, abs_of_nonneg (dist_nonneg K _)]
+      rw [this, abs_neg, abs_of_nonneg (Q4 K _)]
     simp_rw [hterm]
-    exact sum_dist_fiber K j t
+    exact Q6 K j t
   have h1 : ∑ m : Fin (2 ^ j.val),
       |dist K ⟨j, (t + 1, m)⟩ - dist K (step K t ⟨j, (t + 1, m)⟩)| =
       (1 / 2 : ℝ) * (1 / (3 * (K : ℝ))) := by
@@ -323,11 +323,11 @@ private lemma sum_abs_step_interior {K : ℕ} (t : Fin 3) {j : Fin K}
         |dist K ⟨j, (t + 1, m)⟩ - dist K (step K t ⟨j, (t + 1, m)⟩)| =
           (1 / 2 : ℝ) * dist K ⟨j, (t + 1, m)⟩ := by
       intro m
-      rw [dist_step_eq_div_two (fin3_add_one_ne t) hhi]
+      rw [Q0 (Q1 t) hhi]
       have : dist K ⟨j, (t + 1, m)⟩ - dist K ⟨j, (t + 1, m)⟩ / 2 =
           (1 / 2 : ℝ) * dist K ⟨j, (t + 1, m)⟩ := by ring
-      rw [this, abs_of_nonneg (mul_nonneg (by norm_num) (dist_nonneg K _))]
-    simp_rw [hterm, ← Finset.mul_sum, sum_dist_fiber]
+      rw [this, abs_of_nonneg (mul_nonneg (by norm_num) (Q4 K _))]
+    simp_rw [hterm, ← Finset.mul_sum, Q6]
   have h2 : ∑ m : Fin (2 ^ j.val),
       |dist K ⟨j, (t + 2, m)⟩ - dist K (step K t ⟨j, (t + 2, m)⟩)| =
       (1 / 2 : ℝ) * (1 / (3 * (K : ℝ))) := by
@@ -335,18 +335,18 @@ private lemma sum_abs_step_interior {K : ℕ} (t : Fin 3) {j : Fin K}
         |dist K ⟨j, (t + 2, m)⟩ - dist K (step K t ⟨j, (t + 2, m)⟩)| =
           (1 / 2 : ℝ) * dist K ⟨j, (t + 2, m)⟩ := by
       intro m
-      rw [dist_step_eq_div_two (fin3_add_two_ne t) hhi]
+      rw [Q0 (Q2 t) hhi]
       have : dist K ⟨j, (t + 2, m)⟩ - dist K ⟨j, (t + 2, m)⟩ / 2 =
           (1 / 2 : ℝ) * dist K ⟨j, (t + 2, m)⟩ := by ring
-      rw [this, abs_of_nonneg (mul_nonneg (by norm_num) (dist_nonneg K _))]
-    simp_rw [hterm, ← Finset.mul_sum, sum_dist_fiber]
+      rw [this, abs_of_nonneg (mul_nonneg (by norm_num) (Q4 K _))]
+    simp_rw [hterm, ← Finset.mul_sum, Q6]
   rw [h0, h1, h2]
   ring
 
-private lemma tv_push_ge {K : ℕ} (hK : 2 ≤ K) (t : Fin 3) :
+lemma Q23 {K : ℕ} (hK : 2 ≤ K) (t : Fin 3) :
     1 / 3 - 2 / (3 * (K : ℝ)) ≤ tv (dist K) (push (perm K t) (dist K)) := by
   unfold tv
-  simp only [push_perm]
+  simp only [Q20]
   rw [Fintype.sum_sigma]
   let j0 : Fin K := ⟨0, by omega⟩
   let jlast : Fin K := ⟨K - 1, by omega⟩
@@ -380,7 +380,7 @@ private lemma tv_push_ge {K : ℕ} (hK : 2 ≤ K) (t : Fin 3) :
           apply hlast
           have := j.isLt
           exact Fin.ext (by dsimp [jlast]; omega)
-        rw [sum_abs_step_interior t hlo hhi]
+        rw [Q12 t hlo hhi]
   have hsum : ∑ j : Fin K,
       ((2 / (3 * (K : ℝ))) -
         (if j = j0 then (2 / (3 * (K : ℝ))) else 0) -
@@ -394,7 +394,7 @@ private lemma tv_push_ge {K : ℕ} (hK : 2 ≤ K) (t : Fin 3) :
   have hhalf : 1 / 3 - 2 / (3 * (K : ℝ)) = (2 / 3 - 4 / (3 * (K : ℝ))) / 2 := by ring
   linarith
 
-end MO225618Disproof
+end N0
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_225618.main) := by
   intro hmain
@@ -405,9 +405,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_225618.main) := by
   have hK2 : 2 ≤ K := by omega
   have hK0 : 0 < K := by omega
   have hKpos : (0 : ℝ) < (K : ℝ) := Nat.cast_pos.mpr hK0
-  have htv_le : OMA.S_mo_225618.tv (MO225618Disproof.dist K)
-      (OMA.S_mo_225618.mix (MO225618Disproof.weights K) (MO225618Disproof.dist K)) ≤ δ := by
-    rw [MO225618Disproof.tv_mix hK2]
+  have htv_le : OMA.S_mo_225618.tv (N0.dist K)
+      (OMA.S_mo_225618.mix (N0.weights K) (N0.dist K)) ≤ δ := by
+    rw [N0.Q24 hK2]
     have hK_gt : 1 / (3 * δ) < (K : ℝ) := by
       have hle : (n : ℝ) ≤ (K : ℝ) := by exact_mod_cast (by omega : n ≤ K)
       linarith
@@ -417,19 +417,19 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_225618.main) := by
       linarith
     have h3K : 0 < 3 * (K : ℝ) := by positivity
     exact le_of_lt ((div_lt_iff₀ h3K).mpr (by linarith))
-  have hle_eta := hbound (MO225618Disproof.State K)
-    (MO225618Disproof.weights K) (MO225618Disproof.dist K)
-    (MO225618Disproof.isProb_weights K) (MO225618Disproof.isProb_dist hK0) htv_le
+  have hle_eta := hbound (N0.State K)
+    (N0.weights K) (N0.dist K)
+    (N0.Q19 K) (N0.Q21 hK0) htv_le
   have hexp_ge : 1 / 3 - 2 / (3 * (K : ℝ)) ≤
-      ∑ p : Equiv.Perm (MO225618Disproof.State K),
-        MO225618Disproof.weights K p *
-          OMA.S_mo_225618.tv (MO225618Disproof.dist K)
-            (OMA.S_mo_225618.push p (MO225618Disproof.dist K)) := by
-    rw [MO225618Disproof.sum_weights_mul]
+      ∑ p : Equiv.Perm (N0.State K),
+        N0.weights K p *
+          OMA.S_mo_225618.tv (N0.dist K)
+            (OMA.S_mo_225618.push p (N0.dist K)) := by
+    rw [N0.Q8]
     have hsum_ge : ∑ _t : Fin 3, (1 / 3 - 2 / (3 * (K : ℝ))) ≤
-        ∑ t : Fin 3, OMA.S_mo_225618.tv (MO225618Disproof.dist K)
-          (OMA.S_mo_225618.push (MO225618Disproof.perm K t) (MO225618Disproof.dist K)) :=
-      Finset.sum_le_sum fun t _ => MO225618Disproof.tv_push_ge hK2 t
+        ∑ t : Fin 3, OMA.S_mo_225618.tv (N0.dist K)
+          (OMA.S_mo_225618.push (N0.perm K t) (N0.dist K)) :=
+      Finset.sum_le_sum fun t _ => N0.Q23 hK2 t
     simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
       Nat.cast_ofNat] at hsum_ge
     linarith

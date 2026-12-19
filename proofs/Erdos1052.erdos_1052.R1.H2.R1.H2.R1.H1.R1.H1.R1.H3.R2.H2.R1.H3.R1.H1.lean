@@ -23,6 +23,11 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.NormNum.Prime
 import Mathlib.Tactic.Positivity
+set_option maxRecDepth 32768 in
+section
+set_option maxHeartbeats 3500000 in
+section
+
 
 /-!
 # The thick repeated-prime branch of Erdős 1052
@@ -1113,8 +1118,6 @@ end E1052ThickFiber
 -- Component: lean/FiberCore.body
 namespace E1052ThickFiber
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 1000000 in
 theorem wheel_dvd_factorial : wheel ∣ (2000:ℕ).factorial := by decide
 
 theorem allowed_of_good {q : ℕ} (hp : q.Prime) (hq : 2000 < q)
@@ -1533,1304 +1536,654 @@ end E1052ThickFiber
 -- Component: lean/FiberRangeChecks.body
 namespace E1052ThickFiber
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange000 : rangeCheck gateSlot 962 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange001 : rangeCheck gateSlot 1986 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange002 : rangeCheck gateSlot 3010 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange003 : rangeCheck gateSlot 4034 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange004 : rangeCheck gateSlot 5058 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange005 : rangeCheck gateSlot 6082 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange006 : rangeCheck gateSlot 7106 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange007 : rangeCheck gateSlot 8130 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange008 : rangeCheck gateSlot 9154 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange009 : rangeCheck gateSlot 10178 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange010 : rangeCheck gateSlot 11202 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange011 : rangeCheck gateSlot 12226 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange012 : rangeCheck gateSlot 13250 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange013 : rangeCheck gateSlot 14274 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange014 : rangeCheck gateSlot 15298 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange015 : rangeCheck gateSlot 16322 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange016 : rangeCheck gateSlot 17346 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange017 : rangeCheck gateSlot 18370 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange018 : rangeCheck gateSlot 19394 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange019 : rangeCheck gateSlot 20418 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange020 : rangeCheck gateSlot 21442 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange021 : rangeCheck gateSlot 22466 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange022 : rangeCheck gateSlot 23490 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange023 : rangeCheck gateSlot 24514 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange024 : rangeCheck gateSlot 25538 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange025 : rangeCheck gateSlot 26562 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange026 : rangeCheck gateSlot 27586 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange027 : rangeCheck gateSlot 28610 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange028 : rangeCheck gateSlot 29634 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange029 : rangeCheck gateSlot 30658 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange030 : rangeCheck gateSlot 31682 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange031 : rangeCheck gateSlot 32706 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange032 : rangeCheck gateSlot 33730 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange033 : rangeCheck gateSlot 34754 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange034 : rangeCheck gateSlot 35778 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange035 : rangeCheck gateSlot 36802 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange036 : rangeCheck gateSlot 37826 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange037 : rangeCheck gateSlot 38850 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange038 : rangeCheck gateSlot 39874 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange039 : rangeCheck gateSlot 40898 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange040 : rangeCheck gateSlot 41922 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange041 : rangeCheck gateSlot 42946 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange042 : rangeCheck gateSlot 43970 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange043 : rangeCheck gateSlot 44994 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange044 : rangeCheck gateSlot 46018 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange045 : rangeCheck gateSlot 47042 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange046 : rangeCheck gateSlot 48066 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange047 : rangeCheck gateSlot 49090 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange048 : rangeCheck gateSlot 50114 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange049 : rangeCheck gateSlot 51138 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange050 : rangeCheck gateSlot 52162 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange051 : rangeCheck gateSlot 53186 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange052 : rangeCheck gateSlot 54210 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange053 : rangeCheck gateSlot 55234 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange054 : rangeCheck gateSlot 56258 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange055 : rangeCheck gateSlot 57282 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange056 : rangeCheck gateSlot 58306 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange057 : rangeCheck gateSlot 59330 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange058 : rangeCheck gateSlot 60354 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange059 : rangeCheck gateSlot 61378 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange060 : rangeCheck gateSlot 62402 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange061 : rangeCheck gateSlot 63426 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange062 : rangeCheck gateSlot 64450 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange063 : rangeCheck gateSlot 65474 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange064 : rangeCheck gateSlot 66498 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange065 : rangeCheck gateSlot 67522 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange066 : rangeCheck gateSlot 68546 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange067 : rangeCheck gateSlot 69570 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange068 : rangeCheck gateSlot 70594 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange069 : rangeCheck gateSlot 71618 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange070 : rangeCheck gateSlot 72642 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange071 : rangeCheck gateSlot 73666 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange072 : rangeCheck gateSlot 74690 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange073 : rangeCheck gateSlot 75714 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange074 : rangeCheck gateSlot 76738 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange075 : rangeCheck gateSlot 77762 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange076 : rangeCheck gateSlot 78786 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange077 : rangeCheck gateSlot 79810 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange078 : rangeCheck gateSlot 80834 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange079 : rangeCheck gateSlot 81858 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange080 : rangeCheck gateSlot 82882 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange081 : rangeCheck gateSlot 83906 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange082 : rangeCheck gateSlot 84930 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange083 : rangeCheck gateSlot 85954 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange084 : rangeCheck gateSlot 86978 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange085 : rangeCheck gateSlot 88002 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange086 : rangeCheck gateSlot 89026 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange087 : rangeCheck gateSlot 90050 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange088 : rangeCheck gateSlot 91074 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange089 : rangeCheck gateSlot 92098 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange090 : rangeCheck gateSlot 93122 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange091 : rangeCheck gateSlot 94146 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange092 : rangeCheck gateSlot 95170 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange093 : rangeCheck gateSlot 96194 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange094 : rangeCheck gateSlot 97218 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange095 : rangeCheck gateSlot 98242 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange096 : rangeCheck gateSlot 99266 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange097 : rangeCheck gateSlot 100290 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange098 : rangeCheck gateSlot 101314 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange099 : rangeCheck gateSlot 102338 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange100 : rangeCheck gateSlot 103362 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange101 : rangeCheck gateSlot 104386 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange102 : rangeCheck gateSlot 105410 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange103 : rangeCheck gateSlot 106434 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange104 : rangeCheck gateSlot 107458 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange105 : rangeCheck gateSlot 108482 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange106 : rangeCheck gateSlot 109506 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange107 : rangeCheck gateSlot 110530 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange108 : rangeCheck gateSlot 111554 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange109 : rangeCheck gateSlot 112578 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange110 : rangeCheck gateSlot 113602 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange111 : rangeCheck gateSlot 114626 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange112 : rangeCheck gateSlot 115650 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange113 : rangeCheck gateSlot 116674 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange114 : rangeCheck gateSlot 117698 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange115 : rangeCheck gateSlot 118722 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange116 : rangeCheck gateSlot 119746 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange117 : rangeCheck gateSlot 120770 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange118 : rangeCheck gateSlot 121794 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange119 : rangeCheck gateSlot 122818 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange120 : rangeCheck gateSlot 123842 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange121 : rangeCheck gateSlot 124866 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange122 : rangeCheck gateSlot 125890 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange123 : rangeCheck gateSlot 126914 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange124 : rangeCheck gateSlot 127938 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange125 : rangeCheck gateSlot 128962 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange126 : rangeCheck gateSlot 129986 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange127 : rangeCheck gateSlot 131010 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange128 : rangeCheck gateSlot 132034 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange129 : rangeCheck gateSlot 133058 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange130 : rangeCheck gateSlot 134082 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange131 : rangeCheck gateSlot 135106 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange132 : rangeCheck gateSlot 136130 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange133 : rangeCheck gateSlot 137154 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange134 : rangeCheck gateSlot 138178 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange135 : rangeCheck gateSlot 139202 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange136 : rangeCheck gateSlot 140226 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange137 : rangeCheck gateSlot 141250 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange138 : rangeCheck gateSlot 142274 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange139 : rangeCheck gateSlot 143298 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange140 : rangeCheck gateSlot 144322 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange141 : rangeCheck gateSlot 145346 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange142 : rangeCheck gateSlot 146370 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange143 : rangeCheck gateSlot 147394 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange144 : rangeCheck gateSlot 148418 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange145 : rangeCheck gateSlot 149442 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange146 : rangeCheck gateSlot 150466 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange147 : rangeCheck gateSlot 151490 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange148 : rangeCheck gateSlot 152514 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange149 : rangeCheck gateSlot 153538 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange150 : rangeCheck gateSlot 154562 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange151 : rangeCheck gateSlot 155586 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange152 : rangeCheck gateSlot 156610 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange153 : rangeCheck gateSlot 157634 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange154 : rangeCheck gateSlot 158658 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange155 : rangeCheck gateSlot 159682 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange156 : rangeCheck gateSlot 160706 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange157 : rangeCheck gateSlot 161730 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange158 : rangeCheck gateSlot 162754 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange159 : rangeCheck gateSlot 163778 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange160 : rangeCheck gateSlot 164802 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange161 : rangeCheck gateSlot 165826 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange162 : rangeCheck gateSlot 166850 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange163 : rangeCheck gateSlot 167874 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange164 : rangeCheck gateSlot 168898 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange165 : rangeCheck gateSlot 169922 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange166 : rangeCheck gateSlot 170946 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange167 : rangeCheck gateSlot 171970 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange168 : rangeCheck gateSlot 172994 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange169 : rangeCheck gateSlot 174018 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange170 : rangeCheck gateSlot 175042 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange171 : rangeCheck gateSlot 176066 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange172 : rangeCheck gateSlot 177090 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange173 : rangeCheck gateSlot 178114 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange174 : rangeCheck gateSlot 179138 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange175 : rangeCheck gateSlot 180162 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange176 : rangeCheck gateSlot 181186 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange177 : rangeCheck gateSlot 182210 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange178 : rangeCheck gateSlot 183234 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange179 : rangeCheck gateSlot 184258 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange180 : rangeCheck gateSlot 185282 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange181 : rangeCheck gateSlot 186306 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange182 : rangeCheck gateSlot 187330 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange183 : rangeCheck gateSlot 188354 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange184 : rangeCheck gateSlot 189378 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange185 : rangeCheck gateSlot 190402 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange186 : rangeCheck gateSlot 191426 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange187 : rangeCheck gateSlot 192450 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange188 : rangeCheck gateSlot 193474 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange189 : rangeCheck gateSlot 194498 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange190 : rangeCheck gateSlot 195522 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange191 : rangeCheck gateSlot 196546 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange192 : rangeCheck gateSlot 197570 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange193 : rangeCheck gateSlot 198594 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange194 : rangeCheck gateSlot 199618 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange195 : rangeCheck gateSlot 200642 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange196 : rangeCheck gateSlot 201666 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange197 : rangeCheck gateSlot 202690 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange198 : rangeCheck gateSlot 203714 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange199 : rangeCheck gateSlot 204738 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange200 : rangeCheck gateSlot 205762 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange201 : rangeCheck gateSlot 206786 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange202 : rangeCheck gateSlot 207810 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange203 : rangeCheck gateSlot 208834 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange204 : rangeCheck gateSlot 209858 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange205 : rangeCheck gateSlot 210882 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange206 : rangeCheck gateSlot 211906 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange207 : rangeCheck gateSlot 212930 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange208 : rangeCheck gateSlot 213954 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange209 : rangeCheck gateSlot 214978 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange210 : rangeCheck gateSlot 216002 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange211 : rangeCheck gateSlot 217026 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange212 : rangeCheck gateSlot 218050 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange213 : rangeCheck gateSlot 219074 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange214 : rangeCheck gateSlot 220098 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange215 : rangeCheck gateSlot 221122 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange216 : rangeCheck gateSlot 222146 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange217 : rangeCheck gateSlot 223170 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange218 : rangeCheck gateSlot 224194 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange219 : rangeCheck gateSlot 225218 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange220 : rangeCheck gateSlot 226242 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange221 : rangeCheck gateSlot 227266 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange222 : rangeCheck gateSlot 228290 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange223 : rangeCheck gateSlot 229314 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange224 : rangeCheck gateSlot 230338 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange225 : rangeCheck gateSlot 231362 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange226 : rangeCheck gateSlot 232386 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange227 : rangeCheck gateSlot 233410 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange228 : rangeCheck gateSlot 234434 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange229 : rangeCheck gateSlot 235458 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange230 : rangeCheck gateSlot 236482 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange231 : rangeCheck gateSlot 237506 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange232 : rangeCheck gateSlot 238530 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange233 : rangeCheck gateSlot 239554 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange234 : rangeCheck gateSlot 240578 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange235 : rangeCheck gateSlot 241602 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange236 : rangeCheck gateSlot 242626 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange237 : rangeCheck gateSlot 243650 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange238 : rangeCheck gateSlot 244674 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange239 : rangeCheck gateSlot 245698 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange240 : rangeCheck gateSlot 246722 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange241 : rangeCheck gateSlot 247746 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange242 : rangeCheck gateSlot 248770 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange243 : rangeCheck gateSlot 249794 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange244 : rangeCheck gateSlot 250818 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange245 : rangeCheck gateSlot 251842 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange246 : rangeCheck gateSlot 252866 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange247 : rangeCheck gateSlot 253890 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange248 : rangeCheck gateSlot 254914 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange249 : rangeCheck gateSlot 255938 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange250 : rangeCheck gateSlot 256962 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange251 : rangeCheck gateSlot 257986 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange252 : rangeCheck gateSlot 259010 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange253 : rangeCheck gateSlot 260034 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange254 : rangeCheck gateSlot 261058 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange255 : rangeCheck gateSlot 262082 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange256 : rangeCheck gateSlot 263106 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange257 : rangeCheck gateSlot 264130 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange258 : rangeCheck gateSlot 265154 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange259 : rangeCheck gateSlot 266178 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange260 : rangeCheck gateSlot 267202 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange261 : rangeCheck gateSlot 268226 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange262 : rangeCheck gateSlot 269250 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange263 : rangeCheck gateSlot 270274 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange264 : rangeCheck gateSlot 271298 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange265 : rangeCheck gateSlot 272322 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange266 : rangeCheck gateSlot 273346 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange267 : rangeCheck gateSlot 274370 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange268 : rangeCheck gateSlot 275394 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange269 : rangeCheck gateSlot 276418 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange270 : rangeCheck gateSlot 277442 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange271 : rangeCheck gateSlot 278466 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange272 : rangeCheck gateSlot 279490 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange273 : rangeCheck gateSlot 280514 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange274 : rangeCheck gateSlot 281538 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange275 : rangeCheck gateSlot 282562 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange276 : rangeCheck gateSlot 283586 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange277 : rangeCheck gateSlot 284610 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange278 : rangeCheck gateSlot 285634 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange279 : rangeCheck gateSlot 286658 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange280 : rangeCheck gateSlot 287682 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange281 : rangeCheck gateSlot 288706 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange282 : rangeCheck gateSlot 289730 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange283 : rangeCheck gateSlot 290754 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange284 : rangeCheck gateSlot 291778 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange285 : rangeCheck gateSlot 292802 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange286 : rangeCheck gateSlot 293826 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange287 : rangeCheck gateSlot 294850 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange288 : rangeCheck gateSlot 295874 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange289 : rangeCheck gateSlot 296898 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange290 : rangeCheck gateSlot 297922 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange291 : rangeCheck gateSlot 298946 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange292 : rangeCheck gateSlot 299970 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange293 : rangeCheck gateSlot 300994 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange294 : rangeCheck gateSlot 302018 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange295 : rangeCheck gateSlot 303042 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange296 : rangeCheck gateSlot 304066 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange297 : rangeCheck gateSlot 305090 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange298 : rangeCheck gateSlot 306114 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange299 : rangeCheck gateSlot 307138 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange300 : rangeCheck gateSlot 308162 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange301 : rangeCheck gateSlot 309186 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange302 : rangeCheck gateSlot 310210 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange303 : rangeCheck gateSlot 311234 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange304 : rangeCheck gateSlot 312258 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange305 : rangeCheck gateSlot 313282 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange306 : rangeCheck gateSlot 314306 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange307 : rangeCheck gateSlot 315330 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange308 : rangeCheck gateSlot 316354 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange309 : rangeCheck gateSlot 317378 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange310 : rangeCheck gateSlot 318402 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange311 : rangeCheck gateSlot 319426 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange312 : rangeCheck gateSlot 320450 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange313 : rangeCheck gateSlot 321474 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange314 : rangeCheck gateSlot 322498 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange315 : rangeCheck gateSlot 323522 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange316 : rangeCheck gateSlot 324546 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange317 : rangeCheck gateSlot 325570 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange318 : rangeCheck gateSlot 326594 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange319 : rangeCheck gateSlot 327618 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange320 : rangeCheck gateSlot 328642 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange321 : rangeCheck gateSlot 329666 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange322 : rangeCheck gateSlot 330690 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange323 : rangeCheck gateSlot 331714 1024 = true := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 3500000 in
 theorem slotRange324 : rangeCheck gateSlot 332738 596 = true := by decide
 
 theorem all_slot_ranges : ∀ x, 962 ≤ x → x < 333334 → gateSlot x=true :=
@@ -2844,20 +2197,12 @@ theorem weight_at_prime {z : ℕ} (hp : z.Prime) (hlo : 5777≤z) (hhi : z≤200
     localBounds z=true :=
   localBounds_by_ranges hp hlo hhi all_slot_ranges
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 1200000 in
 theorem weight_6841 : primeWeight 6841 ≤ 4778129 := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 1200000 in
 theorem weight_10321 : primeWeight 10321 ≤ 4634946 := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 1200000 in
 theorem weight_35311 : primeWeight 35311 ≤ 4678976 := by decide
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 1200000 in
 theorem weight_212851 : primeWeight 212851 ≤ 4802900 := by decide
 
 theorem weight_reserved {z : ℕ} (hp : z.Prime) (hlo : 36724≤z) (hhi : z≤2000000) (hn0 : z≠212851) :
@@ -3859,8 +3204,6 @@ def threshold : Mode → ℚ
   | .reserved => 1975/10000000
   | .high => 1937/10000000
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 theorem weights_certified (mode : Mode) (f : Flags)
     (h : ¬ (f.at7927 = true ∧ f.at37657 = true)) :
     weight mode f ≤ 2*(1-threshold mode) := by
@@ -4128,7 +3471,6 @@ theorem erase_reciprocal_budget (S : Finset ℕ) (B : ℚ) {p : ℕ}
   have he := Finset.sum_erase_add S (fun z => 1 / (z : ℚ)) hp
   linarith
 
-set_option maxHeartbeats 1000000 in
 theorem reserved_floor {S : Finset ℕ} (h6841 : 6841 ∈ S)
     (hB : (∑ z ∈ S, 1 / (z : ℚ)) ≤ 4 / 23067)
     {z : ℕ} (hz : z ∈ S) (hne : z ≠ 6841) (hz0 : 0 < z) : 36724 ≤ z := by
@@ -4657,3 +3999,6 @@ theorem OMA.solution :
       (by convert hBudget9 using 1 <;> norm_num [budgetReciprocal]) hQ
       (by convert many_numeric using 1 <;> norm_num [lower, budgetReciprocal, threshold]) hCompat
     exact OMA.R_Erdos1052_erdos_1052_R1_H2_R1.tail_bound
+
+end
+end

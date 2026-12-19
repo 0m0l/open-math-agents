@@ -8,7 +8,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_438645.main := by
   dsimp only
   let V := curvatureRep (weights g p) (christ g dg) p X
   suffices h : (∃ v : I → ℝ, ∀ c, V c = ∑ i, v i * T p i c) ↔ V 0 - ∑ k : I, p k * V k.succ = 0 by
-    simpa only [V, curvatureRep, contract, if_true, Fin.succ_ne_zero, if_false, zero_add] using h
+    simpa [V, curvatureRep, contract] using h
   constructor
   · rintro ⟨v,h⟩
     simp [h,T,mul_comm]

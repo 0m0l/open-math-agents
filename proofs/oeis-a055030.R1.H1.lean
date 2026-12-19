@@ -1,39 +1,38 @@
 import OMAReductions.R_oeis_a055030_R1
 import Mathlib
 
-theorem OMA.aux (p e : ℕ) (M : ℕ) :
-    (∑ k ∈ Finset.range (p * M), ((k : ℕ) : ZMod p) ^ e) =
-      (M : ZMod p) * ∑ j ∈ Finset.range p, ((j : ℕ) : ZMod p) ^ e := by
-  induction M with
-  | zero => simp
-  | succ M ih =>
-    rw [Nat.mul_succ, Finset.sum_range_add, ih]
-    have h : ∀ x : ℕ, (((p * M + x : ℕ)) : ZMod p) = (x : ZMod p) := by
-      intro x; push_cast; simp
-    simp only [h]
-    push_cast; ring
+open Finset
 
-theorem OMA.giuga (N e : ℕ) (he : 1 ≤ e) (hN : 1 ≤ N) (hsq : ¬ Squarefree N) :
-    ¬ N ∣ 1 + ∑ k ∈ Finset.Icc 1 (N - 1), k ^ e := by
-  rw [Nat.squarefree_iff_prime_squarefree] at hsq
-  push_neg at hsq
-  obtain ⟨p, hp, m, hm⟩ := hsq
-  intro hdiv
-  haveI := Fact.mk hp
-  have hpN : p ∣ N := ⟨p * m, by rw [hm, mul_assoc]⟩
-  have h1 : p ∣ 1 + ∑ k ∈ Finset.Icc 1 (N - 1), k ^ e := hpN.trans hdiv
-  have h2 : ∑ k ∈ Finset.Icc 1 (N - 1), k ^ e = ∑ k ∈ Finset.range N, k ^ e := by
-    have h : Finset.range N = insert 0 (Finset.Icc 1 (N - 1)) := by
-      ext x; simp; omega
-    rw [h, Finset.sum_insert (by simp), zero_pow (by omega), zero_add]
-  rw [h2] at h1
-  have key : ((∑ k ∈ Finset.range N, k ^ e : ℕ) : ZMod p) = 0 := by
-    rw [hm, mul_assoc]; push_cast; rw [OMA.aux]; push_cast; simp
-  have h3 := (ZMod.natCast_eq_zero_iff _ p).2 h1
-  rw [Nat.cast_add, key] at h3
-  simp at h3
+private theorem a (p e m : ℕ) :
+    (∑ k ∈ range (p * m), (k : ZMod p) ^ e) =
+      (m : ZMod p) * ∑ k ∈ range p, (k : ZMod p) ^ e := by
+  induction m with
+  | zero => simp
+  | succ m n =>
+    rw [Nat.mul_succ, sum_range_add, n]
+    push_cast
+    simp [add_mul]
 
 theorem OMA.solution : OMA.R_oeis_a055030_R1.H1 := by
-  intro n hn _ hsq h
-  rw [add_comm] at h
-  exact OMA.giuga n (n - 1) (by omega) (by omega) hsq h
+  intro n b _ c d
+  rw [Nat.squarefree_iff_prime_squarefree] at c
+  push_neg at c
+  obtain ⟨p, g, m, h⟩ := c
+  haveI := Fact.mk g
+  have e : p ∣ n := ⟨p * m, by rw [h, mul_assoc]⟩
+  have f := (ZMod.natCast_eq_zero_iff _ p).2 (e.trans d)
+  have i : range n = insert 0 (Icc 1 (n - 1)) := by
+    ext k
+    simp
+    omega
+  have j : ∑ k ∈ Icc 1 (n - 1), k ^ (n - 1) = ∑ k ∈ range n, k ^ (n - 1) := by
+    rw [i, sum_insert (by simp), zero_pow (by omega), zero_add]
+  have l : ((∑ k ∈ range n, k ^ (n - 1) : ℕ) : ZMod p) = 0 := by
+    rw [h, mul_assoc]
+    push_cast
+    rw [a]
+    push_cast
+    simp
+  rw [j, Nat.cast_add, l] at f
+  simpa using f
+

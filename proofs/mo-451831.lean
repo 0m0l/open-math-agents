@@ -2,12 +2,12 @@ import OMAStatements.S_mo_451831
 
 namespace OMA.P_mo_451831
 
-open OMA.S_mo_451831 Filter Topology
+open OMA.S_mo_451831 Filter Topology Real Finset
 
 /-! ## Section 1: Elementary log and constant bounds -/
 
 private lemma hasDerivAt_log_one_add_div_one_sub {x : ℝ} (hx1 : -1 < x) (hx2 : x < 1) :
-    HasDerivAt (fun t : ℝ => Real.log ((1 + t) / (1 - t))) (2 / (1 - x ^ 2)) x := by
+    HasDerivAt (fun t : ℝ => log ((1 + t) / (1 - t))) (2 / (1 - x ^ 2)) x := by
   have h1 : 0 < 1 + x := by linarith
   have h2 : 0 < 1 - x := by linarith
   have hd1 : HasDerivAt (fun t : ℝ => 1 + t) 1 x :=
@@ -27,9 +27,9 @@ private lemma hasDerivAt_log_one_add_div_one_sub {x : ℝ} (hx1 : -1 < x) (hx2 :
 
 private lemma log_div_ge_poly {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) :
     2 * (x + x ^ 3 / 3 + x ^ 5 / 5 + x ^ 7 / 7 + x ^ 9 / 9 + x ^ 11 / 11) ≤
-      Real.log ((1 + x) / (1 - x)) := by
+      log ((1 + x) / (1 - x)) := by
   let f : ℝ → ℝ := fun t =>
-    Real.log ((1 + t) / (1 - t)) -
+    log ((1 + t) / (1 - t)) -
       2 * (t + t ^ 3 / 3 + t ^ 5 / 5 + t ^ 7 / 7 + t ^ 9 / 9 + t ^ 11 / 11)
   have hf_deriv : ∀ t ∈ Set.Icc (0 : ℝ) x,
       HasDerivAt f (2 * t ^ 12 / (1 - t ^ 2)) t := by
@@ -69,12 +69,12 @@ private lemma log_div_ge_poly {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) :
   linarith
 
 private lemma log_div_le_poly {x M : ℝ} (hx0 : 0 ≤ x) (hM : M < 1) (hxM : x ^ 2 ≤ M) :
-    Real.log ((1 + x) / (1 - x)) ≤
+    log ((1 + x) / (1 - x)) ≤
       2 * (x + x ^ 3 / 3 + x ^ 5 / 5 + x ^ 7 / 7 + x ^ 9 / 9 + x ^ 11 / (11 * (1 - M))) := by
   have hx1 : x < 1 := by nlinarith
   let f : ℝ → ℝ := fun t =>
     2 * (t + t ^ 3 / 3 + t ^ 5 / 5 + t ^ 7 / 7 + t ^ 9 / 9 + t ^ 11 / (11 * (1 - M))) -
-      Real.log ((1 + t) / (1 - t))
+      log ((1 + t) / (1 - t))
   have hf_deriv : ∀ t ∈ Set.Icc (0 : ℝ) x,
       HasDerivAt f (2 * t ^ 10 * (1 / (1 - M) - 1 / (1 - t ^ 2))) t := by
     intro t ht
@@ -120,30 +120,30 @@ private lemma log_div_le_poly {x M : ℝ} (hx0 : 0 ≤ x) (hM : M < 1) (hxM : x 
   linarith
 
 private lemma c_bounds : (156 : ℝ) / 100 ≤ c ∧ c ≤ (157 : ℝ) / 100 := by
-  set x : ℝ := 1 / Real.sqrt 3
-  have hs3 : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
-  have hs3_sq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have hs3_mul : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
+  set x : ℝ := 1 / sqrt 3
+  have hs3 : 0 < sqrt 3 := sqrt_pos.mpr (by norm_num)
+  have hs3_sq : sqrt 3 ^ 2 = 3 := sq_sqrt (by norm_num)
+  have hs3_mul : sqrt 3 * sqrt 3 = 3 := mul_self_sqrt (by norm_num)
   have hx_sq : x ^ 2 = 1 / 3 := by
     unfold x
     rw [div_pow, one_pow, hs3_sq]
   have hx0 : 0 ≤ x := by positivity
   have hx1 : x < 1 := by nlinarith
-  have hratio : (1 + x) / (1 - x) = 2 + Real.sqrt 3 := by
+  have hratio : (1 + x) / (1 - x) = 2 + sqrt 3 := by
     have hne : 1 - x ≠ 0 := by linarith
-    have hsne : Real.sqrt 3 ≠ 0 := ne_of_gt hs3
+    have hsne : sqrt 3 ≠ 0 := ne_of_gt hs3
     unfold x at hne ⊢
     rw [div_eq_iff hne]
-    have h1 : (2 + Real.sqrt 3) * (1 - 1 / Real.sqrt 3) =
-        1 + 1 / Real.sqrt 3 + (Real.sqrt 3 ^ 2 - 3) / Real.sqrt 3 := by
+    have h1 : (2 + sqrt 3) * (1 - 1 / sqrt 3) =
+        1 + 1 / sqrt 3 + (sqrt 3 ^ 2 - 3) / sqrt 3 := by
       field_simp; ring
     rw [h1, hs3_sq]; ring
   have hlo := log_div_ge_poly hx0 hx1
   have hhi := log_div_le_poly hx0 (M := 1 / 3) (by norm_num) (le_of_eq hx_sq)
   rw [hratio] at hlo hhi
-  have hmul_lo := mul_le_mul_of_nonneg_left hlo (show (0 : ℝ) ≤ 2 * Real.sqrt 3 by positivity)
-  have hmul_hi := mul_le_mul_of_nonneg_left hhi (show (0 : ℝ) ≤ 2 * Real.sqrt 3 by positivity)
-  have hxs3 : Real.sqrt 3 * x = 1 := by
+  have hmul_lo := mul_le_mul_of_nonneg_left hlo (show (0 : ℝ) ≤ 2 * sqrt 3 by positivity)
+  have hmul_hi := mul_le_mul_of_nonneg_left hhi (show (0 : ℝ) ≤ 2 * sqrt 3 by positivity)
+  have hxs3 : sqrt 3 * x = 1 := by
     unfold x
     field_simp
   have hx3 : x ^ 3 = x * (1 / 3) := by
@@ -162,14 +162,14 @@ private lemma c_bounds : (156 : ℝ) / 100 ≤ c ∧ c ≤ (157 : ℝ) / 100 := 
     calc x ^ 11 = x * (x ^ 2) ^ 5 := by ring
       _ = x * (1 / 3) ^ 5 := by rw [hx_sq]
   have hpoly_lo :
-      2 * Real.sqrt 3 * (2 * (x + x ^ 3 / 3 + x ^ 5 / 5 + x ^ 7 / 7 + x ^ 9 / 9 + x ^ 11 / 11)) =
+      2 * sqrt 3 * (2 * (x + x ^ 3 / 3 + x ^ 5 / 5 + x ^ 7 / 7 + x ^ 9 / 9 + x ^ 11 / 11)) =
         4 * (1 + (1 / 3) / 3 + (1 / 3) ^ 2 / 5 + (1 / 3) ^ 3 / 7 + (1 / 3) ^ 4 / 9 +
           (1 / 3) ^ 5 / 11) := by
     rw [hx3, hx5, hx7, hx9, hx11]
     linear_combination 4 * (1 + (1 / 3) / 3 + (1 / 3) ^ 2 / 5 + (1 / 3) ^ 3 / 7 +
       (1 / 3) ^ 4 / 9 + (1 / 3) ^ 5 / 11) * hxs3
   have hpoly_hi :
-      2 * Real.sqrt 3 *
+      2 * sqrt 3 *
           (2 * (x + x ^ 3 / 3 + x ^ 5 / 5 + x ^ 7 / 7 + x ^ 9 / 9 +
             x ^ 11 / (11 * (1 - 1 / 3)))) =
         4 * (1 + (1 / 3) / 3 + (1 / 3) ^ 2 / 5 + (1 / 3) ^ 3 / 7 + (1 / 3) ^ 4 / 9 +
@@ -182,27 +182,27 @@ private lemma c_bounds : (156 : ℝ) / 100 ≤ c ∧ c ≤ (157 : ℝ) / 100 := 
   unfold c
   constructor <;> linarith
 
-private lemma log_two_bounds : (693 : ℝ) / 1000 ≤ Real.log 2 ∧ Real.log 2 ≤ (694 : ℝ) / 1000 := by
+private lemma log_two_bounds : (693 : ℝ) / 1000 ≤ log 2 ∧ log 2 ≤ (694 : ℝ) / 1000 := by
   have hlo := log_div_ge_poly (x := (1 : ℝ) / 3) (by norm_num) (by norm_num)
   have hhi := log_div_le_poly (x := (1 : ℝ) / 3) (M := (1 : ℝ) / 9) (by norm_num) (by norm_num) (by norm_num)
   have h2 : (1 + (1 : ℝ) / 3) / (1 - 1 / 3) = 2 := by norm_num
   rw [h2] at hlo hhi
   constructor <;> linarith
 
-private lemma log_six_bounds : (179 : ℝ) / 100 ≤ Real.log 6 ∧ Real.log 6 ≤ (180 : ℝ) / 100 := by
+private lemma log_six_bounds : (179 : ℝ) / 100 ≤ log 6 ∧ log 6 ≤ (180 : ℝ) / 100 := by
   have hlo := log_div_ge_poly (x := (1 : ℝ) / 2) (by norm_num) (by norm_num)
   have hhi := log_div_le_poly (x := (1 : ℝ) / 2) (M := (1 : ℝ) / 4) (by norm_num) (by norm_num) (by norm_num)
   have h3 : (1 + (1 : ℝ) / 2) / (1 - 1 / 2) = 3 := by norm_num
   rw [h3] at hlo hhi
-  have h6 : Real.log 6 = Real.log 2 + Real.log 3 := by
-    rw [show (6 : ℝ) = 2 * 3 by norm_num, Real.log_mul (by norm_num) (by norm_num)]
+  have h6 : log 6 = log 2 + log 3 := by
+    rw [show (6 : ℝ) = 2 * 3 by norm_num, log_mul (by norm_num) (by norm_num)]
   have ⟨h2lo, h2hi⟩ := log_two_bounds
   rw [h6]
   constructor <;> linarith
 
 private lemma log_one_add_le_cubic {u : ℝ} (hu : 0 ≤ u) :
-    Real.log (1 + u) ≤ u - u ^ 2 / 2 + u ^ 3 / 3 := by
-  let f : ℝ → ℝ := fun t => t - t ^ 2 / 2 + t ^ 3 / 3 - Real.log (1 + t)
+    log (1 + u) ≤ u - u ^ 2 / 2 + u ^ 3 / 3 := by
+  let f : ℝ → ℝ := fun t => t - t ^ 2 / 2 + t ^ 3 / 3 - log (1 + t)
   have hf_deriv : ∀ t ∈ Set.Icc (0 : ℝ) u, HasDerivAt f (t ^ 3 / (1 + t)) t := by
     intro t ht
     have ht1 : 0 < 1 + t := by linarith [ht.1]
@@ -213,7 +213,7 @@ private lemma log_one_add_le_cubic {u : ℝ} (hu : 0 ≤ u) :
       simpa using (hasDerivAt_pow 3 t).div_const (3 : ℝ)
     have h1add : HasDerivAt (fun s : ℝ => 1 + s) 1 t :=
       ((hasDerivAt_const t (1 : ℝ)).add (hasDerivAt_id t)).congr_deriv (by ring)
-    have hlog : HasDerivAt (fun s : ℝ => Real.log (1 + s)) (1 / (1 + t)) t :=
+    have hlog : HasDerivAt (fun s : ℝ => log (1 + s)) (1 / (1 + t)) t :=
       h1add.log (ne_of_gt ht1)
     refine (((hd1.sub hd2).add hd3).sub hlog).congr_deriv ?_
     have hne : 1 + t ≠ 0 := ne_of_gt ht1
@@ -238,17 +238,17 @@ private lemma log_one_add_le_cubic {u : ℝ} (hu : 0 ≤ u) :
 /-! ## Section 2: Case 1 (`1/6 ≤ p ≤ 1/3`, all `t ∈ ℝ`) -/
 
 private lemma hasSum_real_exp (x : ℝ) :
-    HasSum (fun n : ℕ => x ^ n / (n.factorial : ℝ)) (Real.exp x) := by
-  rw [Real.exp_eq_exp_ℝ]
+    HasSum (fun n : ℕ => x ^ n / (n.factorial : ℝ)) (exp x) := by
+  rw [exp_eq_exp_ℝ]
   exact NormedSpace.expSeries_div_hasSum_exp x
 
 private lemma tendsto_cosh_series (t : ℝ) :
-    Tendsto (fun N : ℕ => ∑ k ∈ Finset.range N, t ^ (2 * k) / ((2 * k).factorial : ℝ))
-      atTop (𝓝 (Real.cosh t)) := by
+    Tendsto (fun N : ℕ => ∑ k ∈ range N, t ^ (2 * k) / ((2 * k).factorial : ℝ))
+      atTop (𝓝 (cosh t)) := by
   have h1 := hasSum_real_exp t
   have h2 := hasSum_real_exp (-t)
-  have hsum : HasSum (fun n : ℕ => (t ^ n + (-t) ^ n) / (2 * (n.factorial : ℝ))) (Real.cosh t) := by
-    rw [Real.cosh_eq]
+  have hsum : HasSum (fun n : ℕ => (t ^ n + (-t) ^ n) / (2 * (n.factorial : ℝ))) (cosh t) := by
+    rw [cosh_eq]
     have ha := (h1.add h2).div_const (2 : ℝ)
     have hfun : (fun n : ℕ => (t ^ n + (-t) ^ n) / (2 * (n.factorial : ℝ))) =
         (fun n : ℕ => (t ^ n / (n.factorial : ℝ) + (-t) ^ n / (n.factorial : ℝ)) / 2) :=
@@ -260,14 +260,14 @@ private lemma tendsto_cosh_series (t : ℝ) :
     Filter.tendsto_atTop_mono (fun N : ℕ => show N ≤ 2 * N by omega) tendsto_id
   have hcomp := htend.comp h2N
   have hpart : ∀ N : ℕ,
-      (∑ n ∈ Finset.range (2 * N), (t ^ n + (-t) ^ n) / (2 * (n.factorial : ℝ))) =
-        ∑ k ∈ Finset.range N, t ^ (2 * k) / ((2 * k).factorial : ℝ) := by
+      (∑ n ∈ range (2 * N), (t ^ n + (-t) ^ n) / (2 * (n.factorial : ℝ))) =
+        ∑ k ∈ range N, t ^ (2 * k) / ((2 * k).factorial : ℝ) := by
     intro N
     induction N with
     | zero => simp
     | succ N ih =>
-      rw [show 2 * (N + 1) = 2 * N + 2 by omega, Finset.sum_range_succ, Finset.sum_range_succ,
-        Finset.sum_range_succ, ih]
+      rw [show 2 * (N + 1) = 2 * N + 2 by omega, sum_range_succ, sum_range_succ,
+        sum_range_succ, ih]
       have heven : (-t) ^ (2 * N) = t ^ (2 * N) := by rw [pow_mul, neg_sq, ← pow_mul]
       have hodd : (-t) ^ (2 * N + 1) = -(t ^ (2 * N + 1)) := by
         rw [pow_succ, pow_mul, neg_sq, ← pow_mul]; ring
@@ -276,7 +276,7 @@ private lemma tendsto_cosh_series (t : ℝ) :
   simpa [Function.comp_def, hpart] using hcomp
 
 private lemma exp_case1_bound {p : ℝ} (hp1 : 1 / 6 ≤ p) (hp2 : p ≤ 1 / 3) (t : ℝ) :
-    1 - p + p * Real.cosh t ≤ Real.exp (((4 / 3) * p + 2 / 9) * t ^ 2 / 4) := by
+    1 - p + p * cosh t ≤ exp (((4 / 3) * p + 2 / 9) * t ^ 2 / 4) := by
   set a : ℝ := p / 3 + 1 / 18
   have ha_eq : ((4 / 3) * p + 2 / 9) * t ^ 2 / 4 = a * t ^ 2 := by unfold a; ring
   rw [ha_eq]
@@ -304,26 +304,26 @@ private lemma exp_case1_bound {p : ℝ} (hp1 : 1 / 6 ≤ p) (hp2 : p ≤ 1 / 3) 
         have hpos1 : 0 ≤ 2 * (9 : ℝ) ^ (k - 1) * (k.factorial : ℝ) := by positivity
         nlinarith
   have hLHS : Tendsto
-      (fun N : ℕ => 1 - p + p * ∑ k ∈ Finset.range N, t ^ (2 * k) / ((2 * k).factorial : ℝ))
-      atTop (𝓝 (1 - p + p * Real.cosh t)) :=
+      (fun N : ℕ => 1 - p + p * ∑ k ∈ range N, t ^ (2 * k) / ((2 * k).factorial : ℝ))
+      atTop (𝓝 (1 - p + p * cosh t)) :=
     tendsto_const_nhds.add (tendsto_const_nhds.mul (tendsto_cosh_series t))
   have hRHS : Tendsto
-      (fun N : ℕ => ∑ k ∈ Finset.range N, (a * t ^ 2) ^ k / (k.factorial : ℝ))
-      atTop (𝓝 (Real.exp (a * t ^ 2))) :=
+      (fun N : ℕ => ∑ k ∈ range N, (a * t ^ 2) ^ k / (k.factorial : ℝ))
+      atTop (𝓝 (exp (a * t ^ 2))) :=
     (hasSum_real_exp (a * t ^ 2)).tendsto_sum_nat
   apply le_of_tendsto_of_tendsto hLHS hRHS
   filter_upwards [Filter.eventually_ge_atTop 5] with N hN
-  have hrange : Finset.range N = Finset.range 5 ∪ Finset.Ico 5 N := by
-    ext k; simp only [Finset.mem_range, Finset.mem_union, Finset.mem_Ico]; omega
-  have hdisj : Disjoint (Finset.range 5) (Finset.Ico 5 N) := by
-    rw [Finset.disjoint_left]; intro k h1 h2
-    simp only [Finset.mem_range, Finset.mem_Ico] at h1 h2; omega
-  rw [hrange, Finset.sum_union hdisj, Finset.sum_union hdisj, mul_add]
-  have htail : p * ∑ k ∈ Finset.Ico 5 N, t ^ (2 * k) / ((2 * k).factorial : ℝ) ≤
-      ∑ k ∈ Finset.Ico 5 N, (a * t ^ 2) ^ k / (k.factorial : ℝ) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun k hk => ?_
-    rw [Finset.mem_Ico] at hk
+  have hrange : range N = range 5 ∪ Ico 5 N := by
+    ext k; simp only [mem_range, mem_union, mem_Ico]; omega
+  have hdisj : Disjoint (range 5) (Ico 5 N) := by
+    rw [disjoint_left]; intro k h1 h2
+    simp only [mem_range, mem_Ico] at h1 h2; omega
+  rw [hrange, sum_union hdisj, sum_union hdisj, mul_add]
+  have htail : p * ∑ k ∈ Ico 5 N, t ^ (2 * k) / ((2 * k).factorial : ℝ) ≤
+      ∑ k ∈ Ico 5 N, (a * t ^ 2) ^ k / (k.factorial : ℝ) := by
+    rw [mul_sum]
+    refine sum_le_sum fun k hk => ?_
+    rw [mem_Ico] at hk
     have ha_p2 : p / 2 ≤ a := by unfold a; linarith
     have ha_9 : (1 : ℝ) / 9 ≤ a := by unfold a; linarith
     have ha_pow : p / 2 * (1 / 9 : ℝ) ^ (k - 1) ≤ a ^ k := by
@@ -359,8 +359,8 @@ private lemma exp_case1_bound {p : ℝ} (hp1 : 1 / 6 ≤ p) (hp2 : p ≤ 1 / 3) 
         (a ^ k / (k.factorial : ℝ)) * (t ^ 2) ^ k := by ring
     rw [hre1, hre2]
     exact mul_le_mul_of_nonneg_right hcoeff (by positivity)
-  have hhead : 1 - p + p * ∑ k ∈ Finset.range 5, t ^ (2 * k) / ((2 * k).factorial : ℝ) ≤
-      ∑ k ∈ Finset.range 5, (a * t ^ 2) ^ k / (k.factorial : ℝ) := by
+  have hhead : 1 - p + p * ∑ k ∈ range 5, t ^ (2 * k) / ((2 * k).factorial : ℝ) ≤
+      ∑ k ∈ range 5, (a * t ^ 2) ^ k / (k.factorial : ℝ) := by
     set u : ℝ := t ^ 2
     set s : ℝ := 1 - 3 * p
     have hu : 0 ≤ u := sq_nonneg t
@@ -371,7 +371,7 @@ private lemma exp_case1_bound {p : ℝ} (hp1 : 1 / 6 ≤ p) (hp2 : p ≤ 1 / 3) 
     have ht4 : t ^ 4 = u ^ 2 := by unfold u; ring
     have ht6 : t ^ 6 = u ^ 3 := by unfold u; ring
     have ht8 : t ^ 8 = u ^ 4 := by unfold u; ring
-    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add]
+    simp only [sum_range_succ, range_zero, sum_empty, zero_add]
     norm_num [Nat.factorial]
     rw [show t ^ 2 = u from rfl, ht4, ht6, ht8]
     set c1 : ℝ := a - p / 2
@@ -470,27 +470,27 @@ private lemma exp_case1_bound {p : ℝ} (hp1 : 1 / 6 ≤ p) (hp2 : p ≤ 1 / 3) 
   linarith
 
 private lemma g_lower_case1 {p : ℝ} (hp1 : 1 / 6 ≤ p) (hp2 : p ≤ 1 / 3) :
-    ((4 / 3) * p + 2 / 9) * Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p))) ≤
-      (1 + c * p) * Real.sqrt (1 - 2 * p) := by
-  set r : ℝ := Real.sqrt (1 - 2 * p)
-  have hr_sq : r ^ 2 = 1 - 2 * p := Real.sq_sqrt (by linarith)
+    ((4 / 3) * p + 2 / 9) * log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p))) ≤
+      (1 + c * p) * sqrt (1 - 2 * p) := by
+  set r : ℝ := sqrt (1 - 2 * p)
+  have hr_sq : r ^ 2 = 1 - 2 * p := sq_sqrt (by linarith)
   have hp_eq : p = (1 - r ^ 2) / 2 := by linarith
-  set r0 : ℝ := 1 / Real.sqrt 3
-  set r1 : ℝ := Real.sqrt (2 / 3)
+  set r0 : ℝ := 1 / sqrt 3
+  set r1 : ℝ := sqrt (2 / 3)
   have hr0_pos : 0 < r0 := by unfold r0; positivity
   have hr0_sq : r0 ^ 2 = 1 / 3 := by
-    unfold r0; rw [div_pow, one_pow, Real.sq_sqrt (by norm_num)]
-  have hr1_nn : 0 ≤ r1 := Real.sqrt_nonneg _
-  have hr1_sq : r1 ^ 2 = 2 / 3 := Real.sq_sqrt (by norm_num)
+    unfold r0; rw [div_pow, one_pow, sq_sqrt (by norm_num)]
+  have hr1_nn : 0 ≤ r1 := sqrt_nonneg _
+  have hr1_sq : r1 ^ 2 = 2 / 3 := sq_sqrt (by norm_num)
   have hr_ge : r0 ≤ r := by
-    have h1 : 0 ≤ r := Real.sqrt_nonneg _
+    have h1 : 0 ≤ r := sqrt_nonneg _
     nlinarith only [hr_sq, hr0_sq, hp2, h1, hr0_pos]
   have hr_le : r ≤ r1 := by
-    have h1 : 0 ≤ r := Real.sqrt_nonneg _
+    have h1 : 0 ≤ r := sqrt_nonneg _
     nlinarith only [hr_sq, hr1_sq, hp1, h1, hr1_nn]
   have hr1_lt : r1 < 1 := by nlinarith only [hr1_sq, hr1_nn]
   let h : ℝ → ℝ := fun x =>
-    9 * x * (1 + c * (1 - x ^ 2) / 2) / (8 - 6 * x ^ 2) - Real.log ((1 + x) / (1 - x))
+    9 * x * (1 + c * (1 - x ^ 2) / 2) / (8 - 6 * x ^ 2) - log ((1 + x) / (1 - x))
   have hh_deriv : ∀ x ∈ Set.Icc r0 r1,
       HasDerivAt h
         ((9 * (1 + c / 2 - 3 * c / 2 * x ^ 2) * (8 - 6 * x ^ 2) +
@@ -573,33 +573,33 @@ private lemma g_lower_case1 {p : ℝ} (hp1 : 1 / 6 ≤ p) (hp2 : p ≤ 1 / 3) :
       linarith only [hP_eq, hpos]
   have hh0 : h r0 = 0 := by
     unfold h
-    have hs3 : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
-    have hs3_sq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-    have hs3_mul : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
-    have hratio : (1 + r0) / (1 - r0) = 2 + Real.sqrt 3 := by
+    have hs3 : 0 < sqrt 3 := sqrt_pos.mpr (by norm_num)
+    have hs3_sq : sqrt 3 ^ 2 = 3 := sq_sqrt (by norm_num)
+    have hs3_mul : sqrt 3 * sqrt 3 = 3 := mul_self_sqrt (by norm_num)
+    have hratio : (1 + r0) / (1 - r0) = 2 + sqrt 3 := by
       unfold r0
-      have hne : 1 - 1 / Real.sqrt 3 ≠ 0 := by
-        have : (1 : ℝ) < Real.sqrt 3 := by nlinarith only [hs3_sq, hs3]
+      have hne : 1 - 1 / sqrt 3 ≠ 0 := by
+        have : (1 : ℝ) < sqrt 3 := by nlinarith only [hs3_sq, hs3]
         intro h0; field_simp at h0; linarith
-      have hsne : Real.sqrt 3 ≠ 0 := ne_of_gt hs3
+      have hsne : sqrt 3 ≠ 0 := ne_of_gt hs3
       rw [div_eq_iff hne]
-      have h1 : (2 + Real.sqrt 3) * (1 - 1 / Real.sqrt 3) =
-          1 + 1 / Real.sqrt 3 + (Real.sqrt 3 ^ 2 - 3) / Real.sqrt 3 := by
+      have h1 : (2 + sqrt 3) * (1 - 1 / sqrt 3) =
+          1 + 1 / sqrt 3 + (sqrt 3 ^ 2 - 3) / sqrt 3 := by
         field_simp; ring
       rw [h1, hs3_sq]; ring
     rw [hratio, hr0_sq]
     unfold r0 c
-    have hsne : Real.sqrt 3 ≠ 0 := ne_of_gt hs3
+    have hsne : sqrt 3 ≠ 0 := ne_of_gt hs3
     field_simp
     ring_nf
   have hhr : 0 ≤ h r := by
     rw [← hh0]
     exact hh_mono ⟨le_rfl, le_trans hr_ge hr_le⟩ ⟨hr_ge, hr_le⟩ hr_ge
   have hden_pos : 0 < 8 - 6 * r ^ 2 := by linarith only [hr_sq, hp1]
-  have hmul : Real.log ((1 + r) / (1 - r)) * (8 - 6 * r ^ 2) ≤
+  have hmul : log ((1 + r) / (1 - r)) * (8 - 6 * r ^ 2) ≤
       9 * r * (1 + c * (1 - r ^ 2) / 2) := by
     dsimp only [h] at hhr
-    have h1 : Real.log ((1 + r) / (1 - r)) ≤ 9 * r * (1 + c * (1 - r ^ 2) / 2) / (8 - 6 * r ^ 2) :=
+    have h1 : log ((1 + r) / (1 - r)) ≤ 9 * r * (1 + c * (1 - r ^ 2) / 2) / (8 - 6 * r ^ 2) :=
       by linarith only [hhr]
     exact (le_div_iff₀ hden_pos).mp h1
   have h43 : (4 / 3) * p + 2 / 9 = (8 - 6 * r ^ 2) / 9 := by rw [hp_eq]; ring
@@ -607,72 +607,72 @@ private lemma g_lower_case1 {p : ℝ} (hp1 : 1 / 6 ≤ p) (hp2 : p ≤ 1 / 3) :
   linarith only [hmul]
 
 private lemma main_case1 {p : ℝ} (hp1 : 1 / 6 ≤ p) (hp2 : p ≤ 1 / 3) {t : ℝ} :
-    4 * Real.log (1 - p + p * Real.cosh t) *
-      Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p))) ≤
-      t ^ 2 * (1 + c * p) * Real.sqrt (1 - 2 * p) := by
-  have hA_pos : 0 < 1 - p + p * Real.cosh t := by
-    have hc1 : 1 ≤ Real.cosh t := Real.one_le_cosh t
+    4 * log (1 - p + p * cosh t) *
+      log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p))) ≤
+      t ^ 2 * (1 + c * p) * sqrt (1 - 2 * p) := by
+  have hA_pos : 0 < 1 - p + p * cosh t := by
+    have hc1 : 1 ≤ cosh t := one_le_cosh t
     nlinarith only [hp1, hp2, hc1]
-  have hlogA : Real.log (1 - p + p * Real.cosh t) ≤ ((4 / 3) * p + 2 / 9) * t ^ 2 / 4 := by
-    calc Real.log (1 - p + p * Real.cosh t)
-        ≤ Real.log (Real.exp (((4 / 3) * p + 2 / 9) * t ^ 2 / 4)) :=
-          Real.log_le_log hA_pos (exp_case1_bound hp1 hp2 t)
-      _ = ((4 / 3) * p + 2 / 9) * t ^ 2 / 4 := Real.log_exp _
-  have hr_pos : 0 < Real.sqrt (1 - 2 * p) := Real.sqrt_pos.mpr (by linarith)
-  have hr_lt1 : Real.sqrt (1 - 2 * p) < 1 := by
-    have hsq : Real.sqrt (1 - 2 * p) ^ 2 = 1 - 2 * p := Real.sq_sqrt (by linarith)
+  have hlogA : log (1 - p + p * cosh t) ≤ ((4 / 3) * p + 2 / 9) * t ^ 2 / 4 := by
+    calc log (1 - p + p * cosh t)
+        ≤ log (exp (((4 / 3) * p + 2 / 9) * t ^ 2 / 4)) :=
+          log_le_log hA_pos (exp_case1_bound hp1 hp2 t)
+      _ = ((4 / 3) * p + 2 / 9) * t ^ 2 / 4 := log_exp _
+  have hr_pos : 0 < sqrt (1 - 2 * p) := sqrt_pos.mpr (by linarith)
+  have hr_lt1 : sqrt (1 - 2 * p) < 1 := by
+    have hsq : sqrt (1 - 2 * p) ^ 2 = 1 - 2 * p := sq_sqrt (by linarith)
     nlinarith only [hsq, hr_pos, hp1]
-  have hlogr_nonneg : 0 ≤ Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p))) := by
-    apply Real.log_nonneg
+  have hlogr_nonneg : 0 ≤ log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p))) := by
+    apply log_nonneg
     rw [one_le_div (by linarith)]
     linarith
   have hg := g_lower_case1 hp1 hp2
-  calc 4 * Real.log (1 - p + p * Real.cosh t) *
-        Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p)))
+  calc 4 * log (1 - p + p * cosh t) *
+        log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p)))
       ≤ 4 * (((4 / 3) * p + 2 / 9) * t ^ 2 / 4) *
-          Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p))) := by
+          log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p))) := by
         nlinarith only [hlogA, hlogr_nonneg]
     _ = t ^ 2 * (((4 / 3) * p + 2 / 9) *
-          Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p)))) := by ring
-    _ ≤ t ^ 2 * ((1 + c * p) * Real.sqrt (1 - 2 * p)) :=
+          log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p)))) := by ring
+    _ ≤ t ^ 2 * ((1 + c * p) * sqrt (1 - 2 * p)) :=
         mul_le_mul_of_nonneg_left hg (sq_nonneg t)
-    _ = t ^ 2 * (1 + c * p) * Real.sqrt (1 - 2 * p) := by ring
+    _ = t ^ 2 * (1 + c * p) * sqrt (1 - 2 * p) := by ring
 
 /-! ## Section 3: Case 2 (`0 < p ≤ 1/6` and `s = p^2 * exp t ≥ 1`) -/
 
 private lemma A_eq_s {p t : ℝ} (hp : 0 < p) :
-    1 - p + p * Real.cosh t =
-      (p ^ 2 * Real.exp t) / (2 * p) *
-        (1 + 2 * p * (1 - p) / (p ^ 2 * Real.exp t) +
-          p ^ 4 / (p ^ 2 * Real.exp t) ^ 2) := by
-  rw [Real.cosh_eq, Real.exp_neg]
+    1 - p + p * cosh t =
+      (p ^ 2 * exp t) / (2 * p) *
+        (1 + 2 * p * (1 - p) / (p ^ 2 * exp t) +
+          p ^ 4 / (p ^ 2 * exp t) ^ 2) := by
+  rw [cosh_eq, exp_neg]
   have hpne : p ≠ 0 := ne_of_gt hp
-  have hene : Real.exp t ≠ 0 := ne_of_gt (Real.exp_pos t)
+  have hene : exp t ≠ 0 := ne_of_gt (exp_pos t)
   field_simp
   ring
 
 private lemma ratio_r_eq {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1 / 2) :
-    (1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p)) =
-      (1 + Real.sqrt (1 - 2 * p)) ^ 2 / (2 * p) := by
-  have hsq : Real.sqrt (1 - 2 * p) ^ 2 = 1 - 2 * p := Real.sq_sqrt (by linarith)
-  have hr_lt1 : Real.sqrt (1 - 2 * p) < 1 := by
-    have : 0 ≤ Real.sqrt (1 - 2 * p) := Real.sqrt_nonneg _
+    (1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p)) =
+      (1 + sqrt (1 - 2 * p)) ^ 2 / (2 * p) := by
+  have hsq : sqrt (1 - 2 * p) ^ 2 = 1 - 2 * p := sq_sqrt (by linarith)
+  have hr_lt1 : sqrt (1 - 2 * p) < 1 := by
+    have : 0 ≤ sqrt (1 - 2 * p) := sqrt_nonneg _
     nlinarith only [hsq, this, hp0]
-  have h1 : 1 - Real.sqrt (1 - 2 * p) ≠ 0 := by linarith
+  have h1 : 1 - sqrt (1 - 2 * p) ≠ 0 := by linarith
   have h2 : 2 * p ≠ 0 := by linarith
   rw [div_eq_div_iff h1 h2]
   nlinarith only [hsq]
 
 private lemma subcase_2a {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) (ht : 0 < t)
-    (hs : 2 ≤ p ^ 2 * Real.exp t) :
-    4 * Real.log (1 - p + p * Real.cosh t) *
-      Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p))) ≤
-      t ^ 2 * (1 + c * p) * Real.sqrt (1 - 2 * p) := by
-  set s : ℝ := p ^ 2 * Real.exp t
-  set r : ℝ := Real.sqrt (1 - 2 * p)
+    (hs : 2 ≤ p ^ 2 * exp t) :
+    4 * log (1 - p + p * cosh t) *
+      log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p))) ≤
+      t ^ 2 * (1 + c * p) * sqrt (1 - 2 * p) := by
+  set s : ℝ := p ^ 2 * exp t
+  set r : ℝ := sqrt (1 - 2 * p)
   set q : ℝ := 1 - r
-  have hr_sq : r ^ 2 = 1 - 2 * p := Real.sq_sqrt (by linarith)
-  have hr_pos : 0 < r := Real.sqrt_pos.mpr (by linarith)
+  have hr_sq : r ^ 2 = 1 - 2 * p := sq_sqrt (by linarith)
+  have hr_pos : 0 < r := sqrt_pos.mpr (by linarith)
   have hr_ge : (816 : ℝ) / 1000 ≤ r := by nlinarith only [hr_sq, hr_pos, hp1]
   have hr_lt1 : r < 1 := by nlinarith only [hr_sq, hr_pos, hp0]
   have hq0 : 0 < q := by unfold q; linarith
@@ -683,22 +683,22 @@ private lemma subcase_2a {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) (ht : 0 <
   have h1p_pos : 0 < 1 - p := by linarith
   have hu_nn : 0 ≤ u := by unfold u; positivity
   have hu_pos : 0 < 1 + u := by linarith
-  have hA_eq : 1 - p + p * Real.cosh t = s / (2 * p) * (1 + u) := by
+  have hA_eq : 1 - p + p * cosh t = s / (2 * p) * (1 + u) := by
     simpa [s, u, add_assoc] using A_eq_s (t := t) hp0
   have hrat_eq : (1 + r) / (1 - r) = (1 + r) ^ 2 / (2 * p) := ratio_r_eq hp0 (by linarith)
-  have hprod : (1 - p + p * Real.cosh t) * ((1 + r) / (1 - r)) =
-      Real.exp t * ((1 + r) ^ 2 / 4 * (1 + u)) := by
+  have hprod : (1 - p + p * cosh t) * ((1 + r) / (1 - r)) =
+      exp t * ((1 + r) ^ 2 / 4 * (1 + u)) := by
     rw [hA_eq, hrat_eq]
     unfold s
     have hpne : p ≠ 0 := ne_of_gt hp0
     field_simp
     ring
-  have hA_pos : 0 < 1 - p + p * Real.cosh t := by rw [hA_eq]; positivity
+  have hA_pos : 0 < 1 - p + p * cosh t := by rw [hA_eq]; positivity
   have hrat_pos : 0 < (1 + r) / (1 - r) := by rw [hrat_eq]; positivity
-  have hsum_log : Real.log (1 - p + p * Real.cosh t) + Real.log ((1 + r) / (1 - r)) =
-      t + Real.log ((1 + r) ^ 2 / 4 * (1 + u)) := by
-    rw [← Real.log_mul (ne_of_gt hA_pos) (ne_of_gt hrat_pos), hprod,
-      Real.log_mul (ne_of_gt (Real.exp_pos t)) (by positivity), Real.log_exp]
+  have hsum_log : log (1 - p + p * cosh t) + log ((1 + r) / (1 - r)) =
+      t + log ((1 + r) ^ 2 / 4 * (1 + u)) := by
+    rw [← log_mul (ne_of_gt hA_pos) (ne_of_gt hrat_pos), hprod,
+      log_mul (ne_of_gt (exp_pos t)) (by positivity), log_exp]
   have hu_le : u ≤ p * (1 - p) + p ^ 4 / 4 := by
     unfold u
     have h1 : 2 * p * (1 - p) / s ≤ 2 * p * (1 - p) / 2 :=
@@ -725,15 +725,15 @@ private lemma subcase_2a {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) (ht : 0 <
       nlinarith only [h1, h2, h3, sq_nonneg q]
     rw [h1r]
     nlinarith only [hu_q, hpoly, hpoly_nn, sq_nonneg (2 - q)]
-  have hlog_val_le : Real.log ((1 + r) ^ 2 / 4 * (1 + u)) ≤ 0 :=
-    Real.log_nonpos (by positivity) hval_le
-  have hsum_le : Real.log (1 - p + p * Real.cosh t) + Real.log ((1 + r) / (1 - r)) ≤ t := by
+  have hlog_val_le : log ((1 + r) ^ 2 / 4 * (1 + u)) ≤ 0 :=
+    log_nonpos (by positivity) hval_le
+  have hsum_le : log (1 - p + p * cosh t) + log ((1 + r) / (1 - r)) ≤ t := by
     linarith only [hsum_log, hlog_val_le]
-  have hsum_nn : 0 ≤ Real.log (1 - p + p * Real.cosh t) + Real.log ((1 + r) / (1 - r)) := by
-    have h1 : 0 ≤ Real.log (1 - p + p * Real.cosh t) :=
-      Real.log_nonneg (by nlinarith only [hp0, Real.one_le_cosh t])
-    have h2 : 0 ≤ Real.log ((1 + r) / (1 - r)) := by
-      apply Real.log_nonneg; rw [one_le_div (by linarith only [hr_lt1])]; linarith only [hr_pos]
+  have hsum_nn : 0 ≤ log (1 - p + p * cosh t) + log ((1 + r) / (1 - r)) := by
+    have h1 : 0 ≤ log (1 - p + p * cosh t) :=
+      log_nonneg (by nlinarith only [hp0, one_le_cosh t])
+    have h2 : 0 ≤ log ((1 + r) / (1 - r)) := by
+      apply log_nonneg; rw [one_le_div (by linarith only [hr_lt1])]; linarith only [hr_pos]
     linarith only [h1, h2]
   have hcpr_ge : 1 ≤ (1 + c * p) * r := by
     have hc_lo := c_bounds.1
@@ -745,26 +745,26 @@ private lemma subcase_2a {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) (ht : 0 <
     have h3 : 0 ≤ (56 / 100 : ℝ) - (234 / 100) * q + (78 / 100) * q ^ 2 := by
       nlinarith only [hq1, sq_nonneg q]
     nlinarith only [h1, h2, h3, hq0]
-  have hamgm : 4 * Real.log (1 - p + p * Real.cosh t) * Real.log ((1 + r) / (1 - r)) ≤
-      (Real.log (1 - p + p * Real.cosh t) + Real.log ((1 + r) / (1 - r))) ^ 2 := by
-    nlinarith only [sq_nonneg (Real.log (1 - p + p * Real.cosh t) - Real.log ((1 + r) / (1 - r)))]
-  have hsq_le : (Real.log (1 - p + p * Real.cosh t) + Real.log ((1 + r) / (1 - r))) ^ 2 ≤ t ^ 2 := by
+  have hamgm : 4 * log (1 - p + p * cosh t) * log ((1 + r) / (1 - r)) ≤
+      (log (1 - p + p * cosh t) + log ((1 + r) / (1 - r))) ^ 2 := by
+    nlinarith only [sq_nonneg (log (1 - p + p * cosh t) - log ((1 + r) / (1 - r)))]
+  have hsq_le : (log (1 - p + p * cosh t) + log ((1 + r) / (1 - r))) ^ 2 ≤ t ^ 2 := by
     nlinarith only [hsum_nn, hsum_le, ht]
   nlinarith only [hamgm, hsq_le, hcpr_ge, sq_nonneg t]
 
 private lemma subcase_2b {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6)
-    (hs1 : 1 ≤ p ^ 2 * Real.exp t) (hs2 : p ^ 2 * Real.exp t ≤ 2) :
-    4 * Real.log (1 - p + p * Real.cosh t) *
-      Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p))) ≤
-      t ^ 2 * (1 + c * p) * Real.sqrt (1 - 2 * p) := by
-  set s : ℝ := p ^ 2 * Real.exp t
-  set r : ℝ := Real.sqrt (1 - 2 * p)
+    (hs1 : 1 ≤ p ^ 2 * exp t) (hs2 : p ^ 2 * exp t ≤ 2) :
+    4 * log (1 - p + p * cosh t) *
+      log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p))) ≤
+      t ^ 2 * (1 + c * p) * sqrt (1 - 2 * p) := by
+  set s : ℝ := p ^ 2 * exp t
+  set r : ℝ := sqrt (1 - 2 * p)
   set q : ℝ := 1 - r
-  set L : ℝ := -Real.log p
-  set y : ℝ := Real.log s
-  set b : ℝ := Real.log 2
-  have hr_sq : r ^ 2 = 1 - 2 * p := Real.sq_sqrt (by linarith)
-  have hr_pos : 0 < r := Real.sqrt_pos.mpr (by linarith)
+  set L : ℝ := -log p
+  set y : ℝ := log s
+  set b : ℝ := log 2
+  have hr_sq : r ^ 2 = 1 - 2 * p := sq_sqrt (by linarith)
+  have hr_pos : 0 < r := sqrt_pos.mpr (by linarith)
   have hr_ge : (816 : ℝ) / 1000 ≤ r := by nlinarith only [hr_sq, hr_pos, hp1]
   have hr_lt1 : r < 1 := by nlinarith only [hr_sq, hr_pos, hp0]
   have hq0 : 0 < q := by unfold q; linarith
@@ -772,19 +772,19 @@ private lemma subcase_2b {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6)
   have hp_q : p = q - q ^ 2 / 2 := by unfold q at *; nlinarith only [hr_sq]
   have ⟨hb_lo, hb_hi⟩ := log_two_bounds
   have hL_ge : (179 : ℝ) / 100 ≤ L := by
-    have h6 : Real.log 6 ≤ L := by
+    have h6 : log 6 ≤ L := by
       unfold L
-      rw [← Real.log_inv]
-      apply Real.log_le_log (by norm_num)
+      rw [← log_inv]
+      apply log_le_log (by norm_num)
       rw [le_inv_comm₀ (by norm_num) hp0]
       linarith
     linarith only [h6, log_six_bounds.1]
-  have hy0 : 0 ≤ y := Real.log_nonneg hs1
-  have hy_le_b : y ≤ b := Real.log_le_log (by linarith) hs2
+  have hy0 : 0 ≤ y := log_nonneg hs1
+  have hy_le_b : y ≤ b := log_le_log (by linarith) hs2
   have ht_eq : t = 2 * L + y := by
     unfold y s L
-    rw [Real.log_mul (ne_of_gt (sq_pos_of_pos hp0)) (ne_of_gt (Real.exp_pos t)),
-      Real.log_pow, Real.log_exp]
+    rw [log_mul (ne_of_gt (sq_pos_of_pos hp0)) (ne_of_gt (exp_pos t)),
+      log_pow, log_exp]
     push_cast; ring
   -- Bound u = 2p(1-p)/s + p^4/s^2 by U = 2*(q - 3/2*q^2 + q^3)/(1+y) + q^4
   set u : ℝ := 2 * p * (1 - p) / s + p ^ 4 / s ^ 2
@@ -794,8 +794,8 @@ private lemma subcase_2b {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6)
   have hu_nn : 0 ≤ u := by unfold u; positivity
   have hu1_pos : 0 < 1 + u := by linarith
   have hs_ge_y : 1 + y ≤ s := by
-    have h1 := Real.add_one_le_exp y
-    rw [show Real.exp y = s from Real.exp_log hs_pos] at h1
+    have h1 := add_one_le_exp y
+    rw [show exp y = s from exp_log hs_pos] at h1
     linarith
   have hu_le_U : u ≤ U := by
     unfold u U
@@ -819,39 +819,39 @@ private lemma subcase_2b {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6)
         _ ≤ q ^ 4 := hp4
     linarith only [h1, h2]
   -- Upper bounds on the two positive log factors
-  have hlogA_eq : Real.log (1 - p + p * Real.cosh t) = L + y - b + Real.log (1 + u) := by
-    have hA_s : 1 - p + p * Real.cosh t = s / (2 * p) * (1 + u) := by
+  have hlogA_eq : log (1 - p + p * cosh t) = L + y - b + log (1 + u) := by
+    have hA_s : 1 - p + p * cosh t = s / (2 * p) * (1 + u) := by
       simpa [s, u, add_assoc] using A_eq_s (t := t) hp0
     rw [hA_s]
     have hsp : 0 < s / (2 * p) := by positivity
-    rw [Real.log_mul (ne_of_gt hsp) (ne_of_gt hu1_pos),
-      Real.log_div (ne_of_gt hs_pos) (by positivity),
-      Real.log_mul (by norm_num) (ne_of_gt hp0)]
+    rw [log_mul (ne_of_gt hsp) (ne_of_gt hu1_pos),
+      log_div (ne_of_gt hs_pos) (by positivity),
+      log_mul (by norm_num) (ne_of_gt hp0)]
     unfold L y b; ring
-  have hlogr_eq : Real.log ((1 + r) / (1 - r)) = L + b + 2 * Real.log ((1 + r) / 2) := by
+  have hlogr_eq : log ((1 + r) / (1 - r)) = L + b + 2 * log ((1 + r) / 2) := by
     rw [ratio_r_eq hp0 (by linarith)]
     have hrew : (1 + r) ^ 2 / (2 * p) = (2 / p) * ((1 + r) / 2) ^ 2 := by
       have hpne : p ≠ 0 := ne_of_gt hp0
       field_simp
-    rw [hrew, Real.log_mul (by positivity) (by positivity),
-      Real.log_div (by norm_num) (ne_of_gt hp0), Real.log_pow]
+    rw [hrew, log_mul (by positivity) (by positivity),
+      log_div (by norm_num) (ne_of_gt hp0), log_pow]
     unfold L b; push_cast; ring
-  have hF1 : Real.log (1 - p + p * Real.cosh t) ≤ L + y - b + U := by
+  have hF1 : log (1 - p + p * cosh t) ≤ L + y - b + U := by
     rw [hlogA_eq]
-    have h1 : Real.log (1 + u) ≤ u := by
-      have := Real.log_le_sub_one_of_pos hu1_pos
+    have h1 : log (1 + u) ≤ u := by
+      have := log_le_sub_one_of_pos hu1_pos
       linarith only [this]
     linarith only [h1, hu_le_U]
-  have hF2 : Real.log ((1 + r) / (1 - r)) ≤ L + b - q := by
+  have hF2 : log ((1 + r) / (1 - r)) ≤ L + b - q := by
     rw [hlogr_eq]
-    have h1 : Real.log ((1 + r) / 2) ≤ (1 + r) / 2 - 1 :=
-      Real.log_le_sub_one_of_pos (by linarith only [hr_pos])
+    have h1 : log ((1 + r) / 2) ≤ (1 + r) / 2 - 1 :=
+      log_le_sub_one_of_pos (by linarith only [hr_pos])
     have hq_def : q = 1 - r := rfl
     linarith only [h1, hq_def]
-  have hlogA_nn : 0 ≤ Real.log (1 - p + p * Real.cosh t) :=
-    Real.log_nonneg (by nlinarith only [hp0, Real.one_le_cosh t])
-  have hlogr_nn : 0 ≤ Real.log ((1 + r) / (1 - r)) := by
-    apply Real.log_nonneg; rw [one_le_div (by linarith only [hr_lt1])]; linarith only [hr_pos]
+  have hlogA_nn : 0 ≤ log (1 - p + p * cosh t) :=
+    log_nonneg (by nlinarith only [hp0, one_le_cosh t])
+  have hlogr_nn : 0 ≤ log ((1 + r) / (1 - r)) := by
+    apply log_nonneg; rw [one_le_div (by linarith only [hr_lt1])]; linarith only [hr_pos]
   -- Quadratic expansion in d = L - 179/100 >= 0
   set L0 : ℝ := 179 / 100
   set d : ℝ := L - L0
@@ -1003,9 +1003,9 @@ private lemma subcase_2b {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6)
     have h1 : 0 ≤ 4 * delta * d ^ 2 := by positivity
     have h2 : 0 ≤ 4 * ((2 * L0 + y) * delta - (U - q)) * d := by nlinarith only [hB1, hd0]
     linarith only [h1, h2, hB0]
-  have hfinal : 4 * Real.log (1 - p + p * Real.cosh t) * Real.log ((1 + r) / (1 - r)) ≤
+  have hfinal : 4 * log (1 - p + p * cosh t) * log ((1 + r) / (1 - r)) ≤
       (2 * L + y) ^ 2 * (1 + c * p) * r := by
-    calc 4 * Real.log (1 - p + p * Real.cosh t) * Real.log ((1 + r) / (1 - r))
+    calc 4 * log (1 - p + p * cosh t) * log ((1 + r) / (1 - r))
         ≤ 4 * (L + y - b + U) * (L + b - q) := by nlinarith only [hF1, hF2, hlogA_nn, hlogr_nn]
       _ ≤ (2 * L + y) ^ 2 * (1 + delta) := by linarith only [hQ_nn]
       _ ≤ (2 * L + y) ^ 2 * ((1 + c * p) * r) :=
@@ -1015,22 +1015,22 @@ private lemma subcase_2b {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6)
 
 /-! ## Section 4: Case 3 (`0 < p ≤ 1/6` and `0 < t < 2 * log(1/p)`) -/
 
-private lemma sinh_pos_of_pos {x : ℝ} (hx : 0 < x) : 0 < Real.sinh x := by
-  rw [Real.sinh_eq]
-  have h1 : Real.exp (-x) < Real.exp x := Real.exp_lt_exp.mpr (by linarith)
+private lemma sinh_pos_of_pos {x : ℝ} (hx : 0 < x) : 0 < sinh x := by
+  rw [sinh_eq]
+  have h1 : exp (-x) < exp x := exp_lt_exp.mpr (by linarith)
   linarith
 
 private lemma K_pos {t : ℝ} (ht : 0 < t) :
-    0 < (t / 2) * Real.sinh (2 * t) - Real.cosh (2 * t) + 1 + t ^ 2 := by
-  let K3 : ℝ → ℝ := fun x => 4 * x * Real.cosh (2 * x) - 2 * Real.sinh (2 * x)
-  let K2 : ℝ → ℝ := fun x => 2 * x * Real.sinh (2 * x) - 2 * Real.cosh (2 * x) + 2
-  let K1 : ℝ → ℝ := fun x => x * Real.cosh (2 * x) - (3 / 2) * Real.sinh (2 * x) + 2 * x
-  let K0 : ℝ → ℝ := fun x => (x / 2) * Real.sinh (2 * x) - Real.cosh (2 * x) + 1 + x ^ 2
-  have h2s : ∀ x : ℝ, HasDerivAt (fun s : ℝ => Real.sinh (2 * s)) (2 * Real.cosh (2 * x)) x := fun x =>
-    ((Real.hasDerivAt_sinh (2 * x)).comp x ((hasDerivAt_id x).const_mul (2 : ℝ))).congr_deriv (by ring)
-  have h2c : ∀ x : ℝ, HasDerivAt (fun s : ℝ => Real.cosh (2 * s)) (2 * Real.sinh (2 * x)) x := fun x =>
-    ((Real.hasDerivAt_cosh (2 * x)).comp x ((hasDerivAt_id x).const_mul (2 : ℝ))).congr_deriv (by ring)
-  have hd3 : ∀ x : ℝ, HasDerivAt K3 (8 * x * Real.sinh (2 * x)) x := fun x => by
+    0 < (t / 2) * sinh (2 * t) - cosh (2 * t) + 1 + t ^ 2 := by
+  let K3 : ℝ → ℝ := fun x => 4 * x * cosh (2 * x) - 2 * sinh (2 * x)
+  let K2 : ℝ → ℝ := fun x => 2 * x * sinh (2 * x) - 2 * cosh (2 * x) + 2
+  let K1 : ℝ → ℝ := fun x => x * cosh (2 * x) - (3 / 2) * sinh (2 * x) + 2 * x
+  let K0 : ℝ → ℝ := fun x => (x / 2) * sinh (2 * x) - cosh (2 * x) + 1 + x ^ 2
+  have h2s : ∀ x : ℝ, HasDerivAt (fun s : ℝ => sinh (2 * s)) (2 * cosh (2 * x)) x := fun x =>
+    ((hasDerivAt_sinh (2 * x)).comp x ((hasDerivAt_id x).const_mul (2 : ℝ))).congr_deriv (by ring)
+  have h2c : ∀ x : ℝ, HasDerivAt (fun s : ℝ => cosh (2 * s)) (2 * sinh (2 * x)) x := fun x =>
+    ((hasDerivAt_cosh (2 * x)).comp x ((hasDerivAt_id x).const_mul (2 : ℝ))).congr_deriv (by ring)
+  have hd3 : ∀ x : ℝ, HasDerivAt K3 (8 * x * sinh (2 * x)) x := fun x => by
     have ha : HasDerivAt (fun s : ℝ => 4 * s) (4 * 1) x := (hasDerivAt_id x).const_mul (4 : ℝ)
     exact ((ha.mul (h2c x)).sub ((h2s x).const_mul (2 : ℝ))).congr_deriv (by ring)
   have hK3_pos : ∀ x : ℝ, 0 < x → 0 < K3 x := by
@@ -1095,11 +1095,11 @@ private lemma K_pos {t : ℝ} (ht : 0 < t) :
   exact hsm0 (le_rfl : (0 : ℝ) ≤ 0) (le_of_lt ht) ht
 
 private lemma sinh_mul_cosh_sub_pos {x : ℝ} (hx : 0 < x) :
-    0 < Real.sinh x * Real.cosh x - x := by
-  let f : ℝ → ℝ := fun s => Real.sinh s * Real.cosh s - s
-  have hdf : ∀ s : ℝ, HasDerivAt f (2 * Real.sinh s ^ 2) s := fun s => by
-    have h := ((Real.hasDerivAt_sinh s).mul (Real.hasDerivAt_cosh s)).sub (hasDerivAt_id s)
-    have hid : Real.cosh s ^ 2 - Real.sinh s ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq s
+    0 < sinh x * cosh x - x := by
+  let f : ℝ → ℝ := fun s => sinh s * cosh s - s
+  have hdf : ∀ s : ℝ, HasDerivAt f (2 * sinh s ^ 2) s := fun s => by
+    have h := ((hasDerivAt_sinh s).mul (hasDerivAt_cosh s)).sub (hasDerivAt_id s)
+    have hid : cosh s ^ 2 - sinh s ^ 2 = 1 := cosh_sq_sub_sinh_sq s
     exact h.congr_deriv (by linear_combination hid)
   have hsm : StrictMonoOn f (Set.Ici 0) :=
     strictMonoOn_of_deriv_pos (convex_Ici 0)
@@ -1114,49 +1114,49 @@ private lemma sinh_mul_cosh_sub_pos {x : ℝ} (hx : 0 < x) :
   exact hsm (le_rfl : (0 : ℝ) ≤ 0) (le_of_lt hx) hx
 
 private noncomputable def psi (t : ℝ) : ℝ :=
-  (t * Real.cosh t - Real.sinh t) / (Real.sinh t * Real.cosh t - t)
+  (t * cosh t - sinh t) / (sinh t * cosh t - t)
 
 private lemma psi_strictAntiOn : StrictAntiOn psi (Set.Ioi 0) := by
   have hd : ∀ t ∈ Set.Ioi (0 : ℝ),
       HasDerivAt psi
-        (-(Real.sinh t * ((t / 2) * Real.sinh (2 * t) - Real.cosh (2 * t) + 1 + t ^ 2)) /
-          (Real.sinh t * Real.cosh t - t) ^ 2) t := by
+        (-(sinh t * ((t / 2) * sinh (2 * t) - cosh (2 * t) + 1 + t ^ 2)) /
+          (sinh t * cosh t - t) ^ 2) t := by
     intro t ht
-    have hden_pos : 0 < Real.sinh t * Real.cosh t - t := sinh_mul_cosh_sub_pos ht
-    have hnum_d : HasDerivAt (fun s : ℝ => s * Real.cosh s - Real.sinh s) (t * Real.sinh t) t :=
-      (((hasDerivAt_id t).mul (Real.hasDerivAt_cosh t)).sub (Real.hasDerivAt_sinh t)).congr_deriv
+    have hden_pos : 0 < sinh t * cosh t - t := sinh_mul_cosh_sub_pos ht
+    have hnum_d : HasDerivAt (fun s : ℝ => s * cosh s - sinh s) (t * sinh t) t :=
+      (((hasDerivAt_id t).mul (hasDerivAt_cosh t)).sub (hasDerivAt_sinh t)).congr_deriv
         (by dsimp only [id_eq]; ring)
-    have hden_d : HasDerivAt (fun s : ℝ => Real.sinh s * Real.cosh s - s) (2 * Real.sinh t ^ 2) t := by
-      have hid : Real.cosh t ^ 2 - Real.sinh t ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq t
-      exact (((Real.hasDerivAt_sinh t).mul (Real.hasDerivAt_cosh t)).sub
+    have hden_d : HasDerivAt (fun s : ℝ => sinh s * cosh s - s) (2 * sinh t ^ 2) t := by
+      have hid : cosh t ^ 2 - sinh t ^ 2 = 1 := cosh_sq_sub_sinh_sq t
+      exact (((hasDerivAt_sinh t).mul (hasDerivAt_cosh t)).sub
         (hasDerivAt_id t)).congr_deriv (by linear_combination hid)
     refine (hnum_d.div hden_d (ne_of_gt hden_pos)).congr_deriv ?_
-    have hs2 : Real.sinh (2 * t) = 2 * Real.sinh t * Real.cosh t := by
-      rw [two_mul, Real.sinh_add]; ring
-    have hc2 : Real.cosh (2 * t) = Real.cosh t ^ 2 + Real.sinh t ^ 2 := by
-      rw [two_mul, Real.cosh_add]; ring
-    have hid : Real.cosh t ^ 2 - Real.sinh t ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq t
+    have hs2 : sinh (2 * t) = 2 * sinh t * cosh t := by
+      rw [two_mul, sinh_add]; ring
+    have hc2 : cosh (2 * t) = cosh t ^ 2 + sinh t ^ 2 := by
+      rw [two_mul, cosh_add]; ring
+    have hid : cosh t ^ 2 - sinh t ^ 2 = 1 := cosh_sq_sub_sinh_sq t
     rw [hs2, hc2]
     congr 1
-    linear_combination -Real.sinh t * hid
+    linear_combination -sinh t * hid
   apply strictAntiOn_of_deriv_neg (convex_Ioi 0)
   · exact fun t ht => (hd t ht).continuousAt.continuousWithinAt
   · intro t ht
     rw [interior_Ioi, Set.mem_Ioi] at ht
     rw [(hd t ht).deriv]
-    have hs : 0 < Real.sinh t := sinh_pos_of_pos ht
-    have hK : 0 < (t / 2) * Real.sinh (2 * t) - Real.cosh (2 * t) + 1 + t ^ 2 := K_pos ht
-    have hden : 0 < (Real.sinh t * Real.cosh t - t) ^ 2 :=
+    have hs : 0 < sinh t := sinh_pos_of_pos ht
+    have hK : 0 < (t / 2) * sinh (2 * t) - cosh (2 * t) + 1 + t ^ 2 := K_pos ht
+    have hden : 0 < (sinh t * cosh t - t) ^ 2 :=
       sq_pos_of_pos (sinh_mul_cosh_sub_pos ht)
     exact div_neg_of_neg_of_pos (by nlinarith only [hs, hK]) hden
 
 private lemma p_mul_log_inv_le {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) :
-    p * Real.log (1 / p) ≤ (1 / 6) * Real.log 6 := by
-  let f : ℝ → ℝ := fun x => x * (-Real.log x)
-  have hf_d : ∀ x ∈ Set.Icc p (1 / 6), HasDerivAt f (-Real.log x - 1) x := by
+    p * log (1 / p) ≤ (1 / 6) * log 6 := by
+  let f : ℝ → ℝ := fun x => x * (-log x)
+  have hf_d : ∀ x ∈ Set.Icc p (1 / 6), HasDerivAt f (-log x - 1) x := by
     intro x hx
     have hx0 : 0 < x := lt_of_lt_of_le hp0 hx.1
-    refine ((hasDerivAt_id x).mul (Real.hasDerivAt_log (ne_of_gt hx0)).neg).congr_deriv ?_
+    refine ((hasDerivAt_id x).mul (hasDerivAt_log (ne_of_gt hx0)).neg).congr_deriv ?_
     have hne : x ≠ 0 := ne_of_gt hx0
     dsimp only [id_eq, Pi.neg_apply]
     field_simp; ring
@@ -1168,28 +1168,28 @@ private lemma p_mul_log_inv_le {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) :
       have hxm : x ∈ Set.Icc p (1 / 6) := interior_subset hx
       rw [(hf_d x hxm).deriv]
       have hx0 : 0 < x := lt_of_lt_of_le hp0 hxm.1
-      have hlog6 : Real.log 6 ≤ -Real.log x := by
-        rw [← Real.log_inv]
-        apply Real.log_le_log (by norm_num)
+      have hlog6 : log 6 ≤ -log x := by
+        rw [← log_inv]
+        apply log_le_log (by norm_num)
         rw [le_inv_comm₀ (by norm_num) hx0]
         linarith [hxm.2]
       linarith [log_six_bounds.1]
   have hle := hmono ⟨le_rfl, hp1⟩ ⟨hp1, le_rfl⟩ hp1
-  have h1 : f p = p * Real.log (1 / p) := by
-    unfold f; rw [one_div, Real.log_inv]
-  have h2 : f (1 / 6) = (1 / 6) * Real.log 6 := by
-    unfold f; rw [one_div, Real.log_inv]; ring
+  have h1 : f p = p * log (1 / p) := by
+    unfold f; rw [one_div, log_inv]
+  have h2 : f (1 / 6) = (1 / 6) * log 6 := by
+    unfold f; rw [one_div, log_inv]; ring
   linarith
 
 private lemma h_endpoint_nonneg {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) :
-    let t := 2 * Real.log (1 / p)
-    0 ≤ t * (p * Real.sinh t) / (1 - p + p * Real.cosh t) -
-      2 * Real.log (1 - p + p * Real.cosh t) := by
+    let t := 2 * log (1 / p)
+    0 ≤ t * (p * sinh t) / (1 - p + p * cosh t) -
+      2 * log (1 - p + p * cosh t) := by
   intro t
-  have hexp_t : Real.exp t = 1 / p ^ 2 := by
+  have hexp_t : exp t = 1 / p ^ 2 := by
     unfold t
-    rw [show 2 * Real.log (1 / p) = ((2 : ℕ) : ℝ) * Real.log (1 / p) by norm_num,
-      Real.exp_nat_mul, Real.exp_log (by positivity), one_div, inv_pow, ← one_div]
+    rw [show 2 * log (1 / p) = ((2 : ℕ) : ℝ) * log (1 / p) by norm_num,
+      exp_nat_mul, exp_log (by positivity), one_div, inv_pow, ← one_div]
   have hpne : p ≠ 0 := ne_of_gt hp0
   set u : ℝ := 2 * p * (1 - p) + p ^ 4
   have hu0 : 0 ≤ u := by unfold u; nlinarith only [hp0, hp1, sq_nonneg p]
@@ -1199,25 +1199,25 @@ private lemma h_endpoint_nonneg {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) :
       have hp2 : p ^ 2 ≤ (1 / 6 : ℝ) ^ 2 := by nlinarith only [hp0, hp1]
       nlinarith only [hp2, sq_nonneg p]
     nlinarith only [hp0, hp1, hp4, sq_nonneg (p - 1 / 6)]
-  have hA : 1 - p + p * Real.cosh t = (1 + u) / (2 * p) := by
-    rw [Real.cosh_eq, Real.exp_neg, hexp_t]
+  have hA : 1 - p + p * cosh t = (1 + u) / (2 * p) := by
+    rw [cosh_eq, exp_neg, hexp_t]
     unfold u; field_simp; ring
-  have hAp : p * Real.sinh t = (1 - p ^ 4) / (2 * p) := by
-    rw [Real.sinh_eq, Real.exp_neg, hexp_t]
+  have hAp : p * sinh t = (1 - p ^ 4) / (2 * p) := by
+    rw [sinh_eq, exp_neg, hexp_t]
     field_simp
-  have hlogA : Real.log (1 - p + p * Real.cosh t) =
-      Real.log (1 / p) - Real.log 2 + Real.log (1 + u) := by
-    rw [hA, Real.log_div (by positivity) (by positivity),
-      Real.log_mul (by norm_num) hpne, one_div, Real.log_inv]
+  have hlogA : log (1 - p + p * cosh t) =
+      log (1 / p) - log 2 + log (1 + u) := by
+    rw [hA, log_div (by positivity) (by positivity),
+      log_mul (by norm_num) hpne, one_div, log_inv]
     ring
-  have hratio : (p * Real.sinh t) / (1 - p + p * Real.cosh t) = (1 - p ^ 4) / (1 + u) := by
+  have hratio : (p * sinh t) / (1 - p + p * cosh t) = (1 - p ^ 4) / (1 + u) := by
     rw [hA, hAp]
     have h1u : 1 + u ≠ 0 := by linarith only [hu0]
     field_simp
-  have hrew : t * (p * Real.sinh t) / (1 - p + p * Real.cosh t) -
-      2 * Real.log (1 - p + p * Real.cosh t) =
-      2 * (Real.log 2 - Real.log (1 + u) -
-        (2 * (1 - p + p ^ 3) / (1 + u)) * (p * Real.log (1 / p))) := by
+  have hrew : t * (p * sinh t) / (1 - p + p * cosh t) -
+      2 * log (1 - p + p * cosh t) =
+      2 * (log 2 - log (1 + u) -
+        (2 * (1 - p + p ^ 3) / (1 + u)) * (p * log (1 / p))) := by
     rw [mul_div_assoc, hratio, hlogA]
     dsimp only [t]
     have h1u : 1 + u ≠ 0 := by linarith only [hu0]
@@ -1225,11 +1225,11 @@ private lemma h_endpoint_nonneg {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) :
     have hfac : (1 - p ^ 4) / (1 + u) - 1 = -(2 * (1 - p + p ^ 3) * p) / (1 + u) := by
       field_simp
       rw [hu_def]; ring
-    linear_combination 2 * Real.log (1 / p) * hfac
+    linear_combination 2 * log (1 / p) * hfac
   rw [hrew]
-  have hlog2_lo : (69 / 100 : ℝ) ≤ Real.log 2 := by linarith only [log_two_bounds.1]
-  have hlog1u : Real.log (1 + u) ≤ u - u ^ 2 / 2 + u ^ 3 / 3 := log_one_add_le_cubic hu0
-  have hplog : p * Real.log (1 / p) ≤ 30 / 100 := by
+  have hlog2_lo : (69 / 100 : ℝ) ≤ log 2 := by linarith only [log_two_bounds.1]
+  have hlog1u : log (1 + u) ≤ u - u ^ 2 / 2 + u ^ 3 / 3 := log_one_add_le_cubic hu0
+  have hplog : p * log (1 / p) ≤ 30 / 100 := by
     have h1 := p_mul_log_inv_le hp0 hp1
     linarith only [h1, log_six_bounds.2]
   have hcoef_nn : 0 ≤ 2 * (1 - p + p ^ 3) / (1 + u) := by
@@ -1244,9 +1244,9 @@ private lemma h_endpoint_nonneg {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) :
       have hp2 : p ^ 2 ≤ 1 / 36 := by nlinarith only [hp0, hp1]
       nlinarith only [hp0, hp2]
     linarith only [hu_le_2p, hp3_le, hp0]
-  have hterm_le : (2 * (1 - p + p ^ 3) / (1 + u)) * (p * Real.log (1 / p)) ≤
+  have hterm_le : (2 * (1 - p + p ^ 3) / (1 + u)) * (p * log (1 / p)) ≤
       (60 / 100) * (1 - (48 / 100) * u) / (1 + u) := by
-    calc (2 * (1 - p + p ^ 3) / (1 + u)) * (p * Real.log (1 / p))
+    calc (2 * (1 - p + p ^ 3) / (1 + u)) * (p * log (1 / p))
         ≤ (2 * (1 - p + p ^ 3) / (1 + u)) * (30 / 100) :=
           mul_le_mul_of_nonneg_left hplog hcoef_nn
       _ = (60 / 100) * (1 - p + p ^ 3) / (1 + u) := by ring
@@ -1269,44 +1269,44 @@ private lemma h_endpoint_nonneg {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) :
   linarith only [hlog2_lo, hlog1u, hterm_le, hdiv_le]
 
 private lemma main_case3 {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) (ht0 : 0 < t)
-    (hs_lt : p ^ 2 * Real.exp t < 1) :
-    4 * Real.log (1 - p + p * Real.cosh t) *
-      Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p))) ≤
-      t ^ 2 * (1 + c * p) * Real.sqrt (1 - 2 * p) := by
-  set tmax : ℝ := 2 * Real.log (1 / p)
+    (hs_lt : p ^ 2 * exp t < 1) :
+    4 * log (1 - p + p * cosh t) *
+      log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p))) ≤
+      t ^ 2 * (1 + c * p) * sqrt (1 - 2 * p) := by
+  set tmax : ℝ := 2 * log (1 / p)
   have htmax_pos : 0 < tmax := by
     unfold tmax
     have h1p : 1 < 1 / p := by rw [one_lt_div hp0]; linarith
-    have := Real.log_pos h1p
+    have := log_pos h1p
     linarith
   have ht_lt_max : t < tmax := by
     unfold tmax
-    have h1 : Real.exp t < 1 / p ^ 2 := by
+    have h1 : exp t < 1 / p ^ 2 := by
       rw [lt_div_iff₀ (sq_pos_of_pos hp0)]; linarith
-    have h2 : t < Real.log (1 / p ^ 2) := by
-      rw [← Real.log_exp t]; exact Real.log_lt_log (Real.exp_pos t) h1
-    have h3 : Real.log (1 / p ^ 2) = 2 * Real.log (1 / p) := by
-      rw [one_div, one_div, Real.log_inv, Real.log_pow, Real.log_inv]; push_cast; ring
+    have h2 : t < log (1 / p ^ 2) := by
+      rw [← log_exp t]; exact log_lt_log (exp_pos t) h1
+    have h3 : log (1 / p ^ 2) = 2 * log (1 / p) := by
+      rw [one_div, one_div, log_inv, log_pow, log_inv]; push_cast; ring
     linarith
-  let A : ℝ → ℝ := fun x => 1 - p + p * Real.cosh x
+  let A : ℝ → ℝ := fun x => 1 - p + p * cosh x
   have hA_pos : ∀ x : ℝ, 0 < A x := fun x => by
-    unfold A; nlinarith only [hp0, hp1, Real.one_le_cosh x]
-  have hA_d : ∀ x : ℝ, HasDerivAt A (p * Real.sinh x) x := fun x =>
-    ((hasDerivAt_const x (1 - p)).add ((Real.hasDerivAt_cosh x).const_mul p)).congr_deriv (by ring)
-  have hAp_d : ∀ x : ℝ, HasDerivAt (fun s => p * Real.sinh s) (p * Real.cosh x) x := fun x =>
-    (Real.hasDerivAt_sinh x).const_mul p
-  let h : ℝ → ℝ := fun x => x * (p * Real.sinh x) / A x - 2 * Real.log (A x)
+    unfold A; nlinarith only [hp0, hp1, one_le_cosh x]
+  have hA_d : ∀ x : ℝ, HasDerivAt A (p * sinh x) x := fun x =>
+    ((hasDerivAt_const x (1 - p)).add ((hasDerivAt_cosh x).const_mul p)).congr_deriv (by ring)
+  have hAp_d : ∀ x : ℝ, HasDerivAt (fun s => p * sinh s) (p * cosh x) x := fun x =>
+    (hasDerivAt_sinh x).const_mul p
+  let h : ℝ → ℝ := fun x => x * (p * sinh x) / A x - 2 * log (A x)
   have hh_d : ∀ x : ℝ, HasDerivAt h
-      (p * ((1 - p) * (x * Real.cosh x - Real.sinh x) -
-          p * (Real.sinh x * Real.cosh x - x)) / A x ^ 2) x := by
+      (p * ((1 - p) * (x * cosh x - sinh x) -
+          p * (sinh x * cosh x - x)) / A x ^ 2) x := by
     intro x
-    have hnum_d : HasDerivAt (fun s => s * (p * Real.sinh s))
-        (1 * (p * Real.sinh x) + x * (p * Real.cosh x)) x :=
+    have hnum_d : HasDerivAt (fun s => s * (p * sinh s))
+        (1 * (p * sinh x) + x * (p * cosh x)) x :=
       (hasDerivAt_id x).mul (hAp_d x)
     have hq := hnum_d.div (hA_d x) (ne_of_gt (hA_pos x))
     have hlog := ((hA_d x).log (ne_of_gt (hA_pos x))).const_mul (2 : ℝ)
     refine (hq.sub hlog).congr_deriv ?_
-    have hid : Real.cosh x ^ 2 - Real.sinh x ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq x
+    have hid : cosh x ^ 2 - sinh x ^ 2 = 1 := cosh_sq_sub_sinh_sq x
     have hAne : A x ≠ 0 := ne_of_gt (hA_pos x)
     field_simp
     unfold A
@@ -1335,16 +1335,16 @@ private lemma main_case3 {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) (ht0 : 0 
       hxm_min.isLocalMin (Icc_mem_nhds hxm_pos hxm_lt)
     have hderiv0 : deriv h xm = 0 := hloc.deriv_eq_zero
     rw [(hh_d xm).deriv] at hderiv0
-    have hnum0 : (1 - p) * (xm * Real.cosh xm - Real.sinh xm) -
-        p * (Real.sinh xm * Real.cosh xm - xm) = 0 := by
+    have hnum0 : (1 - p) * (xm * cosh xm - sinh xm) -
+        p * (sinh xm * cosh xm - xm) = 0 := by
       have hA2 : A xm ^ 2 ≠ 0 := ne_of_gt (sq_pos_of_pos (hA_pos xm))
       have hpne : p ≠ 0 := ne_of_gt hp0
-      have h1 : p * ((1 - p) * (xm * Real.cosh xm - Real.sinh xm) -
-          p * (Real.sinh xm * Real.cosh xm - xm)) = 0 := (div_eq_zero_iff.mp hderiv0).resolve_right hA2
+      have h1 : p * ((1 - p) * (xm * cosh xm - sinh xm) -
+          p * (sinh xm * cosh xm - xm)) = 0 := (div_eq_zero_iff.mp hderiv0).resolve_right hA2
       exact (mul_eq_zero.mp h1).resolve_left hpne
     have hpsi_xm : psi xm = p / (1 - p) := by
       unfold psi
-      have hden : Real.sinh xm * Real.cosh xm - xm ≠ 0 := ne_of_gt (sinh_mul_cosh_sub_pos hxm_pos)
+      have hden : sinh xm * cosh xm - xm ≠ 0 := ne_of_gt (sinh_mul_cosh_sub_pos hxm_pos)
       have h1p : 1 - p ≠ 0 := by linarith
       rw [div_eq_div_iff hden h1p]
       linarith
@@ -1357,17 +1357,17 @@ private lemma main_case3 {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) (ht0 : 0 
       have hpsi_lt : psi y < p / (1 - p) := by
         rw [← hpsi_xm]
         exact psi_strictAntiOn hxm_pos hy_pos hy.1
-      have hden_pos : 0 < Real.sinh y * Real.cosh y - y := sinh_mul_cosh_sub_pos hy_pos
+      have hden_pos : 0 < sinh y * cosh y - y := sinh_mul_cosh_sub_pos hy_pos
       have h1p_pos : 0 < 1 - p := by linarith
-      have hnum_neg : (1 - p) * (y * Real.cosh y - Real.sinh y) -
-          p * (Real.sinh y * Real.cosh y - y) < 0 := by
+      have hnum_neg : (1 - p) * (y * cosh y - sinh y) -
+          p * (sinh y * cosh y - y) < 0 := by
         unfold psi at hpsi_lt
         rw [div_lt_div_iff₀ hden_pos h1p_pos] at hpsi_lt
         linarith
       exact div_neg_of_neg_of_pos (by nlinarith only [hp0, hnum_neg]) (sq_pos_of_pos (hA_pos y))
     have hlt_end : h tmax < h xm := hanti ⟨le_rfl, le_of_lt hxm_lt⟩ ⟨le_of_lt hxm_lt, le_rfl⟩ hxm_lt
     linarith
-  let F : ℝ → ℝ := fun x => Real.log (A x) / x ^ 2
+  let F : ℝ → ℝ := fun x => log (A x) / x ^ 2
   have hF_d : ∀ x ∈ Set.Icc t tmax, HasDerivAt F (h x / x ^ 3) x := by
     intro x hx
     have hx0 : 0 < x := lt_of_lt_of_le ht0 hx.1
@@ -1389,38 +1389,38 @@ private lemma main_case3 {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) (ht0 : 0 
       have hhn : 0 ≤ h x := hh_nonneg x ⟨le_of_lt hx0, hxm.2⟩
       positivity
   have hF_le : F t ≤ F tmax := hF_mono ⟨le_rfl, le_of_lt ht_lt_max⟩ ⟨le_of_lt ht_lt_max, le_rfl⟩ (le_of_lt ht_lt_max)
-  have hs_max : p ^ 2 * Real.exp tmax = 1 := by
+  have hs_max : p ^ 2 * exp tmax = 1 := by
     unfold tmax
-    rw [show 2 * Real.log (1 / p) = ((2 : ℕ) : ℝ) * Real.log (1 / p) by norm_num,
-      Real.exp_nat_mul, Real.exp_log (by positivity), one_div, inv_pow]
+    rw [show 2 * log (1 / p) = ((2 : ℕ) : ℝ) * log (1 / p) by norm_num,
+      exp_nat_mul, exp_log (by positivity), one_div, inv_pow]
     have hpne : p ≠ 0 := ne_of_gt hp0
     field_simp
   have hend := subcase_2b hp0 hp1 (by rw [hs_max]) (by rw [hs_max]; norm_num)
-  have hr_pos : 0 < Real.sqrt (1 - 2 * p) := Real.sqrt_pos.mpr (by linarith)
-  have hr_lt1 : Real.sqrt (1 - 2 * p) < 1 := by
-    have hsq : Real.sqrt (1 - 2 * p) ^ 2 = 1 - 2 * p := Real.sq_sqrt (by linarith)
+  have hr_pos : 0 < sqrt (1 - 2 * p) := sqrt_pos.mpr (by linarith)
+  have hr_lt1 : sqrt (1 - 2 * p) < 1 := by
+    have hsq : sqrt (1 - 2 * p) ^ 2 = 1 - 2 * p := sq_sqrt (by linarith)
     nlinarith only [hsq, hr_pos, hp0]
-  have hlogr_nn : 0 ≤ Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p))) := by
-    apply Real.log_nonneg; rw [one_le_div (by linarith)]; linarith
+  have hlogr_nn : 0 ≤ log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p))) := by
+    apply log_nonneg; rw [one_le_div (by linarith)]; linarith
   have ht2 : 0 < t ^ 2 := sq_pos_of_pos ht0
   have htm2 : 0 < tmax ^ 2 := sq_pos_of_pos htmax_pos
-  have hstep : 4 * F t * Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p))) ≤
-      (1 + c * p) * Real.sqrt (1 - 2 * p) := by
-    calc 4 * F t * Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p)))
-        ≤ 4 * F tmax * Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p))) := by
+  have hstep : 4 * F t * log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p))) ≤
+      (1 + c * p) * sqrt (1 - 2 * p) := by
+    calc 4 * F t * log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p)))
+        ≤ 4 * F tmax * log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p))) := by
           nlinarith only [hF_le, hlogr_nn]
-      _ = (4 * Real.log (1 - p + p * Real.cosh tmax) *
-            Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p)))) / tmax ^ 2 := by
+      _ = (4 * log (1 - p + p * cosh tmax) *
+            log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p)))) / tmax ^ 2 := by
           unfold F A; ring
-      _ ≤ (tmax ^ 2 * (1 + c * p) * Real.sqrt (1 - 2 * p)) / tmax ^ 2 :=
+      _ ≤ (tmax ^ 2 * (1 + c * p) * sqrt (1 - 2 * p)) / tmax ^ 2 :=
           div_le_div_of_nonneg_right hend (le_of_lt htm2)
-      _ = (1 + c * p) * Real.sqrt (1 - 2 * p) := by
+      _ = (1 + c * p) * sqrt (1 - 2 * p) := by
           have hne : tmax ^ 2 ≠ 0 := ne_of_gt htm2
           field_simp
   have hmul := mul_le_mul_of_nonneg_left hstep (le_of_lt ht2)
-  have hLHS_eq : t ^ 2 * (4 * F t * Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p)))) =
-      4 * Real.log (1 - p + p * Real.cosh t) *
-        Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p))) := by
+  have hLHS_eq : t ^ 2 * (4 * F t * log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p)))) =
+      4 * log (1 - p + p * cosh t) *
+        log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p))) := by
     unfold F A
     have hne : t ^ 2 ≠ 0 := ne_of_gt ht2
     field_simp
@@ -1429,27 +1429,27 @@ private lemma main_case3 {p t : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 6) (ht0 : 0 
 /-! ## Section 5: Assemble all cases -/
 
 private lemma main_pos {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 3) {t : ℝ} (ht : 0 < t) :
-    4 * Real.log (1 - p + p * Real.cosh t) *
-      Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p))) ≤
-      t ^ 2 * (1 + c * p) * Real.sqrt (1 - 2 * p) := by
+    4 * log (1 - p + p * cosh t) *
+      log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p))) ≤
+      t ^ 2 * (1 + c * p) * sqrt (1 - 2 * p) := by
   by_cases hp6 : 1 / 6 ≤ p
   · exact main_case1 hp6 hp1
   · push Not at hp6
-    by_cases hs1 : p ^ 2 * Real.exp t < 1
+    by_cases hs1 : p ^ 2 * exp t < 1
     · exact main_case3 hp0 (le_of_lt hp6) ht hs1
     · push Not at hs1
-      by_cases hs2 : p ^ 2 * Real.exp t ≤ 2
+      by_cases hs2 : p ^ 2 * exp t ≤ 2
       · exact subcase_2b hp0 (le_of_lt hp6) hs1 hs2
       · push Not at hs2
         exact subcase_2a hp0 (le_of_lt hp6) ht (le_of_lt hs2)
 
 private lemma main_proof (p : ℝ) (hp0 : 0 < p) (hp1 : p ≤ 1 / 3) (t : ℝ) :
-    4 * Real.log (1 - p + p * Real.cosh t) *
-      Real.log ((1 + Real.sqrt (1 - 2 * p)) / (1 - Real.sqrt (1 - 2 * p))) ≤
-      t ^ 2 * (1 + c * p) * Real.sqrt (1 - 2 * p) := by
+    4 * log (1 - p + p * cosh t) *
+      log ((1 + sqrt (1 - 2 * p)) / (1 - sqrt (1 - 2 * p))) ≤
+      t ^ 2 * (1 + c * p) * sqrt (1 - 2 * p) := by
   rcases lt_trichotomy t 0 with ht_neg | rfl | ht_pos
   · have h := main_pos hp0 hp1 (neg_pos.mpr ht_neg)
-    simpa [Real.cosh_neg, neg_sq] using h
+    simpa [cosh_neg, neg_sq] using h
   · simp
   · exact main_pos hp0 hp1 ht_pos
 

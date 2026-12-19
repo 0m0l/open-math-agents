@@ -33,28 +33,6 @@ theorem lucas_branch {p a q m c : ℕ} (hq : q.Prime) (hd : (p - 1) / q = m)
   rw [hd]
   exact hc.trans_ne hne
 
-theorem pr472_231388057 : Nat.Prime 231388057 := by
-  refine lucas_primality 231388057 (5 : ZMod 231388057) ?_ (fun q hq hd => ?_)
-  · rw [show 231388057 - 1 = 231388056 from by norm_num]
-    reduce_mod_char
-  · have e : 231388057 - 1 = [2 ^ 3, 3 ^ 3, 1071241 ^ 1].prod := by norm_num
-    rw [e] at hd
-    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-    rcases hx with rfl | rfl | rfl
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      exact lucas_branch (m := 115694028) (c := 231388056) (by norm_num) (by norm_num)
-        (by push_cast; reduce_mod_char) (cast_ne_one_472 (by norm_num) (by norm_num))
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      exact lucas_branch (m := 77129352) (c := 112171281) (by norm_num) (by norm_num)
-        (by push_cast; reduce_mod_char) (cast_ne_one_472 (by norm_num) (by norm_num))
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      exact lucas_branch (m := 216) (c := 57968207) (by norm_num) (by norm_num)
-        (by push_cast; reduce_mod_char) (cast_ne_one_472 (by norm_num) (by norm_num))
-
 theorem pr472_25342605037666235678081 : Nat.Prime 25342605037666235678081 := by
   refine lucas_primality 25342605037666235678081 (3 : ZMod 25342605037666235678081) ?_ (fun q hq hd => ?_)
   · rw [show 25342605037666235678081 - 1 = 25342605037666235678080 from by norm_num]
@@ -133,7 +111,6 @@ theorem no_upn_472 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
   exact t1 hc
 
 end S17E1052L472
-
 
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 4096 in

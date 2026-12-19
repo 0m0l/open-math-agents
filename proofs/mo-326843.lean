@@ -5,14 +5,11 @@ namespace OMA.S_mo_326843
 private theorem word_append (p q : List ℕ) : word (p ++ q) = word p * word q := by
   simp [word]
 
-private theorem dynkin_word (p : List ℕ) : dynkin (word p) = leftNormed p := by
-  simp [dynkin, word]
-
 private theorem bracket_append (p : List ℕ) (hp : p ≠ []) (i : ℕ) :
     leftNormed (p ++ [i]) = ⁅leftNormed p, word [i]⁆ := by
   cases p with
-  | nil => exact (hp rfl).elim
-  | cons j q => simp [leftNormed, List.foldl_append]
+  | nil => simp at hp
+  | cons j q => simp [leftNormed]
 
 private theorem dynkin_append (p : List ℕ) (hp : p ≠ []) (b : A) (i : ℕ) :
     dynkin ((word p * b) * word [i]) = ⁅dynkin (word p * b), word [i]⁆ := by
@@ -36,7 +33,8 @@ private theorem dynkin_bracket (s p : List ℕ) (hp : p ≠ []) :
   | append_singleton s i ih =>
     rcases eq_or_ne s [] with rfl | hs
     · change dynkin (word p * word [i]) = ⁅leftNormed p, word [i]⁆
-      rw [← word_append, dynkin_word, bracket_append p hp]
+      rw [← word_append]
+      simp [dynkin, word, bracket_append p hp]
     · rw [bracket_append s hs]
       calc
         dynkin (word p * ⁅leftNormed s, word [i]⁆) =

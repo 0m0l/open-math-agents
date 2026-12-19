@@ -1,52 +1,23 @@
 import OMAStatements.S_mo_445506
 import Mathlib
 
-open OMA.S_mo_445506
+open Set Real
 
 theorem OMA.solution : type_of% @OMA.S_mo_445506.main := by
-  intro p hp
-  rcases hp with rfl | rfl
-  · refine Set.infinite_of_injective_forall_mem
-      (f := fun n : ℕ => ((1 : ℚ) / ((n : ℚ) + 2), 1 - 1 / ((n : ℚ) + 2))) ?_ ?_
-    · intro m n h
-      simp only [Prod.mk.injEq] at h
-      have h1 := h.1
-      have hm : (0 : ℚ) < (m : ℚ) + 2 := by positivity
-      have hn : (0 : ℚ) < (n : ℚ) + 2 := by positivity
-      field_simp at h1
-      exact_mod_cast (by linarith : (n : ℚ) = m).symm
-    · intro n
-      have hn : (0 : ℚ) < (n : ℚ) + 2 := by positivity
-      have hn2 : (1 : ℚ) < (n : ℚ) + 2 := by linarith [(Nat.cast_nonneg n : (0 : ℚ) ≤ n)]
-      have a1 : (0 : ℚ) < 1 / ((n : ℚ) + 2) := by positivity
-      have a2 : 1 / ((n : ℚ) + 2) < 1 := by rw [div_lt_one hn]; exact hn2
-      simp only [Set.mem_setOf_eq, Real.rpow_one]
-      refine ⟨a1, a2, by linarith, by linarith, ?_⟩
-      push_cast; ring
-  · refine Set.infinite_of_injective_forall_mem
-      (f := fun n : ℕ => ((((n : ℚ) + 2) ^ 2 - 1) / (((n : ℚ) + 2) ^ 2 + 1),
-        2 * ((n : ℚ) + 2) / (((n : ℚ) + 2) ^ 2 + 1))) ?_ ?_
-    · intro m n h
-      simp only [Prod.mk.injEq] at h
-      have h1 := h.1
-      have hm : (0 : ℚ) < ((m : ℚ) + 2) ^ 2 + 1 := by positivity
-      have hn : (0 : ℚ) < ((n : ℚ) + 2) ^ 2 + 1 := by positivity
-      rw [div_eq_div_iff hm.ne' hn.ne'] at h1
-      have h2 : ((m : ℚ) + 2) ^ 2 = ((n : ℚ) + 2) ^ 2 := by nlinarith
-      have h3 : (m : ℚ) + 2 = (n : ℚ) + 2 := by
-        have := (sq_eq_sq₀ (by positivity) (by positivity)).1 h2
-        exact this
-      exact_mod_cast (by linarith : (m : ℚ) = n)
-    · intro n
-      have t0 : (0 : ℚ) ≤ n := Nat.cast_nonneg n
-      have hD : (0 : ℚ) < ((n : ℚ) + 2) ^ 2 + 1 := by positivity
-      simp only [Set.mem_setOf_eq, Real.rpow_two]
-      refine ⟨?_, ?_, ?_, ?_, ?_⟩
-      · apply div_pos _ hD; nlinarith
-      · rw [div_lt_one hD]; linarith
-      · apply div_pos _ hD; linarith
-      · rw [div_lt_one hD]; nlinarith
-      · push_cast
-        have hD' : ((n : ℝ) + 2) ^ 2 + 1 ≠ 0 := by positivity
-        field_simp
-        ring
+  rintro p (rfl | rfl)
+  · refine infinite_of_injOn_mapsTo (f := fun t : ℚ => (t, 1 - t))
+      (fun _ _ _ _ => congrArg Prod.fst) ?_ (Ioo_infinite (zero_lt_one' ℚ))
+    rintro t ⟨h0, h1⟩
+    simp only [rpow_one]
+    exact ⟨h0, h1, by linarith, by linarith, by push_cast; ring⟩
+  · refine infinite_of_injOn_mapsTo (f := fun t : ℚ => (2 * t / (1 + t ^ 2), (1 - t ^ 2) / (1 + t ^ 2)))
+      (Function.LeftInverse.injective (g := fun q => q.1 / (1 + q.2)) fun t => ?_).injOn
+      ?_ (Ioo_infinite (zero_lt_one' ℚ))
+    · have : 1 + t ^ 2 ≠ 0 := by positivity
+      field_simp; ring
+    · rintro t ⟨h0, h1⟩
+      have hD : 0 < 1 + t ^ 2 := by positivity
+      simp only [rpow_two]
+      refine ⟨by positivity, (div_lt_one hD).2 (by nlinarith), div_pos (by nlinarith) hD,
+        (div_lt_one hD).2 (by nlinarith), ?_⟩
+      push_cast; field_simp; ring

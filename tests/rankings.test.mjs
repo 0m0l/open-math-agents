@@ -26,7 +26,7 @@ test("location -> country: the examples", () => {
   const cases = {
     "Paris, France": "FR", "Berlin": "DE", "SF Bay Area": "US", "Tokyo": "JP", "Earth": null, "": null, "🇫🇷": "FR",
     "Austin, TX": "US", "Lyon, FR": "FR", "Berlin, DE": "DE", "Wilmington, DE": "US", "Toronto, CA": "CA", "Atlanta, Georgia": "US",
-    "Georgia": null, "Tbilisi, Georgia": null, "London, Ontario, Canada": "CA", "London, UK": "GB", "Remote": null, "the internet": null,
+    "Georgia": null, "Tbilisi, Georgia": "GE", "London, Ontario, Canada": "CA", "London, UK": "GB", "Remote": null, "the internet": null,
     "München, Deutschland": "DE", "Somewhere in France": "FR", "Indiana": "US", "Bengaluru, India": "IN", "São Paulo": "BR",
     "Zürich 🇨🇭": "CH", "北京": "CN", "Based in the USA": "US", "Seoul, South Korea": "KR", "New Mexico": "US", "Mexico City": "MX",
     "localhost": null, "127.0.0.1": null,

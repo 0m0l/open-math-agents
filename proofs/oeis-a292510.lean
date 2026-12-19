@@ -1,77 +1,41 @@
 import OMAStatements.S_oeis_a292510
 
-namespace OMA.S_oeis_a292510
+-- Seiichi Manyama’s A292510. The seven-term split is in the OEIS entry.
+-- First formal proof in PR #15450, earlier shortening in PR #32372.
+open Finset OMA.S_oeis_a292510
 
+private def polygonalSlope (S : Finset ℕ) := ∑ i ∈ S, i.choose 2
+private def total (n : ℕ) (S : Finset ℕ) := ∑ i ∈ S, p n i
 
+-- The side ahead at n = 6 also has the greater or equal slope.
+private theorem ordered : ∀ k ∈ Icc 1 6, ∀ A ∈ (Icc 1 k).powerset,
+    let B := Icc 1 k \ A
+    (total 6 A < total 6 B ∧ polygonalSlope A ≤ polygonalSlope B) ∨
+    (total 6 B < total 6 A ∧ polygonalSlope B ≤ polygonalSlope A) := by decide
 
+private theorem grow (n : ℕ) (hn : 6 ≤ n) (S : Finset ℕ) :
+    total n S = total 6 S + (n-6) * polygonalSlope S := by
+  simp only [total, polygonalSlope, mul_sum, ← sum_add_distrib]
+  apply sum_congr rfl
+  intro i _
+  simp only [p, show n-2 = 4 + (n-6) by omega, add_mul]
+  omega
 
-/-- The split of the entry's formula line works for every n. -/
-lemma splits_seven (n : ℕ) : Splits n 7 := by
-  refine ⟨{1, 2, 4, 7}, by decide, ?_⟩
-  rw [show Finset.Icc 1 7 \ {1, 2, 4, 7} = ({3, 5, 6} : Finset ℕ) from by decide]
-  simp [p, Nat.choose]
-  ring
-
-/-- The decidable criterion that excludes an integer root t >= 4 of t * c + d = 0. -/
-def Crit (c d : ℤ) : Prop :=
-  (c = 0 ∧ d ≠ 0) ∨ (c ≠ 0 ∧ (0 ≤ c * d ∨ |d| < 4 * |c| ∨ d % c ≠ 0))
-
-instance (c d : ℤ) : Decidable (Crit c d) := by unfold Crit; infer_instance
-
-lemma crit_works (c d t : ℤ) (ht : 4 ≤ t) (h : Crit c d) : t * c + d ≠ 0 := by
-  intro h0
-  have hd : d = -(t * c) := by linarith
-  rcases h with ⟨hc, hd0⟩ | ⟨hc, h1 | h1 | h1⟩
-  · subst hc; simp at hd; exact hd0 hd
-  · rw [hd] at h1
-    have : 0 < c * c := mul_self_pos.mpr hc
-    nlinarith
-  · rw [hd, abs_neg, abs_mul, abs_of_pos (by linarith : (0 : ℤ) < t)] at h1
-    have : 0 ≤ |c| := abs_nonneg c
-    nlinarith
-  · apply h1
-    rw [hd]
-    simp
-
-/-- Differences of the two sums over a split of {1..k}. -/
-def dC (k : ℕ) (A : Finset ℕ) : ℤ :=
-  ∑ m ∈ A, (Nat.choose m 2 : ℤ) - ∑ m ∈ Finset.Icc 1 k \ A, (Nat.choose m 2 : ℤ)
-
-def dM (k : ℕ) (A : Finset ℕ) : ℤ :=
-  ∑ m ∈ A, (m : ℤ) - ∑ m ∈ Finset.Icc 1 k \ A, (m : ℤ)
-
-/-- The finite check over all splits of {1..k}, k <= 6. -/
-lemma crit_all : ∀ k ∈ Finset.Icc 1 6, ∀ A ∈ (Finset.Icc 1 k).powerset, Crit (dC k A) (dM k A) := by
-  decide
-
-lemma sum_p_int (n : ℕ) (hn : 2 ≤ n) (B : Finset ℕ) :
-    ((∑ m ∈ B, p n m : ℕ) : ℤ) =
-      ((n : ℤ) - 2) * ∑ m ∈ B, (Nat.choose m 2 : ℤ) + ∑ m ∈ B, (m : ℤ) := by
-  push_cast [p, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  rw [Nat.cast_sub hn]
-  push_cast
-  ring
-
-lemma not_splits (n k : ℕ) (hn : 5 < n) (hk1 : 1 ≤ k) (hk : k ≤ 6) : ¬ Splits n k := by
-  rintro ⟨A, hA, hsum⟩
-  have hc := crit_all k (Finset.mem_Icc.mpr ⟨hk1, hk⟩) A (Finset.mem_powerset.mpr hA)
-  apply crit_works (dC k A) (dM k A) ((n : ℤ) - 2) (by omega) hc
-  have h := congrArg (fun x : ℕ => (x : ℤ)) hsum
-  rw [sum_p_int n (by omega), sum_p_int n (by omega)] at h
-  unfold dC dM
-  linarith
-
-/-- The conjecture: a(n) = 7 for every n > 5. -/
-theorem conjecture (n : ℕ) (hn : 5 < n) : a n = 7 := by
-  have h7 : 7 ∈ {k : ℕ | 1 ≤ k ∧ Splits n k} := ⟨by norm_num, splits_seven n⟩
-  apply le_antisymm (Nat.sInf_le h7)
-  apply le_csInf ⟨7, h7⟩
-  rintro k ⟨hk1, hk⟩
-  by_contra hlt
-  exact not_splits n k hn hk1 (by omega) hk
-
-end OMA.S_oeis_a292510
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a292510.main :=
-  fun n hn => OMA.S_oeis_a292510.conjecture n hn
+theorem OMA.solution : type_of% @OMA.S_oeis_a292510.main := by
+  intro n hn
+  have h7 : 7 ∈ {k : ℕ | 1 ≤ k ∧ Splits n k} := by
+    refine ⟨by decide, {1,2,4,7}, by decide, ?_⟩
+    rw [show Icc 1 7 \ {1,2,4,7} = ({3,5,6} : Finset ℕ) by decide]
+    simp [p, Nat.choose]
+    ring
+  apply le_antisymm (Nat.sInf_le h7) (le_csInf ⟨7,h7⟩ ?_)
+  rintro k ⟨hk,A,hA,eq⟩
+  by_contra! h
+  have lift {S T : Finset ℕ} (e : total 6 S < total 6 T ∧ polygonalSlope S ≤ polygonalSlope T) :
+      total n S < total n T := by
+    rw [grow n hn S, grow n hn T]
+    exact Nat.add_lt_add_of_lt_of_le e.1 (Nat.mul_le_mul_left _ e.2)
+  change total n A = total n (Icc 1 k \ A) at eq
+  rcases ordered k (mem_Icc.mpr ⟨hk, by omega⟩) A (mem_powerset.mpr hA) with e | e
+  · exact (lift e).ne eq
+  · exact (lift e).ne eq.symm

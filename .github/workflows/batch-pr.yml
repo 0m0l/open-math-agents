@@ -9,6 +9,9 @@
 # request's files as data; the Lean check runs in the batch checker's sandbox. The regular pipeline skips "[batch]"
 # pull requests (check-proof.yml, tools/verdict_one.sh, tools/backlog_pass.sh, tools/sweep_dead.py).
 name: batch-pr
+# A site lane's run is named after its lane: the loop's restart tells those runs apart by this name (Start the next
+# loop), and a lane by its own (Start this lane again). Every other run: the workflow's name.
+run-name: ${{ inputs.lane && format('batch-pr site lane {0}', inputs.lane) || github.workflow }}
 on:
   schedule:
     - cron: "23 */2 * * *"
@@ -22,31 +25,177 @@ on:
       pr: { description: "Pull request number of a [batch] pull request (empty: every open batch, then held credit)", required: false }
       dry_run: { description: "Check and report in the job log only (no merge, credit or comment)", type: boolean, default: false }
       credit_only: { description: "Send the credit of a batch already merged again (e.g. once the site lists statements it added); without a pull request, the held credit that became due", type: boolean, default: false }
+      site_release: { description: "Receipt number of a site submission quarantined for lapsed claims: release it to the queue (docs/site-submissions.md); nothing else runs", required: false }
+      lane: { description: "A site lane alone (site-0 to site-5, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run. gate: the site gate's workers (site-gate.yml)", required: false }
+      empties: { description: "A site lane's run under the site lane split: how many of the lane's runs in a row before it found nothing for the checking server (set by the lane's previous run; from 3 the lane's next run starts after a pause, and at SITE_LANE_MAX_EMPTIES (8) the lane stops starting itself)", required: false }
 permissions:
   contents: write        # one push to main per batch
   pull-requests: write   # close a batch with nothing to merge
   issues: write          # the report comment
   actions: write         # the loop starts its next run itself (schedules barely fire on this repository)
   id-token: write        # credit: proves to the site that it comes from this workflow on main (lib/ghoidc.ts)
+# One group for the loop and a maintainer's runs; one for each site lane (batch-pr-site-0 to batch-pr-site-5). The lanes
+# used to be jobs of the loop's run, and a run ends with its slowest job: the next loop waited for the lanes, the lanes
+# for the slowest shard (4-5 Dec: runs waited a median 54 minutes for the previous one, the lanes idle 10% of the time).
+# The lanes stay in this workflow: the site takes the queue's OIDC token from batch-pr.yml on main only (lib/ghoidc.ts,
+# app/api/queue).
+# Phase B bulk credit (tools/credit_batch.py, /api/verdict/batch; step 2, 17 Dec, owner's go): every job sends its
+# credit in bulk. "0" turns it off (one by one, as before). The merger (backlog.yml) does not read this.
+env:
+  OMA_CREDIT_BATCH: "1"
 concurrency:
-  group: batch-pr
+  group: ${{ inputs.lane && format('batch-pr-{0}', inputs.lane) || 'batch-pr' }}
   cancel-in-progress: false
 jobs:
   batch:
+    # Always GitHub-hosted, whatever the repository variables say: this job holds main's write access, the site's OIDC
+    # token and main's caches (lean-mnt-v1-*, oma-open-map-v3-*, review-vote-state-*, ...), none of which may reach a
+    # rented (self-hosted) runner. A rented runner only ever runs the site lane split's work, in a workflow of its own on
+    # the branch rented-lane (.github/workflows/rented-lane.yml), with no cache of main's scope.
+    # The site lane split (the repository variables SITE_LANE_SPLIT=1 and RENTED_RUNNER_LABEL, a lane's run only): the jobs
+    # site_claim, site_renew, site_land and site_final below instead of this one (tools/site_split.sh); else this job, as
+    # before
+    # (the input lane=gate: the site gate's workers, the job gate below, instead; lane=gate with pr, dry_run, credit_only
+    # or site_release runs this job only so that its input check, "The site lane asked for", refuses it: nothing claimed;
+    # the site lane split never takes such a run, so it is refused there too, never skipped without a word)
+    if: ${{ (inputs.lane != 'gate' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix:   # the loop: 6 jobs, each its share of the open batches; a maintainer's pull request, dry run or credit: 1
-        shard: ${{ fromJSON((inputs.pr || inputs.dry_run || inputs.credit_only) && '[0]' || '[0, 1, 2, 3, 4, 5]') }}
+      matrix:   # the loop: 6 jobs, each its share of the open batches; a site lane's run: that lane ("site-<n>": claims
+                # from the site's queue back to back while it is long, tools/site_lane.sh); a maintainer's pull request,
+                # dry run, credit or site release: 1
+        shard: ${{ fromJSON(inputs.lane && format('[{0}]', toJSON(inputs.lane)) || (inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && '[0]' || '[0, 1, 2, 3, 4, 5]') }}
     timeout-minutes: 300
     env:
+      # Temporary hold only. This contains no keys or verdicts.
+      BATCH_HF_HOLD: ${{ vars.BATCH_HF_HOLD || '' }}
       ELAN_HOME: /mnt/oma/elan
       OMA_FC: /mnt/oma/fc
       BC: /mnt/oma/batch
       WS: /mnt/oma/ws
       CHECK_MEM: "6G"
+      # the shared open-batch map: each batch head's file list, kept across jobs and runs (tools/batch_lib.sh
+      # build_open_paths; restored below, saved after the job's work)
+      BATCH_MAP_KEEP: /mnt/oma/open-map
       LANES: "3"
+      # a site file behind an earlier open pull request or batch from another author is asked about again after 6 hours,
+      # not 2 (tools/site_batch.sh; the same rule: that one still goes first, and the week's bound is unchanged). The
+      # blocked receipts are the queue's oldest, so at 2 hours they came back faster than the claims could take them and
+      # filled every claim (4 Dec: about a third of the queue, most claims landing 1-2 files)
+      SITE_ORDER_RETRY_SECONDS: "21600"
+      # the only values of the input lane; the loop's shard 0 starts the first SITE_LANE_COUNT of them (the repository
+      # variable, default 2: site-0 and site-1, as before; 1 to 6). Throughput step 2: the owner sets it to 6 for a
+      # measured window (each lane holds a hosted runner for its 200 minutes: site-gate.yml's runner reserve counts them);
+      # rollback: the variable back to 2, or revert the commit. A lane past the count winds down, never cancelled (a
+      # cancelled lane leaves a leased claim): its run ends at its time, its claims landed or reported, and its next
+      # run ends at its start, before its clone (the variable is read at each run's start: tools/site_lanes.sh past).
+      # site-gate.yml's reserve with 6 lanes: 25 (21 with 2), 29 under the site lane split, of the account's limit
+      # SITE_GATE_RUNNER_LIMIT (60, Team)
+      SITE_LANES: "site-0 site-1 site-2 site-3 site-4 site-5"
+      # Landings (every job here: the loop's [batch] groups and the site lanes' [site] claims) keep the shared push gap
+      # alone (BATCH_PUSH_GAP, 150 s), not the 480 s starved gap while the merger's newest group on main is over
+      # BATCH_MERGER_YIELD (600 s) old (tools/batch_lib.sh gap_wait_for). Throughput step 1 (18 Dec, owner and Julian:
+      # the checking server's verdict is final, one change per measured window). The merger's turn is still kept by
+      # the landing's yield (SITE_LAND_YIELD_CAP, BATCH_LAND_YIELD_CAP). Rollback: revert the commit (unset: 480).
+      BATCH_STARVED_GAP: "0"
     steps:
+      # A runner that is not GitHub-hosted (a rented one) takes only this repository's own runs from main: a schedule, a
+      # dispatch or a push, on refs/heads/main, in lefttosolve2/open-math-agents; anything else stops here (a fork, a
+      # trigger added by mistake, a dispatch from another branch). Not a boundary by itself: a pull request's copy of
+      # this file could drop the step, so the runner group must also be limited to batch-pr.yml on refs/heads/main
+      # (the merger, backlog.yml, always runs GitHub-hosted). GitHub-hosted runs skip it, unchanged.
+      - name: Rented runner, this repository's main only
+        if: ${{ runner.environment != 'github-hosted' }}
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          ok=0
+          case $EVENT in schedule|workflow_dispatch|push) [[ $REF == refs/heads/main ]] && ok=1 ;; esac
+          [[ $REPOSITORY == lefttosolve2/open-math-agents ]] || ok=0
+          if (( ! ok )); then
+            echo "::error title=Rented runner::only a schedule, a dispatch or a push on refs/heads/main of lefttosolve2/open-math-agents runs here (this run: $EVENT on $REF of $REPOSITORY): stopped"; exit 1
+          fi
+          echo "rented runner: $EVENT on $REF of $REPOSITORY"
+      # SITE_NO_LOCAL_LEAN: on every runner that is not GitHub-hosted (the rented, self-hosted ones; or the repository
+      # variable SITE_NO_LOCAL_LEAN=1 anywhere; or OMA_NO_LOCAL_CHECKS=1 in the runner's own environment, its .env or
+      # service environment, which no step here sets or clears), no submission's or pull request's Lean is ever run: [batch] pull requests
+      # are not checked (tools/batch_pr.sh), and the site's claims go to the checking server in land mode, each file it
+      # cannot land given back for a hosted runner (tools/site_batch.sh). So it needs that server in land mode; without
+      # it, or for a pull request's run or a dry run (both check a batch here), the job stops here, nothing checked. No
+      # Lean tree is set up either. (In the job's environment from here on: a step's own env does not change it.)
+      # OMA_NO_LOCAL_CHECKS=1 forces land mode and SITE_REMOTE_FAULT=defer (tools/site_batch.sh), so then only the
+      # server itself is required; tools/batch_check.sh and tools/check.sh refuse to start under it.
+      - name: Lean on this runner (SITE_NO_LOCAL_LEAN)
+        id: nolocal
+        env:
+          KIND: ${{ runner.environment }}
+          VAR: ${{ vars.SITE_NO_LOCAL_LEAN || '' }}
+          WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+          ACCEPT: ${{ vars.SITE_REMOTE_ACCEPT || 'check' }}
+          SECOND_TRY: ${{ vars.SITE_SECOND_TRY || '1' }}
+          URL: ${{ vars.LEANFAST_URL || '' }}
+          KEYS: ${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}
+          CHECKS_HERE: ${{ (inputs.pr || inputs.dry_run) && '1' || '' }}
+        run: |
+          oma=0; [[ ${OMA_NO_LOCAL_CHECKS:-0} == 0 ]] || oma=1   # (the runner's own environment; anything but 0 or unset: on)
+          # (the variable as the switches: anything but empty or 0 turns it on, true and yes included; an unknown kind of
+          # runner: on)
+          var=0; [[ ${VAR:-0} == 0 ]] || var=1
+          on=1; [[ $KIND == github-hosted && $var == 0 && $oma == 0 ]] && on=0
+          (( ! oma )) || { ACCEPT=land; echo "OMA_NO_LOCAL_CHECKS=1 (this runner's own switch): SITE_REMOTE_ACCEPT=land and SITE_REMOTE_FAULT=defer are forced"; }
+          echo "nolocal=$on" >> "$GITHUB_OUTPUT"; echo "SITE_NO_LOCAL_LEAN=$on" >> "$GITHUB_ENV"
+          if (( ! on )); then echo "a GitHub-hosted runner: submissions may be checked here"; exit 0; fi
+          if [[ -n $CHECKS_HERE ]]; then
+            echo "::error title=batch-pr::SITE_NO_LOCAL_LEAN=1 (runner: ${KIND:-unknown}): a pull request's run and a dry run check a [batch] pull request with Lean on this runner, which it must never do: run it on a GitHub-hosted runner"; exit 1
+          fi
+          if [[ $WAVES != 1 || $ACCEPT != land || $SECOND_TRY == 0 || -z $URL || -z $KEYS ]]; then
+            echo "::error title=batch-pr::SITE_NO_LOCAL_LEAN=1 (runner: ${KIND:-unknown}) needs the checking server in land mode (variables SITE_REMOTE_WAVES=1, SITE_REMOTE_ACCEPT=land, LEANFAST_URL; secrets LEANFAST_KEY_ID, LEANFAST_SECRET; SITE_SECOND_TRY not 0): nothing checked"; exit 1
+          fi
+          echo "SITE_NO_LOCAL_LEAN=1: no Lean on this runner; [batch] pull requests are left to a hosted runner, the site's claims go to the checking server"
+      - name: The site lane asked for
+        if: ${{ inputs.lane }}
+        env:
+          LANE: ${{ inputs.lane }}
+          OTHER: ${{ (inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && '1' || '' }}
+        run: |
+          if [[ -n $OTHER ]]; then echo "::error title=batch-pr::input lane: a lane runs alone (no pr, dry_run, credit_only or site_release)"; exit 1; fi
+          ok=0; for l in $SITE_LANES; do [[ $LANE == "$l" ]] && ok=1; done
+          (( ok )) || { echo "::error title=batch-pr::input lane: '$LANE' is not one of: $SITE_LANES (gate: the job gate)"; exit 1; }
+          echo "the site lane $LANE"
+      - name: Start the site lanes
+        # The loop's shard 0 starts each site lane that has no run queued or running (a run of this workflow with the
+        # input lane, in its own concurrency group): when the loop starts, and so again after a lane stopped on a short
+        # queue. A lane whose time ran out starts its next run itself (Start this lane again). Best effort: a few
+        # seconds, never the shard's failure; a lane not started now is started by the next loop run. The site gate too
+        # (lane gate, site-gate.yml) while the repository variable SITE_GATE_WORKERS is over 0: its plan reads its switches.
+        if: ${{ matrix.shard == 0 && !inputs.lane && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE_WORKERS: ${{ vars.SITE_GATE_WORKERS || '0' }}
+          LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
+        run: |
+          if ! runs=$(timeout 30 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json displayTitle,status --jq \
+            '.[] | select(.status != "completed") | .displayTitle'); then
+            echo "could not list the runs of batch-pr: the site lanes are left to the next loop run" >&2; exit 0
+          fi
+          gate=""; [[ ${GATE_WORKERS:-0} =~ ^0*[1-9][0-9]{0,5}$ ]] && gate=gate
+          # (the first SITE_LANE_COUNT lanes: the variable, default 2, clamped to 1..6; not a number: 2)
+          nl=2; [[ ${LANE_COUNT:-} =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 6 )) || nl=6
+          lanes=""; for l in $SITE_LANES; do [[ $l =~ ^site-([0-9])$ ]] && (( ${BASH_REMATCH[1]} < nl )) && lanes="$lanes $l"; done
+          for lane in $lanes $gate; do
+            if grep -qxF "batch-pr site lane $lane" <<< "$runs"; then echo "$lane: a run is queued or running"; continue; fi
+            for t in 1 2; do
+              if timeout 30 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane="$lane"; then
+                echo "$lane: started"; break
+              fi
+              echo "$lane: could not start it (try $t)" >&2; (( t == 2 )) || sleep 5
+            done
+          done
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -56,18 +205,65 @@ jobs:
             tools
             data
             .github
-      - name: Sandbox (bubblewrap) and work directory
+      # The work directory. With SITE_NO_LOCAL_LEAN on (no Lean on this runner) nothing more: no sudo, apt, sysctl or
+      # sandbox, which only a Lean check needs (/mnt/oma must then be writable by the runner's user, as on the rented
+      # boxes); else the sandbox Lean runs in (bubblewrap), as before.
+      - name: Work directory
+        env:
+          NOLOCAL: ${{ steps.nolocal.outputs.nolocal }}
         run: |
           date +%s > "$RUNNER_TEMP/job-start"   # for the restart's time budget (Start the next loop)
+          if [[ $NOLOCAL == 1 ]]; then
+            mkdir -p /mnt/oma "$BC" && [[ -w /mnt/oma ]] || { echo "::error title=batch-pr::SITE_NO_LOCAL_LEAN=1: /mnt/oma is not writable by $(id -un) on this runner (no sudo here)"; exit 1; }
+            echo "SITE_NO_LOCAL_LEAN=1: no sandbox set up (no Lean on this runner)"; exit 0
+          fi
           sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
+          mkdir -p "$BC"
+      - name: Sandbox (bubblewrap)
+        if: ${{ steps.nolocal.outputs.nolocal != '1' }}
+        run: |
           command -v bwrap > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap > /dev/null; }
           # Ubuntu 24.04 confines unprivileged user namespaces with AppArmor; bubblewrap needs them
           sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib \
             --symlink usr/lib64 /lib64 --proc /proc --dev /dev --tmpfs /tmp /usr/bin/true
-          mkdir -p "$BC"
+      # The loop's start, spread out (17 Dec, run 50011800444: its 6 shards and both site lanes started within 10 seconds
+      # and cloned main's whole history together, 8 clones at once; site-0's took 15.5 minutes, the previous loop's shard
+      # 4 died on a clone refused with 429, and GitHub refused the merger's reads meanwhile). Each job of the loop waits
+      # its turn before its first read of GitHub here (the pinned formal-conjectures, the clone, then the open batches'
+      # list and heads): shard s waits s steps (shard 0 none), site-0 2.5 and site-1 5.5 (the lanes start a few seconds
+      # after shard 0 has dispatched them). The lanes past two (SITE_LANE_COUNT) restart at times of their own, so a
+      # fixed delay would drift them back together: each waits for its own clone slot on the wall clock instead, 5 steps
+      # wide in a cycle of 20 (tools/site_lanes.sh slot: at most 17.5 steps, 35 min at a 120 s step), and a lane past
+      # the count ends here, before its clone and its first claim. A step is the
+      # repository variable BATCH_STAGGER_SECONDS (60, at most 120; 0: no wait, as before). A shard's loop is shortened
+      # by its wait (BATCH_LOOP_MINUTES, below), so the run still ends when it did and the next loop does not start later. A maintainer's run (pr, dry_run, credit_only, site_release)
+      # does not wait. After the work directory: the restarts' time budget still counts from the job's start.
+      - name: Stagger the loop's start
+        id: stagger
+        if: ${{ !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+        timeout-minutes: 40   # (a clone slot: at most 17.5 steps of at most 120 s)
+        env:
+          SHARD: ${{ matrix.shard }}
+          STEP: ${{ vars.BATCH_STAGGER_SECONDS || '60' }}
+          LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
+        run: |
+          # (a lane past SITE_LANE_COUNT: no clone, no claim, not started again; its run ends green)
+          if [[ $SHARD == site-* ]] && bash tools/site_lanes.sh past "$SHARD"; then echo "past=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [[ $STEP =~ ^[0-9]{1,3}$ ]] && STEP=$(( 10#$STEP )) || STEP=60
+          (( STEP <= 120 )) || STEP=120
+          case $SHARD in
+            [0-9]) d=$(( SHARD * STEP )) ;;
+            site-0) d=$(( STEP * 5 / 2 )) ;;
+            site-1) d=$(( STEP * 11 / 2 )) ;;
+            site-[2-5]) d=$(STEP=$STEP bash tools/site_lanes.sh slot "$SHARD") && [[ $d =~ ^[0-9]+$ ]] || d=0 ;;
+            *) d=0 ;;
+          esac
+          echo "LOOP_START_DELAY=$d" >> "$GITHUB_ENV"
+          if (( d > 0 )); then echo "loop start spread out: $SHARD waits ${d}s before reading GitHub"; sleep "$d"; fi
       - name: Pinned formal-conjectures
         id: fc
+        if: ${{ steps.nolocal.outputs.nolocal != '1' && steps.stagger.outputs.past != '1' }}
         run: |
           C=$(python3 -I -c 'import json;print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')
           echo "commit=$C" >> "$GITHUB_OUTPUT"
@@ -75,6 +271,7 @@ jobs:
           git remote add origin https://github.com/google-deepmind/formal-conjectures
           git fetch -q --depth 1 origin "$C" && git checkout -q FETCH_HEAD
       - uses: actions/cache/restore@v4
+        if: ${{ steps.nolocal.outputs.nolocal != '1' && steps.stagger.outputs.past != '1' }}
         with:
           path: |
             /mnt/oma/elan
@@ -83,6 +280,7 @@ jobs:
           fail-on-cache-miss: true   # the prebuilt tree (warm-lean-cache.yml)
       - uses: actions/cache/restore@v4
         id: pinned_cache
+        if: ${{ steps.nolocal.outputs.nolocal != '1' && steps.stagger.outputs.past != '1' }}
         continue-on-error: true
         with:
           path: /mnt/oma/fc-pinned-build
@@ -91,13 +289,188 @@ jobs:
         if: steps.pinned_cache.outputs.cache-hit == 'true'
         continue-on-error: true
         run: cp -a /mnt/oma/fc-pinned-build/. "$OMA_FC/.lake/build/"
-      - name: Main with history, for the checks and the batch commit
+      # Main's clone, kept across jobs (18 Dec: the clone took 25-45 min in every job, 8 full clones a loop): a cache of
+      # $WS/.git under a stable daily key, oma-ws-v1-<UTC day> (an earlier day's matches too). A job that restores it
+      # fetches only main's new commits; one that restores nothing, or whose restored clone is damaged or cannot fetch
+      # in 10 minutes, clones as before (the 45-minute cap, one more try). The cache holds the clone as "git clone
+      # --no-checkout" leaves it (commits and trees, no blobs, no index, no work tree, ~0.5-1 GB): saved below before
+      # main's work tree is checked out and before any tool touches $WS (refs/batch/*, a shallow fetch, a push's
+      # credentials). Saved once a day: by the loop's shard 0 on main when today's key was not there, only while the
+      # repository's caches stay under OMA_WS_CACHE_MAX_GB (variable, default 7 GB) with it, so that lean-mnt-v1-* is never
+      # evicted for it; the older days' saves are then dropped. A cache only: none of this can fail the job.
+      - name: The day of main's cached clone
+        id: ws_day
+        run: echo "day=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: ws_cache
+        if: ${{ steps.stagger.outputs.past != '1' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        with:
+          path: /mnt/oma/ws/.git
+          key: oma-ws-v1-${{ steps.ws_day.outputs.day }}
+          restore-keys: oma-ws-v1-
+      - name: Main's clone from the cache
+        # (used only if it is the clone the next step makes: this repository's origin, a blob-less partial clone of main
+        # alone, not shallow, HEAD on main and no index; at most 2 days old, since a skipped day's save leaves an old entry
+        # pinned, and at most 30 packs, since gc is off and each day's save adds one; then main's new commits, at most 10
+        # minutes, and main's first-parent history read end to end. Anything else: the next step removes it and clones)
+        id: ws_reuse
+        if: ${{ steps.ws_cache.outputs.cache-matched-key != '' }}
+        continue-on-error: true
+        timeout-minutes: 17
+        env:
+          RESTORED: ${{ steps.ws_cache.outputs.cache-matched-key }}
+          TODAY: ${{ steps.ws_day.outputs.day }}
         run: |
-          git clone -q --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"
-          git -C "$WS" sparse-checkout set tools data reductions statements
+          set -o pipefail
+          url="https://github.com/${{ github.repository }}"
+          [[ -d $WS/.git ]] || { echo "main's cached clone ($RESTORED): nothing restored"; exit 0; }
+          day=${RESTORED#oma-ws-v1-}; d0=0; d1=0
+          [[ $day =~ ^[0-9]{8}$ ]] && d0=$(date -u -d "$day" +%s 2>/dev/null) && d1=$(date -u -d "$TODAY" +%s 2>/dev/null) || d0=0
+          if (( d0 == 0 || d1 - d0 > 2 * 86400 )); then echo "::notice title=batch-pr::main's cached clone ($RESTORED) is over 2 days old: cloned again"; exit 0; fi
+          packs=$(find "$WS/.git/objects/pack" -maxdepth 1 -name '*.pack' 2>/dev/null | wc -l) || packs=999
+          if (( packs > 30 )); then echo "::notice title=batch-pr::main's cached clone ($RESTORED) has $packs packs: cloned again"; exit 0; fi
+          if [[ $(git -C "$WS" remote get-url origin 2>/dev/null) == "$url" && $(git -C "$WS" config remote.origin.promisor) == true &&
+                $(git -C "$WS" config remote.origin.partialclonefilter) == blob:none && $(git -C "$WS" rev-parse --is-shallow-repository 2>/dev/null) == false &&
+                $(git -C "$WS" symbolic-ref -q HEAD) == refs/heads/main && ! -e $WS/.git/index ]] &&
+             git -C "$WS" rev-parse -q --verify 'refs/remotes/origin/main^{commit}' > /dev/null &&
+             timeout -k 30 600 git -C "$WS" -c gc.auto=0 -c maintenance.auto=false fetch -q --no-tags origin "+refs/heads/main:refs/remotes/origin/main" &&
+             tip=$(git -C "$WS" rev-parse -q --verify 'refs/remotes/origin/main^{commit}') && git -C "$WS" update-ref refs/heads/main "$tip" &&
+             n=$(timeout 300 git -C "$WS" rev-list --first-parent --count refs/heads/main); then
+            echo "ok=1" >> "$GITHUB_OUTPUT"; echo "main's clone from the cache ($RESTORED, $packs packs), fetched to $tip ($n first-parent commits)"
+          else
+            echo "::warning title=batch-pr::main's cached clone ($RESTORED) is damaged or could not fetch: cloned again"
+          fi
+      - name: Main with history, for the checks and the batch commit
+        if: ${{ steps.stagger.outputs.past != '1' }}
+        # 18 Dec: the clone took 25-30 min (a slow GitHub); with no limit it could take the job past its 300 min. A cap,
+        # and one more try after a failed or stuck clone (an HTTP 429, say). Its own 45 minutes: the cache's checks and
+        # fetch are the step above, with theirs
+        timeout-minutes: 45
+        env:
+          REUSED: ${{ steps.ws_reuse.outputs.ok }}
+        run: |
+          if [[ $REUSED != 1 ]]; then
+            rm -rf "$WS"
+            timeout -k 30 1800 git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS" ||
+              { echo "::warning title=batch-pr::the clone of main failed or took over 30 min; one more try"; rm -rf "$WS"
+                timeout -k 30 600 git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"; }
+          fi
+      # (main's clone for the next jobs: the loop's shard 0 on main, when today's key was not restored; not saved when the
+      # repository's caches would go over OMA_WS_CACHE_MAX_GB with it, or their usage cannot be read)
+      - name: Room for main's cached clone
+        id: ws_room
+        if: ${{ steps.ws_cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && format('{0}', matrix.shard) == '0' && !inputs.lane && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAX_GB: ${{ vars.OMA_WS_CACHE_MAX_GB || '7' }}
+          KEY: oma-ws-v1-${{ steps.ws_day.outputs.day }}
+        run: |
+          set -o pipefail
+          [[ $MAX_GB =~ ^[0-9]{1,3}$ ]] && MAX_GB=$(( 10#$MAX_GB )) || MAX_GB=7
+          # Every entry counts (Julian, 18 Dec): GitHub's 10 GB limit and its LRU eviction count CodeQL's caches too, and
+          # lean-mnt-v1-* is restored with fail-on-cache-miss. Over the budget, CodeQL's caches and older saves of this
+          # clone are dropped first, then counted again. Any failure to list or read them: not saved.
+          list() { timeout 90 gh api --paginate "repos/${{ github.repository }}/actions/caches?per_page=100" \
+                     --jq '.actions_caches[] | "\(.id) \(.size_in_bytes) \(.last_accessed_at) \(.ref) \(.key)"'; }
+          total() { awk 'NF == 0 { next } $1 !~ /^[0-9]+$/ || $2 !~ /^[0-9]+$/ { bad = 1 } { s += $2 } END { if (bad) exit 1; printf "%.0f\n", s }'; }
+          # (gc is off, and every day's save adds a pack: a clone over 20 packs is not saved, so the last save ages out
+          # after 2 days and the next job clones afresh; a restored clone is refused only over 30)
+          packs=$(find "$WS/.git/objects/pack" -maxdepth 1 -name '*.pack' 2>/dev/null | wc -l) || packs=999
+          (( packs <= 20 )) || { echo "main's clone: not saved ($packs packs; the next clone after the last save ages out starts afresh)"; exit 0; }
+          size=$(du -sb "$WS/.git" 2>/dev/null | cut -f1) || size=""
+          [[ $size =~ ^[0-9]+$ ]] || { echo "main's clone: not saved (its size is unknown)"; exit 0; }
+          got=$(list) || { echo "main's clone: not saved (the repository's caches could not be listed)"; exit 0; }
+          used=$(total <<< "$got") || { echo "main's clone: not saved (the cache list could not be read)"; exit 0; }
+          if (( used + size > MAX_GB * 1000000000 )); then
+            # (only CodeQL's caches and saves of this clone over 2 days old, on main, least recently used first, until under
+            # the budget: yesterday's save stays for the jobs restoring before today's upload, and if that upload fails)
+            old=$(date -u -d "$(date -u +%Y%m%d) -2 days" +%Y%m%d)
+            dropped=0
+            while read -r id sz _ ref key; do
+              (( used + size > MAX_GB * 1000000000 )) || break
+              [[ $id =~ ^[0-9]+$ && $sz =~ ^[0-9]+$ ]] || continue
+              day=${key#oma-ws-v1-}
+              if [[ ${key,,} == codeql* || ( $key == oma-ws-v1-* && $ref == refs/heads/main && $day =~ ^[0-9]{8}$ && $day < $old ) ]]; then
+                timeout 20 gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" > /dev/null 2>&1 && { dropped=$(( dropped + 1 )); used=$(( used - sz )); }
+              fi
+            done < <(sort -k3,3 <<< "$got")
+            echo "main's clone: over $MAX_GB GB with it; CodeQL's caches and clone saves over 2 days old dropped: $dropped"
+            got=$(list) || { echo "main's clone: not saved (the repository's caches could not be listed again)"; exit 0; }
+            used=$(total <<< "$got") || { echo "main's clone: not saved (the cache list could not be read again)"; exit 0; }
+            if (( used + size > MAX_GB * 1000000000 )); then
+              echo "main's clone: not saved (the repository's caches hold $used bytes; with this clone's $size, over $MAX_GB GB)"; exit 0
+            fi
+          fi
+          echo "save=1" >> "$GITHUB_OUTPUT"
+          echo "main's clone: saved ($size bytes; the repository's caches hold $used bytes)"
+      - uses: actions/cache/save@v4
+        id: ws_cache_save
+        if: ${{ steps.ws_room.outputs.save == '1' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        with:
+          path: /mnt/oma/ws/.git
+          key: oma-ws-v1-${{ steps.ws_day.outputs.day }}
+      - name: Drop older saves of main's clone
+        # (only once today's save is listed on main: never left with none; GitHub deletes caches one id at a time)
+        if: ${{ steps.ws_cache_save.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: oma-ws-v1-${{ steps.ws_day.outputs.day }}
+        run: |
+          got=$(timeout 30 gh api -X GET "repos/${{ github.repository }}/actions/caches" -f key=oma-ws-v1- -f ref=refs/heads/main \
+            -f per_page=100 --jq '.actions_caches[] | "\(.id) \(.key)"') || { echo "main's clone: saves not listed, none dropped"; exit 0; }
+          grep -qE "^[0-9]+ $KEY\$" <<< "$got" || { echo "main's clone: today's save ($KEY) not listed, none dropped"; exit 0; }
+          dropped=0
+          while read -r id key; do
+            [[ $id =~ ^[0-9]+$ && $key == oma-ws-v1-* && $key != "$KEY" ]] || continue
+            timeout 20 gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" > /dev/null 2>&1 && dropped=$(( dropped + 1 ))
+          done <<< "$got"
+          echo "older saves of main's clone dropped: $dropped"
+      - name: Main's work tree, for the checks and the batch commit
+        if: ${{ steps.stagger.outputs.past != '1' }}
+        timeout-minutes: 30
+        run: |
+          git -C "$WS" sparse-checkout set tools data reductions statements .github
           git -C "$WS" checkout -q main
+      # The shared open-batch map (tools/batch_lib.sh build_open_paths): the file lists of the batch heads read by the
+      # last jobs on main that saved it (the loop's shard 0 and the site lanes, below), so this job does not start by reading ~4,000 heads again
+      # (each job used to start with an empty map, and a site claim then held its receipts until the map was read:
+      # Dec 4-5, 77 of 116 site-lane claims checked nothing, all among the first claims of a job). A cache only: an
+      # entry that is missing, damaged or out of date (main took one of the head's commits) is read again from the head.
+      - uses: actions/cache/restore@v4
+        id: open_map_restore
+        if: ${{ github.ref == 'refs/heads/main' && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release && steps.stagger.outputs.past != '1' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          path: /mnt/oma/open-map
+          key: oma-open-map-v3-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          restore-keys: oma-open-map-v3-
+      - name: Heads of the restored open-batch map
+        # what this job started from, so that its save is kept only when it covers more (Prune the open-batch map); a
+        # failure here: that save needs 90% of the heads
+        id: open_map_heads
+        if: ${{ github.ref == 'refs/heads/main' && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release && steps.stagger.outputs.past != '1' }}
+        continue-on-error: true
+        env:
+          MATCHED: ${{ steps.open_map_restore.outputs.cache-matched-key }}
+        run: |
+          set -o pipefail
+          mkdir -p "$BATCH_MAP_KEEP"
+          rm -f -- "$BATCH_MAP_KEEP/.live"   # the restored job's list: this job's own is written when it reads the heads
+          find "$BATCH_MAP_KEEP" -maxdepth 1 -type f -regextype posix-extended -regex '.*/[0-9a-f]{40}' -printf '%f\n' \
+            | sort -u > "$RUNNER_TEMP/open-map-restored"
+          echo "open-batch map restored: $(wc -l < "$RUNNER_TEMP/open-map-restored") entries (${MATCHED:-no save matched})"
       - name: Check and land the batch
         id: work
+        if: ${{ steps.stagger.outputs.past != '1' }}
         timeout-minutes: 280   # the loop starts no batch after 200 minutes; a big one may still take a while
         env:
           GH_TOKEN: ${{ github.token }}
@@ -105,17 +478,96 @@ jobs:
           PR: ${{ inputs.pr || '' }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
           CREDIT_ONLY: ${{ inputs.credit_only && '1' || '0' }}
+          SITE_RELEASE: ${{ inputs.site_release || '' }}
+          SHARD: ${{ matrix.shard }}
+          # the remote checking server for the site's claims (tools/site_batch.sh "remote"): off unless the repository
+          # variable SITE_REMOTE_WAVES is 1 and the three LEANFAST_* are set; SITE_REMOTE_ACCEPT check|land, SITE_REMOTE_FAULT
+          # defer|local (variables; defaults check, defer). SITE_NO_LOCAL_LEAN: from the first step (the job's environment)
+          LEANFAST_URL: ${{ vars.LEANFAST_URL || '' }}
+          LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
+          LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
+          SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+          SITE_REMOTE_ACCEPT: ${{ vars.SITE_REMOTE_ACCEPT || 'check' }}
+          SITE_REMOTE_FAULT: ${{ vars.SITE_REMOTE_FAULT || 'defer' }}
+          # a land-mode claim's waves (tools/site_batch_remote.sh): every SITE_WAVE_SECONDS, and when the server has nothing
+          # in flight once SITE_WAVE_MIN_SECONDS passed since the last (variables; defaults 150 and 0: as before). Fewer,
+          # bigger [site] pushes leave the shared push gap's slots to the batch groups (9 Dec: the lanes took 19-21 of 24)
+          BATCH_WAVE_SECONDS: ${{ vars.SITE_WAVE_SECONDS || '150' }}
+          SITE_WAVE_MIN_SECONDS: ${{ vars.SITE_WAVE_MIN_SECONDS || '0' }}
+          # a landing's wait for the merger's turn, at most (tools/site_batch.sh yield_capped; variable, 0: the 90 waits' cap alone, as before)
+          SITE_LAND_YIELD_CAP: ${{ vars.SITE_LAND_YIELD_CAP || '600' }}
+          # the open-batch list shared between the jobs (tools/batch_lib.sh shared_open_batches): the repository variable
+          # BATCH_LIST_SHARE=0 turns it off (each job lists by itself, as before) if its tags stay unreadable
+          BATCH_LIST_SHARE: ${{ vars.BATCH_LIST_SHARE || '1' }}
+          # the open batches' heads shared between the jobs (tools/batch_lib.sh _open_heads_take: one ls-remote of every
+          # pull request's head every ~10 minutes, not one per job and pass): off by default (each job lists them, as before);
+          # the repository variable BATCH_HEADS_SHARE=1 turns it on
+          BATCH_HEADS_SHARE: ${{ vars.BATCH_HEADS_SHARE || '0' }}
+          BATCH_BLOCKERS_FIRST: ${{ vars.BATCH_BLOCKERS_FIRST || '1' }}   # (0: blockers first off, tools/batch_pr.sh)
+          # a batch landing's wait for the merger's turn, at most (tools/batch_lib.sh land_yield_capped; variable, 0: the 90 waits' cap alone, as before)
+          BATCH_LAND_YIELD_CAP: ${{ vars.BATCH_LAND_YIELD_CAP || '600' }}
+          # checked batches land together (tools/batch_pr.sh): up to BATCH_GROUP_MAX per push, at the latest BATCH_GROUP_WAIT
+          # seconds after the first (variables; defaults 8 and 300: as before. 12 Dec: groups averaged 2.6, flushed by the wait)
+          BATCH_GROUP_MAX: ${{ vars.BATCH_GROUP_MAX || '8' }}
+          BATCH_GROUP_WAIT: ${{ vars.BATCH_GROUP_WAIT || '300' }}
+          BATCH_BLOCKERS_PER_PASS: ${{ vars.BATCH_BLOCKERS_PER_PASS || '4' }}
+          BATCH_BLOCKERS_SHARE: ${{ vars.BATCH_BLOCKERS_SHARE || '50' }}   # (percent of a pass blockers may start in)
+          SHARD_SITE_CLAIMS: ${{ vars.SITE_CLAIMS_PER_PASS || '1' }}   # (the loop's shards: site claims per pass, below)
+          SHARD_SITE_MAX: ${{ vars.SHARD_SITE_BATCH_MAX || '' }}   # (the loop's shards: files per site claim, below; unset: 10, or 200 under .github/publisher-lanes)
+          # the decision store (tools/writer_admission.py offer-lane / wait), read only while .github/publisher-lanes is
+          # "use" on main (tools/batch_lib.sh publisher_lanes_on): the [batch] and [site] landings go to the publisher;
+          # and by the credit of a landing that carries the publisher's Published-by line (publisher_landing: its owner
+          # is the store's word, else its credit stays owed). A landing without the line never asks it. Owner secret.
+          OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+          OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
+          BATCH_SWEEP_ALONE: ${{ vars.BATCH_SWEEP_ALONE || '1' }}   # (shard 0 sweeps credit only; 0: it also checks its share, tools/batch_pr.sh)
+          # the loop's shards that take site claims (tools/batch_pr.sh SITE_CLAIM_SHARDS; variable, default "0,1": shard 0
+          # and shard 1, which sweeps no credit, so needsLocal files never wait only behind shard 0's sweeps; the lanes take
+          # the rest of the site's queue; "all": every shard, as before)
+          SITE_CLAIM_SHARDS: ${{ vars.SHARD_SITE_SHARDS || '0,1' }}
         run: |
           set -o pipefail
           date +%s > "$RUNNER_TEMP/work-start"
-          if [[ -n $PR ]]; then
+          if [[ -n $OMA_WRITER_PG_CA_PEM ]]; then   # (the store's CA, as writer-database-preflight.yml)
+            OMA_WRITER_PG_CA_FILE=$(mktemp "$RUNNER_TEMP/oma-writer-ca.XXXXXXXX"); printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
+            export OMA_WRITER_PG_CA_FILE
+          fi
+          unset OMA_WRITER_PG_CA_PEM
+          # files per site claim in the loop's shards: the variable SHARD_SITE_BATCH_MAX, else 10, or 200 while
+          # .github/publisher-lanes on main reads "use <expiry>" (PB4: one claim is one landing request to the publisher),
+          # decided at every claim on main as last fetched (tools/batch_pr.sh site_pass: SITE_BATCH_MAX_LANES and
+          # SITE_BATCH_MAX_OFF), not once at the start of a 200-minute loop: a switch turned off mid-run never leaves
+          # 200-file claims to be pushed by the lane itself
+          if [[ -z $SHARD_SITE_MAX ]]; then
+            SHARD_SITE_MAX=10; export SITE_BATCH_MAX_LANES=200 SITE_BATCH_MAX_OFF=10
+          fi
+          if [[ -n $SITE_RELEASE ]]; then
+            bash tools/site_batch.sh --release "$SITE_RELEASE" 2>&1 | tee batch-report.txt   # a maintainer's release, alone
+          elif [[ -n $PR ]]; then
             bash tools/batch_pr.sh "$PR" 2>&1 | tee batch-report.txt
           elif [[ $DRY_RUN == 1 ]]; then
             bash tools/batch_pr.sh --queue 2>&1 | tee batch-report.txt    # check and report every open batch, once
           elif [[ $CREDIT_ONLY == 1 ]]; then
             bash tools/batch_pr.sh --sweep 2>&1 | tee batch-report.txt    # held credit that became due, once
+          elif [[ $SHARD == site-* ]]; then   # the site's queue only, claim after claim; why it stopped: Start this lane again
+            # (files per claim: 200, the site's most for one claim (app/api/queue: 200 files, 8 MB), not site_batch.sh's
+            # default 100; the claim never asks for more than the checking server has room for. Throughput step 1)
+            # The 200 minutes count from the job's start (Work directory writes job-start), so a slow setup (18 Dec: a
+            # 25-30 min clone) shortens the lane instead of taking the job past its 300 min: lane end + 70 min (the last
+            # claim's deadline) = job start + 270, and "Start this lane again" still runs. 600 s at least (a value under 0
+            # would read as the full 200 min)
+            js=$(cat "$RUNNER_TEMP/job-start" 2>/dev/null) && [[ $js =~ ^[0-9]+$ ]] || js=$(date +%s)
+            lane_s=$(( js + 12000 - $(date +%s) )); (( lane_s > 600 )) || lane_s=600
+            SITE_BATCH_MAX=200 SITE_LANE_MINUTES=200 SITE_LANE_SECONDS=$lane_s SITE_LANE_END_FILE="$RUNNER_TEMP/lane-end" bash tools/site_lane.sh 2>&1 | tee batch-report.txt
           else
-            BATCH_LOOP_MINUTES=200 BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} \
+            # site claims per pass (SITE_CLAIMS_PER_PASS, tools/batch_pr.sh site_pass; the variable SITE_CLAIMS_PER_PASS,
+            # default 1), each of SHARD_SITE_BATCH_MAX files (the variable, default 10; was the lanes' 100; a soft cap: the
+            # site claims whole submissions, and the first may be larger, lib/submitstore.ts): the
+            # site lanes take the bulk of the site's queue, the shards what only they take (needsLocal files, a queue under
+            # 500, the lanes down). 10 Dec: a shard's one claim of 100 files held 4 of the 6 shards for 80-231 minutes
+            # each (42% of their time), checking no [batch] meanwhile
+            # (200 minutes less this shard's wait at the start: Stagger the loop's start)
+            BATCH_LOOP_MINUTES=$(( 200 - ${LOOP_START_DELAY:-0} / 60 )) BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" \
               bash tools/batch_pr.sh --loop 2>&1 | tee batch-report.txt   # shard 0 also sweeps
           fi
       - name: Start the next loop
@@ -124,8 +576,13 @@ jobs:
         # running (a new dispatch would replace a queued one, e.g. a maintainer's). GitHub refuses dispatches for long
         # stretches (3 Dec: HTTP 500/502 from 03:01 to 04:19 UTC, the loop stopped for 45 minutes), and the schedule
         # barely fires: so every shard keeps trying until shortly before the job's time limit (300 minutes), and a
-        # failure to list the runs is retried, not taken for "another run is going".
-        if: ${{ !cancelled() && steps.work.outcome != 'skipped' && !inputs.dry_run && !inputs.credit_only }}
+        # failure to list the runs is retried, not taken for "another run is going". The site lanes' runs (named
+        # "batch-pr site lane site-<n>", their own concurrency groups) are not counted: the loop does not wait for them.
+        # Nor is a run still "queued" 30 minutes after it was created: GitHub sometimes leaves a dispatch queued for good
+        # without starting a job, and cannot cancel it (run 48894209334, queued since 11 Dec 23:01 UTC, stopped the loop
+        # from 12 Dec 19:50 to 13 Dec 06:31 UTC). A run waiting on the concurrency group is "pending" and still counts.
+        # (the batch shards only: a site lane restarts itself, Start this lane again)
+        if: ${{ !cancelled() && steps.work.outcome != 'skipped' && !inputs.dry_run && !inputs.credit_only && !inputs.site_release && !inputs.lane && !startsWith(format('{0}', matrix.shard), 'site-') }}
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.pr || '' }}
@@ -139,8 +596,9 @@ jobs:
           deadline=$(( js + 293 * 60 )); t=0
           while :; do
             t=$(( t + 1 ))
-            if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 20 --json databaseId,status --jq \
-              '[.[] | select(.databaseId != ${{ github.run_id }} and .status != "completed")] | length') && [[ $others =~ ^[0-9]+$ ]]; then
+            if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle,createdAt --jq \
+              '[.[] | select(.databaseId != ${{ github.run_id }} and .status != "completed" and ((.displayTitle // "") | startswith("batch-pr site lane ") | not)
+                and ((.status == "queued" and ((.createdAt | fromdateiso8601) < (now - 1800))) | not))] | length') && [[ $others =~ ^[0-9]+$ ]]; then
               if (( others > 0 )); then echo "another batch-pr run is queued or running: not starting one"; exit 0; fi
               if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main; then echo "started the next loop (try $t)"; exit 0; fi
             else
@@ -150,3 +608,573 @@ jobs:
             sleep $(( t < 6 ? 20 * t : 120 ))
           done
           echo "could not start the next loop in $t tries; the schedule starts it" >&2
+      - name: Start this lane again
+        # A site lane's run whose lane stopped because its time ran out (tools/site_lane.sh wrote "time") starts the
+        # lane's next run, unless one is queued or running already (the loop's shard 0 may have started it). Not after a
+        # short queue ("short": the loop's next run starts the lane again) nor after reused receipt numbers ("halted"),
+        # nor when the lane did not stop by itself (no reason written: a cancellation or the step's time limit). Retried
+        # like the loop's restart (GitHub refuses dispatches for stretches) until 293 minutes after the job started.
+        if: ${{ !cancelled() && steps.work.outcome != 'skipped' && inputs.lane && startsWith(format('{0}', matrix.shard), 'site-') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LANE: ${{ matrix.shard }}
+          LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
+        run: |
+          why=$(cat "$RUNNER_TEMP/lane-end" 2>/dev/null) || why=""   # none: the lane did not stop by itself
+          if [[ $why != time ]]; then echo "the lane stopped (${why:-no reason written}): its next run is left to the loop"; exit 0; fi
+          [[ $LANE =~ ^site-[0-9]+$ ]] || { echo "::error title=batch-pr::lane $LANE"; exit 1; }
+          # (a lane past SITE_LANE_COUNT is not started again, tools/site_lanes.sh; lowered while it ran: its next run
+          # reads it at its start and ends there, before its clone)
+          if bash tools/site_lanes.sh past "$LANE"; then echo "the lane $LANE: not started again"; exit 0; fi
+          js=$(cat "$RUNNER_TEMP/job-start" 2>/dev/null) && [[ $js =~ ^[0-9]+$ ]] || js=$(( $(date +%s) - 280 * 60 ))
+          deadline=$(( js + 293 * 60 )); t=0
+          while :; do
+            t=$(( t + 1 ))
+            if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle --jq \
+              "[.[] | select(.databaseId != ${{ github.run_id }} and .status != \"completed\" and .displayTitle == \"batch-pr site lane $LANE\")] | length") && [[ $others =~ ^[0-9]+$ ]]; then
+              if (( others > 0 )); then echo "another run of the lane $LANE is queued or running: not starting one"; exit 0; fi
+              if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane="$LANE"; then echo "started the lane's next run (try $t)"; exit 0; fi
+            else
+              echo "could not list the runs of batch-pr (try $t)" >&2
+            fi
+            (( $(date +%s) + 240 < deadline )) || break   # the next try: up to 120 s of sleep and 2 x 60 s of calls
+            sleep $(( t < 6 ? 20 * t : 120 ))
+          done
+          echo "could not start the lane's next run in $t tries; the loop's next run starts it" >&2
+      # The open-batch map for the next jobs, saved by the jobs on main that read it the longest: the loop's shard 0 and
+      # each site lane's run, last in the job (after the restarts), also when the job was cancelled (a cancelled run used
+      # to drop the map it had read; best effort: GitHub gives a cancelled job a few minutes). Saved only when this job
+      # built the map (<map>/.live newer than the work's start), it is under 100 MB, and it covers more of today's heads
+      # than the map this job restored and, when another job saved since, than that newest save (its key ends in
+      # -n<heads covered>, read from GitHub's cache list just before saving: three jobs save, the loop and two lanes, and
+      # the next job restores the newest save, so a job that read less than another saved since does not replace it).
+      # Restore, restored heads or the cache list unknown: 90% of the heads needed. The 6 Dec rule "at least 90%, and
+      # the repository's caches under 8 GB" never saved: a cold job reads 50-200 of ~7,000 heads, and the repository
+      # holds ~10 GB of caches, mostly one-use CodeQL traps that GitHub's eviction (least recently used) drops first;
+      # the map is at most 3 x 100 MB. Older saves are dropped (newest 3 kept). None of this can fail or hold up the job.
+      - name: Prune the open-batch map
+        id: open_map
+        if: ${{ always() && steps.work.outcome != 'skipped' && github.ref == 'refs/heads/main' && (format('{0}', matrix.shard) == '0' || startsWith(format('{0}', matrix.shard), 'site-')) && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEADS: ${{ steps.open_map_heads.outcome }}
+          RESTORE: ${{ steps.open_map_restore.outcome }}
+          MATCHED: ${{ steps.open_map_restore.outputs.cache-matched-key }}
+          KEY: oma-open-map-v3-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+        run: |
+          set -o pipefail
+          source tools/batch_lib.sh
+          echo "drop=1" >> "$GITHUB_OUTPUT"   # older saves are dropped whether or not this one is saved
+          [[ -f $BATCH_MAP_KEEP/.live && -f $RUNNER_TEMP/work-start && $BATCH_MAP_KEEP/.live -nt $RUNNER_TEMP/work-start ]] ||
+            { echo "open-batch map: not built in this job, not saved"; exit 0; }
+          read -r entries live covered <<< "$(prune_open_map || echo '0 0 0')"
+          bytes=$(du -sb "$BATCH_MAP_KEEP" 2>/dev/null | cut -f1) || bytes=""
+          if ! [[ $live =~ ^[0-9]+$ && $covered =~ ^[0-9]+$ && $bytes =~ ^[0-9]+$ ]] || (( live == 0 || bytes > 100000000 )); then
+            echo "open-batch map: not saved (no heads listed, over 100 MB, or counts unknown)"; exit 0
+          fi
+          # the restored entries of heads still listed ("" = unknown)
+          before=""
+          if [[ $RESTORE == success && $HEADS == success && -f $RUNNER_TEMP/open-map-restored ]]; then
+            before=$(sort -u "$BATCH_MAP_KEEP/.live" | comm -12 - "$RUNNER_TEMP/open-map-restored" | wc -l) || before=""
+          fi
+          # the newest save on main: none (""), its heads covered (n), or unknown ("?")
+          newest="?"; k=""
+          if got=$(timeout 30 gh api -X GET "repos/${{ github.repository }}/actions/caches" -f key=oma-open-map-v3- -f ref=refs/heads/main \
+               -f sort=created_at -f direction=desc -f per_page=1 --jq '"\(.total_count) \(.actions_caches[0].key // "")"'); then
+            read -r total k <<< "$got"
+            if [[ $total == 0 ]]; then newest=""
+            elif [[ $total =~ ^[0-9]+$ && $k =~ ^oma-open-map-v3-.*-n([0-9]{1,9})$ ]]; then newest=$(( 10#${BASH_REMATCH[1]} )); fi
+          fi
+          echo "open-batch map: $entries entries, $covered of the $live heads listed last, $bytes bytes; restored ${before:-unknown}, newest save ${newest:-none}"
+          # known state: compared with what this job restored, counted against today's heads (the heads a save covered
+          # close and leave it, so a save's -n is only an upper bound), and with the newest save when another job saved
+          # since this job's restore; unknown state: 90% of the heads
+          if [[ $before =~ ^[0-9]+$ && $newest != "?" ]]; then
+            if [[ -z $newest ]]; then (( covered > before )) && ok=1 || ok=0; why="no save yet: more than the $before restored needed"
+            elif [[ -n $MATCHED && $k == "$MATCHED" ]]; then (( covered > before )) && ok=1 || ok=0; why="the newest save is the one restored: more than its $before heads still listed needed"
+            else (( covered > before && covered > newest )) && ok=1 || ok=0; why="more than the $before restored and the newest save's $newest needed"
+            fi
+          else (( covered * 10 >= live * 9 )) && ok=1 || ok=0; why="restore, restored heads or newest save unknown: 90% of the heads needed"
+          fi
+          if (( ok )); then echo "save=1" >> "$GITHUB_OUTPUT"; echo "key=$KEY-n$covered" >> "$GITHUB_OUTPUT"; echo "open-batch map: saved ($why)"
+          else echo "open-batch map: not saved ($why)"; fi
+      - uses: actions/cache/save@v4
+        id: open_map_save
+        if: ${{ always() && steps.open_map.outputs.save == '1' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          path: /mnt/oma/open-map
+          key: ${{ steps.open_map.outputs.key }}
+      - name: Drop older open-batch map saves
+        if: ${{ always() && steps.open_map.outputs.drop == '1' && (!cancelled() || steps.open_map_save.outcome == 'success') }}
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # main's saves only (ref), newest first, page by page; all but the newest 3 deleted, within 90 seconds (GitHub
+          # deletes caches one id at a time; another job deleting the same id at once is harmless)
+          end=$(( $(date +%s) + 90 )); ids=""
+          for page in 1 2 3 4 5; do
+            (( $(date +%s) < end )) || break
+            got=$(timeout 30 gh api -X GET "repos/${{ github.repository }}/actions/caches" -f key=oma-open-map-v3- -f ref=refs/heads/main \
+              -f sort=created_at -f direction=desc -f per_page=100 -f page=$page --jq '.actions_caches[].id') || break
+            ids="$ids $got"; (( $(wc -w <<< "$got") == 100 )) || break
+          done
+          ids=$(tr ' ' '\n' <<< "$ids" | grep -E '^[0-9]+$' | tail -n +4) || true
+          dropped=0
+          for id in $ids; do
+            [[ $id =~ ^[0-9]+$ ]] && (( $(date +%s) < end )) || break
+            timeout 20 gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" > /dev/null 2>&1 && dropped=$(( dropped + 1 ))
+          done
+          echo "older open-batch map saves dropped: $dropped"
+  # The site gate (the input lane=gate: a run of its own, group batch-pr-gate, named "batch-pr site lane gate"): N
+  # persistent site check workers, stock Lean, landing only through the publisher (.github/workflows/site-gate.yml says
+  # how it is switched on). Called from here: the site takes the queue's OIDC token from batch-pr.yml on main only.
+  # A lane runs alone: lane=gate with pr, dry_run, credit_only or site_release never starts a worker (no claim, no offer);
+  # the batch job's input check refuses that run instead.
+  gate:
+    if: ${{ inputs.lane == 'gate' && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+    permissions:
+      contents: write        # the staging tags for the publisher (never main: the workers do not push there)
+      pull-requests: read    # the open batches, for the filing order
+      id-token: write        # the site's queue and credit (lib/ghoidc.ts)
+      actions: write         # its next run
+    uses: ./.github/workflows/site-gate.yml
+    secrets:
+      OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+  # The site lane split (tools/site_split.sh says what each job does and what the land job checks): with the repository
+  # variables SITE_LANE_SPLIT=1 and RENTED_RUNNER_LABEL, a site lane's run is ONE claim, and the rented runner holds no
+  # write access, no OIDC token, no cache of main's and nothing that can land a file. Every job here is GitHub-hosted.
+  # site_claim claims and decides every rule before the checks, anchors claim.json by its sha256 in its outputs (with the
+  # claim id and its receipts, enough to give the claim back without claim.json), and dispatches the work: the workflow
+  # rented-lane.yml, on the protected branch rented-lane, a run of its own (its caches never main's), whose one job runs
+  # on the rented runner with actions: read only and its own key LEANFAST_SITELANE_* (the environment rented-check), sends
+  # the claim's files to the checking server and hands back their batch ids (its artifact site-result). site_renew keeps
+  # the claim's lease until site_land and site_final have ended; site_land (main's tools from its own checkout; nothing
+  # of the rented runner's is ever run) finds the work run through GitHub's API (its run-name carries the claim's
+  # correlation id; its conclusion is the API's), reads each file's result on the checking server with its own key
+  # (LEANFAST_KEY_ID) and decides every outcome, builds and checks the landing commit from the claim's bytes, pushes,
+  # reports, credits, and starts the lane's next run; site_final, when anything failed or the run was cancelled, gives
+  # the claim back from the claim job's outputs. Otherwise (no split, or not a lane's run) none of these runs: the batch
+  # job does. Every action pinned to a commit.
+  site_claim:
+    if: ${{ inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL }}
+    runs-on: ubuntu-latest
+    # (the claim's tries for an empty answer, 300 s apart: below; site-2 and up: 35 more, the longest clone slot wait,
+    # which the claim's 100 minutes do not count: CLAIM_T0 moves by the wait)
+    timeout-minutes: ${{ (inputs.lane == 'site-0' || inputs.lane == 'site-1') && 100 || 135 }}
+    permissions:
+      contents: read        # main, for the rules
+      pull-requests: read   # the open batches, for the filing order (GitHub's search)
+      id-token: write       # the site's queue (lib/ghoidc.ts): the claim, its lease, its report when it is finished here
+      actions: write        # the work run's dispatch (rented-lane.yml on the branch rented-lane)
+    outputs:
+      claimed: ${{ steps.claim.outputs.claimed }}
+      work: ${{ steps.claim.outputs.work }}
+      claim: ${{ steps.claim.outputs.claim }}
+      sha256: ${{ steps.claim.outputs.sha256 }}
+      claimed_at: ${{ steps.claim.outputs.claimed_at }}
+      receipts: ${{ steps.claim.outputs.receipts }}
+      needloc: ${{ steps.claim.outputs.needloc }}
+      landed: ${{ steps.claim.outputs.landed }}
+      correlation: ${{ steps.claim.outputs.correlation }}
+    env:
+      SITE_LANES: "site-0 site-1 site-2 site-3 site-4 site-5"   # (as the batch job's)
+      SITE_ORDER_RETRY_SECONDS: "21600"
+      BATCH_MAP_KEEP: /mnt/oma/open-map
+    steps:
+      # (the job's start: the claim's tries stop while enough of its 100 minutes is left for a claim's work and give-back)
+      - name: The job's start
+        run: echo "CLAIM_T0=$(date +%s)" >> "$GITHUB_ENV"
+      - name: The site lane asked for
+        env:
+          LANE: ${{ inputs.lane }}
+          OTHER: ${{ (inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && '1' || '' }}
+        run: |
+          ok=0; for l in $SITE_LANES; do [[ $LANE == "$l" ]] && ok=1; done
+          (( ok )) || { echo "::error title=batch-pr::input lane: '$LANE' is not one of: $SITE_LANES"; exit 1; }
+          if [[ -n $OTHER ]]; then echo "::error title=batch-pr::input lane: a lane runs alone (no pr, dry_run, credit_only or site_release)"; exit 1; fi
+          echo "the site lane $LANE (split)"
+      # The checking server, before main's clone below: the split's claim has no Lean (tools/site_batch.sh forces
+      # SITE_NO_LOCAL_LEAN=1 and SITE_REMOTE_ACCEPT=land for SITE_SPLIT=claim), so without SITE_REMOTE_WAVES=1, LEANFAST_URL
+      # and the secrets LEANFAST_KEY_ID and LEANFAST_SECRET it exits 9 before anything is claimed. Stop here, in seconds, with
+      # the reason, instead of after the clone (17 Dec: both lanes of loop 50011800444 cloned main 15 min under GitHub's
+      # refusals, then exit 9 at 13:45:01Z). The same test as tools/site_batch.sh's REMOTE (SITE_SECOND_TRY is not passed
+      # to the claim: its default, 1).
+      - name: The checking server (the split has no Lean)
+        env:
+          WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+          URL: ${{ vars.LEANFAST_URL || '' }}
+          KEYS: ${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}
+        run: |
+          if [[ $WAVES != 1 || -z $URL || -z $KEYS ]]; then
+            echo "::error title=Site lane split::SITE_SPLIT=claim has no Lean and needs the checking server: variable SITE_REMOTE_WAVES=1 (now '${WAVES:0:20}'), variable LEANFAST_URL ($([[ -n $URL ]] && echo set || echo unset)), secrets LEANFAST_KEY_ID and LEANFAST_SECRET ($([[ -n $KEYS ]] && echo set || echo 'one or both unset')): nothing claimed. Set them, or unset SITE_LANE_SPLIT so the lanes run in the hosted batch job"
+            exit 9
+          fi
+          echo "the checking server is set up (SITE_REMOTE_WAVES=1, LEANFAST_URL and keys set)"
+      # (.github: the lanes' switch, .github/publisher-lanes, read from here when main's blob is the same (tools/batch_lib.sh
+      # publisher_lanes_on): the clone below is blob-less and leaves .github out, so reading it there fetched it from GitHub)
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          # (.github: the land audit's switch and stop, read by tools/site_batch.sh from this checkout)
+          sparse-checkout: |
+            tools
+            data
+            .github
+      # (a lane past SITE_LANE_COUNT ends here, before its clone and its claim: nothing claimed, nothing given back, not
+      # started again; site-2 and up then wait for their clone slot, as the batch job's lanes: tools/site_lanes.sh. The
+      # wait has its own reserve: CLAIM_T0 moves by it, so a claim's retry after an empty answer still fits its 100 min)
+      - name: The lane within SITE_LANE_COUNT, and its clone slot
+        id: slot
+        env:
+          LANE: ${{ inputs.lane }}
+          STEP: ${{ vars.BATCH_STAGGER_SECONDS || '60' }}
+          LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
+        run: |
+          if bash tools/site_lanes.sh past "$LANE"; then echo "past=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          d=$(bash tools/site_lanes.sh slot "$LANE") && [[ $d =~ ^[0-9]+$ ]] || d=0
+          (( d <= 2100 )) || d=2100   # (the job's 35 extra minutes)
+          if (( d > 0 )); then
+            echo "the lane $LANE waits ${d}s for its clone slot"; sleep "$d"
+            [[ $CLAIM_T0 =~ ^[0-9]{10}$ ]] && echo "CLAIM_T0=$(( CLAIM_T0 + d ))" >> "$GITHUB_ENV"
+          fi
+      - name: Main with history, for the rules
+        if: ${{ steps.slot.outputs.past != '1' }}
+        run: |
+          sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
+          mkdir -p "$RUNNER_TEMP/split"
+          git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
+          git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements .github
+          git -C "$RUNNER_TEMP/split/ws" checkout -q main
+      # the shared open-batch map (the batch job's), for the filing order; restored only: the loop's shard 0 saves it
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
+        if: ${{ steps.slot.outputs.past != '1' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          path: /mnt/oma/open-map
+          key: oma-open-map-v3-${{ github.run_id }}-${{ github.run_attempt }}-split
+          restore-keys: oma-open-map-v3-
+      - name: Claim
+        id: claim
+        if: ${{ steps.slot.outputs.past != '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BATCH_LIST_SHARE: ${{ vars.BATCH_LIST_SHARE || '1' }}   # (as the batch job's)
+          BATCH_HEADS_SHARE: ${{ vars.BATCH_HEADS_SHARE || '0' }}   # (as the batch job's)
+          LEANFAST_URL: ${{ vars.LEANFAST_URL || '' }}
+          LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
+          LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
+          SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+          # the decision store, for the credit this job sends itself (a claim with no work for the checking server, or
+          # one whose receipts all landed earlier, is credited here): a landing that carries the sole publisher's
+          # Published-by line is the publisher's only by the store's word (tools/batch_lib.sh publisher_landing), and
+          # its credit stays owed without it. Owner secret OMA_WRITER_PG_URL and variable OMA_WRITER_PG_CA_PEM, as the
+          # batch job and site_land (docs/durable-publisher.md). A landing without the line never asks the store.
+          OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+          OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
+        run: |
+          set -o pipefail
+          D=$RUNNER_TEMP/split
+          if [[ -n $OMA_WRITER_PG_CA_PEM ]]; then   # (the store's CA, as writer-database-preflight.yml)
+            OMA_WRITER_PG_CA_FILE=$(mktemp "$RUNNER_TEMP/oma-writer-ca.XXXXXXXX"); printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
+            export OMA_WRITER_PG_CA_FILE
+          fi
+          unset OMA_WRITER_PG_CA_PEM
+          export WS="$D/ws" BC="$D/bc" SITE_SPLIT=claim SITE_SPLIT_CLAIM="$D/claim.json" SITE_SPLIT_OUT="$D/out" SITE_SPLIT_ACQUIRED="$D/acquired"
+          export SITE_BATCH_MAX=200   # (a lane's claim: 200 files, as the hosted lanes; throughput step 1)
+          # (the lane's rule, tools/site_lane.sh: a short queue is left to the shards; the batch loop's next run starts the
+          # lane again)
+          q=$(curl -sS -m 20 "${OMA_SITE:-https://lefttosolve.com}/api/queue" | jq -r '.counts.queued // empty | numbers') || q=""
+          if [[ $q =~ ^[0-9]+$ ]] && (( q < 500 )); then echo "the site's queue is short ($q queued, under 500): no claim"; exit 0; fi
+          # (a claim that got nothing is tried again, 300 s apart, up to 4 tries, as a hosted lane claims again
+          # (tools/site_lane.sh): a plain empty answer holds no file, so each try is a fresh claim. An empty answer with
+          # the site's reason, or one after a retried request (emptynote: e.g. a 503 desk_unavailable, then the repeat read
+          # the id the first request registered, empty), may stand for a lost first answer: that claim id is left as it is
+          # (anything a first request still running took lapses with its lease, as when a run ends there) and the next try
+          # is a fresh claim with a new id, 300 s later, as after a plain empty one. 10 Dec: all 17 lane runs that ended
+          # empty were a 503 then an empty repeat, each stopping the lane until the loop's next run. A try starts only with
+          # 55 minutes of the job's 100 left, allowing 25 min for setup (a claim's map build, its open batches' listing
+          # and the give-back's 780 s))
+          [[ $CLAIM_T0 =~ ^[0-9]{10}$ ]] || CLAIM_T0=$(date +%s)
+          for try in 1 2 3 4; do
+            SITE_DEADLINE=$(( $(date +%s) + 140 * 60 )); export SITE_DEADLINE   # (the work job's time limit, 150 minutes, less 10)
+            rc=0; : > "$SITE_SPLIT_OUT"; bash tools/site_batch.sh || rc=$?
+            if (( rc != 0 )) || grep -qE '^work=' "$SITE_SPLIT_OUT"; then break; fi
+            # (one time gate for both cases, read once: another try only if there is time for one)
+            more=0; (( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 100 * 60 )) && more=1
+            if grep -qE '^emptynote=' "$SITE_SPLIT_OUT"; then
+              ec=$(sed -n 's/^claim=//p' "$SITE_SPLIT_ACQUIRED" 2> /dev/null | head -1) || ec=""
+              # (no time for another try: the emptynote stands, as before: no work=0 output, the loop's next run starts
+              # the lane, past any lease a lost answer left)
+              if (( ! more )); then echo "::warning title=Unconfirmed site claim::an empty answer with a reason or after a retried request (try $try of 4, claim ${ec:-unknown}): no time for another try; the lane is left to the loop's next run"; break; fi
+              echo "an empty answer with a reason or after a retried request (try $try of 4, claim ${ec:-unknown}): that claim is left as it is (anything it holds lapses with its lease); the next try is a fresh claim"
+              rm -f "$SITE_SPLIT_ACQUIRED"; : > "$SITE_SPLIT_OUT"
+            fi
+            (( more )) || break
+            echo "the claim got nothing (try $try of 4): again in 300 s"; sleep 300
+          done
+          if [[ -s $SITE_SPLIT_OUT ]]; then
+            # (grep's "no match", exit 1, only: an emptynote-only file; a failed write still fails the step)
+            { grep -E '^(claimed|work|claim|sha256|claimed_at|receipts|needloc|landed)=[A-Za-z0-9 ]*$' "$SITE_SPLIT_OUT" || (( $? == 1 )); } >> "$GITHUB_OUTPUT"
+            # (the work run's correlation id, in its run-name: this run, this attempt, this claim)
+            c=$(sed -n 's/^claim=//p' "$SITE_SPLIT_OUT" | tail -1)
+            if [[ $c =~ ^c[0-9]{15,24}$ ]]; then echo "correlation=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$c" >> "$GITHUB_OUTPUT"; fi
+          fi
+          # (a claim that got nothing (the site's queue empty for this claim, or nothing claimable): work=0, so site-land
+          # starts the lane's next run, as a hosted lane claims again; from 3 in a row after a pause, after
+          # SITE_LANE_MAX_EMPTIES (8) not (the empties count). Not after an emptynote answer on the last try (an earlier
+          # one was followed by a fresh claim, above): the loop's next run starts the lane, past any lease a lost answer left)
+          if (( rc == 0 )) && ! grep -qE '^(work|emptynote)=' "$SITE_SPLIT_OUT" 2> /dev/null; then printf 'claimed=0\nwork=0\n' >> "$GITHUB_OUTPUT"; fi
+          case $rc in 0|6|7) ;; *) echo "::error title=Site lane split::the claim ended with exit $rc"; exit "$rc" ;; esac
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        if: ${{ steps.claim.outputs.work == '1' }}
+        with:
+          name: site-claim
+          path: ${{ runner.temp }}/split/claim.json
+          if-no-files-found: error
+          retention-days: 3
+      # (the work, on the rented runner: rented-lane.yml on the branch rented-lane, its inputs set here and nowhere else;
+      # a dispatch tried again after an error may make two runs of one correlation id: the land job then uses neither)
+      - name: The work run (rented-lane.yml, on the rented runner)
+        if: ${{ steps.claim.outputs.work == '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ steps.claim.outputs.sha256 }}
+          CORR: ${{ steps.claim.outputs.correlation }}
+        run: |
+          [[ $SHA =~ ^[0-9a-f]{64}$ && $CORR =~ ^[0-9]{1,20}-[0-9]{1,4}-c[0-9]{15,24}$ ]] || { echo "::error title=Site lane split::no digest or correlation id"; exit 1; }
+          for t in 1 2 3; do
+            if timeout 60 gh workflow run rented-lane.yml -R "$REPO" --ref rented-lane -f claim_sha256="$SHA" -f claim_run_id="$GITHUB_RUN_ID" -f correlation_id="$CORR"; then
+              echo "the work run dispatched: rented-lane $CORR (try $t)"; exit 0
+            fi
+            sleep $(( 10 * t ))
+          done
+          echo "::error title=Site lane split::the work run could not be dispatched"; exit 1
+      # (also when the claim step was killed before its outputs were written: the claim id and receipts it wrote the
+      # moment it claimed, $D/acquired, on this runner; a claim with nothing in it, or one already reported, is left alone)
+      - name: Give the claim back (this job failed or was cancelled after its claim)
+        if: ${{ failure() || cancelled() }}
+        env:
+          REPO: ${{ github.repository }}
+          CLAIM_ID: ${{ steps.claim.outputs.claim }}
+          RECEIPTS: ${{ steps.claim.outputs.receipts }}
+          NEEDLOC: ${{ steps.claim.outputs.needloc }}
+          LANDED: ${{ steps.claim.outputs.landed }}
+        run: |
+          D=$RUNNER_TEMP/split
+          # (each field from the outputs, else from the record the claim step wrote as it claimed)
+          if [[ -s $D/acquired ]]; then
+            [[ -n $CLAIM_ID ]] || CLAIM_ID=$(sed -n 's/^claim=//p' "$D/acquired" | head -1)
+            [[ -n $RECEIPTS ]] || RECEIPTS=$(sed -n 's/^receipts=//p' "$D/acquired" | head -1)
+            [[ -n $NEEDLOC ]] || NEEDLOC=$(sed -n 's/^needloc=//p' "$D/acquired" | head -1)
+            [[ -n $LANDED ]] || LANDED=$(sed -n 's/^landed=//p' "$D/acquired" | tail -1)
+          fi
+          [[ -n $CLAIM_ID ]] || { echo "no claim taken: nothing to give back"; exit 0; }
+          WS="$D/ws" BC="$D/bc-back" SITE_SPLIT=release SITE_SPLIT_CLAIM_ID="$CLAIM_ID" SITE_SPLIT_RECEIPTS="$RECEIPTS" SITE_SPLIT_NEEDLOC="$NEEDLOC" SITE_SPLIT_LANDED="$LANDED" \
+            bash tools/site_batch.sh
+  site_renew:
+    needs: site_claim
+    if: ${{ needs.site_claim.outputs.work == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: read    # this repository's tools
+      actions: read     # the jobs API: when site-land and site-final have ended
+      id-token: write   # the site's queue: the claim's lease
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: tools
+      - name: The claim's lease until it is landed or given back
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CLAIM_ID: ${{ needs.site_claim.outputs.claim }}
+        run: |
+          D=$RUNNER_TEMP/split; mkdir -p "$D/ws"
+          # (by the claim id alone; until site-land and site-final are listed and have ended, or the claim holds nothing;
+          # at most this job's time limit less 10 minutes from its start: site-land (240 minutes) starts about when it
+          # does and site-final (15) after site-land, so with the lease's 60 minutes past the last renewal the claim
+          # outlives both unless site-land waited long for a runner)
+          WS="$D/ws" BC="$D/bc" SITE_SPLIT=renew SITE_SPLIT_CLAIM_ID="$CLAIM_ID" SITE_SPLIT_RUN_ID="${{ github.run_id }}" \
+            SITE_SPLIT_WATCH="site-land site-final" SITE_SPLIT_RENEW_UNTIL=$(( $(date +%s) + 290 * 60 )) bash tools/site_batch.sh
+  site_land:
+    name: site-land
+    needs: site_claim
+    # (also after a claim that got nothing, work=0 and claimed=0: only the lane's next run is started, Start this lane again)
+    if: ${{ !cancelled() && needs.site_claim.result == 'success' && (needs.site_claim.outputs.claimed == '1' || needs.site_claim.outputs.work == '0') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    permissions:
+      contents: write   # the landing push to main
+      id-token: write   # the site's queue and ledger: the lease, the report, the credit
+      actions: write    # the work run: found, its artifact read, cancelled past its time; the lane's next run
+    steps:
+      # (the job's start, for its deadline: the time limit counts the setup too)
+      - name: The job's start
+        run: echo "LAND_T0=$(date +%s)" >> "$GITHUB_ENV"
+      # (.github: the lanes' switch, .github/publisher-lanes, read from here when main's blob is the same (tools/batch_lib.sh
+      # publisher_lanes_on): the clone below is blob-less and leaves .github out, so reading it there fetched it from GitHub)
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          # (.github: the land audit's switch and stop, read by tools/site_batch.sh from this checkout)
+          sparse-checkout: |
+            tools
+            data
+            .github
+      # (site-2 and up: the lane's clone slot, as the claim job's; no look at SITE_LANE_COUNT here: the claim is held, and
+      # is landed or reported whatever the count. The wait overlaps the work run's, and counts against LAND_T0's deadline)
+      - name: The lane's clone slot
+        if: ${{ needs.site_claim.outputs.work == '1' }}
+        env:
+          LANE: ${{ inputs.lane }}
+          STEP: ${{ vars.BATCH_STAGGER_SECONDS || '60' }}
+        run: |
+          d=$(bash tools/site_lanes.sh slot "$LANE") && [[ $d =~ ^[0-9]+$ ]] || d=0
+          if (( d > 0 )); then echo "the lane $LANE waits ${d}s for its clone slot"; sleep "$d"; fi
+      - name: Main with history, for the landing
+        if: ${{ needs.site_claim.outputs.work == '1' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/split"
+          git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
+          git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements .github
+          git -C "$RUNNER_TEMP/split/ws" checkout -q main
+      # (claim.json, from this run's claim job; checked against its digest. Missing or changed: the claim is given back
+      # from the claim job's outputs)
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4
+        if: ${{ needs.site_claim.outputs.work == '1' }}
+        continue-on-error: true
+        with:
+          name: site-claim
+          path: ${{ runner.temp }}/split/claim
+      # (the work run's result.json is fetched by tools/site_split.sh itself, through the API, into a directory of its
+      # own: one zip of bounded size, result.json alone, no link, read as data only; never run, sourced or a path to run)
+      - name: Land, report and credit
+        id: land
+        if: ${{ needs.site_claim.outputs.work == '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ needs.site_claim.outputs.sha256 }}
+          CLAIM_ID: ${{ needs.site_claim.outputs.claim }}
+          RECEIPTS: ${{ needs.site_claim.outputs.receipts }}
+          NEEDLOC: ${{ needs.site_claim.outputs.needloc }}
+          CORR: ${{ needs.site_claim.outputs.correlation }}
+          LANDED: ${{ needs.site_claim.outputs.landed }}
+          LEANFAST_URL: ${{ vars.LEANFAST_URL || '' }}
+          LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
+          LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
+          SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
+          SITE_LAND_YIELD_CAP: ${{ vars.SITE_LAND_YIELD_CAP || '600' }}   # (a landing's wait for the merger's turn, at most; 0: no cap of its own)
+          # the decision store (tools/writer_admission.py offer-lane / wait / settle), read only while
+          # .github/publisher-lanes is "use" on main: this job's [site] landing goes to the publisher; and by the credit
+          # of a landing that carries the publisher's Published-by line (else that credit stays owed). Owner secret
+          # OMA_WRITER_PG_URL and variable OMA_WRITER_PG_CA_PEM, as the work job above (docs/durable-publisher.md)
+          OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+          OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
+        run: |
+          D=$RUNNER_TEMP/split; rc=0
+          if [[ -n $OMA_WRITER_PG_CA_PEM ]]; then   # (the store's CA, as writer-database-preflight.yml)
+            OMA_WRITER_PG_CA_FILE=$(mktemp "$RUNNER_TEMP/oma-writer-ca.XXXXXXXX"); printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
+            export OMA_WRITER_PG_CA_FILE
+          fi
+          unset OMA_WRITER_PG_CA_PEM
+          # (the deadline: this job's time limit less 10 minutes, from the job's start; the wait for the work run, then
+          # SITE_SPLIT_LAND_MIN of its own)
+          [[ $LAND_T0 =~ ^[0-9]{10}$ ]] || LAND_T0=$(date +%s)
+          WS="$D/ws" BC="$D/bc" SITE_SPLIT=land SITE_SPLIT_CLAIM="$D/claim/claim.json" SITE_SPLIT_SHA256="$SHA" SITE_SPLIT_CLAIM_ID="$CLAIM_ID" \
+            SITE_SPLIT_RECEIPTS="$RECEIPTS" SITE_SPLIT_NEEDLOC="$NEEDLOC" SITE_SPLIT_LANDED="$LANDED" SITE_SPLIT_CORRELATION="$CORR" SITE_SPLIT_OUT="$D/land.out" \
+            SITE_DEADLINE=$(( LAND_T0 + 230 * 60 )) BATCH_STARVED_GAP=0 BATCH_PUSH_GAP=150 BATCH_PUSH_STAMP="$D/last-push" bash tools/site_batch.sh || rc=$?
+          if [[ -s $D/land.out ]]; then grep -E '^work=[a-z_]{1,32}$' "$D/land.out" | tail -1 >> "$GITHUB_OUTPUT"; grep -m1 -xF 'progress=1' "$D/land.out" >> "$GITHUB_OUTPUT" || true; fi
+          exit "$rc"
+      - name: Start this lane again
+        # (one claim a run: the lane's next run, unless one is queued or running; only after a land that succeeded and
+        # decided a file from a batch it looked up itself (progress), or a claim finished by the claim job; never after a
+        # cancel, a failed land, or a work run that "succeeded" with nothing usable (the loop's next run starts the lane
+        # then); a lane whose last 3 runs found nothing for the checking server starts its next run SITE_LANE_EMPTY_PAUSE
+        # later, one whose last SITE_LANE_MAX_EMPTIES (8) did is left to the loop's next run (below). Tried for 10 minutes, then the loop's next run starts it)
+        if: ${{ !cancelled() && (needs.site_claim.outputs.work == '0' || (steps.land.outcome == 'success' && steps.land.outputs.work == 'success' && steps.land.outputs.progress == '1')) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LANE: ${{ inputs.lane }}
+          EMPTY: ${{ needs.site_claim.outputs.work == '0' && '1' || '' }}
+          EMPTIES: ${{ inputs.empties }}
+          MAX_EMPTIES: ${{ vars.SITE_LANE_MAX_EMPTIES || '8' }}
+          PAUSE: ${{ vars.SITE_LANE_EMPTY_PAUSE || '600' }}
+          LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
+        run: |
+          [[ $LANE =~ ^site-[0-9]+$ ]] || { echo "::error title=batch-pr::lane $LANE"; exit 1; }
+          # (a lane past SITE_LANE_COUNT is not started again, as the hosted lane's restart: tools/site_lanes.sh)
+          if bash tools/site_lanes.sh past "$LANE"; then echo "the lane $LANE: not started again"; exit 0; fi
+          n=0; [[ $EMPTIES =~ ^[0-9]{1,3}$ ]] && n=$(( 10#$EMPTIES ))
+          if [[ -n $EMPTY ]]; then n=$(( n + 1 )); else n=0; fi
+          # (SITE_LANE_MAX_EMPTIES, the variable, default 8 (was 3; 0: never stops): after that many empty runs in a row
+          # the lane is left to the loop's next run. 10 Dec: the lanes stopped after 3 empty runs, each a 503 on the
+          # claim, and stayed down 1-2 hours. From 3 empty runs in a row the next run starts SITE_LANE_EMPTY_PAUSE (600) s
+          # later, so a queue with nothing claimable (or the site or the checking server down) is not claimed back to
+          # back: 8 empty runs are ~3 hours, about one loop run)
+          max=$MAX_EMPTIES; [[ $max =~ ^[0-9]{1,3}$ ]] && max=$(( 10#$max )) || max=8
+          if (( max > 0 && n >= max )); then echo "the lane's last $n runs found nothing for the checking server: not started again (the loop's next run starts it)"; exit 0; fi
+          if (( n >= 3 )); then
+            p=$PAUSE; [[ $p =~ ^[0-9]{1,4}$ ]] && p=$(( 10#$p )) || p=600
+            echo "the lane's last $n runs found nothing for the checking server: its next run in ${p} s"; sleep "$p"
+          fi
+          end=$(( $(date +%s) + 600 )); t=0
+          while :; do
+            t=$(( t + 1 ))
+            if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle --jq \
+              "[.[] | select(.databaseId != ${{ github.run_id }} and .status != \"completed\" and .displayTitle == \"batch-pr site lane $LANE\")] | length") && [[ $others =~ ^[0-9]+$ ]]; then
+              if (( others > 0 )); then echo "another run of the lane $LANE is queued or running: not starting one"; exit 0; fi
+              if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane="$LANE" -f empties="$n"; then echo "started the lane's next run (try $t)"; exit 0; fi
+            else
+              echo "could not list the runs of batch-pr (try $t)" >&2
+            fi
+            (( $(date +%s) + 140 < end )) || break
+            sleep $(( t < 6 ? 10 * t : 60 ))
+          done
+          echo "could not start the lane's next run in $t tries; the loop's next run starts it" >&2
+  site_final:
+    # (the claim given back when anything before it failed or the run was cancelled: keyed on the claim job's outputs, the
+    # claim id and its receipts, never on an artifact; idempotent, a claim that holds nothing is left alone)
+    name: site-final
+    needs: [site_claim, site_land]
+    if: ${{ (failure() || cancelled()) && needs.site_claim.outputs.work == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read    # this repository's tools
+      id-token: write   # the site's queue: the claim's report
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: tools
+      - name: Give the claim back
+        env:
+          REPO: ${{ github.repository }}
+          CLAIM_ID: ${{ needs.site_claim.outputs.claim }}
+          RECEIPTS: ${{ needs.site_claim.outputs.receipts }}
+          NEEDLOC: ${{ needs.site_claim.outputs.needloc }}
+          LANDED: ${{ needs.site_claim.outputs.landed }}
+        run: |
+          D=$RUNNER_TEMP/split; mkdir -p "$D/ws"
+          WS="$D/ws" BC="$D/bc" SITE_SPLIT=release SITE_SPLIT_CLAIM_ID="$CLAIM_ID" SITE_SPLIT_RECEIPTS="$RECEIPTS" SITE_SPLIT_NEEDLOC="$NEEDLOC" SITE_SPLIT_LANDED="$LANDED" \
+            bash tools/site_batch.sh

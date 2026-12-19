@@ -144,15 +144,7 @@ lemma topC : IsTopEigvec (blockC 1 K3) 1 ![0, Real.sqrt 2 / 2, Real.sqrt 2 / 2] 
       rcases e0 with h' | h' <;> [linarith; exact h']
     exact hw (vec_eq_zero w w0 w1 w2)
 
-theorem solution : ¬ (∀ (n k : ℕ), 0 < k → k < n →
-    ∀ (lM lA lB lC : ℝ) (e a b c : Fin n → ℝ),
-      IsTopEigvec ((⊤ : SimpleGraph (Fin n)).adjMatrix ℝ) lM e →
-      IsTopEigvec (blockA k ((⊤ : SimpleGraph (Fin n)).adjMatrix ℝ)) lA a →
-      (∀ i : Fin n, k ≤ i.val → a i = 0) →
-      IsTopEigvec (blockB k ((⊤ : SimpleGraph (Fin n)).adjMatrix ℝ)) lB b →
-      IsTopEigvec (blockC k ((⊤ : SimpleGraph (Fin n)).adjMatrix ℝ)) lC c →
-      (∀ i : Fin n, i.val < k → c i = 0) →
-      ∃ t : ℝ, lA • a + lB • b + lC • c = t • e) := by
+theorem solution : ¬ (type_of% @OMA.S_mo_319173.main) := by
   intro h
   obtain ⟨t, ht⟩ := h 3 1 (by norm_num) (by norm_num) 2 0 (Real.sqrt 2) 1 _ _ _ _ topM topA
     (by intro i hi; fin_cases i <;> simp_all) topB topC

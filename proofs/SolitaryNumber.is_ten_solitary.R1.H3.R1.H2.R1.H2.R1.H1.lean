@@ -52,37 +52,6 @@ lemma sigma_mul_lt (a c : ℕ) (ha : 0 < a) (hc : 2 ≤ c) : σ 1 a * c < σ 1 (
     obtain ⟨hda, _⟩ := Nat.mem_divisors.mp hd
     exact Nat.mem_divisors.mpr ⟨Nat.mul_dvd_mul_right hda c, hac⟩
 
-lemma sigma_ten : σ 1 10 = 18 := by
-  rw [sigma_one_apply]
-  decide
-
-theorem even_friend : ∀ m : ℕ, 0 < m → Even m → σ 1 m * 10 = 18 * m → m = 10 := by
-  intro m hm hev h
-  obtain ⟨k, hk⟩ := hev
-  obtain ⟨c, rfl⟩ : ∃ c, m = 10 * c := ⟨m / 10, by omega⟩
-  have hc : 1 ≤ c := by omega
-  by_contra hne
-  have hc2 : 2 ≤ c := by omega
-  have := sigma_mul_lt 10 c (by norm_num) hc2
-  rw [sigma_ten] at this
-  omega
-
-
-theorem square_of_odd_sigma {n : ℕ} : Odd n → Odd (σ 1 n) → IsSquare n := by
-  induction n using Nat.recOnPosPrimePosCoprime with
-  | zero => simp
-  | one => simp
-  | prime_pow p k hp hk =>
-    intro hn hσ
-    have h (i : ℕ) : Odd (p ^ i) := ((Nat.odd_pow_iff hk.ne').1 hn).pow
-    rw [sigma_one_apply_prime_pow hp, Finset.odd_sum_iff_odd_card_odd] at hσ
-    simp [h, Nat.odd_iff] at hσ
-    exact ⟨p ^ (k / 2), by rw [← pow_add]; congr 1; omega⟩
-  | coprime a b ha hb hab ihA ihB =>
-    intro hn hσ
-    rw [isMultiplicative_sigma.map_mul_of_coprime hab] at hσ
-    exact (ihA (Nat.odd_mul.1 hn).1 (Nat.odd_mul.1 hσ).1).mul (ihB (Nat.odd_mul.1 hn).2 (Nat.odd_mul.1 hσ).2)
-
 lemma pow_even_dvd_of_square {n p k : ℕ} (hn : n ≠ 0) (hs : IsSquare n)
     (hp : p.Prime) (h : p ^ (2*k+1) ∣ n) : p ^ (2*k+2) ∣ n := by
   obtain ⟨r, rfl⟩ := hs
@@ -429,42 +398,6 @@ lemma six_factors {n : ℕ} (hn : 0 < n) (hs : IsSquare n) (hc : Nat.Coprime n 6
     have h31 : 31 ∈ n.primeFactors :=
       Nat.mem_primeFactors.mpr ⟨by decide, p31_of_five_square hn hs (hsq hp5) h54 h, hn.ne'⟩
     exact (by decide : 31 ∉ case23) (h23 ▸ h31)
-
-theorem ward_reduction : ∀ n : ℕ, Friendly n 10 → n = 10 ∨
-    (Odd n ∧ IsSquare n ∧ Nat.Coprime n 6 ∧ 5 ∣ n ∧ 6 ≤ n.primeFactors.card) := by
-  intro n hf
-  obtain ⟨hn, _, h⟩ := hf
-  rw [sigma_ten] at h
-  by_cases he : Even n
-  · exact Or.inl (even_friend n hn he h)
-  · right
-    have hodd := Nat.not_even_iff_odd.mp he
-    have hsig : Odd (σ 1 n) := Nat.odd_iff.mpr (by obtain ⟨k, hk⟩ := hodd; omega)
-    have hs := square_of_odd_sigma hodd hsig
-    have h5 : 5 ∣ n := by omega
-    have h3 := three_not_dvd hn hs h5 h
-    have h2 : ¬ 2 ∣ n := by simpa [← even_iff_two_dvd] using he
-    have hc : Nat.Coprime n 6 := by
-      rw [show (6 : ℕ) = 2*3 by decide, Nat.coprime_mul_iff_right]
-      exact ⟨((by decide : Nat.Prime 2).coprime_iff_not_dvd.mpr h2).symm,
-        ((by decide : Nat.Prime 3).coprime_iff_not_dvd.mpr h3).symm⟩
-    exact ⟨hodd, hs, hc, h5, six_factors hn hs hc h5 h⟩
-
-/-- The remaining case is equivalent to the original conjecture under the original Friendly definition. -/
-theorem ward_residual_iff :
-    IsSolitary 10 ↔ ∀ n : ℕ, Odd n → IsSquare n → Nat.Coprime n 6 → 5 ∣ n →
-      6 ≤ n.primeFactors.card → Friendly n 10 = False := by
-  constructor
-  · intro h n hn _ _ _ _
-    refine propext (iff_false_intro fun hf => ?_)
-    have he := h.2 n hf
-    exact (by decide : ¬ Odd 10) (he ▸ hn)
-  · intro h
-    refine ⟨by decide, fun n hf => ?_⟩
-    obtain he | ⟨hodd, hs, hc, h5, h6⟩ := ward_reduction n hf
-    · exact he
-    · exact False.elim ((h n hodd hs hc h5 h6) ▸ hf)
-
 end OpnTen
 
 
@@ -549,42 +482,6 @@ theorem geometric_pow_eq_one {p k r : ℕ} (hd : r ∣ geometric p k) :
     simp [geometric]
   rw [← hcast,hz,zero_mul] at hg
   exact sub_eq_zero.mp hg.symm
-
-theorem mod_one_of_geometric_dvd_of_two_power {p r k a : ℕ} (hr : r.Prime)
-    (hk : Odd k) (ha : r - 1 = 2 ^ a) (hd : r ∣ geometric p k) :
-    p % r = 1 := by
-  let : Fact r.Prime := ⟨hr⟩
-  have hpow := geometric_pow_eq_one hd
-  have hpn : (p : ZMod r) ≠ 0 := by
-    intro hp
-    have hk0 : k ≠ 0 := by obtain ⟨j,hj⟩ := hk; omega
-    rw [hp, zero_pow hk0] at hpow
-    exact zero_ne_one hpow
-  have horderK := orderOf_dvd_iff_pow_eq_one.mpr hpow
-  have horderR := ZMod.orderOf_dvd_card_sub_one hpn
-  have ho := hk.of_dvd_nat horderK
-  rw [ha] at horderR
-  have hcop := ho.coprime_two_right.pow_right a
-  have horder : orderOf (p : ZMod r) = 1 := by
-    have he : Nat.gcd (orderOf (p : ZMod r)) (2 ^ a) = orderOf (p : ZMod r) :=
-      Nat.gcd_eq_left horderR
-    exact he.symm.trans hcop
-  have hp1 : (p : ZMod r) = 1 := orderOf_eq_one_iff.mp horder
-  have hm := (ZMod.natCast_eq_natCast_iff' p 1 r).mp (by simpa using hp1)
-  simpa [Nat.mod_eq_of_lt hr.one_lt] using hm
-
-theorem primes_one_mod_three_and_five {n : ℕ} (hn : n ≠ 0) (hs : IsSquare n)
-    (h5 : 5 ∣ n) (heq : 5 * σ 1 n = 9 * n) :
-    (∃ p ∈ n.primeFactors, p % 3 = 1) ∧ (∃ p ∈ n.primeFactors, p % 5 = 1) := by
-  obtain ⟨p,hp,k,hk,hgeom,_⟩ := incoming_supply hn hs h5 heq
-    (by decide : Nat.Prime 3) (Finset.mem_insert_self _ _)
-  have hp5 : 5 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨by decide,h5,hn⟩
-  obtain ⟨q,hq,l,hl,hgeom',_⟩ := incoming_supply hn hs h5 heq
-    (by decide : Nat.Prime 5) (Finset.mem_insert_of_mem hp5)
-  exact ⟨⟨p,hp,mod_one_of_geometric_dvd_of_two_power (by decide) hk
-    (by decide : 3 - 1 = 2 ^ 1) hgeom⟩,
-    ⟨q,hq,mod_one_of_geometric_dvd_of_two_power (by decide) hl
-      (by decide : 5 - 1 = 2 ^ 2) hgeom'⟩⟩
 
 end TenPrimeSupply
 
@@ -1410,36 +1307,6 @@ theorem seven_factors {n : ℕ} (hn : n ≠ 0) (hs : IsSquare n) (hco : Nat.Copr
   have h6 := OpnTen.six_factors (Nat.pos_of_ne_zero hn) hs hco h5 (by omega)
   have hne := six_factors_impossible hn hs hco h5 heq
   omega
-
-/-- A number sharing 10's abundancy, other than 10 itself, has at least seven primes. -/
-theorem friends_have_seven_factors {n : ℕ}
-    (hf : SolitaryNumber.Friendly n 10) (hn : n ≠ 10) :
-    7 ≤ n.primeFactors.card := by
-  obtain ⟨_, hs, hc, h5, _⟩ := (OpnTen.ward_reduction n hf).resolve_left hn
-  obtain ⟨hnpos, _, heq⟩ := hf
-  rw [OpnTen.sigma_ten] at heq
-  exact seven_factors hnpos.ne' hs hc h5 (by omega)
-
-/-- The residual condition after Ward can assume seven distinct primes. -/
-theorem residual_six_iff_seven :
-    (∀ n : ℕ, Odd n → IsSquare n → Nat.Coprime n 6 → 5 ∣ n →
-      6 ≤ n.primeFactors.card → SolitaryNumber.Friendly n 10 = False) ↔
-    (∀ n : ℕ, Odd n → IsSquare n → Nat.Coprime n 6 → 5 ∣ n →
-      7 ≤ n.primeFactors.card → SolitaryNumber.Friendly n 10 = False) := by
-  constructor
-  · intro h n hodd hs hc h5 h7
-    exact h n hodd hs hc h5 (by omega)
-  · intro h n hodd hs hc h5 _
-    apply propext
-    constructor
-    · intro hf
-      have hn : n ≠ 10 := by
-        intro hn
-        subst n
-        norm_num at hodd
-      have h7 := friends_have_seven_factors hf hn
-      exact (h n hodd hs hc h5 h7) ▸ hf
-    · exact False.elim
 
 end TenPrimeSupply
 

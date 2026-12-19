@@ -10,9 +10,8 @@ open OMA.S_oeis_a277624
 private theorem no_multiple_inside {p m x : ℕ}
     (low : p * m < x) (high : x < p * (m + 1)) : ¬ p ∣ x := by
   rintro ⟨j, rfl⟩
-  by_cases hj : j ≤ m
-  · exact (not_le_of_gt low) (Nat.mul_le_mul_left p hj)
-  · exact (not_le_of_gt high) (Nat.mul_le_mul_left p (by omega))
+  have hj : m < j := lt_of_mul_lt_mul_left low (Nat.zero_le p)
+  exact (not_le_of_gt high) (Nat.mul_le_mul_left p (Nat.succ_le_of_lt hj))
 
 private theorem impossible_below {p m k : ℕ} (hp : p.Prime) (hm : 0 < m)
     (small : m < p) (before : k < p) (S : Finset ℕ)
@@ -58,9 +57,7 @@ private theorem square_endpoint (m t : ℕ) (hm : 0 < m) (ht : 2 * m + 1 < t) :
     simp only [S, Finset.mem_insert, Finset.mem_singleton] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl <;> exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
   · have prod : ∏ x ∈ S, x = a * (b * (c * (d * e))) := by
-      simp [S, Finset.prod_insert, hab.ne, (hab.trans hbc).ne, (hab.trans (hbc.trans hcd)).ne,
-        (hab.trans (hbc.trans (hcd.trans hde))).ne, hbc.ne, (hbc.trans hcd).ne,
-        (hbc.trans (hcd.trans hde)).ne, hcd.ne, (hcd.trans hde).ne, hde.ne]
+      simp (disch := simp only [Finset.mem_insert, Finset.mem_singleton]; omega) [S]
     refine ⟨2 * m * (m + 1) * (2 * t + 1) * (2 * m + 1) * t * (t + 1), ?_⟩
     rw [prod]
     dsimp [a, b, c, d, e, n]
@@ -73,11 +70,7 @@ private theorem available_at (p m : ℕ) (hp : p.Prime) (hm : 2 ≤ m) (dominate
   · have odd := hp.odd_of_ne_two (by omega)
     obtain ⟨t, rfl⟩ := odd
     exact square_endpoint m t (by omega) (by omega)
-  have m2 : m = 2 := by
-    by_contra ne
-    have ge : 3 ≤ m := by omega
-    have square : 0 ≤ (m - 3 : ℤ) ^ 2 := sq_nonneg _
-    nlinarith
+  have m2 : m = 2 := by nlinarith [sq_nonneg (m - 3 : ℤ)]
   subst m
   have between : 9 ≤ p ∧ p ≤ 11 := by constructor <;> omega
   interval_cases p

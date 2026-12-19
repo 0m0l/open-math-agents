@@ -47,8 +47,6 @@ lemma mem_mulStab (hs : s.Nonempty) : a ∈ s.mulStab ↔ a • s = s := by
   obtain ⟨b, hb⟩ := hs
   exact fun h ↦ ⟨_, by rw [← h]; exact smul_mem_smul_finset hb, _, hb, mul_div_cancel_right _ _⟩
 
-lemma mulStab_subset_div : s.mulStab ⊆ s / s := filter_subset _ _
-
 lemma mulStab_subset_div_right (ha : a ∈ s) : s.mulStab ⊆ s / {a} := by
   refine fun b hb ↦ mem_div.2 ⟨_, ?_, _, mem_singleton_self _, mul_div_cancel_right _ _⟩
   rw [mem_mulStab ⟨a, ha⟩] at hb
@@ -119,11 +117,6 @@ lemma mul_subset_right_iff (ht : t.Nonempty) : s * t ⊆ t ↔ s ⊆ t.mulStab :
   simp_rw [← smul_eq_mul, ← biUnion_smul_finset, biUnion_subset,
     ← mem_mulStab_iff_smul_finset_subset ht, subset_iff]
 
-lemma mul_subset_right : s ⊆ t.mulStab → s * t ⊆ t := by
-  obtain rfl | ht := t.eq_empty_or_nonempty
-  · simp
-  · exact (mul_subset_right_iff ht).2
-
 lemma smul_mulStab (ha : a ∈ s.mulStab) : a • s.mulStab = s.mulStab := by
   obtain rfl | hs := s.eq_empty_or_nonempty
   · simp
@@ -151,11 +144,6 @@ end Group
 
 variable [CommGroup α] [DecidableEq α] {s t : Finset α} {a : α}
 
-lemma mulStab_subset_div_left (ha : a ∈ s) : s.mulStab ⊆ {a} / s := by
-  refine fun b hb ↦ mem_div.2 ⟨_, mem_singleton_self _, _, ?_, div_div_cancel _ _⟩
-  rw [mem_mulStab ⟨a, ha⟩] at hb
-  rwa [← hb, ← inv_smul_mem_iff, smul_eq_mul, inv_mul_eq_div] at ha
-
 lemma subset_mulStab_mul_right (hs : s.Nonempty) : t.mulStab ⊆ (s * t).mulStab := by
   rw [mul_comm]; exact subset_mulStab_mul_left hs
 
@@ -172,8 +160,6 @@ lemma smul_finset_mulStab_subset (ha : a ∈ s) : a • s.mulStab ⊆ s :=
 
 lemma mul_subset_left_iff (hs : s.Nonempty) : s * t ⊆ s ↔ t ⊆ s.mulStab := by
   rw [mul_comm, mul_subset_right_iff hs]
-
-lemma mul_subset_left : t ⊆ s.mulStab → s * t ⊆ s := by rw [mul_comm]; exact mul_subset_right
 
 @[simp]
 lemma mulStab_idem (s : Finset α) : s.mulStab.mulStab = s.mulStab := by
@@ -228,14 +214,6 @@ lemma card_mulStab_dvd_card_mul_mulStab (s t : Finset α) : #t.mulStab ∣ #(s *
   card_dvd_card_smul_right <|
     t.pairwiseDisjoint_smul_finset_mulStab.subset <| Set.image_subset_range _ _
 
-lemma card_mulStab_dvd_card (s : Finset α) : #s.mulStab ∣ #s := by
-  simpa only [mul_mulStab] using s.card_mulStab_dvd_card_mul_mulStab s
-
-lemma card_mulStab_le_card : #s.mulStab ≤ #s := by
-  obtain rfl | hs := s.eq_empty_or_nonempty
-  · rfl
-  · exact Nat.le_of_dvd hs.card_pos s.card_mulStab_dvd_card
-
 private abbrev fintypeStabilizerOfMulStab (hs : s.Nonempty) : Fintype (stabilizer α s) where
   elems := s.mulStab.attach.map
     ⟨Subtype.map id fun _ ↦ (mem_mulStab hs).1, Subtype.map_injective _ injective_id⟩
@@ -286,96 +264,6 @@ lemma card_mul_card_eq_mulStab_card_mul_coe (s t : Finset α) :
   have temp := this.trans <| (Equiv.cast that).prodCongr (Equiv.refl _)
   rw [preimage_image_quotientMk_mulStabilizer] at temp
   simpa [-coe_mul] using Fintype.card_congr temp
-
-lemma card_mulStab_mul_card_image_coe (s t : Finset α) :
-    #(s * t).mulStab *
-      #(((Finset.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) s)) * ((Finset.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) t))) =
-        #(s * t) := by
-  obtain rfl | hs := s.eq_empty_or_nonempty
-  · simp
-  obtain rfl | ht := t.eq_empty_or_nonempty
-  · simp
-  let this := QuotientGroup.preimageMkEquivSubgroupProdSet (stabilizer α (↑(s * t) : Set α))
-    (((Set.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) s)) * ((Set.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) t)))
-  have image_coe_mul :
-    ((Set.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) (↑(s * t) : Set α))) =
-      ((Set.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) s)) * ((Set.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) t)) := by
-    simpa [coe_mul] using Set.image_mul (QuotientGroup.mk' (stabilizer α (↑(s * t) : Set α)))
-  rw [← image_coe_mul, preimage_image_quotientMk_mulStabilizer, image_coe_mul] at this
-  have that :
-    (stabilizer α (↑(s * t) : Set α) ×
-      ↥(((Set.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) s)) * ((Set.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) t)))) =
-      ((s * t).mulStab ×
-        ↥(((Set.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) s)) * ((Set.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) t)))) := by
-    rw [← SetLike.coe_sort_coe, ← coe_mulStab (hs.mul ht), Finset.coe_sort_coe]
-  let temp := this.trans (Equiv.cast that)
-  replace temp := Fintype.card_congr temp
-  simp only [Fintype.card_prod, Fintype.card_coe] at temp
-  have h1 : Fintype.card ((s * t : Finset α) : Set α) = Fintype.card (s * t) := by congr
-  have h2 : ((Set.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) s)) * ((Set.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) t)) =
-    ↑(((Finset.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) s)) * ((Finset.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) t))) := by simp
-  have h3 :
-    Fintype.card (((Set.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) s)) * ((Set.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) t))) =
-      Fintype.card (((Finset.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) s)) *
-        ((Finset.image ((↑) : α → α ⧸ (stabilizer α (↑(s * t) : Set α))) t))) := by
-    simp_rw [h2]
-    congr
-  simp only [h1, h3, Fintype.card_coe] at temp
-  rw [temp]
-
-lemma subgroup_mul_card_eq_mul_of_mul_stab_subset (s : Subgroup α) [DecidablePred (· ∈ s)]
-    (t : Finset α) (hst : (s : Set α) ⊆ t.mulStab) : Nat.card s * #((Finset.image ((↑) : α → α ⧸ (s)) t)) = #t := by
-  suffices h : (t : Set α) * s = t by
-    simpa [h, eq_comm] using s.card_mul_eq_card_subgroup_mul_card_quotient  t
-  apply Set.Subset.antisymm (Set.Subset.trans (Set.mul_subset_mul_left hst) _)
-  · intro x
-    rw [Set.mem_mul]
-    aesop
-  · rw [← coe_mul, mul_mulStab]
-
-lemma mulStab_quotient_commute_subgroup (s : Subgroup α) [DecidablePred (· ∈ s)] (t : Finset α)
-    (hst : (s : Set α) ⊆ t.mulStab) : ((Finset.image ((↑) : α → α ⧸ (s)) t.mulStab)) = ((Finset.image ((↑) : α → α ⧸ (s)) t)).mulStab := by
-  obtain rfl | ht := t.eq_empty_or_nonempty
-  · simp
-  have hti : (image (QuotientGroup.mk (s := s)) t).Nonempty := by aesop
-  ext x;
-  simp only [mem_image, mem_mulStab hti]
-  constructor
-  · rintro ⟨a, hax⟩
-    rw [← hax.2]
-    ext z
-    simp only [mem_smul_finset, mem_image, smul_eq_mul, exists_exists_and_eq_and]
-    constructor
-    · rintro ⟨b, hbt, hbaz⟩
-      use (b * a)
-      rw [← mul_mulStab t]
-      refine ⟨mul_mem_mul hbt hax.1, ?_⟩
-      rw [← hbaz, QuotientGroup.mk_mul, mul_comm]
-    · rintro ⟨b, hbt, hbz⟩
-      rw [← hbz, ← mul_mulStab t, mul_comm]
-      use a⁻¹ * b
-      refine ⟨mul_mem_mul ?_ hbt, by simp⟩
-      rw [← mem_coe, coe_mulStab ht]
-      aesop
-  · intro hx
-    have : s ≤ stabilizer α t := by aesop
-    obtain ⟨y, hyx⟩ := Quotient.exists_rep x
-    refine ⟨y, (mem_mulStab_iff_subset_smul_finset ht).mpr ?_, by simpa⟩
-    intros z hzt
-    replace hx : image QuotientGroup.mk (y • t) = image (QuotientGroup.mk (s := s)) t := by
-      rw [← hx, ← hyx]
-      exact image_smul_comm QuotientGroup.mk y t (congrFun rfl)
-    have hyz : QuotientGroup.mk z ∈ image (QuotientGroup.mk (s := s)) (y • t) := by aesop
-    simp only [mem_image] at hyz
-    obtain ⟨a, ha, hayz⟩ := hyz
-    obtain ⟨b, hbt, haby⟩ := mem_smul_finset.mp ha
-    subst a
-    rw [QuotientGroup.eq, smul_eq_mul] at hayz
-    replace : ∃ c ∈ mulStab t, (y • b)⁻¹ * z = c := by aesop
-    obtain ⟨c, hct, hcbyz⟩ := this
-    rw [inv_mul_eq_iff_eq_mul] at hcbyz
-    rw [hcbyz, smul_mul_assoc, mul_comm, ← smul_eq_mul]
-    exact smul_mem_smul_finset ((mem_mulStab' ht).mp hct hbt)
 
 end Finset
 
@@ -1341,11 +1229,6 @@ private def pref (A : Finset ℕ) (n : ℕ) := (A.filter (· ≤ n)).card
 private lemma pref_mono (A : Finset ℕ) {k m : ℕ} (h : k ≤ m) : pref A k ≤ pref A m := by
   apply card_le_card
   exact fun _ hx ↦ mem_filter.mpr ⟨(mem_filter.mp hx).1, le_trans (mem_filter.mp hx).2 h⟩
-
-private lemma pref_sets {A B : Finset ℕ} (h : A ⊆ B) (n : ℕ) : pref A n ≤ pref B n := by
-  apply card_le_card
-  intro x hx
-  simpa only [mem_filter] using And.intro (h (mem_filter.mp hx).1) (mem_filter.mp hx).2
 
 private def transfer (B : Finset ℕ) (A : Finset ℕ) (a : ℕ) := B.filter (fun c ↦ a+c ∉ A)
 
@@ -2608,33 +2491,6 @@ theorem theorem2_of_pieces
     ⟨4 * h * (h + 1) ^ h, N₁, by positivity, hdensity⟩ H
   exact ⟨K + H, restrictedOrder_of_robust_class A H K g a N₀ hg (hH g hg) hrobust⟩
 
-/-- Theorem 1 follows by local completeness after arbitrary finite removals. -/
-theorem theorem1_of_pieces
-    (hTheorem2 : ∀ (A : Set ℕ), (∃ h, Erdos338.HasOrder A h) →
-      (∀ q, 0 < q → ∀ v, ∃ S : Finset ℕ, ↑S ⊆ A ∧ ∑ x ∈ S, x ≡ v [MOD q]) →
-      ∃ t, Erdos338.HasRestrictedOrder A t)
-    (hLocal : ∀ (A : Set ℕ), (∀ F : Set ℕ, F.Finite → ∃ h, Erdos338.HasOrder (A \ F) h) →
-      ∀ q, 0 < q → ∀ v, ∃ S : Finset ℕ, ↑S ⊆ A ∧ ∑ x ∈ S, x ≡ v [MOD q])
-    (A : Set ℕ) (hA : ∀ F : Set ℕ, F.Finite → ∃ h, Erdos338.HasOrder (A \ F) h) :
-    ∃ t, Erdos338.HasRestrictedOrder A t :=
-  hTheorem2 A (by simpa using hA ∅ Set.finite_empty) (hLocal A hA)
-
-theorem board_basis_of_theorem1
-    (hTheorem1 : ∀ (A : Set ℕ), (∀ F : Set ℕ, F.Finite → ∃ h, Erdos338.HasOrder (A \ F) h) →
-      ∃ t, Erdos338.HasRestrictedOrder A t) :
-    type_of% @Erdos338.erdos_338.variants.basis_after_finite_removal := hTheorem1
-
-theorem board_same_order_of_theorem1
-    (hTheorem1 : ∀ (A : Set ℕ), (∀ F : Set ℕ, F.Finite → ∃ h, Erdos338.HasOrder (A \ F) h) →
-      ∃ t, Erdos338.HasRestrictedOrder A t) :
-    type_of% @Erdos338.erdos_338.variants.same_order_after_finite_removal := by
-  rintro A ⟨h, hrem⟩
-  apply hTheorem1
-  intro F hF
-  by_contra! hnone
-  have htop : Erdos338.basisOrder (A \ F) = ⊤ := by simp [Erdos338.basisOrder, hnone]
-  exact ENat.top_ne_natCast h (htop.symm.trans (hrem F hF))
-
 end Erdos338Campaign
 
 end
@@ -3146,56 +3002,7 @@ namespace Erdos338Campaign
 
 namespace LC
 
-/-- For `q ≥ 1`, only finitely many elements of `A` lie in a residue class modulo `q` that
-contains finitely many elements of `A`: the map `a ↦ a % q` takes at most `q` values on this set
-and each of its fibres is finite. -/
-theorem finite_sparse (A : Set ℕ) {q : ℕ} (hq : 0 < q) :
-    {a | a ∈ A ∧ {x | x ∈ A ∧ x ≡ a [MOD q]}.Finite}.Finite := by
-  refine Set.Finite.of_finite_fibers (fun a => a % q) ((Set.finite_lt_nat q).subset ?_) ?_
-  · rintro _ ⟨a, -, rfl⟩
-    exact Nat.mod_lt a hq
-  · rintro _ ⟨a, ha, rfl⟩
-    exact ha.2.subset fun x hx => ⟨hx.1.1, hx.2⟩
-
-/-- If every element of the multiset `M` lies in a residue class modulo `q` that contains
-infinitely many elements of `A`, then `M.sum` is congruent modulo `q` to a sum of distinct
-elements of `A`: replace the elements of `M` one at a time by new elements of `A` in the same
-classes. -/
-theorem exists_distinct_sum (A : Set ℕ) (q : ℕ) (M : Multiset ℕ)
-    (hM : ∀ a ∈ M, {x | x ∈ A ∧ x ≡ a [MOD q]}.Infinite) :
-    ∃ S : Finset ℕ, ↑S ⊆ A ∧ ∑ x ∈ S, x ≡ M.sum [MOD q] := by
-  induction M using Multiset.induction_on with
-  | empty =>
-    refine ⟨∅, ?_, ?_⟩
-    · rw [Finset.coe_empty]
-      exact Set.empty_subset A
-    · exact congrArg (fun n => n % q) (Finset.sum_empty.trans Multiset.sum_zero.symm)
-  | cons a M ih =>
-    obtain ⟨S, hSA, hS⟩ := ih fun x hx => hM x (Multiset.mem_cons_of_mem hx)
-    obtain ⟨b, ⟨hbA, hba⟩, hbS⟩ := (hM a (Multiset.mem_cons_self a M)).exists_notMem_finset S
-    refine ⟨insert b S, ?_, ?_⟩
-    · rw [Finset.coe_insert]
-      exact Set.insert_subset hbA hSA
-    · rw [Finset.sum_insert hbS, Multiset.sum_cons]
-      exact hba.add hS
-
 end LC
-
-/-- CYZ §5 (pp. 16–17), local completeness: if `A \ F` is a basis for every finite `F`, then for
-every `q ≥ 1` every residue class modulo `q` contains a sum of distinct elements of `A`. Adapted
-from Daniel Veljjanoski's `Erdos338Proof.residue_of_robust`. -/
-theorem local_complete (A : Set ℕ) (hA : ∀ F : Set ℕ, F.Finite → ∃ h, Erdos338.HasOrder (A \ F) h) :
-    ∀ q, 0 < q → ∀ v, ∃ S : Finset ℕ, ↑S ⊆ A ∧ ∑ x ∈ S, x ≡ v [MOD q] := by
-  intro q hq v
-  obtain ⟨h, hh⟩ := hA _ (LC.finite_sparse A hq)
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 hh
-  obtain ⟨M, hM, -, hsum⟩ :=
-    hN (v + q * N) ((Nat.le_mul_of_pos_left N hq).trans (Nat.le_add_left (q * N) v))
-  obtain ⟨S, hSA, hS⟩ := LC.exists_distinct_sum A q M
-    fun a ha hfin => (hM a ha).2 ⟨(hM a ha).1, hfin⟩
-  refine ⟨S, hSA, hS.trans ?_⟩
-  rw [hsum]
-  exact Nat.add_mul_mod_self_left v q N
 
 end Erdos338Campaign
 
@@ -3419,17 +3226,6 @@ theorem theorem2 (A : Set ℕ) (hord : ∃ h, Erdos338.HasOrder A h)
     (hloc : ∀ q, 0 < q → ∀ v, ∃ S : Finset ℕ, ↑S ⊆ A ∧ ∑ x ∈ S, x ≡ v [MOD q]) :
     ∃ t, Erdos338.HasRestrictedOrder A t :=
   theorem2_of_pieces lemma2 lemma4 theorem3 A hord hloc
-
-/-- CYZ Theorem 1. -/
-theorem theorem1 (A : Set ℕ) (hA : ∀ F : Set ℕ, F.Finite → ∃ h, Erdos338.HasOrder (A \ F) h) :
-    ∃ t, Erdos338.HasRestrictedOrder A t :=
-  theorem2 A (by simpa using hA ∅ Set.finite_empty) (local_complete A hA)
-
-theorem board_basis : type_of% @Erdos338.erdos_338.variants.basis_after_finite_removal :=
-  board_basis_of_theorem1 theorem1
-
-theorem board_same_order : type_of% @Erdos338.erdos_338.variants.same_order_after_finite_removal :=
-  board_same_order_of_theorem1 theorem1
 
 end Erdos338Campaign
 

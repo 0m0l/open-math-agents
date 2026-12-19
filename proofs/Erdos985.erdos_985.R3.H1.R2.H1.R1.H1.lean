@@ -1,79 +1,60 @@
 import OMAReductions.R_Erdos985_erdos_985_R3_H1_R2_H1_R1
 
-/-! # Prime supports exceeding the baseline in the primitive-root sieve
+/-! The product inequality for three distinct primes including 2 is
+`4*x*y < 3*(x+1)*(y+1)`. Unless the smaller remaining prime is 3,
+it is at least 5 and the larger one must be less than 10.
+This proves the exceptional-support lemma in the reduction by @Aranduil. -/
 
-Delete the obligatory factor two. If two primes r < s remain, the strict
-inequality becomes 4rs < 3(r+1)(s+1). Either r=3, or r=5 and s=7. -/
--- Credit: @Aranduil
 open Finset
-namespace ThreePrimeFactors
 
-private lemma sorted_pair {r s : ℕ} (hr : r.Prime) (hs : s.Prime) (h2 : 2<r) (hlt : r<s)
-    (bad : 4*r*s < 3*(r+1)*(s+1)) : r=3 ∨ (r=5 ∧ s=7) := by
-  by_cases large : 7≤r
-  · obtain ⟨a,ha⟩ := Nat.exists_eq_add_of_le large
-    obtain ⟨b,hb⟩ := Nat.exists_eq_add_of_le (show 7 ≤ s by omega)
-    rw [ha,hb] at bad
-    nlinarith only [bad, Nat.zero_le a, Nat.zero_le b, Nat.zero_le (a*b)]
-  have possibilities : r=3 ∨ r=5 := by
-    interval_cases r <;> first | decide | norm_num1 at hr
-  rcases possibilities with h | rfl
-  · exact Or.inl h
-  · right
-    refine ⟨rfl,?_⟩
-    have hu : s≤8 := by omega
-    interval_cases s <;> first | rfl | norm_num1 at hs
-
-private lemma unordered_pair {r s : ℕ} (hr : r.Prime) (hs : s.Prime) (hr2 : 2<r) (hs2 : 2<s)
-    (ne : r≠s) (bad : 4*r*s < 3*(r+1)*(s+1)) :
-    (∃ z : ℕ, z.Prime ∧ 3<z ∧ ({2,r,s} : Finset ℕ) = {2,3,z}) ∨
-    ({2,r,s} : Finset ℕ) = {2,5,7} := by
-  rcases lt_or_gt_of_ne ne with lt | gt
-  · rcases sorted_pair hr hs hr2 lt bad with rfl | ⟨rfl,rfl⟩
-    · exact Or.inl ⟨s,hs,lt,rfl⟩
-    · exact Or.inr rfl
-  · have swapped : 4*s*r < 3*(s+1)*(r+1) := by simpa only [mul_right_comm] using bad
-    rcases sorted_pair hs hr hs2 gt swapped with rfl | ⟨rfl,rfl⟩
-    · exact Or.inl ⟨r,hr,gt,by ext x; simp [or_comm, or_left_comm]⟩
-    · exact Or.inr (by decide)
-
-/-- Classification of all products that exceed the baseline by a positive amount. -/
-theorem classify {F : Finset ℕ} (pr : ∀ r ∈ F, r.Prime) (two : 2∈F) (cap : F.card≤3)
-    (bad : 2*(∏ r ∈ F, r) < (∏ r ∈ F, (r+1))) :
-    (∃ z : ℕ, z.Prime ∧ 3<z ∧ F={2,3,z}) ∨ F={2,5,7} := by
-  let S := F.erase 2
-  have decomp : F=insert 2 S := (Finset.insert_erase two).symm
-  have count : S.card≤2 := by
-    have h := Finset.card_erase_of_mem two
-    dsimp [S]
-    omega
-  have no2 : 2∉S := Finset.notMem_erase _ _
-  have ps : ∀ r ∈ S, r.Prime := fun r hr => pr r (Finset.mem_of_mem_erase hr)
-  by_cases empty : S.card=0
-  · rw [Finset.card_eq_zero.mp empty] at decomp
-    simp [decomp] at bad
-  by_cases single : S.card=1
-  · obtain ⟨r,he⟩ := Finset.card_eq_one.mp single
-    rw [he] at decomp no2 ps
-    have hp : r.Prime := ps r (by simp)
-    have ne : 2≠r := by simpa using no2
-    have bound := hp.two_le
-    simp [decomp,ne] at bad
-    omega
-  obtain ⟨r,s,ne,he⟩ := Finset.card_eq_two.mp (show S.card=2 by omega)
-  rw [he] at ps no2 decomp
-  have hr : r.Prime := ps r (by simp)
-  have hs : s.Prime := ps s (by simp)
-  have nr : 2≠r := fun h => no2 (by simp [h])
-  have ns : 2≠s := fun h => no2 (by simp [h])
-  have b : 4*r*s < 3*(r+1)*(s+1) := by
-    simp [decomp,nr,ns,ne] at bad
-    nlinarith only [bad]
-  rw [decomp]
-  exact unordered_pair hr hs (by have := hr.two_le; omega) (by have := hs.two_le; omega) ne b
-
-end ThreePrimeFactors
+private lemma pair_classification {x y : ℕ} (hx : x.Prime) (hy : y.Prime)
+    (h2x : 2 < x) (hxy : x < y) (h : 4 * x * y < 3 * (x + 1) * (y + 1)) :
+    (x = 3 ∧ 3 < y) ∨ (x = 5 ∧ y = 7) := by
+  by_cases h3 : x = 3
+  · exact Or.inl ⟨h3, h3 ▸ hxy⟩
+  have h4 : x ≠ 4 := by rintro rfl; norm_num at hx
+  have x5 : 5 ≤ x := by omega
+  have y10 : y < 10 := by
+    by_contra! h10
+    have H := Nat.mul_le_mul (show 2 ≤ x-3 by omega) (show 7 ≤ y-3 by omega)
+    zify [show 3 ≤ x by omega, show 3 ≤ y by omega] at H h
+    nlinarith
+  have x9 : x ≤ 8 := by omega
+  have yl : 6 ≤ y := by omega
+  interval_cases x <;> interval_cases y <;> norm_num at *
 
 theorem OMA.solution : OMA.R_Erdos985_erdos_985_R3_H1_R2_H1_R1.H1 := by
-  intro F pr two cap bad
-  exact ThreePrimeFactors.classify pr two cap bad
+  intro F hP h2 hc hprod
+  let S := F.erase 2
+  have hS (r : ℕ) (hr : r ∈ S) : r.Prime ∧ 2 < r := by
+    rcases Finset.mem_erase.mp hr with ⟨hn, hm⟩
+    exact ⟨hP r hm, lt_of_le_of_ne (hP r hm).two_le hn.symm⟩
+  have he : F = insert 2 S := (Finset.insert_erase h2).symm
+  have hn : 2 ∉ S := F.notMem_erase 2
+  have hcard : S.card ≤ 2 := by
+    dsimp [S]
+    rw [Finset.card_erase_of_mem h2]
+    omega
+  rw [he, Finset.prod_insert hn, Finset.prod_insert hn] at hprod
+  by_cases h0 : S.card = 0
+  · have hE := Finset.card_eq_zero.mp h0
+    simp [hE] at hprod
+  by_cases h1 : S.card = 1
+  · obtain ⟨x, hsingle⟩ := Finset.card_eq_one.mp h1
+    have hx := (hS x (by simp [hsingle])).2
+    simp [hsingle] at hprod
+    omega
+  obtain ⟨x, y, hne, hp⟩ := Finset.card_eq_two.mp (show S.card = 2 by omega)
+  have ordered : ∃ x y : ℕ, x < y ∧ S = {x,y} := by
+    rcases lt_or_gt_of_ne hne with hl | hl
+    · exact ⟨x,y,hl,hp⟩
+    · exact ⟨y,x,hl,hp.trans (Finset.pair_comm _ _)⟩
+  obtain ⟨a,b,hab,hs⟩ := ordered
+  obtain ⟨ha, h2a⟩ := hS a (by simp [hs])
+  obtain ⟨hb, _⟩ := hS b (by simp [hs])
+  have hh : 4*a*b < 3*(a+1)*(b+1) := by
+    simp [hs, hab.ne] at hprod
+    nlinarith
+  rcases pair_classification ha hb h2a hab hh with ⟨rfl, h3b⟩ | ⟨rfl,rfl⟩
+  · exact Or.inl ⟨b,hb,h3b,by rw [he,hs]⟩
+  · exact Or.inr (by rw [he,hs])

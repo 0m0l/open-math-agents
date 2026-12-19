@@ -1,7 +1,6 @@
 import OMAStatements.S_mo_89807
 
-/-! Proof for mo-89807. The cap lower bound (`toSphere_cap_ge`) and its helpers are copied from
-`lean-lib/SphereCaps.lean` (lines 54–124 and 741–871). -/
+
 
 open MeasureTheory Metric Set
 open scoped Pointwise ENNReal RealInnerProductSpace
@@ -9,14 +8,16 @@ open OMA.S_mo_89807
 
 namespace Sol89807
 
+private abbrev ES (d : Type*) := EuclideanSpace ℝ d
+private abbrev Fd (d : ℕ) := Fin (d + 1)
 
-/-- The diagonal linear map of `ℝ^d` that scales coordinate `i0` by `a` and every other coordinate
-by `b`. -/
+
+
 noncomputable def scal {d : ℕ} (i0 : Fin d) (a b : ℝ) :
-    EuclideanSpace ℝ (Fin d) →ₗ[ℝ] EuclideanSpace ℝ (Fin d) :=
+    ES (Fin d) →ₗ[ℝ] ES (Fin d) :=
   Matrix.toEuclideanLin (Matrix.diagonal (fun i => if i = i0 then a else b))
 
-theorem scal_apply {d : ℕ} (i0 : Fin d) (a b : ℝ) (z : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
+theorem scal_apply {d : ℕ} (i0 : Fin d) (a b : ℝ) (z : ES (Fin d)) (i : Fin d) :
     scal i0 a b z i = (if i = i0 then a else b) * z i := by
   simp [scal, Matrix.toLpLin_apply, Matrix.mulVec_diagonal]
 
@@ -36,7 +37,7 @@ theorem det_scal {d : ℕ} (i0 : Fin d) (a b : ℝ) :
       exact if_neg (Finset.mem_erase.mp hi).1
     _ = b ^ (d - 1) := by simp
 
-theorem norm_scal_sq {d : ℕ} (i0 : Fin d) (a b : ℝ) (z : EuclideanSpace ℝ (Fin d)) :
+theorem norm_scal_sq {d : ℕ} (i0 : Fin d) (a b : ℝ) (z : ES (Fin d)) :
     ‖scal i0 a b z‖ ^ 2 = a ^ 2 * z i0 ^ 2 + b ^ 2 * (‖z‖ ^ 2 - z i0 ^ 2) := by
   classical
   rw [EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq]
@@ -54,7 +55,7 @@ theorem norm_scal_sq {d : ℕ} (i0 : Fin d) (a b : ℝ) (z : EuclideanSpace ℝ 
   ring
 
 theorem volume_preimage_scal {d : ℕ} (i0 : Fin d) {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
-    (s : Set (EuclideanSpace ℝ (Fin d))) :
+    (s : Set (ES (Fin d))) :
     volume (scal i0 a b ⁻¹' s) = ENNReal.ofReal (a⁻¹ * b⁻¹ ^ (d - 1)) * volume s := by
   have hdet : 0 < LinearMap.det (scal i0 a b) := by
     rw [det_scal]
@@ -62,32 +63,31 @@ theorem volume_preimage_scal {d : ℕ} (i0 : Fin d) {a b : ℝ} (ha : 0 < a) (hb
   rw [Measure.addHaar_preimage_linearMap volume (ne_of_gt hdet) s]
   rw [abs_of_pos (inv_pos.mpr hdet), det_scal, mul_inv, inv_pow]
 
-/-- A linear isometry of `ℝ^d` taking a unit vector `y` to the basis vector `e_{i0}`. -/
-theorem exists_isometry_to_single {d : ℕ} (i0 : Fin d) (y : EuclideanSpace ℝ (Fin d))
+
+theorem exists_isometry_to_single {d : ℕ} (i0 : Fin d) (y : ES (Fin d))
     (hy : ‖y‖ = 1) :
-    ∃ Q : EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d),
+    ∃ Q : ES (Fin d) ≃ₗᵢ[ℝ] ES (Fin d),
       Q y = EuclideanSpace.single i0 1 := by
   refine ⟨Submodule.reflection (ℝ ∙ (y - EuclideanSpace.single i0 1))ᗮ, ?_⟩
   apply Submodule.reflection_sub
   simpa only [PiLp.norm_single, norm_one] using hy
 
-/-- If `Q y = e_{i0}` then the `i0`-th coordinate of `Q z` is `⟪z, y⟫`. -/
-theorem isometry_apply_coord {d : ℕ} (i0 : Fin d) (y : EuclideanSpace ℝ (Fin d))
-    (Q : EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d))
-    (hQ : Q y = EuclideanSpace.single i0 1) (z : EuclideanSpace ℝ (Fin d)) :
+
+theorem isometry_apply_coord {d : ℕ} (i0 : Fin d) (y : ES (Fin d))
+    (Q : ES (Fin d) ≃ₗᵢ[ℝ] ES (Fin d))
+    (hQ : Q y = EuclideanSpace.single i0 1) (z : ES (Fin d)) :
     Q z i0 = ⟪z, y⟫ := by
   simpa [hQ, EuclideanSpace.inner_single_right] using Q.inner_map_map z y
 
-/-- A point `r • x` of the cone over the cap `{x : ‖x‖ = 1, dist x y < ρ}` (with `0 < r < 1`)
-has axial coordinate `⟪r • x, y⟫` of square `< 1` and squared distance `< ρ²` from the axis. -/
 
-theorem ellipsoid_subset_cone {d : ℕ} (i0 : Fin d) (y : EuclideanSpace ℝ (Fin d)) (hy : ‖y‖ = 1)
-    (Q : EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d))
+
+theorem ellipsoid_subset_cone {d : ℕ} (i0 : Fin d) (y : ES (Fin d)) (hy : ‖y‖ = 1)
+    (Q : ES (Fin d) ≃ₗᵢ[ℝ] ES (Fin d))
     (hQ : Q y = EuclideanSpace.single i0 1) {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ ≤ 1) :
     Q ⁻¹' ((fun v => v - (5 / 8 : ℝ) • EuclideanSpace.single i0 1) ⁻¹'
         (scal i0 8 (4 / ρ) ⁻¹' ball 0 1)) ⊆
-      Ioo (0 : ℝ) 1 • ((↑) '' {x : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 |
-        dist (x : EuclideanSpace ℝ (Fin d)) y < ρ}) := by
+      Ioo (0 : ℝ) 1 • ((↑) '' {x : sphere (0 : ES (Fin d)) 1 |
+        dist (x : ES (Fin d)) y < ρ}) := by
   intro w hw
   let n : ℝ := ‖w‖
   let s : ℝ := Q w i0
@@ -166,32 +166,31 @@ theorem ellipsoid_subset_cone {d : ℕ} (i0 : Fin d) (y : EuclideanSpace ℝ (Fi
   · exact ⟨⟨n⁻¹ • w, mem_sphere_zero_iff_norm.mpr hxnorm⟩, hdist, rfl⟩
   · rw [smul_smul, mul_inv_cancel₀ hnne, one_smul]
 
-/-- The volume of a translated ellipsoid `c + scal⁻¹' (ball 0 1)`. -/
-theorem volume_ellipsoid {d : ℕ} (i0 : Fin d) (c : EuclideanSpace ℝ (Fin d)) {a b : ℝ}
+
+theorem volume_ellipsoid {d : ℕ} (i0 : Fin d) (c : ES (Fin d)) {a b : ℝ}
     (ha : 0 < a) (hb : 0 < b) :
-    volume ((fun v => v - c) ⁻¹' (scal i0 a b ⁻¹' ball (0 : EuclideanSpace ℝ (Fin d)) 1)) =
-      ENNReal.ofReal (a⁻¹ * b⁻¹ ^ (d - 1)) * volume (ball (0 : EuclideanSpace ℝ (Fin d)) 1) := by
+    volume ((fun v => v - c) ⁻¹' (scal i0 a b ⁻¹' ball (0 : ES (Fin d)) 1)) =
+      ENNReal.ofReal (a⁻¹ * b⁻¹ ^ (d - 1)) * volume (ball (0 : ES (Fin d)) 1) := by
   simp only [sub_eq_add_neg]
   rw [measure_preimage_add_right volume (-c)]
   exact volume_preimage_scal i0 ha hb (ball 0 1)
 
-/-- **Cap lower bound with the sharp exponent `d - 1`**: for `0 < ρ ≤ 1` the cap of chordal radius
-`ρ` has at least `(1/8) (ρ/4)^(d-1)` of the measure of the sphere. -/
-theorem toSphere_cap_ge {d : ℕ} (hd : 1 ≤ d) (y : EuclideanSpace ℝ (Fin d)) (hy : ‖y‖ = 1)
+
+theorem toSphere_cap_ge {d : ℕ} (hd : 1 ≤ d) (y : ES (Fin d)) (hy : ‖y‖ = 1)
     {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ ≤ 1) :
     ENNReal.ofReal (1 / 8 * (ρ / 4) ^ (d - 1)) *
-        (volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere univ ≤
-      (volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere
-        {x | dist (x : EuclideanSpace ℝ (Fin d)) y < ρ} := by
+        (volume : Measure (ES (Fin d))).toSphere univ ≤
+      (volume : Measure (ES (Fin d))).toSphere
+        {x | dist (x : ES (Fin d)) y < ρ} := by
   let i0 : Fin d := ⟨0, hd⟩
   obtain ⟨Q, hQ⟩ := exists_isometry_to_single i0 y hy
   have hC : MeasurableSet
-      {x : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 |
-        dist (x : EuclideanSpace ℝ (Fin d)) y < ρ} :=
+      {x : sphere (0 : ES (Fin d)) 1 |
+        dist (x : ES (Fin d)) y < ρ} :=
     (isOpen_lt (continuous_subtype_val.dist continuous_const) continuous_const).measurableSet
   have hA : MeasurableSet
       ((fun v => v - (5 / 8 : ℝ) • EuclideanSpace.single i0 1) ⁻¹'
-        (scal i0 8 (4 / ρ) ⁻¹' (ball 0 1 : Set (EuclideanSpace ℝ (Fin d))))) :=
+        (scal i0 8 (4 / ρ) ⁻¹' (ball 0 1 : Set (ES (Fin d))))) :=
     (measurableSet_ball.preimage
       (scal i0 8 (4 / ρ)).continuous_of_finiteDimensional.measurable).preimage
         (continuous_id.sub continuous_const).measurable
@@ -199,36 +198,36 @@ theorem toSphere_cap_ge {d : ℕ} (hd : 1 ≤ d) (y : EuclideanSpace ℝ (Fin d)
     (by norm_num : (0 : ℝ) < 8) (by positivity : (0 : ℝ) < 4 / ρ)
   rw [Measure.toSphere_apply' _ hC, Measure.toSphere_apply_univ]
   calc
-    _ = (Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) : ℝ≥0∞) *
+    _ = (Module.finrank ℝ (ES (Fin d)) : ℝ≥0∞) *
         (ENNReal.ofReal (1 / 8 * (ρ / 4) ^ (d - 1)) * volume
-          (ball 0 1 : Set (EuclideanSpace ℝ (Fin d)))) := by ac_rfl
-    _ = (Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) : ℝ≥0∞) *
+          (ball 0 1 : Set (ES (Fin d)))) := by ac_rfl
+    _ = (Module.finrank ℝ (ES (Fin d)) : ℝ≥0∞) *
         volume (Q ⁻¹' ((fun v => v - (5 / 8 : ℝ) • EuclideanSpace.single i0 1) ⁻¹'
           (scal i0 8 (4 / ρ) ⁻¹' ball 0 1))) := by
       rw [Q.measurePreserving.measure_preimage hA.nullMeasurableSet]
       simpa only [inv_div, one_div] using congrArg
-        (fun t : ℝ≥0∞ => (Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) : ℝ≥0∞) * t)
+        (fun t : ℝ≥0∞ => (Module.finrank ℝ (ES (Fin d)) : ℝ≥0∞) * t)
         hvol.symm
     _ ≤ _ :=
       mul_le_mul_right (measure_mono (ellipsoid_subset_cone i0 y hy Q hQ hρ0 hρ1)) _
 
 
-/-- The simplex lies in its circumball. -/
-theorem hull_subset_circumball {d : ℕ} (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d))
+
+theorem hull_subset_circumball {d : ℕ} (v : Fd d → ES (Fin d))
     (hv : AffineIndependent ℝ v) :
     convexHull ℝ (Set.range v) ⊆
-      closedBall (⟨v, hv⟩ : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d).circumcenter
-        (⟨v, hv⟩ : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d).circumradius := by
+      closedBall (⟨v, hv⟩ : Affine.Simplex ℝ (ES (Fin d)) d).circumcenter
+        (⟨v, hv⟩ : Affine.Simplex ℝ (ES (Fin d)) d).circumradius := by
   apply convexHull_min _ (convex_closedBall _ _)
   rintro _ ⟨i, rfl⟩
   apply mem_closedBall.mpr
   exact le_of_eq (Affine.Simplex.dist_circumcenter_eq_circumradius
-    (⟨v, hv⟩ : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) i)
+    (⟨v, hv⟩ : Affine.Simplex ℝ (ES (Fin d)) d) i)
 
-/-- A closed ball of radius `s ≥ 0` inside a closed ball of radius `R` has `s ≤ R`. -/
-theorem radius_le_of_closedBall_subset {d : ℕ} (hd : 1 ≤ d) {x O : EuclideanSpace ℝ (Fin d)}
+
+theorem radius_le_of_closedBall_subset {d : ℕ} (hd : 1 ≤ d) {x O : ES (Fin d)}
     {s R : ℝ} (hs : 0 ≤ s) (h : closedBall x s ⊆ closedBall O R) : s ≤ R := by
-  let u : EuclideanSpace ℝ (Fin d) := EuclideanSpace.single ⟨0, hd⟩ s
+  let u : ES (Fin d) := EuclideanSpace.single ⟨0, hd⟩ s
   have hu : ‖u‖ = s := by
     simp [u, PiLp.norm_single, Real.norm_eq_abs, abs_of_nonneg hs]
   have hp : dist (x + u) O ≤ R := by
@@ -248,37 +247,37 @@ theorem radius_le_of_closedBall_subset {d : ℕ} (hd : 1 ≤ d) {x O : Euclidean
   rw [hpq, dist_comm O (x - u)] at ht
   linarith
 
-/-- The circumradius of a `d`-simplex, `d ≥ 1`, is positive. -/
-theorem circumradius_pos' {d : ℕ} (hd : 1 ≤ d) (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d))
+
+theorem circumradius_pos' {d : ℕ} (hd : 1 ≤ d) (v : Fd d → ES (Fin d))
     (hv : AffineIndependent ℝ v) :
-    0 < (⟨v, hv⟩ : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d).circumradius := by
+    0 < (⟨v, hv⟩ : Affine.Simplex ℝ (ES (Fin d)) d).circumradius := by
   obtain ⟨n, rfl⟩ : ∃ n, d = n + 1 := ⟨d - 1, by omega⟩
   exact Affine.Simplex.circumradius_pos _
 
-/-- The surface measure of the whole sphere is positive and finite. -/
+
 theorem toSphere_univ_pos {d : ℕ} (hd : 1 ≤ d) :
-    0 < ((volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere univ).toReal := by
+    0 < ((volume : Measure (ES (Fin d))).toSphere univ).toReal := by
   rw [Measure.toSphere_apply_univ, finrank_euclideanSpace_fin,
     ENNReal.toReal_mul, ENNReal.toReal_natCast]
   apply mul_pos
   · exact_mod_cast (show 0 < d by omega)
   · exact ENNReal.toReal_pos
-      (ne_of_gt (measure_ball_pos volume (0 : EuclideanSpace ℝ (Fin d)) one_pos))
+      (ne_of_gt (measure_ball_pos volume (0 : ES (Fin d)) one_pos))
       measure_ball_ne_top
 
-/-- Key step: a ball of radius `s > 0` inside the simplex gives the lower bound at every vertex. -/
-theorem solidAngle_ge_of_ball {d : ℕ} (hd : 1 ≤ d) (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d))
-    (hv : AffineIndependent ℝ v) (i : Fin (d + 1)) {x : EuclideanSpace ℝ (Fin d)} {s : ℝ}
+
+theorem solidAngle_ge_of_ball {d : ℕ} (hd : 1 ≤ d) (v : Fd d → ES (Fin d))
+    (hv : AffineIndependent ℝ v) (i : Fd d) {x : ES (Fin d)} {s : ℝ}
     (hs : 0 < s) (hball : closedBall x s ⊆ convexHull ℝ (Set.range v)) :
-    1 / 8 * (s / (8 * (⟨v, hv⟩ : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d).circumradius))
-        ^ (d - 1) * ((volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere univ).toReal ≤
+    1 / 8 * (s / (8 * (⟨v, hv⟩ : Affine.Simplex ℝ (ES (Fin d)) d).circumradius))
+        ^ (d - 1) * ((volume : Measure (ES (Fin d))).toSphere univ).toReal ≤
       solidAngle v i := by
   classical
-  let R := (⟨v, hv⟩ : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d).circumradius
-  let O := (⟨v, hv⟩ : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d).circumcenter
-  let μ := (volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere
-  let D := {u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 |
-    ∃ t : ℝ, 0 < t ∧ v i + t • (u : EuclideanSpace ℝ (Fin d)) ∈
+  let R := (⟨v, hv⟩ : Affine.Simplex ℝ (ES (Fin d)) d).circumradius
+  let O := (⟨v, hv⟩ : Affine.Simplex ℝ (ES (Fin d)) d).circumcenter
+  let μ := (volume : Measure (ES (Fin d))).toSphere
+  let D := {u : sphere (0 : ES (Fin d)) 1 |
+    ∃ t : ℝ, 0 < t ∧ v i + t • (u : ES (Fin d)) ∈
       convexHull ℝ (Set.range v)}
   have hcircb : closedBall x s ⊆ closedBall O R :=
     hball.trans (hull_subset_circumball v hv)
@@ -293,7 +292,7 @@ theorem solidAngle_ge_of_ball {d : ℕ} (hd : 1 ≤ d) (v : Fin (d + 1) → Eucl
       refine ⟨s, hs, hball ?_⟩
       rw [hxi, mem_closedBall, dist_eq_norm]
       simp only [add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_pos hs]
-      have hu : ‖(u : EuclideanSpace ℝ (Fin d))‖ = 1 :=
+      have hu : ‖(u : ES (Fin d))‖ = 1 :=
         mem_sphere_zero_iff_norm.mp u.property
       rw [hu, mul_one]
     have hratio : s / (8 * R) ≤ 1 := by
@@ -327,18 +326,18 @@ theorem solidAngle_ge_of_ball {d : ℕ} (hd : 1 ≤ d) (v : Fin (d + 1) → Eucl
       dsimp [ρ]
       apply (div_le_iff₀ (by positivity : 0 < 2 * R)).2
       linarith
-    have hcap : {u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 |
-        dist (u : EuclideanSpace ℝ (Fin d)) a < ρ} ⊆ D := by
+    have hcap : {u : sphere (0 : ES (Fin d)) 1 |
+        dist (u : ES (Fin d)) a < ρ} ⊆ D := by
       intro u hu
       refine ⟨L, hL, hball ?_⟩
-      have he : v i + L • (u : EuclideanSpace ℝ (Fin d)) - x =
-          L • ((u : EuclideanSpace ℝ (Fin d)) - a) := by
+      have he : v i + L • (u : ES (Fin d)) - x =
+          L • ((u : ES (Fin d)) - a) := by
         rw [smul_sub, hLa]
         abel
       rw [mem_closedBall, dist_eq_norm, he, norm_smul,
         Real.norm_eq_abs, abs_of_pos hL]
       calc
-        L * ‖(u : EuclideanSpace ℝ (Fin d)) - a‖ ≤ L * ρ :=
+        L * ‖(u : ES (Fin d)) - a‖ ≤ L * ρ :=
           mul_le_mul_of_nonneg_left (le_of_lt hu) hL.le
         _ ≤ (2 * R) * ρ := mul_le_mul_of_nonneg_right hLle hρ0.le
         _ = s := by dsimp [ρ]; field_simp
@@ -350,16 +349,16 @@ theorem solidAngle_ge_of_ball {d : ℕ} (hd : 1 ≤ d) (v : Fin (d + 1) → Eucl
     have ht := ENNReal.toReal_mono (measure_ne_top μ D) hm
     simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofReal hc0] using ht
 
-/-- Passing to the inradius. -/
-theorem solidAngle_ge {d : ℕ} (hd : 2 ≤ d) (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d))
-    (hv : AffineIndependent ℝ v) (i : Fin (d + 1)) :
+
+theorem solidAngle_ge {d : ℕ} (hd : 2 ≤ d) (v : Fd d → ES (Fin d))
+    (hv : AffineIndependent ℝ v) (i : Fd d) :
     1 / 8 * (inradius v /
-        (8 * (⟨v, hv⟩ : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d).circumradius))
-        ^ (d - 1) * ((volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere univ).toReal ≤
+        (8 * (⟨v, hv⟩ : Affine.Simplex ℝ (ES (Fin d)) d).circumradius))
+        ^ (d - 1) * ((volume : Measure (ES (Fin d))).toSphere univ).toReal ≤
       solidAngle v i := by
-  let S : Set ℝ := {s | ∃ c : EuclideanSpace ℝ (Fin d),
+  let S : Set ℝ := {s | ∃ c : ES (Fin d),
     closedBall c s ⊆ convexHull ℝ (Set.range v)}
-  let R := (⟨v, hv⟩ : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d).circumradius
+  let R := (⟨v, hv⟩ : Affine.Simplex ℝ (ES (Fin d)) d).circumradius
   have hR : 0 < R := circumradius_pos' (by omega) v hv
   have hzero : (0 : ℝ) ∈ S := by
     refine ⟨v i, ?_⟩
@@ -376,7 +375,7 @@ theorem solidAngle_ge {d : ℕ} (hd : 2 ≤ d) (v : Fin (d + 1) → EuclideanSpa
     · exact le_trans (le_of_not_ge hs0) hR.le
   have hr : 0 ≤ inradius v := le_csSup hb hzero
   let f : ℝ → ℝ := fun s => 1 / 8 * (s / (8 * R)) ^ (d - 1) *
-    ((volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere univ).toReal
+    ((volume : Measure (ES (Fin d))).toSphere univ).toReal
   change f (inradius v) ≤ solidAngle v i
   by_cases hr0 : inradius v = 0
   · have hexp : d - 1 ≠ 0 := by omega
@@ -397,30 +396,30 @@ theorem solidAngle_ge {d : ℕ} (hd : 2 ≤ d) (v : Fin (d + 1) → EuclideanSpa
     ((closedBall_subset_closedBall hss'.le).trans hc)
 
 
-/-! ### The upper bound `σ_min ≤ C √ρ` -/
 
-/-- The simplex as a Mathlib `Affine.Simplex`. -/
-def smp {d : ℕ} (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d)) (hv : AffineIndependent ℝ v) :
-    Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d :=
+
+
+def smp {d : ℕ} (v : Fd d → ES (Fin d)) (hv : AffineIndependent ℝ v) :
+    Affine.Simplex ℝ (ES (Fin d)) d :=
   ⟨v, hv⟩
 
-/-- The height of vertex `j`, as the signed distance of the vertex to the opposite face. -/
-noncomputable def hgt {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d))
-    (hv : AffineIndependent ℝ v) (j : Fin (d + 1)) : ℝ :=
+
+noncomputable def hgt {d : ℕ} [NeZero d] (v : Fd d → ES (Fin d))
+    (hv : AffineIndependent ℝ v) (j : Fd d) : ℝ :=
   (smp v hv).signedInfDist j (v j)
 
-/-- U0: heights are positive. -/
-theorem hgt_pos {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d))
-    (hv : AffineIndependent ℝ v) (j : Fin (d + 1)) : 0 < hgt v hv j := by
+
+theorem hgt_pos {d : ℕ} [NeZero d] (v : Fd d → ES (Fin d))
+    (hv : AffineIndependent ℝ v) (j : Fd d) : 0 < hgt v hv j := by
   change 0 < (smp v hv).signedInfDist j ((smp v hv).points j)
   rw [(smp v hv).signedInfDist_apply_self]
   simpa only [Affine.Simplex.height, Affine.Simplex.altitudeFoot, dist_eq_norm_vsub]
     using (smp v hv).height_pos j
 
-/-- U1: every point is an affine combination of the vertices (the simplex spans `ℝ^d`). -/
-theorem exists_affine_coords {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d))
-    (hv : AffineIndependent ℝ v) (x : EuclideanSpace ℝ (Fin d)) :
-    ∃ w : Fin (d + 1) → ℝ, ∑ j, w j = 1 ∧ x = Finset.univ.affineCombination ℝ v w := by
+
+theorem exists_affine_coords {d : ℕ} [NeZero d] (v : Fd d → ES (Fin d))
+    (hv : AffineIndependent ℝ v) (x : ES (Fin d)) :
+    ∃ w : Fd d → ℝ, ∑ j, w j = 1 ∧ x = Finset.univ.affineCombination ℝ v w := by
   have hspan : affineSpan ℝ (Set.range v) = ⊤ :=
     hv.affineSpan_eq_top_iff_card_eq_finrank_add_one.mpr (by
       simp [finrank_euclideanSpace_fin])
@@ -428,9 +427,9 @@ theorem exists_affine_coords {d : ℕ} [NeZero d] (v : Fin (d + 1) → Euclidean
   rw [hspan]
   trivial
 
-/-- U2: the signed distances are the barycentric coordinates times the heights. -/
-theorem signedInfDist_eq {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d))
-    (hv : AffineIndependent ℝ v) (x : EuclideanSpace ℝ (Fin d)) :
+
+theorem signedInfDist_eq {d : ℕ} [NeZero d] (v : Fd d → ES (Fin d))
+    (hv : AffineIndependent ℝ v) (x : ES (Fin d)) :
     x = Finset.univ.affineCombination ℝ v (fun j => (smp v hv).signedInfDist j x / hgt v hv j) ∧
       ∑ j, (smp v hv).signedInfDist j x / hgt v hv j = 1 := by
   obtain ⟨w, hw, hx⟩ := exists_affine_coords v hv x
@@ -446,14 +445,14 @@ theorem signedInfDist_eq {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpac
   rw [he]
   exact ⟨hx, hw⟩
 
-/-- U3: the simplex is where all signed distances are nonnegative. -/
-theorem mem_hull_iff {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d))
-    (hv : AffineIndependent ℝ v) (x : EuclideanSpace ℝ (Fin d)) :
+
+theorem mem_hull_iff {d : ℕ} [NeZero d] (v : Fd d → ES (Fin d))
+    (hv : AffineIndependent ℝ v) (x : ES (Fin d)) :
     x ∈ convexHull ℝ (Set.range v) ↔ ∀ j, 0 ≤ (smp v hv).signedInfDist j x := by
   classical
   constructor
   · intro hx j
-    have hc : Convex ℝ {y : EuclideanSpace ℝ (Fin d) |
+    have hc : Convex ℝ {y : ES (Fin d) |
         0 ≤ (smp v hv).signedInfDist j y} :=
       Convex.affine_preimage ((smp v hv).signedInfDist j).toAffineMap (convex_Ici 0)
     apply convexHull_min (s := Set.range v) ?_ hc hx
@@ -471,9 +470,9 @@ theorem mem_hull_iff {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace �
     exact affineCombination_mem_convexHull
       (fun j _ => div_nonneg (hx j) (hgt_pos v hv j).le) hw
 
-/-- U4: signed distances are 1-Lipschitz. -/
-theorem signedInfDist_sub_le {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d))
-    (hv : AffineIndependent ℝ v) (j : Fin (d + 1)) (x y : EuclideanSpace ℝ (Fin d)) :
+
+theorem signedInfDist_sub_le {d : ℕ} [NeZero d] (v : Fd d → ES (Fin d))
+    (hv : AffineIndependent ℝ v) (j : Fd d) (x y : ES (Fin d)) :
     |(smp v hv).signedInfDist j x - (smp v hv).signedInfDist j y| ≤ ‖x - y‖ := by
   simp only [Affine.Simplex.signedInfDist, AffineSubspace.signedInfDist_def,
     signedDist_triangle_left]
@@ -481,8 +480,8 @@ theorem signedInfDist_sub_le {d : ℕ} [NeZero d] (v : Fin (d + 1) → Euclidean
     _ ≤ dist y x := abs_signedDist_le_dist _ y x
     _ = ‖x - y‖ := by rw [dist_comm, dist_eq_norm]
 
-/-- U5: the insphere lies in the simplex. -/
-theorem incenter_ball_subset {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d))
+
+theorem incenter_ball_subset {d : ℕ} [NeZero d] (v : Fd d → ES (Fin d))
     (hv : AffineIndependent ℝ v) :
     closedBall (smp v hv).incenter (smp v hv).inradius ⊆ convexHull ℝ (Set.range v) := by
   intro x hx
@@ -495,11 +494,11 @@ theorem incenter_ball_subset {d : ℕ} [NeZero d] (v : Fin (d + 1) → Euclidean
   have hlo := (abs_le.mp hdist).1
   linarith
 
-/-- U6: Mathlib's inradius is at most ours. -/
-theorem inradius_le {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d))
+
+theorem inradius_le {d : ℕ} [NeZero d] (v : Fd d → ES (Fin d))
     (hv : AffineIndependent ℝ v) : (smp v hv).inradius ≤ inradius v := by
   have hd : 1 ≤ d := Nat.pos_of_ne_zero (NeZero.ne d)
-  let S : Set ℝ := {s | ∃ c : EuclideanSpace ℝ (Fin d),
+  let S : Set ℝ := {s | ∃ c : ES (Fin d),
     closedBall c s ⊆ convexHull ℝ (Set.range v)}
   have hb : BddAbove S := by
     refine ⟨(smp v hv).circumradius, ?_⟩
@@ -511,8 +510,8 @@ theorem inradius_le {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace ℝ
     · exact le_trans (le_of_not_ge hs0) (circumradius_pos' hd v hv).le
   exact le_csSup hb ⟨(smp v hv).incenter, incenter_ball_subset v hv⟩
 
-/-- U7: a vertex far from the incenter. -/
-theorem exists_far_vertex {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d))
+
+theorem exists_far_vertex {d : ℕ} [NeZero d] (v : Fd d → ES (Fin d))
     (hv : AffineIndependent ℝ v) :
     ∃ k, (∀ j, ‖v j - (smp v hv).incenter‖ ≤ ‖v k - (smp v hv).incenter‖) ∧
       (smp v hv).circumradius * (smp v hv).inradius ≤ ‖v k - (smp v hv).incenter‖ ^ 2 := by
@@ -543,7 +542,7 @@ theorem exists_far_vertex {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpa
         abs_of_pos (by positivity : 0 < 1 + r / ‖I - O‖),
         add_mul, one_mul, div_mul_cancel₀ _ hz] at hq
       exact hq
-  let w : Fin (d + 1) → ℝ := fun j => r / hgt v hv j
+  let w : Fd d → ℝ := fun j => r / hgt v hv j
   have hw : ∀ j, 0 ≤ w j := fun j => (div_pos hr (hgt_pos v hv j)).le
   have hcoords := signedInfDist_eq v hv I
   have hdist : ∀ j, (smp v hv).signedInfDist j I = r :=
@@ -556,13 +555,13 @@ theorem exists_far_vertex {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpa
   have hvecO : ∑ j, w j • (v j - O) = I - O := by
     simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hw1, one_smul,
       hvec]
-  have hcirc (j : Fin (d + 1)) : ‖v j - O‖ = R :=
+  have hcirc (j : Fd d) : ‖v j - O‖ = R :=
     (smp v hv).dist_circumcenter_eq_circumradius j
   obtain ⟨k, _, hk⟩ := Finset.exists_max_image Finset.univ
     (fun j => ‖v j - I‖) Finset.univ_nonempty
   have hk' : ∀ j, ‖v j - I‖ ≤ ‖v k - I‖ := fun j => hk j (Finset.mem_univ j)
   refine ⟨k, hk', ?_⟩
-  have hpoint (j : Fin (d + 1)) :
+  have hpoint (j : Fd d) :
       w j * ‖v j - I‖ ^ 2 = w j * (R ^ 2 + ‖I - O‖ ^ 2) -
         2 * inner ℝ (w j • (v j - O)) (I - O) := by
     have he : v j - I = (v j - O) - (I - O) := by abel
@@ -591,9 +590,9 @@ theorem exists_far_vertex {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpa
 namespace CodexW52629
 
 theorem normals {d : ℕ} [NeZero d]
-    (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d))
-    (hv : AffineIndependent ℝ v) (j : Fin (d + 1)) :
-    ∃ n : EuclideanSpace ℝ (Fin d), ‖n‖ = 1 ∧
+    (v : Fd d → ES (Fin d))
+    (hv : AffineIndependent ℝ v) (j : Fd d) :
+    ∃ n : ES (Fin d), ‖n‖ = 1 ∧
       ∀ x y, (smp v hv).signedInfDist j x - (smp v hv).signedInfDist j y =
         inner ℝ (x - y) n := by
   let S := affineSpan ℝ ((smp v hv).points '' {j}ᶜ)
@@ -612,8 +611,8 @@ theorem normals {d : ℕ} [NeZero d]
   rfl
 
 theorem coords {d : ℕ} [NeZero d]
-    (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d))
-    (hv : AffineIndependent ℝ v) (k : Fin (d + 1)) (x : EuclideanSpace ℝ (Fin d)) :
+    (v : Fd d → ES (Fin d))
+    (hv : AffineIndependent ℝ v) (k : Fd d) (x : ES (Fin d)) :
     x - v k = ∑ j ∈ Finset.univ.erase k,
       ((smp v hv).signedInfDist j x / hgt v hv j) • (v j - v k) := by
   classical
@@ -629,13 +628,12 @@ theorem coords {d : ℕ} [NeZero d]
 
 end CodexW52629
 
-/-- U8: at the vertex farthest from the incenter, every direction into the simplex lies in a thin
-slab `0 ≤ ⟪u, n⟫ ≤ d (r/L) ‖u‖` around a hyperplane through the vertex. -/
-theorem cone_slab {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d))
-    (hv : AffineIndependent ℝ v) (k : Fin (d + 1))
+
+theorem cone_slab {d : ℕ} [NeZero d] (v : Fd d → ES (Fin d))
+    (hv : AffineIndependent ℝ v) (k : Fd d)
     (hk : ∀ j, ‖v j - (smp v hv).incenter‖ ≤ ‖v k - (smp v hv).incenter‖) :
-    ∃ n : EuclideanSpace ℝ (Fin d), ‖n‖ = 1 ∧
-      ∀ u : EuclideanSpace ℝ (Fin d), (∃ t : ℝ, 0 < t ∧ v k + t • u ∈ convexHull ℝ (Set.range v)) →
+    ∃ n : ES (Fin d), ‖n‖ = 1 ∧
+      ∀ u : ES (Fin d), (∃ t : ℝ, 0 < t ∧ v k + t • u ∈ convexHull ℝ (Set.range v)) →
         0 ≤ inner ℝ u n ∧ inner ℝ u n ≤
           d * ((smp v hv).inradius / ‖v k - (smp v hv).incenter‖) * ‖u‖ := by
   classical
@@ -650,11 +648,11 @@ theorem cone_slab {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace ℝ (
   have hd : 0 < d := NeZero.pos d
   have hcard : F.card = d := by simp [F]
   have hF : F.Nonempty := Finset.card_pos.mp (by omega)
-  have hzero (j : Fin (d + 1)) (hj : j ∈ F) :
+  have hzero (j : Fd d) (hj : j ∈ F) :
       (smp v hv).signedInfDist j (v k) = 0 := by
     exact (smp v hv).signedInfDist_apply_of_ne
       (Ne.symm (Finset.mem_erase.mp hj).1)
-  have ha (j : Fin (d + 1)) (hj : j ∈ F) : inner ℝ a (n j) = r := by
+  have ha (j : Fd d) (hj : j ∈ F) : inner ℝ a (n j) = r := by
     have h := hD j I (v k)
     rw [hzero j hj] at h
     simpa [I, r, a, Affine.Simplex.signedInfDist_incenter] using h.symm
@@ -667,7 +665,7 @@ theorem cone_slab {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace ℝ (
     exact hr.ne' h.symm
   have hrev : ‖v k - I‖ = L := by
     exact norm_sub_rev _ _
-  have hrepr (u : EuclideanSpace ℝ (Fin d)) :
+  have hrepr (u : ES (Fin d)) :
       u = ∑ j ∈ F, (inner ℝ u (n j) / hgt v hv j) • (v j - v k) := by
     have h := CodexW52629.coords v hv k (v k + u)
     simp only [add_sub_cancel_left] at h
@@ -677,7 +675,7 @@ theorem cone_slab {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace ℝ (
     have he := hD j (v k + u) (v k)
     rw [hzero j hj, sub_zero, add_sub_cancel_left] at he
     rw [he]
-  have hpair (u : EuclideanSpace ℝ (Fin d)) :
+  have hpair (u : ES (Fin d)) :
       inner ℝ u a = ∑ j ∈ F, inner ℝ u (n j) * C j := by
     conv_lhs => rw [hrepr u]
     rw [sum_inner]
@@ -694,7 +692,7 @@ theorem cone_slab {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace ℝ (
     apply Finset.sum_congr rfl
     intro j hj
     rw [ha j hj]
-  have hC (j : Fin (d + 1)) : 0 ≤ C j := by
+  have hC (j : Fd d) : 0 ≤ C j := by
     apply div_nonneg _ (hgt_pos v hv j).le
     have h := hk j
     change ‖v j - I‖ ≤ ‖v k - I‖ at h
@@ -716,7 +714,7 @@ theorem cone_slab {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace ℝ (
   refine ⟨n j, hn j, ?_⟩
   intro u hu
   obtain ⟨t, ht, htu⟩ := hu
-  have hnonneg (i : Fin (d + 1)) (hi : i ∈ F) : 0 ≤ inner ℝ u (n i) := by
+  have hnonneg (i : Fd d) (hi : i ∈ F) : 0 ≤ inner ℝ u (n i) := by
     have hx := (mem_hull_iff v hv (v k + t • u)).mp htu i
     have he := hD i (v k + t • u) (v k)
     rw [hzero i hi, sub_zero, add_sub_cancel_left, real_inner_smul_left] at he
@@ -745,55 +743,55 @@ theorem cone_slab {d : ℕ} [NeZero d] (v : Fin (d + 1) → EuclideanSpace ℝ (
   nlinarith only [hprod]
 
 
-/-- U9: the surface measure of a slab of the sphere. -/
-theorem toSphere_slab_le {d : ℕ} (hd : 1 ≤ d) (n : EuclideanSpace ℝ (Fin d)) (hn : ‖n‖ = 1)
+
+theorem toSphere_slab_le {d : ℕ} (hd : 1 ≤ d) (n : ES (Fin d)) (hn : ‖n‖ = 1)
     {w : ℝ} (hw : 0 ≤ w) :
-    ((volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere
-      {u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 |
-        0 ≤ inner ℝ (u : EuclideanSpace ℝ (Fin d)) n ∧
-          inner ℝ (u : EuclideanSpace ℝ (Fin d)) n ≤ w}).toReal ≤ d * 2 ^ (d - 1) * w := by
+    ((volume : Measure (ES (Fin d))).toSphere
+      {u : sphere (0 : ES (Fin d)) 1 |
+        0 ≤ inner ℝ (u : ES (Fin d)) n ∧
+          inner ℝ (u : ES (Fin d)) n ≤ w}).toReal ≤ d * 2 ^ (d - 1) * w := by
   classical
   let i0 : Fin d := ⟨0, hd⟩
   obtain ⟨Q, hQ⟩ := exists_isometry_to_single i0 n hn
-  let S : Set (sphere (0 : EuclideanSpace ℝ (Fin d)) 1) :=
-    {u | 0 ≤ inner ℝ (u : EuclideanSpace ℝ (Fin d)) n ∧
-      inner ℝ (u : EuclideanSpace ℝ (Fin d)) n ≤ w}
+  let S : Set (sphere (0 : ES (Fin d)) 1) :=
+    {u | 0 ≤ inner ℝ (u : ES (Fin d)) n ∧
+      inner ℝ (u : ES (Fin d)) n ≤ w}
   let a : Fin d → ℝ := fun i => if i = i0 then 0 else -1
   let b : Fin d → ℝ := fun i => if i = i0 then w else 1
   have hS : MeasurableSet S := by
-    have hf : Continuous (fun u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 =>
-        inner ℝ (u : EuclideanSpace ℝ (Fin d)) n) :=
+    have hf : Continuous (fun u : sphere (0 : ES (Fin d)) 1 =>
+        inner ℝ (u : ES (Fin d)) n) :=
       continuous_subtype_val.inner continuous_const
     exact ((isClosed_le continuous_const hf).inter
       (isClosed_le hf continuous_const)).measurableSet
   have hsub : Ioo (0 : ℝ) 1 • (Subtype.val '' S) ⊆
-      (fun z : EuclideanSpace ℝ (Fin d) => WithLp.ofLp (Q z)) ⁻¹' Icc a b := by
+      (fun z : ES (Fin d) => WithLp.ofLp (Q z)) ⁻¹' Icc a b := by
     intro z hz
     obtain ⟨r, hr, x, hx, rfl⟩ := Set.mem_smul.mp hz
     obtain ⟨u, hu, rfl⟩ := hx
-    have hu0 : 0 ≤ inner ℝ (u : EuclideanSpace ℝ (Fin d)) n := hu.1
-    have huw : inner ℝ (u : EuclideanSpace ℝ (Fin d)) n ≤ w := hu.2
-    have hun : ‖(u : EuclideanSpace ℝ (Fin d))‖ = 1 :=
+    have hu0 : 0 ≤ inner ℝ (u : ES (Fin d)) n := hu.1
+    have huw : inner ℝ (u : ES (Fin d)) n ≤ w := hu.2
+    have hun : ‖(u : ES (Fin d))‖ = 1 :=
       mem_sphere_zero_iff_norm.mp u.property
-    have hnorm : ‖Q (r • (u : EuclideanSpace ℝ (Fin d)))‖ ≤ 1 := by
+    have hnorm : ‖Q (r • (u : ES (Fin d)))‖ ≤ 1 := by
       rw [Q.norm_map, norm_smul, Real.norm_eq_abs, abs_of_pos hr.1, hun, mul_one]
       exact hr.2.le
-    have hcoord : Q (r • (u : EuclideanSpace ℝ (Fin d))) i0 =
-        r * inner ℝ (u : EuclideanSpace ℝ (Fin d)) n := by
+    have hcoord : Q (r • (u : ES (Fin d))) i0 =
+        r * inner ℝ (u : ES (Fin d)) n := by
       rw [isometry_apply_coord i0 n Q hQ, real_inner_smul_left]
-    have haxis : 0 ≤ Q (r • (u : EuclideanSpace ℝ (Fin d))) i0 ∧
-        Q (r • (u : EuclideanSpace ℝ (Fin d))) i0 ≤ w := by
+    have haxis : 0 ≤ Q (r • (u : ES (Fin d))) i0 ∧
+        Q (r • (u : ES (Fin d))) i0 ≤ w := by
       rw [hcoord]
       exact ⟨mul_nonneg hr.1.le hu0,
         (mul_le_mul_of_nonneg_left huw hr.1.le).trans
           (mul_le_of_le_one_left hw hr.2.le)⟩
     have hcoords (i : Fin d) :
-        -1 ≤ Q (r • (u : EuclideanSpace ℝ (Fin d))) i ∧
-          Q (r • (u : EuclideanSpace ℝ (Fin d))) i ≤ 1 := by
+        -1 ≤ Q (r • (u : ES (Fin d))) i ∧
+          Q (r • (u : ES (Fin d))) i ≤ 1 := by
       apply abs_le.mp
       exact (PiLp.norm_apply_le _ i).trans hnorm
-    change a ≤ WithLp.ofLp (Q (r • (u : EuclideanSpace ℝ (Fin d)))) ∧
-      WithLp.ofLp (Q (r • (u : EuclideanSpace ℝ (Fin d)))) ≤ b
+    change a ≤ WithLp.ofLp (Q (r • (u : ES (Fin d)))) ∧
+      WithLp.ofLp (Q (r • (u : ES (Fin d)))) ≤ b
     constructor
     · intro i
       by_cases hi : i = i0
@@ -831,7 +829,7 @@ theorem toSphere_slab_le {d : ℕ} (hd : 1 ≤ d) (n : EuclideanSpace ℝ (Fin d
       w * 2 ^ (d - 1) := by
     rw [← hbox]
     exact ENNReal.toReal_mono isCompact_Icc.measure_ne_top hvol
-  change ((volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere S).toReal ≤ _
+  change ((volume : Measure (ES (Fin d))).toSphere S).toReal ≤ _
   rw [Measure.toSphere_apply' _ hS, finrank_euclideanSpace_fin,
     ENNReal.toReal_mul, ENNReal.toReal_natCast]
   calc
@@ -839,11 +837,11 @@ theorem toSphere_slab_le {d : ℕ} (hd : 1 ≤ d) (n : EuclideanSpace ℝ (Fin d
         d * (w * 2 ^ (d - 1)) := mul_le_mul_of_nonneg_left hreal (Nat.cast_nonneg d)
     _ = d * 2 ^ (d - 1) * w := by ring
 
-/-- U10: the upper bound. -/
-theorem minSolidAngle_le {d : ℕ} (hd : 2 ≤ d) (v : Fin (d + 1) → EuclideanSpace ℝ (Fin d))
+
+theorem minSolidAngle_le {d : ℕ} (hd : 2 ≤ d) (v : Fd d → ES (Fin d))
     (hv : AffineIndependent ℝ v) :
     minSolidAngle v ≤ (d * 2 ^ (d - 1) * d) * Real.sqrt (inradius v /
-      (⟨v, hv⟩ : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d).circumradius) := by
+      (⟨v, hv⟩ : Affine.Simplex ℝ (ES (Fin d)) d).circumradius) := by
   haveI : NeZero d := ⟨by omega⟩
   let r := (smp v hv).inradius
   let R := (smp v hv).circumradius
@@ -864,17 +862,17 @@ theorem minSolidAngle_le {d : ℕ} (hd : 2 ≤ d) (v : Fin (d + 1) → Euclidean
     (Real.le_sqrt_of_sq_le hsq).trans
       (Real.sqrt_le_sqrt (div_le_div_of_nonneg_right (inradius_le v hv) hR.le))
   obtain ⟨n, hn, hcone⟩ := cone_slab v hv k hk
-  let μ := (volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere
-  let D := {u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 |
-    ∃ t : ℝ, 0 < t ∧ v k + t • (u : EuclideanSpace ℝ (Fin d)) ∈
+  let μ := (volume : Measure (ES (Fin d))).toSphere
+  let D := {u : sphere (0 : ES (Fin d)) 1 |
+    ∃ t : ℝ, 0 < t ∧ v k + t • (u : ES (Fin d)) ∈
       convexHull ℝ (Set.range v)}
-  let S := {u : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 |
-    0 ≤ inner ℝ (u : EuclideanSpace ℝ (Fin d)) n ∧
-      inner ℝ (u : EuclideanSpace ℝ (Fin d)) n ≤ (d : ℝ) * (r / L)}
+  let S := {u : sphere (0 : ES (Fin d)) 1 |
+    0 ≤ inner ℝ (u : ES (Fin d)) n ∧
+      inner ℝ (u : ES (Fin d)) n ≤ (d : ℝ) * (r / L)}
   have hsub : D ⊆ S := by
     intro u hu
-    have hc := hcone (u : EuclideanSpace ℝ (Fin d)) hu
-    have hu1 : ‖(u : EuclideanSpace ℝ (Fin d))‖ = 1 :=
+    have hc := hcone (u : ES (Fin d)) hu
+    have hu1 : ‖(u : ES (Fin d))‖ = 1 :=
       mem_sphere_zero_iff_norm.mp u.property
     simpa only [S, Set.mem_ofPred_eq, r, L, hu1, mul_one] using hc
   have hangle : solidAngle v k ≤ (d : ℝ) * 2 ^ (d - 1) * ((d : ℝ) * (r / L)) := by

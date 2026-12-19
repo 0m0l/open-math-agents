@@ -183,19 +183,11 @@ lemma expand (q : ℕ) (x : Z r) : c r x ^ (2 * q + 1) = ∑ j, (B r q j : ℂ) 
 
 lemma B_total (q : ℕ) : ∑ j, B r q j = 1 := by
   have h := expand r q 0
-  have hc : c r 0 = 1 := by simp [c]
-  rw [hc, one_pow] at h
-  simp only [mul_zero, AddChar.map_zero_eq_one, mul_one] at h
-  have h' : ((∑ j, B r q j : ℝ) : ℂ) = ((1 : ℝ) : ℂ) := by push_cast; exact h.symm
-  exact_mod_cast h'
+  simpa [c, ← Complex.ofReal_sum] using h.symm
 
 lemma orth (t : Z r) : ∑ x, χ r (t * x) = if t = 0 then ((2 * r + 1 : ℕ) : ℂ) else 0 := by
-  have h := AddChar.sum_mulShift (R := Z r) t (ZMod.isPrimitive_stdAddChar (2 * r + 1))
-  rw [ZMod.card] at h
-  have e : ∑ x, χ r (t * x) = ∑ x, ZMod.stdAddChar (x * t) :=
-    sum_congr rfl fun x _ => congrArg _ (mul_comm t x)
-  rw [e, h]
-  split_ifs <;> simp
+  simpa [mul_comm, χ, ZMod.card] using
+    AddChar.sum_mulShift (R := Z r) t (ZMod.isPrimitive_stdAddChar (2 * r + 1))
 
 lemma two_unit (u v : Z r) (h : 2 * u = 2 * v) : u = v := by
   have h2 : ((r + 1 : ℕ) : Z r) * 2 = 1 := by
@@ -264,22 +256,15 @@ lemma mono (p q : ℕ) : Monovary (B r p) (B r q) := by
     exact absurd (b_anti r q (d r i) (d r j) (by omega) (d_le r j)) (not_le.2 hij)
   exact b_anti r p (d r j) (d r i) this (d_le r i)
 
-lemma mono3 (p q t : ℕ) : Monovary (fun j => B r p j * B r q j) (B r t) := by
-  intro i j hij
-  exact mul_le_mul (mono r p t hij) (mono r q t hij) (b_nonneg r q _) (b_nonneg r p _)
+lemma mono3 (p q t : ℕ) : Monovary (fun j => B r p j * B r q j) (B r t) :=
+  (mono r p t).mul_left₀ (fun _ => b_nonneg r p _) (fun _ => b_nonneg r q _) (mono r q t)
 
 lemma final (p q t : ℕ) : 1 ≤ ((2 * r + 1 : ℕ) : ℝ) ^ 2 * ∑ l, B r p l * B r q l * B r t l := by
   have h1 := (mono r p q).sum_mul_sum_le_card_mul_sum
   have h2 := (mono3 r p q t).sum_mul_sum_le_card_mul_sum
   rw [B_total, B_total, ZMod.card] at h1
   rw [B_total, ZMod.card] at h2
-  have h0 : (0 : ℝ) ≤ ((2 * r + 1 : ℕ) : ℝ) := Nat.cast_nonneg _
-  have h3 := mul_le_mul_of_nonneg_left h2 h0
-  calc (1 : ℝ) = 1 * 1 := by ring
-    _ ≤ _ := h1
-    _ = ((2 * r + 1 : ℕ) : ℝ) * ((∑ l, B r p l * B r q l) * 1) := by ring
-    _ ≤ _ := h3
-    _ = _ := by ring
+  nlinarith [mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg (2 * r + 1) : (0 : ℝ) ≤ _)]
 
 lemma c_cos (n : ℕ) : c r (n : Z r) = ((Real.cos (2 * Real.pi / ((2 * r + 1 : ℕ) : ℝ) * n) : ℝ) : ℂ) := by
   have h1 := ZMod.stdAddChar_coe (N := 2 * r + 1) (n : ℤ)
@@ -297,24 +282,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_419169.main := by
   rintro k a b' c' ⟨r, rfl⟩ ⟨p, rfl⟩ ⟨q, rfl⟩ ⟨t, rfl⟩
   have hsum : ∀ g : ℕ → ℂ, ∑ x ∈ Finset.range (2 * r + 1), g x = ∑ x : Z r, g x.val := fun g =>
     Finset.sum_range g
-  have key : ((∑ x ∈ Finset.range (2 * r + 1), ∑ y ∈ Finset.range (2 * r + 1),
-      Real.cos (2 * Real.pi / ((2 * r + 1 : ℕ) : ℝ) * x) ^ (2 * p + 1) *
-      Real.cos (2 * Real.pi / ((2 * r + 1 : ℕ) : ℝ) * y) ^ (2 * q + 1) *
-      Real.cos (2 * Real.pi / ((2 * r + 1 : ℕ) : ℝ) * (x + y)) ^ (2 * t + 1) : ℝ) : ℂ) =
-      ((((2 * r + 1 : ℕ) : ℝ) ^ 2 * ∑ l, B r p l * B r q l * B r t l : ℝ) : ℂ) := by
-    have e := double r p q t
-    rw [Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_sum, Complex.ofReal_sum, hsum]
-    simp only [Complex.ofReal_sum, hsum]
-    simp only [Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_natCast]
-    rw [← e]
-    refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-    have h3 := c_cos r (x.val + y.val)
-    push_cast at h3
-    rw [← c_cos r x.val, ← c_cos r y.val]
-    simp only [ZMod.natCast_zmod_val] at h3 ⊢
-    rw [h3]
-    push_cast
-    rfl
-  have hr := Complex.ofReal_injective key
-  rw [hr]
-  exact final r p q t
+  convert final r p q t using 1
+  apply Complex.ofReal_injective
+  simp only [Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_sum,
+    Complex.ofReal_natCast, hsum]
+  rw [← double]
+  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
+  have h3 := c_cos r (x.val + y.val)
+  push_cast at h3
+  rw [← c_cos r x.val, ← c_cos r y.val]
+  simp only [ZMod.natCast_zmod_val] at h3 ⊢
+  rw [h3]
+  push_cast
+  rfl

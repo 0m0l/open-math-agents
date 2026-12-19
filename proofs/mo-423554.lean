@@ -23,6 +23,7 @@ noncomputable section
 namespace OMA.Mo423554
 
 open OMA.S_mo_423554
+open MvPolynomial
 
 abbrev A : Type := MvPolynomial (Fin 3) ℚ
 abbrev K : Type := FractionRing A
@@ -35,26 +36,26 @@ variable {Γ : Type} [AddCommGroup Γ] [LinearOrder Γ]
 
 private def minDeg (φ : (Fin 3 →₀ ℕ) →+ Γ) (f : A) : Fin 3 →₀ ℕ :=
   if hf : f ≠ 0 then
-    (Finset.exists_min_image f.support φ (MvPolynomial.support_nonempty.mpr hf)).choose
+    (Finset.exists_min_image f.support φ (support_nonempty.mpr hf)).choose
   else 0
 
 private lemma minDeg_mem (φ : (Fin 3 →₀ ℕ) →+ Γ) {f : A} (hf : f ≠ 0) :
     minDeg φ f ∈ f.support := by
   simp only [minDeg, dif_pos hf]
-  exact (Finset.exists_min_image f.support φ (MvPolynomial.support_nonempty.mpr hf)).choose_spec.1
+  exact (Finset.exists_min_image f.support φ (support_nonempty.mpr hf)).choose_spec.1
 
 private lemma minDeg_le (φ : (Fin 3 →₀ ℕ) →+ Γ) {f : A} (hf : f ≠ 0)
     {d : Fin 3 →₀ ℕ} (hd : d ∈ f.support) : φ (minDeg φ f) ≤ φ d := by
   simp only [minDeg, dif_pos hf]
-  exact (Finset.exists_min_image f.support φ (MvPolynomial.support_nonempty.mpr hf)).choose_spec.2
+  exact (Finset.exists_min_image f.support φ (support_nonempty.mpr hf)).choose_spec.2
     d hd
 
 private def w (φ : (Fin 3 →₀ ℕ) →+ Γ) (f : A) : Γ := φ (minDeg φ f)
 
-private def lc (φ : (Fin 3 →₀ ℕ) →+ Γ) (f : A) : ℚ := MvPolynomial.coeff (minDeg φ f) f
+private def lc (φ : (Fin 3 →₀ ℕ) →+ Γ) (f : A) : ℚ := coeff (minDeg φ f) f
 
 private lemma lc_ne_zero (φ : (Fin 3 →₀ ℕ) →+ Γ) {f : A} (hf : f ≠ 0) : lc φ f ≠ 0 := by
-  exact MvPolynomial.mem_support_iff.mp (minDeg_mem φ hf)
+  exact mem_support_iff.mp (minDeg_mem φ hf)
 
 private lemma minDeg_eq_of {φ : (Fin 3 →₀ ℕ) →+ Γ} (hφ : Function.Injective φ)
     {f : A} (hf : f ≠ 0) {d : Fin 3 →₀ ℕ} (hd : d ∈ f.support)
@@ -63,16 +64,16 @@ private lemma minDeg_eq_of {φ : (Fin 3 →₀ ℕ) →+ Γ} (hφ : Function.Inj
 
 private lemma coeff_mul_minDeg [IsOrderedAddMonoid Γ] {φ : (Fin 3 →₀ ℕ) →+ Γ}
     (hφ : Function.Injective φ) {f g : A} (hf : f ≠ 0) (hg : g ≠ 0) :
-    MvPolynomial.coeff (minDeg φ f + minDeg φ g) (f * g) = lc φ f * lc φ g := by
-  rw [MvPolynomial.coeff_mul]
+    coeff (minDeg φ f + minDeg φ g) (f * g) = lc φ f * lc φ g := by
+  rw [coeff_mul]
   rw [Finset.sum_eq_single (minDeg φ f, minDeg φ g)]
   · rfl
   · intro x hx hne
     by_contra hnz
-    have h1 : MvPolynomial.coeff x.1 f ≠ 0 := left_ne_zero_of_mul hnz
-    have h2 : MvPolynomial.coeff x.2 g ≠ 0 := right_ne_zero_of_mul hnz
-    have hx1 : φ (minDeg φ f) ≤ φ x.1 := minDeg_le φ hf (MvPolynomial.mem_support_iff.mpr h1)
-    have hx2 : φ (minDeg φ g) ≤ φ x.2 := minDeg_le φ hg (MvPolynomial.mem_support_iff.mpr h2)
+    have h1 : coeff x.1 f ≠ 0 := left_ne_zero_of_mul hnz
+    have h2 : coeff x.2 g ≠ 0 := right_ne_zero_of_mul hnz
+    have hx1 : φ (minDeg φ f) ≤ φ x.1 := minDeg_le φ hf (mem_support_iff.mpr h1)
+    have hx2 : φ (minDeg φ g) ≤ φ x.2 := minDeg_le φ hg (mem_support_iff.mpr h2)
     have hsum : x.1 + x.2 = minDeg φ f + minDeg φ g :=
       Finset.HasAntidiagonal.mem_antidiagonal.mp hx
     have hφsum : φ x.1 + φ x.2 = φ (minDeg φ f) + φ (minDeg φ g) := by
@@ -91,18 +92,18 @@ private lemma coeff_mul_minDeg [IsOrderedAddMonoid Γ] {φ : (Fin 3 →₀ ℕ) 
 private lemma minDeg_mul [IsOrderedAddMonoid Γ] {φ : (Fin 3 →₀ ℕ) →+ Γ}
     (hφ : Function.Injective φ) {f g : A} (hf : f ≠ 0) (hg : g ≠ 0) :
     minDeg φ (f * g) = minDeg φ f + minDeg φ g := by
-  have hcoeff : MvPolynomial.coeff (minDeg φ f + minDeg φ g) (f * g) ≠ 0 := by
+  have hcoeff : coeff (minDeg φ f + minDeg φ g) (f * g) ≠ 0 := by
     rw [coeff_mul_minDeg hφ hf hg]
     exact mul_ne_zero (lc_ne_zero φ hf) (lc_ne_zero φ hg)
-  refine minDeg_eq_of hφ (mul_ne_zero hf hg) (MvPolynomial.mem_support_iff.mpr hcoeff) ?_
+  refine minDeg_eq_of hφ (mul_ne_zero hf hg) (mem_support_iff.mpr hcoeff) ?_
   intro e he
-  have hce : MvPolynomial.coeff e (f * g) ≠ 0 := MvPolynomial.mem_support_iff.mp he
-  rw [MvPolynomial.coeff_mul] at hce
+  have hce : coeff e (f * g) ≠ 0 := mem_support_iff.mp he
+  rw [coeff_mul] at hce
   obtain ⟨x, hx, hxz⟩ := Finset.exists_ne_zero_of_sum_ne_zero hce
   have h1 : φ (minDeg φ f) ≤ φ x.1 :=
-    minDeg_le φ hf (MvPolynomial.mem_support_iff.mpr (left_ne_zero_of_mul hxz))
+    minDeg_le φ hf (mem_support_iff.mpr (left_ne_zero_of_mul hxz))
   have h2 : φ (minDeg φ g) ≤ φ x.2 :=
-    minDeg_le φ hg (MvPolynomial.mem_support_iff.mpr (right_ne_zero_of_mul hxz))
+    minDeg_le φ hg (mem_support_iff.mpr (right_ne_zero_of_mul hxz))
   rw [map_add, ← Finset.HasAntidiagonal.mem_antidiagonal.mp hx, map_add]
   exact add_le_add h1 h2
 
@@ -118,7 +119,7 @@ private lemma minDeg_neg {φ : (Fin 3 →₀ ℕ) →+ Γ} (hφ : Function.Injec
     {f : A} (hf : f ≠ 0) : minDeg φ (-f) = minDeg φ f := by
   have hsupp : (-f).support = f.support := by
     ext d
-    simp [MvPolynomial.mem_support_iff]
+    simp [mem_support_iff]
   refine minDeg_eq_of hφ (neg_ne_zero.mpr hf) (hsupp ▸ minDeg_mem φ hf) ?_
   intro e he
   exact minDeg_le φ hf (hsupp ▸ he)
@@ -129,44 +130,44 @@ private lemma w_neg {φ : (Fin 3 →₀ ℕ) →+ Γ} (hφ : Function.Injective 
 
 private lemma lc_neg {φ : (Fin 3 →₀ ℕ) →+ Γ} (hφ : Function.Injective φ)
     {f : A} (hf : f ≠ 0) : lc φ (-f) = -lc φ f := by
-  simp only [lc, minDeg_neg hφ hf, MvPolynomial.coeff_neg]
+  simp only [lc, minDeg_neg hφ hf, coeff_neg]
 
 private lemma w_add_ge (φ : (Fin 3 →₀ ℕ) →+ Γ) {f g : A} (hf : f ≠ 0) (hg : g ≠ 0)
     (hfg : f + g ≠ 0) : min (w φ f) (w φ g) ≤ w φ (f + g) := by
   have hmem : minDeg φ (f + g) ∈ (f + g).support := minDeg_mem φ hfg
-  have hcoeff : MvPolynomial.coeff (minDeg φ (f + g)) f +
-      MvPolynomial.coeff (minDeg φ (f + g)) g ≠ 0 := by
-    rw [← MvPolynomial.coeff_add]
-    exact MvPolynomial.mem_support_iff.mp hmem
-  by_cases h1 : MvPolynomial.coeff (minDeg φ (f + g)) f ≠ 0
-  · exact le_trans (min_le_left _ _) (minDeg_le φ hf (MvPolynomial.mem_support_iff.mpr h1))
+  have hcoeff : coeff (minDeg φ (f + g)) f +
+      coeff (minDeg φ (f + g)) g ≠ 0 := by
+    rw [← coeff_add]
+    exact mem_support_iff.mp hmem
+  by_cases h1 : coeff (minDeg φ (f + g)) f ≠ 0
+  · exact le_trans (min_le_left _ _) (minDeg_le φ hf (mem_support_iff.mpr h1))
   · push Not at h1
     rw [h1, zero_add] at hcoeff
-    exact le_trans (min_le_right _ _) (minDeg_le φ hg (MvPolynomial.mem_support_iff.mpr hcoeff))
+    exact le_trans (min_le_right _ _) (minDeg_le φ hg (mem_support_iff.mpr hcoeff))
 
 private lemma minDeg_add_of_lt {φ : (Fin 3 →₀ ℕ) →+ Γ} (hφ : Function.Injective φ)
     {f g : A} (hf : f ≠ 0) (hg : g ≠ 0) (hlt : w φ f < w φ g) :
     f + g ≠ 0 ∧ minDeg φ (f + g) = minDeg φ f ∧ lc φ (f + g) = lc φ f := by
-  have hg0 : MvPolynomial.coeff (minDeg φ f) g = 0 := by
+  have hg0 : coeff (minDeg φ f) g = 0 := by
     by_contra hne
-    have hle := minDeg_le φ hg (MvPolynomial.mem_support_iff.mpr hne)
+    have hle := minDeg_le φ hg (mem_support_iff.mpr hne)
     exact not_lt_of_ge hle hlt
-  have hcoeff : MvPolynomial.coeff (minDeg φ f) (f + g) = lc φ f := by
-    rw [MvPolynomial.coeff_add, hg0, add_zero]; rfl
+  have hcoeff : coeff (minDeg φ f) (f + g) = lc φ f := by
+    rw [coeff_add, hg0, add_zero]; rfl
   have hmem : minDeg φ f ∈ (f + g).support := by
-    rw [MvPolynomial.mem_support_iff, hcoeff]
+    rw [mem_support_iff, hcoeff]
     exact lc_ne_zero φ hf
-  have hfg : f + g ≠ 0 := MvPolynomial.support_nonempty.mp ⟨minDeg φ f, hmem⟩
+  have hfg : f + g ≠ 0 := support_nonempty.mp ⟨minDeg φ f, hmem⟩
   have hmd : minDeg φ (f + g) = minDeg φ f := by
     refine minDeg_eq_of hφ hfg hmem ?_
     intro e he
-    have hce : MvPolynomial.coeff e f + MvPolynomial.coeff e g ≠ 0 := by
-      rw [← MvPolynomial.coeff_add]; exact MvPolynomial.mem_support_iff.mp he
-    by_cases h1 : MvPolynomial.coeff e f ≠ 0
-    · exact minDeg_le φ hf (MvPolynomial.mem_support_iff.mpr h1)
+    have hce : coeff e f + coeff e g ≠ 0 := by
+      rw [← coeff_add]; exact mem_support_iff.mp he
+    by_cases h1 : coeff e f ≠ 0
+    · exact minDeg_le φ hf (mem_support_iff.mpr h1)
     · push Not at h1
       rw [h1, zero_add] at hce
-      exact le_of_lt (lt_of_lt_of_le hlt (minDeg_le φ hg (MvPolynomial.mem_support_iff.mpr hce)))
+      exact le_of_lt (lt_of_lt_of_le hlt (minDeg_le φ hg (mem_support_iff.mpr hce)))
   refine ⟨hfg, hmd, ?_⟩
   simp only [lc, hmd, hcoeff]
 
@@ -175,23 +176,23 @@ private lemma add_of_w_eq {φ : (Fin 3 →₀ ℕ) →+ Γ} (hφ : Function.Inje
     (lc φ f + lc φ g ≠ 0 → w φ (f + g) = w φ f ∧ lc φ (f + g) = lc φ f + lc φ g) ∧
     (lc φ f + lc φ g = 0 → w φ f < w φ (f + g)) := by
   have hd : minDeg φ g = minDeg φ f := hφ heq.symm
-  have hcoeff : MvPolynomial.coeff (minDeg φ f) (f + g) = lc φ f + lc φ g := by
-    rw [MvPolynomial.coeff_add]; simp only [lc, hd]
+  have hcoeff : coeff (minDeg φ f) (f + g) = lc φ f + lc φ g := by
+    rw [coeff_add]; simp only [lc, hd]
   constructor
   · intro hnz
     have hmem : minDeg φ f ∈ (f + g).support := by
-      rw [MvPolynomial.mem_support_iff, hcoeff]; exact hnz
+      rw [mem_support_iff, hcoeff]; exact hnz
     have hmd : minDeg φ (f + g) = minDeg φ f := by
       refine minDeg_eq_of hφ hfg hmem ?_
       intro e he
-      have hce : MvPolynomial.coeff e f + MvPolynomial.coeff e g ≠ 0 := by
-        rw [← MvPolynomial.coeff_add]; exact MvPolynomial.mem_support_iff.mp he
-      by_cases h1 : MvPolynomial.coeff e f ≠ 0
-      · exact minDeg_le φ hf (MvPolynomial.mem_support_iff.mpr h1)
+      have hce : coeff e f + coeff e g ≠ 0 := by
+        rw [← coeff_add]; exact mem_support_iff.mp he
+      by_cases h1 : coeff e f ≠ 0
+      · exact minDeg_le φ hf (mem_support_iff.mpr h1)
       · push Not at h1
         rw [h1, zero_add] at hce
         rw [← hd]
-        exact minDeg_le φ hg (MvPolynomial.mem_support_iff.mpr hce)
+        exact minDeg_le φ hg (mem_support_iff.mpr hce)
     exact ⟨by simp [w, hmd], by simp [lc, hmd, hcoeff]⟩
   · intro hz
     have hle : w φ f ≤ w φ (f + g) := by
@@ -206,16 +207,16 @@ private lemma add_of_w_eq {φ : (Fin 3 →₀ ℕ) →+ Γ} (hφ : Function.Inje
 
 private lemma minDeg_C {φ : (Fin 3 →₀ ℕ) →+ Γ} (hφ : Function.Injective φ)
     {q : ℚ} (hq : q ≠ 0) :
-    minDeg φ (MvPolynomial.C q : A) = 0 ∧ w φ (MvPolynomial.C q : A) = 0 ∧
-    lc φ (MvPolynomial.C q : A) = q := by
-  have hC : (MvPolynomial.C q : A) ≠ 0 := by
-    intro h; exact hq (MvPolynomial.C_eq_zero.mp h)
-  have hmem : (0 : Fin 3 →₀ ℕ) ∈ (MvPolynomial.C q : A).support := by
-    rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_C]; simp [hq]
-  have hmd : minDeg φ (MvPolynomial.C q : A) = 0 := by
+    minDeg φ (C q : A) = 0 ∧ w φ (C q : A) = 0 ∧
+    lc φ (C q : A) = q := by
+  have hC : (C q : A) ≠ 0 := by
+    intro h; exact hq (C_eq_zero.mp h)
+  have hmem : (0 : Fin 3 →₀ ℕ) ∈ (C q : A).support := by
+    rw [mem_support_iff, coeff_C]; simp [hq]
+  have hmd : minDeg φ (C q : A) = 0 := by
     refine minDeg_eq_of hφ hC hmem ?_
     intro e he
-    rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_C] at he
+    rw [mem_support_iff, coeff_C] at he
     split_ifs at he with h0
     · rw [← h0]
     · exact (he rfl).elim
@@ -224,31 +225,31 @@ private lemma minDeg_C {φ : (Fin 3 →₀ ℕ) →+ Γ} (hφ : Function.Injecti
   · simp [lc, hmd]
 
 private lemma minDeg_X {φ : (Fin 3 →₀ ℕ) →+ Γ} (hφ : Function.Injective φ) (i : Fin 3) :
-    minDeg φ (MvPolynomial.X i : A) = Finsupp.single i 1 ∧
-    w φ (MvPolynomial.X i : A) = φ (Finsupp.single i 1) ∧
-    lc φ (MvPolynomial.X i : A) = 1 := by
-  have hX : (MvPolynomial.X i : A) ≠ 0 := MvPolynomial.X_ne_zero i
-  have hmem : Finsupp.single i 1 ∈ (MvPolynomial.X i : A).support := by
-    rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_X]; simp
-  have hmd : minDeg φ (MvPolynomial.X i : A) = Finsupp.single i 1 := by
+    minDeg φ (X i : A) = Finsupp.single i 1 ∧
+    w φ (X i : A) = φ (Finsupp.single i 1) ∧
+    lc φ (X i : A) = 1 := by
+  have hX : (X i : A) ≠ 0 := X_ne_zero i
+  have hmem : Finsupp.single i 1 ∈ (X i : A).support := by
+    rw [mem_support_iff, coeff_X]; simp
+  have hmd : minDeg φ (X i : A) = Finsupp.single i 1 := by
     refine minDeg_eq_of hφ hX hmem ?_
     intro e he
-    rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_X] at he
+    rw [mem_support_iff, coeff_X] at he
     split_ifs at he with h0
     · rw [← h0]
     · exact (he rfl).elim
   refine ⟨hmd, ?_, ?_⟩
   · simp [w, hmd]
-  · simp [lc, hmd, MvPolynomial.coeff_X]
+  · simp [lc, hmd, coeff_X]
 
 private lemma w_X_add_C {φ : (Fin 3 →₀ ℕ) →+ Γ} (hφ : Function.Injective φ)
     (i : Fin 3) {q : ℚ} (hq : q ≠ 0) (hpos : 0 < φ (Finsupp.single i 1)) :
-    (MvPolynomial.X i + MvPolynomial.C q : A) ≠ 0 ∧
-    w φ (MvPolynomial.X i + MvPolynomial.C q : A) = 0 ∧
-    lc φ (MvPolynomial.X i + MvPolynomial.C q : A) = q := by
-  have hC : (MvPolynomial.C q : A) ≠ 0 := fun h => hq (MvPolynomial.C_eq_zero.mp h)
-  have hX : (MvPolynomial.X i : A) ≠ 0 := MvPolynomial.X_ne_zero i
-  have hlt : w φ (MvPolynomial.C q : A) < w φ (MvPolynomial.X i : A) := by
+    (X i + C q : A) ≠ 0 ∧
+    w φ (X i + C q : A) = 0 ∧
+    lc φ (X i + C q : A) = q := by
+  have hC : (C q : A) ≠ 0 := fun h => hq (C_eq_zero.mp h)
+  have hX : (X i : A) ≠ 0 := X_ne_zero i
+  have hlt : w φ (C q : A) < w φ (X i : A) := by
     rw [(minDeg_C hφ hq).2.1, (minDeg_X hφ i).2.1]; exact hpos
   obtain ⟨hne, hmd, hlc⟩ := minDeg_add_of_lt hφ hC hX hlt
   rw [add_comm] at hne hmd hlc
@@ -451,10 +452,10 @@ private lemma res_one {φ : (Fin 3 →₀ ℕ) →+ Γ} (hφ : Function.Injectiv
   simp [hw1, hlc1]
 
 private lemma res_algebraMap_C {φ : (Fin 3 →₀ ℕ) →+ Γ} (hφ : Function.Injective φ) (q : ℚ) :
-    res φ (algebraMap A K (MvPolynomial.C q)) = q := by
+    res φ (algebraMap A K (C q)) = q := by
   by_cases hq : q = 0
   · subst hq; simp [res_zero]
-  · have hC : (MvPolynomial.C q : A) ≠ 0 := fun h => hq (MvPolynomial.C_eq_zero.mp h)
+  · have hC : (C q : A) ≠ 0 := fun h => hq (C_eq_zero.mp h)
     rw [res_algebraMap hφ hC, (minDeg_C hφ hq).2.1, if_pos rfl, (minDeg_C hφ hq).2.2]
 
 private lemma res_eq_zero_iff {φ : (Fin 3 →₀ ℕ) →+ Γ} (hφ : Function.Injective φ)
@@ -672,13 +673,13 @@ private lemma φ₂_nonneg (d : Fin 3 →₀ ℕ) : 0 ≤ φ₂ d := by
   · left; omega
 
 private def τ : A →+* A :=
-  MvPolynomial.eval₂Hom MvPolynomial.C (fun i => MvPolynomial.X i + 1)
+  eval₂Hom C (fun i => X i + 1)
 
 private def τInv : A →+* A :=
-  MvPolynomial.eval₂Hom MvPolynomial.C (fun i => MvPolynomial.X i - 1)
+  eval₂Hom C (fun i => X i - 1)
 
 private lemma τInv_comp_τ : τInv.comp τ = RingHom.id A := by
-  apply MvPolynomial.ringHom_ext
+  apply ringHom_ext
   · intro q; simp [τ, τInv]
   · intro i; simp [τ, τInv]
 
@@ -793,6 +794,12 @@ private def Ssub : Subring K where
 
 abbrev S : Type := ↥Ssub
 
+private lemma coe_ne {s : S} (h : s ≠ 0) : s.1 ≠ 0 := Subtype.coe_ne_coe.mpr h
+
+private lemma v₁_nn {s : S} (h : s ≠ 0) : 0 ≤ v₁ s.1 := s.2.1.resolve_left (coe_ne h)
+
+private lemma v₂_nn {s : S} (h : s ≠ 0) : 0 ≤ v₂ s.1 := s.2.2.resolve_left (coe_ne h)
+
 private lemma π₁_mem_S (s : S) : τK s.1 = 0 ∨ 0 ≤ val φ₁ (τK s.1) := by
   rcases s.2.1 with h | h
   · left; simp [h]
@@ -843,30 +850,30 @@ private def ofA (f : A) : S :=
         rw [v₂, val_algebraMap φ₂_injective hf]
         exact φ₂_nonneg _⟩
 
-private def xS : S := ofA (MvPolynomial.X 0)
-private def yS : S := ofA (MvPolynomial.X 1)
-private def zS : S := ofA (MvPolynomial.X 2)
-private def XS : S := ofA (MvPolynomial.X 0 - 1)
-private def YS : S := ofA (MvPolynomial.X 1 - 1)
+private def xS : S := ofA (X 0)
+private def yS : S := ofA (X 1)
+private def zS : S := ofA (X 2)
+private def XS : S := ofA (X 0 - 1)
+private def YS : S := ofA (X 1 - 1)
 
 private lemma xS_ne_zero : xS.1 ≠ 0 :=
-  (map_ne_zero_iff _ (IsFractionRing.injective A K)).mpr (MvPolynomial.X_ne_zero 0)
+  (map_ne_zero_iff _ (IsFractionRing.injective A K)).mpr (X_ne_zero 0)
 
 private lemma yS_ne_zero : yS.1 ≠ 0 :=
-  (map_ne_zero_iff _ (IsFractionRing.injective A K)).mpr (MvPolynomial.X_ne_zero 1)
+  (map_ne_zero_iff _ (IsFractionRing.injective A K)).mpr (X_ne_zero 1)
 
 private lemma zS_ne_zero : zS.1 ≠ 0 :=
-  (map_ne_zero_iff _ (IsFractionRing.injective A K)).mpr (MvPolynomial.X_ne_zero 2)
+  (map_ne_zero_iff _ (IsFractionRing.injective A K)).mpr (X_ne_zero 2)
 
 private lemma XS_ne_zero : XS.1 ≠ 0 := by
-  have h : (MvPolynomial.X 0 - 1 : A) ≠ 0 := by
+  have h : (X 0 - 1 : A) ≠ 0 := by
     have h0 := (w_X_add_C φ₂_injective 0 (q := -1) (by norm_num) (by
       rw [Prod.Lex.lt_iff]; left; simp [φ₂])).1
     simpa [sub_eq_add_neg] using h0
   exact (map_ne_zero_iff _ (IsFractionRing.injective A K)).mpr h
 
 private lemma YS_ne_zero : YS.1 ≠ 0 := by
-  have h : (MvPolynomial.X 1 - 1 : A) ≠ 0 := by
+  have h : (X 1 - 1 : A) ≠ 0 := by
     have h0 := (w_X_add_C φ₂_injective 1 (q := -1) (by norm_num) (by
       rw [Prod.Lex.lt_iff]; right; refine ⟨by simp [φ₂], ?_⟩
       rw [Prod.Lex.lt_iff]; left; simp [φ₂])).1
@@ -874,29 +881,20 @@ private lemma YS_ne_zero : YS.1 ≠ 0 := by
   exact (map_ne_zero_iff _ (IsFractionRing.injective A K)).mpr h
 
 private lemma v₁_xS : v₁ xS.1 = 0 := by
-  change val φ₁ (τK (algebraMap A K (MvPolynomial.X 0))) = 0
+  change val φ₁ (τK (algebraMap A K (X 0))) = 0
   rw [τK_algebraMap]
-  have hτ : τ (MvPolynomial.X 0) = MvPolynomial.X 0 + MvPolynomial.C 1 := by simp [τ]
+  have hτ : τ (X 0) = X 0 + C 1 := by simp [τ]
   rw [hτ]
   have hpos : (0 : Γ₁) < φ₁ (Finsupp.single 0 1) := by
     rw [Prod.Lex.lt_iff]; left; simp [φ₁]
   have hw := w_X_add_C φ₁_injective 0 (one_ne_zero : (1 : ℚ) ≠ 0) hpos
   rw [val_algebraMap φ₁_injective hw.1, hw.2.1]
 
-private lemma v₁_yS : v₁ yS.1 = 0 := by
-  change val φ₁ (τK (algebraMap A K (MvPolynomial.X 1))) = 0
-  rw [τK_algebraMap]
-  have hτ : τ (MvPolynomial.X 1) = MvPolynomial.X 1 + MvPolynomial.C 1 := by simp [τ]
-  rw [hτ]
-  have hpos : (0 : Γ₁) < φ₁ (Finsupp.single 1 1) := by
-    rw [Prod.Lex.lt_iff]; right; simp [φ₁]
-  have hw := w_X_add_C φ₁_injective 1 (one_ne_zero : (1 : ℚ) ≠ 0) hpos
-  rw [val_algebraMap φ₁_injective hw.1, hw.2.1]
 
 private lemma v₁_zS : v₁ zS.1 = 0 := by
-  change val φ₁ (τK (algebraMap A K (MvPolynomial.X 2))) = 0
+  change val φ₁ (τK (algebraMap A K (X 2))) = 0
   rw [τK_algebraMap]
-  have hτ : τ (MvPolynomial.X 2) = MvPolynomial.X 2 + MvPolynomial.C 1 := by simp [τ]
+  have hτ : τ (X 2) = X 2 + C 1 := by simp [τ]
   rw [hτ]
   have hpos : (0 : Γ₁) < φ₁ (Finsupp.single 2 1) := by
     rw [Prod.Lex.lt_iff]; right; simp [φ₁]
@@ -904,9 +902,9 @@ private lemma v₁_zS : v₁ zS.1 = 0 := by
   rw [val_algebraMap φ₁_injective hw.1, hw.2.1]
 
 private lemma π₁_xS : π₁ xS.1 = 1 := by
-  change res φ₁ (τK (algebraMap A K (MvPolynomial.X 0))) = 1
+  change res φ₁ (τK (algebraMap A K (X 0))) = 1
   rw [τK_algebraMap]
-  have hτ : τ (MvPolynomial.X 0) = MvPolynomial.X 0 + MvPolynomial.C 1 := by simp [τ]
+  have hτ : τ (X 0) = X 0 + C 1 := by simp [τ]
   rw [hτ]
   have hpos : (0 : Γ₁) < φ₁ (Finsupp.single 0 1) := by
     rw [Prod.Lex.lt_iff]; left; simp [φ₁]
@@ -914,32 +912,32 @@ private lemma π₁_xS : π₁ xS.1 = 1 := by
   rw [res_algebraMap φ₁_injective hw.1, hw.2.1, if_pos rfl, hw.2.2]
 
 private lemma v₁_XS : v₁ XS.1 = toLex ((1 : ℤ), (0 : ℝ)) := by
-  change val φ₁ (τK (algebraMap A K (MvPolynomial.X 0 - 1))) = _
+  change val φ₁ (τK (algebraMap A K (X 0 - 1))) = _
   rw [τK_algebraMap]
-  have hτ : τ (MvPolynomial.X 0 - 1) = MvPolynomial.X 0 := by simp [τ]
-  rw [hτ, val_algebraMap φ₁_injective (MvPolynomial.X_ne_zero 0), (minDeg_X φ₁_injective 0).2.1]
+  have hτ : τ (X 0 - 1) = X 0 := by simp [τ]
+  rw [hτ, val_algebraMap φ₁_injective (X_ne_zero 0), (minDeg_X φ₁_injective 0).2.1]
   simp [φ₁]
 
 private lemma v₁_YS : v₁ YS.1 = toLex ((0 : ℤ), (1 : ℝ)) := by
-  change val φ₁ (τK (algebraMap A K (MvPolynomial.X 1 - 1))) = _
+  change val φ₁ (τK (algebraMap A K (X 1 - 1))) = _
   rw [τK_algebraMap]
-  have hτ : τ (MvPolynomial.X 1 - 1) = MvPolynomial.X 1 := by simp [τ]
-  rw [hτ, val_algebraMap φ₁_injective (MvPolynomial.X_ne_zero 1), (minDeg_X φ₁_injective 1).2.1]
+  have hτ : τ (X 1 - 1) = X 1 := by simp [τ]
+  rw [hτ, val_algebraMap φ₁_injective (X_ne_zero 1), (minDeg_X φ₁_injective 1).2.1]
   simp [φ₁]
 
 private lemma v₂_xS : v₂ xS.1 = toLex ((1 : ℤ), toLex ((0 : ℤ), (0 : ℤ))) := by
-  change val φ₂ (algebraMap A K (MvPolynomial.X 0)) = _
-  rw [val_algebraMap φ₂_injective (MvPolynomial.X_ne_zero 0), (minDeg_X φ₂_injective 0).2.1]
+  change val φ₂ (algebraMap A K (X 0)) = _
+  rw [val_algebraMap φ₂_injective (X_ne_zero 0), (minDeg_X φ₂_injective 0).2.1]
   simp [φ₂]
 
 private lemma v₂_yS : v₂ yS.1 = toLex ((0 : ℤ), toLex ((1 : ℤ), (0 : ℤ))) := by
-  change val φ₂ (algebraMap A K (MvPolynomial.X 1)) = _
-  rw [val_algebraMap φ₂_injective (MvPolynomial.X_ne_zero 1), (minDeg_X φ₂_injective 1).2.1]
+  change val φ₂ (algebraMap A K (X 1)) = _
+  rw [val_algebraMap φ₂_injective (X_ne_zero 1), (minDeg_X φ₂_injective 1).2.1]
   simp [φ₂]
 
 private lemma v₂_zS : v₂ zS.1 = toLex ((0 : ℤ), toLex ((0 : ℤ), (1 : ℤ))) := by
-  change val φ₂ (algebraMap A K (MvPolynomial.X 2)) = _
-  rw [val_algebraMap φ₂_injective (MvPolynomial.X_ne_zero 2), (minDeg_X φ₂_injective 2).2.1]
+  change val φ₂ (algebraMap A K (X 2)) = _
+  rw [val_algebraMap φ₂_injective (X_ne_zero 2), (minDeg_X φ₂_injective 2).2.1]
   simp [φ₂]
 
 private lemma π₂_xS : π₂ xS.1 = 0 := by
@@ -949,8 +947,8 @@ private lemma π₂_xS : π₂ xS.1 = 0 := by
   rw [v₂_xS, Prod.Lex.lt_iff]; left; norm_num
 
 private lemma v₂_XS : v₂ XS.1 = 0 := by
-  change val φ₂ (algebraMap A K (MvPolynomial.X 0 - 1)) = 0
-  have heq : (MvPolynomial.X 0 - 1 : A) = MvPolynomial.X 0 + MvPolynomial.C (-1) := by
+  change val φ₂ (algebraMap A K (X 0 - 1)) = 0
+  have heq : (X 0 - 1 : A) = X 0 + C (-1) := by
     simp [sub_eq_add_neg]
   rw [heq]
   have hpos : (0 : Γ₂) < φ₂ (Finsupp.single 0 1) := by
@@ -959,8 +957,8 @@ private lemma v₂_XS : v₂ XS.1 = 0 := by
   rw [val_algebraMap φ₂_injective hw.1, hw.2.1]
 
 private lemma v₂_YS : v₂ YS.1 = 0 := by
-  change val φ₂ (algebraMap A K (MvPolynomial.X 1 - 1)) = 0
-  have heq : (MvPolynomial.X 1 - 1 : A) = MvPolynomial.X 1 + MvPolynomial.C (-1) := by
+  change val φ₂ (algebraMap A K (X 1 - 1)) = 0
+  have heq : (X 1 - 1 : A) = X 1 + C (-1) := by
     simp [sub_eq_add_neg]
   rw [heq]
   have hpos : (0 : Γ₂) < φ₂ (Finsupp.single 1 1) := by
@@ -972,20 +970,20 @@ private lemma v₂_YS : v₂ YS.1 = 0 := by
 /-! ### 3. `Module.Finite R S` -/
 
 private def ofQ (q : ℚ) : R :=
-  ⟨ofA (MvPolynomial.C q), by
-    change π₁ (algebraMap A K (MvPolynomial.C q)) = π₂ (algebraMap A K (MvPolynomial.C q))
+  ⟨ofA (C q), by
+    change π₁ (algebraMap A K (C q)) = π₂ (algebraMap A K (C q))
     rw [π₁, π₂, τK_algebraMap]
-    have hτ : τ (MvPolynomial.C q) = MvPolynomial.C q := by simp [τ]
+    have hτ : τ (C q) = C q := by simp [τ]
     rw [hτ, res_algebraMap_C φ₁_injective, res_algebraMap_C φ₂_injective]⟩
 
 private lemma π₁_ofQ (q : ℚ) : π₁ (ofQ q).1.1 = q := by
-  change res φ₁ (τK (algebraMap A K (MvPolynomial.C q))) = q
+  change res φ₁ (τK (algebraMap A K (C q))) = q
   rw [τK_algebraMap]
-  have hτ : τ (MvPolynomial.C q) = MvPolynomial.C q := by simp [τ]
+  have hτ : τ (C q) = C q := by simp [τ]
   rw [hτ, res_algebraMap_C φ₁_injective]
 
 private lemma π₂_ofQ (q : ℚ) : π₂ (ofQ q).1.1 = q := by
-  change res φ₂ (algebraMap A K (MvPolynomial.C q)) = q
+  change res φ₂ (algebraMap A K (C q)) = q
   exact res_algebraMap_C φ₂_injective q
 
 private lemma finite_R_S : Module.Finite R S := by
@@ -1059,8 +1057,8 @@ private def Q₁ : Ideal S where
     right
     have ha' : 0 < (ofLex (v₁ a.1)).1 := ha.resolve_left ha0
     have hb' : 0 < (ofLex (v₁ b.1)).1 := hb.resolve_left hb0
-    have hge := v₁_add_ge (Subtype.coe_ne_coe.mpr ha0) (Subtype.coe_ne_coe.mpr hb0)
-      (Subtype.coe_ne_coe.mpr hab0)
+    have hge := v₁_add_ge (coe_ne ha0) (coe_ne hb0)
+      (coe_ne hab0)
     have hmin : 0 < (ofLex (min (v₁ a.1) (v₁ b.1))).1 := by
       rcases le_total (v₁ a.1) (v₁ b.1) with h | h
       · rwa [min_eq_left h]
@@ -1076,9 +1074,9 @@ private def Q₁ : Ideal S where
     · subst ha0; simp
     right
     have hmul : v₁ (r * a).1 = v₁ r.1 + v₁ a.1 :=
-      v₁_mul (Subtype.coe_ne_coe.mpr hr0) (Subtype.coe_ne_coe.mpr ha0)
-    rw [hmul, lex1_add_pos_of_nonneg (r.2.1.resolve_left (Subtype.coe_ne_coe.mpr hr0))
-      (a.2.1.resolve_left (Subtype.coe_ne_coe.mpr ha0))]
+      v₁_mul (coe_ne hr0) (coe_ne ha0)
+    rw [hmul, lex1_add_pos_of_nonneg (v₁_nn hr0)
+      (v₁_nn ha0)]
     exact Or.inr (ha.resolve_left ha0)
 
 private lemma Q₁_isPrime : Q₁.IsPrime := by
@@ -1097,9 +1095,9 @@ private lemma Q₁_isPrime : Q₁.IsPrime := by
     have hab0 : a * b ≠ 0 := mul_ne_zero ha0 hb0
     have hpos : 0 < (ofLex (v₁ (a * b).1)).1 := hab.resolve_left hab0
     rw [show (a * b).1 = a.1 * b.1 from rfl,
-        v₁_mul (Subtype.coe_ne_coe.mpr ha0) (Subtype.coe_ne_coe.mpr hb0),
-        lex1_add_pos_of_nonneg (a.2.1.resolve_left (Subtype.coe_ne_coe.mpr ha0))
-          (b.2.1.resolve_left (Subtype.coe_ne_coe.mpr hb0))] at hpos
+        v₁_mul (coe_ne ha0) (coe_ne hb0),
+        lex1_add_pos_of_nonneg (v₁_nn ha0)
+          (v₁_nn hb0)] at hpos
     exact hpos.imp Or.inr Or.inr
 
 private def M₁ : Ideal S where
@@ -1114,8 +1112,8 @@ private def M₁ : Ideal S where
     · exact Or.inl hab0
     right
     exact lt_of_lt_of_le (lt_min (ha.resolve_left ha0) (hb.resolve_left hb0))
-      (v₁_add_ge (Subtype.coe_ne_coe.mpr ha0) (Subtype.coe_ne_coe.mpr hb0)
-        (Subtype.coe_ne_coe.mpr hab0))
+      (v₁_add_ge (coe_ne ha0) (coe_ne hb0)
+        (coe_ne hab0))
   smul_mem' r {a} ha := by
     rw [smul_eq_mul]
     by_cases hr0 : r = 0
@@ -1124,8 +1122,8 @@ private def M₁ : Ideal S where
     · subst ha0; simp
     right
     rw [show (r * a).1 = r.1 * a.1 from rfl,
-        v₁_mul (Subtype.coe_ne_coe.mpr hr0) (Subtype.coe_ne_coe.mpr ha0)]
-    exact add_pos_of_nonneg_of_pos (r.2.1.resolve_left (Subtype.coe_ne_coe.mpr hr0))
+        v₁_mul (coe_ne hr0) (coe_ne ha0)]
+    exact add_pos_of_nonneg_of_pos (v₁_nn hr0)
       (ha.resolve_left ha0)
 
 private lemma M₁_isPrime : M₁.IsPrime := by
@@ -1143,8 +1141,8 @@ private lemma M₁_isPrime : M₁.IsPrime := by
     · right; exact Or.inl hb0
     have hpos : 0 < v₁ (a * b).1 := hab.resolve_left (mul_ne_zero ha0 hb0)
     rw [show (a * b).1 = a.1 * b.1 from rfl,
-        v₁_mul (Subtype.coe_ne_coe.mpr ha0) (Subtype.coe_ne_coe.mpr hb0)] at hpos
-    rcases eq_or_lt_of_le (a.2.1.resolve_left (Subtype.coe_ne_coe.mpr ha0)) with ha | ha
+        v₁_mul (coe_ne ha0) (coe_ne hb0)] at hpos
+    rcases eq_or_lt_of_le (v₁_nn ha0) with ha | ha
     · right; right; rwa [← ha, zero_add] at hpos
     · left; right; exact ha
 
@@ -1161,8 +1159,8 @@ private def P₁ : Ideal S where
     right
     have ha' : 0 < (ofLex (v₂ a.1)).1 := ha.resolve_left ha0
     have hb' : 0 < (ofLex (v₂ b.1)).1 := hb.resolve_left hb0
-    have hge := v₂_add_ge (Subtype.coe_ne_coe.mpr ha0)
-      (Subtype.coe_ne_coe.mpr hb0) (Subtype.coe_ne_coe.mpr hab0)
+    have hge := v₂_add_ge (coe_ne ha0)
+      (coe_ne hb0) (coe_ne hab0)
     have hmin : 0 < (ofLex (min (v₂ a.1) (v₂ b.1))).1 := by
       rcases le_total (v₂ a.1) (v₂ b.1) with h | h
       · rwa [min_eq_left h]
@@ -1178,9 +1176,9 @@ private def P₁ : Ideal S where
     · subst ha0; simp
     right
     have hmul : v₂ (r * a).1 = v₂ r.1 + v₂ a.1 :=
-      v₂_mul (Subtype.coe_ne_coe.mpr hr0) (Subtype.coe_ne_coe.mpr ha0)
-    rw [hmul, lex2_add_pos_of_nonneg (r.2.2.resolve_left (Subtype.coe_ne_coe.mpr hr0))
-      (a.2.2.resolve_left (Subtype.coe_ne_coe.mpr ha0))]
+      v₂_mul (coe_ne hr0) (coe_ne ha0)
+    rw [hmul, lex2_add_pos_of_nonneg (v₂_nn hr0)
+      (v₂_nn ha0)]
     exact Or.inr (ha.resolve_left ha0)
 
 private lemma P₁_isPrime : P₁.IsPrime := by
@@ -1198,9 +1196,9 @@ private lemma P₁_isPrime : P₁.IsPrime := by
     · right; exact Or.inl hb0
     have hpos : 0 < (ofLex (v₂ (a * b).1)).1 := hab.resolve_left (mul_ne_zero ha0 hb0)
     rw [show (a * b).1 = a.1 * b.1 from rfl,
-        v₂_mul (Subtype.coe_ne_coe.mpr ha0) (Subtype.coe_ne_coe.mpr hb0),
-        lex2_add_pos_of_nonneg (a.2.2.resolve_left (Subtype.coe_ne_coe.mpr ha0))
-          (b.2.2.resolve_left (Subtype.coe_ne_coe.mpr hb0))] at hpos
+        v₂_mul (coe_ne ha0) (coe_ne hb0),
+        lex2_add_pos_of_nonneg (v₂_nn ha0)
+          (v₂_nn hb0)] at hpos
     exact hpos.imp Or.inr Or.inr
 
 private def p2Cond (g : Γ₂) : Prop :=
@@ -1275,8 +1273,8 @@ private def P₂ : Ideal S where
       rcases le_total (v₂ a.1) (v₂ b.1) with h | h
       · rw [min_eq_left h]; exact ha.resolve_left ha0
       · rw [min_eq_right h]; exact hb.resolve_left hb0
-    exact p2Cond_mono hmin (v₂_add_ge (Subtype.coe_ne_coe.mpr ha0)
-      (Subtype.coe_ne_coe.mpr hb0) (Subtype.coe_ne_coe.mpr hab0))
+    exact p2Cond_mono hmin (v₂_add_ge (coe_ne ha0)
+      (coe_ne hb0) (coe_ne hab0))
   smul_mem' r {a} ha := by
     rw [smul_eq_mul]
     by_cases hr0 : r = 0
@@ -1285,9 +1283,9 @@ private def P₂ : Ideal S where
     · subst ha0; simp
     right
     rw [show (r * a).1 = r.1 * a.1 from rfl,
-        v₂_mul (Subtype.coe_ne_coe.mpr hr0) (Subtype.coe_ne_coe.mpr ha0),
-        p2Cond_add_iff (r.2.2.resolve_left (Subtype.coe_ne_coe.mpr hr0))
-          (a.2.2.resolve_left (Subtype.coe_ne_coe.mpr ha0))]
+        v₂_mul (coe_ne hr0) (coe_ne ha0),
+        p2Cond_add_iff (v₂_nn hr0)
+          (v₂_nn ha0)]
     exact Or.inr (ha.resolve_left ha0)
 
 private lemma P₂_isPrime : P₂.IsPrime := by
@@ -1305,9 +1303,9 @@ private lemma P₂_isPrime : P₂.IsPrime := by
     · right; exact Or.inl hb0
     have hp : p2Cond (v₂ (a * b).1) := hab.resolve_left (mul_ne_zero ha0 hb0)
     rw [show (a * b).1 = a.1 * b.1 from rfl,
-        v₂_mul (Subtype.coe_ne_coe.mpr ha0) (Subtype.coe_ne_coe.mpr hb0),
-        p2Cond_add_iff (a.2.2.resolve_left (Subtype.coe_ne_coe.mpr ha0))
-          (b.2.2.resolve_left (Subtype.coe_ne_coe.mpr hb0))] at hp
+        v₂_mul (coe_ne ha0) (coe_ne hb0),
+        p2Cond_add_iff (v₂_nn ha0)
+          (v₂_nn hb0)] at hp
     exact hp.imp Or.inr Or.inr
 
 private def M₂ : Ideal S where
@@ -1322,8 +1320,8 @@ private def M₂ : Ideal S where
     · exact Or.inl hab0
     right
     exact lt_of_lt_of_le (lt_min (ha.resolve_left ha0) (hb.resolve_left hb0))
-      (v₂_add_ge (Subtype.coe_ne_coe.mpr ha0) (Subtype.coe_ne_coe.mpr hb0)
-        (Subtype.coe_ne_coe.mpr hab0))
+      (v₂_add_ge (coe_ne ha0) (coe_ne hb0)
+        (coe_ne hab0))
   smul_mem' r {a} ha := by
     rw [smul_eq_mul]
     by_cases hr0 : r = 0
@@ -1332,29 +1330,10 @@ private def M₂ : Ideal S where
     · subst ha0; simp
     right
     rw [show (r * a).1 = r.1 * a.1 from rfl,
-        v₂_mul (Subtype.coe_ne_coe.mpr hr0) (Subtype.coe_ne_coe.mpr ha0)]
-    exact add_pos_of_nonneg_of_pos (r.2.2.resolve_left (Subtype.coe_ne_coe.mpr hr0))
+        v₂_mul (coe_ne hr0) (coe_ne ha0)]
+    exact add_pos_of_nonneg_of_pos (v₂_nn hr0)
       (ha.resolve_left ha0)
 
-private lemma M₂_isPrime : M₂.IsPrime := by
-  refine ⟨?_, ?_⟩
-  · intro htop
-    have h1 : (1 : S) ∈ M₂ := htop ▸ Submodule.mem_top
-    rcases h1 with h | h
-    · exact one_ne_zero h
-    · have hv : v₂ (1 : S).1 = 0 := val_one φ₂_injective
-      rw [hv] at h; exact lt_irrefl _ h
-  · intro a b hab
-    by_cases ha0 : a = 0
-    · left; exact Or.inl ha0
-    by_cases hb0 : b = 0
-    · right; exact Or.inl hb0
-    have hpos : 0 < v₂ (a * b).1 := hab.resolve_left (mul_ne_zero ha0 hb0)
-    rw [show (a * b).1 = a.1 * b.1 from rfl,
-        v₂_mul (Subtype.coe_ne_coe.mpr ha0) (Subtype.coe_ne_coe.mpr hb0)] at hpos
-    rcases eq_or_lt_of_le (a.2.2.resolve_left (Subtype.coe_ne_coe.mpr ha0)) with ha | ha
-    · right; right; rwa [← ha, zero_add] at hpos
-    · left; right; exact ha
 
 private lemma prime_le_M₁_or_M₂ (P : Ideal S) [hP : P.IsPrime] : P ≤ M₁ ∨ P ≤ M₂ := by
   have hsub : ∀ s ∈ P, s ∈ M₁ ∨ s ∈ M₂ := by
@@ -1363,7 +1342,7 @@ private lemma prime_le_M₁_or_M₂ (P : Ideal S) [hP : P.IsPrime] : P ≤ M₁ 
     push Not at hnot
     obtain ⟨h1, h2⟩ := hnot
     have hs0 : s ≠ 0 := fun h => h1 (Or.inl h)
-    have hsK : s.1 ≠ 0 := Subtype.coe_ne_coe.mpr hs0
+    have hsK : s.1 ≠ 0 := coe_ne hs0
     have hv1 : v₁ s.1 = 0 :=
       le_antisymm (le_of_not_gt fun h => h1 (Or.inr h)) (s.2.1.resolve_left hsK)
     have hv2 : v₂ s.1 = 0 :=
@@ -1388,8 +1367,8 @@ private lemma prime_le_M₁_or_M₂ (P : Ideal S) [hP : P.IsPrime] : P ≤ M₁ 
 
 private lemma mem_prime_of_v₁_le {P : Ideal S} [hP : P.IsPrime] (hPM : P ≤ M₁)
     {s t : S} (hs0 : s ≠ 0) (ht0 : t ≠ 0) (hle : v₁ s.1 ≤ v₁ t.1) (hsP : s ∈ P) : t ∈ P := by
-  have hsK : s.1 ≠ 0 := Subtype.coe_ne_coe.mpr hs0
-  have htK : t.1 ≠ 0 := Subtype.coe_ne_coe.mpr ht0
+  have hsK : s.1 ≠ 0 := coe_ne hs0
+  have htK : t.1 ≠ 0 := coe_ne ht0
   let N : ℕ := (1 - (ofLex (v₂ t.1 - v₂ s.1)).1).toNat
   let wS : S := xS ^ N
   have hwK : wS.1 ≠ 0 := by
@@ -1427,8 +1406,8 @@ private lemma mem_prime_of_v₁_le {P : Ideal S} [hP : P.IsPrime] (hPM : P ≤ M
 
 private lemma mem_prime_of_v₂_le {P : Ideal S} [hP : P.IsPrime] (hPM : P ≤ M₂)
     {s t : S} (hs0 : s ≠ 0) (ht0 : t ≠ 0) (hle : v₂ s.1 ≤ v₂ t.1) (hsP : s ∈ P) : t ∈ P := by
-  have hsK : s.1 ≠ 0 := Subtype.coe_ne_coe.mpr hs0
-  have htK : t.1 ≠ 0 := Subtype.coe_ne_coe.mpr ht0
+  have hsK : s.1 ≠ 0 := coe_ne hs0
+  have htK : t.1 ≠ 0 := coe_ne ht0
   let N : ℕ := (1 - (ofLex (v₁ t.1 - v₁ s.1)).1).toNat
   let wS : S := XS ^ N
   have hwK : wS.1 ≠ 0 := by
@@ -1469,7 +1448,7 @@ private lemma prime_le_M₁_cases {P : Ideal S} [hP : P.IsPrime] (hPM : P ≤ M�
   have hYS0 : YS ≠ 0 := fun h => YS_ne_zero (congrArg Subtype.val h)
   have hmem_pos1 : ∀ {s : S}, s ≠ 0 → 0 < (ofLex (v₁ s.1)).1 → (s ∈ P ↔ XS ∈ P) := by
     intro s hs0 ha
-    have hsK : s.1 ≠ 0 := Subtype.coe_ne_coe.mpr hs0
+    have hsK : s.1 ≠ 0 := coe_ne hs0
     constructor
     · intro hsP
       let k : ℕ := ((ofLex (v₁ s.1)).1 + 1).toNat
@@ -1493,7 +1472,7 @@ private lemma prime_le_M₁_cases {P : Ideal S} [hP : P.IsPrime] (hPM : P ≤ M�
   have hmem_pos2 : ∀ {s : S}, s ≠ 0 → (ofLex (v₁ s.1)).1 = 0 → 0 < (ofLex (v₁ s.1)).2 →
       (s ∈ P ↔ YS ∈ P) := by
     intro s hs0 ha hb
-    have hsK : s.1 ≠ 0 := Subtype.coe_ne_coe.mpr hs0
+    have hsK : s.1 ≠ 0 := coe_ne hs0
     constructor
     · intro hsP
       obtain ⟨m, hm⟩ := exists_nat_gt (ofLex (v₁ s.1)).2
@@ -1577,7 +1556,7 @@ private lemma prime_le_M₂_cases {P : Ideal S} [hP : P.IsPrime] (hPM : P ≤ M�
   have hz0 : zS ≠ 0 := fun h => zS_ne_zero (congrArg Subtype.val h)
   have hmem_pos1 : ∀ {s : S}, s ≠ 0 → 0 < (ofLex (v₂ s.1)).1 → (s ∈ P ↔ xS ∈ P) := by
     intro s hs0 ha
-    have hsK : s.1 ≠ 0 := Subtype.coe_ne_coe.mpr hs0
+    have hsK : s.1 ≠ 0 := coe_ne hs0
     constructor
     · intro hsP
       let k : ℕ := ((ofLex (v₂ s.1)).1 + 1).toNat
@@ -1600,7 +1579,7 @@ private lemma prime_le_M₂_cases {P : Ideal S} [hP : P.IsPrime] (hPM : P ≤ M�
   have hmem_pos2 : ∀ {s : S}, s ≠ 0 → (ofLex (v₂ s.1)).1 = 0 →
       0 < (ofLex (ofLex (v₂ s.1)).2).1 → (s ∈ P ↔ yS ∈ P) := by
     intro s hs0 ha hb
-    have hsK : s.1 ≠ 0 := Subtype.coe_ne_coe.mpr hs0
+    have hsK : s.1 ≠ 0 := coe_ne hs0
     constructor
     · intro hsP
       let k : ℕ := ((ofLex (ofLex (v₂ s.1)).2).1 + 1).toNat
@@ -1630,7 +1609,7 @@ private lemma prime_le_M₂_cases {P : Ideal S} [hP : P.IsPrime] (hPM : P ≤ M�
       (ofLex (ofLex (v₂ s.1)).2).1 = 0 → 0 < (ofLex (ofLex (v₂ s.1)).2).2 →
       (s ∈ P ↔ zS ∈ P) := by
     intro s hs0 ha hb hc
-    have hsK : s.1 ≠ 0 := Subtype.coe_ne_coe.mpr hs0
+    have hsK : s.1 ≠ 0 := coe_ne hs0
     constructor
     · intro hsP
       let k : ℕ := ((ofLex (ofLex (v₂ s.1)).2).2).toNat
@@ -1996,12 +1975,9 @@ private def e₄ : R := ⟨YS * yS, mkR_of_M₁_M₂
 
 private lemma e₁_ne_zero : e₁ ≠ 0 := fun h =>
   mul_ne_zero XS_ne_zero zS_ne_zero (congrArg (fun r : R => r.1.1) h)
-private lemma e₂_ne_zero : e₂ ≠ 0 := fun h =>
-  mul_ne_zero YS_ne_zero zS_ne_zero (congrArg (fun r : R => r.1.1) h)
+
 private lemma e₃_ne_zero : e₃ ≠ 0 := fun h =>
   mul_ne_zero YS_ne_zero xS_ne_zero (congrArg (fun r : R => r.1.1) h)
-private lemma e₄_ne_zero : e₄ ≠ 0 := fun h =>
-  mul_ne_zero YS_ne_zero yS_ne_zero (congrArg (fun r : R => r.1.1) h)
 
 private lemma e₁_mem_Q₁' : e₁ ∈ Q₁' := Q₁.mul_mem_right zS XS_mem_Q₁
 private lemma e₁_not_mem_P₂' : e₁ ∉ P₂' := fun h => by

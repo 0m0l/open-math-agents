@@ -118,45 +118,23 @@ private theorem nondistributive [CompactSpace X] (x : X) :
     ∃ a b c : MeasurableSpace C(X, ℝ),
       a ≤ borel C(X, ℝ) ∧ b ≤ borel C(X, ℝ) ∧ c ≤ borel C(X, ℝ) ∧
       a ⊓ (b ⊔ c) ≠ (a ⊓ b) ⊔ (a ⊓ c) := by
-  let P : Set C(X, ℝ) := {f | f x = 0}
-  let Q : Set C(X, ℝ) := {f | f x = 1}
-  let R := P ∪ Q
-  let a := MeasurableSpace.generateFrom {P}
-  let b := MeasurableSpace.generateFrom {Q}
-  let c := MeasurableSpace.generateFrom {R}
-  have hP : MeasurableSet[a] P := measurableSet_generateFrom (mem_singleton P)
-  have hQ : MeasurableSet[b] Q := measurableSet_generateFrom (mem_singleton Q)
-  have hR : MeasurableSet[c] R := measurableSet_generateFrom (mem_singleton R)
   let : MeasurableSpace C(X, ℝ) := borel _
-  let : BorelSpace C(X, ℝ) := ⟨rfl⟩
-  have hcont : Continuous (fun f : C(X, ℝ) => f x) := continuous_eval_const x
-  have hPB : MeasurableSet P := hcont.measurable (measurableSet_singleton (0 : ℝ))
-  have hQB : MeasurableSet Q := hcont.measurable (measurableSet_singleton (1 : ℝ))
-  refine ⟨a, b, c, generateFrom_singleton_le hPB, generateFrom_singleton_le hQB,
-    generateFrom_singleton_le (hPB.union hQB), ?_⟩
-  have hzP : ContinuousMap.const X (0 : ℝ) ∈ P := rfl
-  have hzQ : ContinuousMap.const X (0 : ℝ) ∉ Q := zero_ne_one
-  have hoP : ContinuousMap.const X (1 : ℝ) ∉ P := one_ne_zero
-  have hoQ : ContinuousMap.const X (1 : ℝ) ∈ Q := rfl
-  have htP : ContinuousMap.const X (2 : ℝ) ∉ P := by change (2 : ℝ) ≠ 0; norm_num
-  have htQ : ContinuousMap.const X (2 : ℝ) ∉ Q := by change (2 : ℝ) ≠ 1; norm_num
-  have hab : a ⊓ b = ⊥ := single_inf P Q
-    (fun e => hzQ (e ▸ hzP)) (fun e => htP (e.symm ▸ (show ContinuousMap.const X (2 : ℝ) ∈ Qᶜ from htQ)))
-  have hac : a ⊓ c = ⊥ := single_inf P R
-    (fun e => hoP (e.symm ▸ Or.inr hoQ))
-    (fun e => (show ContinuousMap.const X (0 : ℝ) ∈ Rᶜ from e ▸ hzP) (Or.inl hzP))
-  have hdiff : R \ Q = P := by
-    ext f
-    change ((f x = 0 ∨ f x = 1) ∧ ¬ f x = 1) ↔ f x = 0
-    grind
-  have hjoin : MeasurableSet[b ⊔ c] P := hdiff ▸
-    ((le_sup_right : c ≤ b ⊔ c) _ hR).diff ((le_sup_left : b ≤ b ⊔ c) _ hQ)
-  intro h
-  rw [hab, hac, sup_idem] at h
-  have hbot : MeasurableSet[⊥] P := h ▸ (measurableSet_inf.mpr ⟨hP, hjoin⟩)
-  rcases measurableSet_bot_iff.mp hbot with he | hu
-  · exact (he ▸ hzP : ContinuousMap.const X (0 : ℝ) ∈ (∅ : Set C(X, ℝ)))
-  · exact hoP (hu.symm ▸ mem_univ _)
+  have : BorelSpace C(X, ℝ) := ⟨rfl⟩
+  have hm (t : ℝ) : MeasurableSet {f : C(X, ℝ) | f x = t} :=
+    (continuous_eval_const x).measurable (measurableSet_singleton t)
+  have k (S T : Set C(X, ℝ)) (e : S = T) (t : ℝ) := congrArg (ContinuousMap.const X t ∈ ·) e
+  refine ⟨_, _, _, generateFrom_singleton_le (((hm 0).union (hm 1)).diff (hm 1)),
+    generateFrom_singleton_le (hm 1), generateFrom_singleton_le ((hm 0).union (hm 1)), fun h => ?_⟩
+  rw [single_inf, single_inf, sup_idem] at h
+  · have : MeasurableSet[⊥] (({f : C(X, ℝ) | f x = 0} ∪ {f | f x = 1}) \ {f | f x = 1}) := by
+      rw [← h]
+      refine measurableSet_inf.mpr ⟨measurableSet_generateFrom rfl,
+        .diff (@le_sup_right (MeasurableSpace _) _ _ _ _ ?_) (@le_sup_left (MeasurableSpace _) _ _ _ _ ?_)⟩ <;>
+      exact measurableSet_generateFrom rfl
+    rcases measurableSet_bot_iff.mp this with e | e
+    · simpa using k _ _ e 0
+    · simpa using k _ _ e 1
+  all_goals intro e; first | simpa using k _ _ e 0 | simpa using k _ _ e 1 | simpa using k _ _ e 2
 
 end OMA.S_mo_89744
 

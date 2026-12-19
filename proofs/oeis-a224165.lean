@@ -3,8 +3,8 @@ import Mathlib
 
 open OMA.S_oeis_a224165
 
-private lemma oddPart_val (x m : ℤ) (k : ℕ) (_hm : m ≠ 0) (hodd : ¬ 2 ∣ m.natAbs)
-    (hx : x = m * (2 : ℤ) ^ k) : oddPart x = m := by
+private lemma oddPart_val (x m : ℤ) (k : ℕ) (_hm : m ≠ 0 := by omega)
+    (hodd : ¬ 2 ∣ m.natAbs := by decide) (hx : x = m * (2 : ℤ) ^ k := by norm_num) : oddPart x = m := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hx_abs : x.natAbs = m.natAbs * 2 ^ k := by
     rw [hx, Int.natAbs_mul, Int.natAbs_pow]; rfl
@@ -42,14 +42,14 @@ private lemma oddPart_neg_ne_one {x : ℤ} (hx : x < 0) : oddPart x ≠ 1 := by
 private lemma g4_eq (y : ℤ) : g^[4] (3, y) = g^[4] (1, y) := by
   change g (g (g (g (3, y)))) = g (g (g (g (1, y))))
   simp only [g,
-    oddPart_val (3 * 3 + 1) 5 1 (by omega) (by decide) (by norm_num),
-    oddPart_val (1 - 3 * 5) (-7) 1 (by omega) (by decide) (by norm_num),
-    oddPart_val (3 * (-7) + 1) (-5) 2 (by omega) (by decide) (by norm_num),
-    oddPart_val (1 - 3 * (-5)) 1 4 (by omega) (by decide) (by norm_num),
-    oddPart_val (3 * 1 + 1) 1 2 (by omega) (by decide) (by norm_num),
-    oddPart_val (1 - 3 * 1) (-1) 1 (by omega) (by decide) (by norm_num),
-    oddPart_val (3 * (-1) + 1) (-1) 1 (by omega) (by decide) (by norm_num),
-    oddPart_val (1 - 3 * (-1)) 1 2 (by omega) (by decide) (by norm_num)]
+    oddPart_val (3 * 3 + 1) 5 1,
+    oddPart_val (1 - 3 * 5) (-7) 1,
+    oddPart_val (3 * (-7) + 1) (-5) 2,
+    oddPart_val (1 - 3 * (-5)) 1 4,
+    oddPart_val (3 * 1 + 1) 1 2,
+    oddPart_val (1 - 3 * 1) (-1) 1,
+    oddPart_val (3 * (-1) + 1) (-1) 1,
+    oddPart_val (1 - 3 * (-1)) 1 2]
 
 private lemma s3_eq_s1 : zeroSet 3 = zeroSet 1 := by
   ext n
@@ -58,10 +58,10 @@ private lemma s3_eq_s1 : zeroSet 3 = zeroSet 1 := by
     rw [g4_eq]
     change g (g (g (g (1, 1)))) = (1, 1)
     simp only [g,
-      oddPart_val (1 - 3 * 1) (-1) 1 (by omega) (by decide) (by norm_num),
-      oddPart_val (3 * 1 + 1) 1 2 (by omega) (by decide) (by norm_num),
-      oddPart_val (3 * (-1) + 1) (-1) 1 (by omega) (by decide) (by norm_num),
-      oddPart_val (1 - 3 * (-1)) 1 2 (by omega) (by decide) (by norm_num)]
+      oddPart_val (1 - 3 * 1) (-1) 1,
+      oddPart_val (3 * 1 + 1) 1 2,
+      oddPart_val (3 * (-1) + 1) (-1) 1,
+      oddPart_val (1 - 3 * (-1)) 1 2]
   refine ⟨fun ⟨hn, h3⟩ => ⟨hn, fun k => ?_⟩, fun ⟨hn, h1⟩ => ⟨hn, fun k => ?_⟩⟩
   · have hn1 : n ≠ 1 := by
       rintro rfl
@@ -72,13 +72,13 @@ private lemma s3_eq_s1 : zeroSet 3 = zeroSet 1 := by
       simp only [g]; intro h
       exact oddPart_neg_ne_one (by omega) (Prod.ext_iff.mp h).1
     · change g (g (1, 2 * (n : ℤ) - 1)) ≠ (1, 1)
-      simp only [g, oddPart_val (3 * 1 + 1) 1 2 (by omega) (by decide) (by norm_num),
-        oddPart_val (1 - 3 * 1) (-1) 1 (by omega) (by decide) (by norm_num)]
+      simp only [g, oddPart_val (3 * 1 + 1) 1 2,
+        oddPart_val (1 - 3 * 1) (-1) 1]
       intro h; have := Prod.ext_iff.mp h; omega
     · change g (g (g (1, 2 * (n : ℤ) - 1))) ≠ (1, 1)
-      simp only [g, oddPart_val (3 * 1 + 1) 1 2 (by omega) (by decide) (by norm_num),
-        oddPart_val (1 - 3 * 1) (-1) 1 (by omega) (by decide) (by norm_num),
-        oddPart_val (3 * (-1) + 1) (-1) 1 (by omega) (by decide) (by norm_num)]
+      simp only [g, oddPart_val (3 * 1 + 1) 1 2,
+        oddPart_val (1 - 3 * 1) (-1) 1,
+        oddPart_val (3 * (-1) + 1) (-1) 1]
       intro h; have := Prod.ext_iff.mp h; omega
     · change g^[k + 4] (1, 2 * (n : ℤ) - 1) ≠ (1, 1)
       rw [Function.iterate_add_apply, ← g4_eq, ← Function.iterate_add_apply]
@@ -86,43 +86,34 @@ private lemma s3_eq_s1 : zeroSet 3 = zeroSet 1 := by
   · rcases k with _ | _ | _ | _ | k
     · change (3, 2 * (n : ℤ) - 1) ≠ (1, 1); intro h; have := Prod.ext_iff.mp h; omega
     · change g (3, 2 * (n : ℤ) - 1) ≠ (1, 1)
-      simp only [g, oddPart_val (3 * 3 + 1) 5 1 (by omega) (by decide) (by norm_num)]
+      simp only [g, oddPart_val (3 * 3 + 1) 5 1]
       intro h; have := Prod.ext_iff.mp h; omega
     · change g (g (3, 2 * (n : ℤ) - 1)) ≠ (1, 1)
-      simp only [g, oddPart_val (3 * 3 + 1) 5 1 (by omega) (by decide) (by norm_num),
-        oddPart_val (1 - 3 * 5) (-7) 1 (by omega) (by decide) (by norm_num)]
+      simp only [g, oddPart_val (3 * 3 + 1) 5 1,
+        oddPart_val (1 - 3 * 5) (-7) 1]
       intro h; have := Prod.ext_iff.mp h; omega
     · change g (g (g (3, 2 * (n : ℤ) - 1))) ≠ (1, 1)
-      simp only [g, oddPart_val (3 * 3 + 1) 5 1 (by omega) (by decide) (by norm_num),
-        oddPart_val (1 - 3 * 5) (-7) 1 (by omega) (by decide) (by norm_num),
-        oddPart_val (3 * (-7) + 1) (-5) 2 (by omega) (by decide) (by norm_num)]
+      simp only [g, oddPart_val (3 * 3 + 1) 5 1,
+        oddPart_val (1 - 3 * 5) (-7) 1,
+        oddPart_val (3 * (-7) + 1) (-5) 2]
       intro h; have := Prod.ext_iff.mp h; omega
     · change g^[k + 4] (3, 2 * (n : ℤ) - 1) ≠ (1, 1)
       rw [Function.iterate_add_apply, g4_eq, ← Function.iterate_add_apply]
       exact h1 _
 
-private lemma cycle_step {z : ℤ}
-    (hz : z = -91 ∨ z = 103 ∨ z = -115 ∨ z = 65 ∨ z = -145 ∨ z = 41) :
-    oddPart (1 - 3 * z) ≠ 1 ∧
-      (oddPart (3 * oddPart (1 - 3 * z) + 1) = -91 ∨
-       oddPart (3 * oddPart (1 - 3 * z) + 1) = 103 ∨
-       oddPart (3 * oddPart (1 - 3 * z) + 1) = -115 ∨
-       oddPart (3 * oddPart (1 - 3 * z) + 1) = 65 ∨
-       oddPart (3 * oddPart (1 - 3 * z) + 1) = -145 ∨
-       oddPart (3 * oddPart (1 - 3 * z) + 1) = 41) := by
-  rcases hz with rfl | rfl | rfl | rfl | rfl | rfl
-  · simp only [oddPart_val (1 - 3 * (-91)) 137 1 (by omega) (by decide) (by norm_num),
-      oddPart_val (3 * 137 + 1) 103 2 (by omega) (by decide) (by norm_num)]; decide
-  · simp only [oddPart_val (1 - 3 * 103) (-77) 2 (by omega) (by decide) (by norm_num),
-      oddPart_val (3 * (-77) + 1) (-115) 1 (by omega) (by decide) (by norm_num)]; decide
-  · simp only [oddPart_val (1 - 3 * (-115)) 173 1 (by omega) (by decide) (by norm_num),
-      oddPart_val (3 * 173 + 1) 65 3 (by omega) (by decide) (by norm_num)]; decide
-  · simp only [oddPart_val (1 - 3 * 65) (-97) 1 (by omega) (by decide) (by norm_num),
-      oddPart_val (3 * (-97) + 1) (-145) 1 (by omega) (by decide) (by norm_num)]; decide
-  · simp only [oddPart_val (1 - 3 * (-145)) 109 2 (by omega) (by decide) (by norm_num),
-      oddPart_val (3 * 109 + 1) 41 3 (by omega) (by decide) (by norm_num)]; decide
-  · simp only [oddPart_val (1 - 3 * 41) (-61) 1 (by omega) (by decide) (by norm_num),
-      oddPart_val (3 * (-61) + 1) (-91) 1 (by omega) (by decide) (by norm_num)]; decide
+private lemma avoid_cycle (k : ℕ) : g^[k] (-61, 5) ≠ (1, 1) := by
+  have hstart : g^[3] (-61, 5) = (1, 103) := by decide +kernel
+  have hperiod : g^[12] (1, 103) = (1, 103) := by decide +kernel
+  by_cases hk : k < 3
+  · exact (show ∀ j : Fin 3, g^[j.val] (-61, 5) ≠ (1, 1) from by decide +kernel) ⟨k, hk⟩
+  obtain ⟨k, rfl⟩ : ∃ j, k = j + 3 := ⟨k - 3, by omega⟩
+  rw [Function.iterate_add_apply, hstart]
+  have hblock : g^[12 * (k / 12)] (1, 103) = (1, 103) := by
+    rw [Function.iterate_mul]
+    exact Function.iterate_fixed hperiod _
+  rw [show k = k % 12 + 12 * (k / 12) by omega, Function.iterate_add_apply, hblock]
+  exact (show ∀ j : Fin 12, g^[j.val] (1, 103) ≠ (1, 1) from by decide +kernel)
+    ⟨k % 12, Nat.mod_lt _ (by decide)⟩
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a224165.main := by
   refine ⟨?_, s3_eq_s1⟩
@@ -156,35 +147,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a224165.main := by
   have hAy : oddPart (1 - 3 * y) = -61 :=
     oddPart_val _ (-61) (2 * t + 1) (by omega) (by decide) hy_eq
   have hg1 : g (3, y) = (-61, 5) := by
-    simp only [g, hAy, oddPart_val (3 * 3 + 1) 5 1 (by omega) (by decide) (by norm_num)]
-  have hg2 : g^[2] (3, y) = (-7, -91) := by
-    change g (g (3, y)) = (-7, -91)
-    rw [hg1]
-    simp only [g, oddPart_val (1 - 3 * 5) (-7) 1 (by omega) (by decide) (by norm_num),
-      oddPart_val (3 * (-61) + 1) (-91) 1 (by omega) (by decide) (by norm_num)]
-  have hg2_snd : ∀ p : ℤ × ℤ, (g^[2] p).2 = oddPart (3 * oddPart (1 - 3 * p.2) + 1) := by
-    intro p; change (g (g p)).2 = _; simp only [g]
-  have hcyc : ∀ m : ℕ, (g^[2 * m + 2] (3, y)).2 = -91 ∨ (g^[2 * m + 2] (3, y)).2 = 103 ∨
-      (g^[2 * m + 2] (3, y)).2 = -115 ∨ (g^[2 * m + 2] (3, y)).2 = 65 ∨
-      (g^[2 * m + 2] (3, y)).2 = -145 ∨ (g^[2 * m + 2] (3, y)).2 = 41 := by
-    intro m; induction m with
-    | zero => simp [hg2]
-    | succ m ih =>
-      rw [show 2 * (m + 1) + 2 = 2 + (2 * m + 2) by omega, Function.iterate_add_apply, hg2_snd]
-      exact (cycle_step ih).2
-  rcases k with _ | _ | k
+    simp only [g, hAy, oddPart_val (3 * 3 + 1) 5 1]
+  rcases k with _ | k
   · change (3, y) ≠ (1, 1); intro h; have := Prod.ext_iff.mp h; omega
-  · change g (3, y) ≠ (1, 1); rw [hg1]; intro h; have := Prod.ext_iff.mp h; omega
-  · rcases Nat.mod_two_eq_zero_or_one k with hk | hk
-    · change g^[k + 2] (3, y) ≠ (1, 1)
-      rw [show k + 2 = 2 * (k / 2) + 2 by omega]
-      intro h
-      have h2 := (Prod.ext_iff.mp h).2
-      have hc := hcyc (k / 2)
-      omega
-    · change g^[k + 2] (3, y) ≠ (1, 1)
-      rw [show k + 2 = 1 + (2 * (k / 2) + 2) by omega, Function.iterate_add_apply]
-      change g (g^[2 * (k / 2) + 2] (3, y)) ≠ (1, 1)
-      simp only [g]
-      intro h
-      exact (cycle_step (hcyc (k / 2))).1 (Prod.ext_iff.mp h).1
+  · change g^[k + 1] (3, y) ≠ (1, 1)
+    rw [Function.iterate_add_apply, Function.iterate_one, hg1]
+    exact avoid_cycle k

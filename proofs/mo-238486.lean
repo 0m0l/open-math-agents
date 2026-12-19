@@ -114,6 +114,38 @@ private lemma part1_counterexample :
       Set.mem_univ, mul_one, ENNReal.add_halves]⟩
   let w : ℕ → Bool → ℝ := fun _ b => if b then 1 else -1
   let h : ℝ → ℝ → ℝ := fun x y => (max (-1) (min 1 x) + max (-1) (min 1 y)) / 2
+  have hU : ∀ m ≥ 2, ∀ b : Bool,
+      uStat m h (fun i : Fin m => w i.val) b = if b then 1 else -1 := by
+    intro m hm b
+    have hterm : ∀ p : Fin m × Fin m, h (w p.1.val b) (w p.2.val b) = if b then 1 else -1 := by
+      intro p
+      cases b <;> norm_num [w, h]
+    simp only [uStat]
+    rw [Finset.sum_congr rfl fun p _ => hterm p, Finset.sum_const, nsmul_eq_mul,
+      card_filter_lt]
+    have hpos : (Nat.choose m 2 : ℝ) ≠ 0 := by
+      exact_mod_cast (Nat.choose_pos hm).ne'
+    field_simp [hpos]
+  have hInt : ∀ m ≥ 2, (∫ b, uStat m h (fun i : Fin m => w i.val) b ∂P) = 0 := by
+    intro m hm
+    rw [funext (hU m hm)]
+    have hint1 : Integrable (fun b : Bool => if b then (1 : ℝ) else -1)
+        ((1 / 2 : ENNReal) • Measure.dirac true) :=
+      (integrable_dirac (by norm_num)).smul_measure (by simp)
+    have hint2 : Integrable (fun b : Bool => if b then (1 : ℝ) else -1)
+        ((1 / 2 : ENNReal) • Measure.dirac false) :=
+      (integrable_dirac (by norm_num)).smul_measure (by simp)
+    rw [show P = (1 / 2 : ENNReal) • Measure.dirac true +
+        (1 / 2 : ENNReal) • Measure.dirac false from rfl,
+      integral_add_measure hint1 hint2, integral_smul_measure, integral_smul_measure,
+      integral_dirac, integral_dirac]
+    simp
+  have hSet : ∀ m ≥ 2, {b : Bool | (1 : ℝ) ≤
+      |uStat m h (fun i : Fin m => w i.val) b - 0|} = Set.univ := by
+    intro m hm
+    ext b
+    simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true, sub_zero, hU m hm]
+    cases b <;> norm_num
   refine ⟨Bool, inferInstance, P, hP, w, h, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro _; exact Measurable.of_discrete
   · intro m σ; rfl
@@ -129,81 +161,16 @@ private lemma part1_counterexample :
     rw [show h x y = (max (-1) (min 1 x) + max (-1) (min 1 y)) / 2 from rfl, abs_div,
       abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2)]
     linarith [abs_add_le (max (-1 : ℝ) (min 1 x)) (max (-1 : ℝ) (min 1 y)), hb x, hb y]
-  · have hU_eq : ∀ m ≥ 2, ∀ b : Bool,
-        uStat m h (fun i : Fin m => w i.val) b = if b then 1 else -1 := by
-      intro m hm b
-      have hterm : ∀ p : Fin m × Fin m, h (w p.1.val b) (w p.2.val b) = if b then 1 else -1 := by
-        intro p
-        cases b <;> norm_num [w, h]
-      simp only [uStat]
-      rw [Finset.sum_congr rfl fun p _ => hterm p, Finset.sum_const, nsmul_eq_mul,
-        card_filter_lt]
-      have hpos : (Nat.choose m 2 : ℝ) ≠ 0 := by
-        exact_mod_cast (Nat.choose_pos hm).ne'
-      field_simp [hpos]
-    have hint : ∀ m ≥ 2, (∫ b, uStat m h (fun i : Fin m => w i.val) b ∂P) = 0 := by
-      intro m hm
-      have hcongr : uStat m h (fun i : Fin m => w i.val) = fun b => if b then 1 else -1 :=
-        funext (hU_eq m hm)
-      rw [hcongr]
-      have hint1 : Integrable (fun b : Bool => if b then (1 : ℝ) else -1)
-          ((1 / 2 : ENNReal) • Measure.dirac true) :=
-        (integrable_dirac (by norm_num)).smul_measure (by simp)
-      have hint2 : Integrable (fun b : Bool => if b then (1 : ℝ) else -1)
-          ((1 / 2 : ENNReal) • Measure.dirac false) :=
-        (integrable_dirac (by norm_num)).smul_measure (by simp)
-      rw [show P = (1 / 2 : ENNReal) • Measure.dirac true +
-          (1 / 2 : ENNReal) • Measure.dirac false from rfl,
-        integral_add_measure hint1 hint2, integral_smul_measure, integral_smul_measure,
-        integral_dirac, integral_dirac]
-      simp
-    intro m hm
-    refine ⟨hint m hm, ?_⟩
-    rw [hint m hm]
-    have hset : {b : Bool | (1 : ℝ) ≤ |uStat m h (fun i : Fin m => w i.val) b - 0|} = Set.univ := by
-      ext b
-      simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true, sub_zero, hU_eq m hm]
-      cases b <;> norm_num
-    rw [hset, probReal_univ]
   · intro m hm
+    refine ⟨hInt m hm, ?_⟩
+    rw [hInt m hm, hSet m hm, probReal_univ]
+  · intro m hm
+    have hm2 : 2 ≤ m := by omega
     have hset : {b : Bool | (1 : ℝ) ≤
         |uStat m h (fun i : Fin m => w i.val) b - ∫ b', uStat m h (fun i : Fin m => w i.val) b' ∂P|} =
         Set.univ := by
-      have hm2 : 2 ≤ m := by omega
-      ext b
-      have hU : uStat m h (fun i : Fin m => w i.val) b = if b then 1 else -1 := by
-        have hterm : ∀ p : Fin m × Fin m, h (w p.1.val b) (w p.2.val b) = if b then 1 else -1 := by
-          intro p; cases b <;> norm_num [w, h]
-        simp only [uStat]
-        rw [Finset.sum_congr rfl fun p _ => hterm p, Finset.sum_const, nsmul_eq_mul,
-          card_filter_lt]
-        have hpos : (Nat.choose m 2 : ℝ) ≠ 0 := by exact_mod_cast (Nat.choose_pos hm2).ne'
-        field_simp [hpos]
-      have hi : (∫ b', uStat m h (fun i : Fin m => w i.val) b' ∂P) = 0 := by
-        have hcongr : uStat m h (fun i : Fin m => w i.val) = fun b => if b then 1 else -1 := by
-          ext b'
-          have hterm : ∀ p : Fin m × Fin m, h (w p.1.val b') (w p.2.val b') = if b' then 1 else -1 := by
-            intro p; cases b' <;> norm_num [w, h]
-          simp only [uStat]
-          rw [Finset.sum_congr rfl fun p _ => hterm p, Finset.sum_const, nsmul_eq_mul,
-            card_filter_lt]
-          have hpos : (Nat.choose m 2 : ℝ) ≠ 0 := by exact_mod_cast (Nat.choose_pos hm2).ne'
-          field_simp [hpos]
-        rw [hcongr]
-        have hint1 : Integrable (fun b : Bool => if b then (1 : ℝ) else -1)
-            ((1 / 2 : ENNReal) • Measure.dirac true) :=
-          (integrable_dirac (by norm_num)).smul_measure (by simp)
-        have hint2 : Integrable (fun b : Bool => if b then (1 : ℝ) else -1)
-            ((1 / 2 : ENNReal) • Measure.dirac false) :=
-          (integrable_dirac (by norm_num)).smul_measure (by simp)
-        rw [show P = (1 / 2 : ENNReal) • Measure.dirac true +
-            (1 / 2 : ENNReal) • Measure.dirac false from rfl,
-          integral_add_measure hint1 hint2, integral_smul_measure, integral_smul_measure,
-          integral_dirac, integral_dirac]
-        simp
-      simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
-      rw [hU, hi, sub_zero]
-      cases b <;> norm_num
+      rw [hInt m hm2]
+      exact hSet m hm2
     dsimp only
     rw [hset, probReal_univ]
     have hexp_gt : (2 : ℝ) < Real.exp (3 / 4) := by

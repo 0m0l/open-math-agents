@@ -146,20 +146,6 @@ theorem analytic_case_fails :
   have h2 := not_closed (analyticFunctions (Set.univ : Set E1)) Xc_mem Pc_mem Gc_mem
   exact h2 h1
 
-/-- The case `R = ` smooth functions of `main` fails too. -/
-theorem smooth_case_fails :
-    ¬ ∀ S : Finset (smoothFunctions (Set.univ : Set E1)),
-      (∀ f ∈ S, (f : C1) ∈ analyticFunctions (Set.univ : Set E1)) →
-      IsClosed ((Ideal.span (S : Set (smoothFunctions (Set.univ : Set E1))) :
-        Ideal (smoothFunctions (Set.univ : Set E1))) : Set (smoothFunctions (Set.univ : Set E1))) := by
-  intro h
-  have h1 := h {⟨Pc, analytic_le_smooth _ Pc_mem⟩} (fun f hf => by
-    rw [Finset.mem_singleton.mp hf]
-    exact Pc_mem)
-  have h2 := not_closed (smoothFunctions (Set.univ : Set E1)) (analytic_le_smooth _ Xc_mem)
-    (analytic_le_smooth _ Pc_mem) (fun k => analytic_le_smooth _ (Gc_mem k))
-  exact h2 h1
-
 end OMA.P_mo_447936
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_447936.main) := by

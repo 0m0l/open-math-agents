@@ -14,8 +14,7 @@ noncomputable def W : PowerSeries ℚ := (1 - X)⁻¹
 theorem hW : (1 - X) * W = 1 := PowerSeries.mul_inv_cancel _ (by simp)
 
 theorem cW : constantCoeff W = 1 := by
-  have h := congrArg constantCoeff hW
-  simpa using h
+  simp [W]
 
 /-- `c(u,m) = [x^u] (1+x)^(2u+2m) (1-x)^(-2m)`. -/
 noncomputable def c (u m : ℕ) : ℚ := coeff u ((1 + X) ^ (2 * u + 2 * m) * W ^ (2 * m))
@@ -25,10 +24,9 @@ noncomputable def t (u m : ℕ) : ℚ :=
   ((2 * (u + m)).choose (u + m) * (u + m).choose m : ℚ) / (2 * m).choose m
 
 theorem coeff_onePlusX_pow (N j : ℕ) : coeff j ((1 + X : PowerSeries ℚ) ^ N) = N.choose j := by
-  have : ((1 + X : PowerSeries ℚ) ^ N) = (((1 + Polynomial.X : Polynomial ℚ) ^ N : Polynomial ℚ) :
-      PowerSeries ℚ) := by
-    simp [Polynomial.coe_pow]
-  rw [this, Polynomial.coeff_coe, Polynomial.coeff_one_add_X_pow]
+  have h := Polynomial.coeff_one_add_X_pow ℚ N j
+  rw [← Polynomial.coeff_coe] at h
+  simpa using h
 
 theorem c_zero_left (m : ℕ) : c 0 m = 1 := by
   simp [c, cW]
@@ -53,9 +51,8 @@ theorem c_rec (u m : ℕ) : c (u + 1) (m + 1) = c (u + 1) m + 4 * c u (m + 1) :=
     coeff_C_mul]
 
 theorem t_zero_left (m : ℕ) : t 0 m = 1 := by
-  unfold t; rw [zero_add, Nat.choose_self]
   have : ((2 * m).choose m : ℚ) ≠ 0 := by exact_mod_cast (Nat.choose_pos (by omega)).ne'
-  rw [Nat.cast_one, mul_one, div_self this]
+  simp [t, this]
 
 theorem t_zero_right (u : ℕ) : t u 0 = (2 * u).choose u := by
   simp [t]
@@ -76,9 +73,9 @@ theorem a_rec (n i : ℕ) (hi : i ≤ n) :
     exact_mod_cast (Nat.add_one_mul_choose_eq n i).symm
   have f4 : (n.choose (i + 1) : ℚ) = n.choose i * (n - i) / (i + 1) := by
     rw [eq_div_iff (by positivity)]
-    have := Nat.choose_succ_right_eq n i
-    have h' : ((n - i : ℕ) : ℚ) = n - i := by push_cast [Nat.cast_sub hi]; ring
-    rw [← h']; exact_mod_cast this
+    have h := congrArg (fun x : ℕ => (x : ℚ)) (Nat.choose_succ_right_eq n i)
+    push_cast [Nat.cast_sub hi] at h
+    exact h
   rw [f2, f4]
   have h1 : (i.centralBinom : ℚ) ≠ 0 := by exact_mod_cast Nat.centralBinom_ne_zero i
   field_simp
@@ -97,8 +94,7 @@ theorem c_eq_t : ∀ u m : ℕ, c u m = t u m
 theorem F_pow (k n : ℕ) : F k ^ n = ∑ m ∈ range (n + 1),
     C ((n.choose m : ℚ) * (k : ℚ) ^ m) * (X ^ m * ((1 + X) ^ (2 * (n - m) + 2 * m) * W ^ (2 * m))) := by
   have hinv : ((1 - X : PowerSeries ℚ) ^ 2)⁻¹ = W ^ 2 := by
-    symm
-    rw [PowerSeries.eq_inv_iff_mul_eq_one (by simp), ← mul_pow, mul_comm, hW, one_pow]
+    simp only [sq, PowerSeries.mul_inv_rev, W]
   have hF : F k = (C (k : ℚ) * X + (1 - X) ^ 2) * ((1 + X) ^ 2 * W ^ 2) := by
     unfold F
     rw [hinv]

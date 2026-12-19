@@ -1,7 +1,4 @@
 import OMAStatements.S_mo_253527
-import Mathlib
-
-namespace OMA.P253527
 
 open OMA.S_mo_253527
 
@@ -38,11 +35,7 @@ private theorem step {x q : ℝ} (hx : 1 < x) (hq : 0 < q) :
     · nlinarith [mul_le_mul_of_nonneg_left e hv0.le]
     · nlinarith [mul_le_mul_of_nonneg_left b hv0.le, congrArg (q * ·) hvt]
 
-theorem main : ∀ (N p : ℝ), 0 < N → ∃ T : ℕ, seq N p T ≤ 1 ∧
-    (∀ j < T, 1 < seq N p j) ∧
-    (N ≤ 1 → T = 0) ∧ (1 < N → 1 ≤ p → T = 1) ∧
-    (p < 1 → (N ^ (1-p) - 1) / max (1-p) 1 ≤ (T : ℝ) ∧
-      (T : ℝ) ≤ N ^ (1-p) / min (1-p) 1) := by
+theorem OMA.solution : type_of% @OMA.S_mo_253527.main := by
   intro N p hN
   by_cases init : N ≤ 1
   · refine ⟨0, init, by simp, fun _ => rfl, fun h => (not_lt_of_ge init h).elim, ?_⟩
@@ -90,7 +83,3 @@ theorem main : ∀ (N p : ℝ), 0 < N → ∃ T : ℕ, seq N p T ≤ 1 ∧
     linarith [Real.rpow_le_one hs endval hq.le]
   · apply (le_div_iff₀ hmin).mpr
     linarith [Real.rpow_nonneg hs q]
-
-end OMA.P253527
-
-theorem OMA.solution : type_of% @OMA.S_mo_253527.main := OMA.P253527.main

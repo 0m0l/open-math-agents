@@ -1,5 +1,6 @@
 import OMAReductions.R_opg_directed_cycle_of_length_twice_the_minimum_outdegree_R1
 import Mathlib
+open Finset
 
 /-!
 Thomassé's conjecture for tournaments.
@@ -64,34 +65,34 @@ lemma card_bound {V : Type} [Fintype V] [Nonempty V] (G : Digraph V) [DecidableR
     (hk : ∀ v, k ≤ outdegree G v) : 2 * k + 1 ≤ Fintype.card V := by
   classical
   set n := Fintype.card V with hn
-  let A : Finset (V × V) := (Finset.univ ×ˢ Finset.univ).filter (fun p => G.Adj p.1 p.2)
-  let B : Finset (V × V) := (Finset.univ ×ˢ Finset.univ).filter (fun p => G.Adj p.2 p.1)
+  let A : Finset (V × V) := (univ ×ˢ univ).filter (fun p => G.Adj p.1 p.2)
+  let B : Finset (V × V) := (univ ×ˢ univ).filter (fun p => G.Adj p.2 p.1)
   have hA : A.card = ∑ v, outdegree G v := by
-    simp only [A, outdegree, Finset.card_filter]
-    rw [Finset.sum_product]
+    simp only [A, outdegree, card_filter]
+    rw [sum_product]
   have hAB : B.card = A.card := by
-    apply Finset.card_nbij' Prod.swap Prod.swap
+    apply card_nbij' Prod.swap Prod.swap
     · intro p hp
-      simp only [A, B, Finset.coe_filter, Set.mem_ofPred_eq, Finset.mem_product,
-        Finset.mem_univ, true_and] at hp ⊢
+      simp only [A, B, coe_filter, Set.mem_ofPred_eq, mem_product,
+        mem_univ, true_and] at hp ⊢
       exact hp
     · intro p hp
-      simp only [A, B, Finset.coe_filter, Set.mem_ofPred_eq, Finset.mem_product,
-        Finset.mem_univ, true_and] at hp ⊢
+      simp only [A, B, coe_filter, Set.mem_ofPred_eq, mem_product,
+        mem_univ, true_and] at hp ⊢
       exact hp
     · intro p _
       rfl
     · intro p _
       rfl
   have hdisj : Disjoint A B := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro p hpA hpB
-    simp only [A, B, Finset.mem_filter] at hpA hpB
+    simp only [A, B, mem_filter] at hpA hpB
     exact hor _ _ hpA.2 hpB.2
-  have hunion : A ∪ B = (Finset.univ : Finset V).offDiag := by
+  have hunion : A ∪ B = (univ : Finset V).offDiag := by
     ext p
-    simp only [A, B, Finset.mem_union, Finset.mem_filter, Finset.mem_product, Finset.mem_univ,
-      true_and, Finset.mem_offDiag]
+    simp only [A, B, mem_union, mem_filter, mem_product, mem_univ,
+      true_and, mem_offDiag]
     constructor
     · rintro (h | h) <;> intro heq
       · rw [heq] at h
@@ -101,10 +102,10 @@ lemma card_bound {V : Type} [Fintype V] [Nonempty V] (G : Digraph V) [DecidableR
     · intro h
       exact htour _ _ h
   have hcard : A.card + B.card = n * n - n := by
-    rw [← Finset.card_union_of_disjoint hdisj, hunion, Finset.offDiag_card, Finset.card_univ]
+    rw [← card_union_of_disjoint hdisj, hunion, offDiag_card, card_univ]
   have hsum : n * k ≤ ∑ v, outdegree G v := by
-    calc n * k = ∑ _v : V, k := by rw [Finset.sum_const, Finset.card_univ, smul_eq_mul]
-      _ ≤ ∑ v, outdegree G v := Finset.sum_le_sum (fun v _ => hk v)
+    calc n * k = ∑ _v : V, k := by rw [sum_const, card_univ, smul_eq_mul]
+      _ ≤ ∑ v, outdegree G v := sum_le_sum (fun v _ => hk v)
   have hpos : 0 < n := Fintype.card_pos
   have hle : n * (2 * k + 1) ≤ n * n := by
     have h1 : n ≤ n * n := Nat.le_mul_self n
@@ -120,11 +121,11 @@ theorem OMA.solution :
     OMA.R_opg_directed_cycle_of_length_twice_the_minimum_outdegree_R1.H1 := by
   intro V _ _ G _ k hor htour hk
   classical
-  obtain ⟨l, hc, hp⟩ := OMA.ThomTour.ham_path G.Adj htour (Finset.univ.toList)
-    (Finset.nodup_toList _)
+  obtain ⟨l, hc, hp⟩ := OMA.ThomTour.ham_path G.Adj htour (univ.toList)
+    (nodup_toList _)
   have hlen : l.length = Fintype.card V := by
-    rw [hp.length_eq, Finset.length_toList, Finset.card_univ]
-  have hnd : l.Nodup := hp.nodup_iff.2 (Finset.nodup_toList _)
+    rw [hp.length_eq, length_toList, card_univ]
+  have hnd : l.Nodup := hp.nodup_iff.2 (nodup_toList _)
   have hn := OMA.ThomTour.card_bound G k hor htour hk
   refine ⟨fun i => l[i.val]'(by omega), ?_, ?_⟩
   · intro i j hij

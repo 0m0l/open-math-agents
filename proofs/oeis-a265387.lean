@@ -3,6 +3,8 @@ import Mathlib
 
 open OMA.S_oeis_a265387
 
+/-! The Gray-code interval follows directly from the quotient bounds. The squeeze
+argument shares its eventual growth estimates between the lower and upper bounds. -/
 namespace A265387D
 
 lemma gray_hi (L x : ℕ) (h1 : 2 * 2 ^ L ≤ x) (h2 : x < 3 * 2 ^ L) :
@@ -16,13 +18,8 @@ lemma gray_hi (L x : ℕ) (h1 : 2 * 2 ^ L ≤ x) (h2 : x < 3 * 2 ^ L) :
     change (x ^^^ x / 2) / 2 ^ L = 3
     rw [Nat.xor_div_two_pow, hq1, hq2]
     decide
-  have hr : Nat.xor x (x / 2) % 2 ^ L < 2 ^ L := Nat.mod_lt _ hp
-  have hd := Nat.div_add_mod (Nat.xor x (x / 2)) (2 ^ L)
-  rw [hz] at hd
-  generalize Nat.xor x (x / 2) % 2 ^ L = r at hr hd
-  generalize Nat.xor x (x / 2) = z at hd ⊢
-  generalize 2 ^ L = P at hr hd ⊢
-  constructor <;> omega
+  have := (Nat.div_eq_iff hp).mp hz
+  omega
 
 lemma lim2 (f : ℕ → ℝ) (c1 c2 : ℝ) (hc1 : 0 < c1) (hc12 : c1 ≤ c2) (N : ℕ)
     (h : ∀ n ≥ N, c1 * 2 ^ n ≤ f n ∧ f n ≤ c2 * 2 ^ n) :
@@ -31,25 +28,21 @@ lemma lim2 (f : ℕ → ℝ) (c1 c2 : ℝ) (hc1 : 0 < c1) (hc12 : c1 ≤ c2) (N 
   have key : ∀ c : ℝ, 0 < c →
       Filter.Tendsto (fun n : ℕ => 2 * c ^ ((1 : ℝ) / n)) Filter.atTop (nhds 2) := by
     intro c hc
-    have h1 : Filter.Tendsto (fun n : ℕ => (1 : ℝ) / n) Filter.atTop (nhds 0) :=
-      tendsto_one_div_atTop_nhds_zero_nat
-    have h2 := (Real.continuousAt_const_rpow (a := c) (b := 0) hc.ne').tendsto.comp h1
-    rw [Real.rpow_zero] at h2
-    have h3 := h2.const_mul 2
-    rw [mul_one] at h3
-    exact h3
+    simpa using (((Real.continuousAt_const_rpow (b := 0) hc.ne').tendsto.comp
+      tendsto_one_div_atTop_nhds_zero_nat).const_mul 2)
   have hpow : ∀ n : ℕ, 1 ≤ n → ((2 : ℝ) ^ n) ^ ((1 : ℝ) / n) = 2 := by
     intro n hn
     rw [one_div, Real.pow_rpow_inv_natCast (by norm_num) (by omega)]
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (key (c1 / c2) (by positivity))
     (key (c2 / c1) (by positivity)) ?_ ?_
-  · filter_upwards [Filter.eventually_ge_atTop (max N 1)] with n hn
+  all_goals
+    filter_upwards [Filter.eventually_ge_atTop (max N 1)] with n hn
     have hn1 : 1 ≤ n := le_trans (le_max_right _ _) hn
     have hnN : N ≤ n := le_trans (le_max_left _ _) hn
     obtain ⟨l1, u1⟩ := h n hnN
     obtain ⟨l2, u2⟩ := h (2 * n) (by omega)
     have hfn : 0 < f n := lt_of_lt_of_le (by positivity) l1
-    have hratio : (c1 / c2) * 2 ^ n ≤ f (2 * n) / f n := by
+  · have hratio : (c1 / c2) * 2 ^ n ≤ f (2 * n) / f n := by
       rw [le_div_iff₀ hfn]
       calc (c1 / c2) * 2 ^ n * f n ≤ (c1 / c2) * 2 ^ n * (c2 * 2 ^ n) := by gcongr
         _ = c1 * 2 ^ (2 * n) := by field_simp; ring
@@ -57,13 +50,7 @@ lemma lim2 (f : ℕ → ℝ) (c1 c2 : ℝ) (hc1 : 0 < c1) (hc12 : c1 ≤ c2) (N 
     calc 2 * (c1 / c2) ^ ((1 : ℝ) / n) = ((c1 / c2) * 2 ^ n) ^ ((1 : ℝ) / n) := by
           rw [Real.mul_rpow (by positivity) (by positivity), hpow n hn1, mul_comm]
       _ ≤ _ := Real.rpow_le_rpow (by positivity) hratio (by positivity)
-  · filter_upwards [Filter.eventually_ge_atTop (max N 1)] with n hn
-    have hn1 : 1 ≤ n := le_trans (le_max_right _ _) hn
-    have hnN : N ≤ n := le_trans (le_max_left _ _) hn
-    obtain ⟨l1, u1⟩ := h n hnN
-    obtain ⟨l2, u2⟩ := h (2 * n) (by omega)
-    have hfn : 0 < f n := lt_of_lt_of_le (by positivity) l1
-    have hf2 : 0 ≤ f (2 * n) := le_trans (by positivity) l2
+  · have hf2 : 0 ≤ f (2 * n) := le_trans (by positivity) l2
     have hratio : f (2 * n) / f n ≤ (c2 / c1) * 2 ^ n := by
       rw [div_le_iff₀ hfn]
       calc f (2 * n) ≤ c2 * 2 ^ (2 * n) := u2

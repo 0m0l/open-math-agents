@@ -14,25 +14,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_168714.main := by
     obtain ⟨k, hk⟩ : ∃ k, y k ≠ 0 := by
       by_contra! h
       exact hy (funext h)
-    apply lt_of_lt_of_le (show 0 < (A i k * y k) ^ 2 by
-      exact sq_pos_of_ne_zero (mul_ne_zero (hA i k).ne' hk))
-    exact Finset.single_le_sum (f := fun j => (A i j * y j) ^ 2)
-      (fun _ _ => sq_nonneg _) (Finset.mem_univ k)
+    exact Finset.sum_pos' (fun _ _ => sq_nonneg _)
+      ⟨k, Finset.mem_univ _, sq_pos_of_ne_zero (mul_ne_zero (hA i k).ne' hk)⟩
   have hnonzero (y : Fin (n + 1) → ℝ) (hy : y ∈ S) : y ≠ 0 := by
     intro h
     have hh := (hnorm y).mp hy
     simp [h] at hh
   have hcont : ContinuousOn (score A) S := by
     unfold score
-    apply continuousOn_finsetSum
-    intro i _
-    apply ContinuousOn.div
-    · apply Continuous.continuousOn
-      exact (continuous_finsetSum _ fun j _ => continuous_const.mul (continuous_apply j)).pow 2
-    · apply Continuous.continuousOn
-      exact continuous_finsetSum _ fun j _ => (continuous_const.mul (continuous_apply j)).pow 2
-    · intro y hy
-      exact (hpos y (hnonzero y hy) i).ne'
+    refine continuousOn_finsetSum _ fun i _ =>
+      ContinuousOn.div ?_ ?_ (fun y hy => (hpos y (hnonzero y hy) i).ne')
+    · unfold rowSum
+      fun_prop
+    · unfold rowSquareSum
+      fun_prop
   have hS : S.Nonempty := by
     refine ⟨fun _ => 1, (hnorm _).mpr ?_⟩
     simp
@@ -72,11 +67,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_168714.main := by
   refine ⟨y, (hnorm y).mp hy, fun z hz => hmax ((hnorm z).mpr hz), ?_⟩
   intro x z
   by_cases hz : z = 0
-  · have ht : loss A (firstScaling A y) y ≤ loss A 0 y := by
-      rw [hopt y hy', hexpand 0 y hy']
-      exact le_add_of_nonneg_left (Finset.sum_nonneg fun i _ =>
-        mul_nonneg (hpos y hy' i).le (sq_nonneg _))
-    simpa [loss, hz] using ht
+  · rw [hopt y hy']
+    have hscore : 0 ≤ score A y := by unfold score rowSquareSum; positivity
+    simp [loss, hz, pow_two, nsmul_eq_mul] <;> nlinarith
   · let a := ‖z‖
     have ha : a ≠ 0 := norm_ne_zero_iff.mpr hz
     let w := a⁻¹ • z
@@ -97,6 +90,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_168714.main := by
       field_simp
     rw [← hEq, hopt y hy', hexpand v w (hnonzero w hw)]
     have hh : score A w ≤ score A y := hmax hw
-    have hnonneg : 0 ≤ ∑ i, rowSquareSum A w i * (v i - firstScaling A w i) ^ 2 :=
-      Finset.sum_nonneg fun i _ => mul_nonneg (hpos w (hnonzero w hw) i).le (sq_nonneg _)
+    have hnonneg : 0 ≤ ∑ i, rowSquareSum A w i * (v i - firstScaling A w i) ^ 2 := by
+      unfold rowSquareSum
+      positivity
     linarith

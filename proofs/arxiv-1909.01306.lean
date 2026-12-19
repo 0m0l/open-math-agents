@@ -116,25 +116,20 @@ lemma S_subset (a n : ℕ) : S a n ⊆ interiorPoints a n := fun _ hp => hp.1
 /-- The unimodular map preserves `gcd`. -/
 lemma gcd_map (a b q n x y : ℤ) (h : a * b + n * q = 1) :
     Int.gcd (b * x + q * y) (n * x - a * y) = Int.gcd x y := by
-  apply Nat.dvd_antisymm
-  · have h1 : (Int.gcd (b * x + q * y) (n * x - a * y) : ℤ) ∣ x := by
-      have e : a * (b * x + q * y) + q * (n * x - a * y) = x := by linear_combination x * h
-      have := dvd_add (dvd_mul_of_dvd_right (Int.gcd_dvd_left (b * x + q * y) (n * x - a * y)) a)
-        (dvd_mul_of_dvd_right (Int.gcd_dvd_right (b * x + q * y) (n * x - a * y)) q)
-      rwa [e] at this
-    have h2 : (Int.gcd (b * x + q * y) (n * x - a * y) : ℤ) ∣ y := by
-      have e : n * (b * x + q * y) - b * (n * x - a * y) = y := by linear_combination y * h
-      have := dvd_sub (dvd_mul_of_dvd_right (Int.gcd_dvd_left (b * x + q * y) (n * x - a * y)) n)
-        (dvd_mul_of_dvd_right (Int.gcd_dvd_right (b * x + q * y) (n * x - a * y)) b)
-      rwa [e] at this
-    exact_mod_cast Int.dvd_gcd h1 h2
-  · have h1 : (Int.gcd x y : ℤ) ∣ b * x + q * y :=
-      dvd_add (dvd_mul_of_dvd_right (Int.gcd_dvd_left _ _) _)
-        (dvd_mul_of_dvd_right (Int.gcd_dvd_right _ _) _)
-    have h2 : (Int.gcd x y : ℤ) ∣ n * x - a * y :=
-      dvd_sub (dvd_mul_of_dvd_right (Int.gcd_dvd_left _ _) _)
-        (dvd_mul_of_dvd_right (Int.gcd_dvd_right _ _) _)
-    exact_mod_cast Int.dvd_gcd h1 h2
+  have dvd_map (a b c d x y : ℤ) :
+      Int.gcd x y ∣ Int.gcd (a * x + b * y) (c * x - d * y) := by
+    exact_mod_cast Int.dvd_gcd
+      (dvd_add (dvd_mul_of_dvd_right (Int.gcd_dvd_left x y) a)
+        (dvd_mul_of_dvd_right (Int.gcd_dvd_right x y) b))
+      (dvd_sub (dvd_mul_of_dvd_right (Int.gcd_dvd_left x y) c)
+        (dvd_mul_of_dvd_right (Int.gcd_dvd_right x y) d))
+  have hx : a * (b * x + q * y) + q * (n * x - a * y) = x := by
+    linear_combination x * h
+  have hy : n * (b * x + q * y) - b * (n * x - a * y) = y := by
+    linear_combination y * h
+  exact Nat.dvd_antisymm
+    (by simpa only [hx, hy] using dvd_map a q n b (b * x + q * y) (n * x - a * y))
+    (dvd_map b q n a x y)
 
 lemma symmetry {a b n : ℕ} (hn : 0 < n) (hab : a * b ≡ 1 [MOD n]) : V a n = V b n := by
   have hdvd : (n : ℤ) ∣ (a : ℤ) * b - 1 := by
@@ -160,17 +155,9 @@ lemma symmetry {a b n : ℕ} (hn : 0 < n) (hab : a * b ≡ 1 [MOD n]) : V a n = 
   · rintro ⟨x₁, y₁⟩ ⟨x₂, y₂⟩ _ _ h
     simp only [Prod.mk.injEq] at h
     obtain ⟨e1, e2⟩ := h
-    have hx : x₁ = x₂ := by
-      calc x₁ = a * (b * x₁ + q * y₁) + q * (n * x₁ - a * y₁) := by
-            linear_combination (-x₁) * hrel
-        _ = a * (b * x₂ + q * y₂) + q * (n * x₂ - a * y₂) := by rw [e1, e2]
-        _ = x₂ := by linear_combination x₂ * hrel
-    have hy : y₁ = y₂ := by
-      calc y₁ = n * (b * x₁ + q * y₁) - b * (n * x₁ - a * y₁) := by
-            linear_combination (-y₁) * hrel
-        _ = n * (b * x₂ + q * y₂) - b * (n * x₂ - a * y₂) := by rw [e1, e2]
-        _ = y₂ := by linear_combination y₂ * hrel
-    rw [hx, hy]
+    apply Prod.ext
+    · linear_combination (a : ℤ) * e1 + q * e2 - (x₁ - x₂) * hrel
+    · linear_combination (n : ℤ) * e1 - b * e2 - (y₁ - y₂) * hrel
   · rintro ⟨x', y'⟩ ⟨hp, hg⟩
     rw [mem_interior_iff hn] at hp
     obtain ⟨h1, h2, h3, h4⟩ := hp

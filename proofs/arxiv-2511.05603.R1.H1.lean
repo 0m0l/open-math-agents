@@ -1,115 +1,112 @@
 import OMAReductions.R_arxiv_2511_05603_R1
-import Mathlib
 
-theorem OMA_aux_two_primes (n p q : ℕ) (h1 : n ^ 2 < p) (h2 : p < q) (h3 : q < (n + 1) ^ 2)
-    (hp : Nat.Prime p) (hq : Nat.Prime q) :
-    2 ≤ ((Finset.Ioo (n ^ 2) ((n + 1) ^ 2)).filter Nat.Prime).card := by
-  have hpm : p ∈ (Finset.Ioo (n ^ 2) ((n + 1) ^ 2)).filter Nat.Prime :=
-    Finset.mem_filter.mpr ⟨Finset.mem_Ioo.mpr ⟨h1, lt_trans h2 h3⟩, hp⟩
-  have hqm : q ∈ (Finset.Ioo (n ^ 2) ((n + 1) ^ 2)).filter Nat.Prime :=
-    Finset.mem_filter.mpr ⟨Finset.mem_Ioo.mpr ⟨lt_trans h1 h2, h3⟩, hq⟩
-  exact Finset.one_lt_card.mpr ⟨p, hpm, q, hqm, ne_of_lt h2⟩
+/-!
+# Proof of `arxiv-2511.05603.R1.H1`
+
+Verifies that for every `1 ≤ n ≤ 100`, the open interval `(n^2, (n + 1)^2)` contains at least
+two primes. We provide an explicit list of 100 witness pairs `(p_n, q_n)` and verify
+`n^2 < p_n < q_n < (n + 1)^2` and primality of both witnesses using a sound structurally
+recursive Boolean trial-division checker via `decide +kernel`.
+-/
+
+namespace OMA.Proof_arxiv_2511_05603_R1_H1
+
+private def noDivFrom (m : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | fuel + 1, d =>
+    if m < d * d then true
+    else if m % d == 0 then false
+    else noDivFrom m fuel (d + 1)
+
+private lemma noDivFrom_sound (m : ℕ) :
+    ∀ (fuel d : ℕ), noDivFrom m fuel d = true → m < (d + fuel) * (d + fuel) →
+      ∀ k : ℕ, d ≤ k → k * k ≤ m → ¬ k ∣ m
+  | 0, d, _, hlt, k, hdk, hkm => by
+    simp only [add_zero] at hlt
+    have : d * d ≤ k * k := Nat.mul_le_mul hdk hdk
+    omega
+  | fuel + 1, d, htrue, hlt, k, hdk, hkm => by
+    unfold noDivFrom at htrue
+    by_cases hgt : m < d * d
+    · have : d * d ≤ k * k := Nat.mul_le_mul hdk hdk
+      omega
+    · rw [if_neg hgt] at htrue
+      by_cases hdiv : (m % d == 0) = true
+      · rw [if_pos hdiv] at htrue; cases htrue
+      · rw [if_neg hdiv] at htrue
+        by_cases hkd : k = d
+        · subst hkd
+          intro hdvd
+          apply hdiv
+          simp [Nat.dvd_iff_mod_eq_zero.mp hdvd]
+        · have hlt' : m < ((d + 1) + fuel) * ((d + 1) + fuel) := by
+            have heq : d + 1 + fuel = d + (fuel + 1) := by omega
+            rwa [heq]
+          exact noDivFrom_sound m fuel (d + 1) htrue hlt' k (by omega) hkm
+
+private def isPrimeB (m : ℕ) : Bool :=
+  decide (2 ≤ m) && noDivFrom m 105 2
+
+private lemma isPrimeB_sound {m : ℕ} (hm : m < 10201) (h : isPrimeB m = true) : m.Prime := by
+  unfold isPrimeB at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨hm2, hnodiv⟩ := h
+  refine Nat.prime_def_minFac.mpr ⟨hm2, ?_⟩
+  by_contra hne
+  have hmin_lt : m.minFac < m := lt_of_le_of_ne (Nat.minFac_le (by omega)) hne
+  have hmin_sq : m.minFac * m.minFac ≤ m := by
+    have := Nat.minFac_sq_le_self (by omega : 0 < m) (fun hp => hne (Nat.Prime.minFac_eq hp))
+    simpa [sq] using this
+  have hmin_prime : m.minFac.Prime := Nat.minFac_prime (by omega)
+  exact noDivFrom_sound m 105 2 hnodiv (by omega) m.minFac hmin_prime.two_le hmin_sq (Nat.minFac_dvd m)
+
+private def witnessList : List (ℕ × ℕ) :=
+  [ (2, 3), (5, 7), (11, 13), (17, 19), (29, 31), (37, 41), (53, 59), (67, 71), (83, 89), (101, 103),
+    (127, 131), (149, 151), (173, 179), (197, 199), (227, 229), (257, 263), (293, 307), (331, 337), (367, 373), (401, 409),
+    (443, 449), (487, 491), (541, 547), (577, 587), (631, 641), (677, 683), (733, 739), (787, 797), (853, 857), (907, 911),
+    (967, 971), (1031, 1033), (1091, 1093), (1163, 1171), (1229, 1231), (1297, 1301), (1373, 1381), (1447, 1451), (1523, 1531), (1601, 1607),
+    (1693, 1697), (1777, 1783), (1861, 1867), (1949, 1951), (2027, 2029), (2129, 2131), (2213, 2221), (2309, 2311), (2411, 2417), (2503, 2521),
+    (2609, 2617), (2707, 2711), (2819, 2833), (2917, 2927), (3037, 3041), (3137, 3163), (3251, 3253), (3371, 3373), (3491, 3499), (3607, 3613),
+    (3727, 3733), (3847, 3851), (3989, 4001), (4099, 4111), (4229, 4231), (4357, 4363), (4493, 4507), (4637, 4639), (4783, 4787), (4903, 4909),
+    (5051, 5059), (5189, 5197), (5333, 5347), (5477, 5479), (5639, 5641), (5779, 5783), (5939, 5953), (6089, 6091), (6247, 6257), (6421, 6427),
+    (6563, 6569), (6733, 6737), (6899, 6907), (7057, 7069), (7229, 7237), (7411, 7417), (7573, 7577), (7753, 7757), (7927, 7933), (8101, 8111),
+    (8287, 8291), (8467, 8501), (8663, 8669), (8837, 8839), (9029, 9041), (9221, 9227), (9413, 9419), (9613, 9619), (9803, 9811), (10007, 10009) ]
+
+private def checkIdx (i : ℕ) : Bool :=
+  let n := i + 1
+  let pq := witnessList.getD i (0, 0)
+  decide (n ^ 2 < pq.1) && decide (pq.1 < pq.2) && decide (pq.2 < (n + 1) ^ 2) &&
+    isPrimeB pq.1 && isPrimeB pq.2
+
+private def checkAll : Bool :=
+  (List.range 100).all checkIdx
+
+private lemma checkAll_true : checkAll = true := by decide +kernel
+
+end OMA.Proof_arxiv_2511_05603_R1_H1
 
 theorem OMA.solution : OMA.R_arxiv_2511_05603_R1.H1 := by
-  intro n hn hle
-  interval_cases n
-  · exact OMA_aux_two_primes 1 2 3 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 2 5 7 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 3 11 13 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 4 17 19 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 5 29 31 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 6 37 41 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 7 53 59 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 8 67 71 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 9 83 89 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 10 101 103 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 11 127 131 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 12 149 151 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 13 173 179 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 14 197 199 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 15 227 229 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 16 257 263 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 17 293 307 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 18 331 337 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 19 367 373 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 20 401 409 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 21 443 449 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 22 487 491 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 23 541 547 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 24 577 587 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 25 631 641 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 26 677 683 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 27 733 739 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 28 787 797 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 29 853 857 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 30 907 911 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 31 967 971 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 32 1031 1033 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 33 1091 1093 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 34 1163 1171 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 35 1229 1231 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 36 1297 1301 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 37 1373 1381 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 38 1447 1451 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 39 1523 1531 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 40 1601 1607 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 41 1693 1697 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 42 1777 1783 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 43 1861 1867 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 44 1949 1951 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 45 2027 2029 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 46 2129 2131 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 47 2213 2221 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 48 2309 2311 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 49 2411 2417 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 50 2503 2521 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 51 2609 2617 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 52 2707 2711 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 53 2819 2833 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 54 2917 2927 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 55 3037 3041 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 56 3137 3163 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 57 3251 3253 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 58 3371 3373 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 59 3491 3499 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 60 3607 3613 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 61 3727 3733 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 62 3847 3851 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 63 3989 4001 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 64 4099 4111 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 65 4229 4231 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 66 4357 4363 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 67 4493 4507 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 68 4637 4639 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 69 4783 4787 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 70 4903 4909 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 71 5051 5059 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 72 5189 5197 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 73 5333 5347 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 74 5477 5479 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 75 5639 5641 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 76 5779 5783 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 77 5939 5953 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 78 6089 6091 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 79 6247 6257 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 80 6421 6427 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 81 6563 6569 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 82 6733 6737 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 83 6899 6907 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 84 7057 7069 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 85 7229 7237 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 86 7411 7417 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 87 7573 7577 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 88 7753 7757 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 89 7927 7933 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 90 8101 8111 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 91 8287 8291 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 92 8467 8501 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 93 8663 8669 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 94 8837 8839 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 95 9029 9041 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 96 9221 9227 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 97 9413 9419 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 98 9613 9619 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 99 9803 9811 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  · exact OMA_aux_two_primes 100 10007 10009 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  intro n hn0 hn100
+  open OMA.Proof_arxiv_2511_05603_R1_H1 in
+  have hall := List.all_eq_true.mp checkAll_true (n - 1) (List.mem_range.mpr (by omega))
+  unfold checkIdx at hall
+  have hneq : n - 1 + 1 = n := by omega
+  rw [hneq] at hall
+  set pq := witnessList.getD (n - 1) (0, 0)
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hall
+  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, hp1b⟩, hp2b⟩ := hall
+  have hlt101 : (n + 1) ^ 2 ≤ 10201 := by
+    have : n + 1 ≤ 101 := by omega
+    exact Nat.pow_le_pow_left this 2
+  have hp1 : pq.1.Prime := isPrimeB_sound (by omega) hp1b
+  have hp2 : pq.2.Prime := isPrimeB_sound (by omega) hp2b
+  have hsub : ({pq.1, pq.2} : Finset ℕ) ⊆ (Finset.Ioo (n ^ 2) ((n + 1) ^ 2)).filter Nat.Prime := by
+    intro x hx
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    rw [Finset.mem_filter, Finset.mem_Ioo]
+    rcases hx with rfl | rfl
+    · exact ⟨⟨h1, by omega⟩, hp1⟩
+    · exact ⟨⟨by omega, h3⟩, hp2⟩
+  have hcard := Finset.card_le_card hsub
+  rw [Finset.card_pair (by omega : pq.1 ≠ pq.2)] at hcard
+  exact hcard

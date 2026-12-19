@@ -1,19 +1,18 @@
 import OMAStatements.S_oeis_a306809
-import Mathlib
 
-open OMA.S_oeis_a306809
+open OMA.S_oeis_a306809 Finset
 
 namespace P306809
 
-def T (f : ℕ → ℤ) (n : ℕ) : ℤ := ∑ k ∈ Finset.range (n + 1), (n.choose k : ℤ) * f k
+def T (f : ℕ → ℤ) (n : ℕ) : ℤ := ∑ k ∈ range (n + 1), (n.choose k : ℤ) * f k
 
 lemma pascal (f : ℕ → ℤ) (n : ℕ) : T f (n + 1) = T f n + T (fun k => f (k + 1)) n := by
   simp only [T]
-  rw [Finset.sum_range_succ' _ (n + 1)]
-  simp only [Nat.choose_succ_succ, Nat.cast_add, add_mul, Finset.sum_add_distrib]
-  have h : ∑ x ∈ Finset.range (n + 1), (n.choose x.succ : ℤ) * f (x + 1) + f 0 =
-      ∑ k ∈ Finset.range (n + 1), (n.choose k : ℤ) * f k := by
-    rw [Finset.sum_range_succ, Finset.sum_range_succ' (fun k => (n.choose k : ℤ) * f k)]
+  rw [sum_range_succ' _ (n + 1)]
+  simp only [Nat.choose_succ_succ, Nat.cast_add, add_mul, sum_add_distrib]
+  have h : ∑ x ∈ range (n + 1), (n.choose x.succ : ℤ) * f (x + 1) + f 0 =
+      ∑ k ∈ range (n + 1), (n.choose k : ℤ) * f k := by
+    rw [sum_range_succ, sum_range_succ' (fun k => (n.choose k : ℤ) * f k)]
     simp
   rw [← h]
   simp only [Nat.choose_zero_right, Nat.cast_one, one_mul]
@@ -33,7 +32,7 @@ lemma bd (k : ℕ) : (b (k + 6) : ℤ) - 2 * b (k + 3) + b k = if k = 0 then 1 e
   rcases k with _ | j
   · simp [b]
   · have : b (j + 1 + 6) + b (j + 1) = 2 * b (j + 1 + 3) := by
-      simp only [b, show j + 1 + 6 = (j + 6) + 1 by omega, show j + 1 + 3 = (j + 3) + 1 by omega]
+      simp only [b]
       split_ifs <;> omega
     simp only [Nat.add_one_ne_zero, if_false]
     have h2 := congrArg (fun x : ℕ => (x : ℤ)) this
@@ -43,17 +42,13 @@ lemma bd (k : ℕ) : (b (k + 6) : ℤ) - 2 * b (k + 3) + b k = if k = 0 then 1 e
 lemma key (n : ℕ) : A 6 n - 2 * A 3 n + A 0 n = 1 := by
   rw [A_eq, A_eq, A_eq]
   simp only [T, add_zero]
-  rw [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-  have : ∀ k ∈ Finset.range (n + 1), (n.choose k : ℤ) * (b (k + 6) : ℤ) -
-      2 * ((n.choose k : ℤ) * (b (k + 3) : ℤ)) + (n.choose k : ℤ) * (b k : ℤ) =
-      if k = 0 then 1 else 0 := by
-    intro k _
-    have h := bd k
-    split_ifs at h ⊢ with hk
-    · subst hk; simp only [Nat.choose_zero_right, Nat.cast_one]; linear_combination h
-    · linear_combination (n.choose k : ℤ) * h
-  rw [Finset.sum_congr rfl this, Finset.sum_ite_eq']
-  simp
+  rw [Finset.mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
+  trans ∑ k ∈ range (n + 1), (n.choose k : ℤ) * (if k = 0 then 1 else 0)
+  · refine sum_congr rfl fun k _ => ?_
+    rw [← bd k]
+    ring
+  · simp [mul_ite]
+
 
 end P306809
 

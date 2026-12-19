@@ -4,11 +4,8 @@ import Mathlib
 -- Step Erdos101.erdos_101.R3.H2.R1.H2.R2.H1.R2.H3.R3.H1
 -- Credit: @dogaozden
 
-open EuclideanGeometry MvPolynomial
 open scoped Classical
 open OMA.R_Erdos101_erdos_101_R3_H2_R1 hiding H1 H2 main
-open Finset
-open scoped BigOperators
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R1_H2_R2_H1_R2_H3_R3.H1 := by
   intro S _ A hA p hp
@@ -50,10 +47,8 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R1_H2_R2_H1_R2_H3_R3.H1 :=
   have hs : ∑ L ∈ A.filter (fun L => p ∈ L), ((S.filter (fun q => q ∈ L)).erase p).card =
       ∑ _L ∈ A.filter (fun L => p ∈ L), 3 :=
     Finset.sum_congr rfl (fun L hL => by
-      rw [Finset.mem_filter] at hL
-      have e1 : ((S.filter (fun q => q ∈ L)).erase p).card = (S.filter (fun q => q ∈ L)).card - 1 :=
-        Finset.card_erase_of_mem (Finset.mem_filter.mpr ⟨hp, hL.2⟩)
-      have e2 : (S.filter (fun q => q ∈ L)).card = 4 := c4 L hL.1
+      have e1 := Finset.card_erase_of_mem (Finset.mem_filter.mpr ⟨hp, (Finset.mem_filter.mp hL).2⟩ : p ∈ S.filter (fun q => q ∈ L))
+      have e2 := c4 L (Finset.mem_filter.mp hL).1
       omega)
   rw [hs, Finset.sum_const, smul_eq_mul] at hc
   have := Finset.card_pos.mpr ⟨p, hp⟩

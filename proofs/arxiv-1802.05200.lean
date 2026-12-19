@@ -33,22 +33,8 @@ theorem law_append (S : List (LazySwap n)) (a b : Fin n) (p : ℝ) (σ : Equiv.P
     law (S ++ [(a, b, p)]) σ = (1 - p) * law S σ + p * law S (σ * Equiv.swap a b) := by
   induction S generalizing σ with
   | nil =>
-    simp only [List.nil_append, law_cons]
-    simp only [law]
-    by_cases h : σ = Equiv.swap a b
-    · subst h
-      simp [Equiv.swap_mul_self]
-    · have h1 : Equiv.swap a b * σ ≠ 1 := by
-        intro h1
-        apply h
-        have := congrArg (fun τ => Equiv.swap a b * τ) h1
-        simpa [← mul_assoc, Equiv.swap_mul_self] using this
-      have h2 : σ * Equiv.swap a b ≠ 1 := by
-        intro h2
-        apply h
-        have := congrArg (fun τ => τ * Equiv.swap a b) h2
-        simpa [mul_assoc, Equiv.swap_mul_self] using this
-      simp [h1, h2]
+    simp only [List.nil_append, law_cons, law]
+    simp only [mul_eq_one_comm]
   | cons x S ih =>
     obtain ⟨c, d, q⟩ := x
     simp only [List.cons_append, law_cons, ih, mul_assoc]
@@ -113,28 +99,10 @@ theorem finrank_ker_comp_le {V : Type*} [AddCommGroup V] [Module ℝ V] [FiniteD
     (f g : V →ₗ[ℝ] V) :
     Module.finrank ℝ (LinearMap.ker (f ∘ₗ g)) ≤
       Module.finrank ℝ (LinearMap.ker f) + Module.finrank ℝ (LinearMap.ker g) := by
-  set K := LinearMap.ker (f ∘ₗ g)
-  set h := g.domRestrict K
-  have rn := LinearMap.finrank_range_add_finrank_ker h
-  have h1 : Module.finrank ℝ (LinearMap.range h) ≤ Module.finrank ℝ (LinearMap.ker f) := by
-    apply Submodule.finrank_mono
-    rintro _ ⟨x, rfl⟩
-    have hx := x.2
-    simp only [K, LinearMap.mem_ker, LinearMap.comp_apply] at hx
-    simpa [h] using hx
-  have h2 : Module.finrank ℝ (LinearMap.ker h) ≤ Module.finrank ℝ (LinearMap.ker g) := by
-    let e : LinearMap.ker h →ₗ[ℝ] LinearMap.ker g :=
-      LinearMap.codRestrict (LinearMap.ker g) (K.subtype ∘ₗ (LinearMap.ker h).subtype) (by
-        intro x
-        have hx := x.2
-        simp only [LinearMap.mem_ker, h, LinearMap.domRestrict_apply] at hx
-        simpa using hx)
-    apply LinearMap.finrank_le_finrank_of_injective (f := e)
-    intro x y hxy
-    have := congrArg Subtype.val hxy
-    simp only [e, LinearMap.codRestrict_apply, LinearMap.comp_apply, Submodule.coe_subtype] at this
-    exact Subtype.ext (Subtype.ext this)
-  omega
+  have h := LinearMap.lift_rank_comap_le (f := g) (LinearMap.ker f)
+  rw [← LinearMap.ker_comp] at h
+  simpa only [← Module.finrank_eq_rank, Cardinal.lift_natCast, ← Nat.cast_add, Nat.cast_le]
+    using h
 
 theorem finrank_ker_A (a b : Fin n) (p : ℝ) (hab : a ≠ b) :
     Module.finrank ℝ (LinearMap.ker (A a b p).mulVecLin) ≤ if p = 1 / 2 then 1 else 0 := by

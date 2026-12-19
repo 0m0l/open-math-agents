@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a229505
 
--- Original proof by @Volkopat.
+-- Original proof by @Volkopat. Builds on the revision in PR 87356 by @MMexicann.
 
 namespace OMA.P_oeis_a229505
 
@@ -74,20 +74,14 @@ private lemma dp_closed (m : ℕ) :
 private lemma mistakes_succ (n : ℕ) (hn : 1 ≤ n) (A : Fin (n + 1) → Fin 3 → Fin 3) :
     mistakes (n + 1) A = mistakes n (fun r => A r.castSucc) +
       stepErr (A ⟨n - 1, by omega⟩) (A (Fin.last n)) := by
-  unfold mistakes stepErr
-  
-  have h2 : (∑ r : Fin (n + 1 - 1), ((∑ c : Fin 2, if A ⟨r.1, by omega⟩ ⟨c.1, by omega⟩ = A ⟨r.1 + 1, by omega⟩ ⟨c.1 + 1, by omega⟩ then 1 else 0) + (∑ c : Fin 2, if A ⟨r.1, by omega⟩ ⟨c.1 + 1, by omega⟩ = A ⟨r.1 + 1, by omega⟩ ⟨c.1, by omega⟩ then 1 else 0))) =
-      (∑ r : Fin (n - 1), ((∑ c : Fin 2, if A (⟨r.1, by omega⟩ : Fin n).castSucc ⟨c.1, by omega⟩ = A (⟨r.1 + 1, by omega⟩ : Fin n).castSucc ⟨c.1 + 1, by omega⟩ then 1 else 0) + (∑ c : Fin 2, if A (⟨r.1, by omega⟩ : Fin n).castSucc ⟨c.1 + 1, by omega⟩ = A (⟨r.1 + 1, by omega⟩ : Fin n).castSucc ⟨c.1, by omega⟩ then 1 else 0))) +
-      (((∑ c : Fin 2, if A ⟨n - 1, by omega⟩ ⟨c.1, by omega⟩ = A (Fin.last n) ⟨c.1 + 1, by omega⟩ then 1 else 0) + (∑ c : Fin 2, if A ⟨n - 1, by omega⟩ ⟨c.1 + 1, by omega⟩ = A (Fin.last n) ⟨c.1, by omega⟩ then 1 else 0))) := by
-    have heq_n : n + 1 - 1 = (n - 1) + 1 := by omega
-    rw [show (∑ r : Fin (n + 1 - 1), ((∑ c : Fin 2, if A ⟨r.1, by omega⟩ ⟨c.1, by omega⟩ = A ⟨r.1 + 1, by omega⟩ ⟨c.1 + 1, by omega⟩ then 1 else 0) + (∑ c : Fin 2, if A ⟨r.1, by omega⟩ ⟨c.1 + 1, by omega⟩ = A ⟨r.1 + 1, by omega⟩ ⟨c.1, by omega⟩ then 1 else 0))) = ∑ r : Fin ((n - 1) + 1), ((∑ c : Fin 2, if A ⟨r.1, by omega⟩ ⟨c.1, by omega⟩ = A ⟨r.1 + 1, by omega⟩ ⟨c.1 + 1, by omega⟩ then 1 else 0) + (∑ c : Fin 2, if A ⟨r.1, by omega⟩ ⟨c.1 + 1, by omega⟩ = A ⟨r.1 + 1, by omega⟩ ⟨c.1, by omega⟩ then 1 else 0)) by
-      refine Fintype.sum_equiv (finCongr heq_n) _ _ fun r => rfl]
+  cases n with
+  | zero => omega
+  | succ k =>
+    change (∑ r : Fin (k + 1), stepErr (A ⟨r.val, by omega⟩) (A ⟨r.val + 1, by omega⟩)) =
+      (∑ r : Fin k, stepErr (A ⟨r.val, by omega⟩) (A ⟨r.val + 1, by omega⟩)) +
+        stepErr (A ⟨k, by omega⟩) (A (Fin.last (k + 1)))
     rw [Fin.sum_univ_castSucc]
-    congr 1
-    have e1 : (⟨(Fin.last (n - 1)).1, by omega⟩ : Fin (n + 1)) = ⟨n - 1, by omega⟩ := Fin.ext (by simp [Fin.last])
-    have e2 : (⟨(Fin.last (n - 1)).1 + 1, by omega⟩ : Fin (n + 1)) = Fin.last n := Fin.ext (by simp [Fin.last]; omega)
-    simp only [e1, e2]
-  dsimp only; exact h2
+    rfl
 
 private lemma step_card_0 : ∀ i : Fin 9, ∀ nt : Fin 2, ∀ de : Fin 2,
     (∑ c : Fin 27, if rowType (decW c) = nt ∧ stepErr (decW ⟨0 + i.1, by omega⟩) (decW c) = de.1 then 1 else 0) =
@@ -216,29 +210,14 @@ private lemma card_total_eq_dp (n : ℕ) (hn : 1 ≤ n) :
         Finset.sum_congr rfl fun A0 _ => hconst A0
       rw [hsum_eq, Finset.sum_const, Finset.card_univ, smul_eq_mul, ih hn' pt pe.1 (by omega)]
 
-private lemma uses_ge_2 (n : ℕ) (hn : 1 ≤ n) (A : Fin n → Fin 3 → Fin 3) (hm : mistakes n A = 1) :
+private lemma uses_ge_2 (n : ℕ) (_hn : 1 ≤ n) (A : Fin n → Fin 3 → Fin 3) (hm : mistakes n A = 1) :
     2 ≤ (Finset.univ.image (fun p : Fin n × Fin 3 => A p.1 p.2)).card := by
-  by_contra hlt
+  by_contra! hlt
   have hle1 : (Finset.univ.image (fun p : Fin n × Fin 3 => A p.1 p.2)).card ≤ 1 := by omega
-  have hconst : ∀ r1 r2 : Fin n, ∀ c1 c2 : Fin 3, A r1 c1 = A r2 c2 := by
-    intro r1 r2 c1 c2
-    exact Finset.card_le_one.mp hle1 _ (Finset.mem_image.mpr ⟨(r1, c1), Finset.mem_univ _, rfl⟩)
-      _ (Finset.mem_image.mpr ⟨(r2, c2), Finset.mem_univ _, rfl⟩)
-  -- For n = 1, mistakes = 0 != 1. For n >= 2, monochromatic array has mistakes >= 4 > 1
-  by_cases hn1 : n = 1
-  · subst hn1; unfold mistakes at hm; rw [Fin.sum_univ_zero] at hm; omega
-  · have hn2 : 2 ≤ n := by omega
-    have h1 : 4 ≤ mistakes n A := by
-      unfold mistakes
-      have h0 : 4 ≤ (∑ c : Fin 2, if A ⟨0, by omega⟩ ⟨c.1, by omega⟩ = A ⟨1, by omega⟩ ⟨c.1 + 1, by omega⟩ then 1 else 0) +
-          (∑ c : Fin 2, if A ⟨0, by omega⟩ ⟨c.1 + 1, by omega⟩ = A ⟨1, by omega⟩ ⟨c.1, by omega⟩ then 1 else 0) := by
-        have hD : ∀ c : Fin 2, A ⟨0, by omega⟩ ⟨c.1, by omega⟩ = A ⟨1, by omega⟩ ⟨c.1 + 1, by omega⟩ := fun c => hconst _ _ _ _
-        have hA : ∀ c : Fin 2, A ⟨0, by omega⟩ ⟨c.1 + 1, by omega⟩ = A ⟨1, by omega⟩ ⟨c.1, by omega⟩ := fun c => hconst _ _ _ _
-        simp [hD, hA]
-      have hmem : (⟨0, by omega⟩ : Fin (n - 1)) ∈ Finset.univ := Finset.mem_univ _
-      have hle := Finset.single_le_sum (f := fun r : Fin (n - 1) => ((∑ c : Fin 2, if A ⟨r.1, by omega⟩ ⟨c.1, by omega⟩ = A ⟨r.1 + 1, by omega⟩ ⟨c.1 + 1, by omega⟩ then 1 else 0) + (∑ c : Fin 2, if A ⟨r.1, by omega⟩ ⟨c.1 + 1, by omega⟩ = A ⟨r.1 + 1, by omega⟩ ⟨c.1, by omega⟩ then 1 else 0))) (fun _ _ => Nat.zero_le _) hmem
-      dsimp at hle; omega
-    omega
+  have hsame (r s : Fin n) (c d : Fin 3) : (if A r c = A s d then 1 else 0 : ℕ) = 1 :=
+    if_pos (Finset.card_le_one.mp hle1 _ (Finset.mem_image.mpr ⟨(r, c), Finset.mem_univ _, rfl⟩)
+      _ (Finset.mem_image.mpr ⟨(s, d), Finset.mem_univ _, rfl⟩))
+  simp [mistakes, hsame] at hm
 
 private lemma mistakes_comp_perm (n : ℕ) (σ : Equiv.Perm (Fin 3)) (A : Fin n → Fin 3 → Fin 3) :
     mistakes n (fun r c => σ (A r c)) = mistakes n A := by

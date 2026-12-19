@@ -18,15 +18,10 @@ theorem OMA.solution : type_of% @Erdos1048.erdos_1048.variants.pommerenke_ncard_
   have hrn : (1 : ℝ) < r ^ n := one_lt_pow₀ hr (by omega)
   have hB_re : ∀ w ∈ B, (0 : ℝ) < w.re := by
     intro w hw
-    have hw' : ‖w - w0‖ ≤ 1 := by
-      simpa [Complex.dist_eq] using Metric.mem_closedBall.mp hw
-    have hre : (w0 - w).re ≤ 1 := by
-      have h1 : (w0 - w).re ≤ ‖w0 - w‖ := Complex.re_le_norm (w0 - w)
-      rw [norm_sub_rev] at h1
-      linarith
-    have hw0_re : w0.re = r ^ n := by
-      simp [w0, ← Complex.ofReal_pow]
-    simp only [Complex.sub_re, hw0_re] at hre
+    have h := (Complex.re_le_norm (w0 - w)).trans (by
+      simpa [Complex.dist_eq, norm_sub_rev] using Metric.mem_closedBall.mp hw)
+    have hw0 : w0.re = r ^ n := by simp [w0, ← Complex.ofReal_pow]
+    rw [Complex.sub_re, hw0] at h
     linarith
   have hB_slit : B ⊆ Complex.slitPlane := fun w hw => Or.inl (hB_re w hw)
   have hB_ne : ∀ w ∈ B, w ≠ 0 := fun w hw h => by
@@ -55,11 +50,8 @@ theorem OMA.solution : type_of% @Erdos1048.erdos_1048.variants.pommerenke_ncard_
     refine ContinuousOn.mul continuousOn_const ?_
     refine ContinuousOn.cexp ?_
     exact (continuousOn_id.clog fun w hw => hB_slit hw).div_const _
-  have hC_conn : ∀ k, IsConnected (C k) := by
-    intro k
-    have hB_conn : IsConnected B :=
-      ⟨⟨w0, Metric.mem_closedBall_self zero_le_one⟩, (convex_closedBall w0 1).isPreconnected⟩
-    exact hB_conn.image (g k) (hg_cont k)
+  have hC_conn : ∀ k, IsConnected (C k) :=
+    fun k => (Metric.isConnected_closedBall zero_le_one).image (g k) (hg_cont k)
   have hC_closed : ∀ k, IsClosed (C k) :=
     fun k => ((isCompact_closedBall w0 1).image_of_continuousOn (hg_cont k)).isClosed
   have hC_disj : ∀ j k : Fin n, j ≠ k → Disjoint (C j) (C k) := by
@@ -123,16 +115,12 @@ theorem OMA.solution : type_of% @Erdos1048.erdos_1048.variants.pommerenke_ncard_
         by_cases hjk : j = k
         · subst hjk; exact Or.inl hj
         · exact Or.inr (Set.mem_biUnion hjk hj)
-      have hpre : IsPreconnected (connectedComponentIn (Erdos1043.levelSet f) z) :=
-        isPreconnected_connectedComponentIn
       intro x hx
       by_contra hxk
-      have hxV : x ∈ V := (h_sub_UV hx).resolve_left hxk
-      have hz_comp : z ∈ connectedComponentIn (Erdos1043.levelSet f) z :=
-        mem_connectedComponentIn (by rw [h_union]; exact Set.mem_iUnion.mpr ⟨k, hz⟩)
-      have hinter := isPreconnected_closed_iff.mp hpre (C k) V (hC_closed k) hV_closed h_sub_UV
-        ⟨z, hz_comp, hz⟩ ⟨x, hx, hxV⟩
-      rcases hinter with ⟨y, _, hyC, hyV⟩
+      obtain ⟨y, _, hyC, hyV⟩ := isPreconnected_closed_iff.mp isPreconnected_connectedComponentIn
+        (C k) V (hC_closed k) hV_closed h_sub_UV
+        ⟨z, mem_connectedComponentIn (by rw [h_union]; exact Set.mem_iUnion.mpr ⟨k, hz⟩), hz⟩
+        ⟨x, hx, (h_sub_UV hx).resolve_left hxk⟩
       exact hUV_disj.notMem_of_mem_left hyC hyV
     exact Set.Subset.antisymm hsub2 hsub1
   have h_set_eq : {K : Set ℂ | ∃ z ∈ Erdos1043.levelSet f,

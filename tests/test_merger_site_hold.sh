@@ -8,7 +8,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 source "$root/tools/site_receipt.sh"
 eval "$(sed -n '/^site_hold_save() {/,/^}/p' "$root/tools/merger_loop.sh")"
-eval "$(sed -n '/^verdict() {/,/^}/p' "$root/tools/merger_loop.sh")"
+eval "$(sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$root/tools/merger_loop.sh")"
 declare -F site_hold_save verdict >/dev/null
 ROOT="$tmp"; B="$ROOT/base_1"
 mkdir -p "$ROOT/done" "$B/tools" "$ROOT/base/.github"
@@ -19,6 +19,7 @@ echo "run $OMA_SITE_YIELD_DIR" >> "$MARK"
 case "${HOLD:-}" in
   site) touch order_hold.flag; echo "held: site receipt 42 (2026-12-01T19:59:59.500Z) has proofs/mo-9.lean before this pull request" ;;
   down) touch order_hold.flag; echo "held: site receipt check failed for proofs/mo-9.lean (live switch on), asked again later" ;;
+  busy) touch order_hold.flag; echo "held: site receipt check busy for proofs/mo-9.lean (the site answered 429, live switch on), asked again soon" ;;
   flag) touch order_hold.flag; echo "held: statement mo-9 is flagged (content/open_review.json on main)" ;;
 esac
 SH
@@ -79,4 +80,35 @@ OMA_SITE_YIELD_RECHECK=100 OMA_SITE_YIELD_RECHECK_MAX=150 HOLD=site case_run r15
 read -r n w < <(wait_of); [[ $n == 1 ]] && near 100 "$w"
 expire; OMA_SITE_YIELD_RECHECK=100 OMA_SITE_YIELD_RECHECK_MAX=150 HOLD=site case_run r16
 read -r n w < <(wait_of); [[ $n == 2 ]] && near 150 "$w"
+# the site's rate limit (429): asked again soon (60 s and up to 30 more), and the count of holds does not grow
+rm -f "$ROOT/done/pr.7.$sha" "$ROOT/sitehold/$sha"
+HOLD=busy case_run r17
+read -r n w < <(wait_of); [[ $n == 0 ]] && (( 55 <= w && w <= 90 ))
+HOLD=busy case_run r18
+[[ $(runs) == 17 && ! -e "$ROOT/done/r18.3" ]]   # within that wait: no worker
+grep -q '#7: the site answered 429 (rate limited), asked again in [0-9]*s' "$ROOT/vlog.txt"
+expire; HOLD=site case_run r19
+read -r n w < <(wait_of); [[ $n == 1 ]] && near 600 "$w"   # the first real hold: still the first wait
+expire; HOLD=busy case_run r20
+read -r n w < <(wait_of); [[ $n == 1 ]] && (( 55 <= w && w <= 90 ))
+expire; HOLD=site case_run r21
+read -r n w < <(wait_of); [[ $n == 2 ]] && near 1200 "$w"
 echo 'Verified site-receipt holds in the merger loop: waits saved per head, doubled, capped, released by an answer or the switch.'
+
+# A worker can report a third infrastructure fault successfully. Its run is
+# over, but the revision still needs a decision. Exercise the real fault arm.
+expire
+cat > "$B/tools/verdict_one.sh" <<'SH'
+set -eu
+comment() { :; }
+VERDICT=fault FPATH=proofs/mo-9.lean MODE=new REASON=unavailable
+printf 'fault\n'
+case "$VERDICT" in
+SH
+sed -n '/^  \*)$/,/^esac$/p' "$root/tools/verdict_one.sh" >> "$B/tools/verdict_one.sh"
+case_run fault
+[[ -e "$ROOT/done/fault.3" && -e "$ROOT/done/fault.7.$sha" && ! -e "$ROOT/done/pr.7.$sha" ]]
+# A subsequent successful review is still admitted and becomes authoritative.
+echo 'echo decided' > "$B/tools/verdict_one.sh"
+case_run success
+[[ -e "$ROOT/done/pr.7.$sha" && ! -e "$ROOT/done/fault.7.$sha" ]]

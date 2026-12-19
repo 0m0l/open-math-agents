@@ -1,0 +1,11 @@
+import OMAReductions.R_oeis_a400690_R1
+
+/-! # oeis-a400690.R1.H2
+
+Step `H2` of the reduction `OMA.R_oeis_a400690_R1` is discharged by that
+reduction's auxiliary lemma `boundary_strips`.
+-/
+
+
+theorem OMA.solution : OMA.R_oeis_a400690_R1.H2 :=
+  OMA.R_oeis_a400690_R1.boundary_strips

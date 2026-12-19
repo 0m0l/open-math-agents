@@ -156,11 +156,8 @@ private lemma card_fact_mul_dvd_sum_perm_prod {m : ℕ} (S : Finset (Fin m)) (g 
     rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe]
   have hTnc : Fintype.card {y : Fin m // y ∉ T} = m - S.card := by
     rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe, hT.2]
-  have he1 : Fintype.card ({x : Fin m // x ∈ S} ≃ {y : Fin m // y ∈ T}) = S.card.factorial := by
-    rw [Fintype.card_equiv (Fintype.equivOfCardEq (hSc.trans hTc.symm)), hSc]
-  have he2 : Fintype.card ({x : Fin m // x ∉ S} ≃ {y : Fin m // y ∉ T}) = (m - S.card).factorial := by
-    rw [Fintype.card_equiv (Fintype.equivOfCardEq (hSnc.trans hTnc.symm)), hSnc]
-  rw [he1, he2]
+  rw [Fintype.card_equiv (Fintype.equivOfCardEq (hSc.trans hTc.symm)),
+    Fintype.card_equiv (Fintype.equivOfCardEq (hSnc.trans hTnc.symm)), hSc, hSnc]
 
 private lemma prove_a346934 :
     ∀ n : ℕ, 1 ≤ n → ¬ Nat.Prime (2 * n + 1) →
@@ -173,19 +170,8 @@ private lemma prove_a346934 :
         ((-1 : ℤ) ^ S.card * ∏ i ∈ Sᶜ, f i) *
         (∑ σ : Equiv.Perm (Fin (2 * n)), ∏ i ∈ S, f (σ i)) := by
     dsimp [permanent, diffMatrix]
-    have hprod : ∀ σ : Equiv.Perm (Fin (2 * n)),
-        ∏ i : Fin (2 * n), (f i - f (σ i)) =
-        ∑ S : Finset (Fin (2 * n)),
-          ((-1 : ℤ) ^ S.card * ∏ i ∈ Sᶜ, f i) * ∏ i ∈ S, f (σ i) := by
-      intro σ
-      have hsub : ∀ i : Fin (2 * n), f i - f (σ i) = (-f (σ i)) + f i := fun i => by ring
-      simp_rw [hsub]
-      rw [Fintype.prod_add]
-      refine Finset.sum_congr rfl (fun S _ => ?_)
-      rw [Finset.prod_neg]
-      ring
     change ∑ σ : Equiv.Perm (Fin (2 * n)), ∏ i : Fin (2 * n), (f i - f (σ i)) = _
-    simp_rw [hprod]
+    simp_rw [Finset.prod_sub, Finset.powerset_univ, ← Finset.compl_eq_univ_sdiff]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl (fun S _ => ?_)
     rw [← Finset.mul_sum]

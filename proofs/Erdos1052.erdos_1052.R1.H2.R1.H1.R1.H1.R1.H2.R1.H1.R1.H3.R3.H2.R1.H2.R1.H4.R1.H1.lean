@@ -1,25 +1,19 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_R3_H2_R1_H2_R1_H4_R1
-
-/-! Verify the least-prime classification of the four-unit reduction in PR 91924. -/
 /-!
 # Forest bounds for the exponent-eleven census of Erdős problem 1052
-
 The census through `below_two` comes from `Erdos1052ElevenCensus.lean`.
 The remaining forest bounds come from `RapidFourRemaining.lean` through
 `coverage_bound`. Their state records whether 37 is present and the unused
 factors of three. Both choices of side are covered.
-
 The nine-prime normalization follows PR #41536 and @studer's six-prime balance
 in PR #35627. The finite candidate and Mersenne arguments build on MatriX-'s
 PR #42675 and @studer's prime-path inequalities. The upstream prime-source
 lemmas are due to @adammcarter and @Dugongue. @npnelson and @huurou supplied
 earlier numerical evidence for the exponent-eleven support restrictions.
 The structural reduction identifying 19 and the two branches is PR #43647.
-
 The source census targets Lean 4.33.1 and formal-conjectures commit
 9097e2f90e66d2f6244209cb1c07f7120d17ec53.
 -/
-
 namespace Core243Event
 def products (H : Nat) : List Nat → List Nat
   | [] => if 1 ≤ H then [1] else []
@@ -115,7 +109,6 @@ theorem candidate_of_form {K b lo hi p k j : Nat} {slots : List Nat}
   unfold candidates
   exact List.mem_filter.mpr ⟨List.mem_map.mpr ⟨p+1,hm,by omega⟩,
     decide_eq_true_eq.mpr ⟨hlo,hhi⟩⟩
-
 def modPow (m a : Nat) : Nat → Nat → Nat
   | 0, _ => 1 % m
   | fuel+1, e =>
@@ -180,28 +173,20 @@ theorem fermatReject_sound {fuel p a : Nat} (h : fermatReject fuel p a = true) :
     rw [modPow_correct _ _ _ _ hp.pos hfuel,hf,Nat.mod_eq_of_lt hp.one_lt]
   simp [hmod] at hbad
 def trialBases : List Nat := [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53]
-def fermatBases : List Nat := [2,3,5,7,11,13,17,19,23,29,31,37]
 def trialReject (p : Nat) : Bool := trialBases.any (divisorReject p)
-
 theorem trialReject_sound {p : Nat} (h : trialReject p = true) : ¬ p.Prime := by
   unfold trialReject at h
   obtain ⟨a,_,ha⟩ := List.any_eq_true.mp h
   exact divisorReject_sound ha
-
 end Core243Event
-
 namespace Core243Large
-
 structure Frac where
   n : Nat
   d : Nat
   deriving DecidableEq, Repr
 def Frac.mul (a b : Frac) : Frac := ⟨a.n*b.n, a.d*b.d⟩
-def Frac.pow (a : Frac) (k : Nat) : Frac := ⟨a.n^k,a.d^k⟩
 def Frac.val (a : Frac) : ℚ := (a.n : ℚ)/a.d
-def aWeight (p : Nat) : Frac := ⟨p+1,p⟩
 def bWeight (p : Nat) : Frac := ⟨p+1,p-1⟩
-
 def mExponents : List Nat := [2, 3, 5, 7, 13, 17, 19, 31, 61]
 def mValues : List Nat := [3, 7, 31, 127, 8191, 131071, 524287, 2147483647, 2305843009213693951]
 def mDivisors : List Nat := [0, 0, 0, 0, 3, 0, 3, 0, 3, 7, 3, 23, 3, 0, 3, 7, 3, 0, 3, 0, 3, 7, 3, 47, 3, 31, 3, 7, 3, 233, 3, 0, 3, 7, 3, 31, 3, 223, 3, 7, 3, 13367, 3, 431, 3, 7, 3, 2351, 3, 127, 3, 7, 3, 6361, 3, 31, 3, 7, 3, 179951, 3, 0]
@@ -238,9 +223,7 @@ private theorem mSmall {q k : Nat} (hq : q.Prime) (hk : q+1=2^k)
 def mt (x : Nat) : Frac :=
   mValues.foldl (fun acc p => acc.mul (if x<p then bWeight p else ⟨1,1⟩))
     ⟨2^60,2^60-1⟩
-
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
-
 private def AW (p : Nat) : ℚ := 1 + 1 / (p : ℚ)
 private def BW (p : Nat) : ℚ := ((p : ℚ) + 1) / ((p : ℚ) - 1)
 private theorem aw_ge (p : Nat) : 1 ≤ AW p := by
@@ -254,13 +237,10 @@ private theorem bw_ge {p : Nat} (hp : 2 ≤ p) : 1 ≤ BW p :=
 private theorem bw_pos {p : Nat} (hp : 2 ≤ p) : 0 < BW p := by
   have := bw_ge hp
   linarith
-
 private theorem val_mul (a b : Frac) : (a.mul b).val = a.val * b.val := by
   simp only [Frac.mul, Frac.val, Nat.cast_mul, div_mul_div_comm]
-
 private theorem val_b {p : Nat} (hp : 2 ≤ p) : (bWeight p).val = BW p := by
   simp [bWeight, Frac.val, BW, Nat.cast_sub (by omega : 1 ≤ p)]
-
 private theorem fold_val (l : List Nat) (f : Nat → Frac) (a : Frac) :
     (l.foldl (fun acc p => acc.mul (f p)) a).val =
       a.val * (l.map (fun p => (f p).val)).prod := by
@@ -268,7 +248,6 @@ private theorem fold_val (l : List Nat) (f : Nat → Frac) (a : Frac) :
   | nil => simp
   | cons p l ih =>
     simp only [List.foldl_cons, ih, val_mul, List.map_cons, List.prod_cons, mul_assoc]
-
 private def MB (x p : Nat) : ℚ := if x < p then BW p else 1
 private theorem mb_ge (x : Nat) {p : Nat} (hp : 2 ≤ p) : 1 ≤ MB x p := by
   unfold MB
@@ -334,22 +313,17 @@ theorem mersenne_large (x : Nat) (R : Finset Nat)
   exact mul_le_mul hsmall htail
     (Finset.prod_nonneg (fun p hpq => (bw_pos (hp p (hQ hpq)).two_le).le))
     (Finset.prod_nonneg (fun p hpm => (le_trans (by norm_num) (mb_ge x (mValues_ge p (List.mem_toFinset.mp hpm))))))
-
 end Core243Large
-
 /-
 # Transporting the exponent-eleven balance through the two finite searches
-
 The initial cancellations are those of the R3 census. The remaining positive
 three-adic valuations determine its initial partition. Erasing a chosen prime
 updates that same partition and the exact integer balance.
 -/
 namespace OMA.ElevenPartitionStart
 open Finset
-
 def balance (a : ℕ) (T : Finset ℕ) : Prop :=
   (2^a+1)*2^21*(∏ p ∈ T, (p+1)) = 2^(a+1)*(3^5*257*19)*(∏ p ∈ T, p)
-
 theorem present_root {a : ℕ} {T : Finset ℕ} (bal : balance a T)
     (cost : ∑ p ∈ T, (p+1).factorization 3 = 5) (h : 37 ∈ T) :
     let S := T.erase 37
@@ -368,40 +342,11 @@ theorem present_root {a : ℕ} {T : Finset ℕ} (bal : balance a T)
       _ = 19*(2^(a+1)*2310687*(∏ p ∈ T.erase 37, p)) := by ring
   · rw [← add_sum_erase T (fun p : ℕ => (p+1).factorization 3) h] at cost
     simpa only [show (37+1 : ℕ).factorization 3 = 0 by decide +kernel, zero_add] using cost
-
-theorem absent_root {a : ℕ} {T : Finset ℕ} (bal : balance a T)
-    (cost : ∑ p ∈ T, (p+1).factorization 3 = 5) (h23 : 23 ∈ T) (h31 : 31 ∈ T) :
-    let S := (T.erase 23).erase 31
-    (2^a+1)*2^29*(∏ p ∈ S, (p+1)) = 2^(a+1)*282007899*(∏ p ∈ S, p) ∧
-    ∑ p ∈ S, (p+1).factorization 3 = 4 := by
-  classical
-  dsimp only
-  have still31 : 31 ∈ T.erase 23 := mem_erase.mpr ⟨by decide,h31⟩
-  unfold balance at bal
-  rw [← mul_prod_erase T (fun p : ℕ => p+1) h23, ← mul_prod_erase T (fun p : ℕ => p) h23,
-    ← mul_prod_erase (T.erase 23) (fun p : ℕ => p+1) still31,
-    ← mul_prod_erase (T.erase 23) (fun p : ℕ => p) still31] at bal
-  constructor
-  · apply Nat.eq_of_mul_eq_mul_left (by decide : 0 < 3)
-    calc
-      3*((2^a+1)*2^29*(∏ p ∈ (T.erase 23).erase 31, (p+1))) =
-          (2^a+1)*2^21*((23+1)*((31+1)*(∏ p ∈ (T.erase 23).erase 31, (p+1)))) := by ring
-      _ = 2^(a+1)*(3^5*257*19)*(23*(31*(∏ p ∈ (T.erase 23).erase 31, p))) := bal
-      _ = 3*(2^(a+1)*282007899*(∏ p ∈ (T.erase 23).erase 31, p)) := by ring
-  · rw [← add_sum_erase T (fun p : ℕ => (p+1).factorization 3) h23,
-      ← add_sum_erase (T.erase 23) (fun p : ℕ => (p+1).factorization 3) still31] at cost
-    simp only [show (23+1 : ℕ).factorization 3 = 1 by decide +kernel,
-      show (31+1 : ℕ).factorization 3 = 0 by decide +kernel, zero_add] at cost
-    omega
 end OMA.ElevenPartitionStart
-
 namespace OMA.ElevenPartitionBridge
 open Finset
-
 abbrev cost (p : ℕ) := (p+1).factorization 3
-
 def count (S : Finset ℕ) (j : ℕ) := (S.filter (fun p => cost p = j)).card
-
 structure Pattern where
   ones : ℕ
   twos : ℕ
@@ -409,25 +354,17 @@ structure Pattern where
   fours : ℕ
   fives : ℕ
 deriving DecidableEq
-
 def partition (S : Finset ℕ) : Pattern :=
   ⟨count S 1,count S 2,count S 3,count S 4,count S 5⟩
-
 def value (p : Pattern) := p.ones + 2*p.twos + 3*p.threes + 4*p.fours + 5*p.fives
-
 /-- The entries count parts of size one through five, in that order. -/
 def presentPatterns : List Pattern :=
   [⟨0,0,0,0,1⟩, ⟨1,0,0,1,0⟩, ⟨0,1,1,0,0⟩, ⟨2,0,1,0,0⟩,
    ⟨1,2,0,0,0⟩, ⟨3,1,0,0,0⟩, ⟨5,0,0,0,0⟩]
-
-def absentPatterns : List Pattern :=
-  [⟨0,0,0,1,0⟩, ⟨1,0,1,0,0⟩, ⟨0,2,0,0,0⟩, ⟨2,1,0,0,0⟩, ⟨4,0,0,0,0⟩]
-
 theorem count_insert {p : ℕ} {S : Finset ℕ} (hp : p ∉ S) (j : ℕ) :
     count (insert p S) j = count S j + if cost p = j then 1 else 0 := by
   classical
   by_cases e : cost p = j <;> simp [count,filter_insert,e,hp]
-
 theorem partition_value (S : Finset ℕ) (small : ∀ p ∈ S, cost p ≤ 5) :
     value (partition S) = ∑ p ∈ S,cost p := by
   classical
@@ -441,7 +378,6 @@ theorem partition_value (S : Finset ℕ) (small : ∀ p ∈ S, cost p ≤ 5) :
     rw [sum_insert hp, ← ih']
     simp only [count_insert hp]
     rcases cases with h|h|h|h|h|h <;> simp [h] <;> omega
-
 private theorem five {p : Pattern} (hv : value p = 5) : p ∈ presentPatterns := by
   rcases p with ⟨u,v,w,x,y⟩
   change u+2*v+3*w+4*x+5*y = 5 at hv
@@ -459,26 +395,10 @@ private theorem five {p : Pattern} (hv : value p = 5) : p ∈ presentPatterns :=
   by_cases hv1 : v = 1
   · right; right; right; right; right; left; omega
   · right; right; right; right; right; right; omega
-
-private theorem four {p : Pattern} (hv : value p = 4) : p ∈ absentPatterns := by
-  rcases p with ⟨u,v,w,x,y⟩
-  change u+2*v+3*w+4*x+5*y = 4 at hv
-  simp only [absentPatterns,List.mem_cons,List.not_mem_nil,or_false,Pattern.mk.injEq]
-  by_cases hx : 0 < x
-  · left; omega
-  by_cases hw : 0 < w
-  · right; left; omega
-  by_cases hv2 : v = 2
-  · right; right; left; omega
-  by_cases hv1 : v = 1
-  · right; right; right; left; omega
-  · right; right; right; right; omega
-
 theorem bounded_cost {S : Finset ℕ} (h : ∑ p∈S,cost p ≤ 5) :
     ∀ p ∈ S, cost p ≤ 5 := by
   intro p hp
   exact (Finset.single_le_sum (f := cost) (fun _ _ => Nat.zero_le _) hp).trans h
-
 /-- Every actual normalized solution starts in one of the seven 37-present jobs. -/
 theorem present {a : ℕ} {T : Finset ℕ} (bal : ElevenPartitionStart.balance a T)
     (budget : ∑ p ∈ T,cost p = 5) (h : 37 ∈ T) :
@@ -487,27 +407,15 @@ theorem present {a : ℕ} {T : Finset ℕ} (bal : ElevenPartitionStart.balance a
     partition S ∈ presentPatterns := by
   obtain ⟨eq,sum⟩ := ElevenPartitionStart.present_root bal budget h
   exact ⟨eq,five ((partition_value _ (bounded_cost sum.le)).trans sum)⟩
-
-/-- Every actual normalized solution in the 37-absent case starts in one of the five jobs. -/
-theorem absent {a : ℕ} {T : Finset ℕ} (bal : ElevenPartitionStart.balance a T)
-    (budget : ∑ p ∈ T,cost p = 5) (h23 : 23 ∈ T) (h31 : 31 ∈ T) :
-    let S := (T.erase 23).erase 31
-    (2^a+1)*2^29*(∏ p∈S,(p+1)) = 2^(a+1)*282007899*(∏ p∈S,p) ∧
-    partition S ∈ absentPatterns := by
-  obtain ⟨eq,sum⟩ := ElevenPartitionStart.absent_root bal budget h23 h31
-  exact ⟨eq,four ((partition_value _ (bounded_cost (sum.le.trans (by decide)))).trans sum)⟩
-
 /-- An actual positive cost is always admitted by its partition slot. -/
 theorem count_pos {S : Finset ℕ} {p : ℕ} (hp : p∈S) : 0 < count S (cost p) := by
   exact Finset.card_pos.mpr ⟨p,Finset.mem_filter.mpr ⟨hp,rfl⟩⟩
-
 /-- Erasing one prime updates every slot exactly, including repeated costs. -/
 theorem erase_count {S : Finset ℕ} {p : ℕ} (hp : p∈S) (j : ℕ) :
     count (S.erase p) j = count S j - if cost p=j then 1 else 0 := by
   have he := count_insert (Finset.notMem_erase p S) j
   rw [Finset.insert_erase hp] at he
   omega
-
 /-- This is the exact integer update in the C++ visit loop, conditional on
 the independently verified successor shape and positive odd divisor. -/
 theorem erase_balance {S : Finset ℕ} {p a z k D d : ℕ} (hp : p∈S)
@@ -524,22 +432,16 @@ theorem erase_balance {S : Finset ℕ} {p a z k D d : ℕ} (hp : p∈S)
     _ = 2^(a+1)*D*(p*(∏ q∈S.erase p,q)) := bal
     _ = 2^(a+1)*((D/d)*d)*(p*(∏ q∈S.erase p,q)) := by rw [D_eq]
     _ = d*(2^(a+1)*((D/d)*p)*(∏ q∈S.erase p,q)) := by ring
-
-
 end OMA.ElevenPartitionBridge
-
 namespace OMA.ElevenPartitionBridge
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
-
 /-- The simple factors consumed by this successor. -/
 def used (p : ℕ) := ((p+1).primeFactors.erase 2).erase 3
-
 theorem used_iff {p c : ℕ} : c ∈ used p ↔ c.Prime ∧ c ≠ 2 ∧ c ≠ 3 ∧ c ∣ p+1 := by
   simp only [used,mem_erase,Nat.mem_primeFactors]
   have : p+1 ≠ 0 := by omega
   tauto
-
 /-- The search can preload 37, or 19,23,31, before starting at 4. No order
 assumption between already open primes and future primes is required. -/
 theorem least_consumes_open {O S : Finset ℕ} {p : ℕ} (hp : p∈S)
@@ -553,7 +455,6 @@ theorem least_consumes_open {O S : Finset ℕ} {p : ℕ} (hp : p∈S)
   · have small := two_mul_le prime c2 pr (by omega) div
     have := least c future
     omega
-
 /-- Squarefreeness of the odd factors other than 3 gives the exact
 candidate shape, including the case with no simple factors. -/
 theorem candidate_shape {p : ℕ}
@@ -589,35 +490,13 @@ theorem candidate_shape {p : ℕ}
     p+1 = ∏ c∈(p+1).primeFactors,f c := Nat.prod_primeFactors_pow_factorization (by omega)
     _ = ∏ c∈insert 2 (insert 3 (used p)),f c := same
     _ = _ := by rw [prod_insert first,prod_insert second,unweighted]; simp [f,cost,mul_assoc]
-
-/-- Erasing a chosen supplier removes each simple factor it consumed from
-the open set. Unique supply prevents any remaining successor from using it. -/
-theorem remaining_children {O S : Finset ℕ} {p : ℕ} (hp : p∈S)
-    (children : ∀ q∈S, ∀ c, c.Prime → c≠2 → c≠3 → c∣q+1 → c∈O∪S)
-    (unique : ∀ q∈S, ∀ r∈S, ∀ c, c.Prime → c≠2 → c≠3 → c∣q+1 → c∣r+1 → q=r) :
-    ∀ q∈S.erase p, ∀ c, c.Prime → c≠2 → c≠3 → c∣q+1 →
-      c∈insert p (O \ used p) ∪ S.erase p := by
-  intro q hq c prime c2 c3 dv
-  obtain ⟨ne,hs⟩ := mem_erase.mp hq
-  rcases mem_union.mp (children q hs c prime c2 c3 dv) with old|future
-  · refine mem_union_left _ (mem_insert_of_mem (mem_sdiff.mpr ⟨old,?_⟩))
-    intro hu
-    exact ne (unique q hs p hp c prime c2 c3 dv (used_iff.mp hu).2.2.2)
-  · by_cases e : c=p
-    · exact mem_union_left _ (mem_insert.mpr (Or.inl e))
-    · exact mem_union_right _ (mem_erase.mpr ⟨e,future⟩)
-
 end OMA.ElevenPartitionBridge
-
 namespace OMA.ElevenPartitionBridge
 open Finset
-
 def denominator (b : ℕ) (O : Finset ℕ) := 257*3^b*(∏ c∈O,c)
 def oddPart (p : ℕ) := 3^(cost p)*(∏ c∈used p,c)
-
 theorem oddPart_pos (p : ℕ) : 0 < oddPart p :=
   Nat.mul_pos (by positivity) (Finset.prod_pos fun c hc => (used_iff.mp hc).1.pos)
-
 /-- The exact division in the implementation is justified by the product
 of the current open primes and the remaining three-adic budget. -/
 theorem denominator_step {O : Finset ℕ} {p b : ℕ} (sub : used p ⊆ O)
@@ -635,9 +514,7 @@ theorem denominator_step {O : Finset ℕ} {p b : ℕ} (sub : used p ⊆ O)
   have fn : p∉O \ used p := fun h => fresh (mem_sdiff.mp h).1
   simp only [denominator,prod_insert fn]
   ring
-
 def recipients (x : Pattern) := x.ones+x.twos+x.threes+x.fours+x.fives
-
 /-- This identifies the number of paths charged by the C++ horizon to the
 number of positive three-adic recipients in the actual remaining set. -/
 theorem recipient_count (S : Finset ℕ) (small : ∀ p∈S,cost p ≤ 5) :
@@ -659,14 +536,9 @@ theorem recipient_count (S : Finset ℕ) (small : ∀ p∈S,cost p ≤ 5) :
       rcases cases with h|h|h|h|h|h <;> simp [h] at * <;> omega
     · have zero : cost p=0 := by have hn := mt hd.mpr v; omega
       simp [v,zero,ih']
-
-theorem listed_once : presentPatterns.Nodup ∧ absentPatterns.Nodup := by decide
-
 end OMA.ElevenPartitionBridge
-
 namespace OMA.ElevenPartitionBridge
 open Finset
-
 /-- Every state records the unexpanded actual prime set. The integer equation,
 rather than the output of an external program, constrains each transition. -/
 structure State (a z b : ℕ) (O S : Finset ℕ) : Prop where
@@ -676,7 +548,6 @@ structure State (a z b : ℕ) (O S : Finset ℕ) : Prop where
   no257 : ∀ r∈S,¬257∣r+1
   total : ∑ r∈S,cost r = b
   balance : (2^a+1)*2^z*(∏ r∈S,(r+1)) = 2^(a+1)*denominator b O*(∏ r∈S,r)
-
 private theorem ordinary_budget {a z b c : ℕ} {O S : Finset ℕ}
     (state : State a z b O S) (pr : c.Prime) (c2 : c≠2) (c3 : c≠3) (c257 : c≠257) :
     ∑ r∈S,(r+1).factorization c ≤ if c∈O∪S then 1 else 0 := by
@@ -713,7 +584,6 @@ private theorem ordinary_budget {a z b c : ℕ} {O S : Finset ℕ}
     zero_add,countP,Nat.factorization_prod_apply (fun _ _ => by omega)] at valuations
   change _ ≤ if c∈P then 1 else 0
   omega
-
 /-- The right side of the exact state equation contains every open or future
 ordinary prime just once. This rules out both repeated use and squares. -/
 theorem graph {a z b : ℕ} {O S : Finset ℕ} (state : State a z b O S) :
@@ -747,7 +617,6 @@ theorem graph {a z b : ℕ} {O S : Finset ℕ} (state : State a z b O S) :
     have high := (pr.pow_dvd_iff_le_factorization (by omega : p+1≠0)).mp
       (show c^2 ∣ p+1 by simpa only [pow_two] using sq)
     split at l <;> omega
-
 theorem advance {a z b p : ℕ} {O S : Finset ℕ} (state : State a z b O S)
     (hp : p∈S) (least : ∀ q∈S,p≤q) :
     0<(p+1).factorization 2 ∧
@@ -783,93 +652,8 @@ theorem advance {a z b p : ℕ} {O S : Finset ℕ} (state : State a z b O S)
   · have h := state.total
     rw [← add_sum_erase S cost hp] at h
     omega
-
 end OMA.ElevenPartitionBridge
-
-namespace OMA.ElevenPartitionBridge
-open Finset
-
-abbrev InitialPrime (T : Finset ℕ) :=
-  ∀ p∈T,p.Prime ∧ p≠2 ∧ p∉({3,5,7,11,17,19,43,67,83,257,331,661}:Finset ℕ)
-
-private theorem initial_prime {T : Finset ℕ} (h : InitialPrime T) {p : ℕ} (hp : p∈T) :
-    p.Prime ∧ 5 ≤ p := by
-  obtain ⟨pr,n2,excluded⟩ := h p hp
-  have n3 : p≠3 := fun he => excluded (by rw [he]; decide)
-  have n4 : p≠4 := fun he => (by have hh : (4:ℕ).Prime := he ▸ pr; norm_num at hh)
-  exact ⟨pr,by have := pr.two_le; omega⟩
-
-theorem present_state {a : ℕ} {T : Finset ℕ} (h : InitialPrime T)
-    (bal : ElevenPartitionStart.balance a T) (no257 : ∀ p∈T,¬257∣p+1)
-    (budget : ∑p∈T,cost p=5) (h37 : 37∈T) :
-    State a 22 5 {37} (T.erase 37) ∧ partition (T.erase 37) ∈ presentPatterns := by
-  obtain ⟨eq,sum⟩ := ElevenPartitionStart.present_root bal budget h37
-  refine ⟨⟨?_,fun p hp => initial_prime h (mem_of_mem_erase hp),?_,
-    fun p hp => no257 p (mem_of_mem_erase hp),sum,?_⟩,(present bal budget h37).2⟩
-  · intro p hp
-    have := mem_singleton.mp hp
-    subst p; decide
-  · simp
-  · simpa only [show denominator 5 {37}=2310687 by decide] using eq
-
-theorem absent_state {a : ℕ} {T : Finset ℕ} (h : InitialPrime T)
-    (bal : ElevenPartitionStart.balance a T) (no257 : ∀ p∈T,¬257∣p+1)
-    (budget : ∑p∈T,cost p=5) (h23 : 23∈T) (h31 : 31∈T) :
-    let S := (T.erase 23).erase 31
-    State a 29 4 {19,23,31} S ∧ partition S ∈ absentPatterns := by
-  obtain ⟨eq,sum⟩ := ElevenPartitionStart.absent_root bal budget h23 h31
-  let S := (T.erase 23).erase 31
-  have inc : S⊆T := fun _ hp => mem_of_mem_erase (mem_of_mem_erase hp)
-  refine ⟨⟨?_,fun _ hp => initial_prime h (inc hp),?_,fun p hp => no257 p (inc hp),sum,?_⟩,
-    (absent bal budget h23 h31).2⟩
-  · intro p hp
-    simp only [mem_insert,mem_singleton] at hp
-    rcases hp with rfl|rfl|rfl <;> decide
-  · apply Finset.disjoint_left.mpr
-    intro p ho hf
-    simp only [mem_insert,mem_singleton] at ho
-    rcases ho with rfl|rfl|rfl
-    · exact (h 19 (inc hf)).2.2 (by decide)
-    · exact (mem_erase.mp (mem_of_mem_erase hf)).1 rfl
-    · exact (mem_erase.mp hf).1 rfl
-  · simpa only [show denominator 4 {19,23,31}=282007899 by decide] using eq
-
-/-- An empty actual remainder necessarily triggers the recorded exact-terminal
-condition. The census requires the count of such terminal hits to be zero. -/
-theorem terminal {a z b : ℕ} {O : Finset ℕ} (ha : 0<a) (state : State a z b O ∅) :
-    b=0 ∧ z=a+1 ∧ denominator b O=2^a+1 ∧ 2*denominator b O-2^z=2 := by
-  have bzero : b=0 := by simpa using state.total.symm
-  have nodvd : ¬2 ∣ denominator b O := by
-    intro h
-    rcases Nat.prime_two.dvd_mul.mp h with v|v
-    · rcases Nat.prime_two.dvd_mul.mp v with w|w
-      · exact (by decide : ¬2∣257) w
-      · exact (by decide : ¬2∣3) (Nat.prime_two.dvd_of_dvd_pow w)
-    · obtain ⟨p,hp,dv⟩ := (Prime.dvd_finsetProd_iff Nat.prime_two.prime _).mp v
-      have eq := (Nat.prime_dvd_prime_iff_eq Nat.prime_two (state.old p hp).1).mp dv
-      have := (state.old p hp).2
-      omega
-  have E : (2^a+1)*2^z=2^(a+1)*denominator b O := by simpa using state.balance
-  have nodvd1 : ¬2∣2^a+1 := by
-    have even : 2∣(2:ℕ)^a := dvd_pow_self _ (by omega)
-    omega
-  have hd : denominator b O≠0 := fun he => nodvd (by simp [he])
-  have val := congrArg (fun n : ℕ => n.factorization 2) E
-  simp [Nat.factorization_mul (show 2^a+1≠0 by omega) (show (2:ℕ)^z≠0 by positivity),
-    Nat.factorization_mul (show (2:ℕ)^(a+1)≠0 by positivity) hd,
-    Nat.factorization_eq_zero_of_not_dvd nodvd1,Nat.factorization_eq_zero_of_not_dvd nodvd,
-    Nat.factorization_pow,Nat.prime_two.factorization] at val
-  have zeq : z=a+1 := val
-  rw [zeq,mul_comm (2^a+1)] at E
-  have deq : denominator b O = 2^a+1 := (Nat.eq_of_mul_eq_mul_left (by positivity) E).symm
-  refine ⟨bzero,zeq,deq,?_⟩
-  rw [zeq,deq,pow_succ]
-  omega
-
-end OMA.ElevenPartitionBridge
-
 namespace ElevenCensusState
-
 def W (p : ℕ) : ℚ := ((p:ℚ)+1)/p
 theorem lower_prime (N D p : ℕ) (upper : N*(p+1)<2*D*p) :
     N/(2*D-N)<p := by
@@ -910,7 +694,6 @@ theorem from_integer_balance (H V N D : ℕ) (T : Finset ℕ) (le : H≤V) (hd :
   · apply (div_lt_iff₀ (by positivity)).mpr
     nlinarith
 end ElevenCensusState
-
 /- Candidate-specific path inequality for the exponent-eleven census. The underlying
 finite path argument is adapted from MatriX- (PR #42675), using @studer's path_bound.
 The open set need not be a prefix of the complete ordered support. -/
@@ -934,7 +717,6 @@ private theorem child_lt {p c : Nat} (hp : p.Prime) (hp2 : p ≠ 2)
   have hh := two_mul_le hc hc2 hp hp2 hd
   have hc' := hc.two_le
   omega
-
 /-- Once every possible supplier of an open prime r has been proved at least L r,
 its remaining path costs at most BW (L r). All other paths start at Mersenne
 primes or primes with successor supported on two and three. -/
@@ -1059,7 +841,6 @@ theorem weight_by_roots (O T : Finset ℕ) (L : ℕ → ℕ) (smooth mers : ℚ)
   let RM := R.filter (fun p => ¬ 3 ∣ p+1)
   have hR3 : R3 ⊆ T := (Finset.filter_subset _ _).trans hR
   have hRM : RM ⊆ T := (Finset.filter_subset _ _).trans hR
-
   have hb3 : (∏ p ∈ R3, BW p) ≤ smooth := by
     apply hsmooth R3 hR3
     intro p hp
@@ -1091,14 +872,12 @@ theorem weight_by_roots (O T : Finset ℕ) (L : ℕ → ℕ) (smooth mers : ℚ)
     exact mul_le_mul hb3 hbM hRMnonneg hsmoothnonneg
   exact hTbound.trans (mul_le_mul_of_nonneg_left hRcap
     (Finset.prod_nonneg (fun p hp => (bw_pos (hL p hp)).le)))
-
 /-- Bound the contribution of at most this many distinct roots in one valuation class,
 using its smallest eligible candidate values and a common bound for the rest. -/
 def rootCap (floor : ℕ) : ℕ → List ℕ → ℚ
   | 0, _ => 1
   | b+1, [] => BW floor ^ (b+1)
   | b+1, y::ys => BW y * rootCap floor b ys
-
 private theorem rootCap_one {floor : ℕ} (hf : 2 ≤ floor) (b : ℕ) (es : List ℕ)
     (he : ∀ p ∈ es, 2 ≤ p) : 1 ≤ rootCap floor b es := by
   induction b generalizing es with
@@ -1109,7 +888,6 @@ private theorem rootCap_one {floor : ℕ} (hf : 2 ≤ floor) (b : ℕ) (es : Lis
     | cons y ys =>
       exact one_le_mul_of_one_le_of_one_le (bw_ge (he y (by simp)))
         (ih ys (fun p hp => he p (by simp [hp])))
-
 theorem rootCap_sound {floor : ℕ} (hf : 2 ≤ floor) (b : ℕ) (es : List ℕ) (R : Finset ℕ)
     (he : ∀ p ∈ es, 2 ≤ p ∧ p ≤ floor) (horder : es.Pairwise (· ≤ ·))
     (hcard : R.card ≤ b) (hcover : ∀ p ∈ R, p ∈ es ∨ floor ≤ p) :
@@ -1162,13 +940,9 @@ theorem rootCap_sound {floor : ℕ} (hf : 2 ≤ floor) (b : ℕ) (es : List ℕ)
       · have hr : R = ∅ := Finset.not_nonempty_iff_eq_empty.mp hnon
         rw [hr, Finset.prod_empty]
         exact rootCap_one hf _ _ fun p hp => (he p hp).1
-
-
 end ElevenForest
-
 namespace ElevenForest
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
-
 theorem geometric_far_weight (O T : Finset ℕ) (C b : ℕ) (c4 : 4≤C)
     (hO : ∀ p ∈ O, p.Prime ∧ 5 ≤ p) (hT : ∀ p ∈ T, p.Prime ∧ 5 ≤ p)
     (hdis : Disjoint O T)
@@ -1207,17 +981,13 @@ theorem geometric_far_weight (O T : Finset ℕ) (C b : ℕ) (c4 : 4≤C)
     push_cast
     congr 1 <;> ring
   simpa only [Finset.prod_const, bval, ←mul_assoc, ←pow_add, M] using graph
-
 end ElevenForest
-
 /- The integer horizon in the exponent-eleven partition search. -/
 namespace ElevenHorizon
-
 def horizon (H D N h : ℕ) : ℕ :=
   let G := 2*H*D - (H+1)*N
   let A := (2*h+4)*(2*H*D)
   (A+G-1)/G+1
-
 theorem horizon_mul (H D N h : ℕ) (hg : (H+1)*N < 2*H*D) :
     (2*h+4)*(2*H*D) < (horizon H D N h + 1)*(2*H*D - (H+1)*N) := by
   let G := 2*H*D - (H+1)*N
@@ -1229,7 +999,6 @@ theorem horizon_mul (H D N h : ℕ) (hg : (H+1)*N < 2*H*D) :
   change A < ((A+G-1)/G+1+1)*G
   rw [Nat.mul_comm _ G]
   exact hlt.trans_le (Nat.mul_le_mul_left G (by omega))
-
 theorem path_cap (X : ℚ) (h : ℕ) (hx : 4<X) :
     (X-(2*(h:ℚ)+4))*((X+1)/(X-1))^h ≤ X-4 := by
   have step (A : ℚ) (ha : 0≤A) : (X-A-2)*((X+1)/(X-1)) ≤ X-A := by
@@ -1246,7 +1015,6 @@ theorem path_cap (X : ℚ) (h : ℕ) (hx : 4<X) :
       _ ≤ (X-(2*(h:ℚ)+4))*((X+1)/(X-1))^h :=
         mul_le_mul_of_nonneg_right (step _ (by positivity)) (pow_nonneg hp _)
       _ ≤ X-4 := ih
-
 theorem no_solution_beyond (H D N h : ℕ) (hd : 0<D) (hH : 0<H) (hn : 0<N)
     (gap : (H+1)*N < 2*H*D) (W : ℚ)
     (hcap : let X : ℚ := horizon H D N h+1
@@ -1285,23 +1053,17 @@ theorem no_solution_beyond (H D N h : ℕ) (hd : 0<D) (hH : 0<H) (hn : 0<N)
   dsimp [Y,B] at final
   linarith only [final,show (N:ℚ)*W*((H:ℚ)+1) = ((H:ℚ)+1)*N*W by ring,
     show 2*(D:ℚ)*(H:ℚ) = 2*(H:ℚ)*D by ring]
-
 end ElevenHorizon
-
 /- The dyadic Mersenne tail used in the whole-branch integer census. -/
 namespace Core243Large
 open Finset OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
-
 def dyadicCeiling (x : ℕ) := 2^((x+1).log2+1)
-
 def mtDynamic (x : ℕ) : Frac :=
   if x<2^61-1 then mt x else ⟨dyadicCeiling x,dyadicCeiling x-4⟩
-
 private theorem ceiling_ge {x : ℕ} (h : ¬x<2^61-1) : 8≤dyadicCeiling x := by
   have hx : 2^3≤x+1 := by omega
   have ht : 3≤(x+1).log2 := (Nat.le_log2 (by omega)).mpr hx
   exact Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) (by omega : 3≤(x+1).log2+1)
-
 theorem dynamic_tail {x : ℕ} (large : ¬x<2^61-1) {R : Finset ℕ}
     (mers : ∀ p∈R, ∃ k : ℕ, p+1=2^k) (future : ∀ p∈R, x<p) :
     ∏ p∈R, (((p:ℚ)+1)/((p:ℚ)-1)) ≤ (dyadicCeiling x : ℚ)/((dyadicCeiling x : ℚ)-4) := by
@@ -1327,7 +1089,6 @@ theorem dynamic_tail {x : ℕ} (large : ¬x<2^61-1) {R : Finset ℕ}
   rw [Nat.cast_sub (by omega : 1≤n), Nat.cast_one] at ht
   convert ht using 1
   ring
-
 theorem mersenne_dynamic (x : ℕ) (R : Finset ℕ) (hp : ∀p∈R,p.Prime)
     (hm : ∀p∈R,∃k : ℕ,p+1=2^k) (hx : ∀p∈R,x<p) :
     ∏p∈R, (((p:ℚ)+1)/((p:ℚ)-1)) ≤ (mtDynamic x).val := by
@@ -1338,12 +1099,9 @@ theorem mersenne_dynamic (x : ℕ) (R : Finset ℕ) (hp : ∀p∈R,p.Prime)
     change _ ≤ (dyadicCeiling x : ℚ)/((dyadicCeiling x-4 : ℕ) : ℚ)
     rw [Nat.cast_sub (by have := ceiling_ge h; omega : 4≤dyadicCeiling x), Nat.cast_ofNat]
     exact dynamic_tail h hm hx
-
 end Core243Large
-
 /- A computational replay of the exponent-eleven census. No external primality oracle is used. -/
 namespace OMA.ElevenCensusReplay
-
 structure Node where
   openPrimes : List ℕ
   parts : List ℕ
@@ -1351,30 +1109,23 @@ structure Node where
   twos : ℕ
   first : ℕ
   deriving Repr
-
 structure Ratio where
   numerator : ℕ
   denominator : ℕ
   deriving Repr
-
 def threshold : ℕ := 2^262
-
 def includePath (v : Ratio) (p : ℕ) : Ratio :=
   ⟨v.numerator*(p+1),v.denominator*(p-1)⟩
-
 def mersennes : List ℕ := [3,7,31,127,8191,131071,524287,2147483647,2305843009213693951]
-
 def mersenneTail (first : ℕ) : Ratio :=
   if first>2305843009213693951 then
     let z := 2^(first.log2+1)
     ⟨z,z-4⟩
   else
     (mersennes.filter (fun p => first≤p)).foldl includePath ⟨2^60,2^60-1⟩
-
 def valuation (p : ℕ) : ℕ → ℕ → ℕ
   | 0, _ => 0
   | k+1, n => if n%p=0 then 1+valuation p k (n/p) else 0
-
 theorem valuation_correct {p : ℕ} (hp : p.Prime) (fuel n : ℕ) (hn : 0<n)
     (bound : n<p^fuel) : valuation p fuel n = n.factorization p := by
   induction fuel generalizing n with
@@ -1390,45 +1141,35 @@ theorem valuation_correct {p : ℕ} (hp : p.Prime) (fuel n : ℕ) (hn : 0<n)
         simp [hp.factorization]
       rw [valuation,if_pos h,ih _ pos smaller,factor]
     · rw [valuation,if_neg h,Nat.factorization_eq_zero_of_not_dvd (fun d => h (Nat.mod_eq_zero_of_dvd d))]
-
 def ceiling (s : Node) : ℕ :=
   let N := 2^s.twos
   let G := threshold*(2*s.denominator-N)-N
   let A := (2*(s.openPrimes.length+s.parts.length)+4)*2*threshold*s.denominator
   (A+G-1)/G+1
-
 def floor (s : Node) : ℕ :=
   let N := 2^s.twos
   max s.first (N/(2*s.denominator-N)+1)
-
 def excluded (present : Bool) : List ℕ :=
   [5,7,11,17,19,37,43,67,83,257,331,661] ++ (if present then [] else [23,31])
-
 def validShape (parts : List ℕ) (p : ℕ) : Bool :=
   let j := valuation 3 128 (p+1)
   j==0 || parts.contains j
-
 def excludesComposite (p : ℕ) : Bool :=
   Core243Event.trialReject p || Core243Event.fermatReject 128 p 2 || Core243Event.fermatReject 128 p 3
-
 theorem excludesComposite_sound {p : ℕ} (h : excludesComposite p = true) : ¬p.Prime := by
   simp only [excludesComposite,Bool.or_eq_true] at h
   rcases h with (ha|hb)|hc
   · exact Core243Event.trialReject_sound ha
   · exact Core243Event.fermatReject_sound hb
   · exact Core243Event.fermatReject_sound hc
-
 def choices (present : Bool) (s : Node) (lo hi : ℕ) : List ℕ :=
   let ps := Core243Event.candidates 128 s.parts.sum (lo-1) hi s.openPrimes
   (ps.filter (fun p => !(excluded present).contains p && validShape s.parts p && !excludesComposite p)).insertionSort (· ≤ ·)
-
 def slotFloor (choices : List ℕ) (first hi child : ℕ) : ℕ :=
   let known := (choices.find? (fun p => (p+1)%child==0)).getD (max (2*child-1) (hi+1))
   min known (2*child*first-1)
-
 def smoothList (choices : List ℕ) (openPrimes : List ℕ) (j : ℕ) : List ℕ :=
   choices.filter (fun p => valuation 3 128 (p+1)==j && !openPrimes.any (fun r => (p+1)%r==0))
-
 def smoothCap (choices : List ℕ) (s : Node) (hi : ℕ) (v : Ratio) (j : ℕ) : Ratio :=
   let needed := s.parts.count j
   if needed==0 then v else
@@ -1436,19 +1177,16 @@ def smoothCap (choices : List ℕ) (s : Node) (hi : ℕ) (v : Ratio) (j : ℕ) :
     let far := max (hi+1) (2*3^j-1)
     let after := used.foldl includePath v
     (List.replicate (needed-used.length) far).foldl includePath after
-
 def cap (ps : List ℕ) (s : Node) (first hi : ℕ) : Ratio :=
   let start := mersenneTail first
   let slots := s.openPrimes.foldl (fun v r => includePath v (slotFloor ps first hi r)) start
   [1,2,3,4,5].foldl (smoothCap ps s hi) slots
-
 def after (s : Node) (p : ℕ) : Node :=
   let k := valuation 2 128 (p+1)
   let j := valuation 3 128 (p+1)
   let d := (p+1)/2^k
   ⟨(s.openPrimes.filter (fun r => (p+1)%r != 0)) ++ [p], s.parts.erase j,
     s.denominator/d*p, s.twos+k, p+1⟩
-
 def run (present : Bool) : ℕ → Node → Bool
   | 0, _ => false
   | fuel+1, s =>
@@ -1467,24 +1205,18 @@ def run (present : Bool) : ℕ → Node → Bool
       let v := cap ps s first hi
       if N*v.numerator*(threshold+1) < D*v.denominator*(2*threshold) then true else
       ps.all (fun p => run present fuel (after s p))
-
 def start (present : Bool) (parts : List ℕ) : Node :=
   if present then ⟨[37],parts,2310687,22,4⟩ else ⟨[19,23,31],parts,282007899,29,4⟩
-
 end OMA.ElevenCensusReplay
-
 /- The exact C++ finite search interval for any genuine remaining set.
-
 The horizon and its analytic proof are the census team's geometric forest
 bound, based on the path method in PR #42675.
 The final theorem specializes it to the integer state invariant and proves
 the lower endpoint from the same state equation.
 -/
-
 namespace OMA.ElevenPartitionWindow
 open ElevenHorizon
 open ElevenForest
-
 theorem next_prime_le_horizon (H D N b : ℕ) (O T : Finset ℕ)
     (hd : 0<D) (hH : 0<H) (hn : 0<N) (gap : (H+1)*N < 2*H*D)
     (hO : ∀ p ∈ O, p.Prime ∧ 5 ≤ p) (hT : ∀ p ∈ T, p.Prime ∧ 5 ≤ p)
@@ -1510,12 +1242,9 @@ theorem next_prime_le_horizon (H D N b : ℕ) (O T : Finset ℕ)
   rw [show (C:ℚ)+1-1 = C by ring,show (C:ℚ)+1+1 = C+2 by ring,
     show (C:ℚ)+1-4 = C-3 by ring]
   exact cap
-
 end OMA.ElevenPartitionWindow
-
 namespace OMA.ElevenPartitionBridge
 open Finset
-
 theorem least_in_window {a z b H : ℕ} {O S : Finset ℕ} (state : State a z b O S)
     (Hpos : 0<H) (Hle : H≤2^a) (small : b≤5)
     (gap : (H+1)*2^z < 2*H*denominator b O) :
@@ -1564,36 +1293,9 @@ theorem least_in_window {a z b H : ℕ} {O S : Finset ℕ} (state : State a z b 
   have bound := (div_lt_iff₀ pp).mp weight
   apply ElevenCensusState.lower_prime
   exact_mod_cast bound
-
 end OMA.ElevenPartitionBridge
-
 namespace OMA.ElevenPartitionBridge
 open Finset
-
-def fixedPresent : Finset ℕ := {5,7,11,17,19,37,43,67,83,257,331,661}
-def fixedAbsent : Finset ℕ := insert 23 (insert 31 fixedPresent)
-
-theorem present_exclusions {T : Finset ℕ} (h : InitialPrime T) :
-    Disjoint fixedPresent (T.erase 37) := by
-  apply Finset.disjoint_left.mpr
-  intro p fixed hs
-  have hx := (h p (mem_of_mem_erase hs)).2.2
-  have n37 := (mem_erase.mp hs).1
-  simp only [fixedPresent,mem_insert,mem_singleton,not_or] at fixed hx
-  tauto
-
-theorem absent_exclusions {T : Finset ℕ} (h : InitialPrime T) (no37 : 37∉T) :
-    Disjoint fixedAbsent ((T.erase 23).erase 31) := by
-  apply Finset.disjoint_left.mpr
-  intro p fixed hs
-  have ht := mem_of_mem_erase (mem_of_mem_erase hs)
-  have hx := (h p ht).2.2
-  have n31 := (mem_erase.mp hs).1
-  have n23 := (mem_erase.mp (mem_of_mem_erase hs)).1
-  have n37 : p≠37 := fun e => no37 (e ▸ ht)
-  simp only [fixedAbsent,fixedPresent,mem_insert,mem_singleton,not_or] at fixed hx
-  tauto
-
 /-- Every genuine state with positive gap has a genuine next choice. It passes the
 interval, fixed-prime, exact partition, factorization, and exact-division tests.
 The final conjunct preserves the lower endpoint for the recursive call. -/
@@ -1621,12 +1323,9 @@ theorem next_choice {a z b H first : ℕ} {O S fixed : Finset ℕ} (state : Stat
     obtain ⟨ne,hqs⟩ := mem_erase.mp hq
     have := least q hqs
     omega
-
 end OMA.ElevenPartitionBridge
-
 namespace OMA.ElevenPartitionBridge
 open Finset
-
 /-- The finite supplier list contains the least genuine remaining prime.
 The list may use any duplicate-free enumeration of the open set. -/
 theorem mem_candidates {a z b p lo hi K : ℕ} {O S : Finset ℕ}
@@ -1653,7 +1352,6 @@ theorem mem_candidates {a z b p lo hi K : ℕ} {O S : Finset ℕ}
     exact (state.old c ho).1.pos
   apply Core243Event.candidate_of_form choose positive two max2 max3 (by omega) high
   simpa only [oddPart,mul_assoc,prodEq] using shape
-
 /-- Interface for a finite certificate at the C++ floor and horizon. A
 genuine successor survives fixed-prime exclusions, has a valid updated state,
 and gives the lower endpoint for the next recursive call. -/
@@ -1677,160 +1375,28 @@ theorem next_listed {a z b H first K lo hi : ℕ} {O S fixed : Finset ℕ}
       omega
   refine ⟨p,mem_candidates state hp least opens nd rep (lower ▸ loP) (upper ▸ hiP) hk,
     hp,pr,allowed,slot,step,still,ordered⟩
-
 end OMA.ElevenPartitionBridge
-
 /- Per-node soundness of the numerical remaining-weight test in the two exponent-eleven
 censuses. Candidate records retain the successor's exact power of three and spent ordinary
 primes. The primality filter may admit composites. -/
 namespace OMA.ElevenRemainingWeight
 open Finset ElevenForest ElevenPartitionBridge
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
-
 structure Entry where
   p : ℕ
   j : ℕ
   spent : Finset ℕ
 deriving DecidableEq
-
 def entry (p : ℕ) : Entry := ⟨p,cost p,used p⟩
 def ordered (es : List Entry) := es.Pairwise fun e f => e.p ≤ f.p
-
 /-- Sorting and interval facts plus completeness only for future primes with no future child. -/
 structure Catalog (O S : Finset ℕ) (es : List Entry) (C : ℕ) : Prop where
   order : ordered es
   bounds : ∀ e∈es, 2≤e.p ∧ e.p≤C
   cover : ∀ p∈S, p≤C → used p ⊆ O → entry p ∈ es
-
-def supplier (es : List Entry) (r m C : ℕ) :=
-  let default := max (2*r-1) (C+1)
-  let found := ((es.find? (fun e => decide (r∈e.spent))).map Entry.p).getD default
-  min (2*r*m-1) (min default found)
-
 def smoothList (es : List Entry) (j : ℕ) :=
   (es.filter fun e => decide (e.spent=∅ ∧ e.j=j)).map Entry.p
-
 def smoothFloor (C j : ℕ) := max (C+1) (2*3^j-1)
-
-def remainingWeight (es : List Entry) (O : Finset ℕ) (n : ℕ → ℕ) (m C : ℕ) : ℚ :=
-  (∏r∈O, BW (supplier es r m C)) *
-    ((∏j∈Icc 1 5, rootCap (smoothFloor C j) (n j) (smoothList es j)) *
-      (Core243Large.mtDynamic (m-1)).val)
-
-private theorem first_match {es : List Entry} {pred : Entry → Bool} (ord : ordered es)
-    {e : Entry} (mem : e∈es) (yes : pred e = true) :
-    ∃ f, es.find? pred = some f ∧ f.p≤e.p := by
-  induction es with
-  | nil => simp at mem
-  | cons a es ih =>
-    obtain ⟨head,tail⟩ := List.pairwise_cons.mp ord
-    by_cases hit : pred a = true
-    · refine ⟨a,by simp [List.find?,hit],?_⟩
-      rcases List.mem_cons.mp mem with rfl|h
-      · exact le_rfl
-      · exact head _ h
-    · have af : pred a = false := Bool.eq_false_iff.mpr hit
-      have m : e∈es := (List.mem_cons.mp mem).resolve_left (fun he => hit (he ▸ yes))
-      obtain ⟨f,hf,bound⟩ := ih tail m
-      exact ⟨f,by simpa [List.find?,af] using hf,bound⟩
-
-theorem supplier_two {O S : Finset ℕ} {es : List Entry} {C r m : ℕ}
-    (cat : Catalog O S es C) (hr : 5 ≤ r) (hm : 2 ≤ m) : 2 ≤ supplier es r m C := by
-  have mul : 2*r*2≤2*r*m := Nat.mul_le_mul_left _ hm
-  have d : 2 ≤ max (2*r-1) (C+1) := (show 2≤2*r-1 by omega).trans (le_max_left _ _)
-  unfold supplier
-  apply le_min (by omega)
-  apply le_min d
-  cases he : es.find? (fun e => decide (r∈e.spent)) with
-  | none => exact d
-  | some e => exact (cat.bounds _ (List.mem_of_find?_eq_some he)).1
-
-private theorem supplier_le {a z b : ℕ} {O S : Finset ℕ} {es : List Entry} {C m : ℕ}
-    (st : State a z b O S) (cat : Catalog O S es C) (low : ∀ q∈S,m≤q)
-    {r p : ℕ} (hr : r∈O) (hp : p∈S) (dv : r∣p+1) : supplier es r m C ≤ p := by
-  obtain ⟨rpr,r5⟩ := st.old _ hr
-  obtain ⟨ppr,p5⟩ := st.future _ hp
-  have step := two_mul_le rpr (by omega) ppr (by omega) dv
-  unfold supplier
-  by_cases hi : p≤C
-  · by_cases old : used p⊆O
-    · have yes : (decide (r∈(entry p).spent)) = true :=
-        decide_eq_true (used_iff.mpr ⟨rpr,by omega,by omega,dv⟩)
-      obtain ⟨f,hf,le⟩ := first_match (pred:=fun e => decide (r∈e.spent)) cat.order
-        (cat.cover _ hp hi old) yes
-      rw [hf]
-      exact (min_le_right _ _).trans ((min_le_right _ _).trans le)
-    · obtain ⟨c,hc,hn⟩ := Finset.not_subset.mp old
-      obtain ⟨pr,c2,c3,dc⟩ := used_iff.mp hc
-      have cS := (mem_union.mp ((graph st).1 _ hp _ pr c2 c3 dc)).resolve_left hn
-      have rc : r≠c := fun e => hn (e ▸ hr)
-      have tr := (Nat.coprime_primes Nat.prime_two rpr).mpr (by omega)
-      have tc := (Nat.coprime_primes Nat.prime_two pr).mpr (by omega)
-      have rc' := (Nat.coprime_primes rpr pr).mpr rc
-      have odd := Nat.odd_iff.mp (ppr.odd_of_ne_two (by omega))
-      have even : 2∣p+1 := Nat.dvd_of_mod_eq_zero (by omega)
-      have both : 2*r*c ∣ p+1 := (Nat.coprime_mul_iff_left.mpr ⟨tc,rc'⟩).mul_dvd_of_dvd_of_dvd
-        (tr.mul_dvd_of_dvd_of_dvd even dv) dc
-      have size := (Nat.mul_le_mul_left (2*r) (low _ cS)).trans (Nat.le_of_dvd (by omega) both)
-      exact (min_le_left _ _).trans (by omega)
-  · exact (min_le_right _ _).trans ((min_le_left _ _).trans (max_le (by omega) (by omega)))
-
-private theorem smooth_empty {p k j : ℕ} (h : p+1=2^k*3^j) : used p=∅ := by
-  apply Finset.eq_empty_iff_forall_notMem.mpr
-  intro c hc
-  obtain ⟨pr,c2,c3,dv⟩ := used_iff.mp hc
-  rw [h] at dv
-  rcases pr.dvd_mul.mp dv with d|d
-  · exact c2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow d))
-  · exact c3 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_three).mp (pr.dvd_of_dvd_pow d))
-
-private theorem smooth_bound {a z b : ℕ} {O S R : Finset ℕ} {es : List Entry} {C : ℕ}
-    (st : State a z b O S) (cat : Catalog O S es C) (C1 : 1≤C)
-    (small : ∀p∈S,cost p≤5) (sub : R⊆S)
-    (smooth : ∀p∈R, 3∣p+1 ∧ ∃ k j : ℕ, p+1=2^k*3^j) :
-    (∏p∈R,BW p) ≤ ∏j∈Icc 1 5, rootCap (smoothFloor C j) (count S j) (smoothList es j) := by
-  classical
-  have maps (p : ℕ) (hp : p∈R) : cost p∈Icc 1 5 :=
-    mem_Icc.mpr ⟨Nat.prime_three.factorization_pos_of_dvd (by omega) (smooth _ hp).1,small _ (sub hp)⟩
-  rw [← Finset.prod_fiberwise_of_maps_to maps BW]
-  apply Finset.prod_le_prod
-  · intro j hj
-    apply Finset.prod_nonneg
-    intro p hp
-    obtain ⟨_,p5⟩ := st.future _ (sub (mem_filter.mp hp).1)
-    unfold BW
-    apply div_nonneg (by positivity)
-    exact sub_nonneg.mpr (by exact_mod_cast (show 1≤p by omega))
-  · intro j hj
-    apply rootCap_sound (floor:=smoothFloor C j) ((by omega : 2≤C+1).trans (le_max_left _ _))
-    · intro p hp
-      obtain ⟨e,he,rfl⟩ := List.mem_map.mp hp
-      have hh := cat.bounds _ (List.mem_filter.mp he).1
-      exact ⟨hh.1,hh.2.trans ((Nat.le_succ C).trans (le_max_left _ _))⟩
-    · exact List.pairwise_map.mpr (cat.order.filter _)
-    · apply Finset.card_le_card
-      intro p hp
-      obtain ⟨hr,eq⟩ := mem_filter.mp hp
-      exact mem_filter.mpr ⟨sub hr,eq⟩
-    · intro p hp
-      obtain ⟨hr,hj'⟩ := mem_filter.mp hp
-      obtain ⟨_,k,t,shape⟩ := smooth _ hr
-      have empty := smooth_empty shape
-      by_cases hi : p≤C
-      · left
-        apply List.mem_map.mpr
-        refine ⟨entry p,List.mem_filter.mpr ⟨cat.cover _ (sub hr) hi (by simp [empty]),?_⟩,rfl⟩
-        simp [entry,empty,hj']
-      · right
-        have odd := Nat.odd_iff.mp ((st.future p (sub hr)).1.odd_of_ne_two (by have := (st.future p (sub hr)).2; omega))
-        have even : 2∣p+1 := Nat.dvd_of_mod_eq_zero (by omega)
-        have twos := Nat.prime_two.factorization_pos_of_dvd (by omega : p+1≠0) even
-        have two : 2≤2^(p+1).factorization 2 := Nat.pow_le_pow_right (n:=2) (by decide) twos
-        have form := candidate_shape ((graph st).2.2 _ (sub hr))
-        rw [empty,Finset.prod_empty,mul_one,hj'] at form
-        have bound := Nat.mul_le_mul_right (3^j) two
-        exact max_le (by omega) (by omega)
-
 /-- The smallest retained entry is a lower bound for every future prime: the actual
 least prime has only old children and the global horizon places it in the catalog. -/
 theorem first_lower {a z b : ℕ} {O S : Finset ℕ} {e : Entry} {es : List Entry} {C : ℕ}
@@ -1847,201 +1413,21 @@ theorem first_lower {a z b : ℕ} {O S : Finset ℕ} {e : Entry} {es : List Entr
     · exact le_of_eq (congrArg Entry.p eq.symm)
     · exact (List.pairwise_cons.mp cat.order).1 _ mem
   exact fun q hq => eu.trans (least _ hq)
-
-/-- The exact three factors in the C++ per-node comparison, with the real multiplicities,
-including missing recipients and suppliers beyond the horizon. -/
-theorem remainingWeight_sound {a z b : ℕ} {O S : Finset ℕ} {e : Entry} {es : List Entry} {C : ℕ}
-    (st : State a z b O S) (cat : Catalog O S (e::es) C) (small : ∀q∈S,cost q≤5)
-    (within : ∃p∈S,p≤C) :
-    (∏p∈S, AW p) ≤ remainingWeight (e::es) O (count S) e.p C := by
-  classical
-  have low := first_lower st cat within
-  have bounds := cat.bounds e (by simp)
-  have g := graph st
-  apply weight_by_roots O S _ _ _ st.old st.future st.disjoint g.1 g.2.1
-  · intro r hr
-    exact supplier_two cat (st.old _ hr).2 bounds.1
-  · intro r hr p hp hv
-    exact supplier_le st cat low hr hp hv
-  · intro R sub h
-    exact smooth_bound st cat (by omega) small sub h
-  · intro R sub h
-    apply Core243Large.mersenne_dynamic (e.p-1) R (fun p hp => (st.future _ (sub hp)).1) h
-    intro p hp
-    have := low p (sub hp)
-    omega
-
 end OMA.ElevenRemainingWeight
-
 /- Equality of the executable per-node rational weight and the graph bound. -/
 namespace OMA.ElevenReplayCap
 open Finset ElevenForest ElevenPartitionBridge
 open ElevenCensusReplay
 abbrev E := ElevenRemainingWeight.Entry
 abbrev Cata := ElevenRemainingWeight.Catalog
-
 def tag (s : Node) (p : ℕ) : E :=
   ⟨p,valuation 3 128 (p+1),(s.openPrimes.filter (fun r => (p+1)%r==0)).toFinset⟩
-
 def val (v : Ratio) : ℚ := (v.numerator:ℚ)/v.denominator
 def frac (v : Ratio) : Core243Large.Frac := ⟨v.numerator,v.denominator⟩
-
-private theorem inc_val (v : Ratio) {p : ℕ} (hp : 1≤p) :
-    val (includePath v p)=val v * BW p := by
-  simp [val,includePath,BW,Nat.cast_sub hp,div_mul_div_comm]
-
-private theorem fold_factor {α : Type} (xs : List α) (step : Ratio → α → Ratio) (f : α → ℚ)
-    (h : ∀v,∀x∈xs,val (step v x)=val v*f x) (v : Ratio) :
-    val (xs.foldl step v)=val v*(xs.map f).prod := by
-  induction xs generalizing v with
-  | nil => simp
-  | cons x xs ih =>
-    rw [List.foldl_cons,ih (fun v y hy => h v y (by simp [hy])),h v x (by simp)]
-    simp [mul_assoc]
-
-private theorem tail_frac (first : ℕ) (hfirst : 1≤first) :
-    frac (mersenneTail first)=Core243Large.mtDynamic (first-1) := by
-  let start : Ratio := ⟨2^60,2^60-1⟩
-  have same (l : List ℕ) (v : Ratio) :
-      frac ((l.filter (fun p => decide (first≤p))).foldl includePath v) =
-      l.foldl (fun acc p => acc.mul (if first-1<p then Core243Large.bWeight p else ⟨1,1⟩))
-        (frac v) := by
-    induction l generalizing v with
-    | nil => rfl
-    | cons p l ih =>
-      by_cases yes : first≤p
-      · have pos : first-1<p := by omega
-        simp only [List.filter_cons,decide_eq_true yes,ite_true,List.foldl_cons,if_pos pos]
-        exact ih (includePath v p)
-      · have neg : ¬first-1<p := by omega
-        simpa [List.filter_cons,yes,neg,Core243Large.Frac.mul,frac] using ih v
-  by_cases big : first>2305843009213693951
-  · have test : ¬first-1<2^61-1 := by norm_num; omega
-    rw [mersenneTail,if_pos big,Core243Large.mtDynamic,if_neg test]
-    simp [frac,Core243Large.dyadicCeiling,
-      show first-1+1=first by omega]
-  · have test : first-1<2^61-1 := by norm_num; omega
-    rw [mersenneTail,if_neg big,Core243Large.mtDynamic,if_pos test]
-    exact same mersennes start
-
-private theorem smooth_tags (xs : List ℕ) (s : Node) (j : ℕ) :
-    ElevenRemainingWeight.smoothList (xs.map (tag s)) j = smoothList xs s.openPrimes j := by
-  simp only [ElevenRemainingWeight.smoothList,List.filter_map,List.map_map]
-  change (List.map id _)=_
-  rw [List.map_id]
-  apply List.filter_congr
-  intro p hp
-  simp only [Function.comp_apply,tag,List.toFinset_eq_empty_iff,List.filter_eq_nil_iff,beq_iff_eq]
-  apply Bool.eq_iff_iff.mpr
-  simp [List.any_eq_false, and_comm]
-
-private theorem slot_tags (xs : List ℕ) (s : Node) {r first hi : ℕ}
-    (hr : r∈s.openPrimes) (bounded : ∀p∈xs,p≤hi) :
-    ElevenRemainingWeight.supplier (xs.map (tag s)) r first hi = slotFloor xs first hi r := by
-  unfold ElevenRemainingWeight.supplier slotFloor
-  rw [List.find?_map]
-  have same : (fun e : E => decide (r∈e.spent)) ∘ tag s =
-      (fun p => (p+1)%r==0) := by
-    funext p
-    apply Bool.eq_iff_iff.mpr
-    simp [tag,hr]
-  rw [same]
-  cases h : xs.find? (fun p => (p+1)%r==0) with
-  | none => simp [min_comm]
-  | some p =>
-    have b := bounded _ (List.mem_of_find?_eq_some h)
-    have le : p ≤ max (2*r-1) (hi+1) := b.trans ((Nat.le_succ _).trans (le_max_right _ _))
-    simp [tag,min_eq_right le,min_comm]
-
-private theorem cap_take (f n : ℕ) (l : List ℕ) :
-    ((l.take n).map BW).prod * BW f^(n-(l.take n).length)=rootCap f n l := by
-  induction n generalizing l with
-  | zero => simp [rootCap]
-  | succ n ih =>
-    cases l with
-    | nil => simp [rootCap]
-    | cons x l => simpa [rootCap,mul_assoc] using congrArg (BW x * ·) (ih l)
-
-private theorem smooth_value (xs : List ℕ) (s : Node) (hi j : ℕ) (v : Ratio)
-    (bounded : ∀p∈xs,2≤p) (C1 : 1≤hi) :
-    val (smoothCap xs s hi v j) = val v *
-      rootCap (ElevenRemainingWeight.smoothFloor hi j) (s.parts.count j) (smoothList xs s.openPrimes j) := by
-  let n := s.parts.count j
-  let l := smoothList xs s.openPrimes j
-  let f := ElevenRemainingWeight.smoothFloor hi j
-  have fl : 1≤f := (show 1≤hi+1 by omega).trans (le_max_left _ _)
-  by_cases zero : n=0
-  · simp [smoothCap,show s.parts.count j=0 from zero,rootCap]
-  · have nn : (s.parts.count j==0)=false := by simpa [n] using zero
-    simp only [smoothCap,nn,Bool.false_eq_true,if_false]
-    change val ((List.replicate (n-(l.take n).length) f).foldl includePath
-      ((l.take n).foldl includePath v)) = val v * rootCap f n l
-    rw [fold_factor _ includePath BW (by
-      intro a p hp
-      have eq := (List.mem_replicate.mp hp).2
-      exact inc_val a (eq ▸ fl))]
-    rw [fold_factor _ includePath BW (by
-      intro a p hp
-      have mem := List.mem_of_mem_take hp
-      exact inc_val a ((by decide : 1≤2).trans (bounded _ (List.mem_filter.mp mem).1)))]
-    rw [List.map_replicate,List.prod_replicate,mul_assoc,cap_take]
-
-private theorem cap_value {a z b : ℕ} {O S : Finset ℕ} {s : Node} {h : ℕ} {t : List ℕ} {C : ℕ}
-    (st : State a z b O S) (cat : Cata O S ((h::t).map (tag s)) C)
-    (nd : s.openPrimes.Nodup) (rep : s.openPrimes.toFinset=O)
-    (parts : ∀j∈Icc 1 5,s.parts.count j=count S j) :
-    val (cap (h::t) s h C)=ElevenRemainingWeight.remainingWeight
-      ((h::t).map (tag s)) O (count S) h C := by
-  let xs := h::t
-  let rs := xs.map (tag s)
-  have bounds (p : ℕ) (hp : p∈xs) : 2≤p ∧ p≤C :=
-    cat.bounds _ (List.mem_map_of_mem (f:=tag s) hp)
-  have hh := bounds h (by simp [xs])
-  have floors (r : ℕ) (hr : r∈s.openPrimes) :
-      2 ≤ ElevenRemainingWeight.supplier rs r h C := by
-    have ho : r∈O := rep ▸ List.mem_toFinset.mpr hr
-    exact ElevenRemainingWeight.supplier_two cat (st.old _ ho).2 hh.1
-  let slot := fun r => ElevenRemainingWeight.supplier rs r h C
-  let smooth := fun j => rootCap (ElevenRemainingWeight.smoothFloor C j) (count S j)
-      (ElevenRemainingWeight.smoothList rs j)
-  have jset : ([1,2,3,4,5]:List ℕ).toFinset = Icc 1 5 := by decide
-  have proveJ (j : ℕ) (hj : j∈([1,2,3,4,5]:List ℕ)) (v : Ratio) :
-      val (smoothCap xs s C v j) = val v * smooth j := by
-    have jmem : j∈Icc 1 5 := jset ▸ List.mem_toFinset.mpr hj
-    rw [smooth_value xs s C j v (fun p hp => (bounds _ hp).1) (by omega)]
-    simp only [smooth,rs,smooth_tags,parts j jmem]
-  have jint := List.prod_toFinset smooth (l:=[1,2,3,4,5]) (by decide)
-  rw [jset] at jint
-  have sint := List.prod_toFinset (fun r => BW (slot r)) nd
-  rw [rep] at sint
-  unfold cap
-  rw [fold_factor _ (smoothCap xs s C) smooth (fun v j hj => proveJ _ hj v),←jint]
-  rw [fold_factor _ _ (fun r => BW (slot r)) (by
-    intro v r hr
-    rw [←slot_tags xs s hr (fun p hp => (bounds _ hp).2)]
-    exact inc_val _ ((by decide : 1≤2).trans (floors _ hr))),←sint]
-  have mt := congrArg Core243Large.Frac.val (tail_frac h ((by decide : 1≤2).trans hh.1))
-  change val (mersenneTail h)=_ at mt
-  rw [mt]
-  unfold ElevenRemainingWeight.remainingWeight
-  change _ = (∏r∈O,BW (slot r))*((∏j∈Icc 1 5,smooth j)*_)
-  ring
-
-theorem cap_sound {a z b : ℕ} {O S : Finset ℕ} {s : Node} {h : ℕ} {t : List ℕ} {C : ℕ}
-    (st : State a z b O S) (cat : Cata O S ((h::t).map (tag s)) C)
-    (nd : s.openPrimes.Nodup) (rep : s.openPrimes.toFinset=O)
-    (parts : ∀j∈Icc 1 5,s.parts.count j=count S j)
-    (small : ∀p∈S,cost p≤5) (within : ∃p∈S,p≤C) :
-    (∏p∈S,AW p) ≤ val (cap (h::t) s h C) := by
-  rw [cap_value st cat nd rep parts]
-  exact ElevenRemainingWeight.remainingWeight_sound st cat small within
-
 end OMA.ElevenReplayCap
-
 /- Soundness of the sorted candidate catalog at every admissible search node. -/
 namespace OMA.ElevenReplayCap
 open Finset ElevenForest ElevenPartitionBridge ElevenCensusReplay
-
 private theorem old_shape {a z b : ℕ} {s : Node} {S : Finset ℕ}
     {p lo hi : ℕ} (st : State a z b s.openPrimes.toFinset S)
     (nd : s.openPrimes.Nodup) (hp : p∈S) (old : used p ⊆ s.openPrimes.toFinset)
@@ -2065,7 +1451,6 @@ private theorem old_shape {a z b : ℕ} {s : Node} {S : Finset ℕ}
   apply Core243Event.candidate_of_form choose (fun c hc => (st.old c (List.mem_toFinset.mpr hc)).1.pos)
     twos max2 max3 (by omega) high
   simpa only [prodEq] using candidate_shape ((graph st).2.2 p hp)
-
 private theorem true_tag {a z b : ℕ} {s : Node} {S : Finset ℕ} {p : ℕ}
     (st : State a z b s.openPrimes.toFinset S) (limit : p+1<2^128)
     (old : used p ⊆ s.openPrimes.toFinset) : tag s p = ElevenRemainingWeight.entry p := by
@@ -2081,7 +1466,6 @@ private theorem true_tag {a z b : ℕ} {s : Node} {S : Finset ℕ} {p : ℕ}
     · intro hc
       exact ⟨List.mem_toFinset.mp (old hc),Nat.mod_eq_zero_of_dvd (used_iff.mp hc).2.2.2⟩
   simp [tag,ElevenRemainingWeight.entry,k,spent]
-
 theorem choices_catalog {present : Bool} {a z lo hi : ℕ} {s : Node} {S : Finset ℕ}
     (st : State a z s.parts.sum s.openPrimes.toFinset S) (nd : s.openPrimes.Nodup)
     (lo2 : 2≤lo) (lower : ∀p∈S,lo≤p) (limit : hi+1<2^128)
@@ -2101,33 +1485,10 @@ theorem choices_catalog {present : Bool} {a z lo hi : ℕ} {s : Node} {S : Finse
     have short : p+1<2^128 := by omega
     rw [←true_tag st short old]
     exact List.mem_map_of_mem (survives p hp (old_shape st nd hp old (lower _ hp) hhi limit) short)
-
-theorem choices_cap_cross {present : Bool} {a z lo hi : ℕ} {s : Node} {S : Finset ℕ}
-    {h : ℕ} {t : List ℕ} (st : State a z s.parts.sum s.openPrimes.toFinset S)
-    (nd : s.openPrimes.Nodup) (lo2 : 2≤lo) (lower : ∀p∈S,lo≤p)
-    (limit : hi+1<2^128) (within : ∃p∈S,p≤hi) (small : ∀p∈S,cost p≤5)
-    (parts : ∀j∈Icc 1 5,s.parts.count j=count S j)
-    (survives : ∀p∈S,p∈Core243Event.candidates 128 s.parts.sum (lo-1) hi s.openPrimes →
-      p+1<2^128 → p∈choices present s lo hi) (head : choices present s lo hi=h::t) :
-    let v := cap (h::t) s h hi
-    (v.denominator:ℚ)*(∏p∈S,AW p) ≤ v.numerator := by
-  let v := cap (h::t) s h hi
-  have cat := choices_catalog st nd lo2 lower limit survives
-  rw [head] at cat
-  have bound := cap_sound st cat nd rfl parts small within
-  change (∏p∈S,AW p) ≤ (v.numerator:ℚ)/v.denominator at bound
-  change (v.denominator:ℚ)*(∏p∈S,AW p) ≤ v.numerator
-  by_cases zero : v.denominator=0
-  · simp [zero]
-  · have pos : (0:ℚ)<v.denominator := by exact_mod_cast Nat.pos_of_ne_zero zero
-    simpa only [mul_comm] using (le_div_iff₀ pos).mp bound
-
 end OMA.ElevenReplayCap
-
 /- Soundness of the exact integer replay for the exponent-eleven balance. -/
 namespace OMA.ElevenReplaySound
 open Finset ElevenCensusReplay ElevenPartitionBridge
-
 /-- Connect the executable node to the actual finite set of unexpanded primes. -/
 structure Realizes (present : Bool) (a : ℕ) (s : Node) (S : Finset ℕ) : Prop where
   state : State a s.twos s.parts.sum s.openPrimes.toFinset S
@@ -2139,7 +1500,6 @@ structure Realizes (present : Bool) (a : ℕ) (s : Node) (S : Finset ℕ) : Prop
   lower : ∀p∈S,s.first≤p
   fixed : Disjoint (excluded present).toFinset S
   first_two : 2 ≤ s.first
-
 private theorem parts_length (l : List ℕ) (noZero : 0∉l) (small : l.sum≤5) :
     l.length = l.count 1 + l.count 2 + l.count 3 + l.count 4 + l.count 5 := by
   induction l with
@@ -2152,17 +1512,14 @@ private theorem parts_length (l : List ℕ) (noZero : 0∉l) (small : l.sum≤5)
       (show p+l.sum≤5 from small) |> fun h => (by omega : l.sum≤5))
     have cases : p=1 ∨ p=2 ∨ p=3 ∨ p=4 ∨ p=5 := by omega
     rcases cases with rfl|rfl|rfl|rfl|rfl <;> simp [rest] <;> omega
-
 theorem length_eq {present a s S} (r : Realizes present a s S) :
     s.parts.length = recipients (partition S) := by
   rw [parts_length s.parts r.noZero r.small]
   simp only [recipients,partition]
   rw [r.counts 1 (by decide),r.counts 2 (by decide),r.counts 3 (by decide),r.counts 4 (by decide),
       r.counts 5 (by decide)]
-
 private theorem open_length {xs : List ℕ} (h : xs.Nodup) : xs.toFinset.card = xs.length := by
   rw [List.card_toFinset,List.Nodup.dedup h]
-
 theorem cap_gap {N D : ℕ} (gap : N<threshold*(2*D-N)) :
     (threshold+1)*N<2*threshold*D := by
   have eq : threshold*(2*D-N) = threshold*(2*D)-threshold*N := Nat.mul_sub _ _ _
@@ -2170,7 +1527,6 @@ theorem cap_gap {N D : ℕ} (gap : N<threshold*(2*D-N)) :
   have same : 2*threshold*D=threshold*(2*D) := by ring
   rw [same, Nat.add_mul, one_mul]
   omega
-
 theorem interval_ceiling {present a s S} (r : Realizes present a s S) :
     ceiling s = ElevenHorizon.horizon threshold (denominator s.parts.sum s.openPrimes.toFinset)
       (2^s.twos) (s.openPrimes.toFinset.card + recipients (partition S)) := by
@@ -2182,7 +1538,6 @@ theorem interval_ceiling {present a s S} (r : Realizes present a s S) :
   rw [← r.den,open_length r.nodup,←length_eq r]
   simp only [ceiling,ElevenHorizon.horizon,balance]
   ac_rfl
-
 private theorem shape_ok {present a s S p} (r : Realizes present a s S) (hp : p∈S)
     (limit : p+1<2^128) : validShape s.parts p=true := by
   have large : p+1<3^128 := limit.trans_le (Nat.pow_le_pow_left (by decide : 2≤3) _)
@@ -2194,7 +1549,6 @@ private theorem shape_ok {present a s S p} (r : Realizes present a s S) (hp : p�
   · have n := count_pos hp
     have mem := List.count_pos_iff.mp (by rw [r.counts (cost p) (by omega)]; exact n)
     simp [show (p+1).factorization 3 ∈ s.parts from mem]
-
 theorem choice_mem {present a s S p lo hi} (r : Realizes present a s S) (hp : p∈S)
     (raw : p∈Core243Event.candidates 128 s.parts.sum (lo-1) hi s.openPrimes)
     (limit : p+1<2^128) : p∈choices present s lo hi := by
@@ -2206,7 +1560,6 @@ theorem choice_mem {present a s S p lo hi} (r : Realizes present a s S) (hp : p�
     (show p∈Core243Event.candidates 128 s.parts.sum (lo-1) hi s.openPrimes ∧
       ((excluded present).contains p=false ∧ validShape s.parts p=true) ∧ excludesComposite p=false from
       ⟨raw,⟨ef,shape_ok r hp limit⟩,composite⟩)
-
 theorem next_live {present a s S} (r : Realizes present a s S) (ha : 262≤a)
     (_upper : 2^s.twos<2*s.denominator) (gap : 2^s.twos<threshold*(2*s.denominator-2^s.twos))
     (limit : ceiling s+1<2^128) :
@@ -2223,23 +1576,9 @@ theorem next_live {present a s S} (r : Realizes present a s S) (ha : 262≤a)
   · omega
   · have := ordered q (mem_erase.mpr ⟨e,hq⟩)
     omega
-
 end OMA.ElevenReplaySound
-
 namespace OMA.ElevenReplaySound
 open Finset ElevenCensusReplay ElevenPartitionBridge
-
-/-- The only analytic pruning input to the recursive soundness theorem.
-The cap ratio is cross-multiplied to allow a zero denominator. -/
-def CapSound : Prop :=
-  ∀ {present : Bool} {a : ℕ} {s : Node} {S : Finset ℕ} {first : ℕ} {rest : List ℕ},
-    Realizes present a s S → 262≤a →
-    2^s.twos<2*s.denominator → 2^s.twos<threshold*(2*s.denominator-2^s.twos) →
-    ceiling s+1<2^128 → floor s≤ceiling s →
-    choices present s (floor s) (ceiling s)=first::rest →
-    let v := cap (first::rest) s first (ceiling s)
-    (v.denominator:ℚ)*(∏p∈S,ElevenForest.AW p) ≤ v.numerator
-
 private theorem erase_sum {present a s S p} (r : Realizes present a s S) (hp : p∈S) :
     (s.parts.erase (cost p)).sum = s.parts.sum-cost p := by
   by_cases z : cost p=0
@@ -2248,7 +1587,6 @@ private theorem erase_sum {present a s S p} (r : Realizes present a s S) (hp : p
     have h := (List.perm_cons_erase mem).sum_eq
     simp only [List.sum_cons] at h
     omega
-
 theorem after_realizes {present a s S p} (r : Realizes present a s S) (hp : p∈S)
     (least : ∀q∈S,p≤q) (limit : p+1<2^128) :
     Realizes present a (after s p) (S.erase p) := by
@@ -2299,12 +1637,9 @@ theorem after_realizes {present a s S p} (r : Realizes present a s S) (hp : p∈
   · change 2≤p+1
     have := (r.state.future p hp).2
     omega
-
 end OMA.ElevenReplaySound
-
 namespace OMA.ElevenReplaySound
 open Finset ElevenCensusReplay ElevenPartitionBridge
-
 theorem weight_bounds {present a s S} (r : Realizes present a s S) (ha : 262≤a) :
     2*(s.denominator:ℚ)*threshold/((threshold:ℚ)+1) ≤
         (2^s.twos:ℕ)*(∏p∈S,ElevenForest.AW p) ∧
@@ -2325,7 +1660,6 @@ theorem weight_bounds {present a s S} (r : Realizes present a s S) (ha : 262≤a
     unfold ElevenCensusState.W ElevenForest.AW
     field_simp
   simpa only [same] using w
-
 theorem below_two {present a s S} (r : Realizes present a s S) (ha : 262≤a) :
     2^s.twos<2*s.denominator := by
   have weight : (1:ℚ)≤∏p∈S,ElevenForest.AW p := by
@@ -2336,10 +1670,7 @@ theorem below_two {present a s S} (r : Realizes present a s S) (ha : 262≤a) :
   have h := (le_mul_of_one_le_right (show (0:ℚ)≤((2^s.twos:ℕ):ℚ) by positivity) weight).trans_lt
     (weight_bounds r ha).2
   exact_mod_cast h
-
 end OMA.ElevenReplaySound
-
-/-! A faster rational upper bound for each of the four remaining distributions. -/
 namespace OMA.ElevenRemainingWeight
 open Finset ElevenForest ElevenPartitionBridge
 private theorem rapid_smooth_empty {p k j : ℕ} (h : p+1=2^k*3^j) : used p=∅ := by
@@ -2350,7 +1681,6 @@ private theorem rapid_smooth_empty {p k j : ℕ} (h : p+1=2^k*3^j) : used p=∅ 
   rcases pr.dvd_mul.mp dv with d|d
   · exact c2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow d))
   · exact c3 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_three).mp (pr.dvd_of_dvd_pow d))
-
 private theorem rapid_smooth_bound {a z b : ℕ} {O S R : Finset ℕ} {es : List Entry} {C : ℕ}
     (st : State a z b O S) (cat : Catalog O S es C) (C1 : 1≤C)
     (small : ∀p∈S,cost p≤5) (sub : R⊆S)
@@ -2397,14 +1727,12 @@ private theorem rapid_smooth_bound {a z b : ℕ} {O S R : Finset ℕ} {es : List
         rw [empty,Finset.prod_empty,mul_one,hj'] at form
         have bound := Nat.mul_le_mul_right (3^j) two
         exact max_le (by omega) (by omega)
-
 end OMA.ElevenRemainingWeight
 namespace OMA.ElevenReplayCap
 open Finset ElevenForest ElevenPartitionBridge ElevenCensusReplay
 private theorem rapid_inc_val (v : Ratio) {p : ℕ} (hp : 1≤p) :
     val (includePath v p)=val v * BW p := by
   simp [val,includePath,BW,Nat.cast_sub hp,div_mul_div_comm]
-
 private theorem rapid_fold_factor {α : Type} (xs : List α) (step : Ratio → α → Ratio) (f : α → ℚ)
     (h : ∀v,∀x∈xs,val (step v x)=val v*f x) (v : Ratio) :
     val (xs.foldl step v)=val v*(xs.map f).prod := by
@@ -2413,7 +1741,6 @@ private theorem rapid_fold_factor {α : Type} (xs : List α) (step : Ratio → �
   | cons x xs ih =>
     rw [List.foldl_cons,ih (fun v y hy => h v y (by simp [hy])),h v x (by simp)]
     simp [mul_assoc]
-
 private theorem rapid_tail_frac (first : ℕ) (hfirst : 1≤first) :
     frac (mersenneTail first)=Core243Large.mtDynamic (first-1) := by
   let start : Ratio := ⟨2^60,2^60-1⟩
@@ -2438,7 +1765,6 @@ private theorem rapid_tail_frac (first : ℕ) (hfirst : 1≤first) :
   · have test : first-1<2^61-1 := by norm_num; omega
     rw [mersenneTail,if_neg big,Core243Large.mtDynamic,if_pos test]
     exact same mersennes start
-
 private theorem rapid_smooth_tags (xs : List ℕ) (s : Node) (j : ℕ) :
     ElevenRemainingWeight.smoothList (xs.map (tag s)) j = smoothList xs s.openPrimes j := by
   simp only [ElevenRemainingWeight.smoothList,List.filter_map,List.map_map]
@@ -2449,7 +1775,6 @@ private theorem rapid_smooth_tags (xs : List ℕ) (s : Node) (j : ℕ) :
   simp only [Function.comp_apply,tag,List.toFinset_eq_empty_iff,List.filter_eq_nil_iff,beq_iff_eq]
   apply Bool.eq_iff_iff.mpr
   simp [List.any_eq_false, and_comm]
-
 private theorem rapid_cap_take (f n : ℕ) (l : List ℕ) :
     ((l.take n).map BW).prod * BW f^(n-(l.take n).length)=rootCap f n l := by
   induction n generalizing l with
@@ -2458,7 +1783,6 @@ private theorem rapid_cap_take (f n : ℕ) (l : List ℕ) :
     cases l with
     | nil => simp [rootCap]
     | cons x l => simpa [rootCap,mul_assoc] using congrArg (BW x * ·) (ih l)
-
 private theorem rapid_smooth_value (xs : List ℕ) (s : Node) (hi j : ℕ) (v : Ratio)
     (bounded : ∀p∈xs,2≤p) (C1 : 1≤hi) :
     val (smoothCap xs s hi v j) = val v *
@@ -2482,9 +1806,7 @@ private theorem rapid_smooth_value (xs : List ℕ) (s : Node) (hi j : ℕ) (v : 
       have mem := List.mem_of_mem_take hp
       exact rapid_inc_val a ((by decide : 1≤2).trans (bounded _ (List.mem_filter.mp mem).1)))]
     rw [List.map_replicate,List.prod_replicate,mul_assoc,rapid_cap_take]
-
 end OMA.ElevenReplayCap
-
 /- Adapted from the 23-and-47 estimate. Each minimal future prime is charged to one ordinary open child. When every
 ordinary prime is at least 23 and the ternary budget is spent, only the five
 dyadic multipliers below 23 can lead to another future prime. The exact
@@ -2494,7 +1816,6 @@ inequality and ordinary-prime uniqueness from the accepted reductions. -/
 namespace OMA.ElevenParentRapid
 open Finset ElevenCensusReplay ElevenPartitionBridge ElevenReplaySound ElevenForest
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
-
 def factors : List Nat := [1,2,4,8,16]
 def parentReject (p : Nat) := (excluded true).contains p || excludesComposite p
 def multFloor (p : Nat) : Nat :=
@@ -2502,10 +1823,8 @@ def multFloor (p : Nat) : Nat :=
 def shifted (p t : Nat) := 1 + 2*(t*p-1)/(t+1)
 def enabled (s : Node) : Bool := s.parts.isEmpty && 23  ≤  s.first && s.openPrimes.all (fun p=>23  ≤  p)
 def effect (s : Node) (p : Nat) : Nat := if enabled s then shifted p (multFloor p) else p
-
 private theorem factors_ok : ∀ k : Fin 23, k.val=0 ∨ k.val∈factors ∨
     ∃c : Fin 23, 3  ≤  c.val ∧ c.val.Prime ∧ c.val ∣ k.val := by decide
-
 private theorem default_lo (xs : List Nat) (pos : ∀x∈xs,1 ≤ x) : 1 ≤ xs.foldr min 23 := by
   induction xs with
   | nil => decide
@@ -2530,7 +1849,6 @@ theorem multi_pos (p : Nat) : 1 ≤ multFloor p := by
 private theorem mult_max (p : Nat) : multFloor p ≤ 23 := default_hi _
 private theorem first_le {p k : Nat} (mem : k∈factors) (h : parentReject (2*k*p-1)=false) :
     multFloor p  ≤  k := item_hi _ (List.mem_filter.mpr ⟨mem, by simp [h]⟩)
-
 private theorem parent_possible {a s S p} (r : Realizes side a s S) (hp : p∈S) :
     parentReject p=false := by
   apply Bool.eq_false_iff.mpr
@@ -2539,7 +1857,6 @@ private theorem parent_possible {a s S p} (r : Realizes side a s S) (hp : p∈S)
   · have incl : (excluded true).toFinset ⊆ (excluded side).toFinset := by cases side <;> decide
     exact Finset.disjoint_left.mp r.fixed (incl (List.mem_toFinset.mpr (List.contains_iff_mem.mp fixed))) hp
   · exact excludesComposite_sound bad (r.state.future _ hp).1
-
 theorem edge_mult {a s S r p} (st : Realizes side a s S) (en : enabled s=true)
     (hr : r∈S) (hp : p∈S) (dv : r∣p+1) : 2*multFloor r*r  ≤  p+1 := by
   simp only [enabled,Bool.and_eq_true,List.isEmpty_iff,decide_eq_true_eq,List.all_eq_true] at en
@@ -2574,7 +1891,6 @@ theorem edge_mult {a s S r p} (st : Realizes side a s S) (en : enabled s=true)
         · have h := st.lower _ hs; omega
   rw [form,mul_right_comm 2 r k]
   exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_left 2 mult)
-
 theorem shifted_ge {p t : Nat} (hp : 2 ≤ p) (ht : 1 ≤ t) : p  ≤  shifted p t := by
   have h : (p-1)*(t+1)  ≤  2*(t*p-1) := by
     have zp : 0  <  t*p := Nat.mul_pos (by omega) (by omega)
@@ -2585,13 +1901,11 @@ theorem shifted_ge {p t : Nat} (hp : 2 ≤ p) (ht : 1 ≤ t) : p  ≤  shifted p
   have hl := (Nat.le_div_iff_mul_le (by omega : 0 < t+1)).2 h
   unfold shifted
   omega
-
 theorem effect_ge (s : Node) {p : Nat} (hp : 2 ≤ p) : p  ≤  effect s p := by
   unfold effect
   split
   · exact shifted_ge hp (multi_pos _)
   · exact le_rfl
-
 theorem shifted_cap {p t : Nat} (hp : 2 ≤ p) (ht : 1 ≤ t) :
     AW p * BW (2*t*p-1)  ≤  BW (shifted p t) := by
   let E := shifted p t
@@ -2624,17 +1938,12 @@ theorem shifted_cap {p t : Nat} (hp : 2 ≤ p) (ht : 1 ≤ t) :
   have rhs : ((E:ℚ)+1)/((E:ℚ)-1)=1+2/((E:ℚ)-1) := by field_simp [sub_ne_zero.mpr (ne_of_gt eq)]; ring
   rw [rhs,add_le_add_iff_left]
   exact (div_le_div_iff₀ (by linarith) (by linarith)).mpr (by linarith)
-
 end OMA.ElevenParentRapid
-
 namespace ElevenMinimalRoots
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
-
 def roots (T : Finset ℕ) := T.filter (fun p => ∀ c ∈ T, ¬ c ∣ p+1)
-def sockets (O : Finset ℕ) (p : ℕ) := O.filter (fun c => c ∣ p+1)
 def W (p : ℕ) : ℚ := 1+1/(p:ℚ)
 def B (p : ℕ) : ℚ := ((p:ℚ)+1)/((p:ℚ)-1)
-
 /-- Use a child in T whenever possible. Every starting vertex then has all its
 ordinary children in the already open set, independent of the first-prime cutoff. -/
 theorem path_roots (T : Finset ℕ) (β : ℕ → ℚ)
@@ -2673,19 +1982,15 @@ theorem path_roots (T : Finset ℕ) (β : ℕ → ℚ)
     exact uniq _ hg p hp' q hq (ga p hg) (by rw [he]; exact ga q (he ▸ hg))
   · exact solo
   · intro p h hg; exact step _ hg _ h (ga p hg)
-
 end ElevenMinimalRoots
-
 namespace OMA.ElevenParentRapid
 open Finset ElevenCensusReplay ElevenPartitionBridge ElevenReplaySound ElevenForest
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
-
 private theorem apos (p : Nat) : 0 < AW p := by unfold AW; positivity
 private theorem bpos {n : Nat} (h : 2 ≤ n) : 0 < BW n :=
   (apos n).trans_le (one_add_le_B h)
 private theorem bone {n : Nat} (hn : 2 ≤ n) : 1  ≤  BW n :=
   (le_add_of_nonneg_right (by positivity : 0  ≤  1/(n:ℚ))).trans (one_add_le_B hn)
-
 theorem path_effect {a s S} (r : Realizes side a s S) :
     (∏p∈S,AW p)  ≤  ∏p∈ElevenMinimalRoots.roots S,BW (effect s p) := by
   apply ElevenMinimalRoots.path_roots S (fun p=>BW (effect s p)) r.state.future
@@ -2719,14 +2024,12 @@ theorem path_effect {a s S} (r : Realizes side a s S) :
       exact (mul_le_mul_of_nonneg_left hB (apos _).le).trans (shifted_cap (by omega) t)
     · rw [effect,if_neg en]
       apply B_step (by omega) ordinary
-
 theorem root_old {a s S} (st : Realizes side a s S) {p} (hp : p∈ElevenMinimalRoots.roots S) :
     used p ⊆ s.openPrimes.toFinset := by
   obtain ⟨mem,leaf⟩ := mem_filter.mp hp
   intro c hc
   obtain ⟨pr,c2,c3,dv⟩ := used_iff.mp hc
   exact (mem_union.mp ((graph st.state).1 p mem _ pr c2 c3 dv)).resolve_right fun hh => leaf _ hh dv
-
 set_option maxHeartbeats 1000000 in
 theorem owned_forest {a s S} (st : Realizes side a s S) (F : Nat→Nat) (smooth mers : ℚ)
     (hf : ∀r∈s.openPrimes.toFinset, 2 ≤ F r)
@@ -2806,26 +2109,19 @@ theorem owned_forest {a s S} (st : Realizes side a s S) (F : Nat→Nat) (smooth 
   rw [←Finset.prod_filter_mul_prod_filter_not roots (fun p=>(used p).Nonempty) wt]
   exact mul_le_mul hA e_bound (Finset.prod_nonneg (fun p hp=>effnonneg (esub hp)))
     (Finset.prod_nonneg (fun p hp=>(bpos (hf _ hp)).le))
-
 end OMA.ElevenParentRapid
-
 namespace OMA.ElevenParentRapid
 open ElevenCensusReplay
-
 abbrev Prices := List (Nat×Nat)
-
 def spent (s : Node) (p : Nat) := s.openPrimes.filter (fun r => (p+1)%r==0)
-
 def lowerAt (xs : Prices) (r n : Nat) :=
   xs.map (fun (q,L)=>if r==q then (q,min L n) else (q,L))
-
 def bestSlot (D : List Nat) (xs : Prices) : Option (Nat×Nat) :=
   xs.foldl (fun best x => if D.contains x.1 then
     match best with
     | none => some x
     | some y => if x.2 < y.2 then some x else best
     else best) none
-
 def prices (s : Node) (ps : List Nat) (C : Nat) : Prices :=
   let rs:=ps.map (fun p=>(spent s p,effect s p))
   let base:=s.openPrimes.map (fun r=>(r,C+1))
@@ -2836,27 +2132,22 @@ def prices (s : Node) (ps : List Nat) (C : Nat) : Prices :=
                   | some (r,_)=>lowerAt acc r x.2
                   | none=>acc
     | _=>acc) unary
-
 def coverage (s : Node) (ps : List Nat) (C : Nat) (P : Prices) : Bool :=
   P.map Prod.fst==s.openPrimes && P.all (fun (_,L)=>2 ≤ L && L ≤ C+1) &&
   ps.all (fun p=> (spent s p).isEmpty ||
     P.any (fun (r,L)=>(p+1)%r==0 && L ≤ effect s p))
-
 def upper (s : Node) (ps : List Nat) (first C : Nat) (P : Prices) : Ratio :=
   let start:=P.foldl (fun v x=>includePath v x.2) (mersenneTail first)
   [1,2,3,4,5].foldl (smoothCap ps s C) start
-
 def cut (s : Node) (x C : Nat) (xs : List Nat) : Bool :=
   let ps:=x::xs
   let P:=prices s ps C
   let v:=upper s ps x C P
   2^s.twos*v.numerator*(threshold+1) < s.denominator*v.denominator*(2*threshold) &&
     coverage s ps C P
-
 def keep (s : Node) (hi C : Nat) : List Nat→List Nat
   | []=>[]
   | x::xs=>if hi < x || cut s x C xs then [] else x::keep s hi C xs
-
 def run (side : Bool) (scale : Nat) : Nat→Node→Bool
   | 0,_=>false
   | k+1,s=>
@@ -2866,9 +2157,7 @@ def run (side : Bool) (scale : Nat) : Nat→Node→Bool
     if 2*s.denominator ≤ N then true else
     if threshold*(2*s.denominator-N) ≤ N || 2^128 ≤ C+1 then false else
     (keep s hi C (ElevenCensusReplay.choices side s (floor s) C)).all (fun p=>run side scale k (after s p))
-
 end OMA.ElevenParentRapid
-
 namespace OMA.ElevenReplayCap
 open Finset ElevenForest ElevenPartitionBridge ElevenCensusReplay ElevenParentRapid
 theorem rapid_upper_value {a s S x xs C} (r : ElevenReplaySound.Realizes side a s S)
@@ -2907,10 +2196,8 @@ theorem rapid_upper_value {a s S x xs C} (r : ElevenReplaySound.Realizes side a 
   change _ = (∏r∈s.openPrimes.toFinset,BW (F r))*((∏j∈Icc 1 5,sm j)*_)
   ring
 end OMA.ElevenReplayCap
-
 namespace OMA.ElevenParentRapid
 open Finset ElevenForest ElevenPartitionBridge ElevenCensusReplay ElevenReplayCap ElevenReplaySound
-
 private theorem lift_prices (xs : List (Nat×Nat)) (nd : (xs.map Prod.fst).Nodup) :
     ∃F : Nat→Nat, ∀x ∈ xs,F x.1=x.2 := by
   induction xs with
@@ -2924,7 +2211,6 @@ private theorem lift_prices (xs : List (Nat×Nat)) (nd : (xs.map Prod.fst).Nodup
     · simp
     · have ne : y.1≠x.1 := fun h=> hh.1 (List.mem_map.mpr ⟨y,hy,h⟩)
       simpa [ne] using H y hy
-
 theorem coverage_bound {a s S x xs C} (r : Realizes side a s S)
     (cat : Cata s.openPrimes.toFinset S ((x::xs).map (tag s)) C)
     (within : ∃p∈S,p ≤ C) (P : Prices) (guard : coverage s (x::xs) C P=true) :
@@ -2983,25 +2269,19 @@ theorem coverage_bound {a s S x xs C} (r : Realizes side a s S)
     change x  ≤  p at this
     have hx : 2 ≤ x := hh.1
     omega
-
 end OMA.ElevenParentRapid
-
 /-! The guided prefix and chunk proofs are adapted from the registered
 37/23/31 two-and-two certificate. The candidate catalogue may retain
 composites, and any rejected candidate must pass a sound compositeness check.
 The original cut uses the unshifted weight when the parent estimate is
 disabled, including states with an open 19. -/
-
-
 namespace OMA.ElevenParentRapid.GuidedFull
 open Finset ElevenCensusReplay ElevenReplayCap ElevenReplaySound
-
 private theorem choice_bounds {present s lo hi p} (h : p∈choices present s lo hi) :
     lo ≤ p ∧ p ≤ hi := by
   have raw := (List.mem_filter.mp ((List.mem_insertionSort _).mp h)).1
   have limits : lo-1<p ∧ p≤hi := of_decide_eq_true (List.mem_filter.mp raw).2
   omega
-
 /-- Zero requests the reference test, one keeps the candidate, and a larger
 value proposes a proper divisor. Keeping an extra number merely adds a case. -/
 def hintedReject (hint : Nat → Nat) (p : Nat) : Bool :=
@@ -3009,7 +2289,6 @@ def hintedReject (hint : Nat → Nat) (p : Nat) : Bool :=
   | 0 => excludesComposite p
   | 1 => false
   | d+2 => Core243Event.divisorReject p (d+2)
-
 theorem hintedReject_sound (hint : Nat → Nat) {p : Nat} (hp : p.Prime) :
     hintedReject hint p = false := by
   unfold hintedReject
@@ -3017,23 +2296,19 @@ theorem hintedReject_sound (hint : Nat → Nat) {p : Nat} (hp : p.Prime) :
   · exact Bool.eq_false_iff.mpr (fun h => excludesComposite_sound h hp)
   · rfl
   · exact Bool.eq_false_iff.mpr (fun h => Core243Event.divisorReject_sound h hp)
-
 /-- A certificate can replace this lookup with numeric hints. The proof of
 catalogue completeness holds for every possible lookup function. -/
 def hints (_p : Nat) : Nat := 0
-
 def choicesWith (hint : Nat → Nat) (side : Bool) (s : Node) (lo hi : Nat) : List Nat :=
   let ps := Core243Event.candidates 128 s.parts.sum (lo-1) hi s.openPrimes
   (ps.filter (fun p => !(excluded side).contains p && validShape s.parts p &&
     !hintedReject hint p)).insertionSort (· ≤ ·)
-
 private theorem transfer_mem (hint : Nat → Nat) {side a s S p lo hi}
     (r : Realizes side a s S) (hp : p ∈ S) (old : p ∈ choices side s lo hi) :
     p ∈ choicesWith hint side s lo hi := by
   simp only [choices, List.mem_insertionSort, List.mem_filter, Bool.and_eq_true] at old
   simp only [choicesWith, List.mem_insertionSort, List.mem_filter, Bool.and_eq_true]
   exact ⟨old.1, old.2.1, by simp [hintedReject_sound hint (r.state.future _ hp).1]⟩
-
 private theorem transfer_catalog (hint : Nat → Nat) {side a s S lo hi}
     (r : Realizes side a s S) (lo2 : 2 ≤ lo)
     (old : Cata s.openPrimes.toFinset S ((choices side s lo hi).map (tag s)) hi) :
@@ -3052,10 +2327,8 @@ private theorem transfer_catalog (hint : Nat → Nat) {side a s S lo hi}
     have same : q=p := congrArg ElevenRemainingWeight.Entry.p eq
     subst q
     exact List.mem_map.mpr ⟨p,transfer_mem hint r hp hq,eq⟩
-
 inductive Plan where
   | node (scale : Nat) (rich : Bool) (codes : List Nat) (kids : List Plan)
-
 def decode (C : Nat) (suff : List Nat) (x : Nat) : Nat :=
   if x==0 then C+1 else
   let v:=x-1
@@ -3064,19 +2337,16 @@ def decode (C : Nat) (suff : List Nat) (x : Nat) : Nat :=
   shifted p t
 def getPrices (s : Node) (xs : List Nat) (C : Nat) (codes : List Nat) : Prices :=
   if codes.isEmpty then prices s xs C else s.openPrimes.zip (codes.map (decode C xs))
-
 def valid (s : Node) (xs : List Nat) (C : Nat) (P : Prices) (rich : Bool) : Bool :=
   P.map Prod.fst==s.openPrimes && P.all (fun (_,L)=>2 ≤ L && L ≤ C+1) &&
   xs.all (fun p=>(spent s p).isEmpty ||
     P.any (fun (r,L)=>(p+1)%r==0 && (L ≤ p || (rich && L ≤ effect s p))))
-
 def failure (s : Node) (scan : Nat) (rich : Bool) (codes : List Nat) (x : Nat) (xs : List Nat) : Bool :=
   let ps:=x::xs
   let P:=getPrices s ps scan codes
   let v:=upper s ps x scan P
   2^s.twos*v.numerator*(threshold+1) < s.denominator*v.denominator*(2*threshold) &&
     valid s ps scan P rich
-
 def run (side : Bool) : Nat→Node→Plan→Bool
   | 0,_,_=>false
   | k+1,s,.node scale rich codes kids=>
@@ -3093,7 +2363,6 @@ def run (side : Bool) : Nat→Node→Plan→Bool
 end OMA.ElevenParentRapid.GuidedFull
 namespace OMA.ElevenParentRapid.GuidedFull
 open Finset ElevenCensusReplay ElevenPartitionBridge ElevenReplaySound ElevenReplayCap
-
 private theorem checked {s ps C P rich} (pos : ∀p∈ps,2  ≤  p) (h : valid s ps C P rich=true) :
     coverage s ps C P=true := by
   simp only [valid,Bool.and_eq_true,List.all_eq_true] at h
@@ -3110,7 +2379,6 @@ private theorem checked {s ps C P rich} (pos : ∀p∈ps,2  ≤  p) (h : valid s
     rcases Bool.or_eq_true_iff.mp room with small|eff
     · exact decide_eq_true ((of_decide_eq_true small).trans (effect_ge s (pos _ hp)))
     · exact (Bool.and_eq_true_iff.mp eff).2
-
 private theorem no_failure {side : Bool} {a s S x xs scan rich codes} (r : Realizes side a s S)
     (ha : 262   ≤   a) (cat : Cata s.openPrimes.toFinset S ((x::xs).map (tag s)) scan)
     (within : ∃p∈S,p   ≤   scan) : failure s scan rich codes x xs=false := by
@@ -3141,7 +2409,6 @@ private theorem no_failure {side : Bool} {a s S x xs scan rich codes} (r : Reali
     dsimp only [N] at rat
     exact_mod_cast rat
   exact (not_lt_of_ge natural) (of_decide_eq_true yesParts.1)
-
 private theorem take_covers {side : Bool} {a s S hi C p rich codes} (r : Realizes side a s S)
     (ha : 262  ≤  a) (hp : p∈S) (least : ∀q∈S,p ≤ q) (hhi : p ≤ hi) (wide : hi ≤ C)
     (n : Nat) (xs : List Nat) (mem : p∈xs)
@@ -3179,7 +2446,6 @@ private theorem take_covers {side : Bool} {a s S hi C p rich codes} (r : Realize
         have := least q hq
         omega
       exact List.mem_cons_of_mem _ (ih xs tail subcat ok)
-
 private theorem zip_cover {α : Type} (xs : List α) (ps : List Nat) {p} (h : p∈ps.take xs.length) :
     ∃x∈xs.zip ps,x.2=p := by
   induction xs generalizing ps with
@@ -3192,7 +2458,6 @@ private theorem zip_cover {α : Type} (xs : List α) (ps : List Nat) {p} (h : p�
       · exact ⟨(x,q),List.mem_cons_self,eq.symm⟩
       · obtain ⟨z,hz,e⟩:=ih qs h
         exact ⟨z,List.mem_cons_of_mem _ hz,e⟩
-
 theorem run_sound {side : Bool} {a} (ha : 262 ≤ a) (fuel : Nat) (s : Node) (t : Plan) (S : Finset Nat)
     (real : Realizes side a s S) : run side fuel s t≠true := by
   induction fuel generalizing s S t with
@@ -3230,18 +2495,13 @@ theorem run_sound {side : Bool} {a} (ha : 262 ≤ a) (fuel : Nat) (s : Node) (t 
     change q=p at e
     subst q
     exact ih _ t (S.erase p) (after_realizes real hp least short) (List.all_eq_true.mp next _ mq)
-
 end OMA.ElevenParentRapid.GuidedFull
-
 namespace OMA.ElevenGuidedFullChunks
 open ElevenCensusReplay ElevenParentRapid ElevenParentRapid.GuidedFull
-
 abbrev Point := Nat × Node
-
 inductive Tree where
   | ref (index : Nat)
   | step (scale : Nat) (rich : Bool) (codes : List Nat) (kids : List Tree)
-
 def decodeCodes : Nat → Nat → List Nat × Nat
   | 0,b => ([],b)
   | k+1,b =>
@@ -3250,7 +2510,6 @@ def decodeCodes : Nat → Nat → List Nat × Nat
       else (([1,7,6,13,12,18,19][digit/2]?).getD 0,b/16)
     let (xs,tail) := decodeCodes k t
     (x::xs,tail)
-
 def decodeNodes : Nat → Nat → List Tree → List Tree
   | 0,_,stack => stack
   | k+1,b,stack =>
@@ -3260,31 +2519,24 @@ def decodeNodes : Nat → Nat → List Tree → List Tree
     let scale:=([0,1,2,4,8,16,32,64][mode%8]?).getD 0
     let (codes,t):=decodeCodes ((b/512)%16) (b/8192)
     decodeNodes k t (.step scale (8 ≤ mode) codes (stack.take n)::stack.drop n)
-
 def unpack (n b : Nat) : Tree := (decodeNodes n b []).headD (.ref 0)
-
 def same (p q : Point) : Bool :=
   p.1==q.1 && p.2.first==q.2.first && p.2.twos==q.2.twos &&
   p.2.denominator==q.2.denominator && p.2.parts==q.2.parts && p.2.openPrimes==q.2.openPrimes
-
 private theorem same_sound {p q : Point} (eq : same p q=true) : p=q := by
   rcases p with ⟨k,⟨O,ps,D,z,f⟩⟩
   rcases q with ⟨k',⟨O',ps',D',z',f'⟩⟩
   simp only [same,Bool.and_eq_true,beq_iff_eq] at eq
   obtain ⟨⟨⟨⟨⟨rfl,rfl⟩,rfl⟩,rfl⟩,rfl⟩,rfl⟩ := eq
   rfl
-
 def refMatch (refs : List Point) (i : Nat) (p : Point) : Bool :=
   match refs[i]? with | some q=>same p q | none=>false
-
 def fill (witness : Nat → Plan) : Nat → Tree → Plan
   | 0,.ref i => witness i
   | 0,.step _ _ _ _ => .node 0 false [] []
   | _+1,.ref i => witness i
   | k+1,.step scale rich codes kids => .node scale rich codes (kids.map (fill witness k))
-
 abbrev Pool := Bool → Node → Nat → Nat → List Nat
-
 def checkWith (pool : Pool) (side : Bool) (refs : List Point) : Nat → Node → Tree → Bool
   | 0,s,.ref i => refMatch refs i (0,s)
   | 0,_,.step _ _ _ _ => false
@@ -3300,20 +2552,7 @@ def checkWith (pool : Pool) (side : Bool) (refs : List Point) : Nat → Node →
     let suff:=ps.drop n
     (match suff with | []=>true | q::qs=>hi < q || failure s scan rich codes q qs) &&
       n ≤ ps.length && (kids.zip ps).all (fun (t,p)=>checkWith pool side refs k (after s p) t)
-
 abbrev check := checkWith (choicesWith hints)
-
-/-- A table or specialized enumerator can prove the same subtree claim by
-agreeing with the reference catalogue on every input. -/
-theorem useExact {pool : Pool}
-    (same : ∀ side s lo hi, pool side s lo hi = choicesWith hints side s lo hi)
-    {side refs k s t} (ok : checkWith pool side refs k s t = true) :
-    check side refs k s t = true := by
-  have eq : pool = choicesWith hints := funext fun side => funext fun s =>
-    funext fun lo => funext fun hi => same side s lo hi
-  subst pool
-  exact ok
-
 private theorem all_zip {α β γ : Type} (f : α→β) (a : α→γ→Bool) (b : β→γ→Bool)
     (step : ∀x y,a x y=true → b (f x) y=true) (xs : List α) (ys : List γ)
     (yes : (xs.zip ys).all (fun (x,y)=>a x y)=true) :
@@ -3327,7 +2566,6 @@ private theorem all_zip {α β γ : Type} (f : α→β) (a : α→γ→Bool) (b 
       simp only [List.zip_cons_cons,List.all_cons,Bool.and_eq_true] at yes
       simpa only [List.map_cons,List.zip_cons_cons,List.all_cons,Bool.and_eq_true]
         using And.intro (step x y yes.1) (ih ys yes.2)
-
 theorem sound {side : Bool} (refs : List Point) (witness : Nat→Plan)
     (known : ∀i q,refs[i]?=some q → ElevenParentRapid.GuidedFull.run side q.1 q.2 (witness i)=true) :
     ∀k s t,check side refs k s t=true → ElevenParentRapid.GuidedFull.run side k s (fill witness k t)=true := by
@@ -3369,9 +2607,7 @@ theorem sound {side : Bool} (refs : List Point) (witness : Nat→Plan)
           apply all_zip (fill witness k) (fun t p=>check side refs k (after s p) t)
             (fun t p=>ElevenParentRapid.GuidedFull.run side k (after s p) t) (fun t p=>ih (after s p) t)
           exact h.2
-
 abbrev Closed (side : Bool) (p : Point) := ∃t,ElevenParentRapid.GuidedFull.run side p.1 p.2 t=true
-
 theorem join {side : Bool} (p : Point) (refs : List {q : Point // Closed side q}) (tree : Tree)
     (yes : check side (refs.map Subtype.val) p.1 p.2 tree=true) : Closed side p := by
   classical
@@ -3386,15 +2622,7 @@ theorem join {side : Bool} (p : Point) (refs : List {q : Point // Closed side q}
     have eq : r.val=q := by simpa [List.getElem?_map,e] using h
     subst q
     simpa only [witness,e] using Classical.choose_spec r.property
-
-theorem atRoot {side : Bool} {p : Point} {fuel : Nat} {s : Node} (eq : p=(fuel,s)) (done : Closed side p) :
-    ∃t,ElevenParentRapid.GuidedFull.run side fuel s t=true := by
-  subst p
-  exact done
-
 end OMA.ElevenGuidedFullChunks
-
-
 namespace OMA.ElevenGuidedFullChunks
 open Finset ElevenCensusReplay ElevenReplaySound
 theorem close {side : Bool} {fuel : Nat} {s : Node} (done : Closed side (fuel,s)) :
@@ -3402,16 +2630,9 @@ theorem close {side : Bool} {fuel : Nat} {s : Node} (done : Closed side (fuel,s)
   obtain ⟨plan,hplan⟩ := done
   intro a S ha real
   exact ElevenParentRapid.GuidedFull.run_sound ha fuel s plan S real hplan
-
 abbrev Box := Point × Tree
-abbrev Ticket (side : Bool) := {x : Box // Closed side x.1}
 abbrev good (side : Bool) (x : Box) (rs : List Box) := check side (rs.map Prod.fst) x.1.1 x.1.2 x.2=true
-def give {side : Bool} (x : Box) (rs : List (Ticket side)) (ok : good side x (rs.map Subtype.val)) : Ticket side := by
-  refine ⟨x,join x.1 (rs.map (fun r=>⟨r.val.1,r.property⟩)) x.2 ?_⟩
-  simpa only [good,List.map_map,Function.comp_def] using ok
 end OMA.ElevenGuidedFullChunks
-
-/-! Extract a short, exhaustive list of possible minima after a verified tail cut. -/
 namespace OMA.Eleven283Prefix
 open Finset ElevenCensusReplay ElevenReplayCap ElevenPartitionBridge ElevenReplaySound
   ElevenParentRapid ElevenParentRapid.GuidedFull
@@ -3420,7 +2641,6 @@ private theorem choice_bounds {present s lo hi p} (h : p∈choices present s lo 
   have raw := (List.mem_filter.mp ((List.mem_insertionSort _).mp h)).1
   have limits : lo-1<p ∧ p≤hi := of_decide_eq_true (List.mem_filter.mp raw).2
   omega
-
 private theorem checked {s ps C P rich} (pos : ∀p∈ps,2  ≤  p) (h : valid s ps C P rich=true) :
     coverage s ps C P=true := by
   simp only [valid,Bool.and_eq_true,List.all_eq_true] at h
@@ -3437,7 +2657,6 @@ private theorem checked {s ps C P rich} (pos : ∀p∈ps,2  ≤  p) (h : valid s
     rcases Bool.or_eq_true_iff.mp room with small|eff
     · exact decide_eq_true ((of_decide_eq_true small).trans (effect_ge s (pos _ hp)))
     · exact (Bool.and_eq_true_iff.mp eff).2
-
 private theorem no_failure {side : Bool} {a s S x xs scan rich codes} (r : Realizes side a s S)
     (ha : 262   ≤   a) (cat : Cata s.openPrimes.toFinset S ((x::xs).map (tag s)) scan)
     (within : ∃p∈S,p   ≤   scan) : failure s scan rich codes x xs=false := by
@@ -3468,7 +2687,6 @@ private theorem no_failure {side : Bool} {a s S x xs scan rich codes} (r : Reali
     dsimp only [N] at rat
     exact_mod_cast rat
   exact (not_lt_of_ge natural) (of_decide_eq_true yesParts.1)
-
 private theorem take_covers {side : Bool} {a s S hi C p rich codes} (r : Realizes side a s S)
     (ha : 262  ≤  a) (hp : p∈S) (least : ∀q∈S,p ≤ q) (hhi : p ≤ hi) (wide : hi ≤ C)
     (n : Nat) (xs : List Nat) (mem : p∈xs)
@@ -3506,8 +2724,6 @@ private theorem take_covers {side : Bool} {a s S hi C p rich codes} (r : Realize
         have := least q hq
         omega
       exact List.mem_cons_of_mem _ (ih xs tail subcat ok)
-
-
 theorem next_in_prefix {s : Node} {a C n : Nat} {S : Finset Nat} {rich : Bool} {codes : List Nat}
     (real : Realizes true a s S) (ha : 262≤a) (below : 2^s.twos<2*s.denominator)
     (gap : 2^s.twos<threshold*(2*s.denominator-2^s.twos)) (wide : ceiling s≤C)
@@ -3522,16 +2738,13 @@ theorem next_in_prefix {s : Node} {a C n : Nat} {S : Finset Nat} {rich : Bool} {
   have cat := choices_catalog (present:=true) real.state real.nodup (real.first_two.trans (le_max_left _ _))
     (fun q hq=>low.trans (least q hq)) lim (fun q hq rw bound=>choice_mem real hq rw bound)
   exact ⟨p,take_covers real ha hp least hi wide n _ mem cat cut,hp,least,short⟩
-
 end OMA.Eleven283Prefix
-
 /-! The split in PR 91924 has four surviving minima.
 We obtain them by checking a finite prefix at the initial state and excluding
 two other roots by the certified prime-forest method of PR 67114. -/
 namespace OMA.ElevenFourUnits
 open Finset ElevenCensusReplay ElevenPartitionBridge ElevenReplaySound ElevenGuidedFullChunks
 def origin : Node := ⟨[23,31,37],[1,1,1,1],549173277,30,32⟩
-
 private theorem counts1111 {S : Finset ℕ} (total : ∑ r ∈ S,cost r = 4)
     (small : ∀r∈S,cost r≤2) (two : count S 2 = 0) (j : ℕ) (hj : 0<j) :
     ([1,1,1,1] : List ℕ).count j = count S j := by
@@ -3552,8 +2765,6 @@ private theorem counts1111 {S : Finset ℕ} (total : ∑ r ∈ S,cost r = 4)
   · subst j; rw [two]; decide
   rw [large j (by omega)]
   simp [Ne.symm one]
-
-
 def Minimum : Prop :=
   ∀ (a : ℕ) (R : Finset ℕ), 262 ≤ a →
     (∀ r ∈ R, 31 < r ∧ r.Prime ∧
@@ -3564,8 +2775,6 @@ def Minimum : Prop :=
     (∀ r ∈ R, (r+1).factorization 3 ≤ 2) →
     (R.filter (fun r => (r+1).factorization 3 = 2)).card = 0 →
     ∃ p ∈ R, (∀ q ∈ R, p ≤ q) ∧ p ∈ ({47,61,73,127} : Finset ℕ)
-
-
 private theorem realize {a : ℕ} {R : Finset ℕ}
     (pr : ∀r∈R,31<r ∧ r.Prime ∧ r∉({3,5,7,11,17,19,37,43,67,83,257,331,661}:Finset ℕ))
     (bal : (2^a+1)*2^30*(∏r∈R,(r+1))=2^(a+1)*(3^4*257*37*23*31)*(∏r∈R,r))
@@ -3587,21 +2796,18 @@ private theorem realize {a : ℕ} {R : Finset ℕ}
     fun q h=>(pr q h).1,?_,by decide⟩
   exact Finset.disjoint_left.mpr (fun {q} old h=>(pr q h).2.2
     ((show (excluded true).toFinset⊆({3,5,7,11,17,19,37,43,67,83,257,331,661}:Finset ℕ) by decide) old))
-
 private def witness137 : Tree := (unpack 59 0x62e64231f1d34316826a441807eb21519d6c260948210a2105ca4115cb6110ca4208ca8151878cda1170621849350812da1010a80f401bf0c78a7b084f815e8403f09f07a0a813e116129222440060801fe04fa88a0827c07e2e34212b68a1284b480152890816463e3c1207e1fe08b09413e1e8217eb03f0f41b481f87c00c73184641ac0570d81188621063c4358408791027ca1e4403f907b0480fec0f7c702457d6222c019f170e41921f1ef10f80106620ca8e6d00c7fc2a440ff5316809701fad00afc4f497d4c031ff0a9002144030544033e314209e8ff8a1042208097c74d08257e3fe26840)
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 20000000 in
 private theorem excludes137 : Closed true (80,after origin 137) := by
   apply join _ [] witness137
   decide +kernel
-
 private def witness191 : Tree := (unpack 4 0x1b8ffa104c2e8411ff139a90497c67c46a40)
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 20000000 in
 private theorem excludes191 : Closed true (80,after origin 191) := by
   apply join _ [] witness191
   decide +kernel
-
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 20000000 in
 private theorem candidates {a : ℕ} {R : Finset ℕ} (real : Realizes true a origin R) (ha : 262≤a) :
@@ -3620,12 +2826,8 @@ private theorem candidates {a : ℕ} {R : Finset ℕ} (real : Realizes true a or
   · exact ⟨_,hit,least,by decide⟩
   · exact (close excludes137 a _ ha next).elim
   · exact (close excludes191 a _ ha next).elim
-
 theorem classification : Minimum := by
   intro a R ha pr bal no sum small two
   exact candidates (realize pr bal no sum small two) ha
-
-
 end OMA.ElevenFourUnits
-
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_R3_H2_R1_H2_R1_H4_R1.H1 := OMA.ElevenFourUnits.classification

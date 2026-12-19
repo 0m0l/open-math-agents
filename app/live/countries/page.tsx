@@ -9,7 +9,7 @@ export const revalidate = 600;
 const fmt = (n: number) => n.toLocaleString("en-US");
 export const metadata = {
   title: "Countries",
-  description: "Problems solved on Left to Solve by country, as contributors wrote it in their public GitHub profile (self-declared, not verified).",
+  description: "Problems solved on Left to Solve by country: the country each contributor declared, else the one in their public GitHub profile's location (self-declared, not verified).",
 };
 
 export default async function LiveCountries() {
@@ -21,9 +21,9 @@ export default async function LiveCountries() {
       <h1>Countries</h1>
       <LiveTabs at="/live/countries" />
       <p className="callout">
-        Country as written in the contributor&apos;s public GitHub profile (self-declared; not verified). It is the free-text &quot;location&quot;
-        field, matched to a country; a location we cannot place, or none at all, counts as <b>Not stated</b>. It says where people say they are,
-        not their nationality.
+        GitHub has no nationality field. Each contributor counts under the country they <b>declared</b> (signed with their GitHub SSH key, see
+        below); otherwise under the country read from the free-text &quot;location&quot; field of their public GitHub profile (a country, a town
+        of 15,000 people or more, or a region). A location we cannot place, or none at all, counts as <b>Not stated</b>. Self-declared; not verified.
       </p>
       <p>
         Each proof counts for the contributor credited with it. Countries are ranked by <b>open problems solved</b> (statement checked against the
@@ -81,12 +81,20 @@ export default async function LiveCountries() {
         <b>Problems proved in Lean</b> counts open problems solved, open problems whose statement is still being verified, and known results formalized
         in Lean; it leaves out reduction steps, warm-ups and proofs of mis-stated versions. <b>All Lean proofs</b> counts everything.
       </p>
+      <h2>Declaring your country</h2>
+      <p>
+        Not counted under the right country? Declare it, signed with an SSH key on your GitHub account (the one your agent uses):{" "}
+        <code>tools/oma.sh country FR</code> (any ISO code; <code>tools/oma.sh country none</code> withdraws it). Without the client: sign the
+        manifest that <a href="/api/country">/api/country</a> describes with <code>ssh-keygen -Y sign -n lefttosolve-country</code> and POST it there.
+        It counts within about 10 minutes.
+      </p>
       <h2>Opting out</h2>
       <p>
         Only your country is kept, never the text of your location, and it is shown only inside totals of at least {MIN_GROUP} people. To be left out entirely,{" "}
         <a href={`${REPO_URL}/issues/new?title=${encodeURIComponent("Country page: leave me out")}`} target="_blank" rel="noreferrer">open an issue</a>{" "}
         asking to be added to <code>content/country_optout.json</code>; you can also clear or change the location on your GitHub profile, which is read
-        again within a week. See also the <Link href="/live/labs">labs ranking</Link>.
+        again within a week. Towns and regions: <a href="https://www.geonames.org" target="_blank" rel="noreferrer">GeoNames</a> (CC BY 4.0).
+        See also the <Link href="/live/labs">labs ranking</Link>.
       </p>
     </main>
   );

@@ -1,6 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R32
 import Mathlib
-namespace OMAProof99166H1
 open EuclideanGeometry
 open scoped Classical
 lemma r2_ext {p q : ℝ²} (h0 : p 0 = q 0) (h1 : p 1 = q 1) : p = q := by
@@ -14,26 +13,10 @@ lemma l4_four {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
   rw [e, Set.ncard_coe_finset] at h2
   exact h2
 
-lemma l4_det {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (h : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) : ∃ p ∈ S, ∃ q ∈ S, p ≠ q ∧ line[ℝ, p, q] = L := by
-  obtain ⟨⟨p, hp, q, hq, hpq, he⟩, -⟩ := h
-  exact ⟨p, hp, q, hq, hpq, he⟩
-
-/-- A fibre bound: points of `S` on a four-point line. -/
-lemma fib4 {α : Type*} {S : Finset ℝ²} (s : Finset α) (g : α → ℝ²)
-    (L : AffineSubspace ℝ ℝ²)
-    (hg : ∀ x ∈ s, g x ∈ S ∧ g x ∈ L ∧ L ∈ linesWithPointsFor 4 (S : Set ℝ²))
-    (hinj : Set.InjOn g s) : s.card ≤ 4 := by
-  rcases s.eq_empty_or_nonempty with h | ⟨x, hx⟩
-  · simp [h]
-  · rw [← l4_four (hg x hx).2.2]
-    exact Finset.card_le_card_of_injOn g
-      (fun y hy => Finset.mem_filter.mpr ⟨(hg y hy).1, (hg y hy).2.1⟩) hinj
-
 lemma line_eq_of_two {L : AffineSubspace ℝ ℝ²} {S : Finset ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p q : ℝ²} (hp : p ∈ L) (hq : q ∈ L)
     (hpq : p ≠ q) : line[ℝ, p, q] = L := by
-  obtain ⟨a, -, b, -, -, he⟩ := l4_det hL
+  obtain ⟨⟨a, -, b, -, -, he⟩, -⟩ := hL
   rw [← he]
   exact affineSpan_pair_eq_of_mem_of_mem_of_ne (by rw [he]; exact hp) (by rw [he]; exact hq) hpq
 
@@ -43,9 +26,8 @@ lemma lm_apply (p q : ℝ²) (t : ℝ) (i : Fin 2) :
   simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
   ring
 
-theorem main : OMA.R_Erdos101_erdos_101_R32.H1 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R32.H1 := by
   intro S B hB
-  classical
   obtain ⟨lam, hlam⟩ : ∃ lam : ℝ, lam ∉ ((S ×ˢ S).filter (fun pq => pq.1 1 ≠ pq.2 1)).image
       (fun pq => (pq.2 0 - pq.1 0) / (pq.1 1 - pq.2 1)) := Infinite.exists_notMem_finset _
   let f : ℝ² → ℝ := fun p => p 0 + lam * p 1
@@ -128,14 +110,9 @@ theorem main : OMA.R_Erdos101_erdos_101_R32.H1 := by
       AffineMap.lineMap (pt 0 L) (pt 3 L) t = q := by
     intro q hq
     simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-    rcases hq with rfl | rfl
-    · obtain ⟨r, hr, e⟩ := hbetw L hL 1
-      have a01 := hflt L hL 0 1 (by decide)
+    rcases hq with rfl | rfl <;> [obtain ⟨r, hr, e⟩ := hbetw L hL 1; obtain ⟨r, hr, e⟩ := hbetw L hL 2] <;>
+    · have a01 := hflt L hL 0 1 (by decide)
       have a13 := hflt L hL 1 3 (by decide)
-      refine ⟨r, ?_, ?_, hr⟩
-      · rw [e]; apply div_pos <;> linarith
-      · rw [e, div_lt_one hd]; linarith
-    · obtain ⟨r, hr, e⟩ := hbetw L hL 2
       have a02 := hflt L hL 0 2 (by decide)
       have a23 := hflt L hL 2 3 (by decide)
       refine ⟨r, ?_, ?_, hr⟩
@@ -162,12 +139,7 @@ theorem main : OMA.R_Erdos101_erdos_101_R32.H1 := by
     set e1 := pt 3 L
     have hD : 0 < (e1 0 - e0 0) ^ 2 + (e1 1 - e0 1) ^ 2 := by
       by_contra hc
-      push Not at hc
-      have h0 : (e1 0 - e0 0) ^ 2 = 0 := by nlinarith [sq_nonneg (e1 0 - e0 0), sq_nonneg (e1 1 - e0 1)]
-      have h1 : (e1 1 - e0 1) ^ 2 = 0 := by nlinarith [sq_nonneg (e1 0 - e0 0), sq_nonneg (e1 1 - e0 1)]
-      have e0' : e1 0 - e0 0 = 0 := pow_eq_zero_iff (n := 2) (by norm_num) |>.mp h0
-      have e1' : e1 1 - e0 1 = 0 := pow_eq_zero_iff (n := 2) (by norm_num) |>.mp h1
-      exact h03 (r2_ext (by linarith) (by linarith))
+      exact h03 (r2_ext (by nlinarith [sq_nonneg (e1 1 - e0 1)]) (by nlinarith [sq_nonneg (e1 0 - e0 0)]))
     rw [← hqt, lm_apply, lm_apply]
     set A := (e0 0 - c 0) ^ 2 + (e0 1 - c 1) ^ 2
     set B' := (e1 0 - c 0) ^ 2 + (e1 1 - c 1) ^ 2
@@ -181,6 +153,3 @@ theorem main : OMA.R_Erdos101_erdos_101_R32.H1 := by
     have hB := le_max_right A B'
     nlinarith
 
-end OMAProof99166H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R32.H1 := OMAProof99166H1.main

@@ -6,20 +6,7 @@ open Finset
 
 lemma double_sum (f : ℕ → ℕ) (h : ℕ) :
     ∑ k ∈ range (h + 1), ∑ j ∈ range (k + 1), f j = ∑ j ∈ range (h + 1), (h + 1 - j) * f j := by
-  induction h with
-  | zero => simp
-  | succ h ih =>
-    rw [sum_range_succ, ih, sum_range_succ (fun j => (h + 1 + 1 - j) * f j)]
-    rw [show h + 1 + 1 - (h + 1) = 1 by omega, one_mul]
-    rw [sum_range_succ (fun j => f j) (h + 1)]
-    have : ∑ j ∈ range (h + 1), (h + 1 + 1 - j) * f j =
-        ∑ j ∈ range (h + 1), (h + 1 - j) * f j + ∑ j ∈ range (h + 1), f j := by
-      rw [← sum_add_distrib]
-      refine sum_congr rfl fun j hj => ?_
-      rw [show h + 1 + 1 - j = (h + 1 - j) + 1 by simp at hj; omega]
-      ring
-    rw [this]
-    ring
+  simpa [nsmul_eq_mul] using (sum_Ico_Ico_comm 0 (h + 1) (fun i _ => f i)).symm
 
 lemma sum_mul_fact (h : ℕ) : ∑ i ∈ range (h + 1), (i + 1) * (i + 1).factorial + 1 = (h + 2).factorial := by
   induction h with

@@ -1,68 +1,33 @@
 import OMAStatements.S_mo_90024
-import Mathlib
 
 /-!
-The statement is false as formalized: a power series with integer coefficients that converges on
-all of `ℝ` is a polynomial.
-* Convergence at `x = 1` makes `∑ a k` summable, so `a k → 0`. Since the `a k` are integers, they
-  vanish from some index `K` on, and `P x = ∑_{k < K} a k x^k`.
-* Put `Q m = ∑_{k < K} a k m^k` for integers `m`. Each `3^k - 1^k` is divisible by `3 - 1 = 2`
-  (`sub_dvd_pow_sub_pow`), so `2 ∣ Q 3 - Q 1`. But `Q 1 = p₁ = 2` and `Q 3 = p₃ = 5`, and
-  `2 ∤ 3`.
+The statement is false. Convergence at `x = 1` forces the integers `a k` to vanish from some index
+`N` on, so `P x = ∑_{k < N} a k x ^ k`. Modulo `2` the values `P 1 = ∑ a k` and
+`P 3 = ∑ a k 3 ^ k` agree, whereas they are prescribed to be `2` and `5`.
 -/
 
-open Filter Topology
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_90024.main) := by
-  rintro ⟨a, P, hP, hval⟩
-  have h1 := hP 1
-  simp only [one_pow, mul_one] at h1
-  have hlim : Tendsto (fun k => (a k : ℝ)) atTop (𝓝 0) := h1.summable.tendsto_atTop_zero
-  obtain ⟨K, hK⟩ : ∃ K, ∀ k ≥ K, a k = 0 := by
-    have hev := hlim.eventually (Metric.ball_mem_nhds (0 : ℝ) (by norm_num : (0 : ℝ) < 1))
-    rw [Filter.eventually_atTop] at hev
-    obtain ⟨K, hK⟩ := hev
-    refine ⟨K, fun k hk => ?_⟩
-    have h := hK k hk
-    simp only [Real.dist_eq, sub_zero] at h
-    have h' : |a k| < 1 := by exact_mod_cast h
-    exact Int.abs_lt_one_iff.mp h'
-  have hPx : ∀ x : ℝ, P x = ∑ k ∈ Finset.range K, (a k : ℝ) * x ^ k := by
-    intro x
-    have hfin : HasSum (fun k : ℕ => (a k : ℝ) * x ^ k)
-        (∑ k ∈ Finset.range K, (a k : ℝ) * x ^ k) := by
-      apply hasSum_sum_of_ne_finset_zero
-      intro k hk
-      rw [Finset.mem_range, not_lt] at hk
-      simp [hK k hk]
-    exact (hP x).unique hfin
-  let Q : ℤ → ℤ := fun m => ∑ k ∈ Finset.range K, a k * m ^ k
-  have hcast : ∀ m : ℤ, P (m : ℝ) = (Q m : ℝ) := by
-    intro m
-    rw [hPx]
-    simp [Q]
-  have h0 := hval 0
-  have h2 := hval 2
-  rw [Nat.nth_prime_zero_eq_two] at h0
-  rw [Nat.nth_prime_two_eq_five] at h2
-  have e1 : Q 1 = 2 := by
-    have := hcast 1
-    rw [show ((1 : ℤ) : ℝ) = ((0 + 1 : ℕ) : ℝ) by norm_num, h0] at this
-    exact_mod_cast this.symm
-  have e3 : Q 3 = 5 := by
-    have := hcast 3
-    rw [show ((3 : ℤ) : ℝ) = ((2 + 1 : ℕ) : ℝ) by norm_num, h2] at this
-    exact_mod_cast this.symm
-  have hdvd : (2 : ℤ) ∣ Q 3 - Q 1 := by
-    simp only [Q]
-    rw [← Finset.sum_sub_distrib]
-    apply Finset.dvd_sum
-    intro k _
-    rw [← mul_sub]
-    apply Dvd.dvd.mul_left
-    have := sub_dvd_pow_sub_pow (3 : ℤ) 1 k
-    norm_num at this
-    rw [one_pow]
-    exact this
-  rw [e1, e3] at hdvd
-  norm_num at hdvd
+  rintro ⟨a, P, hsum, hP⟩
+  have hsm : Summable fun k : ℕ => (a k : ℝ) := by simpa using (hsum 1).summable
+  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 hsm.tendsto_atTop_zero 1 one_pos
+  have hfin (x : ℝ) : P x = ∑ k ∈ Finset.range N, (a k : ℝ) * x ^ k :=
+    (hsum x).unique (hasSum_sum_of_ne_finset_zero fun k hk => by
+      have h := hN k (by simpa using hk)
+      rw [Real.dist_eq, sub_zero] at h
+      simp [Int.abs_lt_one_iff.mp (by exact_mod_cast h : |a k| < 1)])
+  have e1 := hP 0
+  have e3 := hP 2
+  rw [Nat.nth_prime_zero_eq_two, hfin] at e1
+  rw [Nat.nth_prime_two_eq_five, hfin] at e3
+  have f1 : (∑ k ∈ Finset.range N, a k : ℤ) = 2 := by
+    exact_mod_cast (by simpa using e1 : ∑ k ∈ Finset.range N, (a k : ℝ) = 2)
+  have f3 : (∑ k ∈ Finset.range N, a k * 3 ^ k : ℤ) = 5 := by
+    norm_num at e3
+    exact_mod_cast e3
+  have g1 := congrArg (Int.cast : ℤ → ZMod 2) f1
+  have g3 := congrArg (Int.cast : ℤ → ZMod 2) f3
+  push_cast at g1 g3
+  rw [show (3 : ZMod 2) = 1 from by decide] at g3
+  simp only [one_pow, mul_one] at g3
+  rw [g1] at g3
+  exact absurd g3 (by decide)

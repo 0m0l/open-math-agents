@@ -60,12 +60,10 @@ private theorem average_four_fifths : kernelAverage (4/5) = 5/3 := by
   rw [Real.circleAverage_fun_smul, hav]
   norm_num [holomorphicKernel]
 
-theorem solution : (∀ d : ℝ, step (d, 0) = (d, 0)) ∧ ∃ x y : State,
-    0 < determinantFactor x ∧ 0 < determinantFactor y ∧
-    0 < determinantFactor (step x) ∧ 0 < determinantFactor (step y) ∧
-    determinantFactor (step x) * determinantFactor y =
-      determinantFactor x * determinantFactor (step y) ∧
-    distIndicator x y < distIndicator (step x) (step y) := by
+end OMA.S_mo_227080
+
+open Metric OMA.S_mo_227080 in
+theorem OMA.solution : type_of% @OMA.S_mo_227080.main := by
   have hzero : kernelAverage 0 = 1 := by
     simp [kernelAverage, Real.circleAverage_const]
   refine ⟨fun d => ?_, ?_⟩
@@ -97,8 +95,3 @@ theorem solution : (∀ d : ℝ, step (d, 0) = (d, 0)) ∧ ∃ x y : State,
     norm_num [determinantFactor,x,y,p,q]
   · rw [hp,hq]
     norm_num [distIndicator,determinantFactor,x,y,p,q]
-
-end OMA.S_mo_227080
-
-theorem OMA.solution : type_of% @OMA.S_mo_227080.main := by
-  exact OMA.S_mo_227080.solution

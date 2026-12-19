@@ -1,5 +1,11 @@
 import OMAStatements.S_oeis_a268264
 
+/-!
+# oeis-a268264
+
+Shortened from the previously accepted proof by removing declarations it does not use.
+-/
+
 namespace OMA.S_oeis_a268264
 
 open PowerSeries
@@ -8,73 +14,7 @@ section Patterns
 
 variable {k : ℕ} (P : (Fin k → ℕ) → Prop) [DecidablePred P]
 
-/-- The number of surjective patterns g : Fin k → Fin j with the property. -/
-def pc (j : ℕ) : ℕ :=
-  (Finset.univ.filter (fun g : Fin k → Fin j => Function.Surjective g ∧ P (fun i => (g i : ℕ)))).card
-
 variable {P}
-
-/-- The arrays with image S correspond to the surjective patterns onto Fin S.card. -/
-theorem fiber_card (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k → Fin m),
-      P (fun i => e₁ (g i)) ↔ P (fun i => e₂ (g i)))
-    {n : ℕ} (S : Finset (Fin (n + 1))) :
-    ((Finset.univ.filter (fun x : Fin k → Fin (n + 1) => P (fun i => (x i : ℕ)))).filter
-      (fun x => Finset.univ.image x = S)).card = pc P S.card := by
-  symm
-  unfold pc
-  apply Finset.card_bij (fun g _ => fun i => S.orderEmbOfFin rfl (g i))
-  · intro g hg
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg ⊢
-    obtain ⟨hs, hp⟩ := hg
-    refine ⟨?_, ?_⟩
-    · have h := hP S.card ((S.orderEmbOfFin rfl).trans (Fin.valOrderEmb (n + 1)))
-        (Fin.valOrderEmb S.card) g
-      simp only [RelEmbedding.trans_apply, Fin.valOrderEmb_apply] at h
-      exact h.2 hp
-    · ext y
-      simp only [Finset.mem_image, Finset.mem_univ, true_and]
-      constructor
-      · rintro ⟨i, rfl⟩
-        exact Finset.orderEmbOfFin_mem S rfl (g i)
-      · intro hy
-        have hy' : y ∈ Set.range (S.orderEmbOfFin rfl) := by
-          rw [Finset.range_orderEmbOfFin]
-          exact hy
-        obtain ⟨j, hj⟩ := hy'
-        obtain ⟨i, hi⟩ := hs j
-        exact ⟨i, by rw [hi, hj]⟩
-  · intro g₁ _ g₂ _ h
-    funext i
-    exact (S.orderEmbOfFin rfl).injective (congrFun h i)
-  · intro x hx
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-    obtain ⟨hp, himg⟩ := hx
-    have hmem : ∀ i, x i ∈ S := fun i => by
-      rw [← himg]
-      exact Finset.mem_image_of_mem x (Finset.mem_univ i)
-    have hx_eq : ∀ i, S.orderEmbOfFin rfl ((S.orderIsoOfFin rfl).symm ⟨x i, hmem i⟩) = x i := by
-      intro i
-      rw [← Finset.coe_orderIsoOfFin_apply, OrderIso.apply_symm_apply]
-    refine ⟨fun i => (S.orderIsoOfFin rfl).symm ⟨x i, hmem i⟩, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      refine ⟨?_, ?_⟩
-      · intro j
-        have hj : S.orderEmbOfFin rfl j ∈ Finset.univ.image x := by
-          rw [himg]
-          exact Finset.orderEmbOfFin_mem S rfl j
-        simp only [Finset.mem_image, Finset.mem_univ, true_and] at hj
-        obtain ⟨i, hi⟩ := hj
-        refine ⟨i, ?_⟩
-        apply (S.orderEmbOfFin rfl).injective
-        show S.orderEmbOfFin rfl ((S.orderIsoOfFin rfl).symm ⟨x i, hmem i⟩) = S.orderEmbOfFin rfl j
-        rw [hx_eq]
-        exact hi
-      · have h := hP S.card ((S.orderEmbOfFin rfl).trans (Fin.valOrderEmb (n + 1)))
-          (Fin.valOrderEmb S.card) (fun i => (S.orderIsoOfFin rfl).symm ⟨x i, hmem i⟩)
-        simp only [RelEmbedding.trans_apply, Fin.valOrderEmb_apply, hx_eq] at h
-        exact h.1 hp
-    · funext i
-      exact hx_eq i
 
 end Patterns
 
@@ -105,12 +45,6 @@ theorem card_by_head {j : ℕ} (Q : (Fin (k + 1) → Fin j) → Prop) [Decidable
       exact hq
     · show Fin.cons v (Fin.tail g) = g
       rw [← h0, Fin.cons_self_tail]
-
-/-- The number of surjective patterns g : Fin (k + 1) → Fin j with the property and g 0 = v. -/
-def pcs (j : ℕ) (v : Fin j) : ℕ :=
-  (Finset.univ.filter (fun h : Fin k → Fin j =>
-    Function.Surjective (Fin.cons v h : Fin (k + 1) → Fin j) ∧
-      P (fun i => ((Fin.cons v h : Fin (k + 1) → Fin j) i : ℕ)))).card
 
 end Head
 
@@ -201,9 +135,6 @@ theorem count_eq_dpG (k n : ℕ) :
   simp only [Finset.mem_filter, Finset.mem_univ, true_and]
   rw [List.ofFn_succ, okG_iff]
   simp only [Fin.cons_zero, Fin.cons_succ]
-
-/-! The count does not depend on the values themselves, only on how each compares with the
-number m of values introduced: below m (0), equal to m (1) or above (2). -/
 
 def ty (v m : ℕ) : ℕ := if v < m then 0 else if v = m then 1 else 2
 
@@ -317,12 +248,8 @@ theorem poly_all (n : ℕ) (hn : 2 ≤ n) : (a n : ℤ) = (n : ℤ) ^ 6 + (n : �
 theorem recurrence (n : ℕ) (hn : 8 < n) :
     (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) - 35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) := by
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 9 := ⟨n - 9, by omega⟩
-  simp only [show q + 9 - 1 = q + 8 by omega, show q + 9 - 2 = q + 7 by omega, show q + 9 - 3 = q +
-    6 by omega, show q + 9 - 4 = q + 5 by omega, show q + 9 - 5 = q + 4 by omega, show q + 9 - 6 =
-    q + 3 by omega, show q + 9 - 7 = q + 2 by omega]
-  rw [poly_all (q + 9) (by omega), poly_all (q + 8) (by omega), poly_all (q + 7) (by omega),
-    poly_all (q + 6) (by omega), poly_all (q + 5) (by omega), poly_all (q + 4) (by omega), poly_all
-    (q + 3) (by omega), poly_all (q + 2) (by omega)]
+  simp only [Nat.reduceSubDiff]
+  simp (disch := omega) only [poly_all]
   push_cast
   ring
 
@@ -347,16 +274,8 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   · interval_cases n <;> simp_all
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + 9 := ⟨n - 9, by omega⟩
     have h := recurrence (q + 9) (by omega)
-    simp only [show q + 9 - 1 = q + 8 by omega, show q + 9 - 2 = q + 7 by omega, show q + 9 - 3 =
-      q + 6 by omega, show q + 9 - 4 = q + 5 by omega, show q + 9 - 5 = q + 4 by omega, show q + 9 -
-      6 = q + 3 by omega, show q + 9 - 7 = q + 2 by omega] at h ⊢
-    simp only [show ¬ q + 9 = 0 by omega, show ¬ q + 8 = 0 by omega, show ¬ q + 7 = 0 by omega, show
-      ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega, show ¬ q + 4 = 0 by omega, show ¬ q + 3 = 0
-      by omega, show ¬ q + 2 = 0 by omega, show 1 ≤ q + 9 by omega, show 2 ≤ q + 9 by omega, show 3
-      ≤ q + 9 by omega, show 4 ≤ q + 9 by omega, show 5 ≤ q + 9 by omega, show 6 ≤ q + 9 by omega,
-      show 7 ≤ q + 9 by omega, show ¬ q + 9 = 1 by omega, show ¬ q + 9 = 2 by omega, show ¬ q + 9 =
-      3 by omega, show ¬ q + 9 = 4 by omega, show ¬ q + 9 = 5 by omega, show ¬ q + 9 = 6 by omega,
-      show ¬ q + 9 = 7 by omega, show ¬ q + 9 = 8 by omega, if_true, if_false]
+    simp only [Nat.reduceSubDiff] at h ⊢
+    simp (disch := omega) only [if_pos, if_neg]
     rw [h]
     ring
 

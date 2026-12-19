@@ -792,14 +792,6 @@ lemma eta_add {ω ω' : ℂ} (hω : ω ∈ L.lattice) (hω' : ω' ∈ L.lattice)
   rw [← add_assoc, h2, h3] at h1
   linear_combination -h1
 
-/-- `η(ω) = 2 ζ(ω/2)` when `ω/2 ∉ Λ`. -/
-lemma eta_eq_two_mul_zeta_half {ω : ℂ} (hω : ω ∈ L.lattice) (hω2 : ω / 2 ∉ L.lattice) :
-    eta L ω = 2 * zeta L (ω / 2) := by
-  have hm : -(ω / 2) ∉ L.lattice := fun h ↦ hω2 (by simpa using neg_mem h)
-  have := zeta_add_eta L hω hm
-  rw [show -(ω / 2) + ω = ω / 2 by ring, zeta_neg] at this
-  linear_combination -this
-
 /- ### Quasi-periodicity of `σ` -/
 
 lemma hasDerivAt_sigma (z : ℂ) : HasDerivAt (sigma L) (deriv (sigma L) z) z :=
@@ -850,14 +842,6 @@ lemma sigma_add_of_half_notMem {ω : ℂ} (hω : ω ∈ L.lattice) (hω2 : ω / 
   have hc' : c = -exp (e * (ω / 2)) := by linear_combination exp (e * (ω / 2)) * hce - c * he
   rw [hc z, hc', mul_add, exp_add]
   ring
-
-lemma sigma_add_ω₁ (z : ℂ) :
-    sigma L (z + L.ω₁) = -exp (eta L L.ω₁ * (z + L.ω₁ / 2)) * sigma L z :=
-  sigma_add_of_half_notMem L L.ω₁_mem_lattice L.ω₁_div_two_notMem_lattice z
-
-lemma sigma_add_ω₂ (z : ℂ) :
-    sigma L (z + L.ω₂) = -exp (eta L L.ω₂ * (z + L.ω₂ / 2)) * sigma L z :=
-  sigma_add_of_half_notMem L L.ω₂_mem_lattice L.ω₂_div_two_notMem_lattice z
 
 end LSG.Weierstrass
 
@@ -1271,43 +1255,6 @@ lemma derivWeierstrassP_not_eventually_zero {z₀ : ℂ} (hz₀ : z₀ ∉ L.lat
   rw [hconst z hz] at hM
   exact lt_irrefl _ hM
 
-/-- **`℘'' = 6 ℘² - g₂ / 2`** off the lattice. -/
-theorem hasDerivAt_derivWeierstrassP {z : ℂ} (hz : z ∉ L.lattice) :
-    HasDerivAt ℘'[L] (6 * ℘[L] z ^ 2 - L.g₂ / 2) z := by
-  -- the product identity `℘' (℘'' - 6℘² + g₂/2) = 0` off the lattice
-  have key : ∀ w, w ∉ L.lattice →
-      ℘'[L] w * (deriv ℘'[L] w - (6 * ℘[L] w ^ 2 - L.g₂ / 2)) = 0 := by
-    intro w hw
-    have h1 : HasDerivAt (fun x => ℘'[L] x ^ 2) (↑2 * ℘'[L] w ^ (2 - 1) * deriv ℘'[L] w) w :=
-      ((differentiableAt_derivWeierstrassP L) hw).hasDerivAt.pow 2
-    have hP := (hasDerivAt_weierstrassP L) hw
-    have h2 : HasDerivAt (fun x => 4 * ℘[L] x ^ 3 - L.g₂ * ℘[L] x - L.g₃)
-        (4 * (↑3 * ℘[L] w ^ (3 - 1) * ℘'[L] w) - L.g₂ * ℘'[L] w) w :=
-      (((hP.pow 3).const_mul 4).sub (hP.const_mul L.g₂)).sub_const L.g₃
-    have hev : (fun x => ℘'[L] x ^ 2) =ᶠ[𝓝 w] (fun x => 4 * ℘[L] x ^ 3 - L.g₂ * ℘[L] x - L.g₃) := by
-      filter_upwards [(isOpen_compl_lattice L).mem_nhds hw] with x hx
-      exact L.derivWeierstrassP_sq x hx
-    have := h1.unique (h2.congr_of_eventuallyEq hev)
-    norm_num at this
-    linear_combination this / 2
-  set F : ℂ → ℂ := fun w => deriv ℘'[L] w - (6 * ℘[L] w ^ 2 - L.g₂ / 2) with hF
-  have hFa : AnalyticAt ℂ F z := by
-    have h1 := (L.analyticOnNhd_derivWeierstrassP z hz).deriv
-    have h2 := L.analyticOnNhd_weierstrassP z hz
-    exact h1.sub ((analyticAt_const.mul (h2.pow 2)).sub analyticAt_const)
-  have hne : ∀ᶠ w in 𝓝[≠] z, ℘'[L] w ≠ 0 :=
-    (L.analyticOnNhd_derivWeierstrassP z hz).eventually_eq_zero_or_eventually_ne_zero.resolve_left
-      ((derivWeierstrassP_not_eventually_zero L) hz)
-  have hU : ∀ᶠ w in 𝓝[≠] z, w ∉ L.lattice :=
-    nhdsWithin_le_nhds ((isOpen_compl_lattice L).mem_nhds hz)
-  have hfreq : ∃ᶠ w in 𝓝[≠] z, F w = 0 := by
-    refine (hne.and hU).mono ?_ |>.frequently
-    rintro w ⟨h1, h2⟩
-    exact (mul_eq_zero.mp (key w h2)).resolve_left h1
-  have hFz : F z = 0 := (hFa.frequently_zero_iff_eventually_zero.mp hfreq).self_of_nhds
-  have hd := ((differentiableAt_derivWeierstrassP L) hz).hasDerivAt
-  rwa [sub_eq_zero.mp hFz] at hd
-
 /- ### Half periods -/
 
 /-- `℘'(ω/2) = 0` for every period `ω` (if `ω/2 ∈ Λ` this is the junk value). -/
@@ -1319,33 +1266,6 @@ lemma derivWeierstrassP_half {ω : ℂ} (hω : ω ∈ L.lattice) : ℘'[L] (ω /
   linear_combination h1 / 2
 
 /- ### Primitive periods -/
-
-/-- Every nonzero period is a positive integer multiple of a period `ω₀` with `ω₀/2 ∉ Λ`. -/
-theorem exists_primitive {ω : ℂ} (hω : ω ∈ L.lattice) (h0 : ω ≠ 0) :
-    ∃ (m : ℕ) (ω₀ : ℂ), 1 ≤ m ∧ ω₀ ∈ L.lattice ∧ ω = (m : ℂ) * ω₀ ∧ ω₀ / 2 ∉ L.lattice := by
-  obtain ⟨a, b, hab⟩ := PeriodPair.mem_lattice.mp hω
-  set g := Int.gcd a b with hg
-  have hg0 : 0 < g := by
-    rw [Nat.pos_iff_ne_zero]
-    intro h
-    obtain ⟨rfl, rfl⟩ := Int.gcd_eq_zero_iff.mp h
-    exact h0 (by simp [← hab])
-  set a' := a / g
-  set b' := b / g
-  have ha : a = a' * g := (Int.ediv_mul_cancel (Int.gcd_dvd_left a b)).symm
-  have hb : b = b' * g := (Int.ediv_mul_cancel (Int.gcd_dvd_right a b)).symm
-  have hcop : Int.gcd a' b' = 1 := Int.gcd_div_gcd_div_gcd hg0
-  refine ⟨g, a' * L.ω₁ + b' * L.ω₂, hg0, ?_, ?_, ?_⟩
-  · exact add_mem (intCast_mul_mem L L.ω₁_mem_lattice a') (intCast_mul_mem L L.ω₂_mem_lattice b')
-  · rw [← hab, ha, hb]; push_cast; ring
-  · intro hmem
-    obtain ⟨c, d, hcd⟩ := PeriodPair.mem_lattice.mp hmem
-    have := int_coords_eq L (show ((2 * c : ℤ) : ℂ) * L.ω₁ + ((2 * d : ℤ) : ℂ) * L.ω₂ =
-      (a' : ℂ) * L.ω₁ + (b' : ℂ) * L.ω₂ by push_cast; linear_combination 2 * hcd)
-    have h2 : (2 : ℤ) ∣ (Int.gcd a' b' : ℤ) :=
-      Int.dvd_coe_gcd ⟨c, this.1.symm⟩ ⟨d, this.2.symm⟩
-    rw [hcop] at h2
-    norm_num at h2
 
 /- ### Algebraic independence -/
 
@@ -2386,43 +2306,6 @@ theorem weierstrassP_eq_iff {z w : ℂ} (hz : z ∉ L.lattice) (hw : w ∉ L.lat
     · have := weierstrassP_add_mem L (-z) h
       rwa [show -z + (w + z) = w by ring, weierstrassP_neg] at this
 
-/-- The zeros of `℘'` off the lattice are exactly the half periods. -/
-theorem derivWeierstrassP_eq_zero_iff {z : ℂ} (hz : z ∉ L.lattice) :
-    ℘'[L] z = 0 ↔ 2 * z ∈ L.lattice := by
-  constructor
-  · intro h
-    obtain ⟨C, hC, key⟩ := sigma_identity L hz
-    have hs := differentiable_sigma L
-    have hL : HasDerivAt (fun u => (℘[L] u - ℘[L] z) * sigma L u ^ 2)
-        (℘'[L] z * sigma L z ^ 2 + (℘[L] z - ℘[L] z) * (2 * sigma L z ^ 1 * deriv (sigma L) z))
-        z := by
-      have := ((hasDerivAt_weierstrassP L hz).sub_const (℘[L] z)).mul ((hs z).hasDerivAt.pow 2)
-      simpa only [Pi.pow_apply, Pi.mul_apply, sub_self, zero_mul, add_zero] using! this
-    have hR : HasDerivAt (fun u => C * (sigma L (u - z) * sigma L (u + z)))
-        (C * (deriv (sigma L) (z - z) * 1 * sigma L (z + z) +
-          sigma L (z - z) * (deriv (sigma L) (z + z) * 1))) z := by
-      have h1 : HasDerivAt (fun u => sigma L (u - z)) (deriv (sigma L) (z - z) * 1) z :=
-        (hs (z - z)).hasDerivAt.comp (h := fun u => u - z) z ((hasDerivAt_id' z).sub_const z)
-      have h2 : HasDerivAt (fun u => sigma L (u + z)) (deriv (sigma L) (z + z) * 1) z :=
-        (hs (z + z)).hasDerivAt.comp (h := fun u => u + z) z ((hasDerivAt_id' z).add_const z)
-      exact (h1.mul h2).const_mul C
-    have heq : (fun u => (℘[L] u - ℘[L] z) * sigma L u ^ 2) =ᶠ[𝓝 z]
-        fun u => C * (sigma L (u - z) * sigma L (u + z)) := by
-      filter_upwards [(isOpen_compl_lattice L).mem_nhds hz] with u hu
-      exact key u hu
-    have := hL.unique (hR.congr_of_eventuallyEq heq)
-    rw [h, sub_self, sub_self, deriv_sigma_zero, sigma_zero] at this
-    simp only [zero_mul, add_zero, mul_one, one_mul] at this
-    have h0 : sigma L (z + z) = 0 := by
-      rcases mul_eq_zero.mp this.symm with h' | h'
-      · exact absurd h' hC
-      · exact h'
-    rw [← two_mul] at h0
-    exact (sigma_eq_zero_iff L).mp h0
-  · intro h
-    have := derivWeierstrassP_half L h
-    rwa [mul_div_cancel_left₀ _ two_ne_zero] at this
-
 end LSG.Weierstrass
 
 end
@@ -2467,8 +2350,6 @@ namespace TunnellCMLSeries
 open TunnellGaussian Finset
 
 abbrev Residues (n : ℕ) := ZMod (4*n) × ZMod (4*n)
-
-def residue (n : ℕ) (z : GaussianInt) : Residues n := (z.re, z.im)
 
 def liftResidue {n : ℕ} (r : Residues n) : GaussianInt := ⟨r.1.val,r.2.val⟩
 

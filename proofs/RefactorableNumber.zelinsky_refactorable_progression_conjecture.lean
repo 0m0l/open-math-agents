@@ -1,13 +1,10 @@
 import FormalConjectures.Wikipedia.RefactorableNumber
 
--- Credit: @mjsechrest2
+open Nat in
 theorem OMA.solution : type_of% @RefactorableNumber.zelinsky_refactorable_progression_conjecture := by
-  rintro m n hm ⟨h0, hd⟩
-  obtain ⟨p, hp, hg, hq⟩ := Nat.exists_prime_gt_modEq_one n (by omega : m ≠ 0)
-  have h1 := Nat.sub_ne_zero_of_lt hp.one_lt
-  have hd2 := dvd_pow_self p h1
-  refine ⟨_, lt_mul_of_one_lt_right h0 (Nat.one_lt_pow h1 hp.one_lt), ⟨mul_pos h0 (pow_pos hp.pos _), ?_⟩, ?_⟩
-  · rw [((hp.coprime_iff_not_dvd.mpr fun h => hg.not_ge (Nat.le_of_dvd h0 h)).symm.pow_right _).card_divisors_mul,
-      Nat.divisors_prime_pow hp]
-    simpa [Nat.sub_add_cancel hp.pos] using Nat.mul_dvd_mul hd hd2
-  · simpa using (hq.pow (p - 1)).mul_left n
+  rintro m n _ ⟨a, d⟩
+  have ⟨p, P, g, q⟩ := exists_prime_gt_modEq_one n (by omega : m ≠ 0)
+  have e := sub_ne_zero_of_lt P.one_lt
+  refine ⟨_, lt_mul_of_one_lt_right a (one_lt_pow e P.one_lt), ⟨mul_pos a (pow_pos P.pos _), ?_⟩, by simpa using (q.pow _).mul_left n⟩
+  rw [((coprime_of_lt_prime (by omega) g P).symm.pow_right _).card_divisors_mul, divisors_prime_pow P]
+  simpa [Nat.sub_add_cancel P.pos] using mul_dvd_mul d (dvd_pow_self p e)

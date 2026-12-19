@@ -381,7 +381,6 @@ lemma inert_recurrence (p : ℕ) (hp : p.Prime) (h3 : p % 4 = 3) (k : ℕ) :
     rfl
   simp [hmass,hem]
 
-
 lemma shell_split_prime {p : ℕ} (hp : p.Prime) {z : GaussianInt} (hz : z ∈ shell p) :
     shell p = {z, star z} := by
   have ⟨hzP,hn⟩ := mem_shell.mp hz
@@ -514,7 +513,6 @@ lemma eight_dvd_of_four_two {G : Type*} [AddCommGroup G] (P Q : G)
   rw [hco] at hdiv
   rw [AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup H, Nat.card_zmultiples, hord]
   omega
-
 
 lemma eight_dvd_points_base (p : ℕ) [Fact p.Prime] (hp : p%4=1) :
     8 ∣ ((Finset.univ.filter (fun xy : ZMod p × ZMod p =>
@@ -862,8 +860,6 @@ namespace TunnellEtaLattice
 
 open Finset TunnellGaussian
 
-def weight (k : ℕ) (j : ℤ) : ℤ := (Int.negOnePow ((k:ℤ)+j) : ℤ) * (2*(k:ℤ)+1)
-
 end TunnellEtaLattice
 
 /- Finite Gaussian binomials and their stabilized coefficients. -/
@@ -880,101 +876,6 @@ def choose (q : R) : ℕ → ℕ → R
   | _+1, 0 => 1
   | n+1, k+1 => choose q n (k+1) + q^(n-k)*choose q n k
 
-def fac (q : R) (n : ℕ) : R := ∏ i ∈ range n, (1-q^(i+1))
-
-lemma choose_zero (q : R) (n : ℕ) : choose q n 0 = 1 := by cases n <;> rfl
-
-lemma choose_above (q : R) {n k : ℕ} (h : n < k) : choose q n k = 0 := by
-  induction n generalizing k with
-  | zero => cases k <;> first | rfl | omega
-  | succ n ih =>
-    obtain ⟨l,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-    rw [choose, ih (by omega), ih (by omega), mul_zero, add_zero]
-
-lemma choose_self (q : R) (n : ℕ) : choose q n n = 1 := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [choose, choose_above _ (by omega), Nat.sub_self, pow_zero, one_mul, ih, zero_add]
-
-lemma fac_succ (q : R) (n : ℕ) : fac q (n+1) = fac q n * (1-q^(n+1)) := prod_range_succ ..
-
-theorem factorial_formula (q : R) (n k : ℕ) (hk : k ≤ n) :
-    choose q n k * fac q k * fac q (n-k) = fac q n := by
-  induction n generalizing k with
-  | zero =>
-    obtain rfl : k=0 := Nat.eq_zero_of_le_zero hk
-    simp [choose,fac]
-  | succ n ih =>
-    rcases Nat.eq_zero_or_pos k with rfl | hk0
-    · simp [choose_zero,fac]
-    obtain ⟨l,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk0.ne'
-    by_cases h : l=n
-    · subst l; simp [choose_self,fac]
-    have hl : l+1 ≤ n := by omega
-    have ha := ih (l+1) hl
-    have hb := ih l (by omega)
-    have step : n - l = n - (l+1) + 1 := by omega
-    have ep : n-l + (l+1) = n+1 := by omega
-    rw [choose, Nat.succ_sub_succ_eq_sub]
-    calc
-      _ = (choose q n (l+1)*fac q (l+1)*fac q (n-(l+1))) * (1-q^(n-l)) +
-          q^(n-l) * (choose q n l*fac q l*fac q (n-l)) * (1-q^(l+1)) := by
-          have hfac : fac q (n-l) = fac q (n-(l+1))*(1-q^(n-l)) := by
-            simpa only [← step] using fac_succ q (n-(l+1))
-          rw [hfac,fac_succ q l]
-          ring
-      _ = _ := by rw [ha,hb,fac_succ,← ep,pow_add]; ring
-
-noncomputable def product (q : R) (n : ℕ) : R[X] :=
-  ∏ i ∈ range n, (1 + C (q^i) * X)
-
-lemma product_coeff (q : R) (n k : ℕ) :
-    (product q n).coeff k = q^(k.choose 2)*choose q n k := by
-  induction n generalizing k with
-  | zero =>
-    cases k <;> simp [product,choose,Polynomial.coeff_one]
-  | succ n ih =>
-    have e : product q (n+1) = product q n + C (q^n)*(product q n*X) := by
-      rw [product,prod_range_succ]
-      change product q n*(1+C (q^n)*X) = _
-      ring
-    rw [e,coeff_add,coeff_C_mul]
-    cases k with
-    | zero => simp [choose_zero,ih]
-    | succ k =>
-      rw [Polynomial.coeff_mul_X,ih,ih,choose]
-      by_cases h : k ≤ n
-      · have htri : (k+1).choose 2 = k.choose 2 + k := by rw [Nat.choose_succ_succ]; simp [add_comm]
-        have hexp : n + k.choose 2 = (k+1).choose 2 + (n-k) := by omega
-        rw [mul_add]
-        congr 1
-        rw [← mul_assoc,← pow_add,hexp,pow_add,mul_assoc]
-      · rw [choose_above _ (by omega : n < k)]
-        simp
-
-theorem expansion (q : R) (n : ℕ) :
-    (∏ j ∈ range n, (1 + C (q^j)*X)) =
-      ∑ k ∈ range (n+1), C (q^(k.choose 2)*choose q n k) * X^k := by
-  ext k
-  change (product q n).coeff k = _
-  rw [product_coeff, finsetSum_coeff]
-  simp only [coeff_C_mul,coeff_X_pow,mul_ite,mul_one,mul_zero]
-  by_cases hk : k < n+1
-  · simp [hk]
-  · simp [hk, choose_above q (show n < k by omega)]
-
-theorem map_choose {S : Type*} [CommRing S] (f : R →+* S) (q : R) (n k : ℕ) :
-    f (choose q n k) = choose (f q) n k := by
-  induction n generalizing k with
-  | zero => cases k <;> simp [choose]
-  | succ n ih => cases k <;> simp [choose,ih]
-
-theorem expansion_eval (q t : R) (n : ℕ) :
-    (∏ j ∈ range n, (1 + q^j*t)) =
-      ∑ k ∈ range (n+1), (q^(k.choose 2)*choose q n k)*t^k := by
-  have h := congrArg (Polynomial.evalRingHom t) (expansion q n)
-  simpa only [map_prod,map_sum,map_add,map_one,map_mul,map_pow,coe_evalRingHom,eval_C,eval_X] using h
-
 end TunnellQBin
 
 /- A finite balanced specialization of the Gaussian binomial theorem. -/
@@ -983,95 +884,6 @@ namespace TunnellBalanced
 
 open Finset
 variable {K : Type*} [Field K]
-
-private lemma normalizer (t : K) (N : ℕ) :
-    ∏ i ∈ range N, (-t^(2*i+1)) = (-1 : K)^N * t^(N^2) := by
-  induction N with
-  | zero => simp
-  | succ n ih =>
-    rw [prod_range_succ, ih, show (n+1)^2 = n^2 + (2*n+1) by ring, pow_add, pow_succ (-1 : K)]
-    ring
-
-private lemma product_side (t : K) (ht : t ≠ 0) (N : ℕ) :
-    ((-1 : K)^N * t^(N^2)) *
-        (∏ j ∈ range (2*N), (1+(t^2)^j * (-t^(1-2*(N:ℤ))))) =
-      ∏ i ∈ range N, (1-t^(2*i+1))^2 := by
-  let F (j : ℕ) := 1 - t^(2*(j:ℤ)+1-2*(N:ℤ))
-  have he (j : ℕ) : 1+(t^2)^j*(-t^(1-2*(N:ℤ))) = F j := by
-    dsimp [F]
-    rw [← pow_mul, ← zpow_natCast t (2*j), mul_neg, ← zpow_add₀ ht, ← sub_eq_add_neg]
-    congr 2
-    push_cast
-    ring
-  have hs : (∏ j ∈ range (2*N), F j) =
-      (∏ j ∈ range N, F (N-1-j)) * ∏ j ∈ range N, F (N+j) := by
-    rw [Finset.prod_range_reflect, ←prod_range_add, two_mul]
-  simp only [he]
-  rw [hs, ←normalizer, ←mul_assoc, ←prod_mul_distrib, ←prod_mul_distrib]
-  apply prod_congr rfl
-  intro i hi
-  have hi' := mem_range.mp hi
-  have hneg : (2*((N-1-i:ℕ):ℤ)+1-2*(N:ℤ)) = -((2*i+1:ℕ):ℤ) := by omega
-  have hpos : (2*((N+i:ℕ):ℤ)+1-2*(N:ℤ)) = ((2*i+1:ℕ):ℤ) := by omega
-  dsimp only [F]
-  rw [hneg, hpos, zpow_neg, zpow_natCast]
-  field_simp
-  ring
-
-private lemma triangular (k : ℕ) : 2*k.choose 2 + k = k^2 := by
-  induction k with
-  | zero => decide
-  | succ k ih =>
-    rw [Nat.choose_succ_succ, Nat.choose_one_right]
-    nlinarith
-
-private lemma power_side (t : K) (ht : t ≠ 0) (N k : ℕ) :
-    t^(N^2) * (t^2)^k.choose 2 * (t^(1-2*(N:ℤ)))^k
-      = t^(((k:ℤ)-(N:ℤ)).natAbs^2) := by
-  rw [← pow_mul, ← zpow_natCast t (N^2), ← zpow_natCast t (2*k.choose 2),
-      ← zpow_natCast (t^(1-2*(N:ℤ))) k, ← zpow_mul, ← zpow_add₀ ht, ← zpow_add₀ ht,
-      ← zpow_natCast t (((k:ℤ)-(N:ℤ)).natAbs^2)]
-  congr 1
-  push_cast
-  rw [sq_abs]
-  have h : (2:ℤ)*(k.choose 2:ℕ) + (k:ℤ) = (k:ℤ)^2 := by exact_mod_cast triangular k
-  linarith only [h]
-
-private theorem balanced_field (t : K) (ht : t ≠ 0) (N : ℕ) :
-    (∏ i ∈ range N, (1-t^(2*i+1))^2) =
-    ∑ k ∈ range (2*N+1), ((Int.negOnePow ((k:ℤ)-(N:ℤ)) : ℤ) : K) *
-        t ^ (((k:ℤ)-(N:ℤ)).natAbs ^ 2) * TunnellQBin.choose (t^2) (2*N) k := by
-  rw [←product_side t ht N, TunnellQBin.expansion_eval, Finset.mul_sum]
-  apply sum_congr rfl
-  intro k hk
-  have hs : ((Int.negOnePow ((k:ℤ)-(N:ℤ)) : ℤ) : K) =
-      (-1:K)^k * (-1:K)^N := by
-    rw [Int.negOnePow_sub, Units.val_mul, Int.cast_mul, Int.cast_negOnePow_natCast,
-      Int.cast_negOnePow_natCast]
-  rw [hs, ← power_side t ht, neg_eq_neg_one_mul (t^(1-2*(N:ℤ))), mul_pow]
-  ring
-
-open Polynomial in
-theorem balanced {R : Type*} [CommRing R] (t : R) (N : ℕ) :
-    (∏ i ∈ range N, (1-t^(2*i+1))^2) =
-    ∑ k ∈ range (2*N+1), ((Int.negOnePow ((k:ℤ)-(N:ℤ)) : ℤ) : R) *
-        t ^ (((k:ℤ)-(N:ℤ)).natAbs^2) * TunnellQBin.choose (t^2) (2*N) k := by
-  let x : ℤ[X] := X
-  let f := algebraMap ℤ[X] (FractionRing ℤ[X])
-  have hf : Function.Injective f := IsFractionRing.injective _ _
-  have hx : f x ≠ 0 := by
-    rw [← map_zero f]
-    exact fun h ↦ Polynomial.X_ne_zero (hf h)
-  have hpoly : (∏ i ∈ range N, (1-x^(2*i+1))^2) =
-      ∑ k ∈ range (2*N+1), ((Int.negOnePow ((k:ℤ)-(N:ℤ)) : ℤ) : ℤ[X]) *
-        x ^ (((k:ℤ)-(N:ℤ)).natAbs^2) * TunnellQBin.choose (x^2) (2*N) k := by
-    apply hf
-    simpa only [map_prod, map_sum, map_pow, map_sub, map_one, map_mul, map_intCast,
-      TunnellQBin.map_choose] using balanced_field (f x) hx N
-  let g := Polynomial.eval₂RingHom (Int.castRingHom R) t
-  have hxt : g x = t := by simp [g,x]
-  simpa only [map_prod, map_sum, map_pow, map_sub, map_one, map_mul, map_intCast,
-    TunnellQBin.map_choose,hxt] using congrArg g hpoly
 
 end TunnellBalanced
 
@@ -1085,163 +897,6 @@ open LaurentPolynomial hiding C
 abbrev L := LaurentPolynomial ℤ
 noncomputable abbrev q : L := T 1
 
-lemma fac_ne (n : ℕ) : fac q n ≠ 0 := by
-  apply Finset.prod_ne_zero_iff.mpr
-  intro j hj he
-  have e : (1 : ℤ[X]) = X^(j+1) := by
-    apply Polynomial.toLaurent_injective
-    simpa only [map_one,map_pow,toLaurent_X,q] using sub_eq_zero.mp he
-  have c := congrArg (fun p : ℤ[X] => p.coeff 0) e
-  simp at c
-
-lemma choose_symm (m k : ℕ) (hk : k ≤ m) :
-    choose q m k = choose q m (m-k) := by
-  have a := factorial_formula q m k hk
-  have b := factorial_formula q m (m-k) (by omega)
-  rw [Nat.sub_sub_self hk, mul_right_comm] at b
-  exact mul_right_cancel₀ (fac_ne k) (mul_right_cancel₀ (fac_ne (m-k)) (a.trans b.symm))
-
-lemma derivative_monom {S : Type*} [CommRing S] (t a : S) (k : ℕ) :
-    t * (derivative (C a * X^k)).eval t = (k:S)*a*t^k := by
-  cases k with
-  | zero => simp
-  | succ k =>
-    rw [derivative_C_mul, derivative_X_pow_succ]
-    simp only [eval_mul,eval_C,eval_pow,eval_X,pow_succ,Nat.cast_succ]
-    ring
-
-lemma weighted_expansion (n : ℕ) (t : L) :
-    t * ((∏ j ∈ range n, (1 + C (q^j)*X)).derivative.eval t) =
-      ∑ k ∈ range (n+1), (k:L)*(q^(k.choose 2)*choose q n k)*t^k := by
-  rw [expansion, map_sum, eval_finsetSum, mul_sum]
-  exact sum_congr rfl fun k _ => derivative_monom _ _ _
-
-lemma reflected_fac (n : ℕ) :
-    ∏ i ∈ range n, (1 - (T (-((i:ℤ)+1)) : L)) =
-      (-1)^n * T (-((n+1).choose 2 : ℤ)) * fac q n := by
-  induction n with
-  | zero => simp [fac]
-  | succ n ih =>
-    rw [prod_range_succ, ih, fac_succ, pow_succ]
-    have hp : (1 - (T (-((n:ℤ)+1)) : L)) =
-      -T (-((n:ℤ)+1))*(1-q^(n+1)) := by
-      simp only [q,T_pow,mul_one,Nat.cast_add,Nat.cast_one,mul_sub,neg_mul,← T_add,neg_add_cancel,T_zero]
-      ring
-    rw [hp]
-    have he : ((n+1+1).choose 2 : ℤ) = ((n+1).choose 2 : ℤ) + (n+1:ℕ) := by
-      rw [Nat.choose_succ_succ, Nat.choose_one_right, Nat.cast_add]
-      ring
-    have ht : (T (-((n+1+1).choose 2:ℤ)) : L) =
-        T (-((n+1).choose 2:ℤ)) * T (-((n:ℤ)+1)) := by
-      rw [← T_add,he,Nat.cast_add,Nat.cast_one]
-      congr 1
-      ring
-    rw [ht]
-    ring
-
-lemma weighted_root (n : ℕ) :
-    let t : L := -T (-(n:ℤ))
-    t * ((∏ j ∈ range (2*n+1), (1 + C (q^j)*X)).derivative.eval t) =
-      (-1)^(n+1) * T (-((n+1).choose 2 : ℤ)) * fac q n ^ 2 := by
-  dsimp only
-  let t : L := -T (-(n:ℤ))
-  let f (j : ℕ) : L[X] := 1+C (q^j)*X
-  change t*((∏ j ∈ range (2*n+1), f j).derivative.eval t) = _
-  have ev (j : ℕ) : (f j).eval t = 1-T ((j:ℤ)-n) := by
-    simp only [f,t,q,eval_add,eval_one,eval_mul,eval_C,eval_X,T_pow,mul_one,mul_neg,← T_add,sub_eq_add_neg]
-  have ht : t*q^n = -1 := by
-    simp only [t,q,T_pow,mul_one,neg_mul,← T_add,neg_add_cancel,T_zero]
-  have center : (f n).eval t = 0 := by simp [ev]
-  have dc : (f n).derivative.eval t = q^n := by simp [f]
-  have left : ∏ j ∈ range n, (f j).eval t =
-      (-1)^n*T (-((n+1).choose 2 : ℤ))*fac q n := by
-    have hr := prod_range_reflect (fun j => (f j).eval t) n
-    rw [← hr]
-    convert reflected_fac n using 1
-    apply prod_congr rfl
-    intro i hi
-    rw [ev]
-    congr 2
-    have := mem_range.mp hi
-    omega
-  have right : ∏ j ∈ range n, (f (n+1+j)).eval t = fac q n := by
-    apply prod_congr rfl
-    intro j _
-    rw [ev]
-    simp [q,T_pow]
-    congr 1
-    omega
-  rw [show 2*n+1=n+1+n by omega, prod_range_add,prod_range_succ,derivative_mul,derivative_mul]
-  simp only [eval_add,eval_mul,eval_prod,center,mul_zero,zero_mul,zero_add,add_zero,dc,left,right]
-  calc _ = (t*q^n)*((-1)^n*T (-((n+1).choose 2 : ℤ)) * fac q n ^ 2) := by ring
-       _ = _ := by rw [ht,pow_succ]; ring
-
-lemma double_choose (m : ℕ) : 2*(m.choose 2 : ℤ) = (m:ℤ)*(m-1:ℤ) := by
-  induction m with
-  | zero => norm_num
-  | succ m ih =>
-    rw [Nat.choose_succ_succ, Nat.choose_one_right]
-    push_cast
-    nlinarith
-
-noncomputable def weight (n r : ℕ) : L :=
-  (-1)^(n+1)*T ((n+1).choose 2 : ℤ) *
-    ((r:L)*(q^(r.choose 2)*choose q (2*n+1) r)*(-T (-(n:ℤ)))^r)
-
-lemma weight_clean (n r : ℕ) : weight n r =
-    (-1)^(n+1+r)*T (((n+1).choose 2 : ℤ) + (r.choose 2:ℤ) - (n:ℤ)*r) *
-      (r:L) * choose q (2*n+1) r := by
-  simp only [weight,q,neg_pow (T (-(n:ℤ)) : L),T_pow,mul_one,pow_add,sub_eq_add_neg,T_add,
-    mul_neg, mul_comm (r:ℤ) (n:ℤ)]
-  ring
-
-lemma weight_pair (n k : ℕ) (hk : k ≤ n) :
-    weight n (n-k) + weight n (n+1+k) =
-      (-1)^k*(2*k+1:L)*q^((k+1).choose 2)*choose q (2*n+1) (n+1+k) := by
-  have hc := choose_symm (2*n+1) (n-k) (by omega)
-  rw [show 2*n+1-(n-k)=n+1+k by omega] at hc
-  have hsub : ((n-k:ℕ):ℤ) = (n:ℤ)-k := Nat.cast_sub hk
-  have eL : ((n+1).choose 2:ℤ) + ((n-k).choose 2:ℤ) - n*(n-k:ℕ) = ((k+1).choose 2:ℤ) := by
-    have a := double_choose (n+1)
-    have b := double_choose (n-k)
-    have c := double_choose (k+1)
-    rw [hsub] at b ⊢
-    push_cast at a c
-    nlinarith
-  have eR : ((n+1).choose 2:ℤ) + ((n+1+k).choose 2:ℤ) - n*(n+1+k:ℕ) = ((k+1).choose 2:ℤ) := by
-    have a := double_choose (n+1)
-    have b := double_choose (n+1+k)
-    have c := double_choose (k+1)
-    push_cast at a b c ⊢
-    nlinarith
-  have sign (a b : ℕ) : (-1:L)^(a+a+b) = (-1)^b := by
-    rw [← two_mul, pow_add,pow_mul]
-    norm_num
-  rw [weight_clean,weight_clean,eL,eR, hc,
-    show n+1+(n-k)=(n-k)+(n-k)+(k+1) by omega, sign,
-    show n+1+(n+1+k)=(n+1)+(n+1)+k by omega,sign,pow_succ]
-  rw [show (q^((k+1).choose 2):L)=T ((k+1).choose 2:ℤ) by simp only [q,T_pow,mul_one]]
-  rw [Nat.cast_sub hk]
-  push_cast
-  ring
-
-theorem cubic_laurent (n : ℕ) : fac q n ^ 2 =
-    ∑ k ∈ range (n+1), (-1)^k * (2*k+1:L) * q^((k+1).choose 2) *
-      choose q (2*n+1) (n+1+k) := by
-  have h := (weighted_root n).symm.trans (weighted_expansion (2*n+1) (-T (-(n:ℤ))))
-  have h' := congrArg (fun u:L => (-1)^(n+1)*T ((n+1).choose 2:ℤ) * u) h
-  rw [mul_sum] at h'
-  change _ = ∑ r ∈ range (2*n+1+1), weight n r at h'
-  have hunit (a:ℕ) (b:ℤ) : ((-1)^a * T b:L) * ((-1)^a * T (-b)*fac q n^2) = fac q n^2 := by
-    calc _ = (-1)^(a+a) * (T b*T (-b)) * fac q n^2 := by rw [pow_add]; ring
-         _ = _ := by rw [← two_mul,pow_mul,← T_add,add_neg_cancel,T_zero]; norm_num
-  rw [hunit,show 2*n+1+1=(n+1)+(n+1) by omega,sum_range_add] at h'
-  rw [h',← sum_range_reflect (weight n) (n+1), ←sum_add_distrib]
-  apply sum_congr rfl
-  intro k hk
-  have hk' := mem_range.mp hk
-  simpa only [Nat.add_sub_cancel] using weight_pair n k (by omega)
-
 end TunnellCubicFinite
 
 /- Specialize the finite Jacobi identity from the universal Laurent polynomial. -/
@@ -1249,20 +904,6 @@ end TunnellCubicFinite
 namespace TunnellCubicFinite
 
 open Polynomial Finset TunnellQBin
-
-theorem cubic {R : Type*} [CommRing R] (q : R) (N : ℕ) :
-    fac q N ^ 2 = ∑ k ∈ range (N+1), (-1)^k * (2*k+1:R) *
-      q^((k+1).choose 2) * TunnellQBin.choose q (2*N+1) (N+1+k) := by
-  have hp : fac (X : ℤ[X]) N ^ 2 = ∑ k ∈ range (N+1), (-1)^k * (2*k+1:ℤ[X]) *
-      X^((k+1).choose 2) * TunnellQBin.choose (X : ℤ[X]) (2*N+1) (N+1+k) := by
-    apply Polynomial.toLaurent_injective
-    simpa only [fac, map_pow, map_prod, map_sub, map_one, map_sum, map_mul, map_add,
-      map_neg, map_ofNat, map_natCast, map_choose, toLaurent_X] using cubic_laurent N
-  let g := Polynomial.eval₂RingHom (Int.castRingHom R) q
-  have hx : g X = q := by simp [g]
-  simpa only [fac, map_pow, map_prod, map_sub, map_one, map_sum, map_mul, map_add,
-    map_neg, map_ofNat, map_natCast, map_choose, hx] using congrArg g hp
-
 
 end TunnellCubicFinite
 
@@ -1283,8 +924,6 @@ namespace TunnellArithmetic
 open Polynomial Finset TunnellGaussian TunnellEtaLattice
 
 end TunnellArithmetic
-
-
 
 /- The absolutely convergent Gaussian lattice expansion of the twisted L-series. -/
 
@@ -1399,7 +1038,6 @@ theorem shell_expansion (n : ℕ) (s : ℝ) (hs : 3/2<s) :
   rfl
 
 end TunnellCMLSeries
-
 
 /- Euler product of the Gaussian Hecke L-series for the congruent-number twists. -/
 

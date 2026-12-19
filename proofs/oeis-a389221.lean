@@ -64,6 +64,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a389221.main := by
     · intro h
       exact hne (Nat.eq_of_mul_eq_mul_left hc h)
     · rw [e1, e2, hw]
+  have PV2 : ∀ k g1 w1 g2 w2 c : ℕ, (2 * k = g1 * w1 ∧ 2 * k = g2 * w2 ∧ 0 < g1 ∧ 0 < g2 ∧
+      g1 ≠ g2 ∧ 0 < c ∧ c * g1 ≤ k ∧ c * g2 ≤ k ∧ w1 % c = w2 % c) →
+      ((w1 % c : ℕ) : ℚ) / (c : ℚ) ∈ repeatedValues k := by
+    rintro k g1 w1 g2 w2 c ⟨h1, h2, hg1, hg2, hne, hc, hb1, hb2, hw⟩
+    exact PV k g1 w1 g2 w2 c h1 h2 hg1 hg2 hne hc hb1 hb2 hw
   have Mono : ∀ k d j : ℕ, k = d * j → 0 < j → repeatedValues d ⊆ repeatedValues k := by
     intro k d j hk hj v hv
     obtain ⟨m1, m2, h1, h12, h2, e1, e2⟩ := memR' d v hv
@@ -156,9 +161,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a389221.main := by
         Finset.card_insert_of_notMem h2, Finset.card_insert_of_notMem h1, Finset.card_singleton]
     calc 5 = ({a, b, c, d, e} : Finset ℚ).card := hcard.symm
       _ ≤ S.card := Finset.card_le_card hsub
-  have NE : ∀ a b c d : ℕ, 0 < b → 0 < d → a * d ≠ c * b →
+  have NE : ∀ a b c d : ℕ, 0 < b ∧ 0 < d ∧ a * d ≠ c * b →
       (a : ℚ) / (b : ℚ) ≠ (c : ℚ) / (d : ℚ) := by
-    intro a b c d hb hd h h'
+    rintro a b c d ⟨hb, hd, h⟩ h'
     have hb' : (b : ℚ) ≠ 0 := by exact_mod_cast hb.ne'
     have hd' : (d : ℚ) ≠ 0 := by exact_mod_cast hd.ne'
     rw [div_eq_div_iff hb' hd'] at h'
@@ -471,90 +476,74 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a389221.main := by
       (by norm_num [fracVal])
   have F5 : ∀ t : ℕ, t % 2 = 1 → t % 3 ≠ 0 → 8 ≤ t → 5 ≤ (repeatedValues (5 * t)).card := by
     intro t h2 h3 ht
-    have v1 := PV (5 * t) 10 t 2 (5 * t) 2 (by ring) (by ring) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by omega) (by omega) (by omega)
-    have v2 := PV (5 * t) 10 t 2 (5 * t) 4 (by ring) (by ring) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by omega) (by omega) (by omega)
-    have v3 := PV (5 * t) 5 (2 * t) 2 (5 * t) 3 (by ring) (by ring) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by omega) (by omega) (by omega)
-    have v4 := PV (5 * t) 10 t 1 (10 * t) 3 (by ring) (by ring) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by omega) (by omega) (by omega)
+    have v1 := PV2 (5 * t) 10 t 2 (5 * t) 2 (by omega)
+    have v2 := PV2 (5 * t) 10 t 2 (5 * t) 4 (by omega)
+    have v3 := PV2 (5 * t) 5 (2 * t) 2 (5 * t) 3 (by omega)
+    have v4 := PV2 (5 * t) 10 t 1 (10 * t) 3 (by omega)
     exact card5 _ _ _ _ _ _ (Z (5 * t) (by omega)) v1 v2 v3 v4
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
   have F6 : ∀ t : ℕ, t % 2 = 1 → t % 3 ≠ 0 → t % 5 ≠ 0 → 10 ≤ t →
       5 ≤ (repeatedValues (6 * t)).card := by
     intro t h2 h3 h5 ht
-    have v1 := PV (6 * t) 12 t 4 (3 * t) 2 (by ring) (by ring) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by omega) (by omega) (by omega)
-    have v2 := PV (6 * t) 12 t 3 (4 * t) 3 (by ring) (by ring) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by omega) (by omega) (by omega)
-    have v3 := PV (6 * t) 6 (2 * t) 1 (12 * t) 5 (by ring) (by ring) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by omega) (by omega) (by omega)
-    have v4 := PV (6 * t) 12 t 2 (6 * t) 5 (by ring) (by ring) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by omega) (by omega) (by omega)
+    have v1 := PV2 (6 * t) 12 t 4 (3 * t) 2 (by omega)
+    have v2 := PV2 (6 * t) 12 t 3 (4 * t) 3 (by omega)
+    have v3 := PV2 (6 * t) 6 (2 * t) 1 (12 * t) 5 (by omega)
+    have v4 := PV2 (6 * t) 12 t 2 (6 * t) 5 (by omega)
     exact card5 _ _ _ _ _ _ (Z (6 * t) (by omega)) v1 v2 v3 v4
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
   have F8 : ∀ t : ℕ, t % 3 ≠ 0 → t % 5 ≠ 0 → t % 7 ≠ 0 → 10 ≤ t →
       5 ≤ (repeatedValues (8 * t)).card := by
     intro t h3 h5 h7 ht
-    have v1 := PV (8 * t) 16 t 4 (4 * t) 3 (by ring) (by ring) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by omega) (by omega) (by omega)
-    have v2 := PV (8 * t) 8 (2 * t) 2 (8 * t) 3 (by ring) (by ring) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by omega) (by omega) (by omega)
-    have v3 := PV (8 * t) 8 (2 * t) 1 (16 * t) 7 (by ring) (by ring) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega)
-    have v4 := PV (8 * t) 16 t 1 (16 * t) 5 (by ring) (by ring) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by omega) (by omega) (by omega)
+    have v1 := PV2 (8 * t) 16 t 4 (4 * t) 3 (by omega)
+    have v2 := PV2 (8 * t) 8 (2 * t) 2 (8 * t) 3 (by omega)
+    have v3 := PV2 (8 * t) 8 (2 * t) 1 (16 * t) 7 (by omega)
+    have v4 := PV2 (8 * t) 16 t 1 (16 * t) 5 (by omega)
     exact card5 _ _ _ _ _ _ (Z (8 * t) (by omega)) v1 v2 v3 v4
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
   have F9 : ∀ t : ℕ, t % 2 = 1 → t % 5 ≠ 0 → 10 ≤ t → 5 ≤ (repeatedValues (9 * t)).card := by
     intro t h2 h5 ht
-    have v1 := PV (9 * t) 18 t 6 (3 * t) 2 (by ring) (by ring) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by omega) (by omega) (by omega)
-    have v2 := PV (9 * t) 18 t 2 (9 * t) 4 (by ring) (by ring) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by omega) (by omega) (by omega)
-    have v3 := PV (9 * t) 6 (3 * t) 1 (18 * t) 5 (by ring) (by ring) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by omega) (by omega) (by omega)
-    have v4 := PV (9 * t) 18 t 3 (6 * t) 5 (by ring) (by ring) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by omega) (by omega) (by omega)
+    have v1 := PV2 (9 * t) 18 t 6 (3 * t) 2 (by omega)
+    have v2 := PV2 (9 * t) 18 t 2 (9 * t) 4 (by omega)
+    have v3 := PV2 (9 * t) 6 (3 * t) 1 (18 * t) 5 (by omega)
+    have v4 := PV2 (9 * t) 18 t 3 (6 * t) 5 (by omega)
     exact card5 _ _ _ _ _ _ (Z (9 * t) (by omega)) v1 v2 v3 v4
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
-      (NE _ _ _ _ (by norm_num) (by norm_num) (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
+      (NE _ _ _ _ (by omega))
   have FQo : ∀ u r : ℕ, 1 ≤ u → r.Prime → 4 * u + 3 ≤ r →
       5 ≤ (repeatedValues ((4 * u + 3) * r)).card := by
     intro u r hu hr hqr
@@ -609,7 +598,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a389221.main := by
       CM (2 * r) _ (Nat.coprime_mul_iff_left.mpr ⟨c2t, crt⟩)
     have dcd : ((r % (2 * u + 1) : ℕ) : ℚ) / ((2 * u + 1 : ℕ) : ℚ) ≠
         ((2 * r % (2 * u + 1) : ℕ) : ℚ) / ((2 * u + 1 : ℕ) : ℚ) := by
-      refine NE _ _ _ _ (by omega) (by omega) ?_
+      refine NE _ _ _ _ ⟨by omega, by omega, ?_⟩
       intro h
       have h1 : r % (2 * u + 1) = 2 * r % (2 * u + 1) :=
         Nat.eq_of_mul_eq_mul_right (by omega) h
@@ -733,17 +722,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a389221.main := by
           push_cast
           ring)
     have d13 : fracVal (4 * p) 1 ≠ fracVal (4 * p) 3 :=
-      NE (2 * (4 * p) % 1) 1 (2 * (4 * p) % 3) 3 (by norm_num) (by norm_num) (by omega)
+      NE (2 * (4 * p) % 1) 1 (2 * (4 * p) % 3) 3 (by omega)
     have d16 : fracVal (4 * p) 1 ≠ fracVal (4 * p) 6 :=
-      NE (2 * (4 * p) % 1) 1 (2 * (4 * p) % 6) 6 (by norm_num) (by norm_num) (by omega)
+      NE (2 * (4 * p) % 1) 1 (2 * (4 * p) % 6) 6 (by omega)
     have d17 : fracVal (4 * p) 1 ≠ fracVal (4 * p) 7 :=
-      NE (2 * (4 * p) % 1) 1 (2 * (4 * p) % 7) 7 (by norm_num) (by norm_num) (by omega)
+      NE (2 * (4 * p) % 1) 1 (2 * (4 * p) % 7) 7 (by omega)
     have d36 : fracVal (4 * p) 3 ≠ fracVal (4 * p) 6 :=
-      NE (2 * (4 * p) % 3) 3 (2 * (4 * p) % 6) 6 (by norm_num) (by norm_num) (by omega)
+      NE (2 * (4 * p) % 3) 3 (2 * (4 * p) % 6) 6 (by omega)
     have d37 : fracVal (4 * p) 3 ≠ fracVal (4 * p) 7 :=
-      NE (2 * (4 * p) % 3) 3 (2 * (4 * p) % 7) 7 (by norm_num) (by norm_num) (by omega)
+      NE (2 * (4 * p) % 3) 3 (2 * (4 * p) % 7) 7 (by omega)
     have d67 : fracVal (4 * p) 6 ≠ fracVal (4 * p) 7 :=
-      NE (2 * (4 * p) % 6) 6 (2 * (4 * p) % 7) 7 (by norm_num) (by norm_num) (by omega)
+      NE (2 * (4 * p) % 6) 6 (2 * (4 * p) % 7) 7 (by omega)
     have h4 := card4 _ _ _ _ _ m1 m3 m6 m7 d13 d16 d17 d36 d37 d67
     have h4' := le_trans (Finset.card_le_card hsub) Finset.card_le_four
     omega

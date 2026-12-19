@@ -1,86 +1,75 @@
 import OMAStatements.S_oeis_a228931
 
+/- Giovanni Artico's A228931, statement #19737 and first Lean proof #25587.
+After the first digit, |z| is the small root of X² − qX + 1. Squaring
+the root replaces its integer trace q by q² − 2. -/
 namespace OMA.S_oeis_a228931
 
-private def traceState (z : ℝ) (q : ℤ) : Prop :=
-  0 < |z| ∧ |z| < 1/2 ∧ (q:ℝ)*|z| = 1 + |z|^2
+private lemma readMag {x : ℝ} {q : ℤ} (hx : 0 < |x|)
+    (lo : ((q : ℝ) - 1/2) * |x| ≤ 1) (hi : 1 < ((q : ℝ) + 1/2) * |x|) :
+    magnitude x = q := by
+  rw [magnitude, round_eq_iff, Set.mem_Ico, le_div_iff₀ hx, div_lt_iff₀ hx]
+  exact ⟨lo, hi⟩
 
-private theorem state_mag {z : ℝ} {q : ℤ} (h : traceState z q) : magnitude z=q := by
-  obtain ⟨hp,hb,he⟩ := h
-  have hr : 1/|z| = (q:ℝ)-|z| := (div_eq_iff (ne_of_gt hp)).mpr (by nlinarith)
-  unfold magnitude
-  rw [round_eq_iff,hr]
-  exact ⟨by linarith,by linarith⟩
+private def valid (z : ℝ) := |z| < 1/2 ∧ (magnitude z : ℝ) * |z| = 1 + z^2
 
-private theorem step_eq {z : ℝ} {q : ℤ} (h : traceState z q) : step z = |z|^2 := by
-  simp only [step,state_mag h]
-  linarith [h.2.2]
-
-private theorem next_state {z : ℝ} {q : ℤ} (h : traceState z q) :
-    traceState (step z) (q^2-2) := by
-  rw [step_eq h]
-  rcases h with ⟨hp,hb,he⟩
-  simp only [traceState,abs_of_nonneg (sq_nonneg |z|),Int.cast_sub,Int.cast_pow,Int.cast_ofNat]
-  refine ⟨sq_pos_of_pos hp,by nlinarith [mul_pos hp (by linarith : 0<1-|z|)],?_⟩
-  have hs := congrArg (fun x:ℝ => x^2) he
-  nlinarith only [hs]
-
-private theorem initial :
-    magnitude (residual 0)=2 ∧ 0<residual 0 ∧ residual 1<0 ∧ traceState (residual 1) 6 := by
-  let s := Real.sqrt 2
-  have h2 : s^2=2 := Real.sq_sqrt (by norm_num)
-  have hs : 7/5 < s := by dsimp [s]; nlinarith [Real.sqrt_nonneg 2, Real.sq_sqrt (by norm_num : (0:ℝ)≤2)]
-  have ht : s<3/2 := by nlinarith
-  have h0 : residual 0=s-1 := rfl
-  have hp : 0<residual 0 := by rw [h0]; linarith
-  have hq : magnitude (residual 0)=2 := by
-    unfold magnitude
-    rw [round_eq_iff,abs_of_pos hp,h0]
-    constructor
-    · apply (le_div_iff₀ (by linarith : 0<s-1)).mpr; norm_num; linarith
-    · apply (div_lt_iff₀ (by linarith : 0<s-1)).mpr; norm_num; linarith
-  have h1 : residual 1=2*s-3 := by
-    change step (residual 0)=_
-    rw [step,abs_of_pos hp,hq,h0]; push_cast; ring
-  have hneg : residual 1<0 := by rw [h1]; linarith
-  refine ⟨hq,hp,hneg,?_⟩
-  unfold traceState
-  rw [abs_of_neg hneg,h1]
-  norm_num
-  exact ⟨by linarith,by linarith,by nlinarith⟩
-
-private theorem states (k : ℕ) : ∃ q, traceState (residual (k+1)) q := by
-  induction k with
-  | zero => exact ⟨6,initial.2.2.2⟩
-  | succ k ih =>
-    obtain ⟨q,h⟩ := ih
-    exact ⟨q^2-2,next_state h⟩
-
-private theorem recurrence (k : ℕ) :
-    digit (residual (k+2)) = digit (residual (k+1))^2-2 ∧ 0 < digit (residual (k+2)) := by
-  obtain ⟨q,h⟩ := states k
-  have hnext := next_state h
-  have hpos : 0<residual (k+2) := by
-    change 0<step _
-    rw [step_eq h]
-    exact sq_pos_of_pos h.1
-  have hm : magnitude (residual (k+2))=q^2-2 := state_mag hnext
-  have hpositive : 0 < ((q^2-2:ℤ):ℝ) := pos_of_mul_pos_left
-    (hnext.2.2.symm ▸ by positivity) hnext.1.le
-  have hi : (0:ℤ) < q^2-2 := by exact_mod_cast hpositive
-  simp only [digit,not_lt_of_gt hpos,if_false,hm,state_mag h]
-  split_ifs <;> simp <;> omega
+private lemma advance {z : ℝ} (h : valid z) :
+    valid (step z) ∧ 0 < digit (step z) ∧ digit (step z) = digit z ^ 2 - 2 := by
+  obtain ⟨small, eq⟩ := h
+  have pos : 0 < z^2 := by
+    apply sq_pos_of_ne_zero
+    rintro rfl
+    norm_num at eq
+  have bound : z^2 < 1/2 := by nlinarith [sq_abs z, abs_nonneg z, mul_self_lt_mul_self (abs_nonneg z) small]
+  have stepSq : step z = z^2 := by unfold step; linarith
+  let q := magnitude z ^ 2 - 2
+  have trace : (q : ℝ) * z^2 = 1 + (z^2)^2 := by
+    dsimp [q]; push_cast
+    linear_combination (congrArg (fun t : ℝ => t^2) eq) + (magnitude z : ℝ)^2 * (sq_abs z).symm
+  have next : magnitude (z^2) = q := by
+    apply readMag <;> rw [abs_of_pos pos]
+    · exact pos
+    · nlinarith [mul_pos pos (sub_pos.mpr bound)]
+    · nlinarith [sq_nonneg (z^2)]
+  rw [stepSq]
+  have qpos : 0 < (q : ℝ) := pos_of_mul_pos_left (trace.symm ▸ by positivity) pos.le
+  have dn : digit (z^2) = q := by simp [digit, pos.not_gt, next]
+  refine ⟨⟨by simpa [abs_of_pos pos] using bound, by simpa [abs_of_pos pos, next] using trace⟩,
+    dn ▸ (by exact_mod_cast qpos), ?_⟩
+  rw [dn]
+  unfold q digit
+  split <;> ring
 
 end OMA.S_oeis_a228931
 
 open OMA.S_oeis_a228931 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a228931.main := by
-  refine ⟨?_,?_,?_,?_⟩
-  · simpa [a,digit,not_lt_of_gt initial.2.1] using initial.1
-  · simp [a,digit,initial.2.2.1,state_mag initial.2.2.2]
+  let s := Real.sqrt 2
+  have sq : s^2 = 2 := Real.sq_sqrt (by norm_num)
+  have lo : 141/100 < s := by nlinarith [Real.sqrt_nonneg 2]
+  have hi : s < 142/100 := by nlinarith
+  have x : residual 0 = s-1 := rfl
+  have xp : 0 < residual 0 := by rw [x]; linarith
+  have first : magnitude (residual 0) = 2 := by
+    apply readMag <;> rw [abs_of_pos xp, x] <;> norm_num <;> linarith
+  have y : residual 1 = 2*s-3 := by
+    change step (residual 0) = _
+    rw [step, first, abs_of_pos xp, x]; push_cast; ring
+  have yn : residual 1 < 0 := by rw [y]; linarith
+  have second : magnitude (residual 1) = 6 := by
+    apply readMag <;> rw [abs_of_neg yn, y] <;> norm_num <;> linarith
+  have invariant (k : ℕ) : valid (residual (k+1)) := by
+    induction k with
+    | zero =>
+      unfold valid
+      rw [Nat.zero_add, second, abs_of_neg yn, y]
+      norm_num
+      exact ⟨by linarith, by nlinarith⟩
+    | succ k ih => exact (advance ih).1
+  refine ⟨by simpa [a, digit, xp.not_gt] using first, by simp [a, digit, yn, second], ?_, ?_⟩
   · intro n hn
-    obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le hn
-    simpa [a,show 3+k-1=k+2 by omega] using (recurrence k).2
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    exact (advance (invariant k)).2.1
   · intro n hn
-    obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le hn
-    simpa [a,show 2+k-1=k+1 by omega,add_comm _ k] using (recurrence k).1
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    exact (advance (invariant k)).2.2

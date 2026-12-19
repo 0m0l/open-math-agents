@@ -93,5 +93,24 @@ theorem OMA.solution : OMA.R_fixture_R1_H1_R1.H1 := by
   jq -e '.missingPrerequisite == "reductions/fixture.R2.lean"' "$T/fast-lint/verdict.json" >/dev/null
   [[ ! -e "$T/fast-lint/root/statements/unrelated.lean" ]]
   echo 'PASS lint parity, nested staging and missing prerequisite'
+
+  # An accepted proposal is tracked on main but outside the batch sparse checkout.
+  mkdir -p "$WS/content/proposals"
+  echo '{"id":"proposal-fixture"}' > "$WS/content/proposals/proposal-fixture.json"
+  g add content; g commit -qm 'accept proposal'; MAIN=$(g rev-parse HEAD)
+  g sparse-checkout set tools data reductions statements
+  [[ ! -e "$WS/content/proposals/proposal-fixture.json" ]]
+  statement='import Mathlib
+namespace OMA.S_proposal_fixture
+theorem main : ∀ n : Nat, (0 + n) + 0 = n := by sorry
+end OMA.S_proposal_fixture'
+  compare_lint statements/proposal-fixture.lean "$statement"
+  jq -e '.ok == true' "$T/fast-lint/lint.json" >/dev/null
+  g show HEAD:content/proposals/proposal-fixture.json | cmp - "$T/full-lint/root/content/proposals/proposal-fixture.json"
+  [[ ! -e "$WS/content/proposals/proposal-fixture.json" ]]
+  compare_lint statements/unknown-fixture.lean "${statement//proposal_fixture/unknown_fixture}"
+  jq -e '.verdict == "rejected" and (.reason | contains("not a problem waiting for a statement"))' \
+    "$T/fast-lint/verdict.json" >/dev/null
+  echo 'PASS sparse community proposal and unknown statement'
 )
 exit $fail

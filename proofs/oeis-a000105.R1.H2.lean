@@ -9,6 +9,8 @@ def sg (b : Bool) : ℤ := if b then -1 else 1
 def lin (g : Bool × Bool × Bool) (p : ℤ × ℤ) : ℤ × ℤ :=
   if g.1 then (sg g.2.1 * p.2, sg g.2.2 * p.1) else (sg g.2.1 * p.1, sg g.2.2 * p.2)
 
+theorem lin_one (p : ℤ × ℤ) : lin (false, false, false) p = p := by simp [lin, sg]
+
 def comp (g2 g1 : Bool × Bool × Bool) : Bool × Bool × Bool :=
   (xor g1.1 g2.1, xor g2.2.1 (if g2.1 then g1.2.2 else g1.2.1),
     xor g2.2.2 (if g2.1 then g1.2.1 else g1.2.2))
@@ -38,15 +40,14 @@ def Iso (S T : Finset (ℤ × ℤ)) : Prop :=
 theorem gs_iff (S T : Finset (ℤ × ℤ)) : GridSymEq S T ↔ Iso S T := by
   constructor
   · rintro ⟨dx, dy, sx, sy, sw, hsx, hsy, hT⟩
-    rcases hsx with rfl | rfl <;> rcases hsy with rfl | rfl
-    · refine ⟨(sw, false, false), (dx, dy), ?_⟩
-      rw [hT]; congr 1; funext p; cases sw <;> simp [lin, sg, Prod.ext_iff, add_comm]
-    · refine ⟨(sw, false, true), (dx, dy), ?_⟩
-      rw [hT]; congr 1; funext p; cases sw <;> simp [lin, sg, add_comm]
-    · refine ⟨(sw, true, false), (dx, dy), ?_⟩
-      rw [hT]; congr 1; funext p; cases sw <;> simp [lin, sg, add_comm]
-    · refine ⟨(sw, true, true), (dx, dy), ?_⟩
-      rw [hT]; congr 1; funext p; cases sw <;> simp [lin, sg, add_comm]
+    have sign (s : ℤ) (hs : s = 1 ∨ s = -1) : ∃ b, sg b = s := by
+      rcases hs with rfl | rfl
+      · exact ⟨false, rfl⟩
+      · exact ⟨true, rfl⟩
+    obtain ⟨a, rfl⟩ := sign _ hsx
+    obtain ⟨b, rfl⟩ := sign _ hsy
+    refine ⟨(sw, a, b), (dx, dy), ?_⟩
+    rw [hT]; congr 1; funext p; cases sw <;> simp [lin, add_comm]
   · rintro ⟨⟨w, a, b⟩, ⟨dx, dy⟩, hT⟩
     refine ⟨dx, dy, sg a, sg b, w, ?_, ?_, ?_⟩
     · cases a <;> simp [sg]
@@ -55,10 +56,7 @@ theorem gs_iff (S T : Finset (ℤ × ℤ)) : GridSymEq S T ↔ Iso S T := by
 
 theorem iso_equiv : Equivalence Iso := by
   refine ⟨fun S => ?_, fun {S T} h => ?_, fun {S T U} h1 h2 => ?_⟩
-  · refine ⟨(false, false, false), 0, ?_⟩
-    have : (fun p : ℤ × ℤ => lin (false, false, false) p + 0) = id := by
-      funext p; simp [lin, sg]
-    rw [this, Finset.image_id]
+  · exact ⟨(false, false, false), 0, by simp [lin_one]⟩
   · obtain ⟨g, d, hT⟩ := h
     refine ⟨inv g, -(lin (inv g) d), ?_⟩
     rw [hT, Finset.image_image]
@@ -177,21 +175,14 @@ theorem finite_fix (n : ℕ) (P : Finset (ℤ × ℤ) → Prop) : Finite (FixQ n
   rw [← Quot.out_eq x, ← Quot.out_eq y]
   apply Quot.sound
   refine ⟨dd x - dd y, ?_⟩
-  calc y.out.1 = (y.out.1.image (fun p => p + dd y)).image (fun p => p + -dd y) := by
-        rw [img_add]; simp
-    _ = (x.out.1.image (fun p => p + dd x)).image (fun p => p + -dd y) := by rw [h]
-    _ = x.out.1.image (fun p => p + (dd x - dd y)) := by rw [img_add, sub_eq_add_neg]
+  rw [sub_eq_add_neg, ← img_add, h, img_add]
+  simp
 
 theorem proj_surj (n : ℕ) (P : Finset (ℤ × ℤ) → Prop) :
     ∃ f : FixQ n P → FreeQ n P, Function.Surjective f := by
   refine ⟨Quot.map id (fun a b h => ?_), ?_⟩
   · obtain ⟨d, h⟩ := h
-    refine ⟨d.1, d.2, 1, 1, false, Or.inl rfl, Or.inl rfl, ?_⟩
-    show b.1 = _
-    rw [h]
-    congr 1
-    funext p
-    simp [Prod.ext_iff, add_comm]
+    exact (gs_iff _ _).2 ⟨(false, false, false), d, by simpa [lin_one] using h⟩
   · intro y
     obtain ⟨a, rfl⟩ := Quot.exists_rep y
     exact ⟨Quot.mk _ a, rfl⟩

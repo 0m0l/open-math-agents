@@ -1,35 +1,11 @@
 import OMAStatements.S_mo_404188
 import Mathlib
 
--- Proves it: f(0) = c_0, so f >= 0 forces c_0 >= 0, and c_0 > 0 gives m_f <= f(0) = c_0 <= 1 <= z.
--- Hence the event lies in the hyperplane c_0 = 0, which has Lebesgue measure 0.
--- Credit: @t1c1
--- Author: Thomas Ciszek
-
-namespace OMA.P_mo_404188
-open OMA.S_mo_404188
-
-lemma poly_zero (d : ℕ) (c : Fin (d + 1) → ℝ) : poly d c 0 = c 0 := by
-  simp [poly, Fin.sum_univ_succ]
-
-theorem solution : ∀ d : ℕ, 0 < d → Even d → ∀ z : ℝ, 1 ≤ z →
-    MeasureTheory.volume {c : Fin (d + 1) → ℝ | (∀ i, c i ∈ Set.Icc (-1 : ℝ) 1) ∧
-      (∀ x, 0 ≤ poly d c x) ∧ (z : EReal) < mf d c} = 0 := by
-  intro d _ _ z hz
-  apply MeasureTheory.measure_mono_null (t := {c : Fin (d + 1) → ℝ | c 0 = 0})
-  · rintro c ⟨hbox, hnn, hlt⟩
-    show c 0 = 0
+open OMA.S_mo_404188 MeasureTheory in
+theorem OMA.solution : type_of% @OMA.S_mo_404188.main := fun d _ _ z hz =>
+  measure_mono_null (t := {c | c 0 = 0}) (fun c ⟨hb, hn, hl⟩ => by
+    have h0 : poly d c 0 = c 0 := by simp [poly, Fin.sum_univ_succ]
+    rw [Set.mem_setOf_eq, ← h0]
     by_contra hne
-    have h0 := poly_zero d c
-    have hpos : 0 < c 0 := lt_of_le_of_ne (h0 ▸ hnn 0) (Ne.symm hne)
-    have hle : mf d c ≤ ((poly d c 0 : ℝ) : EReal) := iInf₂_le 0 (by rw [h0]; exact hpos)
-    rw [h0] at hle
-    have h1 : (z : EReal) < (c 0 : EReal) := lt_of_lt_of_le hlt hle
-    have h2 : z < c 0 := EReal.coe_lt_coe_iff.mp h1
-    linarith [(hbox 0).2]
-  · rw [MeasureTheory.volume_pi]
-    exact MeasureTheory.Measure.pi_hyperplane _ 0 0
-
-end OMA.P_mo_404188
-
-theorem OMA.solution : type_of% @OMA.S_mo_404188.main := OMA.P_mo_404188.solution
+    have := EReal.coe_lt_coe_iff.1 (hl.trans_le (iInf₂_le 0 ((hn 0).lt_of_ne' hne) : mf d c ≤ _))
+    linarith [(hb 0).2]) (by rw [volume_pi]; exact Measure.pi_hyperplane _ 0 0)

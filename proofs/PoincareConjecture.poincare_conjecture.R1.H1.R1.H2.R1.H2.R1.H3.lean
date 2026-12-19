@@ -28,12 +28,12 @@ theorem homology_iso_of_hequiv (n : ℕ) {X Y : Type} [TopologicalSpace X] [Topo
   refine ⟨⟨F.map f, F.map g, ?_, ?_⟩⟩
   · rw [← F.map_comp, ← F.map_id]
     obtain ⟨h⟩ := e.left_inv
-    have hh : TopCat.Homotopy (f ≫ g) (𝟙 (TopCat.of X)) := h
-    exact hh.congr_homologyMap_singularChainComplexFunctor (AddCommGrpCat.of ℤ) n
+    exact TopCat.Homotopy.congr_homologyMap_singularChainComplexFunctor h
+      (AddCommGrpCat.of ℤ) n
   · rw [← F.map_comp, ← F.map_id]
     obtain ⟨h⟩ := e.right_inv
-    have hh : TopCat.Homotopy (g ≫ f) (𝟙 (TopCat.of Y)) := h
-    exact hh.congr_homologyMap_singularChainComplexFunctor (AddCommGrpCat.of ℤ) n
+    exact TopCat.Homotopy.congr_homologyMap_singularChainComplexFunctor h
+      (AddCommGrpCat.of ℤ) n
 
 theorem isZero_contractible (X : Type) [TopologicalSpace X] [ContractibleSpace X] (k : ℕ)
     (hk : k ≠ 0) :
@@ -41,11 +41,8 @@ theorem isZero_contractible (X : Type) [TopologicalSpace X] [ContractibleSpace X
       (TopCat.of X)).homology k) := by
   obtain ⟨e⟩ := ContractibleSpace.hequiv_unit X
   obtain ⟨φ⟩ := homology_iso_of_hequiv k e
-  have h0 : IsZero (((singularHomologyFunctor AddCommGrpCat k).obj (AddCommGrpCat.of ℤ)).obj
-      (TopCat.of Unit)) :=
-    isZero_singularHomologyFunctor_of_totallyDisconnectedSpace AddCommGrpCat k
-      (AddCommGrpCat.of ℤ) (TopCat.of Unit) hk
-  exact h0.of_iso φ
+  exact (isZero_singularHomologyFunctor_of_totallyDisconnectedSpace AddCommGrpCat k
+    (AddCommGrpCat.of ℤ) (TopCat.of Unit) hk).of_iso φ
 
 
 theorem OMA.solution :

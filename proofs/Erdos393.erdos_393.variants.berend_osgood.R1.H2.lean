@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos393_erdos_393_variants_berend_osgood_R1
+open Finset
 
 /-!
 Proof of `OMA.R_Erdos393_erdos_393_variants_berend_osgood_R1.H2`.
@@ -24,21 +25,21 @@ theorem OMA.solution : OMA.R_Erdos393_erdos_393_variants_berend_osgood_R1.H2 := 
   obtain ⟨-, a, s, hs, ha, ham, hprod⟩ := hmem
   refine ⟨a, s.image (fun i => i - a), ?_, ?_, ?_, ?_⟩
   · intro j hj
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hj
-    have hi' := Finset.mem_Icc.mp (hs hi)
-    rw [Finset.mem_Icc]
+    obtain ⟨i, hi, rfl⟩ := mem_image.mp hj
+    have hi' := mem_Icc.mp (hs hi)
+    rw [mem_Icc]
     omega
-  · exact Finset.mem_image.mpr ⟨a, ha, by simp⟩
-  · exact Finset.mem_image.mpr ⟨a + m, ham, by simp⟩
-  · rw [Finset.prod_image]
+  · exact mem_image.mpr ⟨a, ha, by simp⟩
+  · exact mem_image.mpr ⟨a + m, ham, by simp⟩
+  · rw [prod_image]
     · rw [← hprod]
-      apply Finset.prod_congr rfl
+      apply prod_congr rfl
       intro i hi
-      have hi' := Finset.mem_Icc.mp (hs hi)
+      have hi' := mem_Icc.mp (hs hi)
       show a + (i - a) = i
       omega
     · intro x hx y hy hxy
-      have hx' := Finset.mem_Icc.mp (hs (Finset.mem_coe.mp hx))
-      have hy' := Finset.mem_Icc.mp (hs (Finset.mem_coe.mp hy))
+      have hx' := mem_Icc.mp (hs (mem_coe.mp hx))
+      have hy' := mem_Icc.mp (hs (mem_coe.mp hy))
       have h : x - a = y - a := hxy
       omega

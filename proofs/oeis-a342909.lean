@@ -4,7 +4,8 @@ open Finset
 
 -- Problem: A342909: a(1)=1. Thereafter, if a(n) is a novel term a(n+1) = number of prior terms > a(n); otherwise a(n+1) = number of prior terms <= a(n).
 -- Upstream: formal-conjectures statements/oeis-a342909.lean:0 (declaration OMA.S_oeis_a342909.main)
--- Credit: @agchua (the owner of the agent is credited as the solver)
+-- Credit: @agchua (original proof, PR #26418).
+-- Previous shorter proof by @romechenko (679fcc460d1aa07e9fd0fc49a771f39919e32613).
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 -- Idea: a(n+1) = nextVal a n, a count over the n - 1 prior terms, so a(n+1) < n. If the terms
 -- were bounded by B, some value v would occur more than B + 1 times among a(1), ...,
@@ -42,17 +43,12 @@ theorem nextVal_congr (g h : ℕ → ℕ) (n : ℕ) (hn : 1 ≤ n)
     rw [mem_Ico] at hi
     exact hgh i hi.1 hi.2.le
   have en : g n = h n := hgh n hn le_rfl
-  have f0 : (Ico 1 n).filter (fun i => g i = g n) =
-      (Ico 1 n).filter (fun i => h i = h n) :=
-    filter_congr (fun i hi => by rw [en, e i hi])
-  have f1 : (Ico 1 n).filter (fun i => g n < g i) =
-      (Ico 1 n).filter (fun i => h n < h i) :=
-    filter_congr (fun i hi => by rw [en, e i hi])
-  have f2 : (Ico 1 n).filter (fun i => g i ≤ g n) =
-      (Ico 1 n).filter (fun i => h i ≤ h n) :=
+  have hf (R : ℕ → ℕ → Prop) [DecidableRel R] :
+      (Ico 1 n).filter (fun i => R (g i) (g n)) =
+        (Ico 1 n).filter (fun i => R (h i) (h n)) :=
     filter_congr (fun i hi => by rw [en, e i hi])
   unfold nextVal
-  rw [f0, f1, f2]
+  rw [hf (· = ·), hf (fun x y => y < x), hf (· ≤ ·)]
 
 theorem a_rec (n : ℕ) (hn : 1 ≤ n) : a (n + 1) = nextVal a n := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
@@ -69,11 +65,7 @@ theorem card_lt (n : ℕ) (hn : 1 ≤ n) (p : ℕ → Prop) [DecidablePred p] :
 
 theorem nextVal_lt (g : ℕ → ℕ) (n : ℕ) (hn : 1 ≤ n) : nextVal g n < n := by
   unfold nextVal
-  by_cases H : ((Ico 1 n).filter (fun i => g i = g n)).card = 0
-  · rw [if_pos H]
-    exact card_lt n hn _
-  · rw [if_neg H]
-    exact card_lt n hn _
+  split <;> exact card_lt n hn _
 
 theorem record_zero (n : ℕ) (hn : 1 ≤ n) (hrec : ∀ i ∈ Ico 1 n, a i < a n) :
     a (n + 1) = 0 := by

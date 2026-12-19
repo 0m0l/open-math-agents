@@ -79,9 +79,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267042.main := by
       have a2 : a 2 = 10 := by decide
       have a3 : a 3 = 99 := by decide
       have a4 : a 4 = 124 := by decide
-      have a5 : a 5 = 1935 := by have h := a_step2 0; simp [a3] at h; norm_num at h; exact h
-      have a6 : a 6 = 496 := by have h := a_step2 1; simp [a4] at h; norm_num at h; exact h
-      have a7 : a 7 = 32319 := by have h := a_step2 2; simp [a5] at h; norm_num at h; exact h
-      have a8 : a 8 = 1984 := by have h := a_step2 3; simp [a6] at h; norm_num at h; exact h
+      have a5 : a 5 = 1935 := by decide
+      have a6 : a 6 = 496 := by decide
+      have a7 : a 7 = 32319 := by decide
+      have a8 : a 8 = 1984 := by decide
       interval_cases n <;> norm_num [a0, a1, a2, a3, a4, a5, a6, a7, a8]
   rw [← key, mul_assoc, PowerSeries.mul_inv_cancel _ (by simp), mul_one]

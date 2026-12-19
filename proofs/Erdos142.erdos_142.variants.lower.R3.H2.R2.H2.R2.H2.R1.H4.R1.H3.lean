@@ -47,33 +47,6 @@ theorem cparseval {p : ℕ} [Fact p.Prime] (φ : ZMod p → ℂ) :
         rw [← Complex.ofReal_pow, ← Complex.normSq_eq_norm_sq, ← Complex.mul_conj]
         ring
 
-theorem autocorr {p : ℕ} [Fact p.Prime] (g : ZMod p → ℝ) (ξ : ZMod p) :
-    ((‖∑ x, (g x : ℂ) * stdAddChar (x * ξ)‖ ^ 2 : ℝ) : ℂ) =
-      ∑ a, ((∑ y, g y * g (y + a) : ℝ) : ℂ) * stdAddChar (a * ξ) := by
-  rw [← Complex.normSq_eq_norm_sq, ← Complex.mul_conj]
-  symm
-  rw [map_sum, Finset.sum_mul_sum, Finset.sum_comm]
-  push_cast
-  simp_rw [Finset.sum_mul]
-  rw [Finset.sum_comm]
-  refine sum_congr rfl fun y _ => ?_
-  refine Fintype.sum_equiv (Equiv.addLeft y) _ _ (fun a => ?_)
-  simp only [Equiv.coe_addLeft]
-  rw [map_mul (starRingEnd ℂ), Complex.conj_ofReal, chi_conj]
-  have h : (y + a) * ξ = a * ξ + y * ξ := by ring
-  have h0 : (stdAddChar (y * ξ) : ℂ) * stdAddChar (-(y * ξ)) = 1 := by
-    rw [← AddChar.map_add_eq_mul]
-    simp
-  rw [h, AddChar.map_add_eq_mul]
-  calc (g y : ℂ) * (g (y + a) : ℂ) * stdAddChar (a * ξ)
-      = (g y : ℂ) * (g (y + a) : ℂ) * stdAddChar (a * ξ) *
-          ((stdAddChar (y * ξ) : ℂ) * stdAddChar (-(y * ξ))) := by rw [h0, mul_one]
-    _ = _ := by ring
-
-theorem abs_mul_le_one {a b : ℝ} (ha : |a| ≤ 1) (hb : |b| ≤ 1) : |a * b| ≤ 1 := by
-  rw [abs_mul]
-  exact mul_le_one₀ ha (abs_nonneg _) hb
-
 end OMA.EN
 
 namespace OMA.BG

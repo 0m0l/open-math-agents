@@ -296,37 +296,6 @@ private theorem required_exceeds (B : ℚ) (hB : 8 ≤ B) (u : ℕ) (hu : 2 ≤ 
     (pow_le_pow_right₀ (show 1 ≤ B by linarith) hu)
   linarith
 
-/-- A zero-valuation component supported by an odd geometric block cannot
-attain its required abundance using only Mersenne terminal primes. -/
-theorem no_zero_component {b u : ℕ} (hb : Odd b) (hb3 : 3 ≤ b) (hu : 2 ≤ u)
-    (L : Finset ℕ) (A : ℚ)
-    (value : A=(1+1/(2:ℚ)^b)/(1+1/((2:ℚ)^b)^u))
-    (leaves : ∀ q ∈ L, q.Prime ∧ ∃ e : ℕ, q+1=2^e)
-    (factor_le : ∀ q ∈ L, 1+1/(q:ℚ) ≤ A)
-    (graham : A ≤ ∏ q ∈ L, (((q:ℚ)+1)/(q-1:ℚ))) : False := by
-  let B : ℚ := (2:ℚ)^b
-  have hB : 8 ≤ B := by
-    calc (8:ℚ) = (2:ℚ)^3 := by norm_num
-         _ ≤ B := pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 2) hb3
-  have hBpos : 0 < B := by linarith
-  change A=(1+1/B)/(1+1/B^u) at value
-  have hrequired : A < 1+1/B := by
-    rw [value]
-    apply div_lt_self (by positivity)
-    have hi : 0 < 1/B^u := by positivity
-    linarith
-  have hlarge : ∀ q ∈ L, 2^b < q := by
-    intro q hq
-    by_contra! hsmall
-    have hqpos : 0 < (q:ℚ) := by exact_mod_cast (leaves q hq).1.pos
-    have hqB : (q:ℚ) ≤ B := by dsimp [B]; exact_mod_cast hsmall
-    have hi := one_div_le_one_div_of_le hqpos hqB
-    linarith [factor_le q hq]
-  have ht := leaf_bound hb hb3 L (fun q hq =>
-    ⟨(leaves q hq).1, hlarge q hq, (leaves q hq).2⟩)
-  have hA : A ≤ 4*B/(4*B-3) := graham.trans ht
-  have hn := required_exceeds B hB u hu
-  linarith
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (exists_child path_bound two_mul_le one_add_le_B B_step two_pow_of_no_odd_prime)
@@ -607,18 +576,9 @@ open Finset
 
 def cubeFactor (k : ℕ) : ℕ := 2^k*(2^k-1)+1
 
-theorem cube_shape (k : ℕ) : cubeFactor k*(2^k+1)=2^(k*3)+1 := by
-  have id (B : ℕ) (hB : 0<B) : (B*(B-1)+1)*(B+1)=B^3+1 := by
-    obtain ⟨r,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hB.ne'
-    simp only [Nat.succ_sub_one,Nat.succ_eq_add_one]
-    ring
-  rw [pow_mul]
-  exact id (2^k) (by positivity)
 
 def layerIndex (b i : ℕ) : ℕ := b*3^i
 
-theorem layer_index_succ (b i : ℕ) : layerIndex b (i+1)=layerIndex b i*3 := by
-  simp only [layerIndex,pow_succ,mul_assoc]
 
 theorem source_coprime {S C D : ℕ} {P : Finset ℕ} (hCD : C*D∣S)
     (simple : ∀ q∈P, ¬q*q∣S) {q : ℕ} (hq : q∈P) (hc : q∣C) : ¬q∣D :=
@@ -659,27 +619,6 @@ namespace ExponentFiveStrip
 
 open Finset OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
 
-/-- Remove the fixed 61 → 31 chain from the ordinary-prime balance. -/
-theorem strip {a : ℕ} {P : Finset ℕ}
-    (hP : ∀ p∈P, p.Prime ∧ p≠2)
-    (E : (2^a+1)*(1+3^5)*(∏ p∈P,(p+1))=2^(a+1)*3^5*(∏ p∈P,p)) :
-    (2^a+1)*256*(∏ p∈P \ {31,61},(p+1))=
-      2^(a+1)*243*(∏ p∈P \ {31,61},p) := by
-  classical
-  obtain ⟨child,_,_,_,_,_,seed,_⟩ :=
-    facts hP (prime_dvd_prime_pow (e:=5) (by decide : Nat.Prime 3)) E
-  have h61 := seed 61 (by norm_num) (by decide) (by decide) (by decide)
-  have h31 := child 31 (by norm_num) (by decide) (by decide) 61 h61 (by decide)
-  have fix : ({31,61} : Finset ℕ)⊆P := by
-    intro q hq
-    simp only [mem_insert,mem_singleton] at hq
-    rcases hq with rfl | rfl <;> assumption
-  rw [←Finset.prod_sdiff (f:=fun q : ℕ => q+1) fix,
-    ←Finset.prod_sdiff (f:=fun q : ℕ => q) fix] at E
-  have num : (∏ q∈({31,61}:Finset ℕ),(q+1))=1984 := by decide
-  have den : (∏ q∈({31,61}:Finset ℕ),q)=1891 := by decide
-  rw [num,den] at E
-  nlinarith only [E]
 
 /-- The five available factors of three are all supplied by ordinary successors. -/
 theorem valuation_sum {a : ℕ} {Q : Finset ℕ} (ha : Even a)
@@ -2056,24 +1995,6 @@ theorem exact_at_composite_plus_one {a b : ℕ} {Q : Finset ℕ}
   have pos : 2≤u := by dsimp [u] at one ⊢; omega
   exact False.elim (large_impossible reject qp ban E ea eb big (bd.trans du) pos form ⟨j,rfl⟩ blocked)
 
-theorem odd_factor_levels {a t d k : ℕ} {Q : Finset ℕ} (ht : 20≤t)
-    (hd : 1≤d) (hk : 3≤k) (odd : Odd k) (shape : t=d*k)
-    (qp : ∀p∈Q,p.Prime ∧ p≠2 ∧ p≠3) (ban : 23∉Q ∧ 137∉Q ∧ 547∉Q)
-    (E : (2^a+1)*256*(∏p∈Q,(p+1))=2^(a+1)*243*(∏p∈Q,p))
-    (res : a%(2*2^t)=2^t) : a=2^t := by
-  have dv : (2^d+1:ℕ)∣2^t+1 := by
-    rw [shape,pow_mul]
-    simpa only [one_pow] using Odd.nat_add_dvd_pow_add_pow (2^d) 1 odd
-  have dt : d<t := by rw [shape]; nlinarith
-  have le : (2:ℕ)^20≤2^t := Nat.pow_le_pow_right (by decide) ht
-  have factor_large : 1 < (2:ℕ)^d+1 := by
-    have h : 0 < (2:ℕ)^d := by positivity
-    omega
-  have blocked := Nat.not_prime_of_dvd_of_lt dv factor_large
-    (Nat.add_lt_add_right (Nat.pow_lt_pow_right (by decide : 1<2) dt) 1)
-  apply exact_at_composite_plus_one (b:=2^t) (by omega) ?_ ?_ blocked qp ban E res
-  · exact even_iff_two_dvd.mpr (by simpa using (pow_dvd_pow (2:ℕ) (by omega : 1≤t)))
-  · exact (pow_dvd_pow (2:ℕ) ht)
 end SevenLevels
 
 /- The level family under the original unitary-perfect-number assumptions. -/
@@ -2438,145 +2359,6 @@ end SevenZero
 namespace SevenHighBridge
 open Finset EvenLayer E1052NoThree SevenForest SevenBridge
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts prime_dvd_prime_pow)
-private theorem narrow_binary_scale {b C : ℕ} (big : 51≤b)
-    (shape : C=2^b+1 ∨ C=cubeFactor b) :
-    ∃d : ℕ, 1048575*2^d≤1048576*C ∧ 1048576*C≤1048577*2^d := by
-  have large : 1048576≤(2:ℕ)^b := Nat.pow_le_pow_right (by decide : 0<2) (show 20≤b by omega)
-  rcases shape with rfl | rfl
-  · exact ⟨b,by omega,by omega⟩
-  · refine ⟨2*b,?_⟩
-    have deg : (2:ℕ)^(2*b)=(2^b)^2 := by rw [Nat.mul_comm 2 b,pow_mul]
-    have val : cubeFactor b+2^b=(2^b)^2+1 := by
-      obtain ⟨k,hk⟩ := Nat.exists_eq_succ_of_ne_zero (show (2:ℕ)^b≠0 by positivity)
-      unfold cubeFactor
-      rw [hk]
-      simp only [Nat.succ_eq_add_one,Nat.add_one_sub_one]
-      ring
-    have bound : 1048576*(2:ℕ)^b≤(2^b)^2 := by
-      rw [pow_two]
-      exact Nat.mul_le_mul_right _ large
-    rw [deg]
-    constructor <;> omega
-
-private theorem narrow_charge {C d t : ℕ} {A m L U : ℚ} (j : ℕ)
-    (low : (1048575:ℚ)*2^d≤1048576*(C:ℚ)) (high : (1048576:ℚ)*C≤1048577*2^d)
-    (hA : 1≤A) (hA2 : A≤2) (value : A*(C:ℚ)=m*(2:ℚ)^t)
-    (below : 1048576*m<1048575*(2:ℚ)^(j+2)) (above : 2097154*(2:ℚ)^j<1048576*m)
-    (hL : 0≤L) (hU : 0≤U)
-    (left : L*1048577*(2:ℚ)^(j+1)≤1048576*m)
-    (right : 1048576*m≤U*1048575*(2:ℚ)^(j+1)) : L≤A ∧ A≤U := by
-  have cp : (0:ℚ)≤C := by positivity
-  have ep : (0:ℚ)<2^t := by positivity
-  have dp : (0:ℚ)<2^d := by positivity
-  have pos : (0:ℚ)<C := by linarith
-  have atleast := le_mul_of_one_le_left cp hA
-  have atmost := mul_le_mul_of_nonneg_right hA2 cp
-  have lhs : ¬t+(j+2)≤d := by
-    intro h
-    have deg : (2:ℚ)^(t+(j+2))≤2^d := pow_le_pow_right₀ (by norm_num) h
-    rw [pow_add] at deg
-    have vv := mul_lt_mul_of_pos_right below ep
-    nlinarith only [atleast,value,low,deg,vv]
-  have rhs : ¬d≤t+j := by
-    intro h
-    have deg : (2:ℚ)^d≤2^(t+j) := pow_le_pow_right₀ (by norm_num) h
-    rw [pow_add] at deg
-    have vv := mul_lt_mul_of_pos_right above ep
-    nlinarith only [atmost,value,high,deg,vv]
-  have he : d=t+(j+1) := by omega
-  rw [he,pow_add] at low high
-  constructor
-  · apply (mul_le_mul_iff_of_pos_right pos).mp
-    have h1 := mul_le_mul_of_nonneg_left high hL
-    have h2 := mul_le_mul_of_nonneg_right left ep.le
-    nlinarith only [h1,h2,value]
-  · apply (mul_le_mul_iff_of_pos_right pos).mp
-    have h1 := mul_le_mul_of_nonneg_left low hU
-    have h2 := mul_le_mul_of_nonneg_right right ep.le
-    nlinarith only [h1,h2,value]
-private theorem near_geometric_scale {b u C : ℕ} (big : 51≤b) (hu : 2≤u)
-    (shape : C*(2^b+1)=2^(b*u)+1) :
-    2251799813685247*2^(b*(u-1))≤2251799813685248*C ∧ C≤2^(b*(u-1)) := by
-  let B := (2:ℕ)^b
-  let Y := (2:ℕ)^(b*(u-1))
-  have split : b*u=b+b*(u-1) := by
-    obtain ⟨t,ht⟩ := Nat.exists_eq_succ_of_ne_zero (show u≠0 by omega)
-    rw [ht,Nat.succ_sub_one,Nat.mul_succ,Nat.add_comm]
-  have eq : C*(B+1)=B*Y+1 := by simpa only [split,pow_add,B,Y] using shape
-  have bbig : 2251799813685248≤B := Nat.pow_le_pow_right (by decide : 0<2) big
-  have ybig : 1≤Y := Nat.one_le_pow _ 2 (by decide)
-  have ybound := Nat.mul_le_mul_right Y (show 2251799813685247≤B by omega)
-  have low : (B+1)*(2251799813685247*Y)≤(B+1)*(2251799813685248*C) := by
-    nlinarith only [eq,ybound]
-  have high : (B+1)*C≤(B+1)*Y := by nlinarith only [eq,ybig]
-  exact ⟨Nat.le_of_mul_le_mul_left low (by positivity),Nat.le_of_mul_le_mul_left high (by positivity)⟩
-
-
-private theorem bands {d t v C : ℕ} {A : ℚ}
-    (l : 1048575*2^d≤1048576*C) (u : 1048576*C≤1048577*2^d)
-    (h : 1≤v ∧ v≤4) (lo : 1≤A) (hi : A≤2) (eq : A*(C:ℚ)=(3:ℚ)^v*2^t) :
-    (3:ℚ)^v*262144≤262145*(scale v:ℚ)*A ∧ 262144*(scale v:ℚ)*A≤(3:ℚ)^v*262145 := by
-  have low : (1048575:ℚ)*2^d≤1048576*(C:ℚ) := by exact_mod_cast l
-  have high : (1048576:ℚ)*C≤1048577*2^d := by exact_mod_cast u
-  have cases : v=1 ∨ v=2 ∨ v=3 ∨ v=4 := by omega
-  rcases cases with rfl|rfl|rfl|rfl
-  · have k := narrow_charge (L:=3*262144/(262145*2)) (U:=3*262145/(262144*2)) 0 low high lo hi eq
-        (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    norm_num [scale] at k ⊢
-    constructor <;> linarith [k.1,k.2]
-  · have k := narrow_charge (L:=9*262144/(262145*8)) (U:=9*262145/(262144*8)) 2 low high lo hi eq
-        (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    norm_num [scale] at k ⊢
-    constructor <;> linarith [k.1,k.2]
-  · have k := narrow_charge (L:=27*262144/(262145*16)) (U:=27*262145/(262144*16)) 3 low high lo hi eq
-        (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    norm_num [scale] at k ⊢
-    constructor <;> linarith [k.1,k.2]
-  · have k := narrow_charge (L:=81*262144/(262145*64)) (U:=81*262145/(262144*64)) 5 low high lo hi eq
-        (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    norm_num [scale] at k ⊢
-    constructor <;> linarith [k.1,k.2]
-
-private theorem context {Q V : Finset ℕ} {a D : ℕ} {base : Bool}
-    (qp : ∀p∈Q,p.Prime ∧ p≠2 ∧ p≠3)
-    (E : (2^a+1)*256*(∏p∈Q,(p+1))=2^(a+1)*243*(∏p∈Q,p))
-    (part : Part Q (2^a+1) D V) (small : charge V≤4)
-    (big : base=true → ∃r∈V,1048576≤r ∧ 3∣r+1)
-    (lim : (3:ℚ)^(charge V)*262144≤262145*(scale (charge V):ℚ)*abundance V ∧
-      262144*(scale (charge V):ℚ)*abundance V≤(3:ℚ)^(charge V)*262145) :
-    Ctx V ⟨charge V,scale (charge V),base⟩ := by
-  classical
-  have K : ∀q : ℕ,q.Prime → q∣243 → q∈({3}:Finset ℕ) := prime_dvd_prime_pow (e:=5) Nat.prime_three
-  obtain ⟨child,_,unique,_,_,square,_,_⟩ := facts (fun q h => ⟨(qp q h).1,(qp q h).2.1⟩) K E
-  have off {q : ℕ} (n3 : q≠3) : q∉({3}:Finset ℕ) := by simpa using n3
-  have nz : (∏p∈V,(p+1))≠0 := Finset.prod_ne_zero_iff.mpr (fun p _ => Nat.succ_ne_zero p)
-  have score : (∏p∈V,(p+1)).factorization 3=charge V :=
-    Nat.factorization_prod_apply (fun p _ => Nat.succ_ne_zero p)
-  have same : weight V = abundance V := by
-    apply prod_congr rfl
-    intro p hp
-    have pos : (p:ℚ) ≠ 0 := by exact_mod_cast (qp p (part.sub hp)).1.ne_zero
-    field_simp
-  refine ⟨fun p h => ⟨(qp p (part.sub h)).1,(qp p (part.sub h)).2.1⟩,?_,?_,?_,?_,?_,big,?_,?_⟩
-  · intro q pr n2 n3 p hp dv
-    have hq := child q pr n2 (off n3) p (part.sub hp) dv
-    exact (part.edge q hq p (part.sub hp) dv).mpr hp
-  · intro q pr n2 n3 p hp r hr
-    exact unique q pr n2 (off n3) p (part.sub hp) r (part.sub hr)
-  · intro q pr n2 n3 p hp
-    exact square q pr n2 (off n3) p (part.sub hp)
-  · intro bad
-    have v := (Nat.prime_three.pow_dvd_iff_le_factorization nz).mp bad
-    omega
-  · change ¬3^6 ∣ 3^(5-charge V)*(∏p∈V,(p+1))
-    intro bad
-    have v := (Nat.prime_three.pow_dvd_iff_le_factorization (mul_ne_zero (by positivity) nz)).mp bad
-    rw [Nat.factorization_mul (by positivity) nz,Finsupp.add_apply,score,
-      Nat.Prime.factorization_pow Nat.prime_three,Finsupp.single_eq_same] at v
-    omega
-  · simpa only [same] using lim.1
-  · simpa only [same] using lim.2
-
 theorem large_impossible (reject : RejectPair) {a b u : ℕ} {Q : Finset ℕ}
     (qp : ∀p∈Q,p.Prime ∧ p≠2 ∧ p≠3) (ban : 23∉Q ∧ 137∉Q ∧ 547∉Q)
     (E : (2^a+1)*256*(∏p∈Q,(p+1))=2^(a+1)*243*(∏p∈Q,p))
@@ -2666,19 +2448,19 @@ theorem large_impossible (reject : RejectPair) {a b u : ℕ} {Q : Finset ℕ}
   change abundance T*((2^b+1:ℕ):ℚ)=(3:ℚ)^(charge T)*2^mT at balT
   change abundance U*(C:ℚ)=(3:ℚ)^(charge U)*2^mU at balU
 
-  obtain ⟨d,dl,dh⟩ := narrow_binary_scale (C:=2^b+1) big (Or.inl rfl)
-  have limT := bands dl dh ⟨posT,by omega⟩ (bounded t.sub).1 (bounded t.sub).2 balT
-  obtain ⟨dl',dh'⟩ := near_geometric_scale big hu factor
+  obtain ⟨d,dl,dh⟩ := SevenBridge.narrow_binary_scale (C:=2^b+1) big (Or.inl rfl)
+  have limT := SevenBridge.bands dl dh ⟨posT,by omega⟩ (bounded t.sub).1 (bounded t.sub).2 balT
+  obtain ⟨dl',dh'⟩ := SevenBridge.near_geometric_scale big hu factor
   have dlU : 1048575*2^(b*(u-1))≤1048576*C := by omega
   have dhU : 1048576*C≤1048577*2^(b*(u-1)) := by omega
-  have limU := bands dlU dhU ⟨posU,by omega⟩ (bounded part.sub).1 (bounded part.sub).2 balU
+  have limU := SevenBridge.bands dlU dhU ⟨posU,by omega⟩ (bounded part.sub).1 (bounded part.sub).2 balU
   apply reject T U _ _ posT posU sum dis
   · rw [uni]
     intro p hp
     exact ⟨(qp p hp).1,(qp p hp).2.1,(qp p hp).2.2,fun e => ban.1 (e ▸ hp),
       fun e => ban.2.1 (e ▸ hp),fun e => ban.2.2 (e ▸ hp)⟩
-  · exact context qp E t (by omega) (fun _ => ⟨z,zt,large,zpay⟩) limT
-  · exact context qp E part (by omega) (by simp) limU
+  · exact SevenBridge.context qp E t (by omega) (fun _ => ⟨z,zt,large,zpay⟩) limT
+  · exact SevenBridge.context qp E part (by omega) (by simp) limU
 
 end SevenHighBridge
 

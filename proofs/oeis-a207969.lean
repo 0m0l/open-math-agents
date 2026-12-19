@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a207969
-import Mathlib
 
 namespace OMA.S_oeis_a207969
 
@@ -688,76 +687,6 @@ private lemma gauss_cong_of_euler_decomp (C M : ℕ → ℤ)
       exact Nat.mul_dvd_mul (Nat.pow_dvd_pow p (by omega)) hb
   exact dvd_mul_of_dvd_left (Int.natCast_dvd_natCast.mpr hpr_dvd) (M d)
 
-/-- Binomial lifting: for any `b : ℤ`, prime `p`, `r ≥ 1`, `p^r ∣ (b^(p^r) - b^(p^(r-1)))`. -/
-private lemma pow_prime_pow_sub_dvd {p : ℕ} (hp : p.Prime) (b : ℤ) :
-    ∀ r : ℕ, 1 ≤ r → ((p ^ r : ℕ) : ℤ) ∣ (b ^ (p ^ r) - b ^ (p ^ (r - 1)))
-  | 0, h => by omega
-  | 1, _ => by
-      simp only [pow_one, Nat.sub_self, pow_zero]
-      have : Fact p.Prime := ⟨hp⟩
-      rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-      simp [ZMod.pow_card]
-  | r + 2, _ => by
-      have ih := pow_prime_pow_sub_dvd hp b (r + 1) (by omega)
-      simp only [Nat.add_sub_cancel] at ih ⊢
-      obtain ⟨t, ht⟩ := ih
-      set u : ℤ := b ^ (p ^ r)
-      have hbu : b ^ (p ^ (r + 1)) = u + ((p ^ (r + 1) : ℕ) : ℤ) * t := by linarith
-      have hpow1 : b ^ (p ^ (r + 2)) = (b ^ (p ^ (r + 1))) ^ p := by
-        rw [← pow_mul, ← pow_succ]
-      have hpow2 : b ^ (p ^ (r + 1)) = u ^ p := by
-        simp only [u, ← pow_mul, ← pow_succ]
-      have hr2 : r + 2 - 1 = r + 1 := by omega
-      rw [hr2, hpow1]
-      nth_rw 1 [hbu]
-      rw [add_comm u, add_pow, Finset.sum_range_succ', Nat.sub_zero, ← hpow2]
-      simp only [pow_zero, Nat.choose_zero_right, Nat.cast_one, mul_one, one_mul,
-        add_sub_cancel_right]
-      refine Finset.dvd_sum fun j hj => ?_
-      have hjlt : j < p := Finset.mem_range.mp hj
-      by_cases hjp : j + 1 = p
-      · rw [hjp]
-        have hdvd : ((p ^ (r + 2) : ℕ) : ℤ) ∣ (((p ^ (r + 1) : ℕ) : ℤ) * t) ^ p := by
-          rw [mul_pow, ← Nat.cast_pow, ← pow_mul]
-          refine dvd_mul_of_dvd_left (Int.natCast_dvd_natCast.mpr (Nat.pow_dvd_pow p ?_)) _
-          have hp2 : 2 ≤ p := hp.two_le
-          nlinarith
-        exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_left hdvd _) _
-      · have hch : p ∣ Nat.choose p (j + 1) := hp.dvd_choose_self (by omega) (by omega)
-        have hch_z : (p : ℤ) ∣ (Nat.choose p (j + 1) : ℤ) := Int.natCast_dvd_natCast.mpr hch
-        have hpow_z : ((p ^ (r + 1) : ℕ) : ℤ) ∣ (((p ^ (r + 1) : ℕ) : ℤ) * t) ^ (j + 1) := by
-          conv_rhs => rw [pow_succ']
-          exact dvd_mul_of_dvd_left (dvd_mul_right _ t) _
-        have hprod : ((p ^ (r + 2) : ℕ) : ℤ) ∣
-            (((p ^ (r + 1) : ℕ) : ℤ) * t) ^ (j + 1) * (Nat.choose p (j + 1) : ℤ) := by
-          rw [pow_succ, Nat.cast_mul]
-          exact mul_dvd_mul hpow_z hch_z
-        have hre : (((p ^ (r + 1) : ℕ) : ℤ) * t) ^ (j + 1) * u ^ (p - (j + 1)) *
-            (Nat.choose p (j + 1) : ℤ) =
-            u ^ (p - (j + 1)) * ((((p ^ (r + 1) : ℕ) : ℤ) * t) ^ (j + 1) * (Nat.choose p (j + 1) : ℤ)) := by
-          ring
-        rw [hre]
-        exact dvd_mul_of_dvd_right hprod _
-
-/-- Gauss congruence for `C' n = (C n)^n` when `C` satisfies the Gauss congruence! -/
-private lemma gauss_cong_pow_self (C : ℕ → ℤ)
-    (hC : ∀ {p r m : ℕ}, p.Prime → 1 ≤ r → 1 ≤ m → ¬ p ∣ m →
-      ((p ^ r : ℕ) : ℤ) ∣ (C (p ^ r * m) - C (p ^ (r - 1) * m)))
-    {p r m : ℕ} (hp : p.Prime) (hr : 1 ≤ r) (hm : 1 ≤ m) (hpm : ¬ p ∣ m) :
-    ((p ^ r : ℕ) : ℤ) ∣
-      ((C (p ^ r * m)) ^ (p ^ r * m) - (C (p ^ (r - 1) * m)) ^ (p ^ (r - 1) * m)) := by
-  set a := C (p ^ r * m)
-  set b := C (p ^ (r - 1) * m)
-  have hab : ((p ^ r : ℕ) : ℤ) ∣ (a - b) := hC hp hr hm hpm
-  have h1 : ((p ^ r : ℕ) : ℤ) ∣ (a ^ (p ^ r * m) - b ^ (p ^ r * m)) :=
-    dvd_trans hab (sub_dvd_pow_sub_pow a b (p ^ r * m))
-  have h2 : ((p ^ r : ℕ) : ℤ) ∣ (b ^ (p ^ r * m) - b ^ (p ^ (r - 1) * m)) := by
-    rw [pow_mul, pow_mul]
-    exact dvd_trans (pow_prime_pow_sub_dvd hp b r hr) (sub_dvd_pow_sub_pow _ _ m)
-  have hsum : a ^ (p ^ r * m) - b ^ (p ^ (r - 1) * m) =
-      (a ^ (p ^ r * m) - b ^ (p ^ r * m)) + (b ^ (p ^ r * m) - b ^ (p ^ (r - 1) * m)) := by ring
-  rw [hsum]
-  exact dvd_add h1 h2
 
 /-- Divisibility of the Möbius convolution by `d` from Gauss congruences:
 if `C` satisfies Gauss congruences at all prime powers, then

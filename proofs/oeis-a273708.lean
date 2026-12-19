@@ -3,24 +3,16 @@ import OMAStatements.S_oeis_a273708
 open OMA.S_oeis_a273708
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a273708.main := by
-  have W : ∀ t b (f : ℤ → ℤ → Bool) x y, cell t b (fill t f) x y =
-      if -(t : ℤ) ≤ x ∧ x ≤ t ∧ -(t : ℤ) ≤ y ∧ y ≤ t then f x y else b := fun t b f x y => by
-    unfold cell fill
-    split_ifs with h
-    · simp (disch := omega) [Vector.get]
-    · rfl
-  have S : ∀ r t x y, stage r (t + 1) x y =
-      if -((t + 1 : ℕ) : ℤ) ≤ x ∧ x ≤ (t + 1 : ℕ) ∧ -((t + 1 : ℕ) : ℤ) ≤ y ∧ y ≤ (t + 1 : ℕ) then
-        bit r (stage r t x y) (stage r t (x - 1) y) (stage r t (x + 1) y)
-          (stage r t x (y - 1)) (stage r t x (y + 1))
-      else background r (t + 1) := fun r t x y => W _ _ _ x y
   -- Outside the new square, all five input cells are exterior cells.
   have update (r t : ℕ) (x y : ℤ) :
       stage r (t + 1) x y = bit r (stage r t x y) (stage r t (x - 1) y)
         (stage r t (x + 1) y) (stage r t x (y - 1)) (stage r t x (y + 1)) := by
-    rw [S]
+    change cell (t+1) (background r (t+1)) (fill (t+1) fun i j =>
+      bit r (stage r t i j) (stage r t (i-1) j) (stage r t (i+1) j)
+        (stage r t i (j-1)) (stage r t i (j+1))) x y = _
+    unfold cell fill
     split_ifs with h
-    · rfl
+    · simp (disch := omega) [Vector.get]
     · simp (disch := omega) only [stage, cell, dif_neg]
       cases bg : background r t <;> simp [bit, background, bg]
   have O : ∀ l r d u, bit 873 true l r d u = bit 889 true l r d u := by decide
@@ -33,7 +25,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a273708.main := by
       by_cases h : -2 ≤ x ∧ x ≤ 2 ∧ -2 ≤ y ∧ y ≤ 2
       · obtain ⟨h₀, h₁, h₂, h₃⟩ := h
         interval_cases x <;> interval_cases y <;> decide
-      · rw [S 873 1, S 889 1, show ((1 + 1 : ℕ) : ℤ) = 2 by decide, if_neg h, if_neg h]
+      · simp (disch := omega) only [stage, cell, dif_neg]
         exact ⟨by decide, fun _ => by decide⟩
     | succ k ih =>
       intro x y

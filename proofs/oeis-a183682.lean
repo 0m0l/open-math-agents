@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a183682
 import Mathlib
+open Finset Real
 
 namespace OMA.A183682Proof
 
@@ -31,13 +32,13 @@ theorem valid_cons {n : ℕ} (g : Grid (n + 1)) :
     rw [← Fin.succ_castSucc]
 
 /-- Valid arrays of n+1 rows with first row r. -/
-def h (n : ℕ) (r : Row) : ℕ := (Finset.univ.filter (fun g : Grid n => IsValid g ∧ g 0 = r)).card
+def h (n : ℕ) (r : Row) : ℕ := (univ.filter (fun g : Grid n => IsValid g ∧ g 0 = r)).card
 
 theorem h_zero (r : Row) : h 0 r = 1 := by
-  rw [h, Finset.card_eq_one]
+  rw [h, card_eq_one]
   refine ⟨fun _ => r, ?_⟩
   ext g
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+  simp only [mem_filter, mem_univ, true_and, mem_singleton]
   constructor
   · rintro ⟨_, h0⟩
     funext i
@@ -47,56 +48,56 @@ theorem h_zero (r : Row) : h 0 r = 1 := by
 
 theorem h_succ (n : ℕ) (r : Row) : h (n + 1) r = ∑ s : Row, c r s * h n s := by
   have e1 : h (n + 1) r =
-      (Finset.univ.filter (fun t : Grid n => Ok r (t 0) ∧ IsValid t)).card := by
+      (univ.filter (fun t : Grid n => Ok r (t 0) ∧ IsValid t)).card := by
     rw [h]
-    apply Finset.card_nbij' (fun g => Fin.tail g) (fun t => Fin.cons r t)
+    apply card_nbij' (fun g => Fin.tail g) (fun t => Fin.cons r t)
     · intro g hg
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hg ⊢
+      simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hg ⊢
       rw [valid_cons] at hg
       rw [← hg.2]
       exact hg.1
     · intro t ht
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at ht ⊢
+      simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at ht ⊢
       refine ⟨?_, Fin.cons_zero _ _⟩
       rw [valid_cons]
       simp only [Fin.cons_zero, Fin.tail_cons]
       exact ht
     · intro g hg
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hg
+      simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hg
       rw [← hg.2]
       exact Fin.cons_self_tail g
     · intro t _
       exact Fin.tail_cons _ _
-  rw [e1, Finset.card_eq_sum_card_fiberwise (f := fun t : Grid n => t 0) (t := Finset.univ)
-    (fun _ _ => Finset.mem_univ _)]
-  apply Finset.sum_congr rfl
+  rw [e1, card_eq_sum_card_fiberwise (f := fun t : Grid n => t 0) (t := univ)
+    (fun _ _ => mem_univ _)]
+  apply sum_congr rfl
   intro s _
-  rw [Finset.filter_filter, c, h]
+  rw [filter_filter, c, h]
   split_ifs with hc
   · rw [one_mul]
     congr 1
     ext t
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [mem_filter, mem_univ, true_and]
     constructor
     · rintro ⟨⟨_, hv⟩, h0⟩
       exact ⟨hv, h0⟩
     · rintro ⟨hv, h0⟩
       exact ⟨⟨h0 ▸ hc, hv⟩, h0⟩
-  · rw [zero_mul, Finset.card_eq_zero]
+  · rw [zero_mul, card_eq_zero]
     ext t
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false,
+    simp only [mem_filter, mem_univ, true_and, notMem_empty, iff_false,
       not_and]
     intro hct h0
     exact hc (h0 ▸ hct.1)
 
 theorem a_succ (n : ℕ) : a (n + 1) = ((∑ r : Row, h (n + 1) r : ℕ) : ℤ) := by
-  show ((Finset.univ.filter (fun g : Grid (n + 1) => IsValid g)).card : ℤ) = _
+  show ((univ.filter (fun g : Grid (n + 1) => IsValid g)).card : ℤ) = _
   congr 1
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun t : Grid (n + 1) => t 0) (t := Finset.univ)
-    (fun _ _ => Finset.mem_univ _)]
-  apply Finset.sum_congr rfl
+  rw [card_eq_sum_card_fiberwise (f := fun t : Grid (n + 1) => t 0) (t := univ)
+    (fun _ _ => mem_univ _)]
+  apply sum_congr rfl
   intro r _
-  rw [Finset.filter_filter, h]
+  rw [filter_filter, h]
 
 /-- In-degree weights (Ok is symmetric, so this is also the out-degree). -/
 def d (t : Row) : ℕ := ∑ r : Row, c r t
@@ -111,29 +112,29 @@ theorem a1v : ∑ r : Row, ∑ s : Row, c r s = 12 := by decide
 theorem a2v : ∑ r : Row, ∑ s : Row, c r s * ∑ t : Row, c s t = 32 := by decide
 
 theorem sum_one (H : Row → ℕ) : ∑ r : Row, ∑ s : Row, c r s * H s = ∑ s : Row, d s * H s := by
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [sum_comm]
+  apply sum_congr rfl
   intro s _
-  rw [d, Finset.sum_mul]
+  rw [d, sum_mul]
 
 theorem sum_two (H : Row → ℕ) :
     ∑ r : Row, ∑ s : Row, c r s * ∑ t : Row, c s t * H t = ∑ t : Row, e t * H t := by
-  simp_rw [Finset.mul_sum]
-  rw [Finset.sum_congr rfl (fun r _ => Finset.sum_comm)]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  simp_rw [mul_sum]
+  rw [sum_congr rfl (fun r _ => sum_comm)]
+  rw [sum_comm]
+  apply sum_congr rfl
   intro t _
-  rw [e, Finset.sum_mul]
-  apply Finset.sum_congr rfl
+  rw [e, sum_mul]
+  apply sum_congr rfl
   intro r _
-  rw [Finset.sum_mul]
-  apply Finset.sum_congr rfl
+  rw [sum_mul]
+  apply sum_congr rfl
   intro s _
   ring
 
 theorem h_bad (n : ℕ) (t : Row) (ht : ¬ ∃ s, Ok t s) : h (n + 1) t = 0 := by
   rw [h_succ]
-  apply Finset.sum_eq_zero
+  apply sum_eq_zero
   intro s _
   rw [c, if_neg (fun hc => ht ⟨s, hc⟩), zero_mul]
 
@@ -150,7 +151,7 @@ theorem rec (k : ℕ) : a (k + 3) = a (k + 2) + 4 * a (k + 1) := by
     by_cases ht : ∃ s, Ok t s
     · rw [weights t ht]; ring
     · rw [h_bad k t ht]; ring
-  rw [e3, e2, Finset.sum_congr rfl (fun t _ => key t), Finset.sum_add_distrib, ← Finset.mul_sum]
+  rw [e3, e2, sum_congr rfl (fun t _ => key t), sum_add_distrib, ← mul_sum]
   push_cast
   ring
 
@@ -174,22 +175,22 @@ open OMA.S_oeis_a183682
 
 /-- Barker's closed form, rewritten with the roots of x^2 = x + 4. -/
 noncomputable def psi (n : ℕ) : ℝ :=
-  ((1 - Real.sqrt 17) / 2) ^ n * ((-19 + 5 * Real.sqrt 17) / (2 * Real.sqrt 17)) +
-    ((1 + Real.sqrt 17) / 2) ^ n * ((19 + 5 * Real.sqrt 17) / (2 * Real.sqrt 17))
+  ((1 - sqrt 17) / 2) ^ n * ((-19 + 5 * sqrt 17) / (2 * sqrt 17)) +
+    ((1 + sqrt 17) / 2) ^ n * ((19 + 5 * sqrt 17) / (2 * sqrt 17))
 
-theorem sq17 : Real.sqrt 17 ^ 2 = 17 := Real.sq_sqrt (by norm_num)
+theorem sq17 : sqrt 17 ^ 2 = 17 := sq_sqrt (by norm_num)
 
-theorem s17_ne : Real.sqrt 17 ≠ 0 := by positivity
+theorem s17_ne : sqrt 17 ≠ 0 := by positivity
 
 theorem psi_rec (n : ℕ) : psi (n + 2) = psi (n + 1) + 4 * psi n := by
-  have hb : ((1 - Real.sqrt 17) / 2) ^ 2 = (1 - Real.sqrt 17) / 2 + 4 := by
+  have hb : ((1 - sqrt 17) / 2) ^ 2 = (1 - sqrt 17) / 2 + 4 := by
     linear_combination (1 / 4 : ℝ) * sq17
-  have ha : ((1 + Real.sqrt 17) / 2) ^ 2 = (1 + Real.sqrt 17) / 2 + 4 := by
+  have ha : ((1 + sqrt 17) / 2) ^ 2 = (1 + sqrt 17) / 2 + 4 := by
     linear_combination (1 / 4 : ℝ) * sq17
   simp only [psi, pow_succ]
   linear_combination
-    ((1 - Real.sqrt 17) / 2) ^ n * ((-19 + 5 * Real.sqrt 17) / (2 * Real.sqrt 17)) * hb +
-    ((1 + Real.sqrt 17) / 2) ^ n * ((19 + 5 * Real.sqrt 17) / (2 * Real.sqrt 17)) * ha
+    ((1 - sqrt 17) / 2) ^ n * ((-19 + 5 * sqrt 17) / (2 * sqrt 17)) * hb +
+    ((1 + sqrt 17) / 2) ^ n * ((19 + 5 * sqrt 17) / (2 * sqrt 17)) * ha
 
 theorem psi1 : psi 1 = 12 := by
   have h := s17_ne
@@ -202,7 +203,7 @@ theorem psi2 : psi 2 = 32 := by
   simp only [psi]
   field_simp
   ring_nf
-  have h3 : Real.sqrt 17 ^ 3 = 17 * Real.sqrt 17 := by
+  have h3 : sqrt 17 ^ 3 = 17 * sqrt 17 := by
     rw [pow_succ, sq17]
   rw [h3]
   ring
@@ -217,8 +218,8 @@ theorem closed_psi (k : ℕ) : (a (k + 1) : ℝ) = psi (k + 1) ∧ (a (k + 2) : 
     rw [ih.1, ih.2]
 
 theorem psi_eq (n : ℕ) : psi n = (2 : ℝ) ^ (-1 - (n : ℤ)) *
-    ((1 - Real.sqrt 17) ^ n * (-19 + 5 * Real.sqrt 17) +
-      (1 + Real.sqrt 17) ^ n * (19 + 5 * Real.sqrt 17)) / Real.sqrt 17 := by
+    ((1 - sqrt 17) ^ n * (-19 + 5 * sqrt 17) +
+      (1 + sqrt 17) ^ n * (19 + 5 * sqrt 17)) / sqrt 17 := by
   have h2 : (2 : ℝ) ^ (-1 - (n : ℤ)) = (1 / 2) * (1 / 2) ^ n := by
     rw [zpow_sub₀ two_ne_zero, zpow_neg_one, zpow_natCast, one_div_pow]
     ring
@@ -226,8 +227,8 @@ theorem psi_eq (n : ℕ) : psi n = (2 : ℝ) ^ (-1 - (n : ℤ)) *
   have hX : (2 : ℝ) ^ n * (1 / 2) ^ n = 1 := by rw [← mul_pow]; norm_num
   rw [h2, psi, div_pow, div_pow]
   field_simp
-  linear_combination (-((1 - Real.sqrt 17) ^ n * (-19 + Real.sqrt 17 * 5) +
-    (1 + Real.sqrt 17) ^ n * (19 + Real.sqrt 17 * 5))) * hX
+  linear_combination (-((1 - sqrt 17) ^ n * (-19 + sqrt 17 * 5) +
+    (1 + sqrt 17) ^ n * (19 + sqrt 17 * 5))) * hX
 
 end OMA.A183682Proof
 

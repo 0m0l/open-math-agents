@@ -33,25 +33,22 @@ section
 
 namespace QseriesFormalization
 
-def IsPartition (l : List Nat) : Prop :=
-  l.Pairwise (fun a b => b ≤ a)
-
-def partitionWeight : List Nat → Nat
+def pWx : List Nat → Nat
   | [] => 0
-  | n :: l => n + partitionWeight l
+  | n :: l => n + pWx l
 
-@[simp] theorem partitionWeight_nil : partitionWeight [] = 0 := rfl
+@[simp] theorem partitionWeight_nil : pWx [] = 0 := rfl
 
 @[simp] theorem partitionWeight_cons (n : Nat) (l : List Nat) :
-    partitionWeight (n :: l) = n + partitionWeight l := rfl
+    pWx (n :: l) = n + pWx l := rfl
 
-def triangular (n : Nat) : Nat :=
+def tRx (n : Nat) : Nat :=
   n * (n + 1) / 2
 
-@[simp] theorem triangular_zero : triangular 0 = 0 := rfl
+@[simp] theorem triangular_zero : tRx 0 = 0 := rfl
 
-@[simp] theorem triangular_one : triangular 1 = 1 := by
-  simp [triangular]
+@[simp] theorem triangular_one : tRx 1 = 1 := by
+  simp [tRx]
 
 def pentagonalNumber (k : Nat) : Nat :=
   k * (3 * k - 1) / 2
@@ -65,25 +62,25 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
-def qPochhammer (q : R) : Nat → R
+def qPx (q : R) : Nat → R
   | 0 => 1
-  | Nat.succ n => qPochhammer q n * (1 - q ^ (Nat.succ n))
+  | Nat.succ n => qPx q n * (1 - q ^ (Nat.succ n))
 
 def qPoch (a q : R) : Nat → R
   | 0 => 1
   | Nat.succ n => qPoch a q n * (1 - a * q ^ n)
 
-@[simp] theorem qPochhammer_zero (q : R) : qPochhammer q 0 = 1 := rfl
+@[simp] theorem qPochhammer_zero (q : R) : qPx q 0 = 1 := rfl
 
 @[simp] theorem qPochhammer_succ (q : R) (n : Nat) :
-    qPochhammer q (Nat.succ n) = qPochhammer q n * (1 - q ^ (Nat.succ n)) := rfl
+    qPx q (Nat.succ n) = qPx q n * (1 - q ^ (Nat.succ n)) := rfl
 
 @[simp] theorem qPoch_zero (a q : R) : qPoch a q 0 = 1 := rfl
 
 @[simp] theorem qPoch_succ (a q : R) (n : Nat) :
     qPoch a q (Nat.succ n) = qPoch a q n * (1 - a * q ^ n) := rfl
 
-@[simp] theorem qPoch_q_eq_qPochhammer (q : R) (n : Nat) : qPoch q q n = qPochhammer q n := by
+@[simp] theorem qPoch_q_eq_qPochhammer (q : R) (n : Nat) : qPoch q q n = qPx q n := by
   induction n with
   | zero =>
       rfl
@@ -92,12 +89,8 @@ def qPoch (a q : R) : Nat → R
       ring
 
 @[simp] theorem qPochhammer_one_succ (n : Nat) :
-    qPochhammer (R := R) 1 (Nat.succ n) = 0 := by
-  simp [qPochhammer]
-
-theorem qPochhammer_five (q : R) :
-    qPochhammer q 5 = (1 - q) * (1 - q ^ 2) * (1 - q ^ 3) * (1 - q ^ 4) * (1 - q ^ 5) := by
-  simp [qPochhammer]
+    qPx (R := R) 1 (Nat.succ n) = 0 := by
+  simp [qPx]
 
 end CommRing
 
@@ -114,19 +107,19 @@ def natSum (f : Nat → R) : Nat → R
 @[simp] theorem natSum_succ (f : Nat → R) (n : Nat) :
     natSum f (Nat.succ n) = natSum f n + f (Nat.succ n) := rfl
 
-def bilateralSum (f : Int → R) : Nat → R
+def bSx (f : Int → R) : Nat → R
   | 0 => f 0
-  | Nat.succ n => bilateralSum f n + (f (n + 1 : Int) + f (-(n + 1 : Int)))
+  | Nat.succ n => bSx f n + (f (n + 1 : Int) + f (-(n + 1 : Int)))
 
-@[simp] theorem bilateralSum_zero (f : Int → R) : bilateralSum f 0 = f 0 := rfl
+@[simp] theorem bilateralSum_zero (f : Int → R) : bSx f 0 = f 0 := rfl
 
 @[simp] theorem bilateralSum_succ (f : Int → R) (n : Nat) :
-    bilateralSum f (Nat.succ n) =
-      bilateralSum f n + (f (n + 1 : Int) + f (-(n + 1 : Int))) := rfl
+    bSx f (Nat.succ n) =
+      bSx f n + (f (n + 1 : Int) + f (-(n + 1 : Int))) := rfl
 
 theorem bilateralSum_congr {f g : Int → R} :
     ∀ n : Nat, (∀ j : Int, -(n : Int) ≤ j ∧ j ≤ (n : Int) → f j = g j) →
-      bilateralSum f n = bilateralSum g n := by
+      bSx f n = bSx g n := by
   intro n
   induction n with
   | zero =>
@@ -135,7 +128,7 @@ theorem bilateralSum_congr {f g : Int → R} :
   | succ n ih =>
       intro h
       rw [bilateralSum_succ, bilateralSum_succ]
-      have hprev : bilateralSum f n = bilateralSum g n := by
+      have hprev : bSx f n = bSx g n := by
         exact ih (by
           intro j hj
           exact h j (by omega))
@@ -143,18 +136,18 @@ theorem bilateralSum_congr {f g : Int → R} :
       have hneg : f (-(n + 1 : Int)) = g (-(n + 1 : Int)) := h (-(n + 1 : Int)) (by omega)
       rw [hprev, hpos, hneg]
 
-def gaussianBinom (q : R) : Nat → Nat → R
+def gBx (q : R) : Nat → Nat → R
   | 0, 0 => 1
   | 0, Nat.succ _ => 0
   | Nat.succ _, 0 => 1
   | Nat.succ n, Nat.succ k =>
-      gaussianBinom q n (Nat.succ k) + q ^ (n - k) * gaussianBinom q n k
+      gBx q n (Nat.succ k) + q ^ (n - k) * gBx q n k
 
-@[simp] theorem gaussianBinom_zero_right (q : R) (n : Nat) : gaussianBinom q n 0 = 1 := by
+@[simp] theorem gaussianBinom_zero_right (q : R) (n : Nat) : gBx q n 0 = 1 := by
   cases n <;> rfl
 
 @[simp] theorem gaussianBinom_zero_left_succ (q : R) (k : Nat) :
-    gaussianBinom q 0 (Nat.succ k) = 0 := rfl
+    gBx q 0 (Nat.succ k) = 0 := rfl
 
 end CommSemiring
 
@@ -173,12 +166,12 @@ section Field
 variable {R : Type*} [Field R]
 
 noncomputable def D_partialSum (q : R) (a : Nat) (N : Nat) : R :=
-  natSum (fun n => q ^ (n * n + a * n) / qPochhammer q n) N
+  natSum (fun n => q ^ (n * n + a * n) / qPx q n) N
 
 @[simp] theorem D_partialSum_succ (q : R) (a : Nat) (N : Nat) :
     D_partialSum q a (N + 1) =
       D_partialSum q a N +
-      q ^ ((N + 1) * (N + 1) + a * (N + 1)) / qPochhammer q (N + 1) := by
+      q ^ ((N + 1) * (N + 1) + a * (N + 1)) / qPx q (N + 1) := by
   simp [D_partialSum]
 
 noncomputable def D_trunc (q : R) (a : Nat) (N : Nat) : R :=
@@ -187,50 +180,6 @@ noncomputable def D_trunc (q : R) (a : Nat) (N : Nat) : R :=
 @[simp] theorem D_trunc_zero (q : R) (a : Nat) : D_trunc q a 0 = 1 := by
   simp [D_trunc, D_partialSum, natSum]
 
-theorem D_trunc_four (q : R) (a : Nat) :
-    D_trunc q a 4 = D_partialSum q a 4 := rfl
-
-theorem D_trunc_five (q : R) (a : Nat) :
-    D_trunc q a 5 = D_partialSum q a 5 := rfl
-
-theorem D_trunc_six (q : R) (a : Nat) :
-    D_trunc q a 6 = D_partialSum q a 6 := rfl
-
-theorem D_trunc_seven (q : R) (a : Nat) :
-    D_trunc q a 7 = D_partialSum q a 7 := rfl
-
-theorem D_trunc_eight (q : R) (a : Nat) :
-    D_trunc q a 8 = D_partialSum q a 8 := rfl
-
-theorem D_trunc_nine (q : R) (a : Nat) :
-    D_trunc q a 9 = D_partialSum q a 9 := rfl
-
-theorem D_trunc_ten (q : R) (a : Nat) :
-    D_trunc q a 10 = D_partialSum q a 10 := rfl
-
-theorem D_trunc_eleven (q : R) (a : Nat) :
-    D_trunc q a 11 = D_partialSum q a 11 := rfl
-
-theorem D_trunc_twelve (q : R) (a : Nat) :
-    D_trunc q a 12 = D_partialSum q a 12 := rfl
-
-theorem D_trunc_thirteen (q : R) (a : Nat) :
-    D_trunc q a 13 = D_partialSum q a 13 := rfl
-
-theorem D_trunc_fourteen (q : R) (a : Nat) :
-    D_trunc q a 14 = D_partialSum q a 14 := rfl
-
-theorem D_trunc_fifteen (q : R) (a : Nat) :
-    D_trunc q a 15 = D_partialSum q a 15 := rfl
-
-theorem D_trunc_sixteen (q : R) (a : Nat) :
-    D_trunc q a 16 = D_partialSum q a 16 := rfl
-
-theorem D_trunc_seventeen (q : R) (a : Nat) :
-    D_trunc q a 17 = D_partialSum q a 17 := rfl
-
-theorem D_trunc_eighteen (q : R) (a : Nat) :
-    D_trunc q a 18 = D_partialSum q a 18 := rfl
 end Field
 
 end Ch08
@@ -270,19 +219,16 @@ def jacobiSeriesTrunc (q z : R) : Nat → R
   | 0 => 1
   | Nat.succ n =>
       jacobiSeriesTrunc q z n +
-        z ^ (Nat.succ n) * q ^ (triangular (Nat.succ n)) +
-        (Inv.inv z) ^ (Nat.succ n) * q ^ (triangular (Nat.succ n))
+        z ^ (Nat.succ n) * q ^ (tRx (Nat.succ n)) +
+        (Inv.inv z) ^ (Nat.succ n) * q ^ (tRx (Nat.succ n))
 
 @[simp] theorem jacobiSeriesTrunc_zero (q z : R) : jacobiSeriesTrunc q z 0 = 1 := rfl
 
 @[simp] theorem jacobiSeriesTrunc_succ (q z : R) (n : Nat) :
     jacobiSeriesTrunc q z (Nat.succ n) =
       jacobiSeriesTrunc q z n +
-        z ^ (Nat.succ n) * q ^ (triangular (Nat.succ n)) +
-        (Inv.inv z) ^ (Nat.succ n) * q ^ (triangular (Nat.succ n)) := rfl
-
-def SatisfiesFunctionalEquation (F : R → R) (q : R) : Prop :=
-  ∀ z : R, F (q * z) = (1 + z) * F z
+        z ^ (Nat.succ n) * q ^ (tRx (Nat.succ n)) +
+        (Inv.inv z) ^ (Nat.succ n) * q ^ (tRx (Nat.succ n)) := rfl
 
 end Field
 
@@ -290,11 +236,6 @@ section InfiniteForms
 
 open Filter
 open scoped Topology
-
-noncomputable def jacobiInfiniteProduct (q z : ℂ) : ℂ :=
-  ∏' n : ℕ+, (1 - q ^ (2 * n.val)) *
-    (1 + z * q ^ (2 * n.val - 1)) *
-    (1 + z⁻¹ * q ^ (2 * n.val - 1))
 
 def jacobiProductEvenFactor (q : ℂ) (n : ℕ) : ℂ :=
   1 - q ^ (2 * (n + 1))
@@ -313,19 +254,12 @@ noncomputable def jacobiProductPartial (q z : ℂ) (N : ℕ) : ℂ :=
     jacobiProductPartial q z 0 = 1 := by
   simp [jacobiProductPartial]
 
-noncomputable def jacobiInfiniteSeries (q z : ℂ) : ℂ :=
-  ∑' n : ℤ, z ^ n * q ^ (n ^ 2)
-
 noncomputable def jacobiSeriesSymmetricPartial (q z : ℂ) (N : ℕ) : ℂ :=
   ∑ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), z ^ n * q ^ (n ^ 2)
 
 noncomputable def jacobiSeriesSymmetricPairTerm (q z : ℂ) (n : ℕ) : ℂ :=
   z ^ (-(((n + 1 : ℕ) : ℤ))) * q ^ ((-(((n + 1 : ℕ) : ℤ))) ^ 2) +
     z ^ (((n + 1 : ℕ) : ℤ)) * q ^ ((((n + 1 : ℕ) : ℤ)) ^ 2)
-
-noncomputable def jacobiSeriesSymmetricPairNormMajorant (q z : ℂ) (n : ℕ) : ℝ :=
-  ‖z ^ (-(((n + 1 : ℕ) : ℤ))) * q ^ ((-(((n + 1 : ℕ) : ℤ))) ^ 2)‖ +
-    ‖z ^ (((n + 1 : ℕ) : ℤ)) * q ^ ((((n + 1 : ℕ) : ℤ)) ^ 2)‖
 
 noncomputable def jacobiSeriesSymmetricPairPartial (q z : ℂ) (N : ℕ) : ℂ :=
   ∑ n ∈ Finset.range N, jacobiSeriesSymmetricPairTerm q z n
@@ -334,15 +268,9 @@ noncomputable def jacobiSeriesSymmetricPairPartial (q z : ℂ) (N : ℕ) : ℂ :
     jacobiSeriesSymmetricPairPartial q z 0 = 0 := by
   simp [jacobiSeriesSymmetricPairPartial]
 
-noncomputable def jacobiSeriesSymmetricPairTail (q z : ℂ) (M K : ℕ) : ℂ :=
-  ∑ n ∈ Finset.Ico M K, jacobiSeriesSymmetricPairTerm q z n
-
 @[simp] theorem jacobiSeriesSymmetricPartial_zero (q z : ℂ) :
     jacobiSeriesSymmetricPartial q z 0 = 1 := by
   simp [jacobiSeriesSymmetricPartial]
-
-noncomputable def jacobiDifference (q z : ℂ) : ℂ :=
-  jacobiInfiniteProduct q z - jacobiInfiniteSeries q z
 
 end InfiniteForms
 
@@ -362,12 +290,6 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
-theorem qPochhammer_six (q : R) :
-    qPochhammer q 6 =
-      (1 - q) * (1 - q ^ 2) * (1 - q ^ 3) * (1 - q ^ 4) * (1 - q ^ 5) *
-        (1 - q ^ 6) := by
-  simp [qPochhammer]
-
 end CommRing
 
 section CommSemiring
@@ -379,7 +301,7 @@ def qBinomialLHS (q x : R) : Nat → R
   | Nat.succ n => qBinomialLHS q x n * (1 + x * q ^ n)
 
 def qBinomialTerm (q x : R) (n k : Nat) : R :=
-  gaussianBinom q n k * q ^ (k * (k - 1) / 2) * x ^ k
+  gBx q n k * q ^ (k * (k - 1) / 2) * x ^ k
 
 def qBinomialRHS (q x : R) (n : Nat) : R :=
   natSum (fun k => qBinomialTerm q x n k) n
@@ -393,7 +315,7 @@ def qBinomialRHS (q x : R) (n : Nat) : R :=
   simp [qBinomialLHS]
 
 @[simp] theorem qBinomialRHS_one (q x : R) : qBinomialRHS q x 1 = 1 + x := by
-  simp [qBinomialRHS, qBinomialTerm, gaussianBinom, natSum]
+  simp [qBinomialRHS, qBinomialTerm, gBx, natSum]
 
 lemma natSum_congr_le {f g : Nat → R} :
     ∀ n, (∀ k, k ≤ n → f k = g k) → natSum f n = natSum g n
@@ -432,46 +354,46 @@ lemma natSum_succ_shift (f : Nat → R) :
       ring
 
 @[simp] lemma gaussianBinom_eq_zero_of_lt (q : R) :
-    ∀ {n k : Nat}, n < k → gaussianBinom q n k = 0
+    ∀ {n k : Nat}, n < k → gBx q n k = 0
   | 0, 0, h => by omega
   | 0, Nat.succ k, _ => by rfl
   | Nat.succ n, 0, h => by omega
   | Nat.succ n, Nat.succ k, h => by
-      simp [gaussianBinom, gaussianBinom_eq_zero_of_lt q (n := n) (k := Nat.succ k) (by omega),
+      simp [gBx, gaussianBinom_eq_zero_of_lt q (n := n) (k := Nat.succ k) (by omega),
         gaussianBinom_eq_zero_of_lt q (n := n) (k := k) (by omega)]
 
 @[simp] lemma gaussianBinom_self (q : R) :
-    ∀ n : Nat, gaussianBinom q n n = 1
+    ∀ n : Nat, gBx q n n = 1
   | 0 => by simp
   | Nat.succ n => by
-      simp [gaussianBinom, gaussianBinom_self q n]
+      simp [gBx, gaussianBinom_self q n]
 
 lemma gaussianBinom_pascal_alt (q : R) :
     ∀ (n k : Nat), k ≤ n →
-      gaussianBinom q (Nat.succ n) (Nat.succ k) =
-        q ^ Nat.succ k * gaussianBinom q n (Nat.succ k) +
-        gaussianBinom q n k
-  | 0, 0, _ => by simp [gaussianBinom]
+      gBx q (Nat.succ n) (Nat.succ k) =
+        q ^ Nat.succ k * gBx q n (Nat.succ k) +
+        gBx q n k
+  | 0, 0, _ => by simp [gBx]
   | 0, Nat.succ k, hk => by omega
   | Nat.succ n, k, hk => by
       rcases Nat.eq_or_lt_of_le hk with rfl | hklt
-      · simp [gaussianBinom]
+      · simp [gBx]
       · have hkn : k ≤ n := by omega
         cases k with
         | zero =>
             calc
-              gaussianBinom q (Nat.succ (Nat.succ n)) 1 =
-                  gaussianBinom q (Nat.succ n) 1 + q ^ Nat.succ n := by
-                simp [gaussianBinom]
-              _ = (q * gaussianBinom q n 1 + 1) + q ^ Nat.succ n := by
+              gBx q (Nat.succ (Nat.succ n)) 1 =
+                  gBx q (Nat.succ n) 1 + q ^ Nat.succ n := by
+                simp [gBx]
+              _ = (q * gBx q n 1 + 1) + q ^ Nat.succ n := by
                 rw [gaussianBinom_pascal_alt q n 0 (by omega)]
                 simp
-              _ = q * (gaussianBinom q n 1 + q ^ n) + 1 := by
+              _ = q * (gBx q n 1 + q ^ n) + 1 := by
                 rw [pow_succ]
                 ring
-              _ = q ^ 1 * gaussianBinom q (Nat.succ n) 1 +
-                  gaussianBinom q (Nat.succ n) 0 := by
-                simp [gaussianBinom]
+              _ = q ^ 1 * gBx q (Nat.succ n) 1 +
+                  gBx q (Nat.succ n) 0 := by
+                simp [gBx]
         | succ j =>
             have hjn : j ≤ n := by omega
             have hsjn : Nat.succ j ≤ n := by omega
@@ -487,34 +409,34 @@ lemma gaussianBinom_pascal_alt (q : R) :
               congr 1
               omega
             calc
-              gaussianBinom q (Nat.succ (Nat.succ n)) (Nat.succ (Nat.succ j)) =
-                  gaussianBinom q (Nat.succ n) (Nat.succ (Nat.succ j)) +
-                    q ^ (n - j) * gaussianBinom q (Nat.succ n) (Nat.succ j) := by
-                simp [gaussianBinom, Nat.succ_sub_succ_eq_sub]
+              gBx q (Nat.succ (Nat.succ n)) (Nat.succ (Nat.succ j)) =
+                  gBx q (Nat.succ n) (Nat.succ (Nat.succ j)) +
+                    q ^ (n - j) * gBx q (Nat.succ n) (Nat.succ j) := by
+                simp [gBx, Nat.succ_sub_succ_eq_sub]
               _ =
                   (q ^ Nat.succ (Nat.succ j) *
-                      gaussianBinom q n (Nat.succ (Nat.succ j)) +
-                    gaussianBinom q n (Nat.succ j)) +
+                      gBx q n (Nat.succ (Nat.succ j)) +
+                    gBx q n (Nat.succ j)) +
                     q ^ (n - j) *
-                      (q ^ Nat.succ j * gaussianBinom q n (Nat.succ j) +
-                        gaussianBinom q n j) := by
+                      (q ^ Nat.succ j * gBx q n (Nat.succ j) +
+                        gBx q n j) := by
                 rw [gaussianBinom_pascal_alt q n (Nat.succ j) hsjn]
                 rw [gaussianBinom_pascal_alt q n j hjn]
               _ =
                   q ^ Nat.succ (Nat.succ j) *
-                    (gaussianBinom q n (Nat.succ (Nat.succ j)) +
-                      q ^ (n - Nat.succ j) * gaussianBinom q n (Nat.succ j)) +
-                    (gaussianBinom q n (Nat.succ j) +
-                  q ^ (n - j) * gaussianBinom q n j) := by
+                    (gBx q n (Nat.succ (Nat.succ j)) +
+                      q ^ (n - Nat.succ j) * gBx q n (Nat.succ j)) +
+                    (gBx q n (Nat.succ j) +
+                  q ^ (n - j) * gBx q n j) := by
                 repeat rw [mul_add]
                 repeat rw [← mul_assoc]
                 rw [hpow_left, hpow_right]
                 ring
               _ =
                   q ^ Nat.succ (Nat.succ j) *
-                      gaussianBinom q (Nat.succ n) (Nat.succ (Nat.succ j)) +
-                    gaussianBinom q (Nat.succ n) (Nat.succ j) := by
-                simp [gaussianBinom]
+                      gBx q (Nat.succ n) (Nat.succ (Nat.succ j)) +
+                    gBx q (Nat.succ n) (Nat.succ j) := by
+                simp [gBx]
 
 lemma qBinomialTerm_zero (q x : R) (n : Nat) :
     qBinomialTerm q x n 0 = 1 := by
@@ -522,19 +444,19 @@ lemma qBinomialTerm_zero (q x : R) (n : Nat) :
 
 lemma qBinomialTerm_succ_row_succ (q x : R) (n k : Nat) :
     qBinomialTerm q x (Nat.succ n) (Nat.succ k) =
-      gaussianBinom q n (Nat.succ k) * q ^ ((Nat.succ k) * k / 2) * x ^ Nat.succ k +
-        (q ^ (n - k) * gaussianBinom q n k) * q ^ ((Nat.succ k) * k / 2) *
+      gBx q n (Nat.succ k) * q ^ ((Nat.succ k) * k / 2) * x ^ Nat.succ k +
+        (q ^ (n - k) * gBx q n k) * q ^ ((Nat.succ k) * k / 2) *
           x ^ Nat.succ k := by
-  simp [qBinomialTerm, gaussianBinom, Nat.succ_eq_add_one]
+  simp [qBinomialTerm, gBx, Nat.succ_eq_add_one]
   ring
 
 lemma qBinomialTerm_succ_eq_shift_part (q x : R) (n k : Nat) :
-    gaussianBinom q n (Nat.succ k) * q ^ ((Nat.succ k) * k / 2) * x ^ Nat.succ k =
+    gBx q n (Nat.succ k) * q ^ ((Nat.succ k) * k / 2) * x ^ Nat.succ k =
       qBinomialTerm q x n (Nat.succ k) := by
   simp [qBinomialTerm]
 
 lemma qBinomialTerm_mul_part (q x : R) (n k : Nat) (hk : k ≤ n) :
-    (q ^ (n - k) * gaussianBinom q n k) * q ^ ((Nat.succ k) * k / 2) * x ^ Nat.succ k =
+    (q ^ (n - k) * gBx q n k) * q ^ ((Nat.succ k) * k / 2) * x ^ Nat.succ k =
       qBinomialTerm q x n k * (x * q ^ n) := by
   have htri : (Nat.succ k) * k / 2 = k * (k - 1) / 2 + k := by
     simpa [Nat.succ_eq_add_one] using Nat.triangle_succ k
@@ -542,12 +464,12 @@ lemma qBinomialTerm_mul_part (q x : R) (n k : Nat) (hk : k ≤ n) :
   rw [pow_add]
   have hn : n - k + k = n := Nat.sub_add_cancel hk
   calc
-    q ^ (n - k) * gaussianBinom q n k * (q ^ (k * (k - 1) / 2) * q ^ k) *
+    q ^ (n - k) * gBx q n k * (q ^ (k * (k - 1) / 2) * q ^ k) *
           (x ^ k * x) =
-        gaussianBinom q n k * q ^ (k * (k - 1) / 2) * x ^ k *
+        gBx q n k * q ^ (k * (k - 1) / 2) * x ^ k *
           (x * (q ^ (n - k) * q ^ k)) := by
       ring
-    _ = gaussianBinom q n k * q ^ (k * (k - 1) / 2) * x ^ k * (x * q ^ n) := by
+    _ = gBx q n k * q ^ (k * (k - 1) / 2) * x ^ k * (x * q ^ n) := by
       rw [← pow_add, hn]
 
 lemma qBinomialRHS_eq_one_add_shift (q x : R) :
@@ -569,7 +491,7 @@ lemma qBinomialRHS_succ_eq_one_add_shift (q x : R) (n : Nat) :
 lemma natSum_shift_qBinomialTerm_eq_tail (q x : R) (n : Nat) :
     natSum (fun k => qBinomialTerm q x n (Nat.succ k)) n =
       natSum (fun k =>
-        gaussianBinom q n (Nat.succ k) * q ^ ((Nat.succ k) * k / 2) * x ^ Nat.succ k) n := by
+        gBx q n (Nat.succ k) * q ^ ((Nat.succ k) * k / 2) * x ^ Nat.succ k) n := by
   exact natSum_congr_le n (fun k _ => by rw [qBinomialTerm_succ_eq_shift_part])
 
 lemma qBinomialRHS_succ (q x : R) (n : Nat) :
@@ -602,7 +524,7 @@ section CommRing
 variable {R : Type*} [CommRing R]
 
 lemma qPochhammer_eq_pred_mul (q : R) {n : Nat} (hn : 0 < n) :
-    qPochhammer q n = qPochhammer q (n - 1) * (1 - q ^ n) := by
+    qPx q n = qPx q (n - 1) * (1 - q ^ n) := by
   cases n with
   | zero => omega
   | succ n =>
@@ -610,8 +532,8 @@ lemma qPochhammer_eq_pred_mul (q : R) {n : Nat} (hn : 0 < n) :
 
 theorem gaussianBinom_mul_qPochhammer_eq (q : R) :
     ∀ n m, m ≤ n →
-      gaussianBinom q n m * qPochhammer q m * qPochhammer q (n - m) =
-        qPochhammer q n
+      gBx q n m * qPx q m * qPx q (n - m) =
+        qPx q n
   | 0, m, hm => by
       have : m = 0 := by omega
       subst m
@@ -629,8 +551,8 @@ theorem gaussianBinom_mul_qPochhammer_eq (q : R) :
         have hsub_succ : Nat.succ n - Nat.succ k = n - k := by omega
         have hsub_pred : n - Nat.succ k = n - k - 1 := by omega
         have hpoch_tail :
-            qPochhammer q (n - k) =
-              qPochhammer q (n - Nat.succ k) * (1 - q ^ (n - k)) := by
+            qPx q (n - k) =
+              qPx q (n - Nat.succ k) * (1 - q ^ (n - k)) := by
           rw [qPochhammer_eq_pred_mul q (n := n - k) (by omega)]
           rw [hsub_pred]
         have hpow :
@@ -638,31 +560,31 @@ theorem gaussianBinom_mul_qPochhammer_eq (q : R) :
           rw [← pow_add]
           congr 1
           omega
-        simp only [gaussianBinom, hsub_succ, qPochhammer_succ]
+        simp only [gBx, hsub_succ, qPochhammer_succ]
         rw [hpoch_tail]
         calc
-          (gaussianBinom q n (Nat.succ k) + q ^ (n - k) * gaussianBinom q n k) *
-                (qPochhammer q k * (1 - q ^ Nat.succ k)) *
-                (qPochhammer q (n - Nat.succ k) * (1 - q ^ (n - k))) =
-              (gaussianBinom q n (Nat.succ k) * qPochhammer q (Nat.succ k) *
-                    qPochhammer q (n - Nat.succ k)) * (1 - q ^ (n - k)) +
+          (gBx q n (Nat.succ k) + q ^ (n - k) * gBx q n k) *
+                (qPx q k * (1 - q ^ Nat.succ k)) *
+                (qPx q (n - Nat.succ k) * (1 - q ^ (n - k))) =
+              (gBx q n (Nat.succ k) * qPx q (Nat.succ k) *
+                    qPx q (n - Nat.succ k)) * (1 - q ^ (n - k)) +
                 q ^ (n - k) *
-                  (gaussianBinom q n k * qPochhammer q k * qPochhammer q (n - k)) *
+                  (gBx q n k * qPx q k * qPx q (n - k)) *
                   (1 - q ^ Nat.succ k) := by
             rw [qPochhammer_succ, hpoch_tail]
             ring
-          _ = qPochhammer q n * (1 - q ^ (n - k)) +
-                q ^ (n - k) * qPochhammer q n * (1 - q ^ Nat.succ k) := by
+          _ = qPx q n * (1 - q ^ (n - k)) +
+                q ^ (n - k) * qPx q n * (1 - q ^ Nat.succ k) := by
             rw [hleft, hright]
-          _ = qPochhammer q n * (1 - q ^ Nat.succ n) := by
+          _ = qPx q n * (1 - q ^ Nat.succ n) := by
             calc
-              qPochhammer q n * (1 - q ^ (n - k)) +
-                    q ^ (n - k) * qPochhammer q n * (1 - q ^ Nat.succ k) =
-                  qPochhammer q n * (1 - q ^ (n - k) * q ^ Nat.succ k) := by
+              qPx q n * (1 - q ^ (n - k)) +
+                    q ^ (n - k) * qPx q n * (1 - q ^ Nat.succ k) =
+                  qPx q n * (1 - q ^ (n - k) * q ^ Nat.succ k) := by
                 ring
-              _ = qPochhammer q n * (1 - q ^ Nat.succ n) := by
+              _ = qPx q n * (1 - q ^ Nat.succ n) := by
                 rw [hpow]
-          _ = qPochhammer q (Nat.succ n) := by
+          _ = qPx q (Nat.succ n) := by
             rw [qPochhammer_succ]
 
 theorem qPoch_add (q a : R) (m n : Nat) :
@@ -690,13 +612,13 @@ lemma qBinomialLHS_neg_eq_qPoch (q z : R) :
 
 theorem qBinomialTheorem_chanForm (q z : R) (n : Nat) :
     qPoch z q n =
-      natSum (fun k => gaussianBinom q n k * q ^ (k * (k - 1) / 2) * (-1 : R) ^ k * z ^ k) n := by
+      natSum (fun k => gBx q n k * q ^ (k * (k - 1) / 2) * (-1 : R) ^ k * z ^ k) n := by
   have h := finiteQBinomialTheorem q (-z) n
   rw [qBinomialLHS_neg_eq_qPoch q z n] at h
   calc
     qPoch z q n = qBinomialRHS q (-z) n := h
     _ = natSum
-        (fun k => gaussianBinom q n k * q ^ (k * (k - 1) / 2) * (-1 : R) ^ k * z ^ k) n := by
+        (fun k => gBx q n k * q ^ (k * (k - 1) / 2) * (-1 : R) ^ k * z ^ k) n := by
       unfold qBinomialRHS qBinomialTerm
       exact natSum_congr_le n (fun k _ => by
         rw [show (-z) ^ k = (-1 : R) ^ k * z ^ k by
@@ -712,9 +634,9 @@ open Filter
 open scoped Topology
 
 noncomputable def gaussianWeightedPairTerm (q z : ℂ) (N r : ℕ) : ℂ :=
-  gaussianBinom (q ^ 2) (2 * N) (N - (r + 1)) *
+  gBx (q ^ 2) (2 * N) (N - (r + 1)) *
       z ^ (-(((r + 1 : ℕ) : ℤ))) * q ^ ((-(((r + 1 : ℕ) : ℤ))) ^ 2) +
-    gaussianBinom (q ^ 2) (2 * N) (N + (r + 1)) *
+    gBx (q ^ 2) (2 * N) (N + (r + 1)) *
       z ^ (((r + 1 : ℕ) : ℤ)) * q ^ ((((r + 1 : ℕ) : ℤ)) ^ 2)
 
 noncomputable def gaussianWeightedPairPartial (q z : ℂ) (N M : ℕ) : ℂ :=
@@ -723,22 +645,6 @@ noncomputable def gaussianWeightedPairPartial (q z : ℂ) (N M : ℕ) : ℂ :=
 @[simp] theorem gaussianWeightedPairPartial_zero (q z : ℂ) (N : ℕ) :
     gaussianWeightedPairPartial q z N 0 = 0 := by
   simp [gaussianWeightedPairPartial]
-
-noncomputable def gaussianWeightedPairTail (q z : ℂ) (N M K : ℕ) : ℂ :=
-  ∑ r ∈ Finset.Ico M K, gaussianWeightedPairTerm q z N r
-
-noncomputable def gaussianWeightedTailSummand (q z : ℂ) (N M k : ℕ) : ℂ :=
-  if M + k < N then
-    qPoch (q ^ 2) (q ^ 2) N * gaussianWeightedPairTerm q z N (M + k)
-  else
-    0
-
-noncomputable def gaussianWeightedSymmetricPartial (q z : ℂ) (N M : ℕ) : ℂ :=
-  gaussianBinom (q ^ 2) (2 * N) N + gaussianWeightedPairPartial q z N M
-
-noncomputable def gaussianWeightedLaurentSummand (q z : ℂ) (N k : ℕ) : ℂ :=
-  gaussianBinom (q ^ 2) (2 * N) k * z ^ ((k : Int) - (N : Int)) *
-    q ^ (((k : Int) - (N : Int)) ^ 2)
 
 end ComplexLimits
 
@@ -751,7 +657,7 @@ variable {R : Type*} [Field R]
 
 def finiteJTPSummand (q z : R) (n k : Nat) : R :=
   let l : Int := (k : Int) - (n : Int)
-  gaussianBinom q (2 * n) k *
+  gBx q (2 * n) k *
     q ^ ((l * (l - 1) / 2).toNat) *
     (-z) ^ l
 
@@ -759,8 +665,8 @@ def finiteJTPRHS (q z : R) (n : Nat) : R :=
   natSum (fun k => finiteJTPSummand q z n k) (2 * n)
 
 lemma triangular_succ_add (n : Nat) :
-    triangular (Nat.succ n) = triangular n + Nat.succ n := by
-  simpa [triangular, Nat.succ_eq_add_one, Nat.mul_comm, Nat.mul_left_comm,
+    tRx (Nat.succ n) = tRx n + Nat.succ n := by
+  simpa [tRx, Nat.succ_eq_add_one, Nat.mul_comm, Nat.mul_left_comm,
     Nat.mul_assoc] using Nat.triangle_succ (Nat.succ n)
 
 lemma qPoch_succ_front (a q : R) (n : Nat) :
@@ -778,9 +684,9 @@ lemma one_sub_div_qpow_succ (q z : R) (hz : z ≠ 0) (hq : q ≠ 0) (n : Nat) :
 lemma qPoch_substitute_div_qpow (q z : R) (hz : z ≠ 0) (hq : q ≠ 0) :
     ∀ n : Nat,
       qPoch (z / q ^ n) q n =
-        (-z) ^ n * (q ^ triangular n)⁻¹ * qPoch (z⁻¹ * q) q n
+        (-z) ^ n * (q ^ tRx n)⁻¹ * qPoch (z⁻¹ * q) q n
   | 0 => by
-      simp [triangular]
+      simp [tRx]
   | Nat.succ n => by
       have hqpow : q ^ n ≠ 0 := pow_ne_zero _ hq
       have hqpow_succ : q ^ Nat.succ n ≠ 0 := pow_ne_zero _ hq
@@ -798,9 +704,9 @@ lemma qPoch_substitute_div_qpow (q z : R) (hz : z ≠ 0) (hq : q ≠ 0) :
               qPoch (z / q ^ n) q n := by
               rw [one_sub_div_qpow_succ q z hz hq n]
         _ = ((-z) * (q ^ Nat.succ n)⁻¹ * (1 - z⁻¹ * q ^ Nat.succ n)) *
-              ((-z) ^ n * (q ^ triangular n)⁻¹ * qPoch (z⁻¹ * q) q n) := by
+              ((-z) ^ n * (q ^ tRx n)⁻¹ * qPoch (z⁻¹ * q) q n) := by
               rw [qPoch_substitute_div_qpow q z hz hq n]
-        _ = (-z) ^ Nat.succ n * (q ^ triangular (Nat.succ n))⁻¹ *
+        _ = (-z) ^ Nat.succ n * (q ^ tRx (Nat.succ n))⁻¹ *
               qPoch (z⁻¹ * q) q (Nat.succ n) := by
               rw [qPoch_succ, triangular_succ_add]
               rw [pow_add]
@@ -811,7 +717,7 @@ lemma qPoch_substitute_div_qpow (q z : R) (hz : z ≠ 0) (hq : q ≠ 0) :
 lemma qPoch_substitute_div_qpow_two_mul (q z : R) (hz : z ≠ 0) (hq : q ≠ 0)
     (n : Nat) :
     qPoch (z / q ^ n) q (2 * n) =
-      (-z) ^ n * (q ^ triangular n)⁻¹ *
+      (-z) ^ n * (q ^ tRx n)⁻¹ *
         (qPoch (z⁻¹ * q) q n * qPoch z q n) := by
   have hsplit := qPoch_split q (z / q ^ n) (2 * n) n (by omega)
   have hqpow : q ^ n ≠ 0 := pow_ne_zero _ hq
@@ -825,16 +731,16 @@ lemma qPoch_substitute_div_qpow_two_mul (q z : R) (hz : z ≠ 0) (hq : q ≠ 0)
           congr 1
           congr 1
           omega
-    _ = (-z) ^ n * (q ^ triangular n)⁻¹ *
+    _ = (-z) ^ n * (q ^ tRx n)⁻¹ *
           (qPoch (z⁻¹ * q) q n * qPoch z q n) := by
           rw [qPoch_substitute_div_qpow q z hz hq n]
           ring
 
 theorem qPoch_reflection_two_mul_shifted (q z : R) (hq : q ≠ 0) (hz : z ≠ 0)
     (n : Nat) :
-    qPoch (z / q ^ n) q (2 * n) * q ^ triangular n =
+    qPoch (z / q ^ n) q (2 * n) * q ^ tRx n =
       (-z) ^ n * qPoch (z⁻¹ * q) q n * qPoch z q n := by
-  have hqtri : q ^ triangular n ≠ 0 := pow_ne_zero _ hq
+  have hqtri : q ^ tRx n ≠ 0 := pow_ne_zero _ hq
   rw [qPoch_substitute_div_qpow_two_mul q z hz hq n]
   field_simp [hqtri]
 
@@ -856,7 +762,7 @@ private lemma int_two_dvd_mul_pred (l : Int) : (2 : Int) ∣ l * (l - 1) := by
 
 private lemma finiteJTP_exponent_shift (n k : Nat) :
     ((((k : Int) - (n : Int)) * (((k : Int) - (n : Int)) - 1) / 2).toNat) + n * k =
-      k * (k - 1) / 2 + triangular n := by
+      k * (k - 1) / 2 + tRx n := by
   set l : Int := (k : Int) - (n : Int)
   have hl_nn : 0 ≤ l * (l - 1) / 2 := int_l_mul_l_sub_one_div_two_nonneg l
   apply Nat.cast_injective (R := Rat)
@@ -880,10 +786,10 @@ private lemma finiteJTP_exponent_shift (n k : Nat) :
     rw [← Nat.choose_two_right k]
     rw [Nat.cast_choose_two Rat k]
   have htri_cast :
-      ((triangular n : Nat) : Rat) = (n : Rat) * ((n : Rat) + 1) / 2 := by
-    rw [show triangular n = Nat.choose (n + 1) 2 by
+      ((tRx n : Nat) : Rat) = (n : Rat) * ((n : Rat) + 1) / 2 := by
+    rw [show tRx n = Nat.choose (n + 1) 2 by
       rw [Nat.choose_two_right]
-      simp [triangular, Nat.mul_comm]]
+      simp [tRx, Nat.mul_comm]]
     rw [Nat.cast_choose_two Rat (n + 1)]
     push_cast
     ring
@@ -895,13 +801,13 @@ private lemma finiteJTP_exponent_shift (n k : Nat) :
 
 private lemma summand_shift (q z : R) (hz : z ≠ 0) (hq : q ≠ 0) (n k : Nat) :
     (-z) ^ n * finiteJTPSummand q z n k =
-      gaussianBinom q (2 * n) k * q ^ (k * (k - 1) / 2) * (-1) ^ k *
-        (z / q ^ n) ^ k * q ^ (triangular n) := by
+      gBx q (2 * n) k * q ^ (k * (k - 1) / 2) * (-1) ^ k *
+        (z / q ^ n) ^ k * q ^ (tRx n) := by
   simp only [finiteJTPSummand]
   set l : Int := (k : Int) - (n : Int)
   have hqn : q ^ n ≠ 0 := pow_ne_zero _ hq
   have hqnk : q ^ (n * k) ≠ 0 := pow_ne_zero _ hq
-  have hqtri : q ^ (triangular n) ≠ 0 := pow_ne_zero _ hq
+  have hqtri : q ^ (tRx n) ≠ 0 := pow_ne_zero _ hq
 
   have hzpow : (-z) ^ n * (-z) ^ l = (-z) ^ k := neg_z_zpow_shift z hz n k
 
@@ -916,39 +822,39 @@ private lemma summand_shift (q z : R) (hz : z ≠ 0) (hq : q ≠ 0) (n k : Nat) 
   rw [hdiv_k]
   field_simp [hqn, hqnk, hqtri]
   calc
-    (-z) ^ n * gaussianBinom q (2 * n) k * q ^ (l * (l - 1) / 2).toNat *
+    (-z) ^ n * gBx q (2 * n) k * q ^ (l * (l - 1) / 2).toNat *
           (-z) ^ l * q ^ (n * k)
-        = gaussianBinom q (2 * n) k * ((-1 : R) ^ k * z ^ k) *
+        = gBx q (2 * n) k * ((-1 : R) ^ k * z ^ k) *
             (q ^ (l * (l - 1) / 2).toNat * q ^ (n * k)) := by
-          rw [show (-z) ^ n * gaussianBinom q (2 * n) k *
+          rw [show (-z) ^ n * gBx q (2 * n) k *
               q ^ (l * (l - 1) / 2).toNat * (-z) ^ l * q ^ (n * k) =
-              gaussianBinom q (2 * n) k * q ^ (l * (l - 1) / 2).toNat *
+              gBx q (2 * n) k * q ^ (l * (l - 1) / 2).toNat *
                 ((-z) ^ n * (-z) ^ l) * q ^ (n * k) by ring]
           rw [hzpow, hneg_z_k]
           ring
-    _ = gaussianBinom q (2 * n) k * ((-1 : R) ^ k * z ^ k) *
+    _ = gBx q (2 * n) k * ((-1 : R) ^ k * z ^ k) *
             q ^ ((l * (l - 1) / 2).toNat + n * k) := by
           rw [pow_add]
-    _ = gaussianBinom q (2 * n) k * ((-1 : R) ^ k * z ^ k) *
-            q ^ (k * (k - 1) / 2 + triangular n) := by
+    _ = gBx q (2 * n) k * ((-1 : R) ^ k * z ^ k) *
+            q ^ (k * (k - 1) / 2 + tRx n) := by
           rw [show (l * (l - 1) / 2).toNat + n * k =
-            k * (k - 1) / 2 + triangular n from by simpa [l] using hexp]
-    _ = gaussianBinom q (2 * n) k * q ^ (k * (k - 1) / 2) *
-          (-1 : R) ^ k * z ^ k * q ^ triangular n := by
+            k * (k - 1) / 2 + tRx n from by simpa [l] using hexp]
+    _ = gBx q (2 * n) k * q ^ (k * (k - 1) / 2) *
+          (-1 : R) ^ k * z ^ k * q ^ tRx n := by
           rw [pow_add]
           ring
 
 private lemma finiteJTPRHS_mul_neg_z_pow (q z : R) (hz : z ≠ 0) (hq : q ≠ 0) (n : Nat) :
     (-z) ^ n * finiteJTPRHS q z n =
-      qPoch (z / q ^ n) q (2 * n) * q ^ (triangular n) := by
+      qPoch (z / q ^ n) q (2 * n) * q ^ (tRx n) := by
   rw [qBinomialTheorem_chanForm q (z / q ^ n) (2 * n)]
   simp only [finiteJTPRHS]
 
   rw [← natSum_mul_left ((-z) ^ n)
     (fun k => finiteJTPSummand q z n k) (2 * n)]
   rw [← natSum_mul_right
-    (fun k => gaussianBinom q (2 * n) k * q ^ (k * (k - 1) / 2) *
-      (-1) ^ k * (z / q ^ n) ^ k) (q ^ triangular n) (2 * n)]
+    (fun k => gBx q (2 * n) k * q ^ (k * (k - 1) / 2) *
+      (-1) ^ k * (z / q ^ n) ^ k) (q ^ tRx n) (2 * n)]
   exact natSum_congr_le (2 * n) fun k _ => summand_shift q z hz hq n k
 
 theorem finite_jacobi_triple_product (q z : R) (hz : z ≠ 0) (hq : q ≠ 0) (n : Nat) :
@@ -986,7 +892,7 @@ section Field
 variable {R : Type*} [Field R]
 
 noncomputable def EFinite (q : R) (a N : Nat) : R :=
-  ∑ j ∈ Finset.range (N + 1), q ^ (j ^ 2 + a * j) * gaussianBinom q (N - j) j
+  ∑ j ∈ Finset.range (N + 1), q ^ (j ^ 2 + a * j) * gBx q (N - j) j
 
 @[simp] theorem EFinite_zero (q : R) (a : Nat) :
     EFinite q a 0 = 1 := by
@@ -994,13 +900,13 @@ noncomputable def EFinite (q : R) (a N : Nat) : R :=
 
 @[simp] theorem EFinite_one (q : R) (a : Nat) :
     EFinite q a 1 = 1 := by
-  simp [EFinite, Finset.sum_range_succ, gaussianBinom]
+  simp [EFinite, Finset.sum_range_succ, gBx]
 
 private theorem EFinite_termB_eq (q : R) (a N j : Nat) :
     q ^ ((j + 1) ^ 2 + a * (j + 1) + ((N - j) - j)) *
-        gaussianBinom q (N - j) j =
+        gBx q (N - j) j =
       q ^ (N + a + 1) *
-        (q ^ (j ^ 2 + a * j) * gaussianBinom q (N - j) j) := by
+        (q ^ (j ^ 2 + a * j) * gBx q (N - j) j) := by
   by_cases h2j : 2 * j ≤ N
   · have hsub : (N - j) - j = N - 2 * j := by omega
     have hexp :
@@ -1017,17 +923,17 @@ private theorem EFinite_termB_eq (q : R) (a N j : Nat) :
 
 private theorem EFinite_pascal_term (q : R) (a N j : Nat) (hj : j ≤ N) :
     q ^ ((j + 1) ^ 2 + a * (j + 1)) *
-        gaussianBinom q (N + 1 - j) (j + 1) =
+        gBx q (N + 1 - j) (j + 1) =
       q ^ ((j + 1) ^ 2 + a * (j + 1)) *
-          gaussianBinom q (N - j) (j + 1) +
+          gBx q (N - j) (j + 1) +
         q ^ (N + a + 1) *
-          (q ^ (j ^ 2 + a * j) * gaussianBinom q (N - j) j) := by
+          (q ^ (j ^ 2 + a * j) * gBx q (N - j) j) := by
   have hN :
       N + 1 - j = (N - j) + 1 := by omega
   rw [hN]
   show q ^ ((j + 1) ^ 2 + a * (j + 1)) *
-        (gaussianBinom q (N - j) (j + 1) +
-          q ^ ((N - j) - j) * gaussianBinom q (N - j) j) = _
+        (gBx q (N - j) (j + 1) +
+          q ^ ((N - j) - j) * gBx q (N - j) j) = _
   rw [mul_add]
   congr 1
   rw [← mul_assoc, ← pow_add]
@@ -1041,7 +947,7 @@ theorem EFinite_recurrence (q : R) (a N : Nat) :
   rw [Finset.sum_range_succ]
   have h_last_zero :
       q ^ ((N + 1 + 1) ^ 2 + a * (N + 1 + 1)) *
-          gaussianBinom q (N + 2 - (N + 1 + 1)) (N + 1 + 1) = 0 := by
+          gBx q (N + 2 - (N + 1 + 1)) (N + 1 + 1) = 0 := by
     have htop : N + 2 - (N + 1 + 1) = 0 := by omega
     rw [htop]
     rw [PartI.Ch03.gaussianBinom_eq_zero_of_lt q
@@ -1051,13 +957,13 @@ theorem EFinite_recurrence (q : R) (a N : Nat) :
   have h_sum_eq :
       ∑ j ∈ Finset.range (N + 1),
           q ^ ((j + 1) ^ 2 + a * (j + 1)) *
-            gaussianBinom q (N + 2 - (j + 1)) (j + 1) =
+            gBx q (N + 2 - (j + 1)) (j + 1) =
         (∑ j ∈ Finset.range (N + 1),
           q ^ ((j + 1) ^ 2 + a * (j + 1)) *
-            gaussianBinom q (N - j) (j + 1)) +
+            gBx q (N - j) (j + 1)) +
           q ^ (N + a + 1) *
             (∑ j ∈ Finset.range (N + 1),
-              q ^ (j ^ 2 + a * j) * gaussianBinom q (N - j) j) := by
+              q ^ (j ^ 2 + a * j) * gBx q (N - j) j) := by
     rw [Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j hj => ?_
     have hjN : j ≤ N := by
@@ -1071,10 +977,10 @@ theorem EFinite_recurrence (q : R) (a N : Nat) :
       EFinite q a (N + 1) =
         1 + ∑ j ∈ Finset.range (N + 1),
           q ^ ((j + 1) ^ 2 + a * (j + 1)) *
-            gaussianBinom q (N - j) (j + 1) := by
+            gBx q (N - j) (j + 1) := by
     rw [EFinite, Finset.sum_range_succ']
     have h0 :
-        q ^ ((0 : Nat) ^ 2 + a * 0) * gaussianBinom q (N + 1 - 0) 0 = 1 := by
+        q ^ ((0 : Nat) ^ 2 + a * 0) * gBx q (N + 1 - 0) 0 = 1 := by
       simp
     rw [h0, add_comm]
     congr 1
@@ -1087,67 +993,67 @@ theorem EFinite_recurrence (q : R) (a N : Nat) :
   have h_E_N :
       EFinite q a N =
         ∑ j ∈ Finset.range (N + 1),
-          q ^ (j ^ 2 + a * j) * gaussianBinom q (N - j) j := rfl
+          q ^ (j ^ 2 + a * j) * gBx q (N - j) j := rfl
   rw [h_E_succ, h_E_N]
   ring
 
-def DFiniteExponent (a : Nat) (j : Int) : Int :=
+def dEx (a : Nat) (j : Int) : Int :=
   (j * (5 * j + 1)) / 2 - 2 * (a : Int) * j
 
-def DFiniteLower (a N : Nat) (j : Int) : Int :=
+def dLx (a N : Nat) (j : Int) : Int :=
   ((N : Int) + 3 * (a : Int) - 5 * j) / 2
 
-noncomputable def gaussianBinomIntLower (q : R) (top : Nat) (k : Int) : R :=
-  if 0 ≤ k then gaussianBinom q top k.toNat else 0
+noncomputable def gIx (q : R) (top : Nat) (k : Int) : R :=
+  if 0 ≤ k then gBx q top k.toNat else 0
 
 def DFiniteBound (a N : Nat) : Nat :=
   N + 3 * a + 2
 
 noncomputable def DFiniteTerm (q : R) (a N : Nat) (j : Int) : R :=
-  (-1 : R) ^ j * q ^ DFiniteExponent a j *
-    gaussianBinomIntLower q (N + a) (DFiniteLower a N j)
+  (-1 : R) ^ j * q ^ dEx a j *
+    gIx q (N + a) (dLx a N j)
 
 noncomputable def DFinite (q : R) (a N : Nat) : R :=
-  bilateralSum (DFiniteTerm q a N) (DFiniteBound a N)
+  bSx (DFiniteTerm q a N) (DFiniteBound a N)
 
 @[simp] theorem DFinite_zero_zero (q : R) :
     DFinite q 0 0 = 1 := by
-  simp [DFinite, DFiniteTerm, DFiniteBound, DFiniteExponent, DFiniteLower,
-    gaussianBinomIntLower, bilateralSum]
+  simp [DFinite, DFiniteTerm, DFiniteBound, dEx, dLx,
+    gIx, bSx]
 
 @[simp] theorem DFinite_zero_one (q : R) :
     DFinite q 0 1 = 1 := by
-  simp [DFinite, DFiniteTerm, DFiniteBound, DFiniteExponent, DFiniteLower,
-    gaussianBinomIntLower, bilateralSum]
+  simp [DFinite, DFiniteTerm, DFiniteBound, dEx, dLx,
+    gIx, bSx]
 
 @[simp] theorem DFinite_one_zero (q : R) :
     DFinite q 1 0 = 1 := by
-  simp [DFinite, DFiniteTerm, DFiniteBound, DFiniteExponent, DFiniteLower,
-    gaussianBinomIntLower, bilateralSum]
+  simp [DFinite, DFiniteTerm, DFiniteBound, dEx, dLx,
+    gIx, bSx]
 
 @[simp] theorem DFinite_one_one (q : R) :
     DFinite q 1 1 = 1 := by
-  simp [DFinite, DFiniteTerm, DFiniteBound, DFiniteExponent, DFiniteLower,
-    gaussianBinomIntLower, bilateralSum]
+  simp [DFinite, DFiniteTerm, DFiniteBound, dEx, dLx,
+    gIx, bSx]
 
 @[simp] theorem DFinite_zero_two (q : R) :
     DFinite q 0 2 = 1 + q := by
-  simp [DFinite, DFiniteTerm, DFiniteBound, DFiniteExponent, DFiniteLower,
-    gaussianBinomIntLower, bilateralSum, gaussianBinom]
+  simp [DFinite, DFiniteTerm, DFiniteBound, dEx, dLx,
+    gIx, bSx, gBx]
 
 @[simp] theorem DFinite_one_two (q : R) :
     DFinite q 1 2 = 1 + q ^ 2 := by
-  simp [DFinite, DFiniteTerm, DFiniteBound, DFiniteExponent, DFiniteLower,
-    gaussianBinomIntLower, bilateralSum, gaussianBinom]
+  simp [DFinite, DFiniteTerm, DFiniteBound, dEx, dLx,
+    gIx, bSx, gBx]
   ring
 
 @[simp] private theorem gaussianBinomIntLower_neg (q : R) (top : Nat) (k : Int)
-    (hk : k < 0) : gaussianBinomIntLower q top k = 0 := by
-  simp [gaussianBinomIntLower, not_le.mpr hk]
+    (hk : k < 0) : gIx q top k = 0 := by
+  simp [gIx, not_le.mpr hk]
 
 @[simp] private theorem gaussianBinomIntLower_gt (q : R) (top : Nat) (k : Int)
-    (hk : (top : Int) < k) : gaussianBinomIntLower q top k = 0 := by
-  unfold gaussianBinomIntLower
+    (hk : (top : Int) < k) : gIx q top k = 0 := by
+  unfold gIx
   by_cases hk0 : 0 ≤ k
   · rw [if_pos hk0]
     rw [PartI.Ch03.gaussianBinom_eq_zero_of_lt q]
@@ -1155,17 +1061,17 @@ noncomputable def DFinite (q : R) (a N : Nat) : R :=
   · rw [if_neg hk0]
 
 private theorem gaussianBinomIntLower_natCast (q : R) (top k : Nat) :
-    gaussianBinomIntLower q top (k : Int) = gaussianBinom q top k := by
-  simp [gaussianBinomIntLower]
+    gIx q top (k : Int) = gBx q top k := by
+  simp [gIx]
 
 private lemma gaussianBinomIntLower_zero_right (q : R) (top : Nat) :
-    gaussianBinomIntLower q top 0 = 1 := by
-  simp [gaussianBinomIntLower]
+    gIx q top 0 = 1 := by
+  simp [gIx]
 
 private theorem gaussianBinomIntLower_lower1 (q : R) (top : Nat) (k : Int) :
-    gaussianBinomIntLower q (top + 1) k =
-      gaussianBinomIntLower q top k +
-        q ^ ((top : Int) + 1 - k).toNat * gaussianBinomIntLower q top (k - 1) := by
+    gIx q (top + 1) k =
+      gIx q top k +
+        q ^ ((top : Int) + 1 - k).toNat * gIx q top (k - 1) := by
   rcases lt_trichotomy k 0 with hk | hk | hk
   · rw [gaussianBinomIntLower_neg q (top + 1) k hk,
       gaussianBinomIntLower_neg q top k hk,
@@ -1183,8 +1089,8 @@ private theorem gaussianBinomIntLower_lower1 (q : R) (top : Nat) (k : Int) :
       gaussianBinomIntLower_natCast, gaussianBinomIntLower_natCast,
       gaussianBinomIntLower_natCast]
     by_cases hltop : l + 1 ≤ top
-    · have hrec : gaussianBinom q (top + 1) (l + 1) =
-          gaussianBinom q top (l + 1) + q ^ (top - l) * gaussianBinom q top l := rfl
+    · have hrec : gBx q (top + 1) (l + 1) =
+          gBx q top (l + 1) + q ^ (top - l) * gBx q top l := rfl
       rw [hrec,
         show ((top : Int) + 1 - ((l + 1 : Nat) : Int)).toNat = top - l by
           push_cast; omega]
@@ -1200,9 +1106,9 @@ private theorem gaussianBinomIntLower_lower1 (q : R) (top : Nat) (k : Int) :
         ring
 
 private theorem gaussianBinomIntLower_upper1 (q : R) (top : Nat) (k : Int) :
-    gaussianBinomIntLower q (top + 1) k =
-      q ^ k.toNat * gaussianBinomIntLower q top k +
-        gaussianBinomIntLower q top (k - 1) := by
+    gIx q (top + 1) k =
+      q ^ k.toNat * gIx q top k +
+        gIx q top (k - 1) := by
   rcases lt_trichotomy k 0 with hk | hk | hk
   · rw [gaussianBinomIntLower_neg q (top + 1) k hk,
       gaussianBinomIntLower_neg q top k hk,
@@ -1232,10 +1138,10 @@ private theorem gaussianBinomIntLower_upper1 (q : R) (top : Nat) (k : Int) :
         ring
 
 private theorem gaussianBinomIntLower_even_residual (q : R) (top : Nat) (b : Int) :
-    gaussianBinomIntLower q (top + 2) (b + 1) -
-        gaussianBinomIntLower q (top + 1) b -
-        q ^ (top + 1) * gaussianBinomIntLower q top b =
-      q ^ (b + 1).toNat * gaussianBinomIntLower q top (b + 1) := by
+    gIx q (top + 2) (b + 1) -
+        gIx q (top + 1) b -
+        q ^ (top + 1) * gIx q top b =
+      q ^ (b + 1).toNat * gIx q top (b + 1) := by
   have htop2 : top + 1 + 1 = top + 2 := by omega
   have hup := gaussianBinomIntLower_upper1 q (top + 1) (b + 1)
   rw [htop2, show (b + 1 : Int) - 1 = b from by ring] at hup
@@ -1243,14 +1149,14 @@ private theorem gaussianBinomIntLower_even_residual (q : R) (top : Nat) (b : Int
   rw [show (b + 1 : Int) - 1 = b from by ring] at hlo
   have hkill :
       q ^ (b + 1).toNat *
-          (q ^ ((top : Int) + 1 - (b + 1)).toNat * gaussianBinomIntLower q top b) =
-        q ^ (top + 1) * gaussianBinomIntLower q top b := by
+          (q ^ ((top : Int) + 1 - (b + 1)).toNat * gIx q top b) =
+        q ^ (top + 1) * gIx q top b := by
     by_cases hb : 0 ≤ b ∧ b ≤ (top : Int)
     · obtain ⟨hb0, hbtop⟩ := hb
       have he : (b + 1).toNat + ((top : Int) + 1 - (b + 1)).toNat = top + 1 := by
         omega
       rw [← mul_assoc, ← pow_add, he]
-    · have hz : gaussianBinomIntLower q top b = 0 := by
+    · have hz : gIx q top b = 0 := by
         rcases not_and_or.mp hb with h | h
         · exact gaussianBinomIntLower_neg q top b (by omega)
         · exact gaussianBinomIntLower_gt q top b (by omega)
@@ -1260,10 +1166,10 @@ private theorem gaussianBinomIntLower_even_residual (q : R) (top : Nat) (b : Int
   ring
 
 private theorem gaussianBinomIntLower_odd_residual (q : R) (top : Nat) (b : Int) :
-    gaussianBinomIntLower q (top + 2) (b + 1) -
-        gaussianBinomIntLower q (top + 1) (b + 1) -
-        q ^ (top + 1) * gaussianBinomIntLower q top b =
-      q ^ ((top : Int) + 1 - b).toNat * gaussianBinomIntLower q top (b - 1) := by
+    gIx q (top + 2) (b + 1) -
+        gIx q (top + 1) (b + 1) -
+        q ^ (top + 1) * gIx q top b =
+      q ^ ((top : Int) + 1 - b).toNat * gIx q top (b - 1) := by
   have htop2 : top + 1 + 1 = top + 2 := by omega
   have hexp : ((top + 1 : Nat) : Int) + 1 - (b + 1) = (top : Int) + 1 - b := by
     push_cast
@@ -1273,14 +1179,14 @@ private theorem gaussianBinomIntLower_odd_residual (q : R) (top : Nat) (b : Int)
   have hup2 := gaussianBinomIntLower_upper1 q top b
   have hkill :
       q ^ ((top : Int) + 1 - b).toNat *
-          (q ^ b.toNat * gaussianBinomIntLower q top b) =
-        q ^ (top + 1) * gaussianBinomIntLower q top b := by
+          (q ^ b.toNat * gIx q top b) =
+        q ^ (top + 1) * gIx q top b := by
     by_cases hb : 0 ≤ b ∧ b ≤ (top : Int)
     · obtain ⟨hb0, hbtop⟩ := hb
       have he : ((top : Int) + 1 - b).toNat + b.toNat = top + 1 := by
         omega
       rw [← mul_assoc, ← pow_add, he]
-    · have hz : gaussianBinomIntLower q top b = 0 := by
+    · have hz : gIx q top b = 0 := by
         rcases not_and_or.mp hb with h | h
         · exact gaussianBinomIntLower_neg q top b (by omega)
         · exact gaussianBinomIntLower_gt q top b (by omega)
@@ -1290,9 +1196,9 @@ private theorem gaussianBinomIntLower_odd_residual (q : R) (top : Nat) (b : Int)
   ring
 
 private theorem DFiniteExponent_succ (a : Nat) (j : Int) :
-    DFiniteExponent a (j + 1) =
-      DFiniteExponent a j + (5 * j + 3 - 2 * (a : Int)) := by
-  unfold DFiniteExponent
+    dEx a (j + 1) =
+      dEx a j + (5 * j + 3 - 2 * (a : Int)) := by
+  unfold dEx
   have hring :
       (j + 1) * (5 * (j + 1) + 1) =
         j * (5 * j + 1) + 2 * (5 * j + 3) := by
@@ -1306,14 +1212,14 @@ private theorem DFiniteExponent_succ (a : Nat) (j : Int) :
   ring
 
 private theorem DFiniteExponent_nonneg_of_le_one (a : Nat) (ha : a ≤ 1) (j : Int) :
-    0 ≤ DFiniteExponent a j := by
+    0 ≤ dEx a j := by
   have ha_cases : a = 0 ∨ a = 1 := by omega
   rcases ha_cases with rfl | rfl
-  · unfold DFiniteExponent
+  · unfold dEx
     have hprod : 0 ≤ j * (5 * j + 1) := by
       nlinarith [sq_nonneg j, sq_nonneg (j + 1)]
     omega
-  · unfold DFiniteExponent
+  · unfold dEx
     norm_num
     have hrewrite :
         j * (5 * j + 1) / 2 - 2 * j =
@@ -1329,8 +1235,8 @@ private theorem DFiniteExponent_nonneg_of_le_one (a : Nat) (ha : a ≤ 1) (j : I
     omega
 
 private theorem DFiniteExponent_nonneg_a2_of_ne_one (j : Int) (hj : j ≠ 1) :
-    0 ≤ DFiniteExponent 2 j := by
-  unfold DFiniteExponent
+    0 ≤ dEx 2 j := by
+  unfold dEx
   norm_num
   have hcases : j ≤ 0 ∨ 2 ≤ j := by omega
   have hprod : 0 ≤ j * (5 * j - 7) := by
@@ -1352,20 +1258,20 @@ private lemma zpow_eq_pow_toNat_of_nonneg (q : R) {e : Int} (he : 0 ≤ e) :
 private lemma DFiniteExponent_shift_pow_of_le_two (q : R) (a N : Nat) (ha : a ≤ 2)
     (j : Int)
     (hpar : ((N : Int) + 3 * (a : Int) - 5 * j) % 2 ≠ 0)
-    (hb1 : 1 ≤ DFiniteLower a N j)
-    (hb2 : DFiniteLower a N j ≤ (N + a : Int) + 1) :
-    q ^ DFiniteExponent a (j + 1) * q ^ (DFiniteLower a N j - 1).toNat =
-      q ^ DFiniteExponent a j *
-        q ^ (((N + a : Nat) : Int) + 1 - DFiniteLower a N j).toNat := by
+    (hb1 : 1 ≤ dLx a N j)
+    (hb2 : dLx a N j ≤ (N + a : Int) + 1) :
+    q ^ dEx a (j + 1) * q ^ (dLx a N j - 1).toNat =
+      q ^ dEx a j *
+        q ^ (((N + a : Nat) : Int) + 1 - dLx a N j).toNat := by
   by_cases ha1 : a ≤ 1
   · have hexp :
-        (DFiniteExponent a j).toNat +
-            (((N + a : Nat) : Int) + 1 - DFiniteLower a N j).toNat =
-          (DFiniteExponent a (j + 1)).toNat + (DFiniteLower a N j - 1).toNat := by
+        (dEx a j).toNat +
+            (((N + a : Nat) : Int) + 1 - dLx a N j).toNat =
+          (dEx a (j + 1)).toNat + (dLx a N j - 1).toNat := by
       have hnonneg_j := DFiniteExponent_nonneg_of_le_one a ha1 j
       have hnonneg_next := DFiniteExponent_nonneg_of_le_one a ha1 (j + 1)
       have hsucc := DFiniteExponent_succ a j
-      simp only [DFiniteExponent, DFiniteLower] at hnonneg_j hnonneg_next hsucc hpar hb1 hb2 ⊢
+      simp only [dEx, dLx] at hnonneg_j hnonneg_next hsucc hpar hb1 hb2 ⊢
       omega
     rw [zpow_eq_pow_toNat_of_nonneg q (DFiniteExponent_nonneg_of_le_one a ha1 (j + 1)),
       zpow_eq_pow_toNat_of_nonneg q (DFiniteExponent_nonneg_of_le_one a ha1 j)]
@@ -1377,17 +1283,17 @@ private lemma DFiniteExponent_shift_pow_of_le_two (q : R) (a N : Nat) (ha : a �
     · subst q
       by_cases hj0 : j = 0
       · subst j
-        have hcpos : 0 < (((N + 2 : Nat) : Int) + 1 - DFiniteLower 2 N 0).toNat := by
-          unfold DFiniteLower
+        have hcpos : 0 < (((N + 2 : Nat) : Int) + 1 - dLx 2 N 0).toNat := by
+          unfold dLx
           omega
-        have hcne : (((N + 2 : Nat) : Int) + 1 - DFiniteLower 2 N 0).toNat ≠ 0 := by
+        have hcne : (((N + 2 : Nat) : Int) + 1 - dLx 2 N 0).toNat ≠ 0 := by
           omega
-        simp [DFiniteExponent]
+        simp [dEx]
         exact (pow_eq_zero_iff'.mpr ⟨rfl, hcne⟩).symm
       · by_cases hj1 : j = 1
         · subst j
-          rw [show DFiniteExponent 2 ((1 : Int) + 1) = 3 by rfl,
-            show DFiniteExponent 2 (1 : Int) = -1 by rfl]
+          rw [show dEx 2 ((1 : Int) + 1) = 3 by rfl,
+            show dEx 2 (1 : Int) = -1 by rfl]
           rw [zero_zpow (3 : Int) (by norm_num),
             zero_zpow (-1 : Int) (by norm_num)]
           ring
@@ -1395,51 +1301,51 @@ private lemma DFiniteExponent_shift_pow_of_le_two (q : R) (a N : Nat) (ha : a �
           have hnonneg_j := DFiniteExponent_nonneg_a2_of_ne_one j hj1
           have hnonneg_next := DFiniteExponent_nonneg_a2_of_ne_one (j + 1) hjnext
           have hexp :
-              (DFiniteExponent 2 j).toNat +
-                  (((N + 2 : Nat) : Int) + 1 - DFiniteLower 2 N j).toNat =
-                (DFiniteExponent 2 (j + 1)).toNat + (DFiniteLower 2 N j - 1).toNat := by
+              (dEx 2 j).toNat +
+                  (((N + 2 : Nat) : Int) + 1 - dLx 2 N j).toNat =
+                (dEx 2 (j + 1)).toNat + (dLx 2 N j - 1).toNat := by
             have hsucc := DFiniteExponent_succ 2 j
-            simp only [DFiniteExponent, DFiniteLower] at hnonneg_j hnonneg_next hsucc hpar hb1 hb2 ⊢
+            simp only [dEx, dLx] at hnonneg_j hnonneg_next hsucc hpar hb1 hb2 ⊢
             omega
           rw [zpow_eq_pow_toNat_of_nonneg (0 : R) hnonneg_next,
             zpow_eq_pow_toNat_of_nonneg (0 : R) hnonneg_j]
           rw [← pow_add, ← pow_add]
           rw [← hexp]
     · have hexp :
-          DFiniteExponent 2 (j + 1) + ((DFiniteLower 2 N j - 1).toNat : Int) =
-            DFiniteExponent 2 j +
-              ((((N + 2 : Nat) : Int) + 1 - DFiniteLower 2 N j).toNat : Int) := by
+          dEx 2 (j + 1) + ((dLx 2 N j - 1).toNat : Int) =
+            dEx 2 j +
+              ((((N + 2 : Nat) : Int) + 1 - dLx 2 N j).toNat : Int) := by
         have hsucc := DFiniteExponent_succ 2 j
-        rw [Int.toNat_of_nonneg (by omega : 0 ≤ DFiniteLower 2 N j - 1),
+        rw [Int.toNat_of_nonneg (by omega : 0 ≤ dLx 2 N j - 1),
           Int.toNat_of_nonneg
-            (by omega : 0 ≤ ((N + 2 : Nat) : Int) + 1 - DFiniteLower 2 N j)]
-        simp only [DFiniteExponent, DFiniteLower] at hsucc hpar hb1 hb2 ⊢
+            (by omega : 0 ≤ ((N + 2 : Nat) : Int) + 1 - dLx 2 N j)]
+        simp only [dEx, dLx] at hsucc hpar hb1 hb2 ⊢
         omega
-      rw [← zpow_natCast q (DFiniteLower 2 N j - 1).toNat,
-        ← zpow_natCast q (((N + 2 : Nat) : Int) + 1 - DFiniteLower 2 N j).toNat]
+      rw [← zpow_natCast q (dLx 2 N j - 1).toNat,
+        ← zpow_natCast q (((N + 2 : Nat) : Int) + 1 - dLx 2 N j).toNat]
       rw [← zpow_add₀ hq, ← zpow_add₀ hq, hexp]
 
 private lemma DFiniteTerm_right_zero (q : R) (a n : Nat) (j : Int)
     (hj : (n : Int) + 3 * (a : Int) + 2 < j) :
     DFiniteTerm q a n j = 0 := by
   unfold DFiniteTerm
-  rw [gaussianBinomIntLower_neg q (n + a) (DFiniteLower a n j)]
+  rw [gaussianBinomIntLower_neg q (n + a) (dLx a n j)]
   · ring
-  · unfold DFiniteLower
+  · unfold dLx
     omega
 
 private lemma DFiniteTerm_left_zero (q : R) (a n : Nat) (j : Int)
     (hj : j < -((n : Int) + 3 * (a : Int) + 2)) :
     DFiniteTerm q a n j = 0 := by
   unfold DFiniteTerm
-  rw [gaussianBinomIntLower_gt q (n + a) (DFiniteLower a n j)]
+  rw [gaussianBinomIntLower_gt q (n + a) (dLx a n j)]
   · ring
-  · unfold DFiniteLower
+  · unfold dLx
     omega
 
 private lemma DFinite_common_bound (q : R) (a n B : Nat)
     (hB : DFiniteBound a n ≤ B) :
-    DFinite q a n = bilateralSum (DFiniteTerm q a n) B := by
+    DFinite q a n = bSx (DFiniteTerm q a n) B := by
   unfold DFinite
   symm
   refine Nat.le_induction (by rfl) ?_ B hB
@@ -1457,21 +1363,21 @@ private lemma DFinite_common_bound (q : R) (a n B : Nat)
   ring
 
 private lemma bilateralSum_sub (f g : Int → R) :
-    ∀ n : Nat, bilateralSum (fun j => f j - g j) n = bilateralSum f n - bilateralSum g n
+    ∀ n : Nat, bSx (fun j => f j - g j) n = bSx f n - bSx g n
   | 0 => by simp
   | Nat.succ n => by
       rw [bilateralSum_succ, bilateralSum_succ, bilateralSum_succ, bilateralSum_sub f g n]
       ring
 
 private lemma bilateralSum_mul_left (c : R) (f : Int → R) :
-    ∀ n : Nat, bilateralSum (fun j => c * f j) n = c * bilateralSum f n
+    ∀ n : Nat, bSx (fun j => c * f j) n = c * bSx f n
   | 0 => by simp
   | Nat.succ n => by
       rw [bilateralSum_succ, bilateralSum_succ, bilateralSum_mul_left c f n]
       ring
 
 private lemma bilateralSum_sub_telescope (F : Int → R) :
-    ∀ n : Nat, bilateralSum (fun j => F j - F (j + 1)) n =
+    ∀ n : Nat, bSx (fun j => F j - F (j + 1)) n =
       F (-(n : Int)) - F ((n : Int) + 1)
   | 0 => by simp
   | Nat.succ n => by
@@ -1485,91 +1391,91 @@ private noncomputable def DFiniteResidual (q : R) (a N : Nat) (j : Int) : R :=
 
 private noncomputable def DFiniteCarry (q : R) (a N : Nat) (j : Int) : R :=
   if ((N : Int) + 3 * (a : Int) - 5 * j) % 2 = 0 then
-    (-1 : R) ^ j * q ^ DFiniteExponent a j *
-      q ^ (DFiniteLower a N j + 1).toNat *
-      gaussianBinomIntLower q (N + a) (DFiniteLower a N j + 1)
+    (-1 : R) ^ j * q ^ dEx a j *
+      q ^ (dLx a N j + 1).toNat *
+      gIx q (N + a) (dLx a N j + 1)
   else 0
 
 private lemma DFiniteResidual_eq_carry_sub (q : R) (a N : Nat) (ha : a ≤ 2) (j : Int) :
     DFiniteResidual q a N j = DFiniteCarry q a N j - DFiniteCarry q a N (j + 1) := by
-  have hB2 : DFiniteLower a (N + 2) j = DFiniteLower a N j + 1 := by
-    unfold DFiniteLower
+  have hB2 : dLx a (N + 2) j = dLx a N j + 1 := by
+    unfold dLx
     omega
   by_cases hpar : ((N : Int) + 3 * (a : Int) - 5 * j) % 2 = 0
-  · have hB1 : DFiniteLower a (N + 1) j = DFiniteLower a N j := by
-      unfold DFiniteLower
+  · have hB1 : dLx a (N + 1) j = dLx a N j := by
+      unfold dLx
       omega
     have hpar_next : ((N : Int) + 3 * (a : Int) - 5 * (j + 1)) % 2 ≠ 0 := by
       omega
     unfold DFiniteResidual DFiniteTerm DFiniteCarry
     rw [hB2, hB1, if_pos hpar, if_neg hpar_next]
-    have hres := gaussianBinomIntLower_even_residual q (N + a) (DFiniteLower a N j)
+    have hres := gaussianBinomIntLower_even_residual q (N + a) (dLx a N j)
     simp only [show N + 2 + a = N + a + 2 by omega,
       show N + 1 + a = N + a + 1 by omega] at hres ⊢
-    linear_combination ((-1 : R) ^ j * q ^ DFiniteExponent a j) * hres
-  · have hB1 : DFiniteLower a (N + 1) j = DFiniteLower a N j + 1 := by
-      unfold DFiniteLower
+    linear_combination ((-1 : R) ^ j * q ^ dEx a j) * hres
+  · have hB1 : dLx a (N + 1) j = dLx a N j + 1 := by
+      unfold dLx
       omega
     have hpar_next : ((N : Int) + 3 * (a : Int) - 5 * (j + 1)) % 2 = 0 := by
       omega
-    have hBnext : DFiniteLower a N (j + 1) + 1 = DFiniteLower a N j - 1 := by
-      unfold DFiniteLower
+    have hBnext : dLx a N (j + 1) + 1 = dLx a N j - 1 := by
+      unfold dLx
       omega
     have hsign : (-1 : R) ^ (j + 1) = -((-1 : R) ^ j) := by
       rw [zpow_add₀ (by norm_num : (-1 : R) ≠ 0)]
       norm_num
-    have hres := gaussianBinomIntLower_odd_residual q (N + a) (DFiniteLower a N j)
-    by_cases hz : gaussianBinomIntLower q (N + a) (DFiniteLower a N j - 1) = 0
+    have hres := gaussianBinomIntLower_odd_residual q (N + a) (dLx a N j)
+    by_cases hz : gIx q (N + a) (dLx a N j - 1) = 0
     · unfold DFiniteResidual DFiniteTerm DFiniteCarry
       rw [hB2, hB1, hBnext, if_neg hpar, if_pos hpar_next]
       simp only [show N + 2 + a = N + a + 2 by omega,
         show N + 1 + a = N + a + 1 by omega] at hres ⊢
       simp only [hz, mul_zero, sub_zero] at hres ⊢
-      linear_combination ((-1 : R) ^ j * q ^ DFiniteExponent a j) * hres
+      linear_combination ((-1 : R) ^ j * q ^ dEx a j) * hres
     · have hb_range :
-          1 ≤ DFiniteLower a N j ∧ DFiniteLower a N j ≤ (N + a : Int) + 1 := by
+          1 ≤ dLx a N j ∧ dLx a N j ≤ (N + a : Int) + 1 := by
         by_contra hcon
         apply hz
         rcases not_and_or.mp hcon with h | h
-        · exact gaussianBinomIntLower_neg q (N + a) _ (by unfold DFiniteLower at *; omega)
-        · exact gaussianBinomIntLower_gt q (N + a) _ (by unfold DFiniteLower at *; omega)
+        · exact gaussianBinomIntLower_neg q (N + a) _ (by unfold dLx at *; omega)
+        · exact gaussianBinomIntLower_gt q (N + a) _ (by unfold dLx at *; omega)
       obtain ⟨hb1, hb2⟩ := hb_range
       have hpow :
-          q ^ DFiniteExponent a (j + 1) * q ^ (DFiniteLower a N j - 1).toNat =
-            q ^ DFiniteExponent a j *
-              q ^ (((N + a : Nat) : Int) + 1 - DFiniteLower a N j).toNat := by
+          q ^ dEx a (j + 1) * q ^ (dLx a N j - 1).toNat =
+            q ^ dEx a j *
+              q ^ (((N + a : Nat) : Int) + 1 - dLx a N j).toNat := by
         exact DFiniteExponent_shift_pow_of_le_two q a N ha j hpar hb1 hb2
       have hcarrypow :
-          -((-1 : R) ^ j) * q ^ DFiniteExponent a (j + 1) *
-              q ^ (DFiniteLower a N j - 1).toNat *
-              gaussianBinomIntLower q (N + a) (DFiniteLower a N j - 1) =
-            -((-1 : R) ^ j) * q ^ DFiniteExponent a j *
-              q ^ (((N + a : Nat) : Int) + 1 - DFiniteLower a N j).toNat *
-              gaussianBinomIntLower q (N + a) (DFiniteLower a N j - 1) := by
+          -((-1 : R) ^ j) * q ^ dEx a (j + 1) *
+              q ^ (dLx a N j - 1).toNat *
+              gIx q (N + a) (dLx a N j - 1) =
+            -((-1 : R) ^ j) * q ^ dEx a j *
+              q ^ (((N + a : Nat) : Int) + 1 - dLx a N j).toNat *
+              gIx q (N + a) (dLx a N j - 1) := by
         calc
-          -((-1 : R) ^ j) * q ^ DFiniteExponent a (j + 1) *
-              q ^ (DFiniteLower a N j - 1).toNat *
-              gaussianBinomIntLower q (N + a) (DFiniteLower a N j - 1)
+          -((-1 : R) ^ j) * q ^ dEx a (j + 1) *
+              q ^ (dLx a N j - 1).toNat *
+              gIx q (N + a) (dLx a N j - 1)
               = -((-1 : R) ^ j) *
-                  (q ^ DFiniteExponent a (j + 1) *
-                    q ^ (DFiniteLower a N j - 1).toNat) *
-                  gaussianBinomIntLower q (N + a) (DFiniteLower a N j - 1) := by
+                  (q ^ dEx a (j + 1) *
+                    q ^ (dLx a N j - 1).toNat) *
+                  gIx q (N + a) (dLx a N j - 1) := by
                 ring
           _ = -((-1 : R) ^ j) *
-                  (q ^ DFiniteExponent a j *
-                    q ^ (((N + a : Nat) : Int) + 1 - DFiniteLower a N j).toNat) *
-                  gaussianBinomIntLower q (N + a) (DFiniteLower a N j - 1) := by
+                  (q ^ dEx a j *
+                    q ^ (((N + a : Nat) : Int) + 1 - dLx a N j).toNat) *
+                  gIx q (N + a) (dLx a N j - 1) := by
                 rw [hpow]
-          _ = -((-1 : R) ^ j) * q ^ DFiniteExponent a j *
-              q ^ (((N + a : Nat) : Int) + 1 - DFiniteLower a N j).toNat *
-              gaussianBinomIntLower q (N + a) (DFiniteLower a N j - 1) := by
+          _ = -((-1 : R) ^ j) * q ^ dEx a j *
+              q ^ (((N + a : Nat) : Int) + 1 - dLx a N j).toNat *
+              gIx q (N + a) (dLx a N j - 1) := by
                 ring
       unfold DFiniteResidual DFiniteTerm DFiniteCarry
       rw [hB2, hB1, hBnext, if_neg hpar, if_pos hpar_next, hsign]
       simp only [show N + 2 + a = N + a + 2 by omega,
         show N + 1 + a = N + a + 1 by omega] at hres ⊢
       rw [hcarrypow]
-      linear_combination ((-1 : R) ^ j * q ^ DFiniteExponent a j) * hres
+      linear_combination ((-1 : R) ^ j * q ^ dEx a j) * hres
 
 private lemma DFiniteCarry_left_zero (q : R) (a N : Nat) :
     DFiniteCarry q a N (-(DFiniteBound a (N + 2) : Int)) = 0 := by
@@ -1579,7 +1485,7 @@ private lemma DFiniteCarry_left_zero (q : R) (a N : Nat) :
   · rw [if_pos h]
     rw [gaussianBinomIntLower_gt q (N + a)]
     · ring
-    · unfold DFiniteLower DFiniteBound
+    · unfold dLx DFiniteBound
       omega
   · rw [if_neg h]
 
@@ -1591,15 +1497,15 @@ private lemma DFiniteCarry_right_zero (q : R) (a N : Nat) :
   · rw [if_pos h]
     rw [gaussianBinomIntLower_neg q (N + a)]
     · ring
-    · unfold DFiniteLower DFiniteBound
+    · unfold dLx DFiniteBound
       omega
   · rw [if_neg h]
 
 private lemma DFiniteResidual_sum_zero (q : R) (a N : Nat) (ha : a ≤ 2) :
-    bilateralSum (DFiniteResidual q a N) (DFiniteBound a (N + 2)) = 0 := by
+    bSx (DFiniteResidual q a N) (DFiniteBound a (N + 2)) = 0 := by
   have hcongr :
-      bilateralSum (DFiniteResidual q a N) (DFiniteBound a (N + 2)) =
-        bilateralSum (fun j => DFiniteCarry q a N j - DFiniteCarry q a N (j + 1))
+      bSx (DFiniteResidual q a N) (DFiniteBound a (N + 2)) =
+        bSx (fun j => DFiniteCarry q a N j - DFiniteCarry q a N (j + 1))
           (DFiniteBound a (N + 2)) := by
     refine bilateralSum_congr (DFiniteBound a (N + 2)) ?_
     intro j hj
@@ -1614,19 +1520,19 @@ theorem DFinite_recurrence_of_a_le_two (q : R) (a N : Nat) (ha : a ≤ 2) :
   let B := DFiniteBound a (N + 2)
   have h := DFiniteResidual_sum_zero q a N ha
   have hsum :
-      bilateralSum (DFiniteResidual q a N) B =
-        bilateralSum (DFiniteTerm q a (N + 2)) B -
-          bilateralSum (DFiniteTerm q a (N + 1)) B -
-          q ^ (N + a + 1) * bilateralSum (DFiniteTerm q a N) B := by
+      bSx (DFiniteResidual q a N) B =
+        bSx (DFiniteTerm q a (N + 2)) B -
+          bSx (DFiniteTerm q a (N + 1)) B -
+          q ^ (N + a + 1) * bSx (DFiniteTerm q a N) B := by
     unfold DFiniteResidual
     rw [bilateralSum_sub, bilateralSum_sub, bilateralSum_mul_left]
-  change bilateralSum (DFiniteResidual q a N) B = 0 at h
+  change bSx (DFiniteResidual q a N) B = 0 at h
   rw [hsum] at h
-  have hD2 : DFinite q a (N + 2) = bilateralSum (DFiniteTerm q a (N + 2)) B := by
+  have hD2 : DFinite q a (N + 2) = bSx (DFiniteTerm q a (N + 2)) B := by
     exact DFinite_common_bound q a (N + 2) B (by simp [B])
-  have hD1 : DFinite q a (N + 1) = bilateralSum (DFiniteTerm q a (N + 1)) B := by
+  have hD1 : DFinite q a (N + 1) = bSx (DFiniteTerm q a (N + 1)) B := by
     exact DFinite_common_bound q a (N + 1) B (by simp [B, DFiniteBound])
-  have hD0 : DFinite q a N = bilateralSum (DFiniteTerm q a N) B := by
+  have hD0 : DFinite q a N = bSx (DFiniteTerm q a N) B := by
     exact DFinite_common_bound q a N B (by simp [B, DFiniteBound])
   rw [hD2, hD1, hD0]
   linear_combination h
@@ -1811,7 +1717,7 @@ theorem isUnit_pi_of_cc {n : ℕ} {f : A} (h : constantCoeff f = 1) : IsUnit (π
   exact isUnit_one
 
 theorem qPochhammer_eq_prod {R : Type*} [CommRing R] (q : R) (K : ℕ) :
-    qPochhammer q K = ∏ i ∈ Finset.range K, (1 - q ^ (i + 1)) := by
+    qPx q K = ∏ i ∈ Finset.range K, (1 - q ^ (i + 1)) := by
   induction K with
   | zero => rfl
   | succ K ih => rw [Finset.prod_range_succ, ← ih]; rfl
@@ -1822,12 +1728,12 @@ theorem qPoch_eq_prod {R : Type*} [CommRing R] (a q : R) (K : ℕ) :
   | zero => rfl
   | succ K ih => rw [Finset.prod_range_succ, ← ih]; rfl
 
-theorem Eu_true (K : ℕ) : Eu (fun _ => True) K = qPochhammer (X : A) K := by
+theorem Eu_true (K : ℕ) : Eu (fun _ => True) K = qPx (X : A) K := by
   rw [qPochhammer_eq_prod]
   simp [Eu]
 
 theorem qPochhammer_X_pow (d K : ℕ) :
-    qPochhammer ((X : A) ^ d) K = qPoch ((X : A) ^ d) (X ^ d) K := by
+    qPx ((X : A) ^ d) K = qPoch ((X : A) ^ d) (X ^ d) K := by
   rw [qPochhammer_eq_prod, qPoch_eq_prod]
   refine Finset.prod_congr rfl (fun i _ => ?_)
   ring
@@ -1850,13 +1756,13 @@ theorem block (r : ℕ) (hr1 : 1 ≤ r) (hr5 : r ≤ 5) (m : ℕ) :
     interval_cases r <;> simp [e0, e1, e2, e3, e4] <;> ring_nf
 
 theorem constantCoeff_qPochhammer (b : A) (hb : constantCoeff b = 0) (K : ℕ) :
-    constantCoeff (qPochhammer b K) = 1 := by
+    constantCoeff (qPx b K) = 1 := by
   rw [qPochhammer_eq_prod, map_prod]
   refine Finset.prod_eq_one (fun i _ => ?_)
   simp [hb]
 
 theorem qP_stable {d : ℕ} (hd : 1 ≤ d) {n K : ℕ} (h : n ≤ K) :
-    π n (qPochhammer ((X : A) ^ d) K) = π n (qPochhammer ((X : A) ^ d) n) := by
+    π n (qPx ((X : A) ^ d) K) = π n (qPx ((X : A) ^ d) n) := by
   obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le h
   have h1 : π n (∏ x ∈ Finset.range e, (1 - ((X : A) ^ d) ^ (n + x + 1))) = 1 := by
     rw [map_prod]
@@ -1865,13 +1771,13 @@ theorem qP_stable {d : ℕ} (hd : 1 ≤ d) {n K : ℕ} (h : n ≤ K) :
     exact pi_one_sub (by nlinarith)
   rw [qPochhammer_eq_prod, qPochhammer_eq_prod, Finset.prod_range_add, map_mul, h1, mul_one]
 
-theorem isUnit_pi_qP (d n K : ℕ) (hd : 1 ≤ d) : IsUnit (π n (qPochhammer ((X : A) ^ d) K)) :=
+theorem isUnit_pi_qP (d n K : ℕ) (hd : 1 ≤ d) : IsUnit (π n (qPx ((X : A) ^ d) K)) :=
   isUnit_pi_of_cc (constantCoeff_qPochhammer _ (by
     rw [map_pow, constantCoeff_X, zero_pow (by omega)]) K)
 
 /-- `[M, k]_{q^d} ≡ 1/(q^d; q^d)_n` modulo `q^(n+1)` when `k ≥ n` and `M - k ≥ n`. -/
 theorem pi_gauss {d : ℕ} (hd : 1 ≤ d) {n M k : ℕ} (hk : n ≤ k) (hMk : n + k ≤ M) :
-    π n (gaussianBinom ((X : A) ^ d) M k) * π n (qPochhammer ((X : A) ^ d) n) = 1 := by
+    π n (gBx ((X : A) ^ d) M k) * π n (qPx ((X : A) ^ d) n) = 1 := by
   have h := congrArg (π n) (PartI.Ch03.gaussianBinom_mul_qPochhammer_eq ((X : A) ^ d) M k
     (by omega))
   simp only [map_mul] at h
@@ -1883,7 +1789,7 @@ theorem pi_gauss {d : ℕ} (hd : 1 ≤ d) {n M k : ℕ} (hk : n ≤ k) (hMk : n 
 
 /-- The finite Schur-type Gaussian `[N - j, j]_q ≡ 1/(q;q)_j` modulo `q^(n+1)`. -/
 theorem pi_gauss_schur {n N j : ℕ} (h : j + n + j ≤ N) :
-    π n (gaussianBinom (X : A) (N - j) j) * π n (qPochhammer (X : A) j) = 1 := by
+    π n (gBx (X : A) (N - j) j) * π n (qPx (X : A) j) = 1 := by
   have h0 := congrArg (π n) (PartI.Ch03.gaussianBinom_mul_qPochhammer_eq ((X : A) ^ 1) (N - j) j
     (by omega))
   simp only [map_mul, pow_one] at h0
@@ -1898,9 +1804,9 @@ theorem pi_gauss_schur {n N j : ℕ} (h : j + n + j ≤ N) :
 
 /-! ### The sum side `H c = Σ q^(m(m+c)) / (q;q)_m` -/
 
-noncomputable def Pinv (j : ℕ) : A := invOfUnit (qPochhammer (X : A) j) 1
+noncomputable def Pinv (j : ℕ) : A := invOfUnit (qPx (X : A) j) 1
 
-theorem P_mul_Pinv (j : ℕ) : qPochhammer (X : A) j * Pinv j = 1 :=
+theorem P_mul_Pinv (j : ℕ) : qPx (X : A) j * Pinv j = 1 :=
   mul_invOfUnit _ _ (by rw [constantCoeff_qPochhammer _ constantCoeff_X]; rfl)
 
 noncomputable def S (c K : ℕ) : A := ∑ j ∈ Finset.range K, X ^ (j * (j + c)) * Pinv j
@@ -1925,7 +1831,7 @@ theorem pi_H (c : ℕ) {n K : ℕ} (hK : n < K) : π n (H c) = π n (S c K) := b
 theorem Pinv_succ (K : ℕ) : (1 - (X : A) ^ (K + 1)) * Pinv (K + 1) = Pinv K := by
   have h1 := P_mul_Pinv K
   have h2 := P_mul_Pinv (K + 1)
-  rw [show qPochhammer (X : A) (K + 1) = qPochhammer X K * (1 - X ^ (K + 1)) from rfl] at h2
+  rw [show qPx (X : A) (K + 1) = qPx X K * (1 - X ^ (K + 1)) from rfl] at h2
   linear_combination (Pinv K) * h2 - ((1 - (X : A) ^ (K + 1)) * Pinv (K + 1)) * h1
 
 theorem S_rec (c K : ℕ) : S c (K + 1) - S (c + 1) (K + 1) = X ^ (c + 1) * S (c + 2) K := by
@@ -1954,7 +1860,7 @@ theorem H_one_add (c : ℕ) : ∃ R : A, H c = 1 + X ^ (c + 1) * R := by
     rw [Finset.sum_eq_zero (fun i _ => pi_X_pow_mul (by nlinarith) _), zero_add]
     have : Pinv 0 = 1 := by
       have := P_mul_Pinv 0
-      rwa [show qPochhammer (X : A) 0 = 1 from rfl, one_mul] at this
+      rwa [show qPx (X : A) 0 = 1 from rfl, one_mul] at this
     simp [this]
   unfold π at h
   rw [Ideal.Quotient.eq, Ideal.mem_span_singleton] at h
@@ -2018,11 +1924,11 @@ theorem x_ne : ι X ≠ 0 := by
   exact ι_inj (by rw [h, map_zero])
 
 theorem map_gB {R T : Type*} [CommSemiring R] [CommSemiring T] (f : R →+* T) (q : R) :
-    ∀ n k, f (gaussianBinom q n k) = gaussianBinom (f q) n k
-  | 0, 0 => by simp [gaussianBinom]
-  | 0, k + 1 => by simp [gaussianBinom]
-  | n + 1, 0 => by simp [gaussianBinom]
-  | n + 1, k + 1 => by simp [gaussianBinom, map_gB f q n]
+    ∀ n k, f (gBx q n k) = gBx (f q) n k
+  | 0, 0 => by simp [gBx]
+  | 0, k + 1 => by simp [gBx]
+  | n + 1, 0 => by simp [gBx]
+  | n + 1, k + 1 => by simp [gBx, map_gB f q n]
 
 theorem map_qPoch {R T : Type*} [CommRing R] [CommRing T] (f : R →+* T) (a q : R) (n : ℕ) :
     f (qPoch a q n) = qPoch (f a) (f q) n := by
@@ -2030,18 +1936,18 @@ theorem map_qPoch {R T : Type*} [CommRing R] [CommRing T] (f : R →+* T) (a q :
   simp
 
 theorem map_bilateral {R T : Type*} [CommSemiring R] [CommSemiring T] (f : R →+* T)
-    (g : ℤ → R) (B : ℕ) : f (bilateralSum g B) = bilateralSum (fun j => f (g j)) B := by
+    (g : ℤ → R) (B : ℕ) : f (bSx g B) = bSx (fun j => f (g j)) B := by
   induction B with
   | zero => rfl
   | succ B ih =>
-    show f (bilateralSum g B + (g (B + 1 : ℤ) + g (-(B + 1 : ℤ)))) = _
+    show f (bSx g B + (g (B + 1 : ℤ) + g (-(B + 1 : ℤ)))) = _
     rw [map_add, map_add, ih]
     rfl
 
 theorem bil_Icc {R : Type*} [CommSemiring R] (g : ℤ → R) (B : ℕ) :
-    bilateralSum g B = ∑ j ∈ Finset.Icc (-(B : ℤ)) B, g j := by
+    bSx g B = ∑ j ∈ Finset.Icc (-(B : ℤ)) B, g j := by
   induction B with
-  | zero => simp [bilateralSum]
+  | zero => simp [bSx]
   | succ B ih =>
     have hs : Finset.Icc (-((B + 1 : ℕ) : ℤ)) ((B + 1 : ℕ) : ℤ) =
         insert ((B : ℤ) + 1) (insert (-((B : ℤ) + 1)) (Finset.Icc (-(B : ℤ)) B)) := by
@@ -2050,7 +1956,7 @@ theorem bil_Icc {R : Type*} [CommSemiring R] (g : ℤ → R) (B : ℕ) :
       push_cast
       omega
     rw [hs, Finset.sum_insert (by simp; omega), Finset.sum_insert (by simp), ← ih]
-    show bilateralSum g B + (g ((B : ℤ) + 1) + g (-((B : ℤ) + 1))) = _
+    show bSx g B + (g ((B : ℤ) + 1) + g (-((B : ℤ) + 1))) = _
     ring
 
 theorem natSum_range {R : Type*} [CommSemiring R] (g : ℕ → R) (K : ℕ) :
@@ -2098,12 +2004,12 @@ theorem two_dvd_v (j : ℤ) : 2 ∣ j * (5 * j + 1) := by
   exact ⟨k + 2 * j * j + j, by linear_combination hk⟩
 
 theorem DE_two (a : ℕ) (j : ℤ) :
-    2 * DFiniteExponent a j = j * (5 * j + 1) - 4 * (a : ℤ) * j := by
-  unfold DFiniteExponent
+    2 * dEx a j = j * (5 * j + 1) - 4 * (a : ℤ) * j := by
+  unfold dEx
   rw [mul_sub, Int.mul_ediv_cancel' (two_dvd_v j)]
   ring
 
-theorem DE_ge (a : ℕ) (ha : a ≤ 1) (j : ℤ) : |j| ≤ DFiniteExponent a j := by
+theorem DE_ge (a : ℕ) (ha : a ≤ 1) (j : ℤ) : |j| ≤ dEx a j := by
   have h := DE_two a j
   rcases (show a = 0 ∨ a = 1 by omega) with rfl | rfl <;> push_cast at h <;>
   rcases (show j ≤ -1 ∨ j = 0 ∨ 1 ≤ j by omega) with hj | rfl | hj
@@ -2112,22 +2018,22 @@ theorem DE_ge (a : ℕ) (ha : a ≤ 1) (j : ℤ) : |j| ≤ DFiniteExponent a j :
     | (simp at h ⊢; omega)
     | (rw [abs_of_pos (by omega)]; nlinarith)
 
-theorem DE_nonneg (a : ℕ) (ha : a ≤ 1) (j : ℤ) : 0 ≤ DFiniteExponent a j :=
+theorem DE_nonneg (a : ℕ) (ha : a ≤ 1) (j : ℤ) : 0 ≤ dEx a j :=
   le_trans (abs_nonneg j) (DE_ge a ha j)
 
 /-- If the exponent is at most `n`, then `|j| ≤ n`. -/
-theorem small_j (a : ℕ) (ha : a ≤ 1) {n : ℕ} {j : ℤ} (h : (DFiniteExponent a j).toNat ≤ n) :
+theorem small_j (a : ℕ) (ha : a ≤ 1) {n : ℕ} {j : ℤ} (h : (dEx a j).toNat ≤ n) :
     |j| ≤ n := by
   have h1 := DE_ge a ha j
   have h2 := DE_nonneg a ha j
   omega
 
-/-- The theta series `Σ_{|j| ≤ B} (-1)^j q^(DFiniteExponent a j)`. -/
+/-- The theta series `Σ_{|j| ≤ B} (-1)^j q^(dEx a j)`. -/
 noncomputable def Θ (a B : ℕ) : A :=
-  ∑ j ∈ Finset.Icc (-(B : ℤ)) B, (-1) ^ j.natAbs * X ^ (DFiniteExponent a j).toNat
+  ∑ j ∈ Finset.Icc (-(B : ℤ)) B, (-1) ^ j.natAbs * X ^ (dEx a j).toNat
 
 theorem pi_theta_term (a : ℕ) (ha : a ≤ 1) {n : ℕ} {j : ℤ} (hj : (n : ℤ) < |j|) :
-    π n ((-1) ^ j.natAbs * X ^ (DFiniteExponent a j).toNat) = 0 := by
+    π n ((-1) ^ j.natAbs * X ^ (dEx a j).toNat) = 0 := by
   rw [map_mul, pi_X_pow, mul_zero]
   by_contra hc
   have := small_j a ha (n := n) (j := j) (by omega)
@@ -2148,11 +2054,11 @@ theorem Θ_stable (a : ℕ) (ha : a ≤ 1) {n B : ℕ} (hB : n ≤ B) : π n (Θ
 /-! ### Sum side: `(q;q)_∞ H_a = Θ_a` modulo `q^(n+1)` -/
 
 noncomputable def Ez (a N : ℕ) : A :=
-  ∑ j ∈ Finset.range (N + 1), X ^ (j ^ 2 + a * j) * gaussianBinom (X : A) (N - j) j
+  ∑ j ∈ Finset.range (N + 1), X ^ (j ^ 2 + a * j) * gBx (X : A) (N - j) j
 
 noncomputable def dt (a N : ℕ) (j : ℤ) : A :=
-  (-1) ^ j.natAbs * X ^ (DFiniteExponent a j).toNat *
-    (if 0 ≤ DFiniteLower a N j then gaussianBinom (X : A) (N + a) (DFiniteLower a N j).toNat
+  (-1) ^ j.natAbs * X ^ (dEx a j).toNat *
+    (if 0 ≤ dLx a N j then gBx (X : A) (N + a) (dLx a N j).toNat
       else 0)
 
 theorem E_tr (a N : ℕ) : EFinite (ι X) a N = ι (Ez a N) := by
@@ -2164,13 +2070,13 @@ theorem D_tr (a : ℕ) (ha : a ≤ 1) (N : ℕ) :
   rw [← bil_Icc, map_bilateral, DFinite]
   congr 1
   funext j
-  unfold DFiniteTerm gaussianBinomIntLower dt
+  unfold DFiniteTerm gIx dt
   rw [neg_one_zpow_eq, zpow_toNat _ (DE_nonneg a ha j)]
   split_ifs <;> simp [map_gB]
 
 theorem sum_side (a : ℕ) (ha : a ≤ 1) (n : ℕ)
     (hE : ∀ N, EFinite (ι X) a N = DFinite (ι X) a N) :
-    π n (H a) * π n (qPochhammer (X : A) n) = π n (Θ a n) := by
+    π n (H a) * π n (qPx (X : A) n) = π n (Θ a n) := by
   set N := 8 * n + 8 with hN
   have h := hE N
   rw [E_tr, D_tr a ha] at h
@@ -2189,33 +2095,33 @@ theorem sum_side (a : ℕ) (ha : a ≤ 1) (n : ℕ)
       rw [map_mul, map_one] at g2
       have hu := isUnit_pi_qP 1 n j le_rfl
       simp only [pow_one] at hu
-      have : π n (Pinv j) = π n (gaussianBinom (X : A) (N - j) j) := by
+      have : π n (Pinv j) = π n (gBx (X : A) (N - j) j) := by
         apply hu.mul_left_cancel
         linear_combination g2 - g1
       rw [map_mul, map_mul, this]
   rw [hE1, h', ← map_mul, Finset.sum_mul, map_sum]
   -- the alternating side
   have hD : ∀ j ∈ Finset.Icc (-(DFiniteBound a N : ℤ)) (DFiniteBound a N),
-      π n (dt a N j * qPochhammer (X : A) n) =
-        π n ((-1) ^ j.natAbs * X ^ (DFiniteExponent a j).toNat) := by
+      π n (dt a N j * qPx (X : A) n) =
+        π n ((-1) ^ j.natAbs * X ^ (dEx a j).toNat) := by
     intro j _
     unfold dt
-    by_cases hjn : n < (DFiniteExponent a j).toNat
-    · have z1 : π n ((-1) ^ j.natAbs * (X : A) ^ (DFiniteExponent a j).toNat) = 0 := by
+    by_cases hjn : n < (dEx a j).toNat
+    · have z1 : π n ((-1) ^ j.natAbs * (X : A) ^ (dEx a j).toNat) = 0 := by
         rw [map_mul, pi_X_pow hjn, mul_zero]
       rw [map_mul, map_mul, z1]
       simp
     · have hj := small_j a ha (n := n) (j := j) (by omega)
-      have hL0 : 0 ≤ DFiniteLower a N j := by
-        unfold DFiniteLower
+      have hL0 : 0 ≤ dLx a N j := by
+        unfold dLx
         rw [abs_le] at hj
         omega
-      have hL1 : n ≤ (DFiniteLower a N j).toNat := by
-        unfold DFiniteLower
+      have hL1 : n ≤ (dLx a N j).toNat := by
+        unfold dLx
         rw [abs_le] at hj
         omega
-      have hL2 : n + (DFiniteLower a N j).toNat ≤ N + a := by
-        unfold DFiniteLower
+      have hL2 : n + (dLx a N j).toNat ≤ N + a := by
+        unfold dLx
         rw [abs_le] at hj
         omega
       rw [if_pos hL0]
@@ -2229,7 +2135,7 @@ theorem sum_side (a : ℕ) (ha : a ≤ 1) (n : ℕ)
 
 theorem jtp_side (a r : ℕ) (har : (a = 0 ∧ r = 3) ∨ (a = 1 ∧ r = 1)) (n : ℕ) :
     π n (qPoch ((X : A) ^ r) (X ^ 5) (2 * n + 2) * qPoch ((X : A) ^ (5 - r)) (X ^ 5) (2 * n + 2)) *
-      π n (qPochhammer ((X : A) ^ 5) n) = π n (Θ a n) := by
+      π n (qPx ((X : A) ^ 5) n) = π n (Θ a n) := by
   have ha : a ≤ 1 := by omega
   have hr : r ≤ 5 := by omega
   set m := 2 * n + 2 with hm
@@ -2241,8 +2147,8 @@ theorem jtp_side (a r : ℕ) (har : (a = 0 ∧ r = 3) ∨ (a = 1 ∧ r = 1)) (n 
     rw [inv_mul_cancel_left₀ hz]
   rw [hzq] at h
   -- right-hand side as an image of a power series
-  set J : ℤ → A := fun l => gaussianBinom ((X : A) ^ 5) (2 * m) (l + m).toNat *
-    ((-1) ^ l.natAbs * X ^ (DFiniteExponent a l).toNat) with hJ
+  set J : ℤ → A := fun l => gBx ((X : A) ^ 5) (2 * m) (l + m).toNat *
+    ((-1) ^ l.natAbs * X ^ (dEx a l).toNat) with hJ
   have hR : finiteJTPRHS ((ι X) ^ 5) ((ι X) ^ r) m = ι (∑ l ∈ Finset.Icc (-(m : ℤ)) m, J l) := by
     rw [finiteJTPRHS, natSum_range, ← range_Icc, map_sum]
     refine Finset.sum_congr rfl (fun k _ => ?_)
@@ -2254,7 +2160,7 @@ theorem jtp_side (a r : ℕ) (har : (a = 0 ∧ r = 3) ∨ (a = 1 ∧ r = 1)) (n 
       have : 0 ≤ l * (l - 1) := by
         rcases (show l ≤ 0 ∨ 1 ≤ l by omega) with h | h <;> nlinarith
       exact Int.ediv_nonneg this (by norm_num)
-    have hexp : 5 * (l * (l - 1) / 2) + (r : ℤ) * l = DFiniteExponent a l := by
+    have hexp : 5 * (l * (l - 1) / 2) + (r : ℤ) * l = dEx a l := by
       have h1 := DE_two a l
       have h2 := Int.mul_ediv_cancel' (two_dvd_l l)
       rcases har with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> push_cast at h1 ⊢ <;> linarith
@@ -2264,7 +2170,7 @@ theorem jtp_side (a r : ℕ) (har : (a = 0 ∧ r = 3) ∨ (a = 1 ∧ r = 1)) (n 
       rw [← zpow_natCast, Int.toNat_of_nonneg hT, ← zpow_natCast (ι X) 5, ← zpow_mul]
       norm_num
     have e3 : (ι X) ^ ((5 : ℤ) * (l * (l - 1) / 2)) * (ι X) ^ ((r : ℤ) * l) =
-        (ι X) ^ (DFiniteExponent a l).toNat := by
+        (ι X) ^ (dEx a l).toNat := by
       rw [← zpow_add₀ x_ne, hexp, zpow_toNat _ (DE_nonneg a ha l)]
     rw [e1, e2]
     simp only [map_mul, map_pow, map_neg, map_one, map_gB]
@@ -2277,13 +2183,13 @@ theorem jtp_side (a r : ℕ) (har : (a = 0 ∧ r = 3) ∨ (a = 1 ∧ r = 1)) (n 
   have h' := ι_inj h
   rw [h', ← map_mul, Finset.sum_mul, map_sum]
   have hD : ∀ l ∈ Finset.Icc (-(m : ℤ)) m,
-      π n (J l * qPochhammer ((X : A) ^ 5) n) =
-        π n ((-1) ^ l.natAbs * X ^ (DFiniteExponent a l).toNat) := by
+      π n (J l * qPx ((X : A) ^ 5) n) =
+        π n ((-1) ^ l.natAbs * X ^ (dEx a l).toNat) := by
     intro l hl
     simp only [Finset.mem_Icc] at hl
     simp only [hJ]
-    by_cases hjn : n < (DFiniteExponent a l).toNat
-    · have z1 : π n ((-1) ^ l.natAbs * (X : A) ^ (DFiniteExponent a l).toNat) = 0 := by
+    by_cases hjn : n < (dEx a l).toNat
+    · have z1 : π n ((-1) ^ l.natAbs * (X : A) ^ (dEx a l).toNat) = 0 := by
         rw [map_mul, pi_X_pow hjn, mul_zero]
       rw [map_mul, map_mul, z1]
       simp
@@ -2315,7 +2221,7 @@ theorem RR (a r : ℕ) (har : (a = 0 ∧ r = 3) ∨ (a = 1 ∧ r = 1))
   have hr : r ≤ 5 := by omega
   refine ext_pi (fun n => ?_)
   let q : ℕ → Prop := fun i => ¬ p i
-  have hsplit : qPochhammer (X : A) n = Eu p n * Eu q n := by
+  have hsplit : qPx (X : A) n = Eu p n * Eu q n := by
     rw [← Eu_true, ← Eu_or p q (by intro i; simp [q])]
     exact Eu_congr _ _ (by intro i; simp only [q, true_iff]; tauto) n
   have hq : Eu q n = Eu (fun i => i % 5 = 5 % 5) n * (Eu (fun i => i % 5 = r % 5) n *

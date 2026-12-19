@@ -2,7 +2,7 @@ import OMAStatements.S_mo_479628
 
 open PowerSeries
 
-private theorem rescale_C {R : Type*} [CommSemiring R] (a r : R) :
+lemma Q3 {R : Type*} [CommSemiring R] (a r : R) :
     rescale a (C r) = C r := by
   ext n
   simp only [coeff_rescale, coeff_C]
@@ -11,7 +11,7 @@ private theorem rescale_C {R : Type*} [CommSemiring R] (a r : R) :
     simp
   · simp
 
-private theorem rescale_X' {R : Type*} [CommSemiring R] (a : R) :
+lemma Q4 {R : Type*} [CommSemiring R] (a : R) :
     rescale a (X : PowerSeries R) = C a * X := by
   ext n
   simp only [coeff_rescale, coeff_C_mul, coeff_X]
@@ -25,7 +25,7 @@ private noncomputable def H (G : PowerSeries (Polynomial ℕ)) : ℕ → PowerSe
   | 1 => G
   | c + 2 => G * rescale (Polynomial.X ^ 2) (H G c)
 
-private theorem coeff_zero_G (G : PowerSeries (Polynomial ℕ))
+lemma Q2 (G : PowerSeries (Polynomial ℕ))
     (hG : G = 1 + X * G + C (Polynomial.X : Polynomial ℕ) *
       X * rescale (Polynomial.X ^ 2) G * G) :
     coeff 0 G = 1 := by
@@ -33,7 +33,7 @@ private theorem coeff_zero_G (G : PowerSeries (Polynomial ℕ))
   conv_lhs => rw [hG]
   simp [constantCoeff_X]
 
-private theorem coeff_zero_H (G : PowerSeries (Polynomial ℕ))
+lemma Q0 (G : PowerSeries (Polynomial ℕ))
     (hG0 : coeff 0 G = 1) :
     ∀ c : ℕ, coeff 0 (H G c) = 1
   | 0 => by
@@ -41,12 +41,12 @@ private theorem coeff_zero_H (G : PowerSeries (Polynomial ℕ))
     simp [constantCoeff_X]
   | 1 => hG0
   | c + 2 => by
-    have ih := coeff_zero_H G hG0 c
+    have ih := Q0 G hG0 c
     rw [H, coeff_zero_eq_constantCoeff, map_mul,
       ← coeff_zero_eq_constantCoeff, coeff_rescale,
       pow_zero, one_mul, hG0, ih, one_mul]
 
-private theorem H_rec (G : PowerSeries (Polynomial ℕ))
+private lemma H_rec (G : PowerSeries (Polynomial ℕ))
     (hG : G = 1 + X * G + C (Polynomial.X : Polynomial ℕ) *
       X * rescale (Polynomial.X ^ 2) G * G) :
     ∀ c : ℕ, 1 ≤ c →
@@ -64,7 +64,7 @@ private theorem H_rec (G : PowerSeries (Polynomial ℕ))
     have h23 : 2 + 1 + 2 % 2 = 3 := rfl
     rw [h23]
     simp only [Nat.add_one_sub_one, H]
-    rw [map_add, map_one, map_mul, rescale_X', mul_add, mul_one]
+    rw [map_add, map_one, map_mul, Q4, mul_add, mul_one]
     ring
   | k + 3, _ => by
     have ih := H_rec G hG (k + 1) (by omega)
@@ -76,14 +76,14 @@ private theorem H_rec (G : PowerSeries (Polynomial ℕ))
     rw [hidx1, hidx2]
     simp only [H]
     conv_lhs => rw [ih]
-    rw [map_add, map_mul, map_mul, rescale_C, rescale_X', mul_add]
+    rw [map_add, map_mul, map_mul, Q3, Q4, mul_add]
     have hpow : (Polynomial.X : Polynomial ℕ) ^ (k + 3) =
         (Polynomial.X : Polynomial ℕ) ^ (k + 1) * (Polynomial.X : Polynomial ℕ) ^ 2 := by
       ring
     rw [hpow, map_mul]
     ring
 
-private theorem P_add_eq_coeff_H (G : PowerSeries (Polynomial ℕ))
+lemma Q1 (G : PowerSeries (Polynomial ℕ))
     (hG : G = 1 + X * G + C (Polynomial.X : Polynomial ℕ) *
       X * rescale (Polynomial.X ^ 2) G * G) :
     ∀ k c : ℕ, OMA.S_mo_479628.P (c + k) k = coeff k (H G c) := by
@@ -92,7 +92,7 @@ private theorem P_add_eq_coeff_H (G : PowerSeries (Polynomial ℕ))
   | zero =>
     intro c
     rw [add_zero, OMA.S_mo_479628.P]
-    exact (coeff_zero_H G (coeff_zero_G G hG) c).symm
+    exact (Q0 G (Q2 G hG) c).symm
   | succ k ih =>
     intro c
     induction c with
@@ -119,7 +119,7 @@ private theorem P_add_eq_coeff_H (G : PowerSeries (Polynomial ℕ))
 
 theorem OMA.solution : type_of% @OMA.S_mo_479628.main := by
   intro G hG n
-  have h := P_add_eq_coeff_H G hG (n + 1) 0
+  have h := Q1 G hG (n + 1) 0
   rw [zero_add, H, map_add, coeff_one, if_neg (Nat.succ_ne_zero n),
     zero_add, coeff_succ_X_mul] at h
   exact h

@@ -6,9 +6,6 @@ open OMA.S_arxiv_1906_06174
 lemma x1_exch_exch (w : List Bool) : exch (exch w) = w := by
   simp [exch, List.map_reverse, List.map_map, Function.comp_def]
 
-lemma x1_exch_append (u v : List Bool) : exch (u ++ v) = exch v ++ exch u := by
-  simp [exch]
-
 lemma x1_thue_cons (a : Bool) (w : List Bool) : thue (a :: w) = [a, !a] ++ thue w := by
   simp [thue]
 
@@ -63,13 +60,11 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1906_06174.main := by
       rw [← List.map_reverse, h]
     · intro h
       rw [← List.map_reverse] at h
-      have hinj : Function.Injective (List.map not) :=
-        List.map_injective_iff.mpr (fun a b hab => by simpa using hab)
-      exact (hinj h).symm
+      exact (List.map_injective_iff.2 (fun a b h => by simpa using h) h).symm
   · intro w
     unfold IsAntipal
     rw [x1_exch_exch]
-    exact ⟨fun h => h.symm, fun h => h.symm⟩
+    exact eq_comm
   · intro w
     unfold IsPal IsAntipal mirror
     rw [x1_rev_thue]

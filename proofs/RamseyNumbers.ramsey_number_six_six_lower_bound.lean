@@ -1,62 +1,75 @@
 import FormalConjectures.Wikipedia.RamseyNumbers
 
-/-! Kalbfleisch's 101-vertex Paley graph. Adjacency is stored as a bit mask
-of the nonzero quadratic residues. An exhaustive search only extends a clique
-by larger vertices adjacent to all those already chosen. Credit: @Deldor14. -/
+/-!
+The 101-vertex Paley graph used by Kalbfleisch, *Chromatic Graphs and Ramsey's
+Theorem* (1966). See Rowley, https://ajc.maths.uq.edu.au/pdf/68/ajc_v68_p385.pdf.
+
+The previous formalization, shortened in Left to Solve PR #62216, checks cliques
+through a fixed vertex in each color. An affine normalization of two vertices
+sends either color of clique to a Paley clique containing 0 and 1. The remaining
+finite certificate checks the four-element subsets of their 24 common neighbors.
+-/
+
 open SimpleGraph Finset
-namespace OMA.Paley
-def l (x y : Fin 101) : Bool := Nat.testBit 1550432784880709368503235994226 ↑(y - x)
 
-def P : SimpleGraph (Fin 101) where
-  Adj x y := l x y = true
-  symm := ⟨fun x y hx => by
-    have h : ∀ x y : Fin 101, l x y = l y x := by decide +kernel
-    rwa [← h]⟩
-  loopless := ⟨by
-    have h : ∀ y : Fin 101, l y y = false := by decide +kernel
-    simp [h]⟩
+namespace OMA.Paley101
 
-def S {V : Type*} [LinearOrder V] (f : V → V → Bool) : ℕ → List V → Bool
-  | 0, _ => true
-  | n+1, L => L.any fun u => S f n (L.filter fun v => decide (u < v) && f u v)
+private def res (x : Fin 101) := Nat.testBit 1550432784880709368503235994226 x.val
 
-lemma c {V : Type*} [LinearOrder V] (G : SimpleGraph V) (f : V → V → Bool)
-    (h : ∀ ⦃u v⦄, G.Adj u v → f u v = true) {n : ℕ} {s : Finset V} {L : List V}
-    (hs : G.IsNClique n s) (hL : ∀ x ∈ s, x ∈ L) : S f n L = true := by
-  induction n generalizing s L with
-  | zero => rfl
-  | succ n ih =>
-    have hne : s.Nonempty := card_pos.mp (hs.card_eq ▸ Nat.succ_pos _)
-    have hu := s.min'_mem hne
-    refine List.any_eq_true.2 ⟨_, hL _ hu, ih (s := s.erase (s.min' hne))
-      (by simpa using hs.erase_of_mem hu) fun x hx => ?_⟩
-    obtain ⟨hn, hx⟩ := mem_erase.mp hx
-    exact List.mem_filter.2 ⟨hL x hx, by
-      simp [lt_of_le_of_ne (s.min'_le x hx) hn.symm, h (hs.isClique hu hx hn.symm)]⟩
+set_option maxHeartbeats 2000000 in
+private def paley : SimpleGraph (Fin 101) where
+  Adj x y := res (y - x) = true
+  symm := ⟨by decide +kernel⟩
+  loopless := ⟨by decide +kernel⟩
 
-lemma N (G : SimpleGraph (Fin 101)) (f : Fin 101 → Fin 101 → Bool)
-    (h : ∀ u v, G.Adj u v ↔ f u v = true) (hs : ∀ a u v, f (u - a) (v - a) = f u v)
-    (t : S f 5 ((List.finRange 101).filter (f 0)) = false) : G.CliqueFree 6 := by
-  intro s hs'
-  obtain ⟨v, hv⟩ := card_pos.mp (hs'.card_eq ▸ (by decide : 0 < 6))
-  have ht : G.IsNClique 6 (s.map (Equiv.subRight v).toEmbedding) := by
-    refine ⟨?_, (card_map _).trans hs'.card_eq⟩
-    simp only [coe_map, Set.Pairwise]
-    rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩ hij
-    exact (h _ _).2 ((hs v i j).trans ((h i j).1 (hs'.isClique hi hj fun e => hij (by simp [e]))))
-  have hz : (0 : Fin 101) ∈ s.map (Equiv.subRight v).toEmbedding := mem_map.2 ⟨v, hv, sub_self v⟩
-  have := c G f (fun u v => (h u v).1) (n := 5) (L := (List.finRange 101).filter (f 0))
-    (ht.erase_of_mem hz) fun x hx => by
-      obtain ⟨h0, hx⟩ := mem_erase.mp hx
-      exact List.mem_filter.2 ⟨by simp, (h _ _).1 (ht.isClique hz hx h0.symm)⟩
-  simp [t] at this
+local instance : DecidableRel paley.Adj := fun _ _ => inferInstanceAs (Decidable (res _ = true))
 
-lemma R : ∀ a u v : Fin 101, l (u - a) (v - a) = l u v := fun a u v => by simp [l]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 2000000 in
+private lemma scale : ∀ d : Fin 101, d ≠ 0 → ∃ k, d * k = 1 ∧
+    ∀ t, t ≠ 0 → res t = res d → res (t * k) = true := by decide +kernel
 
-lemma T : S l 5 ((List.finRange 101).filter (l 0)) = false := by decide +kernel
-lemma U : S (fun u v => decide (u ≠ v) && !l u v) 5
-    ((List.finRange 101).filter ((fun u v => decide (u ≠ v) && !l u v) 0)) = false := by decide +kernel
-end OMA.Paley
-open OMA.Paley in
-theorem OMA.solution : type_of% @RamseyNumbers.ramsey_number_six_six_lower_bound := by
-  exact ⟨P, N P l (fun _ _ => Iff.rfl) R T, N Pᶜ _ (fun u v => by simp [P]) (fun a u v => by simp [R]) U⟩
+private def common := univ.filter fun x => paley.Adj 0 x ∧ paley.Adj 1 x
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 2000000 in
+private lemma cert :
+    ((common.powersetCard 4).filter (paley.IsNClique 4)) = ∅ := by
+  decide +kernel
+
+private lemma free (G : SimpleGraph (Fin 101)) (c : Bool)
+    (hc : ∀ ⦃x y⦄, G.Adj x y → res (y - x) = c) : G.CliqueFree 6 := by
+  intro s h
+  obtain ⟨a, ha, b, hb, hab⟩ := one_lt_card.mp (h.card_eq ▸ (by decide : 1 < 6))
+  obtain ⟨k, hk, hres⟩ := scale (b - a) (sub_ne_zero.mpr hab.symm)
+  let f : Fin 101 ↪ Fin 101 := ⟨fun x => (x - a) * k, by
+    intro x y hxy
+    have hinv : k * (b - a) = 1 := (mul_comm _ _).trans hk
+    simpa only [mul_assoc, hinv, mul_one, sub_left_inj] using
+      congrArg (fun z : Fin 101 => z * (b - a)) hxy⟩
+  have hm : G.map f ≤ paley := by
+    intro u v h'
+    obtain ⟨x, y, hxy, rfl, rfl⟩ := (map_adj f G u v).mp h'
+    change res ((y - a) * k - (x - a) * k) = true
+    rw [← sub_mul, sub_sub_sub_cancel_right]
+    exact hres _ (sub_ne_zero.mpr hxy.ne.symm) ((hc hxy).trans (hc (h.isClique ha hb hab)).symm)
+  have ht := h.map.mono hm
+  have h0 : 0 ∈ s.map f := mem_map.mpr ⟨a, ha, by
+    change (a - a) * k = 0
+    simp⟩
+  have h1 : 1 ∈ (s.map f).erase 0 := mem_erase.mpr ⟨by decide, mem_map.mpr ⟨b, hb, hk⟩⟩
+  have hz := (ht.erase_of_mem h0).erase_of_mem h1
+  refine filter_eq_empty_iff.mp cert (mem_powersetCard.mpr ⟨?_, hz.card_eq⟩) hz
+  intro x hx
+  obtain ⟨hx1, hx⟩ := mem_erase.mp hx
+  obtain ⟨hx0, hx⟩ := mem_erase.mp hx
+  exact mem_filter.mpr ⟨mem_univ _, ht.isClique h0 hx hx0.symm,
+    ht.isClique (mem_of_mem_erase h1) hx hx1.symm⟩
+
+end OMA.Paley101
+
+open OMA.Paley101 in
+theorem OMA.solution : type_of% @RamseyNumbers.ramsey_number_six_six_lower_bound :=
+  ⟨paley, free paley true (fun _ _ h => h),
+    free paleyᶜ false (fun _ _ ⟨_, h⟩ => by
+      simpa only [paley, Bool.not_eq_true] using h)⟩

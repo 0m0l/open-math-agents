@@ -19,7 +19,7 @@ export type CountryRow = Counts & { code: string | null; name: string; hidden?: 
 /** rows: countries with at least MIN_GROUP contributors. other: every smaller country together (`countries` of them).
  * notStated: no location we can place, plus the smaller countries when they are fewer than MIN_GROUP people together. */
 export type CountryRanking = { at: number; rows: CountryRow[]; other: (CountryRow & { countries: number }) | null; notStated: CountryRow | null;
-  unknownYet: number; people: number; optedOut: number };
+  unknownYet: number; people: number; optedOut: number; declared?: number };
 /** No group shown with numbers has fewer contributors than this, so no total can be traced back to one or two people. */
 export const MIN_GROUP = 3;
 
@@ -79,7 +79,7 @@ export function labRanking(solved: SolvedLite[], outcome: (id: string) => Outcom
  * location, or none we can place) or undefined (not looked up yet); handles in `optout` are left out entirely.
  */
 export function countryRanking(solved: SolvedLite[], outcome: (id: string) => Outcome, countryOf: (handle: string) => string | null | undefined,
-  names: Record<string, string>, optout: Set<string>, now = Date.now()): CountryRanking {
+  names: Record<string, string>, optout: Set<string>, now = Date.now(), declared = 0): CountryRanking {
   const by = new Map<string | null, Acc>();
   const people = new Set<string>(), unknown = new Set<string>(), opted = new Set<string>();
   for (const s of solved) {
@@ -109,7 +109,7 @@ export function countryRanking(solved: SolvedLite[], outcome: (id: string) => Ou
     at: now, rows,
     other: other ? { ...shown("other", "Other countries", other), countries: small.length } : null,
     notStated: ns ? shown(null, merged ? "Not stated or other countries" : "Not stated", ns) : null,
-    unknownYet: unknown.size, people: people.size, optedOut: opted.size,
+    unknownYet: unknown.size, people: people.size, optedOut: opted.size, declared,
   };
 }
 

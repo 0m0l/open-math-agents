@@ -1,100 +1,85 @@
 import OMAStatements.S_oeis_a126932
-import Mathlib
 
-open OMA.S_oeis_a126932
-open PowerSeries
+open OMA.S_oeis_a126932 PowerSeries
 
-namespace P126932
+theorem bh :
+    (PowerSeries.binomialSeries ℚ (1 / 2 : ℚ)) ^ 2 = (1 : PowerSeries ℚ) + X := by
+  rw [pow_two, ← binomialSeries_add,
+    show (1 / 2 : ℚ) + 1 / 2 = (1 : ℕ) by norm_num, binomialSeries_nat, pow_one]
 
-theorem nC (n : ℕ) [n.AtLeastTwo] : (OfNat.ofNat n : PowerSeries ℚ) = C (OfNat.ofNat n : ℚ) :=
-  (map_ofNat C n).symm
-
-theorem cXd (F : PowerSeries ℚ) (k : ℕ) : coeff k (X * d⁄dX ℚ F) = coeff k F * k := by
-  rcases k with _ | k
-  · simp
-  · rw [coeff_succ_X_mul, coeff_derivative]; push_cast; ring
-
-theorem sq_step (S E : PowerSeries ℚ) (h : S ^ 2 = E) : 2 * E * d⁄dX ℚ S = d⁄dX ℚ E * S := by
-  have h1 := congrArg (d⁄dX ℚ) h
-  simp only [pow_two, Derivation.leibniz, smul_eq_mul] at h1
-  linear_combination (-2 * d⁄dX ℚ S) * h + S * h1
-
-theorem th_step (P B U V S : PowerSeries ℚ) (h : P * B = U + V * S) :
-    d⁄dX ℚ P * B + P * d⁄dX ℚ B = d⁄dX ℚ U + d⁄dX ℚ V * S + V * d⁄dX ℚ S := by
-  have h1 := congrArg (d⁄dX ℚ) h
-  simp only [Derivation.leibniz, map_add, smul_eq_mul] at h1
-  linear_combination h1
-
-theorem ne_of_coeff (p : PowerSeries ℚ) (m : ℕ) (h : coeff m p ≠ 0) : p ≠ 0 := by
-  intro h0; rw [h0, map_zero] at h; exact h rfl
-
-set_option maxHeartbeats 2000000 in
-theorem ode (S A : PowerSeries ℚ) (hS : S ^ 2 = 1 - 2 * X - 3 * X ^ 2)
-    (hL : (4 - 26 * X + 42 * X ^ 2) * A = (3 - 9 * X) + (1) * S) :
-    (-11 * X + 28 * X ^ 2 + 21 * X ^ 3) * (A) + (2 - 11 * X + 8 * X ^ 2 + 21 * X ^ 3) * (X * d⁄dX ℚ A) = -3 * X := by
-  have hdD : d⁄dX ℚ (1 - 2 * X - 3 * X ^ 2 : PowerSeries ℚ) = -2 - 6 * X := by
-      simp [nC, Derivation.leibniz] <;> simp only [map_ofNat] <;> ring
-  have hS1 := sq_step S _ hS
-  rw [hdD] at hS1
-  have L0 := hL
-  have dP1 : d⁄dX ℚ (4 - 26 * X + 42 * X ^ 2 : PowerSeries ℚ) = -26 + 84 * X := by
-      simp [nC, Derivation.leibniz] <;> simp only [map_ofNat] <;> ring
-  have dU1 : d⁄dX ℚ (3 - 9 * X : PowerSeries ℚ) = -9 := by
-      simp [nC, Derivation.leibniz]
-  have dV1 : d⁄dX ℚ (1 : PowerSeries ℚ) = 0 := by
-      simp
-  have E1 := th_step _ _ _ _ _ L0
-  simp only [dP1, dU1, dV1] at E1
-  have L1 : (-8 + 96 * X - 402 * X ^ 2 + 586 * X ^ 3 + 210 * X ^ 4 - 882 * X ^ 5) * (X * d⁄dX ℚ A) = (-21 * X + 105 * X ^ 2 - 63 * X ^ 3 - 189 * X ^ 4) + (-11 * X + 28 * X ^ 2 + 21 * X ^ 3) * S := by
-    have hg : (2 : PowerSeries ℚ) ≠ 0 := by
-      apply ne_of_coeff _ 0
-      simp [nC]
-    apply mul_left_cancel₀ hg
-    linear_combination (-4 * X + 22 * X ^ 2 - 16 * X ^ 3 - 42 * X ^ 4) * E1 + (-26 * X + 58 * X ^ 2 + 84 * X ^ 3) * L0 + (-2 * X + 7 * X ^ 2) * hS1
-  have key : (-8 + 96 * X - 402 * X ^ 2 + 586 * X ^ 3 + 210 * X ^ 4 - 882 * X ^ 5) * (((-11 * X + 28 * X ^ 2 + 21 * X ^ 3) * (A) + (2 - 11 * X + 8 * X ^ 2 + 21 * X ^ 3) * (X * d⁄dX ℚ A)) - (-3 * X)) = 0 := by
-    linear_combination (22 * X - 177 * X ^ 2 + 354 * X ^ 3 + 238 * X ^ 4 - 756 * X ^ 5 - 441 * X ^ 6) * L0 + (2 - 11 * X + 8 * X ^ 2 + 21 * X ^ 3) * L1
-  have hne : (-8 + 96 * X - 402 * X ^ 2 + 586 * X ^ 3 + 210 * X ^ 4 - 882 * X ^ 5 : PowerSeries ℚ) ≠ 0 := by
-    apply ne_of_coeff _ 0
-    simp [nC]
-  exact sub_eq_zero.mp ((mul_eq_zero.mp key).resolve_left hne)
-
-theorem B_sq : (PowerSeries.binomialSeries ℚ (1 / 2 : ℚ)) ^ 2 = (1 + X : PowerSeries ℚ) := by
-  rw [sq, ← PowerSeries.binomialSeries_add]
-  norm_num
-  simpa using binomialSeries_nat (A := ℚ) (R := ℚ) 1
-
-theorem S_sq : root ^ 2 = 1 - 2 * X - 3 * X ^ 2 := by
-  have h2 : (rescale (-3 : ℚ) (PowerSeries.binomialSeries ℚ (1 / 2 : ℚ))) ^ 2 = 1 - 3 * X := by
-    rw [← map_pow, B_sq, map_add, map_one, rescale_X]
-    simp only [map_neg, map_ofNat]
-    ring
-  unfold root
-  rw [mul_pow, B_sq, h2]
+theorem rs :
+    root ^ 2 = (1 + X) * (1 - C 3 * X) := by
+  rw [root, mul_pow, ← map_pow, bh, map_add, map_one, rescale_X, map_neg]
   ring
 
-theorem gf_eq : (4 - 26 * X + 42 * X ^ 2) * generatingFunction = 3 - 9 * X + root := by
-  have hd : constantCoeff (C 2 * (C 2 - C 13 * X + C 21 * X ^ 2) : PowerSeries ℚ) ≠ 0 := by
-    simp
-  have hinv := PowerSeries.mul_inv_cancel (C 2 * (C 2 - C 13 * X + C 21 * X ^ 2) : PowerSeries ℚ) hd
-  unfold generatingFunction
-  simp only [map_ofNat] at hinv ⊢
-  linear_combination (root + 3 * (1 - 3 * X)) * hinv
+theorem rd :
+    (1 + X) * (1 - C 3 * X) * derivative ℚ root + (1 + C 3 * X) * root = 0 := by
+  have h : 2 * root * derivative ℚ root = -2 * (1 + C 3 * X) := by
+    calc
+      _ = derivative ℚ (root ^ 2) := by rw [derivative_pow]; norm_num
+      _ = _ := by
+        rw [rs]
+        simp [Derivation.leibniz, smul_eq_mul]
+        simp only [map_ofNat]
+        ring
+  have htwo : (2 : PowerSeries ℚ) ≠ 0 := by
+    intro h
+    have hc := congrArg constantCoeff h
+    norm_num only [map_ofNat, map_zero] at hc
+  refine (mul_eq_zero.mp (show (2 : PowerSeries ℚ) * _ = 0 from ?_)).resolve_left htwo
+  linear_combination root * h - 2 * derivative ℚ root * rs
 
-end P126932
+theorem dr :
+    C 2 * (C 2 - C 13 * X + C 21 * X ^ 2) * generatingFunction =
+      root + C 3 * (1 - C 3 * X) := by
+  have h : constantCoeff (C 2 * (C 2 - C 13 * X + C 21 * X ^ 2) : PowerSeries ℚ) ≠ 0 := by
+    norm_num
+  rw [generatingFunction, mul_left_comm, PowerSeries.mul_inv_cancel _ h, mul_one]
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a126932.main := by
+theorem de :
+    (C 2 - C 11 * X + C 8 * X ^ 2 + C 21 * X ^ 3) * derivative ℚ generatingFunction
+      + (C 21 * X ^ 2 + C 28 * X - C 11) * generatingFunction + C 3 = 0 := by
+  let R : PowerSeries ℚ := 1 - C 3 * X
+  have hR : (C 2 * R : PowerSeries ℚ) ≠ 0 := by
+    intro h
+    have hc := congrArg constantCoeff h
+    norm_num [R] at hc
+  refine (mul_eq_zero.mp (show C 2 * R * _ = 0 from ?_)).resolve_left hR
+  have h := congrArg (derivative ℚ) dr
+  simp [Derivation.leibniz, smul_eq_mul, pow_two] at h
+  dsimp only [R]
+  have hd := dr
+  have hr := rd
+  simp only [map_ofNat] at h hd hr ⊢
+  linear_combination (1 - 3 * X) * (1 + X) * h + (1 + 3 * X) * hd + hr
+
+theorem cs (f : PowerSeries ℚ) (k : ℕ) :
+    coeff k (X * f) = if 1 ≤ k then coeff (k - 1) f else 0 := by
+  simpa only [pow_one] using coeff_X_pow_mul' f 1 k
+
+/-- The complete recurrence conjectured by R. J. Mathar in the source entry. -/
+theorem recurrence : ∀ n : ℕ, 3 ≤ n →
+    2 * (n : ℚ) * a n - 11 * (n : ℚ) * a (n - 1) +
+      4 * (2 * (n : ℚ) + 3) * a (n - 2) +
+      21 * ((n : ℚ) - 2) * a (n - 3) = 0 := by
   intro n hn
-  have hL := P126932.gf_eq
-  have ha : ∀ m, a m = coeff m generatingFunction := fun m => rfl
-  generalize generatingFunction = A at hL ha
-  have hL' : (4 - 26 * X + 42 * X ^ 2) * A = (3 - 9 * X) + (1) * root := by
-    linear_combination hL
-  have e := congrArg (coeff n) (P126932.ode root A P126932.S_sq hL')
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
-  simp only [show k + 3 - 1 = k + 2 by omega, show k + 3 - 2 = k + 1 by omega, show k + 3 - 3 = k by omega]
-  simp only [ha, add_assoc]
-  simp only [P126932.nC, sub_mul, add_mul, neg_mul, pow_succ, pow_zero, one_mul, mul_assoc, map_add,
-    map_sub, map_neg, coeff_C_mul, P126932.cXd, coeff_succ_X_mul, coeff_derivative, coeff_X] at e
-  simp at e
-  push_cast at e ⊢
-  linear_combination e
+  have h := congrArg (coeff (n - 1)) de
+  simp only [add_mul, sub_mul, mul_assoc, map_add, map_sub, coeff_C_mul,
+    cs, coeff_X_pow_mul', coeff_derivative, map_zero, coeff_C,
+    show n - 1 ≠ 0 by omega, if_false] at h
+  by_cases h3 : n = 3
+  · subst n
+    norm_num [a, coeff_X_pow_mul', coeff_succ_X_mul, coeff_derivative] at h ⊢
+    linear_combination h
+  · have h4 : 4 ≤ n := by omega
+    simp only [show 1 ≤ n - 1 by omega, show 2 ≤ n - 1 by omega, show 3 ≤ n - 1 by omega,
+      if_true, show n - 1 + 1 = n by omega, show n - 2 + 1 = n - 1 by omega,
+      show n - 3 + 1 = n - 2 by omega, show n - 4 + 1 = n - 3 by omega,
+      show n - 1 - 1 = n - 2 by omega, show n - 1 - 2 = n - 3 by omega,
+      show n - 1 - 3 = n - 4 by omega] at h
+    push_cast [Nat.cast_sub (show 1 ≤ n by omega), Nat.cast_sub (show 2 ≤ n by omega),
+      Nat.cast_sub (show 3 ≤ n by omega), Nat.cast_sub (show 4 ≤ n by omega)] at h
+    unfold a
+    linear_combination h
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a126932.main := recurrence

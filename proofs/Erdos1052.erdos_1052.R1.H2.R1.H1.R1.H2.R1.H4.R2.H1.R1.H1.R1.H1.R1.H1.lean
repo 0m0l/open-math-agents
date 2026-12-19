@@ -92,21 +92,6 @@ theorem original_balance {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
   · exact mem_filter.mpr ⟨mem_erase.mpr ⟨by decide,Nat.mem_primeFactors.mpr ⟨Nat.prime_five,hf,h.2.ne'⟩⟩,by decide⟩
   · simpa only [Nat.factorization_def n Nat.prime_two,Nat.add_comm 1] using bal
 
-/-- A uniform bound on the smaller source index already bounds the requested weight. -/
-theorem bounded_of_min {B : ℕ}
-    (small : ∀ (a e : ℕ) (P : Finset ℕ), a%16=8 → 0<e → Even e →
-      (∀p∈P,p.Prime ∧ p≠2 ∧ p≠257) → 5∈P →
-      (2^a+1)*(257^e+1)*(∏p∈P,(p+1)) = 2^(a+1)*257^e*(∏p∈P,p) → min a e ≤ B) :
-    OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R2_H1_R1_H1_R1.H1 := by
-  refine ⟨B,?_⟩
-  intro n h unique h8 even h5
-  dsimp only
-  intro X sub i j eq
-  obtain ⟨pr,m5,ep,bal⟩ := original_balance h unique h5
-  obtain ⟨je,ja⟩ := dyadic_limits pr bal sub eq
-  have bounds := small _ _ _ h8 ep even pr m5 bal
-  omega
-
 end OMA.Weight257
 
 /- A multiple of 1024 is necessary for the even 257-adic index.
@@ -266,7 +251,6 @@ theorem leaf_product {z : ℕ} (hz : z.Prime) (hz4 : 4≤z) (L : Finset ℕ)
     (Finset.prod_nonneg fun p hp => (weight_pos (hL p (hzmem p hp)).1 (hL p (hzmem p hp)).2.2).le)
     (by norm_num)
 
-set_option maxRecDepth 3000 in
 /-- Every such simple-prime support contains 7, independently of the allocation
 of the simple primes between its dyadic and odd source equations. -/
 theorem seven_mem {a e : ℕ} {P : Finset ℕ} (pr : ∀ p∈P,p.Prime ∧ p≠2)
@@ -275,7 +259,7 @@ theorem seven_mem {a e : ℕ} {P : Finset ℕ} (pr : ∀ p∈P,p.Prime ∧ p≠2
   classical
   by_contra h7
   have hK : ∀ c : ℕ, c.Prime → c ∣ 257^e → c∈({257}:Finset ℕ) :=
-    prime_dvd_prime_pow (by decide)
+    prime_dvd_prime_pow (by decide +kernel)
   obtain ⟨_,_,unique,_,_,_,_,_⟩ := facts pr hK balance
   have ne7 {p : ℕ} (hp : p∈P) : p≠7 := fun eq => h7 (eq ▸ hp)
   have hweight : ∀ p∈P, 1+1/(p:ℚ)≤weight p ∧ weight p≤((p:ℚ)+1)/((p:ℚ)-1) :=
@@ -298,7 +282,7 @@ theorem seven_mem {a e : ℕ} {P : Finset ℕ} (pr : ∀ p∈P,p.Prime ∧ p≠2
         linarith
       · exfalso
         exact hmod (by simp only [weight,if_neg h3,if_neg h5c,if_neg (ne7 hc)]))
-  have cap := leaf_product (z:=257) (by decide) (by decide) L
+  have cap := leaf_product (z:=257) (by decide +kernel) (by decide) L
     (fun p hp => ⟨(pr p (sub hp)).1,(pr p (sub hp)).2,ne7 (sub hp)⟩) leaf
   have h2 : (1:ℚ)/2^a ≤ 1/256 := by
     have hpow : (2:ℚ)^8 ≤ 2^a := pow_le_pow_right₀ (by norm_num) ha
@@ -360,7 +344,6 @@ theorem roots {z : ℕ} (hz : z.Prime) (hz4 : 4≤z) (L : Finset ℕ) (w : ℕ �
   obtain ⟨p3,p7,p31,p127⟩ := small
   exact mul_le_mul hM hZ (Finset.prod_nonneg fun p hp => (pw p (hzp p hp)).1.le) (by positivity)
 
-set_option maxRecDepth 3000 in
 /-- Any admissible path-weight certificate bounds the exact balance. -/
 theorem certificate {a e : ℕ} {P : Finset ℕ} (pr : ∀ p∈P,p.Prime ∧ p≠2)
     (ha : 8≤a) (he : 1≤e)
@@ -371,13 +354,13 @@ theorem certificate {a e : ℕ} {P : Finset ℕ} (pr : ∀ p∈P,p.Prime ∧ p�
       w c≠B c → A c*w p≤w c)
     (small : 1≤w 3 ∧ 1≤w 7 ∧ 1≤w 31 ∧ 1≤w 127) :
     (2:ℚ) ≤ (257/256*(258/257))*(((w 3*w 7*w 31*w 127)*(2048/2047))*(257/254)) := by
-  have hK : ∀ c : ℕ, c.Prime → c ∣ 257^e → c∈({257}:Finset ℕ) := prime_dvd_prime_pow (by decide)
+  have hK : ∀ c : ℕ, c.Prime → c ∣ 257^e → c∈({257}:Finset ℕ) := prime_dvd_prime_pow (by decide +kernel)
   obtain ⟨L,sub,leaf,ineq⟩ := master_gen pr hK (by positivity) balance w bounds steps
   have pw (p : ℕ) (hp : p∈L) : 0<w p ∧ w p≤B p := by
     refine ⟨lt_of_lt_of_le ?_ (bounds p (sub hp)).1,(bounds p (sub hp)).2⟩
     unfold A
     positivity
-  have rh := roots (z:=257) (by decide) (by decide) L w (fun p hp => pr p (sub hp)) leaf pw small
+  have rh := roots (z:=257) (by decide +kernel) (by decide) L w (fun p hp => pr p (sub hp)) leaf pw small
   rw [show (((257:ℕ):ℚ) / (((257:ℕ):ℚ)-3)) = (257/254:ℚ) by norm_num] at rh
   have h2 : (1:ℚ)/2^a ≤ 1/256 := by
     have hpow : (2:ℚ)^8 ≤ 2^a := pow_le_pow_right₀ (by norm_num) ha
@@ -396,7 +379,6 @@ private def w (p : ℕ) : ℚ :=
   if p=3 then (8/5)*(80/78) else if p=5 then (6/5)*(80/78)
   else if p=7 then (8/7)*(84/82) else if p=31 then 1 else B p
 
-set_option maxRecDepth 3000 in
 /-- One of the three small primes belongs to every support in the 5-branch. -/
 theorem thirteen_nineteen_or_thirtyone {a e : ℕ} {P : Finset ℕ}
     (pr : ∀ p∈P,p.Prime ∧ p≠2) (h5 : 5∈P) (ha : 8≤a) (he : 1≤e)
@@ -405,7 +387,7 @@ theorem thirteen_nineteen_or_thirtyone {a e : ℕ} {P : Finset ℕ}
   classical
   by_contra! missing
   obtain ⟨no13,no19,no31⟩ := missing
-  have hK : ∀ c : ℕ, c.Prime → c ∣ 257^e → c∈({257}:Finset ℕ) := prime_dvd_prime_pow (by decide)
+  have hK : ∀ c : ℕ, c.Prime → c ∣ 257^e → c∈({257}:Finset ℕ) := prime_dvd_prime_pow (by decide +kernel)
   obtain ⟨_,_,unique,_,_,_,_,_⟩ := facts pr hK balance
   have h3 (p : ℕ) (hp : p∈P) (h : 3∣p+1) : p=5 :=
     unique 3 (by decide) (by decide) (by decide) p hp 5 h5 h (by decide)
@@ -576,185 +558,48 @@ end Pratt
 namespace PrimeCert
 
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p2 : Nat.Prime 2 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p3 : Nat.Prime 3 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p5 : Nat.Prime 5 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p7 : Nat.Prime 7 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p11 : Nat.Prime 11 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p13 : Nat.Prime 13 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p17 : Nat.Prime 17 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p23 : Nat.Prime 23 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p41 : Nat.Prime 41 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p47 : Nat.Prime 47 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p97 : Nat.Prime 97 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p137 : Nat.Prime 137 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p193 : Nat.Prime 193 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p241 : Nat.Prime 241 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p673 : Nat.Prime 673 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
-theorem p65537 : Nat.Prime 65537 := by
-  let fs : List ℕ := [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]
-  refine Pratt.certify (p:=65537) (g:=3) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=65537) (g:=3) (r:=1) 17 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have discr : ∀ q ∈ fs, q=2 := by decide +kernel
-    rcases discr q hq with rfl
-    · refine ⟨p2,?_⟩
-      rw [Pratt.binary_pow (p:=65537) (g:=3) (r:=65536) 16 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+theorem p65537 : Nat.Prime 65537 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
-theorem p70313 : Nat.Prime 70313 := by
-  let fs : List ℕ := [2,2,2,11,17,47]
-  refine Pratt.certify (p:=70313) (g:=3) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=70313) (g:=3) (r:=1) 17 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have discr : ∀ q ∈ fs, q=2 ∨ q=11 ∨ q=17 ∨ q=47 := by decide +kernel
-    rcases discr q hq with rfl|rfl|rfl|rfl
-    · refine ⟨p2,?_⟩
-      rw [Pratt.binary_pow (p:=70313) (g:=3) (r:=70312) 16 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨p11,?_⟩
-      rw [Pratt.binary_pow (p:=70313) (g:=3) (r:=38990) 13 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨p17,?_⟩
-      rw [Pratt.binary_pow (p:=70313) (g:=3) (r:=58471) 13 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨p47,?_⟩
-      rw [Pratt.binary_pow (p:=70313) (g:=3) (r:=40953) 11 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+theorem p70313 : Nat.Prime 70313 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
-theorem p115903 : Nat.Prime 115903 := by
-  let fs : List ℕ := [2,3,3,47,137]
-  refine Pratt.certify (p:=115903) (g:=3) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=115903) (g:=3) (r:=1) 17 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have discr : ∀ q ∈ fs, q=2 ∨ q=3 ∨ q=47 ∨ q=137 := by decide +kernel
-    rcases discr q hq with rfl|rfl|rfl|rfl
-    · refine ⟨p2,?_⟩
-      rw [Pratt.binary_pow (p:=115903) (g:=3) (r:=115902) 16 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨p3,?_⟩
-      rw [Pratt.binary_pow (p:=115903) (g:=3) (r:=89490) 16 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨p47,?_⟩
-      rw [Pratt.binary_pow (p:=115903) (g:=3) (r:=96343) 12 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨p137,?_⟩
-      rw [Pratt.binary_pow (p:=115903) (g:=3) (r:=26431) 10 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+theorem p115903 : Nat.Prime 115903 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
-theorem p140627 : Nat.Prime 140627 := by
-  let fs : List ℕ := [2,70313]
-  refine Pratt.certify (p:=140627) (g:=2) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=140627) (g:=2) (r:=1) 18 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have discr : ∀ q ∈ fs, q=2 ∨ q=70313 := by decide +kernel
-    rcases discr q hq with rfl|rfl
-    · refine ⟨p2,?_⟩
-      rw [Pratt.binary_pow (p:=140627) (g:=2) (r:=140626) 17 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨p70313,?_⟩
-      rw [Pratt.binary_pow (p:=140627) (g:=2) (r:=4) 2 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+theorem p140627 : Nat.Prime 140627 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
-theorem p3299941 : Nat.Prime 3299941 := by
-  let fs : List ℕ := [2,2,3,3,3,3,3,5,7,97]
-  refine Pratt.certify (p:=3299941) (g:=2) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=3299941) (g:=2) (r:=1) 22 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have discr : ∀ q ∈ fs, q=2 ∨ q=3 ∨ q=5 ∨ q=7 ∨ q=97 := by decide +kernel
-    rcases discr q hq with rfl|rfl|rfl|rfl|rfl
-    · refine ⟨p2,?_⟩
-      rw [Pratt.binary_pow (p:=3299941) (g:=2) (r:=3299940) 21 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨p3,?_⟩
-      rw [Pratt.binary_pow (p:=3299941) (g:=2) (r:=1317707) 21 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨p5,?_⟩
-      rw [Pratt.binary_pow (p:=3299941) (g:=2) (r:=2291365) 20 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨p7,?_⟩
-      rw [Pratt.binary_pow (p:=3299941) (g:=2) (r:=2982730) 19 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨p97,?_⟩
-      rw [Pratt.binary_pow (p:=3299941) (g:=2) (r:=3203333) 16 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+theorem p3299941 : Nat.Prime 3299941 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
-theorem p22253377 : Nat.Prime 22253377 := by
-  let fs : List ℕ := [2,2,2,2,2,2,3,115903]
-  refine Pratt.certify (p:=22253377) (g:=5) fs (by decide +kernel) ?_ ?_
-  · exact Pratt.binary_pow (p:=22253377) (g:=5) (r:=1) 25 (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have discr : ∀ q ∈ fs, q=2 ∨ q=3 ∨ q=115903 := by decide +kernel
-    rcases discr q hq with rfl|rfl|rfl
-    · refine ⟨p2,?_⟩
-      rw [Pratt.binary_pow (p:=22253377) (g:=5) (r:=22253376) 24 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨p3,?_⟩
-      rw [Pratt.binary_pow (p:=22253377) (g:=5) (r:=65535) 23 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
-    · refine ⟨p115903,?_⟩
-      rw [Pratt.binary_pow (p:=22253377) (g:=5) (r:=5657811) 8 (by decide +kernel) (by decide +kernel)]
-      decide +kernel
+theorem p22253377 : Nat.Prime 22253377 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p2139127681 : Nat.Prime 2139127681 := by
   let fs : List ℕ := [2,2,2,2,2,2,2,3,5,17,65537]
   refine Pratt.certify (p:=2139127681) (g:=14) fs (by decide +kernel) ?_ ?_
@@ -778,8 +623,6 @@ theorem p2139127681 : Nat.Prime 2139127681 := by
       rw [Pratt.binary_pow (p:=2139127681) (g:=14) (r:=574960972) 15 (by decide +kernel) (by decide +kernel)]
       decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p4278255361 : Nat.Prime 4278255361 := by
   let fs : List ℕ := [2,2,2,2,2,2,2,2,3,5,17,65537]
   refine Pratt.certify (p:=4278255361) (g:=23) fs (by decide +kernel) ?_ ?_
@@ -803,8 +646,6 @@ theorem p4278255361 : Nat.Prime 4278255361 := by
       rw [Pratt.binary_pow (p:=4278255361) (g:=23) (r:=1936053211) 16 (by decide +kernel) (by decide +kernel)]
       decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p43717618369 : Nat.Prime 43717618369 := by
   let fs : List ℕ := [2,2,2,2,2,2,3,3,23,3299941]
   refine Pratt.certify (p:=43717618369) (g:=7) fs (by decide +kernel) ?_ ?_
@@ -825,8 +666,6 @@ theorem p43717618369 : Nat.Prime 43717618369 := by
       rw [Pratt.binary_pow (p:=43717618369) (g:=7) (r:=21440435857) 14 (by decide +kernel) (by decide +kernel)]
       decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p12239719573537 : Nat.Prime 12239719573537 := by
   let fs : List ℕ := [2,2,2,2,2,3,3,3,3,3,3,7,13,41,140627]
   refine Pratt.certify (p:=12239719573537) (g:=5) fs (by decide +kernel) ?_ ?_
@@ -853,8 +692,6 @@ theorem p12239719573537 : Nat.Prime 12239719573537 := by
       rw [Pratt.binary_pow (p:=12239719573537) (g:=5) (r:=4440558378602) 27 (by decide +kernel) (by decide +kernel)]
       decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p9864985215783886392970452961 : Nat.Prime 9864985215783886392970452961 := by
   let fs : List ℕ := [2,2,2,2,2,3,3,5,7,13,17,97,193,241,673,65537,22253377]
   refine Pratt.certify (p:=9864985215783886392970452961) (g:=22) fs (by decide +kernel) ?_ ?_
@@ -899,8 +736,6 @@ theorem p9864985215783886392970452961 : Nat.Prime 9864985215783886392970452961 :
       rw [Pratt.binary_pow (p:=9864985215783886392970452961) (g:=22) (r:=6963457736354780959136908660) 69 (by decide +kernel) (by decide +kernel)]
       decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p19729970431567772785940905921 : Nat.Prime 19729970431567772785940905921 := by
   let fs : List ℕ := [2,2,2,2,2,2,3,3,5,7,13,17,97,193,241,673,65537,22253377]
   refine Pratt.certify (p:=19729970431567772785940905921) (g:=22) fs (by decide +kernel) ?_ ?_
@@ -945,8 +780,6 @@ theorem p19729970431567772785940905921 : Nat.Prime 19729970431567772785940905921
       rw [Pratt.binary_pow (p:=19729970431567772785940905921) (g:=22) (r:=5159055463131104032371628220) 70 (by decide +kernel) (by decide +kernel)]
       decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p39459940863135545571881811841 : Nat.Prime 39459940863135545571881811841 := by
   let fs : List ℕ := [2,2,2,2,2,2,2,3,3,5,7,13,17,97,193,241,673,65537,22253377]
   refine Pratt.certify (p:=39459940863135545571881811841) (g:=23) fs (by decide +kernel) ?_ ?_
@@ -991,8 +824,6 @@ theorem p39459940863135545571881811841 : Nat.Prime 39459940863135545571881811841
       rw [Pratt.binary_pow (p:=39459940863135545571881811841) (g:=23) (r:=2059565084969888498130179539) 71 (by decide +kernel) (by decide +kernel)]
       decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1000000 in
 theorem p78919881726271091143763623681 : Nat.Prime 78919881726271091143763623681 := by
   let fs : List ℕ := [2,2,2,2,2,2,2,2,3,3,5,7,13,17,97,193,241,673,65537,22253377]
   refine Pratt.certify (p:=78919881726271091143763623681) (g:=47) fs (by decide +kernel) ?_ ?_
@@ -1159,12 +990,6 @@ theorem actual_low_indices {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
   obtain ⟨pr,m5,_,bal⟩ := Weight257.original_balance h unique five
   exact low_prime_cutoff h8 (fun p hp => ⟨(pr p hp).1,(pr p hp).2.1⟩) m5 bal
 
-theorem actual_below_128 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
-    (unique : ∀ p, p.Prime ∧ p≠2 ∧ p^2∣n ↔ p=257)
-    (h8 : padicValNat 2 n %16=8) (five : 5∣n) (small : padicValNat 2 n < 128) :
-    padicValNat 2 n = 8 := by
-  exact (actual_low_indices h unique h8 five).2.resolve_right (by omega)
-
 end OMA.Weight257LowStrong
 
 /-
@@ -1298,55 +1123,6 @@ theorem mixed_sum_from (s : Finset ℕ) (K L : ℕ)
     intro z hz
     obtain ⟨p,hp,rfl⟩ := mem_image.mp hz
     exact ⟨(hf p hp).1,(hf p hp).2.1⟩)
-
-/-- A uniform bound requiring no primality tests. -/
-theorem mixed_bound (s : Finset ℕ)
-    (repr : ∀p∈s,∃ k l : ℕ, 1≤k ∧ 1≤l ∧ p+1=2^k*257^l) :
-    ∏ p∈s,beta p ≤ 128/127 := by
-  have low (p : ℕ) (hp : p∈s) : 2≤p := by
-    obtain ⟨k,l,hk,hl,e⟩ := repr p hp
-    have ak : 2≤2^k := Nat.le_pow hk (a:=2)
-    have al : 257≤257^l := Nat.le_pow hl (a:=257)
-    nlinarith [Nat.mul_le_mul ak al]
-  have mass := mixed_sum_from s 1 1 repr
-  norm_num at mass
-  have result := product_bound s low (b:=(1/128:ℚ)) (by norm_num) mass
-  norm_num at result
-  exact result
-
-/-- Primality excludes the three smallest first-power-257 roots. -/
-theorem mixed_prime_bound (s : Finset ℕ) (pr : ∀p∈s,p.Prime)
-    (repr : ∀p∈s,∃ k l : ℕ, 1≤k ∧ 1≤l ∧ p+1=2^k*257^l) :
-    ∏ p∈s,beta p ≤ 263168/262903 := by
-  classical
-  let u := s.filter fun p => ∃ k : ℕ, 4≤k ∧ p+1=2^k*257
-  have sub : u ⊆ s := filter_subset _ _
-  have first : ∀p∈u,∃ k l : ℕ, 4≤k ∧ 1≤l ∧ p+1=2^k*257^l := by
-    intro p hp
-    obtain ⟨k,hk,eq⟩ := (mem_filter.mp hp).2
-    exact ⟨k,1,hk,by decide,by simpa using eq⟩
-  have second : ∀p∈s\u,∃ k l : ℕ, 1≤k ∧ 2≤l ∧ p+1=2^k*257^l := by
-    intro p hp
-    obtain ⟨hs,hu⟩ := mem_sdiff.mp hp
-    obtain ⟨k,l,hk,hl,eq⟩ := repr p hs
-    by_cases l2 : 2≤l
-    · exact ⟨k,l,hk,l2,eq⟩
-    have l1 : l=1 := by omega
-    subst l
-    rw [pow_one] at eq
-    have k4 : 4≤k := by
-      by_contra! short
-      have word : ∀ t : Fin 4, 1≤t.val → ¬Nat.Prime (2^t.val*257-1) := by decide +kernel
-      exact word ⟨k,short⟩ hk (by simpa only [← eq,Nat.add_sub_cancel] using pr p hs)
-    exact (hu (mem_filter.mpr ⟨hs,k,k4,eq⟩)).elim
-  have a := mixed_sum_from u 4 1 first
-  have b := mixed_sum_from (s\u) 1 2 second
-  norm_num at a b
-  have split := sum_sdiff sub (f:=deficit)
-  have mass : ∑ p∈s,deficit p ≤ 265/263168 := by linarith
-  have result := product_bound s (fun p hp => (pr p hp).two_le) (b:=(265/263168:ℚ)) (by norm_num) mass
-  norm_num at result
-  exact result
 
 private theorem mersenne_sum (s : Finset ℕ) (pr : ∀p∈s,p.Prime)
     (repr : ∀p∈s,∃ k : ℕ, p+1=2^k) (low : ∀p∈s,31≤p) :
@@ -1602,11 +1378,10 @@ structure Known (P : Finset ℕ) (yes no : List ℕ) : Prop where
   has : ∀ p∈yes,p∈P
   lacks : ∀ p∈no,p∉P
 
-set_option maxRecDepth 3000 in
 theorem buildRules {a e : ℕ} {P : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2)
     (no257 : 257∉P) (h5 : 5∈P)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : Rules P := by
-  have hK : ∀ c : ℕ, c.Prime → c ∣ 257^e → c∈({257}:Finset ℕ) := prime_dvd_prime_pow (by decide)
+  have hK : ∀ c : ℕ, c.Prime → c ∣ 257^e → c∈({257}:Finset ℕ) := prime_dvd_prime_pow (by decide +kernel)
   obtain ⟨ch,_,u,_,_,sq,_,_⟩ := facts pr hK bal
   refine ⟨fun p hp => (pr p hp).1,no257,
     fun {p c} hp hc h2 h257 hd => ch c hc h2 (by simpa using h257) p hp hd,
@@ -1687,7 +1462,6 @@ private def rootDiv : ℕ → ℕ → ℕ
   | 18,0 => 3
   | _, _ => 1
 
-set_option maxRecDepth 3000 in
 private theorem finite_roots {q : ℕ} (pr : q.Prime) (odd : q≠2) (sm : q<262144)
     (leaf : ∀ c, c.Prime → c≠2 → c∣q+1 → c∈({257}:Finset ℕ)) : q∈smallRoots := by
   obtain ⟨k,j,h⟩ := two_pow_mul_pow_of_odd_primes_eq (M:=q+1) (z:=257) (by omega)
@@ -1719,7 +1493,6 @@ private theorem finite_roots {q : ℕ} (pr : q.Prime) (odd : q≠2) (sm : q<2621
   · have := leaf 3 (by decide) (by decide) th
     norm_num at this
 
-set_option maxRecDepth 3000 in
 theorem cap {a e : ℕ} {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (ha : 32≤a) (he : 32≤e)
     (balance : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p))
     (w : ℕ→ℚ) (bounds : ∀p∈P,A p≤w p ∧ w p≤B p)
@@ -1728,7 +1501,7 @@ theorem cap {a e : ℕ} {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (ha
     (keep : ∀p∈P,p∈smallRoots→p∈R) (ones : ∀p∈R,1≤w p) :
     (2:ℚ)≤ (4294967297/4294967296)^2*(∏p∈R,w p)*(262144/262129) := by
   classical
-  have hK : ∀ c : ℕ, c.Prime → c ∣ 257^e → c∈({257}:Finset ℕ) := prime_dvd_prime_pow (by decide)
+  have hK : ∀ c : ℕ, c.Prime → c ∣ 257^e → c∈({257}:Finset ℕ) := prime_dvd_prime_pow (by decide +kernel)
   obtain ⟨L,sub,leaf,ineq⟩ := master_gen pr hK (by positivity) balance w bounds steps
   let U := L.filter (fun p => p<262144)
   let V := L.filter (fun p => ¬p<262144)
@@ -1750,7 +1523,7 @@ theorem cap {a e : ℕ} {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (ha
              (fun p hp => by have := (Finset.mem_filter.mp hp).2; omega) (fun p hp => by
                by_cases h : ∃k,p+1=2^k
                · exact Or.inl h
-               · exact Or.inr (zleaf_form (by decide : Nat.Prime 257) (by decide)
+               · exact Or.inr (zleaf_form (by decide +kernel : Nat.Prime 257) (by decide)
                    (pr p (vp p hp)).1 (pr p (vp p hp)).2 (leaf p (Finset.mem_filter.mp hp).1) h))
            norm_num at h ⊢
            exact h
@@ -1839,6 +1612,21 @@ def hintAt (special : List ℕ) (j : ℕ) : ℕ :=
   | 4 => 3
   | _ => special[j/6]?.getD 1
 
+theorem hintStep {P : Finset ℕ} (r : Rules P) {t : List (ℕ × ℚ)}
+    (rows : t.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true) {p c : ℕ} (K : ℕ) (xs sp : List ℕ)
+    (hp : p∈P) (edge : c∣p+1) (least : ∀ d : ℕ, d.Prime → d≠2 → d∉({257}:Finset ℕ) → d∣p+1 → c≤d)
+    (cap : 2≤c*K-1 ∧ A c*B (c*K-1)≤W t c)
+    (checked : (List.range K).all (fun j => decide (optionOK c j (hintAt sp j) xs))=true)
+    (rest : p∈xs → A c*W t p≤W t c) : A c*W t p≤W t c := by
+  by_cases far : c*K ≤ p+1
+  · exact farWeight r rows hp cap.1 (by omega) cap.2
+  · exact rest (windowHint r xs (hintAt sp) hp edge least (by omega) (Nat.pos_of_dvd_of_pos edge p.succ_pos) checked)
+
+theorem sameStep {P : Finset ℕ} {yes no : List ℕ} (h : Known P yes no) {t : List (ℕ × ℚ)} {p c : ℕ} (q : ℕ)
+    (hp : p∈P) (edge : c∣p+1) (hq : q∈yes) (cp : c.Prime) (e : c≠2 ∧ c≠257 ∧ c∣q+1)
+    (v : A c*W t q≤W t c) : A c*W t p≤W t c := by
+  rwa [h.r.same hp (h.has q hq) cp e.1 e.2.1 edge e.2.2]
+
 end OMA.Weight257ProofTable
 open OMA.Weight257ProofTable
 
@@ -1848,12 +1636,8 @@ All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong
 namespace OMA.Weight257Branch0
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private abbrev H (P : Finset ℕ) := Known P [3,5,7,13,79] [19]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private def tbl : List (ℕ×ℚ) := [(3,(16228338771/10000000000)),
   (5,(6085627039/5000000000)),
   (7,(12315191539/10000000000)),
@@ -1867,241 +1651,82 @@ private def tbl : List (ℕ×ℚ) := [(3,(16228338771/10000000000)),
   (8221,(5000648127/5000000000)),
   (16381,(2500172579/2500000000)),
   (16447,(10000687867/10000000000))]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-private theorem bad103 {P} (h : H P) : 103∉P := heavyOut h 103 [3,5,7,13,79,103] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad337 {P} (h : H P) : 337∉P := squareOut h.r (c:=13) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad17 {P} (h : H P) : 17∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad883 {P} (h : H P) : 883∉P := childOut h.r (c:=17) (by decide) (bad17 h)
-set_option maxRecDepth 20000 in
-private theorem bad11 {P} (h : H P) : 11∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad43 {P} (h : H P) : 43∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad1117 {P} (h : H P) : 1117∉P := childOut h.r (c:=43) (by decide) (bad43 h)
-set_option maxRecDepth 20000 in
-private theorem bad67 {P} (h : H P) : 67∉P := childOut h.r (c:=17) (by decide) (bad17 h)
-set_option maxRecDepth 20000 in
-private theorem bad1741 {P} (h : H P) : 1741∉P := childOut h.r (c:=67) (by decide) (bad67 h)
-set_option maxRecDepth 20000 in
-private theorem bad41 {P} (h : H P) : 41∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad2131 {P} (h : H P) : 2131∉P := childOut h.r (c:=41) (by decide) (bad41 h)
-set_option maxRecDepth 20000 in
-private theorem bad97 {P} (h : H P) : 97∉P := squareOut h.r (c:=7) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad2521 {P} (h : H P) : 2521∉P := childOut h.r (c:=97) (by decide) (bad97 h)
-set_option maxRecDepth 20000 in
-private theorem bad2677 {P} (h : H P) : 2677∉P := childOut h.r (c:=103) (by decide) (bad103 h)
-set_option maxRecDepth 20000 in
-private theorem bad109 {P} (h : H P) : 109∉P := sameOut h.r (c:=5) (h.has 79 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad2833 {P} (h : H P) : 2833∉P := childOut h.r (c:=109) (by decide) (bad109 h)
-set_option maxRecDepth 20000 in
-private theorem bad59 {P} (h : H P) : 59∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad3067 {P} (h : H P) : 3067∉P := childOut h.r (c:=59) (by decide) (bad59 h)
-set_option maxRecDepth 20000 in
-private theorem bad157 {P} (h : H P) : 157∉P := heavyOut h 157 [3,5,7,13,79,157] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad31 {P} (h : H P) : 31∉P := heavyOut h 31 [3,5,7,13,31] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad127 {P} (h : H P) : 127∉P := heavyOut h 127 [3,5,7,13,79,127] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private abbrev Step (P : Finset ℕ) (c : ℕ) :=
-  ∀ {p : ℕ}, p∈P → c∣p+1 →
-    (∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→c≤d) →
-    A c*W tbl p ≤ W tbl c
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step3 {P} (h : H P) : Step P 3 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=3) hp (h.has 5 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step5 {P} (h : H P) : Step P 5 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=5) hp (h.has 79 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P} (h : H P) : Step P 7 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=7) hp (h.has 13 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step13 {P} (h : H P) : Step P 13 := by
-  intro p hp edge least
-  by_cases far : 13*253 ≤ p+1
-  · exact farWeight h.r rows hp (q:=3288) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,1,7,7,1,5,17,11,11,7,5,1,31,5,1,5,19,7,5,11,5,1,1,17,7,5,1,1,47,11,5,7,1,23,1,5,1,41,7,1,5,11]
-    let candidates : List ℕ := [103,337,883,1117,1663,1741,2053,2131,2521,2677,2833,3067]
-    have tabulated : (List.range 253).all (fun j => decide (optionOK 13 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<13*253) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact ((bad103 h) hp).elim
-    · exact ((bad337 h) hp).elim
-    · exact ((bad883 h) hp).elim
-    · exact ((bad1117 h) hp).elim
-    · decide +kernel
-    · exact ((bad1741 h) hp).elim
-    · decide +kernel
-    · exact ((bad2131 h) hp).elim
-    · exact ((bad2521 h) hp).elim
-    · exact ((bad2677 h) hp).elim
-    · exact ((bad2833 h) hp).elim
-    · exact ((bad3067 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step79 {P} (h : H P) : Step P 79 := by
-  intro p hp edge least
-  by_cases far : 79*16 ≤ p+1
-  · exact farWeight h.r rows hp (q:=1263) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1,1,5]
-    let candidates : List ℕ := [157,631]
-    have tabulated : (List.range 16).all (fun j => decide (optionOK 79 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<79*16) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl
-    · exact ((bad157 h) hp).elim
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step631 {P} (h : H P) : Step P 631 := by
-  intro p hp edge least
-  by_cases far : 631*397 ≤ p+1
-  · exact farWeight h.r rows hp (q:=250506) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [13,7,11,5,5,61,19,11,7,5,19,107,53,11,5,7,7,137,31,5,23,17,7,5,5,19,13,41,5,5,41,313,163,5,5,11,7,281,17,5,311,31,83,7,5,59,11,71,19,5,7,109,13,5,5,17,271,7,269,5,181,23,409,5,5,13]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 397).all (fun j => decide (optionOK 631 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<631*397) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1663 {P} (h : H P) : Step P 1663 := by
-  intro p hp edge least
-  by_cases far : 1663*151 ≤ p+1
-  · exact farWeight h.r rows hp (q:=251112) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,53,31,79,13,5,13,7,11,23,5,17,109,5,7,5,7,97,5,11,5,7,67,5,73]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 151).all (fun j => decide (optionOK 1663 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<1663*151) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step2053 {P} (h : H P) : Step P 2053 := by
-  intro p hp edge least
-  by_cases far : 2053*123 ≤ p+1
-  · exact farWeight h.r rows hp (q:=252518) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,11,41,19,13,5,13,103,23,7,5,137,7,5,43,5,7,89,5,7,5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 123).all (fun j => decide (optionOK 2053 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<2053*123) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step4111 {P} (h : H P) : Step P 4111 := by
-  intro p hp edge least
-  by_cases far : 4111*4 ≤ p+1
-  · exact farWeight h.r rows hp (q:=16443) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [8221]
-    have tabulated : (List.range 4).all (fun j => decide (optionOK 4111 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<4111*4) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8191 {P} (h : H P) : Step P 8191 := by
-  intro p hp edge least
-  by_cases far : 8191*4 ≤ p+1
-  · exact farWeight h.r rows hp (q:=32763) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [16381]
-    have tabulated : (List.range 4).all (fun j => decide (optionOK 8191 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8191*4) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8221 {P} (h : H P) : Step P 8221 := by
-  intro p hp edge least
-  by_cases far : 8221*31 ≤ p+1
-  · exact farWeight h.r rows hp (q:=254850) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [41,13,11,5,5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 31).all (fun j => decide (optionOK 8221 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8221*31) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16381 {P} (h : H P) : Step P 16381 := by
-  intro p hp edge least
-  by_cases far : 16381*16 ≤ p+1
-  · exact farWeight h.r rows hp (q:=262095) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [181,7,13]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 16).all (fun j => decide (optionOK 16381 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<16381*16) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16447 {P} (h : H P) : Step P 16447 := by
-  intro p hp edge least
-  by_cases far : 16447*16 ≤ p+1
-  · exact farWeight h.r rows hp (q:=263151) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [7,5,7]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 16).all (fun j => decide (optionOK 16447 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<16447*16) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
+  have bad103 : 103∉P := heavyOut h 103 [3,5,7,13,79,103] (by decide) (by decide +kernel)
+  have bad337 : 337∉P := squareOut h.r (c:=13) (by decide)
+  have bad17 : 17∉P := threeOut h.r (by decide)
+  have bad883 : 883∉P := childOut h.r (c:=17) (by decide) bad17
+  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad43 : 43∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad1117 : 1117∉P := childOut h.r (c:=43) (by decide) bad43
+  have bad67 : 67∉P := childOut h.r (c:=17) (by decide) bad17
+  have bad1741 : 1741∉P := childOut h.r (c:=67) (by decide) bad67
+  have bad41 : 41∉P := threeOut h.r (by decide)
+  have bad2131 : 2131∉P := childOut h.r (c:=41) (by decide) bad41
+  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad2521 : 2521∉P := childOut h.r (c:=97) (by decide) bad97
+  have bad2677 : 2677∉P := childOut h.r (c:=103) (by decide) bad103
+  have bad109 : 109∉P := sameOut h.r (c:=5) (h.has 79 (by decide)) (by decide)
+  have bad2833 : 2833∉P := childOut h.r (c:=109) (by decide) bad109
+  have bad59 : 59∉P := threeOut h.r (by decide)
+  have bad3067 : 3067∉P := childOut h.r (c:=59) (by decide) bad59
+  have bad157 : 157∉P := heavyOut h 157 [3,5,7,13,79,157] (by decide) (by decide +kernel)
+  have bad31 : 31∉P := heavyOut h 31 [3,5,7,13,31] (by decide) (by decide +kernel)
+  have bad127 : 127∉P := heavyOut h 127 [3,5,7,13,79,127] (by decide) (by decide +kernel)
   have final := cap (R:=({3,7,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,13,79,631,1663,2053,4111,8191,8221,16381,16447] at key
       simp only [List.mem_cons,List.not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step3 h hp edge least
-      · exact step5 h hp edge least
-      · exact step7 h hp edge least
-      · exact step13 h hp edge least
-      · exact step79 h hp edge least
-      · exact step631 h hp edge least
-      · exact step1663 h hp edge least
-      · exact step2053 h hp edge least
-      · exact step4111 h hp edge least
-      · exact step8191 h hp edge least
-      · exact step8221 h hp edge least
-      · exact step16381 h hp edge least
-      · exact step16447 h hp edge least)
+      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h 79 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h 13 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact hintStep h.r rows 253 [103,337,883,1117,1663,1741,2053,2131,2521,2677,2833,3067] [5,1,7,7,1,5,17,11,11,7,5,1,31,5,1,5,19,7,5,11,5,1,1,17,7,5,1,1,47,11,5,7,1,23,1,5,1,41,7,1,5,11] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+          · exact (bad103 hp).elim
+          · exact (bad337 hp).elim
+          · exact (bad883 hp).elim
+          · exact (bad1117 hp).elim
+          · decide +kernel
+          · exact (bad1741 hp).elim
+          · decide +kernel
+          · exact (bad2131 hp).elim
+          · exact (bad2521 hp).elim
+          · exact (bad2677 hp).elim
+          · exact (bad2833 hp).elim
+          · exact (bad3067 hp).elim
+      · exact hintStep h.r rows 16 [157,631] [1,1,5] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl
+          · exact (bad157 hp).elim
+          · decide +kernel
+      · exact hintStep h.r rows 397 [] [13,7,11,5,5,61,19,11,7,5,19,107,53,11,5,7,7,137,31,5,23,17,7,5,5,19,13,41,5,5,41,313,163,5,5,11,7,281,17,5,311,31,83,7,5,59,11,71,19,5,7,109,13,5,5,17,271,7,269,5,181,23,409,5,5,13] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 151 [] [5,53,31,79,13,5,13,7,11,23,5,17,109,5,7,5,7,97,5,11,5,7,67,5,73] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 123 [] [5,11,41,19,13,5,13,103,23,7,5,137,7,5,43,5,7,89,5,7,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 4 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 4 [16381] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 31 [] [41,13,11,5,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 16 [] [181,7,13] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 16 [] [7,5,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
       simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
-      · exact ((bad31 h) hp).elim
-      · exact ((bad127 h) hp).elim
+      · exact (bad31 hp).elim
+      · exact (bad127 hp).elim
       · decide +kernel
       · decide +kernel
       · decide +kernel
@@ -2115,12 +1740,8 @@ All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong
 namespace OMA.Weight257Branch1
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private abbrev H (P : Finset ℕ) := Known P [3,5,7,13,103] [19,79]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private def tbl : List (ℕ×ℚ) := [(3,(3204618321/2000000000)),
   (5,(12017318703/10000000000)),
   (7,(6221450827/5000000000)),
@@ -2135,299 +1756,122 @@ private def tbl : List (ℕ×ℚ) := [(3,(3204618321/2000000000)),
   (8221,(10001712611/10000000000)),
   (16381,(5000553323/5000000000)),
   (16447,(10001104197/10000000000))]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-private theorem bad19 {P} (h : H P) : 19∉P := by
-  exact h.lacks 19 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad79 {P} (h : H P) : 79∉P := by
-  exact h.lacks 79 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad11 {P} (h : H P) : 11∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad109 {P} (h : H P) : 109∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad139 {P} (h : H P) : 139∉P := sameOut h.r (c:=7) (h.has 13 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad199 {P} (h : H P) : 199∉P := squareOut h.r (c:=5) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad23 {P} (h : H P) : 23∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad229 {P} (h : H P) : 229∉P := childOut h.r (c:=23) (by decide) (bad23 h)
-set_option maxRecDepth 20000 in
-private theorem bad349 {P} (h : H P) : 349∉P := squareOut h.r (c:=5) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad379 {P} (h : H P) : 379∉P := childOut h.r (c:=19) (by decide) (bad19 h)
-set_option maxRecDepth 20000 in
-private theorem bad41 {P} (h : H P) : 41∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad409 {P} (h : H P) : 409∉P := childOut h.r (c:=41) (by decide) (bad41 h)
-set_option maxRecDepth 20000 in
-private theorem bad439 {P} (h : H P) : 439∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad499 {P} (h : H P) : 499∉P := squareOut h.r (c:=5) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad31 {P} (h : H P) : 31∉P := heavyOut h 31 [3,5,7,13,31] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad619 {P} (h : H P) : 619∉P := childOut h.r (c:=31) (by decide) (bad31 h)
-set_option maxRecDepth 20000 in
-private theorem bad71 {P} (h : H P) : 71∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad709 {P} (h : H P) : 709∉P := childOut h.r (c:=71) (by decide) (bad71 h)
-set_option maxRecDepth 20000 in
-private theorem bad37 {P} (h : H P) : 37∉P := childOut h.r (c:=19) (by decide) (bad19 h)
-set_option maxRecDepth 20000 in
-private theorem bad739 {P} (h : H P) : 739∉P := childOut h.r (c:=37) (by decide) (bad37 h)
-set_option maxRecDepth 20000 in
-private theorem bad769 {P} (h : H P) : 769∉P := sameOut h.r (c:=7) (h.has 13 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad83 {P} (h : H P) : 83∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad829 {P} (h : H P) : 829∉P := childOut h.r (c:=83) (by decide) (bad83 h)
-set_option maxRecDepth 20000 in
-private theorem bad43 {P} (h : H P) : 43∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad859 {P} (h : H P) : 859∉P := childOut h.r (c:=43) (by decide) (bad43 h)
-set_option maxRecDepth 20000 in
-private theorem bad919 {P} (h : H P) : 919∉P := childOut h.r (c:=23) (by decide) (bad23 h)
-set_option maxRecDepth 20000 in
-private theorem bad101 {P} (h : H P) : 101∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad1009 {P} (h : H P) : 1009∉P := childOut h.r (c:=101) (by decide) (bad101 h)
-set_option maxRecDepth 20000 in
-private theorem bad1039 {P} (h : H P) : 1039∉P := sameOut h.r (c:=13) (h.has 103 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad107 {P} (h : H P) : 107∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad1069 {P} (h : H P) : 1069∉P := childOut h.r (c:=107) (by decide) (bad107 h)
-set_option maxRecDepth 20000 in
-private theorem bad113 {P} (h : H P) : 113∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad1129 {P} (h : H P) : 1129∉P := childOut h.r (c:=113) (by decide) (bad113 h)
-set_option maxRecDepth 20000 in
-private theorem bad1249 {P} (h : H P) : 1249∉P := squareOut h.r (c:=5) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad127 {P} (h : H P) : 127∉P := heavyOut h 127 [3,5,7,13,103,127] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private abbrev Step (P : Finset ℕ) (c : ℕ) :=
-  ∀ {p : ℕ}, p∈P → c∣p+1 →
-    (∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→c≤d) →
-    A c*W tbl p ≤ W tbl c
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step3 {P} (h : H P) : Step P 3 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=3) hp (h.has 5 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step5 {P} (h : H P) : Step P 5 := by
-  intro p hp edge least
-  by_cases far : 5*278 ≤ p+1
-  · exact farWeight h.r rows hp (q:=1389) (by decide) (by omega) (by decide +kernel)
-  · let hints : List ℕ := [1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,13,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,17,2,1,2,3,1,11,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,23,2,1,2,3,1,13,2,1,2,3,1,19,2,1,2,3,1,1,2,1,2,3,1,11,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,17,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,13,2,1,2,3,1,11,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,19,2,1,2,3,1,29,2,1,2,3,1,23,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,13,2,1,2,3,1,37,2,1,2]
-    let pick := fun j : ℕ => hints[j]?.getD 1
-    let candidates : List ℕ := [19,79,109,139,199,229,349,379,409,439,499,619,709,739,769,829,859,919,1009,1039,1069,1129,1249,1279]
-    have tabulated : (List.range 278).all (fun j => decide (optionOK 5 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<5*278) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact ((bad19 h) hp).elim
-    · exact ((bad79 h) hp).elim
-    · exact ((bad109 h) hp).elim
-    · exact ((bad139 h) hp).elim
-    · exact ((bad199 h) hp).elim
-    · exact ((bad229 h) hp).elim
-    · exact ((bad349 h) hp).elim
-    · exact ((bad379 h) hp).elim
-    · exact ((bad409 h) hp).elim
-    · exact ((bad439 h) hp).elim
-    · exact ((bad499 h) hp).elim
-    · exact ((bad619 h) hp).elim
-    · exact ((bad709 h) hp).elim
-    · exact ((bad739 h) hp).elim
-    · exact ((bad769 h) hp).elim
-    · exact ((bad829 h) hp).elim
-    · exact ((bad859 h) hp).elim
-    · exact ((bad919 h) hp).elim
-    · exact ((bad1009 h) hp).elim
-    · exact ((bad1039 h) hp).elim
-    · exact ((bad1069 h) hp).elim
-    · exact ((bad1129 h) hp).elim
-    · exact ((bad1249 h) hp).elim
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P} (h : H P) : Step P 7 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=7) hp (h.has 13 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step13 {P} (h : H P) : Step P 13 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=13) hp (h.has 103 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step103 {P} (h : H P) : Step P 103 := by
-  intro p hp edge least
-  by_cases far : 103*16 ≤ p+1
-  · exact farWeight h.r rows hp (q:=1647) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,1,11]
-    let candidates : List ℕ := [823]
-    have tabulated : (List.range 16).all (fun j => decide (optionOK 103 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<103*16) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step823 {P} (h : H P) : Step P 823 := by
-  intro p hp edge least
-  by_cases far : 823*49 ≤ p+1
-  · exact farWeight h.r rows hp (q:=40326) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,29,41,109,13,5,11,7]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 49).all (fun j => decide (optionOK 823 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<823*49) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1279 {P} (h : H P) : Step P 1279 := by
-  intro p hp edge least
-  by_cases far : 1279*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=3836) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [2557]
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 1279 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<1279*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step2557 {P} (h : H P) : Step P 2557 := by
-  intro p hp edge least
-  by_cases far : 2557*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=7670) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [5113]
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 2557 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<2557*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step4111 {P} (h : H P) : Step P 4111 := by
-  intro p hp edge least
-  by_cases far : 4111*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=12332) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [8221]
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 4111 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<4111*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step5113 {P} (h : H P) : Step P 5113 := by
-  intro p hp edge least
-  by_cases far : 5113*6 ≤ p+1
-  · exact farWeight h.r rows hp (q:=30677) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 6).all (fun j => decide (optionOK 5113 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<5113*6) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8191 {P} (h : H P) : Step P 8191 := by
-  intro p hp edge least
-  by_cases far : 8191*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=24572) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [16381]
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 8191 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8191*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8221 {P} (h : H P) : Step P 8221 := by
-  intro p hp edge least
-  by_cases far : 8221*5 ≤ p+1
-  · exact farWeight h.r rows hp (q:=41104) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [41]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 5).all (fun j => decide (optionOK 8221 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8221*5) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16381 {P} (h : H P) : Step P 16381 := by
-  intro p hp edge least
-  by_cases far : 16381*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=49142) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [181]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 16381 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<16381*3) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16447 {P} (h : H P) : Step P 16447 := by
-  intro p hp edge least
-  by_cases far : 16447*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=49340) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [7]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 16447 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<16447*3) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
+  have bad19 : 19∉P := by
+    exact h.lacks 19 (by decide)
+  have bad79 : 79∉P := by
+    exact h.lacks 79 (by decide)
+  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad109 : 109∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad139 : 139∉P := sameOut h.r (c:=7) (h.has 13 (by decide)) (by decide)
+  have bad199 : 199∉P := squareOut h.r (c:=5) (by decide)
+  have bad23 : 23∉P := threeOut h.r (by decide)
+  have bad229 : 229∉P := childOut h.r (c:=23) (by decide) bad23
+  have bad349 : 349∉P := squareOut h.r (c:=5) (by decide)
+  have bad379 : 379∉P := childOut h.r (c:=19) (by decide) bad19
+  have bad41 : 41∉P := threeOut h.r (by decide)
+  have bad409 : 409∉P := childOut h.r (c:=41) (by decide) bad41
+  have bad439 : 439∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad499 : 499∉P := squareOut h.r (c:=5) (by decide)
+  have bad31 : 31∉P := heavyOut h 31 [3,5,7,13,31] (by decide) (by decide +kernel)
+  have bad619 : 619∉P := childOut h.r (c:=31) (by decide) bad31
+  have bad71 : 71∉P := threeOut h.r (by decide)
+  have bad709 : 709∉P := childOut h.r (c:=71) (by decide) bad71
+  have bad37 : 37∉P := childOut h.r (c:=19) (by decide) bad19
+  have bad739 : 739∉P := childOut h.r (c:=37) (by decide) bad37
+  have bad769 : 769∉P := sameOut h.r (c:=7) (h.has 13 (by decide)) (by decide)
+  have bad83 : 83∉P := threeOut h.r (by decide)
+  have bad829 : 829∉P := childOut h.r (c:=83) (by decide) bad83
+  have bad43 : 43∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad859 : 859∉P := childOut h.r (c:=43) (by decide) bad43
+  have bad919 : 919∉P := childOut h.r (c:=23) (by decide) bad23
+  have bad101 : 101∉P := threeOut h.r (by decide)
+  have bad1009 : 1009∉P := childOut h.r (c:=101) (by decide) bad101
+  have bad1039 : 1039∉P := sameOut h.r (c:=13) (h.has 103 (by decide)) (by decide)
+  have bad107 : 107∉P := threeOut h.r (by decide)
+  have bad1069 : 1069∉P := childOut h.r (c:=107) (by decide) bad107
+  have bad113 : 113∉P := threeOut h.r (by decide)
+  have bad1129 : 1129∉P := childOut h.r (c:=113) (by decide) bad113
+  have bad1249 : 1249∉P := squareOut h.r (c:=5) (by decide)
+  have bad127 : 127∉P := heavyOut h 127 [3,5,7,13,103,127] (by decide) (by decide +kernel)
   have final := cap (R:=({3,7,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,13,103,823,1279,2557,4111,5113,8191,8221,16381,16447] at key
       simp only [List.mem_cons,List.not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step3 h hp edge least
-      · exact step5 h hp edge least
-      · exact step7 h hp edge least
-      · exact step13 h hp edge least
-      · exact step103 h hp edge least
-      · exact step823 h hp edge least
-      · exact step1279 h hp edge least
-      · exact step2557 h hp edge least
-      · exact step4111 h hp edge least
-      · exact step5113 h hp edge least
-      · exact step8191 h hp edge least
-      · exact step8221 h hp edge least
-      · exact step16381 h hp edge least
-      · exact step16447 h hp edge least)
+      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · by_cases far : 5*278 ≤ p+1
+        · exact farWeight h.r rows hp (q:=1389) (by decide) (by omega) (by decide +kernel)
+        · let hints : List ℕ := [1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,13,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,17,2,1,2,3,1,11,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,23,2,1,2,3,1,13,2,1,2,3,1,19,2,1,2,3,1,1,2,1,2,3,1,11,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,17,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,13,2,1,2,3,1,11,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,19,2,1,2,3,1,29,2,1,2,3,1,23,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,13,2,1,2,3,1,37,2,1,2]
+          let pick := fun j : ℕ => hints[j]?.getD 1
+          let candidates : List ℕ := [19,79,109,139,199,229,349,379,409,439,499,619,709,739,769,829,859,919,1009,1039,1069,1129,1249,1279]
+          have tabulated : (List.range 278).all (fun j => decide (optionOK 5 j (pick j) candidates))=true := by decide +kernel
+          have small := windowHint h.r candidates pick hp edge least (by omega : p+1<5*278) (by decide) tabulated
+          simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
+          rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+          · exact (bad19 hp).elim
+          · exact (bad79 hp).elim
+          · exact (bad109 hp).elim
+          · exact (bad139 hp).elim
+          · exact (bad199 hp).elim
+          · exact (bad229 hp).elim
+          · exact (bad349 hp).elim
+          · exact (bad379 hp).elim
+          · exact (bad409 hp).elim
+          · exact (bad439 hp).elim
+          · exact (bad499 hp).elim
+          · exact (bad619 hp).elim
+          · exact (bad709 hp).elim
+          · exact (bad739 hp).elim
+          · exact (bad769 hp).elim
+          · exact (bad829 hp).elim
+          · exact (bad859 hp).elim
+          · exact (bad919 hp).elim
+          · exact (bad1009 hp).elim
+          · exact (bad1039 hp).elim
+          · exact (bad1069 hp).elim
+          · exact (bad1129 hp).elim
+          · exact (bad1249 hp).elim
+          · decide +kernel
+      · exact sameStep h 13 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h 103 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact hintStep h.r rows 16 [823] [5,1,11] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 49 [] [5,29,41,109,13,5,11,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 3 [2557] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 3 [5113] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 3 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 6 [] [5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 3 [16381] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 5 [] [41] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 3 [] [181] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 3 [] [7] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
       simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
-      · exact ((bad31 h) hp).elim
-      · exact ((bad127 h) hp).elim
+      · exact (bad31 hp).elim
+      · exact (bad127 hp).elim
       · decide +kernel
       · decide +kernel
       · decide +kernel
@@ -2441,12 +1885,8 @@ All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong
 namespace OMA.Weight257Branch2
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private abbrev H (P : Finset ℕ) := Known P [3,5,7,13] [19,79,103]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private def tbl : List (ℕ×ℚ) := [(3,(16023741407/10000000000)),
   (5,(2403561211/2000000000)),
   (7,(492648147/400000000)),
@@ -2460,323 +1900,142 @@ private def tbl : List (ℕ×ℚ) := [(3,(16023741407/10000000000)),
   (5113,(10003102239/10000000000)),
   (8221,(500105911/500000000)),
   (8311,(10002105047/10000000000))]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-private theorem bad19 {P} (h : H P) : 19∉P := by
-  exact h.lacks 19 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad79 {P} (h : H P) : 79∉P := by
-  exact h.lacks 79 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad11 {P} (h : H P) : 11∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad109 {P} (h : H P) : 109∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad139 {P} (h : H P) : 139∉P := sameOut h.r (c:=7) (h.has 13 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad199 {P} (h : H P) : 199∉P := squareOut h.r (c:=5) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad23 {P} (h : H P) : 23∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad229 {P} (h : H P) : 229∉P := childOut h.r (c:=23) (by decide) (bad23 h)
-set_option maxRecDepth 20000 in
-private theorem bad349 {P} (h : H P) : 349∉P := squareOut h.r (c:=5) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad379 {P} (h : H P) : 379∉P := childOut h.r (c:=19) (by decide) (bad19 h)
-set_option maxRecDepth 20000 in
-private theorem bad41 {P} (h : H P) : 41∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad409 {P} (h : H P) : 409∉P := childOut h.r (c:=41) (by decide) (bad41 h)
-set_option maxRecDepth 20000 in
-private theorem bad439 {P} (h : H P) : 439∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad499 {P} (h : H P) : 499∉P := squareOut h.r (c:=5) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad31 {P} (h : H P) : 31∉P := heavyOut h 31 [3,5,7,13,31] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad619 {P} (h : H P) : 619∉P := childOut h.r (c:=31) (by decide) (bad31 h)
-set_option maxRecDepth 20000 in
-private theorem bad71 {P} (h : H P) : 71∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad709 {P} (h : H P) : 709∉P := childOut h.r (c:=71) (by decide) (bad71 h)
-set_option maxRecDepth 20000 in
-private theorem bad37 {P} (h : H P) : 37∉P := childOut h.r (c:=19) (by decide) (bad19 h)
-set_option maxRecDepth 20000 in
-private theorem bad739 {P} (h : H P) : 739∉P := childOut h.r (c:=37) (by decide) (bad37 h)
-set_option maxRecDepth 20000 in
-private theorem bad769 {P} (h : H P) : 769∉P := sameOut h.r (c:=7) (h.has 13 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad83 {P} (h : H P) : 83∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad829 {P} (h : H P) : 829∉P := childOut h.r (c:=83) (by decide) (bad83 h)
-set_option maxRecDepth 20000 in
-private theorem bad43 {P} (h : H P) : 43∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad859 {P} (h : H P) : 859∉P := childOut h.r (c:=43) (by decide) (bad43 h)
-set_option maxRecDepth 20000 in
-private theorem bad919 {P} (h : H P) : 919∉P := childOut h.r (c:=23) (by decide) (bad23 h)
-set_option maxRecDepth 20000 in
-private theorem bad101 {P} (h : H P) : 101∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad1009 {P} (h : H P) : 1009∉P := childOut h.r (c:=101) (by decide) (bad101 h)
-set_option maxRecDepth 20000 in
-private theorem bad107 {P} (h : H P) : 107∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad1069 {P} (h : H P) : 1069∉P := childOut h.r (c:=107) (by decide) (bad107 h)
-set_option maxRecDepth 20000 in
-private theorem bad113 {P} (h : H P) : 113∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad1129 {P} (h : H P) : 1129∉P := childOut h.r (c:=113) (by decide) (bad113 h)
-set_option maxRecDepth 20000 in
-private theorem bad1249 {P} (h : H P) : 1249∉P := squareOut h.r (c:=5) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad103 {P} (h : H P) : 103∉P := by
-  exact h.lacks 103 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad337 {P} (h : H P) : 337∉P := squareOut h.r (c:=13) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad17 {P} (h : H P) : 17∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad883 {P} (h : H P) : 883∉P := childOut h.r (c:=17) (by decide) (bad17 h)
-set_option maxRecDepth 20000 in
-private theorem bad1117 {P} (h : H P) : 1117∉P := childOut h.r (c:=43) (by decide) (bad43 h)
-set_option maxRecDepth 20000 in
-private theorem bad67 {P} (h : H P) : 67∉P := childOut h.r (c:=17) (by decide) (bad17 h)
-set_option maxRecDepth 20000 in
-private theorem bad1741 {P} (h : H P) : 1741∉P := childOut h.r (c:=67) (by decide) (bad67 h)
-set_option maxRecDepth 20000 in
-private theorem bad2053 {P} (h : H P) : 2053∉P := childOut h.r (c:=79) (by decide) (bad79 h)
-set_option maxRecDepth 20000 in
-private theorem bad2131 {P} (h : H P) : 2131∉P := childOut h.r (c:=41) (by decide) (bad41 h)
-set_option maxRecDepth 20000 in
-private theorem bad97 {P} (h : H P) : 97∉P := squareOut h.r (c:=7) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad2521 {P} (h : H P) : 2521∉P := childOut h.r (c:=97) (by decide) (bad97 h)
-set_option maxRecDepth 20000 in
-private theorem bad2677 {P} (h : H P) : 2677∉P := childOut h.r (c:=103) (by decide) (bad103 h)
-set_option maxRecDepth 20000 in
-private theorem bad2833 {P} (h : H P) : 2833∉P := childOut h.r (c:=109) (by decide) (bad109 h)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private abbrev Step (P : Finset ℕ) (c : ℕ) :=
-  ∀ {p : ℕ}, p∈P → c∣p+1 →
-    (∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→c≤d) →
-    A c*W tbl p ≤ W tbl c
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step3 {P} (h : H P) : Step P 3 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=3) hp (h.has 5 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step5 {P} (h : H P) : Step P 5 := by
-  intro p hp edge least
-  by_cases far : 5*270 ≤ p+1
-  · exact farWeight h.r rows hp (q:=1349) (by decide) (by omega) (by decide +kernel)
-  · let hints : List ℕ := [1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,13,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,17,2,1,2,3,1,11,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,23,2,1,2,3,1,13,2,1,2,3,1,19,2,1,2,3,1,1,2,1,2,3,1,11,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,17,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,13,2,1,2,3,1,11,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,19,2,1,2,3,1,29,2,1,2,3,1,23,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,13,2]
-    let pick := fun j : ℕ => hints[j]?.getD 1
-    let candidates : List ℕ := [19,79,109,139,199,229,349,379,409,439,499,619,709,739,769,829,859,919,1009,1039,1069,1129,1249,1279]
-    have tabulated : (List.range 270).all (fun j => decide (optionOK 5 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<5*270) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact ((bad19 h) hp).elim
-    · exact ((bad79 h) hp).elim
-    · exact ((bad109 h) hp).elim
-    · exact ((bad139 h) hp).elim
-    · exact ((bad199 h) hp).elim
-    · exact ((bad229 h) hp).elim
-    · exact ((bad349 h) hp).elim
-    · exact ((bad379 h) hp).elim
-    · exact ((bad409 h) hp).elim
-    · exact ((bad439 h) hp).elim
-    · exact ((bad499 h) hp).elim
-    · exact ((bad619 h) hp).elim
-    · exact ((bad709 h) hp).elim
-    · exact ((bad739 h) hp).elim
-    · exact ((bad769 h) hp).elim
-    · exact ((bad829 h) hp).elim
-    · exact ((bad859 h) hp).elim
-    · exact ((bad919 h) hp).elim
-    · exact ((bad1009 h) hp).elim
-    · decide +kernel
-    · exact ((bad1069 h) hp).elim
-    · exact ((bad1129 h) hp).elim
-    · exact ((bad1249 h) hp).elim
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P} (h : H P) : Step P 7 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=7) hp (h.has 13 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step13 {P} (h : H P) : Step P 13 := by
-  intro p hp edge least
-  by_cases far : 13*223 ≤ p+1
-  · exact farWeight h.r rows hp (q:=2898) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,1,7,7,1,5,17,11,11,7,5,1,31,5,1,5,19,7,5,11,5,1,1,17,7,5,1,1,47,11,5,7,1,23,1,5,1]
-    let candidates : List ℕ := [103,337,883,1117,1663,1741,2053,2131,2521,2677,2833]
-    have tabulated : (List.range 223).all (fun j => decide (optionOK 13 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<13*223) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact ((bad103 h) hp).elim
-    · exact ((bad337 h) hp).elim
-    · exact ((bad883 h) hp).elim
-    · exact ((bad1117 h) hp).elim
-    · decide +kernel
-    · exact ((bad1741 h) hp).elim
-    · exact ((bad2053 h) hp).elim
-    · exact ((bad2131 h) hp).elim
-    · exact ((bad2521 h) hp).elim
-    · exact ((bad2677 h) hp).elim
-    · exact ((bad2833 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step127 {P} (h : H P) : Step P 127 := by
-  intro p hp edge least
-  by_cases far : 127*175 ≤ p+1
-  · exact farWeight h.r rows hp (q:=22224) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [11,5,7,5,13,17,5,37,7,13,31,5,37,5,67,7,5,47,61,29,61,5,7,23,73,97,5,59,5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 175).all (fun j => decide (optionOK 127 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<127*175) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1039 {P} (h : H P) : Step P 1039 := by
-  intro p hp edge least
-  by_cases far : 1039*10 ≤ p+1
-  · exact farWeight h.r rows hp (q:=10389) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [31,1]
-    let candidates : List ℕ := [8311]
-    have tabulated : (List.range 10).all (fun j => decide (optionOK 1039 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<1039*10) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1279 {P} (h : H P) : Step P 1279 := by
-  intro p hp edge least
-  by_cases far : 1279*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=3836) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [2557]
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 1279 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<1279*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1663 {P} (h : H P) : Step P 1663 := by
-  intro p hp edge least
-  by_cases far : 1663*14 ≤ p+1
-  · exact farWeight h.r rows hp (q:=23281) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,53]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 14).all (fun j => decide (optionOK 1663 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<1663*14) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step2557 {P} (h : H P) : Step P 2557 := by
-  intro p hp edge least
-  by_cases far : 2557*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=7670) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [5113]
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 2557 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<2557*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step4111 {P} (h : H P) : Step P 4111 := by
-  intro p hp edge least
-  by_cases far : 4111*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=12332) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [8221]
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 4111 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<4111*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step5113 {P} (h : H P) : Step P 5113 := by
-  intro p hp edge least
-  by_cases far : 5113*4 ≤ p+1
-  · exact farWeight h.r rows hp (q:=20451) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 4).all (fun j => decide (optionOK 5113 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<5113*4) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8221 {P} (h : H P) : Step P 8221 := by
-  intro p hp edge least
-  by_cases far : 8221*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=24662) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [41]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 8221 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8221*3) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8311 {P} (h : H P) : Step P 8311 := by
-  intro p hp edge least
-  by_cases far : 8311*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=24932) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [11]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 8311 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8311*3) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
+  have bad19 : 19∉P := by
+    exact h.lacks 19 (by decide)
+  have bad79 : 79∉P := by
+    exact h.lacks 79 (by decide)
+  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad109 : 109∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad139 : 139∉P := sameOut h.r (c:=7) (h.has 13 (by decide)) (by decide)
+  have bad199 : 199∉P := squareOut h.r (c:=5) (by decide)
+  have bad23 : 23∉P := threeOut h.r (by decide)
+  have bad229 : 229∉P := childOut h.r (c:=23) (by decide) bad23
+  have bad349 : 349∉P := squareOut h.r (c:=5) (by decide)
+  have bad379 : 379∉P := childOut h.r (c:=19) (by decide) bad19
+  have bad41 : 41∉P := threeOut h.r (by decide)
+  have bad409 : 409∉P := childOut h.r (c:=41) (by decide) bad41
+  have bad439 : 439∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad499 : 499∉P := squareOut h.r (c:=5) (by decide)
+  have bad31 : 31∉P := heavyOut h 31 [3,5,7,13,31] (by decide) (by decide +kernel)
+  have bad619 : 619∉P := childOut h.r (c:=31) (by decide) bad31
+  have bad71 : 71∉P := threeOut h.r (by decide)
+  have bad709 : 709∉P := childOut h.r (c:=71) (by decide) bad71
+  have bad37 : 37∉P := childOut h.r (c:=19) (by decide) bad19
+  have bad739 : 739∉P := childOut h.r (c:=37) (by decide) bad37
+  have bad769 : 769∉P := sameOut h.r (c:=7) (h.has 13 (by decide)) (by decide)
+  have bad83 : 83∉P := threeOut h.r (by decide)
+  have bad829 : 829∉P := childOut h.r (c:=83) (by decide) bad83
+  have bad43 : 43∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad859 : 859∉P := childOut h.r (c:=43) (by decide) bad43
+  have bad919 : 919∉P := childOut h.r (c:=23) (by decide) bad23
+  have bad101 : 101∉P := threeOut h.r (by decide)
+  have bad1009 : 1009∉P := childOut h.r (c:=101) (by decide) bad101
+  have bad107 : 107∉P := threeOut h.r (by decide)
+  have bad1069 : 1069∉P := childOut h.r (c:=107) (by decide) bad107
+  have bad113 : 113∉P := threeOut h.r (by decide)
+  have bad1129 : 1129∉P := childOut h.r (c:=113) (by decide) bad113
+  have bad1249 : 1249∉P := squareOut h.r (c:=5) (by decide)
+  have bad103 : 103∉P := by
+    exact h.lacks 103 (by decide)
+  have bad337 : 337∉P := squareOut h.r (c:=13) (by decide)
+  have bad17 : 17∉P := threeOut h.r (by decide)
+  have bad883 : 883∉P := childOut h.r (c:=17) (by decide) bad17
+  have bad1117 : 1117∉P := childOut h.r (c:=43) (by decide) bad43
+  have bad67 : 67∉P := childOut h.r (c:=17) (by decide) bad17
+  have bad1741 : 1741∉P := childOut h.r (c:=67) (by decide) bad67
+  have bad2053 : 2053∉P := childOut h.r (c:=79) (by decide) bad79
+  have bad2131 : 2131∉P := childOut h.r (c:=41) (by decide) bad41
+  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad2521 : 2521∉P := childOut h.r (c:=97) (by decide) bad97
+  have bad2677 : 2677∉P := childOut h.r (c:=103) (by decide) bad103
+  have bad2833 : 2833∉P := childOut h.r (c:=109) (by decide) bad109
   have final := cap (R:=({3,7,127,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,13,127,1039,1279,1663,2557,4111,5113,8221,8311] at key
       simp only [List.mem_cons,List.not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step3 h hp edge least
-      · exact step5 h hp edge least
-      · exact step7 h hp edge least
-      · exact step13 h hp edge least
-      · exact step127 h hp edge least
-      · exact step1039 h hp edge least
-      · exact step1279 h hp edge least
-      · exact step1663 h hp edge least
-      · exact step2557 h hp edge least
-      · exact step4111 h hp edge least
-      · exact step5113 h hp edge least
-      · exact step8221 h hp edge least
-      · exact step8311 h hp edge least)
+      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · by_cases far : 5*270 ≤ p+1
+        · exact farWeight h.r rows hp (q:=1349) (by decide) (by omega) (by decide +kernel)
+        · let hints : List ℕ := [1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,13,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,17,2,1,2,3,1,11,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,23,2,1,2,3,1,13,2,1,2,3,1,19,2,1,2,3,1,1,2,1,2,3,1,11,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,17,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,13,2,1,2,3,1,11,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2,1,2,3,1,19,2,1,2,3,1,29,2,1,2,3,1,23,2,1,2,3,1,1,2,1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,13,2]
+          let pick := fun j : ℕ => hints[j]?.getD 1
+          let candidates : List ℕ := [19,79,109,139,199,229,349,379,409,439,499,619,709,739,769,829,859,919,1009,1039,1069,1129,1249,1279]
+          have tabulated : (List.range 270).all (fun j => decide (optionOK 5 j (pick j) candidates))=true := by decide +kernel
+          have small := windowHint h.r candidates pick hp edge least (by omega : p+1<5*270) (by decide) tabulated
+          simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
+          rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+          · exact (bad19 hp).elim
+          · exact (bad79 hp).elim
+          · exact (bad109 hp).elim
+          · exact (bad139 hp).elim
+          · exact (bad199 hp).elim
+          · exact (bad229 hp).elim
+          · exact (bad349 hp).elim
+          · exact (bad379 hp).elim
+          · exact (bad409 hp).elim
+          · exact (bad439 hp).elim
+          · exact (bad499 hp).elim
+          · exact (bad619 hp).elim
+          · exact (bad709 hp).elim
+          · exact (bad739 hp).elim
+          · exact (bad769 hp).elim
+          · exact (bad829 hp).elim
+          · exact (bad859 hp).elim
+          · exact (bad919 hp).elim
+          · exact (bad1009 hp).elim
+          · decide +kernel
+          · exact (bad1069 hp).elim
+          · exact (bad1129 hp).elim
+          · exact (bad1249 hp).elim
+          · decide +kernel
+      · exact sameStep h 13 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact hintStep h.r rows 223 [103,337,883,1117,1663,1741,2053,2131,2521,2677,2833] [5,1,7,7,1,5,17,11,11,7,5,1,31,5,1,5,19,7,5,11,5,1,1,17,7,5,1,1,47,11,5,7,1,23,1,5,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+          · exact (bad103 hp).elim
+          · exact (bad337 hp).elim
+          · exact (bad883 hp).elim
+          · exact (bad1117 hp).elim
+          · decide +kernel
+          · exact (bad1741 hp).elim
+          · exact (bad2053 hp).elim
+          · exact (bad2131 hp).elim
+          · exact (bad2521 hp).elim
+          · exact (bad2677 hp).elim
+          · exact (bad2833 hp).elim
+      · exact hintStep h.r rows 175 [] [11,5,7,5,13,17,5,37,7,13,31,5,37,5,67,7,5,47,61,29,61,5,7,23,73,97,5,59,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 10 [8311] [31,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 3 [2557] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 14 [] [5,53] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 3 [5113] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 3 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 4 [] [5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 3 [] [41] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 3 [] [11] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
       simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
-      · exact ((bad31 h) hp).elim
+      · exact (bad31 hp).elim
       · decide +kernel
       · decide +kernel
       · decide +kernel
@@ -2791,12 +2050,8 @@ All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong
 namespace OMA.Weight257Branch3
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private abbrev H (P : Finset ℕ) := Known P [3,5,7] [13,19]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private def tbl : List (ℕ×ℚ) := [(3,(1022892469/625000000)),
   (5,(3068677407/2500000000)),
   (7,(2871747009/2500000000)),
@@ -2813,256 +2068,82 @@ private def tbl : List (ℕ×ℚ) := [(3,(1022892469/625000000)),
   (4111,(10004272681/10000000000)),
   (8221,(2000367947/2000000000)),
   (15583,(10001265027/10000000000))]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-private theorem bad19 {P} (h : H P) : 19∉P := by
-  exact h.lacks 19 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad13 {P} (h : H P) : 13∉P := by
-  exact h.lacks 13 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad97 {P} (h : H P) : 97∉P := squareOut h.r (c:=7) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad181 {P} (h : H P) : 181∉P := childOut h.r (c:=13) (by decide) (bad13 h)
-set_option maxRecDepth 20000 in
-private theorem bad11 {P} (h : H P) : 11∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad307 {P} (h : H P) : 307∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private abbrev Step (P : Finset ℕ) (c : ℕ) :=
-  ∀ {p : ℕ}, p∈P → c∣p+1 →
-    (∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→c≤d) →
-    A c*W tbl p ≤ W tbl c
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step3 {P} (h : H P) : Step P 3 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=3) hp (h.has 5 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step5 {P} (h : H P) : Step P 5 := by
-  intro p hp edge least
-  by_cases far : 5*18 ≤ p+1
-  · exact farWeight h.r rows hp (q:=89) (by decide) (by omega) (by decide +kernel)
-  · let hints : List ℕ := [1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2]
-    let pick := fun j : ℕ => hints[j]?.getD 1
-    let candidates : List ℕ := [19,79]
-    have tabulated : (List.range 18).all (fun j => decide (optionOK 5 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<5*18) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl
-    · exact ((bad19 h) hp).elim
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P} (h : H P) : Step P 7 := by
-  intro p hp edge least
-  by_cases far : 7*57 ≤ p+1
-  · exact farWeight h.r rows hp (q:=398) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1,5,1,5,1,1,5,1,5,17]
-    let candidates : List ℕ := [13,97,181,223,307]
-    have tabulated : (List.range 57).all (fun j => decide (optionOK 7 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<7*57) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl
-    · exact ((bad13 h) hp).elim
-    · exact ((bad97 h) hp).elim
-    · exact ((bad181 h) hp).elim
-    · decide +kernel
-    · exact ((bad307 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step31 {P} (h : H P) : Step P 31 := by
-  intro p hp edge least
-  by_cases far : 31*4 ≤ p+1
-  · exact farWeight h.r rows hp (q:=123) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [61]
-    have tabulated : (List.range 4).all (fun j => decide (optionOK 31 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<31*4) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step61 {P} (h : H P) : Step P 61 := by
-  intro p hp edge least
-  by_cases far : 61*16 ≤ p+1
-  · exact farWeight h.r rows hp (q:=975) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [11,1,7]
-    let candidates : List ℕ := [487]
-    have tabulated : (List.range 16).all (fun j => decide (optionOK 61 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<61*16) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step79 {P} (h : H P) : Step P 79 := by
-  intro p hp edge least
-  by_cases far : 79*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=236) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [157]
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 79 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<79*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step127 {P} (h : H P) : Step P 127 := by
-  intro p hp edge least
-  by_cases far : 127*181 ≤ p+1
-  · exact farWeight h.r rows hp (q:=22986) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [11,5,7,5,13,17,5,37,7,13,31,5,37,5,67,7,5,47,61,29,61,5,7,23,73,97,5,59,5,7]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 181).all (fun j => decide (optionOK 127 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<127*181) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step157 {P} (h : H P) : Step P 157 := by
-  intro p hp edge least
-  by_cases far : 157*4 ≤ p+1
-  · exact farWeight h.r rows hp (q:=627) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [313]
-    have tabulated : (List.range 4).all (fun j => decide (optionOK 157 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<157*4) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step223 {P} (h : H P) : Step P 223 := by
-  intro p hp edge least
-  by_cases far : 223*15 ≤ p+1
-  · exact farWeight h.r rows hp (q:=3344) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,1,7]
-    let candidates : List ℕ := [1783]
-    have tabulated : (List.range 15).all (fun j => decide (optionOK 223 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<223*15) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step313 {P} (h : H P) : Step P 313 := by
-  intro p hp edge least
-  by_cases far : 313*13 ≤ p+1
-  · exact farWeight h.r rows hp (q:=4068) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,1]
-    let candidates : List ℕ := [2503]
-    have tabulated : (List.range 13).all (fun j => decide (optionOK 313 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<313*13) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step487 {P} (h : H P) : Step P 487 := by
-  intro p hp edge least
-  by_cases far : 487*33 ≤ p+1
-  · exact farWeight h.r rows hp (q:=16070) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [7,5,17,5,11,1]
-    let candidates : List ℕ := [15583]
-    have tabulated : (List.range 33).all (fun j => decide (optionOK 487 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<487*33) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1783 {P} (h : H P) : Step P 1783 := by
-  intro p hp edge least
-  by_cases far : 1783*18 ≤ p+1
-  · exact farWeight h.r rows hp (q:=32093) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,17,109]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 18).all (fun j => decide (optionOK 1783 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<1783*18) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step2503 {P} (h : H P) : Step P 2503 := by
-  intro p hp edge least
-  by_cases far : 2503*7 ≤ p+1
-  · exact farWeight h.r rows hp (q:=17520) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 7).all (fun j => decide (optionOK 2503 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<2503*7) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step4111 {P} (h : H P) : Step P 4111 := by
-  intro p hp edge least
-  by_cases far : 4111*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=12332) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [8221]
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 4111 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<4111*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8221 {P} (h : H P) : Step P 8221 := by
-  intro p hp edge least
-  by_cases far : 8221*4 ≤ p+1
-  · exact farWeight h.r rows hp (q:=32883) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [41]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 4).all (fun j => decide (optionOK 8221 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8221*4) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step15583 {P} (h : H P) : Step P 15583 := by
-  intro p hp edge least
-  by_cases far : 15583*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=46748) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 15583 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<15583*3) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
+  have bad19 : 19∉P := by
+    exact h.lacks 19 (by decide)
+  have bad13 : 13∉P := by
+    exact h.lacks 13 (by decide)
+  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad181 : 181∉P := childOut h.r (c:=13) (by decide) bad13
+  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad307 : 307∉P := childOut h.r (c:=11) (by decide) bad11
   have final := cap (R:=({3,7,31,127,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,31,61,79,127,157,223,313,487,1783,2503,4111,8221,15583] at key
       simp only [List.mem_cons,List.not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step3 h hp edge least
-      · exact step5 h hp edge least
-      · exact step7 h hp edge least
-      · exact step31 h hp edge least
-      · exact step61 h hp edge least
-      · exact step79 h hp edge least
-      · exact step127 h hp edge least
-      · exact step157 h hp edge least
-      · exact step223 h hp edge least
-      · exact step313 h hp edge least
-      · exact step487 h hp edge least
-      · exact step1783 h hp edge least
-      · exact step2503 h hp edge least
-      · exact step4111 h hp edge least
-      · exact step8221 h hp edge least
-      · exact step15583 h hp edge least)
+      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · by_cases far : 5*18 ≤ p+1
+        · exact farWeight h.r rows hp (q:=89) (by decide) (by omega) (by decide +kernel)
+        · let hints : List ℕ := [1,2,3,1,1,2,1,2,3,1,7,2,1,2,3,1,1,2]
+          let pick := fun j : ℕ => hints[j]?.getD 1
+          let candidates : List ℕ := [19,79]
+          have tabulated : (List.range 18).all (fun j => decide (optionOK 5 j (pick j) candidates))=true := by decide +kernel
+          have small := windowHint h.r candidates pick hp edge least (by omega : p+1<5*18) (by decide) tabulated
+          simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
+          rcases small with rfl|rfl
+          · exact (bad19 hp).elim
+          · decide +kernel
+      · exact hintStep h.r rows 57 [13,97,181,223,307] [1,5,1,5,1,1,5,1,5,17] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl|rfl|rfl|rfl
+          · exact (bad13 hp).elim
+          · exact (bad97 hp).elim
+          · exact (bad181 hp).elim
+          · decide +kernel
+          · exact (bad307 hp).elim
+      · exact hintStep h.r rows 4 [61] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 16 [487] [11,1,7] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 3 [157] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 181 [] [11,5,7,5,13,17,5,37,7,13,31,5,37,5,67,7,5,47,61,29,61,5,7,23,73,97,5,59,5,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 4 [313] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 15 [1783] [5,1,7] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 13 [2503] [5,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 33 [15583] [7,5,17,5,11,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 18 [] [5,17,109] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 7 [] [5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 3 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 4 [] [41] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 3 [] [5] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
       simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
@@ -3083,12 +2164,8 @@ All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong
 namespace OMA.Weight257Branch4
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private abbrev H (P : Finset ℕ) := Known P [3,5,7,19,37,127] [31]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private def tbl : List (ℕ×ℚ) := [(3,(4325241949/2500000000)),
   (5,(12975725847/10000000000)),
   (7,(11435538939/10000000000)),
@@ -3103,351 +2180,148 @@ private def tbl : List (ℕ×ℚ) := [(3,(4325241949/2500000000)),
   (16381,(10001079337/10000000000)),
   (16447,(1250134611/1250000000)),
   (18793,(2500264431/2500000000))]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-private theorem bad13 {P} (h : H P) : 13∉P := heavyOut h 13 [3,5,7,13,19] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad97 {P} (h : H P) : 97∉P := squareOut h.r (c:=7) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad181 {P} (h : H P) : 181∉P := childOut h.r (c:=13) (by decide) (bad13 h)
-set_option maxRecDepth 20000 in
-private theorem bad223 {P} (h : H P) : 223∉P := heavyOut h 223 [3,5,7,19,37,127,223] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad11 {P} (h : H P) : 11∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad307 {P} (h : H P) : 307∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad31 {P} (h : H P) : 31∉P := by
-  exact h.lacks 31 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad433 {P} (h : H P) : 433∉P := childOut h.r (c:=31) (by decide) (bad31 h)
-set_option maxRecDepth 20000 in
-private theorem bad43 {P} (h : H P) : 43∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad601 {P} (h : H P) : 601∉P := childOut h.r (c:=43) (by decide) (bad43 h)
-set_option maxRecDepth 20000 in
-private theorem bad23 {P} (h : H P) : 23∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad643 {P} (h : H P) : 643∉P := childOut h.r (c:=23) (by decide) (bad23 h)
-set_option maxRecDepth 20000 in
-private theorem bad727 {P} (h : H P) : 727∉P := childOut h.r (c:=13) (by decide) (bad13 h)
-set_option maxRecDepth 20000 in
-private theorem bad29 {P} (h : H P) : 29∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad811 {P} (h : H P) : 811∉P := childOut h.r (c:=29) (by decide) (bad29 h)
-set_option maxRecDepth 20000 in
-private theorem bad61 {P} (h : H P) : 61∉P := childOut h.r (c:=31) (by decide) (bad31 h)
-set_option maxRecDepth 20000 in
-private theorem bad853 {P} (h : H P) : 853∉P := childOut h.r (c:=61) (by decide) (bad61 h)
-set_option maxRecDepth 20000 in
-private theorem bad17 {P} (h : H P) : 17∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad67 {P} (h : H P) : 67∉P := childOut h.r (c:=17) (by decide) (bad17 h)
-set_option maxRecDepth 20000 in
-private theorem bad937 {P} (h : H P) : 937∉P := childOut h.r (c:=67) (by decide) (bad67 h)
-set_option maxRecDepth 20000 in
-private theorem bad73 {P} (h : H P) : 73∉P := heavyOut h 73 [3,5,7,19,37,73] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad1021 {P} (h : H P) : 1021∉P := childOut h.r (c:=73) (by decide) (bad73 h)
-set_option maxRecDepth 20000 in
-private theorem bad1063 {P} (h : H P) : 1063∉P := sameOut h.r (c:=19) (h.has 37 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad1231 {P} (h : H P) : 1231∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad53 {P} (h : H P) : 53∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad1483 {P} (h : H P) : 1483∉P := childOut h.r (c:=53) (by decide) (bad53 h)
-set_option maxRecDepth 20000 in
-private theorem bad1567 {P} (h : H P) : 1567∉P := squareOut h.r (c:=7) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad1693 {P} (h : H P) : 1693∉P := squareOut h.r (c:=11) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad1861 {P} (h : H P) : 1861∉P := squareOut h.r (c:=7) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad71 {P} (h : H P) : 71∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad1987 {P} (h : H P) : 1987∉P := childOut h.r (c:=71) (by decide) (bad71 h)
-set_option maxRecDepth 20000 in
-private theorem bad151 {P} (h : H P) : 151∉P := sameOut h.r (c:=19) (h.has 37 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad2113 {P} (h : H P) : 2113∉P := childOut h.r (c:=151) (by decide) (bad151 h)
-set_option maxRecDepth 20000 in
-private theorem bad41 {P} (h : H P) : 41∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad163 {P} (h : H P) : 163∉P := childOut h.r (c:=41) (by decide) (bad41 h)
-set_option maxRecDepth 20000 in
-private theorem bad2281 {P} (h : H P) : 2281∉P := childOut h.r (c:=163) (by decide) (bad163 h)
-set_option maxRecDepth 20000 in
-private theorem bad2617 {P} (h : H P) : 2617∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad211 {P} (h : H P) : 211∉P := childOut h.r (c:=53) (by decide) (bad53 h)
-set_option maxRecDepth 20000 in
-private theorem bad2953 {P} (h : H P) : 2953∉P := childOut h.r (c:=211) (by decide) (bad211 h)
-set_option maxRecDepth 20000 in
-private theorem bad3037 {P} (h : H P) : 3037∉P := squareOut h.r (c:=7) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad3121 {P} (h : H P) : 3121∉P := childOut h.r (c:=223) (by decide) (bad223 h)
-set_option maxRecDepth 20000 in
-private theorem bad113 {P} (h : H P) : 113∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad3163 {P} (h : H P) : 3163∉P := childOut h.r (c:=113) (by decide) (bad113 h)
-set_option maxRecDepth 20000 in
-private theorem bad3181 {P} (h : H P) : 3181∉P := childOut h.r (c:=43) (by decide) (bad43 h)
-set_option maxRecDepth 20000 in
-private theorem bad4513 {P} (h : H P) : 4513∉P := childOut h.r (c:=61) (by decide) (bad61 h)
-set_option maxRecDepth 20000 in
-private theorem bad4957 {P} (h : H P) : 4957∉P := childOut h.r (c:=67) (by decide) (bad67 h)
-set_option maxRecDepth 20000 in
-private theorem bad6067 {P} (h : H P) : 6067∉P := childOut h.r (c:=41) (by decide) (bad41 h)
-set_option maxRecDepth 20000 in
-private theorem bad7177 {P} (h : H P) : 7177∉P := childOut h.r (c:=97) (by decide) (bad97 h)
-set_option maxRecDepth 20000 in
-private theorem bad103 {P} (h : H P) : 103∉P := childOut h.r (c:=13) (by decide) (bad13 h)
-set_option maxRecDepth 20000 in
-private theorem bad7621 {P} (h : H P) : 7621∉P := childOut h.r (c:=103) (by decide) (bad103 h)
-set_option maxRecDepth 20000 in
-private theorem bad59 {P} (h : H P) : 59∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad8731 {P} (h : H P) : 8731∉P := childOut h.r (c:=59) (by decide) (bad59 h)
-set_option maxRecDepth 20000 in
-private theorem bad32257 {P} (h : H P) : 32257∉P := squareOut h.r (c:=127) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad79 {P} (h : H P) : 79∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad157 {P} (h : H P) : 157∉P := childOut h.r (c:=79) (by decide) (bad79 h)
-set_option maxRecDepth 20000 in
-private theorem bad39877 {P} (h : H P) : 39877∉P := childOut h.r (c:=157) (by decide) (bad157 h)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private abbrev Step (P : Finset ℕ) (c : ℕ) :=
-  ∀ {p : ℕ}, p∈P → c∣p+1 →
-    (∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→c≤d) →
-    A c*W tbl p ≤ W tbl c
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step3 {P} (h : H P) : Step P 3 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=3) hp (h.has 5 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step5 {P} (h : H P) : Step P 5 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=5) hp (h.has 19 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P} (h : H P) : Step P 7 := by
-  intro p hp edge least
-  by_cases far : 7*469 ≤ p+1
-  · exact farWeight h.r rows hp (q:=3282) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1,5,1,5,1,1,5,1,5,17,1,5,11,13,1,1,5,1,5,1,1,5,1,11,1,1,5,31,29,1,19,5,23,5,11,1,5,1,5,13,1,5,1,17,1,11,5,1,5,19,1,5,13,5,1,23,5,29,31,47,17,5,1,5,37,13,5,11,19,41,1,5,1,5,1,1,5,17]
-    let candidates : List ℕ := [13,97,181,223,307,433,601,643,727,811,853,937,1021,1063,1231,1483,1567,1693,1777,1861,1987,2113,2281,2617,2953,3037,3121,3163]
-    have tabulated : (List.range 469).all (fun j => decide (optionOK 7 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<7*469) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact ((bad13 h) hp).elim
-    · exact ((bad97 h) hp).elim
-    · exact ((bad181 h) hp).elim
-    · exact ((bad223 h) hp).elim
-    · exact ((bad307 h) hp).elim
-    · exact ((bad433 h) hp).elim
-    · exact ((bad601 h) hp).elim
-    · exact ((bad643 h) hp).elim
-    · exact ((bad727 h) hp).elim
-    · exact ((bad811 h) hp).elim
-    · exact ((bad853 h) hp).elim
-    · exact ((bad937 h) hp).elim
-    · exact ((bad1021 h) hp).elim
-    · exact ((bad1063 h) hp).elim
-    · exact ((bad1231 h) hp).elim
-    · exact ((bad1483 h) hp).elim
-    · exact ((bad1567 h) hp).elim
-    · exact ((bad1693 h) hp).elim
-    · decide +kernel
-    · exact ((bad1861 h) hp).elim
-    · exact ((bad1987 h) hp).elim
-    · exact ((bad2113 h) hp).elim
-    · exact ((bad2281 h) hp).elim
-    · exact ((bad2617 h) hp).elim
-    · exact ((bad2953 h) hp).elim
-    · exact ((bad3037 h) hp).elim
-    · exact ((bad3121 h) hp).elim
-    · exact ((bad3163 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step19 {P} (h : H P) : Step P 19 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=19) hp (h.has 37 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step37 {P} (h : H P) : Step P 37 := by
-  intro p hp edge least
-  by_cases far : 37*255 ≤ p+1
-  · exact farWeight h.r rows hp (q:=9434) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1,5,11,5,31,7,5,11,43,19,31,5,7,11,1,41,5,13,13,7,1,5,1,5,11,19,5,1,19,17,7,5,1,7,1,11,5,7,67,1,7,5,1]
-    let candidates : List ℕ := [73,3181,4513,4957,6067,7177,7621,8731,9397]
-    have tabulated : (List.range 255).all (fun j => decide (optionOK 37 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<37*255) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact ((bad73 h) hp).elim
-    · exact ((bad3181 h) hp).elim
-    · exact ((bad4513 h) hp).elim
-    · exact ((bad4957 h) hp).elim
-    · exact ((bad6067 h) hp).elim
-    · exact ((bad7177 h) hp).elim
-    · exact ((bad7621 h) hp).elim
-    · exact ((bad8731 h) hp).elim
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step127 {P} (h : H P) : Step P 127 := by
-  intro p hp edge least
-  by_cases far : 127*336 ≤ p+1
-  · exact farWeight h.r rows hp (q:=42671) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [11,5,7,5,13,17,5,37,7,13,31,5,37,5,67,7,5,47,61,29,61,5,7,23,73,97,5,59,5,7,29,5,71,11,103,13,5,7,5,17,73,5,1,7,11,17,5,71,13,37,7,5,1,5,19,11]
-    let candidates : List ℕ := [32257,39877]
-    have tabulated : (List.range 336).all (fun j => decide (optionOK 127 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<127*336) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl
-    · exact ((bad32257 h) hp).elim
-    · exact ((bad39877 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1777 {P} (h : H P) : Step P 1777 := by
-  intro p hp edge least
-  by_cases far : 1777*25 ≤ p+1
-  · exact farWeight h.r rows hp (q:=44424) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [11,5,7,7]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 25).all (fun j => decide (optionOK 1777 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<1777*25) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step4111 {P} (h : H P) : Step P 4111 := by
-  intro p hp edge least
-  by_cases far : 4111*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=12332) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [8221]
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 4111 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<4111*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8191 {P} (h : H P) : Step P 8191 := by
-  intro p hp edge least
-  by_cases far : 8191*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=24572) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [16381]
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 8191 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8191*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8221 {P} (h : H P) : Step P 8221 := by
-  intro p hp edge least
-  by_cases far : 8221*6 ≤ p+1
-  · exact farWeight h.r rows hp (q:=49325) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [41]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 6).all (fun j => decide (optionOK 8221 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8221*6) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step9397 {P} (h : H P) : Step P 9397 := by
-  intro p hp edge least
-  by_cases far : 9397*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=28190) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [18793]
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 9397 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<9397*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16381 {P} (h : H P) : Step P 16381 := by
-  intro p hp edge least
-  by_cases far : 16381*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=49142) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [181]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 16381 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<16381*3) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16447 {P} (h : H P) : Step P 16447 := by
-  intro p hp edge least
-  by_cases far : 16447*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=49340) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [7]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 16447 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<16447*3) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step18793 {P} (h : H P) : Step P 18793 := by
-  intro p hp edge least
-  by_cases far : 18793*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=56378) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 18793 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<18793*3) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
+  have bad13 : 13∉P := heavyOut h 13 [3,5,7,13,19] (by decide) (by decide +kernel)
+  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad181 : 181∉P := childOut h.r (c:=13) (by decide) bad13
+  have bad223 : 223∉P := heavyOut h 223 [3,5,7,19,37,127,223] (by decide) (by decide +kernel)
+  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad307 : 307∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad31 : 31∉P := by
+    exact h.lacks 31 (by decide)
+  have bad433 : 433∉P := childOut h.r (c:=31) (by decide) bad31
+  have bad43 : 43∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad601 : 601∉P := childOut h.r (c:=43) (by decide) bad43
+  have bad23 : 23∉P := threeOut h.r (by decide)
+  have bad643 : 643∉P := childOut h.r (c:=23) (by decide) bad23
+  have bad727 : 727∉P := childOut h.r (c:=13) (by decide) bad13
+  have bad29 : 29∉P := threeOut h.r (by decide)
+  have bad811 : 811∉P := childOut h.r (c:=29) (by decide) bad29
+  have bad61 : 61∉P := childOut h.r (c:=31) (by decide) bad31
+  have bad853 : 853∉P := childOut h.r (c:=61) (by decide) bad61
+  have bad17 : 17∉P := threeOut h.r (by decide)
+  have bad67 : 67∉P := childOut h.r (c:=17) (by decide) bad17
+  have bad937 : 937∉P := childOut h.r (c:=67) (by decide) bad67
+  have bad73 : 73∉P := heavyOut h 73 [3,5,7,19,37,73] (by decide) (by decide +kernel)
+  have bad1021 : 1021∉P := childOut h.r (c:=73) (by decide) bad73
+  have bad1063 : 1063∉P := sameOut h.r (c:=19) (h.has 37 (by decide)) (by decide)
+  have bad1231 : 1231∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad53 : 53∉P := threeOut h.r (by decide)
+  have bad1483 : 1483∉P := childOut h.r (c:=53) (by decide) bad53
+  have bad1567 : 1567∉P := squareOut h.r (c:=7) (by decide)
+  have bad1693 : 1693∉P := squareOut h.r (c:=11) (by decide)
+  have bad1861 : 1861∉P := squareOut h.r (c:=7) (by decide)
+  have bad71 : 71∉P := threeOut h.r (by decide)
+  have bad1987 : 1987∉P := childOut h.r (c:=71) (by decide) bad71
+  have bad151 : 151∉P := sameOut h.r (c:=19) (h.has 37 (by decide)) (by decide)
+  have bad2113 : 2113∉P := childOut h.r (c:=151) (by decide) bad151
+  have bad41 : 41∉P := threeOut h.r (by decide)
+  have bad163 : 163∉P := childOut h.r (c:=41) (by decide) bad41
+  have bad2281 : 2281∉P := childOut h.r (c:=163) (by decide +kernel) bad163
+  have bad2617 : 2617∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad211 : 211∉P := childOut h.r (c:=53) (by decide) bad53
+  have bad2953 : 2953∉P := childOut h.r (c:=211) (by decide +kernel) bad211
+  have bad3037 : 3037∉P := squareOut h.r (c:=7) (by decide)
+  have bad3121 : 3121∉P := childOut h.r (c:=223) (by decide +kernel) bad223
+  have bad113 : 113∉P := threeOut h.r (by decide)
+  have bad3163 : 3163∉P := childOut h.r (c:=113) (by decide) bad113
+  have bad3181 : 3181∉P := childOut h.r (c:=43) (by decide) bad43
+  have bad4513 : 4513∉P := childOut h.r (c:=61) (by decide) bad61
+  have bad4957 : 4957∉P := childOut h.r (c:=67) (by decide) bad67
+  have bad6067 : 6067∉P := childOut h.r (c:=41) (by decide) bad41
+  have bad7177 : 7177∉P := childOut h.r (c:=97) (by decide) bad97
+  have bad103 : 103∉P := childOut h.r (c:=13) (by decide) bad13
+  have bad7621 : 7621∉P := childOut h.r (c:=103) (by decide) bad103
+  have bad59 : 59∉P := threeOut h.r (by decide)
+  have bad8731 : 8731∉P := childOut h.r (c:=59) (by decide) bad59
+  have bad32257 : 32257∉P := squareOut h.r (c:=127) (by decide)
+  have bad79 : 79∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad157 : 157∉P := childOut h.r (c:=79) (by decide) bad79
+  have bad39877 : 39877∉P := childOut h.r (c:=157) (by decide +kernel) bad157
   have final := cap (R:=({3,7,127,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,19,37,127,1777,4111,8191,8221,9397,16381,16447,18793] at key
       simp only [List.mem_cons,List.not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step3 h hp edge least
-      · exact step5 h hp edge least
-      · exact step7 h hp edge least
-      · exact step19 h hp edge least
-      · exact step37 h hp edge least
-      · exact step127 h hp edge least
-      · exact step1777 h hp edge least
-      · exact step4111 h hp edge least
-      · exact step8191 h hp edge least
-      · exact step8221 h hp edge least
-      · exact step9397 h hp edge least
-      · exact step16381 h hp edge least
-      · exact step16447 h hp edge least
-      · exact step18793 h hp edge least)
+      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h 19 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact hintStep h.r rows 469 [13,97,181,223,307,433,601,643,727,811,853,937,1021,1063,1231,1483,1567,1693,1777,1861,1987,2113,2281,2617,2953,3037,3121,3163] [1,5,1,5,1,1,5,1,5,17,1,5,11,13,1,1,5,1,5,1,1,5,1,11,1,1,5,31,29,1,19,5,23,5,11,1,5,1,5,13,1,5,1,17,1,11,5,1,5,19,1,5,13,5,1,23,5,29,31,47,17,5,1,5,37,13,5,11,19,41,1,5,1,5,1,1,5,17] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+          · exact (bad13 hp).elim
+          · exact (bad97 hp).elim
+          · exact (bad181 hp).elim
+          · exact (bad223 hp).elim
+          · exact (bad307 hp).elim
+          · exact (bad433 hp).elim
+          · exact (bad601 hp).elim
+          · exact (bad643 hp).elim
+          · exact (bad727 hp).elim
+          · exact (bad811 hp).elim
+          · exact (bad853 hp).elim
+          · exact (bad937 hp).elim
+          · exact (bad1021 hp).elim
+          · exact (bad1063 hp).elim
+          · exact (bad1231 hp).elim
+          · exact (bad1483 hp).elim
+          · exact (bad1567 hp).elim
+          · exact (bad1693 hp).elim
+          · decide +kernel
+          · exact (bad1861 hp).elim
+          · exact (bad1987 hp).elim
+          · exact (bad2113 hp).elim
+          · exact (bad2281 hp).elim
+          · exact (bad2617 hp).elim
+          · exact (bad2953 hp).elim
+          · exact (bad3037 hp).elim
+          · exact (bad3121 hp).elim
+          · exact (bad3163 hp).elim
+      · exact sameStep h 37 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact hintStep h.r rows 255 [73,3181,4513,4957,6067,7177,7621,8731,9397] [1,5,11,5,31,7,5,11,43,19,31,5,7,11,1,41,5,13,13,7,1,5,1,5,11,19,5,1,19,17,7,5,1,7,1,11,5,7,67,1,7,5,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+          · exact (bad73 hp).elim
+          · exact (bad3181 hp).elim
+          · exact (bad4513 hp).elim
+          · exact (bad4957 hp).elim
+          · exact (bad6067 hp).elim
+          · exact (bad7177 hp).elim
+          · exact (bad7621 hp).elim
+          · exact (bad8731 hp).elim
+          · decide +kernel
+      · exact hintStep h.r rows 336 [32257,39877] [11,5,7,5,13,17,5,37,7,13,31,5,37,5,67,7,5,47,61,29,61,5,7,23,73,97,5,59,5,7,29,5,71,11,103,13,5,7,5,17,73,5,1,7,11,17,5,71,13,37,7,5,1,5,19,11] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl
+          · exact (bad32257 hp).elim
+          · exact (bad39877 hp).elim
+      · exact hintStep h.r rows 25 [] [11,5,7,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 3 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 3 [16381] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 6 [] [41] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 3 [18793] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 3 [] [181] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 3 [] [7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 3 [] [5] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
       simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
-      · exact ((bad31 h) hp).elim
+      · exact (bad31 hp).elim
       · decide +kernel
       · decide +kernel
       · decide +kernel
@@ -3462,12 +2336,8 @@ All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong
 namespace OMA.Weight257Branch5
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private abbrev H (P : Finset ℕ) := Known P [3,5,7,19,37] [31,127]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private def tbl : List (ℕ×ℚ) := [(3,(2162407731/1250000000)),
   (5,(6487223193/5000000000)),
   (7,(1148749021/1000000000)),
@@ -3477,226 +2347,98 @@ private def tbl : List (ℕ×ℚ) := [(3,(2162407731/1250000000)),
   (1783,(2501670231/2500000000)),
   (4111,(2501177509/2500000000)),
   (8221,(10002276983/10000000000))]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-private theorem bad13 {P} (h : H P) : 13∉P := heavyOut h 13 [3,5,7,13,19] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad97 {P} (h : H P) : 97∉P := squareOut h.r (c:=7) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad181 {P} (h : H P) : 181∉P := childOut h.r (c:=13) (by decide) (bad13 h)
-set_option maxRecDepth 20000 in
-private theorem bad11 {P} (h : H P) : 11∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad307 {P} (h : H P) : 307∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad73 {P} (h : H P) : 73∉P := heavyOut h 73 [3,5,7,19,37,73] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad43 {P} (h : H P) : 43∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad3181 {P} (h : H P) : 3181∉P := childOut h.r (c:=43) (by decide) (bad43 h)
-set_option maxRecDepth 20000 in
-private theorem bad31 {P} (h : H P) : 31∉P := by
-  exact h.lacks 31 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad61 {P} (h : H P) : 61∉P := childOut h.r (c:=31) (by decide) (bad31 h)
-set_option maxRecDepth 20000 in
-private theorem bad4513 {P} (h : H P) : 4513∉P := childOut h.r (c:=61) (by decide) (bad61 h)
-set_option maxRecDepth 20000 in
-private theorem bad17 {P} (h : H P) : 17∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad67 {P} (h : H P) : 67∉P := childOut h.r (c:=17) (by decide) (bad17 h)
-set_option maxRecDepth 20000 in
-private theorem bad4957 {P} (h : H P) : 4957∉P := childOut h.r (c:=67) (by decide) (bad67 h)
-set_option maxRecDepth 20000 in
-private theorem bad41 {P} (h : H P) : 41∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad6067 {P} (h : H P) : 6067∉P := childOut h.r (c:=41) (by decide) (bad41 h)
-set_option maxRecDepth 20000 in
-private theorem bad7177 {P} (h : H P) : 7177∉P := childOut h.r (c:=97) (by decide) (bad97 h)
-set_option maxRecDepth 20000 in
-private theorem bad103 {P} (h : H P) : 103∉P := childOut h.r (c:=13) (by decide) (bad13 h)
-set_option maxRecDepth 20000 in
-private theorem bad7621 {P} (h : H P) : 7621∉P := childOut h.r (c:=103) (by decide) (bad103 h)
-set_option maxRecDepth 20000 in
-private theorem bad59 {P} (h : H P) : 59∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad8731 {P} (h : H P) : 8731∉P := childOut h.r (c:=59) (by decide) (bad59 h)
-set_option maxRecDepth 20000 in
-private theorem bad127 {P} (h : H P) : 127∉P := by
-  exact h.lacks 127 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad9397 {P} (h : H P) : 9397∉P := childOut h.r (c:=127) (by decide) (bad127 h)
-set_option maxRecDepth 20000 in
-private theorem bad151 {P} (h : H P) : 151∉P := sameOut h.r (c:=19) (h.has 37 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad11173 {P} (h : H P) : 11173∉P := childOut h.r (c:=151) (by decide) (bad151 h)
-set_option maxRecDepth 20000 in
-private theorem bad79 {P} (h : H P) : 79∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad157 {P} (h : H P) : 157∉P := childOut h.r (c:=79) (by decide) (bad79 h)
-set_option maxRecDepth 20000 in
-private theorem bad11617 {P} (h : H P) : 11617∉P := childOut h.r (c:=157) (by decide) (bad157 h)
-set_option maxRecDepth 20000 in
-private theorem bad89 {P} (h : H P) : 89∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad13171 {P} (h : H P) : 13171∉P := childOut h.r (c:=89) (by decide) (bad89 h)
-set_option maxRecDepth 20000 in
-private theorem bad193 {P} (h : H P) : 193∉P := childOut h.r (c:=97) (by decide) (bad97 h)
-set_option maxRecDepth 20000 in
-private theorem bad14281 {P} (h : H P) : 14281∉P := childOut h.r (c:=193) (by decide) (bad193 h)
-set_option maxRecDepth 20000 in
-private theorem bad101 {P} (h : H P) : 101∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad14947 {P} (h : H P) : 14947∉P := childOut h.r (c:=101) (by decide) (bad101 h)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private abbrev Step (P : Finset ℕ) (c : ℕ) :=
-  ∀ {p : ℕ}, p∈P → c∣p+1 →
-    (∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→c≤d) →
-    A c*W tbl p ≤ W tbl c
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step3 {P} (h : H P) : Step P 3 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=3) hp (h.has 5 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step5 {P} (h : H P) : Step P 5 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=5) hp (h.has 19 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P} (h : H P) : Step P 7 := by
-  intro p hp edge least
-  by_cases far : 7*56 ≤ p+1
-  · exact farWeight h.r rows hp (q:=391) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1,5,1,5,1,1,5,1,5]
-    let candidates : List ℕ := [13,97,181,223,307]
-    have tabulated : (List.range 56).all (fun j => decide (optionOK 7 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<7*56) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl
-    · exact ((bad13 h) hp).elim
-    · exact ((bad97 h) hp).elim
-    · exact ((bad181 h) hp).elim
-    · decide +kernel
-    · exact ((bad307 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step19 {P} (h : H P) : Step P 19 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=19) hp (h.has 37 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step37 {P} (h : H P) : Step P 37 := by
-  intro p hp edge least
-  by_cases far : 37*476 ≤ p+1
-  · exact farWeight h.r rows hp (q:=17611) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1,5,11,5,31,7,5,11,43,19,31,5,7,11,1,41,5,13,13,7,1,5,1,5,11,19,5,1,19,17,7,5,1,7,1,11,5,7,67,1,7,5,1,5,13,29,5,7,5,47,1,5,1,5,7,71,5,11,23,1,59,5,101,17,1,7,5,1,7,13,13,5,7,73,29,7,5,29,5]
-    let candidates : List ℕ := [73,3181,4513,4957,6067,7177,7621,8731,9397,11173,11617,13171,14281,14947]
-    have tabulated : (List.range 476).all (fun j => decide (optionOK 37 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<37*476) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact ((bad73 h) hp).elim
-    · exact ((bad3181 h) hp).elim
-    · exact ((bad4513 h) hp).elim
-    · exact ((bad4957 h) hp).elim
-    · exact ((bad6067 h) hp).elim
-    · exact ((bad7177 h) hp).elim
-    · exact ((bad7621 h) hp).elim
-    · exact ((bad8731 h) hp).elim
-    · exact ((bad9397 h) hp).elim
-    · exact ((bad11173 h) hp).elim
-    · exact ((bad11617 h) hp).elim
-    · exact ((bad13171 h) hp).elim
-    · exact ((bad14281 h) hp).elim
-    · exact ((bad14947 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step223 {P} (h : H P) : Step P 223 := by
-  intro p hp edge least
-  by_cases far : 223*14 ≤ p+1
-  · exact farWeight h.r rows hp (q:=3121) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,1]
-    let candidates : List ℕ := [1783]
-    have tabulated : (List.range 14).all (fun j => decide (optionOK 223 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<223*14) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1783 {P} (h : H P) : Step P 1783 := by
-  intro p hp edge least
-  by_cases far : 1783*11 ≤ p+1
-  · exact farWeight h.r rows hp (q:=19612) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,17]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 11).all (fun j => decide (optionOK 1783 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<1783*11) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step4111 {P} (h : H P) : Step P 4111 := by
-  intro p hp edge least
-  by_cases far : 4111*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=12332) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [8221]
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 4111 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<4111*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8221 {P} (h : H P) : Step P 8221 := by
-  intro p hp edge least
-  by_cases far : 8221*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=24662) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [41]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 8221 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8221*3) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
+  have bad13 : 13∉P := heavyOut h 13 [3,5,7,13,19] (by decide) (by decide +kernel)
+  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad181 : 181∉P := childOut h.r (c:=13) (by decide) bad13
+  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad307 : 307∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad73 : 73∉P := heavyOut h 73 [3,5,7,19,37,73] (by decide) (by decide +kernel)
+  have bad43 : 43∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad3181 : 3181∉P := childOut h.r (c:=43) (by decide) bad43
+  have bad31 : 31∉P := by
+    exact h.lacks 31 (by decide)
+  have bad61 : 61∉P := childOut h.r (c:=31) (by decide) bad31
+  have bad4513 : 4513∉P := childOut h.r (c:=61) (by decide) bad61
+  have bad17 : 17∉P := threeOut h.r (by decide)
+  have bad67 : 67∉P := childOut h.r (c:=17) (by decide) bad17
+  have bad4957 : 4957∉P := childOut h.r (c:=67) (by decide) bad67
+  have bad41 : 41∉P := threeOut h.r (by decide)
+  have bad6067 : 6067∉P := childOut h.r (c:=41) (by decide) bad41
+  have bad7177 : 7177∉P := childOut h.r (c:=97) (by decide) bad97
+  have bad103 : 103∉P := childOut h.r (c:=13) (by decide) bad13
+  have bad7621 : 7621∉P := childOut h.r (c:=103) (by decide) bad103
+  have bad59 : 59∉P := threeOut h.r (by decide)
+  have bad8731 : 8731∉P := childOut h.r (c:=59) (by decide) bad59
+  have bad127 : 127∉P := by
+    exact h.lacks 127 (by decide)
+  have bad9397 : 9397∉P := childOut h.r (c:=127) (by decide) bad127
+  have bad151 : 151∉P := sameOut h.r (c:=19) (h.has 37 (by decide)) (by decide)
+  have bad11173 : 11173∉P := childOut h.r (c:=151) (by decide) bad151
+  have bad79 : 79∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad157 : 157∉P := childOut h.r (c:=79) (by decide) bad79
+  have bad11617 : 11617∉P := childOut h.r (c:=157) (by decide +kernel) bad157
+  have bad89 : 89∉P := threeOut h.r (by decide)
+  have bad13171 : 13171∉P := childOut h.r (c:=89) (by decide) bad89
+  have bad193 : 193∉P := childOut h.r (c:=97) (by decide) bad97
+  have bad14281 : 14281∉P := childOut h.r (c:=193) (by decide +kernel) bad193
+  have bad101 : 101∉P := threeOut h.r (by decide)
+  have bad14947 : 14947∉P := childOut h.r (c:=101) (by decide) bad101
   have final := cap (R:=({3,7,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,19,37,223,1783,4111,8221] at key
       simp only [List.mem_cons,List.not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step3 h hp edge least
-      · exact step5 h hp edge least
-      · exact step7 h hp edge least
-      · exact step19 h hp edge least
-      · exact step37 h hp edge least
-      · exact step223 h hp edge least
-      · exact step1783 h hp edge least
-      · exact step4111 h hp edge least
-      · exact step8221 h hp edge least)
+      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h 19 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact hintStep h.r rows 56 [13,97,181,223,307] [1,5,1,5,1,1,5,1,5] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl|rfl|rfl|rfl
+          · exact (bad13 hp).elim
+          · exact (bad97 hp).elim
+          · exact (bad181 hp).elim
+          · decide +kernel
+          · exact (bad307 hp).elim
+      · exact sameStep h 37 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact hintStep h.r rows 476 [73,3181,4513,4957,6067,7177,7621,8731,9397,11173,11617,13171,14281,14947] [1,5,11,5,31,7,5,11,43,19,31,5,7,11,1,41,5,13,13,7,1,5,1,5,11,19,5,1,19,17,7,5,1,7,1,11,5,7,67,1,7,5,1,5,13,29,5,7,5,47,1,5,1,5,7,71,5,11,23,1,59,5,101,17,1,7,5,1,7,13,13,5,7,73,29,7,5,29,5] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+          · exact (bad73 hp).elim
+          · exact (bad3181 hp).elim
+          · exact (bad4513 hp).elim
+          · exact (bad4957 hp).elim
+          · exact (bad6067 hp).elim
+          · exact (bad7177 hp).elim
+          · exact (bad7621 hp).elim
+          · exact (bad8731 hp).elim
+          · exact (bad9397 hp).elim
+          · exact (bad11173 hp).elim
+          · exact (bad11617 hp).elim
+          · exact (bad13171 hp).elim
+          · exact (bad14281 hp).elim
+          · exact (bad14947 hp).elim
+      · exact hintStep h.r rows 14 [1783] [5,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 11 [] [5,17] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 3 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 3 [] [41] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
       simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
-      · exact ((bad31 h) hp).elim
-      · exact ((bad127 h) hp).elim
+      · exact (bad31 hp).elim
+      · exact (bad127 hp).elim
       · decide +kernel
       · decide +kernel
       · decide +kernel
@@ -3710,12 +2452,8 @@ All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong
 namespace OMA.Weight257Branch6
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private abbrev H (P : Finset ℕ) := Known P [3,5,7,19] [31,37]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private def tbl : List (ℕ×ℚ) := [(3,(8482056477/5000000000)),
   (5,(2544616943/2000000000)),
   (7,(1148979817/1000000000)),
@@ -3724,149 +2462,54 @@ private def tbl : List (ℕ×ℚ) := [(3,(8482056477/5000000000)),
   (151,(2014488413/2000000000)),
   (223,(5026786699/5000000000)),
   (1783,(10008691373/10000000000))]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-private theorem bad13 {P} (h : H P) : 13∉P := heavyOut h 13 [3,5,7,13,19] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad97 {P} (h : H P) : 97∉P := squareOut h.r (c:=7) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad181 {P} (h : H P) : 181∉P := childOut h.r (c:=13) (by decide) (bad13 h)
-set_option maxRecDepth 20000 in
-private theorem bad11 {P} (h : H P) : 11∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad307 {P} (h : H P) : 307∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad37 {P} (h : H P) : 37∉P := by
-  exact h.lacks 37 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad31 {P} (h : H P) : 31∉P := by
-  exact h.lacks 31 (by decide)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private abbrev Step (P : Finset ℕ) (c : ℕ) :=
-  ∀ {p : ℕ}, p∈P → c∣p+1 →
-    (∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→c≤d) →
-    A c*W tbl p ≤ W tbl c
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step3 {P} (h : H P) : Step P 3 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=3) hp (h.has 5 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step5 {P} (h : H P) : Step P 5 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=5) hp (h.has 19 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P} (h : H P) : Step P 7 := by
-  intro p hp edge least
-  by_cases far : 7*54 ≤ p+1
-  · exact farWeight h.r rows hp (q:=377) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1,5,1,5,1,1,5,1,5]
-    let candidates : List ℕ := [13,97,181,223,307]
-    have tabulated : (List.range 54).all (fun j => decide (optionOK 7 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<7*54) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl
-    · exact ((bad13 h) hp).elim
-    · exact ((bad97 h) hp).elim
-    · exact ((bad181 h) hp).elim
-    · decide +kernel
-    · exact ((bad307 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step19 {P} (h : H P) : Step P 19 := by
-  intro p hp edge least
-  by_cases far : 19*15 ≤ p+1
-  · exact farWeight h.r rows hp (q:=284) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1,1,5]
-    let candidates : List ℕ := [37,151]
-    have tabulated : (List.range 15).all (fun j => decide (optionOK 19 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<19*15) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl
-    · exact ((bad37 h) hp).elim
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step127 {P} (h : H P) : Step P 127 := by
-  intro p hp edge least
-  by_cases far : 127*52 ≤ p+1
-  · exact farWeight h.r rows hp (q:=6603) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [11,5,7,5,13,17,5,37,7]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 52).all (fun j => decide (optionOK 127 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<127*52) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step151 {P} (h : H P) : Step P 151 := by
-  intro p hp edge least
-  by_cases far : 151*22 ≤ p+1
-  · exact farWeight h.r rows hp (q:=3321) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [7,17,7,5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 22).all (fun j => decide (optionOK 151 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<151*22) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step223 {P} (h : H P) : Step P 223 := by
-  intro p hp edge least
-  by_cases far : 223*11 ≤ p+1
-  · exact farWeight h.r rows hp (q:=2452) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,1]
-    let candidates : List ℕ := [1783]
-    have tabulated : (List.range 11).all (fun j => decide (optionOK 223 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<223*11) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1783 {P} (h : H P) : Step P 1783 := by
-  intro p hp edge least
-  by_cases far : 1783*4 ≤ p+1
-  · exact farWeight h.r rows hp (q:=7131) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 4).all (fun j => decide (optionOK 1783 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<1783*4) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
+  have bad13 : 13∉P := heavyOut h 13 [3,5,7,13,19] (by decide) (by decide +kernel)
+  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad181 : 181∉P := childOut h.r (c:=13) (by decide) bad13
+  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad307 : 307∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad37 : 37∉P := by
+    exact h.lacks 37 (by decide)
+  have bad31 : 31∉P := by
+    exact h.lacks 31 (by decide)
   have final := cap (R:=({3,7,127,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,19,127,151,223,1783] at key
       simp only [List.mem_cons,List.not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step3 h hp edge least
-      · exact step5 h hp edge least
-      · exact step7 h hp edge least
-      · exact step19 h hp edge least
-      · exact step127 h hp edge least
-      · exact step151 h hp edge least
-      · exact step223 h hp edge least
-      · exact step1783 h hp edge least)
+      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h 19 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact hintStep h.r rows 54 [13,97,181,223,307] [1,5,1,5,1,1,5,1,5] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl|rfl|rfl|rfl
+          · exact (bad13 hp).elim
+          · exact (bad97 hp).elim
+          · exact (bad181 hp).elim
+          · decide +kernel
+          · exact (bad307 hp).elim
+      · exact hintStep h.r rows 15 [37,151] [1,1,5] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl
+          · exact (bad37 hp).elim
+          · decide +kernel
+      · exact hintStep h.r rows 52 [] [11,5,7,5,13,17,5,37,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 22 [] [7,17,7,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 11 [1783] [5,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 4 [] [5] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
       simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
-      · exact ((bad31 h) hp).elim
+      · exact (bad31 hp).elim
       · decide +kernel
       · decide +kernel
       · decide +kernel
@@ -3881,12 +2524,8 @@ All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong
 namespace OMA.Weight257Branch7
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private abbrev H (P : Finset ℕ) := Known P [3,5,7,19,31,433] [223]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private def tbl : List (ℕ×ℚ) := [(3,(16884109093/10000000000)),
   (5,(12663081819/10000000000)),
   (7,(572925529/500000000)),
@@ -3901,206 +2540,61 @@ private def tbl : List (ℕ×ℚ) := [(3,(16884109093/10000000000)),
   (8221,(5000711807/5000000000)),
   (16381,(2500204417/2500000000)),
   (16447,(5000407609/5000000000))]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-private theorem bad37 {P} (h : H P) : 37∉P := heavyOut h 37 [3,5,7,19,31,37] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad151 {P} (h : H P) : 151∉P := heavyOut h 151 [3,5,7,19,31,151] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad127 {P} (h : H P) : 127∉P := heavyOut h 127 [3,5,7,19,31,127] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private abbrev Step (P : Finset ℕ) (c : ℕ) :=
-  ∀ {p : ℕ}, p∈P → c∣p+1 →
-    (∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→c≤d) →
-    A c*W tbl p ≤ W tbl c
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step3 {P} (h : H P) : Step P 3 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=3) hp (h.has 5 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step5 {P} (h : H P) : Step P 5 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=5) hp (h.has 19 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P} (h : H P) : Step P 7 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=7) hp (h.has 433 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step19 {P} (h : H P) : Step P 19 := by
-  intro p hp edge least
-  by_cases far : 19*43 ≤ p+1
-  · exact farWeight h.r rows hp (q:=816) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1,1,5,5,17,1,7]
-    let candidates : List ℕ := [37,151,607]
-    have tabulated : (List.range 43).all (fun j => decide (optionOK 19 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<19*43) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl
-    · exact ((bad37 h) hp).elim
-    · exact ((bad151 h) hp).elim
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step31 {P} (h : H P) : Step P 31 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=31) hp (h.has 433 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  have := least 7 (by norm_num) (by decide) (by decide) (by decide)
-  omega
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step433 {P} (h : H P) : Step P 433 := by
-  intro p hp edge least
-  by_cases far : 433*15 ≤ p+1
-  · exact farWeight h.r rows hp (q:=6494) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,1,11]
-    let candidates : List ℕ := [3463]
-    have tabulated : (List.range 15).all (fun j => decide (optionOK 433 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<433*15) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step607 {P} (h : H P) : Step P 607 := by
-  intro p hp edge least
-  by_cases far : 607*4 ≤ p+1
-  · exact farWeight h.r rows hp (q:=2427) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [1213]
-    have tabulated : (List.range 4).all (fun j => decide (optionOK 607 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<607*4) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1213 {P} (h : H P) : Step P 1213 := by
-  intro p hp edge least
-  by_cases far : 1213*80 ≤ p+1
-  · exact farWeight h.r rows hp (q:=97039) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,31,7,17,11,5,19,19,5,7,5,17,7]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 80).all (fun j => decide (optionOK 1213 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<1213*80) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step3463 {P} (h : H P) : Step P 3463 := by
-  intro p hp edge least
-  by_cases far : 3463*28 ≤ p+1
-  · exact farWeight h.r rows hp (q:=96963) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,13,7,5,179]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 28).all (fun j => decide (optionOK 3463 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<3463*28) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step4111 {P} (h : H P) : Step P 4111 := by
-  intro p hp edge least
-  by_cases far : 4111*4 ≤ p+1
-  · exact farWeight h.r rows hp (q:=16443) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [8221]
-    have tabulated : (List.range 4).all (fun j => decide (optionOK 4111 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<4111*4) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8191 {P} (h : H P) : Step P 8191 := by
-  intro p hp edge least
-  by_cases far : 8191*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=24572) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [16381]
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 8191 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8191*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8221 {P} (h : H P) : Step P 8221 := by
-  intro p hp edge least
-  by_cases far : 8221*12 ≤ p+1
-  · exact farWeight h.r rows hp (q:=98651) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [41,13]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 12).all (fun j => decide (optionOK 8221 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8221*12) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16381 {P} (h : H P) : Step P 16381 := by
-  intro p hp edge least
-  by_cases far : 16381*6 ≤ p+1
-  · exact farWeight h.r rows hp (q:=98285) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [181]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 6).all (fun j => decide (optionOK 16381 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<16381*6) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16447 {P} (h : H P) : Step P 16447 := by
-  intro p hp edge least
-  by_cases far : 16447*6 ≤ p+1
-  · exact farWeight h.r rows hp (q:=98681) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [7]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 6).all (fun j => decide (optionOK 16447 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<16447*6) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
+  have bad37 : 37∉P := heavyOut h 37 [3,5,7,19,31,37] (by decide) (by decide +kernel)
+  have bad151 : 151∉P := heavyOut h 151 [3,5,7,19,31,151] (by decide) (by decide +kernel)
+  have bad127 : 127∉P := heavyOut h 127 [3,5,7,19,31,127] (by decide) (by decide +kernel)
   have final := cap (R:=({3,7,31,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,19,31,433,607,1213,3463,4111,8191,8221,16381,16447] at key
       simp only [List.mem_cons,List.not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step3 h hp edge least
-      · exact step5 h hp edge least
-      · exact step7 h hp edge least
-      · exact step19 h hp edge least
-      · exact step31 h hp edge least
-      · exact step433 h hp edge least
-      · exact step607 h hp edge least
-      · exact step1213 h hp edge least
-      · exact step3463 h hp edge least
-      · exact step4111 h hp edge least
-      · exact step8191 h hp edge least
-      · exact step8221 h hp edge least
-      · exact step16381 h hp edge least
-      · exact step16447 h hp edge least)
+      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h 19 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h 433 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact hintStep h.r rows 43 [37,151,607] [1,1,5,5,17,1,7] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl|rfl
+          · exact (bad37 hp).elim
+          · exact (bad151 hp).elim
+          · decide +kernel
+      · have eq := h.r.same (c:=31) hp (h.has 433 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
+        subst p
+        have := least 7 (by norm_num) (by decide) (by decide) (by decide)
+        omega
+      · exact hintStep h.r rows 15 [3463] [5,1,11] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 4 [1213] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 80 [] [5,31,7,17,11,5,19,19,5,7,5,17,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 28 [] [5,13,7,5,179] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 4 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 3 [16381] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 12 [] [41,13] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 6 [] [181] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 6 [] [7] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
       simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
       · decide +kernel
-      · exact ((bad127 h) hp).elim
+      · exact (bad127 hp).elim
       · decide +kernel
       · decide +kernel
       · decide +kernel
@@ -4114,12 +2608,8 @@ All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong
 namespace OMA.Weight257Branch8
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private abbrev H (P : Finset ℕ) := Known P [3,5,7,19,31] [223,433]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private def tbl : List (ℕ×ℚ) := [(3,(16884253571/10000000000)),
   (5,(6331595089/5000000000)),
   (7,(5719828787/5000000000)),
@@ -4135,312 +2625,118 @@ private def tbl : List (ℕ×ℚ) := [(3,(16884253571/10000000000)),
   (8221,(2500377299/2500000000)),
   (16381,(2000180649/2000000000)),
   (16447,(2500225199/2500000000))]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-private theorem bad13 {P} (h : H P) : 13∉P := heavyOut h 13 [3,5,7,13,19] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad97 {P} (h : H P) : 97∉P := squareOut h.r (c:=7) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad181 {P} (h : H P) : 181∉P := childOut h.r (c:=13) (by decide) (bad13 h)
-set_option maxRecDepth 20000 in
-private theorem bad223 {P} (h : H P) : 223∉P := by
-  exact h.lacks 223 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad11 {P} (h : H P) : 11∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad307 {P} (h : H P) : 307∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad433 {P} (h : H P) : 433∉P := by
-  exact h.lacks 433 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad43 {P} (h : H P) : 43∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad601 {P} (h : H P) : 601∉P := childOut h.r (c:=43) (by decide) (bad43 h)
-set_option maxRecDepth 20000 in
-private theorem bad23 {P} (h : H P) : 23∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad643 {P} (h : H P) : 643∉P := childOut h.r (c:=23) (by decide) (bad23 h)
-set_option maxRecDepth 20000 in
-private theorem bad727 {P} (h : H P) : 727∉P := childOut h.r (c:=13) (by decide) (bad13 h)
-set_option maxRecDepth 20000 in
-private theorem bad29 {P} (h : H P) : 29∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad811 {P} (h : H P) : 811∉P := childOut h.r (c:=29) (by decide) (bad29 h)
-set_option maxRecDepth 20000 in
-private theorem bad61 {P} (h : H P) : 61∉P := heavyOut h 61 [3,5,7,19,31,61] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad853 {P} (h : H P) : 853∉P := childOut h.r (c:=61) (by decide) (bad61 h)
-set_option maxRecDepth 20000 in
-private theorem bad17 {P} (h : H P) : 17∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad67 {P} (h : H P) : 67∉P := childOut h.r (c:=17) (by decide) (bad17 h)
-set_option maxRecDepth 20000 in
-private theorem bad937 {P} (h : H P) : 937∉P := childOut h.r (c:=67) (by decide) (bad67 h)
-set_option maxRecDepth 20000 in
-private theorem bad37 {P} (h : H P) : 37∉P := heavyOut h 37 [3,5,7,19,31,37] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad73 {P} (h : H P) : 73∉P := childOut h.r (c:=37) (by decide) (bad37 h)
-set_option maxRecDepth 20000 in
-private theorem bad1021 {P} (h : H P) : 1021∉P := childOut h.r (c:=73) (by decide) (bad73 h)
-set_option maxRecDepth 20000 in
-private theorem bad1231 {P} (h : H P) : 1231∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad53 {P} (h : H P) : 53∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad1483 {P} (h : H P) : 1483∉P := childOut h.r (c:=53) (by decide) (bad53 h)
-set_option maxRecDepth 20000 in
-private theorem bad1567 {P} (h : H P) : 1567∉P := squareOut h.r (c:=7) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad1693 {P} (h : H P) : 1693∉P := squareOut h.r (c:=11) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad127 {P} (h : H P) : 127∉P := heavyOut h 127 [3,5,7,19,31,127] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad1777 {P} (h : H P) : 1777∉P := childOut h.r (c:=127) (by decide) (bad127 h)
-set_option maxRecDepth 20000 in
-private theorem bad1861 {P} (h : H P) : 1861∉P := squareOut h.r (c:=7) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad71 {P} (h : H P) : 71∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad1987 {P} (h : H P) : 1987∉P := childOut h.r (c:=71) (by decide) (bad71 h)
-set_option maxRecDepth 20000 in
-private theorem bad151 {P} (h : H P) : 151∉P := heavyOut h 151 [3,5,7,19,31,151] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private abbrev Step (P : Finset ℕ) (c : ℕ) :=
-  ∀ {p : ℕ}, p∈P → c∣p+1 →
-    (∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→c≤d) →
-    A c*W tbl p ≤ W tbl c
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step3 {P} (h : H P) : Step P 3 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=3) hp (h.has 5 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step5 {P} (h : H P) : Step P 5 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=5) hp (h.has 19 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P} (h : H P) : Step P 7 := by
-  intro p hp edge least
-  by_cases far : 7*295 ≤ p+1
-  · exact farWeight h.r rows hp (q:=2064) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1,5,1,5,1,1,5,1,5,17,1,5,11,13,1,1,5,1,5,1,1,5,1,11,1,1,5,31,29,1,19,5,23,5,11,1,5,1,5,13,1,5,1,17,1,11,5,1,5]
-    let candidates : List ℕ := [13,97,181,223,307,433,601,643,727,811,853,937,1021,1063,1231,1483,1567,1693,1777,1861,1987]
-    have tabulated : (List.range 295).all (fun j => decide (optionOK 7 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<7*295) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact ((bad13 h) hp).elim
-    · exact ((bad97 h) hp).elim
-    · exact ((bad181 h) hp).elim
-    · exact ((bad223 h) hp).elim
-    · exact ((bad307 h) hp).elim
-    · exact ((bad433 h) hp).elim
-    · exact ((bad601 h) hp).elim
-    · exact ((bad643 h) hp).elim
-    · exact ((bad727 h) hp).elim
-    · exact ((bad811 h) hp).elim
-    · exact ((bad853 h) hp).elim
-    · exact ((bad937 h) hp).elim
-    · exact ((bad1021 h) hp).elim
-    · decide +kernel
-    · exact ((bad1231 h) hp).elim
-    · exact ((bad1483 h) hp).elim
-    · exact ((bad1567 h) hp).elim
-    · exact ((bad1693 h) hp).elim
-    · exact ((bad1777 h) hp).elim
-    · exact ((bad1861 h) hp).elim
-    · exact ((bad1987 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step19 {P} (h : H P) : Step P 19 := by
-  intro p hp edge least
-  by_cases far : 19*43 ≤ p+1
-  · exact farWeight h.r rows hp (q:=816) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1,1,5,5,17,1,7]
-    let candidates : List ℕ := [37,151,607]
-    have tabulated : (List.range 43).all (fun j => decide (optionOK 19 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<19*43) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl
-    · exact ((bad37 h) hp).elim
-    · exact ((bad151 h) hp).elim
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step31 {P} (h : H P) : Step P 31 := by
-  intro p hp edge least
-  by_cases far : 31*56 ≤ p+1
-  · exact farWeight h.r rows hp (q:=1735) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1,13,7,5,5,1,11,29,5]
-    let candidates : List ℕ := [61,991]
-    have tabulated : (List.range 56).all (fun j => decide (optionOK 31 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<31*56) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl
-    · exact ((bad61 h) hp).elim
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step607 {P} (h : H P) : Step P 607 := by
-  intro p hp edge least
-  by_cases far : 607*4 ≤ p+1
-  · exact farWeight h.r rows hp (q:=2427) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [1213]
-    have tabulated : (List.range 4).all (fun j => decide (optionOK 607 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<607*4) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step991 {P} (h : H P) : Step P 991 := by
-  intro p hp edge least
-  by_cases far : 991*13 ≤ p+1
-  · exact farWeight h.r rows hp (q:=12882) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [7,1]
-    let candidates : List ℕ := [7927]
-    have tabulated : (List.range 13).all (fun j => decide (optionOK 991 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<991*13) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1063 {P} (h : H P) : Step P 1063 := by
-  intro p hp edge least
-  by_cases far : 1063*65 ≤ p+1
-  · exact farWeight h.r rows hp (q:=69094) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,11,23,7,29,5,31,11,5,13,5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 65).all (fun j => decide (optionOK 1063 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<1063*65) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1213 {P} (h : H P) : Step P 1213 := by
-  intro p hp edge least
-  by_cases far : 1213*57 ≤ p+1
-  · exact farWeight h.r rows hp (q:=69140) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,31,7,17,11,5,19,19,5,7]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 57).all (fun j => decide (optionOK 1213 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<1213*57) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step4111 {P} (h : H P) : Step P 4111 := by
-  intro p hp edge least
-  by_cases far : 4111*4 ≤ p+1
-  · exact farWeight h.r rows hp (q:=16443) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [8221]
-    have tabulated : (List.range 4).all (fun j => decide (optionOK 4111 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<4111*4) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7927 {P} (h : H P) : Step P 7927 := by
-  intro p hp edge least
-  by_cases far : 7927*9 ≤ p+1
-  · exact farWeight h.r rows hp (q:=71342) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [83,5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 9).all (fun j => decide (optionOK 7927 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<7927*9) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8191 {P} (h : H P) : Step P 8191 := by
-  intro p hp edge least
-  by_cases far : 8191*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=24572) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [16381]
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 8191 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8191*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8221 {P} (h : H P) : Step P 8221 := by
-  intro p hp edge least
-  by_cases far : 8221*9 ≤ p+1
-  · exact farWeight h.r rows hp (q:=73988) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [41,13]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 9).all (fun j => decide (optionOK 8221 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8221*9) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16381 {P} (h : H P) : Step P 16381 := by
-  intro p hp edge least
-  by_cases far : 16381*5 ≤ p+1
-  · exact farWeight h.r rows hp (q:=81904) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [181]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 5).all (fun j => decide (optionOK 16381 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<16381*5) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16447 {P} (h : H P) : Step P 16447 := by
-  intro p hp edge least
-  by_cases far : 16447*5 ≤ p+1
-  · exact farWeight h.r rows hp (q:=82234) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [7]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 5).all (fun j => decide (optionOK 16447 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<16447*5) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
+  have bad13 : 13∉P := heavyOut h 13 [3,5,7,13,19] (by decide) (by decide +kernel)
+  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad181 : 181∉P := childOut h.r (c:=13) (by decide) bad13
+  have bad223 : 223∉P := by
+    exact h.lacks 223 (by decide)
+  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad307 : 307∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad433 : 433∉P := by
+    exact h.lacks 433 (by decide)
+  have bad43 : 43∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad601 : 601∉P := childOut h.r (c:=43) (by decide) bad43
+  have bad23 : 23∉P := threeOut h.r (by decide)
+  have bad643 : 643∉P := childOut h.r (c:=23) (by decide) bad23
+  have bad727 : 727∉P := childOut h.r (c:=13) (by decide) bad13
+  have bad29 : 29∉P := threeOut h.r (by decide)
+  have bad811 : 811∉P := childOut h.r (c:=29) (by decide) bad29
+  have bad61 : 61∉P := heavyOut h 61 [3,5,7,19,31,61] (by decide) (by decide +kernel)
+  have bad853 : 853∉P := childOut h.r (c:=61) (by decide) bad61
+  have bad17 : 17∉P := threeOut h.r (by decide)
+  have bad67 : 67∉P := childOut h.r (c:=17) (by decide) bad17
+  have bad937 : 937∉P := childOut h.r (c:=67) (by decide) bad67
+  have bad37 : 37∉P := heavyOut h 37 [3,5,7,19,31,37] (by decide) (by decide +kernel)
+  have bad73 : 73∉P := childOut h.r (c:=37) (by decide) bad37
+  have bad1021 : 1021∉P := childOut h.r (c:=73) (by decide) bad73
+  have bad1231 : 1231∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad53 : 53∉P := threeOut h.r (by decide)
+  have bad1483 : 1483∉P := childOut h.r (c:=53) (by decide) bad53
+  have bad1567 : 1567∉P := squareOut h.r (c:=7) (by decide)
+  have bad1693 : 1693∉P := squareOut h.r (c:=11) (by decide)
+  have bad127 : 127∉P := heavyOut h 127 [3,5,7,19,31,127] (by decide) (by decide +kernel)
+  have bad1777 : 1777∉P := childOut h.r (c:=127) (by decide) bad127
+  have bad1861 : 1861∉P := squareOut h.r (c:=7) (by decide)
+  have bad71 : 71∉P := threeOut h.r (by decide)
+  have bad1987 : 1987∉P := childOut h.r (c:=71) (by decide) bad71
+  have bad151 : 151∉P := heavyOut h 151 [3,5,7,19,31,151] (by decide) (by decide +kernel)
   have final := cap (R:=({3,7,31,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,19,31,607,991,1063,1213,4111,7927,8191,8221,16381,16447] at key
       simp only [List.mem_cons,List.not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step3 h hp edge least
-      · exact step5 h hp edge least
-      · exact step7 h hp edge least
-      · exact step19 h hp edge least
-      · exact step31 h hp edge least
-      · exact step607 h hp edge least
-      · exact step991 h hp edge least
-      · exact step1063 h hp edge least
-      · exact step1213 h hp edge least
-      · exact step4111 h hp edge least
-      · exact step7927 h hp edge least
-      · exact step8191 h hp edge least
-      · exact step8221 h hp edge least
-      · exact step16381 h hp edge least
-      · exact step16447 h hp edge least)
+      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h 19 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact hintStep h.r rows 295 [13,97,181,223,307,433,601,643,727,811,853,937,1021,1063,1231,1483,1567,1693,1777,1861,1987] [1,5,1,5,1,1,5,1,5,17,1,5,11,13,1,1,5,1,5,1,1,5,1,11,1,1,5,31,29,1,19,5,23,5,11,1,5,1,5,13,1,5,1,17,1,11,5,1,5] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+          · exact (bad13 hp).elim
+          · exact (bad97 hp).elim
+          · exact (bad181 hp).elim
+          · exact (bad223 hp).elim
+          · exact (bad307 hp).elim
+          · exact (bad433 hp).elim
+          · exact (bad601 hp).elim
+          · exact (bad643 hp).elim
+          · exact (bad727 hp).elim
+          · exact (bad811 hp).elim
+          · exact (bad853 hp).elim
+          · exact (bad937 hp).elim
+          · exact (bad1021 hp).elim
+          · decide +kernel
+          · exact (bad1231 hp).elim
+          · exact (bad1483 hp).elim
+          · exact (bad1567 hp).elim
+          · exact (bad1693 hp).elim
+          · exact (bad1777 hp).elim
+          · exact (bad1861 hp).elim
+          · exact (bad1987 hp).elim
+      · exact hintStep h.r rows 43 [37,151,607] [1,1,5,5,17,1,7] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl|rfl
+          · exact (bad37 hp).elim
+          · exact (bad151 hp).elim
+          · decide +kernel
+      · exact hintStep h.r rows 56 [61,991] [1,13,7,5,5,1,11,29,5] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl
+          · exact (bad61 hp).elim
+          · decide +kernel
+      · exact hintStep h.r rows 4 [1213] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 13 [7927] [7,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 65 [] [5,11,23,7,29,5,31,11,5,13,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 57 [] [5,31,7,17,11,5,19,19,5,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 4 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 9 [] [83,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 3 [16381] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 9 [] [41,13] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 5 [] [181] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 5 [] [7] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
       simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
       · decide +kernel
-      · exact ((bad127 h) hp).elim
+      · exact (bad127 hp).elim
       · decide +kernel
       · decide +kernel
       · decide +kernel
@@ -4453,9 +2749,6 @@ end OMA.Weight257Branch8
 namespace OMA.Weight257Strong
 open Finset
 
-set_option maxRecDepth 10000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem forced_support {a e : ℕ} {P : Finset ℕ}
     (pr : ∀p∈P,p.Prime ∧ p≠2) (no257 : 257∉P) (five : 5∈P) (ha : 32≤a) (he : 32≤e)
     (balance : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) :
@@ -4574,12 +2867,8 @@ All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong
 namespace OMA.Weight257Branch9
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private abbrev H (P : Finset ℕ) := Known P [3,5,7,19,31,223] [607,991]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private def tbl : List (ℕ×ℚ) := [(3,(8421598861/5000000000)),
   (5,(12632398291/10000000000)),
   (7,(287160727/250000000)),
@@ -4596,466 +2885,206 @@ private def tbl : List (ℕ×ℚ) := [(3,(8421598861/5000000000)),
   (16447,(2000148931/2000000000)),
   (19531,(5000324323/5000000000)),
   (63463,(5000147103/5000000000))]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-private theorem bad37 {P} (h : H P) : 37∉P := heavyOut h 37 [3,5,7,19,31,37] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad151 {P} (h : H P) : 151∉P := heavyOut h 151 [3,5,7,19,31,151] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad607 {P} (h : H P) : 607∉P := by
-  exact h.lacks 607 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad23 {P} (h : H P) : 23∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad1747 {P} (h : H P) : 1747∉P := childOut h.r (c:=23) (by decide) (bad23 h)
-set_option maxRecDepth 20000 in
-private theorem bad29 {P} (h : H P) : 29∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad2203 {P} (h : H P) : 2203∉P := childOut h.r (c:=29) (by decide) (bad29 h)
-set_option maxRecDepth 20000 in
-private theorem bad2887 {P} (h : H P) : 2887∉P := squareOut h.r (c:=19) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad79 {P} (h : H P) : 79∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad3001 {P} (h : H P) : 3001∉P := childOut h.r (c:=79) (by decide) (bad79 h)
-set_option maxRecDepth 20000 in
-private theorem bad47 {P} (h : H P) : 47∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad3571 {P} (h : H P) : 3571∉P := childOut h.r (c:=47) (by decide) (bad47 h)
-set_option maxRecDepth 20000 in
-private theorem bad53 {P} (h : H P) : 53∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad4027 {P} (h : H P) : 4027∉P := childOut h.r (c:=53) (by decide) (bad53 h)
-set_option maxRecDepth 20000 in
-private theorem bad59 {P} (h : H P) : 59∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad4483 {P} (h : H P) : 4483∉P := childOut h.r (c:=59) (by decide) (bad59 h)
-set_option maxRecDepth 20000 in
-private theorem bad139 {P} (h : H P) : 139∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad5281 {P} (h : H P) : 5281∉P := childOut h.r (c:=139) (by decide) (bad139 h)
-set_option maxRecDepth 20000 in
-private theorem bad5623 {P} (h : H P) : 5623∉P := childOut h.r (c:=37) (by decide) (bad37 h)
-set_option maxRecDepth 20000 in
-private theorem bad5737 {P} (h : H P) : 5737∉P := childOut h.r (c:=151) (by decide) (bad151 h)
-set_option maxRecDepth 20000 in
-private theorem bad89 {P} (h : H P) : 89∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad6763 {P} (h : H P) : 6763∉P := childOut h.r (c:=89) (by decide) (bad89 h)
-set_option maxRecDepth 20000 in
-private theorem bad6991 {P} (h : H P) : 6991∉P := childOut h.r (c:=23) (by decide) (bad23 h)
-set_option maxRecDepth 20000 in
-private theorem bad97 {P} (h : H P) : 97∉P := squareOut h.r (c:=7) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad193 {P} (h : H P) : 193∉P := childOut h.r (c:=97) (by decide) (bad97 h)
-set_option maxRecDepth 20000 in
-private theorem bad7333 {P} (h : H P) : 7333∉P := childOut h.r (c:=193) (by decide) (bad193 h)
-set_option maxRecDepth 20000 in
-private theorem bad199 {P} (h : H P) : 199∉P := squareOut h.r (c:=5) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad7561 {P} (h : H P) : 7561∉P := childOut h.r (c:=199) (by decide) (bad199 h)
-set_option maxRecDepth 20000 in
-private theorem bad211 {P} (h : H P) : 211∉P := childOut h.r (c:=53) (by decide) (bad53 h)
-set_option maxRecDepth 20000 in
-private theorem bad8017 {P} (h : H P) : 8017∉P := childOut h.r (c:=211) (by decide) (bad211 h)
-set_option maxRecDepth 20000 in
-private theorem bad241 {P} (h : H P) : 241∉P := squareOut h.r (c:=11) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad9157 {P} (h : H P) : 9157∉P := childOut h.r (c:=241) (by decide) (bad241 h)
-set_option maxRecDepth 20000 in
-private theorem bad71 {P} (h : H P) : 71∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad283 {P} (h : H P) : 283∉P := childOut h.r (c:=71) (by decide) (bad71 h)
-set_option maxRecDepth 20000 in
-private theorem bad10753 {P} (h : H P) : 10753∉P := childOut h.r (c:=283) (by decide) (bad283 h)
-set_option maxRecDepth 20000 in
-private theorem bad11551 {P} (h : H P) : 11551∉P := squareOut h.r (c:=19) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad12007 {P} (h : H P) : 12007∉P := childOut h.r (c:=79) (by decide) (bad79 h)
-set_option maxRecDepth 20000 in
-private theorem bad83 {P} (h : H P) : 83∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad331 {P} (h : H P) : 331∉P := childOut h.r (c:=83) (by decide) (bad83 h)
-set_option maxRecDepth 20000 in
-private theorem bad12577 {P} (h : H P) : 12577∉P := childOut h.r (c:=331) (by decide) (bad331 h)
-set_option maxRecDepth 20000 in
-private theorem bad173 {P} (h : H P) : 173∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad13147 {P} (h : H P) : 13147∉P := childOut h.r (c:=173) (by decide) (bad173 h)
-set_option maxRecDepth 20000 in
-private theorem bad11 {P} (h : H P) : 11∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad373 {P} (h : H P) : 373∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad14173 {P} (h : H P) : 14173∉P := childOut h.r (c:=373) (by decide) (bad373 h)
-set_option maxRecDepth 20000 in
-private theorem bad379 {P} (h : H P) : 379∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad14401 {P} (h : H P) : 14401∉P := childOut h.r (c:=379) (by decide) (bad379 h)
-set_option maxRecDepth 20000 in
-private theorem bad409 {P} (h : H P) : 409∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad15541 {P} (h : H P) : 15541∉P := childOut h.r (c:=409) (by decide) (bad409 h)
-set_option maxRecDepth 20000 in
-private theorem bad16111 {P} (h : H P) : 16111∉P := childOut h.r (c:=53) (by decide) (bad53 h)
-set_option maxRecDepth 20000 in
-private theorem bad433 {P} (h : H P) : 433∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad16453 {P} (h : H P) : 16453∉P := childOut h.r (c:=433) (by decide) (bad433 h)
-set_option maxRecDepth 20000 in
-private theorem bad109 {P} (h : H P) : 109∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad16567 {P} (h : H P) : 16567∉P := childOut h.r (c:=109) (by decide) (bad109 h)
-set_option maxRecDepth 20000 in
-private theorem bad233 {P} (h : H P) : 233∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad17707 {P} (h : H P) : 17707∉P := childOut h.r (c:=233) (by decide) (bad233 h)
-set_option maxRecDepth 20000 in
-private theorem bad20101 {P} (h : H P) : 20101∉P := squareOut h.r (c:=23) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad269 {P} (h : H P) : 269∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad20443 {P} (h : H P) : 20443∉P := childOut h.r (c:=269) (by decide) (bad269 h)
-set_option maxRecDepth 20000 in
-private theorem bad22381 {P} (h : H P) : 22381∉P := squareOut h.r (c:=19) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad307 {P} (h : H P) : 307∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad613 {P} (h : H P) : 613∉P := childOut h.r (c:=307) (by decide) (bad307 h)
-set_option maxRecDepth 20000 in
-private theorem bad23293 {P} (h : H P) : 23293∉P := childOut h.r (c:=613) (by decide) (bad613 h)
-set_option maxRecDepth 20000 in
-private theorem bad631 {P} (h : H P) : 631∉P := childOut h.r (c:=79) (by decide) (bad79 h)
-set_option maxRecDepth 20000 in
-private theorem bad23977 {P} (h : H P) : 23977∉P := childOut h.r (c:=631) (by decide) (bad631 h)
-set_option maxRecDepth 20000 in
-private theorem bad317 {P} (h : H P) : 317∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad24091 {P} (h : H P) : 24091∉P := childOut h.r (c:=317) (by decide) (bad317 h)
-set_option maxRecDepth 20000 in
-private theorem bad661 {P} (h : H P) : 661∉P := childOut h.r (c:=331) (by decide) (bad331 h)
-set_option maxRecDepth 20000 in
-private theorem bad25117 {P} (h : H P) : 25117∉P := childOut h.r (c:=661) (by decide) (bad661 h)
-set_option maxRecDepth 20000 in
-private theorem bad347 {P} (h : H P) : 347∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad26371 {P} (h : H P) : 26371∉P := childOut h.r (c:=347) (by decide) (bad347 h)
-set_option maxRecDepth 20000 in
-private theorem bad26713 {P} (h : H P) : 26713∉P := squareOut h.r (c:=19) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad359 {P} (h : H P) : 359∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad27283 {P} (h : H P) : 27283∉P := childOut h.r (c:=359) (by decide) (bad359 h)
-set_option maxRecDepth 20000 in
-private theorem bad27967 {P} (h : H P) : 27967∉P := childOut h.r (c:=23) (by decide) (bad23 h)
-set_option maxRecDepth 20000 in
-private theorem bad739 {P} (h : H P) : 739∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad28081 {P} (h : H P) : 28081∉P := childOut h.r (c:=739) (by decide) (bad739 h)
-set_option maxRecDepth 20000 in
-private theorem bad751 {P} (h : H P) : 751∉P := childOut h.r (c:=47) (by decide) (bad47 h)
-set_option maxRecDepth 20000 in
-private theorem bad28537 {P} (h : H P) : 28537∉P := childOut h.r (c:=751) (by decide) (bad751 h)
-set_option maxRecDepth 20000 in
-private theorem bad769 {P} (h : H P) : 769∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad29221 {P} (h : H P) : 29221∉P := childOut h.r (c:=769) (by decide) (bad769 h)
-set_option maxRecDepth 20000 in
-private theorem bad101 {P} (h : H P) : 101∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad30703 {P} (h : H P) : 30703∉P := childOut h.r (c:=101) (by decide) (bad101 h)
-set_option maxRecDepth 20000 in
-private theorem bad811 {P} (h : H P) : 811∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad30817 {P} (h : H P) : 30817∉P := childOut h.r (c:=811) (by decide) (bad811 h)
-set_option maxRecDepth 20000 in
-private theorem bad61 {P} (h : H P) : 61∉P := heavyOut h 61 [3,5,7,19,31,61] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad991 {P} (h : H P) : 991∉P := by
-  exact h.lacks 991 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad2293 {P} (h : H P) : 2293∉P := childOut h.r (c:=37) (by decide) (bad37 h)
-set_option maxRecDepth 20000 in
-private theorem bad17 {P} (h : H P) : 17∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad67 {P} (h : H P) : 67∉P := childOut h.r (c:=17) (by decide) (bad17 h)
-set_option maxRecDepth 20000 in
-private theorem bad4153 {P} (h : H P) : 4153∉P := childOut h.r (c:=67) (by decide) (bad67 h)
-set_option maxRecDepth 20000 in
-private theorem bad127 {P} (h : H P) : 127∉P := heavyOut h 127 [3,5,7,19,31,127] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private abbrev Step (P : Finset ℕ) (c : ℕ) :=
-  ∀ {p : ℕ}, p∈P → c∣p+1 →
-    (∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→c≤d) →
-    A c*W tbl p ≤ W tbl c
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step3 {P} (h : H P) : Step P 3 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=3) hp (h.has 5 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step5 {P} (h : H P) : Step P 5 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=5) hp (h.has 19 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P} (h : H P) : Step P 7 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=7) hp (h.has 223 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step19 {P} (h : H P) : Step P 19 := by
-  intro p hp edge least
-  by_cases far : 19*1623 ≤ p+1
-  · exact farWeight h.r rows hp (q:=30836) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1,1,5,5,17,1,7,5,13,7,11,17,5,7,23,1,7,5,5,1,7,11,5,5,47,1,1,5,5,11,7,1,5,29,7,1,41,5,17,1,11,7,5,11,31,17,1,5,7,1,1,7,5,5,11,7,13,5,61,1,13,1,5,5,1,11,1,5,5,7,1,47,5,13,37,31,7,5,5,7,1,73,5,7,11,71,13,5,5,17,7,29,5,5,1,11,79,5,11,13,7,1,5,5,7,1,17,5,53,11,1,7,5,5,7,1,89,5,7,61,11,7,5,17,1,7,1,5,5,23,83,11,5,5,13,7,1,5,13,7,17,1,5,5,1,1,7,5,37,29,11,13,5,7,73,1,71,5,5,41,7,53,5,43,11,47,67,5,31,97,7,1,5,5,7,11,1,5,29,1,61,7,5,5,7,37,11,5,7,113,13,17,5,5,11,7,1,5,23,31,41,59,5,13,1,89,43,5,11,7,1,1,5,83,53,17,7,5,5,11,1,23,5,7,107,17,7,5,5,13,7,1,5,67,1,139,29,5,101,1,7,11,5,5,7,1,1,5,5,43,1,7,5,5,79,13,1,5,7,17,59,31,5,11,13,7,97,5,13,1,1]
-    let candidates : List ℕ := [37,151,607,1747,2203,2887,3001,3571,4027,4483,5281,5623,5737,6763,6991,7333,7561,8017,9157,10753,11551,12007,12577,13147,14173,14401,15541,16111,16453,16567,17707,19531,20101,20443,22381,23293,23977,24091,25117,26371,26713,27283,27967,28081,28537,29221,30703,30817]
-    have tabulated : (List.range 1623).all (fun j => decide (optionOK 19 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<19*1623) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact ((bad37 h) hp).elim
-    · exact ((bad151 h) hp).elim
-    · exact ((bad607 h) hp).elim
-    · exact ((bad1747 h) hp).elim
-    · exact ((bad2203 h) hp).elim
-    · exact ((bad2887 h) hp).elim
-    · exact ((bad3001 h) hp).elim
-    · exact ((bad3571 h) hp).elim
-    · exact ((bad4027 h) hp).elim
-    · exact ((bad4483 h) hp).elim
-    · exact ((bad5281 h) hp).elim
-    · exact ((bad5623 h) hp).elim
-    · exact ((bad5737 h) hp).elim
-    · exact ((bad6763 h) hp).elim
-    · exact ((bad6991 h) hp).elim
-    · exact ((bad7333 h) hp).elim
-    · exact ((bad7561 h) hp).elim
-    · exact ((bad8017 h) hp).elim
-    · exact ((bad9157 h) hp).elim
-    · exact ((bad10753 h) hp).elim
-    · exact ((bad11551 h) hp).elim
-    · exact ((bad12007 h) hp).elim
-    · exact ((bad12577 h) hp).elim
-    · exact ((bad13147 h) hp).elim
-    · exact ((bad14173 h) hp).elim
-    · exact ((bad14401 h) hp).elim
-    · exact ((bad15541 h) hp).elim
-    · exact ((bad16111 h) hp).elim
-    · exact ((bad16453 h) hp).elim
-    · exact ((bad16567 h) hp).elim
-    · exact ((bad17707 h) hp).elim
-    · decide +kernel
-    · exact ((bad20101 h) hp).elim
-    · exact ((bad20443 h) hp).elim
-    · exact ((bad22381 h) hp).elim
-    · exact ((bad23293 h) hp).elim
-    · exact ((bad23977 h) hp).elim
-    · exact ((bad24091 h) hp).elim
-    · exact ((bad25117 h) hp).elim
-    · exact ((bad26371 h) hp).elim
-    · exact ((bad26713 h) hp).elim
-    · exact ((bad27283 h) hp).elim
-    · exact ((bad27967 h) hp).elim
-    · exact ((bad28081 h) hp).elim
-    · exact ((bad28537 h) hp).elim
-    · exact ((bad29221 h) hp).elim
-    · exact ((bad30703 h) hp).elim
-    · exact ((bad30817 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step31 {P} (h : H P) : Step P 31 := by
-  intro p hp edge least
-  by_cases far : 31*159 ≤ p+1
-  · exact farWeight h.r rows hp (q:=4928) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1,13,7,5,5,1,11,29,5,5,17,7,1,37,5,23,7,11,7,5,19,1,1,5,5,7,59]
-    let candidates : List ℕ := [61,991,2293,3967,4153]
-    have tabulated : (List.range 159).all (fun j => decide (optionOK 31 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<31*159) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl
-    · exact ((bad61 h) hp).elim
-    · exact ((bad991 h) hp).elim
-    · exact ((bad2293 h) hp).elim
-    · decide +kernel
-    · exact ((bad4153 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step223 {P} (h : H P) : Step P 223 := by
-  intro p hp edge least
-  by_cases far : 223*16 ≤ p+1
-  · exact farWeight h.r rows hp (q:=3567) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,1,7]
-    let candidates : List ℕ := [1783]
-    have tabulated : (List.range 16).all (fun j => decide (optionOK 223 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<223*16) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1783 {P} (h : H P) : Step P 1783 := by
-  intro p hp edge least
-  by_cases far : 1783*76 ≤ p+1
-  · exact farWeight h.r rows hp (q:=135507) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,17,109,13,151,5,7,19,59,11,5,263,37]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 76).all (fun j => decide (optionOK 1783 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<1783*76) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step3967 {P} (h : H P) : Step P 3967 := by
-  intro p hp edge least
-  by_cases far : 3967*4 ≤ p+1
-  · exact farWeight h.r rows hp (q:=15867) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [7933]
-    have tabulated : (List.range 4).all (fun j => decide (optionOK 3967 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<3967*4) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step4111 {P} (h : H P) : Step P 4111 := by
-  intro p hp edge least
-  by_cases far : 4111*4 ≤ p+1
-  · exact farWeight h.r rows hp (q:=16443) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [8221]
-    have tabulated : (List.range 4).all (fun j => decide (optionOK 4111 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<4111*4) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7933 {P} (h : H P) : Step P 7933 := by
-  intro p hp edge least
-  by_cases far : 7933*9 ≤ p+1
-  · exact farWeight h.r rows hp (q:=71396) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,1]
-    let candidates : List ℕ := [63463]
-    have tabulated : (List.range 9).all (fun j => decide (optionOK 7933 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<7933*9) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8191 {P} (h : H P) : Step P 8191 := by
-  intro p hp edge least
-  by_cases far : 8191*4 ≤ p+1
-  · exact farWeight h.r rows hp (q:=32763) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [16381]
-    have tabulated : (List.range 4).all (fun j => decide (optionOK 8191 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8191*4) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8221 {P} (h : H P) : Step P 8221 := by
-  intro p hp edge least
-  by_cases far : 8221*18 ≤ p+1
-  · exact farWeight h.r rows hp (q:=147977) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [41,13,11]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 18).all (fun j => decide (optionOK 8221 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8221*18) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16381 {P} (h : H P) : Step P 16381 := by
-  intro p hp edge least
-  by_cases far : 16381*9 ≤ p+1
-  · exact farWeight h.r rows hp (q:=147428) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [181,7]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 9).all (fun j => decide (optionOK 16381 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<16381*9) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16447 {P} (h : H P) : Step P 16447 := by
-  intro p hp edge least
-  by_cases far : 16447*9 ≤ p+1
-  · exact farWeight h.r rows hp (q:=148022) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [7,5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 9).all (fun j => decide (optionOK 16447 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<16447*9) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step19531 {P} (h : H P) : Step P 19531 := by
-  intro p hp edge least
-  by_cases far : 19531*8 ≤ p+1
-  · exact farWeight h.r rows hp (q:=156247) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [11]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 8).all (fun j => decide (optionOK 19531 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<19531*8) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step63463 {P} (h : H P) : Step P 63463 := by
-  intro p hp edge least
-  by_cases far : 63463*3 ≤ p+1
-  · exact farWeight h.r rows hp (q:=190388) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 3).all (fun j => decide (optionOK 63463 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<63463*3) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
+  have bad37 : 37∉P := heavyOut h 37 [3,5,7,19,31,37] (by decide) (by decide +kernel)
+  have bad151 : 151∉P := heavyOut h 151 [3,5,7,19,31,151] (by decide) (by decide +kernel)
+  have bad607 : 607∉P := by
+    exact h.lacks 607 (by decide)
+  have bad23 : 23∉P := threeOut h.r (by decide)
+  have bad1747 : 1747∉P := childOut h.r (c:=23) (by decide) bad23
+  have bad29 : 29∉P := threeOut h.r (by decide)
+  have bad2203 : 2203∉P := childOut h.r (c:=29) (by decide) bad29
+  have bad2887 : 2887∉P := squareOut h.r (c:=19) (by decide)
+  have bad79 : 79∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad3001 : 3001∉P := childOut h.r (c:=79) (by decide) bad79
+  have bad47 : 47∉P := threeOut h.r (by decide)
+  have bad3571 : 3571∉P := childOut h.r (c:=47) (by decide) bad47
+  have bad53 : 53∉P := threeOut h.r (by decide)
+  have bad4027 : 4027∉P := childOut h.r (c:=53) (by decide) bad53
+  have bad59 : 59∉P := threeOut h.r (by decide)
+  have bad4483 : 4483∉P := childOut h.r (c:=59) (by decide) bad59
+  have bad139 : 139∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad5281 : 5281∉P := childOut h.r (c:=139) (by decide) bad139
+  have bad5623 : 5623∉P := childOut h.r (c:=37) (by decide) bad37
+  have bad5737 : 5737∉P := childOut h.r (c:=151) (by decide) bad151
+  have bad89 : 89∉P := threeOut h.r (by decide)
+  have bad6763 : 6763∉P := childOut h.r (c:=89) (by decide) bad89
+  have bad6991 : 6991∉P := childOut h.r (c:=23) (by decide) bad23
+  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad193 : 193∉P := childOut h.r (c:=97) (by decide) bad97
+  have bad7333 : 7333∉P := childOut h.r (c:=193) (by decide +kernel) bad193
+  have bad199 : 199∉P := squareOut h.r (c:=5) (by decide)
+  have bad7561 : 7561∉P := childOut h.r (c:=199) (by decide +kernel) bad199
+  have bad211 : 211∉P := childOut h.r (c:=53) (by decide) bad53
+  have bad8017 : 8017∉P := childOut h.r (c:=211) (by decide +kernel) bad211
+  have bad241 : 241∉P := squareOut h.r (c:=11) (by decide)
+  have bad9157 : 9157∉P := childOut h.r (c:=241) (by decide +kernel) bad241
+  have bad71 : 71∉P := threeOut h.r (by decide)
+  have bad283 : 283∉P := childOut h.r (c:=71) (by decide) bad71
+  have bad10753 : 10753∉P := childOut h.r (c:=283) (by decide +kernel) bad283
+  have bad11551 : 11551∉P := squareOut h.r (c:=19) (by decide)
+  have bad12007 : 12007∉P := childOut h.r (c:=79) (by decide) bad79
+  have bad83 : 83∉P := threeOut h.r (by decide)
+  have bad331 : 331∉P := childOut h.r (c:=83) (by decide) bad83
+  have bad12577 : 12577∉P := childOut h.r (c:=331) (by decide +kernel) bad331
+  have bad173 : 173∉P := threeOut h.r (by decide)
+  have bad13147 : 13147∉P := childOut h.r (c:=173) (by decide +kernel) bad173
+  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad373 : 373∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad14173 : 14173∉P := childOut h.r (c:=373) (by decide +kernel) bad373
+  have bad379 : 379∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad14401 : 14401∉P := childOut h.r (c:=379) (by decide +kernel) bad379
+  have bad409 : 409∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad15541 : 15541∉P := childOut h.r (c:=409) (by decide +kernel) bad409
+  have bad16111 : 16111∉P := childOut h.r (c:=53) (by decide) bad53
+  have bad433 : 433∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
+  have bad16453 : 16453∉P := childOut h.r (c:=433) (by decide +kernel) bad433
+  have bad109 : 109∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad16567 : 16567∉P := childOut h.r (c:=109) (by decide) bad109
+  have bad233 : 233∉P := threeOut h.r (by decide)
+  have bad17707 : 17707∉P := childOut h.r (c:=233) (by decide +kernel) bad233
+  have bad20101 : 20101∉P := squareOut h.r (c:=23) (by decide)
+  have bad269 : 269∉P := threeOut h.r (by decide)
+  have bad20443 : 20443∉P := childOut h.r (c:=269) (by decide +kernel) bad269
+  have bad22381 : 22381∉P := squareOut h.r (c:=19) (by decide)
+  have bad307 : 307∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
+  have bad613 : 613∉P := childOut h.r (c:=307) (by decide +kernel) bad307
+  have bad23293 : 23293∉P := childOut h.r (c:=613) (by decide +kernel) bad613
+  have bad631 : 631∉P := childOut h.r (c:=79) (by decide) bad79
+  have bad23977 : 23977∉P := childOut h.r (c:=631) (by decide +kernel) bad631
+  have bad317 : 317∉P := threeOut h.r (by decide)
+  have bad24091 : 24091∉P := childOut h.r (c:=317) (by decide +kernel) bad317
+  have bad661 : 661∉P := childOut h.r (c:=331) (by decide +kernel) bad331
+  have bad25117 : 25117∉P := childOut h.r (c:=661) (by decide +kernel) bad661
+  have bad347 : 347∉P := threeOut h.r (by decide)
+  have bad26371 : 26371∉P := childOut h.r (c:=347) (by decide +kernel) bad347
+  have bad26713 : 26713∉P := squareOut h.r (c:=19) (by decide)
+  have bad359 : 359∉P := threeOut h.r (by decide)
+  have bad27283 : 27283∉P := childOut h.r (c:=359) (by decide +kernel) bad359
+  have bad27967 : 27967∉P := childOut h.r (c:=23) (by decide) bad23
+  have bad739 : 739∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad28081 : 28081∉P := childOut h.r (c:=739) (by decide +kernel) bad739
+  have bad751 : 751∉P := childOut h.r (c:=47) (by decide) bad47
+  have bad28537 : 28537∉P := childOut h.r (c:=751) (by decide +kernel) bad751
+  have bad769 : 769∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad29221 : 29221∉P := childOut h.r (c:=769) (by decide +kernel) bad769
+  have bad101 : 101∉P := threeOut h.r (by decide)
+  have bad30703 : 30703∉P := childOut h.r (c:=101) (by decide) bad101
+  have bad811 : 811∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
+  have bad30817 : 30817∉P := childOut h.r (c:=811) (by decide +kernel) bad811
+  have bad61 : 61∉P := heavyOut h 61 [3,5,7,19,31,61] (by decide) (by decide +kernel)
+  have bad991 : 991∉P := by
+    exact h.lacks 991 (by decide)
+  have bad2293 : 2293∉P := childOut h.r (c:=37) (by decide) bad37
+  have bad17 : 17∉P := threeOut h.r (by decide)
+  have bad67 : 67∉P := childOut h.r (c:=17) (by decide) bad17
+  have bad4153 : 4153∉P := childOut h.r (c:=67) (by decide) bad67
+  have bad127 : 127∉P := heavyOut h 127 [3,5,7,19,31,127] (by decide) (by decide +kernel)
   have final := cap (R:=({3,7,31,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,19,31,223,1783,3967,4111,7933,8191,8221,16381,16447,19531,63463] at key
       simp only [List.mem_cons,List.not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step3 h hp edge least
-      · exact step5 h hp edge least
-      · exact step7 h hp edge least
-      · exact step19 h hp edge least
-      · exact step31 h hp edge least
-      · exact step223 h hp edge least
-      · exact step1783 h hp edge least
-      · exact step3967 h hp edge least
-      · exact step4111 h hp edge least
-      · exact step7933 h hp edge least
-      · exact step8191 h hp edge least
-      · exact step8221 h hp edge least
-      · exact step16381 h hp edge least
-      · exact step16447 h hp edge least
-      · exact step19531 h hp edge least
-      · exact step63463 h hp edge least)
+      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h 19 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h 223 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact hintStep h.r rows 1623 [37,151,607,1747,2203,2887,3001,3571,4027,4483,5281,5623,5737,6763,6991,7333,7561,8017,9157,10753,11551,12007,12577,13147,14173,14401,15541,16111,16453,16567,17707,19531,20101,20443,22381,23293,23977,24091,25117,26371,26713,27283,27967,28081,28537,29221,30703,30817] [1,1,5,5,17,1,7,5,13,7,11,17,5,7,23,1,7,5,5,1,7,11,5,5,47,1,1,5,5,11,7,1,5,29,7,1,41,5,17,1,11,7,5,11,31,17,1,5,7,1,1,7,5,5,11,7,13,5,61,1,13,1,5,5,1,11,1,5,5,7,1,47,5,13,37,31,7,5,5,7,1,73,5,7,11,71,13,5,5,17,7,29,5,5,1,11,79,5,11,13,7,1,5,5,7,1,17,5,53,11,1,7,5,5,7,1,89,5,7,61,11,7,5,17,1,7,1,5,5,23,83,11,5,5,13,7,1,5,13,7,17,1,5,5,1,1,7,5,37,29,11,13,5,7,73,1,71,5,5,41,7,53,5,43,11,47,67,5,31,97,7,1,5,5,7,11,1,5,29,1,61,7,5,5,7,37,11,5,7,113,13,17,5,5,11,7,1,5,23,31,41,59,5,13,1,89,43,5,11,7,1,1,5,83,53,17,7,5,5,11,1,23,5,7,107,17,7,5,5,13,7,1,5,67,1,139,29,5,101,1,7,11,5,5,7,1,1,5,5,43,1,7,5,5,79,13,1,5,7,17,59,31,5,11,13,7,97,5,13,1,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+          · exact (bad37 hp).elim
+          · exact (bad151 hp).elim
+          · exact (bad607 hp).elim
+          · exact (bad1747 hp).elim
+          · exact (bad2203 hp).elim
+          · exact (bad2887 hp).elim
+          · exact (bad3001 hp).elim
+          · exact (bad3571 hp).elim
+          · exact (bad4027 hp).elim
+          · exact (bad4483 hp).elim
+          · exact (bad5281 hp).elim
+          · exact (bad5623 hp).elim
+          · exact (bad5737 hp).elim
+          · exact (bad6763 hp).elim
+          · exact (bad6991 hp).elim
+          · exact (bad7333 hp).elim
+          · exact (bad7561 hp).elim
+          · exact (bad8017 hp).elim
+          · exact (bad9157 hp).elim
+          · exact (bad10753 hp).elim
+          · exact (bad11551 hp).elim
+          · exact (bad12007 hp).elim
+          · exact (bad12577 hp).elim
+          · exact (bad13147 hp).elim
+          · exact (bad14173 hp).elim
+          · exact (bad14401 hp).elim
+          · exact (bad15541 hp).elim
+          · exact (bad16111 hp).elim
+          · exact (bad16453 hp).elim
+          · exact (bad16567 hp).elim
+          · exact (bad17707 hp).elim
+          · decide +kernel
+          · exact (bad20101 hp).elim
+          · exact (bad20443 hp).elim
+          · exact (bad22381 hp).elim
+          · exact (bad23293 hp).elim
+          · exact (bad23977 hp).elim
+          · exact (bad24091 hp).elim
+          · exact (bad25117 hp).elim
+          · exact (bad26371 hp).elim
+          · exact (bad26713 hp).elim
+          · exact (bad27283 hp).elim
+          · exact (bad27967 hp).elim
+          · exact (bad28081 hp).elim
+          · exact (bad28537 hp).elim
+          · exact (bad29221 hp).elim
+          · exact (bad30703 hp).elim
+          · exact (bad30817 hp).elim
+      · exact hintStep h.r rows 159 [61,991,2293,3967,4153] [1,13,7,5,5,1,11,29,5,5,17,7,1,37,5,23,7,11,7,5,19,1,1,5,5,7,59] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl|rfl|rfl|rfl
+          · exact (bad61 hp).elim
+          · exact (bad991 hp).elim
+          · exact (bad2293 hp).elim
+          · decide +kernel
+          · exact (bad4153 hp).elim
+      · exact hintStep h.r rows 16 [1783] [5,1,7] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 76 [] [5,17,109,13,151,5,7,19,59,11,5,263,37] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 4 [7933] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 4 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 9 [63463] [5,1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 4 [16381] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 18 [] [41,13,11] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 9 [] [181,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 9 [] [7,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 8 [] [11] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 3 [] [5] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
       simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
       · decide +kernel
-      · exact ((bad127 h) hp).elim
+      · exact (bad127 hp).elim
       · decide +kernel
       · decide +kernel
       · decide +kernel
@@ -5066,12 +3095,8 @@ end OMA.Weight257Branch9
 
 namespace OMA.Weight257Branch11
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private abbrev H (P : Finset ℕ) := Known P [3,5,7,19,31,223,991] [1783]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private def tbl : List (ℕ×ℚ) := [(3,(336862949/200000000)),
   (5,(12632360587/10000000000)),
   (7,(717496451/625000000)),
@@ -5086,442 +3111,202 @@ private def tbl : List (ℕ×ℚ) := [(3,(336862949/200000000)),
   (16381,(1250089657/1250000000)),
   (16447,(5000357403/5000000000)),
   (19531,(10000618797/10000000000))]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-private theorem bad37 {P} (h : H P) : 37∉P := heavyOut h 37 [3,5,7,19,31,37] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad151 {P} (h : H P) : 151∉P := heavyOut h 151 [3,5,7,19,31,151] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad607 {P} (h : H P) : 607∉P := heavyOut h 607 [3,5,7,19,31,223,607,991] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad23 {P} (h : H P) : 23∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad1747 {P} (h : H P) : 1747∉P := childOut h.r (c:=23) (by decide) (bad23 h)
-set_option maxRecDepth 20000 in
-private theorem bad29 {P} (h : H P) : 29∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad2203 {P} (h : H P) : 2203∉P := childOut h.r (c:=29) (by decide) (bad29 h)
-set_option maxRecDepth 20000 in
-private theorem bad2887 {P} (h : H P) : 2887∉P := squareOut h.r (c:=19) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad79 {P} (h : H P) : 79∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad3001 {P} (h : H P) : 3001∉P := childOut h.r (c:=79) (by decide) (bad79 h)
-set_option maxRecDepth 20000 in
-private theorem bad47 {P} (h : H P) : 47∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad3571 {P} (h : H P) : 3571∉P := childOut h.r (c:=47) (by decide) (bad47 h)
-set_option maxRecDepth 20000 in
-private theorem bad53 {P} (h : H P) : 53∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad4027 {P} (h : H P) : 4027∉P := childOut h.r (c:=53) (by decide) (bad53 h)
-set_option maxRecDepth 20000 in
-private theorem bad59 {P} (h : H P) : 59∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad4483 {P} (h : H P) : 4483∉P := childOut h.r (c:=59) (by decide) (bad59 h)
-set_option maxRecDepth 20000 in
-private theorem bad139 {P} (h : H P) : 139∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad5281 {P} (h : H P) : 5281∉P := childOut h.r (c:=139) (by decide) (bad139 h)
-set_option maxRecDepth 20000 in
-private theorem bad5623 {P} (h : H P) : 5623∉P := childOut h.r (c:=37) (by decide) (bad37 h)
-set_option maxRecDepth 20000 in
-private theorem bad5737 {P} (h : H P) : 5737∉P := childOut h.r (c:=151) (by decide) (bad151 h)
-set_option maxRecDepth 20000 in
-private theorem bad89 {P} (h : H P) : 89∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad6763 {P} (h : H P) : 6763∉P := childOut h.r (c:=89) (by decide) (bad89 h)
-set_option maxRecDepth 20000 in
-private theorem bad6991 {P} (h : H P) : 6991∉P := childOut h.r (c:=23) (by decide) (bad23 h)
-set_option maxRecDepth 20000 in
-private theorem bad97 {P} (h : H P) : 97∉P := squareOut h.r (c:=7) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad193 {P} (h : H P) : 193∉P := childOut h.r (c:=97) (by decide) (bad97 h)
-set_option maxRecDepth 20000 in
-private theorem bad7333 {P} (h : H P) : 7333∉P := childOut h.r (c:=193) (by decide) (bad193 h)
-set_option maxRecDepth 20000 in
-private theorem bad199 {P} (h : H P) : 199∉P := squareOut h.r (c:=5) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad7561 {P} (h : H P) : 7561∉P := childOut h.r (c:=199) (by decide) (bad199 h)
-set_option maxRecDepth 20000 in
-private theorem bad211 {P} (h : H P) : 211∉P := childOut h.r (c:=53) (by decide) (bad53 h)
-set_option maxRecDepth 20000 in
-private theorem bad8017 {P} (h : H P) : 8017∉P := childOut h.r (c:=211) (by decide) (bad211 h)
-set_option maxRecDepth 20000 in
-private theorem bad241 {P} (h : H P) : 241∉P := squareOut h.r (c:=11) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad9157 {P} (h : H P) : 9157∉P := childOut h.r (c:=241) (by decide) (bad241 h)
-set_option maxRecDepth 20000 in
-private theorem bad71 {P} (h : H P) : 71∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad283 {P} (h : H P) : 283∉P := childOut h.r (c:=71) (by decide) (bad71 h)
-set_option maxRecDepth 20000 in
-private theorem bad10753 {P} (h : H P) : 10753∉P := childOut h.r (c:=283) (by decide) (bad283 h)
-set_option maxRecDepth 20000 in
-private theorem bad11551 {P} (h : H P) : 11551∉P := squareOut h.r (c:=19) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad12007 {P} (h : H P) : 12007∉P := childOut h.r (c:=79) (by decide) (bad79 h)
-set_option maxRecDepth 20000 in
-private theorem bad83 {P} (h : H P) : 83∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad331 {P} (h : H P) : 331∉P := childOut h.r (c:=83) (by decide) (bad83 h)
-set_option maxRecDepth 20000 in
-private theorem bad12577 {P} (h : H P) : 12577∉P := childOut h.r (c:=331) (by decide) (bad331 h)
-set_option maxRecDepth 20000 in
-private theorem bad173 {P} (h : H P) : 173∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad13147 {P} (h : H P) : 13147∉P := childOut h.r (c:=173) (by decide) (bad173 h)
-set_option maxRecDepth 20000 in
-private theorem bad11 {P} (h : H P) : 11∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad373 {P} (h : H P) : 373∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad14173 {P} (h : H P) : 14173∉P := childOut h.r (c:=373) (by decide) (bad373 h)
-set_option maxRecDepth 20000 in
-private theorem bad379 {P} (h : H P) : 379∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad14401 {P} (h : H P) : 14401∉P := childOut h.r (c:=379) (by decide) (bad379 h)
-set_option maxRecDepth 20000 in
-private theorem bad409 {P} (h : H P) : 409∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad15541 {P} (h : H P) : 15541∉P := childOut h.r (c:=409) (by decide) (bad409 h)
-set_option maxRecDepth 20000 in
-private theorem bad16111 {P} (h : H P) : 16111∉P := childOut h.r (c:=53) (by decide) (bad53 h)
-set_option maxRecDepth 20000 in
-private theorem bad433 {P} (h : H P) : 433∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad16453 {P} (h : H P) : 16453∉P := childOut h.r (c:=433) (by decide) (bad433 h)
-set_option maxRecDepth 20000 in
-private theorem bad109 {P} (h : H P) : 109∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad16567 {P} (h : H P) : 16567∉P := childOut h.r (c:=109) (by decide) (bad109 h)
-set_option maxRecDepth 20000 in
-private theorem bad233 {P} (h : H P) : 233∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad17707 {P} (h : H P) : 17707∉P := childOut h.r (c:=233) (by decide) (bad233 h)
-set_option maxRecDepth 20000 in
-private theorem bad20101 {P} (h : H P) : 20101∉P := squareOut h.r (c:=23) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad269 {P} (h : H P) : 269∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad20443 {P} (h : H P) : 20443∉P := childOut h.r (c:=269) (by decide) (bad269 h)
-set_option maxRecDepth 20000 in
-private theorem bad22381 {P} (h : H P) : 22381∉P := squareOut h.r (c:=19) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad307 {P} (h : H P) : 307∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad613 {P} (h : H P) : 613∉P := childOut h.r (c:=307) (by decide) (bad307 h)
-set_option maxRecDepth 20000 in
-private theorem bad23293 {P} (h : H P) : 23293∉P := childOut h.r (c:=613) (by decide) (bad613 h)
-set_option maxRecDepth 20000 in
-private theorem bad631 {P} (h : H P) : 631∉P := childOut h.r (c:=79) (by decide) (bad79 h)
-set_option maxRecDepth 20000 in
-private theorem bad23977 {P} (h : H P) : 23977∉P := childOut h.r (c:=631) (by decide) (bad631 h)
-set_option maxRecDepth 20000 in
-private theorem bad317 {P} (h : H P) : 317∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad24091 {P} (h : H P) : 24091∉P := childOut h.r (c:=317) (by decide) (bad317 h)
-set_option maxRecDepth 20000 in
-private theorem bad661 {P} (h : H P) : 661∉P := childOut h.r (c:=331) (by decide) (bad331 h)
-set_option maxRecDepth 20000 in
-private theorem bad25117 {P} (h : H P) : 25117∉P := childOut h.r (c:=661) (by decide) (bad661 h)
-set_option maxRecDepth 20000 in
-private theorem bad347 {P} (h : H P) : 347∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad26371 {P} (h : H P) : 26371∉P := childOut h.r (c:=347) (by decide) (bad347 h)
-set_option maxRecDepth 20000 in
-private theorem bad26713 {P} (h : H P) : 26713∉P := squareOut h.r (c:=19) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad359 {P} (h : H P) : 359∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad27283 {P} (h : H P) : 27283∉P := childOut h.r (c:=359) (by decide) (bad359 h)
-set_option maxRecDepth 20000 in
-private theorem bad27967 {P} (h : H P) : 27967∉P := childOut h.r (c:=23) (by decide) (bad23 h)
-set_option maxRecDepth 20000 in
-private theorem bad739 {P} (h : H P) : 739∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad28081 {P} (h : H P) : 28081∉P := childOut h.r (c:=739) (by decide) (bad739 h)
-set_option maxRecDepth 20000 in
-private theorem bad751 {P} (h : H P) : 751∉P := childOut h.r (c:=47) (by decide) (bad47 h)
-set_option maxRecDepth 20000 in
-private theorem bad28537 {P} (h : H P) : 28537∉P := childOut h.r (c:=751) (by decide) (bad751 h)
-set_option maxRecDepth 20000 in
-private theorem bad769 {P} (h : H P) : 769∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad29221 {P} (h : H P) : 29221∉P := childOut h.r (c:=769) (by decide) (bad769 h)
-set_option maxRecDepth 20000 in
-private theorem bad101 {P} (h : H P) : 101∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad30703 {P} (h : H P) : 30703∉P := childOut h.r (c:=101) (by decide) (bad101 h)
-set_option maxRecDepth 20000 in
-private theorem bad811 {P} (h : H P) : 811∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad30817 {P} (h : H P) : 30817∉P := childOut h.r (c:=811) (by decide) (bad811 h)
-set_option maxRecDepth 20000 in
-private theorem bad31957 {P} (h : H P) : 31957∉P := squareOut h.r (c:=29) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad1783 {P} (h : H P) : 1783∉P := by
-  exact h.lacks 1783 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad157 {P} (h : H P) : 157∉P := childOut h.r (c:=79) (by decide) (bad79 h)
-set_option maxRecDepth 20000 in
-private theorem bad313 {P} (h : H P) : 313∉P := childOut h.r (c:=157) (by decide) (bad157 h)
-set_option maxRecDepth 20000 in
-private theorem bad139597 {P} (h : H P) : 139597∉P := childOut h.r (c:=313) (by decide) (bad313 h)
-set_option maxRecDepth 20000 in
-private theorem bad337 {P} (h : H P) : 337∉P := squareOut h.r (c:=13) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad150301 {P} (h : H P) : 150301∉P := childOut h.r (c:=337) (by decide) (bad337 h)
-set_option maxRecDepth 20000 in
-private theorem bad349 {P} (h : H P) : 349∉P := squareOut h.r (c:=5) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad155653 {P} (h : H P) : 155653∉P := childOut h.r (c:=349) (by decide) (bad349 h)
-set_option maxRecDepth 20000 in
-private theorem bad166357 {P} (h : H P) : 166357∉P := childOut h.r (c:=373) (by decide) (bad373 h)
-set_option maxRecDepth 20000 in
-private theorem bad127 {P} (h : H P) : 127∉P := heavyOut h 127 [3,5,7,19,31,127] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private abbrev Step (P : Finset ℕ) (c : ℕ) :=
-  ∀ {p : ℕ}, p∈P → c∣p+1 →
-    (∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→c≤d) →
-    A c*W tbl p ≤ W tbl c
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step3 {P} (h : H P) : Step P 3 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=3) hp (h.has 5 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step5 {P} (h : H P) : Step P 5 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=5) hp (h.has 19 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P} (h : H P) : Step P 7 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=7) hp (h.has 223 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step19 {P} (h : H P) : Step P 19 := by
-  intro p hp edge least
-  by_cases far : 19*1702 ≤ p+1
-  · exact farWeight h.r rows hp (q:=32337) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1,1,5,5,17,1,7,5,13,7,11,17,5,7,23,1,7,5,5,1,7,11,5,5,47,1,1,5,5,11,7,1,5,29,7,1,41,5,17,1,11,7,5,11,31,17,1,5,7,1,1,7,5,5,11,7,13,5,61,1,13,1,5,5,1,11,1,5,5,7,1,47,5,13,37,31,7,5,5,7,1,73,5,7,11,71,13,5,5,17,7,29,5,5,1,11,79,5,11,13,7,1,5,5,7,1,17,5,53,11,1,7,5,5,7,1,89,5,7,61,11,7,5,17,1,7,1,5,5,23,83,11,5,5,13,7,1,5,13,7,17,1,5,5,1,1,7,5,37,29,11,13,5,7,73,1,71,5,5,41,7,53,5,43,11,47,67,5,31,97,7,1,5,5,7,11,1,5,29,1,61,7,5,5,7,37,11,5,7,113,13,17,5,5,11,7,1,5,23,31,41,59,5,13,1,89,43,5,11,7,1,1,5,83,53,17,7,5,5,11,1,23,5,7,107,17,7,5,5,13,7,1,5,67,1,139,29,5,101,1,7,11,5,5,7,1,1,5,5,43,1,7,5,5,79,13,1,5,7,17,59,31,5,11,13,7,97,5,13,1,1,11,5,5,11,7,17,5,5,7,1,13,5,5]
-    let candidates : List ℕ := [37,151,607,1747,2203,2887,3001,3571,4027,4483,5281,5623,5737,6763,6991,7333,7561,8017,9157,10753,11551,12007,12577,13147,14173,14401,15541,16111,16453,16567,17707,19531,20101,20443,22381,23293,23977,24091,25117,26371,26713,27283,27967,28081,28537,29221,30703,30817,31957]
-    have tabulated : (List.range 1702).all (fun j => decide (optionOK 19 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<19*1702) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact ((bad37 h) hp).elim
-    · exact ((bad151 h) hp).elim
-    · exact ((bad607 h) hp).elim
-    · exact ((bad1747 h) hp).elim
-    · exact ((bad2203 h) hp).elim
-    · exact ((bad2887 h) hp).elim
-    · exact ((bad3001 h) hp).elim
-    · exact ((bad3571 h) hp).elim
-    · exact ((bad4027 h) hp).elim
-    · exact ((bad4483 h) hp).elim
-    · exact ((bad5281 h) hp).elim
-    · exact ((bad5623 h) hp).elim
-    · exact ((bad5737 h) hp).elim
-    · exact ((bad6763 h) hp).elim
-    · exact ((bad6991 h) hp).elim
-    · exact ((bad7333 h) hp).elim
-    · exact ((bad7561 h) hp).elim
-    · exact ((bad8017 h) hp).elim
-    · exact ((bad9157 h) hp).elim
-    · exact ((bad10753 h) hp).elim
-    · exact ((bad11551 h) hp).elim
-    · exact ((bad12007 h) hp).elim
-    · exact ((bad12577 h) hp).elim
-    · exact ((bad13147 h) hp).elim
-    · exact ((bad14173 h) hp).elim
-    · exact ((bad14401 h) hp).elim
-    · exact ((bad15541 h) hp).elim
-    · exact ((bad16111 h) hp).elim
-    · exact ((bad16453 h) hp).elim
-    · exact ((bad16567 h) hp).elim
-    · exact ((bad17707 h) hp).elim
-    · decide +kernel
-    · exact ((bad20101 h) hp).elim
-    · exact ((bad20443 h) hp).elim
-    · exact ((bad22381 h) hp).elim
-    · exact ((bad23293 h) hp).elim
-    · exact ((bad23977 h) hp).elim
-    · exact ((bad24091 h) hp).elim
-    · exact ((bad25117 h) hp).elim
-    · exact ((bad26371 h) hp).elim
-    · exact ((bad26713 h) hp).elim
-    · exact ((bad27283 h) hp).elim
-    · exact ((bad27967 h) hp).elim
-    · exact ((bad28081 h) hp).elim
-    · exact ((bad28537 h) hp).elim
-    · exact ((bad29221 h) hp).elim
-    · exact ((bad30703 h) hp).elim
-    · exact ((bad30817 h) hp).elim
-    · exact ((bad31957 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step31 {P} (h : H P) : Step P 31 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=31) hp (h.has 991 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step223 {P} (h : H P) : Step P 223 := by
-  intro p hp edge least
-  by_cases far : 223*840 ≤ p+1
-  · exact farWeight h.r rows hp (q:=187319) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,1,7,7,11,5,37,11,5,7,5,59,29,5,127,5,13,7,19,29,5,17,67,5,7,5,11,41,167,13,5,7,97,103,71,5,173,11,7,59,5,29,13,37,23,5,47,71,11,149,5,7,7,5,139,5,19,41,5,7,5,137,11,101,193,5,7,23,13,13,5,107,17,7,271,5,109,29,163,179,5,11,13,43,53,5,7,7,5,17,5,137,11,47,7,5,61,31,41,29,5,7,269,11,1,5,17,13,7,241,5,181,1,19,11,5,1,37,5,179,5,7,7,17,1,5,43,191,29,7,5,197,19,13,13,5,7,53,5,41]
-    let candidates : List ℕ := [1783,139597,150301,155653,166357]
-    have tabulated : (List.range 840).all (fun j => decide (optionOK 223 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<223*840) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl
-    · exact ((bad1783 h) hp).elim
-    · exact ((bad139597 h) hp).elim
-    · exact ((bad150301 h) hp).elim
-    · exact ((bad155653 h) hp).elim
-    · exact ((bad166357 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step991 {P} (h : H P) : Step P 991 := by
-  intro p hp edge least
-  by_cases far : 991*15 ≤ p+1
-  · exact farWeight h.r rows hp (q:=14864) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [7,1,7]
-    let candidates : List ℕ := [7927]
-    have tabulated : (List.range 15).all (fun j => decide (optionOK 991 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<991*15) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step4111 {P} (h : H P) : Step P 4111 := by
-  intro p hp edge least
-  by_cases far : 4111*4 ≤ p+1
-  · exact farWeight h.r rows hp (q:=16443) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [8221]
-    have tabulated : (List.range 4).all (fun j => decide (optionOK 4111 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<4111*4) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7927 {P} (h : H P) : Step P 7927 := by
-  intro p hp edge least
-  by_cases far : 7927*24 ≤ p+1
-  · exact farWeight h.r rows hp (q:=190247) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [83,5,7,23]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 24).all (fun j => decide (optionOK 7927 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<7927*24) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8191 {P} (h : H P) : Step P 8191 := by
-  intro p hp edge least
-  by_cases far : 8191*4 ≤ p+1
-  · exact farWeight h.r rows hp (q:=32763) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [16381]
-    have tabulated : (List.range 4).all (fun j => decide (optionOK 8191 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8191*4) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8221 {P} (h : H P) : Step P 8221 := by
-  intro p hp edge least
-  by_cases far : 8221*23 ≤ p+1
-  · exact farWeight h.r rows hp (q:=189082) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [41,13,11,5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 23).all (fun j => decide (optionOK 8221 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8221*23) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16381 {P} (h : H P) : Step P 16381 := by
-  intro p hp edge least
-  by_cases far : 16381*12 ≤ p+1
-  · exact farWeight h.r rows hp (q:=196571) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [181,7]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 12).all (fun j => decide (optionOK 16381 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<16381*12) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16447 {P} (h : H P) : Step P 16447 := by
-  intro p hp edge least
-  by_cases far : 16447*12 ≤ p+1
-  · exact farWeight h.r rows hp (q:=197363) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [7,5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 12).all (fun j => decide (optionOK 16447 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<16447*12) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step19531 {P} (h : H P) : Step P 19531 := by
-  intro p hp edge least
-  by_cases far : 19531*10 ≤ p+1
-  · exact farWeight h.r rows hp (q:=195309) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [11,7]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 10).all (fun j => decide (optionOK 19531 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<19531*10) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
+  have bad37 : 37∉P := heavyOut h 37 [3,5,7,19,31,37] (by decide) (by decide +kernel)
+  have bad151 : 151∉P := heavyOut h 151 [3,5,7,19,31,151] (by decide) (by decide +kernel)
+  have bad607 : 607∉P := heavyOut h 607 [3,5,7,19,31,223,607,991] (by decide) (by decide +kernel)
+  have bad23 : 23∉P := threeOut h.r (by decide)
+  have bad1747 : 1747∉P := childOut h.r (c:=23) (by decide) bad23
+  have bad29 : 29∉P := threeOut h.r (by decide)
+  have bad2203 : 2203∉P := childOut h.r (c:=29) (by decide) bad29
+  have bad2887 : 2887∉P := squareOut h.r (c:=19) (by decide)
+  have bad79 : 79∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad3001 : 3001∉P := childOut h.r (c:=79) (by decide) bad79
+  have bad47 : 47∉P := threeOut h.r (by decide)
+  have bad3571 : 3571∉P := childOut h.r (c:=47) (by decide) bad47
+  have bad53 : 53∉P := threeOut h.r (by decide)
+  have bad4027 : 4027∉P := childOut h.r (c:=53) (by decide) bad53
+  have bad59 : 59∉P := threeOut h.r (by decide)
+  have bad4483 : 4483∉P := childOut h.r (c:=59) (by decide) bad59
+  have bad139 : 139∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad5281 : 5281∉P := childOut h.r (c:=139) (by decide) bad139
+  have bad5623 : 5623∉P := childOut h.r (c:=37) (by decide) bad37
+  have bad5737 : 5737∉P := childOut h.r (c:=151) (by decide) bad151
+  have bad89 : 89∉P := threeOut h.r (by decide)
+  have bad6763 : 6763∉P := childOut h.r (c:=89) (by decide) bad89
+  have bad6991 : 6991∉P := childOut h.r (c:=23) (by decide) bad23
+  have bad97 : 97∉P := squareOut h.r (c:=7) (by decide)
+  have bad193 : 193∉P := childOut h.r (c:=97) (by decide) bad97
+  have bad7333 : 7333∉P := childOut h.r (c:=193) (by decide +kernel) bad193
+  have bad199 : 199∉P := squareOut h.r (c:=5) (by decide)
+  have bad7561 : 7561∉P := childOut h.r (c:=199) (by decide +kernel) bad199
+  have bad211 : 211∉P := childOut h.r (c:=53) (by decide) bad53
+  have bad8017 : 8017∉P := childOut h.r (c:=211) (by decide +kernel) bad211
+  have bad241 : 241∉P := squareOut h.r (c:=11) (by decide)
+  have bad9157 : 9157∉P := childOut h.r (c:=241) (by decide +kernel) bad241
+  have bad71 : 71∉P := threeOut h.r (by decide)
+  have bad283 : 283∉P := childOut h.r (c:=71) (by decide) bad71
+  have bad10753 : 10753∉P := childOut h.r (c:=283) (by decide +kernel) bad283
+  have bad11551 : 11551∉P := squareOut h.r (c:=19) (by decide)
+  have bad12007 : 12007∉P := childOut h.r (c:=79) (by decide) bad79
+  have bad83 : 83∉P := threeOut h.r (by decide)
+  have bad331 : 331∉P := childOut h.r (c:=83) (by decide) bad83
+  have bad12577 : 12577∉P := childOut h.r (c:=331) (by decide +kernel) bad331
+  have bad173 : 173∉P := threeOut h.r (by decide)
+  have bad13147 : 13147∉P := childOut h.r (c:=173) (by decide +kernel) bad173
+  have bad11 : 11∉P := threeOut h.r (by decide)
+  have bad373 : 373∉P := childOut h.r (c:=11) (by decide) bad11
+  have bad14173 : 14173∉P := childOut h.r (c:=373) (by decide +kernel) bad373
+  have bad379 : 379∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad14401 : 14401∉P := childOut h.r (c:=379) (by decide +kernel) bad379
+  have bad409 : 409∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad15541 : 15541∉P := childOut h.r (c:=409) (by decide +kernel) bad409
+  have bad16111 : 16111∉P := childOut h.r (c:=53) (by decide) bad53
+  have bad433 : 433∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
+  have bad16453 : 16453∉P := childOut h.r (c:=433) (by decide +kernel) bad433
+  have bad109 : 109∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad16567 : 16567∉P := childOut h.r (c:=109) (by decide) bad109
+  have bad233 : 233∉P := threeOut h.r (by decide)
+  have bad17707 : 17707∉P := childOut h.r (c:=233) (by decide +kernel) bad233
+  have bad20101 : 20101∉P := squareOut h.r (c:=23) (by decide)
+  have bad269 : 269∉P := threeOut h.r (by decide)
+  have bad20443 : 20443∉P := childOut h.r (c:=269) (by decide +kernel) bad269
+  have bad22381 : 22381∉P := squareOut h.r (c:=19) (by decide)
+  have bad307 : 307∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
+  have bad613 : 613∉P := childOut h.r (c:=307) (by decide +kernel) bad307
+  have bad23293 : 23293∉P := childOut h.r (c:=613) (by decide +kernel) bad613
+  have bad631 : 631∉P := childOut h.r (c:=79) (by decide) bad79
+  have bad23977 : 23977∉P := childOut h.r (c:=631) (by decide +kernel) bad631
+  have bad317 : 317∉P := threeOut h.r (by decide)
+  have bad24091 : 24091∉P := childOut h.r (c:=317) (by decide +kernel) bad317
+  have bad661 : 661∉P := childOut h.r (c:=331) (by decide +kernel) bad331
+  have bad25117 : 25117∉P := childOut h.r (c:=661) (by decide +kernel) bad661
+  have bad347 : 347∉P := threeOut h.r (by decide)
+  have bad26371 : 26371∉P := childOut h.r (c:=347) (by decide +kernel) bad347
+  have bad26713 : 26713∉P := squareOut h.r (c:=19) (by decide)
+  have bad359 : 359∉P := threeOut h.r (by decide)
+  have bad27283 : 27283∉P := childOut h.r (c:=359) (by decide +kernel) bad359
+  have bad27967 : 27967∉P := childOut h.r (c:=23) (by decide) bad23
+  have bad739 : 739∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad28081 : 28081∉P := childOut h.r (c:=739) (by decide +kernel) bad739
+  have bad751 : 751∉P := childOut h.r (c:=47) (by decide) bad47
+  have bad28537 : 28537∉P := childOut h.r (c:=751) (by decide +kernel) bad751
+  have bad769 : 769∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
+  have bad29221 : 29221∉P := childOut h.r (c:=769) (by decide +kernel) bad769
+  have bad101 : 101∉P := threeOut h.r (by decide)
+  have bad30703 : 30703∉P := childOut h.r (c:=101) (by decide) bad101
+  have bad811 : 811∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
+  have bad30817 : 30817∉P := childOut h.r (c:=811) (by decide +kernel) bad811
+  have bad31957 : 31957∉P := squareOut h.r (c:=29) (by decide)
+  have bad1783 : 1783∉P := by
+    exact h.lacks 1783 (by decide)
+  have bad157 : 157∉P := childOut h.r (c:=79) (by decide) bad79
+  have bad313 : 313∉P := childOut h.r (c:=157) (by decide +kernel) bad157
+  have bad139597 : 139597∉P := childOut h.r (c:=313) (by decide +kernel) bad313
+  have bad337 : 337∉P := squareOut h.r (c:=13) (by decide)
+  have bad150301 : 150301∉P := childOut h.r (c:=337) (by decide +kernel) bad337
+  have bad349 : 349∉P := squareOut h.r (c:=5) (by decide)
+  have bad155653 : 155653∉P := childOut h.r (c:=349) (by decide +kernel) bad349
+  have bad166357 : 166357∉P := childOut h.r (c:=373) (by decide +kernel) bad373
+  have bad127 : 127∉P := heavyOut h 127 [3,5,7,19,31,127] (by decide) (by decide +kernel)
   have final := cap (R:=({3,7,31,4111,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[3,5,7,19,31,223,991,4111,7927,8191,8221,16381,16447,19531] at key
       simp only [List.mem_cons,List.not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step3 h hp edge least
-      · exact step5 h hp edge least
-      · exact step7 h hp edge least
-      · exact step19 h hp edge least
-      · exact step31 h hp edge least
-      · exact step223 h hp edge least
-      · exact step991 h hp edge least
-      · exact step4111 h hp edge least
-      · exact step7927 h hp edge least
-      · exact step8191 h hp edge least
-      · exact step8221 h hp edge least
-      · exact step16381 h hp edge least
-      · exact step16447 h hp edge least
-      · exact step19531 h hp edge least)
+      · exact sameStep h 5 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h 19 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h 223 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact hintStep h.r rows 1702 [37,151,607,1747,2203,2887,3001,3571,4027,4483,5281,5623,5737,6763,6991,7333,7561,8017,9157,10753,11551,12007,12577,13147,14173,14401,15541,16111,16453,16567,17707,19531,20101,20443,22381,23293,23977,24091,25117,26371,26713,27283,27967,28081,28537,29221,30703,30817,31957] [1,1,5,5,17,1,7,5,13,7,11,17,5,7,23,1,7,5,5,1,7,11,5,5,47,1,1,5,5,11,7,1,5,29,7,1,41,5,17,1,11,7,5,11,31,17,1,5,7,1,1,7,5,5,11,7,13,5,61,1,13,1,5,5,1,11,1,5,5,7,1,47,5,13,37,31,7,5,5,7,1,73,5,7,11,71,13,5,5,17,7,29,5,5,1,11,79,5,11,13,7,1,5,5,7,1,17,5,53,11,1,7,5,5,7,1,89,5,7,61,11,7,5,17,1,7,1,5,5,23,83,11,5,5,13,7,1,5,13,7,17,1,5,5,1,1,7,5,37,29,11,13,5,7,73,1,71,5,5,41,7,53,5,43,11,47,67,5,31,97,7,1,5,5,7,11,1,5,29,1,61,7,5,5,7,37,11,5,7,113,13,17,5,5,11,7,1,5,23,31,41,59,5,13,1,89,43,5,11,7,1,1,5,83,53,17,7,5,5,11,1,23,5,7,107,17,7,5,5,13,7,1,5,67,1,139,29,5,101,1,7,11,5,5,7,1,1,5,5,43,1,7,5,5,79,13,1,5,7,17,59,31,5,11,13,7,97,5,13,1,1,11,5,5,11,7,17,5,5,7,1,13,5,5] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+          · exact (bad37 hp).elim
+          · exact (bad151 hp).elim
+          · exact (bad607 hp).elim
+          · exact (bad1747 hp).elim
+          · exact (bad2203 hp).elim
+          · exact (bad2887 hp).elim
+          · exact (bad3001 hp).elim
+          · exact (bad3571 hp).elim
+          · exact (bad4027 hp).elim
+          · exact (bad4483 hp).elim
+          · exact (bad5281 hp).elim
+          · exact (bad5623 hp).elim
+          · exact (bad5737 hp).elim
+          · exact (bad6763 hp).elim
+          · exact (bad6991 hp).elim
+          · exact (bad7333 hp).elim
+          · exact (bad7561 hp).elim
+          · exact (bad8017 hp).elim
+          · exact (bad9157 hp).elim
+          · exact (bad10753 hp).elim
+          · exact (bad11551 hp).elim
+          · exact (bad12007 hp).elim
+          · exact (bad12577 hp).elim
+          · exact (bad13147 hp).elim
+          · exact (bad14173 hp).elim
+          · exact (bad14401 hp).elim
+          · exact (bad15541 hp).elim
+          · exact (bad16111 hp).elim
+          · exact (bad16453 hp).elim
+          · exact (bad16567 hp).elim
+          · exact (bad17707 hp).elim
+          · decide +kernel
+          · exact (bad20101 hp).elim
+          · exact (bad20443 hp).elim
+          · exact (bad22381 hp).elim
+          · exact (bad23293 hp).elim
+          · exact (bad23977 hp).elim
+          · exact (bad24091 hp).elim
+          · exact (bad25117 hp).elim
+          · exact (bad26371 hp).elim
+          · exact (bad26713 hp).elim
+          · exact (bad27283 hp).elim
+          · exact (bad27967 hp).elim
+          · exact (bad28081 hp).elim
+          · exact (bad28537 hp).elim
+          · exact (bad29221 hp).elim
+          · exact (bad30703 hp).elim
+          · exact (bad30817 hp).elim
+          · exact (bad31957 hp).elim
+      · exact sameStep h 991 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact hintStep h.r rows 840 [1783,139597,150301,155653,166357] [5,1,7,7,11,5,37,11,5,7,5,59,29,5,127,5,13,7,19,29,5,17,67,5,7,5,11,41,167,13,5,7,97,103,71,5,173,11,7,59,5,29,13,37,23,5,47,71,11,149,5,7,7,5,139,5,19,41,5,7,5,137,11,101,193,5,7,23,13,13,5,107,17,7,271,5,109,29,163,179,5,11,13,43,53,5,7,7,5,17,5,137,11,47,7,5,61,31,41,29,5,7,269,11,1,5,17,13,7,241,5,181,1,19,11,5,1,37,5,179,5,7,7,17,1,5,43,191,29,7,5,197,19,13,13,5,7,53,5,41] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl|rfl|rfl|rfl
+          · exact (bad1783 hp).elim
+          · exact (bad139597 hp).elim
+          · exact (bad150301 hp).elim
+          · exact (bad155653 hp).elim
+          · exact (bad166357 hp).elim
+      · exact hintStep h.r rows 15 [7927] [7,1,7] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 4 [8221] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 24 [] [83,5,7,23] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 4 [16381] [1] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact hintStep h.r rows 23 [] [41,13,11,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 12 [] [181,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 12 [] [7,5] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact hintStep h.r rows 10 [] [11,7] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
       simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
       · decide +kernel
       · decide +kernel
       · decide +kernel
-      · exact ((bad127 h) hp).elim
+      · exact (bad127 hp).elim
       · decide +kernel
       · decide +kernel
       · decide +kernel
@@ -5534,8 +3319,6 @@ namespace OMA.Weight257Strong
 open Finset
 
 /- Exactly one of 607 and 991 belongs to the support. -/
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem one_of_607_991 {a e : ℕ} {P : Finset ℕ}
     (pr : ∀p∈P,p.Prime ∧ p≠2) (no257 : 257∉P) (five : 5∈P) (ha : 32≤a) (he : 32≤e)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) :
@@ -5574,17 +3357,6 @@ namespace OMA.Weight257Transfer
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R2_H1_R1_H1_R1 (source_unique)
 
-theorem global_of_sources {a e j j' d : ℕ} {X Y : Finset ℕ} (da : d≤a)
-    (sum : j+j'=e) (dis : Disjoint X Y)
-    (left : (2^a+1)*(∏p∈X,(p+1))=2^(a-d)*257^j*(∏p∈X,p))
-    (right : (257^e+1)*(∏p∈Y,(p+1))=2^(d+1)*257^j'*(∏p∈Y,p)) :
-    (2^a+1)*(257^e+1)*(∏p∈X∪Y,(p+1)) = 2^(a+1)*257^e*(∏p∈X∪Y,p) := by
-  have exps : (a-d)+(d+1)=a+1 := by omega
-  calc
-    _ = ((2^a+1)*(∏p∈X,(p+1)))*((257^e+1)*(∏p∈Y,(p+1))) := by rw [prod_union dis]; ring
-    _ = (2^(a-d)*2^(d+1))*(257^j*257^j')*((∏p∈X,p)*(∏p∈Y,p)) := by rw [left,right]; ring
-    _ = _ := by rw [← pow_add,← pow_add,exps,sum,prod_union dis]
-
 theorem at_eight {j : ℕ} {X : Finset ℕ} (i : ℕ)
     (pr : ∀p∈X,p.Prime ∧ p≠2 ∧ p≠257)
     (eq : (2^8+1)*(∏p∈X,(p+1))=2^i*257^j*(∏p∈X,p)) :
@@ -5592,28 +3364,6 @@ theorem at_eight {j : ℕ} {X : Finset ℕ} (i : ℕ)
   apply source_unique (Z:=∅) pr (by simp)
   · exact eq
   · norm_num
-
-/-- The normalized pair of equations alone forces the high power of two in e.
-No global unitary-perfect number needs to be supplied as an additional premise. -/
-theorem companion_sieve {a e j j' d : ℕ} {X Y : Finset ℕ}
-    (ha : a%16=8) (even : Even e) (da : d≤a) (sum : j+j'=e)
-    (dis : Disjoint X Y) (five : 5∈X ∨ 5∈Y)
-    (xp : ∀p∈X,p.Prime ∧ p≠2 ∧ p≠257) (yp : ∀p∈Y,p.Prime ∧ p≠2 ∧ p≠257)
-    (left : (2^a+1)*(∏p∈X,(p+1))=2^(a-d)*257^j*(∏p∈X,p))
-    (right : (257^e+1)*(∏p∈Y,(p+1))=2^(d+1)*257^j'*(∏p∈Y,p)) :
-    1024∣e ∧ ¬257∣a ∧ j = 1 + ∑p∈X,(p+1).factorization 257 := by
-  have E := global_of_sources da sum dis left right
-  have pr (p : ℕ) (hp : p∈X∪Y) : p.Prime ∧ p≠2 := by
-    rcases mem_union.mp hp with h|h
-    · exact ⟨(xp p h).1,(xp p h).2.1⟩
-    · exact ⟨(yp p h).1,(yp p h).2.1⟩
-  have m5 := mem_union.mpr five
-  have div := Weight257Sieve.thousand_twenty_four pr m5 even E
-  have off := Weight257Sieve.seed_has_one_copy pr m5 ha E
-  have zero := Nat.factorization_eq_zero_of_not_dvd (fun h => off (dvd_trans h (show a/8 ∣ a from ⟨8,by omega⟩)))
-  refine ⟨div,off,?_⟩
-  have val := Weight257.weight_formula ha (fun p h => ⟨(xp p h).1,(xp p h).2.2⟩) left
-  simpa only [zero,Nat.add_zero] using val
 
 end OMA.Weight257Transfer
 
@@ -5652,7 +3402,6 @@ instance (s : Finset ℕ) : Decidable (Blocks s) := by unfold Blocks; infer_inst
 private theorem finite_bands : ∀ A : {A : Finset ℕ // A∈fixed.powerset},
     Blocks A.val → mass A.val ∈ bands := by decide +kernel
 
-set_option maxRecDepth 4096 in
 private theorem prime_in_source {X : Finset ℕ} {s i j q r : ℕ}
     (hx : ∀p∈X,p.Prime) (bx : s*(∏p∈X,(p+1))=2^i*257^j*(∏p∈X,p))
     (hq : q∈X) (pr : r.Prime) (r2 : r≠2) (r257 : r≠257) (edge : r∣q+1) : r∈X := by
@@ -5662,7 +3411,7 @@ private theorem prime_in_source {X : Finset ℕ} {s i j q r : ℕ}
   rcases pr.dvd_mul.mp all with const|member
   · rcases pr.dvd_mul.mp const with t|u
     · exact (r2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow t))).elim
-    · exact (r257 ((Nat.prime_dvd_prime_iff_eq pr (by decide : Nat.Prime 257)).mp
+    · exact (r257 ((Nat.prime_dvd_prime_iff_eq pr (by decide +kernel : Nat.Prime 257)).mp
         (pr.dvd_of_dvd_pow u))).elim
   · obtain ⟨p,hp,hdiv⟩ := pr.prime.exists_mem_finset_dvd member
     exact ((Nat.prime_dvd_prime_iff_eq pr (hx p hp)).mp hdiv) ▸ hp
@@ -5692,7 +3441,6 @@ private theorem quota_mono {A X : Finset ℕ} (sub : A⊆X) (prime : ∀p∈X,p.
     rw [le_div_iff₀ pos]
     linarith
 
-set_option maxRecDepth 4096 in
 /-- The six prescribed primes enter in three inseparable groups. The mass
 of the fixed portion in X gives the actual lower endpoint of its interval. -/
 theorem split_bands {a e i j i' j' : ℕ} {X Y : Finset ℕ}
@@ -5763,8 +3511,6 @@ private def Cases (j : ℕ) (L : ℚ) : Prop :=
 
 private instance (j L) : Decidable (Cases j L) := by unfold Cases; infer_instance
 
-set_option maxHeartbeats 20000000 in
-set_option maxRecDepth 30000 in
 private theorem checked_indices : ∀ v : Fin 178, ∀ L : {x : ℚ // x∈bands.toFinset},
     L.val<weight v.val → weight v.val<L.val*width → Cases v.val L.val := by
   decide +kernel
@@ -5804,9 +3550,6 @@ theorem split_small {a e i j i' j' : ℕ} {X Y : Finset ℕ}
   · exact eqs.2.1 eq
   · exact eqs.2.2 eq
 
-/-- The first index after this table lies in the open interval with endpoint one. -/
-theorem index_178 : 1<weight 178 ∧ weight 178<width := by decide +kernel
-
 /-- Transfer to an arbitrary proposed first source. The existence and uniqueness
 in #45660 reconstruct its compatible odd source. -/
 theorem global_bands {a e i j : ℕ} {P X : Finset ℕ}
@@ -5835,55 +3578,6 @@ theorem global_bands {a e i j : ℕ} {P X : Finset ℕ}
   obtain ⟨groups,list,lower,upper⟩ := split_bands px py dis cover bx by' hi hj
   exact ⟨groups,list,lower,upper,split_small px py dis cover bx by' hi hj⟩
 
-/-- Original unitary-perfect-number form. Only the six-prime inclusion is
-needed in addition to the first-source hypotheses for the repeated prime 257. -/
-theorem unitary_bands {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (hu : ∀ p, p.Prime ∧ p≠2 ∧ p^2∣n ↔ p=257) :
-    let a := padicValNat 2 n
-    let P := (n.primeFactors.erase 2).filter (fun p => ¬p∈({257}:Finset ℕ))
-    fixed⊆P → ∀ X⊆P, ∀ i j : ℕ,
-      (2^a+1)*(∏p∈X,(p+1))=2^i*257^j*(∏p∈X,p) →
-      let A := fixed∩X
-      Blocks A ∧ mass A∈bands ∧ mass A<weight j ∧ weight j < mass A*width ∧
-        (j<178 → (j=44 ∧ A={7,31,223}) ∨ (j=134 ∧ A={3,5,19}) ∨
-          (j=142 ∧ A={3,5,19,31})) := by
-  let a := padicValNat 2 n
-  let e := n.factorization 257
-  let P := (n.primeFactors.erase 2).filter (fun p => ¬p∈({257}:Finset ℕ))
-  dsimp only
-  intro support X hx i j bx
-  have zprime : Nat.Prime 257 := by norm_num
-  obtain ⟨factor,simple⟩ := simple_of_unique_repeated hn.2.ne' hu
-  obtain ⟨pr,balance⟩ := kernel_balance_one hn (Nat.mem_primeFactors.mpr ⟨zprime,factor,hn.2.ne'⟩)
-    (by decide) simple
-  have primes (p : ℕ) (hp : p∈P) : p.Prime ∧ p≠2 ∧ p≠257 := by
-    refine ⟨(pr p hp).1,(pr p hp).2,?_⟩
-    simpa using (mem_filter.mp hp).2
-  have E : (2^a+1)*(257^e+1)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p) := by
-    simpa only [P,a,e,Nat.factorization_def n Nat.prime_two,Nat.add_comm 1] using balance
-  exact global_bands primes E support hx bx
-
-/-- The interval restriction supplies absolute lower bounds on both original
-exponents, even when no upper bound on the split weight is available. -/
-theorem lower_exponents {a e i j i' j' : ℕ} {X Y : Finset ℕ}
-    (xp : ∀p∈X,p.Prime) (yp : ∀p∈Y,p.Prime) (dis : Disjoint X Y)
-    (support : fixed ⊆ X∪Y)
-    (bx : (2^a+1)*(∏p∈X,(p+1))=2^i*257^j*(∏p∈X,p))
-    (by' : (257^e+1)*(∏p∈Y,(p+1))=2^i'*257^j'*(∏p∈Y,p))
-    (hi : i+i'=a+1) (hj : j+j'=e) (residue : a%16=8) :
-    44≤j ∧ 44≤e ∧ 8*j≤a ∧ 360≤a := by
-  obtain ⟨_,lst,lo,up⟩ := split_bands xp yp dis support bx by' hi hj
-  have j44 : 44≤j := by
-    by_contra! short
-    rcases small_indices (by omega : j<178) lst lo up with ⟨h,_⟩|⟨h,_⟩|⟨h,_⟩ <;> omega
-  have d := (dyadic_index (fun p hp => (xp p hp).pos)
-    (fun p hp => (yp p hp).pos) bx by' hi hj).1
-  have power : (2:ℕ)^(8*j) ≤ 257^j := by
-    rw [pow_mul]
-    exact Nat.pow_le_pow_left (by decide) j
-  have log := (Nat.le_log2 (by positivity : 257^j≠0)).mpr power
-  omega
-
 end OMA.Weight257Bands
 
 /- Source-by-source abundancy bounds for the three small indices.
@@ -5895,7 +3589,6 @@ namespace OMA.Weight257SmallCases
 open Finset Weight257Bands
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R2_H1_R1_H1_R1 (dyadic_index)
 
-set_option maxRecDepth 4096 in
 theorem child {X : Finset ℕ} {s i j q r : ℕ}
     (hx : ∀p∈X,p.Prime) (bx : s*(∏p∈X,(p+1))=2^i*257^j*(∏p∈X,p))
     (hq : q∈X) (pr : r.Prime) (r2 : r≠2) (r257 : r≠257) (edge : r∣q+1) : r∈X := by
@@ -5905,7 +3598,7 @@ theorem child {X : Finset ℕ} {s i j q r : ℕ}
   rcases pr.dvd_mul.mp all with const|member
   · rcases pr.dvd_mul.mp const with t|u
     · exact (r2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow t))).elim
-    · exact (r257 ((Nat.prime_dvd_prime_iff_eq pr (by decide : Nat.Prime 257)).mp
+    · exact (r257 ((Nat.prime_dvd_prime_iff_eq pr (by decide +kernel : Nat.Prime 257)).mp
         (pr.dvd_of_dvd_pow u))).elim
   · obtain ⟨p,hp,hdiv⟩ := pr.prime.exists_mem_finset_dvd member
     exact ((Nat.prime_dvd_prime_iff_eq pr (hx p hp)).mp hdiv) ▸ hp
@@ -6042,17 +3735,6 @@ instance (c k : ℕ) (xs : List ℕ) (w : ℕ) : Decidable (row c k xs w) := by
   dsimp only
   repeat first | split | infer_instance
 
-def rows (c : ℕ) (xs : List ℕ) (start : ℕ) (ws : List ℕ) : Bool :=
-  (List.range ws.length).all (fun i => decide (row c (start+i) xs (ws[i]?.getD 0)))
-
-theorem lookup {c start k : ℕ} {xs ws : List ℕ} (tab : rows c xs start ws=true)
-    (low : start≤k) (high : k<start+ws.length) : ∃w,row c k xs w := by
-  let i:=k-start
-  have eq : start+i=k := by dsimp [i]; omega
-  have within : i<ws.length := by dsimp [i]; omega
-  have h := of_decide_eq_true (List.all_eq_true.mp tab i (List.mem_range.mpr within))
-  exact ⟨_,eq ▸ h⟩
-
 theorem window {P : Finset ℕ} (r : Rules P) {p c K : ℕ} (xs : List ℕ)
     (hp : p∈P) (edge : c∣p+1)
     (least : ∀ d : ℕ, d.Prime → d≠2 → d∉({257}:Finset ℕ) → d∣p+1 → c≤d)
@@ -6078,6 +3760,23 @@ theorem window {P : Finset ℕ} (r : Rules P) {p c K : ℕ} (xs : List ℕ)
     · omega
   · exact (Nat.not_le_of_lt hw.2.2.2.1) (least _ hw.1 hw.2.1 (by simpa using hw.2.2.1) hw.2.2.2.2)|>.elim
 
+def fastAt (sp : List ℕ) (k : ℕ) : ℕ :=
+  match k%6 with
+  | 1 | 5 => 4
+  | 2 => sp[k/6]?.getD 0
+  | 4 => 6
+  | _ => 2
+
+theorem fastStep {P : Finset ℕ} (r : Rules P) {t : List (ℕ × ℚ)}
+    (rows : t.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true) {p c : ℕ} (K : ℕ) (xs sp : List ℕ)
+    (hp : p∈P) (edge : c∣p+1) (least : ∀ d : ℕ, d.Prime → d≠2 → d∉({257}:Finset ℕ) → d∣p+1 → c≤d)
+    (cap : 2≤c*K-1 ∧ A c*B (c*K-1)≤W t c) (tab : (List.range K).all (fun k => decide (row c k xs (fastAt sp k)))=true)
+    (rest : p∈xs → A c*W t p≤W t c) : A c*W t p≤W t c := by
+  by_cases far : c*K ≤ p+1
+  · exact OMA.Weight257ProofTable.farWeight r rows hp cap.1 (by omega) cap.2
+  · exact rest (window r xs hp edge least (K:=K) (by omega) (Nat.pos_of_dvd_of_pos edge p.succ_pos)
+      fun k h => ⟨_,of_decide_eq_true (List.all_eq_true.mp tab k (List.mem_range.mpr h))⟩)
+
 end OMA.Weight257FastRows
 
 /- Larger verified root window for the 991–1783 branch. The forest bound is
@@ -6088,13 +3787,10 @@ open OMA.Weight257Strong (A B)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
 /- Weights allowed by the dyadic component at j=44, together with the
 ordinary prime forest rules inherited from the global balance. -/
-set_option maxRecDepth 8192 in
 structure Known44 (P : Finset ℕ) (yes no : List ℕ) : Prop extends Weight257Strong.Known P yes no where
   strict : ∀ S ⊆ P, (∏p∈S,A p)<(257^44/2^352:ℚ)
 
-set_option maxRecDepth 8192 in
 def smallRoots : Finset ℕ := {3,7,31,127,4111,8191,16447,131071,263167,524287,528391,2113567,16842751}
-set_option maxRecDepth 8192 in
 private def rootDiv : ℕ → ℕ → ℕ
   | 0,1 => 2
   | 0,2 => 2
@@ -6135,8 +3831,6 @@ private def rootDiv : ℕ → ℕ → ℕ
   | 24,0 => 3
   | 25,0 => 31
   | _, _ => 1
-set_option maxRecDepth 3000 in
-set_option maxRecDepth 8192 in
 private theorem finite_roots {q : ℕ} (pr : q.Prime) (odd : q≠2) (sm : q<33554432)
     (leaf : ∀ c, c.Prime → c≠2 → c∣q+1 → c∈({257}:Finset ℕ)) : q∈smallRoots := by
   obtain ⟨k,j,h⟩ := two_pow_mul_pow_of_odd_primes_eq (M:=q+1) (z:=257) (by omega)
@@ -6168,8 +3862,6 @@ private theorem finite_roots {q : ℕ} (pr : q.Prime) (odd : q≠2) (sm : q<3355
   · have := leaf 3 (by decide) (by decide) th
     norm_num at this
 
-set_option maxRecDepth 3000 in
-set_option maxRecDepth 8192 in
 theorem cap {a : ℕ} {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (ha : 32≤a)
     (balance : (2^a+1)*2^353*(∏p∈P,(p+1))=2^(a+1)*257^44*(∏p∈P,p))
     (w : ℕ→ℚ) (bounds : ∀p∈P,A p≤w p ∧ w p≤B p)
@@ -6178,7 +3870,7 @@ theorem cap {a : ℕ} {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (ha :
     (keep : ∀p∈P,p∈smallRoots→p∈R) (ones : ∀p∈R,1≤w p) :
     (2:ℚ)≤ (4294967297/4294967296)*(2^353/257^44)*(∏p∈R,w p)*(33554432/33554413) := by
   classical
-  have hK : ∀ c : ℕ, c.Prime → c ∣ 257^44 → c∈({257}:Finset ℕ) := prime_dvd_prime_pow (by decide)
+  have hK : ∀ c : ℕ, c.Prime → c ∣ 257^44 → c∈({257}:Finset ℕ) := prime_dvd_prime_pow (by decide +kernel)
   obtain ⟨L,sub,leaf,ineq⟩ := master_gen pr hK (by positivity) balance w bounds steps
   let U := L.filter (fun p => p<33554432)
   let V := L.filter (fun p => ¬p<33554432)
@@ -6200,7 +3892,7 @@ theorem cap {a : ℕ} {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (ha :
              (fun p hp => by have := (Finset.mem_filter.mp hp).2; omega) (fun p hp => by
                by_cases h : ∃k,p+1=2^k
                · exact Or.inl h
-               · exact Or.inr (zleaf_form (by decide : Nat.Prime 257) (by decide)
+               · exact Or.inr (zleaf_form (by decide +kernel : Nat.Prime 257) (by decide)
                    (pr p (vp p hp)).1 (pr p (vp p hp)).2 (leaf p (Finset.mem_filter.mp hp).1) h))
            norm_num at h ⊢
            exact h
@@ -6230,12 +3922,8 @@ Path-weight generation adapts OMA.Weight257Strong and its generator. -/
 open Finset OMA.Weight257Strong
 namespace OMA.Weight257ColorRow0
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private abbrev H (P : Finset ℕ) := OMA.Weight257SourceCap.Known44 P [7,31,223,991,1783,7927] [3,5,19,607,4111]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private def tbl : List (ℕ×ℚ) := [(7,(11486315697/10000000000)),
   (31,(10334306119/10000000000)),
   (223,(5025263117/5000000000)),
@@ -6249,596 +3937,73 @@ private def tbl : List (ℕ×ℚ) := [(7,(11486315697/10000000000)),
   (524287,(2000006811/2000000000)),
   (528391,(1000002437/1000000000)),
   (1048573,(10000014981/10000000000))]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-private theorem bad3 {P} (h : H P) : 3∉P := by
-  exact h.lacks 3 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad127 {P} (h : H P) : 127∉P := by
-  intro hp
-  have cap := h.strict ({7,31,127}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad4111 {P} (h : H P) : 4111∉P := by
-  exact h.lacks 4111 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad8191 {P} (h : H P) : 8191∉P := by
-  intro hp
-  have cap := h.strict ({7,31,223,991,1783,7927,8191}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 31 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact (h.has 991 (by decide))
-    · exact (h.has 1783 (by decide))
-    · exact (h.has 7927 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 7∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→7≤d) :
-    A 7*W tbl p ≤ W tbl 7 := by
-  have eq := h.r.same (c:=7) hp (h.has 223 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step31 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 31∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→31≤d) :
-    A 31*W tbl p ≤ W tbl 31 := by
-  have eq := h.r.same (c:=31) hp (h.has 991 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step223 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 223∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→223≤d) :
-    A 223*W tbl p ≤ W tbl 223 := by
-  have eq := h.r.same (c:=223) hp (h.has 1783 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step991 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 991∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→991≤d) :
-    A 991*W tbl p ≤ W tbl 991 := by
-  have eq := h.r.same (c:=991) hp (h.has 7927 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at0 {k : ℕ} (lo : 0≤k) (hi : k<32) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,10,2,6,4,2,4,34,2,6,4,2,4,218,2,6,4,2,4,26,2,6,4,2,4,302,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at32 {k : ℕ} (lo : 32≤k) (hi : k<64) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=32) (ws:=[10,2,6,4,2,4,14,2,6,4,2,4,38,2,6,4,2,4,118,2,6,4,2,4,22,2,6,4,2,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at64 {k : ℕ} (lo : 64≤k) (hi : k<96) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=64) (ws:=[6,4,2,4,526,2,6,4,2,4,75,2,6,4,2,4,14,2,6,4,2,4,87,2,6,4,2,4,10,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at96 {k : ℕ} (lo : 96≤k) (hi : k<128) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=96) (ws:=[2,4,26,2,6,4,2,4,214,2,6,4,2,4,34,2,6,4,2,4,59,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at128 {k : ℕ} (lo : 128≤k) (hi : k<160) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=128) (ws:=[0,2,6,4,2,4,135,2,6,4,2,4,46,2,6,4,2,4,147,2,6,4,2,4,10,2,6,4,2,4,38,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at160 {k : ℕ} (lo : 160≤k) (hi : k<192) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=160) (ws:=[6,4,2,4,14,2,6,4,2,4,122,2,6,4,2,4,26,2,6,4,2,4,10,2,6,4,2,4,22,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at192 {k : ℕ} (lo : 192≤k) (hi : k<224) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=192) (ws:=[2,4,382,2,6,4,2,4,86,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4,219,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at224 {k : ℕ} (lo : 224≤k) (hi : k<228) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=224) (ws:=[15,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783 {k : ℕ} (h : k<228) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  by_cases cut : k<128
-  · by_cases cut : k<64
-    · by_cases cut : k<32
-      · exact table1783at0 (by omega) (by omega)
-      · exact table1783at32 (by omega) (by omega)
-    · by_cases cut : k<96
-      · exact table1783at64 (by omega) (by omega)
-      · exact table1783at96 (by omega) (by omega)
-  · by_cases cut : k<192
-    · by_cases cut : k<160
-      · exact table1783at128 (by omega) (by omega)
-      · exact table1783at160 (by omega) (by omega)
-    · by_cases cut : k<224
-      · exact table1783at192 (by omega) (by omega)
-      · exact table1783at224 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1783 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 1783∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→1783≤d) :
-    A 1783*W tbl p ≤ W tbl 1783 := by
-  by_cases far : 1783*228 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=406523) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 1783)).trans (by decide +kernel)
-  · have tabulated : ∀ k<228,∃w,OMA.Weight257FastRows.row 1783 k [228223] w := fun _ h => table1783 h
-    have small := OMA.Weight257FastRows.window h.r [228223] hp edge least (by omega : p+1<1783*228) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table7927at0 {k : ℕ} (lo : 0≤k) (hi : k<32) :
-    ∃w,OMA.Weight257FastRows.row 7927 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,166,2,6,4,2,4,10,2,6,4,2,4,15,2,6,4,2,4,46,2,6,4,2,4,14,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table7927at32 {k : ℕ} (lo : 32≤k) (hi : k<64) :
-    ∃w,OMA.Weight257FastRows.row 7927 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=32) (ws:=[58,2,6,4,2,4,10,2,6,4,2,4,82,2,6,4,2,4,11,2,6,4,2,4,26,2,6,4,2,4,38,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table7927at64 {k : ℕ} (lo : 64≤k) (hi : k<96) :
-    ∃w,OMA.Weight257FastRows.row 7927 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=64) (ws:=[6,4,2,4,10,2,6,4,2,4,22,2,6,4,2,4,11,2,6,4,2,4,62,2,6,4,2,4,34,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table7927at96 {k : ℕ} (lo : 96≤k) (hi : k<128) :
-    ∃w,OMA.Weight257FastRows.row 7927 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=96) (ws:=[2,4,10,2,6,4,2,4,118,2,6,4,2,4,14,2,6,4,2,4,59,2,6,4,2,4,1306,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table7927at128 {k : ℕ} (lo : 128≤k) (hi : k<160) :
-    ∃w,OMA.Weight257FastRows.row 7927 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=128) (ws:=[10,2,6,4,2,4,26,2,6,4,2,4,22,2,6,4,2,4,147,2,6,4,2,4,14,2,6,4,2,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table7927at160 {k : ℕ} (lo : 160≤k) (hi : k<192) :
-    ∃w,OMA.Weight257FastRows.row 7927 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=160) (ws:=[6,4,2,4,83,2,6,4,2,4,446,2,6,4,2,4,38,2,6,4,2,4,106,2,6,4,2,4,10,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table7927at192 {k : ℕ} (lo : 192≤k) (hi : k<224) :
-    ∃w,OMA.Weight257FastRows.row 7927 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=192) (ws:=[2,4,14,2,6,4,2,4,11,2,6,4,2,4,22,2,6,4,2,4,26,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table7927at224 {k : ℕ} (lo : 224≤k) (hi : k<256) :
-    ∃w,OMA.Weight257FastRows.row 7927 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=224) (ws:=[15,2,6,4,2,4,142,2,6,4,2,4,14,2,6,4,2,4,458,2,6,4,2,4,10,2,6,4,2,4,255,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table7927at256 {k : ℕ} (lo : 256≤k) (hi : k<288) :
-    ∃w,OMA.Weight257FastRows.row 7927 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=256) (ws:=[6,4,2,4,718,2,6,4,2,4,254,2,6,4,2,4,22,2,6,4,2,4,10,2,6,4,2,4,134,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table7927at288 {k : ℕ} (lo : 288≤k) (hi : k<320) :
-    ∃w,OMA.Weight257FastRows.row 7927 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=288) (ws:=[2,4,26,2,6,4,2,4,34,2,6,4,2,4,694,2,6,4,2,4,10,2,6,4,2,4,315,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table7927at320 {k : ℕ} (lo : 320≤k) (hi : k<352) :
-    ∃w,OMA.Weight257FastRows.row 7927 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=320) (ws:=[14,2,6,4,2,4,94,2,6,4,2,4,802,2,6,4,2,4,10,2,6,4,2,4,87,2,6,4,2,4,262,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table7927at352 {k : ℕ} (lo : 352≤k) (hi : k<384) :
-    ∃w,OMA.Weight257FastRows.row 7927 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=352) (ws:=[6,4,2,4,179,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4,23,2,6,4,2,4,58,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table7927at384 {k : ℕ} (lo : 384≤k) (hi : k<416) :
-    ∃w,OMA.Weight257FastRows.row 7927 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=384) (ws:=[2,4,122,2,6,4,2,4,15,2,6,4,2,4,10,2,6,4,2,4,14,2,6,4,2,4,86,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table7927at416 {k : ℕ} (lo : 416≤k) (hi : k<448) :
-    ∃w,OMA.Weight257FastRows.row 7927 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=416) (ws:=[3602,2,6,4,2,4,423,2,6,4,2,4,10,2,6,4,2,4,46,2,6,4,2,4,74,2,6,4,2,4,14,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table7927at448 {k : ℕ} (lo : 448≤k) (hi : k<464) :
-    ∃w,OMA.Weight257FastRows.row 7927 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=448) (ws:=[6,4,2,4,278,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table7927 {k : ℕ} (h : k<464) :
-    ∃w,OMA.Weight257FastRows.row 7927 k [] w := by
-  by_cases cut : k<224
-  · by_cases cut : k<96
-    · by_cases cut : k<32
-      · exact table7927at0 (by omega) (by omega)
-      · by_cases cut : k<64
-        · exact table7927at32 (by omega) (by omega)
-        · exact table7927at64 (by omega) (by omega)
-    · by_cases cut : k<160
-      · by_cases cut : k<128
-        · exact table7927at96 (by omega) (by omega)
-        · exact table7927at128 (by omega) (by omega)
-      · by_cases cut : k<192
-        · exact table7927at160 (by omega) (by omega)
-        · exact table7927at192 (by omega) (by omega)
-  · by_cases cut : k<352
-    · by_cases cut : k<288
-      · by_cases cut : k<256
-        · exact table7927at224 (by omega) (by omega)
-        · exact table7927at256 (by omega) (by omega)
-      · by_cases cut : k<320
-        · exact table7927at288 (by omega) (by omega)
-        · exact table7927at320 (by omega) (by omega)
-    · by_cases cut : k<416
-      · by_cases cut : k<384
-        · exact table7927at352 (by omega) (by omega)
-        · exact table7927at384 (by omega) (by omega)
-      · by_cases cut : k<448
-        · exact table7927at416 (by omega) (by omega)
-        · exact table7927at448 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7927 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 7927∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→7927≤d) :
-    A 7927*W tbl p ≤ W tbl 7927 := by
-  by_cases far : 7927*464 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=3678127) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 7927)).trans (by decide +kernel)
-  · have tabulated : ∀ k<464,∃w,OMA.Weight257FastRows.row 7927 k [] w := fun _ h => table7927 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<7927*464) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447at0 {k : ℕ} (lo : 0≤k) (hi : k<32) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,14,2,6,4,2,4,10,2,6,4,2,4,15,2,6,4,2,4,26,2,6,4,2,4,27,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447at32 {k : ℕ} (lo : 32≤k) (hi : k<64) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=32) (ws:=[34,2,6,4,2,4,10,2,6,4,2,4,14,2,6,4,2,4,22,2,6,4,2,4,15,2,6,4,2,4,63,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447at64 {k : ℕ} (lo : 64≤k) (hi : k<96) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=64) (ws:=[6,4,2,4,10,2,6,4,2,4,75,2,6,4,2,4,58,2,6,4,2,4,14,2,6,4,2,4,47,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447at96 {k : ℕ} (lo : 96≤k) (hi : k<128) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=96) (ws:=[2,4,10,2,6,4,2,4,46,2,6,4,2,4,11,2,6,4,2,4,22,2,6,4,2,4,38,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447at128 {k : ℕ} (lo : 128≤k) (hi : k<160) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=128) (ws:=[10,2,6,4,2,4,34,2,6,4,2,4,11,2,6,4,2,4,147,2,6,4,2,4,39,2,6,4,2,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447at160 {k : ℕ} (lo : 160≤k) (hi : k<192) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=160) (ws:=[6,4,2,4,83,2,6,4,2,4,14,2,6,4,2,4,26,2,6,4,2,4,22,2,6,4,2,4,10,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447at192 {k : ℕ} (lo : 192≤k) (hi : k<224) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=192) (ws:=[2,4,1678,2,6,4,2,4,334,2,6,4,2,4,207,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447 {k : ℕ} (h : k<224) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  by_cases cut : k<96
-  · by_cases cut : k<32
-    · exact table16447at0 (by omega) (by omega)
-    · by_cases cut : k<64
-      · exact table16447at32 (by omega) (by omega)
-      · exact table16447at64 (by omega) (by omega)
-  · by_cases cut : k<160
-    · by_cases cut : k<128
-      · exact table16447at96 (by omega) (by omega)
-      · exact table16447at128 (by omega) (by omega)
-    · by_cases cut : k<192
-      · exact table16447at160 (by omega) (by omega)
-      · exact table16447at192 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16447 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 16447∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→16447≤d) :
-    A 16447*W tbl p ≤ W tbl 16447 := by
-  by_cases far : 16447*224 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=3684127) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 16447)).trans (by decide +kernel)
-  · have tabulated : ∀ k<224,∃w,OMA.Weight257FastRows.row 16447 k [] w := fun _ h => table16447 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<16447*224) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table131071at0 {k : ℕ} (lo : 0≤k) (hi : k<29) :
-    ∃w,OMA.Weight257FastRows.row 131071 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,22,2,6,4,2,4,26,2,6,4,2,4,15,2,6,4,2,4,622,2,6,4,2,4,10,2,6]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table131071 {k : ℕ} (h : k<29) :
-    ∃w,OMA.Weight257FastRows.row 131071 k [] w := by
-  exact table131071at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step131071 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 131071∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→131071≤d) :
-    A 131071*W tbl p ≤ W tbl 131071 := by
-  by_cases far : 131071*29 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=3801058) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 131071)).trans (by decide +kernel)
-  · have tabulated : ∀ k<29,∃w,OMA.Weight257FastRows.row 131071 k [] w := fun _ h => table131071 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<131071*29) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table228223at0 {k : ℕ} (lo : 0≤k) (hi : k<17) :
-    ∃w,OMA.Weight257FastRows.row 228223 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,10,2,6,4,2,4,34,2,6,4,2,4,15,2,6]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table228223 {k : ℕ} (h : k<17) :
-    ∃w,OMA.Weight257FastRows.row 228223 k [] w := by
-  exact table228223at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step228223 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 228223∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→228223≤d) :
-    A 228223*W tbl p ≤ W tbl 228223 := by
-  by_cases far : 228223*17 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=3879790) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 228223)).trans (by decide +kernel)
-  · have tabulated : ∀ k<17,∃w,OMA.Weight257FastRows.row 228223 k [] w := fun _ h => table228223 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<228223*17) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table263167at0 {k : ℕ} (lo : 0≤k) (hi : k<14) :
-    ∃w,OMA.Weight257FastRows.row 263167 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,214,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table263167 {k : ℕ} (h : k<14) :
-    ∃w,OMA.Weight257FastRows.row 263167 k [] w := by
-  exact table263167at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step263167 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 263167∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→263167≤d) :
-    A 263167*W tbl p ≤ W tbl 263167 := by
-  by_cases far : 263167*14 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=3684337) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 263167)).trans (by decide +kernel)
-  · have tabulated : ∀ k<14,∃w,OMA.Weight257FastRows.row 263167 k [] w := fun _ h => table263167 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<263167*14) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table524287at0 {k : ℕ} (lo : 0≤k) (hi : k<3) :
-    ∃w,OMA.Weight257FastRows.row 524287 k [1048573] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,0]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table524287 {k : ℕ} (h : k<3) :
-    ∃w,OMA.Weight257FastRows.row 524287 k [1048573] w := by
-  exact table524287at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step524287 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 524287∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→524287≤d) :
-    A 524287*W tbl p ≤ W tbl 524287 := by
-  by_cases far : 524287*3 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=1572860) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 524287)).trans (by decide +kernel)
-  · have tabulated : ∀ k<3,∃w,OMA.Weight257FastRows.row 524287 k [1048573] w := fun _ h => table524287 h
-    have small := OMA.Weight257FastRows.window h.r [1048573] hp edge least (by omega : p+1<524287*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table528391at0 {k : ℕ} (lo : 0≤k) (hi : k<7) :
-    ∃w,OMA.Weight257FastRows.row 528391 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,22,2,6,4,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table528391 {k : ℕ} (h : k<7) :
-    ∃w,OMA.Weight257FastRows.row 528391 k [] w := by
-  exact table528391at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step528391 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 528391∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→528391≤d) :
-    A 528391*W tbl p ≤ W tbl 528391 := by
-  by_cases far : 528391*7 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=3698736) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 528391)).trans (by decide +kernel)
-  · have tabulated : ∀ k<7,∃w,OMA.Weight257FastRows.row 528391 k [] w := fun _ h => table528391 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<528391*7) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1048573at0 {k : ℕ} (lo : 0≤k) (hi : k<4) :
-    ∃w,OMA.Weight257FastRows.row 1048573 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1048573 {k : ℕ} (h : k<4) :
-    ∃w,OMA.Weight257FastRows.row 1048573 k [] w := by
-  exact table1048573at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1048573 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 1048573∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→1048573≤d) :
-    A 1048573*W tbl p ≤ W tbl 1048573 := by
-  by_cases far : 1048573*4 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=4194291) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 1048573)).trans (by decide +kernel)
-  · have tabulated : ∀ k<4,∃w,OMA.Weight257FastRows.row 1048573 k [] w := fun _ h => table1048573 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<1048573*4) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a)
     (bal : (2^a+1)*2^353*(∏p∈P,(p+1))=2^(a+1)*257^44*(∏p∈P,p)) : False := by
+  have bad3 : 3∉P := by
+    exact h.lacks 3 (by decide)
+  have bad127 : 127∉P := by
+    intro hp
+    have cap := h.strict ({7,31,127}:Finset ℕ) (by
+      intro y hy
+      simp only [Finset.mem_insert,Finset.mem_singleton] at hy
+      rcases hy with rfl|rfl|rfl
+      · exact (h.has 7 (by decide))
+      · exact (h.has 31 (by decide))
+      · exact hp)
+    exact (not_le_of_gt cap) (by decide +kernel)
+  have bad4111 : 4111∉P := by
+    exact h.lacks 4111 (by decide)
+  have bad8191 : 8191∉P := by
+    intro hp
+    have cap := h.strict ({7,31,223,991,1783,7927,8191}:Finset ℕ) (by
+      intro y hy
+      simp only [Finset.mem_insert,Finset.mem_singleton] at hy
+      rcases hy with rfl|rfl|rfl|rfl|rfl|rfl|rfl
+      · exact (h.has 7 (by decide))
+      · exact (h.has 31 (by decide))
+      · exact (h.has 223 (by decide))
+      · exact (h.has 991 (by decide))
+      · exact (h.has 1783 (by decide))
+      · exact (h.has 7927 (by decide))
+      · exact hp)
+    exact (not_le_of_gt cap) (by decide +kernel)
   have final := OMA.Weight257SourceCap.cap (R:=({7,31,16447,131071,263167,524287,528391,2113567,16842751}:Finset ℕ)) pr ha bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[7,31,223,991,1783,7927,16447,131071,228223,263167,524287,528391,1048573] at key
       simp only [List.mem_cons,List.not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step7 h hp edge least
-      · exact step31 h hp edge least
-      · exact step223 h hp edge least
-      · exact step991 h hp edge least
-      · exact step1783 h hp edge least
-      · exact step7927 h hp edge least
-      · exact step16447 h hp edge least
-      · exact step131071 h hp edge least
-      · exact step228223 h hp edge least
-      · exact step263167 h hp edge least
-      · exact step524287 h hp edge least
-      · exact step528391 h hp edge least
-      · exact step1048573 h hp edge least)
+      · exact sameStep h.1 223 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h.1 991 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h.1 1783 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h.1 7927 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 228 [228223] [10,34,218,26,302,10,14,38,118,22,10,526,75,14,87,10,26,214,34,59,10,0,135,46,147,10,38,14,122,26,10,22,382,86,14,10,219,15] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact OMA.Weight257FastRows.fastStep h.r rows 464 [] [166,10,15,46,14,58,10,82,11,26,38,10,22,11,62,34,10,118,14,59,1306,10,26,22,147,14,10,83,446,38,106,10,14,11,22,26,10,15,142,14,458,10,255,718,254,22,10,134,26,34,694,10,315,14,94,802,10,87,262,179,14,10,23,58,122,15,10,14,86,3602,423,10,46,74,14,278,10] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 224 [] [14,10,15,26,27,34,10,14,22,15,63,10,75,58,14,47,10,46,11,22,38,10,34,11,147,39,10,83,14,26,22,10,1678,334,207,14,10] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 29 [] [22,26,15,622,10] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 17 [] [10,34,15] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 14 [] [214,10] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 3 [1048573] [] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact OMA.Weight257FastRows.fastStep h.r rows 7 [] [22] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 4 [] [10] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
       simp only [OMA.Weight257SourceCap.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact ((bad3 h) hp).elim
+      · exact (bad3 hp).elim
       · decide +kernel
       · decide +kernel
-      · exact ((bad127 h) hp).elim
-      · exact ((bad4111 h) hp).elim
-      · exact ((bad8191 h) hp).elim
+      · exact (bad127 hp).elim
+      · exact (bad4111 hp).elim
+      · exact (bad8191 hp).elim
       · decide +kernel
       · decide +kernel
       · decide +kernel
@@ -6856,12 +4021,8 @@ Path-weight generation adapts OMA.Weight257Strong and its generator. -/
 open Finset OMA.Weight257Strong
 namespace OMA.Weight257ColorRow1
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private abbrev H (P : Finset ℕ) := OMA.Weight257SourceCap.Known44 P [7,31,223,991,1783,8191,16447] [3,5,19,607,4111,7927]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private def tbl : List (ℕ×ℚ) := [(7,(5743157597/5000000000)),
   (31,(5166503619/5000000000)),
   (223,(5025262897/5000000000)),
@@ -6877,1148 +4038,97 @@ private def tbl : List (ℕ×ℚ) := [(7,(5743157597/5000000000)),
   (524287,(10000033617/10000000000)),
   (528391,(2500005983/2500000000)),
   (1048573,(10000014543/10000000000))]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-private theorem bad7927 {P} (h : H P) : 7927∉P := by
-  exact h.lacks 7927 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad499 {P} (h : H P) : 499∉P := by
-  intro hp
-  exact h.r.square (c:=5) hp (by norm_num) (by decide) (by decide) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad997 {P} (h : H P) : 997∉P := by
-  intro hp
-  exact (bad499 h) (h.r.child (c:=499) hp (by norm_num) (by decide) (by decide) (by decide))
-set_option maxRecDepth 20000 in
-private theorem bad1976053 {P} (h : H P) : 1976053∉P := by
-  intro hp
-  exact (bad997 h) (h.r.child (c:=997) hp (by norm_num) (by decide) (by decide) (by decide))
-set_option maxRecDepth 20000 in
-private theorem bad16381 {P} (h : H P) : 16381∉P := by
-  intro hp
-  have cap := h.strict ({7,31,223,991,1783,8191,16381,16447}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 31 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact (h.has 991 (by decide))
-    · exact (h.has 1783 (by decide))
-    · exact (h.has 8191 (by decide))
-    · exact hp
-    · exact (h.has 16447 (by decide)))
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad3 {P} (h : H P) : 3∉P := by
-  exact h.lacks 3 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad127 {P} (h : H P) : 127∉P := by
-  intro hp
-  have cap := h.strict ({7,31,127}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad4111 {P} (h : H P) : 4111∉P := by
-  exact h.lacks 4111 (by decide)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 7∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→7≤d) :
-    A 7*W tbl p ≤ W tbl 7 := by
-  have eq := h.r.same (c:=7) hp (h.has 223 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step31 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 31∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→31≤d) :
-    A 31*W tbl p ≤ W tbl 31 := by
-  have eq := h.r.same (c:=31) hp (h.has 991 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step223 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 223∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→223≤d) :
-    A 223*W tbl p ≤ W tbl 223 := by
-  have eq := h.r.same (c:=223) hp (h.has 1783 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at0 {k : ℕ} (lo : 0≤k) (hi : k<32) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,14,2,6,4,2,4,0,2,6,4,2,4,15,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at32 {k : ℕ} (lo : 32≤k) (hi : k<64) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=32) (ws:=[38,2,6,4,2,4,39,2,6,4,2,4,14,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,63,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at64 {k : ℕ} (lo : 64≤k) (hi : k<96) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=64) (ws:=[6,4,2,4,158,2,6,4,2,4,26,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,34,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at96 {k : ℕ} (lo : 96≤k) (hi : k<128) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=96) (ws:=[2,4,15,2,6,4,2,4,46,2,6,4,2,4,134,2,6,4,2,4,10,2,6,4,2,4,22,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at128 {k : ℕ} (lo : 128≤k) (hi : k<160) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=128) (ws:=[14,2,6,4,2,4,74,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,26,2,6,4,2,4,159,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at160 {k : ℕ} (lo : 160≤k) (hi : k<192) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=160) (ws:=[6,4,2,4,83,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4,15,2,6,4,2,4,22,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at192 {k : ℕ} (lo : 192≤k) (hi : k<224) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=192) (ws:=[2,4,34,2,6,4,2,4,94,2,6,4,2,4,10,2,6,4,2,4,14,2,6,4,2,4,219,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at224 {k : ℕ} (lo : 224≤k) (hi : k<256) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=224) (ws:=[278,2,6,4,2,4,26,2,6,4,2,4,10,2,6,4,2,4,46,2,6,4,2,4,358,2,6,4,2,4,14,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at256 {k : ℕ} (lo : 256≤k) (hi : k<288) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=256) (ws:=[6,4,2,4,38,2,6,4,2,4,10,2,6,4,2,4,206,2,6,4,2,4,62,2,6,4,2,4,862,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at288 {k : ℕ} (lo : 288≤k) (hi : k<320) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=288) (ws:=[2,4,118,2,6,4,2,4,10,2,6,4,2,4,303,2,6,4,2,4,26,2,6,4,2,4,315,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at320 {k : ℕ} (lo : 320≤k) (hi : k<352) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=320) (ws:=[22,2,6,4,2,4,10,2,6,4,2,4,146,2,6,4,2,4,14,2,6,4,2,4,87,2,6,4,2,4,11,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at352 {k : ℕ} (lo : 352≤k) (hi : k<384) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=352) (ws:=[6,4,2,4,10,2,6,4,2,4,122,2,6,4,2,4,47,2,6,4,2,4,38,2,6,4,2,4,14,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at384 {k : ℕ} (lo : 384≤k) (hi : k<416) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=384) (ws:=[2,4,10,2,6,4,2,4,15,2,6,4,2,4,34,2,6,4,2,4,298,2,6,4,2,4,11,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at416 {k : ℕ} (lo : 416≤k) (hi : k<448) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=416) (ws:=[10,2,6,4,2,4,14,2,6,4,2,4,215,2,6,4,2,4,15,2,6,4,2,4,542,2,6,4,2,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at448 {k : ℕ} (lo : 448≤k) (hi : k<480) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=448) (ws:=[6,4,2,4,22,2,6,4,2,4,459,2,6,4,2,4,14,2,6,4,2,4,58,2,6,4,2,4,10,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at480 {k : ℕ} (lo : 480≤k) (hi : k<512) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=480) (ws:=[2,4,94,2,6,4,2,4,38,2,6,4,2,4,27,2,6,4,2,4,34,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at512 {k : ℕ} (lo : 512≤k) (hi : k<544) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=512) (ws:=[134,2,6,4,2,4,22,2,6,4,2,4,263,2,6,4,2,4,866,2,6,4,2,4,10,2,6,4,2,4,26,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at544 {k : ℕ} (lo : 544≤k) (hi : k<576) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=544) (ws:=[6,4,2,4,14,2,6,4,2,4,555,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,23,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at576 {k : ℕ} (lo : 576≤k) (hi : k<608) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=576) (ws:=[2,4,74,2,6,4,2,4,22,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4,34,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at608 {k : ℕ} (lo : 608≤k) (hi : k<640) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=608) (ws:=[922,2,6,4,2,4,166,2,6,4,2,4,26,2,6,4,2,4,10,2,6,4,2,4,14,2,6,4,2,4,23,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at640 {k : ℕ} (lo : 640≤k) (hi : k<672) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=640) (ws:=[6,4,2,4,58,2,6,4,2,4,22,2,6,4,2,4,10,2,6,4,2,4,82,2,6,4,2,4,335,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at672 {k : ℕ} (lo : 672≤k) (hi : k<704) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=672) (ws:=[2,4,14,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,1142,2,6,4,2,4,26,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at704 {k : ℕ} (lo : 704≤k) (hi : k<736) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=704) (ws:=[34,2,6,4,2,4,86,2,6,4,2,4,10,2,6,4,2,4,422,2,6,4,2,4,122,2,6,4,2,4,1546,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at736 {k : ℕ} (lo : 736≤k) (hi : k<768) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=736) (ws:=[6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,95,2,6,4,2,4,14,2,6,4,2,4,94,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at768 {k : ℕ} (lo : 768≤k) (hi : k<800) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=768) (ws:=[2,4,146,2,6,4,2,4,10,2,6,4,2,4,22,2,6,4,2,4,538,2,6,4,2,4,46,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at800 {k : ℕ} (lo : 800≤k) (hi : k<832) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=800) (ws:=[14,2,6,4,2,4,10,2,6,4,2,4,1514,2,6,4,2,4,58,2,6,4,2,4,386,2,6,4,2,4,38,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at832 {k : ℕ} (lo : 832≤k) (hi : k<864) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=832) (ws:=[6,4,2,4,10,2,6,4,2,4,14,2,6,4,2,4,22,2,6,4,2,4,26,2,6,4,2,4,11,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at864 {k : ℕ} (lo : 864≤k) (hi : k<896) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=864) (ws:=[2,4,10,2,6,4,2,4,219,2,6,4,2,4,879,2,6,4,2,4,14,2,6,4,2,4,206,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at896 {k : ℕ} (lo : 896≤k) (hi : k<928) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=896) (ws:=[10,2,6,4,2,4,23,2,6,4,2,4,34,2,6,4,2,4,22,2,6,4,2,4,11,2,6,4,2,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at928 {k : ℕ} (lo : 928≤k) (hi : k<960) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=928) (ws:=[6,4,2,4,26,2,6,4,2,4,15,2,6,4,2,4,38,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at960 {k : ℕ} (lo : 960≤k) (hi : k<992) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=960) (ws:=[2,4,27,2,6,4,2,4,14,2,6,4,2,4,975,2,6,4,2,4,22,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at992 {k : ℕ} (lo : 992≤k) (hi : k<1024) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=992) (ws:=[58,2,6,4,2,4,118,2,6,4,2,4,503,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4,62,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1024 {k : ℕ} (lo : 1024≤k) (hi : k<1056) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1024) (ws:=[6,4,2,4,214,2,6,4,2,4,23,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,14,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1056 {k : ℕ} (lo : 1056≤k) (hi : k<1088) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1056) (ws:=[2,4,38,2,6,4,2,4,15,2,6,4,2,4,46,2,6,4,2,4,10,2,6,4,2,4,254,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1088 {k : ℕ} (lo : 1088≤k) (hi : k<1120) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1088) (ws:=[26,2,6,4,2,4,14,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,22,2,6,4,2,4,27,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1120 {k : ℕ} (lo : 1120≤k) (hi : k<1152) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1120) (ws:=[6,4,2,4,563,2,6,4,2,4,346,2,6,4,2,4,10,2,6,4,2,4,1143,2,6,4,2,4,15,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1152 {k : ℕ} (lo : 1152≤k) (hi : k<1184) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1152) (ws:=[2,4,82,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,38,2,6,4,2,4,14,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1184 {k : ℕ} (lo : 1184≤k) (hi : k<1216) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1184) (ws:=[75,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,1538,2,6,4,2,4,46,2,6,4,2,4,34,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1216 {k : ℕ} (lo : 1216≤k) (hi : k<1248) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1216) (ws:=[6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4,1874,2,6,4,2,4,1239,2,6,4,2,4,22,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1248 {k : ℕ} (lo : 1248≤k) (hi : k<1280) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1248) (ws:=[2,4,11,2,6,4,2,4,10,2,6,4,2,4,14,2,6,4,2,4,635,2,6,4,2,4,562,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1280 {k : ℕ} (lo : 1280≤k) (hi : k<1312) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1280) (ws:=[11,2,6,4,2,4,10,2,6,4,2,4,35,2,6,4,2,4,178,2,6,4,2,4,14,2,6,4,2,4,22,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1312 {k : ℕ} (lo : 1312≤k) (hi : k<1344) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1312) (ws:=[6,4,2,4,10,2,6,4,2,4,26,2,6,4,2,4,94,2,6,4,2,4,1198,2,6,4,2,4,58,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1344 {k : ℕ} (lo : 1344≤k) (hi : k<1376) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1344) (ws:=[2,4,10,2,6,4,2,4,118,2,6,4,2,4,15,2,6,4,2,4,982,2,6,4,2,4,11,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1376 {k : ℕ} (lo : 1376≤k) (hi : k<1408) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1376) (ws:=[10,2,6,4,2,4,1383,2,6,4,2,4,14,2,6,4,2,4,62,2,6,4,2,4,26,2,6,4,2,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1408 {k : ℕ} (lo : 1408≤k) (hi : k<1440) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1408) (ws:=[6,4,2,4,394,2,6,4,2,4,34,2,6,4,2,4,179,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1440 {k : ℕ} (lo : 1440≤k) (hi : k<1472) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1440) (ws:=[2,4,22,2,6,4,2,4,502,2,6,4,2,4,1455,2,6,4,2,4,122,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1472 {k : ℕ} (lo : 1472≤k) (hi : k<1504) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1472) (ws:=[14,2,6,4,2,4,26,2,6,4,2,4,46,2,6,4,2,4,158,2,6,4,2,4,10,2,6,4,2,4,1503,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1504 {k : ℕ} (lo : 1504≤k) (hi : k<1536) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1504) (ws:=[6,4,2,4,22,2,6,4,2,4,14,2,6,4,2,4,34,2,6,4,2,4,10,2,6,4,2,4,718,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1536 {k : ℕ} (lo : 1536≤k) (hi : k<1568) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1536) (ws:=[2,4,142,2,6,4,2,4,387,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,23,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1568 {k : ℕ} (lo : 1568≤k) (hi : k<1600) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1568) (ws:=[15,2,6,4,2,4,22,2,6,4,2,4,62,2,6,4,2,4,10,2,6,4,2,4,399,2,6,4,2,4,14,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1600 {k : ℕ} (lo : 1600≤k) (hi : k<1632) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1600) (ws:=[6,4,2,4,803,2,6,4,2,4,94,2,6,4,2,4,10,2,6,4,2,4,34,2,6,4,2,4,38,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1632 {k : ℕ} (lo : 1632≤k) (hi : k<1664) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1632) (ws:=[2,4,26,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4,1934,2,6,4,2,4,1659,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1664 {k : ℕ} (lo : 1664≤k) (hi : k<1696) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1664) (ws:=[27,2,6,4,2,4,214,2,6,4,2,4,10,2,6,4,2,4,14,2,6,4,2,4,58,2,6,4,2,4,15,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1696 {k : ℕ} (lo : 1696≤k) (hi : k<1728) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1696) (ws:=[6,4,2,4,566,2,6,4,2,4,10,2,6,4,2,4,26,2,6,4,2,4,134,2,6,4,2,4,14,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1728 {k : ℕ} (lo : 1728≤k) (hi : k<1760) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1728) (ws:=[2,4,1082,2,6,4,2,4,10,2,6,4,2,4,38,2,6,4,2,4,39,2,6,4,2,4,1762,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1760 {k : ℕ} (lo : 1760≤k) (hi : k<1792) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1760) (ws:=[46,2,6,4,2,4,10,2,6,4,2,4,22,2,6,4,2,4,554,2,6,4,2,4,447,2,6,4,2,4,26,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1792 {k : ℕ} (lo : 1792≤k) (hi : k<1824) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1792) (ws:=[6,4,2,4,10,2,6,4,2,4,202,2,6,4,2,4,14,2,6,4,2,4,1815,2,6,4,2,4,662,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1824 {k : ℕ} (lo : 1824≤k) (hi : k<1856) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1824) (ws:=[2,4,10,2,6,4,2,4,178,2,6,4,2,4,22,2,6,4,2,4,254,2,6,4,2,4,14,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1856 {k : ℕ} (lo : 1856≤k) (hi : k<1888) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1856) (ws:=[10,2,6,4,2,4,58,2,6,4,2,4,26,2,6,4,2,4,706,2,6,4,2,4,194,2,6,4,2,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1888 {k : ℕ} (lo : 1888≤k) (hi : k<1920) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1888) (ws:=[6,4,2,4,14,2,6,4,2,4,46,2,6,4,2,4,22,2,6,4,2,4,74,2,6,4,2,4,10,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1920 {k : ℕ} (lo : 1920≤k) (hi : k<1952) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1920) (ws:=[2,4,63,2,6,4,2,4,34,2,6,4,2,4,14,2,6,4,2,4,398,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1952 {k : ℕ} (lo : 1952≤k) (hi : k<1984) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1952) (ws:=[62,2,6,4,2,4,23,2,6,4,2,4,142,2,6,4,2,4,22,2,6,4,2,4,10,2,6,4,2,4,386,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1984 {k : ℕ} (lo : 1984≤k) (hi : k<2016) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1984) (ws:=[6,4,2,4,422,2,6,4,2,4,0,2,6,4,2,4,86,2,6,4,2,4,10,2,6,4,2,4,914,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at2016 {k : ℕ} (lo : 2016≤k) (hi : k<2032) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  apply OMA.Weight257FastRows.lookup (start:=2016) (ws:=[2,4,14,2,6,4,2,4,26,2,6,4,2,4,34,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991 {k : ℕ} (h : k<2032) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := by
-  by_cases cut : k<1024
-  · by_cases cut : k<512
-    · by_cases cut : k<256
-      · by_cases cut : k<128
-        · by_cases cut : k<64
-          · by_cases cut : k<32
-            · exact table991at0 (by omega) (by omega)
-            · exact table991at32 (by omega) (by omega)
-          · by_cases cut : k<96
-            · exact table991at64 (by omega) (by omega)
-            · exact table991at96 (by omega) (by omega)
-        · by_cases cut : k<192
-          · by_cases cut : k<160
-            · exact table991at128 (by omega) (by omega)
-            · exact table991at160 (by omega) (by omega)
-          · by_cases cut : k<224
-            · exact table991at192 (by omega) (by omega)
-            · exact table991at224 (by omega) (by omega)
-      · by_cases cut : k<384
-        · by_cases cut : k<320
-          · by_cases cut : k<288
-            · exact table991at256 (by omega) (by omega)
-            · exact table991at288 (by omega) (by omega)
-          · by_cases cut : k<352
-            · exact table991at320 (by omega) (by omega)
-            · exact table991at352 (by omega) (by omega)
-        · by_cases cut : k<448
-          · by_cases cut : k<416
-            · exact table991at384 (by omega) (by omega)
-            · exact table991at416 (by omega) (by omega)
-          · by_cases cut : k<480
-            · exact table991at448 (by omega) (by omega)
-            · exact table991at480 (by omega) (by omega)
-    · by_cases cut : k<768
-      · by_cases cut : k<640
-        · by_cases cut : k<576
-          · by_cases cut : k<544
-            · exact table991at512 (by omega) (by omega)
-            · exact table991at544 (by omega) (by omega)
-          · by_cases cut : k<608
-            · exact table991at576 (by omega) (by omega)
-            · exact table991at608 (by omega) (by omega)
-        · by_cases cut : k<704
-          · by_cases cut : k<672
-            · exact table991at640 (by omega) (by omega)
-            · exact table991at672 (by omega) (by omega)
-          · by_cases cut : k<736
-            · exact table991at704 (by omega) (by omega)
-            · exact table991at736 (by omega) (by omega)
-      · by_cases cut : k<896
-        · by_cases cut : k<832
-          · by_cases cut : k<800
-            · exact table991at768 (by omega) (by omega)
-            · exact table991at800 (by omega) (by omega)
-          · by_cases cut : k<864
-            · exact table991at832 (by omega) (by omega)
-            · exact table991at864 (by omega) (by omega)
-        · by_cases cut : k<960
-          · by_cases cut : k<928
-            · exact table991at896 (by omega) (by omega)
-            · exact table991at928 (by omega) (by omega)
-          · by_cases cut : k<992
-            · exact table991at960 (by omega) (by omega)
-            · exact table991at992 (by omega) (by omega)
-  · by_cases cut : k<1536
-    · by_cases cut : k<1280
-      · by_cases cut : k<1152
-        · by_cases cut : k<1088
-          · by_cases cut : k<1056
-            · exact table991at1024 (by omega) (by omega)
-            · exact table991at1056 (by omega) (by omega)
-          · by_cases cut : k<1120
-            · exact table991at1088 (by omega) (by omega)
-            · exact table991at1120 (by omega) (by omega)
-        · by_cases cut : k<1216
-          · by_cases cut : k<1184
-            · exact table991at1152 (by omega) (by omega)
-            · exact table991at1184 (by omega) (by omega)
-          · by_cases cut : k<1248
-            · exact table991at1216 (by omega) (by omega)
-            · exact table991at1248 (by omega) (by omega)
-      · by_cases cut : k<1408
-        · by_cases cut : k<1344
-          · by_cases cut : k<1312
-            · exact table991at1280 (by omega) (by omega)
-            · exact table991at1312 (by omega) (by omega)
-          · by_cases cut : k<1376
-            · exact table991at1344 (by omega) (by omega)
-            · exact table991at1376 (by omega) (by omega)
-        · by_cases cut : k<1472
-          · by_cases cut : k<1440
-            · exact table991at1408 (by omega) (by omega)
-            · exact table991at1440 (by omega) (by omega)
-          · by_cases cut : k<1504
-            · exact table991at1472 (by omega) (by omega)
-            · exact table991at1504 (by omega) (by omega)
-    · by_cases cut : k<1792
-      · by_cases cut : k<1664
-        · by_cases cut : k<1600
-          · by_cases cut : k<1568
-            · exact table991at1536 (by omega) (by omega)
-            · exact table991at1568 (by omega) (by omega)
-          · by_cases cut : k<1632
-            · exact table991at1600 (by omega) (by omega)
-            · exact table991at1632 (by omega) (by omega)
-        · by_cases cut : k<1728
-          · by_cases cut : k<1696
-            · exact table991at1664 (by omega) (by omega)
-            · exact table991at1696 (by omega) (by omega)
-          · by_cases cut : k<1760
-            · exact table991at1728 (by omega) (by omega)
-            · exact table991at1760 (by omega) (by omega)
-      · by_cases cut : k<1920
-        · by_cases cut : k<1856
-          · by_cases cut : k<1824
-            · exact table991at1792 (by omega) (by omega)
-            · exact table991at1824 (by omega) (by omega)
-          · by_cases cut : k<1888
-            · exact table991at1856 (by omega) (by omega)
-            · exact table991at1888 (by omega) (by omega)
-        · by_cases cut : k<1984
-          · by_cases cut : k<1952
-            · exact table991at1920 (by omega) (by omega)
-            · exact table991at1952 (by omega) (by omega)
-          · by_cases cut : k<2016
-            · exact table991at1984 (by omega) (by omega)
-            · exact table991at2016 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step991 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 991∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→991≤d) :
-    A 991*W tbl p ≤ W tbl 991 := by
-  by_cases far : 991*2032 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=2013711) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 991)).trans (by decide +kernel)
-  · have tabulated : ∀ k<2032,∃w,OMA.Weight257FastRows.row 991 k [7927,1976053] w := fun _ h => table991 h
-    have small := OMA.Weight257FastRows.window h.r [7927,1976053] hp edge least (by omega : p+1<991*2032) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl|rfl
-    · exact ((bad7927 h) hp).elim
-    · exact ((bad1976053 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at0 {k : ℕ} (lo : 0≤k) (hi : k<32) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,10,2,6,4,2,4,34,2,6,4,2,4,218,2,6,4,2,4,26,2,6,4,2,4,302,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at32 {k : ℕ} (lo : 32≤k) (hi : k<64) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=32) (ws:=[10,2,6,4,2,4,14,2,6,4,2,4,38,2,6,4,2,4,118,2,6,4,2,4,22,2,6,4,2,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at64 {k : ℕ} (lo : 64≤k) (hi : k<96) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=64) (ws:=[6,4,2,4,526,2,6,4,2,4,75,2,6,4,2,4,14,2,6,4,2,4,87,2,6,4,2,4,10,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at96 {k : ℕ} (lo : 96≤k) (hi : k<128) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=96) (ws:=[2,4,26,2,6,4,2,4,214,2,6,4,2,4,34,2,6,4,2,4,59,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at128 {k : ℕ} (lo : 128≤k) (hi : k<160) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=128) (ws:=[0,2,6,4,2,4,135,2,6,4,2,4,46,2,6,4,2,4,147,2,6,4,2,4,10,2,6,4,2,4,38,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at160 {k : ℕ} (lo : 160≤k) (hi : k<192) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=160) (ws:=[6,4,2,4,14,2,6,4,2,4,122,2,6,4,2,4,26,2,6,4,2,4,10,2,6,4,2,4,22,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at192 {k : ℕ} (lo : 192≤k) (hi : k<224) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=192) (ws:=[2,4,382,2,6,4,2,4,86,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4,219,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at224 {k : ℕ} (lo : 224≤k) (hi : k<230) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=224) (ws:=[15,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783 {k : ℕ} (h : k<230) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  by_cases cut : k<128
-  · by_cases cut : k<64
-    · by_cases cut : k<32
-      · exact table1783at0 (by omega) (by omega)
-      · exact table1783at32 (by omega) (by omega)
-    · by_cases cut : k<96
-      · exact table1783at64 (by omega) (by omega)
-      · exact table1783at96 (by omega) (by omega)
-  · by_cases cut : k<192
-    · by_cases cut : k<160
-      · exact table1783at128 (by omega) (by omega)
-      · exact table1783at160 (by omega) (by omega)
-    · by_cases cut : k<224
-      · exact table1783at192 (by omega) (by omega)
-      · exact table1783at224 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1783 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 1783∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→1783≤d) :
-    A 1783*W tbl p ≤ W tbl 1783 := by
-  by_cases far : 1783*230 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=410089) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 1783)).trans (by decide +kernel)
-  · have tabulated : ∀ k<230,∃w,OMA.Weight257FastRows.row 1783 k [228223] w := fun _ h => table1783 h
-    have small := OMA.Weight257FastRows.window h.r [228223] hp edge least (by omega : p+1<1783*230) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table8191at0 {k : ℕ} (lo : 0≤k) (hi : k<32) :
-    ∃w,OMA.Weight257FastRows.row 8191 k [16381,262111] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,0,2,6,4,2,4,14,2,6,4,2,4,26,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table8191at32 {k : ℕ} (lo : 32≤k) (hi : k<40) :
-    ∃w,OMA.Weight257FastRows.row 8191 k [16381,262111] w := by
-  apply OMA.Weight257FastRows.lookup (start:=32) (ws:=[0,2,6,4,2,4,58,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table8191 {k : ℕ} (h : k<40) :
-    ∃w,OMA.Weight257FastRows.row 8191 k [16381,262111] w := by
-  by_cases cut : k<32
-  · exact table8191at0 (by omega) (by omega)
-  · exact table8191at32 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8191 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 8191∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→8191≤d) :
-    A 8191*W tbl p ≤ W tbl 8191 := by
-  by_cases far : 8191*40 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=327639) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 8191)).trans (by decide +kernel)
-  · have tabulated : ∀ k<40,∃w,OMA.Weight257FastRows.row 8191 k [16381,262111] w := fun _ h => table8191 h
-    have small := OMA.Weight257FastRows.window h.r [16381,262111] hp edge least (by omega : p+1<8191*40) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl|rfl
-    · exact ((bad16381 h) hp).elim
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447at0 {k : ℕ} (lo : 0≤k) (hi : k<32) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,14,2,6,4,2,4,10,2,6,4,2,4,15,2,6,4,2,4,26,2,6,4,2,4,27,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447at32 {k : ℕ} (lo : 32≤k) (hi : k<64) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=32) (ws:=[34,2,6,4,2,4,10,2,6,4,2,4,14,2,6,4,2,4,22,2,6,4,2,4,15,2,6,4,2,4,63,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447at64 {k : ℕ} (lo : 64≤k) (hi : k<96) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=64) (ws:=[6,4,2,4,10,2,6,4,2,4,75,2,6,4,2,4,58,2,6,4,2,4,14,2,6,4,2,4,47,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447at96 {k : ℕ} (lo : 96≤k) (hi : k<128) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=96) (ws:=[2,4,10,2,6,4,2,4,46,2,6,4,2,4,11,2,6,4,2,4,22,2,6,4,2,4,38,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447at128 {k : ℕ} (lo : 128≤k) (hi : k<160) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=128) (ws:=[10,2,6,4,2,4,34,2,6,4,2,4,11,2,6,4,2,4,147,2,6,4,2,4,39,2,6,4,2,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447at160 {k : ℕ} (lo : 160≤k) (hi : k<192) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=160) (ws:=[6,4,2,4,83,2,6,4,2,4,14,2,6,4,2,4,26,2,6,4,2,4,22,2,6,4,2,4,10,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447at192 {k : ℕ} (lo : 192≤k) (hi : k<224) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=192) (ws:=[2,4,1678,2,6,4,2,4,334,2,6,4,2,4,207,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447at224 {k : ℕ} (lo : 224≤k) (hi : k<243) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=224) (ws:=[74,2,6,4,2,4,142,2,6,4,2,4,34,2,6,4,2,4,46]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447 {k : ℕ} (h : k<243) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  by_cases cut : k<128
-  · by_cases cut : k<64
-    · by_cases cut : k<32
-      · exact table16447at0 (by omega) (by omega)
-      · exact table16447at32 (by omega) (by omega)
-    · by_cases cut : k<96
-      · exact table16447at64 (by omega) (by omega)
-      · exact table16447at96 (by omega) (by omega)
-  · by_cases cut : k<192
-    · by_cases cut : k<160
-      · exact table16447at128 (by omega) (by omega)
-      · exact table16447at160 (by omega) (by omega)
-    · by_cases cut : k<224
-      · exact table16447at192 (by omega) (by omega)
-      · exact table16447at224 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16447 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 16447∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→16447≤d) :
-    A 16447*W tbl p ≤ W tbl 16447 := by
-  by_cases far : 16447*243 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=3996620) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 16447)).trans (by decide +kernel)
-  · have tabulated : ∀ k<243,∃w,OMA.Weight257FastRows.row 16447 k [] w := fun _ h => table16447 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<16447*243) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table131071at0 {k : ℕ} (lo : 0≤k) (hi : k<31) :
-    ∃w,OMA.Weight257FastRows.row 131071 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,22,2,6,4,2,4,26,2,6,4,2,4,15,2,6,4,2,4,622,2,6,4,2,4,10,2,6,4,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table131071 {k : ℕ} (h : k<31) :
-    ∃w,OMA.Weight257FastRows.row 131071 k [] w := by
-  exact table131071at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step131071 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 131071∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→131071≤d) :
-    A 131071*W tbl p ≤ W tbl 131071 := by
-  by_cases far : 131071*31 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=4063200) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 131071)).trans (by decide +kernel)
-  · have tabulated : ∀ k<31,∃w,OMA.Weight257FastRows.row 131071 k [] w := fun _ h => table131071 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<131071*31) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table228223at0 {k : ℕ} (lo : 0≤k) (hi : k<18) :
-    ∃w,OMA.Weight257FastRows.row 228223 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,10,2,6,4,2,4,34,2,6,4,2,4,15,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table228223 {k : ℕ} (h : k<18) :
-    ∃w,OMA.Weight257FastRows.row 228223 k [] w := by
-  exact table228223at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step228223 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 228223∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→228223≤d) :
-    A 228223*W tbl p ≤ W tbl 228223 := by
-  by_cases far : 228223*18 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=4108013) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 228223)).trans (by decide +kernel)
-  · have tabulated : ∀ k<18,∃w,OMA.Weight257FastRows.row 228223 k [] w := fun _ h => table228223 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<228223*18) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table262111at0 {k : ℕ} (lo : 0≤k) (hi : k<4) :
-    ∃w,OMA.Weight257FastRows.row 262111 k [524221] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,0,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table262111 {k : ℕ} (h : k<4) :
-    ∃w,OMA.Weight257FastRows.row 262111 k [524221] w := by
-  exact table262111at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step262111 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 262111∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→262111≤d) :
-    A 262111*W tbl p ≤ W tbl 262111 := by
-  by_cases far : 262111*4 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=1048443) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 262111)).trans (by decide +kernel)
-  · have tabulated : ∀ k<4,∃w,OMA.Weight257FastRows.row 262111 k [524221] w := fun _ h => table262111 h
-    have small := OMA.Weight257FastRows.window h.r [524221] hp edge least (by omega : p+1<262111*4) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table263167at0 {k : ℕ} (lo : 0≤k) (hi : k<16) :
-    ∃w,OMA.Weight257FastRows.row 263167 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,214,2,6,4,2,4,10,2,6,4,2,4,15,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table263167 {k : ℕ} (h : k<16) :
-    ∃w,OMA.Weight257FastRows.row 263167 k [] w := by
-  exact table263167at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step263167 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 263167∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→263167≤d) :
-    A 263167*W tbl p ≤ W tbl 263167 := by
-  by_cases far : 263167*16 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=4210671) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 263167)).trans (by decide +kernel)
-  · have tabulated : ∀ k<16,∃w,OMA.Weight257FastRows.row 263167 k [] w := fun _ h => table263167 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<263167*16) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table524221at0 {k : ℕ} (lo : 0≤k) (hi : k<8) :
-    ∃w,OMA.Weight257FastRows.row 524221 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,34,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table524221 {k : ℕ} (h : k<8) :
-    ∃w,OMA.Weight257FastRows.row 524221 k [] w := by
-  exact table524221at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step524221 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 524221∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→524221≤d) :
-    A 524221*W tbl p ≤ W tbl 524221 := by
-  by_cases far : 524221*8 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=4193767) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 524221)).trans (by decide +kernel)
-  · have tabulated : ∀ k<8,∃w,OMA.Weight257FastRows.row 524221 k [] w := fun _ h => table524221 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<524221*8) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table524287at0 {k : ℕ} (lo : 0≤k) (hi : k<3) :
-    ∃w,OMA.Weight257FastRows.row 524287 k [1048573] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,0]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table524287 {k : ℕ} (h : k<3) :
-    ∃w,OMA.Weight257FastRows.row 524287 k [1048573] w := by
-  exact table524287at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step524287 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 524287∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→524287≤d) :
-    A 524287*W tbl p ≤ W tbl 524287 := by
-  by_cases far : 524287*3 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=1572860) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 524287)).trans (by decide +kernel)
-  · have tabulated : ∀ k<3,∃w,OMA.Weight257FastRows.row 524287 k [1048573] w := fun _ h => table524287 h
-    have small := OMA.Weight257FastRows.window h.r [1048573] hp edge least (by omega : p+1<524287*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table528391at0 {k : ℕ} (lo : 0≤k) (hi : k<8) :
-    ∃w,OMA.Weight257FastRows.row 528391 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,22,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table528391 {k : ℕ} (h : k<8) :
-    ∃w,OMA.Weight257FastRows.row 528391 k [] w := by
-  exact table528391at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step528391 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 528391∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→528391≤d) :
-    A 528391*W tbl p ≤ W tbl 528391 := by
-  by_cases far : 528391*8 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=4227127) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 528391)).trans (by decide +kernel)
-  · have tabulated : ∀ k<8,∃w,OMA.Weight257FastRows.row 528391 k [] w := fun _ h => table528391 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<528391*8) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1048573at0 {k : ℕ} (lo : 0≤k) (hi : k<4) :
-    ∃w,OMA.Weight257FastRows.row 1048573 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1048573 {k : ℕ} (h : k<4) :
-    ∃w,OMA.Weight257FastRows.row 1048573 k [] w := by
-  exact table1048573at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1048573 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 1048573∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→1048573≤d) :
-    A 1048573*W tbl p ≤ W tbl 1048573 := by
-  by_cases far : 1048573*4 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=4194291) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 1048573)).trans (by decide +kernel)
-  · have tabulated : ∀ k<4,∃w,OMA.Weight257FastRows.row 1048573 k [] w := fun _ h => table1048573 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<1048573*4) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a)
     (bal : (2^a+1)*2^353*(∏p∈P,(p+1))=2^(a+1)*257^44*(∏p∈P,p)) : False := by
+  have bad7927 : 7927∉P := by
+    exact h.lacks 7927 (by decide)
+  have bad499 : 499∉P := by
+    intro hp
+    exact h.r.square (c:=5) hp (by norm_num) (by decide) (by decide) (by decide)
+  have bad997 : 997∉P := by
+    intro hp
+    exact bad499 (h.r.child (c:=499) hp (by norm_num) (by decide) (by decide) (by decide))
+  have bad1976053 : 1976053∉P := by
+    intro hp
+    exact bad997 (h.r.child (c:=997) hp (by norm_num) (by decide) (by decide) (by decide))
+  have bad16381 : 16381∉P := by
+    intro hp
+    have cap := h.strict ({7,31,223,991,1783,8191,16381,16447}:Finset ℕ) (by
+      intro y hy
+      simp only [Finset.mem_insert,Finset.mem_singleton] at hy
+      rcases hy with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+      · exact (h.has 7 (by decide))
+      · exact (h.has 31 (by decide))
+      · exact (h.has 223 (by decide))
+      · exact (h.has 991 (by decide))
+      · exact (h.has 1783 (by decide))
+      · exact (h.has 8191 (by decide))
+      · exact hp
+      · exact (h.has 16447 (by decide)))
+    exact (not_le_of_gt cap) (by decide +kernel)
+  have bad3 : 3∉P := by
+    exact h.lacks 3 (by decide)
+  have bad127 : 127∉P := by
+    intro hp
+    have cap := h.strict ({7,31,127}:Finset ℕ) (by
+      intro y hy
+      simp only [Finset.mem_insert,Finset.mem_singleton] at hy
+      rcases hy with rfl|rfl|rfl
+      · exact (h.has 7 (by decide))
+      · exact (h.has 31 (by decide))
+      · exact hp)
+    exact (not_le_of_gt cap) (by decide +kernel)
+  have bad4111 : 4111∉P := by
+    exact h.lacks 4111 (by decide)
   have final := OMA.Weight257SourceCap.cap (R:=({7,31,8191,16447,131071,263167,524287,528391,2113567,16842751}:Finset ℕ)) pr ha bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[7,31,223,991,1783,8191,16447,131071,228223,262111,263167,524221,524287,528391,1048573] at key
       simp only [List.mem_cons,List.not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step7 h hp edge least
-      · exact step31 h hp edge least
-      · exact step223 h hp edge least
-      · exact step991 h hp edge least
-      · exact step1783 h hp edge least
-      · exact step8191 h hp edge least
-      · exact step16447 h hp edge least
-      · exact step131071 h hp edge least
-      · exact step228223 h hp edge least
-      · exact step262111 h hp edge least
-      · exact step263167 h hp edge least
-      · exact step524221 h hp edge least
-      · exact step524287 h hp edge least
-      · exact step528391 h hp edge least
-      · exact step1048573 h hp edge least)
+      · exact sameStep h.1 223 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h.1 991 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h.1 1783 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 2032 [7927,1976053] [14,0,15,11,10,38,39,14,11,10,63,158,26,11,10,34,15,46,134,10,22,14,74,11,10,26,159,83,14,10,15,22,34,94,10,14,219,278,26,10,46,358,14,38,10,206,62,862,118,10,303,26,315,22,10,146,14,87,11,10,122,47,38,14,10,15,34,298,11,10,14,215,15,542,10,22,459,14,58,10,94,38,27,34,10,134,22,263,866,10,26,14,555,11,10,23,74,22,14,10,34,922,166,26,10,14,23,58,22,10,82,335,14,11,10,1142,26,34,86,10,422,122,1546,11,10,95,14,94,146,10,22,538,46,14,10,1514,58,386,38,10,14,22,26,11,10,219,879,14,206,10,23,34,22,11,10,26,15,38,11,10,27,14,975,22,10,58,118,503,14,10,62,214,23,11,10,14,38,15,46,10,254,26,14,11,10,22,27,563,346,10,1143,15,82,11,10,38,14,75,11,10,1538,46,34,14,10,1874,1239,22,11,10,14,635,562,11,10,35,178,14,22,10,26,94,1198,58,10,118,15,982,11,10,1383,14,62,26,10,394,34,179,14,10,22,502,1455,122,10,14,26,46,158,10,1503,22,14,34,10,718,142,387,11,10,23,15,22,62,10,399,14,803,94,10,34,38,26,14,10,1934,1659,27,214,10,14,58,15,566,10,26,134,14,1082,10,38,39,1762,46,10,22,554,447,26,10,202,14,1815,662,10,178,22,254,14,10,58,26,706,194,10,14,46,22,74,10,63,34,14,398,10,62,23,142,22,10,386,422,0,86,10,914,14,26,34] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl
+          · exact (bad7927 hp).elim
+          · exact (bad1976053 hp).elim
+      · exact OMA.Weight257FastRows.fastStep h.r rows 230 [228223] [10,34,218,26,302,10,14,38,118,22,10,526,75,14,87,10,26,214,34,59,10,0,135,46,147,10,38,14,122,26,10,22,382,86,14,10,219,15] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact OMA.Weight257FastRows.fastStep h.r rows 40 [16381,262111] [0,14,26,11,10,0,58] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl|rfl
+          · exact (bad16381 hp).elim
+          · decide +kernel
+      · exact OMA.Weight257FastRows.fastStep h.r rows 243 [] [14,10,15,26,27,34,10,14,22,15,63,10,75,58,14,47,10,46,11,22,38,10,34,11,147,39,10,83,14,26,22,10,1678,334,207,14,10,74,142,34,46] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 31 [] [22,26,15,622,10] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 18 [] [10,34,15] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 4 [524221] [] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact OMA.Weight257FastRows.fastStep h.r rows 16 [] [214,10,15] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 8 [] [34] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 3 [1048573] [] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact OMA.Weight257FastRows.fastStep h.r rows 8 [] [22] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 4 [] [10] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
       simp only [OMA.Weight257SourceCap.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact ((bad3 h) hp).elim
+      · exact (bad3 hp).elim
       · decide +kernel
       · decide +kernel
-      · exact ((bad127 h) hp).elim
-      · exact ((bad4111 h) hp).elim
+      · exact (bad127 hp).elim
+      · exact (bad4111 hp).elim
       · decide +kernel
       · decide +kernel
       · decide +kernel
@@ -8037,12 +4147,8 @@ Path-weight generation adapts OMA.Weight257Strong and its generator. -/
 open Finset OMA.Weight257Strong
 namespace OMA.Weight257ColorRow2
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private abbrev H (P : Finset ℕ) := OMA.Weight257SourceCap.Known44 P [7,31,223,991,1783,8191] [3,5,19,607,4111,7927,16447]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private def tbl : List (ℕ×ℚ) := [(7,(5743158167/5000000000)),
   (31,(10333008263/10000000000)),
   (223,(1256315849/1250000000)),
@@ -8056,995 +4162,70 @@ private def tbl : List (ℕ×ℚ) := [(7,(5743158167/5000000000)),
   (524287,(1000003461/1000000000)),
   (528391,(400000997/400000000)),
   (1048573,(625000971/625000000))]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-private theorem bad7927 {P} (h : H P) : 7927∉P := by
-  exact h.lacks 7927 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad3 {P} (h : H P) : 3∉P := by
-  exact h.lacks 3 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad127 {P} (h : H P) : 127∉P := by
-  intro hp
-  have cap := h.strict ({7,31,127}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad4111 {P} (h : H P) : 4111∉P := by
-  exact h.lacks 4111 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad16447 {P} (h : H P) : 16447∉P := by
-  exact h.lacks 16447 (by decide)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 7∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→7≤d) :
-    A 7*W tbl p ≤ W tbl 7 := by
-  have eq := h.r.same (c:=7) hp (h.has 223 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step31 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 31∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→31≤d) :
-    A 31*W tbl p ≤ W tbl 31 := by
-  have eq := h.r.same (c:=31) hp (h.has 991 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step223 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 223∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→223≤d) :
-    A 223*W tbl p ≤ W tbl 223 := by
-  have eq := h.r.same (c:=223) hp (h.has 1783 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at0 {k : ℕ} (lo : 0≤k) (hi : k<32) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,14,2,6,4,2,4,0,2,6,4,2,4,15,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at32 {k : ℕ} (lo : 32≤k) (hi : k<64) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=32) (ws:=[38,2,6,4,2,4,39,2,6,4,2,4,14,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,63,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at64 {k : ℕ} (lo : 64≤k) (hi : k<96) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=64) (ws:=[6,4,2,4,158,2,6,4,2,4,26,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,34,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at96 {k : ℕ} (lo : 96≤k) (hi : k<128) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=96) (ws:=[2,4,15,2,6,4,2,4,46,2,6,4,2,4,134,2,6,4,2,4,10,2,6,4,2,4,22,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at128 {k : ℕ} (lo : 128≤k) (hi : k<160) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=128) (ws:=[14,2,6,4,2,4,74,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,26,2,6,4,2,4,159,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at160 {k : ℕ} (lo : 160≤k) (hi : k<192) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=160) (ws:=[6,4,2,4,83,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4,15,2,6,4,2,4,22,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at192 {k : ℕ} (lo : 192≤k) (hi : k<224) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=192) (ws:=[2,4,34,2,6,4,2,4,94,2,6,4,2,4,10,2,6,4,2,4,14,2,6,4,2,4,219,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at224 {k : ℕ} (lo : 224≤k) (hi : k<256) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=224) (ws:=[278,2,6,4,2,4,26,2,6,4,2,4,10,2,6,4,2,4,46,2,6,4,2,4,358,2,6,4,2,4,14,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at256 {k : ℕ} (lo : 256≤k) (hi : k<288) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=256) (ws:=[6,4,2,4,38,2,6,4,2,4,10,2,6,4,2,4,206,2,6,4,2,4,62,2,6,4,2,4,862,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at288 {k : ℕ} (lo : 288≤k) (hi : k<320) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=288) (ws:=[2,4,118,2,6,4,2,4,10,2,6,4,2,4,303,2,6,4,2,4,26,2,6,4,2,4,315,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at320 {k : ℕ} (lo : 320≤k) (hi : k<352) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=320) (ws:=[22,2,6,4,2,4,10,2,6,4,2,4,146,2,6,4,2,4,14,2,6,4,2,4,87,2,6,4,2,4,11,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at352 {k : ℕ} (lo : 352≤k) (hi : k<384) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=352) (ws:=[6,4,2,4,10,2,6,4,2,4,122,2,6,4,2,4,47,2,6,4,2,4,38,2,6,4,2,4,14,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at384 {k : ℕ} (lo : 384≤k) (hi : k<416) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=384) (ws:=[2,4,10,2,6,4,2,4,15,2,6,4,2,4,34,2,6,4,2,4,298,2,6,4,2,4,11,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at416 {k : ℕ} (lo : 416≤k) (hi : k<448) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=416) (ws:=[10,2,6,4,2,4,14,2,6,4,2,4,215,2,6,4,2,4,15,2,6,4,2,4,542,2,6,4,2,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at448 {k : ℕ} (lo : 448≤k) (hi : k<480) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=448) (ws:=[6,4,2,4,22,2,6,4,2,4,459,2,6,4,2,4,14,2,6,4,2,4,58,2,6,4,2,4,10,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at480 {k : ℕ} (lo : 480≤k) (hi : k<512) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=480) (ws:=[2,4,94,2,6,4,2,4,38,2,6,4,2,4,27,2,6,4,2,4,34,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at512 {k : ℕ} (lo : 512≤k) (hi : k<544) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=512) (ws:=[134,2,6,4,2,4,22,2,6,4,2,4,263,2,6,4,2,4,866,2,6,4,2,4,10,2,6,4,2,4,26,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at544 {k : ℕ} (lo : 544≤k) (hi : k<576) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=544) (ws:=[6,4,2,4,14,2,6,4,2,4,555,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,23,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at576 {k : ℕ} (lo : 576≤k) (hi : k<608) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=576) (ws:=[2,4,74,2,6,4,2,4,22,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4,34,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at608 {k : ℕ} (lo : 608≤k) (hi : k<640) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=608) (ws:=[922,2,6,4,2,4,166,2,6,4,2,4,26,2,6,4,2,4,10,2,6,4,2,4,14,2,6,4,2,4,23,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at640 {k : ℕ} (lo : 640≤k) (hi : k<672) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=640) (ws:=[6,4,2,4,58,2,6,4,2,4,22,2,6,4,2,4,10,2,6,4,2,4,82,2,6,4,2,4,335,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at672 {k : ℕ} (lo : 672≤k) (hi : k<704) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=672) (ws:=[2,4,14,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,1142,2,6,4,2,4,26,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at704 {k : ℕ} (lo : 704≤k) (hi : k<736) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=704) (ws:=[34,2,6,4,2,4,86,2,6,4,2,4,10,2,6,4,2,4,422,2,6,4,2,4,122,2,6,4,2,4,1546,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at736 {k : ℕ} (lo : 736≤k) (hi : k<768) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=736) (ws:=[6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,95,2,6,4,2,4,14,2,6,4,2,4,94,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at768 {k : ℕ} (lo : 768≤k) (hi : k<800) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=768) (ws:=[2,4,146,2,6,4,2,4,10,2,6,4,2,4,22,2,6,4,2,4,538,2,6,4,2,4,46,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at800 {k : ℕ} (lo : 800≤k) (hi : k<832) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=800) (ws:=[14,2,6,4,2,4,10,2,6,4,2,4,1514,2,6,4,2,4,58,2,6,4,2,4,386,2,6,4,2,4,38,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at832 {k : ℕ} (lo : 832≤k) (hi : k<864) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=832) (ws:=[6,4,2,4,10,2,6,4,2,4,14,2,6,4,2,4,22,2,6,4,2,4,26,2,6,4,2,4,11,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at864 {k : ℕ} (lo : 864≤k) (hi : k<896) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=864) (ws:=[2,4,10,2,6,4,2,4,219,2,6,4,2,4,879,2,6,4,2,4,14,2,6,4,2,4,206,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at896 {k : ℕ} (lo : 896≤k) (hi : k<928) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=896) (ws:=[10,2,6,4,2,4,23,2,6,4,2,4,34,2,6,4,2,4,22,2,6,4,2,4,11,2,6,4,2,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at928 {k : ℕ} (lo : 928≤k) (hi : k<960) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=928) (ws:=[6,4,2,4,26,2,6,4,2,4,15,2,6,4,2,4,38,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at960 {k : ℕ} (lo : 960≤k) (hi : k<992) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=960) (ws:=[2,4,27,2,6,4,2,4,14,2,6,4,2,4,975,2,6,4,2,4,22,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at992 {k : ℕ} (lo : 992≤k) (hi : k<1024) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=992) (ws:=[58,2,6,4,2,4,118,2,6,4,2,4,503,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4,62,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1024 {k : ℕ} (lo : 1024≤k) (hi : k<1056) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1024) (ws:=[6,4,2,4,214,2,6,4,2,4,23,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,14,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1056 {k : ℕ} (lo : 1056≤k) (hi : k<1088) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1056) (ws:=[2,4,38,2,6,4,2,4,15,2,6,4,2,4,46,2,6,4,2,4,10,2,6,4,2,4,254,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1088 {k : ℕ} (lo : 1088≤k) (hi : k<1120) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1088) (ws:=[26,2,6,4,2,4,14,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,22,2,6,4,2,4,27,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1120 {k : ℕ} (lo : 1120≤k) (hi : k<1152) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1120) (ws:=[6,4,2,4,563,2,6,4,2,4,346,2,6,4,2,4,10,2,6,4,2,4,1143,2,6,4,2,4,15,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1152 {k : ℕ} (lo : 1152≤k) (hi : k<1184) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1152) (ws:=[2,4,82,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,38,2,6,4,2,4,14,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1184 {k : ℕ} (lo : 1184≤k) (hi : k<1216) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1184) (ws:=[75,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,1538,2,6,4,2,4,46,2,6,4,2,4,34,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1216 {k : ℕ} (lo : 1216≤k) (hi : k<1248) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1216) (ws:=[6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4,1874,2,6,4,2,4,1239,2,6,4,2,4,22,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1248 {k : ℕ} (lo : 1248≤k) (hi : k<1280) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1248) (ws:=[2,4,11,2,6,4,2,4,10,2,6,4,2,4,14,2,6,4,2,4,635,2,6,4,2,4,562,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1280 {k : ℕ} (lo : 1280≤k) (hi : k<1312) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1280) (ws:=[11,2,6,4,2,4,10,2,6,4,2,4,35,2,6,4,2,4,178,2,6,4,2,4,14,2,6,4,2,4,22,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1312 {k : ℕ} (lo : 1312≤k) (hi : k<1344) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1312) (ws:=[6,4,2,4,10,2,6,4,2,4,26,2,6,4,2,4,94,2,6,4,2,4,1198,2,6,4,2,4,58,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1344 {k : ℕ} (lo : 1344≤k) (hi : k<1376) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1344) (ws:=[2,4,10,2,6,4,2,4,118,2,6,4,2,4,15,2,6,4,2,4,982,2,6,4,2,4,11,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1376 {k : ℕ} (lo : 1376≤k) (hi : k<1408) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1376) (ws:=[10,2,6,4,2,4,1383,2,6,4,2,4,14,2,6,4,2,4,62,2,6,4,2,4,26,2,6,4,2,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1408 {k : ℕ} (lo : 1408≤k) (hi : k<1440) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1408) (ws:=[6,4,2,4,394,2,6,4,2,4,34,2,6,4,2,4,179,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1440 {k : ℕ} (lo : 1440≤k) (hi : k<1472) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1440) (ws:=[2,4,22,2,6,4,2,4,502,2,6,4,2,4,1455,2,6,4,2,4,122,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1472 {k : ℕ} (lo : 1472≤k) (hi : k<1504) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1472) (ws:=[14,2,6,4,2,4,26,2,6,4,2,4,46,2,6,4,2,4,158,2,6,4,2,4,10,2,6,4,2,4,1503,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1504 {k : ℕ} (lo : 1504≤k) (hi : k<1536) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1504) (ws:=[6,4,2,4,22,2,6,4,2,4,14,2,6,4,2,4,34,2,6,4,2,4,10,2,6,4,2,4,718,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1536 {k : ℕ} (lo : 1536≤k) (hi : k<1568) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1536) (ws:=[2,4,142,2,6,4,2,4,387,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,23,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1568 {k : ℕ} (lo : 1568≤k) (hi : k<1600) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1568) (ws:=[15,2,6,4,2,4,22,2,6,4,2,4,62,2,6,4,2,4,10,2,6,4,2,4,399,2,6,4,2,4,14,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1600 {k : ℕ} (lo : 1600≤k) (hi : k<1632) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1600) (ws:=[6,4,2,4,803,2,6,4,2,4,94,2,6,4,2,4,10,2,6,4,2,4,34,2,6,4,2,4,38,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1632 {k : ℕ} (lo : 1632≤k) (hi : k<1664) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1632) (ws:=[2,4,26,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4,1934,2,6,4,2,4,1659,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1664 {k : ℕ} (lo : 1664≤k) (hi : k<1696) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1664) (ws:=[27,2,6,4,2,4,214,2,6,4,2,4,10,2,6,4,2,4,14,2,6,4,2,4,58,2,6,4,2,4,15,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1696 {k : ℕ} (lo : 1696≤k) (hi : k<1728) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1696) (ws:=[6,4,2,4,566,2,6,4,2,4,10,2,6,4,2,4,26,2,6,4,2,4,134,2,6,4,2,4,14,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1728 {k : ℕ} (lo : 1728≤k) (hi : k<1760) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1728) (ws:=[2,4,1082,2,6,4,2,4,10,2,6,4,2,4,38,2,6,4,2,4,39,2,6,4,2,4,1762,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1760 {k : ℕ} (lo : 1760≤k) (hi : k<1792) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1760) (ws:=[46,2,6,4,2,4,10,2,6,4,2,4,22,2,6,4,2,4,554,2,6,4,2,4,447,2,6,4,2,4,26,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1792 {k : ℕ} (lo : 1792≤k) (hi : k<1824) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1792) (ws:=[6,4,2,4,10,2,6,4,2,4,202,2,6,4,2,4,14,2,6,4,2,4,1815,2,6,4,2,4,662,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at1824 {k : ℕ} (lo : 1824≤k) (hi : k<1848) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=1824) (ws:=[2,4,10,2,6,4,2,4,178,2,6,4,2,4,22,2,6,4,2,4,254,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991 {k : ℕ} (h : k<1848) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  by_cases cut : k<928
-  · by_cases cut : k<448
-    · by_cases cut : k<224
-      · by_cases cut : k<96
-        · by_cases cut : k<32
-          · exact table991at0 (by omega) (by omega)
-          · by_cases cut : k<64
-            · exact table991at32 (by omega) (by omega)
-            · exact table991at64 (by omega) (by omega)
-        · by_cases cut : k<160
-          · by_cases cut : k<128
-            · exact table991at96 (by omega) (by omega)
-            · exact table991at128 (by omega) (by omega)
-          · by_cases cut : k<192
-            · exact table991at160 (by omega) (by omega)
-            · exact table991at192 (by omega) (by omega)
-      · by_cases cut : k<320
-        · by_cases cut : k<256
-          · exact table991at224 (by omega) (by omega)
-          · by_cases cut : k<288
-            · exact table991at256 (by omega) (by omega)
-            · exact table991at288 (by omega) (by omega)
-        · by_cases cut : k<384
-          · by_cases cut : k<352
-            · exact table991at320 (by omega) (by omega)
-            · exact table991at352 (by omega) (by omega)
-          · by_cases cut : k<416
-            · exact table991at384 (by omega) (by omega)
-            · exact table991at416 (by omega) (by omega)
-    · by_cases cut : k<672
-      · by_cases cut : k<544
-        · by_cases cut : k<480
-          · exact table991at448 (by omega) (by omega)
-          · by_cases cut : k<512
-            · exact table991at480 (by omega) (by omega)
-            · exact table991at512 (by omega) (by omega)
-        · by_cases cut : k<608
-          · by_cases cut : k<576
-            · exact table991at544 (by omega) (by omega)
-            · exact table991at576 (by omega) (by omega)
-          · by_cases cut : k<640
-            · exact table991at608 (by omega) (by omega)
-            · exact table991at640 (by omega) (by omega)
-      · by_cases cut : k<800
-        · by_cases cut : k<736
-          · by_cases cut : k<704
-            · exact table991at672 (by omega) (by omega)
-            · exact table991at704 (by omega) (by omega)
-          · by_cases cut : k<768
-            · exact table991at736 (by omega) (by omega)
-            · exact table991at768 (by omega) (by omega)
-        · by_cases cut : k<864
-          · by_cases cut : k<832
-            · exact table991at800 (by omega) (by omega)
-            · exact table991at832 (by omega) (by omega)
-          · by_cases cut : k<896
-            · exact table991at864 (by omega) (by omega)
-            · exact table991at896 (by omega) (by omega)
-  · by_cases cut : k<1376
-    · by_cases cut : k<1152
-      · by_cases cut : k<1024
-        · by_cases cut : k<960
-          · exact table991at928 (by omega) (by omega)
-          · by_cases cut : k<992
-            · exact table991at960 (by omega) (by omega)
-            · exact table991at992 (by omega) (by omega)
-        · by_cases cut : k<1088
-          · by_cases cut : k<1056
-            · exact table991at1024 (by omega) (by omega)
-            · exact table991at1056 (by omega) (by omega)
-          · by_cases cut : k<1120
-            · exact table991at1088 (by omega) (by omega)
-            · exact table991at1120 (by omega) (by omega)
-      · by_cases cut : k<1248
-        · by_cases cut : k<1184
-          · exact table991at1152 (by omega) (by omega)
-          · by_cases cut : k<1216
-            · exact table991at1184 (by omega) (by omega)
-            · exact table991at1216 (by omega) (by omega)
-        · by_cases cut : k<1312
-          · by_cases cut : k<1280
-            · exact table991at1248 (by omega) (by omega)
-            · exact table991at1280 (by omega) (by omega)
-          · by_cases cut : k<1344
-            · exact table991at1312 (by omega) (by omega)
-            · exact table991at1344 (by omega) (by omega)
-    · by_cases cut : k<1600
-      · by_cases cut : k<1472
-        · by_cases cut : k<1408
-          · exact table991at1376 (by omega) (by omega)
-          · by_cases cut : k<1440
-            · exact table991at1408 (by omega) (by omega)
-            · exact table991at1440 (by omega) (by omega)
-        · by_cases cut : k<1536
-          · by_cases cut : k<1504
-            · exact table991at1472 (by omega) (by omega)
-            · exact table991at1504 (by omega) (by omega)
-          · by_cases cut : k<1568
-            · exact table991at1536 (by omega) (by omega)
-            · exact table991at1568 (by omega) (by omega)
-      · by_cases cut : k<1728
-        · by_cases cut : k<1664
-          · by_cases cut : k<1632
-            · exact table991at1600 (by omega) (by omega)
-            · exact table991at1632 (by omega) (by omega)
-          · by_cases cut : k<1696
-            · exact table991at1664 (by omega) (by omega)
-            · exact table991at1696 (by omega) (by omega)
-        · by_cases cut : k<1792
-          · by_cases cut : k<1760
-            · exact table991at1728 (by omega) (by omega)
-            · exact table991at1760 (by omega) (by omega)
-          · by_cases cut : k<1824
-            · exact table991at1792 (by omega) (by omega)
-            · exact table991at1824 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step991 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 991∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→991≤d) :
-    A 991*W tbl p ≤ W tbl 991 := by
-  by_cases far : 991*1848 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=1831367) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 991)).trans (by decide +kernel)
-  · have tabulated : ∀ k<1848,∃w,OMA.Weight257FastRows.row 991 k [7927] w := fun _ h => table991 h
-    have small := OMA.Weight257FastRows.window h.r [7927] hp edge least (by omega : p+1<991*1848) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · exact ((bad7927 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at0 {k : ℕ} (lo : 0≤k) (hi : k<32) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,10,2,6,4,2,4,34,2,6,4,2,4,218,2,6,4,2,4,26,2,6,4,2,4,302,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at32 {k : ℕ} (lo : 32≤k) (hi : k<64) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=32) (ws:=[10,2,6,4,2,4,14,2,6,4,2,4,38,2,6,4,2,4,118,2,6,4,2,4,22,2,6,4,2,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at64 {k : ℕ} (lo : 64≤k) (hi : k<96) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=64) (ws:=[6,4,2,4,526,2,6,4,2,4,75,2,6,4,2,4,14,2,6,4,2,4,87,2,6,4,2,4,10,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at96 {k : ℕ} (lo : 96≤k) (hi : k<128) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=96) (ws:=[2,4,26,2,6,4,2,4,214,2,6,4,2,4,34,2,6,4,2,4,59,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at128 {k : ℕ} (lo : 128≤k) (hi : k<160) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=128) (ws:=[0,2,6,4,2,4,135,2,6,4,2,4,46,2,6,4,2,4,147,2,6,4,2,4,10,2,6,4,2,4,38,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at160 {k : ℕ} (lo : 160≤k) (hi : k<192) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=160) (ws:=[6,4,2,4,14,2,6,4,2,4,122,2,6,4,2,4,26,2,6,4,2,4,10,2,6,4,2,4,22,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at192 {k : ℕ} (lo : 192≤k) (hi : k<224) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=192) (ws:=[2,4,382,2,6,4,2,4,86,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4,219,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at224 {k : ℕ} (lo : 224≤k) (hi : k<226) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=224) (ws:=[15,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783 {k : ℕ} (h : k<226) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  by_cases cut : k<128
-  · by_cases cut : k<64
-    · by_cases cut : k<32
-      · exact table1783at0 (by omega) (by omega)
-      · exact table1783at32 (by omega) (by omega)
-    · by_cases cut : k<96
-      · exact table1783at64 (by omega) (by omega)
-      · exact table1783at96 (by omega) (by omega)
-  · by_cases cut : k<192
-    · by_cases cut : k<160
-      · exact table1783at128 (by omega) (by omega)
-      · exact table1783at160 (by omega) (by omega)
-    · by_cases cut : k<224
-      · exact table1783at192 (by omega) (by omega)
-      · exact table1783at224 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1783 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 1783∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→1783≤d) :
-    A 1783*W tbl p ≤ W tbl 1783 := by
-  by_cases far : 1783*226 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=402957) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 1783)).trans (by decide +kernel)
-  · have tabulated : ∀ k<226,∃w,OMA.Weight257FastRows.row 1783 k [228223] w := fun _ h => table1783 h
-    have small := OMA.Weight257FastRows.window h.r [228223] hp edge least (by omega : p+1<1783*226) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table8191at0 {k : ℕ} (lo : 0≤k) (hi : k<4) :
-    ∃w,OMA.Weight257FastRows.row 8191 k [16381] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,0,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table8191 {k : ℕ} (h : k<4) :
-    ∃w,OMA.Weight257FastRows.row 8191 k [16381] w := by
-  exact table8191at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8191 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 8191∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→8191≤d) :
-    A 8191*W tbl p ≤ W tbl 8191 := by
-  by_cases far : 8191*4 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=32763) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 8191)).trans (by decide +kernel)
-  · have tabulated : ∀ k<4,∃w,OMA.Weight257FastRows.row 8191 k [16381] w := fun _ h => table8191 h
-    have small := OMA.Weight257FastRows.window h.r [16381] hp edge least (by omega : p+1<8191*4) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16381at0 {k : ℕ} (lo : 0≤k) (hi : k<32) :
-    ∃w,OMA.Weight257FastRows.row 16381 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,362,2,6,4,2,4,14,2,6,4,2,4,26,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16381at32 {k : ℕ} (lo : 32≤k) (hi : k<64) :
-    ∃w,OMA.Weight257FastRows.row 16381 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=32) (ws:=[38,2,6,4,2,4,39,2,6,4,2,4,23,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4,1366,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16381at64 {k : ℕ} (lo : 64≤k) (hi : k<96) :
-    ∃w,OMA.Weight257FastRows.row 16381 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=64) (ws:=[6,4,2,4,146,2,6,4,2,4,62,2,6,4,2,4,34,2,6,4,2,4,10,2,6,4,2,4,14,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16381at96 {k : ℕ} (lo : 96≤k) (hi : k<128) :
-    ∃w,OMA.Weight257FastRows.row 16381 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=96) (ws:=[2,4,122,2,6,4,2,4,1018,2,6,4,2,4,82,2,6,4,2,4,10,2,6,4,2,4,74,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16381at128 {k : ℕ} (lo : 128≤k) (hi : k<160) :
-    ∃w,OMA.Weight257FastRows.row 16381 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=128) (ws:=[466,2,6,4,2,4,14,2,6,4,2,4,1966,2,6,4,2,4,10,2,6,4,2,4,46,2,6,4,2,4,626,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16381at160 {k : ℕ} (lo : 160≤k) (hi : k<192) :
-    ∃w,OMA.Weight257FastRows.row 16381 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=160) (ws:=[6,4,2,4,83,2,6,4,2,4,26,2,6,4,2,4,10,2,6,4,2,4,22,2,6,4,2,4,95,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16381at192 {k : ℕ} (lo : 192≤k) (hi : k<204) :
-    ∃w,OMA.Weight257FastRows.row 16381 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=192) (ws:=[2,4,195,2,6,4,2,4,11,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16381 {k : ℕ} (h : k<204) :
-    ∃w,OMA.Weight257FastRows.row 16381 k [] w := by
-  by_cases cut : k<96
-  · by_cases cut : k<32
-    · exact table16381at0 (by omega) (by omega)
-    · by_cases cut : k<64
-      · exact table16381at32 (by omega) (by omega)
-      · exact table16381at64 (by omega) (by omega)
-  · by_cases cut : k<160
-    · by_cases cut : k<128
-      · exact table16381at96 (by omega) (by omega)
-      · exact table16381at128 (by omega) (by omega)
-    · by_cases cut : k<192
-      · exact table16381at160 (by omega) (by omega)
-      · exact table16381at192 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16381 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 16381∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→16381≤d) :
-    A 16381*W tbl p ≤ W tbl 16381 := by
-  by_cases far : 16381*204 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=3341723) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 16381)).trans (by decide +kernel)
-  · have tabulated : ∀ k<204,∃w,OMA.Weight257FastRows.row 16381 k [] w := fun _ h => table16381 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<16381*204) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table131071at0 {k : ℕ} (lo : 0≤k) (hi : k<26) :
-    ∃w,OMA.Weight257FastRows.row 131071 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,22,2,6,4,2,4,26,2,6,4,2,4,15,2,6,4,2,4,622,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table131071 {k : ℕ} (h : k<26) :
-    ∃w,OMA.Weight257FastRows.row 131071 k [] w := by
-  exact table131071at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step131071 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 131071∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→131071≤d) :
-    A 131071*W tbl p ≤ W tbl 131071 := by
-  by_cases far : 131071*26 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=3407845) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 131071)).trans (by decide +kernel)
-  · have tabulated : ∀ k<26,∃w,OMA.Weight257FastRows.row 131071 k [] w := fun _ h => table131071 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<131071*26) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table228223at0 {k : ℕ} (lo : 0≤k) (hi : k<15) :
-    ∃w,OMA.Weight257FastRows.row 228223 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,10,2,6,4,2,4,34,2,6,4,2,4,15]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table228223 {k : ℕ} (h : k<15) :
-    ∃w,OMA.Weight257FastRows.row 228223 k [] w := by
-  exact table228223at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step228223 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 228223∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→228223≤d) :
-    A 228223*W tbl p ≤ W tbl 228223 := by
-  by_cases far : 228223*15 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=3423344) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 228223)).trans (by decide +kernel)
-  · have tabulated : ∀ k<15,∃w,OMA.Weight257FastRows.row 228223 k [] w := fun _ h => table228223 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<228223*15) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table263167at0 {k : ℕ} (lo : 0≤k) (hi : k<13) :
-    ∃w,OMA.Weight257FastRows.row 263167 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,214,2,6,4,2,4,10,2,6,4,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table263167 {k : ℕ} (h : k<13) :
-    ∃w,OMA.Weight257FastRows.row 263167 k [] w := by
-  exact table263167at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step263167 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 263167∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→263167≤d) :
-    A 263167*W tbl p ≤ W tbl 263167 := by
-  by_cases far : 263167*13 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=3421170) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 263167)).trans (by decide +kernel)
-  · have tabulated : ∀ k<13,∃w,OMA.Weight257FastRows.row 263167 k [] w := fun _ h => table263167 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<263167*13) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table524287at0 {k : ℕ} (lo : 0≤k) (hi : k<3) :
-    ∃w,OMA.Weight257FastRows.row 524287 k [1048573] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,0]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table524287 {k : ℕ} (h : k<3) :
-    ∃w,OMA.Weight257FastRows.row 524287 k [1048573] w := by
-  exact table524287at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step524287 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 524287∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→524287≤d) :
-    A 524287*W tbl p ≤ W tbl 524287 := by
-  by_cases far : 524287*3 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=1572860) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 524287)).trans (by decide +kernel)
-  · have tabulated : ∀ k<3,∃w,OMA.Weight257FastRows.row 524287 k [1048573] w := fun _ h => table524287 h
-    have small := OMA.Weight257FastRows.window h.r [1048573] hp edge least (by omega : p+1<524287*3) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table528391at0 {k : ℕ} (lo : 0≤k) (hi : k<7) :
-    ∃w,OMA.Weight257FastRows.row 528391 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,22,2,6,4,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table528391 {k : ℕ} (h : k<7) :
-    ∃w,OMA.Weight257FastRows.row 528391 k [] w := by
-  exact table528391at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step528391 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 528391∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→528391≤d) :
-    A 528391*W tbl p ≤ W tbl 528391 := by
-  by_cases far : 528391*7 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=3698736) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 528391)).trans (by decide +kernel)
-  · have tabulated : ∀ k<7,∃w,OMA.Weight257FastRows.row 528391 k [] w := fun _ h => table528391 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<528391*7) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1048573at0 {k : ℕ} (lo : 0≤k) (hi : k<4) :
-    ∃w,OMA.Weight257FastRows.row 1048573 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1048573 {k : ℕ} (h : k<4) :
-    ∃w,OMA.Weight257FastRows.row 1048573 k [] w := by
-  exact table1048573at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1048573 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 1048573∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→1048573≤d) :
-    A 1048573*W tbl p ≤ W tbl 1048573 := by
-  by_cases far : 1048573*4 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=4194291) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 1048573)).trans (by decide +kernel)
-  · have tabulated : ∀ k<4,∃w,OMA.Weight257FastRows.row 1048573 k [] w := fun _ h => table1048573 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<1048573*4) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a)
     (bal : (2^a+1)*2^353*(∏p∈P,(p+1))=2^(a+1)*257^44*(∏p∈P,p)) : False := by
+  have bad7927 : 7927∉P := by
+    exact h.lacks 7927 (by decide)
+  have bad3 : 3∉P := by
+    exact h.lacks 3 (by decide)
+  have bad127 : 127∉P := by
+    intro hp
+    have cap := h.strict ({7,31,127}:Finset ℕ) (by
+      intro y hy
+      simp only [Finset.mem_insert,Finset.mem_singleton] at hy
+      rcases hy with rfl|rfl|rfl
+      · exact (h.has 7 (by decide))
+      · exact (h.has 31 (by decide))
+      · exact hp)
+    exact (not_le_of_gt cap) (by decide +kernel)
+  have bad4111 : 4111∉P := by
+    exact h.lacks 4111 (by decide)
+  have bad16447 : 16447∉P := by
+    exact h.lacks 16447 (by decide)
   have final := OMA.Weight257SourceCap.cap (R:=({7,31,8191,131071,263167,524287,528391,2113567,16842751}:Finset ℕ)) pr ha bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[7,31,223,991,1783,8191,16381,131071,228223,263167,524287,528391,1048573] at key
       simp only [List.mem_cons,List.not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step7 h hp edge least
-      · exact step31 h hp edge least
-      · exact step223 h hp edge least
-      · exact step991 h hp edge least
-      · exact step1783 h hp edge least
-      · exact step8191 h hp edge least
-      · exact step16381 h hp edge least
-      · exact step131071 h hp edge least
-      · exact step228223 h hp edge least
-      · exact step263167 h hp edge least
-      · exact step524287 h hp edge least
-      · exact step528391 h hp edge least
-      · exact step1048573 h hp edge least)
+      · exact sameStep h.1 223 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h.1 991 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h.1 1783 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 1848 [7927] [14,0,15,11,10,38,39,14,11,10,63,158,26,11,10,34,15,46,134,10,22,14,74,11,10,26,159,83,14,10,15,22,34,94,10,14,219,278,26,10,46,358,14,38,10,206,62,862,118,10,303,26,315,22,10,146,14,87,11,10,122,47,38,14,10,15,34,298,11,10,14,215,15,542,10,22,459,14,58,10,94,38,27,34,10,134,22,263,866,10,26,14,555,11,10,23,74,22,14,10,34,922,166,26,10,14,23,58,22,10,82,335,14,11,10,1142,26,34,86,10,422,122,1546,11,10,95,14,94,146,10,22,538,46,14,10,1514,58,386,38,10,14,22,26,11,10,219,879,14,206,10,23,34,22,11,10,26,15,38,11,10,27,14,975,22,10,58,118,503,14,10,62,214,23,11,10,14,38,15,46,10,254,26,14,11,10,22,27,563,346,10,1143,15,82,11,10,38,14,75,11,10,1538,46,34,14,10,1874,1239,22,11,10,14,635,562,11,10,35,178,14,22,10,26,94,1198,58,10,118,15,982,11,10,1383,14,62,26,10,394,34,179,14,10,22,502,1455,122,10,14,26,46,158,10,1503,22,14,34,10,718,142,387,11,10,23,15,22,62,10,399,14,803,94,10,34,38,26,14,10,1934,1659,27,214,10,14,58,15,566,10,26,134,14,1082,10,38,39,1762,46,10,22,554,447,26,10,202,14,1815,662,10,178,22,254] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · exact (bad7927 hp).elim
+      · exact OMA.Weight257FastRows.fastStep h.r rows 226 [228223] [10,34,218,26,302,10,14,38,118,22,10,526,75,14,87,10,26,214,34,59,10,0,135,46,147,10,38,14,122,26,10,22,382,86,14,10,219,15] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact OMA.Weight257FastRows.fastStep h.r rows 4 [16381] [] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact OMA.Weight257FastRows.fastStep h.r rows 204 [] [362,14,26,11,10,38,39,23,14,10,1366,146,62,34,10,14,122,1018,82,10,74,466,14,1966,10,46,626,83,26,10,22,95,195,11] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 26 [] [22,26,15,622] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 15 [] [10,34,15] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 13 [] [214,10] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 3 [1048573] [] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact OMA.Weight257FastRows.fastStep h.r rows 7 [] [22] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 4 [] [10] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
       simp only [OMA.Weight257SourceCap.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact ((bad3 h) hp).elim
+      · exact (bad3 hp).elim
       · decide +kernel
       · decide +kernel
-      · exact ((bad127 h) hp).elim
-      · exact ((bad4111 h) hp).elim
+      · exact (bad127 hp).elim
+      · exact (bad4111 hp).elim
       · decide +kernel
-      · exact ((bad16447 h) hp).elim
+      · exact (bad16447 hp).elim
       · decide +kernel
       · decide +kernel
       · decide +kernel
@@ -9061,12 +4242,8 @@ Path-weight generation adapts OMA.Weight257Strong and its generator. -/
 open Finset OMA.Weight257Strong
 namespace OMA.Weight257ColorRow3
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private abbrev H (P : Finset ℕ) := OMA.Weight257SourceCap.Known44 P [7,31,223,991,1783] [3,5,19,607,4111,7927,8191]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private def tbl : List (ℕ×ℚ) := [(7,(11486339753/10000000000)),
   (31,(10333029331/10000000000)),
   (223,(10050547283/10000000000)),
@@ -9076,477 +4253,59 @@ private def tbl : List (ℕ×ℚ) := [(7,(11486339753/10000000000)),
   (131071,(10000102683/10000000000)),
   (228223,(10000070203/10000000000)),
   (263167,(10000064387/10000000000))]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-private theorem bad7927 {P} (h : H P) : 7927∉P := by
-  exact h.lacks 7927 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad3 {P} (h : H P) : 3∉P := by
-  exact h.lacks 3 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad127 {P} (h : H P) : 127∉P := by
-  intro hp
-  have cap := h.strict ({7,31,127}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad4111 {P} (h : H P) : 4111∉P := by
-  exact h.lacks 4111 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad8191 {P} (h : H P) : 8191∉P := by
-  exact h.lacks 8191 (by decide)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 7∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→7≤d) :
-    A 7*W tbl p ≤ W tbl 7 := by
-  have eq := h.r.same (c:=7) hp (h.has 223 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step31 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 31∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→31≤d) :
-    A 31*W tbl p ≤ W tbl 31 := by
-  have eq := h.r.same (c:=31) hp (h.has 991 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step223 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 223∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→223≤d) :
-    A 223*W tbl p ≤ W tbl 223 := by
-  have eq := h.r.same (c:=223) hp (h.has 1783 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at0 {k : ℕ} (lo : 0≤k) (hi : k<32) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,14,2,6,4,2,4,0,2,6,4,2,4,15,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at32 {k : ℕ} (lo : 32≤k) (hi : k<64) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=32) (ws:=[38,2,6,4,2,4,39,2,6,4,2,4,14,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,63,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at64 {k : ℕ} (lo : 64≤k) (hi : k<96) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=64) (ws:=[6,4,2,4,158,2,6,4,2,4,26,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,34,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at96 {k : ℕ} (lo : 96≤k) (hi : k<128) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=96) (ws:=[2,4,15,2,6,4,2,4,46,2,6,4,2,4,134,2,6,4,2,4,10,2,6,4,2,4,22,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at128 {k : ℕ} (lo : 128≤k) (hi : k<160) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=128) (ws:=[14,2,6,4,2,4,74,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,26,2,6,4,2,4,159,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at160 {k : ℕ} (lo : 160≤k) (hi : k<192) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=160) (ws:=[6,4,2,4,83,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4,15,2,6,4,2,4,22,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at192 {k : ℕ} (lo : 192≤k) (hi : k<224) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=192) (ws:=[2,4,34,2,6,4,2,4,94,2,6,4,2,4,10,2,6,4,2,4,14,2,6,4,2,4,219,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at224 {k : ℕ} (lo : 224≤k) (hi : k<256) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=224) (ws:=[278,2,6,4,2,4,26,2,6,4,2,4,10,2,6,4,2,4,46,2,6,4,2,4,358,2,6,4,2,4,14,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at256 {k : ℕ} (lo : 256≤k) (hi : k<288) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=256) (ws:=[6,4,2,4,38,2,6,4,2,4,10,2,6,4,2,4,206,2,6,4,2,4,62,2,6,4,2,4,862,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at288 {k : ℕ} (lo : 288≤k) (hi : k<320) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=288) (ws:=[2,4,118,2,6,4,2,4,10,2,6,4,2,4,303,2,6,4,2,4,26,2,6,4,2,4,315,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at320 {k : ℕ} (lo : 320≤k) (hi : k<352) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=320) (ws:=[22,2,6,4,2,4,10,2,6,4,2,4,146,2,6,4,2,4,14,2,6,4,2,4,87,2,6,4,2,4,11,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at352 {k : ℕ} (lo : 352≤k) (hi : k<384) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=352) (ws:=[6,4,2,4,10,2,6,4,2,4,122,2,6,4,2,4,47,2,6,4,2,4,38,2,6,4,2,4,14,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at384 {k : ℕ} (lo : 384≤k) (hi : k<416) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=384) (ws:=[2,4,10,2,6,4,2,4,15,2,6,4,2,4,34,2,6,4,2,4,298,2,6,4,2,4,11,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at416 {k : ℕ} (lo : 416≤k) (hi : k<448) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=416) (ws:=[10,2,6,4,2,4,14,2,6,4,2,4,215,2,6,4,2,4,15,2,6,4,2,4,542,2,6,4,2,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at448 {k : ℕ} (lo : 448≤k) (hi : k<480) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=448) (ws:=[6,4,2,4,22,2,6,4,2,4,459,2,6,4,2,4,14,2,6,4,2,4,58,2,6,4,2,4,10,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at480 {k : ℕ} (lo : 480≤k) (hi : k<512) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=480) (ws:=[2,4,94,2,6,4,2,4,38,2,6,4,2,4,27,2,6,4,2,4,34,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at512 {k : ℕ} (lo : 512≤k) (hi : k<544) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=512) (ws:=[134,2,6,4,2,4,22,2,6,4,2,4,263,2,6,4,2,4,866,2,6,4,2,4,10,2,6,4,2,4,26,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at544 {k : ℕ} (lo : 544≤k) (hi : k<576) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=544) (ws:=[6,4,2,4,14,2,6,4,2,4,555,2,6,4,2,4,11,2,6,4,2,4,10,2,6,4,2,4,23,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at576 {k : ℕ} (lo : 576≤k) (hi : k<608) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=576) (ws:=[2,4,74,2,6,4,2,4,22,2,6,4,2,4,14,2,6,4,2,4,10,2,6,4,2,4,34,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at608 {k : ℕ} (lo : 608≤k) (hi : k<640) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=608) (ws:=[922,2,6,4,2,4,166,2,6,4,2,4,26,2,6,4,2,4,10,2,6,4,2,4,14,2,6,4,2,4,23,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991at640 {k : ℕ} (lo : 640≤k) (hi : k<645) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  apply OMA.Weight257FastRows.lookup (start:=640) (ws:=[6,4,2,4,58]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table991 {k : ℕ} (h : k<645) :
-    ∃w,OMA.Weight257FastRows.row 991 k [7927] w := by
-  by_cases cut : k<320
-  · by_cases cut : k<160
-    · by_cases cut : k<64
-      · by_cases cut : k<32
-        · exact table991at0 (by omega) (by omega)
-        · exact table991at32 (by omega) (by omega)
-      · by_cases cut : k<96
-        · exact table991at64 (by omega) (by omega)
-        · by_cases cut : k<128
-          · exact table991at96 (by omega) (by omega)
-          · exact table991at128 (by omega) (by omega)
-    · by_cases cut : k<224
-      · by_cases cut : k<192
-        · exact table991at160 (by omega) (by omega)
-        · exact table991at192 (by omega) (by omega)
-      · by_cases cut : k<256
-        · exact table991at224 (by omega) (by omega)
-        · by_cases cut : k<288
-          · exact table991at256 (by omega) (by omega)
-          · exact table991at288 (by omega) (by omega)
-  · by_cases cut : k<480
-    · by_cases cut : k<384
-      · by_cases cut : k<352
-        · exact table991at320 (by omega) (by omega)
-        · exact table991at352 (by omega) (by omega)
-      · by_cases cut : k<416
-        · exact table991at384 (by omega) (by omega)
-        · by_cases cut : k<448
-          · exact table991at416 (by omega) (by omega)
-          · exact table991at448 (by omega) (by omega)
-    · by_cases cut : k<576
-      · by_cases cut : k<512
-        · exact table991at480 (by omega) (by omega)
-        · by_cases cut : k<544
-          · exact table991at512 (by omega) (by omega)
-          · exact table991at544 (by omega) (by omega)
-      · by_cases cut : k<608
-        · exact table991at576 (by omega) (by omega)
-        · by_cases cut : k<640
-          · exact table991at608 (by omega) (by omega)
-          · exact table991at640 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step991 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 991∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→991≤d) :
-    A 991*W tbl p ≤ W tbl 991 := by
-  by_cases far : 991*645 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=639194) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 991)).trans (by decide +kernel)
-  · have tabulated : ∀ k<645,∃w,OMA.Weight257FastRows.row 991 k [7927] w := fun _ h => table991 h
-    have small := OMA.Weight257FastRows.window h.r [7927] hp edge least (by omega : p+1<991*645) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · exact ((bad7927 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at0 {k : ℕ} (lo : 0≤k) (hi : k<32) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,10,2,6,4,2,4,34,2,6,4,2,4,218,2,6,4,2,4,26,2,6,4,2,4,302,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at32 {k : ℕ} (lo : 32≤k) (hi : k<64) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=32) (ws:=[10,2,6,4,2,4,14,2,6,4,2,4,38,2,6,4,2,4,118,2,6,4,2,4,22,2,6,4,2,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at64 {k : ℕ} (lo : 64≤k) (hi : k<96) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=64) (ws:=[6,4,2,4,526,2,6,4,2,4,75,2,6,4,2,4,14,2,6,4,2,4,87,2,6,4,2,4,10,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at96 {k : ℕ} (lo : 96≤k) (hi : k<128) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=96) (ws:=[2,4,26,2,6,4,2,4,214,2,6,4,2,4,34,2,6,4,2,4,59,2,6,4,2,4,10,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783at128 {k : ℕ} (lo : 128≤k) (hi : k<160) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  apply OMA.Weight257FastRows.lookup (start:=128) (ws:=[0,2,6,4,2,4,135,2,6,4,2,4,46,2,6,4,2,4,147,2,6,4,2,4,10,2,6,4,2,4,38,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table1783 {k : ℕ} (h : k<160) :
-    ∃w,OMA.Weight257FastRows.row 1783 k [228223] w := by
-  by_cases cut : k<64
-  · by_cases cut : k<32
-    · exact table1783at0 (by omega) (by omega)
-    · exact table1783at32 (by omega) (by omega)
-  · by_cases cut : k<96
-    · exact table1783at64 (by omega) (by omega)
-    · by_cases cut : k<128
-      · exact table1783at96 (by omega) (by omega)
-      · exact table1783at128 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1783 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 1783∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→1783≤d) :
-    A 1783*W tbl p ≤ W tbl 1783 := by
-  by_cases far : 1783*160 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=285279) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 1783)).trans (by decide +kernel)
-  · have tabulated : ∀ k<160,∃w,OMA.Weight257FastRows.row 1783 k [228223] w := fun _ h => table1783 h
-    have small := OMA.Weight257FastRows.window h.r [228223] hp edge least (by omega : p+1<1783*160) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447at0 {k : ℕ} (lo : 0≤k) (hi : k<32) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,14,2,6,4,2,4,10,2,6,4,2,4,15,2,6,4,2,4,26,2,6,4,2,4,27,2,6,4,2,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447at32 {k : ℕ} (lo : 32≤k) (hi : k<47) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=32) (ws:=[34,2,6,4,2,4,10,2,6,4,2,4,14,2,6]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table16447 {k : ℕ} (h : k<47) :
-    ∃w,OMA.Weight257FastRows.row 16447 k [] w := by
-  by_cases cut : k<32
-  · exact table16447at0 (by omega) (by omega)
-  · exact table16447at32 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16447 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 16447∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→16447≤d) :
-    A 16447*W tbl p ≤ W tbl 16447 := by
-  by_cases far : 16447*47 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=773008) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 16447)).trans (by decide +kernel)
-  · have tabulated : ∀ k<47,∃w,OMA.Weight257FastRows.row 16447 k [] w := fun _ h => table16447 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<16447*47) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table131071at0 {k : ℕ} (lo : 0≤k) (hi : k<6) :
-    ∃w,OMA.Weight257FastRows.row 131071 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,22,2,6,4]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table131071 {k : ℕ} (h : k<6) :
-    ∃w,OMA.Weight257FastRows.row 131071 k [] w := by
-  exact table131071at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step131071 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 131071∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→131071≤d) :
-    A 131071*W tbl p ≤ W tbl 131071 := by
-  by_cases far : 131071*6 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=786425) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 131071)).trans (by decide +kernel)
-  · have tabulated : ∀ k<6,∃w,OMA.Weight257FastRows.row 131071 k [] w := fun _ h => table131071 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<131071*6) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table228223at0 {k : ℕ} (lo : 0≤k) (hi : k<4) :
-    ∃w,OMA.Weight257FastRows.row 228223 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,10,2]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table228223 {k : ℕ} (h : k<4) :
-    ∃w,OMA.Weight257FastRows.row 228223 k [] w := by
-  exact table228223at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step228223 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 228223∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→228223≤d) :
-    A 228223*W tbl p ≤ W tbl 228223 := by
-  by_cases far : 228223*4 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=912891) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 228223)).trans (by decide +kernel)
-  · have tabulated : ∀ k<4,∃w,OMA.Weight257FastRows.row 228223 k [] w := fun _ h => table228223 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<228223*4) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table263167at0 {k : ℕ} (lo : 0≤k) (hi : k<3) :
-    ∃w,OMA.Weight257FastRows.row 263167 k [] w := by
-  apply OMA.Weight257FastRows.lookup (start:=0) (ws:=[1,4,214]) (by decide +kernel) lo
-  exact hi
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem table263167 {k : ℕ} (h : k<3) :
-    ∃w,OMA.Weight257FastRows.row 263167 k [] w := by
-  exact table263167at0 (by omega) (by omega)
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step263167 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 263167∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→263167≤d) :
-    A 263167*W tbl p ≤ W tbl 263167 := by
-  by_cases far : 263167*3 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=789500) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 263167)).trans (by decide +kernel)
-  · have tabulated : ∀ k<3,∃w,OMA.Weight257FastRows.row 263167 k [] w := fun _ h => table263167 h
-    have small := OMA.Weight257FastRows.window h.r [] hp edge least (by omega : p+1<263167*3) (by decide) tabulated
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 theorem reject {a : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
     (ha : 32≤a)
     (bal : (2^a+1)*2^353*(∏p∈P,(p+1))=2^(a+1)*257^44*(∏p∈P,p)) : False := by
+  have bad7927 : 7927∉P := by
+    exact h.lacks 7927 (by decide)
+  have bad3 : 3∉P := by
+    exact h.lacks 3 (by decide)
+  have bad127 : 127∉P := by
+    intro hp
+    have cap := h.strict ({7,31,127}:Finset ℕ) (by
+      intro y hy
+      simp only [Finset.mem_insert,Finset.mem_singleton] at hy
+      rcases hy with rfl|rfl|rfl
+      · exact (h.has 7 (by decide))
+      · exact (h.has 31 (by decide))
+      · exact hp)
+    exact (not_le_of_gt cap) (by decide +kernel)
+  have bad4111 : 4111∉P := by
+    exact h.lacks 4111 (by decide)
+  have bad8191 : 8191∉P := by
+    exact h.lacks 8191 (by decide)
   have final := OMA.Weight257SourceCap.cap (R:=({7,31,16447,131071,263167,524287,528391,2113567,16842751}:Finset ℕ)) pr ha bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
     (fun p hp c hc edge least special => by
       have key := W_key special
       change c∈[7,31,223,991,1783,16447,131071,228223,263167] at key
       simp only [List.mem_cons,List.not_mem_nil,or_false] at key
       rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step7 h hp edge least
-      · exact step31 h hp edge least
-      · exact step223 h hp edge least
-      · exact step991 h hp edge least
-      · exact step1783 h hp edge least
-      · exact step16447 h hp edge least
-      · exact step131071 h hp edge least
-      · exact step228223 h hp edge least
-      · exact step263167 h hp edge least)
+      · exact sameStep h.1 223 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h.1 991 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact sameStep h.1 1783 hp edge (by decide) (by norm_num) (by decide) (by decide +kernel)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 645 [7927] [14,0,15,11,10,38,39,14,11,10,63,158,26,11,10,34,15,46,134,10,22,14,74,11,10,26,159,83,14,10,15,22,34,94,10,14,219,278,26,10,46,358,14,38,10,206,62,862,118,10,303,26,315,22,10,146,14,87,11,10,122,47,38,14,10,15,34,298,11,10,14,215,15,542,10,22,459,14,58,10,94,38,27,34,10,134,22,263,866,10,26,14,555,11,10,23,74,22,14,10,34,922,166,26,10,14,23,58] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · exact (bad7927 hp).elim
+      · exact OMA.Weight257FastRows.fastStep h.r rows 160 [228223] [10,34,218,26,302,10,14,38,118,22,10,526,75,14,87,10,26,214,34,59,10,0,135,46,147,10,38] hp edge least (by decide +kernel) (by decide +kernel) fun small => by
+          simp only [List.mem_cons,List.not_mem_nil,or_false] at small
+          rcases small with rfl
+          · decide +kernel
+      · exact OMA.Weight257FastRows.fastStep h.r rows 47 [] [14,10,15,26,27,34,10,14] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 6 [] [22] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 4 [] [10] hp edge least (by decide +kernel) (by decide +kernel) (by simp)
+      · exact OMA.Weight257FastRows.fastStep h.r rows 3 [] [214] hp edge least (by decide +kernel) (by decide +kernel) (by simp))
     (fun p hp hx => by
       simp only [OMA.Weight257SourceCap.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
       rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact ((bad3 h) hp).elim
+      · exact (bad3 hp).elim
       · decide +kernel
       · decide +kernel
-      · exact ((bad127 h) hp).elim
-      · exact ((bad4111 h) hp).elim
-      · exact ((bad8191 h) hp).elim
+      · exact (bad127 hp).elim
+      · exact (bad4111 hp).elim
+      · exact (bad8191 hp).elim
       · decide +kernel
       · decide +kernel
       · decide +kernel
@@ -9566,7 +4325,6 @@ open Finset Weight257Strong Weight257Bands Weight257SmallCases Weight257SourceCa
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R2_H1_R1_H1_R1 (dyadic_index)
 
 /- The numeric target comes directly from the two integer balance equations. -/
-set_option maxRecDepth 8192 in
 theorem reject_source {a e i i' j' : ℕ} {X Y : Finset ℕ}
     (s : Sources a e i 44 i' j' X Y) (r : Rules (X∪Y))
     (pr : ∀p∈X,p.Prime ∧ p≠2) (ha : 32≤a)
@@ -9612,7 +4370,7 @@ theorem reject_source {a e i i' j' : ℕ} {X Y : Finset ℕ}
   have n5 := bad (p:=5) (by decide) (by decide)
   have n19 := bad (p:=19) (by decide) (by decide)
   have n607 (h : 607∈X) := no607 (inP h)
-  have m1783 : 1783∈X := (same_side s p1783 (c:=223) (by decide) (by decide)
+  have m1783 : 1783∈X := (same_side s p1783 (c:=223) (by decide +kernel) (by decide)
     (by decide) (by decide)).mpr m223
   have n4111 (h : 4111∈X) : False := by
     have b := strict {7,31,223,991,1783,4111} (by
@@ -9658,7 +4416,6 @@ theorem reject_source {a e i i' j' : ℕ} {X Y : Finset ℕ}
 
 /- The union balance supplies 1783 from its already checked forest
 certificate. Only source data and the 607/991 disjunction are needed. -/
-set_option maxRecDepth 8192 in
 theorem no_44 {a e i i' j' : ℕ} {X Y : Finset ℕ}
     (s : Sources a e i 44 i' j' X Y) (prime : ∀p∈X∪Y,p.Prime ∧ p≠2)
     (no257 : 257∉X∪Y) (ha : 32≤a) (he : 32≤e)
@@ -9815,29 +4572,6 @@ theorem residual_system {a e i j : ℕ} {P X : Finset ℕ}
     ring
   exact ⟨global_residual support global,source_residual source blocks,same_valuation X,
     fun _ hr => lower_of_mass support initial hr⟩
-
-/-- Within the first weight range, the reduced coefficient is determined
-by the 257-exponent. -/
-theorem small_residual {a e i j : ℕ} {P X : Finset ℕ}
-    (pr : ∀p∈P,p.Prime ∧ p≠2 ∧ p≠257) (support : fixed⊆P) (sub : X⊆P)
-    (global : (2^a+1)*(257^e+1)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p))
-    (source : (2^a+1)*(∏p∈X,(p+1))=2^i*257^j*(∏p∈X,p)) (small : j<178) :
-    let U := X\fixed
-    (j=44 ∧ (2^a+1)*2^13*(∏p∈U,(p+1))=2^i*257^j*6913*(∏p∈U,p)) ∨
-    (j=134 ∧ (2^a+1)*2^5*(∏p∈U,(p+1))=2^i*257^j*19*(∏p∈U,p)) ∨
-    (j=142 ∧ (2^a+1)*2^10*(∏p∈U,(p+1))=2^i*257^j*589*(∏p∈U,p)) := by
-  let A := fixed∩X
-  have pf : ∀p∈fixed,0<p := by decide +kernel
-  have px (p) (m : p∈A) : 0<p := pf p (mem_inter.mp m).1
-  have ax : A⊆X := inter_subset_right
-  have eval (u v : ℕ) (coeff : v*(∏p∈A,(p+1))=2^u*(∏p∈A,p)) :
-      (2^a+1)*2^u*(∏p∈X\fixed,(p+1))=2^i*257^j*v*(∏p∈X\fixed,p) := by
-    simpa only [A,erase_fixed] using strip ax px source coeff
-  have bounds := (global_bands pr global support sub source).2.2.2.2 small
-  rcases bounds with ⟨eq,seg⟩|⟨eq,seg⟩|⟨eq,seg⟩
-  · exact Or.inl ⟨eq,eval 13 6913 (by change A=_ at seg; rw [seg]; decide +kernel)⟩
-  · exact Or.inr (Or.inl ⟨eq,eval 5 19 (by change A=_ at seg; rw [seg]; decide +kernel)⟩)
-  · exact Or.inr (Or.inr ⟨eq,eval 10 589 (by change A=_ at seg; rw [seg]; decide +kernel)⟩)
 
 end OMA.Weight257Residual
 
@@ -9996,35 +4730,6 @@ theorem actual_normalization :
     · exact Or.inr ⟨fun h => right.1 ((mem607 _).mp h),(mem991 _).mpr right.2⟩
   · rwa [cost] at weight
   · simpa only [Weight257Residual.coefficients,Finset.mem_insert,Finset.mem_singleton,List.mem_cons,List.not_mem_nil,or_false] using mw
-
-/-- The fixed-weight companion statement at every j<178 has the uniform binary bound eight. -/
-theorem companion_below (j : ℕ) (short : j<178) :
-    ∀ (a : ℕ) (X : Finset ℕ), let d := (257^j).log2
-      a%16=8 → d≤a → (∀p∈X,p.Prime ∧ p≠2 ∧ p≠257) →
-      (∃ (e j' : ℕ) (Y : Finset ℕ), 0<e ∧ Even e ∧ j+j'=e ∧ Disjoint X Y ∧
-        (5∈X ∨ 5∈Y) ∧ (∀p∈Y,p.Prime ∧ p≠2 ∧ p≠257) ∧
-        (257^e+1)*(∏p∈Y,(p+1))=2^(d+1)*257^j'*(∏p∈Y,p)) →
-      (2^a+1)*(∏p∈X,(p+1))=2^(a-d)*257^j*(∏p∈X,p) → a=8 ∧ j=1 := by
-  intro a X
-  dsimp only
-  intro ha da xp ⟨e,j',Y,ep,even,sum,dis,m5,yp,cy⟩ dx
-  have bal := Weight257Transfer.global_of_sources da sum dis dx cy
-  have pr (p : ℕ) (h : p∈X∪Y) : p.Prime ∧ p≠2 ∧ p≠257 := (mem_union.mp h).elim (xp p) (yp p)
-  have five := mem_union.mpr m5
-  rcases (Weight257LowStrong.low_prime_cutoff ha (fun p h => ⟨(pr p h).1,(pr p h).2.1⟩) five bal).2 with small|large
-  · refine ⟨small,?_⟩
-    subst a
-    exact (Weight257Transfer.at_eight _ xp dx).2.2
-  obtain ⟨div,_,_⟩ := Weight257Transfer.companion_sieve ha even da sum dis m5 xp yp dx cy
-  have support := certifiedSix a e (X∪Y) (by omega) (by omega) pr five bal
-  have more := certifiedSeven a e (X∪Y) (by omega) (by omega) pr five bal
-  have extra := more.elim (fun left => Or.inl left.1) (fun right => Or.inr right.2)
-  have s : Weight257SmallCases.Sources a e (a-(257^j).log2) j ((257^j).log2+1) j' X Y :=
-    ⟨fun p hp => (xp p hp).1,fun p hp => (yp p hp).1,dis,support,dx,cy,by omega,sum⟩
-  exfalso
-  exact certifiedNoSmall a e _ j _ j' X Y s (fun p h => ⟨(pr p h).1,(pr p h).2.1⟩)
-    (fun h => (pr 257 h).2.2 rfl) (by omega) (by omega) extra
-    (by simpa only [Nat.add_comm (257^e) 1] using bal) short
 
 end OMA.Weight257Normal
 

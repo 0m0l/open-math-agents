@@ -170,13 +170,7 @@ theorem part2 (hn : 0 < n) [Fintype W] [Nonempty W] (hw : WellDominated H) :
 
 end complete
 
-theorem main_proof :
-    (∀ (V W : Type) [Fintype V] [DecidableEq V] [Nonempty V]
-        [Fintype W] [DecidableEq W] [Nonempty W] (G : SimpleGraph V) (H : SimpleGraph W),
-        WellDominated (strongProd G H) → WellDominated G ∧ WellDominated H) ∧
-    (∀ (n : ℕ), 0 < n → ∀ (W : Type) [Fintype W] [DecidableEq W] [Nonempty W]
-        (H : SimpleGraph W),
-        WellDominated H → WellDominated (strongProd (⊤ : SimpleGraph (Fin n)) H)) :=
+theorem main_proof : type_of% @OMA.S_arxiv_2105_09797.main :=
   ⟨fun V W _ _ _ _ _ _ G H hw => part1 V W G H hw,
     fun _ hn _ _ _ _ _ hw => part2 hn hw⟩
 

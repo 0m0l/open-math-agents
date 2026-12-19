@@ -19,37 +19,37 @@ open EuclideanGeometry
 
 open scoped Classical in
 /-- Distinct lines containing two distinct points of the configuration (as upstream). -/
-noncomputable def determinedLines (s : Finset ℝ²) : Finset (AffineSubspace ℝ ℝ²) :=
+noncomputable def zz1 (s : Finset ℝ²) : Finset (AffineSubspace ℝ ℝ²) :=
   s.offDiag.image fun p => line[ℝ, p.1, p.2]
 
 /-- Membership means that two distinct points of the configuration generate the line (as upstream). -/
-theorem mem_determinedLines {s : Finset ℝ²} {L : AffineSubspace ℝ ℝ²} :
-    L ∈ determinedLines s ↔ ∃ a ∈ s, ∃ b ∈ s, a ≠ b ∧ line[ℝ, a, b] = L := by
+theorem zz6 {s : Finset ℝ²} {L : AffineSubspace ℝ ℝ²} :
+    L ∈ zz1 s ↔ ∃ a ∈ s, ∃ b ∈ s, a ≠ b ∧ line[ℝ, a, b] = L := by
   classical
-  simp only [determinedLines, Finset.mem_image, Finset.mem_offDiag]
+  simp only [zz1, Finset.mem_image, Finset.mem_offDiag]
   aesop
 
 /-- A span of two distinct points is a geometric line (as upstream). -/
-theorem isLine_pair {a b : ℝ²} (hab : a ≠ b) : IsLine (line[ℝ, a, b]) := by
+theorem zz41 {a b : ℝ²} (hab : a ≠ b) : IsLine (line[ℝ, a, b]) := by
   unfold IsLine
   rw [direction_affineSpan, vectorSpan_pair]
   exact finrank_span_singleton (vsub_ne_zero.mpr hab)
 
 /-- Two distinct points on a geometric line span the whole line (as upstream). -/
-theorem line_pair_eq {a b : ℝ²} {L : AffineSubspace ℝ ℝ²}
+theorem zz54 {a b : ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : IsLine L) (ha : a ∈ L) (hb : b ∈ L) (hab : a ≠ b) :
     line[ℝ, a, b] = L := by
   apply (AffineSubspace.eq_iff_direction_eq_of_mem (left_mem_affineSpan_pair ℝ a b) ha).mpr
   apply Submodule.eq_of_le_of_finrank_eq
   · exact AffineSubspace.direction_le (affineSpan_pair_le_of_mem_of_mem ha hb)
-  · exact (isLine_pair hab).trans hL.symm
+  · exact (zz41 hab).trans hL.symm
 
 end Erdos211
 
 /-! # Melchior's mean-multiplicity inequality
 
 Draw the two lifts of each determined line and join consecutive lifts around each dual circle.
-This planar graph has twice as many vertices as determined lines and twice as many edges as
+This planar graph has twice as many zz21 as determined lines and twice as many edges as
 point-line incidences. The planar edge bound thus gives the result. Credit: @JaviSoto. -/
 
 /- # Euler's edge bound for simple graphs drawn by arcs in the plane
@@ -70,7 +70,7 @@ open Set Filter Topology
 namespace OMA.Grid652
 
 /-- Integer lattice with the four axis-aligned unit steps. -/
-def squareGrid : SimpleGraph (ℤ × ℤ) where
+def zz2 : SimpleGraph (ℤ × ℤ) where
   Adj v w := (v.1 = w.1 ∧ |v.2 - w.2| = 1) ∨ (v.2 = w.2 ∧ |v.1 - w.1| = 1)
   symm := ⟨by
     intro v w h
@@ -81,15 +81,15 @@ def squareGrid : SimpleGraph (ℤ × ℤ) where
 
 noncomputable def snap (p : ℝ × ℝ) : ℤ × ℤ := (⌊p.1⌋, ⌊p.2⌋)
 
-/-- The nine grid vertices centered on the lower-left corner of the unit square containing p. -/
-def pixel (p : ℝ × ℝ) : Set (ℤ × ℤ) :=
+/-- The nine grid zz21 centered on the lower-left corner of the unit square containing p. -/
+def zz93 (p : ℝ × ℝ) : Set (ℤ × ℤ) :=
   {v | |v.1 - (snap p).1| ≤ 1 ∧ |v.2 - (snap p).2| ≤ 1}
 
-def raster (K : Set (ℝ × ℝ)) : Set (ℤ × ℤ) := {v | ∃ p ∈ K, v ∈ pixel p}
+def zz44 (K : Set (ℝ × ℝ)) : Set (ℤ × ℤ) := {v | ∃ p ∈ K, v ∈ zz93 p}
 
-lemma snap_mem (p : ℝ × ℝ) : snap p ∈ pixel p := by simp [pixel]
+lemma zz37 (p : ℝ × ℝ) : snap p ∈ zz93 p := by simp [zz93]
 
-lemma floor_close {a b : ℝ} (hab : |a - b| < 1) : |⌊a⌋ - ⌊b⌋| ≤ 1 := by
+lemma zz61 {a b : ℝ} (hab : |a - b| < 1) : |⌊a⌋ - ⌊b⌋| ≤ 1 := by
   obtain ⟨h₁,h₂⟩ := abs_lt.mp hab
   have h₃ := Int.floor_le a
   have h₄ := Int.floor_le b
@@ -102,19 +102,19 @@ lemma floor_close {a b : ℝ} (hab : |a - b| < 1) : |⌊a⌋ - ⌊b⌋| ≤ 1 :=
   rw [abs_le]
   omega
 
-lemma snap_mem_of_close {p q : ℝ × ℝ} (h : dist q p < 1) : snap q ∈ pixel p := by
+lemma zz48 {p q : ℝ × ℝ} (h : dist q p < 1) : snap q ∈ zz93 p := by
   rw [Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq] at h
-  exact ⟨floor_close h.1, floor_close h.2⟩
+  exact ⟨zz61 h.1, zz61 h.2⟩
 
-lemma pixel_reachable {S : Set (ℤ × ℤ)} {p : ℝ × ℝ} (hS : pixel p ⊆ S)
-    {v : ℤ × ℤ} (hv : v ∈ pixel p) :
-    (squareGrid.induce S).Reachable ⟨snap p, hS (snap_mem p)⟩ ⟨v, hS hv⟩ := by
+lemma zz17 {S : Set (ℤ × ℤ)} {p : ℝ × ℝ} (hS : zz93 p ⊆ S)
+    {v : ℤ × ℤ} (hv : v ∈ zz93 p) :
+    (zz2.induce S).Reachable ⟨snap p, hS (zz37 p)⟩ ⟨v, hS hv⟩ := by
   obtain ⟨hx,hy⟩ := hv
   let m : ℤ × ℤ := (v.1, (snap p).2)
-  have hm : m ∈ pixel p := ⟨hx, by simp [m]⟩
-  have h₁ : (squareGrid.induce S).Reachable ⟨snap p, hS (snap_mem p)⟩ ⟨m, hS hm⟩ := by
+  have hm : m ∈ zz93 p := ⟨hx, by simp [m]⟩
+  have h₁ : (zz2.induce S).Reachable ⟨snap p, hS (zz37 p)⟩ ⟨m, hS hm⟩ := by
     by_cases h : v.1 = (snap p).1
-    · have he : (⟨snap p, hS (snap_mem p)⟩ : S) = ⟨m, hS hm⟩ :=
+    · have he : (⟨snap p, hS (zz37 p)⟩ : S) = ⟨m, hS hm⟩ :=
         Subtype.ext (Prod.ext h.symm rfl)
       rw [he]
     · apply SimpleGraph.Adj.reachable
@@ -132,17 +132,17 @@ lemma pixel_reachable {S : Set (ℤ × ℤ)} {p : ℝ × ℝ} (hS : pixel p ⊆ 
     have hpos := abs_pos.mpr (sub_ne_zero.mpr h)
     exact ⟨rfl, by rw [abs_sub_comm]; change |v.2 - (snap p).2| = 1; omega⟩
 
-lemma raster_preconnected {K : Set (ℝ × ℝ)} (hK : IsPreconnected K) :
-    (squareGrid.induce (raster K)).Preconnected := by
-  let toVertex (p : K) : raster K := ⟨snap p.val, p.val, p.property, snap_mem _⟩
+lemma zz42 {K : Set (ℝ × ℝ)} (hK : IsPreconnected K) :
+    (zz2.induce (zz44 K)).Preconnected := by
+  let toVertex (p : K) : zz44 K := ⟨snap p.val, p.val, p.property, zz37 _⟩
   have sameComponent (p q : K) (h : dist q.val p.val < 1) :
-      (squareGrid.induce (raster K)).Reachable (toVertex p) (toVertex q) :=
-    pixel_reachable (S := raster K) (p := p.val) (fun _ hv => ⟨p.val, p.property,hv⟩)
-      (snap_mem_of_close h)
+      (zz2.induce (zz44 K)).Reachable (toVertex p) (toVertex q) :=
+    zz17 (S := zz44 K) (p := p.val) (fun _ hv => ⟨p.val, p.property,hv⟩)
+      (zz48 h)
   intro a b
   obtain ⟨x,hx,hax⟩ := a.property
   obtain ⟨y,hy,hby⟩ := b.property
-  let P (z : K) := (squareGrid.induce (raster K)).Reachable (toVertex ⟨x,hx⟩) (toVertex z)
+  let P (z : K) := (zz2.induce (zz44 K)).Reachable (toVertex ⟨x,hx⟩) (toVertex z)
   have hl : IsLocallyConstant P := by
     apply (IsLocallyConstant.iff_eventually_eq _).2
     intro z
@@ -152,10 +152,10 @@ lemma raster_preconnected {K : Set (ℝ × ℝ)} (hK : IsPreconnected K) :
   let : PreconnectedSpace K := isPreconnected_iff_preconnectedSpace.mp hK
   have hxy : P ⟨y,hy⟩ := (hl.apply_eq_of_preconnectedSpace ⟨y,hy⟩ ⟨x,hx⟩).symm ▸
     SimpleGraph.Reachable.refl _
-  exact (pixel_reachable (S := raster K) (p := x) (fun _ hv => ⟨x,hx,hv⟩) hax).symm.trans
-    (hxy.trans (pixel_reachable (S := raster K) (p := y) (fun _ hv => ⟨y,hy,hv⟩) hby))
+  exact (zz17 (S := zz44 K) (p := x) (fun _ hv => ⟨x,hx,hv⟩) hax).symm.trans
+    (hxy.trans (zz17 (S := zz44 K) (p := y) (fun _ hv => ⟨y,hy,hv⟩) hby))
 
-lemma raster_finite {K : Set (ℝ × ℝ)} (hK : IsCompact K) : (raster K).Finite := by
+lemma zz74 {K : Set (ℝ × ℝ)} (hK : IsCompact K) : (zz44 K).Finite := by
   obtain ⟨lx,hlx⟩ := (hK.image continuous_fst).bddBelow
   obtain ⟨ly,hly⟩ := (hK.image continuous_snd).bddBelow
   obtain ⟨ux,hux⟩ := (hK.image continuous_fst).bddAbove
@@ -171,14 +171,14 @@ lemma raster_finite {K : Set (ℝ × ℝ)} (hK : IsCompact K) : (raster K).Finit
   rw [abs_le] at hx hy
   exact ⟨⟨by dsimp; omega, by dsimp; omega⟩, ⟨by dsimp; omega, by dsimp; omega⟩⟩
 
-noncomputable def scale (h : ℝ) (p : ℝ × ℝ) : ℝ × ℝ := (p.1/h, p.2/h)
+noncomputable def zz111 (h : ℝ) (p : ℝ × ℝ) : ℝ × ℝ := (p.1/h, p.2/h)
 
-lemma scale_continuous (h : ℝ) : Continuous (scale h) :=
+lemma zz31 (h : ℝ) : Continuous (zz111 h) :=
   (continuous_fst.div_const h).prodMk (continuous_snd.div_const h)
 
-def rasterAt (h : ℝ) (K : Set (ℝ × ℝ)) := raster (scale h '' K)
+def zz13 (h : ℝ) (K : Set (ℝ × ℝ)) := zz44 (zz111 h '' K)
 
-private lemma pixel_error {z : ℤ} {p h : ℝ} (hh : 0 < h) (hz : |z - ⌊p/h⌋| ≤ 1) :
+private lemma zz62 {z : ℤ} {p h : ℝ} (hh : 0 < h) (hz : |z - ⌊p/h⌋| ≤ 1) :
     |h * z - p| < 2*h := by
   have h₁ := Int.floor_le (p/h)
   have h₂ := Int.lt_floor_add_one (p/h)
@@ -191,18 +191,18 @@ private lemma pixel_error {z : ℤ} {p h : ℝ} (hh : 0 < h) (hz : |z - ⌊p/h�
   constructor <;> nlinarith [mul_le_mul_of_nonneg_right hx' hh.le,
     mul_le_mul_of_nonneg_right hy' hh.le]
 
-lemma rasterAt_thickening {z : ℤ × ℤ} {h : ℝ} {K : Set (ℝ × ℝ)}
-    (hh : 0 < h) (hz : z ∈ rasterAt h K) :
+lemma zz18 {z : ℤ × ℤ} {h : ℝ} {K : Set (ℝ × ℝ)}
+    (hh : 0 < h) (hz : z ∈ zz13 h K) :
     (h * z.1, h * z.2) ∈ Metric.thickening (2*h) K := by
   obtain ⟨_,⟨p,hp,rfl⟩,hx,hy⟩ := hz
   apply Metric.mem_thickening_iff.mpr
   refine ⟨p,hp,?_⟩
   rw [Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq]
-  exact ⟨pixel_error hh hx, pixel_error hh hy⟩
+  exact ⟨zz62 hh hx, zz62 hh hy⟩
 
-lemma eventually_rasterAt_disjoint_iff {K L : Set (ℝ × ℝ)}
+lemma zz14 {K L : Set (ℝ × ℝ)}
     (hK : IsCompact K) (hL : IsCompact L) :
-    ∀ᶠ h in 𝓝[>] (0 : ℝ), Disjoint (rasterAt h K) (rasterAt h L) ↔ Disjoint K L := by
+    ∀ᶠ h in 𝓝[>] (0 : ℝ), Disjoint (zz13 h K) (zz13 h L) ↔ Disjoint K L := by
   by_cases hd : Disjoint K L
   · obtain ⟨r,hr,hsep⟩ := hd.exists_thickenings hK hL.isClosed
     have hsmall : ∀ᶠ h in 𝓝[>] (0 : ℝ), h < r/2 :=
@@ -212,55 +212,55 @@ lemma eventually_rasterAt_disjoint_iff {K L : Set (ℝ × ℝ)}
     intro z hz hw
     have hlt : 2*h ≤ r := by linarith
     exact Set.disjoint_left.mp hsep
-      (Metric.thickening_mono hlt _ (rasterAt_thickening hh hz))
-      (Metric.thickening_mono hlt _ (rasterAt_thickening hh hw))
+      (Metric.thickening_mono hlt _ (zz18 hh hz))
+      (Metric.thickening_mono hlt _ (zz18 hh hw))
   · filter_upwards with h
     refine ⟨fun hgrid => ?_, fun hdis => (hd hdis).elim⟩
     apply Set.disjoint_left.mpr
     intro p hp hq
     exact Set.disjoint_left.mp hgrid
-      (show snap (scale h p) ∈ rasterAt h K from ⟨_,⟨p,hp,rfl⟩,snap_mem _⟩)
-      (show snap (scale h p) ∈ rasterAt h L from ⟨_,⟨p,hq,rfl⟩,snap_mem _⟩)
+      (show snap (zz111 h p) ∈ zz13 h K from ⟨_,⟨p,hp,rfl⟩,zz37 _⟩)
+      (show snap (zz111 h p) ∈ zz13 h L from ⟨_,⟨p,hq,rfl⟩,zz37 _⟩)
 
 /-- A finite family of compact connected plane sets admits finite connected lattice models
     with exactly the same intersection relation, and the mesh may be chosen arbitrarily fine. -/
-theorem finite_grid_realization {ι : Type*} [Finite ι] (K : ι → Set (ℝ × ℝ))
+theorem zz27 {ι : Type*} [Finite ι] (K : ι → Set (ℝ × ℝ))
     (hc : ∀ i, IsCompact (K i)) (hp : ∀ i, IsPreconnected (K i)) :
     ∀ᶠ h in 𝓝[>] (0 : ℝ),
-      (∀ i, (rasterAt h (K i)).Finite ∧ (squareGrid.induce (rasterAt h (K i))).Preconnected) ∧
-      (∀ i j, Disjoint (rasterAt h (K i)) (rasterAt h (K j)) ↔ Disjoint (K i) (K j)) := by
+      (∀ i, (zz13 h (K i)).Finite ∧ (zz2.induce (zz13 h (K i))).Preconnected) ∧
+      (∀ i j, Disjoint (zz13 h (K i)) (zz13 h (K j)) ↔ Disjoint (K i) (K j)) := by
   have pairs : ∀ᶠ h in 𝓝[>] (0 : ℝ),
-      ∀ i j, Disjoint (rasterAt h (K i)) (rasterAt h (K j)) ↔ Disjoint (K i) (K j) := by
+      ∀ i j, Disjoint (zz13 h (K i)) (zz13 h (K j)) ↔ Disjoint (K i) (K j) := by
     exact Filter.eventually_all.2 fun i => Filter.eventually_all.2 fun j =>
-      eventually_rasterAt_disjoint_iff (hc i) (hc j)
+      zz14 (hc i) (hc j)
   filter_upwards [pairs] with h hh
-  exact ⟨fun i => ⟨raster_finite ((hc i).image (scale_continuous h)),
-    raster_preconnected ((hp i).image _ (scale_continuous h).continuousOn)⟩, hh⟩
+  exact ⟨fun i => ⟨zz74 ((hc i).image (zz31 h)),
+    zz42 ((hp i).image _ (zz31 h).continuousOn)⟩, hh⟩
 
 open scoped EuclideanGeometry
 
-def coords (p : ℝ²) : ℝ × ℝ := (p 0, p 1)
+def zz70 (p : ℝ²) : ℝ × ℝ := (p 0, p 1)
 
-lemma coords_injective : Function.Injective coords := by
+lemma zz56 : Function.Injective zz70 := by
   intro p q h
   ext i
   fin_cases i
   · exact congrArg Prod.fst h
   · exact congrArg Prod.snd h
 
-lemma coords_continuous : Continuous coords :=
+lemma zz24 : Continuous zz70 :=
   (PiLp.continuous_apply 2 _ 0).prodMk (PiLp.continuous_apply 2 _ 1)
 
 /-- Joint rasterization for the formal conjecture's Euclidean-space model, including empty sets. -/
-theorem plane_grid_realization {ι : Type*} [Finite ι] (K : ι → Set ℝ²)
+theorem zz33 {ι : Type*} [Finite ι] (K : ι → Set ℝ²)
     (hc : ∀ i, IsCompact (K i)) (hp : ∀ i, IsPreconnected (K i)) :
     ∃ A : ι → Set (ℤ × ℤ),
-      (∀ i, (A i).Finite ∧ (squareGrid.induce (A i)).Preconnected) ∧
+      (∀ i, (A i).Finite ∧ (zz2.induce (A i)).Preconnected) ∧
       (∀ i j, Disjoint (A i) (A j) ↔ Disjoint (K i) (K j)) := by
-  obtain ⟨h, h₁, h₂⟩ := (finite_grid_realization (fun i => coords '' K i)
-    (fun i => (hc i).image coords_continuous)
-    (fun i => (hp i).image _ coords_continuous.continuousOn)).exists
-  exact ⟨_,h₁,fun i j => (h₂ i j).trans (Set.disjoint_image_iff coords_injective)⟩
+  obtain ⟨h, h₁, h₂⟩ := (zz27 (fun i => zz70 '' K i)
+    (fun i => (hc i).image zz24)
+    (fun i => (hp i).image _ zz24.continuousOn)).exists
+  exact ⟨_,h₁,fun i j => (h₂ i j).trans (Set.disjoint_image_iff zz56)⟩
 
 
 end OMA.Grid652
@@ -281,18 +281,18 @@ noncomputable def push [Fintype W] (f : W → V) : (W → ℚ) →ₗ[ℚ] (V �
   map_add' x y := by simp [add_smul, Finset.sum_add_distrib]
   map_smul' a z := by simp [Finset.smul_sum, mul_smul]
 
-lemma push_atom [Fintype W] (f : W → V) (w : W) : push f (atom w) = atom (f w) := by
+lemma zz84 [Fintype W] (f : W → V) (w : W) : push f (atom w) = atom (f w) := by
   classical
   change (∑ u, (if w = u then (1 : ℚ) else 0) • atom (f u)) = _
   simp [ite_smul]
 
-lemma push_comp [Fintype W] [Fintype V] {U : Type*} (f : W → V) (g : V → U)
+lemma zz85 [Fintype W] [Fintype V] {U : Type*} (f : W → V) (g : V → U)
     (z : W → ℚ) : push g (push f z) = push (g ∘ f) z := by
   change push g (∑ w, z w • atom (f w)) = _
-  simp only [map_sum, map_smul, push_atom]
+  simp only [map_sum, map_smul, zz84]
   rfl
 
-lemma push_id [Fintype W] (z : W → ℚ) : push id z = z := by
+lemma zz115 [Fintype W] (z : W → ℚ) : push id z = z := by
   classical
   ext w
   simp [push, atom]
@@ -300,13 +300,13 @@ lemma push_id [Fintype W] (z : W → ℚ) : push id z = z := by
 noncomputable def net [Fintype E] (s t : E → V) : (E → ℚ) →ₗ[ℚ] (V → ℚ) :=
   push t - push s
 
-lemma net_atom [Fintype E] (s t : E → V) (e : E) : net s t (atom e) = atom (t e) - atom (s e) := by
-  simp [net, push_atom]
+lemma zz112 [Fintype E] (s t : E → V) (e : E) : net s t (atom e) = atom (t e) - atom (s e) := by
+  simp [net, zz84]
 
-lemma net_push [Fintype W] [Fintype E] (s t : E → W) (π : W → V) (z : E → ℚ) :
-    push π (net s t z) = net (π ∘ s) (π ∘ t) z := by simp [net, map_sub, push_comp]
+lemma zz60 [Fintype W] [Fintype E] (s t : E → W) (π : W → V) (z : E → ℚ) :
+    push π (net s t z) = net (π ∘ s) (π ∘ t) z := by simp [net, map_sub, zz85]
 
-lemma net_sum [Fintype E] [Fintype J] (s t : E ⊕ J → W) (z : E → ℚ) (w : J → ℚ) :
+lemma zz101 [Fintype E] [Fintype J] (s t : E ⊕ J → W) (z : E → ℚ) (w : J → ℚ) :
     net s t (Sum.elim z w) =
       net (s ∘ Sum.inl) (t ∘ Sum.inl) z + net (s ∘ Sum.inr) (t ∘ Sum.inr) w := by
   simp [net, push, Fintype.sum_sum_type]
@@ -314,53 +314,53 @@ lemma net_sum [Fintype E] [Fintype J] (s t : E ⊕ J → W) (z : E → ℚ) (w :
 
 /-- An exact dual means the divergence-free flows are exactly the edge differences of
     face potentials. The face on either side need not be different. -/
-def ExactDual [Fintype E] (s t : E → V) (l r : E → F) : Prop :=
+def zz34 [Fintype E] (s t : E → V) (l r : E → F) : Prop :=
   ∀ z : E → ℚ, net s t z = 0 ↔ ∃ c : F → ℚ, ∀ e, z e = c (l e) - c (r e)
 
 /-- Connectedness of a fiber is needed only to route the difference of two unit sources
     along its internal edges. The equivalence closure of edge endpoint pairs suffices. -/
-lemma atom_sub_mem_range_of_joined [Fintype J] (s t : J → W) {a b : W}
+lemma zz16 [Fintype J] (s t : J → W) {a b : W}
     (h : Relation.EqvGen (fun x y => ∃ j, s j = x ∧ t j = y) a b) :
     atom b - atom a ∈ LinearMap.range (net s t) := by
   induction h with
   | rel a b h =>
     obtain ⟨j,rfl,rfl⟩ := h
-    exact ⟨atom j,net_atom s t j⟩
+    exact ⟨atom j,zz112 s t j⟩
   | refl a => simp
   | symm a b _ ih => simpa using (LinearMap.range (net s t)).neg_mem ih
   | trans a b c _ _ ih₁ ih₂ =>
     convert (LinearMap.range (net s t)).add_mem ih₂ ih₁ using 1
     abel
 
-lemma mem_internal_range [Fintype J] [Fintype W] [Fintype V] (s t : J → W)
+lemma zz45 [Fintype J] [Fintype W] [Fintype V] (s t : J → W)
     (π : W → V) (anchor : V → W)
     (joined : ∀ w, Relation.EqvGen (fun x y => ∃ j, s j = x ∧ t j = y) (anchor (π w)) w)
     {b : W → ℚ} (hb : push π b = 0) :
     b ∈ LinearMap.range (net s t) := by
   have h₁ : (∑ w, b w • (atom w - atom (anchor (π w)))) ∈ LinearMap.range (net s t) :=
-    Submodule.sum_mem _ fun w _ => Submodule.smul_mem _ _ (atom_sub_mem_range_of_joined s t (joined w))
-  have h₂ : push (anchor ∘ π) b = 0 := by rw [← push_comp, hb, map_zero]
+    Submodule.sum_mem _ fun w _ => Submodule.smul_mem _ _ (zz16 s t (joined w))
+  have h₂ : push (anchor ∘ π) b = 0 := by rw [← zz85, hb, map_zero]
   simp only [smul_sub, Finset.sum_sub_distrib] at h₁
   change push id b - push (anchor ∘ π) b ∈ _ at h₁
-  simpa [push_id, h₂] using h₁
+  simpa [zz115, h₂] using h₁
 
 /-- Contract connected internal branch sets by forgetting their edges in the dual. -/
-theorem exactDual_contract [Fintype E] [Fintype J] [Fintype W] [Fintype V]
-    (s t : E ⊕ J → W) (l r : E ⊕ J → F) (hD : ExactDual s t l r)
+theorem zz46 [Fintype E] [Fintype J] [Fintype W] [Fintype V]
+    (s t : E ⊕ J → W) (l r : E ⊕ J → F) (hD : zz34 s t l r)
     (π : W → V) (anchor : V → W) (internal : ∀ j : J, π (s (.inr j)) = π (t (.inr j)))
     (joined : ∀ w, Relation.EqvGen
       (fun x y => ∃ j : J, s (.inr j) = x ∧ t (.inr j) = y) (anchor (π w)) w) :
-    ExactDual (π ∘ s ∘ Sum.inl) (π ∘ t ∘ Sum.inl) (l ∘ Sum.inl) (r ∘ Sum.inl) := by
+    zz34 (π ∘ s ∘ Sum.inl) (π ∘ t ∘ Sum.inl) (l ∘ Sum.inl) (r ∘ Sum.inl) := by
   have collapsed (w : J → ℚ) : push π (net (s ∘ Sum.inr) (t ∘ Sum.inr) w) = 0 := by
-    rw [net_push]
+    rw [zz60]
     have heq : π ∘ s ∘ Sum.inr = π ∘ t ∘ Sum.inr := funext internal
     simp [heq, net]
   intro z
   constructor
   · intro hz
-    obtain ⟨w,hw⟩ := mem_internal_range (s ∘ Sum.inr) (t ∘ Sum.inr) π anchor joined
-      (b := -net (s ∘ Sum.inl) (t ∘ Sum.inl) z) (by rw [map_neg, net_push, hz, neg_zero])
-    have hfull : net s t (Sum.elim z w) = 0 := by rw [net_sum, hw, add_neg_cancel]
+    obtain ⟨w,hw⟩ := zz45 (s ∘ Sum.inr) (t ∘ Sum.inr) π anchor joined
+      (b := -net (s ∘ Sum.inl) (t ∘ Sum.inl) z) (by rw [map_neg, zz60, hz, neg_zero])
+    have hfull : net s t (Sum.elim z w) = 0 := by rw [zz101, hw, add_neg_cancel]
     obtain ⟨c,hc⟩ := (hD _).mp hfull
     exact ⟨c,fun e => hc (.inl e)⟩
   · rintro ⟨c,hc⟩
@@ -368,40 +368,40 @@ theorem exactDual_contract [Fintype E] [Fintype J] [Fintype W] [Fintype V]
     have hfull : net s t (Sum.elim z w) = 0 :=
       (hD _).mpr ⟨c,fun e => by cases e with | inl e => exact hc e | inr j => rfl⟩
     have hh := congrArg (push π) hfull
-    simpa only [net_sum, map_add, collapsed, add_zero, net_push, map_zero] using hh
+    simpa only [zz101, map_add, collapsed, add_zero, zz60, map_zero] using hh
 
-abbrev GridPoint := ℤ × ℤ
-abbrev GridEdge := GridPoint ⊕ GridPoint
+abbrev zz4 := ℤ × ℤ
+abbrev zz9 := zz4 ⊕ zz4
 
 /-- Each oriented edge is indexed by its head, with horizontal edges in the left summand. -/
-def gridHead : GridEdge → GridPoint := Sum.elim id id
-def gridTail : GridEdge → GridPoint :=
+def zz10 : zz9 → zz4 := Sum.elim id id
+def zz3 : zz9 → zz4 :=
   Sum.elim (fun p => (p.1-1,p.2)) (fun p => (p.1,p.2-1))
-def faceLeft : GridEdge → GridPoint :=
+def zz28 : zz9 → zz4 :=
   Sum.elim id (fun p => (p.1+1,p.2))
-def faceRight : GridEdge → GridPoint :=
+def zz19 : zz9 → zz4 :=
   Sum.elim (fun p => (p.1,p.2+1)) id
 
 /-- A discrete integral on all integer coordinates, based at zero. -/
-def primitive (f : ℤ → ℚ) (x : ℤ) : ℚ :=
+def zz20 (f : ℤ → ℚ) (x : ℤ) : ℚ :=
   x.inductionOn' 0 0 (fun i _ a => a + f i) (fun i _ a => a - f (i-1))
 
-lemma primitive_zero (f : ℤ → ℚ) : primitive f 0 = 0 := Int.inductionOn'_self
+lemma zz66 (f : ℤ → ℚ) : zz20 f 0 = 0 := Int.inductionOn'_self
 
-lemma primitive_succ (f : ℤ → ℚ) (x : ℤ) : primitive f (x+1) = primitive f x + f x := by
+lemma zz39 (f : ℤ → ℚ) (x : ℤ) : zz20 f (x+1) = zz20 f x + f x := by
   by_cases hx : 0 ≤ x
   · exact Int.inductionOn'_add_one hx
-  · have he : primitive f (x+1-1) = primitive f (x+1) - f (x+1-1) :=
+  · have he : zz20 f (x+1-1) = zz20 f (x+1) - f (x+1-1) :=
       Int.inductionOn'_sub_one (by omega : x+1 ≤ (0:ℤ))
     simp only [add_sub_cancel_right] at he
     linarith
 
-lemma grid_integral (H V : ℤ → ℤ → ℚ)
+lemma zz75 (H V : ℤ → ℤ → ℚ)
     (hdiv : ∀ i j, H (i+1) j + V i (j+1) = H i j + V i j) :
-    ∃ c : GridPoint → ℚ, (∀ i j, H i j = c (i,j) - c (i,j+1)) ∧
+    ∃ c : zz4 → ℚ, (∀ i j, H i j = c (i,j) - c (i,j+1)) ∧
       (∀ i j, V i j = c (i+1,j) - c (i,j)) := by
-  let c (p : GridPoint) := primitive (fun i => V i p.2) p.1 - primitive (H 0) p.2
-  have hv (i j : ℤ) : c (i+1,j) = c (i,j) + V i j := by simp [c, primitive_succ]; ring
+  let c (p : zz4) := zz20 (fun i => V i p.2) p.1 - zz20 (H 0) p.2
+  have hv (i j : ℤ) : c (i+1,j) = c (i,j) + V i j := by simp [c, zz39]; ring
   refine ⟨c,?_,fun i j => by rw [hv]; ring⟩
   intro i j
   have step (i : ℤ) :
@@ -409,87 +409,87 @@ lemma grid_integral (H V : ℤ → ℤ → ℚ)
     rw [hv, hv]
     constructor <;> intro hh <;> linarith [hdiv i j]
   refine Int.inductionOn' i 0 ?_ (fun n _ => (step n).mp) ?_
-  · simp [c,primitive_zero,primitive_succ]
+  · simp [c,zz66,zz39]
   · intro n _ ih
     apply (step (n-1)).mpr
     simpa using ih
 
-lemma push_inj_apply [Fintype E] (f : E → W) (hf : Function.Injective f) (z : E → ℚ) (e : E) :
+lemma zz22 [Fintype E] (f : E → W) (hf : Function.Injective f) (z : E → ℚ) (e : E) :
     push f z (f e) = z e := by
   classical
   simp [push, atom, hf.eq_iff, mul_ite]
 
-lemma push_outside [Fintype E] (f : E → W) (z : E → ℚ) (w : W) (hw : w ∉ Set.range f) :
+lemma zz55 [Fintype E] (f : E → W) (z : E → ℚ) (w : W) (hw : w ∉ Set.range f) :
     push f z w = 0 := by
   classical
   have hn : ∀ e, f e ≠ w := fun e he => hw ⟨e,he⟩
   simp [push,atom,hn]
 
-private lemma head_atom (e : GridEdge) (i j : ℤ) :
-    atom (gridHead e) (i,j) = atom e (.inl (i,j)) + atom e (.inr (i,j)) := by
+private lemma zz102 (e : zz9) (i j : ℤ) :
+    atom (zz10 e) (i,j) = atom e (.inl (i,j)) + atom e (.inr (i,j)) := by
   classical
   cases e with
-  | inl p => by_cases h : p = (i,j) <;> simp [gridHead,atom,h]
-  | inr p => by_cases h : p = (i,j) <;> simp [gridHead,atom,h]
+  | inl p => by_cases h : p = (i,j) <;> simp [zz10,atom,h]
+  | inr p => by_cases h : p = (i,j) <;> simp [zz10,atom,h]
 
-private lemma tail_atom (e : GridEdge) (i j : ℤ) :
-    atom (gridTail e) (i,j) = atom e (.inl (i+1,j)) + atom e (.inr (i,j+1)) := by
+private lemma zz103 (e : zz9) (i j : ℤ) :
+    atom (zz3 e) (i,j) = atom e (.inl (i+1,j)) + atom e (.inr (i,j+1)) := by
   classical
-  rcases e with ⟨x,y⟩ | ⟨x,y⟩ <;> simp [gridTail,atom,Prod.mk.injEq,sub_eq_iff_eq_add]
+  rcases e with ⟨x,y⟩ | ⟨x,y⟩ <;> simp [zz3,atom,Prod.mk.injEq,sub_eq_iff_eq_add]
 
-lemma grid_net_apply [Fintype E] (key : E → GridEdge) (z : E → ℚ) (i j : ℤ) :
-    net (gridTail ∘ key) (gridHead ∘ key) z (i,j) =
+lemma zz40 [Fintype E] (key : E → zz9) (z : E → ℚ) (i j : ℤ) :
+    net (zz3 ∘ key) (zz10 ∘ key) z (i,j) =
       (push key z (.inl (i,j)) + push key z (.inr (i,j))) -
       (push key z (.inl (i+1,j)) + push key z (.inr (i,j+1))) := by
   classical
-  simp [net, push, head_atom, tail_atom, mul_add, Finset.sum_add_distrib]
+  simp [net, push, zz102, zz103, mul_add, Finset.sum_add_distrib]
 
-def missing (key : E → GridEdge) (a b : GridPoint) : Prop :=
-  ∃ d ∉ Set.range key, faceLeft d = a ∧ faceRight d = b
+def zz49 (key : E → zz9) (a b : zz4) : Prop :=
+  ∃ d ∉ Set.range key, zz28 d = a ∧ zz19 d = b
 
 /-- Every finite subgraph of the infinite square lattice has an exact dual. Faces are
     obtained by identifying neighboring unit squares across all omitted grid edges. -/
-theorem grid_exactDual [Fintype E] (key : E → GridEdge) (inj : Function.Injective key) :
-    ExactDual (gridTail ∘ key) (gridHead ∘ key)
-      (Quot.mk (missing key) ∘ faceLeft ∘ key) (Quot.mk (missing key) ∘ faceRight ∘ key) := by
+theorem zz67 [Fintype E] (key : E → zz9) (inj : Function.Injective key) :
+    zz34 (zz3 ∘ key) (zz10 ∘ key)
+      (Quot.mk (zz49 key) ∘ zz28 ∘ key) (Quot.mk (zz49 key) ∘ zz19 ∘ key) := by
   classical
   intro z
   let H (i j : ℤ) := push key z (.inl (i,j))
   let V (i j : ℤ) := push key z (.inr (i,j))
-  have diviff : net (gridTail ∘ key) (gridHead ∘ key) z = 0 ↔
+  have diviff : net (zz3 ∘ key) (zz10 ∘ key) z = 0 ↔
       ∀ i j, H (i+1) j + V i (j+1) = H i j + V i j := by
     constructor
     · intro hz i j
       have he := congrFun hz (i,j)
-      rw [grid_net_apply] at he
+      rw [zz40] at he
       exact (sub_eq_zero.mp he).symm
     · intro he
       funext ⟨i,j⟩
-      exact (grid_net_apply key z i j).trans (sub_eq_zero.mpr (he i j).symm)
+      exact (zz40 key z i j).trans (sub_eq_zero.mpr (he i j).symm)
   rw [diviff]
   constructor
   · intro hdiv
-    obtain ⟨c,hH,hV⟩ := grid_integral H V hdiv
-    have hgrad (e : GridEdge) : push key z e = c (faceLeft e) - c (faceRight e) := by
+    obtain ⟨c,hH,hV⟩ := zz75 H V hdiv
+    have hgrad (e : zz9) : push key z e = c (zz28 e) - c (zz19 e) := by
       rcases e with ⟨i,j⟩ | ⟨i,j⟩
       · exact hH i j
       · exact hV i j
-    have compat : ∀ a b, missing key a b → c a = c b := by
+    have compat : ∀ a b, zz49 key a b → c a = c b := by
       rintro _ _ ⟨e,he,rfl,rfl⟩
-      exact sub_eq_zero.mp ((hgrad e).symm.trans (push_outside key z e he))
-    exact ⟨Quot.lift c compat,fun e => (push_inj_apply key inj z e).symm.trans (hgrad (key e))⟩
+      exact sub_eq_zero.mp ((hgrad e).symm.trans (zz55 key z e he))
+    exact ⟨Quot.lift c compat,fun e => (zz22 key inj z e).symm.trans (hgrad (key e))⟩
   · rintro ⟨c,hc⟩
-    let q := Quot.mk (missing key)
-    have he (d : GridEdge) : push key z d = c (q (faceLeft d)) - c (q (faceRight d)) := by
+    let q := Quot.mk (zz49 key)
+    have he (d : zz9) : push key z d = c (q (zz28 d)) - c (q (zz19 d)) := by
       by_cases hd : d ∈ Set.range key
       · obtain ⟨e,rfl⟩ := hd
-        exact (push_inj_apply key inj z e).trans (hc e)
-      · have hq : q (faceLeft d) = q (faceRight d) := Quot.sound ⟨d,hd,rfl,rfl⟩
-        simp [hq, push_outside key z d hd]
+        exact (zz22 key inj z e).trans (hc e)
+      · have hq : q (zz28 d) = q (zz19 d) := Quot.sound ⟨d,hd,rfl,rfl⟩
+        simp [hq, zz55 key z d hd]
     intro i j
     dsimp only [H,V]
     rw [he,he,he,he]
-    simp [faceLeft,faceRight]
+    simp [zz28,zz19]
 
 end OMA.Grid652
 
@@ -507,7 +507,7 @@ variable {k : Type*} [Field k]
 omit [Fintype V] in
 /-- A nonzero circulation on a finite simple graph uses at least three edges. Both the
     ordinary oriented incidence matrix and the unsigned matrix over ZMod 2 satisfy this. -/
-lemma circulation_support_card [DecidableEq k] (edge : E → Finset V)
+lemma zz25 [DecidableEq k] (edge : E → Finset V)
     (two : ∀ e, (edge e).card = 2) (simple : Function.Injective edge)
     (M : Matrix V E k) (suppM : ∀ v e, M v e ≠ 0 ↔ v ∈ edge e)
     {z : E → k} (hne : z ≠ 0) (hcycle : M.mulVec z = 0) :
@@ -551,23 +551,23 @@ lemma circulation_support_card [DecidableEq k] (edge : E → Finset V)
 
 /-- Boundary of one dual face. Its value on a primal edge is determined by the two
     adjacent faces, which may coincide. -/
-noncomputable def faceBoundary (l r : E → F) (f : F) (e : E) : k := by
+noncomputable def zz15 (l r : E → F) (f : F) (e : E) : k := by
   classical exact (if l e = f then 1 else 0) - (if r e = f then 1 else 0)
 
-/-- Euler's weak edge bound for graphs whose cycle space is generated by edge differences
+/-- Euler's weak edge bound for graphs whose zz119 space is generated by edge differences
     of face potentials and whose individual face boundaries have zero divergence. -/
-theorem euler_of_face_potentials (edge : E → Finset V) (two : ∀ e, (edge e).card = 2)
+theorem zz26 (edge : E → Finset V) (two : ∀ e, (edge e).card = 2)
     (simple : Function.Injective edge) (M : Matrix V E k) (suppM : ∀ v e, M v e ≠ 0 ↔ v ∈ edge e)
-    (l r : E → F) (hface : ∀ f, M.mulVec (faceBoundary l r f) = 0)
+    (l r : E → F) (hface : ∀ f, M.mulVec (zz15 l r f) = 0)
     (hfill : ∀ z : E → k, M.mulVec z = 0 → ∃ c : F → k, ∀ e, z e = c (l e) - c (r e)) :
     Fintype.card E ≤ 3 * Fintype.card V := by
   classical
-  let B := faceBoundary (k := k) l r
+  let B := zz15 (k := k) l r
   let A : Finset F := Finset.univ.filter fun f => B f ≠ 0
   have doubleCount : A.card • (3 : ℕ) ≤ (Finset.univ : Finset E).card • 2 := by
     apply Finset.card_nsmul_le_card_nsmul (fun f e => B f e ≠ 0)
     · intro f hf
-      exact circulation_support_card edge two simple M suppM
+      exact zz25 edge two simple M suppM
         (Finset.mem_filter.mp hf).2 (hface f)
     · intro e _
       apply le_trans (Finset.card_le_card (t := {l e,r e}) ?_) Finset.card_le_two
@@ -575,7 +575,7 @@ theorem euler_of_face_potentials (edge : E → Finset V) (two : ∀ e, (edge e).
       by_contra! hn
       have hz := (Finset.mem_filter.mp hf).2
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hn
-      exact hz (by simp [B, faceBoundary, Ne.symm hn.1, Ne.symm hn.2])
+      exact hz (by simp [B, zz15, Ne.symm hn.1, Ne.symm hn.2])
   let column (f : A) := B f.val
   have hspan : LinearMap.ker M.mulVecLin ≤ Submodule.span k (Set.range column) := by
     intro z hz
@@ -583,7 +583,7 @@ theorem euler_of_face_potentials (edge : E → Finset V) (two : ∀ e, (edge e).
     have hcomb : z = ∑ f : F, c f • B f := by
       ext e
       rw [hc]
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, B, faceBoundary,
+      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, B, zz15,
         mul_sub, Finset.sum_sub_distrib, mul_ite, mul_one, mul_zero]
       simp
     rw [hcomb]
@@ -603,7 +603,7 @@ theorem euler_of_face_potentials (edge : E → Finset V) (two : ∀ e, (edge e).
 end OMA.Grid652
 
 /- Every simple graph represented by disjoint connected branch sets in a finite square-grid
-    subgraph has at most three times as many edges as vertices. -/
+    subgraph has at most three times as many edges as zz21. -/
 
 open Set Matrix Module
 
@@ -611,10 +611,10 @@ namespace OMA.Grid652
 
 variable {W V E J F : Type*}
 
-lemma exactDual_bound [DecidableEq V] [Fintype V] [Fintype E] (s t : E → V)
+lemma zz63 [DecidableEq V] [Fintype V] [Fintype E] (s t : E → V)
     (different : ∀ e, s e ≠ t e)
     (simple : Function.Injective (fun e => ({s e,t e} : Finset V)))
-    (l r : E → F) (hD : ExactDual s t l r) :
+    (l r : E → F) (hD : zz34 s t l r) :
     Fintype.card E ≤ 3 * Fintype.card V := by
   classical
   let D := Finset.univ.image l ∪ Finset.univ.image r
@@ -624,13 +624,13 @@ lemma exactDual_bound [DecidableEq V] [Fintype V] [Fintype E] (s t : E → V)
   have eq (z : E → ℚ) : Matrix.mulVec M z = net s t z := by
     ext v
     simp [Matrix.mulVec,dotProduct,M,net,push,mul_comm,mul_sub,Finset.sum_sub_distrib]
-  apply euler_of_face_potentials (fun e => ({s e,t e} : Finset V)) (fun e => by simp [different e])
+  apply zz26 (fun e => ({s e,t e} : Finset V)) (fun e => by simp [different e])
     simple M _ L R
   · intro f
     rw [eq]
     apply (hD _).mpr
     refine ⟨fun p => atom p f.val,fun e => ?_⟩
-    simp only [faceBoundary,atom]
+    simp only [zz15,atom]
     have h₁ : (L e = f) ↔ l e = f.val := Subtype.ext_iff
     have h₂ : (R e = f) ↔ r e = f.val := Subtype.ext_iff
     simp [h₁,h₂]
@@ -646,20 +646,20 @@ lemma exactDual_bound [DecidableEq V] [Fintype V] [Fintype E] (s t : E → V)
         simp [M,atom,h]
       · simp [M,atom,h,h',Ne.symm h,Ne.symm h']
 
-/-- Extending a finite network along an injective vertex map leaves its cycle space unchanged. -/
-lemma injective_net [Fintype E] [Fintype W] (s t : E → W) (p : W → V)
+/-- Extending a finite network along an injective vertex map leaves its zz119 space unchanged. -/
+lemma zz76 [Fintype E] [Fintype W] (s t : E → W) (p : W → V)
     (hp : Function.Injective p) (z : E → ℚ) :
     net (p ∘ s) (p ∘ t) z = 0 ↔ net s t z = 0 := by
-  rw [← net_push]
+  rw [← zz60]
   refine ⟨fun h => funext fun w => ?_,fun h => by simp [h]⟩
-  exact (push_inj_apply p hp _ w).symm.trans (congrFun h (p w))
+  exact (zz22 p hp _ w).symm.trans (congrFun h (p w))
 
 /-- Exact planar edge bound for any simple grid minor: the finite network has one
     extra edge per desired graph edge and arbitrary connected internal branch edges. -/
-theorem euler_grid_minor [DecidableEq V] [Fintype E] [Fintype J] [Fintype W] [Fintype V]
-    (s t : E ⊕ J → W) (p : W → GridPoint) (hp : Function.Injective p)
-    (key : E ⊕ J → GridEdge) (inj : Function.Injective key)
-    (tail : gridTail ∘ key = p ∘ s) (head : gridHead ∘ key = p ∘ t)
+theorem zz57 [DecidableEq V] [Fintype E] [Fintype J] [Fintype W] [Fintype V]
+    (s t : E ⊕ J → W) (p : W → zz4) (hp : Function.Injective p)
+    (key : E ⊕ J → zz9) (inj : Function.Injective key)
+    (tail : zz3 ∘ key = p ∘ s) (head : zz10 ∘ key = p ∘ t)
     (π : W → V) (anchor : V → W)
     (internal : ∀ j : J, π (s (.inr j)) = π (t (.inr j)))
     (joined : ∀ w, Relation.EqvGen
@@ -667,14 +667,14 @@ theorem euler_grid_minor [DecidableEq V] [Fintype E] [Fintype J] [Fintype W] [Fi
     (different : ∀ e : E, π (s (.inl e)) ≠ π (t (.inl e)))
     (simple : Function.Injective (fun e : E => ({π (s (.inl e)),π (t (.inl e))} : Finset V))) :
     Fintype.card E ≤ 3 * Fintype.card V := by
-  let l := Quot.mk (missing key) ∘ faceLeft ∘ key
-  let r := Quot.mk (missing key) ∘ faceRight ∘ key
-  have hD : ExactDual s t l r := by
+  let l := Quot.mk (zz49 key) ∘ zz28 ∘ key
+  let r := Quot.mk (zz49 key) ∘ zz19 ∘ key
+  have hD : zz34 s t l r := by
     intro z
-    have hD := grid_exactDual key inj z
-    rw [tail,head,injective_net s t p hp] at hD
+    have hD := zz67 key inj z
+    rw [tail,head,zz76 s t p hp] at hD
     exact hD
-  exact exactDual_bound _ _ different simple _ _ (exactDual_contract s t l r hD π anchor internal joined)
+  exact zz63 _ _ different simple _ _ (zz46 s t l r hD π anchor internal joined)
 
 end OMA.Grid652
 
@@ -687,7 +687,7 @@ namespace OMA.Grid652
 variable {X V E : Type*}
 
 /-- Follow a walk until it first touches the target, retaining its connected prefix. -/
-lemma before_target (G : SimpleGraph X) {C T : Set X} {a b : C}
+lemma zz77 (G : SimpleGraph X) {C T : Set X} {a b : C}
     (p : (G.induce C).Walk a b) (ha : a.val ∉ T) (hb : b.val ∈ T) :
     ∃ D : Set X, D ⊆ C ∧ a.val ∈ D ∧ Disjoint D T ∧ (G.induce D).Preconnected ∧
       ∃ x ∈ D, ∃ y ∈ T, G.Adj x y := by
@@ -719,7 +719,7 @@ lemma before_target (G : SimpleGraph X) {C T : Set X} {a b : C}
       · obtain ⟨x,hx,y,hy,hxy⟩ := tail
         exact ⟨x,Or.inr hx,y,hy,hxy⟩
 
-lemma patches_reach {G : SimpleGraph X} {A B : Set X} (h : A ⊆ B)
+lemma zz29 {G : SimpleGraph X} {A B : Set X} (h : A ⊆ B)
     {x y : A} (p : (G.induce A).Reachable x y) :
     (G.induce B).Reachable ⟨x.val,h x.property⟩ ⟨y.val,h y.property⟩ := by
   exact p.map (⟨Set.inclusion h,fun {a b} ha => ha⟩ : G.induce A →g G.induce B)
@@ -727,7 +727,7 @@ lemma patches_reach {G : SimpleGraph X} {A B : Set X} (h : A ⊆ B)
 /-- A bipartite incidence model whose connector patches meet only their two prescribed
     end patches can be refined to disjoint connected branch sets with a single adjacency
     for each edge. -/
-theorem shrink_connectors [Finite E] (G : SimpleGraph X) (s t : E → V)
+theorem zz50 [Finite E] (G : SimpleGraph X) (s t : E → V)
     (hne : ∀ e, s e ≠ t e) (B : V → Set X) (C : E → Set X)
     (Bfin : ∀ v, (B v).Finite) (Cfin : ∀ e, (C e).Finite)
     (Bne : ∀ v, (B v).Nonempty) (Bconn : ∀ v, (G.induce (B v)).Preconnected)
@@ -744,7 +744,7 @@ theorem shrink_connectors [Finite E] (G : SimpleGraph X) (s t : E → V)
     obtain ⟨y,hy,hyt⟩ := Set.not_disjoint_iff.mp ((touch e (t e)).mpr (Or.inr rfl))
     have hxt := Set.disjoint_left.mp (BB _ _ (hne e)) hxs
     obtain ⟨p⟩ := Cconn e ⟨x,hx⟩ ⟨y,hy⟩
-    obtain ⟨D,hDC,hxD,hdt,hD,htouch⟩ := before_target G p hxt hyt
+    obtain ⟨D,hDC,hxD,hdt,hD,htouch⟩ := zz77 G p hxt hyt
     exact ⟨D,hDC,⟨x,hxD,hxs⟩,hdt,hD,htouch⟩
   choose D sub inter avoid conn bridge using expandBranch
   let R (v : V) := B v ∪ ⋃ e : {e // s e = v}, D e.val
@@ -763,11 +763,11 @@ theorem shrink_connectors [Finite E] (G : SimpleGraph X) (s t : E → V)
     obtain ⟨a,ha⟩ := Bne v
     have reaches (p : R v) : (G.induce (R v)).Reachable ⟨a,Bsub v ha⟩ p := by
       rcases p with ⟨p,hp | hp⟩
-      · exact patches_reach (Bsub v) (Bconn v ⟨a,ha⟩ ⟨p,hp⟩)
+      · exact zz29 (Bsub v) (Bconn v ⟨a,ha⟩ ⟨p,hp⟩)
       · obtain ⟨⟨e,rfl⟩,he⟩ := Set.mem_iUnion.mp hp
         obtain ⟨d,hd,hb⟩ := inter e
-        exact (patches_reach (Bsub _) (Bconn _ ⟨a,ha⟩ ⟨d,hb⟩)).trans
-          (patches_reach (Dsub e) (conn e ⟨d,hd⟩ ⟨p,he⟩))
+        exact (zz29 (Bsub _) (Bconn _ ⟨a,ha⟩ ⟨d,hb⟩)).trans
+          (zz29 (Dsub e) (conn e ⟨d,hd⟩ ⟨p,he⟩))
     exact fun p q => (reaches p).symm.trans (reaches q)
   · intro v w hvw
     apply Set.disjoint_left.mpr
@@ -786,8 +786,8 @@ theorem shrink_connectors [Finite E] (G : SimpleGraph X) (s t : E → V)
     exact ⟨x,Dsub e hx,y,Bsub _ hy,h⟩
 
 /-- An undirected grid adjacency has a canonical horizontal or vertical orientation. -/
-lemma grid_arrow {x y : GridPoint} (h : squareGrid.Adj x y) :
-    (∃ d, gridTail d = x ∧ gridHead d = y) ∨ (∃ d, gridTail d = y ∧ gridHead d = x) := by
+lemma zz71 {x y : zz4} (h : zz2.Adj x y) :
+    (∃ d, zz3 d = x ∧ zz10 d = y) ∨ (∃ d, zz3 d = y ∧ zz10 d = x) := by
   obtain ⟨i,j⟩ := x
   obtain ⟨k,m⟩ := y
   rcases h with ⟨h,hd⟩ | ⟨h,hd⟩
@@ -795,28 +795,28 @@ lemma grid_arrow {x y : GridPoint} (h : squareGrid.Adj x y) :
     subst k
     change |j - m| = 1 at hd
     rcases abs_choice (j-m) with hab | hab
-    · exact Or.inr ⟨.inr (i,j),Prod.ext rfl (by dsimp [gridTail]; omega),rfl⟩
-    · exact Or.inl ⟨.inr (i,m),Prod.ext rfl (by dsimp [gridTail]; omega),rfl⟩
+    · exact Or.inr ⟨.inr (i,j),Prod.ext rfl (by dsimp [zz3]; omega),rfl⟩
+    · exact Or.inl ⟨.inr (i,m),Prod.ext rfl (by dsimp [zz3]; omega),rfl⟩
   · change j = m at h
     subst m
     change |i - k| = 1 at hd
     rcases abs_choice (i-k) with hab | hab
-    · exact Or.inr ⟨.inl (i,j),Prod.ext (by dsimp [gridTail]; omega) rfl,rfl⟩
-    · exact Or.inl ⟨.inl (k,j),Prod.ext (by dsimp [gridTail]; omega) rfl,rfl⟩
+    · exact Or.inr ⟨.inl (i,j),Prod.ext (by dsimp [zz3]; omega) rfl,rfl⟩
+    · exact Or.inl ⟨.inl (k,j),Prod.ext (by dsimp [zz3]; omega) rfl,rfl⟩
 
 /-- Construct the finite grid minor from the branch-set formulation. The orientation of
     each selected bridge follows the canonical orientation of its lattice edge. -/
-theorem grid_branch_bound [DecidableEq V] [Fintype V] [Fintype E] (s t : E → V)
+theorem zz51 [DecidableEq V] [Fintype V] [Fintype E] (s t : E → V)
     (hne : ∀ e, s e ≠ t e) (simple : Function.Injective (fun e => ({s e,t e} : Finset V)))
-    (R : V → Set GridPoint)
-    (Rprop : ∀ v, (R v).Finite ∧ (R v).Nonempty ∧ (squareGrid.induce (R v)).Preconnected)
+    (R : V → Set zz4)
+    (Rprop : ∀ v, (R v).Finite ∧ (R v).Nonempty ∧ (zz2.induce (R v)).Preconnected)
     (Rdis : ∀ v w, v ≠ w → Disjoint (R v) (R w))
-    (bridge : ∀ e, ∃ x ∈ R (s e), ∃ y ∈ R (t e), squareGrid.Adj x y) :
+    (bridge : ∀ e, ∃ x ∈ R (s e), ∃ y ∈ R (t e), zz2.Adj x y) :
     Fintype.card E ≤ 3 * Fintype.card V := by
   classical
   let (v : V) : Fintype (R v) := (Rprop v).1.fintype
   let W := (v : V) × R v
-  let pos (w : W) : GridPoint := w.2.val
+  let pos (w : W) : zz4 := w.2.val
   have posinj : Function.Injective pos := by
     rintro ⟨v,x⟩ ⟨w,y⟩ he
     have hvw : v = w := by
@@ -824,11 +824,11 @@ theorem grid_branch_bound [DecidableEq V] [Fintype V] [Fintype E] (s t : E → V
       exact Set.disjoint_left.mp (Rdis _ _ h) x.property ((show x.val = y.val from he) ▸ y.property)
     subst w
     exact congrArg (Sigma.mk v) (Subtype.ext he)
-  have chooseBridge (e : E) : ∃ (a b : W) (d : GridEdge),
+  have chooseBridge (e : E) : ∃ (a b : W) (d : zz9),
       (a.1 = s e ∧ b.1 = t e ∨ a.1 = t e ∧ b.1 = s e) ∧
-      gridTail d = pos a ∧ gridHead d = pos b := by
+      zz3 d = pos a ∧ zz10 d = pos b := by
     obtain ⟨x,hx,y,hy,hxy⟩ := bridge e
-    rcases grid_arrow hxy with ⟨d,hd1,hd2⟩ | ⟨d,hd1,hd2⟩
+    rcases zz71 hxy with ⟨d,hd1,hd2⟩ | ⟨d,hd1,hd2⟩
     · exact ⟨⟨_,x,hx⟩,⟨_,y,hy⟩,d,Or.inl ⟨rfl,rfl⟩,hd1,hd2⟩
     · exact ⟨⟨_,y,hy⟩,⟨_,x,hx⟩,d,Or.inr ⟨rfl,rfl⟩,hd1,hd2⟩
   choose a b d owners tail head using chooseBridge
@@ -840,24 +840,24 @@ theorem grid_branch_bound [DecidableEq V] [Fintype V] [Fintype E] (s t : E → V
     rcases owners e with ⟨ha,hb⟩ | ⟨ha,hb⟩
     · simpa [ha,hb] using hne e
     · simpa [ha,hb] using (hne e).symm
-  let J := {p : W × W // p.1.1 = p.2.1 ∧ ∃ k, gridTail k = pos p.1 ∧ gridHead k = pos p.2}
+  let J := {p : W × W // p.1.1 = p.2.1 ∧ ∃ k, zz3 k = pos p.1 ∧ zz10 k = pos p.2}
   have hJ (j : J) := j.property.2
   choose d' jt jh using hJ
   let src : E ⊕ J → W := Sum.elim a (fun j => j.val.1)
   let dst : E ⊕ J → W := Sum.elim b (fun j => j.val.2)
-  let key : E ⊕ J → GridEdge := Sum.elim d d'
-  have T (k : E ⊕ J) : gridTail (key k) = pos (src k) := by
+  let key : E ⊕ J → zz9 := Sum.elim d d'
+  have T (k : E ⊕ J) : zz3 (key k) = pos (src k) := by
     rcases k with e | j
     · exact tail e
     · exact jt j
-  have H (k : E ⊕ J) : gridHead (key k) = pos (dst k) := by
+  have H (k : E ⊕ J) : zz10 (key k) = pos (dst k) := by
     rcases k with e | j
     · exact head e
     · exact jh j
   have inj : Function.Injective key := by
     intro k k' he
-    have hs := posinj ((T k).symm.trans ((congrArg gridTail he).trans (T k')))
-    have ht := posinj ((H k).symm.trans ((congrArg gridHead he).trans (H k')))
+    have hs := posinj ((T k).symm.trans ((congrArg zz3 he).trans (T k')))
+    have ht := posinj ((H k).symm.trans ((congrArg zz10 he).trans (H k')))
     rcases k with e | j <;> rcases k' with f | i
     · apply congrArg Sum.inl
       apply simple
@@ -870,17 +870,17 @@ theorem grid_branch_bound [DecidableEq V] [Fintype V] [Fintype E] (s t : E → V
     · exact congrArg Sum.inr (Subtype.ext (Prod.ext hs ht))
   let anchor (v : V) : W := ⟨v, Classical.choose (Rprop v).2.1, Classical.choose_spec (Rprop v).2.1⟩
   let rel (x y : W) := ∃ j : J, src (.inr j) = x ∧ dst (.inr j) = y
-  have step {v : V} {x y : R v} (adj : (squareGrid.induce (R v)).Adj x y) :
+  have step {v : V} {x y : R v} (adj : (zz2.induce (R v)).Adj x y) :
       Relation.EqvGen rel (⟨v,x⟩ : W) ⟨v,y⟩ := by
-    rcases grid_arrow adj with h | h
+    rcases zz71 adj with h | h
     · exact .rel _ _ ⟨⟨(⟨v,x⟩,⟨v,y⟩),rfl,h⟩,rfl,rfl⟩
     · exact .symm _ _ (.rel _ _ ⟨⟨(⟨v,y⟩,⟨v,x⟩),rfl,h⟩,rfl,rfl⟩)
-  have joins {v : V} {x y : R v} (p : (squareGrid.induce (R v)).Walk x y) :
+  have joins {v : V} {x y : R v} (p : (zz2.induce (R v)).Walk x y) :
       Relation.EqvGen rel (⟨v,x⟩ : W) ⟨v,y⟩ := by
     induction p with
     | nil => exact .refl _
     | cons adj _ ih => exact .trans _ _ _ (step adj) ih
-  apply euler_grid_minor src dst pos posinj key inj (funext T) (funext H) Sigma.fst anchor
+  apply zz57 src dst pos posinj key inj (funext T) (funext H) Sigma.fst anchor
     (fun j => j.property.1) _ distinct
   · intro e f he
     exact simple ((pairEq e).symm.trans (he.trans (pairEq f)))
@@ -892,7 +892,7 @@ open scoped EuclideanGeometry
 
 /-- The Euler edge bound directly in terms of disjoint compact connected Euclidean patches
     and disjoint compact connected edge corridors with the prescribed incidence relation. -/
-theorem grid_patch_bound [DecidableEq V] [Fintype V] [Fintype E] (s t : E → V)
+theorem zz58 [DecidableEq V] [Fintype V] [Fintype E] (s t : E → V)
     (hne : ∀ e, s e ≠ t e) (simple : Function.Injective (fun e => ({s e,t e} : Finset V)))
     (B : V → Set ℝ²) (C : E → Set ℝ²)
     (Bprop : ∀ v, (B v).Nonempty ∧ IsCompact (B v) ∧ IsPreconnected (B v))
@@ -901,19 +901,19 @@ theorem grid_patch_bound [DecidableEq V] [Fintype V] [Fintype E] (s t : E → V)
     (touch : ∀ e v, ¬Disjoint (C e) (B v) ↔ s e = v ∨ t e = v) :
     Fintype.card E ≤ 3 * Fintype.card V := by
   let K : V ⊕ E → Set ℝ² := Sum.elim B C
-  obtain ⟨A,info,dis⟩ := plane_grid_realization K
+  obtain ⟨A,info,dis⟩ := zz33 K
     (fun i => by cases i with | inl v => exact (Bprop v).2.1 | inr e => exact (Cprop e).1)
     (fun i => by cases i with | inl v => exact (Bprop v).2.2 | inr e => exact (Cprop e).2)
   have nonempty (v : V) : (A (.inl v)).Nonempty := by
     by_contra! hn
     have hD := (dis (.inl v) (.inl v)).mp (by simp [hn])
     exact (Bprop v).1.ne_empty (disjoint_self.mp hD)
-  obtain ⟨R,hR,hdis,hbridge⟩ := shrink_connectors squareGrid s t hne (A ∘ Sum.inl) (A ∘ Sum.inr)
+  obtain ⟨R,hR,hdis,hbridge⟩ := zz50 zz2 s t hne (A ∘ Sum.inl) (A ∘ Sum.inr)
     (fun v => (info (.inl v)).1) (fun e => (info (.inr e)).1) nonempty
     (fun v => (info (.inl v)).2) (fun e => (info (.inr e)).2)
     (fun v w h => (dis _ _).mpr (BB v w h)) (fun e f h => (dis _ _).mpr (CC e f h))
     (fun e v => (not_congr (dis (.inr e) (.inl v))).trans (touch e v))
-  exact grid_branch_bound s t hne simple R hR hdis hbridge
+  exact zz51 s t hne simple R hR hdis hbridge
 
 end OMA.Grid652
 
@@ -923,35 +923,35 @@ namespace OMA.Grid652
 open Set
 open scoped EuclideanGeometry Classical
 
-private noncomputable def loCut : unitInterval := ⟨1/3, by constructor <;> norm_num⟩
-private noncomputable def hiCut : unitInterval := ⟨2/3, by constructor <;> norm_num⟩
+private noncomputable def zz86 : unitInterval := ⟨1/3, by constructor <;> norm_num⟩
+private noncomputable def zz87 : unitInterval := ⟨2/3, by constructor <;> norm_num⟩
 
-private lemma cuts : (0 : unitInterval) < loCut ∧ loCut < hiCut ∧ hiCut < 1 := by
+private lemma cuts : (0 : unitInterval) < zz86 ∧ zz86 < zz87 ∧ zz87 < 1 := by
   change (0:ℝ) < 1/3 ∧ (1:ℝ)/3 < 2/3 ∧ (2:ℝ)/3 < 1
   norm_num
 
-private structure DrawArc (Q : Finset ℝ²) where
+private structure zz8 (Q : Finset ℝ²) where
   src : Q
   dst : Q
   path : Path (src : ℝ²) (dst : ℝ²)
   inj : Function.Injective path
   vertex : ∀ (v : Q), (v : ℝ²) ∈ range path → v = src ∨ v = dst
 
-private def DrawArc.tip {Q} (d : DrawArc Q) : Bool → Q
+private def zz8.tip {Q} (d : zz8 Q) : Bool → Q
   | false => d.src
   | true => d.dst
 
-private def outerTimes : Bool → Set unitInterval
-  | false => Icc 0 loCut
-  | true => Icc hiCut 1
+private def zz99 : Bool → Set unitInterval
+  | false => Icc 0 zz86
+  | true => Icc zz87 1
 
-private def DrawArc.outer {Q} (d : DrawArc Q) (b : Bool) : Set ℝ² :=
-  d.path '' outerTimes b
+private def zz8.outer {Q} (d : zz8 Q) (b : Bool) : Set ℝ² :=
+  d.path '' zz99 b
 
-private def DrawArc.middle {Q} (d : DrawArc Q) : Set ℝ² :=
-  d.path '' Icc loCut hiCut
+private def zz8.middle {Q} (d : zz8 Q) : Set ℝ² :=
+  d.path '' Icc zz86 zz87
 
-private lemma DrawArc.outer_props {Q} (d : DrawArc Q) (b : Bool) :
+private lemma zz8.outer_props {Q} (d : zz8 Q) (b : Bool) :
     (d.tip b : ℝ²) ∈ d.outer b ∧ IsCompact (d.outer b) ∧ IsPreconnected (d.outer b) := by
   cases b
   · exact ⟨⟨0, ⟨le_rfl, cuts.1.le⟩, d.path.source⟩, isCompact_Icc.image d.path.continuous,
@@ -959,22 +959,22 @@ private lemma DrawArc.outer_props {Q} (d : DrawArc Q) (b : Bool) :
   · exact ⟨⟨1, ⟨cuts.2.2.le, le_rfl⟩, d.path.target⟩, isCompact_Icc.image d.path.continuous,
       isPreconnected_Icc.image _ d.path.continuous.continuousOn⟩
 
-private lemma DrawArc.outer_vertex {Q} (d : DrawArc Q) (b : Bool) (v : Q)
+private lemma zz8.outer_vertex {Q} (d : zz8 Q) (b : Bool) (v : Q)
     (h : (v : ℝ²) ∈ d.outer b) : v = d.tip b := by
   obtain ⟨t, ht, hv⟩ := h
   rcases d.vertex v ⟨t, hv⟩ with hx | hy
   · cases b
     · exact hx
     · have he : t = 0 := d.inj (hv.trans ((congrArg Subtype.val hx).trans d.path.source.symm))
-      have hle : hiCut ≤ 0 := he ▸ ht.1
+      have hle : zz87 ≤ 0 := he ▸ ht.1
       exact ((cuts.1.trans cuts.2.1).not_ge hle).elim
   · cases b
     · have he : t = 1 := d.inj (hv.trans ((congrArg Subtype.val hy).trans d.path.target.symm))
-      have hle : 1 ≤ loCut := he ▸ ht.2
+      have hle : 1 ≤ zz86 := he ▸ ht.2
       exact ((cuts.2.1.trans cuts.2.2).not_ge hle).elim
     · exact hy
 
-private lemma DrawArc.middle_avoids {Q} (d : DrawArc Q) (v : Q) :
+private lemma zz8.middle_avoids {Q} (d : zz8 Q) (v : Q) :
     (v : ℝ²) ∉ d.middle := by
   rintro ⟨t, ht, hv⟩
   rcases d.vertex v ⟨t, hv⟩ with hx | hy
@@ -983,7 +983,7 @@ private lemma DrawArc.middle_avoids {Q} (d : DrawArc Q) (v : Q) :
   · have he : t = 1 := d.inj (hv.trans ((congrArg Subtype.val hy).trans d.path.target.symm))
     exact cuts.2.2.not_ge (he ▸ ht.2)
 
-private lemma DrawArc.side_unique {Q} (d : DrawArc Q) {b c : Bool} {z : ℝ²}
+private lemma zz8.side_unique {Q} (d : zz8 Q) {b c : Bool} {z : ℝ²}
     (hb : z ∈ d.outer b) (hc : z ∈ d.outer c) : b = c := by
   obtain ⟨t, ht, rfl⟩ := hb
   obtain ⟨u, hu, he⟩ := hc
@@ -995,17 +995,17 @@ private lemma DrawArc.side_unique {Q} (d : DrawArc Q) {b c : Bool} {z : ℝ²}
   · exact (cuts.2.1.not_ge (le_trans ht.1 hu.2)).elim
   · rfl
 
-private lemma DrawArc.middle_meets {Q} (d : DrawArc Q) (b : Bool) :
+private lemma zz8.middle_meets {Q} (d : zz8 Q) (b : Bool) :
     (d.middle ∩ d.outer b).Nonempty := by
   cases b
-  · exact ⟨d.path loCut, ⟨loCut, ⟨le_rfl, cuts.2.1.le⟩, rfl⟩,
-      ⟨loCut, ⟨cuts.1.le, le_rfl⟩, rfl⟩⟩
-  · exact ⟨d.path hiCut, ⟨hiCut, ⟨cuts.2.1.le, le_rfl⟩, rfl⟩,
-      ⟨hiCut, ⟨le_rfl, cuts.2.2.le⟩, rfl⟩⟩
+  · exact ⟨d.path zz86, ⟨zz86, ⟨le_rfl, cuts.2.1.le⟩, rfl⟩,
+      ⟨zz86, ⟨cuts.1.le, le_rfl⟩, rfl⟩⟩
+  · exact ⟨d.path zz87, ⟨zz87, ⟨cuts.2.1.le, le_rfl⟩, rfl⟩,
+      ⟨zz87, ⟨le_rfl, cuts.2.2.le⟩, rfl⟩⟩
 
 /-- Each branch set consists of its vertex and the adjacent outer thirds. Each
 connector is a middle third. The compact pieces can then be rasterized jointly. -/
-theorem split_drawing (Q : Finset ℝ²) (S : Finset Q) (E : Finset ℕ)
+theorem zz78 (Q : Finset ℝ²) (S : Finset Q) (E : Finset ℕ)
     (edge : ℕ → Finset Q) (curve : ℕ → Set ℝ²)
     (hd : ∀ i ∈ E, ∃ x y : Q, x ≠ y ∧ edge i = {x,y} ∧
       ∃ γ : Path (x : ℝ²) (y : ℝ²), Function.Injective γ ∧ curve i = range γ ∧
@@ -1019,7 +1019,7 @@ theorem split_drawing (Q : Finset ℝ²) (S : Finset Q) (E : Finset ℕ)
       (∀ e f, e ≠ f → Disjoint (C e) (C f)) ∧
       (∀ e v, ¬ Disjoint (C e) (B v) ↔ v.val ∈ edge e.val) := by
   classical
-  have arcs (e : E) : ∃ d : DrawArc Q, edge e.val = {d.src,d.dst} ∧
+  have arcs (e : E) : ∃ d : zz8 Q, edge e.val = {d.src,d.dst} ∧
       curve e.val = range d.path := by
     obtain ⟨x,y,_,hed,γ,hi,hγ,hv⟩ := hd e e.2
     refine ⟨⟨x,y,γ,hi,fun v h => ?_⟩, hed, hγ⟩
@@ -1090,7 +1090,7 @@ theorem split_drawing (Q : Finset ℝ²) (S : Finset Q) (E : Finset ℕ)
       by_cases h : e = f
       · subst f
         rw [ends, ← ht]
-        cases b <;> simp [DrawArc.tip]
+        cases b <;> simp [zz8.tip]
       · obtain ⟨x,rfl⟩ := crossing h (wholeMiddle he) (wholeOuter hf)
         exact ((d e).middle_avoids x he).elim
     · intro hv
@@ -1128,13 +1128,13 @@ theorem plane_drawing_bound (Q : Finset ℝ²) (S : Finset Q) (E : Finset ℕ)
     apply inj e.2 f.2
     rw [hed e, hed f]
     simpa using congrArg (Finset.image (Subtype.val : S → Q)) h
-  obtain ⟨B,C,hB,hC,hBB,hCC,ht⟩ := split_drawing Q S E edge curve hd cross
+  obtain ⟨B,C,hB,hC,hBB,hCC,ht⟩ := zz78 Q S E edge curve hd cross
   have touch (e : E) (v : S) : ¬ Disjoint (C e) (B v) ↔ s e = v ∨ t e = v := by
     rw [ht, hed e, Finset.mem_insert, Finset.mem_singleton]
     constructor
     · exact fun h => h.imp (fun h => Subtype.ext h.symm) (fun h => Subtype.ext h.symm)
     · exact fun h => h.imp (fun h => congrArg Subtype.val h.symm) (fun h => congrArg Subtype.val h.symm)
-  simpa using grid_patch_bound s t hne simple B C hB hC hBB hCC touch
+  simpa using zz58 s t hne simple B C hB hC hBB hCC touch
 
 end OMA.Grid652
 
@@ -1150,7 +1150,7 @@ namespace OMA.Melchior211
 open Finset
 open scoped EuclideanGeometry Classical
 
-structure LocalCycle (Q : Finset ℝ²) (F : ℝ → ℝ²) (opp : ℝ² → ℝ²) (m : ℕ) where
+structure zz38 (Q : Finset ℝ²) (F : ℝ → ℝ²) (opp : ℝ² → ℝ²) (m : ℕ) where
   edge : Fin (2*m) → Finset Q
   curve : Fin (2*m) → Set ℝ²
   drawn : ∀ i, ∃ x y : Q, x ≠ y ∧ edge i = {x,y} ∧
@@ -1161,91 +1161,91 @@ structure LocalCycle (Q : Finset ℝ²) (F : ℝ → ℝ²) (opp : ℝ² → ℝ
   uniqueOutside : ∀ i j z, z ∉ Q → z ∈ curve i → z ∈ curve j → i=j
   notOpposite : ∀ i x y, x ∈ edge i → y ∈ edge i → x ≠ y → y.val ≠ opp x.val
 
-private def remIndex {m : ℕ} (hm : 2 ≤ m) (i : ℤ) : Fin m :=
+private def zz7 {m : ℕ} (hm : 2 ≤ m) (i : ℤ) : Fin m :=
   ⟨(i % m).toNat, by
     have := Int.emod_nonneg i (show (m : ℤ) ≠ 0 by omega)
     have := Int.emod_lt_of_pos i (show (0 : ℤ) < m by omega)
     omega⟩
 
-private theorem rem_val {m : ℕ} (hm : 2 ≤ m) (i : ℤ) :
-    ((remIndex hm i).val : ℤ) = i%m :=
+private theorem zz94 {m : ℕ} (hm : 2 ≤ m) (i : ℤ) :
+    ((zz7 hm i).val : ℤ) = i%m :=
   Int.toNat_of_nonneg (Int.emod_nonneg i (by omega))
 
-private noncomputable def liftAngle {m : ℕ} (hm : 2 ≤ m) (θ : Fin m ↪o ℝ) (i : ℤ) : ℝ :=
-  θ (remIndex hm i) + ((i / (m : ℤ) : ℤ) : ℝ) * Real.pi
+private noncomputable def zz11 {m : ℕ} (hm : 2 ≤ m) (θ : Fin m ↪o ℝ) (i : ℤ) : ℝ :=
+  θ (zz7 hm i) + ((i / (m : ℤ) : ℤ) : ℝ) * Real.pi
 
-private theorem lift_base {m : ℕ} (hm : 2 ≤ m) (θ : Fin m ↪o ℝ) (j : Fin m) :
-    liftAngle hm θ j.val = θ j := by
+private theorem zz88 {m : ℕ} (hm : 2 ≤ m) (θ : Fin m ↪o ℝ) (j : Fin m) :
+    zz11 hm θ j.val = θ j := by
   have hj : (j.val : ℤ) < m := by exact_mod_cast j.isLt
   have h0 : (0 : ℤ) ≤ j.val := by positivity
-  have hr : remIndex hm (j.val : ℤ) = j := by
+  have hr : zz7 hm (j.val : ℤ) = j := by
     apply Fin.ext
-    exact_mod_cast (rem_val hm j.val).trans (Int.emod_eq_of_lt h0 hj)
-  simp [liftAngle,hr,Int.ediv_eq_zero_of_lt h0 hj]
+    exact_mod_cast (zz94 hm j.val).trans (Int.emod_eq_of_lt h0 hj)
+  simp [zz11,hr,Int.ediv_eq_zero_of_lt h0 hj]
 
-private theorem lift_shift {m : ℕ} (hm : 2 ≤ m) (θ : Fin m ↪o ℝ) (i k : ℤ) :
-    liftAngle hm θ (i+k*m) = liftAngle hm θ i + (k : ℝ)*Real.pi := by
+private theorem zz52 {m : ℕ} (hm : 2 ≤ m) (θ : Fin m ↪o ℝ) (i k : ℤ) :
+    zz11 hm θ (i+k*m) = zz11 hm θ i + (k : ℝ)*Real.pi := by
   have hne : (m : ℤ) ≠ 0 := by omega
-  have hr : remIndex hm (i+k*m) = remIndex hm i := by
+  have hr : zz7 hm (i+k*m) = zz7 hm i := by
     apply Fin.ext
-    simp [remIndex]
-  simp only [liftAngle, hr, Int.add_mul_ediv_right _ _ hne, Int.cast_add]
+    simp [zz7]
+  simp only [zz11, hr, Int.add_mul_ediv_right _ _ hne, Int.cast_add]
   ring
 
-private theorem lift_mono {m : ℕ} (hm : 2 ≤ m) (θ : Fin m ↪o ℝ)
-    (hθ : ∀ i, θ i ∈ Set.Ico 0 Real.pi) : StrictMono (liftAngle hm θ) := by
+private theorem zz104 {m : ℕ} (hm : 2 ≤ m) (θ : Fin m ↪o ℝ)
+    (hθ : ∀ i, θ i ∈ Set.Ico 0 Real.pi) : StrictMono (zz11 hm θ) := by
   intro i j hij
   have hq := Int.ediv_le_ediv (show 0 < (m : ℤ) by omega) hij.le
   rcases hq.lt_or_eq with hlt | heq
   · have hr : ((i/(m:ℤ) : ℤ) : ℝ) + 1 ≤ ((j/(m:ℤ) : ℤ) : ℝ) := by
       exact_mod_cast (show i/(m:ℤ)+1 ≤ j/m by omega)
     have hmul := mul_le_mul_of_nonneg_right hr Real.pi_pos.le
-    have hi := (hθ (remIndex hm i)).2
-    have hj := (hθ (remIndex hm j)).1
-    unfold liftAngle; linarith
+    have hi := (hθ (zz7 hm i)).2
+    have hj := (hθ (zz7 hm j)).1
+    unfold zz11; linarith
   · have h1 := Int.emod_add_mul_ediv i (m:ℤ)
     have h2 := Int.emod_add_mul_ediv j (m:ℤ)
     rw [heq] at h1
-    have hrem : remIndex hm i < remIndex hm j := by
-      have hi := rem_val hm i
-      have hj := rem_val hm j
-      change (remIndex hm i).val < (remIndex hm j).val
+    have hrem : zz7 hm i < zz7 hm j := by
+      have hi := zz94 hm i
+      have hj := zz94 hm j
+      change (zz7 hm i).val < (zz7 hm j).val
       omega
-    simpa [liftAngle,heq] using θ.strictMono hrem
+    simpa [zz11,heq] using θ.strictMono hrem
 
-private theorem classified {Q : Finset ℝ²} {F : ℝ → ℝ²} {m : ℕ} (hm : 2 ≤ m)
+private theorem zz100 {Q : Finset ℝ²} {F : ℝ → ℝ²} {m : ℕ} (hm : 2 ≤ m)
     (θ : Fin m ↪o ℝ)
     (period : ∀ s t, F s = F t ↔ ∃ k : ℤ, s = t + (k : ℝ)*(2*Real.pi))
     (covers : ∀ t, F t ∈ Q ↔ ∃ j, F t = F (θ j) ∨ F t = F (θ j+Real.pi)) (t : ℝ) :
-    F t ∈ Q ↔ ∃ j : ℤ, t = liftAngle hm θ j := by
+    F t ∈ Q ↔ ∃ j : ℤ, t = zz11 hm θ j := by
   constructor
   · intro h
     obtain ⟨j,h|h⟩ := (covers t).mp h
     · obtain ⟨k,hk⟩ := (period _ _).mp h
       refine ⟨(j.val:ℤ)+(2*k)*(m:ℤ),?_⟩
-      rw [lift_shift, lift_base,hk]; push_cast; ring
+      rw [zz52, zz88,hk]; push_cast; ring
     · obtain ⟨k,hk⟩ := (period _ _).mp h
       refine ⟨(j.val:ℤ)+(2*k+1)*(m:ℤ),?_⟩
-      rw [lift_shift, lift_base,hk]; push_cast; ring
+      rw [zz52, zz88,hk]; push_cast; ring
   · rintro ⟨j,rfl⟩
     apply (covers _).mpr
-    refine ⟨remIndex hm j,?_⟩
+    refine ⟨zz7 hm j,?_⟩
     set q := j/(m:ℤ)
     rcases Int.emod_two_eq_zero_or_one q with h|h
     · left
       apply (period _ _).mpr
       refine ⟨q/2,?_⟩
       have he : q = 2*(q/2) := by omega
-      change θ (remIndex hm j) + (q:ℝ)*Real.pi = _
+      change θ (zz7 hm j) + (q:ℝ)*Real.pi = _
       nth_rw 1 [he]; push_cast; ring
     · right
       apply (period _ _).mpr
       refine ⟨q/2,?_⟩
       have he : q = 2*(q/2)+1 := by omega
-      change θ (remIndex hm j) + (q:ℝ)*Real.pi = _
+      change θ (zz7 hm j) + (q:ℝ)*Real.pi = _
       nth_rw 1 [he]; push_cast; ring
 
-private theorem period_small {F : ℝ → ℝ²}
+private theorem zz35 {F : ℝ → ℝ²}
     (period : ∀ s t, F s = F t ↔ ∃ k : ℤ, s = t + (k : ℝ)*(2*Real.pi))
     {s t : ℝ} (hl : t-2*Real.pi < s) (hr : s < t+2*Real.pi) (he : F s = F t) : s=t := by
   obtain ⟨k,hk⟩ := (period _ _).mp he
@@ -1256,20 +1256,20 @@ private theorem period_small {F : ℝ → ℝ²}
   · have hpos : (1:ℝ) ≤ k := by exact_mod_cast (show 1 ≤ k by omega)
     nlinarith [mul_le_mul_of_nonneg_right hpos Real.pi_pos.le]
 
-/-- Sort the half-circle angles periodically on the integer line. Consecutive
-angles there give a cycle of 2m arcs after identifying full periods. -/
-noncomputable def cycle (Q : Finset ℝ²) (F : ℝ → ℝ²) (opp : ℝ² → ℝ²) (m : ℕ)
+/-- Sort the half-circle zz110 periodically on the integer line. Consecutive
+zz110 there give a zz119 of 2m arcs after identifying full periods. -/
+noncomputable def zz119 (Q : Finset ℝ²) (F : ℝ → ℝ²) (opp : ℝ² → ℝ²) (m : ℕ)
     (hm : 2 ≤ m) (θ : Fin m ↪o ℝ) (hθ : ∀ i, θ i ∈ Set.Ico 0 Real.pi)
     (cont : Continuous F)
     (period : ∀ s t, F s = F t ↔ ∃ k : ℤ, s = t + (k : ℝ)*(2*Real.pi))
     (flip : ∀ t, F (t+Real.pi) = opp (F t))
     (covers : ∀ t, F t ∈ Q ↔ ∃ i, F t = F (θ i) ∨ F t = F (θ i+Real.pi)) :
-    LocalCycle Q F opp m := by
+    zz38 Q F opp m := by
   classical
-  let L := liftAngle hm θ
-  have mono : StrictMono L := lift_mono hm θ hθ
-  have hshift (i k : ℤ) : L (i+k*m) = L i + (k : ℝ)*Real.pi := lift_shift hm θ i k
-  have hclass (t : ℝ) : F t ∈ Q ↔ ∃ i : ℤ, t=L i := classified hm θ period covers t
+  let L := zz11 hm θ
+  have mono : StrictMono L := zz104 hm θ hθ
+  have hshift (i k : ℤ) : L (i+k*m) = L i + (k : ℝ)*Real.pi := zz52 hm θ i k
+  have hclass (t : ℝ) : F t ∈ Q ↔ ∃ i : ℤ, t=L i := zz100 hm θ period covers t
   let v (i : ℤ) : Q := ⟨F (L i), (hclass _).mpr ⟨i,rfl⟩⟩
   have gap (i : ℤ) : L i < L (i+1) ∧ L (i+1) < L i + Real.pi := by
     refine ⟨mono (by omega),?_⟩
@@ -1282,7 +1282,7 @@ noncomputable def cycle (Q : Finset ℝ²) (F : ℝ → ℝ²) (opp : ℝ² → 
     have ht := mono hr
     rw [hshift] at hs ht
     push_cast at hs ht
-    exact mono.injective (period_small period (by linarith) (by linarith) (congrArg Subtype.val he))
+    exact mono.injective (zz35 period (by linarith) (by linarith) (congrArg Subtype.val he))
   let idx (i : Fin (2*m)) : ℤ := i.val
   have idxrange (i : Fin (2*m)) : 0 ≤ idx i ∧ idx i < 2*(m:ℤ) := by
     dsimp [idx]; exact ⟨by positivity, by exact_mod_cast i.isLt⟩
@@ -1328,7 +1328,7 @@ noncomputable def cycle (Q : Finset ℝ²) (F : ℝ → ℝ²) (opp : ℝ² → 
       apply Path.segment_injective_of_ne hg.1.ne
       have hu := hpath u
       have hw := hpath w
-      exact period_small period (by linarith [hu.1,hw.2,Real.pi_pos])
+      exact zz35 period (by linarith [hu.1,hw.2,Real.pi_pos])
         (by linarith [hu.2,hw.1,Real.pi_pos]) he
     · change F '' Set.Icc (L n) (L (n+1)) = Set.range (F ∘ Path.segment (L n) (L (n+1)))
       rw [Set.range_comp,Path.range_segment,segment_eq_Icc hg.1.le]
@@ -1380,7 +1380,7 @@ noncomputable def cycle (Q : Finset ℝ²) (F : ℝ → ℝ²) (opp : ℝ² → 
     have hg := gap (idx i)
     have helper {s t : ℝ} (hl : t-Real.pi < s) (hr : s < t+Real.pi) : F s ≠ opp (F t) := by
       intro eh
-      have h := period_small period (t:=t+Real.pi) (s:=s) (by linarith) (by linarith [Real.pi_pos])
+      have h := zz35 period (t:=t+Real.pi) (s:=s) (by linarith) (by linarith [Real.pi_pos])
         (eh.trans (flip t).symm)
       linarith
     simp only [edge,mem_insert,mem_singleton] at hx hy
@@ -1396,116 +1396,116 @@ end OMA.Melchior211
 
 /- An affine picture of the double cover of projective line duality.
 On the ray with unit normal (cos t,sin t), the circle associated to p has
-positive radius h+√(h²+1), where h is the signed projection of p. -/
+positive zz5 h+√(h²+1), where h is the signed projection of p. -/
 namespace OMA.Melchior211
 open Real Set Finset EuclideanGeometry Erdos211
 open scoped Classical EuclideanGeometry
 
 noncomputable def proj (t : ℝ) (p : ℝ²) : ℝ := p 0 * cos t + p 1 * sin t
 
-private noncomputable def radius (h : ℝ) := h+√(h^2+1)
+private noncomputable def zz5 (h : ℝ) := h+√(h^2+1)
 
-private lemma rad_pos (h : ℝ) : 0 < radius h := by
+private lemma zz53 (h : ℝ) : 0 < zz5 h := by
   have hh := Real.sq_sqrt (show 0 ≤ h^2+1 by positivity)
   have ht := Real.sqrt_nonneg (h^2+1)
-  dsimp [radius]
+  dsimp [zz5]
   nlinarith
 
-private lemma rad_quad (h : ℝ) : (radius h)^2 - 2*h*radius h = 1 := by
-  dsimp [radius]
+private lemma zz98 (h : ℝ) : (zz5 h)^2 - 2*h*zz5 h = 1 := by
+  dsimp [zz5]
   nlinarith only [Real.sq_sqrt (show 0≤h^2+1 by positivity)]
 
-private lemma rad_inj : Function.Injective radius := by
+private lemma zz116 : Function.Injective zz5 := by
   intro x y h
-  have hx := rad_quad x
+  have hx := zz98 x
   rw [h] at hx
-  have h0 : (x-y)*radius y = 0 := by linarith [rad_quad y]
-  exact sub_eq_zero.mp ((mul_eq_zero.mp h0).resolve_right (rad_pos y).ne')
+  have h0 : (x-y)*zz5 y = 0 := by linarith [zz98 y]
+  exact sub_eq_zero.mp ((mul_eq_zero.mp h0).resolve_right (zz53 y).ne')
 
-private lemma rad_neg (h : ℝ) : radius (-h)*radius h = 1 := by
-  simp only [radius,neg_sq]
+private lemma zz117 (h : ℝ) : zz5 (-h)*zz5 h = 1 := by
+  simp only [zz5,neg_sq]
   nlinarith only [Real.sq_sqrt (show 0≤h^2+1 by positivity)]
 
 noncomputable def ray (p : ℝ²) (t : ℝ) : ℝ² :=
-  !₂[radius (proj t p)*cos t, radius (proj t p)*sin t]
+  !₂[zz5 (proj t p)*cos t, zz5 (proj t p)*sin t]
 
-private def normSq (z : ℝ²) : ℝ := z 0^2 + z 1^2
+private def zz89 (z : ℝ²) : ℝ := z 0^2 + z 1^2
 
-noncomputable def opp (z : ℝ²) : ℝ² := (-(normSq z)⁻¹) • z
+noncomputable def opp (z : ℝ²) : ℝ² := (-(zz89 z)⁻¹) • z
 
-lemma ray_continuous (p : ℝ²) : Continuous (ray p) := by
+lemma zz68 (p : ℝ²) : Continuous (ray p) := by
   apply (PiLp.continuous_toLp 2 _).comp
   apply continuous_pi
   intro i
-  fin_cases i <;> change Continuous (fun t : ℝ => radius (proj t p)*_) <;>
-    unfold radius proj <;> fun_prop
+  fin_cases i <;> change Continuous (fun t : ℝ => zz5 (proj t p)*_) <;>
+    unfold zz5 proj <;> fun_prop
 
-private lemma ray_sq (p : ℝ²) (t : ℝ) : normSq (ray p t) = radius (proj t p)^2 := by
+private lemma zz105 (p : ℝ²) (t : ℝ) : zz89 (ray p t) = zz5 (proj t p)^2 := by
   change (_ * cos t)^2 + (_ * sin t)^2 = _
-  linear_combination (radius (proj t p))^2 * Real.sin_sq_add_cos_sq t
+  linear_combination (zz5 (proj t p))^2 * Real.sin_sq_add_cos_sq t
 
-private lemma ray_components {p q : ℝ²} {s t : ℝ} (h : ray p s = ray q t) :
+private lemma zz23 {p q : ℝ²} {s t : ℝ} (h : ray p s = ray q t) :
     cos s = cos t ∧ sin s = sin t ∧ proj s p = proj t q := by
-  have hsq := congrArg normSq h
-  simp only [ray_sq] at hsq
-  have hrs : radius (proj s p) = radius (proj t q) := by
-    nlinarith only [hsq, rad_pos (proj s p), rad_pos (proj t q)]
+  have hsq := congrArg zz89 h
+  simp only [zz105] at hsq
+  have hrs : zz5 (proj s p) = zz5 (proj t q) := by
+    nlinarith only [hsq, zz53 (proj s p), zz53 (proj t q)]
   have h₀ := congrArg (fun z : ℝ² => z 0) h
   have h₁ := congrArg (fun z : ℝ² => z 1) h
-  change radius (proj s p)*cos s = radius (proj t q)*cos t at h₀
-  change radius (proj s p)*sin s = radius (proj t q)*sin t at h₁
+  change zz5 (proj s p)*cos s = zz5 (proj t q)*cos t at h₀
+  change zz5 (proj s p)*sin s = zz5 (proj t q)*sin t at h₁
   rw [hrs] at h₀ h₁
-  exact ⟨mul_left_cancel₀ (rad_pos _).ne' h₀,mul_left_cancel₀ (rad_pos _).ne' h₁,rad_inj hrs⟩
+  exact ⟨mul_left_cancel₀ (zz53 _).ne' h₀,mul_left_cancel₀ (zz53 _).ne' h₁,zz116 hrs⟩
 
-lemma ray_period (p : ℝ²) (s t : ℝ) :
+lemma zz72 (p : ℝ²) (s t : ℝ) :
     ray p s = ray p t ↔ ∃ k : ℤ, s = t + k*(2*π) := by
   constructor
   · intro h
-    obtain ⟨hc,hs,-⟩ := ray_components h
+    obtain ⟨hc,hs,-⟩ := zz23 h
     have he : cos (s-t)=1 := by rw [Real.cos_sub,hc,hs]; nlinarith only [Real.sin_sq_add_cos_sq t]
     obtain ⟨k,hk⟩ := (Real.cos_eq_one_iff _).mp he
     exact ⟨k,by linarith⟩
   · rintro ⟨k,rfl⟩
     simp only [ray,proj,Real.cos_add_int_mul_two_pi,Real.sin_add_int_mul_two_pi]
 
-lemma ray_opp (p : ℝ²) (t : ℝ) : ray p (t+π) = opp (ray p t) := by
+lemma zz95 (p : ℝ²) (t : ℝ) : ray p (t+π) = opp (ray p t) := by
   have ht : proj (t+π) p = -proj t p := by simp [proj,Real.cos_add_pi,Real.sin_add_pi]; ring
-  have rr := rad_neg (proj t p)
-  have r0 := (rad_pos (proj t p)).ne'
+  have rr := zz117 (proj t p)
+  have r0 := (zz53 (proj t p)).ne'
   ext i
   fin_cases i
-  · change radius (proj (t+π) p)*cos (t+π)= -(normSq (ray p t))⁻¹*(radius (proj t p)*cos t)
-    rw [ray_sq,ht,Real.cos_add_pi]
+  · change zz5 (proj (t+π) p)*cos (t+π)= -(zz89 (ray p t))⁻¹*(zz5 (proj t p)*cos t)
+    rw [zz105,ht,Real.cos_add_pi]
     field_simp [r0]
     linear_combination -(cos t)*rr
-  · change radius (proj (t+π) p)*sin (t+π)= -(normSq (ray p t))⁻¹*(radius (proj t p)*sin t)
-    rw [ray_sq,ht,Real.sin_add_pi]
+  · change zz5 (proj (t+π) p)*sin (t+π)= -(zz89 (ray p t))⁻¹*(zz5 (proj t p)*sin t)
+    rw [zz105,ht,Real.sin_add_pi]
     field_simp [r0]
     linear_combination -(sin t)*rr
 
-private noncomputable def tangent (t : ℝ) : ℝ² := !₂[-sin t,cos t]
+private noncomputable def zz30 (t : ℝ) : ℝ² := !₂[-sin t,cos t]
 
-private noncomputable def lineAt (p : ℝ²) (t : ℝ) := line[ℝ,p,p+tangent t]
+private noncomputable def zz36 (p : ℝ²) (t : ℝ) := line[ℝ,p,p+zz30 t]
 
-private lemma lineAt_is (p : ℝ²) (t : ℝ) : IsLine (lineAt p t) := by
-  apply isLine_pair
+private lemma zz90 (p : ℝ²) (t : ℝ) : IsLine (zz36 p t) := by
+  apply zz41
   intro h
-  have ht : tangent t = 0 := add_left_cancel (show p+tangent t=p+0 by simpa using h.symm)
+  have ht : zz30 t = 0 := add_left_cancel (show p+zz30 t=p+0 by simpa using h.symm)
   have h₀ := congrArg (fun z : ℝ² => z 0) ht
   have h₁ := congrArg (fun z : ℝ² => z 1) ht
   change -sin t = 0 at h₀
   change cos t = 0 at h₁
   nlinarith only [Real.sin_sq_add_cos_sq t,h₀,h₁]
 
-private lemma lineAt_mem {p q : ℝ²} {t : ℝ} : q ∈ lineAt p t ↔ proj t q = proj t p := by
+private lemma zz12 {p q : ℝ²} {t : ℝ} : q ∈ zz36 p t ↔ proj t q = proj t p := by
   have evaluate (a : ℝ) :
-      (AffineMap.lineMap p (p+tangent t) a) 0 = p 0-a*sin t ∧
-      (AffineMap.lineMap p (p+tangent t) a) 1 = p 1+a*cos t := by
+      (AffineMap.lineMap p (p+zz30 t) a) 0 = p 0-a*sin t ∧
+      (AffineMap.lineMap p (p+zz30 t) a) 1 = p 1+a*cos t := by
     rw [AffineMap.lineMap_apply_module']
     constructor
     · change a*((p 0+ -sin t)-p 0)+p 0=_; ring
     · change a*((p 1+cos t)-p 1)+p 1=_; ring
-  rw [lineAt,mem_affineSpan_pair_iff_exists_lineMap_eq]
+  rw [zz36,mem_affineSpan_pair_iff_exists_lineMap_eq]
   constructor
   · rintro ⟨a,rfl⟩
     simp only [proj,(evaluate a).1,(evaluate a).2]
@@ -1516,16 +1516,16 @@ private lemma lineAt_mem {p q : ℝ²} {t : ℝ} : q ∈ lineAt p t ↔ proj t q
     dsimp [proj] at h
     ext i
     fin_cases i
-    · change (AffineMap.lineMap p (p+tangent t) a) 0=q 0
+    · change (AffineMap.lineMap p (p+zz30 t) a) 0=q 0
       rw [(evaluate a).1]
       dsimp [a]
       linear_combination (q 0-p 0)*(Real.sin_sq_add_cos_sq t) - cos t*h
-    · change (AffineMap.lineMap p (p+tangent t) a) 1=q 1
+    · change (AffineMap.lineMap p (p+zz30 t) a) 1=q 1
       rw [(evaluate a).2]
       dsimp [a]
       linear_combination (q 1-p 1)*(Real.sin_sq_add_cos_sq t) - sin t*h
 
-private lemma half_normal (p q : ℝ²) : ∃ t ∈ Ico 0 π, proj t p = proj t q := by
+private lemma zz96 (p q : ℝ²) : ∃ t ∈ Ico 0 π, proj t p = proj t q := by
   let g (t : ℝ) := proj t p - proj t q
   have hc : Continuous g := by dsimp [g,proj]; fun_prop
   have he : g π = -g 0 := by simp [g,proj]; ring
@@ -1538,24 +1538,24 @@ private lemma half_normal (p q : ℝ²) : ∃ t ∈ Ico 0 π, proj t p = proj t 
   · exact ⟨0,⟨le_rfl,pi_pos⟩,sub_eq_zero.mp (show g 0=0 by rw [e,he] at hg; linarith)⟩
   · exact ⟨t,⟨ht.1,e⟩,sub_eq_zero.mp hg⟩
 
-private lemma proj_flip (t : ℝ) (p : ℝ²) : proj (t+π) p = -proj t p := by
+private lemma zz106 (t : ℝ) (p : ℝ²) : proj (t+π) p = -proj t p := by
   simp [proj,Real.sin_add_pi,Real.cos_add_pi]; ring
 
-private lemma ray_on {p q : ℝ²} {t : ℝ} :
+private lemma zz107 {p q : ℝ²} {t : ℝ} :
     ray p t ∈ Set.range (ray q) ↔ proj t p = proj t q := by
   constructor
   · rintro ⟨u,hu⟩
-    obtain ⟨hc,hs,h⟩ := ray_components hu
+    obtain ⟨hc,hs,h⟩ := zz23 hu
     unfold proj at h ⊢
     rw [hc,hs] at h
     exact h.symm
   · intro h
     exact ⟨t,by simp only [ray,h]⟩
 
-private lemma two_rays {p : ℝ²} {s t : ℝ} (h : lineAt p s = lineAt p t) :
+private lemma zz113 {p : ℝ²} {s t : ℝ} (h : zz36 p s = zz36 p t) :
     ray p s = ray p t ∨ ray p s = ray p (t+π) := by
-  have hv : p+tangent t ∈ lineAt p s := h.symm ▸ right_mem_affineSpan_pair ℝ p (p+tangent t)
-  have he := lineAt_mem.mp hv
+  have hv : p+zz30 t ∈ zz36 p s := h.symm ▸ right_mem_affineSpan_pair ℝ p (p+zz30 t)
+  have he := zz12.mp hv
   change (p 0+ -sin t)*cos s + (p 1+cos t)*sin s = _ at he
   have hz : sin (s-t) = 0 := by rw [Real.sin_sub]; dsimp [proj] at he; linarith
   have hsq := Real.sin_sq_add_cos_sq (s-t)
@@ -1582,138 +1582,138 @@ private structure Axis (l : AffineSubspace ℝ ℝ²) where
   base : ℝ²
   time : ℝ
   half : time ∈ Ico 0 π
-  spec : l = lineAt base time
+  spec : l = zz36 base time
 
-private noncomputable def axis {A : Finset ℝ²} (l : determinedLines A) : Axis l.val := by
+private noncomputable def axis {A : Finset ℝ²} (l : zz1 A) : Axis l.val := by
   apply Classical.choice
-  obtain ⟨p,_,q,_,hne,he⟩ := mem_determinedLines.mp l.property
-  obtain ⟨t,ht,hd⟩ := half_normal p q
+  obtain ⟨p,_,q,_,hne,he⟩ := zz6.mp l.property
+  obtain ⟨t,ht,hd⟩ := zz96 p q
   refine ⟨⟨p,t,ht, he ▸ ?_⟩⟩
-  exact line_pair_eq (lineAt_is p t) (lineAt_mem.mpr rfl) (lineAt_mem.mpr hd.symm) hne
+  exact zz54 (zz90 p t) (zz12.mpr rfl) (zz12.mpr hd.symm) hne
 
-private abbrev Lifts (A : Finset ℝ²) := (determinedLines A) × Bool
+private abbrev zz118 (A : Finset ℝ²) := (zz1 A) × Bool
 
-private noncomputable def node {A : Finset ℝ²} (w : Lifts A) : ℝ² :=
+private noncomputable def node {A : Finset ℝ²} (w : zz118 A) : ℝ² :=
   ray (axis w.1).base ((axis w.1).time + if w.2 then π else 0)
 
-private lemma node_on {A : Finset ℝ²} (l : determinedLines A) (b : Bool) (p : ℝ²) :
+private lemma zz79 {A : Finset ℝ²} (l : zz1 A) (b : Bool) (p : ℝ²) :
     node (l,b) ∈ Set.range (ray p) ↔ p ∈ l.val := by
-  cases b <;> simp only [node,Bool.false_eq_true,↓reduceIte,add_zero, ray_on,
-    (axis l).spec,lineAt_mem,proj_flip,neg_inj,eq_comm]
+  cases b <;> simp only [node,Bool.false_eq_true,↓reduceIte,add_zero, zz107,
+    (axis l).spec,zz12,zz106,neg_inj,eq_comm]
 
-private lemma node_at {A : Finset ℝ²} {l : determinedLines A} {p : ℝ²} (hp : p ∈ l.val) (b : Bool) :
+private lemma zz64 {A : Finset ℝ²} {l : zz1 A} {p : ℝ²} (hp : p ∈ l.val) (b : Bool) :
     node (l,b) = ray p ((axis l).time + if b then π else 0) := by
-  have he := ray_on.mp ((node_on l b p).mpr hp)
+  have he := zz107.mp ((zz79 l b p).mpr hp)
   change ray _ _ = _
   simp only [ray,he]
 
-private lemma plane_eq {A : Finset ℝ²} {l : determinedLines A} {p : ℝ²} (hp : p ∈ l.val) :
-    lineAt p (axis l).time = l.val := by
+private lemma zz80 {A : Finset ℝ²} {l : zz1 A} {p : ℝ²} (hp : p ∈ l.val) :
+    zz36 p (axis l).time = l.val := by
   rw [(axis l).spec] at hp
   apply Eq.trans _ (axis l).spec.symm
   ext q
-  simp only [lineAt_mem, lineAt_mem.mp hp]
+  simp only [zz12, zz12.mp hp]
 
-private lemma node_inj {A : Finset ℝ²} : Function.Injective (@node A) := by
+private lemma zz114 {A : Finset ℝ²} : Function.Injective (@node A) := by
   rintro ⟨l,b⟩ ⟨m,c⟩ h
   have lineEq : l=m := by
     apply Subtype.ext
     ext p
-    rw [← node_on l b p, ← node_on m c p, h]
+    rw [← zz79 l b p, ← zz79 m c p, h]
   subst m
   congr 1
   by_contra hbc
-  have coords := ray_components h
+  have zz70 := zz23 h
   cases b <;> cases c <;> simp_all only [Bool.false_eq_true, ↓reduceIte,add_zero,
     Real.sin_add_pi,Real.cos_add_pi, not_true_eq_false]
-  all_goals nlinarith only [coords.1,coords.2.1, Real.sin_sq_add_cos_sq (axis l).time]
+  all_goals nlinarith only [zz70.1,zz70.2.1, Real.sin_sq_add_cos_sq (axis l).time]
 
-private lemma node_swap {A : Finset ℝ²} (l : determinedLines A) (b : Bool) :
+private lemma zz108 {A : Finset ℝ²} (l : zz1 A) (b : Bool) :
     node (l,!b) = opp (node (l,b)) := by
   cases b
-  · simpa [node] using ray_opp (axis l).base (axis l).time
-  · simp only [node,Bool.not_true,Bool.false_eq_true,↓reduceIte,add_zero,← ray_opp]
-    apply (ray_period _ _ _).mpr
+  · simpa [node] using zz95 (axis l).base (axis l).time
+  · simp only [node,Bool.not_true,Bool.false_eq_true,↓reduceIte,add_zero,← zz95]
+    apply (zz72 _ _ _).mpr
     exact ⟨-1,by push_cast; ring⟩
 
-private lemma classify {A : Finset ℝ²} {p q : A} (hne : p≠q) {z : ℝ²}
+private lemma zz81 {A : Finset ℝ²} {p q : A} (hne : p≠q) {z : ℝ²}
     (hp : z ∈ Set.range (ray p.val)) (hq : z ∈ Set.range (ray q.val)) :
-    ∃ l : determinedLines A, l.val = line[ℝ,p.val,q.val] ∧ ∃ b, z=node (l,b) := by
-  let l : determinedLines A := ⟨line[ℝ,p.val,q.val],
-    mem_determinedLines.mpr ⟨_,p.property,_,q.property,fun h => hne (Subtype.ext h),rfl⟩⟩
+    ∃ l : zz1 A, l.val = line[ℝ,p.val,q.val] ∧ ∃ b, z=node (l,b) := by
+  let l : zz1 A := ⟨line[ℝ,p.val,q.val],
+    zz6.mpr ⟨_,p.property,_,q.property,fun h => hne (Subtype.ext h),rfl⟩⟩
   have hl : p.val ∈ l.val := left_mem_affineSpan_pair _ _ _
   obtain ⟨t,rfl⟩ := hp
-  have hq' : q.val ∈ lineAt p.val t := lineAt_mem.mpr (ray_on.mp hq).symm
-  have hatt : l.val = lineAt p.val t := line_pair_eq (lineAt_is _ _)
-    (lineAt_mem.mpr rfl) hq' (fun h => hne (Subtype.ext h))
+  have hq' : q.val ∈ zz36 p.val t := zz12.mpr (zz107.mp hq).symm
+  have hatt : l.val = zz36 p.val t := zz54 (zz90 _ _)
+    (zz12.mpr rfl) hq' (fun h => hne (Subtype.ext h))
   refine ⟨l,rfl,?_⟩
-  rcases two_rays (hatt.symm.trans (plane_eq hl).symm) with h | h
+  rcases zz113 (hatt.symm.trans (zz80 hl).symm) with h | h
   · refine ⟨false,?_⟩
-    simpa only [node_at hl,Bool.false_eq_true,↓reduceIte,add_zero] using h
+    simpa only [zz64 hl,Bool.false_eq_true,↓reduceIte,add_zero] using h
   · refine ⟨true,?_⟩
-    simpa only [node_at hl,↓reduceIte] using h
+    simpa only [zz64 hl,↓reduceIte] using h
 
-private noncomputable def vertices (A : Finset ℝ²) : Finset ℝ² := univ.image (@node A)
+private noncomputable def zz21 (A : Finset ℝ²) : Finset ℝ² := univ.image (@node A)
 
-private lemma vertices_card (A : Finset ℝ²) : (vertices A).card = 2*(determinedLines A).card := by
-  rw [vertices,card_image_of_injective _ node_inj,card_univ]
-  simp [Lifts,Nat.mul_comm]
+private lemma zz82 (A : Finset ℝ²) : (zz21 A).card = 2*(zz1 A).card := by
+  rw [zz21,card_image_of_injective _ zz114,card_univ]
+  simp [zz118,Nat.mul_comm]
 
-private noncomputable def pencil {A : Finset ℝ²} (p : A) : Finset (determinedLines A) :=
+private noncomputable def zz32 {A : Finset ℝ²} (p : A) : Finset (zz1 A) :=
   univ.filter fun l => p.val ∈ l.val
 
-private lemma pencil_count (A : Finset ℝ²) :
-    ∑ p : A, (pencil p).card = ∑ l ∈ determinedLines A, (A.filter fun p => p ∈ l).card := by
-  let F := determinedLines A
+private lemma zz91 (A : Finset ℝ²) :
+    ∑ p : A, (zz32 p).card = ∑ l ∈ zz1 A, (A.filter fun p => p ∈ l).card := by
+  let F := zz1 A
   have h := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
     (fun (p : A) (l : F) => p.val ∈ l.val) (s := univ) (t := univ)
-  change (∑ p : A, (pencil p).card) = ∑ l : F, ((univ : Finset A).filter fun p => p.val ∈ l.val).card at h
+  change (∑ p : A, (zz32 p).card) = ∑ l : F, ((univ : Finset A).filter fun p => p.val ∈ l.val).card at h
   rw [h,← sum_coe_sort F]
   apply sum_congr rfl
   intro l _
   change (A.attach.filter fun p => p.val ∈ l.val).card = _
   rw [filter_attach (fun p : ℝ² => p ∈ l.val),card_map,card_attach]
 
-private lemma pencil_ge {A : Finset ℝ²} (hsize : 2 ≤ A.card)
+private lemma zz109 {A : Finset ℝ²} (hsize : 2 ≤ A.card)
     (hn : ∀ l : AffineSubspace ℝ ℝ², IsLine l → (A.filter fun p => p ∈ l).card < A.card)
-    (p : A) : 2 ≤ (pencil p).card := by
+    (p : A) : 2 ≤ (zz32 p).card := by
   obtain ⟨x,hx,y,hy,hxy⟩ := one_lt_card.mp (show 1 < A.card by omega)
   have other : ∃ q ∈ A, p.val ≠ q := by
     by_cases h : p.val=x
     · exact ⟨y,hy,h ▸ hxy⟩
     · exact ⟨x,hx,h⟩
   obtain ⟨q,hq,hpq⟩ := other
-  let l : determinedLines A := ⟨line[ℝ,p.val,q],mem_determinedLines.mpr ⟨_,p.property,_,hq,hpq,rfl⟩⟩
+  let l : zz1 A := ⟨line[ℝ,p.val,q],zz6.mpr ⟨_,p.property,_,hq,hpq,rfl⟩⟩
   have outside : ∃ b ∈ A, b ∉ l.val := by
     by_contra! h
-    have := hn l.val (isLine_pair hpq)
+    have := hn l.val (zz41 hpq)
     rw [filter_eq_self.mpr h] at this
     exact lt_irrefl _ this
   obtain ⟨b,hb,ho⟩ := outside
   have hpb : p.val ≠ b := by rintro rfl; exact ho (left_mem_affineSpan_pair _ _ _)
-  let m : determinedLines A := ⟨line[ℝ,p.val,b],mem_determinedLines.mpr ⟨_,p.property,_,hb,hpb,rfl⟩⟩
+  let m : zz1 A := ⟨line[ℝ,p.val,b],zz6.mpr ⟨_,p.property,_,hb,hpb,rfl⟩⟩
   apply one_lt_card.mpr
   refine ⟨l,mem_filter.mpr ⟨mem_univ _,left_mem_affineSpan_pair _ _ _⟩,
     m,mem_filter.mpr ⟨mem_univ _,left_mem_affineSpan_pair _ _ _⟩,?_⟩
   intro he
   exact ho ((congrArg Subtype.val he).symm ▸ (show b ∈ m.val from right_mem_affineSpan_pair _ _ _))
 
-private theorem angles {A : Finset ℝ²} (p : A) :
-    ∃ θ : Fin (pencil p).card ↪o ℝ, (∀ i, θ i ∈ Ico 0 π) ∧
-      ∀ t, ray p.val t ∈ vertices A ↔ ∃ i, ray p.val t=ray p.val (θ i) ∨
+private theorem zz110 {A : Finset ℝ²} (p : A) :
+    ∃ θ : Fin (zz32 p).card ↪o ℝ, (∀ i, θ i ∈ Ico 0 π) ∧
+      ∀ t, ray p.val t ∈ zz21 A ↔ ∃ i, ray p.val t=ray p.val (θ i) ∨
         ray p.val t=ray p.val (θ i+π) := by
-  let f (l : determinedLines A) := (axis l).time
-  let U := (pencil p).image f
-  have inj : Set.InjOn f (pencil p : Set (determinedLines A)) := by
+  let f (l : zz1 A) := (axis l).time
+  let U := (zz32 p).image f
+  have inj : Set.InjOn f (zz32 p : Set (zz1 A)) := by
     intro l hl m hm he
     apply Subtype.ext
-    have h₁ := plane_eq (mem_filter.mp hl).2
-    have h₂ := plane_eq (mem_filter.mp hm).2
-    exact h₁.symm.trans ((congrArg (lineAt p.val) he).trans h₂)
-  have count : U.card = (pencil p).card := card_image_of_injOn inj
+    have h₁ := zz80 (mem_filter.mp hl).2
+    have h₂ := zz80 (mem_filter.mp hm).2
+    exact h₁.symm.trans ((congrArg (zz36 p.val) he).trans h₂)
+  have count : U.card = (zz32 p).card := card_image_of_injOn inj
   let θ := U.orderEmbOfFin count
   have θ_mem (i) : θ i ∈ U := U.orderEmbOfFin_mem count i
-  have all_mem {l : determinedLines A} (hl : l ∈ pencil p) : ∃ i, θ i = f l := by
+  have all_mem {l : zz1 A} (hl : l ∈ zz32 p) : ∃ i, θ i = f l := by
     have : f l ∈ (U : Set ℝ) := mem_image_of_mem _ hl
     rwa [← U.range_orderEmbOfFin count] at this
   refine ⟨θ,?_,?_⟩
@@ -1725,20 +1725,20 @@ private theorem angles {A : Finset ℝ²} (p : A) :
     · intro hz
       obtain ⟨⟨l,b⟩,_,he⟩ := mem_image.mp hz
       have hr : node (l,b) ∈ Set.range (ray p.val) := he ▸ Set.mem_range_self _
-      have hl := (node_on l b p.val).mp hr
+      have hl := (zz79 l b p.val).mp hr
       obtain ⟨i,hi⟩ := all_mem (mem_filter.mpr ⟨mem_univ _,hl⟩)
       refine ⟨i,?_⟩
-      rw [← he,node_at hl,hi]
+      rw [← he,zz64 hl,hi]
       cases b <;> simp [f]
     · rintro ⟨i,hi⟩
       obtain ⟨l,hl,he⟩ := mem_image.mp (θ_mem i)
       have hp' := (mem_filter.mp hl).2
       rcases hi with h | h
       · refine mem_image.mpr ⟨(l,false),mem_univ _,?_⟩
-        rw [node_at hp',h,← he]
+        rw [zz64 hp',h,← he]
         simp [f]
       · refine mem_image.mpr ⟨(l,true),mem_univ _,?_⟩
-        rw [node_at hp',h,← he]
+        rw [zz64 hp',h,← he]
         rfl
 
 end OMA.Melchior211
@@ -1750,8 +1750,8 @@ namespace OMA.Melchior211
 open Finset EuclideanGeometry Erdos211
 open scoped Classical EuclideanGeometry
 
-private lemma cycle_mem {Q : Finset ℝ²} {F : ℝ → ℝ²} {g m}
-    (c : LocalCycle Q F g m) (i : Fin (2*m)) (v : Q) :
+private lemma zz65 {Q : Finset ℝ²} {F : ℝ → ℝ²} {g m}
+    (c : zz38 Q F g m) (i : Fin (2*m)) (v : Q) :
     (v.val ∈ c.curve i) ↔ v ∈ c.edge i := by
   obtain ⟨x,y,_,he,γ,_,hc,hin⟩ := c.drawn i
   refine ⟨hin v,?_⟩
@@ -1760,29 +1760,29 @@ private lemma cycle_mem {Q : Finset ℝ²} {F : ℝ → ℝ²} {g m}
   · exact ⟨0,γ.source⟩
   · exact ⟨1,γ.target⟩
 
-private noncomputable def arrangement {A : Finset ℝ²} (hsize : 2 ≤ A.card)
+private noncomputable def zz97 {A : Finset ℝ²} (hsize : 2 ≤ A.card)
     (hn : ∀ l : AffineSubspace ℝ ℝ², IsLine l → (A.filter fun p => p ∈ l).card < A.card)
-    (p : A) : LocalCycle (vertices A) (ray p.val) opp (pencil p).card :=
-  cycle _ _ _ _ (pencil_ge hsize hn p) (angles p).choose (angles p).choose_spec.1
-    (ray_continuous p.val) (ray_period p.val) (ray_opp p.val) (angles p).choose_spec.2
+    (p : A) : zz38 (zz21 A) (ray p.val) opp (zz32 p).card :=
+  zz119 _ _ _ _ (zz109 hsize hn p) (zz110 p).choose (zz110 p).choose_spec.1
+    (zz68 p.val) (zz72 p.val) (zz95 p.val) (zz110 p).choose_spec.2
 
-private abbrev ArcTag (A : Finset ℝ²) := (p : A) × Fin (2*(pencil p).card)
+private abbrev zz73 (A : Finset ℝ²) := (p : A) × Fin (2*(zz32 p).card)
 
-private lemma same_or_opposite {A : Finset ℝ²} {p q : A} (hne : p≠q) {z w : ℝ²}
+private lemma zz59 {A : Finset ℝ²} {p q : A} (hne : p≠q) {z w : ℝ²}
     (zp : z ∈ Set.range (ray p.val)) (zq : z ∈ Set.range (ray q.val))
     (wp : w ∈ Set.range (ray p.val)) (wq : w ∈ Set.range (ray q.val)) :
     z=w ∨ w=opp z := by
-  obtain ⟨l,hl,b,rfl⟩ := classify hne zp zq
-  obtain ⟨k,hk,c,rfl⟩ := classify hne wp wq
+  obtain ⟨l,hl,b,rfl⟩ := zz81 hne zp zq
+  obtain ⟨k,hk,c,rfl⟩ := zz81 hne wp wq
   obtain rfl : l=k := Subtype.ext (hl.trans hk.symm)
   by_cases h : b=c
   · exact Or.inl (h ▸ rfl)
   · have he : c = !b := by cases b <;> cases c <;> simp_all
-    exact Or.inr (he ▸ node_swap _ _)
+    exact Or.inr (he ▸ zz108 _ _)
 
-private theorem arrangement_simple {A : Finset ℝ²}
-    (D : (p : A) → LocalCycle (vertices A) (ray p.val) opp (pencil p).card) :
-    Function.Injective (fun u : ArcTag A => (D u.1).edge u.2) := by
+private theorem zz47 {A : Finset ℝ²}
+    (D : (p : A) → zz38 (zz21 A) (ray p.val) opp (zz32 p).card) :
+    Function.Injective (fun u : zz73 A => (D u.1).edge u.2) := by
   rintro ⟨p,i⟩ ⟨q,j⟩ he
   change (D p).edge i = (D q).edge j at he
   have hpq : p=q := by
@@ -1790,9 +1790,9 @@ private theorem arrangement_simple {A : Finset ℝ²}
     obtain ⟨x,y,hxy,hend,_⟩ := (D p).drawn i
     have hxp : x ∈ (D p).edge i := by simp [hend]
     have hyp : y ∈ (D p).edge i := by simp [hend]
-    have on {r : A} (a) (v : vertices A) (h : v ∈ (D r).edge a) :
-        v.val ∈ Set.range (ray r.val) := (D r).on a ((cycle_mem _ _ _).mpr h)
-    rcases same_or_opposite hne (on i x hxp) (on j x (he ▸ hxp))
+    have on {r : A} (a) (v : zz21 A) (h : v ∈ (D r).edge a) :
+        v.val ∈ Set.range (ray r.val) := (D r).on a ((zz65 _ _ _).mpr h)
+    rcases zz59 hne (on i x hxp) (on j x (he ▸ hxp))
       (on i y hyp) (on j y (he ▸ hyp)) with h | h
     · exact hxy (Subtype.ext h)
     · exact (D p).notOpposite i x y hxp hyp hxy h
@@ -1811,18 +1811,18 @@ theorem melchior_of_planar
         Subtype.val '' ((edge i ∩ edge j : Finset Q) : Set Q)) → E.card ≤ 3*S.card)
     (A : Finset ℝ²) (hn : 2 ≤ A.card)
     (hcap : ∀ l : AffineSubspace ℝ ℝ², IsLine l → (A.filter fun p => p ∈ l).card < A.card) :
-    (∑ l ∈ determinedLines A, ((A.filter fun p => p ∈ l).card : ℝ)) ≤
-      3 * ((determinedLines A).card : ℝ) := by
-  let Q := vertices A
-  let D := arrangement hn hcap
-  let encode (u : ArcTag A) := (Fintype.equivFin (ArcTag A) u).val
+    (∑ l ∈ zz1 A, ((A.filter fun p => p ∈ l).card : ℝ)) ≤
+      3 * ((zz1 A).card : ℝ) := by
+  let Q := zz21 A
+  let D := zz97 hn hcap
+  let encode (u : zz73 A) := (Fintype.equivFin (zz73 A) u).val
   have hinj : Function.Injective encode := Fin.val_injective.comp (Fintype.equivFin _).injective
   let E := univ.image encode
   let edge := Function.extend encode (fun u => (D u.1).edge u.2) (fun _ => ∅)
   let curve := Function.extend encode (fun u => (D u.1).curve u.2) (fun _ => ∅)
-  have e_eq (u : ArcTag A) : edge (encode u)=(D u.1).edge u.2 := hinj.extend_apply _ _ u
-  have c_eq (u : ArcTag A) : curve (encode u)=(D u.1).curve u.2 := hinj.extend_apply _ _ u
-  have size := card_image_of_injective (univ : Finset (ArcTag A)) hinj
+  have e_eq (u : zz73 A) : edge (encode u)=(D u.1).edge u.2 := hinj.extend_apply _ _ u
+  have c_eq (u : zz73 A) : curve (encode u)=(D u.1).curve u.2 := hinj.extend_apply _ _ u
+  have size := card_image_of_injective (univ : Finset (zz73 A)) hinj
   have graph : E.card ≤ 3 * Q.card := by
     have bound := planar Q univ E edge curve
     simp only [card_univ,Fintype.card_coe] at bound
@@ -1836,7 +1836,7 @@ theorem melchior_of_planar
       obtain ⟨u,_,rfl⟩ := mem_image.mp hi
       obtain ⟨v,_,rfl⟩ := mem_image.mp hj
       rw [e_eq,e_eq] at h
-      exact congrArg encode (arrangement_simple D h)
+      exact congrArg encode (zz47 D h)
     · intro i hi j hj hne z hz
       obtain ⟨⟨p,i'⟩,_,rfl⟩ := mem_image.mp hi
       obtain ⟨⟨q,j'⟩,_,rfl⟩ := mem_image.mp hj
@@ -1848,18 +1848,18 @@ theorem melchior_of_planar
           by_contra hz
           obtain rfl := (D p).uniqueOutside i' j' z hz h₁ h₂
           exact hne rfl
-        · obtain ⟨l,_,b,rfl⟩ := classify hpq ((D p).on _ h₁) ((D q).on _ h₂)
+        · obtain ⟨l,_,b,rfl⟩ := zz81 hpq ((D p).on _ h₁) ((D q).on _ h₂)
           exact mem_image.mpr ⟨(l,b),mem_univ _,rfl⟩
       refine ⟨⟨z,hz⟩,?_,rfl⟩
       rw [e_eq,e_eq]
-      exact mem_inter.mpr ⟨(cycle_mem _ _ _).mp h₁,(cycle_mem _ _ _).mp h₂⟩
-  change (univ.image encode).card ≤ 3*(vertices A).card at graph
-  rw [size,card_univ,vertices_card] at graph
-  change Fintype.card ((p : A) × Fin (2*(pencil p).card)) ≤ _ at graph
+      exact mem_inter.mpr ⟨(zz65 _ _ _).mp h₁,(zz65 _ _ _).mp h₂⟩
+  change (univ.image encode).card ≤ 3*(zz21 A).card at graph
+  rw [size,card_univ,zz82] at graph
+  change Fintype.card ((p : A) × Fin (2*(zz32 p).card)) ≤ _ at graph
   rw [Fintype.card_sigma] at graph
-  simp only [Fintype.card_fin, ← mul_sum, pencil_count] at graph
-  have h : (∑ l ∈ determinedLines A, (A.filter fun p => p ∈ l).card) ≤
-      3*(determinedLines A).card := by omega
+  simp only [Fintype.card_fin, ← mul_sum, zz91] at graph
+  have h : (∑ l ∈ zz1 A, (A.filter fun p => p ∈ l).card) ≤
+      3*(zz1 A).card := by omega
   exact_mod_cast h
 
 end OMA.Melchior211
@@ -1869,7 +1869,7 @@ namespace OMA.FewOrdinary
 open EuclideanGeometry Erdos211
 open scoped Classical
 
-lemma ncard_inter_eq (T : Finset ℝ²) (L : AffineSubspace ℝ ℝ²) :
+lemma zz69 (T : Finset ℝ²) (L : AffineSubspace ℝ ℝ²) :
     ((L : Set ℝ²) ∩ (T : Set ℝ²)).ncard = (T.filter fun p => p ∈ L).card := by
   have h : ((L : Set ℝ²) ∩ (T : Set ℝ²)) = ((T.filter fun p => p ∈ L : Finset ℝ²) : Set ℝ²) := by
     ext p
@@ -1878,8 +1878,8 @@ lemma ncard_inter_eq (T : Finset ℝ²) (L : AffineSubspace ℝ ℝ²) :
 
 lemma mem_lines_iff (k : ℕ) (T : Finset ℝ²) (L : AffineSubspace ℝ ℝ²) :
     L ∈ linesWithPointsFor k (T : Set ℝ²) ↔
-      L ∈ determinedLines T ∧ (T.filter fun p => p ∈ L).card = k := by
-  rw [← ncard_inter_eq]
+      L ∈ zz1 T ∧ (T.filter fun p => p ∈ L).card = k := by
+  rw [← zz69]
   constructor
   · intro h
     dsimp only [linesWithPointsFor] at h
@@ -1892,7 +1892,7 @@ lemma mem_lines_iff (k : ℕ) (T : Finset ℝ²) (L : AffineSubspace ℝ ℝ²) 
     dsimp only [linesWithPointsFor]
     exact ⟨⟨p, hp, q, hq, hne, rfl⟩, hk⟩
 
-lemma two_le_count {T : Finset ℝ²} {L : AffineSubspace ℝ ℝ²} (h : L ∈ determinedLines T) :
+lemma zz92 {T : Finset ℝ²} {L : AffineSubspace ℝ ℝ²} (h : L ∈ zz1 T) :
     2 ≤ (T.filter fun p => p ∈ L).card := by
   have h' : L ∈ T.offDiag.image fun p : ℝ² × ℝ² => line[ℝ, p.1, p.2] := h
   obtain ⟨⟨p, q⟩, hpq, rfl⟩ := Finset.mem_image.mp h'
@@ -1907,37 +1907,37 @@ lemma two_le_count {T : Finset ℝ²} {L : AffineSubspace ℝ ℝ²} (h : L ∈ 
   calc 2 = ({p, q} : Finset ℝ²).card := (Finset.card_pair hne).symm
     _ ≤ _ := Finset.card_le_card hsub
 
-lemma collinear_of_isLine {L : AffineSubspace ℝ ℝ²} (h : IsLine L) : Collinear ℝ (L : Set ℝ²) := by
+lemma zz43 {L : AffineSubspace ℝ ℝ²} (h : IsLine L) : Collinear ℝ (L : Set ℝ²) := by
   rw [collinear_iff_finrank_le_one]
   have e : vectorSpan ℝ (L : Set ℝ²) = L.direction := (AffineSubspace.direction_eq_vectorSpan L).symm
   rw [e]
   exact le_of_eq h
 
-lemma count_lt_card {T : Finset ℝ²} (h5 : 5 ≤ T.card) (hT : NonCollinearFor 5 (T : Set ℝ²))
+lemma zz83 {T : Finset ℝ²} (h5 : 5 ≤ T.card) (hT : NonCollinearFor 5 (T : Set ℝ²))
     (L : AffineSubspace ℝ ℝ²) (hL : IsLine L) : (T.filter fun p => p ∈ L).card < T.card := by
   by_contra hge
   have large : 5 ≤ (T.filter fun p => p ∈ L).card := by omega
   obtain ⟨U, sub, five⟩ := Finset.exists_subset_card_eq large
   apply hT (U : Set ℝ²) (Finset.coe_subset.mpr (sub.trans (Finset.filter_subset ..)))
     U.finite_toSet (by simpa using five)
-  exact (collinear_of_isLine hL).subset (fun p hp => (Finset.mem_filter.mp (sub hp)).2)
+  exact (zz43 hL).subset (fun p hp => (Finset.mem_filter.mp (sub hp)).2)
 
 /-- Melchior: with no five collinear points there are at most as many four-point lines as
 two-point lines. -/
 lemma four_le_two {T : Finset ℝ²} (h5 : 5 ≤ T.card) (hT : NonCollinearFor 5 (T : Set ℝ²)) :
-    ((determinedLines T).filter fun L => (T.filter fun p => p ∈ L).card = 4).card ≤
-      ((determinedLines T).filter fun L => (T.filter fun p => p ∈ L).card = 2).card := by
+    ((zz1 T).filter fun L => (T.filter fun p => p ∈ L).card = 4).card ≤
+      ((zz1 T).filter fun L => (T.filter fun p => p ∈ L).card = 2).card := by
   have mel := OMA.Melchior211.melchior_of_planar OMA.Grid652.plane_drawing_bound T (by omega)
-    (count_lt_card h5 hT)
-  have melN : ∑ L ∈ determinedLines T, (T.filter fun p => p ∈ L).card ≤
-      3 * (determinedLines T).card := by exact_mod_cast mel
-  have key : ∑ L ∈ determinedLines T,
+    (zz83 h5 hT)
+  have melN : ∑ L ∈ zz1 T, (T.filter fun p => p ∈ L).card ≤
+      3 * (zz1 T).card := by exact_mod_cast mel
+  have key : ∑ L ∈ zz1 T,
         (3 + if (T.filter fun p => p ∈ L).card = 4 then 1 else 0) ≤
-      ∑ L ∈ determinedLines T, ((T.filter fun p => p ∈ L).card +
+      ∑ L ∈ zz1 T, ((T.filter fun p => p ∈ L).card +
         if (T.filter fun p => p ∈ L).card = 2 then 1 else 0) := by
     apply Finset.sum_le_sum
     intro L hL
-    have h2 := two_le_count hL
+    have h2 := zz92 hL
     split_ifs <;> omega
   rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul,
     ← Finset.card_filter, ← Finset.card_filter] at key
@@ -1950,12 +1950,12 @@ open scoped Classical in
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R1_H1_R2_H2_R2.H1 := by
   intro T h5 hcap
   have e4 : linesWithPointsFor 4 (T : Set ℝ²) =
-      (((determinedLines T).filter fun L => (T.filter fun p => p ∈ L).card = 4 :
+      (((zz1 T).filter fun L => (T.filter fun p => p ∈ L).card = 4 :
         Finset (AffineSubspace ℝ ℝ²)) : Set (AffineSubspace ℝ ℝ²)) := by
     ext L
     rw [OMA.FewOrdinary.mem_lines_iff, Finset.mem_coe, Finset.mem_filter]
   have e2 : linesWithPointsFor 2 (T : Set ℝ²) =
-      (((determinedLines T).filter fun L => (T.filter fun p => p ∈ L).card = 2 :
+      (((zz1 T).filter fun L => (T.filter fun p => p ∈ L).card = 2 :
         Finset (AffineSubspace ℝ ℝ²)) : Set (AffineSubspace ℝ ℝ²)) := by
     ext L
     rw [OMA.FewOrdinary.mem_lines_iff, Finset.mem_coe, Finset.mem_filter]

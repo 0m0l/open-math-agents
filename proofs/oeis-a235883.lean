@@ -312,59 +312,11 @@ def relB (c : ℕ) : Bool := Tn tab2 (c / 2187 % 3) (c / 729 % 3) (c / 243 % 3) 
 /-- Every check on the row with code c: the table steps and the relation. -/
 def rowB (c : ℕ) : Bool := stepB1 c && stepB2 c && relB c
 
-lemma chunk0_ok : (List.range' 0 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk1_ok : (List.range' 364 365).all rowB = true := by
-  decide +kernel
-
-lemma chunk2_ok : (List.range' 729 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk3_ok : (List.range' 1093 365).all rowB = true := by
-  decide +kernel
-
-lemma chunk4_ok : (List.range' 1458 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk5_ok : (List.range' 1822 365).all rowB = true := by
-  decide +kernel
-
-lemma chunk6_ok : (List.range' 2187 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk7_ok : (List.range' 2551 365).all rowB = true := by
-  decide +kernel
-
-lemma chunk8_ok : (List.range' 2916 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk9_ok : (List.range' 3280 365).all rowB = true := by
-  decide +kernel
-
-lemma chunk10_ok : (List.range' 3645 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk11_ok : (List.range' 4009 365).all rowB = true := by
-  decide +kernel
-
-lemma chunk12_ok : (List.range' 4374 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk13_ok : (List.range' 4738 365).all rowB = true := by
-  decide +kernel
-
-lemma chunk14_ok : (List.range' 5103 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk15_ok : (List.range' 5467 365).all rowB = true := by
-  decide +kernel
-
-lemma chunk16_ok : (List.range' 5832 364).all rowB = true := by
-  decide +kernel
-
-lemma chunk17_ok : (List.range' 6196 365).all rowB = true := by
-  decide +kernel
+set_option maxHeartbeats 0 in
+/-- All 6561 rows, in 27 separately kernel-checked chunks of 243. -/
+lemma chunks : ∀ i < 27, (List.range' (243 * i) 243).all rowB = true := by
+  intro i hi
+  interval_cases i <;> decide +kernel
 
 /-- The totals of the tables. -/
 def allB : Bool := (Ts tab0 == 6561) && (Ts tab1 == 7329) && (Ts tab2 == 8871)
@@ -379,44 +331,8 @@ lemma all_parts : True ∧ (Ts tab0 == 6561) = true ∧ (Ts tab1 == 7329) = true
   exact ⟨trivial, h.1.1, h.1.2, h.2⟩
 
 lemma row_ok (c : ℕ) (hc : c < 6561) : stepB1 c = true ∧ stepB2 c = true ∧ relB c = true := by
-  have h : rowB c = true := by
-    by_cases h0 : c < 364
-    · exact List.all_eq_true.mp chunk0_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h1 : c < 729
-    · exact List.all_eq_true.mp chunk1_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h2 : c < 1093
-    · exact List.all_eq_true.mp chunk2_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h3 : c < 1458
-    · exact List.all_eq_true.mp chunk3_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h4 : c < 1822
-    · exact List.all_eq_true.mp chunk4_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h5 : c < 2187
-    · exact List.all_eq_true.mp chunk5_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h6 : c < 2551
-    · exact List.all_eq_true.mp chunk6_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h7 : c < 2916
-    · exact List.all_eq_true.mp chunk7_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h8 : c < 3280
-    · exact List.all_eq_true.mp chunk8_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h9 : c < 3645
-    · exact List.all_eq_true.mp chunk9_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h10 : c < 4009
-    · exact List.all_eq_true.mp chunk10_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h11 : c < 4374
-    · exact List.all_eq_true.mp chunk11_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h12 : c < 4738
-    · exact List.all_eq_true.mp chunk12_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h13 : c < 5103
-    · exact List.all_eq_true.mp chunk13_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h14 : c < 5467
-    · exact List.all_eq_true.mp chunk14_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h15 : c < 5832
-    · exact List.all_eq_true.mp chunk15_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h16 : c < 6196
-    · exact List.all_eq_true.mp chunk16_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    by_cases h17 : c < 6561
-    · exact List.all_eq_true.mp chunk17_ok c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-    omega
+  have h : rowB c = true :=
+    List.all_eq_true.mp (chunks (c / 243) (by omega)) c (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
   unfold rowB at h
   simp only [Bool.and_eq_true] at h
   exact ⟨h.1.1, h.1.2, h.2⟩

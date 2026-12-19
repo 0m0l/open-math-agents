@@ -1,0 +1,4989 @@
+import OMAReductions.R_oeis_a381616_R1_H1_R1_H2_R1_H2_R1
+
+namespace A381616Certificate
+
+open OMA.S_oeis_a381616
+
+def Eligible (history : List ℕ) (m : ℕ) : Prop :=
+  0 < m ∧ m ∉ history ∧
+    ∀ i < min m history.length, Nat.Coprime m (history.getD i 0)
+
+/-- The last one-based position occupied by a multiple of each prime, or zero. -/
+def LastFactors (history : List ℕ) (last : ℕ → ℕ) : Prop :=
+  ∀ p : ℕ, p.Prime →
+    (∀ i < history.length, p ∣ history.getD i 0 → history.length - i ≤ last p) ∧
+    (last p = 0 ∨ ∃ i < history.length, p ∣ history.getD i 0 ∧ last p = history.length - i)
+
+theorem LastFactors.congr_prime {history : List ℕ} {a b : ℕ → ℕ}
+    (valid : LastFactors history a) (agree : ∀ p : ℕ, p.Prime → a p = b p) :
+    LastFactors history b := by
+  intro p hp
+  rw [← agree p hp]
+  exact valid p hp
+
+theorem eligible_iff_deadline {history : List ℕ} {last : ℕ → ℕ} (h : LastFactors history last)
+    (m : ℕ) : Eligible history m ↔
+      0 < m ∧ m ∉ history ∧ ∀ p : ℕ, p.Prime → p ∣ m → last p = 0 ∨ last p + m ≤ history.length := by
+  constructor
+  · rintro ⟨hm, hu, hc⟩
+    refine ⟨hm, hu, fun p hp hd => ?_⟩
+    rcases (h p hp).2 with hz | ⟨i, hi, hdiv, he⟩
+    · exact Or.inl hz
+    · right
+      by_contra! hlate
+      have hit : i < min m history.length := by apply lt_min <;> omega
+      exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p, hp, hd, hdiv⟩) (hc i hit)
+  · rintro ⟨hm, hu, hcheck⟩
+    refine ⟨hm, hu, fun i hi => ?_⟩
+    by_contra hc
+    obtain ⟨p, hp, hd, hdiv⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
+    have hl := (lt_min_iff.mp hi).2
+    have hlast := (h p hp).1 i hl hdiv
+    rcases hcheck p hp hd with hz | htime <;> omega
+
+theorem lastFactors_cons {history : List ℕ} {last : ℕ → ℕ} (h : LastFactors history last)
+    (value : ℕ) : LastFactors (value :: history)
+      (fun p => if p ∣ value then history.length + 1 else last p) := by
+  intro p hp
+  by_cases hv : p ∣ value
+  · simp only [hv, if_true, List.length_cons]
+    exact ⟨fun i _ _ => Nat.sub_le _ _, Or.inr ⟨0, by omega, by simpa using hv, by simp⟩⟩
+  · simp only [hv, if_false, List.length_cons]
+    constructor
+    · intro i hi hd
+      cases i with
+      | zero => exact (hv (by simpa using hd)).elim
+      | succ i =>
+        have hl := (h p hp).1 i (by omega) (by simpa using hd)
+        omega
+    · rcases (h p hp).2 with hz | ⟨i, hi, hd, he⟩
+      · exact Or.inl hz
+      · exact Or.inr ⟨i + 1, by omega, by simpa using hd, by omega⟩
+
+/-- A candidate is prohibited until the indexed history entry leaves its window. -/
+def BlockedUntil (history : List ℕ) (m deadline : ℕ) : Prop :=
+  ∀ newer : List ℕ, (newer ++ history).length < deadline → ¬ Eligible (newer ++ history) m
+
+theorem blockedUntil_of_index {history : List ℕ} {m i : ℕ} (hi : i < history.length)
+    (hc : ¬ Nat.Coprime m (history.getD i 0)) : BlockedUntil history m (history.length - i + m) := by
+  intro newer ht hel
+  rw [List.length_append] at ht
+  have hidx : newer.length + i < min m (newer ++ history).length := by
+    rw [List.length_append]
+    apply lt_min <;> omega
+  have hd := hel.2.2 (newer.length + i) hidx
+  rw [List.getD_append_right _ _ _ _ (by omega), Nat.add_sub_cancel_left] at hd
+  exact hc hd
+
+theorem BlockedUntil.cons {history : List ℕ} {m deadline : ℕ} (h : BlockedUntil history m deadline)
+    (value : ℕ) : BlockedUntil (value :: history) m deadline := by
+  intro newer ht
+  simpa only [List.append_assoc, List.singleton_append] using h (newer ++ [value]) (by
+    simpa only [List.append_assoc, List.singleton_append] using ht)
+
+theorem build_succ_of_least {n m : ℕ} (h : Eligible (build n) m)
+    (least : ∀ k < m, ¬ Eligible (build n) k) : build (n + 1) = m :: build n := by
+  change sInf {x | Eligible (build n) x} :: build n = m :: build n
+  congr 1
+  apply le_antisymm (Nat.sInf_le h)
+  by_contra! hlt
+  exact least _ hlt (Nat.sInf_mem (s := {x | Eligible (build n) x}) ⟨m, h⟩)
+
+/-- All smaller positive candidates can be discharged by use or by a live deadline. -/
+theorem build_succ_of_classified {n m : ℕ} (h : Eligible (build n) m)
+    (classified : ∀ k, 0 < k → k < m → k ∈ build n ∨
+      ∃ deadline, (build n).length < deadline ∧ BlockedUntil (build n) k deadline) :
+    build (n + 1) = m :: build n := by
+  apply build_succ_of_least h
+  intro k hk hel
+  rcases classified k hel.1 hk with used | ⟨deadline, htime, hblocked⟩
+  · exact hel.2.1 used
+  · exact hblocked [] (by simpa using htime) (by simpa using hel)
+
+/-- Every positive integer below the frontier is used or has a recorded deadline.
+An expired deadline remains a valid record but cannot justify skipping a candidate. -/
+def Covered (history : List ℕ) (frontier : ℕ) (due : ℕ → ℕ) : Prop :=
+  ∀ k, 0 < k → k < frontier → k ∈ history ∨ BlockedUntil history k (due k)
+
+theorem covered_one (history : List ℕ) (due : ℕ → ℕ) : Covered history 1 due := by
+  intro k hk hf
+  omega
+
+theorem Covered.defer {history : List ℕ} {frontier m deadline : ℕ} {due : ℕ → ℕ}
+    (h : Covered history frontier due) (hm : m ≤ frontier)
+    (blocked : BlockedUntil history m deadline) :
+    Covered history (max frontier (m + 1)) (Function.update due m deadline) := by
+  intro k hk hf
+  by_cases he : k = m
+  · subst k
+    exact Or.inr (by simpa using blocked)
+  · have hlt : k < frontier := by omega
+    simpa [Function.update_of_ne he] using h k hk hlt
+
+theorem Covered.take {history : List ℕ} {frontier m : ℕ} {due : ℕ → ℕ}
+    (h : Covered history frontier due) (hm : m ≤ frontier) :
+    Covered (m :: history) (max frontier (m + 1)) due := by
+  intro k hk hf
+  by_cases he : k = m
+  · subst k
+    exact Or.inl List.mem_cons_self
+  · have hlt : k < frontier := by omega
+    rcases h k hk hlt with used | blocked
+    · exact Or.inl (List.mem_cons_of_mem _ used)
+    · exact Or.inr (blocked.cons m)
+
+theorem build_succ_of_covered {n m frontier : ℕ} {due : ℕ → ℕ}
+    (h : Eligible (build n) m) (covered : Covered (build n) frontier due)
+    (hm : m ≤ frontier)
+    (live : ∀ k, 0 < k → k < m → k ∉ build n → (build n).length < due k) :
+    build (n + 1) = m :: build n := by
+  apply build_succ_of_classified h
+  intro k hk hkm
+  rcases covered k hk (lt_of_lt_of_le hkm hm) with used | blocked
+  · exact Or.inl used
+  · by_cases used : k ∈ build n
+    · exact Or.inl used
+    · exact Or.inr ⟨due k, live k hk hkm used, blocked⟩
+
+/-- Deadlines on a power-of-two interval, with uniform subintervals compressed. -/
+inductive DeadlineTree where
+  | uniform (due : ℕ)
+  | split (least : ℕ) (left right : DeadlineTree)
+  deriving DecidableEq
+
+namespace DeadlineTree
+
+def least : DeadlineTree → ℕ
+  | .uniform due => due
+  | .split due _ _ => due
+
+def lookup : ℕ → DeadlineTree → ℕ → ℕ
+  | _, .uniform due, _ => due
+  | 0, .split due _ _, _ => due
+  | depth + 1, .split _ left right, i =>
+    if i < 2 ^ depth then left.lookup depth i else right.lookup depth (i - 2 ^ depth)
+
+def Valid : ℕ → DeadlineTree → Prop
+  | _, .uniform _ => True
+  | 0, .split _ _ _ => False
+  | depth + 1, .split due left right =>
+    due = min left.least right.least ∧ left.Valid depth ∧ right.Valid depth
+
+def first : ℕ → DeadlineTree → ℕ → ℕ
+  | depth, .uniform due, time => if due ≤ time then 0 else 2 ^ depth
+  | 0, .split due _ _, time => if due ≤ time then 0 else 1
+  | depth + 1, .split _ left right, time =>
+    if left.least ≤ time then left.first depth time
+    else 2 ^ depth + right.first depth time
+
+theorem least_le_lookup {depth : ℕ} {tree : DeadlineTree} (valid : tree.Valid depth) (i : ℕ) :
+    tree.least ≤ tree.lookup depth i := by
+  induction depth generalizing tree i with
+  | zero => cases tree <;> simp [Valid, least, lookup] at *
+  | succ depth ih =>
+    cases tree with
+    | uniform => simp [least, lookup]
+    | split due left right =>
+      obtain ⟨rfl, hl, hr⟩ := valid
+      change min left.least right.least ≤ (if i < 2 ^ depth then left.lookup depth i
+        else right.lookup depth (i - 2 ^ depth))
+      split
+      · exact le_trans (min_le_left _ _) (ih hl i)
+      · exact le_trans (min_le_right _ _) (ih hr (i - 2 ^ depth))
+
+theorem first_le_size {depth : ℕ} {tree : DeadlineTree} (valid : tree.Valid depth) (time : ℕ) :
+    tree.first depth time ≤ 2 ^ depth := by
+  induction depth generalizing tree with
+  | zero =>
+    cases tree with
+    | uniform => simp only [first]; split <;> simp
+    | split => exact False.elim valid
+  | succ depth ih =>
+    cases tree with
+    | uniform => simp only [first]; split <;> simp
+    | split due left right =>
+      obtain ⟨_, hl, hr⟩ := valid
+      simp only [first, pow_succ]
+      split
+      · have := ih hl
+        omega
+      · have := ih hr
+        omega
+
+theorem before_first {depth : ℕ} {tree : DeadlineTree} (valid : tree.Valid depth) {i time : ℕ}
+    (hi : i < tree.first depth time) : time < tree.lookup depth i := by
+  induction depth generalizing tree i with
+  | zero =>
+    cases tree with
+    | uniform due =>
+      by_cases h : due ≤ time <;> simp_all [first, lookup]
+    | split => exact False.elim valid
+  | succ depth ih =>
+    cases tree with
+    | uniform due =>
+      by_cases h : due ≤ time <;> simp_all [first, lookup]
+    | split due left right =>
+      obtain ⟨_, hl, hr⟩ := valid
+      simp only [first] at hi
+      simp only [lookup]
+      split at hi
+      · rw [if_pos (lt_of_lt_of_le hi (first_le_size hl time))]
+        exact ih hl hi
+      · split
+        · exact lt_of_lt_of_le (Nat.lt_of_not_ge (by assumption)) (least_le_lookup hl i)
+        · exact ih hr (by omega)
+
+private def children : DeadlineTree → DeadlineTree × DeadlineTree
+  | .uniform due => (.uniform due, .uniform due)
+  | .split _ left right => (left, right)
+
+private def join (left right : DeadlineTree) : DeadlineTree :=
+  .split (min left.least right.least) left right
+
+private theorem lookup_children (tree : DeadlineTree) (depth i : ℕ) :
+    tree.lookup (depth + 1) i =
+      if i < 2 ^ depth then tree.children.1.lookup depth i
+      else tree.children.2.lookup depth (i - 2 ^ depth) := by
+  cases tree <;> simp [lookup, children]
+
+private theorem valid_children {tree : DeadlineTree} {depth : ℕ}
+    (valid : tree.Valid (depth + 1)) :
+    tree.children.1.Valid depth ∧ tree.children.2.Valid depth := by
+  cases tree with
+  | uniform => cases depth <;> simp [Valid, children]
+  | split => exact valid.2
+
+def set : ℕ → DeadlineTree → ℕ → ℕ → DeadlineTree
+  | 0, _, _, due => .uniform due
+  | depth + 1, tree, i, due =>
+    if i < 2 ^ depth then join (tree.children.1.set depth i due) tree.children.2
+    else join tree.children.1 (tree.children.2.set depth (i - 2 ^ depth) due)
+
+theorem valid_set {depth : ℕ} {tree : DeadlineTree} (valid : tree.Valid depth) (i due : ℕ) :
+    (tree.set depth i due).Valid depth := by
+  induction depth generalizing tree i with
+  | zero => trivial
+  | succ depth ih =>
+    obtain ⟨hl, hr⟩ := valid_children valid
+    simp only [set]
+    split
+    · exact ⟨rfl, ih hl i, hr⟩
+    · exact ⟨rfl, hl, ih hr (i - 2 ^ depth)⟩
+
+theorem lookup_set {depth : ℕ} (tree : DeadlineTree) {i j : ℕ}
+    (hi : i < 2 ^ depth) (hj : j < 2 ^ depth) (due : ℕ) :
+    (tree.set depth i due).lookup depth j = if j = i then due else tree.lookup depth j := by
+  induction depth generalizing tree i j with
+  | zero =>
+    simp at hi hj
+    simp [hi, hj, set, lookup]
+  | succ depth ih =>
+    rw [lookup_children tree]
+    simp only [set]
+    by_cases hil : i < 2 ^ depth <;> by_cases hjl : j < 2 ^ depth
+    · simp [hil, hjl, join, lookup, ih _ hil hjl]
+    · have hne : j ≠ i := by omega
+      simp [hil, hjl, hne, join, lookup]
+    · have hne : j ≠ i := by omega
+      simp [hil, hjl, hne, join, lookup]
+    · rw [pow_succ] at hi hj
+      have hir : i - 2 ^ depth < 2 ^ depth := by omega
+      have hjr : j - 2 ^ depth < 2 ^ depth := by omega
+      have he : j - 2 ^ depth = i - 2 ^ depth ↔ j = i := by omega
+      simp [hil, hjl, join, lookup, ih _ hir hjr, he]
+
+theorem first_lt_size_of_ready {depth : ℕ} {tree : DeadlineTree} (valid : tree.Valid depth)
+    {time : ℕ} (ready : tree.least ≤ time) : tree.first depth time < 2 ^ depth := by
+  induction depth generalizing tree with
+  | zero => cases tree <;> simp_all [Valid, least, first]
+  | succ depth ih =>
+    cases tree with
+    | uniform due => simp_all [least, first]
+    | split due left right =>
+      obtain ⟨rfl, hl, hr⟩ := valid
+      change min left.least right.least ≤ time at ready
+      simp only [first, pow_succ]
+      split
+      · have := ih hl (by assumption)
+        omega
+      · have hright : right.least ≤ time := (min_le_iff.mp ready).resolve_left (by assumption)
+        have := ih hr hright
+        omega
+
+theorem first_ready {depth : ℕ} {tree : DeadlineTree} (valid : tree.Valid depth) {time : ℕ}
+    (inside : tree.first depth time < 2 ^ depth) :
+    tree.lookup depth (tree.first depth time) ≤ time := by
+  induction depth generalizing tree with
+  | zero =>
+    cases tree with
+    | uniform due =>
+      by_cases h : due ≤ time <;> simp_all [first, lookup]
+    | split => exact False.elim valid
+  | succ depth ih =>
+    cases tree with
+    | uniform due =>
+      by_cases h : due ≤ time <;> simp_all [first, lookup]
+    | split due left right =>
+      obtain ⟨_, hl, hr⟩ := valid
+      simp only [first] at inside ⊢
+      by_cases h : left.least ≤ time
+      · rw [if_pos h] at inside ⊢
+        have hex := first_lt_size_of_ready hl h
+        simpa [lookup, hex] using ih hl hex
+      · rw [if_neg h] at inside ⊢
+        have hex : right.first depth time < 2 ^ depth := by
+          rw [pow_succ] at inside
+          omega
+        have hidx : ¬ 2 ^ depth + right.first depth time < 2 ^ depth := by omega
+        simpa [lookup, hidx] using ih hr hex
+
+/-- Return the first ready index and an update that uses the same search path. -/
+def prepare : ℕ → DeadlineTree → ℕ → ℕ × (ℕ → DeadlineTree)
+  | depth, .uniform due, time =>
+    (if due ≤ time then 0 else 2 ^ depth, fun value => set depth (.uniform due) 0 value)
+  | 0, .split due left right, time =>
+    (if due ≤ time then 0 else 1, fun value => set 0 (.split due left right) 0 value)
+  | depth + 1, .split _ left right, time =>
+    if left.least ≤ time then
+      let ready := left.prepare depth time
+      (ready.1, fun value => join (ready.2 value) right)
+    else
+      let ready := right.prepare depth time
+      (2 ^ depth + ready.1, fun value => join left (ready.2 value))
+
+theorem prepare_first (tree : DeadlineTree) (depth time : ℕ) :
+    (tree.prepare depth time).1 = tree.first depth time := by
+  induction depth generalizing tree with
+  | zero => cases tree <;> rfl
+  | succ depth ih =>
+    cases tree with
+    | uniform => rfl
+    | split due left right =>
+      simp only [prepare, first]
+      split <;> simp only [ih]
+
+theorem prepare_update {tree : DeadlineTree} {depth time : ℕ} (valid : tree.Valid depth)
+    (ready : tree.first depth time < 2 ^ depth) :
+    (tree.prepare depth time).2 = tree.set depth (tree.first depth time) := by
+  funext value
+  induction depth generalizing tree with
+  | zero =>
+    cases tree with
+    | uniform => rfl
+    | split => exact False.elim valid
+  | succ depth ih =>
+    cases tree with
+    | uniform due =>
+      have h : due ≤ time := by by_contra hn; simp [first, hn] at ready
+      simp only [prepare, first, if_pos h]
+    | split due left right =>
+      obtain ⟨_, hl, hr⟩ := valid
+      by_cases h : left.least ≤ time
+      · have hi := first_lt_size_of_ready hl h
+        simp only [prepare, first, if_pos h, set, children, if_pos hi]
+        rw [ih hl hi]
+      · have hi : right.first depth time < 2 ^ depth := by
+          simp only [first, if_neg h, pow_succ] at ready
+          omega
+        have hn : ¬ 2 ^ depth + right.first depth time < 2 ^ depth := by omega
+        simp only [prepare, first, if_neg h, set, children, if_neg hn, Nat.add_sub_cancel_left]
+        rw [ih hr hi]
+
+/-- The mask identifies nonzero leaves. Saturated leaves use the limit without
+consuming a digit, and the remaining leaves store offsets in a fixed radix. -/
+private def unpackSnapshot (offset limit radix : ℕ) : ℕ → ℕ → ℕ → ℕ → DeadlineTree × ℕ
+  | 0, mask, saturated, word =>
+    if mask = 0 then (.uniform 0, word)
+    else if saturated ≠ 0 then (.uniform limit, word)
+    else (.uniform (offset + word % radix), word / radix)
+  | depth + 1, mask, saturated, word =>
+    if mask = 0 then (.uniform 0, word)
+    else
+      let half := 2 ^ (2 ^ depth)
+      let left := unpackSnapshot offset limit radix depth (mask % half) (saturated % half) word
+      let right := unpackSnapshot offset limit radix depth (mask / half) (saturated / half) left.2
+      (join left.1 right.1, right.2)
+
+def snapshotBlock (depth packed : ℕ) : DeadlineTree :=
+  let radix := 2 ^ (2 ^ depth)
+  (unpackSnapshot 0 0 262144 depth (packed % radix) 0 (packed / radix)).1
+
+def boundedSnapshotBlock (depth packed offset limit digitRadix : ℕ) : DeadlineTree :=
+  let radix := 2 ^ (2 ^ depth)
+  (unpackSnapshot offset limit digitRadix depth (packed % radix)
+    (packed / radix % radix) (packed / radix / radix)).1
+
+private theorem unpackSnapshot_valid (offset limit radix depth mask saturated word : ℕ) :
+    (unpackSnapshot offset limit radix depth mask saturated word).1.Valid depth := by
+  induction depth generalizing mask saturated word with
+  | zero =>
+    simp only [unpackSnapshot]
+    split <;> try trivial
+    split <;> trivial
+  | succ depth ih =>
+    simp only [unpackSnapshot]
+    split
+    · trivial
+    · exact ⟨rfl, ih _ _ _, ih _ _ _⟩
+
+theorem snapshotBlock_valid (depth packed : ℕ) : (snapshotBlock depth packed).Valid depth :=
+  unpackSnapshot_valid _ _ _ _ _ _ _
+
+/-- A decoded block paired with kernel evidence for the original packed word. -/
+def ComputedSnapshotBlock (depth packed : ℕ) :=
+  { tree : DeadlineTree // snapshotBlock depth packed = tree }
+
+theorem ComputedSnapshotBlock.valid {depth packed : ℕ} (block : ComputedSnapshotBlock depth packed) :
+    block.val.Valid depth := block.property ▸ snapshotBlock_valid depth packed
+
+end DeadlineTree
+
+theorem build_succ_of_tree {n m depth : ℕ} {tree : DeadlineTree}
+    (valid : tree.Valid depth) (h : Eligible (build n) m)
+    (ready : m - 1 = tree.first depth (build n).length)
+    (covered : Covered (build n) m (fun k => tree.lookup depth (k - 1))) :
+    build (n + 1) = m :: build n := by
+  apply build_succ_of_covered h covered le_rfl
+  intro k hk hkm _
+  apply DeadlineTree.before_first valid
+  omega
+
+/-- Index zero represents candidate one. Used values carry a deadline at least
+as large as the replay limit. Untested values start with deadline zero. -/
+def ReplayValid (depth limit : ℕ) (history : List ℕ) (tree : DeadlineTree) : Prop :=
+  tree.Valid depth ∧ ∀ i < 2 ^ depth,
+    (i + 1 ∈ history → limit ≤ tree.lookup depth i) ∧
+    (i + 1 ∉ history → BlockedUntil history (i + 1) (tree.lookup depth i))
+
+theorem replay_empty (depth limit : ℕ) : ReplayValid depth limit [] (.uniform 0) := by
+  constructor
+  · cases depth <;> trivial
+  · intro i hi
+    constructor
+    · simp
+    · intro _ newer ht
+      cases depth <;> simp [DeadlineTree.lookup] at ht
+
+theorem ReplayValid.defer {depth limit i deadline : ℕ} {history : List ℕ}
+    {tree : DeadlineTree} (valid : ReplayValid depth limit history tree)
+    (hi : i < 2 ^ depth) (unused : i + 1 ∉ history)
+    (blocked : BlockedUntil history (i + 1) deadline) :
+    ReplayValid depth limit history (tree.set depth i deadline) := by
+  refine ⟨tree.valid_set valid.1 i deadline, fun j hj => ?_⟩
+  rw [tree.lookup_set hi hj]
+  by_cases he : j = i
+  · subst j
+    simp [unused, blocked]
+  · simpa [he] using valid.2 j hj
+
+theorem ReplayValid.take {depth limit i : ℕ} {history : List ℕ} {tree : DeadlineTree}
+    (valid : ReplayValid depth limit history tree) (hi : i < 2 ^ depth) :
+    ReplayValid depth limit ((i + 1) :: history) (tree.set depth i limit) := by
+  refine ⟨tree.valid_set valid.1 i limit, fun j hj => ?_⟩
+  rw [tree.lookup_set hi hj]
+  by_cases he : j = i
+  · subst j
+    simp
+  · have hne : j + 1 ≠ i + 1 := by omega
+    rw [if_neg he, List.mem_cons, or_iff_right hne]
+    exact ⟨(valid.2 j hj).1, fun h => ((valid.2 j hj).2 h).cons (i + 1)⟩
+
+theorem ReplayValid.first_unused {depth limit : ℕ} {history : List ℕ} {tree : DeadlineTree}
+    (valid : ReplayValid depth limit history tree) (ht : history.length < limit)
+    (hi : tree.first depth history.length < 2 ^ depth) :
+    tree.first depth history.length + 1 ∉ history := by
+  intro used
+  have hd := (valid.2 _ hi).1 used
+  have hr := DeadlineTree.first_ready valid.1 hi
+  omega
+
+theorem ReplayValid.build_succ {depth limit n i : ℕ} {tree : DeadlineTree}
+    (valid : ReplayValid depth limit (build n) tree) (hi : i < 2 ^ depth)
+    (first : i = tree.first depth (build n).length) (eligible : Eligible (build n) (i + 1)) :
+    build (n + 1) = (i + 1) :: build n := by
+  apply build_succ_of_tree valid.1 eligible (by simpa using first)
+  intro k hk hki
+  by_cases h : k ∈ build n
+  · exact Or.inl h
+  · have hidx : k - 1 < 2 ^ depth := by omega
+    have he : k - 1 + 1 = k := by omega
+    exact Or.inr (by simpa only [he] using (valid.2 (k - 1) hidx).2 (by simpa only [he] using h))
+
+theorem blockedUntil_of_lastFactor {history : List ℕ} {last : ℕ → ℕ} {p m : ℕ}
+    (h : LastFactors history last) (hp : p.Prime) (hm : p ∣ m) (seen : last p ≠ 0) :
+    BlockedUntil history m (last p + m) := by
+  rcases (h p hp).2 with hz | ⟨i, hi, hd, he⟩
+  · exact (seen hz).elim
+  · rw [he]
+    exact blockedUntil_of_index hi (Nat.Prime.not_coprime_iff_dvd.mpr ⟨p, hp, hm, hd⟩)
+
+/-- The factor list may contain repeated primes, so its product is the candidate. -/
+def Factors (m : ℕ) (ps : List ℕ) : Prop :=
+  ps.prod = m ∧ ∀ p ∈ ps, Nat.Prime p
+
+theorem Factors.mem_iff {m p : ℕ} {ps : List ℕ} (h : Factors m ps) (hp : p.Prime) :
+    p ∈ ps ↔ p ∣ m := by
+  rw [← h.1]
+  refine ⟨List.dvd_prod, ?_⟩
+  have hall := h.2
+  clear h
+  induction ps with
+  | nil => simp [hp.not_dvd_one]
+  | cons q qs ih =>
+    intro hd
+    rcases hp.dvd_mul.mp hd with hd | hd
+    · have hq := hall q List.mem_cons_self
+      exact List.mem_cons.mpr (Or.inl ((Nat.prime_dvd_prime_iff_eq hp hq).mp hd))
+    · exact List.mem_cons_of_mem q (ih (fun r hr => hall r (List.mem_cons_of_mem q hr)) hd)
+
+def blocker (last : ℕ → ℕ) (time m : ℕ) (ps : List ℕ) : Option ℕ :=
+  ps.find? fun p => last p != 0 && time < last p + m
+
+theorem eligible_of_no_blocker {history : List ℕ} {last : ℕ → ℕ} {m : ℕ} {ps : List ℕ}
+    (h : LastFactors history last) (factors : Factors m ps)
+    (positive : 0 < m) (unused : m ∉ history)
+    (ready : blocker last history.length m ps = none) : Eligible history m := by
+  apply (eligible_iff_deadline h m).mpr
+  refine ⟨positive, unused, fun p hp hd => ?_⟩
+  have hn := List.find?_eq_none.mp ready p ((factors.mem_iff hp).mpr hd)
+  by_cases hz : last p = 0
+  · exact Or.inl hz
+  · exact Or.inr (by simpa [hz] using hn)
+
+theorem blocked_of_blocker {history : List ℕ} {last : ℕ → ℕ} {m p : ℕ} {ps : List ℕ}
+    (h : LastFactors history last) (factors : Factors m ps)
+    (found : blocker last history.length m ps = some p) :
+    BlockedUntil history m (last p + m) ∧ history.length < last p + m := by
+  have hp := factors.2 p (List.mem_of_find?_eq_some found)
+  have ht : last p ≠ 0 ∧ history.length < last p + m := by
+    simpa using List.find?_some found
+  exact ⟨blockedUntil_of_lastFactor h hp ((factors.mem_iff hp).mp (List.mem_of_find?_eq_some found))
+    ht.1, ht.2⟩
+
+/-- The first five primes block most deferred candidates. Test them before factoring. -/
+def smallBlocker (last : ℕ → ℕ) (time m : ℕ) : Option ℕ :=
+  [2, 3, 5, 7, 11].find? fun p => m % p == 0 && last p != 0 && time < last p + m
+
+def candidateBlocker (last : ℕ → ℕ) (time m : ℕ) (factor : ℕ → List ℕ) : Option ℕ :=
+  match smallBlocker last time m with
+  | some p => some p
+  | none => blocker last time m (factor m)
+
+theorem candidateBlocker_none {last : ℕ → ℕ} {time m : ℕ} {factor : ℕ → List ℕ}
+    (h : candidateBlocker last time m factor = none) : blocker last time m (factor m) = none := by
+  unfold candidateBlocker at h
+  split at h
+  · contradiction
+  · exact h
+
+theorem blocked_of_candidateBlocker {history : List ℕ} {last : ℕ → ℕ} {m p : ℕ}
+    {factor : ℕ → List ℕ} (h : LastFactors history last) (factors : Factors m (factor m))
+    (found : candidateBlocker last history.length m factor = some p) :
+    BlockedUntil history m (last p + m) := by
+  unfold candidateBlocker at found
+  split at found
+  · rename_i q hq
+    cases found
+    have mem : p ∈ [2, 3, 5, 7, 11] := List.mem_of_find?_eq_some hq
+    have prime : p.Prime := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+      rcases mem with rfl | rfl | rfl | rfl | rfl <;> decide
+    have hb : (m % p = 0 ∧ last p ≠ 0) ∧ history.length < last p + m := by
+      simpa using List.find?_some hq
+    exact blockedUntil_of_lastFactor h prime (Nat.dvd_of_mod_eq_zero hb.1.1) hb.1.2
+  · exact (blocked_of_blocker h factors found).1
+
+theorem lastFactors_empty : LastFactors [] (fun _ => 0) := by
+  intro p hp
+  simp
+
+/-- Write the new position only to the listed prime factors. -/
+def markFactors (position : ℕ) (ps : List ℕ) (last : ℕ → ℕ) : ℕ → ℕ :=
+  fun p => if ps.contains p then position else last p
+
+theorem lastFactors_mark {history : List ℕ} {last : ℕ → ℕ} {m : ℕ} {ps : List ℕ}
+    (h : LastFactors history last) (factors : Factors m ps) :
+    LastFactors (m :: history) (markFactors (history.length + 1) ps last) := by
+  intro p hp
+  simpa only [markFactors, List.contains_iff_mem, factors.mem_iff hp] using lastFactors_cons h m p hp
+
+def lastAt (depth : ℕ) (tree : DeadlineTree) (p : ℕ) : ℕ :=
+  if 0 < p ∧ p ≤ 2 ^ depth then tree.lookup depth (p - 1) else 0
+
+def writeFactors (depth position : ℕ) : List ℕ → DeadlineTree → DeadlineTree
+  | [], tree => tree
+  | p :: ps, tree => writeFactors depth position ps (tree.set depth (p - 1) position)
+
+theorem lastAt_writeFactors {depth position : ℕ} {ps : List ℕ} (tree : DeadlineTree)
+    (bounds : ∀ q ∈ ps, 0 < q ∧ q ≤ 2 ^ depth) (p : ℕ) :
+    lastAt depth (writeFactors depth position ps tree) p =
+      markFactors position ps (lastAt depth tree) p := by
+  induction ps generalizing tree with
+  | nil => simp [writeFactors, markFactors]
+  | cons q qs ih =>
+    have hq := bounds q List.mem_cons_self
+    have hqs : ∀ r ∈ qs, 0 < r ∧ r ≤ 2 ^ depth :=
+      fun r hr => bounds r (List.mem_cons_of_mem q hr)
+    rw [writeFactors, ih _ hqs]
+    by_cases h : p ∈ qs
+    · simp [markFactors, h]
+    · by_cases he : p = q
+      · subst p
+        have hi : q - 1 < 2 ^ depth := by omega
+        simp [markFactors, h, lastAt, hq, tree.lookup_set hi hi]
+      · by_cases hp : 0 < p ∧ p ≤ 2 ^ depth
+        · have hi : q - 1 < 2 ^ depth := by omega
+          have hj : p - 1 < 2 ^ depth := by omega
+          have hne : p - 1 ≠ q - 1 := by omega
+          simp [markFactors, h, he, lastAt, hp, tree.lookup_set hi hj, hne]
+        · simp [markFactors, h, he, lastAt, hp]
+
+structure ReplayState where
+  history : List ℕ
+  deadlines : DeadlineTree
+  lastPositions : DeadlineTree
+  deriving DecidableEq
+
+def ReplayState.initial : ReplayState := ⟨[], .uniform 0, .uniform 0⟩
+
+def ReplayState.Sound (depth limit n : ℕ) (state : ReplayState) : Prop :=
+  state.history = build n ∧ ReplayValid depth limit state.history state.deadlines ∧
+  LastFactors state.history (lastAt depth state.lastPositions)
+
+theorem initial_sound (depth limit : ℕ) : ReplayState.initial.Sound depth limit 0 := by
+  refine ⟨rfl, replay_empty depth limit, ?_⟩
+  have he : lastAt depth (.uniform 0) = fun _ => 0 := by
+    funext p
+    cases depth <;> simp [lastAt, DeadlineTree.lookup]
+  simpa only [ReplayState.initial, he] using lastFactors_empty
+
+theorem build_length (n : ℕ) : (build n).length = n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [build, List.length_cons, ih]
+
+/-- Process the first candidate with an expired deadline, if one exists. -/
+private def ReplayState.stepAt (depth limit : ℕ) (factor : ℕ → List ℕ) (time i : ℕ)
+    (record : ℕ → DeadlineTree) (state : ReplayState) : Option (Bool × ReplayState) :=
+  if i < 2 ^ depth then
+    let m := i + 1
+    let last := lastAt depth state.lastPositions
+    match candidateBlocker last time m factor with
+    | some p =>
+      some (false, { state with deadlines := record (last p + m) })
+    | none =>
+      some (true, ⟨m :: state.history, record limit,
+        writeFactors depth (time + 1) (factor m) state.lastPositions⟩)
+  else none
+
+def ReplayState.step (depth limit : ℕ) (factor : ℕ → List ℕ) (time : ℕ)
+    (state : ReplayState) : Option (Bool × ReplayState) :=
+  let ready := state.deadlines.prepare depth time
+  state.stepAt depth limit factor time ready.1 ready.2
+
+theorem ReplayState.step_sound {depth limit n : ℕ} {factor : ℕ → List ℕ}
+    {state next : ReplayState} {taken : Bool} (sound : state.Sound depth limit n)
+    (ht : n < limit) (hf : ∀ m, 0 < m → m ≤ 2 ^ depth → Factors m (factor m))
+    (step : state.step depth limit factor n = some (taken, next)) :
+    next.Sound depth limit (if taken then n + 1 else n) := by
+  obtain ⟨history, valid, last⟩ := sound
+  have hlen : state.history.length = n := history ▸ build_length n
+  have htHistory := hlen.symm ▸ ht
+  let i := state.deadlines.first depth state.history.length
+  have hs : state.step depth limit factor state.history.length = some (taken, next) := by simpa only [hlen] using step
+  unfold ReplayState.step ReplayState.stepAt at hs
+  dsimp only at hs
+  rw [DeadlineTree.prepare_first] at hs
+  change (if i < 2 ^ depth then _ else none) = some (taken, next) at hs
+  split at hs
+  · rename_i hi
+    rw [DeadlineTree.prepare_update valid.1 hi] at hs
+    have factors := hf (i + 1) (by omega) (by omega)
+    have unused := valid.first_unused htHistory hi
+    split at hs
+    · rename_i p hp
+      cases hs
+      exact ⟨history, valid.defer hi unused (blocked_of_candidateBlocker last factors hp), last⟩
+    · rename_i hp
+      cases hs
+      have eligible := eligible_of_no_blocker last factors (by omega) unused (candidateBlocker_none hp)
+      have greedy : build (n + 1) = (i + 1) :: state.history := by
+        rw [history] at valid eligible ⊢
+        exact valid.build_succ hi (by simp only [i, history]) eligible
+      refine ⟨greedy.symm, valid.take hi, ?_⟩
+      have bounds : ∀ q ∈ factor (i + 1), 0 < q ∧ q ≤ 2 ^ depth := by
+        intro q hq
+        have prime := factors.2 q hq
+        exact ⟨prime.pos, le_trans (Nat.le_of_dvd (by omega) ((factors.mem_iff prime).mp hq))
+          (by omega)⟩
+      have he := funext (lastAt_writeFactors (position := state.history.length + 1)
+        state.lastPositions bounds)
+      exact he ▸ lastFactors_mark last factors
+  · simp at hs
+
+/-- A lane contains increasing candidate values. When all values in the lane
+share a prime, its last occurrence supplies a cutoff for the whole lane. -/
+def laneFirst (depth time lastPosition : ℕ) (tree : DeadlineTree) (value : ℕ → ℕ) : ℕ :=
+  let first := tree.first depth time
+  if first < 2 ^ depth ∧ (lastPosition = 0 ∨ lastPosition + value first ≤ time)
+    then first
+    else 2 ^ depth
+
+theorem before_laneFirst {depth time lastPosition i : ℕ} {tree : DeadlineTree}
+    {value : ℕ → ℕ} (valid : tree.Valid depth) (ordered : Monotone value)
+    (inside : i < 2 ^ depth) (before : i < laneFirst depth time lastPosition tree value) :
+    time < tree.lookup depth i ∨ (lastPosition ≠ 0 ∧ time < lastPosition + value i) := by
+  let first := tree.first depth time
+  by_cases earlier : i < first
+  · exact Or.inl (DeadlineTree.before_first valid earlier)
+  · unfold laneFirst at before
+    change i < (if first < 2 ^ depth ∧ (lastPosition = 0 ∨ lastPosition + value first ≤ time)
+      then first else 2 ^ depth) at before
+    have rejected : ¬ (first < 2 ^ depth ∧ (lastPosition = 0 ∨ lastPosition + value first ≤ time)) :=
+      fun h => earlier (by simpa only [if_pos h] using before)
+    have hfirst : first < 2 ^ depth := (le_of_not_gt earlier).trans_lt inside
+    have rejectedTime := not_or.mp (fun h => rejected ⟨hfirst, h⟩)
+    have hle := ordered (le_of_not_gt earlier)
+    exact Or.inr ⟨rejectedTime.1, by omega⟩
+
+theorem laneFirst_ready {depth time lastPosition : ℕ} {tree : DeadlineTree}
+    {value : ℕ → ℕ} (valid : tree.Valid depth)
+    (ready : laneFirst depth time lastPosition tree value < 2 ^ depth) :
+    tree.lookup depth (laneFirst depth time lastPosition tree value) ≤ time ∧
+      (lastPosition = 0 ∨ lastPosition + value (laneFirst depth time lastPosition tree value) ≤ time) := by
+  unfold laneFirst at ready ⊢
+  dsimp only at ready ⊢
+  split at ready
+  · rename_i h
+    rw [if_pos h]
+    exact ⟨DeadlineTree.first_ready valid ready, h.2⟩
+  · exact (Nat.lt_irrefl _ ready).elim
+
+theorem lanePrime_blocked {history : List ℕ} {last : ℕ → ℕ} {m p : ℕ}
+    (valid : LastFactors history last) (prime : p.Prime) (divides : p ∣ m)
+    (seen : last p ≠ 0) (blocked : history.length < last p + m) :
+    ¬ Eligible history m := by
+  have h := blockedUntil_of_lastFactor valid prime divides seen
+  simpa only [List.nil_append] using h [] (by simpa only [List.nil_append] using blocked)
+
+inductive ResidueLane where
+  | even
+  | oddMultipleOfThree
+  | coprimeToSix
+  deriving DecidableEq
+
+def ResidueLane.value : ResidueLane → ℕ → ℕ
+  | .even, i => 2 * (i + 1)
+  | .oddMultipleOfThree, i => 6 * i + 3
+  | .coprimeToSix, i => 3 * i + i % 2 + 1
+
+def ResidueLane.ofCandidate (m : ℕ) : ResidueLane :=
+  if m % 2 = 0 then .even
+  else if m % 3 = 0 then .oddMultipleOfThree
+  else .coprimeToSix
+
+def ResidueLane.index (lane : ResidueLane) (m : ℕ) : ℕ :=
+  match lane with
+  | .even => m / 2 - 1
+  | .oddMultipleOfThree => m / 6
+  | .coprimeToSix => m / 3
+
+theorem ResidueLane.value_index {m : ℕ} (hm : 0 < m) :
+    (ofCandidate m).value ((ofCandidate m).index m) = m := by
+  unfold ofCandidate
+  split
+  · simp only [value, index]
+    omega
+  · split <;> simp only [value, index] <;> omega
+
+theorem ResidueLane.index_lt_size {m depth : ℕ} (hm : 0 < m) (bound : m ≤ 2 ^ (depth + 1)) :
+    (ofCandidate m).index m < 2 ^ depth := by
+  rw [pow_succ] at bound
+  unfold ofCandidate
+  split
+  · simp only [index]
+    have hpos : 0 < 2 ^ depth := by positivity
+    omega
+  · split <;> simp only [index] <;> omega
+
+theorem ResidueLane.ofCandidate_value (lane : ResidueLane) (i : ℕ) :
+    ofCandidate (lane.value i) = lane := by
+  cases lane with
+  | even =>
+    have h : 2 * (i + 1) % 2 = 0 := by omega
+    simp [ofCandidate, value, h]
+  | oddMultipleOfThree =>
+    have h₂ : (6 * i + 3) % 2 ≠ 0 := by omega
+    have h₃ : (6 * i + 3) % 3 = 0 := by omega
+    simp [ofCandidate, value, h₂, h₃]
+  | coprimeToSix =>
+    have h₂ : (3 * i + i % 2 + 1) % 2 ≠ 0 := by omega
+    have h₃ : (3 * i + i % 2 + 1) % 3 ≠ 0 := by omega
+    simp [ofCandidate, value, h₂, h₃]
+
+theorem ResidueLane.index_value (lane : ResidueLane) (i : ℕ) :
+    lane.index (lane.value i) = i := by
+  cases lane <;> simp only [index, value] <;> omega
+
+theorem ResidueLane.value_inj {a b : ResidueLane} {i j : ℕ} (same : a.value i = b.value j) :
+    a = b ∧ i = j := by
+  have lane : a = b := by
+    simpa only [ofCandidate_value] using congrArg ofCandidate same
+  subst b
+  exact ⟨rfl, by simpa only [index_value] using congrArg (a.index) same⟩
+
+theorem ResidueLane.ordered (lane : ResidueLane) : Monotone lane.value := by
+  intro i j h
+  rcases Nat.eq_or_lt_of_le h with rfl | lt
+  · rfl
+  · cases lane <;> simp only [value] <;> omega
+
+def ResidueLane.lastPosition (last : ℕ → ℕ) : ResidueLane → ℕ
+  | .even => last 2
+  | .oddMultipleOfThree => last 3
+  | .coprimeToSix => 0
+
+theorem ResidueLane.cutoff_blocked {history : List ℕ} {last : ℕ → ℕ}
+    (valid : LastFactors history last) (lane : ResidueLane) (i : ℕ)
+    (seen : lane.lastPosition last ≠ 0)
+    (late : history.length < lane.lastPosition last + lane.value i) :
+    ¬ Eligible history (lane.value i) := by
+  cases lane with
+  | even =>
+    exact lanePrime_blocked valid Nat.prime_two (dvd_mul_right 2 (i + 1)) seen late
+  | oddMultipleOfThree =>
+    have hd : 3 ∣ 6 * i + 3 := ⟨2 * i + 1, by omega⟩
+    exact lanePrime_blocked valid Nat.prime_three hd seen late
+  | coprimeToSix => exact (seen rfl).elim
+
+def LaneCoverage (depth : ℕ) (history : List ℕ) (trees : ResidueLane → DeadlineTree) : Prop :=
+  ∀ (lane : ResidueLane) i, i < 2 ^ depth → lane.value i ∈ history ∨
+    BlockedUntil history (lane.value i) ((trees lane).lookup depth i)
+
+theorem build_succ_of_lanes {n m depth : ℕ} {last : ℕ → ℕ} {trees : ResidueLane → DeadlineTree}
+    (h : Eligible (build n) m) (hm : m ≤ 2 ^ (depth + 1))
+    (lastValid : LastFactors (build n) last)
+    (valid : ∀ lane, (trees lane).Valid depth)
+    (covered : LaneCoverage depth (build n) trees)
+    (least : ∀ (lane : ResidueLane), m ≤ lane.value
+      (laneFirst depth (build n).length (lane.lastPosition last) (trees lane) lane.value)) :
+    build (n + 1) = m :: build n := by
+  apply build_succ_of_least h
+  intro k hk heligible
+  let lane := ResidueLane.ofCandidate k
+  let i := lane.index k
+  have he : lane.value i = k := ResidueLane.value_index heligible.1
+  have inside : i < 2 ^ depth :=
+    ResidueLane.index_lt_size heligible.1 (lt_of_lt_of_le hk hm).le
+  have before : i < laneFirst depth (build n).length (lane.lastPosition last)
+      (trees lane) lane.value := by
+    by_contra! hle
+    have hu := lane.ordered hle
+    have hl := least lane
+    omega
+  have hki : Eligible (build n) (lane.value i) := he ▸ heligible
+  rcases before_laneFirst (valid lane) lane.ordered inside before with deadline | ⟨seen, late⟩
+  · rcases covered lane i inside with used | blocked
+    · exact hki.2.1 used
+    · exact blocked [] (by simpa only [List.nil_append] using deadline)
+        (by simpa only [List.nil_append] using hki)
+  · exact lane.cutoff_blocked lastValid i seen late hki
+
+theorem LaneCoverage.defer {depth : ℕ} {history : List ℕ} {trees : ResidueLane → DeadlineTree}
+    (covered : LaneCoverage depth history trees) (lane : ResidueLane) {i deadline : ℕ}
+    (inside : i < 2 ^ depth) (blocked : BlockedUntil history (lane.value i) deadline) :
+    LaneCoverage depth history (Function.update trees lane ((trees lane).set depth i deadline)) := by
+  intro l j hj
+  by_cases hl : l = lane
+  · subst l
+    rw [Function.update_self, DeadlineTree.lookup_set _ inside hj]
+    by_cases h : j = i
+    · subst j
+      exact Or.inr (by simpa using blocked)
+    · simpa only [if_neg h] using covered lane j hj
+  · simpa only [Function.update_of_ne hl] using covered l j hj
+
+theorem LaneCoverage.take {depth limit : ℕ} {history : List ℕ} {trees : ResidueLane → DeadlineTree}
+    (covered : LaneCoverage depth history trees) (lane : ResidueLane) {i : ℕ}
+    (inside : i < 2 ^ depth) :
+    LaneCoverage depth (lane.value i :: history)
+      (Function.update trees lane ((trees lane).set depth i limit)) := by
+  intro l j hj
+  have old := covered l j hj
+  by_cases hl : l = lane
+  · subst l
+    rw [Function.update_self, DeadlineTree.lookup_set _ inside hj]
+    by_cases h : j = i
+    · subst j
+      exact Or.inl List.mem_cons_self
+    · rw [if_neg h]
+      exact old.elim (fun used => Or.inl (List.mem_cons_of_mem _ used)) (fun blocked => Or.inr (blocked.cons _))
+  · rw [Function.update_of_ne hl]
+    exact old.elim (fun used => Or.inl (List.mem_cons_of_mem _ used)) (fun blocked => Or.inr (blocked.cons _))
+
+structure LaneTrees where
+  evens : DeadlineTree
+  oddMultiples : DeadlineTree
+  coprime : DeadlineTree
+  deriving DecidableEq
+
+def LaneTrees.get (trees : LaneTrees) : ResidueLane → DeadlineTree
+  | .even => trees.evens
+  | .oddMultipleOfThree => trees.oddMultiples
+  | .coprimeToSix => trees.coprime
+
+def LaneTrees.initial : LaneTrees := ⟨.uniform 0, .uniform 0, .uniform 0⟩
+
+def LaneTrees.set (trees : LaneTrees) (lane : ResidueLane) (tree : DeadlineTree) : LaneTrees :=
+  match lane with
+  | .even => { trees with evens := tree }
+  | .oddMultipleOfThree => { trees with oddMultiples := tree }
+  | .coprimeToSix => { trees with coprime := tree }
+
+theorem LaneTrees.get_set (trees : LaneTrees) (lane : ResidueLane) (tree : DeadlineTree) :
+    (trees.set lane tree).get = Function.update trees.get lane tree := by
+  funext k
+  cases lane <;> cases k <;> simp [LaneTrees.set, LaneTrees.get, Function.update]
+
+def LaneTrees.headIndex (trees : LaneTrees) (depth time : ℕ) (last : ℕ → ℕ)
+    (lane : ResidueLane) : ℕ :=
+  laneFirst depth time (lane.lastPosition last) (trees.get lane) lane.value
+
+def chooseLane (head : ResidueLane → ℕ) : ResidueLane × ℕ :=
+  let twice := head .even
+  let thrice := head .oddMultipleOfThree
+  let rest := head .coprimeToSix
+  let a := ResidueLane.even.value twice
+  let b := ResidueLane.oddMultipleOfThree.value thrice
+  let c := ResidueLane.coprimeToSix.value rest
+  if a ≤ b ∧ a ≤ c then (.even, twice)
+  else if b ≤ c then (.oddMultipleOfThree, thrice)
+  else (.coprimeToSix, rest)
+
+def LaneTrees.pick (trees : LaneTrees) (depth time : ℕ) (last : ℕ → ℕ) : ResidueLane × ℕ :=
+  chooseLane (trees.headIndex depth time last)
+
+theorem LaneTrees.pick_spec (trees : LaneTrees) (depth time : ℕ) (last : ℕ → ℕ) :
+    let pick := trees.pick depth time last
+    pick.2 = trees.headIndex depth time last pick.1 ∧
+      ∀ (lane : ResidueLane), pick.1.value pick.2 ≤ lane.value (trees.headIndex depth time last lane) := by
+  unfold pick chooseLane
+  dsimp only
+  split
+  · rename_i h
+    refine ⟨rfl, ?_⟩
+    intro lane
+    cases lane <;> dsimp only
+    · exact le_rfl
+    · exact h.1
+    · exact h.2
+  · rename_i h
+    split
+    · rename_i hbc
+      refine ⟨rfl, ?_⟩
+      intro lane
+      cases lane <;> dsimp only
+      · omega
+      · exact le_rfl
+      · exact hbc
+    · rename_i hbc
+      refine ⟨rfl, ?_⟩
+      intro lane
+      cases lane <;> dsimp only
+      · omega
+      · omega
+      · exact le_rfl
+
+def LaneValid (depth limit : ℕ) (history : List ℕ) (trees : LaneTrees) : Prop :=
+  (∀ lane, (trees.get lane).Valid depth) ∧ LaneCoverage depth history trees.get ∧
+  ∀ (lane : ResidueLane) i, i < 2 ^ depth → lane.value i ∈ history →
+    limit ≤ (trees.get lane).lookup depth i
+
+theorem LaneValid.initial (depth limit : ℕ) : LaneValid depth limit [] LaneTrees.initial := by
+  refine ⟨?_, ?_, by simp⟩
+  · intro lane
+    cases lane <;> cases depth <;> trivial
+  · intro lane i hi
+    right
+    intro newer ht
+    cases lane <;> cases depth <;> simp [LaneTrees.initial, LaneTrees.get, DeadlineTree.lookup] at ht
+
+theorem LaneValid.defer {depth limit i deadline : ℕ} {history : List ℕ} {trees : LaneTrees}
+    (valid : LaneValid depth limit history trees) (lane : ResidueLane) (inside : i < 2 ^ depth)
+    (unused : lane.value i ∉ history) (blocked : BlockedUntil history (lane.value i) deadline) :
+    LaneValid depth limit history (trees.set lane ((trees.get lane).set depth i deadline)) := by
+  unfold LaneValid
+  rw [LaneTrees.get_set]
+  refine ⟨?_, valid.2.1.defer lane inside blocked, ?_⟩
+  · intro l
+    by_cases h : l = lane
+    · subst l
+      simpa only [Function.update_self] using DeadlineTree.valid_set (valid.1 lane) i deadline
+    · simpa only [Function.update_of_ne h] using valid.1 l
+  · intro l j hj used
+    by_cases hl : l = lane
+    · subst l
+      rw [Function.update_self, DeadlineTree.lookup_set _ inside hj]
+      have he : j ≠ i := fun h => unused (h ▸ used)
+      simpa only [if_neg he] using valid.2.2 lane j hj used
+    · simpa only [Function.update_of_ne hl] using valid.2.2 l j hj used
+
+theorem LaneValid.take {depth limit i : ℕ} {history : List ℕ} {trees : LaneTrees}
+    (valid : LaneValid depth limit history trees) (lane : ResidueLane) (inside : i < 2 ^ depth) :
+    LaneValid depth limit (lane.value i :: history) (trees.set lane ((trees.get lane).set depth i limit)) := by
+  unfold LaneValid
+  rw [LaneTrees.get_set]
+  refine ⟨?_, valid.2.1.take lane inside, ?_⟩
+  · intro l
+    by_cases h : l = lane
+    · subst l
+      simpa only [Function.update_self] using DeadlineTree.valid_set (valid.1 lane) i limit
+    · simpa only [Function.update_of_ne h] using valid.1 l
+  · intro l j hj used
+    rcases List.mem_cons.mp used with eq | old
+    · obtain ⟨rfl, rfl⟩ := ResidueLane.value_inj eq
+      rw [Function.update_self, DeadlineTree.lookup_set _ inside hj, if_pos rfl]
+    · by_cases hl : l = lane
+      · subst l
+        rw [Function.update_self, DeadlineTree.lookup_set _ inside hj]
+        split
+        · exact le_rfl
+        · exact valid.2.2 lane j hj old
+      · simpa only [Function.update_of_ne hl] using valid.2.2 l j hj old
+
+theorem LaneValid.unused {depth limit : ℕ} {history : List ℕ} {trees : LaneTrees} {last : ℕ → ℕ}
+    (valid : LaneValid depth limit history trees) (ht : history.length < limit)
+    (lane : ResidueLane) (h : trees.headIndex depth history.length last lane < 2 ^ depth) :
+    lane.value (trees.headIndex depth history.length last lane) ∉ history := by
+  intro used
+  have hd := valid.2.2 lane _ h used
+  have hr := (laneFirst_ready (valid.1 lane) h).1
+  unfold LaneTrees.headIndex at hd
+  omega
+
+structure LaneReplayState where
+  history : List ℕ
+  queues : LaneTrees
+  lastPositions : DeadlineTree
+  deriving DecidableEq
+
+def LaneReplayState.initial : LaneReplayState := ⟨[], LaneTrees.initial, .uniform 0⟩
+
+def LaneReplayState.Sound (depth limit n : ℕ) (state : LaneReplayState) : Prop :=
+  state.history = build n ∧ LaneValid depth limit state.history state.queues ∧
+  LastFactors state.history (lastAt (depth + 1) state.lastPositions)
+
+theorem LaneReplayState.initial_sound (depth limit : ℕ) :
+    LaneReplayState.initial.Sound depth limit 0 :=
+  ⟨rfl, LaneValid.initial depth limit, (A381616Certificate.initial_sound (depth + 1) limit).2.2⟩
+
+def LaneReplayState.step (depth limit : ℕ) (factor : ℕ → List ℕ) (time : ℕ)
+    (state : LaneReplayState) : Option (Bool × LaneReplayState) :=
+  let last := lastAt (depth + 1) state.lastPositions
+  let chosen := state.queues.pick depth time last
+  let lane := chosen.1
+  let i := chosen.2
+  let m := lane.value i
+  if i < 2 ^ depth ∧ m ≤ 2 ^ (depth + 1) then
+    let tree := state.queues.get lane
+    match candidateBlocker last time m factor with
+    | some p =>
+      some (false, { state with queues := state.queues.set lane (tree.set depth i (last p + m)) })
+    | none =>
+      some (true, ⟨m :: state.history, state.queues.set lane (tree.set depth i limit),
+        writeFactors (depth + 1) (time + 1) (factor m) state.lastPositions⟩)
+  else none
+
+theorem LaneReplayState.step_sound {depth limit n : ℕ} {factor : ℕ → List ℕ}
+    {state next : LaneReplayState} {taken : Bool} (sound : state.Sound depth limit n)
+    (ht : n < limit) (hf : ∀ m, 0 < m → m ≤ 2 ^ (depth + 1) → Factors m (factor m))
+    (step : state.step depth limit factor n = some (taken, next)) :
+    next.Sound depth limit (if taken then n + 1 else n) := by
+  obtain ⟨history, valid, lastValid⟩ := sound
+  have hlen : state.history.length = n := history ▸ build_length n
+  let last := lastAt (depth + 1) state.lastPositions
+  let chosen := state.queues.pick depth state.history.length last
+  let lane := chosen.1
+  let i := chosen.2
+  let m := lane.value i
+  have spec := state.queues.pick_spec depth state.history.length last
+  have head : i = state.queues.headIndex depth state.history.length last lane := spec.1
+  have hs : state.step depth limit factor state.history.length = some (taken, next) := by
+    simpa only [hlen] using step
+  unfold LaneReplayState.step at hs
+  dsimp only at hs
+  change (if i < 2 ^ depth ∧ m ≤ 2 ^ (depth + 1) then _ else none) = some (taken, next) at hs
+  split at hs
+  · rename_i hbounds
+    have positive : 0 < m := by
+      change 0 < lane.value i
+      cases lane <;> simp [ResidueLane.value]
+    have factors := hf m positive hbounds.2
+    have unused : m ∉ state.history := by
+      have hh := valid.unused (last := last) (hlen.symm ▸ ht) lane (head ▸ hbounds.1)
+      simpa only [m, ← head] using hh
+    split at hs
+    · rename_i p hp
+      cases hs
+      exact ⟨history, valid.defer lane hbounds.1 unused (blocked_of_candidateBlocker lastValid factors hp),
+        lastValid⟩
+    · rename_i hp
+      cases hs
+      have eligible := eligible_of_no_blocker lastValid factors positive unused (candidateBlocker_none hp)
+      have least : ∀ (l : ResidueLane), m ≤ l.value
+          (laneFirst depth state.history.length (l.lastPosition last) (state.queues.get l) l.value) :=
+        spec.2
+      have greedy : build (n + 1) = m :: state.history := by
+        rw [history] at eligible lastValid valid least ⊢
+        exact build_succ_of_lanes eligible hbounds.2 lastValid valid.1 valid.2.1 least
+      refine ⟨greedy.symm, valid.take lane hbounds.1, ?_⟩
+      have bounds : ∀ q ∈ factor m, 0 < q ∧ q ≤ 2 ^ (depth + 1) := by
+        intro q hq
+        have prime := factors.2 q hq
+        exact ⟨prime.pos, (Nat.le_of_dvd positive ((factors.mem_iff prime).mp hq)).trans hbounds.2⟩
+      have he := funext (lastAt_writeFactors (position := state.history.length + 1)
+        state.lastPositions bounds)
+      exact he ▸ lastFactors_mark lastValid factors
+  · simp at hs
+
+def LaneReplayState.run (depth limit : ℕ) (factor : ℕ → List ℕ) :
+    ℕ → ℕ → LaneReplayState → ℕ × LaneReplayState
+  | 0, n, state => (n, state)
+  | fuel + 1, n, state =>
+    if n < limit then
+      match state.step depth limit factor n with
+      | none => (n, state)
+      | some (taken, next) => run depth limit factor fuel (if taken then n + 1 else n) next
+    else (n, state)
+
+theorem LaneReplayState.run_sound {depth limit : ℕ} {factor : ℕ → List ℕ}
+    (hf : ∀ m, 0 < m → m ≤ 2 ^ (depth + 1) → Factors m (factor m))
+    (fuel n : ℕ) (state : LaneReplayState) (sound : state.Sound depth limit n) :
+    let result := state.run depth limit factor fuel n
+    result.2.Sound depth limit result.1 := by
+  induction fuel generalizing n state with
+  | zero => exact sound
+  | succ fuel ih =>
+    simp only [run]
+    split
+    · rename_i ht
+      split
+      · exact sound
+      · exact ih _ _ (step_sound sound ht hf (by assumption))
+    · exact sound
+
+/-- Verify a saved tree's minima and check every nonzero leaf. -/
+def DeadlineTree.checkLeaves (check : ℕ → ℕ → Bool) : ℕ → ℕ → DeadlineTree → Bool
+  | depth, start, .uniform due =>
+      due == 0 || (depth == 0 && check start due)
+  | 0, _, .split _ _ _ => false
+  | depth + 1, start, .split due left right =>
+      due == min left.least right.least && left.checkLeaves check depth start &&
+        right.checkLeaves check depth (start + 2 ^ depth)
+
+theorem DeadlineTree.checkLeaves_sound {check : ℕ → ℕ → Bool} {depth start : ℕ}
+    {tree : DeadlineTree} (checked : tree.checkLeaves check depth start = true) :
+    tree.Valid depth ∧
+      ∀ i < 2 ^ depth, tree.lookup depth i = 0 ∨ check (start + i) (tree.lookup depth i) = true := by
+  induction depth generalizing start tree with
+  | zero =>
+    cases tree with
+    | uniform due =>
+      have h : due = 0 ∨ check start due = true := by simpa [checkLeaves] using checked
+      refine ⟨trivial, fun i hi => ?_⟩
+      have hz : i = 0 := by simpa using hi
+      simpa [hz, lookup] using h
+    | split => simp [checkLeaves] at checked
+  | succ depth ih =>
+    cases tree with
+    | uniform due =>
+      have hz : due = 0 := by simpa [checkLeaves] using checked
+      exact ⟨trivial, fun i _ => Or.inl (by simpa [lookup] using hz)⟩
+    | split due left right =>
+      simp only [checkLeaves, Bool.and_eq_true, beq_iff_eq] at checked
+      obtain ⟨⟨minimum, hl⟩, hr⟩ := checked
+      obtain ⟨vl, fl⟩ := ih hl
+      obtain ⟨vr, fr⟩ := ih hr
+      refine ⟨⟨minimum, vl, vr⟩, fun i hi => ?_⟩
+      by_cases h : i < 2 ^ depth
+      · simpa only [lookup, if_pos h] using fl i h
+      · rw [lookup, if_neg h]
+        have inside : i - 2 ^ depth < 2 ^ depth := by rw [pow_succ] at hi; omega
+        have offset : start + 2 ^ depth + (i - 2 ^ depth) = start + i := by omega
+        simpa only [offset] using fr (i - 2 ^ depth) inside
+
+def checkSavedDeadline (time : ℕ) (used : ℕ → Bool) (last : ℕ → ℕ)
+    (factor : ℕ → List ℕ) (m due : ℕ) : Bool :=
+  decide (due ≤ time) || used m ||
+    (factor m).any (fun p => last p != 0 && due ≤ last p + m)
+
+theorem savedDeadline_sound {history : List ℕ} {used : ℕ → Bool} {last : ℕ → ℕ}
+    {factor : ℕ → List ℕ} {m due : ℕ}
+    (usedSound : ∀ k, used k = true → k ∈ history) (lastValid : LastFactors history last)
+    (factors : Factors m (factor m))
+    (checked : checkSavedDeadline history.length used last factor m due = true) :
+    m ∈ history ∨ BlockedUntil history m due := by
+  simp only [checkSavedDeadline, Bool.or_eq_true, decide_eq_true_eq, List.any_eq_true] at checked
+  rcases checked with (expired | usedYes) | ⟨p, mem, ready⟩
+  · right
+    intro newer ht
+    simp only [List.length_append] at ht
+    omega
+  · exact Or.inl (usedSound _ usedYes)
+  · have hp := factors.2 p mem
+    have includes := (factors.mem_iff hp).mp mem
+    have hs : last p ≠ 0 ∧ due ≤ last p + m := by simpa using ready
+    right
+    intro newer ht
+    exact blockedUntil_of_lastFactor lastValid hp includes hs.1 newer (ht.trans_le hs.2)
+
+def savedQueuesProtected (depth limit : ℕ) (history : List ℕ) (trees : LaneTrees) : Bool :=
+  history.all fun m =>
+    let lane := ResidueLane.ofCandidate m
+    let i := lane.index m
+    i < 2 ^ depth && limit ≤ (trees.get lane).lookup depth i
+
+theorem savedQueuesProtected_append (depth limit : ℕ) (left right : List ℕ)
+    (trees : LaneTrees) :
+    savedQueuesProtected depth limit (left ++ right) trees =
+      (savedQueuesProtected depth limit left trees && savedQueuesProtected depth limit right trees) := by
+  simp only [savedQueuesProtected, List.all_append]
+
+theorem LaneValid.of_saved {depth limit : ℕ} {history : List ℕ} {trees : LaneTrees}
+    {used : ℕ → Bool} {last : ℕ → ℕ} {factor : ℕ → List ℕ}
+    (usedSound : ∀ k, used k = true → k ∈ history) (lastValid : LastFactors history last)
+    (factors : ∀ m, 0 < m → Factors m (factor m))
+    (checks : ∀ lane, (trees.get lane).checkLeaves
+      (fun i d => checkSavedDeadline history.length used last factor (lane.value i) d) depth 0 = true)
+    (checkedUsed : savedQueuesProtected depth limit history trees = true) :
+    LaneValid depth limit history trees := by
+  have sound := fun lane => DeadlineTree.checkLeaves_sound (checks lane)
+  refine ⟨fun lane => (sound lane).1, ?_, ?_⟩
+  · intro lane i hi
+    rcases (sound lane).2 i hi with zero | checked
+    · exact Or.inr (fun newer ht => by rw [zero] at ht; omega)
+    · apply savedDeadline_sound usedSound lastValid (factors _ ?_) (by simpa using checked)
+      cases lane <;> simp [ResidueLane.value]
+  · intro lane i hi used
+    have h := List.all_eq_true.mp checkedUsed (lane.value i) used
+    simp only [ResidueLane.ofCandidate_value, ResidueLane.index_value,
+      Bool.and_eq_true, decide_eq_true_eq] at h
+    exact h.2
+
+structure HistoryIndex where
+  size : ℕ
+  lastPositions : DeadlineTree
+  used : DeadlineTree
+
+def HistoryIndex.contains (depth : ℕ) (index : HistoryIndex) (m : ℕ) : Bool :=
+  lastAt depth index.used m != 0
+
+def HistoryIndex.extend (depth : ℕ) (factor : ℕ → List ℕ) :
+    List ℕ → HistoryIndex → HistoryIndex
+  | [], index => index
+  | m :: history, index =>
+    let tail := extend depth factor history index
+    ⟨tail.size + 1, writeFactors depth (tail.size + 1) (factor m) tail.lastPositions,
+      writeFactors depth 1 [m] tail.used⟩
+
+def indexHistory (depth : ℕ) (factor : ℕ → List ℕ) (history : List ℕ) : HistoryIndex :=
+  HistoryIndex.extend depth factor history ⟨0, .uniform 0, .uniform 0⟩
+
+theorem HistoryIndex.extend_append (depth : ℕ) (factor : ℕ → List ℕ)
+    (newer older : List ℕ) (index : HistoryIndex) :
+    HistoryIndex.extend depth factor (newer ++ older) index =
+      HistoryIndex.extend depth factor newer (HistoryIndex.extend depth factor older index) := by
+  induction newer with
+  | nil => rfl
+  | cons m newer ih => simp only [List.cons_append, HistoryIndex.extend, ih]
+
+theorem indexHistory_append (depth : ℕ) (factor : ℕ → List ℕ)
+    (newer older : List ℕ) :
+    indexHistory depth factor (newer ++ older) =
+      HistoryIndex.extend depth factor newer (indexHistory depth factor older) :=
+  HistoryIndex.extend_append depth factor newer older _
+
+def ComputedHistoryIndex (depth : ℕ) (factor : ℕ → List ℕ)
+    (terms : List ℕ) (previous : HistoryIndex) :=
+  { next : HistoryIndex // HistoryIndex.extend depth factor terms previous = next }
+
+theorem ComputedHistoryIndex.index_eq {depth : ℕ} {factor : ℕ → List ℕ}
+    {terms older : List ℕ} {previous : HistoryIndex}
+    (checked : ComputedHistoryIndex depth factor terms previous)
+    (olderEq : indexHistory depth factor older = previous) :
+    indexHistory depth factor (terms ++ older) = checked.val := by
+  rw [indexHistory_append, olderEq]
+  exact checked.property
+
+theorem indexHistory_sound {depth : ℕ} {factor : ℕ → List ℕ} {history : List ℕ}
+    (bounds : ∀ m ∈ history, 0 < m ∧ m ≤ 2 ^ depth)
+    (factors : ∀ m ∈ history, 0 < m → Factors m (factor m)) :
+    let index := indexHistory depth factor history
+    index.size = history.length ∧ LastFactors history (lastAt depth index.lastPositions) ∧
+      ∀ m, index.contains depth m = true ↔ m ∈ history := by
+  induction history with
+  | nil =>
+    refine ⟨rfl, (initial_sound depth 1).2.2, fun m => ?_⟩
+    cases depth <;> simp [HistoryIndex.contains, indexHistory, HistoryIndex.extend, lastAt, DeadlineTree.lookup]
+  | cons m history ih =>
+    have head := bounds m List.mem_cons_self
+    have tailBounds : ∀ a ∈ history, 0 < a ∧ a ≤ 2 ^ depth :=
+      fun a ha => bounds a (List.mem_cons_of_mem _ ha)
+    have tailFactors : ∀ a ∈ history, 0 < a → Factors a (factor a) :=
+      fun a ha => factors a (List.mem_cons_of_mem _ ha)
+    obtain ⟨size, lastValid, usedValid⟩ := ih tailBounds tailFactors
+    have mFactors := factors m List.mem_cons_self head.1
+    have factorBounds : ∀ p ∈ factor m, 0 < p ∧ p ≤ 2 ^ depth := by
+      intro p hp
+      have prime := mFactors.2 p hp
+      exact ⟨prime.pos, (Nat.le_of_dvd head.1 ((mFactors.mem_iff prime).mp hp)).trans head.2⟩
+    change ((indexHistory depth factor history).size + 1 = history.length + 1) ∧ _
+    simp only [size, true_and]
+    refine ⟨?_, ?_⟩
+    · change LastFactors (m :: history) (lastAt depth (writeFactors depth
+        ((indexHistory depth factor history).size + 1) (factor m)
+        (indexHistory depth factor history).lastPositions))
+      rw [size]
+      have eq := funext (lastAt_writeFactors
+        (position := history.length + 1) (indexHistory depth factor history).lastPositions factorBounds)
+      exact eq ▸ lastFactors_mark lastValid mFactors
+    · intro a
+      change (lastAt depth (writeFactors depth 1 [m] (indexHistory depth factor history).used) a != 0) = true ↔ _
+      rw [lastAt_writeFactors _ (ps := [m]) (by simpa using head)]
+      by_cases eq : a = m
+      · subst a
+        simp [markFactors]
+      · simpa only [markFactors, List.contains_iff_mem, List.mem_singleton, if_neg eq,
+          List.mem_cons, or_iff_right eq, List.not_mem_nil, if_false, HistoryIndex.contains] using usedValid a
+
+theorem LaneReplayState.sound_of_saved_index {depth limit n : ℕ} {state : LaneReplayState}
+    {factor historyFactor : ℕ → List ℕ} {index : HistoryIndex}
+    (history : state.history = build n)
+    (bounds : ∀ m ∈ state.history, 0 < m ∧ m ≤ 2 ^ (depth + 1))
+    (factors : ∀ m, 0 < m → Factors m (factor m))
+    (historyFactors : ∀ m ∈ state.history, 0 < m → Factors m (historyFactor m))
+    (indexEq : indexHistory (depth + 1) historyFactor state.history = index)
+    (lastEq : state.lastPositions = index.lastPositions)
+    (checks : ∀ lane, (state.queues.get lane).checkLeaves
+      (fun i d => checkSavedDeadline state.history.length
+        (index.contains (depth + 1))
+        (lastAt (depth + 1) state.lastPositions) factor (lane.value i) d) depth 0 = true)
+    (checkedUsed : savedQueuesProtected depth limit state.history state.queues = true) :
+    state.Sound depth limit n := by
+  have indexSound := indexHistory_sound bounds historyFactors
+  rw [indexEq] at indexSound
+  obtain ⟨_, lastValid, usedValid⟩ := indexSound
+  have indexed : LastFactors state.history (lastAt (depth + 1) state.lastPositions) := by
+    simpa only [lastEq] using lastValid
+  exact ⟨history, LaneValid.of_saved (fun k => (usedValid k).mp) indexed factors checks checkedUsed,
+    indexed⟩
+
+theorem LaneReplayState.sound_of_saved {depth limit n : ℕ} {state : LaneReplayState}
+    {factor : ℕ → List ℕ}
+    (history : state.history = build n)
+    (bounds : ∀ m ∈ state.history, 0 < m ∧ m ≤ 2 ^ (depth + 1))
+    (factors : ∀ m, 0 < m → Factors m (factor m))
+    (lastEq : state.lastPositions = (indexHistory (depth + 1) factor state.history).lastPositions)
+    (checks : ∀ lane, (state.queues.get lane).checkLeaves
+      (fun i d => checkSavedDeadline state.history.length
+        ((indexHistory (depth + 1) factor state.history).contains (depth + 1))
+        (lastAt (depth + 1) state.lastPositions) factor (lane.value i) d) depth 0 = true)
+    (checkedUsed : savedQueuesProtected depth limit state.history state.queues = true) :
+    state.Sound depth limit n :=
+  sound_of_saved_index history bounds factors (fun m _ => factors m) rfl lastEq checks checkedUsed
+
+theorem factors_primeFactorsList {m : ℕ} (hm : 0 < m) : Factors m m.primeFactorsList :=
+  ⟨Nat.prod_primeFactorsList hm.ne', fun _ => Nat.prime_of_mem_primeFactorsList⟩
+
+def ReplayState.run (depth limit : ℕ) (factor : ℕ → List ℕ) :
+    ℕ → ℕ → ReplayState → ℕ × ReplayState
+  | 0, n, state => (n, state)
+  | fuel + 1, n, state =>
+    if n < limit then
+      match state.step depth limit factor n with
+      | none => (n, state)
+      | some (taken, next) => run depth limit factor fuel (if taken then n + 1 else n) next
+    else (n, state)
+
+theorem ReplayState.run_sound {depth limit : ℕ} {factor : ℕ → List ℕ}
+    (hf : ∀ m, 0 < m → m ≤ 2 ^ depth → Factors m (factor m))
+    (fuel n : ℕ) (state : ReplayState) (sound : state.Sound depth limit n) :
+    let result := state.run depth limit factor fuel n
+    result.2.Sound depth limit result.1 := by
+  induction fuel generalizing n state with
+  | zero => exact sound
+  | succ fuel ih =>
+    simp only [run]
+    split
+    · rename_i ht
+      split
+      · exact sound
+      · exact ih _ _ (step_sound sound ht hf (by assumption))
+    · exact sound
+
+/-- Run from a checkpoint without separately passing its index and state. -/
+def advance (depth limit : ℕ) (factor : ℕ → List ℕ) (fuel : ℕ)
+    (prior : ℕ × ReplayState) : ℕ × ReplayState :=
+  prior.2.run depth limit factor fuel prior.1
+
+theorem advance_add (depth limit : ℕ) (factor : ℕ → List ℕ) (a b : ℕ)
+    (prior : ℕ × ReplayState) :
+    advance depth limit factor (a + b) prior =
+      advance depth limit factor b (advance depth limit factor a prior) := by
+  induction a generalizing prior with
+  | zero =>
+    cases prior
+    simp [advance, ReplayState.run]
+  | succ a ih =>
+    rcases prior with ⟨index, state⟩
+    simp only [advance, Nat.succ_add, ReplayState.run]
+    split
+    · rename_i h
+      split
+      · rename_i hn
+        cases b <;> simp [ReplayState.run, h, hn]
+      · rename_i taken next hs
+        exact ih (if taken then index + 1 else index, next)
+    · rename_i ht
+      cases b <;> simp [ReplayState.run, ht]
+
+theorem ReplayState.checkpoint {depth limit fuel n nextIndex : ℕ} {factor : ℕ → List ℕ}
+    {state next : ReplayState}
+    (hf : ∀ m, 0 < m → m ≤ 2 ^ depth → Factors m (factor m))
+    (sound : state.Sound depth limit n)
+    (computed : state.run depth limit factor fuel n = (nextIndex, next)) :
+    next.Sound depth limit nextIndex := by
+  simpa only [computed] using run_sound hf fuel n state sound
+
+def ComputedLaneCheckpoint (depth limit fuel : ℕ) (prior : ℕ × LaneReplayState) :=
+  { next : ℕ × LaneReplayState //
+    prior.2.run depth limit Nat.primeFactorsList fuel prior.1 = next }
+
+def ComputedLaneCheckpoint.Valid {depth limit fuel : ℕ} {prior : ℕ × LaneReplayState}
+    (checked : ComputedLaneCheckpoint depth limit fuel prior) : Prop :=
+  checked.val.2.Sound depth limit checked.val.1
+
+theorem ComputedLaneCheckpoint.sound {depth limit fuel : ℕ} {prior : ℕ × LaneReplayState}
+    (checked : ComputedLaneCheckpoint depth limit fuel prior)
+    (previous : prior.2.Sound depth limit prior.1) : checked.Valid := by
+  obtain ⟨⟨index, state⟩, h⟩ := checked
+  have sound := LaneReplayState.run_sound (fun _ hm _ => factors_primeFactorsList hm)
+    fuel prior.1 prior.2 previous
+  change state.Sound depth limit index
+  simpa only [h] using sound
+
+/-- A concrete next state paired with a kernel-checked reduction from its predecessor. -/
+def ComputedCheckpoint (depth limit fuel : ℕ) (prior : ℕ × ReplayState) :=
+  { next : ℕ × ReplayState //
+    prior.2.run depth limit Nat.primeFactorsList fuel prior.1 = next }
+
+def ComputedCheckpoint.Valid {depth limit fuel : ℕ} {prior : ℕ × ReplayState}
+    (checked : ComputedCheckpoint depth limit fuel prior) : Prop :=
+  checked.val.2.Sound depth limit checked.val.1
+
+theorem ComputedCheckpoint.sound {depth limit fuel : ℕ} {prior : ℕ × ReplayState}
+    (checked : ComputedCheckpoint depth limit fuel prior)
+    (previous : prior.2.Sound depth limit prior.1) :
+    checked.Valid := by
+  obtain ⟨⟨index, state⟩, h⟩ := checked
+  exact ReplayState.checkpoint (fun _ hm _ => factors_primeFactorsList hm) previous h
+
+theorem term_of_build {j n : ℕ} (hj : 0 < j) (hn : j ≤ n) :
+    (build n).getD (n - j) 0 = A j := by
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    by_cases h : j = n + 1
+    · subst j
+      simp [A, build, List.getD]
+    · have hle : j ≤ n := by omega
+      have hidx : n + 1 - j = (n - j) + 1 := by omega
+      rw [hidx, build]
+      simpa using ih hle
+
+/-- Test divisors from the square root down to two. -/
+def noDivisors (n : ℕ) : ℕ → Bool
+  | 0 => true
+  | k + 1 => n % (k + 2) != 0 && noDivisors n k
+
+theorem noDivisors_spec (n count : ℕ) :
+    noDivisors n count = true ↔ ∀ d, 2 ≤ d → d ≤ count + 1 → ¬ d ∣ n := by
+  induction count with
+  | zero =>
+    simp only [noDivisors, true_iff]
+    intro d hlo hhi
+    omega
+  | succ k ih =>
+    simp only [noDivisors, Bool.and_eq_true, bne_iff_ne, ih]
+    constructor
+    · rintro ⟨last, earlier⟩ d hlo hhi
+      by_cases h : d = k + 2
+      · subst d
+        exact fun hd => last (Nat.mod_eq_zero_of_dvd hd)
+      · exact earlier d hlo (by omega)
+    · intro h
+      refine ⟨?_, fun d hlo hhi => h d hlo (by omega)⟩
+      exact fun he => h (k + 2) (by omega) (by omega) (Nat.dvd_of_mod_eq_zero he)
+
+def primeTest (n : ℕ) : Bool :=
+  decide (2 ≤ n) && noDivisors n (n.sqrt - 1)
+
+theorem primeTest_spec (n : ℕ) : primeTest n = true ↔ n.Prime := by
+  rw [Nat.prime_def_le_sqrt]
+  simp only [primeTest, Bool.and_eq_true, decide_eq_true_eq, noDivisors_spec]
+  constructor
+  · rintro ⟨h, check⟩
+    exact ⟨h, fun d hlo hhi => check d hlo (by omega)⟩
+  · rintro ⟨h, check⟩
+    exact ⟨h, fun d hlo hhi => check d hlo (by omega)⟩
+
+theorem build_cons (n : ℕ) : build (n + 1) = A (n + 1) :: build n := rfl
+
+private theorem next_eligible_and_closed (n : ℕ) :
+    Eligible (build n) (A (n + 1)) ∧
+    (∀ a ∈ build (n + 1), 0 < a) ∧
+    ∀ a ∈ build (n + 1), ∀ d, d ∣ a → d ∈ build (n + 1) := by
+  induction n with
+  | zero =>
+    have h : Eligible (build 0) 1 := by simp [Eligible, build]
+    have he := build_succ_of_least h (fun k hk hk' => by have := hk'.1; omega)
+    rw [build_cons] at he
+    have head : A 1 = 1 := (List.cons.inj he).1
+    refine ⟨head.symm ▸ h, ?_⟩
+    rw [build_cons, he]
+    simp [build, Nat.dvd_one]
+  | succ n ih =>
+    let history := build (n + 1)
+    obtain ⟨p, hlarge, prime⟩ := Nat.exists_infinite_primes (history.sum + 1)
+    have small : ∀ a ∈ history, a < p := fun a ha =>
+      lt_of_lt_of_le (Nat.lt_succ_of_le (List.le_sum_of_mem ha)) hlarge
+    have hp : Eligible history p := by
+      refine ⟨prime.pos, fun hm => (Nat.lt_irrefl _) (small _ hm), fun i hi => ?_⟩
+      have hi' := lt_of_lt_of_le hi (min_le_right _ _)
+      rw [List.getD_eq_getElem _ _ hi']
+      exact prime.coprime_iff_not_dvd.mpr fun hd =>
+        (not_le_of_gt (small _ (List.getElem_mem hi'))) (Nat.le_of_dvd (ih.2.1 _ (List.getElem_mem hi')) hd)
+    have chosen : Eligible history (A (n + 2)) :=
+      Nat.sInf_mem (s := {m | Eligible history m}) ⟨p, hp⟩
+    refine ⟨chosen, ?_⟩
+    rw [build_cons]
+    constructor
+    · intro a ha
+      rcases List.mem_cons.mp ha with rfl | ha
+      · exact chosen.1
+      · exact ih.2.1 _ ha
+    · intro a ha d hd
+      rcases List.mem_cons.mp ha with rfl | ha
+      · by_cases eq : d = A (n + 2)
+        · exact List.mem_cons.mpr (.inl eq)
+        · by_cases used : d ∈ history
+          · exact List.mem_cons.mpr (.inr used)
+          · have lt : d < A (n + 2) := lt_of_le_of_ne (Nat.le_of_dvd chosen.1 hd) eq
+            have hdEligible : Eligible history d :=
+              ⟨Nat.pos_of_dvd_of_pos hd chosen.1, used, fun i hi =>
+                (chosen.2.2 i (hi.trans_le (min_le_min_right _ lt.le))).of_dvd_left hd⟩
+            exact (not_le_of_gt lt (Nat.sInf_le (s := {m | Eligible history m}) hdEligible)).elim
+      · exact List.mem_cons_of_mem _ (ih.2.2 a ha d hd)
+
+private theorem unused_prime_eligible {n p : ℕ} (prime : p.Prime) (unused : p ∉ build n) :
+    Eligible (build n) p := by
+  refine ⟨prime.pos, unused, ?_⟩
+  cases n with
+  | zero => simp [build]
+  | succ n =>
+    intro i hi
+    have hi' := lt_of_lt_of_le hi (min_le_right _ _)
+    rw [List.getD_eq_getElem _ _ hi']
+    exact prime.coprime_iff_not_dvd.mpr fun divides =>
+      unused ((next_eligible_and_closed n).2.2 _ (List.getElem_mem hi') _ divides)
+
+/-- A composite below the next unused prime is blocked if its window covers
+the full history: its least prime factor has already occurred. -/
+theorem large_composite_blocked {n p m : ℕ}
+    (least : ∀ q : ℕ, q.Prime → q ∉ build n → p ≤ q)
+    (two : 2 ≤ m) (composite : ¬ m.Prime) (below : m < p) (window : n ≤ m) :
+    ¬ Eligible (build n) m := by
+  intro candidate
+  have factorPrime := Nat.minFac_prime (show m ≠ 1 by omega)
+  have factorBelow := (Nat.not_prime_iff_minFac_lt two).mp composite
+  have used : m.minFac ∈ build n := by
+    by_contra absent
+    exact (not_le_of_gt (factorBelow.trans below)) (least _ factorPrime absent)
+  obtain ⟨i, inside, occurrence⟩ := List.mem_iff_getElem.mp used
+  have near : i < min m (build n).length := by
+    rw [min_eq_right ((build_length n).le.trans window)]
+    exact inside
+  have coprime := candidate.2.2 i near
+  rw [List.getD_eq_getElem _ _ inside, occurrence] at coprime
+  exact (Nat.Prime.not_coprime_iff_dvd.mpr ⟨m.minFac, factorPrime, Nat.minFac_dvd m, dvd_rfl⟩) coprime
+
+theorem one_mem_build_succ (n : ℕ) : 1 ∈ build (n + 1) := by
+  induction n with
+  | zero =>
+    have eligible : Eligible (build 0) 1 := by simp [Eligible, build]
+    rw [build_succ_of_least eligible (fun k lower h => by have := h.1; omega)]
+    exact List.mem_cons_self
+  | succ n ih =>
+    rw [build_cons]
+    exact List.mem_cons_of_mem _ ih
+
+/-- Once 1 is used, only smaller composites with short windows can prevent
+an eligible candidate at or below the next unused prime from being chosen. -/
+theorem build_succ_of_small_composites {n p m : ℕ} (started : 0 < n)
+    (least : ∀ q : ℕ, q.Prime → q ∉ build n → p ≤ q)
+    (chosen : Eligible (build n) m) (bound : m ≤ p)
+    (checked : ∀ k, 2 ≤ k → k < m → k < n → ¬ k.Prime → ¬ Eligible (build n) k) :
+    build (n + 1) = m :: build n := by
+  apply build_succ_of_least chosen
+  intro k smaller candidate
+  by_cases one : k = 1
+  · subst k
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero started.ne'
+    exact candidate.2.1 (one_mem_build_succ n)
+  have two : 2 ≤ k := by have positive := candidate.1; omega
+  by_cases prime : k.Prime
+  · exact (not_le_of_gt (smaller.trans_le bound)) (least k prime candidate.2.1)
+  by_cases short : k < n
+  · exact checked k two smaller short prime candidate
+  · exact large_composite_blocked least two prime (smaller.trans_le bound) (by omega) candidate
+
+/-- Large primes cannot divide a smaller candidate. Replace them by 1
+while retaining their positions for the candidate's lookback window. -/
+def shortHistory (cap : ℕ) (history : List ℕ) : List ℕ :=
+  history.map (fun m => if cap < m then 1 else m)
+
+theorem eligible_shortHistory {cap m : ℕ} {history : List ℕ}
+    (two : 2 ≤ m) (small : m ≤ cap)
+    (large : ∀ a ∈ history, cap < a → a.Prime) :
+    Eligible (shortHistory cap history) m ↔ Eligible history m := by
+  have lengthEq : (shortHistory cap history).length = history.length := by simp [shortHistory]
+  have membership : m ∈ shortHistory cap history ↔ m ∈ history := by
+    unfold shortHistory
+    constructor
+    · intro present
+      obtain ⟨a, ha, value⟩ := List.mem_map.mp present
+      by_cases aboveCap : cap < a
+      · simp [aboveCap] at value
+        omega
+      · rw [if_neg aboveCap] at value
+        exact value ▸ ha
+    · intro present
+      exact List.mem_map.mpr ⟨m, present, if_neg (not_lt_of_ge small)⟩
+  have entries (i : ℕ) (inside : i < history.length) :
+      Nat.Coprime m ((shortHistory cap history).getD i 0) ↔
+        Nat.Coprime m (history.getD i 0) := by
+    rw [List.getD_eq_getElem _ _ (by simpa only [lengthEq] using inside),
+      List.getD_eq_getElem _ _ inside]
+    simp only [shortHistory, List.getElem_map]
+    split
+    · rename_i aboveCap
+      have prime := large _ (List.getElem_mem inside) aboveCap
+      have notDivides : ¬ history[i] ∣ m := by
+        intro divides
+        have le := Nat.le_of_dvd (show 0 < m by omega) divides
+        omega
+      exact iff_of_true (Nat.coprime_one_right _) (prime.coprime_iff_not_dvd.mpr notDivides).symm
+    · rfl
+  unfold Eligible
+  rw [lengthEq, membership]
+  constructor
+  · intro h
+    exact ⟨h.1, h.2.1, fun i near => (entries i ((lt_min_iff.mp near).2)).mp (h.2.2 i near)⟩
+  · intro h
+    exact ⟨h.1, h.2.1, fun i near => (entries i ((lt_min_iff.mp near).2)).mpr (h.2.2 i near)⟩
+
+/-- A position known to be prime is determined by the unused primes in the prefix. -/
+theorem prime_step_of_least_unused {n p : ℕ} (chosenPrime : (A (n + 1)).Prime)
+    (prime : p.Prime) (unused : p ∉ build n)
+    (least : ∀ q : ℕ, q.Prime → q ∉ build n → p ≤ q) :
+    build (n + 1) = p :: build n := by
+  rw [build_cons]
+  congr 1
+  apply le_antisymm
+  · exact Nat.sInf_le (s := {m | Eligible (build n) m}) (unused_prime_eligible prime unused)
+  · exact least _ chosenPrime (next_eligible_and_closed n).1.2.1
+
+/-- The nonprime table specifies a value at each marked position. Unmarked
+positions must contain primes. -/
+def PrefixProfile (label : ℕ → Option ℕ) (n : ℕ) : Prop :=
+  ∀ i, 1 ≤ i → i ≤ n →
+    match label i with
+    | some m => A i = m
+    | none => (A i).Prime
+
+/-- Each inferred prime is the least prime absent from the preceding terms. -/
+inductive PrefixTrace (label : ℕ → Option ℕ) : ℕ → List ℕ → Prop where
+  | empty : PrefixTrace label 0 []
+  | marked {n m : ℕ} {history : List ℕ} :
+      PrefixTrace label n history → label (n + 1) = some m →
+      PrefixTrace label (n + 1) (m :: history)
+  | prime {n p : ℕ} {history : List ℕ} :
+      PrefixTrace label n history → label (n + 1) = none →
+      p.Prime → p ∉ history → (∀ q : ℕ, q.Prime → q ∉ history → p ≤ q) →
+      PrefixTrace label (n + 1) (p :: history)
+
+theorem PrefixTrace.build_eq {label : ℕ → Option ℕ} {n : ℕ} {history : List ℕ}
+    (trace : PrefixTrace label n history) (profile : PrefixProfile label n) :
+    build n = history := by
+  induction trace with
+  | empty => rfl
+  | @marked n m _ step mark ih =>
+    have old := ih (fun i hi hn => profile i hi (by omega))
+    have value := profile (n + 1) (by omega) le_rfl
+    rw [mark] at value
+    rw [build_cons, value, old]
+  | @prime n p _ step mark prime unused least ih =>
+    have old := ih (fun i hi hn => profile i hi (by omega))
+    have value := profile (n + 1) (by omega) le_rfl
+    rw [mark] at value
+    rw [prime_step_of_least_unused value prime (old ▸ unused) (old ▸ least), old]
+
+theorem PrefixTrace.profile {label : ℕ → Option ℕ} {n : ℕ} {history : List ℕ}
+    (trace : PrefixTrace label n history) (correct : build n = history) :
+    PrefixProfile label n := by
+  induction trace with
+  | empty => intro i hi hn; omega
+  | @marked n m _ _ mark ih =>
+    rw [build_cons] at correct
+    obtain ⟨this, old⟩ := List.cons.inj correct
+    intro i hi hn
+    by_cases h : i = n + 1
+    · subst i
+      simpa only [mark] using this
+    · exact ih old i hi (by omega)
+  | @prime n p _ _ mark prime _ _ ih =>
+    rw [build_cons] at correct
+    obtain ⟨this, old⟩ := List.cons.inj correct
+    intro i hi hn
+    by_cases h : i = n + 1
+    · subst i
+      simpa only [mark, this] using prime
+    · exact ih old i hi (by omega)
+
+theorem PrefixTrace.large_prime {label : ℕ → Option ℕ} {n cut : ℕ} {history : List ℕ}
+    (trace : PrefixTrace label n history) (small : ∀ i m, label i = some m → m ≤ cut) :
+    ∀ x ∈ history, cut < x → x.Prime := by
+  induction trace with
+  | empty => simp
+  | @marked n m _ step mark ih =>
+    intro x hx larger
+    rcases List.mem_cons.mp hx with rfl | old
+    · exact (not_lt_of_ge (small _ _ mark) larger).elim
+    · exact ih x old larger
+  | @prime n p _ step mark prime unused least ih =>
+    intro x hx larger
+    rcases List.mem_cons.mp hx with rfl | old
+    · exact prime
+    · exact ih x old larger
+
+/-- Only marked nonprime values need to be factored when indexing a known prefix. -/
+def historyFactors (cut m : ℕ) : List ℕ :=
+  if cut < m then [m] else m.primeFactorsList
+
+theorem historyFactors_spec {cut m : ℕ} (positive : 0 < m) (large : cut < m → m.Prime) :
+    Factors m (historyFactors cut m) := by
+  unfold historyFactors
+  split
+  · rename_i h
+    exact ⟨by simp, by simpa using large h⟩
+  · exact factors_primeFactorsList positive
+
+theorem PrefixTrace.historyIndex {label : ℕ → Option ℕ} {n depth cut : ℕ} {history : List ℕ}
+    (trace : PrefixTrace label n history) (small : ∀ i m, label i = some m → m ≤ cut)
+    (bounds : ∀ m ∈ history, 0 < m ∧ m ≤ 2 ^ depth) :
+    let index := indexHistory depth (historyFactors cut) history
+    index.size = history.length ∧ LastFactors history (lastAt depth index.lastPositions) ∧
+      ∀ m, index.contains depth m = true ↔ m ∈ history :=
+  indexHistory_sound bounds (fun m mem pos => historyFactors_spec pos (trace.large_prime small m mem))
+
+def PrimePool (bound : ℕ) (history primes : List ℕ) : Prop :=
+  primes.Pairwise (· < ·) ∧
+  ∀ p : ℕ, p ∈ primes ↔ p.Prime ∧ p ≤ bound ∧ p ∉ history
+
+def initialPrimes (bound : ℕ) : List ℕ := (List.range (bound + 1)).filter primeTest
+
+theorem initialPrimes_spec (bound : ℕ) : PrimePool bound [] (initialPrimes bound) := by
+  refine ⟨List.pairwise_lt_range.filter _, fun p => ?_⟩
+  simp only [initialPrimes, List.mem_filter, List.mem_range, primeTest_spec, List.not_mem_nil,
+    not_false_eq_true, and_true, Nat.lt_succ_iff]
+  exact and_comm
+
+/-- Trial division with a shared table of small primes. -/
+def primeTestUsing (basis : List ℕ) (n : ℕ) : Bool :=
+  decide (2 ≤ n) && basis.all fun p => n == p || n % p != 0
+
+theorem primeTestUsing_spec {basis : List ℕ} {bound n : ℕ}
+    (complete : ∀ p : ℕ, p ∈ basis ↔ p.Prime ∧ p ≤ bound) (within : n.sqrt ≤ bound) :
+    primeTestUsing basis n = true ↔ n.Prime := by
+  simp only [primeTestUsing, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true,
+    beq_iff_eq, bne_iff_ne]
+  constructor
+  · intro h
+    apply Nat.prime_def_le_sqrt.mpr
+    refine ⟨h.1, fun d hd hsmall divides => ?_⟩
+    obtain ⟨p, hp, hpd⟩ := Nat.exists_prime_and_dvd (by omega : d ≠ 1)
+    have hle : p ≤ d := Nat.le_of_dvd (by omega) hpd
+    have mem := (complete p).mpr ⟨hp, hle.trans (hsmall.trans within)⟩
+    rcases h.2 p mem with same | rejects
+    · have hpWithin : p ≤ n.sqrt := hle.trans hsmall
+      rw [← same] at hpWithin
+      exact (not_le_of_gt (Nat.sqrt_lt_self (by omega : 1 < n))) hpWithin
+    · exact rejects (Nat.mod_eq_zero_of_dvd (hpd.trans divides))
+  · intro prime
+    refine ⟨prime.two_le, fun p hp => ?_⟩
+    by_cases divides : p ∣ n
+    · exact Or.inl ((Nat.prime_dvd_prime_iff_eq (complete p |>.mp hp).1 prime).mp divides).symm
+    · exact Or.inr fun h => divides (Nat.dvd_of_mod_eq_zero h)
+
+/-- Decode proposed prime positions. Each interval is checked independently
+against `primeSegment`; the gaps alone carry no primality claim. -/
+def unpackPrimeGaps (radix : ℕ) : ℕ → ℕ → ℕ → List ℕ
+  | 0, _, _ => []
+  | count + 1, start, packed =>
+    let next := start + packed % radix
+    next :: unpackPrimeGaps radix count next (packed / radix)
+
+def primeSegment (basis : List ℕ) (start count : ℕ) : List ℕ :=
+  (List.range' start count).filter (primeTestUsing basis)
+
+theorem primeSegment_append (basis : List ℕ) (start left right : ℕ) :
+    primeSegment basis start (left + right) =
+      primeSegment basis start left ++ primeSegment basis (start + left) right := by
+  unfold primeSegment
+  rw [← List.filter_append]
+  congr 1
+  apply List.range'_eq_append_iff.mpr
+  exact ⟨left, by omega, rfl, by simp⟩
+
+theorem primeSegment_pool {basis : List ℕ} {basisBound bound : ℕ}
+    (complete : ∀ p : ℕ, p ∈ basis ↔ p.Prime ∧ p ≤ basisBound)
+    (within : bound.sqrt ≤ basisBound) :
+    PrimePool bound [] (primeSegment basis 0 (bound + 1)) := by
+  have eq : primeSegment basis 0 (bound + 1) = initialPrimes bound := by
+    unfold primeSegment initialPrimes
+    rw [← List.range_eq_range']
+    apply List.filter_congr
+    intro n hn
+    apply Bool.eq_iff_iff.mpr
+    have le : n ≤ bound := Nat.lt_succ_iff.mp (List.mem_range.mp hn)
+    exact (primeTestUsing_spec complete ((Nat.sqrt_le_sqrt le).trans within)).trans
+      (primeTest_spec n).symm
+  rw [eq]
+  exact initialPrimes_spec bound
+
+/-- Each row gives the interval length and exactly the primes in that interval. -/
+def PrimeChunks (basis : List ℕ) : ℕ → List (ℕ × List ℕ) → Prop
+  | _, [] => True
+  | start, (size, primes) :: rest =>
+    primeSegment basis start size = primes ∧ PrimeChunks basis (start + size) rest
+
+theorem PrimeChunks.concat {basis : List ℕ} {start : ℕ} {chunks : List (ℕ × List ℕ)}
+    (checked : PrimeChunks basis start chunks) :
+    primeSegment basis start (chunks.map Prod.fst).sum = chunks.flatMap Prod.snd := by
+  induction chunks generalizing start with
+  | nil => simp [primeSegment]
+  | cons chunk chunks ih =>
+    rcases chunk with ⟨size, primes⟩
+    obtain ⟨first, rest⟩ := checked
+    simp only [List.map_cons, List.sum_cons, List.flatMap_cons]
+    rw [primeSegment_append, first, ih rest]
+
+theorem PrimeChunks.pool {basis : List ℕ} {basisBound bound : ℕ} {chunks : List (ℕ × List ℕ)}
+    (complete : ∀ p : ℕ, p ∈ basis ↔ p.Prime ∧ p ≤ basisBound)
+    (within : bound.sqrt ≤ basisBound) (size : (chunks.map Prod.fst).sum = bound + 1)
+    (checked : PrimeChunks basis 0 chunks) :
+    PrimePool bound [] (chunks.flatMap Prod.snd) := by
+  rw [← checked.concat, size]
+  exact primeSegment_pool complete within
+
+private theorem PrimePool.marked {bound m : ℕ} {history primes : List ℕ}
+    (pool : PrimePool bound history primes) (composite : ¬ m.Prime) :
+    PrimePool bound (m :: history) primes := by
+  refine ⟨pool.1, fun p => ?_⟩
+  simp only [pool.2, List.mem_cons, not_or]
+  constructor
+  · intro h
+    exact ⟨h.1, h.2.1, fun eq => composite (eq ▸ h.1), h.2.2⟩
+  · intro h
+    exact ⟨h.1, h.2.1, h.2.2.2⟩
+
+private theorem PrimePool.take {bound p : ℕ} {history rest : List ℕ}
+    (pool : PrimePool bound history (p :: rest)) :
+    p.Prime ∧ p ∉ history ∧ (∀ q : ℕ, q.Prime → q ∉ history → p ≤ q) ∧
+      PrimePool bound (p :: history) rest := by
+  have hp := (pool.2 p).mp List.mem_cons_self
+  obtain ⟨lower, ordered⟩ := List.pairwise_cons.mp pool.1
+  refine ⟨hp.1, hp.2.2, ?_, ordered, fun q => ?_⟩
+  · intro q hq unused
+    by_cases hbound : q ≤ bound
+    · rcases List.mem_cons.mp ((pool.2 q).mpr ⟨hq, hbound, unused⟩) with rfl | inRest
+      · exact le_rfl
+      · exact (lower q inRest).le
+    · exact hp.2.1.trans (lt_of_not_ge hbound).le
+  · constructor
+    · intro inRest
+      have hq := (pool.2 q).mp (List.mem_cons_of_mem _ inRest)
+      exact ⟨hq.1, hq.2.1, fun used => (List.mem_cons.mp used).elim
+        (fun eq => (ne_of_lt (lower q inRest)) eq.symm) hq.2.2⟩
+    · rintro ⟨hq, hqBound, unused⟩
+      rcases List.mem_cons.mp ((pool.2 q).mpr ⟨hq, hqBound,
+        fun old => unused (List.mem_cons_of_mem _ old)⟩) with eq | inRest
+      · exact (unused (List.mem_cons.mpr (.inl eq))).elim
+      · exact inRest
+
+/-- Append the requested prefix positions, using the next unused prime at
+every unmarked position. A marked prime or exhausted pool is rejected. -/
+def reconstructPrefix (label : ℕ → Option ℕ) :
+    ℕ → ℕ → List ℕ → List ℕ → Option (List ℕ × List ℕ)
+  | 0, _, history, primes => some (history, primes)
+  | fuel + 1, n, history, primes =>
+    match label (n + 1) with
+    | some m =>
+      if primeTest m then none else reconstructPrefix label fuel (n + 1) (m :: history) primes
+    | none =>
+      match primes with
+      | [] => none
+      | p :: rest => reconstructPrefix label fuel (n + 1) (p :: history) rest
+
+theorem reconstructPrefix_sound {label : ℕ → Option ℕ} {bound fuel n : ℕ}
+    {history primes next rest : List ℕ} (trace : PrefixTrace label n history)
+    (pool : PrimePool bound history primes)
+    (result : reconstructPrefix label fuel n history primes = some (next, rest)) :
+    PrefixTrace label (n + fuel) next ∧ PrimePool bound next rest := by
+  induction fuel generalizing n history primes with
+  | zero =>
+    simp only [reconstructPrefix, Option.some.injEq, Prod.mk.injEq] at result
+    obtain ⟨rfl, rfl⟩ := result
+    exact ⟨trace, pool⟩
+  | succ fuel ih =>
+    simp only [reconstructPrefix] at result
+    rw [show n + (fuel + 1) = n + 1 + fuel by omega]
+    split at result
+    · rename_i m mark
+      split at result
+      · contradiction
+      · rename_i hn
+        have hcomposite : ¬ m.Prime := fun hp => hn ((primeTest_spec m).mpr hp)
+        exact ih (trace.marked mark) (pool.marked hcomposite) result
+    · rename_i mark
+      split at result
+      · contradiction
+      · obtain ⟨prime, unused, least, more⟩ := pool.take
+        exact ih (trace.prime mark prime unused least) more result
+
+/-- The scan retains precisely the future part of the ordered nonprime table. -/
+def MarkCursor (label : ℕ → Option ℕ) (n : ℕ) (marks : List (ℕ × ℕ)) : Prop :=
+  marks.Pairwise (fun a b => a.1 < b.1) ∧
+  (∀ entry ∈ marks, n < entry.1) ∧
+  ∀ i, n < i → marks.lookup i = label i
+
+private theorem lookup_none_before {marks : List (ℕ × ℕ)} {i : ℕ}
+    (above : ∀ entry ∈ marks, i < entry.1) : marks.lookup i = none := by
+  induction marks with
+  | nil => rfl
+  | cons entry rest ih =>
+    obtain ⟨index, value⟩ := entry
+    have ne : i ≠ index := (above _ List.mem_cons_self).ne
+    have no : (i == index) = false := Bool.eq_false_iff.mpr (fun h => ne (beq_iff_eq.mp h))
+    simp [List.lookup, no, ih (fun a ha => above a (List.mem_cons_of_mem _ ha))]
+
+def nextMark (i : ℕ) (marks : List (ℕ × ℕ)) : Option ℕ × List (ℕ × ℕ) :=
+  match marks with
+  | [] => (none, [])
+  | (index, value) :: rest =>
+    if i = index then (some value, rest) else (none, marks)
+
+theorem MarkCursor.next {label : ℕ → Option ℕ} {n : ℕ} {marks : List (ℕ × ℕ)}
+    (cursor : MarkCursor label n marks) :
+    (nextMark (n + 1) marks).1 = label (n + 1) ∧
+      MarkCursor label (n + 1) (nextMark (n + 1) marks).2 := by
+  obtain ⟨ordered, later, lookup⟩ := cursor
+  cases marks with
+  | nil =>
+    exact ⟨lookup _ (by omega), .nil, by simp [nextMark], fun i hi => lookup i (by omega)⟩
+  | cons entry rest =>
+    obtain ⟨index, value⟩ := entry
+    obtain ⟨before, orderRest⟩ := List.pairwise_cons.mp ordered
+    have nextLe : n + 1 ≤ index := later _ List.mem_cons_self
+    by_cases h : n + 1 = index
+    · simp only [nextMark, if_pos h]
+      refine ⟨?_, orderRest, ?_, ?_⟩
+      · simpa only [h, List.lookup_cons_self] using lookup (n + 1) (by omega)
+      · intro entry mem
+        exact h.symm ▸ before entry mem
+      · intro i hi
+        have ne : i ≠ index := by omega
+        have no : (i == index) = false := Bool.eq_false_iff.mpr (fun he => ne (beq_iff_eq.mp he))
+        simpa [List.lookup, no] using lookup i (by omega)
+    · simp only [nextMark, if_neg h]
+      have allLater : ∀ entry ∈ (index, value) :: rest, n + 1 < entry.1 := by
+        intro entry mem
+        rcases List.mem_cons.mp mem with rfl | inRest
+        · exact lt_of_le_of_ne nextLe h
+        · exact (lt_of_le_of_ne nextLe h).trans (before entry inRest)
+      refine ⟨?_, ordered, allLater, fun i hi => lookup i (by omega)⟩
+      simpa only [lookup_none_before allLater] using lookup (n + 1) (by omega)
+
+/-- Check proposed terms in forward order. Both the marked positions and
+the unused prime table are consumed by a single scan. -/
+def verifyPrefix : ℕ → List ℕ → List (ℕ × ℕ) → List ℕ →
+    Option (List (ℕ × ℕ) × List ℕ)
+  | _, [], marks, primes => some (marks, primes)
+  | n, m :: terms, marks, primes =>
+    let (mark, more) := nextMark (n + 1) marks
+    match mark with
+    | some expected =>
+      if m == expected && !primeTest m then verifyPrefix (n + 1) terms more primes else none
+    | none =>
+      match primes with
+      | [] => none
+      | p :: rest => if m == p then verifyPrefix (n + 1) terms more rest else none
+
+theorem verifyPrefix_append (n : ℕ) (front back : List ℕ)
+    (marks : List (ℕ × ℕ)) (primes : List ℕ) :
+    verifyPrefix n (front ++ back) marks primes =
+      (verifyPrefix n front marks primes).bind
+        (fun (more, rest) => verifyPrefix (n + front.length) back more rest) := by
+  induction front generalizing n marks primes with
+  | nil => simp [verifyPrefix]
+  | cons m front ih =>
+    simp only [List.cons_append, List.length_cons, verifyPrefix]
+    rw [show n + (front.length + 1) = n + 1 + front.length by omega]
+    cases (nextMark (n + 1) marks).1 with
+    | some expected =>
+      by_cases good : (m == expected && !primeTest m) = true
+      · simp [good, ih]
+      · simp [good]
+    | none =>
+      cases primes with
+      | nil => simp
+      | cons p rest =>
+        by_cases good : (m == p) = true
+        · simp [good, ih]
+        · simp [good]
+
+theorem verifyPrefix_sound {label : ℕ → Option ℕ} {bound n : ℕ}
+    {terms history primes remaining : List ℕ} {marks unmarked : List (ℕ × ℕ)}
+    (trace : PrefixTrace label n history) (pool : PrimePool bound history primes)
+    (cursor : MarkCursor label n marks)
+    (checked : verifyPrefix n terms marks primes = some (unmarked, remaining)) :
+    PrefixTrace label (n + terms.length) (terms.reverse ++ history) ∧
+      PrimePool bound (terms.reverse ++ history) remaining ∧
+      MarkCursor label (n + terms.length) unmarked := by
+  induction terms generalizing n history primes marks with
+  | nil =>
+    simp only [verifyPrefix, Option.some.injEq, Prod.mk.injEq] at checked
+    obtain ⟨rfl, rfl⟩ := checked
+    simpa using And.intro trace (And.intro pool cursor)
+  | cons m terms ih =>
+    have step := cursor.next
+    have checked' := checked
+    simp only [verifyPrefix] at checked'
+    rw [List.reverse_cons, List.append_assoc, List.singleton_append, List.length_cons,
+      show n + (terms.length + 1) = n + 1 + terms.length by omega]
+    split at checked'
+    · rename_i expected specified
+      split at checked'
+      · rename_i ok
+        have ok' : m = expected ∧ ¬ m.Prime := by
+          simpa [Bool.and_eq_true, Bool.not_eq_true', Bool.eq_false_iff, primeTest_spec] using ok
+        have point : label (n + 1) = some m := step.1.symm.trans (specified.trans (congrArg some ok'.1.symm))
+        exact ih (trace.marked point) (pool.marked ok'.2) step.2 checked'
+      · contradiction
+    · rename_i unspecified
+      have point : label (n + 1) = none := step.1.symm.trans unspecified
+      split at checked'
+      · contradiction
+      · rename_i p rest
+        split at checked'
+        · rename_i eq
+          have hm : m = p := by simpa using eq
+          subst m
+          obtain ⟨prime, unused, least, restPool⟩ := pool.take
+          exact ih (trace.prime point prime unused least) restPool step.2 checked'
+        · contradiction
+
+theorem verifyPrefix_trace {bound : ℕ} {terms primes : List ℕ} {marks : List (ℕ × ℕ)}
+    (pool : PrimePool bound [] primes)
+    (ordered : marks.Pairwise (fun a b => a.1 < b.1))
+    (positive : ∀ entry ∈ marks, 0 < entry.1)
+    (checked : (verifyPrefix 0 terms marks primes).isSome = true) :
+    PrefixTrace (fun i => marks.lookup i) terms.length terms.reverse := by
+  cases h : verifyPrefix 0 terms marks primes with
+  | none => simp [h] at checked
+  | some pair =>
+    obtain ⟨unmarked, remaining⟩ := pair
+    have cursor : MarkCursor (fun i => marks.lookup i) 0 marks :=
+      ⟨ordered, positive, fun _ _ => rfl⟩
+    simpa using (verifyPrefix_sound .empty pool cursor h).1
+
+private theorem history_lt_unused_prime {n p : ℕ} (prime : p.Prime) (unused : p ∉ build n) :
+    ∀ a ∈ build n, a < p := by
+  induction n with
+  | zero => simp [build]
+  | succ n ih =>
+    rw [build_cons] at unused ⊢
+    intro a ha
+    have oldUnused : p ∉ build n := fun h => unused (List.mem_cons_of_mem _ h)
+    rcases List.mem_cons.mp ha with rfl | ha
+    · exact lt_of_le_of_ne
+        (Nat.sInf_le (s := {m | Eligible (build n) m}) (unused_prime_eligible prime oldUnused))
+        (fun he => unused (List.mem_cons.mpr (.inl he.symm)))
+    · exact ih oldUnused _ ha
+
+theorem link_iff_prime_pair {j : ℕ} (hj : 0 < j) : Link j ↔ (A j).Prime ∧ (A (j + 1)).Prime := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj.ne'
+  constructor
+  · exact fun h => ⟨h.1, h.2.1⟩
+  · rintro ⟨prime, nextPrime⟩
+    have unused := (next_eligible_and_closed n).1.2.1
+    have nextUnused := (next_eligible_and_closed (n + 1)).1.2.1
+    refine ⟨prime, nextPrime, history_lt_unused_prime nextPrime nextUnused _ ?_, ?_⟩
+    · rw [build_cons]
+      exact List.mem_cons_self
+    · intro q low high qp
+      have qUnused : q ∉ build (n + 1) := by
+        rw [build_cons]
+        rintro h
+        rcases List.mem_cons.mp h with eq | old
+        · exact (ne_of_lt low eq.symm).elim
+        · exact (not_lt_of_ge low.le) (history_lt_unused_prime prime unused q old)
+      exact (not_le_of_gt high) (Nat.sInf_le (s := {m | Eligible (build (n + 1)) m})
+        (unused_prime_eligible qp qUnused))
+
+def primePair (a b : ℕ) : Bool := primeTest a && primeTest b
+
+def replayTerm (history : List ℕ) (j : ℕ) : ℕ :=
+  history.getD (history.length - j) 0
+
+def replayLink (history : List ℕ) (j : ℕ) : Bool :=
+  primePair (replayTerm history j) (replayTerm history (j + 1))
+
+theorem replayTerm_spec {j n : ℕ} (hj : 0 < j) (hn : j ≤ n) :
+    replayTerm (build n) j = A j := by
+  rw [replayTerm, build_length]
+  exact term_of_build hj hn
+
+theorem replayLink_spec {j n : ℕ} (hj : 0 < j) (hn : j + 1 ≤ n) :
+    replayLink (build n) j = true ↔ Link j := by
+  rw [replayLink, replayTerm_spec hj (by omega), replayTerm_spec (by omega) hn]
+  simpa only [primePair, Bool.and_eq_true, primeTest_spec] using (link_iff_prime_pair hj).symm
+
+def runBy (term : ℕ → ℕ) (len j : ℕ) : Bool :=
+  let link := fun i => primePair (term i) (term (i + 1))
+  primeTest (term j) &&
+    (j == 1 || !link (j - 1)) &&
+    (List.range (len - 1)).all (fun i => link (j + i)) &&
+    !link (j + len - 1)
+
+def replayRun (history : List ℕ) (len j : ℕ) : Bool :=
+  runBy (replayTerm history) len j
+
+theorem replayRun_sound {len j n : ℕ} (hlen : 0 < len) (hj : 0 < j) (hn : j + len ≤ n)
+    (h : replayRun (build n) len j = true) : IsRunStart len j := by
+  simp only [replayRun, runBy, Bool.and_eq_true] at h
+  change ((primeTest (replayTerm (build n) j) = true ∧
+      (j == 1 || !replayLink (build n) (j - 1)) = true) ∧
+      (List.range (len - 1)).all (fun i => replayLink (build n) (j + i)) = true) ∧
+      (!replayLink (build n) (j + len - 1)) = true at h
+  obtain ⟨⟨⟨hprime, hprev⟩, hlinks⟩, hnext⟩ := h
+  have negLink : ∀ k, 0 < k → k + 1 ≤ n → (!replayLink (build n) k) = true → ¬ Link k := by
+    intro k hk hkn hno hlink
+    have he := (replayLink_spec hk hkn).mpr hlink
+    simp [he] at hno
+  refine ⟨?_, ?_, ?_, negLink _ (by omega) (by omega) hnext⟩
+  · rw [replayTerm_spec hj (by omega)] at hprime
+    exact (primeTest_spec _).mp hprime
+  · intro htwo
+    have hne : j ≠ 1 := by omega
+    exact negLink _ (by omega) (by omega) (by simpa [hne] using hprev)
+  · intro i hi
+    have hmem : i ∈ List.range (len - 1) := List.mem_range.mpr (by omega)
+    exact (replayLink_spec (by omega) (by omega)).mp (List.all_eq_true.mp hlinks _ hmem)
+
+theorem runBy_congr {f g : ℕ → ℕ} {len j : ℕ} (hj : 0 < j) (hlen : 0 < len)
+    (same : ∀ i, j - 1 ≤ i → i ≤ j + len → f i = g i) : runBy f len j = runBy g len j := by
+  have links : ∀ i, j - 1 ≤ i → i + 1 ≤ j + len →
+      primePair (f i) (f (i + 1)) = primePair (g i) (g (i + 1)) := by
+    intro i hlo hi
+    rw [same i hlo (by omega), same (i + 1) (by omega) hi]
+  have middle :
+      (List.range (len - 1)).all (fun i => primePair (f (j + i)) (f (j + i + 1))) =
+      (List.range (len - 1)).all (fun i => primePair (g (j + i)) (g (j + i + 1))) := by
+    apply Bool.eq_iff_iff.mpr
+    simp only [List.all_eq_true, List.mem_range]
+    refine ⟨fun h i hi => ?_, fun h i hi => ?_⟩
+    · rw [← links (j + i) (by omega) (by omega)]
+      exact h i hi
+    · rw [links (j + i) (by omega) (by omega)]
+      exact h i hi
+  simp only [runBy]
+  rw [same j (by omega) (by omega), links (j - 1) le_rfl (by omega), middle,
+    links (j + len - 1) (by omega) (by omega)]
+
+private theorem getD_drop_nat (history : List ℕ) (offset i : ℕ) :
+    (history.drop offset).getD i 0 = history.getD (offset + i) 0 := by
+  induction offset generalizing history with
+  | zero => simp
+  | succ offset ih =>
+    cases history with
+    | nil => simp
+    | cons x xs =>
+      simpa only [List.drop_succ_cons, Nat.succ_add, List.getD_cons_succ] using ih xs
+
+private theorem getD_take_nat (history : List ℕ) {size i : ℕ} (hi : i < size) :
+    (history.take size).getD i 0 = history.getD i 0 := by
+  induction size generalizing history i with
+  | zero => omega
+  | succ size ih =>
+    cases history with
+    | nil => simp
+    | cons x xs =>
+      cases i with
+      | zero => simp
+      | succ i =>
+        simpa only [List.take_succ_cons, List.getD_cons_succ] using ih xs (by omega : i < size)
+
+def witnessSlice (history : List ℕ) (tick len j : ℕ) : List ℕ :=
+  (history.drop (tick - (j + len))).take (len + 2)
+
+def sliceRun (window : List ℕ) (len j : ℕ) : Bool :=
+  runBy (fun i => window.getD (j + len - i) 0) len j
+
+def windowRun (history : List ℕ) (tick len j : ℕ) : Bool :=
+  sliceRun (witnessSlice history tick len j) len j
+
+theorem windowRun_sound {history : List ℕ} {tick len j : ℕ}
+    (correct : history = build tick) (hj : 0 < j) (hlen : 0 < len) (bound : j + len ≤ tick)
+    (checked : windowRun history tick len j = true) : IsRunStart len j := by
+  rw [correct] at checked
+  apply replayRun_sound hlen hj bound
+  unfold windowRun sliceRun witnessSlice at checked
+  rw [runBy_congr hj hlen (g := replayTerm (build tick))] at checked
+  · exact checked
+  · intro i hlo hi
+    rw [getD_take_nat _ (by omega), getD_drop_nat, replayTerm, build_length]
+    congr 1
+    omega
+
+theorem sliceRun_sound {history window : List ℕ} {tick len j : ℕ}
+    (correct : history = build tick) (hj : 0 < j) (hlen : 0 < len) (bound : j + len ≤ tick)
+    (slice : witnessSlice history tick len j = window)
+    (checked : sliceRun window len j = true) : IsRunStart len j := by
+  apply windowRun_sound correct hj hlen bound
+  simpa only [windowRun, slice] using checked
+
+end A381616Certificate
+
+
+namespace A381616Certificate
+
+def HistoryIndex.extendShort (depth cap : ℕ) : List ℕ → HistoryIndex → HistoryIndex
+  | [], index => index
+  | m :: history, index =>
+    let prior := extendShort depth cap history index
+    let pos := prior.size + 1
+    if cap < m then { prior with size := pos }
+    else ⟨pos, writeFactors depth pos m.primeFactorsList prior.lastPositions,
+      writeFactors depth 1 [m] prior.used⟩
+
+def shortHistoryIndex (depth cap : ℕ) (history : List ℕ) : HistoryIndex :=
+  HistoryIndex.extendShort depth cap history ⟨0, .uniform 0, .uniform 0⟩
+
+theorem shortHistoryIndex_sound {depth cap : ℕ} {history : List ℕ}
+    (capBound : cap ≤ 2 ^ depth) (positive : ∀ m ∈ history, 0 < m) :
+    let index := shortHistoryIndex depth cap history
+    index.size = history.length ∧
+      LastFactors (shortHistory cap history) (lastAt depth index.lastPositions) ∧
+      ∀ m, 2 ≤ m → m ≤ cap → (index.contains depth m = true ↔ m ∈ history) := by
+  induction history with
+  | nil =>
+    refine ⟨rfl, (initial_sound depth 1).2.2, fun m _ _ => ?_⟩
+    cases depth <;> simp [HistoryIndex.contains, shortHistoryIndex,
+      HistoryIndex.extendShort, lastAt, DeadlineTree.lookup]
+  | cons m history ih =>
+    let prior := shortHistoryIndex depth cap history
+    obtain ⟨size, lastValid, usedValid⟩ := ih (fun a ha => positive a (List.mem_cons_of_mem _ ha))
+    have head := positive m List.mem_cons_self
+    by_cases large : cap < m
+    · simp only [shortHistoryIndex, HistoryIndex.extendShort, if_pos large]
+      refine ⟨congrArg (· + 1) size, ?_, ?_⟩
+      · change LastFactors (shortHistory cap (m :: history)) (lastAt depth prior.lastPositions)
+        have retained := (lastFactors_cons lastValid 1).congr_prime
+          (b := lastAt depth (shortHistoryIndex depth cap history).lastPositions)
+          (fun p hp => by simp [hp.not_dvd_one])
+        simpa only [shortHistory, List.map_cons, if_pos large] using retained
+      · intro a ha bound
+        have different : a ≠ m := by omega
+        change (prior.contains depth a = true ↔ a ∈ m :: history)
+        simpa only [List.mem_cons, or_iff_right different] using usedValid a ha bound
+    · simp only [shortHistoryIndex, HistoryIndex.extendShort, if_neg large]
+      have mBound : m ≤ 2 ^ depth := (le_of_not_gt large).trans capBound
+      have factorBounds : ∀ p ∈ m.primeFactorsList, 0 < p ∧ p ≤ 2 ^ depth := by
+        intro p hp
+        exact ⟨(Nat.prime_of_mem_primeFactorsList hp).pos,
+          (Nat.le_of_dvd head (Nat.dvd_of_mem_primeFactorsList hp)).trans mBound⟩
+      refine ⟨congrArg (· + 1) size, ?_, ?_⟩
+      · change LastFactors (shortHistory cap (m :: history)) (lastAt depth
+          (writeFactors depth (prior.size + 1) m.primeFactorsList prior.lastPositions))
+        have lengthEq : (shortHistory cap history).length = history.length := by simp [shortHistory]
+        rw [show prior.size = history.length from size, ← lengthEq]
+        have eq := funext (lastAt_writeFactors
+          (position := (shortHistory cap history).length + 1) prior.lastPositions factorBounds)
+        have marked := eq ▸ lastFactors_mark lastValid (factors_primeFactorsList head)
+        simpa only [shortHistory, List.map_cons, if_neg large] using marked
+      · intro a ha bound
+        change (lastAt depth (writeFactors depth 1 [m] prior.used) a != 0) = true ↔ _
+        rw [lastAt_writeFactors _ (ps := [m]) (by simpa using And.intro head mBound)]
+        by_cases eq : a = m
+        · subst a
+          simp [markFactors]
+        · simpa only [markFactors, List.contains_iff_mem, List.mem_singleton, if_neg eq,
+            List.mem_cons, or_iff_right eq, List.not_mem_nil, if_false, HistoryIndex.contains]
+            using usedValid a ha bound
+
+
+theorem HistoryIndex.extendShort_append (depth cap : ℕ)
+    (newer older : List ℕ) (index : HistoryIndex) :
+    HistoryIndex.extendShort depth cap (newer ++ older) index =
+      HistoryIndex.extendShort depth cap newer (HistoryIndex.extendShort depth cap older index) := by
+  induction newer with
+  | nil => rfl
+  | cons m newer ih => simp only [List.cons_append, HistoryIndex.extendShort, ih]
+
+def ComputedShortHistoryIndex (depth cap : ℕ)
+    (terms : List ℕ) (prior : HistoryIndex) :=
+  { next : HistoryIndex // HistoryIndex.extendShort depth cap terms prior = next }
+
+theorem ComputedShortHistoryIndex.index_eq {depth cap : ℕ} {terms older : List ℕ}
+    {prior : HistoryIndex} (checked : ComputedShortHistoryIndex depth cap terms prior)
+    (olderEq : shortHistoryIndex depth cap older = prior) :
+    shortHistoryIndex depth cap (terms ++ older) = checked.val := by
+  unfold shortHistoryIndex at *
+  rw [HistoryIndex.extendShort_append, olderEq]
+  exact checked.property
+
+end A381616Certificate
+
+
+open A381616Certificate
+def emptyIndex := shortHistoryIndex 14 12110 []
+
+def indexTerms1 : List ℕ := [613, 607, 601, 599, 593, 22, 587, 577, 571, 569, 563, 557, 547, 541, 523, 21, 521, 509, 503, 499, 491, 487, 479, 467, 463, 461, 457, 449, 20, 443, 439, 433, 431, 421, 419, 409, 401, 27, 397, 389, 383, 379, 373, 367, 359, 353, 349, 347, 337, 14, 331, 317, 313, 311, 307, 293, 283, 281, 277, 271, 269, 263, 257, 251, 16, 15, 241, 239, 233, 229, 227, 223, 211, 49, 199, 197, 193, 191, 181, 179, 173, 10, 167, 163, 157, 151, 149, 139, 137, 131, 127, 113, 12, 109, 107, 103, 101, 97, 25, 89, 83, 79, 73, 71, 67, 6, 61, 59, 53, 47, 43, 41, 8, 37, 31, 9, 29, 23, 19, 17, 13, 4, 11, 7, 5, 3, 2, 1]
+def indexHistory1 := indexTerms1 ++ []
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint1 : ComputedShortHistoryIndex 14 12110 indexTerms1 emptyIndex := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState1 : HistoryIndex := indexCheckpoint1.val
+theorem indexEq1 : shortHistoryIndex 14 12110 indexHistory1 = indexState1 :=
+  indexCheckpoint1.index_eq rfl
+
+def indexTerms2 : List ℕ := [32, 1453, 1451, 1447, 1439, 1433, 1429, 1427, 1423, 1409, 1399, 1381, 1373, 1367, 1361, 1327, 1321, 1319, 1307, 1303, 1301, 85, 1297, 1291, 1289, 1283, 1279, 1277, 1259, 1249, 1237, 1231, 1229, 26, 1223, 1217, 1213, 1201, 1193, 1187, 1181, 1171, 1163, 1153, 1151, 1129, 1123, 1117, 1109, 1103, 1097, 1093, 1091, 1087, 1069, 33, 1063, 1061, 1051, 1049, 28, 1039, 1033, 1031, 1021, 1019, 1013, 1009, 997, 991, 983, 977, 971, 967, 953, 947, 941, 937, 169, 929, 919, 911, 907, 887, 883, 881, 877, 863, 859, 24, 857, 853, 839, 829, 827, 823, 821, 811, 809, 797, 787, 773, 769, 761, 757, 751, 743, 35, 739, 733, 727, 719, 709, 701, 18, 691, 683, 677, 673, 661, 659, 653, 647, 643, 641, 631, 619, 617]
+def indexHistory2 := indexTerms2 ++ indexHistory1
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint2 : ComputedShortHistoryIndex 14 12110 indexTerms2 indexState1 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState2 : HistoryIndex := indexCheckpoint2.val
+theorem indexEq2 : shortHistoryIndex 14 12110 indexHistory2 = indexState2 :=
+  indexCheckpoint2.index_eq indexEq1
+
+def indexTerms3 : List ℕ := [2371, 2357, 51, 2351, 2347, 2341, 2339, 2333, 2311, 2309, 2297, 2293, 2287, 2281, 2273, 2269, 2267, 2251, 2243, 2239, 38, 2237, 2221, 2213, 2207, 2203, 2179, 2161, 2153, 2143, 2141, 2137, 2131, 2129, 2113, 2111, 2099, 2089, 55, 2087, 2083, 2081, 2069, 2063, 2053, 2039, 2029, 2027, 2017, 2011, 2003, 1999, 1997, 1993, 39, 1987, 1979, 1973, 1951, 34, 1949, 1933, 1931, 1913, 1907, 1901, 1889, 1879, 1877, 1873, 1871, 1867, 1861, 1847, 1831, 1823, 1811, 1801, 1789, 1787, 1783, 1777, 1759, 1753, 1747, 1741, 1733, 1723, 1721, 1709, 1699, 1697, 1693, 1669, 30, 1667, 1663, 1657, 1637, 1627, 1621, 1619, 1613, 1609, 1607, 77, 1601, 1597, 1583, 1579, 1571, 1567, 1559, 1553, 1549, 1543, 1531, 1523, 1511, 1499, 1493, 1489, 1487, 1483, 1481, 57, 1471, 1459]
+def indexHistory3 := indexTerms3 ++ indexHistory2
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint3 : ComputedShortHistoryIndex 14 12110 indexTerms3 indexState2 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState3 : HistoryIndex := indexCheckpoint3.val
+theorem indexEq3 : shortHistoryIndex 14 12110 indexHistory3 = indexState3 :=
+  indexCheckpoint3.index_eq indexEq2
+
+def indexTerms4 : List ℕ := [3359, 3347, 3343, 3331, 3329, 3323, 3319, 3313, 3307, 3301, 3299, 3271, 3259, 3257, 3253, 3251, 3229, 3221, 3217, 3209, 3203, 3191, 3187, 3181, 65, 3169, 3167, 42, 3163, 3137, 3121, 3119, 3109, 3089, 3083, 3079, 3067, 3061, 3049, 3041, 3037, 3023, 3019, 3011, 121, 3001, 2999, 2971, 2969, 2963, 2957, 2953, 2939, 2927, 2917, 2909, 2903, 2897, 2887, 2879, 2861, 2857, 2851, 2843, 2837, 2833, 2819, 2803, 2801, 2797, 36, 2791, 2789, 2777, 2767, 2753, 2749, 2741, 2731, 2729, 2719, 2713, 2711, 2707, 2699, 2693, 2689, 2687, 2683, 2677, 91, 2671, 2663, 2659, 2657, 2647, 2633, 2621, 2617, 2609, 2593, 2591, 2579, 2557, 2551, 2549, 2543, 40, 2539, 2531, 2521, 2503, 2477, 2473, 2467, 2459, 2447, 2441, 2437, 2423, 2417, 2411, 2399, 2393, 2389, 2383, 2381, 2377]
+def indexHistory4 := indexTerms4 ++ indexHistory3
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint4 : ComputedShortHistoryIndex 14 12110 indexTerms4 indexState3 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState4 : HistoryIndex := indexCheckpoint4.val
+theorem indexEq4 : shortHistoryIndex 14 12110 indexHistory4 = indexState4 :=
+  indexCheckpoint4.index_eq indexEq3
+
+def indexTerms5 : List ℕ := [4349, 4339, 4337, 4327, 4297, 4289, 4283, 4273, 4271, 95, 46, 4261, 4259, 4253, 4243, 4241, 4231, 4229, 4219, 4217, 4211, 4201, 4177, 4159, 4157, 4153, 4139, 4133, 4129, 4127, 4111, 4099, 4093, 4091, 4079, 119, 4073, 4057, 4051, 4049, 4027, 4021, 4019, 4013, 4007, 4003, 4001, 3989, 3967, 3947, 3943, 3931, 3929, 3923, 3919, 3917, 3911, 48, 3907, 3889, 3881, 3877, 3863, 3853, 3851, 3847, 3833, 3823, 3821, 3803, 3797, 3793, 3779, 3769, 3767, 3761, 3739, 3733, 3727, 3719, 3709, 3701, 3697, 3691, 3677, 3673, 3671, 3659, 3643, 3637, 3631, 3623, 3617, 3613, 3607, 3593, 3583, 3581, 3571, 529, 3559, 3557, 3547, 3541, 3539, 3533, 45, 3529, 3527, 3517, 44, 3511, 3499, 3491, 3469, 3467, 3463, 3461, 3457, 3449, 3433, 3413, 3407, 3391, 3389, 3373, 3371, 3361]
+def indexHistory5 := indexTerms5 ++ indexHistory4
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint5 : ComputedShortHistoryIndex 14 12110 indexTerms5 indexState4 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState5 : HistoryIndex := indexCheckpoint5.val
+theorem indexEq5 : shortHistoryIndex 14 12110 indexHistory5 = indexState5 :=
+  indexCheckpoint5.index_eq indexEq4
+
+def indexTerms6 : List ℕ := [5431, 5419, 5417, 5413, 5407, 5399, 5393, 5387, 5381, 5351, 5347, 5333, 5323, 5309, 5303, 5297, 5281, 5279, 5273, 5261, 5237, 5233, 5231, 5227, 5209, 5197, 5189, 5179, 5171, 5167, 5153, 5147, 5119, 52, 5113, 5107, 5101, 5099, 5087, 63, 5081, 5077, 5059, 5051, 5039, 5023, 5021, 5011, 5009, 5003, 4999, 4993, 4987, 4973, 4969, 4967, 4957, 4951, 4943, 4937, 4933, 4931, 4919, 4909, 4903, 4889, 4877, 4871, 4861, 4831, 4817, 4813, 4801, 4799, 4793, 4789, 4787, 4783, 4759, 4751, 4733, 4729, 4723, 4721, 4703, 4691, 50, 4679, 4673, 4663, 4657, 4651, 4649, 4643, 143, 4639, 4637, 4621, 4603, 4597, 4591, 4583, 4567, 81, 4561, 4549, 4547, 4523, 4519, 4517, 4513, 4507, 4493, 4483, 4481, 4463, 4457, 4451, 4447, 4441, 4423, 4421, 4409, 4397, 4391, 4373, 4363, 4357]
+def indexHistory6 := indexTerms6 ++ indexHistory5
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint6 : ComputedShortHistoryIndex 14 12110 indexTerms6 indexState5 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState6 : HistoryIndex := indexCheckpoint6.val
+theorem indexEq6 : shortHistoryIndex 14 12110 indexHistory6 = indexState6 :=
+  indexCheckpoint6.index_eq indexEq5
+
+def indexTerms7 : List ℕ := [6469, 6451, 6449, 6427, 6421, 6397, 6389, 6379, 6373, 6367, 6361, 6359, 6353, 6343, 6337, 6329, 6323, 6317, 6311, 6301, 6299, 6287, 6277, 6271, 6269, 6263, 6257, 6247, 69, 6229, 6221, 6217, 6211, 6203, 187, 6199, 6197, 6173, 6163, 6151, 6143, 6133, 841, 6131, 6121, 6113, 6101, 6091, 6089, 56, 6079, 6073, 6067, 6053, 6047, 6043, 6037, 6029, 6011, 6007, 5987, 5981, 5953, 5939, 5927, 5923, 5903, 5897, 5881, 5879, 5869, 5867, 5861, 5857, 5851, 5849, 5843, 5839, 5827, 5821, 5813, 5807, 5801, 5791, 5783, 5779, 5749, 5743, 5741, 5737, 5717, 5711, 5701, 5693, 5689, 5683, 5669, 5659, 115, 5657, 5653, 5651, 5647, 5641, 5639, 5623, 54, 5591, 5581, 5573, 5569, 5563, 5557, 5531, 5527, 5521, 5519, 5507, 5503, 5501, 5483, 5479, 5477, 5471, 5449, 5443, 5441, 5437]
+def indexHistory7 := indexTerms7 ++ indexHistory6
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint7 : ComputedShortHistoryIndex 14 12110 indexTerms7 indexState6 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState7 : HistoryIndex := indexCheckpoint7.val
+theorem indexEq7 : shortHistoryIndex 14 12110 indexHistory7 = indexState7 :=
+  indexCheckpoint7.index_eq indexEq6
+
+def indexTerms8 : List ℕ := [7577, 7573, 7561, 7559, 7549, 7547, 7541, 7537, 7529, 7523, 7517, 7507, 7499, 7489, 7487, 7481, 7477, 7459, 7457, 7451, 7433, 7417, 7411, 7393, 7369, 7351, 7349, 7333, 7331, 7321, 7309, 7307, 7297, 7283, 7253, 7247, 7243, 7237, 7229, 7219, 7213, 7211, 7207, 133, 7193, 7187, 7177, 7159, 7151, 64, 7129, 7127, 7121, 7109, 7103, 7079, 7069, 7057, 7043, 7039, 7027, 7019, 7013, 7001, 6997, 6991, 6983, 6977, 87, 6971, 6967, 6961, 6959, 6949, 6947, 6917, 6911, 6907, 6899, 6883, 6871, 6869, 6863, 6857, 6841, 6833, 6829, 6827, 6823, 6803, 6793, 6791, 6781, 6779, 6763, 6761, 6737, 6733, 6719, 6709, 125, 6703, 6701, 6691, 6689, 6679, 6673, 6661, 6659, 6653, 6637, 6619, 6607, 6599, 62, 6581, 6577, 6571, 6569, 6563, 6553, 6551, 6547, 6529, 6521, 6491, 6481, 6473]
+def indexHistory8 := indexTerms8 ++ indexHistory7
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint8 : ComputedShortHistoryIndex 14 12110 indexTerms8 indexState7 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState8 : HistoryIndex := indexCheckpoint8.val
+theorem indexEq8 : shortHistoryIndex 14 12110 indexHistory8 = indexState8 :=
+  indexCheckpoint8.index_eq indexEq7
+
+def indexTerms9 : List ℕ := [8707, 8699, 8693, 8689, 8681, 8677, 8669, 8663, 8647, 8641, 8629, 8627, 8623, 8609, 8599, 8597, 8581, 8573, 8563, 8543, 8539, 8537, 8527, 8521, 8513, 8501, 8467, 8461, 8447, 8443, 253, 8431, 8429, 8423, 8419, 8389, 8387, 8377, 8369, 8363, 8353, 8329, 8317, 8311, 8297, 8293, 8291, 8287, 8273, 8269, 8263, 8243, 8237, 8233, 8231, 8221, 8219, 60, 8209, 8191, 8179, 8171, 8167, 8161, 8147, 8123, 8117, 8111, 221, 8101, 8093, 8089, 8087, 8081, 8069, 8059, 8053, 8039, 8017, 8011, 8009, 7993, 7963, 7951, 7949, 7937, 7933, 7927, 7919, 7907, 7901, 7883, 7879, 7877, 7873, 7867, 7853, 7841, 7829, 7823, 7817, 7793, 7789, 7759, 7757, 7753, 7741, 7727, 7723, 7717, 7703, 7699, 7691, 7687, 7681, 7673, 7669, 7649, 58, 7643, 75, 7639, 7621, 7607, 7603, 7591, 7589, 7583]
+def indexHistory9 := indexTerms9 ++ indexHistory8
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint9 : ComputedShortHistoryIndex 14 12110 indexTerms9 indexState8 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState9 : HistoryIndex := indexCheckpoint9.val
+theorem indexEq9 : shortHistoryIndex 14 12110 indexHistory9 = indexState9 :=
+  indexCheckpoint9.index_eq indexEq8
+
+def indexTerms10 : List ℕ := [9811, 9803, 9791, 9787, 9781, 9769, 9767, 9749, 9743, 9739, 9733, 9721, 9719, 9697, 9689, 9679, 9677, 9661, 9649, 9643, 9631, 9629, 9623, 9619, 9613, 9601, 9587, 9551, 9547, 9539, 9533, 9521, 9511, 9497, 9491, 9479, 9473, 9467, 9463, 9461, 9439, 9437, 9433, 9431, 9421, 70, 9419, 9413, 9403, 9397, 9391, 9377, 9371, 9349, 9343, 9341, 9337, 9323, 9319, 9311, 9293, 9283, 9281, 9277, 9257, 9241, 9239, 9227, 9221, 9209, 9203, 9199, 9187, 9181, 9173, 9161, 9157, 9151, 9137, 9133, 9127, 9109, 9103, 9091, 9067, 9059, 9049, 9043, 9041, 9029, 9013, 93, 9011, 9007, 9001, 8999, 8971, 8969, 8963, 8951, 8941, 8933, 8929, 8923, 8893, 8887, 8867, 8863, 8861, 8849, 8839, 8837, 8831, 8821, 8819, 8807, 68, 8803, 8783, 8779, 8761, 8753, 8747, 8741, 8737, 8731, 8719, 8713]
+def indexHistory10 := indexTerms10 ++ indexHistory9
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint10 : ComputedShortHistoryIndex 14 12110 indexTerms10 indexState9 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState10 : HistoryIndex := indexCheckpoint10.val
+theorem indexEq10 : shortHistoryIndex 14 12110 indexHistory10 = indexState10 :=
+  indexCheckpoint10.index_eq indexEq9
+
+def indexTerms11 : List ℕ := [10973, 10957, 10949, 10939, 10937, 10909, 10903, 10891, 10889, 10883, 10867, 161, 10861, 10859, 10853, 10847, 10837, 10831, 10799, 10789, 10781, 10771, 10753, 10739, 10733, 10729, 10723, 145, 10711, 10709, 10691, 66, 10687, 10667, 10663, 10657, 10651, 10639, 10631, 10627, 10613, 10607, 10601, 10597, 10589, 10567, 10559, 10531, 10529, 10513, 10501, 10499, 10487, 10477, 10463, 10459, 10457, 10453, 10433, 10429, 10427, 10399, 10391, 10369, 10357, 10343, 10337, 10333, 10331, 10321, 10313, 10303, 10301, 10289, 10273, 10271, 247, 10267, 10259, 10253, 10247, 10243, 10223, 10211, 10193, 10181, 10177, 10169, 10163, 10159, 10151, 10141, 10139, 10133, 10111, 10103, 10099, 10093, 74, 10091, 10079, 10069, 10067, 10061, 10039, 10037, 10009, 10007, 9973, 9967, 9949, 9941, 9931, 9929, 9923, 9907, 9901, 9887, 9883, 99, 9871, 9859, 9857, 9851, 9839, 9833, 9829, 9817]
+def indexHistory11 := indexTerms11 ++ indexHistory10
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint11 : ComputedShortHistoryIndex 14 12110 indexTerms11 indexState10 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState11 : HistoryIndex := indexCheckpoint11.val
+theorem indexEq11 : shortHistoryIndex 14 12110 indexHistory11 = indexState11 :=
+  indexCheckpoint11.index_eq indexEq10
+
+def indexTerms12 : List ℕ := [12163, 12161, 12157, 12149, 12143, 12119, 12113, 12109, 12107, 76, 12101, 12097, 12073, 12071, 12049, 12043, 12041, 12037, 12011, 12007, 11987, 11981, 11971, 11969, 11959, 11953, 11941, 11939, 11933, 11927, 11923, 11909, 11903, 11897, 11887, 11867, 11863, 11839, 11833, 11831, 11827, 11821, 11813, 11807, 11801, 11789, 11783, 11779, 11777, 11743, 11731, 11719, 11717, 11701, 11699, 11689, 11681, 11677, 11657, 11633, 11621, 11617, 11597, 11593, 11587, 11579, 11551, 11549, 11527, 11519, 11503, 11497, 11491, 11489, 11483, 11471, 11467, 11447, 11443, 11437, 11423, 11411, 289, 11399, 11393, 11383, 72, 11369, 11353, 11351, 11329, 11321, 11317, 11311, 11299, 11287, 11279, 11273, 11261, 11257, 11251, 11243, 11239, 11213, 11197, 11177, 11173, 11171, 11161, 11159, 11149, 11131, 11119, 11117, 11113, 11093, 11087, 11083, 11071, 11069, 11059, 11057, 11047, 11027, 11003, 10993, 10987, 10979]
+def indexHistory12 := indexTerms12 ++ indexHistory11
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint12 : ComputedShortHistoryIndex 14 12110 indexTerms12 indexState11 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState12 : HistoryIndex := indexCheckpoint12.val
+theorem indexEq12 : shortHistoryIndex 14 12110 indexHistory12 = indexState12 :=
+  indexCheckpoint12.index_eq indexEq11
+
+def indexTerms13 : List ℕ := [13313, 13309, 13297, 13291, 13267, 13259, 13249, 13241, 13229, 13219, 13217, 13187, 13183, 13177, 13171, 13163, 13159, 13151, 13147, 13127, 13121, 13109, 13103, 13099, 13093, 13063, 13049, 13043, 13037, 13033, 13009, 13007, 13003, 13001, 12983, 12979, 12973, 12967, 12959, 12953, 12941, 12923, 12919, 12917, 12911, 12907, 12899, 12893, 12889, 12853, 12841, 12829, 12823, 12821, 82, 12809, 12799, 12791, 12781, 12763, 12757, 12743, 12739, 203, 12721, 12713, 12703, 12697, 12689, 12671, 12659, 12653, 12647, 12641, 12637, 12619, 12613, 12611, 12601, 12589, 12583, 12577, 12569, 12553, 12547, 12541, 12539, 12527, 12517, 12511, 12503, 12497, 12491, 12487, 12479, 12473, 12457, 12451, 12437, 12433, 12421, 12413, 111, 12409, 12401, 12391, 12379, 12377, 12373, 12347, 12343, 12329, 12323, 12301, 12289, 12281, 12277, 12269, 12263, 12253, 12251, 12241, 12239, 12227, 12211, 12203, 12197, 155]
+def indexHistory13 := indexTerms13 ++ indexHistory12
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint13 : ComputedShortHistoryIndex 14 12110 indexTerms13 indexState12 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState13 : HistoryIndex := indexCheckpoint13.val
+theorem indexEq13 : shortHistoryIndex 14 12110 indexHistory13 = indexState13 :=
+  indexCheckpoint13.index_eq indexEq12
+
+def indexTerms14 : List ℕ := [14551, 14549, 14543, 14537, 14533, 14519, 14503, 14489, 14479, 14461, 14449, 14447, 14437, 14431, 14423, 14419, 14411, 14407, 14401, 14389, 14387, 14369, 78, 14347, 14341, 14327, 14323, 14321, 14303, 14293, 14281, 14251, 14249, 14243, 14221, 14207, 14197, 14177, 14173, 14159, 14153, 14149, 14143, 14107, 14087, 14083, 14081, 14071, 14057, 14051, 14033, 14029, 14011, 14009, 13999, 209, 13997, 13967, 13963, 13933, 13931, 13921, 13913, 13907, 13903, 13901, 13883, 13879, 13877, 13873, 13859, 13841, 13831, 13829, 13807, 13799, 13789, 13781, 13763, 13759, 13757, 13751, 13729, 13723, 13721, 13711, 13709, 13697, 13693, 13691, 13687, 13681, 13679, 13669, 13649, 13633, 13627, 13619, 13613, 13597, 13591, 80, 13577, 13567, 13553, 13537, 13523, 13513, 13499, 13487, 13477, 13469, 117, 13463, 13457, 13451, 13441, 13421, 13417, 13411, 13399, 13397, 13381, 13367, 13339, 13337, 13331, 13327]
+def indexHistory14 := indexTerms14 ++ indexHistory13
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint14 : ComputedShortHistoryIndex 14 12110 indexTerms14 indexState13 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState14 : HistoryIndex := indexCheckpoint14.val
+theorem indexEq14 : shortHistoryIndex 14 12110 indexHistory14 = indexState14 :=
+  indexCheckpoint14.index_eq indexEq13
+
+def indexTerms15 : List ℕ := [15667, 15661, 15649, 15647, 15643, 15641, 15629, 15619, 15607, 15601, 15583, 15581, 15569, 15559, 15551, 15541, 15527, 15511, 15497, 15493, 15473, 15467, 15461, 15451, 15443, 15439, 123, 15427, 15413, 15401, 15391, 15383, 15377, 15373, 15361, 15359, 15349, 15331, 15329, 15319, 15313, 15307, 15299, 185, 15289, 15287, 15277, 15271, 15269, 15263, 15259, 15241, 15233, 15227, 15217, 15199, 15193, 15187, 15173, 15161, 15149, 15139, 15137, 86, 15131, 15121, 15107, 15101, 15091, 15083, 15077, 15073, 15061, 15053, 391, 15031, 15017, 15013, 14983, 14969, 14957, 14951, 14947, 14939, 14929, 14923, 14897, 14891, 14887, 14879, 14869, 14867, 14851, 14843, 14831, 14827, 14821, 14813, 14797, 14783, 14779, 217, 14771, 14767, 14759, 14753, 14747, 14741, 14737, 14731, 14723, 14717, 14713, 14699, 14683, 14669, 14657, 14653, 14639, 14633, 14629, 14627, 14621, 14593, 14591, 14563, 14561, 14557]
+def indexHistory15 := indexTerms15 ++ indexHistory14
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint15 : ComputedShortHistoryIndex 14 12110 indexTerms15 indexState14 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState15 : HistoryIndex := indexCheckpoint15.val
+theorem indexEq15 : shortHistoryIndex 14 12110 indexHistory15 = indexState15 :=
+  indexCheckpoint15.index_eq indexEq14
+
+def indexTerms16 : List ℕ := [16931, 16927, 16921, 16903, 16901, 16889, 16883, 16879, 16871, 92, 16843, 16831, 16829, 16823, 16811, 16787, 16763, 16759, 16747, 16741, 16729, 16703, 16699, 16693, 16691, 16673, 16661, 16657, 16651, 16649, 16633, 16631, 16619, 16607, 16603, 16573, 16567, 16561, 16553, 16547, 16529, 16519, 16493, 16487, 16481, 16477, 16453, 16451, 105, 16447, 16433, 16427, 16421, 16417, 16411, 16381, 16369, 16363, 16361, 16349, 16339, 16333, 16319, 16301, 16273, 16267, 16253, 16249, 16231, 16229, 16223, 16217, 16193, 16189, 16187, 16183, 16141, 16139, 16127, 16111, 16103, 16097, 16091, 16087, 16073, 16069, 16067, 16063, 16061, 16057, 16033, 16007, 16001, 15991, 15973, 15971, 15959, 15937, 15923, 15919, 15913, 15907, 88, 15901, 15889, 15887, 15881, 15877, 15859, 15823, 15817, 15809, 15803, 15797, 15791, 15787, 15773, 15767, 15761, 15749, 15739, 15737, 15733, 15731, 15727, 15683, 15679, 15671]
+def indexHistory16 := indexTerms16 ++ indexHistory15
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint16 : ComputedShortHistoryIndex 14 12110 indexTerms16 indexState15 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState16 : HistoryIndex := indexCheckpoint16.val
+theorem indexEq16 : shortHistoryIndex 14 12110 indexHistory16 = indexState16 :=
+  indexCheckpoint16.index_eq indexEq15
+
+def indexTerms17 : List ℕ := [18131, 18127, 18121, 18119, 18097, 18089, 18077, 18061, 18059, 18049, 18047, 18043, 18041, 18013, 17989, 17987, 17981, 17977, 17971, 17959, 17957, 17939, 17929, 17923, 17921, 17911, 17909, 17903, 377, 17891, 17881, 17863, 17851, 17839, 17837, 17827, 17807, 17791, 17789, 17783, 17761, 17749, 17747, 17737, 17729, 17713, 17707, 17683, 17681, 17669, 17659, 17657, 84, 17627, 17623, 17609, 17599, 17597, 17581, 17579, 17573, 17569, 17551, 17539, 17519, 17509, 17497, 17491, 17489, 17483, 17477, 17471, 17467, 17449, 17443, 17431, 17419, 361, 17417, 17401, 17393, 17389, 17387, 17383, 17377, 17359, 17351, 17341, 17333, 17327, 17321, 17317, 17299, 17293, 17291, 17257, 17239, 17231, 17209, 17207, 17203, 17191, 17189, 17183, 17167, 17159, 17137, 17123, 17117, 17107, 17099, 17093, 17077, 17053, 17047, 17041, 17033, 17029, 17027, 17021, 17011, 16993, 16987, 16981, 16979, 16963, 16943, 16937]
+def indexHistory17 := indexTerms17 ++ indexHistory16
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint17 : ComputedShortHistoryIndex 14 12110 indexTerms17 indexState16 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState17 : HistoryIndex := indexCheckpoint17.val
+theorem indexEq17 : shortHistoryIndex 14 12110 indexHistory17 = indexState17 :=
+  indexCheckpoint17.index_eq indexEq16
+
+def indexTerms18 : List ℕ := [19429, 19427, 19423, 19421, 19417, 19403, 19391, 19387, 19381, 19379, 19373, 19333, 19319, 19309, 19301, 19289, 341, 19273, 19267, 19259, 19249, 19237, 19231, 19219, 19213, 19211, 19207, 19183, 19181, 19163, 19157, 19141, 19139, 19121, 19087, 19081, 19079, 19073, 19069, 19051, 19037, 19031, 19013, 19009, 19001, 18979, 18973, 18959, 18947, 18919, 129, 18917, 18913, 18911, 18899, 18869, 18859, 18839, 18803, 18797, 18793, 18787, 18773, 18757, 18749, 18743, 18731, 18719, 18713, 18701, 18691, 18679, 18671, 18661, 18637, 18617, 18593, 18587, 18583, 18553, 18541, 18539, 18523, 18521, 18517, 94, 18503, 18493, 18481, 18461, 18457, 18451, 18443, 18439, 18433, 18427, 18413, 18401, 205, 18397, 18379, 18371, 18367, 18353, 18341, 18329, 18313, 18311, 18307, 18301, 18289, 18287, 18269, 18257, 18253, 18251, 18233, 18229, 18223, 18217, 18211, 18199, 18191, 18181, 18169, 18149, 18143, 18133]
+def indexHistory18 := indexTerms18 ++ indexHistory17
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint18 : ComputedShortHistoryIndex 14 12110 indexTerms18 indexState17 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState18 : HistoryIndex := indexCheckpoint18.val
+theorem indexEq18 : shortHistoryIndex 14 12110 indexHistory18 = indexState18 :=
+  indexCheckpoint18.index_eq indexEq17
+
+def indexTerms19 : List ℕ := [20639, 20627, 20611, 20599, 20593, 20563, 20551, 20549, 323, 104, 20543, 20533, 20521, 20509, 20507, 20483, 20479, 20477, 20443, 20441, 20431, 20411, 20407, 20399, 20393, 20389, 20369, 20359, 20357, 20353, 20347, 20341, 20333, 20327, 20323, 20297, 20287, 20269, 20261, 20249, 20233, 20231, 135, 20219, 20201, 20183, 20177, 20173, 20161, 20149, 20147, 20143, 20129, 20123, 20117, 20113, 20107, 20101, 20089, 20071, 20063, 20051, 20047, 20029, 20023, 20021, 20011, 19997, 19993, 19991, 19979, 19973, 19963, 19961, 19949, 19937, 19927, 19919, 19913, 19891, 19889, 19867, 19861, 19853, 19843, 19841, 19819, 19813, 19801, 19793, 19777, 19763, 19759, 19753, 19751, 19739, 19727, 19717, 19709, 19699, 19697, 19687, 19681, 19661, 19609, 19603, 19597, 19583, 19577, 19571, 19559, 19553, 19543, 19541, 98, 19531, 19507, 19501, 19489, 19483, 19477, 19471, 19469, 19463, 19457, 19447, 19441, 19433]
+def indexHistory19 := indexTerms19 ++ indexHistory18
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint19 : ComputedShortHistoryIndex 14 12110 indexTerms19 indexState18 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState19 : HistoryIndex := indexCheckpoint19.val
+theorem indexEq19 : shortHistoryIndex 14 12110 indexHistory19 = indexState19 :=
+  indexCheckpoint19.index_eq indexEq18
+
+def indexTerms20 : List ℕ := [21863, 21859, 21851, 21841, 21839, 21821, 21817, 21803, 21799, 21787, 21773, 21767, 21757, 21751, 21739, 21737, 21727, 21713, 21701, 21683, 21673, 21661, 21649, 21647, 21617, 21613, 21611, 21601, 21599, 21589, 21587, 21577, 21569, 21563, 21559, 21557, 21529, 21523, 21521, 21517, 21503, 21499, 21493, 21491, 21487, 21481, 90, 21467, 21433, 21419, 21407, 21401, 21397, 21391, 21383, 21379, 21377, 21347, 21341, 21323, 21319, 21317, 21313, 21283, 21277, 21269, 21247, 21227, 21221, 21211, 21193, 21191, 21187, 21179, 21169, 21163, 21157, 21149, 21143, 21139, 21121, 21107, 21101, 21089, 21067, 21061, 21059, 21031, 21023, 21019, 21017, 21013, 21011, 21001, 20983, 20981, 20963, 20959, 20947, 20939, 20929, 20921, 20903, 20899, 20897, 20887, 20879, 20873, 20857, 20849, 20809, 20807, 20789, 20773, 20771, 20759, 20753, 20749, 20747, 20743, 20731, 20719, 20717, 20707, 20693, 20681, 20663, 20641]
+def indexHistory20 := indexTerms20 ++ indexHistory19
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint20 : ComputedShortHistoryIndex 14 12110 indexTerms20 indexState19 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState20 : HistoryIndex := indexCheckpoint20.val
+theorem indexEq20 : shortHistoryIndex 14 12110 indexHistory20 = indexState20 :=
+  indexCheckpoint20.index_eq indexEq19
+
+def indexTerms21 : List ℕ := [23081, 23071, 23063, 23059, 23057, 23053, 23041, 23039, 23029, 23027, 23021, 23017, 23011, 23003, 22993, 22973, 22963, 22961, 22943, 22937, 22921, 22907, 22901, 22877, 22871, 22861, 22859, 22853, 22817, 22811, 22807, 22787, 22783, 22777, 22769, 22751, 22741, 22739, 22727, 22721, 22717, 22709, 22699, 22697, 22691, 22679, 22669, 22651, 22643, 22639, 22637, 22621, 22619, 22613, 22573, 22571, 22567, 22549, 22543, 22541, 22531, 22511, 22501, 22483, 22481, 22469, 22453, 22447, 22441, 22433, 22409, 22397, 22391, 22381, 22369, 22367, 22349, 96, 22343, 22307, 319, 22303, 22291, 22283, 22279, 22277, 22273, 22271, 22259, 22247, 22229, 22193, 22189, 22171, 22159, 22157, 22153, 22147, 22133, 22129, 22123, 22111, 22109, 22093, 22091, 22079, 22073, 22067, 22063, 22051, 259, 22039, 22037, 22031, 22027, 22013, 22003, 21997, 21991, 21977, 21961, 21943, 21937, 21929, 21911, 21893, 21881, 21871]
+def indexHistory21 := indexTerms21 ++ indexHistory20
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint21 : ComputedShortHistoryIndex 14 12110 indexTerms21 indexState20 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState21 : HistoryIndex := indexCheckpoint21.val
+theorem indexEq21 : shortHistoryIndex 14 12110 indexHistory21 = indexState21 :=
+  indexCheckpoint21.index_eq indexEq20
+
+def indexTerms22 : List ℕ := [24337, 24329, 24317, 24281, 24251, 24247, 24239, 24229, 24223, 24203, 24197, 24181, 24179, 24169, 24151, 24137, 24133, 24121, 24113, 24109, 24107, 24103, 24097, 24091, 24083, 24077, 24071, 24061, 24049, 24043, 24029, 24023, 24019, 24007, 24001, 23993, 23981, 23977, 23971, 23957, 23929, 23917, 23911, 23909, 23899, 23893, 23887, 23879, 23873, 23869, 23857, 23833, 23831, 23827, 23819, 23813, 23801, 23789, 23773, 23767, 23761, 23753, 23747, 141, 23743, 23741, 23719, 23689, 23687, 23677, 23671, 23669, 23663, 23633, 23629, 23627, 23623, 23609, 23603, 23599, 23593, 23581, 23567, 23563, 23561, 23557, 23549, 23539, 23537, 23531, 23509, 23497, 23473, 299, 23459, 23447, 23431, 23417, 23399, 23371, 23369, 23357, 23339, 23333, 100, 23327, 23321, 23311, 23297, 23293, 23291, 23279, 23269, 23251, 23227, 23209, 23203, 23201, 23197, 23189, 23173, 23167, 23159, 23143, 23131, 23117, 23099, 23087]
+def indexHistory22 := indexTerms22 ++ indexHistory21
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint22 : ComputedShortHistoryIndex 14 12110 indexTerms22 indexState21 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState22 : HistoryIndex := indexCheckpoint22.val
+theorem indexEq22 : shortHistoryIndex 14 12110 indexHistory22 = indexState22 :=
+  indexCheckpoint22.index_eq indexEq21
+
+def indexTerms23 : List ℕ := [25657, 25643, 25639, 25633, 25621, 25609, 25603, 25601, 116, 25589, 25583, 25579, 25577, 25561, 25541, 25537, 215, 25523, 25471, 25469, 25463, 25457, 25453, 25447, 25439, 25423, 25411, 25409, 25391, 25373, 25367, 25357, 25349, 25343, 25339, 25321, 25309, 153, 25307, 25303, 25301, 25261, 25253, 25247, 25243, 25237, 25229, 25219, 25189, 25183, 25171, 25169, 25163, 25153, 25147, 25127, 25121, 25117, 25111, 25097, 25087, 25073, 25057, 25037, 25033, 25031, 25013, 24989, 24979, 24977, 24971, 24967, 24953, 24943, 24923, 24919, 24917, 24907, 287, 24889, 24877, 24859, 24851, 24847, 24841, 24821, 24809, 24799, 24793, 24781, 24767, 24763, 24749, 24733, 24709, 24697, 24691, 24683, 24677, 24671, 24659, 24631, 24623, 24611, 24593, 24571, 24551, 24547, 24533, 24527, 24517, 24509, 24499, 24481, 24473, 24469, 24443, 24439, 24421, 24419, 24413, 24407, 24391, 24379, 24373, 106, 24371, 24359]
+def indexHistory23 := indexTerms23 ++ indexHistory22
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint23 : ComputedShortHistoryIndex 14 12110 indexTerms23 indexState22 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState23 : HistoryIndex := indexCheckpoint23.val
+theorem indexEq23 : shortHistoryIndex 14 12110 indexHistory23 = indexState23 :=
+  indexCheckpoint23.index_eq indexEq22
+
+def indexTerms24 : List ℕ := [26893, 26891, 26881, 26879, 26863, 26861, 26849, 26839, 26833, 26821, 26813, 26801, 26783, 26777, 26759, 26737, 26731, 26729, 26723, 26717, 26713, 26711, 26701, 26699, 26693, 26687, 26683, 26681, 26669, 26647, 26641, 26633, 26627, 102, 26597, 26591, 26573, 26561, 26557, 26539, 26513, 26501, 26497, 26489, 26479, 26459, 26449, 26437, 26431, 26423, 26417, 26407, 26399, 26393, 26387, 26371, 407, 26357, 589, 26347, 26339, 26321, 26317, 26309, 26297, 26293, 26267, 26263, 26261, 26251, 26249, 26237, 26227, 26209, 26203, 26189, 26183, 26177, 26171, 26161, 26153, 26141, 26119, 26113, 26111, 26107, 26099, 26083, 26053, 26041, 26029, 26021, 26017, 26003, 25999, 25997, 25981, 25969, 25951, 25943, 25939, 25933, 25931, 25919, 25913, 25903, 25889, 25873, 25867, 25849, 25847, 25841, 25819, 25801, 25799, 25793, 25771, 25763, 25759, 25747, 25741, 25733, 25717, 25703, 25693, 25679, 25673, 25667]
+def indexHistory24 := indexTerms24 ++ indexHistory23
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint24 : ComputedShortHistoryIndex 14 12110 indexTerms24 indexState23 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState24 : HistoryIndex := indexCheckpoint24.val
+theorem indexEq24 : shortHistoryIndex 14 12110 indexHistory24 = indexState24 :=
+  indexCheckpoint24.index_eq indexEq23
+
+def indexTerms25 : List ℕ := [28229, 28219, 28211, 28201, 28183, 28181, 28163, 28151, 28123, 28111, 28109, 28099, 28097, 28087, 28081, 28069, 28057, 28051, 28031, 28027, 28019, 28001, 27997, 27983, 27967, 27961, 27953, 27947, 27943, 27941, 27919, 27917, 27901, 27893, 27883, 27851, 27847, 27827, 27823, 27817, 27809, 27803, 27799, 27793, 27791, 27779, 27773, 27767, 27763, 27751, 27749, 27743, 108, 27739, 27737, 27733, 27701, 27697, 27691, 27689, 27673, 27653, 27647, 27631, 27617, 27611, 27583, 27581, 27551, 27541, 27539, 27529, 27527, 27509, 27487, 27481, 27479, 27457, 27449, 27437, 27431, 27427, 27409, 27407, 27397, 27367, 27361, 27337, 27329, 27299, 27283, 27281, 27277, 27271, 27259, 27253, 175, 27241, 27239, 27211, 27197, 27191, 27179, 27143, 27127, 27109, 27107, 27103, 27091, 27077, 27073, 27067, 27061, 27059, 27043, 27031, 27017, 27011, 26993, 26987, 26981, 26959, 26953, 26951, 26947, 26927, 26921, 26903]
+def indexHistory25 := indexTerms25 ++ indexHistory24
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint25 : ComputedShortHistoryIndex 14 12110 indexTerms25 indexState24 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState25 : HistoryIndex := indexCheckpoint25.val
+theorem indexEq25 : shortHistoryIndex 14 12110 indexHistory25 = indexState25 :=
+  indexCheckpoint25.index_eq indexEq24
+
+def indexTerms26 : List ℕ := [29483, 29473, 29453, 29443, 29437, 29429, 29423, 29411, 29401, 29399, 29389, 29387, 29383, 29363, 29347, 29339, 29333, 29327, 29311, 29303, 29297, 29287, 29269, 29251, 29243, 29231, 29221, 29209, 29207, 29201, 29191, 29179, 147, 29173, 29167, 29153, 29147, 29137, 29131, 29129, 29123, 29101, 29077, 29063, 29059, 29033, 29027, 29023, 29021, 29017, 29009, 28979, 28961, 28949, 28933, 28927, 28921, 28909, 28901, 28879, 28871, 28867, 28859, 28843, 28837, 28817, 28813, 28807, 28793, 110, 28789, 28771, 28759, 28753, 28751, 28729, 28723, 28711, 28703, 28697, 28687, 28669, 28663, 28661, 28657, 28649, 28643, 28631, 28627, 28621, 28619, 28607, 28603, 28597, 28591, 28579, 28573, 28571, 28559, 28549, 28547, 28541, 28537, 28517, 28513, 28499, 28493, 28477, 28463, 28447, 28439, 28433, 28429, 28411, 28409, 28403, 28393, 28387, 28351, 28349, 28319, 28309, 28307, 28297, 28289, 28283, 28279, 28277]
+def indexHistory26 := indexTerms26 ++ indexHistory25
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint26 : ComputedShortHistoryIndex 14 12110 indexTerms26 indexState25 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState26 : HistoryIndex := indexCheckpoint26.val
+theorem indexEq26 : shortHistoryIndex 14 12110 indexHistory26 = indexState26 :=
+  indexCheckpoint26.index_eq indexEq25
+
+def indexTerms27 : List ℕ := [159, 30853, 30851, 30841, 437, 30839, 30829, 30817, 30809, 30803, 30781, 30773, 30763, 30757, 30727, 30713, 30707, 30703, 30697, 30689, 30677, 30671, 30661, 30649, 30643, 30637, 30631, 30593, 30577, 30559, 30557, 30553, 30539, 30529, 30517, 30509, 30497, 30493, 30491, 30469, 30467, 30449, 30431, 30427, 30403, 30391, 30389, 30367, 30347, 30341, 30323, 30319, 30313, 30307, 30293, 30271, 30269, 30259, 30253, 30241, 30223, 30211, 30203, 30197, 30187, 30181, 30169, 30161, 30139, 30137, 30133, 30119, 30113, 30109, 30103, 30097, 30091, 30089, 118, 30071, 30059, 30047, 30029, 30013, 30011, 29989, 29983, 29959, 29947, 29927, 29921, 611, 29917, 29881, 29879, 29873, 29867, 29863, 29851, 29837, 29833, 29819, 29803, 29789, 29761, 29759, 29753, 29741, 29723, 29717, 29683, 29671, 29669, 29663, 29641, 29633, 29629, 29611, 29599, 29587, 29581, 29573, 29569, 29567, 29537, 29531, 29527, 29501]
+def indexHistory27 := indexTerms27 ++ indexHistory26
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint27 : ComputedShortHistoryIndex 14 12110 indexTerms27 indexState26 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState27 : HistoryIndex := indexCheckpoint27.val
+theorem indexEq27 : shortHistoryIndex 14 12110 indexHistory27 = indexState27 :=
+  indexCheckpoint27.index_eq indexEq26
+
+def indexTerms28 : List ℕ := [31259, 31253, 31249, 31247, 31237, 31231, 31223, 31219, 31193, 112, 31189, 31183, 31181, 31177, 31159, 31153, 31151, 31147, 31139, 31123, 31121, 31091, 31081, 31079, 31069, 31063, 31051, 31039, 31033, 31019, 31013, 30983, 30977, 30971, 30949, 30941, 30937, 30931, 30911, 30893, 30881, 30871, 30869, 30859]
+def indexHistory28 := indexTerms28 ++ indexHistory27
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def indexCheckpoint28 : ComputedShortHistoryIndex 14 12110 indexTerms28 indexState27 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def indexState28 : HistoryIndex := indexCheckpoint28.val
+theorem indexEq28 : shortHistoryIndex 14 12110 indexHistory28 = indexState28 :=
+  indexCheckpoint28.index_eq indexEq27
+
+def indexedPrefix : List ℕ := indexHistory28
+def verifiedIndex : HistoryIndex := indexState28
+theorem verifiedIndex_eq : shortHistoryIndex 14 12110 indexedPrefix = verifiedIndex :=
+  indexEq28
+
+namespace A381616Certificate
+
+open OMA.S_oeis_a381616
+
+theorem LaneValid.prepend_used {depth limit u : ℕ} {history : List ℕ}
+    {trees : LaneTrees} (valid : LaneValid depth limit history trees) (used : u ∈ history) :
+    LaneValid depth limit (u :: history) trees := by
+  refine ⟨valid.1, ?_, ?_⟩
+  · intro lane i inside
+    exact (valid.2.1 lane i inside).elim
+      (fun old => Or.inl (List.mem_cons_of_mem _ old))
+      (fun blocked => Or.inr (blocked.cons _))
+  · intro lane i inside present
+    exact valid.2.2 lane i inside ((List.mem_cons.mp present).elim (fun eq => eq ▸ used) id)
+
+theorem LaneValid.not_eligible_below_heads {depth limit k : ℕ}
+    {history : List ℕ} {trees : LaneTrees} {last : ℕ → ℕ}
+    (valid : LaneValid depth limit history trees) (factors : LastFactors history last)
+    (bound : k ≤ 2 ^ (depth + 1))
+    (below : ∀ lane : ResidueLane, k < lane.value (trees.headIndex depth history.length last lane)) :
+    ¬ Eligible history k := by
+  intro candidate
+  let lane := ResidueLane.ofCandidate k
+  let i := lane.index k
+  have represents : lane.value i = k := ResidueLane.value_index candidate.1
+  have inside : i < 2 ^ depth := ResidueLane.index_lt_size candidate.1 bound
+  have earlier : i < trees.headIndex depth history.length last lane := by
+    by_contra! h
+    exact (not_le_of_gt (below lane)) (represents ▸ lane.ordered h)
+  have eligible : Eligible history (lane.value i) := represents ▸ candidate
+  rcases before_laneFirst (valid.1 lane) lane.ordered inside earlier with due | ⟨seen, late⟩
+  · rcases valid.2.1 lane i inside with used | blocked
+    · exact eligible.2.1 used
+    · exact blocked [] (by simpa only [List.nil_append] using due)
+        (by simpa only [List.nil_append] using eligible)
+  · exact lane.cutoff_blocked factors i seen late eligible
+
+structure ShortReplayState where
+  history : List ℕ
+  queues : LaneTrees
+  lastPositions : DeadlineTree
+  primes : List ℕ
+
+def ShortReplayState.Sound (depth limit primeBound n : ℕ) (state : ShortReplayState) : Prop :=
+  state.history = build n ∧ 0 < n ∧
+  LaneValid depth limit (shortHistory limit state.history) state.queues ∧
+  LastFactors (shortHistory limit state.history) (lastAt (depth + 1) state.lastPositions) ∧
+  PrimePool primeBound state.history state.primes ∧
+  (∀ a ∈ state.history, limit < a → a.Prime)
+
+def ShortReplayState.take (depth limit time m : ℕ) (factor : ℕ → List ℕ)
+    (state : ShortReplayState) (primes : List ℕ) : ShortReplayState :=
+  if m ≤ limit then
+    let lane := ResidueLane.ofCandidate m
+    let i := lane.index m
+    ⟨m :: state.history, state.queues.set lane ((state.queues.get lane).set depth i limit),
+      writeFactors (depth + 1) (time + 1) (factor m) state.lastPositions, primes⟩
+  else { state with history := m :: state.history, primes := primes }
+
+theorem ShortReplayState.take_sound {depth limit primeBound n m : ℕ} {factor : ℕ → List ℕ}
+    {state : ShortReplayState} {primes : List ℕ}
+    (sound : state.Sound depth limit primeBound n)
+    (cap : limit ≤ 2 ^ (depth + 1))
+    (positive : 0 < m) (largePrime : limit < m → m.Prime)
+    (factors : m ≤ limit → Factors m (factor m))
+    (greedy : build (n + 1) = m :: state.history)
+    (pool : PrimePool primeBound (m :: state.history) primes) :
+    (state.take depth limit n m factor primes).Sound depth limit primeBound (n + 1) := by
+  obtain ⟨history, started, valid, lastValid, _, large⟩ := sound
+  have large' : ∀ a ∈ m :: state.history, limit < a → a.Prime := by
+    intro a ha above
+    rcases List.mem_cons.mp ha with rfl | earlier
+    · exact largePrime above
+    · exact large a earlier above
+  unfold take
+  split
+  · rename_i small
+    let lane := ResidueLane.ofCandidate m
+    let i := lane.index m
+    have represents : lane.value i = m := ResidueLane.value_index positive
+    have inside : i < 2 ^ depth := ResidueLane.index_lt_size positive (small.trans cap)
+    refine ⟨greedy.symm, Nat.succ_pos _, ?_, ?_, pool, large'⟩
+    · simpa only [shortHistory, List.map_cons, if_neg (not_lt_of_ge small), represents, lane, i]
+        using valid.take lane inside
+    · have factorBounds : ∀ q ∈ factor m, 0 < q ∧ q ≤ 2 ^ (depth + 1) := by
+        intro q hq
+        have prime := (factors small).2 q hq
+        exact ⟨prime.pos,
+          (Nat.le_of_dvd positive (((factors small).mem_iff prime).mp hq)).trans (small.trans cap)⟩
+      have clock : (shortHistory limit state.history).length = n := by
+        simpa [shortHistory, history] using build_length n
+      have eq := funext (lastAt_writeFactors (position := n + 1) state.lastPositions factorBounds)
+      change LastFactors (shortHistory limit (m :: state.history))
+        (lastAt (depth + 1) (writeFactors (depth + 1) (n + 1) (factor m) state.lastPositions))
+      rw [eq]
+      have marked := lastFactors_mark lastValid (factors small)
+      rw [clock] at marked
+      simpa only [shortHistory, List.map_cons, if_neg (not_lt_of_ge small)] using marked
+  · rename_i largeValue
+    have one : 1 ∈ shortHistory limit state.history := by
+      have original : 1 ∈ state.history := by
+        rw [history]
+        obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero started.ne'
+        exact one_mem_build_succ k
+      exact List.mem_map.mpr ⟨1, original, by split <;> rfl⟩
+    refine ⟨greedy.symm, Nat.succ_pos _, ?_, ?_, pool, large'⟩
+    · simpa only [shortHistory, List.map_cons, if_pos (lt_of_not_ge largeValue)]
+        using valid.prepend_used one
+    · have extended := (lastFactors_cons lastValid 1).congr_prime
+        (b := lastAt (depth + 1) state.lastPositions) (fun p hp => by simp [hp.not_dvd_one])
+      simpa only [shortHistory, List.map_cons, if_pos (lt_of_not_ge largeValue)] using extended
+
+
+private theorem shortHistory_one {limit n : ℕ} (started : 0 < n) :
+    1 ∈ shortHistory limit (build n) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero started.ne'
+  exact List.mem_map.mpr ⟨1, one_mem_build_succ k, by split <;> rfl⟩
+
+private theorem ResidueLane.positive_value (lane : ResidueLane) (i : ℕ) :
+    0 < lane.value i := by
+  cases lane <;> simp [value]
+
+private theorem ResidueLane.inside_of_value_le {lane : ResidueLane} {i depth : ℕ}
+    (bounded : lane.value i ≤ 2 ^ (depth + 1)) : i < 2 ^ depth := by
+  simpa only [ofCandidate_value, index_value] using
+    (index_lt_size (lane.positive_value i) bounded)
+
+def ShortReplayState.step (depth limit n : ℕ) (factor : ℕ → List ℕ)
+    (state : ShortReplayState) : Option (Bool × ShortReplayState) :=
+  match state.primes with
+  | [] => none
+  | p :: rest =>
+    let last := lastAt (depth + 1) state.lastPositions
+    let choice := state.queues.pick depth n last
+    let lane := choice.1
+    let i := choice.2
+    let m := lane.value i
+    if m < n ∧ m < p then
+      match candidateBlocker last n m factor with
+      | none => some (true, state.take depth limit n m factor state.primes)
+      | some q =>
+        let updated := (state.queues.get lane).set depth i (last q + m)
+        some (false, { state with queues := state.queues.set lane updated })
+    else some (true, state.take depth limit n p factor rest)
+
+theorem ShortReplayState.step_sound {depth limit primeBound n : ℕ} {factor : ℕ → List ℕ}
+    {state next : ShortReplayState} {taken : Bool} (sound : state.Sound depth limit primeBound n)
+    (cap : limit ≤ 2 ^ (depth + 1)) (time : n < limit)
+    (factorSpec : ∀ m, 0 < m → m ≤ limit → Factors m (factor m))
+    (stepEq : state.step depth limit n factor = some (taken, next)) :
+    next.Sound depth limit primeBound (if taken then n + 1 else n) := by
+  have initialSound := sound
+  obtain ⟨history, started, valid, lastValid, pool, large⟩ := sound
+  have clock : (shortHistory limit state.history).length = n := by
+    simpa [shortHistory, history] using build_length n
+  let last := lastAt (depth + 1) state.lastPositions
+  let choice := state.queues.pick depth n last
+  let lane := choice.1
+  let i := choice.2
+  let m := lane.value i
+  have spec := state.queues.pick_spec depth n last
+  have head : i = state.queues.headIndex depth n last lane := spec.1
+  have belowHeads {k : ℕ} (small : 2 ≤ k) (short : k < n) (earlier : k < m) :
+      ¬ Eligible (build n) k := by
+    rw [← history, ← eligible_shortHistory small (short.trans time).le large]
+    exact valid.not_eligible_below_heads lastValid ((short.trans time).le.trans cap)
+      (fun l => by rw [clock]; exact earlier.trans_le (spec.2 l))
+  unfold ShortReplayState.step at stepEq
+  cases current : state.primes with
+  | nil => simp [current] at stepEq
+  | cons p rest =>
+    obtain ⟨prime, unused, least, restPool⟩ := (current ▸ pool).take
+    have leastBuild : ∀ q : ℕ, q.Prime → q ∉ build n → p ≤ q := by
+      simpa only [history] using least
+    have primeEligible : Eligible (build n) p := unused_prime_eligible prime (history ▸ unused)
+    simp only [current] at stepEq
+    change (if m < n ∧ m < p then _ else _) = some (taken, next) at stepEq
+    split at stepEq
+    · rename_i smaller
+      rw [← current] at stepEq
+      have positive : 0 < m := lane.positive_value i
+      have fits : m ≤ limit := (smaller.1.trans time).le
+      have inside : i < 2 ^ depth := ResidueLane.inside_of_value_le (fits.trans cap)
+      have unusedShort : m ∉ shortHistory limit state.history := by
+        have h : state.queues.headIndex depth (shortHistory limit state.history).length last lane < 2 ^ depth := by
+          rw [clock, ← head]
+          exact inside
+        simpa only [clock, ← head, m] using valid.unused (clock.symm ▸ time) lane h
+      have two : 2 ≤ m := by
+        by_contra! h
+        have one : m = 1 := by omega
+        exact unusedShort (one.symm ▸ (history.symm ▸ shortHistory_one (limit := limit) started))
+      have factors := factorSpec m positive fits
+      split at stepEq
+      · rename_i ready
+        cases stepEq
+        have eligible : Eligible (build n) m := by
+          rw [← history, ← eligible_shortHistory two fits large]
+          apply eligible_of_no_blocker lastValid factors positive unusedShort
+          rw [clock]
+          exact candidateBlocker_none ready
+        have composite : ¬ m.Prime := by
+          intro h
+          exact (not_le_of_gt smaller.2) (leastBuild m h eligible.2.1)
+        have actual : build (n + 1) = m :: state.history := by
+          rw [history]
+          exact build_succ_of_small_composites started leastBuild eligible smaller.2.le
+            (fun _ small earlier short _ => belowHeads small short earlier)
+        exact take_sound initialSound cap positive (fun h => (not_lt_of_ge fits h).elim)
+          (fun _ => factors) actual (pool.marked composite)
+      · rename_i q blocked
+        cases stepEq
+        have proof : BlockedUntil (shortHistory limit state.history) m (last q + m) := by
+          apply blocked_of_candidateBlocker lastValid factors
+          rw [clock]
+          exact blocked
+        exact ⟨history, started, valid.defer lane inside unusedShort proof, lastValid, pool, large⟩
+    · rename_i later
+      cases stepEq
+      have actual : build (n + 1) = p :: state.history := by
+        rw [history]
+        apply build_succ_of_small_composites started leastBuild primeEligible le_rfl
+        intro k small earlier short _
+        apply belowHeads small short
+        omega
+      exact take_sound initialSound cap prime.pos (fun _ => prime)
+        (fun h => factorSpec _ prime.pos h) actual restPool
+
+
+def ShortReplayState.run (depth limit : ℕ) (factor : ℕ → List ℕ) :
+    ℕ → ℕ → ShortReplayState → ℕ × ShortReplayState
+  | 0, n, state => (n, state)
+  | fuel + 1, n, state =>
+    if n < limit then
+      match state.step depth limit n factor with
+      | none => (n, state)
+      | some (taken, next) => run depth limit factor fuel (if taken then n + 1 else n) next
+    else (n, state)
+
+theorem ShortReplayState.run_sound {depth limit bound : ℕ} {factor : ℕ → List ℕ}
+    (cap : limit ≤ 2 ^ (depth + 1)) (factorSpec : ∀ m, 0 < m → m ≤ limit → Factors m (factor m))
+    (fuel n : ℕ) (state : ShortReplayState) (sound : state.Sound depth limit bound n) :
+    let result := state.run depth limit factor fuel n
+    result.2.Sound depth limit bound result.1 := by
+  induction fuel generalizing state n with
+  | zero => exact sound
+  | succ fuel ih =>
+    simp only [run]
+    split
+    · rename_i ht
+      split
+      · exact sound
+      · exact ih _ _ (step_sound sound cap ht factorSpec (by assumption))
+    · exact sound
+
+
+def ShortReplayState.initial (depth limit : ℕ) (primes : List ℕ) : ShortReplayState :=
+  ⟨[1], LaneTrees.initial.set .coprimeToSix ((DeadlineTree.uniform 0).set depth 0 limit),
+    .uniform 0, primes⟩
+
+theorem ShortReplayState.initial_sound {depth limit bound : ℕ} {primes : List ℕ}
+    (positive : 0 < limit) (pool : PrimePool bound [] primes) : (initial depth limit primes).Sound depth limit bound 1 := by
+  have eligible : Eligible (build 0) 1 := by simp [Eligible, build]
+  have first := build_succ_of_least eligible (fun k lower h => by have := h.1; omega)
+  have short : shortHistory limit [1] = [1] := by simp [shortHistory]
+  refine ⟨first.symm, by decide, ?_, ?_, pool.marked (by decide), ?_⟩
+  · have take := (LaneValid.initial depth limit).take .coprimeToSix (i := 0) (by positivity)
+    simpa only [initial, LaneTrees.initial, LaneTrees.get, ResidueLane.value,
+      Nat.mul_zero, Nat.zero_mod, Nat.zero_add, short] using take
+  · have zero := (A381616Certificate.initial_sound (depth + 1) limit).2.2
+    have extended := (lastFactors_cons zero 1).congr_prime
+      (b := lastAt (depth + 1) (.uniform 0)) (fun p hp => by
+        simp [hp.not_dvd_one, ReplayState.initial])
+    simpa only [initial, short, ReplayState.initial] using extended
+  · intro a ha above
+    have eq : a = 1 := by simpa [initial] using ha
+    subst a
+    omega
+
+
+theorem verifyPrefix_remaining {bound : ℕ} {terms primes rest : List ℕ}
+    {marks remaining : List (ℕ × ℕ)}
+    (pool : PrimePool bound [] primes)
+    (ordered : marks.Pairwise (fun a b => a.1 < b.1))
+    (positive : ∀ entry ∈ marks, 0 < entry.1)
+    (checked : verifyPrefix 0 terms marks primes = some (remaining, rest)) :
+    PrimePool bound terms.reverse rest := by
+  have cursor : MarkCursor (fun i => marks.lookup i) 0 marks :=
+    ⟨ordered, positive, fun _ _ => rfl⟩
+  simpa using (verifyPrefix_sound .empty pool cursor checked).2.1
+
+def HistoryIndex.usedShort (depth limit : ℕ) (index : HistoryIndex) (m : ℕ) : Bool :=
+  m == 1 || (decide (2 ≤ m ∧ m ≤ limit) && index.contains depth m)
+
+theorem ShortReplayState.sound_of_saved_short {depth limit bound n : ℕ} {state : ShortReplayState}
+    {index : HistoryIndex}
+    (correct : state.history = build n) (started : 0 < n)
+    (cap : limit ≤ 2 ^ (depth + 1))
+    (positive : ∀ a ∈ state.history, 0 < a)
+    (large : ∀ a ∈ state.history, limit < a → a.Prime)
+    (pool : PrimePool bound state.history state.primes)
+    (indexEq : shortHistoryIndex (depth + 1) limit state.history = index)
+    (lastEq : state.lastPositions = index.lastPositions)
+    (guards : ∀ lane, (state.queues.get lane).checkLeaves
+      (fun i d => checkSavedDeadline (shortHistory limit state.history).length
+        (index.usedShort (depth + 1) limit) (lastAt (depth + 1) state.lastPositions)
+        Nat.primeFactorsList (lane.value i) d) depth 0 = true)
+    (usedGuard : savedQueuesProtected depth limit (shortHistory limit state.history) state.queues = true) :
+    state.Sound depth limit bound n := by
+  have indexSound := shortHistoryIndex_sound cap positive
+  rw [indexEq] at indexSound
+  obtain ⟨_, lastValid, usedValid⟩ := indexSound
+  have indexed : LastFactors (shortHistory limit state.history) (lastAt (depth + 1) state.lastPositions) :=
+    lastEq.symm ▸ lastValid
+  have used : ∀ m, index.usedShort (depth + 1) limit m = true → m ∈ shortHistory limit state.history := by
+    intro m marked
+    simp only [HistoryIndex.usedShort, Bool.or_eq_true, beq_iff_eq,
+      Bool.and_eq_true, decide_eq_true_eq] at marked
+    rcases marked with rfl | ⟨small, stored⟩
+    · exact correct.symm ▸ shortHistory_one started
+    · exact List.mem_map.mpr ⟨m, (usedValid m small.1 small.2).mp stored, if_neg (not_lt_of_ge small.2)⟩
+  exact ⟨correct, started, LaneValid.of_saved used indexed (fun _ => factors_primeFactorsList)
+    guards usedGuard, indexed, pool, large⟩
+
+def ComputedShortCheckpoint (depth limit fuel : ℕ) (prior : ℕ × ShortReplayState) :=
+  { next : ℕ × ShortReplayState //
+      prior.2.run depth limit Nat.primeFactorsList fuel prior.1 = next }
+
+theorem ComputedShortCheckpoint.sound {depth limit fuel bound : ℕ} {prior : ℕ × ShortReplayState}
+    (checked : ComputedShortCheckpoint depth limit fuel prior)
+    (cap : limit ≤ 2 ^ (depth + 1)) (sound : prior.2.Sound depth limit bound prior.1) :
+    checked.val.2.Sound depth limit bound checked.val.1 := by
+  have result := ShortReplayState.run_sound cap (fun _ positive _ => factors_primeFactorsList positive)
+    fuel prior.1 prior.2 sound
+  change (prior.2.run depth limit Nat.primeFactorsList fuel prior.1).2.Sound depth limit bound
+    (prior.2.run depth limit Nat.primeFactorsList fuel prior.1).1 at result
+  rw [checked.property] at result
+  exact result
+
+end A381616Certificate
+namespace A381616Certificate
+
+namespace Packed
+
+private def sextet (c : Char) : Option ℕ :=
+  let n := c.toNat
+  if 65 ≤ n ∧ n ≤ 90 then some (n - 65)
+  else if 97 ≤ n ∧ n ≤ 122 then some (n - 97 + 26)
+  else if 48 ≤ n ∧ n ≤ 57 then some (n - 48 + 52)
+  else if c = '+' then some 62
+  else if c = '/' then some 63
+  else none
+
+private def base64Groups : List Char → List ℕ → Option (List ℕ)
+  | [], bytes => some bytes.reverse
+  | a :: b :: c :: d :: rest, bytes => do
+    let x ← sextet a
+    let y ← sextet b
+    let first := x * 4 + y / 16
+    if c = '=' then
+      if d = '=' && rest.isEmpty && y % 16 == 0 then some (first :: bytes).reverse
+      else none
+    else
+      let z ← sextet c
+      let second := y % 16 * 16 + z / 4
+      if d = '=' then
+        if rest.isEmpty && z % 4 == 0 then some (second :: first :: bytes).reverse
+        else none
+      else
+        let w ← sextet d
+        let third := z % 4 * 64 + w
+        base64Groups rest (third :: second :: first :: bytes)
+  | _, _ => none
+
+def base64 (s : String) : Option (List ℕ) :=
+  base64Groups s.toList []
+
+private inductive WordTrie where
+  | empty
+  | value (word : ℕ)
+  | branch (left right : WordTrie)
+
+private def WordTrie.put : ℕ → WordTrie → ℕ → ℕ → WordTrie
+  | 0, _, _, word => .value word
+  | depth + 1, tree, index, word =>
+    let (left, right) := match tree with
+      | .branch left right => (left, right)
+      | _ => (.empty, .empty)
+    if index % 2 == 0 then .branch (left.put depth (index / 2) word) right
+    else .branch left (right.put depth (index / 2) word)
+
+private def WordTrie.read : WordTrie → ℕ → ℕ
+  | .empty, _ => 0
+  | .value word, _ => word
+  | .branch left right, index =>
+    if index % 2 == 0 then left.read (index / 2) else right.read (index / 2)
+
+/-- Finished 64-byte words in the trie, plus the partially written word. -/
+private structure Buffer where
+  size : ℕ := 0
+  trie : WordTrie := .empty
+  word : ℕ := 0
+  reversed : List ℕ := []
+
+private def Buffer.push (out : Buffer) (depth byte : ℕ) : Buffer :=
+  let word := out.word * 256 + byte
+  if out.size % 64 == 63 then
+    ⟨out.size + 1, out.trie.put depth (out.size / 64) word, 0, byte :: out.reversed⟩
+  else
+    ⟨out.size + 1, out.trie, word, byte :: out.reversed⟩
+
+private def Buffer.read (out : Buffer) (index : ℕ) : ℕ :=
+  if index / 64 == out.size / 64 then
+    out.word / (256 ^ (out.size % 64 - 1 - index % 64)) % 256
+  else
+    out.trie.read (index / 64) / (256 ^ (63 - index % 64)) % 256
+
+private def literals (depth : ℕ) : ℕ → List ℕ → Buffer → Option (List ℕ × Buffer)
+  | 0, input, out => some (input, out)
+  | n + 1, byte :: input, out => literals depth n input (out.push depth byte)
+  | _ + 1, [], _ => none
+
+private def backwardCopy (depth distance : ℕ) : ℕ → Buffer → Buffer
+  | 0, out => out
+  | n + 1, out =>
+    let byte := out.read (out.size - distance)
+    backwardCopy depth distance n (out.push depth byte)
+
+private def inflateSteps (depth : ℕ) : ℕ → List ℕ → Buffer → Option (List ℕ)
+  | _, [], out => some out.reversed.reverse
+  | 0, _ :: _, _ => none
+  | fuel + 1, op :: input, out => do
+    if op < 128 then
+      if op == 0 then none
+      else
+        let (remaining, out) ← literals depth op input out
+        inflateSteps depth fuel remaining out
+    else
+      match input with
+      | lo :: hi :: remaining =>
+        let distance := lo + 256 * hi
+        if distance == 0 || out.size < distance then none
+        else
+          let out := backwardCopy depth distance (op - 128 + 4) out
+          inflateSteps depth fuel remaining out
+      | _ => none
+
+def decode (s : String) : Option (List ℕ) := do
+  let bytes ← base64 s
+  let depth := Nat.log2 (bytes.length * 131 / 64) + 1
+  inflateSteps depth bytes.length bytes {}
+
+/-- The patch format needs at most three bytes per natural. -/
+private def varintFrom (place : ℕ) : ℕ → List ℕ → Option (ℕ × List ℕ)
+  | fuel + 1, byte :: rest =>
+    if byte < 128 then some (byte * place, rest)
+    else do
+      let (tail, remaining) ← varintFrom (128 * place) fuel rest
+      pure (byte % 128 * place + tail, remaining)
+  | _, _ => none
+
+private def varint := varintFrom 1 3
+
+private def prependTerms : ℕ → List ℕ → List ℕ → Option (List ℕ × List ℕ)
+  | 0, bytes, history => some (history, bytes)
+  | n + 1, bytes, history => do
+    let (value, rest) ← varint bytes
+    prependTerms n rest (value :: history)
+
+private def applyPoints (depth : ℕ) (valueAt : ℕ → ℕ → ℕ) :
+    ℕ → ℕ → List ℕ → List ℕ → DeadlineTree → Option (DeadlineTree × List ℕ × List ℕ)
+  | 0, _, keys, values, tree => some (tree, keys, values)
+  | n + 1, base, keys, values, tree => do
+    let (gap, keys) ← varint keys
+    let (value, values) ← varint values
+    let index := base + gap
+    if index < 2 ^ depth then
+      applyPoints depth valueAt n (index + 1) keys values
+        (tree.set depth index (valueAt index value))
+    else none
+
+structure Cursor where
+  history : List ℕ
+  deadlineKeys : List ℕ
+  deadlineValues : List ℕ
+  lastKeys : List ℕ
+  lastValues : List ℕ
+
+def Cursor.decode (history deadlineKeys deadlineValues lastKeys lastValues : String) :
+    Option Cursor := do
+  pure ⟨← Packed.decode history, ← Packed.decode deadlineKeys, ← Packed.decode deadlineValues,
+    ← Packed.decode lastKeys, ← Packed.decode lastValues⟩
+
+def Cursor.apply (depth limit tick : ℕ) (state : ReplayState) (cursor : Cursor) :
+    Option ((ℕ × ReplayState) × Cursor) := do
+  let (termCount, terms) ← varint cursor.history
+  let (history, terms) ← prependTerms termCount terms state.history
+  let (deadlineCount, deadlineKeys) ← varint cursor.deadlineKeys
+  let (deadlines, deadlineKeys, deadlineValues) ←
+    applyPoints depth (fun index value => if value == 0 then limit else index + value)
+      deadlineCount 0 deadlineKeys cursor.deadlineValues state.deadlines
+  let (lastCount, lastKeys) ← varint cursor.lastKeys
+  let (lastPositions, lastKeys, lastValues) ←
+    applyPoints depth (fun _ value => tick + value)
+      lastCount 0 lastKeys cursor.lastValues state.lastPositions
+  pure ((tick + termCount, ⟨history, deadlines, lastPositions⟩),
+    ⟨terms, deadlineKeys, deadlineValues, lastKeys, lastValues⟩)
+
+/-- A patch is usable only if the independent verified runner agrees with its state. -/
+def Cursor.check (depth limit fuel tick : ℕ) (state : ReplayState) (cursor : Cursor) : Bool :=
+  match cursor.apply depth limit tick state with
+  | none => false
+  | some (result, _) => decide (state.run depth limit Nat.primeFactorsList fuel tick = result)
+
+theorem Cursor.apply_sound {depth limit fuel tick nextTick : ℕ} {state next : ReplayState}
+    {cursor rest : Cursor} (sound : state.Sound depth limit tick)
+    (applied : cursor.apply depth limit tick state = some ((nextTick, next), rest))
+    (checked : cursor.check depth limit fuel tick state = true) :
+    next.Sound depth limit nextTick := by
+  simp only [Cursor.check, applied, decide_eq_true_eq] at checked
+  exact ReplayState.checkpoint (fun _ hm _ => factors_primeFactorsList hm) sound checked
+
+end Packed
+
+end A381616Certificate
+
+namespace A381616Certificate
+
+inductive SnapshotBlock where
+  | absolute (depth packed : ℕ)
+  | bounded (depth packed offset limit digitRadix : ℕ)
+
+def SnapshotBlock.decode : SnapshotBlock → DeadlineTree
+  | .absolute depth packed => DeadlineTree.snapshotBlock depth packed
+  | .bounded depth packed offset limit digitRadix =>
+    DeadlineTree.boundedSnapshotBlock depth packed offset limit digitRadix
+
+/-- A saved subtree stays encoded until an operation needs its interior. -/
+inductive PackedDeadlineTree where
+  | plain (tree : DeadlineTree)
+  | split (least : ℕ) (left right : PackedDeadlineTree)
+  | block (encoded : SnapshotBlock) (least : ℕ) (minimum : encoded.decode.least = least)
+
+namespace PackedDeadlineTree
+
+def expand : PackedDeadlineTree → DeadlineTree
+  | .plain tree => tree
+  | .split minimum left right => .split minimum left.expand right.expand
+  | .block encoded _ _ => encoded.decode
+
+def least : PackedDeadlineTree → ℕ
+  | .plain tree => tree.least
+  | .split minimum _ _ => minimum
+  | .block _ minimum _ => minimum
+
+theorem least_expand (tree : PackedDeadlineTree) : tree.least = tree.expand.least := by
+  cases tree with
+  | plain => rfl
+  | split => rfl
+  | block _ _ minimum => exact minimum.symm
+
+def lookup : ℕ → PackedDeadlineTree → ℕ → ℕ
+  | depth, .plain tree, i => tree.lookup depth i
+  | depth, .block encoded _ _, i => encoded.decode.lookup depth i
+  | 0, .split minimum _ _, _ => minimum
+  | depth + 1, .split _ left right, i =>
+    if i < 2 ^ depth then left.lookup depth i else right.lookup depth (i - 2 ^ depth)
+
+def first : ℕ → PackedDeadlineTree → ℕ → ℕ
+  | depth, .plain tree, time => tree.first depth time
+  | depth, .block encoded _ _, time => encoded.decode.first depth time
+  | 0, .split minimum _ _, time => if minimum ≤ time then 0 else 1
+  | depth + 1, .split _ left right, time =>
+    if left.least ≤ time then left.first depth time else 2 ^ depth + right.first depth time
+
+private def join (left right : PackedDeadlineTree) : PackedDeadlineTree :=
+  .split (min left.least right.least) left right
+
+def set : ℕ → PackedDeadlineTree → ℕ → ℕ → PackedDeadlineTree
+  | depth, .plain tree, i, due => .plain (tree.set depth i due)
+  | depth, .block encoded _ _, i, due =>
+    .plain (encoded.decode.set depth i due)
+  | 0, .split _ _ _, _, due => .plain (.uniform due)
+  | depth + 1, .split _ left right, i, due =>
+    if i < 2 ^ depth then join (left.set depth i due) right
+    else join left (right.set depth (i - 2 ^ depth) due)
+
+theorem lookup_expand (depth : ℕ) (tree : PackedDeadlineTree) (i : ℕ) :
+    tree.lookup depth i = tree.expand.lookup depth i := by
+  induction depth generalizing tree i with
+  | zero => cases tree <;> rfl
+  | succ depth ih =>
+    cases tree with
+    | plain => rfl
+    | block => rfl
+    | split => simp only [lookup, expand, DeadlineTree.lookup, ih]
+
+theorem first_expand (depth : ℕ) (tree : PackedDeadlineTree) (time : ℕ) :
+    tree.first depth time = tree.expand.first depth time := by
+  induction depth generalizing tree with
+  | zero => cases tree <;> rfl
+  | succ depth ih =>
+    cases tree with
+    | plain => rfl
+    | block => rfl
+    | split => simp only [first, expand, DeadlineTree.first, least_expand, ih]
+
+private theorem join_expand (left right : PackedDeadlineTree) :
+    (join left right).expand = DeadlineTree.join left.expand right.expand := by
+  simp only [join, expand, DeadlineTree.join, least_expand]
+
+theorem set_expand (depth : ℕ) (tree : PackedDeadlineTree) (i due : ℕ) :
+    (tree.set depth i due).expand = tree.expand.set depth i due := by
+  induction depth generalizing tree i with
+  | zero => cases tree <;> rfl
+  | succ depth ih =>
+    cases tree with
+    | plain => rfl
+    | block => rfl
+    | split =>
+      simp only [set, expand, DeadlineTree.set, DeadlineTree.children]
+      split <;> rw [join_expand, ih]
+
+/-- Check each saved block independently, using cached minima at joins. -/
+def checkLeaves (check : ℕ → ℕ → Bool) : ℕ → ℕ → PackedDeadlineTree → Bool
+  | depth, start, .plain tree => tree.checkLeaves check depth start
+  | depth, start, .block encoded _ _ =>
+      encoded.decode.checkLeaves check depth start
+  | 0, _, .split _ _ _ => false
+  | depth + 1, start, .split due left right =>
+      due == min left.least right.least && left.checkLeaves check depth start &&
+        right.checkLeaves check depth (start + 2 ^ depth)
+
+theorem checkLeaves_expand (check : ℕ → ℕ → Bool) (depth start : ℕ)
+    (tree : PackedDeadlineTree) :
+    tree.checkLeaves check depth start = tree.expand.checkLeaves check depth start := by
+  induction depth generalizing tree start with
+  | zero => cases tree <;> rfl
+  | succ depth ih =>
+    cases tree with
+    | plain => rfl
+    | block => rfl
+    | split => simp only [checkLeaves, expand, DeadlineTree.checkLeaves, least_expand, ih]
+
+theorem checkLeaves_split {check : ℕ → ℕ → Bool} {depth start due : ℕ}
+    {left right : PackedDeadlineTree}
+    (minimum : due = min left.least right.least)
+    (checkedLeft : left.checkLeaves check depth start = true)
+    (checkedRight : right.checkLeaves check depth (start + 2 ^ depth) = true) :
+    (PackedDeadlineTree.split due left right).checkLeaves check (depth + 1) start = true := by
+  simp [checkLeaves, minimum, checkedLeft, checkedRight]
+
+end PackedDeadlineTree
+
+end A381616Certificate
+
+namespace A381616Certificate
+
+def PackedDeadlineTree.lastAt (depth : ℕ) (tree : PackedDeadlineTree) (p : ℕ) : ℕ :=
+  if 0 < p ∧ p ≤ 2 ^ depth then tree.lookup depth (p - 1) else 0
+
+theorem PackedDeadlineTree.lastAt_expand (depth : ℕ) (tree : PackedDeadlineTree) :
+    tree.lastAt depth = A381616Certificate.lastAt depth tree.expand := by
+  funext p
+  simp only [PackedDeadlineTree.lastAt, A381616Certificate.lastAt, PackedDeadlineTree.lookup_expand]
+
+def PackedDeadlineTree.mark (depth position : ℕ) : List ℕ → PackedDeadlineTree → PackedDeadlineTree
+  | [], tree => tree
+  | p :: ps, tree => mark depth position ps (tree.set depth (p - 1) position)
+
+theorem PackedDeadlineTree.mark_expand (depth position : ℕ) (ps : List ℕ) (tree : PackedDeadlineTree) :
+    (tree.mark depth position ps).expand = writeFactors depth position ps tree.expand := by
+  induction ps generalizing tree with
+  | nil => rfl
+  | cons p ps ih => simp only [mark, writeFactors, ih, set_expand]
+
+structure PackedLaneTrees where
+  evens : PackedDeadlineTree
+  oddMultiples : PackedDeadlineTree
+  coprime : PackedDeadlineTree
+
+def PackedLaneTrees.expand (trees : PackedLaneTrees) : LaneTrees :=
+  ⟨trees.evens.expand, trees.oddMultiples.expand, trees.coprime.expand⟩
+
+def PackedLaneTrees.get (trees : PackedLaneTrees) : ResidueLane → PackedDeadlineTree
+  | .even => trees.evens
+  | .oddMultipleOfThree => trees.oddMultiples
+  | .coprimeToSix => trees.coprime
+
+theorem PackedLaneTrees.get_expand (trees : PackedLaneTrees) (lane : ResidueLane) :
+    (trees.get lane).expand = trees.expand.get lane := by
+  cases lane <;> rfl
+
+def PackedLaneTrees.set (trees : PackedLaneTrees) (lane : ResidueLane) (tree : PackedDeadlineTree) :
+    PackedLaneTrees :=
+  match lane with
+  | .even => { trees with evens := tree }
+  | .oddMultipleOfThree => { trees with oddMultiples := tree }
+  | .coprimeToSix => { trees with coprime := tree }
+
+theorem PackedLaneTrees.set_expand (trees : PackedLaneTrees) (lane : ResidueLane)
+    (tree : PackedDeadlineTree) :
+    (trees.set lane tree).expand = trees.expand.set lane tree.expand := by
+  cases lane <;> rfl
+
+def PackedLaneTrees.headIndex (trees : PackedLaneTrees) (depth time : ℕ) (last : ℕ → ℕ)
+    (lane : ResidueLane) : ℕ :=
+  let first := (trees.get lane).first depth time
+  let pos := lane.lastPosition last
+  if first < 2 ^ depth ∧ (pos = 0 ∨ pos + lane.value first ≤ time)
+    then first
+    else 2 ^ depth
+
+theorem PackedLaneTrees.headIndex_expand (trees : PackedLaneTrees) (depth time : ℕ)
+    (last : ℕ → ℕ) :
+    trees.headIndex depth time last = trees.expand.headIndex depth time last := by
+  funext lane
+  simp only [headIndex, LaneTrees.headIndex, laneFirst, PackedDeadlineTree.first_expand, get_expand]
+
+structure PackedLaneState where
+  history : List ℕ
+  queues : PackedLaneTrees
+  lastPositions : PackedDeadlineTree
+
+def PackedLaneState.expand (state : PackedLaneState) : LaneReplayState :=
+  ⟨state.history, state.queues.expand, state.lastPositions.expand⟩
+
+def PackedLaneState.step (depth limit : ℕ) (factor : ℕ → List ℕ) (time : ℕ)
+    (state : PackedLaneState) : Option (Bool × PackedLaneState) :=
+  let last := state.lastPositions.lastAt (depth + 1)
+  let chosen := chooseLane (state.queues.headIndex depth time last)
+  let lane := chosen.1
+  let i := chosen.2
+  let m := lane.value i
+  if i < 2 ^ depth ∧ m ≤ 2 ^ (depth + 1) then
+    let tree := state.queues.get lane
+    match candidateBlocker last time m factor with
+    | some p =>
+      some (false, { state with queues := state.queues.set lane (tree.set depth i (last p + m)) })
+    | none =>
+      some (true, ⟨m :: state.history, state.queues.set lane (tree.set depth i limit),
+        state.lastPositions.mark (depth + 1) (time + 1) (factor m)⟩)
+  else none
+
+theorem PackedLaneState.step_expand (depth limit : ℕ) (factor : ℕ → List ℕ) (time : ℕ)
+    (state : PackedLaneState) :
+    (state.step depth limit factor time).map (fun (taken, next) => (taken, next.expand)) =
+      state.expand.step depth limit factor time := by
+  unfold step LaneReplayState.step
+  dsimp only [expand, LaneTrees.pick]
+  simp only [PackedDeadlineTree.lastAt_expand, PackedLaneTrees.headIndex_expand]
+  split
+  · split
+    · simp [PackedLaneTrees.set_expand, PackedDeadlineTree.set_expand, PackedLaneTrees.get_expand]
+    · simp [PackedLaneTrees.set_expand, PackedDeadlineTree.set_expand,
+        PackedLaneTrees.get_expand, PackedDeadlineTree.mark_expand]
+  · rfl
+
+def PackedLaneState.run (depth limit : ℕ) (factor : ℕ → List ℕ) :
+    ℕ → ℕ → PackedLaneState → ℕ × PackedLaneState
+  | 0, n, state => (n, state)
+  | fuel + 1, n, state =>
+    if n < limit then
+      match state.step depth limit factor n with
+      | none => (n, state)
+      | some (taken, next) => run depth limit factor fuel (if taken then n + 1 else n) next
+    else (n, state)
+
+theorem PackedLaneState.run_expand (depth limit : ℕ) (factor : ℕ → List ℕ) (fuel n : ℕ)
+    (state : PackedLaneState) :
+    let result := state.run depth limit factor fuel n
+    (result.1, result.2.expand) = state.expand.run depth limit factor fuel n := by
+  induction fuel generalizing state n with
+  | zero => rfl
+  | succ fuel ih =>
+    simp only [run, LaneReplayState.run]
+    split
+    · rw [← step_expand]
+      cases state.step depth limit factor n with
+      | none => rfl
+      | some pair =>
+        obtain ⟨taken, next⟩ := pair
+        exact ih _ _
+    · rfl
+
+def ComputedPackedCheckpoint (depth limit fuel : ℕ) (prior : ℕ × PackedLaneState) :=
+  { next : ℕ × PackedLaneState //
+    prior.2.run depth limit Nat.primeFactorsList fuel prior.1 = next }
+
+theorem ComputedPackedCheckpoint.sound {depth limit fuel : ℕ} {prior : ℕ × PackedLaneState}
+    (checked : ComputedPackedCheckpoint depth limit fuel prior)
+    (sound : prior.2.expand.Sound depth limit prior.1) :
+    checked.val.2.expand.Sound depth limit checked.val.1 := by
+  have refines := PackedLaneState.run_expand depth limit Nat.primeFactorsList fuel prior.1 prior.2
+  have runs := LaneReplayState.run_sound (fun _ hm _ => factors_primeFactorsList hm)
+    fuel prior.1 prior.2.expand sound
+  rw [← refines, checked.property] at runs
+  exact runs
+
+end A381616Certificate
+
+namespace A381616Certificate
+
+structure PackedShortReplayState where
+  added : List ℕ
+  queues : PackedLaneTrees
+  lastPositions : PackedDeadlineTree
+  primes : List ℕ
+
+def PackedShortReplayState.expand (state : PackedShortReplayState) (base : List ℕ) : ShortReplayState :=
+  ⟨state.added ++ base, state.queues.expand, state.lastPositions.expand, state.primes⟩
+
+def PackedShortReplayState.take (depth limit n m : ℕ) (factor : ℕ → List ℕ)
+    (state : PackedShortReplayState) (primes : List ℕ) : PackedShortReplayState :=
+  if m ≤ limit then
+    let lane := ResidueLane.ofCandidate m
+    let i := lane.index m
+    ⟨m :: state.added, state.queues.set lane ((state.queues.get lane).set depth i limit),
+      state.lastPositions.mark (depth + 1) (n + 1) (factor m), primes⟩
+  else { state with added := m :: state.added, primes := primes }
+
+theorem PackedShortReplayState.take_expand (depth limit n m : ℕ) (factor : ℕ → List ℕ)
+    (state : PackedShortReplayState) (primes base : List ℕ) :
+    (state.take depth limit n m factor primes).expand base =
+      (state.expand base).take depth limit n m factor primes := by
+  unfold take ShortReplayState.take
+  split
+  · simp [expand, PackedLaneTrees.set_expand, PackedLaneTrees.get_expand,
+      PackedDeadlineTree.set_expand, PackedDeadlineTree.mark_expand]
+  · rfl
+
+def PackedShortReplayState.step (depth limit n : ℕ) (factor : ℕ → List ℕ)
+    (state : PackedShortReplayState) : Option (Bool × PackedShortReplayState) :=
+  match state.primes with
+  | [] => none
+  | p :: rest =>
+    let last := state.lastPositions.lastAt (depth + 1)
+    let choice := chooseLane (state.queues.headIndex depth n last)
+    let lane := choice.1
+    let i := choice.2
+    let m := lane.value i
+    if m < n ∧ m < p then
+      match candidateBlocker last n m factor with
+      | none => some (true, state.take depth limit n m factor state.primes)
+      | some q =>
+        let updated := (state.queues.get lane).set depth i (last q + m)
+        some (false, { state with queues := state.queues.set lane updated })
+    else some (true, state.take depth limit n p factor rest)
+
+theorem PackedShortReplayState.step_expand (depth limit n : ℕ) (factor : ℕ → List ℕ)
+    (state : PackedShortReplayState) (base : List ℕ) :
+    (state.step depth limit n factor).map (fun (taken, next) => (taken, next.expand base)) =
+      (state.expand base).step depth limit n factor := by
+  have primes_eq : (state.expand base).primes = state.primes := rfl
+  have queues_eq : (state.expand base).queues = state.queues.expand := rfl
+  have last_eq : (state.expand base).lastPositions = state.lastPositions.expand := rfl
+  unfold step ShortReplayState.step
+  simp only [primes_eq, queues_eq, last_eq, LaneTrees.pick, PackedDeadlineTree.lastAt_expand,
+    PackedLaneTrees.headIndex_expand]
+  cases current : state.primes with
+  | nil => rfl
+  | cons p rest =>
+    simp only [current]
+    split
+    · split
+      · simp only [Option.map_some, take_expand]
+      · simp [expand, PackedLaneTrees.set_expand, PackedLaneTrees.get_expand,
+          PackedDeadlineTree.set_expand, current]
+    · simp only [Option.map_some, take_expand]
+
+def PackedShortReplayState.run (depth limit : ℕ) (factor : ℕ → List ℕ) :
+    ℕ → ℕ → PackedShortReplayState → ℕ × PackedShortReplayState
+  | 0, n, state => (n, state)
+  | fuel + 1, n, state =>
+    if n < limit then
+      match state.step depth limit n factor with
+      | none => (n, state)
+      | some (taken, next) => run depth limit factor fuel (if taken then n + 1 else n) next
+    else (n, state)
+
+theorem PackedShortReplayState.run_expand (depth limit : ℕ) (factor : ℕ → List ℕ) (fuel n : ℕ)
+    (state : PackedShortReplayState) (base : List ℕ) :
+    let result := state.run depth limit factor fuel n
+    (result.1, result.2.expand base) = (state.expand base).run depth limit factor fuel n := by
+  induction fuel generalizing state n with
+  | zero => rfl
+  | succ fuel ih =>
+    simp only [run, ShortReplayState.run]
+    split
+    · rw [← step_expand]
+      cases state.step depth limit n factor with
+      | none => rfl
+      | some pair =>
+        obtain ⟨taken, next⟩ := pair
+        exact ih _ _
+    · rfl
+
+def ComputedPackedShortCheckpoint (depth limit fuel : ℕ) (prior : ℕ × PackedShortReplayState) :=
+  { next : ℕ × PackedShortReplayState //
+      prior.2.run depth limit Nat.primeFactorsList fuel prior.1 = next }
+
+theorem ComputedPackedShortCheckpoint.sound {depth limit fuel bound : ℕ}
+    {prior : ℕ × PackedShortReplayState}
+    (checked : ComputedPackedShortCheckpoint depth limit fuel prior)
+    (cap : limit ≤ 2 ^ (depth + 1))
+    {base : List ℕ}
+    (sound : (prior.2.expand base).Sound depth limit bound prior.1) :
+    (checked.val.2.expand base).Sound depth limit bound checked.val.1 := by
+  have refines := PackedShortReplayState.run_expand depth limit Nat.primeFactorsList fuel prior.1 prior.2 base
+  have result := ShortReplayState.run_sound cap (fun _ positive _ => factors_primeFactorsList positive)
+    fuel prior.1 (prior.2.expand base) sound
+  rw [← refines, checked.property] at result
+  exact result
+
+end A381616Certificate
+
+open A381616Certificate
+def smallPrimes : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211]
+theorem smallPrimesEq : smallPrimes = initialPrimes 216 := by decide +kernel
+theorem smallPrimesComplete (p : ℕ) : p ∈ smallPrimes ↔ p.Prime ∧ p ≤ 216 := by
+  rw [smallPrimesEq]
+  simpa using (initialPrimes_spec 216).2 p
+
+def primeValues0 : List ℕ := unpackPrimeGaps 32 172 0 0x1188c320c6238c62214825082238822394220942629c4410c8218c85214831182318825304431846328c231946909862208861044418861284a41106218c83104a33882239422184631942310446304412846310c6128462388220888310c22184631044308c41104410822
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck0 : primeSegment smallPrimes 0 1024 = primeValues0 := by
+  decide +kernel
+
+def primeValues1 : List ℕ := unpackPrimeGaps 64 137 1024 0xa08a18810210620658240248618c28210210639020c28c08419218618828230a08460210650a18218408610e10810818418c20c30610210228c18210818408438a48818688608c10210608610248a306086184308186288282586188186102112182282286087
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck1 : primeSegment smallPrimes 1024 1024 = primeValues1 := by
+  decide +kernel
+
+def primeValues2 : List ℕ := unpackPrimeGaps 32 130 2048 0xcc411c44285c118c47314831948910c8311d0110c2629c44284a308883104431904129cc22202658c23110a96886430c4718cc310c2219c621846b098431904141041410626248508861404c5088261945
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck2 : primeSegment smallPrimes 2048 1024 = primeValues2 := by
+  decide +kernel
+
+def primeValues3 : List ℕ := unpackPrimeGaps 32 125 3072 0x261a06158c23188265a84608c411892411ca111ca148c472846b18c8520867104c818c8310ce5094c128c23104a33116110444428680a0250984608c4318c2e3044159044198433044d404aa1887
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck3 : primeSegment smallPrimes 3072 1024 = primeValues3 := by
+  decide +kernel
+
+def primeValues4 : List ℕ := unpackPrimeGaps 32 121 4096 0x63184c312486404a1188633882519062098a33986579c4608c411308910c293186518c231050918c881982c104433942918c43484c61a4a3214257906509423284a1284656242238c414183
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck4 : primeSegment smallPrimes 4096 1024 = primeValues4 := by
+  decide +kernel
+
+def primeValues5 : List ℕ := unpackPrimeGaps 64 116 5120 0x28228830a08a18638610621211419c38c11419008a08610608610c18818628811e18211418a20418e28210210609080a20418668418230409210219618210630210620618678438a38619008631810211230828810e19b
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck5 : primeSegment smallPrimes 5120 1024 = primeValues5 := by
+  decide +kernel
+
+def primeValues6 : List ℕ := unpackPrimeGaps 32 115 6144 0x22c2330d8531c4620cc21906310c250bc62220c118d041044a284a14058239461284a3304684988910c232844923ca41242b1b08518c611946418c65098a308c65490432082c2987
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck6 : primeSegment smallPrimes 6144 1024 = primeValues6 := by
+  decide +kernel
+
+def primeValues7 : List ℕ := unpackPrimeGaps 32 112 7168 0x62086760c65208233146758c287982610c861a44110ce630c6c13c2231c43388821904a1892711823188c12846220c6521423124234a06962428094c129de310c85184471949
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck7 : primeSegment smallPrimes 7168 1024 = primeValues7 := by
+  decide +kernel
+
+def primeValues8 : List ℕ := unpackPrimeGaps 64 114 8192 0x18430620c10638419218c60828608c40210609c08630a20419e19410230a08628230450448818610630618818420420640630210e28240829410228620c88638430218478228818a60c18e10210e106506102282291
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck8 : primeSegment smallPrimes 8192 1024 = primeValues8 := by
+  decide +kernel
+
+def primeValues9 : List ℕ := unpackPrimeGaps 64 112 9216 0x31230420610828219620418230a08658270288648828219018e10c30218c18430620c10630248610630258828240c18c08610630e90420630a38630618409608408a08628618e19618210e10848a08451008c185
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck9 : primeSegment smallPrimes 9216 1024 = primeValues9 := by
+  decide +kernel
+
+def primeValues10 : List ℕ := unpackPrimeGaps 64 108 10240 0x10620469050408a08a48c08450610c08a08a51828620640828270630219018218628680a20a48e18418c09211410618c20438618421621c09030230a38408450409c21630e18408a20a08c402108186103
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck10 : primeSegment smallPrimes 10240 1024 = primeValues10 := by
+  decide +kernel
+
+def primeValues11 : List ℕ := unpackPrimeGaps 64 107 11264 0x420628228231020688210819818408611809618211a11418a08a18c08618438618a50460608418818630610288c30240228811460c11410621c09621018608630450418e30c18a39009620418c308189
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck11 : primeSegment smallPrimes 11264 1024 = primeValues11 := by
+  decide +kernel
+
+def primeValues12 : List ℕ := unpackPrimeGaps 64 111 12288 0xc19820a20c28278418620420450630610678e18611808409210618818c48408610818490c30608c28829218e11220a18848c18618448608a30618840618230a18818610819018e10c20420a30211a10e196301
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck12 : primeSegment smallPrimes 12288 1024 = primeValues12 := by
+  decide +kernel
+
+def primeValues13 : List ℕ := unpackPrimeGaps 64 101 13312 0x409228c78219638a50438610691410228e19211208a09e11e08a20610248408439228258828848408658608a08c10210608a51018819018e28e40e28e30a20618629410630240e702184381
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck13 : primeSegment smallPrimes 13312 1024 = primeValues13 := by
+  decide +kernel
+
+def primeValues14 : List ℕ := unpackPrimeGaps 32 113 14336 0xa90946321425184624906548c67318a1194e3290623116713ce6188851b4622142821843220e22088318c4320c4741cc238c411b82e0886118c4741ca9304a3208821982958c5
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck14 : primeSegment smallPrimes 14336 1024 = primeValues14 := by
+  decide +kernel
+
+def primeValues15 : List ℕ := unpackPrimeGaps 64 106 15360 0x30608c286392706384482186604084a8231020618438408408461a18a48231638418618c08611290620618610e18630a084084b0420418c08408c28c19208c28828e40e11418628810c38c288184301
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck15 : primeSegment smallPrimes 15360 1024 = primeValues15 := by
+  decide +kernel
+
+def primeValues16 : List ℕ := unpackPrimeGaps 64 102 16384 0x20408419220a2061844860a248858210c08640858e18a20641818620408629218609050618419208c18421c30218c61810c18c68418248c10609008c30478618819229a18611808438618419b
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck16 : primeSegment smallPrimes 16384 1024 = primeValues16 := by
+  decide +kernel
+
+def primeValues17 : List ℕ := unpackPrimeGaps 32 108 17408 0x73092411cc640443305261052218c66214ca1942218564320250882e604621982928c2508cc5498c12a9011acc129103604c50bc472850118926514c308c63124663049
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck17 : primeSegment smallPrimes 17408 1024 = primeValues17 := by
+  decide +kernel
+
+def primeValues18 : List ℕ := unpackPrimeGaps 64 95 18432 0x620408408438c106086a0e28831018828c18c18211809219009288608611238648421618e31c08408c78a52418418e40818c30630a30829851818478c09008438a314106204181
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck18 : primeSegment smallPrimes 18432 1024 = primeValues18 := by
+  decide +kernel
+
+def primeValues19 : List ℕ := unpackPrimeGaps 64 107 19456 0x288229410818450a08418620611a29220c40231248610c30210e18610618c48830448608a38408c18a08c30a20658258620a09618c21038418230c28828228653418638618c18a08a606306186086181
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck19 : primeSegment smallPrimes 19456 1024 = primeValues19 := by
+  decide +kernel
+
+def primeValues20 : List ℕ := unpackPrimeGaps 64 101 20480 0x41821063a238c18418810278648408478621650629208420a18620611238631618270810210229209210c20a21210228819022809240230610210c30228e31258231030678c08628c302603
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck20 : primeSegment smallPrimes 20480 1024 = primeValues20 := by
+  decide +kernel
+
+def primeValues21 : List ℕ := unpackPrimeGaps 64 104 21504 0x29208c40618860c18a30248690430810210230c4a411230210638418c09008c18610c30218438a18639048621248c28810828248438430e18a18c08a38c48a30c09e10228228228818409c18210d
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck21 : primeSegment smallPrimes 21504 1024 = primeValues21 := by
+  decide +kernel
+
+def primeValues22 : List ℕ := unpackPrimeGaps 64 101 22528 0xa08658c60e31039270231218618a38408c29261218210840621030e48c18a20408430228218418829428248640e19818a08690611410621228230610828218c292204090086a02112182283
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck22 : primeSegment smallPrimes 22528 1024 = primeValues22 := by
+  decide +kernel
+
+def primeValues23 : List ℕ := unpackPrimeGaps 64 107 23552 0x1410e18a20a48811a11208619030608c58832478420a19419008a48e10c20408418620618a30638610c18830418e70c18228618818431808420630c40618818409678228608678408438610630e102105
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck23 : primeSegment smallPrimes 23552 1024 = primeValues23 := by
+  decide +kernel
+
+def primeValues24 : List ℕ := unpackPrimeGaps 64 93 24576 0x610241410ed0218610621030249218a206112302102a0818418829e18c08628650610638a39050409260a08610e29410229231220419430a18c38439060c18818631c20c491
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck24 : primeSegment smallPrimes 24576 1024 = primeValues24 := by
+  decide +kernel
+
+def primeValues25 : List ℕ := unpackPrimeGaps 32 100 25600 0x349849698442a8a61906520c6839489110c268825098a919c631948658c22221e6310471050649043098653a06908d6908d641186441ca718ca710cc61841
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck25 : primeSegment smallPrimes 25600 1024 = primeValues25 := by
+  decide +kernel
+
+def primeValues26 : List ℕ := unpackPrimeGaps 64 98 26624 0x40e19c09e28228249618258830611208a78660879008418c18c09c38632441208430e10618240c38648619618211419228228240230a18c20c486496182186102282186102316188183
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck26 : primeSegment smallPrimes 26624 1024 = primeValues26 := by
+  decide +kernel
+
+def primeValues27 : List ℕ := unpackPrimeGaps 64 108 27648 0x18210818c10608c10618c18230a08611410e19039020611208628690278a08a206102c0a20a48248c70c08a08a18c30650421210e4062061025824082a011410620610608c18610c086102120106090505
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck27 : primeSegment smallPrimes 27648 1024 = primeValues27 := by
+  decide +kernel
+
+def primeValues28 : List ℕ := unpackPrimeGaps 32 97 28672 0xc11ac82498c32082f189a92a8a320cc509422520831a0832a524314c1194c319c651846b61c4d1882223d2640c6622c822206a10ce24986158cc4194f
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck28 : primeSegment smallPrimes 28672 1024 = primeValues28 := by
+  decide +kernel
+
+def primeValues29 : List ℕ := unpackPrimeGaps 64 93 29696 0x610620c18a30618699048210e28c20c10258249211830259419210618e58228631230818a18c21608438610618609230c49009619831418490218610c38439039c086312195
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck29 : primeSegment smallPrimes 29696 1024 = primeValues29 := by
+  decide +kernel
+
+def primeValues30 : List ℕ := unpackPrimeGaps 128 100 30720 0x18082022c30a040c20310281890a0c5020214382022c2020890101041058a040c1810c3c182080c1010a0c2021a08181042418104104011e1408506183030e0c783062c20206284860a0428302140850c1018b081418f07
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck30 : primeSegment smallPrimes 30720 1024 = primeValues30 := by
+  decide +kernel
+
+def primeValues31 : List ℕ := unpackPrimeGaps 64 98 31744 0x78210638688638c28219020610609810260418630c60230628229410608610630e10230610290418e11428c08628e40258248a18620610219609218c288286c9020a38a09e486582487
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck31 : primeSegment smallPrimes 31744 1024 = primeValues31 := by
+  decide +kernel
+
+def primeValues32 : List ℕ := unpackPrimeGaps 64 107 32768 0x1210228608a48829880610818408430228218420640e10848a18828811e38418c39218408430230628c0a860c20420a09228278619020a09210c20628e18610c08c402190182592684182702108184203
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck32 : primeSegment smallPrimes 32768 1024 = primeValues32 := by
+  decide +kernel
+
+def primeValues33 : List ℕ := unpackPrimeGaps 64 97 33792 0x1a48408a20a21228620619009248610c08688619218228230430231228849630218a38a20628210e28618219638409c30c08a18c084f8448608c59e19410620c484488186582402305
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck33 : primeSegment smallPrimes 33792 1024 = primeValues33 := by
+  decide +kernel
+
+def primeValues34 : List ℕ := unpackPrimeGaps 64 92 34816 0x8658608468c186402d06d8e18409211a18408418c09078c08a38430620c48a38c10619428230a19819478c18420c30610828608c28609812a48230a50640e186582102583
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck34 : primeSegment smallPrimes 34816 1024 = primeValues34 := by
+  decide +kernel
+
+def primeValues35 : List ℕ := unpackPrimeGaps 64 100 35840 0x28e30c40210608c18c29220430620619228621620c10c20420a30211a10e18408a192b0629428258618819020630a30c21211a28e19608a38a18661410210818a18818c48a30c09228630b
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck35 : primeSegment smallPrimes 35840 1024 = primeValues35 := by
+  decide +kernel
+
+def primeValues36 : List ℕ := unpackPrimeGaps 64 98 36864 0x20a20641208c40289e48609c18818a38c40228608418c08a20c18418810651019238c48a18211209020409e11429419008a20a31440650a68420a48218a19219a10c08610630230a187
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck36 : primeSegment smallPrimes 36864 1024 = primeValues36 := by
+  decide +kernel
+
+def primeValues37 : List ℕ := unpackPrimeGaps 64 92 37888 0x31218628c18c48c21048228818a08420640609008c29208629808610eaa808610242640651210218438430620c58218c48420618a38478678e40621c384084504186b0a201
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck37 : primeSegment smallPrimes 37888 1024 = primeValues37 := by
+  decide +kernel
+
+def primeValues38 : List ℕ := unpackPrimeGaps 64 99 38912 0x1c38418818628608a08658830a20c40620a19820421c20431a30630a50a08612628811428c38a084210092184308a8a0861022882882920844863861841882a010248469018c194282105
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck38 : primeSegment smallPrimes 38912 1024 = primeValues38 := by
+  decide +kernel
+
+def primeValues39 : List ℕ := unpackPrimeGaps 64 91 39936 0xa18660638430e10218c18418c39020420c78a084d8229230620649030228c20618430c68408491a10623618660c10649410c20628258210c306198602192114184212401
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck39 : primeSegment smallPrimes 39936 1024 = primeValues39 := by
+  decide +kernel
+
+def primeValues40 : List ℕ := unpackPrimeGaps 64 103 40960 0x230a08418639020610621030219e1086062825882a018c28810638610608618439e18448218640c30e29e08c28219818a22248c18638a08418828230610240c18228e120114184210186494301
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck40 : primeSegment smallPrimes 40960 1024 = primeValues40 := by
+  decide +kernel
+
+def primeValues41 : List ℕ := unpackPrimeGaps 64 104 41984 0x38a30620a1881960a410630228860418e19020628828608420618a48609e58c18231860a20438610210620611808418630638a30621020628261230408c30418608a31221e30628229250408438f
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck41 : primeSegment smallPrimes 41984 1024 = primeValues41 := by
+  decide +kernel
+
+def primeValues42 : List ℕ := unpackPrimeGaps 64 88 43008 0x8611418438418228829458258ed081021021121a010651620a09018e10228630211e09848c19818a390204086f0a08658830a60e40630c48849038a684302312185
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck42 : primeSegment smallPrimes 43008 1024 = primeValues42 := by
+  decide +kernel
+
+def primeValues43 : List ℕ := unpackPrimeGaps 64 95 44032 0x2819410c20418e30a21018831020450a30830409230c48a08c11a18418828211e21038618408c30610621e12070608a386e8c08610210621c38408c28831c08610828c090306309
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck43 : primeSegment smallPrimes 44032 1024 = primeValues43 := by
+  decide +kernel
+
+def primeValues44 : List ℕ := unpackPrimeGaps 64 89 45056 0xc28258680a20c1841b219218a30818408498c10618e78a18e10621229238a0923043082941862aa18638a38c41208420a08a38421210c3a418a092582184182906405
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck44 : primeSegment smallPrimes 45056 1024 = primeValues44 := by
+  decide +kernel
+
+def primeValues45 : List ℕ := unpackPrimeGaps 64 72 46080 0x28218490230611411430418240e18418e48a09018829a30420a30638610609c31278230a48219618229820a50c10229218621e10608b
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem primeCheck45 : primeSegment smallPrimes 46080 750 = primeValues45 := by
+  decide +kernel
+
+def primeBlocks45 : List (ℕ × List ℕ) := (750, primeValues45) :: []
+theorem primeCertificate45 : PrimeChunks smallPrimes 46080 primeBlocks45 :=
+  ⟨primeCheck45, trivial⟩
+
+def primeBlocks44 : List (ℕ × List ℕ) := (1024, primeValues44) :: primeBlocks45
+theorem primeCertificate44 : PrimeChunks smallPrimes 45056 primeBlocks44 :=
+  ⟨primeCheck44, primeCertificate45⟩
+
+def primeBlocks43 : List (ℕ × List ℕ) := (1024, primeValues43) :: primeBlocks44
+theorem primeCertificate43 : PrimeChunks smallPrimes 44032 primeBlocks43 :=
+  ⟨primeCheck43, primeCertificate44⟩
+
+def primeBlocks42 : List (ℕ × List ℕ) := (1024, primeValues42) :: primeBlocks43
+theorem primeCertificate42 : PrimeChunks smallPrimes 43008 primeBlocks42 :=
+  ⟨primeCheck42, primeCertificate43⟩
+
+def primeBlocks41 : List (ℕ × List ℕ) := (1024, primeValues41) :: primeBlocks42
+theorem primeCertificate41 : PrimeChunks smallPrimes 41984 primeBlocks41 :=
+  ⟨primeCheck41, primeCertificate42⟩
+
+def primeBlocks40 : List (ℕ × List ℕ) := (1024, primeValues40) :: primeBlocks41
+theorem primeCertificate40 : PrimeChunks smallPrimes 40960 primeBlocks40 :=
+  ⟨primeCheck40, primeCertificate41⟩
+
+def primeBlocks39 : List (ℕ × List ℕ) := (1024, primeValues39) :: primeBlocks40
+theorem primeCertificate39 : PrimeChunks smallPrimes 39936 primeBlocks39 :=
+  ⟨primeCheck39, primeCertificate40⟩
+
+def primeBlocks38 : List (ℕ × List ℕ) := (1024, primeValues38) :: primeBlocks39
+theorem primeCertificate38 : PrimeChunks smallPrimes 38912 primeBlocks38 :=
+  ⟨primeCheck38, primeCertificate39⟩
+
+def primeBlocks37 : List (ℕ × List ℕ) := (1024, primeValues37) :: primeBlocks38
+theorem primeCertificate37 : PrimeChunks smallPrimes 37888 primeBlocks37 :=
+  ⟨primeCheck37, primeCertificate38⟩
+
+def primeBlocks36 : List (ℕ × List ℕ) := (1024, primeValues36) :: primeBlocks37
+theorem primeCertificate36 : PrimeChunks smallPrimes 36864 primeBlocks36 :=
+  ⟨primeCheck36, primeCertificate37⟩
+
+def primeBlocks35 : List (ℕ × List ℕ) := (1024, primeValues35) :: primeBlocks36
+theorem primeCertificate35 : PrimeChunks smallPrimes 35840 primeBlocks35 :=
+  ⟨primeCheck35, primeCertificate36⟩
+
+def primeBlocks34 : List (ℕ × List ℕ) := (1024, primeValues34) :: primeBlocks35
+theorem primeCertificate34 : PrimeChunks smallPrimes 34816 primeBlocks34 :=
+  ⟨primeCheck34, primeCertificate35⟩
+
+def primeBlocks33 : List (ℕ × List ℕ) := (1024, primeValues33) :: primeBlocks34
+theorem primeCertificate33 : PrimeChunks smallPrimes 33792 primeBlocks33 :=
+  ⟨primeCheck33, primeCertificate34⟩
+
+def primeBlocks32 : List (ℕ × List ℕ) := (1024, primeValues32) :: primeBlocks33
+theorem primeCertificate32 : PrimeChunks smallPrimes 32768 primeBlocks32 :=
+  ⟨primeCheck32, primeCertificate33⟩
+
+def primeBlocks31 : List (ℕ × List ℕ) := (1024, primeValues31) :: primeBlocks32
+theorem primeCertificate31 : PrimeChunks smallPrimes 31744 primeBlocks31 :=
+  ⟨primeCheck31, primeCertificate32⟩
+
+def primeBlocks30 : List (ℕ × List ℕ) := (1024, primeValues30) :: primeBlocks31
+theorem primeCertificate30 : PrimeChunks smallPrimes 30720 primeBlocks30 :=
+  ⟨primeCheck30, primeCertificate31⟩
+
+def primeBlocks29 : List (ℕ × List ℕ) := (1024, primeValues29) :: primeBlocks30
+theorem primeCertificate29 : PrimeChunks smallPrimes 29696 primeBlocks29 :=
+  ⟨primeCheck29, primeCertificate30⟩
+
+def primeBlocks28 : List (ℕ × List ℕ) := (1024, primeValues28) :: primeBlocks29
+theorem primeCertificate28 : PrimeChunks smallPrimes 28672 primeBlocks28 :=
+  ⟨primeCheck28, primeCertificate29⟩
+
+def primeBlocks27 : List (ℕ × List ℕ) := (1024, primeValues27) :: primeBlocks28
+theorem primeCertificate27 : PrimeChunks smallPrimes 27648 primeBlocks27 :=
+  ⟨primeCheck27, primeCertificate28⟩
+
+def primeBlocks26 : List (ℕ × List ℕ) := (1024, primeValues26) :: primeBlocks27
+theorem primeCertificate26 : PrimeChunks smallPrimes 26624 primeBlocks26 :=
+  ⟨primeCheck26, primeCertificate27⟩
+
+def primeBlocks25 : List (ℕ × List ℕ) := (1024, primeValues25) :: primeBlocks26
+theorem primeCertificate25 : PrimeChunks smallPrimes 25600 primeBlocks25 :=
+  ⟨primeCheck25, primeCertificate26⟩
+
+def primeBlocks24 : List (ℕ × List ℕ) := (1024, primeValues24) :: primeBlocks25
+theorem primeCertificate24 : PrimeChunks smallPrimes 24576 primeBlocks24 :=
+  ⟨primeCheck24, primeCertificate25⟩
+
+def primeBlocks23 : List (ℕ × List ℕ) := (1024, primeValues23) :: primeBlocks24
+theorem primeCertificate23 : PrimeChunks smallPrimes 23552 primeBlocks23 :=
+  ⟨primeCheck23, primeCertificate24⟩
+
+def primeBlocks22 : List (ℕ × List ℕ) := (1024, primeValues22) :: primeBlocks23
+theorem primeCertificate22 : PrimeChunks smallPrimes 22528 primeBlocks22 :=
+  ⟨primeCheck22, primeCertificate23⟩
+
+def primeBlocks21 : List (ℕ × List ℕ) := (1024, primeValues21) :: primeBlocks22
+theorem primeCertificate21 : PrimeChunks smallPrimes 21504 primeBlocks21 :=
+  ⟨primeCheck21, primeCertificate22⟩
+
+def primeBlocks20 : List (ℕ × List ℕ) := (1024, primeValues20) :: primeBlocks21
+theorem primeCertificate20 : PrimeChunks smallPrimes 20480 primeBlocks20 :=
+  ⟨primeCheck20, primeCertificate21⟩
+
+def primeBlocks19 : List (ℕ × List ℕ) := (1024, primeValues19) :: primeBlocks20
+theorem primeCertificate19 : PrimeChunks smallPrimes 19456 primeBlocks19 :=
+  ⟨primeCheck19, primeCertificate20⟩
+
+def primeBlocks18 : List (ℕ × List ℕ) := (1024, primeValues18) :: primeBlocks19
+theorem primeCertificate18 : PrimeChunks smallPrimes 18432 primeBlocks18 :=
+  ⟨primeCheck18, primeCertificate19⟩
+
+def primeBlocks17 : List (ℕ × List ℕ) := (1024, primeValues17) :: primeBlocks18
+theorem primeCertificate17 : PrimeChunks smallPrimes 17408 primeBlocks17 :=
+  ⟨primeCheck17, primeCertificate18⟩
+
+def primeBlocks16 : List (ℕ × List ℕ) := (1024, primeValues16) :: primeBlocks17
+theorem primeCertificate16 : PrimeChunks smallPrimes 16384 primeBlocks16 :=
+  ⟨primeCheck16, primeCertificate17⟩
+
+def primeBlocks15 : List (ℕ × List ℕ) := (1024, primeValues15) :: primeBlocks16
+theorem primeCertificate15 : PrimeChunks smallPrimes 15360 primeBlocks15 :=
+  ⟨primeCheck15, primeCertificate16⟩
+
+def primeBlocks14 : List (ℕ × List ℕ) := (1024, primeValues14) :: primeBlocks15
+theorem primeCertificate14 : PrimeChunks smallPrimes 14336 primeBlocks14 :=
+  ⟨primeCheck14, primeCertificate15⟩
+
+def primeBlocks13 : List (ℕ × List ℕ) := (1024, primeValues13) :: primeBlocks14
+theorem primeCertificate13 : PrimeChunks smallPrimes 13312 primeBlocks13 :=
+  ⟨primeCheck13, primeCertificate14⟩
+
+def primeBlocks12 : List (ℕ × List ℕ) := (1024, primeValues12) :: primeBlocks13
+theorem primeCertificate12 : PrimeChunks smallPrimes 12288 primeBlocks12 :=
+  ⟨primeCheck12, primeCertificate13⟩
+
+def primeBlocks11 : List (ℕ × List ℕ) := (1024, primeValues11) :: primeBlocks12
+theorem primeCertificate11 : PrimeChunks smallPrimes 11264 primeBlocks11 :=
+  ⟨primeCheck11, primeCertificate12⟩
+
+def primeBlocks10 : List (ℕ × List ℕ) := (1024, primeValues10) :: primeBlocks11
+theorem primeCertificate10 : PrimeChunks smallPrimes 10240 primeBlocks10 :=
+  ⟨primeCheck10, primeCertificate11⟩
+
+def primeBlocks9 : List (ℕ × List ℕ) := (1024, primeValues9) :: primeBlocks10
+theorem primeCertificate9 : PrimeChunks smallPrimes 9216 primeBlocks9 :=
+  ⟨primeCheck9, primeCertificate10⟩
+
+def primeBlocks8 : List (ℕ × List ℕ) := (1024, primeValues8) :: primeBlocks9
+theorem primeCertificate8 : PrimeChunks smallPrimes 8192 primeBlocks8 :=
+  ⟨primeCheck8, primeCertificate9⟩
+
+def primeBlocks7 : List (ℕ × List ℕ) := (1024, primeValues7) :: primeBlocks8
+theorem primeCertificate7 : PrimeChunks smallPrimes 7168 primeBlocks7 :=
+  ⟨primeCheck7, primeCertificate8⟩
+
+def primeBlocks6 : List (ℕ × List ℕ) := (1024, primeValues6) :: primeBlocks7
+theorem primeCertificate6 : PrimeChunks smallPrimes 6144 primeBlocks6 :=
+  ⟨primeCheck6, primeCertificate7⟩
+
+def primeBlocks5 : List (ℕ × List ℕ) := (1024, primeValues5) :: primeBlocks6
+theorem primeCertificate5 : PrimeChunks smallPrimes 5120 primeBlocks5 :=
+  ⟨primeCheck5, primeCertificate6⟩
+
+def primeBlocks4 : List (ℕ × List ℕ) := (1024, primeValues4) :: primeBlocks5
+theorem primeCertificate4 : PrimeChunks smallPrimes 4096 primeBlocks4 :=
+  ⟨primeCheck4, primeCertificate5⟩
+
+def primeBlocks3 : List (ℕ × List ℕ) := (1024, primeValues3) :: primeBlocks4
+theorem primeCertificate3 : PrimeChunks smallPrimes 3072 primeBlocks3 :=
+  ⟨primeCheck3, primeCertificate4⟩
+
+def primeBlocks2 : List (ℕ × List ℕ) := (1024, primeValues2) :: primeBlocks3
+theorem primeCertificate2 : PrimeChunks smallPrimes 2048 primeBlocks2 :=
+  ⟨primeCheck2, primeCertificate3⟩
+
+def primeBlocks1 : List (ℕ × List ℕ) := (1024, primeValues1) :: primeBlocks2
+theorem primeCertificate1 : PrimeChunks smallPrimes 1024 primeBlocks1 :=
+  ⟨primeCheck1, primeCertificate2⟩
+
+def primeBlocks0 : List (ℕ × List ℕ) := (1024, primeValues0) :: primeBlocks1
+theorem primeCertificate0 : PrimeChunks smallPrimes 0 primeBlocks0 :=
+  ⟨primeCheck0, primeCertificate1⟩
+
+def verifiedPrimes : List ℕ := primeBlocks0.flatMap Prod.snd
+set_option maxRecDepth 10000 in
+theorem verifiedPrimePool : PrimePool 46829 [] verifiedPrimes :=
+  PrimeChunks.pool smallPrimesComplete (Nat.le_of_lt_succ (Nat.sqrt_lt'.mpr (by decide)))
+    (by decide +kernel) primeCertificate0
+
+open OMA.S_oeis_a381616
+def proposedTerms0 := indexedPrefix.reverse
+
+def prefixTable : List (ℕ × ℕ) := [(1, 1), (7, 4), (13, 9), (16, 8), (23, 6), (30, 25), (36, 12), (47, 10), (55, 49), (63, 15), (64, 16), (79, 14), (91, 27), (100, 20), (113, 21), (123, 22), (142, 18), (149, 35), (167, 24), (178, 169), (196, 28), (201, 33), (223, 26), (235, 85), (256, 32), (259, 57), (279, 77), (290, 30), (325, 34), (330, 39), (346, 55), (364, 38), (382, 51), (405, 40), (422, 91), (442, 36), (468, 121), (485, 42), (488, 65), (530, 44), (534, 45), (541, 529), (583, 48), (605, 119), (630, 46), (631, 95), (665, 81), (674, 143), (682, 50), (729, 63), (735, 52), (790, 54), (798, 115), (847, 56), (854, 841), (862, 187), (868, 69), (910, 62), (924, 125), (956, 87), (975, 64), (981, 133), (1032, 75), (1034, 58), (1084, 221), (1095, 60), (1122, 253), (1164, 68), (1189, 93), (1235, 70), (1289, 99), (1310, 74), (1332, 247), (1377, 66), (1381, 145), (1397, 161), (1450, 72), (1454, 289), (1527, 76), (1537, 155), (1562, 111), (1601, 203), (1610, 82), (1680, 117), (1691, 80), (1737, 209), (1770, 78), (1819, 217), (1846, 391), (1857, 86), (1877, 185), (1894, 123), (1946, 88), (2000, 105), (2039, 92), (2099, 361), (2124, 84), (2148, 377), (2206, 205), (2219, 94), (2254, 129), (2288, 341), (2318, 98), (2390, 135), (2423, 104), (2424, 323), (2514, 90), (2578, 259), (2608, 319), (2611, 96), (2712, 100), (2723, 299), (2753, 141), (2819, 106), (2866, 287), (2907, 153), (2928, 215), (2936, 116), (3014, 589), (3016, 407), (3039, 102), (3104, 175), (3148, 108), (3259, 110), (3296, 147), (3365, 611), (3378, 118), (3452, 437), (3456, 159), (3491, 112)]
+def packedTable : List (ℕ × ℕ) :=
+  let data : ℕ := 0x1c368c9fd806d75f076d3298f49493ce01bb2ec6cc4c2bf08066bdf65ef224dbc61d2de0d7b70266d6d1fb321aac0c8dac14aea8c64a981828cd3fa3040e8485a9d250e5e06897721e5586290e5563c0818ce17a2accd89e5e61905484c5a60cc5c7f71a5f405879a1edd98b9755159d0587736365c6c4e6ea345b245069b1d5a405264a32d9046f61a26d8044c5f74856b8485aa2855d491565109584f75341294786350911934c5d4a5111230fd4620f111cdd43c0e90284b408214f54403cf15cef07d39c0f8e38453642ecd7b493560e0d3c7331e0d8c58342df0fcb64322aa23ca885129917c9dc2e2761dc974302478448742d2160b0848411e80a8794791d40906e85b1a60a06543317e0985b03715a09c528221450784884d1170e440c201001543ac1a0df0843241c0c42a42c8180a708c2541208e0581ec150710501901b05b03813c1004003c0fc310370280bc0c024064078060170200400900d01001c01001
+  (List.range 130).map fun k =>
+    let word := data / (2 ^ (22 * k))
+    (word % 4096, word / 4096 % 1024)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem marksEq : packedTable = prefixTable := by decide +kernel
+
+
+def prefixRemainingPrimes : List ℕ := unpackPrimeGaps 128 1469 31259 0xa041822404303042810a0c08181101c182061c48502201840a3430208143030e0c10302383091e04305120418b060428c08145060404289060c20f040c0890c1408b06402840c0c103320c4830a1820304041130c081830e3c2830e0818412144870a044860418205140c1852a0c1870a1c30812041040a0428704104820c1c9030a0448b020c1030248188085018a0418202061c30508201840c2020214143040c080890c18485021810d06081840a0410f082038306080860c0c103083c1101c0c0850e0ce86020c101040c20e0e080860a1030e020c1040a180880c0c306020c10a060838206042840a28581161cd0404041010424190040c50b0814088061c1010a0c301043c08c121818c061438808080833c140831610305181c4030c1848412203851a083010c241850e143030814184062c092040c3010a10602061c188080c2840a0c082080c185120c08f16181810c3060508083830404103080c10c02081830c0c3850c0c208080c28118243020218302060c0850c2420f0c0c2810a2450202083880218281040c18710101820610406020c7820830185022c205200c30508081870608181060c1071e0c109020c1880c183851e04305020c6030a108890c0c1870a04103081408606080880c0c0850e08802140c104100c1891418305060c6030e08307040418606081860e2020208187850208d810a24303080c4880c04286080c1820c18682020890d040c21b060c606040c48a04182030a0458104183030630601062410a06082091010707040c20306141810a0418b08182840c201840a0c60404107040418686061828a0a04182261420214143070a04104100448304182150a04182021420508144810424187060c1030814802022410d100c30314140820e1848306143030c243041024085080c281041018806044010c1448106146010608395280418202209880628482020c10704181840c2c0830c24104060c287043c18f0e201841c1c101042810306582840a1028406204810c200911e241811c0c2030a1c3080214181040c3010a10303040c2020628403121c3090a0c08212044040404782141450310042840a18508062828d0410289020c283120c6820c0418206180860a0c3850e1830802081810c0c30512101060610183121418416103020c101040a180821a0838304042831258185141408b060c20310101860a1830412086850e0c5810a1c283063050202082030a0c2030c242860c044850618301062c1810434303062009a066c38304044821a0c101040c301103c3010a1c10606103090a1c302060c5050218283180c50f0c0c1040c1818208141810c141811808a89021828a0620383062c082022c30d120808508142090a0c2030620089120c106020c88306241810a043020c043090a1048b0c041850e142030a041070a0c181062c382023830602141860208f82120c086163c18a040c2061208484060c581100430312080850604289081461006082030404106021408304101880e082090a0c2050808787040c307120c1010418086061430128303040410281121408f060c4040a044820c101850e0c1820c04308020c403022c48d040c08e0208203041058f020818706441870c14083101018206046020230103061830c0218185021450206041820618382021818202481030e085050c041850e2008b02242830610182020c581120c305081419910102870a04789062c0890a18082022c30a040c20310281890a0c5020214382022c2020890101041058a040c1810c3c18208
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem checkedPrefixExact :
+    verifyPrefix 0 proposedTerms0 prefixTable verifiedPrimes = some ([], prefixRemainingPrimes) := by
+  decide +kernel
+
+theorem checkedPrefix : (verifyPrefix 0 proposedTerms0 prefixTable verifiedPrimes).isSome = true := by
+  rw [checkedPrefixExact]
+  rfl
+
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem prefixTrace : PrefixTrace (fun i => prefixTable.lookup i) 3500 proposedTerms0.reverse := by
+  have ht := verifyPrefix_trace verifiedPrimePool (marks := prefixTable) (by decide)
+    (fun e he => of_decide_eq_true (List.all_eq_true.mp
+      (show prefixTable.all (fun e => 0 < e.1) = true by decide) e he)) checkedPrefix
+  rw [show proposedTerms0.length = 3500 by decide +kernel] at ht
+  exact ht
+
+theorem fromPackedProfile (known : PrefixProfile (fun i => packedTable.lookup i) 3500) :
+    build 3500 = proposedTerms0.reverse := by
+  rw [marksEq] at known
+  exact prefixTrace.build_eq known
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def startPackedQueues : PackedLaneTrees := ⟨(.split 0 (.split 0 (.split 0 (.split 0 (.split 0 (.split 0 (.block (.bounded 7 0x6ffffffffffffff000000000000000006ffffffffffffff 3500 12110 16384) 0 (by decide +kernel)) (.plain (.uniform 0))) (.plain (.uniform 0))) (.plain (.uniform 0))) (.plain (.uniform 0))) (.plain (.uniform 0))) (.plain (.uniform 0))), (.split 0 (.split 0 (.split 0 (.split 0 (.split 0 (.split 0 (.block (.bounded 7 0x7ffffff00000000000000000000000007ffffff 3500 12110 16384) 0 (by decide +kernel)) (.plain (.uniform 0))) (.plain (.uniform 0))) (.plain (.uniform 0))) (.plain (.uniform 0))) (.plain (.uniform 0))) (.plain (.uniform 0))), (.split 0 (.split 0 (.split 0 (.split 3503 (.split 3503 (.split 3503 (.block (.bounded 7 0x29c07c01c808b017807d0150040018403600880180010064f5bb4fcbf6fdbfffffffffffffffffffffffffffffffffffffffffffffffffff 3500 12110 16384) 3504 (by decide +kernel)) (.block (.bounded 7 0x278020420201cc1f807c010e079005707680e301240d903b012b08a812100b41ae019c10d040c0a5000c18a02a0180038c16c058806305e400305101a805741f704c008f049818e010802101dc13301b41250080059056804f03a010900ec0d2033001f0074013004410c026809034d4924b1ae47db96a5162cc8f2f99b6ffffffffffffffffffffffffffffffff 3500 12110 16384) 3503 (by decide +kernel))) (.split 3511 (.block (.bounded 7 0xa543880ba42220df82890b6c27b0da82730b141d1080413004b81f702d40af069c1e30764199090037c03b40e3082421e013c0cf03500c5015c03302c41db08cc0a70cb80a60ad82170ab009208240150a601b8053c28e065c1ed09e805e09d01d501281c30444107031c14b03cc0e908c8152004009d088021c04942168152bc16659b14ac2b24c0f0f19e6243ffffffffffffffffffffffffffffffff 3500 12110 16384) 3516 (by decide +kernel)) (.block (.bounded 7 0xf0c27d0b84375094c398099c2cd06a42c30d2c2af0ad02a508740f50a442250a1c1f30a00273053c26909c81f9075c26604dc255072418506fc00b091017106b4111059c10b041809b01e41b7054c149126807f04d412b0c4c03b015409b1198091011c2ab007c30c01f43d806e83ef0ba83c40ef83ba09c43d30ea03a60c1439c0a8417c488be45cbc2412a0058f6e0916b12a49ffffffffffffffffffffffffffffffff 3500 12110 16384) 3511 (by decide +kernel)))) (.split 3516 (.split 3516 (.block (.bounded 7 0x9c04900ff02300d804400d204180ca00e006000b80c70338050028004a0068094004054e1040649013461c18ec612007803317f861f12d45f411a461114285e0139c5d617d44db13a05c211ec5b818804b5142c509105c38613fc4fd12644eb0da84a41384485120c358134c4cd130c4b712bc4530eec4a5110c2a90f8439f0f5c3910bf02852a27d084891d055262701d025bb0ccb4ffffffffffffffffffffffffffffffff 3500 12110 16384) 3516 (by decide +kernel)) (.block (.bounded 7 0x39f10fc3ab0f7c4090f542460dd427a0f043810edc3590c0823d0e8c34b0e643a0082034d0adc32f09ec2ad08c032108dc333099429907e428f0c142ea09ec27108e4185036825f0974223094c251063023f04d023502801f7089c24a0884137085c10e082c17a080c1fd07e41b505a812c058019f04780e905480c2053014200b0102033c14104b810b35384e12c041276189e290994f4a0618ffffffffffffffffffffffffffffffff 3500 12110 16384) 3544 (by decide +kernel))) (.split 4175 (.block (.bounded 7 0x1b7c69918e468f1b0c6df19ec61d1ad46711b246a9158465d1a6465317dc4721a2c5e618fc4cd18d455115ac5d3151c5cc1884617142c5b11504603146c5f914cc59810584b7141456912e8585157c57e0d60509152c3e815044d913544ed14b44c3137c52311943f4107c50f130c50512d44390e3042f0b144990fa441b10442a30f3c35e115446f0ff43f3d4e423218816c9040348b0a8b742da06ffffffffffffffffffffffffffffffff 3500 12110 16384) 4175 (by decide +kernel)) (.block (.bounded 7 0xa1b26f497926cc9b1280ca16267c95d2330995253c8bc1c0c98125dc93724cc9771dcc8292260963256481321f8909251492c24ec8fb1fd47d1218084f239484521287d12344831198c82720c07012120795204c78720246e31b6c78f1fd476b1fac781214075d1f5c7cd1d8c7411fa869f1ee474d182c7af16b47ae1c5c79b1e447091c846b71bcc6ad5130c9806b0892a4834b0876243265cbffffffffffffffffffffffffffffffff 3500 12110 16384) 4953 (by decide +kernel))))) (.split 0 (.split 0 (.split 0 (.block (.bounded 7 0xc8e32bcc843208b893284ce02968c7031b0cd43198c852b44b632c24c523120b6a2d34c40316cc3430a8c4d2d20a042878c163030b0f308cbf82fb8af92fa0af12d1cb042a64bda2ce4bd026d8ae22c84b1d28b4b1727e0b0f2accb032608af92bcc9742a4cae52a1cadb29fca252b24ac725189622af4abb281c934295498e2aa4a9f291491a27ac9a328cc9db28bc9d128e0987210286198c6d5804781328d1c021902cffffffffffffffffffffffffffffffff 3500 12110 16384) 5830 (by decide +kernel)) (.block (.bounded 7 0x3488d9c32b8cac347cccb3288d61260b09a05493438854b426465b94481f260b09a05493438854b426465b947fff 3500 12110 16384) 0 (by decide +kernel))) (.split 0 (.block (.bounded 7 0x6901070b8458a1605ae2040c6ec1309c6901070b8458a1605ae2040c6ec1309c 3500 12110 16384) 0 (by decide +kernel)) (.block (.bounded 7 0x5485180f4260ad062282526401299a665485180f4260ad062282526401299a66 3500 12110 16384) 0 (by decide +kernel)))) (.split 0 (.split 0 (.block (.bounded 7 0x4394b89422900431bc04836088a56e104394b89422900431bc04836088a56e10 3500 12110 16384) 0 (by decide +kernel)) (.block (.bounded 7 0xc242a1a203c1124c280558b048866d00c242a1a203c1124c280558b048866d 3500 12110 16384) 0 (by decide +kernel))) (.split 0 (.block (.bounded 7 0x170293427d840093500d8e0e817474aa170293427d840093500d8e0e817474aa 3500 12110 16384) 0 (by decide +kernel)) (.block (.bounded 7 0x99226542d20c0a0108c0a19b6c52a4c099226542d20c0a0108c0a19b6c52a4c0 3500 12110 16384) 0 (by decide +kernel)))))) (.split 0 (.split 0 (.split 0 (.split 0 (.block (.bounded 7 0x20093060501255a52a9896a4134e024420093060501255a52a9896a4134e0244 3500 12110 16384) 0 (by decide +kernel)) (.block (.bounded 7 0xc846a13c0998603096651a10448369c1c846a13c0998603096651a10448369c1 3500 12110 16384) 0 (by decide +kernel))) (.split 0 (.block (.bounded 7 0x802d25c290481a280910c4a34ad98020802d25c290481a280910c4a34ad9802 3500 12110 16384) 0 (by decide +kernel)) (.block (.bounded 7 0x302c10c6b19b2a49b068214101061919302c10c6b19b2a49b068214101061919 3500 12110 16384) 0 (by decide +kernel)))) (.split 0 (.split 0 (.block (.bounded 7 0x5081610046348a0f4222a0300710d0cd5081610046348a0f4222a0300710d0cd 3500 12110 16384) 0 (by decide +kernel)) (.block (.bounded 7 0xc6c0192901143c340b99044d080a93a2c6c0192901143c340b99044d080a93a2 3500 12110 16384) 0 (by decide +kernel))) (.split 0 (.block (.bounded 7 0x98c0c12b454b32851c261240e522005098c0c12b454b32851c261240e5220050 3500 12110 16384) 0 (by decide +kernel)) (.block (.bounded 7 0x2c523434144049621d80689340140e262c523434144049621d80689340140e26 3500 12110 16384) 0 (by decide +kernel))))) (.split 0 (.split 0 (.split 0 (.block (.bounded 7 0x800ca2428ae079a5428170c8270218a0800ca2428ae079a5428170c8270218a 3500 12110 16384) 0 (by decide +kernel)) (.block (.bounded 7 0x14126850c468b148d182d181261146d114126850c468b148d182d181261146d1 3500 12110 16384) 0 (by decide +kernel))) (.split 0 (.block (.bounded 7 0x10b92621cac088232c9a04d89a06018010b92621cac088232c9a04d89a060180 3500 12110 16384) 0 (by decide +kernel)) (.block (.bounded 7 0xb460c0d44c2b20480611890f03804810b460c0d44c2b20480611890f0380481 3500 12110 16384) 0 (by decide +kernel)))) (.split 0 (.split 0 (.block (.bounded 7 0x4702c66408094a126014685a940092414702c66408094a126014685a94009241 3500 12110 16384) 0 (by decide +kernel)) (.block (.bounded 7 0x8568c0d088a421813444a34c021039908568c0d088a421813444a34c02103990 3500 12110 16384) 0 (by decide +kernel))) (.split 0 (.block (.bounded 7 0xa40c05d2a2e004461930202303480604a40c05d2a2e004461930202303480604 3500 12110 16384) 0 (by decide +kernel)) (.block (.bounded 7 0x1b0181700c0a651ac2000000000000001b0181700c0a651ac2 3500 12110 16384) 0 (by decide +kernel))))))) (.plain (.uniform 0)))⟩
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def startPackedLast : PackedDeadlineTree := (.split 0 (.split 0 (.split 0 (.split 0 (.split 0 (.split 0 (.split 0 (.block (.absolute 7 0x2600094002300088002100080001f00074001c0006c001a000640018000580d32036000d2502dc00b3202f200bc602de00d7c035f00bdf034940cbb0368c0cbb036000da340011451010441441410451050451456) 0 (by decide +kernel)) (.block (.absolute 7 0x41000f8003d000f0003b000e80039000e00036000d40034000cc0032000c40030000b8002d000b0002b000a80029000a0002704014114400400514014104410500504) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x160005700158005500150005300148005100140004e00134004c0012c004a0012400480011c00460011400440010c004244104041140104001144001005105041) 0 (by decide +kernel)) (.block (.absolute 7 0x6f001b8006d001b0006b001a80069001a000670019800650018c00620018400600017c005e00174005c00168005910440440400451010441401401011010) 0 (by decide +kernel)))) (.split 0 (.split 0 (.block (.absolute 7 0x20c0082002040080001fc007e001f4007c001e80079001e00077001d80075001d00073001c8007000400510414104010504100410000500) 0 (by decide +kernel)) (.block (.absolute 7 0x26400980025c009600250009300248009100240008f00234008c0022c008a0022400880021c008600214008401104044104040101004041100141045) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0xad002b000ab002a800a9002a000a60029400a40028c00a20028400a00027c009e00274009c0026c009a00451000451000401450050010040011) 0 (by decide +kernel)) (.block (.absolute 7 0x30000bf002f800bd002f000bb002e800b9002e000b7002d800b5002d000b3002c400b0002bc00ae14110010404104400104110100404400) 0 (by decide +kernel))))) (.split 0 (.split 0 (.split 0 (.block (.absolute 7 0x35000d30034800d10034000cf0033800cd0033000cb0032800c80031c00c60031400c30030800c140000104101041144000105005004140) 0 (by decide +kernel)) (.block (.absolute 7 0xe60039400e40038c00e20038400e00037800dd0037000db0036800d90036000d70035800d550000401001050411001010410040401) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0xf6003d400f4003cc00f2003c400f0003bc00ee003b400ec003a800e9003a000e700400010104100000000414004510504) 0 (by decide +kernel)) (.block (.absolute 7 0x430010b0042801090042001070041801050041001020040400ff003f800fd003f000fb003e800f9003e000f704040040041145004004144041144001) 0 (by decide +kernel)))) (.split 0 (.split 0 (.block (.absolute 7 0x1200047c011e00474011c0046c011a00464011800458011500450011300448011100440010f00438010d41000010041411411000440440411040) 0 (by decide +kernel)) (.block (.absolute 7 0x132004c40130004bc012e004b4012c004ac012a004a401280049c01260049401240048c012114410000410410100500100510000014) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x14100500013f004f8013d004f0013b004e80139004e00137004d80135004d0013301041001005144100040004040040100) 0 (by decide +kernel)) (.block (.absolute 7 0x54c01520054401500053c014e00534014c0052c01490052001470051801440050c014200401401040451040410000050001400) 0 (by decide +kernel)))))) (.split 0 (.split 0 (.split 0 (.split 0 (.block (.absolute 7 0x16500590016300588016100580015f00578015d00570015b0056401580055c015600554015400010100510500014004014500104010) 0 (by decide +kernel)) (.block (.absolute 7 0x5d80175005d00173005c80171005c0016f005b8016d005ac016a005a401680059c016601104101140004045000101044000004) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x62401880061c01860061401840060c0182006040180005fc017d005f0017b005e80179005e0017700410400411051040010441410000050) 0 (by decide +kernel)) (.block (.absolute 7 0x1990066001970065801940064c01920064401900063c018e00634018c0062c018a10504404010000400000110404004110) 0 (by decide +kernel)))) (.split 0 (.split 0 (.block (.absolute 7 0x1a9006a001a70069401a40068c01a20068401a00067c019e00674019c0066c019a44104045004001001101000140040000) 0 (by decide +kernel)) (.block (.absolute 7 0x1bd006f001bb006e401b8006dc01b6006d401b4006cc01b2006c401b0006bc01ae006b401ac006ac01aa00051050010040011010050041440411) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x1cc0072c01ca0072401c80071c01c60071401c40070c01c20070401c0006fc01be04004010104100404000110404110004) 0 (by decide +kernel)) (.block (.absolute 7 0x1dc0076c01da0076401d80075c01d60075401d30074801d10074001cf0073801cd04100101100044040140000005041100) 0 (by decide +kernel))))) (.split 0 (.split 0 (.split 0 (.block (.absolute 7 0x1eb007a801e90079c01e60079001e30078801e10078001df0077801dd00441001440000010001401000010440) 0 (by decide +kernel)) (.block (.absolute 7 0x7ec01fa007e401f8007dc01f6007d401f4007cc01f2007c401f0007bc01ee007b401ec04410414000000400514000010110104) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x82402080081c02060081402040080c0202008040200007fc01fe007f401fc01000100001040005000140140044005) 0 (by decide +kernel)) (.block (.absolute 7 0x880021f00878021c0086c021a0086402180085c02150085002130084402100083c020e00834020c0082c020a50040050041411401040040400001451) 0 (by decide +kernel)))) (.split 0 (.split 0 (.block (.absolute 7 0x8c0022f008b8022d008b0022b008a80229008a0022700898022500890022300888022110110400114004000410404110400100) 0 (by decide +kernel)) (.block (.absolute 7 0x8f8023d008f0023b008e80239008e00237008d80235008d00233008c8023101005000041100040141000004104040) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x2500093c024e00934024c0092c024a00924024800918024500910024300908024100900023f40000440050450440001011000401440) 0 (by decide +kernel)) (.block (.absolute 7 0x2600097c025e00970025b00968025900960025700958025500950025300948025114004100010500000414104500100000) 0 (by decide +kernel))))))) (.split 0 (.split 0 (.split 0 (.split 0 (.split 0 (.block (.absolute 7 0x9b8026d009b0026b009a80269009a0026700998026500990026300988026105040100000100005100041140004004) 0 (by decide +kernel)) (.block (.absolute 7 0xa00027f009f8027d009f0027b009e80279009e00275009d00273009c80271009c0026f10050040000001010401401410050050) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x28d00a30028b00a28028900a20028700a18028500a10028300a08028100004104410000500100104000100410) 0 (by decide +kernel)) (.block (.absolute 7 0xa78029d00a70029b00a68029800a5c029600a54029400a4c029200a44029000a3c028e04104040004100140000045104001005) 0 (by decide +kernel)))) (.split 0 (.split 0 (.block (.absolute 7 0xac002af00ab802ad00ab002ab00aa402a800a9c02a600a9402a400a8c02a100a80029f11050000400400410041050450001000) 0 (by decide +kernel)) (.block (.absolute 7 0xaf002bb00ae802b900ae002b700ad802b500ad002b300ac802b110000000400110014114400000404000) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0xb3002cb00b2802c900b2002c700b1802c500b1002c300b0802c100b0002bf00af802bd04001140104041140040104001001040) 0 (by decide +kernel)) (.block (.absolute 7 0xb8002de00b7402dc00b6c02da00b6002d700b5802d500b5002d300b4802d100b4002cf00b3802cd41041400411000040400400050050441) 0 (by decide +kernel))))) (.split 0 (.split 0 (.split 0 (.block (.absolute 7 0xbb002eb00ba802e900ba002e700b9802e500b9002e300b8802e100114400010010100404400104000000) 0 (by decide +kernel)) (.block (.absolute 7 0x2f700bd802f500bd002f300bc802f100bc002ef00bb802ed00000044001004001041000141001000) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x30a00c24030800c1c030600c14030400c0c030200c04030000bfc02fe00bf402fc00bec02fa00be402f850000450400001051040051040410410) 0 (by decide +kernel)) (.block (.absolute 7 0xc5c031500c50031300c48031100c40030f00c38030d00c30030b00400000004010110410000004414004) 0 (by decide +kernel)))) (.split 0 (.split 0 (.block (.absolute 7 0xca8032900ca0032700c98032500c90032300c88032100c80031f00c74031c00c6c031a00c64031800105100001040101104001005144140) 0 (by decide +kernel)) (.block (.absolute 7 0xcf0033b00ce8033900ce0033700cd8033500cd0033300cc8033100cc0032f00cb8032d00cb0032b01401411050440041010410040440000) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0xd18034500d10034300d08034100d00033f00cf8033d04400004100000010004004400004100) 0 (by decide +kernel)) (.block (.absolute 7 0xd60035700d54035400d4c035200d44035000d38034d00d30034b00d28034900d20034740140101001005004104001044101000) 0 (by decide +kernel)))))) (.split 0 (.split 0 (.split 0 (.split 0 (.block (.absolute 7 0x36900da0036700d98036500d8c036200d84036000d7c035d00d70035b00d68035950410040001011040450000010040040) 0 (by decide +kernel)) (.block (.absolute 7 0xdec037a00de4037800ddc037600dd4037400dcc037200dc4037000dbc036e00db4036c00dac036a10100410414100410104104014004010) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x38400e0c038200e04038000dfc037e00df4037c01000000040101100005000004100000) 0 (by decide +kernel)) (.block (.absolute 7 0xe4c039200e44039000e3c038d00e30038b00e28038900e20038700e18038510001000040040400011050401440001) 0 (by decide +kernel)))) (.split 0 (.split 0 (.block (.absolute 7 0xe9003a300e8803a100e80039f00e78039d00e6c039a00e64039800e5c039600e54039414000500000110004010500500410014) 0 (by decide +kernel)) (.block (.absolute 7 0xed003b300ec803b100ec003af00eb803ad00eb003ab00ea803a900ea003a700e9803a544040004005041000101144000040140) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0xf1403c400f0c03c200f0403c000efc03be00ef403bb00ee803b900ee003b700ed803b540040410011040410441401400000010) 0 (by decide +kernel)) (.block (.absolute 7 0x3d100f4003ce00f3403cc00f2c03ca00f2403c800f1c03c600404000014100104000004010010004) 0 (by decide +kernel))))) (.split 0 (.split 0 (.split 0 (.block (.absolute 7 0x3df00f7803dd00f7003db00f6803d900f6003d700f5803d400f4c03d200040000001044101004144001040100) 0 (by decide +kernel)) (.block (.absolute 7 0xfac03ea00fa403e800f9c03e600f9403e400f8c03e200f8403e001040001000001000050001401001401) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x3fc00fec03fa00fe403f800fdc03f600fd403f400fcc03f200fc403f000fbc03ee00fb403ec14110104100404014110000504000100) 0 (by decide +kernel)) (.block (.absolute 7 0x40d01030040b0102404070101804050101004030100804010100003ff00ff803fd01100001044000100044005041100140) 0 (by decide +kernel)))) (.split 0 (.split 0 (.block (.absolute 7 0x106c041a0106404180105c04160105404140104c04120104404100103c040e00011000000051001000441000440441) 0 (by decide +kernel)) (.block (.absolute 7 0x42a010a404280109c04260109404240108c04220108404200107c041e01074041c10404004100004510400100100104100) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x435010d00433010c80431010c0042f010b8042d010b0042b04100040000105000100000004005001) 0 (by decide +kernel)) (.block (.absolute 7 0x44501110044301108044101100043f010f8043d010ec043a010e40438010dc043640040441000400000410401011410010) 0 (by decide +kernel)))))))) (.split 0 (.split 0 (.split 0 (.split 0 (.split 0 (.split 0 (.block (.absolute 7 0x1158045501150045301148045101140044f01138044d01130044b01128044901120044610400114400110400004114014010000) 0 (by decide +kernel)) (.block (.absolute 7 0x4640118c046101180045f01178045d01170045b01168045901160045744005044000000140101040100000100) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x46f011b8046d011b0046b011a80469011a0046701198046510040000450041010010000000041000) 0 (by decide +kernel)) (.block (.absolute 7 0x11fc047e011f4047c011ec047a011e40478011dc0476011d40474011cc0472011c4047004110110104000410014400100500010) 0 (by decide +kernel)))) (.split 0 (.split 0 (.block (.absolute 7 0x1240048f01238048d0122c048a0122404880121c04860121404840120c048201204048040140044000044000101041104004104) 0 (by decide +kernel)) (.block (.absolute 7 0x49d01270049b01268049901260049701258049501250049301248049100401011040000001040000450010050) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x12b004ab012a804a9012a004a70129804a40128c04a20128404a00127c049e00000404010500100014414000000504) 0 (by decide +kernel)) (.block (.absolute 7 0x4bb012e804b9012e004b7012d804b5012d004b3012c804b1012c004af012b804ad01044004101001104001104000104004) 0 (by decide +kernel))))) (.split 0 (.split 0 (.split 0 (.block (.absolute 7 0x4ca0132404c80131c04c60131404c40130c04c20130404c0012fc04be012f404bc51000440400010051000010001400410) 0 (by decide +kernel)) (.block (.absolute 7 0x136c04da0136404d80135c04d60135404d40134804d10134004cf0133804cd0133004cb04500000514014100410400104000010) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x4e60139404e40138c04e20138404e00137c04de0137404dc00040000000044041001004001040041) 0 (by decide +kernel)) (.block (.absolute 7 0x4f5013d004f3013c804f1013c004ef013b804ed013b004eb013a804e9013a004e701400001010050001001040050441001) 0 (by decide +kernel)))) (.split 0 (.split 0 (.block (.absolute 7 0x141405040140c0502014040500013fc04fe013f404fc013ec04fa013e404f8013dc04f604004110010404004410014000104410) 0 (by decide +kernel)) (.block (.absolute 7 0x1450051301448051101440050f01438050d01430050b0142805080141c050600104000101005040004100044004005) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x5220148405200147c051d01470051b01468051901460051701458051540441400401410000050000001400000) 0 (by decide +kernel)) (.block (.absolute 7 0x14b8052d014b0052b014a80529014a0052701498052501490052300004004000100110104404014100000) 0 (by decide +kernel)))))) (.split 0 (.split 0 (.split 0 (.split 0 (.block (.absolute 7 0x540014fc053e014f4053c014ec053a014e40538014dc0536014d40533014c80531014c0052f00100041140101005001000144041044) 0 (by decide +kernel)) (.block (.absolute 7 0x1530054b01528054901520054701518054501510054301508054100401000451000011400000040400001) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x1560055701558055501550055301548055101540054f01538054d00104110100000404000000500010014) 0 (by decide +kernel)) (.block (.absolute 7 0x569015a005670159805640158c056201580055f01578055d01570055b01568055900041104005000044000044104004044) 0 (by decide +kernel)))) (.split 0 (.split 0 (.block (.absolute 7 0x15d80574015cc0572015c40570015bc056e015b4056c015ac056a00041410401040000000401010040001) 0 (by decide +kernel)) (.block (.absolute 7 0x1610058301608058101600057f015f8057d015f0057b015e80579015e0057704010404100010100500000010400504) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x59101640058f01638058d01630058b01628058901620058701618058504005100001044005005004000040000) 0 (by decide +kernel)) (.block (.absolute 7 0x59e01674059c0166c059a0166405980165c05960165405940164c059211040440000010001000011401401000) 0 (by decide +kernel))))) (.split 0 (.split 0 (.split 0 (.block (.absolute 7 0x16ac05a9016a005a70169805a50169005a30168805a101680059f00400100014000010110400400404100) 0 (by decide +kernel)) (.block (.absolute 7 0x5bb016e805b9016e005b7016d805b5016d005b3016c805b1016c005af016b405ac40004105040044000044100040040041) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x171405c40170c05c20170405c0016fc05be016f405bc00010011000011040400000050000040) 0 (by decide +kernel)) (.block (.absolute 7 0x173c05ce0173405cc0172c05ca0172405c80171c05c600000000400400500014010110000100) 0 (by decide +kernel)))) (.split 0 (.split 0 (.block (.absolute 7 0x5e00177c05de0177405dc0176c05da0176405d80175c05d60175405d40174c05d20174405d041004000044000004144101041001045) 0 (by decide +kernel)) (.block (.absolute 7 0x17b805ed017b005eb017a805e9017a005e70179805e50179005e30178805e100000440000410050041001410440010) 0 (by decide +kernel))) (.split 0 (.block (.absolute 7 0x17e405f8017d805f5017d005f3017c805f1017c005ef00000000000014110000014000010510) 0 (by decide +kernel)) (.plain (.uniform 0))))))) (.plain (.uniform 0))))
+def startQueues := startPackedQueues.expand
+def startLast := startPackedLast.expand
+def startPacked : PackedShortReplayState :=
+  ⟨[], startPackedQueues, startPackedLast, prefixRemainingPrimes⟩
+def startState : ShortReplayState := startPacked.expand indexedPrefix
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem startLastEq : startLast = verifiedIndex.lastPositions := by decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem startPool : PrimePool 46829 indexedPrefix prefixRemainingPrimes := by
+  have pool := verifyPrefix_remaining verifiedPrimePool (marks := prefixTable) (by decide)
+    (fun e he => of_decide_eq_true (List.all_eq_true.mp
+      (show prefixTable.all (fun e => 0 < e.1) = true by decide) e he)) checkedPrefixExact
+  simpa only [proposedTerms0, List.reverse_reverse] using pool
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem startGuard (lane : ResidueLane) : (startQueues.get lane).checkLeaves
+    (fun i d => checkSavedDeadline (shortHistory 12110 indexedPrefix).length
+      (verifiedIndex.usedShort 14 12110) (lastAt 14 startLast)
+      Nat.primeFactorsList (lane.value i) d) 13 0 = true := by
+  cases lane <;> decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem startProtected : savedQueuesProtected 13 12110
+    (shortHistory 12110 indexedPrefix) startQueues = true := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem startPositive : ∀ a ∈ indexedPrefix, 0 < a := by
+  have check : indexedPrefix.all (fun a => decide (0 < a)) = true := by decide +kernel
+  exact fun a h => of_decide_eq_true (List.all_eq_true.mp check a h)
+
+theorem startLarge (a : ℕ) (member : a ∈ indexedPrefix) (above : 12110 < a) : a.Prime := by
+  have trace : PrefixTrace (fun i => prefixTable.lookup i) 3500 indexedPrefix := by
+    simpa only [proposedTerms0, List.reverse_reverse] using prefixTrace
+  have markBound (i m : ℕ) (mark : prefixTable.lookup i = some m) : m ≤ 12110 := by
+    obtain ⟨earlier, later, eq, _⟩ := List.lookup_eq_some_iff.mp mark
+    have mem : (i, m) ∈ prefixTable := by rw [eq]; simp
+    have checked : prefixTable.all (fun e => decide (e.2 ≤ 12110)) = true := by decide +kernel
+    exact of_decide_eq_true (List.all_eq_true.mp checked _ mem)
+  exact trace.large_prime markBound a member above
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem startSound (profile : PrefixProfile (fun i => packedTable.lookup i) 3500) :
+    startState.Sound 13 12110 46829 3500 := by
+  have eq : indexedPrefix = build 3500 := by
+    symm
+    simpa only [proposedTerms0, List.reverse_reverse] using fromPackedProfile profile
+  exact ShortReplayState.sound_of_saved_short eq (by decide) (by decide) startPositive startLarge
+    startPool verifiedIndex_eq startLastEq startGuard startProtected
+
+namespace NextProfile
+
+open OMA.S_oeis_a381616
+def proposedTerms39 : List ℕ := 46751 :: 46757 :: 46769 :: 46771 :: 46807 :: 46811 :: 46817 :: 46819 :: []
+def proposedTerms38 : List ℕ := 45343 :: 45361 :: 45377 :: 45389 :: 45403 :: 45413 :: 45427 :: 45433 :: 45439 :: 45481 :: 45491 :: 45497 :: 45503 :: 45523 :: 45533 :: 45541 :: 45553 :: 45557 :: 45569 :: 45587 :: 45589 :: 45599 :: 45613 :: 45631 :: 45641 :: 45659 :: 45667 :: 45673 :: 45677 :: 45691 :: 45697 :: 45707 :: 45737 :: 45751 :: 45757 :: 45763 :: 45767 :: 45779 :: 45817 :: 45821 :: 45823 :: 45827 :: 45833 :: 45841 :: 45853 :: 136 :: 45863 :: 45869 :: 45887 :: 45893 :: 45943 :: 189 :: 45949 :: 45953 :: 45959 :: 45971 :: 45979 :: 45989 :: 46021 :: 46027 :: 46049 :: 295 :: 46051 :: 46061 :: 46073 :: 46091 :: 46093 :: 46099 :: 46103 :: 46133 :: 46141 :: 46147 :: 46153 :: 46171 :: 46181 :: 46183 :: 46187 :: 46199 :: 46219 :: 46229 :: 46237 :: 46261 :: 46271 :: 46273 :: 46279 :: 46301 :: 46307 :: 46309 :: 46327 :: 46337 :: 46349 :: 46351 :: 46381 :: 46399 :: 46411 :: 46439 :: 46441 :: 46447 :: 46451 :: 46457 :: 46471 :: 46477 :: 46489 :: 46499 :: 46507 :: 46511 :: 46523 :: 46549 :: 46559 :: 46567 :: 46573 :: 46589 :: 46591 :: 46601 :: 46619 :: 46633 :: 46639 :: 46643 :: 46649 :: 46663 :: 46679 :: 46681 :: 46687 :: 46691 :: 46703 :: 46723 :: 46727 :: 46747 :: proposedTerms39
+def proposedTerms37 : List ℕ := 44017 :: 44021 :: 44027 :: 44029 :: 44041 :: 44053 :: 44059 :: 44071 :: 44087 :: 44089 :: 44101 :: 44111 :: 44119 :: 44123 :: 44129 :: 44131 :: 551 :: 44159 :: 44171 :: 44179 :: 44189 :: 44201 :: 44203 :: 44207 :: 44221 :: 44249 :: 44257 :: 44263 :: 44267 :: 44269 :: 44273 :: 44279 :: 44281 :: 44293 :: 44351 :: 44357 :: 142 :: 44371 :: 44381 :: 44383 :: 44389 :: 44417 :: 44449 :: 44453 :: 44483 :: 44491 :: 44497 :: 44501 :: 44507 :: 44519 :: 44531 :: 44533 :: 44537 :: 44543 :: 44549 :: 44563 :: 44579 :: 44587 :: 44617 :: 44621 :: 44623 :: 44633 :: 44641 :: 44647 :: 44651 :: 44657 :: 44683 :: 44687 :: 44699 :: 44701 :: 44711 :: 44729 :: 44741 :: 44753 :: 44771 :: 44773 :: 44777 :: 44789 :: 44797 :: 44809 :: 44819 :: 44839 :: 44843 :: 44851 :: 44867 :: 44879 :: 44887 :: 44893 :: 44909 :: 44917 :: 44927 :: 44939 :: 44953 :: 44959 :: 44963 :: 44971 :: 44983 :: 44987 :: 45007 :: 45013 :: 45053 :: 45061 :: 45077 :: 45083 :: 45119 :: 45121 :: 45127 :: 45131 :: 45137 :: 45139 :: 45161 :: 45179 :: 45181 :: 45191 :: 45197 :: 45233 :: 45247 :: 45259 :: 45263 :: 45281 :: 45289 :: 45293 :: 45307 :: 45317 :: 45319 :: 45329 :: 45337 :: 45341 :: proposedTerms38
+def proposedTerms36 : List ℕ := 42643 :: 42649 :: 42667 :: 42677 :: 42683 :: 42689 :: 42697 :: 42701 :: 42703 :: 42709 :: 42719 :: 42727 :: 42737 :: 42743 :: 42751 :: 42767 :: 42773 :: 42787 :: 42793 :: 42797 :: 42821 :: 130 :: 42829 :: 42839 :: 42841 :: 42853 :: 42859 :: 42863 :: 42899 :: 42901 :: 42923 :: 42929 :: 42937 :: 42943 :: 42953 :: 42961 :: 42967 :: 42979 :: 42989 :: 43003 :: 43013 :: 43019 :: 43037 :: 43049 :: 43051 :: 43063 :: 43067 :: 43093 :: 43103 :: 43117 :: 43133 :: 43151 :: 43159 :: 43177 :: 43189 :: 43201 :: 43207 :: 43223 :: 43237 :: 43261 :: 43271 :: 43283 :: 43291 :: 43313 :: 43319 :: 43321 :: 43331 :: 43391 :: 43397 :: 43399 :: 43403 :: 43411 :: 43427 :: 43441 :: 43451 :: 43457 :: 43481 :: 43487 :: 43499 :: 43517 :: 43541 :: 43543 :: 527 :: 43573 :: 43577 :: 43579 :: 43591 :: 43597 :: 43607 :: 43609 :: 43613 :: 43627 :: 43633 :: 43649 :: 43651 :: 43661 :: 43669 :: 43691 :: 43711 :: 343 :: 43717 :: 43721 :: 473 :: 43753 :: 43759 :: 43777 :: 43781 :: 43783 :: 43787 :: 43789 :: 43793 :: 43801 :: 43853 :: 43867 :: 43889 :: 43891 :: 43913 :: 183 :: 43933 :: 43943 :: 43951 :: 43961 :: 43963 :: 43969 :: 43973 :: 43987 :: 43991 :: 43997 :: proposedTerms37
+def proposedTerms35 : List ℕ := 41389 :: 41399 :: 41411 :: 41413 :: 41443 :: 41453 :: 41467 :: 41479 :: 41491 :: 41507 :: 41513 :: 41519 :: 41521 :: 41539 :: 41543 :: 41549 :: 41579 :: 41593 :: 134 :: 41597 :: 41603 :: 41609 :: 41611 :: 41617 :: 41621 :: 41627 :: 41641 :: 41647 :: 41651 :: 41659 :: 41669 :: 41681 :: 41687 :: 41719 :: 41729 :: 41737 :: 41759 :: 41761 :: 41771 :: 41777 :: 41801 :: 41809 :: 41813 :: 41843 :: 41849 :: 41851 :: 41863 :: 41879 :: 41887 :: 41893 :: 41897 :: 41903 :: 41911 :: 41927 :: 41941 :: 41947 :: 41953 :: 41957 :: 41959 :: 41969 :: 41981 :: 177 :: 41983 :: 41999 :: 42013 :: 42017 :: 42019 :: 42023 :: 42043 :: 42061 :: 42071 :: 42073 :: 42083 :: 42089 :: 42101 :: 42131 :: 42139 :: 42157 :: 42169 :: 42179 :: 42181 :: 42187 :: 42193 :: 42197 :: 42209 :: 42221 :: 42223 :: 42227 :: 42239 :: 42257 :: 42281 :: 42283 :: 42293 :: 42299 :: 42307 :: 42323 :: 42331 :: 42337 :: 42349 :: 42359 :: 42373 :: 42379 :: 42391 :: 42397 :: 42403 :: 42407 :: 42409 :: 42433 :: 42437 :: 42443 :: 42451 :: 42457 :: 42461 :: 42463 :: 42467 :: 42473 :: 42487 :: 42491 :: 42499 :: 42509 :: 42533 :: 42557 :: 42569 :: 42571 :: 42577 :: 42589 :: 42611 :: 42641 :: proposedTerms36
+def proposedTerms34 : List ℕ := 40013 :: 40031 :: 40037 :: 40039 :: 40063 :: 40087 :: 40093 :: 40099 :: 40111 :: 40123 :: 40127 :: 126 :: 40129 :: 40151 :: 40153 :: 40163 :: 40169 :: 40177 :: 40189 :: 40193 :: 40213 :: 40231 :: 40237 :: 40241 :: 40253 :: 40277 :: 40283 :: 40289 :: 40343 :: 40351 :: 40357 :: 40361 :: 40387 :: 40423 :: 40427 :: 40429 :: 40433 :: 40459 :: 40471 :: 40483 :: 40487 :: 40493 :: 235 :: 40499 :: 40507 :: 40519 :: 40529 :: 40531 :: 40543 :: 40559 :: 40577 :: 40583 :: 40591 :: 40597 :: 40609 :: 40627 :: 40637 :: 40639 :: 40693 :: 40697 :: 40699 :: 40709 :: 40739 :: 40751 :: 40759 :: 40763 :: 40771 :: 40787 :: 40801 :: 40813 :: 40819 :: 40823 :: 40829 :: 40841 :: 40847 :: 40849 :: 40853 :: 40867 :: 40879 :: 40883 :: 40897 :: 40903 :: 40927 :: 40933 :: 40939 :: 40949 :: 40961 :: 40973 :: 40993 :: 41011 :: 41017 :: 41023 :: 41039 :: 41047 :: 41051 :: 41057 :: 41077 :: 41081 :: 41113 :: 41117 :: 41131 :: 41141 :: 41143 :: 41149 :: 41161 :: 41177 :: 41179 :: 41183 :: 41189 :: 41201 :: 41203 :: 41213 :: 41221 :: 41227 :: 41231 :: 41233 :: 41243 :: 41257 :: 41263 :: 41269 :: 41281 :: 41299 :: 41333 :: 41341 :: 41351 :: 41357 :: 41381 :: 41387 :: proposedTerms35
+def proposedTerms33 : List ℕ := 38711 :: 38713 :: 38723 :: 38729 :: 38737 :: 38747 :: 38749 :: 38767 :: 38783 :: 38791 :: 38803 :: 38821 :: 132 :: 38833 :: 38839 :: 38851 :: 38861 :: 38867 :: 38873 :: 38891 :: 38903 :: 38917 :: 38921 :: 38923 :: 38933 :: 38953 :: 38959 :: 38971 :: 38977 :: 38993 :: 39019 :: 39023 :: 39041 :: 39043 :: 39047 :: 39079 :: 39089 :: 39097 :: 39103 :: 39107 :: 39113 :: 39119 :: 39133 :: 39139 :: 39157 :: 39161 :: 39163 :: 39181 :: 39191 :: 39199 :: 39209 :: 39217 :: 39227 :: 39229 :: 39233 :: 39239 :: 39241 :: 39251 :: 39293 :: 39301 :: 39313 :: 39317 :: 39323 :: 39341 :: 39343 :: 39359 :: 39367 :: 39371 :: 39373 :: 39383 :: 39397 :: 39409 :: 39419 :: 39439 :: 39443 :: 39451 :: 39461 :: 39499 :: 533 :: 39503 :: 39509 :: 39511 :: 39521 :: 39541 :: 39551 :: 39563 :: 39569 :: 39581 :: 39607 :: 39619 :: 39623 :: 39631 :: 39659 :: 39667 :: 39671 :: 39679 :: 39703 :: 39709 :: 39719 :: 39727 :: 39733 :: 39749 :: 39761 :: 39769 :: 39779 :: 39791 :: 39799 :: 39821 :: 39827 :: 39829 :: 39839 :: 39841 :: 39847 :: 39857 :: 39863 :: 39869 :: 39877 :: 39883 :: 39887 :: 39901 :: 39929 :: 39937 :: 39953 :: 39971 :: 39979 :: 39983 :: 39989 :: 40009 :: proposedTerms34
+def proposedTerms32 : List ℕ := 37361 :: 37363 :: 37369 :: 37379 :: 37397 :: 37409 :: 37423 :: 124 :: 37441 :: 37447 :: 37463 :: 37483 :: 37489 :: 37493 :: 37501 :: 37507 :: 37511 :: 37517 :: 37529 :: 37537 :: 37547 :: 37549 :: 37561 :: 37567 :: 37571 :: 37573 :: 329 :: 37579 :: 37589 :: 37591 :: 37607 :: 37619 :: 37633 :: 37643 :: 37649 :: 37657 :: 37663 :: 37691 :: 37693 :: 37699 :: 37717 :: 37747 :: 37781 :: 37783 :: 37799 :: 37811 :: 37813 :: 37831 :: 37847 :: 37853 :: 37861 :: 37871 :: 37879 :: 37889 :: 37897 :: 37907 :: 37951 :: 37957 :: 37963 :: 37967 :: 37987 :: 37991 :: 265 :: 37993 :: 37997 :: 38011 :: 629 :: 38039 :: 38047 :: 38053 :: 38069 :: 38083 :: 38113 :: 38119 :: 38149 :: 38153 :: 38167 :: 38177 :: 38183 :: 38189 :: 38197 :: 38201 :: 38219 :: 38231 :: 38237 :: 38239 :: 38261 :: 38273 :: 38281 :: 38287 :: 38299 :: 38303 :: 38317 :: 38321 :: 38327 :: 38329 :: 38333 :: 38351 :: 38371 :: 38377 :: 38393 :: 38431 :: 38447 :: 38449 :: 667 :: 38453 :: 38459 :: 38461 :: 38501 :: 38543 :: 38557 :: 38561 :: 38567 :: 38569 :: 38593 :: 38603 :: 38609 :: 38611 :: 38629 :: 38639 :: 38651 :: 38653 :: 38669 :: 38671 :: 38677 :: 38693 :: 38699 :: 38707 :: proposedTerms33
+def proposedTerms31 : List ℕ := 36061 :: 36067 :: 36073 :: 36083 :: 36097 :: 36107 :: 36109 :: 36131 :: 36137 :: 36151 :: 122 :: 36161 :: 36187 :: 36191 :: 36209 :: 36217 :: 36229 :: 36241 :: 36251 :: 36263 :: 36269 :: 36277 :: 36293 :: 36299 :: 36307 :: 36313 :: 36319 :: 36341 :: 36343 :: 36353 :: 36373 :: 36383 :: 36389 :: 36433 :: 36451 :: 36457 :: 36467 :: 36469 :: 36473 :: 36479 :: 36493 :: 36497 :: 36523 :: 36527 :: 36529 :: 36541 :: 36551 :: 36559 :: 36563 :: 36571 :: 36583 :: 36587 :: 36599 :: 36607 :: 36629 :: 36637 :: 36643 :: 36653 :: 36671 :: 36677 :: 36683 :: 36691 :: 36697 :: 36709 :: 36713 :: 36721 :: 36739 :: 36749 :: 36761 :: 36767 :: 36779 :: 36781 :: 36787 :: 36791 :: 36793 :: 36809 :: 36821 :: 36833 :: 36847 :: 36857 :: 36871 :: 36877 :: 36887 :: 36899 :: 36901 :: 36913 :: 36919 :: 36923 :: 36929 :: 36931 :: 36943 :: 36947 :: 36973 :: 36979 :: 36997 :: 37003 :: 171 :: 37013 :: 37019 :: 37021 :: 37039 :: 37049 :: 37057 :: 37061 :: 37087 :: 37097 :: 37117 :: 37123 :: 37139 :: 37159 :: 37171 :: 37181 :: 37189 :: 37199 :: 37201 :: 37217 :: 37223 :: 37243 :: 37253 :: 37273 :: 37277 :: 37307 :: 37309 :: 37313 :: 37321 :: 37337 :: 37339 :: 37357 :: proposedTerms32
+def proposedTerms30 : List ℕ := 34679 :: 34687 :: 34693 :: 34703 :: 34721 :: 34729 :: 34739 :: 34747 :: 34757 :: 34759 :: 34763 :: 34781 :: 34807 :: 34819 :: 34841 :: 128 :: 34843 :: 34847 :: 34849 :: 34871 :: 34877 :: 34883 :: 34897 :: 34913 :: 34919 :: 34939 :: 34949 :: 34961 :: 34963 :: 34981 :: 35023 :: 35027 :: 35051 :: 35053 :: 35059 :: 35069 :: 35081 :: 35083 :: 35089 :: 35099 :: 35107 :: 35111 :: 35117 :: 35129 :: 35141 :: 35149 :: 35153 :: 35159 :: 35171 :: 35201 :: 35221 :: 35227 :: 165 :: 35251 :: 35257 :: 35267 :: 35279 :: 35281 :: 35291 :: 35311 :: 35317 :: 35323 :: 35327 :: 35339 :: 35353 :: 35363 :: 35381 :: 35393 :: 35401 :: 35407 :: 35419 :: 35423 :: 35437 :: 35447 :: 35449 :: 35461 :: 35491 :: 35507 :: 35509 :: 35521 :: 35527 :: 35531 :: 35533 :: 35537 :: 35543 :: 35569 :: 35573 :: 35591 :: 35593 :: 35597 :: 35603 :: 35617 :: 35671 :: 35677 :: 35729 :: 35731 :: 35747 :: 35753 :: 35759 :: 35771 :: 35797 :: 35801 :: 35803 :: 35809 :: 35831 :: 35837 :: 35839 :: 35851 :: 35863 :: 35869 :: 35879 :: 35897 :: 35899 :: 35911 :: 35923 :: 35933 :: 35951 :: 35963 :: 35969 :: 35977 :: 35983 :: 35993 :: 35999 :: 36007 :: 36011 :: 36013 :: 36017 :: 36037 :: proposedTerms31
+def proposedTerms29 : List ℕ := 33427 :: 33457 :: 33461 :: 33469 :: 33479 :: 33487 :: 33493 :: 33503 :: 33521 :: 33529 :: 33533 :: 33547 :: 33563 :: 33569 :: 120 :: 33577 :: 33581 :: 33587 :: 33589 :: 33599 :: 33601 :: 33613 :: 33617 :: 33619 :: 33623 :: 33629 :: 33637 :: 33641 :: 33647 :: 33679 :: 33703 :: 3721 :: 33713 :: 33721 :: 33739 :: 33749 :: 33751 :: 33757 :: 33767 :: 33769 :: 33773 :: 33791 :: 33797 :: 33809 :: 33811 :: 33827 :: 33829 :: 33851 :: 33857 :: 33863 :: 33871 :: 33889 :: 33893 :: 33911 :: 33923 :: 33931 :: 403 :: 33937 :: 33941 :: 33961 :: 33967 :: 33997 :: 34019 :: 34031 :: 34033 :: 34039 :: 34057 :: 34061 :: 34123 :: 34127 :: 34129 :: 34141 :: 34147 :: 34157 :: 34159 :: 34171 :: 34183 :: 34211 :: 34213 :: 34217 :: 301 :: 34231 :: 34253 :: 34259 :: 34261 :: 34267 :: 34273 :: 34283 :: 34297 :: 34301 :: 34303 :: 34313 :: 34319 :: 34327 :: 34337 :: 34351 :: 34361 :: 34367 :: 34369 :: 34381 :: 34403 :: 34421 :: 34429 :: 34439 :: 34457 :: 34469 :: 34471 :: 34483 :: 34487 :: 34499 :: 34501 :: 34511 :: 34513 :: 34519 :: 34537 :: 34543 :: 34549 :: 34583 :: 34589 :: 34591 :: 34603 :: 34607 :: 34613 :: 34631 :: 34649 :: 34651 :: 34667 :: 34673 :: proposedTerms30
+def proposedTerms28 : List ℕ := 32189 :: 32191 :: 32203 :: 32213 :: 32233 :: 32237 :: 32251 :: 32257 :: 32261 :: 32297 :: 32299 :: 32303 :: 32309 :: 32321 :: 32323 :: 32327 :: 32341 :: 32353 :: 32359 :: 32363 :: 32369 :: 114 :: 32371 :: 32377 :: 32381 :: 32401 :: 32411 :: 32413 :: 32423 :: 32429 :: 32441 :: 32443 :: 32467 :: 32479 :: 32491 :: 32497 :: 32503 :: 32507 :: 32531 :: 32533 :: 32537 :: 32561 :: 32563 :: 32569 :: 32573 :: 32579 :: 32587 :: 32603 :: 32609 :: 32611 :: 32621 :: 32633 :: 32647 :: 32653 :: 32687 :: 32693 :: 32707 :: 32713 :: 32717 :: 32719 :: 32749 :: 32771 :: 32779 :: 32783 :: 32789 :: 32797 :: 32801 :: 32803 :: 32831 :: 32833 :: 32839 :: 32843 :: 32869 :: 32887 :: 32909 :: 32911 :: 32917 :: 32933 :: 32939 :: 32941 :: 32957 :: 32969 :: 32971 :: 32983 :: 32987 :: 32993 :: 32999 :: 33013 :: 33023 :: 33029 :: 33037 :: 33049 :: 33053 :: 33071 :: 33073 :: 33083 :: 33091 :: 33107 :: 33113 :: 33119 :: 33149 :: 33151 :: 33161 :: 33179 :: 33181 :: 33191 :: 33199 :: 33203 :: 33211 :: 33223 :: 33247 :: 33287 :: 33289 :: 33301 :: 33311 :: 33317 :: 33329 :: 33331 :: 33343 :: 33347 :: 33349 :: 33353 :: 33359 :: 33377 :: 33391 :: 33403 :: 33409 :: 33413 :: proposedTerms29
+def proposedTerms27 : List ℕ := 30859 :: 30869 :: 30871 :: 30881 :: 30893 :: 30911 :: 30931 :: 30937 :: 30941 :: 30949 :: 30971 :: 30977 :: 30983 :: 31013 :: 31019 :: 31033 :: 31039 :: 31051 :: 31063 :: 31069 :: 31079 :: 31081 :: 31091 :: 31121 :: 31123 :: 31139 :: 31147 :: 31151 :: 31153 :: 31159 :: 31177 :: 31181 :: 31183 :: 31189 :: 112 :: 31193 :: 31219 :: 31223 :: 31231 :: 31237 :: 31247 :: 31249 :: 31253 :: 31259 :: 31267 :: 31271 :: 31277 :: 31307 :: 31319 :: 31321 :: 31327 :: 31333 :: 31337 :: 31357 :: 31379 :: 31387 :: 31391 :: 31393 :: 31397 :: 31469 :: 31477 :: 31481 :: 31489 :: 31511 :: 31513 :: 31517 :: 31531 :: 31541 :: 31543 :: 31547 :: 31567 :: 31573 :: 31583 :: 31601 :: 31607 :: 31627 :: 493 :: 31643 :: 275 :: 31649 :: 31657 :: 31663 :: 31667 :: 31687 :: 31699 :: 31721 :: 31723 :: 31727 :: 31729 :: 31741 :: 31751 :: 31769 :: 31771 :: 31793 :: 31799 :: 31817 :: 31847 :: 31849 :: 31859 :: 31873 :: 31883 :: 31891 :: 31907 :: 31957 :: 31963 :: 31973 :: 31981 :: 31991 :: 32003 :: 32009 :: 32027 :: 32029 :: 32051 :: 32057 :: 32059 :: 32063 :: 32069 :: 32077 :: 32083 :: 32089 :: 32099 :: 32117 :: 32119 :: 32141 :: 32143 :: 32159 :: 32173 :: 32183 :: proposedTerms28
+def proposedTerms26 : List ℕ := 29501 :: 29527 :: 29531 :: 29537 :: 29567 :: 29569 :: 29573 :: 29581 :: 29587 :: 29599 :: 29611 :: 29629 :: 29633 :: 29641 :: 29663 :: 29669 :: 29671 :: 29683 :: 29717 :: 29723 :: 29741 :: 29753 :: 29759 :: 29761 :: 29789 :: 29803 :: 29819 :: 29833 :: 29837 :: 29851 :: 29863 :: 29867 :: 29873 :: 29879 :: 29881 :: 29917 :: 611 :: 29921 :: 29927 :: 29947 :: 29959 :: 29983 :: 29989 :: 30011 :: 30013 :: 30029 :: 30047 :: 30059 :: 30071 :: 118 :: 30089 :: 30091 :: 30097 :: 30103 :: 30109 :: 30113 :: 30119 :: 30133 :: 30137 :: 30139 :: 30161 :: 30169 :: 30181 :: 30187 :: 30197 :: 30203 :: 30211 :: 30223 :: 30241 :: 30253 :: 30259 :: 30269 :: 30271 :: 30293 :: 30307 :: 30313 :: 30319 :: 30323 :: 30341 :: 30347 :: 30367 :: 30389 :: 30391 :: 30403 :: 30427 :: 30431 :: 30449 :: 30467 :: 30469 :: 30491 :: 30493 :: 30497 :: 30509 :: 30517 :: 30529 :: 30539 :: 30553 :: 30557 :: 30559 :: 30577 :: 30593 :: 30631 :: 30637 :: 30643 :: 30649 :: 30661 :: 30671 :: 30677 :: 30689 :: 30697 :: 30703 :: 30707 :: 30713 :: 30727 :: 30757 :: 30763 :: 30773 :: 30781 :: 30803 :: 30809 :: 30817 :: 30829 :: 30839 :: 437 :: 30841 :: 30851 :: 30853 :: 159 :: proposedTerms27
+def proposedTerms25 : List ℕ := 28277 :: 28279 :: 28283 :: 28289 :: 28297 :: 28307 :: 28309 :: 28319 :: 28349 :: 28351 :: 28387 :: 28393 :: 28403 :: 28409 :: 28411 :: 28429 :: 28433 :: 28439 :: 28447 :: 28463 :: 28477 :: 28493 :: 28499 :: 28513 :: 28517 :: 28537 :: 28541 :: 28547 :: 28549 :: 28559 :: 28571 :: 28573 :: 28579 :: 28591 :: 28597 :: 28603 :: 28607 :: 28619 :: 28621 :: 28627 :: 28631 :: 28643 :: 28649 :: 28657 :: 28661 :: 28663 :: 28669 :: 28687 :: 28697 :: 28703 :: 28711 :: 28723 :: 28729 :: 28751 :: 28753 :: 28759 :: 28771 :: 28789 :: 110 :: 28793 :: 28807 :: 28813 :: 28817 :: 28837 :: 28843 :: 28859 :: 28867 :: 28871 :: 28879 :: 28901 :: 28909 :: 28921 :: 28927 :: 28933 :: 28949 :: 28961 :: 28979 :: 29009 :: 29017 :: 29021 :: 29023 :: 29027 :: 29033 :: 29059 :: 29063 :: 29077 :: 29101 :: 29123 :: 29129 :: 29131 :: 29137 :: 29147 :: 29153 :: 29167 :: 29173 :: 147 :: 29179 :: 29191 :: 29201 :: 29207 :: 29209 :: 29221 :: 29231 :: 29243 :: 29251 :: 29269 :: 29287 :: 29297 :: 29303 :: 29311 :: 29327 :: 29333 :: 29339 :: 29347 :: 29363 :: 29383 :: 29387 :: 29389 :: 29399 :: 29401 :: 29411 :: 29423 :: 29429 :: 29437 :: 29443 :: 29453 :: 29473 :: 29483 :: proposedTerms26
+def proposedTerms24 : List ℕ := 26903 :: 26921 :: 26927 :: 26947 :: 26951 :: 26953 :: 26959 :: 26981 :: 26987 :: 26993 :: 27011 :: 27017 :: 27031 :: 27043 :: 27059 :: 27061 :: 27067 :: 27073 :: 27077 :: 27091 :: 27103 :: 27107 :: 27109 :: 27127 :: 27143 :: 27179 :: 27191 :: 27197 :: 27211 :: 27239 :: 27241 :: 175 :: 27253 :: 27259 :: 27271 :: 27277 :: 27281 :: 27283 :: 27299 :: 27329 :: 27337 :: 27361 :: 27367 :: 27397 :: 27407 :: 27409 :: 27427 :: 27431 :: 27437 :: 27449 :: 27457 :: 27479 :: 27481 :: 27487 :: 27509 :: 27527 :: 27529 :: 27539 :: 27541 :: 27551 :: 27581 :: 27583 :: 27611 :: 27617 :: 27631 :: 27647 :: 27653 :: 27673 :: 27689 :: 27691 :: 27697 :: 27701 :: 27733 :: 27737 :: 27739 :: 108 :: 27743 :: 27749 :: 27751 :: 27763 :: 27767 :: 27773 :: 27779 :: 27791 :: 27793 :: 27799 :: 27803 :: 27809 :: 27817 :: 27823 :: 27827 :: 27847 :: 27851 :: 27883 :: 27893 :: 27901 :: 27917 :: 27919 :: 27941 :: 27943 :: 27947 :: 27953 :: 27961 :: 27967 :: 27983 :: 27997 :: 28001 :: 28019 :: 28027 :: 28031 :: 28051 :: 28057 :: 28069 :: 28081 :: 28087 :: 28097 :: 28099 :: 28109 :: 28111 :: 28123 :: 28151 :: 28163 :: 28181 :: 28183 :: 28201 :: 28211 :: 28219 :: 28229 :: proposedTerms25
+def proposedTerms23 : List ℕ := 25667 :: 25673 :: 25679 :: 25693 :: 25703 :: 25717 :: 25733 :: 25741 :: 25747 :: 25759 :: 25763 :: 25771 :: 25793 :: 25799 :: 25801 :: 25819 :: 25841 :: 25847 :: 25849 :: 25867 :: 25873 :: 25889 :: 25903 :: 25913 :: 25919 :: 25931 :: 25933 :: 25939 :: 25943 :: 25951 :: 25969 :: 25981 :: 25997 :: 25999 :: 26003 :: 26017 :: 26021 :: 26029 :: 26041 :: 26053 :: 26083 :: 26099 :: 26107 :: 26111 :: 26113 :: 26119 :: 26141 :: 26153 :: 26161 :: 26171 :: 26177 :: 26183 :: 26189 :: 26203 :: 26209 :: 26227 :: 26237 :: 26249 :: 26251 :: 26261 :: 26263 :: 26267 :: 26293 :: 26297 :: 26309 :: 26317 :: 26321 :: 26339 :: 26347 :: 589 :: 26357 :: 407 :: 26371 :: 26387 :: 26393 :: 26399 :: 26407 :: 26417 :: 26423 :: 26431 :: 26437 :: 26449 :: 26459 :: 26479 :: 26489 :: 26497 :: 26501 :: 26513 :: 26539 :: 26557 :: 26561 :: 26573 :: 26591 :: 26597 :: 102 :: 26627 :: 26633 :: 26641 :: 26647 :: 26669 :: 26681 :: 26683 :: 26687 :: 26693 :: 26699 :: 26701 :: 26711 :: 26713 :: 26717 :: 26723 :: 26729 :: 26731 :: 26737 :: 26759 :: 26777 :: 26783 :: 26801 :: 26813 :: 26821 :: 26833 :: 26839 :: 26849 :: 26861 :: 26863 :: 26879 :: 26881 :: 26891 :: 26893 :: proposedTerms24
+def proposedTerms22 : List ℕ := 24359 :: 24371 :: 106 :: 24373 :: 24379 :: 24391 :: 24407 :: 24413 :: 24419 :: 24421 :: 24439 :: 24443 :: 24469 :: 24473 :: 24481 :: 24499 :: 24509 :: 24517 :: 24527 :: 24533 :: 24547 :: 24551 :: 24571 :: 24593 :: 24611 :: 24623 :: 24631 :: 24659 :: 24671 :: 24677 :: 24683 :: 24691 :: 24697 :: 24709 :: 24733 :: 24749 :: 24763 :: 24767 :: 24781 :: 24793 :: 24799 :: 24809 :: 24821 :: 24841 :: 24847 :: 24851 :: 24859 :: 24877 :: 24889 :: 287 :: 24907 :: 24917 :: 24919 :: 24923 :: 24943 :: 24953 :: 24967 :: 24971 :: 24977 :: 24979 :: 24989 :: 25013 :: 25031 :: 25033 :: 25037 :: 25057 :: 25073 :: 25087 :: 25097 :: 25111 :: 25117 :: 25121 :: 25127 :: 25147 :: 25153 :: 25163 :: 25169 :: 25171 :: 25183 :: 25189 :: 25219 :: 25229 :: 25237 :: 25243 :: 25247 :: 25253 :: 25261 :: 25301 :: 25303 :: 25307 :: 153 :: 25309 :: 25321 :: 25339 :: 25343 :: 25349 :: 25357 :: 25367 :: 25373 :: 25391 :: 25409 :: 25411 :: 25423 :: 25439 :: 25447 :: 25453 :: 25457 :: 25463 :: 25469 :: 25471 :: 25523 :: 215 :: 25537 :: 25541 :: 25561 :: 25577 :: 25579 :: 25583 :: 25589 :: 116 :: 25601 :: 25603 :: 25609 :: 25621 :: 25633 :: 25639 :: 25643 :: 25657 :: proposedTerms23
+def proposedTerms21 : List ℕ := 23087 :: 23099 :: 23117 :: 23131 :: 23143 :: 23159 :: 23167 :: 23173 :: 23189 :: 23197 :: 23201 :: 23203 :: 23209 :: 23227 :: 23251 :: 23269 :: 23279 :: 23291 :: 23293 :: 23297 :: 23311 :: 23321 :: 23327 :: 100 :: 23333 :: 23339 :: 23357 :: 23369 :: 23371 :: 23399 :: 23417 :: 23431 :: 23447 :: 23459 :: 299 :: 23473 :: 23497 :: 23509 :: 23531 :: 23537 :: 23539 :: 23549 :: 23557 :: 23561 :: 23563 :: 23567 :: 23581 :: 23593 :: 23599 :: 23603 :: 23609 :: 23623 :: 23627 :: 23629 :: 23633 :: 23663 :: 23669 :: 23671 :: 23677 :: 23687 :: 23689 :: 23719 :: 23741 :: 23743 :: 141 :: 23747 :: 23753 :: 23761 :: 23767 :: 23773 :: 23789 :: 23801 :: 23813 :: 23819 :: 23827 :: 23831 :: 23833 :: 23857 :: 23869 :: 23873 :: 23879 :: 23887 :: 23893 :: 23899 :: 23909 :: 23911 :: 23917 :: 23929 :: 23957 :: 23971 :: 23977 :: 23981 :: 23993 :: 24001 :: 24007 :: 24019 :: 24023 :: 24029 :: 24043 :: 24049 :: 24061 :: 24071 :: 24077 :: 24083 :: 24091 :: 24097 :: 24103 :: 24107 :: 24109 :: 24113 :: 24121 :: 24133 :: 24137 :: 24151 :: 24169 :: 24179 :: 24181 :: 24197 :: 24203 :: 24223 :: 24229 :: 24239 :: 24247 :: 24251 :: 24281 :: 24317 :: 24329 :: 24337 :: proposedTerms22
+def proposedTerms20 : List ℕ := 21871 :: 21881 :: 21893 :: 21911 :: 21929 :: 21937 :: 21943 :: 21961 :: 21977 :: 21991 :: 21997 :: 22003 :: 22013 :: 22027 :: 22031 :: 22037 :: 22039 :: 259 :: 22051 :: 22063 :: 22067 :: 22073 :: 22079 :: 22091 :: 22093 :: 22109 :: 22111 :: 22123 :: 22129 :: 22133 :: 22147 :: 22153 :: 22157 :: 22159 :: 22171 :: 22189 :: 22193 :: 22229 :: 22247 :: 22259 :: 22271 :: 22273 :: 22277 :: 22279 :: 22283 :: 22291 :: 22303 :: 319 :: 22307 :: 22343 :: 96 :: 22349 :: 22367 :: 22369 :: 22381 :: 22391 :: 22397 :: 22409 :: 22433 :: 22441 :: 22447 :: 22453 :: 22469 :: 22481 :: 22483 :: 22501 :: 22511 :: 22531 :: 22541 :: 22543 :: 22549 :: 22567 :: 22571 :: 22573 :: 22613 :: 22619 :: 22621 :: 22637 :: 22639 :: 22643 :: 22651 :: 22669 :: 22679 :: 22691 :: 22697 :: 22699 :: 22709 :: 22717 :: 22721 :: 22727 :: 22739 :: 22741 :: 22751 :: 22769 :: 22777 :: 22783 :: 22787 :: 22807 :: 22811 :: 22817 :: 22853 :: 22859 :: 22861 :: 22871 :: 22877 :: 22901 :: 22907 :: 22921 :: 22937 :: 22943 :: 22961 :: 22963 :: 22973 :: 22993 :: 23003 :: 23011 :: 23017 :: 23021 :: 23027 :: 23029 :: 23039 :: 23041 :: 23053 :: 23057 :: 23059 :: 23063 :: 23071 :: 23081 :: proposedTerms21
+def proposedTerms19 : List ℕ := 20641 :: 20663 :: 20681 :: 20693 :: 20707 :: 20717 :: 20719 :: 20731 :: 20743 :: 20747 :: 20749 :: 20753 :: 20759 :: 20771 :: 20773 :: 20789 :: 20807 :: 20809 :: 20849 :: 20857 :: 20873 :: 20879 :: 20887 :: 20897 :: 20899 :: 20903 :: 20921 :: 20929 :: 20939 :: 20947 :: 20959 :: 20963 :: 20981 :: 20983 :: 21001 :: 21011 :: 21013 :: 21017 :: 21019 :: 21023 :: 21031 :: 21059 :: 21061 :: 21067 :: 21089 :: 21101 :: 21107 :: 21121 :: 21139 :: 21143 :: 21149 :: 21157 :: 21163 :: 21169 :: 21179 :: 21187 :: 21191 :: 21193 :: 21211 :: 21221 :: 21227 :: 21247 :: 21269 :: 21277 :: 21283 :: 21313 :: 21317 :: 21319 :: 21323 :: 21341 :: 21347 :: 21377 :: 21379 :: 21383 :: 21391 :: 21397 :: 21401 :: 21407 :: 21419 :: 21433 :: 21467 :: 90 :: 21481 :: 21487 :: 21491 :: 21493 :: 21499 :: 21503 :: 21517 :: 21521 :: 21523 :: 21529 :: 21557 :: 21559 :: 21563 :: 21569 :: 21577 :: 21587 :: 21589 :: 21599 :: 21601 :: 21611 :: 21613 :: 21617 :: 21647 :: 21649 :: 21661 :: 21673 :: 21683 :: 21701 :: 21713 :: 21727 :: 21737 :: 21739 :: 21751 :: 21757 :: 21767 :: 21773 :: 21787 :: 21799 :: 21803 :: 21817 :: 21821 :: 21839 :: 21841 :: 21851 :: 21859 :: 21863 :: proposedTerms20
+def proposedTerms18 : List ℕ := 19433 :: 19441 :: 19447 :: 19457 :: 19463 :: 19469 :: 19471 :: 19477 :: 19483 :: 19489 :: 19501 :: 19507 :: 19531 :: 98 :: 19541 :: 19543 :: 19553 :: 19559 :: 19571 :: 19577 :: 19583 :: 19597 :: 19603 :: 19609 :: 19661 :: 19681 :: 19687 :: 19697 :: 19699 :: 19709 :: 19717 :: 19727 :: 19739 :: 19751 :: 19753 :: 19759 :: 19763 :: 19777 :: 19793 :: 19801 :: 19813 :: 19819 :: 19841 :: 19843 :: 19853 :: 19861 :: 19867 :: 19889 :: 19891 :: 19913 :: 19919 :: 19927 :: 19937 :: 19949 :: 19961 :: 19963 :: 19973 :: 19979 :: 19991 :: 19993 :: 19997 :: 20011 :: 20021 :: 20023 :: 20029 :: 20047 :: 20051 :: 20063 :: 20071 :: 20089 :: 20101 :: 20107 :: 20113 :: 20117 :: 20123 :: 20129 :: 20143 :: 20147 :: 20149 :: 20161 :: 20173 :: 20177 :: 20183 :: 20201 :: 20219 :: 135 :: 20231 :: 20233 :: 20249 :: 20261 :: 20269 :: 20287 :: 20297 :: 20323 :: 20327 :: 20333 :: 20341 :: 20347 :: 20353 :: 20357 :: 20359 :: 20369 :: 20389 :: 20393 :: 20399 :: 20407 :: 20411 :: 20431 :: 20441 :: 20443 :: 20477 :: 20479 :: 20483 :: 20507 :: 20509 :: 20521 :: 20533 :: 20543 :: 104 :: 323 :: 20549 :: 20551 :: 20563 :: 20593 :: 20599 :: 20611 :: 20627 :: 20639 :: proposedTerms19
+def proposedTerms17 : List ℕ := 18133 :: 18143 :: 18149 :: 18169 :: 18181 :: 18191 :: 18199 :: 18211 :: 18217 :: 18223 :: 18229 :: 18233 :: 18251 :: 18253 :: 18257 :: 18269 :: 18287 :: 18289 :: 18301 :: 18307 :: 18311 :: 18313 :: 18329 :: 18341 :: 18353 :: 18367 :: 18371 :: 18379 :: 18397 :: 205 :: 18401 :: 18413 :: 18427 :: 18433 :: 18439 :: 18443 :: 18451 :: 18457 :: 18461 :: 18481 :: 18493 :: 18503 :: 94 :: 18517 :: 18521 :: 18523 :: 18539 :: 18541 :: 18553 :: 18583 :: 18587 :: 18593 :: 18617 :: 18637 :: 18661 :: 18671 :: 18679 :: 18691 :: 18701 :: 18713 :: 18719 :: 18731 :: 18743 :: 18749 :: 18757 :: 18773 :: 18787 :: 18793 :: 18797 :: 18803 :: 18839 :: 18859 :: 18869 :: 18899 :: 18911 :: 18913 :: 18917 :: 129 :: 18919 :: 18947 :: 18959 :: 18973 :: 18979 :: 19001 :: 19009 :: 19013 :: 19031 :: 19037 :: 19051 :: 19069 :: 19073 :: 19079 :: 19081 :: 19087 :: 19121 :: 19139 :: 19141 :: 19157 :: 19163 :: 19181 :: 19183 :: 19207 :: 19211 :: 19213 :: 19219 :: 19231 :: 19237 :: 19249 :: 19259 :: 19267 :: 19273 :: 341 :: 19289 :: 19301 :: 19309 :: 19319 :: 19333 :: 19373 :: 19379 :: 19381 :: 19387 :: 19391 :: 19403 :: 19417 :: 19421 :: 19423 :: 19427 :: 19429 :: proposedTerms18
+def proposedTerms16 : List ℕ := 16937 :: 16943 :: 16963 :: 16979 :: 16981 :: 16987 :: 16993 :: 17011 :: 17021 :: 17027 :: 17029 :: 17033 :: 17041 :: 17047 :: 17053 :: 17077 :: 17093 :: 17099 :: 17107 :: 17117 :: 17123 :: 17137 :: 17159 :: 17167 :: 17183 :: 17189 :: 17191 :: 17203 :: 17207 :: 17209 :: 17231 :: 17239 :: 17257 :: 17291 :: 17293 :: 17299 :: 17317 :: 17321 :: 17327 :: 17333 :: 17341 :: 17351 :: 17359 :: 17377 :: 17383 :: 17387 :: 17389 :: 17393 :: 17401 :: 17417 :: 361 :: 17419 :: 17431 :: 17443 :: 17449 :: 17467 :: 17471 :: 17477 :: 17483 :: 17489 :: 17491 :: 17497 :: 17509 :: 17519 :: 17539 :: 17551 :: 17569 :: 17573 :: 17579 :: 17581 :: 17597 :: 17599 :: 17609 :: 17623 :: 17627 :: 84 :: 17657 :: 17659 :: 17669 :: 17681 :: 17683 :: 17707 :: 17713 :: 17729 :: 17737 :: 17747 :: 17749 :: 17761 :: 17783 :: 17789 :: 17791 :: 17807 :: 17827 :: 17837 :: 17839 :: 17851 :: 17863 :: 17881 :: 17891 :: 377 :: 17903 :: 17909 :: 17911 :: 17921 :: 17923 :: 17929 :: 17939 :: 17957 :: 17959 :: 17971 :: 17977 :: 17981 :: 17987 :: 17989 :: 18013 :: 18041 :: 18043 :: 18047 :: 18049 :: 18059 :: 18061 :: 18077 :: 18089 :: 18097 :: 18119 :: 18121 :: 18127 :: 18131 :: proposedTerms17
+def proposedTerms15 : List ℕ := 15671 :: 15679 :: 15683 :: 15727 :: 15731 :: 15733 :: 15737 :: 15739 :: 15749 :: 15761 :: 15767 :: 15773 :: 15787 :: 15791 :: 15797 :: 15803 :: 15809 :: 15817 :: 15823 :: 15859 :: 15877 :: 15881 :: 15887 :: 15889 :: 15901 :: 88 :: 15907 :: 15913 :: 15919 :: 15923 :: 15937 :: 15959 :: 15971 :: 15973 :: 15991 :: 16001 :: 16007 :: 16033 :: 16057 :: 16061 :: 16063 :: 16067 :: 16069 :: 16073 :: 16087 :: 16091 :: 16097 :: 16103 :: 16111 :: 16127 :: 16139 :: 16141 :: 16183 :: 16187 :: 16189 :: 16193 :: 16217 :: 16223 :: 16229 :: 16231 :: 16249 :: 16253 :: 16267 :: 16273 :: 16301 :: 16319 :: 16333 :: 16339 :: 16349 :: 16361 :: 16363 :: 16369 :: 16381 :: 16411 :: 16417 :: 16421 :: 16427 :: 16433 :: 16447 :: 105 :: 16451 :: 16453 :: 16477 :: 16481 :: 16487 :: 16493 :: 16519 :: 16529 :: 16547 :: 16553 :: 16561 :: 16567 :: 16573 :: 16603 :: 16607 :: 16619 :: 16631 :: 16633 :: 16649 :: 16651 :: 16657 :: 16661 :: 16673 :: 16691 :: 16693 :: 16699 :: 16703 :: 16729 :: 16741 :: 16747 :: 16759 :: 16763 :: 16787 :: 16811 :: 16823 :: 16829 :: 16831 :: 16843 :: 92 :: 16871 :: 16879 :: 16883 :: 16889 :: 16901 :: 16903 :: 16921 :: 16927 :: 16931 :: proposedTerms16
+def proposedTerms14 : List ℕ := 14557 :: 14561 :: 14563 :: 14591 :: 14593 :: 14621 :: 14627 :: 14629 :: 14633 :: 14639 :: 14653 :: 14657 :: 14669 :: 14683 :: 14699 :: 14713 :: 14717 :: 14723 :: 14731 :: 14737 :: 14741 :: 14747 :: 14753 :: 14759 :: 14767 :: 14771 :: 217 :: 14779 :: 14783 :: 14797 :: 14813 :: 14821 :: 14827 :: 14831 :: 14843 :: 14851 :: 14867 :: 14869 :: 14879 :: 14887 :: 14891 :: 14897 :: 14923 :: 14929 :: 14939 :: 14947 :: 14951 :: 14957 :: 14969 :: 14983 :: 15013 :: 15017 :: 15031 :: 391 :: 15053 :: 15061 :: 15073 :: 15077 :: 15083 :: 15091 :: 15101 :: 15107 :: 15121 :: 15131 :: 86 :: 15137 :: 15139 :: 15149 :: 15161 :: 15173 :: 15187 :: 15193 :: 15199 :: 15217 :: 15227 :: 15233 :: 15241 :: 15259 :: 15263 :: 15269 :: 15271 :: 15277 :: 15287 :: 15289 :: 185 :: 15299 :: 15307 :: 15313 :: 15319 :: 15329 :: 15331 :: 15349 :: 15359 :: 15361 :: 15373 :: 15377 :: 15383 :: 15391 :: 15401 :: 15413 :: 15427 :: 123 :: 15439 :: 15443 :: 15451 :: 15461 :: 15467 :: 15473 :: 15493 :: 15497 :: 15511 :: 15527 :: 15541 :: 15551 :: 15559 :: 15569 :: 15581 :: 15583 :: 15601 :: 15607 :: 15619 :: 15629 :: 15641 :: 15643 :: 15647 :: 15649 :: 15661 :: 15667 :: proposedTerms15
+def proposedTerms13 : List ℕ := 13327 :: 13331 :: 13337 :: 13339 :: 13367 :: 13381 :: 13397 :: 13399 :: 13411 :: 13417 :: 13421 :: 13441 :: 13451 :: 13457 :: 13463 :: 117 :: 13469 :: 13477 :: 13487 :: 13499 :: 13513 :: 13523 :: 13537 :: 13553 :: 13567 :: 13577 :: 80 :: 13591 :: 13597 :: 13613 :: 13619 :: 13627 :: 13633 :: 13649 :: 13669 :: 13679 :: 13681 :: 13687 :: 13691 :: 13693 :: 13697 :: 13709 :: 13711 :: 13721 :: 13723 :: 13729 :: 13751 :: 13757 :: 13759 :: 13763 :: 13781 :: 13789 :: 13799 :: 13807 :: 13829 :: 13831 :: 13841 :: 13859 :: 13873 :: 13877 :: 13879 :: 13883 :: 13901 :: 13903 :: 13907 :: 13913 :: 13921 :: 13931 :: 13933 :: 13963 :: 13967 :: 13997 :: 209 :: 13999 :: 14009 :: 14011 :: 14029 :: 14033 :: 14051 :: 14057 :: 14071 :: 14081 :: 14083 :: 14087 :: 14107 :: 14143 :: 14149 :: 14153 :: 14159 :: 14173 :: 14177 :: 14197 :: 14207 :: 14221 :: 14243 :: 14249 :: 14251 :: 14281 :: 14293 :: 14303 :: 14321 :: 14323 :: 14327 :: 14341 :: 14347 :: 78 :: 14369 :: 14387 :: 14389 :: 14401 :: 14407 :: 14411 :: 14419 :: 14423 :: 14431 :: 14437 :: 14447 :: 14449 :: 14461 :: 14479 :: 14489 :: 14503 :: 14519 :: 14533 :: 14537 :: 14543 :: 14549 :: 14551 :: proposedTerms14
+def proposedTerms12 : List ℕ := 155 :: 12197 :: 12203 :: 12211 :: 12227 :: 12239 :: 12241 :: 12251 :: 12253 :: 12263 :: 12269 :: 12277 :: 12281 :: 12289 :: 12301 :: 12323 :: 12329 :: 12343 :: 12347 :: 12373 :: 12377 :: 12379 :: 12391 :: 12401 :: 12409 :: 111 :: 12413 :: 12421 :: 12433 :: 12437 :: 12451 :: 12457 :: 12473 :: 12479 :: 12487 :: 12491 :: 12497 :: 12503 :: 12511 :: 12517 :: 12527 :: 12539 :: 12541 :: 12547 :: 12553 :: 12569 :: 12577 :: 12583 :: 12589 :: 12601 :: 12611 :: 12613 :: 12619 :: 12637 :: 12641 :: 12647 :: 12653 :: 12659 :: 12671 :: 12689 :: 12697 :: 12703 :: 12713 :: 12721 :: 203 :: 12739 :: 12743 :: 12757 :: 12763 :: 12781 :: 12791 :: 12799 :: 12809 :: 82 :: 12821 :: 12823 :: 12829 :: 12841 :: 12853 :: 12889 :: 12893 :: 12899 :: 12907 :: 12911 :: 12917 :: 12919 :: 12923 :: 12941 :: 12953 :: 12959 :: 12967 :: 12973 :: 12979 :: 12983 :: 13001 :: 13003 :: 13007 :: 13009 :: 13033 :: 13037 :: 13043 :: 13049 :: 13063 :: 13093 :: 13099 :: 13103 :: 13109 :: 13121 :: 13127 :: 13147 :: 13151 :: 13159 :: 13163 :: 13171 :: 13177 :: 13183 :: 13187 :: 13217 :: 13219 :: 13229 :: 13241 :: 13249 :: 13259 :: 13267 :: 13291 :: 13297 :: 13309 :: 13313 :: proposedTerms13
+def proposedTerms11 : List ℕ := 10979 :: 10987 :: 10993 :: 11003 :: 11027 :: 11047 :: 11057 :: 11059 :: 11069 :: 11071 :: 11083 :: 11087 :: 11093 :: 11113 :: 11117 :: 11119 :: 11131 :: 11149 :: 11159 :: 11161 :: 11171 :: 11173 :: 11177 :: 11197 :: 11213 :: 11239 :: 11243 :: 11251 :: 11257 :: 11261 :: 11273 :: 11279 :: 11287 :: 11299 :: 11311 :: 11317 :: 11321 :: 11329 :: 11351 :: 11353 :: 11369 :: 72 :: 11383 :: 11393 :: 11399 :: 289 :: 11411 :: 11423 :: 11437 :: 11443 :: 11447 :: 11467 :: 11471 :: 11483 :: 11489 :: 11491 :: 11497 :: 11503 :: 11519 :: 11527 :: 11549 :: 11551 :: 11579 :: 11587 :: 11593 :: 11597 :: 11617 :: 11621 :: 11633 :: 11657 :: 11677 :: 11681 :: 11689 :: 11699 :: 11701 :: 11717 :: 11719 :: 11731 :: 11743 :: 11777 :: 11779 :: 11783 :: 11789 :: 11801 :: 11807 :: 11813 :: 11821 :: 11827 :: 11831 :: 11833 :: 11839 :: 11863 :: 11867 :: 11887 :: 11897 :: 11903 :: 11909 :: 11923 :: 11927 :: 11933 :: 11939 :: 11941 :: 11953 :: 11959 :: 11969 :: 11971 :: 11981 :: 11987 :: 12007 :: 12011 :: 12037 :: 12041 :: 12043 :: 12049 :: 12071 :: 12073 :: 12097 :: 12101 :: 76 :: 12107 :: 12109 :: 12113 :: 12119 :: 12143 :: 12149 :: 12157 :: 12161 :: 12163 :: proposedTerms12
+def proposedTerms10 : List ℕ := 9817 :: 9829 :: 9833 :: 9839 :: 9851 :: 9857 :: 9859 :: 9871 :: 99 :: 9883 :: 9887 :: 9901 :: 9907 :: 9923 :: 9929 :: 9931 :: 9941 :: 9949 :: 9967 :: 9973 :: 10007 :: 10009 :: 10037 :: 10039 :: 10061 :: 10067 :: 10069 :: 10079 :: 10091 :: 74 :: 10093 :: 10099 :: 10103 :: 10111 :: 10133 :: 10139 :: 10141 :: 10151 :: 10159 :: 10163 :: 10169 :: 10177 :: 10181 :: 10193 :: 10211 :: 10223 :: 10243 :: 10247 :: 10253 :: 10259 :: 10267 :: 247 :: 10271 :: 10273 :: 10289 :: 10301 :: 10303 :: 10313 :: 10321 :: 10331 :: 10333 :: 10337 :: 10343 :: 10357 :: 10369 :: 10391 :: 10399 :: 10427 :: 10429 :: 10433 :: 10453 :: 10457 :: 10459 :: 10463 :: 10477 :: 10487 :: 10499 :: 10501 :: 10513 :: 10529 :: 10531 :: 10559 :: 10567 :: 10589 :: 10597 :: 10601 :: 10607 :: 10613 :: 10627 :: 10631 :: 10639 :: 10651 :: 10657 :: 10663 :: 10667 :: 10687 :: 66 :: 10691 :: 10709 :: 10711 :: 145 :: 10723 :: 10729 :: 10733 :: 10739 :: 10753 :: 10771 :: 10781 :: 10789 :: 10799 :: 10831 :: 10837 :: 10847 :: 10853 :: 10859 :: 10861 :: 161 :: 10867 :: 10883 :: 10889 :: 10891 :: 10903 :: 10909 :: 10937 :: 10939 :: 10949 :: 10957 :: 10973 :: proposedTerms11
+def proposedTerms9 : List ℕ := 8713 :: 8719 :: 8731 :: 8737 :: 8741 :: 8747 :: 8753 :: 8761 :: 8779 :: 8783 :: 8803 :: 68 :: 8807 :: 8819 :: 8821 :: 8831 :: 8837 :: 8839 :: 8849 :: 8861 :: 8863 :: 8867 :: 8887 :: 8893 :: 8923 :: 8929 :: 8933 :: 8941 :: 8951 :: 8963 :: 8969 :: 8971 :: 8999 :: 9001 :: 9007 :: 9011 :: 93 :: 9013 :: 9029 :: 9041 :: 9043 :: 9049 :: 9059 :: 9067 :: 9091 :: 9103 :: 9109 :: 9127 :: 9133 :: 9137 :: 9151 :: 9157 :: 9161 :: 9173 :: 9181 :: 9187 :: 9199 :: 9203 :: 9209 :: 9221 :: 9227 :: 9239 :: 9241 :: 9257 :: 9277 :: 9281 :: 9283 :: 9293 :: 9311 :: 9319 :: 9323 :: 9337 :: 9341 :: 9343 :: 9349 :: 9371 :: 9377 :: 9391 :: 9397 :: 9403 :: 9413 :: 9419 :: 70 :: 9421 :: 9431 :: 9433 :: 9437 :: 9439 :: 9461 :: 9463 :: 9467 :: 9473 :: 9479 :: 9491 :: 9497 :: 9511 :: 9521 :: 9533 :: 9539 :: 9547 :: 9551 :: 9587 :: 9601 :: 9613 :: 9619 :: 9623 :: 9629 :: 9631 :: 9643 :: 9649 :: 9661 :: 9677 :: 9679 :: 9689 :: 9697 :: 9719 :: 9721 :: 9733 :: 9739 :: 9743 :: 9749 :: 9767 :: 9769 :: 9781 :: 9787 :: 9791 :: 9803 :: 9811 :: proposedTerms10
+def proposedTerms8 : List ℕ := 7583 :: 7589 :: 7591 :: 7603 :: 7607 :: 7621 :: 7639 :: 75 :: 7643 :: 58 :: 7649 :: 7669 :: 7673 :: 7681 :: 7687 :: 7691 :: 7699 :: 7703 :: 7717 :: 7723 :: 7727 :: 7741 :: 7753 :: 7757 :: 7759 :: 7789 :: 7793 :: 7817 :: 7823 :: 7829 :: 7841 :: 7853 :: 7867 :: 7873 :: 7877 :: 7879 :: 7883 :: 7901 :: 7907 :: 7919 :: 7927 :: 7933 :: 7937 :: 7949 :: 7951 :: 7963 :: 7993 :: 8009 :: 8011 :: 8017 :: 8039 :: 8053 :: 8059 :: 8069 :: 8081 :: 8087 :: 8089 :: 8093 :: 8101 :: 221 :: 8111 :: 8117 :: 8123 :: 8147 :: 8161 :: 8167 :: 8171 :: 8179 :: 8191 :: 8209 :: 60 :: 8219 :: 8221 :: 8231 :: 8233 :: 8237 :: 8243 :: 8263 :: 8269 :: 8273 :: 8287 :: 8291 :: 8293 :: 8297 :: 8311 :: 8317 :: 8329 :: 8353 :: 8363 :: 8369 :: 8377 :: 8387 :: 8389 :: 8419 :: 8423 :: 8429 :: 8431 :: 253 :: 8443 :: 8447 :: 8461 :: 8467 :: 8501 :: 8513 :: 8521 :: 8527 :: 8537 :: 8539 :: 8543 :: 8563 :: 8573 :: 8581 :: 8597 :: 8599 :: 8609 :: 8623 :: 8627 :: 8629 :: 8641 :: 8647 :: 8663 :: 8669 :: 8677 :: 8681 :: 8689 :: 8693 :: 8699 :: 8707 :: proposedTerms9
+def proposedTerms7 : List ℕ := 6473 :: 6481 :: 6491 :: 6521 :: 6529 :: 6547 :: 6551 :: 6553 :: 6563 :: 6569 :: 6571 :: 6577 :: 6581 :: 62 :: 6599 :: 6607 :: 6619 :: 6637 :: 6653 :: 6659 :: 6661 :: 6673 :: 6679 :: 6689 :: 6691 :: 6701 :: 6703 :: 125 :: 6709 :: 6719 :: 6733 :: 6737 :: 6761 :: 6763 :: 6779 :: 6781 :: 6791 :: 6793 :: 6803 :: 6823 :: 6827 :: 6829 :: 6833 :: 6841 :: 6857 :: 6863 :: 6869 :: 6871 :: 6883 :: 6899 :: 6907 :: 6911 :: 6917 :: 6947 :: 6949 :: 6959 :: 6961 :: 6967 :: 6971 :: 87 :: 6977 :: 6983 :: 6991 :: 6997 :: 7001 :: 7013 :: 7019 :: 7027 :: 7039 :: 7043 :: 7057 :: 7069 :: 7079 :: 7103 :: 7109 :: 7121 :: 7127 :: 7129 :: 64 :: 7151 :: 7159 :: 7177 :: 7187 :: 7193 :: 133 :: 7207 :: 7211 :: 7213 :: 7219 :: 7229 :: 7237 :: 7243 :: 7247 :: 7253 :: 7283 :: 7297 :: 7307 :: 7309 :: 7321 :: 7331 :: 7333 :: 7349 :: 7351 :: 7369 :: 7393 :: 7411 :: 7417 :: 7433 :: 7451 :: 7457 :: 7459 :: 7477 :: 7481 :: 7487 :: 7489 :: 7499 :: 7507 :: 7517 :: 7523 :: 7529 :: 7537 :: 7541 :: 7547 :: 7549 :: 7559 :: 7561 :: 7573 :: 7577 :: proposedTerms8
+def proposedTerms6 : List ℕ := 5437 :: 5441 :: 5443 :: 5449 :: 5471 :: 5477 :: 5479 :: 5483 :: 5501 :: 5503 :: 5507 :: 5519 :: 5521 :: 5527 :: 5531 :: 5557 :: 5563 :: 5569 :: 5573 :: 5581 :: 5591 :: 54 :: 5623 :: 5639 :: 5641 :: 5647 :: 5651 :: 5653 :: 5657 :: 115 :: 5659 :: 5669 :: 5683 :: 5689 :: 5693 :: 5701 :: 5711 :: 5717 :: 5737 :: 5741 :: 5743 :: 5749 :: 5779 :: 5783 :: 5791 :: 5801 :: 5807 :: 5813 :: 5821 :: 5827 :: 5839 :: 5843 :: 5849 :: 5851 :: 5857 :: 5861 :: 5867 :: 5869 :: 5879 :: 5881 :: 5897 :: 5903 :: 5923 :: 5927 :: 5939 :: 5953 :: 5981 :: 5987 :: 6007 :: 6011 :: 6029 :: 6037 :: 6043 :: 6047 :: 6053 :: 6067 :: 6073 :: 6079 :: 56 :: 6089 :: 6091 :: 6101 :: 6113 :: 6121 :: 6131 :: 841 :: 6133 :: 6143 :: 6151 :: 6163 :: 6173 :: 6197 :: 6199 :: 187 :: 6203 :: 6211 :: 6217 :: 6221 :: 6229 :: 69 :: 6247 :: 6257 :: 6263 :: 6269 :: 6271 :: 6277 :: 6287 :: 6299 :: 6301 :: 6311 :: 6317 :: 6323 :: 6329 :: 6337 :: 6343 :: 6353 :: 6359 :: 6361 :: 6367 :: 6373 :: 6379 :: 6389 :: 6397 :: 6421 :: 6427 :: 6449 :: 6451 :: 6469 :: proposedTerms7
+def proposedTerms5 : List ℕ := 4357 :: 4363 :: 4373 :: 4391 :: 4397 :: 4409 :: 4421 :: 4423 :: 4441 :: 4447 :: 4451 :: 4457 :: 4463 :: 4481 :: 4483 :: 4493 :: 4507 :: 4513 :: 4517 :: 4519 :: 4523 :: 4547 :: 4549 :: 4561 :: 81 :: 4567 :: 4583 :: 4591 :: 4597 :: 4603 :: 4621 :: 4637 :: 4639 :: 143 :: 4643 :: 4649 :: 4651 :: 4657 :: 4663 :: 4673 :: 4679 :: 50 :: 4691 :: 4703 :: 4721 :: 4723 :: 4729 :: 4733 :: 4751 :: 4759 :: 4783 :: 4787 :: 4789 :: 4793 :: 4799 :: 4801 :: 4813 :: 4817 :: 4831 :: 4861 :: 4871 :: 4877 :: 4889 :: 4903 :: 4909 :: 4919 :: 4931 :: 4933 :: 4937 :: 4943 :: 4951 :: 4957 :: 4967 :: 4969 :: 4973 :: 4987 :: 4993 :: 4999 :: 5003 :: 5009 :: 5011 :: 5021 :: 5023 :: 5039 :: 5051 :: 5059 :: 5077 :: 5081 :: 63 :: 5087 :: 5099 :: 5101 :: 5107 :: 5113 :: 52 :: 5119 :: 5147 :: 5153 :: 5167 :: 5171 :: 5179 :: 5189 :: 5197 :: 5209 :: 5227 :: 5231 :: 5233 :: 5237 :: 5261 :: 5273 :: 5279 :: 5281 :: 5297 :: 5303 :: 5309 :: 5323 :: 5333 :: 5347 :: 5351 :: 5381 :: 5387 :: 5393 :: 5399 :: 5407 :: 5413 :: 5417 :: 5419 :: 5431 :: proposedTerms6
+def proposedTerms4 : List ℕ := 3361 :: 3371 :: 3373 :: 3389 :: 3391 :: 3407 :: 3413 :: 3433 :: 3449 :: 3457 :: 3461 :: 3463 :: 3467 :: 3469 :: 3491 :: 3499 :: 3511 :: 44 :: 3517 :: 3527 :: 3529 :: 45 :: 3533 :: 3539 :: 3541 :: 3547 :: 3557 :: 3559 :: 529 :: 3571 :: 3581 :: 3583 :: 3593 :: 3607 :: 3613 :: 3617 :: 3623 :: 3631 :: 3637 :: 3643 :: 3659 :: 3671 :: 3673 :: 3677 :: 3691 :: 3697 :: 3701 :: 3709 :: 3719 :: 3727 :: 3733 :: 3739 :: 3761 :: 3767 :: 3769 :: 3779 :: 3793 :: 3797 :: 3803 :: 3821 :: 3823 :: 3833 :: 3847 :: 3851 :: 3853 :: 3863 :: 3877 :: 3881 :: 3889 :: 3907 :: 48 :: 3911 :: 3917 :: 3919 :: 3923 :: 3929 :: 3931 :: 3943 :: 3947 :: 3967 :: 3989 :: 4001 :: 4003 :: 4007 :: 4013 :: 4019 :: 4021 :: 4027 :: 4049 :: 4051 :: 4057 :: 4073 :: 119 :: 4079 :: 4091 :: 4093 :: 4099 :: 4111 :: 4127 :: 4129 :: 4133 :: 4139 :: 4153 :: 4157 :: 4159 :: 4177 :: 4201 :: 4211 :: 4217 :: 4219 :: 4229 :: 4231 :: 4241 :: 4243 :: 4253 :: 4259 :: 4261 :: 46 :: 95 :: 4271 :: 4273 :: 4283 :: 4289 :: 4297 :: 4327 :: 4337 :: 4339 :: 4349 :: proposedTerms5
+def proposedTerms3 : List ℕ := 2377 :: 2381 :: 2383 :: 2389 :: 2393 :: 2399 :: 2411 :: 2417 :: 2423 :: 2437 :: 2441 :: 2447 :: 2459 :: 2467 :: 2473 :: 2477 :: 2503 :: 2521 :: 2531 :: 2539 :: 40 :: 2543 :: 2549 :: 2551 :: 2557 :: 2579 :: 2591 :: 2593 :: 2609 :: 2617 :: 2621 :: 2633 :: 2647 :: 2657 :: 2659 :: 2663 :: 2671 :: 91 :: 2677 :: 2683 :: 2687 :: 2689 :: 2693 :: 2699 :: 2707 :: 2711 :: 2713 :: 2719 :: 2729 :: 2731 :: 2741 :: 2749 :: 2753 :: 2767 :: 2777 :: 2789 :: 2791 :: 36 :: 2797 :: 2801 :: 2803 :: 2819 :: 2833 :: 2837 :: 2843 :: 2851 :: 2857 :: 2861 :: 2879 :: 2887 :: 2897 :: 2903 :: 2909 :: 2917 :: 2927 :: 2939 :: 2953 :: 2957 :: 2963 :: 2969 :: 2971 :: 2999 :: 3001 :: 121 :: 3011 :: 3019 :: 3023 :: 3037 :: 3041 :: 3049 :: 3061 :: 3067 :: 3079 :: 3083 :: 3089 :: 3109 :: 3119 :: 3121 :: 3137 :: 3163 :: 42 :: 3167 :: 3169 :: 65 :: 3181 :: 3187 :: 3191 :: 3203 :: 3209 :: 3217 :: 3221 :: 3229 :: 3251 :: 3253 :: 3257 :: 3259 :: 3271 :: 3299 :: 3301 :: 3307 :: 3313 :: 3319 :: 3323 :: 3329 :: 3331 :: 3343 :: 3347 :: 3359 :: proposedTerms4
+def proposedTerms2 : List ℕ := 1459 :: 1471 :: 57 :: 1481 :: 1483 :: 1487 :: 1489 :: 1493 :: 1499 :: 1511 :: 1523 :: 1531 :: 1543 :: 1549 :: 1553 :: 1559 :: 1567 :: 1571 :: 1579 :: 1583 :: 1597 :: 1601 :: 77 :: 1607 :: 1609 :: 1613 :: 1619 :: 1621 :: 1627 :: 1637 :: 1657 :: 1663 :: 1667 :: 30 :: 1669 :: 1693 :: 1697 :: 1699 :: 1709 :: 1721 :: 1723 :: 1733 :: 1741 :: 1747 :: 1753 :: 1759 :: 1777 :: 1783 :: 1787 :: 1789 :: 1801 :: 1811 :: 1823 :: 1831 :: 1847 :: 1861 :: 1867 :: 1871 :: 1873 :: 1877 :: 1879 :: 1889 :: 1901 :: 1907 :: 1913 :: 1931 :: 1933 :: 1949 :: 34 :: 1951 :: 1973 :: 1979 :: 1987 :: 39 :: 1993 :: 1997 :: 1999 :: 2003 :: 2011 :: 2017 :: 2027 :: 2029 :: 2039 :: 2053 :: 2063 :: 2069 :: 2081 :: 2083 :: 2087 :: 55 :: 2089 :: 2099 :: 2111 :: 2113 :: 2129 :: 2131 :: 2137 :: 2141 :: 2143 :: 2153 :: 2161 :: 2179 :: 2203 :: 2207 :: 2213 :: 2221 :: 2237 :: 38 :: 2239 :: 2243 :: 2251 :: 2267 :: 2269 :: 2273 :: 2281 :: 2287 :: 2293 :: 2297 :: 2309 :: 2311 :: 2333 :: 2339 :: 2341 :: 2347 :: 2351 :: 51 :: 2357 :: 2371 :: proposedTerms3
+def proposedTerms1 : List ℕ := 617 :: 619 :: 631 :: 641 :: 643 :: 647 :: 653 :: 659 :: 661 :: 673 :: 677 :: 683 :: 691 :: 18 :: 701 :: 709 :: 719 :: 727 :: 733 :: 739 :: 35 :: 743 :: 751 :: 757 :: 761 :: 769 :: 773 :: 787 :: 797 :: 809 :: 811 :: 821 :: 823 :: 827 :: 829 :: 839 :: 853 :: 857 :: 24 :: 859 :: 863 :: 877 :: 881 :: 883 :: 887 :: 907 :: 911 :: 919 :: 929 :: 169 :: 937 :: 941 :: 947 :: 953 :: 967 :: 971 :: 977 :: 983 :: 991 :: 997 :: 1009 :: 1013 :: 1019 :: 1021 :: 1031 :: 1033 :: 1039 :: 28 :: 1049 :: 1051 :: 1061 :: 1063 :: 33 :: 1069 :: 1087 :: 1091 :: 1093 :: 1097 :: 1103 :: 1109 :: 1117 :: 1123 :: 1129 :: 1151 :: 1153 :: 1163 :: 1171 :: 1181 :: 1187 :: 1193 :: 1201 :: 1213 :: 1217 :: 1223 :: 26 :: 1229 :: 1231 :: 1237 :: 1249 :: 1259 :: 1277 :: 1279 :: 1283 :: 1289 :: 1291 :: 1297 :: 85 :: 1301 :: 1303 :: 1307 :: 1319 :: 1321 :: 1327 :: 1361 :: 1367 :: 1373 :: 1381 :: 1399 :: 1409 :: 1423 :: 1427 :: 1429 :: 1433 :: 1439 :: 1447 :: 1451 :: 1453 :: 32 :: proposedTerms2
+def proposedTerms0 : List ℕ := 1 :: 2 :: 3 :: 5 :: 7 :: 11 :: 4 :: 13 :: 17 :: 19 :: 23 :: 29 :: 9 :: 31 :: 37 :: 8 :: 41 :: 43 :: 47 :: 53 :: 59 :: 61 :: 6 :: 67 :: 71 :: 73 :: 79 :: 83 :: 89 :: 25 :: 97 :: 101 :: 103 :: 107 :: 109 :: 12 :: 113 :: 127 :: 131 :: 137 :: 139 :: 149 :: 151 :: 157 :: 163 :: 167 :: 10 :: 173 :: 179 :: 181 :: 191 :: 193 :: 197 :: 199 :: 49 :: 211 :: 223 :: 227 :: 229 :: 233 :: 239 :: 241 :: 15 :: 16 :: 251 :: 257 :: 263 :: 269 :: 271 :: 277 :: 281 :: 283 :: 293 :: 307 :: 311 :: 313 :: 317 :: 331 :: 14 :: 337 :: 347 :: 349 :: 353 :: 359 :: 367 :: 373 :: 379 :: 383 :: 389 :: 397 :: 27 :: 401 :: 409 :: 419 :: 421 :: 431 :: 433 :: 439 :: 443 :: 20 :: 449 :: 457 :: 461 :: 463 :: 467 :: 479 :: 487 :: 491 :: 499 :: 503 :: 509 :: 521 :: 21 :: 523 :: 541 :: 547 :: 557 :: 563 :: 569 :: 571 :: 577 :: 587 :: 22 :: 593 :: 599 :: 601 :: 607 :: 613 :: proposedTerms1
+
+def prefixTable : List (ℕ × ℕ) := [(1, 1), (7, 4), (13, 9), (16, 8), (23, 6), (30, 25), (36, 12), (47, 10), (55, 49), (63, 15), (64, 16), (79, 14), (91, 27), (100, 20), (113, 21), (123, 22), (142, 18), (149, 35), (167, 24), (178, 169), (196, 28), (201, 33), (223, 26), (235, 85), (256, 32), (259, 57), (279, 77), (290, 30), (325, 34), (330, 39), (346, 55), (364, 38), (382, 51), (405, 40), (422, 91), (442, 36), (468, 121), (485, 42), (488, 65), (530, 44), (534, 45), (541, 529), (583, 48), (605, 119), (630, 46), (631, 95), (665, 81), (674, 143), (682, 50), (729, 63), (735, 52), (790, 54), (798, 115), (847, 56), (854, 841), (862, 187), (868, 69), (910, 62), (924, 125), (956, 87), (975, 64), (981, 133), (1032, 75), (1034, 58), (1084, 221), (1095, 60), (1122, 253), (1164, 68), (1189, 93), (1235, 70), (1289, 99), (1310, 74), (1332, 247), (1377, 66), (1381, 145), (1397, 161), (1450, 72), (1454, 289), (1527, 76), (1537, 155), (1562, 111), (1601, 203), (1610, 82), (1680, 117), (1691, 80), (1737, 209), (1770, 78), (1819, 217), (1846, 391), (1857, 86), (1877, 185), (1894, 123), (1946, 88), (2000, 105), (2039, 92), (2099, 361), (2124, 84), (2148, 377), (2206, 205), (2219, 94), (2254, 129), (2288, 341), (2318, 98), (2390, 135), (2423, 104), (2424, 323), (2514, 90), (2578, 259), (2608, 319), (2611, 96), (2712, 100), (2723, 299), (2753, 141), (2819, 106), (2866, 287), (2907, 153), (2928, 215), (2936, 116), (3014, 589), (3016, 407), (3039, 102), (3104, 175), (3148, 108), (3259, 110), (3296, 147), (3365, 611), (3378, 118), (3452, 437), (3456, 159), (3491, 112), (3533, 493), (3535, 275), (3606, 114), (3727, 120), (3744, 3721), (3769, 403), (3793, 301), (3856, 128), (3893, 165), (3979, 122), (4065, 171), (4104, 124), (4123, 329), (4159, 265), (4163, 629), (4201, 667), (4237, 132), (4303, 533), (4364, 126), (4395, 235), (4499, 134), (4542, 177), (4630, 130), (4691, 527), (4708, 343), (4711, 473), (4726, 183), (4753, 551), (4773, 142), (4910, 136), (4916, 189), (4926, 295)]
+def packedTable : List (ℕ × ℕ) :=
+  let data : ℕ := 0x49e67c17b3340889970474a9489e52216f2761d99338abc99083e4a61052160b18df043464c3ae2560fd10c2158678424234a6e0d24eb04310981f8a4c06c1f2010156fe107a7c5852bcd4201e2025aed119375cf44ba801e1d1e0e4e161136e78f6b7341c1b4613ed801b56be03b34c898da4a126ce006e65d83631302bd8400ccbdf1975e4126af181d16f01aeb700995ad88facc81a960611aac112b5518322a6018146627ea3010350902d274850d2f00d09770874ab03124385551e01028ce05e455866a2785e50c80a884c16941982e1fdc1a4fa00b079a07b3b305c9d54158e8230e7360d938d8271ba8344d920a069b075348029192832cc820de61a09b30082617dc484b5c0905aa0a12ba8489594108ac21ee53404a28f03194241189a60ba4a504424607e91880f088e1ba43c03a20502590202147aa0803cf0571de03e8e700f871c08a3640bb1af1a48d580e069e0e631e03618b01a0b7c0fc5b20642aa08f1510288a6417c4ee05c27607712e818091c84443a05a21602c10902087a00a83ca0f21d40240dd02d86980a032a06617e0260b601b856809c29404414501e091026845c0e420604010005507580d037c0841920380c40a905900c029c08c12a02408e01603d80a81c40500c803605b00e027808010003c07e06203700a017806009006403c00c017008008004803401000e002001
+  (List.range 162).map fun k =>
+    let word := data / (2 ^ (25 * k))
+    (word % 8192, word / 8192 % 4096)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem marksEq : packedTable = prefixTable := by decide +kernel
+
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem checkedPrefix : (verifyPrefix 0 proposedTerms0 prefixTable verifiedPrimes).isSome = true := by
+  decide +kernel
+
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem prefixTrace : PrefixTrace (fun i => prefixTable.lookup i) 5000 proposedTerms0.reverse := by
+  have ht := verifyPrefix_trace verifiedPrimePool (marks := prefixTable) (by decide)
+    (fun e he => of_decide_eq_true (List.all_eq_true.mp
+      (show prefixTable.all (fun e => 0 < e.1) = true by decide) e he)) checkedPrefix
+  rw [show proposedTerms0.length = 5000 by decide +kernel] at ht
+  exact ht
+
+theorem fromPackedProfile (known : PrefixProfile (fun i => packedTable.lookup i) 5000) :
+    build 5000 = proposedTerms0.reverse := by
+  rw [marksEq] at known
+  exact prefixTrace.build_eq known
+
+end NextProfile
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem prefixHandover (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    PrefixProfile (fun i => packedTable.lookup i) 3500 := by
+  have split : NextProfile.packedTable =
+      packedTable ++ NextProfile.packedTable.drop 130 := by decide +kernel
+  have checked : (NextProfile.packedTable.drop 130).all
+      (fun p => decide (3500 < p.1)) = true := by decide +kernel
+  intro i hi upper
+  have absent : (NextProfile.packedTable.drop 130).lookup i = none := by
+    apply List.lookup_eq_none_iff.mpr
+    intro p hp
+    have later := of_decide_eq_true (List.all_eq_true.mp checked p hp)
+    simpa using (show i ≠ p.1 by omega)
+  have lookup : NextProfile.packedTable.lookup i = packedTable.lookup i := by
+    rw [split, List.lookup_append, absent]
+    cases packedTable.lookup i <;> rfl
+  have value := known i hi upper
+  dsimp only at value ⊢
+  rw [lookup] at value
+  exact value
+
+def rangeState0 : ℕ × PackedShortReplayState := (3500, startPacked)
+theorem rangeSound0 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState0.2.expand indexedPrefix).Sound 13 12110 46829 rangeState0.1 :=
+  startSound (prefixHandover known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint1 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState0 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState1 : ℕ × PackedShortReplayState := rangeCheckpoint1.val
+theorem rangeSound1 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState1.2.expand indexedPrefix).Sound 13 12110 46829 rangeState1.1 :=
+  rangeCheckpoint1.sound (by decide) (rangeSound0 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint2 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState1 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState2 : ℕ × PackedShortReplayState := rangeCheckpoint2.val
+theorem rangeSound2 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState2.2.expand indexedPrefix).Sound 13 12110 46829 rangeState2.1 :=
+  rangeCheckpoint2.sound (by decide) (rangeSound1 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint3 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState2 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState3 : ℕ × PackedShortReplayState := rangeCheckpoint3.val
+theorem rangeSound3 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState3.2.expand indexedPrefix).Sound 13 12110 46829 rangeState3.1 :=
+  rangeCheckpoint3.sound (by decide) (rangeSound2 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint4 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState3 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState4 : ℕ × PackedShortReplayState := rangeCheckpoint4.val
+theorem rangeSound4 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState4.2.expand indexedPrefix).Sound 13 12110 46829 rangeState4.1 :=
+  rangeCheckpoint4.sound (by decide) (rangeSound3 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint5 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState4 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState5 : ℕ × PackedShortReplayState := rangeCheckpoint5.val
+theorem rangeSound5 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState5.2.expand indexedPrefix).Sound 13 12110 46829 rangeState5.1 :=
+  rangeCheckpoint5.sound (by decide) (rangeSound4 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint6 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState5 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState6 : ℕ × PackedShortReplayState := rangeCheckpoint6.val
+theorem rangeSound6 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState6.2.expand indexedPrefix).Sound 13 12110 46829 rangeState6.1 :=
+  rangeCheckpoint6.sound (by decide) (rangeSound5 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint7 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState6 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState7 : ℕ × PackedShortReplayState := rangeCheckpoint7.val
+theorem rangeSound7 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState7.2.expand indexedPrefix).Sound 13 12110 46829 rangeState7.1 :=
+  rangeCheckpoint7.sound (by decide) (rangeSound6 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint8 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState7 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState8 : ℕ × PackedShortReplayState := rangeCheckpoint8.val
+theorem rangeSound8 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState8.2.expand indexedPrefix).Sound 13 12110 46829 rangeState8.1 :=
+  rangeCheckpoint8.sound (by decide) (rangeSound7 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint9 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState8 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState9 : ℕ × PackedShortReplayState := rangeCheckpoint9.val
+theorem rangeSound9 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState9.2.expand indexedPrefix).Sound 13 12110 46829 rangeState9.1 :=
+  rangeCheckpoint9.sound (by decide) (rangeSound8 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint10 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState9 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState10 : ℕ × PackedShortReplayState := rangeCheckpoint10.val
+theorem rangeSound10 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState10.2.expand indexedPrefix).Sound 13 12110 46829 rangeState10.1 :=
+  rangeCheckpoint10.sound (by decide) (rangeSound9 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint11 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState10 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState11 : ℕ × PackedShortReplayState := rangeCheckpoint11.val
+theorem rangeSound11 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState11.2.expand indexedPrefix).Sound 13 12110 46829 rangeState11.1 :=
+  rangeCheckpoint11.sound (by decide) (rangeSound10 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint12 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState11 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState12 : ℕ × PackedShortReplayState := rangeCheckpoint12.val
+theorem rangeSound12 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState12.2.expand indexedPrefix).Sound 13 12110 46829 rangeState12.1 :=
+  rangeCheckpoint12.sound (by decide) (rangeSound11 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint13 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState12 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState13 : ℕ × PackedShortReplayState := rangeCheckpoint13.val
+theorem rangeSound13 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState13.2.expand indexedPrefix).Sound 13 12110 46829 rangeState13.1 :=
+  rangeCheckpoint13.sound (by decide) (rangeSound12 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint14 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState13 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState14 : ℕ × PackedShortReplayState := rangeCheckpoint14.val
+theorem rangeSound14 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState14.2.expand indexedPrefix).Sound 13 12110 46829 rangeState14.1 :=
+  rangeCheckpoint14.sound (by decide) (rangeSound13 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint15 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState14 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState15 : ℕ × PackedShortReplayState := rangeCheckpoint15.val
+theorem rangeSound15 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState15.2.expand indexedPrefix).Sound 13 12110 46829 rangeState15.1 :=
+  rangeCheckpoint15.sound (by decide) (rangeSound14 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint16 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState15 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState16 : ℕ × PackedShortReplayState := rangeCheckpoint16.val
+theorem rangeSound16 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState16.2.expand indexedPrefix).Sound 13 12110 46829 rangeState16.1 :=
+  rangeCheckpoint16.sound (by decide) (rangeSound15 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint17 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState16 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState17 : ℕ × PackedShortReplayState := rangeCheckpoint17.val
+theorem rangeSound17 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState17.2.expand indexedPrefix).Sound 13 12110 46829 rangeState17.1 :=
+  rangeCheckpoint17.sound (by decide) (rangeSound16 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint18 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState17 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState18 : ℕ × PackedShortReplayState := rangeCheckpoint18.val
+theorem rangeSound18 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState18.2.expand indexedPrefix).Sound 13 12110 46829 rangeState18.1 :=
+  rangeCheckpoint18.sound (by decide) (rangeSound17 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint19 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState18 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState19 : ℕ × PackedShortReplayState := rangeCheckpoint19.val
+theorem rangeSound19 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState19.2.expand indexedPrefix).Sound 13 12110 46829 rangeState19.1 :=
+  rangeCheckpoint19.sound (by decide) (rangeSound18 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint20 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState19 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState20 : ℕ × PackedShortReplayState := rangeCheckpoint20.val
+theorem rangeSound20 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState20.2.expand indexedPrefix).Sound 13 12110 46829 rangeState20.1 :=
+  rangeCheckpoint20.sound (by decide) (rangeSound19 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint21 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState20 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState21 : ℕ × PackedShortReplayState := rangeCheckpoint21.val
+theorem rangeSound21 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState21.2.expand indexedPrefix).Sound 13 12110 46829 rangeState21.1 :=
+  rangeCheckpoint21.sound (by decide) (rangeSound20 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint22 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState21 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState22 : ℕ × PackedShortReplayState := rangeCheckpoint22.val
+theorem rangeSound22 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState22.2.expand indexedPrefix).Sound 13 12110 46829 rangeState22.1 :=
+  rangeCheckpoint22.sound (by decide) (rangeSound21 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint23 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState22 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState23 : ℕ × PackedShortReplayState := rangeCheckpoint23.val
+theorem rangeSound23 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState23.2.expand indexedPrefix).Sound 13 12110 46829 rangeState23.1 :=
+  rangeCheckpoint23.sound (by decide) (rangeSound22 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint24 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState23 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState24 : ℕ × PackedShortReplayState := rangeCheckpoint24.val
+theorem rangeSound24 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState24.2.expand indexedPrefix).Sound 13 12110 46829 rangeState24.1 :=
+  rangeCheckpoint24.sound (by decide) (rangeSound23 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint25 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState24 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState25 : ℕ × PackedShortReplayState := rangeCheckpoint25.val
+theorem rangeSound25 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState25.2.expand indexedPrefix).Sound 13 12110 46829 rangeState25.1 :=
+  rangeCheckpoint25.sound (by decide) (rangeSound24 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint26 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState25 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState26 : ℕ × PackedShortReplayState := rangeCheckpoint26.val
+theorem rangeSound26 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState26.2.expand indexedPrefix).Sound 13 12110 46829 rangeState26.1 :=
+  rangeCheckpoint26.sound (by decide) (rangeSound25 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint27 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState26 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState27 : ℕ × PackedShortReplayState := rangeCheckpoint27.val
+theorem rangeSound27 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState27.2.expand indexedPrefix).Sound 13 12110 46829 rangeState27.1 :=
+  rangeCheckpoint27.sound (by decide) (rangeSound26 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint28 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState27 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState28 : ℕ × PackedShortReplayState := rangeCheckpoint28.val
+theorem rangeSound28 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState28.2.expand indexedPrefix).Sound 13 12110 46829 rangeState28.1 :=
+  rangeCheckpoint28.sound (by decide) (rangeSound27 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint29 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState28 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState29 : ℕ × PackedShortReplayState := rangeCheckpoint29.val
+theorem rangeSound29 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState29.2.expand indexedPrefix).Sound 13 12110 46829 rangeState29.1 :=
+  rangeCheckpoint29.sound (by decide) (rangeSound28 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint30 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState29 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState30 : ℕ × PackedShortReplayState := rangeCheckpoint30.val
+theorem rangeSound30 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState30.2.expand indexedPrefix).Sound 13 12110 46829 rangeState30.1 :=
+  rangeCheckpoint30.sound (by decide) (rangeSound29 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint31 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState30 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState31 : ℕ × PackedShortReplayState := rangeCheckpoint31.val
+theorem rangeSound31 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState31.2.expand indexedPrefix).Sound 13 12110 46829 rangeState31.1 :=
+  rangeCheckpoint31.sound (by decide) (rangeSound30 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint32 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState31 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState32 : ℕ × PackedShortReplayState := rangeCheckpoint32.val
+theorem rangeSound32 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState32.2.expand indexedPrefix).Sound 13 12110 46829 rangeState32.1 :=
+  rangeCheckpoint32.sound (by decide) (rangeSound31 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint33 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState32 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState33 : ℕ × PackedShortReplayState := rangeCheckpoint33.val
+theorem rangeSound33 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState33.2.expand indexedPrefix).Sound 13 12110 46829 rangeState33.1 :=
+  rangeCheckpoint33.sound (by decide) (rangeSound32 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint34 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState33 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState34 : ℕ × PackedShortReplayState := rangeCheckpoint34.val
+theorem rangeSound34 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState34.2.expand indexedPrefix).Sound 13 12110 46829 rangeState34.1 :=
+  rangeCheckpoint34.sound (by decide) (rangeSound33 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint35 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState34 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState35 : ℕ × PackedShortReplayState := rangeCheckpoint35.val
+theorem rangeSound35 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState35.2.expand indexedPrefix).Sound 13 12110 46829 rangeState35.1 :=
+  rangeCheckpoint35.sound (by decide) (rangeSound34 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint36 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState35 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState36 : ℕ × PackedShortReplayState := rangeCheckpoint36.val
+theorem rangeSound36 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState36.2.expand indexedPrefix).Sound 13 12110 46829 rangeState36.1 :=
+  rangeCheckpoint36.sound (by decide) (rangeSound35 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint37 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState36 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState37 : ℕ × PackedShortReplayState := rangeCheckpoint37.val
+theorem rangeSound37 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState37.2.expand indexedPrefix).Sound 13 12110 46829 rangeState37.1 :=
+  rangeCheckpoint37.sound (by decide) (rangeSound36 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint38 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState37 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState38 : ℕ × PackedShortReplayState := rangeCheckpoint38.val
+theorem rangeSound38 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState38.2.expand indexedPrefix).Sound 13 12110 46829 rangeState38.1 :=
+  rangeCheckpoint38.sound (by decide) (rangeSound37 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint39 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState38 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState39 : ℕ × PackedShortReplayState := rangeCheckpoint39.val
+theorem rangeSound39 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState39.2.expand indexedPrefix).Sound 13 12110 46829 rangeState39.1 :=
+  rangeCheckpoint39.sound (by decide) (rangeSound38 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint40 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState39 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState40 : ℕ × PackedShortReplayState := rangeCheckpoint40.val
+theorem rangeSound40 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState40.2.expand indexedPrefix).Sound 13 12110 46829 rangeState40.1 :=
+  rangeCheckpoint40.sound (by decide) (rangeSound39 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint41 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState40 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState41 : ℕ × PackedShortReplayState := rangeCheckpoint41.val
+theorem rangeSound41 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState41.2.expand indexedPrefix).Sound 13 12110 46829 rangeState41.1 :=
+  rangeCheckpoint41.sound (by decide) (rangeSound40 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint42 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState41 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState42 : ℕ × PackedShortReplayState := rangeCheckpoint42.val
+theorem rangeSound42 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState42.2.expand indexedPrefix).Sound 13 12110 46829 rangeState42.1 :=
+  rangeCheckpoint42.sound (by decide) (rangeSound41 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint43 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState42 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState43 : ℕ × PackedShortReplayState := rangeCheckpoint43.val
+theorem rangeSound43 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState43.2.expand indexedPrefix).Sound 13 12110 46829 rangeState43.1 :=
+  rangeCheckpoint43.sound (by decide) (rangeSound42 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint44 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState43 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState44 : ℕ × PackedShortReplayState := rangeCheckpoint44.val
+theorem rangeSound44 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState44.2.expand indexedPrefix).Sound 13 12110 46829 rangeState44.1 :=
+  rangeCheckpoint44.sound (by decide) (rangeSound43 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint45 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState44 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState45 : ℕ × PackedShortReplayState := rangeCheckpoint45.val
+theorem rangeSound45 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState45.2.expand indexedPrefix).Sound 13 12110 46829 rangeState45.1 :=
+  rangeCheckpoint45.sound (by decide) (rangeSound44 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint46 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState45 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState46 : ℕ × PackedShortReplayState := rangeCheckpoint46.val
+theorem rangeSound46 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState46.2.expand indexedPrefix).Sound 13 12110 46829 rangeState46.1 :=
+  rangeCheckpoint46.sound (by decide) (rangeSound45 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint47 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState46 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState47 : ℕ × PackedShortReplayState := rangeCheckpoint47.val
+theorem rangeSound47 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState47.2.expand indexedPrefix).Sound 13 12110 46829 rangeState47.1 :=
+  rangeCheckpoint47.sound (by decide) (rangeSound46 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint48 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState47 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState48 : ℕ × PackedShortReplayState := rangeCheckpoint48.val
+theorem rangeSound48 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState48.2.expand indexedPrefix).Sound 13 12110 46829 rangeState48.1 :=
+  rangeCheckpoint48.sound (by decide) (rangeSound47 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint49 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState48 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState49 : ℕ × PackedShortReplayState := rangeCheckpoint49.val
+theorem rangeSound49 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState49.2.expand indexedPrefix).Sound 13 12110 46829 rangeState49.1 :=
+  rangeCheckpoint49.sound (by decide) (rangeSound48 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint50 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState49 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState50 : ℕ × PackedShortReplayState := rangeCheckpoint50.val
+theorem rangeSound50 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState50.2.expand indexedPrefix).Sound 13 12110 46829 rangeState50.1 :=
+  rangeCheckpoint50.sound (by decide) (rangeSound49 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint51 : ComputedPackedShortCheckpoint 13 12110 50
+    rangeState50 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState51 : ℕ × PackedShortReplayState := rangeCheckpoint51.val
+theorem rangeSound51 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState51.2.expand indexedPrefix).Sound 13 12110 46829 rangeState51.1 :=
+  rangeCheckpoint51.sound (by decide) (rangeSound50 known)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+def rangeCheckpoint52 : ComputedPackedShortCheckpoint 13 12110 5
+    rangeState51 := by
+  refine ⟨?_, ?_⟩
+  swap
+  conv_lhs => cbv
+def rangeState52 : ℕ × PackedShortReplayState := rangeCheckpoint52.val
+theorem rangeSound52 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeState52.2.expand indexedPrefix).Sound 13 12110 46829 rangeState52.1 :=
+  rangeCheckpoint52.sound (by decide) (rangeSound51 known)
+
+def rangeEnd := rangeState52
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem rangeEndIndex : rangeEnd.1 = 5000 := rfl
+theorem rangeEndCorrect (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    (rangeEnd.2.expand indexedPrefix).history = build 5000 := rangeEndIndex ▸ (rangeSound52 known).1
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem rangeEndHistory : (rangeEnd.2.expand indexedPrefix).history = NextProfile.proposedTerms0.reverse := by
+  decide +kernel
+theorem rangeEndProfile (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) :
+    PrefixProfile (fun i => NextProfile.packedTable.lookup i) 5000 := by
+  rw [NextProfile.marksEq]
+  exact NextProfile.prefixTrace.profile ((rangeEndCorrect known).symm.trans rangeEndHistory)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem rangeRun30 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) : IsRunStart 30 4365 := by
+  apply sliceRun_sound (window := [235, 40493, 40487, 40483, 40471, 40459, 40433, 40429, 40427, 40423, 40387, 40361, 40357, 40351, 40343, 40289, 40283, 40277, 40253, 40241, 40237, 40231, 40213, 40193, 40189, 40177, 40169, 40163, 40153, 40151, 40129, 126]) (rangeEndCorrect known)
+    (by decide) (by decide) (by decide) (by rfl)
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem rangeRun35 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) : IsRunStart 35 4124 := by
+  apply sliceRun_sound (window := [265, 37991, 37987, 37967, 37963, 37957, 37951, 37907, 37897, 37889, 37879, 37871, 37861, 37853, 37847, 37831, 37813, 37811, 37799, 37783, 37781, 37747, 37717, 37699, 37693, 37691, 37663, 37657, 37649, 37643, 37633, 37619, 37607, 37591, 37589, 37579, 329]) (rangeEndCorrect known)
+    (by decide) (by decide) (by decide) (by rfl)
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem rangeRun37 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) : IsRunStart 37 4164 := by
+  apply sliceRun_sound (window := [667, 38449, 38447, 38431, 38393, 38377, 38371, 38351, 38333, 38329, 38327, 38321, 38317, 38303, 38299, 38287, 38281, 38273, 38261, 38239, 38237, 38231, 38219, 38201, 38197, 38189, 38183, 38177, 38167, 38153, 38149, 38119, 38113, 38083, 38069, 38053, 38047, 38039, 629]) (rangeEndCorrect known)
+    (by decide) (by decide) (by decide) (by rfl)
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem rangeRun42 (known : PrefixProfile (fun i => NextProfile.packedTable.lookup i) 3500) : IsRunStart 42 4500 := by
+  apply sliceRun_sound (window := [177, 41981, 41969, 41959, 41957, 41953, 41947, 41941, 41927, 41911, 41903, 41897, 41893, 41887, 41879, 41863, 41851, 41849, 41843, 41813, 41809, 41801, 41777, 41771, 41761, 41759, 41737, 41729, 41719, 41687, 41681, 41669, 41659, 41651, 41647, 41641, 41627, 41621, 41617, 41611, 41609, 41603, 41597, 134]) (rangeEndCorrect known)
+    (by decide) (by decide) (by decide) (by rfl)
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem OMA.solution : OMA.R_oeis_a381616_R1_H1_R1_H2_R1_H2_R1.H1 := by
+  intro known
+  refine ⟨rangeEndProfile known, ?_⟩
+  intro n hn
+  rcases hn with rfl | rfl | rfl | rfl
+  · exact ⟨4365, by decide, rangeRun30 known⟩
+  · exact ⟨4124, by decide, rangeRun35 known⟩
+  · exact ⟨4164, by decide, rangeRun37 known⟩
+  · exact ⟨4500, by decide, rangeRun42 known⟩

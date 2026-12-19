@@ -342,20 +342,7 @@ theorem Aq10 : ((a 10 : ℤ) : ℚ) = 761 := by
   rw [A10]
   norm_num
 
-theorem Aq11 : ((a 11 : ℤ) : ℚ) = 1290 := by
-  rw [A11]
-  norm_num
-
 theorem rec3 (m : ℕ) : (1 : ℚ) * (OMA.S_oeis_a270131.a (m + 11) : ℚ) + (-1 : ℚ) * (OMA.S_oeis_a270131.a (m + 10) : ℚ) + (-3 : ℚ) * (OMA.S_oeis_a270131.a (m + 9) : ℚ) + (3 : ℚ) * (OMA.S_oeis_a270131.a (m + 8) : ℚ) + (3 : ℚ) * (OMA.S_oeis_a270131.a (m + 7) : ℚ) + (-3 : ℚ) * (OMA.S_oeis_a270131.a (m + 6) : ℚ) + (-1 : ℚ) * (OMA.S_oeis_a270131.a (m + 5) : ℚ) + (1 : ℚ) * (OMA.S_oeis_a270131.a (m + 4) : ℚ) = 0 := by
-  rcases Nat.even_or_odd' m with ⟨k, rfl | rfl⟩
-  · rw [M1 (2 * k + 11) (by omega) (by omega), M0 (2 * k + 10) (by omega) (by omega), M1 (2 * k + 9) (by omega) (by omega), M0 (2 * k + 8) (by omega) (by omega), M1 (2 * k + 7) (by omega) (by omega), M0 (2 * k + 6) (by omega) (by omega), M1 (2 * k + 5) (by omega) (by omega), M0 (2 * k + 4) (by omega) (by omega)]
-    push_cast
-    ring
-  · rw [M0 (2 * k + 1 + 11) (by omega) (by omega), M1 (2 * k + 1 + 10) (by omega) (by omega), M0 (2 * k + 1 + 9) (by omega) (by omega), M1 (2 * k + 1 + 8) (by omega) (by omega), M0 (2 * k + 1 + 7) (by omega) (by omega), M1 (2 * k + 1 + 6) (by omega) (by omega), M0 (2 * k + 1 + 5) (by omega) (by omega), M1 (2 * k + 1 + 4) (by omega) (by omega)]
-    push_cast
-    ring
-
-theorem rec4 (m : ℕ) : (1 : ℚ) * (OMA.S_oeis_a270131.a (m + 11) : ℚ) + (-1 : ℚ) * (OMA.S_oeis_a270131.a (m + 10) : ℚ) + (-3 : ℚ) * (OMA.S_oeis_a270131.a (m + 9) : ℚ) + (3 : ℚ) * (OMA.S_oeis_a270131.a (m + 8) : ℚ) + (3 : ℚ) * (OMA.S_oeis_a270131.a (m + 7) : ℚ) + (-3 : ℚ) * (OMA.S_oeis_a270131.a (m + 6) : ℚ) + (-1 : ℚ) * (OMA.S_oeis_a270131.a (m + 5) : ℚ) + (1 : ℚ) * (OMA.S_oeis_a270131.a (m + 4) : ℚ) = 0 := by
   rcases Nat.even_or_odd' m with ⟨k, rfl | rfl⟩
   · rw [M1 (2 * k + 11) (by omega) (by omega), M0 (2 * k + 10) (by omega) (by omega), M1 (2 * k + 9) (by omega) (by omega), M0 (2 * k + 8) (by omega) (by omega), M1 (2 * k + 7) (by omega) (by omega), M0 (2 * k + 6) (by omega) (by omega), M1 (2 * k + 5) (by omega) (by omega), M0 (2 * k + 4) (by omega) (by omega)]
     push_cast
@@ -421,7 +408,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270131.main := by
     · norm_num [OMA.P270131.Aq0, OMA.P270131.Aq1, OMA.P270131.Aq2, OMA.P270131.Aq3, OMA.P270131.Aq4, OMA.P270131.Aq5, OMA.P270131.Aq6, OMA.P270131.Aq7, OMA.P270131.Aq8, OMA.P270131.Aq9]
     · norm_num [OMA.P270131.Aq0, OMA.P270131.Aq1, OMA.P270131.Aq2, OMA.P270131.Aq3, OMA.P270131.Aq4, OMA.P270131.Aq5, OMA.P270131.Aq6, OMA.P270131.Aq7, OMA.P270131.Aq8, OMA.P270131.Aq9, OMA.P270131.Aq10]
     · rw [show m + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 = m + 11 from rfl]
-      have hr := OMA.P270131.rec4 m
+      have hr := OMA.P270131.rec3 m
       simp only [show 0 ≤ m + 11 from by omega,
         show m + 11 - 0 = m + 11 from rfl,
         show ¬ (m + 11 = 0) from by omega,

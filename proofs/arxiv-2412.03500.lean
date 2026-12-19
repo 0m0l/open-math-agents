@@ -137,10 +137,7 @@ theorem main_proof : type_of% @OMA.S_arxiv_2412_03500.main := by
     intro D E hD hE hDE
     have one : ∀ F : 𝓞 K →ₗ[ℤ] 𝓞 K, IsSigmaTauDerivation σ τ F → F 1 = 0 := by
       intro F hF
-      have h := hF 1 1
-      rw [mul_one, τ.map_one, σ.map_one, mul_one, one_mul] at h
-      have : F 1 + F 1 = F 1 + 0 := by rw [add_zero]; exact h.symm
-      exact add_left_cancel this
+      simpa using (hF 1 1).symm
     have hpow : ∀ n : ℕ, D (ζ ^ n) = E (ζ ^ n) := by
       intro n
       induction n with
@@ -157,12 +154,11 @@ theorem main_proof : type_of% @OMA.S_arxiv_2412_03500.main := by
     refine ⟨LinearMap.mulLeft ℤ β ∘ₗ
       (τ.toIntAlgHom.toLinearMap - σ.toIntAlgHom.toLinearMap), ?_, ?_⟩
     · intro a c
-      simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.sub_apply,
-        AlgHom.toLinearMap_apply, RingHom.toIntAlgHom_apply, LinearMap.mulLeft_apply, map_mul]
+      dsimp
+      simp only [map_mul]
       ring
     · intro a
-      simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.sub_apply,
-        AlgHom.toLinearMap_apply, RingHom.toIntAlgHom_apply, LinearMap.mulLeft_apply]
+      dsimp
       ring
   -- inner iff D ζ = β γ
   have innerIff : ∀ D : 𝓞 K →ₗ[ℤ] 𝓞 K, IsSigmaTauDerivation σ τ D →
@@ -205,18 +201,8 @@ theorem main_proof : type_of% @OMA.S_arxiv_2412_03500.main := by
       (IsInnerSigmaTau σ τ D ↔
         ∀ i, (p : ℤ) ∣ (A.adjugate *ᵥ (fun j => b.repr (D ζ) j)) i) := by
     intro D hD
-    rw [innerIff D hD, ← solveIff]
-    constructor
-    · rintro ⟨β, hβ⟩
-      refine ⟨b.repr β, ?_⟩
-      rw [mulRepr, ← hβ]
-    · rintro ⟨X, hX⟩
-      refine ⟨b.equivFun.symm X, ?_⟩
-      have : (b.repr (b.equivFun.symm X) : Fin (p - 1) → ℤ) = X :=
-        (b.equivFun_apply _).symm.trans (b.equivFun.apply_symm_apply X)
-      apply b.repr.injective
-      apply DFunLike.coe_injective
-      rw [← mulRepr, this, hX]
+    rw [innerIff D hD, ← solveIff, b.equivFun.surjective.exists]
+    simp only [b.equivFun_apply, mulRepr, DFunLike.coe_fn_eq, b.repr.injective.eq_iff, eq_comm]
   refine ⟨hdet, mainIff, ?_, ?_⟩
   · intro D hD hdiv
     rw [mainIff D hD]

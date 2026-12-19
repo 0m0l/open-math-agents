@@ -7,12 +7,12 @@ open scoped ENNReal NNReal Topology
 
 section Combinatorics
 
-private def M (k : ℕ) : ℕ := (2 * k).choose (k - 1)
+def M (k : ℕ) : ℕ := (2 * k).choose (k - 1)
 
-private lemma M_pos {k : ℕ} (hk : 2 ≤ k) : 0 < M k :=
+lemma M_pos {k : ℕ} (hk : 2 ≤ k) : 0 < M k :=
   Nat.choose_pos (by omega)
 
-private lemma M_lt_half_pow {k : ℕ} (hk : 2 ≤ k) : 2 * M k < 2 ^ (2 * k) := by
+lemma q2 {k : ℕ} (hk : 2 ≤ k) : 2 * M k < 2 ^ (2 * k) := by
   have hsym : (2 * k).choose (k + 1) = M k := by
     dsimp [M]
     have h := Nat.choose_symm (by omega : k - 1 ≤ 2 * k)
@@ -30,7 +30,7 @@ private lemma M_lt_half_pow {k : ℕ} (hk : 2 ≤ k) : 2 * M k < 2 ^ (2 * k) := 
   change M k + ((2 * k).choose k + M k) ≤ 2 ^ (2 * k) at hsum
   omega
 
-private lemma pow_le_mul_M {k : ℕ} (hk : 2 ≤ k) :
+lemma q3 {k : ℕ} (hk : 2 ≤ k) :
     2 ^ (2 * k) ≤ (2 * k + 1) * (2 * M k) := by
   have h1 : 2 ^ (2 * k) ≤ (2 * k + 1) * (2 * k).choose k := by
     calc 2 ^ (2 * k) = ∑ j ∈ Finset.range (2 * k + 1), (2 * k).choose j :=
@@ -46,23 +46,23 @@ private lemma pow_le_mul_M {k : ℕ} (hk : 2 ≤ k) :
     nlinarith
   exact le_trans h1 (Nat.mul_le_mul_left _ h2)
 
-private lemma two_le_M {k : ℕ} (hk : 2 ≤ k) : 2 ≤ M k := by
+lemma q4 {k : ℕ} (hk : 2 ≤ k) : 2 ≤ M k := by
   have hpow : 2 * (2 * k + 1) < 2 ^ (2 * k) := by
     induction k, hk using Nat.le_induction with
     | base => norm_num
     | succ k hk ih =>
       rw [show 2 * (k + 1) = 2 * k + 2 by omega, pow_add]
       omega
-  have hmul := pow_le_mul_M hk
+  have hmul := q3 hk
   have hlt : 2 * (2 * k + 1) < (2 * k + 1) * (2 * M k) := lt_of_lt_of_le hpow hmul
   have h2 : 2 < 2 * M k := by nlinarith
   omega
 
-private noncomputable def alpha (k : ℕ) : ℝ :=
+noncomputable def alpha (k : ℕ) : ℝ :=
   Real.log (M k) / (2 * (k : ℝ) * Real.log 2)
 
-private lemma alpha_pos {k : ℕ} (hk : 2 ≤ k) : 0 < alpha k := by
-  have hM2 : (2 : ℝ) ≤ (M k : ℝ) := by exact_mod_cast two_le_M hk
+lemma alpha_pos {k : ℕ} (hk : 2 ≤ k) : 0 < alpha k := by
+  have hM2 : (2 : ℝ) ≤ (M k : ℝ) := by exact_mod_cast q4 hk
   have hlogM : 0 < Real.log (M k) := Real.log_pos (by linarith)
   have hden : 0 < 2 * (k : ℝ) * Real.log 2 := by
     have hk0 : (0 : ℝ) < k := by exact_mod_cast (by omega : 0 < k)
@@ -70,10 +70,10 @@ private lemma alpha_pos {k : ℕ} (hk : 2 ≤ k) : 0 < alpha k := by
     positivity
   exact div_pos hlogM hden
 
-private lemma alpha_lt_one {k : ℕ} (hk : 2 ≤ k) : alpha k < 1 := by
+lemma alpha_lt_one {k : ℕ} (hk : 2 ≤ k) : alpha k < 1 := by
   have hMpos : (0 : ℝ) < M k := by exact_mod_cast M_pos hk
   have hlt : (M k : ℝ) < (2 : ℝ) ^ (2 * k) := by
-    have := M_lt_half_pow hk
+    have := q2 hk
     have h2 : (M k : ℝ) < 2 * (M k : ℝ) := by linarith
     have hpow : (2 * (M k : ℝ)) < (2 : ℝ) ^ (2 * k) := by exact_mod_cast this
     linarith
@@ -87,12 +87,12 @@ private lemma alpha_lt_one {k : ℕ} (hk : 2 ≤ k) : alpha k < 1 := by
     positivity
   exact (div_lt_one hden).mpr hlog
 
-private lemma tendsto_alpha : Tendsto alpha atTop (𝓝 1) := by
+lemma q8 : Tendsto alpha atTop (𝓝 1) := by
   have hlow : ∀ k : ℕ, 2 ≤ k →
       1 - Real.log ((2 * (k : ℝ) + 1) * 2) / (2 * (k : ℝ) * Real.log 2) ≤ alpha k := by
     intro k hk
     have hMpos : (0 : ℝ) < M k := by exact_mod_cast M_pos hk
-    have hpow := pow_le_mul_M hk
+    have hpow := q3 hk
     have hpowR : (2 : ℝ) ^ (2 * k) ≤ (2 * (k : ℝ) + 1) * (2 * (M k : ℝ)) := by
       exact_mod_cast hpow
     have hlog_le : Real.log ((2 : ℝ) ^ (2 * k)) ≤
@@ -147,179 +147,179 @@ end Combinatorics
 
 section BlockCoding
 
-private def evenSubsets (k : ℕ) : Finset (Finset (Fin (2 * k))) :=
+def q9 (k : ℕ) : Finset (Finset (Fin (2 * k))) :=
   (Finset.univ : Finset (Fin (2 * k))).powersetCard (k - 1)
 
-private def oddSubsets (k : ℕ) : Finset (Finset (Fin (2 * k))) :=
+def q10 (k : ℕ) : Finset (Finset (Fin (2 * k))) :=
   (Finset.univ : Finset (Fin (2 * k))).powersetCard (k + 1)
 
-private lemma evenSubsets_card (k : ℕ) : (evenSubsets k).card = M k := by
-  dsimp [evenSubsets, M]
+lemma q11 (k : ℕ) : (q9 k).card = M k := by
+  dsimp [q9, M]
   rw [Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
 
-private lemma oddSubsets_card {k : ℕ} (hk : 2 ≤ k) : (oddSubsets k).card = M k := by
-  dsimp [oddSubsets, M]
+lemma q12 {k : ℕ} (hk : 2 ≤ k) : (q10 k).card = M k := by
+  dsimp [q10, M]
   rw [Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
   have h := Nat.choose_symm (by omega : k - 1 ≤ 2 * k)
   rw [show 2 * k - (k - 1) = k + 1 by omega] at h
   exact h
 
-private noncomputable def blockEquivEven (k : ℕ) : Fin (M k) ≃ evenSubsets k :=
-  (Fintype.equivFinOfCardEq (by simp [evenSubsets_card k])).symm
+noncomputable def q13 (k : ℕ) : Fin (M k) ≃ q9 k :=
+  (Fintype.equivFinOfCardEq (by simp [q11 k])).symm
 
-private noncomputable def blockEquivOdd {k : ℕ} (hk : 2 ≤ k) : Fin (M k) ≃ oddSubsets k :=
-  (Fintype.equivFinOfCardEq (by simp [oddSubsets_card hk])).symm
+noncomputable def q14 {k : ℕ} (hk : 2 ≤ k) : Fin (M k) ≃ q10 k :=
+  (Fintype.equivFinOfCardEq (by simp [q12 hk])).symm
 
-private def cumulBlocks (j : ℕ) : ℕ :=
+def q15 (j : ℕ) : ℕ :=
   ∑ r ∈ Finset.range (j + 1), 10 ^ r
 
-private lemma cumulBlocks_zero : cumulBlocks 0 = 1 := by simp [cumulBlocks]
+lemma cumulBlocks_zero : q15 0 = 1 := by simp [q15]
 
-private lemma cumulBlocks_succ (j : ℕ) :
-    cumulBlocks (j + 1) = cumulBlocks j + 10 ^ (j + 1) := by
-  simp [cumulBlocks, Finset.sum_range_succ]
+lemma q17 (j : ℕ) :
+    q15 (j + 1) = q15 j + 10 ^ (j + 1) := by
+  simp [q15, Finset.sum_range_succ]
 
-private lemma cumulBlocks_strictMono : StrictMono cumulBlocks := by
+lemma q18 : StrictMono q15 := by
   refine strictMono_nat_of_lt_succ fun j => ?_
-  rw [cumulBlocks_succ]
+  rw [q17]
   have : 0 < 10 ^ (j + 1) := by positivity
   omega
 
-private lemma le_cumulBlocks (j : ℕ) : j + 1 ≤ cumulBlocks j := by
+lemma q19 (j : ℕ) : j + 1 ≤ q15 j := by
   induction j with
-  | zero => simp [cumulBlocks]
+  | zero => simp [q15]
   | succ j ih =>
-    rw [cumulBlocks_succ]
+    rw [q17]
     have : 1 ≤ 10 ^ (j + 1) := Nat.one_le_pow _ _ (by norm_num)
     omega
 
-private lemma nine_mul_cumulBlocks_lt (j : ℕ) : 9 * cumulBlocks j < 10 ^ (j + 1) := by
+lemma q20 (j : ℕ) : 9 * q15 j < 10 ^ (j + 1) := by
   induction j with
-  | zero => norm_num [cumulBlocks]
+  | zero => norm_num [q15]
   | succ j ih =>
-    rw [cumulBlocks_succ]
+    rw [q17]
     have hpow : 10 ^ (j + 2) = 10 * 10 ^ (j + 1) := by ring
     omega
 
-private def blockGroupIdx (n : ℕ) : ℕ :=
-  ((Finset.range (n + 1)).filter (fun j => cumulBlocks j ≤ n)).card
+def q21 (n : ℕ) : ℕ :=
+  ((Finset.range (n + 1)).filter (fun j => q15 j ≤ n)).card
 
-private lemma blockGroupIdx_eq_of_mem {n j : ℕ} (hj0 : j = 0 ∧ n < cumulBlocks 0 ∨
-    ∃ j', j = j' + 1 ∧ cumulBlocks j' ≤ n ∧ n < cumulBlocks (j' + 1)) :
-    blockGroupIdx n = j := by
-  have hfilt : (Finset.range (n + 1)).filter (fun r => cumulBlocks r ≤ n) = Finset.range j := by
+lemma q22 {n j : ℕ} (hj0 : j = 0 ∧ n < q15 0 ∨
+    ∃ j', j = j' + 1 ∧ q15 j' ≤ n ∧ n < q15 (j' + 1)) :
+    q21 n = j := by
+  have hfilt : (Finset.range (n + 1)).filter (fun r => q15 r ≤ n) = Finset.range j := by
     ext r
     simp only [Finset.mem_filter, Finset.mem_range]
     rcases hj0 with ⟨rfl, hn0⟩ | ⟨j', rfl, hlo, hhi⟩
     · constructor
       · rintro ⟨_, hle⟩
-        have hle0 := cumulBlocks_strictMono.monotone (Nat.zero_le r) |>.trans hle
+        have hle0 := q18.monotone (Nat.zero_le r) |>.trans hle
         omega
       · intro hr; simp at hr
     · constructor
       · rintro ⟨_, hle⟩
         by_contra hnot
         have hge : j' + 1 ≤ r := by omega
-        have h1 := cumulBlocks_strictMono.monotone hge
+        have h1 := q18.monotone hge
         omega
       · intro hr
         have hle_j : r ≤ j' := by omega
-        have h1 := (cumulBlocks_strictMono.monotone hle_j).trans hlo
-        have h2 := le_cumulBlocks r
+        have h1 := (q18.monotone hle_j).trans hlo
+        have h2 := q19 r
         omega
-  dsimp [blockGroupIdx]
+  dsimp [q21]
   rw [hfilt, Finset.card_range]
 
-private lemma blockGroupIdx_of_range {j n : ℕ}
-    (hlo : cumulBlocks j ≤ n) (hhi : n < cumulBlocks (j + 1)) :
-    blockGroupIdx n = j + 1 :=
-  blockGroupIdx_eq_of_mem (Or.inr ⟨j, rfl, hlo, hhi⟩)
+lemma q23 {j n : ℕ}
+    (hlo : q15 j ≤ n) (hhi : n < q15 (j + 1)) :
+    q21 n = j + 1 :=
+  q22 (Or.inr ⟨j, rfl, hlo, hhi⟩)
 
-private noncomputable def decodeWord (k : ℕ) (hk : 2 ≤ k) (n : ℕ) (c : Fin (M k)) :
+noncomputable def q24 (k : ℕ) (hk : 2 ≤ k) (n : ℕ) (c : Fin (M k)) :
     Fin (2 * k) → Bool :=
-  if blockGroupIdx n % 2 = 0 then
-    fun d => decide (d ∈ (blockEquivEven k c).1)
+  if q21 n % 2 = 0 then
+    fun d => decide (d ∈ (q13 k c).1)
   else
-    fun d => decide (d ∈ (blockEquivOdd hk c).1)
+    fun d => decide (d ∈ (q14 hk c).1)
 
-private lemma decodeWord_injective {k : ℕ} (hk : 2 ≤ k) (n : ℕ) :
-    Function.Injective (decodeWord k hk n) := by
+lemma q25 {k : ℕ} (hk : 2 ≤ k) (n : ℕ) :
+    Function.Injective (q24 k hk n) := by
   intro c₁ c₂ h
-  dsimp [decodeWord] at h
+  dsimp [q24] at h
   split_ifs at h with hpar
-  · apply (blockEquivEven k).injective
+  · apply (q13 k).injective
     apply Subtype.ext
     ext d
     have := congrFun h d
     simpa [decide_eq_decide] using this
-  · apply (blockEquivOdd hk).injective
+  · apply (q14 hk).injective
     apply Subtype.ext
     ext d
     have := congrFun h d
     simpa [decide_eq_decide] using this
 
-private lemma decodeWord_card {k : ℕ} (hk : 2 ≤ k) (n : ℕ) (c : Fin (M k)) :
-    (Finset.univ.filter (fun d => decodeWord k hk n c d = true)).card =
-      if blockGroupIdx n % 2 = 0 then k - 1 else k + 1 := by
-  dsimp [decodeWord]
+lemma q26 {k : ℕ} (hk : 2 ≤ k) (n : ℕ) (c : Fin (M k)) :
+    (Finset.univ.filter (fun d => q24 k hk n c d = true)).card =
+      if q21 n % 2 = 0 then k - 1 else k + 1 := by
+  dsimp [q24]
   split_ifs with hpar
-  · have hmem := (blockEquivEven k c).2
-    dsimp [evenSubsets] at hmem
+  · have hmem := (q13 k c).2
+    dsimp [q9] at hmem
     have hcard := (Finset.mem_powersetCard.mp hmem).2
-    have heq : Finset.univ.filter (fun d => decide (d ∈ (blockEquivEven k c).1) = true) =
-        (blockEquivEven k c).1 := by
+    have heq : Finset.univ.filter (fun d => decide (d ∈ (q13 k c).1) = true) =
+        (q13 k c).1 := by
       ext d
       simp
     rw [heq]
     exact hcard
-  · have hmem := (blockEquivOdd hk c).2
-    dsimp [oddSubsets] at hmem
+  · have hmem := (q14 hk c).2
+    dsimp [q10] at hmem
     have hcard := (Finset.mem_powersetCard.mp hmem).2
-    have heq : Finset.univ.filter (fun d => decide (d ∈ (blockEquivOdd hk c).1) = true) =
-        (blockEquivOdd hk c).1 := by
+    have heq : Finset.univ.filter (fun d => decide (d ∈ (q14 hk c).1) = true) =
+        (q14 hk c).1 := by
       ext d
       simp
     rw [heq]
     exact hcard
 
-private lemma decodeWord_exists_true {k : ℕ} (hk : 2 ≤ k) (n : ℕ) (c : Fin (M k)) :
-    ∃ d : Fin (2 * k), decodeWord k hk n c d = true := by
-  have hc := decodeWord_card hk n c
-  have hpos : 0 < (Finset.univ.filter (fun d => decodeWord k hk n c d = true)).card := by
+lemma q27 {k : ℕ} (hk : 2 ≤ k) (n : ℕ) (c : Fin (M k)) :
+    ∃ d : Fin (2 * k), q24 k hk n c d = true := by
+  have hc := q26 hk n c
+  have hpos : 0 < (Finset.univ.filter (fun d => q24 k hk n c d = true)).card := by
     rw [hc]
     split_ifs <;> omega
   rcases Finset.card_pos.mp hpos with ⟨d, hd⟩
   exact ⟨d, (Finset.mem_filter.mp hd).2⟩
 
-private lemma decodeWord_exists_false {k : ℕ} (hk : 2 ≤ k) (n : ℕ) (c : Fin (M k)) :
-    ∃ d : Fin (2 * k), decodeWord k hk n c d = false := by
-  have hc := decodeWord_card hk n c
-  have hlt : (Finset.univ.filter (fun d => decodeWord k hk n c d = true)).card <
+lemma q28 {k : ℕ} (hk : 2 ≤ k) (n : ℕ) (c : Fin (M k)) :
+    ∃ d : Fin (2 * k), q24 k hk n c d = false := by
+  have hc := q26 hk n c
+  have hlt : (Finset.univ.filter (fun d => q24 k hk n c d = true)).card <
       (Finset.univ : Finset (Fin (2 * k))).card := by
     rw [hc, Finset.card_univ, Fintype.card_fin]
     split_ifs <;> omega
   by_contra hno
   push Not at hno
   have hsub : (Finset.univ : Finset (Fin (2 * k))) ⊆
-      Finset.univ.filter (fun d => decodeWord k hk n c d = true) := by
+      Finset.univ.filter (fun d => q24 k hk n c d = true) := by
     intro d _
     refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-    cases h : decodeWord k hk n c d
+    cases h : q24 k hk n c d
     · exact absurd h (hno d)
     · rfl
   have hle := Finset.card_le_card hsub
   omega
 
-private noncomputable def digitsOf (k : ℕ) (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) (m : ℕ) : Bool :=
-  decodeWord k hk (m / (2 * k)) (ω (m / (2 * k))) ⟨m % (2 * k), Nat.mod_lt m (by omega)⟩
+noncomputable def q29 (k : ℕ) (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) (m : ℕ) : Bool :=
+  q24 k hk (m / (2 * k)) (ω (m / (2 * k))) ⟨m % (2 * k), Nat.mod_lt m (by omega)⟩
 
-private lemma digitsOf_sum_block {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) (n : ℕ) :
-    (∑ d ∈ Finset.range (2 * k), if digitsOf k hk ω (2 * k * n + d) then (1 : ℝ) else 0) =
-      if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ) := by
-  have hsum : (∑ d ∈ Finset.range (2 * k), if digitsOf k hk ω (2 * k * n + d) then (1 : ℝ) else 0) =
-      ((Finset.univ.filter (fun d : Fin (2 * k) => decodeWord k hk n (ω n) d = true)).card : ℝ) := by
+lemma q30 {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) (n : ℕ) :
+    (∑ d ∈ Finset.range (2 * k), if q29 k hk ω (2 * k * n + d) then (1 : ℝ) else 0) =
+      if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ) := by
+  have hsum : (∑ d ∈ Finset.range (2 * k), if q29 k hk ω (2 * k * n + d) then (1 : ℝ) else 0) =
+      ((Finset.univ.filter (fun d : Fin (2 * k) => q24 k hk n (ω n) d = true)).card : ℝ) := by
     rw [← Fin.sum_univ_eq_sum_range (fun d =>
-      if digitsOf k hk ω (2 * k * n + d) then (1 : ℝ) else 0)]
+      if q29 k hk ω (2 * k * n + d) then (1 : ℝ) else 0)]
     rw [Finset.card_filter, Nat.cast_sum]
     refine Finset.sum_congr rfl fun d _ => ?_
     have hdiv : (2 * k * n + d.1) / (2 * k) = n := by
@@ -328,35 +328,35 @@ private lemma digitsOf_sum_block {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k
     have hmod : (2 * k * n + d.1) % (2 * k) = d.1 := by
       rw [Nat.add_comm (2 * k * n) d.1, Nat.mul_comm (2 * k) n,
         Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt d.2]
-    have hbit : digitsOf k hk ω (2 * k * n + d.1) = decodeWord k hk n (ω n) d := by
-      dsimp [digitsOf]
+    have hbit : q29 k hk ω (2 * k * n + d.1) = q24 k hk n (ω n) d := by
+      dsimp [q29]
       have hf : (⟨(2 * k * n + d.1) % (2 * k), Nat.mod_lt _ (by omega)⟩ : Fin (2 * k)) = d :=
         Fin.ext hmod
       simp only [hdiv, hf]
     rw [hbit]
-    cases decodeWord k hk n (ω n) d <;> simp
-  rw [hsum, decodeWord_card hk n (ω n)]
+    cases q24 k hk n (ω n) d <;> simp
+  rw [hsum, q26 hk n (ω n)]
   split_ifs <;> rfl
 
-private lemma digitsOf_sum_prefix {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) (N : ℕ) :
-    (∑ i ∈ Finset.range (2 * k * N), if digitsOf k hk ω i then (1 : ℝ) else 0) =
-      ∑ n ∈ Finset.range N, if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ) := by
+lemma q31 {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) (N : ℕ) :
+    (∑ i ∈ Finset.range (2 * k * N), if q29 k hk ω i then (1 : ℝ) else 0) =
+      ∑ n ∈ Finset.range N, if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ) := by
   induction N with
   | zero => simp
   | succ N ih =>
-    rw [Nat.mul_succ, Finset.sum_range_add, Finset.sum_range_succ, ih, digitsOf_sum_block hk ω N]
+    rw [Nat.mul_succ, Finset.sum_range_add, Finset.sum_range_succ, ih, q30 hk ω N]
 
-private lemma block_weight_bounds {k : ℕ} (hk : 2 ≤ k) (n : ℕ) :
-    ((k - 1 : ℕ) : ℝ) ≤ (if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) ∧
-      (if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) ≤ ((k + 1 : ℕ) : ℝ) := by
+lemma q32 {k : ℕ} (hk : 2 ≤ k) (n : ℕ) :
+    ((k - 1 : ℕ) : ℝ) ≤ (if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) ∧
+      (if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) ≤ ((k + 1 : ℕ) : ℝ) := by
   split_ifs
   · exact ⟨le_rfl, by exact_mod_cast (by omega : k - 1 ≤ k + 1)⟩
   · exact ⟨by exact_mod_cast (by omega : k - 1 ≤ k + 1), le_rfl⟩
 
-private lemma digitsOf_mem_X {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) :
-    binaryValue (digitsOf k hk ω) ∈ nonConvergentDigitSet := by
-  refine ⟨digitsOf k hk ω, rfl, ?_⟩
-  let a := digitsOf k hk ω
+lemma digitsOf_mem_X {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) :
+    binaryValue (q29 k hk ω) ∈ nonConvergentDigitSet := by
+  refine ⟨q29 k hk ω, rfl, ?_⟩
+  let a := q29 k hk ω
   have hfreq_bd : ∀ n : ℕ, 0 ≤ digitFreq a n ∧ digitFreq a n ≤ 1 := by
     intro n
     dsimp [digitFreq]
@@ -378,14 +378,14 @@ private lemma digitsOf_mem_X {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) :
     intro N
     let m := N + 1
     let j := 2 * m - 1
-    let T := cumulBlocks j
+    let T := q15 j
     let L := 10 ^ (j + 1)
     let Ntot := T + L
-    have hNtot : Ntot = cumulBlocks (2 * m) := by
+    have hNtot : Ntot = q15 (2 * m) := by
       dsimp [Ntot, T, L]
-      rw [show 2 * m = j + 1 by omega, cumulBlocks_succ]
+      rw [show 2 * m = j + 1 by omega, q17]
     refine ⟨2 * k * Ntot, ?_, ?_⟩
-    · have hj : j + 1 ≤ T := le_cumulBlocks j
+    · have hj : j + 1 ≤ T := q19 j
       have hm_le : N ≤ T := by dsimp [j, m] at hj; omega
       have hle_tot : N ≤ Ntot := hm_le.trans (Nat.le_add_right T L)
       have hk1 : 1 ≤ 2 * k := by omega
@@ -393,42 +393,42 @@ private lemma digitsOf_mem_X {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) :
         _ = 1 * Ntot := (one_mul _).symm
         _ ≤ (2 * k) * Ntot := Nat.mul_le_mul_right _ hk1
     dsimp [digitFreq]
-    rw [digitsOf_sum_prefix hk ω Ntot]
+    rw [q31 hk ω Ntot]
     have hsplit : ∑ n ∈ Finset.range Ntot,
-        (if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) =
-        (∑ n ∈ Finset.range T, if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) +
+        (if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) =
+        (∑ n ∈ Finset.range T, if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) +
         ∑ n ∈ Finset.Ico T (T + L),
-          if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ) := by
+          if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ) := by
       rw [show Ntot = T + L from rfl, ← Finset.sum_range_add_sum_Ico _ (Nat.le_add_right T L)]
     rw [hsplit]
     have hhead : (∑ n ∈ Finset.range T,
-        if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) ≤
+        if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) ≤
         (T : ℝ) * ((k + 1 : ℕ) : ℝ) := by
       calc _ ≤ ∑ _ ∈ Finset.range T, ((k + 1 : ℕ) : ℝ) :=
-            Finset.sum_le_sum fun n _ => (block_weight_bounds hk n).2
+            Finset.sum_le_sum fun n _ => (q32 hk n).2
         _ = (T : ℝ) * ((k + 1 : ℕ) : ℝ) := by simp; ring
     have htail : (∑ n ∈ Finset.Ico T (T + L),
-        if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) =
+        if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) =
         (L : ℝ) * ((k - 1 : ℕ) : ℝ) := by
       have hterm : ∀ n ∈ Finset.Ico T (T + L),
-          (if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) =
+          (if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) =
             ((k - 1 : ℕ) : ℝ) := by
         intro n hn
         rw [Finset.mem_Ico] at hn
-        have hhi : n < cumulBlocks (j + 1) := by
-          rw [cumulBlocks_succ]; exact hn.2
-        have hm := blockGroupIdx_of_range hn.1 hhi
+        have hhi : n < q15 (j + 1) := by
+          rw [q17]; exact hn.2
+        have hm := q23 hn.1 hhi
         rw [hm, show j + 1 = 2 * m by omega]
         simp
       rw [Finset.sum_congr rfl hterm, Finset.sum_const, Nat.card_Ico,
         Nat.add_sub_cancel_left, nsmul_eq_mul]
     have hnum_le : (∑ n ∈ Finset.range T,
-        if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) +
+        if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) +
         (∑ n ∈ Finset.Ico T (T + L),
-          if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) ≤
+          if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) ≤
         (T : ℝ) * ((k + 1 : ℕ) : ℝ) + (L : ℝ) * ((k - 1 : ℕ) : ℝ) := add_le_add hhead htail.le
     have h9 : (9 : ℝ) * (T : ℝ) ≤ (L : ℝ) := by
-      have := (nine_mul_cumulBlocks_lt j).le
+      have := (q20 j).le
       exact_mod_cast this
     have hkR : (2 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
     have hkm1 : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by
@@ -444,8 +444,8 @@ private lemma digitsOf_mem_X {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) :
     have hcastN : ((2 * k * Ntot : ℕ) : ℝ) = 2 * (k : ℝ) * ((T : ℝ) + (L : ℝ)) := by
       push_cast [Ntot]; ring
     rw [hcastN]
-    calc ((∑ n ∈ Finset.range T, if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) +
-          ∑ n ∈ Finset.Ico T (T + L), if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) *
+    calc ((∑ n ∈ Finset.range T, if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) +
+          ∑ n ∈ Finset.Ico T (T + L), if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) *
           (10 * (k : ℝ))
         ≤ ((T : ℝ) * ((k + 1 : ℕ) : ℝ) + (L : ℝ) * ((k - 1 : ℕ) : ℝ)) * (10 * (k : ℝ)) :=
           mul_le_mul_of_nonneg_right hnum_le (by positivity)
@@ -456,11 +456,11 @@ private lemma digitsOf_mem_X {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) :
     rw [frequently_atTop]
     intro N
     let j := 2 * N
-    let T := cumulBlocks j
+    let T := q15 j
     let L := 10 ^ (j + 1)
     let Ntot := T + L
     refine ⟨2 * k * Ntot, ?_, ?_⟩
-    · have hj : j + 1 ≤ T := le_cumulBlocks j
+    · have hj : j + 1 ≤ T := q19 j
       have hn_le : N ≤ T := by dsimp [j] at hj; omega
       have hle_tot : N ≤ Ntot := hn_le.trans (Nat.le_add_right T L)
       have hk1 : 1 ≤ 2 * k := by omega
@@ -468,30 +468,30 @@ private lemma digitsOf_mem_X {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) :
         _ = 1 * Ntot := (one_mul _).symm
         _ ≤ (2 * k) * Ntot := Nat.mul_le_mul_right _ hk1
     dsimp [digitFreq]
-    rw [digitsOf_sum_prefix hk ω Ntot]
+    rw [q31 hk ω Ntot]
     have hsplit : ∑ n ∈ Finset.range Ntot,
-        (if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) =
-        (∑ n ∈ Finset.range T, if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) +
+        (if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) =
+        (∑ n ∈ Finset.range T, if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) +
         ∑ n ∈ Finset.Ico T (T + L),
-          if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ) := by
+          if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ) := by
       rw [show Ntot = T + L from rfl, ← Finset.sum_range_add_sum_Ico _ (Nat.le_add_right T L)]
     rw [hsplit]
     have hhead : (T : ℝ) * ((k - 1 : ℕ) : ℝ) ≤
         ∑ n ∈ Finset.range T,
-          if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ) := by
+          if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ) := by
       calc (T : ℝ) * ((k - 1 : ℕ) : ℝ) = ∑ _ ∈ Finset.range T, ((k - 1 : ℕ) : ℝ) := by simp
-        _ ≤ _ := Finset.sum_le_sum fun n _ => (block_weight_bounds hk n).1
+        _ ≤ _ := Finset.sum_le_sum fun n _ => (q32 hk n).1
     have htail : (∑ n ∈ Finset.Ico T (T + L),
-        if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) =
+        if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) =
         (L : ℝ) * ((k + 1 : ℕ) : ℝ) := by
       have hterm : ∀ n ∈ Finset.Ico T (T + L),
-          (if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) =
+          (if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) =
             ((k + 1 : ℕ) : ℝ) := by
         intro n hn
         rw [Finset.mem_Ico] at hn
-        have hhi : n < cumulBlocks (j + 1) := by
-          rw [cumulBlocks_succ]; exact hn.2
-        have hm := blockGroupIdx_of_range hn.1 hhi
+        have hhi : n < q15 (j + 1) := by
+          rw [q17]; exact hn.2
+        have hm := q23 hn.1 hhi
         rw [hm]
         have hmod : (j + 1) % 2 ≠ 0 := by omega
         rw [if_neg hmod]
@@ -499,11 +499,11 @@ private lemma digitsOf_mem_X {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) :
         Nat.add_sub_cancel_left, nsmul_eq_mul]
     have hnum_ge : (T : ℝ) * ((k - 1 : ℕ) : ℝ) + (L : ℝ) * ((k + 1 : ℕ) : ℝ) ≤
         (∑ n ∈ Finset.range T,
-          if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) +
+          if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) +
         (∑ n ∈ Finset.Ico T (T + L),
-          if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) := add_le_add hhead htail.ge
+          if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) := add_le_add hhead htail.ge
     have h9 : (9 : ℝ) * (T : ℝ) ≤ (L : ℝ) := by
-      have := (nine_mul_cumulBlocks_lt j).le
+      have := (q20 j).le
       exact_mod_cast this
     have hkR : (2 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
     have hkm1 : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by
@@ -524,14 +524,14 @@ private lemma digitsOf_mem_X {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) :
       _ = (10 * (k : ℝ)) * ((T : ℝ) * ((k - 1 : ℕ) : ℝ) + (L : ℝ) * ((k + 1 : ℕ) : ℝ)) := by
           rw [hkm1, hkp1]
       _ ≤ (10 * (k : ℝ)) * ((∑ n ∈ Finset.range T,
-            if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) +
+            if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) +
           ∑ n ∈ Finset.Ico T (T + L),
-            if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) :=
+            if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) :=
           mul_le_mul_of_nonneg_left hnum_ge (by positivity)
       _ = ((∑ n ∈ Finset.range T,
-            if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) +
+            if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) +
           ∑ n ∈ Finset.Ico T (T + L),
-            if blockGroupIdx n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) * (10 * (k : ℝ)) :=
+            if q21 n % 2 = 0 then ((k - 1 : ℕ) : ℝ) else ((k + 1 : ℕ) : ℝ)) * (10 * (k : ℝ)) :=
           mul_comm _ _
   have hliminf := Filter.liminf_le_of_frequently_le heven hbd_inf
   have hlimsup := Filter.le_limsup_of_frequently_le hodd hbd_sup
@@ -547,15 +547,15 @@ end BlockCoding
 
 section BinaryAnalysis
 
-private noncomputable def evalK (k : ℕ) (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) : ℝ :=
-  binaryValue (digitsOf k hk ω)
+noncomputable def evalK (k : ℕ) (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) : ℝ :=
+  binaryValue (q29 k hk ω)
 
-private lemma summable_half_pow : Summable (fun m : ℕ => (2 : ℝ)⁻¹ ^ (m + 1)) := by
+lemma q35 : Summable (fun m : ℕ => (2 : ℝ)⁻¹ ^ (m + 1)) := by
   have hgeom : Summable (fun m : ℕ => (2 : ℝ)⁻¹ ^ m) :=
     summable_geometric_of_lt_one (by norm_num) (by norm_num)
   exact hgeom.comp_injective (fun a b h => by omega)
 
-private lemma tsum_half_pow : (∑' m : ℕ, (2 : ℝ)⁻¹ ^ (m + 1)) = 1 := by
+lemma q36 : (∑' m : ℕ, (2 : ℝ)⁻¹ ^ (m + 1)) = 1 := by
   have hgeom : (∑' m : ℕ, (2 : ℝ)⁻¹ ^ m) = 2 := by
     rw [tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
     norm_num
@@ -565,23 +565,23 @@ private lemma tsum_half_pow : (∑' m : ℕ, (2 : ℝ)⁻¹ ^ (m + 1)) = 1 := by
   rw [hshift, hgeom]
   norm_num
 
-private lemma tsum_half_pow_shift (N : ℕ) :
+lemma q37 (N : ℕ) :
     (∑' m : ℕ, (2 : ℝ)⁻¹ ^ (N + m + 1)) = (2 : ℝ)⁻¹ ^ N := by
   have h : (fun m : ℕ => (2 : ℝ)⁻¹ ^ (N + m + 1)) =
       fun m => (2 : ℝ)⁻¹ ^ N * (2 : ℝ)⁻¹ ^ (m + 1) := by
     ext m; ring
-  rw [h, tsum_mul_left, tsum_half_pow, mul_one]
+  rw [h, tsum_mul_left, q36, mul_one]
 
-private lemma summable_binaryTerm (a : ℕ → Bool) :
+lemma q38 (a : ℕ → Bool) :
     Summable (fun m : ℕ => if a m then (2 : ℝ)⁻¹ ^ (m + 1) else 0) :=
   Summable.of_nonneg_of_le (fun m => by split_ifs <;> positivity)
-    (fun m => by split_ifs <;> [exact le_rfl; positivity]) summable_half_pow
+    (fun m => by split_ifs <;> [exact le_rfl; positivity]) q35
 
-private lemma continuous_evalK {k : ℕ} (hk : 2 ≤ k) : Continuous (evalK k hk) := by
-  refine continuous_tsum ?_ summable_half_pow ?_
+lemma q39 {k : ℕ} (hk : 2 ≤ k) : Continuous (evalK k hk) := by
+  refine continuous_tsum ?_ q35 ?_
   · intro m
     let f : Fin (M k) → ℝ := fun c =>
-      if decodeWord k hk (m / (2 * k)) c ⟨m % (2 * k), Nat.mod_lt m (by omega)⟩
+      if q24 k hk (m / (2 * k)) c ⟨m % (2 * k), Nat.mod_lt m (by omega)⟩
       then (2 : ℝ)⁻¹ ^ (m + 1) else 0
     have hf : Continuous f := continuous_of_discreteTopology
     exact hf.comp (continuous_apply (m / (2 * k)))
@@ -589,26 +589,26 @@ private lemma continuous_evalK {k : ℕ} (hk : 2 ≤ k) : Continuous (evalK k hk
     rw [Real.norm_of_nonneg (by split_ifs <;> positivity)]
     split_ifs <;> [exact le_rfl; positivity]
 
-private lemma evalK_mem_Icc {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) :
+lemma evalK_mem_Icc {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) :
     evalK k hk ω ∈ Set.Icc (0 : ℝ) 1 := by
   refine ⟨tsum_nonneg fun m => by split_ifs <;> positivity, ?_⟩
   calc evalK k hk ω ≤ ∑' m : ℕ, (2 : ℝ)⁻¹ ^ (m + 1) :=
         Summable.tsum_le_tsum (fun m => by split_ifs <;> [exact le_rfl; positivity])
-          (summable_binaryTerm _) summable_half_pow
-    _ = 1 := tsum_half_pow
+          (q38 _) q35
+    _ = 1 := q36
 
-private noncomputable def prefixNat {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) (n : ℕ) : ℕ :=
-  ∑ i ∈ Finset.range (2 * k * n), if digitsOf k hk ω i then 2 ^ (2 * k * n - 1 - i) else 0
+noncomputable def q41 {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) (n : ℕ) : ℕ :=
+  ∑ i ∈ Finset.range (2 * k * n), if q29 k hk ω i then 2 ^ (2 * k * n - 1 - i) else 0
 
-private noncomputable def tailK {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) (n : ℕ) : ℝ :=
-  ∑' m : ℕ, if digitsOf k hk ω (2 * k * n + m) then (2 : ℝ)⁻¹ ^ (2 * k * n + m + 1) else 0
+noncomputable def q42 {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) (n : ℕ) : ℝ :=
+  ∑' m : ℕ, if q29 k hk ω (2 * k * n + m) then (2 : ℝ)⁻¹ ^ (2 * k * n + m + 1) else 0
 
-private lemma evalK_eq_prefix_add_tail {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) (n : ℕ) :
-    evalK k hk ω = (prefixNat hk ω n : ℝ) * (2 : ℝ)⁻¹ ^ (2 * k * n) + tailK hk ω n := by
-  dsimp [evalK, binaryValue, tailK]
-  rw [← Summable.sum_add_tsum_nat_add (2 * k * n) (summable_binaryTerm (digitsOf k hk ω))]
+lemma q43 {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) (n : ℕ) :
+    evalK k hk ω = (q41 hk ω n : ℝ) * (2 : ℝ)⁻¹ ^ (2 * k * n) + q42 hk ω n := by
+  dsimp [evalK, binaryValue, q42]
+  rw [← Summable.sum_add_tsum_nat_add (2 * k * n) (q38 (q29 k hk ω))]
   congr 1
-  · dsimp [prefixNat]
+  · dsimp [q41]
     rw [Nat.cast_sum, Finset.sum_mul]
     refine Finset.sum_congr rfl fun i hi => ?_
     rw [Finset.mem_range] at hi
@@ -628,47 +628,47 @@ private lemma evalK_eq_prefix_add_tail {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fi
   · refine tsum_congr fun m => ?_
     simp [Nat.add_comm m (2 * k * n)]
 
-private lemma tailK_pos_and_lt {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) (n : ℕ) :
-    0 < tailK hk ω n ∧ tailK hk ω n < (2 : ℝ)⁻¹ ^ (2 * k * n) := by
+lemma q44 {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k)) (n : ℕ) :
+    0 < q42 hk ω n ∧ q42 hk ω n < (2 : ℝ)⁻¹ ^ (2 * k * n) := by
   have hs_tail : Summable (fun m : ℕ =>
-      if digitsOf k hk ω (2 * k * n + m) then (2 : ℝ)⁻¹ ^ (2 * k * n + m + 1) else 0) :=
-    (summable_binaryTerm (digitsOf k hk ω)).comp_injective (fun a b h => by omega)
+      if q29 k hk ω (2 * k * n + m) then (2 : ℝ)⁻¹ ^ (2 * k * n + m + 1) else 0) :=
+    (q38 (q29 k hk ω)).comp_injective (fun a b h => by omega)
   have hs_pow : Summable (fun m : ℕ => (2 : ℝ)⁻¹ ^ (2 * k * n + m + 1)) :=
-    summable_half_pow.comp_injective (fun a b h => by omega)
+    q35.comp_injective (fun a b h => by omega)
   have hbit (d : Fin (2 * k)) :
-      digitsOf k hk ω (2 * k * n + d.1) = decodeWord k hk n (ω n) d := by
+      q29 k hk ω (2 * k * n + d.1) = q24 k hk n (ω n) d := by
     have hdiv : (2 * k * n + d.1) / (2 * k) = n := by
       rw [Nat.add_comm (2 * k * n) d.1, Nat.mul_comm (2 * k) n,
         Nat.add_mul_div_right _ _ (by omega), Nat.div_eq_of_lt d.2, Nat.zero_add]
     have hmod : (2 * k * n + d.1) % (2 * k) = d.1 := by
       rw [Nat.add_comm (2 * k * n) d.1, Nat.mul_comm (2 * k) n,
         Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt d.2]
-    dsimp [digitsOf]
+    dsimp [q29]
     have hf : (⟨(2 * k * n + d.1) % (2 * k), Nat.mod_lt _ (by omega)⟩ : Fin (2 * k)) = d :=
       Fin.ext hmod
     simp only [hdiv, hf]
   constructor
-  · obtain ⟨d₁, hd₁⟩ := decodeWord_exists_true hk n (ω n)
-    have hdig1 : digitsOf k hk ω (2 * k * n + d₁.1) = true := (hbit d₁).trans hd₁
-    have hle : (2 : ℝ)⁻¹ ^ (2 * k * n + d₁.1 + 1) ≤ tailK hk ω n := by
+  · obtain ⟨d₁, hd₁⟩ := q27 hk n (ω n)
+    have hdig1 : q29 k hk ω (2 * k * n + d₁.1) = true := (hbit d₁).trans hd₁
+    have hle : (2 : ℝ)⁻¹ ^ (2 * k * n + d₁.1 + 1) ≤ q42 hk ω n := by
       have hterm := Summable.le_tsum hs_tail d₁.1 (fun m _ => by split_ifs <;> positivity)
-      dsimp [tailK]
+      dsimp [q42]
       simpa [hdig1] using hterm
     exact lt_of_lt_of_le (by positivity) hle
-  · obtain ⟨d₀, hd₀⟩ := decodeWord_exists_false hk n (ω n)
-    have hdig0 : digitsOf k hk ω (2 * k * n + d₀.1) = false := (hbit d₀).trans hd₀
+  · obtain ⟨d₀, hd₀⟩ := q28 hk n (ω n)
+    have hdig0 : q29 k hk ω (2 * k * n + d₀.1) = false := (hbit d₀).trans hd₀
     let rem : ℕ → ℝ := fun m =>
-      if digitsOf k hk ω (2 * k * n + m) then 0 else (2 : ℝ)⁻¹ ^ (2 * k * n + m + 1)
+      if q29 k hk ω (2 * k * n + m) then 0 else (2 : ℝ)⁻¹ ^ (2 * k * n + m + 1)
     have hs_rem : Summable rem :=
       Summable.of_nonneg_of_le (fun m => by dsimp [rem]; split_ifs <;> positivity)
         (fun m => by dsimp [rem]; split_ifs <;> [positivity; exact le_rfl]) hs_pow
     have hadd : (fun m : ℕ =>
-        (if digitsOf k hk ω (2 * k * n + m) then (2 : ℝ)⁻¹ ^ (2 * k * n + m + 1) else 0) + rem m) =
+        (if q29 k hk ω (2 * k * n + m) then (2 : ℝ)⁻¹ ^ (2 * k * n + m + 1) else 0) + rem m) =
         fun m => (2 : ℝ)⁻¹ ^ (2 * k * n + m + 1) := by
       ext m; dsimp [rem]; split_ifs <;> ring
-    have hsum_eq : tailK hk ω n + ∑' m : ℕ, rem m = (2 : ℝ)⁻¹ ^ (2 * k * n) := by
-      dsimp [tailK]
-      rw [← hs_tail.tsum_add hs_rem, hadd, tsum_half_pow_shift]
+    have hsum_eq : q42 hk ω n + ∑' m : ℕ, rem m = (2 : ℝ)⁻¹ ^ (2 * k * n) := by
+      dsimp [q42]
+      rw [← hs_tail.tsum_add hs_rem, hadd, q37]
     have hrem_pos : 0 < ∑' m : ℕ, rem m := by
       have hterm := Summable.le_tsum hs_rem d₀.1 (fun m _ => by dsimp [rem]; split_ifs <;> positivity)
       have h0 : rem d₀.1 = (2 : ℝ)⁻¹ ^ (2 * k * n + d₀.1 + 1) := by simp [rem, hdig0]
@@ -676,23 +676,23 @@ private lemma tailK_pos_and_lt {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k))
       exact lt_of_lt_of_le (by positivity) hterm
     linarith
 
-private lemma dist_evalK_lt_of_prefix_eq {k : ℕ} (hk : 2 ≤ k) {ω ω' : ℕ → Fin (M k)} {n : ℕ}
+lemma q45 {k : ℕ} (hk : 2 ≤ k) {ω ω' : ℕ → Fin (M k)} {n : ℕ}
     (hpref : ∀ i < n, ω' i = ω i) :
     dist (evalK k hk ω') (evalK k hk ω) < (2 : ℝ)⁻¹ ^ (2 * k * n) := by
-  have hp_eq : prefixNat hk ω' n = prefixNat hk ω n := by
-    dsimp [prefixNat]
+  have hp_eq : q41 hk ω' n = q41 hk ω n := by
+    dsimp [q41]
     refine Finset.sum_congr rfl fun i hi => ?_
     rw [Finset.mem_range] at hi
     have hdiv : i / (2 * k) < n := Nat.div_lt_of_lt_mul (by linarith)
-    simp only [digitsOf, hpref (i / (2 * k)) hdiv]
+    simp only [q29, hpref (i / (2 * k)) hdiv]
     rfl
-  rw [Real.dist_eq, evalK_eq_prefix_add_tail hk ω' n, evalK_eq_prefix_add_tail hk ω n, hp_eq]
-  have ⟨h1, h2⟩ := tailK_pos_and_lt hk ω' n
-  have ⟨h3, h4⟩ := tailK_pos_and_lt hk ω n
+  rw [Real.dist_eq, q43 hk ω' n, q43 hk ω n, hp_eq]
+  have ⟨h1, h2⟩ := q44 hk ω' n
+  have ⟨h3, h4⟩ := q44 hk ω n
   rw [abs_sub_lt_iff]
   constructor <;> linarith
 
-private lemma binary_nat_injective {N : ℕ} (b₁ b₂ : ℕ → Bool)
+lemma q46 {N : ℕ} (b₁ b₂ : ℕ → Bool)
     (h : (∑ i ∈ Finset.range N, if b₁ i then 2 ^ (N - 1 - i) else 0) =
       ∑ i ∈ Finset.range N, if b₂ i then 2 ^ (N - 1 - i) else 0) :
     ∀ i < N, b₁ i = b₂ i := by
@@ -759,11 +759,11 @@ private lemma binary_nat_injective {N : ℕ} (b₁ b₂ : ℕ → Bool)
     omega
   · exact absurd (hb1.trans hb2.symm) hi₀_mem.2
 
-private lemma prefixNat_injective {k : ℕ} (hk : 2 ≤ k) {n : ℕ} {ω₁ ω₂ : ℕ → Fin (M k)}
-    (h : prefixNat hk ω₁ n = prefixNat hk ω₂ n) : ∀ i < n, ω₁ i = ω₂ i := by
-  have hdig := binary_nat_injective (digitsOf k hk ω₁) (digitsOf k hk ω₂) h
+lemma q47 {k : ℕ} (hk : 2 ≤ k) {n : ℕ} {ω₁ ω₂ : ℕ → Fin (M k)}
+    (h : q41 hk ω₁ n = q41 hk ω₂ n) : ∀ i < n, ω₁ i = ω₂ i := by
+  have hdig := q46 (q29 k hk ω₁) (q29 k hk ω₂) h
   intro i hi
-  apply decodeWord_injective hk i
+  apply q25 hk i
   ext d
   have hd : 2 * k * i + d.1 < 2 * k * n := by
     have : d.1 < 2 * k := d.2
@@ -775,45 +775,45 @@ private lemma prefixNat_injective {k : ℕ} (hk : 2 ≤ k) {n : ℕ} {ω₁ ω�
   have hmod : (2 * k * i + d.1) % (2 * k) = d.1 := by
     rw [Nat.add_comm (2 * k * i) d.1, Nat.mul_comm (2 * k) i,
       Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt d.2]
-  have hbit : digitsOf k hk ω₁ (2 * k * i + d.1) = decodeWord k hk i (ω₁ i) d := by
-    dsimp [digitsOf]
+  have hbit : q29 k hk ω₁ (2 * k * i + d.1) = q24 k hk i (ω₁ i) d := by
+    dsimp [q29]
     have hf : (⟨(2 * k * i + d.1) % (2 * k), Nat.mod_lt _ (by omega)⟩ : Fin (2 * k)) = d :=
       Fin.ext hmod
     simp only [hdiv, hf]
-  have hbit2 : digitsOf k hk ω₂ (2 * k * i + d.1) = decodeWord k hk i (ω₂ i) d := by
-    dsimp [digitsOf]
+  have hbit2 : q29 k hk ω₂ (2 * k * i + d.1) = q24 k hk i (ω₂ i) d := by
+    dsimp [q29]
     have hf : (⟨(2 * k * i + d.1) % (2 * k), Nat.mod_lt _ (by omega)⟩ : Fin (2 * k)) = d :=
       Fin.ext hmod
     simp only [hdiv, hf]
   rw [← hbit, ← hbit2]
   exact h1
 
-private lemma prefixNat_sub_abs_le_one_of_dist_le {k : ℕ} (hk : 2 ≤ k) {ω ω' : ℕ → Fin (M k)}
+lemma q48 {k : ℕ} (hk : 2 ≤ k) {ω ω' : ℕ → Fin (M k)}
     {n : ℕ} (hd : dist (evalK k hk ω') (evalK k hk ω) < (2 : ℝ)⁻¹ ^ (2 * k * n)) :
-    |(prefixNat hk ω' n : ℤ) - (prefixNat hk ω n : ℤ)| ≤ 1 := by
-  rw [Real.dist_eq, evalK_eq_prefix_add_tail hk ω' n, evalK_eq_prefix_add_tail hk ω n] at hd
-  have ⟨h1, h2⟩ := tailK_pos_and_lt hk ω' n
-  have ⟨h3, h4⟩ := tailK_pos_and_lt hk ω n
+    |(q41 hk ω' n : ℤ) - (q41 hk ω n : ℤ)| ≤ 1 := by
+  rw [Real.dist_eq, q43 hk ω' n, q43 hk ω n] at hd
+  have ⟨h1, h2⟩ := q44 hk ω' n
+  have ⟨h3, h4⟩ := q44 hk ω n
   have hpow_pos : (0 : ℝ) < (2 : ℝ)⁻¹ ^ (2 * k * n) := by positivity
-  have hlt2 : |(prefixNat hk ω' n : ℝ) - (prefixNat hk ω n : ℝ)| < 2 := by
-    have hmul : |(prefixNat hk ω' n : ℝ) - (prefixNat hk ω n : ℝ)| * (2 : ℝ)⁻¹ ^ (2 * k * n) <
+  have hlt2 : |(q41 hk ω' n : ℝ) - (q41 hk ω n : ℝ)| < 2 := by
+    have hmul : |(q41 hk ω' n : ℝ) - (q41 hk ω n : ℝ)| * (2 : ℝ)⁻¹ ^ (2 * k * n) <
         2 * (2 : ℝ)⁻¹ ^ (2 * k * n) := by
       conv_lhs => rw [← abs_of_pos hpow_pos, ← abs_mul]
-      have heq : ((prefixNat hk ω' n : ℝ) - (prefixNat hk ω n : ℝ)) * (2 : ℝ)⁻¹ ^ (2 * k * n) =
-          ((prefixNat hk ω' n : ℝ) * (2 : ℝ)⁻¹ ^ (2 * k * n) + tailK hk ω' n -
-            ((prefixNat hk ω n : ℝ) * (2 : ℝ)⁻¹ ^ (2 * k * n) + tailK hk ω n)) +
-            (tailK hk ω n - tailK hk ω' n) := by ring
+      have heq : ((q41 hk ω' n : ℝ) - (q41 hk ω n : ℝ)) * (2 : ℝ)⁻¹ ^ (2 * k * n) =
+          ((q41 hk ω' n : ℝ) * (2 : ℝ)⁻¹ ^ (2 * k * n) + q42 hk ω' n -
+            ((q41 hk ω n : ℝ) * (2 : ℝ)⁻¹ ^ (2 * k * n) + q42 hk ω n)) +
+            (q42 hk ω n - q42 hk ω' n) := by ring
       rw [heq]
-      have htail_abs : |tailK hk ω n - tailK hk ω' n| < (2 : ℝ)⁻¹ ^ (2 * k * n) := by
+      have htail_abs : |q42 hk ω n - q42 hk ω' n| < (2 : ℝ)⁻¹ ^ (2 * k * n) := by
         rw [abs_sub_lt_iff]
         constructor <;> linarith
-      calc _ ≤ |((prefixNat hk ω' n : ℝ) * (2 : ℝ)⁻¹ ^ (2 * k * n) + tailK hk ω' n -
-              ((prefixNat hk ω n : ℝ) * (2 : ℝ)⁻¹ ^ (2 * k * n) + tailK hk ω n))| +
-            |tailK hk ω n - tailK hk ω' n| := abs_add_le _ _
+      calc _ ≤ |((q41 hk ω' n : ℝ) * (2 : ℝ)⁻¹ ^ (2 * k * n) + q42 hk ω' n -
+              ((q41 hk ω n : ℝ) * (2 : ℝ)⁻¹ ^ (2 * k * n) + q42 hk ω n))| +
+            |q42 hk ω n - q42 hk ω' n| := abs_add_le _ _
         _ < (2 : ℝ)⁻¹ ^ (2 * k * n) + (2 : ℝ)⁻¹ ^ (2 * k * n) := add_lt_add hd htail_abs
         _ = 2 * (2 : ℝ)⁻¹ ^ (2 * k * n) := by ring
     exact lt_of_mul_lt_mul_right hmul hpow_pos.le
-  have hlt2Z : |(prefixNat hk ω' n : ℤ) - (prefixNat hk ω n : ℤ)| < 2 := by
+  have hlt2Z : |(q41 hk ω' n : ℤ) - (q41 hk ω n : ℤ)| < 2 := by
     exact_mod_cast hlt2
   omega
 
@@ -821,58 +821,58 @@ end BinaryAnalysis
 
 section MeasureAndRegularity
 
-private noncomputable def coordMeas (k : ℕ) : Measure (Fin (M k)) :=
+noncomputable def q49 (k : ℕ) : Measure (Fin (M k)) :=
   ((M k : ℝ≥0∞)⁻¹) • Measure.count
 
-private lemma isProbabilityMeasure_coordMeas {k : ℕ} (hk : 2 ≤ k) :
-    IsProbabilityMeasure (coordMeas k) := by
+lemma q50 {k : ℕ} (hk : 2 ≤ k) :
+    IsProbabilityMeasure (q49 k) := by
   refine ⟨?_⟩
-  dsimp [coordMeas]
+  dsimp [q49]
   rw [Measure.count_univ, ENat.card_eq_coe_natCard, Nat.card_fin]
   have hne0 : (M k : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr (M_pos hk).ne'
   have hnetop : (M k : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
   exact ENNReal.inv_mul_cancel hne0 hnetop
 
-private noncomputable def nu (k : ℕ) (hk : 2 ≤ k) : Measure (ℕ → Fin (M k)) :=
-  let _ : IsProbabilityMeasure (coordMeas k) := isProbabilityMeasure_coordMeas hk
-  Measure.infinitePi (fun _ => coordMeas k)
+noncomputable def nu (k : ℕ) (hk : 2 ≤ k) : Measure (ℕ → Fin (M k)) :=
+  let _ : IsProbabilityMeasure (q49 k) := q50 hk
+  Measure.infinitePi (fun _ => q49 k)
 
-private lemma isProbabilityMeasure_nu {k : ℕ} (hk : 2 ≤ k) :
+lemma q52 {k : ℕ} (hk : 2 ≤ k) :
     IsProbabilityMeasure (nu k hk) := by
-  let _ : IsProbabilityMeasure (coordMeas k) := isProbabilityMeasure_coordMeas hk
+  let _ : IsProbabilityMeasure (q49 k) := q50 hk
   dsimp [nu]
   infer_instance
 
-private noncomputable def mu (k : ℕ) (hk : 2 ≤ k) : Measure ℝ :=
+noncomputable def mu (k : ℕ) (hk : 2 ≤ k) : Measure ℝ :=
   (nu k hk).map (evalK k hk)
 
-private lemma isProbabilityMeasure_mu {k : ℕ} (hk : 2 ≤ k) :
+lemma isProbabilityMeasure_mu {k : ℕ} (hk : 2 ≤ k) :
     IsProbabilityMeasure (mu k hk) := by
-  let _ : IsProbabilityMeasure (nu k hk) := isProbabilityMeasure_nu hk
-  exact Measure.isProbabilityMeasure_map (continuous_evalK hk).measurable.aemeasurable
+  let _ : IsProbabilityMeasure (nu k hk) := q52 hk
+  exact Measure.isProbabilityMeasure_map (q39 hk).measurable.aemeasurable
 
-private def cyl (k : ℕ) (n : ℕ) (p : Fin n → Fin (M k)) : Set (ℕ → Fin (M k)) :=
+def cyl (k : ℕ) (n : ℕ) (p : Fin n → Fin (M k)) : Set (ℕ → Fin (M k)) :=
   (Finset.range n : Set ℕ).pi fun i =>
     if hi : i < n then {p ⟨i, hi⟩} else Set.univ
 
-private lemma nu_cyl {k : ℕ} (hk : 2 ≤ k) (n : ℕ) (p : Fin n → Fin (M k)) :
+lemma q56 {k : ℕ} (hk : 2 ≤ k) (n : ℕ) (p : Fin n → Fin (M k)) :
     nu k hk (cyl k n p) = (M k : ℝ≥0∞)⁻¹ ^ n := by
-  let _ : IsProbabilityMeasure (coordMeas k) := isProbabilityMeasure_coordMeas hk
+  let _ : IsProbabilityMeasure (q49 k) := q50 hk
   dsimp [nu, cyl]
   rw [Measure.infinitePi_pi _ (fun i _ => by
     split_ifs
     · exact measurableSet_singleton _
     · exact MeasurableSet.univ)]
   have hterm : ∀ i ∈ Finset.range n,
-      coordMeas k (if hi : i < n then {p ⟨i, hi⟩} else Set.univ) = (M k : ℝ≥0∞)⁻¹ := by
+      q49 k (if hi : i < n then {p ⟨i, hi⟩} else Set.univ) = (M k : ℝ≥0∞)⁻¹ := by
     intro i hi
     rw [Finset.mem_range] at hi
     rw [dif_pos hi]
-    dsimp [coordMeas]
+    dsimp [q49]
     rw [Measure.count_singleton, mul_one]
   rw [Finset.prod_congr rfl hterm, Finset.prod_const, Finset.card_range]
 
-private lemma rpow_alpha_half_pow {k : ℕ} (hk : 2 ≤ k) (n : ℕ) :
+lemma q57 {k : ℕ} (hk : 2 ≤ k) (n : ℕ) :
     ((2 : ℝ)⁻¹ ^ (2 * k * n)) ^ alpha k = (M k : ℝ)⁻¹ ^ n := by
   have hMpos : (0 : ℝ) < M k := by exact_mod_cast M_pos hk
   have hlog2 : Real.log 2 ≠ 0 := (Real.log_pos (by norm_num)).ne'
@@ -887,13 +887,13 @@ private lemma rpow_alpha_half_pow {k : ℕ} (hk : 2 ≤ k) (n : ℕ) :
   rw [hexp, show (n : ℝ) * (-Real.log (M k)) = Real.log (M k : ℝ)⁻¹ * (n : ℝ) by
       rw [Real.log_inv]; ring, ← Real.rpow_def_of_pos (inv_pos.mpr hMpos), Real.rpow_natCast]
 
-private lemma rpow_alpha_two_pow {k : ℕ} (hk : 2 ≤ k) :
+lemma q58 {k : ℕ} (hk : 2 ≤ k) :
     ((2 : ℝ) ^ (2 * k)) ^ alpha k = (M k : ℝ) := by
-  have h := rpow_alpha_half_pow hk 1
+  have h := q57 hk 1
   rw [pow_one, mul_one, inv_pow, Real.inv_rpow (by positivity), inv_inj] at h
   exact h
 
-private lemma mu_ball_lower {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k))
+lemma mu_ball_lower {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k))
     {r : ℝ} (hr : r ∈ Set.Ioc (0 : ℝ) 1) :
     ENNReal.ofReal ((M k : ℝ)⁻¹ * r ^ alpha k) ≤ mu k hk (Metric.ball (evalK k hk ω) r) := by
   have hpow_tend : Tendsto (fun n : ℕ => (2 : ℝ)⁻¹ ^ (2 * k * n)) atTop (𝓝 0) := by
@@ -925,7 +925,7 @@ private lemma mu_ball_lower {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k))
       dsimp only at hmem
       rw [dif_pos hi, Set.mem_singleton_iff] at hmem
       exact hmem
-    exact (dist_evalK_lt_of_prefix_eq hk hpref).trans hn_lt
+    exact (q45 hk hpref).trans hn_lt
   have hmeas_ball : MeasurableSet (Metric.ball (evalK k hk ω) r) :=
     Metric.isOpen_ball.measurableSet
   calc ENNReal.ofReal ((M k : ℝ)⁻¹ * r ^ alpha k)
@@ -941,20 +941,20 @@ private lemma mu_ball_lower {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k))
                 calc 2 * k + 2 * k * (n - 1) = 2 * k * (1 + (n - 1)) := by ring
                   _ = 2 * k * n := by rw [Nat.add_sub_cancel' hn_pos]
         have hal := Real.rpow_le_rpow (mul_nonneg (by positivity) hr.1.le) hstep (alpha_pos hk).le
-        rw [Real.mul_rpow (by positivity) hr.1.le, rpow_alpha_half_pow hk n] at hal
+        rw [Real.mul_rpow (by positivity) hr.1.le, q57 hk n] at hal
         have hal1 : ((2 : ℝ)⁻¹ ^ (2 * k)) ^ alpha k = (M k : ℝ)⁻¹ := by
-          simpa using rpow_alpha_half_pow hk 1
+          simpa using q57 hk 1
         rwa [hal1] at hal
     _ = (M k : ℝ≥0∞)⁻¹ ^ n := by
         rw [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos (by exact_mod_cast M_pos hk),
           ENNReal.ofReal_natCast]
-    _ = nu k hk (cyl k n p) := (nu_cyl hk n p).symm
+    _ = nu k hk (cyl k n p) := (q56 hk n p).symm
     _ ≤ nu k hk (evalK k hk ⁻¹' Metric.ball (evalK k hk ω) r) := measure_mono hsub
     _ = mu k hk (Metric.ball (evalK k hk ω) r) := by
         dsimp [mu]
-        rw [Measure.map_apply (continuous_evalK hk).measurable hmeas_ball]
+        rw [Measure.map_apply (q39 hk).measurable hmeas_ball]
 
-private lemma mu_ball_upper {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k))
+lemma mu_ball_upper {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k))
     {r : ℝ} (hr : r ∈ Set.Ioc (0 : ℝ) 1) :
     mu k hk (Metric.ball (evalK k hk ω) r) ≤ ENNReal.ofReal (3 * (M k : ℝ) * r ^ alpha k) := by
   have : IsProbabilityMeasure (mu k hk) := isProbabilityMeasure_mu hk
@@ -963,7 +963,7 @@ private lemma mu_ball_upper {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k))
       have hal : ((2 : ℝ)⁻¹ ^ (2 * k)) ^ alpha k ≤ r ^ alpha k :=
         Real.rpow_le_rpow (by positivity) hr_big.le (alpha_pos hk).le
       have hal1 : ((2 : ℝ)⁻¹ ^ (2 * k)) ^ alpha k = (M k : ℝ)⁻¹ := by
-        simpa using rpow_alpha_half_pow hk 1
+        simpa using q57 hk 1
       rw [hal1] at hal
       have hMpos : (0 : ℝ) < M k := by exact_mod_cast M_pos hk
       calc (1 : ℝ) = (M k : ℝ) * (M k : ℝ)⁻¹ := (mul_inv_cancel₀ hMpos.ne').symm
@@ -997,16 +997,16 @@ private lemma mu_ball_upper {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k))
       linarith
     have hsucc_lt : (2 : ℝ)⁻¹ ^ (2 * k * (n + 1)) < r := by
       rw [show n + 1 = m by omega]; exact hm_lt
-    let P := prefixNat hk ω n
+    let P := q41 hk ω n
     let idxSet : Finset ℕ := (Finset.Icc (P - 1) (P + 1))
     have hcard_idx : idxSet.card ≤ 3 := by
       calc idxSet.card = (P + 1) + 1 - (P - 1) := Nat.card_Icc (P - 1) (P + 1)
         _ ≤ 3 := by omega
     let f : (Fin n → Fin (M k)) → ℕ := fun p =>
-      prefixNat hk (fun i => if hi : i < n then p ⟨i, hi⟩ else ⟨0, M_pos hk⟩) n
+      q41 hk (fun i => if hi : i < n then p ⟨i, hi⟩ else ⟨0, M_pos hk⟩) n
     have hf_inj : Function.Injective f := by
       intro p₁ p₂ heq
-      have hagree := prefixNat_injective hk heq
+      have hagree := q47 hk heq
       ext i
       have hi := hagree i.1 i.2
       rw [dif_pos i.2, dif_pos i.2] at hi
@@ -1024,14 +1024,14 @@ private lemma mu_ball_upper {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k))
       rw [Set.mem_preimage, Metric.mem_ball] at hω'
       have hdist_lt : dist (evalK k hk ω') (evalK k hk ω) < (2 : ℝ)⁻¹ ^ (2 * k * n) :=
         lt_of_lt_of_le hω' hr_le
-      have habs := abs_le.mp (prefixNat_sub_abs_le_one_of_dist_le hk hdist_lt)
+      have habs := abs_le.mp (q48 hk hdist_lt)
       let p' : Fin n → Fin (M k) := fun i => ω' i.1
-      have hp'_eq : f p' = prefixNat hk ω' n := by
-        dsimp [f, prefixNat]
+      have hp'_eq : f p' = q41 hk ω' n := by
+        dsimp [f, q41]
         refine Finset.sum_congr rfl fun i hi => ?_
         rw [Finset.mem_range] at hi
         have hdiv : i / (2 * k) < n := Nat.div_lt_of_lt_mul (by linarith)
-        simp only [digitsOf, p', dif_pos hdiv]
+        simp only [q29, p', dif_pos hdiv]
         rfl
       have hp'_mem : p' ∈ S := by
         refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
@@ -1046,11 +1046,11 @@ private lemma mu_ball_upper {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k))
       Metric.isOpen_ball.measurableSet
     calc mu k hk (Metric.ball (evalK k hk ω) r)
         = nu k hk (evalK k hk ⁻¹' Metric.ball (evalK k hk ω) r) := by
-          dsimp [mu]; rw [Measure.map_apply (continuous_evalK hk).measurable hmeas_ball]
+          dsimp [mu]; rw [Measure.map_apply (q39 hk).measurable hmeas_ball]
       _ ≤ nu k hk (⋃ p ∈ S, cyl k n p) := measure_mono hcover
       _ ≤ ∑ p ∈ S, nu k hk (cyl k n p) := measure_biUnion_finset_le S (cyl k n)
       _ = (S.card : ℝ≥0∞) * (M k : ℝ≥0∞)⁻¹ ^ n := by
-          simp_rw [nu_cyl hk n, Finset.sum_const, nsmul_eq_mul]
+          simp_rw [q56 hk n, Finset.sum_const, nsmul_eq_mul]
       _ ≤ 3 * (M k : ℝ≥0∞)⁻¹ ^ n := by
           gcongr
           exact_mod_cast hcard_S
@@ -1069,24 +1069,24 @@ private lemma mu_ball_upper {k : ℕ} (hk : 2 ≤ k) (ω : ℕ → Fin (M k))
                   rw [hne, one_mul]
               _ < (2 : ℝ) ^ (2 * k) * r := mul_lt_mul_of_pos_left hsucc_lt (by positivity)
           have hal := Real.rpow_le_rpow (by positivity) hstep.le (alpha_pos hk).le
-          rw [rpow_alpha_half_pow hk n, Real.mul_rpow (by positivity) hr.1.le,
-            rpow_alpha_two_pow hk] at hal
+          rw [q57 hk n, Real.mul_rpow (by positivity) hr.1.le,
+            q58 hk] at hal
           linarith
 
-private lemma mu_range_eq_one {k : ℕ} (hk : 2 ≤ k) :
+lemma mu_range_eq_one {k : ℕ} (hk : 2 ≤ k) :
     mu k hk (Set.range (evalK k hk)) = 1 := by
-  let _ : IsProbabilityMeasure (nu k hk) := isProbabilityMeasure_nu hk
+  let _ : IsProbabilityMeasure (nu k hk) := q52 hk
   have hcomp : IsCompact (Set.range (evalK k hk)) :=
-    isCompact_range (continuous_evalK hk)
+    isCompact_range (q39 hk)
   dsimp [mu]
-  rw [Measure.map_apply (continuous_evalK hk).measurable hcomp.measurableSet,
+  rw [Measure.map_apply (q39 hk).measurable hcomp.measurableSet,
     Set.preimage_range, measure_univ]
 
-private lemma support_mu_eq_range {k : ℕ} (hk : 2 ≤ k) :
+lemma support_mu_eq_range {k : ℕ} (hk : 2 ≤ k) :
     (mu k hk).support = Set.range (evalK k hk) := by
   apply Set.Subset.antisymm
   · have hclosed : IsClosed (Set.range (evalK k hk)) :=
-      (isCompact_range (continuous_evalK hk)).isClosed
+      (isCompact_range (q39 hk)).isClosed
     refine Measure.support_subset_of_isClosed hclosed ?_
     rw [mem_ae_iff]
     let _ : IsProbabilityMeasure (mu k hk) := isProbabilityMeasure_mu hk
@@ -1104,7 +1104,7 @@ private lemma support_mu_eq_range {k : ℕ} (hk : 2 ≤ k) :
       exact mul_pos (inv_pos.mpr hMpos) (Real.rpow_pos_of_pos hr'.1 _)
     exact lt_of_lt_of_le hpos (hlow.trans (measure_mono (Metric.ball_subset_ball (min_le_left _ _))))
 
-private lemma mu_singleton_zero {k : ℕ} (hk : 2 ≤ k) (x : ℝ) : mu k hk {x} = 0 := by
+lemma q63 {k : ℕ} (hk : 2 ≤ k) (x : ℝ) : mu k hk {x} = 0 := by
   by_cases hx : x ∈ (mu k hk).support
   · rw [support_mu_eq_range hk] at hx
     rcases hx with ⟨ω, rfl⟩
@@ -1137,7 +1137,7 @@ end MeasureAndRegularity
 
 section MainProof
 
-private lemma mu_le_hausdorff {k : ℕ} (hk : 2 ≤ k) :
+lemma q64 {k : ℕ} (hk : 2 ≤ k) :
     ((ENNReal.ofReal (3 * (M k : ℝ)))⁻¹ • mu k hk) ≤ μH[alpha k] := by
   let C : ℝ := 3 * (M k : ℝ)
   have hCpos : 0 < C := by
@@ -1164,7 +1164,7 @@ private lemma mu_le_hausdorff {k : ℕ} (hk : 2 ≤ k) :
         rw [Set.mem_singleton_iff, ← edist_eq_zero, ← nonpos_iff_eq_zero, ← hdiam0]
         exact Metric.edist_le_ediam_of_mem hy hxs
       calc mu k hk s ≤ mu k hk {evalK k hk ω} := measure_mono hsub
-        _ = 0 := mu_singleton_zero hk _
+        _ = 0 := q63 hk _
         _ ≤ _ := by simp
     · have hdiam_pos : 0 < Metric.ediam s := pos_iff_ne_zero.mpr hdiam0
       have hdiam_le_half : (Metric.ediam s).toReal ≤ 1 / 2 := by
@@ -1211,17 +1211,17 @@ private lemma mu_le_hausdorff {k : ℕ} (hk : 2 ≤ k) :
     rw [support_mu_eq_range hk] at hsub
     let _ : IsProbabilityMeasure (mu k hk) := isProbabilityMeasure_mu hk
     have h0 : mu k hk (Set.range (evalK k hk))ᶜ = 0 := by
-      rw [measure_compl (isCompact_range (continuous_evalK hk)).isClosed.measurableSet
+      rw [measure_compl (isCompact_range (q39 hk)).isClosed.measurableSet
         (measure_ne_top _ _), mu_range_eq_one hk, measure_univ, tsub_self]
     calc mu k hk s ≤ mu k hk (Set.range (evalK k hk))ᶜ := measure_mono hsub
       _ = 0 := h0
       _ ≤ _ := by simp
 
-private lemma dimH_nonConvergentDigitSet_eq_one : dimH nonConvergentDigitSet = 1 := by
+lemma dimH_nonConvergentDigitSet_eq_one : dimH nonConvergentDigitSet = 1 := by
   refine le_antisymm ((dimH_mono (subset_univ _)).trans_eq Real.dimH_univ) ?_
   have hge_alpha : ∀ k : ℕ, 2 ≤ k → ENNReal.ofReal (alpha k) ≤ dimH nonConvergentDigitSet := by
     intro k hk
-    have hle := mu_le_hausdorff hk
+    have hle := q64 hk
     have hsub : Set.range (evalK k hk) ⊆ nonConvergentDigitSet := by
       rintro _ ⟨ω, rfl⟩
       exact digitsOf_mem_X hk ω
@@ -1240,7 +1240,7 @@ private lemma dimH_nonConvergentDigitSet_eq_one : dimH nonConvergentDigitSet = 1
     change ENNReal.ofReal (alpha k) ≤ dimH nonConvergentDigitSet at hdim
     exact hdim
   have htend : Tendsto (fun k : ℕ => ENNReal.ofReal (alpha k)) atTop (𝓝 1) := by
-    have h1 := (ENNReal.continuous_ofReal.tendsto 1).comp tendsto_alpha
+    have h1 := (ENNReal.continuous_ofReal.tendsto 1).comp q8
     simpa only [Function.comp_def, ENNReal.ofReal_one] using h1
   exact le_of_tendsto htend (eventually_atTop.2 ⟨2, fun k hk => hge_alpha k hk⟩)
 

@@ -1,0 +1,23 @@
+{
+  "id": "square-lattice-saw-connective-constant",
+  "title": "Connective constant of self-avoiding walks on the square lattice",
+  "statement": "Let $c_n$ be the number of $n$-step self-avoiding walks on $\\mathbb Z^2$ starting at the origin (nearest-neighbour walks visiting no vertex twice). By submultiplicativity $c_{m+n}\\le c_mc_n$ the limit\n$$\\mu_2=\\lim_{n\\to\\infty}c_n^{1/n}=\\inf_n c_n^{1/n}$$\nexists. It is the growth constant of a linear polymer in a good solvent in two dimensions; its inverse is the critical fugacity of the self-avoiding walk generating function. Duminil-Copin and Smirnov proved $\\mu=\\sqrt{2+\\sqrt2}$ for the honeycomb lattice, but no closed form is known or conjectured for the square lattice.\n\n**Question.** Determine $\\mu_2$. The checkable form is a rigorous enclosure with rational endpoints; progress means a lower end above $2.6275696$ or an upper end below $2.6586513$.",
+  "why_open": "Numerical value (not a bound): $\\mu_2=2.63815853032790(3)$ (Jacobsen, Scullard and Guttmann 2016). Upper bounds: Pönitz and Tittmann (Electron. J. Combin. 7, 2000) $2.679192495$ by counting walks without short loops with a finite automaton; Couronné (arXiv 2211.16146; J. Stat. Phys. 2025) $2.662343$ (loops up to length 26); Tomar (Hexagon preprint 2611.00474v2, November 2026, unrefereed) $\\mu_2\\le105432502045487/39656386815908\\lt2.6586513$ from a bridge-counting automaton, checked in exact integer arithmetic and reportedly in Lean. Lower bounds: Jensen (arXiv cond-mat/0409381, 2004) $2.625622$ by Kesten's irreducible-bridge method; Numaro (2026, certificate archive on Zenodo, accepted without an asterisk in Tao's optimization-constants repository) extended the same method to span 17 and certified $\\mu_2\\ge2.6273856$; a candidate span-18 bound $8388608/3192535\\approx2.6275696$ (R. Pinho, November 2026) is listed there as unrefereed. Physics Commons issue 97 proposes the target $\\mu_2\\lt2.65$. The rigorous interval is still about $0.031$ wide, against numerical agreement to 13 digits. The site lists the cubic-lattice connective constant; this is the square-lattice one, with different best bounds and methods.",
+  "references": [
+    "https://github.com/teorth/optimizationproblems/blob/main/constants/38a.md",
+    "https://hexagonmath.org/2611.00474v2",
+    "https://doi.org/10.5281/zenodo.21546041",
+    "https://arxiv.org/abs/2211.16146",
+    "https://arxiv.org/abs/cond-mat/0409381",
+    "https://arxiv.org/abs/1607.02984"
+  ],
+  "fields": [
+    "Statistical Mechanics",
+    "Soft Matter & Biophysics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals. Upper end: a finite automaton (walks avoiding loops, or bridges) whose transfer-matrix spectral radius is bounded above exactly (e.g. by a rational Collatz-Wielandt vector); lower end: e.g. bridge counts with Kesten's inequality, with the root bounded exactly. Embedded counts must be re-derived or checked by the script within 10 minutes. Progress: a above 2.6275696 or b below 2.6586513.",
+  "quantity": "$\\mu_2=\\lim c_n^{1/n}$ for nearest-neighbour self-avoiding walks on $\\mathbb Z^2$; dimensionless. Output a closed interval with rational endpoints that provably contains $\\mu_2$; one-sided claims may use $2.6273856$ below (Numaro 2026 certificate) or $2.662343$ above (Couronné, J. Stat. Phys. 2025).",
+  "proposer": "GuillaumeBAUD-coder"
+}

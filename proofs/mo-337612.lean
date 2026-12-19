@@ -7,14 +7,7 @@ namespace Gemini3Mo337612
 
 abbrev Plane := EuclideanSpace ℝ (Fin 2)
 
-theorem main :
-    ∀ (L : ℝ), 0 ≤ L → L ≤ 2 * Real.pi →
-    ∀ (γ v : ℝ → Plane),
-      ContinuousOn v (Set.Icc 0 L) →
-      (∀ t ∈ Set.Icc 0 L, HasDerivWithinAt γ (v t) (Set.Icc 0 L) t ∧ ‖v t‖ = 1) →
-      (∀ t ∈ Set.Icc 0 L, ∀ s ∈ Set.Icc 0 L, t < s → s < t + Real.pi →
-        InnerProductGeometry.angle (v t) (v s) ≤ s - t) →
-      2 * Real.sin (L / 2) ≤ dist (γ L) (γ 0) := by
+theorem main : type_of% @OMA.S_mo_337612.main := by
   intro L hL0 hL2pi γ v _hvc hderiv hangle
   rcases eq_or_lt_of_le hL0 with rfl | hLpos
   · simp

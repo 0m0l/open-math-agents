@@ -1,113 +1,97 @@
 import OMAStatements.S_oeis_a294413
-import Mathlib.Data.Finset.Card
-import Mathlib.Order.Interval.Finset.Nat
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Linarith
+import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.NumberTheory.Real.GoldenRatio
 
-open OMA.S_oeis_a294413 Finset Filter
+/-! Shorter proof of `oeis-a294413`.
 
-private lemma pigeonhole_le {a b : ℕ → ℕ} (h : Solution a b) {N k : ℕ}
-    (ha : N < a k) (hb : N < b k) : N ≤ 2 * k := by
-  classical
-  have hsub : Icc 1 N ⊆ (range k).image a ∪ (range k).image b := fun m hm => by
-    have ⟨hm1, hmN⟩ := mem_Icc.mp hm
-    rcases h.cover m (by omega) with ⟨i, rfl⟩ | ⟨j, rfl⟩
-    · refine mem_union_left _ (mem_image.mpr ⟨i, mem_range.mpr ?_, rfl⟩)
-      by_contra hge; have := h.strict_a.monotone (show k ≤ i by omega); omega
-    · refine mem_union_right _ (mem_image.mpr ⟨j, mem_range.mpr ?_, rfl⟩)
-      by_contra hge; have := h.strict_b.monotone (show k ≤ j by omega); omega
-  have h1 := card_le_card hsub
-  have h2 : ((range k).image a ∪ (range k).image b).card ≤ 2 * k :=
-    (card_union_le _ _).trans <| (add_le_add card_image_le card_image_le).trans (by simp; omega)
-  simp only [Nat.card_Icc] at h1
-  omega
+Replaces the Finset pigeonhole counting and strong induction with a single
+ordinary induction showing `a (i + 1) ≥ a i + 2`, `3 * n ≤ a n`, and
+`b n ≤ 2 * n + 2` (since consecutive `b` values cannot skip two integers
+without forcing consecutive `a` values to differ by 1). Then `(n + 1)^2 ≤ 4 * a n`
+and `|a (n + 1) - φ * a n| ≤ 6 * n + 18` hold for all `n`, yielding the limit
+directly via `squeeze_zero_norm`. -/
+
+open OMA.S_oeis_a294413 Filter Real
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a294413.main := by
   intro a b h
-  have hab : ∀ n, 3 * n ≤ a n + 1 ∧ (2 ≤ n → b n ≤ 2 * n + 1) := fun n => by
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      match n with
-      | 0 => exact ⟨by rw [h.a_zero]; omega, by omega⟩
-      | 1 => exact ⟨by rw [h.a_one]; omega, by omega⟩
-      | 2 =>
-        have ha2 : a 2 = 6 := by
-          have := h.recurrence 0; change (a 2 : ℤ) = a 1 + a 0 - b 1 + 6 at this
-          rw [h.a_zero, h.a_one, h.b_one] at this; omega
-        exact ⟨by omega, fun _ => by by_contra hgt; have := pigeonhole_le h (N := 5) (k := 2) (by omega) (by omega); omega⟩
-      | n + 3 =>
-        have h1 := (ih (n + 1) (by omega)).1
-        have h2 := (ih (n + 2) (by omega)).1
-        have hb2 := (ih (n + 2) (by omega)).2 (by omega)
-        have hrec := h.recurrence (n + 1)
-        change (a (n + 3) : ℤ) = a (n + 2) + a (n + 1) - b (n + 2) + 6 at hrec
-        refine ⟨by omega, fun _ => by
-          by_contra hgt
-          have := pigeonhole_le h (N := 2 * (n + 3) + 1) (k := n + 3) (by omega) (by omega)
-          omega⟩
-  have hb_le : ∀ n, b n ≤ 2 * n + 2 := fun n => by
-    match n with
-    | 0 => rw [h.b_zero]
-    | 1 => rw [h.b_one]
-    | n + 2 => have := (hab (n + 2)).2 (by omega); omega
-  have hquad : ∀ n, n ^ 2 ≤ 4 * a n := fun n => by
-    induction n with
-    | zero => omega
-    | succ n ih =>
-      cases n with
-      | zero => rw [h.a_one]; omega
-      | succ n =>
-        have hrec := h.recurrence n
-        have ha := (hab n).1
-        have hb := hb_le (n + 1)
-        have hstep : a (n + 1) + n + 1 ≤ a (n + 2) := by omega
-        nlinarith
-  set φ : ℝ := (1 + Real.sqrt 5) / 2
-  set ψ : ℝ := (1 - Real.sqrt 5) / 2
-  have hsq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  have hsqrt5_gt1 : 1 < Real.sqrt 5 := by simpa using Real.sqrt_lt_sqrt (by norm_num) (show (1 : ℝ) < 5 by norm_num)
-  have hsqrt5_lt : Real.sqrt 5 < 7 / 3 := by nlinarith
-  have hψ_abs : |ψ| ≤ 2 / 3 := by dsimp [ψ]; rw [abs_le]; constructor <;> linarith
-  have hφψ_add : φ + ψ = 1 := by dsimp [φ, ψ]; ring
-  have hφψ_mul : φ * ψ = -1 := by dsimp [φ, ψ]; nlinarith
-  let d : ℕ → ℝ := fun n => (a (n + 1) : ℝ) - φ * (a n : ℝ)
-  have hd_bound : ∀ n, |d n| ≤ 6 * (n : ℝ) + 30 := fun n => by
+  have H : ∀ n : ℕ, (∀ i ≤ n, a i + 2 ≤ a (i + 1)) ∧ 3 * n ≤ a n ∧
+      3 * (n + 1) ≤ a (n + 1) ∧ b n ≤ 2 * n + 2 ∧ b (n + 1) ≤ 2 * n + 4 := by
+    intro n
     induction n with
     | zero =>
-      dsimp [d, φ]; rw [h.a_zero, h.a_one, abs_le]; push_cast; constructor <;> linarith
+      refine ⟨fun i hi => by simp [Nat.eq_zero_of_le_zero hi, h.a_zero, h.a_one],
+        by omega, by rw [h.a_one], by rw [h.b_zero], by rw [h.b_one]⟩
     | succ n ih =>
-      have hrec : (a (n + 2) : ℝ) = (a (n + 1) : ℝ) + (a n : ℝ) - (b (n + 1) : ℝ) + 6 := by
+      obtain ⟨hgap, ha0, ha1, hb0, hb1⟩ := ih
+      have hrec : (a (n + 1 + 1) : ℤ) = a (n + 1) + a n - b (n + 1) + 6 := h.recurrence n
+      have hstep : a (n + 1) + 3 ≤ a (n + 1 + 1) := by
+        cases n with
+        | zero => simp [h.a_zero, h.a_one, h.b_one] at hrec ⊢; omega
+        | succ m => omega
+      have hgap' : ∀ i ≤ n + 1, a i + 2 ≤ a (i + 1) := fun i hi => by
+        rcases eq_or_lt_of_le hi with rfl | hlt
+        · omega
+        · exact hgap i (by omega)
+      have hb2 : b (n + 1 + 1) ≤ 2 * (n + 1) + 4 := by
+        by_contra hgt
+        have mem_a : ∀ d, 1 ≤ d → d ≤ 2 → ∃ i, a i = b (n + 1) + d := fun d hd1 hd2 => by
+          rcases h.cover (b (n + 1) + d) (by omega) with ha | ⟨j, hj⟩
+          · exact ha
+          · exfalso
+            by_cases hjn : j ≤ n + 1
+            · have := h.strict_b.monotone hjn; omega
+            · have := h.strict_b.monotone (show n + 1 + 1 ≤ j by omega); omega
+        obtain ⟨i, hi⟩ := mem_a 1 le_rfl (by omega)
+        obtain ⟨j, hj⟩ := mem_a 2 (by omega) le_rfl
+        have hij : i + 1 ≤ j := h.strict_a.lt_iff_lt.mp (by omega)
+        have hin : i ≤ n + 1 := by
+          by_contra hge
+          have := h.strict_a.monotone (show n + 1 + 1 ≤ i by omega); omega
+        have := hgap' i hin
+        have := h.strict_a.monotone hij
+        omega
+      exact ⟨hgap', ha1, by omega, hb1, hb2⟩
+  have hφ : 1 < goldenRatio ∧ goldenRatio < 5 / 3 :=
+    ⟨one_lt_goldenRatio, by nlinarith [goldenRatio_sq, one_lt_goldenRatio]⟩
+  have hbound : ∀ n : ℕ, ((n + 1 : ℝ) ^ 2 ≤ 4 * a n) ∧ ((n + 2 : ℝ) ^ 2 ≤ 4 * a (n + 1)) ∧
+      |(a (n + 1) : ℝ) - goldenRatio * a n| ≤ 6 * n + 18 := by
+    intro n
+    induction n with
+    | zero =>
+      refine ⟨by rw [h.a_zero]; norm_num, by rw [h.a_one]; norm_num, ?_⟩
+      rw [h.a_zero, h.a_one, abs_le]
+      push_cast
+      constructor <;> linarith [hφ.1, hφ.2]
+    | succ n ih =>
+      have hrec : (a (n + 2) : ℝ) = a (n + 1) + a n - b (n + 1) + 6 := by
         exact_mod_cast h.recurrence n
-      have hd_rec : d (n + 1) = ψ * d n + (6 - (b (n + 1) : ℝ)) := by
-        dsimp [d]; rw [hrec]; nlinarith [hφψ_add, hφψ_mul]
-      have hbR : (b (n + 1) : ℝ) ≤ 2 * (n : ℝ) + 4 := by exact_mod_cast hb_le (n + 1)
-      have hb_abs : |6 - (b (n + 1) : ℝ)| ≤ 2 * (n : ℝ) + 10 := by
+      have ha_step : (a (n + 1) : ℝ) + n + 2 ≤ a (n + 2) := by
+        have := (H n).2.1
+        have := (H n).2.2.2.2
+        have := h.recurrence n
+        exact_mod_cast (show a (n + 1) + n + 2 ≤ a (n + 2) by omega)
+      have hb_le : (b (n + 1) : ℝ) ≤ 2 * n + 4 := by exact_mod_cast (H n).2.2.2.2
+      refine ⟨by push_cast; linarith [ih.2.1], by push_cast; nlinarith [ih.2.1, ha_step], ?_⟩
+      have hd : (a (n + 2) : ℝ) - goldenRatio * a (n + 1) =
+          (1 - goldenRatio) * ((a (n + 1) : ℝ) - goldenRatio * a n) + (6 - b (n + 1)) := by
+        rw [hrec]; nlinarith [goldenRatio_sq]
+      rw [hd]
+      have h1 : |1 - goldenRatio| ≤ 2 / 3 := by rw [abs_le]; constructor <;> linarith [hφ.1, hφ.2]
+      have h2 : |(6 : ℝ) - b (n + 1)| ≤ 2 * n + 6 := by
         rw [abs_le]; constructor <;> linarith [Nat.cast_nonneg (α := ℝ) (b (n + 1))]
-      rw [hd_rec]
-      calc |ψ * d n + (6 - (b (n + 1) : ℝ))|
-          ≤ |ψ| * |d n| + |6 - (b (n + 1) : ℝ)| := (abs_add_le _ _).trans (by rw [abs_mul])
-        _ ≤ (2 / 3) * (6 * (n : ℝ) + 30) + (2 * (n : ℝ) + 10) :=
-            add_le_add (mul_le_mul hψ_abs ih (abs_nonneg _) (by norm_num)) hb_abs
-        _ ≤ 6 * ((n + 1 : ℕ) : ℝ) + 30 := by push_cast; linarith
-  have hupper : Tendsto (fun n : ℕ => (144 : ℝ) / (n : ℝ)) atTop (nhds 0) :=
-    tendsto_const_div_atTop_nhds_zero_nat 144
-  have hdiff : Tendsto (fun n : ℕ => (a (n + 1) : ℝ) / (a n : ℝ) - φ) atTop (nhds 0) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (by simpa using hupper.neg) hupper ?_ ?_
-    all_goals
-      refine eventually_atTop.mpr ⟨1, fun n hn => ?_⟩
-      have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn
-      have ha_pos : (0 : ℝ) < a n := by
-        have := h.strict_a.monotone (Nat.zero_le n); rw [h.a_zero] at this; exact_mod_cast (show 0 < a n by omega)
-      have hq : (n : ℝ) ^ 2 / 4 ≤ a n := by
-        have : ((n ^ 2 : ℕ) : ℝ) ≤ 4 * (a n : ℝ) := by exact_mod_cast hquad n
-        push_cast at this; linarith
-      have habs : |(a (n + 1) : ℝ) / (a n : ℝ) - φ| ≤ 144 / (n : ℝ) := by
-        rw [show (a (n + 1) : ℝ) / (a n : ℝ) - φ = d n / (a n : ℝ) by dsimp [d]; field_simp,
-          abs_div, abs_of_pos ha_pos]
-        calc |d n| / (a n : ℝ) ≤ (6 * (n : ℝ) + 30) / ((n : ℝ) ^ 2 / 4) :=
-              div_le_div₀ (by linarith) (hd_bound n) (by positivity) hq
-          _ ≤ 144 / (n : ℝ) := by
-              rw [div_le_div_iff₀ (by positivity) (by positivity)]; nlinarith
-      first | exact (abs_le.mp habs).1 | exact (abs_le.mp habs).2
-  simpa using hdiff.add_const φ
+      have h3 := (abs_add_le _ _).trans (add_le_add
+        ((abs_mul _ _).le.trans (mul_le_mul h1 ih.2.2 (abs_nonneg _) (by norm_num))) h2)
+      push_cast
+      linarith
+  change Tendsto (fun n : ℕ => (a (n + 1) : ℝ) / a n) atTop (nhds goldenRatio)
+  refine tendsto_sub_nhds_zero_iff.mp (squeeze_zero_norm (fun n => ?_)
+    ((tendsto_const_div_atTop_nhds_zero_nat 72).comp (tendsto_add_atTop_nat 1)))
+  have ha_pos : (0 : ℝ) < a n := by nlinarith [(hbound n).1, Nat.cast_nonneg (α := ℝ) n]
+  rw [Real.norm_eq_abs,
+    show (a (n + 1) : ℝ) / a n - goldenRatio = ((a (n + 1) : ℝ) - goldenRatio * a n) / a n by
+      field_simp,
+    abs_div, abs_of_pos ha_pos]
+  simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one]
+  rw [div_le_div_iff₀ ha_pos (by positivity)]
+  nlinarith [(hbound n).1, (hbound n).2.2, Nat.cast_nonneg (α := ℝ) n]

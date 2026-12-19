@@ -2,7 +2,7 @@ import FormalConjectures.ErdosProblems.«1079»
 import Mathlib.Combinatorics.SimpleGraph.Sum
 import Mathlib.Data.Nat.Choose.Vandermonde
 
-/-! Shorter proof of `Erdos1079.erdos_1079`. -/
+/-! Shorter proof of `Erdos1079.erdos_1079`. Original formalization: @Genbox. This shortening uses neighborhood complements and the standard degree bound. -/
 
 open SimpleGraph Finset Finset.Nat
 open scoped BigOperators
@@ -63,11 +63,8 @@ theorem OMA.solution : type_of% @Erdos1079.erdos_1079 := by
   have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
   obtain ⟨v, hv⟩ := G.exists_maximal_degree_vertex
   let d := G.degree v
-  have hd (w : Fin n) : G.degree w ≤ d := by
-    rw [show d = G.maxDegree from hv.symm]; exact G.degree_le_maxDegree w
-  have hdn : d ≤ n := by
-    simpa [d] using (show G.degree v ≤ Fintype.card (Fin n) from by
-      rw [← card_neighborFinset_eq_degree, ← card_univ]; exact card_le_card (subset_univ _))
+  have hd (w : Fin n) : G.degree w ≤ d := (G.degree_le_maxDegree w).trans_eq hv
+  have hdn : d ≤ n := by simpa using (G.degree_lt_card_verts v).le
   have hjoin (a : ℕ) (ha : a ≤ n) :
       extremalNumber a (completeGraph (Fin (r - 1))) + a * (n - a) ≤
         extremalNumber n (completeGraph (Fin r)) := by
@@ -78,10 +75,8 @@ theorem OMA.solution : type_of% @Erdos1079.erdos_1079 := by
     let out := G.edgeFinset.filter fun e => ¬ ∀ x ∈ e, G.Adj v x
     let far := univ.filter fun w => ¬ G.Adj v w
     have hfar : far.card = n - d := by
-      have hp := card_filter_add_card_filter_not (s := (univ : Finset (Fin n))) (G.Adj v)
-      rw [← G.neighborFinset_eq_filter, card_neighborFinset_eq_degree, card_univ,
-        Fintype.card_fin] at hp
-      change d + far.card = n at hp; omega
+      rw [show far = (G.neighborFinset v)ᶜ by ext; simp [far]]
+      simp [d, card_compl]
     have hsub : out ⊆ far.biUnion fun w => G.incidenceFinset w := fun e he => by
       obtain ⟨heG, heo⟩ := mem_filter.mp he; push Not at heo; obtain ⟨w, hw, hna⟩ := heo
       exact mem_biUnion.mpr ⟨w, mem_filter.mpr ⟨mem_univ _, hna⟩,

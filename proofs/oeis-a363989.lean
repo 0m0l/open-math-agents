@@ -20,33 +20,22 @@ Adapted to the supplied OMA statement and pinned Mathlib by ChatGPT.
 Proof by Wentao Li, developed with Claude Code.
 Source revision 2329f9d4bebb30be1bb59e40476a89b44d6e034c:
 https://github.com/VictorLiwentao/fc-palomar-proofs
-FCPalomar/OeisA363985/Solution.lean
+FCPalomar/A/Solution.lean
 -/
 
 section
 
 open Finset
 
-namespace OeisA363985
+namespace A
 
 def u (m : ℤ) (n : ℕ) : ℤ :=
   ∑ k ∈ Finset.range (n + 1),
     (-4) ^ (n - k) * (n.choose k : ℤ) * Ring.choose (m * n + k) k * ((2 * k).choose k : ℤ)
 
-def a363985 (n : ℕ) : ℤ :=
-  ∑ k ∈ Finset.range (n + 1),
-    (-4) ^ (n - k) * (n.choose k : ℤ) * ((2 * n + k).choose k : ℤ) * ((2 * k).choose k : ℤ)
-
-def a363987 (n : ℕ) : ℤ :=
-  ∑ k ∈ Finset.range (n + 1),
-    (-4) ^ (n - k) * (n.choose k : ℤ) * ((3 * n + k).choose k : ℤ) * ((2 * k).choose k : ℤ)
-
 def a363989 (n : ℕ) : ℤ :=
   ∑ k ∈ Finset.range (n + 1),
     (-4) ^ (n - k) * (n.choose k : ℤ) * ((4 * n + k).choose k : ℤ) * ((2 * k).choose k : ℤ)
-
-def a362676 (n : ℕ) : ℕ :=
-  ∑ k ∈ Finset.range (n + 1), 4 ^ (n - k) * n.choose k * (n - 1).choose k * (2 * k).choose k
 
 theorem pow_dvd_of_le {M : Type*} [CommRing M] (P : M) {a b : ℕ} {z : M} (hab : a ≤ b)
     (h : P ^ b ∣ z) : P ^ a ∣ z :=
@@ -158,9 +147,6 @@ theorem coprime_pow_of_not_dvd {x : ℕ} (hx : ¬ p ∣ x) (n : ℕ) : Nat.Copri
 theorem natCast_mul_inv {x : ℕ} (hx : ¬ p ∣ x) :
     (x : ZMod (p ^ K)) * (x : ZMod (p ^ K))⁻¹ = 1 :=
   ZMod.coe_mul_inv_eq_one x (coprime_pow_of_not_dvd hx K)
-
-theorem isUnit_natCast {x : ℕ} (hx : ¬ p ∣ x) : IsUnit (x : ZMod (p ^ K)) :=
-  IsUnit.of_mul_eq_one _ (natCast_mul_inv hx)
 
 theorem eq_zero_of_pow_dvd {z : ZMod (p ^ K)} (h : (p : ZMod (p ^ K)) ^ K ∣ z) : z = 0 := by
   obtain ⟨c, hc⟩ := h
@@ -521,16 +507,6 @@ section Concrete
 
 variable {p : ℕ} [hp : Fact p.Prime]
 
-theorem isUnit_uprod {K : ℕ} (y : ℕ) : IsUnit (uprod p 0 y : ZMod (p ^ K)) := by
-  obtain ⟨u, v, huv⟩ := (isCoprime_uprod hp.out y).pow_left (m := K)
-  refine IsUnit.of_mul_eq_one (v : ZMod (p ^ K)) ?_
-  have h := congrArg (Int.cast : ℤ → ZMod (p ^ K)) huv
-  have h0 : (p : ZMod (p ^ K)) ^ K = 0 := by rw [← Nat.cast_pow, ZMod.natCast_self]
-  simp only [Int.cast_add, Int.cast_mul, Int.cast_pow, Int.cast_natCast, Int.cast_one, h0,
-    mul_zero, zero_add] at h
-  rw [mul_comm]
-  exact h
-
 theorem uprod_cast {K : ℕ} (c : ℤ) (y : ℕ) :
     (uprod p c y : ZMod (p ^ K)) = (∏ l ∈ range y, if p ∣ l + 1 then 1 else
       1 + (c : ZMod (p ^ K)) * ((l + 1 : ℕ) : ZMod (p ^ K))⁻¹) * (uprod p 0 y : ZMod (p ^ K)) := by
@@ -781,7 +757,7 @@ theorem esum_eq {N l : ℕ} (hl : l ≤ N) :
 def S (m : ℤ) (N j : ℕ) : ℤ :=
   (-1) ^ j * Ring.choose (m * N) (N - j) * (j.centralBinom : ℤ) * ((N - j).centralBinom : ℤ)
 
-theorem u_eq_sum_S (m : ℤ) (N : ℕ) : u m N = ∑ j ∈ range (N + 1), S m N j := by
+theorem ue0 (m : ℤ) (N : ℕ) : u m N = ∑ j ∈ range (N + 1), S m N j := by
   set X : ℤ := m * N
   have hV : ∀ k, k ≤ N → Ring.choose (X + k) k =
       ∑ l ∈ range (N + 1), Ring.choose X l * (k.choose l : ℤ) := by
@@ -853,9 +829,6 @@ theorem central_mul_choose' (a L : ℕ) :
 
 def cker (m : ℤ) (N j : ℕ) : ℤ :=
   (-1) ^ (N - j) * Ring.choose (m * N - 1) (N - j - 1) * ((N - 1).choose (j - 1) : ℤ) * sc j (N - j)
-
-theorem neg_one_pow_mul_self (k : ℕ) : ((-1 : ℤ) ^ k) * (-1) ^ k = 1 := by
-  rw [← pow_add, ← two_mul, pow_mul]; simp
 
 theorem S_mul_cker (m : ℤ) {N j : ℕ} (h1 : 1 ≤ j) (h2 : j < N) :
     S m N j * j * ((N - j : ℕ) : ℤ) = (-1) ^ N * m * (N : ℤ) ^ 2 * cker m N j := by
@@ -1646,7 +1619,7 @@ theorem tower_zmod (hp5 : 5 ≤ p) (m : ℤ) {n r : ℕ} (hr : 1 ≤ r) :
   have hp0 := hp.out.pos
   have hNN : n * p ^ r = p * (n * p ^ (r - 1)) := by
     rw [show p ^ r = p * p ^ (r - 1) by rw [← pow_succ']; congr 1; omega]; ring
-  rw [u_eq_sum_S, u_eq_sum_S, Int.cast_sum, Int.cast_sum]
+  rw [ue0, ue0, Int.cast_sum, Int.cast_sum]
   have hsplit : ∑ j ∈ range (n * p ^ r + 1), (S m (n * p ^ r) j : ZMod (p ^ (3 * r))) =
       ∑ j ∈ range (n * p ^ r + 1),
         (if p ∣ j then 0 else (S m (n * p ^ r) j : ZMod (p ^ (3 * r)))) +
@@ -1677,46 +1650,17 @@ theorem tower_zmod (hp5 : 5 ≤ p) (m : ℤ) {n r : ℕ} (hr : 1 ≤ r) :
 
 end Divisible
 
-theorem u_natCast (c n : ℕ) :
+theorem un0 (c n : ℕ) :
     u c n = ∑ k ∈ Finset.range (n + 1),
       (-4) ^ (n - k) * (n.choose k : ℤ) * ((c * n + k).choose k : ℤ) * ((2 * k).choose k : ℤ) := by
   unfold u
   refine sum_congr rfl (fun k _ => ?_)
   rw [show (c : ℤ) * n + k = ((c * n + k : ℕ) : ℤ) by push_cast; ring, Ring.choose_natCast]
 
-theorem a363985_eq (n : ℕ) : a363985 n = u 2 n := by
-  rw [show (2 : ℤ) = ((2 : ℕ) : ℤ) by norm_num, u_natCast]; rfl
+theorem e0 (n : ℕ) : a363989 n = u 4 n := by
+  rw [show (4 : ℤ) = ((4 : ℕ) : ℤ) by norm_num, un0]; rfl
 
-theorem a363987_eq (n : ℕ) : a363987 n = u 3 n := by
-  rw [show (3 : ℤ) = ((3 : ℕ) : ℤ) by norm_num, u_natCast]; rfl
-
-theorem a363989_eq (n : ℕ) : a363989 n = u 4 n := by
-  rw [show (4 : ℤ) = ((4 : ℕ) : ℤ) by norm_num, u_natCast]; rfl
-
-theorem a362676_eq (n : ℕ) : (a362676 n : ℤ) = (-1) ^ n * u (-1) n := by
-  unfold a362676 u
-  push_cast
-  rw [mul_sum]
-  refine sum_congr rfl (fun k hk => ?_)
-  have hk' := Nat.lt_succ_iff.1 (mem_range.1 hk)
-  have hc : Ring.choose ((-1 : ℤ) * n + k) k = (-1) ^ k * ((n - 1).choose k : ℤ) := by
-    have e1 : (-1 : ℤ) * n + k = -((n - k : ℕ) : ℤ) := by push_cast [Nat.cast_sub hk']; ring
-    rw [e1, Ring.choose_neg, Units.smul_def, Int.coe_negOnePow_natCast, smul_eq_mul]
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · obtain rfl : k = 0 := by omega
-      simp
-    · have e2 : ((n - k : ℕ) : ℤ) + k - 1 = ((n - 1 : ℕ) : ℤ) := by
-        have : 1 ≤ n := hn
-        push_cast [Nat.cast_sub hk', Nat.cast_sub this]
-        ring
-      rw [e2, Ring.choose_natCast]
-  rw [hc, show (-4 : ℤ) ^ (n - k) = (-1) ^ (n - k) * 4 ^ (n - k) by rw [← mul_pow]; norm_num]
-  have hs : (-1 : ℤ) ^ n * ((-1) ^ (n - k) * (-1) ^ k) = 1 := by
-    rw [← pow_add, Nat.sub_add_cancel hk', ← pow_add, ← two_mul, pow_mul]; simp
-  linear_combination (-(4 : ℤ) ^ (n - k) * (n.choose k : ℤ) * ((n - 1).choose k : ℤ) *
-    ((2 * k).choose k : ℤ)) * hs
-
-theorem u_tower (m : ℤ) {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) {n r : ℕ} (hn : 0 < n)
+theorem v0 (m : ℤ) {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) {n r : ℕ} (hn : 0 < n)
     (hr : 0 < r) : u m (n * p ^ r) ≡ u m (n * p ^ (r - 1)) [ZMOD (p : ℤ) ^ (3 * r)] := by
   have _ := hn
   have := Fact.mk hp
@@ -1724,46 +1668,16 @@ theorem u_tower (m : ℤ) {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) {n r : ℕ} (
   rw [ZMod.intCast_eq_intCast_iff] at h
   exact_mod_cast h
 
-theorem a363985_tower {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) {n r : ℕ} (hn : 0 < n)
-    (hr : 0 < r) :
-    a363985 (n * p ^ r) ≡ a363985 (n * p ^ (r - 1)) [ZMOD (p : ℤ) ^ (3 * r)] := by
-  rw [a363985_eq, a363985_eq]
-  exact u_tower 2 hp hp5 hn hr
-
-theorem a363987_tower {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) {n r : ℕ} (hn : 0 < n)
-    (hr : 0 < r) :
-    a363987 (n * p ^ r) ≡ a363987 (n * p ^ (r - 1)) [ZMOD (p : ℤ) ^ (3 * r)] := by
-  rw [a363987_eq, a363987_eq]
-  exact u_tower 3 hp hp5 hn hr
-
-theorem a363989_tower {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) {n r : ℕ} (hn : 0 < n)
+theorem t0 {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) {n r : ℕ} (hn : 0 < n)
     (hr : 0 < r) :
     a363989 (n * p ^ r) ≡ a363989 (n * p ^ (r - 1)) [ZMOD (p : ℤ) ^ (3 * r)] := by
-  rw [a363989_eq, a363989_eq]
-  exact u_tower 4 hp hp5 hn hr
+  rw [e0, e0]
+  exact v0 4 hp hp5 hn hr
 
-theorem a362676_tower {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) {n r : ℕ} (hn : 0 < n)
-    (hr : 0 < r) : a362676 (n * p ^ r) ≡ a362676 (n * p ^ (r - 1)) [MOD p ^ (3 * r)] := by
-  have h := u_tower (-1) hp hp5 hn hr
-  have hodd : Odd p := hp.odd_of_ne_two (by omega)
-  have hs : (-1 : ℤ) ^ (n * p ^ r) = (-1) ^ (n * p ^ (r - 1)) := by
-    rw [show n * p ^ r = p * (n * p ^ (r - 1)) by
-      rw [mul_left_comm, ← pow_succ', Nat.sub_add_cancel hr], pow_mul, hodd.neg_one_pow]
-  rw [← ZMod.natCast_eq_natCast_iff]
-  rw [show (p : ℤ) ^ (3 * r) = ((p ^ (3 * r) : ℕ) : ℤ) by push_cast; ring,
-    ← ZMod.intCast_eq_intCast_iff] at h
-  have e1 := congrArg (Int.cast : ℤ → ZMod (p ^ (3 * r))) (a362676_eq (n * p ^ r))
-  have e2 := congrArg (Int.cast : ℤ → ZMod (p ^ (3 * r))) (a362676_eq (n * p ^ (r - 1)))
-  have hs' := congrArg (Int.cast : ℤ → ZMod (p ^ (3 * r))) hs
-  push_cast at e1 e2 h hs'
-  rw [e1, e2, h, hs']
-
-end OeisA363985
-
+end A
 end
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a363989.main := by
   intro p hp hp5 n r hn hr
-  have h := (OeisA363985.a363989_tower hp hp5 hn hr).symm.dvd
-  simpa only [OeisA363985.a363989, OMA.S_oeis_a363989.a, Nat.cast_mul,
+  have h := (A.t0 hp hp5 hn hr).symm.dvd
+  simpa only [A.a363989, OMA.S_oeis_a363989.a, Nat.cast_mul,
     mul_assoc] using h

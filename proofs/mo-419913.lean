@@ -3,7 +3,7 @@ import OMAStatements.S_mo_419913
 namespace OMA.S_mo_419913
 open scoped ENNReal
 
-private theorem slice_mem {p : ℝ≥0∞} [Fact (1 ≤ p)] {f : Seq}
+lemma Q0 {p : ℝ≥0∞} [Fact (1 ≤ p)] {f : Seq}
     (hf : Memℓp f p) (b : Bool) : Memℓp (fun i : ℕ => f (b,i)) p := by
   by_cases ht : p = ⊤
   · subst p
@@ -14,7 +14,7 @@ private theorem slice_mem {p : ℝ≥0∞} [Fact (1 ≤ p)] {f : Seq}
   exact (summable_prod_of_nonneg (f := fun i : I => ‖f i‖ ^ p.toReal)
     (by intro i; positivity)).1 (hf.summable hp) |>.1 b
 
-private theorem join_mem {p : ℝ≥0∞} [Fact (1 ≤ p)] {f : Seq}
+lemma Q4 {p : ℝ≥0∞} [Fact (1 ≤ p)] {f : Seq}
     (hf : ∀ b : Bool, Memℓp (fun n : ℕ => f (b,n)) p) : Memℓp f p := by
   by_cases ht : p = ⊤
   · subst p
@@ -30,7 +30,7 @@ private theorem join_mem {p : ℝ≥0∞} [Fact (1 ≤ p)] {f : Seq}
   exact memℓp_gen ((summable_prod_of_nonneg (f := fun i : I => ‖f i‖ ^ p.toReal)
     (by intro i; positivity)).2 ⟨fun b => (hf b).summable hp, (hasSum_fintype _).summable⟩)
 
-private theorem parent_mem {p : ℝ≥0∞} [Fact (1 ≤ p)] {f : ℕ → ℝ}
+lemma Q5 {p : ℝ≥0∞} [Fact (1 ≤ p)] {f : ℕ → ℝ}
     (hf : Memℓp f p) : Memℓp (fun n : ℕ => f (n/5)) p := by
   by_cases ht : p = ⊤
   · subst p
@@ -44,7 +44,7 @@ private theorem parent_mem {p : ℝ≥0∞} [Fact (1 ≤ p)] {f : ℕ → ℝ}
     simpa [tsum_fintype] using (hf.summable hp).mul_left 5
   exact (Nat.divModEquiv 5).summable_iff.mpr hs
 
-private theorem child_mem {p : ℝ≥0∞} [Fact (1 ≤ p)] {f : ℕ → ℝ}
+lemma Q6 {p : ℝ≥0∞} [Fact (1 ≤ p)] {f : ℕ → ℝ}
     (hf : Memℓp f p) (j : Fin 5) : Memℓp (fun n => f (child n j)) p := by
   by_cases ht : p = ⊤
   · subst p
@@ -55,27 +55,27 @@ private theorem child_mem {p : ℝ≥0∞} [Fact (1 ≤ p)] {f : ℕ → ℝ}
   exact (hf.summable hp).comp_injective (i := fun n => child n j) (by
     intro n m h; change 5*n+j.val=5*m+j.val at h; omega)
 
-private theorem mem_b {p : ℝ≥0∞} [Fact (1 ≤ p)] (f : Space p) :
+private lemma mem_b {p : ℝ≥0∞} [Fact (1 ≤ p)] (f : Space p) :
     Memℓp (bAct (fun i => f i)) p := by
-  apply join_mem
+  apply Q4
   intro b
   cases b
-  · simpa [bAct] using slice_mem f.property false
+  · simpa [bAct] using Q0 f.property false
   · change Memℓp (fun n : ℕ => f (true,n) + (f (false,n/5)-3*f (false,n))) p
-    exact (slice_mem f.property true).add ((parent_mem (slice_mem f.property false)).sub
-      ((slice_mem f.property false).const_smul (3:ℝ)))
+    exact (Q0 f.property true).add ((Q5 (Q0 f.property false)).sub
+      ((Q0 f.property false).const_smul (3:ℝ)))
 
-private theorem mem_bt {p : ℝ≥0∞} [Fact (1 ≤ p)] (f : Space p) :
+lemma Q9 {p : ℝ≥0∞} [Fact (1 ≤ p)] (f : Space p) :
     Memℓp (btAct (fun i => f i)) p := by
-  apply join_mem
+  apply Q4
   intro b
   cases b
   · have hs : Memℓp (fun n : ℕ => ∑ j : Fin 5, f (true,child n j)) p :=
       Memℓp.finsetSum (f := fun (j : Fin 5) (n : ℕ) => f (true,child n j))
-        Finset.univ (fun j _ => child_mem (slice_mem f.property true) j)
+        Finset.univ (fun j _ => Q6 (Q0 f.property true) j)
     change Memℓp (fun n : ℕ => f (false,n) + ((∑ j : Fin 5, f (true,child n j))-3*f (true,n))) p
-    exact (slice_mem f.property false).add (hs.sub ((slice_mem f.property true).const_smul (3:ℝ)))
-  · simpa [btAct] using slice_mem f.property true
+    exact (Q0 f.property false).add (hs.sub ((Q0 f.property true).const_smul (3:ℝ)))
+  · simpa [btAct] using Q0 f.property true
 
 end OMA.S_mo_419913
 
@@ -97,7 +97,7 @@ private noncomputable def rawT : Seq →ₗ[ℝ] Seq where
   map_smul' a f := by
     funext ⟨b,n⟩; cases b <;> (simp [btAct,Pi.smul_apply,smul_eq_mul,← Finset.mul_sum] <;> ring)
 
-private theorem lift_operator {p : ℝ≥0∞} [Fact (1 ≤ p)] (T : Seq →ₗ[ℝ] Seq)
+lemma Q2 {p : ℝ≥0∞} [Fact (1 ≤ p)] (T : Seq →ₗ[ℝ] Seq)
     (hm : ∀ f : Space p, Memℓp (T (fun j => f j)) p)
     (hc : ∀ i : I, Continuous (fun f : Seq => T f i)) :
     ∃ L : Space p →L[ℝ] Space p, extendsAt T p L := by
@@ -118,12 +118,12 @@ private theorem lift_operator {p : ℝ≥0∞} [Fact (1 ≤ p)] (T : Seq →ₗ[
   apply tendsto_nhds_unique ((ev i).continuousAt.tendsto.comp hv)
   exact ((hc i).comp cont).continuousAt.tendsto.comp hu
 
-private theorem both_lift (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+lemma Q7 (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     ∃ B BT : Space p →L[ℝ] Space p, extendsAt bAct p B ∧ extendsAt btAct p BT := by
-  obtain ⟨B,hB⟩ := lift_operator rawB (p := p) mem_b (by
+  obtain ⟨B,hB⟩ := Q2 rawB (p := p) mem_b (by
     rintro ⟨b,n⟩; cases b <;> simp only [rawB,LinearMap.coe_mk,AddHom.coe_mk,bAct,
       Bool.false_eq_true,if_false,if_true] <;> fun_prop)
-  obtain ⟨BT,hBT⟩ := lift_operator rawT (p := p) mem_bt (by
+  obtain ⟨BT,hBT⟩ := Q2 rawT (p := p) Q9 (by
     rintro ⟨b,n⟩; cases b <;> simp only [rawT,LinearMap.coe_mk,AddHom.coe_mk,btAct,
       Bool.false_eq_true,if_false,if_true] <;> fun_prop)
   exact ⟨B,BT,hB,hBT⟩
@@ -133,7 +133,7 @@ end OMA.S_mo_419913
 namespace OMA.S_mo_419913
 open scoped ENNReal
 
-private lemma sum_child (m n : ℕ) :
+lemma Q8 (m n : ℕ) :
     (∑ j : Fin 5, if child m j = n then (1:ℝ) else 0) = if n/5=m then 1 else 0 := by
   by_cases h : n/5=m
   · subst m
@@ -147,14 +147,14 @@ private lemma sum_child (m n : ℕ) :
   · have ne (j : Fin 5) : child m j ≠ n := by unfold child; omega
     simp [h,ne]
 
-private theorem transpose_entries (i j : I) :
+lemma Q3 (i j : I) :
     bAct (Pi.single j 1) i = btAct (Pi.single i 1) j := by
   obtain ⟨b,n⟩ := i
   obtain ⟨c,m⟩ := j
   cases b <;> cases c <;> simp [bAct,btAct,Pi.single_apply,Prod.mk.injEq,eq_comm]
-  simpa [eq_comm] using (sum_child m n).symm
+  simpa [eq_comm] using (Q8 m n).symm
 
-private theorem bij_b : Function.Bijective bAct := by
+private lemma bij_b : Function.Bijective bAct := by
   let undo (f : Seq) (i : I) : ℝ :=
     if i.1 then f i - (f (false,i.2/5)-3*f (false,i.2)) else f i
   have left : Function.LeftInverse undo bAct := by
@@ -163,7 +163,7 @@ private theorem bij_b : Function.Bijective bAct := by
     intro f; funext ⟨b,n⟩; cases b <;> simp [undo,bAct]
   exact ⟨left.injective,right.surjective⟩
 
-private theorem bij_bt : Function.Bijective btAct := by
+lemma Q10 : Function.Bijective btAct := by
   let undo (f : Seq) (i : I) : ℝ :=
     if i.1 then f i else f i - ((∑ j : Fin 5, f (true,child i.2 j))-3*f (true,i.2))
   have left : Function.LeftInverse undo btAct := by
@@ -172,7 +172,7 @@ private theorem bij_bt : Function.Bijective btAct := by
     intro f; funext ⟨b,n⟩; cases b <;> simp [undo,btAct]
   exact ⟨left.injective,right.surjective⟩
 
-private theorem counter : ∃ x : Space ⊤, x ≠ 0 ∧ ∀ i : I,
+private lemma counter : ∃ x : Space ⊤, x ≠ 0 ∧ ∀ i : I,
     (1/2 : ℝ)*x i + (1-1/2 : ℝ)*btAct (bAct (fun j => x j)) i=0 := by
   let x : Space ⊤ := ⟨fun _ => 1,memℓp_infty ⟨1,by rintro _ ⟨i,rfl⟩; norm_num⟩⟩
   refine ⟨x,?_,?_⟩
@@ -185,7 +185,7 @@ private theorem counter : ∃ x : Space ⊤, x ≠ 0 ∧ ∀ i : I,
 end OMA.S_mo_419913
 
 namespace OMA.S_mo_419913
-lemma inner_adjoint_of_entries (T U : Space 2 →L[ℝ] Space 2)
+lemma Q1 (T U : Space 2 →L[ℝ] Space 2)
     (h : ∀ i j : I, (T (lp.single 2 j 1)) i = (U (lp.single 2 i 1)) j) :
     ∀ x y, inner ℝ (T x) y = inner ℝ x (U y) := by
   have hadj : T.adjoint = U := by
@@ -203,9 +203,9 @@ end OMA.S_mo_419913
 
 open OMA.S_mo_419913
 theorem OMA.solution : type_of% @OMA.S_mo_419913.main := by
-  refine ⟨both_lift,?_,bij_b,bij_bt,counter⟩
+  refine ⟨Q7,?_,bij_b,Q10,counter⟩
   intro B BT hB hBT
-  apply inner_adjoint_of_entries
+  apply Q1
   intro i j
   rw [hB,hBT]
-  simpa only [lp.coeFn_single] using transpose_entries i j
+  simpa only [lp.coeFn_single] using Q3 i j

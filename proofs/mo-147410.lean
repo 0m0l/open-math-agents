@@ -14,14 +14,9 @@ theorem sol (𝕜 : Type) [RCLike 𝕜] (E : Type) [NormedAddCommGroup E] [Inner
   classical
   -- the projection used at step n
   let Q : ℕ → E →L[𝕜] E := fun n => if Even n then G.starProjection else F.starProjection
-  have hQper : ∀ n, Q (n + 2) = Q n := by
-    intro n
-    simp only [Q, Nat.even_add, even_two, iff_true]
   have hQper' : ∀ n j, Q (n + 2 * j) = Q n := by
     intro n j
-    induction j with
-    | zero => simp
-    | succ j ih => rw [show n + 2 * (j + 1) = (n + 2 * j) + 2 by ring, hQper, ih]
+    simp [Q, Nat.even_add]
   have hmem : ∀ n, (Even n → x n ∈ F) ∧ (¬ Even n → x n ∈ G) := by
     intro n
     rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
@@ -88,20 +83,13 @@ theorem sol (𝕜 : Type) [RCLike 𝕜] (E : Type) [NormedAddCommGroup E] [Inner
     rw [e2, hfix, L s (2 * n)]
     ring_nf
   -- norms
-  have hnormsq : ∀ k, ‖x (k + 1)‖ ^ 2 ≤ ‖x k‖ * ‖x (k + 1)‖ := by
-    intro k
-    have h := congrArg RCLike.re (base k)
-    rw [inner_self_eq_norm_sq] at h
-    rw [← h]
-    exact (RCLike.re_le_norm _).trans (norm_inner_le_norm _ _)
   have hanti : Antitone fun n => ‖x n‖ := by
     refine antitone_nat_of_succ_le fun k => ?_
-    show ‖x (k + 1)‖ ≤ ‖x k‖
-    have := hnormsq k
-    by_cases h0 : ‖x (k + 1)‖ = 0
-    · rw [h0]; exact norm_nonneg _
-    · have hp : 0 < ‖x (k + 1)‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm h0)
-      nlinarith
+    rw [hstep]
+    dsimp [Q]
+    split_ifs
+    · exact G.norm_starProjection_apply_le _
+    · exact F.norm_starProjection_apply_le _
   obtain ⟨r, hr⟩ : ∃ r, Tendsto (fun n => ‖x n‖) atTop (𝓝 r) :=
     ⟨_, tendsto_atTop_ciInf hanti ⟨0, fun _ ⟨n, hn⟩ => hn ▸ norm_nonneg _⟩⟩
   have hr2 : Tendsto (fun n => ‖x n‖ ^ 2) atTop (𝓝 (r ^ 2)) := hr.pow 2
@@ -138,55 +126,24 @@ theorem sol (𝕜 : Type) [RCLike 𝕜] (E : Type) [NormedAddCommGroup E] [Inner
       rw [norm_sub_rev, hd]; nlinarith
     exact lt_of_pow_lt_pow_left₀ 2 hε.le hsq
   obtain ⟨z, hz⟩ := cauchySeq_tendsto_of_complete hcauchy
-  -- consecutive differences tend to zero
-  have hdiff : Tendsto (fun n => x n - x (n + 1)) atTop (𝓝 0) := by
-    have hpy : ∀ n, ‖x n - x (n + 1)‖ ^ 2 = ‖x n‖ ^ 2 - ‖x (n + 1)‖ ^ 2 := by
-      intro n
-      have h := congrArg RCLike.re (base n)
-      rw [inner_self_eq_norm_sq] at h
-      rw [@norm_sub_sq 𝕜, h]
-      ring
-    have h2 : Tendsto (fun n => ‖x n‖ ^ 2 - ‖x (n + 1)‖ ^ 2) atTop (𝓝 (r ^ 2 - r ^ 2)) :=
-      hr2.sub ((tendsto_add_atTop_iff_nat 1).mpr hr2)
-    rw [sub_self] at h2
-    have h3 : Tendsto (fun n => ‖x n - x (n + 1)‖) atTop (𝓝 0) := by
-      have := (h2.congr (fun n => (hpy n).symm)).sqrt
-      simpa [Real.sqrt_sq (norm_nonneg _)] using this
-    exact tendsto_zero_iff_norm_tendsto_zero.mpr h3
-  have hzF : z ∈ F := by
-    have hP : Tendsto (fun n => F.starProjection (x (2 * n))) atTop (𝓝 (F.starProjection z)) :=
-      (F.starProjection.continuous.tendsto z).comp hz
-    have heq : (fun n => F.starProjection (x (2 * n))) = fun n => x (2 * n) := by
-      funext n
-      exact Submodule.starProjection_eq_self_iff.mpr ((hmem (2 * n)).1 (even_two_mul n))
-    rw [heq] at hP
-    exact Submodule.starProjection_eq_self_iff.mp (tendsto_nhds_unique hP hz)
+  have htwo : Tendsto (fun n : ℕ => 2 * n) atTop atTop :=
+    tendsto_id.const_mul_atTop' (by norm_num : 0 < 2)
+  have hnormz : ‖z‖ = r := tendsto_nhds_unique hz.norm (hr.comp htwo)
+  have hzF : z ∈ F :=
+    F.isTopCompl_orthogonal.isClosed.mem_of_tendsto hz
+      (Eventually.of_forall fun n => (hmem (2 * n)).1 (even_two_mul n))
   have hzG : z ∈ G := by
-    have hodd : Tendsto (fun n => x (2 * n + 1)) atTop (𝓝 z) := by
-      have hd := hdiff.comp (tendsto_id.const_mul_atTop' (by norm_num : 0 < 2))
-      have := hz.sub hd
-      simp only [sub_zero] at this
-      refine this.congr (fun n => ?_)
-      simp [Function.comp]
-    have hP : Tendsto (fun n => G.starProjection (x (2 * n + 1))) atTop
-        (𝓝 (G.starProjection z)) := (G.starProjection.continuous.tendsto z).comp hodd
-    have heq : (fun n => G.starProjection (x (2 * n + 1))) = fun n => x (2 * n + 1) := by
-      funext n
-      have : ¬ Even (2 * n + 1) := by simp
-      exact Submodule.starProjection_eq_self_iff.mpr ((hmem (2 * n + 1)).2 this)
-    rw [heq] at hP
-    exact Submodule.starProjection_eq_self_iff.mp (tendsto_nhds_unique hP hodd)
+    apply (G.mem_iff_norm_starProjection z).mpr
+    have hG := ((G.starProjection.continuous.tendsto z).comp hz).norm
+    have hodd : Tendsto (fun n => ‖G.starProjection (x (2 * n))‖) atTop (𝓝 r) := by
+      simpa only [Function.comp_def, (hx _).1] using ((tendsto_add_atTop_iff_nat 1).mpr hr).comp htwo
+    exact (tendsto_nhds_unique hG hodd).trans hnormz.symm
   have hz0 : z = 0 := by
     have : z ∈ F ⊓ G := ⟨hzF, hzG⟩
     rw [hFG] at this
     exact (Submodule.mem_bot 𝕜).mp this
-  have hr0 : r = 0 := by
-    have h1 : Tendsto (fun n => ‖x (2 * n)‖) atTop (𝓝 ‖z‖) := hz.norm
-    have h2 : Tendsto (fun n => ‖x (2 * n)‖) atTop (𝓝 r) :=
-      hr.comp (tendsto_id.const_mul_atTop' (by norm_num : 0 < 2))
-    rw [tendsto_nhds_unique h2 h1, hz0, norm_zero]
-  rw [hr0] at hr
-  exact tendsto_zero_iff_norm_tendsto_zero.mpr hr
+  rw [hz0, norm_zero] at hnormz
+  exact tendsto_zero_iff_norm_tendsto_zero.mpr (hnormz ▸ hr)
 
 end OMA.P_mo_147410
 

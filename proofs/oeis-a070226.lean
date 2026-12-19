@@ -1,69 +1,34 @@
 import OMAStatements.S_oeis_a070226
-import Mathlib
+import Mathlib.NumberTheory.ArithmeticFunction.Misc
 
-/-
-A070226: if the number of divisors tau(k) divides the squarefree kernel rad(k), they are equal.
+/- C. O. Zizka's conjecture, Amiram Eldar's factor-count argument (OEIS A070226),
+   statement #13550 and original Lean proof #25373. Each exponent plus one
+   contributes at least as many prime factors as its corresponding prime. -/
+open ArithmeticFunction OMA.S_oeis_a070226
 
-Let S be the set of primes dividing k and e_p >= 1 the exponents, so tau(k) is the product
-over S of (e_p + 1) and rad(k) the product over S of p. Count prime factors with multiplicity
-(Omega): Omega(rad k) = |S|, while Omega(tau k) is a sum of |S| terms, each at least 1 because
-e_p + 1 >= 2. If rad k = tau k * c, additivity of Omega gives Omega(c) = 0, hence c = 1.
--/
-
-namespace OMA.P070226
-open ArithmeticFunction
-
-lemma omega_prod {ι : Type*} (s : Finset ι) (g : ι → ℕ) (hg : ∀ i ∈ s, g i ≠ 0) :
-    cardFactors (∏ i ∈ s, g i) = ∑ i ∈ s, cardFactors (g i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.sum_insert ha,
-      cardFactors_mul (hg a (Finset.mem_insert_self a s))
-        (Finset.prod_ne_zero_iff.2 fun i hi => hg i (Finset.mem_insert_of_mem hi)),
-      ih fun i hi => hg i (Finset.mem_insert_of_mem hi)]
-
-lemma omega_pos {n : ℕ} (hn : 2 ≤ n) : 1 ≤ cardFactors n := by
-  rw [cardFactors_apply]
-  rcases h : n.primeFactorsList with _ | ⟨x, l⟩
-  · rcases (Nat.primeFactorsList_eq_nil n).1 h with h | h <;> omega
-  · simp
-
-lemma main' : ∀ k : ℕ, 1 ≤ k → k.divisors.card ∣ ∏ p ∈ k.primeFactors, p →
-    ∏ p ∈ k.primeFactors, p = k.divisors.card := by
-  intro k hk hdvd
-  rw [Nat.card_divisors (by omega)] at hdvd ⊢
-  obtain ⟨c, hc⟩ := hdvd
-  have hP0 : ∏ p ∈ k.primeFactors, p ≠ 0 :=
-    Finset.prod_ne_zero_iff.2 fun p hp => (Nat.prime_of_mem_primeFactors hp).ne_zero
-  have hT0 : ∏ p ∈ k.primeFactors, (k.factorization p + 1) ≠ 0 :=
-    Finset.prod_ne_zero_iff.2 fun p _ => Nat.succ_ne_zero _
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    exact hP0 (by simpa using hc)
-  have h1 : cardFactors (∏ p ∈ k.primeFactors, p) = k.primeFactors.card := by
-    rw [omega_prod _ _ fun p hp => (Nat.prime_of_mem_primeFactors hp).ne_zero,
-      Finset.card_eq_sum_ones]
-    exact Finset.sum_congr rfl fun p hp =>
-      cardFactors_apply_prime (Nat.prime_of_mem_primeFactors hp)
-  have h2 : k.primeFactors.card ≤
-      cardFactors (∏ p ∈ k.primeFactors, (k.factorization p + 1)) := by
-    rw [omega_prod _ _ fun p _ => Nat.succ_ne_zero _, Finset.card_eq_sum_ones]
-    refine Finset.sum_le_sum fun p hp => omega_pos ?_
-    have := (Nat.prime_of_mem_primeFactors hp).factorization_pos_of_dvd (by omega)
-      (Nat.dvd_of_mem_primeFactors hp)
-    omega
-  have h3 := congrArg cardFactors hc
-  rw [cardFactors_mul hT0 hc0, h1] at h3
-  have hc1 : c = 1 := by
-    by_contra hne
-    have := omega_pos (n := c) (by omega)
-    omega
-  rw [hc, hc1, mul_one]
-
-end OMA.P070226
+private lemma countProduct (s : Finset ℕ) (f : ℕ → ℕ) (h : ∏ p ∈ s, f p ≠ 0) :
+    cardFactors (∏ p ∈ s, f p) = ∑ p ∈ s, cardFactors (f p) := by
+  simpa only [Finset.prod_eq_multiset_prod, Finset.sum_eq_multiset_sum, Multiset.map_map,
+    Function.comp_def] using cardFactors_multiset_prod h
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a070226.main := by
   intro k hk h
-  exact OMA.P070226.main' k hk h
+  have hk0 : k ≠ 0 := by omega
+  obtain ⟨c, hc⟩ := h
+  have hr : rad k ≠ 0 := Finset.prod_ne_zero_iff.mpr fun p hp =>
+    (Nat.prime_of_mem_primeFactors hp).ne_zero
+  have ht := left_ne_zero_of_mul (hc ▸ hr)
+  have hq := right_ne_zero_of_mul (hc ▸ hr)
+  have balance : cardFactors (rad k) ≤ cardFactors (tau k) := by
+    rw [rad, countProduct _ _ hr, tau, Nat.card_divisors hk0, countProduct]
+    · apply Finset.sum_le_sum
+      intro p hp
+      rw [cardFactors_apply_prime (Nat.prime_of_mem_primeFactors hp)]
+      exact cardFactors_pos_iff_one_lt.mpr (by
+        have := (Nat.prime_of_mem_primeFactors hp).factorization_pos_of_dvd hk0
+          (Nat.dvd_of_mem_primeFactors hp)
+        omega)
+    · exact Finset.prod_ne_zero_iff.mpr fun _ _ => Nat.succ_ne_zero _
+  rw [hc, cardFactors_mul ht hq] at balance
+  have hzero : cardFactors c = 0 := by omega
+  simpa [(cardFactors_eq_zero_iff_eq_zero_or_one.mp hzero).resolve_left hq] using hc
