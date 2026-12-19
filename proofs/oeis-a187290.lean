@@ -420,7 +420,7 @@ theorem values (i : ℕ) (hi : i < 11) : (a i : ℤ) = table i := by
   rw [placements_eq, checked]
 
 noncomputable def polynomial : Polynomial ℤ :=
-  4 * Polynomial.X ^ 3 * (180 + 604 * Polynomial.X + 518 * Polynomial.X ^ 2 + 78 * Polynomial.X ^ 3 - 24 * Polynomial.X ^ 4 - 64 * Polynomial.X ^ 5 - 15 * Polynomial.X ^ 6 - 7 * Polynomial.X ^ 7)
+  Polynomial.C 720 * Polynomial.X^3 + Polynomial.C 2416 * Polynomial.X^4 + Polynomial.C 2072 * Polynomial.X^5 + Polynomial.C 312 * Polynomial.X^6 - Polynomial.C 96 * Polynomial.X^7 - Polynomial.C 256 * Polynomial.X^8 - Polynomial.C 60 * Polynomial.X^9 - Polynomial.C 28 * Polynomial.X^10
 
 def targetCoefficient (n : ℕ) : ℤ :=
   (if n = 3 then 720 else 0) + (if n = 4 then 2416 else 0) + (if n = 5 then 2072 else 0) + (if n = 6 then 312 else 0) - (if n = 7 then 96 else 0) - (if n = 8 then 256 else 0) - (if n = 9 then 60 else 0) - (if n = 10 then 28 else 0)
@@ -428,13 +428,8 @@ def targetCoefficient (n : ℕ) : ℤ :=
 open Polynomial in
 theorem polynomial_coefficient (n : ℕ) :
     polynomial.coeff n = targetCoefficient n := by
-  have expanded : polynomial =
-      Polynomial.C 720 * Polynomial.X^3 + Polynomial.C 2416 * Polynomial.X^4 + Polynomial.C 2072 * Polynomial.X^5 + Polynomial.C 312 * Polynomial.X^6 - Polynomial.C 96 * Polynomial.X^7 - Polynomial.C 256 * Polynomial.X^8 - Polynomial.C 60 * Polynomial.X^9 - Polynomial.C 28 * Polynomial.X^10 := by
-    unfold polynomial
-    norm_num <;> ring
-  rw [expanded]
   simp only [targetCoefficient, coeff_add, coeff_sub,
-    coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
+    coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero, polynomial]
 
 theorem table_coefficients : ∀ i : Fin 11,
     thirdDifference (fun n => (table n : ℤ)) i = targetCoefficient i.val := by
