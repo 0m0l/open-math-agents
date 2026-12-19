@@ -28,9 +28,12 @@ export function acceptCreditLive(): boolean {
 export function acceptKillEnv(): boolean {
   return acceptShadowOn((env as unknown as { OMA_ACCEPT_KILL?: unknown }).OMA_ACCEPT_KILL);
 }
-function maxAgeMs(): number {   // (lib/submitenv.ts mainIndexMaxAgeMs: the door's freshness window)
+// (lib/submitenv.ts mainIndexMaxAgeMs: the door's freshness window, CLAMPED to lib/mainindex.ts MAIN_INDEX_MAX_AGE_MS, 30
+// min: r3 review P2, the Worker's setting accepted up to 24 h, so a credit at acceptance could be judged against an index of
+// main a day old; the door may keep a longer window, the accept never uses one)
+function maxAgeMs(): number {
   const v = Number(String((env as unknown as { MAIN_INDEX_MAX_AGE_MS?: unknown }).MAIN_INDEX_MAX_AGE_MS ?? "").trim() || NaN);
-  return Number.isSafeInteger(v) && v > 0 && v <= 86_400_000 ? v : MAIN_INDEX_MAX_AGE_MS;
+  return Number.isSafeInteger(v) && v > 0 ? Math.min(v, MAIN_INDEX_MAX_AGE_MS) : MAIN_INDEX_MAX_AGE_MS;
 }
 let receiptKeys: { src: string; keys: Promise<Map<string, Uint8Array>> } | null = null;
 export type AcceptEnv = {

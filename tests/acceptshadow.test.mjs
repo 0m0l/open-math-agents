@@ -94,13 +94,14 @@ test("the flag, the files' shapes and the table's two statements (migration and 
   assert.deepEqual(cols([MIG]), cols(ACCEPT_SCHEMA));
   // (0002 then 0005: every table and index ACCEPT_SCHEMA creates)
   const MIG5 = readFileSync(new URL("../migrations/submissions/0005_sub_accept_fill.sql", import.meta.url), "utf8");
-  const MIG11 = readFileSync(new URL("../migrations/submissions/0011_pr_ledger_c9.sql", import.meta.url), "utf8");
+  const MIG11 = readFileSync(new URL("../migrations/submissions/0011_pr_ledger_c9.sql", import.meta.url), "utf8")
+    + readFileSync(new URL("../migrations/submissions/0013_pr_ledger_epoch.sql", import.meta.url), "utf8");
   const objs = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return db.prepare("SELECT type, name, tbl_name FROM sqlite_master WHERE name LIKE 'sub_accept%' ORDER BY name").all().map((x) => ({ ...x })); };
   assert.deepEqual(objs([MIG, MIG5, MIG11]), objs(ACCEPT_SCHEMA));
   // (contract 9: 0011 creates the ledger's three tables and sub_accept_double; 0006's and 0009's are no longer used)
   const lcols = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return ["pr_ledger_c9_rows", "pr_ledger_c9_head", "pr_ledger_c9_stage", "sub_accept_double"].map((n) => db.prepare(`PRAGMA table_info(${n})`).all().map((x) => ({ ...x }))); };
   assert.deepEqual(lcols([MIG11]), lcols([...PR_LEDGER_SCHEMA, ...ACCEPT_SCHEMA]));
-  assert.deepEqual(lcols([MIG11]).map((c) => c.length), [7, 13, 6, 4]);
+  assert.deepEqual(lcols([MIG11]).map((c) => c.length), [7, 14, 6, 4], "0013 adds the head's epoch");
   assert.equal(lcols([MIG11])[1].find((c) => c.name === "next_part").notnull, 0, "next_part NULL: no generation open");
 });
 
@@ -412,7 +413,7 @@ test("P1-a (r2 review, reproduced first): the lane's expected pre-state, checked
   assert.equal(t.db.prepare("SELECT refuse_reason FROM sub_accept WHERE seq = 176").get().refuse_reason, "path_on_main,pre_state_changed");
 });
 
-test("path_on_main (accept-mirror-r3 finding): main has the path with other bytes: refused at acceptance; the same blob is not; a null git_blob is", async () => {
+test("path_on_main (accept-mirror-r3 finding): main has the path with other bytes: refused at acceptance; the same blob too (r3 review P1-b); a null git_blob too", async () => {
   const P = { 190: "proofs/q0.lean", 191: "proofs/q1.lean", 192: "proofs/q2.lean", 193: "proofs/q3.lean" };
   const t = await setup(Object.entries(P).map(([s, p]) => [Number(s), p, "claimed", CLAIM])); const { k, deps: dp } = await deps(); t.deps = dp;
   // q0: a PR merged other bytes there (a29ee11: credited, mirror pending, a conflict for the mirror forever)
@@ -423,7 +424,7 @@ test("path_on_main (accept-mirror-r3 finding): main has the path with other byte
   t.db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 1)").run(P[193], "7".repeat(40));
   const go = async (f) => { const [r] = await run(t, [{ ...f, receipt: await receiptFor(k, f) }]); return [r.refuse, r.wouldCredit, r.wouldCreditSansLedger]; };
   assert.deepEqual(await go(file(190, P[190], { replacesBlob: "7".repeat(40) })), [["path_on_main"], false, false]);
-  assert.deepEqual(await go(file(191, P[191], { replacesBlob: blob(191) })), [[], true, true], "the same blob: not refused");
+  assert.deepEqual(await go(file(191, P[191], { replacesBlob: blob(191) })), [["path_on_main"], false, false], "the same blob: refused too (r3 review P1-b)");
   assert.deepEqual(await go(file(193, P[193])), [[], true, true], "only the loaded generation counts");
   // a null git_blob over a path on main: refused (nothing to compare with)
   t.db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 2)").run(P[192], blob(192));
@@ -501,12 +502,23 @@ test("P2 (r2 review): acceptSummary reads a window (7 days by default), never al
 });
 
 // --- the PR ledger bridge (pr_ledger_c9_rows, _head, _stage; the queue's 'pr_ledger_put': Julian's contract 9) ------------
-const put = async (t, p, now = NOW) => { const x = parsePrLedgerPut(p, now); assert.ok(x, JSON.stringify(p)); return prLedgerPut(t.dbx, x, now); };
+// (a chunk without epoch is sent as the sender does: with the epoch a probe answers just before, where answers carry one)
+const withEpoch = async (t, p, now) => {
+  if (!("gen" in p) || "epoch" in p) return p;
+  const a = await prLedgerPut(t.dbx, parsePrLedgerPut({ probe: true }, now), now);
+  return "epoch" in a ? { ...p, epoch: a.epoch } : p;
+};
+const put = async (t, p, now = NOW) => { p = await withEpoch(t, p, now); const x = parsePrLedgerPut(p, now); assert.ok(x, JSON.stringify(p)); return prLedgerPut(t.dbx, x, now); };
 // (a chunk: through_at on the final chunk only, null on the others; base_gen null on a seed, the site's doneGen on a delta;
 // contract 9 rows: merged false and blob null unless given)
 const ch = (gen, part, parts, seed, through, rows = [], base = null) => ({ gen, part, parts, seed, base_gen: seed ? null : base, final: part === parts - 1,
   through_at: part === parts - 1 ? through : null, rows: rows.map((r) => ({ merged: false, blob: null, ...r })) });
-const C9 = { contract: 9 };
+// (r5: the answer carries the head's invalidation epoch and every chunk sends one; HAS_EPOCH lets the older tests run
+// unchanged on a site without it, to show which new tests fail there)
+const HAS_EPOCH = PR_LEDGER_SCHEMA[0].includes("epoch");
+const che = (...a) => HAS_EPOCH ? { ...ch(...a), epoch: 0 } : ch(...a);
+const C9 = HAS_EPOCH ? { contract: 9, epoch: 0 } : { contract: 9 };
+const E = (n) => HAS_EPOCH ? { epoch: n } : {};
 const st = (t) => ({ ...t.db.prepare("SELECT gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at FROM pr_ledger_c9_head").get() });
 const PROBE = { probe: true };
 const paths = (t) => t.db.prepare("SELECT path, filing_at, pr, gen FROM pr_ledger_c9_rows ORDER BY path").all().map((x) => ({ ...x }));
@@ -580,59 +592,59 @@ test("contract 9 put: 409 stale_gen, out_of_order (part, gen, seed, parts, base_
   let calls = 0;   // (the second batch is the put's: the first creates the tables for this db object)
   const racy = { ...t.dbx, prepare: t.dbx.prepare.bind(t.dbx), batch: async (s) => { if (++calls === 2) t.db.exec("UPDATE pr_ledger_c9_head SET gen = 99, done_gen = 99"); return t.dbx.batch(s); } };
   const n0 = paths(t).length;
-  assert.deepEqual(await raw(racy, parsePrLedgerPut(ch(14, 0, 1, false, ISO(-30_000), [a(7)], 13), NOW), NOW), { error: "stale_gen" });
+  assert.deepEqual(await raw(racy, parsePrLedgerPut(che(14, 0, 1, false, ISO(-30_000), [a(7)], 13), NOW), NOW), { error: "stale_gen" });
   assert.deepEqual([paths(t).length, staged(t)], [n0, 0]);
   // (P1-1 of the r8 review, in the write: a delta's part 0 checked against the head the write sees, gen == done_gen; a
   // seed's part 0 opened another generation between the read and the write: gen_in_flight, nothing written)
   calls = 0;
   const racy2 = { ...t.dbx, prepare: t.dbx.prepare.bind(t.dbx), batch: async (s) => { if (++calls === 1) t.db.exec("UPDATE pr_ledger_c9_head SET gen = 150, next_part = 1, gen_parts = 2, gen_seed = 1"); return t.dbx.batch(s); } };
   const s0 = { ...t.db.prepare("SELECT * FROM pr_ledger_c9_head").get(), gen: 150, next_part: 1, gen_parts: 2, gen_seed: 1 };
-  assert.deepEqual(await raw(racy2, parsePrLedgerPut(ch(160, 0, 1, false, ISO(-30_000), [a(8)], 99), NOW), NOW), { error: "gen_in_flight" });
+  assert.deepEqual(await raw(racy2, parsePrLedgerPut(che(160, 0, 1, false, ISO(-30_000), [a(8)], 99), NOW), NOW), { error: "gen_in_flight" });
   assert.deepEqual({ ...t.db.prepare("SELECT * FROM pr_ledger_c9_head").get() }, s0);
 });
 
 test("contract 9 put: 400 shapes: unknown or missing fields, the probe or invalidate with anything else, through_at on a non-final chunk, base_gen, final != (part == parts - 1), bad rows (merged, blob)", () => {
-  const ok = ch(1, 0, 1, true, ISO(0));
+  const ok = che(1, 0, 1, true, ISO(0));
   for (const bad of [
-    { ...ch(1, 0, 2, true, null), final: true }, { ...ch(1, 1, 2, true, ISO(0)), final: false }, ch(1, 2, 2, true, ISO(0)), ch(1, -1, 2, true, ISO(0)),
-    ch(0, 0, 1, true, ISO(0)), ch(1.5, 0, 1, true, ISO(0)), { ...ok, seed: "yes" }, { ...ok, parts: undefined }, { ...ok, final: undefined },
+    { ...che(1, 0, 2, true, null), final: true }, { ...che(1, 1, 2, true, ISO(0)), final: false }, che(1, 2, 2, true, ISO(0)), che(1, -1, 2, true, ISO(0)),
+    che(0, 0, 1, true, ISO(0)), che(1.5, 0, 1, true, ISO(0)), { ...ok, seed: "yes" }, { ...ok, parts: undefined }, { ...ok, final: undefined },
     { ...ok, gen: 2 ** 53 }, { through_at: ISO(0), final: true, rows: [] },
     // r8 section 7: the probe is {probe: true} alone (r7's empty chunk without gen is a 400 now)
     { through_at: "2000-01-01T00:00:00.000Z", final: false, rows: [] }, { probe: true, rows: [] }, { probe: false }, { probe: 1 },
     // through_at: null on a non-final chunk (r7 echoed the site's), required on the final one, at most 5 min ahead
-    { ...ch(1, 0, 2, true, null), through_at: ISO(0) }, ch(1, 0, 1, true, null), ch(1, 0, 1, true, ISO(3600_000)), ch(1, 0, 1, true, "yesterday"),
+    { ...che(1, 0, 2, true, null), through_at: ISO(0) }, che(1, 0, 1, true, null), che(1, 0, 1, true, ISO(3600_000)), che(1, 0, 1, true, "yesterday"),
     // base_gen: null on a seed, an integer >= 0 on a delta, present on every chunk
-    { ...ok, base_gen: 3 }, ch(2, 0, 1, false, ISO(0), [], null), ch(2, 0, 1, false, ISO(0), [], -1), ch(2, 0, 1, false, ISO(0), [], 1.5),
+    { ...ok, base_gen: 3 }, che(2, 0, 1, false, ISO(0), [], null), che(2, 0, 1, false, ISO(0), [], -1), che(2, 0, 1, false, ISO(0), [], 1.5),
     (({ base_gen, ...x }) => x)(ok),
     // unknown fields: a 400, never ignored (r8 section 7.7)
     { ...ok, extra: 1 }, { ...ok, seeded: true },
-    ch(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: null, pr: null, note: "x" }]),
-    ch(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: null }]),
-    ch(1, 0, 1, true, ISO(0), [{ path: "../x.lean", filing_at: null, pr: null }]),
-    ch(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: null, pr: null }, { path: "proofs/a.lean", filing_at: null, pr: null }]),
-    ch(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: ISO(0), pr: null }]),
-    ch(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: null, pr: 4 }]),
-    ch(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: ISO(0), pr: 0 }]),
+    che(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: null, pr: null, note: "x" }]),
+    che(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: null }]),
+    che(1, 0, 1, true, ISO(0), [{ path: "../x.lean", filing_at: null, pr: null }]),
+    che(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: null, pr: null }, { path: "proofs/a.lean", filing_at: null, pr: null }]),
+    che(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: ISO(0), pr: null }]),
+    che(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: null, pr: 4 }]),
+    che(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: ISO(0), pr: 0 }]),
     { ...ok, rows: Array.from({ length: 2001 }, (_, i) => ({ path: `proofs/a${i}.lean`, filing_at: null, pr: null, merged: false, blob: null })) },
     // contract 9 rows: exactly {path, filing_at, pr, merged, blob}; merged a boolean, only with a filing; blob only when
     // merged, 40 lowercase hex
     { ...ok, rows: [{ path: "proofs/a.lean", filing_at: ISO(0), pr: 1 }] }, { ...ok, rows: [{ path: "proofs/a.lean", filing_at: ISO(0), pr: 1, merged: false }] },
     { ...ok, rows: [{ path: "proofs/a.lean", filing_at: ISO(0), pr: 1, blob: null }] },
-    ch(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: ISO(0), pr: 1, merged: 1 }]),
-    ch(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: null, pr: null, merged: true }]),
-    ch(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: ISO(0), pr: 1, blob: "a".repeat(40) }]),
-    ch(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: ISO(0), pr: 1, merged: true, blob: "A".repeat(40) }]),
-    ch(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: ISO(0), pr: 1, merged: true, blob: "a".repeat(39) }]),
+    che(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: ISO(0), pr: 1, merged: 1 }]),
+    che(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: null, pr: null, merged: true }]),
+    che(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: ISO(0), pr: 1, blob: "a".repeat(40) }]),
+    che(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: ISO(0), pr: 1, merged: true, blob: "A".repeat(40) }]),
+    che(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: ISO(0), pr: 1, merged: true, blob: "a".repeat(39) }]),
     // invalidate: {invalidate: true, reason} alone, the reason ^[a-z][a-z0-9-]{0,39}$
     { invalidate: true }, { invalidate: false, reason: "x" }, { invalidate: true, reason: "Hidden" }, { invalidate: true, reason: "a".repeat(41) },
     { invalidate: true, reason: "hidden", probe: true }, { probe: true, invalidate: true, reason: "hidden" }, { invalidate: true, reason: "x", gen: 1 },
   ]) assert.equal(parsePrLedgerPut(bad, NOW), null, JSON.stringify(bad).slice(0, 200));
-  assert.ok(parsePrLedgerPut(ch(1, 0, 1, true, ISO(0), [{ path: "proofs/it's.lean", filing_at: ISO(0), pr: 1 }]), NOW), "an apostrophe in a path (the ingester's shape)");
+  assert.ok(parsePrLedgerPut(che(1, 0, 1, true, ISO(0), [{ path: "proofs/it's.lean", filing_at: ISO(0), pr: 1 }]), NOW), "an apostrophe in a path (the ingester's shape)");
   assert.ok(parsePrLedgerPut(PROBE, NOW));
   assert.ok(parsePrLedgerPut({ ...PROBE, action: "pr_ledger_put", oidc: "t" }, NOW), "the envelope (action, oidc) is no extra field");
   assert.ok(parsePrLedgerPut({ ...ok, action: "pr_ledger_put", oidc: "t" }, NOW));
-  assert.ok(parsePrLedgerPut(ch(2, 0, 1, false, ISO(0), [], 0), NOW), "a delta on doneGen 0 (shape only)");
-  assert.deepEqual(parsePrLedgerPut(ch(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: ISO(0), pr: 1, merged: true, blob: null }]), NOW).rows,
+  assert.ok(parsePrLedgerPut(che(2, 0, 1, false, ISO(0), [], 0), NOW), "a delta on doneGen 0 (shape only)");
+  assert.deepEqual(parsePrLedgerPut(che(1, 0, 1, true, ISO(0), [{ path: "proofs/a.lean", filing_at: ISO(0), pr: 1, merged: true, blob: null }]), NOW).rows,
     [{ path: "proofs/a.lean", filingAt: ISO(0), pr: 1, merged: true, blob: null }], "merged with blob null: the merge deleted the path");
   assert.deepEqual(parsePrLedgerPut({ invalidate: true, reason: "catch-up-unproven", action: "pr_ledger_put", oidc: "t" }, NOW).invalidate, "catch-up-unproven");
 });
@@ -942,13 +954,13 @@ test("contract 9 invalidate: seeded false and no generation open (its later part
   const { k, deps: dp } = await deps();
   const f = file(310, "proofs/a.lean"), go = async (t) => (await run(t, [{ ...f, receipt: await receiptFor(k, f) }]))[0].refuse;
   const t = await setup(rows, { ledger: false }); t.deps = dp;
-  assert.deepEqual(await put(t, { invalidate: true, reason: "budget" }), { ...C9, applied: 0, throughAt: null, seeded: false, gen: 0, doneGen: 0, mainSha: ENV }, "on an empty site");
+  assert.deepEqual(await put(t, { invalidate: true, reason: "budget" }), { ...C9, applied: 0, throughAt: null, seeded: false, gen: 0, doneGen: 0, mainSha: ENV, ...E(1) }, "on an empty site");
   await put(t, ch(1, 0, 1, true, ISO(-60_000), [{ path: "proofs/z.lean", filing_at: ISO(-7200_000), pr: 3 }]));
   assert.deepEqual(await go(t), []);
   await put(t, ch(2, 0, 2, true, null, [{ path: "proofs/a.lean", filing_at: ISO(-2 * 86_400_000), pr: 4 }]));
   assert.equal(staged(t), 1);
   const inv = await put(t, { invalidate: true, reason: "step-failed" });
-  assert.deepEqual(inv, { ...C9, applied: 0, throughAt: ISO(-60_000), seeded: false, gen: 2, doneGen: 1, mainSha: ENV });
+  assert.deepEqual(inv, { ...C9, applied: 0, throughAt: ISO(-60_000), seeded: false, gen: 2, doneGen: 1, mainSha: ENV, ...E(2) });
   assert.deepEqual([st(t).next_part, st(t).seeded, staged(t), paths(t).length], [null, 0, 0, 1], "rows and through kept");
   assert.deepEqual(t.db.prepare("SELECT invalid_reason FROM pr_ledger_c9_head").get().invalid_reason, "step-failed");
   assert.deepEqual(await put(t, ch(2, 1, 2, true, ISO(-30_000), [])), { error: "out_of_order" }, "the dead generation's later part");
@@ -997,4 +1009,124 @@ test("wouldDoubleCredit (Julian, 19 Dec): a row that would have been credited at
   assert.equal(t.db.prepare("SELECT mirror_state FROM sub_accept WHERE seq = 324").get().mirror_state, "pending");
   // a window before the rows: none
   assert.equal((await acceptSummary(t.dbx, new Date(NOW.getTime() + 9 * 86_400_000))).wouldDoubleCredit, 0);
+});
+
+// --- r3 review (Julian, Codex + Neon, 08:08Z, of db049be): each reproduced against 59a65d2 first -----------------------
+test("r3 review P1-a: a seed's final chunk ASSIGNS through_at (a seed of 10:30 over 11:58 answers 10:30); only a delta's takes the later", async () => {
+  const t = await setup([], { ledger: false });
+  const at = (hm) => `2026-12-18T${hm}:00.000Z`;   // (NOW is 2026-12-19T00:00Z)
+  const a = { path: "proofs/a.lean", filing_at: null, pr: null };
+  assert.equal((await put(t, ch(1, 0, 1, true, at("11:58"), [a]))).throughAt, at("11:58"));
+  assert.equal((await put(t, ch(2, 0, 1, true, at("10:30"), [a]))).throughAt, at("10:30"), "a one-chunk seed claiming 10:30 over 11:58");
+  assert.equal(st(t).through_at, at("10:30"));
+  // a seed in two chunks: the same, on its final chunk
+  await put(t, ch(3, 0, 2, true, null, [a]));
+  assert.equal((await put(t, ch(3, 1, 2, true, at("10:15"), []))).throughAt, at("10:15"));
+  // a delta: the later of the two, never back
+  assert.equal((await put(t, ch(4, 0, 1, false, at("10:00"), [a], 3))).throughAt, at("10:15"));
+  assert.equal((await put(t, ch(5, 0, 1, false, at("11:00"), [a], 4))).throughAt, at("11:00"));
+});
+
+test("r3 review P1-b: identical bytes already on main are refused (path_on_main: any occupant at load_gen, whatever its blob), never credited", async () => {
+  // a statement and a reduction a pull request merged first, with exactly these bytes; a proof too
+  const P = { 400: "statements/same.lean", 401: "reductions/same.R1.lean", 402: "proofs/same.lean", 403: "proofs/new.lean" };
+  const t = await setup(Object.entries(P).map(([s, p]) => [Number(s), p, "claimed", CLAIM]));
+  const { k, deps: dp } = await deps(); t.deps = dp;
+  for (const s of [400, 401, 402]) t.db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 2)").run(P[s], blob(s));
+  const go = async (f) => { const [r] = await run(t, [{ ...f, receipt: await receiptFor(k, f) }]); return [r.refuse, r.wouldCredit, r.credited]; };
+  // (the lane declares the exact pre-state main has: only path_on_main is left; 59a65d2: [[], true, false])
+  for (const s of [400, 401, 402]) assert.deepEqual(await go(file(s, P[s], { replacesBlob: blob(s) })), [["path_on_main"], false, false], P[s]);
+  assert.deepEqual(await go(file(403, P[403])), [[], true, false], "a path main does not have: as before");
+  // live (OMA_ACCEPT_CREDIT): such a file is never made 'accepted'
+  const u = await setup([[410, P[400], "claimed", CLAIM]]);
+  const { k: k2, deps: live } = await deps({ store: u.store }); u.deps = live;
+  u.db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 2)").run(P[400], blob(410));
+  const f = file(410, P[400], { replacesBlob: blob(410) });
+  const [r] = await run(u, [{ ...f, receipt: await receiptFor(k2, f) }]);
+  assert.deepEqual([r.refuse, r.credited, u.db.prepare("SELECT state FROM sub_queue WHERE seq = 410").get().state], [["path_on_main"], false, "claimed"]);
+});
+
+test("r3 review P2: the outcome fill closes a row credited at acceptance once mirrored (outcome 'credited'): the cursor no longer crawls such rows forever", async () => {
+  const t = await setup([[9000, "proofs/a.lean", "claimed", CLAIM]]);
+  const { k, deps: dp } = await deps(); t.deps = dp;
+  for (const q of ACCEPT_SCHEMA) t.db.exec(q);
+  // 300 rows credited at acceptance and mirrored (sub_queue state 'accepted' for good), 1 still pending its mirror
+  const ins = t.db.prepare(`INSERT INTO sub_accept (seq, path, sha256, accepted_at, updated_at, would_credit, would_credit_sans_ledger, mirror_state, mirror_sha) VALUES (?, 'proofs/x.lean', ?, ?, ?, 1, 1, ?, ?)`);
+  const q = t.db.prepare("INSERT INTO sub_queue (seq, submission, state, updated_at) VALUES (?, 'sub1', 'accepted', ?)");
+  for (let i = 1; i <= 301; i++) { ins.run(i, sha(i), ISO(0), ISO(0), i <= 300 ? "done" : "pending", i <= 300 ? "d".repeat(40) : null); q.run(i, ISO(0)); }
+  const open = () => t.db.prepare("SELECT COUNT(*) AS n FROM sub_accept WHERE outcome IS NULL AND seq <= 301").get().n;
+  const f = file(9000, "proofs/a.lean"), call = async () => run(t, [{ ...f, receipt: await receiptFor(k, f) }]);
+  await call(); await call();
+  // (59a65d2: all 301 stay open, in sub_accept_open, on every pass)
+  assert.equal(open(), 1, "only the row whose mirror is pending stays open");
+  assert.deepEqual({ ...t.db.prepare("SELECT outcome, outcome_sha, outcome_reason FROM sub_accept WHERE seq = 7").get() }, { outcome: "credited", outcome_sha: "d".repeat(40), outcome_reason: null });
+  // not comparable with a landing: agree NULL, counted as before (undecided), never as a disagreement
+  assert.equal(t.db.prepare("SELECT agree FROM sub_accept_vs_outcome WHERE seq = 7").get().agree, null);
+  const sum = await acceptSummary(t.dbx, NOW);
+  assert.deepEqual([sum.decided, sum.disagree], [0, 0]);
+  // its mirror done later: closed by the next pass
+  t.db.exec("UPDATE sub_accept SET mirror_state = 'done', mirror_sha = '" + "e".repeat(40) + "' WHERE seq = 301");
+  await call(); await call();
+  assert.equal(open(), 0);
+});
+
+test("r3 review P2: the final ledger chunk copies its generation PR_LEDGER_MAX_ROWS at a time (one D1 batch each), the generation unknown until the last; a cut final resumes", async () => {
+  const mk = (db, log, cut) => {   // (d1() with each batch's copy into pr_ledger_c9_rows counted; cut: the batch number that fails, the
+    // schema's own batch first on a new handle)
+    const m = (sql, args) => ({ sql, bind: (...a) => m(sql, a), first: async () => db.prepare(sql).get(...args) ?? null,
+      all: async () => ({ results: db.prepare(sql).all(...args) }), run: async () => db.prepare(sql).run(...args),
+      _run: () => (/^\s*SELECT/i.test(sql) ? { results: db.prepare(sql).all(...args) } : db.prepare(sql).run(...args)) });
+    let n = 0;
+    return { prepare: (sql) => m(sql, []), async batch(stmts) {
+      if (cut && ++n === cut) throw new Error("D1_ERROR: cut");
+      db.exec("BEGIN");
+      try {
+        const out = stmts.map((s) => s._run()); db.exec("COMMIT");
+        const h = db.prepare("SELECT gen, done_gen FROM pr_ledger_c9_head").get();
+        log.push({ copied: stmts.reduce((x, s, i) => x + (/^\s*INSERT INTO pr_ledger_c9_rows/.test(s.sql) ? Number(out[i].changes) : 0), 0), done: h ? h.gen === h.done_gen : null });
+        return out;
+      } catch (e) { db.exec("ROLLBACK"); throw e; }
+    } };
+  };
+  const rows = (g) => Array.from({ length: 2000 }, (_, i) => ({ path: `proofs/g${g}_${String(i).padStart(4, "0")}.lean`, filing_at: null, pr: null }));
+  const t = await setup([], { ledger: false });
+  const log = []; const dbx = mk(t.db, log);
+  const putx = async (p, x = dbx) => prLedgerPut(x, parsePrLedgerPut(p, NOW), NOW);
+  await putx(che(7, 0, 3, true, null, rows(0))); await putx(che(7, 1, 3, true, null, rows(1)));
+  log.length = 0;
+  const r = await putx(che(7, 2, 3, true, ISO(-60_000), rows(2)));
+  assert.deepEqual([r.doneGen, r.seeded, r.throughAt, r.applied], [7, true, ISO(-60_000), 2000]);
+  // (59a65d2: one batch copied all 6,000)
+  assert.deepEqual(log.map((x) => x.copied), [2000, 2000, 2000], "three batches of 2,000");
+  assert.deepEqual(log.map((x) => x.done), [false, false, true], "unknown until the batch that copies the last piece");
+  assert.deepEqual([t.db.prepare("SELECT COUNT(*) AS n FROM pr_ledger_c9_rows").get().n, staged(t), st(t).next_part], [6000, 0, null]);
+  // a small final chunk: one batch, as before
+  log.length = 0;
+  assert.equal((await putx(che(8, 0, 1, false, ISO(-30_000), rows(3).slice(0, 5), 7))).doneGen, 8);
+  assert.deepEqual(log.map((x) => [x.copied, x.done]), [[5, true]]);
+  // a final request cut after its first batch: the generation stays unknown (publishing: a later part is out_of_order, a
+  // delta gen_in_flight); the same final chunk sent again resumes it
+  const u = await setup([], { ledger: false }); const ulog = [];
+  await prLedgerPut(mk(u.db, ulog), parsePrLedgerPut(che(9, 0, 3, true, null, rows(0)), NOW), NOW);
+  await prLedgerPut(mk(u.db, ulog), parsePrLedgerPut(che(9, 1, 3, true, null, rows(1)), NOW), NOW);
+  await assert.rejects(prLedgerPut(mk(u.db, ulog, 3), parsePrLedgerPut(che(9, 2, 3, true, ISO(-60_000), rows(2)), NOW), NOW));
+  assert.deepEqual([st(u).gen, st(u).done_gen, st(u).next_part, st(u).seeded], [9, 0, 3, 0]);
+  assert.equal(await prLedgerRead(u.dbx, ["proofs/g0_0000.lean"], ISO(-120_000), NOW), null, "unknown while publishing");
+  assert.deepEqual(await prLedgerPut(u.dbx, parsePrLedgerPut(che(10, 0, 1, false, ISO(-60_000), [], 0), NOW), NOW), { error: "seed_required" });
+  const back = await prLedgerPut(u.dbx, parsePrLedgerPut(che(9, 2, 3, true, ISO(-60_000), rows(2)), NOW), NOW);
+  assert.deepEqual([back.doneGen, back.seeded, u.db.prepare("SELECT COUNT(*) AS n FROM pr_ledger_c9_rows").get().n, staged(u)], [9, true, 6000, 0]);
+});
+
+test("r3 review P2: mirrorPending reads sub_accept_mirror_pending as the OUTER loop (CROSS JOIN: INDEXED BY alone let SQLite start from sub_queue)", async () => {
+  const db = new DatabaseSync(":memory:"); const seen = [];
+  const base = d1(db);
+  const store = new D1SubmitStore({ prepare: (sql) => { seen.push(sql); return base.prepare(sql); }, batch: base.batch });
+  await store.init(); for (const q of ACCEPT_SCHEMA) db.exec(q);
+  await store.mirrorPending(10, 0, 1_000_000);
+  const sql = seen.find((x) => /INDEXED BY sub_accept_mirror_pending/.test(x));
+  assert.ok(sql);
+  const plan = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map((x) => x.detail);
+  // (59a65d2: 'SEARCH q USING COVERING INDEX sub_queue_state (state=? AND seq>?)' first, then a temp b-tree for the order)
+  assert.match(plan[0], /^SEARCH a USING INDEX sub_accept_mirror_pending/, plan.join(" | "));
+  assert.ok(!plan.some((x) => /TEMP B-TREE/.test(x)), plan.join(" | "));
 });

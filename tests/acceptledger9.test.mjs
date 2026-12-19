@@ -58,8 +58,17 @@ async function site() {
   const keys = await parseReceiptKeys({ [k.id]: k.pub }, { allowTest: false });
   return { db, dbx: d1(db), k, seq: 100, deps: { maxAgeMs: 30 * 60_000, verify: (rc, e, now) => verifyReceipt(rc, keys, e, now) } };
 }
+// (r5, r3 review 08:09Z: every chunk carries the invalidation epoch, and the answer the site's; a chunk without one is
+// sent as the sender does, with the epoch a probe answers just before. HAS_EPOCH: the older vectors run unchanged on a
+// site without it, to show which new tests fail there)
+const HAS_EPOCH = AS.PR_LEDGER_SCHEMA[0].includes("epoch");
+const E = (n) => HAS_EPOCH ? { epoch: n } : {};
 /** One request: {status, answer | error}. */
 async function post(t, body, now = NOW) {
+  if ("gen" in body && !("epoch" in body)) {
+    const a = await AS.prLedgerPut(t.dbx, AS.parsePrLedgerPut({ probe: true }, now), now);
+    if ("epoch" in a) body = { ...body, epoch: a.epoch };
+  }
   const p = AS.parsePrLedgerPut(body, now);
   if (!p) return { status: 400 };
   const r = await AS.prLedgerPut(t.dbx, p, now);
@@ -90,7 +99,7 @@ const chunk = (gen, part, parts, seed, through_at, rows = [], base = null, o = {
 const V = [
   /* 1 */ [(t) => post(t, { probe: true }), async (t, r) => {
     assert.equal(r.status, 200);
-    assert.deepEqual(r.answer, { contract: 9, applied: 0, throughAt: null, seeded: false, gen: 0, doneGen: 0, mainSha: ENV });
+    assert.deepEqual(r.answer, { contract: 9, applied: 0, throughAt: null, seeded: false, gen: 0, doneGen: 0, mainSha: ENV, ...E(0) });
   }],
   /* 2 */ [(t) => post(t, { probe: true, x: 1 }), async (t, r) => {
     assert.equal(r.status, 400);
@@ -109,12 +118,13 @@ const V = [
     assert.deepEqual(r, { status: 409, error: "gen_in_flight" });
     assert.equal(await read(t), "UNKNOWN");
   }],
-  // (#7 "seed gen 10 part 1/2 with through_at set": part 1 of 2 is the final part, where through_at is required; the 400
-  // is the chunk sent as non-final (final: false) with through_at set. The well-formed final part 1/2 is a 200.)
-  /* 7 */ [(t) => post(t, chunk(10, 1, 2, true, T("11:41"), [], null, { final: false })), async (t, r) => {
+  // (#7, Julian 08:09Z/08:29Z: a NON-final part, 1 of 3, with through_at set: 400, nothing written. r4's port sent part
+  // 1 of 2, the final part, as final: false, which is a different refusal. And a final part 1/2 must carry through_at.)
+  /* 7 */ [(t) => post(t, chunk(10, 1, 3, true, T("11:41"), [], null, { through_at: T("11:41") })), async (t, r) => {
     assert.equal(r.status, 400);
+    assert.equal((await post(t, chunk(10, 1, 2, true, null))).status, 400, "the final part 1/2 without through_at");
     const st = await post(t, { probe: true });
-    assert.deepEqual([st.answer.gen, st.answer.doneGen], [10, 1], "nothing written");
+    assert.deepEqual([st.answer.gen, st.answer.doneGen, st.answer.seeded], [10, 1, true], "nothing written");
   }],
   /* 8 */ [(t) => post(t, chunk(12, 0, 1, true, T("11:42"), [R])), async (t, r) => {
     assert.equal(r.status, 200); assert.equal(r.answer.doneGen, 12); assert.equal(r.answer.seeded, true);
@@ -122,6 +132,7 @@ const V = [
   }],
   /* 9 */ [(t) => post(t, { invalidate: true, reason: "hidden" }), async (t, r) => {
     assert.equal(r.status, 200); assert.equal(r.answer.seeded, false); assert.equal(r.answer.contract, 9);
+    if (HAS_EPOCH) assert.equal(r.answer.epoch, 1, "the invalidate's epoch");
     assert.deepEqual([r.answer.gen, r.answer.doneGen, r.answer.throughAt], [12, 12, T("11:42")], "gen, done_gen and through kept");
     assert.equal(await read(t), "UNKNOWN");
   }],
@@ -162,3 +173,77 @@ for (let n = 1; n <= V.length; n++) {
     await V[n - 1][1](t, await V[n - 1][0](t));
   });
 }
+
+// --- r3 review (Julian, 08:09Z): the receiver's own additions to contract 9 ------------------------------------------
+test("r3 review 08:09Z: a missing or future main_observed_at is never a usable main (UNKNOWN, mainSha null); no tolerance ahead of now", async () => {
+  const t = await site();
+  assert.equal((await post(t, chunk(1, 0, 1, true, T("11:40"), [R]))).status, 200);
+  assert.equal(await read(t), "filing", "usable: confirmed a minute ago");
+  for (const [at, why] of [[new Date(NOW.getTime() + 30_000).toISOString(), "30 s ahead of now (59a65d2 allowed 60 s)"],
+    [new Date(NOW.getTime() + 3600_000).toISOString(), "an hour ahead"], [null, "missing"]]) {
+    t.db.prepare("UPDATE main_sync SET observed_at = ?").run(at);
+    assert.equal(await read(t), "UNKNOWN", why);
+    assert.equal((await post(t, { probe: true })).answer.mainSha, null, why);
+  }
+  t.db.prepare("UPDATE main_sync SET observed_at = ?").run(NOW.toISOString());
+  assert.equal(await read(t), "filing", "exactly now: usable");
+  assert.equal((await post(t, { probe: true })).answer.mainSha, ENV);
+});
+
+test("r3 review 08:09Z: the invalidation epoch: a seed prepared before an invalidate is refused (409 stale_epoch) and never makes the ledger readable again", async () => {
+  const t = await site();
+  // (a chunk must carry epoch: an integer >= 0, present)
+  const c0 = chunk(1, 0, 1, true, T("11:40"), [R]);
+  assert.equal(AS.parsePrLedgerPut(c0, NOW), null, "no epoch: 400");
+  for (const e of [-1, 1.5, "0", null]) assert.equal(AS.parsePrLedgerPut({ ...c0, epoch: e }, NOW), null, `epoch ${e}: 400`);
+  assert.equal((await post(t, { ...c0, epoch: 0 })).status, 200);
+  assert.equal(await read(t), "filing");
+  // the sender reads epoch 0 and prepares a seed (gen 2, two parts); part 0 goes in; then an invalidate
+  const e0 = (await post(t, { probe: true })).answer.epoch;
+  assert.equal(e0, 0);
+  const free = [{ ...R, filing_at: null, pr: null }];
+  assert.equal((await post(t, { ...chunk(2, 0, 2, true, null, free), epoch: e0 })).status, 200);
+  const inv = await post(t, { invalidate: true, reason: "hidden" });
+  assert.deepEqual([inv.answer.epoch, inv.answer.seeded], [1, false]);
+  // the late parts of that seed, and a whole new seed prepared under epoch 0: refused, nothing written
+  assert.deepEqual(await post(t, { ...chunk(2, 1, 2, true, T("11:44"), []), epoch: e0 }), { status: 409, error: "stale_epoch" });
+  assert.deepEqual(await post(t, { ...chunk(3, 0, 1, true, T("11:44"), free), epoch: e0 }), { status: 409, error: "stale_epoch" });
+  const st = (await post(t, { probe: true })).answer;
+  assert.deepEqual([st.gen, st.doneGen, st.seeded, st.epoch], [2, 1, false, 1], "nothing written");
+  assert.equal(await read(t), "UNKNOWN", "still unknown: the invalidate holds");
+  // (an epoch from the future is no better)
+  assert.deepEqual(await post(t, { ...chunk(3, 0, 1, true, T("11:44"), free), epoch: 2 }), { status: 409, error: "stale_epoch" });
+  // a seed prepared after it (epoch 1): readable again, its rows
+  assert.equal((await post(t, { ...chunk(3, 0, 1, true, T("11:44"), free), epoch: 1 })).status, 200);
+  assert.equal(await read(t), "free");
+  // the race: an invalidate between the sender's read and the write is caught by the write's own guard
+  // (the first batch is the schema's, for this new db object; the second is the put's)
+  let n = 0;
+  const raw = t.dbx, racy = { prepare: raw.prepare.bind(raw), batch: async (s) => { if (++n === 2) t.db.exec("UPDATE pr_ledger_c9_head SET epoch = epoch + 1, seeded = 0"); return raw.batch(s); } };
+  assert.deepEqual(await AS.prLedgerPut(racy, AS.parsePrLedgerPut({ ...chunk(4, 0, 1, true, T("11:44"), [R]), epoch: 1 }, NOW), NOW), { error: "stale_epoch" });
+  assert.equal(n, 2, "refused by the write, not the read before it");
+  assert.equal(t.db.prepare("SELECT gen FROM pr_ledger_c9_head").get().gen, 3, "nothing written");
+});
+
+test("r3 review 08:09Z: an invalidate on an empty site opens epoch 1: a seed prepared before it (epoch 0) is refused", async () => {
+  const t = await site();
+  assert.equal((await post(t, { invalidate: true, reason: "hidden" })).answer.epoch, 1);
+  assert.deepEqual(await post(t, { ...chunk(1, 0, 1, true, T("11:40"), [R]), epoch: 0 }), { status: 409, error: "stale_epoch" });
+  assert.equal(await read(t), "UNKNOWN");
+  assert.equal((await post(t, { ...chunk(1, 0, 1, true, T("11:40"), [R]), epoch: 1 })).status, 200);
+  assert.equal(await read(t), "filing");
+});
+
+test("r3 review 08:09Z: a head created by 0011 alone (no epoch column) gets it on first use, as migration 0013 adds it", async () => {
+  const { readFileSync } = await import("node:fs");
+  const t = await site();
+  t.db.exec(readFileSync(new URL("../migrations/submissions/0011_pr_ledger_c9.sql", import.meta.url), "utf8"));
+  AS.resetPrLedgerSchema();
+  assert.equal(t.db.prepare("PRAGMA table_info(pr_ledger_c9_head)").all().some((c) => c.name === "epoch"), false);
+  assert.equal((await post(t, { probe: true })).answer.epoch, 0);
+  assert.equal(t.db.prepare("PRAGMA table_info(pr_ledger_c9_head)").all().some((c) => c.name === "epoch"), true);
+  assert.equal((await post(t, { invalidate: true, reason: "hidden" })).answer.epoch, 1);
+  // (a second isolate's first use: the column is there, nothing to add)
+  AS.resetPrLedgerSchema();
+  assert.equal((await post(t, { probe: true })).answer.epoch, 1);
+});

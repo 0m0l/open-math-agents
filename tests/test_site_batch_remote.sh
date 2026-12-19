@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99b:25 99c:20 99d:12 99e:2 99f:40"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99b:25 99c:20 99d:12 99e:2 99f:40 99g:3"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -2269,6 +2269,87 @@ SITE_ACCEPT_SHADOW=1 SITE_REMOTE_ACCEPT=land run || fail "99f held: $(tail -5 "$
 [[ $(reported 1000) == landed* ]] && ! jq -e 'select(.action == "accept")' "$MOCK_SITE/requests.log" > /dev/null || fail "99f held: $(reported 1000), $(jq -c '.action' "$MOCK_SITE/requests.log" | tr '\n' ' ')"
 grep -q "accept shadow: not sent: a re-check mismatch of this runner has not reached the site yet" "$fx/err" || fail "99f held: not logged"
 rm -f "$MOCK_SITE/recheck_fail"; unset SITE_RECHECK_OUTBOX
+
+fi
+# 99g. (r3 review, reproduced first against 59a65d2) The lane's functions alone:
+# - (P1-b) accept_admit: a statement or a reduction the index's main already has (whatever its bytes) is
+#   'already_on_main', never "ok": only a proof is ever replaced at the accept (59a65d2 answered ok)
+# - (P1-d) recheck_outbox_send sends the outbox in calls of at most 200 (59a65d2: all in one call); a failed call keeps
+#   what it held and stops
+# - (P1-d) recheck_outbox_pull: the mismatches an earlier run's job uploaded as artifacts (the hosted runner's disk is
+#   gone) join the outbox, which then holds every acceptance until the site took them; then the artifacts are deleted;
+#   a listing that fails holds every acceptance too (fail closed)
+if want 99g; then
+(
+  FAILS=0
+  r=$fx/u99g; rm -rf "$r"; git init -q -b main "$r"; mkdir -p "$r/tools" "$r/statements" "$r/reductions" "$r/proofs"
+  echo a > "$r/tools/lint.py"; echo s > "$r/statements/s2.lean"; echo d > "$r/reductions/r2.lean"; echo p > "$r/proofs/s2.lean"
+  git -C "$r" add -A; git -C "$r" -c user.name=t -c user.email=t@t commit -qm a; c1=$(git -C "$r" rev-parse HEAD)
+  eval "$(sed -n '/^accept_admit() {/,/^}/p; /^recheck_post() {/,/^}/p; /^recheck_outbox_file() {/,/^}/p; /^recheck_outbox_add() {/,/^}/p; /^recheck_outbox_pull() {/,/^}/p; /^recheck_outbox_pending() {/,/^}/p; /^recheck_outbox_send() {/,/^}/p; /^index_of() {/p; /^on_tree() {/p' "$here/tools/site_batch.sh")"
+  for f in accept_admit recheck_post recheck_outbox_file recheck_outbox_add recheck_outbox_pull recheck_outbox_pending recheck_outbox_send index_of on_tree; do
+    declare -F "$f" > /dev/null || { echo "$f not found"; FAILS=1; }
+  done
+  (( FAILS == 0 )) || exit 1
+  G=(git -C "$r"); BC=$r/.bc; mkdir -p "$BC"; proof_rules=(tools/lint.py tools/large_proofs.txt)
+  log() { printf '%s\n' "$*" >> "$BC/log"; }
+  land_stop_at() { return 1; }; flagged_on() { return 1; }; headers_kept() { return 0; }; r_ctx_same() { return 0; }
+  declare -A STATUS=()
+  # accept_admit <i> <env_commit> <index commit>: statements/s2.lean and reductions/r2.lean are on main at c1
+  N=1
+  for p in statements/s2.lean reductions/r2.lean; do
+    PATHS=("$p"); KIND=("${p%%/*}"); STATUS=([0]=M)
+    [[ $(accept_admit 0 "$c1" "$c1") == already_on_main ]] || { echo "admit $p on main: $(accept_admit 0 "$c1" "$c1")"; FAILS=1; }
+  done
+  PATHS=(statements/n1.lean); KIND=(statements); STATUS=([0]=A)
+  [[ $(accept_admit 0 "$c1" "$c1") == ok ]] || { echo "admit a new statement: $(accept_admit 0 "$c1" "$c1")"; FAILS=1; }
+  PATHS=(proofs/s2.lean); KIND=(proofs); STATUS=([0]=M)
+  [[ $(accept_admit 0 "$c1" "$c1") == ok ]] || { echo "admit a proof's replacement: $(accept_admit 0 "$c1" "$c1")"; FAILS=1; }
+  # recheck_outbox_send: 201 mismatches, two calls (200, then 1)
+  token() { echo t; }; sleep() { :; }; SITE=http://127.0.0.1:9; REPO=o/r; export SITE_RECHECK_OUTBOX=$BC/rbox.jsonl
+  curl() { cat >> "$BC/rbody"; printf '%s' "${CODE:-200}"; }
+  for i in $(seq 1 201); do echo "{\"seq\": $i, \"match\": false, \"detail\": \"x\"}"; done > "$SITE_RECHECK_OUTBOX"
+  recheck_outbox_send 1 && ! recheck_outbox_pending || { echo "send 201: not all taken"; FAILS=1; }
+  jq -se 'map(.results | length) == [200, 1]' "$BC/rbody" > /dev/null || { echo "send 201: calls of $(jq -sc 'map(.results | length)' "$BC/rbody")"; FAILS=1; }
+  # (a refusal: the first call's 3 tries, nothing dropped, no second call)
+  rm -f "$BC/rbody"
+  for i in $(seq 1 201); do echo "{\"seq\": $i, \"match\": false, \"detail\": \"x\"}"; done > "$SITE_RECHECK_OUTBOX"
+  CODE=503 recheck_outbox_send 1 && { echo "send: 0 on a refusal"; FAILS=1; }
+  [[ $(jq -s length "$SITE_RECHECK_OUTBOX") == 201 ]] && jq -se 'map(.results | length) == [200, 200, 200]' "$BC/rbody" > /dev/null \
+    || { echo "send refused: kept $(jq -s length "$SITE_RECHECK_OUTBOX"), calls $(jq -sc 'map(.results | length)' "$BC/rbody")"; FAILS=1; }
+  rm -f "$BC/rbody" "$SITE_RECHECK_OUTBOX"
+  # recheck_outbox_pull: an earlier run's artifact (id 41, one mismatch and one match line) and an expired one
+  export SITE_RECHECK_ARTIFACTS="oma-recheck-outbox-0 oma-recheck-outbox-1" GITHUB_RUN_ID=77 GITHUB_RUN_ATTEMPT=1
+  zd=$BC/zip; mkdir -p "$zd"
+  printf '%s\n' '{"seq": 500, "match": false, "detail": "uses sorry"}' '{"seq": 501, "match": true}' > "$zd/oma-recheck-outbox.jsonl"
+  (cd "$zd" && zip -q a41.zip oma-recheck-outbox.jsonl)
+  # (a gh on PATH: the lane runs it under timeout, so a shell function would not be called)
+  mkdir -p "$BC/bin"; export GHLOG=$BC/gh.log ZD=$zd
+  cat > "$BC/bin/gh" <<'GH'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$GHLOG"
+case "$*" in
+  *"-X GET repos/o/r/actions/artifacts"*name=oma-recheck-outbox-0*) [[ -n ${GHFAIL:-} ]] && exit 1; echo 41 ;;
+  *"-X GET repos/o/r/actions/artifacts"*) exit 0 ;;
+  "api repos/o/r/actions/artifacts/41/zip") cat "$ZD/a41.zip" ;;
+  "api -X DELETE repos/o/r/actions/artifacts/41") exit 0 ;;
+  *) exit 1 ;;
+esac
+GH
+  chmod +x "$BC/bin/gh"; PATH=$BC/bin:$PATH
+  recheck_outbox_pull || { echo "pull: $(cat "$BC/log")"; FAILS=1; }
+  jq -se 'length == 1 and .[0].seq == 500' "$SITE_RECHECK_OUTBOX" > /dev/null && recheck_outbox_pending || { echo "pull: the outbox $(cat "$SITE_RECHECK_OUTBOX" 2>/dev/null)"; FAILS=1; }
+  : > "$BC/gh.log"; recheck_outbox_pull; [[ ! -s $BC/gh.log ]] || { echo "pull: twice in one run"; FAILS=1; }
+  CODE=503 recheck_outbox_send 1
+  recheck_outbox_pending && ! grep -q DELETE "$BC/gh.log" || { echo "pull: the artifact deleted before the site took it"; FAILS=1; }
+  recheck_outbox_send 1 && ! recheck_outbox_pending || { echo "pull: not sent after 200"; FAILS=1; }
+  grep -qx 'api -X DELETE repos/o/r/actions/artifacts/41' "$BC/gh.log" || { echo "pull: the artifact not deleted: $(cat "$BC/gh.log")"; FAILS=1; }
+  # (a listing that fails, in a later run: every acceptance held)
+  GITHUB_RUN_ID=78; rm -f "$BC/log"
+  export GHFAIL=1; recheck_outbox_pull && { echo "pull: 0 on a failed listing"; FAILS=1; }
+  recheck_outbox_pending || { echo "pull: a failed listing does not hold acceptance"; FAILS=1; }
+  grep -q "ALERT recheck: the artifacts oma-recheck-outbox-0 could not be listed" "$BC/log" || { echo "pull: not logged"; FAILS=1; }
+  rm -rf "$r"; exit "$FAILS"
+) || fail "99g: the lane's functions (above)"
 
 fi
 # 99d. (review P1-5) A statement credited at the checking server's accept (final on the site, on main only once

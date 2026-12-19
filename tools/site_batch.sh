@@ -222,7 +222,17 @@ recheck_post() {
 }
 # The recheck outbox (r2 review P1-d): SITE_RECHECK_OUTBOX, the file (default <the checkout's git dir>/
 # oma-recheck-outbox.jsonl: kept across runs of a runner that keeps its checkout, as the lanes' outbox, tools/batch_lib.sh
-# outbox_file); one mismatch a line ({seq, match: false, detail}), each seq once; written under its lock (flock)
+# outbox_file); one mismatch a line ({seq, match: false, detail}), each seq once; written under its lock (flock).
+# Durable across hosted runners (r3 review P1-d: a hosted runner's checkout, and the outbox with it, is gone when its job
+# ends): the workflow uploads what is left in the outbox when the job ends as a GitHub Actions artifact (batch-pr.yml,
+# the batch job: oma-recheck-outbox-<shard>, kept 90 days; nothing when the outbox is empty, the file is then removed),
+# and SITE_RECHECK_ARTIFACTS (the names of those artifacts, space-separated; unset: none, as before) makes every run pull
+# them first (recheck_outbox_pull, with GH_TOKEN: actions read and write): each artifact's mismatches join the outbox,
+# so a run sends them before anything else and makes no acceptance while any is left; an artifact is deleted once the
+# site took every mismatch (recheck_outbox_send). An artifact listing or download that fails holds every acceptance of
+# the run (recheck_outbox_pending: fail closed). The simplest durable store the runner can reach when the site cannot:
+# the D1 tables are the site's, the one place a mismatch could not reach; the actions cache keeps only the newest save of
+# a key prefix (two lanes saving at once would drop one) and is evicted after 7 days unused.
 recheck_outbox_file() {
   local g
   if [[ -n ${SITE_RECHECK_OUTBOX:-} ]]; then printf '%s\n' "$SITE_RECHECK_OUTBOX"; return 0; fi
@@ -238,34 +248,84 @@ recheck_outbox_add() {  # <result JSON>: 0 once it is in the outbox (a seq alrea
     printf '%s\n' "$1" >> "$f" || return 1
   } 9>> "$f.lock"
 }
-# recheck_outbox_pending: 0 when a mismatch waits in the outbox, or the outbox cannot be read (fail closed: no
-# acceptance), 1 when none
+# recheck_outbox_pull: once per outbox and workflow run (<outbox>.pullrun; <outbox>.pulled: the ids pulled), the artifacts
+# SITE_RECHECK_ARTIFACTS names (above) joined to the outbox; 1 when a listing or a download failed (<outbox>.pullfail:
+# recheck_outbox_pending holds every acceptance then). Nothing without SITE_RECHECK_ARTIFACTS.
+recheck_outbox_pull() {
+  local f n ids id z line key=${GITHUB_RUN_ID:-local}.${GITHUB_RUN_ATTEMPT:-1}
+  [[ -n ${SITE_RECHECK_ARTIFACTS:-} ]] || return 0
+  f=$(recheck_outbox_file) || return 1
+  # (once per workflow run: a runner kept between runs pulls again in the next one)
+  [[ $(cat "$f.pullrun" 2>/dev/null) != "$key" ]] || { [[ ! -e $f.pullfail ]]; return; }
+  printf '%s\n' "$key" > "$f.pullrun" || return 1; touch "$f.pulled" || return 1; rm -f "$f.pullfail"
+  for n in $SITE_RECHECK_ARTIFACTS; do
+    [[ $n =~ ^[A-Za-z0-9._-]{1,100}$ ]] || continue
+    ids=$(timeout 30 gh api -X GET "repos/$REPO/actions/artifacts" -f name="$n" -f per_page=100 \
+      --jq '.artifacts[] | select(.expired == false) | .id' 2>/dev/null) || { : > "$f.pullfail"; log "ALERT recheck: the artifacts $n could not be listed: no acceptance from this run"; continue; }
+    for id in $ids; do
+      [[ $id =~ ^[0-9]+$ ]] || continue
+      z=$(mktemp "$f.zip.XXXXXX") || { : > "$f.pullfail"; continue; }
+      if timeout 60 gh api "repos/$REPO/actions/artifacts/$id/zip" > "$z" 2>/dev/null; then
+        while IFS= read -r line; do
+          jq -e 'type == "object" and (.seq | type) == "number" and .match == false' <<< "$line" > /dev/null 2>&1 || continue
+          recheck_outbox_add "$line" || : > "$f.pullfail"
+        done < <(unzip -p "$z" 2>/dev/null)
+        grep -qx "$id" "$f.pulled" 2>/dev/null || printf '%s\n' "$id" >> "$f.pulled"
+        log "recheck: the mismatches of an earlier run (artifact $n, id $id) joined the recheck outbox"
+      else
+        : > "$f.pullfail"; log "ALERT recheck: the artifact $n (id $id) could not be read: no acceptance from this run"
+      fi
+      rm -f "$z"
+    done
+  done
+  [[ ! -e $f.pullfail ]]
+}
+# recheck_outbox_pending: 0 when a mismatch waits in the outbox, an artifact of one could not be pulled, or the outbox
+# cannot be read (fail closed: no acceptance), 1 when none
 recheck_outbox_pending() {
   local f; f=$(recheck_outbox_file) || return 0
+  [[ ! -e $f.pullfail ]] || return 0
   [[ -e $f ]] || return 1
   [[ -r $f ]] || return 0
   [[ -s $f ]]
 }
 # recheck_outbox_send [<timeout> [<more result JSON>...]]: the outbox's mismatches (and any given that it could not hold),
-# in ONE 'recheck' call, up to 3 tries; the ones sent are dropped from it once the site took them (HTTP 200). 0 when all
-# reached the site (or there was nothing), 1 when not (they stay for the next landing step or run). Never waits past
-# its tries: three cuts of <timeout> (default 10 s) and 7 s of pauses
+# RECHECK_CHUNK (200, the 'recheck' action's most) a call, each call up to 3 tries; the ones a call sent are dropped from
+# it once the site took them (HTTP 200). 0 when all reached the site (or there was nothing), 1 when not (they stay for
+# the next landing step or run). r3 review P1-d: the whole backlog went in one call, so 201 got HTTP 400 forever. Once
+# the outbox is empty: the file is removed (the job's end uploads nothing) and the artifacts pulled are deleted
+# (recheck_outbox_pull). Never waits past three cuts of <timeout> (default 10 s) and 7 s of pauses a call
 recheck_outbox_send() {
-  local m=${1:-10} f all=() code n; shift || true
+  local m=${1:-10} f all=() code n k id ok=1 c=${RECHECK_CHUNK:-200}; shift || true
+  [[ $c =~ ^[0-9]+$ ]] && (( c >= 1 && c <= 200 )) || c=200
   f=$(recheck_outbox_file) || f=""
   if [[ -n $f && -s $f ]]; then mapfile -t all < <(jq -c 'select(type == "object" and (.seq | type) == "number")' "$f" 2>/dev/null); fi
   all+=("$@")
   n=${#all[@]}
-  (( n )) || return 0
-  code=$(recheck_post "$m" 3 "${all[@]}")
-  log "recheck: $n re-check mismatch(es) sent to the site (HTTP $code)$([[ $code == 200 ]] || echo ': kept in the recheck outbox, sent again by the next landing step or run; no acceptance from this runner until then')"
-  [[ $code == 200 ]] || return 1
-  if [[ -n $f && -e $f ]]; then
-    {
-      flock -x 9 || return 1
-      jq -c --slurpfile sent <(printf '%s\n' "${all[@]}") 'select(.seq as $s | [$sent[] | .seq] | index($s) | not)' "$f" > "$f.tmp" 2>/dev/null &&
-        mv -f "$f.tmp" "$f" || { rm -f "$f.tmp"; return 1; }
-    } 9>> "$f.lock"
+  for (( k = 0; k < n; k += c )); do
+    local part=("${all[@]:k:c}")
+    code=$(recheck_post "$m" 3 "${part[@]}")
+    log "recheck: ${#part[@]} re-check mismatch(es) sent to the site (HTTP $code)$([[ $code == 200 ]] || echo ': kept in the recheck outbox, sent again by the next landing step or run; no acceptance from this runner until then')"
+    [[ $code == 200 ]] || { ok=0; break; }
+    if [[ -n $f && -e $f ]]; then
+      {
+        flock -x 9 || return 1
+        jq -c --slurpfile sent <(printf '%s\n' "${part[@]}") 'select(.seq as $s | [$sent[] | .seq] | index($s) | not)' "$f" > "$f.tmp" 2>/dev/null &&
+          mv -f "$f.tmp" "$f" || { rm -f "$f.tmp"; return 1; }
+      } 9>> "$f.lock"
+    fi
+  done
+  (( ok )) || return 1
+  [[ -n $f ]] || return 0
+  # (all taken: nothing for the job's end to upload; the earlier runs' artifacts are spent)
+  [[ -s $f ]] || rm -f "$f"
+  if [[ ! -e $f && -s $f.pulled && -n ${SITE_RECHECK_ARTIFACTS:-} ]]; then
+    while read -r id; do
+      [[ $id =~ ^[0-9]+$ ]] || continue
+      timeout 30 gh api -X DELETE "repos/$REPO/actions/artifacts/$id" > /dev/null 2>&1 ||
+        log "ALERT recheck: the artifact $id (mismatches the site took) could not be deleted: its mismatches are sent again by a later run"
+    done < "$f.pulled"
+    : > "$f.pulled"
   fi
   return 0
 }
@@ -324,13 +384,16 @@ accept_index_commit() {
 # -- Credit: or -- Source: lines, or a proof of a statement flagged in review, could be credited and made final). r2
 # review P1-b: they were read at START (main as the claim began), so a flag, a rule change or a land stop that reached
 # main while the claim was checked was bypassed; no <main>: 'no_index_commit' (never "ok"). Whether the file is new or a
-# replacement is read on <main> too (not STATUS, START's).
+# replacement is read on <main> too (not STATUS, START's). r3 review P1-b: a statement or reduction <main> already has
+# (whatever its bytes: the same file a pull request merged first) is 'already_on_main', never "ok" (only a proof is ever
+# replaced, by a shorter one, and the site refuses any path main holds at acceptance: path_on_main).
 accept_admit() {  # <index> <the env_commit it was checked at> <the index's commit of main>
   local i=$1 c=${2:-} at=${3:-} fr st
   [[ -n $c ]] || { printf 'no_env_commit'; return 0; }
   [[ $at =~ ^[0-9a-f]{40}$ ]] || { printf 'no_index_commit'; return 0; }
   land_stop_at "$at" && { printf 'land_stop'; return 0; }
   on_tree "$at" "${PATHS[$i]}"; case $? in 0) st=M ;; 1) st=A ;; *) printf 'tree_unknown'; return 0 ;; esac
+  [[ $st == M && ${PATHS[$i]} != proofs/* ]] && { printf 'already_on_main'; return 0; }
   if [[ ${KIND[$i]} == proofs ]]; then
     GIT_NO_LAZY_FETCH=1 "${G[@]}" diff-tree -r --no-renames --quiet "$c" "$at" -- "${proof_rules[@]}" 2>/dev/null < /dev/null ||
       { printf 'proof_rules_changed'; return 0; }
@@ -1173,8 +1236,9 @@ credit_json() {  # stdin: "<seq> <state> [<due epoch>]" lines -> the credit acti
 # The outbox of the publisher's lane (tools/batch_lib.sh outbox_replay): landings an earlier run here could not report
 # reported now, before the sweep and before a claim. Nothing to do (no file) unless the lanes were ever used here.
 [[ $SPLIT == work || ${1:-} == --release || ${1:-} == --main-sync ]] || outbox_replay 1 || true
-# (the re-check mismatches an earlier run here could not report: reported now, before anything else; r2 review P1-d)
-[[ $SPLIT == work || ${1:-} == --release || ${1:-} == --main-sync ]] || recheck_outbox_send || true
+# (the re-check mismatches an earlier run here, or an earlier job's artifact, could not report: reported now, before
+# anything else; r2 review P1-d, r3 review P1-d)
+[[ $SPLIT == work || ${1:-} == --release || ${1:-} == --main-sync ]] || { recheck_outbox_pull || true; recheck_outbox_send || true; }
 if [[ ${1:-} == --sweep ]]; then
   ans=$(queue_api '{"action": "owed", "limit": 200}') || die "cannot read the credit still owed"
   : > "$BC/credits"; rm -f "$BC/settle"

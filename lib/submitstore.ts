@@ -2420,7 +2420,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
    * each with its content (served as a claim's: the files' bucket for a body kept there; a body that cannot be served
    * now leaves the page there, more: true, so the mirror never skips a row) and its signed receipt. Read through the
    * partial index sub_accept_mirror_pending (INDEXED BY: r2 review P2, never a walk of sub_accept by seq; the queue's
-   * mirror_pending ensures it first, lib/acceptshadow.ts ensureAcceptSchema).
+   * mirror_pending ensures it first, lib/acceptshadow.ts ensureAcceptSchema), as the OUTER loop: CROSS JOIN pins the
+   * join order (r3 review P2: with a plain JOIN SQLite may start from sub_queue or sub_receipts, and INDEXED BY then only
+   * forces the index for the inner lookups, a scan of every pending row per outer row).
    */
   async mirrorPending(limit: number, after: number, maxBytes: number): Promise<{ more: boolean; files: { seq: number; path: string; sha256: string; gitBlob: string | null;
     content: string; acceptedAt: string; envCommit: string | null; receipt: { record: string | null; sig: string | null; key_id: string | null } }[] }> {
@@ -2428,7 +2430,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     const r = await this.db.prepare(
       `SELECT a.seq, a.path, a.sha256, COALESCE(a.git_blob, r.git_blob) AS git_blob, a.env_commit, a.accepted_at, a.record, a.verdict_sig, a.key_id,
          b.content, b.store AS blob_store, b.size
-       FROM sub_accept a INDEXED BY sub_accept_mirror_pending JOIN sub_queue q ON q.seq = a.seq JOIN sub_receipts r ON r.seq = a.seq
+       FROM sub_accept a INDEXED BY sub_accept_mirror_pending CROSS JOIN sub_queue q ON q.seq = a.seq CROSS JOIN sub_receipts r ON r.seq = a.seq
          LEFT JOIN sub_blobs b ON b.sha256 = a.sha256
        WHERE a.mirror_state = 'pending' AND q.state = 'accepted' AND a.seq > ?2 ORDER BY a.seq LIMIT ?1`,
     ).bind(limit + 1, after).all<{ seq: number; path: string; sha256: string; git_blob: string | null; env_commit: string | null; accepted_at: string;

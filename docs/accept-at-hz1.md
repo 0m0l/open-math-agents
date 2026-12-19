@@ -57,7 +57,7 @@ The Worker cannot reach the writer Postgres. The PR ingester (`tools/pr_ledger.p
 76441df, `.github/workflows/pr-ingest.yml`; the contract is his `docs/pr-ledger-put.md`, "contract 9") pushes per path
 the earliest pull request that may still land it into D1: `pr_ledger_c9_rows` (path, filing_at, pr, merged, blob),
 state in `pr_ledger_c9_head`, rows of a generation in flight in `pr_ledger_c9_stage` (migration
-`0011_pr_ledger_c9.sql`, also created on first use). r8's `pr_ledger_head`/`pr_ledger_stage` (0009), `pr_ledger_paths`
+`0011_pr_ledger_c9.sql`, plus the head's `epoch` in `0013_pr_ledger_epoch.sql`, also created on first use). r8's `pr_ledger_head`/`pr_ledger_stage` (0009), `pr_ledger_paths`
 and `pr_ledger_state` (0006) and `pr_ledger` (0003) are no longer read or written (no DROP): r8 rows carry no
 `merged`/`blob`, r8's head cannot say "no generation open", and a head seeded under r8 must never vouch for rows without
 contract 9's holds. The new head starts unseeded, so the accept reads `pr_ledger_unknown` until the first contract 9
@@ -71,6 +71,7 @@ main lacks it).
 ```json
 {"action": "pr_ledger_put", "oidc": "<pr-ingest.yml or batch-pr.yml OIDC token on main>",
  "gen": 1766102400000, "part": 0, "parts": 2, "seed": true, "base_gen": null, "final": false, "through_at": null,
+ "epoch": 0,
  "rows": [{"path": "proofs/x.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 123, "merged": false, "blob": null},
           {"path": "proofs/m.lean", "filing_at": "2026-12-18T09:00:00.000Z", "pr": 124, "merged": true,
            "blob": "0123456789abcdef0123456789abcdef01234567"},
@@ -82,15 +83,17 @@ main lacks it).
   credit are off.
 - Probe: `{"probe": true}` and nothing else (beside `action`, `oidc`). Changes nothing; answers the state.
 - Invalidate: `{"invalidate": true, "reason": "<^[a-z][a-z0-9-]{0,39}$>"}` and nothing else. One transaction:
-  `seeded = false`, no generation open (its later chunks get 409 `out_of_order`, its staged rows are dropped); `gen`,
+  `epoch` + 1 (r5: every chunk prepared before it is refused `stale_epoch`, so a late seed never makes the ledger
+  readable again), `seeded = false`, no generation open (its later chunks get 409 `out_of_order`, its staged rows are dropped); `gen`,
   `doneGen`, `through_at` and the rows are kept. Unknown until a later seed's final chunk. Idempotent. The sender sends
   it after any failed or unpublishable cycle.
-- 400: any missing or other field than the eight (beside `action` and `oidc`), wrong types, `final` != (`part ==
+- 400: any missing or other field than the nine (the eight and `epoch`, an integer >= 0: the answer's `epoch` the sender
+  read before preparing the chunk; r5, an addition to contract 9 the sender must send) (beside `action` and `oidc`), wrong types, `final` != (`part ==
   parts-1`), `through_at` missing on the final chunk or set on another, more than 5 min ahead, `base_gen` set on a seed
   or not an integer >= 0 on a delta, bad rows (at most 2000, each path once, exactly `{path, filing_at, pr, merged,
   blob}`; `pr` null exactly when `filing_at` is; `merged` a boolean, true only with a filing; `blob` null or 40
   lowercase hex, set only when `merged`).
-- 409 (nothing written), in contract 9's order. Chunk 0: `gen` <= the site's gen: `stale_gen`; a delta while not seeded
+- 409 (nothing written). First, any chunk: `epoch` is not the site's: `stale_epoch`. Then in contract 9's order. Chunk 0: `gen` <= the site's gen: `stale_gen`; a delta while not seeded
   (never, or invalidated): `seed_required`; a delta while a generation is in flight (`gen != doneGen`):
   `gen_in_flight`; a delta whose `base_gen` is not `doneGen`: `base_gen`. A later chunk: no generation open, or another
   gen, part, seed, parts or base_gen than the one in flight: `out_of_order`. The same conditions guard the write itself
@@ -103,9 +106,9 @@ main lacks it).
   published as it is), a delta's max(old, its). A seed's final chunk sets `seeded`. Chunk 0 of a new generation drops
   what a generation cut short left staged. Contract 9 upserts at every chunk; since its reader reads unknown while
   `gen != doneGen`, no read can tell the two apart.
-- Answer (every 200) `{ok, contract: 9, applied, throughAt, seeded, gen, doneGen, mainSha}`. `mainSha` is the commit the
+- Answer (every 200) `{ok, contract: 9, applied, throughAt, seeded, gen, doneGen, mainSha, epoch}`. `mainSha` is the commit the
   site's index of main describes while that main is **usable** (no sync pending, a 40-hex commit, confirmed within
-  **30 min** and not ahead of now; contract 9's `MAIN_USABLE`, whatever the Worker's own index window), else an
+  **30 min** and not after now, a missing or future `main_observed_at` never usable (r5: no 60 s tolerance); contract 9's `MAIN_USABLE`, whatever the Worker's own index window), else an
   explicit `null`. The sender only logs it.
 - The accept reads it in its own D1 statement, after the signature (`ledgerKnown`, `ledgerFiling` in
   lib/acceptshadow.ts, the same SQL `prLedgerRead` runs): `pr_ledger_unknown` unless seeded, `gen == doneGen`,
@@ -147,11 +150,15 @@ main lacks it).
 - `path_on_main` (found by the accept-mirror-r3 work): main (the site's index, `main_files` at the loaded generation)
   has the path with other bytes: a replacement is never credited at acceptance and stays on the normal landing path
   (`path_landed` counts site receipts only, so a shorter proof over a PR-merged file was credited and the mirror saw a
-  conflict forever). The same blob is not refused; a null git_blob is. Not a ledger reason.
+  conflict forever). Since r5 (r3 review P1-b) the same blob is refused too: any occupant of the path at the index's
+  load_gen; a null git_blob is. Not a ledger reason.
 - P1-c the ledger: staged rows and the stricter `seed_required` (above; contract 9 names it `gen_in_flight`).
 - P1-d re-check mismatches: sent BEFORE the accept (their own call, from the runner's recheck outbox
   `<git dir>/oma-recheck-outbox.jsonl` or `SITE_RECHECK_OUTBOX`, 3 tries, dropped only on HTTP 200, sent again by every
-  later landing step and run); a run that saw a mismatch, or a runner whose outbox holds one (or cannot be read), sends
+  later landing step and run, in calls of at most 200; r5: the batch job uploads the outbox as the artifact
+  `oma-recheck-outbox-<shard>` at its end and the next job pulls every such artifact into its outbox before anything
+  else, deleting them once the site took their mismatches, since a hosted runner's disk is gone after the job; a listing
+  or download that fails holds every acceptance); a run that saw a mismatch, or a runner whose outbox holds one (or cannot be read), sends
   no acceptance. Matches are sent AFTER the accept (their rows exist then).
 - P2: the outcome fill's cursor counts open rows only (`sub_accept_open`); `mirror_pending` reads through
   `sub_accept_mirror_pending`; `accept_summary {days}` reads a window (default 7, at most 90) through `sub_accept_at`;
