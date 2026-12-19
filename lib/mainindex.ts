@@ -113,7 +113,47 @@ export type MainSyncRequest = {
   /** when the job observed `commit` on main (its fetch of main): the index's freshness counts from it */
   observedAt: string;
   added: MainEntry[]; removed: string[];
+  /** the last chunk only (else null): facts of `commit`'s tree the accept lane's admission reads (MainFacts) */
+  facts: MainFacts | null;
 };
+/**
+ * Facts of a commit of main that the batch job reads from its tree (tools/main_sync.py facts), sent on a sync's last
+ * chunk and kept per published commit in main_sync_hist (lib/submitstore.ts), for the accept lane's admission
+ * (lib/acceptadmit.ts): each null when the job could not read it (then the admission defers, never guesses).
+ *   landStop  the land audit's stop file (.github/land-audit-stop) is in the tree (tools/site_batch.sh land_stop_at)
+ *   rules     the proof admission rules' blobs (tools/site_batch.sh proof_rules: tools/lint.py, tools/large_proofs.txt),
+ *             as "<path>=<blob or ->;..." in that order (MAIN_RULE_FILES)
+ *   flagged   the statement ids flagged in content/open_review.json and content/community_review.json (tools/batch_lib.sh
+ *             flags_of: the keys of each file's "flagged"), sorted, at most MAIN_FLAGGED_MAX ids and MAIN_FLAGGED_MAX_BYTES
+ *             bytes of JSON (compact, as sent): more, and it is taken as not sent (null, unknown: the admission defers a
+ *             new proof, flags_unknown; never credits it). tools/main_sync.py leaves it out past the same bounds and sends
+ *             the facts on a chunk of their own when the last chunk has no room for them, so no call nears the site's
+ *             QUEUE_BODY_MAX (review r7 P2: 5,000 ids of 128 characters were 655 KB on the last chunk)
+ */
+export type MainFacts = { landStop: boolean | null; rules: string | null; flagged: string[] | null };
+export const MAIN_RULE_FILES = ["tools/lint.py", "tools/large_proofs.txt"] as const;
+export const MAIN_FLAGGED_MAX = 5000;
+export const MAIN_FLAGGED_MAX_BYTES = 200_000;
+const FLAG_ID_RE = /^[A-Za-z0-9_.'-]{1,128}$/;
+/** A sync body's facts (null: none sent, or not one: never a reason to refuse the chunk, whose index is what counts). */
+export function parseMainFacts(v: unknown): MainFacts | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  const landStop = typeof o.landStop === "boolean" ? o.landStop : null;
+  let rules: string | null = null;
+  if (o.rules && typeof o.rules === "object" && !Array.isArray(o.rules)) {
+    const r = o.rules as Record<string, unknown>;
+    const ok = Object.keys(r).length === MAIN_RULE_FILES.length && MAIN_RULE_FILES.every((p) => r[p] === null || (typeof r[p] === "string" && SHA1_RE.test(r[p] as string)));
+    if (ok) rules = MAIN_RULE_FILES.map((p) => `${p}=${(r[p] as string | null) ?? "-"}`).join(";");
+  }
+  let flagged: string[] | null = null;
+  if (Array.isArray(o.flagged) && o.flagged.length <= MAIN_FLAGGED_MAX && o.flagged.every((x) => typeof x === "string" && FLAG_ID_RE.test(x))) {
+    flagged = [...new Set(o.flagged as string[])].sort();
+    // (the byte budget, on the compact JSON of the sorted ids, as tools/main_sync.py measures it: past it, unknown)
+    if (JSON.stringify(flagged).length > MAIN_FLAGGED_MAX_BYTES) flagged = null;
+  }
+  return landStop === null && rules === null && flagged === null ? null : { landStop, rules, flagged };
+}
 export type MainSyncResult = "ok" | "base_mismatch";
 /** POST /api/queue main_invalidate (parseMainInvalidate): the generation read (commit, gen) and main as then observed. */
 export type MainInvalidateRequest = { commit: string; gen: number; main: string; observedAt: string };
@@ -515,8 +555,8 @@ function isoTime(v: unknown): string | null {
 
 /**
  * Validates a main_sync body: {commit, base, expect?, expectSync?: {syncId, seq}, syncId, seq, observedAt, added: [{path,
- * blob, normLen, addedAt}], removed: [path], reset?, more?}. Times are ISO UTC and stored as toISOString's; addedAt may be
- * null (unknown).
+ * blob, normLen, addedAt}], removed: [path], reset?, more?, facts?}. Times are ISO UTC and stored as toISOString's; addedAt may be
+ * null (unknown). facts (the last chunk only: parseMainFacts) are optional; a malformed part is taken as not sent.
  */
 export function parseMainSync(b: Record<string, unknown>): MainSyncRequest | { error: string; hint: string } {
   const bad = (hint: string) => ({ error: "bad_request", hint });
@@ -560,7 +600,8 @@ export function parseMainSync(b: Record<string, unknown>): MainSyncRequest | { e
   if (!removedIn.every((p) => typeof p === "string" && MAIN_PATH_RE.test(p))) return bad("removed[]: proofs|reductions|statements/<id>.lean");
   const paths = [...added.map((x) => x.path), ...(removedIn as string[])];
   if (new Set(paths).size !== paths.length) return bad("a path at most once a call");
-  return { commit: b.commit, base, expect: reset ? expect : null, expectSync: reset ? expectSync : null, syncId: b.syncId, seq, reset, more, observedAt, added, removed: removedIn as string[] };
+  return { commit: b.commit, base, expect: reset ? expect : null, expectSync: reset ? expectSync : null, syncId: b.syncId, seq, reset, more, observedAt, added, removed: removedIn as string[],
+    facts: more ? null : parseMainFacts(b.facts) };
 }
 
 /** The answer to a main_sync call: {ok, result: ok|base_mismatch, state} (state: mainSyncState after it; null if unreadable). */

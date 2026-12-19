@@ -6,7 +6,9 @@ lib/submitstore.ts keeps them, main_state listing the proofs of unknown normLen 
 main_sync.log and their bodies to main_sync.bodies; main_state_error: main_state answers 503; main_drop_answer: the chunk
 of that seq is applied and answered 500, once; main_state_delay: main_state answers after that many seconds; GET /oidc:
 a token endpoint, token_slow "<n> <seconds>": the calls after the first n answered that late), claim.json (the files of
-the next claim, served once), notrecorded (receipt numbers a report answers ok: false for, once), omitrows (receipt
+the next claim, served once; without it, claimq/: one file a claim, in name order, each served once), notrecorded (receipt numbers a report answers ok: false for, once), accepts.log (the shadow 'accept' calls; rechecks.log, the 'recheck' results; accept_off, accept_killed, accept_fail,
+accept_slow, accept_credit: see the action; the accept lane's bearer path: see do_POST; body_max: the body
+cap, default 512000, as the site: 413), omitrows (receipt
 numbers a report's answer leaves out of its results, not recorded, once), renewslow (seconds the next renewal takes,
 once; this server answers one request at a time), renew503 ("<from> <to>", epoch seconds: renewals then answer 503,
 logged to renew503.log; renew503n: the next <n> renewals answer 503 desk_unavailable; renew_status "<code>": every
@@ -43,9 +45,28 @@ class H(BaseHTTPRequestHandler):
         b = json.dumps(body).encode()
         self.send_response(code); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b)))
         self.end_headers(); self.wfile.write(b)
+    def redirected(self):
+        """redirect (a URL): every request but /leak is answered 302 to it, logged to redirects.log; /leak logs the names
+        of the credential headers it was sent (never their values) to leak.log. The accept lane and tools/leanfast.py
+        must not follow a redirect (tests/test_accept_lane.sh case 19): leak.log stays absent."""
+        u = urllib.parse.urlparse(self.path)
+        if u.path == "/leak":
+            log("leak.log", {"method": self.command, "path": u.path, "headers": sorted(k for k in self.headers.keys()
+                                                                                     if k.lower() in ("authorization", "x-lf-key", "x-lf-signature", "x-lf-timestamp"))})
+            self.send(200, {"ok": True, "files": []}); return True
+        to = read("redirect", "").strip()
+        if not to: return False
+        log("redirects.log", {"method": self.command, "path": u.path, "to": to})
+        self.send_response(302); self.send_header("Location", to); self.send_header("Content-Length", "0"); self.end_headers()
+        return True
+    def do_DELETE(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n: self.rfile.read(n)
+        if not self.redirected(): self.send(404, {"error": "mock: unknown path"})
     def do_GET(self):
         u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query))
         log("requests.log", {"method": "GET", "path": u.path, "q": q})
+        if self.redirected(): return
         if u.path == "/api/queue":   # counts.json (optional): the public counts, e.g. {"queued": 12000}
             body = {"live": read("live", "false").strip() == "true"}
             if os.path.exists(os.path.join(D, "counts.json")): body["counts"] = json.loads(read("counts.json", "{}"))
@@ -62,11 +83,80 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         u = urllib.parse.urlparse(self.path)
         n = int(self.headers.get("Content-Length") or 0)
-        b = json.loads(self.rfile.read(n) or b"{}")
+        # (the site reads 512 KB of a body at most, QUEUE_BODY_MAX: over it, 413 and nothing done; the file body_max (or
+        # MOCK_SITE_BODY_MAX) lowers it for a test; logged to toolarge.log. Applied to the lane's requests and while body_max
+        # exists only, so the older tests' bodies are read as before)
+        capped = os.path.exists(os.path.join(D, "body_max")) or (os.environ.get("MOCK_SITE_LANE_TOKEN") and self.headers.get("Authorization") is not None)
+        if capped and n > int(read("body_max", "").strip() or os.environ.get("MOCK_SITE_BODY_MAX") or 512000):
+            self.rfile.read(n); log("toolarge.log", {"path": u.path, "bytes": n}); return self.send(413, {"error": "too_large"})
+        raw = self.rfile.read(n)
+        if self.redirected(): return   # (before the body is parsed: any body)
+        b = json.loads(raw or b"{}")
         log("requests.log", {"method": "POST", "path": u.path, "action": b.get("action"), "claim": b.get("claim"), "oidc": b.get("oidc"), "n": b.get("n"),
                                  "results": len(b["results"]) if isinstance(b.get("results"), list) else None, "t": time.time(), "noLocal": b.get("noLocal"), "needsLocalOnly": b.get("needsLocalOnly"),
                                  **({"main": b["main"]} if "main" in b else {}), **({"dead": b["dead"]} if "dead" in b else {})})
-        if b.get("oidc") != "test-oidc": return self.send(401, {"error": "unauthorized"})
+        # (MOCK_SITE_LANE_TOKEN: the accept lane's bearer token, as lib/acceptlane.ts: a body without oidc and with an
+        # Authorization header is the lane's: a wrong token 401; outside claim, renew, report, accept and main_state, 403;
+        # a claim id not c<14 digits>hzl<hex>, 403. The mode: accept_mode "live" (else shadow), accept_off: off (renew and
+        # report only, the rest 404); accept_off_at_accept: the accept goes off at the lane's accept (mid-claim). report:
+        # shadow/off a defer released at once only, no slow/runnerFault, no rejection; live a delayed defer (60 s to 6 h)
+        # and rejected unless lane_reject_off or accept_killed. lane_429 "<n>": the next n lane requests 429 (retry_after
+        # 1). main_state answers acceptMode. lane_immediate_s: the "at once" threshold (default 60). A defer with laneSkip
+        # (released at once in any mode) marks the receipt (lane_skip.json) and later lane claims leave it out; a lane claim
+        # never serves more than n files; a live "rejected" without a signed receipt becomes a defer (+900 s), as the site
+        # (which also verifies the signature: tests/acceptlane.test.mjs). Every lane request logged to lane.log, never the token)
+        tok, authz = os.environ.get("MOCK_SITE_LANE_TOKEN", ""), self.headers.get("Authorization")
+        lane_mode = None
+        if tok and "oidc" not in b and authz is not None:
+            a0 = b.get("action")
+            ex = lambda x: os.path.exists(os.path.join(D, x))
+            if authz != "Bearer " + tok:
+                log("lane.log", {"action": a0, "auth": False}); return self.send(401, {"error": "unauthorized"})
+            if a0 not in ("claim", "renew", "report", "accept", "main_state"):
+                log("lane.log", {"action": a0, "auth": True, "refused": "lane_action_refused"}); return self.send(403, {"error": "lane_action_refused"})
+            if a0 == "accept" and ex("accept_off_at_accept"): open(os.path.join(D, "accept_off"), "w").close()
+            mode = "off" if ex("accept_off") else ("live" if read("accept_mode", "").strip() == "live" else "shadow")
+            if mode == "off" and a0 not in ("renew", "report"):
+                log("lane.log", {"action": a0, "auth": True, "refused": "accept_shadow_disabled"}); return self.send(404, {"error": "accept_shadow_disabled"})
+            import re as _re
+            if a0 != "main_state" and not _re.fullmatch(r"c[0-9]{14}hzl[0-9a-f]{8,16}", str(b.get("claim"))):
+                log("lane.log", {"action": a0, "auth": True, "refused": "lane_claim_refused"}); return self.send(403, {"error": "lane_claim_refused"})
+            if read("lane_403", "").strip() == a0:   # lane_403: the lane action the site refuses (403), e.g. claim
+                log("lane.log", {"action": a0, "auth": True, "refused": "lane_action_refused"}); return self.send(403, {"error": "lane_action_refused"})
+            if a0 == "report":
+                why = None
+                imm = int(read("lane_immediate_s", "").strip() or 60)
+                for r in b.get("results", []):
+                    o, away = r.get("outcome"), iso_epoch(str(r.get("retryAt") or "1970-01-01T00:00:00Z")) - time.time()
+                    if o == "defer":
+                        if r.get("keep") is not None or r.get("needsLocal") or r.get("slowPassed") or away > 6 * 3600: why = "defer"
+                        elif r.get("laneSkip") is not None and (r.get("laneSkip") is not True or away > imm): why = "laneSkip delayed"
+                        elif r.get("laneSkip") and (r.get("slow") or r.get("runnerFault")): why = "laneSkip with a mark"
+                        elif mode != "live" and (away > imm or r.get("slow") or r.get("runnerFault")): why = "shadow: delayed"
+                        elif mode == "live" and away <= imm and not r.get("laneSkip"): why = "live: immediate"
+                    elif o == "rejected":
+                        if mode != "live" or ex("lane_reject_off") or ex("accept_killed"): why = "rejected"
+                    else: why = "outcome"
+                if why:
+                    log("lane.log", {"action": a0, "auth": True, "mode": mode, "refused": "lane_outcome_refused", "why": why})
+                    return self.send(403, {"error": "lane_outcome_refused", "why": why})
+                held0 = set(json.loads(read("held.json", "[]")))
+                mf = "lane_skip.json" if mode == "live" else "lane_skip_shadow.json"   # (marks per mode: live ignores shadow's)
+                marks = set(json.loads(read(mf, "[]"))) | {r["seq"] for r in b.get("results", []) if r.get("laneSkip") is True and r.get("seq") in held0}
+                with open(os.path.join(D, mf), "w") as f: json.dump(sorted(marks), f)
+                for r in b.get("results", []):
+                    if r.get("outcome") == "rejected" and not (isinstance(r.get("receipt"), dict) and r["receipt"].get("sig")):
+                        q0 = r.get("seq"); r.clear(); r.update({"seq": q0, "outcome": "defer", "retryAt": iso(time.time() + 900), "reason": "accept lane: rejection receipt refused at the site (unsigned)"})
+                    r.pop("receipt", None)
+            k = read("lane_429", "").strip()
+            if k.isdigit() and int(k) > 0:
+                open(os.path.join(D, "lane_429"), "w").write(str(int(k) - 1))
+                log("lane.log", {"action": a0, "auth": True, "throttled": True}); return self.send(429, {"error": "rate_limited", "retry_after": 1})
+            if a0 == "claim": b["noLocal"] = True
+            lane_mode = mode
+            log("lane.log", {"action": a0, "auth": True, "n": b.get("n"), "mode": mode, "claim": b.get("claim"),
+                             **({"bytes": n, "files": len(b.get("files") or [])} if a0 == "accept" else {})})
+        elif b.get("oidc") != "test-oidc": return self.send(401, {"error": "unauthorized"})
         if u.path == "/api/verdict":
             log("verdicts.log", {"receipt": b.get("receipt"), "mergeSha": b.get("mergeSha"), "status": b.get("status"), "mergedAt": b.get("mergedAt")})
             err = read("verdict_error", "").strip()   # the ledger's refusal, e.g. unknown_problem (409)
@@ -85,8 +175,16 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, {"live": True, "claim": b.get("claim"), "files": files})
             lo = b.get("needsLocalOnly") is True and not os.path.exists(os.path.join(D, "nolocalonly"))
             src = "claim_local.json" if lo else "claim.json"
+            if not lo and not os.path.exists(os.path.join(D, src)) and os.path.isdir(os.path.join(D, "claimq")):
+                q = sorted(os.listdir(os.path.join(D, "claimq")))   # (claimq/: the claims in turn, e.g. one per lane slot)
+                if q: src = os.path.join("claimq", q[0])
             files = json.loads(read(src, "[]"))
-            if os.path.exists(os.path.join(D, src)): os.rename(os.path.join(D, src), os.path.join(D, src.replace(".json", ".served")))
+            if lane_mode:   # (the lane's claim: marked receipts' submissions left out, never more than n: as the site)
+                marked = set(json.loads(read("lane_skip.json", "[]"))) | (set(json.loads(read("lane_skip_shadow.json", "[]"))) if lane_mode != "live" else set())
+                skip_subs = {x.get("submission") for x in files if x["seq"] in marked}
+                files = [x for x in files if x.get("submission") not in skip_subs][:max(1, int(b.get("n") or 1))]
+            if src.startswith("claimq"): os.remove(os.path.join(D, src))
+            elif os.path.exists(os.path.join(D, src)): os.rename(os.path.join(D, src), os.path.join(D, src.replace(".json", ".served")))
             if files:
                 with open(os.path.join(D, "held.json"), "w") as f: json.dump([x["seq"] for x in files], f)
                 with open(os.path.join(D, "claimfiles.json"), "w") as f: json.dump(files, f)
@@ -144,6 +242,29 @@ class H(BaseHTTPRequestHandler):
             for r in b.get("results", []): log("credits.log", r)
             return self.send(200, {"ok": True, "updated": len(b.get("results", []))})
         if a == "owed": return self.send(200, {"ok": True, "files": json.loads(read("owed.json", "[]"))})
+        if a == "accept":   # (the shadow of credit at the checking server's accept, lib/acceptshadow.ts: logged to accepts.log;
+            # accept_off: 404 as the site with OMA_ACCEPT_SHADOW off; accept_fail: 500; accept_slow: seconds before the answer)
+            log("accepts.log", {"claim": b.get("claim"), "files": b.get("files"), "t": time.time()})
+            slow = read("accept_slow", "").strip()
+            if slow: time.sleep(float(slow))
+            if os.path.exists(os.path.join(D, "accept_off")): return self.send(404, {"error": "accept_shadow_disabled"})
+            if os.path.exists(os.path.join(D, "accept_killed")): return self.send(503, {"error": "accept_killed", "kill": "OMA_ACCEPT_KILL"})
+            if os.path.exists(os.path.join(D, "accept_fail")): return self.send(500, {"error": "mock_accept_failed"})
+            # (accept_credit: receipt numbers the site credits at acceptance, OMA_ACCEPT_CREDIT: answered credited, and
+            # dropped from the claim's held, as the site's state 'accepted' is no longer claimed)
+            cr = {int(x) for x in read("accept_credit", "").split() if x.isdigit()}
+            if cr:
+                held = [x for x in json.loads(read("held.json", "[]")) if x not in cr]
+                with open(os.path.join(D, "held.json"), "w") as f: json.dump(held, f)
+            return self.send(200, {"ok": True, "shadow": (lane_mode != "live") if lane_mode else not cr, "results": [{"seq": f.get("seq"), "wouldCredit": True, "wouldCreditSansLedger": True, "refuse": [], "sigOk": False,
+                                                                          "credited": f.get("seq") in cr} for f in b.get("files", [])]})
+        if a == "recheck":   # (the lane's sampled re-checks of the checking server's accepts, RECHECK_ONE_IN: rechecks.log)
+            # (every call's results, in order, refused or not: recheck_calls.log, one line a call)
+            fl = os.path.exists(os.path.join(D, "recheck_fail"))
+            log("recheck_calls.log", {"code": 503 if fl else 200, "results": [[r.get("seq"), r.get("match")] for r in b.get("results", []) if isinstance(r, dict)]})
+            if fl: return self.send(503, {"error": "mock_recheck_failed"})   # (nothing logged in rechecks.log)
+            for r in b.get("results", []): log("rechecks.log", r)
+            return self.send(200, {"ok": True, "updated": len(b.get("results", [])), "mismatches": sum(1 for r in b.get("results", []) if not r.get("match"))})
         if a == "main_state":
             if os.path.exists(os.path.join(D, "main_state_error")): return self.send(503, {"ok": False, "error": "unavailable"})
             d = read("main_state_delay", "").strip()
@@ -153,7 +274,7 @@ class H(BaseHTTPRequestHandler):
                 files = json.loads(read("main_files.json", "{}"))
                 st["unknownLens"] = [{"path": p, "blob": e["blob"]} for p, e in sorted(files.items())
                                      if p.startswith("proofs/") and e.get("normLen") is None][:500]
-            return self.send(200, {"ok": True, "state": st})
+            return self.send(200, {"ok": True, "state": st, **({"acceptMode": lane_mode} if lane_mode else {})})
         if a == "main_sync":   # as lib/submitstore.ts mainSync
             st = main_state()
             files = json.loads(read("main_files.json", "{}"))
