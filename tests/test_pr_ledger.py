@@ -121,6 +121,8 @@ class FakeGitHub:
             raise failure
         if query == getattr(ledger, 'REST_COMPARE', None):
             return dict(status='ahead' if self.contains(variables['base'], variables['head']) else 'diverged')
+        if query == getattr(ledger, 'REST_HEAD', None):   # r11: the head the REST file pages belong to
+            return dict(sha=self.prs[variables['number']]['head'])
         if query == getattr(ledger, 'REST_FILES', None):
             p = self.prs[variables['number']]
             renamed = p.get('renamed', {})
@@ -1397,7 +1399,7 @@ class R8ReviewTest(unittest.TestCase):
     def test_p2_needs_040_checks_the_revision_and_the_grants(self):
         for needed in ("has_table_privilege('merger_handoff.pr_ingest_gone'", "'caught_up_sweep'", "'absent_at'"):
             self.assertIn(needed, ledger.NEEDS_040)
-        self.assertIn('revision >= 4', ledger.REVISION_040)
+        self.assertIn('revision >= 5', ledger.REVISION_040)
         self.assertEqual(ledger.exit_code(['no-040']), 6)
 
 
@@ -1608,6 +1610,129 @@ class R9ReviewTest(unittest.TestCase):
             self.assertIn('send', events[a:b], events)   # r9: page, page, complete, then the put
 
 
+class R10ReviewTest(unittest.TestCase):
+    """pr-ingest r10 review (Codex + Neon), fixed in r11: the sender-side items the offline tests can show; the store
+    ones are in tests/test_pr_ledger_store.py and tests/test_pr_ingest_store.py (test_r11_* / test_040_r11_*)."""
+    def setUp(self):
+        self.now = T0
+        self.site = FakeSite(lambda: self.now)
+        self.current = view(T0 - timedelta(minutes=5))
+        self.rows = [row('proofs/a.lean', T0 - timedelta(hours=1), 5)]
+        for p in (patch.object(ledger, 'store_view', side_effect=lambda db: self.current),
+                  patch.object(ledger, 'ledger_rows', side_effect=lambda db, prs=None: list(self.rows))):
+            p.start()
+            self.addCleanup(p.stop)
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / 'base/.github').mkdir(parents=True)
+
+    def sender(self, post=None):
+        return ledger.Sender(post or self.site, clock=lambda: self.now)
+
+    def test_p1_b_two_senders_racing_never_leave_a_doubt_unposted(self):
+        # r10: absorb() kept invalid = True when a probe saw another sender's seed (seeded: true), so A's next doubt
+        # made no request and the site went on reading B's seed
+        a, b = self.sender(), self.sender()
+        self.assertEqual(a.send(None), 'put')
+        self.assertEqual(a.send(None, doubt='step-failed'), 'step-failed')      # A: acknowledged
+        self.assertEqual(b.send(None, full=True), 'put')                         # B seeds: the site reads known
+        self.assertIsNotNone(self.site.read(['proofs/a.lean']))
+        self.current = view(T0 - timedelta(minutes=4), hidden=[dict(pr=7, reason='too-many-files')])
+        self.assertEqual(a.send(None), 'hidden')                                 # A's probe sees seeded: true
+        self.assertEqual(self.site.posts[-1], dict(invalidate=True, reason='hidden'))
+        self.assertIsNone(self.site.read(['proofs/a.lean']))
+        self.current = view(T0 - timedelta(minutes=3))
+        self.assertEqual(b.send(None, full=True), 'put')                         # B seeds again
+        self.assertEqual(a.send(None, doubt='catch-up-unproven'), 'catch-up-unproven')   # a doubt: no probe in r10
+        self.assertEqual(self.site.posts[-1], dict(invalidate=True, reason='catch-up-unproven'))
+        self.assertIsNone(self.site.read(['proofs/a.lean']))
+        before = len(self.site.posts)
+        self.assertEqual(a.send(None, doubt='catch-up-unproven'), 'catch-up-unproven')   # still acknowledged
+        self.assertEqual(self.site.posts[before:], [dict(probe=True)])
+
+    def test_p1_e_an_invalidate_counts_only_with_a_greater_epoch_even_before_any_probe(self):
+        # r10: a sender that had not probed yet (a doubt or no-040 at the start of a run, or a shutdown) took any
+        # seeded: false answer as acknowledged, whatever its epoch
+        def same_epoch(body):
+            got = self.site(body)
+            if 'invalidate' in body:
+                got['epoch'] -= 1   # an answer that did not come from a new invalidate
+            return got
+        self.assertEqual(self.sender().send(None), 'put')
+        sender = self.sender(same_epoch)
+        self.assertEqual(sender.send(None, doubt='step-failed'), 'busy')
+        self.assertEqual(sender.owed, 'step-failed')
+        self.assertEqual(self.sender().send(None, doubt='step-failed'), 'step-failed')
+
+    def test_p1_e_a_run_ending_without_an_acknowledged_invalidate_exits_7(self):
+        # r10: every invalidate of the run failed (no answer), and the run still ended 0 (done) while the site might
+        # read the last seed
+        self.assertEqual(self.sender().send(None), 'put')
+
+        def lost(body):
+            if 'invalidate' in body:
+                raise ledger.SiteBusy('timed out')
+            return self.site(body)
+        self.current = view(None, 0)                    # nothing publishable all run: every cycle owes an invalidate
+        ticks = iter(range(0, 10**6, 7))
+        answers = ledger.run(self.root, 'o/r', 1, 'f' * 40, read=FakeGitHub(), db=FakeStore(), sender=self.sender(lost),
+                             clock=lambda: self.now, monotonic=lambda: next(ticks), sleep=no_sleep)
+        self.assertIn('busy', answers)
+        self.assertEqual(ledger.exit_code(answers), 7)
+        self.assertIsNotNone(self.site.read(['proofs/a.lean']))   # (what exit 7 warns about)
+
+    def test_p1_e_a_stopped_ledger_leaves_the_site_reading_unknown_or_fails(self):
+        # r10: any mode but shadow (the step before a 040 reset) ran nothing: the site went on reading the last seed
+        self.assertEqual(self.sender().send(None), 'put')
+        (self.root / 'base/.github/pr-ingest').write_text('off\n')
+        real = ledger.Sender
+        with patch.object(ledger, 'Sender', lambda: real(self.site, clock=lambda: self.now)), \
+                patch.object(sys, 'argv', ['x', str(self.root), 'o/r']):
+            self.assertEqual(ledger.main(), 0)
+            self.assertIsNone(self.site.read(['proofs/a.lean']))
+            invalidates = sum('invalidate' in p for p in self.site.posts)
+            self.assertEqual(ledger.main(), 0)                       # already unknown: a probe only
+            self.assertEqual(sum('invalidate' in p for p in self.site.posts), invalidates)
+        self.assertEqual(self.sender().send(None, full=True), 'put')
+
+        def busy(body):
+            raise ledger.SiteBusy('HTTP 503')
+        with patch.object(ledger, 'Sender', lambda: real(busy, clock=lambda: self.now)), \
+                patch.object(sys, 'argv', ['x', str(self.root), 'o/r']):
+            self.assertEqual(ledger.main(), 7)
+
+    def test_p2_a_throttled_main_binding_is_the_runs_throttle_not_an_unverified_main(self):
+        # r10: Throttled / OverBudget in bind_main became 'main-unverified' (and the run went on reading GitHub)
+        store = FakeStore()
+        store.state['verified_main'] = 'd' * 40
+        for error, why in ((ingest.Throttled('429'), 'throttled'), (ingest.OverBudget('points'), 'budget')):
+            def contains(a, d):
+                raise error
+            sender = ledger.Sender(self.site, clock=lambda: self.now, contains=contains)
+            self.assertEqual(sender.send(store), why)
+            self.assertEqual(self.site.posts[-1], dict(invalidate=True, reason=why))
+            self.assertEqual(ledger.exit_code([why]), ledger.EXIT[why])
+
+    def test_p2_the_rest_rename_source_is_pinned_to_the_graphql_head(self):
+        # r10: REST pulls/{n}/files is the PR's CURRENT head; a push between the GraphQL and the REST reads gave
+        # another head's previous_filename (same file count, same renamed paths): proofs/old.lean was never held
+        gh = FakeGitHub()
+        gh.add(1, T0 - timedelta(hours=1), [('proofs/new.lean', 'RENAMED')],
+               renamed={'proofs/new.lean': 'proofs/old.lean'})
+        node = gh.node(1)
+
+        def push(variables):
+            if 'page' in variables and gh.prs[1]['head'] == node['headRefOid']:
+                gh.prs[1].update(head='e' * 40, renamed={'proofs/new.lean': 'proofs/other.lean'})
+        gh.fail = push
+        with self.assertRaises(RuntimeError):
+            ledger.pr_row('o/r', node, self.root, ledger.LedgerBudget(), gh, T0, no_sleep)
+        gh.fail = lambda variables: None
+        got = ledger.pr_row('o/r', gh.node(1), self.root, ledger.LedgerBudget(), gh, T0, no_sleep)
+        self.assertEqual(sorted(f['path'] for f in got['files']), ['proofs/new.lean', 'proofs/other.lean'])
+
+
 class WorkflowTest(unittest.TestCase):
     """finding 8: the workflow's token, timeouts, next-run condition and shell options."""
     def setUp(self):
@@ -1636,7 +1761,7 @@ class WorkflowTest(unittest.TestCase):
 
     def test_every_script_is_strict(self):
         scripts = re.findall(r'run: \|\n((?:          .*\n|\n)+)', self.text)
-        self.assertEqual(len(scripts), 3)
+        self.assertEqual(len(scripts), 4)
         for script in scripts:
             self.assertEqual(script.strip().splitlines()[0], 'set -euo pipefail')
 
@@ -1647,7 +1772,8 @@ class WorkflowTest(unittest.TestCase):
 
 class SwitchTest(unittest.TestCase):
     def test_only_shadow_runs(self):
-        with TemporaryDirectory() as tmp:
+        site, real = FakeSite(lambda: T0), ledger.Sender   # (r11: a mode but shadow shuts the sender down first)
+        with TemporaryDirectory() as tmp, patch.object(ledger, 'Sender', lambda: real(site, clock=lambda: T0)):
             root = Path(tmp)
             (root / 'base/.github').mkdir(parents=True)
             for raw, code in ((b'off\n', 0), (b'blobs\n', 0), (b'use\n', 2), (b'shadow extra\n', 0), (b'', 0)):

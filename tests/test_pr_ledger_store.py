@@ -48,6 +48,10 @@ DO $r$ BEGIN
             EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET verified_main = NULL, sweep_of = NULL, '
                     'sweep_listed_at = NULL';
         END IF;
+        IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'merger_handoff.pr_ingest_ledger'::regclass
+                   AND attname = 'caught_up_through') THEN   -- r11
+            EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET caught_up_through = NULL';
+        END IF;
     END IF;
     IF to_regclass('merger_handoff.pr_ingest_path_040_backup') IS NOT NULL THEN
         TRUNCATE merger_handoff.pr_ingest_path_040_backup;
@@ -915,6 +919,78 @@ class LedgerStoreTest(unittest.TestCase):
         with self.assertRaises(Exception):
             store("INSERT INTO merger_handoff.pr_ingest_gone (pr, observed_at, state, merged_at, checked_at) "
                   "SELECT 1, observed_at, 'MERGED', now(), now() FROM merger_handoff.pr_ingest_pr WHERE pr = 1;")
+
+    # --- r10 review (r11) -----------------------------------------------------------------------------------------
+    def test_r11_p1_a_the_first_seed_files_what_its_catch_up_finds_at_creation(self):
+        # r10 filed a PR the store had never seen at through_at + 1 ms, and on the first seed through_at is the bound of
+        # the sweep that catch-up is certifying: a merged PR (bootstrap lookback) and a PR closed during the sweep were
+        # filed minutes ago instead of hours ago (receipts in between read as earlier than them: free)
+        now = self.now()
+        self.gh.add(1, now - 3 * H, [('proofs/a.lean', 'ADDED')])
+        self.gh.add(2, now - 5 * H, [('proofs/m.lean', 'ADDED')])
+        self.gh.merge(2, now - 20 * M, '2' * 40)            # merged before the sweep, inside the lookback
+        self.gh.add(3, now - 4 * H, [('proofs/c.lean', 'ADDED')], open=False)   # closed, never listed by the sweep
+        self.sweep()
+        self.gh.prs[3]['updated'] = ledger.utc_now()          # (closed during the sweep: the catch-up lists it)
+        self.assertEqual(self.cycle(full=True), 'put')
+        self.assertEqual(self.site.rows['proofs/m.lean']['filing_at'], ledger.iso_ms(now - 5 * H))
+        self.assertEqual(self.site.rows['proofs/c.lean']['filing_at'], ledger.iso_ms(now - 4 * H))
+        self.assertEqual(self.site.rows['proofs/a.lean']['filing_at'], ledger.iso_ms(now - 3 * H))
+        # the floor is the claim that catch-up certified: a PR new after it is filed after it (no retroactive priority)
+        certified = ingest.timestamp(json.loads(store(
+            'SELECT to_json(caught_up_through) FROM merger_handoff.pr_ingest_ledger;')))
+        self.assertEqual(certified, self.site.through)
+        time.sleep(1.1)
+        t = ledger.utc_now()
+        self.gh.add(4, now - 6 * H, [('proofs/d.lean', 'ADDED')], updated=t, base='other')
+        self.gh.prs[4]['base'] = 'main'                       # retargeted into main after the claim
+        self.added[(4, 'proofs/d.lean')] = t
+        self.assertEqual(self.cycle(), 'put')
+        filed = ingest.timestamp(self.site.rows['proofs/d.lean']['filing_at'])
+        self.assertGreater(filed, certified)
+        self.assertLessEqual(filed, t)
+
+    def test_r11_p1_c_no_main_is_verified_before_the_bootstrap_catch_up(self):
+        # r10 bound the site's main as the verified main at the first probe, mid-sweep, long before the bootstrap
+        # catch-up's merge lookback: merges between that main and the lookback were never recorded, yet every later
+        # main was only checked to contain it
+        now = self.now()
+        for n in range(1, 6):
+            self.gh.add(n, now - n * H, [(f'proofs/p{n}.lean', 'ADDED')])
+        verified = "SELECT coalesce(verified_main::text, 'none') FROM merger_handoff.pr_ingest_ledger;"
+        self.sweep()                                           # (a put attempt after every page: invalidates)
+        self.assertEqual(store(verified), 'none')
+        self.assertEqual(self.send(full=True), 'not-caught-up')
+        self.assertEqual(store(verified), 'none')
+        self.assertEqual(self.cycle(full=True), 'put')
+        self.assertEqual(store(verified), 'e' * 40)
+
+    def test_r11_p1_d_a_released_pr_reopened_and_closed_again_is_held(self):
+        # r10 skipped a released PR read CLOSED again (the release stood): reopened and closed between two catch-ups,
+        # it was never held again, while it could be reopened (and was, once)
+        now = self.now()
+        self.gh.add(1, now - 3 * H, [('proofs/a.lean', 'ADDED')])
+        self.sweep()
+        self.cycle(full=True)
+        self.gh.prs[1].update(open=False, updated=ledger.utc_now())
+        time.sleep(1.1)
+        self.cycle()
+        self.release(1)
+        self.assertEqual(self.send(full=True), 'put')
+        self.assertIsNone(self.site.read(['proofs/a.lean'])['proofs/a.lean'])   # released: free
+        claimed = self.site.through
+        time.sleep(1.1)
+        t = ledger.utc_now()
+        self.gh.prs[1].update(updated=t)                     # reopened and closed again before the next catch-up
+        self.released.discard(1)
+        self.added[(1, 'proofs/a.lean')] = t
+        time.sleep(1.1)
+        self.assertEqual(self.cycle(), 'put')
+        got = self.site.read(['proofs/a.lean'])['proofs/a.lean']
+        self.assertIsNotNone(got)
+        self.assertGreater(ingest.timestamp(got), claimed)
+        self.assertEqual(store('SELECT released_at IS NULL FROM merger_handoff.pr_ingest_gone WHERE pr = 1;'), 't')
+
 
 if __name__ == '__main__':
     unittest.main()

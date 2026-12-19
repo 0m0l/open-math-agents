@@ -1,4 +1,4 @@
-# pr_ledger_put: the PR ledger's probe, invalidate and put contract (r10, contract 10)
+# pr_ledger_put: the PR ledger's probe, invalidate and put contract (contract 10; sender r11)
 
 The sender is `tools/pr_ledger.py` (workflow `.github/workflows/pr-ingest.yml`). The site's receiver is the queue
 Worker's `pr_ledger_put` action and its accept-time reader. `tests/test_pr_ledger.py` `FakeSite` implements the
@@ -70,6 +70,14 @@ not usable or not verified (`no-usable-main`, `main-unverified`, `main-not-desce
 (`catch-up-unproven`, `step-failed`, `budget`, `throttled`) and a run that ends on an error or a signal
 (`run-aborted`). It posts one invalidate and then nothing until it can put a seed; anything posted after it (or an
 answer lost) makes the next doubt invalidate again.
+
+Sender r11 (the wire is unchanged): an invalidate counts only when its answer shows `seeded: false` and an `epoch`
+greater than the one the sender read before posting it; a sender that has not probed in this run probes first. It
+trusts an earlier acknowledgement only while its latest answer still shows `seeded: false` at that same epoch (a seed
+or invalidate by another sender clears it; a doubt then probes before deciding). A run that ends owing an
+acknowledged invalidate exits 7. When `.github/pr-ingest` is anything but `shadow` (a stop, and the step before a
+040 reset) the workflow runs the sender's shutdown: a probe, then (if the site is still seeded) an invalidate with
+reason `ledger-off`; the job fails unless the site acknowledged it (or answered 404).
 
 ### 2.3 Chunk
 
@@ -195,8 +203,9 @@ invalidates: `no-usable-main`).
 
 Why 30 min: a usable main contains every merge older than about 30 min. The store's first catch-up after a reset lists
 merged PRs back to 60 min (`MERGE_LOOKBACK` >= `MAIN_USABLE` + 2 x 120 s), and later catch-ups record every merge
-after that. The first main the sender verifies after a reset is a usable main, so it contains every merge older than
-the lookback; every later site main must contain it (section 9). So a merge the usable main may lack is always in
+after that. The first main the sender verifies after a reset is a usable main probed **after that first catch-up
+committed** (r11: no main is verified, and nothing retired, before it), so it contains every merge older than the
+lookback; every later site main must contain it (section 9). So a merge the usable main may lack is always in
 the rows (as `merged`), held until the site has it. A site that cannot compare blob ids must treat every `merged`
 row as a filing (safe; merged paths then stay held until retired).
 
@@ -211,9 +220,14 @@ UPDATE merger_handoff.pr_ingest_gone g SET released_at = now() FROM merger_hando
 WHERE g.pr = <N> AND r.pr = g.pr AND r.observed_at = g.observed_at AND g.state = 'CLOSED';
 ```
 
-The next seed (or a delta naming the PR) puts its paths without it. While the PR stays closed the release stands
-(later reads of it change nothing). If the PR is reopened, the next read records it again with **new** filings
-(greatest(createdAt, the store's watermark + 1 ms) for every path) and the release no longer applies.
+The next seed (or a delta naming the PR) puts its paths without it. The release stands until the ledger reads the PR
+again, which it does whenever the PR is updated (r11: a reopen and close between two catch-ups cannot be told from a
+comment, so any update ends the release). The read records it again with **new** filings (greatest(createdAt, the
+certified floor + 1 ms, section 9) for every path); if it is still closed, release it again.
+
+**Stop, or reset the store.** Switch `.github/pr-ingest` to `off` and wait for a pr-ingest run that ends green
+in that mode (r11): the site then reads UNKNOWN (acknowledged). Only then re-apply 040 or work on the store; switch
+back to `shadow` afterwards (the next run seeds after a full sweep and catch-up).
 
 **Re-anchor after a main rewind.** When the site's usable main stops containing the last main the sender verified
 (`pr_ingest_ledger.verified_main`), the sender invalidates the site (`main-not-descendant`) every cycle. If GitHub's
@@ -221,7 +235,7 @@ main was really rewound, restart the ledger's coverage (040's reset is the simpl
 `UPDATE merger_handoff.pr_ingest_ledger SET revision = 3;`); clearing `verified_main` alone would trust merges the
 store never recorded.
 
-## 9. What the sender guarantees (r10)
+## 9. What the sender guarantees (r11)
 
 - **One sender**: the `pr-ingest` concurrency group and a file lock.
 - **Certified time**: every "now" the ledger turns into a bound, a claim or a filing is min(runner clock, database
@@ -230,19 +244,25 @@ store never recorded.
   Every (PR, path) association that existed at or before it is in the gen's rows or already on the site. The store's
   watermark only moves by a complete sweep or a catch-up that settled (a single-request pass) and read every listed
   PR (open, closed or merged) by number; a PR a by-number read cannot return fails the catch-up.
-- **Filing times**: a PR's createdAt for the paths of its first observation, except that a PR never listed before (or
-  released and listed again) is filed at greatest(createdAt, watermark + 1 ms) once a sweep from `from_sweep` on has
-  completed; a path new to a PR seen with a complete list, or back after a complete list did not show it, at
-  greatest(createdAt, that listing's request time - 120 s, watermark + 1 ms). Never later than the push, always later
-  than any claim the site was given.
+- **Filing times**: the floor is `pr_ingest_ledger.caught_up_through` + 1 ms: the last claim a committed catch-up
+  certified (r11; NULL, no floor, until the first catch-up commits, and never the bound of the sweep or catch-up
+  being certified, so the first seed files every PR it finds, merged and closed ones included, at its createdAt). A
+  PR's createdAt for the paths of its first observation, except that a PR never listed before (or released and
+  read again) is filed at greatest(createdAt, floor); a path new to a PR seen with a complete list, or back after a
+  complete list did not show it, at greatest(createdAt, that listing's request time - 120 s, floor). Never later
+  than the push. A filing is moved after a claim only when that claim certified the PR could not have been holding
+  the path then (not open into main, or that path not in its complete list); a claim the sender published from a
+  sweep page alone (no catch-up since) does not move the floor, so such filings stay earlier (held), never later.
 - **Holds**: open PRs; closed PRs (also ones opened and closed between two catch-ups; never released except section
-  8); PRs open into another branch; renamed paths on both sides (REST `previous_filename`); merged PRs, recorded with
+  8); PRs open into another branch; renamed paths on both sides (REST `previous_filename`, r11: the PR's head read
+  after those pages must be the GraphQL list's head, else the read fails and is retried); merged PRs, recorded with
   their final list and blob ids read after the merge (freed by the site, section 6, or retired, below).
 - **Merged rows**: `merged: true` only when every hold of the path is a merged PR and the latest merge is known;
   merges in the same second with different blobs, or any open or closed hold beside them, give a plain filing.
 - **Retirement and the verified main**: each cycle the sender probes; the site's `mainSha` M must contain the last
-  verified main (GitHub REST compare: ahead or identical), else the site is invalidated; M then becomes the verified
-  main, and each unretired merged PR whose merge commit M contains (30 compares a cycle, rotating; each pair once a
+  verified main (GitHub REST compare: ahead or identical), else the site is invalidated (a compare GitHub refuses for
+  a rate limit or the budget is the run's `throttled` / `budget` doubt, r11); M then becomes the verified main (r11:
+  the first one only after the store's bootstrap catch-up committed), and each unretired merged PR whose merge commit M contains (30 compares a cycle, rotating; each pair once a
   run) is retired. A merged PR over GitHub's 3,000-file cap keeps the ledger unknown until it is retired.
 - **Seeds**: the first put of a run, after any invalidate, after a complete sweep (which itself waits for a catch-up
   begun after it), after any store write that raised, after a 409, 429/5xx/no answer, a partial answer, or whenever

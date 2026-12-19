@@ -1,16 +1,23 @@
--- 040: PR ledger holds, sweep margin, filing times and the r10 rescan (pr-ingest r10). 19 Dec 2026. PENDING REVIEW,
--- NOT APPLIED. Revision 4. Needs 039 (applied live; 039 itself is not edited). Idempotent; also upgrades a database
--- that has r7's, r8's or r9's 040 (revision 1, 2 or 3), which then gets the same reset as 039 alone.
--- r10: (a) certified time (P1-3): a ledger page carries listed_at = min(runner clock, this database's clock), and a
+-- 040: PR ledger holds, sweep margin, filing times and the r11 rescan (pr-ingest r11). 19 Dec 2026. PENDING REVIEW,
+-- NOT APPLIED. Revision 5. Needs 039 (applied live; 039 itself is not edited). Idempotent; also upgrades a database
+-- that has r7's, r8's, r9's or r10's 040 (revision 1, 2, 3 or 4), which then gets the same reset as 039 alone.
+-- r11: the filing floor (P1-A) is pr_ingest_ledger.caught_up_through + 1 ms: the last claim a committed catch-up
+--    certified (tools/pr_ledger.py RECORD_SQL raises it with caught_up_sweep), NULL until the first one. r10 used the
+--    store's watermark, which a complete sweep raises before any catch-up certified it: the first seed filed every
+--    PR the catch-up found (merged, closed) at that bound + 1 ms instead of its createdAt. The reset below (first
+--    application of revision 5) clears r10's filings.
+-- r10 (kept): (a) certified time (P1-3): a ledger page carries listed_at = min(runner clock, this database's clock), and a
 --    ledger sweep's tail is least(scan_started, the sweep's first page listed_at) - 120 s (pr_ingest_ledger.sweep_of /
 --    sweep_listed_at); a ledger page of a sweep whose first page carried no listed_at raises no watermark;
---    (b) the filing floor (P1-4) is the store's watermark + 1 ms whenever a sweep from from_sweep on has completed
---    (it never vanishes between a sweep and its catch-up; a tie counts as later); (c) a PR an operator released and
+--    (b) the filing floor never vanishes and a tie counts as later (P1-4; r11: caught_up_through); (c) a PR an
+--    operator released and
 --    that is listed again (reopened) is filed anew from the floor (P1-7); (d) pr_ingest_gone.retired_at /
 --    retired_main: a merged PR whose merge commit the site's usable main contains (tools/pr_ledger.py, P1-9);
 --    pr_ingest_ledger.verified_main: the site main every later one must contain (P1-8); (e) MERGED needs merge_oid.
 -- Switch .github/pr-ingest to off and let a running pr-ingest.yml end before applying (the lock below also waits for
--- a writer in flight, in the writers' own order, so it cannot deadlock with one: r9, P2).
+-- a writer in flight, in the writers' own order, so it cannot deadlock with one: r9, P2). r11 (P1-E): the first run
+-- after the switch (mode off) must end green: tools/pr_ledger.py then has the site's acknowledged invalidate (the
+-- site reads unknown); exit 7 means it did not, and the old seed stays readable until it ages out (60 min).
 --
 -- 1. pr_ingest_gone: the state of a PR that is not open into main (closed, merged, open into another branch), read by
 --    number together with its file list (one transaction), tied to the PR's observed_at at that moment. r9: nothing
@@ -25,16 +32,16 @@
 -- 2. pr_ingest_pr.listed_at: when the ledger's listing (or by-number read) that recorded the PR's current files was
 --    requested (NULL from the merger's blob mode). pr_ingest_path.absent_at: a complete list of the PR did not show
 --    the path (set by the ledger's complete lists only); a path that comes back is filed anew.
---    Filing time of a path (r9 P1-7, r10 P1-4/P1-7): the floor is the store's watermark + 1 ms once a sweep from
---    from_sweep on has completed (through_at only rises after that, so the floor never vanishes). A new PR, or a PR
---    an operator released and that is listed again: greatest(createdAt, floor) for every path (a PR never listed
---    before the claim began after it: a retarget or reopen). A path new to a PR whose previous observation was a
+--    Filing time of a path (r9 P1-7, r10 P1-7, r11 P1-A): the floor is pr_ingest_ledger.caught_up_through + 1 ms
+--    (only rises; NULL, no floor, until the first catch-up commits). A new PR, or a PR an operator released and that
+--    is listed again: greatest(createdAt, floor) for every path (a PR not open into main at a certified claim began
+--    after it: a retarget or reopen). A path new to a PR whose previous observation was a
 --    complete list, or back after one: greatest(createdAt, that listing - 120 s, floor). Otherwise (a PR-level reason,
 --    no head, blob mode): createdAt. Never later than the push, always later than a time the ledger already claimed.
 -- 3. pr_ingest_ledger (one row): from_sweep, the first sweep the ledger may build on; caught_up_sweep, the last
 --    complete sweep a catch-up begun after it has certified (r9, P1-2: nothing is put after a complete sweep until
---    then); revision (4). Applying this file to a database whose row is missing or older (039 alone, r7-r9's
---    040) invalidates everything recorded before: the sweep in flight is abandoned (cursor, scan_started and
+--    then); caught_up_through (r11), the filing floor; revision (5). Applying this file to a database whose row is
+--    missing or older (039 alone, r7-r10's 040) invalidates everything recorded before: the sweep in flight is abandoned (cursor, scan_started and
 --    last_created cleared: a pre-migration sweep cannot complete into the watermark), from_sweep = the next sweep,
 --    through_at is cleared (039's readers read unknown until that sweep completes), every filing_at is reset to its
 --    PR's createdAt after being copied to pr_ingest_path_040_backup (the rollback restores it), listed_at and
@@ -95,6 +102,7 @@ alter table merger_handoff.pr_ingest_ledger add column if not exists revision in
 alter table merger_handoff.pr_ingest_ledger add column if not exists verified_main merger_handoff.oid;
 alter table merger_handoff.pr_ingest_ledger add column if not exists sweep_of bigint;
 alter table merger_handoff.pr_ingest_ledger add column if not exists sweep_listed_at timestamptz;
+alter table merger_handoff.pr_ingest_ledger add column if not exists caught_up_through timestamptz;   -- r11
 create table if not exists merger_handoff.pr_ingest_path_040_backup (
     pr integer not null,
     path text not null,
@@ -103,16 +111,17 @@ create table if not exists merger_handoff.pr_ingest_path_040_backup (
 );
 do $$
 begin
-    if not exists (select from merger_handoff.pr_ingest_ledger where revision >= 4) then
-        -- first application of revision 4 (039 alone, r7's, r8's or r9's 040): nothing recorded before may be built on
+    if not exists (select from merger_handoff.pr_ingest_ledger where revision >= 5) then
+        -- first application of revision 5 (039 alone, r7-r10's 040): nothing recorded before may be built on
         insert into merger_handoff.pr_ingest_path_040_backup (pr, path, filing_at)
             select pr, path, filing_at from merger_handoff.pr_ingest_path on conflict do nothing;
         update merger_handoff.pr_ingest_state set cursor = null, scan_started = null, last_created = null,
             through_at = null, generation = generation + 1 where singleton;
         insert into merger_handoff.pr_ingest_ledger (singleton, from_sweep, applied_at, caught_up_sweep, revision)
-            select true, s.sweep + 1, clock_timestamp(), 0, 4 from merger_handoff.pr_ingest_state s where s.singleton
+            select true, s.sweep + 1, clock_timestamp(), 0, 5 from merger_handoff.pr_ingest_state s where s.singleton
             on conflict (singleton) do update set from_sweep = excluded.from_sweep, applied_at = excluded.applied_at,
-                caught_up_sweep = 0, revision = 4, verified_main = null, sweep_of = null, sweep_listed_at = null;
+                caught_up_sweep = 0, revision = 5, verified_main = null, sweep_of = null, sweep_listed_at = null,
+                caught_up_through = null;
         update merger_handoff.pr_ingest_path a set filing_at = r.created_at, absent_at = null
             from merger_handoff.pr_ingest_pr r
             where r.pr = a.pr and (a.filing_at is distinct from r.created_at or a.absent_at is not null);
@@ -149,12 +158,10 @@ declare
 begin
     select * into s from pr_ingest_state where singleton for update;
     select * into l from pr_ingest_ledger where singleton for update;
-    -- r10 (P1-4): once a sweep from from_sweep on has completed, nothing new is filed at or before the store's
-    -- watermark (any claim the site was given is at most it; a tie counts as later). It never vanishes: through_at
-    -- only rises after that.
-    if l.from_sweep is not null and s.complete_sweep >= greatest(1, l.from_sweep) then
-        watermark := s.through_at + interval '1 millisecond';
-    end if;
+    -- r11 (P1-A): nothing new is filed at or before the last claim a committed catch-up certified (a tie counts as
+    -- later; it only rises). NULL until the first catch-up: never a bound no catch-up certified yet (r10 used
+    -- through_at, which the complete sweep raises before its catch-up: the first seed's finds were misdated).
+    watermark := l.caught_up_through + interval '1 millisecond';
     if s.scan_started is null or s.generation is distinct from (page->>'generation')::bigint
        or s.cursor is distinct from page->>'cursor' then raise exception 'stale intake page'; end if;
     -- r10 (P1-3): a ledger page's listed_at is min(runner, database) clock, never ahead of this database's clock
@@ -261,7 +268,7 @@ end $$;
 do $$
 begin
     if to_regclass('merger_handoff.schema_version') is not null then
-        insert into merger_handoff.schema_version (migration, revision) values ('040', 4)
+        insert into merger_handoff.schema_version (migration, revision) values ('040', 5)
             on conflict (migration) do update
             set revision = greatest(merger_handoff.schema_version.revision, excluded.revision);
     end if;

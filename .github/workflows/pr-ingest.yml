@@ -1,5 +1,5 @@
 name: pr-ingest
-# PR ledger, listing only (tools/pr_ledger.py, r10; put contract 10): every open PR's proofs/statements/reductions paths, from the
+# PR ledger, listing only (tools/pr_ledger.py, r11; put contract 10): every open PR's proofs/statements/reductions paths, from the
 # GraphQL listing alone (no git, no blob contents; a merged PR's blob ids only), recorded in the writer Postgres
 # (migrations 039 + 040), and the earliest open (or held: closed, vanished, merged with its blobs not yet on the site's
 # usable main) PR per path put to the site's queue (action pr_ledger_put,
@@ -9,8 +9,10 @@ name: pr-ingest
 # budget (tools/pr_ledger.py REQUESTS, POINTS_RESERVE). One run at a time, ~45 min each, re-dispatched by the `next`
 # job (the half-hourly schedule is the backstop): at once after a clean run; after a 429 / secondary limit / gitmon
 # refusal (exit 3) or the budget or points reserve (exit 4) it first waits until the GraphQL rateLimit.resetAt (at
-# least 5 min, at most 30); after read errors (exit 5) or a failure, 5 min; without migration 040 rev 4 or its grants (exit 6, after
-# invalidating the site) it does not dispatch (the schedule retries).
+# least 5 min, at most 30); after read errors (exit 5) or a failure, 5 min; without migration 040 rev 5 or its grants (exit 6, after
+# invalidating the site) it does not dispatch (the schedule retries). Exit 7 (r11): an invalidate the site did not
+# acknowledge. Any mode but shadow (r11, P1-E: a stop, the step before a 040 reset) runs the ledger's shutdown: the
+# site must read unknown (acknowledged) or the job fails.
 # The site must accept this workflow's OIDC token (pr-ingest.yml@refs/heads/main) for pr_ledger_put only: the Worker
 # change of PR-INGEST-R6.md section 4 (shadow-accept-r2 C3). Until then every put is refused (401, ALERT).
 on:
@@ -65,6 +67,21 @@ jobs:
           private-key: ${{ secrets.OMA_APP_PRIVATE_KEY }}
           permission-contents: read
           permission-pull-requests: read
+      # r11 (P1-E): a stopped ledger leaves the site reading unknown, acknowledged (a probe, then an invalidate if the
+      # site is still seeded); the job fails (exit 7) otherwise, before anyone resets 040 under a readable seed
+      - name: Shut down (not shadow)
+        if: steps.switch.outputs.mode != 'shadow'
+        timeout-minutes: 5
+        env:
+          OMA_SITE: ${{ vars.OMA_SITE }}
+          ROOT: ${{ steps.switch.outputs.root }}
+        run: |
+          set -euo pipefail
+          rc=0; python3 -I tools/pr_ledger.py "$ROOT" "$GITHUB_REPOSITORY" || rc=$?
+          case $rc in
+            0|2) ;;
+            *) echo "::error title=PR ledger::the site did not acknowledge the invalidate (exit $rc): it may read the last seed until it ages out (60 min)"; exit 1 ;;
+          esac
       - name: Record and put
         id: run
         if: steps.switch.outputs.mode == 'shadow'
@@ -95,6 +112,7 @@ jobs:
             4) echo "::warning title=PR ledger::request budget or GraphQL points reserve reached: the next run waits for the reset" ;;
             5) echo "::warning title=PR ledger::5 failed cycles in a row: the next run waits 5 min" ;;
             6) echo "::error title=PR ledger::migration 040 is not applied: nothing runs"; exit 1 ;;
+            7) echo "::error title=PR ledger::the site did not acknowledge an invalidate: it may read the last seed until it ages out"; exit 1 ;;
             *) echo "::error title=PR ledger::stopped (exit $rc)"; exit 1 ;;
           esac
   next:

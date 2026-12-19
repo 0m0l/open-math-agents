@@ -53,6 +53,10 @@ DO $r$ BEGIN   -- 040 (r9): no publishable watermark unless a case makes one
                AND attname = 'sweep_of') THEN   -- 040 r10
         EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET sweep_of = NULL, sweep_listed_at = NULL';
     END IF;
+    IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('merger_handoff.pr_ingest_ledger')
+               AND attname = 'caught_up_through') THEN   -- 040 r11
+        EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET caught_up_through = NULL';
+    END IF;
 END $r$;
 
 CREATE FUNCTION pg_temp.require(ok boolean, message text) RETURNS void
@@ -288,7 +292,9 @@ class IngestStoreTest(unittest.TestCase):
         # AFTER the store's watermark (+ 1 ms: a receipt received exactly at a claim is not outranked), and so even
         # while no catch-up has certified the latest complete sweep (r9 dropped the floor then: caught_up_sweep <
         # complete_sweep after every sweep, and 11:18 filings went behind an 11:20 claim); a path a complete list
-        # stopped showing is filed anew when it comes back (r8 kept its first filing: ON CONFLICT DO NOTHING)
+        # stopped showing is filed anew when it comes back (r8 kept its first filing: ON CONFLICT DO NOTHING).
+        # r11 (review P1-A): the floor is caught_up_through, the last claim a committed catch-up certified (it only
+        # rises; a later sweep does not move it)
         if not self.with_040:
             self.skipTest('040 not applied')
         listed = '2026-12-18T12:00:00Z'
@@ -296,7 +302,8 @@ class IngestStoreTest(unittest.TestCase):
         SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12), file('proofs/r.lean', 12)],
                                         listed_at=listed)])});
         UPDATE pr_ingest_ledger SET caught_up_sweep = 0;   -- the sweep is complete, no catch-up after it yet
-        UPDATE pr_ingest_state SET through_at = '2026-12-18T12:30:00Z';
+        UPDATE pr_ingest_ledger SET caught_up_through = '2026-12-18T12:30:00Z';   -- (an earlier catch-up's claim)
+        UPDATE pr_ingest_state SET through_at = '2026-12-18T12:35:00Z';
         SELECT pg_temp.ingest({wire([pr(41, 41, [file('proofs/old.lean', 41)]),
                                      pr(8, 13, [file('proofs/b.lean', 12), file('proofs/n.lean', 13)],
                                         listed_at='2026-12-18T12:40:00Z')])});
@@ -308,7 +315,7 @@ class IngestStoreTest(unittest.TestCase):
             FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/b.lean';
         SELECT pg_temp.require(absent_at IS NOT NULL, 'a path the complete list no longer shows is absent')
             FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/r.lean';
-        UPDATE pr_ingest_state SET through_at = '2026-12-18T12:50:00Z';
+        UPDATE pr_ingest_ledger SET caught_up_through = '2026-12-18T12:50:00Z';
         SELECT pg_temp.ingest({wire([pr(8, 14, [file('proofs/b.lean', 12), file('proofs/n.lean', 13),
                                                 file('proofs/r.lean', 14)], listed_at='2026-12-18T13:00:00Z')])});
         SELECT pg_temp.require(filing_at = '2026-12-18T12:50:00.001Z' AND absent_at IS NULL,
@@ -368,7 +375,7 @@ class IngestStoreTest(unittest.TestCase):
         SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:00:00Z')])});
         INSERT INTO pr_ingest_gone (pr, observed_at, state, checked_at, released_at)
             SELECT pr, observed_at, 'CLOSED', now(), now() FROM pr_ingest_pr WHERE pr = 8;
-        UPDATE pr_ingest_state SET through_at = '2026-12-18T12:30:00Z';
+        UPDATE pr_ingest_ledger SET caught_up_through = '2026-12-18T12:30:00Z';   -- (r11: the certified floor)
         SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:40:00Z')])});
         SELECT pg_temp.require(filing_at = '2026-12-18T12:30:00.001Z', 'reopened after a release: filed anew: '
                                || filing_at) FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/b.lean';
@@ -383,6 +390,25 @@ class IngestStoreTest(unittest.TestCase):
             SELECT pr, observed_at, 'MERGED', now(), now() FROM pr_ingest_pr WHERE pr = 8;
         ROLLBACK;""", text=True, capture_output=True, env=database_environment(), timeout=30)
         self.assertIn('pr_ingest_gone_merge_oid', result.stderr)
+
+    def test_040_r11_p1_a_the_floor_is_only_a_claim_a_catch_up_certified(self):
+        # r10 (review P1-A): the floor was through_at + 1 ms as soon as a sweep completed, and a complete sweep raises
+        # through_at to its own tail before any catch-up certified it: on the first seed every PR first seen then
+        # (a sweep's or the catch-up's) was filed at that bound instead of its createdAt. r11: caught_up_through only
+        if not self.with_040:
+            self.skipTest('040 not applied')
+        self.check(f"""
+        SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:00:00Z')])});
+        SELECT pg_temp.require(complete_sweep = 1 AND through_at IS NOT NULL, 'a complete sweep') FROM pr_ingest_state;
+        UPDATE pr_ingest_state SET through_at = '2026-12-18T12:30:00Z';   -- the sweep's own bound, not certified
+        SELECT pg_temp.ingest({wire([pr(41, 41, [file('proofs/old.lean', 41)], listed_at='2026-12-18T12:40:00Z')])});
+        SELECT pg_temp.require(filing_at = '{FILED}', 'never seen, no certified claim yet: createdAt: ' || filing_at)
+            FROM pr_ingest_path WHERE pr = 41;
+        UPDATE pr_ingest_ledger SET caught_up_through = '2026-12-18T12:20:00Z';   -- a catch-up certified 12:20
+        SELECT pg_temp.ingest({wire([pr(42, 42, [file('proofs/new.lean', 42)], listed_at='2026-12-18T12:41:00Z')])});
+        SELECT pg_temp.require(filing_at = '2026-12-18T12:20:00.001Z', 'after the certified claim: ' || filing_at)
+            FROM pr_ingest_path WHERE pr = 42;
+        """)
 
     def test_ledger_leaves_the_publisher_untouched(self):
         # Blockers 3, 4, 6, 10, 11: nothing of 035 (review, review_file, offer, eligible, the publisher
