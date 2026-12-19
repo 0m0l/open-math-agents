@@ -4,7 +4,8 @@
 # by default (no call at all); the pinned production keys mandatory (none, or test keys only: no call, exit 1); 3 files
 # in ONE commit and one 'mirrored' report, with no blob of main's fetched (write-tree --missing-ok); a sha256 / git blob
 # / signature mismatch skipped; rows whose fields are empty or missing never shift the others (\x1f, END); the
-# Land-audit commit (snapshot_commit // env_commit // the row's envCommit, 40 hex, or the row skipped); a file already
+# Land-audit commit (snapshot_commit // env_commit // the row's envCommit, 40 hex, or the row skipped); hz1's own seq
+# bound by the row's claim (client_batch_id) and the site's receipt id, one hz1 receipt per row; a file already
 # on main reported with no commit, one with other bytes left pending and not retried in the job, said so when the bytes
 # came from a merged pull request; a push refused as main moved made again on the new main; the switches on main (a
 # publisher-lanes switch the clone does not have: fetched; unreadable: nothing pushed); the cursor past stuck rows; the
@@ -16,7 +17,7 @@
 # stuck rows (one wrap a run); the conflicts' provenance under one budget; the switches on main read first in a round
 # (nothing read, checked or planned while one is on) and right after each fetch; no site check before the push within
 # 60 s of the deadline; batch-pr.yml's job (its loop and its clone
-# run with stubs; every run block through bash -n).
+# run with stubs; every run block through bash -n); lane=drill: the RED ALERT drill job alone (one POST, never retried).
 # Run: bash tests/test_accept_mirror.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -139,6 +140,30 @@ m=$(omain)
 [[ $(jq -c '.seqs' "$MOCK_SITE/mirrored.log") == "[1]" ]] || fail "mismatch: report: $(cat "$MOCK_SITE/mirrored.log")"
 for k in 2 3 4 5 6 7 8 9; do grep -q "receipt $k (.*MISMATCH" "$fx/err" || fail "mismatch: receipt $k not logged"; done
 grep -q 'receipt 7 (.*signature not verified under a pinned key' "$fx/err" || fail "mismatch: unsigned not refused as such"
+
+# --- 3b. hz1's own seq (fix of 19 Dec 2026, lib/hzreceipt.ts sameClaimBatch): a record whose seq is not the row's is the
+# row's only when made for the row's claim (<claim>-r<n>-p<n> or <claim>-p<n>) and, when the site serves the receipt id
+# it bound (hzKeyId, hzSeq), exactly that one; one hz1 receipt mirrors at most one row (the site's receipt_reused) -----
+setup
+CL=c20261219161352381816038
+row 1 proofs/h1.lean "hz own seq, site lane" ".seq = 1712 | .client_batch_id = \"$CL-r1-p0\"" ".claim = \"$CL\" | .hzKeyId = \"$KID\" | .hzSeq = 1712"
+row 2 proofs/h2.lean "hz own seq, accept lane" ".seq = 1713 | .client_batch_id = \"$CL-p3\"" ".claim = \"$CL\""
+row 3 proofs/h3.lean "another claim's batch" ".seq = 1714 | .client_batch_id = \"c20261219000000000000001-r1-p0\"" ".claim = \"$CL\""
+row 4 proofs/h4.lean "bound to another id" ".seq = 1715 | .client_batch_id = \"$CL-r1-p0\"" ".claim = \"$CL\" | .hzKeyId = \"$KID\" | .hzSeq = 9999"
+row 5 proofs/h5.lean "not a batch id" ".seq = 1716 | .client_batch_id = \"$CL-x1\"" ".claim = \"$CL\""
+row 6 proofs/h6.lean "the same hz1 receipt again" ".seq = 1712 | .client_batch_id = \"$CL-r2-p0\"" ".claim = \"$CL\""
+row 7 proofs/h7.lean "seq a string" ".seq = \"1717\" | .client_batch_id = \"$CL-r1-p0\"" ".claim = \"$CL\""
+row 8 proofs/h8.lean "no claim served" ".seq = 1718 | .client_batch_id = \"$CL-r1-p0\""
+row 9 proofs/h9.lean "the row's seq, as before" ".client_batch_id = \"anything\""
+publish; run
+[[ $RC == 0 ]] || fail "hz seq: exit $RC: $(tail -5 "$fx/err")"
+m=$(omain)
+[[ $(landed_files "$main0" "$m") == "proofs/h1.lean proofs/h2.lean proofs/h9.lean " ]] || fail "hz seq: landed $(landed_files "$main0" "$m"): $(grep -E 'MISMATCH|reused' "$fx/err")"
+[[ $(jq -c '.seqs' "$MOCK_SITE/mirrored.log") == "[1,2,9]" ]] || fail "hz seq: report: $(cat "$MOCK_SITE/mirrored.log")"
+for k in 3 5 8; do grep -q "receipt $k (.*MISMATCH.*client_batch_id is not one of the row's claim's batches" "$fx/err" || fail "hz seq: receipt $k: $(grep "receipt $k " "$fx/err")"; done
+grep -q "receipt 4 (.*MISMATCH.*the receipt id the site bound to the row differs" "$fx/err" || fail "hz seq: receipt 4: $(grep 'receipt 4 ' "$fx/err")"
+grep -q "receipt 6 (proofs/h6.lean): receipt_reused, hz1 receipt $KID:1712 already taken by receipt 1" "$fx/err" || fail "hz seq: receipt 6: $(grep 'receipt 6 ' "$fx/err")"
+grep -q "receipt 7 (.*MISMATCH, never mirrored, left pending: receipt seq not a number" "$fx/err" || fail "hz seq: receipt 7: $(grep 'receipt 7 ' "$fx/err")"
 
 # --- 4. the rows' fields: empty or missing ones never shift the others; the Land-audit commit -------------------------
 setup
@@ -586,6 +611,67 @@ for f in sorted(glob.glob(os.path.join(sys.argv[1], "*.yml"))):
             if r.returncode: bad += 1; print(os.path.basename(f), jn, s.get("name"), r.stderr, file=sys.stderr)
 sys.exit(1 if bad else 0)
 PY
+
+# --- 22. batch-pr.yml lane=drill: the RED ALERT drill alone (one POST, never retried, the token never printed) --------
+python3 -I - "$here/.github/workflows/batch-pr.yml" <<'PY' || fail "drill: the workflow"
+import re, sys, yaml
+w = yaml.safe_load(open(sys.argv[1])); J = w["jobs"]
+def ev(expr, lane, other="", split=False):
+    e = expr.strip()[3:-2].strip()
+    py = re.sub(r"!(?!=)", " not ", e.replace("&&", " and ").replace("||", " or "))
+    for k, v in (("inputs.lane", "I"), ("vars.RENTED_RUNNER_LABEL", "V"), ("vars.SITE_LANE_SPLIT", "S"), ("inputs.pr", "P"),
+                 ("inputs.dry_run", "D"), ("inputs.credit_only", "C"), ("inputs.site_release", "R")):
+        py = py.replace(k, v)
+    return bool(eval(py, {"I": lane, "V": "r" if split else "", "S": "1" if split else "", "P": other == "pr" and "1",
+                          "D": other == "dry_run", "C": other == "credit_only", "R": other == "site_release" and "1"}))
+d = J["red_alert_drill"]
+for split in (False, True):
+    for other in ("", "pr", "dry_run", "credit_only", "site_release"):
+        # (lane=drill alone: the drill job only; with another input: the batch job alone, whose input check refuses it)
+        assert ev(d["if"], "drill", other, split) is (other == ""), (other, split)
+        assert ev(J["batch"]["if"], "drill", other, split) is (other != ""), (other, split)
+        for j in ("site_claim", "gate", "accept_mirror"):
+            assert not ev(J[j]["if"], "drill", other, split), (j, other, split)
+        for lane in ("", "site-0", "gate", "mirror"):
+            assert not ev(d["if"], lane, other, split), (lane, other, split)
+assert d["runs-on"] == "ubuntu-latest" and d["permissions"] == {"id-token": "write"} and d["timeout-minutes"] <= 5, d
+assert len(d["steps"]) == 1 and d["steps"][0]["env"] == {"SEQ": "${{ inputs.drill_seq }}"}, d["steps"]
+r = d["steps"][0]["run"]
+assert r.count("curl -sS") == 2 and "accept_red_alert_drill" in r and "https://lefttosolve.com/api/queue" in r and "::add-mask::" in r, r
+assert "drill_seq" in w[True]["workflow_dispatch"]["inputs"]
+# (its own concurrency group and run name, as a lane's: never behind, or in place of, the loop's run)
+assert w["concurrency"]["group"] == "${{ inputs.lane && format('batch-pr-{0}', inputs.lane) || 'batch-pr' }}", w["concurrency"]
+PY
+dr=$fx/drill; rm -rf "${dr:?}"; mkdir -p "$dr/bin" "$dr/rt"
+python3 -I -c 'import sys, yaml; print(yaml.safe_load(open(sys.argv[1]))["jobs"]["red_alert_drill"]["steps"][0]["run"])' "$here/.github/workflows/batch-pr.yml" > "$dr/step.sh"
+# (curl: the token request answers a token; the POST (-o <file>, the body on stdin) is logged, answers DRILL_ANSWER with
+# the HTTP code DRILL_CODE)
+cat > "$dr/bin/curl" <<STUB
+#!/usr/bin/env bash
+out=""; prev=""; for a; do [[ \$prev == -o ]] && out=\$a; prev=\$a; done
+if [[ " \$* " == *"audience=lefttosolve.com"* ]]; then echo "token" >> "$dr/log"; echo '{"value": "SECRET-OIDC-TOKEN"}'; exit 0; fi
+cat > "$dr/body"; echo "post \${@: -1}" >> "$dr/log"
+ans=\${DRILL_ANSWER:-}; [[ -n \$ans ]] || ans='{"ok": true, "alerted": true}'
+printf '%s' "\$ans" > "\$out"; printf '%s' "\${DRILL_CODE:-200}"
+STUB
+chmod +x "$dr/bin/curl"
+drill() { rm -f "$dr/log" "$dr/body"; DRC=0
+  (cd "$dr" && PATH="$dr/bin:$PATH" GITHUB_REF=${REF-refs/heads/main} SEQ="$1" RUNNER_TEMP="$dr/rt" ACTIONS_ID_TOKEN_REQUEST_URL="http://t/x?a=1" \
+    ACTIONS_ID_TOKEN_REQUEST_TOKEN=rt timeout 30 bash --noprofile --norc -eo pipefail step.sh) > "$dr/out" 2>&1 || DRC=$?; }
+drill 4242
+[[ $DRC == 0 && $(grep -c '^post https://lefttosolve.com/api/queue$' "$dr/log") == 1 ]] || fail "drill: exit $DRC, $(cat "$dr/log" 2>/dev/null): $(cat "$dr/out")"
+[[ $(jq -c '[.action, .seq, .oidc]' "$dr/body") == '["accept_red_alert_drill",4242,"SECRET-OIDC-TOKEN"]' ]] || fail "drill: body $(jq -c 'del(.oidc)' "$dr/body")"
+[[ $(jq -r 'keys | join(",")' "$dr/body") == "action,oidc,seq" ]] || fail "drill: other fields in the body"
+grep -q 'accept_red_alert_drill seq 4242: HTTP 200' "$dr/out" && grep -q '"alerted":true' "$dr/out" || fail "drill: not logged: $(cat "$dr/out")"
+! grep -v '::add-mask::' "$dr/out" | grep -q 'SECRET-OIDC-TOKEN' || fail "drill: the token printed"
+DRILL_CODE=500 drill 4242
+{ [[ $DRC == 1 && $(grep -c '^post ' "$dr/log") == 1 ]] && grep -q 'HTTP 500' "$dr/out"; } || fail "drill 500: exit $DRC, $(grep -c '^post ' "$dr/log") posts (one try, never retried)"
+DRILL_ANSWER='{"ok": true, "alerted": false}' drill 4242
+{ [[ $DRC == 0 ]] && grep -q '::warning title=RED ALERT drill::' "$dr/out"; } || fail "drill alerted false: exit $DRC, no warning: $(cat "$dr/out")"
+for bad in "" 0 -1 12a "1 2" 99999999999999999; do
+  drill "$bad"; [[ $DRC == 1 && ! -e $dr/log ]] || fail "drill seq '$bad': exit $DRC, or the site / token asked"
+done
+REF=refs/heads/other drill 4242; [[ $DRC == 1 && ! -e $dr/log ]] || fail "drill off main: exit $DRC, or the site asked"
 
 if (( FAILS )); then echo "$FAILS failure(s)"; exit 1; fi
 echo "all accept_mirror tests passed"

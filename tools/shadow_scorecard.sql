@@ -2,8 +2,12 @@
 -- scorecard"), computed from D1 oma-submissions. READ ONLY: every statement below is a SELECT; nothing is written.
 --
 -- Window: every row accepted at or after __SINCE__ (an ISO time, e.g. 2026-12-19T14:43:00.000Z: the moment the PR
--- ledger was seeded and fresh). Replace it before running (tools/shadow_scorecard.sh does it for you):
---   sed 's/__SINCE__/2026-12-19T14:43:00.000Z/g' tools/shadow_scorecard.sql
+-- ledger was seeded and fresh). __AFTER__ (default: __SINCE__): the receipt statements' own start, the deploy of the
+-- receipt seq fix (hz1's own seq bound by the claim's client_batch_id) and of receipt_reused, so that rows refused
+-- receipt_mismatch by the code before it do not count. Replace both before running (tools/shadow_scorecard.sh does):
+--   sed 's/__SINCE__/2026-12-19T14:43:00.000Z/g; s/__AFTER__/2026-12-19T18:00:00.000Z/g' tools/shadow_scorecard.sql
+-- hz_key_id / hz_seq (migration 0015, or the accept's own ALTERs on first use by the new code): a statement reading
+-- them fails alone ("no such column") until then; tools/shadow_scorecard.sh skips it and says so.
 -- Each statement starts with a line "-- @<name> [needs: <tables>]". sub_accept (and its view) exist only once a lane
 -- made its first shadow call, sub_path_reserve only once migration 0014 ran (or the path_reserve action was called):
 -- a statement whose table is missing fails alone ("no such table"); tools/shadow_scorecard.sh skips it and says so.
@@ -14,7 +18,8 @@
 --   1. >= 24 h and >= 1,000 decided rows, with the breakdown by refuse_reason      @volume, @by_refuse_reason, @by_reason
 --   2. 0 would-credit rows later rejected for a checker reason; every other one
 --      explained (non-checker: on main, not shorter, timeout)                     @false_credits, @false_credit_rows
---   3. sig_ok = 100 %                                                             @signatures
+--   3. sig_ok = 100 % (on rows accepted at or after __AFTER__: the seq fix's deploy, b42d56d6f; rows before it read
+--      receipt_mismatch, hz1 signing its own seq)                                 @signatures, @receipt_binding
 --   4. RECHECK_ONE_IN=100 for the whole window, 0 checker mismatches              @recheck, @recheck_mismatches
 --   5. no pr_ledger_unknown while the ledger is seeded and fresh                  @ledger_unknown, @ledger_now
 --   6. would-have-double-credited (sub_accept_double) 0, or each explained       @double_credit
@@ -105,6 +110,42 @@ WHERE a.accepted_at >= '__SINCE__' AND a.would_credit = 0 AND o.outcome = 'lande
 SELECT COALESCE(key_id, '(none)') AS key_id, sig_ok, COUNT(*) AS n, SUM(would_credit) AS would_credit,
        ROUND(100.0 * SUM(sig_ok) / COUNT(*), 2) AS sig_ok_pct
 FROM sub_accept WHERE accepted_at >= '__SINCE__' GROUP BY 1, 2 ORDER BY n DESC;
+
+-- @receipt_binding [needs: sub_accept with hz_seq] (criterion 3 after the seq fix, per hour from __AFTER__: rows with a
+-- receipt, sig_ok (MUST be 100 % of them), receipt_mismatch (MUST be 0: a binding the fix does not take), receipt_reused
+-- (one hz1 receipt offered for a second site row: each explained; the row is refused, nothing credited), rows bound to
+-- an hz1 receipt id, and how many of those by hz1's own seq (not the site's))
+SELECT substr(accepted_at, 1, 13) AS hour, COUNT(*) AS rows_, SUM(key_id IS NOT NULL) AS with_receipt, SUM(sig_ok) AS sig_ok,
+       ROUND(100.0 * SUM(sig_ok) / NULLIF(SUM(key_id IS NOT NULL), 0), 2) AS sig_ok_pct,
+       SUM(instr(',' || COALESCE(refuse_reason, '') || ',', ',receipt_mismatch,') > 0) AS receipt_mismatch,
+       SUM(instr(',' || COALESCE(refuse_reason, '') || ',', ',receipt_reused,') > 0) AS receipt_reused,
+       SUM(hz_seq IS NOT NULL) AS hz_bound, SUM(hz_seq IS NOT NULL AND hz_seq != seq) AS hz_own_seq,
+       SUM(would_credit) AS would_credit
+FROM sub_accept WHERE accepted_at >= '__AFTER__' GROUP BY 1 ORDER BY 1;
+
+-- @signatures_after [needs: sub_accept] (@signatures from __AFTER__ only: sig_ok 0 with a key is a refusal of the
+-- receipt itself; its reasons below)
+SELECT COALESCE(key_id, '(none)') AS key_id, sig_ok, COUNT(*) AS n, SUM(would_credit) AS would_credit,
+       SUM(instr(',' || COALESCE(refuse_reason, '') || ',', ',receipt_mismatch,') > 0) AS receipt_mismatch,
+       SUM(instr(',' || COALESCE(refuse_reason, '') || ',', ',receipt_reused,') > 0) AS receipt_reused,
+       SUM(instr(',' || COALESCE(refuse_reason, '') || ',', ',expired,') > 0) AS expired,
+       SUM(instr(',' || COALESCE(refuse_reason, '') || ',', ',bad_sig,') > 0) AS bad_sig
+FROM sub_accept WHERE accepted_at >= '__AFTER__' GROUP BY 1, 2 ORDER BY n DESC;
+
+-- @receipt_mismatch_rows [needs: sub_accept] (from __AFTER__: what the record says against the row; after the fix a
+-- row here is a record made for another claim, or another path / sha256 / blob)
+SELECT seq, claim, path, key_id, json_extract(record, '$.seq') AS record_seq,
+       json_extract(record, '$.client_batch_id') AS client_batch_id, json_extract(record, '$.path') = path AS same_path,
+       json_extract(record, '$.sha256') = sha256 AS same_sha256, accepted_at
+FROM sub_accept WHERE accepted_at >= '__AFTER__' AND instr(',' || COALESCE(refuse_reason, '') || ',', ',receipt_mismatch,') > 0
+ORDER BY seq LIMIT 50;
+
+-- @receipt_reused_rows [needs: sub_accept with hz_seq] (from __AFTER__: the refused row, the hz1 receipt id it carried
+-- and the site row holding it (the unique index sub_accept_hz_receipt))
+SELECT a.seq, a.claim, a.path, a.key_id, json_extract(a.record, '$.seq') AS hz_seq, a.accepted_at,
+       (SELECT o.seq FROM sub_accept o WHERE o.hz_key_id = a.key_id AND o.hz_seq = json_extract(a.record, '$.seq')) AS held_by_seq
+FROM sub_accept a WHERE a.accepted_at >= '__AFTER__' AND instr(',' || COALESCE(a.refuse_reason, '') || ',', ',receipt_reused,') > 0
+ORDER BY a.seq LIMIT 50;
 
 -- @recheck [needs: sub_accept] (criterion 4: the runner's re-checks; 'mismatch' MUST be 0. With RECHECK_ONE_IN=100
 -- expect about 1 % of the rows the lanes accepted)

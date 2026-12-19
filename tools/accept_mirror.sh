@@ -11,7 +11,8 @@
 #
 # The queue (app/api/queue, the batch job's OIDC token from batch-pr.yml on main, as tools/site_batch.sh):
 #   mirror_pending {limit, after?} -> {ok, more, files: [{seq, path, sha256, gitBlob, content, acceptedAt, envCommit,
-#           receipt: {record, sig, key_id}}]}: accepted receipts with mirror_state 'pending', seq ascending, seq > after,
+#           claim, hzKeyId, hzSeq, receipt: {record, sig, key_id}}]}: accepted receipts with mirror_state 'pending', seq
+#           ascending, seq > after,
 #           at most limit (the site caps it at 2000, and at its byte cap; a row whose body cannot be served yet ends the
 #           page: an empty page with more: true ends this round, the cursor kept); read only. (git_blob is taken as a
 #           synonym of gitBlob.)
@@ -19,6 +20,15 @@
 #           mirror_sha (already: they were there before this job, at main's tip mirror_sha); the site sets mirror_state
 #           'done'. Idempotent; never credit. ACCEPT_MIRROR_MAX is capped at 2000: more would land and never be done.
 # (docs/accept-mirror.md)
+#
+# The receipt's seq (fix of 19 Dec 2026, lib/hzreceipt.ts verifyReceipt/sameClaimBatch, docs/accept-at-hz1.md): hz1's
+# signed record carries hz1's OWN result counter as seq, never the site's receipt number. A record is this row's when
+# its seq is the row's seq (as before), or, with another seq, when it was made for the very claim the site credited the
+# row for: its client_batch_id is "<claim>-r<round>-p<part>" (the site lanes) or "<claim>-p<part>" (the accept lane) for
+# the row's claim (no "-" in a claim id); its path, sha256 and git_blob are checked against the bytes either way. When
+# the site serves the receipt id it bound to the row (hzKeyId, hzSeq: sub_accept hz_key_id, hz_seq, one row per hz1
+# receipt), the record's key_id and seq must be exactly that. Anti-replay (the site's receipt_reused): one hz1 receipt
+# (key_id, seq) mirrors at most one row of a round; a second row with the same one is left pending and logged.
 #
 # Per round: the pending rows read after a cursor (pages of ACCEPT_MIRROR_PAGE, 200, up to ACCEPT_MIRROR_MAX rows and
 # ACCEPT_MIRROR_MB (64) MB of content; the cursor, $BC/mirror.cursor, moves past every row read, stuck ones too, so
@@ -114,6 +124,14 @@ sig_ok() {  # $1 the receipt (JSON): 0 when its sig verifies over the record's e
   jq -j '.record' <<< "$1" > "$f.msg" && jq -r '.sig' <<< "$1" | base64 -d > "$f.sig" 2>/dev/null || { rm -f "$f".*; return 1; }
   openssl pkeyutl -verify -pubin -inkey "$KEYDIR/$kid.pem" -rawin -in "$f.msg" -sigfile "$f.sig" > /dev/null 2>&1; local rc=$?
   rm -f "$f".*; return $rc
+}
+
+# whether a record's client_batch_id ($2) is one of claim $1's batches: "<claim>-r<round>-p<part>" (the site lanes) or
+# "<claim>-p<part>" (the accept lane); lib/hzreceipt.ts sameClaimBatch, the same rule
+same_claim_batch() {
+  local c=${1:-} b=${2:-}
+  [[ $c =~ ^[A-Za-z0-9_]{8,64}$ && $b == "$c-"* ]] || return 1
+  [[ ${b:$(( ${#c} + 1 ))} =~ ^(r[0-9]{1,6}-)?p[0-9]{1,6}$ ]]
 }
 
 # --- the site (the same token and call as tools/site_batch.sh: a fresh OIDC token per call, the body on stdin) -------
@@ -277,20 +295,23 @@ round_rows() {
   # each row against its receipt, from the bytes served (one jq for every row's fields, \x1f between them and a last
   # field END: an empty or missing field never shifts the others; the bytes, row by row)
   local skipped=0 why j row cf="$BC/mirror.content" b s r rseq rpath ctype rcs rcp rcv rcsha rcblob renv rsha rblob racc rend
-  declare -A BYPATH=()
+  local rcbid rckid rclaim rhzkey rhzseq hzid
+  declare -A BYPATH=() BYHZ=()
   jq -r 'def s: if . == null then "" else tostring end;
     try (
       ((.receipt.record | strings | fromjson? | objects) // null) as $r
       | [ ((.seq | numbers | floor | tostring) // ""), ((.path | strings) // ""), (.content | type),
-          (if $r == null then "-" else ($r.seq | s) end), ($r.path | s), ($r.verdict | s), ($r.sha256 | s),
+          (if $r == null then "-" elif ($r.seq | type) == "number" then ($r.seq | tostring) else "not a number" end),
+          ($r.path | s), ($r.verdict | s), ($r.sha256 | s),
           ($r.git_blob | s), (($r.snapshot_commit // $r.env_commit // .envCommit // .env_commit) | s),
           (.sha256 | s), ((.gitBlob // .git_blob) | s),
           (((.acceptedAt // .accepted_at) | strings | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601? | floor | tostring) // ""),
+          ($r.client_batch_id | s), ($r.key_id | s), (.claim | s), ((.hzKeyId // .hz_key_id) | s), ((.hzSeq // .hz_seq) | s),
           "END" ]
       | map(gsub("[\u001f\n\r]"; " ")) | join("\u001f")
     ) catch "-"' "$BC/mirror.rows" > "$BC/mirror.fields" || { log "the rows could not be read: nothing mirrored"; return 1; }
   # (mirror.rows and mirror.fields line by line together: one row each, jq -c output holds no newline)
-  while IFS=$'\x1f' read -r rseq rpath ctype rcs rcp rcv rcsha rcblob renv rsha rblob racc rend <&3 && IFS= read -r row <&4; do
+  while IFS=$'\x1f' read -r rseq rpath ctype rcs rcp rcv rcsha rcblob renv rsha rblob racc rcbid rckid rclaim rhzkey rhzseq rend <&3 && IFS= read -r row <&4; do
     [[ $rend == END ]] || { log "a row that could not be parsed: skipped"; skipped=$(( skipped + 1 )); continue; }
     [[ $rseq =~ ^[1-9][0-9]{0,11}$ && $rpath =~ $SUB_RE ]] || { log "a row with no usable seq or path: skipped"; skipped=$(( skipped + 1 )); continue; }
     [[ $rcs != - ]] || { log "receipt $rseq ($rpath): no readable receipt record: skipped, left pending"; skipped=$(( skipped + 1 )); continue; }
@@ -300,7 +321,13 @@ round_rows() {
     if [[ -n $r ]]; then log "receipt $rseq ($rpath): $r (noted earlier in this job): skipped, left pending"; skipped=$(( skipped + 1 )); continue; fi
     why=""
     [[ $ctype == string ]] || why+="no content; "
-    [[ $rcs == "$rseq" ]] || why+="receipt seq $rcs; "
+    # (the seq: the row's own, or hz1's own counter for a record made for this row's claim; the receipt id the site
+    # bound to the row, when served, exactly the record's)
+    if [[ $rcs != "$rseq" ]]; then
+      if [[ ! $rcs =~ ^[0-9]{1,15}$ ]]; then why+="receipt seq $rcs; "
+      elif ! same_claim_batch "$rclaim" "$rcbid"; then why+="receipt seq $rcs (hz1's own) but its client_batch_id is not one of the row's claim's batches; "; fi
+    fi
+    if [[ -n $rhzseq || -n $rhzkey ]] && [[ $rhzseq != "$rcs" || $rhzkey != "$rckid" ]]; then why+="the receipt id the site bound to the row differs from the record's; "; fi
     [[ $rcp == "$rpath" ]] || why+="receipt path differs; "
     [[ $rcv == accepted ]] || why+="receipt verdict '$rcv'; "
     [[ $rcsha == "$s" ]] || why+="sha256 $s, receipt $rcsha; "
@@ -312,6 +339,10 @@ round_rows() {
     [[ $renv =~ ^[0-9a-f]{40}$ ]] || why+="no snapshot_commit / env_commit of 40 hex in the receipt (nor the row's envCommit); "
     if [[ -z $why ]] && ! sig_ok "$(jq -c '.receipt' <<< "$row")"; then why+="signature not verified under a pinned key; "; fi
     if [[ -n $why ]]; then log "receipt $rseq ($rpath): MISMATCH, never mirrored, left pending: ${why%; }"; skipped=$(( skipped + 1 )); continue; fi
+    # (one hz1 receipt, its key_id and seq, mirrors at most one row: the site's receipt_reused)
+    hzid="$rckid:$rcs"
+    if [[ -n ${BYHZ[$hzid]:-} ]]; then log "receipt $rseq ($rpath): receipt_reused, hz1 receipt $hzid already taken by receipt ${BYHZ[$hzid]} in this round: left pending"; skipped=$(( skipped + 1 )); continue; fi
+    BYHZ[$hzid]=$rseq
     if [[ -n ${BYPATH[$rpath]:-} ]]; then
       j=${BYPATH[$rpath]}
       if [[ ${BLOB[$j]} != "$b" ]]; then log "receipt $rseq ($rpath): another pending receipt (${SEQ[$j]}) of this path has other bytes: left pending"; skipped=$(( skipped + 1 )); continue; fi

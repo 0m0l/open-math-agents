@@ -26,8 +26,9 @@ on:
       dry_run: { description: "Check and report in the job log only (no merge, credit or comment)", type: boolean, default: false }
       credit_only: { description: "Send the credit of a batch already merged again (e.g. once the site lists statements it added); without a pull request, the held credit that became due", type: boolean, default: false }
       site_release: { description: "Receipt number of a site submission quarantined for lapsed claims: release it to the queue (docs/site-submissions.md); nothing else runs", required: false }
-      lane: { description: "A site lane alone (site-0 to site-5, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run. gate: the site gate's workers (site-gate.yml). mirror: the accept mirror (tools/accept_mirror.sh; off unless the variable SITE_ACCEPT_MIRROR is 1)", required: false }
+      lane: { description: "A site lane alone (site-0 to site-5, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run. gate: the site gate's workers (site-gate.yml). mirror: the accept mirror (tools/accept_mirror.sh; off unless the variable SITE_ACCEPT_MIRROR is 1). drill: the one RED ALERT drill (with drill_seq; nothing else runs)", required: false }
       after_failure: { description: "A site lane's run started again by its previous run after that one failed before its work (a clone or setup step): if this one fails so too, it does not start the lane again (the loop's next run does)", required: false }
+      drill_seq: { description: "With lane=drill only: the seq of a decided SHADOW row of sub_accept (never one credited at acceptance) to force ONE RED ALERT drill on (the queue's accept_red_alert_drill; docs/accept-live-runbook.md L3). Nothing else runs", required: false }
       empties: { description: "A site lane's run under the site lane split: how many of the lane's runs in a row before it found nothing for the checking server (set by the lane's previous run; from 3 the lane's next run starts after a pause, and at SITE_LANE_MAX_EMPTIES (8) the lane stops starting itself)", required: false }
 permissions:
   contents: write        # one push to main per batch
@@ -66,8 +67,9 @@ jobs:
     # (the input lane=gate: the site gate's workers, the job gate below, instead; lane=gate with pr, dry_run, credit_only
     # or site_release runs this job only so that its input check, "The site lane asked for", refuses it: nothing claimed;
     # the site lane split never takes such a run, so it is refused there too, never skipped without a word)
-    # (the input lane=mirror: the accept mirror, the job accept_mirror below, instead; the same rule as gate)
-    if: ${{ (inputs.lane != 'gate' && inputs.lane != 'mirror' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
+    # (the input lane=mirror: the accept mirror, the job accept_mirror below, instead; lane=drill: the RED ALERT drill,
+    # the job red_alert_drill; the same rule as gate)
+    if: ${{ (inputs.lane != 'gate' && inputs.lane != 'mirror' && inputs.lane != 'drill' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && inputs.lane != 'drill' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -967,6 +969,43 @@ jobs:
             timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane=mirror && { echo "started the mirror's next run"; exit 0; }
           fi
           echo "could not start the mirror's next run; the loop's next run starts it" >&2
+  # The RED ALERT drill (docs/accept-live-runbook.md L3; lib/acceptshadow.ts acceptRedAlertDrill): run ONCE, by hand, in
+  # shadow: "Run workflow" on main with lane = drill and drill_seq = a decided shadow row's seq. One POST to the site's
+  # queue, {action: "accept_red_alert_drill", seq, oidc}: the site forces one 'drill' alert for that row (never a
+  # credited one: the site refuses those), the same sub_accept_alert row, redAlertDrills counter and ACCEPT_RED_ALERT log
+  # line as a real alert, crediting nothing. The action takes batch-pr.yml's OIDC token on main only, hence this job.
+  # One try (a drill is not retried), the HTTP code and the answer logged; the token never printed. Inert otherwise:
+  # no schedule, push or other input runs it, and with lane=drill nothing else of this workflow runs (lane=drill with
+  # pr, dry_run, credit_only or site_release: the batch job, whose input check refuses the run). Its own concurrency
+  # group (batch-pr-drill) and run name (batch-pr site lane drill): it never waits behind, or replaces, the loop's run.
+  red_alert_drill:
+    name: red-alert-drill
+    if: ${{ inputs.lane == 'drill' && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write   # the site's queue: accept_red_alert_drill (lib/ghoidc.ts: batch-pr.yml on main)
+    steps:
+      - name: The RED ALERT drill (one POST to the site, nothing else)
+        env:
+          SEQ: ${{ inputs.drill_seq }}
+        run: |
+          set -uo pipefail
+          if [[ $GITHUB_REF != refs/heads/main ]]; then echo "::error title=RED ALERT drill::run it on main (the site takes batch-pr.yml's token on main only)"; exit 1; fi
+          if [[ ! $SEQ =~ ^[1-9][0-9]{0,15}$ ]]; then echo "::error title=RED ALERT drill::drill_seq: the seq of a decided shadow row (a positive integer), got '${SEQ:0:40}'"; exit 1; fi
+          if ! oidc=$(curl -sS -m 30 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=lefttosolve.com" | jq -er '.value') || [[ -z $oidc ]]; then
+            echo "::error title=RED ALERT drill::no OIDC token: nothing sent"; exit 1
+          fi
+          echo "::add-mask::$oidc"
+          ans="$RUNNER_TEMP/drill.json"
+          # (the token reaches jq in its environment and the body reaches curl on its stdin: never in a command's arguments)
+          code=$(OIDC="$oidc" jq -nc --argjson s "$SEQ" '{action: "accept_red_alert_drill", seq: $s, oidc: env.OIDC}' |
+            curl -sS -m 60 -o "$ans" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "https://lefttosolve.com/api/queue") || code=000
+          echo "accept_red_alert_drill seq $SEQ: HTTP $code"
+          jq -c '{ok, alerted, error, hint} | with_entries(select(.value != null))' "$ans" 2>/dev/null | head -c 600 || head -c 300 "$ans" 2>/dev/null
+          echo
+          if [[ $code != 200 ]]; then echo "::error title=RED ALERT drill::HTTP $code (see the answer above); not retried"; exit 1; fi
+          if ! jq -e '.alerted == true' "$ans" > /dev/null 2>&1; then echo "::warning title=RED ALERT drill::the site answered 200 but alerted is not true: no shadow row with that seq (none, or credited at acceptance), or its drill was already recorded"; fi
   # The site lane split (tools/site_split.sh says what each job does and what the land job checks): with the repository
   # variables SITE_LANE_SPLIT=1 and RENTED_RUNNER_LABEL, a site lane's run is ONE claim, and the rented runner holds no
   # write access, no OIDC token, no cache of main's and nothing that can land a file. Every job here is GitHub-hosted.
@@ -983,7 +1022,7 @@ jobs:
   # the claim back from the claim job's outputs. Otherwise (no split, or not a lane's run) none of these runs: the batch
   # job does. Every action pinned to a commit.
   site_claim:
-    if: ${{ inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL }}
+    if: ${{ inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && inputs.lane != 'drill' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL }}
     runs-on: ubuntu-latest
     # (the claim's tries for an empty answer, 300 s apart: below; site-2 and up: 35 more, the longest clone slot wait,
     # which the claim's 100 minutes do not count: CLAIM_T0 moves by the wait)

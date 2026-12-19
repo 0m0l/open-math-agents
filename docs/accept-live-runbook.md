@@ -1,7 +1,12 @@
 # Credit at hz1 acceptance: shadow → live runbook
 
 Status (19 Dec 2026): SHADOW since 14:43Z (main 4422c7717: Worker `OMA_ACCEPT_SHADOW "1"`, `OMA_ACCEPT_CREDIT "0"`,
-`OMA_ACCEPT_KILL "0"`). Nothing in this file has been applied. **Live needs Julian's explicit go** (and the owner's, given
+`OMA_ACCEPT_KILL "0"`). Since then main also has the path reservation (migration 0014, `tools/path_reserve.sh`, switch
+off), the receipt seq fix (b42d56d6f: hz1 signs its OWN seq; a record binds by its claim's `client_batch_id`
+`<claim>-r<n>-p<n>` / `<claim>-p<n>`) and `receipt_reused` (8fb28d818: one hz1 receipt, key_id + seq, credits at most one
+site row; `sub_accept.hz_key_id`/`hz_seq`, migration 0015). **Every row accepted before the seq fix's deploy reads
+`receipt_mismatch` / `sig_ok = 0`: criterion 3 is measured from that deploy (`--after`, below).** Nothing in this
+file has been applied. **Live needs Julian's explicit go** (and the owner's, given
 18 Dec: "credit at hz1 acceptance with signed receipts"). Background: `docs/accept-at-hz1.md` (site side),
 `docs/accept-mirror.md` (mirror), `docs/accept-lane.md` (hz1 accept lane), `lib/acceptshadow.ts`.
 
@@ -43,9 +48,12 @@ Links:
 
 1. **Code on main** (each through review, CI `test.yml` green):
    - `claude/fixes-tonight` (pr-ledger-c10 receiver, accept-outbox-audit, accept-path-reservation with migration 0014 and
-     `tools/path_reserve.sh`, publisher-backoff). Without it there is no `path_reserve` action and no 0014.
-   - `claude/live-prep` (this file, `tools/shadow_scorecard.*`, the accept mirror r4: `tools/accept_mirror.sh`,
-     batch-pr.yml job `accept_mirror`). Nothing in it acts while `SITE_ACCEPT_MIRROR` is unset.
+     `tools/path_reserve.sh`, publisher-backoff): on main. So are the seq fix and `receipt_reused`.
+   - `claude/live-prep-2` (this file, `tools/shadow_scorecard.*`, the accept mirror r4 with the seq binding:
+     `tools/accept_mirror.sh`, batch-pr.yml jobs `accept_mirror` and `red_alert_drill`, and the site's `mirror_pending`
+     serving `claim`, `hzKeyId`, `hzSeq`). Nothing in it acts while `SITE_ACCEPT_MIRROR` is unset and no one dispatches
+     `lane = drill`. Its site part deploys with it (deploy-cloudflare.yml runs on `lib/**`/`app/**` pushes): the mirror
+     needs it, or every row signed with hz1's own seq is a MISMATCH (left pending, never mirrored).
    - Check: `git merge-tree --write-tree origin/main <branch>` clean before each merge; deploy run green afterwards.
 2. **The PR ledger is seeded and fresh** (contract 10 sender running): scorecard `@ledger_now` shows `seeded = 1`,
    `no_gen_in_flight = 1`, `through_age_min` < 60. Without it every accept refuses `pr_ledger_unknown`, so live would
@@ -54,12 +62,17 @@ Links:
    1. ≥ 24 h **and** ≥ 1,000 decided rows; breakdown by `refuse_reason` attached (`@volume`, `@by_refuse_reason`, `@by_reason`).
    2. 0 would-credit rows later rejected **for a checker reason** (`@false_credits` class `checker` = 0); every other
       class explained in writing (`@false_credit_rows`). Excluded: on main, not shorter, timeout.
-   3. `sig_ok` = 100 % of rows with a receipt (`@signatures`).
+   3. `sig_ok` = 100 % of rows with a receipt, counted from the seq fix's deploy (`--after <deploy time>`:
+      `@receipt_binding`, `@signatures_after`): `receipt_mismatch` 0 there (`@receipt_mismatch_rows` lists any), and each
+      `receipt_reused` row explained (`@receipt_reused_rows`: the row holding that hz1 receipt; refused, nothing credited).
+      `@signatures` over the whole window still shows the pre-fix rows as `sig_ok = 0`: expected, not a failure.
    4. `RECHECK_ONE_IN=100` the whole window, 0 mismatches (`@recheck`, `@recheck_mismatches`, `@kill` empty).
    5. No `pr_ledger_unknown` in hours the ledger was seeded and fresh (`@ledger_unknown` against the sender's log).
    6. `sub_accept_double` with `double_at` set = 0, or each explained (`@double_credit`). Each one blocks live.
    7. Row counts and outcome-fill lag flat (`@row_counts`, `@fill_lag` against the baseline at the window start).
    8. In shadow, `@queue_accepted` = 0 and `@alerts` shows only the drill.
+   9. The after-the-fact audit (`tools/accept_audit.py`, docs/accept-at-hz1.md round 6) exits 0 over the window's rows
+      (or each violation explained by hand).
 4. **Supabase `035_events_once.sql`** (duplicate-event guard for points; Julian 14:45Z: hold until before live). Owner,
    in order: count and back up the duplicates
    (`select kind, problem_id, detail, count(*) from oma_events where kind in ('formalized','shorter') group by 1,2,3 having count(*)>1`,
@@ -69,7 +82,7 @@ Links:
 5. **hz1 gateway key** `lts-hzlane-1` raised from the shadow limits (20 open / 60 files per min) to live limits (Julian's side).
 6. **Julian's written go**, with the scorecard output attached.
 
-## L1. D1 migration 0014 (`sub_path_reserve`) — owner
+## L1. D1 migrations 0014 (`sub_path_reserve`) and 0015 (`sub_accept` receipt id) — owner
 
 ```
 npx wrangler d1 execute oma-submissions --remote --file migrations/submissions/0014_sub_path_reserve.sql
@@ -77,6 +90,11 @@ npx wrangler d1 execute oma-submissions --remote --file migrations/submissions/0
 Additive (`CREATE TABLE IF NOT EXISTS`, empty table, no ALTER/DROP); the Worker would also create it on first use.
 - Check: `SELECT name FROM sqlite_master WHERE name = 'sub_path_reserve';` one row; scorecard `@path_reserve` runs (no rows).
 - Rollback: none needed (an empty table nothing reads while the switch is off). Never drop it once live.
+- 0015 (`hz_key_id`, `hz_seq`, unique index `sub_accept_hz_receipt`): the accept already adds them on its first call with
+  the code on main, so first check `SELECT hz_key_id, hz_seq FROM sub_accept LIMIT 0;` and
+  `SELECT name FROM sqlite_master WHERE name = 'sub_accept_hz_receipt';`. Both work: skip 0015 (re-running it only fails
+  "duplicate column name", harmlessly). Otherwise run it once (`--file migrations/submissions/0015_sub_accept_hz_receipt.sql`).
+  `@receipt_binding` and `@receipt_reused_rows` need these columns (the scorecard skips them until then).
 
 ## L2. Turn path reservation on (still shadow) — PR to main
 
@@ -88,15 +106,33 @@ receipt of the same path is credited at acceptance, the PR still lands).
 - Check (30-60 min): `@path_reserve` shows `publish` leases appearing; the queue keeps landing (`@queue_states`
   `landed` rising, the merger's and the lanes' pushes continue); Worker logs: `path_reserve_held` events ≈ 0 (nothing
   is credited yet, so nothing should be held); no `path reserve: ... no usable answer` streak in the lane logs.
+- What it changes in shadow (credit off, nothing credited): every push of the merger (`tools/verdict_one.sh`, its
+  refreshed `base/` checkout), the [batch] lanes (`tools/batch_pr.sh`), the site lanes / gate / split land job
+  (`tools/site_batch.sh`) first POSTs `path_reserve` (the publisher's OIDC token: batch-pr.yml or backlog.yml on main),
+  and the site writes one `publish` lease per path (`sub_path_reserve`, one D1 batch per push). Publishers never exclude
+  each other (a lease is taken over), and only a receipt credited at acceptance can refuse a path, so in shadow every
+  answer is ok: nothing is held for a reason. The cost is one site round trip per push (curl 30 s, up to 3 tries 3 s
+  apart on 5xx/timeouts) and the D1 writes. `tools/writer_publish.py` is not running (no `.github/merger-publisher`).
+- Risk: **fail closed**. While on, a push whose reservation gets no usable answer (site 5xx or down, no OIDC token, an
+  unparsable answer, a lease shorter than 300 s) is not made: the merger holds the PR ("held: site receipt check busy",
+  asked again ~60 s later), the [batch] and site lanes keep the files and retry after a pause. A site outage therefore
+  stops every landing to main until it recovers or the switch is off; nothing is rejected or lost.
 - Rollback: change the file to `off` (or delete it) on main; callers read it on the main they push onto, so it acts on
-  the next push. No D1 change needed.
+  the next push (the merger at its next base refresh). No D1 change needed; the leases left expire by themselves.
 
 ## L3. RED ALERT drill, once, in shadow — operator + Julian watching
 
 The queue action `accept_red_alert_drill {seq}` forces one `drill` alert for a shadow row (never a credited one):
 same `sub_accept_alert` row, `redAlertDrills` counter and `ACCEPT_RED_ALERT {json}` log line as a real alert, nothing
-else written. It needs the lanes' OIDC token (`batch-pr.yml` on main); **no step on main calls it yet** (see "Open
-points"). Pick a decided shadow row: `SELECT seq FROM sub_accept WHERE mirror_state IS NULL ORDER BY seq DESC LIMIT 1;`.
+else written. It needs the lanes' OIDC token (`batch-pr.yml` on main): batch-pr.yml's job `red_alert_drill` (from
+`claude/live-prep-2`) is its only caller. Pick a decided shadow row:
+`SELECT seq FROM sub_accept WHERE mirror_state IS NULL AND outcome IS NOT NULL ORDER BY seq DESC LIMIT 1;`.
+Run it: batch-pr → "Run workflow" (https://github.com/GuillaumeBAUD-coder/open-math-agents/actions/workflows/batch-pr.yml),
+branch `main`, **lane = `drill`**, **drill_seq = `<seq>`**, every other field empty/unchecked. The run is named
+"batch-pr site lane drill" (its own concurrency group: it never waits behind, or replaces, the loop) and runs ONE job,
+`red-alert-drill`: one POST, never retried; its log shows `accept_red_alert_drill seq <seq>: HTTP 200` and
+`{"ok":true,"alerted":true}`. `alerted: false` (a warning): no such shadow row, or its drill was already recorded. Any
+other field set with lane = drill: the batch job refuses the run, nothing is sent.
 - Check: `@alerts` shows `drill | forced 1 | n 1`; the Worker log (Cloudflare → Workers → Logs, filter `ACCEPT_RED_ALERT`)
   shows the line; `accept_summary` answers `redAlertDrills: 1`, `redAlerts: 0`. Whoever watches alerts confirms they saw it.
 - Rollback: nothing to undo (the drill row is bookkeeping; never delete it).
@@ -186,7 +222,10 @@ Read-only SELECTs over D1 `oma-submissions` computing the exit criteria above fo
 ```
 bash tools/shadow_scorecard.sh 2026-12-19T14:43:00.000Z            # every statement
 bash tools/shadow_scorecard.sh 2026-12-19T14:43:00.000Z volume kill  # some, by name
+bash tools/shadow_scorecard.sh --after <seq fix deploy, ISO> 2026-12-19T14:43:00.000Z receipt_binding signatures_after receipt_reused_rows
 ```
+`--after` (default: the window start) is where the receipt statements start counting: the deploy of the seq fix and
+`receipt_reused` (the first deploy-cloudflare run after b42d56d6f / 8fb28d818 reached main).
 The script runs each `-- @name` statement on its own through `npx wrangler d1 execute --remote --json` and reports a
 statement whose table does not exist yet as skipped (`sub_accept` appears with the first shadow call, `sub_path_reserve`
 with 0014). Without wrangler, paste a statement into the D1 Console after replacing `__SINCE__`.
@@ -199,7 +238,9 @@ with 0014). Without wrangler, paste a statement into the D1 Console after replac
 | `@ledger_now`, `@main_now` | 5 | seeded 1, no generation in flight, through < 60 min |
 | `@volume`, `@by_refuse_reason`, `@by_reason`, `@per_hour` | 1 | ≥ 24 h, ≥ 1,000 decided |
 | `@false_credits`, `@false_credit_rows`, `@missed_credits` | 2 | class `checker` 0; others explained |
-| `@signatures` | 3 | sig_ok 100 % where a key is present |
+| `@signatures` | 3 | sig_ok 100 % where a key is present (pre-fix rows: 0, expected) |
+| `@receipt_binding`, `@signatures_after` | 3 | from `--after`: sig_ok 100 % of rows with a receipt, `receipt_mismatch` 0 |
+| `@receipt_mismatch_rows`, `@receipt_reused_rows` | 3 | each row explained (`receipt_reused`: refused, nothing credited) |
 | `@recheck`, `@recheck_mismatches` | 4 | 0 `mismatch` |
 | `@ledger_unknown` | 5 | 0 in fresh hours |
 | `@double_credit`, `@double_credit_rows` | 6 | 0 with `double_at`, or explained |
@@ -215,10 +256,11 @@ each needs a written explanation (the accept should have refused them: `not_admi
 
 ## Open points (Julian decides)
 
-- **The drill has no caller on main.** `accept_red_alert_drill` takes only the lanes' OIDC token (batch-pr.yml on main).
-  Options: a one-off reviewed step (e.g. a `workflow_dispatch` input of batch-pr.yml that sends `{action:
-  "accept_red_alert_drill", seq}` with `tools/site_batch.sh`'s token helper), or accept the drill as covered by
-  `tests/acceptshadow.test.mjs`.
+- **The drill's caller** is batch-pr.yml's `lane = drill` (L3), in `claude/live-prep-2`: review it with the branch.
+- **The mirror's receipt binding** (`tools/accept_mirror.sh`): a record whose seq is not the row's is taken only with
+  its claim's `client_batch_id` and, when served, exactly the `hzKeyId`/`hzSeq` the accept bound to the row; one hz1
+  receipt mirrors one row per round (`receipt_reused`). It needs the site's `mirror_pending` to serve `claim`, `hzKeyId`,
+  `hzSeq` (`lib/submitstore.ts`, same branch).
 - **Shadow has not recorded anything yet** (19 Dec 15:4xZ): `sub_accept` does not exist in D1, so no lane has called
   `accept` since the 14:43Z deploy; and `pr_ledger_c9_head` has no row (the ledger was never seeded). Check
   `SITE_ACCEPT_SHADOW=1`, `RECHECK_ONE_IN=100`, that hz1 accepts reach the remote path, and the c10 sender. The 24 h

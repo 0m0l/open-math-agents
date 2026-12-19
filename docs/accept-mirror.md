@@ -21,6 +21,7 @@ while `OMA_ACCEPT_CREDIT` is `1` and the kill switch is off.
 {"ok": true, "more": false,
  "files": [{"seq": 1, "path": "proofs/x.lean", "sha256": "<hex64>", "gitBlob": "<hex40>", "content": "<the file>",
             "acceptedAt": "2026-12-18T20:00:00.000Z", "envCommit": "<hex40 or null>",
+            "claim": "<the claim credited>", "hzKeyId": "<id or null>", "hzSeq": 1712,
             "receipt": {"record": "<canonical JSON string>", "sig": "<base64>", "key_id": "<id>"}}]}
 ```
 
@@ -31,6 +32,10 @@ while `OMA_ACCEPT_CREDIT` is `1` and the kill switch is off.
 - `envCommit` is the receipt's environment commit; the tool takes the one inside the signed record first.
 - `content` is served the same way as a claim's `content`, from the files' bucket.
 - `git_blob` is accepted as a synonym of `gitBlob`.
+- `claim` is the claim the site credited the row for (`sub_accept.claim`); `hzKeyId` and `hzSeq` are the hz1 receipt id
+  the accept bound to the row (`sub_accept.hz_key_id`, `hz_seq`, unique: one hz1 receipt credits at most one row). Added
+  for the seq fix of 19 Dec 2026; a site that does not serve them leaves only rows whose record seq is their own seq
+  mirrorable.
 
 `mirrored {seqs, mirror_sha, already?, lagSeconds}` returns `{ok, updated}`. It records that the bytes of those
 receipts are on main in `mirror_sha` (40 hex) and sets `mirror_state = 'done'` and `mirror_at`. `seqs` holds 1 to 2000
@@ -82,6 +87,12 @@ It asks `mirror_pending` again right before every push, so a switch thrown durin
 2. **Check.** It checks every row against the bytes served. The receipt record's `seq`, `path`, `verdict == "accepted"`,
    `sha256` and `git_blob` must match. The row's own `sha256` and `gitBlob` must match too. The Ed25519 signature over
    the record's exact bytes must verify under a pinned key.
+   - **The seq (fix of 19 Dec 2026).** hz1 signs its OWN result counter as `seq`, never the site's receipt number
+     (`lib/hzreceipt.ts` `sameClaimBatch`, `docs/accept-at-hz1.md`). A record whose `seq` is not the row's is taken
+     only when its `client_batch_id` is `<claim>-r<round>-p<part>` (site lanes) or `<claim>-p<part>` (accept lane) for
+     the row's `claim`, and, when the site serves `hzKeyId`/`hzSeq`, the record's `key_id` and `seq` are exactly those.
+   - **One hz1 receipt, one row** (the site's `receipt_reused`): a second row of a round carrying the same record
+     `key_id` and `seq` is logged `receipt_reused` and left pending.
    - The Land-audit commit is the record's `snapshot_commit // env_commit` (then the row's `envCommit`). It must be 40
      hex. Otherwise the row is skipped, so no commitless `Land-audit:` line can trip a false land-audit stop.
    - The fields are read with a `\x1f` separator and a closing `END` field: an empty or missing field (a null record,
