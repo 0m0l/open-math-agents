@@ -2,9 +2,7 @@ import OMAReductions.R_Erdos101_erdos_101_R1_H1_R4_H2_R3
 
 /-! Count singular samples by replacing the rows of the identity one at a time. -/
 
-open scoped Classical
-open Nat
-open Function Finset Matrix
+open Nat Function Finset Matrix
 
 private lemma row_functional {I : Type} [Fintype I] [DecidableEq I]
     (M : Matrix I I ℝ) (i : I) (h : M.det ≠ 0) :
@@ -72,7 +70,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R4_H2_R3.H2 := by
     rw [← e.symm.sum_comp, Fintype.sum_prod_type_right, ht]
     have h := sum_lt_sum_of_nonempty (s := univ)
       univ_nonempty (fun r _ => fiber r)
-    simp only [sum_const, card_univ, nsmul_eq_mul] at h
+    simp only [sum_const, Finset.card_univ, nsmul_eq_mul] at h
     exact h.trans_eq (by ring)
   have bound (s : Finset I) : total s ≤ s.card * (q*T) := by
     induction s using Finset.induction_on with
@@ -88,7 +86,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R4_H2_R3.H2 := by
   have hb := bound s
   have hc : (Fintype.card I : ℝ) = s.card + 1 := by
     exact_mod_cast (show Fintype.card I = s.card + 1 by
-      rw [← card_insert_of_notMem hs, hu, card_univ])
+      rw [← card_insert_of_notMem hs, hu, Finset.card_univ])
   rw [hu] at hlt
   have hfinal : total univ < δ * T := by
     have hq' : (Fintype.card I : ℝ) * q = δ := by
