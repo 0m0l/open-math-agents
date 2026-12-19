@@ -397,3 +397,17 @@ test("r8 P2: main rolled back (an invalidation): main_sync_hist emptied in the s
   const ad = await laneAdmit(dbx, [{ ...laneFile(70, "proofs/a.lean", await k.sign(record(70, "proofs/a.lean", { env_commit: D })), { envCommit: D }), admit: null, envOnMain: null }], NOW, globalThis.__acc.verify);
   assert.deepEqual(ad.files.map((f) => [f.admit, f.envOnMain]), [["env_unknown", null]]);
 });
+
+test("hz1's own seq (prod 19 Dec): a lane accept whose record carries hz1's counter is admitted and credited through its claim's batch only", async () => {
+  const { db, dbx } = await setup();
+  const { k, post } = await laneSite(dbx);
+  hist(db, MAIN, 60_000);
+  // (another claim's batch: receipt_refused at the admission, receipt_mismatch at the accept; never credited)
+  const [[, b0]] = await quietly(async () => post({ action: "accept", claim: CLAIM, files: [laneFile(71, "proofs/b.lean",
+    await k.sign(record(71, "proofs/b.lean", { seq: 1713, client_batch_id: "c20261219120000hzl0a1b2c3e-p1" })))] }));
+  assert.deepEqual(b0.results.map((r) => [r.seq, r.credited, r.sigOk, r.refuse.includes("receipt_mismatch"), r.refuse.includes("admit:receipt_refused")]), [[71, false, false, true, true]]);
+  const [[, b1]] = await quietly(async () => post({ action: "accept", claim: CLAIM, files: [laneFile(70, "proofs/a.lean",
+    await k.sign(record(70, "proofs/a.lean", { seq: 1712, client_batch_id: `${CLAIM}-p1` })))] }));
+  assert.deepEqual(b1.results.map((r) => [r.seq, r.credited, r.sigOk, r.refuse]), [[70, true, true, []]]);
+  assert.equal(states(db)[70], "accepted");
+});

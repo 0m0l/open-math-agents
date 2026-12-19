@@ -428,6 +428,15 @@ test("rejections (live): the site verifies the hz1 signature itself; unsigned, f
   assert.equal((await laneRejections(dbx, fake("hz1-test-1"), CLAIM, one(61), NOW)).refused.test_key, 1);
   assert.equal((await laneRejections(dbx, fake(k.id), "c20261218120000hzl00000000", one(61), NOW)).refused.not_held, 1);
   assert.deepEqual((await laneRejections(dbx, fake(k.id), CLAIM, one(61), NOW)).results, [{ seq: 61, outcome: "rejected", reason: "x" }], "the receipt not passed on");
+  // hz1's own seq (prod 19 Dec): a signed rejection carrying hz1's counter, made for this claim's batch, still ends the
+  // receipt; one made for another claim's batch is a defer (receipt_mismatch)
+  db.prepare("UPDATE sub_queue SET state = 'claimed', claim = ?, reason = NULL, retry_at = NULL WHERE seq IN (63, 66)").run(CLAIM);
+  const own = await laneRejections(dbx, (rc, e, now) => verifyReceipt(rc, keys, e, now), CLAIM, [
+    row(63, await rej(1714, "proofs/d.lean", { sha256: sha(63), git_blob: blob(63), client_batch_id: `${CLAIM}-p1` })),
+    row(66, await rej(1715, "proofs/g.lean", { sha256: sha(66), git_blob: blob(66), client_batch_id: "c20261218120000hzl00000000-p1" })),
+  ], NOW);
+  assert.deepEqual(own.results.map((r) => [r.seq, r.outcome]), [[63, "rejected"], [66, "defer"]], JSON.stringify(own));
+  assert.deepEqual(own.refused, { receipt_mismatch: 1 });
   // shadow: no rejection at all (the gate)
   globalThis.__acc = accFor(dbx, keys, { credit: false });
   assert.equal((await post({ action: "report", claim: CLAIM, results: [row(61, await rej(61, "proofs/b.lean"))] }))[0], 403);

@@ -203,7 +203,7 @@ export function laneGate(b: Record<string, unknown>, p: LanePolicy, mode: LaneMo
 export type LaneDb = {
   prepare(sql: string): { bind(...v: unknown[]): { first<T = Record<string, unknown>>(): Promise<T | null>; run(): Promise<unknown> } };
 };
-type Verify = (rc: unknown, expect: { seq: number; path: string; sha256: string }, now: Date) => Promise<{ ok: boolean; reason?: string; record?: Record<string, unknown> }>;
+type Verify = (rc: unknown, expect: { seq: number; path: string; sha256: string; claim?: string | null; gitBlob?: string | null }, now: Date) => Promise<{ ok: boolean; reason?: string; record?: Record<string, unknown> }>;
 
 /**
  * Marks the receipts this claim holds and gives up on (laneSkip rows), for the mode they were given up in (live; shadow
@@ -246,7 +246,7 @@ export async function laneRejections(db: LaneDb, verify: Verify, claim: string, 
        WHERE r.seq = ?1 AND q.claim = ?2 AND q.state = 'claimed'`).bind(o.seq, claim).first<{ path: string; sha256: string; git_blob: string }>() : null;
     if (!held) why = "not_held";
     else {
-      const v = await verify(receipt, { seq: o.seq as number, path: held.path, sha256: held.sha256 }, now);
+      const v = await verify(receipt, { seq: o.seq as number, path: held.path, sha256: held.sha256, claim, gitBlob: held.git_blob }, now);
       const kid = String((v.record ?? {}).key_id ?? "");
       if (!v.ok) why = v.reason ?? "refused";
       else if (/^hz1-test/.test(kid)) why = "test_key";
