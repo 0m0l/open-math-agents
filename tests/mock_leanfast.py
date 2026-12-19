@@ -179,6 +179,8 @@ def result0(content, commit, path):
         return {"verdict": "rejected", "reason": reason, "env_commit": env}
     if "oldsize" in content:
         return {"verdict": "rejected", "reason": "lint: file larger than 512 KiB", "env_commit": env}
+    if "githubdown" in content:   # hz1 could not sync to a newer oma_commit (a GitHub error): a fast fault, no check run
+        return {"verdict": "fault", "reason": "GitHub compare unavailable"}
     if "rejectme" in content:
         return {"verdict": "rejected", "reason": "Lean error", "log": "Main.lean:3:1: error: unknown identifier 'foo'\n", "env_commit": env}
     if "slowpoke" in content:

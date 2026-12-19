@@ -2,9 +2,10 @@
 """The accept lane (DRAFT, off by default): the site's queue checked on the checking server with no git clone, meant to
 run under systemd on the checking box as its own Unix user (docs/accept-lane.md). One cycle:
 
-  capacity  GET /v1/health (hz1's busy %: running / workers, queued; logged every cycle) and GET /v1/capacity (room)
-            through the PUBLIC HTTPS gateway (LEANFAST_URL), signed with the lane's own gateway key (tools/leanfast.py:
-            the same request signing and answer handling as tools/site_batch_remote.sh). No room: wait.
+  capacity  GET /v1/health (unsigned liveness: hz1's busy %, running / workers, queued; logged only) and the signed
+            GET /v1/capacity (room, limit_queued_all, the key's room/max_open: the claim's size) through the PUBLIC
+            HTTPS gateway (LEANFAST_URL), with the lane's own gateway key lts-hzlane-1 (tools/leanfast.py: the same
+            request signing and answer handling as tools/site_batch_remote.sh). No room: wait.
   mode      'main_state' gives the commit of main the site's index holds (sent as oma_commit) and the site's acceptMode,
             which the site's gate enforces (lib/acceptlane.ts):
               shadow (the site's OMA_ACCEPT_CREDIT off): a SAMPLE only (the GitHub lanes already record their own
@@ -59,8 +60,9 @@ Config, environment only (no secret in the environment: both keys are read from 
   ACCEPT_LANE_SITE             the site, e.g. https://lefttosolve.com (https only)
   ACCEPT_LANE_SITE_KEY_FILE    the site bearer token (default /etc/lts/site-lane.key, 0400)
   LEANFAST_URL                 the checking server's public HTTPS gateway (https only; never a loopback address)
-  LEANFAST_KEY_ID              the lane's gateway key id
-  LEANFAST_SECRET_FILE         its HMAC secret (default /etc/lts/gateway-lane.key, 0400); LEANFAST_SECRET is refused
+  LEANFAST_KEY_ID              the lane's own gateway key name (default lts-hzlane-1; no grant on any other key)
+  LEANFAST_SECRET_FILE         its HMAC secret (default /etc/lts/lts-hzlane-1.key, ltslane 0400, never logged);
+                               LEANFAST_SECRET is refused
   ACCEPT_LANE_RECEIPT_KEYS     JSON key_id -> base64 raw Ed25519 public key (pinned; "{}": every accept refused here)
   ACCEPT_LANE_MAX_FILES (200, 1..200), ACCEPT_LANE_INFLIGHT (1, 1..2), ACCEPT_LANE_IDLE_SECONDS (60),
   ACCEPT_LANE_ERROR_SECONDS (300), ACCEPT_LANE_WAIT_MAX (2400), ACCEPT_LANE_TRY_TIMEOUT (1800), ACCEPT_LANE_LEASE (900),
@@ -196,6 +198,7 @@ def ed25519_verify(pub: bytes, msg: bytes, sig: bytes) -> bool:
 
 # --- receipts (lib/hzreceipt.ts, the same rules and reason names) ----------------------------------------------------
 KEY_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
+GATEWAY_KEY_NAME = "lts-hzlane-1"   # (Julian Q7: the lane's own gateway key; its secret stays on hz1)
 TEST_KEY_RE = re.compile(r"^hz1-test")
 HEX40, HEX64 = re.compile(r"^[0-9a-f]{40}$"), re.compile(r"^[0-9a-f]{64}$")
 
@@ -431,19 +434,23 @@ class Checks:
             try:
                 with open(self.path, encoding="utf-8") as f:
                     raw = json.load(f)
-                self.d = {int(k): [int(v[0]), int(v[1])] for k, v in raw.items()} if isinstance(raw, dict) else {}
+                self.d = {str(k): [int(v[0]), int(v[1])] for k, v in raw.items()} if isinstance(raw, dict) else {}
             except (OSError, ValueError, TypeError, IndexError):
                 self.d = {}
 
-    def count(self, seq: int) -> int:
+    def count(self, seq) -> int:   # (seq opaque: keyed by its text)
         with self.lock:
-            return self.d.get(seq, [0, 0])[0]
+            return self.d.get(str(seq), [0, 0])[0]
 
-    def add(self, seqs):
+    def add(self, seqs, step=1):
         now = int(time.time())
         with self.lock:
             for q in seqs:
-                self.d[q] = [self.d.get(q, [0, 0])[0] + 1, now]
+                n = self.d.get(str(q), [0, 0])[0] + step
+                if n > 0:
+                    self.d[str(q)] = [n, now]
+                else:
+                    self.d.pop(str(q), None)
             old = now - 7 * 86400
             self.d = {k: v for k, v in self.d.items() if v[1] >= old}
             if len(self.d) > 50000:
@@ -499,7 +506,8 @@ def retry_for(cfg, mode, prior=0):
 
 
 def busy_of(h: dict):
-    """hz1's busy share from GET /v1/health ({running, workers, queued}): (percent or None, text for the log)."""
+    """hz1's busy share from GET /v1/health (unsigned liveness: {ok, queued, running, workers, version}): (percent or
+    None, text for the log). Logged only; sizing comes from the signed /v1/capacity (room_of)."""
     b = h.get("body") if isinstance(h, dict) else None
     if h.get("status") != 200 or not isinstance(b, dict):
         return None, f"hz1 health: HTTP {h.get('status')}"
@@ -510,20 +518,45 @@ def busy_of(h: dict):
     return None, "hz1 health: no running/workers"
 
 
+def _whole(v):
+    return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0 else None
+
+
 def room_of(cap: dict, cfg) -> int:
+    """The claim size from the SIGNED GET /v1/capacity, read as tools/site_batch_remote.sh r_cap does (Julian Q6):
+    body.room, bounded by limit_queued_all, the calling key's own room and max_open, ACCEPT_LANE_MAX_FILES and 200.
+    -1: no answer or no room figure (nothing claimed). /v1/health is unsigned liveness only: never used for sizing."""
     b = cap.get("body") if isinstance(cap, dict) else None
-    if cap.get("status") != 200 or not isinstance(b, dict):
+    if cap.get("status") != 200 or not isinstance(b, dict) or _whole(b.get("room")) is None:
         return -1
-    room = b.get("room") if isinstance(b.get("room"), int) else 0
+    room = _whole(b["room"])
+    lim = _whole(b.get("limit_queued_all"))
+    if lim:
+        room = min(room, lim)
     k = b.get("key")
-    if isinstance(k, dict) and isinstance(k.get("room"), int):
-        room = min(room, k["room"])
+    if isinstance(k, dict):
+        for f in ("room", "max_open"):
+            v = _whole(k.get(f))
+            if v is not None and (f == "room" or v > 0):
+                room = min(room, v)
     return max(0, min(room, cfg.max_files, 200))
+
+
+SYNC_FAULT = "GitHub compare unavailable"
+
+
+def sync_fault(res: dict) -> bool:
+    """hz1 could not sync to the oma_commit sent (Julian Q3: a newer main makes hz1 sync; on a GitHub error it answers
+    a fast fault "GitHub compare unavailable"): never a verdict, a plain retry, not counted as a check."""
+    return res.get("verdict") != "accepted" and any(isinstance(res.get(k), str) and SYNC_FAULT.lower() in res[k].lower()
+                                                     for k in ("reason", "error", "fault"))
 
 
 def classify(res: dict):
     """A server result that is not an accept: (outcome kind, flags) for the give-back. Never read for the log."""
     v = res.get("verdict")
+    if sync_fault(res):
+        return "the checking server could not sync main (GitHub compare unavailable)", {}
     if v == "rejected":
         return "rejected", {}
     if res.get("timed_out") and res.get("timeout_phase") == "lean" and isinstance(res.get("timeout_s"), int) and res["timeout_s"] >= 1500:
@@ -619,10 +652,14 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
                 ms = calendar.timegm(time.strptime(ra[:19], "%Y-%m-%dT%H:%M:%S")) * 1000 + (int(frac.group(1).ljust(3, "0")) if frac else 0)
             except ValueError:
                 ms = int(time.time() * 1000)
-            rows[seq] = {"path": path, "sha": hashlib.sha256(data).hexdigest(), "blob": b, "data": data, "order": ms * 1000 + seq % 1000}
+            # (order: receipt ms * 1000 + the file's place in the claim; seq is opaque, no arithmetic on it: Q8)
+            rows[seq] = {"path": path, "sha": hashlib.sha256(data).hexdigest(), "blob": b, "data": data, "order": ms * 1000 + len(rows) % 1000}
         if not rows:
             return "busy"
-        payload = {"files": [{"id": f"s{s}", "path": r["path"], "order": r["order"], "content": r["data"].decode("utf-8")} for s, r in rows.items()],
+        by_id = {}
+        for s in rows:
+            by_id[f"s{s}"] = s
+        payload = {"files": [{"id": i, "path": rows[s]["path"], "order": rows[s]["order"], "content": rows[s]["data"].decode("utf-8")} for i, s in by_id.items()],
                    "oma_commit": commit, "client_batch_id": f"{claim}-p1", "try_timeout_s": cfg.try_timeout, "lease_s": cfg.lease}
         ans = {"status": 0}
         for t in range(3):   # (the same client_batch_id: a retried POST never queues twice)
@@ -666,12 +703,17 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
             for e in body.get("events") or []:
                 r = LF._result(e) if isinstance(e, dict) else None
                 sid = r.get("id") if r else None
-                if isinstance(sid, str) and sid.startswith("s") and sid[1:].isdigit() and int(sid[1:]) in rows:
-                    results[int(sid[1:])] = r
+                if isinstance(sid, str) and sid in by_id:   # (the id looked up as sent, never parsed: Q8)
+                    results[by_id[sid]] = r
             after = int(body.get("next_after", after)) if isinstance(body.get("next_after"), int) else after
             if body.get("batch_done") and len(results) < len(rows):
                 break
         done_batch = len(results) == len(rows)
+        synced = [s for s, res in results.items() if sync_fault(res)]
+        if synced:   # (hz1 could not sync main: no check ran, so none counted for the bound; a plain retry)
+            cfg.checks.add(synced, -1)
+            done_with.difference_update(synced)
+            log(f"slot {slot}: claim {claim}: {len(synced)} files: the checking server could not sync main (GitHub compare unavailable): given back")
         # verify, then accept
         now = time.time()
         sendable, refused = [], {}
@@ -873,9 +915,10 @@ def config() -> "Cfg | None":
             errs.append(f"{name} must not be a loopback address (the lane reaches the checker through its public gateway)")
     if e.get("LEANFAST_SECRET"):
         errs.append("LEANFAST_SECRET must not be set: the gateway key is read from LEANFAST_SECRET_FILE")
-    os.environ.setdefault("LEANFAST_SECRET_FILE", "/etc/lts/gateway-lane.key")
-    if not e.get("LEANFAST_KEY_ID", "").strip():
-        errs.append("LEANFAST_KEY_ID is not set")
+    os.environ.setdefault("LEANFAST_KEY_ID", GATEWAY_KEY_NAME)
+    os.environ.setdefault("LEANFAST_SECRET_FILE", f"/etc/lts/{GATEWAY_KEY_NAME}.key")
+    if not KEY_ID_RE.match(e.get("LEANFAST_KEY_ID", "").strip()):
+        errs.append("LEANFAST_KEY_ID is not a key name")
     if not LF._secret_file():
         errs.append("the gateway key file (LEANFAST_SECRET_FILE) cannot be read")
     try:

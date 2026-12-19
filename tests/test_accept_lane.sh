@@ -31,6 +31,9 @@
 #     raised to 590 s, retry 600 s, a 12 s batch): accepted, exit 0 (r2 built it early: 403, exit 2)
 #  15 a site 403 (here on claim) exits 3 (restarted by the unit); a 401 exits 2 (case 6); a report still refused
 #     after reshaping is logged and left to the lease (no stop)
+#  16 Julian's box answers: oma_commit is main_state's; hz1's "GitHub compare unavailable" is a plain retry, not a
+#     verdict and not counted as a check; the claim sized by the signed /v1/capacity (room, limit), /v1/health only
+#     logged; every gateway call with the key name lts-hzlane-1, never logged; ids mapped, the order key not from seq
 # Logs never carry the site token, the gateway secret or a file's text. Run: bash tests/test_accept_lane.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -38,6 +41,8 @@ fx=$(mktemp -d)
 export MOCK_SITE="$fx/site" MOCK_LF="$fx/lf" MOCK_LF_SECRET=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
 export MOCK_SITE_LANE_TOKEN=lane-token-0123456789abcdefghijklmnopqrstuvwxyz
 export MOCK_LF_RECEIPT_SEED=9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60
+# the lane's own gateway key name (Julian Q7), the only key the mock grants it besides the suite's test-key
+export MOCK_LF_KEYS="{\"lts-hzlane-1\": \"$MOCK_LF_SECRET\"}"
 mkdir -p "$MOCK_SITE" "$MOCK_LF"
 MOCK_PORT_FILE="$fx/site.port" python3 -I "$here/tests/mock_site.py" 0 & MOCK=$!
 MOCK_PORT_FILE="$fx/lf.port" python3 -I "$here/tests/mock_leanfast.py" 0 & MOCKLF=$!
@@ -51,8 +56,8 @@ fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 ok() { echo "ok: $*"; }
 
 # the lane's key files (0400, as on the box) and its pinned receipt key (the mock's public key)
-printf '%s\n' "$MOCK_SITE_LANE_TOKEN" > "$fx/site-lane.key"; printf '%s\n' "$MOCK_LF_SECRET" > "$fx/gateway-lane.key"
-chmod 0400 "$fx/site-lane.key" "$fx/gateway-lane.key"
+printf '%s\n' "$MOCK_SITE_LANE_TOKEN" > "$fx/site-lane.key"; printf '%s\n' "$MOCK_LF_SECRET" > "$fx/lts-hzlane-1.key"
+chmod 0400 "$fx/site-lane.key" "$fx/lts-hzlane-1.key"
 ref() { python3 -I -c '
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("r", sys.argv[1]); r = importlib.util.module_from_spec(spec); spec.loader.exec_module(r)
@@ -61,8 +66,8 @@ PINNED=$(ref 'import base64, hashlib, json
 p = r.public_key(bytes.fromhex(sys.argv[3]))
 print(json.dumps({hashlib.sha256(p).hexdigest()[:16]: base64.b64encode(p).decode()}))' "$MOCK_LF_RECEIPT_SEED")
 lane_env=(ACCEPT_LANE_ENABLED=1 ACCEPT_LANE_ONCE=1 ACCEPT_LANE_ALLOW_HTTP=1 ACCEPT_LANE_SITE="http://127.0.0.1:$PORT"
-  ACCEPT_LANE_SITE_KEY_FILE="$fx/site-lane.key" LEANFAST_URL="http://127.0.0.1:$LPORT" LEANFAST_KEY_ID=test-key
-  LEANFAST_SECRET_FILE="$fx/gateway-lane.key" ACCEPT_LANE_RECEIPT_KEYS="$PINNED" ACCEPT_LANE_RETRY_SECONDS=600
+  ACCEPT_LANE_SITE_KEY_FILE="$fx/site-lane.key" LEANFAST_URL="http://127.0.0.1:$LPORT"
+  LEANFAST_SECRET_FILE="$fx/lts-hzlane-1.key" ACCEPT_LANE_RECEIPT_KEYS="$PINNED" ACCEPT_LANE_RETRY_SECONDS=600
   ACCEPT_LANE_ERROR_SECONDS=1 ACCEPT_LANE_IDLE_SECONDS=1 ACCEPT_LANE_ED25519=ref ACCEPT_LANE_STATE_DIR= STATE_DIRECTORY=)
 lane() { env -u LEANFAST_SECRET "${lane_env[@]}" "$@" python3 -I "$here/tools/accept_lane.py" > "$fx/out" 2>&1; }
 
@@ -377,6 +382,33 @@ claim "1501:proofs/e-1.lean:theorem e straggler"
 lane ACCEPT_LANE_STATE_DIR="$fx/state" ACCEPT_LANE_RETRY_SECONDS=600 ACCEPT_LANE_WAIT_MAX=2; st=$?
 [[ $st == 0 ]] && grep -q "report HTTP 403: 0 of 1 recorded (the rest return when the lease ends)" "$fx/out" || fail "15: outcome refused: exit $st: $(tail -2 "$fx/out")"
 (( FAILS == f0 )) && ok "15 a 403 refusal exits 3 (the unit restarts it), a 401 exits 2 (case 6); a report refused after reshaping is left to the lease"
+
+# --- 16 Julian's box answers: oma_commit, sync fault, sizing from the signed capacity, the key name, opaque seq ------
+reset; f0=$FAILS
+mkdir -p "$fx/state"; rm -f "$fx/state/"*
+claim "1601:proofs/g-1.lean:theorem g githubdown" "1602:proofs/g-2.lean:theorem g"
+lane ACCEPT_LANE_STATE_DIR="$fx/state"; st=$?
+[[ $st == 0 ]] || fail "16: exit $st: $(tail -3 "$fx/out")"
+# Q3: the oma_commit sent is main_state's; hz1's "GitHub compare unavailable" is a plain retry, never a verdict or a check
+[[ $(jq -r .oma_commit "$MOCK_LF/posts.log") == "$(jq -r .commit "$MOCK_SITE/main.json")" ]] || fail "16: oma_commit $(jq -r .oma_commit "$MOCK_LF/posts.log")"
+r=$(reports 1601)
+[[ $(jq -r '.outcome + " " + (.slow // false | tostring) + " " + (.runnerFault // false | tostring) + " " + (.laneSkip // false | tostring)' <<< "$r") == "defer false false false" ]] \
+  && jq -r .reason <<< "$r" | grep -q "could not sync main (GitHub compare unavailable)" && at_most "$(jq -r .retryAt <<< "$r")" 700 && ! at_most "$(jq -r .retryAt <<< "$r")" 500 || fail "16: sync fault: $r"
+[[ $(jq -r '.["1601"] // "none"' "$fx/state/checks.json") == none && $(jq -r '.["1602"][0]' "$fx/state/checks.json") == 1 ]] || fail "16: checks $(cat "$fx/state/checks.json")"
+grep -q "could not sync main" "$fx/out" || fail "16: the sync fault not logged"
+# Q7: every gateway call made with the lane's own key name; neither it nor the secret in the log
+[[ $(jq -r 'select(.path | startswith("/v1/")) | .key' "$MOCK_LF/calls.log" | sort -u) == lts-hzlane-1 ]] || fail "16: keys $(jq -r .key "$MOCK_LF/calls.log" | sort -u | tr '\n' ' ')"
+! grep -q "lts-hzlane-1\|$MOCK_LF_SECRET" "$fx/out" || fail "16: the gateway key in the log"
+# Q8: ids looked up as sent, never parsed; the order key from receipt time and place in the claim, not from seq
+[[ $(jq -c '[.files[] | .order % 1000]' "$MOCK_LF/posts.log") == "[0,1]" ]] || fail "16: order $(jq -c '[.files[].order]' "$MOCK_LF/posts.log")"
+# Q6: /v1/health down (unsigned liveness) changes nothing; the claim is sized by the signed capacity: room 150, limit 3
+reset
+touch "$MOCK_LF/health_down"; echo 3 > "$MOCK_LF/limit"; echo 150 > "$MOCK_LF/room"
+claim "1611:proofs/h-1.lean:theorem h" "1612:proofs/h-2.lean:theorem h" "1613:proofs/h-3.lean:theorem h" "1614:proofs/h-4.lean:theorem h" "1615:proofs/h-5.lean:theorem h"
+lane ACCEPT_LANE_STATE_DIR="$fx/state"; st=$?
+[[ $st == 0 && $(jq -r 'select(.action == "claim") | .n' "$MOCK_SITE/lane.log") == 3 ]] || fail "16: claim size $(jq -r 'select(.action == "claim") | .n' "$MOCK_SITE/lane.log") ($st)"
+grep -q "hz1 health: HTTP 503" "$fx/out" || fail "16: health not logged"
+(( FAILS == f0 )) && ok "16 oma_commit from main_state; a sync fault is a plain retry, not counted; claim = min(200, capacity's room/limit), health logged only; key lts-hzlane-1, unlogged; seq never parsed"
 
 if (( FAILS )); then echo "accept lane: $FAILS FAILED"; exit 1; fi
 echo "accept lane: all cases passed"
