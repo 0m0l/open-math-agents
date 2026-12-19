@@ -866,7 +866,7 @@ export interface QueueStore {
    * `receivedBefore`: for `leaseSeconds` they are this claim's. Two claims never get the same file. opts.main: the commit
    * of main the job fetched (filed early: lib/submitstore.ts PREREQ_HOLD_MAX_HOURS).
    */
-  claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts?: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; openPrs?: ReadonlySet<number>; onUnserved?: (files: number) => void }): Promise<QueueFile[]>;
+  claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts?: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; newPaths?: boolean; openPrs?: ReadonlySet<number>; onUnserved?: (files: number) => void }): Promise<QueueFile[]>;
   /**
    * Each file's outcome, only from the claim that holds it: landed, rejected, fault (back to the queue) and defer (back to
    * the queue, claimable from retryAt). A lapsed claim's landing is recognised on main by the claim that holds the file

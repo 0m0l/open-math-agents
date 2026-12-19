@@ -852,7 +852,8 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
  *    generation was copied by one statement in one request), and the batch that copies the last of them sets done_gen
  *    = gen, next_part NULL and, for a seed, seeded and through_at = ITS through_at (a store reset is published as it
  *    is), for a delta through_at = max(old, its). A SEED REPLACES THE LEDGER (contract 10, section 3.5): that same last
- *    batch, before seeded is set, deletes every pr_ledger_c9_rows row the seed's generation did not stage (the rows it
+ *    batch and the ones after it (PR_LEDGER_MAX_ROWS a batch, by the index pr_ledger_c9_rows_gen; completion waits for
+ *    the last), before seeded is set, delete every pr_ledger_c9_rows row the seed's generation did not stage (the rows it
  *    copied carry gen = the seed's gen; a row of any other gen is a path the seed did not carry), under the head's own
  *    completion guard (this request's op, the seed's gen and epoch, its generation publishing, nothing of it still
  *    staged); a delta only upserts its rows. A final request cut short leaves the generation publishing (unknown);
@@ -867,20 +868,27 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
  * The accept reads it in SQL, in its own transaction, after the receipt's signature (ACCEPT_UPSERT, ledgerKnown and
  * ledgerFiling below): 'pr_ledger_unknown' unless seeded, gen == done_gen, through_at set and at most
  * PR_LEDGER_MAX_LAG_MS (60 min) behind now, the receipt received at or before it, and the site's main usable; else
- * 'earlier_pr' when the path's row is a filing at or before the receipt was received. A row with filing_at null is no
- * filing; a merged row is none only while the usable main (main_files at main_sync.load_gen) has the path at exactly
- * its blob (blob null: lacks the path); any other row is a filing.
- * Tables (CONTRACT 9, migrations 0011_pr_ledger_c9.sql and 0012_pr_ledger_epoch.sql, also created on first use): pr_ledger_c9_head, pr_ledger_c9_rows,
+ * 'earlier_pr' when the path's row is a filing at or before the receipt was received, or a MERGED row whatever its
+ * filing time (review P1-7: the merge lands the path). A row with filing_at null is no filing; a merged row is none only
+ * while the usable main (main_files at main_sync.load_gen) has the path at exactly its blob (blob null: lacks the path);
+ * any other row is a filing. A full load of the site's index of main, or its invalidation (main rolled back), makes the
+ * ledger unknown in the same transaction (seeded = 0, epoch + 1: lib/submitstore.ts mainSync and mainInvalidate, review
+ * P1-2), until the sender's next seed, read against the main as it is now.
+ * Tables (CONTRACT 9, migrations 0011_pr_ledger_c9.sql, 0012_pr_ledger_epoch.sql and 0016_pr_ledger_rows_gen.sql, also
+ * created on first use): pr_ledger_c9_head, pr_ledger_c9_rows,
  * pr_ledger_c9_stage. r8's pr_ledger_head and pr_ledger_stage (0009) and pr_ledger_paths (0006) are no longer read or
  * written (no DROP): their rows lack merged and blob, their head cannot say "no generation open", and a head seeded
  * under r8 must never vouch for rows that do not carry contract 9's holds.
  */
+/** Migration 0016_pr_ledger_rows_gen.sql's statement: a seed's replace finds the rows of other generations by it. */
+export const PR_LEDGER_ROWS_GEN_INDEX = "CREATE INDEX IF NOT EXISTS pr_ledger_c9_rows_gen ON pr_ledger_c9_rows (gen)";
 export const PR_LEDGER_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS pr_ledger_c9_head (k INTEGER PRIMARY KEY CHECK (k = 1), gen INTEGER NOT NULL, next_part INTEGER,
      gen_parts INTEGER NOT NULL, gen_seed INTEGER NOT NULL, gen_base INTEGER, done_gen INTEGER NOT NULL, seeded INTEGER NOT NULL,
      through_at TEXT, op TEXT, invalid_reason TEXT, invalid_at TEXT, updated_at TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS pr_ledger_c9_rows (path TEXT PRIMARY KEY, filing_at TEXT, pr INTEGER, merged INTEGER NOT NULL,
      blob TEXT, gen INTEGER NOT NULL, updated_at TEXT NOT NULL) WITHOUT ROWID`,
+  PR_LEDGER_ROWS_GEN_INDEX,
   `CREATE TABLE IF NOT EXISTS pr_ledger_c9_stage (gen INTEGER NOT NULL, path TEXT NOT NULL, filing_at TEXT, pr INTEGER,
      merged INTEGER NOT NULL, blob TEXT, PRIMARY KEY (gen, path)) WITHOUT ROWID`,
 ];
@@ -920,10 +928,16 @@ export function ledgerKnown(recv: string, now: string, lagFrom: string, mainFrom
         AND h.seeded = 1 AND h.gen = h.done_gen AND h.through_at IS NOT NULL AND julianday(h.through_at) >= julianday(${lagFrom})
         AND julianday(h.through_at) >= julianday(${recv})) AND ${ledgerMain(now, mainFrom)})`;
 }
-/** The path's row is a filing at or before recv: not a null filing, and not a merged row the usable main already has. */
+/**
+ * The path's row holds it for a receipt received at recv: not a null filing, and not a merged row the usable main already
+ * has; then an open (or closed) PR's filing at or before recv, and a MERGED row whatever its filing time: a merge not yet
+ * on the usable main lands the path anyway, so it holds the path unconditionally until that main has its blob (review
+ * P1-7, Neon: such a row filed after the receipt read free, and the receipt could be credited for a path the merge then
+ * replaces).
+ */
 export function ledgerFiling(path: string, recv: string, now: string, mainFrom: string): string {
   return `EXISTS (SELECT 1 FROM pr_ledger_c9_rows l
-        WHERE l.path = ${path} AND l.filing_at IS NOT NULL AND julianday(l.filing_at) <= julianday(${recv})
+        WHERE l.path = ${path} AND l.filing_at IS NOT NULL AND (l.merged = 1 OR julianday(l.filing_at) <= julianday(${recv}))
         AND NOT (l.merged = 1 AND ${ledgerMain(now, mainFrom)} AND (SELECT f.blob FROM main_files f WHERE f.path = ${path}
           AND f.load_gen = (SELECT load_gen FROM main_sync WHERE k = 1)) IS l.blob))`;
 }
@@ -949,7 +963,14 @@ export async function prLedgerRead(db: D1Like, paths: string[], receivedAt: stri
   return out;
 }
 
-const isoOk = (x: unknown): x is string => typeof x === "string" && x.length <= 40 && /^\d{4}-\d\d-\d\dT/.test(x) && Number.isFinite(Date.parse(x));
+// (contract 10: ISO 8601 UTC with milliseconds, as toISOString writes it; strict: the parsed time must give back the very
+// same string, so a rolled-over date or time, 2026-02-30 or T24:00, that Date.parse moves to another day is refused, as is
+// any other spelling; review P2)
+const isoOk = (x: unknown): x is string => {
+  if (typeof x !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(x)) return false;
+  const t = Date.parse(x);
+  return Number.isFinite(t) && new Date(t).toISOString() === x;
+};
 const iso = (x: string) => new Date(Date.parse(x)).toISOString();
 const intOk = (x: unknown, min: number): x is number => typeof x === "number" && Number.isSafeInteger(x) && x >= min;
 export type PrLedgerRow = { path: string; filingAt: string | null; pr: number | null; merged: boolean; blob: string | null };
@@ -1080,6 +1101,8 @@ export async function prLedgerPut(db: D1Like, put: PrLedgerPutBody, now: Date, m
        AND (pr_ledger_c9_head.next_part = ?3 OR (?6 = 1 AND pr_ledger_c9_head.next_part = ?4))
        AND pr_ledger_c9_head.gen_seed = ?5 AND pr_ledger_c9_head.gen_parts = ?4 AND pr_ledger_c9_head.gen_base IS ?9`);
   const mine = "EXISTS (SELECT 1 FROM pr_ledger_c9_head WHERE k = 1 AND op = ?1)";
+  // (a ledger row of another generation than ?2, the seed's: two ranges of pr_ledger_c9_rows_gen, never a scan)
+  const OLD_GEN = "(gen < ?2 OR gen > ?2)";
   // the head moves; a final chunk only marks its generation publishing (next_part = parts): done_gen, seeded and
   // through_at move with the last copy below (a single-part seed's part 0 is its final chunk too)
   const stmts: D1Stmt[] = [db.prepare(
@@ -1110,10 +1133,13 @@ export async function prLedgerPut(db: D1Like, put: PrLedgerPutBody, now: Date, m
           gen = excluded.gen, updated_at = excluded.updated_at`,
       ).bind(op, c.gen, nowIso),
       db.prepare(`DELETE FROM pr_ledger_c9_stage WHERE gen = ?2 AND ${piece} AND ${mine}`).bind(op, c.gen),
-      // (contract 10: a seed replaces the ledger. In the batch that completes it, before seeded is set and under the
-      // head's completion guard below: every row this seed's generation did not copy (gen != its gen) goes; a delta
-      // deletes nothing)
-      db.prepare(`DELETE FROM pr_ledger_c9_rows WHERE ?5 = 1 AND gen != ?2 AND EXISTS (SELECT 1 FROM pr_ledger_c9_head
+      // (contract 10: a seed replaces the ledger. Once every staged row is copied, before seeded is set and under the
+      // head's completion guard: every row this seed's generation did not copy (another gen) goes, PR_LEDGER_MAX_ROWS a
+      // batch, found by pr_ledger_c9_rows_gen (review P2: one unbounded DELETE, a scan of the whole ledger), and the
+      // completion below waits until none is left; a delta deletes nothing)
+      db.prepare(`DELETE FROM pr_ledger_c9_rows WHERE ?5 = 1
+          AND path IN (SELECT path FROM pr_ledger_c9_rows WHERE ?5 = 1 AND ${OLD_GEN} LIMIT ${PR_LEDGER_MAX_ROWS})
+          AND EXISTS (SELECT 1 FROM pr_ledger_c9_head
           WHERE k = 1 AND op = ?1 AND gen = ?2 AND next_part = ?4 AND gen_seed = 1 AND epoch = ?6)
           AND NOT EXISTS (SELECT 1 FROM pr_ledger_c9_stage WHERE gen = ?2)`,
       ).bind(op, c.gen, null, c.parts, c.seed ? 1 : 0, c.epoch),
@@ -1122,7 +1148,8 @@ export async function prLedgerPut(db: D1Like, put: PrLedgerPutBody, now: Date, m
           -- (a seed's final: its own claim, even when older; a delta's final: the later of the two)
           through_at = CASE WHEN ?5 = 1 THEN ?7 WHEN through_at IS NULL OR julianday(?7) > julianday(through_at) THEN ?7 ELSE through_at END,
           updated_at = ?8
-        WHERE k = 1 AND op = ?1 AND gen = ?2 AND next_part = ?4 AND NOT EXISTS (SELECT 1 FROM pr_ledger_c9_stage WHERE gen = ?2)`,
+        WHERE k = 1 AND op = ?1 AND gen = ?2 AND next_part = ?4 AND NOT EXISTS (SELECT 1 FROM pr_ledger_c9_stage WHERE gen = ?2)
+          AND (?5 = 0 OR NOT EXISTS (SELECT 1 FROM pr_ledger_c9_rows WHERE ${OLD_GEN}))`,
       ).bind(op, c.gen, null, c.parts, c.seed ? 1 : 0, null, put.throughAt, nowIso),
     ];
   };
@@ -1132,10 +1159,10 @@ export async function prLedgerPut(db: D1Like, put: PrLedgerPutBody, now: Date, m
   // (the state moved between the read and the batch: nothing was written; answered from the state it lost to)
   if (changed(res[0]) === 0) return { error: ledgerConflict(c, await db.prepare(HEAD_SQL).first<LedgerHead>()) ?? "out_of_order" };
   if (c.final) {
-    // (the rest of the copy, one batch a piece, while this request still owns the head and a piece moved rows)
-    // (publish(): [copy, unstage, the seed's replace, complete])
+    // (the rest of the copy, then of a seed's replace, one batch a piece, while this request still owns the head and a
+    // piece moved or deleted rows) (publish(): [copy, unstage, the seed's replace, complete])
     let last = res.slice(-4);
-    while (changed(last[3]) === 0 && changed(last[1]) > 0) last = (await db.batch(publish())) as typeof res;
+    while (changed(last[3]) === 0 && (changed(last[1]) > 0 || changed(last[2]) > 0)) last = (await db.batch(publish())) as typeof res;
   }
   return answer(changed(res[stageAt]));
 }
