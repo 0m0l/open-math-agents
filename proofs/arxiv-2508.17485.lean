@@ -5,7 +5,7 @@ namespace OMA.P_arxiv_2508_17485
 open Polynomial RatFunc
 
 lemma poly_key (A B D : ℂ[X]) (hA : A ≠ 0) (hB : B ≠ 0) (hD : D ≠ 0)
-    (h : A ^ 3 + B ^ 3 = D ^ 3) : ∃ z : ℂ, A = C z * D := by
+    (h : A ^ 3 + B ^ 3 = D ^ 3) : ∃ z : ℂ, A = Polynomial.C z * D := by
   obtain ⟨d, a', b', c', ⟨ea, eb, ec⟩, ua, ub, uc⟩ :=
     fermatLastTheoremWith'_polynomial (k := ℂ) (n := 3) (by norm_num) (by norm_num)
       A B D hA hB hD h
@@ -15,8 +15,8 @@ lemma poly_key (A B D : ℂ[X]) (hA : A ≠ 0) (hB : B ≠ 0) (hD : D ≠ 0)
   rw [ea, ec, ← mul_assoc, ← C_mul, div_mul_cancel₀ _ hγ.ne_zero]
 
 lemma algebraMap_const (z : ℂ) :
-    algebraMap ℂ (RatFunc ℂ) z = algebraMap ℂ[X] (RatFunc ℂ) (C z) := by
-  rw [IsScalarTower.algebraMap_apply ℂ ℂ[X] (RatFunc ℂ) z, algebraMap_apply]
+    algebraMap ℂ (RatFunc ℂ) z = algebraMap ℂ[X] (RatFunc ℂ) (Polynomial.C z) := by
+  rw [IsScalarTower.algebraMap_apply ℂ ℂ[X] (RatFunc ℂ) z, Polynomial.algebraMap_apply]
   simp
 
 lemma num_eq (x : RatFunc ℂ) :
@@ -29,10 +29,7 @@ lemma rat_key (x y u : RatFunc ℂ) (hx : x ≠ 0) (hy : y ≠ 0) (hu : u ≠ 0)
   set φ := algebraMap ℂ[X] (RatFunc ℂ) with hφ
   set P := φ x.denom * φ y.denom * φ u.denom with hP
   have hP0 : P ≠ 0 := by
-    simp only [hP, hφ, ne_eq, mul_eq_zero, not_or]
-    exact ⟨⟨algebraMap_ne_zero (denom_ne_zero x),
-      algebraMap_ne_zero (denom_ne_zero y)⟩,
-      algebraMap_ne_zero (denom_ne_zero u)⟩
+    simp [hP, hφ, RatFunc.algebraMap_ne_zero, RatFunc.denom_ne_zero]
   have ex := num_eq x
   have ey := num_eq y
   have eu := num_eq u
@@ -54,7 +51,7 @@ lemma rat_key (x y u : RatFunc ℂ) (hx : x ≠ 0) (hy : y ≠ 0) (hu : u ≠ 0)
     linear_combination P ^ 3 * h
   obtain ⟨z, hz⟩ := poly_key A B D hA0 hB0 hD0 heq
   refine ⟨z, ?_⟩
-  have h1 : φ A = φ (C z * D) := by rw [hz]
+  have h1 : φ A = φ (Polynomial.C z * D) := by rw [hz]
   rw [hA, map_mul, hD, ← algebraMap_const, ← mul_assoc] at h1
   apply mul_right_cancel₀ hP0
   simp only [hP] at h1 ⊢
@@ -77,7 +74,7 @@ theorem fermat_cubic_main : ∀ x : RatFunc ℂ,
       have hc0 : c ≠ 0 := by
         rintro rfl; norm_num at hc
       have hcu : algebraMap ℂ (RatFunc ℂ) c ≠ 0 := by
-        rw [ne_eq, map_eq_zero]; exact hc0
+        simp [hc0]
       have h2 : x ^ 3 + 1 ^ 3 = (algebraMap ℂ (RatFunc ℂ) c) ^ 3 := by
         rw [← map_pow, hc, map_ofNat]
         rw [hy] at hxy
@@ -92,5 +89,3 @@ end OMA.P_arxiv_2508_17485
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2508_17485.main :=
   OMA.P_arxiv_2508_17485.fermat_cubic_main
-
--- check trigger
