@@ -8,12 +8,12 @@ Distinct vertical three-point lines are pairwise disjoint on `W` and each contai
 three points of `W`, so `3 * |Av| ≤ |W|`, leaving at least `(η / 2) * |W|^2` non-vertical lines.
 -/
 
-namespace Erdos101R1H1R1H1R3H2R1H1
-
 open Nat
 open Finset
 open EuclideanGeometry
 open scoped Classical
+
+namespace Erdos101R1H1R1H1R3H2R1H1
 
 private lemma vertical_line_eq {p q : ℝ²} (hpq : p ≠ q) (h0 : p 0 = q 0) :
     (line[ℝ, p, q] : Set ℝ²) = {u : ℝ² | u 0 = p 0} := by
