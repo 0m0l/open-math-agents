@@ -1231,7 +1231,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
 
   // --- the queue (phase 2) -------------------------------------------------------------------------------------------
-  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; acceptedHolds?: boolean; laneSkip?: "live" | "shadow"; strictN?: boolean; openPrs?: ReadonlySet<number>; onReplay?: () => void; onUnserved?: (files: number) => void } = {}): Promise<QueueFile[]> {
+  async claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; acceptedHolds?: boolean; laneSkip?: "live" | "shadow"; strictN?: boolean; newPaths?: boolean; openPrs?: ReadonlySet<number>; onReplay?: () => void; onUnserved?: (files: number) => void } = {}): Promise<QueueFile[]> {
     await this.init();
     const nowIso = now.toISOString(), until = new Date(now.getTime() + leaseSeconds * 1000).toISOString();
     // (with every claim that has held each file, this one included: tools/site_batch.sh "landed earlier")
@@ -1300,7 +1300,18 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     // (laneSkip: the accept lane's claim: a submission with a receipt the lane is done with, sub_lane_skip2, is left out)
     // (marks are per mode: a live claim leaves out live marks only, so a shadow sample's never carry into live)
     const skipped = (sub: string) => opts.laneSkip ? ` AND NOT EXISTS (SELECT 1 FROM sub_lane_skip2 ls JOIN sub_queue qs ON qs.seq = ls.seq WHERE qs.submission = ${sub} AND qs.state IN ('queued', 'claimed')${opts.laneSkip === "live" ? " AND ls.mode = 'live'" : ""})` : "";
-    const noLocal = (sub: string) => (opts.noLocal ? ` AND NOT ${marked(sub)}` : opts.needsLocalOnly ? ` AND ${marked(sub)}` : "") + skipped(sub);
+    // (newPaths, the accept lane's opt-in: only submissions none of whose outstanding files (queued or claimed) has its
+    // path on main, in the site's index (main_files at main_sync.load_gen, by primary key), and only while an index is
+    // published (main_sync.commit_sha set: none during a full load or after an invalidation, when the lane could admit
+    // nothing, lib/acceptadmit.ts index_unknown). Such a file can never be credited at acceptance (path_on_main:
+    // already_on_main, or a replacement, headers_unverifiable), so the lane never claims it only to give it back. Whole
+    // submissions, as every claim: a statement never leaves without the proofs filed with it, nor a proof without its
+    // statement; a submission with a file on main is left to the GitHub lanes (or, once the already-on-main purge has
+    // ended its identical files, claimable here). Absent: nothing added, the same SQL as without it)
+    const newOnly = (sub: string) => opts.newPaths ? ` AND EXISTS (SELECT 1 FROM main_sync npm WHERE npm.k = 1 AND npm.commit_sha != '')
+            AND NOT EXISTS (SELECT 1 FROM sub_queue qp JOIN sub_receipts rp ON rp.seq = qp.seq JOIN main_files mp ON mp.path = rp.path
+              WHERE qp.submission = ${sub} AND qp.state IN ('queued', 'claimed') AND ${onMain("mp")})` : "";
+    const noLocal = (sub: string) => (opts.noLocal ? ` AND NOT ${marked(sub)}` : opts.needsLocalOnly ? ` AND ${marked(sub)}` : "") + skipped(sub) + newOnly(sub);
     const subReady = (sub: string, h: boolean, at: number) => `NOT EXISTS (SELECT 1 FROM sub_queue qa JOIN sub_receipts ra ON ra.seq = qa.seq WHERE qa.submission = ${sub} AND (
             (qa.state = 'queued' AND qa.retry_at > ?1) OR (qa.state = 'claimed' AND qa.claim_until >= ?1)
             OR (qa.state IN ('queued', 'claimed') AND EXISTS (SELECT 1 FROM sub_receipts r2 JOIN sub_queue q2 ON q2.seq = r2.seq

@@ -75,7 +75,10 @@ Config, environment only (no secret in the environment: both keys are read from 
   auto: reported in live), ACCEPT_LANE_SHADOW_FILES (10, 1..20), ACCEPT_LANE_SHADOW_INTERVAL (600, 60..86400),
   ACCEPT_LANE_MAX_CHECKS (3, 1..10), ACCEPT_LANE_SHADOW_MAX_CHECKS (1, 1..3), ACCEPT_LANE_STATE_DIR,
   ACCEPT_LANE_ACCEPT_CHUNK_BYTES (262144, 4096..450000), ACCEPT_LANE_STOP_BUDGET (90, 10..600),
-  ACCEPT_LANE_STATUS_FILE (optional: a JSON status line, counts and hz1 busy %, rewritten each cycle), ACCEPT_LANE_ONCE.
+  ACCEPT_LANE_STATUS_FILE (optional: a JSON status line, counts and hz1 busy %, rewritten each cycle), ACCEPT_LANE_ONCE,
+  ACCEPT_LANE_NEW_PATHS ("1": every claim asks newPaths, so the site leaves out the submissions with a file whose path is
+  already on main, which can never be credited at acceptance (path_on_main); "" or "0", the default: off, the claim as
+  before; a site that does not echo it ignored it: logged, the claim goes on).
   Tests only: ACCEPT_LANE_ALLOW_HTTP=1 (http and loopback URLs), ACCEPT_LANE_ALLOW_TEST_KEYS=1, ACCEPT_LANE_ED25519=ref
   (the built-in verifier even with `cryptography` installed).
 Every 429 from the site is logged on its own line, "site 429 rate_limited #<count> ...", and counted (site_429 in
@@ -669,8 +672,10 @@ def run_claim(cfg, site: Site, slot: int, stats: dict) -> str:
             n = min(n, cfg.shadow_files)
         # (the site's claim-time form c<14 digits>, so holdBlocked applies; "hzl" + hex: never a GitHub lane's id)
         claim = "c" + time.strftime("%Y%m%d%H%M%S", time.gmtime()) + "hzl" + secrets.token_hex(4)
-        st, ans = site.post({"action": "claim", "claim": claim, "n": n})
+        st, ans = site.post({"action": "claim", "claim": claim, "n": n, **({"newPaths": True} if cfg.new_paths else {})})
     files = (ans or {}).get("files") if isinstance(ans, dict) else None
+    if cfg.new_paths and st == 200 and isinstance(ans, dict) and ans.get("newPaths") is not True:
+        log(f"slot {slot}: claim {claim}: the site did not apply newPaths (an older site): files on main may be in it")
     if st != 200 or not isinstance(files, list):
         log(f"slot {slot}: claim {claim}: HTTP {st}: nothing claimed")
         return "error"
@@ -1061,6 +1066,10 @@ def config() -> "Cfg | None":
     c.sync_backoff_max = num("ACCEPT_LANE_SYNC_BACKOFF_MAX", 900, 1, 21600)
     c.status_file = e.get("ACCEPT_LANE_STATUS_FILE", "").strip()
     c.once = e.get("ACCEPT_LANE_ONCE") == "1"
+    np = e.get("ACCEPT_LANE_NEW_PATHS", "").strip()
+    if np not in ("", "0", "1"):
+        errs.append("ACCEPT_LANE_NEW_PATHS: 1 (new paths only) or 0")
+    c.new_paths = np == "1"
     if errs:
         for x in errs:
             log("config: " + x)
@@ -1084,7 +1093,7 @@ def main() -> int:
     site = Site(cfg.site, cfg.site_key, stats)
     log(f"on: live {cfg.inflight} claim(s) of at most {cfg.max_files} files; shadow {cfg.shadow_files} files every "
         f"{cfg.shadow_interval} s; {len(cfg.keys)} pinned receipt key(s); rejections {cfg.reject}; checks state "
-        + ("kept" if cfg.checks.path else "in memory"))
+        + ("kept" if cfg.checks.path else "in memory") + ("; new paths only (newPaths)" if cfg.new_paths else ""))
     threads = [threading.Thread(target=slot_loop, args=(cfg, site, k + 1, stats), daemon=True) for k in range(cfg.inflight)]
     for t in threads:
         t.start()
