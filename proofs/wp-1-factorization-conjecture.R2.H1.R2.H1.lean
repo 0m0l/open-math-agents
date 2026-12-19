@@ -1,6 +1,10 @@
 import OMAReductions.R_wp_1_factorization_conjecture_R2_H1_R2
 import Mathlib
 /-
+Proof of step `wp-1-factorization-conjecture.R2.H1.R2.H1`: Cao–Chen's bound with error `1/k` for
+`Δ`-critical graphs with `Δ ≥ 10240 k^4` (average degree at least `(1 - 1/k)Δ`, few low-degree
+vertices). Vizing's theorem, vendored below, is used along the way.
+
 Vizing's theorem (upper bound), vendored into the h25 clean-room project.
 
 Attribution. This file is copied from Apache-2.0 licensed code by Juan Pablo Traverso Gianini
