@@ -100,7 +100,7 @@ echo "always 128" > "$T/fail"; printf '%s\n' "$M429" > "$T/msg"; run WS_FETCH_BU
 run WS_FETCH_BUDGET=10; [[ $(gh) == "ok=1 stale=1" && $(fetches) == 1 && -z $(sleeps) ]] || fail "3c: $(fetches) fetches ($(cat "$T/out"))"
 # 4. not intact: no output (the next step clones afresh), no fetch, ws-cache=damaged
 echo "0 0" > "$T/fail"
-PREP='printf "3333333333333333333333333333333333333333\n" > "$T/ws/.git/refs/remotes/origin/main"; rm -f "$T/ws/.git/packed-refs"' run
+PREP='mkdir -p "$T/ws/.git/refs/remotes/origin"; printf "3333333333333333333333333333333333333333\n" > "$T/ws/.git/refs/remotes/origin/main"; rm -f "$T/ws/.git/packed-refs"' run
 [[ ! -s $T/gh && $(fetches) == 0 ]] && grep -q 'is damaged (refs/remotes/origin/main is not a commit): cloned again' "$T/out" && case_is damaged || fail "4a: $(fetches) fetches ($(cat "$T/out"))"
 # (the tip a commit whose tree is missing; one whose parent is missing)
 PREP='c=$(printf "tree %s\nauthor t <t@t> 1 +0000\ncommitter t <t@t> 1 +0000\n\nbroken\n" 1111111111111111111111111111111111111111 |
