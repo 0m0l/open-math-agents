@@ -49,6 +49,7 @@ from pathlib import Path
 import random
 import re
 import select
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -75,6 +76,16 @@ STEP = re.compile(r'(.+\.R[0-9]+)\.H[0-9]+')
 class Refusal(ValueError):
     """This module's own refusals. Their messages are fixed text (never store, Git, psql or input data), so the CLI
     prints them; any other error is still named by its type only."""
+
+
+# `restore` exits with this on a Refusal (final: the store and the saved files really disagree, or a configuration or
+# usage error no retry can fix: no store URL in a dedicated-store run, a malformed URL or CA file, a bad command), and 1
+# on any other error (a store, network or file failure: tools/merger_loop.sh restore_durable_writer retries those).
+REFUSED_EXIT = 3
+# The conclusions of a queue row the merger never dispatches (tools/merger_pick.sh rank_merger_queue: no conclusion yet
+# is watched, skipped and action_required are dropped; the run reads never list a cancelled run). A dispatcher's form
+# of a stored review with one of these is not a form of the review the merger would run (round 4, see same_review).
+UNDISPATCHED = frozenset({'', 'skipped', 'action_required', 'cancelled'})
 
 
 def git(repo, *args):
@@ -132,9 +143,9 @@ def checked_request(work, row_file, pr, head, path, mode, lint_file):
     evidence = json.loads((work / 'artifact/verdict.json').read_text(encoding='utf-8'))
     lint = json.loads(lint_file.read_text(encoding='utf-8'))
     if (evidence.get('verdict') != 'accepted' or lint.get('ok') is not True
-            or lint.get('file') != path or int((work / 'artifact/pr.txt').read_text()) != int(pr)):
+            or lint.get('file') != path or int((work / 'artifact/pr.txt').read_text(encoding='utf-8')) != int(pr)):
         raise Refusal('acceptance or trusted lint evidence is missing')
-    checked_base = (work / 'writer-lint-base').read_text().strip()
+    checked_base = (work / 'writer-lint-base').read_text(encoding='utf-8').strip()
     lint_inputs = ('data', 'statements', 'reductions', 'content/proposals')
     if (not OID.fullmatch(checked_base)
             or git(repo, 'diff', '--cached', '--name-only', checked_base, '--', *lint_inputs)
@@ -162,13 +173,19 @@ def checked_request(work, row_file, pr, head, path, mode, lint_file):
 
 
 def database_environment():
-    env = dict(os.environ, PGCONNECT_TIMEOUT='3')
+    # (PGCLIENTENCODING: the replies are decoded as UTF-8, whatever the server's or the locale's encoding)
+    env = dict(os.environ, PGCONNECT_TIMEOUT='3', PGCLIENTENCODING='UTF8')
     url = env.pop('OMA_WRITER_PG_URL', '')
     ca_file = env.pop('OMA_WRITER_PG_CA_FILE', '')
     if not url:
         return env  # Local isolated test fixture.
-    parts = urlsplit(url)
-    parameters = parse_qsl(parts.query, strict_parsing=True, keep_blank_values=True)
+    try:
+        parts = urlsplit(url)
+        parameters = parse_qsl(parts.query, strict_parsing=True, keep_blank_values=True)
+        port = parts.port  # (a port that is not a number in range raises here)
+    except ValueError:
+        # (round 3: a URL that does not parse is a configuration error, as final as an invalid one; never its text)
+        raise Refusal('invalid dedicated writer database URL') from None
     options = dict(parameters)
     if (parts.scheme not in ('postgresql', 'postgres') or not parts.hostname or not parts.username
             or not parts.password or not parts.path.startswith('/') or not parts.path[1:]
@@ -178,17 +195,39 @@ def database_environment():
     # libpq accepts native connection fields through the child's environment.
     # Keep credentials out of argv and require a verified TLS endpoint.
     for key in list(env):
-        if key.startswith('PG') and key != 'PGCONNECT_TIMEOUT':
+        if key.startswith('PG') and key not in ('PGCONNECT_TIMEOUT', 'PGCLIENTENCODING'):
             del env[key]
     database = unquote(parts.path[1:])
     if not re.fullmatch(r'[A-Za-z0-9_.-]+', database):
         raise Refusal('invalid dedicated writer database name')
     if ca_file and (not Path(ca_file).is_absolute() or not Path(ca_file).is_file()):
         raise Refusal('invalid dedicated writer CA file')
-    env.update(PGHOST=parts.hostname, PGPORT=str(parts.port or 5432), PGDATABASE=database,
+    env.update(PGHOST=parts.hostname, PGPORT=str(port or 5432), PGDATABASE=database,
                PGUSER=unquote(parts.username), PGPASSWORD=unquote(parts.password), PGSSLMODE='verify-full',
                PGSSLROOTCERT=ca_file or '/etc/ssl/certs/ca-certificates.crt')
     return env
+
+
+def restore_configuration():
+    """The start's restore checks what no retry can change before it reads the store (round 3: such a failure was
+    retried for the whole window, as a store failure). A dedicated-store run (tools/merger_loop.sh exports
+    OMA_DEDICATED_WRITER_STORE=1) without its store URL, a URL that does not parse or is not allowed, and a CA file that
+    OpenSSL cannot load as trust anchors are Refusals (exit 3, final). An unreadable CA file (OSError) stays a transient
+    error. Outside a dedicated-store run no URL is the local test fixture, as before.
+    Round 4 (Codex): the CA file is parsed by OpenSSL itself (ssl.SSLContext.load_verify_locations, the call libpq's
+    sslrootcert makes), not matched by a pattern: the pattern refused a valid certificate whose base64 lines end in
+    spaces and passed a truncated DER or a SEQUENCE that is no X.509 certificate. The file is read first, so a read
+    error (OSError: transient) is told apart from a parse error (ssl.SSLError: final). Only the error type is shown."""
+    if os.environ.get('OMA_DEDICATED_WRITER_STORE') == '1' and not os.environ.get('OMA_WRITER_PG_URL'):
+        raise Refusal('no dedicated writer database configured')
+    database_environment()  # (its Refusals: the URL)
+    ca_file = os.environ.get('OMA_WRITER_PG_CA_FILE', '')
+    if os.environ.get('OMA_WRITER_PG_URL') and ca_file:
+        Path(ca_file).read_bytes()  # (an OSError here, unreadable: transient, retried)
+        try:
+            ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).load_verify_locations(cafile=ca_file)
+        except ssl.SSLError:  # (before OSError, its base class: no certificate, or one OpenSSL cannot parse)
+            raise Refusal('invalid dedicated writer CA file') from None
 
 
 class Session:
@@ -268,7 +307,7 @@ def store(query, timeout=8):
                 raise
     result = subprocess.run(['psql', '-XAtq', '-v', 'ON_ERROR_STOP=1'],
                             input=query + '\n', env=database_environment(),
-                            capture_output=True, text=True, timeout=timeout)
+                            capture_output=True, text=True, encoding='utf-8', timeout=timeout)
     if result.returncode:
         raise RuntimeError('durable acknowledgement could not be confirmed')
     return result.stdout.strip()
@@ -713,36 +752,56 @@ def run_key(row):
     return f'{run}.{attempt}'
 
 
-def same_review(text, queue_row):
+def same_review(text, queue_row, dispatched=False):
     """Whether a saved review-rows/<run>.<attempt> file is another queue row of the very review the store holds: one
     line of 7 or 8 tab fields with the store row's run id, head and attempt. The live dispatcher rewrites that file each
     time it admits the run again (tools/merger_order.sh save_merger_turn) with the queue's current text for it, whose
     other fields can differ from the text stored at the offer: a [batch] row re-emitted by tools/batch_verdicts.sh from
     a newer cumulative artifact (url, updated, conclusion), a check-proof row read again from the API (updated), the
-    queue ranking's 8th (mode) field (tools/merger_pick.sh)."""
+    queue ranking's 8th (mode) field (tools/merger_pick.sh).
+    dispatched (round 4, Codex and Neon): the form is taken as it is, in place of the stored text (the publisher's live
+    return_to_review keeps it, verify_teardown takes it as the review's claim), so it must also be a form the merger
+    would dispatch as this review: the same lane (a [batch] row, mode "batch", on both sides or on neither) and a
+    conclusion the merger dispatches (not UNDISPATCHED). A restart in place (resume) replaces the file by the stored
+    row, so it does not ask this."""
     line = text.removesuffix('\n')
     fields, stored = line.split('\t'), queue_row.split('\t')
-    return (text.endswith('\n') and '\n' not in line and '\r' not in line and len(fields) in (7, 8)
-            and (fields[0], fields[1], fields[2]) == (stored[0], stored[1], stored[2]))
+    if not (text.endswith('\n') and '\n' not in line and '\r' not in line and len(fields) in (7, 8)
+            and (fields[0], fields[1], fields[2]) == (stored[0], stored[1], stored[2])):
+        return False
+    if dispatched:
+        batch = lambda row: len(row) == 8 and row[7] == 'batch'
+        return batch(fields) == batch(stored) and fields[5] not in UNDISPATCHED
+    return True
 
 
-def restore_request(root, row, resume=False):
+def restore_request(root, row, resume=False, live=False):
     """Write a stored review back to the ordinary journal (review-rows/<key> and its file turn). A cold start finds no
     live row file. A restart in place (resume: MERGER_RESUME, the same runner after an exec) finds the files the
     previous version left, so a file there that is another form of the same review (same_review) is the dispatcher's
     later text, not a conflict: it is replaced by the stored row, so the warm journal is the one a cold start would
-    rebuild. Any other difference is still refused."""
+    rebuild. Any other difference is still refused.
+    live: the publisher's return_to_review, while the merger runs. The dispatcher can rewrite this very file at any
+    moment (tools/merger_order.sh save_merger_turn: no lock the publisher takes), so a same-review file is accepted as
+    it is and only logged: replacing it could undo a newer admission's write, and the store row, which stays, is the
+    authority (a later start restores from it). Any other difference is still refused, and so (round 4) is a same-review
+    file the merger would not dispatch as this review: another lane, or a conclusion it never dispatches."""
     key = run_key(row)
     turn = root / 'writer-turns' / key
     original = root / 'review-rows' / key
     if original.exists():
-        text = original.read_text()
+        text = original.read_text(encoding='utf-8')
         if text != row['queue_row'] + '\n':
-            if not (resume and same_review(text, row['queue_row'])):
+            if not (live and same_review(text, row['queue_row'], dispatched=True)
+                    or resume and not live and same_review(text, row['queue_row'])):
                 raise Refusal('durable request and saved queue row disagree')
-            print(f'writer admission: review row {key} restored from the store over a later queue form of it',
-                  file=sys.stderr)
-            write(original, row['queue_row'] + '\n')
+            if live:
+                print(f'writer admission: review row {key} kept: the dispatcher holds a later queue form of it',
+                      file=sys.stderr)
+            else:
+                print(f'writer admission: review row {key} restored from the store over a later queue form of it',
+                      file=sys.stderr)
+                write(original, row['queue_row'] + '\n')
     else:
         write(original, row['queue_row'] + '\n')
     turn.parent.mkdir(exist_ok=True)
@@ -757,10 +816,10 @@ def restore_completed(root):
         # the authority if the runner dies before saving its next checkpoint.
         if not exact.exists():
             now = int(time.time())
-            with (root / 'writer-decisions.log').open('a') as log:
+            with (root / 'writer-decisions.log').open('a', encoding='utf-8') as log:
                 log.write(f"{now} {row['pr']} {row['head']} {row['merge']}\n")
             exact.touch()
-            with (root / 'verdicts.log').open('a') as log:
+            with (root / 'verdicts.log').open('a', encoding='utf-8') as log:
                 log.write(f"{now} {row['pr']}\n")
         (root / 'done' / key).touch()
         (root / 'review-rows' / key).unlink(missing_ok=True)
@@ -796,9 +855,9 @@ def verify_teardown(checkpoint):
     """)
     if ready != 't':
         return 'admission, publication, pending reviews, or credits have not settled'
-    done = set((checkpoint / 'done.list').read_text().splitlines())
-    queue = set((checkpoint / 'queue.tsv').read_text().splitlines())
-    turns = set((checkpoint / 'writer-turns.tsv').read_text().splitlines())
+    done = set((checkpoint / 'done.list').read_text(encoding='utf-8').splitlines())
+    queue = set((checkpoint / 'queue.tsv').read_text(encoding='utf-8').splitlines())
+    turns = set((checkpoint / 'writer-turns.tsv').read_text(encoding='utf-8').splitlines())
     for row in saved_requests('completed'):
         if f"pr.{row['pr']}.{row['head']}" not in done:
             return f"checkpoint is missing the publication receipt for PR #{row['pr']}"
@@ -806,7 +865,12 @@ def verify_teardown(checkpoint):
         if f"pr.{row['pr']}.{row['head']}" in done:
             continue
         key = run_key(row)
-        if key in done or row['queue_row'] not in queue or f"{key}\t{row['pr']}\t{row['path']}" not in turns:
+        # (round 3: the checkpoint's queue can hold the dispatcher's later form of the stored row, the same review
+        # (same_review: run id, head and attempt); restore_request keeps that form live, so it is the review's claim)
+        # (round 4: and one the merger would dispatch as this review: same lane, a dispatched conclusion)
+        queued = row['queue_row'] in queue or any(same_review(line + '\n', row['queue_row'], dispatched=True)
+                                                  for line in queue)
+        if key in done or not queued or f"{key}\t{row['pr']}\t{row['path']}" not in turns:
             return f"checkpoint is missing the retry or filing-order claim for PR #{row['pr']}"
     return None
 
@@ -829,9 +893,13 @@ def main(args):
         print(review_state(int(pr), head, *path))
         return
     if action in ('snapshot', 'restore'):
+        if not arguments:
+            raise Refusal('invalid admission command')
         root, *flags = arguments
         if flags not in ([], ['--resume']) or flags and action != 'restore':
             raise Refusal('invalid admission command')
+        if action == 'restore':
+            restore_configuration()
         snapshot(Path(root), restore=action == 'restore', resume=bool(flags))
         return
     if action == 'offer-lane':
@@ -932,4 +1000,4 @@ if __name__ == '__main__':
             print(f'writer admission deferred (ValueError): {error}', file=sys.stderr)
         else:
             print(f'writer admission deferred ({type(error).__name__})', file=sys.stderr)
-        sys.exit(1)
+        sys.exit(REFUSED_EXIT if isinstance(error, Refusal) and sys.argv[1:2] == ['restore'] else 1)
