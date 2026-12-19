@@ -15,7 +15,8 @@ const STUBS = {
     export const settledEntry = () => null;`,
   "@/lib/db": `export const getContributions = async () => globalThis.__contribRead ?? [];
     export const getContributionsOrNull = async () => globalThis.__contribRead;
-    export const getSolved = async () => globalThis.__solved ?? [];`,
+    export const getSolved = async () => globalThis.__solved ?? [];
+    export const recordByMergeMode = () => globalThis.__byMerge ?? 0;`,
   "@/lib/outcome": `export const outcomeOf = () => globalThis.__outcome ?? "step";
     export const reviewOf = () => null;`,
   "@/lib/params": "export const ID_RE = /^[A-Za-z0-9._'-]{1,300}$/;",
@@ -115,4 +116,27 @@ test("an unreachable database still throws, and a person who is not credited get
   assert.equal(await certificateFor(ID, "someoneelse"), null);
   set([], []);
   assert.equal(await certificateFor(ID, "zebramaster"), null);
+});
+
+test("solver of record by merge time (OMA_RECORD_BY_MERGE): rows that do not name the solver of record are another record's", async () => {
+  // EXAMPLE handles: the solved list names "first" (earlier merge), the database's contribution rows name "later" only
+  const later = { handle: "later", share: 1, roles: [{ role: "proof", item: ID, pr: "https://github.com/lefttosolve2/open-math-agents/pull/20#proofs/x.lean", agent: null, model: null }] };
+  const first = sol({ handle: "first", pr_url: "https://github.com/lefttosolve2/open-math-agents/pull/10" });
+  try {
+    globalThis.__byMerge = 0;
+    set([later], [first]);
+    assert.equal(await certificateFor(ID, "first"), null, "switch off: unchanged, the database's rows decide");
+    globalThis.__byMerge = 2;
+    const got = await certificateFor(ID, "first");
+    assert.ok(got);
+    assert.equal(got.signed.certificate.holder.sharePercent, 100);
+    assert.equal(got.signed.certificate.holder.roles[0].pr, "https://github.com/lefttosolve2/open-math-agents/pull/10");
+    assert.equal(await certificateFor(ID, "later"), null, "the certificate follows the solver of record");
+    // rows that DO name the solver of record still win, switch on or off
+    const row = { handle: "first", share: 0.5, roles: [{ role: "proof", item: ID, pr: "https://github.com/lefttosolve2/open-math-agents/pull/10", agent: null, model: null }] };
+    set([row], [first]);
+    assert.equal((await certificateFor(ID, "first")).signed.certificate.holder.sharePercent, 50);
+  } finally {
+    globalThis.__byMerge = 0;
+  }
 });

@@ -2,7 +2,7 @@ import "server-only";
 import keyInfo from "@/public/certificate-key.json";
 import { getProblem, KIND_LABEL, settledEntry } from "@/lib/catalog";
 import { CERTIFICATE_TYPE, isCertificateV1, type CertificateReview } from "@/lib/certificate-format";
-import { getContributions, getContributionsOrNull, getSolved, type Contribution, type Solved } from "@/lib/db";
+import { getContributions, getContributionsOrNull, getSolved, recordByMergeMode, type Contribution, type Solved } from "@/lib/db";
 import { outcomeOf, reviewOf, type Outcome } from "@/lib/outcome";
 import { ID_RE } from "@/lib/params";
 import { SITE } from "@/lib/site";
@@ -103,6 +103,10 @@ export async function certificateFor(problemId: string, handle: string) {
   const credited = sol && [sol.handle, ...(sol.contributors ?? [])].some((h) => h.toLowerCase() === handle.toLowerCase());
   if (contribRead === null && sol && credited) throw new CertificateUnavailable(sol);
   let contrib = contribRead?.length ? contribRead : null;
+  // With the solver of record named by merge time (OMA_RECORD_BY_MERGE, lib/ledgercore.ts recordsByMerge) the solved
+  // list can name an earlier merged proof than the database's record: the database's contribution rows, which do not
+  // name that solver at all, are then another record's, and the direct proof below is the certificate's.
+  if (contrib && sol && recordByMergeMode() && !contrib.some((c) => c.handle.toLowerCase() === sol.handle.toLowerCase())) contrib = null;
   // The database answered but has no contribution row, while the solved list (database completed with the credit
   // ledger) credits this person as the direct solver. A direct proof is 100% to its author, so the certificate can
   // be issued from the solved record. Reduction closures (contributors set) still need the database.

@@ -70,7 +70,7 @@ echo '{"earliest": {}}' > "$fx/receipts.json"; export BATCH_RECEIPTS_FILE="$fx/r
 setup() {  # main: statements/old.lean, statements/s2.lean, a stub credit; PR 7 head: the batch
   # Each setup creates an independent origin. Its last-push stamp lives beside
   # bc, so leaving it behind makes the next fixture wait for an unrelated push.
-  rm -rf "$fx/origin.git" "$fx/seed" "$fx/ws" "$fx/bc" "$fx/bc.last-push" "$fx/comment.json" "$fx/closed" "$fx/reopened" "$fx/move-on-close" "$fx/credits.log" "$fx/pending"
+  rm -rf "$fx/origin.git" "$fx/seed" "$fx/ws" "$fx/bc" "$fx/bc.last-push" "$fx/comment.json" "$fx/closed" "$fx/reopened" "$fx/move-on-close" "$fx/credits.log" "$fx/credit-status.log" "$fx/pending"
   git init -q --bare -b main "$fx/origin.git"
   git init -q -b main "$fx/seed"
   mkdir -p "$fx/seed/tools" "$fx/seed/data" "$fx/seed/statements" "$fx/seed/proofs" "$fx/seed/reductions"
@@ -78,6 +78,7 @@ setup() {  # main: statements/old.lean, statements/s2.lean, a stub credit; PR 7 
 #!/usr/bin/env bash
 f=\$(jq -r ".[0].filename" "\$CREDIT_FILES")
 echo "\$1 \$f \$(jq -r .html_url "\$CREDIT_PR") \$MERGE_SHA" >> $fx/credits.log
+echo "\$f \$(jq -r ".[0].status" "\$CREDIT_FILES")" >> $fx/credit-status.log
 if [[ -e $fx/pending && \$f == proofs/new.lean ]]; then echo '{"error":"not_formalized_yet"}'; else echo '{"ok":true}'; fi
 EOF
   echo '{}' > "$fx/seed/data/catalog.json"
@@ -895,5 +896,20 @@ CHECK="$fx/oom-check.sh" run || rc=$?
 setup; earlier Bot Bot
 CHECK="$fx/oom-check.sh" BATCH_ALONE_SECONDS=0 run || fail "out of memory, not alone: $(tail -5 "$fx/err")"
 [[ ! -e $fx/closed ]] && ! jq -r .body "$fx/comment.json" | grep -qF 'batch-oom' || fail "out of memory, not checked alone: counted"
+
+# 6. A proof the batch adds that main already had when it landed (another pull request merged it first; the checks
+# accepted this one under the shortest-proof rule) is credited as the change it made ON MAIN: "modified", a shorter
+# proof that keeps the first solve, never a new solve (11 Dec 2026: #192138 over #181727, oeis-a343755). Files new on
+# main are still credited as added.
+setup
+git -C "$fx/seed" checkout -q main
+mkdir -p "$fx/seed/proofs"; echo "earlier proof of s2" > "$fx/seed/proofs/s2.lean"
+git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm "s2 proved by another pull request" && git -C "$fx/seed" push -q "file://$fx/origin.git" main
+ACCEPT_ALL=1 run || fail "replacement batch: $(tail -5 "$fx/err")"
+tip=$(git --git-dir="$fx/origin.git" rev-parse main)
+[[ $(git --git-dir="$fx/origin.git" diff --name-status "$tip^1" "$tip" -- proofs/s2.lean | cut -f1) == M ]] || fail "replacement batch: proofs/s2.lean did not land as a replacement"
+grep -qx "proofs/s2.lean modified" "$fx/credit-status.log" && ! grep -qx "proofs/s2.lean added" "$fx/credit-status.log" &&
+  grep -qx "statements/new.lean added" "$fx/credit-status.log" || fail "replacement batch credits: $(cat "$fx/credit-status.log" 2>/dev/null)"
+grep -q 'proofs/s2.lean replaced a file already on main: credited as modified' "$fx/err" || fail "replacement batch: not logged"
 
 echo "batch pull requests: all checks passed"

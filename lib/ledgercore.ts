@@ -535,9 +535,56 @@ function escrowWith<T extends { problem_id: string; polarity: string; created_at
   return out ?? rows;
 }
 
-/** Every solved problem: the database's list plus the ledger's first solves it lacks, newest first. */
-export function mergeSolved(dbSolved: Solved[], extra0: Credit[], world?: World): Solved[] {
-  const db = escrowSolved(world, dbSolved);
+/**
+ * The solver of record by merge time (the site's rule: the earliest merged proof), for the solved list only.
+ *
+ * The database's solver of record (oma_solved_list: `distinct on (problem_id) ... order by created_at`) is the credit
+ * it RECORDED first: created_at is when the credit call reached it (oma_verdict2 inserts now(); the verdict route does
+ * not pass the merge time), not when the pull request merged. A credit lost at merge and recorded days later (the
+ * merger's retries, tools/credit_backfill.py) then loses the record to any later merge that was credited at once.
+ * 11-14 Dec 2026, oeis-a343755: #181727 merged 09:35:47Z (ledger), credited only 14 Dec 06:52; batch #192138 merged
+ * ~13:44Z and was recorded 13:46:40Z, so the problem page and certificates named the batch's author while the ledger,
+ * the board and the first author's profile named the first.
+ *
+ * mode 0 (default): the database's row, as before. mode 1: the ledger's first solve replaces the database's row when
+ * the ledger merged it before the database's own pull request merged (that pull request is in the ledger too, so both
+ * merge times are known). mode 2: also when the database's row is a batch file or a site receipt (links the ledger
+ * never holds, merge time unknown here): its RECORD time is then the bound, the latest it can have merged; a batch that
+ * merged first but was credited after the ledger's merge (a late sweep) would lose the record wrongly, so mode 2 is
+ * the maintainers' call. Never a closure by reduction (either side), never across polarity, never a physics or
+ * compensation credit. Display only: points stay as each row has them (the board and profiles do not read this list).
+ */
+export type RecordByMerge = 0 | 1 | 2;
+export function recordsByMerge<T extends Solved>(world: World | undefined, rows: T[], mode: RecordByMerge = 0): (T | Solved)[] {
+  if (!world || !mode) return rows;
+  const mergedAt = new Map<string, string>();
+  for (const c of world.credits) {
+    if (c.agent === "reduction" || c.pr_url.endsWith("#closed") || isCompensation(c.problem_id) || c.problem_id.startsWith(PHYSICS_PREFIX)) continue;
+    const k = prKey(c.pr_url);
+    const t = mergedAt.get(k);
+    if (t === undefined || c.created_at < t) mergedAt.set(k, c.created_at);
+  }
+  let out: (T | Solved)[] | null = null;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (r.pr_url.endsWith("#closed") || (r.contributors ?? []).length) continue;
+    const c = world.firsts.get(r.problem_id);
+    if (!c || !c.first || c.agent === "reduction" || c.pr_url.endsWith("#closed") || c.polarity !== r.polarity) continue;
+    if (prKey(c.pr_url) === prKey(r.pr_url)) continue;
+    const known = mergedAt.get(prKey(r.pr_url));
+    const bound = known ?? (mode === 2 ? r.created_at : null);
+    const ledgerAt = Date.parse(c.created_at), boundAt = bound === null ? NaN : Date.parse(bound);
+    if (!Number.isFinite(ledgerAt) || !Number.isFinite(boundAt) || !(ledgerAt < boundAt)) continue;
+    out ??= [...rows];
+    out[i] = strip(c);
+  }
+  return out ?? rows;
+}
+
+/** Every solved problem: the database's list plus the ledger's first solves it lacks, newest first. byMerge:
+ * recordsByMerge's mode (0: the database's solver of record, as before). */
+export function mergeSolved(dbSolved: Solved[], extra0: Credit[], world?: World, byMerge: RecordByMerge = 0): Solved[] {
+  const db = recordsByMerge(world, escrowSolved(world, dbSolved), byMerge) as Solved[];
   // the solved list (/solved, /api/solved) is the catalogue's Lean proofs: physics credits are on the board and profiles
   const extra = extra0.filter((c) => !c.problem_id.startsWith(PHYSICS_PREFIX) && !isCompensation(c.problem_id));
   if (!extra.length) return db;

@@ -792,7 +792,9 @@ export async function getProblemEvents(limit: number, problem: string): Promise<
 type LedgerMod = typeof import("@/lib/ledger");
 type LedgerBase = { L: LedgerMod; world: import("@/lib/ledgercore").World; solved: Solved[]; solvedAt: number | undefined; extra: import("@/lib/ledgercore").Credit[];
   /** The merged solved list made from this base (getSolved), kept with it. */
-  merged?: Solved[] };
+  merged?: Solved[];
+  /** The recordByMergeMode() that `merged` was made with. */
+  mergedMode?: 0 | 1 | 2 };
 let BASE: { at: number; value: LedgerBase } | null = null;
 // The computation in progress, shared by this isolate's requests through joinFlight (lib/edgecache.ts): a plain shared
 // promise whose creating request had ended rejected every later caller at once and was never cleared, so /solved and
@@ -916,16 +918,27 @@ async function liveRows(): Promise<{ problem_id: string; agents: number }[] | nu
  * instead: the same merge of the same reads, sharing the objects of its solved read, where reading the shared copy
  * would hold a second copy of the whole list (11 Dec: profiles of crawled handles exceeded the memory limit).
  */
+/** OMA_RECORD_BY_MERGE (lib/ledgercore.ts recordsByMerge): "1" or "2" names the solver of record by merge time;
+ * unset or anything else: the database's solver of record, as before (the maintainers' switch, off by default). */
+export function recordByMergeMode(): 0 | 1 | 2 {
+  const v = String(process.env.OMA_RECORD_BY_MERGE ?? "").trim();
+  return v === "1" ? 1 : v === "2" ? 2 : 0;
+}
 const solvedMerged = async (opts: { staleFor?: number; keepFor?: number }): Promise<Solved[]> => {
   const local = solvedFromBase();
   if (local) return local;
-  return expandSolvedSnapshot(await valueOf(ledgerCached("ledger-merged-solved:c1", 300, solvedDb,
-    (_v, b) => b.L.mergeSolved(b.solved, b.extra, b.world), { ...opts, out: compactSolvedList })));
+  const mode = recordByMergeMode();
+  // (the key is unchanged with the switch off: no cold cache on deploy; each mode has its own copy)
+  return expandSolvedSnapshot(await valueOf(ledgerCached(mode ? `ledger-merged-solved:c1:m${mode}` : "ledger-merged-solved:c1", 300, solvedDb,
+    (_v, b) => b.L.mergeSolved(b.solved, b.extra, b.world, mode), { ...opts, out: compactSolvedList })));
 };
 function solvedFromBase(): Solved[] | null {
   const b = BASE && Date.now() - BASE.at < MERGE_TTL ? BASE.value : null;
   if (!b || !b.solved.length) return null;
-  return (b.merged ??= b.L.mergeSolved(b.solved, b.extra, b.world));
+  const mode = recordByMergeMode();
+  if (b.merged && b.mergedMode === mode) return b.merged;
+  b.mergedMode = mode;
+  return (b.merged = b.L.mergeSolved(b.solved, b.extra, b.world, mode));
 }
 // How long past its 5 minutes the merged solved list may still be shown by getSolvedForPage while it is redone in the
 // background. The colo keeps its copy that long for every reader, but only getSolvedForPage is ever served one past

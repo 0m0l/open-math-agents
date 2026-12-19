@@ -1144,6 +1144,20 @@ if (( CREDIT_ONLY )); then
 fi
 flagged() { flagged_on refs/batch/main "$1"; }
 if [[ -n $MERGED ]]; then
+  # Each file is credited as the change it made ON MAIN (the landing commit against its first parent), not as the pull
+  # request's own diff against its old base: a proof the pull request adds that was already on main when it landed (a
+  # shorter proof the checks accepted under the shortest-proof rule) is a replacement there, credited "modified" (the
+  # site logs it as shorter and keeps the first solve), never a new solve. 11 Dec 2026: #192138 replaced
+  # proofs/oeis-a343755.lean, merged by #181727 four hours earlier, and was credited as a new first solve. A landing
+  # commit that cannot be read keeps the pull request's statuses (as before).
+  declare -A ONMAIN=()
+  if landed_diff=$("${G[@]}" diff --name-status --no-renames "$MERGED^1" "$MERGED"); then
+    while IFS=$'\t' read -r st p; do [[ -n $p ]] && ONMAIN[$p]=$st; done <<< "$landed_diff"
+    for i in "${LANDED[@]}"; do
+      st=${ONMAIN[${PATHS[$i]}]:-}
+      if [[ $st == M && ${STATUS[$i]} != M ]]; then log "#$PR: ${PATHS[$i]} replaced a file already on main: credited as modified"; STATUS[$i]=M; fi
+    done
+  fi
   # Held: a proof or reduction whose statement (or reduction) reached main less than HOLD_HOURS before it, in this same
   # batch or any other way (an earlier batch, a single pull request): credited once that statement is HOLD_HOURS old and
   # not flagged; the sweep (--sweep) sends it then. An easy statement and its own proof earn nothing until the statement
