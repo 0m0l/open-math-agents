@@ -1,31 +1,25 @@
 import OMAStatements.S_arxiv_2207_06244
-import Mathlib
-
-open SimpleGraph OMA.S_arxiv_2207_06244 in
+open SimpleGraph OMA.S_arxiv_2207_06244
 theorem OMA.ws_cons_2207 {V : Type*} {G : SimpleGraph V} (sign : Sym2 V → ℤˣ) {u v w : V}
     (h : G.Adj u v) (p : G.Walk v w) :
     walkSign sign (Walk.cons h p) = sign s(u, v) * walkSign sign p := by
   simp [walkSign, Walk.edges_cons]
 
-open SimpleGraph OMA.S_arxiv_2207_06244 in
 theorem OMA.ws_append_2207 {V : Type*} {G : SimpleGraph V} (sign : Sym2 V → ℤˣ) {u v w : V}
     (p : G.Walk u v) (q : G.Walk v w) :
     walkSign sign (p.append q) = walkSign sign p * walkSign sign q := by
   simp [walkSign, Walk.edges_append, List.prod_append]
 
-open SimpleGraph OMA.S_arxiv_2207_06244 in
 theorem OMA.ws_reverse_2207 {V : Type*} {G : SimpleGraph V} (sign : Sym2 V → ℤˣ) {u v : V}
     (p : G.Walk u v) : walkSign sign p.reverse = walkSign sign p := by
   simp [walkSign, Walk.edges_reverse, List.map_reverse, List.prod_reverse]
 
-open SimpleGraph OMA.S_arxiv_2207_06244 in
 theorem OMA.ws_copy_2207 {V : Type*} {G : SimpleGraph V} (sign : Sym2 V → ℤˣ) {u v u' v' : V}
     (p : G.Walk u v) (hu : u = u') (hv : v = v') :
     walkSign sign (p.copy hu hv) = walkSign sign p := by
   subst hu hv
   rfl
 
-open SimpleGraph OMA.S_arxiv_2207_06244 in
 theorem OMA.ws_bypass_2207 {V : Type*} [DecidableEq V] {G : SimpleGraph V} (sign : Sym2 V → ℤˣ)
     (hcyc : ∀ (v : V) (c : G.Walk v v), c.IsCycle → walkSign sign c = 1) :
     ∀ {u v : V} (p : G.Walk u v), walkSign sign p = walkSign sign p.bypass := by
@@ -55,7 +49,6 @@ theorem OMA.ws_bypass_2207 {V : Type*} [DecidableEq V] {G : SimpleGraph V} (sign
       rw [key, one_mul]
     · rw [OMA.ws_cons_2207, OMA.ws_cons_2207, ih]
 
-open SimpleGraph OMA.S_arxiv_2207_06244 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2207_06244.main := by
   intro V G sign
   constructor

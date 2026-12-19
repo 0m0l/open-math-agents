@@ -11,7 +11,7 @@ preconnected.
 open Set Topology unitInterval
 open OMA.S_mo_76989
 
-private theorem preconnected_preimage_of_deformation
+private theorem q0
     {E B : Type*} [TopologicalSpace E] [TopologicalSpace B] [PreconnectedSpace E]
     {p : E → B} (hp : IsCoveringMap p) (S : Set B)
     (H : C(I × B, B)) (hzero : ∀ b, H (0, b) = b)
@@ -42,10 +42,10 @@ private theorem preconnected_preimage_of_deformation
   rw [← hrS]
   exact isPreconnected_range hr
 
-private def halfBall : Set Spatial :=
+private def q1 : Set Spatial :=
   kleinBall ∩ (fun x : Spatial => x 0) ⁻¹' Ici 0
 
-private theorem kleinBall_eq_preimage :
+private theorem q2 :
     kleinBall = (WithLp.linearEquiv 2 ℝ Spatial).symm ⁻¹'
       Metric.ball (0 : EuclideanSpace ℝ (Fin 3)) 1 := by
   ext x
@@ -60,49 +60,49 @@ private theorem kleinBall_eq_preimage :
   · intro hx
     nlinarith [norm_nonneg ((WithLp.linearEquiv 2 ℝ Spatial).symm x)]
 
-private theorem isOpen_kleinBall : IsOpen kleinBall := by
-  rw [kleinBall_eq_preimage]
+private theorem q3 : IsOpen kleinBall := by
+  rw [q2]
   exact Metric.isOpen_ball.preimage (PiLp.continuous_toLp 2 (fun _ : Fin 3 => ℝ))
 
-private theorem convex_halfBall : Convex ℝ halfBall := by
+private theorem q4 : Convex ℝ q1 := by
   apply Convex.inter
-  · rw [kleinBall_eq_preimage]
+  · rw [q2]
     exact (convex_ball (0 : EuclideanSpace ℝ (Fin 3)) 1).linear_preimage
       (WithLp.linearEquiv 2 ℝ Spatial).symm.toLinearMap
   · exact (convex_Ici (𝕜 := ℝ) (0 : ℝ)).linear_preimage
       (LinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) 0)
 
-private theorem interior_halfBall :
-    interior halfBall = kleinBall ∩ (fun x : Spatial => x 0) ⁻¹' Ioi 0 := by
-  rw [halfBall, interior_inter, isOpen_kleinBall.interior_eq]
+private theorem q5 :
+    interior q1 = kleinBall ∩ (fun x : Spatial => x 0) ⁻¹' Ioi 0 := by
+  rw [q1, interior_inter, q3.interior_eq]
   rw [← (isOpenMap_eval (X := fun _ : Fin 3 => ℝ) 0).preimage_interior_eq_interior_preimage
     (continuous_apply 0) (Ici (0 : ℝ)), interior_Ici]
 
-private theorem mem_frontier_halfBall (x : halfBall) :
-    (x : Spatial) ∈ frontier halfBall ↔ (x : Spatial) 0 = 0 := by
-  change (x : Spatial) ∈ closure halfBall \ interior halfBall ↔ _
-  rw [interior_halfBall]
+private theorem q6 (x : q1) :
+    (x : Spatial) ∈ frontier q1 ↔ (x : Spatial) 0 = 0 := by
+  change (x : Spatial) ∈ closure q1 \ interior q1 ↔ _
+  rw [q5]
   have hle : 0 ≤ (x : Spatial) 0 := x.property.2
   have hball : (x : Spatial) ∈ kleinBall := x.property.1
-  change ((x : Spatial) ∈ closure halfBall ∧ ¬ ((x : Spatial) ∈ kleinBall ∧ 0 < (x : Spatial) 0)) ↔ _
+  change ((x : Spatial) ∈ closure q1 ∧ ¬ ((x : Spatial) ∈ kleinBall ∧ 0 < (x : Spatial) 0)) ↔ _
   rw [and_iff_right (subset_closure x.property), and_iff_right hball]
   exact ⟨fun h => le_antisymm (le_of_not_gt h) hle, fun h => not_lt.mpr h.le⟩
 
-private theorem halfBall_region : IsGeodesicRegion halfBall := by
-  refine ⟨inter_subset_left, ?_, convex_halfBall, ?_, ?_⟩
-  · have heq : (Subtype.val ⁻¹' halfBall : Set kleinBall) =
+private theorem q7 : IsGeodesicRegion q1 := by
+  refine ⟨inter_subset_left, ?_, q4, ?_, ?_⟩
+  · have heq : (Subtype.val ⁻¹' q1 : Set kleinBall) =
         (fun x : kleinBall => (x : Spatial) 0) ⁻¹' Ici 0 := by
       ext x
       exact and_iff_right x.property
     rw [heq]
     exact isClosed_Ici.preimage ((continuous_apply 0).comp continuous_subtype_val)
-  · rw [interior_halfBall]
+  · rw [q5]
     refine ⟨fun _ => 1 / 2, ?_, by norm_num⟩
     norm_num [kleinBall, lorentzForm, Fin.sum_univ_three]
   · intro x hx
-    have hx0 : x 0 = 0 := (mem_frontier_halfBall ⟨x, hx.1⟩).mp hx.2
+    have hx0 : x 0 = 0 := (q6 ⟨x, hx.1⟩).mp hx.2
     let ℓ : Spatial →ₗ[ℝ] ℝ := -LinearMap.proj 0
-    refine ⟨ℓ, ?_, kleinBall, isOpen_kleinBall, hx.1.1, ?_⟩
+    refine ⟨ℓ, ?_, kleinBall, q3, hx.1.1, ?_⟩
     · intro he
       have h := DFunLike.congr_fun he (fun _ : Fin 3 => (1 : ℝ))
       norm_num [ℓ] at h
@@ -112,81 +112,81 @@ private theorem halfBall_region : IsGeodesicRegion halfBall := by
       rw [hx0, neg_zero, neg_nonpos]
       simp only [← and_assoc, and_self]
 
-private def face : Set halfBall := {x | (x : Spatial) 0 = 0}
+private def q8 : Set q1 := {x | (x : Spatial) 0 = 0}
 
-private def dropFirst (x : Spatial) (i : Fin 3) : ℝ :=
+private def q9 (x : Spatial) (i : Fin 3) : ℝ :=
   if i = 0 then 0 else x i
 
-private theorem continuous_dropFirst : Continuous dropFirst := by
+private theorem q10 : Continuous q9 := by
   apply continuous_pi
   intro i
   by_cases hi : i = 0
-  · simpa only [dropFirst, hi, if_pos] using
+  · simpa only [q9, hi, if_pos] using
       (continuous_const : Continuous (fun _ : Spatial => (0 : ℝ)))
-  · simpa [dropFirst, hi] using (continuous_apply i : Continuous (fun x : Spatial => x i))
+  · simpa [q9, hi] using (continuous_apply i : Continuous (fun x : Spatial => x i))
 
-private def retractFace (x : halfBall) : halfBall := by
-  refine ⟨dropFirst x.val, ?_, by simp [dropFirst]⟩
+private def q11 (x : q1) : q1 := by
+  refine ⟨q9 x.val, ?_, by simp [q9]⟩
   have hx : (∑ i : Fin 3, (x : Spatial) i ^ 2) < 1 := by
     have h : (x : Spatial) ∈ kleinBall := x.property.1
     simpa [kleinBall, lorentzForm] using h
-  have hle : (∑ i : Fin 3, dropFirst x.val i ^ 2) ≤ ∑ i : Fin 3, x.val i ^ 2 := by
+  have hle : (∑ i : Fin 3, q9 x.val i ^ 2) ≤ ∑ i : Fin 3, x.val i ^ 2 := by
     refine Finset.sum_le_sum fun i _ => ?_
     by_cases hi : i = 0
-    · simp [dropFirst, hi, sq_nonneg]
-    · simp [dropFirst, hi]
+    · simp [q9, hi, sq_nonneg]
+    · simp [q9, hi]
   simpa [kleinBall, lorentzForm] using hle.trans_lt hx
 
-private def deform (tx : I × halfBall) : halfBall :=
-  ⟨(1 - (tx.1 : ℝ)) • tx.2.val + (tx.1 : ℝ) • (retractFace tx.2).val,
-    convex_halfBall tx.2.property (retractFace tx.2).property
+private def q12 (tx : I × q1) : q1 :=
+  ⟨(1 - (tx.1 : ℝ)) • tx.2.val + (tx.1 : ℝ) • (q11 tx.2).val,
+    q4 tx.2.property (q11 tx.2).property
       (sub_nonneg.mpr tx.1.property.2) tx.1.property.1 (sub_add_cancel 1 _)⟩
 
-private theorem continuous_deform : Continuous deform := by
+private theorem q13 : Continuous q12 := by
   apply Continuous.subtype_mk
-  have h₁ : Continuous (fun tx : I × halfBall => (tx.1 : ℝ)) :=
+  have h₁ : Continuous (fun tx : I × q1 => (tx.1 : ℝ)) :=
     continuous_subtype_val.comp continuous_fst
-  have h₂ : Continuous (fun tx : I × halfBall => tx.2.val) :=
+  have h₂ : Continuous (fun tx : I × q1 => tx.2.val) :=
     continuous_subtype_val.comp continuous_snd
-  have h₃ : Continuous (fun tx : I × halfBall => (retractFace tx.2).val) :=
-    continuous_dropFirst.comp h₂
+  have h₃ : Continuous (fun tx : I × q1 => (q11 tx.2).val) :=
+    q10.comp h₂
   exact ((continuous_const.sub h₁).smul h₂).add (h₁.smul h₃)
 
-private theorem deform_zero (x : halfBall) : deform (0, x) = x := by
+private theorem q14 (x : q1) : q12 (0, x) = x := by
   apply Subtype.ext
-  simp [deform]
+  simp [q12]
 
-private theorem deform_one (x : halfBall) : deform (1, x) ∈ face := by
-  change ((1 - ((1 : I) : ℝ)) • x.val + (((1 : I) : ℝ)) • (retractFace x).val) 0 = 0
-  simp [retractFace, dropFirst]
+private theorem q15 (x : q1) : q12 (1, x) ∈ q8 := by
+  change ((1 - ((1 : I) : ℝ)) • x.val + (((1 : I) : ℝ)) • (q11 x).val) 0 = 0
+  simp [q11, q9]
 
-private theorem deform_fixed (t : I) (x : halfBall) (hx : x ∈ face) :
-    deform (t, x) = x := by
-  have h : (retractFace x).val = x.val := by
+private theorem q16 (t : I) (x : q1) (hx : x ∈ q8) :
+    q12 (t, x) = x := by
+  have h : (q11 x).val = x.val := by
     funext i
     by_cases hi : i = 0
-    · simpa [retractFace, dropFirst, hi, face] using hx.symm
-    · simp [retractFace, dropFirst, hi]
+    · simpa [q11, q9, hi, q8] using hx.symm
+    · simp [q11, q9, hi]
   apply Subtype.ext
-  change (1 - (t : ℝ)) • x.val + (t : ℝ) • (retractFace x).val = x.val
+  change (1 - (t : ℝ)) • x.val + (t : ℝ) • (q11 x).val = x.val
   rw [h, ← add_smul, sub_add_cancel, one_smul]
 
-local instance : MulAction PUnit halfBall where
+local instance : MulAction PUnit q1 where
   smul _ x := x
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
 
-local instance : ContinuousConstSMul PUnit halfBall where
+local instance : ContinuousConstSMul PUnit q1 where
   continuous_const_smul _ := continuous_id
 
-local instance : ProperlyDiscontinuousSMul PUnit halfBall where
+local instance : ProperlyDiscontinuousSMul PUnit q1 where
   finite_disjoint_inter_image _ _ := Set.toFinite _
 
-local instance : IsCancelSMul PUnit halfBall where
+local instance : IsCancelSMul PUnit q1 where
   left_cancel' _ _ _ h := h
   right_cancel' _ _ _ _ := Subsingleton.elim _ _
 
-private theorem trivial_hyperbolic_action : IsHyperbolicAction halfBall PUnit := by
+private theorem q17 : IsHyperbolicAction q1 PUnit := by
   refine ⟨1, ?_, ?_, ?_⟩
   · intro g v
     rfl
@@ -196,45 +196,45 @@ private theorem trivial_hyperbolic_action : IsHyperbolicAction halfBall PUnit :=
     funext i
     simp [projectivize]
 
-private def trivialQuotient : ManifoldQuotient halfBall PUnit ≃ₜ halfBall :=
+private def q18 : ManifoldQuotient q1 PUnit ≃ₜ q1 :=
   (Homeomorph.Quotient.congrRight (r' := ⊥) (by
     intro a b
     rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
     change (∃ _ : PUnit, b = a) ↔ a = b
     exact ⟨fun ⟨_, h⟩ => h.symm, fun h => ⟨(), h.symm⟩⟩)).trans Homeomorph.quotientBot
 
-private theorem quotient_boundary_eq :
-    quotientBoundary halfBall PUnit = trivialQuotient ⁻¹' face := by
+private theorem q19 :
+    quotientBoundary q1 PUnit = q18 ⁻¹' q8 := by
   ext z
   refine Quotient.inductionOn z ?_
   intro x
-  change Quotient.mk (MulAction.orbitRel PUnit halfBall) x ∈
-    (Quotient.mk (MulAction.orbitRel PUnit halfBall)) '' {x : halfBall | (x : Spatial) ∈ frontier halfBall} ↔
-    x ∈ face
+  change Quotient.mk (MulAction.orbitRel PUnit q1) x ∈
+    (Quotient.mk (MulAction.orbitRel PUnit q1)) '' {x : q1 | (x : Spatial) ∈ frontier q1} ↔
+    x ∈ q8
   constructor
   · rintro ⟨y, hy, he⟩
-    have hxy : y = x := congrArg trivialQuotient he
+    have hxy : y = x := congrArg q18 he
     subst y
-    exact (mem_frontier_halfBall x).mp hy
+    exact (q6 x).mp hy
   · intro hx
-    exact ⟨x, (mem_frontier_halfBall x).mpr hx, rfl⟩
+    exact ⟨x, (q6 x).mpr hx, rfl⟩
 
-private theorem boundary_nonempty : (quotientBoundary halfBall PUnit).Nonempty := by
-  let z : halfBall := ⟨0, by norm_num [halfBall, kleinBall, lorentzForm]⟩
-  refine ⟨trivialQuotient.symm z, ?_⟩
-  rw [quotient_boundary_eq]
-  change trivialQuotient (trivialQuotient.symm z) ∈ face
+private theorem q20 : (quotientBoundary q1 PUnit).Nonempty := by
+  let z : q1 := ⟨0, by norm_num [q1, kleinBall, lorentzForm]⟩
+  refine ⟨q18.symm z, ?_⟩
+  rw [q19]
+  change q18 (q18.symm z) ∈ q8
   rw [Homeomorph.apply_symm_apply]
   rfl
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_76989.main) := by
   intro h
-  obtain ⟨E, t, hE⟩ := h halfBall PUnit halfBall_region trivial_hyperbolic_action boundary_nonempty
+  obtain ⟨E, t, hE⟩ := h q1 PUnit q7 q17 q20
   let _ : TopologicalSpace E := t
   obtain ⟨p, hconn, _, hp, _, x, hx, y, hy, hxy⟩ := hE
   let _ : ConnectedSpace E := hconn
-  have hpre : IsPreconnected (p ⁻¹' quotientBoundary halfBall PUnit) := by
-    rw [quotient_boundary_eq, ← preimage_comp]
-    exact preconnected_preimage_of_deformation (hp.homeomorph_comp trivialQuotient) face
-      ⟨deform, continuous_deform⟩ deform_zero deform_one deform_fixed
+  have hpre : IsPreconnected (p ⁻¹' quotientBoundary q1 PUnit) := by
+    rw [q19, ← preimage_comp]
+    exact q0 (hp.homeomorph_comp q18) q8
+      ⟨q12, q13⟩ q14 q15 q16
   exact hxy (hpre.subset_connectedComponentIn hx Subset.rfl hy)

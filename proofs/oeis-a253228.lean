@@ -764,13 +764,6 @@ lemma cnt8 : cnt 8 = 19851 := by
   rw [total2 tab7]
   exact beq_iff_eq.mp all_parts.2.2.2.2.2.2.2
 
-lemma cnt9 : cnt 9 = 37083 := by
-  have h := cnt_rec 0
-  simp only [Nat.zero_add] at h
-  rw [cnt5, cnt6, cnt7, cnt8] at h
-  generalize cnt 9 = x at h ⊢
-  omega
-
 lemma a_cast (n : ℕ) : (a n : ℚ) = (cnt n : ℚ) := by
   rw [a_eq]
 
@@ -812,11 +805,6 @@ lemma a8 : (a 8 : ℚ) = 19851 := by
   rw [a_cast, cnt8]
   norm_num
 
-lemma a9 : (a 9 : ℚ) = 37083 := by
-  rw [a_cast, cnt9]
-  norm_num
-
-/-- The g.f. as stated. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
     ((1 - X) ^ 3 * (1 - 2 * X)) =
       X * (907 - 2760 * X + 997 * X ^ 2 + 3624 * X ^ 3 - 4009 * X ^ 4 + 1208 * X ^ 5 - 7 * X ^ 6 + X ^ 7) := by
@@ -880,121 +868,6 @@ lemma closed_key (n : ℕ) (hn : 5 ≤ n) : (a n : ℚ) = closed_Q n := by
 theorem closed : ∀ n : ℕ, 4 < n → (a n : ℚ) = (3 / 32) * (5280 + 697 * 2 ^ n + 1840 * n + 208 * n ^ 2) := fun n hn => closed_key n hn
 
 /-- Controls: the entry's data. -/
-theorem controls : a 1 = 907 ∧ a 2 = 1775 ∧ a 3 = 1709 ∧ a 4 = 2543 ∧ a 5 = 3936 ∧ a 6 = 6414 ∧ a 7 = 11022 ∧ a 8 = 19851 ∧ a 9 = 37083 ∧ a 10 = 71082 ∧ a 11 = 138576 ∧ a 12 = 273021 ∧ a 13 = 541329 ∧ a 14 = 1077324 ∧ a 15 = 2148654 ∧ a 16 = 4290615 ∧ a 17 = 8573799 ∧ a 18 = 17139390 ∧ a 19 = 34269756 ∧ a 20 = 68529633 ∧ a 21 = 137048493 ∧ a 22 = 274085280 ∧ a 23 = 548157882 ∧ a 24 = 1096302075 ∧ a 25 = 2192589411 ∧ a 26 = 4385162994 := by
-  have v10 : (a 10 : ℚ) = 71082 := by
-    have h := a_rec 1
-    simp only [Nat.reduceAdd] at h
-    rw [a6, a7, a8, a9] at h
-    linarith
-  have v11 : (a 11 : ℚ) = 138576 := by
-    have h := a_rec 2
-    simp only [Nat.reduceAdd] at h
-    rw [a7, a8, a9, v10] at h
-    linarith
-  have v12 : (a 12 : ℚ) = 273021 := by
-    have h := a_rec 3
-    simp only [Nat.reduceAdd] at h
-    rw [a8, a9, v10, v11] at h
-    linarith
-  have v13 : (a 13 : ℚ) = 541329 := by
-    have h := a_rec 4
-    simp only [Nat.reduceAdd] at h
-    rw [a9, v10, v11, v12] at h
-    linarith
-  have v14 : (a 14 : ℚ) = 1077324 := by
-    have h := a_rec 5
-    simp only [Nat.reduceAdd] at h
-    rw [v10, v11, v12, v13] at h
-    linarith
-  have v15 : (a 15 : ℚ) = 2148654 := by
-    have h := a_rec 6
-    simp only [Nat.reduceAdd] at h
-    rw [v11, v12, v13, v14] at h
-    linarith
-  have v16 : (a 16 : ℚ) = 4290615 := by
-    have h := a_rec 7
-    simp only [Nat.reduceAdd] at h
-    rw [v12, v13, v14, v15] at h
-    linarith
-  have v17 : (a 17 : ℚ) = 8573799 := by
-    have h := a_rec 8
-    simp only [Nat.reduceAdd] at h
-    rw [v13, v14, v15, v16] at h
-    linarith
-  have v18 : (a 18 : ℚ) = 17139390 := by
-    have h := a_rec 9
-    simp only [Nat.reduceAdd] at h
-    rw [v14, v15, v16, v17] at h
-    linarith
-  have v19 : (a 19 : ℚ) = 34269756 := by
-    have h := a_rec 10
-    simp only [Nat.reduceAdd] at h
-    rw [v15, v16, v17, v18] at h
-    linarith
-  have v20 : (a 20 : ℚ) = 68529633 := by
-    have h := a_rec 11
-    simp only [Nat.reduceAdd] at h
-    rw [v16, v17, v18, v19] at h
-    linarith
-  have v21 : (a 21 : ℚ) = 137048493 := by
-    have h := a_rec 12
-    simp only [Nat.reduceAdd] at h
-    rw [v17, v18, v19, v20] at h
-    linarith
-  have v22 : (a 22 : ℚ) = 274085280 := by
-    have h := a_rec 13
-    simp only [Nat.reduceAdd] at h
-    rw [v18, v19, v20, v21] at h
-    linarith
-  have v23 : (a 23 : ℚ) = 548157882 := by
-    have h := a_rec 14
-    simp only [Nat.reduceAdd] at h
-    rw [v19, v20, v21, v22] at h
-    linarith
-  have v24 : (a 24 : ℚ) = 1096302075 := by
-    have h := a_rec 15
-    simp only [Nat.reduceAdd] at h
-    rw [v20, v21, v22, v23] at h
-    linarith
-  have v25 : (a 25 : ℚ) = 2192589411 := by
-    have h := a_rec 16
-    simp only [Nat.reduceAdd] at h
-    rw [v21, v22, v23, v24] at h
-    linarith
-  have v26 : (a 26 : ℚ) = 4385162994 := by
-    have h := a_rec 17
-    simp only [Nat.reduceAdd] at h
-    rw [v22, v23, v24, v25] at h
-    linarith
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact_mod_cast a1
-  · exact_mod_cast a2
-  · exact_mod_cast a3
-  · exact_mod_cast a4
-  · exact_mod_cast a5
-  · exact_mod_cast a6
-  · exact_mod_cast a7
-  · exact_mod_cast a8
-  · exact_mod_cast a9
-  · exact_mod_cast v10
-  · exact_mod_cast v11
-  · exact_mod_cast v12
-  · exact_mod_cast v13
-  · exact_mod_cast v14
-  · exact_mod_cast v15
-  · exact_mod_cast v16
-  · exact_mod_cast v17
-  · exact_mod_cast v18
-  · exact_mod_cast v19
-  · exact_mod_cast v20
-  · exact_mod_cast v21
-  · exact_mod_cast v22
-  · exact_mod_cast v23
-  · exact_mod_cast v24
-  · exact_mod_cast v25
-  · exact_mod_cast v26
-
-/-- The conjunction stated as `main`. -/
 theorem conjecture :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
       ((1 - X) ^ 3 * (1 - 2 * X)) =

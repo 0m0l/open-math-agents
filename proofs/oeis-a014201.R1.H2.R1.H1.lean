@@ -1,47 +1,42 @@
 import OMAReductions.R_oeis_a014201_R1_H2_R1
-import Mathlib
 
--- Step oeis-a014201.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a014201.R1.H2.R1
+open Asymptotics Filter
 
-/-!
-Bridge to a big-O bound. Given `ε > 0`, take `k = ⌈1 / ε⌉ + 1`, so `1 / k < ε`. For
-`n ≥ max N 1`, taking `(4 k)`-th roots in `Y ^ (4 k) ≤ n ^ (k + 4)` (with `Y` the absolute error)
-gives `Y ≤ n ^ (1 / 4 + 1 / k) ≤ n ^ (1 / 4 + ε)`.
--/
-
-open Asymptotics Filter OMA.S_oeis_a014201 in
 theorem OMA.solution : OMA.R_oeis_a014201_R1_H2_R1.H1 := by
-  unfold OMA.R_oeis_a014201_R1_H2_R1.H1
   intro h ε hε _
-  set k : ℕ := ⌈1 / ε⌉₊ + 1 with hkdef
-  have hkpos : (0 : ℝ) < k := by rw [hkdef]; positivity
-  have hk : 1 / ε < (k : ℝ) := by
-    rw [hkdef]; push_cast; linarith [Nat.le_ceil (1 / ε)]
-  have hinv : 1 / (k : ℝ) ≤ ε := by
-    rw [div_le_iff₀ hkpos]
-    rw [div_lt_iff₀ hε] at hk
+  set k : ℕ := ⌈1 / ε⌉₊ with hk
+  have hk1 : 1 ≤ k := by
+    rw [hk, Nat.one_le_ceil_iff]
+    positivity
+  have hkε : 1 ≤ (k : ℝ) * ε := by
+    have h1 : 1 / ε ≤ (k : ℝ) := Nat.le_ceil _
+    rw [div_le_iff₀ hε] at h1
     linarith
-  obtain ⟨N, hN⟩ := h k (by omega)
-  apply IsBigO.of_bound 1
-  rw [Filter.eventually_atTop]
-  refine ⟨max N 1, fun n hn => ?_⟩
-  have h1 := hN n (le_of_max_le_left hn)
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (le_of_max_le_right hn)
-  set Y : ℝ := |(a n : ℝ) - 2 * (Real.pi / Real.sqrt 3) * n| with hY
-  have hY0 : 0 ≤ Y := abs_nonneg _
-  have hB : (0 : ℝ) < ((4 * k : ℕ) : ℝ) := by push_cast; positivity
-  have hroot : (Y ^ (4 * k)) ^ (1 / ((4 * k : ℕ) : ℝ)) ≤
-      ((n : ℝ) ^ (k + 4)) ^ (1 / ((4 * k : ℕ) : ℝ)) :=
-    Real.rpow_le_rpow (by positivity) h1 (by positivity)
-  have hr1 : (Y ^ (4 * k)) ^ (1 / ((4 * k : ℕ) : ℝ)) = Y := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hY0, mul_one_div_cancel hB.ne', Real.rpow_one]
-  have hr2 : ((n : ℝ) ^ (k + 4)) ^ (1 / ((4 * k : ℕ) : ℝ)) =
-      (n : ℝ) ^ ((1 : ℝ) / 4 + 1 / (k : ℝ)) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
-    congr 1
+  obtain ⟨N, hN⟩ := h k hk1
+  refine IsBigO.of_bound 1 ?_
+  filter_upwards [eventually_ge_atTop (max N 1)] with n hn
+  have hnN : N ≤ n := le_trans (le_max_left _ _) hn
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast le_trans (le_max_right _ _) hn
+  set E : ℝ := (OMA.S_oeis_a014201.a n : ℝ) - 2 * (Real.pi / Real.sqrt 3) * n with hE
+  have hbound := hN n hnN
+  have hpos : 0 ≤ (n : ℝ) ^ ((1 : ℝ) / 4 + ε) := Real.rpow_nonneg (by linarith) _
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hpos, one_mul]
+  by_contra hlt
+  rw [not_le] at hlt
+  have h4k : 4 * k ≠ 0 := by omega
+  have hpow : ((n : ℝ) ^ ((1 : ℝ) / 4 + ε)) ^ (4 * k) < |E| ^ (4 * k) :=
+    pow_lt_pow_left₀ hlt hpos h4k
+  have hrw : ((n : ℝ) ^ ((1 : ℝ) / 4 + ε)) ^ (4 * k)
+      = (n : ℝ) ^ (((1 : ℝ) / 4 + ε) * ((4 * k : ℕ) : ℝ)) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by linarith)]
+  have hrw2 : (n : ℝ) ^ (k + 4) = (n : ℝ) ^ (((k + 4 : ℕ) : ℝ)) := by
+    rw [Real.rpow_natCast]
+  have hexp : (((k + 4 : ℕ) : ℝ)) ≤ ((1 : ℝ) / 4 + ε) * ((4 * k : ℕ) : ℝ) := by
     push_cast
-    field_simp
-  rw [hr1, hr2] at hroot
-  rw [Real.norm_eq_abs, Real.norm_of_nonneg (by positivity), one_mul]
-  calc Y ≤ (n : ℝ) ^ ((1 : ℝ) / 4 + 1 / (k : ℝ)) := hroot
-    _ ≤ (n : ℝ) ^ ((1 : ℝ) / 4 + ε) := Real.rpow_le_rpow_of_exponent_le hn1 (by linarith)
+    nlinarith
+  have hmono : (n : ℝ) ^ (((k + 4 : ℕ) : ℝ))
+      ≤ (n : ℝ) ^ (((1 : ℝ) / 4 + ε) * ((4 * k : ℕ) : ℝ)) :=
+    Real.rpow_le_rpow_of_exponent_le hn1 hexp
+  rw [hrw] at hpow
+  rw [hrw2] at hbound
+  linarith

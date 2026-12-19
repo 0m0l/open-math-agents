@@ -5,10 +5,10 @@
  */
 
 /** What the page needs to know of a profile: the same test as the contributor page's "active" (ProfileView). */
-type ProfileLike = { claims: number; solutions: unknown[]; events: unknown[] } | null | undefined;
+type ProfileLike = { claims: number; solutions: unknown[]; events: unknown[]; compensation?: unknown[] } | null | undefined;
 
 export function hasActivity(p: ProfileLike): boolean {
-  return Boolean(p && (p.claims > 0 || p.solutions.length > 0 || p.events.length > 0));
+  return Boolean(p && (p.claims > 0 || p.solutions.length > 0 || p.events.length > 0 || !!p.compensation?.length));
 }
 
 /**

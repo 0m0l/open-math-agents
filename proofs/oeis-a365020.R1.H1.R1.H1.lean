@@ -1,120 +1,123 @@
 import OMAReductions.R_oeis_a365020_R1_H1_R1
-import Mathlib.Tactic.IntervalCases
 
--- Step oeis-a365020.R1.H1.R1.H1: for each 140 < k <= 250, explicit positive y_1..y_7 with
--- k^5 = y_1^5 + ... + y_7^5 (found by a meet-in-the-middle search; checked by norm_num).
+/-!
+OEIS A365020. Extend @josephabickel's finite table through 250.
+For each k, the witness was found by matching the sum of three
+fifth powers with k^5 minus four fifth powers. Only the positive
+entries and the identity for each witness need to be checked here.
+-/
 
+set_option maxHeartbeats 2000000 in
 theorem OMA.solution : OMA.R_oeis_a365020_R1_H1_R1.H1 := by
-  unfold OMA.R_oeis_a365020_R1_H1_R1.H1 OMA.S_oeis_a365020.IsTerm
-  intro k h1 h2
+  intro k hlo hhi
   interval_cases k
-  · exact ⟨![140, 31, 34, 45, 45, 51, 65], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![138, 40, 46, 62, 64, 70, 82], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![138, 7, 33, 34, 67, 73, 91], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![140, 15, 38, 56, 67, 79, 79], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![140, 8, 22, 33, 47, 68, 97], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![138, 12, 38, 47, 61, 75, 105], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![141, 4, 35, 40, 47, 83, 97], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![144, 7, 10, 39, 42, 49, 97], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![147, 19, 26, 58, 62, 63, 74], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![149, 3, 7, 35, 39, 56, 71], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![149, 27, 37, 41, 48, 73, 76], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![149, 15, 16, 52, 64, 71, 85], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![149, 1, 29, 38, 65, 85, 86], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![152, 6, 9, 28, 55, 60, 84], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![154, 11, 27, 27, 43, 63, 70], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![151, 24, 26, 41, 42, 68, 104], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![153, 57, 70, 70, 72, 75, 80], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![152, 24, 34, 62, 62, 80, 104], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![155, 3, 50, 52, 58, 74, 97], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![153, 27, 36, 43, 52, 65, 114], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![157, 8, 20, 32, 50, 61, 103], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![160, 26, 39, 40, 52, 56, 89], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![162, 12, 25, 43, 58, 63, 70], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![162, 18, 34, 36, 56, 74, 84], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![160, 4, 64, 66, 85, 85, 91], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![162, 14, 38, 38, 52, 56, 106], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![166, 6, 28, 48, 50, 68, 71], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![167, 26, 31, 53, 54, 68, 69], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![162, 5, 5, 25, 74, 83, 115], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![164, 24, 26, 38, 80, 92, 106], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![162, 1, 5, 28, 53, 65, 127], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![169, 2, 10, 40, 78, 86, 87], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![163, 50, 50, 53, 57, 95, 125], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![170, 40, 44, 44, 46, 86, 104], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![174, 6, 23, 40, 41, 47, 84], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![175, 1, 16, 22, 29, 60, 83], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![176, 12, 30, 40, 44, 64, 81], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![170, 4, 5, 28, 52, 96, 123], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![172, 23, 35, 59, 60, 65, 125], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![177, 14, 37, 61, 68, 90, 93], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![170, 1, 31, 44, 88, 117, 120], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![180, 2, 6, 14, 60, 62, 98], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![181, 7, 21, 21, 21, 75, 97], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![183, 27, 32, 33, 58, 74, 77], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![180, 28, 31, 79, 91, 94, 102], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![182, 3, 18, 18, 61, 102, 102], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![175, 10, 21, 34, 56, 119, 132], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![186, 5, 23, 32, 69, 78, 95], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![185, 17, 20, 24, 78, 83, 112], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![185, 5, 25, 25, 40, 90, 120], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![184, 3, 35, 69, 103, 108, 109], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![190, 6, 12, 50, 60, 74, 100], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![184, 31, 42, 73, 73, 111, 129], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![190, 20, 30, 52, 70, 74, 118], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![189, 25, 68, 92, 93, 96, 112], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![195, 44, 45, 55, 65, 71, 81], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![196, 7, 15, 25, 35, 35, 94], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![194, 10, 45, 51, 78, 100, 110], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![196, 4, 4, 17, 79, 96, 103], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![198, 20, 24, 55, 57, 71, 105], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![200, 5, 25, 43, 70, 76, 82], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![197, 2, 3, 14, 100, 105, 111], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![202, 13, 34, 51, 51, 59, 93], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![202, 16, 30, 54, 80, 84, 98], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![200, 45, 55, 55, 85, 90, 125], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![205, 30, 51, 56, 64, 74, 86], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![204, 5, 8, 14, 19, 78, 119], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![205, 27, 46, 61, 91, 92, 106], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![201, 14, 17, 84, 99, 113, 131], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![207, 31, 54, 58, 70, 105, 105], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![203, 10, 46, 51, 85, 92, 144], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![205, 26, 37, 49, 84, 90, 141], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![210, 49, 56, 62, 83, 90, 113], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![213, 29, 37, 57, 75, 78, 85], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![213, 34, 46, 55, 62, 88, 107], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![211, 1, 34, 35, 94, 105, 126], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![208, 12, 51, 82, 85, 114, 145], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![216, 12, 14, 26, 68, 68, 114], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![214, 6, 50, 79, 84, 111, 125], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![218, 18, 20, 22, 62, 64, 116], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![219, 1, 30, 37, 75, 76, 113], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![221, 22, 24, 24, 66, 66, 99], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![220, 6, 29, 70, 78, 89, 121], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![217, 34, 44, 53, 67, 116, 143], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![220, 6, 53, 77, 89, 95, 135], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![224, 8, 16, 18, 62, 82, 116], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![225, 39, 45, 57, 76, 101, 104], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![224, 21, 36, 45, 63, 95, 134], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![225, 14, 40, 49, 57, 101, 133], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![226, 30, 45, 63, 74, 75, 137], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![229, 15, 19, 22, 32, 62, 122], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![230, 20, 20, 30, 44, 66, 122], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![232, 15, 27, 29, 39, 54, 107], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![233, 12, 19, 34, 61, 71, 104], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![233, 20, 27, 41, 71, 84, 119], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![230, 36, 64, 90, 100, 120, 136], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![232, 27, 43, 44, 55, 116, 140], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![236, 29, 29, 46, 60, 75, 123], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![237, 11, 11, 17, 27, 50, 126], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![236, 10, 48, 56, 62, 114, 134], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![240, 46, 54, 61, 80, 87, 93], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![236, 15, 44, 47, 62, 105, 153], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![239, 14, 36, 55, 88, 90, 141], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![242, 6, 7, 12, 60, 96, 121], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![242, 31, 40, 44, 81, 94, 133], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![245, 10, 11, 46, 60, 64, 110], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![246, 7, 38, 39, 39, 67, 111], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![244, 26, 48, 76, 79, 80, 145], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![247, 3, 8, 23, 57, 84, 127], by decide, by norm_num [Fin.sum_univ_succ]⟩
-  · exact ⟨![249, 36, 50, 72, 75, 93, 95], by decide, by norm_num [Fin.sum_univ_succ]⟩
+  · exact ⟨![2, 42, 53, 70, 101, 115, 118], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![19, 32, 49, 51, 58, 96, 137], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![7, 33, 34, 67, 73, 91, 138], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![4, 14, 41, 42, 103, 117, 123], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![8, 22, 33, 47, 68, 97, 140], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![4, 8, 14, 76, 102, 116, 126], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 6, 7, 89, 102, 119, 123], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![4, 18, 42, 54, 78, 116, 136], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![7, 12, 32, 69, 73, 123, 133], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![3, 7, 35, 39, 56, 71, 149], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 18, 45, 56, 110, 121, 129], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![4, 20, 20, 32, 72, 96, 148], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 29, 38, 65, 85, 86, 149], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 88, 89, 91, 97, 98, 139], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![4, 30, 36, 87, 98, 125, 135], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![10, 11, 100, 100, 110, 117, 128], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 14, 61, 82, 95, 124, 140], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![3, 4, 41, 65, 115, 122, 138], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 24, 45, 63, 82, 135, 139], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 62, 72, 84, 92, 124, 144], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 40, 72, 89, 114, 127, 137], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 25, 87, 95, 107, 133, 134], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 58, 60, 104, 105, 105, 150], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 18, 39, 56, 67, 134, 149], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![4, 64, 66, 85, 85, 91, 160], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 8, 18, 25, 36, 135, 152], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 9, 62, 93, 120, 127, 145], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 20, 56, 76, 92, 126, 156], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 41, 69, 118, 124, 129, 137], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 5, 18, 112, 119, 131, 144], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 5, 28, 53, 65, 127, 162], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 10, 50, 66, 124, 127, 154], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 5, 7, 30, 39, 148, 153], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 18, 34, 39, 102, 113, 167], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 11, 80, 95, 120, 133, 154], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 16, 22, 29, 60, 83, 175], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![3, 28, 42, 107, 130, 140, 147], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![4, 5, 28, 52, 96, 123, 170], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![4, 9, 35, 40, 81, 151, 159], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 11, 59, 71, 129, 145, 154], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 31, 44, 88, 117, 120, 170], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 6, 14, 60, 62, 98, 180], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![3, 18, 27, 57, 135, 150, 153], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 20, 54, 100, 126, 138, 164], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 28, 62, 80, 122, 153, 159], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![3, 18, 18, 61, 102, 102, 182], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![5, 16, 84, 87, 95, 155, 165], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 68, 69, 88, 111, 121, 179], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 18, 70, 98, 101, 108, 183], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 14, 63, 78, 142, 152, 160], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![3, 35, 69, 103, 108, 109, 184], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![4, 37, 42, 116, 133, 139, 171], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![5, 17, 122, 122, 134, 139, 164], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 38, 60, 109, 116, 140, 179], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 52, 53, 53, 137, 140, 178], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 37, 40, 91, 118, 148, 180], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 4, 51, 54, 81, 112, 194], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![7, 18, 34, 132, 136, 153, 168], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 13, 14, 54, 71, 166, 179], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 46, 67, 87, 91, 101, 197], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 20, 51, 60, 90, 149, 190], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 7, 48, 87, 105, 159, 185], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![3, 3, 52, 54, 58, 136, 197], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 13, 67, 113, 116, 159, 184], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![5, 85, 115, 128, 142, 162, 168], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![5, 28, 30, 40, 110, 166, 187], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 3, 40, 100, 107, 152, 194], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 4, 10, 108, 118, 126, 200], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![6, 22, 72, 81, 86, 180, 182], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![3, 5, 53, 101, 107, 179, 182], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 13, 91, 96, 119, 139, 201], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 57, 77, 78, 94, 154, 201], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 28, 64, 113, 122, 131, 204], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 10, 36, 56, 92, 106, 212], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![3, 15, 95, 139, 162, 170, 171], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 15, 19, 51, 171, 174, 175], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 28, 40, 140, 144, 147, 197], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![3, 4, 6, 61, 106, 124, 214], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![3, 12, 32, 39, 69, 153, 211], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 47, 65, 66, 79, 188, 194], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 30, 37, 75, 76, 113, 219], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 8, 17, 70, 79, 166, 210], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 17, 23, 35, 178, 179, 180], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![4, 11, 84, 91, 105, 170, 209], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![3, 7, 115, 126, 142, 173, 199], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 28, 134, 152, 156, 164, 191], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![7, 9, 18, 19, 126, 126, 222], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![4, 43, 75, 87, 105, 193, 201], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 31, 52, 152, 167, 175, 191], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![4, 35, 45, 57, 86, 178, 215], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![5, 14, 61, 65, 121, 166, 219], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 28, 92, 100, 164, 190, 196], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![3, 8, 143, 152, 162, 167, 198], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 40, 86, 95, 124, 184, 214], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 11, 17, 71, 111, 121, 232], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 4, 25, 114, 151, 175, 216], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 8, 46, 113, 138, 155, 226], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 31, 54, 78, 112, 204, 208], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![7, 53, 74, 79, 91, 152, 233], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![3, 17, 31, 45, 90, 149, 235], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![6, 15, 95, 101, 152, 153, 229], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![3, 59, 77, 131, 173, 197, 202], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 45, 81, 99, 143, 195, 218], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![4, 24, 36, 76, 180, 200, 204], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 36, 48, 78, 99, 165, 237], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 36, 45, 68, 120, 122, 243], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 18, 42, 54, 75, 182, 235], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 10, 43, 52, 103, 205, 224], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![2, 8, 25, 40, 154, 176, 234], by decide +kernel, by decide +kernel⟩
+  · exact ⟨![1, 43, 127, 144, 149, 150, 236], by decide +kernel, by decide +kernel⟩

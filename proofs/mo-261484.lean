@@ -1,79 +1,66 @@
 import OMAStatements.S_mo_261484
-import Mathlib
 
-open Filter OMA.S_mo_261484
+/-!
+Ludwig posed the problem on MathOverflow 261484. The previous formal proof
+by AmitPinchasi, antigravity and gemini-4-carbon (PR #84868) bounds the weighted
+numerator via factorial tails. Here every normalized truncation lies in
+`[exp (-x), 1]`, giving a bound that works for any nonnegative weights.
+-/
+
+open Filter Finset OMA.S_mo_261484
 open scoped Topology
 
-private lemma expTail (x : ℝ) (hx : 0 ≤ x) (j : ℕ) :
-    0 ≤ 1 - Real.exp (-x) * expPartial x j ∧ 1 - Real.exp (-x) * expPartial x j ≤ x ^ j := by
-  let f (k : ℕ) : ℝ := x ^ k / k.factorial
-  have hs : Summable f := Real.summable_pow_div_factorial x
-  have hE : ∑' k, f k = Real.exp x := by rw [Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div]
-  have hp : Real.exp (-x) * Real.exp x = 1 := by rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-  have ht : expPartial x j + ∑' k, f (k + j) = Real.exp x := (hs.sum_add_tsum_nat_add j).trans hE
-  have he : 1 - Real.exp (-x) * expPartial x j = Real.exp (-x) * ∑' k, f (k + j) := by
-    rw [← ht, mul_add] at hp; linarith
-  rw [he]
-  refine ⟨mul_nonneg (Real.exp_nonneg _) (tsum_nonneg fun k => by dsimp [f]; positivity), ?_⟩
-  have hc : ∑' k, f (k + j) ≤ x ^ j * Real.exp x := by
-    rw [← hE, ← tsum_mul_left]
-    refine ((summable_nat_add_iff j).mpr hs).tsum_le_tsum (fun k => ?_) (hs.mul_left _)
-    dsimp [f]; rw [pow_add, mul_comm (x ^ k), mul_div_assoc]
-    exact mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_left (by positivity) (by positivity)
-      (by exact_mod_cast Nat.factorial_le (Nat.le_add_right k j))) (by positivity)
-  calc _ ≤ Real.exp (-x) * (x ^ j * Real.exp x) := mul_le_mul_of_nonneg_left hc (Real.exp_nonneg _)
-    _ = x ^ j := by rw [mul_left_comm, hp, mul_one]
+private lemma partial_bounds {x : ℝ} (hx : 0 ≤ x) {j : ℕ} (hj : 0 < j) :
+    1 ≤ expPartial x j ∧ expPartial x j ≤ Real.exp x := by
+  unfold expPartial
+  refine ⟨?_, ?_⟩
+  · simpa using single_le_sum (f := fun k : ℕ => x ^ k / (k.factorial : ℝ))
+      (fun k _ => by positivity) (mem_range.mpr hj)
+  · rw [Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div]
+    exact (Real.summable_pow_div_factorial x).sum_le_tsum _ (fun k _ => by positivity)
+
+private lemma ratio_bounds {γ : ℝ} (hγ : 0 < γ) {n : ℕ} (hn : 0 < n) :
+    0 ≤ numerator γ n / denominator γ n ∧
+      numerator γ n / denominator γ n ≤ Real.exp (γ / n) - 1 := by
+  let x := γ / (n : ℝ)
+  let q (k : ℕ) := Real.exp (-x) * expPartial x (2 * k + 1)
+  have hq (k : ℕ) : Real.exp (-x) ≤ q k ∧ q k ≤ 1 := by
+    obtain ⟨h₁, h₂⟩ := partial_bounds (x := x) (by dsimp [x]; positivity) (j := 2*k+1) (by omega)
+    refine ⟨?_, ?_⟩
+    · simpa [q] using mul_le_mul_of_nonneg_left h₁ (Real.exp_nonneg (-x))
+    · calc q k ≤ Real.exp (-x) * Real.exp x := mul_le_mul_of_nonneg_left h₂ (Real.exp_nonneg _)
+        _ = 1 := by rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+  have hw (k : ℕ) : 0 < weight γ k := by
+    unfold weight
+    exact div_pos (by exact_mod_cast Nat.centralBinom_pos k) (by positivity)
+  have hd : 0 < denominator γ n := sum_pos
+    (fun k _ => mul_pos (hw k) ((Real.exp_pos _).trans_le (hq k).1))
+    ⟨0, mem_range.mpr hn⟩
+  refine ⟨div_nonneg (sum_nonneg fun k _ => mul_nonneg (hw k).le (sub_nonneg.mpr (hq k).2)) hd.le,
+    (div_le_iff₀ hd).mpr ?_⟩
+  change ∑ k ∈ range n, weight γ k * (1 - q k) ≤
+    (Real.exp x - 1) * ∑ k ∈ range n, weight γ k * q k
+  rw [mul_sum]
+  apply sum_le_sum
+  intro k _
+  have he : 1 ≤ Real.exp x * q k := by
+    calc 1 = Real.exp x * Real.exp (-x) := by rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+      _ ≤ Real.exp x * q k := mul_le_mul_of_nonneg_left (hq k).1 (Real.exp_nonneg _)
+  nlinarith [mul_nonneg (hw k).le (sub_nonneg.mpr he)]
 
 theorem OMA.solution : type_of% @OMA.S_mo_261484.main := by
   intro γ hγ
-  let B := Real.exp (-γ) / γ
-  have hB : 0 < B := by positivity
-  have hbnd : ∀ᶠ n : ℕ in atTop,
-      0 ≤ numerator γ n / denominator γ n ∧ numerator γ n / denominator γ n ≤ (2 / B) / n := by
-    filter_upwards [eventually_ge_atTop 3] with n hn
-    have hn0 : 0 < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
-    have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast hn
-    have hx : 0 ≤ γ / n := by positivity
-    have hnum0 : 0 ≤ numerator γ n := Finset.sum_nonneg fun k _ =>
-      mul_nonneg (by unfold weight; positivity) (expTail _ hx _).1
-    have hnum : numerator γ n ≤ 2 / n := by
-      have hr : (4 : ℝ) / (n : ℝ) ^ 2 ≤ 1 / 2 := (div_le_iff₀ (by positivity)).mpr (by nlinarith)
-      calc numerator γ n ≤ ∑ k ∈ Finset.range n, (1 / (n : ℝ)) * (1 / 2 : ℝ) ^ k :=
-            Finset.sum_le_sum fun k _ => by
-              have hch : (Nat.centralBinom k : ℝ) ≤ 4 ^ k := by
-                exact_mod_cast Nat.centralBinom_le_four_pow k
-              calc _ ≤ ((4 : ℝ) ^ k / γ ^ (2 * k + 1)) * (γ / n) ^ (2 * k + 1) :=
-                    mul_le_mul (div_le_div_of_nonneg_right hch (by positivity))
-                      (expTail _ hx _).2 (expTail _ hx _).1 (by positivity)
-                _ = (1 / (n : ℝ)) * (4 / (n : ℝ) ^ 2) ^ k := by
-                    simp only [div_pow, pow_add, pow_one, pow_mul]; field_simp
-                _ ≤ _ := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hr _) (by positivity)
-        _ ≤ (1 / (n : ℝ)) * 2 := by
-            rw [← Finset.mul_sum]
-            have hsum := (summable_geometric_of_norm_lt_one (by norm_num : ‖(1 / 2 : ℝ)‖ < 1)).sum_le_tsum
-              (Finset.range n) fun _ _ => by positivity
-            rw [tsum_geometric_of_norm_lt_one (by norm_num)] at hsum
-            exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-        _ = 2 / n := by ring
-    have hden : B ≤ denominator γ n := by
-      calc B ≤ Real.exp (-(γ / n)) / γ := div_le_div_of_nonneg_right
-              (Real.exp_le_exp.mpr (neg_le_neg (div_le_self hγ.le (by linarith)))) hγ.le
-        _ = weight γ 0 * (Real.exp (-(γ / n)) * expPartial (γ / n) (2 * 0 + 1)) := by
-              simp [weight, expPartial, div_eq_mul_inv, mul_comm]
-        _ ≤ denominator γ n := Finset.single_le_sum
-              (f := fun k => weight γ k * (Real.exp (-(γ / n)) * expPartial (γ / n) (2 * k + 1)))
-              (fun k _ => mul_nonneg (by unfold weight; positivity)
-                (mul_nonneg (Real.exp_nonneg _) (Finset.sum_nonneg fun _ _ => by positivity)))
-              (Finset.mem_range.mpr (by omega))
-    have hd : 0 < denominator γ n := hB.trans_le hden
-    refine ⟨div_nonneg hnum0 hd.le, ?_⟩
-    calc _ ≤ (2 / (n : ℝ)) / B := (div_le_div_of_nonneg_right hnum hd.le).trans
-            (div_le_div_of_nonneg_left (by positivity) hB hden)
-      _ = _ := by ring
-  have hsmall : ∀ᶠ n : ℕ in atTop, (2 / B) / n < (1 / 2 : ℝ) :=
-    (tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop).eventually (gt_mem_nhds (by norm_num))
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num) (by norm_num))
-    (hbnd.mono fun _ h => pow_nonneg h.1 _) ?_
-  filter_upwards [hbnd, hsmall] with n hb hs
-  exact pow_le_pow_left₀ hb.1 (hb.2.trans hs.le) _
+  have hdiv : Tendsto (fun n : ℕ => γ / (n : ℝ)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
+  have he : Tendsto (fun n : ℕ => Real.exp (γ / (n : ℝ)) - 1) atTop (𝓝 0) := by
+    simpa using (Real.continuous_exp.continuousAt.tendsto.comp hdiv).sub (tendsto_const_nhds (x := (1 : ℝ)))
+  have hsmall := he.eventually (gt_mem_nhds zero_lt_one)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds he ?_ ?_
+  · filter_upwards [eventually_gt_atTop 0] with n hn
+    exact pow_nonneg (ratio_bounds hγ hn).1 _
+  · filter_upwards [eventually_gt_atTop 0, hsmall] with n hn ht
+    obtain ⟨h₀, h₁⟩ := ratio_bounds hγ hn
+    calc
+      (numerator γ n / denominator γ n) ^ n ≤ (numerator γ n / denominator γ n) ^ 1 :=
+        pow_le_pow_of_le_one h₀ (h₁.trans ht.le) (by omega)
+      _ ≤ _ := by simpa using h₁

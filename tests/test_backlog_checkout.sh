@@ -30,6 +30,8 @@ case "$*" in
     exit 1
     ;;
   'api repos/test/backlog/contents/proofs/example.lean?ref=head-'*)
+    echo 60fe72faf226a87436a67d75c61415c2479ccdd7
+    echo base64
     printf 'theorem example : True := trivial\n' | base64
     ;;
   'pr merge 1 --repo test/backlog --squash --match-head-commit head-1'|\
@@ -45,7 +47,7 @@ chmod +x "$scratch/bin/gh"
 make_pass() {
   local pass=$1
   mkdir -p "$pass/base/tools"
-  cp "$repo"/tools/{backlog_pass.sh,flagged_hold.sh,merger_spacing.sh} "$pass/base/tools/"
+  cp "$repo"/tools/{backlog_pass.sh,flagged_hold.sh,merger_spacing.sh,gh_get.sh} "$pass/base/tools/"
   cat > "$pass/base/tools/lint.py" <<'PY'
 import os
 import sys

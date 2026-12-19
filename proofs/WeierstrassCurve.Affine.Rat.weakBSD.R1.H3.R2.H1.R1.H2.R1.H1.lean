@@ -29,20 +29,20 @@ lemma addX_of_X_ne {x₁ y₁ x₂ y₂ : F} (hn : x₁ ≠ x₂) :
   grind only [addX, slope]
 
 
-lemma den_duplication_eq {x y : R} (h : W'.Equation x y) :
+lemma zd {x y : R} (h : W'.Equation x y) :
     4 * x ^ 3 + W'.b₂ * x ^ 2 + 2 * W'.b₄ * x + W'.b₆ = (2 * y + W'.a₁ * x + W'.a₃) ^ 2 := by
   have Heq := (W'.equation_iff x y).mp h
   simp only [b₂, b₄, b₆]
   linear_combination -4 * Heq
 
 
-lemma den_duplication_eq_zero_iff [IsReduced R] {x y : R} (h : W'.Equation x y) :
+lemma za [IsReduced R] {x y : R} (h : W'.Equation x y) :
     4 * x ^ 3 + W'.b₂ * x ^ 2 + 2 * W'.b₄ * x + W'.b₆ = 0 ↔ y = W'.negY x y := by
-  rw [den_duplication_eq h, sq_eq_zero_iff, negY]
+  rw [zd h, sq_eq_zero_iff, negY]
   grind only
 
 
-lemma den_duplication_ne_zero_or_num_duplication_ne_zero {x y : F} (h : W.Nonsingular x y) :
+lemma zb {x y : F} (h : W.Nonsingular x y) :
     4 * x ^ 3 + W.b₂ * x ^ 2 + 2 * W.b₄ * x + W.b₆ ≠ 0 ∨
       x ^ 4 - W.b₄ * x ^ 2 - 2 * W.b₆ * x - W.b₈ ≠ 0 := by
   have ⟨h₁, h₂⟩ := (W.nonsingular_iff x y).mp h
@@ -65,15 +65,15 @@ lemma addX_self_of_Y_ne {x y : F} (h : W.Equation x y) (hn : y ≠ W.negY x y) :
       (x ^ 4 - W.b₄ * x ^ 2 - 2 * W.b₆ * x - W.b₈) /
         (4 * x ^ 3 + W.b₂ * x ^ 2 + 2 * W.b₄ * x + W.b₆) := by
   have aux {a b c : F} (h : a ≠ 0) : a ^ 2 * (b * (c / a)) = a * b * c := by field
-  have hn' := (den_duplication_eq_zero_iff h).not.mpr hn
+  have hn' := (za h).not.mpr hn
   refine mul_left_cancel₀ hn' ?_
   have hn'' : 2 * y + W.a₁ * x + W.a₃ ≠ 0 := by
-    rw [den_duplication_eq h] at hn'
+    rw [zd h] at hn'
     grind
   rw [mul_div_cancel₀ _ hn', addX, sub_sub, sub_sub, mul_sub, mul_add]
   simp only [slope, ↓reduceIte, hn]
   rw [negY, show y - (-y - W.a₁ * x - W.a₃) = 2 * y + W.a₁ * x + W.a₃ by ring, div_pow]
-  nth_rewrite 1 2 [den_duplication_eq h]
+  nth_rewrite 1 2 [zd h]
   rw [mul_div_cancel₀ _ <| pow_ne_zero 2 hn'', aux hn'', b₂, b₄, b₆, b₈]
   linear_combination -W.a₁ ^ 2 * (W.equation_iff x y).mp h
 
@@ -86,7 +86,7 @@ variable {F : Type*} [Field F] {W : Affine F}
 variable [DecidableEq F]
 
 
-lemma xRep_add_self_of_Y_ne {x y : F} (h : W.Nonsingular x y) (hn : y ≠ W.negY x y) :
+lemma zg {x y : F} (h : W.Nonsingular x y) (hn : y ≠ W.negY x y) :
     (some x y h + some x y h).xRep =
       ![(x ^ 4 - W.b₄ * x ^ 2 - 2 * W.b₆ * x - W.b₈) /
         (4 * x ^ 3 + W.b₂ * x ^ 2 + 2 * W.b₄ * x + W.b₆), 1] := by
@@ -125,7 +125,7 @@ lemma finite_preimage_xRep (x : F) : {P : W.Point | P.xRep = ![x, 1]}.Finite := 
   rw [show {P | P.xRep = ![x, 1]} = {Q, -Q} by ext : 1; simp [← hQ, Point.xRep_eq_xRep_iff]]
   simp
 
-lemma finite_preimage_xRep0 (x : F) : {P : W.Point | P.xRep 0 = x}.Finite := by
+lemma zh (x : F) : {P : W.Point | P.xRep 0 = x}.Finite := by
   have : {P : W.Point | P.xRep 0 = x} ⊆ {P | P.xRep = ![x, 1]} ∪ {0} := by
     intro P hP
     match P with
@@ -159,7 +159,7 @@ section Field
 variable {F : Type*} [Field F] {W : Affine F}
 
 
-lemma addSubMap_sym2x_some_some {xP yP xQ yQ : F} (hP : W.Nonsingular xP yP)
+lemma zc {xP yP xQ yQ : F} (hP : W.Nonsingular xP yP)
     (hQ : W.Nonsingular xQ yQ) :
     (addSubMap W · |>.eval <| sym2x (some xP yP hP) (some xQ yQ hQ)) =
       ![(xP * xQ) ^ 2 - W.b₄ * (xP * xQ) - W.b₆ * (xP + xQ) - W.b₈,
@@ -169,11 +169,11 @@ lemma addSubMap_sym2x_some_some {xP yP xQ yQ : F} (hP : W.Nonsingular xP yP)
   ring
 
 
-lemma addSubMap_sym2x_some_self {x y : F} (h : W.Nonsingular x y) :
+lemma zf {x y : F} (h : W.Nonsingular x y) :
     (addSubMap W · |>.eval <| sym2x (some x y h) (some x y h)) =
       ![x ^ 4 - W.b₄ * x ^ 2 - 2 * W.b₆ * x - W.b₈,
         4 * x ^ 3 + W.b₂ * x ^ 2 + 2 * W.b₄ * x + W.b₆, 0] := by
-  rw [addSubMap_sym2x_some_some]
+  rw [zc]
   ext i : 1
   fin_cases i <;> dsimp <;> ring
 
@@ -186,14 +186,14 @@ private lemma sym2x_add_self_zero (P : W.Point) :
   | 0 => exact ⟨1, one_ne_zero, by ext i : 1; fin_cases i <;> simp [addSubMap]⟩
   | some x y h =>
     have Heq := (W.equation_iff x y).mp h.1
-    rw [addSubMap_sym2x_some_self]
+    rw [zf]
     by_cases H : y = W.negY x y
-    · have H' := (den_duplication_eq_zero_iff h.1).mpr H
+    · have H' := (za h.1).mpr H
       rw [H', add_self_of_Y_eq H, sym2x_zero_zero]
-      refine ⟨_, den_duplication_ne_zero_or_num_duplication_ne_zero h |>.neg_resolve_left H', ?_⟩
+      refine ⟨_, zb h |>.neg_resolve_left H', ?_⟩
       simp
-    · have H' := (den_duplication_eq_zero_iff h.1).not.mpr H
-      exact ⟨_, H', by simp [sym2x, xRep_add_self_of_Y_ne h H, mul_div_cancel₀ _ H']⟩
+    · have H' := (za h.1).not.mpr H
+      exact ⟨_, H', by simp [sym2x, zg h H, mul_div_cancel₀ _ H']⟩
 
 
 lemma sym2x_add_sub_eq_addSubMap_sym2x (P Q : W.Point) :
@@ -210,7 +210,7 @@ lemma sym2x_add_sub_eq_addSubMap_sym2x (P Q : W.Point) :
   | some xP yP hP, some xQ yQ hQ =>
     have hxPQ : xP ≠ xQ := fun Heq ↦ by grind only [X_eq_iff.mp Heq]
     refine ⟨(xP - xQ) ^ 2, pow_ne_zero 2 (sub_ne_zero_of_ne hxPQ), ?_⟩
-    rw [addSubMap_sym2x_some_some, sym2x, xRep_add_of_X_ne hP hQ hxPQ,
+    rw [zc, sym2x, xRep_add_of_X_ne hP hQ hxPQ,
       xRep_sub_of_X_ne hP hQ hxPQ, b₂, b₄, b₆, b₈]
     ext i : 1
     
@@ -246,7 +246,7 @@ lemma Point.mwHeight_eq_logHeight₁ {P : W.Point} :
 
 variable (W)
 
-lemma abs_logHeight_sym2x_sub_le :
+lemma ze :
     ∃ C, ∀ P Q : W.Point, |logHeight (P.sym2x Q) - (P.mwHeight + Q.mwHeight)| ≤ C := by
   obtain ⟨C, hC⟩ := abs_logHeight_sym2_sub_le F
   refine ⟨C, fun P Q ↦ ?_⟩
@@ -264,7 +264,7 @@ variable [W.IsElliptic]
 theorem approx_parallelogram_law [DecidableEq F] :
     ∃ C, ∀ (P Q : W.Point),
       |(P + Q).mwHeight + (P - Q).mwHeight - 2 * (P.mwHeight + Q.mwHeight)| ≤ C := by
-  obtain ⟨C₁, hC₁⟩ := abs_logHeight_sym2x_sub_le W
+  obtain ⟨C₁, hC₁⟩ := ze W
   obtain ⟨C₂, hC₂⟩ := abs_logHeight_addSubMap_sub_two_mul_logHeight_le W
   refine ⟨3 * C₁ + C₂, fun P Q ↦ ?_⟩
   obtain ⟨t, ht₀, ht⟩ := Point.sym2x_add_sub_eq_addSubMap_sym2x P Q
@@ -284,7 +284,7 @@ instance [Northcott (logHeight₁ (K := F))] : Northcott (Point.mwHeight (F := F
   simp only [Point.mwHeight_eq_logHeight₁]
   rw [← Function.comp_def]
   have : Filter.TendstoCofinite fun P : W.Point ↦ P.xRep 0 :=
-    (Filter.tendstoCofinite_iff_finite_preimage_singleton _).mpr finite_preimage_xRep0
+    (Filter.tendstoCofinite_iff_finite_preimage_singleton _).mpr zh
   exact Northcott.comp_of_finite_fibers ..
 
 variable [Northcott (logHeight₁ (K := F))]

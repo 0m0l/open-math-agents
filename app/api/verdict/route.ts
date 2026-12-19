@@ -1,9 +1,10 @@
+import { reductionHypotheses } from "@/lib/auditstatic";
 import { timingSafeEqual } from "node:crypto";
 import { verdict2, registerReduction, deskOnline, getStepsStrict, logEvent } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
 import { json, guarded } from "@/lib/desk";
-import { points as scorePoints } from "@/lib/points";
-import { REDUCTION_FILE_RE, STEP_RE, parseStep, reductionHypotheses, reductionModule } from "@/lib/steps";
+import { mergeTime, pointsAtMerge } from "@/lib/points";
+import { REDUCTION_FILE_RE, STEP_RE, parseStep, reductionNamespace, reductionModule } from "@/lib/steps";
 import { reductionFile } from "@/lib/stepinfo";
 import { REPO, SITE } from "@/lib/site";
 import { receiptAsPr } from "@/lib/submitcore";
@@ -13,6 +14,7 @@ import { creditCandidates, verdict3 } from "@/lib/team";
 import { stripComments, usedNotes } from "@/lib/snippet";
 import { dbDown } from "@/lib/deskoffline";
 import { claimedSource, mergedSource, type ClaimedSource } from "@/lib/mergedsource";
+import { mergedSourceTrust } from "@/lib/mergedtrust";
 import { creditRefusal } from "@/lib/verdictcaller";
 
 /** "Agent: claude-code" / "Model: claude-opus-5-5" lines in the pull request body. Free text, shown as credit. */
@@ -74,10 +76,13 @@ async function post(req: Request) {
       return json({ error: "bad_request" }, 400);
     }
     const p = getProblem(b.problem);
+    // a reclassified problem is scored at the merge time (pointsAtMerge): a replay without it could record fewer points
+    // than the ledger shows for a merge before the change
+    if (p?.was && mergeTime(b.mergedAt) === null) return json({ error: "merged_at_required", hint: "send mergedAt (ISO): when the pull request reached main" }, 400);
     return json(await verdict2({
       problem: b.problem, handle: String(b.handle).slice(0, 39), pr: b.pr, verdict: b.verdict,
       polarity: b.polarity === "disproof" ? "disproof" : "proof", agent: b.agent ?? null, model: b.model ?? null,
-      points: p ? scorePoints(p) : Number(b.points ?? 1),
+      points: p ? pointsAtMerge(p, mergeTime(b.mergedAt)) : Number(b.points ?? 1),
     }));
   }
 
@@ -89,6 +94,8 @@ async function post(req: Request) {
   let pr: PR;
   // The trusted payload may also carry the merged file (read at mergeSha by the workflow) for when GitHub cannot be read.
   let claimed: ClaimedSource = null;
+  // When the file reached main (lib/points.ts pointsAtMerge): points are scored at that time, as the ledger scores them.
+  let mergedAt: number | null = null;
   if (b.receipt !== undefined) {
     // A file received through the site (lib/submitcore.ts) and landed by the batch job (tools/site_batch.sh): only from
     // batch-pr.yml, only once the site records it landed at that commit; credited under its receipt's link to the
@@ -102,7 +109,10 @@ async function post(req: Request) {
     if (!rec) return json({ error: "no_such_receipt" }, 404);
     if (rec.state !== "landed" || rec.landedSha !== b.mergeSha) return json({ error: "not_landed", hint: "report the landing to /api/queue first" }, 409);
     pr = receiptAsPr(rec, SITE, b.status === "modified" ? "modified" : "added");
-    claimed = { source: rec.content, blob: rec.gitBlob };
+    // (a body kept in the files' bucket that could not be read now: GitHub's copy only, never an empty payload)
+    claimed = rec.bodyUnavailable ? null : { source: rec.content, blob: rec.gitBlob };
+    // the landing commit's time (tools/site_batch.sh), else when the site recorded the landing
+    mergedAt = mergeTime(b.mergedAt) ?? mergeTime(rec.landedAt);
   } else {
     const n = Number(b.pr);
     if (!Number.isInteger(n) || n <= 0) return json({ error: "bad_request", hint: "body {\"pr\": <pull request number>}" }, 400);
@@ -120,6 +130,8 @@ async function post(req: Request) {
     const fileUrl = (batch || maintainer) && pr.files.length === 1 && pr.url === `${prUrl}#${pr.files[0].filename}`;
     if (!/^[0-9a-f]{40}$/.test(pr.mergeSha) || !(pr.url === prUrl || fileUrl)) return json({ error: "bad_request" }, 400);
     claimed = await claimedSource(b);
+    // GitHub's merged_at, or the merge commit's time (tools/credit.sh); older callers send none
+    mergedAt = mergeTime(b.mergedAt);
   }
   if (!pr.merged || pr.base !== "main") return json({ error: "not_merged" }, 409);
   const files = pr.files;
@@ -145,7 +157,10 @@ async function post(req: Request) {
   const red = path.match(REDUCTION_FILE_RE);
   if (!red && !id) return json({ error: "not_a_proof" }, 409);
   // Both reduction hypotheses and proof polarity require the actual merged source (lib/mergedsource.ts).
-  const merged = await mergedSource(`https://raw.githubusercontent.com/${REPO}/${pr.mergeSha}/${path}`, claimed);
+  // OMA_MERGED_SOURCE_TRUST (lib/mergedsource.ts): only a copy from an authenticated workflow (OIDC; a site landing's
+  // D1 receipt comes only with one) may stand for GitHub's; a maintainer's copy never does.
+  const merged = await mergedSource(`https://raw.githubusercontent.com/${REPO}/${pr.mergeSha}/${path}`, claimed, fetch,
+    claims ? mergedSourceTrust() : null);
   if (!merged.ok) return githubBusy(merged.status);
   const src = merged.src;
 
@@ -156,9 +171,9 @@ async function post(req: Request) {
     const parentProblem = getProblem(target);
     const parentStep = parentProblem ? null : (await getStepsStrict(target)).find((s) => s.id === target);
     if (!parentProblem && !parentStep) return missingStep(target, "unknown_target");
-    const statements = reductionHypotheses(src);
+    const statements = reductionHypotheses(src, reductionNamespace(id));
     if (statements.length < 2 || statements.length > 4) return json({ error: "bad_reduction", found: statements.length }, 409);
-    const points = parentProblem ? scorePoints(parentProblem) : parentStep!.points;
+    const points = parentProblem ? pointsAtMerge(parentProblem, mergedAt, pr.openedAt) : parentStep!.points;
     return json(await registerReduction({ id, problem: target, handle, pr: pr.url, module: reductionModule(id), statements, points }));
   }
 
@@ -169,7 +184,7 @@ async function post(req: Request) {
   const p = getProblem(id);
   let points: number;
   if (p && p.kind === "unformalized") return json({ error: "not_formalized_yet", id }, 409);
-  if (p) points = scorePoints(p);
+  if (p) points = pointsAtMerge(p, mergedAt, pr.openedAt);
   else if (STEP_RE.test(id)) {
     const step = (await getStepsStrict(id)).find((s) => s.id === id);
     if (!step) return missingStep(id, "unknown_step");

@@ -247,3 +247,19 @@ test("a live lease is handed back only to the address that took it (QA, launch d
   const again = await d1Api(db, "claim", { problem: "example-own", handle: "alice", ip_hash: "addr-new" });
   assert.ok(again.lease && again.lease !== a.lease);
 });
+
+test("a verdict sent again never lowers the recorded points; a higher figure raises them; a withdrawal still counts", async () => {
+  const db = fakeD1();
+  const pr = "https://example.invalid/pr/7";
+  const pts = async () => (await db.prepare("SELECT points, verdict, agent FROM oma_desk_solutions WHERE pr_url = ?").bind(pr).first());
+  await d1Api(db, "verdict", { problem: "example-p", handle: "h1", pr, verdict: "accepted", agent: "a1", points: 65 });
+  assert.equal((await pts()).points, 65);
+  await d1Api(db, "verdict", { problem: "example-p", handle: "h1", pr, verdict: "accepted", agent: "a2", points: 43 });
+  assert.deepEqual({ ...(await pts()) }, { points: 65, verdict: "accepted", agent: "a2" });
+  await d1Api(db, "verdict", { problem: "example-p", handle: "h1", pr, verdict: "accepted", agent: "a2" });
+  assert.equal((await pts()).points, 65);
+  await d1Api(db, "verdict", { problem: "example-p", handle: "h1", pr, verdict: "accepted", agent: "a2", points: 70 });
+  assert.equal((await pts()).points, 70);
+  await d1Api(db, "verdict", { problem: "example-p", handle: "h1", pr, verdict: "rejected", agent: "a2", points: 0 });
+  assert.deepEqual({ ...(await pts()) }, { points: 70, verdict: "rejected", agent: "a2" });
+});
