@@ -4,76 +4,41 @@ import Mathlib
 open Set MeasureTheory OMA.S_arxiv_2507_08811
 open scoped ENNReal
 
-namespace ThresholdExample
-
--- Half the probability is at zero. The rest is Lebesgue measure on (0,1/2).
-noncomputable def law : Measure ℝ :=
-  ENNReal.ofReal (1/2) • Measure.dirac 0 + volume.restrict (Ioo 0 (1/2))
-
-instance : IsProbabilityMeasure law := by
-  constructor
-  simp [law, Real.volume_Ioo, ← ENNReal.ofReal_add (by norm_num : (0:ℝ) ≤ 1/2)]
-  <;> norm_num [ENNReal.inv_two_add_inv_two]
-
-noncomputable def estimate (u : ℝ) (x : Fin 1 → ℝ) : ℝ := x 0 + 1/4 - u
-
-theorem score (u : ℝ) : quality law (1/4) (estimate u) = law (Ioo (u-1/2) u) := by
-  unfold quality
-  have events (θ : ℝ) : {x : Fin 1 → ℝ | |estimate u (fun i => x i + θ) - θ| < 1/4} =
-      univ.pi (fun _ : Fin 1 => Ioo (u-1/2) u) := by
-    ext x
-    simp only [mem_setOf_eq, estimate, abs_lt, mem_univ_pi, mem_Ioo, Fin.forall_fin_one]
-    constructor <;> rintro ⟨h₁,h₂⟩ <;> constructor <;> linarith
-  simp_rw [events, Measure.pi_pi, Fin.prod_univ_one]
-  simp
-
-theorem inside {u : ℝ} (hu : 0 < u) (hu' : u < 1/2) :
-    law (Ioo (u-1/2) u) = ENNReal.ofReal (1/2 + u) := by
-  have h0 : (0 : ℝ) ∈ Ioo (u-1/2) u := ⟨by linarith, hu⟩
-  rw [law, Measure.add_apply, Measure.smul_apply, Measure.dirac_apply_of_mem h0,
-    Measure.restrict_apply measurableSet_Ioo, Ioo_inter_Ioo, Real.volume_Ioo]
-  rw [sup_eq_right.mpr (show u-1/2 ≤ 0 by linarith), inf_eq_left.mpr hu'.le, sub_zero,
-    ENNReal.ofReal_add (by norm_num : (0:ℝ) ≤ 1/2) hu.le]
-  simp
-
-theorem improves (u : ℝ) : ∃ v : ℝ, law (Ioo (u-1/2) u) < law (Ioo (v-1/2) v) := by
-  by_cases h : 0 < u ∧ u < 1/2
-  · use (u+1/2)/2
-    rw [inside h.1 h.2, inside (by linarith [h.1]) (by linarith [h.2])]
-    exact ENNReal.ofReal_lt_ofReal_iff'.mpr ⟨by linarith [h.2], by linarith [h.1]⟩
-  · use 1/4
-    have hz : (0:ℝ) ∉ Ioo (u-1/2) u := by
-      rintro ⟨ha,hb⟩
-      exact h ⟨hb,by linarith⟩
-    have bound : law (Ioo (u-1/2) u) ≤ ENNReal.ofReal (1/2) := by
-      rw [law, Measure.add_apply, Measure.smul_apply, (dirac_eq_zero_iff_not_mem measurableSet_Ioo).mpr hz,
-        Measure.restrict_apply measurableSet_Ioo]
-      simp only [smul_zero, zero_add]
-      simpa [Real.volume_Ioo] using
-        (measure_mono (inter_subset_right : Ioo (u-1/2) u ∩ Ioo 0 (1/2 : ℝ) ⊆ Ioo 0 (1/2)) :
-          volume _ ≤ volume _)
-    rw [inside (by norm_num : (0:ℝ) < 1/4) (by norm_num : (1/4:ℝ) < 1/2)]
-    exact bound.trans_lt (ENNReal.ofReal_lt_ofReal_iff'.mpr ⟨by norm_num, by norm_num⟩)
-
-end ThresholdExample
-
-open ThresholdExample
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2507_08811.main) := by
   intro h
-  obtain ⟨e, _, he, hbest⟩ := h law 1 (by decide) (1/4) (by norm_num)
-  let u := 1/4 - e 0
-  have eq : e = estimate u := by
-    funext x
-    have hx : (fun i : Fin 1 => (0 : Fin 1 → ℝ) i + x 0) = x := by
-      funext i
-      fin_cases i
-      simp
-    have H := he 0 (x 0)
-    rw [hx] at H
-    dsimp [estimate,u]
-    linarith
-  obtain ⟨v,hv⟩ := improves u
-  have hb := hbest (estimate v) (by unfold estimate; fun_prop)
-  rw [eq, score, score] at hb
+  let μ : Measure ℝ := ENNReal.ofReal (1 / 2) • Measure.dirac 0 + volume.restrict (Ioo 0 (1 / 2))
+  have _ : IsProbabilityMeasure μ := ⟨by
+    simp [μ, Real.volume_Ioo]; norm_num [ENNReal.inv_two_add_inv_two]⟩
+  let est (u : ℝ) (x : Fin 1 → ℝ) : ℝ := x 0 + 1 / 4 - u
+  have sc (u : ℝ) : quality μ (1 / 4) (est u) = μ (Ioo (u - 1 / 2) u) := by
+    unfold quality
+    have ev (θ : ℝ) : {x : Fin 1 → ℝ | |est u (fun i => x i + θ) - θ| < 1 / 4} = univ.pi fun _ => Ioo (u - 1 / 2) u := by
+      ext x; simp only [mem_ofPred, est, abs_lt, mem_univ_pi, mem_Ioo, Fin.forall_fin_one]
+      exact ⟨fun ⟨a, b⟩ => ⟨by linarith, by linarith⟩, fun ⟨a, b⟩ => ⟨by linarith, by linarith⟩⟩
+    simp_rw [ev, Measure.pi_pi, Fin.prod_univ_one]; simp
+  have ins (u : ℝ) (h0 : 0 < u) (h1 : u < 1 / 2) : μ (Ioo (u - 1 / 2) u) = ENNReal.ofReal (1 / 2 + u) := by
+    dsimp only [μ]
+    rw [Measure.add_apply, Measure.smul_apply, Measure.dirac_apply_of_mem (mem_Ioo.2 ⟨by linarith, h0⟩),
+      Measure.restrict_apply measurableSet_Ioo, Ioo_inter_Ioo, Real.volume_Ioo,
+      sup_eq_right.2 (by linarith), inf_eq_left.2 h1.le, sub_zero, ENNReal.ofReal_add (by norm_num) h0.le]; simp
+  obtain ⟨e, _, he, hbest⟩ := h μ 1 one_pos (1 / 4) (by norm_num)
+  let u := 1 / 4 - e 0
+  have heq : e = est u := funext fun x => by
+    have hx := he 0 (x 0)
+    rw [show (fun i : Fin 1 => (0 : Fin 1 → ℝ) i + x 0) = x from funext fun i => by fin_cases i; simp] at hx
+    dsimp [est, u]; linarith
+  obtain ⟨v, hv⟩ : ∃ v, μ (Ioo (u - 1 / 2) u) < μ (Ioo (v - 1 / 2) v) := by
+    by_cases hu : 0 < u ∧ u < 1 / 2
+    · refine ⟨(u + 1 / 2) / 2, ?_⟩
+      rw [ins _ hu.1 hu.2, ins _ (by linarith) (by linarith)]
+      exact ENNReal.ofReal_lt_ofReal_iff'.2 ⟨by linarith, by linarith⟩
+    · refine ⟨1 / 4, ?_⟩
+      rw [ins (1 / 4) (by norm_num) (by norm_num)]
+      dsimp only [μ]
+      rw [Measure.add_apply, Measure.smul_apply, (dirac_eq_zero_iff_not_mem measurableSet_Ioo).2 (fun h0 => hu ⟨h0.2, by linarith [h0.1]⟩),
+        Measure.restrict_apply measurableSet_Ioo, smul_zero, zero_add]
+      exact ((measure_mono inter_subset_right).trans_eq (by rw [Real.volume_Ioo])).trans_lt
+        (ENNReal.ofReal_lt_ofReal_iff'.2 ⟨by norm_num, by norm_num⟩)
+  have hb := hbest (est v) (by dsimp [est]; fun_prop)
+  rw [heq, sc, sc] at hb
   exact hv.not_ge hb

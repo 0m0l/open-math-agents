@@ -1,52 +1,18 @@
 import OMAStatements.S_mo_422965
 import Mathlib
-
-/-!
-# Rayleigh bounds for a positive definite matrix
-
-Spectral theorem: `B = U D Uᵀ` with `U` orthogonal and `D` the diagonal matrix of eigenvalues
-`μ`. With `y = Uᵀ z` this gives `z ⬝ z = ∑ y_i^2` and `z ⬝ B z = ∑ μ_i y_i^2`, hence
-`μ_min (z ⬝ z) ≤ z ⬝ B z ≤ μ_max (z ⬝ z)`. Take square roots (the eigenvalues are nonnegative).
--/
+open Matrix
 
 theorem OMA.solution : type_of% @OMA.S_mo_422965.main := by
-  intro n B hB imin imax hmin hmax z
-  obtain ⟨U, hU⟩ : ∃ U : Matrix (Fin n) (Fin n) ℝ,
-      U = (hB.isHermitian.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ) := ⟨_, rfl⟩
-  have h1 : U * U.transpose = 1 := by
-    have h := Unitary.coe_mul_star_self hB.isHermitian.eigenvectorUnitary
-    rw [Unitary.coe_star, Matrix.star_eq_conjTranspose,
-      Matrix.conjTranspose_eq_transpose_of_trivial] at h
-    rw [hU]
-    exact h
-  have hspec0 := hB.isHermitian.spectral_theorem
-  rw [Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose,
-    Matrix.conjTranspose_eq_transpose_of_trivial, RCLike.ofReal_real_eq_id, Function.id_comp,
-    ← hU] at hspec0
-  have hnn : ∀ i, 0 ≤ hB.isHermitian.eigenvalues i := hB.posSemidef.eigenvalues_nonneg
-  obtain ⟨μ, hμ⟩ : ∃ μ : Fin n → ℝ, μ = hB.isHermitian.eigenvalues := ⟨_, rfl⟩
-  rw [← hμ] at hmin hmax hspec0 hnn ⊢
-  obtain ⟨y, hy⟩ : ∃ y : Fin n → ℝ, y = U.transpose.mulVec z := ⟨_, rfl⟩
-  have hzz : z ⬝ᵥ z = ∑ i, y i ^ 2 := by
-    have h2 : y ⬝ᵥ y = z ⬝ᵥ z := by
-      rw [hy, Matrix.dotProduct_mulVec, Matrix.vecMul_transpose, Matrix.mulVec_mulVec, h1,
-        Matrix.one_mulVec]
-    rw [← h2]
-    simp only [dotProduct]
-    exact Finset.sum_congr rfl fun i _ => by ring
-  have hzBz : z ⬝ᵥ B.mulVec z = ∑ i, μ i * y i ^ 2 := by
-    rw [hspec0, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec,
-      ← Matrix.mulVec_transpose, ← hy]
-    simp only [dotProduct, Matrix.mulVec_diagonal]
-    exact Finset.sum_congr rfl fun i _ => by ring
-  have hlow : μ imin * (z ⬝ᵥ z) ≤ z ⬝ᵥ B.mulVec z := by
-    rw [hzz, hzBz, Finset.mul_sum]
-    exact Finset.sum_le_sum fun i _ => by gcongr; exact hmin i
-  have hup : z ⬝ᵥ B.mulVec z ≤ μ imax * (z ⬝ᵥ z) := by
-    rw [hzz, hzBz, Finset.mul_sum]
-    exact Finset.sum_le_sum fun i _ => by gcongr; exact hmax i
-  constructor
-  · rw [← Real.sqrt_mul (hnn imin)]
-    gcongr
-  · rw [← Real.sqrt_mul (hnn imax)]
-    gcongr
+  intro n B hB a b ha hb z
+  have h1 := Unitary.coe_mul_star_self hB.isHermitian.eigenvectorUnitary
+  have hs := hB.isHermitian.spectral_theorem
+  simp [Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose] at hs h1
+  set U := (hB.isHermitian.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ)
+  set μ := hB.isHermitian.eigenvalues
+  have hzz : (Uᵀ *ᵥ z) ⬝ᵥ (Uᵀ *ᵥ z) = z ⬝ᵥ z := by
+    rw [dotProduct_mulVec, vecMul_transpose, mulVec_mulVec, h1, one_mulVec]
+  have hzB : z ⬝ᵥ B *ᵥ z = ∑ i, μ i * ((Uᵀ *ᵥ z) i * (Uᵀ *ᵥ z) i) := by
+    rw [hs, ← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec, ← mulVec_transpose]
+    simp [dotProduct, mulVec_diagonal, mul_left_comm]
+  rw [← Real.sqrt_mul (hB.posSemidef.eigenvalues_nonneg _), ← Real.sqrt_mul (hB.posSemidef.eigenvalues_nonneg _), ← hzz, hzB, dotProduct, Finset.mul_sum, Finset.mul_sum]
+  exact ⟨Real.sqrt_le_sqrt (Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (ha i) (mul_self_nonneg _)), Real.sqrt_le_sqrt (Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (hb i) (mul_self_nonneg _))⟩

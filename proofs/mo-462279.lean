@@ -21,18 +21,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_462279.main := by
       set R := ‖x‖ with hRd
       have hR : 2 < R := hR0.trans_lt hx
       have hb : 0 ≤ 1 / R := by positivity
-      have ha : 0 ≤ 1 - 1 / R := sub_nonneg.mpr ((div_le_one (by linarith)).mpr (by linarith))
+      have ha : 0 ≤ 1 - 1 / R := by bound
       have hs := hf.2 (Set.mem_univ (0 : ℝ × ℝ)) (Set.mem_univ x) ha hb (by ring)
       simp only [smul_zero, zero_add, zero_sub, norm_neg, smul_eq_mul, ← hRd] at hs
       have hu : (1 - 1 / R) * f 0 + 1 / R * f x + m / 2 * (R - 1) ≤ M := by
         have hn : ‖(1 / R) • x‖ ≤ 1 := by
-          rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hb, ← hRd, one_div_mul_cancel (by linarith)]
+          rw [norm_smul_of_nonneg hb, ← hRd, one_div_mul_cancel (by linarith)]
         have he : (1 - 1 / R) * (1 / R) * (m / 2 * R ^ 2) = m / 2 * (R - 1) := by field_simp
         linarith [hM hn]
-      have hu2 : (R - 1) * f 0 + f x + m / 2 * (R - 1) * R ≤ R * M := by
-        have he : R * ((1 - 1 / R) * f 0 + 1 / R * f x + m / 2 * (R - 1)) =
-            (R - 1) * f 0 + f x + m / 2 * (R - 1) * R := by field_simp
-        nlinarith
+      have hu2 := mul_le_mul_of_nonneg_left hu (by linarith : 0 ≤ R)
+      field_simp at hu2
       have hgap : 4 * (M - f 0) < (R - 2) * m := (div_lt_iff₀ hm).mp (show 4 * (M - f 0) / m < R - 2 by dsimp [R0] at hx; linarith)
       nlinarith
   exact ⟨p, hmax, fun q hq => (hf.strictConcaveOn hm).eq_of_isMaxOn

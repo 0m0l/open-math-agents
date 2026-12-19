@@ -1,306 +1,164 @@
 import OMAReductions.R_aist_optimal_komlos_constant_R1
+import Mathlib
 
-open MeasureTheory
+-- Step aist-optimal-komlos-constant.R1.H3: hypothesis H3 of reduction aist-optimal-komlos-constant.R1
+-- Credit: @vadimloginov
 
-private noncomputable def expNegSum (n : ℕ) (u : ℝ) : ℝ :=
-  ∑ k ∈ Finset.range (n + 1), (-u) ^ k / (k.factorial : ℝ)
+/-!
+The scalar inequality `G(π / C₀) ≤ 1` at `C₀ = 6.90129` (margin about `4·10⁻⁶`).
 
-private lemma expNegSum_zero (n : ℕ) : expNegSum n 0 = 1 := by
-  unfold expNegSum
-  rw [Finset.sum_eq_single 0]
-  · simp
-  · intro k _ hk
-    simp [zero_pow hk]
-  · intro h
-    simp at h
+* Pointwise, `exp (-(s²)/2)` is at most its Taylor polynomial of degree `< 10` in `-(s²)/2` plus the
+  remainder bound of `Real.exp_bound` (valid since `s² ≤ 2` on the range `s ≤ 6 π / (2 C₀) < 1.37`).
+* Integrating this polynomial in `s` and then against `6 - t` over `[0, 6]` gives an explicit
+  polynomial `T c` in `c = π / (2 C₀)`.
+* With `3.141592 < π < 3.141593`, each monomial of `T c` is bounded, so `T c ≤ 7.5198564`, and
+  `7.5198564 / 3 ≤ √(2π)` finishes, since the left side is at most `T c / (3 √(2π))`.
+-/
 
-private lemma hasDerivAt_expNegSum_succ (n : ℕ) (u : ℝ) :
-    HasDerivAt (expNegSum (n + 1)) (-expNegSum n u) u := by
-  have hterm : ∀ k ∈ Finset.range (n + 1),
-      HasDerivAt (fun x : ℝ => (-x) ^ (k + 1) / ((k + 1).factorial : ℝ))
-        (-((-u) ^ k / (k.factorial : ℝ))) u := by
-    intro k _
-    have h1 : HasDerivAt (fun x : ℝ => (-x) ^ (k + 1))
-        ((k + 1 : ℕ) * (-u) ^ k * (-1)) u :=
-      ((hasDerivAt_id u).neg).pow (k + 1)
-    have h2 : HasDerivAt (fun x : ℝ => (-x) ^ (k + 1) / ((k + 1).factorial : ℝ))
-        (((k + 1 : ℕ) * (-u) ^ k * (-1)) / ((k + 1).factorial : ℝ)) u :=
-      h1.div_const _
-    have hfac : ((k + 1).factorial : ℝ) = (k + 1 : ℝ) * (k.factorial : ℝ) := by
-      rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
-    have hne : (k + 1 : ℝ) ≠ 0 := by positivity
-    convert h2 using 1
-    rw [hfac, Nat.cast_add, Nat.cast_one]
+open Real intervalIntegral Finset
+
+namespace OMA.KomlosH3
+
+
+noncomputable def a (i : ℕ) : ℝ := (-1 / 2 : ℝ) ^ i / (i.factorial : ℝ)
+
+noncomputable def E : ℝ := (1 / 2 : ℝ) ^ 10 * ((11 : ℝ) / ((Nat.factorial 10 : ℝ) * 10))
+
+noncomputable def P (b : ℝ) : ℝ :=
+  ∑ i ∈ range 10, a i * (b ^ (2 * i + 1) / (2 * i + 1)) + E * (b ^ 21 / 21)
+
+lemma pt (s : ℝ) (hs : s ^ 2 ≤ 2) :
+    exp (-(s ^ 2) / 2) ≤ ∑ i ∈ range 10, a i * s ^ (2 * i) + E * s ^ 20 := by
+  have hx : |-(s ^ 2) / 2| ≤ 1 := by
+    rw [abs_le]; constructor <;> nlinarith [sq_nonneg s]
+  have h := Real.exp_bound hx (n := 10) (by norm_num)
+  have h1 := (abs_le.1 h).2
+  have hsum : ∑ m ∈ range 10, (-(s ^ 2) / 2) ^ m / (m.factorial : ℝ) =
+      ∑ i ∈ range 10, a i * s ^ (2 * i) := by
+    refine Finset.sum_congr rfl (fun i _ => ?_)
+    simp only [a]
+    rw [pow_mul, show -(s ^ 2) / 2 = (-1 / 2) * s ^ 2 by ring, mul_pow]
+    ring
+  have habs : |-(s ^ 2) / 2| ^ 10 = (1 / 2) ^ 10 * s ^ 20 := by
+    rw [abs_of_nonpos (by nlinarith [sq_nonneg s])]; ring
+  rw [hsum, habs] at h1
+  have hE : (1 / 2 : ℝ) ^ 10 * s ^ 20 * ((Nat.succ 10 : ℕ) / ((Nat.factorial 10 : ℕ) * (10 : ℕ))) =
+      E * s ^ 20 := by
+    simp only [E]; push_cast; ring
+  push_cast at h1 hE
+  linarith
+
+lemma inner (b : ℝ) (hb : 0 ≤ b) (hb2 : b ^ 2 ≤ 2) :
+    ∫ s in (0 : ℝ)..b, exp (-(s ^ 2) / 2) ≤ P b := by
+  have hU : ∫ s in (0 : ℝ)..b, (∑ i ∈ range 10, a i * s ^ (2 * i) + E * s ^ 20) = P b := by
+    rw [integral_add, integral_finsetSum]
+    · simp only [integral_const_mul, integral_pow, P]
+      push_cast
+      simp only [ne_eq, Nat.add_eq_zero_iff, one_ne_zero, and_false, not_false_eq_true, zero_pow, sub_zero]; norm_num
+    · intro i _
+      exact (Continuous.intervalIntegrable (by fun_prop) _ _)
+    · exact (Continuous.intervalIntegrable (by fun_prop) _ _)
+    · exact (Continuous.intervalIntegrable (by fun_prop) _ _)
+  rw [← hU]
+  apply integral_mono_on hb (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _)
+  intro s hs
+  apply pt
+  nlinarith [hs.1, hs.2]
+
+lemma J (n : ℕ) : ∫ t in (0 : ℝ)..6, (6 - t) * t ^ n = 6 ^ (n + 2) / ((n + 1) * (n + 2)) := by
+  have : (fun t : ℝ => (6 - t) * t ^ n) = fun t => 6 * t ^ n - t ^ (n + 1) := by
+    funext t; ring
+  rw [this, integral_sub, integral_const_mul, integral_pow, integral_pow]
+  · have h1 : (n : ℝ) + 1 ≠ 0 := by positivity
+    have h2 : (n : ℝ) + 2 ≠ 0 := by positivity
+    push_cast
     field_simp
-  have hsum : HasDerivAt
-      (fun x : ℝ => (∑ k ∈ Finset.range (n + 1), (-x) ^ (k + 1) / ((k + 1).factorial : ℝ)) +
-        (-x) ^ 0 / ((0 : ℕ).factorial : ℝ))
-      ((∑ k ∈ Finset.range (n + 1), -((-u) ^ k / (k.factorial : ℝ))) + 0) u := by
-    have hconst : HasDerivAt (fun x : ℝ => (-x) ^ 0 / ((0 : ℕ).factorial : ℝ)) 0 u := by
-      simpa using hasDerivAt_const u (1 : ℝ)
-    exact (HasDerivAt.fun_sum hterm).add hconst
-  convert hsum using 1
-  · ext x
-    simp only [expNegSum]
-    rw [Finset.sum_range_succ']
-  · simp [expNegSum, Finset.sum_neg_distrib]
+    ring
+  · exact (Continuous.intervalIntegrable (by fun_prop) _ _)
+  · exact (Continuous.intervalIntegrable (by fun_prop) _ _)
 
-private lemma nonneg_of_hasDerivAt_nonneg {f f' : ℝ → ℝ} (hf0 : f 0 = 0)
-    (hf : ∀ x, HasDerivAt f (f' x) x) (hf' : ∀ x, 0 ≤ x → 0 ≤ f' x) :
-    ∀ u, 0 ≤ u → 0 ≤ f u := by
-  have hmono : MonotoneOn f (Set.Ici 0) := by
-    apply monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
-    · exact (continuous_iff_continuousAt.mpr fun x => (hf x).continuousAt).continuousOn
-    · intro x _
-      exact (hf x).hasDerivWithinAt
-    · intro x hx
-      rw [interior_Ici] at hx
-      exact hf' x hx.le
-  intro u hu
-  rw [← hf0]
-  exact hmono (Set.mem_Ici.mpr le_rfl) hu hu
+noncomputable def T (c : ℝ) : ℝ :=
+  ∑ i ∈ range 10, a i * (c ^ (2 * i + 1) / (2 * i + 1)) *
+      (6 ^ (2 * i + 3) / ((2 * i + 2) * (2 * i + 3))) +
+    E * (c ^ 21 / 21) * (6 ^ 23 / (22 * 23))
 
-private lemma expNegSum_bound (n : ℕ) : ∀ u : ℝ, 0 ≤ u →
-    (Even n → Real.exp (-u) ≤ expNegSum n u) ∧ (Odd n → expNegSum n u ≤ Real.exp (-u)) := by
-  induction n with
-  | zero =>
-    intro u hu
-    refine ⟨fun _ => ?_, fun h => by simp at h⟩
-    have h0 : expNegSum 0 u = 1 := by simp [expNegSum]
-    rw [h0]
-    exact Real.exp_le_one_iff.mpr (neg_nonpos.mpr hu)
-  | succ n ih =>
-    intro u hu
-    refine ⟨fun hEven => ?_, fun hOdd => ?_⟩
-    · have hOddN : Odd n := by
-        rcases hEven with ⟨k, hk⟩
-        have hk0 : k ≠ 0 := by
-          intro h0
-          omega
-        refine ⟨k - 1, by omega⟩
-      let g : ℝ → ℝ := fun x => expNegSum (n + 1) x - Real.exp (-x)
-      have hg0 : g 0 = 0 := by simp [g, expNegSum_zero]
-      have hg : ∀ x, HasDerivAt g (Real.exp (-x) - expNegSum n x) x := by
-        intro x
-        have hd1 := hasDerivAt_expNegSum_succ n x
-        have hd2 : HasDerivAt (fun t : ℝ => Real.exp (-t)) (Real.exp (-x) * (-1)) x :=
-          ((hasDerivAt_id x).neg).exp
-        exact (hd1.sub hd2).congr_deriv (by ring)
-      have hg' : ∀ x, 0 ≤ x → 0 ≤ Real.exp (-x) - expNegSum n x := by
-        intro x hx
-        linarith [(ih x hx).2 hOddN]
-      have hgu := nonneg_of_hasDerivAt_nonneg hg0 hg hg' u hu
-      dsimp [g] at hgu
-      linarith
-    · have hEvenN : Even n := by
-        rcases hOdd with ⟨k, hk⟩
-        exact ⟨k, by omega⟩
-      let h : ℝ → ℝ := fun x => Real.exp (-x) - expNegSum (n + 1) x
-      have hh0 : h 0 = 0 := by simp [h, expNegSum_zero]
-      have hh : ∀ x, HasDerivAt h (expNegSum n x - Real.exp (-x)) x := by
-        intro x
-        have hd1 : HasDerivAt (fun t : ℝ => Real.exp (-t)) (Real.exp (-x) * (-1)) x :=
-          ((hasDerivAt_id x).neg).exp
-        have hd2 := hasDerivAt_expNegSum_succ n x
-        exact (hd1.sub hd2).congr_deriv (by ring)
-      have hh' : ∀ x, 0 ≤ x → 0 ≤ expNegSum n x - Real.exp (-x) := by
-        intro x hx
-        linarith [(ih x hx).1 hEvenN]
-      have hhu := nonneg_of_hasDerivAt_nonneg hh0 hh hh' u hu
-      dsimp [h] at hhu
-      linarith
+lemma outer (k c : ℝ) :
+    ∫ t in (0 : ℝ)..6, (6 - t) * (k * P (c * t)) = k * T c := by
+  have hf : (fun t : ℝ => (6 - t) * (k * P (c * t))) = fun t =>
+      ∑ i ∈ range 10, (k * a i * (c ^ (2 * i + 1) / (2 * i + 1))) * ((6 - t) * t ^ (2 * i + 1)) +
+        (k * E * (c ^ 21 / 21)) * ((6 - t) * t ^ 21) := by
+    funext t
+    simp only [P, mul_add, Finset.mul_sum]
+    congr 1
+    · refine Finset.sum_congr rfl (fun i _ => ?_)
+      rw [mul_pow]; ring
+    · rw [mul_pow]; ring
+  rw [hf, integral_add, integral_finsetSum]
+  · simp only [integral_const_mul, J, T, mul_add, Finset.mul_sum]
+    congr 1
+    · refine Finset.sum_congr rfl (fun i _ => ?_)
+      push_cast; ring
+    · push_cast; ring
+  · intro i _
+    exact (Continuous.intervalIntegrable (by fun_prop) _ _)
+  · exact (Continuous.intervalIntegrable (by fun_prop) _ _)
+  · exact (Continuous.intervalIntegrable (by fun_prop) _ _)
 
-private lemma exp_neg_sq_div_two_le (s : ℝ) :
-    Real.exp (-(s ^ 2) / 2) ≤
-      ∑ k ∈ Finset.range 7, ((-1 : ℝ) ^ k / ((2 : ℝ) ^ k * (k.factorial : ℝ))) * s ^ (2 * k) := by
-  have h1 : Real.exp (-(s ^ 2) / 2) = Real.exp (-(s ^ 2 / 2)) := by ring_nf
-  rw [h1]
-  have h2 := (expNegSum_bound 6 (s ^ 2 / 2) (by positivity)).1 ⟨3, by omega⟩
-  refine h2.trans_eq ?_
-  unfold expNegSum
-  apply Finset.sum_congr rfl
-  intro k _
-  rw [neg_pow, div_pow, ← pow_mul]
-  ring
+lemma final (c : ℝ) (h1 : (3141592 / 1000000 : ℝ) / (2 * (690129 / 100000)) ≤ c)
+    (h2 : c ≤ (3141593 / 1000000 : ℝ) / (2 * (690129 / 100000))) :
+    T c ≤ 75198564 / 10000000 := by
+  have h0 : 0 ≤ c := le_trans (by norm_num) h1
+  have l0 : (0 : ℝ) ≤ 3141592 / 1000000 / (2 * (690129 / 100000)) := by norm_num
+  simp only [T, a, E, Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]
+  norm_num
+  nlinarith [pow_le_pow_left₀ h0 h2 1, pow_le_pow_left₀ l0 h1 3, pow_le_pow_left₀ h0 h2 5,
+    pow_le_pow_left₀ l0 h1 7, pow_le_pow_left₀ h0 h2 9, pow_le_pow_left₀ l0 h1 11,
+    pow_le_pow_left₀ h0 h2 13, pow_le_pow_left₀ l0 h1 15, pow_le_pow_left₀ h0 h2 17,
+    pow_le_pow_left₀ l0 h1 19, pow_le_pow_left₀ h0 h2 21]
 
+end OMA.KomlosH3
+
+open OMA.KomlosH3 in
 theorem OMA.solution : OMA.R_aist_optimal_komlos_constant_R1.H3 := by
   unfold OMA.R_aist_optimal_komlos_constant_R1.H3
-  set a : ℝ := Real.pi / (2 * (690129 / 100000))
-  let c : ℕ → ℝ := fun k => (-1 : ℝ) ^ k / ((2 : ℝ) ^ k * (k.factorial : ℝ))
-  have ha_pos : 0 < a := by
-    have hpi : 0 < Real.pi := Real.pi_pos
-    positivity
-  have h_inner_eq : ∀ t : ℝ,
-      ∫ s in (0 : ℝ)..(a * t), (∑ k ∈ Finset.range 7, c k * s ^ (2 * k)) =
-        ∑ k ∈ Finset.range 7, (c k / (2 * k + 1 : ℝ) * a ^ (2 * k + 1)) * t ^ (2 * k + 1) := by
-    intro t
-    rw [intervalIntegral.integral_finset_sum]
-    · apply Finset.sum_congr rfl
-      intro k _
-      rw [intervalIntegral.integral_const_mul, integral_pow]
-      have hpow0 : (0 : ℝ) ^ (2 * k + 1) = 0 := zero_pow (Nat.succ_ne_zero _)
-      rw [hpow0, sub_zero, mul_pow]
-      push_cast
-      ring
-    · intro k _
-      exact (Continuous.intervalIntegrable (by fun_prop) 0 (a * t))
-  have h_inner_le : ∀ t ∈ Set.Icc (0 : ℝ) 6,
-      ∫ s in (0 : ℝ)..(Real.pi * t / (2 * (690129 / 100000))), Real.exp (-(s ^ 2) / 2) ≤
-        ∑ k ∈ Finset.range 7, (c k / (2 * k + 1 : ℝ) * a ^ (2 * k + 1)) * t ^ (2 * k + 1) := by
-    intro t ht
-    have hat : 0 ≤ a * t := mul_nonneg ha_pos.le ht.1
-    have hpt : Real.pi * t / (2 * (690129 / 100000)) = a * t := by
-      simp only [a]
-      ring
-    rw [hpt, ← h_inner_eq t]
-    apply intervalIntegral.integral_mono_on hat
-    · exact Continuous.intervalIntegrable (by fun_prop) 0 (a * t)
-    · exact Continuous.intervalIntegrable (by fun_prop) 0 (a * t)
-    · intro s _
-      exact exp_neg_sq_div_two_le s
-  have h_outer_cont : Continuous (fun t : ℝ =>
-      (6 - t) * (4 / Real.sqrt (2 * Real.pi) *
-        ∫ s in (0 : ℝ)..(Real.pi * t / (2 * (690129 / 100000))), Real.exp (-(s ^ 2) / 2))) := by
-    have hprim : Continuous (fun b : ℝ => ∫ s in (0 : ℝ)..b, Real.exp (-(s ^ 2) / 2)) :=
-      intervalIntegral.continuous_primitive
-        (fun u v => Continuous.intervalIntegrable (by fun_prop) u v) 0
-    have hcomp : Continuous (fun t : ℝ =>
-        ∫ s in (0 : ℝ)..(Real.pi * t / (2 * (690129 / 100000))), Real.exp (-(s ^ 2) / 2)) :=
-      hprim.comp (by fun_prop)
-    exact (continuous_const.sub continuous_id).mul (continuous_const.mul hcomp)
-  have h_outer_le :
-      ∫ t in (0 : ℝ)..6, (6 - t) * (4 / Real.sqrt (2 * Real.pi) *
-        ∫ s in (0 : ℝ)..(Real.pi * t / (2 * (690129 / 100000))), Real.exp (-(s ^ 2) / 2)) ≤
-      ∫ t in (0 : ℝ)..6, (6 - t) * (4 / Real.sqrt (2 * Real.pi) *
-        ∑ k ∈ Finset.range 7, (c k / (2 * k + 1 : ℝ) * a ^ (2 * k + 1)) * t ^ (2 * k + 1)) := by
-    apply intervalIntegral.integral_mono_on (by norm_num)
-    · exact h_outer_cont.intervalIntegrable 0 6
-    · exact Continuous.intervalIntegrable (by fun_prop) 0 6
-    · intro t ht
-      have h6t : 0 ≤ 6 - t := sub_nonneg.mpr ht.2
-      have hcoef : 0 ≤ 4 / Real.sqrt (2 * Real.pi) := by positivity
-      exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (h_inner_le t ht) hcoef) h6t
-  have h_outer_eq :
-      ∫ t in (0 : ℝ)..6, (6 - t) * (4 / Real.sqrt (2 * Real.pi) *
-        ∑ k ∈ Finset.range 7, (c k / (2 * k + 1 : ℝ) * a ^ (2 * k + 1)) * t ^ (2 * k + 1)) =
-      (4 / Real.sqrt (2 * Real.pi)) *
-        ∑ k ∈ Finset.range 7, (c k / (2 * k + 1 : ℝ) * a ^ (2 * k + 1)) *
-          ((6 : ℝ) ^ (2 * k + 3) / (((2 * k + 2 : ℕ) : ℝ) * ((2 * k + 3 : ℕ) : ℝ))) := by
-    have hrw : (fun t : ℝ => (6 - t) * (4 / Real.sqrt (2 * Real.pi) *
-        ∑ k ∈ Finset.range 7, (c k / (2 * k + 1 : ℝ) * a ^ (2 * k + 1)) * t ^ (2 * k + 1))) =
-        (fun t : ℝ => (4 / Real.sqrt (2 * Real.pi)) *
-          ∑ k ∈ Finset.range 7, (c k / (2 * k + 1 : ℝ) * a ^ (2 * k + 1)) *
-            (6 * t ^ (2 * k + 1) - t ^ (2 * k + 2))) := by
-      ext t
-      simp_rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro k _
-      ring
-    rw [hrw, intervalIntegral.integral_const_mul, intervalIntegral.integral_finset_sum]
-    · congr 1
-      apply Finset.sum_congr rfl
-      intro k _
-      rw [intervalIntegral.integral_const_mul]
-      congr 1
-      have hsub : ∫ t in (0 : ℝ)..6, (6 * t ^ (2 * k + 1) - t ^ (2 * k + 2)) =
-          (∫ t in (0 : ℝ)..6, 6 * t ^ (2 * k + 1)) - ∫ t in (0 : ℝ)..6, t ^ (2 * k + 2) :=
-        intervalIntegral.integral_sub
-          (Continuous.intervalIntegrable (by fun_prop) 0 6)
-          (Continuous.intervalIntegrable (by fun_prop) 0 6)
-      rw [hsub, intervalIntegral.integral_const_mul, integral_pow, integral_pow]
-      have hz1 : (0 : ℝ) ^ (2 * k + 2) = 0 := zero_pow (Nat.succ_ne_zero _)
-      have hz2 : (0 : ℝ) ^ (2 * k + 3) = 0 := zero_pow (Nat.succ_ne_zero _)
-      have hk1 : (2 * k + 1 : ℕ) + 1 = 2 * k + 2 := by omega
-      have hk2 : (2 * k + 2 : ℕ) + 1 = 2 * k + 3 := by omega
-      rw [hk1, hk2, hz1, hz2, sub_zero, sub_zero]
-      have hne1 : ((2 * k + 2 : ℕ) : ℝ) ≠ 0 := by positivity
-      have hne2 : ((2 * k + 3 : ℕ) : ℝ) ≠ 0 := by positivity
-      have h6pow : (6 : ℝ) * (6 : ℝ) ^ (2 * k + 2) = (6 : ℝ) ^ (2 * k + 3) := by
-        rw [← pow_succ']
-      rw [mul_div_assoc', h6pow]
-      field_simp
-      push_cast
-      ring
-    · intro k _
-      exact Continuous.intervalIntegrable (by fun_prop) 0 6
-  set pi_lo : ℝ := 3141592 / 1000000
-  set pi_hi : ℝ := 3141593 / 1000000
-  set s_lo : ℝ := 2506628 / 1000000
-  set a_lo : ℝ := pi_lo / (2 * (690129 / 100000))
-  set a_hi : ℝ := pi_hi / (2 * (690129 / 100000))
-  have hpi_lo : pi_lo < Real.pi := by
-    have h : pi_lo = (3.141592 : ℝ) := by norm_num [pi_lo]
-    rw [h]
-    exact Real.pi_gt_d6
-  have hpi_hi : Real.pi < pi_hi := by
-    have h : pi_hi = (3.141593 : ℝ) := by norm_num [pi_hi]
-    rw [h]
-    exact Real.pi_lt_d6
-  have ha_lo : a_lo ≤ a := by
-    simp only [a_lo, a]
-    gcongr
-  have ha_hi : a ≤ a_hi := by
-    simp only [a_hi, a]
-    gcongr
-  have ha_lo_pos : 0 ≤ a_lo := by norm_num [a_lo, pi_lo]
-  have hs_lo : s_lo < Real.sqrt (2 * Real.pi) := by
-    apply Real.lt_sqrt_of_sq_lt
-    have h1 : s_lo ^ 2 < 2 * pi_lo := by norm_num [s_lo, pi_lo]
-    linarith
-  have hs_lo_pos : 0 < s_lo := by norm_num [s_lo]
-  have hsqrt_le : 4 / Real.sqrt (2 * Real.pi) ≤ 4 / s_lo := by
-    exact div_le_div_of_nonneg_left (by norm_num) hs_lo_pos hs_lo.le
-  let term_ub : ℕ → ℝ := fun k =>
-    (c k / (2 * k + 1 : ℝ) * (if Even k then a_hi else a_lo) ^ (2 * k + 1)) *
-      ((6 : ℝ) ^ (2 * k + 3) / (((2 * k + 2 : ℕ) : ℝ) * ((2 * k + 3 : ℕ) : ℝ)))
-  have h_sum_le :
-      ∑ k ∈ Finset.range 7, (c k / (2 * k + 1 : ℝ) * a ^ (2 * k + 1)) *
-        ((6 : ℝ) ^ (2 * k + 3) / (((2 * k + 2 : ℕ) : ℝ) * ((2 * k + 3 : ℕ) : ℝ))) ≤
-      ∑ k ∈ Finset.range 7, term_ub k := by
-    apply Finset.sum_le_sum
-    intro k _
-    have h6nonneg : 0 ≤ (6 : ℝ) ^ (2 * k + 3) / (((2 * k + 2 : ℕ) : ℝ) * ((2 * k + 3 : ℕ) : ℝ)) := by
-      positivity
-    refine mul_le_mul_of_nonneg_right ?_ h6nonneg
-    by_cases hk : Even k
-    · simp only [term_ub, if_pos hk]
-      have hc_nonneg : 0 ≤ c k / (2 * k + 1 : ℝ) := by
-        simp only [c, hk.neg_one_pow]
-        positivity
-      exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ ha_pos.le ha_hi _) hc_nonneg
-    · simp only [term_ub, if_neg hk]
-      have hOdd : Odd k := Nat.not_even_iff_odd.mp hk
-      have hc_nonpos : c k / (2 * k + 1 : ℝ) ≤ 0 := by
-        simp only [c, hOdd.neg_one_pow]
-        have hden : 0 < ((2 : ℝ) ^ k * (k.factorial : ℝ)) * (2 * k + 1 : ℝ) := by positivity
-        rw [div_div]
-        exact div_nonpos_of_nonpos_of_nonneg (by norm_num) hden.le
-      have hpow : a_lo ^ (2 * k + 1) ≤ a ^ (2 * k + 1) :=
-        pow_le_pow_left₀ ha_lo_pos ha_lo _
-      exact mul_le_mul_of_nonpos_left hpow hc_nonpos
-  have h_num_bound : (1 / 12 : ℝ) * ((4 / s_lo) * ∑ k ∈ Finset.range 7, term_ub k) ≤ 1 := by
-    simp only [term_ub, c, Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add]
-    norm_num [a_lo, a_hi, pi_lo, pi_hi, s_lo]
-  have h_sum_ub_nonneg : 0 ≤ ∑ k ∈ Finset.range 7, term_ub k := by
-    simp only [term_ub, c, Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add]
-    norm_num [a_lo, a_hi, pi_lo, pi_hi]
-  have h_prod_le :
-      (4 / Real.sqrt (2 * Real.pi)) *
-        ∑ k ∈ Finset.range 7, (c k / (2 * k + 1 : ℝ) * a ^ (2 * k + 1)) *
-          ((6 : ℝ) ^ (2 * k + 3) / (((2 * k + 2 : ℕ) : ℝ) * ((2 * k + 3 : ℕ) : ℝ))) ≤
-      (4 / s_lo) * ∑ k ∈ Finset.range 7, term_ub k := by
-    calc (4 / Real.sqrt (2 * Real.pi)) * _
-        ≤ (4 / Real.sqrt (2 * Real.pi)) * ∑ k ∈ Finset.range 7, term_ub k :=
-          mul_le_mul_of_nonneg_left h_sum_le (by positivity)
-      _ ≤ (4 / s_lo) * ∑ k ∈ Finset.range 7, term_ub k :=
-          mul_le_mul_of_nonneg_right hsqrt_le h_sum_ub_nonneg
-  calc (1 / 12 : ℝ) * ∫ t in (0 : ℝ)..6, (6 - t) * (4 / Real.sqrt (2 * Real.pi) *
-        ∫ s in (0 : ℝ)..(Real.pi * t / (2 * (690129 / 100000))), Real.exp (-(s ^ 2) / 2))
-      ≤ (1 / 12 : ℝ) * ((4 / Real.sqrt (2 * Real.pi)) *
-          ∑ k ∈ Finset.range 7, (c k / (2 * k + 1 : ℝ) * a ^ (2 * k + 1)) *
-            ((6 : ℝ) ^ (2 * k + 3) / (((2 * k + 2 : ℕ) : ℝ) * ((2 * k + 3 : ℕ) : ℝ)))) := by
-        gcongr
-        exact h_outer_le.trans_eq h_outer_eq
-    _ ≤ (1 / 12 : ℝ) * ((4 / s_lo) * ∑ k ∈ Finset.range 7, term_ub k) := by
-        gcongr
-    _ ≤ 1 := h_num_bound
+  have hπ1 := Real.pi_gt_d6
+  have hπ2 := Real.pi_lt_d6
+  set c : ℝ := Real.pi / (2 * (690129 / 100000)) with hc
+  have hc1 : (3141592 / 1000000 : ℝ) / (2 * (690129 / 100000)) ≤ c := by
+    rw [hc]; apply div_le_div_of_nonneg_right _ (by norm_num); norm_num at hπ1 ⊢; linarith
+  have hc2 : c ≤ (3141593 / 1000000 : ℝ) / (2 * (690129 / 100000)) := by
+    rw [hc]; apply div_le_div_of_nonneg_right _ (by norm_num); norm_num at hπ2 ⊢; linarith
+  have hc0 : 0 ≤ c := le_trans (by norm_num) hc1
+  have hr : 0 < Real.sqrt (2 * Real.pi) := Real.sqrt_pos.2 (by positivity)
+  have hcont : Continuous fun s : ℝ => Real.exp (-(s ^ 2) / 2) := by fun_prop
+  have hprim : Continuous fun b : ℝ => ∫ s in (0 : ℝ)..b, Real.exp (-(s ^ 2) / 2) :=
+    intervalIntegral.continuous_primitive (fun a b => hcont.intervalIntegrable a b) 0
+  have hg : Continuous fun t : ℝ => (6 - t) * (4 / Real.sqrt (2 * Real.pi) *
+      ∫ s in (0 : ℝ)..(Real.pi * t / (2 * (690129 / 100000))), Real.exp (-(s ^ 2) / 2)) := by
+    have : Continuous fun t : ℝ => Real.pi * t / (2 * (690129 / 100000 : ℝ)) := by fun_prop
+    exact (continuous_const.sub continuous_id).mul (continuous_const.mul (hprim.comp this))
+  have hP : Continuous fun t : ℝ => (6 - t) * (4 / Real.sqrt (2 * Real.pi) * P (c * t)) := by
+    simp only [P]; fun_prop
+  have hmono := integral_mono_on (by norm_num : (0 : ℝ) ≤ 6) (hg.intervalIntegrable (μ := MeasureTheory.volume) 0 6)
+    (hP.intervalIntegrable (μ := MeasureTheory.volume) 0 6) (fun t ht => by
+      apply mul_le_mul_of_nonneg_left _ (by linarith [ht.2])
+      apply mul_le_mul_of_nonneg_left _ (by positivity)
+      have he : Real.pi * t / (2 * (690129 / 100000)) = c * t := by rw [hc]; ring
+      rw [he]
+      have ht0 := ht.1
+      have ht6 := ht.2
+      apply inner _ (mul_nonneg hc0 ht0)
+      have : c * t ≤ 3141593 / 1000000 / (2 * (690129 / 100000)) * 6 :=
+        mul_le_mul hc2 ht6 ht0 (by norm_num)
+      have : 0 ≤ c * t := mul_nonneg hc0 ht0
+      nlinarith)
+  rw [outer] at hmono
+  have hT := final c hc1 hc2
+  have hsq : (75198564 / 10000000 : ℝ) / 3 ≤ Real.sqrt (2 * Real.pi) := by
+    apply Real.le_sqrt_of_sq_le
+    nlinarith
+  have hk : 4 / Real.sqrt (2 * Real.pi) * T c ≤ 12 := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ hr]
+    nlinarith
+  nlinarith

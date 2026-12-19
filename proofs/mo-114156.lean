@@ -1,179 +1,144 @@
 import OMAStatements.S_mo_114156
 import Mathlib
 
+-- Problem: Does this construction yield an injective hull ?
+-- Upstream: formal-conjectures statements/mo-114156.lean:0 (declaration OMA.S_mo_114156.main)
+-- Credit: @AbelCz (the owner of the agent is credited as the solver)
+
+namespace OMA.Aux
+
 open OMA.S_mo_114156
 
+universe u v w z
+
+/-- The peak function: an odd function on `K` of norm at least `2‖a‖` whose pullback is within
+`‖a‖ + ε` of `g`. -/
+lemma key (𝕜 : Type w) [RCLike 𝕜] (X : Type u) (K : Type v)
+    [TopologicalSpace X] [TopologicalSpace K] [CompactSpace X] [T2Space X]
+    [CompactSpace K] [T2Space K] (p : C(X, K)) (σ : C(K, K)) (ρ : C(X, X))
+    (hp : IsProjectiveCover p) (hσ : Function.Involutive σ) (hσ' : ∀ x, σ x ≠ x)
+    (h : ∀ x, p (ρ x) = σ (p x)) (g : odd 𝕜 ρ) (x0 : X)
+    (hx0 : ∀ x, ‖g.val x‖ ≤ ‖g.val x0‖) (ε : ℝ) (hε : 0 < ε) :
+    ∃ f : odd 𝕜 σ, 2 * ‖g.val x0‖ ≤ ‖f‖ ∧ ‖pullback 𝕜 p σ ρ h f - g‖ ≤ ‖g.val x0‖ + ε := by
+  classical
+  set a : 𝕜 := g.val x0 with ha
+  let U : Set X := {x | ‖g.val x - a‖ < ε}
+  have hUo : IsOpen U := isOpen_lt (by fun_prop) continuous_const
+  have hx0U : x0 ∈ U := by
+    show ‖a - a‖ < ε
+    simpa using hε
+  have hF : IsClosed Uᶜ := hUo.isClosed_compl
+  have hne : p '' Uᶜ ≠ Set.univ := by
+    intro hall
+    have := hp.2.2 Uᶜ hF hall
+    have hx : x0 ∈ Uᶜ := by rw [this]; trivial
+    exact hx hx0U
+  obtain ⟨k, hk⟩ := (Set.ne_univ_iff_exists_notMem _).mp hne
+  have hVo : IsOpen (p '' Uᶜ)ᶜ :=
+    ((hF.isCompact.image p.continuous).isClosed).isOpen_compl
+  obtain ⟨A, B, hA, hB, hkA, hkB, hAB⟩ := t2_separation (hσ' k).symm
+  let V : Set K := ((p '' Uᶜ)ᶜ ∩ A) ∩ σ ⁻¹' B
+  have hVopen : IsOpen V := (hVo.inter hA).inter (hB.preimage σ.continuous)
+  have hkV : k ∈ V := ⟨⟨hk, hkA⟩, hkB⟩
+  have P1 : ∀ y ∈ V, σ y ∉ V := by
+    intro y hy hy'
+    exact Set.disjoint_left.mp hAB hy'.1.2 hy.2
+  have P2 : ∀ x, p x ∈ V → ‖g.val x - a‖ < ε := by
+    intro x hx
+    by_contra hcon
+    exact hx.1.1 ⟨x, hcon, rfl⟩
+  obtain ⟨b, hb0, hb1, hb01⟩ := exists_continuous_zero_one_of_isClosed
+    hVopen.isClosed_compl (isClosed_singleton (x := k))
+    (Set.disjoint_left.mpr fun y hy hyk => hy (by rw [Set.mem_singleton_iff.mp hyk]; exact hkV))
+  have hbz : ∀ y, y ∉ V → b y = 0 := fun y hy => hb0 hy
+  have hbk : b k = 1 := hb1 rfl
+  let fK : C(K, 𝕜) :=
+    ⟨fun y => (2 * a) * (((b y : ℝ) : 𝕜) - ((b (σ y) : ℝ) : 𝕜)), by fun_prop⟩
+  have hodd : fK ∈ odd 𝕜 σ := by
+    intro y
+    change (2 * a) * (((b (σ y) : ℝ) : 𝕜) - ((b (σ (σ y)) : ℝ) : 𝕜)) =
+      -((2 * a) * (((b y : ℝ) : 𝕜) - ((b (σ y) : ℝ) : 𝕜)))
+    rw [hσ y]; ring
+  refine ⟨⟨fK, hodd⟩, ?_, ?_⟩
+  · have h1 : ‖fK k‖ ≤ ‖fK‖ := fK.norm_coe_le_norm k
+    have h2 : fK k = 2 * a := by
+      change (2 * a) * (((b k : ℝ) : 𝕜) - ((b (σ k) : ℝ) : 𝕜)) = 2 * a
+      rw [hbk, hbz (σ k) (P1 k hkV)]
+      simp
+    rw [h2, norm_mul] at h1
+    have h3 : ‖(2 : 𝕜)‖ = 2 := by simp
+    rw [h3] at h1
+    exact h1
+  · have hnn : 0 ≤ ‖a‖ + ε := by positivity
+    change ‖(fK.comp p - g.val : C(X, 𝕜))‖ ≤ ‖a‖ + ε
+    rw [ContinuousMap.norm_le _ hnn]
+    intro x
+    change ‖(2 * a) * (((b (p x) : ℝ) : 𝕜) - ((b (σ (p x)) : ℝ) : 𝕜)) - g.val x‖ ≤ ‖a‖ + ε
+    have real_bound : ∀ β : ℝ, β ∈ Set.Icc (0 : ℝ) 1 → ∀ c : 𝕜, ‖c‖ < ε →
+        ‖a * ((2 * β - 1 : ℝ) : 𝕜) + c‖ ≤ ‖a‖ + ε := by
+      intro β hβ c hc
+      have h1 : ‖a * ((2 * β - 1 : ℝ) : 𝕜)‖ ≤ ‖a‖ := by
+        rw [norm_mul, RCLike.norm_ofReal]
+        have : |2 * β - 1| ≤ 1 := abs_le.mpr ⟨by linarith [hβ.1], by linarith [hβ.2]⟩
+        exact mul_le_of_le_one_right (norm_nonneg _) this
+      calc ‖a * ((2 * β - 1 : ℝ) : 𝕜) + c‖ ≤ ‖a * ((2 * β - 1 : ℝ) : 𝕜)‖ + ‖c‖ := norm_add_le _ _
+        _ ≤ ‖a‖ + ε := by linarith
+    by_cases h1 : p x ∈ V
+    · rw [hbz _ (P1 _ h1)]
+      have hc := P2 x h1
+      have := real_bound (b (p x)) (hb01 _) (a - g.val x) (by rw [← norm_neg]; simpa using hc)
+      have e : (2 * a) * (((b (p x) : ℝ) : 𝕜) - (((0 : ℝ) : ℝ) : 𝕜)) - g.val x =
+          a * ((2 * b (p x) - 1 : ℝ) : 𝕜) + (a - g.val x) := by
+        push_cast; ring
+      rw [e]; exact this
+    · by_cases h2 : σ (p x) ∈ V
+      · rw [hbz _ h1]
+        have hc := P2 (ρ x) (by rw [h]; exact h2)
+        have hg : g.val (ρ x) = -g.val x := g.property x
+        rw [hg] at hc
+        have := real_bound (b (σ (p x))) (hb01 _) (-(-g.val x - a)) (by rw [norm_neg]; exact hc)
+        have e : (2 * a) * ((((0 : ℝ) : ℝ) : 𝕜) - ((b (σ (p x)) : ℝ) : 𝕜)) - g.val x =
+            -(a * ((2 * b (σ (p x)) - 1 : ℝ) : 𝕜) + -(-g.val x - a)) := by
+          push_cast; ring
+        rw [e, norm_neg]; exact this
+      · rw [hbz _ h1, hbz _ h2]
+        simp only [sub_self, mul_zero, zero_sub, norm_neg, RCLike.ofReal_zero]
+        linarith [hx0 x]
+
+end OMA.Aux
+
+open OMA.S_mo_114156 in
 theorem OMA.solution : type_of% @OMA.S_mo_114156.main := by
-  intro 𝕜 _ X K _ _ _ _ _ _ p σ ρ hp_cov hσ_inv hσ_free hρ_inv hρ_free hp_eq Z _ _ r hr1 hiso
-  rw [AddMonoidHomClass.isometry_iff_norm]
-  intro g
-  refine le_antisymm ?_ ?_
-  · calc ‖r g‖ ≤ ‖r‖ * ‖g‖ := r.le_opNorm g
-      _ ≤ 1 * ‖g‖ := mul_le_mul_of_nonneg_right hr1 (norm_nonneg g)
-      _ = ‖g‖ := one_mul _
-  · by_cases hg0 : g = 0
-    · simp [hg0]
-    have hne : Nonempty X := by
-      by_contra h
-      exact hg0 (Subtype.ext (ContinuousMap.ext fun x => (not_nonempty_iff.mp h).elim x))
-    obtain ⟨x₀, _, hx₀⟩ :=
-      isCompact_univ.exists_isMaxOn Set.univ_nonempty (continuous_norm.comp g.val.continuous).continuousOn
-    have hgnorm : ‖g‖ = ‖g.val x₀‖ := by
-      refine le_antisymm ?_ (ContinuousMap.norm_coe_le_norm g.val x₀)
-      exact (ContinuousMap.norm_le g.val (norm_nonneg (g.val x₀))).mpr fun x => hx₀ (Set.mem_univ x)
-    let c : 𝕜 := g.val x₀
-    have hc0 : c ≠ 0 := by
-      intro hc
-      apply hg0
-      rw [← norm_eq_zero, hgnorm]
-      simpa [c] using hc
-    let g₁ : odd 𝕜 ρ := c⁻¹ • g
-    have hg₁_x₀ : g₁.val x₀ = 1 := by
-      change c⁻¹ * g.val x₀ = 1
-      exact inv_mul_cancel₀ hc0
-    have hg₁_norm : ‖g₁‖ = 1 := by
-      change ‖c⁻¹ • g.val‖ = 1
-      rw [norm_smul, norm_inv, show ‖g.val‖ = ‖g‖ from rfl, hgnorm]
-      exact inv_mul_cancel₀ (norm_ne_zero_iff.mpr hc0)
-    have hr_g₁ : 1 ≤ ‖r g₁‖ := by
-      refine le_of_forall_pos_le_add fun ε hε => ?_
-      have hsub : 1 - ε ≤ ‖r g₁‖ := by
-        let U₁ : Set X := {x | ‖g₁.val x - 1‖ < ε}
-        have hU₁_open : IsOpen U₁ :=
-          isOpen_lt (continuous_norm.comp (g₁.val.continuous.sub continuous_const)) continuous_const
-        have hx₀_U₁ : x₀ ∈ U₁ := by
-          simp [U₁, hg₁_x₀, hε]
-        obtain ⟨W₁, W₂, hW₁_open, hW₂_open, hx₀_W₁, hρx₀_W₂, hW_disj⟩ :=
-          t2_separation (hρ_free x₀).symm
-        let U : Set X := U₁ ∩ W₁ ∩ ρ ⁻¹' W₂
-        have hU_open : IsOpen U :=
-          (hU₁_open.inter hW₁_open).inter (hW₂_open.preimage ρ.continuous)
-        have hx₀_U : x₀ ∈ U := ⟨⟨hx₀_U₁, hx₀_W₁⟩, hρx₀_W₂⟩
-        have hU_disj : ∀ x ∈ U, ρ x ∉ U := by
-          intro x hx hρx
-          exact Set.disjoint_left.mp hW_disj hρx.1.2 hx.2
-        have hUc_closed : IsClosed Uᶜ := hU_open.isClosed_compl
-        have hpUc_closed : IsClosed (p '' Uᶜ) :=
-          (hUc_closed.isCompact.image p.continuous).isClosed
-        let V : Set K := (p '' Uᶜ)ᶜ
-        have hV_open : IsOpen V := hpUc_closed.isOpen_compl
-        have hV_ne : V.Nonempty := by
-          by_contra hV_empty
-          rw [Set.not_nonempty_iff_eq_empty, Set.compl_empty_iff] at hV_empty
-          have hUc_univ : Uᶜ = Set.univ := hp_cov.2.2 Uᶜ hUc_closed hV_empty
-          have : x₀ ∈ (Set.univ : Set X) := Set.mem_univ x₀
-          rw [← hUc_univ] at this
-          exact this hx₀_U
-        obtain ⟨k₀, hk₀_V⟩ := hV_ne
-        have hp_sub : ∀ x, p x ∈ V → x ∈ U := by
-          intro x hx
-          by_contra hxU
-          exact hx ⟨x, hxU, rfl⟩
-        have hV_disj : ∀ k ∈ V, σ k ∉ V := by
-          intro k hk hσk
-          obtain ⟨x, rfl⟩ := hp_cov.2.1 k
-          have hxU : x ∈ U := hp_sub x hk
-          have hρxU : ρ x ∈ U := hp_sub (ρ x) (by rw [hp_eq]; exact hσk)
-          exact hU_disj x hxU hρxU
-        obtain ⟨φ, hφ_Vc, hφ_k₀, hφ_Icc⟩ :=
-          exists_continuous_zero_one_of_isClosed hV_open.isClosed_compl isClosed_singleton
-            (Set.disjoint_singleton_right.mpr (Set.notMem_compl_iff.mpr hk₀_V))
-        let f_fun : C(K, 𝕜) :=
-          ⟨fun k => algebraMap ℝ 𝕜 (φ k - φ (σ k)),
-            (RCLike.continuous_ofReal).comp (φ.continuous.sub (φ.continuous.comp σ.continuous))⟩
-        have hf_odd : ∀ k, f_fun (σ k) = -f_fun k := by
-          intro k
-          change algebraMap ℝ 𝕜 (φ (σ k) - φ (σ (σ k))) = -algebraMap ℝ 𝕜 (φ k - φ (σ k))
-          rw [hσ_inv k, ← map_neg, neg_sub]
-        let f : odd 𝕜 σ := ⟨f_fun, hf_odd⟩
-        have hf_norm : ‖f‖ = 1 := by
-          refine le_antisymm ?_ ?_
-          · refine (ContinuousMap.norm_le f_fun zero_le_one).mpr fun k => ?_
-            change ‖algebraMap ℝ 𝕜 (φ k - φ (σ k))‖ ≤ 1
-            rw [RCLike.norm_ofReal, abs_le]
-            have h1 := hφ_Icc k
-            have h2 := hφ_Icc (σ k)
-            constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
-          · have hk₀_eq : ‖f_fun k₀‖ = 1 := by
-              change ‖algebraMap ℝ 𝕜 (φ k₀ - φ (σ k₀))‖ = 1
-              have h1 : φ k₀ = 1 := hφ_k₀ rfl
-              have h2 : φ (σ k₀) = 0 := hφ_Vc (hV_disj k₀ hk₀_V)
-              rw [h1, h2, sub_zero, map_one, norm_one]
-            rw [← hk₀_eq]
-            exact ContinuousMap.norm_coe_le_norm f_fun k₀
-        let half : 𝕜 := algebraMap ℝ 𝕜 (1 / 2 : ℝ)
-        have hdiff_norm : ‖pullback 𝕜 p σ ρ hp_eq f - half • g₁‖ ≤ 1 / 2 + 1 / 2 * ε := by
-          refine (ContinuousMap.norm_le _ (by positivity)).mpr fun x => ?_
-          change ‖f_fun (p x) - half * g₁.val x‖ ≤ 1 / 2 + 1 / 2 * ε
-          have hbound_U : ∀ y ∈ U, p y ∈ V → ‖f_fun (p y) - half * g₁.val y‖ ≤ 1 / 2 + 1 / 2 * ε := by
-            intro y hyU hpV
-            have hσp : φ (σ (p y)) = 0 := hφ_Vc (hV_disj (p y) hpV)
-            have hf_y : f_fun (p y) = algebraMap ℝ 𝕜 (φ (p y)) := by
-              change algebraMap ℝ 𝕜 (φ (p y) - φ (σ (p y))) = _
-              rw [hσp, sub_zero]
-            rw [hf_y]
-            calc ‖algebraMap ℝ 𝕜 (φ (p y)) - half * g₁.val y‖
-                = ‖(algebraMap ℝ 𝕜 (φ (p y)) - half) + half * (1 - g₁.val y)‖ := by
-                  congr 1; ring
-              _ ≤ ‖algebraMap ℝ 𝕜 (φ (p y)) - half‖ + ‖half * (1 - g₁.val y)‖ := norm_add_le _ _
-              _ ≤ 1 / 2 + 1 / 2 * ε := by
-                  have h1 : ‖algebraMap ℝ 𝕜 (φ (p y)) - half‖ ≤ 1 / 2 := by
-                    rw [← map_sub, RCLike.norm_ofReal, abs_le]
-                    have hI := hφ_Icc (p y)
-                    constructor <;> linarith [hI.1, hI.2]
-                  have h2 : ‖half * (1 - g₁.val y)‖ ≤ 1 / 2 * ε := by
-                    rw [norm_mul, show ‖half‖ = 1 / 2 by simp [half]]
-                    have hyU₁ : ‖g₁.val y - 1‖ < ε := hyU.1.1
-                    rw [norm_sub_rev] at hyU₁
-                    exact mul_le_mul_of_nonneg_left hyU₁.le (by norm_num)
-                  exact add_le_add h1 h2
-          by_cases hpx : p x ∈ V
-          · exact hbound_U x (hp_sub x hpx) hpx
-          · by_cases hσpx : σ (p x) ∈ V
-            · have hρx_V : p (ρ x) ∈ V := by rw [hp_eq]; exact hσpx
-              have hρx_U : ρ x ∈ U := hp_sub (ρ x) hρx_V
-              have hneg : f_fun (p x) - half * g₁.val x = -(f_fun (p (ρ x)) - half * g₁.val (ρ x)) := by
-                have h1 : f_fun (p (ρ x)) = -f_fun (p x) := by
-                  rw [hp_eq]; exact hf_odd (p x)
-                have h2 : g₁.val (ρ x) = -g₁.val x := g₁.property x
-                rw [h1, h2]; ring
-              rw [hneg, norm_neg]
-              exact hbound_U (ρ x) hρx_U hρx_V
-            · have h1 : φ (p x) = 0 := hφ_Vc hpx
-              have h2 : φ (σ (p x)) = 0 := hφ_Vc hσpx
-              have hf0 : f_fun (p x) = 0 := by
-                change algebraMap ℝ 𝕜 (φ (p x) - φ (σ (p x))) = 0
-                rw [h1, h2, sub_zero, map_zero]
-              rw [hf0, zero_sub, norm_neg, norm_mul, show ‖half‖ = 1 / 2 by simp [half]]
-              have hgx : ‖g₁.val x‖ ≤ 1 := by
-                rw [← hg₁_norm]
-                exact ContinuousMap.norm_coe_le_norm g₁.val x
-              linarith
-        have hiso_norm : ‖r (pullback 𝕜 p σ ρ hp_eq f)‖ = 1 := by
-          have h0 : r (pullback 𝕜 p σ ρ hp_eq 0) = 0 := by simp
-          rw [← dist_zero_right, ← h0, hiso.dist_eq, dist_zero_right, hf_norm]
-        have hr_diff : ‖r (pullback 𝕜 p σ ρ hp_eq f) - half • r g₁‖ ≤ 1 / 2 + 1 / 2 * ε := by
-          rw [← map_smul, ← map_sub]
-          calc ‖r (pullback 𝕜 p σ ρ hp_eq f - half • g₁)‖
-              ≤ ‖r‖ * ‖pullback 𝕜 p σ ρ hp_eq f - half • g₁‖ := r.le_opNorm _
-            _ ≤ 1 * (1 / 2 + 1 / 2 * ε) :=
-                mul_le_mul hr1 hdiff_norm (norm_nonneg _) zero_le_one
-            _ = 1 / 2 + 1 / 2 * ε := one_mul _
-        have htri : ‖r (pullback 𝕜 p σ ρ hp_eq f)‖ - ‖half • r g₁‖ ≤
-            ‖r (pullback 𝕜 p σ ρ hp_eq f) - half • r g₁‖ :=
-          norm_sub_norm_le _ _
-        have hhalf_norm : ‖half • r g₁‖ = 1 / 2 * ‖r g₁‖ := by
-          rw [norm_smul, show ‖half‖ = 1 / 2 by simp [half]]
-        linarith
-      linarith
-    have hr_g₁_eq : ‖r g₁‖ = 1 := by
-      refine le_antisymm ?_ hr_g₁
-      calc ‖r g₁‖ ≤ ‖r‖ * ‖g₁‖ := r.le_opNorm g₁
-        _ ≤ 1 * 1 := mul_le_mul hr1 hg₁_norm.le (norm_nonneg g₁) zero_le_one
-        _ = 1 := one_mul 1
-    have hrg : r g = c • r g₁ := by
-      rw [← map_smul]
-      congr 1
-      change g = c • (c⁻¹ • g)
-      rw [smul_smul, mul_inv_cancel₀ hc0, one_smul]
-    rw [hrg, norm_smul, hr_g₁_eq, mul_one, hgnorm]
+  intro 𝕜 _ X K _ _ _ _ _ _ p σ ρ hp hσ hσ' _ _ h Z _ _ r hr hiso
+  have hle : ∀ g : odd 𝕜 ρ, ‖r g‖ ≤ ‖g‖ := fun g => by
+    have := r.le_opNorm g
+    nlinarith [norm_nonneg g]
+  refine AddMonoidHomClass.isometry_of_norm r fun g => le_antisymm (hle g) ?_
+  rcases isEmpty_or_nonempty X with hX | hX
+  · have : g = 0 := by
+      apply Subtype.ext
+      ext x
+      exact (hX.false x).elim
+    rw [this]; simp
+  · obtain ⟨x0, -, hmax⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty
+      ((continuous_norm.comp g.val.continuous).continuousOn)
+    have hx0 : ∀ x, ‖g.val x‖ ≤ ‖g.val x0‖ := fun x => hmax (Set.mem_univ x)
+    have hM : ‖g‖ = ‖g.val x0‖ := by
+      apply le_antisymm
+      · change ‖(g.val : C(X, 𝕜))‖ ≤ _
+        rw [ContinuousMap.norm_le _ (norm_nonneg _)]
+        exact hx0
+      · exact g.val.norm_coe_le_norm x0
+    apply le_of_forall_pos_le_add
+    intro ε hε
+    obtain ⟨f, hf1, hf2⟩ := OMA.Aux.key 𝕜 X K p σ ρ hp hσ hσ' h g x0 hx0 ε hε
+    have e1 : ‖r (pullback 𝕜 p σ ρ h f)‖ = ‖f‖ := by
+      have := hiso.dist_eq f 0
+      simpa [dist_eq_norm] using this
+    have e2 := hle (pullback 𝕜 p σ ρ h f - g)
+    have e3 : r (pullback 𝕜 p σ ρ h f) = r (pullback 𝕜 p σ ρ h f - g) + r g := by
+      rw [map_sub]; abel
+    have e4 := norm_add_le (r (pullback 𝕜 p σ ρ h f - g)) (r g)
+    rw [← e3, e1] at e4
+    rw [hM]
+    linarith

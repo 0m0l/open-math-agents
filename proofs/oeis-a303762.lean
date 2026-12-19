@@ -1,10 +1,5 @@
 import OMAStatements.S_oeis_a303762
 import Mathlib
-set_option maxHeartbeats 400000 in
-section
-set_option maxRecDepth 16000 in
-section
-
 /- Conjecture and sequences: Antti Karttunen, OEIS A303762 and A303769.
 Registered statement: @max-otc, lefttosolve2/open-math-agents PR 57254.
 Finite-state certificate and proof: Hermes for my-other-github-account. -/
@@ -52,6 +47,7 @@ def IsT (i : Fin 12) (j : Fin 3) := togI[i.val*3+j.val]! = true
 instance (i : Fin 12) (j : Fin 3) : Decidable (IsT i j) := inferInstanceAs (Decidable (_ = true))
 private theorem tclose : ∀ (i : Fin 12) (j : Fin 3) (a : Fin 16), IsT i j → IsT (S.step i a) (H.step j a) := by decide +kernel
 private theorem tsafe : ∀ (i : Fin 12) (j : Fin 3), IsT i j → S.accept i = true → H.accept j = true := by decide +kernel
+set_option maxRecDepth 16000 in
 theorem wordToggle (w : List (Fin 16)) : S.accept (S.run 0 w) = true → H.accept (H.run 0 w) = true := by
   suffices ∀ i j, IsT i j → S.accept (S.run i w) = true → H.accept (H.run j w) = true from this 0 0 (by decide)
   induction w with
@@ -80,291 +76,12 @@ def htest (i : J) (a : K) : Bool :=
  (s == 2) || (s == rS n && L.step (rA i) (zy a) == rA n && L.step (rB i) (zx a) == rB n && (rE i && exz a) == rE n)
 def hList := List.finRange 64
 def irList := List.finRange 140
-def tested : Bool := irList.all fun i => hList.all fun a => htest i a
-private theorem hrow0 : hList.all (htest 0) = true := by rfl
-private theorem hrow1 : hList.all (htest 1) = true := by rfl
-private theorem hrow2 : hList.all (htest 2) = true := by rfl
-private theorem hrow3 : hList.all (htest 3) = true := by rfl
-private theorem hrow4 : hList.all (htest 4) = true := by rfl
-private theorem hrow5 : hList.all (htest 5) = true := by rfl
-private theorem hrow6 : hList.all (htest 6) = true := by rfl
-private theorem hrow7 : hList.all (htest 7) = true := by rfl
-private theorem hrow8 : hList.all (htest 8) = true := by rfl
-private theorem hrow9 : hList.all (htest 9) = true := by rfl
-private theorem hrow10 : hList.all (htest 10) = true := by rfl
-private theorem hrow11 : hList.all (htest 11) = true := by rfl
-private theorem hrow12 : hList.all (htest 12) = true := by rfl
-private theorem hrow13 : hList.all (htest 13) = true := by rfl
-private theorem hrow14 : hList.all (htest 14) = true := by rfl
-private theorem hrow15 : hList.all (htest 15) = true := by rfl
-private theorem hrow16 : hList.all (htest 16) = true := by rfl
-private theorem hrow17 : hList.all (htest 17) = true := by rfl
-private theorem hrow18 : hList.all (htest 18) = true := by rfl
-private theorem hrow19 : hList.all (htest 19) = true := by rfl
-private theorem hrow20 : hList.all (htest 20) = true := by rfl
-private theorem hrow21 : hList.all (htest 21) = true := by rfl
-private theorem hrow22 : hList.all (htest 22) = true := by rfl
-private theorem hrow23 : hList.all (htest 23) = true := by rfl
-private theorem hrow24 : hList.all (htest 24) = true := by rfl
-private theorem hrow25 : hList.all (htest 25) = true := by rfl
-private theorem hrow26 : hList.all (htest 26) = true := by rfl
-private theorem hrow27 : hList.all (htest 27) = true := by rfl
-private theorem hrow28 : hList.all (htest 28) = true := by rfl
-private theorem hrow29 : hList.all (htest 29) = true := by rfl
-private theorem hrow30 : hList.all (htest 30) = true := by rfl
-private theorem hrow31 : hList.all (htest 31) = true := by rfl
-private theorem hrow32 : hList.all (htest 32) = true := by rfl
-private theorem hrow33 : hList.all (htest 33) = true := by rfl
-private theorem hrow34 : hList.all (htest 34) = true := by rfl
-private theorem hrow35 : hList.all (htest 35) = true := by rfl
-private theorem hrow36 : hList.all (htest 36) = true := by rfl
-private theorem hrow37 : hList.all (htest 37) = true := by rfl
-private theorem hrow38 : hList.all (htest 38) = true := by rfl
-private theorem hrow39 : hList.all (htest 39) = true := by rfl
-private theorem hrow40 : hList.all (htest 40) = true := by rfl
-private theorem hrow41 : hList.all (htest 41) = true := by rfl
-private theorem hrow42 : hList.all (htest 42) = true := by rfl
-private theorem hrow43 : hList.all (htest 43) = true := by rfl
-private theorem hrow44 : hList.all (htest 44) = true := by rfl
-private theorem hrow45 : hList.all (htest 45) = true := by rfl
-private theorem hrow46 : hList.all (htest 46) = true := by rfl
-private theorem hrow47 : hList.all (htest 47) = true := by rfl
-private theorem hrow48 : hList.all (htest 48) = true := by rfl
-private theorem hrow49 : hList.all (htest 49) = true := by rfl
-private theorem hrow50 : hList.all (htest 50) = true := by rfl
-private theorem hrow51 : hList.all (htest 51) = true := by rfl
-private theorem hrow52 : hList.all (htest 52) = true := by rfl
-private theorem hrow53 : hList.all (htest 53) = true := by rfl
-private theorem hrow54 : hList.all (htest 54) = true := by rfl
-private theorem hrow55 : hList.all (htest 55) = true := by rfl
-private theorem hrow56 : hList.all (htest 56) = true := by rfl
-private theorem hrow57 : hList.all (htest 57) = true := by rfl
-private theorem hrow58 : hList.all (htest 58) = true := by rfl
-private theorem hrow59 : hList.all (htest 59) = true := by rfl
-private theorem hrow60 : hList.all (htest 60) = true := by rfl
-private theorem hrow61 : hList.all (htest 61) = true := by rfl
-private theorem hrow62 : hList.all (htest 62) = true := by rfl
-private theorem hrow63 : hList.all (htest 63) = true := by rfl
-private theorem hrow64 : hList.all (htest 64) = true := by rfl
-private theorem hrow65 : hList.all (htest 65) = true := by rfl
-private theorem hrow66 : hList.all (htest 66) = true := by rfl
-private theorem hrow67 : hList.all (htest 67) = true := by rfl
-private theorem hrow68 : hList.all (htest 68) = true := by rfl
-private theorem hrow69 : hList.all (htest 69) = true := by rfl
-private theorem hrow70 : hList.all (htest 70) = true := by rfl
-private theorem hrow71 : hList.all (htest 71) = true := by rfl
-private theorem hrow72 : hList.all (htest 72) = true := by rfl
-private theorem hrow73 : hList.all (htest 73) = true := by rfl
-private theorem hrow74 : hList.all (htest 74) = true := by rfl
-private theorem hrow75 : hList.all (htest 75) = true := by rfl
-private theorem hrow76 : hList.all (htest 76) = true := by rfl
-private theorem hrow77 : hList.all (htest 77) = true := by rfl
-private theorem hrow78 : hList.all (htest 78) = true := by rfl
-private theorem hrow79 : hList.all (htest 79) = true := by rfl
-private theorem hrow80 : hList.all (htest 80) = true := by rfl
-private theorem hrow81 : hList.all (htest 81) = true := by rfl
-private theorem hrow82 : hList.all (htest 82) = true := by rfl
-private theorem hrow83 : hList.all (htest 83) = true := by rfl
-private theorem hrow84 : hList.all (htest 84) = true := by rfl
-private theorem hrow85 : hList.all (htest 85) = true := by rfl
-private theorem hrow86 : hList.all (htest 86) = true := by rfl
-private theorem hrow87 : hList.all (htest 87) = true := by rfl
-private theorem hrow88 : hList.all (htest 88) = true := by rfl
-private theorem hrow89 : hList.all (htest 89) = true := by rfl
-private theorem hrow90 : hList.all (htest 90) = true := by rfl
-private theorem hrow91 : hList.all (htest 91) = true := by rfl
-private theorem hrow92 : hList.all (htest 92) = true := by rfl
-private theorem hrow93 : hList.all (htest 93) = true := by rfl
-private theorem hrow94 : hList.all (htest 94) = true := by rfl
-private theorem hrow95 : hList.all (htest 95) = true := by rfl
-private theorem hrow96 : hList.all (htest 96) = true := by rfl
-private theorem hrow97 : hList.all (htest 97) = true := by rfl
-private theorem hrow98 : hList.all (htest 98) = true := by rfl
-private theorem hrow99 : hList.all (htest 99) = true := by rfl
-private theorem hrow100 : hList.all (htest 100) = true := by rfl
-private theorem hrow101 : hList.all (htest 101) = true := by rfl
-private theorem hrow102 : hList.all (htest 102) = true := by rfl
-private theorem hrow103 : hList.all (htest 103) = true := by rfl
-private theorem hrow104 : hList.all (htest 104) = true := by rfl
-private theorem hrow105 : hList.all (htest 105) = true := by rfl
-private theorem hrow106 : hList.all (htest 106) = true := by rfl
-private theorem hrow107 : hList.all (htest 107) = true := by rfl
-private theorem hrow108 : hList.all (htest 108) = true := by rfl
-private theorem hrow109 : hList.all (htest 109) = true := by rfl
-private theorem hrow110 : hList.all (htest 110) = true := by rfl
-private theorem hrow111 : hList.all (htest 111) = true := by rfl
-private theorem hrow112 : hList.all (htest 112) = true := by rfl
-private theorem hrow113 : hList.all (htest 113) = true := by rfl
-private theorem hrow114 : hList.all (htest 114) = true := by rfl
-private theorem hrow115 : hList.all (htest 115) = true := by rfl
-private theorem hrow116 : hList.all (htest 116) = true := by rfl
-private theorem hrow117 : hList.all (htest 117) = true := by rfl
-private theorem hrow118 : hList.all (htest 118) = true := by rfl
-private theorem hrow119 : hList.all (htest 119) = true := by rfl
-private theorem hrow120 : hList.all (htest 120) = true := by rfl
-private theorem hrow121 : hList.all (htest 121) = true := by rfl
-private theorem hrow122 : hList.all (htest 122) = true := by rfl
-private theorem hrow123 : hList.all (htest 123) = true := by rfl
-private theorem hrow124 : hList.all (htest 124) = true := by rfl
-private theorem hrow125 : hList.all (htest 125) = true := by rfl
-private theorem hrow126 : hList.all (htest 126) = true := by rfl
-private theorem hrow127 : hList.all (htest 127) = true := by rfl
-private theorem hrow128 : hList.all (htest 128) = true := by rfl
-private theorem hrow129 : hList.all (htest 129) = true := by rfl
-private theorem hrow130 : hList.all (htest 130) = true := by rfl
-private theorem hrow131 : hList.all (htest 131) = true := by rfl
-private theorem hrow132 : hList.all (htest 132) = true := by rfl
-private theorem hrow133 : hList.all (htest 133) = true := by rfl
-private theorem hrow134 : hList.all (htest 134) = true := by rfl
-private theorem hrow135 : hList.all (htest 135) = true := by rfl
-private theorem hrow136 : hList.all (htest 136) = true := by rfl
-private theorem hrow137 : hList.all (htest 137) = true := by rfl
-private theorem hrow138 : hList.all (htest 138) = true := by rfl
-private theorem hrow139 : hList.all (htest 139) = true := by rfl
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
 private theorem hOK : ∀ i : J, ∀ a : K, htest i a = true := by
   intro i a
   have hh : hList.all (htest i) = true := by
-    fin_cases i
-    · exact hrow0
-    · exact hrow1
-    · exact hrow2
-    · exact hrow3
-    · exact hrow4
-    · exact hrow5
-    · exact hrow6
-    · exact hrow7
-    · exact hrow8
-    · exact hrow9
-    · exact hrow10
-    · exact hrow11
-    · exact hrow12
-    · exact hrow13
-    · exact hrow14
-    · exact hrow15
-    · exact hrow16
-    · exact hrow17
-    · exact hrow18
-    · exact hrow19
-    · exact hrow20
-    · exact hrow21
-    · exact hrow22
-    · exact hrow23
-    · exact hrow24
-    · exact hrow25
-    · exact hrow26
-    · exact hrow27
-    · exact hrow28
-    · exact hrow29
-    · exact hrow30
-    · exact hrow31
-    · exact hrow32
-    · exact hrow33
-    · exact hrow34
-    · exact hrow35
-    · exact hrow36
-    · exact hrow37
-    · exact hrow38
-    · exact hrow39
-    · exact hrow40
-    · exact hrow41
-    · exact hrow42
-    · exact hrow43
-    · exact hrow44
-    · exact hrow45
-    · exact hrow46
-    · exact hrow47
-    · exact hrow48
-    · exact hrow49
-    · exact hrow50
-    · exact hrow51
-    · exact hrow52
-    · exact hrow53
-    · exact hrow54
-    · exact hrow55
-    · exact hrow56
-    · exact hrow57
-    · exact hrow58
-    · exact hrow59
-    · exact hrow60
-    · exact hrow61
-    · exact hrow62
-    · exact hrow63
-    · exact hrow64
-    · exact hrow65
-    · exact hrow66
-    · exact hrow67
-    · exact hrow68
-    · exact hrow69
-    · exact hrow70
-    · exact hrow71
-    · exact hrow72
-    · exact hrow73
-    · exact hrow74
-    · exact hrow75
-    · exact hrow76
-    · exact hrow77
-    · exact hrow78
-    · exact hrow79
-    · exact hrow80
-    · exact hrow81
-    · exact hrow82
-    · exact hrow83
-    · exact hrow84
-    · exact hrow85
-    · exact hrow86
-    · exact hrow87
-    · exact hrow88
-    · exact hrow89
-    · exact hrow90
-    · exact hrow91
-    · exact hrow92
-    · exact hrow93
-    · exact hrow94
-    · exact hrow95
-    · exact hrow96
-    · exact hrow97
-    · exact hrow98
-    · exact hrow99
-    · exact hrow100
-    · exact hrow101
-    · exact hrow102
-    · exact hrow103
-    · exact hrow104
-    · exact hrow105
-    · exact hrow106
-    · exact hrow107
-    · exact hrow108
-    · exact hrow109
-    · exact hrow110
-    · exact hrow111
-    · exact hrow112
-    · exact hrow113
-    · exact hrow114
-    · exact hrow115
-    · exact hrow116
-    · exact hrow117
-    · exact hrow118
-    · exact hrow119
-    · exact hrow120
-    · exact hrow121
-    · exact hrow122
-    · exact hrow123
-    · exact hrow124
-    · exact hrow125
-    · exact hrow126
-    · exact hrow127
-    · exact hrow128
-    · exact hrow129
-    · exact hrow130
-    · exact hrow131
-    · exact hrow132
-    · exact hrow133
-    · exact hrow134
-    · exact hrow135
-    · exact hrow136
-    · exact hrow137
-    · exact hrow138
-    · exact hrow139
+    fin_cases i <;> decide +kernel
   exact List.all_eq_true.mp hh a (by simp [hList])
 private theorem hSafe : ∀ i : J, S.accept (rS i) = true → L.accept (rA i) = (L.accept (rB i) || rE i) := by decide +kernel
 private theorem deadS : ∀ w, S.accept (S.run 2 w) = false := by
@@ -383,6 +100,7 @@ private theorem histAux (w : List K) (i : J) (h : S.accept (S.run (rS i) (w.map 
     rcases c with hd | ⟨⟨⟨hs, ha⟩, hb⟩, he⟩
     · rw [hd, deadS] at h; contradiction
     · rw [hs] at h; rw [ha,hb,ih _ h, ← he]; simp [Bool.and_assoc]
+set_option maxRecDepth 16000 in
 theorem wordHistory (w : List K) (h : S.accept (S.run 0 (w.map xy)) = true) :
    L.accept (L.run 0 (w.map zy)) = (L.accept (L.run 0 (w.map zx)) || w.all exz) := by
    have t := histAux w 0 h
@@ -408,339 +126,11 @@ def gtest (i : GJ) (a : GK) : Bool :=
  let s := S.step (gS i) (gxy a)
  (s == 2) || (s == gS n && L.step (gL i) (gzx a) == gL n && P.step (gP i) a == gP n)
 def gList := List.finRange 64
-private theorem grow0 : gList.all (gtest 0) = true := by rfl
-private theorem grow1 : gList.all (gtest 1) = true := by rfl
-private theorem grow2 : gList.all (gtest 2) = true := by rfl
-private theorem grow3 : gList.all (gtest 3) = true := by rfl
-private theorem grow4 : gList.all (gtest 4) = true := by rfl
-private theorem grow5 : gList.all (gtest 5) = true := by rfl
-private theorem grow6 : gList.all (gtest 6) = true := by rfl
-private theorem grow7 : gList.all (gtest 7) = true := by rfl
-private theorem grow8 : gList.all (gtest 8) = true := by rfl
-private theorem grow9 : gList.all (gtest 9) = true := by rfl
-private theorem grow10 : gList.all (gtest 10) = true := by rfl
-private theorem grow11 : gList.all (gtest 11) = true := by rfl
-private theorem grow12 : gList.all (gtest 12) = true := by rfl
-private theorem grow13 : gList.all (gtest 13) = true := by rfl
-private theorem grow14 : gList.all (gtest 14) = true := by rfl
-private theorem grow15 : gList.all (gtest 15) = true := by rfl
-private theorem grow16 : gList.all (gtest 16) = true := by rfl
-private theorem grow17 : gList.all (gtest 17) = true := by rfl
-private theorem grow18 : gList.all (gtest 18) = true := by rfl
-private theorem grow19 : gList.all (gtest 19) = true := by rfl
-private theorem grow20 : gList.all (gtest 20) = true := by rfl
-private theorem grow21 : gList.all (gtest 21) = true := by rfl
-private theorem grow22 : gList.all (gtest 22) = true := by rfl
-private theorem grow23 : gList.all (gtest 23) = true := by rfl
-private theorem grow24 : gList.all (gtest 24) = true := by rfl
-private theorem grow25 : gList.all (gtest 25) = true := by rfl
-private theorem grow26 : gList.all (gtest 26) = true := by rfl
-private theorem grow27 : gList.all (gtest 27) = true := by rfl
-private theorem grow28 : gList.all (gtest 28) = true := by rfl
-private theorem grow29 : gList.all (gtest 29) = true := by rfl
-private theorem grow30 : gList.all (gtest 30) = true := by rfl
-private theorem grow31 : gList.all (gtest 31) = true := by rfl
-private theorem grow32 : gList.all (gtest 32) = true := by rfl
-private theorem grow33 : gList.all (gtest 33) = true := by rfl
-private theorem grow34 : gList.all (gtest 34) = true := by rfl
-private theorem grow35 : gList.all (gtest 35) = true := by rfl
-private theorem grow36 : gList.all (gtest 36) = true := by rfl
-private theorem grow37 : gList.all (gtest 37) = true := by rfl
-private theorem grow38 : gList.all (gtest 38) = true := by rfl
-private theorem grow39 : gList.all (gtest 39) = true := by rfl
-private theorem grow40 : gList.all (gtest 40) = true := by rfl
-private theorem grow41 : gList.all (gtest 41) = true := by rfl
-private theorem grow42 : gList.all (gtest 42) = true := by rfl
-private theorem grow43 : gList.all (gtest 43) = true := by rfl
-private theorem grow44 : gList.all (gtest 44) = true := by rfl
-private theorem grow45 : gList.all (gtest 45) = true := by rfl
-private theorem grow46 : gList.all (gtest 46) = true := by rfl
-private theorem grow47 : gList.all (gtest 47) = true := by rfl
-private theorem grow48 : gList.all (gtest 48) = true := by rfl
-private theorem grow49 : gList.all (gtest 49) = true := by rfl
-private theorem grow50 : gList.all (gtest 50) = true := by rfl
-private theorem grow51 : gList.all (gtest 51) = true := by rfl
-private theorem grow52 : gList.all (gtest 52) = true := by rfl
-private theorem grow53 : gList.all (gtest 53) = true := by rfl
-private theorem grow54 : gList.all (gtest 54) = true := by rfl
-private theorem grow55 : gList.all (gtest 55) = true := by rfl
-private theorem grow56 : gList.all (gtest 56) = true := by rfl
-private theorem grow57 : gList.all (gtest 57) = true := by rfl
-private theorem grow58 : gList.all (gtest 58) = true := by rfl
-private theorem grow59 : gList.all (gtest 59) = true := by rfl
-private theorem grow60 : gList.all (gtest 60) = true := by rfl
-private theorem grow61 : gList.all (gtest 61) = true := by rfl
-private theorem grow62 : gList.all (gtest 62) = true := by rfl
-private theorem grow63 : gList.all (gtest 63) = true := by rfl
-private theorem grow64 : gList.all (gtest 64) = true := by rfl
-private theorem grow65 : gList.all (gtest 65) = true := by rfl
-private theorem grow66 : gList.all (gtest 66) = true := by rfl
-private theorem grow67 : gList.all (gtest 67) = true := by rfl
-private theorem grow68 : gList.all (gtest 68) = true := by rfl
-private theorem grow69 : gList.all (gtest 69) = true := by rfl
-private theorem grow70 : gList.all (gtest 70) = true := by rfl
-private theorem grow71 : gList.all (gtest 71) = true := by rfl
-private theorem grow72 : gList.all (gtest 72) = true := by rfl
-private theorem grow73 : gList.all (gtest 73) = true := by rfl
-private theorem grow74 : gList.all (gtest 74) = true := by rfl
-private theorem grow75 : gList.all (gtest 75) = true := by rfl
-private theorem grow76 : gList.all (gtest 76) = true := by rfl
-private theorem grow77 : gList.all (gtest 77) = true := by rfl
-private theorem grow78 : gList.all (gtest 78) = true := by rfl
-private theorem grow79 : gList.all (gtest 79) = true := by rfl
-private theorem grow80 : gList.all (gtest 80) = true := by rfl
-private theorem grow81 : gList.all (gtest 81) = true := by rfl
-private theorem grow82 : gList.all (gtest 82) = true := by rfl
-private theorem grow83 : gList.all (gtest 83) = true := by rfl
-private theorem grow84 : gList.all (gtest 84) = true := by rfl
-private theorem grow85 : gList.all (gtest 85) = true := by rfl
-private theorem grow86 : gList.all (gtest 86) = true := by rfl
-private theorem grow87 : gList.all (gtest 87) = true := by rfl
-private theorem grow88 : gList.all (gtest 88) = true := by rfl
-private theorem grow89 : gList.all (gtest 89) = true := by rfl
-private theorem grow90 : gList.all (gtest 90) = true := by rfl
-private theorem grow91 : gList.all (gtest 91) = true := by rfl
-private theorem grow92 : gList.all (gtest 92) = true := by rfl
-private theorem grow93 : gList.all (gtest 93) = true := by rfl
-private theorem grow94 : gList.all (gtest 94) = true := by rfl
-private theorem grow95 : gList.all (gtest 95) = true := by rfl
-private theorem grow96 : gList.all (gtest 96) = true := by rfl
-private theorem grow97 : gList.all (gtest 97) = true := by rfl
-private theorem grow98 : gList.all (gtest 98) = true := by rfl
-private theorem grow99 : gList.all (gtest 99) = true := by rfl
-private theorem grow100 : gList.all (gtest 100) = true := by rfl
-private theorem grow101 : gList.all (gtest 101) = true := by rfl
-private theorem grow102 : gList.all (gtest 102) = true := by rfl
-private theorem grow103 : gList.all (gtest 103) = true := by rfl
-private theorem grow104 : gList.all (gtest 104) = true := by rfl
-private theorem grow105 : gList.all (gtest 105) = true := by rfl
-private theorem grow106 : gList.all (gtest 106) = true := by rfl
-private theorem grow107 : gList.all (gtest 107) = true := by rfl
-private theorem grow108 : gList.all (gtest 108) = true := by rfl
-private theorem grow109 : gList.all (gtest 109) = true := by rfl
-private theorem grow110 : gList.all (gtest 110) = true := by rfl
-private theorem grow111 : gList.all (gtest 111) = true := by rfl
-private theorem grow112 : gList.all (gtest 112) = true := by rfl
-private theorem grow113 : gList.all (gtest 113) = true := by rfl
-private theorem grow114 : gList.all (gtest 114) = true := by rfl
-private theorem grow115 : gList.all (gtest 115) = true := by rfl
-private theorem grow116 : gList.all (gtest 116) = true := by rfl
-private theorem grow117 : gList.all (gtest 117) = true := by rfl
-private theorem grow118 : gList.all (gtest 118) = true := by rfl
-private theorem grow119 : gList.all (gtest 119) = true := by rfl
-private theorem grow120 : gList.all (gtest 120) = true := by rfl
-private theorem grow121 : gList.all (gtest 121) = true := by rfl
-private theorem grow122 : gList.all (gtest 122) = true := by rfl
-private theorem grow123 : gList.all (gtest 123) = true := by rfl
-private theorem grow124 : gList.all (gtest 124) = true := by rfl
-private theorem grow125 : gList.all (gtest 125) = true := by rfl
-private theorem grow126 : gList.all (gtest 126) = true := by rfl
-private theorem grow127 : gList.all (gtest 127) = true := by rfl
-private theorem grow128 : gList.all (gtest 128) = true := by rfl
-private theorem grow129 : gList.all (gtest 129) = true := by rfl
-private theorem grow130 : gList.all (gtest 130) = true := by rfl
-private theorem grow131 : gList.all (gtest 131) = true := by rfl
-private theorem grow132 : gList.all (gtest 132) = true := by rfl
-private theorem grow133 : gList.all (gtest 133) = true := by rfl
-private theorem grow134 : gList.all (gtest 134) = true := by rfl
-private theorem grow135 : gList.all (gtest 135) = true := by rfl
-private theorem grow136 : gList.all (gtest 136) = true := by rfl
-private theorem grow137 : gList.all (gtest 137) = true := by rfl
-private theorem grow138 : gList.all (gtest 138) = true := by rfl
-private theorem grow139 : gList.all (gtest 139) = true := by rfl
-private theorem grow140 : gList.all (gtest 140) = true := by rfl
-private theorem grow141 : gList.all (gtest 141) = true := by rfl
-private theorem grow142 : gList.all (gtest 142) = true := by rfl
-private theorem grow143 : gList.all (gtest 143) = true := by rfl
-private theorem grow144 : gList.all (gtest 144) = true := by rfl
-private theorem grow145 : gList.all (gtest 145) = true := by rfl
-private theorem grow146 : gList.all (gtest 146) = true := by rfl
-private theorem grow147 : gList.all (gtest 147) = true := by rfl
-private theorem grow148 : gList.all (gtest 148) = true := by rfl
-private theorem grow149 : gList.all (gtest 149) = true := by rfl
-private theorem grow150 : gList.all (gtest 150) = true := by rfl
-private theorem grow151 : gList.all (gtest 151) = true := by rfl
-private theorem grow152 : gList.all (gtest 152) = true := by rfl
-private theorem grow153 : gList.all (gtest 153) = true := by rfl
-private theorem grow154 : gList.all (gtest 154) = true := by rfl
-private theorem grow155 : gList.all (gtest 155) = true := by rfl
-private theorem grow156 : gList.all (gtest 156) = true := by rfl
-private theorem grow157 : gList.all (gtest 157) = true := by rfl
-private theorem grow158 : gList.all (gtest 158) = true := by rfl
-private theorem grow159 : gList.all (gtest 159) = true := by rfl
-private theorem grow160 : gList.all (gtest 160) = true := by rfl
-private theorem grow161 : gList.all (gtest 161) = true := by rfl
-private theorem grow162 : gList.all (gtest 162) = true := by rfl
-private theorem grow163 : gList.all (gtest 163) = true := by rfl
-private theorem grow164 : gList.all (gtest 164) = true := by rfl
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
 private theorem gOK (i : GJ) (a : GK) : gtest i a = true := by
   have h : gList.all (gtest i) = true := by
-    fin_cases i
-    · exact grow0
-    · exact grow1
-    · exact grow2
-    · exact grow3
-    · exact grow4
-    · exact grow5
-    · exact grow6
-    · exact grow7
-    · exact grow8
-    · exact grow9
-    · exact grow10
-    · exact grow11
-    · exact grow12
-    · exact grow13
-    · exact grow14
-    · exact grow15
-    · exact grow16
-    · exact grow17
-    · exact grow18
-    · exact grow19
-    · exact grow20
-    · exact grow21
-    · exact grow22
-    · exact grow23
-    · exact grow24
-    · exact grow25
-    · exact grow26
-    · exact grow27
-    · exact grow28
-    · exact grow29
-    · exact grow30
-    · exact grow31
-    · exact grow32
-    · exact grow33
-    · exact grow34
-    · exact grow35
-    · exact grow36
-    · exact grow37
-    · exact grow38
-    · exact grow39
-    · exact grow40
-    · exact grow41
-    · exact grow42
-    · exact grow43
-    · exact grow44
-    · exact grow45
-    · exact grow46
-    · exact grow47
-    · exact grow48
-    · exact grow49
-    · exact grow50
-    · exact grow51
-    · exact grow52
-    · exact grow53
-    · exact grow54
-    · exact grow55
-    · exact grow56
-    · exact grow57
-    · exact grow58
-    · exact grow59
-    · exact grow60
-    · exact grow61
-    · exact grow62
-    · exact grow63
-    · exact grow64
-    · exact grow65
-    · exact grow66
-    · exact grow67
-    · exact grow68
-    · exact grow69
-    · exact grow70
-    · exact grow71
-    · exact grow72
-    · exact grow73
-    · exact grow74
-    · exact grow75
-    · exact grow76
-    · exact grow77
-    · exact grow78
-    · exact grow79
-    · exact grow80
-    · exact grow81
-    · exact grow82
-    · exact grow83
-    · exact grow84
-    · exact grow85
-    · exact grow86
-    · exact grow87
-    · exact grow88
-    · exact grow89
-    · exact grow90
-    · exact grow91
-    · exact grow92
-    · exact grow93
-    · exact grow94
-    · exact grow95
-    · exact grow96
-    · exact grow97
-    · exact grow98
-    · exact grow99
-    · exact grow100
-    · exact grow101
-    · exact grow102
-    · exact grow103
-    · exact grow104
-    · exact grow105
-    · exact grow106
-    · exact grow107
-    · exact grow108
-    · exact grow109
-    · exact grow110
-    · exact grow111
-    · exact grow112
-    · exact grow113
-    · exact grow114
-    · exact grow115
-    · exact grow116
-    · exact grow117
-    · exact grow118
-    · exact grow119
-    · exact grow120
-    · exact grow121
-    · exact grow122
-    · exact grow123
-    · exact grow124
-    · exact grow125
-    · exact grow126
-    · exact grow127
-    · exact grow128
-    · exact grow129
-    · exact grow130
-    · exact grow131
-    · exact grow132
-    · exact grow133
-    · exact grow134
-    · exact grow135
-    · exact grow136
-    · exact grow137
-    · exact grow138
-    · exact grow139
-    · exact grow140
-    · exact grow141
-    · exact grow142
-    · exact grow143
-    · exact grow144
-    · exact grow145
-    · exact grow146
-    · exact grow147
-    · exact grow148
-    · exact grow149
-    · exact grow150
-    · exact grow151
-    · exact grow152
-    · exact grow153
-    · exact grow154
-    · exact grow155
-    · exact grow156
-    · exact grow157
-    · exact grow158
-    · exact grow159
-    · exact grow160
-    · exact grow161
-    · exact grow162
-    · exact grow163
-    · exact grow164
+    fin_cases i <;> decide +kernel
   exact List.all_eq_true.mp h a (by simp [gList])
 private theorem gSafe : ∀ i : GJ, S.accept (gS i) = true → P.accept (gP i) = true → L.accept (gL i) = true := by decide +kernel
 private theorem gdead : ∀ w, S.accept (S.run 2 w) = false := by
@@ -758,6 +148,7 @@ private theorem gAux (w : List GK) (i : GJ) (hs : S.accept (S.run (gS i) (w.map 
     rcases c with hd | ⟨⟨hs',hl'⟩,hp'⟩
     · rw [hd, gdead] at hs; contradiction
     · rw [hs'] at hs; rw [hp'] at hp; rw [hl']; exact ih _ hs hp
+set_option maxRecDepth 16000 in
 theorem wordGreedy (w : List GK) (hs : S.accept (S.run 0 (w.map gxy)) = true) (hp : P.accept (P.run 0 w) = true) : L.accept (L.run 0 (w.map gzx)) = true := gAux w 0 hs hp
 structure Raw where
   up : Bool
@@ -788,111 +179,11 @@ def pget (j : PJ) : Fin 10 := Fin.ofNat _ ps[j.val]!
 def pnxt (j : PJ) (a : GK) : PJ := Fin.ofNat _ ((pNext[j.val]! >>> (6*a.val)) % 64)
 def ptest (j : PJ) (a : GK) : Bool := (rawStep (rget j) a == rget (pnxt j a)) && (P.step (pget j) a == pget (pnxt j a))
 def plist := List.finRange 64
-private theorem prow0 : plist.all (ptest 0) = true := by rfl
-private theorem prow1 : plist.all (ptest 1) = true := by rfl
-private theorem prow2 : plist.all (ptest 2) = true := by rfl
-private theorem prow3 : plist.all (ptest 3) = true := by rfl
-private theorem prow4 : plist.all (ptest 4) = true := by rfl
-private theorem prow5 : plist.all (ptest 5) = true := by rfl
-private theorem prow6 : plist.all (ptest 6) = true := by rfl
-private theorem prow7 : plist.all (ptest 7) = true := by rfl
-private theorem prow8 : plist.all (ptest 8) = true := by rfl
-private theorem prow9 : plist.all (ptest 9) = true := by rfl
-private theorem prow10 : plist.all (ptest 10) = true := by rfl
-private theorem prow11 : plist.all (ptest 11) = true := by rfl
-private theorem prow12 : plist.all (ptest 12) = true := by rfl
-private theorem prow13 : plist.all (ptest 13) = true := by rfl
-private theorem prow14 : plist.all (ptest 14) = true := by rfl
-private theorem prow15 : plist.all (ptest 15) = true := by rfl
-private theorem prow16 : plist.all (ptest 16) = true := by rfl
-private theorem prow17 : plist.all (ptest 17) = true := by rfl
-private theorem prow18 : plist.all (ptest 18) = true := by rfl
-private theorem prow19 : plist.all (ptest 19) = true := by rfl
-private theorem prow20 : plist.all (ptest 20) = true := by rfl
-private theorem prow21 : plist.all (ptest 21) = true := by rfl
-private theorem prow22 : plist.all (ptest 22) = true := by rfl
-private theorem prow23 : plist.all (ptest 23) = true := by rfl
-private theorem prow24 : plist.all (ptest 24) = true := by rfl
-private theorem prow25 : plist.all (ptest 25) = true := by rfl
-private theorem prow26 : plist.all (ptest 26) = true := by rfl
-private theorem prow27 : plist.all (ptest 27) = true := by rfl
-private theorem prow28 : plist.all (ptest 28) = true := by rfl
-private theorem prow29 : plist.all (ptest 29) = true := by rfl
-private theorem prow30 : plist.all (ptest 30) = true := by rfl
-private theorem prow31 : plist.all (ptest 31) = true := by rfl
-private theorem prow32 : plist.all (ptest 32) = true := by rfl
-private theorem prow33 : plist.all (ptest 33) = true := by rfl
-private theorem prow34 : plist.all (ptest 34) = true := by rfl
-private theorem prow35 : plist.all (ptest 35) = true := by rfl
-private theorem prow36 : plist.all (ptest 36) = true := by rfl
-private theorem prow37 : plist.all (ptest 37) = true := by rfl
-private theorem prow38 : plist.all (ptest 38) = true := by rfl
-private theorem prow39 : plist.all (ptest 39) = true := by rfl
-private theorem prow40 : plist.all (ptest 40) = true := by rfl
-private theorem prow41 : plist.all (ptest 41) = true := by rfl
-private theorem prow42 : plist.all (ptest 42) = true := by rfl
-private theorem prow43 : plist.all (ptest 43) = true := by rfl
-private theorem prow44 : plist.all (ptest 44) = true := by rfl
-private theorem prow45 : plist.all (ptest 45) = true := by rfl
-private theorem prow46 : plist.all (ptest 46) = true := by rfl
-private theorem prow47 : plist.all (ptest 47) = true := by rfl
-private theorem prow48 : plist.all (ptest 48) = true := by rfl
-private theorem prow49 : plist.all (ptest 49) = true := by rfl
-private theorem prow50 : plist.all (ptest 50) = true := by rfl
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 0 in
 private theorem pOK (i : PJ) (a : GK) : ptest i a = true := by
   have h : plist.all (ptest i) = true := by
-    fin_cases i
-    · exact prow0
-    · exact prow1
-    · exact prow2
-    · exact prow3
-    · exact prow4
-    · exact prow5
-    · exact prow6
-    · exact prow7
-    · exact prow8
-    · exact prow9
-    · exact prow10
-    · exact prow11
-    · exact prow12
-    · exact prow13
-    · exact prow14
-    · exact prow15
-    · exact prow16
-    · exact prow17
-    · exact prow18
-    · exact prow19
-    · exact prow20
-    · exact prow21
-    · exact prow22
-    · exact prow23
-    · exact prow24
-    · exact prow25
-    · exact prow26
-    · exact prow27
-    · exact prow28
-    · exact prow29
-    · exact prow30
-    · exact prow31
-    · exact prow32
-    · exact prow33
-    · exact prow34
-    · exact prow35
-    · exact prow36
-    · exact prow37
-    · exact prow38
-    · exact prow39
-    · exact prow40
-    · exact prow41
-    · exact prow42
-    · exact prow43
-    · exact prow44
-    · exact prow45
-    · exact prow46
-    · exact prow47
-    · exact prow48
-    · exact prow49
-    · exact prow50
+    fin_cases i <;> decide +kernel
   exact List.all_eq_true.mp h a (by simp [plist])
 private theorem pSafe : ∀ i : PJ, rawAccept (rget i) = P.accept (pget i) := by decide +kernel
 private theorem pAux (w : List GK) (i : PJ) : rawAccept (rawM.run (rget i) w) = P.accept (P.run (pget i) w) := by
@@ -919,6 +210,7 @@ private theorem invStep : ∀ i : Fin 12, ∀ j : I, ∀ a : Fin 16, invT[i.val*
 private theorem invEnd : ∀ i : Fin 12, ∀ j : I, invT[i.val*10+j.val]! = true → S.accept i = true → ∃ t : Fin 12, Poss j t = true ∧ ∃ k : D, S.accept (S.step t (pack 0 k)) = true := by decide +kernel
 private theorem back : ∀ u : I, ∀ x : D, ∀ t : Fin 12, Poss (qstep u x) t = true → ∃ j : Fin 12, Poss u j = true ∧ ∃ y : D, S.step j (pack x y) = t := by decide +kernel
 private theorem startQ : ∀ t : Fin 12, Poss 0 t = true → t = 0 := by decide
+set_option maxRecDepth 16000 in
 private theorem invariantQ (w : List (Fin 16)) (i : Fin 12) (j : I) (h : invT[i.val*10+j.val]! = true) : invT[(S.run i w).val*10+(qmach.run j (w.map byD)).val]! = true := by
   induction w generalizing i j with
   | nil => exact h
@@ -932,6 +224,7 @@ private theorem reachQ (w : List D) (u : I) (t : Fin 12) (h : Poss (qmach.run u 
     obtain ⟨j,hj,y,hy⟩ := back u x i hi
     have e : ∀ x y, bx (pack x y) = x := by decide
     exact ⟨j,hj,pack x y :: v, by simp [e,hv], by simpa [Machine.run,hy] using hf⟩
+set_option maxRecDepth 16000 in
 theorem nextWord (w : List (Fin 16)) (h : S.accept (S.run 0 w) = true) :
   ∃ v : List (Fin 16), v.map bx = w.map byD ++ [0] ∧ S.accept (S.run 0 v) = true := by
   obtain ⟨t,ht,k,hk⟩ := invEnd _ _ (invariantQ w 0 0 (by decide)) h
@@ -1196,8 +489,10 @@ theorem nextRel {u x} (hs : Step u x) : ∃ y, Step x y := by
  · rw [← he]; simpa only [valueAt,List.length_map] using eval_bound (v.map bx)
  · simpa only [valueAt,List.length_map] using eval_bound (v.map byD)
  · rwa [← he,pw_decode]
+set_option maxRecDepth 16000 in
 theorem startRel : Step 0 1 := ⟨1,by decide,by decide,by decide⟩
 private def diagSet : Finset (Fin 48) := {0,1,6,11,16,19,40,46}
+set_option maxRecDepth 16000 in
 private theorem diagAux (n x : Nat) (q : Fin 48) (hq : q ∈ diagSet) : L.accept (L.run q (pw n x x)) = false := by
  have hf : ∀ i ∈ diagSet, L.accept i = false := by decide +kernel
  have hc : ∀ i ∈ diagSet, ∀ a : D, L.step i (pack a a) ∈ diagSet := by decide +kernel
@@ -1206,6 +501,7 @@ private theorem diagAux (n x : Nat) (q : Fin 48) (hq : q ∈ diagSet) : L.accept
  | succ n ih => exact ih _ _ (hc _ hq _)
 theorem diagNo (x : Nat) : ¬ Before x x := by rintro ⟨n,_,_,h⟩; rw [diagAux n x 0 (by decide)] at h; contradiction
 private def atZeroSet : Finset (Fin 48) := {0,1,2,3,4,17,23,46}
+set_option maxRecDepth 16000 in
 private theorem atZeroAux (n x : Nat) (q : Fin 48) (hq : q ∈ atZeroSet) : L.accept (L.run q (pw n x 0)) = false := by
  have hf : ∀ i ∈ atZeroSet, L.accept i = false := by decide +kernel
  have hc : ∀ i ∈ atZeroSet, ∀ a : D, L.step i (pack a 0) ∈ atZeroSet := by decide +kernel
@@ -1431,6 +727,3 @@ theorem solved (n : Nat) : a n = A019565 (b n) := by
 end A303762Cert
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a303762.main := A303762Cert.solved
-
-end
-end

@@ -1,72 +1,68 @@
 import OMAStatements.S_mo_355197
-import Mathlib
 
-/-!
-Use the basis `h = diag(1,-1)`, `e = E₀₁`, `f = E₁₀` of `sl(2)`. Reading the antisymmetry identity
-entrywise on the pairs `(h,e)`, `(h,f)`, `(e,f)`, together with the trace conditions, forces all the
-entries of `α h`, `α e`, `α f` to vanish. Every trace-zero `X` equals `X₀₀ h + X₀₁ e + X₁₀ f`,
-so `α X = 0` by linearity.
--/
+open LieAlgebra.SpecialLinear
+
+private abbrev S := sl (Fin 2) ℂ
+
+private def mat (a b c : ℂ) : S :=
+  ⟨!![a,b;c,-a], by
+    change Matrix.trace (!![a,b;c,-a] : Matrix (Fin 2) (Fin 2) ℂ) = 0
+    simp [Matrix.trace, Fin.sum_univ_two]⟩
+
+private lemma coordinates (x : S) : ∃ a b c : ℂ, x = mat a b c := by
+  have ht := x.property
+  change Matrix.trace x.val = 0 at ht
+  simp [Matrix.trace, Fin.sum_univ_two] at ht
+  refine ⟨x.val 0 0, x.val 0 1, x.val 1 0, Subtype.ext ?_⟩
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [mat] <;> linear_combination ht
+
+private lemma bracket_coordinates {a b c d e f g h i j k l : ℂ}
+    (hz : ⁅mat a b c, mat d e f⁆ + ⁅mat g h i, mat j k l⁆ = 0) :
+    b*f-e*c+h*l-k*i = 0 ∧ 2*(a*e-d*b+g*k-j*h) = 0 ∧
+      2*(c*d-a*f+i*j-g*l) = 0 := by
+  have entry (u v : Fin 2) := congrArg (fun x : S => x.val u v) hz
+  change ∀ u v, (((mat a b c).val * (mat d e f).val - (mat d e f).val * (mat a b c).val) +
+    ((mat g h i).val * (mat j k l).val - (mat j k l).val * (mat g h i).val)) u v = 0 at entry
+  have h₀ := entry 0 0
+  have h₁ := entry 0 1
+  have h₂ := entry 1 0
+  simp [mat, Matrix.mul_apply, Fin.sum_univ_two] at h₀ h₁ h₂
+  exact ⟨by linear_combination h₀, by linear_combination h₁, by linear_combination h₂⟩
 
 theorem OMA.solution : type_of% @OMA.S_mo_355197.main := by
-  intro α H
-  have tr : ∀ M : LieAlgebra.SpecialLinear.sl (Fin 2) ℂ, M.val 0 0 + M.val 1 1 = 0 := by
-    intro M
-    have hM := M.property
-    change Matrix.trace M.val = 0 at hM
-    rwa [Matrix.trace_fin_two] at hM
-  have hz : ∀ M : LieAlgebra.SpecialLinear.sl (Fin 2) ℂ,
-      M.val 0 0 = 0 → M.val 0 1 = 0 → M.val 1 0 = 0 → M = 0 := by
-    intro M h1 h2 h3
-    have h4 : M.val 1 1 = 0 := by linear_combination tr M - h1
+  intro α h
+  let H := mat 1 0 0
+  let E := mat 0 1 0
+  let F := mat 0 0 1
+  obtain ⟨a,b,c,hH⟩ := coordinates (α H)
+  obtain ⟨d,e,f,hE⟩ := coordinates (α E)
+  obtain ⟨g,j,k,hF⟩ := coordinates (α F)
+  have he := h H E
+  have hf := h H F
+  have ef := h E F
+  rw [hH,hE] at he
+  rw [hH,hF] at hf
+  rw [hE,hF] at ef
+  obtain ⟨p,q,r⟩ := bracket_coordinates he
+  obtain ⟨s,t,u⟩ := bracket_coordinates hf
+  obtain ⟨v,w,y⟩ := bracket_coordinates ef
+  simp at p q r s t u v w y
+  have ha : a = 0 := by linear_combination (q-u-v)/2
+  have hzero : mat 0 0 0 = 0 := by
     apply Subtype.ext
-    change M.val = 0
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [h1, h2, h3, h4]
-  have mem : ∀ M : Matrix (Fin 2) (Fin 2) ℂ, M 0 0 + M 1 1 = 0 →
-      M ∈ LieAlgebra.SpecialLinear.sl (Fin 2) ℂ := by
-    intro M hM
-    change Matrix.trace M = 0
-    rwa [Matrix.trace_fin_two]
-  obtain ⟨h, hh⟩ : ∃ h : LieAlgebra.SpecialLinear.sl (Fin 2) ℂ, h.val = !![1, 0; 0, -1] :=
-    ⟨⟨!![1, 0; 0, -1], mem _ (by simp)⟩, rfl⟩
-  obtain ⟨e, he⟩ : ∃ e : LieAlgebra.SpecialLinear.sl (Fin 2) ℂ, e.val = !![0, 1; 0, 0] :=
-    ⟨⟨!![0, 1; 0, 0], mem _ (by simp)⟩, rfl⟩
-  obtain ⟨f, hf⟩ : ∃ f : LieAlgebra.SpecialLinear.sl (Fin 2) ℂ, f.val = !![0, 0; 1, 0] :=
-    ⟨⟨!![0, 0; 1, 0], mem _ (by simp)⟩, rfl⟩
-  have E1 : (α h).val * e.val - e.val * (α h).val + (h.val * (α e).val - (α e).val * h.val) = 0 :=
-    congrArg Subtype.val (H h e)
-  have E2 : (α h).val * f.val - f.val * (α h).val + (h.val * (α f).val - (α f).val * h.val) = 0 :=
-    congrArg Subtype.val (H h f)
-  have E3 : (α e).val * f.val - f.val * (α e).val + (e.val * (α f).val - (α f).val * e.val) = 0 :=
-    congrArg Subtype.val (H e f)
-  rw [hh, he] at E1
-  rw [hh, hf] at E2
-  rw [he, hf] at E3
-  have a1 := congrFun (congrFun E1 0) 0
-  have a2 := congrFun (congrFun E1 0) 1
-  have a3 := congrFun (congrFun E1 1) 0
-  have b1 := congrFun (congrFun E2 0) 0
-  have b2 := congrFun (congrFun E2 0) 1
-  have b3 := congrFun (congrFun E2 1) 0
-  have c1 := congrFun (congrFun E3 0) 0
-  have c2 := congrFun (congrFun E3 0) 1
-  have c3 := congrFun (congrFun E3 1) 0
-  have ta := tr (α h)
-  have tb := tr (α e)
-  have tc := tr (α f)
-  simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.vecMul, dotProduct] at a1 a2 a3 b1 b2 b3 c1 c2 c3
-  have hA : α h = 0 := hz _ (by grind) (by grind) (by grind)
-  have hB : α e = 0 := hz _ (by grind) (by grind) (by grind)
-  have hC : α f = 0 := hz _ (by grind) (by grind) (by grind)
-  refine LinearMap.ext fun X => ?_
-  rw [LinearMap.zero_apply]
-  have hX : X = X.val 0 0 • h + X.val 0 1 • e + X.val 1 0 • f := by
-    have h11 : X.val 1 1 = - X.val 0 0 := by linear_combination tr X
+    fin_cases i <;> fin_cases j <;> simp [mat]
+  have zeros : α H = 0 ∧ α E = 0 ∧ α F = 0 := by
+    have he₀ : e = 0 := by linear_combination q - ha
+    have hk₀ : k = 0 := by linear_combination -u - ha
+    simp only [hH,hE,hF,ha,s,p,y,he₀,r,w,t,hk₀,hzero, and_self]
+  apply LinearMap.ext
+  intro x
+  obtain ⟨x,y,z,rfl⟩ := coordinates x
+  have split : mat x y z = x • H + y • E + z • F := by
     apply Subtype.ext
-    change X.val = X.val 0 0 • h.val + X.val 0 1 • e.val + X.val 1 0 • f.val
-    rw [hh, he, hf]
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [h11]
-  rw [hX, map_add, map_add, map_smul, map_smul, map_smul, hA, hB, hC]
-  simp
+    fin_cases i <;> fin_cases j <;> simp [mat,H,E,F]
+  simp [split, zeros.1, zeros.2.1, zeros.2.2]
+

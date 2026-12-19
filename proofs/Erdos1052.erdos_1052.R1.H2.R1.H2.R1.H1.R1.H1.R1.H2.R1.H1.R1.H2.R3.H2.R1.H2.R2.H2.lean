@@ -4,9 +4,7 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H2_R3_H2_R1_H2_R2.H2 := by
   have impossible {q z : ℕ} (hz : 31734 ≤ z) (hq : q < 126943)
-      (heq : q + 1 = 4 * z) (hmod : z % 3 = 2) : False := by
-    have hcases : z = 31734 ∨ z = 31735 := by omega
-    rcases hcases with rfl | rfl <;> norm_num at hmod
+      (heq : q + 1 = 4 * z) (hmod : z % 3 = 2) : False := by omega
   intro z hz
   refine ⟨0, ?_⟩
   intros

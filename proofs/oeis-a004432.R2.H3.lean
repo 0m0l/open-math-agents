@@ -428,437 +428,640 @@ end A004432FactorSieve
 
 namespace A004432FactorSieve
 
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
 private abbrev masks_checked : rows.all (fun r => decide (Valid r)) = true := by
   decide +kernel
 
 end A004432FactorSieve
 
 namespace A004432FactorSieve
+private abbrev n32 : Nat := 4294967296
 
-abbrev all_cons_of_child (N r d p : Nat) (f : Bool) {ps : List Nat}
+abbrev ac0 (N r d p : Nat) (f : Bool) {ps : List Nat}
     (hp : 0 < d*p) (h : tree N f (leaf N) r (p+1) (d*p) = true)
     (ht : ps.all (branch N f r d) = true) :
     (p::ps).all (branch N f r d) = true :=
   all_cons_of_records (branch_of_record N f r d p (p+1) (d*p) rfl rfl hp h) ht
 
-abbrev TreeCert_0_0_1_18_1105 : tree 4294967296 false (leaf 4294967296) 1 18 1105 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc23 : tree n32 false (leaf n32) 1 18 1105 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_30_1885 : tree 4294967296 false (leaf 4294967296) 1 30 1885 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc24 : tree n32 false (leaf n32) 1 30 1885 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_38_2405 : tree 4294967296 false (leaf 4294967296) 1 38 2405 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc26 : tree n32 false (leaf n32) 1 38 2405 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_42_2665 : tree 4294967296 false (leaf 4294967296) 1 42 2665 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc28 : tree n32 false (leaf n32) 1 42 2665 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_54_3445 : tree 4294967296 false (leaf 4294967296) 1 54 3445 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc30 : tree n32 false (leaf n32) 1 54 3445 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_62_3965 : tree 4294967296 false (leaf 4294967296) 1 62 3965 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc32 : tree n32 false (leaf n32) 1 62 3965 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_74_4745 : tree 4294967296 false (leaf 4294967296) 1 74 4745 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc34 : tree n32 false (leaf n32) 1 74 4745 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_90_5785 : tree 4294967296 false (leaf 4294967296) 1 90 5785 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc36 : tree n32 false (leaf n32) 1 90 5785 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_98_6305 : tree 4294967296 false (leaf 4294967296) 1 98 6305 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc38 : tree n32 false (leaf n32) 1 98 6305 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_102_6565 : tree 4294967296 false (leaf 4294967296) 1 102 6565 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc46 : tree n32 false (leaf n32) 1 102 6565 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_110_7085 : tree 4294967296 false (leaf 4294967296) 1 110 7085 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc48 : tree n32 false (leaf n32) 1 110 7085 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_114_7345 : tree 4294967296 false (leaf 4294967296) 1 114 7345 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc50 : tree n32 false (leaf n32) 1 114 7345 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_138_8905 : tree 4294967296 false (leaf 4294967296) 1 138 8905 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc52 : tree n32 false (leaf n32) 1 138 8905 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_150_9685 : tree 4294967296 false (leaf 4294967296) 1 150 9685 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc53 : tree n32 false (leaf n32) 1 150 9685 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_158_10205 : tree 4294967296 false (leaf 4294967296) 1 158 10205 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc56 : tree n32 false (leaf n32) 1 158 10205 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_174_11245 : tree 4294967296 false (leaf 4294967296) 1 174 11245 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc58 : tree n32 false (leaf n32) 1 174 11245 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_182_11765 : tree 4294967296 false (leaf 4294967296) 1 182 11765 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc60 : tree n32 false (leaf n32) 1 182 11765 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_194_12545 : tree 4294967296 false (leaf 4294967296) 1 194 12545 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc62 : tree n32 false (leaf n32) 1 194 12545 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_198_12805 : tree 4294967296 false (leaf 4294967296) 1 198 12805 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc64 : tree n32 false (leaf n32) 1 198 12805 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_230_14885 : tree 4294967296 false (leaf 4294967296) 1 230 14885 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc66 : tree n32 false (leaf n32) 1 230 14885 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_234_15145 : tree 4294967296 false (leaf 4294967296) 1 234 15145 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc68 : tree n32 false (leaf n32) 1 234 15145 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_242_15665 : tree 4294967296 false (leaf 4294967296) 1 242 15665 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc70 : tree n32 false (leaf n32) 1 242 15665 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_258_16705 : tree 4294967296 false (leaf 4294967296) 1 258 16705 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc72 : tree n32 false (leaf n32) 1 258 16705 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_270_17485 : tree 4294967296 false (leaf 4294967296) 1 270 17485 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc74 : tree n32 false (leaf n32) 1 270 17485 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_278_18005 : tree 4294967296 false (leaf 4294967296) 1 278 18005 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc76 : tree n32 false (leaf n32) 1 278 18005 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_282_18265 : tree 4294967296 false (leaf 4294967296) 1 282 18265 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc78 : tree n32 false (leaf n32) 1 282 18265 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_290_18785 : tree 4294967296 false (leaf 4294967296) 1 290 18785 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc80 : tree n32 false (leaf n32) 1 290 18785 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_294_19045 : tree 4294967296 false (leaf 4294967296) 1 294 19045 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc82 : tree n32 false (leaf n32) 1 294 19045 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_314_20345 : tree 4294967296 false (leaf 4294967296) 1 314 20345 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc84 : tree n32 false (leaf n32) 1 314 20345 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_318_20605 : tree 4294967296 false (leaf 4294967296) 1 318 20605 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc86 : tree n32 false (leaf n32) 1 318 20605 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_338_21905 : tree 4294967296 false (leaf 4294967296) 1 338 21905 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc88 : tree n32 false (leaf n32) 1 338 21905 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_350_22685 : tree 4294967296 false (leaf 4294967296) 1 350 22685 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc90 : tree n32 false (leaf n32) 1 350 22685 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_354_22945 : tree 4294967296 false (leaf 4294967296) 1 354 22945 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc92 : tree n32 false (leaf n32) 1 354 22945 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_362_23465 : tree 4294967296 false (leaf 4294967296) 1 362 23465 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc94 : tree n32 false (leaf n32) 1 362 23465 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_374_24245 : tree 4294967296 false (leaf 4294967296) 1 374 24245 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc96 : tree n32 false (leaf n32) 1 374 24245 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_390_25285 : tree 4294967296 false (leaf 4294967296) 1 390 25285 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc97 : tree n32 false (leaf n32) 1 390 25285 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_398_25805 : tree 4294967296 false (leaf 4294967296) 1 398 25805 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc98 : tree n32 false (leaf n32) 1 398 25805 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_402_26065 : tree 4294967296 false (leaf 4294967296) 1 402 26065 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc99 : tree n32 false (leaf n32) 1 402 26065 = true := by
   decide +kernel
 
-def Children_0_0_2_14_65 : List Nat := [17, 29, 37, 41, 53, 61, 73, 89, 97, 101, 109, 113, 137, 149, 157, 173, 181, 193, 197, 229, 233, 241, 257, 269, 277, 281, 289, 293, 313, 317, 337, 349, 353, 361, 373, 389, 397, 401]
+def ch1 : List Nat := [17, 29, 37, 41, 53, 61, 73, 89, 97, 101, 109, 113, 137, 149, 157, 173, 181, 193, 197, 229, 233, 241, 257, 269, 277, 281, 289, 293, 313, 317, 337, 349, 353, 361, 373, 389, 397, 401]
 
-abbrev TreeCert_0_0_2_14_65 : tree 4294967296 false (leaf 4294967296) 2 14 65 = true := by
-  exact tree_of_records 4294967296 false 1 2 14 65 Children_0_0_2_14_65
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc5 : tree n32 false (leaf n32) 2 14 65 = true := by
+  exact tree_of_records n32 false 1 2 14 65 ch1
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 4294967296 1 65 17 false (ps := List.drop 1 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_18_1105
-      (all_cons_of_child 4294967296 1 65 29 false (ps := List.drop 2 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_30_1885
-      (all_cons_of_child 4294967296 1 65 37 false (ps := List.drop 3 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_38_2405
-      (all_cons_of_child 4294967296 1 65 41 false (ps := List.drop 4 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_42_2665
-      (all_cons_of_child 4294967296 1 65 53 false (ps := List.drop 5 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_54_3445
-      (all_cons_of_child 4294967296 1 65 61 false (ps := List.drop 6 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_62_3965
-      (all_cons_of_child 4294967296 1 65 73 false (ps := List.drop 7 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_74_4745
-      (all_cons_of_child 4294967296 1 65 89 false (ps := List.drop 8 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_90_5785
-      (all_cons_of_child 4294967296 1 65 97 false (ps := List.drop 9 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_98_6305
-      (all_cons_of_child 4294967296 1 65 101 false (ps := List.drop 10 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_102_6565
-      (all_cons_of_child 4294967296 1 65 109 false (ps := List.drop 11 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_110_7085
-      (all_cons_of_child 4294967296 1 65 113 false (ps := List.drop 12 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_114_7345
-      (all_cons_of_child 4294967296 1 65 137 false (ps := List.drop 13 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_138_8905
-      (all_cons_of_child 4294967296 1 65 149 false (ps := List.drop 14 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_150_9685
-      (all_cons_of_child 4294967296 1 65 157 false (ps := List.drop 15 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_158_10205
-      (all_cons_of_child 4294967296 1 65 173 false (ps := List.drop 16 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_174_11245
-      (all_cons_of_child 4294967296 1 65 181 false (ps := List.drop 17 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_182_11765
-      (all_cons_of_child 4294967296 1 65 193 false (ps := List.drop 18 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_194_12545
-      (all_cons_of_child 4294967296 1 65 197 false (ps := List.drop 19 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_198_12805
-      (all_cons_of_child 4294967296 1 65 229 false (ps := List.drop 20 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_230_14885
-      (all_cons_of_child 4294967296 1 65 233 false (ps := List.drop 21 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_234_15145
-      (all_cons_of_child 4294967296 1 65 241 false (ps := List.drop 22 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_242_15665
-      (all_cons_of_child 4294967296 1 65 257 false (ps := List.drop 23 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_258_16705
-      (all_cons_of_child 4294967296 1 65 269 false (ps := List.drop 24 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_270_17485
-      (all_cons_of_child 4294967296 1 65 277 false (ps := List.drop 25 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_278_18005
-      (all_cons_of_child 4294967296 1 65 281 false (ps := List.drop 26 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_282_18265
-      (all_cons_of_child 4294967296 1 65 289 false (ps := List.drop 27 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_290_18785
-      (all_cons_of_child 4294967296 1 65 293 false (ps := List.drop 28 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_294_19045
-      (all_cons_of_child 4294967296 1 65 313 false (ps := List.drop 29 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_314_20345
-      (all_cons_of_child 4294967296 1 65 317 false (ps := List.drop 30 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_318_20605
-      (all_cons_of_child 4294967296 1 65 337 false (ps := List.drop 31 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_338_21905
-      (all_cons_of_child 4294967296 1 65 349 false (ps := List.drop 32 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_350_22685
-      (all_cons_of_child 4294967296 1 65 353 false (ps := List.drop 33 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_354_22945
-      (all_cons_of_child 4294967296 1 65 361 false (ps := List.drop 34 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_362_23465
-      (all_cons_of_child 4294967296 1 65 373 false (ps := List.drop 35 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_374_24245
-      (all_cons_of_child 4294967296 1 65 389 false (ps := List.drop 36 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_390_25285
-      (all_cons_of_child 4294967296 1 65 397 false (ps := List.drop 37 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_398_25805
-      (all_cons_of_child 4294967296 1 65 401 false (ps := List.drop 38 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_402_26065
+    (ac0 n32 1 65 17 false (ps := List.drop 1 ch1) (by decide) tc23
+      (ac0 n32 1 65 29 false (ps := List.drop 2 ch1) (by decide) tc24
+      (ac0 n32 1 65 37 false (ps := List.drop 3 ch1) (by decide) tc26
+      (ac0 n32 1 65 41 false (ps := List.drop 4 ch1) (by decide) tc28
+      (ac0 n32 1 65 53 false (ps := List.drop 5 ch1) (by decide) tc30
+      (ac0 n32 1 65 61 false (ps := List.drop 6 ch1) (by decide) tc32
+      (ac0 n32 1 65 73 false (ps := List.drop 7 ch1) (by decide) tc34
+      (ac0 n32 1 65 89 false (ps := List.drop 8 ch1) (by decide) tc36
+      (ac0 n32 1 65 97 false (ps := List.drop 9 ch1) (by decide) tc38
+      (ac0 n32 1 65 101 false (ps := List.drop 10 ch1) (by decide) tc46
+      (ac0 n32 1 65 109 false (ps := List.drop 11 ch1) (by decide) tc48
+      (ac0 n32 1 65 113 false (ps := List.drop 12 ch1) (by decide) tc50
+      (ac0 n32 1 65 137 false (ps := List.drop 13 ch1) (by decide) tc52
+      (ac0 n32 1 65 149 false (ps := List.drop 14 ch1) (by decide) tc53
+      (ac0 n32 1 65 157 false (ps := List.drop 15 ch1) (by decide) tc56
+      (ac0 n32 1 65 173 false (ps := List.drop 16 ch1) (by decide) tc58
+      (ac0 n32 1 65 181 false (ps := List.drop 17 ch1) (by decide) tc60
+      (ac0 n32 1 65 193 false (ps := List.drop 18 ch1) (by decide) tc62
+      (ac0 n32 1 65 197 false (ps := List.drop 19 ch1) (by decide) tc64
+      (ac0 n32 1 65 229 false (ps := List.drop 20 ch1) (by decide) tc66
+      (ac0 n32 1 65 233 false (ps := List.drop 21 ch1) (by decide) tc68
+      (ac0 n32 1 65 241 false (ps := List.drop 22 ch1) (by decide) tc70
+      (ac0 n32 1 65 257 false (ps := List.drop 23 ch1) (by decide) tc72
+      (ac0 n32 1 65 269 false (ps := List.drop 24 ch1) (by decide) tc74
+      (ac0 n32 1 65 277 false (ps := List.drop 25 ch1) (by decide) tc76
+      (ac0 n32 1 65 281 false (ps := List.drop 26 ch1) (by decide) tc78
+      (ac0 n32 1 65 289 false (ps := List.drop 27 ch1) (by decide) tc80
+      (ac0 n32 1 65 293 false (ps := List.drop 28 ch1) (by decide) tc82
+      (ac0 n32 1 65 313 false (ps := List.drop 29 ch1) (by decide) tc84
+      (ac0 n32 1 65 317 false (ps := List.drop 30 ch1) (by decide) tc86
+      (ac0 n32 1 65 337 false (ps := List.drop 31 ch1) (by decide) tc88
+      (ac0 n32 1 65 349 false (ps := List.drop 32 ch1) (by decide) tc90
+      (ac0 n32 1 65 353 false (ps := List.drop 33 ch1) (by decide) tc92
+      (ac0 n32 1 65 361 false (ps := List.drop 34 ch1) (by decide) tc94
+      (ac0 n32 1 65 373 false (ps := List.drop 35 ch1) (by decide) tc96
+      (ac0 n32 1 65 389 false (ps := List.drop 36 ch1) (by decide) tc97
+      (ac0 n32 1 65 397 false (ps := List.drop 37 ch1) (by decide) tc98
+      (ac0 n32 1 65 401 false (ps := List.drop 38 ch1) (by decide) tc99
       rfl))))))))))))))))))))))))))))))))))))))
 
-abbrev TreeCert_0_0_1_30_2465 : tree 4294967296 false (leaf 4294967296) 1 30 2465 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc25 : tree n32 false (leaf n32) 1 30 2465 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_38_3145 : tree 4294967296 false (leaf 4294967296) 1 38 3145 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc27 : tree n32 false (leaf n32) 1 38 3145 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_42_3485 : tree 4294967296 false (leaf 4294967296) 1 42 3485 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc29 : tree n32 false (leaf n32) 1 42 3485 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_54_4505 : tree 4294967296 false (leaf 4294967296) 1 54 4505 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc31 : tree n32 false (leaf n32) 1 54 4505 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_62_5185 : tree 4294967296 false (leaf 4294967296) 1 62 5185 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc33 : tree n32 false (leaf n32) 1 62 5185 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_74_6205 : tree 4294967296 false (leaf 4294967296) 1 74 6205 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc35 : tree n32 false (leaf n32) 1 74 6205 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_90_7565 : tree 4294967296 false (leaf 4294967296) 1 90 7565 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc37 : tree n32 false (leaf n32) 1 90 7565 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_98_8245 : tree 4294967296 false (leaf 4294967296) 1 98 8245 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc39 : tree n32 false (leaf n32) 1 98 8245 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_102_8585 : tree 4294967296 false (leaf 4294967296) 1 102 8585 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc47 : tree n32 false (leaf n32) 1 102 8585 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_110_9265 : tree 4294967296 false (leaf 4294967296) 1 110 9265 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc49 : tree n32 false (leaf n32) 1 110 9265 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_114_9605 : tree 4294967296 false (leaf 4294967296) 1 114 9605 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc51 : tree n32 false (leaf n32) 1 114 9605 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_138_11645 : tree 4294967296 false (leaf 4294967296) 1 138 11645 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc54 : tree n32 false (leaf n32) 1 138 11645 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_150_12665 : tree 4294967296 false (leaf 4294967296) 1 150 12665 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc55 : tree n32 false (leaf n32) 1 150 12665 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_158_13345 : tree 4294967296 false (leaf 4294967296) 1 158 13345 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc57 : tree n32 false (leaf n32) 1 158 13345 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_174_14705 : tree 4294967296 false (leaf 4294967296) 1 174 14705 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc59 : tree n32 false (leaf n32) 1 174 14705 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_182_15385 : tree 4294967296 false (leaf 4294967296) 1 182 15385 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc61 : tree n32 false (leaf n32) 1 182 15385 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_194_16405 : tree 4294967296 false (leaf 4294967296) 1 194 16405 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc63 : tree n32 false (leaf n32) 1 194 16405 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_198_16745 : tree 4294967296 false (leaf 4294967296) 1 198 16745 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc65 : tree n32 false (leaf n32) 1 198 16745 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_230_19465 : tree 4294967296 false (leaf 4294967296) 1 230 19465 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc67 : tree n32 false (leaf n32) 1 230 19465 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_234_19805 : tree 4294967296 false (leaf 4294967296) 1 234 19805 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc69 : tree n32 false (leaf n32) 1 234 19805 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_242_20485 : tree 4294967296 false (leaf 4294967296) 1 242 20485 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc71 : tree n32 false (leaf n32) 1 242 20485 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_258_21845 : tree 4294967296 false (leaf 4294967296) 1 258 21845 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc73 : tree n32 false (leaf n32) 1 258 21845 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_270_22865 : tree 4294967296 false (leaf 4294967296) 1 270 22865 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc75 : tree n32 false (leaf n32) 1 270 22865 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_278_23545 : tree 4294967296 false (leaf 4294967296) 1 278 23545 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc77 : tree n32 false (leaf n32) 1 278 23545 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_282_23885 : tree 4294967296 false (leaf 4294967296) 1 282 23885 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc79 : tree n32 false (leaf n32) 1 282 23885 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_290_24565 : tree 4294967296 false (leaf 4294967296) 1 290 24565 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc81 : tree n32 false (leaf n32) 1 290 24565 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_294_24905 : tree 4294967296 false (leaf 4294967296) 1 294 24905 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc83 : tree n32 false (leaf n32) 1 294 24905 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_314_26605 : tree 4294967296 false (leaf 4294967296) 1 314 26605 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc85 : tree n32 false (leaf n32) 1 314 26605 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_318_26945 : tree 4294967296 false (leaf 4294967296) 1 318 26945 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc87 : tree n32 false (leaf n32) 1 318 26945 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_338_28645 : tree 4294967296 false (leaf 4294967296) 1 338 28645 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc89 : tree n32 false (leaf n32) 1 338 28645 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_350_29665 : tree 4294967296 false (leaf 4294967296) 1 350 29665 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc91 : tree n32 false (leaf n32) 1 350 29665 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_354_30005 : tree 4294967296 false (leaf 4294967296) 1 354 30005 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc93 : tree n32 false (leaf n32) 1 354 30005 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_1_362_30685 : tree 4294967296 false (leaf 4294967296) 1 362 30685 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc95 : tree n32 false (leaf n32) 1 362 30685 = true := by
   decide +kernel
 
-def Children_0_0_2_18_85 : List Nat := [29, 37, 41, 53, 61, 73, 89, 97, 101, 109, 113, 137, 149, 157, 173, 181, 193, 197, 229, 233, 241, 257, 269, 277, 281, 289, 293, 313, 317, 337, 349, 353, 361]
+def ch0 : List Nat := [29, 37, 41, 53, 61, 73, 89, 97, 101, 109, 113, 137, 149, 157, 173, 181, 193, 197, 229, 233, 241, 257, 269, 277, 281, 289, 293, 313, 317, 337, 349, 353, 361]
 
-abbrev TreeCert_0_0_2_18_85 : tree 4294967296 false (leaf 4294967296) 2 18 85 = true := by
-  exact tree_of_records 4294967296 false 1 2 18 85 Children_0_0_2_18_85
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc6 : tree n32 false (leaf n32) 2 18 85 = true := by
+  exact tree_of_records n32 false 1 2 18 85 ch0
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 4294967296 1 85 29 false (ps := List.drop 1 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_30_2465
-      (all_cons_of_child 4294967296 1 85 37 false (ps := List.drop 2 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_38_3145
-      (all_cons_of_child 4294967296 1 85 41 false (ps := List.drop 3 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_42_3485
-      (all_cons_of_child 4294967296 1 85 53 false (ps := List.drop 4 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_54_4505
-      (all_cons_of_child 4294967296 1 85 61 false (ps := List.drop 5 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_62_5185
-      (all_cons_of_child 4294967296 1 85 73 false (ps := List.drop 6 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_74_6205
-      (all_cons_of_child 4294967296 1 85 89 false (ps := List.drop 7 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_90_7565
-      (all_cons_of_child 4294967296 1 85 97 false (ps := List.drop 8 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_98_8245
-      (all_cons_of_child 4294967296 1 85 101 false (ps := List.drop 9 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_102_8585
-      (all_cons_of_child 4294967296 1 85 109 false (ps := List.drop 10 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_110_9265
-      (all_cons_of_child 4294967296 1 85 113 false (ps := List.drop 11 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_114_9605
-      (all_cons_of_child 4294967296 1 85 137 false (ps := List.drop 12 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_138_11645
-      (all_cons_of_child 4294967296 1 85 149 false (ps := List.drop 13 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_150_12665
-      (all_cons_of_child 4294967296 1 85 157 false (ps := List.drop 14 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_158_13345
-      (all_cons_of_child 4294967296 1 85 173 false (ps := List.drop 15 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_174_14705
-      (all_cons_of_child 4294967296 1 85 181 false (ps := List.drop 16 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_182_15385
-      (all_cons_of_child 4294967296 1 85 193 false (ps := List.drop 17 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_194_16405
-      (all_cons_of_child 4294967296 1 85 197 false (ps := List.drop 18 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_198_16745
-      (all_cons_of_child 4294967296 1 85 229 false (ps := List.drop 19 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_230_19465
-      (all_cons_of_child 4294967296 1 85 233 false (ps := List.drop 20 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_234_19805
-      (all_cons_of_child 4294967296 1 85 241 false (ps := List.drop 21 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_242_20485
-      (all_cons_of_child 4294967296 1 85 257 false (ps := List.drop 22 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_258_21845
-      (all_cons_of_child 4294967296 1 85 269 false (ps := List.drop 23 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_270_22865
-      (all_cons_of_child 4294967296 1 85 277 false (ps := List.drop 24 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_278_23545
-      (all_cons_of_child 4294967296 1 85 281 false (ps := List.drop 25 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_282_23885
-      (all_cons_of_child 4294967296 1 85 289 false (ps := List.drop 26 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_290_24565
-      (all_cons_of_child 4294967296 1 85 293 false (ps := List.drop 27 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_294_24905
-      (all_cons_of_child 4294967296 1 85 313 false (ps := List.drop 28 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_314_26605
-      (all_cons_of_child 4294967296 1 85 317 false (ps := List.drop 29 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_318_26945
-      (all_cons_of_child 4294967296 1 85 337 false (ps := List.drop 30 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_338_28645
-      (all_cons_of_child 4294967296 1 85 349 false (ps := List.drop 31 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_350_29665
-      (all_cons_of_child 4294967296 1 85 353 false (ps := List.drop 32 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_354_30005
-      (all_cons_of_child 4294967296 1 85 361 false (ps := List.drop 33 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_362_30685
+    (ac0 n32 1 85 29 false (ps := List.drop 1 ch0) (by decide) tc25
+      (ac0 n32 1 85 37 false (ps := List.drop 2 ch0) (by decide) tc27
+      (ac0 n32 1 85 41 false (ps := List.drop 3 ch0) (by decide) tc29
+      (ac0 n32 1 85 53 false (ps := List.drop 4 ch0) (by decide) tc31
+      (ac0 n32 1 85 61 false (ps := List.drop 5 ch0) (by decide) tc33
+      (ac0 n32 1 85 73 false (ps := List.drop 6 ch0) (by decide) tc35
+      (ac0 n32 1 85 89 false (ps := List.drop 7 ch0) (by decide) tc37
+      (ac0 n32 1 85 97 false (ps := List.drop 8 ch0) (by decide) tc39
+      (ac0 n32 1 85 101 false (ps := List.drop 9 ch0) (by decide) tc47
+      (ac0 n32 1 85 109 false (ps := List.drop 10 ch0) (by decide) tc49
+      (ac0 n32 1 85 113 false (ps := List.drop 11 ch0) (by decide) tc51
+      (ac0 n32 1 85 137 false (ps := List.drop 12 ch0) (by decide) tc54
+      (ac0 n32 1 85 149 false (ps := List.drop 13 ch0) (by decide) tc55
+      (ac0 n32 1 85 157 false (ps := List.drop 14 ch0) (by decide) tc57
+      (ac0 n32 1 85 173 false (ps := List.drop 15 ch0) (by decide) tc59
+      (ac0 n32 1 85 181 false (ps := List.drop 16 ch0) (by decide) tc61
+      (ac0 n32 1 85 193 false (ps := List.drop 17 ch0) (by decide) tc63
+      (ac0 n32 1 85 197 false (ps := List.drop 18 ch0) (by decide) tc65
+      (ac0 n32 1 85 229 false (ps := List.drop 19 ch0) (by decide) tc67
+      (ac0 n32 1 85 233 false (ps := List.drop 20 ch0) (by decide) tc69
+      (ac0 n32 1 85 241 false (ps := List.drop 21 ch0) (by decide) tc71
+      (ac0 n32 1 85 257 false (ps := List.drop 22 ch0) (by decide) tc73
+      (ac0 n32 1 85 269 false (ps := List.drop 23 ch0) (by decide) tc75
+      (ac0 n32 1 85 277 false (ps := List.drop 24 ch0) (by decide) tc77
+      (ac0 n32 1 85 281 false (ps := List.drop 25 ch0) (by decide) tc79
+      (ac0 n32 1 85 289 false (ps := List.drop 26 ch0) (by decide) tc81
+      (ac0 n32 1 85 293 false (ps := List.drop 27 ch0) (by decide) tc83
+      (ac0 n32 1 85 313 false (ps := List.drop 28 ch0) (by decide) tc85
+      (ac0 n32 1 85 317 false (ps := List.drop 29 ch0) (by decide) tc87
+      (ac0 n32 1 85 337 false (ps := List.drop 30 ch0) (by decide) tc89
+      (ac0 n32 1 85 349 false (ps := List.drop 31 ch0) (by decide) tc91
+      (ac0 n32 1 85 353 false (ps := List.drop 32 ch0) (by decide) tc93
+      (ac0 n32 1 85 361 false (ps := List.drop 33 ch0) (by decide) tc95
       rfl)))))))))))))))))))))))))))))))))
 
-abbrev TreeCert_0_0_2_30_145 : tree 4294967296 false (leaf 4294967296) 2 30 145 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc15 : tree n32 false (leaf n32) 2 30 145 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_2_38_185 : tree 4294967296 false (leaf 4294967296) 2 38 185 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc16 : tree n32 false (leaf n32) 2 38 185 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_2_42_205 : tree 4294967296 false (leaf 4294967296) 2 42 205 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc17 : tree n32 false (leaf n32) 2 42 205 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_2_54_265 : tree 4294967296 false (leaf 4294967296) 2 54 265 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc18 : tree n32 false (leaf n32) 2 54 265 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_2_62_305 : tree 4294967296 false (leaf 4294967296) 2 62 305 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc19 : tree n32 false (leaf n32) 2 62 305 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_2_74_365 : tree 4294967296 false (leaf 4294967296) 2 74 365 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc20 : tree n32 false (leaf n32) 2 74 365 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_2_90_445 : tree 4294967296 false (leaf 4294967296) 2 90 445 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc21 : tree n32 false (leaf n32) 2 90 445 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_2_98_485 : tree 4294967296 false (leaf 4294967296) 2 98 485 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc22 : tree n32 false (leaf n32) 2 98 485 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_2_102_505 : tree 4294967296 false (leaf 4294967296) 2 102 505 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc40 : tree n32 false (leaf n32) 2 102 505 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_2_110_545 : tree 4294967296 false (leaf 4294967296) 2 110 545 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc41 : tree n32 false (leaf n32) 2 110 545 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_2_114_565 : tree 4294967296 false (leaf 4294967296) 2 114 565 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc42 : tree n32 false (leaf n32) 2 114 565 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_2_138_685 : tree 4294967296 false (leaf 4294967296) 2 138 685 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc43 : tree n32 false (leaf n32) 2 138 685 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_2_150_745 : tree 4294967296 false (leaf 4294967296) 2 150 745 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc44 : tree n32 false (leaf n32) 2 150 745 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_2_158_785 : tree 4294967296 false (leaf 4294967296) 2 158 785 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc45 : tree n32 false (leaf n32) 2 158 785 = true := by
   decide +kernel
 
-def Children_0_0_3_6_5 : List Nat := [13, 17, 29, 37, 41, 53, 61, 73, 89, 97, 101, 109, 113, 137, 149, 157]
+def ch2 : List Nat := [13, 17, 29, 37, 41, 53, 61, 73, 89, 97, 101, 109, 113, 137, 149, 157]
 
-abbrev TreeCert_0_0_3_6_5 : tree 4294967296 false (leaf 4294967296) 3 6 5 = true := by
-  exact tree_of_records 4294967296 false 2 3 6 5 Children_0_0_3_6_5
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc0 : tree n32 false (leaf n32) 3 6 5 = true := by
+  exact tree_of_records n32 false 2 3 6 5 ch2
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 4294967296 2 5 13 false (ps := List.drop 1 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_14_65
-      (all_cons_of_child 4294967296 2 5 17 false (ps := List.drop 2 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_18_85
-      (all_cons_of_child 4294967296 2 5 29 false (ps := List.drop 3 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_30_145
-      (all_cons_of_child 4294967296 2 5 37 false (ps := List.drop 4 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_38_185
-      (all_cons_of_child 4294967296 2 5 41 false (ps := List.drop 5 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_42_205
-      (all_cons_of_child 4294967296 2 5 53 false (ps := List.drop 6 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_54_265
-      (all_cons_of_child 4294967296 2 5 61 false (ps := List.drop 7 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_62_305
-      (all_cons_of_child 4294967296 2 5 73 false (ps := List.drop 8 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_74_365
-      (all_cons_of_child 4294967296 2 5 89 false (ps := List.drop 9 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_90_445
-      (all_cons_of_child 4294967296 2 5 97 false (ps := List.drop 10 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_98_485
-      (all_cons_of_child 4294967296 2 5 101 false (ps := List.drop 11 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_102_505
-      (all_cons_of_child 4294967296 2 5 109 false (ps := List.drop 12 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_110_545
-      (all_cons_of_child 4294967296 2 5 113 false (ps := List.drop 13 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_114_565
-      (all_cons_of_child 4294967296 2 5 137 false (ps := List.drop 14 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_138_685
-      (all_cons_of_child 4294967296 2 5 149 false (ps := List.drop 15 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_150_745
-      (all_cons_of_child 4294967296 2 5 157 false (ps := List.drop 16 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_158_785
+    (ac0 n32 2 5 13 false (ps := List.drop 1 ch2) (by decide) tc5
+      (ac0 n32 2 5 17 false (ps := List.drop 2 ch2) (by decide) tc6
+      (ac0 n32 2 5 29 false (ps := List.drop 3 ch2) (by decide) tc15
+      (ac0 n32 2 5 37 false (ps := List.drop 4 ch2) (by decide) tc16
+      (ac0 n32 2 5 41 false (ps := List.drop 5 ch2) (by decide) tc17
+      (ac0 n32 2 5 53 false (ps := List.drop 6 ch2) (by decide) tc18
+      (ac0 n32 2 5 61 false (ps := List.drop 7 ch2) (by decide) tc19
+      (ac0 n32 2 5 73 false (ps := List.drop 8 ch2) (by decide) tc20
+      (ac0 n32 2 5 89 false (ps := List.drop 9 ch2) (by decide) tc21
+      (ac0 n32 2 5 97 false (ps := List.drop 10 ch2) (by decide) tc22
+      (ac0 n32 2 5 101 false (ps := List.drop 11 ch2) (by decide) tc40
+      (ac0 n32 2 5 109 false (ps := List.drop 12 ch2) (by decide) tc41
+      (ac0 n32 2 5 113 false (ps := List.drop 13 ch2) (by decide) tc42
+      (ac0 n32 2 5 137 false (ps := List.drop 14 ch2) (by decide) tc43
+      (ac0 n32 2 5 149 false (ps := List.drop 15 ch2) (by decide) tc44
+      (ac0 n32 2 5 157 false (ps := List.drop 16 ch2) (by decide) tc45
       rfl))))))))))))))))
 
-abbrev TreeCert_0_0_3_14_13 : tree 4294967296 false (leaf 4294967296) 3 14 13 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc7 : tree n32 false (leaf n32) 3 14 13 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_3_18_17 : tree 4294967296 false (leaf 4294967296) 3 18 17 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc8 : tree n32 false (leaf n32) 3 18 17 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_3_30_29 : tree 4294967296 false (leaf 4294967296) 3 30 29 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc9 : tree n32 false (leaf n32) 3 30 29 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_3_38_37 : tree 4294967296 false (leaf 4294967296) 3 38 37 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc10 : tree n32 false (leaf n32) 3 38 37 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_3_42_41 : tree 4294967296 false (leaf 4294967296) 3 42 41 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc11 : tree n32 false (leaf n32) 3 42 41 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_3_54_53 : tree 4294967296 false (leaf 4294967296) 3 54 53 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc12 : tree n32 false (leaf n32) 3 54 53 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_3_62_61 : tree 4294967296 false (leaf 4294967296) 3 62 61 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc13 : tree n32 false (leaf n32) 3 62 61 = true := by
   decide +kernel
 
-abbrev TreeCert_0_0_3_74_73 : tree 4294967296 false (leaf 4294967296) 3 74 73 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc14 : tree n32 false (leaf n32) 3 74 73 = true := by
   decide +kernel
 
-def Children_0_0_4_0_1 : List Nat := [5, 13, 17, 29, 37, 41, 53, 61, 73]
+def ch3 : List Nat := [5, 13, 17, 29, 37, 41, 53, 61, 73]
 
-abbrev TreeCert_0_0_4_0_1 : tree 4294967296 false (leaf 4294967296) 4 0 1 = true := by
-  exact tree_of_records 4294967296 false 3 4 0 1 Children_0_0_4_0_1
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc1 : tree n32 false (leaf n32) 4 0 1 = true := by
+  exact tree_of_records n32 false 3 4 0 1 ch3
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 4294967296 3 1 5 false (ps := List.drop 1 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_6_5
-      (all_cons_of_child 4294967296 3 1 13 false (ps := List.drop 2 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_14_13
-      (all_cons_of_child 4294967296 3 1 17 false (ps := List.drop 3 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_18_17
-      (all_cons_of_child 4294967296 3 1 29 false (ps := List.drop 4 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_30_29
-      (all_cons_of_child 4294967296 3 1 37 false (ps := List.drop 5 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_38_37
-      (all_cons_of_child 4294967296 3 1 41 false (ps := List.drop 6 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_42_41
-      (all_cons_of_child 4294967296 3 1 53 false (ps := List.drop 7 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_54_53
-      (all_cons_of_child 4294967296 3 1 61 false (ps := List.drop 8 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_62_61
-      (all_cons_of_child 4294967296 3 1 73 false (ps := List.drop 9 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_74_73
+    (ac0 n32 3 1 5 false (ps := List.drop 1 ch3) (by decide) tc0
+      (ac0 n32 3 1 13 false (ps := List.drop 2 ch3) (by decide) tc7
+      (ac0 n32 3 1 17 false (ps := List.drop 3 ch3) (by decide) tc8
+      (ac0 n32 3 1 29 false (ps := List.drop 4 ch3) (by decide) tc9
+      (ac0 n32 3 1 37 false (ps := List.drop 5 ch3) (by decide) tc10
+      (ac0 n32 3 1 41 false (ps := List.drop 6 ch3) (by decide) tc11
+      (ac0 n32 3 1 53 false (ps := List.drop 7 ch3) (by decide) tc12
+      (ac0 n32 3 1 61 false (ps := List.drop 8 ch3) (by decide) tc13
+      (ac0 n32 3 1 73 false (ps := List.drop 9 ch3) (by decide) tc14
       rfl)))))))))
 
-abbrev TreeCert_0_1_5_0_1 : tree 17179869184 false (leaf 17179869184) 5 0 1 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc2 : tree 17179869184 false (leaf 17179869184) 5 0 1 = true := by
   decide +kernel
 
-abbrev TreeCert_0_2_6_0_1 : tree 68719476736 false (leaf 68719476736) 6 0 1 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc3 : tree 68719476736 false (leaf 68719476736) 6 0 1 = true := by
   decide +kernel
 
-abbrev TreeCert_0_3_7_0_1 : tree 549755813888 false (leaf 549755813888) 7 0 1 = true := by
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
+abbrev tc4 : tree 549755813888 false (leaf 549755813888) 7 0 1 = true := by
   decide +kernel
 
 private theorem family_tree_checks (j : Fin 4) : treePass false j = true := by
   fin_cases j
-  · exact pass_of_record false _ 4294967296 4 rfl rfl TreeCert_0_0_4_0_1
-  · exact pass_of_record false _ 17179869184 5 rfl rfl TreeCert_0_1_5_0_1
-  · exact pass_of_record false _ 68719476736 6 rfl rfl TreeCert_0_2_6_0_1
-  · exact pass_of_record false _ 549755813888 7 rfl rfl TreeCert_0_3_7_0_1
+  · exact pass_of_record false _ n32 4 rfl rfl tc1
+  · exact pass_of_record false _ 17179869184 5 rfl rfl tc2
+  · exact pass_of_record false _ 68719476736 6 rfl rfl tc3
+  · exact pass_of_record false _ 549755813888 7 rfl rfl tc4
 
 private theorem coverage : OMA.R_oeis_a004432_R2.H3 := by
   intro s hl hu hf

@@ -36,5 +36,5 @@ theorem key : ∀ (p q : ℕ), p.Prime → q.Prime → p < q → q % p = 1 →
 
 
 theorem OMA.solution : OMA.R_FeitThompsonPrimeConjecture_feit_thompson_primes_R1.H1 := by
-  unfold OMA.R_FeitThompsonPrimeConjecture_feit_thompson_primes_R1.H1
   exact key
+

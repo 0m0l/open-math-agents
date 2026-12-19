@@ -1,98 +1,77 @@
 import OMAStatements.S_arxiv_2106_11556
-import Mathlib
 
-open Set Filter Topology MeasureTheory in
+open Set MeasureTheory
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2106_11556.main := by
-  intro T a ha y μ F hy hy0 hym hF hF0 hFm hμ hμ0 hinc henv t ht0 htT
-  -- continuity of compositions
-  have hyc : ∀ s ∈ Icc (0:ℝ) T, ContinuousWithinAt y (Icc 0 T) s := fun s hs => hy s hs
-  have hμy : ContinuousOn (fun x => μ (y x)) (Icc 0 T) :=
-    hμ.comp hy (fun x hx => hy0 x hx)
-  have hFy : ∀ p, 2 ≤ p → ContinuousOn (fun x => F p (y x)) (Icc 0 T) := by
-    intro p hp
-    have h1 : ContinuousOn (fun x => (p, y x)) (Icc 0 T) :=
-      continuousOn_const.prodMk hy
-    exact hF.comp h1 (fun x hx => ⟨hp, hy0 x hx⟩)
-  set f : ℝ → ℝ := fun s => y s - y 0 - a * s - ∫ x in (0:ℝ)..s, μ (y x) with hf
-  have hsub : Icc (0:ℝ) t ⊆ Icc 0 T := Icc_subset_Icc le_rfl htT.le
-  have hint : ∀ u v, 0 ≤ u → u ≤ v → v ≤ t →
-      IntervalIntegrable (fun x => μ (y x)) volume u v := by
-    intro u v hu huv hv
-    apply ContinuousOn.intervalIntegrable
-    apply hμy.mono
-    intro w hw
-    rw [uIcc_of_le huv] at hw
-    exact ⟨by linarith [hw.1], by linarith [hw.2]⟩
-  have hfc : ContinuousOn f (Icc 0 t) := by
-    apply ContinuousOn.sub
-    · exact ((hy.mono hsub).sub continuousOn_const).sub (continuousOn_const.mul continuousOn_id)
-    · have := intervalIntegral.continuousOn_primitive_interval (μ := volume) (a := 0) (b := t)
-        (f := fun x => μ (y x)) (by
-          rw [uIcc_of_le ht0.le]
-          exact (hμy.mono hsub).integrableOn_Icc)
-      rwa [uIcc_of_le ht0.le] at this
-  -- local slope estimate
-  have hslope : ∀ x, 0 < x → x < t → ∀ r, 0 < r → ∃ᶠ z in 𝓝[>] x, slope f x z < r := by
-    intro x hx0 hxt r hr
-    obtain ⟨p, hp2, hpx⟩ := henv (y x) (hy0 x ⟨hx0.le, by linarith⟩)
-    have hxmem : x ∈ Icc (0:ℝ) T := ⟨hx0.le, by linarith⟩
-    have hcont : ContinuousWithinAt (fun w => F p (y w) - μ (y w)) (Icc 0 T) x :=
-      ((hFy p hp2) x hxmem).sub (hμy x hxmem)
-    have hev : ∀ᶠ w in 𝓝[Icc 0 T] x, F p (y w) - μ (y w) < r / 2 :=
-      hcont.eventually (gt_mem_nhds (by linarith))
-    rw [eventually_nhdsWithin_iff, Metric.eventually_nhds_iff] at hev
-    obtain ⟨δ, hδ, hδw⟩ := hev
-    apply Eventually.frequently
-    rw [eventually_nhdsWithin_iff, Metric.eventually_nhds_iff]
-    refine ⟨min δ (t - x), lt_min hδ (by linarith), fun z hz hzx => ?_⟩
-    simp only [mem_Ioi] at hzx
-    rw [Real.dist_eq, abs_of_pos (by linarith)] at hz
-    have hzδ : z - x < δ := lt_of_lt_of_le hz (min_le_left _ _)
-    have hzt : z < t := by linarith [min_le_right δ (t - x)]
-    have hineq := hinc x z hx0 hzx (by linarith) p hp2
-    have hbound : ∫ w in x..z, (F p (y w) - μ (y w)) ≤ ∫ w in x..z, r / 2 := by
-      apply intervalIntegral.integral_mono_on hzx.le
-      · apply ContinuousOn.intervalIntegrable
-        rw [uIcc_of_le hzx.le]
-        apply ((hFy p hp2).sub hμy).mono
-        intro w hw; exact ⟨by linarith [hw.1], by linarith [hw.2]⟩
-      · exact intervalIntegrable_const
-      · intro w hw
-        apply le_of_lt
-        apply hδw
-        · rw [Real.dist_eq, abs_lt]; constructor <;> linarith [hw.1, hw.2]
-        · exact ⟨by linarith [hw.1], by linarith [hw.2]⟩
-    have hFint : IntervalIntegrable (fun w => F p (y w)) volume x z := by
-      apply ContinuousOn.intervalIntegrable
-      rw [uIcc_of_le hzx.le]
-      apply (hFy p hp2).mono
-      intro w hw; exact ⟨by linarith [hw.1], by linarith [hw.2]⟩
-    rw [intervalIntegral.integral_sub hFint (hint x z hx0.le hzx.le hzt.le),
-      intervalIntegral.integral_const, smul_eq_mul] at hbound
-    have hsplit : (∫ w in (0:ℝ)..z, μ (y w)) - ∫ w in (0:ℝ)..x, μ (y w) =
-        ∫ w in x..z, μ (y w) :=
-      intervalIntegral.integral_interval_sub_left (hint 0 z le_rfl (by linarith) hzt.le)
-        (hint 0 x le_rfl hx0.le hxt.le)
-    rw [slope_def_field, div_lt_iff₀ (by linarith)]
-    simp only [hf]
-    nlinarith
-  -- monotone-type comparison from each s0 > 0
-  have hcomp : ∀ s0, 0 < s0 → s0 < t → f t ≤ f s0 := by
-    intro s0 hs0 hs0t
-    have h := image_le_of_liminf_slope_right_le_deriv_boundary (f := f) (a := s0) (b := t)
-      (hfc.mono (Icc_subset_Icc hs0.le le_rfl)) (B := fun _ => f s0) (B' := fun _ => 0)
-      le_rfl continuousOn_const (fun x _ => hasDerivWithinAt_const _ _ _)
-      (fun x hx r hr => hslope x (by linarith [hx.1]) hx.2 r hr)
-    exact h ⟨hs0t.le, le_rfl⟩
-  have hf0 : f 0 = 0 := by simp [hf]
-  have htend : Tendsto f (𝓝[>] 0) (𝓝 (f 0)) := by
-    have := (hfc 0 ⟨le_rfl, ht0.le⟩).mono_of_mem_nhdsWithin
-      (Icc_mem_nhdsGT ht0)
-    exact this
-  have hle : f t ≤ f 0 := by
-    apply ge_of_tendsto htend
-    filter_upwards [Ioo_mem_nhdsGT ht0] with s hs
-    exact hcomp s hs.1 hs.2
-  rw [hf0] at hle
-  simp only [hf] at hle
-  linarith
+  intro T a _ha y μ F hy hy₀ hym hF _hF₀ hFm hμ _hμ₀ hinc henv t ht₀ htT
+  let g : ℝ → ℝ := fun x => μ (y x)
+  let G : ℝ → ℝ := fun r => ∫ x in 0..r, g x
+  have hg : ContinuousOn g (Icc 0 T) := hμ.comp hy hy₀
+  have hgi {s r : ℝ} (hs : 0 ≤ s) (hsr : s ≤ r) (hr : r ≤ T) :
+      IntervalIntegrable g volume s r :=
+    (hg.mono (Icc_subset_Icc hs hr)).intervalIntegrable_of_Icc hsr
+  have hG : ContinuousOn G (Icc 0 T) := by
+    rw [← uIcc_of_le (ht₀.le.trans htT.le)]
+    exact intervalIntegral.continuousOn_primitive_interval'
+      (hgi le_rfl (ht₀.le.trans htT.le) le_rfl) left_mem_uIcc
+  -- The parameter chosen at the right endpoint bounds the integrand on the interval.
+  have hright {s r : ℝ} (hs : 0 < s) (hsr : s < r) (hr : r < T) :
+      y r - y s ≤ a * (r - s) + (r - s) * g r := by
+    have hrmem : r ∈ Icc 0 T := ⟨(hs.trans hsr).le, hr.le⟩
+    obtain ⟨p, hp, hp_bound⟩ := henv (y r) (hy₀ r hrmem)
+    have hFp : ContinuousOn (fun x => F p (y x)) (Icc 0 T) :=
+      hF.comp (continuousOn_const.prodMk hy) (fun x hx => ⟨hp, hy₀ x hx⟩)
+    have hsub : Icc s r ⊆ Icc 0 T := Icc_subset_Icc hs.le hr.le
+    have hbound :
+        (∫ x in s..r, F p (y x)) ≤ ∫ _ in s..r, g r := by
+      refine intervalIntegral.integral_mono_on hsr.le
+        ((hFp.mono hsub).intervalIntegrable_of_Icc hsr.le) intervalIntegrable_const ?_
+      intro x hx
+      exact (hFm p hp (hy₀ x (hsub hx)) (hy₀ r hrmem)
+        (hym (hsub hx) hrmem hx.2)).trans hp_bound
+    rw [intervalIntegral.integral_const, smul_eq_mul] at hbound
+    exact (hinc s r hs hsr hr p hp).trans (add_le_add (le_refl _) hbound)
+  change y t - y 0 ≤ a * t + G t
+  by_contra! hfail
+  obtain ⟨ε, hε, hεlt⟩ := exists_between (div_pos (sub_pos.mpr hfail) ht₀)
+  have hεt := (lt_div_iff₀ ht₀).mp hεlt
+  -- A maximum greater than the value at zero would be preceded by a larger value.
+  let R : ℝ → ℝ := fun r => y r - a * r - G r - ε * r
+  have hR : ContinuousOn R (Icc 0 t) :=
+    (((hy.sub (continuousOn_const.mul continuousOn_id)).sub hG).sub
+      (continuousOn_const.mul continuousOn_id)).mono (Icc_subset_Icc le_rfl htT.le)
+  have hzero : (0 : ℝ) ∈ Icc 0 t := ⟨le_rfl, ht₀.le⟩
+  have hRt : R 0 < R t := by
+    have hGzero : G 0 = 0 := intervalIntegral.integral_same
+    simp only [R, hGzero, mul_zero, sub_zero]
+    linarith only [hεt]
+  obtain ⟨r, hr, hmax⟩ := isCompact_Icc.exists_isMaxOn ⟨0, hzero⟩ hR
+  have hRr : R 0 < R r := hRt.trans_le (hmax (right_mem_Icc.mpr ht₀.le))
+  have hr₀ : 0 < r := lt_of_le_of_ne hr.1 (fun h => (ne_of_lt hRr) (congrArg R h))
+  have hrT : r < T := hr.2.trans_lt htT
+  have hrmem : r ∈ Icc 0 T := ⟨hr₀.le, hrT.le⟩
+  obtain ⟨δ, hδ, hclose⟩ :=
+    Metric.continuousWithinAt_iff.mp (hg r hrmem) (ε / 2) (by linarith)
+  obtain ⟨s, hs, hsr⟩ := exists_between (max_lt hr₀ (sub_lt_self r hδ))
+  have hs₀ : 0 < s := (le_max_left _ _).trans_lt hs
+  have hnear : r - δ < s := (le_max_right _ _).trans_lt hs
+  have hsmall :
+      (∫ _ in s..r, (g r - ε / 2)) ≤ ∫ x in s..r, g x := by
+    refine intervalIntegral.integral_mono_on hsr.le
+      intervalIntegrable_const (hgi hs₀.le hsr.le hrT.le) ?_
+    intro x hx
+    have hxmem : x ∈ Icc 0 T := Icc_subset_Icc hs₀.le hrT.le hx
+    have hdist : dist x r < δ := by
+      rw [Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr hx.2)]
+      linarith [hx.1]
+    have hgdist := hclose hxmem hdist
+    rw [Real.dist_eq, abs_lt] at hgdist
+    linarith [hgdist.1]
+  rw [intervalIntegral.integral_const, smul_eq_mul] at hsmall
+  have hadd : G s + (∫ x in s..r, g x) = G r :=
+    intervalIntegral.integral_add_adjacent_intervals
+      (hgi le_rfl hs₀.le (hsr.trans hrT).le) (hgi hs₀.le hsr.le hrT.le)
+  have hstep := hright hs₀ hsr hrT
+  have hmaxs : R s ≤ R r := hmax ⟨hs₀.le, hsr.le.trans hr.2⟩
+  dsimp [R] at hmaxs
+  linarith only [hmaxs, hstep, hadd, hsmall, mul_pos (sub_pos.mpr hsr) hε]

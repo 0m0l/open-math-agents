@@ -1,28 +1,23 @@
 import OMAStatements.S_mo_426457
-import Mathlib
+
+open OMA.S_mo_426457
+
 theorem OMA.solution : type_of% @OMA.S_mo_426457.main := by
-  refine ⟨fun x y => x^2 - y^2, ?_, ?_, ?_⟩
-  · exact (contDiff_fst.pow 2).sub (contDiff_snd.pow 2)
+  refine ⟨fun x y => x ^ 2 - y ^ 2, ?_, ?_, ?_⟩
+  · fun_prop
   · intro x y
-    have e1 : deriv (fun t : ℝ => t^2 - y^2) = fun t => 2 * t := by
+    have hx : deriv (fun t : ℝ => t ^ 2 - y ^ 2) = fun t => 2 * t := by
       funext t
-      have : HasDerivAt (fun t : ℝ => t^2 - y^2) (2 * t) t := by
-        simpa using (hasDerivAt_pow 2 t).sub_const (y^2)
-      exact this.deriv
-    have e2 : deriv (fun t : ℝ => x^2 - t^2) = fun t => -2 * t := by
+      simpa [id] using (((hasDerivAt_id t).pow 2).sub_const (y ^ 2)).deriv
+    have hy : deriv (fun t : ℝ => x ^ 2 - t ^ 2) = fun t => 0 - 2 * t := by
       funext t
-      have : HasDerivAt (fun t : ℝ => x^2 - t^2) (-2 * t) t := by
-        simpa using (hasDerivAt_pow 2 t).const_sub (x^2)
-      exact this.deriv
-    have e3 : deriv (fun t : ℝ => 2 * t) x = 2 := by
-      have : HasDerivAt (fun t : ℝ => 2 * t) 2 x := by
-        simpa using (hasDerivAt_id x).const_mul (2:ℝ)
-      exact this.deriv
-    have e4 : deriv (fun t : ℝ => -2 * t) y = -2 := by
-      have : HasDerivAt (fun t : ℝ => -2 * t) (-2) y :=
-        ((hasDerivAt_id y).const_mul (-2:ℝ)).congr_deriv (mul_one _)
-      exact this.deriv
-    show deriv (deriv (fun t : ℝ => t^2 - y^2)) x + deriv (deriv (fun t : ℝ => x^2 - t^2)) y = 0
-    rw [e1, e2, e3, e4]
-    ring
-  · refine ⟨(1/2, 0), (-1/2, 0), ?_, ?_, ?_, ?_, ?_⟩ <;> norm_num
+      simpa [id] using ((hasDerivAt_const t (x ^ 2)).sub ((hasDerivAt_id t).pow 2)).deriv
+    have hxx : deriv (fun t : ℝ => 2 * t) x = 2 := by
+      simpa [id] using ((hasDerivAt_id x).const_mul (2 : ℝ)).deriv
+    have hyy : deriv (fun t : ℝ => 0 - 2 * t) y = 0 - 2 := by
+      simpa [id] using
+        ((hasDerivAt_const y (0 : ℝ)).sub ((hasDerivAt_id y).const_mul (2 : ℝ))).deriv
+    rw [hx, hy, hxx, hyy]
+    norm_num
+  · refine ⟨((1 : ℝ) / 2, 0), (-(1 : ℝ) / 2, 0), ?_⟩
+    norm_num

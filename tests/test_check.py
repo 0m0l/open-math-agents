@@ -34,6 +34,13 @@ if "@NONCE@" not in log:
     log = nonce + "\n" + log
 log = log.replace("@NONCE@", nonce)
 seen, msgs, err = False, [], []
+# the statement guard (tools/oma_guard.lean) says ok on its own line, unless the log says @NOGUARD@
+lines = open(src, encoding="utf-8").read().split("\n")
+guard = [i + 1 for i, l in enumerate(lines) if l.startswith("#oma_guard ")]
+if guard and "@NOGUARD@" not in log:
+    msgs.append({"caption": "", "data": "OMA guard: ok", "fileName": src, "pos": {"line": guard[-1], "column": 0},
+                 "severity": "information"})
+log = log.replace("@NOGUARD@\n", "")
 for line in log.split("\n")[:-1] if log.endswith("\n") else log.split("\n"):
     if line.startswith("@RAW@"):
         msgs.append(line[5:]); continue
@@ -113,7 +120,7 @@ class CheckTest(unittest.TestCase):
         pin = subprocess.check_output(git_fc + ["rev-parse", "HEAD"], text=True).strip()
         (cls.fc / "lakefile.toml").touch()
 
-        for path in ("tools/check.sh", "tools/lint.py", "tools/oma_audit.lean",
+        for path in ("tools/check.sh", "tools/lint.py", "tools/oma_audit.lean", "tools/oma_guard.lean",
                      "data/extra.json", "data/placeholders.json"):
             shutil.copy2(ROOT / path, cls.root / path)
         catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
@@ -151,7 +158,7 @@ class CheckTest(unittest.TestCase):
     def check(
         self, log, status, verdict, reason, *,
         submission=None, audit_line="", compiler_exit=0, audit_result="", scan_fails=False, stdout=False,
-        fc=None, template=None, shared_sources=False, shown_log=None,
+        fc=None, template=None, shared_sources=False, shown_log=None, extra_env=None,
     ):
         submission = submission or self.proof
         with tempfile.TemporaryDirectory(dir=self.root) as tmp:
@@ -179,6 +186,7 @@ class CheckTest(unittest.TestCase):
                 env["OMA_FC_TEMPLATE"] = str(template)
             if shared_sources:
                 env["OMA_FC_SHARED_SOURCES"] = "1"
+            env.update(extra_env or {})
             command = ["bash", "tools/check.sh", submission]
             if not stdout:
                 command.append(str(verdict_file.relative_to(self.root)))
@@ -199,6 +207,9 @@ class CheckTest(unittest.TestCase):
             nonce = re.findall(r"OMA_AUDIT_[0-9a-f]+", (work / "compiled.src").read_text(encoding="utf-8"))[-1]
             if NONCE not in log:
                 expected = NONCE + "\n" + expected
+            # the fake Lean's statement guard message comes first (see FAKE_LEAN_JSON)
+            if "#oma_guard " in (work / "compiled.src").read_text(encoding="utf-8"):
+                expected = expected.replace("@NOGUARD@\n", "") if "@NOGUARD@" in log else "OMA guard: ok\n" + expected
             shown = re.sub(r"OMASubmission_[0-9]+\.lean", "@SUB@", data["log"])
             self.assertEqual(shown, expected.replace(NONCE, nonce).rstrip("\n")[-6000:])
             if not stdout:
@@ -259,7 +270,9 @@ class CheckTest(unittest.TestCase):
 
     def test_value_audit_is_elaborated_before_the_submission(self):
         # tools/oma_audit.lean goes between the imports and the first declaration; only its command is at the end.
-        audit = (ROOT / "tools/oma_audit.lean").read_text(encoding="utf-8")
+        # (with tools/oma_guard.lean, its `import Lean` dropped, right before it: both are trusted)
+        guard = (ROOT / "tools/oma_guard.lean").read_text(encoding="utf-8").removeprefix("import Lean\n")
+        audit = guard + (ROOT / "tools/oma_audit.lean").read_text(encoding="utf-8")
         original = (self.root / self.value).read_text(encoding="utf-8")
         head, body = original.split("\n", 1)
         variants = {
@@ -281,7 +294,7 @@ class CheckTest(unittest.TestCase):
                     self.assertTrue(after.lstrip("\n").startswith(text[text.index(head) + len(head):].lstrip("\n")))
                     self.assertNotIn("def OMA.answer", before)
                     last = [line for line in after.splitlines() if line.strip()][-3:]
-                    self.assertTrue(last[0].startswith("example : _root_."), last)
+                    self.assertEqual(last[0], f'#oma_guard value OMA.solution @BusyBeaver.BB_6 {self.placeholder}')
                     self.assertRegex(last[1], r'^#print "OMA_AUDIT_[0-9a-f]{32}"$')
                     self.assertEqual(last[2], f"#oma_axioms _root_.OMA.solution skipping _root_.{self.placeholder}")
         finally:
@@ -289,7 +302,8 @@ class CheckTest(unittest.TestCase):
 
     def test_log_shows_submitted_line_numbers(self):
         # The audit inserted after the imports of a value proof does not move the line numbers shown in the log.
-        added = (ROOT / "tools/oma_audit.lean").read_text(encoding="utf-8").count("\n") + 2
+        guard = (ROOT / "tools/oma_guard.lean").read_text(encoding="utf-8").removeprefix("import Lean\n")
+        added = (guard + (ROOT / "tools/oma_audit.lean").read_text(encoding="utf-8")).count("\n") + 2
         line = 3  # the line of OMA.answer in the fixture, below the import on line 1
         diagnostic = "@SUB@:%d:4: error: boom\n"
         data = self.check(diagnostic % (line + added), 1, "rejected", "compiler reported errors", submission=self.value,
@@ -406,6 +420,97 @@ class CheckTest(unittest.TestCase):
         lakefile = (self.fc / "lakefile.toml").read_text(encoding="utf-8")
         self.assertEqual(lakefile.count("leanOptions"), 1, lakefile)
         self.assertIn('globs = ["OMAStatements.+"]\nleanOptions = { autoImplicit = true, relaxedAutoImplicit = true }\n', lakefile)
+
+    def test_merged_files_are_linted_on_a_contributors_machine(self):
+        # tools/oma.sh sets OMA_LINT_MERGED=1: the merged statements and reductions a submission imports are linted
+        # (tools/lint.py --merged) before anything compiles; CI (no variable) compiles them as before.
+        statement_id = Path(self.statement).stem
+        module = "OMAStatements.S_" + re.sub(r"[^A-Za-z0-9]", "_", statement_id)
+        namespace = "OMA.S_" + "".join(c if c.isalnum() else "_" for c in statement_id)
+        proof = f"proofs/{statement_id}.lean"
+        (self.root / proof).write_text(f"import {module}\n\ntheorem OMA.solution : type_of% @{namespace}.main := by\n  exact?\n",
+                                       encoding="utf-8")
+        self.addCleanup((self.root / proof).unlink)
+        clean = (self.root / self.statement).read_text(encoding="utf-8")
+        self.addCleanup((self.root / self.statement).write_text, clean, encoding="utf-8")
+        self.check(NO_AXIOMS, 0, "accepted", ACCEPTED, submission=proof, extra_env={"OMA_LINT_MERGED": "1"})
+        staged = self.fc / module.replace(".", "/")
+        (self.root / self.statement).write_text(clean.replace("theorem main", "#eval 1\n\ntheorem main"), encoding="utf-8")
+        with tempfile.TemporaryDirectory(dir=self.root) as tmp:
+            work = Path(tmp)
+            env = dict(os.environ, PATH=str(self.bin) + os.pathsep + os.environ["PATH"], OMA_FC=str(self.fc),
+                       OMA_TEST_COMPILED=str(work / "compiled"), OMA_TEST_PYTHON=sys.executable,
+                       OMA_TEST_GREP=shutil.which("grep"), OMA_LINT_MERGED="1")
+            result = subprocess.run(["bash", "tools/check.sh", proof, str(work / "verdict.json")], cwd=self.root, env=env,
+                                    capture_output=True, text=True, timeout=20)
+            data = json.loads((work / "verdict.json").read_text(encoding="utf-8"))
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertEqual(data["verdict"], "fault", data)
+            self.assertEqual(data["reason"], f"lint refused merged files that {module} imports, so nothing was compiled: "
+                                             f"{module.replace('.', '/')}.lean: forbidden: '#eval'")
+            self.assertFalse((work / "compiled").exists())
+        self.assertIn("#eval", Path(str(staged) + ".lean").read_text(encoding="utf-8"))
+        # CI: unchanged, the merged file is compiled as it is (in its sandbox)
+        self.check(NO_AXIOMS, 0, "accepted", ACCEPTED, submission=proof)
+
+    def test_statement_guard(self):
+        # tools/oma_guard.lean right after the imports; its command on the line before the marker, and its "ok" must be
+        # the message of that line (the fake Lean says it unless the log has @NOGUARD@)
+        guard = (ROOT / "tools/oma_guard.lean").read_text(encoding="utf-8").removeprefix("import Lean\n")
+        src = self.check(NO_AXIOMS, 0, "accepted", ACCEPTED)["_src"]
+        head = (self.root / self.proof).read_text(encoding="utf-8").split("\n", 1)[0]
+        self.assertTrue(src.startswith(head + "\n" + guard), src[:200])
+        self.assertNotIn("import Lean", src)
+        last = [line for line in src.splitlines() if line.strip()][-3]
+        self.assertRegex(last, r'^#oma_guard proof OMA\.solution @\S+$')
+        self.assertNotIn("example :", src)
+        self.check("@NOGUARD@\n" + NO_AXIOMS, 1, "rejected",
+                   "the statement guard did not confirm OMA.solution: it must prove the catalogued statement")
+        # "OMA guard: ok" on another line (the file running the command itself) does not count: before the marker (line 1)
+        # or after it (the audit's line)
+        self.check("@NOGUARD@\nOMA guard: ok\n@NONCE@\n" + NO_AXIOMS, 1, "rejected",
+                   "the statement guard did not confirm OMA.solution: it must prove the catalogued statement")
+        self.check("@NOGUARD@\nOMA guard: ok\n" + NO_AXIOMS, 1, "rejected",
+                   "the statement guard did not confirm OMA.solution: it must prove the catalogued statement")
+        # a name lint prints with characters Lean reads as syntax (a comment) is a fault, never a guard line
+        prog = re.search(r"GUARD=\"\$\(python3 -I -c '(.*?)' \"\$LINT\" 2>&1\)\"", (ROOT / "tools/check.sh").read_text(encoding="utf-8"), re.S).group(1)
+        for bad in ("type_of% @X.y--z", "type_of% @X./-y", "type_of% @X.y z", "type_of% @X.1", "type_of% @X.«y\nz»"):
+            r = subprocess.run([sys.executable, "-I", "-c", prog, json.dumps({"target": bad, "theorem": "OMA.solution", "type": "proof"})],
+                               capture_output=True, text=True)
+            self.assertNotEqual(r.returncode, 0, bad)
+        for good in ("type_of% @X.y₃", "type_of% @X.fixed_ε", "type_of% @X.«a b»", "type_of% @Arxiv.«2406.10319».y\x27", "type_of% @X.HasGδ.z"):
+            r = subprocess.run([sys.executable, "-I", "-c", prog, json.dumps({"target": good, "theorem": "OMA.solution", "type": "proof"})],
+                               capture_output=True, text=True)
+            self.assertEqual(r.stdout.strip(), "#oma_guard proof OMA.solution @" + good[len("type_of% @"):], good)
+        # the guard's own error is the file's: a rejection
+        self.check("@NOGUARD@\n@SUB@:1:0: error: OMA guard: OMA.solution does not have the catalogued statement's type\n"
+                   + NO_AXIOMS, 1, "rejected", "compiler reported errors")
+        # every form of the spec (reduction, value, disproof, proof, step target): the GUARD program, run alone
+        text = (ROOT / "tools/check.sh").read_text(encoding="utf-8")
+        program = re.search(r"GUARD=\"\$\(python3 -I -c '(.*?)' \"\$LINT\" 2>&1\)\"", text, re.S).group(1)
+        cases = {
+            "reduction": ({"type": "reduction", "target": "type_of% @X.y", "theorem": "OMA.R_x.main",
+                           "hypotheses": ["a", "b"]}, '#oma_guard reduction OMA.R_x.main @X.y OMA.R_x.H1 OMA.R_x.H2'),
+            "reduction without hypotheses": ({"type": "reduction", "target": "type_of% @X.y", "theorem": "OMA.R_x.main"},
+                                             '#oma_guard reduction OMA.R_x.main @X.y'),
+            "step target": ({"type": "reduction", "target": "OMA.R_z.H1", "theorem": "OMA.R_x.main"},
+                            '#oma_guard reduction OMA.R_x.main OMA.R_z.H1'),
+            "value": ({"type": "proof", "target": "type_of% @X.y", "theorem": "OMA.solution", "skipAxiomsOf": ["X.a"]},
+                      '#oma_guard value OMA.solution @X.y X.a'),
+            "disproof": ({"type": "proof", "target": "type_of% @X.y", "theorem": "OMA.disproof"},
+                         '#oma_guard disproof OMA.disproof @X.y'),
+            "proof": ({"type": "proof", "target": "type_of% @_root_.X.y", "theorem": "_root_.OMA.solution"},
+                      '#oma_guard proof OMA.solution @X.y'),
+            "statement": ({"type": "statement", "target": "type_of% @X.y", "theorem": "OMA.S_x.main"}, ""),
+        }
+        for name, (lint, want) in cases.items():
+            with self.subTest(name=name):
+                out = subprocess.run([sys.executable, "-I", "-c", program, json.dumps(lint)], capture_output=True,
+                                     text=True, encoding="utf-8", check=True).stdout.strip()
+                self.assertEqual(out, want)
+        bad = subprocess.run([sys.executable, "-I", "-c", program, json.dumps(
+            {"type": "proof", "target": "type_of% @X.y z", "theorem": "OMA.solution"})], capture_output=True, text=True)
+        self.assertNotEqual(bad.returncode, 0)
 
     def test_proof_keeps_default_options(self):
         self.assertEqual(self.check(NO_AXIOMS, 0, "accepted", ACCEPTED)["_flags"], "")

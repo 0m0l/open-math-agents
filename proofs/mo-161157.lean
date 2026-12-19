@@ -35,15 +35,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_161157.main := by
         subst y
         rintro z rfl
         exact ⟨hyB, hyS⟩)
-    have hmem : x ∈ S \ {x} := heq.symm ▸ hx
-    exact hmem.2 (Set.mem_singleton x)
+    exact (heq.symm ▸ hx).2 rfl
   refine ⟨?_, ?_, ?_⟩
   · intro P L S
     constructor
     · intro ht
-      let M : Set (Set P) := {B | B ∈ L ∧ (B ∩ S).Nonempty}
-      have hit : ∀ B ∈ M, (B ∩ S).Nonempty := fun B hB => hB.2
-      refine ⟨M, fun B hB => hB.1, forward hit ?_⟩
+      refine ⟨{B | B ∈ L ∧ (B ∩ S).Nonempty}, fun B hB => hB.1, forward (fun B hB => hB.2) ?_⟩
       intro x hx
       obtain ⟨B, hB, heq⟩ := ht x hx
       exact ⟨B, ⟨hB, by rw [heq]; exact ⟨x, rfl⟩⟩, heq⟩

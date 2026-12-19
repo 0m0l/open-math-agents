@@ -1,19 +1,13 @@
 import OMAStatements.S_oeis_a136809
 
+-- DuYeon. Counterexample by Michael S. Branicky.
 open OMA.S_oeis_a136809 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a136809.main) := by
   intro h
-  -- Michael S. Branicky's counterexample from the OEIS entry.
   let k : ℕ := 110010000010100001010000010011
-  have bounded (x b : ℕ) (hx : x < 10 ^ b) (hd : ∀ i : Fin b, digit x i ≤ 3) :
-      ∀ i, digit x i ≤ 3 := by
-    intro i
-    by_cases hi : i < b
+  have bound (x i : ℕ) (hx : x < 10 ^ 60) (hd : ∀ j : Fin 60, digit x j ≤ 3) : digit x i ≤ 3 := by
+    by_cases hi : i < 60
     · exact hd ⟨i, hi⟩
-    · have : x / 10 ^ i = 0 :=
-        Nat.div_eq_of_lt (hx.trans_le (Nat.pow_le_pow_right (by decide) (by omega)))
-      simp [digit, this]
-  have hk : IsTerm k :=
-    ⟨bounded k 30 (by decide +kernel) (by decide +kernel),
-     bounded (k ^ 2) 60 (by decide +kernel) (by decide +kernel)⟩
-  exact (h k hk).2.2 ⟨0, 2, 28, by decide +kernel⟩
+    · simp [digit, Nat.div_eq_of_lt (hx.trans_le (Nat.pow_le_pow_right (by decide) (by omega : 60 ≤ i)))]
+  refine (h k ?_).2.2 ⟨0, 2, 28, by decide +kernel⟩
+  constructor <;> intro i <;> apply bound <;> decide +kernel

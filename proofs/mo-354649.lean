@@ -1,383 +1,272 @@
 import OMAStatements.S_mo_354649
+import Mathlib
 
-namespace OMA.X_mo_354649
-
+namespace OMA.W234
 open OMA.S_mo_354649
 
-/-- perspective of the truncated potential -/
-noncomputable def G (c a b : ℝ) : ℝ :=
-  if c * a ≤ b then a * Real.log a - a * Real.log b else a * (1 - Real.log c) - b / c
+noncomputable def G (c p q : ℝ) : ℝ := p * Real.log (1 + q / (c * p))
 
-/-- supporting linear function -/
-noncomputable def Lr (r a b : ℝ) : ℝ := a * (1 - Real.log r) - b / r
-
-lemma G_zero (c b : ℝ) (hb : 0 ≤ b) : G c 0 b = 0 := by
-  unfold G; simp [hb]
-
-lemma Lr_le_G (c r a b : ℝ) (hc : 0 < c) (hr : c ≤ r) (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    Lr r a b ≤ G c a b := by
-  have hr0 : 0 < r := lt_of_lt_of_le hc hr
-  unfold Lr G
-  split_ifs with h
-  · rcases ha.lt_or_eq with ha | ha
-    · have hb0 : 0 < b := lt_of_lt_of_le (mul_pos hc ha) h
-      have key := Real.log_le_sub_one_of_pos (show 0 < b / (a * r) by positivity)
-      rw [Real.log_div hb0.ne' (by positivity), Real.log_mul ha.ne' hr0.ne'] at key
-      have e : a * (b / (a * r)) = b / r := by field_simp
-      have := mul_le_mul_of_nonneg_left key ha.le
-      nlinarith [this, e]
-    · subst ha
-      simp
-      positivity
-  · push Not at h
-    have key := Real.log_le_sub_one_of_pos (show 0 < c / r by positivity)
-    rw [Real.log_div hc.ne' hr0.ne'] at key
-    have hu : 0 ≤ 1 / c - 1 / r := by
-      rw [sub_nonneg]; exact one_div_le_one_div_of_le hc hr
-    have h1 : b * (1 / c - 1 / r) ≤ c * a * (1 / c - 1 / r) :=
-      mul_le_mul_of_nonneg_right h.le hu
-    have h2 : c * a * (1 / c - 1 / r) = a - a * (c / r) := by field_simp
-    have h3 := mul_le_mul_of_nonneg_left key ha
-    have h4 : b / r = b * (1 / r) := by ring
-    have h5 : b / c = b * (1 / c) := by ring
-    nlinarith [h1, h2, h3, h4, h5]
-
-lemma Lr_add (r a0 a1 b0 b1 : ℝ) : Lr r (a0 + a1) (b0 + b1) = Lr r a0 b0 + Lr r a1 b1 := by
-  unfold Lr; ring
-
-lemma G_eq_Lr (c a b : ℝ) (ha : 0 < a) (h : c * a ≤ b) (hc : 0 < c) :
-    G c a b = Lr (b / a) a b := by
-  have hb : 0 < b := lt_of_lt_of_le (mul_pos hc ha) h
-  unfold G Lr
-  rw [if_pos h, Real.log_div hb.ne' ha.ne']
-  field_simp
-  ring
-
-lemma G_eq_Lc (c a b : ℝ) (h : ¬ c * a ≤ b) : G c a b = Lr c a b := by
-  unfold G Lr; rw [if_neg h]
-
-lemma gain_nonneg (c a0 a1 b0 b1 : ℝ) (hc : 0 < c) (ha0 : 0 ≤ a0) (ha1 : 0 ≤ a1)
-    (hb0 : 0 ≤ b0) (hb1 : 0 ≤ b1) :
-    G c (a0 + a1) (b0 + b1) ≤ G c a0 b0 + G c a1 b1 := by
-  by_cases h : c * (a0 + a1) ≤ b0 + b1
-  · rcases (add_nonneg ha0 ha1).lt_or_eq with ha | ha
-    · have hr : c ≤ (b0 + b1) / (a0 + a1) := by rw [le_div_iff₀ ha]; linarith
-      rw [G_eq_Lr c _ _ ha h hc, Lr_add]
-      exact add_le_add (Lr_le_G c _ _ _ hc hr ha0 hb0) (Lr_le_G c _ _ _ hc hr ha1 hb1)
-    · have e0 : a0 = 0 := by linarith
-      have e1 : a1 = 0 := by linarith
-      subst e0; subst e1
-      simp only [add_zero]
-      rw [G_zero c _ (by linarith), G_zero c _ hb0, G_zero c _ hb1]; simp
-  · rw [G_eq_Lc c _ _ h, Lr_add]
-    exact add_le_add (Lr_le_G c _ _ _ hc le_rfl ha0 hb0) (Lr_le_G c _ _ _ hc le_rfl ha1 hb1)
-
-lemma scalar (t : ℝ) (ht : 1 ≤ t) : (t - 1) ^ 2 ≤ 4 * t * (t - 1 - Real.log t) := by
-  set u := Real.sqrt t with hu
-  have hu0 : 0 ≤ u := Real.sqrt_nonneg t
-  have hut : u ^ 2 = t := Real.sq_sqrt (by linarith)
-  have hu1 : 1 ≤ u := by
-    rw [hu]; calc (1 : ℝ) = Real.sqrt 1 := Real.sqrt_one.symm
-      _ ≤ Real.sqrt t := Real.sqrt_le_sqrt ht
-  have hlog : Real.log t = 2 * Real.log u := by
-    rw [hu, Real.log_sqrt (by linarith)]; ring
-  have hl := Real.log_le_sub_one_of_pos (show 0 < u by linarith)
-  rw [hlog, ← hut]
-  have h1 : u ^ 2 - 1 - 2 * Real.log u ≥ (u - 1) ^ 2 := by nlinarith
-  have h2 : (u ^ 2 - 1) ^ 2 ≤ 4 * u ^ 2 * (u - 1) ^ 2 := by
-    have : (u + 1) ^ 2 ≤ 4 * u ^ 2 := by nlinarith
-    have e : (u ^ 2 - 1) ^ 2 = (u - 1) ^ 2 * (u + 1) ^ 2 := by ring
-    rw [e]; nlinarith [sq_nonneg (u - 1)]
-  have h3 : 4 * u ^ 2 * (u - 1) ^ 2 ≤ 4 * u ^ 2 * (u ^ 2 - 1 - 2 * Real.log u) := by
-    apply mul_le_mul_of_nonneg_left h1; positivity
-  linarith
-
-/-- the child that gains -/
-lemma child (c a b ai bi : ℝ) (hc : 0 < c) (ha : 0 < a) (hab : c * a ≤ b)
-    (hai : 0 ≤ ai) (hbi : 0 ≤ bi) (hbib : bi ≤ b) (hord : ai * b ≤ bi * a) :
-    a * (ai / a - bi / b) ^ 2 / 4 ≤ G c ai bi - Lr (b / a) ai bi := by
-  have hb : 0 < b := lt_of_lt_of_le (mul_pos hc ha) hab
-  rcases hai.lt_or_eq with hai | hai
-  · have hbi0 : 0 < bi := by
-      have : 0 < ai * b := mul_pos hai hb
-      have : 0 < bi * a := lt_of_lt_of_le this hord
-      exact pos_of_mul_pos_left this ha.le
-    have hcb : c * ai ≤ bi := by
-      have h1 : c * ai * b ≤ bi * b := by
-        calc c * ai * b = ai * (c * b) := by ring
-          _ ≤ ai * (b * b / a) := by
-              apply mul_le_mul_of_nonneg_left _ hai.le
-              rw [le_div_iff₀ ha]; nlinarith
-          _ = (ai * b) * b / a := by ring
-          _ ≤ (bi * a) * b / a := by
-              apply div_le_div_of_nonneg_right _ ha.le
-              exact mul_le_mul_of_nonneg_right hord hb.le
-          _ = bi * b := by field_simp
-      exact le_of_mul_le_mul_right h1 hb
-    set t := bi * a / (ai * b) with ht
-    have ht1 : 1 ≤ t := by rw [ht, le_div_iff₀ (by positivity)]; linarith
-    have hlogt : Real.log t = Real.log bi + Real.log a - Real.log ai - Real.log b := by
-      rw [ht, Real.log_div (by positivity) (by positivity), Real.log_mul hbi0.ne' ha.ne',
-        Real.log_mul hai.ne' hb.ne']; ring
-    have hGL : G c ai bi - Lr (b / a) ai bi = ai * (t - 1 - Real.log t) := by
-      unfold G Lr
-      rw [if_pos hcb, hlogt, Real.log_div hb.ne' ha.ne', ht]
+theorem child (c P D p q : ℝ) (hc : 0 < c) (hP : 0 < P) (hD : 0 < D) (hp : 0 ≤ p) (hq : 0 ≤ q) :
+    G c p q ≤ p * Real.log (D / (c * P)) -
+      2 * P * (p / P - Real.sqrt (p / P) * Real.sqrt ((c * p + q) / D)) := by
+  rcases hp.eq_or_lt with rfl | hp'
+  · simp [G]
+  · have hr : 0 < p / P := div_pos hp' hP
+    have hs : 0 < (c * p + q) / D := div_pos (by positivity) hD
+    set r := p / P with hrdef
+    set s := (c * p + q) / D with hsdef
+    have hsr : 0 < Real.sqrt r := Real.sqrt_pos.mpr hr
+    have hss : 0 < Real.sqrt s := Real.sqrt_pos.mpr hs
+    have e : 1 + q / (c * p) = D / (c * P) * ((Real.sqrt s / Real.sqrt r) ^ 2) := by
+      rw [div_pow, Real.sq_sqrt hs.le, Real.sq_sqrt hr.le, hrdef, hsdef]
       field_simp
-      ring
-    rw [hGL]
-    have hs := scalar t ht1
-    have htpos : 0 < t := by linarith
-    have step1 : ai * (t - 1) ^ 2 / (4 * t) ≤ ai * (t - 1 - Real.log t) := by
-      rw [div_le_iff₀ (by positivity)]
-      nlinarith [mul_le_mul_of_nonneg_left hs hai.le]
-    have e2 : ai * (t - 1) ^ 2 / (4 * t) = (bi * a - ai * b) ^ 2 / (4 * b * bi * a) := by
-      rw [ht]; field_simp
-    have e3 : a * (ai / a - bi / b) ^ 2 / 4 = (bi * a - ai * b) ^ 2 / (4 * a * b * b) := by
-      field_simp; ring
-    rw [e3]
-    refine le_trans ?_ (e2 ▸ step1)
-    apply div_le_div_of_nonneg_left (sq_nonneg _) (by positivity)
-    have : bi * a ≤ b * a := mul_le_mul_of_nonneg_right hbib ha.le
-    nlinarith [mul_le_mul_of_nonneg_left this (show (0:ℝ) ≤ 4 * b by positivity)]
-  · subst hai
-    rw [G_zero c _ hbi]
-    unfold Lr
-    have e : bi / (b / a) = a * (bi / b) := by field_simp
-    rw [e]
-    have hq : bi / b ≤ 1 := by rw [div_le_one hb]; exact hbib
-    have hq0 : 0 ≤ bi / b := by positivity
-    have : (0 / a - bi / b) ^ 2 = (bi / b) ^ 2 := by ring
-    rw [this]
-    have : (bi / b) ^ 2 ≤ bi / b := by nlinarith
-    nlinarith [mul_le_mul_of_nonneg_left this ha.le]
+    have hlog : Real.log (1 + q / (c * p)) =
+        Real.log (D / (c * P)) + 2 * Real.log (Real.sqrt s / Real.sqrt r) := by
+      rw [e, Real.log_mul (by positivity) (by positivity), Real.log_pow]
+      push_cast; ring
+    have h1 : Real.log (Real.sqrt s / Real.sqrt r) ≤ Real.sqrt s / Real.sqrt r - 1 :=
+      Real.log_le_sub_one_of_pos (div_pos hss hsr)
+    have h4 : P * r = p := by rw [hrdef]; field_simp
+    have h5 : Real.sqrt r * Real.sqrt r = r := Real.mul_self_sqrt hr.le
+    have h2 : p * (Real.sqrt s / Real.sqrt r) = P * (Real.sqrt r * Real.sqrt s) := by
+      have h6 : p * (Real.sqrt s / Real.sqrt r) =
+          P * (Real.sqrt r * Real.sqrt r) * (Real.sqrt s / Real.sqrt r) := by rw [h5, h4]
+      rw [h6]; field_simp
+    have h3 := mul_le_mul_of_nonneg_left h1 hp
+    unfold G
+    rw [hlog]
+    linarith
 
-lemma gain_pos (c a0 a1 b0 b1 : ℝ) (hc : 0 < c) (ha0 : 0 ≤ a0) (ha1 : 0 ≤ a1)
-    (hb0 : 0 ≤ b0) (hb1 : 0 ≤ b1) (ha : 0 < a0 + a1) (h : c * (a0 + a1) ≤ b0 + b1) :
-    G c (a0 + a1) (b0 + b1) + (a0 + a1) * (a0 / (a0 + a1) - b0 / (b0 + b1)) ^ 2 / 4 ≤
-      G c a0 b0 + G c a1 b1 := by
-  set a := a0 + a1 with hadef
-  set b := b0 + b1 with hbdef
-  have hb : 0 < b := lt_of_lt_of_le (mul_pos hc ha) h
-  have hr : c ≤ b / a := by rw [le_div_iff₀ ha]; linarith
-  rw [G_eq_Lr c _ _ ha h hc, Lr_add]
-  have g0 := Lr_le_G c _ _ _ hc hr ha0 hb0
-  have g1 := Lr_le_G c _ _ _ hc hr ha1 hb1
-  have hsym : (a0 / a - b0 / b) ^ 2 = (a1 / a - b1 / b) ^ 2 := by
-    have : a1 / a - b1 / b = -(a0 / a - b0 / b) := by
-      have h1 : a0 / a + a1 / a = 1 := by rw [← add_div, ← hadef, div_self ha.ne']
-      have h2 : b0 / b + b1 / b = 1 := by rw [← add_div, ← hbdef, div_self hb.ne']
+set_option maxHeartbeats 2000000 in
+theorem node (c P Q p0 p1 q0 q1 : ℝ) (hc : 0 < c) (hp0 : 0 ≤ p0) (hp1 : 0 ≤ p1)
+    (hq0 : 0 ≤ q0) (hq1 : 0 ≤ q1) (hP : P = p0 + p1) (hQ : Q = q0 + q1) :
+    G c p0 q0 + G c p1 q1 ≤ G c P Q ∧
+    (c * P ≤ Q → G c p0 q0 + G c p1 q1 + P * (p0 / P - q0 / Q) ^ 2 / 16 ≤ G c P Q) := by
+  have hP0 : 0 ≤ P := by linarith
+  have hQ0 : 0 ≤ Q := by linarith
+  rcases hP0.eq_or_lt with hPz | hPpos
+  · have h0 : p0 = 0 := by linarith
+    have h1 : p1 = 0 := by linarith
+    simp [G, h0, h1, ← hPz]
+  · have hD : 0 < c * P + Q := by positivity
+    have hDdef : c * p0 + q0 + (c * p1 + q1) = c * P + Q := by rw [hP, hQ]; ring
+    set D := c * P + Q with hDD
+    have c0 := child c P D p0 q0 hc hPpos hD hp0 hq0
+    have c1 := child c P D p1 q1 hc hPpos hD hp1 hq1
+    have hG : G c P Q = P * Real.log (D / (c * P)) := by
+      unfold G; congr 2; rw [hDD]; field_simp
+    have hr0 : 0 ≤ p0 / P := div_nonneg hp0 hPpos.le
+    have hr1 : 0 ≤ p1 / P := div_nonneg hp1 hPpos.le
+    have hs0 : 0 ≤ (c * p0 + q0) / D := div_nonneg (by positivity) hD.le
+    have hs1 : 0 ≤ (c * p1 + q1) / D := div_nonneg (by positivity) hD.le
+    have hr : p0 / P + p1 / P = 1 := by rw [← add_div, ← hP, div_self hPpos.ne']
+    have hs : (c * p0 + q0) / D + (c * p1 + q1) / D = 1 := by
+      rw [← add_div, hDdef, div_self hD.ne']
+    have ha0 := Real.mul_self_sqrt hr0
+    have ha1 := Real.mul_self_sqrt hr1
+    have hb0 := Real.mul_self_sqrt hs0
+    have hb1 := Real.mul_self_sqrt hs1
+    have hrs : p0 / P - (c * p0 + q0) / D = Q / D * (p0 / P - q0 / Q) ∨ Q = 0 := by
+      by_cases hQz : Q = 0
+      · exact Or.inr hQz
+      · left; rw [hDD]; field_simp; ring
+    set L := Real.log (D / (c * P)) with hL
+    set r0 := p0 / P with hr0d
+    set r1 := p1 / P with hr1d
+    set s0 := (c * p0 + q0) / D with hs0d
+    set s1 := (c * p1 + q1) / D with hs1d
+    set a0 := Real.sqrt r0 with ha0d
+    set a1 := Real.sqrt r1 with ha1d
+    set b0 := Real.sqrt s0 with hb0d
+    set b1 := Real.sqrt s1 with hb1d
+    have hPL : P * L = p0 * L + p1 * L := by rw [← add_mul, ← hP]
+    have hPr0 : P * r0 = p0 := by rw [hr0d]; field_simp
+    have hPr1 : P * r1 = p1 := by rw [hr1d]; field_simp
+    have hPs : P * s0 + P * s1 = P := by rw [← mul_add, hs, mul_one]
+    have hPa0 : P * (a0 * a0) = p0 := by rw [ha0, hPr0]
+    have hPa1 : P * (a1 * a1) = p1 := by rw [ha1, hPr1]
+    have hPb0 : P * (b0 * b0) = P * s0 := by rw [hb0]
+    have hPb1 : P * (b1 * b1) = P * s1 := by rw [hb1]
+    have key : G c p0 q0 + G c p1 q1 + P * ((a0 - b0) ^ 2 + (a1 - b1) ^ 2) ≤ G c P Q := by
+      rw [hG]
+      have e : P * ((a0 - b0) ^ 2 + (a1 - b1) ^ 2) =
+          P * (a0 * a0) + P * (a1 * a1) + P * (b0 * b0) + P * (b1 * b1)
+            - 2 * P * (a0 * b0) - 2 * P * (a1 * b1) := by ring
+      rw [e, hPa0, hPa1, hPb0, hPb1]
+      have e0 : 2 * P * (r0 - a0 * b0) = 2 * (P * r0) - 2 * P * (a0 * b0) := by ring
+      have e1 : 2 * P * (r1 - a1 * b1) = 2 * (P * r1) - 2 * P * (a1 * b1) := by ring
+      rw [e0, hPr0] at c0
+      rw [e1, hPr1] at c1
       linarith
-    rw [this]; ring
-  rcases le_total (a0 * b) (b0 * a) with ho | ho
-  · have := child c a b a0 b0 hc ha h ha0 hb0 (by linarith) ho
-    linarith
-  · have ho1 : a1 * b ≤ b1 * a := by
-      have : a1 * b = a * b - a0 * b := by rw [hadef]; ring
-      have : b1 * a = a * b - b0 * a := by rw [hbdef]; ring
+    refine ⟨?_, fun hcPQ => ?_⟩
+    · have : 0 ≤ P * ((a0 - b0) ^ 2 + (a1 - b1) ^ 2) := by positivity
       linarith
-    have := child c a b a1 b1 hc ha h ha1 hb1 (by linarith) ho1
-    rw [hsym]
-    linarith
-
-
-lemma G_le (c a b : ℝ) (hc : 0 < c) (ha : 0 ≤ a) (hb : 0 ≤ b) : G c a b ≤ a * (1 - Real.log c) := by
-  unfold G
-  split_ifs with h
-  · rcases ha.lt_or_eq with ha | ha
-    · have hb0 : 0 < b := lt_of_lt_of_le (mul_pos hc ha) h
-      have : Real.log c ≤ Real.log b - Real.log a := by
-        rw [← Real.log_div hb0.ne' ha.ne']
-        apply Real.log_le_log hc
-        rw [le_div_iff₀ ha]; linarith
-      nlinarith [mul_le_mul_of_nonneg_left this ha.le]
-    · subst ha; simp
-  · have : 0 ≤ b / c := by positivity
-    linarith
-
-/-- descendant potential sum at depth `n` below `x` -/
-noncomputable def V (c : ℝ) (P Q : List Bool → ℝ) : ℕ → List Bool → ℝ
-  | 0, x => G c (P x) (Q x)
-  | n + 1, x => V c P Q n (x ++ [false]) + V c P Q n (x ++ [true])
-
-lemma V_le (c : ℝ) (hc : 0 < c) (P Q : List Bool → ℝ) (hP : IsTreeMeasure P)
-    (hQ : IsTreeMeasure Q) : ∀ n x, V c P Q n x ≤ P x * (1 - Real.log c) := by
-  intro n
-  induction n with
-  | zero => intro x; exact G_le c _ _ hc (hP.2.1 x) (hQ.2.1 x)
-  | succ n ih =>
-    intro x
-    simp only [V]
-    have := ih (x ++ [false]); have := ih (x ++ [true])
-    rw [hP.2.2 x]; linarith
-
-/-- all words of length `< n` -/
-def W : ℕ → Finset (List Bool)
-  | 0 => ∅
-  | n + 1 => insert [] ((W n).image (List.cons false) ∪ (W n).image (List.cons true))
-
-lemma mem_W : ∀ n (z : List Bool), z ∈ W n ↔ z.length < n := by
-  intro n
-  induction n with
-  | zero => intro z; simp [W]
-  | succ n ih =>
-    intro z
-    cases z with
-    | nil => simp [W]
-    | cons b w =>
-      cases b <;> simp [W, ih]
-
-lemma sum_W (n : ℕ) (f : List Bool → ℝ) :
-    ∑ z ∈ W (n + 1), f z = f [] + ∑ z ∈ W n, f (false :: z) + ∑ z ∈ W n, f (true :: z) := by
-  simp only [W]
-  rw [Finset.sum_insert, Finset.sum_union, Finset.sum_image, Finset.sum_image]
-  · ring
-  · intro a _ b _ h; exact List.cons_injective h
-  · intro a _ b _ h; exact List.cons_injective h
-  · rw [Finset.disjoint_left]
-    intro z h1 h2
-    simp only [Finset.mem_image] at h1 h2
-    obtain ⟨u, _, rfl⟩ := h1
-    obtain ⟨v, _, hv⟩ := h2
-    simp at hv
-  · simp
-
-open Classical in
-/-- the weighted sum over words of `T` below `x` at relative depth `< n` -/
-noncomputable def D (P Q : List Bool → ℝ) (T : Set (List Bool)) (n : ℕ) (x : List Bool) : ℝ :=
-  ∑ z ∈ W n, if x ++ z ∈ T then term P Q (x ++ z) else 0
-
-lemma key (c : ℝ) (hc : 0 < c) (P Q : List Bool → ℝ) (T : Set (List Bool))
-    (hP : IsTreeMeasure P) (hQ : IsTreeMeasure Q) (hT : ∀ x ∈ T, c * P x ≤ Q x) :
-    ∀ n x, G c (P x) (Q x) + D P Q T n x / 4 ≤ V c P Q n x := by
-  classical
-  intro n
-  induction n with
-  | zero => intro x; simp [D, W, V]
-  | succ n ih =>
-    intro x
-    have hD : D P Q T (n + 1) x = (if x ∈ T then term P Q x else 0) +
-        D P Q T n (x ++ [false]) + D P Q T n (x ++ [true]) := by
-      unfold D
-      rw [sum_W]
-      simp [List.append_assoc]
-    rw [hD]
-    simp only [V]
-    have i0 := ih (x ++ [false])
-    have i1 := ih (x ++ [true])
-    have hx := hP.2.2 x
-    have hqx := hQ.2.2 x
-    have hp0 := hP.2.1 (x ++ [false]); have hp1 := hP.2.1 (x ++ [true])
-    have hq0 := hQ.2.1 (x ++ [false]); have hq1 := hQ.2.1 (x ++ [true])
-    have gn := gain_nonneg c _ _ _ _ hc hp0 hp1 hq0 hq1
-    rw [← hx, ← hqx] at gn
-    by_cases hxT : x ∈ T
-    · rw [if_pos hxT]
-      rcases (hP.2.1 x).lt_or_eq with hpos | hzero
-      · have hcx := hT x hxT
-        have gp := gain_pos c _ _ _ _ hc hp0 hp1 hq0 hq1 (by rw [← hx]; exact hpos)
-          (by rw [← hx, ← hqx]; exact hcx)
-        rw [← hx, ← hqx] at gp
-        have : term P Q x = P x * (P (x ++ [false]) / P x - Q (x ++ [false]) / Q x) ^ 2 := rfl
+    · have hQpos : 0 < Q := lt_of_lt_of_le (mul_pos hc hPpos) hcPQ
+      rcases hrs with hrs | hQz
+      swap
+      · exact absurd hQz hQpos.ne'
+      set x := p0 / P - q0 / Q with hx
+      set w := Q / D with hw
+      have hw1 : 1 / 2 ≤ w := by
+        rw [hw, le_div_iff₀ hD, hDD]; linarith
+      have ha0n : 0 ≤ a0 := Real.sqrt_nonneg _
+      have hb0n : 0 ≤ b0 := Real.sqrt_nonneg _
+      have ha0le : a0 ≤ 1 := Real.sqrt_le_one.mpr (by linarith)
+      have hb0le : b0 ≤ 1 := Real.sqrt_le_one.mpr (by linarith)
+      have e1 : (w * x) ^ 2 = (a0 - b0) ^ 2 * (a0 + b0) ^ 2 := by
+        rw [← hrs, ← ha0, ← hb0]; ring
+      have e2 : (a0 + b0) ^ 2 ≤ 4 := by nlinarith
+      have e3 : x ^ 2 / 4 ≤ (w * x) ^ 2 := by
+        rw [mul_pow]
+        have hw2 : 1 / 4 ≤ w ^ 2 := by nlinarith
+        have := mul_le_mul_of_nonneg_right hw2 (sq_nonneg x)
         linarith
-      · have : term P Q x = 0 := by unfold term; rw [← hzero]; ring
+      have e4 : (w * x) ^ 2 ≤ 4 * (a0 - b0) ^ 2 := by
+        rw [e1]
+        have := mul_le_mul_of_nonneg_left e2 (sq_nonneg (a0 - b0))
         linarith
-    · rw [if_neg hxT]; linarith
+      have e5 : x ^ 2 / 16 ≤ (a0 - b0) ^ 2 + (a1 - b1) ^ 2 := by
+        have := sq_nonneg (a1 - b1); linarith
+      have e6 := mul_le_mul_of_nonneg_left e5 hPpos.le
+      have e7 : P * x ^ 2 / 16 = P * (x ^ 2 / 16) := by ring
+      rw [e7]
+      linarith
 
-lemma partA (c : ℝ) (hc : 0 < c) (hc1 : c < Real.exp (-1)) : Bound 8 c := by
+def lev : ℕ → Finset (List Bool)
+  | 0 => {[]}
+  | n + 1 => (lev n).image (fun x => x ++ [false]) ∪ (lev n).image (fun x => x ++ [true])
+
+theorem sum_lev_succ (h : List Bool → ℝ) (n : ℕ) :
+    ∑ x ∈ lev (n + 1), h x = ∑ x ∈ lev n, (h (x ++ [false]) + h (x ++ [true])) := by
+  have disj : Disjoint ((lev n).image (fun x => x ++ [false]))
+      ((lev n).image (fun x => x ++ [true])) := by
+    rw [Finset.disjoint_left]
+    intro a ha hb
+    obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp ha
+    obtain ⟨y, -, hy⟩ := Finset.mem_image.mp hb
+    have := (List.append_inj' hy rfl).2
+    simp at this
+  have inj : ∀ b : Bool, ∀ x ∈ lev n, ∀ y ∈ lev n, x ++ [b] = y ++ [b] → x = y :=
+    fun b x _ y _ hxy => List.append_cancel_right hxy
+  rw [lev, Finset.sum_union disj, Finset.sum_image (inj false), Finset.sum_image (inj true),
+    ← Finset.sum_add_distrib]
+
+theorem mem_lev (x : List Bool) : x ∈ lev x.length := by
+  induction x using List.reverseRecOn with
+  | nil => simp [lev]
+  | append_singleton l a ih =>
+    rw [List.length_append, List.length_singleton, lev, Finset.mem_union]
+    cases a
+    · exact Or.inl (Finset.mem_image.mpr ⟨l, ih, rfl⟩)
+    · exact Or.inr (Finset.mem_image.mpr ⟨l, ih, rfl⟩)
+
+theorem bound_small (c : ℝ) (hc : 0 < c) (hc2 : c < 1 / 2) : Bound 32 c := by
   classical
-  intro P Q T hP hQ hTc
-  have hT : ∀ x ∈ T, c * P x ≤ Q x := fun x hx => (hTc x hx).1
-  have hlog : Real.log c < -1 := by
-    rw [← Real.log_exp (-1)]; exact Real.log_lt_log hc hc1
-  have hc1' : c ≤ 1 := by
-    have : Real.exp (-1) < 1 := by rw [Real.exp_lt_one_iff]; norm_num
+  intro P Q T hP hQ hT
+  set F : List Bool → ℝ := fun x => if x ∈ T then term P Q x else 0 with hF
+  set g : List Bool → ℝ := fun x => G c (P x) (Q x) with hg
+  have ht0 : ∀ x, 0 ≤ term P Q x := fun x => mul_nonneg (hP.2.1 x) (sq_nonneg _)
+  have hF0 : ∀ x, 0 ≤ F x := by
+    intro x; simp only [hF]; split_ifs
+    · exact ht0 x
+    · exact le_refl _
+  have hg0 : ∀ x, 0 ≤ g x := by
+    intro x
+    refine mul_nonneg (hP.2.1 x) (Real.log_nonneg ?_)
+    have : 0 ≤ Q x / (c * P x) := div_nonneg (hQ.2.1 x) (mul_nonneg hc.le (hP.2.1 x))
     linarith
-  have nonneg : ∀ x : T, 0 ≤ term P Q x := fun x => by
-    unfold term; exact mul_nonneg (hP.2.1 _) (sq_nonneg _)
-  have bound : ∀ u : Finset T, ∑ x ∈ u, term P Q x ≤ 8 * (-Real.log c) := by
+  have step : ∀ x, g (x ++ [false]) + g (x ++ [true]) + F x / 16 ≤ g x := by
+    intro x
+    obtain ⟨n1, n2⟩ := node c (P x) (Q x) (P (x ++ [false])) (P (x ++ [true]))
+      (Q (x ++ [false])) (Q (x ++ [true])) hc (hP.2.1 _) (hP.2.1 _) (hQ.2.1 _) (hQ.2.1 _)
+      (hP.2.2 x) (hQ.2.2 x)
+    by_cases hx : x ∈ T
+    · simp only [hF, hg, if_pos hx]
+      have := n2 (hT x hx).1
+      unfold term
+      linarith
+    · simp only [hF, hg, if_neg hx]
+      linarith
+  have lvl : ∀ n, ∑ x ∈ lev (n + 1), g x + (∑ x ∈ lev n, F x) / 16 ≤ ∑ x ∈ lev n, g x := by
+    intro n
+    rw [sum_lev_succ, Finset.sum_div, ← Finset.sum_add_distrib]
+    exact Finset.sum_le_sum fun x _ => step x
+  have tele : ∀ N, ∑ m ∈ Finset.range N, ∑ x ∈ lev m, F x ≤ 16 * (g [] - ∑ x ∈ lev N, g x) := by
+    intro N
+    induction N with
+    | zero => simp [lev]
+    | succ N ih => rw [Finset.sum_range_succ]; linarith [lvl N]
+  have hg1 : g [] ≤ 2 * (-Real.log c) := by
+    simp only [hg, G]
+    rw [hP.1, hQ.1, mul_one, one_mul, one_div]
+    have hi : 0 < c⁻¹ := inv_pos.mpr hc
+    have hci : c * c⁻¹ = 1 := mul_inv_cancel₀ hc.ne'
+    have hi2 : 2 < c⁻¹ := by nlinarith
+    have : Real.log (1 + c⁻¹) ≤ Real.log (c⁻¹ ^ 2) :=
+      Real.log_le_log (by positivity) (by nlinarith)
+    rw [Real.log_pow, Real.log_inv] at this
+    push_cast at this
+    linarith
+  have fin : ∀ u : Finset (List Bool), ∑ x ∈ u, F x ≤ 32 * (-Real.log c) := by
     intro u
-    set n := u.sup (fun x => x.1.length) + 1
-    have h1 : ∑ x ∈ u, term P Q x =
-        ∑ y ∈ u.map (Function.Embedding.subtype _), (if y ∈ T then term P Q y else 0) := by
-      rw [Finset.sum_map]
-      apply Finset.sum_congr rfl
-      intro x _
-      simp [x.2]
-    have h2 : ∑ y ∈ u.map (Function.Embedding.subtype _), (if y ∈ T then term P Q y else 0) ≤
-        D P Q T n [] := by
-      unfold D
-      simp only [List.nil_append]
-      apply Finset.sum_le_sum_of_subset_of_nonneg
-      · intro y hy
-        rw [Finset.mem_map] at hy
-        obtain ⟨x, hx, rfl⟩ := hy
-        rw [mem_W]
-        have : x.1.length ≤ u.sup (fun x => x.1.length) :=
-          Finset.le_sup (f := fun x : T => x.1.length) hx
-        simp only [Function.Embedding.subtype_apply]
-        omega
-      · intro y _ _
-        split_ifs
-        · unfold term; exact mul_nonneg (hP.2.1 _) (sq_nonneg _)
-        · exact le_rfl
-    have h3 := key c hc P Q T hP hQ hT n []
-    have h4 := V_le c hc P Q hP hQ n []
-    have hG : G c 1 1 = 0 := by
-      unfold G; rw [if_pos (by linarith)]; simp
-    rw [hP.1, hQ.1, hG] at h3
-    rw [hP.1] at h4
+    have hmaps : ∀ x ∈ u, x.length ∈ Finset.range (u.sup List.length + 1) :=
+      fun x hx => Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup hx))
+    rw [← Finset.sum_fiberwise_of_maps_to hmaps]
+    have h1 : ∑ m ∈ Finset.range (u.sup List.length + 1), ∑ x ∈ u with x.length = m, F x ≤
+        ∑ m ∈ Finset.range (u.sup List.length + 1), ∑ x ∈ lev m, F x := by
+      refine Finset.sum_le_sum fun m _ => Finset.sum_le_sum_of_subset_of_nonneg ?_
+        (fun x _ _ => hF0 x)
+      intro x hx
+      rw [Finset.mem_filter] at hx
+      rw [← hx.2]; exact mem_lev x
+    have h2 := tele (u.sup List.length + 1)
+    have h3 : 0 ≤ ∑ x ∈ lev (u.sup List.length + 1), g x := Finset.sum_nonneg fun x _ => hg0 x
     linarith
-  have hs : Summable (fun x : T => term P Q x) := summable_of_sum_le nonneg bound
-  exact ⟨hs, hs.tsum_le_of_sum_le bound⟩
+  have fin2 : ∀ u : Finset T, ∑ x ∈ u, term P Q x ≤ 32 * (-Real.log c) := by
+    intro u
+    have e1 : ∑ x ∈ u, term P Q x = ∑ x ∈ u, F x :=
+      Finset.sum_congr rfl fun x _ => by simp [hF, x.2]
+    have e2 : ∑ x ∈ u, F x = ∑ y ∈ u.map (Function.Embedding.subtype _), F y :=
+      (Finset.sum_map u (Function.Embedding.subtype _) F).symm
+    rw [e1, e2]; exact fin _
+  exact ⟨summable_of_sum_le (fun x => ht0 x) fin2, Real.tsum_le_of_sum_le (fun x => ht0 x) fin2⟩
 
-/-- uniform measure -/
-noncomputable def Pu (x : List Bool) : ℝ := (1 / 2) ^ x.length
+noncomputable def P0 (x : List Bool) : ℝ := if x.all (fun b => !b) then 1 else 0
+noncomputable def Q0 (x : List Bool) : ℝ := if x.all (fun b => b) then 1 else 0
 
-/-- skewed first bit -/
-noncomputable def Qs : List Bool → ℝ
-  | [] => 1
-  | b :: z => (if b then 1 / 4 else 3 / 4) * (1 / 2) ^ z.length
+theorem tP0 : IsTreeMeasure P0 :=
+  ⟨by simp [P0], fun x => by unfold P0; split_ifs <;> norm_num, fun x => by simp [P0]⟩
+theorem tQ0 : IsTreeMeasure Q0 :=
+  ⟨by simp [Q0], fun x => by unfold Q0; split_ifs <;> norm_num, fun x => by simp [Q0]⟩
 
-lemma Pu_tree : IsTreeMeasure Pu := by
-  refine ⟨by simp [Pu], fun x => by unfold Pu; positivity, fun x => ?_⟩
-  simp [Pu, List.length_append]; ring
-
-lemma Qs_tree : IsTreeMeasure Qs := by
-  refine ⟨rfl, fun x => ?_, fun x => ?_⟩
-  · cases x with
-    | nil => simp [Qs]
-    | cons b z => cases b <;> simp [Qs]
-  · cases x with
-    | nil => simp [Qs]; norm_num
-    | cons b z => cases b <;> simp [Qs, List.length_append] <;> ring
-
-lemma partB : ¬ (∃ C : ℝ, ∀ c : ℝ, 0 < c → c < 1 → Bound C c) := by
+theorem not_unif : ¬ (∃ C : ℝ, ∀ c : ℝ, 0 < c → c < 1 → Bound C c) := by
   rintro ⟨C, hC⟩
-  set ε : ℝ := 1 / (32 * (|C| + 1)) with hε
-  have hε0 : 0 < ε := by positivity
-  have hc0 : 0 < Real.exp (-ε) := Real.exp_pos _
-  have hc1 : Real.exp (-ε) < 1 := by rw [Real.exp_lt_one_iff]; linarith
-  have h := (hC _ hc0 hc1 Pu Qs ({[]} : Set (List Bool)) Pu_tree Qs_tree (by
-    intro x hx
-    rw [Set.mem_singleton_iff] at hx
-    subst hx
-    simp [Pu, Qs]
-    exact hε0.le)).2
-  rw [tsum_singleton ([] : List Bool) (fun x => term Pu Qs x)] at h
-  have ht : term Pu Qs [] = 1 / 16 := by
-    simp [term, Pu, Qs]; norm_num
-  rw [ht, Real.log_exp, neg_neg] at h
-  have h2 : C * ε ≤ |C| * ε := mul_le_mul_of_nonneg_right (le_abs_self C) hε0.le
-  have h3 : |C| * ε < 1 / 32 := by
-    rw [hε]
-    have : 0 ≤ |C| := abs_nonneg C
-    rw [show |C| * (1 / (32 * (|C| + 1))) = |C| / (32 * (|C| + 1)) by ring,
-      div_lt_iff₀ (by positivity)]
+  have key : ∀ c : ℝ, 0 < c → c < 1 → 1 ≤ C * (-Real.log c) := by
+    intro c h0 h1
+    obtain ⟨hs, hb⟩ := hC c h0 h1 P0 Q0 {[]} tP0 tQ0 (by
+      intro x hx
+      rw [Set.mem_singleton_iff] at hx
+      subst hx
+      simp [P0, Q0]; exact h1.le)
+    have h2 := hs.le_tsum ⟨[], rfl⟩ (fun j _ => mul_nonneg (tP0.2.1 _) (sq_nonneg _))
+    have e : term P0 Q0 [] = 1 := by simp [term, P0, Q0]
+    simp only [e] at h2
+    linarith
+  by_cases hCpos : C ≤ 0
+  · have h := key (1 / 2) (by norm_num) (by norm_num)
+    have hl : Real.log (1 / 2) < 0 := Real.log_neg (by norm_num) (by norm_num)
     nlinarith
-  linarith
+  · have hCpos : 0 < C := lt_of_not_ge hCpos
+    have h := key (Real.exp (-(1 / (2 * C)))) (Real.exp_pos _)
+      (by
+        have h0 : 0 < 1 / (2 * C) := by positivity
+        have := Real.exp_lt_exp.mpr (show -(1 / (2 * C)) < 0 by linarith)
+        rwa [Real.exp_zero] at this)
+    rw [Real.log_exp, neg_neg] at h
+    have : C * (1 / (2 * C)) = 1 / 2 := by field_simp
+    linarith
 
-end OMA.X_mo_354649
+end OMA.W234
 
-theorem OMA.solution : type_of% @OMA.S_mo_354649.main := by
-  refine ⟨⟨8, Real.exp (-1), Real.exp_pos _, fun c hc hc1 => OMA.X_mo_354649.partA c hc hc1⟩,
-    OMA.X_mo_354649.partB⟩
+theorem OMA.solution : type_of% @OMA.S_mo_354649.main :=
+  ⟨⟨32, 1 / 2, by norm_num, fun c h0 h1 => OMA.W234.bound_small c h0 h1⟩, OMA.W234.not_unif⟩

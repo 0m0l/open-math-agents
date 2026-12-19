@@ -1,87 +1,97 @@
 import OMAReductions.R_opg_strange_series_R1_H2_R1_H1_R1_H2_R1
 
--- Step opg-strange-series.R1.H2.R1.H1.R1.H2.R1.H1: hypothesis H1 of reduction opg-strange-series.R1.H2.R1.H1.R1.H2.R1
--- Credit: @ryanchard
+-- Credit: @Oceanswave
 
-namespace OMA.Sol_opg_H1
+/-!
+# Proof of `opg-strange-series.R1.H2.R1.H1.R1.H2.R1.H1`
+
+Executes the deterministic affine trajectories of `OMA.S_opg_strange_series.f` on the three
+mod-1024 residue classes `327`, `359`, and `487`:
+1. `f^[18] (1024 * q + 327) = 6561 * q + 2105`,
+2. `f^[18] (1024 * q + 359) = 6561 * q + 2308`,
+3. `f^[17] (1024 * q + 487) = 2187 * q + 1043`.
+Combining these affine identities with `Function.iterate_add_apply` transfers any descending
+iterate from the accelerated endpoints back to `n = 1024 * q + r`.
+-/
+
 open OMA.S_opg_strange_series
 
-theorem step {a b c k : ℕ} (h : f a = b) (h2 : f^[k] b = c) : f^[k+1] a = c := by
-  rw [Function.iterate_succ_apply, h, h2]
+private lemma f_odd {a b : ℕ} (ha : 2 ∣ a) (hb : b % 2 = 1) (hb1 : 2 ≤ b) (q : ℕ) :
+    f (a * q + b) = (3 * a) * q + (3 * b + 1) := by
+  obtain ⟨a', rfl⟩ := ha
+  have hsplit : 2 * a' * q + b = 2 * (a' * q) + b := by ring
+  unfold f
+  rw [hsplit, if_neg (by omega), if_pos (by omega)]
+  ring
 
-theorem traj327 (q : ℕ) : f^[18] (1024 * q + 327) = 6561 * q + 2105 := by
-  have e0 : f (1024 * q + 327) = 3072 * q + 982 := by unfold f; split_ifs <;> omega
-  have e1 : f (3072 * q + 982) = 1536 * q + 491 := by unfold f; split_ifs <;> omega
-  have e2 : f (1536 * q + 491) = 4608 * q + 1474 := by unfold f; split_ifs <;> omega
-  have e3 : f (4608 * q + 1474) = 2304 * q + 737 := by unfold f; split_ifs <;> omega
-  have e4 : f (2304 * q + 737) = 6912 * q + 2212 := by unfold f; split_ifs <;> omega
-  have e5 : f (6912 * q + 2212) = 3456 * q + 1106 := by unfold f; split_ifs <;> omega
-  have e6 : f (3456 * q + 1106) = 1728 * q + 553 := by unfold f; split_ifs <;> omega
-  have e7 : f (1728 * q + 553) = 5184 * q + 1660 := by unfold f; split_ifs <;> omega
-  have e8 : f (5184 * q + 1660) = 2592 * q + 830 := by unfold f; split_ifs <;> omega
-  have e9 : f (2592 * q + 830) = 1296 * q + 415 := by unfold f; split_ifs <;> omega
-  have e10 : f (1296 * q + 415) = 3888 * q + 1246 := by unfold f; split_ifs <;> omega
-  have e11 : f (3888 * q + 1246) = 1944 * q + 623 := by unfold f; split_ifs <;> omega
-  have e12 : f (1944 * q + 623) = 5832 * q + 1870 := by unfold f; split_ifs <;> omega
-  have e13 : f (5832 * q + 1870) = 2916 * q + 935 := by unfold f; split_ifs <;> omega
-  have e14 : f (2916 * q + 935) = 8748 * q + 2806 := by unfold f; split_ifs <;> omega
-  have e15 : f (8748 * q + 2806) = 4374 * q + 1403 := by unfold f; split_ifs <;> omega
-  have e16 : f (4374 * q + 1403) = 13122 * q + 4210 := by unfold f; split_ifs <;> omega
-  have e17 : f (13122 * q + 4210) = 6561 * q + 2105 := by unfold f; split_ifs <;> omega
-  exact step e0 (step e1 (step e2 (step e3 (step e4 (step e5 (step e6 (step e7 (step e8 (step e9 (step e10 (step e11 (step e12 (step e13 (step e14 (step e15 (step e16 (step e17 (rfl))))))))))))))))))
+private lemma f_even {a b : ℕ} (ha : 2 ∣ a) (hb : 2 ∣ b) (q : ℕ) :
+    f (a * q + b) = (a / 2) * q + (b / 2) := by
+  obtain ⟨a', rfl⟩ := ha
+  obtain ⟨b', rfl⟩ := hb
+  have hdiv : 2 * a' * q + 2 * b' = 2 * (a' * q + b') := by ring
+  unfold f
+  rw [hdiv, if_neg (by omega), if_neg (by omega),
+    Nat.mul_div_cancel_left _ (by decide),
+    Nat.mul_div_cancel_left _ (by decide),
+    Nat.mul_div_cancel_left _ (by decide)]
 
-theorem traj359 (q : ℕ) : f^[18] (1024 * q + 359) = 6561 * q + 2308 := by
-  have e0 : f (1024 * q + 359) = 3072 * q + 1078 := by unfold f; split_ifs <;> omega
-  have e1 : f (3072 * q + 1078) = 1536 * q + 539 := by unfold f; split_ifs <;> omega
-  have e2 : f (1536 * q + 539) = 4608 * q + 1618 := by unfold f; split_ifs <;> omega
-  have e3 : f (4608 * q + 1618) = 2304 * q + 809 := by unfold f; split_ifs <;> omega
-  have e4 : f (2304 * q + 809) = 6912 * q + 2428 := by unfold f; split_ifs <;> omega
-  have e5 : f (6912 * q + 2428) = 3456 * q + 1214 := by unfold f; split_ifs <;> omega
-  have e6 : f (3456 * q + 1214) = 1728 * q + 607 := by unfold f; split_ifs <;> omega
-  have e7 : f (1728 * q + 607) = 5184 * q + 1822 := by unfold f; split_ifs <;> omega
-  have e8 : f (5184 * q + 1822) = 2592 * q + 911 := by unfold f; split_ifs <;> omega
-  have e9 : f (2592 * q + 911) = 7776 * q + 2734 := by unfold f; split_ifs <;> omega
-  have e10 : f (7776 * q + 2734) = 3888 * q + 1367 := by unfold f; split_ifs <;> omega
-  have e11 : f (3888 * q + 1367) = 11664 * q + 4102 := by unfold f; split_ifs <;> omega
-  have e12 : f (11664 * q + 4102) = 5832 * q + 2051 := by unfold f; split_ifs <;> omega
-  have e13 : f (5832 * q + 2051) = 17496 * q + 6154 := by unfold f; split_ifs <;> omega
-  have e14 : f (17496 * q + 6154) = 8748 * q + 3077 := by unfold f; split_ifs <;> omega
-  have e15 : f (8748 * q + 3077) = 26244 * q + 9232 := by unfold f; split_ifs <;> omega
-  have e16 : f (26244 * q + 9232) = 13122 * q + 4616 := by unfold f; split_ifs <;> omega
-  have e17 : f (13122 * q + 4616) = 6561 * q + 2308 := by unfold f; split_ifs <;> omega
-  exact step e0 (step e1 (step e2 (step e3 (step e4 (step e5 (step e6 (step e7 (step e8 (step e9 (step e10 (step e11 (step e12 (step e13 (step e14 (step e15 (step e16 (step e17 (rfl))))))))))))))))))
+private def stepAffine : ℕ × ℕ → ℕ × ℕ
+  | (a, b) => if b % 2 = 1 then (3 * a, 3 * b + 1) else (a / 2, b / 2)
 
-theorem traj487 (q : ℕ) : f^[17] (1024 * q + 487) = 2187 * q + 1043 := by
-  have e0 : f (1024 * q + 487) = 3072 * q + 1462 := by unfold f; split_ifs <;> omega
-  have e1 : f (3072 * q + 1462) = 1536 * q + 731 := by unfold f; split_ifs <;> omega
-  have e2 : f (1536 * q + 731) = 4608 * q + 2194 := by unfold f; split_ifs <;> omega
-  have e3 : f (4608 * q + 2194) = 2304 * q + 1097 := by unfold f; split_ifs <;> omega
-  have e4 : f (2304 * q + 1097) = 6912 * q + 3292 := by unfold f; split_ifs <;> omega
-  have e5 : f (6912 * q + 3292) = 3456 * q + 1646 := by unfold f; split_ifs <;> omega
-  have e6 : f (3456 * q + 1646) = 1728 * q + 823 := by unfold f; split_ifs <;> omega
-  have e7 : f (1728 * q + 823) = 5184 * q + 2470 := by unfold f; split_ifs <;> omega
-  have e8 : f (5184 * q + 2470) = 2592 * q + 1235 := by unfold f; split_ifs <;> omega
-  have e9 : f (2592 * q + 1235) = 7776 * q + 3706 := by unfold f; split_ifs <;> omega
-  have e10 : f (7776 * q + 3706) = 3888 * q + 1853 := by unfold f; split_ifs <;> omega
-  have e11 : f (3888 * q + 1853) = 11664 * q + 5560 := by unfold f; split_ifs <;> omega
-  have e12 : f (11664 * q + 5560) = 5832 * q + 2780 := by unfold f; split_ifs <;> omega
-  have e13 : f (5832 * q + 2780) = 2916 * q + 1390 := by unfold f; split_ifs <;> omega
-  have e14 : f (2916 * q + 1390) = 1458 * q + 695 := by unfold f; split_ifs <;> omega
-  have e15 : f (1458 * q + 695) = 4374 * q + 2086 := by unfold f; split_ifs <;> omega
-  have e16 : f (4374 * q + 2086) = 2187 * q + 1043 := by unfold f; split_ifs <;> omega
-  exact step e0 (step e1 (step e2 (step e3 (step e4 (step e5 (step e6 (step e7 (step e8 (step e9 (step e10 (step e11 (step e12 (step e13 (step e14 (step e15 (step e16 (rfl)))))))))))))))))
+private def okAffine : ℕ → ℕ × ℕ → Bool
+  | 0, _ => true
+  | k + 1, (a, b) => decide (a % 2 = 0 ∧ 2 ≤ b) && okAffine k (stepAffine (a, b))
 
-end OMA.Sol_opg_H1
+private lemma iter_affine : ∀ (k a b q : ℕ), okAffine k (a, b) = true →
+    f^[k] (a * q + b) = (stepAffine^[k] (a, b)).1 * q + (stepAffine^[k] (a, b)).2 := by
+  intro k
+  induction k with
+  | zero => intro a b q _; rfl
+  | succ k ih =>
+    intro a b q hok
+    simp only [okAffine, Bool.and_eq_true, decide_eq_true_eq] at hok
+    obtain ⟨⟨ha, hb⟩, hrest⟩ := hok
+    rw [Function.iterate_succ_apply, Function.iterate_succ_apply]
+    by_cases hodd : b % 2 = 1
+    · have h1 : f (a * q + b) = (3 * a) * q + (3 * b + 1) :=
+        f_odd (Nat.dvd_of_mod_eq_zero ha) hodd hb q
+      have h2 : stepAffine (a, b) = (3 * a, 3 * b + 1) := by simp [stepAffine, hodd]
+      rw [h1, h2]
+      rw [h2] at hrest
+      exact ih (3 * a) (3 * b + 1) q hrest
+    · have hbe : b % 2 = 0 := by omega
+      have h1 : f (a * q + b) = (a / 2) * q + (b / 2) :=
+        f_even (Nat.dvd_of_mod_eq_zero ha) (Nat.dvd_of_mod_eq_zero hbe) q
+      have h2 : stepAffine (a, b) = (a / 2, b / 2) := by simp [stepAffine, hodd]
+      rw [h1, h2]
+      rw [h2] at hrest
+      exact ih (a / 2) (b / 2) q hrest
 
-open OMA.S_opg_strange_series in
 theorem OMA.solution : OMA.R_opg_strange_series_R1_H2_R1_H1_R1_H2_R1.H1 := by
-  rintro ⟨hA, hB, hC⟩ n _ _ hmem
+  rintro ⟨h327, h359, h487⟩ n _ _ hmem
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
-  have hn : n = 1024 * (n / 1024) + n % 1024 := (Nat.div_add_mod n 1024).symm
-  rcases hmem with h | h | h <;> rw [h] at hn <;> rw [hn]
-  · obtain ⟨k, hk⟩ := hA (n / 1024)
-    exact ⟨k + 18, by rw [Function.iterate_add_apply, OMA.Sol_opg_H1.traj327]; exact hk⟩
-  · obtain ⟨k, hk⟩ := hB (n / 1024)
-    exact ⟨k + 18, by rw [Function.iterate_add_apply, OMA.Sol_opg_H1.traj359]; exact hk⟩
-  · obtain ⟨k, hk⟩ := hC (n / 1024)
-    exact ⟨k + 17, by rw [Function.iterate_add_apply, OMA.Sol_opg_H1.traj487]; exact hk⟩
+  rcases hmem with hr | hr | hr
+  · have hn : n = 1024 * (n / 1024) + 327 := by omega
+    have hstep := iter_affine 18 1024 327 (n / 1024) (by decide)
+    have hval : stepAffine^[18] (1024, 327) = (6561, 2105) := by decide
+    rw [hval] at hstep
+    obtain ⟨k, hk⟩ := h327 (n / 1024)
+    refine ⟨k + 18, ?_⟩
+    rw [Function.iterate_add_apply, hn, hstep]
+    exact hk
+  · have hn : n = 1024 * (n / 1024) + 359 := by omega
+    have hstep := iter_affine 18 1024 359 (n / 1024) (by decide)
+    have hval : stepAffine^[18] (1024, 359) = (6561, 2308) := by decide
+    rw [hval] at hstep
+    obtain ⟨k, hk⟩ := h359 (n / 1024)
+    refine ⟨k + 18, ?_⟩
+    rw [Function.iterate_add_apply, hn, hstep]
+    exact hk
+  · have hn : n = 1024 * (n / 1024) + 487 := by omega
+    have hstep := iter_affine 17 1024 487 (n / 1024) (by decide)
+    have hval : stepAffine^[17] (1024, 487) = (2187, 1043) := by decide
+    rw [hval] at hstep
+    obtain ⟨k, hk⟩ := h487 (n / 1024)
+    refine ⟨k + 17, ?_⟩
+    rw [Function.iterate_add_apply, hn, hstep]
+    exact hk

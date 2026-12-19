@@ -1,574 +1,328 @@
 import OMAStatements.S_mo_255240
+import Mathlib
 
-open Set Finset
+namespace OMA.MO255240
 
-namespace OMA.S_mo_255240_Proof
+open Filter Topology OMA.S_mo_255240
 
-private def l1Mat {n : ℕ} (p : Fin n → Fin n → ℝ) : ℝ :=
-  ∑ i : Fin n, ∑ j : Fin n, |p i j|
+variable {n : ℕ}
 
-private def l1Vec {n : ℕ} (u : Fin n → ℝ) : ℝ :=
-  ∑ i : Fin n, |u i|
+/-- objective -/
+def obj (c p : Fin n → Fin n → ℝ) : ℝ := ∑ i, ∑ j, p i j * c i j
 
-private def Tmap {n : ℕ} (x : Fin n → ℝ) (p : Fin n → Fin n → ℝ) :
-    (Fin n → ℝ) × (Fin n → ℝ) × (Fin n → ℝ) :=
-  (fun i => ∑ j, p i j, fun j => ∑ i, p i j, fun i => ∑ j, p i j * x j)
+/-- bound for the objective -/
+def Cc (c : Fin n → Fin n → ℝ) : ℝ := ∑ i, ∑ j, |c i j|
 
-private def l1Out {n : ℕ} (z : (Fin n → ℝ) × (Fin n → ℝ) × (Fin n → ℝ)) : ℝ :=
-  l1Vec z.1 + l1Vec z.2.1 + l1Vec z.2.2
+lemma Cc_nonneg (c : Fin n → Fin n → ℝ) : 0 ≤ Cc c :=
+  Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => abs_nonneg _
 
-private lemma continuous_l1Mat {n : ℕ} : Continuous (l1Mat (n := n)) := by
-  unfold l1Mat
-  refine continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ => ?_
-  exact continuous_abs.comp ((continuous_apply j).comp (continuous_apply i))
+lemma abs_obj_le (c p : Fin n → Fin n → ℝ) (h0 : ∀ i j, 0 ≤ p i j) (h1 : ∀ i j, p i j ≤ 1) :
+    |obj c p| ≤ Cc c := by
+  unfold obj Cc
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+  rw [abs_mul, abs_of_nonneg (h0 i j)]
+  calc p i j * |c i j| ≤ 1 * |c i j| := mul_le_mul_of_nonneg_right (h1 i j) (abs_nonneg _)
+    _ = |c i j| := one_mul _
 
-private lemma continuous_l1Vec {n : ℕ} : Continuous (l1Vec (n := n)) := by
-  unfold l1Vec
-  exact continuous_finsetSum _ fun i _ => continuous_abs.comp (continuous_apply i)
+lemma le_one_of_mem {x α β : Fin n → ℝ} (hα : IsProb α) {p : Fin n → Fin n → ℝ}
+    (hp : p ∈ M x α β) (i j : Fin n) : p i j ≤ 1 := by
+  obtain ⟨h1, h2, h3, h4⟩ := hp
+  calc p i j ≤ ∑ j, p i j := Finset.single_le_sum (fun k _ => h3 i k) (Finset.mem_univ j)
+    _ = α i := h1 i
+    _ ≤ ∑ i, α i := Finset.single_le_sum (fun k _ => hα.1 k) (Finset.mem_univ i)
+    _ = 1 := hα.2
 
-private lemma continuous_Tmap {n : ℕ} (x : Fin n → ℝ) : Continuous (Tmap x) := by
-  unfold Tmap
-  refine Continuous.prodMk ?_ (Continuous.prodMk ?_ ?_)
-  · refine continuous_pi fun i => continuous_finsetSum _ fun j _ => ?_
-    exact (continuous_apply j).comp (continuous_apply i)
-  · refine continuous_pi fun j => continuous_finsetSum _ fun i _ => ?_
-    exact (continuous_apply j).comp (continuous_apply i)
-  · refine continuous_pi fun i => continuous_finsetSum _ fun j _ => ?_
-    exact Continuous.mul ((continuous_apply j).comp (continuous_apply i)) continuous_const
+lemma bddAbove_img (x : Fin n → ℝ) (c : Fin n → Fin n → ℝ) (α β : Fin n → ℝ) (hα : IsProb α) :
+    BddAbove ((fun p : Fin n → Fin n → ℝ => ∑ i, ∑ j, p i j * c i j) '' M x α β) := by
+  refine ⟨Cc c, ?_⟩
+  rintro _ ⟨p, hp, rfl⟩
+  exact (le_abs_self _).trans (abs_obj_le c p hp.2.2.1 (le_one_of_mem hα hp))
 
-private lemma continuous_l1Out {n : ℕ} : Continuous (l1Out (n := n)) := by
-  unfold l1Out
-  exact ((continuous_l1Vec.comp continuous_fst).add
-    (continuous_l1Vec.comp (continuous_fst.comp continuous_snd))).add
-    (continuous_l1Vec.comp (continuous_snd.comp continuous_snd))
+lemma obj_le_P {x : Fin n → ℝ} {c : Fin n → Fin n → ℝ} {α β : Fin n → ℝ} (hα : IsProb α)
+    {p : Fin n → Fin n → ℝ} (hp : p ∈ M x α β) : obj c p ≤ P x c α β :=
+  le_csSup (bddAbove_img x c α β hα) ⟨p, hp, rfl⟩
 
-private lemma l1Mat_nonneg {n : ℕ} (p : Fin n → Fin n → ℝ) : 0 ≤ l1Mat p :=
-  Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _
+lemma exists_near_P {x : Fin n → ℝ} {c : Fin n → Fin n → ℝ} {α β : Fin n → ℝ}
+    (hne : (M x α β).Nonempty) {ε : ℝ} (hε : 0 < ε) :
+    ∃ p ∈ M x α β, P x c α β - ε < obj c p := by
+  have h : P x c α β - ε <
+      sSup ((fun p : Fin n → Fin n → ℝ => ∑ i, ∑ j, p i j * c i j) '' M x α β) := by
+    unfold P
+    linarith
+  obtain ⟨_, ⟨p, hp, rfl⟩, h'⟩ := exists_lt_of_lt_csSup (hne.image _) h
+  exact ⟨p, hp, h'⟩
 
-private lemma l1Mat_eq_zero_iff {n : ℕ} (p : Fin n → Fin n → ℝ) :
-    l1Mat p = 0 ↔ p = 0 := by
+lemma abs_P_le {x : Fin n → ℝ} {c : Fin n → Fin n → ℝ} {α β : Fin n → ℝ} (hα : IsProb α)
+    (hne : (M x α β).Nonempty) : |P x c α β| ≤ Cc c := by
+  rw [abs_le]
   constructor
-  · intro h
-    funext i j
-    have hi : ∑ j' : Fin n, |p i j'| = 0 := by
-      have h0 := (Finset.sum_eq_zero_iff_of_nonneg (fun k _ =>
-        Finset.sum_nonneg fun l _ => abs_nonneg (p k l))).mp h i (Finset.mem_univ i)
-      exact h0
-    have hj := (Finset.sum_eq_zero_iff_of_nonneg (fun l _ => abs_nonneg (p i l))).mp
-      hi j (Finset.mem_univ j)
-    exact abs_eq_zero.mp hj
-  · rintro rfl
-    simp [l1Mat]
+  · obtain ⟨p, hp⟩ := hne
+    have h1 := obj_le_P (c := c) hα hp
+    have h2 := abs_obj_le c p hp.2.2.1 (le_one_of_mem hα hp)
+    have h3 := neg_abs_le (obj c p)
+    linarith
+  · apply csSup_le (hne.image _)
+    rintro _ ⟨p, hp, rfl⟩
+    exact (le_abs_self _).trans (abs_obj_le c p hp.2.2.1 (le_one_of_mem hα hp))
 
-private lemma l1Out_eq_zero_iff {n : ℕ} (z : (Fin n → ℝ) × (Fin n → ℝ) × (Fin n → ℝ)) :
-    l1Out z = 0 ↔ z = 0 := by
-  rcases z with ⟨a, b, m⟩
-  have ha : 0 ≤ l1Vec a := Finset.sum_nonneg fun _ _ => abs_nonneg _
-  have hb : 0 ≤ l1Vec b := Finset.sum_nonneg fun _ _ => abs_nonneg _
-  have hm : 0 ≤ l1Vec m := Finset.sum_nonneg fun _ _ => abs_nonneg _
-  constructor
-  · intro h
-    have ha0 : l1Vec a = 0 := by unfold l1Out at h; linarith
-    have hb0 : l1Vec b = 0 := by unfold l1Out at h; linarith
-    have hm0 : l1Vec m = 0 := by unfold l1Out at h; linarith
-    have hfa : a = 0 := by
-      funext i
-      exact abs_eq_zero.mp ((Finset.sum_eq_zero_iff_of_nonneg
-        (fun k _ => abs_nonneg (a k))).mp ha0 i (Finset.mem_univ i))
-    have hfb : b = 0 := by
-      funext i
-      exact abs_eq_zero.mp ((Finset.sum_eq_zero_iff_of_nonneg
-        (fun k _ => abs_nonneg (b k))).mp hb0 i (Finset.mem_univ i))
-    have hfm : m = 0 := by
-      funext i
-      exact abs_eq_zero.mp ((Finset.sum_eq_zero_iff_of_nonneg
-        (fun k _ => abs_nonneg (m k))).mp hm0 i (Finset.mem_univ i))
-    simp [hfa, hfb, hfm]
-  · intro h
-    rw [h]
-    simp [l1Out, l1Vec]
+lemma lin0 (a b d : Fin n → ℝ) (r : ℝ) :
+    ∑ j, (a j + r * (b j - d j)) = ∑ j, a j + r * (∑ j, b j - ∑ j, d j) := by
+  rw [← Finset.sum_sub_distrib, Finset.mul_sum, ← Finset.sum_add_distrib]
 
-private lemma Tmap_smul {n : ℕ} (x : Fin n → ℝ) (t : ℝ) (p : Fin n → Fin n → ℝ) :
-    Tmap x (t • p) = t • Tmap x p := by
-  unfold Tmap
-  ext i
-  · simp [← Finset.mul_sum]
-  · simp [← Finset.mul_sum]
-  · simp [mul_assoc, ← Finset.mul_sum]
+lemma lin1 (a b d w : Fin n → ℝ) (r : ℝ) :
+    ∑ j, (a j + r * (b j - d j)) * w j =
+      ∑ j, a j * w j + r * (∑ j, b j * w j - ∑ j, d j * w j) := by
+  rw [← Finset.sum_sub_distrib, Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun j _ => by ring
 
-private lemma Tmap_add {n : ℕ} (x : Fin n → ℝ) (p q : Fin n → Fin n → ℝ) :
-    Tmap x (p + q) = Tmap x p + Tmap x q := by
-  unfold Tmap
-  ext i
-  · simp [Finset.sum_add_distrib]
-  · simp [Finset.sum_add_distrib]
-  · simp [add_mul, Finset.sum_add_distrib]
+lemma obj_lin (c a b d : Fin n → Fin n → ℝ) (r : ℝ) :
+    obj c (fun i j => a i j + r * (b i j - d i j)) = obj c a + r * (obj c b - obj c d) := by
+  unfold obj
+  rw [← lin0 (fun i => ∑ j, a i j * c i j) (fun i => ∑ j, b i j * c i j)
+    (fun i => ∑ j, d i j * c i j) r]
+  exact Finset.sum_congr rfl fun i _ => lin1 (a i) (b i) (d i) (c i) r
 
-private lemma Tmap_sub {n : ℕ} (x : Fin n → ℝ) (p q : Fin n → Fin n → ℝ) :
-    Tmap x (p - q) = Tmap x p - Tmap x q := by
-  unfold Tmap
-  ext i
-  · simp [Finset.sum_sub_distrib]
-  · simp [Finset.sum_sub_distrib]
-  · simp [sub_mul, Finset.sum_sub_distrib]
+lemma cont_coord (i j : Fin n) : Continuous fun p : Fin n → Fin n → ℝ => p i j :=
+  (continuous_apply j).comp (continuous_apply i)
 
-private lemma l1Mat_smul {n : ℕ} {t : ℝ} (ht : 0 ≤ t) (p : Fin n → Fin n → ℝ) :
-    l1Mat (t • p) = t * l1Mat p := by
-  unfold l1Mat
-  simp [abs_mul, abs_of_nonneg ht, ← Finset.mul_sum]
+lemma cont_obj (c : Fin n → Fin n → ℝ) : Continuous (obj c) := by
+  unfold obj
+  exact continuous_finset_sum _ fun i _ => continuous_finset_sum _ fun j _ =>
+    (cont_coord i j).mul continuous_const
 
-private lemma l1Out_smul {n : ℕ} {t : ℝ} (ht : 0 ≤ t)
-    (z : (Fin n → ℝ) × (Fin n → ℝ) × (Fin n → ℝ)) :
-    l1Out (t • z) = t * l1Out z := by
-  rcases z with ⟨a, b, m⟩
-  unfold l1Out l1Vec
-  simp [abs_mul, abs_of_nonneg ht, ← Finset.mul_sum, mul_add]
+/-- closed conditions: nonnegativity and the homogeneous martingale constraint -/
+def T (x : Fin n → ℝ) : Set (Fin n → Fin n → ℝ) :=
+  {p | (∀ i j, 0 ≤ p i j) ∧ ∀ i, ∑ j, p i j * x j = (∑ j, p i j) * x i}
 
-private lemma isCompact_M {n : ℕ} (x α β : Fin n → ℝ) (_hα : OMA.S_mo_255240.IsProb α) :
-    IsCompact (OMA.S_mo_255240.M x α β) := by
-  have hsub : OMA.S_mo_255240.M x α β ⊆
-      Set.pi Set.univ fun i => Set.pi Set.univ fun _ => Set.Icc (0 : ℝ) (α i) := by
-    intro p hp i _ j _
-    refine ⟨hp.2.2.1 i j, ?_⟩
-    rw [← hp.1 i]
-    exact Finset.single_le_sum (fun k _ => hp.2.2.1 i k) (Finset.mem_univ j)
-  have hbox : IsCompact (Set.pi Set.univ fun i : Fin n =>
-      Set.pi Set.univ fun _ : Fin n => Set.Icc (0 : ℝ) (α i)) :=
-    isCompact_univ_pi fun _ => isCompact_univ_pi fun _ => isCompact_Icc
-  have hclosed : IsClosed (OMA.S_mo_255240.M x α β) := by
-    have heq : OMA.S_mo_255240.M x α β =
-        (⋂ i : Fin n, {p | ∑ j, p i j = α i}) ∩
-        (⋂ j : Fin n, {p | ∑ i, p i j = β j}) ∩
-        (⋂ i : Fin n, ⋂ j : Fin n, {p | 0 ≤ p i j}) ∩
-        (⋂ i : Fin n, {p | ∑ j, p i j * x j = α i * x i}) := by
-      ext p
-      simp [OMA.S_mo_255240.M, and_assoc]
-    rw [heq]
-    refine (((isClosed_iInter fun i => isClosed_eq
-      (continuous_finsetSum _ fun j _ => (continuous_apply j).comp (continuous_apply i))
-      continuous_const).inter
-      (isClosed_iInter fun j => isClosed_eq
-        (continuous_finsetSum _ fun i _ => (continuous_apply j).comp (continuous_apply i))
-        continuous_const)).inter
-      (isClosed_iInter fun i => isClosed_iInter fun j => isClosed_le continuous_const
-        ((continuous_apply j).comp (continuous_apply i)))).inter
-      (isClosed_iInter fun i => isClosed_eq
-        (continuous_finsetSum _ fun j _ =>
-          Continuous.mul ((continuous_apply j).comp (continuous_apply i)) continuous_const)
-        continuous_const)
-  exact hbox.of_isClosed_subset hclosed hsub
+lemma isClosed_T (x : Fin n → ℝ) : IsClosed (T x) := by
+  have h1 : IsClosed {p : Fin n → Fin n → ℝ | ∀ i j, 0 ≤ p i j} := by
+    simp only [Set.setOf_forall]
+    exact isClosed_iInter fun i => isClosed_iInter fun j =>
+      isClosed_le continuous_const (cont_coord i j)
+  have h2 : IsClosed {p : Fin n → Fin n → ℝ | ∀ i, ∑ j, p i j * x j = (∑ j, p i j) * x i} := by
+    simp only [Set.setOf_forall]
+    refine isClosed_iInter fun i => isClosed_eq ?_ ?_
+    · exact continuous_finset_sum _ fun j _ => (cont_coord i j).mul continuous_const
+    · exact (continuous_finset_sum _ fun j _ => cont_coord i j).mul continuous_const
+  exact h1.inter h2
 
-private def cone {n : ℕ} (σ : Fin n → Fin n → Fin 3) : Set (Fin n → Fin n → ℝ) :=
-  {v | ∀ i j,
-    (σ i j = 0 → v i j = 0) ∧
-    (σ i j = 1 → 0 ≤ v i j) ∧
-    (σ i j = 2 → v i j ≤ 0)}
+lemma mem_T_of_mem {x α β : Fin n → ℝ} {p : Fin n → Fin n → ℝ} (hp : p ∈ M x α β) : p ∈ T x := by
+  refine ⟨hp.2.2.1, fun i => ?_⟩
+  rw [hp.2.2.2 i, hp.1 i]
 
-private def unitCone {n : ℕ} (σ : Fin n → Fin n → Fin 3) : Set (Fin n → Fin n → ℝ) :=
-  cone σ ∩ {v | l1Mat v = 1}
+/-- one-sided uniform continuity of the value -/
+lemma UC (x : Fin n → ℝ) (c : Fin n → Fin n → ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ α β α' β' : Fin n → ℝ, IsProb α → IsProb α' →
+      (M x α β).Nonempty → (M x α' β').Nonempty →
+      ‖((α - α', β - β') : (Fin n → ℝ) × (Fin n → ℝ))‖ < δ →
+      P x c α β - P x c α' β' ≤ ε := by
+  by_contra hcon
+  push_neg at hcon
+  have hk : ∀ k : ℕ, (0 : ℝ) < 1 / ((k : ℝ) + 1) := fun k => by positivity
+  choose α β α' β' hα hα' hne hne' hlt hgt using fun k : ℕ => hcon (1 / ((k : ℝ) + 1)) (hk k)
+  choose p hp hpobj using fun k : ℕ =>
+    exists_near_P (c := c) (hne k) (show (0 : ℝ) < ε / 4 by positivity)
+  choose q hq using hne'
+  set S : Set (Fin n → Fin n → ℝ) :=
+    Set.pi Set.univ fun _ => Set.pi Set.univ fun _ => Set.Icc (0 : ℝ) 1 with hS
+  have hScomp : IsCompact S := isCompact_univ_pi fun _ => isCompact_univ_pi fun _ => isCompact_Icc
+  have hpS : ∀ k, p k ∈ S := fun k i _ j _ =>
+    ⟨(hp k).2.2.1 i j, le_one_of_mem (hα k) (hp k) i j⟩
+  have hqS : ∀ k, q k ∈ S := fun k i _ j _ =>
+    ⟨(hq k).2.2.1 i j, le_one_of_mem (hα' k) (hq k) i j⟩
+  obtain ⟨⟨ps, qs⟩, hmem, φ, hφ, hlim⟩ :=
+    (hScomp.prod hScomp).tendsto_subseq (x := fun k => (p k, q k)) (fun k => ⟨hpS k, hqS k⟩)
+  have hlp : Tendsto (fun k => p (φ k)) atTop (𝓝 ps) :=
+    (continuous_fst.tendsto (ps, qs)).comp hlim
+  have hlq : Tendsto (fun k => q (φ k)) atTop (𝓝 qs) :=
+    (continuous_snd.tendsto (ps, qs)).comp hlim
+  have hpc : ∀ i j, Tendsto (fun k => p (φ k) i j) atTop (𝓝 (ps i j)) := fun i j =>
+    ((cont_coord i j).tendsto ps).comp hlp
+  have hqc : ∀ i j, Tendsto (fun k => q (φ k) i j) atTop (𝓝 (qs i j)) := fun i j =>
+    ((cont_coord i j).tendsto qs).comp hlq
+  have hz : Tendsto (fun k : ℕ => 1 / ((φ k : ℝ) + 1)) atTop (𝓝 0) :=
+    tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ.tendsto_atTop
+  have hrow : ∀ i, ∑ j, ps i j = ∑ j, qs i j := by
+    intro i
+    have h1 : Tendsto (fun k => ∑ j, p (φ k) i j - ∑ j, q (φ k) i j) atTop
+        (𝓝 (∑ j, ps i j - ∑ j, qs i j)) :=
+      (tendsto_finset_sum _ fun j _ => hpc i j).sub (tendsto_finset_sum _ fun j _ => hqc i j)
+    have h2 : Tendsto (fun k => ∑ j, p (φ k) i j - ∑ j, q (φ k) i j) atTop (𝓝 0) := by
+      refine squeeze_zero_norm (fun k => ?_) hz
+      rw [(hp (φ k)).1 i, (hq (φ k)).1 i]
+      have e1 : ‖α (φ k) i - α' (φ k) i‖ ≤ ‖α (φ k) - α' (φ k)‖ :=
+        norm_le_pi_norm (α (φ k) - α' (φ k)) i
+      have e2 : ‖α (φ k) - α' (φ k)‖ ≤
+          ‖((α (φ k) - α' (φ k), β (φ k) - β' (φ k)) : (Fin n → ℝ) × (Fin n → ℝ))‖ :=
+        norm_fst_le ((α (φ k) - α' (φ k), β (φ k) - β' (φ k)) : (Fin n → ℝ) × (Fin n → ℝ))
+      exact (e1.trans e2).trans (hlt (φ k)).le
+    exact sub_eq_zero.mp (tendsto_nhds_unique h1 h2)
+  have hcol : ∀ j, ∑ i, ps i j = ∑ i, qs i j := by
+    intro j
+    have h1 : Tendsto (fun k => ∑ i, p (φ k) i j - ∑ i, q (φ k) i j) atTop
+        (𝓝 (∑ i, ps i j - ∑ i, qs i j)) :=
+      (tendsto_finset_sum _ fun i _ => hpc i j).sub (tendsto_finset_sum _ fun i _ => hqc i j)
+    have h2 : Tendsto (fun k => ∑ i, p (φ k) i j - ∑ i, q (φ k) i j) atTop (𝓝 0) := by
+      refine squeeze_zero_norm (fun k => ?_) hz
+      rw [(hp (φ k)).2.1 j, (hq (φ k)).2.1 j]
+      have e1 : ‖β (φ k) j - β' (φ k) j‖ ≤ ‖β (φ k) - β' (φ k)‖ :=
+        norm_le_pi_norm (β (φ k) - β' (φ k)) j
+      have e2 : ‖β (φ k) - β' (φ k)‖ ≤
+          ‖((α (φ k) - α' (φ k), β (φ k) - β' (φ k)) : (Fin n → ℝ) × (Fin n → ℝ))‖ :=
+        norm_snd_le ((α (φ k) - α' (φ k), β (φ k) - β' (φ k)) : (Fin n → ℝ) × (Fin n → ℝ))
+      exact (e1.trans e2).trans (hlt (φ k)).le
+    exact sub_eq_zero.mp (tendsto_nhds_unique h1 h2)
+  have hpsT : ps ∈ T x :=
+    (isClosed_T x).mem_of_tendsto hlp (Eventually.of_forall fun k => mem_T_of_mem (hp (φ k)))
+  have hqsT : qs ∈ T x :=
+    (isClosed_T x).mem_of_tendsto hlq (Eventually.of_forall fun k => mem_T_of_mem (hq (φ k)))
+  have hps01 : ∀ i j, ps i j ∈ Set.Icc (0 : ℝ) 1 := fun i j =>
+    hmem.1 i (Set.mem_univ i) j (Set.mem_univ j)
+  have hqs01 : ∀ i j, qs i j ∈ Set.Icc (0 : ℝ) 1 := fun i j =>
+    hmem.2 i (Set.mem_univ i) j (Set.mem_univ j)
+  have hC := Cc_nonneg c
+  have hops : |obj c ps| ≤ Cc c := abs_obj_le c ps (fun i j => (hps01 i j).1) (fun i j => (hps01 i j).2)
+  have hoqs : |obj c qs| ≤ Cc c := abs_obj_le c qs (fun i j => (hqs01 i j).1) (fun i j => (hqs01 i j).2)
+  set η : ℝ := min 1 (ε / (8 * (Cc c + 1))) with hη
+  have hη0 : 0 < η := lt_min one_pos (by positivity)
+  have hη1 : η ≤ 1 := min_le_left _ _
+  have hηC : 2 * Cc c * η ≤ ε / 4 := by
+    have h1 : η ≤ ε / (8 * (Cc c + 1)) := min_le_right _ _
+    have h2 : 2 * Cc c * η ≤ 2 * Cc c * (ε / (8 * (Cc c + 1))) :=
+      mul_le_mul_of_nonneg_left h1 (by positivity)
+    have h3 : 2 * Cc c * (ε / (8 * (Cc c + 1))) ≤ ε / 4 := by
+      rw [← mul_div_assoc, div_le_iff₀ (by positivity)]
+      nlinarith
+    linarith
+  have E1 : ∀ᶠ k in atTop, ∀ i j, (1 - η) * qs i j ≤ q (φ k) i j := by
+    refine eventually_all.mpr fun i => eventually_all.mpr fun j => ?_
+    by_cases h0 : qs i j = 0
+    · refine Eventually.of_forall fun k => ?_
+      rw [h0, mul_zero]
+      exact (hq (φ k)).2.2.1 i j
+    · have hpos : 0 < qs i j := lt_of_le_of_ne (hqs01 i j).1 (Ne.symm h0)
+      have hlt' : (1 - η) * qs i j < qs i j := by nlinarith
+      exact ((hqc i j).eventually_const_lt hlt').mono fun k hk => hk.le
+  have E2 : ∀ᶠ k in atTop, obj c qs - ε / 8 < obj c (q (φ k)) :=
+    (((cont_obj c).tendsto qs).comp hlq).eventually_const_lt (by linarith)
+  have E3 : ∀ᶠ k in atTop, obj c (p (φ k)) < obj c ps + ε / 8 :=
+    (((cont_obj c).tendsto ps).comp hlp).eventually_lt_const (by linarith)
+  obtain ⟨k, h1, h2, h3⟩ := (E1.and (E2.and E3)).exists
+  set t : Fin n → Fin n → ℝ := fun i j => q (φ k) i j + (1 - η) * (ps i j - qs i j) with ht
+  have htM : t ∈ M x (α' (φ k)) (β' (φ k)) := by
+    refine ⟨fun i => ?_, fun j => ?_, fun i j => ?_, fun i => ?_⟩
+    · rw [ht]
+      simp only
+      rw [lin0 (q (φ k) i) (ps i) (qs i) (1 - η), hrow i, sub_self, mul_zero, add_zero]
+      exact (hq (φ k)).1 i
+    · rw [ht]
+      simp only
+      rw [lin0 (fun i => q (φ k) i j) (fun i => ps i j) (fun i => qs i j) (1 - η), hcol j,
+        sub_self, mul_zero, add_zero]
+      exact (hq (φ k)).2.1 j
+    · rw [ht]
+      simp only
+      have a1 := h1 i j
+      have a2 : 0 ≤ (1 - η) * ps i j := mul_nonneg (by linarith) (hps01 i j).1
+      nlinarith
+    · rw [ht]
+      simp only
+      rw [lin1 (q (φ k) i) (ps i) (qs i) x (1 - η), hpsT.2 i, hqsT.2 i, hrow i, sub_self,
+        mul_zero, add_zero]
+      exact (hq (φ k)).2.2.2 i
+  have hPt : obj c t ≤ P x c (α' (φ k)) (β' (φ k)) := obj_le_P (hα' (φ k)) htM
+  have hobjt : obj c t = obj c (q (φ k)) + (1 - η) * (obj c ps - obj c qs) :=
+    obj_lin c (q (φ k)) ps qs (1 - η)
+  have hgt' := hgt (φ k)
+  have hpo := hpobj (φ k)
+  have hdiff : obj c ps - obj c qs ≤ 2 * Cc c := by
+    have a1 := le_abs_self (obj c ps)
+    have a2 := neg_abs_le (obj c qs)
+    linarith
+  have hmul : η * (obj c ps - obj c qs) ≤ η * (2 * Cc c) := mul_le_mul_of_nonneg_left hdiff hη0.le
+  nlinarith
 
-private lemma isCompact_unitCone {n : ℕ} (σ : Fin n → Fin n → Fin 3) :
-    IsCompact (unitCone σ) := by
-  have hbox : IsCompact (Set.pi Set.univ fun _ : Fin n =>
-      Set.pi Set.univ fun _ : Fin n => Set.Icc (-1 : ℝ) 1) :=
-    isCompact_univ_pi fun _ => isCompact_univ_pi fun _ => isCompact_Icc
-  have hsub : unitCone σ ⊆ Set.pi Set.univ fun _ : Fin n =>
-      Set.pi Set.univ fun _ : Fin n => Set.Icc (-1 : ℝ) 1 := by
-    intro v hv i _ j _
-    have hle : |v i j| ≤ 1 := by
-      rw [← hv.2]
-      calc |v i j| ≤ ∑ j' : Fin n, |v i j'| :=
-            Finset.single_le_sum (fun l _ => abs_nonneg (v i l)) (Finset.mem_univ j)
-        _ ≤ ∑ i' : Fin n, ∑ j' : Fin n, |v i' j'| :=
-            Finset.single_le_sum (fun k _ => Finset.sum_nonneg fun l _ => abs_nonneg (v k l))
-              (Finset.mem_univ i)
-    exact abs_le.mp hle
-  have hclosed_cone : IsClosed (cone σ) := by
-    have heq : cone σ = ⋂ i : Fin n, ⋂ j : Fin n,
-        {v : Fin n → Fin n → ℝ |
-          (σ i j = 0 → v i j = 0) ∧
-          (σ i j = 1 → 0 ≤ v i j) ∧
-          (σ i j = 2 → v i j ≤ 0)} := by
-      ext v
-      simp [cone]
-    rw [heq]
-    refine isClosed_iInter fun i => isClosed_iInter fun j => ?_
-    have hc : Continuous (fun v : Fin n → Fin n → ℝ => v i j) :=
-      (continuous_apply j).comp (continuous_apply i)
-    have h1 : IsClosed {v : Fin n → Fin n → ℝ | σ i j = 0 → v i j = 0} := by
-      by_cases h : σ i j = 0
-      · simp [h]
-        exact isClosed_eq hc continuous_const
-      · simp [h]
-    have h2 : IsClosed {v : Fin n → Fin n → ℝ | σ i j = 1 → 0 ≤ v i j} := by
-      by_cases h : σ i j = 1
-      · simp [h]
-        exact isClosed_le continuous_const hc
-      · simp [h]
-    have h3 : IsClosed {v : Fin n → Fin n → ℝ | σ i j = 2 → v i j ≤ 0} := by
-      by_cases h : σ i j = 2
-      · simp [h]
-        exact isClosed_le hc continuous_const
-      · simp [h]
-    exact h1.inter (h2.inter h3)
-  have hclosed_u : IsClosed (unitCone σ) :=
-    hclosed_cone.inter (isClosed_eq continuous_l1Mat continuous_const)
-  exact hbox.of_isClosed_subset hclosed_u hsub
-
-private lemma exists_hoffman_const {n : ℕ} (x : Fin n → ℝ) :
-    ∃ H : ℝ, 0 ≤ H ∧ ∀ (σ : Fin n → Fin n → Fin 3),
-      (∀ w ∈ cone σ, Tmap x w = 0 → w = 0) →
-      ∀ d ∈ cone σ, l1Mat d ≤ H * l1Out (Tmap x d) := by
-  classical
-  have hper : ∀ σ : Fin n → Fin n → Fin 3,
-      ∃ Hσ : ℝ, 0 ≤ Hσ ∧
-        ((∀ w ∈ cone σ, Tmap x w = 0 → w = 0) →
-          ∀ d ∈ cone σ, l1Mat d ≤ Hσ * l1Out (Tmap x d)) := by
-    intro σ
-    by_cases hker : ∀ w ∈ cone σ, Tmap x w = 0 → w = 0
-    · by_cases hne : (unitCone σ).Nonempty
-      · obtain ⟨v0, hv0_mem, hv0_min⟩ :=
-          (isCompact_unitCone σ).exists_isMinOn hne (continuous_l1Out.comp (continuous_Tmap x)).continuousOn
-        set m : ℝ := l1Out (Tmap x v0)
-        have hm_pos : 0 < m := by
-          have hm_nn : 0 ≤ m := by
-            unfold m l1Out l1Vec
-            exact add_nonneg (add_nonneg (Finset.sum_nonneg fun _ _ => abs_nonneg _)
-              (Finset.sum_nonneg fun _ _ => abs_nonneg _))
-              (Finset.sum_nonneg fun _ _ => abs_nonneg _)
-          rcases lt_or_eq_of_le hm_nn with hpos | heq
-          · exact hpos
-          · exfalso
-            have hT0 : Tmap x v0 = 0 := (l1Out_eq_zero_iff _).mp heq.symm
-            have hv0_0 : v0 = 0 := hker v0 hv0_mem.1 hT0
-            have h1 : l1Mat v0 = 1 := hv0_mem.2
-            rw [hv0_0] at h1
-            simp [l1Mat] at h1
-        refine ⟨m⁻¹, inv_nonneg.mpr (le_of_lt hm_pos), fun _ d hd => ?_⟩
-        by_cases hd0 : l1Mat d = 0
-        · rw [hd0]
-          exact mul_nonneg (inv_nonneg.mpr (le_of_lt hm_pos)) (by
-            unfold l1Out l1Vec
-            exact add_nonneg (add_nonneg (Finset.sum_nonneg fun _ _ => abs_nonneg _)
-              (Finset.sum_nonneg fun _ _ => abs_nonneg _))
-              (Finset.sum_nonneg fun _ _ => abs_nonneg _))
-        · have hd_pos : 0 < l1Mat d := lt_of_le_of_ne (l1Mat_nonneg d) (Ne.symm hd0)
-          let u : Fin n → Fin n → ℝ := (l1Mat d)⁻¹ • d
-          have hu_cone : u ∈ cone σ := by
-            intro i j
-            have hinv_nn : 0 ≤ (l1Mat d)⁻¹ := inv_nonneg.mpr (le_of_lt hd_pos)
-            refine ⟨fun h0 => ?_, fun h1 => ?_, fun h2 => ?_⟩
-            · simp [u, (hd i j).1 h0]
-            · exact mul_nonneg hinv_nn ((hd i j).2.1 h1)
-            · exact mul_nonpos_of_nonneg_of_nonpos hinv_nn ((hd i j).2.2 h2)
-          have hu_l1 : l1Mat u = 1 := by
-            rw [l1Mat_smul (inv_nonneg.mpr (le_of_lt hd_pos)), inv_mul_cancel₀ (ne_of_gt hd_pos)]
-          have hm_le : m ≤ l1Out (Tmap x u) := hv0_min ⟨hu_cone, hu_l1⟩
-          rw [Tmap_smul, l1Out_smul (inv_nonneg.mpr (le_of_lt hd_pos))] at hm_le
-          have h1 : m * l1Mat d ≤ l1Out (Tmap x d) := by
-            have := mul_le_mul_of_nonneg_right hm_le (le_of_lt hd_pos)
-            rwa [mul_comm ((l1Mat d)⁻¹), mul_assoc, inv_mul_cancel₀ (ne_of_gt hd_pos), mul_one] at this
-          have h2 := mul_le_mul_of_nonneg_left h1 (inv_nonneg.mpr (le_of_lt hm_pos))
-          rwa [← mul_assoc, inv_mul_cancel₀ (ne_of_gt hm_pos), one_mul] at h2
-      · refine ⟨0, le_rfl, fun _ d hd => ?_⟩
-        by_cases hd0 : l1Mat d = 0
-        · rw [hd0, zero_mul]
-        · exfalso
-          have hd_pos : 0 < l1Mat d := lt_of_le_of_ne (l1Mat_nonneg d) (Ne.symm hd0)
-          let u : Fin n → Fin n → ℝ := (l1Mat d)⁻¹ • d
-          have hu_cone : u ∈ cone σ := by
-            intro i j
-            have hinv_nn : 0 ≤ (l1Mat d)⁻¹ := inv_nonneg.mpr (le_of_lt hd_pos)
-            refine ⟨fun h0 => ?_, fun h1 => ?_, fun h2 => ?_⟩
-            · simp [u, (hd i j).1 h0]
-            · exact mul_nonneg hinv_nn ((hd i j).2.1 h1)
-            · exact mul_nonpos_of_nonneg_of_nonpos hinv_nn ((hd i j).2.2 h2)
-          have hu_l1 : l1Mat u = 1 := by
-            rw [l1Mat_smul (inv_nonneg.mpr (le_of_lt hd_pos)), inv_mul_cancel₀ (ne_of_gt hd_pos)]
-          exact hne ⟨u, hu_cone, hu_l1⟩
-    · exact ⟨0, le_rfl, fun h => absurd h hker⟩
-  choose Hσ hHσ_nn hHσ using hper
-  let H : ℝ := ∑ σ : Fin n → Fin n → Fin 3, Hσ σ
-  refine ⟨H, Finset.sum_nonneg fun σ _ => hHσ_nn σ, fun σ hker d hd => ?_⟩
-  have hle : Hσ σ ≤ H :=
-    Finset.single_le_sum (fun τ _ => hHσ_nn τ) (Finset.mem_univ σ)
-  have hout_nn : 0 ≤ l1Out (Tmap x d) := by
-    unfold l1Out l1Vec
-    exact add_nonneg (add_nonneg (Finset.sum_nonneg fun _ _ => abs_nonneg _)
-      (Finset.sum_nonneg fun _ _ => abs_nonneg _))
-      (Finset.sum_nonneg fun _ _ => abs_nonneg _)
-  exact le_trans (hHσ σ hker d hd) (mul_le_mul_of_nonneg_right hle hout_nn)
-
-private lemma hoffman_projection {n : ℕ} (x : Fin n → ℝ) {H : ℝ}
-    (hH : ∀ (σ : Fin n → Fin n → Fin 3),
-      (∀ w ∈ cone σ, Tmap x w = 0 → w = 0) →
-      ∀ d ∈ cone σ, l1Mat d ≤ H * l1Out (Tmap x d))
-    {α β α' β' : Fin n → ℝ}
-    (hα' : OMA.S_mo_255240.IsProb α')
-    (hne' : (OMA.S_mo_255240.M x α' β').Nonempty)
-    {p : Fin n → Fin n → ℝ} (hp : p ∈ OMA.S_mo_255240.M x α β) :
-    ∃ q' ∈ OMA.S_mo_255240.M x α' β',
-      l1Mat (p - q') ≤ H * l1Out (Tmap x p - Tmap x q') := by
-  classical
-  have hcont : Continuous (fun q : Fin n → Fin n → ℝ => l1Mat (p - q)) :=
-    continuous_l1Mat.comp (continuous_const.sub continuous_id)
-  obtain ⟨q', hq'_mem, hq'_min⟩ :=
-    (isCompact_M x α' β' hα').exists_isMinOn hne' hcont.continuousOn
-  refine ⟨q', hq'_mem, ?_⟩
-  set d : Fin n → Fin n → ℝ := p - q'
-  let σ : Fin n → Fin n → Fin 3 := fun i j =>
-    if d i j = 0 then 0 else if 0 < d i j then 1 else 2
-  have hd_cone : d ∈ cone σ := by
-    intro i j
-    refine ⟨fun h0 => ?_, fun h1 => ?_, fun h2 => ?_⟩
-    · by_contra hne
-      by_cases hpos : 0 < d i j
-      · simp [σ, hne, hpos] at h0
-      · simp [σ, hne, hpos] at h0
-    · by_cases hzero : d i j = 0
-      · simp [σ, hzero] at h1
-      · by_cases hpos : 0 < d i j
-        · exact le_of_lt hpos
-        · simp [σ, hzero, hpos] at h1
-    · by_cases hzero : d i j = 0
-      · simp [σ, hzero] at h2
-      · by_cases hpos : 0 < d i j
-        · simp [σ, hzero, hpos] at h2
-        · exact not_lt.mp hpos
-  have hker : ∀ w ∈ cone σ, Tmap x w = 0 → w = 0 := by
-    intro w hw hTw
-    by_contra hw_ne
-    have hw_l1_pos : 0 < l1Mat w :=
-      lt_of_le_of_ne (l1Mat_nonneg w) (Ne.symm (fun h => hw_ne ((l1Mat_eq_zero_iff w).mp h)))
-    let S : Finset (Fin n × Fin n) := Finset.univ.filter (fun ij => d ij.1 ij.2 ≠ 0)
-    have hS_ne : S.Nonempty := by
-      by_contra hS_empty
-      rw [Finset.not_nonempty_iff_eq_empty] at hS_empty
-      have hw0 : w = 0 := by
-        funext i j
-        have hd0 : d i j = 0 := by
-          by_contra hne
-          have hmem : (i, j) ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩
-          rw [hS_empty] at hmem
-          exact Finset.notMem_empty _ hmem
-        exact (hw i j).1 (by simp [σ, hd0])
-      exact hw_ne hw0
-    let ratios : Finset ℝ := S.image (fun ij => |d ij.1 ij.2| / (|w ij.1 ij.2| + 1))
-    have hrat_ne : ratios.Nonempty := hS_ne.image _
-    set t : ℝ := ratios.min' hrat_ne
-    have ht_pos : 0 < t := by
-      have ht_mem : t ∈ ratios := Finset.min'_mem ratios hrat_ne
-      rcases Finset.mem_image.mp ht_mem with ⟨ij, hij, hval⟩
-      have hd_ne : d ij.1 ij.2 ≠ 0 := (Finset.mem_filter.mp hij).2
-      rw [← hval]
-      exact div_pos (abs_pos.mpr hd_ne) (by linarith [abs_nonneg (w ij.1 ij.2)])
-    have ht_le : ∀ i j, d i j ≠ 0 → t * |w i j| ≤ |d i j| := by
-      intro i j hd_ne
-      have hmem : |d i j| / (|w i j| + 1) ∈ ratios :=
-        Finset.mem_image.mpr ⟨(i, j), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hd_ne⟩, rfl⟩
-      have h1 : t ≤ |d i j| / (|w i j| + 1) := Finset.min'_le ratios _ hmem
-      have hden : 0 < |w i j| + 1 := by linarith [abs_nonneg (w i j)]
-      have h2 : t * (|w i j| + 1) ≤ |d i j| := (le_div_iff₀ hden).mp h1
+theorem sol (x : Fin n → ℝ) (c : Fin n → Fin n → ℝ) :
+    ∃ f : (Fin n → ℝ) × (Fin n → ℝ) → ℝ, Continuous f ∧ (∀ z, 0 ≤ f z) ∧ f (0, 0) = 0 ∧
+      ∀ α β α' β' : Fin n → ℝ, IsProb α → IsProb β → IsProb α' → IsProb β' →
+        (M x α β).Nonempty → (M x α' β').Nonempty →
+        |P x c α β - P x c α' β'| ≤ f (α - α', β - β') := by
+  set B : ℝ := 2 * Cc c + 1 with hB
+  have hC := Cc_nonneg c
+  have hBpos : 0 < B := by positivity
+  have hpow : ∀ k : ℕ, 0 < B * (1 / 2 : ℝ) ^ k := fun k => by positivity
+  choose δ hδpos hδ using fun k : ℕ => UC x c (hpow k)
+  have hsum : Summable fun k : ℕ => 2 * B * (1 / 2 : ℝ) ^ k :=
+    summable_geometric_two.mul_left (2 * B)
+  have hterm_nonneg : ∀ (z : (Fin n → ℝ) × (Fin n → ℝ)) (k : ℕ),
+      0 ≤ 2 * B * (1 / 2 : ℝ) ^ k * min 1 (‖z‖ / δ k) := fun z k => by
+    have : 0 ≤ min 1 (‖z‖ / δ k) := le_min zero_le_one (div_nonneg (norm_nonneg _) (hδpos k).le)
+    positivity
+  have hterm_le : ∀ (z : (Fin n → ℝ) × (Fin n → ℝ)) (k : ℕ),
+      2 * B * (1 / 2 : ℝ) ^ k * min 1 (‖z‖ / δ k) ≤ 2 * B * (1 / 2 : ℝ) ^ k := fun z k => by
+    have h1 : min 1 (‖z‖ / δ k) ≤ 1 := min_le_left _ _
+    have h2 : 0 ≤ 2 * B * (1 / 2 : ℝ) ^ k := by positivity
+    nlinarith
+  have hsumz : ∀ z : (Fin n → ℝ) × (Fin n → ℝ),
+      Summable fun k : ℕ => 2 * B * (1 / 2 : ℝ) ^ k * min 1 (‖z‖ / δ k) := fun z =>
+    Summable.of_nonneg_of_le (hterm_nonneg z) (hterm_le z) hsum
+  refine ⟨fun z => ∑' k : ℕ, 2 * B * (1 / 2 : ℝ) ^ k * min 1 (‖z‖ / δ k), ?_, ?_, ?_, ?_⟩
+  · refine continuous_tsum (fun k => ?_) hsum (fun k z => ?_)
+    · exact continuous_const.mul (continuous_const.min (continuous_norm.div_const _))
+    · rw [Real.norm_eq_abs, abs_of_nonneg (hterm_nonneg z k)]
+      exact hterm_le z k
+  · exact fun z => tsum_nonneg (hterm_nonneg z)
+  · have h0 : ((0 : Fin n → ℝ), (0 : Fin n → ℝ)) = 0 := rfl
+    simp [h0]
+  · intro α β α' β' hα hβ hα' hβ' hne hne'
+    set z : (Fin n → ℝ) × (Fin n → ℝ) := (α - α', β - β') with hz
+    have hzneg : ‖((α' - α, β' - β) : (Fin n → ℝ) × (Fin n → ℝ))‖ = ‖z‖ := by
+      rw [← norm_neg]
+      simp [hz]
+    have habs : ∀ k, ‖z‖ < δ k → |P x c α β - P x c α' β'| ≤ B * (1 / 2 : ℝ) ^ k := by
+      intro k hk
+      rw [abs_le]
+      constructor
+      · have := hδ k α' β' α β hα' hα hne' hne (by rw [hzneg]; exact hk)
+        linarith
+      · exact hδ k α β α' β' hα hα' hne hne' hk
+    have hB' : |P x c α β - P x c α' β'| ≤ 2 * B := by
+      have a1 := abs_P_le (c := c) hα hne
+      have a2 := abs_P_le (c := c) hα' hne'
+      have a3 := abs_sub (P x c α β) (P x c α' β')
       linarith
-    let q2 : Fin n → Fin n → ℝ := q' + t • w
-    have hq2_T : Tmap x q2 = Tmap x q' := by
-      rw [Tmap_add, Tmap_smul, hTw, smul_zero, add_zero]
-    have hq2_nn : ∀ i j, 0 ≤ q2 i j := by
-      intro i j
-      show 0 ≤ q' i j + t * w i j
-      by_cases hd0 : d i j = 0
-      · have hw0 : w i j = 0 := (hw i j).1 (by simp [σ, hd0])
-        rw [hw0, mul_zero, add_zero]
-        exact hq'_mem.2.2.1 i j
-      · by_cases hpos : 0 < d i j
-        · have hw_nn : 0 ≤ w i j := (hw i j).2.1 (by simp [σ, hd0, hpos])
-          have := mul_nonneg (le_of_lt ht_pos) hw_nn
-          linarith [hq'_mem.2.2.1 i j]
-        · have hneg : d i j < 0 := lt_of_le_of_ne (not_lt.mp hpos) hd0
-          have hw_np : w i j ≤ 0 := (hw i j).2.2 (by simp [σ, hd0, hpos])
-          have hbound := ht_le i j hd0
-          rw [abs_of_nonpos hw_np, abs_of_neg hneg] at hbound
-          have hd_def : d i j = p i j - q' i j := rfl
-          linarith [hp.2.2.1 i j]
-    have hq2_mem : q2 ∈ OMA.S_mo_255240.M x α' β' := by
-      refine ⟨fun i => ?_, fun j => ?_, hq2_nn, fun i => ?_⟩
-      · have := congrFun (congrArg Prod.fst hq2_T) i
-        simpa [Tmap] using this.trans (hq'_mem.1 i)
-      · have := congrFun (congrArg (fun z => z.2.1) hq2_T) j
-        simpa [Tmap] using this.trans (hq'_mem.2.1 j)
-      · have := congrFun (congrArg (fun z => z.2.2) hq2_T) i
-        simpa [Tmap] using this.trans (hq'_mem.2.2.2 i)
-    have hpt : ∀ i j, |p i j - q2 i j| = |d i j| - t * |w i j| := by
-      intro i j
-      have hsub : p i j - q2 i j = d i j - t * w i j := by
-        show p i j - (q' i j + t * w i j) = (p i j - q' i j) - t * w i j
-        ring
-      rw [hsub]
-      by_cases hd0 : d i j = 0
-      · have hw0 : w i j = 0 := (hw i j).1 (by simp [σ, hd0])
-        simp [hd0, hw0]
-      · by_cases hpos : 0 < d i j
-        · have hw_nn : 0 ≤ w i j := (hw i j).2.1 (by simp [σ, hd0, hpos])
-          have hbound := ht_le i j hd0
-          rw [abs_of_nonneg hw_nn, abs_of_pos hpos] at hbound ⊢
-          rw [abs_of_nonneg (by linarith)]
-        · have hneg : d i j < 0 := lt_of_le_of_ne (not_lt.mp hpos) hd0
-          have hw_np : w i j ≤ 0 := (hw i j).2.2 (by simp [σ, hd0, hpos])
-          have hbound := ht_le i j hd0
-          rw [abs_of_nonpos hw_np, abs_of_neg hneg] at hbound ⊢
-          rw [abs_of_nonpos (by linarith)]
-          ring
-    have hl1_eq : l1Mat (p - q2) = l1Mat d - t * l1Mat w := by
-      unfold l1Mat
-      have h1 : ∀ i : Fin n, ∑ j : Fin n, |p i j - q2 i j| =
-          (∑ j : Fin n, |d i j|) - t * (∑ j : Fin n, |w i j|) := by
-        intro i
-        simp_rw [hpt i, Finset.sum_sub_distrib, ← Finset.mul_sum]
-      simp_rw [show ∀ i j, (p - q2) i j = p i j - q2 i j from fun _ _ => rfl, h1]
-      rw [Finset.sum_sub_distrib, ← Finset.mul_sum]
-    have hmin_le : l1Mat d ≤ l1Mat (p - q2) := hq'_min hq2_mem
-    have htw_pos : 0 < t * l1Mat w := mul_pos ht_pos hw_l1_pos
-    linarith
-  have hbound := hH σ hker d hd_cone
-  rwa [Tmap_sub] at hbound
+    show |P x c α β - P x c α' β'| ≤ ∑' k : ℕ, 2 * B * (1 / 2 : ℝ) ^ k * min 1 (‖z‖ / δ k)
+    by_cases hall : ∀ k, ‖z‖ < δ k
+    · have h0 : |P x c α β - P x c α' β'| ≤ 0 := by
+        have hlim : Tendsto (fun k : ℕ => B * (1 / 2 : ℝ) ^ k) atTop (𝓝 0) := by
+          have := (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num)
+            (by norm_num)).const_mul B
+          simpa using this
+        exact ge_of_tendsto' hlim (fun k => habs k (hall k))
+      exact h0.trans (tsum_nonneg (hterm_nonneg z))
+    · push_neg at hall
+      classical
+      have hk0 : δ (Nat.find hall) ≤ ‖z‖ := Nat.find_spec hall
+      have hmin : min 1 (‖z‖ / δ (Nat.find hall)) = 1 :=
+        min_eq_left ((one_le_div (hδpos _)).mpr hk0)
+      have hle := (hsumz z).le_tsum (Nat.find hall) (fun j _ => hterm_nonneg z j)
+      rw [hmin, mul_one] at hle
+      refine le_trans ?_ hle
+      rcases Nat.eq_zero_or_pos (Nat.find hall) with h0 | hpos
+      · rw [h0]
+        simpa using hB'
+      · obtain ⟨m, hm⟩ : ∃ m, Nat.find hall = m + 1 := ⟨Nat.find hall - 1, by omega⟩
+        have hmlt : ‖z‖ < δ m := by
+          by_contra hcon
+          exact Nat.find_min hall (show m < Nat.find hall by omega) (not_lt.mp hcon)
+        have h5 := habs m hmlt
+        rw [hm, pow_succ]
+        calc |P x c α β - P x c α' β'| ≤ B * (1 / 2 : ℝ) ^ m := h5
+          _ = 2 * B * ((1 / 2 : ℝ) ^ m * (1 / 2)) := by ring
 
-private lemma main_proof :
-    ∀ (n : ℕ) (x : Fin n → ℝ) (c : Fin n → Fin n → ℝ), Function.Injective x →
-      ∃ f : (Fin n → ℝ) × (Fin n → ℝ) → ℝ, Continuous f ∧ (∀ z, 0 ≤ f z) ∧ f (0, 0) = 0 ∧
-        ∀ α β α' β' : Fin n → ℝ,
-          OMA.S_mo_255240.IsProb α → OMA.S_mo_255240.IsProb β →
-          OMA.S_mo_255240.IsProb α' → OMA.S_mo_255240.IsProb β' →
-          (OMA.S_mo_255240.M x α β).Nonempty → (OMA.S_mo_255240.M x α' β').Nonempty →
-          |OMA.S_mo_255240.P x c α β - OMA.S_mo_255240.P x c α' β'| ≤
-            f (α - α', β - β') := by
+end OMA.MO255240
+
+theorem OMA.solution : type_of% @OMA.S_mo_255240.main := by
   intro n x c _
-  obtain ⟨H, hH_nn, hH⟩ := exists_hoffman_const x
-  let Cmax : ℝ := ∑ i : Fin n, ∑ j : Fin n, |c i j|
-  let Xmax : ℝ := ∑ i : Fin n, |x i|
-  let L : ℝ := Cmax * H * (1 + Xmax)
-  have hCmax_nn : 0 ≤ Cmax :=
-    Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _
-  have hXmax_nn : 0 ≤ Xmax := Finset.sum_nonneg fun _ _ => abs_nonneg _
-  have hL_nn : 0 ≤ L := mul_nonneg (mul_nonneg hCmax_nn hH_nn) (by linarith)
-  let f : (Fin n → ℝ) × (Fin n → ℝ) → ℝ := fun z => L * (l1Vec z.1 + l1Vec z.2)
-  refine ⟨f, ?_, ?_, ?_, ?_⟩
-  · exact continuous_const.mul ((continuous_l1Vec.comp continuous_fst).add
-      (continuous_l1Vec.comp continuous_snd))
-  · intro z
-    exact mul_nonneg hL_nn (add_nonneg (Finset.sum_nonneg fun _ _ => abs_nonneg _)
-      (Finset.sum_nonneg fun _ _ => abs_nonneg _))
-  · simp [f, l1Vec]
-  · have hdir : ∀ α β α' β' : Fin n → ℝ,
-        OMA.S_mo_255240.IsProb α → OMA.S_mo_255240.IsProb α' →
-        (OMA.S_mo_255240.M x α β).Nonempty → (OMA.S_mo_255240.M x α' β').Nonempty →
-        OMA.S_mo_255240.P x c α β - OMA.S_mo_255240.P x c α' β' ≤ f (α - α', β - β') := by
-      intro α β α' β' hα hα' hne hne'
-      let obj : (Fin n → Fin n → ℝ) → ℝ := fun p => ∑ i, ∑ j, p i j * c i j
-      have hobj_cont : Continuous obj :=
-        continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ =>
-          Continuous.mul ((continuous_apply j).comp (continuous_apply i)) continuous_const
-      obtain ⟨p, hp_mem, hp_max⟩ :=
-        (isCompact_M x α β hα).exists_isMaxOn hne hobj_cont.continuousOn
-      have hP_eq : OMA.S_mo_255240.P x c α β = obj p := by
-        unfold OMA.S_mo_255240.P
-        refine le_antisymm ?_ ?_
-        · refine csSup_le (hne.image obj) ?_
-          rintro _ ⟨r, hr, rfl⟩
-          exact hp_max hr
-        · refine le_csSup ?_ ⟨p, hp_mem, rfl⟩
-          exact ((isCompact_M x α β hα).image hobj_cont).bddAbove
-      obtain ⟨q', hq'_mem, hq'_dist⟩ := hoffman_projection x hH hα' hne' hp_mem
-      have hobj_q'_le : obj q' ≤ OMA.S_mo_255240.P x c α' β' := by
-        unfold OMA.S_mo_255240.P
-        refine le_csSup ?_ ⟨q', hq'_mem, rfl⟩
-        exact ((isCompact_M x α' β' hα').image hobj_cont).bddAbove
-      have hdiff_obj : obj p - obj q' ≤ Cmax * l1Mat (p - q') := by
-        have h1 : obj p - obj q' = ∑ i : Fin n, ∑ j : Fin n, (p i j - q' i j) * c i j := by
-          unfold obj
-          rw [← Finset.sum_sub_distrib]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [← Finset.sum_sub_distrib]
-          refine Finset.sum_congr rfl fun j _ => ?_
-          ring
-        rw [h1]
-        calc
-          ∑ i : Fin n, ∑ j : Fin n, (p i j - q' i j) * c i j
-              ≤ ∑ i : Fin n, ∑ j : Fin n, |(p i j - q' i j) * c i j| :=
-                Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => le_abs_self _
-          _ = ∑ i : Fin n, ∑ j : Fin n, |p i j - q' i j| * |c i j| := by
-                simp_rw [abs_mul]
-          _ ≤ ∑ i : Fin n, ∑ j : Fin n, |p i j - q' i j| * Cmax := by
-                refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
-                refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-                calc |c i j| ≤ ∑ j' : Fin n, |c i j'| :=
-                      Finset.single_le_sum (fun l _ => abs_nonneg (c i l)) (Finset.mem_univ j)
-                  _ ≤ Cmax :=
-                      Finset.single_le_sum (fun k _ => Finset.sum_nonneg fun l _ => abs_nonneg (c k l))
-                        (Finset.mem_univ i)
-          _ = Cmax * l1Mat (p - q') := by
-                unfold l1Mat
-                simp_rw [mul_comm _ Cmax, ← Finset.mul_sum]
-                rfl
-      have hTp : Tmap x p = (α, β, fun i => α i * x i) := by
-        unfold Tmap
-        ext i
-        · exact hp_mem.1 i
-        · exact hp_mem.2.1 i
-        · exact hp_mem.2.2.2 i
-      have hTq' : Tmap x q' = (α', β', fun i => α' i * x i) := by
-        unfold Tmap
-        ext i
-        · exact hq'_mem.1 i
-        · exact hq'_mem.2.1 i
-        · exact hq'_mem.2.2.2 i
-      have hTdiff : l1Out (Tmap x p - Tmap x q') ≤ (1 + Xmax) * (l1Vec (α - α') + l1Vec (β - β')) := by
-        rw [hTp, hTq']
-        unfold l1Out l1Vec
-        have h3 : ∑ i : Fin n, |α i * x i - α' i * x i| ≤ Xmax * ∑ i : Fin n, |α i - α' i| := by
-          calc
-            ∑ i : Fin n, |α i * x i - α' i * x i|
-                = ∑ i : Fin n, |α i - α' i| * |x i| := by
-                  refine Finset.sum_congr rfl fun i _ => ?_
-                  rw [← sub_mul, abs_mul]
-            _ ≤ ∑ i : Fin n, |α i - α' i| * Xmax := by
-                  refine Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-                  exact Finset.single_le_sum (fun k _ => abs_nonneg (x k)) (Finset.mem_univ i)
-            _ = Xmax * ∑ i : Fin n, |α i - α' i| := by
-                  simp_rw [mul_comm _ Xmax, ← Finset.mul_sum]
-        have hβ_nn : 0 ≤ ∑ j : Fin n, |β j - β' j| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-        have hα_nn : 0 ≤ ∑ i : Fin n, |α i - α' i| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-        change (∑ i, |α i - α' i|) + (∑ j, |β j - β' j|) + (∑ i, |α i * x i - α' i * x i|) ≤
-          (1 + Xmax) * ((∑ i, |α i - α' i|) + (∑ j, |β j - β' j|))
-        nlinarith
-      calc
-        OMA.S_mo_255240.P x c α β - OMA.S_mo_255240.P x c α' β'
-            ≤ obj p - obj q' := by linarith
-        _ ≤ Cmax * l1Mat (p - q') := hdiff_obj
-        _ ≤ Cmax * (H * l1Out (Tmap x p - Tmap x q')) :=
-              mul_le_mul_of_nonneg_left hq'_dist hCmax_nn
-        _ ≤ Cmax * (H * ((1 + Xmax) * (l1Vec (α - α') + l1Vec (β - β')))) :=
-              mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hTdiff hH_nn) hCmax_nn
-        _ = f (α - α', β - β') := by
-              simp only [f, L]
-              ring
-    intro α β α' β' hα _ hα' _ hne hne'
-    rw [abs_le]
-    refine ⟨?_, hdir α β α' β' hα hα' hne hne'⟩
-    have hsym : f (α' - α, β' - β) = f (α - α', β - β') := by
-      simp only [f, l1Vec]
-      congr 1
-      congr 1
-      · refine Finset.sum_congr rfl fun i _ => ?_
-        change |α' i - α i| = |α i - α' i|
-        exact abs_sub_comm _ _
-      · refine Finset.sum_congr rfl fun j _ => ?_
-        change |β' j - β j| = |β j - β' j|
-        exact abs_sub_comm _ _
-    have h2 := hdir α' β' α β hα' hα hne' hne
-    rw [hsym] at h2
-    linarith
-
-end OMA.S_mo_255240_Proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_255240.main :=
-  OMA.S_mo_255240_Proof.main_proof
+  exact OMA.MO255240.sol x c

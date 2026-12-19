@@ -69,7 +69,9 @@ jobs:
           D=$RUNNER_TEMP/split
           [[ -n $RUNNER_TEMP && $RUNNER_TEMP == /* && -d $RUNNER_TEMP && $D == "$RUNNER_TEMP/split" ]] || { echo "::error::RUNNER_TEMP unusable"; exit 1; }
           rm -rf -- "$D"; mkdir -p "$D/run"
-          git clone -q --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$D/ws"
+          # (tree-less: every commit, no trees or files until read; the work job reads main's tip and the claim's files,
+          # never a path's history: 9 Dec run 48280995490 spent 6m47s here in a blob-less clone, a tree-less one ~30 s)
+          git clone -q --filter=tree:0 --no-checkout "https://github.com/${{ github.repository }}" "$D/ws"
           git -C "$D/ws" sparse-checkout set tools data reductions statements
           git -C "$D/ws" checkout -q main
           cp -R "$D/ws/tools" "$D/run/tools"   # (run from a copy: the checkout's HEAD may move)

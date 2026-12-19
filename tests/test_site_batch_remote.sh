@@ -38,11 +38,11 @@ export BATCH_LIST_SHARE=0
 # seconds (CASE_SECONDS, each case alone on a 4-vCPU box; longest first, each to the least loaded shard; a case not listed counts 20 s), so every case
 # (a new one too) is in exactly one shard and the shards take about the same time. TEST_CASES="3 7b 41": only those.
 # Neither set: every case, in order. Each shard has its own mock servers, ports and files (fx), so shards can run at once.
-CASE_SECONDS="1:3 2:15 3:4 4:5 5:11 6:3 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 14:45 15:4 16:12 17:8 18:2 19:2 20:4 21:9 22:3 23:15
+CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 14:45 15:4 16:12 17:8 18:2 19:2 20:4 21:9 22:3 23:15
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -329,6 +329,14 @@ first=$(git --git-dir="$fx/origin.git" log --reverse --format=%H "$main0..main" 
 [[ $(jq -r 'select(.seq == 52) | .claim' "$MOCK_SITE/reports.log" | head -1) != "" ]] &&
   awk '/"seq": 52/ { a = NR } /"seq": 51/ { b = NR } END { exit !(a && b && a < b) }' "$MOCK_SITE/reports.log" || fail "waves: not reported before the straggler"
 grep -q "wave: reported 2 decided files" "$fx/err" || fail "waves: no wave report"
+# 5b. Fewer, bigger pushes (SITE_WAVE_SECONDS / SITE_WAVE_MIN_SECONDS, 9 Dec: a claim pushed 1-3 files every ~150 s):
+# with neither wave due, the fast files wait for the straggler and all land in ONE commit at the end
+setup; echo 8 > "$MOCK_LF/delay"
+printf '%s\n' "54 statements/w1.lean alice straggler" "55 proofs/s2.lean bob p-s2" "56 proofs/s3.lean carol p-s3" | claim
+SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 run || fail "5b: $(tail -5 "$fx/err")"
+[[ $(reported 54) == landed* && $(reported 55) == landed* && $(reported 56) == landed* ]] || fail "5b: $(cat "$MOCK_SITE/reports.log")"
+(( $(site_commits) == 1 )) || fail "5b: $(site_commits) landing commits (want 1)"
+! grep -q "wave: reported" "$fx/err" || fail "5b: a wave before the end: $(grep 'wave:' "$fx/err" | head -2)"
 
 fi
 # 6. A statement and its proof in one submission: the statement is sent first and lands; its proof is sent in a later
@@ -341,6 +349,12 @@ SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=1 run || fail "statement+proof: $(tai
 (( $(wc -l < "$MOCK_LF/posts.log") == 2 )) || fail "statement+proof: $(wc -l < "$MOCK_LF/posts.log") POSTs"
 st=$(jq -r 'select(.files[0].path == "statements/n6.lean") | .oma_commit' "$MOCK_LF/posts.log"); pr=$(jq -r 'select(.files[0].path == "proofs/n6.lean") | .oma_commit' "$MOCK_LF/posts.log")
 [[ $st == "$main0" && $pr == "$(reported 61 | cut -d' ' -f2)" ]] || fail "statement+proof: the proof sent on $pr (the statement landed in $(reported 61))"
+# (6b) with SITE_WAVE_SECONDS / SITE_WAVE_MIN_SECONDS far off: the proof waits for its statement, so the wave that
+# lands the statement is not held back (r_depwait): both land in this run
+setup
+printf '%s\n' "63 statements/n6.lean alice n6" "64/s63 proofs/n6.lean alice p-n6" | claim
+SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 run || fail "6b: $(tail -5 "$fx/err")"
+[[ $(reported 63) == landed* && $(reported 64) == landed* ]] || fail "6b: the proof did not follow its statement: $(reported 63) / $(reported 64)"
 
 fi
 # 7. The default (SITE_REMOTE_ACCEPT=check): the server's rejection is final, its acceptance is checked here (the
@@ -355,6 +369,27 @@ run || fail "check mode: $(tail -5 "$fx/err")"
 [[ $(jq -r '[.files[].path] | join(" ")' "$MOCK_LF/posts.log") == "statements/n7.lean proofs/s2.lean proofs/s3.lean" ]] || fail "check mode: sent $(jq -c '[.files[].path]' "$MOCK_LF/posts.log")"
 (( $(site_commits) == 1 )) || fail "check mode: $(site_commits) commits"
 
+fi
+# The server might still use a previous proof limit. Check those files under the runner's rules.
+if want size; then
+for mode in check land; do
+  setup
+  printf '%s\n' "71 proofs/s2.lean alice oldsize" "72 proofs/s3.lean bob oldtrusted sorry" "73 proofs/s4.lean carol rejectme" \
+    "74 statements/n8.lean dave oldsize" | claim
+  SITE_REMOTE_ACCEPT=$mode run || fail "size $mode: $(tail -5 "$fx/err")"
+  [[ $(reported 71) == landed* && $(reported 72) == "rejected uses sorry"* && $(reported 73) == "rejected Lean error"* &&
+     $(reported 74) == "rejected lint: file larger than 512 KiB" && $(local_checks) == 2 && $(posts) == 1 ]] ||
+    fail "size $mode: $(cat "$MOCK_SITE/reports.log") local $(local_checks)"
+done
+setup
+echo "76 proofs/s2.lean alice mixedsize" | claim
+run || fail "mixed refusal: $(tail -5 "$fx/err")"
+[[ $(reported 76) == rejected* && $(local_checks) == 0 ]] || fail "mixed refusal: $(reported 76)"
+setup
+echo "75 proofs/s2.lean alice oldsize" | claim
+SITE_NO_LOCAL_LEAN=1 SITE_REMOTE_ACCEPT=land run || fail "size without local Lean: $(tail -5 "$fx/err")"
+[[ $(reported 75) == "defer needs hosted runner: "* && $(nl 75) == 1 && -z $(flags 75) && $(local_checks) == 0 && $(posts) == 1 ]] ||
+  fail "size without local Lean: $(reported 75)"
 fi
 # 8. The server checked against a main older than the one the file was sent on: checked again, keeping its place.
 if want 8; then
@@ -457,6 +492,25 @@ setup; echo nonsense > "$MOCK_LF/env"; printf '%s\n' "144 proofs/s2.lean alice p
 SITE_REMOTE_ACCEPT=land run || fail "bad env: exit $RC"
 [[ $(reported 144) == "defer the checking server did not say which main"* && $(reported 145) == rejected*"(waited a week)" ]] || fail "bad env: $(reported 144) / $(reported 145)"
 
+fi
+# A remote acceptance is tied to the server's lint rules, a local recheck to START.
+if want sizechange; then
+for mode in rollback check land; do
+  setup; echo "151 proofs/s2.lean alice p-s2" | claim
+  mkdir -p "$fx/seed/tools"; echo expanded > "$fx/seed/tools/lint.py"
+  git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm expanded
+  git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"
+  # In the rollback case main ends as it began, but the server checked the intervening revision.
+  if [[ $mode == rollback ]]; then git -C "$fx/seed" revert --no-edit HEAD > /dev/null; fi
+  echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
+  accept=land; [[ $mode == check ]] && accept=check
+  SITE_REMOTE_ACCEPT=$accept run || fail "rules $mode: $(tail -5 "$fx/err")"
+  if [[ $mode == land ]]; then
+    [[ $(reported 151) == landed* && $(local_checks) == 0 ]] || fail "rules $mode: $(reported 151)"
+  else
+    [[ $(reported 151) == "defer proof admission rules changed"* && $(site_commits) == 0 ]] || fail "rules $mode: $(reported 151)"
+  fi
+done
 fi
 # 15. (env_commit blob rule) The server checked the proof against a statement other than the one on main (main:
 # A, env_commit: B, a commit of main since replaced by A again): it does not land; it is checked again.
@@ -1232,7 +1286,10 @@ printf '%s\n' "721 statements/e1.lean alice leaseexp-e1" "722 statements/e2.lean
   "724 statements/e4.lean dave leaseexp-e4" "725 statements/e5.lean erin syncbusy-e5" "726 statements/e6.lean frank noserver-e6" \
   "727 statements/e7.lean gina nostart-e7" "728 proofs/s2.lean hal auditmark-s2" "729 statements/e9.lean ivy lockwait-e9" | claim
 runf 721 2; runf 725 2
-SITE_REMOTE_ACCEPT=land run || fail "no Lean: $(tail -5 "$fx/err")"
+# (a sync busy is sent again in the claim, on the same commit, SITE_REMOTE_SYNC_TRIES times: then deferred as before)
+SITE_REMOTE_SYNC_TRIES=1 SITE_REMOTE_SYNC_SECONDS=5 SITE_REMOTE_ACCEPT=land run || fail "no Lean: $(tail -5 "$fx/err")"
+[[ $(jq -sc '[.[] | select(.files[].id == "s725") | .oma_commit] | [length, (unique | length)]' "$MOCK_LF/posts.log") == "[2,1]" ]] ||
+  fail "sync busy: not sent again once on the same commit: $(jq -sc '[.[] | select(.files[].id == "s725") | .oma_commit]' "$MOCK_LF/posts.log")"
 for q in 721 722 723 724; do
   [[ $(reported $q) == "defer the checking server did not run its check (lease expired): tried again" && -z $(flags $q) ]] || fail "lease expired: $q $(reported $q) [$(flags $q)]"
 done
@@ -1694,6 +1751,21 @@ grep -q "the claim holds nothing any more (its lease lapsed): nothing lands" "$f
   fail "real lapse: local $(local_checks), $(site_commits) commits: $(grep -E 'wave|lapse' "$fx/err" | tail -3)"
 
 fi
+# 88c. (renew-retry review, P1) A wave on a runner with no land_until (no time kept for checks here: no deadline):
+# its renewal is never held past its 3 tries by the lease's retries (QA_UNTIL is for the landing after the checks
+# only), so a site 503 does not stop the remote loop's polls, sends and waves for up to an hour.
+if want 88c; then
+setup
+printf '%s\n' "885 statements/e7.lean erin fine-e7" | claim; echo 6 > "$MOCK_SITE/renew503n"
+t0=$(date +%s)
+SITE_REMOTE_TRY_TIMEOUT=60 SITE_REMOTE_TAIL=5 BATCH_WAVE_SECONDS=2 SITE_REMOTE_ACCEPT=land run || fail "88c: $(tail -5 "$fx/err")"
+t1=$(date +%s)
+grep -q "wave" "$fx/err" || fail "88c: no wave ran: $(tail -5 "$fx/err")"
+(( $(grep -c . "$MOCK_SITE/renew503.log" 2>/dev/null || echo 0) >= 3 )) || fail "88c: the wave's renewal never answered 503"
+! grep -qE "\(renew\): try [4-9] failed" "$fx/err" || fail "88c: a renewal in a wave was held past its 3 tries: $(grep -E 'renew' "$fx/err" | tail -3)"
+(( t1 - t0 < 120 )) || fail "88c: the run took $(( t1 - t0 ))s"
+
+fi
 # 89. (Guillaume, 8 Dec, the rented runner's first run: its three accepts were shorter proofs, all sent back for a hosted
 # runner) A proof replacing one on main that the server accepted with the shortest-proof rule applied (replaces_main,
 # "shortest" among its checks) against main's very file lands from the server, never checked here, credited as a
@@ -1738,6 +1810,339 @@ SITE_REMOTE_ACCEPT=land run || fail "89e: $(tail -5 "$fx/err")"
 setup; seed_proof; echo "896 proofs/s2.lean alice p-s2 replacesmain noshort" | claim
 SITE_REMOTE_ACCEPT=land run || fail "89f: $(tail -5 "$fx/err")"
 [[ $(local_checks) == 1 && $(cat "$fx/calls") == proofs/s2.lean ]] || fail "89f: $(reported 896), local $(local_checks)"
+
+fi
+# 90. (8 Dec, site-0 run 48232095370: 16 files, every push refused as a race for 15 minutes) Main moves between the
+# landing's plan and its push (here: when its commit is made). (a) On a path none of the landing's: the landing is made
+# again on main as it is now (retip) and lands at its first push, beside the other commit. (b) On its prerequisite: not
+# re-tipped (planned again).
+if want 90; then
+mkdir -p "$fx/bin-git"; real_git=$(command -v git)
+printf '%s\n' '#!/usr/bin/env bash' \
+  'if [[ " $* " == *" ${MOVE_AT:-commit-tree} "* && -n ${MOVE_ONCE:-} && -e $MOVE_ONCE ]]; then rm -f "$MOVE_ONCE"; bash "$MOVE_CMD" > /dev/null 2>&1; fi' \
+  "exec '$real_git' \"\$@\"" > "$fx/bin-git/git"; chmod +x "$fx/bin-git/git"
+move() {   # move <path> <content> [subject]: a script that commits it on main, as another lander would
+  printf 'cd %q && printf %%s %q > %q && %q add -A && %q commit -qm %q && %q push -q %q main\n' "$fx/seed" "$2" "$1" \
+    "$real_git" "$real_git" "${3:-other}" "$real_git" "file://$fx/origin.git" > "$fx/move.sh"
+  : > "$fx/move.once"
+}
+setup; echo "901 statements/n9.lean alice fine-n9" | claim; move statements/zz.lean zz
+PATH="$fx/bin-git:$PATH" MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" SITE_REMOTE_ACCEPT=land run || fail "90: $(tail -5 "$fx/err")"
+[[ ! -e $fx/move.once && $(reported 901) == landed* ]] || fail "90: $(reported 901), moved: $([[ -e $fx/move.once ]] && echo no || echo yes)"
+grep -q "main moved since the plan (1 paths, none of this landing's): the landing made on" "$fx/err" && ! grep -q "push 1 refused" "$fx/err" ||
+  fail "90: not re-tipped: $(grep -E 'push|moved' "$fx/err" | tail -4)"
+[[ $(git --git-dir="$fx/origin.git" show main:statements/zz.lean) == zz && $(git --git-dir="$fx/origin.git" show main:statements/n9.lean) == fine-n9 ]] || fail "90: main"
+setup; echo "902/s902 proofs/s2.lean alice p-s2" | claim; move statements/s2.lean "s2, restated"
+PATH="$fx/bin-git:$PATH" MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" SITE_REMOTE_ACCEPT=land run || fail "90b: $(tail -5 "$fx/err")"
+[[ ! -e $fx/move.once ]] && grep -q "main moved since the plan, on a path of this landing: planned again" "$fx/err" || fail "90b: $(grep -E 'push|moved' "$fx/err" | tail -4)"
+[[ $(reported 902) != landed* ]] || fail "90b: landed on a statement it was not checked against: $(reported 902)"
+# The exception list changes after planning. Replan before landing the proof.
+setup; echo "905 proofs/s2.lean alice p-s2" | claim; mkdir -p "$fx/seed/tools"; move tools/large_proofs.txt changed
+PATH="$fx/bin-git:$PATH" MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" SITE_REMOTE_ACCEPT=land run || fail "90 rules: $(tail -5 "$fx/err")"
+[[ $(reported 905) == "defer proof admission rules changed"* && $(site_commits) == 0 ]] || fail "90 rules: $(reported 905)"
+# Even after retip, a rewind must not let the push restore a discarded allowance.
+setup; echo "906 proofs/s2.lean alice p-s2" | claim; mkdir -p "$fx/seed/tools"; move tools/large_proofs.txt expanded
+bash "$fx/move.sh" || fail "90 rewind setup"
+printf '%q --git-dir=%q update-ref refs/heads/main main~1\n' "$real_git" "$fx/origin.git" > "$fx/move.sh"
+PATH="$fx/bin-git:$PATH" MOVE_AT=push MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" SITE_REMOTE_ACCEPT=land run || fail "90 rewind: $(tail -5 "$fx/err")"
+[[ $(reported 906) == "defer proof admission rules changed"* && $(site_commits) == 0 ]] || fail "90 rewind: $(reported 906)"
+# (c) Another landing ([site]) in between, with BATCH_PUSH_GAP: not re-tipped straight behind it: planned again after
+# the gap, then lands (no push refused)
+setup; echo "903 statements/n9.lean alice fine-n9" | claim; move statements/zz.lean zz "[site] 1 files from another claim"
+PATH="$fx/bin-git:$PATH" MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" BATCH_PUSH_GAP=4 BATCH_PUSH_STAMP="$fx/stamp" \
+  SITE_REMOTE_ACCEPT=land run || fail "90c: $(tail -5 "$fx/err")"
+grep -q "main moved since the plan, with another landing: planned again after the push gap" "$fx/err" &&
+  grep -A30 "with another landing: planned again" "$fx/err" | grep -q "push gap: landing in" || fail "90c: gap skipped: $(grep -E 'push|moved' "$fx/err" | tail -4)"
+[[ ! -e $fx/move.once && $(reported 903) == landed* ]] && ! grep -q "push 1 refused" "$fx/err" || fail "90c: $(reported 903): $(grep -E 'push|moved' "$fx/err" | tail -4)"
+# (d) Main went back (reset to its parent) between plan and push: the commit made on the old main is never pushed (it
+# would bring back what was removed); planned again on main as it is now
+setup; echo "904 statements/n9.lean alice fine-n9" | claim; move statements/zz.lean zz; bash "$fx/move.sh" > /dev/null 2>&1   # (a main with a parent)
+old=$(git --git-dir="$fx/origin.git" rev-parse main); git --git-dir="$fx/origin.git" rev-parse -q --verify main~1 > /dev/null || fail "90d: fixture main has no parent"
+printf '%q --git-dir=%q update-ref refs/heads/main %q\n' "$real_git" "$fx/origin.git" "$old~1" > "$fx/move.sh"; : > "$fx/move.once"
+PATH="$fx/bin-git:$PATH" MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" SITE_REMOTE_ACCEPT=land run || fail "90d: $(tail -5 "$fx/err")"
+grep -q "main went back (or was rewritten) since the plan: planned again" "$fx/err" || fail "90d: $(grep -E 'push|moved|went' "$fx/err" | tail -4)"
+! git --git-dir="$fx/origin.git" merge-base --is-ancestor "$old" main || fail "90d: the commit on the old main was pushed (main brought back)"
+
+fi
+# 91. (9 Dec, 07:53:54-08:21:31Z: no pull request merged while the site lanes pushed every ~155 s) The merger's turn
+# (tools/batch_lib.sh merger_yield_for, merger_push_ok): a landing pushes only in the BATCH_MERGER_OPEN seconds after it
+# saw a NEW merger group appear while it was looking (released at once); a group first seen late (no look just before),
+# whatever its commit time, gives no opening: it waits for the next, at most BATCH_MERGER_YIELD after the first sight;
+# BATCH_MERGER_YIELD=0: no turns; a group built over BATCH_MERGER_IDLE ago: none
+if want 91; then
+merger_commit() {   # a merge commit on main as the merger's group makes, made $1 seconds ago
+  local t; t=$(( $(date +%s) - $1 ))
+  ( cd "$fx/seed" && git fetch -q "file://$fx/origin.git" main && git checkout -q -B "m$RANDOM" FETCH_HEAD && echo "$RANDOM" > "mfile$RANDOM" &&
+    git add -A && git commit -qm side && b=$(git rev-parse HEAD) && git checkout -q -B mm FETCH_HEAD &&
+    GIT_COMMITTER_DATE="@$t +0000" GIT_AUTHOR_DATE="@$t +0000" git merge -q --no-ff -m "mo-1 (#77$RANDOM)" "$b" &&
+    git push -q "file://$fx/origin.git" HEAD:main ) > /dev/null 2>&1 || fail "91: the merger commit"
+}
+yrun() { BATCH_PUSH_GAP=1 BATCH_MERGER_OPEN=20 BATCH_MERGER_SLICE=1 BATCH_STARVED_GAP=${YSG:-0} SITE_REMOTE_ACCEPT=land run; }   # run is a function: no env
+# (a) waiting since the current group, released by the next one, seen while looking
+setup; echo "911 statements/n9.lean alice fine-n9" | claim; merger_commit 5; now=$(date +%s)
+echo "$(git --git-dir="$fx/origin.git" rev-parse main) $(( now - 5 )) 0 $(( now - 1 ))" > "$fx/st91.merger"
+( sleep 6; merger_commit 0 ) & mp=$!; t0=$(date +%s)
+BATCH_PUSH_STAMP="$fx/st91" BATCH_MERGER_YIELD=60 yrun || fail "91: $(tail -5 "$fx/err")"
+wait "$mp"; el=$(( $(date +%s) - t0 ))
+grep -q "the merger's turn" "$fx/err" && [[ $(reported 911) == landed* ]] && (( el >= 5 && el < 45 )) ||
+  fail "91: waits/release: ${el}s, $(grep -E "merger|push gap|landed" "$fx/err" | tail -3) / $(reported 911)"
+(( $(git --git-dir="$fx/origin.git" log --first-parent --format=%s -3 main | grep -c '(#77') >= 2 )) &&
+  [[ $(git --git-dir="$fx/origin.git" log --first-parent --format=%s -1 main) == '[site]'* ]] || fail "91: the landing did not follow the merger's next group: $(git --git-dir="$fx/origin.git" log --first-parent --format=%s -3 main)"
+# (b) BATCH_MERGER_YIELD=0: no turns
+setup; echo "912 statements/n9.lean alice fine-n9" | claim; merger_commit 5
+BATCH_PUSH_STAMP="$fx/st91b" BATCH_MERGER_YIELD=0 yrun || fail "91b: $(tail -5 "$fx/err")"
+! grep -q "the merger's turn" "$fx/err" && [[ $(reported 912) == landed* ]] || fail "91b: $(grep -E "merger" "$fx/err" | tail -2) / $(reported 912)"
+# (c) a group built over BATCH_MERGER_IDLE ago: the merger idle since, no turn
+setup; echo "913 statements/n9.lean alice fine-n9" | claim; merger_commit 100
+BATCH_PUSH_STAMP="$fx/st91c" BATCH_MERGER_YIELD=30 BATCH_MERGER_IDLE=60 yrun || fail "91c: $(tail -5 "$fx/err")"
+! grep -q "the merger's turn" "$fx/err" && [[ $(reported 913) == landed* ]] || fail "91c: $(grep -E "merger" "$fx/err" | tail -2) / $(reported 913)"
+# (d) first sight late (no state: a job just started), the group built long before it was seen (commit time 50 s ago,
+# over BATCH_MERGER_YIELD): no opening, it waits BATCH_MERGER_YIELD from the first sight, then lands
+setup; echo "914 statements/n9.lean alice fine-n9" | claim; merger_commit 50; t0=$(date +%s)
+BATCH_PUSH_STAMP="$fx/st91d" BATCH_MERGER_YIELD=12 yrun || fail "91d: $(tail -5 "$fx/err")"; el=$(( $(date +%s) - t0 ))
+grep -q "the merger's turn" "$fx/err" && [[ $(reported 914) == landed* ]] && (( el >= 11 )) ||
+  fail "91d: ${el}s, $(grep -E "merger" "$fx/err" | tail -2) / $(reported 914)"
+# (e) merger_yield_for / merger_push_ok themselves: an opening only for a group seen right after a look; the push check
+# refuses an unweighed group and a passed opening, allows inside the opening and after the yield
+setup; merger_commit 5
+git clone -q "file://$fx/origin.git" "$fx/ylib"
+yl() { ( cd "$fx/ylib" && git fetch -q origin main && WS="$fx/ylib" BATCH_PUSH_GAP=1 BATCH_PUSH_STAMP="$fx/yl" BATCH_MERGER_YIELD=100 BATCH_MERGER_OPEN=30 \
+  BATCH_MERGER_SLICE=20 bash -c 'source "$0"; '"$1"' FETCH_HEAD' "$fx/repo/tools/batch_lib.sh" ) 2>/dev/null; }
+r=$(yl merger_yield_for); [[ $r == 20 ]] || fail "91e: late first sight: wait ${r:-none} (want 20)"
+yl merger_push_ok && fail "91e: push allowed before the next group"
+merger_commit 0; r=$(yl merger_yield_for); [[ $r == 0 ]] || fail "91e: a new group seen right after a look: wait ${r:-none} (want 0)"
+yl merger_push_ok || fail "91e: push refused inside the opening"
+r=$(yl 'f() { merger_push_ok "$1"; echo "$merger_push_s"; }; f'); (( r >= 10 && r <= 70 )) || fail "91e: push budget inside the opening: ${r:-none} (want 10-70)"
+read -r a b c d < "$fx/yl.merger"; echo "$a $(( b - 40 )) $(( c - 40 )) $d" > "$fx/yl.merger"
+yl merger_push_ok && fail "91e: push allowed after the opening passed"
+merger_commit 0; yl merger_push_ok && fail "91e: push allowed on a group not weighed yet"
+echo "$(git --git-dir="$fx/origin.git" rev-parse main) $(( $(date +%s) - 200 )) 0 $(( $(date +%s) - 200 ))" > "$fx/yl.merger"
+yl merger_push_ok || fail "91e: push refused after the yield ended"
+r=$(yl merger_yield_for); [[ $r == 0 ]] || fail "91e: yield past BATCH_MERGER_YIELD: ${r:-none}"
+# (the clock stepped back: what was noted is weighed again from now, both functions agree: wait, no push)
+echo "$(git --git-dir="$fx/origin.git" rev-parse main) $(( $(date +%s) + 500 )) $(( $(date +%s) + 520 )) $(( $(date +%s) + 500 ))" > "$fx/yl.merger"
+r=$(yl merger_yield_for); [[ $r == 20 ]] || fail "91e: clock back: wait ${r:-none} (want 20)"
+yl merger_push_ok && fail "91e: clock back: push allowed while yielding"
+# (the opening ends BATCH_MERGER_OPEN after the previous look's start, not after the new sight)
+# (a group seen 40 s after the previous look: its opening ended 10 s ago, a wait)
+t40=$(( $(date +%s) - 40 )); echo "$(git --git-dir="$fx/origin.git" rev-parse main) $(( t40 + 30 )) 0 $t40" > "$fx/yl.merger"
+merger_commit 0; r=$(yl merger_yield_for); [[ $r == 20 ]] || fail "91e: a group seen 40 s after the previous look: wait ${r:-none} (want 20)"
+read -r a b c d < "$fx/yl.merger"; (( c == t40 + 30 )) || fail "91e: the opening ends at ${c}, not 30 s after the previous look ($(( t40 + 30 )))"
+
+# (f) the starved merger (9 Dec, 14:06-14:37Z: [site] landings every ~150-200 s once the yield for the 14:06:04Z group was
+# over): while the merger's newest group was built over BATCH_MERGER_YIELD ago, landings keep BATCH_STARVED_GAP apart
+# (gap_wait_for: the last [batch]/[site] landing on main, as the push gap); a recent group, or none in main's last 200
+# first-parent commits: the push gap alone; BATCH_STARVED_GAP=0 or BATCH_MERGER_YIELD=0: the push gap alone
+site_commit() {   # a [site] landing on main (one parent), dated $1 seconds ago
+  local t; t=$(( $(date +%s) - $1 ))
+  ( cd "$fx/seed" && git fetch -q "file://$fx/origin.git" main && git checkout -q -B "s$RANDOM" FETCH_HEAD && echo "$RANDOM" > "sfile$RANDOM" &&
+    git add -A && GIT_COMMITTER_DATE="@$t +0000" GIT_AUTHOR_DATE="@$t +0000" git commit -qm "[site] 1 files (claim c1)" &&
+    git push -q "file://$fx/origin.git" HEAD:main ) > /dev/null 2>&1 || fail "91f: the site commit"
+}
+gw() { ( cd "$fx/ylib" && git fetch -q origin main && WS="$fx/ylib" BATCH_PUSH_GAP=150 BATCH_PUSH_STAMP="$fx/gw" BATCH_MERGER_YIELD=${GY:-600} \
+  BATCH_STARVED_GAP=${GS:-480} bash -c 'source "$0"; gap_wait_for FETCH_HEAD' "$fx/repo/tools/batch_lib.sh" ) 2>/dev/null; }
+rm -f "$fx/gw"
+merger_commit 700; site_commit 100
+r=$(gw); (( r >= 375 && r <= 380 )) || fail "91f: starved merger (group 700 s old), [site] 100 s ago: gap ${r:-none} (want ~380)"
+r=$(GS=0 gw); (( r >= 45 && r <= 50 )) || fail "91f: BATCH_STARVED_GAP=0: gap ${r:-none} (want ~50)"
+r=$(GY=0 gw); (( r >= 45 && r <= 50 )) || fail "91f: BATCH_MERGER_YIELD=0: gap ${r:-none} (want ~50)"
+r=$(GS=abc gw); (( r >= 45 && r <= 50 )) || fail "91f: BATCH_STARVED_GAP malformed: gap ${r:-none} (want ~50)"
+merger_commit 60; site_commit 100
+r=$(gw); (( r >= 45 && r <= 50 )) || fail "91f: a recent group (60 s): gap ${r:-none} (want ~50)"
+merger_commit 700; site_commit 500
+r=$(gw); [[ $r == 0 ]] || fail "91f: starved, [site] 500 s ago: gap ${r:-none} (want 0)"
+# (g) a landing on a starved merger's main waits the starved gap, then lands
+setup; echo "915 statements/n9.lean alice fine-n9" | claim; merger_commit 700; msha=$(git --git-dir="$fx/origin.git" rev-parse main); site_commit 5
+now=$(date +%s); echo "$msha $(( now - 100 )) 0 $(( now - 100 ))" > "$fx/st91g.merger"; t0=$(date +%s)   # (its yield over)
+YSG=12 BATCH_PUSH_STAMP="$fx/st91g" BATCH_MERGER_YIELD=60 yrun || fail "91g: $(tail -5 "$fx/err")"; el=$(( $(date +%s) - t0 ))
+grep -q "push gap: landing in" "$fx/err" && [[ $(reported 915) == landed* ]] && (( el >= 6 && el < 40 )) ||
+  fail "91g: ${el}s, $(grep -E "gap|landed" "$fx/err" | tail -2) / $(reported 915)"
+# (h) a landing's own cap (SITE_LAND_YIELD_CAP, 12 Dec 00-07Z: 7 of 11 landings missed every opening and waited 34-39 min,
+# the yield counted from each newest group so it never ran out): first sight late, BATCH_MERGER_YIELD 120, the cap 6 s:
+# it waits ~6 s, not 120, then lands
+setup; echo "916 statements/n9.lean alice fine-n9" | claim; merger_commit 50; t0=$(date +%s)
+BATCH_PUSH_STAMP="$fx/st91h" BATCH_MERGER_YIELD=120 SITE_LAND_YIELD_CAP=6 yrun || fail "91h: $(tail -5 "$fx/err")"; el=$(( $(date +%s) - t0 ))
+grep -q "the merger's turn" "$fx/err" && [[ $(reported 916) == landed* ]] && (( el >= 5 && el < 60 )) ||
+  fail "91h: ${el}s, $(grep -E "merger" "$fx/err" | tail -2) / $(reported 916)"
+! grep -q "opening passed while the push was prepared" "$fx/err" || fail "91h: a capped landing still waited for an opening before its push"
+# (i) the cap counts from the landing's first real wait only: no wait yet (an opening, a push gap, a starved merger) uses
+# none of it, however long ago the landing began; after a wait, SITE_LAND_YIELD_CAP from that wait; 0: no cap of its own
+eval "$(sed -n '/^yield_capped() {/,/^}/p; /^yield_stamp() {/p' "$here/tools/site_batch.sh")"
+declare -F yield_capped > /dev/null && declare -F yield_stamp > /dev/null || fail "91i: yield_capped/yield_stamp not found"
+yield_t0=0; SITE_LAND_YIELD_CAP=2 yield_capped || fail "91i: no wait yet, yet capped"
+yield_stamp; t=$yield_t0; SITE_LAND_YIELD_CAP=2 yield_capped || fail "91i: capped right after its first wait"
+yield_stamp; [[ $yield_t0 == "$t" ]] || fail "91i: a later wait moved the start"
+yield_t0=$(( $(date +%s) - 5 )); SITE_LAND_YIELD_CAP=2 yield_capped && fail "91i: not capped 5 s after its first wait (cap 2)"
+SITE_LAND_YIELD_CAP=0 yield_capped || fail "91i: SITE_LAND_YIELD_CAP=0 capped"
+yield_t0=0
+
+fi
+# 92. The land audit (C1a): each file the checking server's accept lands is named on a "Land-audit: leanfast <path>" line
+# of its landing commit (tools/land_audit.py reads them); a file checked here before it lands (check mode, a lint
+# fault) is not. Without the stop (.github/land-audit-stop), land mode lands as before.
+if want 92; then
+setup
+printf '%s\n' "921 proofs/s2.lean alice p-s2" "922 statements/f2.lean bob lintbad" | claim
+SITE_REMOTE_ACCEPT=land run || fail "92: $(tail -5 "$fx/err")"
+[[ $(reported 921) == landed* && $(reported 922) == landed* ]] || fail "92: $(reported 921) / $(reported 922)"
+msg=$(git --git-dir="$fx/origin.git" log --format=%B "$main0..main")
+grep -qxE 'Land-audit: leanfast proofs/s2.lean [0-9a-f]{40}' <<< "$msg" || fail "92: no Land-audit line (with the main the server checked on) for the server's accept: $msg"
+! grep -q 'Land-audit: leanfast statements/f2.lean' <<< "$msg" || fail "92: a file checked here is named for the audit"
+grep -qx 'Receipt: 921 proofs/s2.lean alice' <<< "$msg" || grep -q '^Receipt: 921 proofs/s2.lean alice' <<< "$msg" || fail "92: the Receipt line changed: $msg"
+! grep -q "land audit" "$fx/err" || fail "92: a stop read with none on main: $(grep "land audit" "$fx/err")"
+setup; echo "923 proofs/s2.lean alice p-s2" | claim
+run || fail "92 check: $(tail -5 "$fx/err")"
+[[ $(reported 923) == landed* && $(local_checks) == 1 ]] || fail "92 check: $(reported 923), local $(local_checks)"
+! git --git-dir="$fx/origin.git" log --format=%B "$main0..main" | grep -q '^Land-audit:' || fail "92 check: check mode named a file for the audit"
+! git --git-dir="$fx/ws/.git" rev-parse -q --verify refs/batch/audit-main > /dev/null || fail "92 check: main fetched for the stop in check mode"
+
+fi
+# 93. The land audit's stop on main: land mode runs as check mode (the server's accept checked here before it lands, no
+# Land-audit line); a runner with no Lean (SITE_NO_LOCAL_LEAN=1, OMA_NO_LOCAL_CHECKS=1) claims nothing (exit 0, the
+# lanes' "nothing claimed" line); main unreadable counts as the stop.
+if want 93; then
+stop_on_main() {
+  git clone -q "file://$fx/origin.git" "$fx/stopper" 2>/dev/null && mkdir -p "$fx/stopper/.github" &&
+    echo "stop 1 x y site" > "$fx/stopper/.github/land-audit-stop" && git -C "$fx/stopper" add -A &&
+    git -C "$fx/stopper" commit -qm "Land audit stop" && git -C "$fx/stopper" push -q origin HEAD:main; rm -rf "$fx/stopper"
+}
+setup; stop_on_main; echo "931 proofs/s2.lean alice p-s2" | claim
+SITE_REMOTE_ACCEPT=land run || fail "93: $(tail -5 "$fx/err")"
+[[ $(reported 931) == landed* && $(local_checks) == 1 ]] || fail "93: $(reported 931), local $(local_checks)"
+grep -q "land audit stop (.github/land-audit-stop on main" "$fx/err" || fail "93: the stop not logged"
+! git --git-dir="$fx/origin.git" log --format=%B "$main0..main" | grep -q '^Land-audit:' || fail "93: a Land-audit line under the stop"
+grep -q "checking server: accepted files are checked here too" "$fx/err" || fail "93: not check mode: $(grep 'checking server:' "$fx/err" | head -2)"
+for v in SITE_NO_LOCAL_LEAN OMA_NO_LOCAL_CHECKS; do
+  setup; stop_on_main; echo "932 proofs/s2.lean alice p-s2" | claim
+  eval "$v=1 SITE_REMOTE_ACCEPT=land run"; (( RC == 0 )) || fail "93 $v: exit $RC: $(tail -5 "$fx/err")"
+  ! jq -e 'select(.action == "claim")' "$MOCK_SITE/requests.log" > /dev/null 2>&1 || fail "93 $v: claimed under the stop"
+  grep -qxE "[0-9]{2}:[0-9]{2}:[0-9]{2} the checking server[^:]*: nothing claimed" "$fx/err" || fail "93 $v: not the lanes' nothing-claimed line: $(tail -3 "$fx/err")"
+  (( $(posts) == 0 && $(local_checks) == 0 )) || fail "93 $v: posts $(posts), local $(local_checks)"
+done
+# (land_stop_at: a tree that cannot be read counts as the stop; no stop file: not stopped; the answer kept per commit)
+eval "$(sed -n '/^land_stop_at() {/,/^}/p' "$here/tools/site_batch.sh")"; declare -F land_stop_at > /dev/null || fail "93: land_stop_at not found"
+G=(git -C "$fx/ws"); LAND_STOP_FILE=.github/land-audit-stop; declare -A LAND_STOP_SEEN=(); LAND_AUDIT_ON=1
+land_stop_at 0123456789012345678901234567890123456789 || fail "93: an unreadable commit is not taken as stopped (the auditor on)"
+land_stop_at "$main0" && fail "93: main without the stop taken as stopped"
+git -C "$fx/ws" fetch -q origin main && land_stop_at "$(git -C "$fx/ws" rev-parse FETCH_HEAD)" || fail "93: the stop on main not seen"
+
+fi
+# 94. The stop reaching main while a land-mode run lands in waves: the accepts not landed yet go back (keeping their
+# place; with no Lean on the runner, for a hosted runner, needsLocal); those landed before it stay.
+if want 94; then
+setup; echo 8 > "$MOCK_LF/delay"
+printf '%s\n' "941 statements/w1.lean alice straggler" "942 proofs/s2.lean bob p-s2" | claim
+( for _ in $(seq 1 600); do
+    if git --git-dir="$fx/origin.git" log --format=%s "$main0..main" 2>/dev/null | grep -q '^\[site\]'; then
+      git clone -q "file://$fx/origin.git" "$fx/stopper" 2>/dev/null && mkdir -p "$fx/stopper/.github" &&
+        echo "stop 1 x y site" > "$fx/stopper/.github/land-audit-stop" && git -C "$fx/stopper" add -A &&
+        git -C "$fx/stopper" commit -qm "Land audit stop" && git -C "$fx/stopper" push -q origin HEAD:main; break
+    fi; sleep 0.1; done ) & stopper=$!
+SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=2 BATCH_PUSH_GAP=0 run || fail "94: $(tail -5 "$fx/err")"
+wait "$stopper"
+[[ $(reported 942) == landed* ]] || fail "94: the first wave: $(reported 942)"
+[[ $(reported 941) == "defer land audit stop (.github/land-audit-stop): the checking server's accept is checked with the stock check first: tried again" ]] ||
+  fail "94: the straggler after the stop: $(reported 941)"
+(( $(site_commits) == 1 )) || fail "94: $(site_commits) landing commits (want 1)"
+
+fi
+# 95. retip (a landing made again on a newer main right before its push) never rebuilds a checking server's accept on
+# a main that has the land audit's stop: planned again (plan() then sends it back); a main that moved otherwise is
+# still taken (round 1, P1).
+if want 95; then
+setup
+for f in retip land_stop_at message; do
+  eval "$(sed -n "/^$f() {/,/^}/p" "$here/tools/site_batch.sh")"; declare -F "$f" > /dev/null || fail "95: $f not found"
+done
+G=(git -C "$fx/ws"); LAND_STOP_FILE=.github/land-audit-stop; declare -A LAND_STOP_SEEN=(); LAND_AUDIT_ON=0; land_until=0; SPLIT=""
+gap_wait_for() { echo 0; }; prerequisite_of() { return 1; }; with_files() { "${G[@]}" rev-parse "$1^{tree}"; }
+log() { echo "$*" >> "$fx/retip.log"; }; : > "$fx/retip.log"
+BOT_NAME=b BOT_EMAIL=b@b CLAIM=c95; LANDED=(0); PATHS=(statements/w9.lean); SEQ=(951); HANDLE=(alice); ENTRY=(""); AGENT=(a); MODEL=(m)
+declare -A ENVC=([0]=$main0)
+git -C "$fx/ws" fetch -q origin "+refs/heads/main:refs/batch/main"; LIVE=$main0; C=none
+push_main() {  # $1 file to add on main
+  git clone -q "file://$fx/origin.git" "$fx/pusher" 2>/dev/null && mkdir -p "$fx/pusher/$(dirname "$1")" && echo x > "$fx/pusher/$1" &&
+    git -C "$fx/pusher" add -A && git -C "$fx/pusher" commit -qm "$1" && git -C "$fx/pusher" push -q origin HEAD:main; rm -rf "$fx/pusher"
+}
+push_main data/other.json; m1=$(git --git-dir="$fx/origin.git" rev-parse main)
+retip; rc=$?
+(( rc == 0 )) && [[ $LIVE == "$m1" && $C != none ]] || fail "95: a main that moved without the stop not taken: rc $rc $(cat "$fx/retip.log")"
+push_main .github/land-audit-stop; m2=$(git --git-dir="$fx/origin.git" rev-parse main); C=none
+retip; rc=$?
+(( rc == 2 )) && [[ $LIVE == "$m1" && $C == none ]] || fail "95: rebuilt on a main with the stop: rc $rc"
+grep -q "land audit stop" "$fx/retip.log" || fail "95: not said: $(cat "$fx/retip.log")"
+# (a file checked here, not on the server's word: the stop reaching main is still a change of a watched path: planned
+# again, where plan() lets it land)
+unset 'ENVC[0]'; LIVE=$m1; retip; rc=$?
+(( rc == 2 )) || fail "95: the stop path not watched: rc $rc"
+unset -f gap_wait_for prerequisite_of with_files push_main
+
+fi
+# 96. The auditor's switch (.github/land-audit) off or absent: land mode as on main: no fetch of main of its own, and an
+# unreadable tree is no stop; a stop file on main as fetched still holds. On: main fetched for the stop (round 1, P2).
+if want 96; then
+setup; echo "961 proofs/s2.lean alice p-s2" | claim
+SITE_REMOTE_ACCEPT=land run || fail "96: $(tail -5 "$fx/err")"
+[[ $(reported 961) == landed* ]] || fail "96: $(reported 961)"
+! git --git-dir="$fx/ws/.git" rev-parse -q --verify refs/batch/audit-main > /dev/null || fail "96: main fetched for the stop with the auditor absent"
+eval "$(sed -n '/^land_stop_at() {/,/^}/p' "$here/tools/site_batch.sh")"
+G=(git -C "$fx/ws"); LAND_STOP_FILE=.github/land-audit-stop; declare -A LAND_STOP_SEEN=(); LAND_AUDIT_ON=0
+land_stop_at 0123456789012345678901234567890123456789 && fail "96: the auditor off, an unreadable tree taken as the stop"
+for sw in off on; do
+  setup
+  git clone -q "file://$fx/origin.git" "$fx/sw" 2>/dev/null && mkdir -p "$fx/sw/.github" && echo "$sw" > "$fx/sw/.github/land-audit" &&
+    git -C "$fx/sw" add -A && git -C "$fx/sw" commit -qm switch && git -C "$fx/sw" push -q origin HEAD:main; rm -rf "$fx/sw"
+  echo "962 proofs/s2.lean alice p-s2" | claim
+  SITE_REMOTE_ACCEPT=land run || fail "96 $sw: $(tail -5 "$fx/err")"
+  if [[ $sw == on ]]; then git --git-dir="$fx/ws/.git" rev-parse -q --verify refs/batch/audit-main > /dev/null || fail "96 on: main not fetched for the stop"
+  else ! git --git-dir="$fx/ws/.git" rev-parse -q --verify refs/batch/audit-main > /dev/null || fail "96 off: main fetched for the stop"; fi
+done
+
+fi
+# 97. The switch unreadable (a fresh split job: no main fetched yet, no .github/land-audit in the checkout): off, as on
+# main (no fetch of main of its own); a stop file already in the checkout is honoured all the same (round 2, item 9).
+if want 97; then
+setup
+eval "$(sed -n '/^land_audit_switch() {/,/^}/p' "$here/tools/site_batch.sh")"; declare -F land_audit_switch > /dev/null || fail "97: land_audit_switch not found"
+eval "$(sed -n '/^land_stop_at() {/,/^}/p' "$here/tools/site_batch.sh")"
+blk=$(sed -n '/^if \[\[ \$SPLIT != work && \${SITE_REMOTE_ACCEPT:-check} == land \]\]; then$/,/^fi$/p' "$here/tools/site_batch.sh")
+[[ -n $blk ]] || fail "97: the land-mode stop block not found"
+r97=$(mktemp -d "$fx/r97.XXXX"); git init -q "$r97/ws"
+G=(git -C "$r97/ws"); ROOT="$r97/root"; mkdir -p "$ROOT/.github"
+land_audit_switch && fail "97: an unreadable switch (no main, no checkout file) taken as on"
+echo on > "$ROOT/.github/land-audit"; land_audit_switch || fail "97: the checkout's switch (on) not read"
+echo off > "$ROOT/.github/land-audit"; land_audit_switch && fail "97: the checkout's switch (off) taken as on"
+rm -f "$ROOT/.github/land-audit"
+for stop in 0 1; do
+  rm -f "$ROOT/.github/land-audit-stop"; (( stop )) && echo "stop 1 x y site" > "$ROOT/.github/land-audit-stop"
+  out=$(LAND_STOP_FILE=.github/land-audit-stop; LAND_STOP=0; declare -A LAND_STOP_SEEN=(); LAND_AUDIT_ON=0; ! land_audit_switch || LAND_AUDIT_ON=1
+        SPLIT=land; SITE_REMOTE_ACCEPT=land; nl_src=x; log() { :; }
+        eval "$blk"; echo "$LAND_STOP $SITE_REMOTE_ACCEPT $LAND_AUDIT_ON") || fail "97 stop=$stop: the block failed"
+  if (( stop )); then [[ $out == "1 check 0" ]] || fail "97: the checkout's stop not honoured with the switch unreadable: $out"
+  else [[ $out == "0 land 0" ]] || fail "97: no stop, switch unreadable: not as main: $out"; fi
+done
+! git -C "$r97/ws" rev-parse -q --verify refs/batch/audit-main > /dev/null || fail "97: main fetched for the stop with the switch unreadable"
+rm -rf "$r97"; unset -f land_audit_switch land_stop_at
+
+fi
+# 98. (18 Dec: "main checkout is behind oma_commit ... (sync busy)" all day, main moving every few minutes) A file the
+# server did not check because its main checkout did not hold yet the commit it was sent on is sent again in the same
+# claim after SITE_REMOTE_SYNC_SECONDS, on that same commit (not the newer landing tip of a wave made meanwhile), and
+# lands; no runnerFault, no deferral. With SITE_REMOTE_SYNC_TRIES=0: deferred at once, as before.
+if want 98; then
+setup
+printf '%s\n' "981 statements/w981.lean alice syncbusyonce-w981" "982 statements/w982.lean bob w982" | claim
+SITE_REMOTE_SYNC_SECONDS=5 SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=1 run || fail "98: $(tail -5 "$fx/err")"
+[[ $(reported 981) == landed* && $(reported 982) == landed* && -z $(flags 981) ]] || fail "98: $(reported 981) [$(flags 981)] / $(reported 982)"
+c981=$(jq -sc '[.[] | select(.files[].id == "s981") | .oma_commit]' "$MOCK_LF/posts.log")
+[[ $c981 == "[\"$main0\",\"$main0\"]" ]] || fail "98: s981 not sent again on the claim's main: $c981 (main0 $main0)"
+[[ $(reported 982 | cut -d' ' -f2) != "$main0" ]] || fail "98: no wave landed w982 before the second send"
+grep -q "w981.lean (receipt 981): not checked yet (server: main checkout is behind oma_commit" "$fx/err" || fail "98: the resend not logged"
+setup
+echo "983 statements/w983.lean alice syncbusyonce-w983" | claim
+SITE_REMOTE_SYNC_TRIES=0 SITE_REMOTE_ACCEPT=land run || fail "98 off: $(tail -5 "$fx/err")"
+[[ $(reported 983) == "defer the checking server did not run its check (server: main checkout is behind oma_commit"*"(sync busy)): tried again" && $(posts) == 1 ]] ||
+  fail "98 off: $(reported 983), $(posts) POSTs"
 
 fi
 case_done

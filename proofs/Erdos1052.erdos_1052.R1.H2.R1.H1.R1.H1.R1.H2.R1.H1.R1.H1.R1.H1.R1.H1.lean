@@ -1,14 +1,14 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H1_R1
+set_option maxHeartbeats 30000000 in
+section
+set_option maxRecDepth 50000 in
+section
 
 /-! At the fixed core 3¹¹, an odd binary exponent divisible by three
 cannot meet this child's lower bound. Its two seed components use six
 ternary units. The three finite checks have 1, 12, and 183 nodes.
 
-The single-repeated-prime kernel is due to @npnelson. The six-prime
-cancellation uses @studer, PR #35627. The component grouping uses
-@VestigeClub, PRs #45898 and #46557. The two-root argument of @drdedge,
 PR #42672, informed the component omitting five. The finite verifier
-is due to @MatriX-, PR #42675, using the path bound of @adammcarter.
 The divisibility-by-three case is H1 of PR #42531.
 -/
 
@@ -157,8 +157,6 @@ namespace BinarySourceComponent
 
 open Finset
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- Group the simple primes descending from one divisor C of the binary source. -/
 theorem component_set {P : Finset ℕ} {C S D : ℕ} (hCS : C ∣ S)
     (unique : ∀ q ∈ P, ∀ r ∈ P, ∀ s ∈ P, q ∣ r+1 → q ∣ s+1 → r=s)
@@ -205,8 +203,6 @@ theorem component_set {P : Finset ℕ} {C S D : ℕ} (hCS : C ∣ S)
     · exact seeds q hq hD (root.trans hCS)
     · exact reserved q hq hD r (hTP hr) hqr
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- After grouping, only two and three can occur outside the simple component. -/
 theorem component_primes {P T : Finset ℕ} {C S : ℕ} (hCS : C ∣ S)
     (hTP : T ⊆ P)
@@ -229,8 +225,6 @@ theorem component_primes {P T : Finset ℕ} {C S : ℕ} (hCS : C ∣ S)
     · exact hc.mul_right _
     · exact (hrd.trans (Finset.dvd_prod_of_mem (fun r : ℕ => r+1) hr)).mul_left _
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- Factor a component product into its powers of two and three and its simple primes. -/
 theorem component_factorization {X : ℕ} {T : Finset ℕ} (hX : X ≠ 0)
     (two : 2 ∣ X) (three : 3 ∣ X)
@@ -275,7 +269,7 @@ end BinarySourceComponent
 
 -- PairGrouping
 
-/- The component decomposition of @VestigeClub, PR #46557, specialized to a two-piece factorization. -/
+/- The component decomposition of , PR #46557, specialized to a two-piece factorization. -/
 
 namespace E11PairForest
 
@@ -284,8 +278,6 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (facts S_sq prime_dvd_prime_pow prod_primeFactors_pow_self two_mul_le)
 open BinarySourceComponent (component_set component_primes component_factorization)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem away_six {q : ℕ} (hq : q.Prime) (h2 : q≠2) (h3 : q≠3) : ¬q∣6 := by
   intro h
   change q ∣ 2*3 at h
@@ -293,8 +285,6 @@ private theorem away_six {q : ℕ} (hq : q.Prime) (h2 : q≠2) (h3 : q≠3) : ¬
   · exact h2 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).mp h)
   · exact h3 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_three).mp h)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem component_factor_all {X : ℕ} {T : Finset ℕ} (hX : X≠0)
     (entries : ∀ q∈T, q.Prime ∧ q≠2 ∧ q≠3)
     (support : ∀ q, q.Prime → q≠2 → q≠3 → (q∣X ↔ q∈T))
@@ -316,8 +306,6 @@ private theorem component_factor_all {X : ℕ} {T : Finset ℕ} (hX : X≠0)
   rw [hv 2 (by decide +kernel), hv 3 (by decide +kernel), pow_succ, pow_succ] at h
   nlinarith only [h]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem unique_root {I : Type*} [Fintype I] [DecidableEq I] {S q : ℕ}
     (C : I → ℕ) (hprod : 3*∏ i,C i =S) (hq : q.Prime) (hne : q≠3)
     (hS : q∣S) (hsq : ¬q*q∣S) : ∃! i, q∣C i := by
@@ -335,8 +323,6 @@ private theorem unique_root {I : Type*} [Fintype I] [DecidableEq I] {S q : ℕ}
   rw [←hprod]
   exact ((mul_dvd_mul hj hi).trans hd).mul_left 3
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem membership_partition {I : Type*} {Q : Finset ℕ} {S : ℕ} (T : I → Finset ℕ)
     (up : ∀ q∈Q, q∣S ∨ ∃ r∈Q, q∣r+1 ∧ q<r)
     (root : ∀ q∈Q, q∣S → ∃! i, q∈T i)
@@ -360,8 +346,6 @@ private theorem membership_partition {I : Type*} {Q : Finset ℕ} {S : ℕ} (T :
   exact hm ⟨i,(edge i m hmQ r hr hd).mpr hi,
     fun j hj => uniq j ((edge j m hmQ r hr hd).mp hj)⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem grouped {a : ℕ} {Q : Finset ℕ}
     (hQ : ∀ q∈Q, q.Prime ∧ q≠2 ∧ q≠3)
     (E : (2^a+1)*8192*(∏ q∈Q,(q+1))=2^(a+1)*6561*(∏ q∈Q,q))
@@ -431,8 +415,6 @@ namespace E11PairForest
 
 open Finset
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem split_product {Q : Finset ℕ} {T : Fin 2 → Finset ℕ}
     (sub : ∀ i,T i ⊆ Q) (part : ∀ q∈Q, ∃! i,q∈T i) (f : ℕ → ℕ) :
     (∏ i, ∏ q∈T i,f q) = ∏ q∈Q,f q := by
@@ -451,8 +433,6 @@ theorem split_product {Q : Finset ℕ} {T : Fin 2 → Finset ℕ}
   simp_rw [fiber]
   exact Finset.prod_fiberwise_of_maps_to (g:=color) (t:=univ) (fun q _ => mem_univ _) f
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem abundance {T : Finset ℕ} (hT : ∀ q∈T, q.Prime) :
     (∏ q∈T,(1+1/(q:ℚ))) =
       ((∏ q∈T,(q+1) : ℕ):ℚ)/((∏ q∈T,q : ℕ):ℚ) := by
@@ -463,14 +443,10 @@ theorem abundance {T : Finset ℕ} (hT : ∀ q∈T, q.Prime) :
   have h : (0:ℚ)<q := by exact_mod_cast (hT q hq).pos
   field_simp
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem val_mul {x y : ℕ} (h : 0<x) (k : 0<y) (p : ℕ) :
     (x*y).factorization p=x.factorization p+y.factorization p := by
   rw [Nat.factorization_mul h.ne' k.ne',Finsupp.add_apply]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem budgets {a : ℕ} {Q : Finset ℕ} (hQ : ∀q∈Q,q.Prime ∧ q≠2 ∧ q≠3)
     (X : Fin 2 → ℕ) (hX : ∀i,0<X i)
     (E : 3*(∏i,X i)*8192=2^(a+1)*6561*(∏q∈Q,q)) :
@@ -790,28 +766,6 @@ structure Witness where
   fermat : Bool
   a : Nat
   deriving DecidableEq, Repr
-def witnessOK (fuel p : Nat) (w : Witness) : Bool :=
-  (p == w.p) && (if w.fermat then fermatReject fuel p w.a else divisorReject p w.a)
-theorem witnessOK_sound {fuel p : Nat} {w : Witness} (h : witnessOK fuel p w = true) :
-    ¬ p.Prime := by
-  unfold witnessOK at h
-  have hr := ((Bool.and_eq_true_eq_eq_true_and_eq_true _ _).mp h).2
-  change (if w.fermat then fermatReject fuel p w.a else divisorReject p w.a) = true at hr
-  split at hr
-  · exact fermatReject_sound hr
-  · exact divisorReject_sound hr
-def lookupReject (fuel : Nat) (lookup : Nat → Option Witness) (p : Nat) : Bool :=
-  match lookup p with
-  | none => false
-  | some w => witnessOK fuel p w
-theorem lookupReject_sound {fuel p : Nat} {lookup : Nat → Option Witness}
-    (h : lookupReject fuel lookup p = true) : ¬ p.Prime := by
-  unfold lookupReject at h
-  cases he : lookup p with
-  | none => simp [he] at h
-  | some w =>
-    rw [he] at h
-    exact witnessOK_sound h
 def cover (ps : List Nat) (skip reject : Nat → Bool) (edges : List Nat) : Bool :=
   ps.all fun p => edges.contains p || skip p || reject p
 theorem cover_sound {ps edges : List Nat} {skip reject : Nat → Bool} {p : Nat}
@@ -861,8 +815,6 @@ structure Edge where
   j : Nat
   consumed : List Nat
   deriving DecidableEq, Repr
-def init (cfg : Cfg) : St :=
-  ⟨3,[],3,cfg.fixed.foldl (fun acc p => acc.mul (aWeight p)) ⟨1,1⟩⟩
 def mExponents : List Nat := [2, 3, 5, 7, 13, 17, 19, 31, 61]
 def mValues : List Nat := [3, 7, 31, 127, 8191, 131071, 524287, 2147483647, 2305843009213693951]
 def mDivisors : List Nat := [0, 0, 0, 0, 3, 0, 3, 0, 3, 7, 3, 23, 3, 0, 3, 7, 3, 0, 3, 0, 3, 7, 3, 47, 3, 31, 3, 7, 3, 233, 3, 0, 3, 7, 3, 31, 3, 223, 3, 7, 3, 13367, 3, 431, 3, 7, 3, 2351, 3, 127, 3, 7, 3, 6361, 3, 31, 3, 7, 3, 179951, 3, 0]
@@ -946,17 +898,6 @@ structure Valid (cfg : Cfg) (s : St) (T : Finset Nat) : Prop where
 def Viable (cfg : Cfg) (s : St) : Prop := ∃ T : Finset Nat, Valid cfg s T
 variable {cfg : Cfg}
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
-theorem budget_kernel3 {m e : ℕ} {P S : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2) (h3P : 3 ∉ P)
-    (E : (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * 3 ^ e * ∏ p ∈ P, p)
-    (hS : S ⊆ P) (h : 3 ^ (e + 1) ∣ (2 ^ m + 1) * ∏ p ∈ S, (p + 1)) : False := by
-  have h1 : (2 ^ m + 1) * ∏ p ∈ S, (p + 1) ∣ (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1) := by
-    have := mul_dvd_mul_left (2 ^ m + 1) (Finset.prod_dvd_prod_of_subset _ _ (fun p => p + 1) hS)
-    exact this.trans ⟨1 + 3 ^ e, by ring⟩
-  have h2 := h.trans h1
-  rw [E, pow_succ] at h2
-  have e1 : 2 ^ (m + 1) * 3 ^ e * ∏ p ∈ P, p = 3 ^ e * (2 ^ (m + 1) * ∏ p ∈ P, p) := by ring
-  rw [e1] at h2
-  exact three_not_dvd_rhs hP h3P (Nat.dvd_of_mul_dvd_mul_left (by positivity) h2)
 private def AW (p : Nat) : ℚ := 1 + 1 / (p : ℚ)
 private def BW (p : Nat) : ℚ := ((p : ℚ) + 1) / ((p : ℚ) - 1)
 private theorem aw_ge (p : Nat) : 1 ≤ AW p := by
@@ -1631,8 +1572,6 @@ namespace OddSmallZero
 open Core243Large Core243Preorder
 def config : Cfg := ⟨⟨464227514732017603087171584,309485009821345068724781057⟩,⟨154742504910672534362390528,103161669940448356241593685⟩,62,[3,7,17,67,83,331,661],by decide,by decide⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 30000000 in
 theorem node0 : ¬ Viable config ⟨3,[],0,⟨1,1⟩⟩ := by
   apply close_chunk config ⟨3,[],0,⟨1,1⟩⟩
     [.node 3 3 []]
@@ -1649,8 +1588,6 @@ namespace OddSmallOne
 open Core243Large Core243Preorder
 def config : Cfg := ⟨⟨348170636049013202315378688,309485009821345068724781057⟩,⟨116056878683004400771792896,103161669940448356241593685⟩,62,[3,5,7,17,67,83,331,661],by decide,by decide⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 30000000 in
 theorem node0 : ¬ Viable config ⟨3,[],1,⟨1,1⟩⟩ := by
   apply close_chunk config ⟨3,[],1,⟨1,1⟩⟩
     [.node 7 31 [⟨11,2,1,[]⟩,⟨23,3,1,[]⟩,⟨31,5,0,[]⟩],.node 31 127 [⟨43,2,0,[11]⟩,⟨127,7,0,[]⟩],.node 127 265 [],.node 127 135 [],.node 23 31 [⟨31,5,0,[]⟩],.node 31 127 [⟨61,1,0,[31]⟩,⟨127,7,0,[]⟩],.node 61 148 [⟨127,7,0,[]⟩],.node 127 314 [],.node 127 145 [],.node 31 53 [⟨47,4,1,[]⟩],.node 47 72 [⟨61,1,0,[31]⟩],.node 61 122 []]
@@ -1667,8 +1604,6 @@ namespace OddSmallThree
 open Core243Large Core243Preorder
 def config : Cfg := ⟨⟨391691965555139852604801024,309485009821345068724781057⟩,⟨130563988518379950868267008,103161669940448356241593685⟩,62,[3,5,7,17,67,83,331,661],by decide,by decide⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 30000000 in
 theorem node15 : ¬ Viable config ⟨1951,[43,127,733,751,1951],0,⟨61246259707357037592576,48400442231809365811751⟩⟩ := by
   apply close_chunk config ⟨1951,[43,127,733,751,1951],0,⟨61246259707357037592576,48400442231809365811751⟩⟩
     [.node 5805 65288 [⟨6007,3,0,[751]⟩,⟨8191,13,0,[]⟩,⟨15607,3,0,[1951]⟩],.node 172954 1729825 [⟨249727,7,0,[1951]⟩,⟨252151,3,0,[43,733]⟩,⟨524287,19,0,[]⟩,⟨699007,7,0,[43,127]⟩,⟨744727,3,0,[127,733]⟩,⟨1008607,5,0,[43,733]⟩],.node 562588 5628834 [⟨699007,7,0,[43,127]⟩,⟨744727,3,0,[127,733]⟩,⟨1008607,5,0,[43,733]⟩],.node 2882689 23123601 [⟨8806261,1,0,[733,6007]⟩,⟨22368223,5,0,[699007]⟩],.node 8806261 25816300 [⟨22368223,5,0,[699007]⟩],.node 22368223 27972274 [],.node 22368223 23386861 [],.node 2300304 18441948 [],.node 1272212 10189775 [],.node 550662 4407563 [⟨3995647,11,0,[1951]⟩],.node 3995647 4564414 [],.node 524287 3097908 [⟨699007,7,0,[43,127]⟩,⟨744727,3,0,[127,733]⟩,⟨1008607,5,0,[43,733]⟩,⟨1048573,1,0,[524287]⟩],.node 699007 4093359 [⟨1048573,1,0,[524287]⟩,⟨3995647,11,0,[1951]⟩],.node 1048573 6714543 [⟨3995647,11,0,[1951]⟩],.node 3995647 8070814 [],.node 3995647 4118538 [],.node 744727 3951307 [⟨1048573,1,0,[524287]⟩],.node 1048573 6340625 [⟨3995647,11,0,[1951]⟩],.node 3995647 7430892 [],.node 1008607 3469674 [⟨1048573,1,0,[524287]⟩],.node 1048573 5185542 [⟨3995647,11,0,[1951]⟩],.node 3995647 5602657 [],.node 1048573 4109723 [⟨3995647,11,0,[1951]⟩],.node 3995647 4133325 [],.node 699007 1838940 [],.node 744727 1802549 [],.node 1008607 1579779 [],.node 19934 258916 [⟨131071,17,0,[]⟩,⟨190753,1,0,[127,751]⟩,⟨249727,7,0,[1951]⟩,⟨252151,3,0,[43,733]⟩],.node 131071 361592 [⟨190753,1,0,[127,751]⟩,⟨249727,7,0,[1951]⟩,⟨252151,3,0,[43,733]⟩,⟨262111,5,0,[8191]⟩],.node 190753 354197 [⟨249727,7,0,[1951]⟩,⟨252151,3,0,[43,733]⟩,⟨262111,5,0,[8191]⟩],.node 249727 392672 [⟨252151,3,0,[43,733]⟩,⟨262111,5,0,[8191]⟩],.node 252151 325405 [⟨262111,5,0,[8191]⟩],.node 262111 403860 [],.node 262111 448526 [],.node 252151 295550 [⟨262111,5,0,[8191]⟩],.node 262111 315687 [],.node 262111 386923 [],.node 249727 390766 [⟨252151,3,0,[43,733]⟩,⟨262111,5,0,[8191]⟩],.node 252151 351229 [⟨262111,5,0,[8191]⟩],.node 262111 396123 [],.node 262111 433303 [],.node 252151 324824 [⟨262111,5,0,[8191]⟩],.node 262111 345489 [],.node 262111 386009 [],.node 190753 223075 [],.node 249727 260835 [⟨252151,3,0,[43,733]⟩],.node 252151 252151 [],.node 252151 252151 [],.node 15607 112240 []]
@@ -1676,8 +1611,6 @@ theorem node15 : ¬ Viable config ⟨1951,[43,127,733,751,1951],0,⟨61246259707
   · decide +kernel
   · exact (closed_nil _)
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 30000000 in
 theorem node14 : ¬ Viable config ⟨751,[43,61,127,733,751],0,⟨31376157636965695488,24808017545776199801⟩⟩ := by
   apply close_chunk config ⟨751,[43,61,127,733,751],0,⟨31376157636965695488,24808017545776199801⟩⟩
     [.node 1460 15024 [⟨1951,5,0,[61]⟩,⟨5503,7,0,[43]⟩,⟨6007,3,0,[751]⟩,⟨8191,13,0,[]⟩],.ref,.node 5503 20665 [⟨6007,3,0,[751]⟩,⟨8191,13,0,[]⟩,⟨15493,1,0,[61,127]⟩],.node 6007 31502 [⟨8191,13,0,[]⟩,⟨15493,1,0,[61,127]⟩,⟨31231,9,0,[61]⟩],.node 8191 61427 [⟨15493,1,0,[61,127]⟩,⟨16381,1,0,[8191]⟩,⟨31231,9,0,[61]⟩],.node 15493 76446 [⟨16381,1,0,[8191]⟩],.node 16381 131071 [⟨131071,17,0,[]⟩],.node 131071 143336 [],.node 16381 89346 [⟨31231,9,0,[61]⟩],.node 31231 117313 [],.node 31231 73468 [],.node 15493 31634 [],.node 31231 31571 [],.node 8191 33166 [⟨15493,1,0,[61,127]⟩,⟨16381,1,0,[8191]⟩,⟨31231,9,0,[61]⟩],.node 15493 33639 [⟨16381,1,0,[8191]⟩],.node 16381 42332 [],.node 16381 39897 [⟨31231,9,0,[61]⟩],.node 31231 42242 [],.node 31231 33582 [],.node 15493 16910 [],.node 6007 20034 [⟨8191,13,0,[]⟩,⟨15493,1,0,[61,127]⟩],.node 8191 31825 [⟨15493,1,0,[61,127]⟩,⟨16381,1,0,[8191]⟩,⟨20983,3,0,[43,61]⟩,⟨31231,9,0,[61]⟩],.node 15493 31998 [⟨16381,1,0,[8191]⟩],.node 16381 39766 [],.node 16381 37973 [⟨20983,3,0,[43,61]⟩,⟨31231,9,0,[61]⟩],.node 20983 36248 [],.node 31231 39686 [],.node 20983 28394 [],.node 31231 31947 [],.node 15493 16214 [],.node 8191 22078 [⟨15493,1,0,[61,127]⟩,⟨16381,1,0,[8191]⟩,⟨20983,3,0,[43,61]⟩],.node 15493 19303 [⟨16381,1,0,[8191]⟩],.node 16381 20524 [],.node 16381 23729 [⟨20983,3,0,[43,61]⟩],.node 20983 20983 [],.node 20983 20983 []]
@@ -1685,8 +1618,6 @@ theorem node14 : ¬ Viable config ⟨751,[43,61,127,733,751],0,⟨31376157636965
   · decide +kernel
   · exact (closed_cons node15 (closed_nil _))
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 30000000 in
 theorem node6 : ¬ Viable config ⟨61,[23,43,47,61],0,⟨1206779904,966892883⟩⟩ := by
   apply close_chunk config ⟨61,[23,43,47,61],0,⟨1206779904,966892883⟩⟩
     [.node 71 584 [⟨127,7,0,[]⟩,⟨367,4,0,[23]⟩,⟨487,3,0,[61]⟩],.node 163 1713 [⟨367,4,0,[23]⟩,⟨487,3,0,[61]⟩,⟨751,4,0,[47]⟩,⟨1471,6,0,[23]⟩],.node 367 3209 [⟨487,3,0,[61]⟩,⟨733,1,0,[367]⟩,⟨751,4,0,[47]⟩,⟨1951,5,0,[61]⟩],.node 752 8191 [⟨5503,7,0,[43]⟩,⟨8191,13,0,[]⟩],.node 5503 8466 [⟨8191,13,0,[]⟩],.node 8191 11332 [],.node 8191 9397 [],.node 733 5707 [⟨751,4,0,[47]⟩,⟨1951,5,0,[61]⟩,⟨5503,7,0,[43]⟩],.ref,.node 1951 8066 [⟨5503,7,0,[43]⟩],.node 5503 8191 [⟨8191,13,0,[]⟩],.node 8191 9130 [],.node 5503 5760 [],.node 751 5603 [⟨1951,5,0,[61]⟩,⟨5503,7,0,[43]⟩],.node 1951 7859 [⟨5503,7,0,[43]⟩,⟨6007,3,0,[751]⟩],.node 5503 8191 [⟨6007,3,0,[751]⟩,⟨8191,13,0,[]⟩],.node 6007 8191 [⟨8191,13,0,[]⟩],.node 8191 10417 [],.node 8191 8802 [],.node 6007 8191 [⟨8191,13,0,[]⟩],.node 8191 8516 [],.node 5503 5628 [],.node 1951 3827 [],.node 487 2641 [⟨751,4,0,[47]⟩,⟨1471,6,0,[23]⟩,⟨2161,1,0,[23,47]⟩],.node 751 4074 [⟨1471,6,0,[23]⟩],.node 1471 5633 [⟨5503,7,0,[43]⟩],.node 5503 5667 [],.node 1471 3219 [],.node 2161 2161 [],.node 751 2219 [⟨1471,6,0,[23]⟩,⟨1951,5,0,[61]⟩],.node 1471 2542 [⟨1951,5,0,[61]⟩],.node 1951 2828 [],.node 1951 2298 [],.node 1471 1786 [],.node 367 729 [⟨487,3,0,[61]⟩],.node 487 875 [⟨733,1,0,[367]⟩,⟨751,4,0,[47]⟩],.node 733 970 [⟨751,4,0,[47]⟩],.node 751 1137 [],.node 751 954 [],.node 487 626 []]
@@ -1694,8 +1625,6 @@ theorem node6 : ¬ Viable config ⟨61,[23,43,47,61],0,⟨1206779904,966892883�
   · decide +kernel
   · exact (closed_cons node14 (closed_nil _))
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 30000000 in
 theorem node2 : ¬ Viable config ⟨23,[11,23],1,⟨288,253⟩⟩ := by
   apply close_chunk config ⟨23,[11,23],1,⟨288,253⟩⟩
     [.node 23 66 [⟨31,5,0,[]⟩,⟨43,2,0,[11]⟩,⟨47,4,1,[]⟩],.node 31 127 [⟨43,2,0,[11]⟩,⟨47,4,1,[]⟩,⟨61,1,0,[31]⟩,⟨127,7,0,[]⟩],.node 43 156 [⟨47,4,1,[]⟩,⟨61,1,0,[31]⟩,⟨127,7,0,[]⟩,⟨137,1,1,[23]⟩],.node 47 267 [⟨61,1,0,[31]⟩,⟨127,7,0,[]⟩],.ref,.node 127 452 [⟨367,4,0,[23]⟩],.node 367 480 [],.node 61 230 [⟨127,7,0,[]⟩,⟨137,1,1,[23]⟩,⟨191,6,1,[]⟩],.node 127 371 [⟨137,1,1,[23]⟩,⟨191,6,1,[]⟩,⟨257,1,1,[43]⟩,⟨367,4,0,[23]⟩],.node 137 407 [],.node 191 461 [⟨367,4,0,[23]⟩],.node 367 493 [⟨487,3,0,[61]⟩],.node 487 495 [],.node 257 314 [],.node 367 373 [],.node 137 198 [],.node 191 247 [],.node 127 226 [⟨137,1,1,[23]⟩,⟨191,6,1,[]⟩],.node 137 193 [],.node 191 242 [],.node 137 137 [],.node 47 151 [⟨61,1,0,[31]⟩,⟨127,7,0,[]⟩],.node 61 218 [⟨127,7,0,[]⟩],.node 127 346 [],.node 127 215 [],.node 61 138 [⟨127,7,0,[]⟩,⟨131,2,1,[11]⟩,⟨137,1,1,[23]⟩],.node 127 190 [⟨131,2,1,[11]⟩,⟨137,1,1,[23]⟩],.node 131 149 [],.node 137 146 [],.node 131 131 [],.node 137 137 [],.node 127 137 [⟨131,2,1,[11]⟩,⟨137,1,1,[23]⟩],.node 131 131 [],.node 137 137 [],.node 43 89 [⟨47,4,1,[]⟩],.node 47 127 [⟨127,7,0,[]⟩],.node 127 130 [],.node 47 84 []]
@@ -1703,8 +1632,6 @@ theorem node2 : ¬ Viable config ⟨23,[11,23],1,⟨288,253⟩⟩ := by
   · decide +kernel
   · exact (closed_cons node6 (closed_nil _))
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 30000000 in
 theorem node0 : ¬ Viable config ⟨3,[],3,⟨1,1⟩⟩ := by
   apply close_chunk config ⟨3,[],3,⟨1,1⟩⟩
     [.node 3 31 [⟨11,2,1,[]⟩,⟨23,3,1,[]⟩,⟨31,5,0,[]⟩],.node 11 45 [⟨23,3,1,[]⟩,⟨31,5,0,[]⟩,⟨43,2,0,[11]⟩],.ref,.node 31 79 [⟨43,2,0,[11]⟩,⟨47,4,1,[]⟩,⟨61,1,0,[31]⟩,⟨71,3,2,[]⟩],.node 43 102 [⟨47,4,1,[]⟩,⟨61,1,0,[31]⟩,⟨71,3,2,[]⟩],.node 47 127 [⟨61,1,0,[31]⟩,⟨127,7,0,[]⟩],.node 61 142 [⟨127,7,0,[]⟩],.node 127 197 [⟨191,6,1,[]⟩],.node 191 199 [],.node 127 140 [],.node 61 127 [⟨71,3,2,[]⟩,⟨127,7,0,[]⟩],.node 71 118 [],.node 127 129 [],.node 71 76 [],.node 47 100 [⟨61,1,0,[31]⟩],.node 61 126 [],.node 61 88 [⟨71,3,2,[]⟩],.node 71 71 [],.node 71 71 [],.node 43 46 [],.node 23 31 [⟨31,5,0,[]⟩],.node 31 53 [⟨47,4,1,[]⟩],.node 47 57 [],.node 31 38 []]
@@ -1829,9 +1756,8 @@ theorem seed_data {m : ℕ} (odd : Odd m) : SeedData m := by
 
 end CoreElevenTriple
 
-
 -- Source fragment partition/TriplePartition.lean
-/- Two-component specialization of @VestigeClub's source-component machinery
+/- Two-component specialization of 's source-component machinery
     (PRs #45898 and #46557), via the lead's E11PairForest. Both components
     retain the part of the seed divisible by 3 in their ternary charge. -/
 
@@ -1980,8 +1906,6 @@ theorem pair_budgets {a : ℕ} {U : Finset ℕ}
          _ = _ := by rw [src]; exact E
   exact E11PairForest.budgets hU X xpos ex
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem get_partition {m : ℕ} {S : Finset ℕ} (om : Odd m)
     (h : Balance (3*m) (3^11) S) : ∃ P Q, Partition m S P Q := by
   classical
@@ -2040,59 +1964,10 @@ theorem get_partition {m : ℕ} {S : Finset ℕ} (om : Odd m)
   obtain ⟨dj,un⟩ := support_split T sub part
   exact ⟨T 0,T 1,dj,un,build 0 (W m) eq0,build 1 (V m) eq1',three,two⟩
 
-/-- The W seed consumes exactly the ternary valuation of the odd coexponent. -/
-theorem split_charges {m : ℕ} (om : Odd m) (P Q : Finset ℕ) :
-    charge (W m) P=m.factorization 3+∑p∈P,(p+1).factorization 3 ∧
-    charge (V m) Q=∑p∈Q,(p+1).factorization 3 := by
-  have sd := seed_data om
-  have vz : (V m).factorization 3=0 :=
-    Nat.factorization_eq_zero_of_not_dvd sd.noThreeV
-  constructor
-  · unfold charge
-    rw [sd.valuationW]
-  · unfold charge
-    rw [vz,zero_add]
-
-/-- Finite preorder input. The seed may consume some of the ternary budget. -/
-theorem shift_budget {M : ℕ} {R : Finset ℕ} {b : ℕ} (hb : charge M R≤b) :
-    ¬3^(b+1) ∣ shifts R := by
-  intro div
-  have v := (Nat.prime_three.pow_dvd_iff_le_factorization (shifts_pos R).ne').mp div
-  rw [shifts_val] at v
-  unfold charge at hb
-  omega
-
-/-- Original exponent form, before extracting its odd quotient by three. -/
-theorem at_multiple {a : ℕ} {S : Finset ℕ} (h : Balance a (3^11) S)
-    (oa : Odd a) (d : 3∣a) : ∃ m P Q, a=3*m ∧ Odd m ∧ Partition m S P Q := by
-  obtain ⟨m,rfl⟩ := d
-  have om : Odd m := (Nat.odd_mul.mp oa).2
-  obtain ⟨P,Q,hPQ⟩ := get_partition om h
-  exact ⟨m,P,Q,rfl,om,hPQ⟩
-
 end CoreElevenTriple
-
 
 -- Source fragment scalar/ComponentArithmetic.lean
 namespace OddTripleAudit
-
-/-- Put x = 3t+2. The second factor is one modulo both three and the first factor. -/
-theorem seed_split (t : ℕ) :
-    (3*t+2)^3+1 = 9*(t+1)*(3*t*(t+1)+1) ∧
-    Nat.Coprime (t+1) (3*t*(t+1)+1) ∧ Nat.Coprime 3 (3*t*(t+1)+1) := by
-  refine ⟨by ring, (Nat.coprime_mul_right_add_right (t+1) 1 (3*t)).2 (by simp), ?_⟩
-  rw [Nat.mul_assoc]
-  exact (Nat.coprime_mul_left_add_right 3 1 (t*(t+1))).2 (by simp)
-
-/-- Once the exact power of three is removed, the two components can be recovered
-from the total equality and the absence of primes crossing between components. -/
-theorem split_products {X Y P Q : ℕ} (heq : X * Y = P * Q)
-    (hXQ : Nat.Coprime X Q) (hYP : Nat.Coprime Y P) : X = P ∧ Y = Q := by
-  have hXP : X ∣ P := hXQ.dvd_of_dvd_mul_right (heq ▸ dvd_mul_right X Y)
-  have hPX : P ∣ X := hYP.symm.dvd_of_dvd_mul_right (heq.symm ▸ dvd_mul_right P Q)
-  have hYQ : Y ∣ Q := hYP.dvd_of_dvd_mul_left (heq ▸ dvd_mul_left Y X)
-  have hQY : Q ∣ Y := hXQ.symm.dvd_of_dvd_mul_left (heq.symm ▸ dvd_mul_left Q P)
-  exact ⟨Nat.dvd_antisymm hXP hPX, Nat.dvd_antisymm hYQ hQY⟩
 
 /-- The rational correction on each side of the cyclotomic factor split. -/
 theorem correction_bounds {x u : ℚ} (hu : 1 < u) (hux : u ≤ x) :
@@ -2142,16 +2017,6 @@ theorem allocation {j s : ℕ} (hj : j ≤ 6) (hw : InWindow j s) : Listed j s :
   have table : ∀ j : Fin 7, ∀ s : Fin 13, InWindow j.val s.val → Listed j.val s.val :=
     by decide +kernel
   exact table ⟨j, by omega⟩ ⟨s, by omega⟩ hw
-
-theorem allocation_pairs {j k s t : ℕ} (sum : j+k=6)
-    (h₁ : InWindow j s) (h₂ : InWindow k t) :
-    (j=0 ∧ k=6) ∨ (j=6 ∧ k=0) ∨ (j=1 ∧ k=5) ∨
-    (j=5 ∧ k=1) ∨ (j=3 ∧ k=3) := by
-  have H := allocation (by omega : j ≤ 6) h₁
-  have K := allocation (by omega : k ≤ 6) h₂
-  simp only [Listed, Prod.mk.injEq] at H K
-  omega
-
 
 end OddTripleAudit
 
@@ -2231,7 +2096,6 @@ theorem bands {j k d : ℕ} {w z : ℚ}
 
 end OddTripleScalar
 
-
 -- Source fragment scalar/CyclotomicWeights.lean
 namespace OddTripleWeights
 
@@ -2270,7 +2134,6 @@ theorem second {m M k j : ℕ} {w : ℚ} (seed : 3*M=(2^m)^2-2^m+1)
        _ = 3^(j+1)*(x^2/(x^2-x+1))*2^k := by rw [we,pow_succ]; ring
 
 end OddTripleWeights
-
 
 -- Source fragment finite/OddSmallInputs.lean
 /- A full integer component identity supplies the entire initial window invariant. -/
@@ -2333,25 +2196,7 @@ theorem valid {M bits j : ℕ} {T : Finset ℕ} (cfg : Cfg)
   · simpa [Frac.val] using lo
   · simpa [Frac.val] using hi
 
-/-- This root has terminal primes 31 and 43, a child 11 coming from 43+1,
-    and two additional powers of three in the seed 11997 = 9*31*43. -/
-theorem square_seed_control :
-    Viable ⟨⟨1,1⟩,⟨2,1⟩,62,[3,5,7,17,67,83,331,661],by decide,by decide⟩
-      ⟨3,[],3,⟨1,1⟩⟩ := by
-  let T : Finset ℕ := {11,31,43}
-  refine ⟨T, valid (M:=11997) (bits:=9) _ ?_ ?_ ?_ ?_ ?_⟩
-  · intro p hp
-    simp only [T, mem_insert, mem_singleton] at hp
-    rcases hp with rfl | rfl | rfl <;> decide
-  · decide +kernel
-  · intro p hp
-    simp only [T, mem_insert, mem_singleton] at hp
-    rcases hp with rfl | rfl | rfl <;> decide
-  · norm_num [T, Finset.prod_insert, Frac.val]
-  · norm_num [T, Finset.prod_insert, Frac.val]
-
 end OddSmallInputs
-
 
 -- Source fragment finite/OddSmallRooms.lean
 /- Exact finite component exclusions for the three relevant ternary charges. -/
@@ -2423,7 +2268,6 @@ theorem exclude_three {M bits : ℕ} {T : Finset ℕ}
     exact avoid_five (entries p hp).2.2 (fun e => five (e ▸ hp)) (stripped p hp)
 
 end OddSmallRooms
-
 
 -- Source fragment scalar/OddTripleExclusion.lean
 /- The odd 3-divisibility disjunct in the registered five-small-prime step at 3^11. -/
@@ -2515,7 +2359,6 @@ theorem no_odd_three {a : ℕ} {S : Finset ℕ} (balance : Balance a (3^11) S)
 
 end CoreElevenTriple
 
-
 -- Source fragment scalar/OddThreeEndpoint.lean
 /-- The 3-divisibility alternative in the registered odd-exponent bound at 3^11. -/
 theorem CoreElevenTriple.genuine_no_three {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
@@ -2525,7 +2368,6 @@ theorem CoreElevenTriple.genuine_no_three {n : ℕ} (hn : Erdos1052.IsUnitaryPer
   have h := PureThreeOddAntichain.genuine_balance hn sole
   rw [eleven] at h
   exact CoreElevenTriple.no_odd_three h (Nat.odd_iff.mpr odd) lower
-
 
 -- Source fragment scalar/OddThreeRegisteredLiteral.lean
 namespace CoreElevenTriple
@@ -2551,7 +2393,6 @@ theorem three_child :
   exact False.elim (genuine_no_three perf sole eleven odd (by omega) three)
 
 end CoreElevenTriple
-
 
 end RickyDashErdos1052Three
 

@@ -1,89 +1,82 @@
 import OMAStatements.S_mo_333323
 import Mathlib
 
+namespace OMA.P333323
+
 open MvPolynomial
 
-namespace OMA.S_mo_333323.Pf
+def Q (m : Fin 2 →₀ ℕ) : Prop := m = 0 ∨ (4 ≤ m 0 + m 1 ∧ ¬ (m 0 = 2 ∧ m 1 = 2))
 
-/-- Exponents allowed in the monomial semigroup: total degree divisible by 4, not (2,2). -/
-def P (m : Fin 2 →₀ ℕ) : Prop := 4 ∣ m 0 + m 1 ∧ ¬ (m 0 = 2 ∧ m 1 = 2)
-
-theorem P_add {m n : Fin 2 →₀ ℕ} (hm : P m) (hn : P n) : P (m + n) := by
-  unfold P at *
+lemma Q_add {a b : Fin 2 →₀ ℕ} (ha : Q a) (hb : Q b) : Q (a + b) := by
+  rcases ha with rfl | ⟨ha1, ha2⟩
+  · simpa using hb
+  rcases hb with rfl | ⟨hb1, hb2⟩
+  · rw [add_zero]; exact Or.inr ⟨ha1, ha2⟩
+  right
   simp only [Finsupp.add_apply]
   omega
 
-theorem P_zero : P 0 := by unfold P; simp
+def PP (f : MvPolynomial (Fin 2) ℂ) : Prop := ∀ m ∈ f.support, Q m
 
-noncomputable def S : Subalgebra ℂ (MvPolynomial (Fin 2) ℂ) where
-  carrier := {p | ∀ m ∈ p.support, P m}
-  mul_mem' := by
-    intro a b ha hb m hm
-    obtain ⟨x, hx, y, hy, rfl⟩ := Finset.mem_add.mp (MvPolynomial.support_mul a b hm)
-    exact P_add (ha x hx) (hb y hy)
-  add_mem' := by
-    intro a b ha hb m hm
-    rcases Finset.mem_union.mp (MvPolynomial.support_add hm) with h | h
-    · exact ha m h
-    · exact hb m h
-  algebraMap_mem' := by
-    intro c m hm
-    rw [MvPolynomial.algebraMap_eq, MvPolynomial.C_apply] at hm
-    have := MvPolynomial.support_monomial_subset hm
-    rw [Finset.mem_singleton] at this
-    subst this
-    exact P_zero
+lemma PP_monomial (s : Fin 2 →₀ ℕ) (hs : Q s) (c : ℂ) : PP (monomial s c) := by
+  intro m hm
+  rw [support_monomial] at hm
+  split_ifs at hm
+  · simp at hm
+  · simp at hm; subst hm; exact hs
 
-theorem mono_mem (m : Fin 2 →₀ ℕ) (hm : P m) : monomial m (1 : ℂ) ∈ S := by
-  intro n hn
-  have := MvPolynomial.support_monomial_subset hn
-  rw [Finset.mem_singleton] at this
-  subst this
-  exact hm
+lemma mem_R_PP {f : MvPolynomial (Fin 2) ℂ} (hf : f ∈ OMA.S_mo_333323.R) : PP f := by
+  unfold OMA.S_mo_333323.R at hf
+  induction hf using Algebra.adjoin_induction with
+  | mem x hx =>
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
+    rcases hx with rfl | rfl | rfl | rfl
+    · rw [X_pow_eq_monomial]
+      exact PP_monomial _ (Or.inr (by simp)) _
+    · rw [X_pow_eq_monomial, X, monomial_mul]
+      exact PP_monomial _ (Or.inr (by simp)) _
+    · rw [X_pow_eq_monomial, X, monomial_mul]
+      exact PP_monomial _ (Or.inr (by simp)) _
+    · rw [X_pow_eq_monomial]
+      exact PP_monomial _ (Or.inr (by simp)) _
+  | algebraMap r =>
+    rw [MvPolynomial.algebraMap_eq, C_apply]
+    exact PP_monomial 0 (Or.inl rfl) r
+  | add x y _ _ hx hy =>
+    intro m hm
+    rcases Finset.mem_union.mp (support_add hm) with h | h
+    · exact hx m h
+    · exact hy m h
+  | mul x y _ _ hx hy =>
+    intro m hm
+    obtain ⟨a, ha, b, hb, rfl⟩ := Finset.mem_add.mp (support_mul x y hm)
+    exact Q_add (hx a ha) (hy b hb)
 
-theorem R_le_S : OMA.S_mo_333323.R ≤ S := by
-  unfold OMA.S_mo_333323.R
-  rw [Algebra.adjoin_le_iff]
-  intro p hp
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · rw [X_pow_eq_monomial]
-    exact mono_mem _ (by unfold P; simp)
-  · rw [X_pow_eq_monomial, X, monomial_mul, one_mul]
-    exact mono_mem (Finsupp.single 0 3 + Finsupp.single 1 1) (by unfold P; simp)
-  · rw [X_pow_eq_monomial, X, monomial_mul, one_mul]
-    exact mono_mem (Finsupp.single 0 1 + Finsupp.single 1 3) (by unfold P; simp)
-  · rw [X_pow_eq_monomial]
-    exact mono_mem _ (by unfold P; simp)
+end OMA.P333323
 
-theorem not_mem : (X 0 ^ 2 * X 1 ^ 2 : MvPolynomial (Fin 2) ℂ) ∉ S := by
-  intro h
-  rw [X_pow_eq_monomial, X_pow_eq_monomial, monomial_mul, one_mul] at h
-  have hm : (Finsupp.single (0 : Fin 2) 2 + Finsupp.single 1 2) ∈
-      (monomial (Finsupp.single (0 : Fin 2) 2 + Finsupp.single 1 2) (1 : ℂ)).support := by
-    rw [MvPolynomial.support_monomial, if_neg one_ne_zero]
-    exact Finset.mem_singleton_self _
-  have := h _ hm
-  unfold P at this
-  simp at this
-
-end OMA.S_mo_333323.Pf
-
-open OMA.S_mo_333323 OMA.S_mo_333323.Pf in
+open MvPolynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_333323.main := by
-  have g1 : (X 0 ^ 3 * X 1 : MvPolynomial (Fin 2) ℂ) ∈ OMA.S_mo_333323.R := by
-    unfold OMA.S_mo_333323.R
-    apply Algebra.subset_adjoin
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, true_or, or_true]
-  have g2 : (X 0 * X 1 ^ 3 : MvPolynomial (Fin 2) ℂ) ∈ OMA.S_mo_333323.R := by
-    unfold OMA.S_mo_333323.R
-    apply Algebra.subset_adjoin
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, true_or, or_true]
-  refine ⟨(X 0 ^ 3 * X 1) ^ 2, pow_mem g1 2, ?_, (X 0 * X 1 ^ 3) ^ 2, pow_mem g2 2, by ring⟩
-  rintro ⟨h, hR, hEq⟩
-  have hx : (X 0 ^ 4 : MvPolynomial (Fin 2) ℂ) ≠ 0 := pow_ne_zero _ (X_ne_zero 0)
-  have : h = X 0 ^ 2 * X 1 ^ 2 := by
-    apply mul_left_cancel₀ hx
-    rw [← hEq]; ring
-  subst this
-  exact not_mem (R_le_S hR)
+  have hgen : ∀ p ∈ ({X 0 ^ 4, X 0 ^ 3 * X 1, X 0 * X 1 ^ 3, X 1 ^ 4} :
+      Set (MvPolynomial (Fin 2) ℂ)), p ∈ OMA.S_mo_333323.R := fun p hp =>
+    Algebra.subset_adjoin hp
+  refine ⟨(X 0 ^ 3 * X 1) ^ 2, ?_, ?_, (X 0 * X 1 ^ 3) ^ 2, ?_, by ring⟩
+  · exact Subalgebra.pow_mem _ (hgen _ (by simp)) 2
+  · rintro ⟨h, hh, he⟩
+    have h2 : h = X 0 ^ 2 * X 1 ^ 2 := by
+      have hx : (X 0 ^ 4 : MvPolynomial (Fin 2) ℂ) ≠ 0 := pow_ne_zero _ (X_ne_zero _)
+      apply mul_left_cancel₀ hx
+      rw [← he]; ring
+    subst h2
+    have := OMA.P333323.mem_R_PP hh
+    have e : (X 0 ^ 2 * X 1 ^ 2 : MvPolynomial (Fin 2) ℂ) =
+        monomial (Finsupp.single 0 2 + Finsupp.single 1 2) 1 := by
+      rw [X_pow_eq_monomial, X_pow_eq_monomial, monomial_mul, one_mul]
+    rw [e] at this
+    have hm := this (Finsupp.single 0 2 + Finsupp.single 1 2)
+      (by rw [support_monomial, if_neg one_ne_zero]; simp)
+    rcases hm with h0 | ⟨_, h1⟩
+    · have := congrArg (fun f => f 0) h0
+      simp at this
+    · exact h1 (by simp)
+  · exact Subalgebra.pow_mem _ (hgen _ (by simp)) 2
+

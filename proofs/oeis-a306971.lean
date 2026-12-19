@@ -6,13 +6,13 @@ namespace OMA.P_oeis_a306971
 open Filter
 open OMA.S_oeis_a306971
 
-private theorem lower_root : (3 / 2 : ℝ) < Real.sqrt 3 :=
+private theorem q0 : (3 / 2 : ℝ) < Real.sqrt 3 :=
   (Real.lt_sqrt (by norm_num)).2 (by norm_num)
 
-private theorem upper_root : Real.sqrt 3 < (9 / 5 : ℝ) :=
+private theorem q1 : Real.sqrt 3 < (9 / 5 : ℝ) :=
   (Real.sqrt_lt (by norm_num) (by norm_num)).2 (by norm_num)
 
-private theorem grow_bounds (n : ℕ) :
+private theorem q2 (n : ℕ) :
     (grow n : ℝ) ≤ Real.sqrt 3 * (n : ℝ) ∧
       Real.sqrt 3 * (n : ℝ) < (grow n : ℝ) + 1 := by
   obtain ⟨h₁, h₂⟩ := (Nat.eq_sqrt'.mp (rfl : grow n = Nat.sqrt (3 * n ^ 2)))
@@ -24,59 +24,59 @@ private theorem grow_bounds (n : ℕ) :
   exact ⟨(Real.le_sqrt (by positivity) (by positivity)).2 h₁',
     (Real.sqrt_lt (by positivity) (by positivity)).2 h₂'⟩
 
-private theorem grow_lt_mul {n : ℕ} (hn : 0 < n) :
+private theorem q3 {n : ℕ} (hn : 0 < n) :
     (grow n : ℝ) < Real.sqrt 3 * (n : ℝ) := by
   have hirr : Irrational (Real.sqrt 3) := by
     exact_mod_cast (show Nat.Prime 3 by decide).irrational_sqrt
   have hmul : Irrational (Real.sqrt 3 * (n : ℝ)) := by
     simpa using hirr.mul_ratCast (q := (n : ℚ)) (by exact_mod_cast hn.ne')
-  exact lt_of_le_of_ne (grow_bounds n).1 (hmul.ne_nat (grow n)).symm
+  exact lt_of_le_of_ne (q2 n).1 (hmul.ne_nat (grow n)).symm
 
-private theorem grow_strictMono : StrictMono grow := by
+private theorem q4 : StrictMono grow := by
   intro a b hab
   have hab' : (a : ℝ) + 1 ≤ (b : ℝ) := by exact_mod_cast (show a + 1 ≤ b from hab)
   have h := mul_le_mul_of_nonneg_left hab' (Real.sqrt_nonneg 3)
   rw [mul_add, mul_one] at h
-  have ha := (grow_bounds a).1
-  have hb := (grow_bounds b).2
-  exact_mod_cast (show (grow a : ℝ) < (grow b : ℝ) by linarith only [h, lower_root, ha, hb])
+  have ha := (q2 a).1
+  have hb := (q2 b).2
+  exact_mod_cast (show (grow a : ℝ) < (grow b : ℝ) by linarith only [h, q0, ha, hb])
 
-private theorem lt_grow {n : ℕ} (hn : 1 < n) : n < grow n := by
+private theorem q5 {n : ℕ} (hn : 1 < n) : n < grow n := by
   have hn' : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (show 2 ≤ n from hn)
   have hnpos : 0 < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
-  have h := mul_lt_mul_of_pos_right lower_root hnpos
-  have hfloor := (grow_bounds n).2
+  have h := mul_lt_mul_of_pos_right q0 hnpos
+  have hfloor := (q2 n).2
   exact_mod_cast (show (n : ℝ) < (grow n : ℝ) by linarith only [hn', h, hfloor])
 
-private theorem grow_div_bound (n : ℕ) : grow n / 3 ≤ 3 * n / 5 := by
-  have h := mul_le_mul_of_nonneg_right upper_root.le (by positivity : 0 ≤ (n : ℝ))
+private theorem q6 (n : ℕ) : grow n / 3 ≤ 3 * n / 5 := by
+  have h := mul_le_mul_of_nonneg_right q1.le (by positivity : 0 ≤ (n : ℝ))
   have hn' : (5 : ℝ) * (grow n : ℝ) ≤ 9 * (n : ℝ) := by
-    linarith only [h, (grow_bounds n).1]
+    linarith only [h, (q2 n).1]
   have hn'' : 5 * grow n ≤ 9 * n := by exact_mod_cast hn'
   omega
 
 /-- The two growth steps land strictly between the consecutive multiples
 of three at 3n - 3 and 3n. -/
-private theorem grow_twice_not_dvd {n : ℕ} (hn : 0 < n) :
+private theorem q7 {n : ℕ} (hn : 0 < n) :
     ¬ 3 ∣ grow (grow n) := by
   have hss := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)
   have hspos : 0 < Real.sqrt (3 : ℝ) := by positivity
-  have hupper := mul_lt_mul_of_pos_left (grow_lt_mul hn) hspos
-  have hlower := mul_lt_mul_of_pos_left (grow_bounds n).2 hspos
+  have hupper := mul_lt_mul_of_pos_left (q3 hn) hspos
+  have hlower := mul_lt_mul_of_pos_left (q2 n).2 hspos
   rw [mul_add, mul_one] at hlower
   have hprod : Real.sqrt 3 * (Real.sqrt 3 * (n : ℝ)) = 3 * (n : ℝ) := by
     rw [← mul_assoc, ← pow_two, hss]
   have hu : (grow (grow n) : ℝ) < 3 * (n : ℝ) := by
     rw [hprod] at hupper
-    exact (grow_bounds (grow n)).1.trans_lt hupper
+    exact (q2 (grow n)).1.trans_lt hupper
   have hl : 3 * (n : ℝ) < (grow (grow n) : ℝ) + 3 := by
     rw [hprod] at hlower
-    linarith only [hlower, (grow_bounds (grow n)).2, upper_root]
+    linarith only [hlower, (q2 (grow n)).2, q1]
   have hu' : grow (grow n) < 3 * n := by exact_mod_cast hu
   have hl' : 3 * n < grow (grow n) + 3 := by exact_mod_cast hl
   omega
 
-private theorem diverges_of_pair {n : ℕ} (hn : 1 < n)
+private theorem q8 {n : ℕ} (hn : 1 < n)
     (h₁ : ¬ 3 ∣ n) (h₂ : ¬ 3 ∣ step n) :
     Tendsto (fun t : ℕ => (step^[t]) n) atTop atTop := by
   have hAll : ∀ t : ℕ, n + t ≤ (step^[t]) n ∧
@@ -89,16 +89,16 @@ private theorem diverges_of_pair {n : ℕ} (hn : 1 < n)
       obtain ⟨hsize, hy, hsy⟩ := ih
       have hypos : 1 < (step^[t]) n := by omega
       have hlt : (step^[t]) n < step ((step^[t]) n) := by
-        simpa [step, hy] using lt_grow hypos
+        simpa [step, hy] using q5 hypos
       have hg : ¬ 3 ∣ grow ((step^[t]) n) := by simpa [step, hy] using hsy
       have hss : ¬ 3 ∣ step (step ((step^[t]) n)) := by
-        simpa [step, hy, hg] using grow_twice_not_dvd (Nat.zero_lt_of_lt hypos)
+        simpa [step, hy, hg] using q7 (Nat.zero_lt_of_lt hypos)
       exact ⟨by omega, hsy, hss⟩
   rw [tendsto_atTop_atTop]
   intro B
   exact ⟨B, fun t ht => by have := (hAll t).1; omega⟩
 
-private theorem tail_nondivergent {x : ℕ}
+private theorem q9 {x : ℕ}
     (h : ¬ Tendsto (fun t : ℕ => (step^[t]) x) atTop atTop) (k : ℕ) :
     ¬ Tendsto (fun t : ℕ => (step^[t]) ((step^[k]) x)) atTop atTop := by
   intro htail
@@ -106,7 +106,7 @@ private theorem tail_nondivergent {x : ℕ}
   apply (tendsto_add_atTop_iff_nat k).mp
   simpa only [Function.iterate_add_apply] using htail
 
-private theorem mem_nondivergent {N x : ℕ} :
+private theorem q10 {N x : ℕ} :
     x ∈ nondivergent N ↔
       1 ≤ x ∧ x ≤ N ∧ ¬ Tendsto (fun t : ℕ => (step^[t]) x) atTop atTop := by
   classical
@@ -114,7 +114,7 @@ private theorem mem_nondivergent {N x : ℕ} :
 
 /-- After excluding the start at 1, divide immediately or grow once and
 then divide. Each branch is injective on these starting values. -/
-private theorem count_bound (N : ℕ) :
+private theorem q11 (N : ℕ) :
     (nondivergent N).card ≤
       1 + (nondivergent (N / 3)).card + (nondivergent (3 * N / 5)).card := by
   classical
@@ -122,24 +122,24 @@ private theorem count_bound (N : ℕ) :
   let B := (nondivergent N).filter fun x => ¬ 3 ∣ x ∧ 3 ∣ grow x
   have hcover : nondivergent N ⊆ insert 1 (A ∪ B) := by
     intro x hx
-    obtain ⟨hpos, _, hnd⟩ := mem_nondivergent.mp hx
+    obtain ⟨hpos, _, hnd⟩ := q10.mp hx
     by_cases hx1 : x = 1
     · simp [hx1]
     by_cases hx3 : 3 ∣ x
     · simp [A, hx, hx3]
     have hg3 : 3 ∣ grow x := by
       by_contra hh
-      exact hnd (diverges_of_pair (by omega) hx3 (by simpa [step, hx3] using hh))
+      exact hnd (q8 (by omega) hx3 (by simpa [step, hx3] using hh))
     simp [B, hx, hx3, hg3]
   have hA : A.card ≤ (nondivergent (N / 3)).card := by
     apply Finset.card_le_card_of_injOn (fun x : ℕ => x / 3)
     · intro x hx
       obtain ⟨hx, hx3⟩ := Finset.mem_filter.mp (show x ∈ A from hx)
-      obtain ⟨hpos, hle, hnd⟩ := mem_nondivergent.mp hx
+      obtain ⟨hpos, hle, hnd⟩ := q10.mp hx
       change x / 3 ∈ nondivergent (N / 3)
-      apply mem_nondivergent.mpr
+      apply q10.mpr
       refine ⟨by omega, by omega, ?_⟩
-      simpa [step, hx3] using tail_nondivergent hnd 1
+      simpa [step, hx3] using q9 hnd 1
     · intro x hx y hy heq
       have hx3 := (Finset.mem_filter.mp (show x ∈ A from hx)).2
       have hy3 := (Finset.mem_filter.mp (show y ∈ A from hy)).2
@@ -149,7 +149,7 @@ private theorem count_bound (N : ℕ) :
     apply Finset.card_le_card_of_injOn (fun x : ℕ => grow x / 3)
     · intro x hx
       obtain ⟨hx, hx3, hg3⟩ := Finset.mem_filter.mp (show x ∈ B from hx)
-      obtain ⟨hpos, hle, hnd⟩ := mem_nondivergent.mp hx
+      obtain ⟨hpos, hle, hnd⟩ := q10.mp hx
       have hn : 1 < x := by
         by_contra! h
         have : x = 1 := by omega
@@ -161,25 +161,25 @@ private theorem count_bound (N : ℕ) :
           norm_num
         rw [hg] at hg3
         omega
-      have hlt := lt_grow hn
-      have hbound := grow_div_bound x
+      have hlt := q5 hn
+      have hbound := q6 x
       have hit : (step^[2]) x = grow x / 3 := by
         simp [Function.iterate_succ_apply', step, hx3, hg3]
       change grow x / 3 ∈ nondivergent (3 * N / 5)
-      apply mem_nondivergent.mpr
+      apply q10.mpr
       refine ⟨by omega, by omega, ?_⟩
-      simpa only [hit] using tail_nondivergent hnd 2
+      simpa only [hit] using q9 hnd 2
     · intro x hx y hy heq
       have hx3 := (Finset.mem_filter.mp (show x ∈ B from hx)).2.2
       have hy3 := (Finset.mem_filter.mp (show y ∈ B from hy)).2.2
       dsimp at heq
-      exact grow_strictMono.injective (by omega)
+      exact q4.injective (by omega)
   have hc := Finset.card_le_card hcover
   have hi := Finset.card_insert_le 1 (A ∪ B)
   have hu := Finset.card_union_le A B
   omega
 
-private theorem count_bound_depth (d N : ℕ) :
+private theorem q12 (d N : ℕ) :
     ((nondivergent N).card : ℝ) ≤ 2 ^ d - 1 + (14 / 15 : ℝ) ^ d * (N : ℝ) := by
   induction d generalizing N with
   | zero =>
@@ -191,7 +191,7 @@ private theorem count_bound_depth (d N : ℕ) :
   | succ d ih =>
     have hc : ((nondivergent N).card : ℝ) ≤
         1 + ((nondivergent (N / 3)).card : ℝ) +
-          ((nondivergent (3 * N / 5)).card : ℝ) := by exact_mod_cast count_bound N
+          ((nondivergent (3 * N / 5)).card : ℝ) := by exact_mod_cast q11 N
     have h₁ : ((N / 3 : ℕ) : ℝ) * 3 ≤ (N : ℝ) := by
       exact_mod_cast Nat.div_mul_le_self N 3
     have h₂ : ((3 * N / 5 : ℕ) : ℝ) * 5 ≤ 3 * (N : ℝ) := by
@@ -220,4 +220,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a306971.main := by
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)]
   apply (div_lt_iff₀ hNpos).2
   have hsmall' := mul_lt_mul_of_pos_right hsmall hNpos
-  linarith only [count_bound_depth d N, hlarge, hsmall']
+  linarith only [q12 d N, hlarge, hsmall']

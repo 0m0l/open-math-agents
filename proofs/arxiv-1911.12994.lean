@@ -1,73 +1,67 @@
 import OMAStatements.S_arxiv_1911_12994
-import Mathlib
 
 open scoped NNReal ENNReal
-open OMA.S_arxiv_1911_12994
+open Filter Topology
 
-theorem OMA.a1911_ge {M : Type*} (J : M × ℝ≥0 → ℝ) (x : M) (a : ℝ≥0)
-    (h : ∀ t ≤ a, J (x, t) ≠ 0) : (a : ℝ≥0∞) ≤ firstZero J x := by
-  unfold firstZero
+namespace OMA.Aux
+
+lemma le_firstZero {M : Type*} (J : M × ℝ≥0 → ℝ) (x : M) (c : ℝ≥0)
+    (h : ∀ t ≤ c, J (x, t) ≠ 0) : (c : ℝ≥0∞) ≤ OMA.S_arxiv_1911_12994.firstZero J x := by
+  unfold OMA.S_arxiv_1911_12994.firstZero
   apply le_sInf
-  rintro _ ⟨t, ht, rfl⟩
-  have hat : a < t := by
-    by_contra hc
-    push Not at hc
-    exact h t hc ht
-  show (a : ℝ≥0∞) ≤ (t : ℝ≥0∞)
-  exact_mod_cast hat.le
+  rintro b ⟨t, ht, rfl⟩
+  by_contra hlt
+  push_neg at hlt
+  exact h t (by exact_mod_cast hlt.le) ht
 
-theorem OMA.a1911_lt {M : Type*} (J : M × ℝ≥0 → ℝ) (x : M) (a : ℝ≥0)
-    (h : (a : ℝ≥0∞) < firstZero J x) : ∀ t ≤ a, J (x, t) ≠ 0 := by
-  intro t ht h0
-  have h1 : firstZero J x ≤ t := sInf_le ⟨t, h0, rfl⟩
-  have h2 : (t : ℝ≥0∞) ≤ a := by exact_mod_cast ht
-  exact lt_irrefl _ (lt_of_lt_of_le h (h1.trans h2))
+lemma ne_of_lt_firstZero {M : Type*} (J : M × ℝ≥0 → ℝ) (x : M) (t : ℝ≥0)
+    (h : (t : ℝ≥0∞) < OMA.S_arxiv_1911_12994.firstZero J x) : J (x, t) ≠ 0 := by
+  intro h0
+  have : OMA.S_arxiv_1911_12994.firstZero J x ≤ t :=
+    sInf_le ⟨t, h0, rfl⟩
+  exact absurd h (not_lt.mpr this)
 
-theorem OMA.a1911_delta {M : Type*} [TopologicalSpace M] (J : M × ℝ≥0 → ℝ)
-    (hJ : Continuous J) (h0 : ∀ x, J (x, 0) = 1) (x : M) :
-    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ t ≤ δ, J (x, t) ≠ 0 := by
-  have ho : IsOpen ((fun t : ℝ≥0 => J (x, t)) ⁻¹' ({0}ᶜ : Set ℝ)) :=
-    isOpen_compl_singleton.preimage (hJ.comp (Continuous.prodMk continuous_const continuous_id))
-  have hmem : (0 : ℝ≥0) ∈ (fun t : ℝ≥0 => J (x, t)) ⁻¹' ({0}ᶜ : Set ℝ) := by
-    simp [h0]
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp ho 0 hmem
-  refine ⟨Real.toNNReal (ε / 2), Real.toNNReal_pos.mpr (by positivity), ?_⟩
-  intro t ht
-  have ht' : (t : ℝ) ≤ ε / 2 := by
-    have := NNReal.coe_le_coe.mpr ht
-    rwa [Real.coe_toNNReal _ (by positivity)] at this
-  have hb : t ∈ Metric.ball (0 : ℝ≥0) ε := by
-    rw [Metric.mem_ball, NNReal.dist_eq]
-    simp only [NNReal.coe_zero, sub_zero]
-    rw [abs_of_nonneg t.coe_nonneg]
-    linarith
-  exact hball hb
+end OMA.Aux
 
+open OMA.Aux in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1911_12994.main := by
   intro M _ J hJ h0
-  have hpos : ∀ x, 0 < firstZero J x := by
+  have pos : ∀ x, 0 < OMA.S_arxiv_1911_12994.firstZero J x := by
     intro x
-    obtain ⟨δ, hδ, hδJ⟩ := OMA.a1911_delta J hJ h0 x
-    exact lt_of_lt_of_le (by exact_mod_cast hδ) (OMA.a1911_ge J x δ hδJ)
-  have hLSC : LowerSemicontinuous (firstZero J) := by
+    have hc : Continuous fun t : ℝ≥0 => J (x, t) := hJ.comp (by fun_prop)
+    have hev : ∀ᶠ t in 𝓝 (0:ℝ≥0), J (x, t) ≠ 0 :=
+      hc.continuousAt.eventually_ne (by simp [h0])
+    obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp hev
+    have he : ((ε/2).toNNReal : ℝ) = ε/2 := Real.coe_toNNReal _ (by linarith)
+    have key := le_firstZero J x (ε/2).toNNReal (by
+      intro t ht
+      apply hball
+      rw [NNReal.dist_eq]
+      have : (t:ℝ) ≤ ε/2 := by
+        have := NNReal.coe_le_coe.mpr ht; rwa [he] at this
+      have : (0:ℝ) ≤ t := t.2
+      simp only [NNReal.coe_zero, sub_zero]
+      rw [abs_of_nonneg this]; linarith)
+    refine lt_of_lt_of_le ?_ key
+    have : (0:ℝ≥0) < (ε/2).toNNReal := Real.toNNReal_pos.mpr (by linarith)
+    exact_mod_cast this
+  have lsc : LowerSemicontinuous (OMA.S_arxiv_1911_12994.firstZero J) := by
     intro x y hy
-    obtain ⟨a, hya, hax⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hy
-    have hne := OMA.a1911_lt J x a hax
-    have hsub : ({x} : Set M) ×ˢ Set.Icc (0 : ℝ≥0) a ⊆ J ⁻¹' ({0}ᶜ : Set ℝ) := by
-      rintro ⟨x', t⟩ ⟨hx', ht⟩
-      rw [Set.mem_singleton_iff] at hx'
-      subst hx'
-      exact hne t ht.2
-    obtain ⟨u, v, hu, _, hxu, htv, huv⟩ := generalized_tube_lemma isCompact_singleton
-      isCompact_Icc (isOpen_compl_singleton.preimage hJ) hsub
-    filter_upwards [hu.mem_nhds (hxu (Set.mem_singleton x))] with x' hx'
-    exact lt_of_lt_of_le hya
-      (OMA.a1911_ge J x' a (fun t ht => huv ⟨hx', htv ⟨t.2, ht⟩⟩))
-  refine ⟨hpos, hLSC, ?_⟩
+    obtain ⟨c, hyc, hcf⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hy
+    have hK : IsCompact (Set.Icc (0:ℝ≥0) c) := isCompact_Icc
+    have hev : ∀ᶠ x' in 𝓝 x, ∀ t ∈ Set.Icc (0:ℝ≥0) c, J (x', t) ≠ 0 := by
+      apply hK.eventually_forall_of_forall_eventually
+      intro t ht
+      have hne : J (x, t) ≠ 0 :=
+        ne_of_lt_firstZero J x t (lt_of_le_of_lt (by exact_mod_cast ht.2) hcf)
+      exact hJ.continuousAt.eventually_ne hne
+    filter_upwards [hev] with x' hx'
+    exact lt_of_lt_of_le hyc (le_firstZero J x' c (fun t ht => hx' t ⟨t.2, ht⟩))
+  refine ⟨pos, lsc, ?_⟩
   intro K hK
   rcases K.eq_empty_or_nonempty with rfl | hne
   · exact ⟨1, one_pos, by simp⟩
-  obtain ⟨x0, _, hmin⟩ := LowerSemicontinuousOn.exists_isMinOn hne hK
-    (hLSC.lowerSemicontinuousOn K)
-  obtain ⟨ε, hε0, hεx⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp (hpos x0)
-  exact ⟨ε, ENNReal.coe_pos.mp hε0, fun x hx => hεx.le.trans (isMinOn_iff.mp hmin x hx)⟩
+  obtain ⟨a, haK, hmin⟩ := (lsc.lowerSemicontinuousOn K).exists_isMinOn hne hK
+  obtain ⟨c, hc0, hca⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp (pos a)
+  refine ⟨c, by exact_mod_cast hc0, fun x hx => ?_⟩
+  exact hca.le.trans (hmin hx)

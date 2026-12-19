@@ -1,2914 +1,1047 @@
 import OMAReductions.R_oeis_a097587_R1
+import Mathlib
 
--- Step oeis-a097587.R1.H1: hypothesis H1 of reduction oeis-a097587.R1
--- Credit: @58trgrgy2s-oss
--- For n<=50: p_n pinned via Nat.nth of the first 50 primes, p_n# evaluated in the kernel, explicit m<8p_n with p_n#+m prime by Lucas-Pratt certificates.
+/-! A Pratt-style primality certificate checker (Lucas's converse of Fermat), used to show that
+`primorial p + m` is prime for the primes `p ≤ 229`, with explicit `m < 8 p`.
 
+An entry `(q, a, fs)` records a base `a` and a factorisation `q - 1 = ∏ r ^ e` over `fs`, all of whose
+primes `r` were certified earlier. The check is `a ^ (q - 1) ≡ 1` and `a ^ ((q - 1) / r) ≢ 1` for each `r`. -/
 
-open OMA.S_oeis_a097587
+namespace A097587
 
-namespace OMA.P_oeis_a097587_R1_H1
+/-- Modular exponentiation by repeated squaring, with a bound on the number of bits. -/
+def pm (n : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
+  | 0, _, _, acc => acc
+  | f + 1, b, e, acc =>
+    if e = 0 then acc
+    else pm n f (b * b % n) (e / 2) (if e % 2 = 1 then acc * b % n else acc)
 
-/-- the primes below 169 -/
-def SP : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167]
-
-theorem SP_complete : ∀ q, q < 169 → q.Prime → q ∈ SP := by
-  intro q hq hp
-  interval_cases q <;> first | decide | (exfalso; norm_num at hp)
-
-/-- trial division by the primes below 169: sound for every n < 169² = 28561 -/
-def ptest (n : ℕ) : Bool :=
-  decide (2 ≤ n) && decide (n < 28561) && SP.all (fun p => decide (n < p * p) || n % p != 0)
-
-theorem ptest_sound (n : ℕ) (h : ptest n = true) : n.Prime := by
-  simp only [ptest, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq] at h
-  obtain ⟨⟨h2, hlt⟩, hall⟩ := h
-  by_contra hnp
-  have hsq := Nat.minFac_sq_le_self (by omega) hnp
-  have hmp := Nat.minFac_prime (show n ≠ 1 by omega)
-  have hm : n.minFac < 169 := by nlinarith
-  rcases hall _ (SP_complete _ hm hmp) with h | h
-  · nlinarith
-  · exact h (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n))
-
-theorem ptest_complete (n : ℕ) (hp : n.Prime) (hn : n < 28561) : ptest n = true := by
-  simp only [ptest, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true,
-    bne_iff_ne, ne_eq]
-  refine ⟨⟨hp.two_le, hn⟩, fun q hq => ?_⟩
-  by_cases h : n < q * q
-  · exact Or.inl h
-  · right
-    intro h0
-    have hqp : q.Prime := by
-      have : ∀ q ∈ SP, ptest q = true := by decide +kernel
-      exact ptest_sound q (this q hq)
-    have := (Nat.prime_dvd_prime_iff_eq hqp hp).1 (Nat.dvd_of_mod_eq_zero h0)
+lemma pm_spec (n : ℕ) (f : ℕ) : ∀ (b e acc : ℕ), e < 2 ^ f →
+    pm n f b e acc ≡ acc * b ^ e [MOD n] := by
+  induction f with
+  | zero =>
+    intro b e acc he
+    have : e = 0 := by simpa using he
     subst this
-    have := hp.two_le
-    nlinarith
+    simp only [pm, pow_zero, mul_one]
+    exact Nat.ModEq.refl _
+  | succ f ih =>
+    intro b e acc he
+    by_cases h0 : e = 0
+    · subst h0
+      simp only [pm, pow_zero, mul_one, if_true]
+      exact Nat.ModEq.refl _
+    · have h2 : e / 2 < 2 ^ f := by rw [pow_succ] at he; omega
+      have hrec := ih (b * b % n) (e / 2) (if e % 2 = 1 then acc * b % n else acc) h2
+      have e2 : e = 2 * (e / 2) + e % 2 := by omega
+      have hb : (b * b % n) ^ (e / 2) ≡ (b * b) ^ (e / 2) [MOD n] := (Nat.mod_modEq _ _).pow _
+      simp only [pm, h0, if_false]
+      refine hrec.trans ?_
+      have key : b ^ e = (b * b) ^ (e / 2) * b ^ (e % 2) := by
+        conv_rhs => rw [← pow_two, ← pow_mul, ← pow_add]
+        rw [← e2]
+      rw [key]
+      rcases Nat.mod_two_eq_zero_or_one e with h | h
+      · rw [h]
+        simp only [zero_ne_one, if_false, pow_zero, mul_one]
+        exact Nat.ModEq.mul_left _ hb
+      · rw [h]
+        simp only [if_true, pow_one]
+        have : acc * b % n * (b * b % n) ^ (e / 2) ≡ acc * b * (b * b) ^ (e / 2) [MOD n] :=
+          (Nat.mod_modEq _ _).mul hb
+        refine this.trans ?_
+        have : acc * b * (b * b) ^ (e / 2) = acc * ((b * b) ^ (e / 2) * b) := by ring
+        rw [this]
 
-theorem ptest_iff (n : ℕ) (hn : n < 28561) : ptest n = true ↔ n.Prime :=
-  ⟨ptest_sound n, fun h => ptest_complete n h hn⟩
+structure Ent where
+  q : ℕ
+  a : ℕ
+  fs : List (ℕ × ℕ)
 
+def entOK (known : List ℕ) (e : Ent) : Bool :=
+  decide (1 < e.q) && decide (e.q < 2 ^ 400) && e.fs.all (fun x => decide (x.1 ∈ known)) &&
+  (e.fs.foldr (fun x acc => x.1 ^ x.2 * acc) 1 == e.q - 1) &&
+  (pm e.q 400 e.a (e.q - 1) 1 % e.q == 1) &&
+  e.fs.all (fun x => pm e.q 400 e.a ((e.q - 1) / x.1) 1 % e.q != 1)
 
-/-- If `L` is strictly increasing, below `B`, and lists exactly the `m < B` with `P m`, then the
-`i`-th element of `P` is `L[i]`. -/
-theorem nth_of_list (P : ℕ → Prop) (L : List ℕ) (B : ℕ) (hs : L.Pairwise (· < ·))
-    (hB : ∀ x ∈ L, x < B) (hiff : ∀ m < B, P m ↔ m ∈ L) (i : ℕ) (hi : i < L.length) :
-    Nat.nth P i = L[i] := by
-  classical
-  have hmem : L[i] ∈ L := List.getElem_mem hi
-  have hx : P (L[i]) := (hiff _ (hB _ hmem)).2 hmem
-  have hcount : Nat.count P (L[i]) = i := by
-    rw [Nat.count_eq_card_filter_range]
-    have hset : (Finset.range (L[i])).filter P = (L.take i).toFinset := by
-      ext m
-      simp only [Finset.mem_filter, Finset.mem_range, List.mem_toFinset]
-      constructor
-      · rintro ⟨hm, hp⟩
-        have hmL := (hiff m (lt_trans hm (hB _ hmem))).1 hp
-        obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hmL
-        rw [List.mem_take_iff_getElem]
-        refine ⟨j, by
-          refine lt_min ?_ hj
-          by_contra hc
-          push Not at hc
-          rcases Nat.eq_or_lt_of_le hc with h | h
-          · subst h; omega
-          · exact absurd hm (not_lt.2 (le_of_lt (List.pairwise_iff_getElem.1 hs _ _ hi hj h))), by
-          simp⟩
-      · intro hm
-        rw [List.mem_take_iff_getElem] at hm
-        obtain ⟨j, hj, rfl⟩ := hm
-        have hjl : j < L.length := lt_of_lt_of_le hj (min_le_right _ _)
-        have hji : j < i := lt_of_lt_of_le hj (min_le_left _ _)
-        refine ⟨List.pairwise_iff_getElem.1 hs _ _ hjl hi hji, ?_⟩
-        exact (hiff _ (hB _ (List.getElem_mem hjl))).2 (List.getElem_mem hjl)
-    have hnd : L.Nodup := hs.imp ne_of_lt
-    rw [hset, List.card_toFinset, List.Nodup.dedup (hnd.sublist (List.take_sublist _ _)), List.length_take]
-    omega
-  have h := Nat.nth_count hx
-  rw [hcount] at h
-  exact h
+def go : List Ent → List ℕ → Bool
+  | [], _ => true
+  | e :: L, known => entOK known e && go L (e.q :: known)
 
+lemma prime_dvd_foldr (fs : List (ℕ × ℕ)) (hfs : ∀ x ∈ fs, x.1.Prime) (r : ℕ) (hr : r.Prime)
+    (hd : r ∣ fs.foldr (fun x acc => x.1 ^ x.2 * acc) 1) : ∃ x ∈ fs, r = x.1 := by
+  induction fs with
+  | nil =>
+    simp only [List.foldr_nil] at hd
+    exact absurd (Nat.dvd_one.mp hd) hr.ne_one
+  | cons y fs ih =>
+    simp only [List.foldr_cons] at hd
+    rcases (Nat.Prime.dvd_mul hr).mp hd with h | h
+    · refine ⟨y, List.mem_cons_self, ?_⟩
+      exact (Nat.prime_dvd_prime_iff_eq hr (hfs y List.mem_cons_self)).mp (hr.dvd_of_dvd_pow h)
+    · obtain ⟨x, hx, rfl⟩ := ih (fun x hx => hfs x (List.mem_cons_of_mem _ hx)) h
+      exact ⟨x, List.mem_cons_of_mem _ hx, rfl⟩
 
-
-def L50 : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229]
-
-theorem L50_pt : ∀ m < 230, ptest m = L50.elem m := by decide +kernel
-
-theorem nth_eq (i : ℕ) (hi : i < L50.length) : Nat.nth Nat.Prime i = L50[i] := by
-  refine nth_of_list Nat.Prime L50 230 (by decide +kernel) (by decide +kernel) ?_ i hi
-  intro m hm
-  rw [← ptest_iff m (by omega), L50_pt m hm]
-  simp
-
-theorem nth_eqD (i p : ℕ) (hi : i < 50) (hp : L50.getD i 0 = p) : Nat.nth Nat.Prime i = p := by
-  have hl : i < L50.length := by simp [L50]; omega
-  rw [nth_eq i hl, ← hp, List.getD_eq_getElem _ _ hl]
-
-theorem primEq (k F : ℕ) (hk : k < 28000)
-    (h : (∏ p ∈ (Finset.range (k + 1)).filter (fun p => ptest p = true), p) = F) : primorial k = F := by
-  rw [← h, primorial]
-  apply Finset.prod_congr _ (fun _ _ => rfl)
-  ext p
-  simp only [Finset.mem_filter, Finset.mem_range]
+lemma pm_iff (q a k : ℕ) (hq : 1 < q) (hk : k < 2 ^ 400) :
+    pm q 400 a k 1 % q = 1 ↔ a ^ k ≡ 1 [MOD q] := by
+  have h := pm_spec q 400 a k 1 hk
+  rw [one_mul] at h
+  have h1 : 1 % q = 1 := Nat.mod_eq_of_lt hq
   constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, (ptest_iff p (by omega)).2 h2⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, (ptest_iff p (by omega)).1 h2⟩
-
-/-- `powMod v f b e = b ^ e % v` when `e < 256 ^ f` (eight exponent bits per step). -/
-def powMod (v : ℕ) : ℕ → ℕ → ℕ → ℕ
-  | 0, _, _ => 1 % v
-  | f + 1, b, e => (powMod v f b (e / 256)) ^ 256 * b ^ (e % 256) % v
-
-theorem powMod_eq (v : ℕ) : ∀ (f b e : ℕ), e < 256 ^ f → powMod v f b e = b ^ e % v
-  | 0, b, e, h => by
-    have he : e = 0 := by
-      rw [pow_zero] at h
-      omega
-    rw [he, pow_zero]
-    rfl
-  | f + 1, b, e, h => by
-    have hlt : e / 256 < 256 ^ f := by
-      rw [pow_succ] at h
-      omega
-    unfold powMod
-    rw [powMod_eq v f b (e / 256) hlt]
-    conv_rhs => rw [← Nat.div_add_mod e 256, pow_add, pow_mul']
-    rw [Nat.mul_mod, ← Nat.pow_mod, ← Nat.mul_mod]
-
-theorem zpow_one_iff (p a e : ℕ) (hp : 1 < p) :
-    ((a : ZMod p) ^ e = 1) ↔ a ^ e % p = 1 := by
-  rw [← Nat.cast_pow, ← Nat.cast_one, ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt hp]
-
-/-- Lucas (Pratt) primality certificate with a full list `L` of prime factors of `p - 1`. -/
-theorem lucas_cert (p a f : ℕ) (L : List ℕ) (hp : 1 < p) (hL : ∀ q ∈ L, q.Prime)
-    (hfac : L.prod = p - 1) (hf : p - 1 < 256 ^ f) (ha : powMod p f a (p - 1) = 1)
-    (hd : ∀ q ∈ L, powMod p f a ((p - 1) / q) ≠ 1) : p.Prime := by
-  refine lucas_primality p (a : ZMod p) ?_ ?_
-  · rw [zpow_one_iff p a _ hp, ← powMod_eq p f a _ hf, ha]
-  · intro q hq hdvd
-    rw [← hfac] at hdvd
-    obtain ⟨b, hb, hqb⟩ := (Prime.dvd_prod_iff hq.prime).mp hdvd
-    have hqb' : q = b := (Nat.prime_dvd_prime_iff_eq hq (hL b hb)).mp hqb
-    subst hqb'
-    rw [ne_eq, zpow_one_iff p a _ hp, ← powMod_eq p f a _
-      (lt_of_le_of_lt (Nat.div_le_self _ _) hf)]
-    exact hd q hb
-
-
-theorem pr_9699713 : Nat.Prime 9699713 := by
-  refine lucas_cert 9699713 5 3 [2, 2, 2, 2, 2, 2, 2, 11, 83, 83] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_223092907 : Nat.Prime 223092907 := by
-  refine lucas_cert 223092907 2 4 [2, 3, 37, 263, 3821] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_6469693291 : Nat.Prime 6469693291 := by
-  refine lucas_cert 6469693291 3 5 [2, 3, 3, 3, 5, 2677, 8951] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_4885523 : Nat.Prime 4885523 := by
-  refine lucas_cert 4885523 2 3 [2, 23, 106207] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_200560490197 : Nat.Prime 200560490197 := by
-  refine lucas_cert 200560490197 2 5 [2, 2, 3, 11, 311, 4885523] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_4885523 | norm_num
-
-theorem pr_319583899 : Nat.Prime 319583899 := by
-  refine lucas_cert 319583899 2 4 [2, 3, 3, 31, 463, 1237] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_82452645943 : Nat.Prime 82452645943 := by
-  refine lucas_cert 82452645943 3 5 [2, 3, 43, 319583899] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_319583899 | norm_num
-
-theorem pr_7420738134871 : Nat.Prime 7420738134871 := by
-  refine lucas_cert 7420738134871 3 6 [2, 3, 3, 5, 82452645943] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_82452645943 | norm_num
-
-theorem pr_135826010503 : Nat.Prime 135826010503 := by
-  refine lucas_cert 135826010503 5 5 [2, 3, 7, 7, 13, 727, 48883] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_543304042013 : Nat.Prime 543304042013 := by
-  refine lucas_cert 543304042013 2 5 [2, 2, 135826010503] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_135826010503 | norm_num
-
-theorem pr_304250263527281 : Nat.Prime 304250263527281 := by
-  refine lucas_cert 304250263527281 6 7 [2, 2, 2, 2, 5, 7, 543304042013] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_543304042013 | norm_num
-
-theorem pr_13082761331670077 : Nat.Prime 13082761331670077 := by
-  refine lucas_cert 13082761331670077 2 7 [2, 2, 23, 23, 2297, 34487, 78049] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_28616051 : Nat.Prime 28616051 := by
-  refine lucas_cert 28616051 2 4 [2, 5, 5, 572321] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_171696307 : Nat.Prime 171696307 := by
-  refine lucas_cert 171696307 2 4 [2, 3, 28616051] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_28616051 | norm_num
-
-theorem pr_1727218490417111 : Nat.Prime 1727218490417111 := by
-  refine lucas_cert 1727218490417111 23 7 [2, 5, 997, 1009, 171696307] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_171696307 | norm_num
-
-theorem pr_614889782588491517 : Nat.Prime 614889782588491517 := by
-  refine lucas_cert 614889782588491517 2 8 [2, 2, 89, 1727218490417111] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_1727218490417111 | norm_num
-
-theorem pr_6371318651 : Nat.Prime 6371318651 := by
-  refine lucas_cert 6371318651 2 5 [2, 5, 5, 17, 89, 84221] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_32589158477190044789 : Nat.Prime 32589158477190044789 := by
-  refine lucas_cert 32589158477190044789 2 9 [2, 2, 29, 61, 67, 10789, 6371318651] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_6371318651 | norm_num
-
-theorem pr_1265200439 : Nat.Prime 1265200439 := by
-  refine lucas_cert 1265200439 29 4 [2, 43, 43, 342131] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_16885865063 : Nat.Prime 16885865063 := by
-  refine lucas_cert 16885865063 5 5 [2, 11, 811, 946411] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1922760350154212639131 : Nat.Prime 1922760350154212639131 := by
-  refine lucas_cert 1922760350154212639131 2 9 [2, 3, 3, 5, 1265200439, 16885865063] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1265200439 | exact pr_16885865063 | norm_num
-
-theorem pr_33906754487 : Nat.Prime 33906754487 := by
-  refine lucas_cert 33906754487 5 5 [2, 11, 59, 167, 156421] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_2644726849987 : Nat.Prime 2644726849987 := by
-  refine lucas_cert 2644726849987 2 6 [2, 3, 13, 33906754487] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_33906754487 | norm_num
-
-theorem pr_101504616502501061 : Nat.Prime 101504616502501061 := by
-  refine lucas_cert 101504616502501061 2 8 [2, 2, 5, 19, 101, 2644726849987] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_2644726849987 | norm_num
-
-theorem pr_117288381359406970983379 : Nat.Prime 117288381359406970983379 := by
-  refine lucas_cert 117288381359406970983379 2 10 [2, 3, 192583, 101504616502501061] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_101504616502501061 | norm_num
-
-theorem pr_339176441 : Nat.Prime 339176441 := by
-  refine lucas_cert 339176441 3 4 [2, 2, 2, 5, 47, 180413] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_15424873 : Nat.Prime 15424873 := by
-  refine lucas_cert 15424873 10 3 [2, 2, 2, 3, 683, 941] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1635036539 : Nat.Prime 1635036539 := by
-  refine lucas_cert 1635036539 2 4 [2, 53, 15424873] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_15424873 | norm_num
-
-theorem pr_7858321551080267055879179 : Nat.Prime 7858321551080267055879179 := by
-  refine lucas_cert 7858321551080267055879179 2 11 [2, 11, 644101, 339176441, 1635036539] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_339176441 | exact pr_1635036539 | norm_num
-
-theorem pr_1160943613 : Nat.Prime 1160943613 := by
-  refine lucas_cert 1160943613 2 4 [2, 2, 3, 3613, 26777] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1483488961 : Nat.Prime 1483488961 := by
-  refine lucas_cert 1483488961 7 4 [2, 2, 2, 2, 2, 2, 3, 5, 23, 67187] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_175051697399 : Nat.Prime 175051697399 := by
-  refine lucas_cert 175051697399 13 5 [2, 59, 1483488961] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_1483488961 | norm_num
-
-theorem pr_350103394799 : Nat.Prime 350103394799 := by
-  refine lucas_cert 350103394799 7 5 [2, 175051697399] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl <;> first | exact pr_175051697399 | norm_num
-
-theorem pr_557940830126698960967415493 : Nat.Prime 557940830126698960967415493 := by
-  refine lucas_cert 557940830126698960967415493 2 12 [2, 2, 3, 3, 17, 2243, 1160943613, 350103394799] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1160943613 | exact pr_350103394799 | norm_num
-
-theorem pr_2444111 : Nat.Prime 2444111 := by
-  refine lucas_cert 2444111 13 3 [2, 5, 244411] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_4888223 : Nat.Prime 4888223 := by
-  refine lucas_cert 4888223 5 3 [2, 2444111] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl <;> first | exact pr_2444111 | norm_num
-
-theorem pr_645245437 : Nat.Prime 645245437 := by
-  refine lucas_cert 645245437 2 4 [2, 2, 3, 11, 4888223] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_4888223 | norm_num
-
-theorem pr_368119597 : Nat.Prime 368119597 := by
-  refine lucas_cert 368119597 2 4 [2, 2, 3, 13, 109, 21649] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_13457716227127 : Nat.Prime 13457716227127 := by
-  refine lucas_cert 13457716227127 3 6 [2, 3, 3, 3, 677, 368119597] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_368119597 | norm_num
-
-theorem pr_40729680599249024150621323549 : Nat.Prime 40729680599249024150621323549 := by
-  refine lucas_cert 40729680599249024150621323549 6 12 [2, 2, 3, 13, 107, 281, 645245437, 13457716227127] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_645245437 | exact pr_13457716227127 | norm_num
-
-theorem pr_69553163 : Nat.Prime 69553163 := by
-  refine lucas_cert 69553163 2 4 [2, 7, 71, 167, 419] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_139106327 : Nat.Prime 139106327 := by
-  refine lucas_cert 139106327 5 4 [2, 69553163] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl <;> first | exact pr_69553163 | norm_num
-
-theorem pr_834637963 : Nat.Prime 834637963 := by
-  refine lucas_cert 834637963 2 4 [2, 3, 139106327] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_139106327 | norm_num
-
-theorem pr_40616821831433 : Nat.Prime 40616821831433 := by
-  refine lucas_cert 40616821831433 3 6 [2, 2, 2, 7, 11, 79, 834637963] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_834637963 | norm_num
-
-theorem pr_261397030391404055173 : Nat.Prime 261397030391404055173 := by
-  refine lucas_cert 261397030391404055173 5 9 [2, 2, 3, 3, 53, 3373, 40616821831433] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_40616821831433 | norm_num
-
-theorem pr_26813706394505607565825704619 : Nat.Prime 26813706394505607565825704619 := by
-  refine lucas_cert 26813706394505607565825704619 2 12 [2, 3, 257, 66523, 261397030391404055173] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_261397030391404055173 | norm_num
-
-theorem pr_3217644767340672907899084554281 : Nat.Prime 3217644767340672907899084554281 := by
-  refine lucas_cert 3217644767340672907899084554281 13 13 [2, 2, 2, 3, 5, 26813706394505607565825704619] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_26813706394505607565825704619 | norm_num
-
-theorem pr_1029473 : Nat.Prime 1029473 := by
-  refine lucas_cert 1029473 3 3 [2, 2, 2, 2, 2, 53, 607] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_89823578197 : Nat.Prime 89823578197 := by
-  refine lucas_cert 89823578197 2 5 [2, 2, 3, 11, 661, 1029473] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1029473 | norm_num
-
-theorem pr_21448615567823 : Nat.Prime 21448615567823 := by
-  refine lucas_cert 21448615567823 5 6 [2, 73, 83, 199, 607, 14653] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_59755842971954879 : Nat.Prime 59755842971954879 := by
-  refine lucas_cert 59755842971954879 7 7 [2, 7, 199, 21448615567823] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_21448615567823 | norm_num
-
-theorem pr_212372265922327639967 : Nat.Prime 212372265922327639967 := by
-  refine lucas_cert 212372265922327639967 5 9 [2, 1777, 59755842971954879] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_59755842971954879 | norm_num
-
-theorem pr_267064515689275851355624017992987 : Nat.Prime 267064515689275851355624017992987 := by
-  refine lucas_cert 267064515689275851355624017992987 2 14 [2, 7, 89823578197, 212372265922327639967] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_89823578197 | exact pr_212372265922327639967 | norm_num
-
-theorem pr_52408429 : Nat.Prime 52408429 := by
-  refine lucas_cert 52408429 2 4 [2, 2, 3, 37, 118037] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1623628723 : Nat.Prime 1623628723 := by
-  refine lucas_cert 1623628723 2 4 [2, 3, 4507, 60041] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_64510503454231 : Nat.Prime 64510503454231 := by
-  refine lucas_cert 64510503454231 7 6 [2, 3, 5, 23, 185813, 503159] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_23768741896345550770650537601358411 : Nat.Prime 23768741896345550770650537601358411 := by
-  refine lucas_cert 23768741896345550770650537601358411 2 15 [2, 5, 433, 52408429, 1623628723, 64510503454231] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_52408429 | exact pr_1623628723 | exact pr_64510503454231 | norm_num
-
-theorem pr_1858033 : Nat.Prime 1858033 := by
-  refine lucas_cert 1858033 20 3 [2, 2, 2, 2, 3, 3, 3, 11, 17, 23] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_5310162397 : Nat.Prime 5310162397 := by
-  refine lucas_cert 5310162397 5 5 [2, 2, 3, 3, 7, 11, 41, 46723] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_455856201132863 : Nat.Prime 455856201132863 := by
-  refine lucas_cert 455856201132863 5 7 [2, 42923, 5310162397] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_5310162397 | norm_num
-
-theorem pr_5731024160642353637 : Nat.Prime 5731024160642353637 := by
-  refine lucas_cert 5731024160642353637 2 8 [2, 2, 7, 449, 455856201132863] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_455856201132863 | norm_num
-
-theorem pr_2416635343963025112235613 : Nat.Prime 2416635343963025112235613 := by
-  refine lucas_cert 2416635343963025112235613 2 11 [2, 2, 271, 389, 5731024160642353637] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_5731024160642353637 | norm_num
-
-theorem pr_2305567963945518424753102147331756173 : Nat.Prime 2305567963945518424753102147331756173 := by
-  refine lucas_cert 2305567963945518424753102147331756173 2 16 [2, 2, 3, 3, 17, 839, 1858033, 2416635343963025112235613] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1858033 | exact pr_2416635343963025112235613 | norm_num
-
-theorem pr_1317989 : Nat.Prime 1317989 := by
-  refine lucas_cert 1317989 3 3 [2, 2, 7, 103, 457] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_4858081 : Nat.Prime 4858081 := by
-  refine lucas_cert 4858081 13 3 [2, 2, 2, 2, 2, 3, 5, 29, 349] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_29148487 : Nat.Prime 29148487 := by
-  refine lucas_cert 29148487 5 4 [2, 3, 4858081] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_4858081 | norm_num
-
-theorem pr_1569352383091963 : Nat.Prime 1569352383091963 := by
-  refine lucas_cert 1569352383091963 2 7 [2, 3, 3, 7, 7, 61043, 29148487] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_29148487 | norm_num
-
-theorem pr_99682835956232008902942269 : Nat.Prime 99682835956232008902942269 := by
-  refine lucas_cert 99682835956232008902942269 2 11 [2, 2, 7, 7, 103, 1747, 1801, 1569352383091963] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1569352383091963 | norm_num
-
-theorem pr_232862364358497360900063316880507363303 : Nat.Prime 232862364358497360900063316880507363303 := by
-  refine lucas_cert 232862364358497360900063316880507363303 5 16 [2, 29, 30559, 1317989, 99682835956232008902942269] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1317989 | exact pr_99682835956232008902942269 | norm_num
-
-theorem pr_14657431 : Nat.Prime 14657431 := by
-  refine lucas_cert 14657431 3 3 [2, 3, 5, 311, 1571] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_370274081 : Nat.Prime 370274081 := by
-  refine lucas_cert 370274081 6 4 [2, 2, 2, 2, 2, 5, 11, 101, 2083] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_32433298565759529467 : Nat.Prime 32433298565759529467 := by
-  refine lucas_cert 32433298565759529467 5 9 [2, 7, 199, 1987, 15823, 370274081] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_370274081 | norm_num
-
-theorem pr_3155631092239667886081817960727 : Nat.Prime 3155631092239667886081817960727 := by
-  refine lucas_cert 3155631092239667886081817960727 5 13 [2, 3319, 14657431, 32433298565759529467] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_14657431 | exact pr_32433298565759529467 | norm_num
-
-theorem pr_23984823528925228172706521638692258396433 : Nat.Prime 23984823528925228172706521638692258396433 := by
-  refine lucas_cert 23984823528925228172706521638692258396433 5 17 [2, 2, 2, 2, 3, 3, 37, 1039, 1373, 3155631092239667886081817960727] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_3155631092239667886081817960727 | norm_num
-
-theorem pr_501225523 : Nat.Prime 501225523 := by
-  refine lucas_cert 501225523 2 4 [2, 3, 7, 23, 518867] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_2004902093 : Nat.Prime 2004902093 := by
-  refine lucas_cert 2004902093 2 4 [2, 2, 501225523] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_501225523 | norm_num
-
-theorem pr_163960837 : Nat.Prime 163960837 := by
-  refine lucas_cert 163960837 5 4 [2, 2, 3, 13, 23, 45697] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1718863 : Nat.Prime 1718863 := by
-  refine lucas_cert 1718863 3 3 [2, 3, 286477] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_20069444389 : Nat.Prime 20069444389 := by
-  refine lucas_cert 20069444389 2 5 [2, 2, 3, 7, 139, 1718863] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1718863 | norm_num
-
-theorem pr_382267147368358876866677063 : Nat.Prime 382267147368358876866677063 := by
-  refine lucas_cert 382267147368358876866677063 5 12 [2, 97, 281, 2131, 163960837, 20069444389] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_163960837 | exact pr_20069444389 | norm_num
-
-theorem pr_15238697562692258267413214439433 : Nat.Prime 15238697562692258267413214439433 := by
-  refine lucas_cert 15238697562692258267413214439433 10 13 [2, 2, 2, 3, 11, 151, 382267147368358876866677063] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_382267147368358876866677063 | norm_num
-
-theorem pr_2566376117594999414479597815340071648394597 : Nat.Prime 2566376117594999414479597815340071648394597 := by
-  refine lucas_cert 2566376117594999414479597815340071648394597 5 18 [2, 2, 3, 7, 2004902093, 15238697562692258267413214439433] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_2004902093 | exact pr_15238697562692258267413214439433 | norm_num
-
-theorem pr_33576929 : Nat.Prime 33576929 := by
-  refine lucas_cert 33576929 15 4 [2, 2, 2, 2, 2, 7, 11, 13627] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_113225098050191 : Nat.Prime 113225098050191 := by
-  refine lucas_cert 113225098050191 7 6 [2, 5, 7, 67, 719, 33576929] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_33576929 | norm_num
-
-theorem pr_10416709020617573 : Nat.Prime 10416709020617573 := by
-  refine lucas_cert 10416709020617573 2 7 [2, 2, 23, 113225098050191] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_113225098050191 | norm_num
-
-theorem pr_50094744649 : Nat.Prime 50094744649 := by
-  refine lucas_cert 50094744649 7 5 [2, 2, 2, 3, 13, 23, 307, 22739] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_711388911358374445901 : Nat.Prime 711388911358374445901 := by
-  refine lucas_cert 711388911358374445901 3 9 [2, 2, 5, 5, 11, 191, 257, 263, 50094744649] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_50094744649 | norm_num
-
-theorem pr_279734996817854936178276161872067809674997453 : Nat.Prime 279734996817854936178276161872067809674997453 := by
-  refine lucas_cert 279734996817854936178276161872067809674997453 2 19 [2, 2, 3, 37, 85021, 10416709020617573, 711388911358374445901] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_10416709020617573 | exact pr_711388911358374445901 | norm_num
-
-theorem pr_5206823 : Nat.Prime 5206823 := by
-  refine lucas_cert 5206823 5 3 [2, 31, 137, 613] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1218396583 : Nat.Prime 1218396583 := by
-  refine lucas_cert 1218396583 3 4 [2, 3, 3, 13, 5206823] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_5206823 | norm_num
-
-theorem pr_10997489 : Nat.Prime 10997489 := by
-  refine lucas_cert 10997489 3 3 [2, 2, 2, 2, 687343] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_3893111107 : Nat.Prime 3893111107 := by
-  refine lucas_cert 3893111107 3 4 [2, 3, 59, 10997489] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_10997489 | norm_num
-
-theorem pr_37399471903 : Nat.Prime 37399471903 := by
-  refine lucas_cert 37399471903 3 5 [2, 3, 3, 3, 13, 19, 97, 137, 211] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_49139633 : Nat.Prime 49139633 := by
-  refine lucas_cert 49139633 3 4 [2, 2, 2, 2, 113, 27179] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_56707136483 : Nat.Prime 56707136483 := by
-  refine lucas_cert 56707136483 2 5 [2, 577, 49139633] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_49139633 | norm_num
-
-theorem pr_31610054640417607788145206291543662493274687181 : Nat.Prime 31610054640417607788145206291543662493274687181 := by
-  refine lucas_cert 31610054640417607788145206291543662493274687181 10 20 [2, 2, 5, 19, 8269, 1218396583, 3893111107, 37399471903, 56707136483] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1218396583 | exact pr_3893111107 | exact pr_37399471903 | exact pr_56707136483 | norm_num
-
-theorem pr_305040313 : Nat.Prime 305040313 := by
-  refine lucas_cert 305040313 5 4 [2, 2, 2, 3, 3, 131, 32341] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1928464858787 : Nat.Prime 1928464858787 := by
-  refine lucas_cert 1928464858787 2 6 [2, 29, 109, 305040313] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_305040313 | norm_num
-
-theorem pr_4551121665511 : Nat.Prime 4551121665511 := by
-  refine lucas_cert 4551121665511 6 6 [2, 3, 5, 7, 7, 14479, 213827] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_8620318765627 : Nat.Prime 8620318765627 := by
-  refine lucas_cert 8620318765627 2 6 [2, 3, 1123, 21323, 59999] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_4014476939333036189094441199026045136645885247893 : Nat.Prime 4014476939333036189094441199026045136645885247893 := by
-  refine lucas_cert 4014476939333036189094441199026045136645885247893 2 21 [2, 2, 3, 4663, 948263, 1928464858787, 4551121665511, 8620318765627] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1928464858787 | exact pr_4551121665511 | exact pr_8620318765627 | norm_num
-
-theorem pr_56410933 : Nat.Prime 56410933 := by
-  refine lucas_cert 56410933 2 4 [2, 2, 3, 97, 48463] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1827803 : Nat.Prime 1827803 := by
-  refine lucas_cert 1827803 2 3 [2, 709, 1289] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_91390151 : Nat.Prime 91390151 := by
-  refine lucas_cert 91390151 13 4 [2, 5, 5, 1827803] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_1827803 | norm_num
-
-theorem pr_10187077681403664809 : Nat.Prime 10187077681403664809 := by
-  refine lucas_cert 10187077681403664809 3 8 [2, 2, 2, 13, 19, 56410933, 91390151] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_56410933 | exact pr_91390151 | norm_num
-
-theorem pr_7469699 : Nat.Prime 7469699 := by
-  refine lucas_cert 7469699 2 3 [2, 17, 19, 31, 373] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_283848563 : Nat.Prime 283848563 := by
-  refine lucas_cert 283848563 2 4 [2, 19, 7469699] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_7469699 | norm_num
-
-theorem pr_342321366979 : Nat.Prime 342321366979 := by
-  refine lucas_cert 342321366979 2 5 [2, 3, 3, 67, 283848563] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_283848563 | norm_num
-
-theorem pr_11876983 : Nat.Prime 11876983 := by
-  refine lucas_cert 11876983 3 3 [2, 3, 13, 13, 13, 17, 53] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_31677528930689 : Nat.Prime 31677528930689 := by
-  refine lucas_cert 31677528930689 3 6 [2, 2, 2, 2, 2, 2, 2, 67, 311, 11876983] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_11876983 | norm_num
-
-theorem pr_44095120271519089 : Nat.Prime 44095120271519089 := by
-  refine lucas_cert 44095120271519089 7 7 [2, 2, 2, 2, 3, 29, 31677528930689] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_31677528930689 | norm_num
-
-theorem pr_150947018484498281873727621311 : Nat.Prime 150947018484498281873727621311 := by
-  refine lucas_cert 150947018484498281873727621311 7 13 [2, 5, 342321366979, 44095120271519089] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_342321366979 | exact pr_44095120271519089 | norm_num
-
-theorem pr_525896479052627740771371797072411912900610967452859 : Nat.Prime 525896479052627740771371797072411912900610967452859 := by
-  refine lucas_cert 525896479052627740771371797072411912900610967452859 2 22 [2, 3, 3, 19, 10187077681403664809, 150947018484498281873727621311] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_10187077681403664809 | exact pr_150947018484498281873727621311 | norm_num
-
-theorem pr_225606187 : Nat.Prime 225606187 := by
-  refine lucas_cert 225606187 3 4 [2, 3, 3, 13, 173, 5573] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_480084225160965599 : Nat.Prime 480084225160965599 := by
-  refine lucas_cert 480084225160965599 11 8 [2, 97, 179, 233, 263, 225606187] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_225606187 | norm_num
-
-theorem pr_960168450321931199 : Nat.Prime 960168450321931199 := by
-  refine lucas_cert 960168450321931199 13 8 [2, 480084225160965599] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl <;> first | exact pr_480084225160965599 | norm_num
-
-theorem pr_1191373 : Nat.Prime 1191373 := by
-  refine lucas_cert 1191373 6 3 [2, 2, 3, 7, 13, 1091] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_469400963 : Nat.Prime 469400963 := by
-  refine lucas_cert 469400963 2 4 [2, 197, 1191373] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_1191373 | norm_num
-
-theorem pr_227005964161 : Nat.Prime 227005964161 := by
-  refine lucas_cert 227005964161 13 5 [2, 2, 2, 2, 2, 2, 2, 3, 5, 6547, 18059] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_96114250001893032112787 : Nat.Prime 96114250001893032112787 := by
-  refine lucas_cert 96114250001893032112787 2 10 [2, 11, 41, 469400963, 227005964161] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_469400963 | exact pr_227005964161 | norm_num
-
-theorem pr_2536938579444956676920291313418358458672941371 : Nat.Prime 2536938579444956676920291313418358458672941371 := by
-  refine lucas_cert 2536938579444956676920291313418358458672941371 2 19 [2, 5, 2749, 960168450321931199, 96114250001893032112787] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_960168450321931199 | exact pr_96114250001893032112787 | norm_num
-
-theorem pr_72047817630210000485677936198920432067383702541010953 : Nat.Prime 72047817630210000485677936198920432067383702541010953 := by
-  refine lucas_cert 72047817630210000485677936198920432067383702541010953 5 22 [2, 2, 2, 3, 107, 11059, 2536938579444956676920291313418358458672941371] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_2536938579444956676920291313418358458672941371 | norm_num
-
-theorem pr_4092593 : Nat.Prime 4092593 := by
-  refine lucas_cert 4092593 3 3 [2, 2, 2, 2, 7, 36541] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_16030717 : Nat.Prime 16030717 := by
-  refine lucas_cert 16030717 2 3 [2, 2, 3, 13, 102761] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_96184303 : Nat.Prime 96184303 := by
-  refine lucas_cert 96184303 6 4 [2, 3, 16030717] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_16030717 | norm_num
-
-theorem pr_1154211637 : Nat.Prime 1154211637 := by
-  refine lucas_cert 1154211637 6 4 [2, 2, 3, 96184303] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_96184303 | norm_num
-
-theorem pr_2019870364751 : Nat.Prime 2019870364751 := by
-  refine lucas_cert 2019870364751 7 6 [2, 5, 5, 5, 7, 1154211637] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1154211637 | norm_num
-
-theorem pr_67579933 : Nat.Prime 67579933 := by
-  refine lucas_cert 67579933 14 4 [2, 2, 3, 7, 804523] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_675799331 : Nat.Prime 675799331 := by
-  refine lucas_cert 675799331 2 4 [2, 5, 67579933] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_67579933 | norm_num
-
-theorem pr_32003707274287421 : Nat.Prime 32003707274287421 := by
-  refine lucas_cert 32003707274287421 2 7 [2, 2, 5, 7, 338263, 675799331] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_675799331 | norm_num
-
-theorem pr_2220546437755582554122932639 : Nat.Prime 2220546437755582554122932639 := by
-  refine lucas_cert 2220546437755582554122932639 3 12 [2, 3, 3, 59, 7901, 8269, 32003707274287421] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_32003707274287421 | norm_num
-
-theorem pr_10014646650599190067509233131649940057366334653200433329 : Nat.Prime 10014646650599190067509233131649940057366334653200433329 := by
-  refine lucas_cert 10014646650599190067509233131649940057366334653200433329 6 23 [2, 2, 2, 2, 7, 17, 286541, 4092593, 2019870364751, 2220546437755582554122932639] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_4092593 | exact pr_2019870364751 | exact pr_2220546437755582554122932639 | norm_num
-
-theorem pr_1813943 : Nat.Prime 1813943 := by
-  refine lucas_cert 1813943 5 3 [2, 13, 69767] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1462038059 : Nat.Prime 1462038059 := by
-  refine lucas_cert 1462038059 2 4 [2, 13, 31, 1813943] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_1813943 | norm_num
-
-theorem pr_1006751 : Nat.Prime 1006751 := by
-  refine lucas_cert 1006751 11 3 [2, 5, 5, 5, 4027] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1815491 : Nat.Prime 1815491 := by
-  refine lucas_cert 1815491 2 3 [2, 5, 181549] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_27207847494824527 : Nat.Prime 27207847494824527 := by
-  refine lucas_cert 27207847494824527 3 7 [2, 3, 3, 827, 1006751, 1815491] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1006751 | exact pr_1815491 | norm_num
-
-theorem pr_14148080697308754041 : Nat.Prime 14148080697308754041 := by
-  refine lucas_cert 14148080697308754041 3 8 [2, 2, 2, 5, 13, 27207847494824527] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_27207847494824527 | norm_num
-
-theorem pr_4320317917 : Nat.Prime 4320317917 := by
-  refine lucas_cert 4320317917 5 5 [2, 2, 3, 3, 17, 239, 29537] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_2008697 : Nat.Prime 2008697 := by
-  refine lucas_cert 2008697 3 3 [2, 2, 2, 251087] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_3543877 : Nat.Prime 3543877 := by
-  refine lucas_cert 3543877 11 3 [2, 2, 3, 3, 7, 7, 7, 7, 41] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_14237150196539 : Nat.Prime 14237150196539 := by
-  refine lucas_cert 14237150196539 2 6 [2, 2008697, 3543877] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_2008697 | exact pr_3543877 | norm_num
-
-theorem pr_199320102751547 : Nat.Prime 199320102751547 := by
-  refine lucas_cert 199320102751547 5 6 [2, 7, 14237150196539] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_14237150196539 | norm_num
-
-theorem pr_1722252422271579007135199 : Nat.Prime 1722252422271579007135199 := by
-  refine lucas_cert 1722252422271579007135199 11 11 [2, 4320317917, 199320102751547] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_4320317917 | exact pr_199320102751547 | norm_num
-
-theorem pr_1492182350939279320058875736615841068547583863326864530567 : Nat.Prime 1492182350939279320058875736615841068547583863326864530567 := by
-  refine lucas_cert 1492182350939279320058875736615841068547583863326864530567 5 24 [2, 3, 3, 13, 179, 1462038059, 14148080697308754041, 1722252422271579007135199] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1462038059 | exact pr_14148080697308754041 | exact pr_1722252422271579007135199 | norm_num
-
-theorem pr_2049977 : Nat.Prime 2049977 := by
-  refine lucas_cert 2049977 3 3 [2, 2, 2, 151, 1697] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_5010751 : Nat.Prime 5010751 := by
-  refine lucas_cert 5010751 3 3 [2, 3, 3, 5, 5, 5, 17, 131] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_501075101 : Nat.Prime 501075101 := by
-  refine lucas_cert 501075101 2 4 [2, 2, 5, 5, 5010751] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_5010751 | norm_num
-
-theorem pr_1002150203 : Nat.Prime 1002150203 := by
-  refine lucas_cert 1002150203 2 4 [2, 501075101] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl <;> first | exact pr_501075101 | norm_num
-
-theorem pr_57522776267469269 : Nat.Prime 57522776267469269 := by
-  refine lucas_cert 57522776267469269 2 7 [2, 2, 7, 2049977, 1002150203] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_2049977 | exact pr_1002150203 | norm_num
-
-theorem pr_29878483 : Nat.Prime 29878483 := by
-  refine lucas_cert 29878483 2 4 [2, 3, 31, 160637] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_7829057 : Nat.Prime 7829057 := by
-  refine lucas_cert 7829057 3 3 [2, 2, 2, 2, 2, 2, 149, 821] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_29654671 : Nat.Prime 29654671 := by
-  refine lucas_cert 29654671 3 4 [2, 3, 5, 988489] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_3321323153 : Nat.Prime 3321323153 := by
-  refine lucas_cert 3321323153 3 4 [2, 2, 2, 2, 7, 29654671] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_29654671 | norm_num
-
-theorem pr_44932887268283613889 : Nat.Prime 44932887268283613889 := by
-  refine lucas_cert 44932887268283613889 7 9 [2, 2, 2, 2, 2, 2, 3, 3, 3, 7829057, 3321323153] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_7829057 | exact pr_3321323153 | norm_num
-
-theorem pr_87819171387271445732583829 : Nat.Prime 87819171387271445732583829 := by
-  refine lucas_cert 87819171387271445732583829 2 11 [2, 2, 3, 271, 601, 44932887268283613889] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_44932887268283613889 | norm_num
-
-theorem pr_4131908259685003217918851644509365928227 : Nat.Prime 4131908259685003217918851644509365928227 := by
-  refine lucas_cert 4131908259685003217918851644509365928227 2 17 [2, 3, 23, 11411, 29878483, 87819171387271445732583829] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_29878483 | exact pr_87819171387271445732583829 | norm_num
-
-theorem pr_24791449558110019307513109867056195569363 : Nat.Prime 24791449558110019307513109867056195569363 := by
-  refine lucas_cert 24791449558110019307513109867056195569363 2 17 [2, 3, 4131908259685003217918851644509365928227] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_4131908259685003217918851644509365928227 | norm_num
-
-theorem pr_225319534991831177328890236228992001350685163362356544092227 : Nat.Prime 225319534991831177328890236228992001350685163362356544092227 := by
-  refine lucas_cert 225319534991831177328890236228992001350685163362356544092227 2 25 [2, 79, 57522776267469269, 24791449558110019307513109867056195569363] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_57522776267469269 | exact pr_24791449558110019307513109867056195569363 | norm_num
-
-theorem pr_7590031 : Nat.Prime 7590031 := by
-  refine lucas_cert 7590031 12 3 [2, 3, 5, 7, 47, 769] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_82400675353 : Nat.Prime 82400675353 := by
-  refine lucas_cert 82400675353 5 5 [2, 2, 2, 3, 8999, 381527] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_19308977 : Nat.Prime 19308977 := by
-  refine lucas_cert 19308977 3 4 [2, 2, 2, 2, 439, 2749] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_28310204190137 : Nat.Prime 28310204190137 := by
-  refine lucas_cert 28310204190137 5 6 [2, 2, 2, 11, 16661, 19308977] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_19308977 | norm_num
-
-theorem pr_6454726555351237 : Nat.Prime 6454726555351237 := by
-  refine lucas_cert 6454726555351237 2 7 [2, 2, 3, 19, 28310204190137] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_28310204190137 | norm_num
-
-theorem pr_8961311 : Nat.Prime 8961311 := by
-  refine lucas_cert 8961311 7 3 [2, 5, 181, 4951] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_17922623 : Nat.Prime 17922623 := by
-  refine lucas_cert 17922623 5 4 [2, 8961311] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl <;> first | exact pr_8961311 | norm_num
-
-theorem pr_213117859 : Nat.Prime 213117859 := by
-  refine lucas_cert 213117859 3 4 [2, 3, 3, 3, 139, 28393] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_10003275339293693665476313 : Nat.Prime 10003275339293693665476313 := by
-  refine lucas_cert 10003275339293693665476313 7 11 [2, 2, 2, 3, 11, 11, 101, 8929, 17922623, 213117859] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_17922623 | exact pr_213117859 | norm_num
-
-theorem pr_35375166993717494840635767087951744212057570647889977422430309 : Nat.Prime 35375166993717494840635767087951744212057570647889977422430309 := by
-  refine lucas_cert 35375166993717494840635767087951744212057570647889977422430309 2 26 [2, 2, 3, 73, 7590031, 82400675353, 6454726555351237, 10003275339293693665476313] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_7590031 | exact pr_82400675353 | exact pr_6454726555351237 | exact pr_10003275339293693665476313 | norm_num
-
-theorem pr_10860547 : Nat.Prime 10860547 := by
-  refine lucas_cert 10860547 2 3 [2, 3, 223, 8117] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_3491971393 : Nat.Prime 3491971393 := by
-  refine lucas_cert 3491971393 5 4 [2, 2, 2, 2, 2, 2, 3, 7, 13, 19, 67, 157] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1236157873123 : Nat.Prime 1236157873123 := by
-  refine lucas_cert 1236157873123 2 6 [2, 3, 59, 3491971393] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_3491971393 | norm_num
-
-theorem pr_3733254989 : Nat.Prime 3733254989 := by
-  refine lucas_cert 3733254989 2 4 [2, 2, 257, 433, 8387] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_33200404071935329 : Nat.Prime 33200404071935329 := by
-  refine lucas_cert 33200404071935329 14 7 [2, 2, 2, 2, 2, 3, 3, 3, 3, 47, 73, 3733254989] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_3733254989 | norm_num
-
-theorem pr_17125021 : Nat.Prime 17125021 := by
-  refine lucas_cert 17125021 2 4 [2, 2, 3, 3, 3, 3, 5, 11, 31, 31] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_2242384499783 : Nat.Prime 2242384499783 := by
-  refine lucas_cert 2242384499783 10 6 [2, 7, 47, 199, 17125021] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_17125021 | norm_num
-
-theorem pr_13588769960395679052238201 : Nat.Prime 13588769960395679052238201 := by
-  refine lucas_cert 13588769960395679052238201 11 11 [2, 2, 2, 3, 5, 5, 7, 1493, 966409, 2242384499783] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_2242384499783 | norm_num
-
-theorem pr_5766152219975951659023630035336134306565384015606066319856069049 : Nat.Prime 5766152219975951659023630035336134306565384015606066319856069049 := by
-  refine lucas_cert 5766152219975951659023630035336134306565384015606066319856069049 3 27 [2, 2, 2, 7, 17, 10860547, 1236157873123, 33200404071935329, 13588769960395679052238201] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_10860547 | exact pr_1236157873123 | exact pr_33200404071935329 | exact pr_13588769960395679052238201 | norm_num
-
-theorem pr_7258067 : Nat.Prime 7258067 := by
-  refine lucas_cert 7258067 2 3 [2, 41, 88513] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1495161803 : Nat.Prime 1495161803 := by
-  refine lucas_cert 1495161803 2 4 [2, 103, 7258067] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_7258067 | norm_num
-
-theorem pr_3308077166596711 : Nat.Prime 3308077166596711 := by
-  refine lucas_cert 3308077166596711 3 7 [2, 3, 5, 31, 97, 239, 271, 566179] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_10372207 : Nat.Prime 10372207 := by
-  refine lucas_cert 10372207 3 3 [2, 3, 13, 13, 53, 193] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_232584025649219 : Nat.Prime 232584025649219 := by
-  refine lucas_cert 232584025649219 2 6 [2, 443, 25309, 10372207] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_10372207 | norm_num
-
-theorem pr_1481095075334226593 : Nat.Prime 1481095075334226593 := by
-  refine lucas_cert 1481095075334226593 3 8 [2, 2, 2, 2, 2, 199, 232584025649219] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_232584025649219 | norm_num
-
-theorem pr_1148437 : Nat.Prime 1148437 := by
-  refine lucas_cert 1148437 2 3 [2, 2, 3, 3, 19, 23, 73] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1273204771 : Nat.Prime 1273204771 := by
-  refine lucas_cert 1273204771 3 4 [2, 3, 5, 107, 396637] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_4348569320621364899 : Nat.Prime 4348569320621364899 := by
-  refine lucas_cert 4348569320621364899 2 8 [2, 1487, 1148437, 1273204771] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_1148437 | exact pr_1273204771 | norm_num
-
-theorem pr_962947420735983927056946215901134429196419130606213075415963491469 : Nat.Prime 962947420735983927056946215901134429196419130606213075415963491469 := by
-  refine lucas_cert 962947420735983927056946215901134429196419130606213075415963491469 7 28 [2, 2, 3, 11, 229, 1495161803, 3308077166596711, 1481095075334226593, 4348569320621364899] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1495161803 | exact pr_3308077166596711 | exact pr_1481095075334226593 | exact pr_4348569320621364899 | norm_num
-
-theorem pr_3301999 : Nat.Prime 3301999 := by
-  refine lucas_cert 3301999 7 3 [2, 3, 7, 29, 2711] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_7747013 : Nat.Prime 7747013 := by
-  refine lucas_cert 7747013 2 3 [2, 2, 7, 13, 21283] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_15494027 : Nat.Prime 15494027 := by
-  refine lucas_cert 15494027 2 3 [2, 7747013] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl <;> first | exact pr_7747013 | norm_num
-
-theorem pr_9612634319 : Nat.Prime 9612634319 := by
-  refine lucas_cert 9612634319 7 5 [2, 7, 19, 31, 67, 127, 137] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_76901074553 : Nat.Prime 76901074553 := by
-  refine lucas_cert 76901074553 3 5 [2, 2, 2, 9612634319] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_9612634319 | norm_num
-
-theorem pr_1673489 : Nat.Prime 1673489 := by
-  refine lucas_cert 1673489 3 3 [2, 2, 2, 2, 104593] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_203755023803 : Nat.Prime 203755023803 := by
-  refine lucas_cert 203755023803 2 5 [2, 11, 19373, 478067] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_4075100476061 : Nat.Prime 4075100476061 := by
-  refine lucas_cert 4075100476061 2 6 [2, 2, 5, 203755023803] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_203755023803 | norm_num
-
-theorem pr_19009673 : Nat.Prime 19009673 := by
-  refine lucas_cert 19009673 5 4 [2, 2, 2, 11, 17, 97, 131] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_9914609011189 : Nat.Prime 9914609011189 := by
-  refine lucas_cert 9914609011189 6 6 [2, 2, 3, 7, 7, 887, 19009673] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_19009673 | norm_num
-
-theorem pr_4462525502145346918453138055198947 : Nat.Prime 4462525502145346918453138055198947 := by
-  refine lucas_cert 4462525502145346918453138055198947 2 14 [2, 3, 11, 1673489, 4075100476061, 9914609011189] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1673489 | exact pr_4075100476061 | exact pr_9914609011189 | norm_num
-
-theorem pr_175571639717518273447429174366901260736609305497121664763431 : Nat.Prime 175571639717518273447429174366901260736609305497121664763431 := by
-  refine lucas_cert 175571639717518273447429174366901260736609305497121664763431 11 25 [2, 5, 3301999, 15494027, 76901074553, 4462525502145346918453138055198947] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_3301999 | exact pr_15494027 | exact pr_76901074553 | exact pr_4462525502145346918453138055198947 | norm_num
-
-theorem pr_166589903787325219380851695350896256250980509594874862046961683989901 : Nat.Prime 166589903787325219380851695350896256250980509594874862046961683989901 := by
-  refine lucas_cert 166589903787325219380851695350896256250980509594874862046961683989901 10 29 [2, 2, 5, 5, 19, 499391, 175571639717518273447429174366901260736609305497121664763431] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_175571639717518273447429174366901260736609305497121664763431 | norm_num
-
-theorem pr_9336251 : Nat.Prime 9336251 := by
-  refine lucas_cert 9336251 7 3 [2, 5, 5, 5, 5, 7, 11, 97] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_2763222312648292097 : Nat.Prime 2763222312648292097 := by
-  refine lucas_cert 2763222312648292097 3 8 [2, 2, 2, 2, 2, 2, 2, 2, 7, 7, 419, 56311, 9336251] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_9336251 | norm_num
-
-theorem pr_1757201 : Nat.Prime 1757201 := by
-  refine lucas_cert 1757201 6 3 [2, 2, 2, 2, 5, 5, 23, 191] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_45687227 : Nat.Prime 45687227 := by
-  refine lucas_cert 45687227 2 4 [2, 13, 1757201] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_1757201 | norm_num
-
-theorem pr_23665983587 : Nat.Prime 23665983587 := by
-  refine lucas_cert 23665983587 2 5 [2, 7, 37, 45687227] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_45687227 | norm_num
-
-theorem pr_127521419 : Nat.Prime 127521419 := by
-  refine lucas_cert 127521419 2 4 [2, 1301, 49009] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_6376070951 : Nat.Prime 6376070951 := by
-  refine lucas_cert 6376070951 23 5 [2, 5, 5, 127521419] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_127521419 | norm_num
-
-theorem pr_616859360225447 : Nat.Prime 616859360225447 := by
-  refine lucas_cert 616859360225447 5 7 [2, 13, 61, 61, 6376070951] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_6376070951 | norm_num
-
-theorem pr_617568363367 : Nat.Prime 617568363367 := by
-  refine lucas_cert 617568363367 3 5 [2, 3, 43, 263, 509, 17881] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_2470273453469 : Nat.Prime 2470273453469 := by
-  refine lucas_cert 2470273453469 2 6 [2, 2, 617568363367] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_617568363367 | norm_num
-
-theorem pr_251967892253839 : Nat.Prime 251967892253839 := by
-  refine lucas_cert 251967892253839 6 6 [2, 3, 17, 2470273453469] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_2470273453469 | norm_num
-
-theorem pr_1007871569015357 : Nat.Prime 1007871569015357 := by
-  refine lucas_cert 1007871569015357 2 7 [2, 2, 251967892253839] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_251967892253839 | norm_num
-
-theorem pr_176561967025041708071525558523555329278477 : Nat.Prime 176561967025041708071525558523555329278477 := by
-  refine lucas_cert 176561967025041708071525558523555329278477 2 18 [2, 2, 3, 23665983587, 616859360225447, 1007871569015357] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_23665983587 | exact pr_616859360225447 | exact pr_1007871569015357 | norm_num
-
-theorem pr_29819592777931214269172453467810429868925511217482600306406141434158289 : Nat.Prime 29819592777931214269172453467810429868925511217482600306406141434158289 := by
-  refine lucas_cert 29819592777931214269172453467810429868925511217482600306406141434158289 7 30 [2, 2, 2, 2, 3, 11, 389, 297581, 2763222312648292097, 176561967025041708071525558523555329278477] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_2763222312648292097 | exact pr_176561967025041708071525558523555329278477 | norm_num
-
-theorem pr_2050579 : Nat.Prime 2050579 := by
-  refine lucas_cert 2050579 3 3 [2, 3, 3, 113921] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1215324858247 : Nat.Prime 1215324858247 := by
-  refine lucas_cert 1215324858247 3 6 [2, 3, 98779, 2050579] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_2050579 | norm_num
-
-theorem pr_106991185981 : Nat.Prime 106991185981 := by
-  refine lucas_cert 106991185981 6 5 [2, 2, 3, 5, 7, 31, 31, 265079] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_27425050702509731 : Nat.Prime 27425050702509731 := by
-  refine lucas_cert 27425050702509731 2 7 [2, 5, 25633, 106991185981] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_106991185981 | norm_num
-
-theorem pr_5355904189 : Nat.Prime 5355904189 := by
-  refine lucas_cert 5355904189 2 5 [2, 2, 3, 53, 61, 138053] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_13998077 : Nat.Prime 13998077 := by
-  refine lucas_cert 13998077 2 3 [2, 2, 23, 71, 2143] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1272863 : Nat.Prime 1272863 := by
-  refine lucas_cert 1272863 5 3 [2, 577, 1103] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_6723262367 : Nat.Prime 6723262367 := by
-  refine lucas_cert 6723262367 5 5 [2, 19, 139, 1272863] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_1272863 | norm_num
-
-theorem pr_100913142982420526458823 : Nat.Prime 100913142982420526458823 := by
-  refine lucas_cert 100913142982420526458823 5 10 [2, 11, 17, 47, 61, 13998077, 6723262367] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_13998077 | exact pr_6723262367 | norm_num
-
-theorem pr_451842220687850914653050589269181293 : Nat.Prime 451842220687850914653050589269181293 := by
-  refine lucas_cert 451842220687850914653050589269181293 2 15 [2, 2, 11, 19, 5355904189, 100913142982420526458823] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_5355904189 | exact pr_100913142982420526458823 | norm_num
-
-theorem pr_903684441375701829306101178538362587 : Nat.Prime 903684441375701829306101178538362587 := by
-  refine lucas_cert 903684441375701829306101178538362587 2 15 [2, 451842220687850914653050589269181293] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl <;> first | exact pr_451842220687850914653050589269181293 | norm_num
-
-theorem pr_277567056257634613875706334172016107442880812949997567784111 : Nat.Prime 277567056257634613875706334172016107442880812949997567784111 := by
-  refine lucas_cert 277567056257634613875706334172016107442880812949997567784111 3 25 [2, 3, 5, 13, 13, 47, 47, 27425050702509731, 903684441375701829306101178538362587] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_27425050702509731 | exact pr_903684441375701829306101178538362587 | norm_num
-
-theorem pr_5397346292805549782720214077673687806275517530364350655459511599582614673 : Nat.Prime 5397346292805549782720214077673687806275517530364350655459511599582614673 := by
-  refine lucas_cert 5397346292805549782720214077673687806275517530364350655459511599582614673 3 31 [2, 2, 2, 2, 1215324858247, 277567056257634613875706334172016107442880812949997567784111] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1215324858247 | exact pr_277567056257634613875706334172016107442880812949997567784111 | norm_num
-
-theorem pr_1694723 : Nat.Prime 1694723 := by
-  refine lucas_cert 1694723 2 3 [2, 847361] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl <;> first | norm_num
-
-theorem pr_61010029 : Nat.Prime 61010029 := by
-  refine lucas_cert 61010029 2 4 [2, 2, 3, 3, 1694723] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1694723 | norm_num
-
-theorem pr_299250793 : Nat.Prime 299250793 := by
-  refine lucas_cert 299250793 5 4 [2, 2, 2, 3, 3, 23, 157, 1151] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_63406455024013 : Nat.Prime 63406455024013 := by
-  refine lucas_cert 63406455024013 2 6 [2, 2, 3, 17657, 299250793] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_299250793 | norm_num
-
-theorem pr_39438815024936087 : Nat.Prime 39438815024936087 := by
-  refine lucas_cert 39438815024936087 5 7 [2, 311, 63406455024013] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_63406455024013 | norm_num
-
-theorem pr_2330021 : Nat.Prime 2330021 := by
-  refine lucas_cert 2330021 13 3 [2, 2, 5, 7, 11, 17, 89] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_27560481657312133 : Nat.Prime 27560481657312133 := by
-  refine lucas_cert 27560481657312133 5 7 [2, 2, 3, 3, 23, 67, 213217, 2330021] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_2330021 | norm_num
-
-theorem pr_7587124995441457093571 : Nat.Prime 7587124995441457093571 := by
-  refine lucas_cert 7587124995441457093571 2 10 [2, 5, 27529, 27560481657312133] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_27560481657312133 | norm_num
-
-theorem pr_122049815837419282165390090099 : Nat.Prime 122049815837419282165390090099 := by
-  refine lucas_cert 122049815837419282165390090099 2 13 [2, 3, 3, 3, 3, 109, 911, 7587124995441457093571] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_7587124995441457093571 | norm_num
-
-theorem pr_7655034376952863891802215836327225585153509914521839 : Nat.Prime 7655034376952863891802215836327225585153509914521839 := by
-  refine lucas_cert 7655034376952863891802215836327225585153509914521839 11 22 [2, 647, 1229, 39438815024936087, 122049815837419282165390090099] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_39438815024936087 | exact pr_122049815837419282165390090099 | norm_num
-
-theorem pr_38861888267273083229879302456994515264652230672912208870326372511 : Nat.Prime 38861888267273083229879302456994515264652230672912208870326372511 := by
-  refine lucas_cert 38861888267273083229879302456994515264652230672912208870326372511 7 27 [2, 5, 53, 157, 61010029, 7655034376952863891802215836327225585153509914521839] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_61010029 | exact pr_7655034376952863891802215836327225585153509914521839 | norm_num
-
-theorem pr_1030893141925860008499560888835674370998623848299590975192766715520279329623 : Nat.Prime 1030893141925860008499560888835674370998623848299590975192766715520279329623 := by
-  refine lucas_cert 1030893141925860008499560888835674370998623848299590975192766715520279329623 5 32 [2, 29, 21187, 21587, 38861888267273083229879302456994515264652230672912208870326372511] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_38861888267273083229879302456994515264652230672912208870326372511 | norm_num
-
-theorem pr_201501683 : Nat.Prime 201501683 := by
-  refine lucas_cert 201501683 2 4 [2, 613, 164357] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_390913265021 : Nat.Prime 390913265021 := by
-  refine lucas_cert 390913265021 2 5 [2, 2, 5, 97, 201501683] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_201501683 | norm_num
-
-theorem pr_3372221 : Nat.Prime 3372221 := by
-  refine lucas_cert 3372221 2 3 [2, 2, 5, 103, 1637] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_27199637 : Nat.Prime 27199637 := by
-  refine lucas_cert 27199637 2 4 [2, 2, 1069, 6361] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_10771056253 : Nat.Prime 10771056253 := by
-  refine lucas_cert 10771056253 2 5 [2, 2, 3, 3, 11, 27199637] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_27199637 | norm_num
-
-theorem pr_3995462029740270431 : Nat.Prime 3995462029740270431 := by
-  refine lucas_cert 3995462029740270431 11 8 [2, 5, 11, 3372221, 10771056253] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_3372221 | exact pr_10771056253 | norm_num
-
-theorem pr_2157395587 : Nat.Prime 2157395587 := by
-  refine lucas_cert 2157395587 3 4 [2, 3, 31, 2423, 4787] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_549534880815181 : Nat.Prime 549534880815181 := by
-  refine lucas_cert 549534880815181 6 7 [2, 2, 3, 5, 13, 41, 73, 1721, 136777] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_667525515075008512511 : Nat.Prime 667525515075008512511 := by
-  refine lucas_cert 667525515075008512511 19 9 [2, 5, 7, 7, 37, 67, 549534880815181] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_549534880815181 | norm_num
-
-theorem pr_3235388996397767669930232395461819513 : Nat.Prime 3235388996397767669930232395461819513 := by
-  refine lucas_cert 3235388996397767669930232395461819513 5 16 [2, 2, 2, 3, 3, 3, 3, 3467, 2157395587, 667525515075008512511] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_2157395587 | exact pr_667525515075008512511 | norm_num
-
-theorem pr_2750080646938102519440697536142546586051 : Nat.Prime 2750080646938102519440697536142546586051 := by
-  refine lucas_cert 2750080646938102519440697536142546586051 2 17 [2, 5, 5, 17, 3235388996397767669930232395461819513] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_3235388996397767669930232395461819513 | norm_num
-
-theorem pr_198962376391690981640415251545285153602734402721821058212203976095413910573021 : Nat.Prime 198962376391690981640415251545285153602734402721821058212203976095413910573021 := by
-  refine lucas_cert 198962376391690981640415251545285153602734402721821058212203976095413910573021 2 33 [2, 2, 3, 3, 5, 257339, 390913265021, 3995462029740270431, 2750080646938102519440697536142546586051] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_390913265021 | exact pr_3995462029740270431 | exact pr_2750080646938102519440697536142546586051 | norm_num
-
-theorem pr_186751297 : Nat.Prime 186751297 := by
-  refine lucas_cert 186751297 5 4 [2, 2, 2, 2, 2, 2, 3, 3, 349, 929] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_252881798780671 : Nat.Prime 252881798780671 := by
-  refine lucas_cert 252881798780671 7 6 [2, 3, 5, 45137, 186751297] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_186751297 | norm_num
-
-theorem pr_9008921 : Nat.Prime 9008921 := by
-  refine lucas_cert 9008921 3 3 [2, 2, 2, 5, 225223] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_136389830910040889 : Nat.Prime 136389830910040889 := by
-  refine lucas_cert 136389830910040889 3 8 [2, 2, 2, 21023, 90017, 9008921] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_9008921 | norm_num
-
-theorem pr_139390407190061788559 : Nat.Prime 139390407190061788559 := by
-  refine lucas_cert 139390407190061788559 13 9 [2, 7, 73, 136389830910040889] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_136389830910040889 | norm_num
-
-theorem pr_1685323 : Nat.Prime 1685323 := by
-  refine lucas_cert 1685323 2 3 [2, 3, 3, 93629] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_61115423 : Nat.Prime 61115423 := by
-  refine lucas_cert 61115423 5 4 [2, 3121, 9791] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1321924127 : Nat.Prime 1321924127 := by
-  refine lucas_cert 1321924127 15 4 [2, 19, 23, 149, 10151] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_5827519 : Nat.Prime 5827519 := by
-  refine lucas_cert 5827519 6 3 [2, 3, 3, 3, 311, 347] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_5066922875159 : Nat.Prime 5066922875159 := by
-  refine lucas_cert 5066922875159 13 6 [2, 17, 107, 239, 5827519] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_5827519 | norm_num
-
-theorem pr_6876901788225340618099912755158481941297 : Nat.Prime 6876901788225340618099912755158481941297 := by
-  refine lucas_cert 6876901788225340618099912755158481941297 3 17 [2, 2, 2, 2, 7, 89, 1685323, 61115423, 1321924127, 5066922875159] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1685323 | exact pr_61115423 | exact pr_1321924127 | exact pr_5066922875159 | norm_num
-
-theorem pr_39195588149163123383161804554421175259738677336198748467804183290796540382737503 : Nat.Prime 39195588149163123383161804554421175259738677336198748467804183290796540382737503 := by
-  refine lucas_cert 39195588149163123383161804554421175259738677336198748467804183290796540382737503 3 34 [2, 3, 3, 13, 691, 252881798780671, 139390407190061788559, 6876901788225340618099912755158481941297] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_252881798780671 | exact pr_139390407190061788559 | exact pr_6876901788225340618099912755158481941297 | norm_num
-
-theorem pr_4813583 : Nat.Prime 4813583 := by
-  refine lucas_cert 4813583 5 3 [2, 191, 12601] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_45251303 : Nat.Prime 45251303 := by
-  refine lucas_cert 45251303 5 4 [2, 113, 200227] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_34059819347 : Nat.Prime 34059819347 := by
-  refine lucas_cert 34059819347 2 5 [2, 7, 7, 37, 43, 218447] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_96514351 : Nat.Prime 96514351 := by
-  refine lucas_cert 96514351 3 4 [2, 3, 5, 5, 643429] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_253544513 : Nat.Prime 253544513 := by
-  refine lucas_cert 253544513 5 4 [2, 2, 2, 2, 2, 2, 13, 19, 43, 373] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_24631051 : Nat.Prime 24631051 := by
-  refine lucas_cert 24631051 3 4 [2, 3, 5, 5, 31, 5297] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_248128667 : Nat.Prime 248128667 := by
-  refine lucas_cert 248128667 2 4 [2, 83, 1033, 1447] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_334255119830369 : Nat.Prime 334255119830369 := by
-  refine lucas_cert 334255119830369 3 7 [2, 2, 2, 2, 2, 11, 43, 89, 248128667] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_248128667 | norm_num
-
-theorem pr_1399619333603998131929231 : Nat.Prime 1399619333603998131929231 := by
-  refine lucas_cert 1399619333603998131929231 7 11 [2, 5, 17, 24631051, 334255119830369] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_24631051 | exact pr_334255119830369 | norm_num
-
-theorem pr_3419829671559207678220579900127302187899 : Nat.Prime 3419829671559207678220579900127302187899 := by
-  refine lucas_cert 3419829671559207678220579900127302187899 2 17 [2, 3, 3, 535387, 253544513, 1399619333603998131929231] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_253544513 | exact pr_1399619333603998131929231 | norm_num
-
-theorem pr_466708574771447243212674010920865982696976182508287 : Nat.Prime 466708574771447243212674010920865982696976182508287 := by
-  refine lucas_cert 466708574771447243212674010920865982696976182508287 7 22 [2, 7, 101, 96514351, 3419829671559207678220579900127302187899] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_96514351 | exact pr_3419829671559207678220579900127302187899 | norm_num
-
-theorem pr_63584038977645339670259394851066401933826546477575826201714357 : Nat.Prime 63584038977645339670259394851066401933826546477575826201714357 := by
-  refine lucas_cert 63584038977645339670259394851066401933826546477575826201714357 2 26 [2, 2, 34059819347, 466708574771447243212674010920865982696976182508287] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_34059819347 | exact pr_466708574771447243212674010920865982696976182508287 | norm_num
-
-theorem pr_7799922041683461553249199106329813876687996789903550945093032474868511536164701583 : Nat.Prime 7799922041683461553249199106329813876687996789903550945093032474868511536164701583 := by
-  refine lucas_cert 7799922041683461553249199106329813876687996789903550945093032474868511536164701583 5 35 [2, 193, 1459, 4813583, 45251303, 63584038977645339670259394851066401933826546477575826201714357] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_4813583 | exact pr_45251303 | exact pr_63584038977645339670259394851066401933826546477575826201714357 | norm_num
-
-theorem pr_30526409 : Nat.Prime 30526409 := by
-  refine lucas_cert 30526409 3 4 [2, 2, 2, 11, 346891] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1128623 : Nat.Prime 1128623 := by
-  refine lucas_cert 1128623 5 3 [2, 11, 29, 29, 61] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_12171070433 : Nat.Prime 12171070433 := by
-  refine lucas_cert 12171070433 3 5 [2, 2, 2, 2, 2, 337, 1128623] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1128623 | norm_num
-
-theorem pr_973685634641 : Nat.Prime 973685634641 := by
-  refine lucas_cert 973685634641 3 5 [2, 2, 2, 2, 5, 12171070433] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_12171070433 | norm_num
-
-theorem pr_5842113807847 : Nat.Prime 5842113807847 := by
-  refine lucas_cert 5842113807847 5 6 [2, 3, 973685634641] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_973685634641 | norm_num
-
-theorem pr_940662112656676859 : Nat.Prime 940662112656676859 := by
-  refine lucas_cert 940662112656676859 7 8 [2, 7, 7, 31, 53, 5842113807847] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_5842113807847 | norm_num
-
-theorem pr_1881324225313353719 : Nat.Prime 1881324225313353719 := by
-  refine lucas_cert 1881324225313353719 13 8 [2, 940662112656676859] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl <;> first | exact pr_940662112656676859 | norm_num
-
-theorem pr_49390487 : Nat.Prime 49390487 := by
-  refine lucas_cert 49390487 5 4 [2, 37, 41, 73, 223] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_14915506871 : Nat.Prime 14915506871 := by
-  refine lucas_cert 14915506871 11 5 [2, 5, 11, 47, 241, 11971] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_2618813 : Nat.Prime 2618813 := by
-  refine lucas_cert 2618813 2 3 [2, 2, 7, 93529] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_7542181441 : Nat.Prime 7542181441 := by
-  refine lucas_cert 7542181441 19 5 [2, 2, 2, 2, 2, 2, 3, 3, 5, 2618813] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_2618813 | norm_num
-
-theorem pr_217576850209969 : Nat.Prime 217576850209969 := by
-  refine lucas_cert 217576850209969 7 6 [2, 2, 2, 2, 3, 601, 7542181441] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_7542181441 | norm_num
-
-theorem pr_2148368080831592732874413339 : Nat.Prime 2148368080831592732874413339 := by
-  refine lucas_cert 2148368080831592732874413339 2 12 [2, 331, 14915506871, 217576850209969] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_14915506871 | exact pr_217576850209969 | norm_num
-
-theorem pr_7427626203726941104362972925675426511 : Nat.Prime 7427626203726941104362972925675426511 := by
-  refine lucas_cert 7427626203726941104362972925675426511 7 16 [2, 5, 7, 49390487, 2148368080831592732874413339] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_49390487 | exact pr_2148368080831592732874413339 | norm_num
-
-theorem pr_169492779966913902214365421963845967751634171587 : Nat.Prime 169492779966913902214365421963845967751634171587 := by
-  refine lucas_cert 169492779966913902214365421963845967751634171587 2 20 [2, 13, 37, 1693, 14011, 7427626203726941104362972925675426511] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_7427626203726941104362972925675426511 | norm_num
-
-theorem pr_1645783550795210387735581011435590727981167322669649249414629852197255934130751871517 : Nat.Prime 1645783550795210387735581011435590727981167322669649249414629852197255934130751871517 := by
-  refine lucas_cert 1645783550795210387735581011435590727981167322669649249414629852197255934130751871517 2 35 [2, 2, 3, 101, 599, 232891, 30526409, 1881324225313353719, 169492779966913902214365421963845967751634171587] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_30526409 | exact pr_1881324225313353719 | exact pr_169492779966913902214365421963845967751634171587 | norm_num
-
-theorem pr_154107001 : Nat.Prime 154107001 := by
-  refine lucas_cert 154107001 7 4 [2, 2, 2, 3, 3, 5, 5, 5, 17123] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_401538493 : Nat.Prime 401538493 := by
-  refine lucas_cert 401538493 5 4 [2, 2, 3, 3, 3, 719, 5171] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_19888291 : Nat.Prime 19888291 := by
-  refine lucas_cert 19888291 10 4 [2, 3, 3, 5, 137, 1613] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_57958195560649 : Nat.Prime 57958195560649 := by
-  refine lucas_cert 57958195560649 7 6 [2, 2, 2, 3, 257, 32429, 289759] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_7020117007 : Nat.Prime 7020117007 := by
-  refine lucas_cert 7020117007 6 5 [2, 3, 7, 7, 41, 59, 9871] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_264022783 : Nat.Prime 264022783 := by
-  refine lucas_cert 264022783 3 4 [2, 3, 47, 257, 3643] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_12734374870529046650977631 : Nat.Prime 12734374870529046650977631 := by
-  refine lucas_cert 12734374870529046650977631 11 11 [2, 5, 173, 6311, 9661, 457267, 264022783] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_264022783 | norm_num
-
-theorem pr_13409520240317157522303669083950562551 : Nat.Prime 13409520240317157522303669083950562551 := by
-  refine lucas_cert 13409520240317157522303669083950562551 3 16 [2, 3, 5, 5, 7020117007, 12734374870529046650977631] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_7020117007 | exact pr_12734374870529046650977631 | norm_num
-
-theorem pr_25346159839747946261454342212385265478420399668380803509630200472741 : Nat.Prime 25346159839747946261454342212385265478420399668380803509630200472741 := by
-  refine lucas_cert 25346159839747946261454342212385265478420399668380803509630200472741 17 28 [2, 2, 3, 5, 11, 13, 383, 499, 19888291, 57958195560649, 13409520240317157522303669083950562551] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_19888291 | exact pr_57958195560649 | exact pr_13409520240317157522303669083950562551 | norm_num
-
-theorem pr_367009731827331916465034565550136732339800312955331782619462457039988073311157667213243 : Nat.Prime 367009731827331916465034565550136732339800312955331782619462457039988073311157667213243 := by
-  refine lucas_cert 367009731827331916465034565550136732339800312955331782619462457039988073311157667213243 2 36 [2, 3, 3, 13, 154107001, 401538493, 25346159839747946261454342212385265478420399668380803509630200472741] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_154107001 | exact pr_401538493 | exact pr_25346159839747946261454342212385265478420399668380803509630200472741 | norm_num
-
-theorem pr_30029893 : Nat.Prime 30029893 := by
-  refine lucas_cert 30029893 2 4 [2, 2, 3, 197, 12703] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_24144033973 : Nat.Prime 24144033973 := by
-  refine lucas_cert 24144033973 5 5 [2, 2, 3, 67, 30029893] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_30029893 | norm_num
-
-theorem pr_74619019 : Nat.Prime 74619019 := by
-  refine lucas_cert 74619019 2 4 [2, 3, 3, 17, 43, 53, 107] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_492827779 : Nat.Prime 492827779 := by
-  refine lucas_cert 492827779 2 4 [2, 3, 3, 1973, 13877] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_8870900023 : Nat.Prime 8870900023 := by
-  refine lucas_cert 8870900023 3 5 [2, 3, 3, 492827779] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_492827779 | norm_num
-
-theorem pr_2148650285001393320503 : Nat.Prime 2148650285001393320503 := by
-  refine lucas_cert 2148650285001393320503 3 9 [2, 3, 541, 74619019, 8870900023] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_74619019 | exact pr_8870900023 | norm_num
-
-theorem pr_1259873 : Nat.Prime 1259873 := by
-  refine lucas_cert 1259873 3 3 [2, 2, 2, 2, 2, 39371] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1012147 : Nat.Prime 1012147 := by
-  refine lucas_cert 1012147 11 3 [2, 3, 17, 9923] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_2855497 : Nat.Prime 2855497 := by
-  refine lucas_cert 2855497 5 3 [2, 2, 2, 3, 7, 23, 739] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_8305478288582200200237527 : Nat.Prime 8305478288582200200237527 := by
-  refine lucas_cert 8305478288582200200237527 5 11 [2, 71, 21031, 962257, 1012147, 2855497] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1012147 | exact pr_2855497 | norm_num
-
-theorem pr_62783087087225533877243123124427 : Nat.Prime 62783087087225533877243123124427 := by
-  refine lucas_cert 62783087087225533877243123124427 2 14 [2, 3, 1259873, 8305478288582200200237527] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_1259873 | exact pr_8305478288582200200237527 | norm_num
-
-theorem pr_464845976793817852827108083613257509 : Nat.Prime 464845976793817852827108083613257509 := by
-  refine lucas_cert 464845976793817852827108083613257509 10 15 [2, 2, 3, 617, 62783087087225533877243123124427] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_62783087087225533877243123124427 | norm_num
-
-theorem pr_287651934869698885001834225721433254537120611042853621223777 : Nat.Prime 287651934869698885001834225721433254537120611042853621223777 := by
-  refine lucas_cert 287651934869698885001834225721433254537120611042853621223777 5 25 [2, 2, 2, 2, 2, 3, 3, 2148650285001393320503, 464845976793817852827108083613257509] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_2148650285001393320503 | exact pr_464845976793817852827108083613257509 | norm_num
-
-theorem pr_25895531997599264776981144614976556737196233450182305708502779975431241737121049973 : Nat.Prime 25895531997599264776981144614976556737196233450182305708502779975431241737121049973 := by
-  refine lucas_cert 25895531997599264776981144614976556737196233450182305708502779975431241737121049973 6 35 [2, 2, 3, 3, 7, 7, 7, 643, 469613, 24144033973, 287651934869698885001834225721433254537120611042853621223777] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_24144033973 | exact pr_287651934869698885001834225721433254537120611042853621223777 | norm_num
-
-theorem pr_83311209124804345037562846379881038241134671040860314654617977748077292641632790457335493 : Nat.Prime 83311209124804345037562846379881038241134671040860314654617977748077292641632790457335493 := by
-  refine lucas_cert 83311209124804345037562846379881038241134671040860314654617977748077292641632790457335493 2 37 [2, 2, 191, 4211, 25895531997599264776981144614976556737196233450182305708502779975431241737121049973] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_25895531997599264776981144614976556737196233450182305708502779975431241737121049973 | norm_num
-
-theorem pr_1241869 : Nat.Prime 1241869 := by
-  refine lucas_cert 1241869 2 3 [2, 2, 3, 37, 2797] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1245401 : Nat.Prime 1245401 := by
-  refine lucas_cert 1245401 3 3 [2, 2, 2, 5, 5, 13, 479] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_1403407 : Nat.Prime 1403407 := by
-  refine lucas_cert 1403407 3 3 [2, 3, 3, 3, 3, 8663] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_8420443 : Nat.Prime 8420443 := by
-  refine lucas_cert 8420443 2 3 [2, 3, 1403407] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl <;> first | exact pr_1403407 | norm_num
-
-theorem pr_198460279 : Nat.Prime 198460279 := by
-  refine lucas_cert 198460279 19 4 [2, 3, 3, 17, 648563] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_11209896217196768677 : Nat.Prime 11209896217196768677 := by
-  refine lucas_cert 11209896217196768677 2 8 [2, 2, 3, 13, 43, 8420443, 198460279] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_8420443 | exact pr_198460279 | norm_num
-
-theorem pr_406752091 : Nat.Prime 406752091 := by
-  refine lucas_cert 406752091 3 4 [2, 3, 5, 229, 59207] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_165141348947 : Nat.Prime 165141348947 := by
-  refine lucas_cert 165141348947 7 5 [2, 7, 29, 406752091] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;> first | exact pr_406752091 | norm_num
-
-theorem pr_1959521 : Nat.Prime 1959521 := by
-  refine lucas_cert 1959521 3 3 [2, 2, 2, 2, 2, 5, 37, 331] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_142855451 : Nat.Prime 142855451 := by
-  refine lucas_cert 142855451 2 4 [2, 5, 5, 29, 83, 1187] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num
-
-theorem pr_285710903 : Nat.Prime 285710903 := by
-  refine lucas_cert 285710903 5 4 [2, 142855451] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl <;> first | exact pr_142855451 | norm_num
-
-theorem pr_976223624397842099611 : Nat.Prime 976223624397842099611 := by
-  refine lucas_cert 976223624397842099611 3 9 [2, 3, 3, 5, 40813, 930211, 285710903] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_285710903 | norm_num
-
-theorem pr_225515399362837300732501963961591 : Nat.Prime 225515399362837300732501963961591 := by
-  refine lucas_cert 225515399362837300732501963961591 7 14 [2, 5, 11789, 1959521, 976223624397842099611] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1959521 | exact pr_976223624397842099611 | norm_num
-
-theorem pr_3534481399392180298346540279379387466171382615363 : Nat.Prime 3534481399392180298346540279379387466171382615363 := by
-  refine lucas_cert 3534481399392180298346540279379387466171382615363 5 21 [2, 7, 6779, 165141348947, 225515399362837300732501963961591] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact pr_165141348947 | exact pr_225515399362837300732501963961591 | norm_num
-
-theorem pr_27340599141007076342387440904789078770722383711818027297 : Nat.Prime 27340599141007076342387440904789078770722383711818027297 := by
-  refine lucas_cert 27340599141007076342387440904789078770722383711818027297 5 24 [2, 2, 2, 2, 2, 3, 3, 3, 7, 1279, 3534481399392180298346540279379387466171382615363] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_3534481399392180298346540279379387466171382615363 | norm_num
-
-theorem pr_42323247470278954178015758520613493937078249985894306255757 : Nat.Prime 42323247470278954178015758520613493937078249985894306255757 := by
-  refine lucas_cert 42323247470278954178015758520613493937078249985894306255757 2 25 [2, 2, 3, 3, 43, 27340599141007076342387440904789078770722383711818027297] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_27340599141007076342387440904789078770722383711818027297 | norm_num
-
-theorem pr_19078266889580195013601891820992757757219839668357012055907516904309700014933909014729740867 : Nat.Prime 19078266889580195013601891820992757757219839668357012055907516904309700014933909014729740867 := by
-  refine lucas_cert 19078266889580195013601891820992757757219839668357012055907516904309700014933909014729740867 2 38 [2, 13, 1241869, 1245401, 11209896217196768677, 42323247470278954178015758520613493937078249985894306255757] (by norm_num) ?_ (by norm_num) (by norm_num)
-    (by decide +kernel) (by decide +kernel)
-  intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact pr_1241869 | exact pr_1245401 | exact pr_11209896217196768677 | exact pr_42323247470278954178015758520613493937078249985894306255757 | norm_num
-
-theorem h_1 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (1 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (1 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (1 - 1) = 2 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨3, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 2 2 (by norm_num) (by decide +kernel)]
-  exact (by norm_num)
-
-theorem h_2 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (2 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (2 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (2 - 1) = 3 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨5, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 3 6 (by norm_num) (by decide +kernel)]
-  exact (by norm_num)
-
-theorem h_3 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (3 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (3 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (3 - 1) = 5 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨7, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 5 30 (by norm_num) (by decide +kernel)]
-  exact (by norm_num)
-
-theorem h_4 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (4 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (4 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (4 - 1) = 7 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨13, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 7 210 (by norm_num) (by decide +kernel)]
-  exact (by norm_num)
-
-theorem h_5 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (5 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (5 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (5 - 1) = 11 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨23, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 11 2310 (by norm_num) (by decide +kernel)]
-  exact (by norm_num)
-
-theorem h_6 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (6 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (6 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (6 - 1) = 13 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨17, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 13 30030 (by norm_num) (by decide +kernel)]
-  exact (by norm_num)
-
-theorem h_7 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (7 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (7 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (7 - 1) = 17 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨19, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 17 510510 (by norm_num) (by decide +kernel)]
-  exact (by norm_num)
-
-theorem h_8 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (8 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (8 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (8 - 1) = 19 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨23, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 19 9699690 (by norm_num) (by decide +kernel)]
-  exact pr_9699713
-
-theorem h_9 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (9 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (9 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (9 - 1) = 23 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨37, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 23 223092870 (by norm_num) (by decide +kernel)]
-  exact pr_223092907
-
-theorem h_10 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (10 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (10 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (10 - 1) = 29 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨61, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 29 6469693230 (by norm_num) (by decide +kernel)]
-  exact pr_6469693291
-
-theorem h_11 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (11 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (11 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (11 - 1) = 31 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨67, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 31 200560490130 (by norm_num) (by decide +kernel)]
-  exact pr_200560490197
-
-theorem h_12 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (12 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (12 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (12 - 1) = 37 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨61, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 37 7420738134810 (by norm_num) (by decide +kernel)]
-  exact pr_7420738134871
-
-theorem h_13 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (13 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (13 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (13 - 1) = 41 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨71, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 41 304250263527210 (by norm_num) (by decide +kernel)]
-  exact pr_304250263527281
-
-theorem h_14 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (14 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (14 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (14 - 1) = 43 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨47, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 43 13082761331670030 (by norm_num) (by decide +kernel)]
-  exact pr_13082761331670077
-
-theorem h_15 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (15 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (15 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (15 - 1) = 47 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨107, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 47 614889782588491410 (by norm_num) (by decide +kernel)]
-  exact pr_614889782588491517
-
-theorem h_16 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (16 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (16 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (16 - 1) = 53 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨59, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 53 32589158477190044730 (by norm_num) (by decide +kernel)]
-  exact pr_32589158477190044789
-
-theorem h_17 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (17 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (17 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (17 - 1) = 59 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨61, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 59 1922760350154212639070 (by norm_num) (by decide +kernel)]
-  exact pr_1922760350154212639131
-
-theorem h_18 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (18 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (18 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (18 - 1) = 61 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨109, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 61 117288381359406970983270 (by norm_num) (by decide +kernel)]
-  exact pr_117288381359406970983379
-
-theorem h_19 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (19 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (19 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (19 - 1) = 67 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨89, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 67 7858321551080267055879090 (by norm_num) (by decide +kernel)]
-  exact pr_7858321551080267055879179
-
-theorem h_20 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (20 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (20 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (20 - 1) = 71 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨103, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 71 557940830126698960967415390 (by norm_num) (by decide +kernel)]
-  exact pr_557940830126698960967415493
-
-theorem h_21 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (21 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (21 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (21 - 1) = 73 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨79, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 73 40729680599249024150621323470 (by norm_num) (by decide +kernel)]
-  exact pr_40729680599249024150621323549
-
-theorem h_22 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (22 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (22 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (22 - 1) = 79 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨151, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 79 3217644767340672907899084554130 (by norm_num) (by decide +kernel)]
-  exact pr_3217644767340672907899084554281
-
-theorem h_23 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (23 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (23 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (23 - 1) = 83 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨197, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 83 267064515689275851355624017992790 (by norm_num) (by decide +kernel)]
-  exact pr_267064515689275851355624017992987
-
-theorem h_24 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (24 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (24 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (24 - 1) = 89 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨101, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 89 23768741896345550770650537601358310 (by norm_num) (by decide +kernel)]
-  exact pr_23768741896345550770650537601358411
-
-theorem h_25 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (25 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (25 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (25 - 1) = 97 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨103, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 97 2305567963945518424753102147331756070 (by norm_num) (by decide +kernel)]
-  exact pr_2305567963945518424753102147331756173
-
-theorem h_26 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (26 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (26 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (26 - 1) = 101 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨233, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 101 232862364358497360900063316880507363070 (by norm_num) (by decide +kernel)]
-  exact pr_232862364358497360900063316880507363303
-
-theorem h_27 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (27 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (27 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (27 - 1) = 103 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨223, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 103 23984823528925228172706521638692258396210 (by norm_num) (by decide +kernel)]
-  exact pr_23984823528925228172706521638692258396433
-
-theorem h_28 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (28 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (28 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (28 - 1) = 107 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨127, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 107 2566376117594999414479597815340071648394470 (by norm_num) (by decide +kernel)]
-  exact pr_2566376117594999414479597815340071648394597
-
-theorem h_29 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (29 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (29 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (29 - 1) = 109 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨223, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 109 279734996817854936178276161872067809674997230 (by norm_num) (by decide +kernel)]
-  exact pr_279734996817854936178276161872067809674997453
-
-theorem h_30 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (30 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (30 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (30 - 1) = 113 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨191, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 113 31610054640417607788145206291543662493274686990 (by norm_num) (by decide +kernel)]
-  exact pr_31610054640417607788145206291543662493274687181
-
-theorem h_31 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (31 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (31 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (31 - 1) = 127 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨163, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 127 4014476939333036189094441199026045136645885247730 (by norm_num) (by decide +kernel)]
-  exact pr_4014476939333036189094441199026045136645885247893
-
-theorem h_32 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (32 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (32 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (32 - 1) = 131 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨229, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 131 525896479052627740771371797072411912900610967452630 (by norm_num) (by decide +kernel)]
-  exact pr_525896479052627740771371797072411912900610967452859
-
-theorem h_33 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (33 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (33 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (33 - 1) = 137 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨643, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 137 72047817630210000485677936198920432067383702541010310 (by norm_num) (by decide +kernel)]
-  exact pr_72047817630210000485677936198920432067383702541010953
-
-theorem h_34 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (34 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (34 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (34 - 1) = 139 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨239, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 139 10014646650599190067509233131649940057366334653200433090 (by norm_num) (by decide +kernel)]
-  exact pr_10014646650599190067509233131649940057366334653200433329
-
-theorem h_35 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (35 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (35 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (35 - 1) = 149 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨157, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 149 1492182350939279320058875736615841068547583863326864530410 (by norm_num) (by decide +kernel)]
-  exact pr_1492182350939279320058875736615841068547583863326864530567
-
-theorem h_36 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (36 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (36 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (36 - 1) = 151 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨317, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 151 225319534991831177328890236228992001350685163362356544091910 (by norm_num) (by decide +kernel)]
-  exact pr_225319534991831177328890236228992001350685163362356544092227
-
-theorem h_37 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (37 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (37 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (37 - 1) = 157 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨439, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 157 35375166993717494840635767087951744212057570647889977422429870 (by norm_num) (by decide +kernel)]
-  exact pr_35375166993717494840635767087951744212057570647889977422430309
-
-theorem h_38 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (38 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (38 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (38 - 1) = 163 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨239, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 163 5766152219975951659023630035336134306565384015606066319856068810 (by norm_num) (by decide +kernel)]
-  exact pr_5766152219975951659023630035336134306565384015606066319856069049
-
-theorem h_39 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (39 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (39 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (39 - 1) = 167 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨199, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 167 962947420735983927056946215901134429196419130606213075415963491270 (by norm_num) (by decide +kernel)]
-  exact pr_962947420735983927056946215901134429196419130606213075415963491469
-
-theorem h_40 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (40 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (40 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (40 - 1) = 173 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨191, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 173 166589903787325219380851695350896256250980509594874862046961683989710 (by norm_num) (by decide +kernel)]
-  exact pr_166589903787325219380851695350896256250980509594874862046961683989901
-
-theorem h_41 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (41 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (41 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (41 - 1) = 179 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨199, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 179 29819592777931214269172453467810429868925511217482600306406141434158090 (by norm_num) (by decide +kernel)]
-  exact pr_29819592777931214269172453467810429868925511217482600306406141434158289
-
-theorem h_42 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (42 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (42 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (42 - 1) = 181 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨383, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 181 5397346292805549782720214077673687806275517530364350655459511599582614290 (by norm_num) (by decide +kernel)]
-  exact pr_5397346292805549782720214077673687806275517530364350655459511599582614673
-
-theorem h_43 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (43 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (43 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (43 - 1) = 191 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨233, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 191 1030893141925860008499560888835674370998623848299590975192766715520279329390 (by norm_num) (by decide +kernel)]
-  exact pr_1030893141925860008499560888835674370998623848299590975192766715520279329623
-
-theorem h_44 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (44 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (44 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (44 - 1) = 193 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨751, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 193 198962376391690981640415251545285153602734402721821058212203976095413910572270 (by norm_num) (by decide +kernel)]
-  exact pr_198962376391690981640415251545285153602734402721821058212203976095413910573021
-
-theorem h_45 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (45 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (45 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (45 - 1) = 197 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨313, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 197 39195588149163123383161804554421175259738677336198748467804183290796540382737190 (by norm_num) (by decide +kernel)]
-  exact pr_39195588149163123383161804554421175259738677336198748467804183290796540382737503
-
-theorem h_46 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (46 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (46 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (46 - 1) = 199 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨773, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 199 7799922041683461553249199106329813876687996789903550945093032474868511536164700810 (by norm_num) (by decide +kernel)]
-  exact pr_7799922041683461553249199106329813876687996789903550945093032474868511536164701583
-
-theorem h_47 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (47 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (47 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (47 - 1) = 211 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨607, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 211 1645783550795210387735581011435590727981167322669649249414629852197255934130751870910 (by norm_num) (by decide +kernel)]
-  exact pr_1645783550795210387735581011435590727981167322669649249414629852197255934130751871517
-
-theorem h_48 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (48 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (48 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (48 - 1) = 223 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨313, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 223 367009731827331916465034565550136732339800312955331782619462457039988073311157667212930 (by norm_num) (by decide +kernel)]
-  exact pr_367009731827331916465034565550136732339800312955331782619462457039988073311157667213243
-
-theorem h_49 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (49 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (49 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (49 - 1) = 227 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨383, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 227 83311209124804345037562846379881038241134671040860314654617977748077292641632790457335110 (by norm_num) (by decide +kernel)]
-  exact pr_83311209124804345037562846379881038241134671040860314654617977748077292641632790457335493
-
-theorem h_50 : ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime (50 - 1) ∧
-    (primorial (Nat.nth Nat.Prime (50 - 1)) + m).Prime := by
-  have hN : Nat.nth Nat.Prime (50 - 1) = 229 := nth_eqD _ _ (by norm_num) (by decide +kernel)
-  refine ⟨677, by norm_num, by rw [hN]; norm_num, ?_⟩
-  rw [hN, primEq 229 19078266889580195013601891820992757757219839668357012055907516904309700014933909014729740190 (by norm_num) (by decide +kernel)]
-  exact pr_19078266889580195013601891820992757757219839668357012055907516904309700014933909014729740867
-
-end OMA.P_oeis_a097587_R1_H1
-
-open OMA.P_oeis_a097587_R1_H1 in
+  · intro h2
+    exact h.symm.trans (by unfold Nat.ModEq; rw [h2, h1])
+  · intro h2
+    have := h.trans h2
+    unfold Nat.ModEq at this
+    rw [h1] at this
+    exact this
+
+lemma entOK_sound (known : List ℕ) (hk : ∀ x ∈ known, x.Prime) (e : Ent)
+    (h : entOK known e = true) : e.q.Prime := by
+  simp only [entOK, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, beq_iff_eq,
+    bne_iff_ne, ne_eq] at h
+  obtain ⟨⟨⟨⟨⟨h1, h1'⟩, hmem⟩, hprod⟩, hpow⟩, hne⟩ := h
+  have hfs : ∀ x ∈ e.fs, x.1.Prime := fun x hx => hk _ (hmem x hx)
+  have hlt : e.q - 1 < 2 ^ 400 := by omega
+  apply lucas_primality e.q (e.a : ZMod e.q)
+  · have := (pm_iff e.q e.a (e.q - 1) h1 hlt).mp hpow
+    have h3 := (ZMod.natCast_eq_natCast_iff _ _ _).mpr this
+    push_cast at h3
+    exact h3
+  · intro r hr hrd
+    rw [← hprod] at hrd
+    obtain ⟨x, hx, rfl⟩ := prime_dvd_foldr e.fs hfs r hr hrd
+    intro heq
+    apply hne x hx
+    rw [pm_iff e.q e.a _ h1 (lt_of_le_of_lt (Nat.div_le_self _ _) hlt)]
+    have h3 : ((e.a ^ ((e.q - 1) / x.1) : ℕ) : ZMod e.q) = ((1 : ℕ) : ZMod e.q) := by
+      push_cast
+      exact heq
+    exact (ZMod.natCast_eq_natCast_iff _ _ _).mp h3
+
+lemma go_sound : ∀ (L : List Ent) (known : List ℕ), (∀ x ∈ known, x.Prime) →
+    go L known = true → ∀ e ∈ L, e.q.Prime := by
+  intro L
+  induction L with
+  | nil => intro known _ _ e he; simp at he
+  | cons e L ih =>
+    intro known hk h x hx
+    simp only [go, Bool.and_eq_true] at h
+    have hq := entOK_sound known hk e h.1
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact hq
+    · refine ih (e.q :: known) ?_ h.2 x hx
+      intro y hy
+      rcases List.mem_cons.mp hy with rfl | hy
+      · exact hq
+      · exact hk y hy
+
+
+def K0 : List ℕ := []
+def E0 : List Ent := [
+  ⟨2, 1, []⟩,
+  ⟨5, 2, [(2, 2)]⟩,
+  ⟨3, 2, [(2, 1)]⟩,
+  ⟨37, 2, [(2, 2), (3, 2)]⟩,
+  ⟨223, 3, [(2, 1), (3, 1), (37, 1)]⟩,
+  ⟨2677, 2, [(2, 2), (3, 1), (223, 1)]⟩,
+  ⟨11, 2, [(2, 1), (5, 1)]⟩,
+  ⟨89, 3, [(2, 3), (11, 1)]⟩,
+  ⟨179, 2, [(2, 1), (89, 1)]⟩,
+  ⟨8951, 13, [(2, 1), (5, 2), (179, 1)]⟩,
+  ⟨6469693291, 3, [(2, 1), (3, 3), (5, 1), (2677, 1), (8951, 1)]⟩,
+  ⟨31, 3, [(2, 1), (3, 1), (5, 1)]⟩,
+  ⟨311, 17, [(2, 1), (5, 1), (31, 1)]⟩,
+  ⟨23, 5, [(2, 1), (11, 1)]⟩,
+  ⟨19, 2, [(2, 1), (3, 2)]⟩,
+  ⟨571, 3, [(2, 1), (3, 1), (5, 1), (19, 1)]⟩,
+  ⟨106207, 6, [(2, 1), (3, 1), (31, 1), (571, 1)]⟩,
+  ⟨4885523, 2, [(2, 1), (23, 1), (106207, 1)]⟩,
+  ⟨200560490197, 2, [(2, 2), (3, 1), (11, 1), (311, 1), (4885523, 1)]⟩,
+  ⟨7, 3, [(2, 1), (3, 1)]⟩,
+  ⟨43, 3, [(2, 1), (3, 1), (7, 1)]⟩,
+  ⟨463, 3, [(2, 1), (3, 1), (7, 1), (11, 1)]⟩,
+  ⟨17, 3, [(2, 4)]⟩,
+  ⟨103, 5, [(2, 1), (3, 1), (17, 1)]⟩,
+  ⟨1237, 2, [(2, 2), (3, 1), (103, 1)]⟩,
+  ⟨319583899, 2, [(2, 1), (3, 2), (31, 1), (463, 1), (1237, 1)]⟩,
+  ⟨82452645943, 3, [(2, 1), (3, 1), (43, 1), (319583899, 1)]⟩,
+  ⟨7420738134871, 3, [(2, 1), (3, 2), (5, 1), (82452645943, 1)]⟩,
+  ⟨13, 2, [(2, 2), (3, 1)]⟩,
+  ⟨727, 5, [(2, 1), (3, 1), (11, 2)]⟩,
+  ⟨127, 3, [(2, 1), (3, 2), (7, 1)]⟩,
+  ⟨509, 2, [(2, 2), (127, 1)]⟩,
+  ⟨4073, 3, [(2, 3), (509, 1)]⟩,
+  ⟨8147, 2, [(2, 1), (4073, 1)]⟩,
+  ⟨48883, 2, [(2, 1), (3, 1), (8147, 1)]⟩,
+  ⟨135826010503, 5, [(2, 1), (3, 1), (7, 2), (13, 1), (727, 1), (48883, 1)]⟩,
+  ⟨543304042013, 2, [(2, 2), (135826010503, 1)]⟩,
+  ⟨304250263527281, 6, [(2, 4), (5, 1), (7, 1), (543304042013, 1)]⟩,
+  ⟨41, 6, [(2, 3), (5, 1)]⟩,
+  ⟨2297, 5, [(2, 3), (7, 1), (41, 1)]⟩,
+  ⟨401, 3, [(2, 4), (5, 2)]⟩,
+  ⟨34487, 5, [(2, 1), (43, 1), (401, 1)]⟩,
+  ⟨271, 6, [(2, 1), (3, 3), (5, 1)]⟩,
+  ⟨78049, 7, [(2, 5), (3, 2), (271, 1)]⟩,
+  ⟨13082761331670077, 2, [(2, 2), (23, 2), (2297, 1), (34487, 1), (78049, 1)]⟩,
+  ⟨83, 2, [(2, 1), (41, 1)]⟩,
+  ⟨997, 7, [(2, 2), (3, 1), (83, 1)]⟩,
+  ⟨1009, 11, [(2, 4), (3, 2), (7, 1)]⟩,
+  ⟨73, 5, [(2, 3), (3, 2)]⟩,
+  ⟨572321, 3, [(2, 5), (5, 1), (7, 2), (73, 1)]⟩,
+  ⟨28616051, 2, [(2, 1), (5, 2), (572321, 1)]⟩,
+  ⟨171696307, 2, [(2, 1), (3, 1), (28616051, 1)]⟩,
+  ⟨1727218490417111, 23, [(2, 1), (5, 1), (997, 1), (1009, 1), (171696307, 1)]⟩,
+  ⟨614889782588491517, 2, [(2, 2), (89, 1), (1727218490417111, 1)]⟩,
+  ⟨29, 2, [(2, 2), (7, 1)]⟩,
+  ⟨61, 2, [(2, 2), (3, 1), (5, 1)]⟩,
+  ⟨67, 2, [(2, 1), (3, 1), (11, 1)]⟩,
+  ⟨10789, 2, [(2, 2), (3, 1), (29, 1), (31, 1)]⟩,
+  ⟨421, 2, [(2, 2), (3, 1), (5, 1), (7, 1)]⟩,
+  ⟨4211, 6, [(2, 1), (5, 1), (421, 1)]⟩]
+def K1 : List ℕ := E0.map (·.q) ++ K0
+lemma ok0 : go E0 K0 = true := by decide +kernel
+lemma pr0 (h : ∀ x ∈ K0, x.Prime) : ∀ x ∈ K1, x.Prime := by
+  intro x hx
+  rcases List.mem_append.mp hx with h1 | h2
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp h1
+    exact go_sound E0 K0 h ok0 e he
+  · exact h x h2
+def E1 : List Ent := [
+  ⟨84221, 2, [(2, 2), (5, 1), (4211, 1)]⟩,
+  ⟨6371318651, 2, [(2, 1), (5, 2), (17, 1), (89, 1), (84221, 1)]⟩,
+  ⟨32589158477190044789, 2, [(2, 2), (29, 1), (61, 1), (67, 1), (10789, 1), (6371318651, 1)]⟩,
+  ⟨2851, 2, [(2, 1), (3, 1), (5, 2), (19, 1)]⟩,
+  ⟨34213, 2, [(2, 2), (3, 1), (2851, 1)]⟩,
+  ⟨342131, 2, [(2, 1), (5, 1), (34213, 1)]⟩,
+  ⟨1265200439, 29, [(2, 1), (43, 2), (342131, 1)]⟩,
+  ⟨811, 3, [(2, 1), (3, 4), (5, 1)]⟩,
+  ⟨3943, 3, [(2, 1), (3, 3), (73, 1)]⟩,
+  ⟨15773, 2, [(2, 2), (3943, 1)]⟩,
+  ⟨31547, 2, [(2, 1), (15773, 1)]⟩,
+  ⟨946411, 10, [(2, 1), (3, 1), (5, 1), (31547, 1)]⟩,
+  ⟨16885865063, 5, [(2, 1), (11, 1), (811, 1), (946411, 1)]⟩,
+  ⟨1922760350154212639131, 2, [(2, 1), (3, 2), (5, 1), (1265200439, 1), (16885865063, 1)]⟩,
+  ⟨137, 3, [(2, 3), (17, 1)]⟩,
+  ⟨823, 3, [(2, 1), (3, 1), (137, 1)]⟩,
+  ⟨192583, 3, [(2, 1), (3, 2), (13, 1), (823, 1)]⟩,
+  ⟨101, 2, [(2, 2), (5, 2)]⟩,
+  ⟨59, 2, [(2, 1), (29, 1)]⟩,
+  ⟨167, 5, [(2, 1), (83, 1)]⟩,
+  ⟨79, 3, [(2, 1), (3, 1), (13, 1)]⟩,
+  ⟨156421, 7, [(2, 2), (3, 2), (5, 1), (11, 1), (79, 1)]⟩,
+  ⟨33906754487, 5, [(2, 1), (11, 1), (59, 1), (167, 1), (156421, 1)]⟩,
+  ⟨2644726849987, 2, [(2, 1), (3, 1), (13, 1), (33906754487, 1)]⟩,
+  ⟨101504616502501061, 2, [(2, 2), (5, 1), (19, 1), (101, 1), (2644726849987, 1)]⟩,
+  ⟨117288381359406970983379, 2, [(2, 1), (3, 1), (192583, 1), (101504616502501061, 1)]⟩,
+  ⟨113, 3, [(2, 4), (7, 1)]⟩,
+  ⟨644101, 2, [(2, 2), (3, 1), (5, 2), (19, 1), (113, 1)]⟩,
+  ⟨47, 5, [(2, 1), (23, 1)]⟩,
+  ⟨53, 2, [(2, 2), (13, 1)]⟩,
+  ⟨180413, 3, [(2, 2), (23, 1), (37, 1), (53, 1)]⟩,
+  ⟨339176441, 3, [(2, 3), (5, 1), (47, 1), (180413, 1)]⟩,
+  ⟨683, 5, [(2, 1), (11, 1), (31, 1)]⟩,
+  ⟨941, 2, [(2, 2), (5, 1), (47, 1)]⟩,
+  ⟨15424873, 10, [(2, 3), (3, 1), (683, 1), (941, 1)]⟩,
+  ⟨1635036539, 2, [(2, 1), (53, 1), (15424873, 1)]⟩,
+  ⟨7858321551080267055879179, 2, [(2, 1), (11, 1), (644101, 1), (339176441, 1), (1635036539, 1)]⟩,
+  ⟨2243, 2, [(2, 1), (19, 1), (59, 1)]⟩,
+  ⟨3613, 2, [(2, 2), (3, 1), (7, 1), (43, 1)]⟩,
+  ⟨239, 7, [(2, 1), (7, 1), (17, 1)]⟩,
+  ⟨3347, 2, [(2, 1), (7, 1), (239, 1)]⟩,
+  ⟨26777, 3, [(2, 3), (3347, 1)]⟩,
+  ⟨1160943613, 2, [(2, 2), (3, 1), (3613, 1), (26777, 1)]⟩,
+  ⟨109, 6, [(2, 2), (3, 3)]⟩,
+  ⟨2399, 11, [(2, 1), (11, 1), (109, 1)]⟩,
+  ⟨4799, 7, [(2, 1), (2399, 1)]⟩,
+  ⟨67187, 2, [(2, 1), (7, 1), (4799, 1)]⟩,
+  ⟨1483488961, 7, [(2, 6), (3, 1), (5, 1), (23, 1), (67187, 1)]⟩,
+  ⟨175051697399, 13, [(2, 1), (59, 1), (1483488961, 1)]⟩,
+  ⟨350103394799, 7, [(2, 1), (175051697399, 1)]⟩,
+  ⟨557940830126698960967415493, 2, [(2, 2), (3, 2), (17, 1), (2243, 1), (1160943613, 1), (350103394799, 1)]⟩,
+  ⟨107, 2, [(2, 1), (53, 1)]⟩,
+  ⟨281, 3, [(2, 3), (5, 1), (7, 1)]⟩,
+  ⟨244411, 2, [(2, 1), (3, 1), (5, 1), (8147, 1)]⟩,
+  ⟨2444111, 13, [(2, 1), (5, 1), (244411, 1)]⟩,
+  ⟨4888223, 5, [(2, 1), (2444111, 1)]⟩,
+  ⟨645245437, 2, [(2, 2), (3, 1), (11, 1), (4888223, 1)]⟩,
+  ⟨677, 2, [(2, 2), (13, 2)]⟩,
+  ⟨21649, 14, [(2, 4), (3, 1), (11, 1), (41, 1)]⟩,
+  ⟨368119597, 2, [(2, 2), (3, 1), (13, 1), (109, 1), (21649, 1)]⟩]
+def K2 : List ℕ := E1.map (·.q) ++ K1
+lemma ok1 : go E1 K1 = true := by decide +kernel
+lemma pr1 (h : ∀ x ∈ K1, x.Prime) : ∀ x ∈ K2, x.Prime := by
+  intro x hx
+  rcases List.mem_append.mp hx with h1 | h2
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp h1
+    exact go_sound E1 K1 h ok1 e he
+  · exact h x h2
+def E2 : List Ent := [
+  ⟨13457716227127, 3, [(2, 1), (3, 3), (677, 1), (368119597, 1)]⟩,
+  ⟨40729680599249024150621323549, 6, [(2, 2), (3, 1), (13, 1), (107, 1), (281, 1), (645245437, 1), (13457716227127, 1)]⟩,
+  ⟨257, 3, [(2, 8)]⟩,
+  ⟨241, 7, [(2, 4), (3, 1), (5, 1)]⟩,
+  ⟨11087, 5, [(2, 1), (23, 1), (241, 1)]⟩,
+  ⟨66523, 2, [(2, 1), (3, 1), (11087, 1)]⟩,
+  ⟨3373, 5, [(2, 2), (3, 1), (281, 1)]⟩,
+  ⟨71, 7, [(2, 1), (5, 1), (7, 1)]⟩,
+  ⟨419, 2, [(2, 1), (11, 1), (19, 1)]⟩,
+  ⟨69553163, 2, [(2, 1), (7, 1), (71, 1), (167, 1), (419, 1)]⟩,
+  ⟨139106327, 5, [(2, 1), (69553163, 1)]⟩,
+  ⟨834637963, 2, [(2, 1), (3, 1), (139106327, 1)]⟩,
+  ⟨40616821831433, 3, [(2, 3), (7, 1), (11, 1), (79, 1), (834637963, 1)]⟩,
+  ⟨261397030391404055173, 5, [(2, 2), (3, 2), (53, 1), (3373, 1), (40616821831433, 1)]⟩,
+  ⟨26813706394505607565825704619, 2, [(2, 1), (3, 1), (257, 1), (66523, 1), (261397030391404055173, 1)]⟩,
+  ⟨3217644767340672907899084554281, 13, [(2, 3), (3, 1), (5, 1), (26813706394505607565825704619, 1)]⟩,
+  ⟨661, 2, [(2, 2), (3, 1), (5, 1), (11, 1)]⟩,
+  ⟨607, 3, [(2, 1), (3, 1), (101, 1)]⟩,
+  ⟨1029473, 3, [(2, 5), (53, 1), (607, 1)]⟩,
+  ⟨89823578197, 2, [(2, 2), (3, 1), (11, 1), (661, 1), (1029473, 1)]⟩,
+  ⟨1777, 5, [(2, 4), (3, 1), (37, 1)]⟩,
+  ⟨199, 3, [(2, 1), (3, 2), (11, 1)]⟩,
+  ⟨14653, 2, [(2, 2), (3, 2), (11, 1), (37, 1)]⟩,
+  ⟨21448615567823, 5, [(2, 1), (73, 1), (83, 1), (199, 1), (607, 1), (14653, 1)]⟩,
+  ⟨59755842971954879, 7, [(2, 1), (7, 1), (199, 1), (21448615567823, 1)]⟩,
+  ⟨212372265922327639967, 5, [(2, 1), (1777, 1), (59755842971954879, 1)]⟩,
+  ⟨267064515689275851355624017992987, 2, [(2, 1), (7, 1), (89823578197, 1), (212372265922327639967, 1)]⟩,
+  ⟨433, 5, [(2, 4), (3, 3)]⟩,
+  ⟨641, 3, [(2, 7), (5, 1)]⟩,
+  ⟨1283, 2, [(2, 1), (641, 1)]⟩,
+  ⟨118037, 2, [(2, 2), (23, 1), (1283, 1)]⟩,
+  ⟨52408429, 2, [(2, 2), (3, 1), (37, 1), (118037, 1)]⟩,
+  ⟨751, 3, [(2, 1), (3, 1), (5, 3)]⟩,
+  ⟨4507, 2, [(2, 1), (3, 1), (751, 1)]⟩,
+  ⟨60041, 3, [(2, 3), (5, 1), (19, 1), (79, 1)]⟩,
+  ⟨1623628723, 2, [(2, 1), (3, 1), (4507, 1), (60041, 1)]⟩,
+  ⟨185813, 2, [(2, 2), (11, 1), (41, 1), (103, 1)]⟩,
+  ⟨331, 3, [(2, 1), (3, 1), (5, 1), (11, 1)]⟩,
+  ⟨13241, 3, [(2, 3), (5, 1), (331, 1)]⟩,
+  ⟨503159, 13, [(2, 1), (19, 1), (13241, 1)]⟩,
+  ⟨64510503454231, 7, [(2, 1), (3, 1), (5, 1), (23, 1), (185813, 1), (503159, 1)]⟩,
+  ⟨23768741896345550770650537601358411, 2, [(2, 1), (5, 1), (433, 1), (52408429, 1), (1623628723, 1), (64510503454231, 1)]⟩,
+  ⟨839, 11, [(2, 1), (419, 1)]⟩,
+  ⟨1858033, 20, [(2, 4), (3, 3), (11, 1), (17, 1), (23, 1)]⟩,
+  ⟨97, 5, [(2, 5), (3, 1)]⟩,
+  ⟨389, 2, [(2, 2), (97, 1)]⟩,
+  ⟨449, 3, [(2, 6), (7, 1)]⟩,
+  ⟨1951, 3, [(2, 1), (3, 1), (5, 2), (13, 1)]⟩,
+  ⟨42923, 2, [(2, 1), (11, 1), (1951, 1)]⟩,
+  ⟨599, 7, [(2, 1), (13, 1), (23, 1)]⟩,
+  ⟨46723, 2, [(2, 1), (3, 1), (13, 1), (599, 1)]⟩,
+  ⟨5310162397, 5, [(2, 2), (3, 2), (7, 1), (11, 1), (41, 1), (46723, 1)]⟩,
+  ⟨455856201132863, 5, [(2, 1), (42923, 1), (5310162397, 1)]⟩,
+  ⟨5731024160642353637, 2, [(2, 2), (7, 1), (449, 1), (455856201132863, 1)]⟩,
+  ⟨2416635343963025112235613, 2, [(2, 2), (271, 1), (389, 1), (5731024160642353637, 1)]⟩,
+  ⟨2305567963945518424753102147331756173, 2, [(2, 2), (3, 2), (17, 1), (839, 1), (1858033, 1), (2416635343963025112235613, 1)]⟩,
+  ⟨30559, 7, [(2, 1), (3, 1), (11, 1), (463, 1)]⟩,
+  ⟨457, 13, [(2, 3), (3, 1), (19, 1)]⟩,
+  ⟨1317989, 3, [(2, 2), (7, 1), (103, 1), (457, 1)]⟩,
+  ⟨1747, 2, [(2, 1), (3, 2), (97, 1)]⟩]
+def K3 : List ℕ := E2.map (·.q) ++ K2
+lemma ok2 : go E2 K2 = true := by decide +kernel
+lemma pr2 (h : ∀ x ∈ K2, x.Prime) : ∀ x ∈ K3, x.Prime := by
+  intro x hx
+  rcases List.mem_append.mp hx with h1 | h2
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp h1
+    exact go_sound E2 K2 h ok2 e he
+  · exact h x h2
+def E3 : List Ent := [
+  ⟨1801, 11, [(2, 3), (3, 2), (5, 2)]⟩,
+  ⟨1327, 3, [(2, 1), (3, 1), (13, 1), (17, 1)]⟩,
+  ⟨61043, 2, [(2, 1), (23, 1), (1327, 1)]⟩,
+  ⟨349, 2, [(2, 2), (3, 1), (29, 1)]⟩,
+  ⟨4858081, 13, [(2, 5), (3, 1), (5, 1), (29, 1), (349, 1)]⟩,
+  ⟨29148487, 5, [(2, 1), (3, 1), (4858081, 1)]⟩,
+  ⟨1569352383091963, 2, [(2, 1), (3, 2), (7, 2), (61043, 1), (29148487, 1)]⟩,
+  ⟨99682835956232008902942269, 2, [(2, 2), (7, 2), (103, 1), (1747, 1), (1801, 1), (1569352383091963, 1)]⟩,
+  ⟨232862364358497360900063316880507363303, 5, [(2, 1), (29, 1), (30559, 1), (1317989, 1), (99682835956232008902942269, 1)]⟩,
+  ⟨173, 2, [(2, 2), (43, 1)]⟩,
+  ⟨1039, 3, [(2, 1), (3, 1), (173, 1)]⟩,
+  ⟨1373, 2, [(2, 2), (7, 3)]⟩,
+  ⟨3319, 6, [(2, 1), (3, 1), (7, 1), (79, 1)]⟩,
+  ⟨157, 5, [(2, 2), (3, 1), (13, 1)]⟩,
+  ⟨1571, 2, [(2, 1), (5, 1), (157, 1)]⟩,
+  ⟨14657431, 3, [(2, 1), (3, 1), (5, 1), (311, 1), (1571, 1)]⟩,
+  ⟨1987, 2, [(2, 1), (3, 1), (331, 1)]⟩,
+  ⟨293, 2, [(2, 2), (73, 1)]⟩,
+  ⟨15823, 3, [(2, 1), (3, 3), (293, 1)]⟩,
+  ⟨347, 2, [(2, 1), (173, 1)]⟩,
+  ⟨2083, 2, [(2, 1), (3, 1), (347, 1)]⟩,
+  ⟨370274081, 6, [(2, 5), (5, 1), (11, 1), (101, 1), (2083, 1)]⟩,
+  ⟨32433298565759529467, 5, [(2, 1), (7, 1), (199, 1), (1987, 1), (15823, 1), (370274081, 1)]⟩,
+  ⟨3155631092239667886081817960727, 5, [(2, 1), (3319, 1), (14657431, 1), (32433298565759529467, 1)]⟩,
+  ⟨23984823528925228172706521638692258396433, 5, [(2, 4), (3, 2), (37, 1), (1039, 1), (1373, 1), (3155631092239667886081817960727, 1)]⟩,
+  ⟨1063, 3, [(2, 1), (3, 2), (59, 1)]⟩,
+  ⟨4253, 2, [(2, 2), (1063, 1)]⟩,
+  ⟨518867, 2, [(2, 1), (61, 1), (4253, 1)]⟩,
+  ⟨501225523, 2, [(2, 1), (3, 1), (7, 1), (23, 1), (518867, 1)]⟩,
+  ⟨2004902093, 2, [(2, 2), (501225523, 1)]⟩,
+  ⟨151, 6, [(2, 1), (3, 1), (5, 2)]⟩,
+  ⟨2131, 2, [(2, 1), (3, 1), (5, 1), (71, 1)]⟩,
+  ⟨45697, 10, [(2, 7), (3, 1), (7, 1), (17, 1)]⟩,
+  ⟨163960837, 5, [(2, 2), (3, 1), (13, 1), (23, 1), (45697, 1)]⟩,
+  ⟨139, 2, [(2, 1), (3, 1), (23, 1)]⟩,
+  ⟨373, 2, [(2, 2), (3, 1), (31, 1)]⟩,
+  ⟨23873, 3, [(2, 6), (373, 1)]⟩,
+  ⟨286477, 5, [(2, 2), (3, 1), (23873, 1)]⟩,
+  ⟨1718863, 3, [(2, 1), (3, 1), (286477, 1)]⟩,
+  ⟨20069444389, 2, [(2, 2), (3, 1), (7, 1), (139, 1), (1718863, 1)]⟩,
+  ⟨382267147368358876866677063, 5, [(2, 1), (97, 1), (281, 1), (2131, 1), (163960837, 1), (20069444389, 1)]⟩,
+  ⟨15238697562692258267413214439433, 10, [(2, 3), (3, 1), (11, 1), (151, 1), (382267147368358876866677063, 1)]⟩,
+  ⟨2566376117594999414479597815340071648394597, 5, [(2, 2), (3, 1), (7, 1), (2004902093, 1), (15238697562692258267413214439433, 1)]⟩,
+  ⟨85021, 7, [(2, 2), (3, 1), (5, 1), (13, 1), (109, 1)]⟩,
+  ⟨359, 7, [(2, 1), (179, 1)]⟩,
+  ⟨719, 11, [(2, 1), (359, 1)]⟩,
+  ⟨757, 2, [(2, 2), (3, 3), (7, 1)]⟩,
+  ⟨13627, 2, [(2, 1), (3, 2), (757, 1)]⟩,
+  ⟨33576929, 15, [(2, 5), (7, 1), (11, 1), (13627, 1)]⟩,
+  ⟨113225098050191, 7, [(2, 1), (5, 1), (7, 1), (67, 1), (719, 1), (33576929, 1)]⟩,
+  ⟨10416709020617573, 2, [(2, 2), (23, 1), (113225098050191, 1)]⟩,
+  ⟨191, 19, [(2, 1), (5, 1), (19, 1)]⟩,
+  ⟨131, 2, [(2, 1), (5, 1), (13, 1)]⟩,
+  ⟨263, 5, [(2, 1), (131, 1)]⟩,
+  ⟨307, 5, [(2, 1), (3, 2), (17, 1)]⟩,
+  ⟨11369, 3, [(2, 3), (7, 2), (29, 1)]⟩,
+  ⟨22739, 2, [(2, 1), (11369, 1)]⟩,
+  ⟨50094744649, 7, [(2, 3), (3, 1), (13, 1), (23, 1), (307, 1), (22739, 1)]⟩,
+  ⟨711388911358374445901, 3, [(2, 2), (5, 2), (11, 1), (191, 1), (257, 1), (263, 1), (50094744649, 1)]⟩,
+  ⟨279734996817854936178276161872067809674997453, 2, [(2, 2), (3, 1), (37, 1), (85021, 1), (10416709020617573, 1), (711388911358374445901, 1)]⟩]
+def K4 : List ℕ := E3.map (·.q) ++ K3
+lemma ok3 : go E3 K3 = true := by decide +kernel
+lemma pr3 (h : ∀ x ∈ K3, x.Prime) : ∀ x ∈ K4, x.Prime := by
+  intro x hx
+  rcases List.mem_append.mp hx with h1 | h2
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp h1
+    exact go_sound E3 K3 h ok3 e he
+  · exact h x h2
+def E4 : List Ent := [
+  ⟨8269, 2, [(2, 2), (3, 1), (13, 1), (53, 1)]⟩,
+  ⟨613, 2, [(2, 2), (3, 2), (17, 1)]⟩,
+  ⟨5206823, 5, [(2, 1), (31, 1), (137, 1), (613, 1)]⟩,
+  ⟨1218396583, 3, [(2, 1), (3, 2), (13, 1), (5206823, 1)]⟩,
+  ⟨1181, 7, [(2, 2), (5, 1), (59, 1)]⟩,
+  ⟨687343, 3, [(2, 1), (3, 1), (97, 1), (1181, 1)]⟩,
+  ⟨10997489, 3, [(2, 4), (687343, 1)]⟩,
+  ⟨3893111107, 3, [(2, 1), (3, 1), (59, 1), (10997489, 1)]⟩,
+  ⟨211, 2, [(2, 1), (3, 1), (5, 1), (7, 1)]⟩,
+  ⟨37399471903, 3, [(2, 1), (3, 3), (13, 1), (19, 1), (97, 1), (137, 1), (211, 1)]⟩,
+  ⟨577, 5, [(2, 6), (3, 2)]⟩,
+  ⟨27179, 2, [(2, 1), (107, 1), (127, 1)]⟩,
+  ⟨49139633, 3, [(2, 4), (113, 1), (27179, 1)]⟩,
+  ⟨56707136483, 2, [(2, 1), (577, 1), (49139633, 1)]⟩,
+  ⟨31610054640417607788145206291543662493274687181, 10, [(2, 2), (5, 1), (19, 1), (8269, 1), (1218396583, 1), (3893111107, 1), (37399471903, 1), (56707136483, 1)]⟩,
+  ⟨4663, 3, [(2, 1), (3, 2), (7, 1), (37, 1)]⟩,
+  ⟨67733, 2, [(2, 2), (7, 1), (41, 1), (59, 1)]⟩,
+  ⟨948263, 7, [(2, 1), (7, 1), (67733, 1)]⟩,
+  ⟨32341, 2, [(2, 2), (3, 1), (5, 1), (7, 2), (11, 1)]⟩,
+  ⟨305040313, 5, [(2, 3), (3, 2), (131, 1), (32341, 1)]⟩,
+  ⟨1928464858787, 2, [(2, 1), (29, 1), (109, 1), (305040313, 1)]⟩,
+  ⟨14479, 3, [(2, 1), (3, 1), (19, 1), (127, 1)]⟩,
+  ⟨213827, 2, [(2, 1), (17, 1), (19, 1), (331, 1)]⟩,
+  ⟨4551121665511, 6, [(2, 1), (3, 1), (5, 1), (7, 2), (14479, 1), (213827, 1)]⟩,
+  ⟨1123, 2, [(2, 1), (3, 1), (11, 1), (17, 1)]⟩,
+  ⟨761, 6, [(2, 3), (5, 1), (19, 1)]⟩,
+  ⟨1523, 2, [(2, 1), (761, 1)]⟩,
+  ⟨21323, 5, [(2, 1), (7, 1), (1523, 1)]⟩,
+  ⟨229, 6, [(2, 2), (3, 1), (19, 1)]⟩,
+  ⟨59999, 7, [(2, 1), (131, 1), (229, 1)]⟩,
+  ⟨8620318765627, 2, [(2, 1), (3, 1), (1123, 1), (21323, 1), (59999, 1)]⟩,
+  ⟨4014476939333036189094441199026045136645885247893, 2, [(2, 2), (3, 1), (4663, 1), (948263, 1), (1928464858787, 1), (4551121665511, 1), (8620318765627, 1)]⟩,
+  ⟨197, 2, [(2, 2), (7, 2)]⟩,
+  ⟨48463, 5, [(2, 1), (3, 1), (41, 1), (197, 1)]⟩,
+  ⟨56410933, 2, [(2, 2), (3, 1), (97, 1), (48463, 1)]⟩,
+  ⟨709, 2, [(2, 2), (3, 1), (59, 1)]⟩,
+  ⟨1289, 6, [(2, 3), (7, 1), (23, 1)]⟩,
+  ⟨1827803, 2, [(2, 1), (709, 1), (1289, 1)]⟩,
+  ⟨91390151, 13, [(2, 1), (5, 2), (1827803, 1)]⟩,
+  ⟨10187077681403664809, 3, [(2, 3), (13, 1), (19, 1), (56410933, 1), (91390151, 1)]⟩,
+  ⟨7469699, 2, [(2, 1), (17, 1), (19, 1), (31, 1), (373, 1)]⟩,
+  ⟨283848563, 2, [(2, 1), (19, 1), (7469699, 1)]⟩,
+  ⟨342321366979, 2, [(2, 1), (3, 2), (67, 1), (283848563, 1)]⟩,
+  ⟨11876983, 3, [(2, 1), (3, 1), (13, 3), (17, 1), (53, 1)]⟩,
+  ⟨31677528930689, 3, [(2, 7), (67, 1), (311, 1), (11876983, 1)]⟩,
+  ⟨44095120271519089, 7, [(2, 4), (3, 1), (29, 1), (31677528930689, 1)]⟩,
+  ⟨150947018484498281873727621311, 7, [(2, 1), (5, 1), (342321366979, 1), (44095120271519089, 1)]⟩,
+  ⟨525896479052627740771371797072411912900610967452859, 2, [(2, 1), (3, 2), (19, 1), (10187077681403664809, 1), (150947018484498281873727621311, 1)]⟩,
+  ⟨11059, 10, [(2, 1), (3, 1), (19, 1), (97, 1)]⟩,
+  ⟨2749, 6, [(2, 2), (3, 1), (229, 1)]⟩,
+  ⟨233, 3, [(2, 3), (29, 1)]⟩,
+  ⟨5573, 2, [(2, 2), (7, 1), (199, 1)]⟩,
+  ⟨225606187, 3, [(2, 1), (3, 2), (13, 1), (173, 1), (5573, 1)]⟩,
+  ⟨480084225160965599, 11, [(2, 1), (97, 1), (179, 1), (233, 1), (263, 1), (225606187, 1)]⟩,
+  ⟨960168450321931199, 13, [(2, 1), (480084225160965599, 1)]⟩,
+  ⟨1091, 2, [(2, 1), (5, 1), (109, 1)]⟩,
+  ⟨1191373, 6, [(2, 2), (3, 1), (7, 1), (13, 1), (1091, 1)]⟩,
+  ⟨469400963, 2, [(2, 1), (197, 1), (1191373, 1)]⟩,
+  ⟨6547, 2, [(2, 1), (3, 1), (1091, 1)]⟩,
+  ⟨9029, 2, [(2, 2), (37, 1), (61, 1)]⟩]
+def K5 : List ℕ := E4.map (·.q) ++ K4
+lemma ok4 : go E4 K4 = true := by decide +kernel
+lemma pr4 (h : ∀ x ∈ K4, x.Prime) : ∀ x ∈ K5, x.Prime := by
+  intro x hx
+  rcases List.mem_append.mp hx with h1 | h2
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp h1
+    exact go_sound E4 K4 h ok4 e he
+  · exact h x h2
+def E5 : List Ent := [
+  ⟨18059, 2, [(2, 1), (9029, 1)]⟩,
+  ⟨227005964161, 13, [(2, 7), (3, 1), (5, 1), (6547, 1), (18059, 1)]⟩,
+  ⟨96114250001893032112787, 2, [(2, 1), (11, 1), (41, 1), (469400963, 1), (227005964161, 1)]⟩,
+  ⟨2536938579444956676920291313418358458672941371, 2, [(2, 1), (5, 1), (2749, 1), (960168450321931199, 1), (96114250001893032112787, 1)]⟩,
+  ⟨72047817630210000485677936198920432067383702541010953, 5, [(2, 3), (3, 1), (107, 1), (11059, 1), (2536938579444956676920291313418358458672941371, 1)]⟩,
+  ⟨14327, 5, [(2, 1), (13, 1), (19, 1), (29, 1)]⟩,
+  ⟨286541, 2, [(2, 2), (5, 1), (14327, 1)]⟩,
+  ⟨36541, 10, [(2, 2), (3, 2), (5, 1), (7, 1), (29, 1)]⟩,
+  ⟨4092593, 3, [(2, 4), (7, 1), (36541, 1)]⟩,
+  ⟨367, 6, [(2, 1), (3, 1), (61, 1)]⟩,
+  ⟨102761, 6, [(2, 3), (5, 1), (7, 1), (367, 1)]⟩,
+  ⟨16030717, 2, [(2, 2), (3, 1), (13, 1), (102761, 1)]⟩,
+  ⟨96184303, 6, [(2, 1), (3, 1), (16030717, 1)]⟩,
+  ⟨1154211637, 6, [(2, 2), (3, 1), (96184303, 1)]⟩,
+  ⟨2019870364751, 7, [(2, 1), (5, 3), (7, 1), (1154211637, 1)]⟩,
+  ⟨7901, 2, [(2, 2), (5, 2), (79, 1)]⟩,
+  ⟨56377, 5, [(2, 3), (3, 5), (29, 1)]⟩,
+  ⟨338263, 3, [(2, 1), (3, 1), (56377, 1)]⟩,
+  ⟨33521, 6, [(2, 4), (5, 1), (419, 1)]⟩,
+  ⟨67043, 2, [(2, 1), (33521, 1)]⟩,
+  ⟨134087, 5, [(2, 1), (67043, 1)]⟩,
+  ⟨804523, 5, [(2, 1), (3, 1), (134087, 1)]⟩,
+  ⟨67579933, 14, [(2, 2), (3, 1), (7, 1), (804523, 1)]⟩,
+  ⟨675799331, 2, [(2, 1), (5, 1), (67579933, 1)]⟩,
+  ⟨32003707274287421, 2, [(2, 2), (5, 1), (7, 1), (338263, 1), (675799331, 1)]⟩,
+  ⟨2220546437755582554122932639, 3, [(2, 1), (3, 2), (59, 1), (7901, 1), (8269, 1), (32003707274287421, 1)]⟩,
+  ⟨10014646650599190067509233131649940057366334653200433329, 6, [(2, 4), (7, 1), (17, 1), (286541, 1), (4092593, 1), (2019870364751, 1), (2220546437755582554122932639, 1)]⟩,
+  ⟨163, 2, [(2, 1), (3, 4)]⟩,
+  ⟨34883, 2, [(2, 1), (107, 1), (163, 1)]⟩,
+  ⟨69767, 5, [(2, 1), (34883, 1)]⟩,
+  ⟨1813943, 5, [(2, 1), (13, 1), (69767, 1)]⟩,
+  ⟨1462038059, 2, [(2, 1), (13, 1), (31, 1), (1813943, 1)]⟩,
+  ⟨827, 2, [(2, 1), (7, 1), (59, 1)]⟩,
+  ⟨4027, 3, [(2, 1), (3, 1), (11, 1), (61, 1)]⟩,
+  ⟨1006751, 11, [(2, 1), (5, 3), (4027, 1)]⟩,
+  ⟨181549, 6, [(2, 2), (3, 3), (41, 2)]⟩,
+  ⟨1815491, 2, [(2, 1), (5, 1), (181549, 1)]⟩,
+  ⟨27207847494824527, 3, [(2, 1), (3, 2), (827, 1), (1006751, 1), (1815491, 1)]⟩,
+  ⟨14148080697308754041, 3, [(2, 3), (5, 1), (13, 1), (27207847494824527, 1)]⟩,
+  ⟨29537, 3, [(2, 5), (13, 1), (71, 1)]⟩,
+  ⟨4320317917, 5, [(2, 2), (3, 2), (17, 1), (239, 1), (29537, 1)]⟩,
+  ⟨251087, 5, [(2, 1), (11, 1), (101, 1), (113, 1)]⟩,
+  ⟨2008697, 3, [(2, 3), (251087, 1)]⟩,
+  ⟨3543877, 11, [(2, 2), (3, 2), (7, 4), (41, 1)]⟩,
+  ⟨14237150196539, 2, [(2, 1), (2008697, 1), (3543877, 1)]⟩,
+  ⟨199320102751547, 5, [(2, 1), (7, 1), (14237150196539, 1)]⟩,
+  ⟨1722252422271579007135199, 11, [(2, 1), (4320317917, 1), (199320102751547, 1)]⟩,
+  ⟨1492182350939279320058875736615841068547583863326864530567, 5, [(2, 1), (3, 2), (13, 1), (179, 1), (1462038059, 1), (14148080697308754041, 1), (1722252422271579007135199, 1)]⟩,
+  ⟨379, 2, [(2, 1), (3, 3), (7, 1)]⟩,
+  ⟨937, 5, [(2, 3), (3, 2), (13, 1)]⟩,
+  ⟨2927, 5, [(2, 1), (7, 1), (11, 1), (19, 1)]⟩,
+  ⟨409781, 13, [(2, 2), (5, 1), (7, 1), (2927, 1)]⟩,
+  ⟨1553, 3, [(2, 4), (97, 1)]⟩,
+  ⟨1531, 2, [(2, 1), (3, 2), (5, 1), (17, 1)]⟩,
+  ⟨260137, 5, [(2, 3), (3, 2), (3613, 1)]⟩,
+  ⟨150545964367, 3, [(2, 1), (3, 3), (7, 1), (1531, 1), (260137, 1)]⟩,
+  ⟨39278044287207769, 11, [(2, 3), (3, 1), (7, 1), (1553, 1), (150545964367, 1)]⟩,
+  ⟨1480776456477178384550189, 3, [(2, 2), (23, 1), (409781, 1), (39278044287207769, 1)]⟩,
+  ⟨461, 2, [(2, 2), (5, 1), (23, 1)]⟩,
+  ⟨1151, 17, [(2, 1), (5, 2), (23, 1)]⟩]
+def K6 : List ℕ := E5.map (·.q) ++ K5
+lemma ok5 : go E5 K5 = true := by decide +kernel
+lemma pr5 (h : ∀ x ∈ K5, x.Prime) : ∀ x ∈ K6, x.Prime := by
+  intro x hx
+  rcases List.mem_append.mp hx with h1 | h2
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp h1
+    exact go_sound E5 K5 h ok5 e he
+  · exact h x h2
+def E6 : List Ent := [
+  ⟨4744423, 3, [(2, 1), (3, 2), (229, 1), (1151, 1)]⟩,
+  ⟨3359, 11, [(2, 1), (23, 1), (73, 1)]⟩,
+  ⟨6719, 11, [(2, 1), (3359, 1)]⟩,
+  ⟨120943, 3, [(2, 1), (3, 2), (6719, 1)]⟩,
+  ⟨6289037, 2, [(2, 2), (13, 1), (120943, 1)]⟩,
+  ⟨59675703581303, 5, [(2, 1), (4744423, 1), (6289037, 1)]⟩,
+  ⟨7882563686054313271, 3, [(2, 1), (3, 1), (5, 1), (7, 1), (17, 1), (37, 1), (59675703581303, 1)]⟩,
+  ⟨78825636860543132711, 7, [(2, 1), (5, 1), (7882563686054313271, 1)]⟩,
+  ⟨1889608166820939977348093, 2, [(2, 2), (13, 1), (461, 1), (78825636860543132711, 1)]⟩,
+  ⟨225319534991831177328890236228992001350685163362356544092077, 2, [(2, 2), (83, 1), (379, 1), (683, 1), (937, 1), (1480776456477178384550189, 1), (1889608166820939977348093, 1)]⟩,
+  ⟨769, 11, [(2, 8), (3, 1)]⟩,
+  ⟨7590031, 12, [(2, 1), (3, 1), (5, 1), (7, 1), (47, 1), (769, 1)]⟩,
+  ⟨409, 21, [(2, 3), (3, 1), (17, 1)]⟩,
+  ⟨8999, 7, [(2, 1), (11, 1), (409, 1)]⟩,
+  ⟨190763, 11, [(2, 1), (11, 1), (13, 1), (23, 1), (29, 1)]⟩,
+  ⟨381527, 5, [(2, 1), (190763, 1)]⟩,
+  ⟨82400675353, 5, [(2, 3), (3, 1), (8999, 1), (381527, 1)]⟩,
+  ⟨16661, 10, [(2, 2), (5, 1), (7, 2), (17, 1)]⟩,
+  ⟨439, 15, [(2, 1), (3, 1), (73, 1)]⟩,
+  ⟨19308977, 3, [(2, 4), (439, 1), (2749, 1)]⟩,
+  ⟨28310204190137, 5, [(2, 3), (11, 1), (16661, 1), (19308977, 1)]⟩,
+  ⟨6454726555351237, 2, [(2, 2), (3, 1), (19, 1), (28310204190137, 1)]⟩,
+  ⟨8929, 11, [(2, 5), (3, 2), (31, 1)]⟩,
+  ⟨181, 2, [(2, 2), (3, 2), (5, 1)]⟩,
+  ⟨4951, 6, [(2, 1), (3, 2), (5, 2), (11, 1)]⟩,
+  ⟨8961311, 7, [(2, 1), (5, 1), (181, 1), (4951, 1)]⟩,
+  ⟨17922623, 5, [(2, 1), (8961311, 1)]⟩,
+  ⟨28393, 15, [(2, 3), (3, 1), (7, 1), (13, 2)]⟩,
+  ⟨213117859, 3, [(2, 1), (3, 3), (139, 1), (28393, 1)]⟩,
+  ⟨10003275339293693665476313, 7, [(2, 3), (3, 1), (11, 2), (101, 1), (8929, 1), (17922623, 1), (213117859, 1)]⟩,
+  ⟨35375166993717494840635767087951744212057570647889977422430309, 2, [(2, 2), (3, 1), (73, 1), (7590031, 1), (82400675353, 1), (6454726555351237, 1), (10003275339293693665476313, 1)]⟩,
+  ⟨2029, 2, [(2, 2), (3, 1), (13, 2)]⟩,
+  ⟨8117, 2, [(2, 2), (2029, 1)]⟩,
+  ⟨10860547, 2, [(2, 1), (3, 1), (223, 1), (8117, 1)]⟩,
+  ⟨3491971393, 5, [(2, 6), (3, 1), (7, 1), (13, 1), (19, 1), (67, 1), (157, 1)]⟩,
+  ⟨1236157873123, 2, [(2, 1), (3, 1), (59, 1), (3491971393, 1)]⟩,
+  ⟨8387, 2, [(2, 1), (7, 1), (599, 1)]⟩,
+  ⟨3733254989, 2, [(2, 2), (257, 1), (433, 1), (8387, 1)]⟩,
+  ⟨33200404071935329, 14, [(2, 5), (3, 4), (47, 1), (73, 1), (3733254989, 1)]⟩,
+  ⟨1493, 2, [(2, 2), (373, 1)]⟩,
+  ⟨601, 7, [(2, 3), (3, 1), (5, 2)]⟩,
+  ⟨966409, 7, [(2, 3), (3, 1), (67, 1), (601, 1)]⟩,
+  ⟨17125021, 2, [(2, 2), (3, 4), (5, 1), (11, 1), (31, 2)]⟩,
+  ⟨2242384499783, 10, [(2, 1), (7, 1), (47, 1), (199, 1), (17125021, 1)]⟩,
+  ⟨13588769960395679052238201, 11, [(2, 3), (3, 1), (5, 2), (7, 1), (1493, 1), (966409, 1), (2242384499783, 1)]⟩,
+  ⟨5766152219975951659023630035336134306565384015606066319856069049, 3, [(2, 3), (7, 1), (17, 1), (10860547, 1), (1236157873123, 1), (33200404071935329, 1), (13588769960395679052238201, 1)]⟩,
+  ⟨88513, 10, [(2, 6), (3, 1), (461, 1)]⟩,
+  ⟨7258067, 2, [(2, 1), (41, 1), (88513, 1)]⟩,
+  ⟨1495161803, 2, [(2, 1), (103, 1), (7258067, 1)]⟩,
+  ⟨479, 13, [(2, 1), (239, 1)]⟩,
+  ⟨566179, 3, [(2, 1), (3, 1), (197, 1), (479, 1)]⟩,
+  ⟨3308077166596711, 3, [(2, 1), (3, 1), (5, 1), (31, 1), (97, 1), (239, 1), (271, 1), (566179, 1)]⟩,
+  ⟨443, 2, [(2, 1), (13, 1), (17, 1)]⟩,
+  ⟨25309, 13, [(2, 2), (3, 2), (19, 1), (37, 1)]⟩,
+  ⟨193, 5, [(2, 6), (3, 1)]⟩,
+  ⟨10372207, 3, [(2, 1), (3, 1), (13, 2), (53, 1), (193, 1)]⟩,
+  ⟨232584025649219, 2, [(2, 1), (443, 1), (25309, 1), (10372207, 1)]⟩,
+  ⟨1481095075334226593, 3, [(2, 5), (199, 1), (232584025649219, 1)]⟩,
+  ⟨743, 5, [(2, 1), (7, 1), (53, 1)]⟩,
+  ⟨1487, 5, [(2, 1), (743, 1)]⟩]
+def K7 : List ℕ := E6.map (·.q) ++ K6
+lemma ok6 : go E6 K6 = true := by decide +kernel
+lemma pr6 (h : ∀ x ∈ K6, x.Prime) : ∀ x ∈ K7, x.Prime := by
+  intro x hx
+  rcases List.mem_append.mp hx with h1 | h2
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp h1
+    exact go_sound E6 K6 h ok6 e he
+  · exact h x h2
+def E7 : List Ent := [
+  ⟨1148437, 2, [(2, 2), (3, 2), (19, 1), (23, 1), (73, 1)]⟩,
+  ⟨8263, 3, [(2, 1), (3, 5), (17, 1)]⟩,
+  ⟨33053, 2, [(2, 2), (8263, 1)]⟩,
+  ⟨396637, 5, [(2, 2), (3, 1), (33053, 1)]⟩,
+  ⟨1273204771, 3, [(2, 1), (3, 1), (5, 1), (107, 1), (396637, 1)]⟩,
+  ⟨4348569320621364899, 2, [(2, 1), (1487, 1), (1148437, 1), (1273204771, 1)]⟩,
+  ⟨962947420735983927056946215901134429196419130606213075415963491469, 7, [(2, 2), (3, 1), (11, 1), (229, 1), (1495161803, 1), (3308077166596711, 1), (1481095075334226593, 1), (4348569320621364899, 1)]⟩,
+  ⟨49939, 7, [(2, 1), (3, 1), (7, 1), (29, 1), (41, 1)]⟩,
+  ⟨499391, 7, [(2, 1), (5, 1), (49939, 1)]⟩,
+  ⟨2711, 7, [(2, 1), (5, 1), (271, 1)]⟩,
+  ⟨3301999, 7, [(2, 1), (3, 1), (7, 1), (29, 1), (2711, 1)]⟩,
+  ⟨3547, 2, [(2, 1), (3, 2), (197, 1)]⟩,
+  ⟨21283, 11, [(2, 1), (3, 1), (3547, 1)]⟩,
+  ⟨7747013, 2, [(2, 2), (7, 1), (13, 1), (21283, 1)]⟩,
+  ⟨15494027, 2, [(2, 1), (7747013, 1)]⟩,
+  ⟨9612634319, 7, [(2, 1), (7, 1), (19, 1), (31, 1), (67, 1), (127, 1), (137, 1)]⟩,
+  ⟨76901074553, 3, [(2, 3), (9612634319, 1)]⟩,
+  ⟨2179, 7, [(2, 1), (3, 2), (11, 2)]⟩,
+  ⟨104593, 5, [(2, 4), (3, 1), (2179, 1)]⟩,
+  ⟨1673489, 3, [(2, 4), (104593, 1)]⟩,
+  ⟨19373, 2, [(2, 2), (29, 1), (167, 1)]⟩,
+  ⟨1583, 5, [(2, 1), (7, 1), (113, 1)]⟩,
+  ⟨478067, 2, [(2, 1), (151, 1), (1583, 1)]⟩,
+  ⟨203755023803, 2, [(2, 1), (11, 1), (19373, 1), (478067, 1)]⟩,
+  ⟨4075100476061, 2, [(2, 2), (5, 1), (203755023803, 1)]⟩,
+  ⟨887, 5, [(2, 1), (443, 1)]⟩,
+  ⟨19009673, 5, [(2, 3), (11, 1), (17, 1), (97, 1), (131, 1)]⟩,
+  ⟨9914609011189, 6, [(2, 2), (3, 1), (7, 2), (887, 1), (19009673, 1)]⟩,
+  ⟨4462525502145346918453138055198947, 2, [(2, 1), (3, 1), (11, 1), (1673489, 1), (4075100476061, 1), (9914609011189, 1)]⟩,
+  ⟨175571639717518273447429174366901260736609305497121664763431, 11, [(2, 1), (5, 1), (3301999, 1), (15494027, 1), (76901074553, 1), (4462525502145346918453138055198947, 1)]⟩,
+  ⟨166589903787325219380851695350896256250980509594874862046961683989901, 10, [(2, 2), (5, 2), (19, 1), (499391, 1), (175571639717518273447429174366901260736609305497121664763431, 1)]⟩,
+  ⟨14879, 7, [(2, 1), (43, 1), (173, 1)]⟩,
+  ⟨297581, 2, [(2, 2), (5, 1), (14879, 1)]⟩,
+  ⟨1877, 2, [(2, 2), (7, 1), (67, 1)]⟩,
+  ⟨56311, 6, [(2, 1), (3, 1), (5, 1), (1877, 1)]⟩,
+  ⟨9336251, 7, [(2, 1), (5, 4), (7, 1), (11, 1), (97, 1)]⟩,
+  ⟨2763222312648292097, 3, [(2, 8), (7, 2), (419, 1), (56311, 1), (9336251, 1)]⟩,
+  ⟨1757201, 6, [(2, 4), (5, 2), (23, 1), (191, 1)]⟩,
+  ⟨45687227, 2, [(2, 1), (13, 1), (1757201, 1)]⟩,
+  ⟨23665983587, 2, [(2, 1), (7, 1), (37, 1), (45687227, 1)]⟩,
+  ⟨1301, 2, [(2, 2), (5, 2), (13, 1)]⟩,
+  ⟨1021, 10, [(2, 2), (3, 1), (5, 1), (17, 1)]⟩,
+  ⟨49009, 19, [(2, 4), (3, 1), (1021, 1)]⟩,
+  ⟨127521419, 2, [(2, 1), (1301, 1), (49009, 1)]⟩,
+  ⟨6376070951, 23, [(2, 1), (5, 2), (127521419, 1)]⟩,
+  ⟨616859360225447, 5, [(2, 1), (13, 1), (61, 2), (6376070951, 1)]⟩,
+  ⟨149, 2, [(2, 2), (37, 1)]⟩,
+  ⟨17881, 7, [(2, 3), (3, 1), (5, 1), (149, 1)]⟩,
+  ⟨617568363367, 3, [(2, 1), (3, 1), (43, 1), (263, 1), (509, 1), (17881, 1)]⟩,
+  ⟨2470273453469, 2, [(2, 2), (617568363367, 1)]⟩,
+  ⟨251967892253839, 6, [(2, 1), (3, 1), (17, 1), (2470273453469, 1)]⟩,
+  ⟨1007871569015357, 2, [(2, 2), (251967892253839, 1)]⟩,
+  ⟨176561967025041708071525558523555329278477, 2, [(2, 2), (3, 1), (23665983587, 1), (616859360225447, 1), (1007871569015357, 1)]⟩,
+  ⟨29819592777931214269172453467810429868925511217482600306406141434158289, 7, [(2, 4), (3, 1), (11, 1), (389, 1), (297581, 1), (2763222312648292097, 1), (176561967025041708071525558523555329278477, 1)]⟩,
+  ⟨98779, 2, [(2, 1), (3, 1), (101, 1), (163, 1)]⟩,
+  ⟨113921, 3, [(2, 8), (5, 1), (89, 1)]⟩,
+  ⟨2050579, 3, [(2, 1), (3, 2), (113921, 1)]⟩,
+  ⟨1215324858247, 3, [(2, 1), (3, 1), (98779, 1), (2050579, 1)]⟩,
+  ⟨25633, 5, [(2, 5), (3, 2), (89, 1)]⟩,
+  ⟨251, 6, [(2, 1), (5, 3)]⟩]
+def K8 : List ℕ := E7.map (·.q) ++ K7
+lemma ok7 : go E7 K7 = true := by decide +kernel
+lemma pr7 (h : ∀ x ∈ K7, x.Prime) : ∀ x ∈ K8, x.Prime := by
+  intro x hx
+  rcases List.mem_append.mp hx with h1 | h2
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp h1
+    exact go_sound E7 K7 h ok7 e he
+  · exact h x h2
+def E8 : List Ent := [
+  ⟨12049, 13, [(2, 4), (3, 1), (251, 1)]⟩,
+  ⟨265079, 11, [(2, 1), (11, 1), (12049, 1)]⟩,
+  ⟨106991185981, 6, [(2, 2), (3, 1), (5, 1), (7, 1), (31, 2), (265079, 1)]⟩,
+  ⟨27425050702509731, 2, [(2, 1), (5, 1), (25633, 1), (106991185981, 1)]⟩,
+  ⟨34513, 11, [(2, 4), (3, 1), (719, 1)]⟩,
+  ⟨138053, 2, [(2, 2), (34513, 1)]⟩,
+  ⟨5355904189, 2, [(2, 2), (3, 1), (53, 1), (61, 1), (138053, 1)]⟩,
+  ⟨2143, 3, [(2, 1), (3, 2), (7, 1), (17, 1)]⟩,
+  ⟨13998077, 2, [(2, 2), (23, 1), (71, 1), (2143, 1)]⟩,
+  ⟨1103, 5, [(2, 1), (19, 1), (29, 1)]⟩,
+  ⟨1272863, 5, [(2, 1), (577, 1), (1103, 1)]⟩,
+  ⟨6723262367, 5, [(2, 1), (19, 1), (139, 1), (1272863, 1)]⟩,
+  ⟨100913142982420526458823, 5, [(2, 1), (11, 1), (17, 1), (47, 1), (61, 1), (13998077, 1), (6723262367, 1)]⟩,
+  ⟨451842220687850914653050589269181293, 2, [(2, 2), (11, 1), (19, 1), (5355904189, 1), (100913142982420526458823, 1)]⟩,
+  ⟨903684441375701829306101178538362587, 2, [(2, 1), (451842220687850914653050589269181293, 1)]⟩,
+  ⟨277567056257634613875706334172016107442880812949997567784111, 3, [(2, 1), (3, 1), (5, 1), (13, 2), (47, 2), (27425050702509731, 1), (903684441375701829306101178538362587, 1)]⟩,
+  ⟨5397346292805549782720214077673687806275517530364350655459511599582614673, 3, [(2, 4), (1215324858247, 1), (277567056257634613875706334172016107442880812949997567784111, 1)]⟩,
+  ⟨21187, 2, [(2, 1), (3, 2), (11, 1), (107, 1)]⟩,
+  ⟨21587, 2, [(2, 1), (43, 1), (251, 1)]⟩,
+  ⟨847361, 6, [(2, 9), (5, 1), (331, 1)]⟩,
+  ⟨1694723, 2, [(2, 1), (847361, 1)]⟩,
+  ⟨61010029, 2, [(2, 2), (3, 2), (1694723, 1)]⟩,
+  ⟨647, 5, [(2, 1), (17, 1), (19, 1)]⟩,
+  ⟨1229, 2, [(2, 2), (307, 1)]⟩,
+  ⟨2207, 5, [(2, 1), (1103, 1)]⟩,
+  ⟨17657, 3, [(2, 3), (2207, 1)]⟩,
+  ⟨299250793, 5, [(2, 3), (3, 2), (23, 1), (157, 1), (1151, 1)]⟩,
+  ⟨63406455024013, 2, [(2, 2), (3, 1), (17657, 1), (299250793, 1)]⟩,
+  ⟨39438815024936087, 5, [(2, 1), (311, 1), (63406455024013, 1)]⟩,
+  ⟨911, 17, [(2, 1), (5, 1), (7, 1), (13, 1)]⟩,
+  ⟨27529, 7, [(2, 3), (3, 1), (31, 1), (37, 1)]⟩,
+  ⟨2221, 2, [(2, 2), (3, 1), (5, 1), (37, 1)]⟩,
+  ⟨213217, 5, [(2, 5), (3, 1), (2221, 1)]⟩,
+  ⟨2330021, 13, [(2, 2), (5, 1), (7, 1), (11, 1), (17, 1), (89, 1)]⟩,
+  ⟨27560481657312133, 5, [(2, 2), (3, 2), (23, 1), (67, 1), (213217, 1), (2330021, 1)]⟩,
+  ⟨7587124995441457093571, 2, [(2, 1), (5, 1), (27529, 1), (27560481657312133, 1)]⟩,
+  ⟨122049815837419282165390090099, 2, [(2, 1), (3, 4), (109, 1), (911, 1), (7587124995441457093571, 1)]⟩,
+  ⟨7655034376952863891802215836327225585153509914521839, 11, [(2, 1), (647, 1), (1229, 1), (39438815024936087, 1), (122049815837419282165390090099, 1)]⟩,
+  ⟨38861888267273083229879302456994515264652230672912208870326372511, 7, [(2, 1), (5, 1), (53, 1), (157, 1), (61010029, 1), (7655034376952863891802215836327225585153509914521839, 1)]⟩,
+  ⟨1030893141925860008499560888835674370998623848299590975192766715520279329623, 5, [(2, 1), (29, 1), (21187, 1), (21587, 1), (38861888267273083229879302456994515264652230672912208870326372511, 1)]⟩,
+  ⟨1693, 2, [(2, 2), (3, 2), (47, 1)]⟩,
+  ⟨128669, 2, [(2, 2), (19, 1), (1693, 1)]⟩,
+  ⟨257339, 2, [(2, 1), (128669, 1)]⟩,
+  ⟨2417, 3, [(2, 4), (151, 1)]⟩,
+  ⟨164357, 2, [(2, 2), (17, 1), (2417, 1)]⟩,
+  ⟨201501683, 2, [(2, 1), (613, 1), (164357, 1)]⟩,
+  ⟨390913265021, 2, [(2, 2), (5, 1), (97, 1), (201501683, 1)]⟩,
+  ⟨1637, 2, [(2, 2), (409, 1)]⟩,
+  ⟨3372221, 2, [(2, 2), (5, 1), (103, 1), (1637, 1)]⟩,
+  ⟨1069, 6, [(2, 2), (3, 1), (89, 1)]⟩,
+  ⟨6361, 19, [(2, 3), (3, 1), (5, 1), (53, 1)]⟩,
+  ⟨27199637, 2, [(2, 2), (1069, 1), (6361, 1)]⟩,
+  ⟨10771056253, 2, [(2, 2), (3, 2), (11, 1), (27199637, 1)]⟩,
+  ⟨3995462029740270431, 11, [(2, 1), (5, 1), (11, 1), (3372221, 1), (10771056253, 1)]⟩,
+  ⟨1733, 2, [(2, 2), (433, 1)]⟩,
+  ⟨3467, 2, [(2, 1), (1733, 1)]⟩,
+  ⟨2423, 5, [(2, 1), (7, 1), (173, 1)]⟩,
+  ⟨2393, 3, [(2, 3), (13, 1), (23, 1)]⟩,
+  ⟨4787, 2, [(2, 1), (2393, 1)]⟩,
+  ⟨2157395587, 3, [(2, 1), (3, 1), (31, 1), (2423, 1), (4787, 1)]⟩]
+def K9 : List ℕ := E8.map (·.q) ++ K8
+lemma ok8 : go E8 K8 = true := by decide +kernel
+lemma pr8 (h : ∀ x ∈ K8, x.Prime) : ∀ x ∈ K9, x.Prime := by
+  intro x hx
+  rcases List.mem_append.mp hx with h1 | h2
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp h1
+    exact go_sound E8 K8 h ok8 e he
+  · exact h x h2
+def E9 : List Ent := [
+  ⟨1721, 3, [(2, 3), (5, 1), (43, 1)]⟩,
+  ⟨136777, 10, [(2, 3), (3, 1), (41, 1), (139, 1)]⟩,
+  ⟨549534880815181, 6, [(2, 2), (3, 1), (5, 1), (13, 1), (41, 1), (73, 1), (1721, 1), (136777, 1)]⟩,
+  ⟨667525515075008512511, 19, [(2, 1), (5, 1), (7, 2), (37, 1), (67, 1), (549534880815181, 1)]⟩,
+  ⟨3235388996397767669930232395461819513, 5, [(2, 3), (3, 4), (3467, 1), (2157395587, 1), (667525515075008512511, 1)]⟩,
+  ⟨2750080646938102519440697536142546586051, 2, [(2, 1), (5, 2), (17, 1), (3235388996397767669930232395461819513, 1)]⟩,
+  ⟨198962376391690981640415251545285153602734402721821058212203976095413910573021, 2, [(2, 2), (3, 2), (5, 1), (257339, 1), (390913265021, 1), (3995462029740270431, 1), (2750080646938102519440697536142546586051, 1)]⟩,
+  ⟨1459, 3, [(2, 1), (3, 6)]⟩,
+  ⟨12601, 11, [(2, 3), (3, 2), (5, 2), (7, 1)]⟩,
+  ⟨4813583, 5, [(2, 1), (191, 1), (12601, 1)]⟩,
+  ⟨200227, 2, [(2, 1), (3, 1), (13, 1), (17, 1), (151, 1)]⟩,
+  ⟨45251303, 5, [(2, 1), (113, 1), (200227, 1)]⟩,
+  ⟨218447, 5, [(2, 1), (239, 1), (457, 1)]⟩,
+  ⟨34059819347, 2, [(2, 1), (7, 2), (37, 1), (43, 1), (218447, 1)]⟩,
+  ⟨643429, 2, [(2, 2), (3, 2), (61, 1), (293, 1)]⟩,
+  ⟨96514351, 3, [(2, 1), (3, 1), (5, 2), (643429, 1)]⟩,
+  ⟨8923, 2, [(2, 1), (3, 1), (1487, 1)]⟩,
+  ⟨89231, 14, [(2, 1), (5, 1), (8923, 1)]⟩,
+  ⟨535387, 3, [(2, 1), (3, 1), (89231, 1)]⟩,
+  ⟨253544513, 5, [(2, 6), (13, 1), (19, 1), (43, 1), (373, 1)]⟩,
+  ⟨5297, 3, [(2, 4), (331, 1)]⟩,
+  ⟨24631051, 3, [(2, 1), (3, 1), (5, 2), (31, 1), (5297, 1)]⟩,
+  ⟨1033, 5, [(2, 3), (3, 1), (43, 1)]⟩,
+  ⟨1447, 3, [(2, 1), (3, 1), (241, 1)]⟩,
+  ⟨248128667, 2, [(2, 1), (83, 1), (1033, 1), (1447, 1)]⟩,
+  ⟨334255119830369, 3, [(2, 5), (11, 1), (43, 1), (89, 1), (248128667, 1)]⟩,
+  ⟨1399619333603998131929231, 7, [(2, 1), (5, 1), (17, 1), (24631051, 1), (334255119830369, 1)]⟩,
+  ⟨3419829671559207678220579900127302187899, 2, [(2, 1), (3, 2), (535387, 1), (253544513, 1), (1399619333603998131929231, 1)]⟩,
+  ⟨466708574771447243212674010920865982696976182508287, 7, [(2, 1), (7, 1), (101, 1), (96514351, 1), (3419829671559207678220579900127302187899, 1)]⟩,
+  ⟨63584038977645339670259394851066401933826546477575826201714357, 2, [(2, 2), (34059819347, 1), (466708574771447243212674010920865982696976182508287, 1)]⟩,
+  ⟨7799922041683461553249199106329813876687996789903550945093032474868511536164701583, 5, [(2, 1), (193, 1), (1459, 1), (4813583, 1), (45251303, 1), (63584038977645339670259394851066401933826546477575826201714357, 1)]⟩,
+  ⟨1223, 5, [(2, 1), (13, 1), (47, 1)]⟩,
+  ⟨17123, 2, [(2, 1), (7, 1), (1223, 1)]⟩,
+  ⟨154107001, 7, [(2, 3), (3, 2), (5, 3), (17123, 1)]⟩,
+  ⟨5171, 2, [(2, 1), (5, 1), (11, 1), (47, 1)]⟩,
+  ⟨401538493, 5, [(2, 2), (3, 3), (719, 1), (5171, 1)]⟩,
+  ⟨383, 5, [(2, 1), (191, 1)]⟩,
+  ⟨499, 7, [(2, 1), (3, 1), (83, 1)]⟩,
+  ⟨1613, 3, [(2, 2), (13, 1), (31, 1)]⟩,
+  ⟨19888291, 10, [(2, 1), (3, 2), (5, 1), (137, 1), (1613, 1)]⟩,
+  ⟨32429, 3, [(2, 2), (11, 2), (67, 1)]⟩,
+  ⟨431, 7, [(2, 1), (5, 1), (43, 1)]⟩,
+  ⟨3449, 3, [(2, 3), (431, 1)]⟩,
+  ⟨6899, 2, [(2, 1), (3449, 1)]⟩,
+  ⟨289759, 3, [(2, 1), (3, 1), (7, 1), (6899, 1)]⟩,
+  ⟨57958195560649, 7, [(2, 3), (3, 1), (257, 1), (32429, 1), (289759, 1)]⟩,
+  ⟨9871, 3, [(2, 1), (3, 1), (5, 1), (7, 1), (47, 1)]⟩,
+  ⟨7020117007, 6, [(2, 1), (3, 1), (7, 2), (41, 1), (59, 1), (9871, 1)]⟩,
+  ⟨631, 3, [(2, 1), (3, 2), (5, 1), (7, 1)]⟩,
+  ⟨6311, 7, [(2, 1), (5, 1), (631, 1)]⟩,
+  ⟨9661, 2, [(2, 2), (3, 1), (5, 1), (7, 1), (23, 1)]⟩,
+  ⟨4483, 2, [(2, 1), (3, 3), (83, 1)]⟩,
+  ⟨457267, 2, [(2, 1), (3, 1), (17, 1), (4483, 1)]⟩,
+  ⟨3643, 2, [(2, 1), (3, 1), (607, 1)]⟩,
+  ⟨264022783, 3, [(2, 1), (3, 1), (47, 1), (257, 1), (3643, 1)]⟩,
+  ⟨12734374870529046650977631, 11, [(2, 1), (5, 1), (173, 1), (6311, 1), (9661, 1), (457267, 1), (264022783, 1)]⟩,
+  ⟨13409520240317157522303669083950562551, 3, [(2, 1), (3, 1), (5, 2), (7020117007, 1), (12734374870529046650977631, 1)]⟩,
+  ⟨25346159839747946261454342212385265478420399668380803509630200472741, 17, [(2, 2), (3, 1), (5, 1), (11, 1), (13, 1), (383, 1), (499, 1), (19888291, 1), (57958195560649, 1), (13409520240317157522303669083950562551, 1)]⟩,
+  ⟨367009731827331916465034565550136732339800312955331782619462457039988073311157667213243, 2, [(2, 1), (3, 2), (13, 1), (154107001, 1), (401538493, 1), (25346159839747946261454342212385265478420399668380803509630200472741, 1)]⟩,
+  ⟨643, 11, [(2, 1), (3, 1), (107, 1)]⟩]
+def K10 : List ℕ := E9.map (·.q) ++ K9
+lemma ok9 : go E9 K9 = true := by decide +kernel
+lemma pr9 (h : ∀ x ∈ K9, x.Prime) : ∀ x ∈ K10, x.Prime := by
+  intro x hx
+  rcases List.mem_append.mp hx with h1 | h2
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp h1
+    exact go_sound E9 K9 h ok9 e he
+  · exact h x h2
+def E10 : List Ent := [
+  ⟨821, 2, [(2, 2), (5, 1), (41, 1)]⟩,
+  ⟨469613, 2, [(2, 2), (11, 1), (13, 1), (821, 1)]⟩,
+  ⟨12703, 3, [(2, 1), (3, 1), (29, 1), (73, 1)]⟩,
+  ⟨30029893, 2, [(2, 2), (3, 1), (197, 1), (12703, 1)]⟩,
+  ⟨24144033973, 5, [(2, 2), (3, 1), (67, 1), (30029893, 1)]⟩,
+  ⟨541, 2, [(2, 2), (3, 3), (5, 1)]⟩,
+  ⟨74619019, 2, [(2, 1), (3, 2), (17, 1), (43, 1), (53, 1), (107, 1)]⟩,
+  ⟨1973, 2, [(2, 2), (17, 1), (29, 1)]⟩,
+  ⟨3469, 2, [(2, 2), (3, 1), (17, 2)]⟩,
+  ⟨13877, 2, [(2, 2), (3469, 1)]⟩,
+  ⟨492827779, 2, [(2, 1), (3, 2), (1973, 1), (13877, 1)]⟩,
+  ⟨8870900023, 3, [(2, 1), (3, 2), (492827779, 1)]⟩,
+  ⟨2148650285001393320503, 3, [(2, 1), (3, 1), (541, 1), (74619019, 1), (8870900023, 1)]⟩,
+  ⟨617, 3, [(2, 3), (7, 1), (11, 1)]⟩,
+  ⟨39371, 2, [(2, 1), (5, 1), (31, 1), (127, 1)]⟩,
+  ⟨1259873, 3, [(2, 5), (39371, 1)]⟩,
+  ⟨701, 2, [(2, 2), (5, 2), (7, 1)]⟩,
+  ⟨21031, 12, [(2, 1), (3, 1), (5, 1), (701, 1)]⟩,
+  ⟨20047, 3, [(2, 1), (3, 1), (13, 1), (257, 1)]⟩,
+  ⟨962257, 5, [(2, 4), (3, 1), (20047, 1)]⟩,
+  ⟨9923, 2, [(2, 1), (11, 2), (41, 1)]⟩,
+  ⟨1012147, 11, [(2, 1), (3, 1), (17, 1), (9923, 1)]⟩,
+  ⟨739, 3, [(2, 1), (3, 2), (41, 1)]⟩,
+  ⟨2855497, 5, [(2, 3), (3, 1), (7, 1), (23, 1), (739, 1)]⟩,
+  ⟨8305478288582200200237527, 5, [(2, 1), (71, 1), (21031, 1), (962257, 1), (1012147, 1), (2855497, 1)]⟩,
+  ⟨62783087087225533877243123124427, 2, [(2, 1), (3, 1), (1259873, 1), (8305478288582200200237527, 1)]⟩,
+  ⟨464845976793817852827108083613257509, 10, [(2, 2), (3, 1), (617, 1), (62783087087225533877243123124427, 1)]⟩,
+  ⟨287651934869698885001834225721433254537120611042853621223777, 5, [(2, 5), (3, 2), (2148650285001393320503, 1), (464845976793817852827108083613257509, 1)]⟩,
+  ⟨25895531997599264776981144614976556737196233450182305708502779975431241737121049973, 6, [(2, 2), (3, 2), (7, 3), (643, 1), (469613, 1), (24144033973, 1), (287651934869698885001834225721433254537120611042853621223777, 1)]⟩,
+  ⟨83311209124804345037562846379881038241134671040860314654617977748077292641632790457335493, 2, [(2, 2), (191, 1), (4211, 1), (25895531997599264776981144614976556737196233450182305708502779975431241737121049973, 1)]⟩,
+  ⟨2333, 2, [(2, 2), (11, 1), (53, 1)]⟩,
+  ⟨30047, 5, [(2, 1), (83, 1), (181, 1)]⟩,
+  ⟨2659, 2, [(2, 1), (3, 1), (443, 1)]⟩,
+  ⟨510529, 11, [(2, 6), (3, 1), (2659, 1)]⟩,
+  ⟨9699713, 5, [(2, 7), (11, 1), (83, 2)]⟩,
+  ⟨3821, 3, [(2, 2), (5, 1), (191, 1)]⟩,
+  ⟨223092907, 2, [(2, 1), (3, 1), (37, 1), (263, 1), (3821, 1)]⟩,
+  ⟨587, 2, [(2, 1), (293, 1)]⟩,
+  ⟨1084987, 2, [(2, 1), (3, 2), (7, 1), (79, 1), (109, 1)]⟩,
+  ⟨31883, 2, [(2, 1), (19, 1), (839, 1)]⟩,
+  ⟨191299, 3, [(2, 1), (3, 1), (31883, 1)]⟩,
+  ⟨3299, 2, [(2, 1), (17, 1), (97, 1)]⟩,
+  ⟨6599, 13, [(2, 1), (3299, 1)]⟩,
+  ⟨92387, 2, [(2, 1), (7, 1), (6599, 1)]⟩,
+  ⟨142091207, 5, [(2, 1), (769, 1), (92387, 1)]⟩,
+  ⟨2939, 2, [(2, 1), (13, 1), (113, 1)]⟩,
+  ⟨5879, 11, [(2, 1), (2939, 1)]⟩,
+  ⟨365438641, 33, [(2, 4), (3, 1), (5, 1), (7, 1), (37, 1), (5879, 1)]⟩,
+  ⟨72469, 6, [(2, 2), (3, 3), (11, 1), (61, 1)]⟩,
+  ⟨1511, 11, [(2, 1), (5, 1), (151, 1)]⟩,
+  ⟨3023, 5, [(2, 1), (1511, 1)]⟩,
+  ⟨6047, 5, [(2, 1), (3023, 1)]⟩,
+  ⟨84659, 2, [(2, 1), (7, 1), (6047, 1)]⟩,
+  ⟨169319, 13, [(2, 1), (84659, 1)]⟩,
+  ⟨94818641, 3, [(2, 4), (5, 1), (7, 1), (169319, 1)]⟩,
+  ⟨2465284667, 2, [(2, 1), (13, 1), (94818641, 1)]⟩,
+  ⟨126367824636785430007, 6, [(2, 1), (3, 1), (7, 1), (11, 1), (1531, 1), (72469, 1), (2465284667, 1)]⟩,
+  ⟨491, 2, [(2, 1), (5, 1), (7, 2)]⟩,
+  ⟨35027, 2, [(2, 1), (83, 1), (211, 1)]⟩,
+  ⟨983, 5, [(2, 1), (491, 1)]⟩]
+def K11 : List ℕ := E10.map (·.q) ++ K10
+lemma ok10 : go E10 K10 = true := by decide +kernel
+lemma pr10 (h : ∀ x ∈ K10, x.Prime) : ∀ x ∈ K11, x.Prime := by
+  intro x hx
+  rcases List.mem_append.mp hx with h1 | h2
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp h1
+    exact go_sound E10 K10 h ok10 e he
+  · exact h x h2
+def E11 : List Ent := [
+  ⟨13763, 2, [(2, 1), (7, 1), (983, 1)]⟩,
+  ⟨19081, 17, [(2, 3), (3, 2), (5, 1), (53, 1)]⟩,
+  ⟨937524136711, 12, [(2, 1), (3, 1), (5, 1), (7, 1), (17, 1), (13763, 1), (19081, 1)]⟩,
+  ⟨47090635481050266499, 2, [(2, 1), (3, 1), (239, 1), (35027, 1), (937524136711, 1)]⟩,
+  ⟨46243004042391361702019, 2, [(2, 1), (491, 1), (47090635481050266499, 1)]⟩,
+  ⟨7692802145437728759376959113947582319641410045022958460455074453438513, 5, [(2, 4), (3, 1), (11, 1), (251, 1), (191299, 1), (142091207, 1), (365438641, 1), (126367824636785430007, 1), (46243004042391361702019, 1)]⟩,
+  ⟨39195588149163123383161804554421175259738677336198748467804183290796540382738377, 3, [(2, 3), (587, 1), (1084987, 1), (7692802145437728759376959113947582319641410045022958460455074453438513, 1)]⟩,
+  ⟨1451633, 3, [(2, 4), (7, 1), (13, 1), (997, 1)]⟩,
+  ⟨328721, 6, [(2, 4), (5, 1), (7, 1), (587, 1)]⟩,
+  ⟨5423701, 10, [(2, 2), (3, 1), (5, 2), (101, 1), (179, 1)]⟩,
+  ⟨4738906778847019, 2, [(2, 1), (3, 1), (443, 1), (328721, 1), (5423701, 1)]⟩,
+  ⟨8849, 3, [(2, 4), (7, 1), (79, 1)]⟩,
+  ⟨6689, 3, [(2, 5), (11, 1), (19, 1)]⟩,
+  ⟨2791463, 5, [(2, 1), (811, 1), (1721, 1)]⟩,
+  ⟨4644994433, 3, [(2, 7), (13, 1), (2791463, 1)]⟩,
+  ⟨6057072740633, 3, [(2, 3), (163, 1), (4644994433, 1)]⟩,
+  ⟨24471518775504858749, 2, [(2, 2), (151, 1), (6689, 1), (6057072740633, 1)]⟩,
+  ⟨128213, 2, [(2, 2), (7, 1), (19, 1), (241, 1)]⟩,
+  ⟨15641987, 2, [(2, 1), (61, 1), (128213, 1)]⟩,
+  ⟨5209, 17, [(2, 3), (3, 1), (7, 1), (31, 1)]⟩,
+  ⟨397543743671, 14, [(2, 1), (5, 1), (19, 1), (41, 1), (97, 1), (101, 1), (5209, 1)]⟩,
+  ⟨359965995243635047807, 3, [(2, 1), (3, 4), (7, 1), (11, 2), (6599, 1), (397543743671, 1)]⟩,
+  ⟨930904356505049396752021649912971, 2, [(2, 1), (3, 2), (5, 1), (11, 1), (167, 1), (15641987, 1), (359965995243635047807, 1)]⟩,
+  ⟨9272952034179596335424611906599511818733906954847732950067, 2, [(2, 1), (23, 1), (8849, 1), (24471518775504858749, 1), (930904356505049396752021649912971, 1)]⟩,
+  ⟨1645783550795210387735581011435590727981167322669649249414629852197255934130751872201, 7, [(2, 3), (3, 1), (5, 2), (43, 1), (1451633, 1), (4738906778847019, 1), (9272952034179596335424611906599511818733906954847732950067, 1)]⟩,
+  ⟨317189, 2, [(2, 2), (179, 1), (443, 1)]⟩,
+  ⟨3671, 13, [(2, 1), (5, 1), (367, 1)]⟩,
+  ⟨590377, 10, [(2, 3), (3, 1), (17, 1), (1447, 1)]⟩,
+  ⟨56349123143, 5, [(2, 1), (13, 1), (3671, 1), (590377, 1)]⟩,
+  ⟨6043, 5, [(2, 1), (3, 1), (19, 1), (53, 1)]⟩,
+  ⟨1231, 3, [(2, 1), (3, 1), (5, 1), (41, 1)]⟩,
+  ⟨1931, 2, [(2, 1), (5, 1), (193, 1)]⟩,
+  ⟨3863, 5, [(2, 1), (1931, 1)]⟩,
+  ⟨123639179, 2, [(2, 1), (13, 1), (1231, 1), (3863, 1)]⟩,
+  ⟨279642149495041, 13, [(2, 8), (3, 1), (5, 1), (19, 1), (31, 1), (123639179, 1)]⟩,
+  ⟨5503, 3, [(2, 1), (3, 1), (7, 1), (131, 1)]⟩,
+  ⟨6933781, 2, [(2, 2), (3, 2), (5, 1), (7, 1), (5503, 1)]⟩,
+  ⟨7391410547, 2, [(2, 1), (13, 1), (41, 1), (6933781, 1)]⟩,
+  ⟨10067, 2, [(2, 1), (7, 1), (719, 1)]⟩,
+  ⟨25411, 7, [(2, 1), (3, 1), (5, 1), (7, 1), (11, 2)]⟩,
+  ⟨171053, 2, [(2, 2), (7, 1), (41, 1), (149, 1)]⟩,
+  ⟨437575018914611, 2, [(2, 1), (5, 1), (10067, 1), (25411, 1), (171053, 1)]⟩,
+  ⟨77623118637820325707253209, 13, [(2, 3), (3, 1), (7391410547, 1), (437575018914611, 1)]⟩,
+  ⟨883, 2, [(2, 1), (3, 2), (7, 2)]⟩,
+  ⟨17911, 3, [(2, 1), (3, 2), (5, 1), (199, 1)]⟩,
+  ⟨107467, 2, [(2, 1), (3, 1), (17911, 1)]⟩,
+  ⟨263613756859, 2, [(2, 1), (3, 1), (463, 1), (883, 1), (107467, 1)]⟩,
+  ⟨467, 2, [(2, 1), (233, 1)]⟩,
+  ⟨26153, 3, [(2, 3), (7, 1), (467, 1)]⟩,
+  ⟨81131, 2, [(2, 1), (5, 1), (7, 1), (19, 1), (61, 1)]⟩,
+  ⟨162263, 5, [(2, 1), (81131, 1)]⟩,
+  ⟨967555446493, 7, [(2, 2), (3, 1), (19, 1), (26153, 1), (162263, 1)]⟩,
+  ⟨3870221785973, 2, [(2, 2), (967555446493, 1)]⟩,
+  ⟨23221330715839, 3, [(2, 1), (3, 1), (3870221785973, 1)]⟩,
+  ⟨318316035921915749441864453, 2, [(2, 2), (13, 1), (263613756859, 1), (23221330715839, 1)]⟩,
+  ⟨533707915842003601275841948805623323730050490719692453104758366924462616883, 2, [(2, 1), (7, 1), (11, 1), (83, 1), (6043, 1), (279642149495041, 1), (77623118637820325707253209, 1), (318316035921915749441864453, 1)]⟩,
+  ⟨19078266889580195013601891820992757757219839668357012055907516904309700014933909014729741683, 2, [(2, 1), (317189, 1), (56349123143, 1), (533707915842003601275841948805623323730050490719692453104758366924462616883, 1)]⟩]
+def K12 : List ℕ := E11.map (·.q) ++ K11
+lemma ok11 : go E11 K11 = true := by decide +kernel
+lemma pr11 (h : ∀ x ∈ K11, x.Prime) : ∀ x ∈ K12, x.Prime := by
+  intro x hx
+  rcases List.mem_append.mp hx with h1 | h2
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp h1
+    exact go_sound E11 K11 h ok11 e he
+  · exact h x h2
+lemma allprime : ∀ x ∈ K12, x.Prime := by
+  have h0 : ∀ x ∈ K0, x.Prime := by intro x hx; simp [K0] at hx
+  have h1 := pr0 h0
+  have h2 := pr1 h1
+  have h3 := pr2 h2
+  have h4 := pr3 h3
+  have h5 := pr4 h4
+  have h6 := pr5 h5
+  have h7 := pr6 h6
+  have h8 := pr7 h7
+  have h9 := pr8 h8
+  have h10 := pr9 h9
+  have h11 := pr10 h10
+  have h12 := pr11 h11
+  exact h12
+
+lemma nthp (p k : ℕ) (hp : p.Prime) (hc : Nat.count Nat.Prime p = k) : Nat.nth Nat.Prime k = p := by
+  rw [← hc]; exact Nat.nth_count hp
+
+lemma case (p m N k : ℕ) (hp : p.Prime) (hc : Nat.count Nat.Prime p = k)
+    (hpr : primorial p + m = N) (hN : N.Prime) (h1 : 1 < m) (h2 : m < 8 * p) :
+    ∃ m : ℕ, 1 < m ∧ m < 8 * Nat.nth Nat.Prime k ∧ (primorial (Nat.nth Nat.Prime k) + m).Prime := by
+  rw [nthp p k hp hc]
+  exact ⟨m, h1, h2, by rw [hpr]; exact hN⟩
+
+end A097587
+
+set_option maxHeartbeats 8000000 in
 theorem OMA.solution : OMA.R_oeis_a097587_R1.H1 := by
   intro n h1 h2
+  have hA := A097587.allprime
   interval_cases n
-  · exact h_1
-  · exact h_2
-  · exact h_3
-  · exact h_4
-  · exact h_5
-  · exact h_6
-  · exact h_7
-  · exact h_8
-  · exact h_9
-  · exact h_10
-  · exact h_11
-  · exact h_12
-  · exact h_13
-  · exact h_14
-  · exact h_15
-  · exact h_16
-  · exact h_17
-  · exact h_18
-  · exact h_19
-  · exact h_20
-  · exact h_21
-  · exact h_22
-  · exact h_23
-  · exact h_24
-  · exact h_25
-  · exact h_26
-  · exact h_27
-  · exact h_28
-  · exact h_29
-  · exact h_30
-  · exact h_31
-  · exact h_32
-  · exact h_33
-  · exact h_34
-  · exact h_35
-  · exact h_36
-  · exact h_37
-  · exact h_38
-  · exact h_39
-  · exact h_40
-  · exact h_41
-  · exact h_42
-  · exact h_43
-  · exact h_44
-  · exact h_45
-  · exact h_46
-  · exact h_47
-  · exact h_48
-  · exact h_49
-  · exact h_50
-
+  · exact A097587.case 2 3 5 0 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 3 5 11 1 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 5 7 37 2 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 7 13 223 3 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 11 23 2333 4 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 13 17 30047 5 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 17 19 510529 6 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 19 23 9699713 7 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 23 37 223092907 8 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 29 61 6469693291 9 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 31 67 200560490197 10 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 37 61 7420738134871 11 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 41 71 304250263527281 12 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 43 47 13082761331670077 13 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 47 107 614889782588491517 14 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 53 59 32589158477190044789 15 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 59 61 1922760350154212639131 16 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 61 109 117288381359406970983379 17 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 67 89 7858321551080267055879179 18 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 71 103 557940830126698960967415493 19 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 73 79 40729680599249024150621323549 20 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 79 151 3217644767340672907899084554281 21 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 83 197 267064515689275851355624017992987 22 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 89 101 23768741896345550770650537601358411 23 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 97 103 2305567963945518424753102147331756173 24 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 101 233 232862364358497360900063316880507363303 25 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 103 223 23984823528925228172706521638692258396433 26 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 107 127 2566376117594999414479597815340071648394597 27 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 109 223 279734996817854936178276161872067809674997453 28 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 113 191 31610054640417607788145206291543662493274687181 29 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 127 163 4014476939333036189094441199026045136645885247893 30 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 131 229 525896479052627740771371797072411912900610967452859 31 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 137 643 72047817630210000485677936198920432067383702541010953 32 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 139 239 10014646650599190067509233131649940057366334653200433329 33 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 149 157 1492182350939279320058875736615841068547583863326864530567 34 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 151 167 225319534991831177328890236228992001350685163362356544092077 35 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 157 439 35375166993717494840635767087951744212057570647889977422430309 36 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 163 239 5766152219975951659023630035336134306565384015606066319856069049 37 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 167 199 962947420735983927056946215901134429196419130606213075415963491469 38 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 173 191 166589903787325219380851695350896256250980509594874862046961683989901 39 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 179 199 29819592777931214269172453467810429868925511217482600306406141434158289 40 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 181 383 5397346292805549782720214077673687806275517530364350655459511599582614673 41 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 191 233 1030893141925860008499560888835674370998623848299590975192766715520279329623 42 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 193 751 198962376391690981640415251545285153602734402721821058212203976095413910573021 43 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 197 1187 39195588149163123383161804554421175259738677336198748467804183290796540382738377 44 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 199 773 7799922041683461553249199106329813876687996789903550945093032474868511536164701583 45 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 211 1291 1645783550795210387735581011435590727981167322669649249414629852197255934130751872201 46 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 223 313 367009731827331916465034565550136732339800312955331782619462457039988073311157667213243 47 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 227 383 83311209124804345037562846379881038241134671040860314654617977748077292641632790457335493 48 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)
+  · exact A097587.case 229 1493 19078266889580195013601891820992757757219839668357012055907516904309700014933909014729741683 49 (by norm_num) (by decide +kernel) (by decide +kernel) (hA _ (by decide +kernel)) (by norm_num) (by norm_num)

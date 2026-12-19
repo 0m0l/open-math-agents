@@ -1,16 +1,15 @@
 import OMAStatements.S_mo_69588
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_69588.main := by
   intro J x hJ
   constructor
   · intro h
-    by_contra hx
-    rcases lt_or_gt_of_ne hx with hlt | hgt
-    · have : Real.arctan x < 0 := by
-        rw [← Real.arctan_zero]; exact Real.arctan_strictMono hlt
+    rcases lt_trichotomy x 0 with hx | hx | hx
+    · have : Real.arctan x < 0 := Real.arctan_lt_zero.2 hx
       nlinarith
-    · have : 0 < Real.arctan x := by
-        rw [← Real.arctan_zero]; exact Real.arctan_strictMono hgt
+    · exact hx
+    · have : 0 < Real.arctan x := Real.arctan_pos.2 hx
       nlinarith
   · rintro rfl
     simp

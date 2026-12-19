@@ -87,13 +87,6 @@ lemma term (m k : ℕ) :
   have cb := cb_succ k
   have e1 : 2 * (k + 1) + 1 = 2 * k + 1 + 1 + 1 := by ring
   have e2 : 2 * (k + 1) = 2 * k + 1 + 1 := by ring
-  have hk1 : ((k : ℚ) + 1) ≠ 0 := by positivity
-  have hk2 : ((k : ℚ) + 1 + 1) ≠ 0 := by positivity
-  have hm2 : ((m : ℚ) + 2) ≠ 0 := by positivity
-  have hm3 : ((m : ℚ) + 3) ≠ 0 := by positivity
-  have hm4 : ((m : ℚ) + 4) ≠ 0 := by positivity
-  have h2k1 : (2 * (k : ℚ) + 1 + 1) ≠ 0 := by positivity
-  have h2k2 : (2 * (k : ℚ) + 1 + 1 + 1) ≠ 0 := by positivity
   unfold GG Fq
   rw [e1, cb, n2, n1]
   rw [show m + 1 + 1 = m + 2 from rfl, show m + 2 + 1 = m + 3 from rfl, show m + 3 + 1 = m + 4 from rfl]
@@ -187,14 +180,9 @@ lemma a_cast (n : ℕ) : (a n : ℚ) = Aq n := by
         rw [eq_div_iff (by positivity)]
         push_cast at c3
         linarith
-      have hi1 : ((i : ℚ) + 1 + 1) ≠ 0 := by positivity
-      have hi2 : ((i : ℚ) + 1) ≠ 0 := by positivity
-      have hi3 : (2 * ((i : ℚ) + 1) + 1 + 1) ≠ 0 := by positivity
       have hi4 : (2 * ((i : ℚ) + 1) - i) ≠ 0 := by
         have : (0:ℚ) ≤ i := by positivity
         linarith
-      have hi5 : ((i : ℚ) + 2) ≠ 0 := by positivity
-      have hi6 : (2 + (i : ℚ)) ≠ 0 := by positivity
       rw [c1, c2, hy]
       push_cast
       generalize (Nat.choose (n + 1) (2 * (i + 1) + 1) : ℚ) = x

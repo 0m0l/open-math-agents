@@ -1,257 +1,185 @@
 import OMAStatements.S_mo_105395
-import Mathlib
 
-open Filter Topology OMA.S_mo_105395
-open scoped ENNReal
+open OMA.S_mo_105395
+open Filter Set Submodule
+open scoped Topology ENNReal
+
+namespace InfiniteSimplex
+
+theorem common_pairing_zero {I H : Type} [Infinite I] [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] {v n : I → H} {c : ℝ} (h : FacetNormals v n)
+    (hp : ∀ i j, i ≠ j → inner ℝ (n i) (n j) = c) : c = 0 := by
+  obtain ⟨hfull, hnorm, hfacet, _⟩ := h
+  let S : Set H := {x | ∃ i ∈ (Set.univ : Set I), ∃ j ∈ (Set.univ : Set I), x = v i - v j}
+  have hspan (x : H) (hx : x ∈ Submodule.span ℝ S) :
+      ∀ᶠ i in cofinite, inner ℝ (n i) x = 0 := by
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+        obtain ⟨j, _, k, _, rfl⟩ := hx
+        filter_upwards [eventually_cofinite_ne j, eventually_cofinite_ne k] with i hij hik
+        apply (hfacet i (v j - v k)).mp
+        exact (Submodule.le_topologicalClosure _) (Submodule.subset_span
+          ⟨j, by simpa using hij.symm, k, by simpa using hik.symm, rfl⟩)
+    | zero => exact Eventually.of_forall fun _ => inner_zero_right _
+    | add x y _ _ hx hy =>
+        filter_upwards [hx, hy] with i hxi hyi
+        rw [inner_add_right, hxi, hyi, add_zero]
+    | smul a x _ hx =>
+        filter_upwards [hx] with i hxi
+        rw [inner_smul_right, hxi, mul_zero]
+  by_contra hc
+  obtain ⟨j⟩ := (inferInstance : Nonempty I)
+  have hcl : n j ∈ closure (Submodule.span ℝ S : Set H) := by
+    change n j ∈ directions v Set.univ
+    rw [hfull]
+    exact Submodule.mem_top
+  obtain ⟨x, hx, hd⟩ := Metric.mem_closure_iff.mp hcl |c| (abs_pos.mpr hc)
+  obtain ⟨i, hi, hij⟩ := ((hspan x hx).and (eventually_cofinite_ne j)).exists
+  have hb := abs_real_inner_le_norm (n i) (n j - x)
+  rw [inner_sub_right, hi, sub_zero, hp i j hij, hnorm i, one_mul, ← dist_eq_norm] at hb
+  exact (not_lt_of_ge hb) hd
+
+def weight (k i : ℕ) : ℝ := if i = 0 then (k : ℝ) + 2 else 1
+
+theorem weight_pos (k i : ℕ) : 0 < weight k i := by
+  unfold weight
+  split <;> positivity
+
+noncomputable def coord (i : ℕ) : Model := lp.single 2 i 1
+
+noncomputable def vertex (k i : ℕ) : Model := lp.single 2 i (weight k i)
+
+theorem vertex_inner (k i : ℕ) (w : Model) : inner ℝ (vertex k i) w = weight k i * w i := by
+  rw [vertex, lp.inner_single_left]
+  exact real_inner_comm _ _
+
+theorem coord_inner (i : ℕ) (w : Model) : inner ℝ (coord i) w = w i := by
+  simp [coord, lp.inner_single_left, RCLike.inner_apply]
+
+theorem model_orthogonal (k : ℕ) (s : Set ℕ) (hs : ∀ᶠ i in cofinite, i ∈ s) (w : Model) :
+    w ∈ (directions (vertex k) s)ᗮ ↔ ∀ i ∈ s, w i = 0 := by
+  rw [directions, Submodule.orthogonal_closure, Submodule.mem_orthogonal]
+  constructor
+  · intro hw j hj
+    have hsame (i : ℕ) (hi : i ∈ s) : weight k i * w i = weight k j * w j := by
+      have hz := hw (vertex k i - vertex k j) (Submodule.subset_span ⟨i, hi, j, hj, rfl⟩)
+      rwa [inner_sub_left, vertex_inner, vertex_inner, sub_eq_zero] at hz
+    have hlim : Tendsto (fun i : ℕ => ‖w i‖ ^ 2) cofinite (𝓝 0) := by
+      have hsum := Memℓp.summable (show 0 < (2 : ℝ≥0∞).toReal by norm_num) (lp.memℓp w)
+      have he : (2 : ℝ≥0∞).toReal = ((2 : ℕ) : ℝ) := by norm_num
+      simpa only [he, Real.rpow_natCast] using hsum.tendsto_cofinite_zero
+    let b : ℝ := weight k j * w j
+    have he : (fun i : ℕ => ‖w i‖ ^ 2) =ᶠ[cofinite] (fun _ => ‖b‖ ^ 2) := by
+      filter_upwards [hs, eventually_cofinite_ne (0 : ℕ)] with i hi hi0
+      have hw' := hsame i hi
+      rw [show weight k i = 1 by simp [weight, hi0], one_mul] at hw'
+      change ‖w i‖ ^ 2 = ‖weight k j * w j‖ ^ 2
+      rw [hw']
+    have hz : ‖b‖ ^ 2 = 0 :=
+      tendsto_nhds_unique (tendsto_const_nhds.congr' he.symm) hlim
+    have hb : b = 0 := norm_eq_zero.mp (by nlinarith)
+    exact (mul_eq_zero.mp hb).resolve_left (weight_pos k j).ne'
+  · intro hw u hu
+    have hle : Submodule.span ℝ {x | ∃ i ∈ s, ∃ j ∈ s, x = vertex k i - vertex k j} ≤
+        (ℝ ∙ w)ᗮ := by
+      apply Submodule.span_le.mpr
+      rintro _ ⟨i, hi, j, hj, rfl⟩
+      exact Submodule.mem_orthogonal_singleton_iff_inner_left.mpr (by
+        rw [inner_sub_left, vertex_inner, vertex_inner, hw i hi, hw j hj, mul_zero,
+          mul_zero, sub_zero])
+    exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (hle hu)
+
+theorem model_facets (k : ℕ) : FacetNormals (vertex k) coord := by
+  have hbi (s : Set ℕ) : directions (vertex k) s = (directions (vertex k) s)ᗮᗮ := by
+    unfold directions
+    rw [Submodule.orthogonal_closure, Submodule.orthogonal_orthogonal_eq_closure]
+  have htop : (directions (vertex k) Set.univ)ᗮ = ⊥ := by
+    ext w
+    rw [model_orthogonal k Set.univ (Eventually.of_forall fun _ => Set.mem_univ _),
+      Submodule.mem_bot]
+    constructor
+    · intro hz
+      ext i
+      exact hz i (Set.mem_univ i)
+    · rintro rfl i _
+      rfl
+  refine ⟨by rw [hbi, htop, Submodule.bot_orthogonal_eq_top], ?_, ?_, ?_⟩
+  · intro i
+    rw [coord, lp.norm_single (by norm_num)]
+    exact norm_one
+  · intro i x
+    have horth : (directions (vertex k) ({i}ᶜ : Set ℕ))ᗮ = ℝ ∙ coord i := by
+      ext w
+      have hs : ∀ᶠ j in cofinite, j ∈ ({i}ᶜ : Set ℕ) := eventually_cofinite_ne i
+      rw [model_orthogonal k _ hs, Submodule.mem_span_singleton]
+      constructor
+      · intro hw
+        refine ⟨w i, ?_⟩
+        ext j
+        by_cases hji : j = i
+        · subst j; change w i * coord i i = w i; rw [coord, lp.single_apply_self, mul_one]
+        · have hj := hw j (by simpa using hji)
+          change w i * coord i j = w j
+          rw [coord, lp.single_apply_ne _ _ _ hji, mul_zero, hj]
+      · rintro ⟨a, rfl⟩ j hj
+        have hji : j ≠ i := by simpa using hj
+        change a * coord i j = 0
+        rw [coord, lp.single_apply_ne _ _ _ hji, mul_zero]
+    rw [hbi, horth, Submodule.mem_orthogonal_singleton_iff_inner_right]
+  · intro i j hij
+    rw [inner_sub_right, coord_inner, coord_inner]
+    rw [vertex, vertex, lp.single_apply_self, lp.single_apply_ne _ _ _ hij, sub_zero]
+    exact weight_pos _ _
+
+theorem dist_sq (k i j : ℕ) (hij : i ≠ j) :
+    dist (vertex k i) (vertex k j) ^ 2 = weight k i ^ 2 + weight k j ^ 2 := by
+  rw [dist_eq_norm, norm_sub_sq_real, vertex_inner]
+  have hv : vertex k j i = 0 := lp.single_apply_ne _ _ _ hij
+  rw [hv, mul_zero, mul_zero, sub_zero]
+  simp only [vertex, lp.norm_single (by norm_num : (0 : ℝ≥0∞) < 2), Real.norm_eq_abs, sq_abs]
+
+theorem dist_max (k i j : ℕ) :
+    dist (vertex k i) (vertex k j) ^ 2 ≤ ((k : ℝ) + 2) ^ 2 + 1 := by
+  by_cases hij : i = j
+  · subst j; simp; positivity
+  · rw [dist_sq k i j hij]
+    by_cases hi : i = 0
+    · have hj : j ≠ 0 := fun h => hij (hi.trans h.symm)
+      simp [weight, hi, hj]
+    · by_cases hj : j = 0
+      · simp [weight, hi, hj, add_comm]
+      · simp only [weight, if_neg hi, if_neg hj, one_pow]
+        nlinarith [Nat.cast_nonneg (α := ℝ) k]
+
+theorem dist_max_attained (k : ℕ) :
+    dist (vertex k 0) (vertex k 1) ^ 2 = ((k : ℝ) + 2) ^ 2 + 1 := by
+  rw [dist_sq k 0 1 (by decide)]
+  simp [weight]
+
+end InfiniteSimplex
 
 theorem OMA.solution : type_of% @OMA.S_mo_105395.main := by
-  refine ⟨?_, ?_⟩
-  · intro I H _ _ _ _ v n c hf hc
-    obtain ⟨htop, hunit, hfac, -⟩ := hf
-    set f : ℕ ↪ I := Infinite.natEmbedding I with hfdef
-    set m : ℕ → H := fun N => ((N:ℝ)+1)⁻¹ • ∑ k ∈ Finset.range (N+1), n (f k) with hm
-    have pair : ∀ k l, inner ℝ (n (f k)) (n (f l)) = c + (if k = l then 1 - c else 0) := by
-      intro k l
-      by_cases h : k = l
-      · subst h
-        rw [if_pos rfl, real_inner_self_eq_norm_sq, hunit]
-        ring
-      · rw [if_neg h, add_zero]
-        exact hc _ _ (fun e => h (f.injective e))
-    have c1 : c ≤ 1 := by
-      have h := real_inner_le_norm (n (f 0)) (n (f 1))
-      rw [pair, if_neg (by norm_num), add_zero, hunit, hunit, mul_one] at h
-      exact h
-    have ip : ∀ N M, N ≤ M → inner ℝ (m N) (m M) = c + (1-c) * ((M:ℝ)+1)⁻¹ := by
-      intro N M h
-      have s : ∑ k ∈ Finset.range (N+1), ∑ l ∈ Finset.range (M+1), inner ℝ (n (f k)) (n (f l))
-          = ((N:ℝ)+1) * (((M:ℝ)+1) * c + (1-c)) := by
-        have : ∀ k ∈ Finset.range (N+1),
-            ∑ l ∈ Finset.range (M+1), inner ℝ (n (f k)) (n (f l)) = ((M:ℝ)+1) * c + (1-c) := by
-          intro k hk
-          have hk' : k ∈ Finset.range (M+1) := by
-            rw [Finset.mem_range] at hk ⊢; omega
-          simp only [pair]
-          rw [Finset.sum_add_distrib, Finset.sum_ite_eq, if_pos hk', Finset.sum_const,
-            Finset.card_range, nsmul_eq_mul]
-          push_cast
-          ring
-        rw [Finset.sum_congr rfl this, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-        push_cast
-        ring
-      simp only [hm]
-      rw [real_inner_smul_left, real_inner_smul_right, sum_inner]
-      simp only [inner_sum]
-      rw [s]
-      have h1 : (N:ℝ)+1 ≠ 0 := by positivity
-      have h2 : (M:ℝ)+1 ≠ 0 := by positivity
-      field_simp
-    have nsq : ∀ N, ‖m N‖^2 = c + (1-c) * ((N:ℝ)+1)⁻¹ := by
-      intro N
-      rw [← real_inner_self_eq_norm_sq, ip N N le_rfl]
-    have lim0 : Tendsto (fun N : ℕ => (1-c) * ((N:ℝ)+1)⁻¹) atTop (𝓝 0) := by
-      have := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (1-c)
-      simpa [one_div] using this
-    have cau : CauchySeq m := by
-      refine cauchySeq_of_le_tendsto_0' (fun N : ℕ => Real.sqrt ((1-c) * ((N:ℝ)+1)⁻¹)) ?_ ?_
-      · intro N M h
-        rw [dist_eq_norm]
-        apply Real.le_sqrt_of_sq_le
-        rw [norm_sub_sq_real, nsq, nsq, ip N M h]
-        have : 0 ≤ (1-c) * ((M:ℝ)+1)⁻¹ := mul_nonneg (by linarith) (by positivity)
-        linarith
-      · simpa using lim0.sqrt
-    obtain ⟨e, he⟩ := cauchySeq_tendsto_of_complete cau
-    have ec : ‖e‖^2 = c := by
-      have h1 : Tendsto (fun N => ‖m N‖^2) atTop (𝓝 (‖e‖^2)) := (he.norm).pow 2
-      have h2 : Tendsto (fun N => ‖m N‖^2) atTop (𝓝 c) := by
-        simp only [nsq]
-        simpa using lim0.const_add c
-      exact tendsto_nhds_unique h1 h2
-    have orth : ∀ i j : I, inner ℝ e (v i - v j) = 0 := by
-      intro i j
-      classical
-      set x := v i - v j with hx
-      have zero : ∀ k, k ≠ i → k ≠ j → inner ℝ (n k) x = 0 := by
-        intro k hi hj
-        apply (hfac k x).mp
-        apply Submodule.le_topologicalClosure
-        apply Submodule.subset_span
-        exact ⟨i, Ne.symm hi, j, Ne.symm hj, rfl⟩
-      have bd : ∀ N, ‖inner ℝ (m N) x‖ ≤ (2 * ‖x‖) * ((N:ℝ)+1)⁻¹ := by
-        intro N
-        have hs : ‖∑ k ∈ Finset.range (N+1), inner ℝ (n (f k)) x‖ ≤ 2 * ‖x‖ := by
-          have each : ∀ k, ‖inner ℝ (n (f k)) x‖
-              ≤ (if f k = i then ‖x‖ else 0) + (if f k = j then ‖x‖ else 0) := by
-            intro k
-            have le : ‖inner ℝ (n (f k)) x‖ ≤ ‖x‖ := by
-              have := norm_inner_le_norm (𝕜 := ℝ) (n (f k)) x
-              rwa [hunit, one_mul] at this
-            have nn := norm_nonneg x
-            by_cases h1 : f k = i
-            · rw [if_pos h1]
-              split_ifs <;> linarith
-            by_cases h2 : f k = j
-            · rw [if_neg h1, if_pos h2]; linarith
-            rw [zero _ h1 h2, norm_zero, if_neg h1, if_neg h2, add_zero]
-          have once : ∀ a : I, ∑ k ∈ Finset.range (N+1), (if f k = a then ‖x‖ else 0) ≤ ‖x‖ := by
-            intro a
-            rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
-            have : ((Finset.range (N+1)).filter (fun k => f k = a)).card ≤ 1 := by
-              rw [Finset.card_le_one]
-              intro p hp q hq
-              rw [Finset.mem_filter] at hp hq
-              exact f.injective (hp.2.trans hq.2.symm)
-            have : (((Finset.range (N+1)).filter (fun k => f k = a)).card : ℝ) ≤ 1 := by
-              exact_mod_cast this
-            nlinarith [norm_nonneg x]
-          refine (norm_sum_le _ _).trans ((Finset.sum_le_sum (fun k _ => each k)).trans ?_)
-          rw [Finset.sum_add_distrib]
-          have a := once i
-          have b := once j
-          linarith
-        simp only [hm]
-        rw [real_inner_smul_left, sum_inner, norm_mul, norm_inv,
-          Real.norm_of_nonneg (by positivity : (0:ℝ) ≤ (N:ℝ)+1), mul_comm]
-        exact mul_le_mul_of_nonneg_right hs (by positivity)
-      have l1 : Tendsto (fun N => inner ℝ (m N) x) atTop (𝓝 (inner ℝ e x)) :=
-        he.inner tendsto_const_nhds
-      have l2 : Tendsto (fun N => inner ℝ (m N) x) atTop (𝓝 0) := by
-        refine squeeze_zero_norm bd ?_
-        have := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (2 * ‖x‖)
-        simpa [one_div] using this
-      exact tendsto_nhds_unique l1 l2
-    have e0 : e = 0 := by
-      have le : directions v Set.univ ≤ (innerSL ℝ e).ker := by
-        refine Submodule.topologicalClosure_minimal _ ?_ (innerSL ℝ e).isClosed_ker
-        rw [Submodule.span_le]
-        rintro y ⟨i, -, j, -, rfl⟩
-        exact orth i j
-      rw [htop] at le
-      have : inner ℝ e e = 0 := le (Submodule.mem_top (x := e))
-      exact inner_self_eq_zero.mp this
-    rw [← ec, e0, norm_zero]
-    ring
-  · set b : ℕ → Model := fun i => lp.single 2 i (1:ℝ) with hb
-    have bin : ∀ (i : ℕ) (y : Model), inner ℝ (b i) y = y i := by
-      intro i y
-      simp only [hb]
-      rw [lp.inner_single_left]
-      simp
-    have bb : ∀ i j, inner ℝ (b i) (b j) = if i = j then (1:ℝ) else 0 := by
-      intro i j
-      rw [bin]
-      simp only [hb]
-      by_cases h : i = j
-      · subst h; simp
-      · rw [if_neg h, lp.single_apply_ne]
-        exact h
-    have bn : ∀ i, ‖b i‖ = 1 := by
-      intro i
-      simp only [hb]
-      rw [lp.norm_single (by norm_num)]
-      simp
-    have van : ∀ (y : Model) (a : ℝ) (i : ℕ), (∀ j, j ≠ i → y j = a) → a = 0 := by
-      intro y a i h
-      have s := (lp.memℓp y).summable (by norm_num : 0 < (2:ℝ≥0∞).toReal)
-      have t := s.tendsto_atTop_zero
-      have t2 : Tendsto (fun j => ‖y j‖ ^ (2:ℝ≥0∞).toReal) atTop (𝓝 (‖a‖ ^ (2:ℝ≥0∞).toReal)) := by
-        refine tendsto_const_nhds.congr' ?_
-        filter_upwards [eventually_gt_atTop i] with j hj
-        rw [h j (by omega)]
-      have u := tendsto_nhds_unique t2 t
-      simpa using u
-    refine ⟨fun k i => ((k:ℝ)+1) • b i, fun _ i => b i, ?_, ?_⟩
-    · intro k
-      have kp : (0:ℝ) < (k:ℝ)+1 := by positivity
-      have eqc : ∀ (s : Set ℕ) (y : Model), y ∈ (directions (fun i => ((k:ℝ)+1) • b i) s)ᗮ →
-          ∀ j ∈ s, ∀ l ∈ s, y j = y l := by
-        intro s y hy j hj l hl
-        have mem : ((k:ℝ)+1) • b j - ((k:ℝ)+1) • b l
-            ∈ directions (fun i => ((k:ℝ)+1) • b i) s := by
-          apply Submodule.le_topologicalClosure
-          apply Submodule.subset_span
-          exact ⟨j, hj, l, hl, rfl⟩
-        have h := Submodule.inner_right_of_mem_orthogonal mem hy
-        rw [← smul_sub, real_inner_smul_left, inner_sub_left, bin, bin] at h
-        rcases mul_eq_zero.mp h with h | h
+  open InfiniteSimplex in
+  constructor
+  · intro I H _ _ _ _ v n c h hp
+    exact common_pairing_zero h hp
+  · refine ⟨vertex, fun _ => coord, fun k => ⟨model_facets k, ?_⟩, ?_⟩
+    · intro i j hij
+      rw [coord_inner]
+      exact lp.single_apply_ne _ _ _ hij
+    · intro k l hkl
+      rintro ⟨e, he⟩
+      have a : ((k : ℝ) + 2) ^ 2 + 1 ≤ ((l : ℝ) + 2) ^ 2 + 1 := by
+        rw [← dist_max_attained k, he]
+        exact dist_max l (e 0) (e 1)
+      have b : ((l : ℝ) + 2) ^ 2 + 1 ≤ ((k : ℝ) + 2) ^ 2 + 1 := by
+        have hs := he (e.symm 0) (e.symm 1)
+        simp only [Equiv.apply_symm_apply] at hs
+        rw [← dist_max_attained l, ← hs]
+        exact dist_max k (e.symm 0) (e.symm 1)
+      have hsq : ((k : ℝ) + 2) ^ 2 = ((l : ℝ) + 2) ^ 2 := by linarith
+      have hcast : (k : ℝ) = (l : ℝ) := by
+        rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with heq | heq
         · linarith
-        · linarith
-      have closed : ∀ s : Set ℕ, IsClosed
-          (directions (fun i => ((k:ℝ)+1) • b i) s : Set Model) :=
-        fun s => Submodule.isClosed_topologicalClosure _
-      refine ⟨⟨?_, bn, ?_, ?_⟩, ?_⟩
-      · have : (directions (fun i => ((k:ℝ)+1) • b i) Set.univ)ᗮ = ⊥ := by
-          rw [Submodule.eq_bot_iff]
-          intro y hy
-          have c := eqc _ y hy
-          have y0 : y 0 = 0 := van y (y 0) 0 (fun j _ => c j trivial 0 trivial)
-          apply lp.ext
-          funext j
-          rw [c j trivial 0 trivial, y0]
-          rfl
-        have cs : CompleteSpace (directions (fun i => ((k:ℝ)+1) • b i) Set.univ) :=
-          (closed _).completeSpace_coe
-        exact Submodule.orthogonal_eq_bot_iff.mp this
-      · intro i x
-        constructor
-        · intro hx
-          have le : directions (fun i => ((k:ℝ)+1) • b i) ({i}ᶜ : Set ℕ)
-              ≤ (innerSL ℝ (b i)).ker := by
-            refine Submodule.topologicalClosure_minimal _ ?_ (innerSL ℝ (b i)).isClosed_ker
-            rw [Submodule.span_le]
-            rintro y ⟨j, hj, l, hl, rfl⟩
-            have hj' : i ≠ j := fun e => hj e.symm
-            have hl' : i ≠ l := fun e => hl e.symm
-            show inner ℝ (b i) (((k:ℝ)+1) • b j - ((k:ℝ)+1) • b l) = 0
-            rw [inner_sub_right, real_inner_smul_right, real_inner_smul_right, bb, bb,
-              if_neg hj', if_neg hl']
-            ring
-          exact le hx
-        · intro hx
-          have cs : CompleteSpace (directions (fun i => ((k:ℝ)+1) • b i) ({i}ᶜ : Set ℕ)) :=
-            (closed _).completeSpace_coe
-          rw [← Submodule.orthogonal_orthogonal
-            (directions (fun i => ((k:ℝ)+1) • b i) ({i}ᶜ : Set ℕ)), Submodule.mem_orthogonal]
-          intro y hy
-          have c := eqc _ y hy
-          have z : ∀ j, j ≠ i → y j = 0 := by
-            intro j hj
-            have a : y j = 0 := van y (y j) i (fun l hl => c l hl j hj)
-            exact a
-          have ys : y = y i • b i := by
-            apply lp.ext
-            funext j
-            rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
-            by_cases h : j = i
-            · subst h
-              simp [hb]
-            · rw [z j h]
-              simp only [hb]
-              rw [lp.single_apply_ne, mul_zero]
-              exact h
-          rw [ys, real_inner_smul_left, hx, mul_zero]
-      · intro i j h
-        show 0 < inner ℝ (b i) (((k:ℝ)+1) • b i - ((k:ℝ)+1) • b j)
-        rw [inner_sub_right, real_inner_smul_right, real_inner_smul_right, bb, bb,
-          if_pos rfl, if_neg h]
-        linarith
-      · intro i j h
-        show inner ℝ (b i) (b j) = 0
-        rw [bb, if_neg h]
-    · rintro k l hkl ⟨e, h⟩
-      have d : ∀ (k : ℕ) (i j : ℕ), i ≠ j →
-          dist (((k:ℝ)+1) • b i) (((k:ℝ)+1) • b j) = ((k:ℝ)+1) * Real.sqrt 2 := by
-        intro k i j hij
-        rw [dist_eq_norm, ← smul_sub, norm_smul,
-          Real.norm_of_nonneg (by positivity : (0:ℝ) ≤ (k:ℝ)+1)]
-        congr 1
-        have : ‖b i - b j‖^2 = 2 := by
-          rw [norm_sub_sq_real, bn, bn, bb, if_neg hij]
-          norm_num
-        rw [← this, Real.sqrt_sq (norm_nonneg _)]
-      have h01 := h 0 1
-      rw [d k 0 1 (by norm_num), d l (e 0) (e 1) (fun x => by simpa using e.injective x)] at h01
-      have s2 : Real.sqrt 2 ≠ 0 := by positivity
-      have := mul_right_cancel₀ s2 h01
-      exact hkl (by exact_mod_cast (add_right_cancel this))
+        · nlinarith [Nat.cast_nonneg (α := ℝ) k, Nat.cast_nonneg (α := ℝ) l]
+      exact hkl (by exact_mod_cast hcast)
