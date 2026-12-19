@@ -41,7 +41,7 @@ noncomputable def read (n : ℕ) (z : V) : Block :=
 
 theorem continuous_read (n : ℕ) : Continuous (read n) := by
   have h : Continuous (fun z : V => z n) := by
-    let : Fact (1 ≤ (⊤ : ℝ≥0∞)) := ⟨le_top⟩
+    let : Fact (1 ≤ (⊤ : ENNReal)) := ⟨le_top⟩
     exact (lp.lipschitzWith_one_eval ⊤ n).continuous
   exact h.fst.prodMk (h.snd.fst.prodMk
     ((h.fst.add h.snd.fst).add (continuous_const.mul h.snd.snd)))
@@ -91,10 +91,10 @@ theorem pointed_K (x : V) (hx : x ∈ K) (hnx : -x ∈ K) : x = 0 := by
   rw [read_neg, neg_nonneg] at hneg
   have h := le_antisymm hneg (hx n)
   have h₁ := congrArg Prod.fst h
-  have h₂ : (x n).2.1 = 0 := congrArg (fun t : Block => t.2.1) h
-  have h₃ : (x n).1 + (x n).2.1 + weight n * (x n).2.2 = 0 :=
+  have h₂ := congrArg (fun t : Block => t.2.1) h
+  have h₃ :=
     congrArg (fun t : Block => t.2.2) h
-  simp [h₁, h₂] at h₃
+  rw [h₁, h₂, zero_add, zero_add] at h₃
   have hr := (mul_eq_zero.mp h₃).resolve_left (weight_pos n).ne'
   exact Prod.ext h₁ (Prod.ext h₂ hr)
 
@@ -294,7 +294,7 @@ theorem supremum_not_tendsto : ¬ Tendsto supremum atTop (𝓝 0) := by
   simp at h
   exact (not_lt_of_ge h) ha
 
-end
+end OMA.Mo153191Proof
 
 open OMA.Mo153191Proof in
 theorem OMA.solution : type_of% @OMA.S_mo_153191.main := by
